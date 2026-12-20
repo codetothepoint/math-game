@@ -38,12 +38,12 @@
     <path d="M145 290 V238 A20 20 0 0 1 185 238 V290 Z" fill="#7B5235" stroke="#2A2320" stroke-width="2"/>
     <circle cx="178" cy="264" r="2.5" fill="#E0A33A"/>
   </g>
-  <!-- building 2: pizza counter / market -->
+  <!-- building 2: pie shop (Pizza Counter in world-04.yaml; rename is an open choice, look.md §7) -->
   <g>
     <rect x="215" y="140" width="150" height="150" fill="#CDAE7E" stroke="#2A2320" stroke-width="2"/>
     <path d="M205 140 L290 96 L375 140 Z" fill="#2E5B66" stroke="#2A2320" stroke-width="2"/>
     <rect x="232" y="150" width="116" height="20" fill="#ECDDBA" stroke="#7B5235" stroke-width="3"/>
-    <text x="290" y="165" font-size="12" font-weight="700" fill="#2A2320" text-anchor="middle">PIZZA COUNTER</text>
+    <text x="290" y="165" font-size="12" font-weight="700" fill="#2A2320" text-anchor="middle">PIE SHOP</text>
     <path d="M222 190 H358 L350 214 H230 Z" fill="#FBF6EA" stroke="#2A2320" stroke-width="2"/>
     <path d="M232 190 h14 v24 h-14 Z M262 190 h14 v24 h-14 Z M292 190 h14 v24 h-14 Z M322 190 h14 v24 h-14 Z" fill="#3D5A3B"/>
     <rect x="230" y="222" width="120" height="54" fill="#5F929A" stroke="#7B5235" stroke-width="4"/>
@@ -70,7 +70,7 @@
     <path d="M20 290 v15 M60 305 v17 M100 290 v15 M140 305 v17 M180 290 v15 M220 305 v17 M260 290 v15 M300 305 v17 M340 290 v15 M380 305 v17 M420 290 v15 M460 305 v17 M500 290 v15 M540 305 v17 M580 290 v15 M620 305 v17"/>
   </g>
   <!-- chalk A-frame outside the bakery -->
-  <g transform="translate(206,250)">
+  <g transform="translate(36,250)">
     <path d="M2 56 L12 0 H44 L54 56" fill="none" stroke="#7B5235" stroke-width="4"/>
     <rect x="10" y="3" width="36" height="40" fill="#2F3D3A"/>
     <text x="21" y="19" font-size="11" fill="#FBF6EA" text-anchor="middle">3</text>
@@ -83,6 +83,6 @@
   <path d="M365 290 L410 312 H262 L215 290 Z" fill="#2A2320" opacity="0.12"/>
   <!-- labels -->
   <g font-size="11" fill="#2A2320">
-    <text x="12" y="352">Equal parts everywhere: 6 panes, pie in 8, awnings in stripes. River and steamer always in view.</text>
+    <text x="12" y="352">Equal parts everywhere: 6 panes, pie in 8, striped awnings. Chalkboard by the bakery door. River always in view.</text>
   </g>
 </svg>

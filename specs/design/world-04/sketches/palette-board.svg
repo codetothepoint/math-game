@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 460" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520" font-family="Helvetica, Arial, sans-serif">
   <!-- World 4 and Hearthbake palette board. Rough sketch, proposal (specs/design/world-04/look.md). -->
-  <rect width="640" height="460" fill="#ECDDBA"/>
+  <rect width="640" height="520" fill="#ECDDBA"/>
   <text x="20" y="32" font-size="20" font-weight="700" fill="#2A2320">World 4: River Valley (placeholder), about 1900</text>
   <text x="20" y="52" font-size="12" fill="#4D4440">12 world colours, shared by every town in the world</text>
 
@@ -93,4 +93,9 @@
     </g>
     <text x="0" y="66" font-size="9" fill="#2A2320">trays of 12</text>
   </g>
+  <text x="20" y="478" font-size="12" font-weight="700" fill="#2A2320">Character set (people, every world)</text>
+  <g>
+    <rect x="260" y="464" width="40" height="22" fill="#F1D0B0"/><rect x="306" y="464" width="40" height="22" fill="#E0B48A"/><rect x="352" y="464" width="40" height="22" fill="#B9825A"/><rect x="398" y="464" width="40" height="22" fill="#8A5A3C"/><rect x="444" y="464" width="40" height="22" fill="#5C3A26"/>
+  </g>
+  <text x="260" y="500" font-size="9" fill="#4D4440">#F1D0B0  #E0B48A  #B9825A  #8A5A3C  #5C3A26, hair from these plus soot and paper</text>
 </svg>

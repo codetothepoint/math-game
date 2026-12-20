@@ -10,7 +10,9 @@ Status: **proposal** — Dec 20, 2026. Colours, motifs, light and sound for Worl
 | **Stall** | One room or yard inside the town's look, with its own keeper and props | The Bakery (`hearthbake/bakery.md`) |
 | **Universe thread** | What stays the same in every world: spaceships, spaceport, star chart, interface chrome, the numeral face, the discovery motif | One small palette of its own (§5) |
 
-A scene in Hearthbake uses at most 16 colours (12 world + 4 town), which keeps the art pixel-friendly and the generator brief short.
+A scene in Hearthbake uses at most 16 colours for places and props (12 world + 4 town), plus the shared character set below for people, which keeps the art pixel-friendly and the generator brief short.
+
+**Character set (every world, proposal).** Skin and hair are not part of any world or town palette, so keepers and customers can look like anyone: `#F1D0B0`, `#E0B48A`, `#B9825A`, `#8A5A3C`, `#5C3A26`, with hair from these plus `w4-soot` and `w4-paper`. Clothes use the scene's 16.
 
 ## 2. World 4: River Valley (placeholder name)
 **Place and era.** A broad green valley with a slow river down the middle, around 1900. Paddle steamers, a narrow-gauge railway on the far bank, red-brick towns with timber wharves, gas and oil lamps, telegraph wires, steam from every chimney. Real, working, a little sooty. Everything that happens has a cause you can see: steam pushes, water floats, ovens bake.
@@ -65,7 +67,7 @@ Checked pair: flour chalk on slate 10.5.
 - **Signature material:** flour. A light dusting on sills, aprons and steps, motes in every shaft of light.
 - **Shapes:** domes (brick ovens, round loaves, bread bins); striped awnings in brick and flour; scalloped shelf paper; round enamel tins.
 - **Equal parts everywhere:** windows with 4 or 6 panes, floors tiled in halves, pies in the shop window cut into slices, eggs in trays of 12, a market clock split into quarters. Never labelled; there to be noticed.
-- **Signage is notation:** every stall has a chalkboard A-frame by its door with that stall's job written in its own notation, in chalk: "3/4 cup", "0.75 lb", "$1.25". The town's signs teach the subject.
+- **Signage is notation:** every stall has a chalkboard A-frame by its door with that stall's job written in its own notation, in chalk: "3/4 cup", "3/4 lb", "$1.25". Decimals in a town around 1900 come through money (dollars and cents), since scales of the period read pounds and ounces. The town's signs teach the subject.
 - **Sound:** a shop bell on every door, each a different pitch; market chatter; pigeons; iron oven doors; a bread cart on cobbles.
 - **Heat and smell:** shown as heat shimmer over ovens and curls of steam, never as glowing particles.
 - **Music:** the valley theme on parlour piano and concertina, a little quicker than elsewhere.
@@ -75,7 +77,7 @@ Each takes the world's 12 colours and adds 4 of its own, chosen when that town i
 
 | Town | Signature material | Shapes and signs | Sound |
 |------|--------------------|------------------|-------|
-| Port Ledger | Rope, crates, ledger paper | Cranes, pallets, chalked cargo numbers on crates | Crane chains, ship bells |
+| Port Ledger | Rope, crates, ledger paper | Cranes, crates and barrels, chalked cargo numbers | Crane chains, ship bells |
 | Cogsworth | Brass gears, garden soil | Gear wheels, clock faces, seed packets | Ticking, chimes |
 | Fairgrounds | Canvas and bunting | Tents, ribbons, measuring tapes, show boards | Crowd, brass band |
 | Compass Point | Whitewash and brass instruments | The lighthouse, survey tripods, protractor scales | Wind, gulls, foghorn |
@@ -84,11 +86,12 @@ Each takes the world's 12 colours and adds 4 of its own, chosen when that town i
 Spaceships, the spaceport and the star chart appear in every world, so they keep one design and three colours of their own, outside every world's palette: hull white `#F3F5F7`, signal teal `#1E9C98`, night `#13212C`. Clean curves, no rivets. They read as visitors in every setting, which is the point. How they look is an open question in `specs/art-direction.md` §4; this is one proposal.
 
 ## 6. How a later world differs (example)
-World 7 might be a modern container port at night instead of a steam-age valley. Its palette swaps warm brick and brass for wet concrete, steel blue, sodium orange and white LED light; its materials are steel and painted containers; its signs are printed and lit; its sounds are ship horns, crane beepers and rain. Its towns still each have a trade and a signature material. What does not change: the universe thread, the interface chrome, the numeral face and the discovery motif. Constitution §3 holds too: World 4 is warm, hand-made and chunky; later worlds get cleaner and denser as the math does.
+World 7 might be a modern container port at night instead of a steam-age valley. Its palette swaps warm brick and brass for wet concrete, steel blue, sodium orange and white LED light; its materials are steel and painted containers; its signs are printed and lit; its sounds are ship horns, crane beepers and rain. Its towns still each have a trade and a signature material. What does not change: the universe thread, the interface chrome, the numeral face and the discovery motif. Sophistication scales with the player (constitution §3): World 4 is warm and hand-made; later worlds get cleaner and denser as the math does.
 
 ## 7. Open choices (the owner's)
 1. **World 4's setting.** A river valley around 1900, or another place and era? The older spec's Canyon Camp is the alternative already written down.
 2. **World 4's name.** "River Valley" is a placeholder.
 3. **Palette.** Accept the 12 + 4 above, or adjust. One clash to settle: `hb-ember` (`#DC5A24`) sits close to the old interface accent orange `#FF6A1A` (`specs/mechanics/tier-adventure.md` §3.1, contrast 1.3 to 1), and that spec says world colours never double as interface colours. Either the interface accent changes or the ember shifts.
 4. **Universe thread.** One shared design for spaceships and spaceport (§5), or a version per world?
-5. **Generator use.** Give Retro Diffusion this palette as a hard limit, or only as part of the written brief? To be tested on one Bakery scene before deciding.
+5. **Period names in the data.** "Pizza Counter" (`specs/worlds/world-04.yaml`) doesn't fit a river town around 1900, when pizza was rare outside Italian neighbourhoods; the sketches call it a Pie Shop. Rename it? The same goes for "pallets" in the Counting House job and decimal pounds at the Produce Scale.
+6. **Generator use.** Give Retro Diffusion this palette as a hard limit, or only as part of the written brief? To be tested on one Bakery scene before deciding.

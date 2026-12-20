@@ -36,7 +36,7 @@
     <path d="M160 104 l12 -2 M188 102 l12 2" stroke-width="2"/>
   </g>
   <!-- flour dust on forearms and apron -->
-  <g fill="#FFFFFF" opacity="0.9">
+  <g fill="#FBF6EA">
     <circle cx="102" cy="276" r="4"/><circle cx="108" cy="266" r="3"/><circle cx="258" cy="272" r="4"/><circle cx="170" cy="300" r="5"/><circle cx="190" cy="312" r="3"/>
   </g>
   <!-- callouts -->

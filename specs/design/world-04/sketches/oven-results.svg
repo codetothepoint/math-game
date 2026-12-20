@@ -7,8 +7,8 @@
 
   <!-- 1: pancake (4 scoops) -->
   <g>
-    <path d="M14 116 Q30 104 64 106 Q100 104 116 116 Z" fill="#ECDDBA" stroke="#2A2320" stroke-width="2"/>
-    <path d="M10 117 q4 8 0 14 M118 117 q-2 8 2 14" stroke="#ECDDBA" stroke-width="4" fill="none"/>
+    <path d="M14 116 Q30 104 64 106 Q100 104 116 116 Z" fill="#FBF6EA" stroke="#2A2320" stroke-width="2"/>
+    <path d="M10 117 q4 8 0 14 M118 117 q-2 8 2 14" stroke="#FBF6EA" stroke-width="4" fill="none"/>
     <text x="64" y="58" font-size="12" font-weight="700" fill="#2A2320" text-anchor="middle">Pancake</text>
     <text x="64" y="72" font-size="10" fill="#4D4440" text-anchor="middle">4 scoops: two short</text>
     <text x="64" y="86" font-size="10" fill="#4D4440" text-anchor="middle">wet dough spreads, "pfff"</text>
@@ -45,7 +45,7 @@
   </g>
 
   <!-- glass cups: line at 3/4 (6 of 8 marks), fill = scoops used. Cup interior y 170..290 (8 marks of 15). -->
-  <text x="14" y="154" font-size="11" fill="#2A2320">Then the glass cup: the recipe's line never moves; the player's scoops stack up to it, short of it, or past it.</text>
+  <text x="14" y="154" font-size="11" fill="#2A2320">Then the glass jug (lower cup shown): the recipe's line never moves; the scoops stack up to it, short of it, or past it.</text>
   <g id="cups" stroke="#2A2320" stroke-width="2">
     <!-- cup outlines and fills, x centres 64, 192, 320, 448, 578 -->
     <rect x="40"  y="230" width="48" height="60" fill="#FBF6EA"/>
@@ -67,7 +67,7 @@
     <path d="M40 200 h12 M40 230 h12 M40 260 h12 M168 200 h12 M168 230 h12 M168 260 h12 M296 200 h12 M296 230 h12 M296 260 h12 M424 200 h12 M424 230 h12 M424 260 h12 M554 200 h12 M554 230 h12 M554 260 h12"/>
   </g>
   <!-- the recipe's 3/4 line on each cup -->
-  <g stroke="#DC5A24" stroke-width="3">
+  <g stroke="#2A2320" stroke-width="3">
     <path d="M34 200 H94 M162 200 H222 M290 200 H350 M418 200 H478 M548 200 H608"/>
   </g>
   <g font-size="10" fill="#2A2320">
