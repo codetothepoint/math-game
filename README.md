@@ -10,11 +10,15 @@ This project is spec-driven. `specs/` is the source of truth.
 | Path | What |
 |------|------|
 | `specs/constitution.md` | Non-negotiable principles |
-| `specs/game-design.md` | Game design document |
+| `specs/towns-and-stalls.md` | **Current direction:** worlds of towns and stalls, the stall loop, roads, stars as a per-stall meter (ADR 0007) |
+| `specs/worlds/` | World town maps as data (world 4 so far), built by `tools/worlds.py` |
+| `specs/harness.md` | The build harness: menu, screens, install, offline |
+| `specs/platform/web/` | Everything web-specific (the first build target, ADR 0006) |
+| `specs/game-design.md` | Game design document (under review, see its banner) |
 | `specs/curriculum/` | Skill graph, as data, worlds 1–12 |
 | `specs/mechanics/` | Mini-game engines and tier style guides |
 | `specs/mastery.md` | Mastery model: evidence, stars, availability, revisits |
-| `specs/world-map.md` | Player flow, map, site states, level end, chests |
+| `specs/world-map.md` | Player flow, map, site states, level end, chests (superseded in structure, see its banner) |
 | `specs/parent-portal.md` | PIN, setup basics, rewards, stats |
 | `specs/mechanics/engine-*.md` | Engine specs (`build`, `manipulate` so far) |
 | `specs/mechanics/tier-*.md` | Tier style guides (`adventure` so far, with world 4's identity) |
@@ -25,9 +29,19 @@ This project is spec-driven. `specs/` is the source of truth.
 | `tools/recipes.py` | Validates recipes against the curriculum and engine specs; prints coverage |
 | `tools/mastery_ref.py`, `tools/test_mastery.py` | Reference implementation of the mastery model and its scenarios |
 
-Run everything: `python3 tools/curriculum.py && python3 tools/recipes.py && python3 tools/test_mastery.py`
+Run everything: `python3 tools/curriculum.py && python3 tools/recipes.py && python3 tools/test_mastery.py && python3 tools/worlds.py`
 
 ## Status
-Specs for the world-4 vertical slice are complete: curriculum graph v1 (344 skills), mastery model v1 with a reference implementation, `build` and `manipulate` engine specs, 26 world-4 recipes, the Adventure tier guide with world 4's identity (Canyon Camp), the world map and player flow, the Parent Portal, and the platform decisions. No game code yet; next is the build plan.
+Dec 19, 2026: new direction (ADR 0007). Each grade is a world map of towns (subjects) and stalls (skills, each a small game); roads between towns open as the player becomes proficient. The grey-box Android spike was dropped. The first build target is now an installable web app (ADR 0006): a build harness in `web/` with a menu that walks Worlds › Towns › Stalls, published to GitHub Pages at https://codetothepoint.github.io/math-game/. No stall is built yet.
 
-Platform: native Android, with specs written so an iOS equivalent could be generated from them (ADR 0001).
+The Kotlin `core` (curriculum, mastery model, generators; M0–M2) and the Android modules stay in the repo and in CI; native Android and iOS come later from the same specs.
+
+## Web harness
+```
+cd web
+npm ci
+npm run dev      # local
+npm run check    # lint, format, types, unit tests, build, build check
+npm run e2e      # browser tests against the build
+```
+See `specs/platform/web/README.md` and `docs/phone-check.md`.

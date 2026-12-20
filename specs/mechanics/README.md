@@ -1,5 +1,7 @@
 # Mechanics
 
+> **On hold (Dec 19, 2026, ADR 0007).** Engines, recipes and bands were the unit of play before towns and stalls (`specs/towns-and-stalls.md`). Kept for reference; a stall may reuse parts.
+
 Mini-game engines, the recipes that bind them to curriculum nodes, and the visual language of each sophistication tier.
 
 ## How the pieces fit

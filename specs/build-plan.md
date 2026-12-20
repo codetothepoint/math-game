@@ -1,5 +1,7 @@
 # Build Plan: World 4 Vertical Slice
 
+> **Changed (Dec 19, 2026).** M0–M2 are done and stay valid. M3–M7 are **on hold**: they build the dropped engine-per-level design on Android (ADR 0007). The current track is **W — web harness** at the end of this file (ADR 0006).
+
 Status: **v1** — sequences the slice into milestones with gates. Written for Claude Code sessions that start from `CLAUDE.md` and the specs. No time estimates; dependencies and gates only.
 
 ## Definition of done
@@ -96,3 +98,22 @@ Spec sources, in the order a session should read them: `constitution.md` → `ga
 
 ## After the slice
 Specs for `story`, `fluency`, `strategy`, `sort`, `sim` on the same template; the remaining seven world-4 nodes; worlds 3 and 5 identities; then the recipe pass for worlds 1–3 and 5–8.
+
+---
+
+# Track W — web harness and first stalls
+
+ADR 0006 (web PWA first) and ADR 0007 (towns and stalls). Specs, in order: `constitution.md` → `towns-and-stalls.md` → `harness.md` → `worlds/README.md` → `platform/web/README.md`. The review gate and "one milestone per branch" rules above apply.
+
+## W0 — Harness
+**Scope:** `specs/harness.md` v1 as an installable PWA; the world-4 town map as data.
+- [x] `specs/worlds/world-04.yaml` (5 towns, 28 stalls) and `tools/worlds.py` (validates against the curriculum, derives roads and open-on-arrival, writes `generated/worlds.json`)
+- [x] `web/`: Vite + TypeScript app, hash router, screens H-01 to H-08, Menu control and path on every screen, empty stall registry
+- [x] PWA: manifest, icons, network-first page, precached assets, `mg-` names, "did not start" message
+- [x] CI (`.github/workflows/web.yml`): worlds check, lint, format, types, unit tests, build check, browser tests; publish to GitHub Pages from `main`
+- [ ] Phone check on the owner's phone (`docs/phone-check.md`)
+
+**Gate:** CI green; `specs/harness.md` §7 acceptance 1–7 pass on the owner's phone.
+
+## W1 — First stall
+To be planned: one stall designed end to end on paper (challenge, notation, rounds, result, threshold, stars), then built into the harness.

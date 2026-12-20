@@ -1,0 +1,2366 @@
+{
+ "source": "tools/worlds.py",
+ "worlds": [
+  {
+   "world": 1,
+   "grade_name": "Grade 1",
+   "tier": "playground",
+   "skills": [
+    {
+     "id": "w01.oa.count-on",
+     "title": "Count on",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w01.oa.add-within-10",
+     "title": "Add within 10",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w01.oa.subtract-within-10",
+     "title": "Subtract within 10",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w01.oa.properties-of-addition",
+     "title": "Switch and group",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w01.oa.add-within-20",
+     "title": "Add within 20",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w01.oa.subtract-within-20",
+     "title": "Subtract within 20",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w01.oa.unknown-addend",
+     "title": "What's missing?",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w01.oa.add-three-numbers",
+     "title": "Add three numbers",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w01.oa.word-problems-within-20",
+     "title": "Story problems within 20",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w01.oa.equal-sign",
+     "title": "Is it true?",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w01.oa.missing-number-equations",
+     "title": "Fill the blank",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w01.nbt.count-to-120",
+     "title": "Count to 120",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w01.nbt.tens-and-ones",
+     "title": "Tens and ones",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w01.nbt.compare-two-digit",
+     "title": "More or less",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w01.nbt.ten-more-ten-less",
+     "title": "Ten more, ten less",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w01.nbt.add-within-100",
+     "title": "Add within 100",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w01.nbt.subtract-multiples-of-ten",
+     "title": "Subtract tens",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w01.md.order-lengths",
+     "title": "Shortest to longest",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w01.md.measure-with-units",
+     "title": "Measure with units",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w01.md.tell-time-hour-half",
+     "title": "O'clock and half past",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w01.md.organize-data",
+     "title": "Sort and count",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w01.g.shape-attributes",
+     "title": "What makes a shape",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w01.g.compose-shapes",
+     "title": "Build new shapes",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w01.g.halves-and-fourths",
+     "title": "Halves and fourths",
+     "domain": "Geometry"
+    }
+   ],
+   "map": null
+  },
+  {
+   "world": 2,
+   "grade_name": "Grade 2",
+   "tier": "playground",
+   "skills": [
+    {
+     "id": "w02.oa.fluency-within-20",
+     "title": "Fast facts to 20",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w02.oa.odd-and-even",
+     "title": "Odd or even",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w02.oa.arrays-repeated-addition",
+     "title": "Rows and columns",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w02.oa.word-problems-within-100",
+     "title": "Story problems within 100",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w02.nbt.hundreds-tens-ones",
+     "title": "Hundreds, tens, ones",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w02.nbt.skip-count",
+     "title": "Skip count by 5, 10, 100",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w02.nbt.read-write-to-1000",
+     "title": "Numbers to 1000",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w02.nbt.compare-three-digit",
+     "title": "Compare to 1000",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w02.nbt.add-within-100-fluent",
+     "title": "Add within 100",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w02.nbt.subtract-within-100-fluent",
+     "title": "Subtract within 100",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w02.nbt.add-up-to-four-two-digit",
+     "title": "Add a stack of numbers",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w02.nbt.add-sub-within-1000",
+     "title": "Add and subtract to 1000",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w02.nbt.mental-10-100",
+     "title": "Jump by 10 and 100",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w02.nbt.explain-strategies",
+     "title": "Why it works",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w02.md.measure-with-tools",
+     "title": "Rulers and tapes",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w02.md.measure-different-units",
+     "title": "Same length, different units",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w02.md.estimate-lengths",
+     "title": "Guess the length",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w02.md.compare-lengths",
+     "title": "How much longer",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w02.md.length-word-problems",
+     "title": "Length stories",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w02.md.number-line",
+     "title": "The number line",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w02.md.time-to-five-minutes",
+     "title": "Time to five minutes",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w02.md.money",
+     "title": "Coins and dollars",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w02.md.line-plots",
+     "title": "Line plots",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w02.md.picture-and-bar-graphs",
+     "title": "Picture and bar graphs",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w02.g.shapes-by-attributes",
+     "title": "Name that shape",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w02.g.partition-rectangles",
+     "title": "Tile a rectangle",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w02.g.halves-thirds-fourths",
+     "title": "Halves, thirds, fourths",
+     "domain": "Geometry"
+    }
+   ],
+   "map": null
+  },
+  {
+   "world": 3,
+   "grade_name": "Grade 3",
+   "tier": "adventure",
+   "skills": [
+    {
+     "id": "w03.oa.multiplication-as-groups",
+     "title": "Equal groups",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w03.oa.division-as-sharing",
+     "title": "Fair shares",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w03.oa.mult-div-word-problems",
+     "title": "Group stories",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w03.oa.unknown-in-mult-div",
+     "title": "Find the missing factor",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w03.oa.properties-of-multiplication",
+     "title": "Multiplication moves",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w03.oa.division-as-unknown-factor",
+     "title": "Division is missing-factor",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w03.oa.multiply-fluently-100",
+     "title": "Multiplication facts",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w03.oa.divide-fluently-100",
+     "title": "Division facts",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w03.oa.two-step-word-problems",
+     "title": "Two-step stories",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w03.oa.arithmetic-patterns",
+     "title": "Patterns in the tables",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w03.nbt.round-to-10-100",
+     "title": "Rounding",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w03.nbt.add-sub-within-1000-fluent",
+     "title": "Add and subtract to 1000, fast",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w03.nbt.multiply-by-multiples-of-10",
+     "title": "Times ten, twenty, thirty",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w03.nf.unit-fractions",
+     "title": "One part of a whole",
+     "domain": "Fractions"
+    },
+    {
+     "id": "w03.nf.fractions-on-number-line",
+     "title": "Fractions on the line",
+     "domain": "Fractions"
+    },
+    {
+     "id": "w03.nf.equivalent-fractions",
+     "title": "Same amount, different name",
+     "domain": "Fractions"
+    },
+    {
+     "id": "w03.nf.whole-numbers-as-fractions",
+     "title": "Wholes as fractions",
+     "domain": "Fractions"
+    },
+    {
+     "id": "w03.nf.compare-fractions",
+     "title": "Which is bigger",
+     "domain": "Fractions"
+    },
+    {
+     "id": "w03.md.time-to-minute",
+     "title": "Time to the minute",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w03.md.volume-and-mass",
+     "title": "Grams, kilograms, liters",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w03.md.scaled-graphs",
+     "title": "Scaled graphs",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w03.md.line-plots-fractions",
+     "title": "Line plots with halves and quarters",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w03.md.area-concept",
+     "title": "Covering with squares",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w03.md.area-by-multiplying",
+     "title": "Area by multiplying",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w03.md.area-distributive-additive",
+     "title": "Split the area",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w03.md.perimeter",
+     "title": "Perimeter",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w03.g.quadrilaterals",
+     "title": "Four-sided families",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w03.g.partition-equal-areas",
+     "title": "Equal-area parts",
+     "domain": "Geometry"
+    }
+   ],
+   "map": null
+  },
+  {
+   "world": 4,
+   "grade_name": "Grade 4",
+   "tier": "adventure",
+   "skills": [
+    {
+     "id": "w04.oa.multiplicative-comparison",
+     "title": "Times as many",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w04.oa.multistep-word-problems",
+     "title": "Multi-step stories",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w04.oa.factors-multiples-primes",
+     "title": "Factors and multiples",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w04.oa.patterns-and-rules",
+     "title": "Rule machines",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w04.nbt.place-value-ten-times",
+     "title": "Ten times bigger",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w04.nbt.read-write-compare-multidigit",
+     "title": "Big numbers",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w04.nbt.round-multidigit",
+     "title": "Round big numbers",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w04.nbt.add-sub-multidigit-fluent",
+     "title": "Column adding and subtracting",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w04.nbt.multiply-multidigit",
+     "title": "Multiply bigger numbers",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w04.nbt.divide-by-one-digit",
+     "title": "Divide bigger numbers",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w04.nf.fraction-equivalence",
+     "title": "Why equivalent fractions work",
+     "domain": "Fractions"
+    },
+    {
+     "id": "w04.nf.compare-unlike-fractions",
+     "title": "Compare any fractions",
+     "domain": "Fractions"
+    },
+    {
+     "id": "w04.nf.decompose-fractions",
+     "title": "Break fractions apart",
+     "domain": "Fractions"
+    },
+    {
+     "id": "w04.nf.add-sub-like-denominators",
+     "title": "Add and subtract same-size pieces",
+     "domain": "Fractions"
+    },
+    {
+     "id": "w04.nf.multiply-fraction-by-whole",
+     "title": "Fractions times whole numbers",
+     "domain": "Fractions"
+    },
+    {
+     "id": "w04.nf.tenths-and-hundredths",
+     "title": "Tenths and hundredths",
+     "domain": "Fractions"
+    },
+    {
+     "id": "w04.nf.decimal-notation",
+     "title": "Decimals",
+     "domain": "Fractions"
+    },
+    {
+     "id": "w04.nf.compare-decimals",
+     "title": "Compare decimals",
+     "domain": "Fractions"
+    },
+    {
+     "id": "w04.md.unit-conversion",
+     "title": "Bigger units to smaller",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w04.md.measurement-word-problems",
+     "title": "Measurement stories",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w04.md.area-perimeter-formulas",
+     "title": "Area and perimeter formulas",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w04.md.line-plots-fractions",
+     "title": "Line plots with eighths",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w04.md.angles-concept",
+     "title": "Angles are turns",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w04.md.measure-angles",
+     "title": "Measure angles",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w04.md.additive-angles",
+     "title": "Angles add up",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w04.g.lines-and-angles",
+     "title": "Points, lines, rays",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w04.g.classify-by-lines-angles",
+     "title": "Sort shapes by lines and angles",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w04.g.line-symmetry",
+     "title": "Mirror lines",
+     "domain": "Geometry"
+    }
+   ],
+   "map": {
+    "name": "River Valley",
+    "towns": [
+     {
+      "id": "port-ledger",
+      "name": "Port Ledger",
+      "subject": "Big numbers",
+      "blurb": "A river port where cargo and money move. Cranes, crates, ledgers.",
+      "stalls": [
+       {
+        "id": "counting-house",
+        "name": "Counting House",
+        "skill": "w04.nbt.place-value-ten-times",
+        "skill_title": "Ten times bigger",
+        "job": "Pack a shipment. The crane only lifts full pallets of 10 crates and full containers of 10 pallets.",
+        "decision": "How to bundle. Loose crates cost an extra crane trip.",
+        "needs": [],
+        "leads_to": [
+         "warehouse-floor",
+         "harbor-board"
+        ],
+        "earlier_needs": [
+         "w03.nbt.multiply-by-multiples-of-10"
+        ],
+        "open_on_arrival": true
+       },
+       {
+        "id": "harbor-board",
+        "name": "Harbor Board",
+        "skill": "w04.nbt.read-write-compare-multidigit",
+        "skill_title": "Big numbers",
+        "job": "Ships arrive with cargo weights. Assign berths; the biggest ship needs the deep berth.",
+        "decision": "Which number is bigger. Call it the other way and a ship runs aground.",
+        "needs": [
+         "counting-house"
+        ],
+        "leads_to": [
+         "ledger-office",
+         "weigh-station"
+        ],
+        "earlier_needs": [
+         "w02.nbt.compare-three-digit"
+        ],
+        "open_on_arrival": false
+       },
+       {
+        "id": "weigh-station",
+        "name": "Weigh Station",
+        "skill": "w04.nbt.round-multidigit",
+        "skill_title": "Round big numbers",
+        "job": "Trucks roll up with loads. Each bridge has a weight limit.",
+        "decision": "Round to send trucks fast; check exactly when it's close.",
+        "needs": [
+         "harbor-board"
+        ],
+        "leads_to": [],
+        "earlier_needs": [
+         "w03.nbt.round-to-10-100"
+        ],
+        "open_on_arrival": false
+       },
+       {
+        "id": "ledger-office",
+        "name": "Ledger Office",
+        "skill": "w04.nbt.add-sub-multidigit-fluent",
+        "skill_title": "Column adding and subtracting",
+        "job": "Cargo in and out all day. Find the missing crates before the ship sails.",
+        "decision": "Balance the ledger. If the total is off, a ship leaves short.",
+        "needs": [
+         "harbor-board"
+        ],
+        "leads_to": [
+         "skate-ramp"
+        ],
+        "earlier_needs": [
+         "w03.nbt.add-sub-within-1000-fluent"
+        ],
+        "open_on_arrival": false
+       },
+       {
+        "id": "warehouse-floor",
+        "name": "Warehouse Floor",
+        "skill": "w04.nbt.multiply-multidigit",
+        "skill_title": "Multiply bigger numbers",
+        "job": "Floor a warehouse bay, for example 23 by 14.",
+        "decision": "Order hundred-slabs, ten-strips and single tiles before the wagon leaves. Short means a second trip; long means waste.",
+        "needs": [
+         "counting-house"
+        ],
+        "leads_to": [
+         "rope-and-tailor",
+         "loading-dock"
+        ],
+        "earlier_needs": [
+         "w03.oa.multiply-fluently-100",
+         "w03.md.area-distributive-additive"
+        ],
+        "open_on_arrival": false
+       },
+       {
+        "id": "loading-dock",
+        "name": "Loading Dock",
+        "skill": "w04.nbt.divide-by-one-digit",
+        "skill_title": "Divide bigger numbers",
+        "job": "Split cargo evenly across trucks.",
+        "decision": "How many per truck, and what to do with the leftovers.",
+        "needs": [
+         "warehouse-floor"
+        ],
+        "leads_to": [
+         "town-hall-errands"
+        ],
+        "earlier_needs": [
+         "w03.oa.divide-fluently-100"
+        ],
+        "open_on_arrival": false
+       }
+      ]
+     },
+     {
+      "id": "cogsworth",
+      "name": "Cogsworth",
+      "subject": "Operations and patterns",
+      "blurb": "A workshop town of gears, gardens and machines.",
+      "stalls": [
+       {
+        "id": "feed-barn",
+        "name": "Feed Barn",
+        "skill": "w04.oa.multiplicative-comparison",
+        "skill_title": "Times as many",
+        "job": "The draft horse eats 3 times as much as the pony. Load the feed carts.",
+        "decision": "Times as many or more than. Mix them up and an animal goes hungry or the cart overflows.",
+        "needs": [],
+        "leads_to": [],
+        "earlier_needs": [
+         "w03.oa.mult-div-word-problems"
+        ],
+        "open_on_arrival": true
+       },
+       {
+        "id": "garden-plots",
+        "name": "Garden Plots",
+        "skill": "w04.oa.factors-multiples-primes",
+        "skill_title": "Factors and multiples",
+        "job": "Plant seedlings in rectangular beds that fit the plot.",
+        "decision": "Which rectangles a number makes. A prime only makes one long row, which won't fit.",
+        "needs": [],
+        "leads_to": [],
+        "earlier_needs": [
+         "w03.oa.divide-fluently-100"
+        ],
+        "open_on_arrival": true
+       },
+       {
+        "id": "clock-tower",
+        "name": "Clock Tower",
+        "skill": "w04.oa.patterns-and-rules",
+        "skill_title": "Rule machines",
+        "job": "Build a gear machine that rings the town chimes in a pattern.",
+        "decision": "Which rule makes the pattern. Fewest gears is a secret goal.",
+        "needs": [],
+        "leads_to": [],
+        "earlier_needs": [
+         "w03.oa.arithmetic-patterns"
+        ],
+        "open_on_arrival": true
+       },
+       {
+        "id": "town-hall-errands",
+        "name": "Town Hall Errands",
+        "skill": "w04.oa.multistep-word-problems",
+        "skill_title": "Multi-step stories",
+        "job": "Plan the harvest festival: buses, tables, supplies.",
+        "decision": "Which steps, in which order, and what a remainder means (a bus with 3 empty seats still has to come).",
+        "needs": [
+         "loading-dock"
+        ],
+        "leads_to": [],
+        "earlier_needs": [
+         "w03.oa.two-step-word-problems"
+        ],
+        "open_on_arrival": false
+       }
+      ]
+     },
+     {
+      "id": "hearthbake",
+      "name": "Hearthbake",
+      "subject": "Fractions and decimals",
+      "blurb": "A market town of bakers, cooks and shopkeepers. The busiest town in the world.",
+      "stalls": [
+       {
+        "id": "bakery",
+        "name": "Bakery",
+        "skill": "w04.nf.fraction-equivalence",
+        "skill_title": "Why equivalent fractions work",
+        "job": "The recipe needs 3/4 cup. The only scoop left is 1/8 cup.",
+        "decision": "How many scoops. Too few or too many and the bread fails to rise.",
+        "needs": [],
+        "leads_to": [
+         "pizza-counter",
+         "coin-counter"
+        ],
+        "earlier_needs": [
+         "w03.nf.equivalent-fractions"
+        ],
+        "open_on_arrival": true
+       },
+       {
+        "id": "pizza-counter",
+        "name": "Pizza Counter",
+        "skill": "w04.nf.compare-unlike-fractions",
+        "skill_title": "Compare any fractions",
+        "job": "Two customers each claim the bigger slice.",
+        "decision": "Who really got more.",
+        "needs": [
+         "bakery"
+        ],
+        "leads_to": [],
+        "earlier_needs": [
+         "w03.nf.compare-fractions"
+        ],
+        "open_on_arrival": false
+       },
+       {
+        "id": "fabric-shop",
+        "name": "Fabric Shop",
+        "skill": "w04.nf.decompose-fractions",
+        "skill_title": "Break fractions apart",
+        "job": "Cut a 5/6 yard bolt into the pieces customers ordered.",
+        "decision": "How to split it so nothing is wasted.",
+        "needs": [],
+        "leads_to": [
+         "juice-stand",
+         "bulk-bins"
+        ],
+        "earlier_needs": [
+         "w03.nf.unit-fractions"
+        ],
+        "open_on_arrival": true
+       },
+       {
+        "id": "juice-stand",
+        "name": "Juice Stand",
+        "skill": "w04.nf.add-sub-like-denominators",
+        "skill_title": "Add and subtract same-size pieces",
+        "job": "Fill orders by mixing partly full jugs.",
+        "decision": "Which jugs add up to the order exactly.",
+        "needs": [
+         "fabric-shop"
+        ],
+        "leads_to": [
+         "science-fair",
+         "festival-planner"
+        ],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "bulk-bins",
+        "name": "Bulk Bins",
+        "skill": "w04.nf.multiply-fraction-by-whole",
+        "skill_title": "Fractions times whole numbers",
+        "job": "6 customers each want 3/4 lb of oats.",
+        "decision": "How much to scoop from the bin in total.",
+        "needs": [
+         "fabric-shop"
+        ],
+        "leads_to": [],
+        "earlier_needs": [
+         "w03.oa.multiplication-as-groups"
+        ],
+        "open_on_arrival": false
+       },
+       {
+        "id": "coin-counter",
+        "name": "Coin Counter",
+        "skill": "w04.nf.tenths-and-hundredths",
+        "skill_title": "Tenths and hundredths",
+        "job": "Make change with dollars, dimes and pennies.",
+        "decision": "Dimes as tenths, pennies as hundredths.",
+        "needs": [
+         "bakery"
+        ],
+        "leads_to": [
+         "price-tags"
+        ],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "price-tags",
+        "name": "Price Tags",
+        "skill": "w04.nf.decimal-notation",
+        "skill_title": "Decimals",
+        "job": "Label the shelf in dollars.",
+        "decision": "Write prices from coins and back.",
+        "needs": [
+         "coin-counter"
+        ],
+        "leads_to": [
+         "produce-scale"
+        ],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "produce-scale",
+        "name": "Produce Scale",
+        "skill": "w04.nf.compare-decimals",
+        "skill_title": "Compare decimals",
+        "job": "Customers want the heavier bag for the same price.",
+        "decision": "Is 0.8 lb more than 0.75 lb.",
+        "needs": [
+         "price-tags"
+        ],
+        "leads_to": [],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       }
+      ]
+     },
+     {
+      "id": "fairgrounds",
+      "name": "Fairgrounds",
+      "subject": "Measurement",
+      "blurb": "The county fair, where everything gets measured. The crossroads town.",
+      "stalls": [
+       {
+        "id": "paddock-builder",
+        "name": "Paddock Builder",
+        "skill": "w04.md.area-perimeter-formulas",
+        "skill_title": "Area and perimeter formulas",
+        "job": "Fence a paddock for the fair animals with a fixed roll of fence.",
+        "decision": "Which shape gives the most grazing room.",
+        "needs": [],
+        "leads_to": [],
+        "earlier_needs": [
+         "w03.md.area-by-multiplying",
+         "w03.md.perimeter"
+        ],
+        "open_on_arrival": true
+       },
+       {
+        "id": "rope-and-tailor",
+        "name": "Rope and Tailor",
+        "skill": "w04.md.unit-conversion",
+        "skill_title": "Bigger units to smaller",
+        "job": "Customers order in feet and yards; the shop cuts in inches.",
+        "decision": "How many inches to cut. Cut too little and the rope won't reach.",
+        "needs": [
+         "warehouse-floor"
+        ],
+        "leads_to": [
+         "festival-planner"
+        ],
+        "earlier_needs": [
+         "w03.md.volume-and-mass"
+        ],
+        "open_on_arrival": false
+       },
+       {
+        "id": "science-fair",
+        "name": "Science Fair",
+        "skill": "w04.md.line-plots-fractions",
+        "skill_title": "Line plots with eighths",
+        "job": "Measure the bean sprouts, plot them, pick the winner.",
+        "decision": "Read eighths and make the plot honest.",
+        "needs": [
+         "juice-stand"
+        ],
+        "leads_to": [],
+        "earlier_needs": [
+         "w03.md.line-plots-fractions"
+        ],
+        "open_on_arrival": false
+       },
+       {
+        "id": "festival-planner",
+        "name": "Festival Planner",
+        "skill": "w04.md.measurement-word-problems",
+        "skill_title": "Measurement stories",
+        "job": "Fit the day: race lengths, show times, how much lemonade.",
+        "decision": "Which measures to combine, in which units.",
+        "needs": [
+         "rope-and-tailor",
+         "juice-stand"
+        ],
+        "leads_to": [],
+        "earlier_needs": [
+         "w03.md.time-to-minute"
+        ],
+        "open_on_arrival": false
+       }
+      ]
+     },
+     {
+      "id": "compass-point",
+      "name": "Compass Point",
+      "subject": "Geometry and angles",
+      "blurb": "Surveyors, sign makers and a lighthouse on the bluff.",
+      "stalls": [
+       {
+        "id": "lighthouse",
+        "name": "Lighthouse",
+        "skill": "w04.md.angles-concept",
+        "skill_title": "Angles are turns",
+        "job": "Sweep the beam to light up ships in the fog.",
+        "decision": "How far to turn, in parts of a full turn.",
+        "needs": [],
+        "leads_to": [
+         "road-crew",
+         "surveyors-tent"
+        ],
+        "earlier_needs": [
+         "w03.nf.unit-fractions"
+        ],
+        "open_on_arrival": true
+       },
+       {
+        "id": "surveyors-tent",
+        "name": "Surveyor's Tent",
+        "skill": "w04.md.measure-angles",
+        "skill_title": "Measure angles",
+        "job": "Set the slope of ramps and roofs for the builders.",
+        "decision": "Read the protractor. Set it off and the cart rolls.",
+        "needs": [
+         "lighthouse"
+        ],
+        "leads_to": [
+         "skate-ramp"
+        ],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "skate-ramp",
+        "name": "Skate Ramp",
+        "skill": "w04.md.additive-angles",
+        "skill_title": "Angles add up",
+        "job": "Build a ramp from wedge pieces to hit a set angle.",
+        "decision": "Which wedges add up to it.",
+        "needs": [
+         "surveyors-tent",
+         "ledger-office"
+        ],
+        "leads_to": [],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "road-crew",
+        "name": "Road Crew",
+        "skill": "w04.g.lines-and-angles",
+        "skill_title": "Points, lines, rays",
+        "job": "Lay out new streets that cross or run beside each other.",
+        "decision": "Parallel or perpendicular, line or ray.",
+        "needs": [
+         "lighthouse"
+        ],
+        "leads_to": [
+         "kite-shop"
+        ],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "kite-shop",
+        "name": "Kite Shop",
+        "skill": "w04.g.classify-by-lines-angles",
+        "skill_title": "Sort shapes by lines and angles",
+        "job": "Sort frame pieces into kites, diamonds and boxes.",
+        "decision": "Which shape a set of sides and angles makes.",
+        "needs": [
+         "road-crew"
+        ],
+        "leads_to": [],
+        "earlier_needs": [
+         "w03.g.quadrilaterals"
+        ],
+        "open_on_arrival": false
+       },
+       {
+        "id": "glass-studio",
+        "name": "Glass Studio",
+        "skill": "w04.g.line-symmetry",
+        "skill_title": "Mirror lines",
+        "job": "Finish a stained-glass window so both halves match.",
+        "decision": "Where the mirror line goes and what goes opposite.",
+        "needs": [],
+        "leads_to": [],
+        "earlier_needs": [
+         "w03.g.quadrilaterals"
+        ],
+        "open_on_arrival": true
+       }
+      ]
+     }
+    ],
+    "roads": [
+     {
+      "from_town": "hearthbake",
+      "to_town": "fairgrounds",
+      "via": [
+       {
+        "from_stall": "juice-stand",
+        "to_stall": "science-fair"
+       },
+       {
+        "from_stall": "juice-stand",
+        "to_stall": "festival-planner"
+       }
+      ]
+     },
+     {
+      "from_town": "port-ledger",
+      "to_town": "cogsworth",
+      "via": [
+       {
+        "from_stall": "loading-dock",
+        "to_stall": "town-hall-errands"
+       }
+      ]
+     },
+     {
+      "from_town": "port-ledger",
+      "to_town": "compass-point",
+      "via": [
+       {
+        "from_stall": "ledger-office",
+        "to_stall": "skate-ramp"
+       }
+      ]
+     },
+     {
+      "from_town": "port-ledger",
+      "to_town": "fairgrounds",
+      "via": [
+       {
+        "from_stall": "warehouse-floor",
+        "to_stall": "rope-and-tailor"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "world": 5,
+   "grade_name": "Grade 5",
+   "tier": "adventure",
+   "skills": [
+    {
+     "id": "w05.oa.order-of-operations",
+     "title": "Parentheses first",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w05.oa.numerical-expressions",
+     "title": "Say it in symbols",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w05.oa.patterns-ordered-pairs",
+     "title": "Two patterns, one graph",
+     "domain": "Operations & Algebraic Thinking"
+    },
+    {
+     "id": "w05.nbt.place-value-powers-of-10",
+     "title": "Powers of ten",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w05.nbt.decimals-to-thousandths",
+     "title": "Decimals to thousandths",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w05.nbt.round-decimals",
+     "title": "Round decimals",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w05.nbt.multiply-multidigit-fluent",
+     "title": "Multiply with the algorithm",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w05.nbt.divide-by-two-digit",
+     "title": "Divide by two digits",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w05.nbt.decimal-operations",
+     "title": "Decimal arithmetic",
+     "domain": "Number & Operations in Base Ten"
+    },
+    {
+     "id": "w05.nf.add-sub-unlike-fractions",
+     "title": "Add and subtract any fractions",
+     "domain": "Fractions"
+    },
+    {
+     "id": "w05.nf.fraction-word-problems-add-sub",
+     "title": "Fraction stories",
+     "domain": "Fractions"
+    },
+    {
+     "id": "w05.nf.fraction-as-division",
+     "title": "Fractions are division",
+     "domain": "Fractions"
+    },
+    {
+     "id": "w05.nf.multiply-fractions",
+     "title": "Fraction times fraction",
+     "domain": "Fractions"
+    },
+    {
+     "id": "w05.nf.area-with-fractional-sides",
+     "title": "Fractional rectangles",
+     "domain": "Fractions"
+    },
+    {
+     "id": "w05.nf.multiplication-as-scaling",
+     "title": "Scaling up and down",
+     "domain": "Fractions"
+    },
+    {
+     "id": "w05.nf.fraction-multiplication-problems",
+     "title": "Fraction multiplication stories",
+     "domain": "Fractions"
+    },
+    {
+     "id": "w05.nf.divide-unit-fractions",
+     "title": "Divide with unit fractions",
+     "domain": "Fractions"
+    },
+    {
+     "id": "w05.md.convert-measurements",
+     "title": "Convert any direction",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w05.md.line-plots-fraction-operations",
+     "title": "Line plots, fraction math",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w05.md.volume-concept",
+     "title": "Filling with cubes",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w05.md.volume-formula",
+     "title": "Volume by multiplying",
+     "domain": "Measurement & Data"
+    },
+    {
+     "id": "w05.g.coordinate-plane",
+     "title": "The coordinate plane",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w05.g.graph-points-problems",
+     "title": "Plot and read",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w05.g.classify-2d-hierarchy",
+     "title": "Shape family tree",
+     "domain": "Geometry"
+    }
+   ],
+   "map": null
+  },
+  {
+   "world": 6,
+   "grade_name": "Grade 6",
+   "tier": "workshop",
+   "skills": [
+    {
+     "id": "w06.rp.ratio-concept",
+     "title": "Ratios",
+     "domain": "Ratios & Proportional Relationships"
+    },
+    {
+     "id": "w06.rp.unit-rate",
+     "title": "Unit rates",
+     "domain": "Ratios & Proportional Relationships"
+    },
+    {
+     "id": "w06.rp.ratio-tables",
+     "title": "Ratio tables and graphs",
+     "domain": "Ratios & Proportional Relationships"
+    },
+    {
+     "id": "w06.rp.unit-rate-problems",
+     "title": "Rate problems",
+     "domain": "Ratios & Proportional Relationships"
+    },
+    {
+     "id": "w06.rp.percent",
+     "title": "Percent",
+     "domain": "Ratios & Proportional Relationships"
+    },
+    {
+     "id": "w06.rp.convert-units-with-ratios",
+     "title": "Convert with ratios",
+     "domain": "Ratios & Proportional Relationships"
+    },
+    {
+     "id": "w06.ns.divide-fractions",
+     "title": "Divide fractions by fractions",
+     "domain": "The Number System"
+    },
+    {
+     "id": "w06.ns.divide-multidigit-fluent",
+     "title": "Long division",
+     "domain": "The Number System"
+    },
+    {
+     "id": "w06.ns.decimal-operations-fluent",
+     "title": "Decimals, fast",
+     "domain": "The Number System"
+    },
+    {
+     "id": "w06.ns.gcf-lcm-distributive",
+     "title": "GCF and LCM",
+     "domain": "The Number System"
+    },
+    {
+     "id": "w06.ns.negative-numbers",
+     "title": "Below zero",
+     "domain": "The Number System"
+    },
+    {
+     "id": "w06.ns.rationals-on-number-line",
+     "title": "Rationals on the line and plane",
+     "domain": "The Number System"
+    },
+    {
+     "id": "w06.ns.order-and-absolute-value",
+     "title": "Order and absolute value",
+     "domain": "The Number System"
+    },
+    {
+     "id": "w06.ns.coordinate-distances",
+     "title": "Distances on the grid",
+     "domain": "The Number System"
+    },
+    {
+     "id": "w06.ee.exponents",
+     "title": "Exponents",
+     "domain": "Expressions & Equations"
+    },
+    {
+     "id": "w06.ee.write-expressions",
+     "title": "Letters for numbers",
+     "domain": "Expressions & Equations"
+    },
+    {
+     "id": "w06.ee.evaluate-expressions",
+     "title": "Plug it in",
+     "domain": "Expressions & Equations"
+    },
+    {
+     "id": "w06.ee.equivalent-expressions",
+     "title": "Equivalent expressions",
+     "domain": "Expressions & Equations"
+    },
+    {
+     "id": "w06.ee.solutions-of-equations",
+     "title": "Does it solve it?",
+     "domain": "Expressions & Equations"
+    },
+    {
+     "id": "w06.ee.one-step-equations",
+     "title": "One-step equations",
+     "domain": "Expressions & Equations"
+    },
+    {
+     "id": "w06.ee.inequalities-intro",
+     "title": "Inequalities",
+     "domain": "Expressions & Equations"
+    },
+    {
+     "id": "w06.ee.dependent-independent-variables",
+     "title": "Two variables, one relationship",
+     "domain": "Expressions & Equations"
+    },
+    {
+     "id": "w06.g.area-polygons",
+     "title": "Area of triangles and polygons",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w06.g.volume-fractional-edges",
+     "title": "Volume with fractions",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w06.g.polygons-coordinate-plane",
+     "title": "Polygons on the grid",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w06.g.nets-surface-area",
+     "title": "Nets and surface area",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w06.sp.statistical-questions",
+     "title": "Statistical questions",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w06.sp.plots",
+     "title": "Dot plots, histograms, box plots",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w06.sp.summarize-distributions",
+     "title": "Mean, median, and spread",
+     "domain": "Statistics & Probability"
+    }
+   ],
+   "map": null
+  },
+  {
+   "world": 7,
+   "grade_name": "Grade 7",
+   "tier": "workshop",
+   "skills": [
+    {
+     "id": "w07.rp.unit-rates-with-fractions",
+     "title": "Rates with fractions",
+     "domain": "Ratios & Proportional Relationships"
+    },
+    {
+     "id": "w07.rp.identify-proportional",
+     "title": "Is it proportional?",
+     "domain": "Ratios & Proportional Relationships"
+    },
+    {
+     "id": "w07.rp.proportional-equations",
+     "title": "y = kx",
+     "domain": "Ratios & Proportional Relationships"
+    },
+    {
+     "id": "w07.rp.percent-problems",
+     "title": "Percent in the wild",
+     "domain": "Ratios & Proportional Relationships"
+    },
+    {
+     "id": "w07.ns.add-sub-rationals",
+     "title": "Add and subtract rationals",
+     "domain": "The Number System"
+    },
+    {
+     "id": "w07.ns.multiply-divide-rationals",
+     "title": "Multiply and divide rationals",
+     "domain": "The Number System"
+    },
+    {
+     "id": "w07.ns.rational-operations-problems",
+     "title": "Rational number stories",
+     "domain": "The Number System"
+    },
+    {
+     "id": "w07.ee.linear-expressions",
+     "title": "Linear expressions",
+     "domain": "Expressions & Equations"
+    },
+    {
+     "id": "w07.ee.rewrite-for-insight",
+     "title": "Rewrite to see it",
+     "domain": "Expressions & Equations"
+    },
+    {
+     "id": "w07.ee.multistep-rational-problems",
+     "title": "Multi-step with rationals",
+     "domain": "Expressions & Equations"
+    },
+    {
+     "id": "w07.ee.two-step-equations",
+     "title": "Two-step equations",
+     "domain": "Expressions & Equations"
+    },
+    {
+     "id": "w07.ee.two-step-inequalities",
+     "title": "Two-step inequalities",
+     "domain": "Expressions & Equations"
+    },
+    {
+     "id": "w07.g.scale-drawings",
+     "title": "Scale drawings",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w07.g.construct-triangles",
+     "title": "Can you build it?",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w07.g.cross-sections",
+     "title": "Slicing solids",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w07.g.circles",
+     "title": "Circles",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w07.g.angle-relationships",
+     "title": "Angle pairs",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w07.g.area-volume-surface-area",
+     "title": "Area, volume, surface area",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w07.sp.sampling",
+     "title": "Samples and inferences",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w07.sp.compare-populations",
+     "title": "Compare two groups",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w07.sp.probability-concept",
+     "title": "How likely",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w07.sp.experimental-probability",
+     "title": "Run the experiment",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w07.sp.probability-models",
+     "title": "Probability models",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w07.sp.compound-events",
+     "title": "Compound events",
+     "domain": "Statistics & Probability"
+    }
+   ],
+   "map": null
+  },
+  {
+   "world": 8,
+   "grade_name": "Grade 8",
+   "tier": "workshop",
+   "skills": [
+    {
+     "id": "w08.ns.irrational-numbers",
+     "title": "Rational or not",
+     "domain": "The Number System"
+    },
+    {
+     "id": "w08.ns.approximate-irrationals",
+     "title": "Pin down an irrational",
+     "domain": "The Number System"
+    },
+    {
+     "id": "w08.ee.integer-exponents",
+     "title": "Exponent rules",
+     "domain": "Expressions & Equations"
+    },
+    {
+     "id": "w08.ee.square-cube-roots",
+     "title": "Roots",
+     "domain": "Expressions & Equations"
+    },
+    {
+     "id": "w08.ee.scientific-notation",
+     "title": "Scientific notation",
+     "domain": "Expressions & Equations"
+    },
+    {
+     "id": "w08.ee.operations-scientific-notation",
+     "title": "Compute in scientific notation",
+     "domain": "Expressions & Equations"
+    },
+    {
+     "id": "w08.ee.proportional-graphs-slope",
+     "title": "Slope as rate",
+     "domain": "Expressions & Equations"
+    },
+    {
+     "id": "w08.ee.slope-and-linear-equations",
+     "title": "y = mx + b",
+     "domain": "Expressions & Equations"
+    },
+    {
+     "id": "w08.ee.linear-equations-one-variable",
+     "title": "Linear equations",
+     "domain": "Expressions & Equations"
+    },
+    {
+     "id": "w08.ee.systems-of-linear-equations",
+     "title": "Two lines, one point",
+     "domain": "Expressions & Equations"
+    },
+    {
+     "id": "w08.f.function-concept",
+     "title": "What a function is",
+     "domain": "Functions"
+    },
+    {
+     "id": "w08.f.compare-functions",
+     "title": "Compare functions",
+     "domain": "Functions"
+    },
+    {
+     "id": "w08.f.linear-vs-nonlinear",
+     "title": "Linear or not",
+     "domain": "Functions"
+    },
+    {
+     "id": "w08.f.construct-linear-functions",
+     "title": "Build a linear model",
+     "domain": "Functions"
+    },
+    {
+     "id": "w08.f.qualitative-graphs",
+     "title": "Read the shape",
+     "domain": "Functions"
+    },
+    {
+     "id": "w08.g.rigid-transformations",
+     "title": "Slide, flip, turn",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w08.g.congruence-transformations",
+     "title": "Congruent by moving",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w08.g.similarity-dilations",
+     "title": "Similar by scaling",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w08.g.angle-facts",
+     "title": "Angle facts",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w08.g.pythagorean-theorem",
+     "title": "Pythagorean theorem",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w08.g.distance-between-points",
+     "title": "Distance on the plane",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w08.g.volume-round-solids",
+     "title": "Cylinders, cones, spheres",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w08.sp.scatter-plots",
+     "title": "Scatter plots",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w08.sp.line-of-best-fit",
+     "title": "Line of best fit",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w08.sp.two-way-tables",
+     "title": "Two-way tables",
+     "domain": "Statistics & Probability"
+    }
+   ],
+   "map": null
+  },
+  {
+   "world": 9,
+   "grade_name": "Algebra I",
+   "tier": "studio",
+   "skills": [
+    {
+     "id": "w09.n.rational-irrational-closure",
+     "title": "Closed or not",
+     "domain": "Number & Quantity"
+    },
+    {
+     "id": "w09.n.quantities-and-units",
+     "title": "Units as a tool",
+     "domain": "Number & Quantity"
+    },
+    {
+     "id": "w09.a.interpret-expressions",
+     "title": "Read an expression",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w09.a.polynomial-arithmetic",
+     "title": "Polynomial arithmetic",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w09.a.structure-of-expressions",
+     "title": "See the structure",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w09.a.factor-quadratics",
+     "title": "Factor quadratics",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w09.a.complete-the-square",
+     "title": "Complete the square",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w09.a.exponential-expression-forms",
+     "title": "Rewrite exponentials",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w09.a.create-equations-one-variable",
+     "title": "Write the equation",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w09.a.create-equations-two-variables",
+     "title": "Equations in two variables",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w09.a.constraints-and-systems",
+     "title": "Constraints",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w09.a.rearrange-formulas",
+     "title": "Rearrange a formula",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w09.a.justify-solving-steps",
+     "title": "Why each step is legal",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w09.a.linear-equations-inequalities",
+     "title": "Linear with letters",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w09.a.solve-quadratics",
+     "title": "Solve quadratics",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w09.a.systems-algebraically",
+     "title": "Systems by algebra",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w09.a.linear-quadratic-systems",
+     "title": "Line meets parabola",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w09.a.graphs-of-equations",
+     "title": "The graph is the solution set",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w09.a.solve-graphically",
+     "title": "Where graphs cross",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w09.a.graph-inequalities-two-variables",
+     "title": "Shade the half-plane",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w09.f.function-notation",
+     "title": "f(x)",
+     "domain": "Functions"
+    },
+    {
+     "id": "w09.f.sequences-as-functions",
+     "title": "Sequences are functions",
+     "domain": "Functions"
+    },
+    {
+     "id": "w09.f.key-features",
+     "title": "Key features of graphs",
+     "domain": "Functions"
+    },
+    {
+     "id": "w09.f.domain-in-context",
+     "title": "Domain in context",
+     "domain": "Functions"
+    },
+    {
+     "id": "w09.f.average-rate-of-change",
+     "title": "Average rate of change",
+     "domain": "Functions"
+    },
+    {
+     "id": "w09.f.graph-linear-quadratic",
+     "title": "Graph lines and parabolas",
+     "domain": "Functions"
+    },
+    {
+     "id": "w09.f.graph-piecewise-absolute",
+     "title": "Graph the odd ones",
+     "domain": "Functions"
+    },
+    {
+     "id": "w09.f.graph-exponential",
+     "title": "Graph exponentials",
+     "domain": "Functions"
+    },
+    {
+     "id": "w09.f.quadratic-forms",
+     "title": "Forms of a quadratic",
+     "domain": "Functions"
+    },
+    {
+     "id": "w09.f.exponential-forms",
+     "title": "Growth and decay",
+     "domain": "Functions"
+    },
+    {
+     "id": "w09.f.compare-representations",
+     "title": "Compare across representations",
+     "domain": "Functions"
+    },
+    {
+     "id": "w09.f.build-functions",
+     "title": "Build a function",
+     "domain": "Functions"
+    },
+    {
+     "id": "w09.f.transformations-of-functions",
+     "title": "Shift, stretch, flip",
+     "domain": "Functions"
+    },
+    {
+     "id": "w09.f.inverse-functions-intro",
+     "title": "Undo a function",
+     "domain": "Functions"
+    },
+    {
+     "id": "w09.f.linear-vs-exponential-growth",
+     "title": "Linear vs exponential",
+     "domain": "Functions"
+    },
+    {
+     "id": "w09.f.interpret-parameters",
+     "title": "What the parameters mean",
+     "domain": "Functions"
+    },
+    {
+     "id": "w09.s.single-variable-data",
+     "title": "Shape, center, spread",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w09.s.two-way-frequency-tables",
+     "title": "Joint and conditional frequencies",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w09.s.fit-functions-to-data",
+     "title": "Fit a model",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w09.s.correlation",
+     "title": "Correlation and causation",
+     "domain": "Statistics & Probability"
+    }
+   ],
+   "map": null
+  },
+  {
+   "world": 10,
+   "grade_name": "Geometry",
+   "tier": "studio",
+   "skills": [
+    {
+     "id": "w10.g.definitions",
+     "title": "Precise definitions",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.transformations-as-functions",
+     "title": "Transformations as functions",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.symmetry-of-figures",
+     "title": "Carry it onto itself",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.define-transformations",
+     "title": "Define and draw transformations",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.congruence-via-rigid-motions",
+     "title": "Congruence means rigid motion",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.triangle-congruence-criteria",
+     "title": "ASA, SAS, SSS",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.line-angle-theorems",
+     "title": "Prove line and angle theorems",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.triangle-theorems",
+     "title": "Prove triangle theorems",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.parallelogram-theorems",
+     "title": "Prove parallelogram theorems",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.constructions",
+     "title": "Compass and straightedge",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.dilation-properties",
+     "title": "What dilations do",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.similarity-via-transformations",
+     "title": "Similarity and AA",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.similarity-theorems",
+     "title": "Prove with similarity",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.trig-ratios",
+     "title": "Sine, cosine, tangent",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.solve-right-triangles",
+     "title": "Solve right triangles",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.circle-angles",
+     "title": "Angles in circles",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.inscribed-circumscribed",
+     "title": "Circles in and around triangles",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.arc-length-sectors",
+     "title": "Arcs, sectors, radians",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.circle-equations",
+     "title": "Equation of a circle",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.coordinate-proofs",
+     "title": "Prove it with coordinates",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.parallel-perpendicular-slopes",
+     "title": "Slopes of parallels and perpendiculars",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.partition-segments",
+     "title": "Split a segment in a ratio",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.coordinate-perimeter-area",
+     "title": "Perimeter and area from coordinates",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.volume-arguments",
+     "title": "Where the formulas come from",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.volume-problems",
+     "title": "Volume in the world",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.cross-sections-and-rotations",
+     "title": "2D from 3D and back",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.g.modeling-with-geometry",
+     "title": "Model with shapes",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w10.s.events-as-sets",
+     "title": "Events as sets",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w10.s.independence",
+     "title": "Independence and conditional probability",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w10.s.two-way-tables-independence",
+     "title": "Tables and independence",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w10.s.probability-rules",
+     "title": "Conditional and addition rules",
+     "domain": "Statistics & Probability"
+    }
+   ],
+   "map": null
+  },
+  {
+   "world": 11,
+   "grade_name": "Algebra II",
+   "tier": "lab",
+   "skills": [
+    {
+     "id": "w11.n.rational-exponents",
+     "title": "Rational exponents",
+     "domain": "Number & Quantity"
+    },
+    {
+     "id": "w11.n.complex-numbers",
+     "title": "Complex numbers",
+     "domain": "Number & Quantity"
+    },
+    {
+     "id": "w11.n.complex-solutions-quadratics",
+     "title": "Complex roots",
+     "domain": "Number & Quantity"
+    },
+    {
+     "id": "w11.a.structure-advanced",
+     "title": "Structure, again",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w11.a.geometric-series",
+     "title": "Sum a geometric series",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w11.a.remainder-theorem",
+     "title": "Remainder theorem",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w11.a.polynomial-zeros-graphs",
+     "title": "Zeros and the sketch",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w11.a.polynomial-identities",
+     "title": "Polynomial identities",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w11.a.rational-expressions",
+     "title": "Rational expressions",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w11.a.create-equations-advanced",
+     "title": "Write harder equations",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w11.a.rational-radical-equations",
+     "title": "Rational and radical equations",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w11.a.quadratics-complex-roots",
+     "title": "a ± bi",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w11.a.systems-three-variables",
+     "title": "Three equations, three unknowns",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w11.a.nonlinear-systems",
+     "title": "Line meets circle",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w11.a.solve-graphically-advanced",
+     "title": "Crossings, any family",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w11.f.key-features-advanced",
+     "title": "Features of any function",
+     "domain": "Functions"
+    },
+    {
+     "id": "w11.f.graph-polynomials",
+     "title": "Graph polynomials",
+     "domain": "Functions"
+    },
+    {
+     "id": "w11.f.exponential-rewrite",
+     "title": "Rewrite rates",
+     "domain": "Functions"
+    },
+    {
+     "id": "w11.f.inverse-functions",
+     "title": "Inverse functions",
+     "domain": "Functions"
+    },
+    {
+     "id": "w11.f.logarithms",
+     "title": "Logarithms",
+     "domain": "Functions"
+    },
+    {
+     "id": "w11.f.graph-exponential-log",
+     "title": "Graph exponentials and logs",
+     "domain": "Functions"
+    },
+    {
+     "id": "w11.f.compare-functions-advanced",
+     "title": "Compare any two functions",
+     "domain": "Functions"
+    },
+    {
+     "id": "w11.f.combine-functions",
+     "title": "Combine and sequence",
+     "domain": "Functions"
+    },
+    {
+     "id": "w11.f.transformations-advanced",
+     "title": "Transform any family",
+     "domain": "Functions"
+    },
+    {
+     "id": "w11.f.radian-measure",
+     "title": "Radians",
+     "domain": "Functions"
+    },
+    {
+     "id": "w11.f.unit-circle",
+     "title": "The unit circle",
+     "domain": "Functions"
+    },
+    {
+     "id": "w11.f.graph-trig",
+     "title": "Graph sine and cosine",
+     "domain": "Functions"
+    },
+    {
+     "id": "w11.f.model-periodic",
+     "title": "Model what repeats",
+     "domain": "Functions"
+    },
+    {
+     "id": "w11.f.pythagorean-identity",
+     "title": "sin² + cos² = 1",
+     "domain": "Functions"
+    },
+    {
+     "id": "w11.s.normal-distribution",
+     "title": "The normal curve",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w11.s.inference-concepts",
+     "title": "Statistics as inference",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w11.s.study-designs",
+     "title": "Surveys, experiments, observation",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w11.s.margin-of-error",
+     "title": "Margin of error",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w11.s.compare-treatments",
+     "title": "Did the treatment work?",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w11.s.probability-decisions",
+     "title": "Decide with probability",
+     "domain": "Statistics & Probability"
+    }
+   ],
+   "map": null
+  },
+  {
+   "world": 12,
+   "grade_name": "Precalculus, Statistics, and the Edge of Calculus",
+   "tier": "lab",
+   "skills": [
+    {
+     "id": "w12.n.complex-plane",
+     "title": "The complex plane",
+     "domain": "Number & Quantity"
+    },
+    {
+     "id": "w12.n.fundamental-theorem-algebra",
+     "title": "Fundamental theorem of algebra",
+     "domain": "Number & Quantity"
+    },
+    {
+     "id": "w12.n.vectors",
+     "title": "Vectors",
+     "domain": "Number & Quantity"
+    },
+    {
+     "id": "w12.n.vector-operations",
+     "title": "Vector arithmetic",
+     "domain": "Number & Quantity"
+    },
+    {
+     "id": "w12.n.matrices",
+     "title": "Matrices",
+     "domain": "Number & Quantity"
+    },
+    {
+     "id": "w12.n.matrices-transformations",
+     "title": "Matrices move the plane",
+     "domain": "Number & Quantity"
+    },
+    {
+     "id": "w12.a.binomial-theorem",
+     "title": "Binomial theorem",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w12.a.matrix-systems",
+     "title": "Solve systems with matrices",
+     "domain": "Algebra"
+    },
+    {
+     "id": "w12.f.graph-rational-functions",
+     "title": "Graph rational functions",
+     "domain": "Functions"
+    },
+    {
+     "id": "w12.f.composition",
+     "title": "Compose functions",
+     "domain": "Functions"
+    },
+    {
+     "id": "w12.f.inverses-advanced",
+     "title": "Inverses, properly",
+     "domain": "Functions"
+    },
+    {
+     "id": "w12.f.exponential-log-inverse",
+     "title": "Exponentials and logs, together",
+     "domain": "Functions"
+    },
+    {
+     "id": "w12.f.special-angles",
+     "title": "Special angles",
+     "domain": "Functions"
+    },
+    {
+     "id": "w12.f.trig-symmetry-periodicity",
+     "title": "Symmetry and period",
+     "domain": "Functions"
+    },
+    {
+     "id": "w12.f.inverse-trig",
+     "title": "Inverse trig",
+     "domain": "Functions"
+    },
+    {
+     "id": "w12.f.trig-identities",
+     "title": "Sum and difference identities",
+     "domain": "Functions"
+    },
+    {
+     "id": "w12.g.laws-of-sines-cosines",
+     "title": "Laws of sines and cosines",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w12.g.conic-sections",
+     "title": "Conic sections",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w12.g.cavalieri",
+     "title": "Cavalieri's principle",
+     "domain": "Geometry"
+    },
+    {
+     "id": "w12.s.random-variables",
+     "title": "Random variables",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w12.s.expected-value-decisions",
+     "title": "Expected value in decisions",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w12.s.permutations-combinations",
+     "title": "Count the ways",
+     "domain": "Statistics & Probability"
+    },
+    {
+     "id": "w12.f.sequences-and-limits",
+     "title": "Where sequences go",
+     "domain": "Functions"
+    },
+    {
+     "id": "w12.f.limits-of-functions",
+     "title": "Limits of functions",
+     "domain": "Functions"
+    },
+    {
+     "id": "w12.f.continuity",
+     "title": "Continuity",
+     "domain": "Functions"
+    },
+    {
+     "id": "w12.f.instantaneous-rate-of-change",
+     "title": "Speed right now",
+     "domain": "Functions"
+    },
+    {
+     "id": "w12.f.derivative-rules-intro",
+     "title": "First derivative rules",
+     "domain": "Functions"
+    },
+    {
+     "id": "w12.f.accumulation-intro",
+     "title": "Area under a curve",
+     "domain": "Functions"
+    },
+    {
+     "id": "w12.f.parametric-and-polar",
+     "title": "Parametric and polar",
+     "domain": "Functions"
+    }
+   ],
+   "map": null
+  }
+ ]
+}

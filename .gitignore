@@ -13,3 +13,10 @@ captures/
 .externalNativeBuild/
 .cxx/
 __pycache__/
+
+# web (specs/platform/web/README.md)
+web/dist/
+web/playwright-report/
+web/test-results/
+*.tsbuildinfo
+web/dist-next/

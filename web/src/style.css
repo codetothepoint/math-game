@@ -1,0 +1,256 @@
+/* Placeholder chrome for the build harness (specs/harness.md §4). System fonts, light and dark. */
+:root {
+  color-scheme: light dark;
+  --bg: #f6f4ef;
+  --fg: #1d2326;
+  --muted: #5b6469;
+  --card: #ffffff;
+  --line: #d6d2c8;
+  --accent: #1f4e5f;
+  --accent-fg: #ffffff;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  font-size: 100%;
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12181b;
+    --fg: #e8ecee;
+    --muted: #9aa6ac;
+    --card: #1b2327;
+    --line: #2e3a40;
+    --accent: #7fc4d8;
+    --accent-fg: #0b1316;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+body {
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+
+#app {
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+a {
+  color: var(--accent);
+}
+
+h1 {
+  font-size: 1.6rem;
+  margin: 0.5rem 0 0.25rem;
+  outline: none;
+}
+
+h2 {
+  font-size: 1.15rem;
+  margin: 1.5rem 0 0.5rem;
+}
+
+h3 {
+  font-size: 1rem;
+  margin: 1rem 0 0.25rem;
+  color: var(--muted);
+}
+
+.lede {
+  color: var(--muted);
+  margin: 0 0 1rem;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.menu-button,
+.big-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0 1rem;
+  border-radius: 0.75rem;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.menu-list {
+  list-style: none;
+  padding: 0;
+  margin: 1.5rem 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.menu-list .big-button {
+  width: 100%;
+  font-size: 1.1rem;
+}
+
+.crumbs {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.crumbs li + li::before {
+  content: '›';
+  padding: 0 0.4rem;
+  color: var(--muted);
+}
+
+.crumbs a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0 0.25rem;
+}
+
+.cards {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.6rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  min-height: 48px;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--card);
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.card-title {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.card-line {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.plain {
+  padding-left: 1.2rem;
+}
+
+.plain li,
+.roads li {
+  min-height: 48px;
+  padding: 0.25rem 0;
+}
+
+.plain a,
+.inline a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 48px;
+}
+
+.inline {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: minmax(7rem, max-content) 1fr;
+  gap: 0.5rem 1rem;
+  margin: 1rem 0;
+}
+
+.facts dt {
+  font-weight: 600;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+@media (max-width: 30rem) {
+  .facts {
+    grid-template-columns: 1fr;
+  }
+
+  .facts dd {
+    margin-bottom: 0.5rem;
+  }
+}
+
+.status {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border: 1px dashed var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+}
+
+code {
+  font-size: 0.85em;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.stage {
+  margin-top: 1rem;
+}
+
+/* specs/harness.md H-42: shown only if the app has not started after a while. Hidden (not just
+   transparent) until then, so screen readers do not read it during a slow first load. */
+.boot {
+  max-width: 30rem;
+  margin: 3rem auto;
+  text-align: center;
+  visibility: hidden;
+  animation: boot-show 0s linear 8s forwards;
+}
+
+@keyframes boot-show {
+  to {
+    visibility: visible;
+  }
+}

@@ -1,0 +1,173 @@
+// specs/harness.md §1 (what each screen shows), H-10/H-11 (Menu and path), H-14 (not found),
+// H-20 (a registry entry makes a stall Built with Play), H-23 (a stall's game keeps Menu).
+import { beforeEach, describe, expect, it } from 'vitest'
+import { WORLDS } from '../../src/data/worlds.ts'
+import { parse } from '../../src/router.ts'
+import { screenFor } from '../../src/screens/screens.ts'
+import type { Context } from '../../src/screens/types.ts'
+import { createShell } from '../../src/shell.ts'
+import type { BuiltStall } from '../../src/stalls/registry.ts'
+
+const runtime = { installed: false, offline: 'not-yet' } as const
+const ctx = (registry: readonly BuiltStall[] = []): Context => ({ data: WORLDS, registry, runtime })
+
+let root: HTMLElement
+beforeEach(() => {
+  document.body.innerHTML = '<main id="app"></main>'
+  root = document.getElementById('app') as HTMLElement
+})
+
+function show(hash: string, c: Context = ctx()): HTMLElement {
+  const route = parse(hash)
+  createShell(root).show(screenFor(route, c), route.name === 'home')
+  return root
+}
+
+const text = (node: HTMLElement): string => node.textContent.replace(/\s+/g, ' ')
+const links = (node: HTMLElement): string[] =>
+  [...node.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '')
+
+describe('screens', () => {
+  it('H-01: Home has three entries and no Menu control', () => {
+    const page = show('#/')
+    expect(page.querySelector('h1')?.textContent).toBe('Math Game')
+    expect(links(page)).toEqual(['#/worlds', '#/built', '#/about'])
+    expect(page.querySelector('[data-testid="menu"]')).toBeNull()
+  })
+
+  it('H-10: every other screen has Menu first, pointing Home', () => {
+    for (const hash of [
+      '#/worlds',
+      '#/worlds/3',
+      '#/worlds/4',
+      '#/worlds/4/towns/hearthbake',
+      '#/worlds/4/towns/hearthbake/stalls/bakery',
+      '#/built',
+      '#/about',
+      '#/nope',
+    ]) {
+      const menu = show(hash).querySelector('a')
+      expect(menu?.dataset['testid'], hash).toBe('menu')
+      expect(menu?.getAttribute('href'), hash).toBe('#/')
+    }
+  })
+
+  it('H-02: Worlds lists all twelve, with world 4 mapped', () => {
+    const page = show('#/worlds')
+    expect(page.querySelectorAll('.cards li')).toHaveLength(12)
+    expect(text(page)).toContain('World 4: Grade 4River Valley · 5 towns28 skills')
+    expect(text(page)).toContain('World 3: Grade 3No map yet28 skills')
+  })
+
+  it('H-03: World 4 shows towns and roads; World 3 shows its skills', () => {
+    const w4 = show('#/worlds/4')
+    expect(text(w4)).toContain('5 towns · 28 stalls · 9 open on arrival')
+    expect(w4.querySelectorAll('.cards li')).toHaveLength(5)
+    expect(w4.querySelectorAll('.roads li')).toHaveLength(4)
+    expect(text(w4)).toContain('Juice Stand opens Science Fair; Juice Stand opens Festival Planner')
+    const w3 = show('#/worlds/3')
+    expect(text(w3)).toContain('No map drafted yet.')
+    expect(text(w3)).toContain('28 skills')
+  })
+
+  it('H-04: a town lists its stalls with build state and its roads', () => {
+    const page = show('#/worlds/4/towns/hearthbake')
+    expect(page.querySelectorAll('.cards li')).toHaveLength(8)
+    expect(text(page)).toContain(
+      'BakeryWhy equivalent fractions workOpen on arrival · Not built yet',
+    )
+    expect(links(page)).toContain('#/worlds/4/towns/fairgrounds')
+  })
+
+  it('H-05, H-11: a stall shows job, decision, links and its path', () => {
+    const page = show('#/worlds/4/towns/fairgrounds/stalls/science-fair')
+    expect(text(page)).toContain('Measure the bean sprouts, plot them, pick the winner.')
+    expect(text(page)).toContain('Not built yet')
+    expect(text(page)).toContain('w04.md.line-plots-fractions')
+    expect(links(page)).toContain('#/worlds/4/towns/hearthbake/stalls/juice-stand')
+    expect([...page.querySelectorAll('.crumbs a')].map((a) => a.textContent)).toEqual([
+      'Home',
+      'Worlds',
+      'World 4',
+      'Fairgrounds',
+    ])
+    expect(page.querySelector('a.big-button')).toBeNull()
+  })
+
+  it('H-14: an unknown world, town, stall, or a stall in the wrong town is not found', () => {
+    for (const hash of [
+      '#/worlds/13',
+      '#/worlds/3/towns/hearthbake',
+      '#/worlds/4/towns/atlantis',
+      '#/worlds/4/towns/hearthbake/stalls/nope',
+      '#/worlds/4/towns/cogsworth/stalls/bakery',
+      '#/worlds/4/towns/hearthbake/stalls/bakery/play',
+    ]) {
+      expect(show(hash).querySelector('h1')?.textContent, hash).toBe('Not found')
+    }
+  })
+
+  it('H-06: Built stalls says none are built', () => {
+    expect(text(show('#/built'))).toContain('No stalls built yet.')
+  })
+
+  it('H-06: Built stalls are grouped by world and listed in map order', () => {
+    const noop = (): (() => void) => () => undefined
+    const reg: BuiltStall[] = [
+      { world: 4, stall: 'glass-studio', mount: noop },
+      { world: 4, stall: 'counting-house', mount: noop },
+      { world: 4, stall: 'bakery', mount: noop },
+    ]
+    const page = show('#/built', ctx(reg))
+    expect([...page.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
+      'World 4: River Valley',
+    ])
+    expect([...page.querySelectorAll('.card-title')].map((t) => t.textContent)).toEqual([
+      'Counting House',
+      'Bakery',
+      'Glass Studio',
+    ])
+  })
+
+  it('H-10, H-12: Menu and the Home crumb are marked to go back home, not add an entry', () => {
+    const page = show('#/worlds/4/towns/hearthbake')
+    const homeLinks = [...page.querySelectorAll('a[data-home]')].map((a) => a.textContent)
+    expect(homeLinks).toEqual(['Menu', 'Home'])
+  })
+
+  it('H-07: About shows version, commit, build time and running state', () => {
+    const page = show('#/about')
+    for (const term of ['Version', 'Commit', 'Built', 'Running', 'Offline']) {
+      expect(text(page)).toContain(term)
+    }
+    expect(text(page)).toContain('In a browser tab')
+  })
+
+  it('H-20, H-23: a registry entry adds Built, Play, and a game under the Menu control', () => {
+    let stopped = 0
+    const reg: BuiltStall[] = [
+      {
+        world: 4,
+        stall: 'bakery',
+        mount: (stage) => {
+          stage.append('oven')
+          return () => {
+            stopped += 1
+          }
+        },
+      },
+    ]
+    expect(text(show('#/worlds/4/towns/hearthbake', ctx(reg)))).toContain('Bakery')
+    expect(text(show('#/built', ctx(reg)))).toContain('World 4: River ValleyBakeryHearthbake')
+    const page = show('#/worlds/4/towns/hearthbake/stalls/bakery', ctx(reg))
+    expect(page.querySelector('a.big-button')?.getAttribute('href')).toBe(
+      '#/worlds/4/towns/hearthbake/stalls/bakery/play',
+    )
+    const shell = createShell(root)
+    shell.show(screenFor(parse('#/worlds/4/towns/hearthbake/stalls/bakery/play'), ctx(reg)), false)
+    expect(root.querySelector('.stage')?.textContent).toBe('oven')
+    expect(root.querySelector('a')?.dataset['testid']).toBe('menu')
+    shell.show(screenFor(parse('#/'), ctx(reg)), true)
+    expect(stopped).toBe(1)
+  })
+})

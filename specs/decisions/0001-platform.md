@@ -1,5 +1,7 @@
 # ADR 0001: Platform and stack
 
+> **Amended (Dec 19, 2026).** ADR 0006 makes a web PWA the first build target; the "Native Android is the build target for now" line is superseded. Platform-neutral specs, and everything else here, still hold.
+
 Status: **accepted** — 2026-10-19
 
 ## Context
