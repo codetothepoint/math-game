@@ -136,7 +136,7 @@
     <rect x="576" y="250" width="18" height="30" fill="#CFDDD3" stroke="#5F929A" stroke-width="2"/>
     <rect x="602" y="250" width="18" height="30" fill="#CFDDD3" stroke="#5F929A" stroke-width="2"/>
     <path d="M576 258 h5 M576 266 h5 M576 274 h5 M602 260 h5 M602 270 h5" stroke="#2E5B66" stroke-width="1"/>
-    <text x="598" y="292" font-size="8" fill="#FBF6EA" text-anchor="middle">glass jugs</text>
+    <text x="634" y="292" font-size="8" fill="#FBF6EA" text-anchor="end">glass jugs (marks rough)</text>
   </g>
   <!-- Into the bowl button, thumb zone -->
   <g>
