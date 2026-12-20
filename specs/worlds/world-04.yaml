@@ -1,0 +1,173 @@
+# World 4 town map (draft). Specs: specs/towns-and-stalls.md §2, §3; ADR 0007.
+# Source: the "Math game: World 4 map" design doc, Dec 19 2026. Names are placeholders.
+# Every world-4 skill in specs/curriculum/worlds/world-04.yaml is exactly one stall here.
+# Roads and "open on arrival" are NOT written here: tools/worlds.py derives them from the
+# curriculum prerequisites, so this file cannot drift from the skill graph.
+world: 4
+name: River Valley
+towns:
+  - id: port-ledger
+    name: Port Ledger
+    subject: Big numbers
+    blurb: A river port where cargo and money move. Cranes, crates, ledgers.
+    stalls:
+      - id: counting-house
+        name: Counting House
+        skill: w04.nbt.place-value-ten-times
+        job: Pack a shipment. The crane only lifts full pallets of 10 crates and full containers of 10 pallets.
+        decision: How to bundle. Loose crates cost an extra crane trip.
+      - id: harbor-board
+        name: Harbor Board
+        skill: w04.nbt.read-write-compare-multidigit
+        job: Ships arrive with cargo weights. Assign berths; the biggest ship needs the deep berth.
+        decision: Which number is bigger. A wrong call grounds a ship.
+      - id: weigh-station
+        name: Weigh Station
+        skill: w04.nbt.round-multidigit
+        job: Trucks roll up with loads. Each bridge has a weight limit.
+        decision: Round to send trucks fast; check exactly when it's close.
+      - id: ledger-office
+        name: Ledger Office
+        skill: w04.nbt.add-sub-multidigit-fluent
+        job: Cargo in and out all day. Find the missing crates before the ship sails.
+        decision: Balance the ledger. A wrong total means a ship leaves short.
+      - id: warehouse-floor
+        name: Warehouse Floor
+        skill: w04.nbt.multiply-multidigit
+        job: Floor a warehouse bay, for example 23 by 14.
+        decision: Order hundred-slabs, ten-strips and single tiles before the wagon leaves. Short means a second trip; long means waste.
+      - id: loading-dock
+        name: Loading Dock
+        skill: w04.nbt.divide-by-one-digit
+        job: Split cargo evenly across trucks.
+        decision: How many per truck, and what to do with the leftovers.
+  - id: cogsworth
+    name: Cogsworth
+    subject: Operations and patterns
+    blurb: A workshop town of gears, gardens and machines.
+    stalls:
+      - id: feed-barn
+        name: Feed Barn
+        skill: w04.oa.multiplicative-comparison
+        job: The draft horse eats 3 times as much as the pony. Load the feed carts.
+        decision: Times as many or more than. Mix them up and an animal goes hungry or the cart overflows.
+      - id: garden-plots
+        name: Garden Plots
+        skill: w04.oa.factors-multiples-primes
+        job: Plant seedlings in rectangular beds that fit the plot.
+        decision: Which rectangles a number makes. A prime only makes one long row, which won't fit.
+      - id: clock-tower
+        name: Clock Tower
+        skill: w04.oa.patterns-and-rules
+        job: Build a gear machine that rings the town chimes in a pattern.
+        decision: Which rule makes the pattern. Fewest gears is a secret goal.
+      - id: town-hall-errands
+        name: Town Hall Errands
+        skill: w04.oa.multistep-word-problems
+        job: "Plan the harvest festival: buses, tables, supplies."
+        decision: Which steps, in which order, and what a remainder means (a bus with 3 empty seats still has to come).
+  - id: hearthbake
+    name: Hearthbake
+    subject: Fractions and decimals
+    blurb: A market town of bakers, cooks and shopkeepers. The busiest town in the world.
+    stalls:
+      - id: bakery
+        name: Bakery
+        skill: w04.nf.fraction-equivalence
+        job: The recipe needs 3/4 cup. The only scoop left is 1/8 cup.
+        decision: How many scoops. Wrong and the bread fails to rise.
+      - id: pizza-counter
+        name: Pizza Counter
+        skill: w04.nf.compare-unlike-fractions
+        job: Two customers each claim the bigger slice.
+        decision: Who really got more.
+      - id: fabric-shop
+        name: Fabric Shop
+        skill: w04.nf.decompose-fractions
+        job: Cut a 5/6 yard bolt into the pieces customers ordered.
+        decision: How to split it so nothing is wasted.
+      - id: juice-stand
+        name: Juice Stand
+        skill: w04.nf.add-sub-like-denominators
+        job: Fill orders by mixing partly full jugs.
+        decision: Which jugs add up to the order exactly.
+      - id: bulk-bins
+        name: Bulk Bins
+        skill: w04.nf.multiply-fraction-by-whole
+        job: 6 customers each want 3/4 lb of oats.
+        decision: How much to scoop from the bin in total.
+      - id: coin-counter
+        name: Coin Counter
+        skill: w04.nf.tenths-and-hundredths
+        job: Make change with dollars, dimes and pennies.
+        decision: Dimes as tenths, pennies as hundredths.
+      - id: price-tags
+        name: Price Tags
+        skill: w04.nf.decimal-notation
+        job: Label the shelf in dollars.
+        decision: Write prices from coins and back.
+      - id: produce-scale
+        name: Produce Scale
+        skill: w04.nf.compare-decimals
+        job: Customers want the heavier bag for the same price.
+        decision: Is 0.8 lb more than 0.75 lb.
+  - id: fairgrounds
+    name: Fairgrounds
+    subject: Measurement
+    blurb: The county fair, where everything gets measured. The crossroads town.
+    stalls:
+      - id: paddock-builder
+        name: Paddock Builder
+        skill: w04.md.area-perimeter-formulas
+        job: Fence a paddock for the fair animals with a fixed roll of fence.
+        decision: Which shape gives the most grazing room.
+      - id: rope-and-tailor
+        name: Rope and Tailor
+        skill: w04.md.unit-conversion
+        job: Customers order in feet and yards; the shop cuts in inches.
+        decision: How many inches to cut. Wrong and the rope is short.
+      - id: science-fair
+        name: Science Fair
+        skill: w04.md.line-plots-fractions
+        job: Measure the bean sprouts, plot them, pick the winner.
+        decision: Read eighths and make the plot honest.
+      - id: festival-planner
+        name: Festival Planner
+        skill: w04.md.measurement-word-problems
+        job: "Fit the day: race lengths, show times, how much lemonade."
+        decision: Which measures to combine, in which units.
+  - id: compass-point
+    name: Compass Point
+    subject: Geometry and angles
+    blurb: Surveyors, sign makers and a lighthouse on the bluff.
+    stalls:
+      - id: lighthouse
+        name: Lighthouse
+        skill: w04.md.angles-concept
+        job: Sweep the beam to light up ships in the fog.
+        decision: How far to turn, in parts of a full turn.
+      - id: surveyors-tent
+        name: Surveyor's Tent
+        skill: w04.md.measure-angles
+        job: Set the slope of ramps and roofs for the builders.
+        decision: Read the protractor. A wrong angle and the cart rolls.
+      - id: skate-ramp
+        name: Skate Ramp
+        skill: w04.md.additive-angles
+        job: Build a ramp from wedge pieces to hit a set angle.
+        decision: Which wedges add up to it.
+      - id: road-crew
+        name: Road Crew
+        skill: w04.g.lines-and-angles
+        job: Lay out new streets that cross or run beside each other.
+        decision: Parallel or perpendicular, line or ray.
+      - id: kite-shop
+        name: Kite Shop
+        skill: w04.g.classify-by-lines-angles
+        job: Sort frame pieces into kites, diamonds and boxes.
+        decision: Which shape a set of sides and angles makes.
+      - id: glass-studio
+        name: Glass Studio
+        skill: w04.g.line-symmetry
+        job: Finish a stained-glass window so both halves match.
+        decision: Where the mirror line goes and what goes opposite.

@@ -4,19 +4,23 @@ This repository is spec-driven. `specs/` is the source of truth; code implements
 
 ## Start here, every session
 1. Read `specs/constitution.md`. Every change is checked against its eleven principles.
-2. Read `specs/build-plan.md` and find the current milestone. Read the specs it lists, in order.
+2. Read `specs/build-plan.md` and find the current milestone (today: track **W**, the web harness, at the end). Read the specs it lists, in order. Specs with a "Superseded", "On hold" or "Under review" banner at the top do not describe the game any more in the parts the banner names (ADR 0007).
 3. Run the validators before and after any change to `specs/`:
    ```
-   python3 tools/curriculum.py && python3 tools/recipes.py && python3 tools/test_mastery.py
+   python3 tools/curriculum.py && python3 tools/recipes.py && python3 tools/test_mastery.py && python3 tools/worlds.py
    ```
+4. For `web/`: `cd web && npm ci && npm run check` (and `npm run e2e` where a browser is available).
 
 ## How the specs fit
+- `specs/towns-and-stalls.md` — the current structure: worlds of towns (subjects) and stalls (skills, each a game), roads, the stall loop, stars as a per-stall meter.
+- `specs/worlds/` — town maps as data; `tools/worlds.py` checks them against the curriculum and writes `generated/worlds.json`. Edit the YAML, never `generated/`.
+- `specs/harness.md` — the build harness (menu, screens, install, offline); `specs/platform/web/` — web specifics; the app is in `web/`.
 - `specs/curriculum/` — the skill graph as data (344 nodes, worlds 1–12). Edit the YAML, never `generated/`.
 - `specs/mastery.md` — the rules for evidence, stars, availability, revisits. `tools/mastery_ref.py` executes them; Kotlin `core` must agree with it number for number.
 - `specs/mechanics/` — engines (`engine-*.md`), tiers (`tier-*.md`), and recipes (`recipes/world-NN.yaml`) that bind a node to an engine.
 - `specs/world-map.md`, `specs/parent-portal.md` — the screens outside a level.
-- `specs/platform/android/` — the only place Android specifics are allowed.
-- `specs/decisions/` — ADRs. Read 0001 (platform-neutral specs), 0003 (identities), 0005 (pure core) before touching module boundaries.
+- `specs/platform/android/`, `specs/platform/web/` — the only places platform specifics are allowed.
+- `specs/decisions/` — ADRs. Read 0001 (platform-neutral specs), 0003 (identities), 0005 (pure core) before touching module boundaries, and 0006 (web PWA first) and 0007 (towns and stalls) before anything else.
 
 ## Rules
 - When code and spec disagree, fix the spec and the code in the same change, say which one was wrong, and keep `tools/*.py` passing.
@@ -25,7 +29,8 @@ This repository is spec-driven. `specs/` is the source of truth; code implements
 - Engines and recipes never reference an identity's assets; they reference slots (`specs/mechanics/tier-adventure.md` §2).
 - Nothing the player sees shows a score, percentage, timer, or the word "test". The Parent Portal is the only place with numbers, and it shows the ones `specs/parent-portal.md` §6 allows.
 - Copy follows `specs/mechanics/tier-adventure.md` §3.6: jobs, not questions; "not yet", never "wrong".
-- Placeholder art until milestone M5. Mechanics first.
+- Placeholder art until a stall's play is proven. Mechanics first.
+- `web/`: every name stored in the browser starts with `mg-` (the Pages origin is shared with other projects); the page stays network first (`specs/platform/web/README.md`).
 - Tests mirror specs: scenario numbers from `specs/mastery.md` §12 and engine-logic cases from each engine spec §12 are reproduced exactly.
 
 ## Delegation and models

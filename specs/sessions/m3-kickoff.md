@@ -1,5 +1,7 @@
 # Session plan: M3 kickoff — the first vertical thread
 
+> **Superseded (Dec 19, 2026, ADR 0006 and 0007).** The grey-box `tiles` spike this session plan describes was dropped by the owner. Do not run it.
+
 For a Claude Code session in Android Studio on a machine with the Android SDK. Goal: the first playable `build` level on a phone, end to end, with grey-box art. Everything it needs to decide correctness already lives in `core` (M2); this session draws, listens, and wires.
 
 Read first: `CLAUDE.md`, `specs/build-plan.md` (M3), `specs/mechanics/engine-build.md` §2, §3 (`tiles`), §5, §6, §10 (`w04.nbt.multiply-multidigit`), `specs/mechanics/tier-adventure.md` §3.3–§3.5, `specs/platform/android/README.md`.

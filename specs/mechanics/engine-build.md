@@ -1,5 +1,7 @@
 # Engine: `build`
 
+> **On hold (Dec 19, 2026, ADR 0007).** Written for the engine-per-level approach the owner dropped with the grey-box spike. Stalls (`specs/towns-and-stalls.md`) may reuse parts of it, but nothing should be built from it as is.
+
 Status: **v1** — first of the two vertical-slice engines. Hosts 144 nodes across the graph; 15 in world 4.
 
 ## 1. Core verb and feel

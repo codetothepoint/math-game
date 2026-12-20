@@ -1,5 +1,7 @@
 # Platform: Android
 
+> **Later (Dec 19, 2026, ADR 0006).** Android is no longer the first build target; the web PWA is (`specs/platform/web/README.md`). This file stays as the plan for the native Android version.
+
 Everything Android-specific lives here and nowhere else (ADR 0001). The game, curriculum, mechanics, mastery, map, and portal specs do not depend on anything in this folder.
 
 ## Targets
