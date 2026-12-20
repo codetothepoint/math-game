@@ -1,0 +1,128 @@
+// specs/harness.md §7 acceptance, run against the production build on a phone-sized Chromium.
+import { expect, test, type Page } from '@playwright/test'
+
+const heading = (page: Page) => page.getByRole('heading', { level: 1 })
+
+async function noSidewaysScroll(page: Page): Promise<void> {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
+  expect(overflow).toBeLessThanOrEqual(0)
+}
+
+async function tapTargetsAreBigEnough(page: Page): Promise<void> {
+  const small = await page.evaluate(() =>
+    [...document.querySelectorAll('a')]
+      .map((a) => ({ text: a.textContent, box: a.getBoundingClientRect() }))
+      .filter(({ box }) => box.height < 48 || box.width < 48)
+      .map(({ text, box }) => `${text ?? ''} ${String(box.width)}x${String(box.height)}`),
+  )
+  expect(small).toEqual([])
+}
+
+test('Home opens with three entries, no Menu control, and the boot message gone', async ({
+  page,
+}) => {
+  await page.goto('./')
+  await expect(heading(page)).toHaveText('Math Game')
+  await expect(page.locator('#boot')).toHaveCount(0)
+  await expect(page.getByTestId('menu')).toHaveCount(0)
+  await expect(page.locator('link[rel="manifest"]')).toHaveCount(1)
+  await noSidewaysScroll(page)
+  await tapTargetsAreBigEnough(page)
+})
+
+test('acceptance 2-3: four taps to the Bakery, Menu home in one, back walks back', async ({
+  page,
+}) => {
+  await page.goto('./')
+  await page.getByRole('link', { name: 'Worlds' }).click()
+  await page.getByRole('link', { name: /World 4: Grade 4/ }).click()
+  await page
+    .getByRole('link', { name: /Hearthbake/ })
+    .first()
+    .click()
+  await page.getByRole('link', { name: /Bakery/ }).click()
+  await expect(heading(page)).toHaveText('Bakery')
+  await expect(
+    page.getByText('The recipe needs 3/4 cup. The only scoop left is 1/8 cup.'),
+  ).toBeVisible()
+  await expect(page.getByText('Not built yet')).toBeVisible()
+  await noSidewaysScroll(page)
+  await tapTargetsAreBigEnough(page)
+
+  await page.goBack()
+  await expect(heading(page)).toHaveText('Hearthbake')
+  await page.goBack()
+  await expect(heading(page)).toHaveText('World 4: River Valley')
+  await page.goForward()
+  await page.goForward()
+  await expect(heading(page)).toHaveText('Bakery')
+
+  await page.getByTestId('menu').click()
+  await expect(heading(page)).toHaveText('Math Game')
+})
+
+test('acceptance 4-5: World 4 and World 3 summaries, Built stalls empty', async ({ page }) => {
+  await page.goto('./#/worlds/4')
+  await expect(page.getByText('5 towns · 28 stalls · 9 open on arrival')).toBeVisible()
+  await expect(page.locator('.roads li')).toHaveCount(4)
+  await tapTargetsAreBigEnough(page)
+  await page.goto('./#/worlds/3')
+  await expect(page.getByText('No map drafted yet.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '28 skills' })).toBeVisible()
+  await page.goto('./#/built')
+  await expect(page.getByText('No stalls built yet.')).toBeVisible()
+})
+
+test('H-13, H-14: deep links open directly and survive a reload; unknown ones are not found', async ({
+  page,
+}) => {
+  await page.goto('./#/worlds/4/towns/compass-point/stalls/glass-studio')
+  await expect(heading(page)).toHaveText('Glass Studio')
+  await page.reload()
+  await expect(heading(page)).toHaveText('Glass Studio')
+  await page.goto('./#/worlds/4/towns/compass-point/stalls/bakery')
+  await expect(heading(page)).toHaveText('Not found')
+  await expect(page.getByTestId('menu')).toBeVisible()
+})
+
+test('acceptance 6: after one visit, the app works offline', async ({ page, context }) => {
+  await page.goto('./')
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  await page.reload()
+  await expect
+    .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null))
+    .toBe(true)
+  await page.goto('./#/about')
+  await expect(page.getByText('Ready to work offline')).toBeVisible()
+
+  await context.setOffline(true)
+  await page.goto('./#/worlds/4/towns/port-ledger/stalls/warehouse-floor')
+  await expect(heading(page)).toHaveText('Warehouse Floor')
+  await page.getByTestId('menu').click()
+  await page.getByRole('link', { name: 'Worlds' }).click()
+  await expect(page.locator('.cards li')).toHaveCount(12)
+  await context.setOffline(false)
+})
+
+test('the manifest is installable', async ({ page, request }) => {
+  await page.goto('./')
+  const href = await page.locator('link[rel="manifest"]').getAttribute('href')
+  expect(href).toBe('/math-game/manifest.webmanifest')
+  const manifest = (await (await request.get(href ?? '')).json()) as Record<string, unknown>
+  expect(manifest).toMatchObject({
+    id: '/math-game/',
+    start_url: '/math-game/',
+    scope: '/math-game/',
+    display: 'standalone',
+    name: 'Math Game',
+  })
+  for (const icon of manifest['icons'] as { src: string }[]) {
+    const res = await request.get(`/math-game/${icon.src}`)
+    expect(res.ok(), icon.src).toBe(true)
+    expect(res.headers()['content-type']).toContain('image/png')
+  }
+})
