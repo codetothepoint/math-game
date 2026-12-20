@@ -1,6 +1,6 @@
 # World Map and Player Flow
 
-> **Superseded in structure (Dec 19, 2026, ADR 0007).** Worlds are now maps of towns, stalls and roads: see `specs/towns-and-stalls.md`. Sites, regions, flags, the site sheet and jobs-per-engine below no longer describe the game. The rules in §8 (what the map never does) still hold. Kept for reference, not deleted.
+> **Superseded in structure (Dec 19, 2026, ADR 0007).** Worlds are now maps of towns, stalls and roads: see `specs/towns-and-stalls.md`. Sites, regions, flags, the site sheet and jobs-per-engine below no longer describe the game. The rules in §8 (what the map never does) still hold. Kept for reference, not deleted. How the player moves between worlds, towns and stalls (star chart, spaceport, rides, walking) is in `specs/towns-and-stalls.md` §3 (ADR 0008).
 
 Status: **v1** — every screen the player sees outside a level, and how the mastery model's states appear without ever looking like a test. Platform-neutral. Appearance per tier comes from the tier spec; this document is mechanics and content.
 

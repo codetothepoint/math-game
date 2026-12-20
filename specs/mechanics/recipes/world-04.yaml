@@ -1,5 +1,6 @@
-# ON HOLD (Dec 19, 2026, ADR 0007): recipes bind skills to engines, the unit of play before towns
-# and stalls (specs/towns-and-stalls.md). Kept for reference; tools/recipes.py still validates it.
+# SUPERSEDED (Dec 20, 2026, ADR 0008; on hold since Dec 19, ADR 0007): recipes bind skills to engines,
+# the unit of play before towns and stalls (specs/towns-and-stalls.md). Kept for reference;
+# tools/recipes.py still validates it.
 world: 4
 
 # Recipes for the vertical slice: every world-4 node hosted by `build` or `manipulate`.

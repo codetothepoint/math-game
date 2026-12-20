@@ -4,6 +4,8 @@ Status: **v1** — Dec 19, 2026. The shell the game is built inside: a simple me
 
 The harness is a builder's tool. When the real world map exists, it replaces the harness's menu as the player's home screen; the harness stays reachable for building.
 
+Until the travel layers are designed (`specs/towns-and-stalls.md` §3, ADR 0008), the harness screens stand in for them: **Worlds** (H-02) for the star chart, **World** (H-03) for the spaceport and world map, **Town** (H-04) for walking a town. They show everything, open or not, because the harness is for building.
+
 ## 1. Screens
 
 | Id | Screen | Shows | Leads to |

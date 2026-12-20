@@ -1,6 +1,6 @@
 # Engine: `manipulate`
 
-> **On hold (Dec 19, 2026, ADR 0007).** Written for the engine-per-level approach the owner dropped with the grey-box spike. Stalls (`specs/towns-and-stalls.md`) may reuse parts of it, but nothing should be built from it as is.
+> **Superseded (Dec 20, 2026, ADR 0008; on hold since Dec 19, ADR 0007).** Written for the engine-per-level approach the owner dropped with the grey-box spike. Stalls (`specs/towns-and-stalls.md`) are not built from engines. Kept for reference; a stall may borrow an idea from it, but nothing should be built from it as is.
 
 Status: **v1** — second of the two vertical-slice engines. Hosts 149 nodes across the graph; 11 in world 4.
 

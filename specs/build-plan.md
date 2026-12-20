@@ -103,7 +103,7 @@ Specs for `story`, `fluency`, `strategy`, `sort`, `sim` on the same template; th
 
 # Track W — web harness and first stalls
 
-ADR 0006 (web PWA first) and ADR 0007 (towns and stalls). Specs, in order: `constitution.md` → `towns-and-stalls.md` → `harness.md` → `worlds/README.md` → `platform/web/README.md`. The review gate and "one milestone per branch" rules above apply.
+ADR 0006 (web PWA first), ADR 0007 (towns and stalls) and ADR 0008 (layers and travel). Specs, in order: `constitution.md` → `glossary.md` → `towns-and-stalls.md` → `harness.md` → `worlds/README.md` → `platform/web/README.md`. The review gate and "one milestone per branch" rules above apply.
 
 ## W0 — Harness
 **Scope:** `specs/harness.md` v1 as an installable PWA; the world-4 town map as data.
@@ -116,4 +116,4 @@ ADR 0006 (web PWA first) and ADR 0007 (towns and stalls). Specs, in order: `cons
 **Gate:** CI green; `specs/harness.md` §7 acceptance 1–7 pass on the owner's phone.
 
 ## W1 — First stall
-To be planned: one stall designed end to end on paper (challenge, notation, rounds, result, threshold, stars), then built into the harness.
+To be planned: one stall designed end to end on paper (keeper and challenge, notation, rounds, result, threshold, stars), then built into the harness. It sets the look, motion and sound for stalls (ADR 0008). Which stall is the owner's pick (`specs/towns-and-stalls.md` §10).

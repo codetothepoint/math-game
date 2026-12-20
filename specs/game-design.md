@@ -1,6 +1,8 @@
 # Game Design Document
 
 > **Under review (Dec 19, 2026, ADR 0007).** The structure is now worlds of towns and stalls (`specs/towns-and-stalls.md`). The core loop and the star table below are replaced by the stall loop (§4 there) and stars as a per-stall proficiency meter (§6 there), whose requirements are not decided yet. Vision, worlds-as-grades, secret goals and the parent layer still stand.
+>
+> **Mini-game engines superseded (Dec 20, 2026, ADR 0008).** Stalls are games in their own right, not engines re-skinned per tier. The **Fluency** engine is dropped: no flash cards (`specs/towns-and-stalls.md` TS-27). The four layers and how the player travels between them are in `specs/towns-and-stalls.md` §2–§3.
 
 Status: **draft** — captures the design conversation so far. Open questions are listed at the end.
 

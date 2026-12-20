@@ -6,7 +6,7 @@ Usage:
     python3 tools/worlds.py --check    # validate, and fail if the generated file is stale (CI)
 
 Reads  specs/curriculum/generated/curriculum.json and specs/worlds/world-NN.yaml.
-Spec:  specs/towns-and-stalls.md §2-§3 (structure), §7 (the data file); specs/worlds/README.md.
+Spec:  specs/towns-and-stalls.md §2, §4 (structure), §8 (the data file); specs/worlds/README.md.
 Tests: python3 tools/test_worlds.py
 
 Checks, for every world that has a town map:
