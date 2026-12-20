@@ -111,6 +111,30 @@ describe('screens', () => {
     expect(text(show('#/built'))).toContain('No stalls built yet.')
   })
 
+  it('H-06: Built stalls are grouped by world and listed in map order', () => {
+    const noop = (): (() => void) => () => undefined
+    const reg: BuiltStall[] = [
+      { world: 4, stall: 'glass-studio', mount: noop },
+      { world: 4, stall: 'counting-house', mount: noop },
+      { world: 4, stall: 'bakery', mount: noop },
+    ]
+    const page = show('#/built', ctx(reg))
+    expect([...page.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
+      'World 4: River Valley',
+    ])
+    expect([...page.querySelectorAll('.card-title')].map((t) => t.textContent)).toEqual([
+      'Counting House',
+      'Bakery',
+      'Glass Studio',
+    ])
+  })
+
+  it('H-10, H-12: Menu and the Home crumb are marked to go back home, not add an entry', () => {
+    const page = show('#/worlds/4/towns/hearthbake')
+    const homeLinks = [...page.querySelectorAll('a[data-home]')].map((a) => a.textContent)
+    expect(homeLinks).toEqual(['Menu', 'Home'])
+  })
+
   it('H-07: About shows version, commit, build time and running state', () => {
     const page = show('#/about')
     for (const term of ['Version', 'Commit', 'Built', 'Running', 'Offline']) {
@@ -134,7 +158,7 @@ describe('screens', () => {
       },
     ]
     expect(text(show('#/worlds/4/towns/hearthbake', ctx(reg)))).toContain('Bakery')
-    expect(text(show('#/built', ctx(reg)))).toContain('BakeryWorld 4 · Hearthbake')
+    expect(text(show('#/built', ctx(reg)))).toContain('World 4: River ValleyBakeryHearthbake')
     const page = show('#/worlds/4/towns/hearthbake/stalls/bakery', ctx(reg))
     expect(page.querySelector('a.big-button')?.getAttribute('href')).toBe(
       '#/worlds/4/towns/hearthbake/stalls/bakery/play',

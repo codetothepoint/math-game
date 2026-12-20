@@ -13,13 +13,13 @@ The harness is a builder's tool. When the real world map exists, it replaces the
 | H-03 | **World** | For a world with a map: its name and grade, its towns (name, subject, stall count, how many open on arrival) and its roads (from town to town, with the stalls that open each). For a world without a map: "No map drafted yet" and its skills by domain | Town |
 | H-04 | **Town** | Name, subject, blurb, and its stalls in map order: name, skill title, "open on arrival" where true, and "Built" or "Not built yet". Roads into and out of the town | Stall, Town |
 | H-05 | **Stall** | Name, town, the skill (title and id), the job, the decision, what it needs (stalls in this world, as links; plus how many skills from earlier worlds), what it leads to (as links), and its build state. A built stall shows **Play**; an unbuilt one says "Not built yet" | Stall, Town, the stall's game |
-| H-06 | **Built stalls** | Every built stall, by world and town, each opening its Stall screen. With none: "No stalls built yet. Each one shows up here as it is built." | Stall |
+| H-06 | **Built stalls** | Every built stall, grouped by world and listed in map order (town by town), each opening its Stall screen. With none: "No stalls built yet. Each one shows up here as it is built." | Stall |
 | H-07 | **About this build** | Version, commit, build time, whether the app is running installed or in a browser tab, whether it is ready to work offline | — |
 | H-08 | **Not found** | "That page isn't here." for any address that names nothing | — |
 
 ## 2. Navigation
-- H-10: Every screen but Home has a **Menu** control in the top-left corner that goes straight to Home.
-- H-11: Every screen but Home has its own title and, under the Menu control, the path to it (World 4 › Hearthbake › Bakery), each part a link.
+- H-10: Every screen but Home has a **Menu** control in the top-left corner that goes straight to Home. Going Home this way does not add a step to the back stack: it returns to the first step, so Back from Home still leaves the app (H-12).
+- H-11: Every screen but Home has its own title and, beside the Menu control, the path to it: the screens above it, starting at Home (on the Bakery: Home › Worlds › World 4 › Hearthbake), each part a link. The Home part behaves like Menu.
 - H-12: The system back gesture or button goes to the previous screen. From Home it does what the platform does (leave the app).
 - H-13: Every screen has an address. Opening the address opens that screen directly, and reloading keeps the screen. Putting the app away and coming back to it keeps the screen it was on; opening it fresh from its icon starts at Home.
 - H-14: An address that names an unknown world, town or stall shows Not found (H-08), with the Menu control.
@@ -27,7 +27,7 @@ The harness is a builder's tool. When the real world map exists, it replaces the
 
 ## 3. Stalls plug in
 - H-20: Built stalls are listed in one **stall registry** in the code, keyed by world and stall id. Adding a stall to the registry is the only change needed for it to appear as Built on H-04, H-05 and H-06 and to get a Play button.
-- H-21: A registry entry that names a stall not on any map is a build error, not a silent miss.
+- H-21: A registry entry that names a stall not on any map, or names one twice, fails the automated checks that gate publishing (so it is never published), and an app started with such an entry stops with the "did not start" message instead of guessing.
 - H-22: The registry starts empty. No stall is built in v1.
 - H-23: A stall's game (when one exists) always has the Menu control (H-10), so leaving is one tap from anywhere (`specs/towns-and-stalls.md` TS-08).
 

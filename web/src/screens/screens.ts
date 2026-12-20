@@ -274,26 +274,24 @@ function play(ctx: Context, n: number, townId: string, stallId: string): Screen 
 }
 
 function built(ctx: Context): Screen {
-  const rows = ctx.registry.flatMap((b) => {
-    const w = findWorld(ctx.data, b.world)
-    const found = w && findStall(w, b.stall)
-    if (!w || !found) return []
-    return [
-      card(
-        stallHref(w.world, found.town.id, b.stall),
-        found.stall.name,
-        `${worldLabel(w)} · ${found.town.name}`,
-      ),
-    ]
-  })
+  // H-06: grouped by world, then in map order (town by town, stall by stall).
+  const body: Node[] = []
+  for (const w of ctx.data.worlds) {
+    const rows = w.map?.towns.flatMap((t) =>
+      t.stalls
+        .filter((s) => isBuilt(ctx.registry, w.world, s.id))
+        .map((s) => card(stallHref(w.world, t.id, s.id), s.name, t.name)),
+    )
+    if (rows && rows.length > 0)
+      body.push(el('h2', {}, `${worldLabel(w)}: ${w.map?.name ?? ''}`), cardList(rows))
+  }
   return {
     title: 'Built stalls',
     crumbs: [HOME],
-    body: [
-      rows.length === 0
-        ? el('p', {}, 'No stalls built yet. Each one shows up here as it is built.')
-        : cardList(rows),
-    ],
+    body:
+      body.length === 0
+        ? [el('p', {}, 'No stalls built yet. Each one shows up here as it is built.')]
+        : body,
   }
 }
 

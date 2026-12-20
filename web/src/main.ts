@@ -1,7 +1,9 @@
 // Starts the harness (specs/harness.md): checks the stall registry, routes addresses to screens,
-// registers the service worker, and hides the "did not start" message.
+// keeps history a true back stack, registers the service worker, and removes the "did not start"
+// message.
 import './style.css'
 import { WORLDS } from './data/worlds.ts'
+import { createNav } from './nav.ts'
 import { runtimeState } from './platform/runtime.ts'
 import { registerServiceWorker } from './platform/service-worker.ts'
 import { parse } from './router.ts'
@@ -16,19 +18,36 @@ function start(): void {
   const root = document.getElementById('app')
   if (!root) throw new Error('#app is missing from index.html')
   const shell = createShell(root)
+  const nav = createNav(window)
+  let shown = ''
 
-  const render = (): void => {
+  const render = (force = false): void => {
+    const key = `${window.location.hash}|${JSON.stringify(window.history.state)}`
+    if (!force && key === shown) return // popstate and hashchange both fire for one step
+    shown = key
     const route = parse(window.location.hash)
     const ctx = { data: WORLDS, registry: BUILT_STALLS, runtime: runtimeState() }
     shell.show(screenFor(route, ctx), route.name === 'home')
   }
+  const onHistory = (): void => {
+    if (nav.settle()) render()
+  }
 
-  window.addEventListener('hashchange', render)
+  window.addEventListener('hashchange', onHistory)
+  window.addEventListener('popstate', onHistory)
+  // H-10, H-12: Menu and the Home crumb go back to the first entry instead of adding one.
+  root.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target.closest('a[data-home]') : null
+    if (!target || event.defaultPrevented || event.button !== 0) return
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    nav.goHome()
+  })
   registerServiceWorker(() => {
     // Only the About screen shows offline state; refresh it in place when it changes.
-    if (parse(window.location.hash).name === 'about') render()
+    if (parse(window.location.hash).name === 'about') render(true)
   })
-  render()
+  render(true)
   document.getElementById('boot')?.remove()
 }
 

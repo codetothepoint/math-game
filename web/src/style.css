@@ -130,7 +130,10 @@ h3 {
 .crumbs a {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 48px;
+  min-width: 48px;
+  padding: 0 0.25rem;
 }
 
 .cards {
@@ -179,7 +182,9 @@ h3 {
 .inline a {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 48px;
+  min-width: 48px;
 }
 
 .inline {
@@ -234,17 +239,18 @@ code {
   margin-top: 1rem;
 }
 
-/* specs/harness.md H-42: shown only if the app has not started after a few seconds. */
+/* specs/harness.md H-42: shown only if the app has not started after a while. Hidden (not just
+   transparent) until then, so screen readers do not read it during a slow first load. */
 .boot {
   max-width: 30rem;
   margin: 3rem auto;
   text-align: center;
-  opacity: 0;
-  animation: boot-show 0s linear 3s forwards;
+  visibility: hidden;
+  animation: boot-show 0s linear 8s forwards;
 }
 
 @keyframes boot-show {
   to {
-    opacity: 1;
+    visibility: visible;
   }
 }

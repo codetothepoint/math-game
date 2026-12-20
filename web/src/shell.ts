@@ -20,12 +20,19 @@ export function createShell(root: HTMLElement): Shell {
       const parts: Node[] = []
       if (!isHome) {
         const crumbs = el('ol', { class: 'crumbs' })
-        for (const c of screen.crumbs) crumbs.append(el('li', {}, link(c.href, c.text)))
+        for (const c of screen.crumbs) {
+          const home = c.href === format({ name: 'home' })
+          crumbs.append(el('li', {}, link(c.href, c.text, home ? { 'data-home': '' } : {})))
+        }
         parts.push(
           el(
             'header',
             { class: 'bar' },
-            link(format({ name: 'home' }), 'Menu', { class: 'menu-button', 'data-testid': 'menu' }),
+            link(format({ name: 'home' }), 'Menu', {
+              class: 'menu-button',
+              'data-testid': 'menu',
+              'data-home': '',
+            }),
             el('nav', { 'aria-label': 'Path' }, crumbs),
           ),
         )
