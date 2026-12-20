@@ -1,6 +1,6 @@
 # Mechanics
 
-> **Superseded (Dec 20, 2026, ADR 0008; on hold since Dec 19, ADR 0007).** Engines, recipes and bands were the unit of play before towns and stalls (`specs/towns-and-stalls.md`). Kept for reference; a stall may borrow an idea. The `fluency` engine below is dropped: no flash cards (TS-27). `tools/recipes.py` still validates the recipe files so CI and `core` keep passing.
+> **On hold (Dec 19, 2026, ADR 0007).** Engines, recipes and bands were the unit of play before towns and stalls (`specs/towns-and-stalls.md`). Kept for reference; a stall may reuse parts.
 
 Mini-game engines, the recipes that bind them to curriculum nodes, and the visual language of each sophistication tier.
 

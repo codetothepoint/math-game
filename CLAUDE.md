@@ -13,12 +13,13 @@ This repository is spec-driven. `specs/` is the source of truth; code implements
 
 ## How the specs fit
 - `specs/glossary.md` — one canonical word per layer and idea (universe, world, town, stall, round, keeper, road...). Use these in specs, data and code.
-- `specs/towns-and-stalls.md` — the current structure: the four layers and how the player travels at each (star chart, spaceport and rides, walking, the keeper), roads, the stall loop, stars as a per-stall meter, the rules every stall follows (fun, practical, no flash cards).
+- `specs/art-direction.md` — the look rules: every world and town unique, common themes inside each, no single genre, no magic.
+- `specs/towns-and-stalls.md` — the current structure: the four layers and how the player travels at each (star chart, spaceport and rides, walking, the keeper), roads, the stall loop, stars as a per-stall meter, the rules every stall follows (fun, practical, no flash cards), the first stall (the Bakery).
 - `specs/worlds/` — town maps as data; `tools/worlds.py` checks them against the curriculum and writes `generated/worlds.json`. Edit the YAML, never `generated/`.
 - `specs/harness.md` — the build harness (menu, screens, install, offline); `specs/platform/web/` — web specifics; the app is in `web/`.
 - `specs/curriculum/` — the skill graph as data (344 nodes, worlds 1–12). Edit the YAML, never `generated/`.
 - `specs/mastery.md` — the rules for evidence, stars, availability, revisits. `tools/mastery_ref.py` executes them; Kotlin `core` must agree with it number for number.
-- `specs/mechanics/` — engines (`engine-*.md`), tiers (`tier-*.md`), and recipes (`recipes/world-NN.yaml`) that bind a node to an engine. Engines and recipes are superseded (ADR 0008); kept for reference.
+- `specs/mechanics/` — engines (`engine-*.md`), tiers (`tier-*.md`), and recipes (`recipes/world-NN.yaml`) that bind a node to an engine. Engines and recipes are on hold (ADR 0007).
 - `specs/world-map.md` (superseded in structure by `towns-and-stalls.md`; its §8 rules stand), `specs/parent-portal.md` — the screens outside a stall.
 - `specs/platform/android/`, `specs/platform/web/` — the only places platform specifics are allowed.
 - `specs/decisions/` — ADRs. Read 0001 (platform-neutral specs), 0003 (identities), 0005 (pure core) before touching module boundaries, and 0006 (web PWA first), 0007 (towns and stalls) and 0008 (layers and travel) before anything else.

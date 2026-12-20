@@ -116,4 +116,4 @@ ADR 0006 (web PWA first), ADR 0007 (towns and stalls) and ADR 0008 (layers and t
 **Gate:** CI green; `specs/harness.md` §7 acceptance 1–7 pass on the owner's phone.
 
 ## W1 — First stall
-To be planned: one stall designed end to end on paper (keeper and challenge, notation, rounds, result, threshold, stars), then built into the harness. It sets the look, motion and sound for stalls (ADR 0008). Which stall is the owner's pick (`specs/towns-and-stalls.md` §10).
+The first stall is the **Bakery** in Hearthbake (owner, Dec 20; `specs/towns-and-stalls.md` §10, ADR 0008): the recipe needs 3/4 cup and the only scoop holds 1/8 cup. Designed end to end on paper first (the job and who gives it, notation, rounds and how they climb, the result in the world, threshold, stars), then built into the harness. It sets the look and feel and the basic mechanics for stalls, and Hearthbake's look (`specs/art-direction.md`).

@@ -2,7 +2,7 @@
 
 Status: **v1** — Dec 19, 2026. The shell the game is built inside: a simple menu to reach every world, town and stall while they are being made, installable on a phone. Platform-neutral; the web specifics are in `specs/platform/web/README.md`.
 
-The harness is a builder's tool. When the real world map exists, it replaces the harness's menu as the player's home screen; the harness stays reachable for building.
+The harness is a builder's tool. When the real travel layers exist (star chart, spaceport and world map, towns), they replace the harness's menu as the player's way in; the harness stays reachable for building.
 
 Until the travel layers are designed (`specs/towns-and-stalls.md` §3, ADR 0008), the harness screens stand in for them: **Worlds** (H-02) for the star chart, **World** (H-03) for the spaceport and world map, **Town** (H-04) for walking a town. They show everything, open or not, because the harness is for building.
 

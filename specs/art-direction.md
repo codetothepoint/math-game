@@ -1,0 +1,26 @@
+# Art Direction
+
+Status: **draft v1** — Dec 20, 2026. The rules every world, town and stall's look follows (ADR 0008). Platform-neutral. How each world and town actually looks is designed one at a time, starting with the first stall (`specs/towns-and-stalls.md` §10).
+
+## 1. The owner's words
+Dec 20, 2026: "I want the game to have a distinct aesthetic. Each world should be unique and each town within each world should be unique, but there should be common themes that make a town and a world consistent. The entire game shouldn't have a single "sci fi" or "fantasy" theme, but should be fluid..the one thing I want to avoid is "magic". This is not a game about magic. Real maths should cover real-world scenarios or concepts/ideas."
+
+## 2. Rules
+- AD-01: **A distinct aesthetic.** The game has a look of its own, not a stock style.
+- AD-02: **Every world is unique.** No two worlds share a setting or a look.
+- AD-03: **Every town is unique within its world.** Each town has its own look, and its stalls share it.
+- AD-04: **No magic.** Nothing in the game happens by magic. Every result has a real-world cause the player can follow: the bread rises because the measure was right, the ship docks because the berth was deep enough. Stalls are real-world scenarios or real math concepts and ideas (`specs/towns-and-stalls.md` TS-18).
+- AD-05: **Common themes.** A world's towns share themes that make the world feel like one place, and a town's stalls share themes that make the town feel like one place. Which themes, for each world and town, is designed with that world.
+- AD-06: **No single game-wide genre.** The game as a whole is not "sci-fi" or "fantasy". The style is fluid from world to world.
+- AD-07: The constitution's rule that sophistication scales with the player still holds (constitution §3): a 1st-grade world and a 12th-grade world look like they belong to different games that share a universe.
+
+## 3. Where this changes older specs
+- `specs/decisions/0003-world-identities.md`: one identity per world, filled in slots that a tier spec defines, with the tier owning the shared look. Now towns get their own looks too (AD-03), and how much a tier still shares across its worlds is open (§4).
+- `specs/game-design.md` *Sophistication tiers*: "Each tier gets its own visual language" and the open question "twelve distinct looks, or five tier looks with per-world variation?" AD-02 and AD-03 answer it: twelve distinct worlds, each with distinct towns. The example mechanic "feeding monsters" is not a real-world scenario (AD-04).
+- `specs/mechanics/tier-adventure.md` §6: Canyon Camp is one look for all of world 4, divided into regions. Each world-4 town now needs its own look (AD-03).
+
+## 4. Open questions
+- The themes that hold each world and each town together, starting with world 4 and Hearthbake.
+- How spaceships, spaceports and the star chart look when every world's style is different (they appear in every world).
+- Whether a tier still shares anything across its worlds (type, motion rules, interface chrome, sounds), or each world sets all of it.
+- What "distinct aesthetic" means in practice: the art pipeline and the tools for making it.

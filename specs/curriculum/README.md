@@ -70,7 +70,7 @@ nodes:
 | `ccss` | Standard ids covered; empty for original nodes |
 | `prerequisites` | Node ids that must reach `mastery.unlock`; same or earlier world only |
 | `representations` | At least two of `symbolic`, `visual`, `verbal`, `physical`; the 3-star revisit uses one the player did not drill |
-| `engines` | Mini-game engines that can host this skill: `fluency`, `build`, `sort`, `manipulate`, `story`, `strategy`, `sim`. **Superseded (ADR 0008):** stalls are not built from engines and `fluency` is dropped; the field stays in the data, unused by stalls, so `core` and the validators keep passing |
+| `engines` | Mini-game engines that can host this skill: `fluency`, `build`, `sort`, `manipulate`, `story`, `strategy`, `sim` |
 | `mastery` | Overrides merged over the world defaults: `unlock`, `two_star`, `three_star`, `fluency_ms`, `revisit_days` |
 | `strategies` | Named strategies the game can observe or reward |
 | `secret_goals` | Hidden goals revealed after completion (`strategy`, `streak`, `no-hints`, `representation`, `shortcut`, `custom`) |

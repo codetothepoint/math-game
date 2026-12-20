@@ -1,6 +1,6 @@
 # ADR 0007: Worlds of towns and stalls replace the site-and-engine design
 
-Status: **accepted** — 2026-12-19. **Amended by ADR 0008** (2026-12-20): the four layers and travel are added, and the engine specs listed below as on hold are now superseded.
+Status: **accepted** — 2026-12-19. **Amended by ADR 0008** (2026-12-20): the four layers and travel, the glossary, art direction and the first stall are added. Everything below still stands.
 
 ## Context
 The first Android spike (grey-box tiles, never pushed) was "shockingly lame" in the owner's words: the specs defined tracking, rewards and skins but not play, and the action was not the math. On Dec 19, 2026 he dropped it ("drop the spike entirely and the sample game we built") and set a new direction:
