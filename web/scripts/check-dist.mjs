@@ -72,11 +72,20 @@ if (files.includes('sw.js')) {
   if (!/directoryIndex:(``|""|'')/.test(sw))
     problems.push('sw.js: precache directoryIndex is not off')
   if (!sw.includes('skipWaiting')) problems.push('sw.js: no skipWaiting')
-  if (
-    !/self\.__WB_MANIFEST|"index\.html"|url:`index\.html`/.test(sw) &&
-    !sw.includes('index.html')
-  ) {
-    problems.push('sw.js: index.html is not precached for offline starts')
+  // The injected precache list must hold index.html (the offline page) and the page's scripts.
+  const entries = [...sw.matchAll(/\{"revision":(?:"[0-9a-f]+"|null),"url":"([^"]+)"\}/g)].map(
+    (m) => m[1],
+  )
+  if (!entries.includes('index.html')) problems.push('sw.js: index.html is not precached')
+  for (const f of files.filter((f) => f.startsWith('assets/') && f.endsWith('.js'))) {
+    if (!entries.includes(f)) problems.push(`sw.js: ${f} is not precached`)
+  }
+  // The navigation route must be registered before the precache route, so the precache never
+  // answers a page (not even /math-game/index.html).
+  const navAt = sw.search(/new \w+\(\(\{request:\w+\}\)=>\w+\(\w+\)\)\)/)
+  const precacheAt = sw.search(/\[\{"revision"/)
+  if (navAt < 0 || precacheAt < 0 || navAt > precacheAt) {
+    problems.push('sw.js: the navigation route is not registered before the precache route')
   }
   if (/location\.reload|\.navigate\(/.test(sw)) problems.push('sw.js: reloads or navigates pages')
 }

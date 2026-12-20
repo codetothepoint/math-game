@@ -17,8 +17,13 @@ async function installServiceWorker(page: Page): Promise<void> {
     .toBe(true)
 }
 
+async function delayPages(request: APIRequestContext, ms: number): Promise<void> {
+  expect((await request.post(`/__e2e/delay?ms=${String(ms)}`)).status()).toBe(204)
+}
+
 test.beforeEach(async ({ request }) => {
   await publish(request, 'first')
+  await delayPages(request, 0)
 })
 
 const heading = (page: Page) => page.getByRole('heading', { level: 1 })
@@ -147,6 +152,23 @@ test('acceptance 7: a newly published version shows on the next open (page is ne
   await page.goto('./')
   await page.getByRole('link', { name: 'About this build' }).click()
   await expect(page.getByText('e2e-next')).toBeVisible()
+  // Not even an address that names index.html may come from the precache.
+  await page.goto('./index.html#/about')
+  await expect(page.getByText('e2e-next')).toBeVisible()
+})
+
+test('H-42: with no answer within 4 seconds, the installed app opens its offline copy', async ({
+  page,
+  request,
+}) => {
+  await installServiceWorker(page)
+  await publish(request, 'next')
+  await delayPages(request, 8000)
+  const started = Date.now()
+  await page.goto('./#/about')
+  await expect(heading(page)).toHaveText('About this build', { timeout: 7000 })
+  expect(Date.now() - started).toBeLessThan(7000)
+  await expect(page.getByText('e2e-next')).toHaveCount(0) // the precached (first) version
 })
 
 test('H-43: an update taking over never reloads the open page', async ({ page, request }) => {

@@ -144,6 +144,9 @@ def load_maps(worlds_dir: Path, errors: list[str]) -> dict[int, dict]:
         except UnicodeDecodeError:
             errors.append(f"{path.name}: not UTF-8 text")
             continue
+        except RecursionError:
+            errors.append(f"{path.name}: nested too deeply to read")
+            continue
         except yaml.YAMLError as e:
             errors.append(f"{path.name}: {e}".replace("\n", " "))
             continue

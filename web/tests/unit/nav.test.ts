@@ -1,8 +1,9 @@
 // specs/harness.md H-10, H-12: the back stack. A small model of session history, as the HTML
 // standard describes it: popstate fires on fragment navigations and traversals, hashchange after
 // it (queued); history.go() is queued and its target computed when it runs. Run with and without
-// popstate on fragment navigations, since browsers have differed there.
-import { describe, expect, it } from 'vitest'
+// popstate on fragment navigations, since browsers have differed there. A cap on entries models
+// browsers dropping the oldest ones. Timers are faked.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createNav } from '../../src/nav.ts'
 
 interface Entry {
@@ -10,7 +11,14 @@ interface Entry {
   state: unknown
 }
 
-function browser(before: string[], start: string, firePop: boolean) {
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+function browser(before: string[], start: string, firePop: boolean, cap = Infinity) {
   const entries: Entry[] = [
     ...before.map((hash) => ({ hash, state: null })),
     { hash: start, state: null },
@@ -85,6 +93,10 @@ function browser(before: string[], start: string, firePop: boolean) {
         entries.splice(idx + 1)
         entries.push({ hash: h, state: null })
         idx += 1
+        while (entries.length > cap) {
+          entries.shift()
+          idx -= 1
+        }
         if (firePop) fire('popstate')
         tasks.push(() => fire('hashchange'))
       }
@@ -92,6 +104,13 @@ function browser(before: string[], start: string, firePop: boolean) {
     },
     menu(times = 1) {
       for (let i = 0; i < times; i += 1) nav.goHome()
+      flush()
+    },
+    menuWithoutLanding() {
+      nav.goHome()
+    },
+    wait(ms: number) {
+      vi.advanceTimersByTime(ms)
       flush()
     },
     back() {
@@ -145,6 +164,18 @@ describe.each([true, false])('back stack (popstate on fragment navigation: %s)',
   })
 
   it('a link to the current address does not deepen the stack', () => {
+    if (!firePop) return // without popstate such a replace is invisible; all current browsers fire it
+    const b = browser([], '#/', firePop)
+    b.click('#/worlds')
+    b.click('#/worlds')
+    b.click('#/worlds/4')
+    b.back()
+    b.menu()
+    expect([b.position(), b.hash()]).toEqual([0, '#/'])
+  })
+
+  it('a link to the current address keeps Menu working', () => {
+    if (!firePop) return
     const b = browser([], '#/', firePop)
     b.click('#/worlds')
     b.click('#/worlds/4')
@@ -153,6 +184,28 @@ describe.each([true, false])('back stack (popstate on fragment navigation: %s)',
     expect([b.position(), b.hash()]).toEqual([0, '#/'])
     b.click('#/about')
     expect([b.position(), b.hash()]).toEqual([1, '#/about'])
+  })
+
+  it('when the first entries were dropped, Menu still ends on Home (here)', () => {
+    const b = browser(['other-site'], '#/', firePop, 50)
+    for (let i = 0; i < 60; i += 1) b.click(`#/worlds/${String((i % 12) + 1)}`)
+    b.menu()
+    b.wait(6000)
+    expect(b.hash()).toBe('#/')
+    b.click('#/about')
+    expect(b.hash()).toBe('#/about')
+  })
+
+  it('a link tapped while a Menu step that went nowhere is pending is a normal step', () => {
+    const b = browser([], '#/', firePop, 3)
+    b.click('#/worlds')
+    b.click('#/worlds/4')
+    b.click('#/worlds/4/towns/h') // the first entry (Home) is dropped
+    b.menu() // goes nowhere
+    b.click('#/about')
+    expect(b.hash()).toBe('#/about')
+    b.wait(6000)
+    expect(b.hash()).toBe('#/about')
   })
 
   it('Menu on Home does nothing', () => {

@@ -65,6 +65,7 @@ def main() -> None:
     expect_error("duplicate key", real("        job: Pack a shipment.", "        job: x\n        job: Pack a shipment."), "duplicate key 'job'")
     expect_error("unhashable key", {"world-04.yaml": "world: 4\n? [a, b]\n: 1\n"}, "a key must be a plain value")
     expect_error("not UTF-8", {"world-04.yaml": b"world: 4\nname: \xff\xfe\n"}, "not UTF-8 text")
+    expect_error("nested too deeply", {"world-04.yaml": "world: 4\nname: " + "[" * 5000 + "]" * 5000 + "\n"}, "nested too deeply")
     expect_error("towns is a mapping", {"world-04.yaml": "world: 4\nname: X\ntowns: {a: 1}\n"}, "`towns` must be a non-empty list")
     expect_error("towns empty", {"world-04.yaml": "world: 4\nname: X\ntowns: []\n"}, "`towns` must be a non-empty list")
     expect_error("null name", real("name: River Valley", "name: null"), "`name` must be a non-empty one-line string")

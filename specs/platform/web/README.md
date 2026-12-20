@@ -34,7 +34,7 @@ web/
 
 ## Addresses (H-13)
 - Hash addresses, because GitHub Pages has no rewrite to `index.html` for unknown paths: `#/` Home, `#/worlds`, `#/worlds/4`, `#/worlds/4/towns/hearthbake`, `#/worlds/4/towns/hearthbake/stalls/bakery`, `#/built`, `#/about`.
-- The browser's history is the back stack (H-12): each screen change is one history entry, so Android's back gesture walks back. Each entry records its depth in `history.state`; Menu and the Home crumb go back to depth 0 (and turn that entry into Home if the app was opened on a deep link) instead of pushing a new entry, so Back from Home leaves the app.
+- The browser's history is the back stack (H-12): each screen change is one history entry, so Android's back gesture walks back. Each entry records its depth in `history.state`; Menu and the Home crumb go back to depth 0 (and turn that entry into Home if the app was opened on a deep link) instead of pushing a new entry, so Back from Home leaves the app. If the browser has dropped the first entries (it keeps a limited number), the step back lands nowhere; after 6 seconds Menu turns the current entry into Home instead.
 
 ## Hosting and origin
 - GitHub Pages, from this repository, at the base path `/math-game/`. Every URL in the app is relative to it.
@@ -48,7 +48,7 @@ The manifest has `id`, `start_url` and `scope` all `/math-game/`, `display: stan
 
 ## Offline and updates (H-41 to H-43)
 Lesson from Jesse James Adventures: a cache-first page made an installed copy come up black after an update. So:
-- The page (every navigation) is **network first**: fetched with `cache: no-cache`, because GitHub Pages sends `max-age=600` and the browser would otherwise reuse a 10-minute-old page. With no network, or no answer within 4 seconds, the page is the worker's own precached `index.html`, so an offline start always loads scripts from the same precache. The navigation route is registered before the precache's route, and the precache's directory index is off, so the precache never answers a navigation. (Workbox's built-in strategies drop fetch options for navigations, so the route is hand-written in `web/sw/sw.ts`.)
+- The page (every navigation) is **network first**: fetched with `cache: no-cache`, because GitHub Pages sends `max-age=600` and the browser would otherwise reuse a 10-minute-old page. With no network, no answer within 4 seconds, or a server error (5xx), the page is the worker's own precached `index.html`, so an offline start always loads scripts from the same precache. The navigation route is registered before the precache's route, and the precache's directory index is off, so the precache never answers a navigation. (Workbox's built-in strategies drop fetch options for navigations, so the route is hand-written in `web/sw/sw.ts`.)
 - The worker keeps one cache, the precache, named `mg-harness-precache-…`.
 - Scripts, styles and icons are precached; their file names carry a content hash, so a new page never loads an old script.
 - A new service worker takes over as soon as it has installed (`skipWaiting`, `clientsClaim`), and old caches are removed. Nothing reloads an open page and nothing announces an update. The app registers the worker itself (`src/platform/service-worker.ts`), not through `vite-plugin-pwa`'s helper, because that helper reloads the page when an update takes over.

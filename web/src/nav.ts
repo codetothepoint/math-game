@@ -8,7 +8,8 @@
 
 const KEY = 'mgDepth'
 const HEADING_HOME = 'mg-heading-home'
-const LANDING_TIMEOUT_MS = 1500
+// Longer than the service worker's 4-second page timeout, since a step back can load a page.
+const LANDING_TIMEOUT_MS = 6000
 
 type State = Readonly<Record<string, unknown>> | null
 
@@ -56,6 +57,11 @@ export function createNav(win: Window): Nav {
     if (landingTimer !== undefined) clearTimeout(landingTimer)
     landingTimer = undefined
   }
+  // A document being left must not act on its timer: the next document decides from the flag.
+  win.addEventListener?.('pagehide', () => {
+    if (landingTimer !== undefined) clearTimeout(landingTimer)
+    landingTimer = undefined
+  })
 
   const record = (d: number): void => {
     depth = d
@@ -74,7 +80,7 @@ export function createNav(win: Window): Nav {
   if (known === undefined) record(0)
   else depth = known
   if (headingHome && depth === 0 && !isHome()) replaceWithHome()
-  else if (headingHome && depth === 0) setHeadingHome(false)
+  else if (headingHome) setHeadingHome(false) // already Home, or a stale flag from a reload
 
   return {
     settle() {
@@ -82,9 +88,15 @@ export function createNav(win: Window): Nav {
       hash = win.location.hash
       const known = depthOf(history.state)
       if (known !== undefined) depth = known
-      // A new entry has no state yet. Landing home, it is depth 0; a fragment navigation to the
-      // same address replaces the entry, so it keeps the depth; anything else is one deeper.
-      else record(headingHome ? 0 : sameHash ? depth : depth + 1)
+      else if (headingHome && isHome())
+        record(0) // Menu's own replace with Home
+      else {
+        // A new entry has no state yet. A fragment navigation to the same address replaces the
+        // entry, so it keeps the depth; anything else is a link the player tapped: one deeper,
+        // and it cancels a Menu step that never landed.
+        if (headingHome) setHeadingHome(false)
+        record(sameHash ? depth : depth + 1)
+      }
       if (!headingHome) return true
       if (depth > 0) return false // a back step of history.go() is still landing
       if (!isHome()) {
@@ -102,9 +114,14 @@ export function createNav(win: Window): Nav {
       }
       setHeadingHome(true)
       history.go(-depth)
-      // If the step back goes nowhere (history shorter than recorded), give up waiting.
+      // If the step back goes nowhere (the browser dropped old entries), make this entry Home.
+      const from = depth
       landingTimer = setTimeout(() => {
-        if (headingHome && depth > 0) setHeadingHome(false)
+        landingTimer = undefined
+        if (headingHome && depth === from) {
+          record(0)
+          replaceWithHome()
+        }
       }, LANDING_TIMEOUT_MS)
     },
   }

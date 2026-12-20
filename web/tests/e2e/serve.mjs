@@ -4,6 +4,8 @@
 //   dist       the build under test (npm run build)
 //   dist-next  the same app built with MG_BUILD_COMMIT=e2e-next (npm run build:next)
 // POST /__e2e/serve?build=first|next switches which one is served.
+// POST /__e2e/delay?ms=N delays every page (HTML) answer by N ms (0 to stop), to test the service
+// worker's 4-second fallback.
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize, resolve, sep } from 'node:path'
@@ -20,8 +22,9 @@ const TYPES = {
   '.svg': 'image/svg+xml',
 }
 let current = 'first'
+let pageDelayMs = 0
 
-createServer(async (req, res) => {
+async function handle(req, res) {
   const url = new URL(req.url ?? '/', `http://localhost:${String(PORT)}`)
   if (url.pathname === '/__e2e/serve' && req.method === 'POST') {
     const build = url.searchParams.get('build')
@@ -30,6 +33,11 @@ createServer(async (req, res) => {
       return
     }
     current = build
+    res.writeHead(204).end()
+    return
+  }
+  if (url.pathname === '/__e2e/delay' && req.method === 'POST') {
+    pageDelayMs = Math.max(0, Number(url.searchParams.get('ms')) || 0)
     res.writeHead(204).end()
     return
   }
@@ -51,6 +59,9 @@ createServer(async (req, res) => {
     res.writeHead(404).end('not found')
     return
   }
+  if (file.endsWith('.html') && pageDelayMs > 0) {
+    await new Promise((done) => setTimeout(done, pageDelayMs))
+  }
   try {
     const body = await readFile(file)
     res.writeHead(200, {
@@ -61,4 +72,11 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end('not found')
   }
+}
+
+createServer((req, res) => {
+  handle(req, res).catch(() => {
+    if (!res.headersSent) res.writeHead(400)
+    res.end('bad request')
+  })
 }).listen(PORT, () => console.log(`e2e server on http://localhost:${String(PORT)}${APP.basePath}`))
