@@ -4,7 +4,7 @@ The first build target (ADR 0006). Everything web-specific lives here and in `we
 
 ## Stack
 - TypeScript (strict), built with Vite, no UI framework: the harness is a handful of DOM screens (`specs/harness.md`). A stall may add a canvas or SVG for its scene.
-- `vite-plugin-pwa` generates the web app manifest and the service worker (Workbox).
+- `vite-plugin-pwa` generates the web app manifest and builds the hand-written service worker (`web/sw/sw.ts`, Workbox modules) with the precache list injected.
 - Unit tests: Vitest with happy-dom. Browser tests: Playwright against the production build, on a phone-sized Chromium in portrait and in landscape.
 - Node 22.18 or newer. Exact dependency versions are pinned in `web/package.json` and `web/package-lock.json`.
 
@@ -24,6 +24,7 @@ web/
     stalls/registry.ts  the stall registry (H-20 to H-22); empty in v1
     platform/           service worker registration, running state
     style.css
+  sw/sw.ts              the service worker (offline and updates, below)
   public/icons/         app icons (made by tools/web-icons.py)
   tests/unit/           Vitest
   tests/e2e/            Playwright, plus serve.mjs: a Pages-like server that can switch builds
@@ -39,7 +40,7 @@ web/
 - GitHub Pages, from this repository, at the base path `/math-game/`. Every URL in the app is relative to it.
 - The origin `codetothepoint.github.io` is shared with the owner's other Pages projects (Jesse James Adventures, Nutri-Lab). Therefore:
   - The service worker's scope is `/math-game/` only.
-  - Every cache, storage key and IndexedDB database the app creates is named with the prefix **`mg-`**.
+  - Every cache, storage key and IndexedDB database the app creates is named with the prefix **`mg-`**. Today that is the precache and one sessionStorage flag, `mg-heading-home`, which Menu sets while it steps back through history and clears on arrival (H-10).
   - The app never touches another project's storage.
 
 ## Install (H-40)
@@ -47,7 +48,8 @@ The manifest has `id`, `start_url` and `scope` all `/math-game/`, `display: stan
 
 ## Offline and updates (H-41 to H-43)
 Lesson from Jesse James Adventures: a cache-first page made an installed copy come up black after an update. So:
-- The page (navigation requests) is **network first** with a 4-second timeout, falling back to the precached `index.html` offline. Two settings make that true: the precache's `directoryIndex` is off, otherwise Workbox answers `/math-game/` with the precached `index.html` before the network rule runs; and the page is fetched with `cache: no-cache`, because GitHub Pages sends `max-age=600`.
+- The page (every navigation) is **network first**: fetched with `cache: no-cache`, because GitHub Pages sends `max-age=600` and the browser would otherwise reuse a 10-minute-old page. With no network, or no answer within 4 seconds, the page is the worker's own precached `index.html`, so an offline start always loads scripts from the same precache. The navigation route is registered before the precache's route, and the precache's directory index is off, so the precache never answers a navigation. (Workbox's built-in strategies drop fetch options for navigations, so the route is hand-written in `web/sw/sw.ts`.)
+- The worker keeps one cache, the precache, named `mg-harness-precache-…`.
 - Scripts, styles and icons are precached; their file names carry a content hash, so a new page never loads an old script.
 - A new service worker takes over as soon as it has installed (`skipWaiting`, `clientsClaim`), and old caches are removed. Nothing reloads an open page and nothing announces an update. The app registers the worker itself (`src/platform/service-worker.ts`), not through `vite-plugin-pwa`'s helper, because that helper reloads the page when an update takes over.
 - The app asks for a new version each time it comes back to the front.

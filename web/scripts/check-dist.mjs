@@ -65,20 +65,20 @@ if (files.includes('index.html')) {
 }
 
 if (files.includes('sw.js')) {
+  // sw/sw.ts, minified. The page must be network first and bypass the HTTP cache, and the
+  // precache's directory index must be off (specs/platform/web/README.md "Offline and updates").
   const sw = readFileSync(join(dist, 'sw.js'), 'utf8')
-  if (!sw.includes(`${APP.storagePrefix}pages`))
-    problems.push(`sw.js: page cache is not ${APP.storagePrefix}pages`)
+  if (!sw.includes('no-cache')) problems.push('sw.js: the page is not fetched with no-cache')
+  if (!/directoryIndex:(``|""|'')/.test(sw))
+    problems.push('sw.js: precache directoryIndex is not off')
   if (!sw.includes('skipWaiting')) problems.push('sw.js: no skipWaiting')
-  // The page must be network first: the precache may not answer a navigation to the base path
-  // through its directory index (it would serve the old index.html before the network rule runs).
-  if (!/directoryIndex:\s*null/.test(sw))
-    problems.push('sw.js: precache directoryIndex is not null')
-  if (!sw.replaceAll(' ', '').includes(`NetworkFirst({cacheName:"${APP.storagePrefix}pages"`)) {
-    problems.push('sw.js: navigations are not NetworkFirst into mg-pages')
+  if (
+    !/self\.__WB_MANIFEST|"index\.html"|url:`index\.html`/.test(sw) &&
+    !sw.includes('index.html')
+  ) {
+    problems.push('sw.js: index.html is not precached for offline starts')
   }
-  if (/createHandlerBoundToURL|NavigationRoute/.test(sw)) {
-    problems.push('sw.js: a navigation fallback route would answer pages from the precache')
-  }
+  if (/location\.reload|\.navigate\(/.test(sw)) problems.push('sw.js: reloads or navigates pages')
 }
 
 if (problems.length > 0) {

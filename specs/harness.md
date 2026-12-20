@@ -45,7 +45,7 @@ The harness is a builder's tool. When the real world map exists, it replaces the
 - H-43: Nothing interrupts the player to announce an update.
 
 ## 6. Storage
-- H-50: The harness stores nothing of its own. When the game first stores anything, it follows ADR 0004 and the platform spec's naming rule.
+- H-50: The harness stores no data of its own beyond what one window needs while it is open (the web build keeps a single navigation flag for Menu; `specs/platform/web/README.md`). When the game first stores anything, it follows ADR 0004 and the platform spec's naming rule.
 
 ## 7. Acceptance
 1. From the home-screen icon, the app opens on Home with no browser controls.

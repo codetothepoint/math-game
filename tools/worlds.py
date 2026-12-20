@@ -53,6 +53,12 @@ def _construct_mapping(loader: UniqueKeyLoader, node: yaml.MappingNode, deep: bo
     seen = set()
     for key_node, _ in node.value:
         key = loader.construct_object(key_node, deep=deep)
+        try:
+            hash(key)
+        except TypeError:
+            raise yaml.constructor.ConstructorError(
+                None, None, "a key must be a plain value", key_node.start_mark
+            ) from None
         if key in seen:
             raise yaml.constructor.ConstructorError(
                 None, None, f"duplicate key {key!r}", key_node.start_mark
@@ -134,7 +140,10 @@ def load_maps(worlds_dir: Path, errors: list[str]) -> dict[int, dict]:
             errors.append(f"{path.name}: not a world map name (expected world-NN.yaml)")
             continue
         try:
-            data = yaml.load(path.read_text(), Loader=UniqueKeyLoader)
+            data = yaml.load(path.read_text(encoding="utf-8"), Loader=UniqueKeyLoader)
+        except UnicodeDecodeError:
+            errors.append(f"{path.name}: not UTF-8 text")
+            continue
         except yaml.YAMLError as e:
             errors.append(f"{path.name}: {e}".replace("\n", " "))
             continue

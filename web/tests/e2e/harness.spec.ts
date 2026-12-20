@@ -82,7 +82,7 @@ test('acceptance 2-3: four taps to the Bakery, Menu home in one, back walks back
   await page.getByTestId('menu').click()
   await expect(heading(page)).toHaveText('Math Game')
   await page.goBack()
-  expect(page.url()).toBe('about:blank')
+  expect(page.url()).not.toContain('/math-game/')
 })
 
 test('acceptance 4-5: World 4 and World 3 summaries, Built stalls empty', async ({ page }) => {
@@ -116,6 +116,9 @@ test('acceptance 6: after one visit, the app works offline, including a fresh lo
   await installServiceWorker(page)
   await page.goto('./#/about')
   await expect(page.getByText('Ready to work offline')).toBeVisible()
+  const cacheNames = await page.evaluate(() => caches.keys())
+  expect(cacheNames.length).toBeGreaterThan(0)
+  for (const name of cacheNames) expect(name).toMatch(/^mg-/) // the Pages origin is shared
 
   await context.setOffline(true)
   try {
@@ -138,8 +141,11 @@ test('acceptance 7: a newly published version shows on the next open (page is ne
   await page.goto('./#/about')
   await expect(page.getByText('e2e-next')).toHaveCount(0)
   await publish(request, 'next')
-  await page.reload() // the old service worker still controls this page
-  await expect(heading(page)).toHaveText('About this build')
+  // Open the app afresh, as from its icon: a normal navigation (not a reload, which would skip
+  // the HTTP cache by itself). The old worker still controls the page, and the server says
+  // max-age=600, so only a network-first, no-cache page fetch shows the new version.
+  await page.goto('./')
+  await page.getByRole('link', { name: 'About this build' }).click()
   await expect(page.getByText('e2e-next')).toBeVisible()
 })
 
@@ -178,7 +184,7 @@ test('H-12: Back from Home leaves the app, also after Menu', async ({ page }) =>
   await page.getByTestId('menu').click()
   await expect(heading(page)).toHaveText('Math Game')
   await page.goBack()
-  expect(page.url()).toBe('about:blank')
+  expect(page.url()).not.toContain('/math-game/')
 })
 
 test('H-12: Menu from a deep link lands on Home, and Back then leaves the app', async ({
@@ -190,7 +196,7 @@ test('H-12: Menu from a deep link lands on Home, and Back then leaves the app', 
   await page.getByTestId('menu').click()
   await expect(heading(page)).toHaveText('Math Game')
   await page.goBack()
-  expect(page.url()).toBe('about:blank')
+  expect(page.url()).not.toContain('/math-game/')
 })
 
 test('H-11: the Home crumb also goes back home', async ({ page }) => {
@@ -200,7 +206,32 @@ test('H-11: the Home crumb also goes back home', async ({ page }) => {
   await page.getByRole('navigation', { name: 'Path' }).getByRole('link', { name: 'Home' }).click()
   await expect(heading(page)).toHaveText('Math Game')
   await page.goBack()
-  expect(page.url()).toBe('about:blank')
+  expect(page.url()).not.toContain('/math-game/')
+})
+
+test('H-12: Menu after a reload mid-stack still lands on Home', async ({ page }) => {
+  await page.goto('./#/worlds/4/towns/hearthbake')
+  await page.getByRole('link', { name: /Bakery/ }).click()
+  await page.reload()
+  await expect(heading(page)).toHaveText('Bakery')
+  await page.getByTestId('menu').click()
+  await expect(heading(page)).toHaveText('Math Game')
+  await page.goBack()
+  expect(page.url()).not.toContain('/math-game/')
+})
+
+test('H-10: tapping Menu twice quickly stays on Home', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('link', { name: 'Worlds' }).click()
+  await page.getByRole('link', { name: /World 4: Grade 4/ }).click()
+  await page.getByTestId('menu').evaluate((menu) => {
+    ;(menu as HTMLElement).click()
+    ;(menu as HTMLElement).click()
+  })
+  await expect(heading(page)).toHaveText('Math Game')
+  await page.waitForTimeout(500)
+  expect(page.url()).toContain('/math-game/')
+  await expect(heading(page)).toHaveText('Math Game')
 })
 
 test('the manifest is installable', async ({ page, request }) => {

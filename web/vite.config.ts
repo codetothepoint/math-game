@@ -7,7 +7,6 @@ import { APP, SHIPPED_EXTENSIONS } from './src/app.ts'
 // specs/platform/web/README.md. The build is served from APP.basePath on GitHub Pages; every URL
 // in the app is relative to it, and the e2e tests load the app under it.
 const BASE_PATH = APP.basePath
-const P = APP.storagePrefix
 
 // GitHub Pages cannot send headers, so the content security policy is a meta tag, on production
 // builds only (the dev server injects inline scripts this policy would block).
@@ -62,36 +61,16 @@ export default defineConfig({
       },
     },
     VitePWA({
-      // src/platform/service-worker.ts registers the worker itself, so no plugin code can reload
-      // an open page when an update takes over (H-43).
+      // sw/sw.ts is the service worker, written by hand (specs/platform/web/README.md "Offline and
+      // updates"); src/platform/service-worker.ts registers it, so no plugin code can reload an
+      // open page when an update takes over (H-43).
+      strategies: 'injectManifest',
+      srcDir: 'sw',
+      filename: 'sw.ts',
       injectRegister: false,
-      strategies: 'generateSW',
       includeManifestIcons: false,
-      workbox: {
+      injectManifest: {
         globPatterns: [`**/*.{${SHIPPED_EXTENSIONS.join(',')}}`],
-        cacheId: `${P}harness`,
-        // The page is network first (a cache-first page came up black in Jesse James Adventures).
-        // directoryIndex null stops the precache answering /math-game/ with the precached
-        // index.html before the network-first rule below is reached; navigateFallback null keeps
-        // the precache out of navigations too. The precached index.html is the offline fallback.
-        directoryIndex: null,
-        navigateFallback: null,
-        runtimeCaching: [
-          {
-            urlPattern: ({ request }) => request.mode === 'navigate',
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: `${P}pages`,
-              networkTimeoutSeconds: 4,
-              // GitHub Pages sends max-age=600; ask the server so a new version shows at once.
-              fetchOptions: { cache: 'no-cache' },
-              precacheFallback: { fallbackURL: 'index.html' },
-            },
-          },
-        ],
-        cleanupOutdatedCaches: true,
-        skipWaiting: true,
-        clientsClaim: true,
       },
       manifest: {
         id: BASE_PATH,

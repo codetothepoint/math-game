@@ -16,18 +16,21 @@ REAL = (worlds.WORLDS / "world-04.yaml").read_text()
 results: list[tuple[str, bool, str]] = []
 
 
-def run(files: dict[str, str]) -> list[str]:
+def run(files: dict[str, str | bytes]) -> list[str]:
     with tempfile.TemporaryDirectory() as tmp:
         d = Path(tmp)
         (d / "generated").mkdir()
         (d / "README.md").write_text("ignored")
         for name, text in files.items():
-            (d / name).write_text(text)
+            if isinstance(text, bytes):
+                (d / name).write_bytes(text)
+            else:
+                (d / name).write_text(text)
         _, errors = worlds.build(d, worlds.CURRICULUM)
         return errors
 
 
-def expect_error(name: str, files: dict[str, str], fragment: str) -> None:
+def expect_error(name: str, files: dict[str, str | bytes], fragment: str) -> None:
     try:
         errors = run(files)
     except Exception as e:  # a traceback is a failure: errors must be reported, not raised
@@ -60,6 +63,8 @@ def main() -> None:
     expect_error("stray file", {"notes.txt": "x"}, "expected world-NN.yaml")
     expect_error("bad yaml", {"world-04.yaml": "world: 4\nname: [\n"}, "world-04.yaml:")
     expect_error("duplicate key", real("        job: Pack a shipment.", "        job: x\n        job: Pack a shipment."), "duplicate key 'job'")
+    expect_error("unhashable key", {"world-04.yaml": "world: 4\n? [a, b]\n: 1\n"}, "a key must be a plain value")
+    expect_error("not UTF-8", {"world-04.yaml": b"world: 4\nname: \xff\xfe\n"}, "not UTF-8 text")
     expect_error("towns is a mapping", {"world-04.yaml": "world: 4\nname: X\ntowns: {a: 1}\n"}, "`towns` must be a non-empty list")
     expect_error("towns empty", {"world-04.yaml": "world: 4\nname: X\ntowns: []\n"}, "`towns` must be a non-empty list")
     expect_error("null name", real("name: River Valley", "name: null"), "`name` must be a non-empty one-line string")

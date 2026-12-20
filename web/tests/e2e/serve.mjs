@@ -37,7 +37,13 @@ createServer(async (req, res) => {
     res.writeHead(404).end('not found')
     return
   }
-  let rel = decodeURIComponent(url.pathname.slice(APP.basePath.length))
+  let rel
+  try {
+    rel = decodeURIComponent(url.pathname.slice(APP.basePath.length))
+  } catch {
+    res.writeHead(400).end('bad address')
+    return
+  }
   if (rel === '' || rel.endsWith('/')) rel += 'index.html'
   const root = ROOTS[current]
   const file = normalize(join(root, rel))
