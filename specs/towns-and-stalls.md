@@ -1,12 +1,12 @@
 # Towns and Stalls
 
-Status: **draft v2** — Dec 20, 2026. v1 (Dec 19) recorded worlds of towns and stalls (ADR 0007). v2 adds the four layers of the game and how the player travels at each one, the rules the owner set for every stall, and the first stall to build (ADR 0008). The look of worlds and towns is in `specs/art-direction.md`. Platform-neutral. Words follow `specs/glossary.md`. Rule ids (TS-nn) never change meaning; new ones are added at the end of the numbering, wherever they sit. Where this document and an older spec disagree, this one wins; the older specs carry a banner saying what is superseded.
+Status: **draft v2** — Dec 19, 2026. v1 recorded worlds of towns and stalls (ADR 0007). v2, later the same day, adds the four layers of the game and how the player travels at each one, the rules the owner set for every stall, and the first stall to build (ADR 0008). The look of worlds and towns is in `specs/art-direction.md`. Platform-neutral. Words follow `specs/glossary.md`. Rule ids (TS-nn) never change meaning; new ones are added at the end of the numbering, wherever they sit. Where this document and an older spec disagree, this one wins; the older specs carry a banner saying what is superseded.
 
 ## 1. The idea in one paragraph
-Every grade is a **world** with a **map**, in the spirit of the Super Mario Bros. 3 and Super Mario World overworlds (Monument Valley as a visual reference). On a world's map are **towns**, one per math subject. Each town has **stalls** (shops, buildings), one per skill, and each stall is a small game: someone in the town (maybe a keeper: a storekeeper, a factory manager) needs a job done, and the decision the player makes to do the job *is* the math. **Roads** between towns are prerequisites; they open when the player becomes proficient at the stalls they start from. **Spaceships** at the edge of each world lead, through the **star chart**, to other worlds: moving to the next world is moving to the next grade. Players go at their own pace and can reach a place by more than one path. It is not one long line.
+Every grade is a **world** with a **map**, in the spirit of the Super Mario Bros. 3 and Super Mario World overworlds (Monument Valley as a visual reference). On a world's map are **towns**, one per math subject. Each town has **stalls** (shops, buildings), one per skill, and each stall is a small game: someone in the town (maybe a keeper: a storekeeper, a factory manager) needs a job done, and the decision the player makes to do the job *is* the math. **Roads** between towns are prerequisites; they open when the player becomes proficient at the stalls they start from. **Spaceships** at the edge of each world lead, through the **star chart**, to other worlds: moving to the next world is moving to the next grade. A character (the player) starts at a world and visits its towns. Players go at their own pace and can reach a place by more than one path. It is not one long line.
 
 ### 1.1 Rules for every stall
-These come from the owner. Dec 19, 2026: the central goal is "to be fun"; math should be "practical", with context for how it is used; "avoid flash cards". Dec 20: "Real maths should cover real-world scenarios or concepts/ideas."
+These come from the owner. Dec 19, 2026: the central goal is "to be fun"; math should be "practical", with context for how it is used; "avoid flash cards". Later: "Real maths should cover real-world scenarios or concepts/ideas."
 - TS-17: **Fun first.** A stall is a game a player would choose for its own sake (constitution §2).
 - TS-18: **Practical.** Every stall is a real-world scenario, or a real math concept or idea, with context for how the math is used, and it teaches the real-world notation (§5). Nothing in a stall happens by magic (`specs/art-direction.md` AD-04).
 - TS-19: **No flash cards.** No stall is a flash card. What this means for the older specs' `fluency` engine and speed-based star rules is open (§11).
@@ -27,12 +27,12 @@ A **road** joins two towns. It carries one or more prerequisite links, each from
 - TS-03: Prerequisites inside a town are paths between its stalls; prerequisites between towns are roads; prerequisites into earlier worlds are the way into the world.
 
 ## 3. Travel
-The owner (Dec 20): "the mechanics of Navigating between the towns of a world would be different then navigating the stalls or levels of a town/city." So each layer has its own way of moving. This section fixes the structure only; how each one looks, feels and works in detail is designed later, one layer at a time (§11).
+The owner (Dec 19, 2026): "the mechanics of Navigating between the towns of a world would be different then navigating the stalls or levels of a town/city." So each layer has its own way of moving. This section fixes the structure only; how each one looks, feels and works in detail is designed later, one layer at a time (§11).
 
 ### 3.1 Universe: spaceships and the star chart
 - TS-20: **Spaceships** on the outskirts of each world connect it to other worlds.
 - TS-21: Reaching a spaceship expands the player's **star chart**, and the player chooses where to go next: any world they have been to before, or the new world they just unlocked. Which worlds appear besides those is open (§11).
-- TS-22: The player can always go back to a world they have been to (constitution §6). The world a parent or teacher sets as the starting world is where the player begins (constitution §6).
+- TS-22: From the star chart the player can go back to any world they have been to (TS-21). The world a parent or teacher sets as the starting world is where the player begins (constitution §6).
 
 ### 3.2 World: spaceport, world map, rides
 - TS-23: Landing on a world puts the player at its **spaceport**, where they are shown the **world map**.
@@ -46,9 +46,9 @@ The owner (Dec 20): "the mechanics of Navigating between the towns of a world wo
 - TS-27: Entering a stall, the player is greeted by the job, maybe from a **keeper** (a storekeeper, a factory manager, a baker). That is where the math starts (§5). Whether every stall has a keeper is open (§11).
 
 ## 4. The world map
-- TS-04: A stall is **open on arrival** when all of its prerequisites are in earlier worlds. World 4 has 9, spread across all 5 towns, so a new arrival can start anywhere.
+- TS-04: A stall is **open on arrival** when all of its prerequisites are in earlier worlds. World 4 has 9, spread across all 5 towns. Whether a new arrival can ride to all of them depends on an open question (§11).
 - TS-05: A road opens when the player meets the proficiency threshold (§7) at the stall it starts from. Roads never close again. For a road with more than one link, whether one link or all of them open it is open (§11).
-- TS-06: There is no single path. Where the skill graph allows, a stall can be reached from more than one town.
+- TS-06: There is no single way through. Where the skill graph allows, a stall can be reached from more than one town.
 - TS-07: Roads and "open on arrival" are derived from the curriculum's prerequisites by `tools/worlds.py`, never written by hand (§8).
 
 ## 5. How a stall plays
@@ -73,7 +73,7 @@ Every stall runs the same loop. The player controls its length.
 - TS-14: Each stall sets its own **proficiency threshold** for opening the roads that start from it. Examples: a number of rounds right in a row, a number of rounds done within a time window, or something else that suits the game.
 - TS-15: Each stall shows up to three **stars** as a proficiency meter. Each stall sets its own requirements for each star. What the stars take, and how they relate to the road threshold, is **not decided yet** (owner, Dec 19: "We don't need to decide the 3-star requirements now").
 - TS-16: Thresholds and star requirements are data that belongs to a stall, not rules hard-coded in the map.
-- TS-28: The player never sees a threshold or a star requirement as a counter, a streak or a timer (constitution §1; `specs/world-map.md` §8). The stars themselves are the only meter shown.
+- TS-28: The player never sees a threshold or a star requirement as a counter, a streak or a timer (constitution §1; `specs/world-map.md` §8).
 - The constitution still holds: no tests, no quizzes, nothing shown to the player that reads as a score or a grade (constitution §1, §4).
 
 ## 8. Data
@@ -89,7 +89,7 @@ Every stall runs the same loop. The player controls its length.
 - The core loop and stars in `specs/game-design.md`, and stars in `specs/mastery.md` §5: now the stall loop (§5) and a per-stall meter (§7); the mastery model's scoring may still feed the meter, undecided.
 
 ## 10. First stall
-The owner accepted the **Bakery** in Hearthbake as the first stall to build (Dec 20, 2026: "I like this! This will work."): the recipe needs 3/4 cup of flour and the only scoop left holds 1/8 cup; how many scoops? It is open on arrival, so it needs no road or town logic, and it is where the look and feel and the basic mechanics of stalls get set (`specs/build-plan.md` W1).
+The owner accepted the **Bakery** in Hearthbake as the first stall to build (Dec 19, 2026: "I like this! This will work."): the recipe needs 3/4 cup of flour and the only scoop left holds 1/8 cup; how many scoops? It is open on arrival, so it needs no road or town logic, and it is where the look and feel and the basic mechanics of stalls get set (`specs/build-plan.md` W1).
 
 ## 11. Open questions
 Travel (§3), left open on purpose:
@@ -100,11 +100,13 @@ Travel (§3), left open on purpose:
 - How the walk in a town works, and how the player leaves a town for the world map.
 - The mode of transportation in each world.
 - Whether every stall has a keeper.
+- Who the player character is, and how they appear in each layer.
 
 Stalls and progress:
 - Star requirements and road thresholds per stall (§7); for a road with several links, whether one or all open it (TS-05).
+- What opens a stall whose prerequisites are in its own town (a path, TS-03). The proficiency threshold is defined only for roads (TS-14); the Bakery, for one, starts no road, only paths to the Pizza Counter and the Coin Counter.
 - How a round feeds the mastery model (`specs/mastery.md` items and levels), if it does.
 - What "avoid flash cards" (TS-19) means for the older specs' `fluency` engine (fast recall) and the fluency gate on ★★★ (`specs/mastery.md` §5).
 
 Look (`specs/art-direction.md`):
-- World and town settings. World 4's name "River Valley" is a placeholder; the older tier spec calls it Canyon Camp.
+- World and town settings, and the themes that hold each together. World 4's name "River Valley" is a placeholder; the older tier spec calls it Canyon Camp.

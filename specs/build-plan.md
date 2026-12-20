@@ -103,7 +103,7 @@ Specs for `story`, `fluency`, `strategy`, `sort`, `sim` on the same template; th
 
 # Track W — web harness and first stalls
 
-ADR 0006 (web PWA first), ADR 0007 (towns and stalls) and ADR 0008 (layers and travel). Specs, in order: `constitution.md` → `glossary.md` → `towns-and-stalls.md` → `harness.md` → `worlds/README.md` → `platform/web/README.md`. The review gate and "one milestone per branch" rules above apply.
+ADR 0006 (web PWA first), ADR 0007 (towns and stalls) and ADR 0008 (layers and travel). Specs, in order: `constitution.md` → `glossary.md` → `towns-and-stalls.md` → `art-direction.md` → `harness.md` → `worlds/README.md` → `platform/web/README.md`. The review gate and "one milestone per branch" rules above apply.
 
 ## W0 — Harness
 **Scope:** `specs/harness.md` v1 as an installable PWA; the world-4 town map as data.
@@ -116,4 +116,11 @@ ADR 0006 (web PWA first), ADR 0007 (towns and stalls) and ADR 0008 (layers and t
 **Gate:** CI green; `specs/harness.md` §7 acceptance 1–7 pass on the owner's phone.
 
 ## W1 — First stall
-The first stall is the **Bakery** in Hearthbake (owner, Dec 20; `specs/towns-and-stalls.md` §10, ADR 0008): the recipe needs 3/4 cup and the only scoop holds 1/8 cup. Designed end to end on paper first (the job and who gives it, notation, rounds and how they climb, the result in the world, threshold, stars), then built into the harness. It sets the look and feel and the basic mechanics for stalls, and Hearthbake's look (`specs/art-direction.md`).
+The first stall is the **Bakery** in Hearthbake (owner, Dec 19; `specs/towns-and-stalls.md` §10, ADR 0008): the recipe needs 3/4 cup and the only scoop holds 1/8 cup. It sets the look and feel and the basic mechanics for stalls, and Hearthbake's look (`specs/art-direction.md`).
+
+**Scope**, in order (placeholder art until the play is proven, per CLAUDE.md):
+- [ ] Paper design as a stall spec: the job and who gives it, the notation and how it is taught, rounds and how they climb, the result in the world, threshold, stars
+- [ ] Built into the harness registry with placeholder art; the loop plays on the owner's phone
+- [ ] Look, motion and sound pass: art, animation and sound for the Bakery and Hearthbake, against `specs/art-direction.md`
+
+**Gate:** the owner plays the Bakery on his phone and approves the play on placeholder art, then the look, motion and sound. Review gate as for every milestone.

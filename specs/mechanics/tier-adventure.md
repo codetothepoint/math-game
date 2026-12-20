@@ -1,6 +1,6 @@
 # Tier: Adventure (worlds 3–5)
 
-> **On hold in part (Dec 19, 2026, ADR 0007).** The identity (Canyon Camp, regions, site icons) and the level frame were written for the site-and-engine design. Tier tokens and copy rules (§3) may still be reused. World 4's working name is now River Valley (`specs/worlds/world-04.yaml`), also a placeholder. Dec 20 (ADR 0008): each world-4 town gets its own look (`specs/art-direction.md`), so Canyon Camp's one-look-with-regions model (§6) no longer fits.
+> **On hold in part (Dec 19, 2026, ADR 0007).** The identity (Canyon Camp, regions, site icons) and the level frame were written for the site-and-engine design. Tier tokens and copy rules (§3) may still be reused. World 4's working name is now River Valley (`specs/worlds/world-04.yaml`), also a placeholder. Dec 19 (ADR 0008): each world-4 town gets its own look (`specs/art-direction.md`), so the tier-wide feel (§1), the tier's map style (§5) and Canyon Camp's one-look-with-regions model (§6) are on hold until `specs/art-direction.md` §4 is settled.
 
 Status: **v1** — the look, feel, sound, and voice shared by worlds 3, 4, and 5, plus the full identity of world 4 for the vertical slice. Platform-neutral: tokens and rules, no component names. See ADR 0003 for how identities and themes relate.
 

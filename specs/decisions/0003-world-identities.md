@@ -1,6 +1,6 @@
 # ADR 0003: One identity per world, themes kept possible
 
-> **Amended (Dec 20, 2026, ADR 0008).** Each town within a world now has its own look too, with common themes holding the world together, and the style is fluid across worlds with no magic (`specs/art-direction.md`). How much a tier still owns across its worlds is open. Slots and the no-direct-asset rule still stand.
+> **Amended (Dec 19, 2026, ADR 0008).** Each town within a world now has its own look too, with common themes holding the world together, and the style is fluid across worlds with no magic (`specs/art-direction.md`). How much a tier still owns across its worlds is open. Slots and the no-direct-asset rule still stand.
 
 Status: **accepted** — 2026-10-19
 
