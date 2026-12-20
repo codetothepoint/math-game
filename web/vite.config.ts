@@ -15,6 +15,9 @@ const CONTENT_SECURITY_POLICY =
   "default-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
 
 function commit(): string {
+  // MG_BUILD_COMMIT lets the update test build a second, distinguishable version.
+  const forced = process.env['MG_BUILD_COMMIT']
+  if (forced) return forced
   const fromCi = process.env['GITHUB_SHA']
   if (fromCi) return fromCi.slice(0, 7)
   try {
@@ -59,7 +62,8 @@ export default defineConfig({
       },
     },
     VitePWA({
-      registerType: 'prompt', // never reloads an open page; skipWaiting below swaps silently
+      // src/platform/service-worker.ts registers the worker itself, so no plugin code can reload
+      // an open page when an update takes over (H-43).
       injectRegister: false,
       strategies: 'generateSW',
       includeManifestIcons: false,
@@ -67,6 +71,10 @@ export default defineConfig({
         globPatterns: [`**/*.{${SHIPPED_EXTENSIONS.join(',')}}`],
         cacheId: `${P}harness`,
         // The page is network first (a cache-first page came up black in Jesse James Adventures).
+        // directoryIndex null stops the precache answering /math-game/ with the precached
+        // index.html before the network-first rule below is reached; navigateFallback null keeps
+        // the precache out of navigations too. The precached index.html is the offline fallback.
+        directoryIndex: null,
         navigateFallback: null,
         runtimeCaching: [
           {
@@ -75,6 +83,8 @@ export default defineConfig({
             options: {
               cacheName: `${P}pages`,
               networkTimeoutSeconds: 4,
+              // GitHub Pages sends max-age=600; ask the server so a new version shows at once.
+              fetchOptions: { cache: 'no-cache' },
               precacheFallback: { fallbackURL: 'index.html' },
             },
           },

@@ -13,25 +13,27 @@ The first build target (ADR 0006). Everything web-specific lives here and in `we
 web/
   index.html            the page; holds the "could not start" message (H-42)
   src/
-    main.ts             starts the app: router, screens, service worker
+    main.ts             starts the app: registry check, routing, history, service worker
     app.ts              name, base path, storage prefix, shipped file types (one place)
     build-info.ts       version, commit, build time (filled in at build time)
     data/worlds.ts      typed access to specs/worlds/generated/worlds.json
     router.ts           addresses <-> screens (H-13, H-14)
-    screens/            one file per screen in specs/harness.md §1
+    nav.ts              the back stack: Menu returns to the first entry (H-10, H-12)
+    shell.ts            Menu control, path, heading, a stall's game stage
+    screens/screens.ts  the screens of specs/harness.md §1 (types.ts: their shape)
     stalls/registry.ts  the stall registry (H-20 to H-22); empty in v1
-    platform/           service worker registration, install state
+    platform/           service worker registration, running state
     style.css
   public/icons/         app icons (made by tools/web-icons.py)
   tests/unit/           Vitest
-  tests/e2e/            Playwright
+  tests/e2e/            Playwright, plus serve.mjs: a Pages-like server that can switch builds
   scripts/check-dist.mjs  checks a build before it is published
 ```
 `web/` reads `specs/worlds/generated/worlds.json` at build time (one source, no copy). Nothing else outside `web/` is imported.
 
 ## Addresses (H-13)
 - Hash addresses, because GitHub Pages has no rewrite to `index.html` for unknown paths: `#/` Home, `#/worlds`, `#/worlds/4`, `#/worlds/4/towns/hearthbake`, `#/worlds/4/towns/hearthbake/stalls/bakery`, `#/built`, `#/about`.
-- The browser's history is the back stack (H-12): each screen change is one history entry, so Android's back gesture walks back.
+- The browser's history is the back stack (H-12): each screen change is one history entry, so Android's back gesture walks back. Each entry records its depth in `history.state`; Menu and the Home crumb go back to depth 0 (and turn that entry into Home if the app was opened on a deep link) instead of pushing a new entry, so Back from Home leaves the app.
 
 ## Hosting and origin
 - GitHub Pages, from this repository, at the base path `/math-game/`. Every URL in the app is relative to it.
@@ -45,22 +47,22 @@ The manifest has `id`, `start_url` and `scope` all `/math-game/`, `display: stan
 
 ## Offline and updates (H-41 to H-43)
 Lesson from Jesse James Adventures: a cache-first page made an installed copy come up black after an update. So:
-- The page (navigation requests) is **network first** with a 4-second timeout, falling back to the precached `index.html` offline.
+- The page (navigation requests) is **network first** with a 4-second timeout, falling back to the precached `index.html` offline. Two settings make that true: the precache's `directoryIndex` is off, otherwise Workbox answers `/math-game/` with the precached `index.html` before the network rule runs; and the page is fetched with `cache: no-cache`, because GitHub Pages sends `max-age=600`.
 - Scripts, styles and icons are precached; their file names carry a content hash, so a new page never loads an old script.
-- A new service worker takes over as soon as it has installed (`skipWaiting`, `clientsClaim`), and old caches are removed. Nothing reloads an open page and nothing announces an update.
+- A new service worker takes over as soon as it has installed (`skipWaiting`, `clientsClaim`), and old caches are removed. Nothing reloads an open page and nothing announces an update. The app registers the worker itself (`src/platform/service-worker.ts`), not through `vite-plugin-pwa`'s helper, because that helper reloads the page when an update takes over.
 - The app asks for a new version each time it comes back to the front.
-- `index.html` contains a plain message, "Math Game did not start. Close it and open it again.", that the app hides once it has started, so a failed start is never a blank screen.
+- `index.html` contains a plain message, "Math Game did not start. Close it and open it again.", that the app removes once it has started. It stays hidden (not just transparent) for 8 seconds, so a slow first load does not show it, and a failed start is never a blank screen.
 - A content security policy meta tag allows only the app's own files.
 
 ## Deploy
-`.github/workflows/web.yml`: on every pull request and every push, it runs `python3 tools/worlds.py --check`, then in `web/`: install, lint, format check, type-check, unit tests, build, `scripts/check-dist.mjs`, browser tests. On a push to `main`, the tested build is published to GitHub Pages. Until Pages is switched on for the repository (Settings › Pages › Source: **GitHub Actions**), the publish step is skipped and the run still passes.
+`.github/workflows/web.yml`: on every pull request and every push, it runs the spec validators (`tools/curriculum.py --check` plus a check that `generated/curriculum.json` is current, `tools/recipes.py`, `tools/test_mastery.py`, `tools/worlds.py --check`, `tools/test_worlds.py`), then in `web/`: install, lint, format check, type-check, unit tests, build, `scripts/check-dist.mjs`, a second build for the update test, browser tests. On a push to `main`, the tested build is published to GitHub Pages. (The Kotlin `core` tests stay in `ci.yml`; the web app does not use `core`.) Until Pages is switched on for the repository (Settings › Pages › Source: **GitHub Actions**), the publish step is skipped and the run still passes.
 
 ## Commands (in `web/`)
 ```
 npm ci            install exactly the locked versions
 npm run dev       local dev server
 npm run check     lint, format check, type-check, unit tests, build, check-dist
-npm run e2e       build, then the browser tests
+npm run e2e       build (twice: dist and dist-next), then the browser tests
 ```
 
 ## Phone check

@@ -58,8 +58,9 @@ if (files.includes('index.html')) {
   if (!html.includes('rel="manifest"')) problems.push('index.html: no manifest link')
   if (!html.includes('Content-Security-Policy'))
     problems.push('index.html: no content security policy')
-  if (/(?:src|href)="\/(?!math-game\/)/.test(html)) {
-    problems.push('index.html: a URL outside the base path')
+  for (const [, url] of html.matchAll(/(?:src|href)="(\/[^"]*)"/g)) {
+    if (!url.startsWith(APP.basePath))
+      problems.push(`index.html: ${url} is outside ${APP.basePath}`)
   }
 }
 
@@ -68,6 +69,16 @@ if (files.includes('sw.js')) {
   if (!sw.includes(`${APP.storagePrefix}pages`))
     problems.push(`sw.js: page cache is not ${APP.storagePrefix}pages`)
   if (!sw.includes('skipWaiting')) problems.push('sw.js: no skipWaiting')
+  // The page must be network first: the precache may not answer a navigation to the base path
+  // through its directory index (it would serve the old index.html before the network rule runs).
+  if (!/directoryIndex:\s*null/.test(sw))
+    problems.push('sw.js: precache directoryIndex is not null')
+  if (!sw.replaceAll(' ', '').includes(`NetworkFirst({cacheName:"${APP.storagePrefix}pages"`)) {
+    problems.push('sw.js: navigations are not NetworkFirst into mg-pages')
+  }
+  if (/createHandlerBoundToURL|NavigationRoute/.test(sw)) {
+    problems.push('sw.js: a navigation fallback route would answer pages from the precache')
+  }
 }
 
 if (problems.length > 0) {

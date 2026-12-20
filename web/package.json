@@ -16,8 +16,9 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "check-dist": "node scripts/check-dist.mjs dist",
-    "e2e": "npm run build && playwright test",
-    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build && npm run check-dist"
+    "e2e": "npm run build && npm run build:next && playwright test",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build && npm run check-dist",
+    "build:next": "MG_BUILD_COMMIT=e2e-next vite build --outDir dist-next"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
