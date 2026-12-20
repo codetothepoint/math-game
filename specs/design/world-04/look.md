@@ -31,7 +31,7 @@ A scene in Hearthbake uses at most 16 colours for places and props (12 world + 4
 | `w4-pine` | `#3D5A3B` | Trees, hedges, painted shutters |
 | `w4-meadow` | `#8CA25E` | Grass and sunlit fields |
 | `w4-timber` | `#7B5235` | Beams, doors, crates, wagons, wharves |
-| `w4-brick` | `#A9482E` | Brick walls and chimneys; one stripe of every awning |
+| `w4-brick` | `#A9482E` | Brick walls and chimneys, the Bakery's awning stripe |
 | `w4-dust` | `#CDAE7E` | Roads, sandstone, wheat, rope, sacks |
 | `w4-paper` | `#ECDDBA` | Signboards, paper, light stone |
 | `w4-brass` | `#E0A33A` | Sunlight, brass fittings, lamplight. The world's warm highlight |
@@ -65,7 +65,7 @@ Checked pair: flour chalk on slate 10.5.
 
 **Motifs**
 - **Signature material:** flour. A light dusting on sills, aprons and steps, motes in every shaft of light.
-- **Shapes:** domes (brick ovens, round loaves, bread bins); striped awnings in brick and flour; scalloped shelf paper; round enamel tins.
+- **Shapes:** domes (brick ovens, round loaves, bread bins); striped awnings, flour with each shop's own stripe colour from the world palette (the Bakery's is brick); scalloped shelf paper; round enamel tins.
 - **Equal parts everywhere:** windows with 4 or 6 panes, floors tiled in halves, pies in the shop window cut into slices, eggs in trays of 12, a market clock split into quarters. Never labelled; there to be noticed.
 - **Signage is notation:** every stall has a chalkboard A-frame by its door with that stall's job written in its own notation, in chalk: "3/4 cup", "3/4 lb", "$1.25". Decimals in a town around 1900 come through money (dollars and cents), since scales of the period read pounds and ounces. The town's signs teach the subject.
 - **Sound:** a shop bell on every door, each a different pitch; market chatter; pigeons; iron oven doors; a bread cart on cobbles.
@@ -91,7 +91,7 @@ World 7 might be a modern container port at night instead of a steam-age valley.
 ## 7. Open choices (the owner's)
 1. **World 4's setting.** A river valley around 1900, or another place and era? The older spec's Canyon Camp is the alternative already written down.
 2. **World 4's name.** "River Valley" is a placeholder.
-3. **Palette.** Accept the 12 + 4 above, or adjust. One clash to settle: `hb-ember` (`#DC5A24`) sits close to the old interface accent orange `#FF6A1A` (`specs/mechanics/tier-adventure.md` §3.1, contrast 1.3 to 1), and that spec says world colours never double as interface colours. Either the interface accent changes or the ember shifts.
+3. **Palette.** Accept the 12 + 4 above, or adjust. One clash to settle: `hb-ember` (`#DC5A24`) sits close to the old interface accent orange `#FF6A1A` (`specs/mechanics/tier-adventure.md` §3.1, contrast 1.3 to 1), and that spec says world colours never double as interface colours. Either the interface accent changes or the ember shifts. The same audit finds `w4-brass` (`#E0A33A`, on the scoop the player handles) almost identical to the old `attention` yellow `#D9A400` (1.0 to 1) and close to `star` `#F5B700` (1.2 to 1); the brass, or those interface tokens, have to move too.
 4. **Universe thread.** One shared design for spaceships and spaceport (§5), or a version per world?
 5. **Period names in the data.** "Pizza Counter" (`specs/worlds/world-04.yaml`) doesn't fit a river town around 1900, when pizza was rare outside Italian neighbourhoods; the sketches call it a Pie Shop. Rename it? The same goes for "pallets" in the Counting House job and decimal pounds at the Produce Scale.
 6. **Generator use.** Give Retro Diffusion this palette as a hard limit, or only as part of the written brief? To be tested on one Bakery scene before deciding.

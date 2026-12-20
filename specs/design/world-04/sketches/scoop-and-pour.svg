@@ -42,7 +42,6 @@
     <g font-size="8" fill="#2A2320" text-anchor="middle">
       <text x="250" y="176">1/8</text><text x="276" y="176">1/8</text><text x="302" y="176">1/8</text><text x="328" y="176">1/8</text><text x="354" y="176">1/8</text><text x="380" y="176">1/8</text>
     </g>
-    <circle cx="403" cy="150" r="9" fill="none" stroke="#7B5235" stroke-width="1.5" stroke-dasharray="3 3"/>
     <text x="312" y="66" font-size="10" fill="#4D4440">No running total.</text>
     <text x="312" y="80" font-size="10" fill="#4D4440">The count is</text>
     <text x="312" y="94" font-size="10" fill="#4D4440">the decision.</text>

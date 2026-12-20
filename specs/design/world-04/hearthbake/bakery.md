@@ -1,24 +1,24 @@
 # Bakery (Hearthbake, World 4) — paper design
 
-Status: **proposal** — Dec 20, 2026. The first stall to be designed end to end (owner, Dec 20: "I like this! This will work"). Nothing here is decided until the owner says so; the open choices are in §12. Sketches (rough; where a sketch and this text differ, the text wins): `../sketches/bakery-room.svg`, `scoop-and-pour.svg`, `oven-results.svg`, `keeper-hollis.svg`. Look and palette: `../look.md`.
+Status: **proposal** — Dec 20, 2026. The first stall to be designed end to end (owner, Dec 19: "I like this! This will work"). Nothing here is decided until the owner says so; the open choices are in §12. Sketches (rough; where a sketch and this text differ, the text wins): `../sketches/bakery-room.svg`, `scoop-and-pour.svg`, `oven-results.svg`, `keeper-hollis.svg`. Look and palette: `../look.md`.
 
 | | |
 |---|---|
 | Stall id | `bakery` (`specs/worlds/world-04.yaml`) |
 | Skill | `w04.nf.fraction-equivalence`, "Why equivalent fractions work" (4.NF.A.1) |
 | Open on arrival | Yes. Its only prerequisite, `w03.nf.equivalent-fractions`, is in World 3 |
-| Leads to | Pizza Counter and Coin Counter, both in Hearthbake, so it opens walks inside the town, not a road |
-| The decision | How many scoops (or eggs, or rows) make the amount the recipe asks for |
+| Leads to | Pizza Counter and Coin Counter, both in Hearthbake, so it opens paths inside the town, not a road |
+| The decision | How many measures (scoops, cups or eggs) make the amount the recipe asks for |
 
 ## 1. The idea
-The player is the new pair of hands in a busy bakery. Every round is one batch of bread. The recipe asks for an amount in one fraction; the only measure to hand is a different size. The player lines up the measures on the board, tips them into the bowl, and the oven shows what that did. The math is the count: 3/4 cup with a 1/8 scoop is 6 scoops because 3/4 = 6/8. Nothing else on screen gives the count away (TS-10).
+The player is the new pair of hands in a busy bakery. Every round is one small batch (rolls, biscuits, a cake). The recipe asks for an amount in one fraction; the only measure to hand is a different size. The player lines up the measures on the board, tips them into the bowl, and the oven shows what that did. The math is the count: 3/4 cup with a 1/8 scoop is 6 scoops because 3/4 = 6/8. Nothing else on screen gives the count away (TS-10).
 
 Why bread works for this skill: real bakers measure, real recipes fail in visible ways when the measure is off, and the failure is funny rather than shaming. Too little flour and the dough spreads into a flat pale puddle. Too much and it bakes into a small hard brick. Both are true to life, so there is no magic in the result (AD-04).
 
 ## 2. The keeper: Hollis, the head baker
 Sketch: `keeper-hollis.svg`.
-- **Who:** Hollis runs the ovens and has been up since four. Brisk, warm, a little dry. Talks in jobs, never in questions. Has a pencil behind one ear for the recipe cards.
-- **Look (period, about 1900):** white cotton apron over a rolled-sleeve shirt, a soft white cotton baker's cap (not a tall chef's toque, which belongs to restaurant kitchens), forearms dusted with flour, a linen towel over one shoulder. Sturdy, not cartoonish.
+- **Who:** Hollis runs the ovens and has been up since four. Brisk, warm, a little dry. Gives jobs, never quiz questions. Has a pencil behind one ear for the recipe cards.
+- **Look (period, about 1900):** white cotton apron over a rolled-sleeve shirt, a soft white cotton baker's cap (not a tall chef's toque, which belongs to restaurant kitchens), forearms dusted with flour, a red-striped linen towel over one shoulder. Sturdy, not cartoonish.
 - **Habits that become animation:** dusts hands together (flour puff) before speaking; taps the recipe card with the pencil; knocks on a brick loaf with two knuckles; leans on the oven peel while waiting.
 - **Voice:** short, practical, kind. No exclamation marks (`specs/mechanics/tier-adventure.md` §3.6). Every line is read aloud with captions.
 
@@ -28,20 +28,20 @@ Sketch: `bakery-room.svg`. Landscape, one screen, no scrolling. Left to right:
 | Zone | What's there | Role in play |
 |------|-------------|--------------|
 | Door and window | Shop door with a brass bell; window onto the street, striped awning outside, loaves cooling on the sill rack | Exit (always live). The rack holds at most 3 loaves; customers outside buy them, so it never grows into a tally |
-| Back wall, left | Shelves of sacks (flour, rye, sugar) stencilled with their names; tin measures hang on hooks | The source: tap the sack to fill the measure. In levels 1 to 4 only the measure in play hangs there; the other hooks are empty, which is the job's premise ("all we've got is the eighth") |
+| Back wall, left | Shelves of sacks (flour, rye, sugar) stencilled with their names; brass measures hang on hooks | Stock and measures. The open flour sack at the left end of the table is the source: tap it to fill the measure. In levels 1 to 4 only the measure in play hangs there; the other hooks are empty, which is the job's premise ("all we've got is the eighth") |
 | Back wall, centre | The chalk slate: "3/4 = 6/8" and the other equalities this player has found | Notation, kept as a reminder (TS-09) |
-| Work table (centre, the play area) | Recipe card on a spike at the left end, the scoop board (a row of slots), the mixing bowl at the right end | The decision happens here |
+| Work table (centre, the play area) | Recipe card on a spike and the open sack at the left end, the board (two rows of slots), the mixing bowl and the glass jugs on hooks at the right end | The decision happens here |
 | Brick oven (right) | Domed brick oven, iron door, ember glow under the arch, a wooden peel leaning on it | The result happens here |
 | Hollis | Stands behind the table, between the board and the oven | Gives the job, reacts, teaches |
 
 Layout rules: the table runs the full width along the bottom of the screen; the scoop board is two rows of 6 slots, each slot at least 56 by 56 (a slot is a tap target for undo; tier-adventure §3.3); the **Into the bowl** button sits bottom right in the thumb zone and stays disabled until at least one measure is on the board. The bowl is an opaque crock with no marks, so the player cannot pour and watch a line: the count is committed before anything is poured. The button and other chrome are interface, not world art; their tokens are open while `specs/art-direction.md` §4 is settled, so the sketches draw them plainly.
 
 ## 4. One round, step by step
-1. **Job.** Each round is one small batch: a tray of rolls, a pan of biscuits, a cake. (The big daily bread is weighed on the scale; small batches go by the cup.) Hollis: "Tray of rolls next. Three quarters of a cup of flour. The quarter cup's gone next door with the cake order, so all we've got is the little eighth." The recipe card shows **3/4 cup flour**; the small tin scoop is stamped **1/8** (it holds two tablespoons, which is an eighth of a cup).
-2. **Build.** The player taps the flour sack. The scoop dips, comes up heaped, and a knife levels it (a real habit of the period: level measures were popularised by Fannie Farmer's cookbook, 1896). The full scoop lands in the next slot on the board. Tapping a full scoop tips it back into the sack (free undo).
+1. **Job.** Each round is one small batch: a tray of rolls, a pan of biscuits, a cake. (The big daily bread is weighed on the scale; small batches go by the cup.) Hollis: "Tray of rolls next. Three quarters of a cup of flour. The quarter cup's gone next door with the cake order, so all we've got is the little eighth." The recipe card shows **3/4 cup flour**; the small brass scoop is stamped **1/8** (it holds two tablespoons, which is an eighth of a cup).
+2. **Build.** The player taps the open flour sack at the left end of the table. The scoop dips, comes up heaped, and a knife levels it (a real habit of the period: level measures were popularised by Fannie Farmer's cookbook, 1896). The full scoop lands in the next slot on the board. Tapping a full scoop tips it back into the sack (free undo).
 3. **Commit.** The player taps **Into the bowl**. All the scoops tip in, one after another, with a puff of flour; Hollis stirs; the dough goes onto the peel and into the oven.
 4. **Result.** The oven door opens on a short time-lapse of the loaf. Exact: it rises. Off: it doesn't, in a way that shows which direction and by how much (§7).
-5. **Why.** A tall glass measuring jug (2 cups, marked in the unit of the measure in play) comes down from its hook beside the bowl, and the player's scoops stack into it, one by one, against the recipe's line. Egg rounds use the egg tray instead (§5). On an exact round the chalk writes the equality on the slate, for example **3/4 = 6/8**.
+5. **Why.** Hollis takes a glass measuring jug (2 cups) off its hook beside the bowl: one jug is marked in eighths (it serves the 1/2, 1/4 and 1/8 measures), another in thirds. The player's measures are shown stacking into it, one by one, against the recipe's line (the stacking and the glowing line are interface overlays on a real object, not something happening in the room). Egg rounds use the egg tray instead (§5). On an exact round Hollis chalks the equality on the slate, for example **3/4 = 6/8**.
 6. **Next.** Hollis has the next batch ready. The player can leave by the door at any point, including mid-pour (TS-08).
 
 ## 5. Notation moments
@@ -52,32 +52,33 @@ Taught in full on the first visit, then kept on the objects (TS-09). Each is rea
 | First round | Recipe card, **3/4 cup** | "Three quarters, also said three fourths. The bottom number says the cup is split into 4 equal parts. The top number says take 3 of them." The card shows a small cup drawn in four parts, three shaded. After the first visit the drawing folds away; tapping the fraction brings it back. |
 | First round | Scoop handle, **1/8** | "This scoop holds one eighth. Eight of them fill the cup." |
 | First exact result | The slate, **3/4 = 6/8** | "Six eighths is the same amount of flour as three quarters. Same flour, smaller scoops." The equals sign between two fractions is the new notation: different numbers, same amount. |
-| First egg round (level 3) | Recipe card, **3/4 dozen** | "A dozen is 12. Three quarters of a dozen." Eggs go one at a time into the opaque bowl, like flour. In the "why" step the eggs are laid into the 12-hollow tray (3 rows of 4, so a row is 1/3 dozen and a column is 1/4 dozen) against the recipe's line, and the slate writes **3/4 = 9/12**. |
-| First old-card round (level 4) | One of Hollis's old cards, **6/8 cup** | "I wrote these when the eighth was the only scoop we had, so they count in eighths. The new quarter cup is back. 6/8 is 3/4." The slate gets the equality the other way round: **6/8 = 3/4**. |
+| First egg round (level 3) | Recipe card, **3/4 dozen** | "A dozen is 12. Three quarters of a dozen." The card's drawing is a bar split into 4 parts, never 12 eggs. Eggs come from an unmarked basket, onto the board, then into the opaque bowl, like flour. In the "why" step the eggs are laid into the 12-hollow tray (3 rows of 4, so a row is 1/3 dozen and a column is 1/4 dozen) against the recipe's line, and the slate writes **3/4 = 9/12**. |
+| First old-card round (level 4) | One of Hollis's old cards, **6/8 cup** | "I wrote these when the eighth was the only scoop we had, so they count in eighths. The quarter and half cups are back on the hook now. 6/8 is 3/4." The slate gets the equality the other way round: **6/8 = 3/4**. |
 
-The slate keeps every distinct equality the player has made, in chalk, newest at the bottom (a record of facts found, not a count or score; it shows no total). While a round is in play, any line whose value equals the job's amount is rubbed to a smudge, so the slate never answers the round in front of the player; it is chalked back in at the result.
+The slate shows the latest four equalities the player has made, in chalk, newest at the bottom; an older line is rubbed out to make room (a few facts, never a growing list or a total). While a round is in play, any line whose value equals the job's amount is rubbed to a smudge, so the slate never answers the round in front of the player; it is chalked back in at the result.
 
 ## 6. Rounds and challenge levels
-Each round is generated at random inside the current challenge level (TS-11). The level rises the longer the player stays and the better they do (TS-12); one proposal for how is in §8. Rounds never run out (TS-13).
+In this file, "level" always means challenge level, not a stall. Each round is generated at random inside the current challenge level (TS-11). The level rises the longer the player stays and the better they do (TS-12); one proposal for how is in §8. Rounds never run out (TS-13).
 
-Denominators come from real measures, so the numbers are never arbitrary: cups split into halves, thirds, quarters and eighths; eggs come by the dozen (twelfths, with thirds and quarters through the tray's rows and columns). 4.NF.A.1 also lists fifths, sixths, tenths and hundredths: tenths and hundredths are the Coin Counter's job, sixths appear only as dozens (5/6 dozen), and fifths are an open choice (§12). Amounts stay at a cup or less; mixed numbers (1 1/4 cups) belong to the Juice Stand's skill. Level names are internal; the player never sees a level ladder.
+Denominators come from real measures, so the numbers are never arbitrary: cups split into halves, thirds, quarters and eighths; eggs come by the dozen (twelfths, with thirds and quarters through the tray's rows and columns). 4.NF.A.1 also lists fifths, sixths, tenths and hundredths: tenths and hundredths are the Coin Counter's job, sixths appear only as dozens (5/6 dozen), and fifths are an open choice (§12). Amounts stay at a cup or less; mixed numbers (1 1/4 cups) belong to the Juice Stand's skill. Level names are internal; the player never sees a level ladder. The lists below are the whole pool for each level: equivalence with real kitchen measures is a small set of facts, so the meter (§8) asks for a run of exact rounds across levels rather than many rounds of one; widening the pool is an open choice (§12).
 
 | Level | Name | Rounds look like | Answers |
 |-------|------|------------------|---------|
-| 1 | **The whole cup** | A whole cup or a unit fraction with a scoop half or a quarter its size: 1 cup with 1/2, 1 cup with 1/4, 1/2 with 1/4, 1/4 with 1/8 | 2 to 4 |
-| 2 | **Eighths** | Non-unit amounts with the 1/8 scoop: 3/4, 1/2 or 1 cup. Thirds wait for eggs and level 5, since the only kitchen measure that divides a third evenly is the 1/3 cup itself | 4 to 8 |
+| 1 | **The whole cup** | A whole cup or a unit fraction, with a measure a half or a quarter its size: 1 cup with 1/2, 1 cup with 1/4, 1/2 with 1/4, 1/4 with 1/8, 1/2 with 1/8 | 2 to 4 |
+| 2 | **Eighths** | Bigger counts with the 1/8 scoop: 3/4 cup or 1 cup. Thirds come through eggs (2/3 dozen) and as the measure that won't fit at level 5, since in this set of measures only the 1/3 cup divides a third | 6 to 8 |
 | 3 | **Eggs by the dozen** | Cake batches: "1/4 dozen eggs", "1/2 dozen", "2/3 dozen", "3/4 dozen", "5/6 dozen". The player sets out single eggs on the board, then tips them into the bowl | 3 to 10 |
 | 4 | **Hollis's old cards** | The other direction: the old card counts in eighths and the measure on the hook is bigger. 6/8 cup with the 1/4 cup; 4/8 with the 1/4; 4/8 with the 1/2; 8/8 with the 1/4 | 1 to 4 |
-| 5 | **Pick the scoop** | The hooks hold two or three measures from 1/2, 1/3, 1/4 and 1/8. Some can make the amount exactly and some can't: 1/2 cup works with the 1/4 or the 1/8 but not the 1/3; 2/3 cup works with the 1/3 but not the 1/4 or the 1/2. Here the choice of measure is the math (which sizes go evenly into the amount); the count follows from it | 1 to 8 |
+| 5 | **Pick the scoop** | Amounts 1/4, 1/2 or 3/4 cup. The hooks hold two or three measures from 1/2, 1/3, 1/4 and 1/8, never the amount's own size: 1/2 cup with the 1/3, 1/4 and 1/8 on the hooks (the 1/4 or 1/8 works, the 1/3 doesn't); 3/4 cup with the 1/2, 1/3 and 1/8 (only the 1/8 works). One measure per round: picking another tips the board back. The player picks a measure and sets the count | 2 to 6 |
 
 Rules for the generator:
 - R-01: Every round has at least one exact answer with the measures shown. A level-5 shelf always includes at least one measure that cannot make the amount, so the choice matters.
 - R-02: The same amount and measure never come up twice in a row.
-- R-03: The board has 12 slots (two rows of 6), enough for every answer above (the largest is 10).
-- R-04: The count the player commits is the decision. The game never shows a running total in the target's unit while they build: the board, the bowl and the egg board carry no marks.
-- R-05: In levels 1 to 4 the measure's bottom number never equals the amount's bottom number as written (no 3/8 with the 1/8), so the count is never just the top number. In level 5 an amount may share its bottom number with one of the measures on the hooks, because there the decision is which measure.
+- R-03: The board has 12 slots (two rows of 6), enough for every answer above (the largest is 10). With a bigger measure it opens only as many slots as the 2-cup jug holds: 4 for the 1/2, 6 for the 1/3, 8 for the 1/4, 12 for the 1/8 and for eggs. So the jug in the "why" step never overflows.
+- R-04: The count the player commits is the decision. The game never shows a running total in the target's unit while they build: the board, the bowl and the egg basket carry no marks.
+- R-05: The measure's bottom number never equals the amount's bottom number as written (no 3/8 with the 1/8, no 2/3 with the 1/3), at any level, so the count is never just the top number. At level 5 this means the amount's own size never hangs on the hooks.
+- R-06: Level 5 asks two things, which measure and how many. That is an exception to one decision per job (TS-10), proposed because choosing a measure that divides the amount is itself equivalence; it is an open choice (§12).
 
-**Secret goal (proposal): Fewest scoops.** On a level-5 round, made the amount with the fewest measures possible (1/2 cup with two 1/4 cups instead of four 1/8 scoops). Revealed on the folded-card moment, never announced in advance. The curriculum's existing secret goal for this skill, `same-edge` ("Made an equivalent fraction without moving the shaded edge"), belongs to the old shading engine and has no player action here; adopting this design means replacing it in `specs/curriculum/worlds/world-04.yaml` with `fewest-scoops` (an open choice, §12).
+**Secret goal (proposal): Fewest scoops.** On a level-5 round, made the amount with the fewest measures possible (1/2 cup with two 1/4 cups instead of four 1/8 scoops). Revealed on the folded-card moment, never announced in advance. The curriculum's existing secret goal for this skill, `same-edge` ("Made an equivalent fraction without moving the shaded edge"), belongs to the old shading engine and has no player action here; adopting this design means replacing it with `fewest-scoops` in `specs/curriculum/worlds/world-04.yaml` and in `specs/mechanics/recipes/world-04.yaml`, which also names it (an open choice, §12).
 
 ## 7. Results
 A miss shows up in the bread, never as a red X. The result is picked by how far the amount put in is from the recipe's amount, as a share of the recipe's amount (r = amount put in ÷ amount asked for), so a bigger miss always looks bigger and the player learns which way to adjust:
@@ -94,16 +95,16 @@ For 3/4 cup with the 1/8 scoop: 5 scoops is a bit flat, 4 a pancake, 7 a bit tig
 
 | Result | When | What the player sees and hears | Hollis |
 |--------|------|-------------------------------|--------|
-| **Proper loaf** | Exact | Dough doubles in the oven, crust browns, steam curls when the door opens; the loaf crackles as it cools (real bread does this). It goes to the window rack, and sometimes a customer outside points at it | "That's a proper loaf." / "Hear it crackle? That's bread done right." |
+| **Proper loaf** | Exact | Dough doubles in the oven, crust browns, steam curls when the door opens; the loaf crackles as it cools (real bread does this). It goes to the window rack, and sometimes a customer outside points at it | "That's a proper loaf." / "Listen to it crackle. That's bread done right." |
 | **A bit flat** | Slightly short | The loaf rises a little, then slumps and spreads at the edges; pale top | "Not yet. A touch wet. Look at the glass jug." |
-| **Pancake loaf** | Well short | Wet dough spreads across the whole peel and bakes into a pale flat sheet; a soft "pfff" | "Not yet. That's a pancake. It wanted more flour." |
+| **Pancake loaf** | Well short | Wet dough spreads across the whole peel and bakes into a pale flat sheet; a soft "pfff" | "Not yet. That's a pancake. It wanted more flour." Eggs: "Not yet. It wanted more eggs. Look at the tray." |
 | **A bit tight** | Slightly over | Rises less, top cracks open | "Not yet. A touch dry. Look at the glass jug." |
-| **The brick** | Well over | A small, dark, dense loaf; it lands on the table with a heavy thunk; Hollis knocks on it twice | "Not yet. You could build a wall with that one. Fewer scoops." |
+| **The brick** | Well over | A small, dark, dense loaf; it lands on the table with a heavy thunk; Hollis knocks on it twice | "Not yet. You could build a wall with that one. Fewer scoops." Eggs: "Not yet. Too many eggs. Look at the tray." |
 | **Can't be done** (level 5 only) | The player picks a measure that can't make the amount, whatever the count | The bread follows the bands above. In the glass jug, the stack steps over the line or stops short of it, and no count lands on it | Instead of the usual line: "That cup won't land on two thirds. Look at the other measures on the hook." |
 
-Eggs (level 3) follow the same bands in a cake: too few eggs makes a crumbly, cracked cake; too many makes a damp cake with a sunken middle.
+Eggs (level 3) and old cards (level 4) follow the same bands; eggs show in a cake: too few eggs makes a crumbly, cracked cake; too many makes a damp cake with a sunken middle.
 
-The glass-cup step (§4.5) runs after every result, exact or not. It is the model the skill asks for ("using models", 4.NF.A.1): the same line, reached by 6 small scoops or 3 bigger ones. The jug holds 2 cups, so even a full board over-commit (12 × 1/8 = 1 1/2 cups) shows in it.
+The glass-jug step (§4.5) runs after every result, exact or not. It is the model the skill asks for ("using models", 4.NF.A.1): the same line, reached by 6 small scoops or 3 bigger ones. Because the board opens only as many slots as the jug holds (R-03), every commit fits in the jug.
 
 ## 8. Meter and threshold (proposal)
 TS-15 leaves star requirements open; the owner asked that each stall set its own. This is one proposal for the Bakery, for the owner to accept, change or drop. Nothing here is shown to the player as a counter, streak or timer.
@@ -111,12 +112,14 @@ TS-15 leaves star requirements open; the owner asked that each stall set its own
 | Star | Proposal |
 |------|----------|
 | ★ | First proper loaf (any exact round) |
-| ★★ (opens the walks to Pizza Counter and Coin Counter) | Five proper loaves in a row at level 3 or above, without the glass-cup hint before committing |
-| ★★★ | On a later day, after the player has reached level 4, the first three rounds of the visit are proper loaves at the level they restart at (the understanding held up over time, constitution §4) |
+| ★★ (opens the paths to Pizza Counter and Coin Counter) | Five proper loaves in a row at level 3 or above |
+| ★★★ | Needs ★★. On a later day, after the player has reached level 4, the first three rounds of the visit are proper loaves at the level they restart at (the understanding held up over time, constitution §4) |
 
-Challenge level (proposal): start at 1; move up a level after three proper loaves in a row at the current level; move down one after three misses in a row. A returning player starts one level below where they left off, never below level 1.
+Stars are earned in order. Revisit: after ★★★, a later visit whose first three rounds are not all proper drops the meter to ★★ until the next good visit; paths, once open, never close (TS-05).
 
-Hint as a tool (tier-adventure §3.6): Hollis offers "Want the glass jug out?" after two misses in a row. Before committing, the glass jug then shows the recipe's line with the scoop's marks. A round finished with the hint still makes a proper loaf but does not count toward ★★ or ★★★ (constitution §4, "without hints").
+Challenge level (proposal): start at 1; move up a level after three proper loaves in a row at the current level, up to level 5; move down one after three misses in a row, never below 1. A run starts over when the level changes. This is how "the longer the player stays and the better they do" (TS-12) works here. A returning player starts one level below where they left off.
+
+Hint as a tool (tier-adventure §3.6): after two misses in a row Hollis offers "The glass jug's here if you want it." If taken, for that one round only, the jug shows the recipe's line with the measure's marks before committing. A hinted round still makes a proper loaf, but it neither counts toward nor breaks any run (the challenge level climb, ★★, ★★★) (constitution §4, "without hints").
 
 ## 9. Motion beats
 Short, physical and funny. Everything collapses to a simple crossfade under reduced motion.
@@ -132,7 +135,7 @@ Short, physical and funny. Everything collapses to a simple crossfade under redu
 | Proper loaf | Door opens on a burst of steam, golden loaf slides out, crust crackles, loaf hops onto the window rack; when the rack has 3, a customer at the window takes the oldest |
 | Pancake | Sheet of pale dough droops off both ends of the peel |
 | Brick | Small dark loaf drops with a thunk; table shakes once; Hollis knocks on it |
-| Glass jug | Jug lowers from its hook; ghost scoops stack into it one at a time; the recipe's line glows; chalk writes on the slate (on exact rounds). Egg rounds lay the eggs into the tray instead |
+| Glass jug | Hollis lifts the jug off its hook; overlay scoops stack into it one at a time; an overlay marks the recipe's line; Hollis chalks the slate (on exact rounds). Egg rounds lay the eggs into the tray instead |
 | Leave | Bell; door closes; a short walk-out onto the street |
 
 ## 10. Sound beats
@@ -167,4 +170,7 @@ Short, physical and funny. Everything collapses to a simple crossfade under redu
 6. **Hint rule.** Should a hinted loaf count toward stars at all?
 7. **The slate.** Keep the chalk list of equalities found, or keep only the latest one?
 8. **Secret goal.** Replace the curriculum's `same-edge` goal for this skill with `fewest-scoops` (§6)?
-9. **Known period liberties.** Fannie Farmer's 1896 cookbook describes measuring cups divided in quarters and thirds, levelled with a knife. This design adds a small tin 1/8 scoop (two tablespoons), a glass jug marked in eighths, and cup measures in a working bakery (for small batches only; big bread is weighed). Keep these, or stay closer to the source?
+9. **Known period liberties.** Fannie Farmer's 1896 cookbook describes measuring cups divided in quarters and thirds, levelled with a knife. This design adds a small tin 1/8 scoop (two tablespoons), a glass jug marked in eighths, and cup measures in a working bakery (for small batches only; big bread is weighed), batches of a cup or less (real batches are bigger, but this keeps the fractions at grade-4 size), and a live ember glow while baking (wood ovens had the fire raked out before loading). Keep these, or stay closer to the source?
+10. **Level 5's two choices.** Keep level 5 as the one place a round asks two things (which measure, how many), or have the count fill itself once a measure is picked (R-06)?
+11. **Pool size.** The rounds above are the whole pool, which is small. Widen it, for example with butter by the pound and ounce (16 ounces to the pound, real in 1900, though sixteenths go past the grade-4 list), or keep it small and rely on the run across levels?
+12. **Paths inside the town.** ★★ opening the paths to the Pizza Counter and Coin Counter assumes in-town paths open the same way roads do, which the spec update still lists as open.

@@ -59,7 +59,7 @@
     <rect x="395" y="200" width="110" height="50" fill="#5F929A" stroke="#2A2320" stroke-width="2"/>
     <path d="M450 200 V250 M395 225 H505" stroke="#2A2320" stroke-width="2"/>
     <rect x="395" y="258" width="110" height="24" fill="#CDAE7E" stroke="#2A2320" stroke-width="2"/>
-    <circle cx="410" cy="258" r="7" fill="#8CA25E"/><circle cx="426" cy="257" r="7" fill="#DC5A24"/><circle cx="442" cy="258" r="7" fill="#8CA25E"/><circle cx="470" cy="258" r="7" fill="#E0A33A"/>
+    <circle cx="410" cy="258" r="7" fill="#8CA25E"/><circle cx="426" cy="257" r="7" fill="#A9482E"/><circle cx="442" cy="258" r="7" fill="#8CA25E"/><circle cx="470" cy="258" r="7" fill="#E0A33A"/>
   </g>
   <!-- lamp post -->
   <rect x="530" y="200" width="5" height="90" fill="#2A2320"/><path d="M522 200 h21 l-4 -14 h-13 Z" fill="#E0A33A" stroke="#2A2320" stroke-width="2"/>

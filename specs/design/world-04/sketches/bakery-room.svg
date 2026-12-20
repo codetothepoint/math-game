@@ -30,7 +30,7 @@
     <rect x="86" y="44" width="110" height="96" fill="#5F929A" stroke="#7B5235" stroke-width="5"/>
     <path d="M86 44 H196 L190 60 H92 Z" fill="#FBF6EA"/>
     <path d="M96 44 h12 l-1 16 h-10 Z M120 44 h12 v16 h-12 Z M144 44 h12 v16 h-12 Z M168 44 h12 l1 16 h-12 Z" fill="#A9482E"/>
-    <path d="M141 44 V140 M86 92 H196" stroke="#7B5235" stroke-width="4"/>
+    <path d="M122 44 V140 M159 44 V140 M86 92 H196" stroke="#7B5235" stroke-width="4"/>
     <rect x="86" y="140" width="110" height="10" fill="#7B5235"/>
     <ellipse cx="108" cy="136" rx="12" ry="6" fill="#C07633" stroke="#2A2320" stroke-width="1.5"/>
     <ellipse cx="134" cy="136" rx="12" ry="6" fill="#C07633" stroke="#2A2320" stroke-width="1.5"/>
@@ -129,6 +129,14 @@
   <g>
     <path d="M476 262 H560 Q556 312 518 314 Q480 312 476 262 Z" fill="#ECDDBA" stroke="#2A2320" stroke-width="2"/>
     <path d="M540 254 L566 228" stroke="#C07633" stroke-width="4"/>
+  </g>
+  <!-- glass jugs on hooks by the bowl (eighths and thirds) -->
+  <g>
+    <path d="M584 244 v6 M610 244 v6" stroke="#4D4440" stroke-width="2"/>
+    <rect x="576" y="250" width="18" height="30" fill="#CFDDD3" stroke="#5F929A" stroke-width="2"/>
+    <rect x="602" y="250" width="18" height="30" fill="#CFDDD3" stroke="#5F929A" stroke-width="2"/>
+    <path d="M576 258 h5 M576 266 h5 M576 274 h5 M602 260 h5 M602 270 h5" stroke="#2E5B66" stroke-width="1"/>
+    <text x="598" y="292" font-size="8" fill="#FBF6EA" text-anchor="middle">glass jugs</text>
   </g>
   <!-- Into the bowl button, thumb zone -->
   <g>
