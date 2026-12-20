@@ -598,7 +598,7 @@
         "skill": "w04.nbt.read-write-compare-multidigit",
         "skill_title": "Big numbers",
         "job": "Ships arrive with cargo weights. Assign berths; the biggest ship needs the deep berth.",
-        "decision": "Which number is bigger. A wrong call grounds a ship.",
+        "decision": "Which number is bigger. Call it the other way and a ship runs aground.",
         "needs": [
          "counting-house"
         ],
@@ -633,7 +633,7 @@
         "skill": "w04.nbt.add-sub-multidigit-fluent",
         "skill_title": "Column adding and subtracting",
         "job": "Cargo in and out all day. Find the missing crates before the ship sails.",
-        "decision": "Balance the ledger. A wrong total means a ship leaves short.",
+        "decision": "Balance the ledger. If the total is off, a ship leaves short.",
         "needs": [
          "harbor-board"
         ],
@@ -763,7 +763,7 @@
         "skill": "w04.nf.fraction-equivalence",
         "skill_title": "Why equivalent fractions work",
         "job": "The recipe needs 3/4 cup. The only scoop left is 1/8 cup.",
-        "decision": "How many scoops. Wrong and the bread fails to rise.",
+        "decision": "How many scoops. Too few or too many and the bread fails to rise.",
         "needs": [],
         "leads_to": [
          "pizza-counter",
@@ -915,7 +915,7 @@
         "skill": "w04.md.unit-conversion",
         "skill_title": "Bigger units to smaller",
         "job": "Customers order in feet and yards; the shop cuts in inches.",
-        "decision": "How many inches to cut. Wrong and the rope is short.",
+        "decision": "How many inches to cut. Cut too little and the rope won't reach.",
         "needs": [
          "warehouse-floor"
         ],
@@ -991,7 +991,7 @@
         "skill": "w04.md.measure-angles",
         "skill_title": "Measure angles",
         "job": "Set the slope of ramps and roofs for the builders.",
-        "decision": "Read the protractor. A wrong angle and the cart rolls.",
+        "decision": "Read the protractor. Set it off and the cart rolls.",
         "needs": [
          "lighthouse"
         ],

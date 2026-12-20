@@ -6,10 +6,15 @@ Usage:
     python3 tools/worlds.py --check    # validate, and fail if the generated file is stale (CI)
 
 Reads  specs/curriculum/generated/curriculum.json and specs/worlds/world-NN.yaml.
-Spec:  specs/towns-and-stalls.md §2-§3 (structure), §6 (the data file).
+Spec:  specs/towns-and-stalls.md §2-§3 (structure), §7 (the data file); specs/worlds/README.md.
+Tests: python3 tools/test_worlds.py
 
 Checks, for every world that has a town map:
-  * town ids and stall ids are unique (stall ids across the whole world)
+  * the file is world-NN.yaml (a .yml file is an error, not ignored), its `world` is an integer
+    matching the name, and no mapping repeats a key
+  * the world's `name`, and every town's and stall's fields, are non-empty one-line strings;
+    `towns` and `stalls` are non-empty lists of mappings with exactly the documented keys
+  * town ids and stall ids are lowercase slugs, unique (stall ids across the whole world)
   * every stall names a skill that exists in the curriculum and lives in that world
   * every skill of that world is exactly one stall (no skill missing, none twice)
 Derives (never hand-written, so the map cannot drift from the skill graph):
@@ -33,31 +38,125 @@ CURRICULUM = ROOT / "specs" / "curriculum" / "generated" / "curriculum.json"
 WORLDS = ROOT / "specs" / "worlds"
 OUT = WORLDS / "generated" / "worlds.json"
 
-SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+SLUG_RE = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+FILE_RE = re.compile(r"world-(\d\d)\.yaml")
+WORLD_KEYS = {"world", "name", "towns"}
 TOWN_KEYS = {"id", "name", "subject", "blurb", "stalls"}
 STALL_KEYS = {"id", "name", "skill", "job", "decision"}
 
 
-def fail(errors: list[str]) -> None:
-    print("worlds.py: FAILED")
-    for e in errors:
-        print(f"  - {e}")
-    sys.exit(1)
+class UniqueKeyLoader(yaml.SafeLoader):
+    """A SafeLoader that refuses a mapping with the same key twice."""
 
 
-def build() -> tuple[dict, list[str]]:
-    curriculum = json.loads(CURRICULUM.read_text())
+def _construct_mapping(loader: UniqueKeyLoader, node: yaml.MappingNode, deep: bool = False) -> dict:
+    seen = set()
+    for key_node, _ in node.value:
+        key = loader.construct_object(key_node, deep=deep)
+        if key in seen:
+            raise yaml.constructor.ConstructorError(
+                None, None, f"duplicate key {key!r}", key_node.start_mark
+            )
+        seen.add(key)
+    return yaml.SafeLoader.construct_mapping(loader, node, deep)
+
+
+UniqueKeyLoader.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _construct_mapping
+)
+
+
+def is_text(value: object) -> bool:
+    return isinstance(value, str) and value.strip() != "" and "\n" not in value and value == value.strip()
+
+
+def is_slug(value: object) -> bool:
+    return isinstance(value, str) and SLUG_RE.fullmatch(value) is not None
+
+
+def check_keys(where: str, obj: dict, keys: set[str], errors: list[str]) -> None:
+    missing, extra = keys - set(obj), set(obj) - keys
+    if missing:
+        errors.append(f"{where}: missing {sorted(missing)}")
+    if extra:
+        errors.append(f"{where}: unknown keys {sorted(extra)}")
+
+
+def check_map(where: str, data: object, errors: list[str]) -> bool:
+    """Structure only. True when the map is sound enough to cross-check and derive from."""
+    before = len(errors)
+    if not isinstance(data, dict):
+        errors.append(f"{where}: must be a mapping with world, name, towns")
+        return False
+    check_keys(where, data, WORLD_KEYS, errors)
+    if not is_text(data.get("name")):
+        errors.append(f"{where}: `name` must be a non-empty one-line string")
+    towns = data.get("towns")
+    if not isinstance(towns, list) or not towns:
+        errors.append(f"{where}: `towns` must be a non-empty list")
+        return False
+    for i, t in enumerate(towns):
+        tw = f"{where}: town #{i + 1}"
+        if not isinstance(t, dict):
+            errors.append(f"{tw}: must be a mapping")
+            continue
+        check_keys(tw, t, TOWN_KEYS, errors)
+        if not is_slug(t.get("id")):
+            errors.append(f"{tw}: id {t.get('id')!r} is not a lowercase slug")
+        for key in ("name", "subject", "blurb"):
+            if not is_text(t.get(key)):
+                errors.append(f"{tw}: `{key}` must be a non-empty one-line string")
+        stalls = t.get("stalls")
+        if not isinstance(stalls, list) or not stalls:
+            errors.append(f"{tw}: `stalls` must be a non-empty list")
+            continue
+        for j, s in enumerate(stalls):
+            sw = f"{tw} stall #{j + 1}"
+            if not isinstance(s, dict):
+                errors.append(f"{sw}: must be a mapping")
+                continue
+            check_keys(sw, s, STALL_KEYS, errors)
+            if not is_slug(s.get("id")):
+                errors.append(f"{sw}: id {s.get('id')!r} is not a lowercase slug")
+            for key in ("name", "skill", "job", "decision"):
+                if not is_text(s.get(key)):
+                    errors.append(f"{sw}: `{key}` must be a non-empty one-line string")
+    return len(errors) == before
+
+
+def load_maps(worlds_dir: Path, errors: list[str]) -> dict[int, dict]:
+    maps: dict[int, dict] = {}
+    for path in sorted(worlds_dir.iterdir()):
+        if path.is_dir() or path.name == "README.md":
+            continue
+        m = FILE_RE.fullmatch(path.name)
+        if not m:
+            errors.append(f"{path.name}: not a world map name (expected world-NN.yaml)")
+            continue
+        try:
+            data = yaml.load(path.read_text(), Loader=UniqueKeyLoader)
+        except yaml.YAMLError as e:
+            errors.append(f"{path.name}: {e}".replace("\n", " "))
+            continue
+        world = data.get("world") if isinstance(data, dict) else None
+        if not isinstance(world, int) or isinstance(world, bool) or world != int(m.group(1)):
+            errors.append(f"{path.name}: `world` must be the integer {int(m.group(1))}")
+            continue
+        if check_map(path.name, data, errors):
+            maps[world] = data
+    return maps
+
+
+def build(worlds_dir: Path = WORLDS, curriculum_path: Path = CURRICULUM) -> tuple[dict, list[str]]:
+    curriculum = json.loads(curriculum_path.read_text())
     nodes = {n["id"]: n for n in curriculum["nodes"]}
     errors: list[str] = []
+    maps = load_maps(worlds_dir, errors)
 
-    maps: dict[int, dict] = {}
-    for path in sorted(WORLDS.glob("world-*.yaml")):
-        data = yaml.safe_load(path.read_text())
-        world = data.get("world")
-        if not isinstance(world, int) or path.stem != f"world-{world:02d}":
-            errors.append(f"{path.name}: `world` must be an int matching the file name")
-            continue
-        maps[world] = data
+    known = {w["world"] for w in curriculum["worlds"]}
+    for n in maps:
+        if n not in known:
+            errors.append(f"world-{n:02d}.yaml: no such world in the curriculum")
 
     worlds_out = []
     for w in curriculum["worlds"]:
@@ -76,50 +175,26 @@ def build() -> tuple[dict, list[str]]:
             entry["map"] = build_map(n, maps[n], nodes, {s["id"] for s in skills}, errors)
         worlds_out.append(entry)
 
-    for n in maps:
-        if n not in {w["world"] for w in curriculum["worlds"]}:
-            errors.append(f"world-{n:02d}.yaml: no such world in the curriculum")
-
     return {"source": "tools/worlds.py", "worlds": worlds_out}, errors
 
 
 def build_map(n: int, data: dict, nodes: dict, world_skills: set[str], errors: list[str]) -> dict:
     where = f"world-{n:02d}.yaml"
-    for key in ("name", "towns"):
-        if key not in data:
-            errors.append(f"{where}: missing `{key}`")
-    towns = data.get("towns") or []
+    towns = data["towns"]
 
     town_ids: set[str] = set()
-    stall_by_id: dict[str, dict] = {}
     town_of: dict[str, str] = {}
     stall_of_skill: dict[str, str] = {}
     for t in towns:
-        extra = set(t) - TOWN_KEYS
-        missing = TOWN_KEYS - set(t)
-        if extra or missing:
-            errors.append(f"{where}: town {t.get('id')}: missing {sorted(missing)} extra {sorted(extra)}")
-        tid = t.get("id", "")
-        if not SLUG_RE.match(str(tid)):
-            errors.append(f"{where}: town id {tid!r} is not a lowercase slug")
+        tid = t["id"]
         if tid in town_ids:
             errors.append(f"{where}: duplicate town id {tid}")
         town_ids.add(tid)
-        if not t.get("stalls"):
-            errors.append(f"{where}: town {tid} has no stalls")
-        for s in t.get("stalls") or []:
-            extra = set(s) - STALL_KEYS
-            missing = STALL_KEYS - set(s)
-            if extra or missing:
-                errors.append(f"{where}: stall {s.get('id')}: missing {sorted(missing)} extra {sorted(extra)}")
-            sid = s.get("id", "")
-            if not SLUG_RE.match(str(sid)):
-                errors.append(f"{where}: stall id {sid!r} is not a lowercase slug")
-            if sid in stall_by_id:
+        for s in t["stalls"]:
+            sid, skill = s["id"], s["skill"]
+            if sid in town_of:
                 errors.append(f"{where}: duplicate stall id {sid}")
-            stall_by_id[sid] = s
             town_of[sid] = tid
-            skill = s.get("skill")
             if skill not in nodes:
                 errors.append(f"{where}: stall {sid}: unknown skill {skill}")
             elif skill not in world_skills:
@@ -135,8 +210,8 @@ def build_map(n: int, data: dict, nodes: dict, world_skills: set[str], errors: l
     roads: dict[tuple[str, str], list[dict]] = {}
     for t in towns:
         out_stalls = []
-        for s in t.get("stalls") or []:
-            node = nodes.get(s.get("skill"), {})
+        for s in t["stalls"]:
+            node = nodes.get(s["skill"], {})
             prereqs = node.get("prerequisites", [])
             needs = [stall_of_skill[p] for p in prereqs if p in stall_of_skill]
             earlier = [p for p in prereqs if p not in world_skills]
@@ -172,18 +247,26 @@ def build_map(n: int, data: dict, nodes: dict, world_skills: set[str], errors: l
     out_roads = [
         {"from_town": a, "to_town": b, "via": via} for (a, b), via in sorted(roads.items())
     ]
-    return {"name": data.get("name"), "towns": out_towns, "roads": out_roads}
+    return {"name": data["name"], "towns": out_towns, "roads": out_roads}
+
+
+def render(out: dict) -> str:
+    return json.dumps(out, indent=1, ensure_ascii=False) + "\n"
 
 
 def main() -> None:
     check = "--check" in sys.argv[1:]
     out, errors = build()
     if errors:
-        fail(errors)
-    text = json.dumps(out, indent=1, ensure_ascii=False) + "\n"
+        print("worlds.py: FAILED")
+        for e in errors:
+            print(f"  - {e}")
+        sys.exit(1)
+    text = render(out)
     if check:
         if not OUT.exists() or OUT.read_text() != text:
-            fail([f"{OUT.relative_to(ROOT)} is stale; run python3 tools/worlds.py and commit it"])
+            print(f"worlds.py: FAILED\n  - {OUT.relative_to(ROOT)} is stale; run python3 tools/worlds.py and commit it")
+            sys.exit(1)
     else:
         OUT.parent.mkdir(parents=True, exist_ok=True)
         OUT.write_text(text)

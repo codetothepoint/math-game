@@ -30,10 +30,19 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: World maps match the curriculum (tools/worlds.py)
+      - name: Spec validators (the published build reads specs/)
         run: |
-          pip install pyyaml
+          pip install pyyaml==6.0.3 jsonschema==4.26.0
+          python3 tools/curriculum.py --check
+          python3 tools/recipes.py
+          python3 tools/test_mastery.py
           python3 tools/worlds.py --check
+          python3 tools/test_worlds.py
+
+      - name: The generated curriculum is current
+        run: |
+          python3 tools/curriculum.py
+          git diff --exit-code --ignore-matching-lines='"generated":' -- specs/curriculum/generated/curriculum.json
 
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -84,6 +93,10 @@ jobs:
       - name: Install Playwright Chromium
         working-directory: web
         run: npx playwright install --with-deps chromium
+
+      - name: Second build for the update test (commit e2e-next)
+        working-directory: web
+        run: npm run build:next
 
       - name: Browser tests against the build
         working-directory: web

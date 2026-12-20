@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Tests for tools/worlds.py: the real world-4 map, and every error path on bad input.
+
+Usage: python3 tools/test_worlds.py   (exits 1 on any failure)
+"""
+from __future__ import annotations
+
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import worlds  # noqa: E402
+
+REAL = (worlds.WORLDS / "world-04.yaml").read_text()
+results: list[tuple[str, bool, str]] = []
+
+
+def run(files: dict[str, str]) -> list[str]:
+    with tempfile.TemporaryDirectory() as tmp:
+        d = Path(tmp)
+        (d / "generated").mkdir()
+        (d / "README.md").write_text("ignored")
+        for name, text in files.items():
+            (d / name).write_text(text)
+        _, errors = worlds.build(d, worlds.CURRICULUM)
+        return errors
+
+
+def expect_error(name: str, files: dict[str, str], fragment: str) -> None:
+    try:
+        errors = run(files)
+    except Exception as e:  # a traceback is a failure: errors must be reported, not raised
+        results.append((name, False, f"raised {type(e).__name__}: {e}"))
+        return
+    ok = any(fragment in e for e in errors)
+    results.append((name, ok, "" if ok else f"expected {fragment!r} in {errors}"))
+
+
+def real(old: str, new: str) -> dict[str, str]:
+    assert old in REAL, old
+    return {"world-04.yaml": REAL.replace(old, new, 1)}
+
+
+def main() -> None:
+    out, errors = worlds.build()
+    w4 = out["worlds"][3]["map"]
+    stalls = [s for t in w4["towns"] for s in t["stalls"]]
+    results.append(("real map is valid", errors == [], str(errors)))
+    results.append(("real map: 5 towns, 28 stalls", (len(w4["towns"]), len(stalls)) == (5, 28), ""))
+    results.append(("real map: 9 open on arrival", sum(s["open_on_arrival"] for s in stalls) == 9, ""))
+    results.append(("real map: 4 roads", len(w4["roads"]) == 4, ""))
+    results.append(("only world 4 has a map", [w["world"] for w in out["worlds"] if w["map"]] == [4], ""))
+
+    expect_error("empty file", {"world-04.yaml": ""}, "`world` must be the integer 4")
+    expect_error("list at top", {"world-04.yaml": "- 1\n"}, "`world` must be the integer 4")
+    expect_error("world is a bool", {"world-01.yaml": "world: true\nname: X\ntowns: []\n"}, "`world` must be the integer 1")
+    expect_error("world does not match file", real("world: 4", "world: 5"), "`world` must be the integer 4")
+    expect_error(".yml file", {"world-04.yml": REAL}, "expected world-NN.yaml")
+    expect_error("stray file", {"notes.txt": "x"}, "expected world-NN.yaml")
+    expect_error("bad yaml", {"world-04.yaml": "world: 4\nname: [\n"}, "world-04.yaml:")
+    expect_error("duplicate key", real("        job: Pack a shipment.", "        job: x\n        job: Pack a shipment."), "duplicate key 'job'")
+    expect_error("towns is a mapping", {"world-04.yaml": "world: 4\nname: X\ntowns: {a: 1}\n"}, "`towns` must be a non-empty list")
+    expect_error("towns empty", {"world-04.yaml": "world: 4\nname: X\ntowns: []\n"}, "`towns` must be a non-empty list")
+    expect_error("null name", real("name: River Valley", "name: null"), "`name` must be a non-empty one-line string")
+    expect_error("unknown world key", real("name: River Valley", "name: River Valley\ncolour: blue"), "unknown keys ['colour']")
+    expect_error("town not a mapping", {"world-04.yaml": "world: 4\nname: X\ntowns: [3]\n"}, "town #1: must be a mapping")
+    expect_error("town missing stalls", real("    stalls:\n      - id: counting-house", "    stall:\n      - id: counting-house"), "missing ['stalls']")
+    expect_error("stall missing skill", real("        skill: w04.nbt.place-value-ten-times\n", ""), "missing ['skill']")
+    expect_error("stall missing name", real("        name: Counting House\n", ""), "missing ['name']")
+    expect_error("stall skill not a string", real("skill: w04.nbt.place-value-ten-times", "skill: 7"), "`skill` must be a non-empty one-line string")
+    expect_error("empty job", real("job: Split cargo evenly across trucks.", "job: ''"), "`job` must be a non-empty one-line string")
+    expect_error("id with trailing newline", real("id: weigh-station", 'id: "weigh-station\\n"'), "is not a lowercase slug")
+    expect_error("id with capitals", real("id: hearthbake", "id: Hearthbake"), "is not a lowercase slug")
+    expect_error("duplicate stall id", real("id: harbor-board", "id: counting-house"), "duplicate stall id counting-house")
+    expect_error("duplicate town id", real("id: cogsworth", "id: port-ledger"), "duplicate town id port-ledger")
+    expect_error("unknown skill", real("skill: w04.nbt.round-multidigit", "skill: w04.nbt.nope"), "unknown skill w04.nbt.nope")
+    expect_error("skill from another world", real("skill: w04.nbt.round-multidigit", "skill: w03.oa.mult-div-word-problems"), "is not in world 4")
+    expect_error("skill twice", real("skill: w04.nbt.round-multidigit", "skill: w04.nbt.place-value-ten-times"), "is two stalls")
+    expect_error("skill without a stall", real("skill: w04.nbt.round-multidigit", "skill: w04.nbt.place-value-ten-times"), "w04.nbt.round-multidigit has no stall")
+
+    failed = [r for r in results if not r[1]]
+    for name, ok, note in results:
+        print(f"{'ok  ' if ok else 'FAIL'} {name}{'' if ok else ': ' + note}")
+    print(f"{len(results) - len(failed)}/{len(results)} passed")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

@@ -26,11 +26,12 @@ towns:
         job: What someone needs done.
         decision: The one decision that is the math.
 ```
-Every skill of the world must be exactly one stall. Roads and "open on arrival" are not written here: they come from the curriculum's prerequisites.
+Every skill of the world must be exactly one stall. Roads and "open on arrival" are not written here: they come from the curriculum's prerequisites. Every value is a non-empty one-line string, no key appears twice, and any other file name in this folder (a `.yml`, say) is an error rather than ignored.
 
 ## Build
 ```
 python3 tools/worlds.py          # validate, then write generated/worlds.json
 python3 tools/worlds.py --check  # validate, and fail if generated/worlds.json is stale (CI)
+python3 tools/test_worlds.py     # the validator's own tests
 ```
 Run it after editing a world file or the curriculum, and commit the generated file. The web harness reads `generated/worlds.json` directly.

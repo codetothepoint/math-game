@@ -7,7 +7,7 @@ This repository is spec-driven. `specs/` is the source of truth; code implements
 2. Read `specs/build-plan.md` and find the current milestone (today: track **W**, the web harness, at the end). Read the specs it lists, in order. Specs with a "Superseded", "On hold" or "Under review" banner at the top do not describe the game any more in the parts the banner names (ADR 0007).
 3. Run the validators before and after any change to `specs/`:
    ```
-   python3 tools/curriculum.py && python3 tools/recipes.py && python3 tools/test_mastery.py && python3 tools/worlds.py
+   python3 tools/curriculum.py && python3 tools/recipes.py && python3 tools/test_mastery.py && python3 tools/worlds.py && python3 tools/test_worlds.py
    ```
 4. For `web/`: `cd web && npm ci && npm run check` (and `npm run e2e` where a browser is available).
 

@@ -1,5 +1,7 @@
 # World 4 town map (draft). Specs: specs/towns-and-stalls.md §2, §3; ADR 0007.
 # Source: the "Math game: World 4 map" design doc, Dec 19 2026. Names are placeholders.
+# Decision lines follow the copy rule (CLAUDE.md: "not yet", never "wrong"); five are reworded
+# from the doc for that reason only.
 # Every world-4 skill in specs/curriculum/worlds/world-04.yaml is exactly one stall here.
 # Roads and "open on arrival" are NOT written here: tools/worlds.py derives them from the
 # curriculum prerequisites, so this file cannot drift from the skill graph.
@@ -20,7 +22,7 @@ towns:
         name: Harbor Board
         skill: w04.nbt.read-write-compare-multidigit
         job: Ships arrive with cargo weights. Assign berths; the biggest ship needs the deep berth.
-        decision: Which number is bigger. A wrong call grounds a ship.
+        decision: Which number is bigger. Call it the other way and a ship runs aground.
       - id: weigh-station
         name: Weigh Station
         skill: w04.nbt.round-multidigit
@@ -30,7 +32,7 @@ towns:
         name: Ledger Office
         skill: w04.nbt.add-sub-multidigit-fluent
         job: Cargo in and out all day. Find the missing crates before the ship sails.
-        decision: Balance the ledger. A wrong total means a ship leaves short.
+        decision: Balance the ledger. If the total is off, a ship leaves short.
       - id: warehouse-floor
         name: Warehouse Floor
         skill: w04.nbt.multiply-multidigit
@@ -75,7 +77,7 @@ towns:
         name: Bakery
         skill: w04.nf.fraction-equivalence
         job: The recipe needs 3/4 cup. The only scoop left is 1/8 cup.
-        decision: How many scoops. Wrong and the bread fails to rise.
+        decision: How many scoops. Too few or too many and the bread fails to rise.
       - id: pizza-counter
         name: Pizza Counter
         skill: w04.nf.compare-unlike-fractions
@@ -125,7 +127,7 @@ towns:
         name: Rope and Tailor
         skill: w04.md.unit-conversion
         job: Customers order in feet and yards; the shop cuts in inches.
-        decision: How many inches to cut. Wrong and the rope is short.
+        decision: How many inches to cut. Cut too little and the rope won't reach.
       - id: science-fair
         name: Science Fair
         skill: w04.md.line-plots-fractions
@@ -150,7 +152,7 @@ towns:
         name: Surveyor's Tent
         skill: w04.md.measure-angles
         job: Set the slope of ramps and roofs for the builders.
-        decision: Read the protractor. A wrong angle and the cart rolls.
+        decision: Read the protractor. Set it off and the cart rolls.
       - id: skate-ramp
         name: Skate Ramp
         skill: w04.md.additive-angles
