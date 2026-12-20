@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 460" font-family="Helvetica, Arial, sans-serif">
+  <!-- World 4 and Hearthbake palette board. Rough sketch, proposal (specs/design/world-04/look.md). -->
+  <rect width="640" height="460" fill="#ECDDBA"/>
+  <text x="20" y="32" font-size="20" font-weight="700" fill="#2A2320">World 4: River Valley (placeholder), about 1900</text>
+  <text x="20" y="52" font-size="12" fill="#4D4440">12 world colours, shared by every town in the world</text>
+
+  <g font-size="10" fill="#2A2320">
+    <!-- row 1 -->
+    <rect x="20"  y="64" width="92" height="56" fill="#2A2320"/><text x="20"  y="134">soot #2A2320</text><text x="20"  y="146" fill="#4D4440">outlines, iron</text>
+    <rect x="122" y="64" width="92" height="56" fill="#4D4440"/><text x="122" y="134">iron #4D4440</text><text x="122" y="146" fill="#4D4440">rails, shade</text>
+    <rect x="224" y="64" width="92" height="56" fill="#2E5B66"/><text x="224" y="134">river-deep #2E5B66</text><text x="224" y="146" fill="#4D4440">deep water, roofs</text>
+    <rect x="326" y="64" width="92" height="56" fill="#5F929A"/><text x="326" y="134">river #5F929A</text><text x="326" y="146" fill="#4D4440">water, far hills</text>
+    <rect x="428" y="64" width="92" height="56" fill="#CFDDD3"/><text x="428" y="134">haze #CFDDD3</text><text x="428" y="146" fill="#4D4440">sky, steam</text>
+    <rect x="530" y="64" width="92" height="56" fill="#3D5A3B"/><text x="530" y="134">pine #3D5A3B</text><text x="530" y="146" fill="#4D4440">trees, shutters</text>
+    <!-- row 2 -->
+    <rect x="20"  y="158" width="92" height="56" fill="#8CA25E"/><text x="20"  y="228">meadow #8CA25E</text><text x="20"  y="240" fill="#4D4440">grass, fields</text>
+    <rect x="122" y="158" width="92" height="56" fill="#7B5235"/><text x="122" y="228">timber #7B5235</text><text x="122" y="240" fill="#4D4440">beams, crates</text>
+    <rect x="224" y="158" width="92" height="56" fill="#A9482E"/><text x="224" y="228">brick #A9482E</text><text x="224" y="240" fill="#4D4440">walls, chimneys</text>
+    <rect x="326" y="158" width="92" height="56" fill="#CDAE7E"/><text x="326" y="228">dust #CDAE7E</text><text x="326" y="240" fill="#4D4440">roads, sacks</text>
+    <rect x="428" y="158" width="92" height="56" fill="#ECDDBA" stroke="#2A2320" stroke-width="1"/><text x="428" y="228">paper #ECDDBA</text><text x="428" y="240" fill="#4D4440">signboards</text>
+    <rect x="530" y="158" width="92" height="56" fill="#E0A33A"/><text x="530" y="228">brass #E0A33A</text><text x="530" y="240" fill="#4D4440">sun, lamplight</text>
+  </g>
+
+  <text x="20" y="276" font-size="16" font-weight="700" fill="#2A2320">Hearthbake: + 4 colours</text>
+  <g font-size="10" fill="#2A2320">
+    <rect x="20"  y="286" width="70" height="44" fill="#FBF6EA" stroke="#2A2320" stroke-width="1"/><text x="20"  y="344">flour #FBF6EA</text>
+    <rect x="100" y="286" width="70" height="44" fill="#C07633"/><text x="100" y="344">crust #C07633</text>
+    <rect x="180" y="286" width="70" height="44" fill="#DC5A24"/><text x="180" y="344">ember #DC5A24</text>
+    <rect x="260" y="286" width="70" height="44" fill="#2F3D3A"/><text x="260" y="344">slate #2F3D3A</text>
+  </g>
+
+  <text x="360" y="276" font-size="16" font-weight="700" fill="#2A2320">Universe thread (every world)</text>
+  <g font-size="10" fill="#2A2320">
+    <rect x="360" y="286" width="70" height="44" fill="#F3F5F7" stroke="#2A2320" stroke-width="1"/><text x="360" y="344">hull #F3F5F7</text>
+    <rect x="440" y="286" width="70" height="44" fill="#1E9C98"/><text x="440" y="344">teal #1E9C98</text>
+    <rect x="520" y="286" width="70" height="44" fill="#13212C"/><text x="520" y="344">night #13212C</text>
+  </g>
+
+  <text x="20" y="378" font-size="12" font-weight="700" fill="#2A2320">Motifs</text>
+  <!-- arch -->
+  <g transform="translate(20,388)">
+    <path d="M0 52 V22 A22 22 0 0 1 44 22 V52 Z" fill="#A9482E" stroke="#2A2320" stroke-width="2"/>
+    <path d="M10 52 V24 A12 12 0 0 1 34 24 V52 Z" fill="#2A2320"/>
+    <text x="0" y="66" font-size="9" fill="#2A2320">round arch</text>
+  </g>
+  <!-- chimney steam -->
+  <g transform="translate(88,388)">
+    <rect x="14" y="22" width="16" height="30" fill="#A9482E" stroke="#2A2320" stroke-width="2"/>
+    <circle cx="22" cy="14" r="7" fill="#CFDDD3"/><circle cx="32" cy="7" r="6" fill="#CFDDD3"/><circle cx="42" cy="3" r="4" fill="#CFDDD3"/>
+    <text x="0" y="66" font-size="9" fill="#2A2320">steam</text>
+  </g>
+  <!-- dome oven -->
+  <g transform="translate(160,388)">
+    <path d="M0 52 V30 A26 24 0 0 1 52 30 V52 Z" fill="#A9482E" stroke="#2A2320" stroke-width="2"/>
+    <path d="M16 52 V40 A10 9 0 0 1 36 40 V52 Z" fill="#DC5A24"/>
+    <text x="0" y="66" font-size="9" fill="#2A2320">dome oven</text>
+  </g>
+  <!-- striped awning -->
+  <g transform="translate(232,388)">
+    <path d="M0 10 H60 L54 34 H6 Z" fill="#FBF6EA" stroke="#2A2320" stroke-width="2"/>
+    <path d="M10 10 H20 L19 34 H12 Z M30 10 H40 L41 34 H33 Z M50 10 H60 L54 34 H52 Z" fill="#A9482E"/>
+    <path d="M6 34 q4 6 8 0 q4 6 8 0 q4 6 8 0 q4 6 8 0 q4 6 8 0 q4 6 8 0" fill="none" stroke="#2A2320" stroke-width="2"/>
+    <text x="0" y="66" font-size="9" fill="#2A2320">striped awning</text>
+  </g>
+  <!-- 4-pane window -->
+  <g transform="translate(312,388)">
+    <rect x="4" y="4" width="40" height="48" fill="#5F929A" stroke="#7B5235" stroke-width="4"/>
+    <path d="M24 4 V52 M4 28 H44" stroke="#7B5235" stroke-width="3"/>
+    <text x="0" y="66" font-size="9" fill="#2A2320">equal panes</text>
+  </g>
+  <!-- chalk A-frame with fraction -->
+  <g transform="translate(380,388)">
+    <path d="M6 52 L14 4 H42 L50 52" fill="none" stroke="#7B5235" stroke-width="3"/>
+    <rect x="13" y="6" width="30" height="34" fill="#2F3D3A"/>
+    <text x="28" y="20" font-size="10" fill="#FBF6EA" text-anchor="middle">3</text>
+    <path d="M21 23 H35" stroke="#FBF6EA" stroke-width="1.5"/>
+    <text x="28" y="35" font-size="10" fill="#FBF6EA" text-anchor="middle">4</text>
+    <text x="0" y="66" font-size="9" fill="#2A2320">signs are notation</text>
+  </g>
+  <!-- round loaf -->
+  <g transform="translate(470,388)">
+    <ellipse cx="26" cy="36" rx="26" ry="16" fill="#C07633" stroke="#2A2320" stroke-width="2"/>
+    <path d="M12 30 l8 -6 M22 30 l8 -6 M32 30 l8 -6" stroke="#FBF6EA" stroke-width="2"/>
+    <text x="0" y="66" font-size="9" fill="#2A2320">domes and loaves</text>
+  </g>
+  <!-- egg tray -->
+  <g transform="translate(548,388)">
+    <rect x="0" y="12" width="72" height="40" rx="4" fill="#CDAE7E" stroke="#2A2320" stroke-width="2"/>
+    <g fill="#FBF6EA" stroke="#2A2320" stroke-width="1">
+      <circle cx="12" cy="22" r="5"/><circle cx="28" cy="22" r="5"/><circle cx="44" cy="22" r="5"/><circle cx="60" cy="22" r="5"/>
+      <circle cx="12" cy="32" r="5"/><circle cx="28" cy="32" r="5"/><circle cx="44" cy="32" r="5"/><circle cx="60" cy="32" r="5"/>
+      <circle cx="12" cy="42" r="5"/><circle cx="28" cy="42" r="5"/><circle cx="44" cy="42" r="5"/><circle cx="60" cy="42" r="5"/>
+    </g>
+    <text x="0" y="66" font-size="9" fill="#2A2320">trays of 12</text>
+  </g>
+</svg>

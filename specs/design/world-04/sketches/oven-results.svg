@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" font-family="Helvetica, Arial, sans-serif">
+  <!-- Oven results for the job "3/4 cup with a 1/8 scoop", and the glass-cup check under each.
+       Rough sketch, proposal (bakery.md §7). The size of the miss shows in the size of the result. -->
+  <rect width="640" height="330" fill="#ECDDBA"/>
+  <text x="14" y="24" font-size="14" font-weight="700" fill="#2A2320">Job: 3/4 cup of flour with a 1/8 scoop. Exact is 6 scoops.</text>
+  <rect x="0" y="118" width="640" height="10" fill="#7B5235"/>
+
+  <!-- 1: pancake (4 scoops) -->
+  <g>
+    <path d="M14 116 Q30 104 64 106 Q100 104 116 116 Z" fill="#ECDDBA" stroke="#2A2320" stroke-width="2"/>
+    <path d="M10 117 q4 8 0 14 M118 117 q-2 8 2 14" stroke="#ECDDBA" stroke-width="4" fill="none"/>
+    <text x="64" y="58" font-size="12" font-weight="700" fill="#2A2320" text-anchor="middle">Pancake</text>
+    <text x="64" y="72" font-size="10" fill="#4D4440" text-anchor="middle">4 scoops: two short</text>
+    <text x="64" y="86" font-size="10" fill="#4D4440" text-anchor="middle">wet dough spreads, "pfff"</text>
+  </g>
+  <!-- 2: a bit flat (5) -->
+  <g>
+    <path d="M144 116 Q150 96 192 94 Q234 96 240 116 Z" fill="#CDAE7E" stroke="#2A2320" stroke-width="2"/>
+    <text x="192" y="58" font-size="12" font-weight="700" fill="#2A2320" text-anchor="middle">A bit flat</text>
+    <text x="192" y="72" font-size="10" fill="#4D4440" text-anchor="middle">5 scoops: one short</text>
+    <text x="192" y="86" font-size="10" fill="#4D4440" text-anchor="middle">slumps at the edges</text>
+  </g>
+  <!-- 3: proper loaf (6) -->
+  <g>
+    <path d="M272 116 Q270 66 320 64 Q370 66 368 116 Z" fill="#C07633" stroke="#2A2320" stroke-width="2.5"/>
+    <path d="M296 88 l12 -10 M314 86 l12 -10 M332 88 l12 -10" stroke="#FBF6EA" stroke-width="3"/>
+    <text x="320" y="42" font-size="12" font-weight="700" fill="#3D5A3B" text-anchor="middle">Proper loaf</text>
+    <text x="320" y="56" font-size="10" fill="#4D4440" text-anchor="middle">6 scoops: rises, crackles</text>
+  </g>
+  <!-- 4: a bit tight (7) -->
+  <g>
+    <path d="M412 116 Q414 86 448 84 Q482 86 484 116 Z" fill="#A9482E" stroke="#2A2320" stroke-width="2"/>
+    <path d="M430 92 l10 8 l8 -10 l8 10 l10 -8" stroke="#2A2320" stroke-width="2" fill="none"/>
+    <text x="448" y="58" font-size="12" font-weight="700" fill="#2A2320" text-anchor="middle">A bit tight</text>
+    <text x="448" y="72" font-size="10" fill="#4D4440" text-anchor="middle">7 scoops: one over</text>
+    <text x="448" y="82" font-size="10" fill="#4D4440" text-anchor="middle">top cracks open</text>
+  </g>
+  <!-- 5: the brick (8) -->
+  <g>
+    <rect x="552" y="92" width="52" height="24" rx="4" fill="#4D4440" stroke="#2A2320" stroke-width="2"/>
+    <path d="M560 100 h10 M584 106 h10" stroke="#2A2320" stroke-width="1.5"/>
+    <text x="578" y="58" font-size="12" font-weight="700" fill="#2A2320" text-anchor="middle">The brick</text>
+    <text x="578" y="72" font-size="10" fill="#4D4440" text-anchor="middle">8 scoops: two over</text>
+    <text x="578" y="86" font-size="10" fill="#4D4440" text-anchor="middle">"thunk", two knocks</text>
+  </g>
+
+  <!-- glass cups: line at 3/4 (6 of 8 marks), fill = scoops used. Cup interior y 170..290 (8 marks of 15). -->
+  <text x="14" y="154" font-size="11" fill="#2A2320">Then the glass cup: the recipe's line never moves; the player's scoops stack up to it, short of it, or past it.</text>
+  <g id="cups" stroke="#2A2320" stroke-width="2">
+    <!-- cup outlines and fills, x centres 64, 192, 320, 448, 578 -->
+    <rect x="40"  y="230" width="48" height="60" fill="#FBF6EA"/>
+    <rect x="168" y="215" width="48" height="75" fill="#FBF6EA"/>
+    <rect x="296" y="200" width="48" height="90" fill="#FBF6EA"/>
+    <rect x="424" y="185" width="48" height="105" fill="#FBF6EA"/>
+    <rect x="554" y="170" width="48" height="120" fill="#FBF6EA"/>
+    <g fill="none" stroke="#5F929A" stroke-width="2.5">
+      <rect x="40"  y="170" width="48" height="120"/>
+      <rect x="168" y="170" width="48" height="120"/>
+      <rect x="296" y="170" width="48" height="120"/>
+      <rect x="424" y="170" width="48" height="120"/>
+      <rect x="554" y="170" width="48" height="120"/>
+    </g>
+  </g>
+  <!-- eighth marks -->
+  <g stroke="#2E5B66" stroke-width="1">
+    <path d="M40 185 h8 M40 215 h8 M40 245 h8 M40 275 h8 M168 185 h8 M168 215 h8 M168 245 h8 M168 275 h8 M296 185 h8 M296 215 h8 M296 245 h8 M296 275 h8 M424 185 h8 M424 215 h8 M424 245 h8 M424 275 h8 M554 185 h8 M554 215 h8 M554 245 h8 M554 275 h8"/>
+    <path d="M40 200 h12 M40 230 h12 M40 260 h12 M168 200 h12 M168 230 h12 M168 260 h12 M296 200 h12 M296 230 h12 M296 260 h12 M424 200 h12 M424 230 h12 M424 260 h12 M554 200 h12 M554 230 h12 M554 260 h12"/>
+  </g>
+  <!-- the recipe's 3/4 line on each cup -->
+  <g stroke="#DC5A24" stroke-width="3">
+    <path d="M34 200 H94 M162 200 H222 M290 200 H350 M418 200 H478 M548 200 H608"/>
+  </g>
+  <g font-size="10" fill="#2A2320">
+    <text x="96" y="204">3/4</text><text x="224" y="204">3/4</text><text x="352" y="204">3/4</text><text x="480" y="204">3/4</text><text x="610" y="204">3/4</text>
+  </g>
+  <g font-size="11" fill="#2A2320" text-anchor="middle">
+    <text x="64" y="308">4/8</text><text x="192" y="308">5/8</text><text x="320" y="308" font-weight="700">6/8 = 3/4</text><text x="448" y="308">7/8</text><text x="578" y="308">8/8</text>
+  </g>
+  <text x="320" y="324" font-size="10" fill="#4D4440" text-anchor="middle">Only the exact round writes its equality on the slate.</text>
+</svg>

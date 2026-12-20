@@ -52,7 +52,7 @@ Taught in full on the first visit, then kept on the objects (TS-09). Each is rea
 | First round | Recipe card, **3/4 cup** | "Three quarters, also said three fourths. The bottom number says the cup is split into 4 equal parts. The top number says take 3 of them." The card shows a small cup drawn in four parts, three shaded. After the first visit the drawing folds away; tapping the fraction brings it back. |
 | First round | Scoop handle, **1/8** | "This scoop holds one eighth. Eight of them fill the cup." |
 | First exact result | The slate, **3/4 = 6/8** | "Six eighths is the same amount of flour as three quarters. Same flour, smaller scoops." The equals sign between two fractions is the new notation: different numbers, same amount. |
-| First egg round (tier 3) | Recipe card, **3/4 dozen** | "A dozen is 12. Three quarters of a dozen." The egg tray has 12 hollows in 4 rows of 3. |
+| First egg round (tier 3) | Recipe card, **3/4 dozen** | "A dozen is 12. Three quarters of a dozen." The egg tray has 12 hollows in 3 rows of 4, so a row is 1/3 dozen and a column is 1/4 dozen. |
 | First old-book round (tier 4) | A yellowed recipe page, **6/8 cup** | "The old book writes it the long way. 6/8 is 3/4." The slate gets the equality the other way round: **6/8 = 3/4**. |
 
 The slate keeps every distinct equality the player has made, in chalk, newest at the bottom (a record of facts found, not a count or score; it shows no total).
