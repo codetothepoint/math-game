@@ -27,11 +27,11 @@ Sketch: `bakery-room.svg`. Landscape, one screen, no scrolling. Left to right:
 
 | Zone | What's there | Role in play |
 |------|-------------|--------------|
-| Door and window | Shop door with a brass bell; window onto the street, striped awning outside, loaves cooling on the sill rack | Exit (always live). The rack holds at most 3 loaves; customers outside buy them, so it never grows into a tally |
+| Door and window | Shop door with a brass bell; window onto the street, striped awning outside, loaves cooling on the sill rack | Scenery; the exit is the Leave button in the interface, always live (`../../canvas.md` CV-05). The rack holds at most 3 loaves; customers outside buy them, so it never grows into a tally |
 | Back wall, left | Shelves of sacks (flour, rye, sugar) stencilled with their names; brass measures hang on hooks | Stock and measures. The open flour sack at the left end of the table is the source: tap it to fill the measure. In levels 1 to 4 only the measure in play hangs there; the other hooks are empty, which is the job's premise ("all we've got is the eighth") |
 | Back wall, centre | The chalk slate: "3/4 = 6/8" and the other equalities this player has found | Notation, kept as a reminder (TS-09) |
-| Work table (centre, the play area) | Recipe card on a spike and the open sack at the left end, the board (two rows of slots), the mixing bowl and the glass jugs on hooks at the right end | The decision happens here |
-| Brick oven (right) | Domed brick oven, iron door, ember glow under the arch, a wooden peel leaning on it | The result happens here |
+| Work table (centre, the play area) | Recipe card on a spike and the open sack at the left end, the board (two rows of slots), the mixing bowl and the glass jugs on hooks at the right end | The decision happens here. The card, sack, measure, board, bowl and button are drawn on the tray in screen space so they keep their size on every screen (`../../canvas.md` CV-05) |
+| Brick oven (right) | Brick bread oven built into the wall, arched mouth with an iron door, ember glow inside, a wooden peel leaning on it (round 1 of the art replaced the free-standing dome, which read as a pizza oven; `bakery-art.md`) | The result happens here |
 | Hollis | Stands behind the table, between the board and the oven | Gives the job, reacts, teaches |
 
 Layout rules: the table runs the full width along the bottom of the screen; the scoop board is two rows of 6 slots, each slot at least 56 by 56 (a slot is a tap target for undo; tier-adventure §3.3); the **Into the bowl** button sits bottom right in the thumb zone and stays disabled until at least one measure is on the board. The bowl is an opaque crock with no marks, so the player cannot pour and watch a line: the count is committed before anything is poured. The button and other chrome are interface, not world art; their tokens are open while `specs/art-direction.md` §4 is settled, so the sketches draw them plainly.

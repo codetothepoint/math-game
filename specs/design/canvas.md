@@ -1,49 +1,43 @@
-# Canvas: one scene for tablets and the Pixel Fold
+# Canvas: one scene for every screen shape
 
-Status: **proposal** — Dec 20, 2026 (owner's ask, Dec 20: "The scene should be designed for a tablet and should easily scale properly to my pixel 10 fold"). Applies to every stall scene. Platform-neutral: sizes are in **world pixels**, the art's own pixel grid; how a platform maps them to its screen is in `specs/platform/`.
+Status: **proposal** — Dec 20, 2026 (owner's ask, Dec 20: "The scene should be designed for a tablet and should easily scale properly to my pixel 10 fold"). Applies to every stall scene. Platform-neutral: sizes are in **world pixels** (the art's own pixel grid) and **dp** (density-independent units, 160 to the inch). The devices these shapes come from, with their pixel sizes and densities, are in `specs/platform/target-screens.md`.
 
-## 1. The screens it has to fit
-| Screen | Pixels (landscape where it applies) | Shape (width ÷ height) |
-|--------|-------------------------------------|------------------------|
-| Pixel 10 Pro Fold, folded (outer, 6.4") | 2364 × 1080 | 2.19 |
-| Pixel 10 Pro Fold, unfolded (inner, 8"), held wide | 2152 × 2076 | 1.04 |
-| Pixel 10 Pro Fold, unfolded, held upright | 2076 × 2152 | 0.96 |
-| Tablet, 16:10 (most Android tablets) | e.g. 2560 × 1600 | 1.60 |
-| Tablet, 3:2 | e.g. 2400 × 1600 | 1.50 |
-| Tablet, 4:3 (iPad) | e.g. 2048 × 1536 | 1.33 |
-
-Fold figures are Google's published specs (outer 1080 × 2364, inner 2076 × 2152). The shapes run from just under square to more than twice as wide as tall, so one fixed frame can't fill them all.
+## 1. Shapes it has to fit
+Landscape width ÷ height, from the targets in `specs/platform/target-screens.md`: **2.19** (a folding phone, folded), **1.60**, **1.50** and **1.33** (tablets), **1.04** and **0.96** (a folding phone, unfolded, held either way). From more than twice as wide as tall to just under square, so one fixed frame can't fill them all.
 
 ## 2. The scene: a wide plate around a square core
-- CV-01: A stall's background is one **plate** of **480 × 232** world pixels: wide enough for the folded Fold (2.22 to 1), tall enough for the unfolded Fold held upright.
-- CV-02: Inside the plate, a **core** of **216 × 216** world pixels holds everything the player needs: the keeper, every interactive object, and the place where the result shows (for the Bakery, the oven mouth). Each plate declares where its core sits; it need not be centred.
-- CV-03: Interactive objects keep an 8-pixel margin inside the core (an inner 200 × 200), clear of rounded corners and camera cut-outs.
-- CV-04: Everything outside the core is atmosphere: the room carries on, and nothing there is needed to play.
-- CV-05: Interface chrome (the menu button, Into the bowl, captions) is drawn in screen space inside the platform's safe insets, not painted into the plate.
+- CV-01: A stall's background is one **plate** of **480 × 232** world pixels. 480 covers the widest target (216 × 2.19 = 473); 232 covers the unfolded fold held upright (216 ÷ 0.96 = 224).
+- CV-02: Inside the plate, a **core** of **216 × 216** world pixels is always on screen. Each plate declares where its core sits; it need not be centred.
+- CV-03: The core has two parts. The **stage** is its upper 152 rows: everything the player has to see sits there, the keeper and the place where the result shows (for the Bakery, the oven mouth and the table top), clear of the top 28 rows at each side corner (28 rows is at least 55 dp on every target, room for a 48 dp button) where the interface sits (CV-05). The **tray band** is its lower 64 rows: painted scenery (for the Bakery, the front of the table) that the tray covers in play.
+- CV-04: Everything outside the core is atmosphere. Nothing there is needed to play, and nothing the player taps is painted into the plate.
 
-## 3. How a screen shows it
-- CV-06: Scale so the core just fits: **s = shorter screen side ÷ 216**. The view is then screen width ÷ s by screen height ÷ s world pixels, centred on the core and slid back inside the plate where it would run off an edge.
-- CV-07: That works for any screen from 0.93 to 2.22 wide-to-tall. Narrower or wider shapes get bars in the scene's darkest colour.
-- CV-08: Pixels stay crisp: the plate is first enlarged by whole numbers (nearest neighbour) to the first whole multiple at or above s, then smoothly reduced to s. At a whole-number s the first step alone is used. The art is a digitised painting, so a slight softening from the second step is in keeping with it.
+## 3. Interactive pieces and interface: screen space, at full size
+- CV-05: Everything the player touches is drawn in **screen space**, not in world pixels, so it keeps its real size on every screen: the **tray** along the bottom (in the Bakery, the sack, the measure in play and the board of slots), the menu and Leave in the top left corner, captions top right, and the commit button bottom right. Tap targets follow `specs/mechanics/tier-adventure.md` §3.3 (48 dp, 56 dp for tray pieces) and sit inside the platform's safe insets (the gesture bar, rounded corners, cut-outs).
+- CV-06: The tray is drawn in the scene's style (wood, flour, the stall's materials) so it reads as part of the room, at screen resolution. Its height is at most the tray band's height on screen, which is at least 64 × s world pixels converted to dp (at least 125 dp on the targets in the platform file; a two-row board of 56 dp pieces needs about 120 dp).
+- CV-07: Things that only show, like loaves on the window rack, the dough on the peel, or the keeper, are world-pixel sprites placed on the plate (§5).
 
-| Screen | s | View (world px) | Shows |
-|--------|---|-----------------|-------|
-| Fold, folded | 5.00 | 473 × 216 | Nearly the whole plate |
-| Fold, unfolded, wide | 9.61 | 224 × 216 | The core and a little more |
-| Fold, unfolded, upright | 9.61 | 216 × 224 | The core, a little taller |
-| Tablet 16:10 | 7.41 | 346 × 216 | Core plus most of the room |
-| Tablet 3:2 | 7.41 | 324 × 216 | Core plus much of the room |
-| Tablet 4:3 | 7.11 | 288 × 216 | Core plus some of the room |
+## 4. How a screen shows the scene
+- CV-08: Scale so the core just fits: **s = shorter screen side ÷ 216**. The view is screen width ÷ s by screen height ÷ s world pixels, centred on the core and slid back inside the plate where it would run off an edge.
+- CV-09: That covers any landscape shape from 0.93 to 2.22. Shapes outside that range get bars in the scene's darkest colour. A tablet held upright (about 0.63) is outside it; that conflicts with `specs/mechanics/tier-adventure.md` §3.3 ("landscape or portrait on tablets"), an open choice (§7).
+- CV-10: Pixels stay crisp: the visible part of the plate (not the whole plate) is enlarged by whole numbers with nearest neighbour to the first whole multiple at or above s, then smoothly reduced to s. At a whole-number s the first step alone is used. A slight softening from the second step suits a digitised painting.
 
-## 4. Layers
-1. The plate (static background, one image).
-2. Props and the keeper as separate sprites at the same world-pixel scale, placed by the stall's data and drawn in front of or behind the plate's table line.
-3. Effects (steam, flour puffs, heat shimmer) as small animated sprites.
-4. Interface chrome in screen space (CV-05).
+| Shape | s (on the target in the platform file) | View (world px) |
+|-------|-----------------------------------------|-----------------|
+| 2.19 | 5.00 | 473 × 216 |
+| 1.60 | 7.41 | 346 × 216 |
+| 1.50 | 7.41 | 324 × 216 |
+| 1.33 | 7.11 | 288 × 216 |
+| 1.04 | 9.61 | 224 × 216 |
+| 0.96 | 9.61 | 216 × 224 |
 
-## 5. Why these numbers
-Retro Diffusion paints at most 512 pixels a side, so a plate comes out of one generation in one piece. 232 is the smallest height that covers the Fold held upright (216 ÷ 0.96 = 224) plus a little room; 480 covers the folded Fold (216 × 2.19 = 473). 216 is the largest square that fits the plate's height with margin.
+## 5. Layers, back to front
+1. The plate (one image).
+2. World-pixel sprites behind the table line (the keeper), then in front of it (loaves, dough, steam, flour puffs).
+3. The tray and interface in screen space (§3).
 
-## 6. Open choices (the owner's)
-1. Landscape only on phones and tablets, with the unfolded Fold allowed either way, as above?
-2. Bars versus a tiled edge for screens outside 0.93 to 2.22 (§3).
+## 6. Why these numbers
+Retro Diffusion paints at most 512 pixels a side, so a plate comes out of one generation. 216 is the largest square that fits the plate's height with a little to spare for the upright fold.
+
+## 7. Open choices (the owner's)
+1. Landscape only on phones and tablets (unfolded fold either way), replacing tier-adventure §3.3's "landscape or portrait on tablets"? Supporting tablets held upright would need a second, taller plate per stall.
+2. Bars, or a tiled edge, for shapes outside 0.93 to 2.22?

@@ -8,7 +8,7 @@ World 4 is assumed to be a river valley around 1900 (`../look.md` §7.1, still t
 - **Look:** a hand-painted scene, digitised: visible brushwork, soft edges, little or no outlining, chunky enough to read as a retro game on a phone.
 - **Setting:** a working bakery around 1900. No magic, nothing anachronistic in view.
 - **Colour:** the World 4 and Hearthbake palette as the target (`../look.md`), not as a hard limit for now. Cool daylight from a window on the left, warm fire on the right (the Hearthbake interior rule).
-- **Pieces:** a background plate with no characters and no loose props; the keeper and every interactive object as separate sprites (`../../canvas.md` §4). The chalkboard is blank: equalities are chalked by the game, not painted.
+- **Pieces:** a background plate with no characters and no loose props; the keeper and anything that changes in play as separate world-pixel sprites, and everything the player touches on the tray in screen space (`../../canvas.md` CV-05 to CV-07). The chalkboard is blank: equalities are chalked by the game, not painted.
 
 ## 2. Style and why
 | Piece | Style | Size | Cost each | Why |
@@ -33,16 +33,15 @@ World 4 is assumed to be a river valley around 1900 (`../look.md` §7.1, still t
 | `hollis-1.png` | Cap is puffed up like a chef's toque |
 | `mock-views.png`, `mock-scene.png` | `plate-b2` with Hollis placed, and the same scene cut to five screens from `../../canvas.md` §3, left to right: Fold folded, 16:10 tablet, 4:3 tablet, Fold unfolded wide, Fold unfolded upright |
 
-Core for `plate-b2.png` (CV-02): x 232 to 448, y 8 to 224. Hollis stands at x 262, cut at the table's back edge (y 158), between the chalkboard and the oven. Every screen in the table shows Hollis, the table and the oven mouth; the unfolded Fold cuts off the left part of the chalkboard, so chalked equalities sit on its right side.
+Core for `plate-b2.png` (CV-02): x 232 to 448, y 8 to 224. Its stage (y 8 to 160) holds Hollis, who stands at x 262 cut at the table's back edge (y 158), and the oven mouth (about y 84 to 144). The tray band (y 160 to 224) is the table front, which the tray covers in play. Every screen shape shows Hollis and the oven mouth. The door, the hooks and the back counter fall outside the core on the narrowest views; none of them is needed to play (the exit is the Leave button). The unfolded fold cuts off the left part of the chalkboard, so chalked equalities sit on its right side and are also read out in the caption.
 
 ## 5. What's off, and the fix for each
-1. **The awning is inside the room** in every plate (hung over the inside of the window). Fix: an image edit on `plate-b2` to remove it, then the awning shows only on the street scene. About $0.12.
+1. **Things painted into the plate that should not be there.** The awning is inside the room, over the window. Loaves sit on the sill rack (which changes in play), a peel leans by the oven (Hollis uses it), a board lies on the work table, and an open sack stands on the back counter (it would compete with the real sack on the tray). Fix: one image edit on `plate-b2` that removes all five and keeps everything else, about $0.12. Loaves and peel then come back as sprites.
 2. **The oven fire is burning while baking.** A real bread oven had the fire raked out before the loaves went in. This is already a listed liberty (`bakery.md` §12.9); a glowing ember bed reads better on a small screen.
-3. **Hollis's cap** on the pick is still fuller than a plain cotton cap. Fix: an edit to flatten it, about $0.12, or accept it.
+3. **Hollis's cap** on the pick is still a pleated chef's toque, which `bakery.md` §2 rules out. Fix (required): an edit to a soft, low cotton cap, about $0.12.
 4. **Hollis's lighting** is flat front light; in the room the fire is on the right. Fix: an edit to add warm light on the right side, about $0.12, or let the game add a light overlay.
 5. **Colours** are close to the World 4 palette but not locked to it. Locking with an input palette can flatten shading; try it on one edit before deciding (`../look.md` §7.6).
 
-Edits need the image sent to Retro Diffusion, which this session can't do reliably; the channel session has done it before for another project.
 
 ## 6. Next round (proposal)
 Edits 1 and 3 above ($0.24), then the first props as sprites: recipe card, flour sack, 1/8 scoop full and empty, mixing crock, the four loaf results, glass jug (about $0.05 each, roughly $0.50). Total for round 2 about $0.75; round 1 plus round 2 stays under the $2 budget.

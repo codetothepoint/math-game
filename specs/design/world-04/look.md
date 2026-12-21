@@ -65,7 +65,7 @@ Checked pair: flour chalk on slate 10.5.
 
 **Motifs**
 - **Signature material:** flour. A light dusting on sills, aprons and steps, motes in every shaft of light.
-- **Shapes:** domes (brick ovens, round loaves, bread bins); striped awnings, flour with each shop's own stripe colour from the world palette (the Bakery's is brick); scalloped shelf paper; round enamel tins.
+- **Shapes:** arches and domes (oven mouths, round loaves, bread bins); striped awnings, flour with each shop's own stripe colour from the world palette (the Bakery's is brick); scalloped shelf paper; round enamel tins.
 - **Equal parts everywhere:** windows with 4 or 6 panes, floors tiled in halves, pies in the shop window cut into slices, eggs in trays of 12, a market clock split into quarters. Never labelled; there to be noticed.
 - **Signage is notation:** every stall has a chalkboard A-frame by its door with that stall's job written in its own notation, in chalk: "3/4 cup", "3/4 lb", "$1.25". Decimals in a town around 1900 come through money (dollars and cents), since scales of the period read pounds and ounces. The town's signs teach the subject.
 - **Sound:** a shop bell on every door, each a different pitch; market chatter; pigeons; iron oven doors; a bread cart on cobbles.
