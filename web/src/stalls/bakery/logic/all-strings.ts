@@ -10,6 +10,7 @@ import {
   LABELS,
   measureTeachingLine,
   oldCardTeachingLine,
+  PROPER_CAKE_LINES,
   PROPER_LINES,
   readOnTap,
   readSlateLine,
@@ -28,12 +29,18 @@ import {
   type Round,
 } from './pool.ts'
 import { bake, type Band } from './result.ts'
-import { slateLine } from './slate.ts'
+import { chalkable, slateLine } from './slate.ts'
 
 const BANDS: readonly Band[] = ['proper', 'flat', 'pancake', 'tight', 'brick']
 
 export function allStrings(): string[] {
-  const out = new Set<string>([HINT_OFFER, JUG_FULL_LINE, TRAY_FULL_LINE, ...PROPER_LINES])
+  const out = new Set<string>([
+    HINT_OFFER,
+    JUG_FULL_LINE,
+    TRAY_FULL_LINE,
+    ...PROPER_LINES,
+    ...PROPER_CAKE_LINES,
+  ])
   for (const label of Object.values(LABELS)) out.add(label)
   for (const m of FLOUR_MEASURES) {
     out.add(measureTeachingLine(m))
@@ -60,7 +67,7 @@ export function allStrings(): string[] {
           out.add(r.line)
           const putIn = frac(count, MEASURES[m].size.d)
           out.add(readOnTap(putIn, p.unit))
-          if (r.proper) {
+          if (r.proper && chalkable(p.amount, putIn)) {
             const line = slateLine(p.amount, putIn, p.unit)
             out.add(slateTeachingLine(line))
             out.add(readSlateLine(line))

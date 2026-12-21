@@ -5,6 +5,7 @@ import {
   commit,
   finishRound,
   freshState,
+  markTaught,
   HINT_OFFER,
   hintDue,
   pickMeasure,
@@ -16,11 +17,14 @@ import {
   type BakeryState,
   type RandomSource,
 } from '../../src/stalls/bakery/logic/index.ts'
-import { play, playAll } from './bakery-helpers.ts'
+import { heard, play, playAll } from './bakery-helpers.ts'
 
 const D1 = '2026-12-21'
 const D2 = '2026-12-22'
 const D3 = '2026-12-23'
+
+const texts = (r: { opening: { teaching: readonly { text: string }[] } }): string[] =>
+  r.opening.teaching.map((t) => t.text)
 
 function state(patch: Partial<BakeryState>): BakeryState {
   return { ...freshState(), lastVisitDay: D1, ...patch }
@@ -225,6 +229,32 @@ describe('returning (BK-81)', () => {
     expect(startVisit(s, '2026-12-20')).toMatchObject({ levelDropped: false, state: { level: 3 } })
   })
 
+  it('a later day starts the climb and fall over even at level 1 (BK-81, BK-84)', () => {
+    const s = state({ level: 1, climb: 2, fall: 2 })
+    expect(startVisit(s, D2).state).toMatchObject({ level: 1, climb: 0, fall: 0 })
+    // So a later-day ★★★ is three rounds at the level the player restarts at.
+    const r = startVisit(state({ level: 4, climb: 2, stars: 2, reachedLevel4: true }), D2)
+    const a = playAll(r.state, r.visit, ['proper', 'proper', 'proper'])
+    expect(a.ends.map((e) => e.start.round.level)).toEqual([3, 3, 3])
+    expect(a.ends[2]?.starsEarned).toEqual([3])
+  })
+
+  it('the stored last-visit day only moves forward (BK-81)', () => {
+    const s = state({ level: 3, lastVisitDay: D2 })
+    const back = startVisit(s, D1) // the clock moved back
+    expect(back.visit.laterDay).toBe(false)
+    expect(back.levelDropped).toBe(false)
+    expect(back.state.lastVisitDay).toBe(D2)
+    // Back to the stored day: still the same day, no drop.
+    expect(startVisit(back.state, D2)).toMatchObject({ levelDropped: false, state: { level: 3 } })
+    expect(startVisit(back.state, D3)).toMatchObject({
+      levelDropped: true,
+      state: { level: 2, lastVisitDay: D3 },
+    })
+    // The builder never moves it back either.
+    expect(startAtLevel(s, 4, D1).lastVisitDay).toBe(D2)
+  })
+
   it('never below 1, and not on the first visit ever', () => {
     expect(startVisit(state({ level: 1 }), D2)).toMatchObject({
       levelDropped: false,
@@ -289,39 +319,73 @@ describe('the hint (BK-87)', () => {
 describe('opening a round (BK-60, BK-62)', () => {
   it('teaches each measure once, the card on the first fraction, and gives the reason once a visit', () => {
     const { state: s0, visit: v0 } = visitOn(freshState(), D1)
-    const r1 = startRound(s0, v0, seq(0, 0)) // 1 cup with the half, rolls
+    const r1 = heard(startRound(s0, v0, seq(0, 0))) // 1 cup with the half, rolls
     expect(r1.round.amount).toEqual({ n: 1, d: 1 })
-    expect(r1.opening.teaching).toEqual(['This half cup holds one half. Two of them fill the cup.'])
-    expect(r1.opening.cardDrawing).toBeNull()
+    expect(texts(r1)).toEqual(['This half cup holds one half. Two of them fill the cup.'])
+    expect(r1.opening.teaching.map((t) => t.key)).toEqual(['half'])
+    expect(r1.opening.cardDrawing).toBeNull() // a whole cup: no parts to draw
     expect(r1.opening.job).toContain('The other cups have gone next door')
     expect(r1.state.taught.measures.half).toBe(true)
-    const r2 = startRound(r1.state, r1.visit, seq(0, 0)) // 1 cup with the quarter
-    expect(r2.opening.teaching).toEqual([
-      'This quarter cup holds one quarter. Four of them fill the cup.',
-    ])
+    const r2 = heard(startRound(r1.state, r1.visit, seq(0, 0))) // 1 cup with the quarter
+    expect(texts(r2)).toEqual(['This quarter cup holds one quarter. Four of them fill the cup.'])
     expect(r2.opening.job).toBe('A tray of rolls next. One cup of flour. Use the quarter cup.')
-    const r3 = startRound(r2.state, r2.visit, seq(0.4, 0.9)) // 1/2 cup with the quarter, biscuits
+    const r3 = heard(startRound(r2.state, r2.visit, seq(0.4, 0.9))) // 1/2 cup, quarter, biscuits
     expect(r3.round.batch).toBe('biscuits')
-    expect(r3.opening.teaching).toEqual([
+    expect(texts(r3)).toEqual([
       'A half. The bottom number says the cup is split into 2 equal parts. The top number says take 1 of them.',
     ])
     expect(r3.opening.cardDrawing).toBe('cup')
-    expect(r3.opening.lines).toEqual([...r3.opening.teaching, r3.opening.job])
+    expect(r3.opening.lines).toEqual([...texts(r3), r3.opening.job])
     expect(r3.state.taught.card).toBe(true)
+  })
+
+  it('BK-64: a teaching flag is stored only once its line is said in full', () => {
+    const { state: s0, visit: v0 } = visitOn(freshState(), D1)
+    const r1 = startRound(s0, v0, seq(0, 0))
+    expect(r1.state.taught).toEqual(s0.taught) // nothing is marked as the round opens
+    // Cut short: the next round teaches the half cup again.
+    const again = startRound(r1.state, v0, seq(0, 0))
+    expect(texts(again)).toEqual(texts(r1))
+    const said = markTaught(r1.state, 'half')
+    expect(said.taught.measures.half).toBe(true)
+    expect(markTaught(said, 'half')).toBe(said)
+    expect(startRound(said, v0, seq(0, 0)).opening.teaching).toEqual([])
+    expect(markTaught(s0, 'slate').taught).toMatchObject({ slate: true, card: false })
+  })
+
+  it("BK-62: the card's drawing shows on every round of the first visit, then folds away", () => {
+    const first = visitOn(freshState(), D1)
+    expect(first.visit.first).toBe(true)
+    const r = heard(startRound(first.state, first.visit, seq(0.5, 0.9))) // 1/2 cup
+    expect(r.round.amount).toEqual({ n: 1, d: 2 })
+    expect(r.opening.cardDrawing).toBe('cup')
+    // A later round of the same visit, card already taught: still drawn.
+    const r2 = startRound(r.state, r.visit, seq(0.9, 0.9)) // 1/4 cup with the eighth
+    expect(r2.round.amount).toEqual({ n: 1, d: 4 })
+    expect(r2.opening.teaching.map((t) => t.key)).not.toContain('card')
+    expect(r2.opening.cardDrawing).toBe('cup')
+    // The next visit, even the same day: folded away.
+    const second = visitOn(r2.state, D1)
+    expect(second.visit.first).toBe(false)
+    expect(startRound(second.state, second.visit, seq(0.5, 0.9)).opening.cardDrawing).toBeNull()
+    // The builder does not make a new player's first visit a later one.
+    const built = visitOn(startAtLevel(freshState(), 3, D1), D1)
+    expect(built.visit.first).toBe(true)
+    expect(startRound(built.state, built.visit, seq(0.7)).opening.cardDrawing).toBe('bar')
   })
 
   it('the first egg round and the first level-4 round', () => {
     const eggs = visitOn(startAtLevel(freshState(), 3, D1), D1)
-    const e = startRound(eggs.state, eggs.visit, seq(0.7)) // 3/4 dozen
-    expect(e.opening.teaching).toEqual([
+    const e = heard(startRound(eggs.state, eggs.visit, seq(0.7))) // 3/4 dozen
+    expect(texts(e)).toEqual([
       'A dozen is 12. Three quarters of a dozen.',
       'Three quarters, also said three fourths. The bottom number says the dozen is split into 4 equal parts. The top number says take 3 of them.',
     ])
     expect(e.opening.cardDrawing).toBe('bar')
     expect(startRound(e.state, e.visit, seq(0)).opening.teaching).toEqual([])
     const old = visitOn(startAtLevel(e.state, 4, D1), D1)
-    const o = startRound(old.state, old.visit, seq(0, 0)) // 6/8 with the quarter
-    expect(o.opening.teaching).toEqual([
+    const o = heard(startRound(old.state, old.visit, seq(0, 0))) // 6/8 with the quarter
+    expect(texts(o)).toEqual([
       'I wrote these when the eighth was the only scoop we had, so they count in eighths. The quarter cup is back now. Six eighths is three quarters.',
       'This quarter cup holds one quarter. Four of them fill the cup.',
     ])
@@ -332,7 +396,7 @@ describe('opening a round (BK-60, BK-62)', () => {
     const v = visitOn(startAtLevel(freshState(), 5, D1), D1)
     const r = startRound(v.state, v.visit, seq(0.1, 0.9, 0)) // 1/4 cup, half+third+eighth
     expect(r.round.measures).toEqual(['half', 'third', 'eighth'])
-    expect(r.opening.teaching.slice(1)).toEqual([
+    expect(texts(r).slice(1)).toEqual([
       'This half cup holds one half. Two of them fill the cup.',
       'This third cup holds one third. Three of them fill the cup.',
       'This little eighth scoop holds one eighth. Eight of them fill the cup.',
@@ -355,12 +419,37 @@ describe('chalking (BK-52, BK-62, BK-70)', () => {
     expect(a.chalked).not.toBeNull()
     expect(a.state.slate).toHaveLength(1)
     expect(a.slateTeaching).toMatch(/is the same amount of flour as/)
-    expect(a.state.taught.slate).toBe(true)
-    const b = play(a.state, a.visit, 'proper')
+    // BK-64: stored once the line has been said in full; until then it is due again.
+    expect(a.state.taught.slate).toBe(false)
+    expect(play(a.state, a.visit, 'proper').slateTeaching).not.toBeNull()
+    const b = play(markTaught(a.state, 'slate'), a.visit, 'proper')
     expect(b.slateTeaching).toBeNull()
     const c = play(b.state, b.visit, 'miss')
     expect(c.chalked).toBeNull()
     expect(c.state.slate).toEqual(b.state.slate)
+  })
+
+  it('BK-70: an equality written the same both sides (2/3 = 2/3) is not chalked or taught', () => {
+    const v = visitOn(startAtLevel(freshState(), 5, D1), D1)
+    const start = startRound(v.state, v.visit, seq(0.9, 0.9, 0)) // 2/3 cup, third + eighth
+    expect(start.round.amount).toEqual({ n: 2, d: 3 })
+    let board = pickMeasure(start.board, 'third').board
+    board = commit(tapSource(tapSource(board).board).board)
+    const end = finishRound(start.state, start.visit, board)
+    expect(end.result.proper).toBe(true)
+    expect(end.chalked).toBeNull()
+    expect(end.slateTeaching).toBeNull()
+    expect(end.state.slate).toEqual([])
+    expect(end.starsEarned).toEqual([1]) // still a proper result
+  })
+
+  it('BK-62: the egg slate line', () => {
+    const v = visitOn(startAtLevel(freshState(), 3, D1), D1)
+    const a = play(v.state, v.visit, 'proper', seq(0.7))
+    expect(a.chalked?.right).toEqual({ n: 9, d: 12 })
+    expect(a.slateTeaching).toBe(
+      'Nine twelfths is the same number of eggs as three quarters. Same eggs, counted in twelfths.',
+    )
   })
 
   it('a hinted proper result is chalked too', () => {

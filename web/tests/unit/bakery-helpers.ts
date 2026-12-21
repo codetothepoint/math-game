@@ -3,6 +3,7 @@ import {
   commit,
   exactCount,
   finishRound,
+  markTaught,
   pickMeasure,
   seededRandom,
   startRound,
@@ -31,14 +32,21 @@ export function fill(board: Board, count: number): Board {
   return b
 }
 
-/** Play one round to its result: an exact count, or one over it. */
+/** BK-64: the opening said in full, so every teaching flag it carries is stored. */
+export function heard(start: RoundStart): RoundStart {
+  let state = start.state
+  for (const t of start.opening.teaching) state = markTaught(state, t.key)
+  return { ...start, state }
+}
+
+/** Play one round to its result: an exact count, or one over it; the opening is heard in full. */
 export function play(
   state: BakeryState,
   visit: Visit,
   how: Play,
   random: RandomSource = seededRandom(7),
 ): Played {
-  const start = startRound(state, visit, random)
+  const start = heard(startRound(state, visit, random))
   let board = start.board
   if (how.startsWith('hint')) {
     if (board.hint !== 'offered') throw new Error('no hint offered')

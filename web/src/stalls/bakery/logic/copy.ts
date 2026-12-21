@@ -184,21 +184,23 @@ export function measureTeachingLine(m: FlourMeasureId): string {
 }
 
 /**
- * BK-62, the slate, on the first proper result.
- * QUESTION: BK-62 writes "{left} is the same amount of flour as {right}"; D §5's own example
- * ("Six eighths is the same amount of flour as three quarters") puts the slate's right side (the
- * count) first. Built: D's order, since the design wins over the build spec.
- * QUESTION: for eggs BK-62 says only "'eggs' for eggs"; built: "flour" becomes "eggs" in both
- * places and "scoops" stays. When the measure is the same size as the amount's parts (level 5,
- * 2/3 with the 1/3) built: "smaller".
+ * BK-62, the slate, on the first proper result: "{left} is the same amount of flour as {right}.
+ * Same flour, smaller scoops." ("bigger" where the measure is bigger than the amount's parts, as at
+ * level 4); for eggs "{left} is the same number of eggs as {right}. Same eggs, counted in
+ * twelfths." An equality whose sides are written the same is never chalked (BK-70), so never
+ * taught.
+ * QUESTION: BK-62 writes "{left} ... {right}"; D §5's own example ("Six eighths is the same amount
+ * of flour as three quarters") puts the slate's right side (the count) first. Built: D's order,
+ * since the design wins over the build spec (§14), for eggs as for flour.
  */
 export function slateTeachingLine(line: SlateLine): string {
-  const stuff = line.unit === 'dozen' ? 'eggs' : 'flour'
+  const first = capitalize(readBare(line.right, line.unit))
+  const second = readBare(line.left, line.unit)
+  if (line.unit === 'dozen') {
+    return `${first} is the same number of eggs as ${second}. Same eggs, counted in twelfths.`
+  }
   const size = line.right.d < line.left.d ? 'bigger' : 'smaller'
-  return (
-    `${capitalize(readBare(line.right, line.unit))} is the same amount of ${stuff} as ` +
-    `${readBare(line.left, line.unit)}. Same ${stuff}, ${size} scoops.`
-  )
+  return `${first} is the same amount of flour as ${second}. Same flour, ${size} scoops.`
 }
 
 /** BK-62, the first egg round. */
@@ -216,15 +218,14 @@ export function oldCardTeachingLine(round: Round): string {
   )
 }
 
-/**
- * BK-43: Ada's line for a band (D §7). A proper result has two lines in D §7; `variant` picks one.
- * QUESTION: D §7 gives no egg line for a proper cake; built: the loaf lines (they name a loaf and
- * bread).
- */
+/** BK-43: Ada's line for a proper loaf (D §7: two lines, one picked at random). */
 export const PROPER_LINES = [
   "That's a proper loaf.",
   "Listen to it crackle. That's bread done right.",
 ] as const
+
+/** BK-43: a proper cake, which D §7 gives no line for (build choice), picked at random. */
+export const PROPER_CAKE_LINES = ["That's a proper cake.", 'That cake rose just right.'] as const
 
 const FLOUR_MISS_LINES: Readonly<Record<Exclude<Band, 'proper'>, string>> = {
   flat: 'Not yet. A touch wet. Look at the glass jug.',
@@ -241,7 +242,10 @@ const EGG_MISS_LINES: Readonly<Record<Exclude<Band, 'proper'>, string>> = {
 }
 
 export function resultLine(band: Band, unit: Unit, variant = 0): string {
-  if (band === 'proper') return PROPER_LINES[variant % PROPER_LINES.length] ?? PROPER_LINES[0]
+  if (band === 'proper') {
+    const lines = unit === 'dozen' ? PROPER_CAKE_LINES : PROPER_LINES
+    return lines[variant % lines.length] ?? lines[0]
+  }
   return (unit === 'dozen' ? EGG_MISS_LINES : FLOUR_MISS_LINES)[band]
 }
 

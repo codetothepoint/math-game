@@ -50,7 +50,10 @@ describe('storage (BK-90, BK-91)', () => {
       'not json',
       '[]',
       'null',
-      JSON.stringify({ ...good, v: 2 }),
+      JSON.stringify({ ...good, v: STATE_VERSION + 1 }),
+      JSON.stringify({ ...good, v: 0 }),
+      JSON.stringify({ ...good, visited: 'yes' }),
+      JSON.stringify({ ...good, visited: undefined }),
       JSON.stringify({ ...good, v: undefined }),
       JSON.stringify({ ...good, level: 6 }),
       JSON.stringify({ ...good, level: 0 }),
@@ -69,6 +72,22 @@ describe('storage (BK-90, BK-91)', () => {
       }),
     ]
     for (const text of bad) expect(deserializeState(text), String(text)).toEqual(freshState())
+  })
+
+  it('keeps whether a visit was ever started (BK-62), and reads a version 1 state', () => {
+    const v = startVisit(freshState(), '2026-12-21')
+    expect(v.state.visited).toBe(true)
+    expect(deserializeState(serializeState(v.state)).visited).toBe(true)
+    expect(deserializeState(serializeState(freshState())).visited).toBe(false)
+    // Version 1 had no `visited`: a stored last-visit day means a visit was made.
+    const v2 = JSON.parse(serializeState(v.state)) as Record<string, unknown>
+    const { visited: _drop, ...rest } = v2
+    void _drop
+    const back = deserializeState(JSON.stringify({ ...rest, v: 1 }))
+    expect(back).toEqual(v.state)
+    const never = deserializeState(JSON.stringify({ ...rest, v: 1, lastVisitDay: null }))
+    expect(never.visited).toBe(false)
+    expect(STATE_VERSION).toBe(2)
   })
 
   it('sound is on unless stored off (BK-102)', () => {

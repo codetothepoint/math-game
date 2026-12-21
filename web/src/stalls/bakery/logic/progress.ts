@@ -15,11 +15,11 @@ import {
 import { drawRound, type FlourMeasureId, type Level, type PoolRound, type Round } from './pool.ts'
 import type { RandomSource } from './random.ts'
 import { bake, type BakeResult } from './result.ts'
-import { chalk, slateLine, type SlateLine } from './slate.ts'
+import { chalk, chalkable, slateLine, type SlateLine } from './slate.ts'
 
 export type Stars = 0 | 1 | 2 | 3
 
-/** BK-62: each teaching line is said once ever. */
+/** BK-62: each teaching line is said once ever. BK-64: a flag is set once its line was said in full. */
 export interface Taught {
   readonly card: boolean
   readonly measures: Readonly<Record<FlourMeasureId, boolean>>
@@ -41,8 +41,13 @@ export interface BakeryState {
   readonly run: number
   readonly stars: Stars
   readonly reachedLevel4: boolean
-  /** The last visit's calendar day, "YYYY-MM-DD", or null before the first visit. */
+  /**
+   * The last visit's calendar day, "YYYY-MM-DD", or null before the first visit. It only ever
+   * moves forward (BK-81).
+   */
   readonly lastVisitDay: string | null
+  /** BK-62: a visit has been started before, so this one is not the player's first. */
+  readonly visited: boolean
   readonly slate: readonly SlateLine[]
   readonly taught: Taught
 }
@@ -52,6 +57,8 @@ export interface Visit {
   readonly day: string
   /** On a later calendar day than the last visit. */
   readonly laterDay: boolean
+  /** BK-62: the player's first visit ever (the card's drawing shows on every round). */
+  readonly first: boolean
   /**
    * What the first three rounds decide (BK-84, BK-85): 'earn' ★★★, 'keep' ★★★, or nothing.
    * QUESTION: ★★★ "needs ★★ and that the player has ever reached level 4"; built: both must hold
@@ -84,6 +91,7 @@ export function freshState(): BakeryState {
     stars: 0,
     reachedLevel4: false,
     lastVisitDay: null,
+    visited: false,
     slate: Object.freeze([]),
     taught: FRESH_TAUGHT,
   })
@@ -123,17 +131,23 @@ export interface VisitStart {
 
 /**
  * BK-81: a visit starts each time the game is opened. On a later calendar day than the last
- * visit the level starts one below where it was left (never below 1), and the first three rounds
- * decide ★★★ (BK-84, BK-85).
+ * visit the level starts one below where it was left (never below 1) and the climb and fall
+ * counts start over, and the first three rounds decide ★★★ (BK-84, BK-85). The stored last-visit
+ * day only moves forward: an earlier date (a clock change, travel) is the same day and leaves it.
  */
 export function startVisit(state: BakeryState, day: string): VisitStart {
   checkDay(day)
-  const laterDay = state.lastVisitDay !== null && day > state.lastVisitDay
-  let s: BakeryState = { ...state, lastVisitDay: day }
+  const last = state.lastVisitDay
+  const laterDay = last !== null && day > last
+  const lastVisitDay = last === null || day > last ? day : last
+  let s: BakeryState = { ...state, lastVisitDay, visited: true }
   let levelDropped = false
-  if (laterDay && s.level > 1) {
-    s = setLevel(s, clampLevel(s.level - 1))
-    levelDropped = true
+  if (laterDay) {
+    if (s.level > 1) {
+      s = setLevel(s, clampLevel(s.level - 1))
+      levelDropped = true
+    }
+    s = { ...s, climb: 0, fall: 0 }
   }
   let firstThreeDecide: Visit['firstThreeDecide'] = null
   if (laterDay && s.stars === 3) firstThreeDecide = 'keep'
@@ -141,6 +155,7 @@ export function startVisit(state: BakeryState, day: string): VisitStart {
   const visit: Visit = Object.freeze({
     day,
     laterDay,
+    first: !state.visited,
     firstThreeDecide,
     firstRounds: Object.freeze([]),
     roundsStarted: 0,
@@ -149,15 +164,52 @@ export function startVisit(state: BakeryState, day: string): VisitStart {
   return { state: Object.freeze(s), visit, levelDropped }
 }
 
+/** BK-62: which teaching line; a flour measure's line is keyed by the measure. */
+export type TeachKey = 'card' | 'egg' | 'oldCard' | 'slate' | FlourMeasureId
+
+/** A teaching line and the flag it sets once said in full (BK-64). */
+export interface TeachingLine {
+  readonly text: string
+  readonly key: TeachKey
+}
+
+export function isTaught(t: Taught, key: TeachKey): boolean {
+  switch (key) {
+    case 'card':
+    case 'egg':
+    case 'oldCard':
+    case 'slate':
+      return t[key]
+    default:
+      return t.measures[key]
+  }
+}
+
+/** BK-64: store a teaching flag once its line has been said in full. */
+export function markTaught(state: BakeryState, key: TeachKey): BakeryState {
+  if (isTaught(state.taught, key)) return state
+  const t = state.taught
+  const taught: Taught =
+    key === 'card' || key === 'egg' || key === 'oldCard' || key === 'slate'
+      ? Object.freeze({ ...t, [key]: true })
+      : Object.freeze({ ...t, measures: Object.freeze({ ...t.measures, [key]: true }) })
+  return Object.freeze({ ...state, taught })
+}
+
 /** What Ada says as a round opens, and what the card shows. */
 export interface RoundOpening {
-  /** BK-62: teaching lines due this round, said before the job line. */
-  readonly teaching: readonly string[]
+  /** BK-62: teaching lines due this round, said before the job line; none is marked yet (BK-64). */
+  readonly teaching: readonly TeachingLine[]
   /** BK-60. */
   readonly job: string
   /** BK-87: the hint offer, or null. */
   readonly hintOffer: string | null
-  /** BK-62: the card's drawing shows while the card's line is taught: a cup, or a bar for a dozen. */
+  /**
+   * BK-62: the card's drawing shows on every round of the player's first visit: a cup, or a bar
+   * for a dozen. After that only a tap on the card's fraction brings it back.
+   * QUESTION: a whole amount (1 cup) has no parts to draw; built: the drawing (and the tap's)
+   * only for an amount written as a fraction (denominator above 1), like the card's line.
+   */
   readonly cardDrawing: 'cup' | 'bar' | null
   /** Everything above in the order Ada says it. */
   readonly lines: readonly string[]
@@ -177,8 +229,9 @@ export function hintDue(state: BakeryState): boolean {
 }
 
 /**
- * Draw the next round at the current level (BK-23), and work out its opening lines, marking the
- * teaching lines said (BK-62).
+ * Draw the next round at the current level (BK-23), and work out its opening lines (BK-60,
+ * BK-62). Teaching flags are not set here: each is set by `markTaught` once its line has been
+ * said in full (BK-64), so a line cut short is taught again.
  * QUESTION: when several teaching lines fall on one round (possible from the builder), built
  * order: the egg line, the old-card line, the card line, then each new measure in tray order.
  * QUESTION: "each measure, the first time it is in play" at level 5, built: every untaught
@@ -189,50 +242,35 @@ export function hintDue(state: BakeryState): boolean {
 export function startRound(state: BakeryState, visit: Visit, random: RandomSource): RoundStart {
   const round = drawRound(state.level, visit.previous, random)
   const t = state.taught
-  const teaching: string[] = []
-  let card = t.card
-  let egg = t.egg
-  let oldCard = t.oldCard
-  const measures = { ...t.measures }
-  let cardDrawing: RoundOpening['cardDrawing'] = null
-  if (round.unit === 'dozen' && !egg) {
-    teaching.push(eggTeachingLine(round.amount))
-    egg = true
+  const teaching: TeachingLine[] = []
+  if (round.unit === 'dozen' && !t.egg) {
+    teaching.push({ text: eggTeachingLine(round.amount), key: 'egg' })
   }
-  if (round.level === 4 && !oldCard) {
-    teaching.push(oldCardTeachingLine(round))
-    oldCard = true
+  if (round.level === 4 && !t.oldCard) {
+    teaching.push({ text: oldCardTeachingLine(round), key: 'oldCard' })
   }
-  if (round.amount.d > 1 && !card) {
-    teaching.push(cardTeachingLine(round.amount, round.unit))
-    card = true
-    cardDrawing = round.unit === 'dozen' ? 'bar' : 'cup'
+  if (round.amount.d > 1 && !t.card) {
+    teaching.push({ text: cardTeachingLine(round.amount, round.unit), key: 'card' })
   }
   for (const m of round.measures) {
-    if (m !== 'egg' && !measures[m]) {
-      teaching.push(measureTeachingLine(m))
-      measures[m] = true
+    if (m !== 'egg' && !t.measures[m]) {
+      teaching.push({ text: measureTeachingLine(m), key: m })
     }
   }
+  const cardDrawing: RoundOpening['cardDrawing'] =
+    visit.first && round.amount.d > 1 ? (round.unit === 'dozen' ? 'bar' : 'cup') : null
   const job = jobLine(round, visit.roundsStarted === 0)
   const offered = hintDue(state)
   const hintOffer = offered ? HINT_OFFER : null
   const opening: RoundOpening = Object.freeze({
-    teaching: Object.freeze(teaching),
+    teaching: Object.freeze(teaching.map((l) => Object.freeze(l))),
     job,
     hintOffer,
     cardDrawing,
-    lines: Object.freeze([...teaching, job, ...(hintOffer ? [hintOffer] : [])]),
-  })
-  const taught: Taught = Object.freeze({
-    ...t,
-    card,
-    egg,
-    oldCard,
-    measures: Object.freeze(measures),
+    lines: Object.freeze([...teaching.map((l) => l.text), job, ...(hintOffer ? [hintOffer] : [])]),
   })
   return {
-    state: Object.freeze({ ...state, taught }),
+    state,
     visit: Object.freeze({ ...visit, roundsStarted: visit.roundsStarted + 1, previous: round }),
     round,
     board: newBoard(round, offered),
@@ -254,7 +292,10 @@ export interface RoundEnd {
   readonly levelChange: -1 | 0 | 1
   /** BK-52: the line chalked on a proper result, or null. */
   readonly chalked: SlateLine | null
-  /** BK-62: the slate's teaching line, on the first proper result ever. */
+  /**
+   * BK-62: the slate's teaching line, on a chalked proper result while the slate is untaught;
+   * `markTaught(state, 'slate')` once it has been said in full (BK-64).
+   */
   readonly slateTeaching: string | null
 }
 
@@ -329,16 +370,14 @@ export function finishRound(
     }
   }
 
-  // BK-52, BK-70: a proper result chalks its equality; BK-62 teaches the slate once.
+  // BK-52, BK-70: a proper result chalks its equality, unless its sides are written the same;
+  // BK-62 teaches the slate with the first line chalked.
   let chalked: SlateLine | null = null
   let slateTeaching: string | null = null
-  if (proper) {
+  if (proper && chalkable(round.amount, result.putIn)) {
     chalked = slateLine(round.amount, result.putIn, round.unit)
     s = { ...s, slate: chalk(s.slate, chalked) }
-    if (!s.taught.slate) {
-      slateTeaching = slateTeachingLine(chalked)
-      s = { ...s, taught: Object.freeze({ ...s.taught, slate: true }) }
-    }
+    if (!s.taught.slate) slateTeaching = slateTeachingLine(chalked)
   }
 
   return {
@@ -356,8 +395,8 @@ export function finishRound(
 
 /**
  * BK-92 builder: start at a chosen level. The climb and fall start over.
- * QUESTION: built: the last visit's day becomes `day`, so opening the game the same day does not
- * drop the chosen level (BK-81) and acceptance step 6 (start at level 5) holds; and a chosen
+ * QUESTION: built: the last visit's day moves forward to `day`, so opening the game the same day
+ * does not drop the chosen level (BK-81) and acceptance step 6 (start at level 5) holds; and a chosen
  * level of 4 or 5 counts as having reached level 4 (BK-84). Neither is in the spec.
  */
 export function startAtLevel(state: BakeryState, level: number, day: string): BakeryState {
@@ -370,7 +409,7 @@ export function startAtLevel(state: BakeryState, level: number, day: string): Ba
     climb: 0,
     fall: 0,
     reachedLevel4: s.reachedLevel4 || level >= 4,
-    lastVisitDay: day,
+    lastVisitDay: s.lastVisitDay === null || day > s.lastVisitDay ? day : s.lastVisitDay,
   })
 }
 

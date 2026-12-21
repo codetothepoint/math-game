@@ -91,6 +91,14 @@ describe('lines and sprites (BK-41 to BK-44)', () => {
     ])
   })
 
+  it('BK-43: a proper cake says one of the two cake lines, picked at random', () => {
+    const random = seededRandom(4)
+    const lines = new Set<string>()
+    for (let i = 0; i < 50; i++) lines.add(bake(pool(3, 1), 'egg', 6, random).line)
+    expect([...lines].sort()).toEqual(['That cake rose just right.', "That's a proper cake."])
+    expect(bake(pool(3, 1), 'egg', 6).line).toBe("That's a proper cake.")
+  })
+
   it('BK-42/BK-43: eggs bake a cake; slight misses show the proper cake in motion', () => {
     const r = pool(3, 1) // 1/2 dozen: 6 eggs
     expect(bake(r, 'egg', 6)).toMatchObject({ band: 'proper', sprite: 'cake-proper', motion: null })

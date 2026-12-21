@@ -1,6 +1,8 @@
 // specs/stalls/w04-bakery.md §15 (BK-90 to BK-92) and specs/platform/web/README.md "Hosting and
 // origin": the stall's state and the sound setting, as strings for the platform to keep. Every
-// stored name starts with `mg-`. An unreadable or unknown version starts fresh (BK-91).
+// stored name starts with `mg-`. An unreadable or unknown version starts fresh (BK-91). Version 2
+// added `visited` (BK-62's first visit); a version 1 state is read with `visited` taken from
+// whether it has a last-visit day.
 import { frac, equals, type Fraction } from './fraction.ts'
 import { FLOUR_MEASURES, type Level, type Unit } from './pool.ts'
 import { freshState, isDay, type BakeryState, type Stars, type Taught } from './progress.ts'
@@ -8,10 +10,10 @@ import { SLATE_LINES, slateLine, type SlateLine } from './slate.ts'
 
 export const STALL_STORAGE_KEY = 'mg-stall-w04-bakery'
 export const SOUND_STORAGE_KEY = 'mg-sound'
-export const STATE_VERSION = 1
+export const STATE_VERSION = 2
 
-interface StoredV1 {
-  v: 1
+interface StoredV2 {
+  v: 2
   level: number
   climb: number
   fall: number
@@ -20,6 +22,7 @@ interface StoredV1 {
   stars: number
   reachedLevel4: boolean
   lastVisitDay: string | null
+  visited: boolean
   slate: { left: [number, number]; right: [number, number]; unit: Unit }[]
   taught: {
     card: boolean
@@ -31,7 +34,7 @@ interface StoredV1 {
 }
 
 export function serializeState(state: BakeryState): string {
-  const stored: StoredV1 = {
+  const stored: StoredV2 = {
     v: STATE_VERSION,
     level: state.level,
     climb: state.climb,
@@ -41,6 +44,7 @@ export function serializeState(state: BakeryState): string {
     stars: state.stars,
     reachedLevel4: state.reachedLevel4,
     lastVisitDay: state.lastVisitDay,
+    visited: state.visited,
     slate: state.slate.map((l) => ({
       left: [l.left.n, l.left.d],
       right: [l.right.n, l.right.d],
@@ -88,7 +92,7 @@ function line(x: unknown): SlateLine {
 
 function parse(text: string): BakeryState {
   const x: unknown = JSON.parse(text)
-  if (!isObject(x) || x['v'] !== STATE_VERSION) throw new Error('unknown version')
+  if (!isObject(x) || (x['v'] !== STATE_VERSION && x['v'] !== 1)) throw new Error('unknown version')
   const level = count(x['level'])
   if (level < 1 || level > 5) throw new Error('bad level')
   const stars = count(x['stars'])
@@ -121,6 +125,7 @@ function parse(text: string): BakeryState {
     stars: stars as Stars,
     reachedLevel4: bool(x['reachedLevel4']),
     lastVisitDay,
+    visited: x['v'] === 1 ? lastVisitDay !== null : bool(x['visited']),
     slate: Object.freeze(slateIn.map(line)),
     taught,
   })

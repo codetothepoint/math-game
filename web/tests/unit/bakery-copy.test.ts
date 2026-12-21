@@ -35,6 +35,15 @@ describe('BK-63: every string the stall can show', () => {
     expect(strings).toContain("That's all the jug holds.")
     expect(strings).toContain('Not yet. Too many eggs. Look at the tray.')
     expect(strings).toContain('A cake next. Five sixths of a dozen eggs.')
+    expect(strings).toContain("That's a proper cake.") // BK-43
+    expect(strings).toContain('That cake rose just right.')
+    expect(strings).toContain(
+      'Six twelfths is the same number of eggs as a half. Same eggs, counted in twelfths.',
+    )
+    // BK-70: 2/3 = 2/3 is never chalked, so never taught.
+    expect(strings).not.toContain(
+      'Two thirds is the same amount of flour as two thirds. Same flour, smaller scoops.',
+    )
   })
 
   it('has no exclamation mark, "wrong", "incorrect" or "try again"', () => {
@@ -141,7 +150,7 @@ describe('BK-62: teaching lines', () => {
       'Three quarters is the same amount of flour as six eighths. Same flour, bigger scoops.',
     )
     expect(slateTeachingLine(slateLine(frac(3, 4), frac(9, 12), 'dozen'))).toBe(
-      'Nine twelfths is the same amount of eggs as three quarters. Same eggs, smaller scoops.',
+      'Nine twelfths is the same number of eggs as three quarters. Same eggs, counted in twelfths.',
     )
     expect(slateTeachingLine(slateLine(frac(1), frac(2, 2), 'cup'))).toBe(
       'Two halves is the same amount of flour as one cup. Same flour, smaller scoops.',

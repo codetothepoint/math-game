@@ -21,6 +21,14 @@ export function sameLine(a: SlateLine, b: SlateLine): boolean {
   return a.unit === b.unit && sameWritten(a.left, b.left) && sameWritten(a.right, b.right)
 }
 
+/**
+ * BK-70: an equality whose two sides are written the same (level 5, 2/3 with the 1/3: "2/3 = 2/3")
+ * is not chalked and has no teaching line.
+ */
+export function chalkable(left: Fraction, right: Fraction): boolean {
+  return !sameWritten(left, right)
+}
+
 /** BK-70: chalk a line: the same line moves to the bottom; the oldest goes past four. */
 export function chalk(slate: readonly SlateLine[], line: SlateLine): readonly SlateLine[] {
   const kept = slate.filter((l) => !sameLine(l, line))
