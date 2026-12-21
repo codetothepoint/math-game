@@ -734,10 +734,31 @@ describe("the card's drawing (BK-62)", () => {
     g.stop()
   })
 
+  it('a visit that starts no round does not use up the first visit (BK-62)', () => {
+    const s = startAtLevel(freshState(), 3, '2026-12-21')
+    // Opened upright: no round starts; then left, or reloaded.
+    const upright = mount({ state: s, width: 412, height: 915 })
+    expect(upright.root.querySelectorAll('[data-testid="slot"]')).toHaveLength(0)
+    q(upright.root, 'leave').click()
+    upright.stop()
+    expect(stored().visited).toBe(false)
+    document.body.replaceChildren()
+    // Opened again: still the first visit, so the card's drawing shows.
+    const again = mount()
+    expect(drawingShown(again.root)).toBe(true)
+    expect(stored().visited).toBe(true) // its first round has started
+    again.stop()
+    document.body.replaceChildren()
+    // The visit after that is not the first.
+    const third = mount()
+    expect(drawingShown(third.root)).toBe(false)
+    third.stop()
+  })
+
   it('after the first visit only a tap on the card brings it back, for that round', async () => {
     const s = startAtLevel(freshState(), 3, '2026-12-21')
-    const v = startVisit(s, '2026-12-21') // the first visit, already made
-    const g = mount({ state: v.state })
+    const v = startVisit(s, '2026-12-21') // the first visit, already made: a round started
+    const g = mount({ state: startRound(v.state, v.visit, seededRandom(1)).state })
     expect(drawingShown(g.root)).toBe(false)
     q(g.root, 'card').click()
     expect(drawingShown(g.root)).toBe(true)

@@ -5,11 +5,13 @@ import {
   deserializeState,
   freshState,
   POOL,
+  seededRandom,
   serializeSound,
   serializeState,
   SOUND_STORAGE_KEY,
   STALL_STORAGE_KEY,
   STATE_VERSION,
+  startRound,
   startVisit,
 } from '../../src/stalls/bakery/logic/index.ts'
 import { playAll } from './bakery-helpers.ts'
@@ -86,7 +88,9 @@ describe('storage (BK-90, BK-91)', () => {
   })
 
   it('keeps whether a visit was ever started (BK-62), and reads a version 1 state', () => {
-    const v = startVisit(freshState(), '2026-12-21')
+    const opened = startVisit(freshState(), '2026-12-21')
+    expect(opened.state.visited).toBe(false) // BK-62: no round yet
+    const v = startRound(opened.state, opened.visit, seededRandom(1))
     expect(v.state.visited).toBe(true)
     expect(deserializeState(serializeState(v.state)).visited).toBe(true)
     expect(deserializeState(serializeState(freshState())).visited).toBe(false)
@@ -98,7 +102,7 @@ describe('storage (BK-90, BK-91)', () => {
     void _r
     void _c
     const back = deserializeState(JSON.stringify({ ...v1, v: 1 }))
-    expect(back).toEqual(v.state)
+    expect(back).toEqual({ ...v.state, lastRound: null }) // version 1 had no last round
     const never = deserializeState(JSON.stringify({ ...v1, v: 1, lastVisitDay: null }))
     expect(never.visited).toBe(false)
   })

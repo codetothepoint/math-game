@@ -67,7 +67,11 @@ export interface BakeryState {
    * moves forward (BK-81).
    */
   readonly lastVisitDay: string | null
-  /** BK-62: a visit has been started before, so this one is not the player's first. */
+  /**
+   * BK-62: a round has been started on an earlier visit, so this one is not the player's first.
+   * Set when a visit's first round starts, not when the game opens: a visit with no round
+   * (opened upright, left at once) does not use up the card's drawing.
+   */
   readonly visited: boolean
   readonly slate: readonly SlateLine[]
   readonly taught: Taught
@@ -82,7 +86,10 @@ export interface Visit {
   readonly day: string
   /** On a later calendar day than the last visit. */
   readonly laterDay: boolean
-  /** BK-62: the player's first visit ever (the card's drawing shows on every round). */
+  /**
+   * BK-62: the player's first visit ever (the card's drawing shows on every round): no earlier
+   * visit started a round.
+   */
   readonly first: boolean
   readonly roundsStarted: number
 }
@@ -159,7 +166,7 @@ export function startVisit(state: BakeryState, day: string): VisitStart {
   const last = state.lastVisitDay
   const laterDay = last !== null && day > last
   const lastVisitDay = last === null || day > last ? day : last
-  let s: BakeryState = { ...state, lastVisitDay, visited: true }
+  let s: BakeryState = { ...state, lastVisitDay }
   let levelDropped = false
   if (laterDay) {
     if (s.level > 1) {
@@ -312,7 +319,11 @@ export function startRound(state: BakeryState, visit: Visit, random: RandomSourc
   const { batch: _batch, ...last } = round
   void _batch
   return {
-    state: Object.freeze({ ...state, lastRound: Object.freeze(last) }),
+    // BK-62: the visit counts once its first round has started.
+    // QUESTION: the scene starts a visit's first round as soon as the window is sideways, so
+    // opening in landscape and leaving at once does count as the first visit; only a visit that
+    // never reached a round (held upright throughout) does not.
+    state: Object.freeze({ ...state, lastRound: Object.freeze(last), visited: true }),
     visit: Object.freeze({ ...visit, roundsStarted: visit.roundsStarted + 1 }),
     round,
     board: newBoard(round, offered),

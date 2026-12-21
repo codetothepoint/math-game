@@ -449,7 +449,10 @@ describe('opening a round (BK-60, BK-62)', () => {
   })
 
   it("BK-62: the card's drawing shows on every round of the first visit, then folds away", () => {
-    const first = visitOn(freshState(), D1)
+    // A visit with no round (opened upright, left at once) does not use up the first visit.
+    const empty = visitOn(freshState(), D1)
+    expect(empty.state.visited).toBe(false)
+    const first = visitOn(deserializeState(serializeState(empty.state)), D1)
     expect(first.visit.first).toBe(true)
     const r = heard(startRound(first.state, first.visit, seq(0.5, 0.9))) // 1/2 cup
     expect(r.round.amount).toEqual({ n: 1, d: 2 })
