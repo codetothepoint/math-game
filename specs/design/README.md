@@ -4,7 +4,7 @@ Status: **proposal** — Dec 20, 2026. Paper designs for one stall at a time, ma
 
 These files sit beside the rules, not inside them:
 - `specs/towns-and-stalls.md` says how every stall plays (the loop, rounds, stars as a meter).
-- `specs/art-direction.md` (on its way in a separate PR) says what every world and town must look like (unique, consistent, no magic, no single genre).
+- `specs/art-direction.md` says what every world and town must look like and who is in it (unique, consistent, no magic, no single genre, varied casting).
 - This folder applies those rules to a real place: what one world, one town and one stall actually look, sound and play like.
 
 ```
@@ -26,8 +26,8 @@ specs/design/
       oven-results.svg
 ```
 
-## Casting (owner's rule, Dec 21, 2026)
-Keepers and workers across the universe show varied, unexpected representation. In the owner's words: "I really want to ensure there is unexpected representation of characters... I don't just want a bunch of White dudes as the shop keepers. I want to see woman running factory floors, people's of color owning businesses, different people working together, etc." Every stall's keeper brief states who the keeper is, and a world's set of keepers is checked as a whole so no one kind of person dominates. This belongs in `specs/art-direction.md` once that file is on main.
+## Casting (owner's rule, Dec 20, 2026)
+The owner's casting rule is now `specs/art-direction.md` AD-08: varied, unexpected representation across keepers and workers, stated in every keeper brief and checked across each world's set of keepers.
 
 ## How a paper design is used
 1. The owner reviews the outline, palette and sketches and answers the open choices.
