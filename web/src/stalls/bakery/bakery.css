@@ -359,6 +359,13 @@
   line-height: 1;
 }
 
+/* BK-77: where the paper is too small for a 14 dp fraction, the face carries its own backing. */
+.bk-card-face-grown {
+  border-radius: 3px;
+  background: #f1e4c4;
+  box-shadow: 0 0 0 1px rgb(43 26 16 / 45%);
+}
+
 .bk-unit {
   font-size: 0.72em;
   font-weight: 600;

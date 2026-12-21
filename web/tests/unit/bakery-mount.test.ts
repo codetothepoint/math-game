@@ -149,6 +149,7 @@ function mount(
     height?: number
     reduced?: boolean
     speakMs?: (line: string) => number
+    dpr?: number
   } = {},
 ): Game {
   if (opts.state) localStorage.setItem(STALL_STORAGE_KEY, serializeState(opts.state))
@@ -156,7 +157,7 @@ function mount(
   document.body.append(root)
   const sounds = fakeSounds()
   const speaker = fakeSpeaker(opts.speakMs)
-  const win = fakeWin(opts.width ?? 927, opts.height ?? 400)
+  const win = fakeWin(opts.width ?? 927, opts.height ?? 400, opts.dpr)
   const game: Game = { root, stop: () => undefined, sounds, speaker, win, leaves: 0 }
   const deps: BakeryDeps = {
     win,
@@ -572,6 +573,20 @@ describe('the Bakery mounted (BK-01, §4)', () => {
       [...(corner?.children ?? [])].map((e) => e.getAttribute('data-testid') ?? e.className),
     ).toEqual(['menu', 'leave', 'sound', 'bk-stars'])
     g.stop()
+  })
+
+  it("BK-77: the recipe card's fraction is at least 14 dp, folded at 2.55 and at 2.8", () => {
+    for (const [w, h, dpr] of [
+      [927, 400, 2.55],
+      [2364 / 2.8, 1080 / 2.8 - 24, 2.8],
+      [923, 867, 373 / 160],
+    ] as const) {
+      const g = mount({ width: w, height: h, dpr })
+      const face = g.root.querySelector<HTMLElement>('.bk-card-face')
+      expect(parseFloat(face?.style.fontSize ?? '0'), String(dpr)).toBeGreaterThanOrEqual(14)
+      g.stop()
+      document.body.replaceChildren()
+    }
   })
 
   it('BK-77: measures carry a 14 dp stamp; the tin cups scale 100, 85, 70 and the scoop 100', () => {

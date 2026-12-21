@@ -4,6 +4,10 @@ import { describe, expect, it } from 'vitest'
 import {
   actionsBox,
   bars,
+  CARD_FACE_H_EM,
+  CARD_FACE_W_EM,
+  CARD_MIN_DP,
+  cardFace,
   captionBox,
   CHALK_LINE_EM,
   CHALK_MIN_DP,
@@ -366,6 +370,36 @@ describe('BK-73: the slate on the part of the chalkboard in view', () => {
     const t = slateText(l, CHALK)
     expect(t.fontDp).toBeGreaterThanOrEqual(CHALK_MIN_DP)
     expect(t.lines * t.fontDp * CHALK_LINE_EM).toBeLessThanOrEqual(t.rect.h + 1e-9)
+  })
+})
+
+describe("BK-77: the recipe card's fraction", () => {
+  // target-screens.md: a larger display size raises the folded Fold's device pixel ratio; at 2.8
+  // the same 2364 × 1080 screen is fewer, larger dp (and the card's paper fewer dp).
+  const FOLD_28 = shape(2364 / 2.8, 1080 / 2.8 - 24, 2.8)
+
+  it('is at least 14 dp on every target screen, the folded Fold at 2.8 included', () => {
+    const all: [string, WindowShape][] = [...Object.entries(TARGETS), ['folded at 2.8', FOLD_28]]
+    for (const [name, s] of all) {
+      const l = layoutFor(s)
+      const f = cardFace(l, CARD_PAPER)
+      const paper = rectToScreen(l, CARD_PAPER)
+      expect(f.fontDp, name).toBeGreaterThanOrEqual(CARD_MIN_DP)
+      // The backing holds the face at that size, and never shrinks below the paper.
+      expect(f.rect.w, name).toBeGreaterThanOrEqual(f.fontDp * CARD_FACE_W_EM - 1e-9)
+      expect(f.rect.h, name).toBeGreaterThanOrEqual(f.fontDp * CARD_FACE_H_EM - 1e-9)
+      expect(f.rect.x, name).toBeLessThanOrEqual(paper.x + 1e-9)
+      expect(f.rect.y, name).toBeLessThanOrEqual(paper.y + 1e-9)
+      expect(f.rect.x + f.rect.w, name).toBeGreaterThanOrEqual(paper.x + paper.w - 1e-9)
+      expect(f.rect.y + f.rect.h, name).toBeGreaterThanOrEqual(paper.y + paper.h - 1e-9)
+      // Centred on the paper.
+      expect(f.rect.x + f.rect.w / 2, name).toBeCloseTo(paper.x + paper.w / 2, 6)
+      expect(f.rect.y + f.rect.h / 2, name).toBeCloseTo(paper.y + paper.h / 2, 6)
+    }
+    // On the folded Fold at 2.8 the paper alone is too small for 14 dp: the backing grows.
+    const tight = layoutFor(FOLD_28)
+    expect(rectToScreen(tight, CARD_PAPER).h * 0.34).toBeLessThan(CARD_MIN_DP)
+    expect(cardFace(tight, CARD_PAPER).grown).toBe(true)
   })
 })
 

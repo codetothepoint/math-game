@@ -3,10 +3,10 @@
 // areas of at least 48 dp (CV-05).
 import { el } from '../../dom.ts'
 import {
+  cardFace,
   CHALK_LINE_EM,
   CHALK_MAX_LINES,
   hitArea,
-  rectToScreen,
   slateText,
   type Layout,
   type Rect,
@@ -31,7 +31,6 @@ export function createCard(onTap: () => void): CardOverlay {
   button.addEventListener('click', onTap)
   const drawing = el('div', { class: 'bk-card-drawing-box', 'aria-hidden': 'true' })
   drawing.hidden = true
-  let paper: Rect = { x: 0, y: 0, w: 0, h: 0 }
   return {
     el: button,
     drawing,
@@ -44,19 +43,22 @@ export function createCard(onTap: () => void): CardOverlay {
       drawing.hidden = !on
     },
     place(l) {
-      paper = rectToScreen(l, CARD_PAPER)
-      const hit = hitArea(paper)
+      // BK-77: the fraction at least 14 dp; its backing grows past the paper where needed.
+      const f = cardFace(l, CARD_PAPER)
+      const r: Rect = f.rect
+      const hit = hitArea(r)
       place(button, hit)
-      // The face sits on the paper inside the larger hit area.
-      face.style.left = `${String(paper.x - hit.x)}px`
-      face.style.top = `${String(paper.y - hit.y)}px`
-      face.style.width = `${String(paper.w)}px`
-      face.style.height = `${String(paper.h)}px`
-      face.style.fontSize = `${String(Math.max(7, paper.h * 0.34))}px`
-      const size = Math.max(64, paper.w * 1.8)
+      // The face sits on the paper (or its grown backing) inside the larger hit area.
+      face.style.left = `${String(r.x - hit.x)}px`
+      face.style.top = `${String(r.y - hit.y)}px`
+      face.style.width = `${String(r.w)}px`
+      face.style.height = `${String(r.h)}px`
+      face.style.fontSize = `${String(f.fontDp)}px`
+      face.classList.toggle('bk-card-face-grown', f.grown)
+      const size = Math.max(64, r.w * 1.8)
       place(drawing, {
-        x: paper.x + paper.w / 2 - size / 2,
-        y: paper.y - size - 4,
+        x: r.x + r.w / 2 - size / 2,
+        y: r.y - size - 4,
         w: size,
         h: size,
       })

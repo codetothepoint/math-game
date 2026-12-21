@@ -330,6 +330,43 @@ export function inView(l: Layout, r: Rect): boolean {
   )
 }
 
+// ---- BK-77: the recipe card's fraction. ----
+
+/** BK-77: the recipe card's fraction is at least 14 dp (tier-adventure §3.2, ticks). */
+export const CARD_MIN_DP = 14
+/** The fraction's size as a share of the paper's height, where that is above the floor. */
+export const CARD_FONT_SHARE = 0.34
+/** The card's face (a stacked fraction and its unit, "5/6 dozen") is about this many ems. */
+export const CARD_FACE_W_EM = 3.2
+export const CARD_FACE_H_EM = 2.4
+
+export interface CardFace {
+  /** Where the face sits, in dp: the paper, or a backing grown past it around its centre. */
+  readonly rect: Rect
+  /** The fraction's size in dp, never under 14. */
+  readonly fontDp: number
+  /** The face is larger than the paper, so it carries its own backing. */
+  readonly grown: boolean
+}
+
+/**
+ * BK-77: the recipe card's fraction, set over the paper (`paper`, world pixels) at screen
+ * resolution, at least 14 dp on every screen; where the paper is too small for that, the face's
+ * backing grows past it, centred on it.
+ */
+export function cardFace(l: Layout, paper: Rect): CardFace {
+  const p = rectToScreen(l, paper)
+  const fontDp = Math.max(CARD_MIN_DP, p.h * CARD_FONT_SHARE)
+  const w = Math.max(p.w, fontDp * CARD_FACE_W_EM)
+  const h = Math.max(p.h, fontDp * CARD_FACE_H_EM)
+  const eps = 1e-9
+  return {
+    rect: { x: p.x + p.w / 2 - w / 2, y: p.y + p.h / 2 - h / 2, w, h },
+    fontDp,
+    grown: w > p.w + eps || h > p.h + eps,
+  }
+}
+
 // ---- BK-73: the slate's lines. ----
 
 /** BK-73, tier-adventure §3.2: the chalk is at least the caption size, 13 dp. */
