@@ -18,7 +18,7 @@ Why bread works for this skill: real bakers measure, real recipes fail in visibl
 ## 2. The keeper: Ada, the head baker
 Sketch: `keeper-ada.svg`.
 - **Who:** Ada runs the ovens and has been up since four. Brisk, warm, a little dry. Gives jobs, never quiz questions.
-- **Look (period, about 1900):** a Black woman with her hair in two round puffs, one of them dusted with flour (owner, Dec 21: "make Ada a Black woman and change the name to Ada. She needs two puffs in her hair with flower dusting one of the puffs"; read as flour). White cotton apron over a rolled-sleeve blouse, forearms dusted with flour, a red-striped linen towel over one shoulder. No cap, so the puffs show, and no pencil (owner, Dec 21). Sturdy, not cartoonish. Casting follows the owner's rule in `../../README.md`.
+- **Look (period, about 1900):** a Black woman with her hair in two round puffs, one of them dusted with flour (owner, Dec 21: "make Hollis a Black woman and change the name to Ada. She needs two puffs in her hair with flower dusting one of the puffs"; read as flour). White cotton apron over a rolled-sleeve blouse, forearms dusted with flour, a red-striped linen towel over one shoulder. No cap, so the puffs show, and no pencil (owner, Dec 21). Sturdy, not cartoonish. Casting follows the owner's rule in `../../README.md`.
 - **Habits that become animation:** dusts hands together (flour puff) before speaking; taps the recipe card with a floury finger; knocks on a brick loaf with two knuckles; leans on the oven peel while waiting.
 - **Voice:** short, practical, kind. No exclamation marks (`specs/mechanics/tier-adventure.md` §3.6). Every line is read aloud with captions.
 
@@ -30,7 +30,7 @@ Sketch: `bakery-room.svg`. Landscape, one screen, no scrolling. Left to right:
 | Door and window | Shop door with a brass bell; window onto the street (the striped awning is on the shop front, seen from the street, not indoors); a small cooling rack on the sill, drawn as a sprite (`bakery-art.md` §7) | Scenery; the exit is the Leave button in the interface, always live (`../../canvas.md` CV-05). The rack holds at most 3 loaves; customers outside buy them, so it never grows into a tally |
 | Back wall, left | Shelves of sacks (flour, rye, sugar) stencilled with their names; a row of hooks, bare but for the measures not in use | Scenery. The source and the measures in play are on the tray (`../../canvas.md` CV-05): the open sack and, in levels 1 to 4, only the measure in play, which is the job's premise ("all we've got is the eighth"). |
 | Back wall, centre | The chalk slate: "3/4 = 6/8" and the other equalities this player has found | Notation, kept as a reminder (TS-09) |
-| Work table (centre, the play area) | Recipe card on a spike at the left end, the mixing bowl at the right end; the front of the table is covered by the tray in play | The decision happens here. The card and the bowl are painted scenery (the card is a read-aloud object with an enlarged hit area). The sack, the measure, the board and the button are drawn on the tray in screen space so they keep their size on every screen (`../../canvas.md` CV-05) |
+| Work table (centre, the play area) | The recipe card on its spike, pinned to the wall at Ada's left; the mixing bowl at the table's back edge in front of Ada, its rim in the stage; the rest of the table is covered by the tray in play | The decision happens here. The card and the bowl are scene sprites placed in the stage (`bakery-art.md` §5, §7); the card is a read-aloud object with an enlarged hit area. The sack, the measure, the board and the button are drawn on the tray in screen space so they keep their size on every screen (`../../canvas.md` CV-05) |
 | Brick oven (right) | Brick bread oven built into the wall, arched mouth with an iron door, ember glow inside, a wooden peel leaning on it (round 1 of the art replaced the free-standing dome, which read as a pizza oven; `bakery-art.md`) | The result happens here |
 | Ada | Stands behind the table, between the board and the oven | Gives the job, reacts, teaches |
 
@@ -162,7 +162,7 @@ Short, physical and funny. Everything collapses to a simple crossfade under redu
 - Results are never colour-only: flat, domed and brick loaves differ in shape and sound.
 
 ## 12. Open choices (the owner's)
-1. **Keeper.** Ada as described, or another character (a family bakery, an apprentice the player helps)?
+1. **Keeper.** Decided by the owner, Dec 21: Ada (§2). Still open: whether a second person works in the bakery (an apprentice the player helps), in keeping with the casting rule (`../../README.md`).
 2. **Era.** The room assumes World 4 is a river valley around 1900 (`../look.md`). If the world changes, the bakery's tools change with it.
 3. **Fifths.** Leave fifths out of the Bakery (no real kitchen measure uses them), or add a level that needs them, for example butter cut from a block marked in fifths?
 4. **Two ingredients in one batch.** Dropped from the rounds above because it makes two decisions in one round (TS-10). Keep it out, or allow it as a late level?
