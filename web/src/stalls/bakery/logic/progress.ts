@@ -10,6 +10,7 @@ import {
   jobLine,
   measureTeachingLine,
   oldCardTeachingLine,
+  oldCardWhyLine,
   slateTeachingLine,
 } from './copy.ts'
 import { isWhole } from './fraction.ts'
@@ -228,7 +229,12 @@ export interface RoundOpening {
    * only a tap on the card's fraction brings it back.
    */
   readonly cardDrawing: 'cup' | 'bar' | null
-  /** Everything above in the order Ada says it. */
+  /**
+   * BK-62: on the round whose opening carries the old card's lesson, D §5's last sentence
+   * ("{amount} is {amount reduced}."), said after the result, in the why step; otherwise null.
+   */
+  readonly whyLine: string | null
+  /** Everything above but `whyLine`, in the order Ada says it. */
   readonly lines: readonly string[]
 }
 
@@ -300,6 +306,7 @@ export function startRound(state: BakeryState, visit: Visit, random: RandomSourc
     job,
     hintOffer,
     cardDrawing,
+    whyLine: teaching.some((l) => l.key === 'oldCard') ? oldCardWhyLine(round) : null,
     lines: Object.freeze([...teaching.map((l) => l.text), job, ...(hintOffer ? [hintOffer] : [])]),
   })
   const { batch: _batch, ...last } = round

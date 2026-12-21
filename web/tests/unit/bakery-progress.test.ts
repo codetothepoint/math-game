@@ -481,10 +481,16 @@ describe('opening a round (BK-60, BK-62)', () => {
     const old = visitOn(startAtLevel(e.state, 4, D1), D1)
     const o = heard(startRound(old.state, old.visit, seq(0, 0))) // 6/8 with the quarter
     expect(texts(o)).toEqual([
-      'I wrote these when the eighth was the only scoop we had, so they count in eighths. The quarter cup is back now. Six eighths is three quarters.',
+      'I wrote these when the eighth was the only scoop we had, so they count in eighths. The quarter cup is back now.',
       'This quarter cup holds one quarter. Four of them fill the cup.',
     ])
-    expect(startRound(o.state, o.visit, seq(0)).opening.teaching).toEqual([])
+    // BK-62: D §5's last sentence waits for the why step; it is not part of the opening.
+    expect(o.opening.whyLine).toBe('Six eighths is three quarters.')
+    expect(o.opening.lines).not.toContain('Six eighths is three quarters.')
+    expect(e.opening.whyLine).toBeNull()
+    const o2 = startRound(o.state, o.visit, seq(0))
+    expect(o2.opening.teaching).toEqual([])
+    expect(o2.opening.whyLine).toBeNull()
   })
 
   it('level 5 teaches every new measure on the tray (QUESTION)', () => {
@@ -528,6 +534,28 @@ describe("BK-62: no opening line states the round's exact count", () => {
       if (r.round.level !== 5) expect(said, where).not.toBe(exactCount(r.round.amount, m))
     }
   }
+
+  /** Every number a line names, as words or digits. */
+  const numbers = (text: string): number[] =>
+    [...text.toLowerCase().matchAll(/\b(\d+|[a-z]+)\b/g)]
+      .map((m) => m[1] ?? '')
+      .map((w) => (/^\d+$/.test(w) ? Number(w) : WORDS.indexOf(w)))
+      .filter((n) => n >= 0)
+
+  it("the old card's opening line names no count of the measure in play (BK-62)", () => {
+    for (const p of POOL[4]) {
+      const round = { ...p, batch: 'rolls' as const }
+      const old = teachingFor(round, FRESH_TAUGHT).find((l) => l.key === 'oldCard')
+      const where = `${String(p.amount.n)}/${String(p.amount.d)} ${p.measures.join('+')}`
+      expect(old, where).toBeDefined()
+      for (const m of p.measures) {
+        if (m === 'egg') continue
+        expect(numbers(old?.text ?? ''), `${where}: ${old?.text ?? ''}`).not.toContain(
+          exactCount(p.amount, m),
+        )
+      }
+    }
+  })
 
   it('over every pool round, nothing taught yet', () => {
     for (const level of LEVELS) {

@@ -231,6 +231,8 @@ export function mountBakery(
   let slateBefore: readonly SlateLine[] = state.slate
   let rackCount = 0
   let lastProper = false
+  /** BK-62: the old card's reduced amount, said in this round's why step (or null). */
+  let whyLine: string | null = null
   meter.set(state.stars)
 
   const save = (): void => {
@@ -471,6 +473,7 @@ export function mountBakery(
     visit = rs.visit
     save()
     board = rs.board
+    whyLine = rs.opening.whyLine
     phase = 'build'
     slateBefore = state.slate
     showSlate(state.slate, board.round.amount) // BK-71: smudge the round's amount
@@ -539,6 +542,8 @@ export function mountBakery(
         await motion.wait(250)
       }
     }
+    // BK-62: the old card's "{amount} is {amount reduced}." once the stack has landed.
+    if (whyLine) ada.say([{ text: whyLine, resume: true }])
     if (end.chalked) {
       showSlate(state.slate, null)
       slate.chalkIn()

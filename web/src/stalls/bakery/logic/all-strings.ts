@@ -15,6 +15,7 @@ import {
   measureLabel,
   measureTeachingLine,
   oldCardTeachingLine,
+  oldCardWhyLine,
   PROPER_CAKE_LINES,
   PROPER_LINES,
   readOnTap,
@@ -75,7 +76,10 @@ export function allStrings(): string[] {
       out.add(cardLabel(p.amount, p.unit))
       out.add(cardTeachingLine(p.amount, p.unit))
       if (p.unit === 'dozen') out.add(eggTeachingLine(p.amount))
-      if (level === 4) out.add(oldCardTeachingLine(round))
+      if (level === 4) {
+        out.add(oldCardTeachingLine(round))
+        out.add(oldCardWhyLine(round))
+      }
       for (const m of p.measures) {
         if (m !== 'egg' && level === 5) out.add(cantBeDoneLine(p.amount, m))
         for (let count = 1; count <= maxFill(level, m); count++) {

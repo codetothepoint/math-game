@@ -813,6 +813,25 @@ describe('the Bakery at other levels', () => {
     g.stop()
   })
 
+  it("BK-62: the old card's reduced amount is said after the result, in the why step", async () => {
+    const s = startAtLevel(freshState(), 4, '2026-12-21')
+    const start = firstStart(s)
+    const whyLine = start.opening.whyLine ?? ''
+    expect(whyLine).toMatch(/^\w+ eighths is /)
+    const g = mount({ state: s })
+    await vi.advanceTimersByTimeAsync(60000) // the opening said in full
+    expect(g.speaker.said).toEqual([...start.opening.lines])
+    expect(g.speaker.said).not.toContain(whyLine)
+    const exact = exactCount(start.round.amount, start.round.measures[0] ?? 'quarter') ?? 0
+    for (let i = 0; i < exact + 1; i++) q(g.root, 'source').click() // a miss: said all the same
+    q(g.root, 'commit').click()
+    await vi.advanceTimersByTimeAsync(20000)
+    const result = g.speaker.said.findIndex((t) => t.startsWith('Not yet'))
+    expect(result).toBeGreaterThanOrEqual(0)
+    expect(g.speaker.said.indexOf(whyLine)).toBeGreaterThan(result)
+    g.stop()
+  })
+
   it('level 3: eggs from the basket, then the egg tray in the why step (BK-30, BK-51)', async () => {
     const s = startAtLevel(freshState(), 3, '2026-12-21')
     const g = mount({ state: s })

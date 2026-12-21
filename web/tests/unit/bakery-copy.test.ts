@@ -13,6 +13,7 @@ import {
   measureName,
   measureTeachingLine,
   oldCardTeachingLine,
+  oldCardWhyLine,
   POOL,
   readAmount,
   readOnTap,
@@ -161,8 +162,10 @@ describe('BK-62: teaching lines', () => {
     )
     expect(eggTeachingLine(frac(3, 4))).toBe('A dozen is 12. Three quarters of a dozen.')
     expect(oldCardTeachingLine(round(4, 0))).toBe(
-      'I wrote these when the eighth was the only scoop we had, so they count in eighths. The quarter cup is back now. Six eighths is three quarters.',
+      'I wrote these when the eighth was the only scoop we had, so they count in eighths. The quarter cup is back now.',
     )
+    // BK-62: D §5's last sentence, said in the why step.
+    expect(oldCardWhyLine(round(4, 0))).toBe('Six eighths is three quarters.')
   })
 
   it('fills in for the round in front of the player', () => {
@@ -184,10 +187,9 @@ describe('BK-62: teaching lines', () => {
     expect(slateTeachingLine(slateLine(frac(1), frac(2, 2), 'cup'))).toBe(
       'Two halves is the same amount of flour as one cup. Same flour, smaller scoops.',
     )
-    expect(oldCardTeachingLine(round(4, 3))).toContain('Eight eighths is one cup.')
-    expect(oldCardTeachingLine(round(4, 2))).toContain(
-      'The half cup is back now. Four eighths is a half.',
-    )
+    expect(oldCardWhyLine(round(4, 3))).toBe('Eight eighths is one cup.')
+    expect(oldCardTeachingLine(round(4, 2))).toMatch(/The half cup is back now\.$/)
+    expect(oldCardWhyLine(round(4, 2))).toBe('Four eighths is a half.')
   })
 
   it("BK-44: the can't-be-done line names a cup or the scoop", () => {

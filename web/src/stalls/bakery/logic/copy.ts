@@ -258,12 +258,23 @@ export function eggTeachingLine(amount: Fraction): string {
   return `A dozen is 12. ${capitalize(readAmount(amount, 'dozen'))}.`
 }
 
-/** BK-62, the first level-4 round. */
+/**
+ * BK-62, the first level-4 round, said before the job. It names no count: the amount's reduced
+ * form ("Six eighths is three quarters") would give the count of the measure in play, so it waits
+ * for the why step (`oldCardWhyLine`).
+ */
 export function oldCardTeachingLine(round: Round): string {
   const m = measureName(flourMeasure(round.measures[0] ?? 'egg'))
   return (
     'I wrote these when the eighth was the only scoop we had, so they count in eighths. ' +
-    `The ${m} is back now. ${capitalize(readBare(round.amount, round.unit))} is ` +
+    `The ${m} is back now.`
+  )
+}
+
+/** BK-62: D §5's last sentence, said after the first level-4 round's result, in the why step. */
+export function oldCardWhyLine(round: Round): string {
+  return (
+    `${capitalize(readBare(round.amount, round.unit))} is ` +
     `${readBare(reduce(round.amount), round.unit)}.`
   )
 }
