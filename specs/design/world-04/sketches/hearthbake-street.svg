@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" font-family="Helvetica, Arial, sans-serif">
+  <!-- Hearthbake high street, late afternoon. Rough layout sketch, proposal (look.md §2, §3). Light from upper left. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#CFDDD3"/><stop offset="1" stop-color="#ECDDBA"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#sky)"/>
+  <!-- sun -->
+  <circle cx="70" cy="56" r="26" fill="#E0A33A" opacity="0.8"/>
+  <!-- far hills (palest layer) -->
+  <path d="M0 150 Q90 100 190 130 T400 120 T640 128 V180 H0 Z" fill="#5F929A" opacity="0.45"/>
+  <!-- river and steamer -->
+  <rect x="0" y="168" width="640" height="22" fill="#2E5B66"/>
+  <path d="M0 172 H640" stroke="#5F929A" stroke-width="2" stroke-dasharray="20 14"/>
+  <g transform="translate(544,146)">
+    <path d="M0 30 H90 L82 40 H8 Z" fill="#FBF6EA" stroke="#2A2320" stroke-width="2"/>
+    <rect x="14" y="18" width="56" height="12" fill="#FBF6EA" stroke="#2A2320" stroke-width="2"/>
+    <rect x="34" y="2" width="8" height="16" fill="#2A2320"/>
+    <circle cx="72" cy="31" r="9" fill="#A9482E" stroke="#2A2320" stroke-width="2"/>
+    <circle cx="44" cy="-6" r="6" fill="#CFDDD3"/><circle cx="54" cy="-12" r="5" fill="#CFDDD3"/>
+  </g>
+  <!-- building 1: bakery -->
+  <g>
+    <rect x="30" y="120" width="170" height="170" fill="#A9482E" stroke="#2A2320" stroke-width="2"/>
+    <rect x="160" y="88" width="20" height="34" fill="#A9482E" stroke="#2A2320" stroke-width="2"/>
+    <circle cx="170" cy="78" r="9" fill="#CFDDD3"/><circle cx="182" cy="66" r="8" fill="#CFDDD3"/><circle cx="196" cy="58" r="6" fill="#CFDDD3"/>
+    <rect x="45" y="128" width="140" height="22" fill="#ECDDBA" stroke="#7B5235" stroke-width="3"/>
+    <text x="115" y="144" font-size="13" font-weight="700" fill="#2A2320" text-anchor="middle">BAKERY</text>
+    <!-- awning -->
+    <path d="M40 186 H190 L180 212 H50 Z" fill="#FBF6EA" stroke="#2A2320" stroke-width="2"/>
+    <path d="M55 186 h15 l-2 26 h-12 Z M85 186 h15 l-1 26 h-14 Z M115 186 h15 v26 h-15 Z M145 186 h15 l1 26 h-14 Z M175 186 h15 l-10 26 h-2 Z" fill="#A9482E"/>
+    <!-- window, 6 panes -->
+    <rect x="50" y="218" width="80" height="58" fill="#5F929A" stroke="#7B5235" stroke-width="4"/>
+    <path d="M77 218 V276 M103 218 V276 M50 247 H130" stroke="#7B5235" stroke-width="3"/>
+    <ellipse cx="70" cy="270" rx="12" ry="6" fill="#C07633"/><ellipse cx="100" cy="270" rx="12" ry="6" fill="#C07633"/>
+    <!-- door with arch -->
+    <path d="M145 290 V238 A20 20 0 0 1 185 238 V290 Z" fill="#7B5235" stroke="#2A2320" stroke-width="2"/>
+    <circle cx="178" cy="264" r="2.5" fill="#E0A33A"/>
+  </g>
+  <!-- building 2: pie shop (Pizza Counter in world-04.yaml; rename is an open choice, look.md §7) -->
+  <g>
+    <rect x="215" y="140" width="150" height="150" fill="#CDAE7E" stroke="#2A2320" stroke-width="2"/>
+    <path d="M205 140 L290 96 L375 140 Z" fill="#2E5B66" stroke="#2A2320" stroke-width="2"/>
+    <rect x="232" y="150" width="116" height="20" fill="#ECDDBA" stroke="#7B5235" stroke-width="3"/>
+    <text x="290" y="165" font-size="12" font-weight="700" fill="#2A2320" text-anchor="middle">PIE SHOP</text>
+    <path d="M222 190 H358 L350 214 H230 Z" fill="#FBF6EA" stroke="#2A2320" stroke-width="2"/>
+    <path d="M232 190 h14 v24 h-14 Z M262 190 h14 v24 h-14 Z M292 190 h14 v24 h-14 Z M322 190 h14 v24 h-14 Z" fill="#3D5A3B"/>
+    <rect x="230" y="222" width="120" height="54" fill="#5F929A" stroke="#7B5235" stroke-width="4"/>
+    <!-- pie cut in 8 in window -->
+    <circle cx="290" cy="252" r="18" fill="#C07633" stroke="#2A2320" stroke-width="2"/>
+    <path d="M272 252 H308 M290 234 V270 M277 239 L303 265 M303 239 L277 265" stroke="#2A2320" stroke-width="1.5"/>
+  </g>
+  <!-- building 3: produce scale, timber -->
+  <g>
+    <rect x="380" y="150" width="140" height="140" fill="#7B5235" stroke="#2A2320" stroke-width="2"/>
+    <rect x="392" y="160" width="116" height="20" fill="#ECDDBA" stroke="#2A2320" stroke-width="2"/>
+    <text x="450" y="175" font-size="12" font-weight="700" fill="#2A2320" text-anchor="middle">PRODUCE</text>
+    <rect x="395" y="200" width="110" height="50" fill="#5F929A" stroke="#2A2320" stroke-width="2"/>
+    <path d="M450 200 V250 M395 225 H505" stroke="#2A2320" stroke-width="2"/>
+    <rect x="395" y="258" width="110" height="24" fill="#CDAE7E" stroke="#2A2320" stroke-width="2"/>
+    <circle cx="410" cy="258" r="7" fill="#8CA25E"/><circle cx="426" cy="257" r="7" fill="#A9482E"/><circle cx="442" cy="258" r="7" fill="#8CA25E"/><circle cx="470" cy="258" r="7" fill="#E0A33A"/>
+  </g>
+  <!-- lamp post -->
+  <rect x="530" y="200" width="5" height="90" fill="#2A2320"/><path d="M522 200 h21 l-4 -14 h-13 Z" fill="#E0A33A" stroke="#2A2320" stroke-width="2"/>
+  <!-- street -->
+  <rect x="0" y="290" width="640" height="70" fill="#CDAE7E"/>
+  <g stroke="#7B5235" stroke-width="1" opacity="0.6" fill="none">
+    <path d="M0 305 H640 M0 322 H640 M0 340 H640"/>
+    <path d="M20 290 v15 M60 305 v17 M100 290 v15 M140 305 v17 M180 290 v15 M220 305 v17 M260 290 v15 M300 305 v17 M340 290 v15 M380 305 v17 M420 290 v15 M460 305 v17 M500 290 v15 M540 305 v17 M580 290 v15 M620 305 v17"/>
+  </g>
+  <!-- chalk A-frame outside the bakery -->
+  <g transform="translate(36,250)">
+    <path d="M2 56 L12 0 H44 L54 56" fill="none" stroke="#7B5235" stroke-width="4"/>
+    <rect x="10" y="3" width="36" height="40" fill="#2F3D3A"/>
+    <text x="21" y="19" font-size="11" fill="#FBF6EA" text-anchor="middle">3</text>
+    <path d="M15 23 H27" stroke="#FBF6EA" stroke-width="1.5"/>
+    <text x="21" y="36" font-size="11" fill="#FBF6EA" text-anchor="middle">4</text>
+    <text x="37" y="27" font-size="8" fill="#FBF6EA" text-anchor="middle">cup</text>
+  </g>
+  <!-- long shadows to lower right -->
+  <path d="M200 290 L250 312 H90 L30 290 Z" fill="#2A2320" opacity="0.12"/>
+  <path d="M365 290 L410 312 H262 L215 290 Z" fill="#2A2320" opacity="0.12"/>
+  <!-- labels -->
+  <g font-size="11" fill="#2A2320">
+    <text x="12" y="352">Equal parts everywhere: 6 panes, pie in 8, striped awnings. Chalkboard by the bakery door. River always in view.</text>
+  </g>
+</svg>
