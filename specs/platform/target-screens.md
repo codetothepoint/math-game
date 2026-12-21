@@ -15,10 +15,10 @@ Status: **proposal** — Dec 20, 2026. The devices the scene canvas (`specs/desi
 The Fold's figures are Google's published specs (outer 1080 × 2364 at 408 ppi; inner 2076 × 2152 at 373 ppi). The tablet rows are typical examples, not exact models.
 
 ## How dp is measured
-In the web build a dp is a CSS pixel: device pixels per dp is the browser's device pixel ratio, read at run time. It follows the system's display-size setting, so it can differ from physical ppi ÷ 160. The worked numbers below assume ppi ÷ 160 for the Fold (2.55 folded, 2.33 unfolded) and 2.0 for tablets, a 24 dp status bar at the top and a 24 dp gesture inset at the bottom; the app recomputes all of it at run time (`canvas.md` CV-09).
+In the web build a dp is a CSS pixel: device pixels per dp is the browser's device pixel ratio, read at run time. It follows the system's display-size setting, so it can differ from physical ppi ÷ 160. The worked numbers below assume ppi ÷ 160 for the Fold (2.55 folded, 2.33 unfolded) and 2.0 for tablets, a 24 dp status bar at the top (taken off the window height) and a 24 dp gesture inset at the bottom (counted once, inside the tray height); the app recomputes all of it at run time (`canvas.md` CV-09).
 
 ## Worked numbers (`canvas.md` §3, §4)
-| Screen | Window height | Tray rows | Tray height | s | View (world px) | Stage rows above the tray |
+| Screen | Window height | Tray rows | Tray height | s | View (world px) | View rows above the tray |
 |--------|---------------|-----------|-------------|---|-----------------|---------------------------|
 | Fold, folded | 400 dp | 1 | 88 dp | 5.23 | 452 × 195 | 152 |
 | Fold, unfolded, wide | 867 dp | 2 | 148 dp | 9.96 | 216 × 203 | 168 |
@@ -27,4 +27,6 @@ In the web build a dp is a CSS pixel: device pixels per dp is the browser's devi
 | Tablet 3:2 | 776 dp | 2 | 148 dp | 8.26 | 290 × 188 | 152 |
 | Tablet 4:3 | 744 dp | 2 | 148 dp | 7.84 | 261 × 190 | 152 |
 
-The folded phone is 927 dp wide, enough for a one-row tray (about 840 dp with the 12 slots, the sack and the measure).
+The folded phone is 927 dp wide. The widest one-row Bakery tray is 784 dp (13 pieces, `canvas.md` CV-06), leaving 143 dp for side insets such as a camera cutout.
+
+Margin on the folded phone: its view is 452 of the plate's 480 world pixels wide. It would run past the plate (and get bars, CV-11) if the status bar were over about 42 dp, or if the device pixel ratio rose to about 2.96 or more through a larger display-size setting. The app checks this at run time; the Fold's real landscape status-bar height is still to be measured on the device.

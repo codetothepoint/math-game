@@ -112,7 +112,7 @@
     <ellipse cx="140" cy="258" rx="24" ry="6" fill="#FBF6EA" stroke="#2A2320" stroke-width="1.5"/>
     <text x="140" y="296" font-size="9" fill="#2A2320" text-anchor="middle">FLOUR</text>
   </g>
-  <!-- scoop board: 12 slots in two rows of 6, 6 filled with 1/8 scoops -->
+  <!-- scoop board (concept only; slot counts per level are in bakery.md R-03): 6 filled with 1/8 scoops -->
   <g>
     <rect x="200" y="266" width="240" height="60" rx="4" fill="#C07633" stroke="#2A2320" stroke-width="2"/>
     <g fill="none" stroke="#7B5235" stroke-width="1.5" stroke-dasharray="3 3">

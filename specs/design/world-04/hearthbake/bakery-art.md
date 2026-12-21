@@ -8,7 +8,7 @@ World 4 is assumed to be a river valley around 1900 (`../look.md` §7.1, still t
 - **Look:** a hand-painted scene, digitised: visible brushwork, soft edges, little or no outlining, chunky enough to read as a retro game on a phone.
 - **Setting:** a working bakery around 1900. No magic, nothing anachronistic in view.
 - **Colour:** the World 4 and Hearthbake palette as the target (`../look.md`), not as a hard limit for now. Cool daylight from a window on the left, warm fire on the right (the Hearthbake interior rule).
-- **Pieces:** a background plate with no characters and no loose props; the keeper and anything that changes in play as separate world-pixel sprites, and everything the player touches on the tray in screen space (`../../canvas.md` CV-05 to CV-07). The chalkboard is blank: equalities are chalked by the game, not painted.
+- **Pieces:** a background plate with no characters and no loose props; the keeper and anything that changes in play as separate world-pixel sprites, and everything the player taps to act on the tray in screen space (`../../canvas.md` CV-05 to CV-07); the recipe card and the bowl stay painted in the scene, the card with an enlarged read-aloud hit area. The chalkboard is blank: equalities are chalked by the game, not painted.
 
 ## 2. Style and why
 | Piece | Style | Size | Cost each | Why |
@@ -33,7 +33,7 @@ World 4 is assumed to be a river valley around 1900 (`../look.md` §7.1, still t
 | `hollis-1.png` | Cap is puffed up like a chef's toque |
 | `mock-views.png`, `mock-scene.png` | `plate-b2` with Hollis placed, and the same scene cut to the six target shapes by `../../canvas.md` §4, left to right: 2.19, 1.60, 1.50, 1.33, 1.04, 0.96. The brown band at the bottom of each is where the tray sits |
 
-Core for `plate-b2.png` (CV-02): x 232 to 448, y 8 to 224. Its stage (y 8 to 160) holds Hollis, at x 262 cut at the table's back edge (y 158), and the oven mouth and ledge (about y 80 to 158), where the result plays. The table top and front (y 159 and below) are the tray band, under the tray in play. Every target shape shows the whole stage (`mock-views.png`). The door, the window and its rack, the hooks and the back counter fall outside the core on most shapes; they are scenery (CV-04). The narrowest shapes cut off the left part of the chalkboard, so chalked equalities sit on its right side and are also read out in the caption.
+Core for `plate-b2.png` (CV-02): x 232 to 448, y 8 to 224. Its stage (y 8 to 160) holds Hollis, at x 262 cut at the table's back edge (y 158), and the oven mouth and ledge (about y 80 to 158), where the result plays. The table top and front (y 160 and below) are the tray band, under the tray in play. Every target shape shows the whole stage (`mock-views.png`). The door, the window and its rack, the hooks and the back counter fall outside the core on most shapes; they are scenery (CV-04). The narrowest shapes cut off the left part of the chalkboard, so chalked equalities sit on its right side and are also read out in the caption.
 
 ## 5. What's off, and the fix for each
 1. **Things painted into the plate that should not be there.** The awning is inside the room, over the window. Loaves sit on the sill rack (which changes in play), a peel leans by the oven (Hollis uses it), a board lies on the work table, and an open sack stands on the back counter (it would compete with the real sack on the tray). Fix: one image edit on `plate-b2` that removes all five and keeps everything else, about $0.12. Loaves and peel then come back as sprites.
@@ -45,7 +45,7 @@ Core for `plate-b2.png` (CV-02): x 232 to 448, y 8 to 224. Its stage (y 8 to 160
 
 ## 6. Next round (proposal)
 1. Edits on the picks: the plate (item 1 in §5) and Hollis's cap (item 3), about $0.24.
-2. Scene sprites in world pixels (`rd_lite__painterly`, about $0.05 each): the peel, dough on the peel, the five loaf results (proper, a bit flat, pancake, a bit tight, brick), a cake for the egg rounds, steam and flour puffs. About $0.45.
-3. Tray art at screen resolution: the sack, the measures (1/2, 1/3, 1/4, 1/8), an egg, the slot, the tray's wood, the recipe card. Made at 128 × 128 so a 56 dp piece is drawn from a larger source on every target (about 130 device pixels on the unfolded fold). About $0.40.
+2. Scene sprites in world pixels (`rd_lite__painterly`, $0.05 each): the peel, dough on the peel, the five loaf results (proper, a bit flat, pancake, a bit tight, brick), the three cake results for the egg rounds (proper, crumbly, sunken), steam, a flour puff, and the recipe card on its spike (its fraction is set over it in the numeral face). 13 images, $0.65.
+3. Tray art at screen resolution (`rd_lite__painterly`, $0.05 each): the flour sack, the egg basket, the measures (1/2, 1/3, 1/4, 1/8), an egg, the slot, the tray's wood and the commit button. 10 images, $0.50. Made at 160 × 160, above the largest a 56 dp piece is drawn on the targets (143 device pixels on the folded phone, 131 unfolded, 112 on tablets), so it is only ever reduced.
 
-Round 2 comes to about $1.10; with round 1 ($0.30) that is $1.40, under the $2 budget.
+Round 2 comes to $1.39 (edits $0.24, sprites $0.65, tray art $0.50); with round 1 ($0.30) that is $1.69, under the $2 budget.
