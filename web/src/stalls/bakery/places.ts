@@ -31,10 +31,9 @@ export const RACK_PLACES: readonly Rect[] = [
   { x: 94, y: 100, w: 24, h: 16 },
 ]
 /**
- * BK-73: the chalkboard's inner area on the plate, x 202–277, y 42–94 (measured from plate.png).
- * The slate's lines sit on the part of it in view, right-aligned (layout.ts `slateText`).
- * QUESTION: BK-75's table gives the text area as x 236–277, the part the narrowest shapes keep;
- * built: the whole inner area cut to the view, which is that part on the narrowest shapes.
+ * BK-73, BK-75: the chalkboard's text area on the plate, x 202–277, y 42–94 (measured from
+ * plate.png). The slate's lines sit on the part of it in view, right-aligned (layout.ts
+ * `slateText`): x 236–277 on the narrowest shapes.
  */
 export const CHALK: Rect = { x: 202, y: 42, w: 76, h: 53 }
 
