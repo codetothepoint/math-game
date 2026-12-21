@@ -15,7 +15,7 @@ import {
   jugParts,
   jugStack,
 } from './geometry.ts'
-import type { Fraction, MeasureId } from './logic/index.ts'
+import { LABELS, type Fraction, type MeasureId } from './logic/index.ts'
 import { svg } from './ui.ts'
 
 export interface CloseUp {
@@ -42,7 +42,7 @@ export function jugView(
     viewBox: '0 0 100 200',
     class: 'bk-jug',
     role: 'img',
-    'aria-label': 'The glass jug',
+    'aria-label': LABELS.jug,
   })
   root.append(
     svg('path', {
@@ -100,7 +100,7 @@ export function jugView(
 
 /** BK-51: the egg tray, 3 rows of 4, with the recipe's outline around the first k hollows. */
 export function eggTrayView(k: number): CloseUp {
-  const grid = el('div', { class: 'bk-eggtray', role: 'img', 'aria-label': 'The egg tray' })
+  const grid = el('div', { class: 'bk-eggtray', role: 'img', 'aria-label': LABELS.eggTray })
   const eggs: HTMLElement[] = []
   for (let i = 0; i < EGG_ROWS * EGG_COLS; i++) {
     const egg = el('img', { class: 'bk-eggtray-egg', src: TRAY_ART.egg, alt: '' })

@@ -11,7 +11,7 @@ import {
   type Layout,
   type Rect,
 } from './layout.ts'
-import { readAmount, type Fraction, type SlateView, type Unit } from './logic/index.ts'
+import { cardLabel, LABELS, type Fraction, type SlateView, type Unit } from './logic/index.ts'
 import { cardDrawing } from './panel.ts'
 import { CARD_PAPER, CHALK } from './places.ts'
 import { place, stackedFraction } from './ui.ts'
@@ -37,7 +37,7 @@ export function createCard(onTap: () => void): CardOverlay {
     drawing,
     setAmount(amount, unit) {
       face.replaceChildren(stackedFraction(amount), el('span', { class: 'bk-unit' }, unit))
-      button.setAttribute('aria-label', `The recipe card: ${readAmount(amount, unit)}`)
+      button.setAttribute('aria-label', cardLabel(amount, unit))
       drawing.replaceChildren(cardDrawing(amount, unit === 'dozen' ? 'bar' : 'cup'))
     },
     showDrawing(on) {
@@ -85,7 +85,7 @@ export function createSlate(onTap: () => void): SlateOverlay {
   const lines = el('span', { class: 'bk-slate-lines' })
   const button = el(
     'button',
-    { type: 'button', class: 'bk-slate', 'aria-label': 'The slate', 'data-testid': 'slate' },
+    { type: 'button', class: 'bk-slate', 'aria-label': LABELS.slate, 'data-testid': 'slate' },
     lines,
   )
   button.addEventListener('click', onTap)

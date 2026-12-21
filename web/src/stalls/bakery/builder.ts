@@ -4,9 +4,14 @@
 // beside them; the challenge level shows only in the line confirming a control just used, never
 // by default (D §6: level names are internal).
 import { el } from '../../dom.ts'
-import { startAtLevel, type BakeryState } from './logic/index.ts'
+import {
+  BUILDER,
+  builderLevelLine,
+  STAR_WORDS,
+  startAtLevel,
+  type BakeryState,
+} from './logic/index.ts'
 import { createStore, localDay, type Store } from './store.ts'
-import { STAR_WORDS } from './ui.ts'
 
 /** How long the start-over button waits for its second tap (ms). */
 export const CONFIRM_MS = 4000
@@ -45,12 +50,12 @@ export function bakeryBuilder(
     b.addEventListener('click', () => {
       const s = startAtLevel(store.loadState(), n, localDay(deps.now()))
       store.saveState(s)
-      show(s, `Play starts at challenge level ${String(n)}.`)
+      show(s, builderLevelLine(n))
     })
     return b
   })
 
-  const overLabel = 'Start over'
+  const overLabel = BUILDER.startOver
   const over = el('button', { type: 'button', 'data-testid': 'builder-start-over' }, overLabel)
   let armed: ReturnType<typeof setTimeout> | undefined
   const disarm = (): void => {
@@ -61,24 +66,24 @@ export function bakeryBuilder(
   }
   over.addEventListener('click', () => {
     if (armed === undefined) {
-      over.textContent = 'Tap again to start over'
+      over.textContent = BUILDER.confirmStartOver
       over.classList.add('armed')
       armed = setTimeout(disarm, CONFIRM_MS)
       return
     }
     disarm()
     store.clearState()
-    show(store.loadState(), 'Started over: level 1, no stars, a clean slate.')
+    show(store.loadState(), BUILDER.startedOver)
   })
 
   show(store.loadState())
   return el(
     'section',
-    { class: 'builder', 'aria-label': 'Builder', 'data-testid': 'builder' },
-    el('h2', {}, 'Builder'),
-    el('div', { class: 'builder-row' }, el('span', {}, 'Star meter'), meter),
+    { class: 'builder', 'aria-label': BUILDER.heading, 'data-testid': 'builder' },
+    el('h2', {}, BUILDER.heading),
+    el('div', { class: 'builder-row' }, el('span', {}, BUILDER.starMeter), meter),
     status,
-    el('div', { class: 'builder-row' }, el('span', {}, 'Start at level'), ...levels),
+    el('div', { class: 'builder-row' }, el('span', {}, BUILDER.startAtLevel), ...levels),
     el('div', { class: 'builder-row' }, over),
   )
 }

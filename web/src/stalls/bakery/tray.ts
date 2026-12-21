@@ -8,9 +8,9 @@ import {
   canCommit,
   LABELS,
   MEASURES,
-  measureName,
+  measureLabel,
+  slotLabel,
   type Board,
-  type FlourMeasureId,
   type MeasureId,
 } from './logic/index.ts'
 import { stackedFraction } from './ui.ts'
@@ -74,9 +74,6 @@ function measurePiece(m: MeasureId, cls: string): HTMLElement {
   return el('span', { class: cls }, img, stamp)
 }
 
-const measureLabel = (m: MeasureId): string =>
-  m === 'egg' ? 'An egg' : measureName(m as FlourMeasureId).replace(/^./, (c) => c.toUpperCase())
-
 /** Which piece an element is (the source, a measure, the n-th slot), to keep focus across a redraw. */
 function pieceKey(e: HTMLElement): string {
   const parent = e.parentElement
@@ -86,7 +83,7 @@ function pieceKey(e: HTMLElement): string {
 
 export function createTray(h: TrayHandlers): Tray {
   const tools = el('div', { class: 'bk-tray-tools' })
-  const board = el('div', { class: 'bk-tray-board', role: 'group', 'aria-label': 'The board' })
+  const board = el('div', { class: 'bk-tray-board', role: 'group', 'aria-label': LABELS.board })
   const end = el('div', { class: 'bk-tray-end' })
   const root = el('div', { class: 'bk-tray', 'data-testid': 'tray' }, tools, board, end)
 
@@ -160,7 +157,7 @@ export function createTray(h: TrayHandlers): Tray {
       // The source: the flour sack, or at level 3 the egg basket (BK-30).
       sourceButton = button(
         'bk-source',
-        level3 ? 'The egg basket' : 'The flour sack',
+        level3 ? LABELS.basket : LABELS.sack,
         h.source,
         el('img', { class: 'bk-art', src: level3 ? TRAY_ART.basket : TRAY_ART.sack, alt: '' }),
       )
@@ -195,7 +192,7 @@ export function createTray(h: TrayHandlers): Tray {
           el('img', { class: 'bk-art bk-slot-art', src: TRAY_ART.slot, alt: '' }),
         ]
         if (filled && b.picked) kids.push(measurePiece(b.picked, 'bk-slot-measure'))
-        const label = filled && b.picked ? `${measureLabel(b.picked)}, tip it back` : 'Empty slot'
+        const label = filled && b.picked ? slotLabel(b.picked) : LABELS.emptySlot
         const s = button(
           filled ? 'bk-slot bk-filled' : 'bk-slot',
           label,

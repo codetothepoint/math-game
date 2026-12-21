@@ -12,13 +12,48 @@ export const HINT_OFFER = "The glass jug's here if you want it." // BK-87
 export const JUG_FULL_LINE = "That's all the jug holds." // BK-32
 export const TRAY_FULL_LINE = "That's all the tray holds." // BK-32 (build choice)
 
-// Interface labels the scene uses (BK-35, BK-36, BK-87, BK-74).
+// BK-63: every interface word the player can see or hear read by a screen reader, in one place;
+// the scene and the builder take them from here (BK-35, BK-36, BK-74, BK-78, BK-87, BK-92).
 export const LABELS = Object.freeze({
   intoTheBowl: 'Into the bowl',
   nextBatch: 'Next batch',
   useTheJug: 'Use the jug',
   turnSideways: 'Turn the phone sideways to play.',
+  menu: 'Menu',
+  leave: 'Leave',
+  sound: 'Sound',
+  sack: 'The flour sack',
+  basket: 'The egg basket',
+  board: 'The board',
+  emptySlot: 'Empty slot',
+  slate: 'The slate',
+  jug: 'The glass jug',
+  eggTray: 'The egg tray',
+  anEgg: 'An egg',
 })
+
+/** BK-86: the star meter's words, by stars earned (0 to 3). */
+export const STAR_WORDS = Object.freeze([
+  'No stars yet',
+  'One star of three',
+  'Two stars of three',
+  'Three stars',
+] as const)
+
+/** BK-92, harness H-25: the builder's words on the Stall screen. */
+export const BUILDER = Object.freeze({
+  heading: 'Builder',
+  starMeter: 'Star meter',
+  startAtLevel: 'Start at level',
+  startOver: 'Start over',
+  confirmStartOver: 'Tap again to start over',
+  startedOver: 'Started over: level 1, no stars, a clean slate.',
+})
+
+/** BK-92: the line confirming a builder level (the only place a level is named). */
+export function builderLevelLine(level: number): string {
+  return `Play starts at challenge level ${String(level)}.`
+}
 
 const NUMBER_WORDS = [
   'zero',
@@ -120,6 +155,21 @@ const MEASURE_NAMES: Readonly<Record<FlourMeasureId, string>> = {
 /** BK-61: "the half cup" … "the little eighth scoop", without the article. */
 export function measureName(m: FlourMeasureId): string {
   return MEASURE_NAMES[m]
+}
+
+/** A measure piece's name on the tray ("Half cup", "Little eighth scoop", "An egg"). */
+export function measureLabel(m: MeasureId): string {
+  return m === 'egg' ? LABELS.anEgg : capitalize(measureName(m))
+}
+
+/** A filled slot's name: the measure in it, which a tap tips back (BK-33). */
+export function slotLabel(m: MeasureId): string {
+  return `${measureLabel(m)}, tip it back`
+}
+
+/** The recipe card's name, with its amount read aloud (BK-61). */
+export function cardLabel(amount: Fraction, unit: Unit): string {
+  return `The recipe card: ${readAmount(amount, unit)}`
 }
 
 function flourMeasure(m: MeasureId): FlourMeasureId {

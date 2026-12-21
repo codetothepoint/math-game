@@ -3,7 +3,7 @@
 // are classes in bakery.css or element.style set in code, never style attributes in markup (the
 // content security policy, specs/platform/web/README.md).
 import { el } from '../../dom.ts'
-import type { Fraction } from './logic/index.ts'
+import { STAR_WORDS, type Fraction } from './logic/index.ts'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
@@ -39,7 +39,7 @@ export function fractionWithUnit(f: Fraction, unit: string, label: string): HTML
   )
 }
 
-export const STAR_WORDS = ['No stars yet', 'One star of three', 'Two stars of three', 'Three stars']
+export { STAR_WORDS }
 
 /** BK-86: the meter as three stars, filled or outlined (shape, not colour alone). */
 export function starMeter(): { el: HTMLElement; set(n: number): void; pop(i: number): void } {

@@ -4,7 +4,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SceneImages } from '../../src/stalls/bakery/assets.ts'
 import type { SoundName, Sounds } from '../../src/stalls/bakery/audio.ts'
+import { bakeryBuilder } from '../../src/stalls/bakery/builder.ts'
 import {
+  allStrings,
   exactCount,
   freshState,
   jobLine,
@@ -712,5 +714,51 @@ describe('the Bakery at other levels', () => {
     expect(filled(g.root)).toBe(limit)
     if (limit < 6) expect(q(g.root, 'caption').textContent).toBe("That's all the jug holds.")
     g.stop()
+  })
+})
+
+describe('BK-63: every string the player can see is checked', () => {
+  /** The words on screen: every name and every leaf's text, less bare numerals and stars. */
+  const visibleStrings = (root: ParentNode): string[] => {
+    const out = new Set<string>()
+    for (const e of root.querySelectorAll('*')) {
+      const label = e.getAttribute('aria-label')
+      if (label) out.add(label)
+      if (e.children.length === 0) {
+        const text = (e.textContent ?? '').trim()
+        if (text && !/^[\d\s=★☆]*$/.test(text)) out.add(text)
+      }
+    }
+    return [...out]
+  }
+
+  it('in the game at every level, with the hint and the why step, and in the builder', async () => {
+    const known = new Set(allStrings())
+    const seen = new Set<string>()
+    for (const level of [1, 2, 3, 4, 5] as const) {
+      const s: BakeryState = { ...startAtLevel(freshState(), level, '2026-12-21'), hintMisses: 2 }
+      const g = mount({ state: s })
+      q(g.root, 'hint').click()
+      g.root.querySelector<HTMLElement>('.bk-measure')?.click()
+      q(g.root, 'source').click()
+      for (const t of visibleStrings(g.root)) seen.add(t)
+      q(g.root, 'commit').click()
+      await vi.advanceTimersByTimeAsync(10000)
+      for (const t of visibleStrings(g.root)) seen.add(t)
+      for (const t of g.speaker.said) seen.add(t)
+      g.stop()
+      document.body.replaceChildren()
+    }
+    const builder = bakeryBuilder({ store: createStore(localStorage), now: () => DAY })
+    document.body.append(builder)
+    for (const t of visibleStrings(builder)) seen.add(t)
+    q(builder, 'builder-level-3').click()
+    for (const t of visibleStrings(builder)) seen.add(t)
+    q(builder, 'builder-start-over').click()
+    for (const t of visibleStrings(builder)) seen.add(t)
+    q(builder, 'builder-start-over').click()
+    for (const t of visibleStrings(builder)) seen.add(t)
+    expect([...seen].filter((t) => !known.has(t))).toEqual([])
+    expect(seen.size).toBeGreaterThan(25)
   })
 })

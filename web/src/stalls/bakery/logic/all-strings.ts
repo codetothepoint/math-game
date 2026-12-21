@@ -1,6 +1,10 @@
-// specs/stalls/w04-bakery.md BK-63: every string the stall can show, so a test can check that
-// none has an exclamation mark, "wrong", "incorrect" or "try again".
+// specs/stalls/w04-bakery.md BK-63: every string the stall can show (Ada's lines, the interface
+// words, the screen-reader names, the star words and the builder's lines), so a test can check
+// that none has an exclamation mark, "wrong", "incorrect" or "try again".
 import {
+  BUILDER,
+  builderLevelLine,
+  cardLabel,
   cantBeDoneLine,
   cardTeachingLine,
   eggTeachingLine,
@@ -8,6 +12,7 @@ import {
   JUG_FULL_LINE,
   jobLine,
   LABELS,
+  measureLabel,
   measureTeachingLine,
   oldCardTeachingLine,
   PROPER_CAKE_LINES,
@@ -16,6 +21,8 @@ import {
   readSlateLine,
   resultLine,
   slateTeachingLine,
+  slotLabel,
+  STAR_WORDS,
   TRAY_FULL_LINE,
 } from './copy.ts'
 import { frac } from './fraction.ts'
@@ -42,6 +49,14 @@ export function allStrings(): string[] {
     ...PROPER_CAKE_LINES,
   ])
   for (const label of Object.values(LABELS)) out.add(label)
+  for (const unit of ['cup', 'dozen'] as const) out.add(unit) // the card's unit
+  for (const w of STAR_WORDS) out.add(w)
+  for (const w of Object.values(BUILDER)) out.add(w)
+  for (const level of LEVELS) out.add(builderLevelLine(level))
+  for (const m of Object.keys(MEASURES) as (keyof typeof MEASURES)[]) {
+    out.add(measureLabel(m))
+    out.add(slotLabel(m))
+  }
   for (const m of FLOUR_MEASURES) {
     out.add(measureTeachingLine(m))
     out.add(readOnTap(MEASURES[m].size, 'cup'))
@@ -57,6 +72,7 @@ export function allStrings(): string[] {
       }
       const round: Round = { ...p, batch: batches[0] ?? 'cake' }
       out.add(readOnTap(p.amount, p.unit))
+      out.add(cardLabel(p.amount, p.unit))
       out.add(cardTeachingLine(p.amount, p.unit))
       if (p.unit === 'dozen') out.add(eggTeachingLine(p.amount))
       if (level === 4) out.add(oldCardTeachingLine(round))

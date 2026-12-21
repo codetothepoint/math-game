@@ -185,17 +185,17 @@ export function mountBakery(
       'data-home': '',
       'data-testid': 'menu',
     },
-    'Menu',
+    LABELS.menu,
   )
   const leave = el(
     'button',
     { type: 'button', class: 'bk-button bk-corner-button', 'data-testid': 'leave' },
-    'Leave',
+    LABELS.leave,
   )
   const soundButton = el('button', {
     type: 'button',
     class: 'bk-button bk-corner-button bk-sound',
-    'aria-label': 'Sound',
+    'aria-label': LABELS.sound,
     'data-testid': 'sound',
   })
   const showSound = (): void => {

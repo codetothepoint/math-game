@@ -2,7 +2,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   allStrings,
+  BUILDER,
   cantBeDoneLine,
+  LABELS,
+  STAR_WORDS,
   cardTeachingLine,
   eggTeachingLine,
   frac,
@@ -44,6 +47,32 @@ describe('BK-63: every string the stall can show', () => {
     expect(strings).not.toContain(
       'Two thirds is the same amount of flour as two thirds. Same flour, smaller scoops.',
     )
+  })
+
+  it('includes the interface words, screen-reader names, star words and builder lines', () => {
+    for (const w of [
+      ...Object.values(LABELS),
+      ...STAR_WORDS,
+      ...Object.values(BUILDER),
+      'Menu',
+      'Leave',
+      'Sound',
+      'The flour sack',
+      'The egg basket',
+      'The board',
+      'Empty slot',
+      'The slate',
+      'The glass jug',
+      'The egg tray',
+      'Half cup',
+      'Little eighth scoop, tip it back',
+      'An egg, tip it back',
+      'The recipe card: six eighths of a cup',
+      'The recipe card: five sixths of a dozen',
+      'Play starts at challenge level 5.',
+      'Tap again to start over',
+    ])
+      expect(strings, w).toContain(w)
   })
 
   it('has no exclamation mark, "wrong", "incorrect" or "try again"', () => {
