@@ -351,6 +351,31 @@ describe('returning (BK-81)', () => {
     expect(first.state.lastVisitDay).toBe(D2)
   })
 
+  it("drops a pending day check from an earlier day, also at a round's end (BK-81)", () => {
+    // A check left from D1 while the last-visit day moved on (the builder moves it forward).
+    const s = state({
+      level: 4,
+      stars: 3,
+      reachedLevel4: true,
+      lastVisitDay: D2,
+      dayCheck: { day: D1, decide: 'keep', rounds: 1 },
+    })
+    const v = startVisit(s, D2) // the same day as the last visit: not a later day
+    expect(v.visit.laterDay).toBe(false)
+    expect(v.state.dayCheck).toBeNull()
+    // An earlier date than the check's (the clock moved back) is the same day: it stays.
+    expect(
+      startVisit(state({ ...s, dayCheck: { day: D2, decide: 'keep', rounds: 1 } }), D1).state
+        .dayCheck,
+    ).toEqual({ day: D2, decide: 'keep', rounds: 1 })
+    // finishRound's guard: a stale check decides nothing, even if one reaches it.
+    const stale = { ...v.state, dayCheck: { day: D1, decide: 'keep' as const, rounds: 1 } }
+    const a = playAll(stale, v.visit, ['miss'])
+    expect(a.ends[0]?.starDropped).toBe(false)
+    expect(a.state.stars).toBe(3)
+    expect(a.state.dayCheck).toBeNull()
+  })
+
   it('refuses a malformed day', () => {
     expect(() => startVisit(freshState(), '21/12/2026')).toThrow()
   })

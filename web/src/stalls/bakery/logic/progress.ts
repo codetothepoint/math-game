@@ -146,6 +146,15 @@ function setLevel(s: BakeryState, level: Level): BakeryState {
   }
 }
 
+/**
+ * BK-81: a day check belongs to the day it was made on; on a later day it is stale.
+ * QUESTION: built: "from an earlier day" (the spec's words), so a check whose day is later than
+ * today (the clock moved back) is kept, as BK-81 treats an earlier date as the same day.
+ */
+function staleCheck(check: DayCheck, day: string): boolean {
+  return check.day < day
+}
+
 export interface VisitStart {
   readonly state: BakeryState
   readonly visit: Visit
@@ -154,7 +163,8 @@ export interface VisitStart {
 }
 
 /**
- * BK-81: a visit starts each time the game is opened. On a later calendar day than the last
+ * BK-81: a visit starts each time the game is opened, or brought back to the front on a later
+ * calendar day than the visit it was in (the scene's part). On a later calendar day than the last
  * visit the level starts one below where it was left (never below 1) and the climb and fall
  * counts start over, and that day's first three rounds decide ★★★ (BK-84, BK-85). The stored
  * last-visit day only moves forward: an earlier date (a clock change, travel) is the same day and
@@ -167,6 +177,9 @@ export function startVisit(state: BakeryState, day: string): VisitStart {
   const laterDay = last !== null && day > last
   const lastVisitDay = last === null || day > last ? day : last
   let s: BakeryState = { ...state, lastVisitDay }
+  // BK-81: a pending day check from an earlier day is dropped (a later day replaces it below).
+  // An earlier date than the check's is the same day (the clock moved back), so it stays.
+  if (s.dayCheck && staleCheck(s.dayCheck, day)) s = { ...s, dayCheck: null }
   let levelDropped = false
   if (laterDay) {
     if (s.level > 1) {
@@ -408,6 +421,8 @@ export function finishRound(
   // QUESTION: built: the drop happens as soon as one of the first three rounds is not proper and
   // unhinted (the other reading waits for the third round to end).
   let starDropped = false
+  // BK-81: a check left from an earlier day than this visit's decides nothing.
+  if (s.dayCheck && staleCheck(s.dayCheck, visit.day)) s = { ...s, dayCheck: null }
   const check = s.dayCheck
   if (check) {
     const good = proper && !hinted

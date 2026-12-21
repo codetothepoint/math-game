@@ -600,6 +600,30 @@ export function mountBakery(
     listen(game, 'pointerdown', unlock, { once: true, capture: true })
     listen(game, 'keydown', unlock, { once: true, capture: true })
   }
+  // BK-81: brought back to the front on a later calendar day than the visit it was in, the game
+  // starts a new visit: the level drop, the climb and fall start over, the day's check.
+  const doc = (win as { document?: Document }).document
+  const onVisible = (): void => {
+    if (stopped || !doc || doc.visibilityState !== 'visible') return
+    const today = localDay(deps.now())
+    if (today <= visit.day) return
+    const vs = startVisit(state, today)
+    state = vs.state
+    visit = vs.visit
+    save()
+    meter.set(state.stars)
+    // QUESTION: a round still being built (nothing in the bowl) belongs to the earlier visit;
+    // built: it is put away and the new visit's first round drawn at once (or when the window
+    // turns sideways). A bake or why step under way plays out; Next batch then starts the new
+    // visit's first round.
+    if (phase === 'build') {
+      board = null
+      closePanel()
+      phase = 'idle'
+      beginRound()
+    }
+  }
+  if (doc) listen(doc, 'visibilitychange', onVisible)
   listen(win, 'resize', requestLayout)
   listen(win, 'orientationchange', requestLayout)
 

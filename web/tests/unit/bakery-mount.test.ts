@@ -65,6 +65,7 @@ function fakeWin(width: number, height: number, dpr = 2.55): FakeWin & Window {
     devicePixelRatio: dpr,
     listeners,
     getComputedStyle: (e: Element) => window.getComputedStyle(e),
+    document,
     addEventListener: (type: string, fn: () => void) => {
       if (!listeners.has(type)) listeners.set(type, new Set())
       listeners.get(type)?.add(fn)
@@ -150,6 +151,7 @@ function mount(
     reduced?: boolean
     speakMs?: (line: string) => number
     dpr?: number
+    now?: () => Date
   } = {},
 ): Game {
   if (opts.state) localStorage.setItem(STALL_STORAGE_KEY, serializeState(opts.state))
@@ -163,7 +165,7 @@ function mount(
     win,
     clock: fakeClock,
     random: seededRandom(SEED),
-    now: () => DAY,
+    now: opts.now ?? (() => DAY),
     store: createStore(localStorage),
     sounds,
     speaker,
@@ -812,6 +814,86 @@ describe('the slate (BK-71a, BK-73)', () => {
     const open = mount({ state: { ...freshState(), slate }, width: 923, height: 867 })
     expect(open.root.querySelectorAll('.bk-slate-line')).toHaveLength(4)
     open.stop()
+  })
+})
+
+describe('BK-81: back to the front on a later day starts a new visit', () => {
+  let visibility: DocumentVisibilityState = 'visible'
+  beforeEach(() => {
+    visibility = 'visible'
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => visibility,
+    })
+  })
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'visibilityState')
+  })
+  const show = (state: DocumentVisibilityState): void => {
+    visibility = state
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+  const slots = (root: ParentNode): number => root.querySelectorAll('[data-testid="slot"]').length
+
+  it('drops the level, starts the climb and fall over, opens the day check', async () => {
+    let now = DAY
+    const s: BakeryState = {
+      ...startAtLevel(freshState(), 3, '2026-12-21'),
+      climb: 2,
+      stars: 3,
+      reachedLevel4: true,
+      visited: true,
+      // A check left from an earlier day: dropped when the visit starts.
+      dayCheck: { day: '2026-12-20', decide: 'keep', rounds: 1 },
+    }
+    const g = mount({ state: s, now: () => now })
+    expect(stored()).toMatchObject({ level: 3, climb: 2, dayCheck: null })
+    expect(slots(g.root)).toBe(12) // level 3: the egg board
+    q(g.root, 'source').click()
+    // Hidden and shown again the same day: the same visit, the same round.
+    show('hidden')
+    show('visible')
+    expect(stored()).toMatchObject({ level: 3, climb: 2, lastVisitDay: '2026-12-21' })
+    expect(filled(g.root)).toBe(1)
+    // Hidden overnight; a later day while still hidden changes nothing yet.
+    show('hidden')
+    now = new Date(2026, 11, 22, 8, 0, 0)
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(stored().level).toBe(3)
+    // Back to the front: a new visit. The round being built is put away and a level-2 round
+    // drawn as the visit's first (the reason clause is said again).
+    const said = g.speaker.said.length
+    show('visible')
+    expect(stored()).toMatchObject({
+      level: 2,
+      climb: 0,
+      fall: 0,
+      lastVisitDay: '2026-12-22',
+      dayCheck: { day: '2026-12-22', decide: 'keep', rounds: 0 },
+    })
+    expect(slots(g.root)).toBe(10) // level 2
+    expect(filled(g.root)).toBe(0)
+    await vi.advanceTimersByTimeAsync(60000) // the opening said
+    expect(g.speaker.said.slice(said).join(' ')).toContain('The other cups have gone next door')
+    g.stop()
+  })
+
+  it('mid-bake, the bake plays out; Next batch starts the new visit at the dropped level', async () => {
+    let now = DAY
+    const s = { ...startAtLevel(freshState(), 3, '2026-12-21'), visited: true }
+    const g = mount({ state: s, now: () => now })
+    q(g.root, 'source').click()
+    q(g.root, 'commit').click()
+    await vi.advanceTimersByTimeAsync(300)
+    show('hidden')
+    now = new Date(2026, 11, 22, 8, 0, 0)
+    show('visible')
+    expect(stored()).toMatchObject({ level: 2, lastVisitDay: '2026-12-22' })
+    await vi.advanceTimersByTimeAsync(10000)
+    expect(g.root.querySelectorAll('.bk-eggtray-hollow')).toHaveLength(12) // the egg round's why
+    q(g.root, 'next').click()
+    expect(slots(g.root)).toBe(10)
+    g.stop()
   })
 })
 
