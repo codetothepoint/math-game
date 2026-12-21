@@ -184,7 +184,7 @@ test('BK-74: held upright, the turn-sideways message with Menu, Leave and the ca
   await expect(page.getByTestId('leave')).toBeVisible()
   await expect(page.getByTestId('tray')).toBeHidden()
   await noSidewaysScroll(page)
-  // The round waits until the window turns.
+  // No new round starts until the window turns.
   await page.setViewportSize(FOLDED)
   await expect(page.getByTestId('tray')).toBeVisible()
   await expect(page.getByText('Turn the phone sideways to play.')).toBeHidden()
@@ -198,6 +198,30 @@ test('BK-74: held upright, the turn-sideways message with Menu, Leave and the ca
   await page.setViewportSize(FOLDED)
   await page.getByTestId('leave').click()
   await expect(heading(page)).toHaveText('Bakery')
+})
+
+test('BK-74: turned upright mid-bake, the bake plays out behind the message; nothing new starts', async ({
+  page,
+}) => {
+  await page.setViewportSize(FOLDED)
+  await startOver(page)
+  await page.getByRole('link', { name: 'Play' }).click()
+  await page.getByTestId('source').click()
+  await page.getByTestId('commit').click()
+  await page.setViewportSize(UPRIGHT)
+  await expect(page.getByText('Turn the phone sideways to play.')).toBeVisible()
+  await expect(page.getByTestId('tray')).toBeHidden()
+  await expect(page.getByTestId('panel')).toBeHidden()
+  // The bake and the why step (about 5 s) run on behind the message.
+  await page.waitForTimeout(9000)
+  await page.setViewportSize(FOLDED)
+  // Turned back: the why step is already done and the round waits for Next batch.
+  await expect(page.getByTestId('next')).toBeVisible({ timeout: 1000 })
+  await expect(page.getByTestId('panel')).toBeVisible()
+  await expect(page.locator('.bk-jug-line')).toHaveCount(1)
+  await page.getByTestId('next').click()
+  await expect(page.getByTestId('panel')).toBeHidden()
+  await expect(page.locator('.bk-slot.bk-filled')).toHaveCount(0)
 })
 
 test('BK-111: with reduced motion a round still reaches Next batch', async ({ page }) => {

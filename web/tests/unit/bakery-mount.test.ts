@@ -11,6 +11,7 @@ import {
   freshState,
   jobLine,
   measureTeachingLine,
+  PROPER_LINES,
   readOnTap,
   seededRandom,
   serializeState,
@@ -291,6 +292,60 @@ describe('the Bakery mounted (BK-01, §4)', () => {
     expect(root.innerHTML).toBe(before)
   })
 
+  it('a second Leave or Menu tap before the step lands does nothing (BK-79, H-23)', () => {
+    const g = mount()
+    const prevented: boolean[] = []
+    g.root.addEventListener('click', (e) => {
+      if ((e.target as Element).closest('[data-testid="menu"]')) prevented.push(e.defaultPrevented)
+      e.preventDefault() // happy-dom: keep the test page where it is
+    })
+    q(g.root, 'leave').click()
+    q(g.root, 'leave').click()
+    expect(g.leaves).toBe(1) // one history step
+    expect(g.sounds.bells).toBe(1) // one bell
+    q(g.root, 'menu').click()
+    expect(prevented).toEqual([true]) // Menu after Leave: the harness does not go home as well
+    g.stop()
+
+    const m = mount()
+    const seen: boolean[] = []
+    m.root.addEventListener('click', (e) => {
+      seen.push(e.defaultPrevented)
+      e.preventDefault()
+    })
+    q(m.root, 'menu').click()
+    q(m.root, 'menu').click()
+    q(m.root, 'leave').click()
+    expect(seen).toEqual([false, true, false]) // the first Menu goes through; the second does not
+    expect(m.leaves).toBe(0)
+    expect(m.sounds.bells).toBe(0)
+    m.stop()
+  })
+
+  it('a result line cut short by a read-aloud tap is said again after it (BK-101, BK-64)', async () => {
+    const round = firstRound()
+    const exact = exactCount(round.amount, round.measures[0] ?? 'half') ?? 0
+    const g = mount()
+    await vi.advanceTimersByTimeAsync(60000) // the opening said
+    for (let i = 0; i < exact; i++) q(g.root, 'source').click()
+    q(g.root, 'commit').click()
+    const isResult = (t: string | undefined): boolean =>
+      t !== undefined && (PROPER_LINES as readonly string[]).includes(t)
+    for (let i = 0; i < 100 && !isResult(g.speaker.said.at(-1)); i++)
+      await vi.advanceTimersByTimeAsync(50)
+    const result = g.speaker.said.at(-1) ?? ''
+    expect(isResult(result)).toBe(true)
+    expect(q(g.root, 'caption').textContent).toBe(result)
+    await vi.advanceTimersByTimeAsync(100) // mid-line
+    q(g.root, 'card').click()
+    const reading = readOnTap(round.amount, round.unit)
+    expect(q(g.root, 'caption').textContent).toBe(reading)
+    await vi.advanceTimersByTimeAsync(30000)
+    const after = g.speaker.said.slice(g.speaker.said.lastIndexOf(reading) + 1)
+    expect(after[0]).toBe(result)
+    g.stop()
+  })
+
   it('Menu is a link home that the harness takes back to the first entry (H-23)', async () => {
     const g = mount()
     const menu = q(g.root, 'menu')
@@ -402,6 +457,67 @@ describe('the Bakery mounted (BK-01, §4)', () => {
     g.win.fire('resize')
     vi.advanceTimersByTime(20)
     expect(q(g.root, 'sideways').hidden).toBe(true)
+    g.stop()
+  })
+
+  it('turned upright mid-bake: the bake and why step play out, but no new round or tap starts (BK-74)', async () => {
+    const round = firstRound()
+    const exact = exactCount(round.amount, round.measures[0] ?? 'half') ?? 0
+    const g = mount()
+    for (let i = 0; i < exact; i++) q(g.root, 'source').click()
+    q(g.root, 'commit').click()
+    await vi.advanceTimersByTimeAsync(300) // the bake under way
+    g.win.innerWidth = 412
+    g.win.innerHeight = 915
+    g.win.fire('resize')
+    vi.advanceTimersByTime(20)
+    expect(q(g.root, 'sideways').hidden).toBe(false)
+    await vi.advanceTimersByTimeAsync(10000)
+    // The bake and the why step played out behind the message.
+    expect(g.sounds.played).toEqual(expect.arrayContaining(['whump', 'latch', 'crackle']))
+    expect(g.root.querySelectorAll('.bk-jug-scoop')).toHaveLength(exact)
+    expect(q(g.root, 'next').hidden).toBe(false)
+    // No new round starts, and no tap does anything.
+    const said = g.speaker.said.length
+    q(g.root, 'next').click()
+    expect(q(g.root, 'panel').hidden).toBe(false)
+    expect(q(g.root, 'next').hidden).toBe(false)
+    q(g.root, 'card').click()
+    q(g.root, 'slate').click()
+    expect(g.speaker.said.length).toBe(said)
+    // Turned back, Next batch starts the next round.
+    g.win.innerWidth = 927
+    g.win.innerHeight = 400
+    g.win.fire('resize')
+    vi.advanceTimersByTime(20)
+    q(g.root, 'next').click()
+    expect(q(g.root, 'panel').hidden).toBe(true)
+    expect(filled(g.root)).toBe(0)
+    g.stop()
+  })
+
+  it('upright mid-build: the tray, the card and the commit take no tap (BK-74)', () => {
+    const g = mount()
+    q(g.root, 'source').click()
+    g.win.innerWidth = 412
+    g.win.innerHeight = 915
+    g.win.fire('resize')
+    vi.advanceTimersByTime(20)
+    const said = g.speaker.said.length
+    q(g.root, 'source').click()
+    g.root.querySelector<HTMLElement>('.bk-slot.bk-filled')?.click()
+    expect(filled(g.root)).toBe(1)
+    q(g.root, 'card').click()
+    expect(g.speaker.said.length).toBe(said)
+    q(g.root, 'commit').click()
+    expect(q(g.root, 'commit').hidden).toBe(false) // not in the bowl
+    expect(stored().stars).toBe(0)
+    g.win.innerWidth = 927
+    g.win.innerHeight = 400
+    g.win.fire('resize')
+    vi.advanceTimersByTime(20)
+    q(g.root, 'source').click()
+    expect(filled(g.root)).toBe(2)
     g.stop()
   })
 

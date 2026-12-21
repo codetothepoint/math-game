@@ -209,12 +209,12 @@ export function mountBakery(
   // BK-76: the caption (and, on one-row trays, Use the jug under it) and the one-row controls.
   const captionCol = el('div', { class: 'bk-caption-col', 'data-testid': 'caption-box' }, caption)
   const actionsTop = el('div', { class: 'bk-actions-top', 'data-testid': 'actions-top' })
-  const sideways = el(
+  const sidewaysBox = el(
     'div',
     { class: 'bk-sideways', 'data-testid': 'sideways' },
     el('p', {}, LABELS.turnSideways),
   )
-  sideways.hidden = true
+  sidewaysBox.hidden = true
   const probe = el('div', { class: 'bk-inset-probe', 'aria-hidden': 'true' })
   const panelBox = el('div', { class: 'bk-panel', 'data-testid': 'panel' })
   panelBox.hidden = true
@@ -243,6 +243,12 @@ export function mountBakery(
     save()
   }
 
+  /**
+   * BK-74: while the window is turned upright no new round or tap starts; a bake or why step
+   * already under way plays out behind the message.
+   */
+  const sideways = (): boolean => layout?.turnSideways ?? false
+
   // ---- Tray. ----
   const showTray = (p: TrayPhase): void => {
     if (board) tray.show(board, p)
@@ -256,7 +262,7 @@ export function mountBakery(
   }
   const tray = createTray({
     source: () => {
-      if (phase !== 'build' || !board) return
+      if (phase !== 'build' || !board || sideways()) return
       const r = tapSource(board)
       if (r.kind === 'added') {
         board = r.board
@@ -273,7 +279,7 @@ export function mountBakery(
       }
     },
     slot: (i) => {
-      if (phase !== 'build' || !board) return
+      if (phase !== 'build' || !board || sideways()) return
       const r = tapSlot(board, i)
       if (r.kind !== 'removed') return
       board = r.board
@@ -281,7 +287,7 @@ export function mountBakery(
       sounds.play('tipBack')
     },
     measure: (m: MeasureId) => {
-      if (phase !== 'build' || !board || m === 'egg') return
+      if (phase !== 'build' || !board || m === 'egg' || sideways()) return
       if (board.round.level === 5) {
         const r = pickMeasure(board, m)
         if (r.kind !== 'ignored') {
@@ -297,13 +303,13 @@ export function mountBakery(
       onCommit()
     },
     hint: () => {
-      if (phase !== 'build' || !board) return
+      if (phase !== 'build' || !board || sideways()) return
       board = takeHint(board)
       showTray('build')
       refreshHintPanel()
     },
     next: () => {
-      if (phase !== 'next') return
+      if (phase !== 'next' || sideways()) return
       closePanel()
       beginRound()
     },
@@ -312,7 +318,7 @@ export function mountBakery(
   // ---- Scene overlays: the card and the slate. ----
   // BK-61, BK-62: a tap reads the card's fraction and brings its drawing back for the round.
   const card = createCard(() => {
-    if (!board) return
+    if (!board || sideways()) return
     ada.interject(readOnTap(board.round.amount, board.round.unit)) // BK-64
     if (board.round.amount.d > 1) card.showDrawing(true)
   })
@@ -325,6 +331,7 @@ export function mountBakery(
     slate.show(slateView(lines, amountInPlay))
   }
   const slate = createSlate(() => {
+    if (sideways()) return
     // QUESTION: BK-72 reads the slate's lines aloud; while a round is in play a smudged line
     // would answer it (BK-71), so built: only the lines drawn unsmudged are read.
     const views = slateView(slateLines, slateAmount)
@@ -343,7 +350,7 @@ export function mountBakery(
     tray.el,
     left,
     actionsTop,
-    sideways,
+    sidewaysBox,
     captionCol,
     probe,
   )
@@ -437,13 +444,13 @@ export function mountBakery(
     slate.place(l)
     place(panelBox, panelRect(l))
     game.classList.toggle('bk-is-sideways', l.turnSideways)
-    sideways.hidden = !l.turnSideways
+    sidewaysBox.hidden = !l.turnSideways
     game.dataset['rows'] = String(l.rows)
     // CV-12, checked at run time against s.
     sceneClear = keepOutProblems(l, SCENE_CONTENT).length === 0
     checkCover()
     rackShown = inView(l, RACK) // BK-45
-    // BK-74: the round waits until the window turns.
+    // BK-74: the first round waits until the window turns.
     if (phase === 'idle' && !l.turnSideways) beginRound()
   }
   let rackShown = false
@@ -453,7 +460,7 @@ export function mountBakery(
 
   // ---- The round (§4). ----
   function beginRound(): void {
-    if (stopped) return
+    if (stopped || sideways()) return
     const wasProper = lastProper
     lastProper = false
     void quietly(async () => {
@@ -483,7 +490,7 @@ export function mountBakery(
   }
 
   function onCommit(): void {
-    if (phase !== 'build' || !board || !canCommit(board)) return
+    if (phase !== 'build' || !board || !canCommit(board) || sideways()) return
     board = commit(board)
     // The round's outcome is decided and saved now, so leaving mid-bake keeps it (BK-91).
     const end = finishRound(state, visit, board, random)
@@ -510,7 +517,8 @@ export function mountBakery(
       cake: b.round.unit === 'dozen',
     })
     lastProper = end.result.proper
-    ada.sayNow(end.result.line)
+    // BK-101: a result line cut short by a read-aloud tap is said again after the tap's line.
+    ada.sayNow([{ text: end.result.line, resume: true }])
     showSlate(slateBefore, null) // BK-71: chalked back in at the result
     phase = 'why'
     await why(end, b)
@@ -551,9 +559,23 @@ export function mountBakery(
   }
 
   // ---- Controls. ----
+  // BK-79, H-23: Leave and Menu each take one step; a second tap (of either) before the step
+  // lands does nothing: no second history step, no second bell.
+  let leaving = false
   leave.addEventListener('click', () => {
+    if (leaving) return
+    leaving = true
     sounds.leaveBell() // BK-79
     host.leave()
+  })
+  menu.addEventListener('click', (event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return // a new tab or window: this page stays
+    if (leaving) {
+      event.preventDefault()
+      return
+    }
+    leaving = true
   })
   soundButton.addEventListener('click', () => {
     soundOn = !soundOn
