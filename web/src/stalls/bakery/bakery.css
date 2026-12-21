@@ -1,0 +1,665 @@
+/* The Bakery's interface (specs/stalls/w04-bakery.md BK-76 to BK-79, canvas CV-05 to CV-08). Drawn
+   plainly: its tokens are open (bakery.md §3). Pieces 56 dp, controls 48 dp (tier-adventure
+   §3.3); motion per §3.4, collapsing to a 120 ms crossfade under reduced motion (BK-111). */
+
+.bk-game {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #1b0e11;
+  color: #f7eedc;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bk-game [hidden] {
+  display: none !important;
+}
+
+.bk-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+}
+
+.bk-inset-probe {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0)
+    env(safe-area-inset-left, 0);
+}
+
+/* The numeral face: plain, never decorative (bakery.md §11). */
+.bk-frac,
+.bk-stamp,
+.bk-card-face,
+.bk-slate-lines {
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.bk-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.bk-frac-bar {
+  align-self: stretch;
+  height: max(1px, 0.09em);
+  margin: 0.08em 0;
+  background: currentColor;
+}
+
+.bk-corner {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  gap: 8px;
+  padding: 4px;
+}
+
+.bk-corner-left {
+  left: 0;
+  top: 0;
+  align-items: center;
+}
+
+/* BK-76: the caption's place comes from layout.ts captionBox; Use the jug sits under it on
+   one-row trays. It stays over the turn-sideways screen (BK-74). */
+.bk-caption-col {
+  position: absolute;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  pointer-events: none;
+}
+
+.bk-caption-col.bk-caption-right {
+  align-items: flex-end;
+}
+
+.bk-caption-col > * {
+  pointer-events: auto;
+}
+
+/* BK-76: one-row trays, Into the bowl and Next batch at a fixed place under the 56 dp band. */
+.bk-actions-top {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+
+.bk-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid rgb(255 240 215 / 35%);
+  border-radius: 12px;
+  background: rgb(30 18 14 / 80%);
+  color: #f7eedc;
+  font:
+    600 1rem system-ui,
+    sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.bk-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.bk-button:focus-visible,
+.bk-piece:focus-visible,
+.bk-card:focus-visible,
+.bk-slate:focus-visible {
+  outline: 3px solid #f2c14e;
+  outline-offset: 2px;
+}
+
+.bk-commit,
+.bk-next {
+  background: #2f6b4f;
+}
+
+.bk-sound {
+  padding: 0;
+}
+
+.bk-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.bk-icon-fill {
+  fill: currentColor;
+}
+
+.bk-icon-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.bk-stars {
+  padding: 0 4px;
+  color: #f2c14e;
+  font-size: 1.4rem;
+  letter-spacing: 2px;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 70%);
+}
+
+.bk-star {
+  display: inline-block;
+}
+
+.bk-star-pop {
+  animation: bk-pop 400ms ease-out;
+}
+
+.bk-caption {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgb(30 18 14 / 84%);
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+.bk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.bk-actions-top .bk-actions {
+  flex-wrap: nowrap;
+  width: 100%;
+}
+
+/* The tray (CV-05 to CV-07): the plate's own table shows through under a thin frame. */
+.bk-tray {
+  position: absolute;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 4px;
+  box-sizing: border-box;
+  box-shadow: inset 0 2px 0 rgb(255 235 200 / 30%);
+  background: linear-gradient(rgb(20 10 8 / 10%), rgb(20 10 8 / 30%));
+}
+
+.bk-tray-tools {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: 56px;
+  grid-auto-columns: 56px;
+  gap: 4px;
+}
+
+.bk-rows-2 .bk-tray-tools {
+  grid-template-rows: 56px 56px;
+}
+
+.bk-tray-board {
+  display: flex;
+  gap: 4px;
+}
+
+.bk-rows-2 .bk-tray-board {
+  display: grid;
+  grid-template-columns: repeat(var(--bk-cols, 3), 56px);
+  grid-template-rows: 56px 56px;
+}
+
+.bk-tray-end {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  margin-left: auto;
+}
+
+.bk-rows-1 .bk-tray-end {
+  display: none;
+}
+
+/* Two-row trays: the controls stacked at the tray's right end (BK-76). */
+.bk-tray-end .bk-actions {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  width: 152px;
+}
+
+.bk-piece {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.bk-locked .bk-piece {
+  cursor: default;
+}
+
+.bk-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.bk-measure-art,
+.bk-slot-measure {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.bk-slot-measure {
+  inset: 4px;
+}
+
+.bk-stamp {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 1px 3px;
+  border-radius: 4px;
+  background: rgb(250 240 220 / 88%);
+  color: #2b1a10;
+  font-size: 14px;
+}
+
+.bk-measure.bk-lifted {
+  transform: translateY(-4px) scale(1.04);
+  box-shadow: 0 6px 10px rgb(0 0 0 / 45%);
+  outline: 3px solid #f2c14e;
+  transition:
+    transform 90ms,
+    box-shadow 90ms;
+}
+
+.bk-settle {
+  animation: bk-settle 150ms ease-out;
+}
+
+.bk-tipped .bk-slot-measure {
+  opacity: 0;
+  transform: translateY(-14px) scale(0.8);
+  transition:
+    opacity 120ms,
+    transform 120ms;
+}
+
+.bk-puff {
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  width: 48px;
+  height: 48px;
+  margin-left: -24px;
+  background: url('./art/flour-puff.png') center / contain no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+  animation: bk-puff 360ms ease-out forwards;
+}
+
+/* The recipe card and the slate, set over the scene (BK-75, BK-73). */
+.bk-card,
+.bk-slate {
+  position: absolute;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.bk-card-face {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15em;
+  color: #2b1a10;
+  line-height: 1;
+}
+
+/* BK-77: where the paper is too small for a 14 dp fraction, the face carries its own backing. */
+.bk-card-face-grown {
+  border-radius: 3px;
+  background: #f1e4c4;
+  box-shadow: 0 0 0 1px rgb(43 26 16 / 45%);
+}
+
+.bk-unit {
+  font-size: 0.72em;
+  font-weight: 600;
+}
+
+.bk-card-drawing-box {
+  position: absolute;
+  z-index: 4;
+  padding: 4px;
+  border-radius: 8px;
+  background: rgb(250 240 220 / 94%);
+  pointer-events: none;
+}
+
+.bk-card-drawing {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bk-part {
+  fill: #fffaf0;
+  stroke: #2b1a10;
+  stroke-width: 1.5;
+}
+
+.bk-part-on {
+  fill: #d9a441;
+}
+
+.bk-part-handle {
+  fill: none;
+  stroke: #2b1a10;
+  stroke-width: 2;
+}
+
+.bk-slate-lines {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-end;
+  color: #f4f1e8;
+}
+
+.bk-slate-line {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.3em;
+  height: var(--bk-chalk-line, 25%);
+}
+
+.bk-eq {
+  font-weight: 700;
+}
+
+/* BK-71a: a chalk smear, no numerals. */
+.bk-smear {
+  display: block;
+  width: 3.2em;
+  height: 1.6em;
+  border-radius: 45% 55% 50% 50%;
+  background: radial-gradient(
+    ellipse at 50% 55%,
+    rgb(244 241 232 / 45%),
+    rgb(244 241 232 / 0%) 70%
+  );
+  filter: blur(2px);
+}
+
+.bk-chalk-in {
+  animation: bk-chalk 500ms ease-out;
+}
+
+/* The close-up panel (CV-08). */
+.bk-panel {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 3px solid #6b4a2b;
+  border-radius: 12px;
+  background: rgb(250 244 230 / 96%);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 50%);
+}
+
+.bk-panel-open {
+  animation: bk-fade-in 200ms ease-out;
+}
+
+.bk-closeup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.bk-jug {
+  max-width: 100%;
+  height: 100%;
+}
+
+.bk-jug-glass {
+  fill: rgb(190 220 230 / 25%);
+  stroke: #4d6b78;
+  stroke-width: 2;
+}
+
+.bk-jug-handle {
+  fill: none;
+  stroke: #4d6b78;
+  stroke-width: 5;
+}
+
+.bk-jug-mark {
+  stroke: #2d4752;
+  stroke-width: 1.2;
+}
+
+.bk-jug-major {
+  stroke-width: 2.4;
+}
+
+.bk-jug-scoop {
+  fill: #f3ecdc;
+  stroke: #a8916f;
+  stroke-width: 1;
+}
+
+.bk-jug-line {
+  stroke: #d9822b;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.bk-eggtray {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  width: 100%;
+  max-height: 100%;
+  aspect-ratio: 4 / 3;
+}
+
+.bk-eggtray-hollow {
+  position: relative;
+}
+
+.bk-eggtray-hollow img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.bk-eggtray-egg {
+  transform: scale(0.75);
+}
+
+.bk-eggtray-outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.bk-eggtray-line {
+  fill: none;
+  stroke: #d9822b;
+  stroke-width: 4;
+}
+
+/* BK-74. */
+.bk-sideways {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: #1b0e11;
+  font-size: 1.25rem;
+  text-align: center;
+}
+
+.bk-is-sideways .bk-sound,
+.bk-is-sideways .bk-stars,
+.bk-is-sideways .bk-actions-top,
+.bk-is-sideways .bk-hint,
+.bk-is-sideways .bk-tray,
+.bk-is-sideways .bk-card,
+.bk-is-sideways .bk-card-drawing-box,
+.bk-is-sideways .bk-slate,
+.bk-is-sideways .bk-panel {
+  display: none;
+}
+
+@keyframes bk-settle {
+  0% {
+    transform: translateY(-6px) scale(0.96);
+  }
+
+  70% {
+    transform: translateY(0) scale(1.03);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes bk-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+
+  70% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes bk-puff {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  35% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-10px) scale(1.2);
+  }
+}
+
+@keyframes bk-chalk {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes bk-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* BK-111: every beat collapses to a 120 ms crossfade. */
+@media (prefers-reduced-motion: reduce) {
+  .bk-settle,
+  .bk-star-pop,
+  .bk-chalk-in,
+  .bk-panel-open,
+  .bk-puff {
+    animation: bk-fade-in 120ms linear;
+  }
+
+  .bk-puff {
+    display: none;
+  }
+
+  .bk-tipped .bk-slot-measure {
+    transform: none;
+    transition: opacity 120ms linear;
+  }
+
+  .bk-measure.bk-lifted {
+    transform: none;
+    transition: none;
+  }
+}

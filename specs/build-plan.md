@@ -119,8 +119,8 @@ ADR 0006 (web PWA first), ADR 0007 (towns and stalls) and ADR 0008 (layers and t
 The first stall is the **Bakery** in Hearthbake (owner, Dec 19; `specs/towns-and-stalls.md` §10, ADR 0008): the recipe needs 3/4 cup and the only scoop holds 1/8 cup. It sets the look and feel and the basic mechanics for stalls, and Hearthbake's look (`specs/art-direction.md`).
 
 **Scope**, in order (placeholder art until the play is proven, per CLAUDE.md):
-- [ ] Paper design as a stall spec: the job and who gives it, the notation and how it is taught, rounds and how they climb, the result in the world, threshold, stars
-- [ ] Built into the harness registry with placeholder art; the loop plays on the owner's phone
+- [x] Paper design as a stall spec: `specs/design/world-04/hearthbake/bakery.md` (PR 6), made buildable in `specs/stalls/w04-bakery.md`
+- [ ] Built into the harness registry; the loop plays on the owner's phone. The owner asked for the painted art first (Dec 20), so the build uses the round 1 to 3 art (`bakery-art.md`) with placeholders only where art is missing (`specs/stalls/w04-bakery.md` §13)
 - [ ] Look, motion and sound pass: art, animation and sound for the Bakery and Hearthbake, against `specs/art-direction.md`
 
 **Gate:** the owner plays the Bakery on his phone and approves the play on placeholder art, then the look, motion and sound. Review gate as for every milestone.

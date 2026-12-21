@@ -1,15 +1,21 @@
 // specs/harness.md §1 (what each screen shows), H-10/H-11 (Menu and path), H-14 (not found),
-// H-20 (a registry entry makes a stall Built with Play), H-23 (a stall's game keeps Menu).
+// H-20 (a registry entry makes a stall Built with Play), H-22 (the Bakery is built), H-23 and H-24
+// (a stall's game fills the window, keeps Menu, and has Leave), H-25 (builder controls).
 import { beforeEach, describe, expect, it } from 'vitest'
 import { WORLDS } from '../../src/data/worlds.ts'
 import { parse } from '../../src/router.ts'
 import { screenFor } from '../../src/screens/screens.ts'
 import type { Context } from '../../src/screens/types.ts'
 import { createShell } from '../../src/shell.ts'
-import type { BuiltStall } from '../../src/stalls/registry.ts'
+import { BUILT_STALLS, type BuiltStall } from '../../src/stalls/registry.ts'
 
 const runtime = { installed: false, offline: 'not-yet' } as const
-const ctx = (registry: readonly BuiltStall[] = []): Context => ({ data: WORLDS, registry, runtime })
+// The shipped registry by default (H-22: the Bakery is built).
+const ctx = (registry: readonly BuiltStall[] = BUILT_STALLS): Context => ({
+  data: WORLDS,
+  registry,
+  runtime,
+})
 
 let root: HTMLElement
 beforeEach(() => {
@@ -73,7 +79,9 @@ describe('screens', () => {
   it('H-04: a town lists its stalls with build state and its roads', () => {
     const page = show('#/worlds/4/towns/hearthbake')
     expect(page.querySelectorAll('.cards li')).toHaveLength(8)
-    expect(text(page)).toContain(
+    expect(text(page)).toContain('BakeryWhy equivalent fractions workOpen on arrival · Built')
+    expect(text(page)).toContain('Not built yet')
+    expect(text(show('#/worlds/4/towns/hearthbake', ctx([])))).toContain(
       'BakeryWhy equivalent fractions workOpen on arrival · Not built yet',
     )
     expect(links(page)).toContain('#/worlds/4/towns/fairgrounds')
@@ -101,14 +109,42 @@ describe('screens', () => {
       '#/worlds/4/towns/atlantis',
       '#/worlds/4/towns/hearthbake/stalls/nope',
       '#/worlds/4/towns/cogsworth/stalls/bakery',
-      '#/worlds/4/towns/hearthbake/stalls/bakery/play',
+      '#/worlds/4/towns/hearthbake/stalls/glass-studio/play',
+      '#/worlds/4/towns/compass-point/stalls/glass-studio/play',
     ]) {
       expect(show(hash).querySelector('h1')?.textContent, hash).toBe('Not found')
     }
+    // Play for a stall that is not built is not found.
+    expect(
+      show('#/worlds/4/towns/hearthbake/stalls/bakery/play', ctx([])).querySelector('h1')
+        ?.textContent,
+    ).toBe('Not found')
   })
 
-  it('H-06: Built stalls says none are built', () => {
-    expect(text(show('#/built'))).toContain('No stalls built yet.')
+  it('H-06, H-22: Built stalls lists the Bakery under World 4', () => {
+    const page = show('#/built')
+    expect([...page.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
+      'World 4: River Valley',
+    ])
+    expect(text(page)).toContain('BakeryHearthbake')
+  })
+
+  it('H-06: Built stalls with an empty registry says none are built', () => {
+    expect(text(show('#/built', ctx([])))).toContain('No stalls built yet.')
+  })
+
+  it("H-25, BK-92: the Bakery's Stall screen has Play and the Builder controls", () => {
+    localStorage.clear()
+    const page = show('#/worlds/4/towns/hearthbake/stalls/bakery')
+    expect(page.querySelector('a.big-button')?.textContent).toBe('Play')
+    const builder = page.querySelector('[data-testid="builder"]')
+    expect(builder?.querySelector('h2')?.textContent).toBe('Builder')
+    expect(builder?.querySelectorAll('button')).toHaveLength(6)
+    expect(builder?.querySelector('[data-testid="builder-stars"]')?.textContent).toBe('☆☆☆')
+    // Not on a stall that is not built.
+    expect(
+      show('#/worlds/4/towns/hearthbake/stalls/juice-stand').querySelector('.builder'),
+    ).toBeNull()
   })
 
   it('H-06: Built stalls are grouped by world and listed in map order', () => {
@@ -143,14 +179,18 @@ describe('screens', () => {
     expect(text(page)).toContain('In a browser tab')
   })
 
-  it('H-20, H-23: a registry entry adds Built, Play, and a game under the Menu control', () => {
+  it('H-20, H-24: a registry entry adds Built, Play, and a full-window game with Leave', () => {
     let stopped = 0
+    let left = 0
     const reg: BuiltStall[] = [
       {
         world: 4,
         stall: 'bakery',
-        mount: (stage) => {
+        mount: (stage, host) => {
           stage.append('oven')
+          stage.addEventListener('click', () => {
+            host.leave()
+          })
           return () => {
             stopped += 1
           }
@@ -163,11 +203,25 @@ describe('screens', () => {
     expect(page.querySelector('a.big-button')?.getAttribute('href')).toBe(
       '#/worlds/4/towns/hearthbake/stalls/bakery/play',
     )
-    const shell = createShell(root)
+    const leftTo: string[] = []
+    const shell = createShell(root, (target) => {
+      left += 1
+      leftTo.push(target)
+    })
     shell.show(screenFor(parse('#/worlds/4/towns/hearthbake/stalls/bakery/play'), ctx(reg)), false)
-    expect(root.querySelector('.stage')?.textContent).toBe('oven')
-    expect(root.querySelector('a')?.dataset['testid']).toBe('menu')
+    const stage = root.querySelector<HTMLElement>('.stage')
+    expect(stage?.textContent).toBe('oven')
+    expect(stage?.classList.contains('stage-full')).toBe(true)
+    // H-24: no harness bar or path over the game; the heading is for screen readers only.
+    expect(root.querySelector('.bar')).toBeNull()
+    expect(root.querySelector('.crumbs')).toBeNull()
+    expect(root.querySelector('h1')?.classList.contains('visually-hidden')).toBe(true)
+    expect(document.body.classList.contains('mg-playing')).toBe(true)
+    stage?.click()
+    expect(left).toBe(1)
+    expect(leftTo).toEqual(['#/worlds/4/towns/hearthbake/stalls/bakery'])
     shell.show(screenFor(parse('#/'), ctx(reg)), true)
     expect(stopped).toBe(1)
+    expect(document.body.classList.contains('mg-playing')).toBe(false)
   })
 })

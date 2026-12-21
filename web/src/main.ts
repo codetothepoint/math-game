@@ -17,8 +17,10 @@ function start(): void {
 
   const root = document.getElementById('app')
   if (!root) throw new Error('#app is missing from index.html')
-  const shell = createShell(root)
   const nav = createNav(window)
+  const shell = createShell(root, (target) => {
+    nav.leave(target) // H-24: a stall game's Leave
+  })
   let shown = ''
 
   const render = (force = false): void => {

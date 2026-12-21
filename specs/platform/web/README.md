@@ -21,7 +21,8 @@ web/
     nav.ts              the back stack: Menu returns to the first entry (H-10, H-12)
     shell.ts            Menu control, path, heading, a stall's game stage
     screens/screens.ts  the screens of specs/harness.md §1 (types.ts: their shape)
-    stalls/registry.ts  the stall registry (H-20 to H-22); empty in v1
+    stalls/registry.ts  the stall registry (H-20 to H-22)
+    stalls/bakery/      the Bakery (specs/stalls/w04-bakery.md): logic, scene, tray, sound, art/
     platform/           service worker registration, running state
     style.css
   sw/sw.ts              the service worker (offline and updates, below)
@@ -40,8 +41,16 @@ web/
 - GitHub Pages, from this repository, at the base path `/math-game/`. Every URL in the app is relative to it.
 - The origin `codetothepoint.github.io` is shared with the owner's other Pages projects (Jesse James Adventures, Nutri-Lab). Therefore:
   - The service worker's scope is `/math-game/` only.
-  - Every cache, storage key and IndexedDB database the app creates is named with the prefix **`mg-`**. Today that is the precache and one sessionStorage flag, `mg-heading-home`, which Menu sets while it steps back through history and clears on arrival (H-10).
+  - Every cache, storage key and IndexedDB database the app creates is named with the prefix **`mg-`**. Today that is the precache, one sessionStorage flag, `mg-heading-home`, which Menu sets while it steps back through history and clears on arrival (H-10), and three localStorage keys: `mg-stall-w04-bakery` (the Bakery's state, `specs/stalls/w04-bakery.md` BK-90, JSON with a `v` field) `mg-stall-w04-bakery-backup` (an unreadable Bakery state kept aside, BK-91) and `mg-sound` (the sound control, BK-102).
   - The app never touches another project's storage.
+
+## Stalls
+- A stall lives in `src/stalls/<id>/` and is one registry entry. Its pure logic (rounds, results, levels, meter, copy) has no DOM and is unit-tested on its own, so it can be ported line for line.
+- The scene is one `<canvas>` sized to the window in device pixels, drawn as `specs/design/canvas.md` §4 says (CV-13: the visible part of the plate enlarged by whole numbers with nearest neighbour, then smoothly reduced). The tray, controls, captions and anything read aloud are DOM elements over it, placed in CSS pixels (= dp).
+- Art is copied from `specs/design/…/art/` into `src/stalls/<id>/art/` and imported, so it is hashed and precached like any asset (only PNG and SVG ship).
+- Sound is synthesised with Web Audio until recorded sound exists; speech uses the browser's `speechSynthesis` where present. Both start only after the first tap (browsers require it) and are skipped silently where missing.
+- Reduce motion: `prefers-reduced-motion: reduce`.
+- The content security policy allows only the app's own files: styles are set through element `style` properties in code, never `style` attributes in markup.
 
 ## Install (H-40)
 The manifest has `id`, `start_url` and `scope` all `/math-game/`, `display: standalone`, no orientation lock (the harness works both ways; a stall may lock landscape later), a theme and background color, and icons at 192 and 512 pixels plus a 512 maskable icon. Chrome on Android offers **Install app** once the page has a manifest like that and a service worker with a fetch handler, served over HTTPS.

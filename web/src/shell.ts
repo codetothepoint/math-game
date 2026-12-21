@@ -1,5 +1,5 @@
-// Puts a Screen on the page: the Menu control and path (H-10, H-11), the heading, the body, and a
-// stall's game when there is one. Keeps one game running at most.
+// Puts a Screen on the page: the Menu control and path (H-10, H-11), the heading and the body; or
+// a stall's game, full window (H-24). Keeps one game running at most.
 import { APP } from './app.ts'
 import { el, link } from './dom.ts'
 import { format } from './router.ts'
@@ -9,13 +9,41 @@ export interface Shell {
   show(screen: Screen, isHome: boolean): void
 }
 
-export function createShell(root: HTMLElement): Shell {
+/** How a game's Leave moves (H-24); main.ts passes the back stack's. */
+export type Leave = (target: string) => void
+
+export function createShell(
+  root: HTMLElement,
+  leave: Leave = (target) => {
+    window.location.replace(target)
+  },
+): Shell {
   let stop: (() => void) | undefined
 
   return {
     show(screen, isHome) {
       stop?.()
       stop = undefined
+
+      // H-24: a stall's game fills the whole window, with no bar, path or heading over it. The
+      // heading stays for screen readers and the document title.
+      const full = screen.mount !== undefined
+      document.body.classList.toggle('mg-playing', full)
+      if (full && screen.mount) {
+        const heading = el('h1', { tabindex: '-1', class: 'visually-hidden' }, screen.title)
+        const stage = el('div', { class: 'stage stage-full' })
+        root.replaceChildren(heading, stage)
+        document.title = `${screen.title} · ${APP.name}`
+        window.scrollTo(0, 0)
+        heading.focus({ preventScroll: true })
+        const target = screen.leaveTo ?? format({ name: 'home' })
+        stop = screen.mount(stage, {
+          leave: () => {
+            leave(target)
+          },
+        })
+        return
+      }
 
       const parts: Node[] = []
       if (!isHome) {
@@ -39,14 +67,11 @@ export function createShell(root: HTMLElement): Shell {
       }
       const heading = el('h1', { tabindex: '-1' }, screen.title)
       parts.push(heading, ...screen.body)
-      const stage = screen.mount ? el('div', { class: 'stage' }) : null
-      if (stage) parts.push(stage)
 
       root.replaceChildren(...parts)
       document.title = isHome ? APP.name : `${screen.title} · ${APP.name}`
       window.scrollTo(0, 0)
       if (!isHome) heading.focus({ preventScroll: true })
-      if (stage && screen.mount) stop = screen.mount(stage)
     },
   }
 }
