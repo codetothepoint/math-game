@@ -85,7 +85,8 @@ describe('the board (BK-30 to BK-35)', () => {
     const p = pickMeasure(b, 'quarter')
     expect(p.kind).toBe('picked')
     b = fill(p.board, 3)
-    expect(pickMeasure(b, 'quarter')).toMatchObject({ kind: 'ignored' })
+    // The picked measure again: the board is the very same (BK-31).
+    expect(pickMeasure(b, 'quarter')).toEqual({ kind: 'ignored', board: b })
     expect(pickMeasure(b, 'half')).toMatchObject({ kind: 'ignored' }) // not on this tray
     const switched = pickMeasure(b, 'eighth')
     expect(switched).toMatchObject({ kind: 'tipped-back', tipped: 3 })

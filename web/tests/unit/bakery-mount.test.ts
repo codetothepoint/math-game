@@ -8,6 +8,7 @@ import { bakeryBuilder } from '../../src/stalls/bakery/builder.ts'
 import {
   allStrings,
   exactCount,
+  frac,
   freshState,
   jobLine,
   measureTeachingLine,
@@ -932,6 +933,34 @@ describe('the Bakery at other levels', () => {
     const result = g.speaker.said.findIndex((t) => t.startsWith('Not yet'))
     expect(result).toBeGreaterThanOrEqual(0)
     expect(g.speaker.said.indexOf(whyLine)).toBeGreaterThan(result)
+    g.stop()
+  })
+
+  it('BK-31, BK-61: tapping the picked measure again leaves the board and reads its fraction', () => {
+    const s = startAtLevel(freshState(), 5, '2026-12-21')
+    const g = mount({ state: s })
+    const piece = (): HTMLElement | undefined =>
+      g.root.querySelectorAll<HTMLElement>('.bk-measure')[0]
+    const m = (piece()?.dataset['measure'] ?? 'half') as FlourMeasureId
+    piece()?.click()
+    q(g.root, 'source').click()
+    q(g.root, 'source').click()
+    expect(filled(g.root)).toBe(2)
+    const board = g.root.querySelector('.bk-tray')?.innerHTML
+    const said = g.speaker.said.length
+    piece()?.click()
+    // The board as it was: the same measures, the same piece lifted, no tip-back.
+    expect(filled(g.root)).toBe(2)
+    expect(g.root.querySelector('.bk-tray')?.innerHTML).toBe(board)
+    expect(piece()?.getAttribute('aria-pressed')).toBe('true')
+    expect(g.sounds.played).not.toContain('tipBack')
+    // Its fraction read like any measure tap.
+    const reading = readOnTap(
+      { half: frac(1, 2), third: frac(1, 3), quarter: frac(1, 4), eighth: frac(1, 8) }[m],
+      'cup',
+    )
+    expect(g.speaker.said.slice(said)[0]).toBe(reading)
+    expect(q(g.root, 'caption').textContent).toBe(reading)
     g.stop()
   })
 
