@@ -252,6 +252,8 @@ export interface RoundOpening {
   /**
    * BK-62: on the round whose opening carries the old card's lesson, D §5's last sentence
    * ("{amount} is {amount reduced}."), said after the result, in the why step; otherwise null.
+   * The old card's lesson (`oldCard`) is stored as taught once this line has been said in full,
+   * not when its opening line is: a why step cut short gives the lesson again.
    */
   readonly whyLine: string | null
   /** Everything above but `whyLine`, in the order Ada says it. */

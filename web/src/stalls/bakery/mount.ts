@@ -483,9 +483,14 @@ export function mountBakery(
     card.showDrawing(rs.opening.cardDrawing !== null)
     showTray('build')
     // BK-64: the opening carries on after a read-aloud tap or a refusal; each teaching flag is
-    // stored once its line has been said in full.
+    // stored once its line has been said in full. BK-62: the old card's flag waits for the why
+    // step's "{amount} is {amount reduced}." instead.
     const lines: Line[] = [
-      ...rs.opening.teaching.map((t) => ({ text: t.text, resume: true, onSaid: taught(t.key) })),
+      ...rs.opening.teaching.map((t) =>
+        t.key === 'oldCard'
+          ? { text: t.text, resume: true }
+          : { text: t.text, resume: true, onSaid: taught(t.key) },
+      ),
       { text: rs.opening.job, resume: true },
       ...(rs.opening.hintOffer ? [{ text: rs.opening.hintOffer, resume: true }] : []),
     ]
@@ -543,8 +548,10 @@ export function mountBakery(
         await motion.wait(250)
       }
     }
-    // BK-62: the old card's "{amount} is {amount reduced}." once the stack has landed.
-    if (whyLine) ada.say([{ text: whyLine, resume: true }])
+    // BK-62: the old card's "{amount} is {amount reduced}." once the stack has landed; the
+    // lesson is stored as taught only once this line has been said in full, so a why step cut
+    // short (Next batch tapped at once) gives the lesson again on the next level-4 round.
+    if (whyLine) ada.say([{ text: whyLine, resume: true, onSaid: taught('oldCard') }])
     if (end.chalked) {
       showSlate(state.slate, null)
       slate.chalkIn()

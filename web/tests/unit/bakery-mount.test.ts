@@ -976,6 +976,52 @@ describe('the Bakery at other levels', () => {
     g.stop()
   })
 
+  it('BK-62: the old-card lesson is stored only once the why line is said in full', async () => {
+    const oldCardTaught = (): boolean =>
+      (stored().taught as unknown as { oldCard: boolean }).oldCard
+    const s = startAtLevel(freshState(), 4, '2026-12-21')
+    const start = firstStart(s)
+    const whyLine = start.opening.whyLine ?? ''
+    const lesson = start.opening.teaching.find((t) => t.key === 'oldCard')?.text ?? ''
+    expect(whyLine).not.toBe('')
+    expect(lesson).not.toBe('')
+    // Realistic speech: 60 ms a character.
+    const g = mount({ state: s, speakMs: (line) => 60 * line.length })
+    await vi.advanceTimersByTimeAsync(60000) // the opening said in full, the lesson line too
+    expect(g.speaker.said).toContain(lesson)
+    expect(oldCardTaught()).toBe(false) // not on the opening line
+    const exact = exactCount(start.round.amount, start.round.measures[0] ?? 'quarter') ?? 0
+    for (let i = 0; i < exact; i++) q(g.root, 'source').click()
+    q(g.root, 'commit').click()
+    // Next batch tapped as soon as it shows, before the why line has been said in full.
+    for (let i = 0; i < 2000 && q(g.root, 'next').hidden; i++) await vi.advanceTimersByTimeAsync(10)
+    expect(q(g.root, 'next').hidden).toBe(false)
+    expect(g.root.querySelectorAll('.bk-jug-scoop')).toHaveLength(exact) // the why step
+    // The result line or the why line still being said: the why line not said in full.
+    expect([whyLine, ...PROPER_LINES]).toContain(q(g.root, 'caption').textContent)
+    expect(oldCardTaught()).toBe(false)
+    const before = g.speaker.said.length
+    q(g.root, 'next').click()
+    await vi.advanceTimersByTimeAsync(60000)
+    expect(oldCardTaught()).toBe(false)
+    // The next level-4 round gives the lesson again.
+    expect(stored().level).toBe(4)
+    const isLesson = (t: string): boolean => t.startsWith('I wrote these when the eighth')
+    expect(lesson.startsWith('I wrote these when the eighth')).toBe(true)
+    expect(g.speaker.said.slice(before).filter(isLesson)).toHaveLength(1)
+    // Said in full this time (no tap): stored once the why line ends, not before.
+    const isWhy = (t: string): boolean => /^\w+ eighths is /.test(t)
+    q(g.root, 'source').click()
+    q(g.root, 'commit').click()
+    for (let i = 0; i < 2000 && !isWhy(q(g.root, 'caption').textContent ?? ''); i++)
+      await vi.advanceTimersByTimeAsync(10)
+    expect(isWhy(q(g.root, 'caption').textContent ?? '')).toBe(true)
+    expect(oldCardTaught()).toBe(false) // the why line under way
+    await vi.advanceTimersByTimeAsync(30000)
+    expect(oldCardTaught()).toBe(true)
+    g.stop()
+  })
+
   it('BK-31, BK-61: tapping the picked measure again leaves the board and reads its fraction', () => {
     const s = startAtLevel(freshState(), 5, '2026-12-21')
     const g = mount({ state: s })
