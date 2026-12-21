@@ -1,6 +1,6 @@
 # Mastery Model
 
-> **Under review in part (Dec 19, 2026, ADR 0007).** Stars become a per-stall proficiency meter with per-stall requirements (`specs/towns-and-stalls.md` §6); whether §5's star rules and the score model feed it is not decided. The rest of this spec is unchanged until then.
+> **Under review in part (Dec 19, 2026, ADR 0007).** Stars become a per-stall proficiency meter with per-stall requirements (`specs/towns-and-stalls.md` §7); whether §5's star rules and the score model feed it is not decided. The rest of this spec is unchanged until then.
 
 Status: **v1** — the rules every engine feeds and the world map reads. Platform-neutral: pure functions over player state. The reference implementation in `tools/mastery_ref.py` executes every rule here, and `tools/test_mastery.py` runs the scenarios in §12. If this document and the reference implementation disagree, one of them is wrong and the fix goes in both.
 

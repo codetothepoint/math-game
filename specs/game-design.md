@@ -1,6 +1,8 @@
 # Game Design Document
 
-> **Under review (Dec 19, 2026, ADR 0007).** The structure is now worlds of towns and stalls (`specs/towns-and-stalls.md`). The core loop and the star table below are replaced by the stall loop (§4 there) and stars as a per-stall proficiency meter (§6 there), whose requirements are not decided yet. Vision, worlds-as-grades, secret goals and the parent layer still stand.
+> **Under review (Dec 19, 2026, ADR 0007).** The structure is now worlds of towns and stalls (`specs/towns-and-stalls.md`). The core loop and the star table below are replaced by the stall loop (§5 there) and stars as a per-stall proficiency meter (§7 there), whose requirements are not decided yet. Vision, worlds-as-grades, secret goals and the parent layer still stand.
+>
+> **Also under review (Dec 19, 2026, ADR 0008).** The four layers and how the player travels between them are in `specs/towns-and-stalls.md` §2–§3. *Sophistication tiers*: every world and every town now has its own look (`specs/art-direction.md`), which answers the "twelve distinct looks, or five tier looks" question below. *Worlds*: "the player can always travel back to earlier worlds" is under review; travel between worlds is by spaceship and star chart, and which worlds the chart shows is open (`specs/towns-and-stalls.md` TS-21, TS-22, §11). *Mini-game engines*: the owner said "avoid flash cards" (TS-19); what that means for **Fluency** is open (`specs/towns-and-stalls.md` §11).
 
 Status: **draft** — captures the design conversation so far. Open questions are listed at the end.
 

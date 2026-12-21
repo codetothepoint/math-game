@@ -1,6 +1,6 @@
 # World 4 and Hearthbake — the look (paper design)
 
-Status: **proposal** — Dec 20, 2026. Colours, motifs, light and sound for World 4 and its first town, Hearthbake, drawn up before any art is generated. Follows the owner's art rules (`specs/art-direction.md` AD-01 to AD-07, in its own PR): every world and town unique, common themes inside each, no single game-wide genre, no magic. Nothing here is decided until the owner says so; open choices are in §7. Sketch: `sketches/palette-board.svg`, `sketches/hearthbake-street.svg`.
+Status: **proposal** — Dec 20, 2026. Colours, motifs, light and sound for World 4 and its first town, Hearthbake, drawn up before any art is generated. Follows the owner's art rules (`specs/art-direction.md` AD-01 to AD-08): every world and town unique, common themes inside each, no single game-wide genre, no magic. Nothing here is decided until the owner says so; open choices are in §7. Sketch: `sketches/palette-board.svg`, `sketches/hearthbake-street.svg`.
 
 ## 1. How the layers share a look
 | Layer | Sets | World 4 / Hearthbake |

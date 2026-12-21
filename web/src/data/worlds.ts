@@ -1,4 +1,4 @@
-// Typed access to the world data that tools/worlds.py writes (specs/towns-and-stalls.md §7).
+// Typed access to the world data that tools/worlds.py writes (specs/towns-and-stalls.md §8).
 // The JSON is read straight from specs/ at build time: one source, no copy.
 import raw from '../../../specs/worlds/generated/worlds.json'
 

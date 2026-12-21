@@ -1,4 +1,4 @@
-// The harness reads tools/worlds.py's output (specs/towns-and-stalls.md §7). These pin the
+// The harness reads tools/worlds.py's output (specs/towns-and-stalls.md §8). These pin the
 // world-4 numbers in specs/harness.md §7 acceptance 4 and the shape the screens rely on.
 import { describe, expect, it } from 'vitest'
 import { WORLDS, allStalls, findStall, findTown, findWorld } from '../../src/data/worlds.ts'

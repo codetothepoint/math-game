@@ -10,29 +10,31 @@ This project is spec-driven. `specs/` is the source of truth.
 | Path | What |
 |------|------|
 | `specs/constitution.md` | Non-negotiable principles |
-| `specs/towns-and-stalls.md` | **Current direction:** worlds of towns and stalls, the stall loop, roads, stars as a per-stall meter (ADR 0007) |
+| `specs/towns-and-stalls.md` | **Current direction:** the four layers (universe, world, town, stall) and how the player travels at each, the stall loop, roads, stars as a per-stall meter (ADR 0007, 0008) |
+| `specs/glossary.md` | One canonical word per layer and idea, with the synonyms the game may use |
+| `specs/art-direction.md` | Look rules: unique worlds and towns, common themes, no single genre, no magic |
 | `specs/worlds/` | World town maps as data (world 4 so far), built by `tools/worlds.py` |
 | `specs/harness.md` | The build harness: menu, screens, install, offline |
 | `specs/platform/web/` | Everything web-specific (the first build target, ADR 0006) |
 | `specs/game-design.md` | Game design document (under review, see its banner) |
 | `specs/curriculum/` | Skill graph, as data, worlds 1–12 |
-| `specs/mechanics/` | Mini-game engines and tier style guides |
+| `specs/mechanics/` | Mini-game engines (on hold) and tier style guides |
 | `specs/mastery.md` | Mastery model: evidence, stars, availability, revisits |
 | `specs/world-map.md` | Player flow, map, site states, level end, chests (superseded in structure, see its banner) |
 | `specs/parent-portal.md` | PIN, setup basics, rewards, stats |
-| `specs/mechanics/engine-*.md` | Engine specs (`build`, `manipulate` so far) |
+| `specs/mechanics/engine-*.md` | Engine specs (`build`, `manipulate` so far; on hold) |
 | `specs/mechanics/tier-*.md` | Tier style guides (`adventure` so far, with world 4's identity) |
-| `specs/mechanics/recipes/` | Recipes binding nodes to engines, per world |
+| `specs/mechanics/recipes/` | Recipes binding nodes to engines, per world (on hold) |
 | `specs/platform/android/` | Everything Android-specific |
 | `specs/decisions/` | Architecture decision records |
 | `tools/curriculum.py` | Validates the skill graph and builds `specs/curriculum/generated/` |
 | `tools/recipes.py` | Validates recipes against the curriculum and engine specs; prints coverage |
 | `tools/mastery_ref.py`, `tools/test_mastery.py` | Reference implementation of the mastery model and its scenarios |
 
-Run everything: `python3 tools/curriculum.py && python3 tools/recipes.py && python3 tools/test_mastery.py && python3 tools/worlds.py`
+Run everything: `python3 tools/curriculum.py && python3 tools/recipes.py && python3 tools/test_mastery.py && python3 tools/worlds.py && python3 tools/test_worlds.py`
 
 ## Status
-Dec 19, 2026: new direction (ADR 0007). Each grade is a world map of towns (subjects) and stalls (skills, each a small game); roads between towns open as the player becomes proficient. The grey-box Android spike was dropped. The first build target is now an installable web app (ADR 0006): a build harness in `web/` with a menu that walks Worlds › Towns › Stalls, published to GitHub Pages at https://codetothepoint.github.io/math-game/. No stall is built yet.
+Dec 19, 2026: new direction (ADR 0007). Each grade is a world map of towns (subjects) and stalls (skills, each a small game); roads between towns open as the player becomes proficient. The grey-box Android spike was dropped. The first build target is now an installable web app (ADR 0006): a build harness in `web/` with a menu that walks Worlds › Towns › Stalls, published to GitHub Pages at https://codetothepoint.github.io/math-game/. Dec 19, 2026 (ADR 0008): the four layers and how the player travels at each (star chart, spaceport and rides, walking, the stall's job), a glossary, art direction, and the first stall to build: the Bakery in Hearthbake. No stall is built yet.
 
 The Kotlin `core` (curriculum, mastery model, generators; M0–M2) and the Android modules stay in the repo and in CI; native Android and iOS come later from the same specs.
 

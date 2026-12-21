@@ -1,0 +1,61 @@
+# Glossary
+
+Status: **v1** — Dec 19, 2026. One canonical word for each part of the game, for specs, data and code (ADR 0008). The owner asked for a synonym list for the layers of the game; this is it.
+
+## How to use it
+- Specs, data files and code use the **canonical term** only. If two words could name the same thing, the one in the first column wins.
+- What the player sees and hears may use any of the **synonyms**, whatever suits the world's setting (a stall can be a bakery, a factory, a lighthouse).
+- **Avoid** lists words that mean something else here, or meant something else in older specs.
+- Older specs (those with a "Superseded", "On hold" or "Under review" banner) use some of these words differently. Where they disagree, this glossary and `specs/towns-and-stalls.md` win.
+- **Exception:** `specs/mastery.md` and the Kotlin `core` still define and use *item*, *level*, *band* and their own state names (available, reach, locked). They keep those terms until they are reworked for stalls; how a round maps onto them is open (`specs/towns-and-stalls.md` §11).
+
+## The four layers
+
+| Canonical term | What it is | Synonyms (player-facing) | Avoid |
+|----------------|-----------|--------------------------|-------|
+| **Universe** | The top layer: every world and the star chart that joins them | galaxy | |
+| **World** | One grade (world 4 is 4th grade), with its own map and setting | planet, grade | "level" |
+| **Town** | One math subject within a world, a place on the world map | city, village, port, subject | "region", "site" (older specs) |
+| **Stall** | One skill, played as one game, inside a town | shop, building, workshop, booth, level, game | "site", "job" for the place itself |
+
+## Moving between layers
+
+| Canonical term | What it is | Synonyms | Avoid |
+|----------------|-----------|----------|-------|
+| **Star chart** | Where the player chooses the next world: any world they have been to, or the one they just unlocked | star map, galaxy map | |
+| **Spaceship** | A ship on the outskirts of a world. Reaching it expands the star chart | ship, rocket | |
+| **Spaceport** | Where the player lands on a world. The world map opens from here | landing field, dock | |
+| **World map** | The map of one world, shown at the spaceport: its towns and the roads between them | map, overworld | "site map" |
+| **Ride** | Going to a town chosen on the world map, by some mode of transportation (train, boat, wagon, whatever fits) | trip, journey | |
+| **Road** | Joins two towns. Carries one or more prerequisite links, each from a stall in one town to a stall in the other. Opens on proficiency (`specs/towns-and-stalls.md` TS-05) | route, rail line, river, bridge | "trail" (older specs) |
+| **Path** | A prerequisite link between two stalls in the same town (`specs/towns-and-stalls.md` TS-03). What opens it is open | lane, street | "road" |
+| **Outskirts** | The edge of a town, where its roads leave | edge of town, town gate | |
+| **Walk** | Moving between stalls inside a town | stroll | |
+
+## Inside a stall
+
+| Canonical term | What it is | Synonyms | Avoid |
+|----------------|-----------|----------|-------|
+| **Keeper** | A character who may run a stall and give the player the job (whether every stall has one is open) | shopkeeper, baker, manager, foreman, captain | "teacher" |
+| **Job** | What needs doing at a stall, in the stall's own words. The stall loop's first step calls it the challenge | request, task | "question", "problem", "test" |
+| **Decision** | The one choice per job that is the math | | |
+| **Notation** | The real-world way the math is written (3/4 on a recipe card, ° on a protractor), shown on an object in the scene | | |
+| **Round** | One job, from the ask to the result in the world | try, turn | "item", "level" (older specs) |
+| **Result** | What the player's decision does in the world (the bread rises or falls flat) | outcome | "score", "wrong" |
+| **Challenge level** | How hard the stall's current rounds are. Rises over time (`specs/towns-and-stalls.md` TS-12) | | "band" (older specs), "difficulty" in player copy |
+
+## Progress
+
+| Canonical term | What it is | Synonyms | Avoid |
+|----------------|-----------|----------|-------|
+| **Proficiency threshold** | The stall's own rule for opening the roads that start from it (for example, rounds right in a row). Never shown to the player as a counter, streak or timer (TS-28). What opens a path is open | | "pass mark", "test" |
+| **Stars** | A stall's proficiency meter, up to three. What each star takes is set per stall and not decided yet | | "grade", "score" |
+| **Open** | A stall, road or town the player can go to now. A world is **unlocked** when it is added to the star chart. Either word's opposite is **locked** | unlocked | |
+| **Open on arrival** | A stall all of whose prerequisites are in earlier worlds (`specs/towns-and-stalls.md` TS-04) | | |
+| **Skill** | A node in the curriculum graph (`specs/curriculum/`). Each skill is exactly one stall | node | "lesson" |
+| **Starting world** | The world a parent or teacher sets for the player to begin in | | |
+
+## Words to keep out of specs
+- **Level**, on its own. It meant an engine's set of items in the older specs and could also mean a stall, a world or a challenge level. Use the canonical term ("challenge level" is one). The player may still hear "level" for a stall.
+- **Site, region, trail, flag, band, item.** Terms of the site-and-engine design (`specs/world-map.md`, `specs/mechanics/`), outside the exception above.
+- **Test, quiz, score, wrong.** Forbidden in anything the player sees (constitution §1, CLAUDE.md copy rule), and confusing in specs.
