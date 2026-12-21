@@ -37,6 +37,7 @@ import {
   POOL,
   type Band,
   SOUND_STORAGE_KEY,
+  STALL_BACKUP_STORAGE_KEY,
   STALL_STORAGE_KEY,
   serializeState,
 } from '../../src/stalls/bakery/logic/index.ts'
@@ -558,6 +559,46 @@ describe('BK-81, BK-91, BK-102: storage', () => {
     expect(Object.keys(localStorage).every((k) => k.startsWith('mg-'))).toBe(true)
     store.clearState()
     expect(localStorage.getItem(STALL_STORAGE_KEY)).toBeNull()
+  })
+
+  it('BK-91: unreadable or unknown-version text is kept under the backup key before a fresh save', () => {
+    localStorage.clear()
+    expect(STALL_BACKUP_STORAGE_KEY).toBe('mg-stall-w04-bakery-backup')
+    const writes: string[] = []
+    const storage = new Proxy(localStorage, {
+      get: (target, key) =>
+        key === 'setItem'
+          ? (k: string, v: string) => {
+              writes.push(k)
+              target.setItem(k, v)
+            }
+          : (Reflect.get(target, key) as unknown as (...a: unknown[]) => unknown).bind(target),
+    })
+    const store = createStore(storage)
+    // A newer build's state (an unknown version): the game starts fresh ...
+    const newer = JSON.stringify({ v: 99, level: 5, stars: 3 })
+    localStorage.setItem(STALL_STORAGE_KEY, newer)
+    expect(store.loadState()).toEqual(freshState())
+    // ... and the text is kept before the fresh state is written over it.
+    store.saveState(freshState())
+    expect(localStorage.getItem(STALL_BACKUP_STORAGE_KEY)).toBe(newer)
+    expect(store.loadState()).toEqual(freshState())
+    // A readable state is never backed up; saving over it leaves the backup as it was.
+    writes.length = 0
+    store.saveState({ ...freshState(), level: 2 })
+    expect(writes).toEqual([STALL_STORAGE_KEY])
+    expect(localStorage.getItem(STALL_BACKUP_STORAGE_KEY)).toBe(newer)
+    // The same unreadable text again: the backup is not rewritten needlessly.
+    localStorage.setItem(STALL_STORAGE_KEY, newer)
+    writes.length = 0
+    store.saveState(freshState())
+    expect(writes).toEqual([STALL_STORAGE_KEY])
+    // Newer unreadable text replaces the backup.
+    localStorage.setItem(STALL_STORAGE_KEY, '{not json')
+    store.saveState(freshState())
+    expect(localStorage.getItem(STALL_BACKUP_STORAGE_KEY)).toBe('{not json')
+    expect(Object.keys(localStorage).every((k) => k.startsWith('mg-'))).toBe(true)
+    localStorage.clear()
   })
 
   it('storage that refuses never stops the game', () => {

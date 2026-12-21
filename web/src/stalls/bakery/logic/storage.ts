@@ -1,9 +1,10 @@
 // specs/stalls/w04-bakery.md §15 (BK-90 to BK-92) and specs/platform/web/README.md "Hosting and
 // origin": the stall's state and the sound setting, as strings for the platform to keep. Every
-// stored name starts with `mg-`. An unreadable or unknown version starts fresh (BK-91). Version 2
-// added `visited` (BK-62's first visit); a version 1 state is read with `visited` taken from
-// whether it has a last-visit day. Version 3 added the last round drawn (BK-23) and the day's
-// pending ★★★ check (BK-85a); an older state is read with neither.
+// stored name starts with `mg-`. An unreadable or unknown version starts fresh (BK-91); the store
+// first keeps its text under the backup key. Version 2 added `visited` (BK-62's first visit); a
+// version 1 state is read with `visited` taken from whether it has a last-visit day. Version 3
+// added the last round drawn (BK-23) and the day's pending ★★★ check (BK-85a); an older state is
+// read with neither.
 import { frac, equals, type Fraction } from './fraction.ts'
 import {
   FLOUR_MEASURES,
@@ -25,6 +26,8 @@ import {
 import { SLATE_LINES, slateLine, type SlateLine } from './slate.ts'
 
 export const STALL_STORAGE_KEY = 'mg-stall-w04-bakery'
+/** BK-91: unreadable or unknown-version text is kept here before a fresh state is written. */
+export const STALL_BACKUP_STORAGE_KEY = 'mg-stall-w04-bakery-backup'
 export const SOUND_STORAGE_KEY = 'mg-sound'
 export const STATE_VERSION = 3
 
@@ -198,14 +201,19 @@ function parse(text: string): BakeryState {
   })
 }
 
-/** BK-91: the stored string back to a state; missing, unreadable or unknown starts fresh. */
-export function deserializeState(text: string | null | undefined): BakeryState {
-  if (text === null || text === undefined) return freshState()
+/** BK-91: the stored string back to a state, or null when it is unreadable or an unknown version. */
+export function readState(text: string): BakeryState | null {
   try {
     return parse(text)
   } catch {
-    return freshState()
+    return null
   }
+}
+
+/** BK-91: the stored string back to a state; missing, unreadable or unknown starts fresh. */
+export function deserializeState(text: string | null | undefined): BakeryState {
+  if (text === null || text === undefined) return freshState()
+  return readState(text) ?? freshState()
 }
 
 /** BK-102: sound is on by default. */

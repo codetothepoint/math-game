@@ -1,12 +1,15 @@
-// specs/stalls/w04-bakery.md BK-81, BK-90 to BK-92: the stall's state and the sound setting on the
-// device, under the exported mg- keys (specs/platform/web/README.md "Hosting and origin"). Storage
-// that refuses (private mode, full) never stops the game: it plays on without saving.
+// specs/stalls/w04-bakery.md BK-81, BK-90 to BK-92: the stall's state, its backup (BK-91) and the
+// sound setting on the device, under the exported mg- keys (specs/platform/web/README.md "Hosting
+// and origin"). Storage that refuses (private mode, full) never stops the game: it plays on
+// without saving.
 import {
   deserializeSound,
   deserializeState,
+  readState,
   serializeSound,
   serializeState,
   SOUND_STORAGE_KEY,
+  STALL_BACKUP_STORAGE_KEY,
   STALL_STORAGE_KEY,
   type BakeryState,
 } from './logic/index.ts'
@@ -54,6 +57,11 @@ export function createStore(storage: Storage | null = defaultStorage()): Store {
   return {
     loadState: () => deserializeState(get(STALL_STORAGE_KEY)),
     saveState: (state) => {
+      // BK-91: unreadable or unknown-version text (a newer build's state) is kept aside before
+      // a fresh state is written over it; the backup is rewritten only when that text differs.
+      const before = get(STALL_STORAGE_KEY)
+      if (before !== null && readState(before) === null && get(STALL_BACKUP_STORAGE_KEY) !== before)
+        set(STALL_BACKUP_STORAGE_KEY, before)
       set(STALL_STORAGE_KEY, serializeState(state))
     },
     clearState: () => {
