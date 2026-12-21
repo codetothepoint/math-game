@@ -10,10 +10,13 @@ These files sit beside the rules, not inside them:
 ```
 specs/design/
   README.md                       this file
+  canvas.md                       one scene for tablets and the Fold: plate, core, scaling
   world-04/
     look.md                       World 4 and Hearthbake: palettes, motifs, sound, light
     hearthbake/
       bakery.md                   the Bakery stall: keeper, room, rounds, results, meter
+      bakery-art.md               the Retro Diffusion brief, prompts and round-1 results
+      art/round-1/                generated plates, keeper sprites and screen mock-ups
     sketches/                     rough SVG sketches (flat colour, not final art)
       palette-board.svg
       hearthbake-street.svg
