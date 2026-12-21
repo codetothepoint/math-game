@@ -1,7 +1,9 @@
 // specs/stalls/w04-bakery.md BK-63, BK-101, BK-102: every line Ada says is shown as a caption and
 // spoken with the platform's text-to-speech where there is one. Speech starts only after the
-// first tap, is skipped silently where missing, and never blocks a tap. Lines queue; a line said
-// "now" (a refusal, a read-aloud tap) replaces whatever is queued.
+// first tap, is skipped silently where missing, and never blocks a tap. Lines queue. BK-64: a
+// read-aloud tap or a refusal is said at once, and the opening (lines marked `resume`) then
+// carries on from the line it cut short, said again from its start; a line's `onSaid` runs only
+// once it has been said in full.
 import type { Clock } from './motion.ts'
 
 /** How long a caption stays before the next queued line when nothing is spoken (ms). */
@@ -53,15 +55,22 @@ export function browserSpeaker(win: Window = window): Speaker | null {
 
 export interface Line {
   readonly text: string
-  /** Called when the line has been said (or skipped past). */
-  readonly onEnd?: () => void
+  /** BK-64: part of a round's opening, which carries on after an interjection. */
+  readonly resume?: boolean
+  /** Called once the line has been said in full (never when it is cut short or dropped). */
+  readonly onSaid?: () => void
 }
 
 export interface Ada {
   /** Queue lines after what is being said. */
   say(lines: readonly (string | Line)[]): void
-  /** Say lines at once, dropping what is queued. */
+  /** Say lines at once, dropping everything queued (the opening too). */
   sayNow(lines: string | readonly (string | Line)[]): void
+  /**
+   * BK-64: say lines at once, then carry on with the opening: a cut-short opening line is said
+   * again from its start, the rest of the opening follows; anything else queued is dropped.
+   */
+  interject(lines: string | readonly (string | Line)[]): void
   /** The line on the caption. */
   readonly caption: string
   /** After the first tap: speak from now on, starting with the line on the caption. */
@@ -95,7 +104,7 @@ export function createAda(opts: {
     clearTimer()
     const done = current
     current = null
-    done?.onEnd?.()
+    done?.onSaid?.()
     next()
   }
 
@@ -141,14 +150,14 @@ export function createAda(opts: {
   const toLines = (lines: readonly (string | Line)[]): Line[] =>
     lines.map((l) => (typeof l === 'string' ? { text: l } : l))
 
-  const interrupt = (): void => {
+  /** Stop the line being said; returns it (it has not been said in full). */
+  const cut = (): Line | null => {
     token++
     clearTimer()
     speaker?.cancel()
-    const dropped = [...(current ? [current] : []), ...queue]
+    const was = current
     current = null
-    queue = []
-    for (const l of dropped) l.onEnd?.()
+    return was
   }
 
   return {
@@ -162,8 +171,15 @@ export function createAda(opts: {
     },
     sayNow(lines) {
       if (stopped) return
-      interrupt()
+      cut()
       queue = toLines(typeof lines === 'string' ? [lines] : lines)
+      next()
+    },
+    interject(lines) {
+      if (stopped) return
+      const was = cut()
+      const rest = [...(was?.resume ? [was] : []), ...queue].filter((l) => l.resume === true)
+      queue = [...toLines(typeof lines === 'string' ? [lines] : lines), ...rest]
       next()
     },
     unlock() {

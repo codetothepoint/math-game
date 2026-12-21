@@ -308,3 +308,137 @@ export function hitArea(r: Rect, min = CONTROL_DP): Rect {
   const h = Math.max(r.h, min)
   return { x: r.x - (w - r.w) / 2, y: r.y - (h - r.h) / 2, w, h }
 }
+
+/** The overlap of two rectangles, or null. */
+export function intersection(a: Rect, b: Rect): Rect | null {
+  const x = Math.max(a.x, b.x)
+  const y = Math.max(a.y, b.y)
+  const w = Math.min(a.x + a.w, b.x + b.w) - x
+  const h = Math.min(a.y + a.h, b.y + b.h) - y
+  return w > 0 && h > 0 ? { x, y, w, h } : null
+}
+
+/** True when a world rectangle is wholly inside the view (BK-45: the rack "in view"). */
+export function inView(l: Layout, r: Rect): boolean {
+  const v = l.view
+  const eps = 1e-9
+  return (
+    r.x >= v.x - eps &&
+    r.x + r.w <= v.x + v.w + eps &&
+    r.y >= v.y - eps &&
+    r.y + r.h <= v.y + v.h + eps
+  )
+}
+
+// ---- BK-73: the slate's lines. ----
+
+/** BK-73, tier-adventure §3.2: the chalk is at least the caption size, 13 dp. */
+export const CHALK_MIN_DP = 13
+/** One stacked line (numerator, bar, denominator) is this many ems tall, with its spacing. */
+export const CHALK_LINE_EM = 2.4
+/** The widest line ("5/6 = 10/12") is about this many ems wide. */
+export const CHALK_LINE_W_EM = 4
+/** BK-70: the slate keeps four lines. */
+export const CHALK_MAX_LINES = 4
+
+export interface SlateText {
+  /** The part of the chalkboard in view, in dp: the lines sit here, right-aligned. */
+  readonly rect: Rect
+  /** The chalk's size in dp, never under 13. */
+  readonly fontDp: number
+  /** How many of the latest lines fit at that size (up to four). */
+  readonly lines: number
+}
+
+/**
+ * BK-73: the slate's lines sit on the part of the chalkboard in view, right-aligned, in chalk of
+ * at least 13 dp; where four lines don't fit at that size, the latest lines that do.
+ */
+export function slateText(l: Layout, board: Rect): SlateText {
+  const seen = intersection(board, l.view)
+  if (!seen) return { rect: { x: 0, y: 0, w: 0, h: 0 }, fontDp: CHALK_MIN_DP, lines: 0 }
+  const rect = rectToScreen(l, seen)
+  const fit = Math.min(rect.h / (CHALK_MAX_LINES * CHALK_LINE_EM), rect.w / CHALK_LINE_W_EM)
+  const fontDp = Math.max(CHALK_MIN_DP, fit)
+  const lines = Math.max(
+    0,
+    Math.min(CHALK_MAX_LINES, Math.floor(rect.h / (fontDp * CHALK_LINE_EM) + 1e-9)),
+  )
+  return { rect, fontDp, lines }
+}
+
+// ---- BK-76: captions and the one-row controls. ----
+
+/** BK-76: the caption goes left of the core where that part of the window is this wide. */
+export const CAPTION_LEFT_MIN_DP = 240
+/** The caption's widest (26rem). */
+export const CAPTION_MAX_W_DP = 416
+/** One-row windows: Into the bowl and Next batch at this width, top right under the band. */
+export const ACTIONS_W_DP = TRAY_BUTTONS_DP
+
+export interface CaptionBox {
+  readonly side: 'left' | 'right'
+  /** The most the caption may fill, in dp; it sits at the top, against `side`. */
+  readonly rect: Rect
+}
+
+/** The stage's bottom edge on the window (the tray's top), in dp. */
+function stageBottom(l: Layout): number {
+  return l.scene.y + l.scene.h - l.trayHeight
+}
+
+/**
+ * BK-76: Into the bowl and Next batch. One-row trays: a fixed place in the top-right corner,
+ * under the 56 dp band. Two-row trays: the tray's right end.
+ */
+export function actionsBox(l: Layout): Rect {
+  const x = l.scene.x + l.scene.w - GAP_DP - ACTIONS_W_DP
+  if (l.rows === 1) return { x, y: l.scene.y + KEEP_OUT_TOP_DP, w: ACTIONS_W_DP, h: CONTROL_DP }
+  const top = stageBottom(l) + GAP_DP
+  return { x, y: top, w: ACTIONS_W_DP, h: Math.max(0, l.trayHeight - l.bottomInset - 2 * GAP_DP) }
+}
+
+/**
+ * BK-76: captions never cover the keeper or the result. Where the window left of the core is at
+ * least 240 dp wide (the folded phone) the caption sits there, under the top-left controls;
+ * otherwise top right, no further left than the keeper's right edge (`keeperRight`, world x 352)
+ * and no lower than the oven mouth's top (`resultTop`, world y 78).
+ * QUESTION: a one-row window too narrow for the left place puts the caption top right, where the
+ * one-row controls also sit; built: the caption starts under them.
+ */
+export function captionBox(l: Layout, keeperRight: number, resultTop: number): CaptionBox {
+  const leftW = toScreen(l, CORE.x, 0).x - l.scene.x
+  if (leftW >= CAPTION_LEFT_MIN_DP) {
+    const y = l.scene.y + KEEP_OUT_TOP_DP
+    return {
+      side: 'left',
+      rect: {
+        x: l.scene.x + GAP_DP,
+        y,
+        w: Math.min(CAPTION_MAX_W_DP, leftW - 2 * GAP_DP),
+        h: Math.max(0, stageBottom(l) - y - GAP_DP),
+      },
+    }
+  }
+  const right = l.scene.x + l.scene.w - GAP_DP
+  const left = Math.max(l.scene.x + GAP_DP, toScreen(l, keeperRight, 0).x)
+  const w = Math.max(0, Math.min(CAPTION_MAX_W_DP, right - left))
+  const y = l.rows === 1 ? actionsBox(l).y + CONTROL_DP + GAP_DP : l.scene.y + GAP_DP
+  const bottom = Math.min(toScreen(l, 0, resultTop).y, stageBottom(l))
+  return { side: 'right', rect: { x: right - w, y, w, h: Math.max(0, bottom - y) } }
+}
+
+/**
+ * CV-12, CV-03 at run time (BK-76): the names of interface rectangles (dp) that cover the keeper
+ * or the result area (world).
+ */
+export function coverProblems(
+  l: Layout,
+  ui: readonly { readonly name: string; readonly rect: Rect }[],
+  keep: readonly Rect[],
+): string[] {
+  const kept = keep.map((r) => rectToScreen(l, r))
+  return ui
+    .filter((u) => u.rect.w > 0 && u.rect.h > 0 && kept.some((k) => intersects(k, u.rect)))
+    .map((u) => u.name)
+}

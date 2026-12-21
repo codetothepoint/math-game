@@ -1,7 +1,8 @@
 // specs/stalls/w04-bakery.md BK-92 and specs/harness.md H-25: the Bakery's builder controls on its
 // Stall screen, labelled "Builder", never inside the game: start at a chosen challenge level, and
 // start over (clears the stall's state, after a second tap to confirm). The star meter shows
-// beside them.
+// beside them; the challenge level shows only in the line confirming a control just used, never
+// by default (D §6: level names are internal).
 import { el } from '../../dom.ts'
 import { startAtLevel, type BakeryState } from './logic/index.ts'
 import { createStore, localDay, type Store } from './store.ts'
@@ -32,7 +33,7 @@ export function bakeryBuilder(
   const show = (s: BakeryState, note?: string): void => {
     meter.textContent = stars(s.stars)
     meter.setAttribute('aria-label', STAR_WORDS[s.stars] ?? '')
-    status.textContent = note ?? `Challenge level ${String(s.level)}.`
+    status.textContent = note ?? ''
   }
 
   const levels = [1, 2, 3, 4, 5].map((n) => {

@@ -1,8 +1,16 @@
 // DOM set over the scene at screen resolution: the recipe card's fraction (BK-75, BK-61, BK-62)
-// and the slate's chalked lines (BK-70 to BK-73). Both are read-aloud objects with hit areas of
-// at least 48 dp (CV-05).
+// and the slate's chalked lines (BK-70 to BK-73, BK-71a). Both are read-aloud objects with hit
+// areas of at least 48 dp (CV-05).
 import { el } from '../../dom.ts'
-import { hitArea, rectToScreen, type Layout, type Rect } from './layout.ts'
+import {
+  CHALK_LINE_EM,
+  CHALK_MAX_LINES,
+  hitArea,
+  rectToScreen,
+  slateText,
+  type Layout,
+  type Rect,
+} from './layout.ts'
 import { readAmount, type Fraction, type SlateView, type Unit } from './logic/index.ts'
 import { cardDrawing } from './panel.ts'
 import { CARD_PAPER, CHALK } from './places.ts'
@@ -12,7 +20,7 @@ export interface CardOverlay {
   readonly el: HTMLElement
   readonly drawing: HTMLElement
   setAmount(amount: Fraction, unit: Unit): void
-  /** BK-62: the card's drawing shows while it is taught, and again on a tap, for the round. */
+  /** BK-62: the card's drawing (every round of the first visit; after that on a tap). */
   showDrawing(on: boolean): void
   place(l: Layout): void
 }
@@ -64,6 +72,15 @@ export interface SlateOverlay {
   place(l: Layout): void
 }
 
+/** BK-71a: a smudged line is a chalk smear with no numerals in it. */
+function smear(): HTMLElement {
+  return el(
+    'span',
+    { class: 'bk-slate-line bk-smudged' },
+    el('span', { class: 'bk-smear', 'aria-hidden': 'true' }),
+  )
+}
+
 export function createSlate(onTap: () => void): SlateOverlay {
   const lines = el('span', { class: 'bk-slate-lines' })
   const button = el(
@@ -72,35 +89,51 @@ export function createSlate(onTap: () => void): SlateOverlay {
     lines,
   )
   button.addEventListener('click', onTap)
+  let views: readonly SlateView[] = []
+  // BK-73: how many of the latest lines fit on the part of the board in view.
+  let fit = CHALK_MAX_LINES
+  const render = (): void => {
+    const shown = fit > 0 ? views.slice(-fit) : []
+    lines.replaceChildren(
+      ...shown.map((v) =>
+        v.smudged
+          ? smear()
+          : el(
+              'span',
+              { class: 'bk-slate-line' },
+              stackedFraction({ n: v.left.numerator, d: v.left.denominator }),
+              el('span', { class: 'bk-eq' }, '='),
+              stackedFraction({ n: v.right.numerator, d: v.right.denominator }),
+            ),
+      ),
+    )
+    button.hidden = shown.length === 0
+  }
   return {
     el: button,
-    show(views) {
-      lines.replaceChildren(
-        ...views.map((v) =>
-          el(
-            'span',
-            { class: v.smudged ? 'bk-slate-line bk-smudged' : 'bk-slate-line' },
-            stackedFraction({ n: v.left.numerator, d: v.left.denominator }),
-            el('span', { class: 'bk-eq' }, '='),
-            stackedFraction({ n: v.right.numerator, d: v.right.denominator }),
-          ),
-        ),
-      )
-      button.hidden = views.length === 0
+    show(next) {
+      views = next
+      render()
     },
     chalkIn() {
       const last = lines.lastElementChild
       last?.classList.add('bk-chalk-in')
     },
     place(l) {
-      const area = rectToScreen(l, CHALK)
+      const text = slateText(l, CHALK)
+      const area = text.rect
       const hit = hitArea(area)
       place(button, hit)
       lines.style.left = `${String(area.x - hit.x)}px`
       lines.style.top = `${String(area.y - hit.y)}px`
       lines.style.width = `${String(area.w)}px`
       lines.style.height = `${String(area.h)}px`
-      lines.style.fontSize = `${String(Math.max(6, (area.h / 4) * 0.36))}px`
+      lines.style.fontSize = `${String(text.fontDp)}px`
+      lines.style.setProperty('--bk-chalk-line', `${String(text.fontDp * CHALK_LINE_EM)}px`)
+      if (text.lines !== fit) {
+        fit = text.lines
+        render()
+      }
     },
   }
 }

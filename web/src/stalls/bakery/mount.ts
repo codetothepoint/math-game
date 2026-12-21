@@ -17,6 +17,12 @@ import {
 } from './beats.ts'
 import { eggsFor } from './geometry.ts'
 import {
+  actionsBox,
+  captionBox,
+  coverProblems,
+  GAP_DP,
+  inView,
+  KEEP_OUT_TOP_DP,
   keepOutProblems,
   layoutFor,
   panelRect,
@@ -26,10 +32,10 @@ import {
 } from './layout.ts'
 import {
   canCommit,
-  cardTeachingLine,
   commit,
   finishRound,
   LABELS,
+  markTaught,
   MEASURES,
   pickMeasure,
   readOnTap,
@@ -47,12 +53,13 @@ import {
   type RandomSource,
   type RoundEnd,
   type SlateLine,
+  type TeachKey,
   type Visit,
 } from './logic/index.ts'
 import { browserClock, createMotion, CROSSFADE_MS, quietly, type Clock } from './motion.ts'
 import { createCard, createSlate } from './overlays.ts'
 import { eggTrayView, jugView, type CloseUp } from './panel.ts'
-import { ADA, BOWL, CARD, RACK, SCENE_CONTENT } from './places.ts'
+import { ADA, BOWL, CARD, KEEPER_AREA, RACK, RESULT_AREA, SCENE_CONTENT } from './places.ts'
 import { createScene, sprite, type Scene } from './scene.ts'
 import { browserSpeaker, createAda, type Line, type Speaker } from './speech.ts'
 import { createStore, localDay, type Store } from './store.ts'
@@ -119,13 +126,11 @@ function readInsets(probe: HTMLElement, win: Window): Insets {
   }
 }
 
-function fullyInView(l: Layout, r: Rect): boolean {
-  return (
-    r.x >= l.view.x &&
-    r.x + r.w <= l.view.x + l.view.w &&
-    r.y >= l.view.y &&
-    r.y + r.h <= l.view.y + l.view.h
-  )
+/** An element's rectangle on the window in dp, or null when it is hidden or not laid out. */
+function shownRect(e: HTMLElement): Rect | null {
+  if (!e.isConnected || e.closest('[hidden]')) return null
+  const r = e.getBoundingClientRect()
+  return r.width > 0 && r.height > 0 ? { x: r.left, y: r.top, w: r.width, h: r.height } : null
 }
 
 /** BK-01: the registry's mount. */
@@ -164,6 +169,7 @@ export function mountBakery(
     show: (line) => {
       caption.textContent = line
       caption.hidden = line === ''
+      checkCover()
     },
   })
   caption.hidden = true
@@ -198,8 +204,11 @@ export function mountBakery(
   }
   showSound()
   const meter = starMeter()
+  // BK-78: left to right, Menu, Leave, the sound control, then the star meter.
   const left = el('div', { class: 'bk-corner bk-corner-left' }, menu, leave, soundButton, meter.el)
-  const right = el('div', { class: 'bk-corner bk-corner-right' }, caption)
+  // BK-76: the caption (and, on one-row trays, Use the jug under it) and the one-row controls.
+  const captionCol = el('div', { class: 'bk-caption-col', 'data-testid': 'caption-box' }, caption)
+  const actionsTop = el('div', { class: 'bk-actions-top', 'data-testid': 'actions-top' })
   const sideways = el(
     'div',
     { class: 'bk-sideways', 'data-testid': 'sideways' },
@@ -216,9 +225,10 @@ export function mountBakery(
   let visit: Visit = visitStart.visit
   store.saveState(state)
   let phase: Phase = 'idle'
+  let layout: Layout | null = null
+  let sceneClear = true
   let board: Board | null = null
   let slateBefore: readonly SlateLine[] = state.slate
-  let drawingPinned = false
   let rackCount = 0
   let lastProper = false
   meter.set(state.stars)
@@ -226,15 +236,23 @@ export function mountBakery(
   const save = (): void => {
     store.saveState(state)
   }
+  /** BK-64: a teaching flag is stored once its line has been said in full. */
+  const taught = (key: TeachKey) => (): void => {
+    if (stopped) return
+    state = markTaught(state, key)
+    save()
+  }
 
   // ---- Tray. ----
   const showTray = (p: TrayPhase): void => {
     if (board) tray.show(board, p)
+    checkCover()
   }
   // BK-87: the hint shows the jug (or egg tray) during the build, with the recipe's line and the
-  // measure's marks; nothing is stacked in it until the why step.
+  // measure's own marks (at level 5, the line alone until a measure is picked); nothing is
+  // stacked in it.
   const refreshHintPanel = (): void => {
-    if (board?.hint === 'taken' && phase === 'build') openPanel(closeUpFor(board), 0)
+    if (board?.hint === 'taken' && phase === 'build') openPanel(closeUpFor(board, 'hint'), 0)
   }
   const tray = createTray({
     source: () => {
@@ -251,7 +269,7 @@ export function mountBakery(
         }
         sounds.play('tock')
       } else if (r.kind === 'limit') {
-        ada.sayNow(r.line)
+        ada.interject(r.line) // BK-64
       }
     },
     slot: (i) => {
@@ -273,7 +291,7 @@ export function mountBakery(
           refreshHintPanel()
         }
       }
-      ada.sayNow(readOnTap(MEASURES[m].size, 'cup'))
+      ada.interject(readOnTap(MEASURES[m].size, 'cup')) // BK-64
     },
     commit: () => {
       onCommit()
@@ -292,13 +310,11 @@ export function mountBakery(
   })
 
   // ---- Scene overlays: the card and the slate. ----
+  // BK-61, BK-62: a tap reads the card's fraction and brings its drawing back for the round.
   const card = createCard(() => {
     if (!board) return
-    ada.sayNow(readOnTap(board.round.amount, board.round.unit))
-    if (board.round.amount.d > 1) {
-      drawingPinned = true
-      card.showDrawing(true)
-    }
+    ada.interject(readOnTap(board.round.amount, board.round.unit)) // BK-64
+    if (board.round.amount.d > 1) card.showDrawing(true)
   })
   // The slate as drawn: its lines, and the amount in play that smudges (BK-71).
   let slateLines: readonly SlateLine[] = []
@@ -313,7 +329,7 @@ export function mountBakery(
     // would answer it (BK-71), so built: only the lines drawn unsmudged are read.
     const views = slateView(slateLines, slateAmount)
     const lines = slateLines.filter((_, i) => !views[i]?.smudged).map(readSlateLine)
-    if (lines.length > 0) ada.sayNow(lines)
+    if (lines.length > 0) ada.interject(lines) // BK-64
   })
 
   const game = el(
@@ -326,17 +342,18 @@ export function mountBakery(
     panelBox,
     tray.el,
     left,
-    right,
+    actionsTop,
     sideways,
+    captionCol,
     probe,
   )
   root.replaceChildren(game)
 
   // ---- Close-up panel (CV-08). ----
-  function closeUpFor(b: Board): CloseUp {
+  function closeUpFor(b: Board, mode: 'why' | 'hint'): CloseUp {
     return b.round.unit === 'dozen'
       ? eggTrayView(eggsFor(b.round.amount))
-      : jugView(b.round.amount, b.picked)
+      : jugView(b.round.amount, b.picked, mode)
   }
   function openPanel(view: CloseUp, count: number): void {
     view.setCount(count)
@@ -352,6 +369,25 @@ export function mountBakery(
   }
 
   // ---- Layout (canvas §4), on every resize and turn. ----
+  // CV-12 at run time (BK-76): scene content against the corners, and the real caption and
+  // control rectangles against the keeper and the result.
+  function checkCover(): void {
+    if (!layout || stopped) return
+    if (layout.turnSideways) {
+      game.dataset['keepout'] = 'clear'
+      return
+    }
+    const ui: { name: string; rect: Rect }[] = []
+    const add = (name: string, e: HTMLElement): void => {
+      const r = shownRect(e)
+      if (r) ui.push({ name, rect: r })
+    }
+    add('caption', caption)
+    for (const b of game.querySelectorAll<HTMLElement>('.bk-commit, .bk-next, .bk-hint'))
+      add(b.dataset['testid'] ?? 'control', b)
+    const covered = coverProblems(layout, ui, [KEEPER_AREA, RESULT_AREA])
+    game.dataset['keepout'] = sceneClear && covered.length === 0 ? 'clear' : 'overlap'
+  }
   let relayoutFrame: number | null = null
   const relayout = (): void => {
     relayoutFrame = null
@@ -363,16 +399,40 @@ export function mountBakery(
       insets: readInsets(probe, win),
     }
     const l = layoutFor(shape)
+    layout = l
     scene.setLayout(l, shape.width, shape.height)
     tray.setRows(l.rows, shape.insets.bottom)
-    if (l.rows === 1) right.append(tray.actions)
     tray.el.style.left = `${String(shape.insets.left)}px`
     tray.el.style.right = `${String(shape.insets.right)}px`
     tray.el.style.height = `${String(l.trayHeight)}px`
     left.style.left = `${String(shape.insets.left)}px`
     left.style.top = `${String(shape.insets.top)}px`
-    right.style.right = `${String(shape.insets.right)}px`
-    right.style.top = `${String(shape.insets.top)}px`
+    // BK-76: one-row trays put Into the bowl and Next batch top right under the band, and Use
+    // the jug by the caption; two-row trays keep them all at the tray's right end.
+    if (l.rows === 1) {
+      actionsTop.append(tray.actions)
+      captionCol.append(tray.hint)
+      place(actionsTop, actionsBox(l))
+    }
+    actionsTop.hidden = l.rows !== 1
+    // BK-76: the caption's place; BK-74: on the turn-sideways screen it stays, under the corner.
+    const cap = l.turnSideways
+      ? {
+          side: 'left' as const,
+          rect: {
+            x: l.scene.x + GAP_DP,
+            y: l.scene.y + KEEP_OUT_TOP_DP,
+            w: Math.max(0, l.scene.w - 2 * GAP_DP),
+            h: Math.max(0, l.scene.h - KEEP_OUT_TOP_DP - GAP_DP),
+          },
+        }
+      : captionBox(l, KEEPER_AREA.x + KEEPER_AREA.w, RESULT_AREA.y)
+    captionCol.style.left = `${String(cap.rect.x)}px`
+    captionCol.style.top = `${String(cap.rect.y)}px`
+    captionCol.style.width = `${String(cap.rect.w)}px`
+    captionCol.style.maxHeight = `${String(cap.rect.h)}px`
+    captionCol.classList.toggle('bk-caption-right', cap.side === 'right')
+    captionCol.dataset['side'] = cap.side
     card.place(l)
     slate.place(l)
     place(panelBox, panelRect(l))
@@ -380,8 +440,10 @@ export function mountBakery(
     sideways.hidden = !l.turnSideways
     game.dataset['rows'] = String(l.rows)
     // CV-12, checked at run time against s.
-    game.dataset['keepout'] = keepOutProblems(l, SCENE_CONTENT).length === 0 ? 'clear' : 'overlap'
-    rackShown = fullyInView(l, RACK)
+    sceneClear = keepOutProblems(l, SCENE_CONTENT).length === 0
+    checkCover()
+    rackShown = inView(l, RACK) // BK-45
+    // BK-74: the round waits until the window turns.
     if (phase === 'idle' && !l.turnSideways) beginRound()
   }
   let rackShown = false
@@ -406,23 +468,16 @@ export function mountBakery(
     slateBefore = state.slate
     showSlate(state.slate, board.round.amount) // BK-71: smudge the round's amount
     card.setAmount(board.round.amount, board.round.unit)
-    drawingPinned = false
-    card.showDrawing(false)
+    // BK-62: the card's drawing shows on every round of the first visit; after that, on a tap.
+    card.showDrawing(rs.opening.cardDrawing !== null)
     showTray('build')
-    const cardLine =
-      board.round.amount.d > 1 ? cardTeachingLine(board.round.amount, board.round.unit) : null
-    const lines: Line[] = rs.opening.lines.map((text) => {
-      if (rs.opening.cardDrawing && text === cardLine) {
-        return {
-          text,
-          onEnd: () => {
-            if (!drawingPinned) card.showDrawing(false)
-          },
-        }
-      }
-      return { text }
-    })
-    if (rs.opening.cardDrawing) card.showDrawing(true)
+    // BK-64: the opening carries on after a read-aloud tap or a refusal; each teaching flag is
+    // stored once its line has been said in full.
+    const lines: Line[] = [
+      ...rs.opening.teaching.map((t) => ({ text: t.text, resume: true, onSaid: taught(t.key) })),
+      { text: rs.opening.job, resume: true },
+      ...(rs.opening.hintOffer ? [{ text: rs.opening.hintOffer, resume: true }] : []),
+    ]
     ada.sayNow(lines)
     if (visit.roundsStarted === 1) void quietly(() => greeting(beats))
   }
@@ -463,7 +518,7 @@ export function mountBakery(
 
   /** BK-50 to BK-53, BK-86: the jug or egg tray, the slate, the stars. */
   async function why(end: RoundEnd, b: Board): Promise<void> {
-    const view = closeUpFor(b)
+    const view = closeUpFor(b, 'why')
     openPanel(view, 0)
     if (motion.reduced) {
       view.setCount(b.count)
@@ -480,7 +535,8 @@ export function mountBakery(
       showSlate(state.slate, null)
       slate.chalkIn()
       sounds.play('chalk')
-      if (end.slateTeaching) ada.say([end.slateTeaching])
+      if (end.slateTeaching)
+        ada.say([{ text: end.slateTeaching, resume: true, onSaid: taught('slate') }])
       await motion.wait(motion.reduced ? CROSSFADE_MS : 400)
     }
     for (const star of end.starsEarned) {

@@ -15,6 +15,9 @@ import {
 } from './logic/index.ts'
 import { stackedFraction } from './ui.ts'
 
+/** BK-77: the stamped fraction is at least 14 dp (tier-adventure §3.2, ticks). */
+export const STAMP_DP = 14
+
 /** BK-77: the tin cups' sizes on the tray come from scale; the 1/8 scoop is its own art. */
 export const MEASURE_SCALE: Readonly<Record<MeasureId, number>> = {
   half: 100,
@@ -38,8 +41,10 @@ export type TrayPhase = 'build' | 'baking' | 'next'
 export interface Tray {
   /** The strip along the bottom. */
   readonly el: HTMLElement
-  /** The controls; the mount puts them at the tray's right end or top right (BK-76). */
+  /** Into the bowl and Next batch; the mount puts them top right on one-row trays (BK-76). */
   readonly actions: HTMLElement
+  /** Use the jug (BK-87): with the actions on two-row trays, by the caption on one-row trays. */
+  readonly hint: HTMLElement
   setRows(rows: 1 | 2, bottomInset: number): void
   show(board: Board, phase: TrayPhase): void
   /** tier-adventure §3.4's settle on a slot that just filled. */
@@ -58,13 +63,15 @@ function measurePiece(m: MeasureId, cls: string): HTMLElement {
     src: measureArt(m),
     alt: '',
   })
+  img.style.transform = `scale(${String(MEASURE_SCALE[m] / 100)})`
   if (m === 'egg') return el('span', { class: cls }, img)
-  return el(
+  const stamp = el(
     'span',
-    { class: cls },
-    img,
-    el('span', { class: 'bk-stamp', 'aria-hidden': 'true' }, stackedFraction(MEASURES[m].size)),
+    { class: 'bk-stamp', 'aria-hidden': 'true' },
+    stackedFraction(MEASURES[m].size),
   )
+  stamp.style.fontSize = `${String(STAMP_DP)}px`
+  return el('span', { class: cls }, img, stamp)
 }
 
 const measureLabel = (m: MeasureId): string =>
@@ -99,6 +106,8 @@ export function createTray(h: TrayHandlers): Tray {
     LABELS.nextBatch,
   )
   const actions = el('div', { class: 'bk-actions' }, hintButton, commitButton, nextButton)
+  // BK-76: two-row trays put the controls at the tray's right end.
+  end.append(actions)
   commitButton.addEventListener('click', () => {
     h.commit()
   })
@@ -126,11 +135,15 @@ export function createTray(h: TrayHandlers): Tray {
   return {
     el: root,
     actions,
+    hint: hintButton,
     setRows(rows, bottomInset) {
       root.classList.toggle('bk-rows-1', rows === 1)
       root.classList.toggle('bk-rows-2', rows === 2)
       root.style.paddingBottom = `${String(bottomInset + 4)}px`
-      if (rows === 2) end.append(actions)
+      if (rows === 2) {
+        end.append(actions)
+        actions.prepend(hintButton)
+      }
     },
     show(b, phase) {
       // Pieces are drawn afresh; keep the keyboard's place on the same piece.

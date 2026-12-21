@@ -30,8 +30,18 @@ export const RACK_PLACES: readonly Rect[] = [
   { x: 81, y: 100, w: 24, h: 16 },
   { x: 94, y: 100, w: 24, h: 16 },
 ]
-/** BK-73: the chalkboard's text area, x 236–277, y 42–94. */
-export const CHALK: Rect = { x: 236, y: 42, w: 42, h: 53 }
+/**
+ * BK-73: the chalkboard's inner area on the plate, x 202–277, y 42–94 (measured from plate.png).
+ * The slate's lines sit on the part of it in view, right-aligned (layout.ts `slateText`).
+ * QUESTION: BK-75's table gives the text area as x 236–277, the part the narrowest shapes keep;
+ * built: the whole inner area cut to the view, which is that part on the narrowest shapes.
+ */
+export const CHALK: Rect = { x: 202, y: 42, w: 76, h: 53 }
+
+/** BK-76, CV-03: what captions and controls never cover: the keeper, world x 256–352, y 30–158. */
+export const KEEPER_AREA: Rect = { x: 256, y: 30, w: 96, h: 128 }
+/** BK-76, CV-03: the result: the oven mouth and its ledge, world x 330–430, y 78–160. */
+export const RESULT_AREA: Rect = { x: 330, y: 78, w: 100, h: 82 }
 
 /** CV-12: what has to stay clear of the corners. */
 export const SCENE_CONTENT: readonly { readonly name: string; readonly rect: Rect }[] = [

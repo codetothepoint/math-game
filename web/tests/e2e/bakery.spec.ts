@@ -88,6 +88,8 @@ for (const [name, size] of [
     // Ada gives the job with a caption.
     await expect(page.getByTestId('caption')).not.toBeEmpty()
     await trayFits(page)
+    // CV-12, BK-76: the real caption and control rectangles clear the keeper and the result.
+    await expect(page.getByTestId('bakery')).toHaveAttribute('data-keepout', 'clear')
 
     // Fill, undo, Into the bowl.
     const commit = page.getByTestId('commit')
@@ -102,6 +104,7 @@ for (const [name, size] of [
     await expect(page.getByTestId('panel')).toBeVisible({ timeout: 15000 })
     await expect(page.getByTestId('next')).toBeVisible({ timeout: 15000 })
     await expect(page.locator('.bk-jug-line')).toHaveCount(1)
+    await expect(page.getByTestId('bakery')).toHaveAttribute('data-keepout', 'clear')
     await page.getByTestId('next').click()
     await expect(page.getByTestId('panel')).toBeHidden()
     await expect(page.locator('.bk-slot.bk-filled')).toHaveCount(0)
@@ -170,7 +173,7 @@ test('H-24: opened on its own address, Leave turns the step into the Stall scree
   expect(page.url()).not.toContain('/math-game/')
 })
 
-test('BK-74: held upright, only the turn-sideways message with Menu and Leave', async ({
+test('BK-74: held upright, the turn-sideways message with Menu, Leave and the caption', async ({
   page,
 }) => {
   await page.setViewportSize(UPRIGHT)
@@ -181,9 +184,18 @@ test('BK-74: held upright, only the turn-sideways message with Menu and Leave', 
   await expect(page.getByTestId('leave')).toBeVisible()
   await expect(page.getByTestId('tray')).toBeHidden()
   await noSidewaysScroll(page)
+  // The round waits until the window turns.
   await page.setViewportSize(FOLDED)
   await expect(page.getByTestId('tray')).toBeVisible()
   await expect(page.getByText('Turn the phone sideways to play.')).toBeHidden()
+  const caption = page.getByTestId('caption')
+  await expect(caption).not.toBeEmpty()
+  // Turned upright mid-line: the line Ada is saying stays readable.
+  await page.setViewportSize(UPRIGHT)
+  await expect(page.getByText('Turn the phone sideways to play.')).toBeVisible()
+  await expect(caption).toBeVisible()
+  await expect(caption).not.toBeEmpty()
+  await page.setViewportSize(FOLDED)
   await page.getByTestId('leave').click()
   await expect(heading(page)).toHaveText('Bakery')
 })

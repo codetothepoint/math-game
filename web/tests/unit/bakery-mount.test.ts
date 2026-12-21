@@ -7,6 +7,9 @@ import type { SoundName, Sounds } from '../../src/stalls/bakery/audio.ts'
 import {
   exactCount,
   freshState,
+  jobLine,
+  measureTeachingLine,
+  readOnTap,
   seededRandom,
   serializeState,
   SOUND_STORAGE_KEY,
@@ -15,6 +18,7 @@ import {
   startRound,
   startVisit,
   type BakeryState,
+  type FlourMeasureId,
   type Round,
 } from '../../src/stalls/bakery/logic/index.ts'
 import type { Clock } from '../../src/stalls/bakery/motion.ts'
@@ -172,8 +176,11 @@ function mount(
 
 /** The round the game draws first, from the same seed and stored state. */
 function firstRound(state: BakeryState = freshState()): Round {
+  return firstStart(state).round
+}
+function firstStart(state: BakeryState = freshState()) {
   const v = startVisit(state, '2026-12-21')
-  return startRound(v.state, v.visit, seededRandom(SEED)).round
+  return startRound(v.state, v.visit, seededRandom(SEED))
 }
 
 const q = <T extends Element = HTMLElement>(root: ParentNode, id: string): T => {
@@ -345,11 +352,11 @@ describe('the Bakery mounted (BK-01, §4)', () => {
     g.stop()
   })
 
-  it('a phone held upright shows only the turn-sideways message, then plays when turned (BK-74)', () => {
+  it('a phone held upright shows the turn-sideways message, then plays when turned (BK-74)', () => {
     const g = mount({ width: 412, height: 915 })
     expect(q(g.root, 'sideways').hidden).toBe(false)
     expect(q(g.root, 'bakery').classList.contains('bk-is-sideways')).toBe(true)
-    expect(g.root.querySelectorAll('[data-testid="slot"]')).toHaveLength(0) // no round yet
+    expect(g.root.querySelectorAll('[data-testid="slot"]')).toHaveLength(0) // the round waits
     expect(q(g.root, 'menu')).toBeTruthy()
     expect(q(g.root, 'leave')).toBeTruthy()
     g.win.innerWidth = 915
@@ -361,15 +368,267 @@ describe('the Bakery mounted (BK-01, §4)', () => {
     g.stop()
   })
 
+  it('turned upright mid-line, the caption stays readable and the round waits (BK-74)', async () => {
+    const g = mount()
+    const line = q(g.root, 'caption').textContent
+    expect(line).not.toBe('')
+    const slots = g.root.querySelectorAll('[data-testid="slot"]').length
+    g.win.innerWidth = 412
+    g.win.innerHeight = 915
+    g.win.fire('resize')
+    vi.advanceTimersByTime(20)
+    expect(q(g.root, 'sideways').hidden).toBe(false)
+    const caption = q(g.root, 'caption')
+    expect(caption.hidden).toBe(false)
+    expect(caption.textContent).toBe(line)
+    // The caption is not inside anything the turn-sideways screen hides, and sits above it.
+    expect(caption.closest('.bk-tray, .bk-actions-top, .bk-sideways, [hidden]')).toBeNull()
+    const box = q(g.root, 'caption-box')
+    const order = [...q(g.root, 'bakery').children]
+    expect(order.indexOf(box)).toBeGreaterThan(order.indexOf(q(g.root, 'sideways')))
+    // Nothing new starts while upright; turning back finds the same round.
+    await vi.advanceTimersByTimeAsync(60000)
+    expect(g.root.querySelectorAll('[data-testid="slot"]')).toHaveLength(slots)
+    g.win.innerWidth = 927
+    g.win.innerHeight = 400
+    g.win.fire('resize')
+    vi.advanceTimersByTime(20)
+    expect(q(g.root, 'sideways').hidden).toBe(true)
+    g.stop()
+  })
+
   it('one-row windows put the controls top right; two-row windows at the tray end (BK-76)', () => {
     const folded = mount()
     expect(q(folded.root, 'bakery').dataset['rows']).toBe('1')
-    expect(folded.root.querySelector('.bk-corner-right .bk-actions')).not.toBeNull()
+    const top = q(folded.root, 'actions-top')
+    expect(top.hidden).toBe(false)
+    expect(top.querySelector('[data-testid="commit"]')).not.toBeNull()
+    expect(top.querySelector('[data-testid="next"]')).not.toBeNull()
+    // A fixed place under the 56 dp band, not after the caption.
+    expect(top.contains(q(folded.root, 'caption'))).toBe(false)
+    expect([top.style.top, top.style.left, top.style.width]).toEqual(['56px', '771px', '152px'])
+    // Use the jug sits by the caption, which is left of the core on the folded phone.
+    const box = q(folded.root, 'caption-box')
+    expect(box.dataset['side']).toBe('left')
+    expect(box.querySelector('[data-testid="hint"]')).not.toBeNull()
+    expect([box.style.left, box.style.top]).toEqual(['4px', '56px'])
     expect(q(folded.root, 'bakery').dataset['keepout']).toBe('clear')
     folded.stop()
     const open = mount({ width: 923, height: 867 })
     expect(q(open.root, 'bakery').dataset['rows']).toBe('2')
-    expect(open.root.querySelector('.bk-tray-end .bk-actions')).not.toBeNull()
+    expect(
+      open.root.querySelector('.bk-tray-end .bk-actions [data-testid="commit"]'),
+    ).not.toBeNull()
+    expect(open.root.querySelector('.bk-tray-end .bk-actions [data-testid="hint"]')).not.toBeNull()
+    expect(q(open.root, 'actions-top').hidden).toBe(true)
+    expect(q(open.root, 'caption-box').dataset['side']).toBe('right')
+    open.stop()
+  })
+
+  it('CV-12 at run time: a caption over the keeper is reported (BK-76)', async () => {
+    const g = mount()
+    expect(q(g.root, 'bakery').dataset['keepout']).toBe('clear')
+    // Where the browser lays the caption over Ada (world x 300, y 60 on the folded phone).
+    const caption = q(g.root, 'caption')
+    caption.getBoundingClientRect = () =>
+      ({ left: 560, top: 100, width: 200, height: 40, right: 760, bottom: 140 }) as DOMRect
+    await vi.advanceTimersByTimeAsync(20000) // the next line shows and the check runs again
+    expect(q(g.root, 'bakery').dataset['keepout']).toBe('overlap')
+    caption.getBoundingClientRect = () =>
+      ({ left: 4, top: 56, width: 300, height: 60, right: 304, bottom: 116 }) as DOMRect
+    q(g.root, 'card').click()
+    expect(q(g.root, 'bakery').dataset['keepout']).toBe('clear')
+    g.stop()
+  })
+
+  it('BK-78: the top-left corner holds Menu, Leave, the sound control, then the star meter', () => {
+    const g = mount()
+    const corner = g.root.querySelector('.bk-corner-left')
+    expect(
+      [...(corner?.children ?? [])].map((e) => e.getAttribute('data-testid') ?? e.className),
+    ).toEqual(['menu', 'leave', 'sound', 'bk-stars'])
+    g.stop()
+  })
+
+  it('BK-77: measures carry a 14 dp stamp; the tin cups scale 100, 85, 70 and the scoop 100', () => {
+    const s = startAtLevel(freshState(), 5, '2026-12-21')
+    const g = mount({ state: s })
+    const stamps = g.root.querySelectorAll<HTMLElement>('.bk-measure .bk-stamp')
+    expect(stamps.length).toBeGreaterThanOrEqual(2)
+    for (const st of stamps) expect(parseFloat(st.style.fontSize)).toBeGreaterThanOrEqual(14)
+    const scale: Record<string, string> = {
+      half: 'scale(1)',
+      third: 'scale(0.85)',
+      quarter: 'scale(0.7)',
+      eighth: 'scale(1)',
+    }
+    for (const piece of g.root.querySelectorAll<HTMLElement>('.bk-measure')) {
+      const m = piece.dataset['measure'] ?? ''
+      expect(piece.querySelector<HTMLElement>('img')?.style.transform, m).toBe(scale[m])
+    }
+    // In the slots too.
+    g.root.querySelector<HTMLElement>('.bk-measure')?.click()
+    q(g.root, 'source').click()
+    const slotStamp = g.root.querySelector<HTMLElement>('.bk-slot .bk-stamp')
+    expect(parseFloat(slotStamp?.style.fontSize ?? '0')).toBeGreaterThanOrEqual(14)
+    g.stop()
+  })
+})
+
+describe('the opening carries on after a tap (BK-64)', () => {
+  it('tap the card mid-opening: the reading is said at once, then the job is still said', async () => {
+    const start = firstStart()
+    const g = mount()
+    const first = g.speaker.said[0]
+    expect(first).toBe(start.opening.lines[0])
+    await vi.advanceTimersByTimeAsync(100) // mid-line
+    q(g.root, 'card').click()
+    const reading = readOnTap(start.round.amount, start.round.unit)
+    expect(q(g.root, 'caption').textContent).toBe(reading)
+    const captions: string[] = []
+    new MutationObserver(() => captions.push(q(g.root, 'caption').textContent ?? '')).observe(
+      q(g.root, 'caption'),
+      { childList: true, characterData: true, subtree: true },
+    )
+    await vi.advanceTimersByTimeAsync(60000)
+    const after = g.speaker.said.slice(g.speaker.said.indexOf(reading) + 1)
+    // The cut-short line again from its start, then the rest of the opening.
+    expect(after).toEqual([...start.opening.lines])
+    expect(captions).toContain(start.opening.job)
+    // Every teaching flag is stored, now that each line has been said in full.
+    for (const t of start.opening.teaching) {
+      const taught = stored().taught as unknown as Record<string, unknown> & {
+        measures: Record<string, boolean>
+      }
+      if (t.key in taught.measures) expect(taught.measures[t.key], t.key).toBe(true)
+      else expect(taught[t.key], t.key).toBe(true)
+    }
+    g.stop()
+  })
+
+  it('a teaching line cut short is not stored as taught until it is said in full', async () => {
+    const start = firstStart()
+    const key = start.opening.teaching[0]?.key
+    expect(key).toBeDefined()
+    const g = mount()
+    await vi.advanceTimersByTimeAsync(100)
+    q(g.root, 'card').click() // cuts the first teaching line
+    expect(JSON.stringify(stored().taught)).not.toContain('true')
+    g.stop()
+  })
+
+  it('level 5: tap a measure mid-opening; every measure lesson and the job still come', async () => {
+    const s = startAtLevel(freshState(), 5, '2026-12-21')
+    const start = firstStart(s)
+    const g = mount({ state: s })
+    await vi.advanceTimersByTimeAsync(100)
+    const tapped = g.root.querySelector<HTMLElement>('.bk-measure')
+    const m = (tapped?.dataset['measure'] ?? 'half') as FlourMeasureId
+    tapped?.click()
+    const reading = g.speaker.said.at(-1) ?? ''
+    expect(reading).toMatch(/\.$/)
+    await vi.advanceTimersByTimeAsync(60000)
+    const after = g.speaker.said.slice(g.speaker.said.lastIndexOf(reading) + 1)
+    for (const measure of start.round.measures)
+      expect(after, measure).toContain(measureTeachingLine(measure as FlourMeasureId))
+    expect(after).toContain(jobLine(start.round, true))
+    expect(after.at(-1)).toBe(jobLine(start.round, true))
+    expect(m).toBeTruthy()
+    const taught = stored().taught as unknown as { measures: Record<string, boolean> }
+    for (const measure of start.round.measures) expect(taught.measures[measure]).toBe(true)
+    g.stop()
+  })
+
+  it('a refusal mid-opening is said at once, then the opening carries on (BK-32)', async () => {
+    const s = startAtLevel(freshState(), 5, '2026-12-21')
+    const start = firstStart(s)
+    expect(start.round.measures).toContain('half') // the jug holds 4 halves; the board 8
+    const g = mount({ state: s })
+    g.root.querySelector<HTMLElement>('[data-measure="half"]')?.click()
+    for (let i = 0; i < 5; i++) q(g.root, 'source').click()
+    expect(filled(g.root)).toBe(4)
+    expect(q(g.root, 'caption').textContent).toBe("That's all the jug holds.")
+    await vi.advanceTimersByTimeAsync(60000)
+    const after = g.speaker.said.slice(g.speaker.said.lastIndexOf("That's all the jug holds.") + 1)
+    expect(after).toEqual([...start.opening.lines])
+    g.stop()
+  })
+})
+
+describe("the card's drawing (BK-62)", () => {
+  const drawingShown = (root: ParentNode): boolean =>
+    root.querySelector('.bk-card-drawing-box')?.hasAttribute('hidden') === false
+
+  it('shows on every round of the first visit', async () => {
+    const s = startAtLevel(freshState(), 3, '2026-12-21') // every egg amount is a fraction
+    const g = mount({ state: s })
+    expect(drawingShown(g.root)).toBe(true)
+    await vi.advanceTimersByTimeAsync(60000) // the card's line long done: still shown
+    expect(drawingShown(g.root)).toBe(true)
+    q(g.root, 'source').click()
+    q(g.root, 'commit').click()
+    await vi.advanceTimersByTimeAsync(10000)
+    q(g.root, 'next').click()
+    expect(drawingShown(g.root)).toBe(true)
+    g.stop()
+  })
+
+  it('after the first visit only a tap on the card brings it back, for that round', async () => {
+    const s = startAtLevel(freshState(), 3, '2026-12-21')
+    const v = startVisit(s, '2026-12-21') // the first visit, already made
+    const g = mount({ state: v.state })
+    expect(drawingShown(g.root)).toBe(false)
+    q(g.root, 'card').click()
+    expect(drawingShown(g.root)).toBe(true)
+    q(g.root, 'source').click()
+    q(g.root, 'commit').click()
+    await vi.advanceTimersByTimeAsync(10000)
+    q(g.root, 'next').click()
+    expect(drawingShown(g.root)).toBe(false)
+    g.stop()
+  })
+})
+
+describe('the slate (BK-71a, BK-73)', () => {
+  it('a smudged line is a smear with no numerals in its text or name', () => {
+    const round = firstRound()
+    const a = round.amount
+    const s: BakeryState = {
+      ...freshState(),
+      slate: [{ left: { n: a.n, d: a.d }, right: { n: a.n * 2, d: a.d * 2 }, unit: 'cup' }],
+    }
+    const g = mount({ state: { ...s, slate: s.slate } })
+    const line = g.root.querySelector<HTMLElement>('.bk-slate-line')
+    expect(line?.classList.contains('bk-smudged')).toBe(true)
+    expect(line?.querySelector('.bk-smear')).not.toBeNull()
+    expect(line?.textContent).not.toMatch(/\d/)
+    const names = [line, ...(line?.querySelectorAll('*') ?? [])].map(
+      (e) => `${e?.getAttribute('aria-label') ?? ''} ${e?.getAttribute('title') ?? ''}`,
+    )
+    expect(names.join(' ')).not.toMatch(/\d/)
+    expect(q(g.root, 'slate').getAttribute('aria-label')).not.toMatch(/\d/)
+    g.stop()
+  })
+
+  it('shows the latest lines that fit at 13 dp: three of four on the folded phone', () => {
+    const line = (n: number, d: number, k: number) => ({
+      left: { n, d },
+      right: { n: n * k, d: d * k },
+      unit: 'dozen' as const,
+    })
+    // None of these is the first round's amount (1/2), so none is smudged.
+    const slate = [line(1, 4, 3), line(2, 3, 4), line(3, 4, 3), line(5, 6, 2)]
+    const g = mount({ state: { ...freshState(), slate } })
+    const shown = g.root.querySelectorAll('.bk-slate-line')
+    expect(shown).toHaveLength(3)
+    // The newest at the bottom; the oldest is the one left off.
+    expect(shown[2]?.textContent?.replace(/\s/g, '')).toBe('56=1012')
+    expect(shown[0]?.textContent?.replace(/\s/g, '')).toBe('23=812')
+    const lines = g.root.querySelector<HTMLElement>('.bk-slate-lines')
+    expect(parseFloat(lines?.style.fontSize ?? '0')).toBeGreaterThanOrEqual(13)
+    g.stop()
+    const open = mount({ state: { ...freshState(), slate }, width: 923, height: 867 })
+    expect(open.root.querySelectorAll('.bk-slate-line')).toHaveLength(4)
     open.stop()
   })
 })
@@ -420,6 +679,23 @@ describe('the Bakery at other levels', () => {
     expect(g.root.querySelectorAll('.bk-jug-line')).toHaveLength(1)
     expect(g.root.querySelectorAll('.bk-jug-scoop')).toHaveLength(0)
     expect(q(g.root, 'hint').hidden).toBe(true)
+    g.stop()
+  })
+
+  it("BK-87: the hint's jug shows the measure's own marks; at level 5 the line alone until a pick", () => {
+    const s: BakeryState = {
+      ...startAtLevel(freshState(), 5, '2026-12-21'),
+      hintMisses: 2,
+    }
+    const g = mount({ state: s })
+    q(g.root, 'hint').click()
+    expect(g.root.querySelectorAll('.bk-jug-line')).toHaveLength(1)
+    expect(g.root.querySelectorAll('.bk-jug-mark')).toHaveLength(0)
+    const piece = g.root.querySelector<HTMLElement>('.bk-measure')
+    const m = (piece?.dataset['measure'] ?? 'half') as FlourMeasureId
+    piece?.click()
+    const perCup = { half: 2, third: 3, quarter: 4, eighth: 8 }[m]
+    expect(g.root.querySelectorAll('.bk-jug-mark')).toHaveLength(2 * perCup) // the 2-cup jug
     g.stop()
   })
 

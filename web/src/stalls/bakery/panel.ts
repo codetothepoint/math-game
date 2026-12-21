@@ -11,6 +11,7 @@ import {
   eggOutline,
   jugLine,
   jugMarks,
+  hintJugParts,
   jugParts,
   jugStack,
 } from './geometry.ts'
@@ -27,9 +28,16 @@ export interface CloseUp {
 const GLASS = { left: 14, right: 70, top: 14, bottom: 190 }
 const yAt = (share: number): number => GLASS.bottom - share * (GLASS.bottom - GLASS.top)
 
-/** BK-50: the jug. `measure` null shows eighths (level 5 before a measure is picked). */
-export function jugView(amount: Fraction, measure: MeasureId | null): CloseUp {
-  const parts = jugParts(measure)
+/**
+ * The jug. `why` (BK-50): eighths, or thirds for the third cup. `hint` (BK-87): the measure's own
+ * marks, or the line alone while no measure is picked (level 5).
+ */
+export function jugView(
+  amount: Fraction,
+  measure: MeasureId | null,
+  mode: 'why' | 'hint' = 'why',
+): CloseUp {
+  const parts = mode === 'hint' ? hintJugParts(measure) : jugParts(measure)
   const root = svg('svg', {
     viewBox: '0 0 100 200',
     class: 'bk-jug',
@@ -44,7 +52,7 @@ export function jugView(amount: Fraction, measure: MeasureId | null): CloseUp {
   )
   const stack = svg('g', { class: 'bk-jug-stack' })
   root.append(stack)
-  for (const m of jugMarks(parts)) {
+  for (const m of parts === null ? [] : jugMarks(parts)) {
     const y = yAt(m.at)
     root.append(
       svg('line', {

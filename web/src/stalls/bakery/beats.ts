@@ -147,6 +147,18 @@ export async function doughToPeel(b: Beats): Promise<void> {
   )
 }
 
+/**
+ * BK-112: the time-lapse in the oven mouth, as the dough's end scale [across, up] by band: a
+ * proper or tight loaf grows, a flat or pancake loaf spreads, a brick stays (a touch smaller).
+ */
+export const TIME_LAPSE: Readonly<Record<Band, readonly [number, number]>> = {
+  proper: [1.08, 1.3],
+  flat: [1.2, 0.95],
+  pancake: [1.35, 0.6],
+  tight: [1.04, 1.12],
+  brick: [0.88, 0.88],
+}
+
 /** BK-110, BK-112: the peel slides in, the door shuts, and a time-lapse in the oven mouth. */
 export async function bakeInOven(
   b: Beats,
@@ -196,14 +208,7 @@ export async function bakeInOven(
   b.scene.set('peel', null)
   b.sounds.play('latch')
   // BK-112: the dough grows, spreads or stays, then the result sprite.
-  const shape: Readonly<Record<Band, readonly [number, number]>> = {
-    proper: [1.08, 1.3],
-    flat: [1.2, 0.95],
-    pancake: [1.35, 0.6],
-    tight: [1.04, 1.12],
-    brick: [0.88, 0.88],
-  }
-  const [tx, ty] = shape[result.band]
+  const [tx, ty] = TIME_LAPSE[result.band]
   if (dough) {
     await b.motion.tween(
       900,

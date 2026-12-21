@@ -8,12 +8,15 @@ import {
   createSounds,
   type SoundName,
 } from '../../src/stalls/bakery/audio.ts'
+import type { Sounds } from '../../src/stalls/bakery/audio.ts'
+import { bakeInOven, clearLedge, TIME_LAPSE } from '../../src/stalls/bakery/beats.ts'
 import { bakeryBuilder, CONFIRM_MS } from '../../src/stalls/bakery/builder.ts'
 import {
   cardParts,
   eggCell,
   eggOutline,
   eggsFor,
+  hintJugParts,
   jugLine,
   jugMarks,
   jugParts,
@@ -23,7 +26,9 @@ import {
   exactCount,
   frac,
   freshState,
+  LEVELS,
   POOL,
+  type Band,
   SOUND_STORAGE_KEY,
   STALL_STORAGE_KEY,
   serializeState,
@@ -36,6 +41,9 @@ import {
   Stopped,
   type Clock,
 } from '../../src/stalls/bakery/motion.ts'
+import { eggTrayView, jugView } from '../../src/stalls/bakery/panel.ts'
+import { LEDGE, OVEN_MOUTH, RACK_PLACES } from '../../src/stalls/bakery/places.ts'
+import { createScene, sprite, type Scene } from '../../src/stalls/bakery/scene.ts'
 import { createAda, readingMs, type Speaker } from '../../src/stalls/bakery/speech.ts'
 import { createStore, localDay } from '../../src/stalls/bakery/store.ts'
 
@@ -96,6 +104,64 @@ describe('BK-50: the jug', () => {
         }
       }
     }
+  })
+})
+
+describe("BK-87: the hint shows the measure's own marks", () => {
+  /** The marks drawn at or below the recipe's line in a rendered jug (SVG y grows downward). */
+  const marksUpToLine = (view: HTMLElement): number => {
+    const line = view.querySelector('.bk-jug-line')
+    const lineY = Number(line?.getAttribute('y1'))
+    return [...view.querySelectorAll('.bk-jug-mark')].filter(
+      (m) => Number(m.getAttribute('y1')) >= lineY - 1e-9,
+    ).length
+  }
+
+  it('halves, thirds, quarters and eighths; the line alone before a pick', () => {
+    expect(hintJugParts('half')).toBe(2)
+    expect(hintJugParts('third')).toBe(3)
+    expect(hintJugParts('quarter')).toBe(4)
+    expect(hintJugParts('eighth')).toBe(8)
+    expect(hintJugParts(null)).toBeNull()
+    const none = jugView(frac(1, 2), null, 'hint').el
+    expect(none.querySelectorAll('.bk-jug-mark')).toHaveLength(0)
+    expect(none.querySelectorAll('.bk-jug-line')).toHaveLength(1)
+  })
+
+  it("for every pool round, the hint's marks up to the line are the exact count", () => {
+    for (const level of LEVELS) {
+      for (const p of POOL[level]) {
+        for (const m of p.measures) {
+          const exact = exactCount(p.amount, m)
+          const name = `level ${String(level)} ${String(p.amount.n)}/${String(p.amount.d)} ${m}`
+          if (m === 'egg') {
+            // Single hollows: the outline holds exactly the exact count of hollows.
+            const tray = eggTrayView(eggsFor(p.amount)).el
+            expect(tray.querySelectorAll('.bk-eggtray-hollow')).toHaveLength(12)
+            expect(eggsFor(p.amount), name).toBe(exact)
+            continue
+          }
+          const view = jugView(p.amount, m, 'hint').el
+          if (exact === null) {
+            // BK-44 at level 5: the line falls between the measure's marks.
+            const lineY = Number(view.querySelector('.bk-jug-line')?.getAttribute('y1'))
+            const onMark = [...view.querySelectorAll('.bk-jug-mark')].some(
+              (k) => Math.abs(Number(k.getAttribute('y1')) - lineY) < 1e-9,
+            )
+            expect(onMark, name).toBe(false)
+          } else {
+            expect(marksUpToLine(view), name).toBe(exact)
+          }
+        }
+      }
+    }
+  })
+
+  it("the why step's jug keeps eighths or thirds", () => {
+    const why = jugView(frac(1, 2), 'half', 'why').el
+    expect(why.querySelectorAll('.bk-jug-mark')).toHaveLength(16)
+    expect(jugView(frac(2, 3), 'third', 'why').el.querySelectorAll('.bk-jug-mark')).toHaveLength(6)
+    expect(jugView(frac(1, 2), 'half', 'hint').el.querySelectorAll('.bk-jug-mark')).toHaveLength(4)
   })
 })
 
@@ -202,6 +268,47 @@ describe('BK-63, BK-101: Ada says', () => {
     await vi.advanceTimersByTimeAsync(readingMs('One.') + 2000)
     expect(shown).toEqual(['One.', 'One.', 'Two.'])
     expect(sp.said).toEqual(['One.', 'Two.'])
+    ada.stop()
+  })
+
+  it('BK-64: an interjection is said at once, then the opening carries on where it stopped', async () => {
+    const sp = speaker()
+    const shown: string[] = []
+    const saidInFull: string[] = []
+    const ada = createAda({ clock, speaker: sp, show: (l) => shown.push(l) })
+    ada.unlock()
+    const line = (text: string) => ({
+      text,
+      resume: true,
+      onSaid: () => saidInFull.push(text),
+    })
+    ada.sayNow([line('Teach the card.'), line('Teach the cup.'), line('The job.')])
+    expect(shown).toEqual(['Teach the card.'])
+    await vi.advanceTimersByTimeAsync(100) // part way through the first line
+    ada.interject('A half.')
+    expect(ada.caption).toBe('A half.')
+    expect(saidInFull).toEqual([]) // the first line was cut short
+    await vi.advanceTimersByTimeAsync(60000)
+    expect(shown).toEqual([
+      'Teach the card.',
+      'A half.',
+      'Teach the card.',
+      'Teach the cup.',
+      'The job.',
+    ])
+    expect(saidInFull).toEqual(['Teach the card.', 'Teach the cup.', 'The job.'])
+    // A second tap during a reading replaces the reading; the opening still follows.
+    ada.sayNow([line('One.'), line('Two.')])
+    ada.interject(['Read A.', 'Read B.'])
+    ada.interject('Read C.')
+    await vi.advanceTimersByTimeAsync(60000)
+    expect(shown.slice(5)).toEqual(['One.', 'Read A.', 'Read C.', 'One.', 'Two.'])
+    // sayNow drops the opening outright.
+    ada.sayNow([line('Three.'), line('Four.')])
+    ada.sayNow('The result.')
+    await vi.advanceTimersByTimeAsync(60000)
+    expect(shown.slice(10)).toEqual(['Three.', 'The result.'])
+    expect(saidInFull).not.toContain('Three.')
     ada.stop()
   })
 
@@ -319,6 +426,21 @@ describe('BK-81, BK-91, BK-102: storage', () => {
 describe('BK-92: the builder controls', () => {
   const now = (): Date => new Date(2026, 11, 21, 9)
 
+  it('shows the star meter, and the level only in the line confirming a control just used', () => {
+    localStorage.setItem(STALL_STORAGE_KEY, serializeState({ ...freshState(), stars: 1, level: 3 }))
+    const b = bakeryBuilder({ store: createStore(localStorage), now })
+    const status = (): string =>
+      b.querySelector('[data-testid="builder-status"]')?.textContent ?? ''
+    expect(b.querySelector('[data-testid="builder-stars"]')?.textContent).toBe('★☆☆')
+    expect(status()).toBe('')
+    expect(b.textContent).not.toMatch(/level 3|challenge level/i)
+    b.querySelector<HTMLElement>('[data-testid="builder-level-2"]')?.click()
+    expect(status()).toMatch(/level 2/)
+    // A fresh screen does not show it again.
+    const again = bakeryBuilder({ store: createStore(localStorage), now })
+    expect(again.querySelector('[data-testid="builder-status"]')?.textContent).toBe('')
+  })
+
   it('start at a level sets the stored level, and the same day keeps it', () => {
     const b = bakeryBuilder({ store: createStore(localStorage), now })
     expect(b.querySelector('h2')?.textContent).toBe('Builder')
@@ -351,5 +473,83 @@ describe('BK-92: the builder controls', () => {
     expect(over?.textContent).toBe('Start over')
     over?.click()
     expect(localStorage.getItem(STALL_STORAGE_KEY)).not.toBeNull()
+  })
+})
+
+describe('BK-45, BK-112: the oven and the rack', () => {
+  const quietSounds: Sounds = {
+    unlock: () => undefined,
+    setOn: () => undefined,
+    play: () => undefined,
+    leaveBell: () => undefined,
+    stop: () => undefined,
+  }
+  const stage = (reduced: boolean): { scene: Scene; b: Parameters<typeof clearLedge>[0] } => {
+    const scene = createScene({ frame: clock.frame, cancelFrame: clock.cancelFrame })
+    return { scene, b: { motion: createMotion(clock, reduced), scene, sounds: quietSounds } }
+  }
+
+  it('BK-112: the dough grows, spreads or stays in the oven mouth, then the result sprite', async () => {
+    const grows: Band[] = ['proper', 'tight']
+    const spreads: Band[] = ['flat', 'pancake']
+    for (const [band, [sx, sy]] of Object.entries(TIME_LAPSE) as [Band, [number, number]][]) {
+      if (grows.includes(band)) expect(sy, band).toBeGreaterThan(1)
+      else if (spreads.includes(band)) {
+        expect(sx, band).toBeGreaterThan(1)
+        expect(sy, band).toBeLessThan(1)
+      } else expect(Math.max(sx, sy), band).toBeLessThanOrEqual(1)
+    }
+    for (const band of Object.keys(TIME_LAPSE) as Band[]) {
+      const { scene, b } = stage(false)
+      const dough = sprite('dough', { ...LEDGE })
+      scene.set('dough', dough)
+      scene.set('peel', sprite('peel', { ...LEDGE }))
+      let atResult: [number, number] | null = null
+      const set = scene.set.bind(scene)
+      scene.set = (id, sp) => {
+        if (id === 'result' && sp) atResult = [dough.sx, dough.sy]
+        set(id, sp)
+      }
+      const done = bakeInOven(b, { band, sprite: 'loaf-proper' })
+      await vi.advanceTimersByTimeAsync(5000)
+      await done
+      expect(atResult, band).toEqual(TIME_LAPSE[band]) // the time-lapse finished first
+      const r = scene.get('result')
+      expect(r?.art).toBe('loaf-proper')
+      expect([r?.x, r?.y]).toEqual([OVEN_MOUTH.x, OVEN_MOUTH.y])
+      expect(scene.get('dough')).toBeUndefined()
+      expect(scene.get('peel')).toBeUndefined()
+      scene.stop()
+    }
+  })
+
+  it('BK-45: proper loaves go on the rack in view; it holds 3 and the oldest goes', async () => {
+    const { scene, b } = stage(true)
+    const arts = ['loaf-proper', 'loaf-flat', 'loaf-tight', 'loaf-brick'] as const
+    let count = 0
+    for (const art of arts) {
+      scene.set('result', sprite(art, LEDGE))
+      const p = clearLedge(b, true, count)
+      await vi.advanceTimersByTimeAsync(1000)
+      count = await p
+    }
+    expect(count).toBe(3)
+    // The first loaf went; the other three moved along, oldest first.
+    expect([0, 1, 2].map((i) => scene.get(`rack-${String(i)}` as 'rack-0')?.art)).toEqual([
+      'loaf-flat',
+      'loaf-tight',
+      'loaf-brick',
+    ])
+    expect([0, 1, 2].map((i) => scene.get(`rack-${String(i)}` as 'rack-0')?.x)).toEqual(
+      RACK_PLACES.map((r) => r.x),
+    )
+    // Out of view (or not proper), the loaf just clears and the rack stays as it is.
+    scene.set('result', sprite('loaf-pancake', LEDGE))
+    const p = clearLedge(b, false, count)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(await p).toBe(3)
+    expect(scene.get('result')).toBeUndefined()
+    expect(scene.get('rack-2')?.art).toBe('loaf-brick')
+    scene.stop()
   })
 })

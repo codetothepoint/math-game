@@ -2,9 +2,15 @@
 // numbers in specs/platform/target-screens.md.
 import { describe, expect, it } from 'vitest'
 import {
+  actionsBox,
   bars,
+  captionBox,
+  CHALK_LINE_EM,
+  CHALK_MIN_DP,
+  coverProblems,
   crispPlan,
   hitArea,
+  inView,
   keepOutProblems,
   keepOutWorld,
   layoutFor,
@@ -12,6 +18,7 @@ import {
   placeAxis,
   rectToScreen,
   runWidth,
+  slateText,
   toScreen,
   toWorld,
   trayFits,
@@ -21,7 +28,14 @@ import {
   type WindowShape,
 } from '../../src/stalls/bakery/layout.ts'
 import { LEVELS, POOL, SLOTS } from '../../src/stalls/bakery/logic/index.ts'
-import { CARD_PAPER, SCENE_CONTENT } from '../../src/stalls/bakery/places.ts'
+import {
+  CARD_PAPER,
+  CHALK,
+  KEEPER_AREA,
+  RACK,
+  RESULT_AREA,
+  SCENE_CONTENT,
+} from '../../src/stalls/bakery/places.ts'
 
 // target-screens.md: a 24 dp status bar already off the window height, a 24 dp gesture inset at
 // the bottom (counted inside the tray height).
@@ -236,5 +250,129 @@ describe('canvas §4: mapping and drawing', () => {
       expect(p.x + p.w, name).toBeLessThanOrEqual(l.scene.w + 1e-6)
       expect(p.w, name).toBeGreaterThanOrEqual(150)
     }
+  })
+})
+
+describe('BK-76: captions and the one-row controls never cover the keeper or the result', () => {
+  const KEEPER_RIGHT = KEEPER_AREA.x + KEEPER_AREA.w // world x 352
+  const RESULT_TOP = RESULT_AREA.y // world y 78
+
+  it('the areas are the keeper (x 256-352, y 30-158) and the oven mouth and ledge', () => {
+    expect(KEEPER_AREA).toEqual({ x: 256, y: 30, w: 96, h: 128 })
+    expect(RESULT_AREA).toEqual({ x: 330, y: 78, w: 100, h: 82 })
+  })
+
+  it('folded: the caption sits left of the core, under the top-left controls', () => {
+    const l = layoutFor(TARGETS.folded)
+    const c = captionBox(l, KEEPER_RIGHT, RESULT_TOP)
+    expect(c.side).toBe('left')
+    expect(toScreen(l, 232, 0).x).toBeGreaterThanOrEqual(240) // the part left of the core
+    expect(c.rect.x).toBe(4)
+    expect(c.rect.y).toBe(56)
+    expect(c.rect.x + c.rect.w).toBeLessThanOrEqual(toScreen(l, 232, 0).x)
+    expect(c.rect.w).toBeGreaterThanOrEqual(240 - 8)
+    expect(c.rect.y + c.rect.h).toBeLessThanOrEqual(l.scene.h - l.trayHeight)
+  })
+
+  it('where the left of the core is narrower than 240 dp, top right within x 352 and y 78', () => {
+    for (const name of ['openWide', 'openUpright', 'tablet32', 'tablet43'] as const) {
+      const l = layoutFor(TARGETS[name])
+      expect(toScreen(l, 232, 0).x, name).toBeLessThan(240)
+      const c = captionBox(l, KEEPER_RIGHT, RESULT_TOP)
+      expect(c.side, name).toBe('right')
+      expect(c.rect.x, name).toBeGreaterThanOrEqual(toScreen(l, 352, 0).x - 1e-9)
+      expect(c.rect.y + c.rect.h, name).toBeLessThanOrEqual(toScreen(l, 0, 78).y + 1e-9)
+      expect(c.rect.x + c.rect.w, name).toBeCloseTo(l.scene.w - 4, 9)
+      expect(c.rect.w, name).toBeGreaterThanOrEqual(240) // room for a sentence
+      expect(c.rect.h, name).toBeGreaterThanOrEqual(200)
+    }
+    // The 16:10 tablet has 255 dp left of the core, so its caption goes there.
+    expect(captionBox(layoutFor(TARGETS.tablet1610), KEEPER_RIGHT, RESULT_TOP).side).toBe('left')
+  })
+
+  it('one-row Into the bowl and Next batch: a fixed place top right, under the 56 dp band', () => {
+    const l = layoutFor(TARGETS.folded)
+    const a = actionsBox(l)
+    expect(a).toEqual({ x: 927 - 4 - 152, y: 56, w: 152, h: 48 })
+    // Two-row trays: the tray's right end.
+    const open = layoutFor(TARGETS.openWide)
+    const b = actionsBox(open)
+    expect(b.y).toBeGreaterThanOrEqual(open.scene.h - open.trayHeight)
+    expect(b.x + b.w).toBeCloseTo(open.scene.w - 4, 9)
+  })
+
+  it('on every target the caption and controls clear the keeper and the result', () => {
+    for (const [name, s] of Object.entries(TARGETS)) {
+      const l = layoutFor(s)
+      const ui = [
+        { name: 'caption', rect: captionBox(l, KEEPER_RIGHT, RESULT_TOP).rect },
+        { name: 'actions', rect: actionsBox(l) },
+      ]
+      expect(coverProblems(l, ui, [KEEPER_AREA, RESULT_AREA]), name).toEqual([])
+    }
+  })
+
+  it('the run-time check names a rectangle that covers the keeper or the result', () => {
+    const l = layoutFor(TARGETS.folded)
+    const onAda = rectToScreen(l, { x: 300, y: 60, w: 10, h: 10 })
+    const onLoaf = rectToScreen(l, { x: 380, y: 130, w: 10, h: 10 })
+    const clear = rectToScreen(l, { x: 100, y: 60, w: 10, h: 10 })
+    const ui = [
+      { name: 'a', rect: onAda },
+      { name: 'b', rect: onLoaf },
+      { name: 'c', rect: clear },
+      { name: 'empty', rect: { x: onAda.x, y: onAda.y, w: 0, h: 0 } },
+    ]
+    expect(coverProblems(l, ui, [KEEPER_AREA, RESULT_AREA])).toEqual(['a', 'b'])
+  })
+})
+
+describe('BK-73: the slate on the part of the chalkboard in view', () => {
+  it('chalk at least 13 dp; the latest lines that fit, up to four, inside the board in view', () => {
+    const expected: Record<keyof typeof TARGETS, number> = {
+      folded: 3,
+      openWide: 4,
+      openUpright: 4,
+      tablet1610: 4,
+      tablet32: 4,
+      tablet43: 4,
+    }
+    for (const [name, s] of Object.entries(TARGETS) as [keyof typeof TARGETS, WindowShape][]) {
+      const l = layoutFor(s)
+      const t = slateText(l, CHALK)
+      expect(t.fontDp, name).toBeGreaterThanOrEqual(CHALK_MIN_DP)
+      expect(t.lines, name).toBe(expected[name])
+      expect(t.lines * t.fontDp * CHALK_LINE_EM, name).toBeLessThanOrEqual(t.rect.h + 1e-9)
+      // Inside the board and the view.
+      const a = toWorld(l, t.rect.x, t.rect.y)
+      const b = toWorld(l, t.rect.x + t.rect.w, t.rect.y + t.rect.h)
+      expect(a.x, name).toBeGreaterThanOrEqual(Math.max(CHALK.x, l.view.x) - 1e-6)
+      expect(b.x, name).toBeCloseTo(CHALK.x + CHALK.w, 6) // right-aligned to the board's edge
+      expect(a.y, name).toBeCloseTo(CHALK.y, 6)
+      expect(b.y, name).toBeCloseTo(CHALK.y + CHALK.h, 6)
+    }
+  })
+
+  it('the narrowest shapes cut the board to its right part', () => {
+    const l = layoutFor(TARGETS.openWide)
+    expect(l.view.x).toBeCloseTo(232, 6)
+    const t = slateText(l, CHALK)
+    expect(toWorld(l, t.rect.x, 0).x).toBeCloseTo(232, 6)
+    expect(CHALK).toEqual({ x: 202, y: 42, w: 76, h: 53 }) // x 202-277, y 42-94
+  })
+
+  it('a board too small for one line at 13 dp shows none rather than shrinking the chalk', () => {
+    const l = layoutFor(shape(600, 300, 1))
+    const t = slateText(l, CHALK)
+    expect(t.fontDp).toBeGreaterThanOrEqual(CHALK_MIN_DP)
+    expect(t.lines * t.fontDp * CHALK_LINE_EM).toBeLessThanOrEqual(t.rect.h + 1e-9)
+  })
+})
+
+describe('BK-45: the rack is in view', () => {
+  it('on the folded phone only (CV-04 scenery)', () => {
+    expect(inView(layoutFor(TARGETS.folded), RACK)).toBe(true)
+    for (const name of ['openWide', 'openUpright', 'tablet1610', 'tablet32', 'tablet43'] as const)
+      expect(inView(layoutFor(TARGETS[name]), RACK), name).toBe(false)
   })
 })

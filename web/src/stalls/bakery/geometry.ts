@@ -1,14 +1,25 @@
 // Pure shapes for the close-up panels and the card's drawing: specs/stalls/w04-bakery.md BK-50
-// (the 2-cup jug: eighths for the 1/2, 1/4 and 1/8, thirds for the 1/3), BK-51 (the 12-hollow egg
-// tray and the recipe's outline) and BK-62 (the card's drawing: a cup or a bar in parts).
+// (the why step's 2-cup jug: eighths for the 1/2, 1/4 and 1/8, thirds for the 1/3), BK-87 (the
+// hint's jug: the measure's own marks), BK-51 (the 12-hollow egg tray and the recipe's outline)
+// and BK-62 (the card's drawing: a cup or a bar in parts).
 import { MEASURES, type Fraction, type MeasureId } from './logic/index.ts'
 
 /** The jug holds two cups. */
 export const JUG_CUPS = 2
 
-/** BK-50: the jug's marking for a measure: 8 parts a cup, or 3 for the third cup. */
+/** BK-50: the why step's jug marking for a measure: 8 parts a cup, or 3 for the third cup. */
 export function jugParts(measure: MeasureId | null): 3 | 8 {
   return measure === 'third' ? 3 : 8
+}
+
+/**
+ * BK-87: the hint's jug is marked in the measure's own parts (halves for the 1/2, thirds for the
+ * 1/3, quarters for the 1/4, eighths for the 1/8), so the marks up to the recipe's line are the
+ * exact count. null (level 5 before a measure is picked) shows the line alone.
+ */
+export function hintJugParts(measure: MeasureId | null): number | null {
+  if (measure === null || measure === 'egg') return null
+  return MEASURES[measure].size.d
 }
 
 export interface Mark {
@@ -18,8 +29,8 @@ export interface Mark {
   readonly major: boolean
 }
 
-/** BK-50: every mark on the jug, bottom to top, the brim included. */
-export function jugMarks(parts: 3 | 8): Mark[] {
+/** BK-50, BK-87: every mark on the jug for `parts` a cup, bottom to top, the brim included. */
+export function jugMarks(parts: number): Mark[] {
   const out: Mark[] = []
   for (let k = 1; k <= JUG_CUPS * parts; k++) {
     out.push({ at: k / (JUG_CUPS * parts), major: k % parts === 0 })
