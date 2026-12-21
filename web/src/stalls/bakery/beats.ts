@@ -1,7 +1,7 @@
 // specs/stalls/w04-bakery.md BK-110 to BK-112 and bakery.md §9: the motion beats of a round, as
 // short tweens on the scene's sprites. Under reduced motion each beat is one 120 ms crossfade to
 // where it ends (BK-111). Every await can throw Stopped (the player left), which ends the beat.
-import type { Sounds } from './audio.ts'
+import type { SoundName, Sounds } from './audio.ts'
 import type { SceneArt } from './assets.ts'
 import { arc, CROSSFADE_MS, easeInOut, easeOut, lerp, linear, type Motion } from './motion.ts'
 import type { Band, CakeMotion } from './logic/index.ts'
@@ -235,6 +235,27 @@ export async function bakeInOven(
   b.scene.set('dough', null)
 }
 
+/**
+ * bakery.md §10 and BK-100: the sounds a result makes on the ledge, by band, so every band sounds
+ * different as well as looking different (D §11, acceptance 4), for a loaf and for a cake. D §10
+ * lists no sound for the two slight misses: a bit flat gets a soft slump and a bit tight a short
+ * crack (build choice).
+ */
+export function bandSounds(band: Band, cake: boolean): readonly SoundName[] {
+  switch (band) {
+    case 'proper':
+      return cake ? ['counterBell'] : ['crackle', 'counterBell']
+    case 'flat':
+      return ['slump']
+    case 'pancake':
+      return ['pfff']
+    case 'tight':
+      return ['crack']
+    case 'brick':
+      return ['thunk', 'knocks']
+  }
+}
+
 /** The result comes out onto the oven ledge, with its sound (bakery.md §10) and motion (§9). */
 export async function onToLedge(
   b: Beats,
@@ -259,15 +280,10 @@ export async function onToLedge(
   r.x = LEDGE.x
   r.y = LEDGE.y
   touch(b)
+  for (const name of bandSounds(result.band, result.cake)) b.sounds.play(name)
   if (result.band === 'proper') {
-    if (!result.cake) b.sounds.play('crackle')
-    b.sounds.play('counterBell')
     await steam(b)
-  } else if (result.band === 'pancake') {
-    b.sounds.play('pfff')
   } else if (result.band === 'brick') {
-    b.sounds.play('thunk')
-    b.sounds.play('knocks')
     if (!b.motion.reduced) {
       await b.motion.tween(
         240,

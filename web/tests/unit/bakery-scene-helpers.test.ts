@@ -9,7 +9,13 @@ import {
   type SoundName,
 } from '../../src/stalls/bakery/audio.ts'
 import type { Sounds } from '../../src/stalls/bakery/audio.ts'
-import { bakeInOven, clearLedge, TIME_LAPSE } from '../../src/stalls/bakery/beats.ts'
+import {
+  bakeInOven,
+  bandSounds,
+  clearLedge,
+  onToLedge,
+  TIME_LAPSE,
+} from '../../src/stalls/bakery/beats.ts'
 import { bakeryBuilder, CONFIRM_MS } from '../../src/stalls/bakery/builder.ts'
 import {
   cardParts,
@@ -449,6 +455,8 @@ describe('BK-100: the sounds', () => {
       'latch',
       'crackle',
       'pfff',
+      'slump',
+      'crack',
       'thunk',
       'knocks',
       'chalk',
@@ -461,6 +469,61 @@ describe('BK-100: the sounds', () => {
     }
     expect(RECIPES.knocks).toHaveLength(2) // two knocks
     expect(RECIPES.chime3.length).toBeGreaterThan(RECIPES.chime.length) // a third voice
+  })
+
+  it('every band sounds different, for a loaf and for a cake: a bit flat slumps, a bit tight cracks', () => {
+    const bands: Band[] = ['proper', 'flat', 'pancake', 'tight', 'brick']
+    for (const cake of [false, true]) {
+      const sets = bands.map((b) => bandSounds(b, cake).join('+'))
+      expect(new Set(sets).size, cake ? 'cake' : 'loaf').toBe(bands.length)
+      for (const b of bands) {
+        expect(bandSounds(b, cake).length, b).toBeGreaterThan(0)
+        for (const n of bandSounds(b, cake)) expect(RECIPES[n].length, n).toBeGreaterThan(0)
+      }
+      expect(bandSounds('flat', cake)).toEqual(['slump'])
+      expect(bandSounds('tight', cake)).toEqual(['crack'])
+    }
+    // The slump is soft and low, the crack short and sharp, and neither is another sound.
+    expect(JSON.stringify(RECIPES.slump)).not.toBe(JSON.stringify(RECIPES.crack))
+    for (const other of ['pfff', 'thunk', 'latch', 'crackle'] as const) {
+      expect(JSON.stringify(RECIPES.slump)).not.toBe(JSON.stringify(RECIPES[other]))
+      expect(JSON.stringify(RECIPES.crack)).not.toBe(JSON.stringify(RECIPES[other]))
+    }
+    expect(soundLength('crack')).toBeLessThan(soundLength('slump'))
+    const peakFreq = (n: SoundName): number => Math.max(...RECIPES[n].map((p) => p.freq))
+    expect(peakFreq('crack')).toBeGreaterThan(peakFreq('slump'))
+  })
+
+  it("the ledge plays the band's sounds, reduced motion too", async () => {
+    for (const reduced of [false, true]) {
+      for (const cake of [false, true]) {
+        for (const band of ['proper', 'flat', 'pancake', 'tight', 'brick'] as Band[]) {
+          const played: SoundName[] = []
+          const sounds: Sounds = {
+            unlock: () => undefined,
+            setOn: () => undefined,
+            play: (n) => played.push(n),
+            leaveBell: () => undefined,
+            stop: () => undefined,
+          }
+          const scene = createScene({ frame: clock.frame, cancelFrame: clock.cancelFrame })
+          scene.set('result', sprite('loaf-proper', { ...OVEN_MOUTH }))
+          const motionCake = cake && band === 'flat' ? 'rise-less-crack' : null
+          const done = onToLedge(
+            { motion: createMotion(clock, reduced), scene, sounds },
+            { band, motion: motionCake, cake },
+          )
+          await vi.advanceTimersByTimeAsync(5000)
+          await done
+          const where = `${band} ${cake ? 'cake' : 'loaf'} ${reduced ? 'reduced' : ''}`
+          expect(
+            played.filter((n) => n !== 'latch'),
+            where,
+          ).toEqual([...bandSounds(band, cake)])
+          scene.stop()
+        }
+      }
+    }
   })
 
   it('is skipped silently where Web Audio is missing, and before the first tap', () => {

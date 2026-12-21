@@ -15,6 +15,8 @@ export type SoundName =
   | 'latch' // the oven door
   | 'crackle' // a proper loaf's crust
   | 'counterBell' // and the counter bell, once
+  | 'slump' // a bit flat: a soft slump (BK-100, build choice)
+  | 'crack' // a bit tight: a short crack (BK-100, build choice)
   | 'pfff' // a pancake
   | 'thunk' // a brick lands
   | 'knocks' // Ada knocks on it twice
@@ -94,6 +96,15 @@ export const RECIPES: Readonly<Record<SoundName, readonly Part[]>> = {
   ],
   crackle: crackles(),
   counterBell: [tone(0, 0.9, 2637, 0.14), tone(0, 0.9, 3951, 0.05)],
+  slump: [
+    tone(0, 0.32, 150, 0.22, { to: 75 }),
+    noise(0.02, 0.3, 'lowpass', 420, 0.18, { to: 140 }),
+  ],
+  crack: [
+    noise(0, 0.035, 'highpass', 2200, 0.38),
+    noise(0.045, 0.03, 'bandpass', 3200, 0.3, { q: 4 }),
+    tone(0, 0.05, 1100, 0.08, { wave: 'square', to: 520 }),
+  ],
   pfff: [noise(0, 0.45, 'lowpass', 1400, 0.3, { to: 200 })],
   thunk: [tone(0, 0.22, 90, 0.55, { to: 45 }), noise(0, 0.08, 'lowpass', 400, 0.4)],
   knocks: [
