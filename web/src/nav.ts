@@ -7,6 +7,8 @@
 // going. It lives only for this window and is cleared on arrival.
 
 const KEY = 'mgDepth'
+// The address of the entry before this one, when the player got here by a link (H-24's Leave).
+const FROM = 'mgFrom'
 const HEADING_HOME = 'mg-heading-home'
 // Longer than the service worker's 4-second page timeout, since a step back can load a page.
 const LANDING_TIMEOUT_MS = 6000
@@ -18,12 +20,22 @@ function depthOf(state: unknown): number | undefined {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : undefined
 }
 
+function fromOf(state: unknown): string | undefined {
+  const value = (state as State)?.[FROM]
+  return typeof value === 'string' ? value : undefined
+}
+
 export interface Nav {
   /** Call on every hashchange and popstate before rendering. Returns false while Menu is still
    *  on its way home, so the caller skips rendering an intermediate screen. */
   settle(): boolean
   /** Menu and the Home crumb: back to depth 0, then make that entry Home. */
   goHome(): void
+  /**
+   * A stall game's Leave (H-24): one step back when the entry before is `target` (the Stall
+   * screen), otherwise turn this entry into `target`, keeping its depth.
+   */
+  leave(target: string): void
 }
 
 export function createNav(win: Window): Nav {
@@ -48,6 +60,8 @@ export function createNav(win: Window): Nav {
   }
   let headingHome = flag.get()
   let depth = 0
+  let from: string | undefined
+  let replacingWith: string | undefined
   let hash = win.location.hash
   let landingTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -63,9 +77,15 @@ export function createNav(win: Window): Nav {
     landingTimer = undefined
   })
 
-  const record = (d: number): void => {
+  const record = (d: number, f?: string): void => {
     depth = d
-    history.replaceState({ ...((history.state as State) ?? {}), [KEY]: d }, '')
+    from = f
+    const { [FROM]: _old, ...rest } = (history.state as State) ?? {}
+    void _old
+    history.replaceState(
+      f === undefined ? { ...rest, [KEY]: d } : { ...rest, [KEY]: d, [FROM]: f },
+      '',
+    )
   }
 
   const isHome = (): boolean => ['', '#', '#/'].includes(win.location.hash)
@@ -78,24 +98,34 @@ export function createNav(win: Window): Nav {
   // A new document: a first visit, a reload, or a step back across a reload.
   const known = depthOf(history.state)
   if (known === undefined) record(0)
-  else depth = known
+  else {
+    depth = known
+    from = fromOf(history.state)
+  }
   if (headingHome && depth === 0 && !isHome()) replaceWithHome()
   else if (headingHome) setHeadingHome(false) // already Home, or a stale flag from a reload
 
   return {
     settle() {
+      const previous = hash
       const sameHash = win.location.hash === hash
       hash = win.location.hash
       const known = depthOf(history.state)
-      if (known !== undefined) depth = known
-      else if (headingHome && isHome())
+      if (known !== undefined) {
+        depth = known
+        from = fromOf(history.state)
+      } else if (headingHome && isHome())
         record(0) // Menu's own replace with Home
-      else {
+      else if (replacingWith !== undefined && win.location.hash === replacingWith) {
+        replacingWith = undefined
+        record(depth) // Leave's own replace: the same entry, the same depth
+      } else {
         // A new entry has no state yet. A fragment navigation to the same address replaces the
         // entry, so it keeps the depth; anything else is a link the player tapped: one deeper,
         // and it cancels a Menu step that never landed.
         if (headingHome) setHeadingHome(false)
-        record(sameHash ? depth : depth + 1)
+        if (sameHash) record(depth, from)
+        else record(depth + 1, previous)
       }
       if (!headingHome) return true
       if (depth > 0) return false // a back step of history.go() is still landing
@@ -115,14 +145,24 @@ export function createNav(win: Window): Nav {
       setHeadingHome(true)
       history.go(-depth)
       // If the step back goes nowhere (the browser dropped old entries), make this entry Home.
-      const from = depth
+      const startDepth = depth
       landingTimer = setTimeout(() => {
         landingTimer = undefined
-        if (headingHome && depth === from) {
+        if (headingHome && depth === startDepth) {
           record(0)
           replaceWithHome()
         }
       }, LANDING_TIMEOUT_MS)
+    },
+    leave(target) {
+      if (headingHome) return // Menu is already on its way home
+      if (depth > 0 && from === target) {
+        history.go(-1)
+        return
+      }
+      if (win.location.hash === target) return
+      replacingWith = target
+      win.location.replace(target)
     },
   }
 }

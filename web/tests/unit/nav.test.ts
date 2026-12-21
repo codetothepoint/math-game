@@ -68,7 +68,7 @@ function browser(before: string[], start: string, firePop: boolean, cap = Infini
       removeItem: (k: string) => store.delete(k),
     },
   }
-  const nav = createNav(win as unknown as Window)
+  let nav = createNav(win as unknown as Window)
   const renders: string[] = []
   let shown = ''
   const onEvent = (): void => {
@@ -108,6 +108,13 @@ function browser(before: string[], start: string, firePop: boolean, cap = Infini
     },
     menuWithoutLanding() {
       nav.goHome()
+    },
+    reload() {
+      nav = createNav(win as unknown as Window) // a new document reads the entry's state
+    },
+    leave(target: string) {
+      nav.leave(target)
+      flush()
     },
     wait(ms: number) {
       vi.advanceTimersByTime(ms)
@@ -206,6 +213,47 @@ describe.each([true, false])('back stack (popstate on fragment navigation: %s)',
     expect(b.hash()).toBe('#/about')
     b.wait(6000)
     expect(b.hash()).toBe('#/about')
+  })
+
+  it('H-24: Leave from a game goes one step back to its Stall screen', () => {
+    const b = browser([], '#/', firePop)
+    b.click('#/worlds')
+    b.click('#/worlds/4/towns/h/stalls/s')
+    b.click('#/worlds/4/towns/h/stalls/s/play')
+    b.leave('#/worlds/4/towns/h/stalls/s')
+    expect([b.position(), b.hash()]).toEqual([2, '#/worlds/4/towns/h/stalls/s'])
+    b.menu()
+    expect([b.position(), b.hash()]).toEqual([0, '#/'])
+  })
+
+  it('H-24: Leave from a game opened on its own address turns the step into the Stall screen', () => {
+    const b = browser(['other-site'], '#/worlds/4/towns/h/stalls/s/play', firePop)
+    b.leave('#/worlds/4/towns/h/stalls/s')
+    expect([b.position(), b.hash()]).toEqual([0, '#/worlds/4/towns/h/stalls/s'])
+    expect(b.renders.at(-1)).toBe('#/worlds/4/towns/h/stalls/s')
+    // Still the first entry: a new link goes one deeper, Menu comes back to it as Home.
+    b.click('#/worlds')
+    expect(b.position()).toBe(1)
+    b.menu()
+    expect([b.position(), b.hash()]).toEqual([0, '#/'])
+  })
+
+  it('H-24: Leave when the step before is not the Stall screen replaces this step', () => {
+    const b = browser([], '#/', firePop)
+    b.click('#/worlds/4/towns/h/stalls/s/play')
+    b.leave('#/worlds/4/towns/h/stalls/s')
+    expect([b.position(), b.hash()]).toEqual([1, '#/worlds/4/towns/h/stalls/s'])
+    b.back()
+    expect([b.position(), b.hash()]).toEqual([0, '#/'])
+  })
+
+  it('H-24: Leave after a reload of the game still steps back', () => {
+    const b = browser([], '#/', firePop)
+    b.click('#/worlds/4/towns/h/stalls/s')
+    b.click('#/worlds/4/towns/h/stalls/s/play')
+    b.reload()
+    b.leave('#/worlds/4/towns/h/stalls/s')
+    expect([b.position(), b.hash()]).toEqual([1, '#/worlds/4/towns/h/stalls/s'])
   })
 
   it('Menu on Home does nothing', () => {

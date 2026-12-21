@@ -12,8 +12,10 @@ import {
 const noop = (): (() => void) => () => undefined
 
 describe('stall registry', () => {
-  it('H-22: starts empty', () => {
-    expect(BUILT_STALLS).toEqual([])
+  it('H-22: the Bakery is built, and only the Bakery', () => {
+    expect(BUILT_STALLS.map((b) => [b.world, b.stall])).toEqual([[4, 'bakery']])
+    expect(typeof BUILT_STALLS[0]?.mount).toBe('function')
+    expect(typeof BUILT_STALLS[0]?.builder).toBe('function') // H-25, BK-92
   })
 
   it('H-21: the shipped registry names only real stalls', () => {

@@ -224,7 +224,8 @@ function stall(ctx: Context, n: number, townId: string, stallId: string): Screen
   const found = w && findStall(w, stallId)
   if (!w || !found || found.town.id !== townId) return null
   const { town: t, stall: s } = found
-  const built = isBuilt(ctx.registry, w.world, s.id)
+  const entry = builtStall(ctx.registry, w.world, s.id)
+  const built = entry !== undefined
   const fact = (term: string, value: Node | string): Node[] => [
     el('dt', {}, term),
     el('dd', {}, value),
@@ -239,6 +240,7 @@ function stall(ctx: Context, n: number, townId: string, stallId: string): Screen
             class: 'big-button',
           })
         : el('p', { class: 'status' }, 'Not built yet'),
+      ...(entry?.builder ? [entry.builder()] : []),
       el(
         'dl',
         { class: 'facts' },
@@ -270,6 +272,7 @@ function play(ctx: Context, n: number, townId: string, stallId: string): Screen 
     ],
     body: [],
     mount: entry.mount,
+    leaveTo: stallHref(w.world, townId, stallId),
   }
 }
 

@@ -72,7 +72,7 @@ test('acceptance 2-3: four taps to the Bakery, Menu home in one, back walks back
   await expect(
     page.getByText('The recipe needs 3/4 cup. The only scoop left is 1/8 cup.'),
   ).toBeVisible()
-  await expect(page.getByText('Not built yet')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Play' })).toBeVisible() // H-22: built
   await noSidewaysScroll(page)
   await tapTargetsAreBigEnough(page)
 
@@ -90,7 +90,9 @@ test('acceptance 2-3: four taps to the Bakery, Menu home in one, back walks back
   expect(page.url()).not.toContain('/math-game/')
 })
 
-test('acceptance 4-5: World 4 and World 3 summaries, Built stalls empty', async ({ page }) => {
+test('acceptance 4-5: World 4 and World 3 summaries, Built stalls lists the Bakery', async ({
+  page,
+}) => {
   await page.goto('./#/worlds/4')
   await expect(page.getByText('5 towns · 28 stalls · 9 open on arrival')).toBeVisible()
   await expect(page.locator('.roads li')).toHaveCount(4)
@@ -99,7 +101,9 @@ test('acceptance 4-5: World 4 and World 3 summaries, Built stalls empty', async 
   await expect(page.getByText('No map drafted yet.')).toBeVisible()
   await expect(page.getByRole('heading', { name: '28 skills' })).toBeVisible()
   await page.goto('./#/built')
-  await expect(page.getByText('No stalls built yet.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'World 4: River Valley' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Bakery/ })).toBeVisible()
+  await expect(page.getByText('No stalls built yet.')).toHaveCount(0)
 })
 
 test('H-13, H-14: deep links open directly and survive a reload; unknown ones are not found', async ({
