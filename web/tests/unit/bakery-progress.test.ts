@@ -13,6 +13,18 @@ import {
   startOver,
   startRound,
   startVisit,
+  deserializeState,
+  exactCount,
+  FRESH_TAUGHT,
+  isWhole,
+  LEVELS,
+  POOL,
+  sameRound,
+  teachingFor,
+  type FlourMeasureId,
+  type RoundStart,
+  seededRandom,
+  serializeState,
   tapSource,
   type BakeryState,
   type RandomSource,
@@ -216,6 +228,80 @@ describe('the meter (BK-82 to BK-86)', () => {
   })
 })
 
+describe('BK-85a: the later-day check belongs to the day', () => {
+  it('★★★: open the next day with no rounds, open again that day and miss three: down to ★★', () => {
+    const s = state({ level: 4, stars: 3, reachedLevel4: true })
+    // The next day's first opening plays no rounds, and is stored and read back.
+    const empty = visitOn(s, D2)
+    expect(empty.state.dayCheck).toEqual({ day: D2, decide: 'keep', rounds: 0 })
+    const kept = deserializeState(serializeState(empty.state))
+    expect(kept.dayCheck).toEqual({ day: D2, decide: 'keep', rounds: 0 })
+    // Opened again the same day: the check is still pending.
+    const again = visitOn(kept, D2)
+    expect(again.visit.laterDay).toBe(false)
+    expect(again.state.dayCheck).toEqual({ day: D2, decide: 'keep', rounds: 0 })
+    const a = playAll(again.state, again.visit, ['miss', 'miss', 'miss'])
+    expect(a.state.stars).toBe(2)
+    expect(a.ends.some((e) => e.starDropped)).toBe(true)
+    expect(a.state.dayCheck).toBeNull() // used up
+  })
+
+  it('counts the rounds across visits that day until three have finished', () => {
+    const day1 = state({ level: 4, stars: 2, reachedLevel4: true })
+    const v1 = visitOn(day1, D2)
+    const one = playAll(v1.state, v1.visit, ['proper'])
+    expect(one.state.dayCheck).toEqual({ day: D2, decide: 'earn', rounds: 1 })
+    const v2 = visitOn(deserializeState(serializeState(one.state)), D2)
+    const two = playAll(v2.state, v2.visit, ['proper', 'proper'])
+    expect(two.ends.map((e) => e.starsEarned)).toEqual([[], [3]])
+    expect(two.state.dayCheck).toBeNull()
+    // Three rounds of the day have finished: a later visit that day decides nothing.
+    const kept = state({ ...two.state, stars: 3 })
+    const v3 = visitOn({ ...kept, lastVisitDay: D2 }, D2)
+    expect(playAll(v3.state, v3.visit, ['miss']).state.stars).toBe(3)
+  })
+
+  it("a later day replaces an earlier day's unfinished check", () => {
+    const s = state({ level: 4, stars: 3, reachedLevel4: true })
+    const d2 = visitOn(s, D2)
+    const one = playAll(d2.state, d2.visit, ['proper'])
+    const d3 = visitOn(one.state, D3)
+    expect(d3.state.dayCheck).toEqual({ day: D3, decide: 'keep', rounds: 0 })
+    // An earlier date (the clock moved back) is the same day: the check stays as it was.
+    const back = visitOn(one.state, D1)
+    expect(back.state.dayCheck).toEqual({ day: D2, decide: 'keep', rounds: 1 })
+  })
+})
+
+describe('BK-23: the last round is stored (R-02 across visits)', () => {
+  it("a new visit's first round never repeats the previous visit's last round", () => {
+    for (const level of [1, 2, 3, 4, 5] as const) {
+      for (let seed = 1; seed <= 200; seed++) {
+        const random = seededRandom(seed)
+        const v1 = visitOn(startAtLevel(freshState(), level, D1), D1)
+        const last = startRound(v1.state, v1.visit, random)
+        // Stored and read back, then opened again (the same day, and a later day at level 1).
+        const stored = deserializeState(serializeState(last.state))
+        expect(stored.lastRound, `${String(level)}/${String(seed)}`).toEqual(last.state.lastRound)
+        const v2 = visitOn(stored, D1)
+        const next = startRound(v2.state, v2.visit, random)
+        expect(sameRound(next.round, last.round), `${String(level)}/${String(seed)}`).toBe(false)
+      }
+    }
+  })
+
+  it('the stored last round is the pool entry, without its batch', () => {
+    const v = visitOn(freshState(), D1)
+    const r = startRound(v.state, v.visit, seq(0.5, 0.9))
+    expect(r.state.lastRound).toEqual({
+      level: 1,
+      amount: { n: 1, d: 2 },
+      unit: 'cup',
+      measures: ['quarter'],
+    })
+  })
+})
+
 describe('returning (BK-81)', () => {
   it('drops one level only on a later calendar day', () => {
     const s = state({ level: 3, climb: 2, fall: 1 })
@@ -321,35 +407,44 @@ describe('opening a round (BK-60, BK-62)', () => {
     const { state: s0, visit: v0 } = visitOn(freshState(), D1)
     const r1 = heard(startRound(s0, v0, seq(0, 0))) // 1 cup with the half, rolls
     expect(r1.round.amount).toEqual({ n: 1, d: 1 })
-    expect(texts(r1)).toEqual(['This half cup holds one half. Two of them fill the cup.'])
-    expect(r1.opening.teaching.map((t) => t.key)).toEqual(['half'])
+    // BK-62: on a whole cup the measure's lesson would be the answer, so it waits.
+    expect(texts(r1)).toEqual([])
     expect(r1.opening.cardDrawing).toBeNull() // a whole cup: no parts to draw
     expect(r1.opening.job).toContain('The other cups have gone next door')
-    expect(r1.state.taught.measures.half).toBe(true)
+    expect(r1.state.taught.measures.half).toBe(false)
     const r2 = heard(startRound(r1.state, r1.visit, seq(0, 0))) // 1 cup with the quarter
-    expect(texts(r2)).toEqual(['This quarter cup holds one quarter. Four of them fill the cup.'])
+    expect(r2.round.measures).toEqual(['quarter'])
+    expect(texts(r2)).toEqual([])
     expect(r2.opening.job).toBe('A tray of rolls next. One cup of flour. Use the quarter cup.')
     const r3 = heard(startRound(r2.state, r2.visit, seq(0.4, 0.9))) // 1/2 cup, quarter, biscuits
+    expect(r3.round.amount).toEqual({ n: 1, d: 2 })
     expect(r3.round.batch).toBe('biscuits')
     expect(texts(r3)).toEqual([
       'A half. The bottom number says the cup is split into 2 equal parts. The top number says take 1 of them.',
+      'This quarter cup holds one quarter. Four of them fill the cup.',
     ])
     expect(r3.opening.cardDrawing).toBe('cup')
     expect(r3.opening.lines).toEqual([...texts(r3), r3.opening.job])
     expect(r3.state.taught.card).toBe(true)
+    expect(r3.state.taught.measures.quarter).toBe(true)
+    // The quarter is taught now; the half still waits for a round that isn't a whole cup.
+    const r4 = heard(startRound(r3.state, r3.visit, seq(0, 0))) // 1 cup with the half
+    expect(r4.round.measures).toEqual(['half'])
+    expect(texts(r4)).toEqual([])
   })
 
   it('BK-64: a teaching flag is stored only once its line is said in full', () => {
     const { state: s0, visit: v0 } = visitOn(freshState(), D1)
-    const r1 = startRound(s0, v0, seq(0, 0))
+    const r1 = startRound(s0, v0, seq(0.5, 0)) // 1/2 cup with the quarter
+    expect(r1.opening.teaching.map((t) => t.key)).toEqual(['card', 'quarter'])
     expect(r1.state.taught).toEqual(s0.taught) // nothing is marked as the round opens
-    // Cut short: the next round teaches the half cup again.
-    const again = startRound(r1.state, v0, seq(0, 0))
+    // Cut short: the same round again teaches both again.
+    const again = startRound({ ...r1.state, lastRound: null }, v0, seq(0.5, 0))
     expect(texts(again)).toEqual(texts(r1))
-    const said = markTaught(r1.state, 'half')
-    expect(said.taught.measures.half).toBe(true)
-    expect(markTaught(said, 'half')).toBe(said)
-    expect(startRound(said, v0, seq(0, 0)).opening.teaching).toEqual([])
+    const said = markTaught(markTaught(r1.state, 'quarter'), 'card')
+    expect(said.taught.measures.quarter).toBe(true)
+    expect(markTaught(said, 'quarter')).toBe(said)
+    expect(startRound({ ...said, lastRound: null }, v0, seq(0.5, 0)).opening.teaching).toEqual([])
     expect(markTaught(s0, 'slate').taught).toMatchObject({ slate: true, card: false })
   })
 
@@ -409,6 +504,64 @@ describe('opening a round (BK-60, BK-62)', () => {
     const r1 = startRound(v.state, v.visit, seq(0, 0))
     const r2 = startRound(r1.state, r1.visit, seq(0, 0))
     expect(r2.round.measures).not.toEqual(r1.round.measures)
+  })
+})
+
+describe("BK-62: no opening line states the round's exact count", () => {
+  const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight']
+  /** Every measure lesson in an opening, with the number its "{d} of them fill the cup" says. */
+  const lessons = (r: RoundStart): { m: FlourMeasureId; said: number }[] =>
+    r.opening.teaching
+      .filter((t) => t.key !== 'card' && t.key !== 'egg' && t.key !== 'oldCard')
+      .map((t) => {
+        const word = /(\w+) of them fill the cup\.$/.exec(t.text)?.[1]?.toLowerCase() ?? ''
+        return { m: t.key as FlourMeasureId, said: WORDS.indexOf(word) }
+      })
+  const check = (r: RoundStart, where: string): void => {
+    for (const { m, said } of lessons(r)) {
+      expect(said, where).toBeGreaterThan(0)
+      // The lesson is never said on a whole cup (or whole card) ...
+      expect(isWhole(r.round.amount), `${where}: ${m} on a whole amount`).toBe(false)
+      // ... so its number is never the count of that measure that makes the amount.
+      expect(said, `${where}: ${m}`).not.toBe(exactCount(r.round.amount, m))
+      // Levels 1 to 4 have one measure: never the round's exact count.
+      if (r.round.level !== 5) expect(said, where).not.toBe(exactCount(r.round.amount, m))
+    }
+  }
+
+  it('over every pool round, nothing taught yet', () => {
+    for (const level of LEVELS) {
+      for (const p of POOL[level]) {
+        const round = { ...p, batch: p.unit === 'dozen' ? ('cake' as const) : ('rolls' as const) }
+        const t = teachingFor(round, FRESH_TAUGHT)
+        const where = `${String(level)} ${String(p.amount.n)}/${String(p.amount.d)} ${p.measures.join('+')}`
+        const measured = t.filter((l) => l.key !== 'card' && l.key !== 'egg' && l.key !== 'oldCard')
+        if (isWhole(p.amount)) expect(measured, where).toEqual([])
+        else
+          expect(
+            measured.map((l) => l.key),
+            where,
+          ).toEqual(p.measures.filter((m) => m !== 'egg'))
+        check({ round, opening: { teaching: t } } as unknown as RoundStart, where)
+      }
+    }
+  })
+
+  it('over many seeded first visits, the measure lessons wait for a round that is not whole', () => {
+    let taughtAll = 0
+    for (let seed = 1; seed <= 150; seed++) {
+      const random = seededRandom(seed)
+      let { state: s, visit: v } = visitOn(freshState(), D1)
+      for (let i = 0; i < 40; i++) {
+        const how = random() < 0.75 ? 'proper' : 'miss'
+        const end = play(s, v, s.hintMisses >= 2 ? `hint-${how}` : how, random)
+        check(end.start, `seed ${String(seed)} round ${String(i)}`)
+        s = end.state
+        v = end.visit
+      }
+      if (Object.values(s.taught.measures).every(Boolean)) taughtAll += 1
+    }
+    expect(taughtAll).toBeGreaterThan(0) // every measure is taught in time
   })
 })
 

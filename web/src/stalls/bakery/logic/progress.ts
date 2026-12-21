@@ -12,6 +12,7 @@ import {
   oldCardTeachingLine,
   slateTeachingLine,
 } from './copy.ts'
+import { isWhole } from './fraction.ts'
 import { drawRound, type FlourMeasureId, type Level, type PoolRound, type Round } from './pool.ts'
 import type { RandomSource } from './random.ts'
 import { bake, type BakeResult } from './result.ts'
@@ -26,6 +27,25 @@ export interface Taught {
   readonly slate: boolean
   readonly egg: boolean
   readonly oldCard: boolean
+}
+
+/**
+ * BK-84, BK-85, BK-85a: the later-day check of the first three rounds. It belongs to the day, not
+ * to one opening of the game: it is stored, with the rounds counted so far, and stays pending
+ * across visits that day until three rounds have finished (or one of them has failed it).
+ */
+export interface DayCheck {
+  /** The calendar day it belongs to, "YYYY-MM-DD". */
+  readonly day: string
+  /**
+   * 'earn' ★★★, or 'keep' ★★★.
+   * QUESTION: ★★★ "needs ★★ and that the player has ever reached level 4"; built: both must hold
+   * when the day's first visit starts, so ★★ earned in the first rounds of a later day does not
+   * let the same rounds earn ★★★. The other reading checks them when the third round ends.
+   */
+  readonly decide: 'earn' | 'keep'
+  /** The day's first rounds so far, each proper and unhinted (a failed one ends the check). */
+  readonly rounds: number
 }
 
 /** BK-90: everything stored between visits. */
@@ -50,6 +70,10 @@ export interface BakeryState {
   readonly visited: boolean
   readonly slate: readonly SlateLine[]
   readonly taught: Taught
+  /** BK-23: the last round drawn, so the next one (the next visit's first too) never repeats it. */
+  readonly lastRound: PoolRound | null
+  /** BK-85a: the later-day ★★★ check, pending until three rounds of that day have finished. */
+  readonly dayCheck: DayCheck | null
 }
 
 /** One visit (BK-81): lives only while the game is open (BK-90). */
@@ -59,17 +83,7 @@ export interface Visit {
   readonly laterDay: boolean
   /** BK-62: the player's first visit ever (the card's drawing shows on every round). */
   readonly first: boolean
-  /**
-   * What the first three rounds decide (BK-84, BK-85): 'earn' ★★★, 'keep' ★★★, or nothing.
-   * QUESTION: ★★★ "needs ★★ and that the player has ever reached level 4"; built: both must hold
-   * when the visit starts, so ★★ earned in the first rounds of a later-day visit does not let the
-   * same rounds earn ★★★. The other reading checks them when the third round ends.
-   */
-  readonly firstThreeDecide: 'earn' | 'keep' | null
-  /** The first three rounds so far: true for proper and unhinted. */
-  readonly firstRounds: readonly boolean[]
   readonly roundsStarted: number
-  readonly previous: PoolRound | null
 }
 
 export const FRESH_TAUGHT: Taught = Object.freeze({
@@ -94,6 +108,8 @@ export function freshState(): BakeryState {
     visited: false,
     slate: Object.freeze([]),
     taught: FRESH_TAUGHT,
+    lastRound: null,
+    dayCheck: null,
   })
 }
 
@@ -132,8 +148,10 @@ export interface VisitStart {
 /**
  * BK-81: a visit starts each time the game is opened. On a later calendar day than the last
  * visit the level starts one below where it was left (never below 1) and the climb and fall
- * counts start over, and the first three rounds decide ★★★ (BK-84, BK-85). The stored last-visit
- * day only moves forward: an earlier date (a clock change, travel) is the same day and leaves it.
+ * counts start over, and that day's first three rounds decide ★★★ (BK-84, BK-85). The stored
+ * last-visit day only moves forward: an earlier date (a clock change, travel) is the same day and
+ * leaves it. BK-85a: any other visit keeps the day's check as stored, rounds counted so far and
+ * all, so a visit with no rounds does not use it up.
  */
 export function startVisit(state: BakeryState, day: string): VisitStart {
   checkDay(day)
@@ -149,17 +167,17 @@ export function startVisit(state: BakeryState, day: string): VisitStart {
     }
     s = { ...s, climb: 0, fall: 0 }
   }
-  let firstThreeDecide: Visit['firstThreeDecide'] = null
-  if (laterDay && s.stars === 3) firstThreeDecide = 'keep'
-  else if (laterDay && s.stars === 2 && s.reachedLevel4) firstThreeDecide = 'earn'
+  if (laterDay) {
+    let decide: DayCheck['decide'] | null = null
+    if (s.stars === 3) decide = 'keep'
+    else if (s.stars === 2 && s.reachedLevel4) decide = 'earn'
+    s = { ...s, dayCheck: decide ? Object.freeze({ day, decide, rounds: 0 }) : null }
+  }
   const visit: Visit = Object.freeze({
     day,
     laterDay,
     first: !state.visited,
-    firstThreeDecide,
-    firstRounds: Object.freeze([]),
     roundsStarted: 0,
-    previous: null,
   })
   return { state: Object.freeze(s), visit, levelDropped }
 }
@@ -205,10 +223,9 @@ export interface RoundOpening {
   /** BK-87: the hint offer, or null. */
   readonly hintOffer: string | null
   /**
-   * BK-62: the card's drawing shows on every round of the player's first visit: a cup, or a bar
-   * for a dozen. After that only a tap on the card's fraction brings it back.
-   * QUESTION: a whole amount (1 cup) has no parts to draw; built: the drawing (and the tap's)
-   * only for an amount written as a fraction (denominator above 1), like the card's line.
+   * BK-62: the card's drawing shows on every round of the player's first visit whose amount is
+   * written as a fraction: a cup, or a bar for a dozen (a whole cup has no drawing). After that
+   * only a tap on the card's fraction brings it back.
    */
   readonly cardDrawing: 'cup' | 'bar' | null
   /** Everything above in the order Ada says it. */
@@ -229,19 +246,19 @@ export function hintDue(state: BakeryState): boolean {
 }
 
 /**
- * Draw the next round at the current level (BK-23), and work out its opening lines (BK-60,
- * BK-62). Teaching flags are not set here: each is set by `markTaught` once its line has been
- * said in full (BK-64), so a line cut short is taught again.
+ * BK-62: the teaching lines due on a round, in the order said, none marked yet (BK-64).
  * QUESTION: when several teaching lines fall on one round (possible from the builder), built
  * order: the egg line, the old-card line, the card line, then each new measure in tray order.
  * QUESTION: "each measure, the first time it is in play" at level 5, built: every untaught
  * measure on the tray when the round opens (the other reading: when it is first picked).
- * QUESTION: BK-87 says the round "opens with" the offer; built: after the job line, so the job
- * is heard first. `opening.hintOffer` is separate if the scene wants it first.
+ * A measure's lesson ("{d} of them fill the cup") waits while the amount is a whole cup or a
+ * whole card (8/8): there d is the round's exact count, so the lesson would be the answer.
+ * QUESTION: at level 5 a measure that is not the one making the amount is still taught, so on
+ * 1/4 cup with the 1/2 and the 1/8, "Two of them fill the cup" (the half) is said where two
+ * eighths make the amount; built as BK-62 words it (only whole amounts wait). Likewise the card's
+ * line on 1/2 cup with the 1/4 says "split into 2 equal parts".
  */
-export function startRound(state: BakeryState, visit: Visit, random: RandomSource): RoundStart {
-  const round = drawRound(state.level, visit.previous, random)
-  const t = state.taught
+export function teachingFor(round: Round, t: Taught): TeachingLine[] {
   const teaching: TeachingLine[] = []
   if (round.unit === 'dozen' && !t.egg) {
     teaching.push({ text: eggTeachingLine(round.amount), key: 'egg' })
@@ -252,11 +269,27 @@ export function startRound(state: BakeryState, visit: Visit, random: RandomSourc
   if (round.amount.d > 1 && !t.card) {
     teaching.push({ text: cardTeachingLine(round.amount, round.unit), key: 'card' })
   }
-  for (const m of round.measures) {
-    if (m !== 'egg' && !t.measures[m]) {
-      teaching.push({ text: measureTeachingLine(m), key: m })
+  if (!isWhole(round.amount)) {
+    for (const m of round.measures) {
+      if (m !== 'egg' && !t.measures[m]) {
+        teaching.push({ text: measureTeachingLine(m), key: m })
+      }
     }
   }
+  return teaching
+}
+
+/**
+ * Draw the next round at the current level (BK-23: never the last round drawn, which is stored,
+ * so a visit's first round never repeats the previous visit's last), and work out its opening
+ * lines (BK-60, BK-62). Teaching flags are not set here: each is set by `markTaught` once its
+ * line has been said in full (BK-64), so a line cut short is taught again.
+ * QUESTION: BK-87 says the round "opens with" the offer; built: after the job line, so the job
+ * is heard first. `opening.hintOffer` is separate if the scene wants it first.
+ */
+export function startRound(state: BakeryState, visit: Visit, random: RandomSource): RoundStart {
+  const round = drawRound(state.level, state.lastRound, random)
+  const teaching = teachingFor(round, state.taught)
   const cardDrawing: RoundOpening['cardDrawing'] =
     visit.first && round.amount.d > 1 ? (round.unit === 'dozen' ? 'bar' : 'cup') : null
   const job = jobLine(round, visit.roundsStarted === 0)
@@ -269,9 +302,11 @@ export function startRound(state: BakeryState, visit: Visit, random: RandomSourc
     cardDrawing,
     lines: Object.freeze([...teaching.map((l) => l.text), job, ...(hintOffer ? [hintOffer] : [])]),
   })
+  const { batch: _batch, ...last } = round
+  void _batch
   return {
-    state,
-    visit: Object.freeze({ ...visit, roundsStarted: visit.roundsStarted + 1, previous: round }),
+    state: Object.freeze({ ...state, lastRound: Object.freeze(last) }),
+    visit: Object.freeze({ ...visit, roundsStarted: visit.roundsStarted + 1 }),
     round,
     board: newBoard(round, offered),
     opening,
@@ -351,22 +386,28 @@ export function finishRound(
     }
   }
 
-  // BK-84, BK-85: the first three rounds of a later-day visit.
+  // BK-84, BK-85, BK-85a: the first three rounds of a later day, counted across that day's visits.
   // QUESTION: built: the drop happens as soon as one of the first three rounds is not proper and
   // unhinted (the other reading waits for the third round to end).
-  let v: Visit = visit
   let starDropped = false
-  if (visit.firstRounds.length < 3 && visit.firstRounds.every(Boolean)) {
-    const firstRounds = Object.freeze([...visit.firstRounds, proper && !hinted])
-    v = { ...v, firstRounds }
-    const good = firstRounds.every(Boolean)
-    if (visit.firstThreeDecide === 'keep' && !good && s.stars === 3) {
-      s = { ...s, stars: 2 }
-      starDropped = true
-    }
-    if (visit.firstThreeDecide === 'earn' && good && firstRounds.length === 3 && s.stars === 2) {
-      s = { ...s, stars: 3 }
-      starsEarned.push(3)
+  const check = s.dayCheck
+  if (check) {
+    const good = proper && !hinted
+    const rounds = check.rounds + 1
+    if (!good) {
+      if (check.decide === 'keep' && s.stars === 3) {
+        s = { ...s, stars: 2 }
+        starDropped = true
+      }
+      s = { ...s, dayCheck: null }
+    } else if (rounds >= 3) {
+      if (check.decide === 'earn' && s.stars === 2) {
+        s = { ...s, stars: 3 }
+        starsEarned.push(3)
+      }
+      s = { ...s, dayCheck: null }
+    } else {
+      s = { ...s, dayCheck: Object.freeze({ ...check, rounds }) }
     }
   }
 
@@ -382,7 +423,7 @@ export function finishRound(
 
   return {
     state: Object.freeze(s),
-    visit: Object.freeze(v),
+    visit,
     result,
     hinted,
     starsEarned: Object.freeze(starsEarned),

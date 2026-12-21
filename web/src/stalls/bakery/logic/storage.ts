@@ -2,18 +2,34 @@
 // origin": the stall's state and the sound setting, as strings for the platform to keep. Every
 // stored name starts with `mg-`. An unreadable or unknown version starts fresh (BK-91). Version 2
 // added `visited` (BK-62's first visit); a version 1 state is read with `visited` taken from
-// whether it has a last-visit day.
+// whether it has a last-visit day. Version 3 added the last round drawn (BK-23) and the day's
+// pending ★★★ check (BK-85a); an older state is read with neither.
 import { frac, equals, type Fraction } from './fraction.ts'
-import { FLOUR_MEASURES, type Level, type Unit } from './pool.ts'
-import { freshState, isDay, type BakeryState, type Stars, type Taught } from './progress.ts'
+import {
+  FLOUR_MEASURES,
+  POOL,
+  sameRound,
+  type Level,
+  type MeasureId,
+  type PoolRound,
+  type Unit,
+} from './pool.ts'
+import {
+  freshState,
+  isDay,
+  type BakeryState,
+  type DayCheck,
+  type Stars,
+  type Taught,
+} from './progress.ts'
 import { SLATE_LINES, slateLine, type SlateLine } from './slate.ts'
 
 export const STALL_STORAGE_KEY = 'mg-stall-w04-bakery'
 export const SOUND_STORAGE_KEY = 'mg-sound'
-export const STATE_VERSION = 2
+export const STATE_VERSION = 3
 
-interface StoredV2 {
-  v: 2
+interface StoredV3 {
+  v: 3
   level: number
   climb: number
   fall: number
@@ -31,10 +47,12 @@ interface StoredV2 {
     egg: boolean
     oldCard: boolean
   }
+  lastRound: { level: number; amount: [number, number]; unit: Unit; measures: string[] } | null
+  dayCheck: { day: string; decide: 'earn' | 'keep'; rounds: number } | null
 }
 
 export function serializeState(state: BakeryState): string {
-  const stored: StoredV2 = {
+  const stored: StoredV3 = {
     v: STATE_VERSION,
     level: state.level,
     climb: state.climb,
@@ -57,6 +75,15 @@ export function serializeState(state: BakeryState): string {
       egg: state.taught.egg,
       oldCard: state.taught.oldCard,
     },
+    lastRound: state.lastRound
+      ? {
+          level: state.lastRound.level,
+          amount: [state.lastRound.amount.n, state.lastRound.amount.d],
+          unit: state.lastRound.unit,
+          measures: [...state.lastRound.measures],
+        }
+      : null,
+    dayCheck: state.dayCheck ? { ...state.dayCheck } : null,
   }
   return JSON.stringify(stored)
 }
@@ -90,9 +117,47 @@ function line(x: unknown): SlateLine {
   return slateLine(left, right, unit)
 }
 
+/**
+ * BK-23: the stored last round, as the pool's own entry. One the pool no longer has (the pool
+ * changed between builds) is forgotten rather than failing the whole state.
+ */
+function lastRound(x: unknown): PoolRound | null {
+  if (x === null) return null
+  if (!isObject(x)) throw new Error('bad last round')
+  const level = count(x['level'])
+  const unit = x['unit']
+  const measures = x['measures']
+  if (level < 1 || level > 5) throw new Error('bad last round')
+  if (unit !== 'cup' && unit !== 'dozen') throw new Error('bad last round')
+  if (!Array.isArray(measures) || !measures.every((m) => typeof m === 'string'))
+    throw new Error('bad last round')
+  const amount = fraction(x['amount'])
+  const wanted: PoolRound = {
+    level: level as Level,
+    amount,
+    unit: unit as Unit,
+    measures: measures as MeasureId[],
+  }
+  return POOL[level as Level].find((p) => sameRound(p, wanted)) ?? null
+}
+
+/** BK-85a: the day's pending ★★★ check. */
+function dayCheck(x: unknown): DayCheck | null {
+  if (x === null) return null
+  if (!isObject(x)) throw new Error('bad day check')
+  const day = x['day']
+  const decide = x['decide']
+  const rounds = count(x['rounds'])
+  if (!isDay(day) || (decide !== 'earn' && decide !== 'keep') || rounds > 2)
+    throw new Error('bad day check')
+  return Object.freeze({ day, decide, rounds })
+}
+
 function parse(text: string): BakeryState {
   const x: unknown = JSON.parse(text)
-  if (!isObject(x) || (x['v'] !== STATE_VERSION && x['v'] !== 1)) throw new Error('unknown version')
+  const v = isObject(x) ? x['v'] : undefined
+  if (!isObject(x) || (v !== 1 && v !== 2 && v !== STATE_VERSION))
+    throw new Error('unknown version')
   const level = count(x['level'])
   if (level < 1 || level > 5) throw new Error('bad level')
   const stars = count(x['stars'])
@@ -125,9 +190,11 @@ function parse(text: string): BakeryState {
     stars: stars as Stars,
     reachedLevel4: bool(x['reachedLevel4']),
     lastVisitDay,
-    visited: x['v'] === 1 ? lastVisitDay !== null : bool(x['visited']),
+    visited: v === 1 ? lastVisitDay !== null : bool(x['visited']),
     slate: Object.freeze(slateIn.map(line)),
     taught,
+    lastRound: v === STATE_VERSION ? lastRound(x['lastRound']) : null,
+    dayCheck: v === STATE_VERSION ? dayCheck(x['dayCheck']) : null,
   })
 }
 

@@ -4,6 +4,7 @@ import {
   deserializeSound,
   deserializeState,
   freshState,
+  POOL,
   serializeSound,
   serializeState,
   SOUND_STORAGE_KEY,
@@ -70,6 +71,16 @@ describe('storage (BK-90, BK-91)', () => {
         ...good,
         slate: Array(5).fill({ left: [1, 2], right: [2, 4], unit: 'cup' }),
       }),
+      JSON.stringify({ ...good, lastRound: undefined }),
+      JSON.stringify({ ...good, lastRound: 'level 1' }),
+      JSON.stringify({
+        ...good,
+        lastRound: { level: 9, amount: [1, 2], unit: 'cup', measures: [] },
+      }),
+      JSON.stringify({ ...good, dayCheck: undefined }),
+      JSON.stringify({ ...good, dayCheck: { day: '2026-12-22', decide: 'win', rounds: 0 } }),
+      JSON.stringify({ ...good, dayCheck: { day: 'today', decide: 'keep', rounds: 0 } }),
+      JSON.stringify({ ...good, dayCheck: { day: '2026-12-22', decide: 'keep', rounds: 3 } }),
     ]
     for (const text of bad) expect(deserializeState(text), String(text)).toEqual(freshState())
   })
@@ -83,11 +94,42 @@ describe('storage (BK-90, BK-91)', () => {
     const v2 = JSON.parse(serializeState(v.state)) as Record<string, unknown>
     const { visited: _drop, ...rest } = v2
     void _drop
-    const back = deserializeState(JSON.stringify({ ...rest, v: 1 }))
+    const { lastRound: _r, dayCheck: _c, ...v1 } = rest
+    void _r
+    void _c
+    const back = deserializeState(JSON.stringify({ ...v1, v: 1 }))
     expect(back).toEqual(v.state)
-    const never = deserializeState(JSON.stringify({ ...rest, v: 1, lastVisitDay: null }))
+    const never = deserializeState(JSON.stringify({ ...v1, v: 1, lastVisitDay: null }))
     expect(never.visited).toBe(false)
-    expect(STATE_VERSION).toBe(2)
+  })
+
+  it('version 3 keeps the last round (BK-23) and the day check (BK-85a); older versions lack both', () => {
+    expect(STATE_VERSION).toBe(3)
+    const s = {
+      ...freshState(),
+      lastVisitDay: '2026-12-22',
+      visited: true,
+      stars: 3 as const,
+      reachedLevel4: true,
+      level: 4 as const,
+      lastRound: POOL[4][0] ?? null,
+      dayCheck: { day: '2026-12-22', decide: 'keep' as const, rounds: 2 },
+    }
+    const text = serializeState(s)
+    expect(deserializeState(text)).toEqual(s)
+    // A version 2 state (no last round, no day check) is read with neither.
+    const { lastRound: _r, dayCheck: _c, ...v2 } = JSON.parse(text) as Record<string, unknown>
+    void _r
+    void _c
+    expect(deserializeState(JSON.stringify({ ...v2, v: 2 }))).toEqual({
+      ...s,
+      lastRound: null,
+      dayCheck: null,
+    })
+    // A last round the pool no longer has is forgotten, not fatal.
+    const gone = { ...(JSON.parse(text) as Record<string, unknown>) }
+    gone['lastRound'] = { level: 4, amount: [5, 8], unit: 'cup', measures: ['quarter'] }
+    expect(deserializeState(JSON.stringify(gone))).toEqual({ ...s, lastRound: null })
   })
 
   it('sound is on unless stored off (BK-102)', () => {
