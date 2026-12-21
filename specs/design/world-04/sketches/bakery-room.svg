@@ -82,12 +82,12 @@
     <ellipse cx="488" cy="238" rx="12" ry="5" fill="#7B5235"/>
   </g>
 
-  <!-- Hollis behind the table -->
+  <!-- Ada behind the table -->
   <g stroke="#2A2320" stroke-width="2">
     <path d="M404 238 V176 Q430 164 456 176 V238 Z" fill="#CFDDD3"/>
     <path d="M414 182 H446 L450 238 H410 Z" fill="#FBF6EA"/>
-    <ellipse cx="430" cy="150" rx="18" ry="20" fill="#E0B48A"/>
-    <path d="M411 145 Q412 124 430 123 Q449 124 449 145 Q430 139 411 145 Z" fill="#FBF6EA"/>
+    <circle cx="416" cy="128" r="9" fill="#2A2320"/><circle cx="444" cy="128" r="9" fill="#2A2320"/><circle cx="414" cy="125" r="2" fill="#FBF6EA" stroke="none"/><circle cx="418" cy="130" r="1.5" fill="#FBF6EA" stroke="none"/>
+    <ellipse cx="430" cy="150" rx="18" ry="20" fill="#8A5A3C"/>
     <path d="M422 152 h4 M434 152 h4" stroke-width="2.5"/>
   </g>
   <!-- warm/cool wash over the wall -->
@@ -148,7 +148,7 @@
   <g font-size="10" fill="#FBF6EA">
     <text x="16" y="328">Recipe card: the job and its notation</text>
     <text x="16" y="342">Tap the sack to fill a scoop; tap a scoop to tip it back</text>
-    <text x="200" y="260">Board, 2 rows of 6: the count is the decision</text>
+    <text x="200" y="260">Board (slots per level): the count is the decision</text>
   </g>
   <g font-size="10" fill="#2A2320">
     <text x="336" y="29">Slate: equalities found</text>

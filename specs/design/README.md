@@ -15,16 +15,19 @@ specs/design/
     look.md                       World 4 and Hearthbake: palettes, motifs, sound, light
     hearthbake/
       bakery.md                   the Bakery stall: keeper, room, rounds, results, meter
-      bakery-art.md               the Retro Diffusion brief, prompts and round-1 results
-      art/round-1/                generated plates, keeper sprites and screen mock-ups
+      bakery-art.md               the Retro Diffusion brief, prompts and results by round
+      art/round-1/, art/round-2/  generated plates, keeper sprites and screen mock-ups
     sketches/                     rough SVG sketches (flat colour, not final art)
       palette-board.svg
       hearthbake-street.svg
-      keeper-hollis.svg
+      keeper-ada.svg
       bakery-room.svg
       scoop-and-pour.svg
       oven-results.svg
 ```
+
+## Casting (owner's rule, Dec 21, 2026)
+Keepers and workers across the universe show varied, unexpected representation. In the owner's words: "I really want to ensure there is unexpected representation of characters... I don't just want a bunch of White dudes as the shop keepers. I want to see woman running factory floors, people's of color owning businesses, different people working together, etc." Every stall's keeper brief states who the keeper is, and a world's set of keepers is checked as a whole so no one kind of person dominates. This belongs in `specs/art-direction.md` once that file is on main.
 
 ## How a paper design is used
 1. The owner reviews the outline, palette and sketches and answers the open choices.

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 400" font-family="Helvetica, Arial, sans-serif">
-  <!-- Hollis, head baker of the Hearthbake Bakery. Rough character sketch, proposal (bakery.md §2). -->
+  <!-- Ada, head baker of the Hearthbake Bakery. Rough character sketch, proposal (bakery.md §2). -->
   <rect width="480" height="400" fill="#FBF6EA"/>
   <g stroke="#2A2320" stroke-width="2.5" stroke-linejoin="round">
     <!-- legs and boots -->
@@ -12,8 +12,8 @@
     <path d="M128 172 L104 250 L118 256 L140 196 Z" fill="#CFDDD3"/>
     <path d="M232 172 L256 250 L242 256 L220 196 Z" fill="#CFDDD3"/>
     <path d="M104 236 L120 242" stroke-width="4"/><path d="M256 236 L240 242" stroke-width="4"/>
-    <path d="M104 250 L96 292 L112 294 L118 256 Z" fill="#E0B48A"/>
-    <path d="M256 250 L264 292 L248 294 L242 256 Z" fill="#E0B48A"/>
+    <path d="M104 250 L96 292 L112 294 L118 256 Z" fill="#8A5A3C"/>
+    <path d="M256 250 L264 292 L248 294 L242 256 Z" fill="#8A5A3C"/>
     <!-- apron -->
     <path d="M146 196 H214 L226 330 H134 Z" fill="#FBF6EA"/>
     <path d="M146 196 L160 160 M214 196 L200 160" fill="none"/>
@@ -23,28 +23,26 @@
     <path d="M206 160 L230 168 L226 220 L212 218 Z" fill="#A9482E"/>
     <path d="M212 175 L228 179 M211 190 L227 194 M210 205 L226 209" stroke="#FBF6EA" stroke-width="2"/>
     <!-- head and neck -->
-    <rect x="168" y="138" width="24" height="20" fill="#E0B48A"/>
-    <ellipse cx="180" cy="112" rx="34" ry="38" fill="#E0B48A"/>
-    <!-- soft baker's cap -->
-    <path d="M144 100 Q146 58 182 56 Q220 58 218 100 Q182 90 144 100 Z" fill="#FBF6EA"/>
-    <path d="M146 100 Q182 92 216 100" fill="none"/>
-    <!-- pencil behind ear -->
-    <path d="M212 108 L232 86" stroke="#E0A33A" stroke-width="5"/>
+    <rect x="168" y="138" width="24" height="20" fill="#8A5A3C"/>
+    <ellipse cx="180" cy="112" rx="34" ry="38" fill="#8A5A3C"/>
+    <!-- hair: two round puffs, the left one dusted with flour -->
+    <path d="M148 100 Q150 74 180 72 Q210 74 212 100 Q180 88 148 100 Z" fill="#2A2320"/>
+    <circle cx="152" cy="76" r="18" fill="#2A2320"/>
+    <circle cx="208" cy="76" r="18" fill="#2A2320"/>
     <!-- face: kind, a little dry -->
     <path d="M164 112 h8 M190 112 h8" stroke-width="3"/>
     <path d="M168 134 Q180 140 194 132" fill="none"/>
     <path d="M160 104 l12 -2 M188 102 l12 2" stroke-width="2"/>
   </g>
-  <!-- flour dust on forearms and apron -->
+  <!-- flour dust on the left puff, forearms and apron -->
   <g fill="#FBF6EA">
+    <circle cx="144" cy="70" r="3.5"/><circle cx="154" cy="64" r="3"/><circle cx="160" cy="74" r="2.5"/><circle cx="143" cy="82" r="2"/><circle cx="151" cy="86" r="2"/>
     <circle cx="102" cy="276" r="4"/><circle cx="108" cy="266" r="3"/><circle cx="258" cy="272" r="4"/><circle cx="170" cy="300" r="5"/><circle cx="190" cy="312" r="3"/>
   </g>
   <!-- callouts -->
   <g font-size="12" fill="#2A2320">
-    <path d="M220 72 L300 50" stroke="#7B5235" stroke-width="1.5"/>
-    <text x="304" y="46">Soft cotton baker's cap</text><text x="304" y="60" fill="#4D4440">not a chef's toque</text>
-    <path d="M232 92 L300 92" stroke="#7B5235" stroke-width="1.5"/>
-    <text x="304" y="96">Pencil for the recipe cards</text>
+    <path d="M232 70 L300 50" stroke="#7B5235" stroke-width="1.5"/>
+    <text x="304" y="46">Two puffs, one dusted with flour</text><text x="304" y="60" fill="#4D4440">no cap, no pencil</text>
     <path d="M228 190 L300 140" stroke="#7B5235" stroke-width="1.5"/>
     <text x="304" y="144">Linen towel on the shoulder</text>
     <path d="M222 260 L300 200" stroke="#7B5235" stroke-width="1.5"/>
@@ -53,10 +51,10 @@
     <text x="304" y="254">Rolled sleeves, floury forearms</text>
     <text x="304" y="300" font-weight="700">Habits</text>
     <text x="304" y="316" fill="#4D4440">dusts hands before speaking</text>
-    <text x="304" y="332" fill="#4D4440">taps the card with the pencil</text>
+    <text x="304" y="332" fill="#4D4440">taps the card with a floury finger</text>
     <text x="304" y="348" fill="#4D4440">knocks on a brick loaf, twice</text>
     <text x="304" y="364" fill="#4D4440">leans on the oven peel</text>
-    <text x="20" y="28" font-size="16" font-weight="700">Hollis, head baker</text>
+    <text x="20" y="28" font-size="16" font-weight="700">Ada, head baker</text>
     <text x="20" y="46" fill="#4D4440">Brisk, warm, a little dry. About 1900.</text>
   </g>
 </svg>
