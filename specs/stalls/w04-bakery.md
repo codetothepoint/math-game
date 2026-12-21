@@ -176,6 +176,11 @@ Readings the build took where this file was silent (each marked `QUESTION:` in t
 - The hint shows the marks and the recipe line only; the measures stack in the why step.
 - Close-up panels sit between the slate and the oven ledge (world x 282 to 362), over part of Ada.
 - A round's result is saved the moment Into the bowl is tapped, so leaving mid-bake keeps it.
+- Returning to the app on a later day with a round half built (nothing in the bowl) puts that round away and starts the new visit's first round; a bake or why step under way plays out.
+- Job lines open "A tray of rolls next." (D §4.1 writes "Tray of rolls next.").
+- Every quarter amount gets "also said a fourth" / "three fourths" on tap, not only 3/4.
+- A slate tap reads each line as "{left} is the same as {right}."
+- Where the view would be wider than the plate (never on the targets), it centres on the plate and bars fill both sides.
 
 ## 15. Data and storage
 - BK-90: The stall's state is the level, the climb and fall counts, the hint miss count, the ★★ run, the stars, whether level 4 was ever reached, the last visit's calendar day, the slate's lines, the teaching flags, whether the player has had a first visit (BK-62), the last round (BK-23) and the day's pending first-three-rounds check (BK-85a).
