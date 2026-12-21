@@ -1,0 +1,146 @@
+// specs/stalls/w04-bakery.md §15 (BK-90 to BK-92) and specs/platform/web/README.md "Hosting and
+// origin": the stall's state and the sound setting, as strings for the platform to keep. Every
+// stored name starts with `mg-`. An unreadable or unknown version starts fresh (BK-91).
+import { frac, equals, type Fraction } from './fraction.ts'
+import { FLOUR_MEASURES, type Level, type Unit } from './pool.ts'
+import { freshState, isDay, type BakeryState, type Stars, type Taught } from './progress.ts'
+import { SLATE_LINES, slateLine, type SlateLine } from './slate.ts'
+
+export const STALL_STORAGE_KEY = 'mg-stall-w04-bakery'
+export const SOUND_STORAGE_KEY = 'mg-sound'
+export const STATE_VERSION = 1
+
+interface StoredV1 {
+  v: 1
+  level: number
+  climb: number
+  fall: number
+  hintMisses: number
+  run: number
+  stars: number
+  reachedLevel4: boolean
+  lastVisitDay: string | null
+  slate: { left: [number, number]; right: [number, number]; unit: Unit }[]
+  taught: {
+    card: boolean
+    measures: Record<string, boolean>
+    slate: boolean
+    egg: boolean
+    oldCard: boolean
+  }
+}
+
+export function serializeState(state: BakeryState): string {
+  const stored: StoredV1 = {
+    v: STATE_VERSION,
+    level: state.level,
+    climb: state.climb,
+    fall: state.fall,
+    hintMisses: state.hintMisses,
+    run: state.run,
+    stars: state.stars,
+    reachedLevel4: state.reachedLevel4,
+    lastVisitDay: state.lastVisitDay,
+    slate: state.slate.map((l) => ({
+      left: [l.left.n, l.left.d],
+      right: [l.right.n, l.right.d],
+      unit: l.unit,
+    })),
+    taught: {
+      card: state.taught.card,
+      measures: { ...state.taught.measures },
+      slate: state.taught.slate,
+      egg: state.taught.egg,
+      oldCard: state.taught.oldCard,
+    },
+  }
+  return JSON.stringify(stored)
+}
+
+function isObject(x: unknown): x is Record<string, unknown> {
+  return typeof x === 'object' && x !== null && !Array.isArray(x)
+}
+
+function count(x: unknown): number {
+  if (typeof x !== 'number' || !Number.isSafeInteger(x) || x < 0) throw new Error('bad count')
+  return x
+}
+
+function bool(x: unknown): boolean {
+  if (typeof x !== 'boolean') throw new Error('bad flag')
+  return x
+}
+
+function fraction(x: unknown): Fraction {
+  if (!Array.isArray(x) || x.length !== 2) throw new Error('bad fraction')
+  return frac(count(x[0]), count(x[1]))
+}
+
+function line(x: unknown): SlateLine {
+  if (!isObject(x)) throw new Error('bad slate line')
+  const unit = x['unit']
+  if (unit !== 'cup' && unit !== 'dozen') throw new Error('bad unit')
+  const left = fraction(x['left'])
+  const right = fraction(x['right'])
+  if (left.n === 0 || !equals(left, right)) throw new Error('bad slate line')
+  return slateLine(left, right, unit)
+}
+
+function parse(text: string): BakeryState {
+  const x: unknown = JSON.parse(text)
+  if (!isObject(x) || x['v'] !== STATE_VERSION) throw new Error('unknown version')
+  const level = count(x['level'])
+  if (level < 1 || level > 5) throw new Error('bad level')
+  const stars = count(x['stars'])
+  if (stars > 3) throw new Error('bad stars')
+  const lastVisitDay = x['lastVisitDay']
+  if (lastVisitDay !== null && !isDay(lastVisitDay)) throw new Error('bad day')
+  const slateIn = x['slate']
+  if (!Array.isArray(slateIn) || slateIn.length > SLATE_LINES) throw new Error('bad slate')
+  const t = x['taught']
+  if (!isObject(t)) throw new Error('bad teaching flags')
+  const m = t['measures']
+  if (!isObject(m)) throw new Error('bad teaching flags')
+  const measures = Object.fromEntries(FLOUR_MEASURES.map((id) => [id, bool(m[id])])) as Record<
+    (typeof FLOUR_MEASURES)[number],
+    boolean
+  >
+  const taught: Taught = Object.freeze({
+    card: bool(t['card']),
+    measures: Object.freeze(measures),
+    slate: bool(t['slate']),
+    egg: bool(t['egg']),
+    oldCard: bool(t['oldCard']),
+  })
+  return Object.freeze({
+    level: level as Level,
+    climb: count(x['climb']),
+    fall: count(x['fall']),
+    hintMisses: count(x['hintMisses']),
+    run: count(x['run']),
+    stars: stars as Stars,
+    reachedLevel4: bool(x['reachedLevel4']),
+    lastVisitDay,
+    slate: Object.freeze(slateIn.map(line)),
+    taught,
+  })
+}
+
+/** BK-91: the stored string back to a state; missing, unreadable or unknown starts fresh. */
+export function deserializeState(text: string | null | undefined): BakeryState {
+  if (text === null || text === undefined) return freshState()
+  try {
+    return parse(text)
+  } catch {
+    return freshState()
+  }
+}
+
+/** BK-102: sound is on by default. */
+export function serializeSound(on: boolean): string {
+  return on ? 'on' : 'off'
+}
+
+export function deserializeSound(text: string | null | undefined): boolean {
+  return text !== 'off'
+}
