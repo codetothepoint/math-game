@@ -233,7 +233,17 @@ export function mountBakery(
   let lastProper = false
   /** BK-62: the old card's reduced amount, said in this round's why step (or null). */
   let whyLine: string | null = null
-  meter.set(state.stars)
+  /**
+   * BK-86: the stars the meter shows. A round's outcome is saved at commit (BK-91), but its
+   * stars show only once they arrive in the why step; every redraw uses this, never
+   * `state.stars`, so nothing lights a star early (a return to the app mid-bake, say).
+   */
+  let meterStars: number = state.stars
+  const showMeter = (n: number): void => {
+    meterStars = n
+    meter.set(n)
+  }
+  showMeter(state.stars)
 
   const save = (): void => {
     store.saveState(state)
@@ -562,11 +572,11 @@ export function mountBakery(
     }
     for (const star of end.starsEarned) {
       await motion.wait(motion.reduced ? 0 : 250)
-      meter.set(star)
+      showMeter(star)
       meter.pop(star - 1)
       sounds.play(star === 3 ? 'chime3' : 'chime')
     }
-    if (end.starDropped || end.starsEarned.length === 0) meter.set(state.stars)
+    if (end.starDropped || end.starsEarned.length === 0) showMeter(state.stars)
     phase = 'next'
     showTray('next')
   }
@@ -619,7 +629,7 @@ export function mountBakery(
     state = vs.state
     visit = vs.visit
     save()
-    meter.set(state.stars)
+    meter.set(meterStars) // BK-86: as shown; a star still baking waits for its why step
     // QUESTION: a round still being built (nothing in the bowl) belongs to the earlier visit;
     // built: it is put away and the new visit's first round drawn at once (or when the window
     // turns sideways). A bake or why step under way plays out; Next batch then starts the new

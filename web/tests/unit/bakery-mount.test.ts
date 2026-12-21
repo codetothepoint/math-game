@@ -911,6 +911,40 @@ describe('BK-81: back to the front on a later day starts a new visit', () => {
     expect(slots(g.root)).toBe(10)
     g.stop()
   })
+
+  it('BK-86: back on a later day mid-bake lights no star until it arrives in the why step', async () => {
+    let now = DAY
+    const round = firstRound()
+    const exact = exactCount(round.amount, round.measures[0] ?? 'half') ?? 0
+    const g = mount({ now: () => now })
+    const meter = (): string => g.root.querySelector('.bk-stars')?.textContent ?? ''
+    const chimes = (): number => g.sounds.played.filter((n) => n === 'chime').length
+    for (let i = 0; i < exact; i++) q(g.root, 'source').click()
+    q(g.root, 'commit').click()
+    expect(stored().stars).toBe(1) // saved at commit (BK-91)
+    await vi.advanceTimersByTimeAsync(300) // the bake under way
+    show('hidden')
+    now = new Date(2026, 11, 22, 8, 0, 0)
+    show('visible') // a new visit (BK-81), mid-bake
+    expect(stored().lastVisitDay).toBe('2026-12-22')
+    expect(meter()).toBe('☆☆☆')
+    // No star until the why step has the jug up and the star arrives, with its chime.
+    let litAt = -1
+    for (let ms = 0; ms < 20000 && litAt < 0; ms += 10) {
+      await vi.advanceTimersByTimeAsync(10)
+      if (meter() !== '☆☆☆') litAt = ms
+      else expect(chimes(), `${String(ms)} ms`).toBe(0)
+    }
+    expect(litAt).toBeGreaterThanOrEqual(0)
+    expect(meter()).toBe('★☆☆')
+    expect(q(g.root, 'panel').hidden).toBe(false) // the why step
+    expect(g.root.querySelectorAll('.bk-jug-scoop')).toHaveLength(exact)
+    expect(chimes()).toBe(1)
+    await vi.advanceTimersByTimeAsync(10000)
+    expect(meter()).toBe('★☆☆')
+    expect(chimes()).toBe(1)
+    g.stop()
+  })
 })
 
 describe('BK-72: a slate tap reads only the lines it shows', () => {
