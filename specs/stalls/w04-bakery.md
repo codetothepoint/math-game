@@ -160,6 +160,21 @@ The owner's, not decided here:
 
 Build choices made here, each marked above: BK-24, BK-31, BK-32 (egg line), BK-33, BK-36, BK-43, BK-44 (scoop wording), BK-45, BK-50 (pace), BK-51, BK-60, BK-70 (repeats), BK-74, BK-77, BK-78, BK-81, BK-87 (across levels), BK-112, BK-90 to BK-92.
 
+Readings the build took where this file was silent (each marked `QUESTION:` in the code):
+- Level 3: the 13th egg tap is the silent full-board refusal (12 slots and the 12-egg tray fill together).
+- D §7's two proper lines: one is picked at random each time; a proper cake uses the same lines.
+- The slate's teaching line follows D §5's order ("Six eighths is the same amount of flour as three quarters"); "smaller" where the measure is the same size as the amount's parts.
+- Several teaching lines on one round (only reachable from the builder): eggs, old card, card, then each new measure. At level 5, every untaught measure on the tray is taught when the round opens.
+- The hint offer follows the job line. A hinted round neither counts toward nor breaks the climb and fall counts.
+- ★★★ eligibility (★★ and level 4 reached) is checked at the start of the visit. A ★★★ revisit drop happens at the first miss among the first three rounds.
+- A slate line is smudged when its value equals the round's amount, whatever the unit. Smudged lines are not read aloud.
+- Builder "start at level N" sets the last visit to today (so the level is not dropped on Play), and level 4 or 5 counts as having reached level 4.
+- The rack's loaves are drawn at half size so three fit on the 64-wide rack; a proper loaf hops there when Next batch starts the next round, so it stays on the ledge during the why step.
+- The hint shows the jug's marks and the recipe line only (at level 5, eighths until a measure is picked).
+- Close-up panels sit between the slate and the oven ledge (world x 282 to 362), over part of Ada.
+- The slight misses play only the oven latch (D §10 lists no sound for them).
+- A round's result is saved the moment Into the bowl is tapped, so leaving mid-bake keeps it.
+
 ## 15. Data and storage
 - BK-90: The stall's state is the level, the climb and fall counts, the hint miss count, the ★★ run, the stars, whether level 4 was ever reached, the last visit's calendar day, the slate's lines and the teaching flags. A visit's first-three-rounds record lives only for the visit.
 - BK-91: That state, and the sound setting, are stored on the device (ADR 0004) under the platform's naming rule, with a version number. An unreadable or unknown version starts fresh rather than failing (**build choice**). Export (ADR 0004) waits for M6.
