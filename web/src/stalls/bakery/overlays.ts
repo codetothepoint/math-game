@@ -69,6 +69,8 @@ export function createCard(onTap: () => void): CardOverlay {
 export interface SlateOverlay {
   readonly el: HTMLElement
   show(lines: readonly SlateView[]): void
+  /** BK-73: how many of the latest lines are drawn (the rest are cut for space). */
+  shown(): number
   /** BK-70: the newest line arrives with the chalk. */
   chalkIn(): void
   place(l: Layout): void
@@ -94,8 +96,9 @@ export function createSlate(onTap: () => void): SlateOverlay {
   let views: readonly SlateView[] = []
   // BK-73: how many of the latest lines fit on the part of the board in view.
   let fit = CHALK_MAX_LINES
+  const shownCount = (): number => Math.min(views.length, Math.max(0, fit))
   const render = (): void => {
-    const shown = fit > 0 ? views.slice(-fit) : []
+    const shown = views.slice(views.length - shownCount())
     lines.replaceChildren(
       ...shown.map((v) =>
         v.smudged
@@ -117,6 +120,7 @@ export function createSlate(onTap: () => void): SlateOverlay {
       views = next
       render()
     },
+    shown: shownCount,
     chalkIn() {
       const last = lines.lastElementChild
       last?.classList.add('bk-chalk-in')

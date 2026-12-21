@@ -14,8 +14,10 @@ import {
   measureTeachingLine,
   PROPER_LINES,
   readOnTap,
+  readSlateLine,
   seededRandom,
   serializeState,
+  slateLine,
   SOUND_STORAGE_KEY,
   STALL_STORAGE_KEY,
   startAtLevel,
@@ -894,6 +896,44 @@ describe('BK-81: back to the front on a later day starts a new visit', () => {
     expect(g.root.querySelectorAll('.bk-eggtray-hollow')).toHaveLength(12) // the egg round's why
     q(g.root, 'next').click()
     expect(slots(g.root)).toBe(10)
+    g.stop()
+  })
+})
+
+describe('BK-72: a slate tap reads only the lines it shows', () => {
+  it('folded (three lines fit) with four stored, one smudged: the two drawn lines', async () => {
+    const a = firstRound().amount
+    const line = (n: number, d: number, k: number, unit: 'cup' | 'dozen' = 'dozen') => ({
+      left: { n, d },
+      right: { n: n * k, d: d * k },
+      unit,
+    })
+    const cut = line(1, 4, 3) // the oldest: cut for space on the folded phone
+    const smudged = line(a.n, a.d, 4, 'cup') // the round's amount
+    const slate = [cut, line(2, 3, 4), smudged, line(5, 6, 2)]
+    const g = mount({ state: { ...freshState(), slate } })
+    expect(q(g.root, 'bakery').dataset['rows']).toBe('1') // folded
+    const drawn = g.root.querySelectorAll('.bk-slate-line')
+    expect(drawn).toHaveLength(3)
+    expect(drawn[1]?.classList.contains('bk-smudged')).toBe(true)
+    const said = g.speaker.said.length
+    q(g.root, 'slate').click()
+    await vi.advanceTimersByTimeAsync(5000)
+    const heard = g.speaker.said.slice(said)
+    const shown = [line(2, 3, 4), line(5, 6, 2)].map((l) =>
+      readSlateLine(slateLine(frac(l.left.n, l.left.d), frac(l.right.n, l.right.d), l.unit)),
+    )
+    expect(heard.slice(0, 2)).toEqual(shown)
+    for (const hidden of [cut, smudged]) {
+      const text = readSlateLine(
+        slateLine(
+          frac(hidden.left.n, hidden.left.d),
+          frac(hidden.right.n, hidden.right.d),
+          hidden.unit,
+        ),
+      )
+      expect(heard).not.toContain(text)
+    }
     g.stop()
   })
 })

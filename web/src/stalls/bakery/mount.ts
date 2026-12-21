@@ -334,10 +334,11 @@ export function mountBakery(
   }
   const slate = createSlate(() => {
     if (sideways()) return
-    // QUESTION: BK-72 reads the slate's lines aloud; while a round is in play a smudged line
-    // would answer it (BK-71), so built: only the lines drawn unsmudged are read.
+    // BK-72: only the lines the slate shows are read: not smudged ones (BK-71), not ones cut
+    // for space (BK-73).
     const views = slateView(slateLines, slateAmount)
-    const lines = slateLines.filter((_, i) => !views[i]?.smudged).map(readSlateLine)
+    const first = slateLines.length - slate.shown()
+    const lines = slateLines.filter((_, i) => i >= first && !views[i]?.smudged).map(readSlateLine)
     if (lines.length > 0) ada.interject(lines) // BK-64
   })
 
