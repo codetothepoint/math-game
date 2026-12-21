@@ -110,7 +110,7 @@ function fakeSounds(): Sounds & { played: SoundName[]; bells: number; stopped: b
   return s
 }
 
-function fakeSpeaker(): Speaker & { said: string[] } {
+function fakeSpeaker(ms: (line: string) => number = () => 300): Speaker & { said: string[] } {
   const pending = new Set<ReturnType<typeof setTimeout>>()
   const s = {
     said: [] as string[],
@@ -119,7 +119,7 @@ function fakeSpeaker(): Speaker & { said: string[] } {
       const t = setTimeout(() => {
         pending.delete(t)
         done()
-      }, 300)
+      }, ms(line))
       pending.add(t)
     },
     cancel() {
@@ -142,13 +142,19 @@ interface Game {
 }
 
 function mount(
-  opts: { state?: BakeryState; width?: number; height?: number; reduced?: boolean } = {},
+  opts: {
+    state?: BakeryState
+    width?: number
+    height?: number
+    reduced?: boolean
+    speakMs?: (line: string) => number
+  } = {},
 ): Game {
   if (opts.state) localStorage.setItem(STALL_STORAGE_KEY, serializeState(opts.state))
   const root = document.createElement('div')
   document.body.append(root)
   const sounds = fakeSounds()
-  const speaker = fakeSpeaker()
+  const speaker = fakeSpeaker(opts.speakMs)
   const win = fakeWin(opts.width ?? 927, opts.height ?? 400)
   const game: Game = { root, stop: () => undefined, sounds, speaker, win, leaves: 0 }
   const deps: BakeryDeps = {
@@ -553,6 +559,28 @@ describe('the opening carries on after a tap (BK-64)', () => {
     await vi.advanceTimersByTimeAsync(60000)
     const after = g.speaker.said.slice(g.speaker.said.lastIndexOf("That's all the jug holds.") + 1)
     expect(after).toEqual([...start.opening.lines])
+    g.stop()
+  })
+})
+
+describe('captions keep pace with a slow voice (BK-101, BK-64)', () => {
+  it('10 s on the long card lesson: no flag before the speech ends, the caption stays', async () => {
+    const s = startAtLevel(freshState(), 3, '2026-12-21')
+    const cardLesson = firstStart(s).opening.teaching[1]
+    const g = mount({ state: s, speakMs: (line) => (line === cardLesson?.text ? 10000 : 300) })
+    const caption = q(g.root, 'caption')
+    let shownAt = -1
+    for (let ms = 0; ms < 20000; ms += 100) {
+      await vi.advanceTimersByTimeAsync(100)
+      const taught = (stored().taught as unknown as { card: boolean }).card
+      if (shownAt < 0 && caption.textContent === cardLesson?.text) shownAt = ms
+      if (shownAt >= 0 && ms - shownAt < 9900) {
+        expect(taught, `${String(ms)} ms`).toBe(false)
+        expect(caption.textContent, `${String(ms)} ms`).toBe(cardLesson?.text)
+      }
+    }
+    expect(shownAt).toBeGreaterThanOrEqual(0)
+    expect((stored().taught as unknown as { card: boolean }).card).toBe(true)
     g.stop()
   })
 })

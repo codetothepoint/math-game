@@ -1,9 +1,11 @@
 // specs/stalls/w04-bakery.md BK-63, BK-101, BK-102: every line Ada says is shown as a caption and
 // spoken with the platform's text-to-speech where there is one. Speech starts only after the
-// first tap, is skipped silently where missing, and never blocks a tap. Lines queue. BK-64: a
-// read-aloud tap or a refusal is said at once, and the opening (lines marked `resume`) then
-// carries on from the line it cut short, said again from its start; a line's `onSaid` runs only
-// once it has been said in full.
+// first tap, is skipped silently where missing, and never blocks a tap. Lines queue. A caption
+// stays up until its line has actually finished being spoken (or, with no speech, for its reading
+// time), so captions never run ahead of speech. BK-64: a read-aloud tap or a refusal is said at
+// once, and the lines it cut short (the opening, a result, marked `resume`) then carry on from
+// the line cut, said again from its start; a line's `onSaid` runs only once it has been said in
+// full.
 import type { Clock } from './motion.ts'
 
 /** How long a caption stays before the next queued line when nothing is spoken (ms). */
@@ -12,9 +14,23 @@ export function readingMs(line: string): number {
   return Math.min(9000, Math.max(1600, 700 + words * 340))
 }
 
+/** The least a spoken line's caption stays up, however fast the speech (ms). */
+export const CAPTION_FLOOR_MS = 1200
+
+/**
+ * BK-101: when a browser never reports the end of a spoken line, the line ends after this long
+ * (ms). It scales with the line, so a slow voice on a long line is never cut off by it.
+ */
+export function fallbackMs(line: string): number {
+  return Math.max(6000, 2 * readingMs(line))
+}
+
 export interface Speaker {
-  /** Speaks `line`; calls `done` once when it ends, fails or is cancelled. */
-  speak(line: string, done: () => void): void
+  /**
+   * Speaks `line`; calls `done` once when it ends (`said` true), or fails or is cancelled
+   * (`said` false).
+   */
+  speak(line: string, done: (said?: boolean) => void): void
   cancel(): void
 }
 
@@ -27,20 +43,24 @@ export function browserSpeaker(win: Window = window): Speaker | null {
   return {
     speak(line, done) {
       let finished = false
-      const end = (): void => {
+      const end = (said: boolean): void => {
         if (finished) return
         finished = true
-        done()
+        done(said)
       }
       try {
         const u = new Utterance(line)
         u.lang = 'en-US'
         u.rate = 0.95
-        u.onend = end
-        u.onerror = end
+        u.onend = () => {
+          end(true)
+        }
+        u.onerror = () => {
+          end(false)
+        }
         synth.speak(u)
       } catch {
-        end()
+        end(false)
       }
     },
     cancel() {
@@ -55,7 +75,7 @@ export function browserSpeaker(win: Window = window): Speaker | null {
 
 export interface Line {
   readonly text: string
-  /** BK-64: part of a round's opening, which carries on after an interjection. */
+  /** BK-64, BK-101: part of a round's opening or its result, which carries on after an interjection. */
   readonly resume?: boolean
   /** Called once the line has been said in full (never when it is cut short or dropped). */
   readonly onSaid?: () => void
@@ -89,23 +109,36 @@ export function createAda(opts: {
   let current: Line | null = null
   let caption = ''
   let token = 0
-  let timer: number | null = null
+  let timers: number[] = []
+  /** When the line on the caption started (clock ms). */
+  let began = 0
   let unlocked = false
   let on = true
   let stopped = false
 
-  const clearTimer = (): void => {
-    if (timer !== null) clock.cancelTimer(timer)
-    timer = null
+  const clearTimers = (): void => {
+    for (const id of timers) clock.cancelTimer(id)
+    timers = []
+  }
+  const after = (ms: number, fn: () => void): void => {
+    timers.push(clock.timer(fn, Math.max(0, ms)))
   }
 
   const finish = (t: number): void => {
     if (t !== token || stopped) return
-    clearTimer()
+    clearTimers()
     const done = current
     current = null
     done?.onSaid?.()
     next()
+  }
+
+  /** The line on the caption ends when its reading time (from its start) is up. */
+  const captionOnly = (t: number, text: string): void => {
+    clearTimers()
+    after(readingMs(text) - (clock.now() - began), () => {
+      finish(t)
+    })
   }
 
   const start = (line: Line): void => {
@@ -113,31 +146,33 @@ export function createAda(opts: {
     caption = line.text
     show(line.text)
     const t = ++token
-    const ms = readingMs(line.text)
+    began = clock.now()
     if (speaker && unlocked && on) {
-      // The caption's time is a floor; the end of speech moves on, with a fallback in case a
-      // browser never reports it.
+      // BK-101: the caption stays until the speech has really ended (with a short floor); a line
+      // whose end is never reported ends after `fallbackMs`, counted as said, since the caption
+      // has been up far longer than its reading time.
       let spoken = false
-      let shown = false
-      speaker.speak(line.text, () => {
-        spoken = true
-        if (shown) finish(t)
+      let floor = false
+      after(Math.min(readingMs(line.text), CAPTION_FLOOR_MS), () => {
+        floor = true
+        if (spoken) finish(t)
       })
-      timer = clock.timer(
-        () => {
-          shown = true
-          if (spoken) finish(t)
-          else
-            timer = clock.timer(() => {
-              finish(t)
-            }, 6000)
-        },
-        Math.min(ms, 1200),
-      )
-    } else {
-      timer = clock.timer(() => {
+      after(fallbackMs(line.text), () => {
+        speaker.cancel()
         finish(t)
-      }, ms)
+      })
+      speaker.speak(line.text, (said = true) => {
+        if (t !== token || stopped) return
+        if (!said) {
+          // Speech failed: the caption keeps its reading time.
+          captionOnly(t, line.text)
+          return
+        }
+        spoken = true
+        if (floor) finish(t)
+      })
+    } else {
+      captionOnly(t, line.text)
     }
   }
 
@@ -153,7 +188,7 @@ export function createAda(opts: {
   /** Stop the line being said; returns it (it has not been said in full). */
   const cut = (): Line | null => {
     token++
-    clearTimer()
+    clearTimers()
     speaker?.cancel()
     const was = current
     current = null
@@ -190,20 +225,26 @@ export function createAda(opts: {
         const line = current
         const rest = queue
         token++
-        clearTimer()
+        clearTimers()
         current = null
         queue = [line, ...rest]
         next()
       }
     },
     setOn(value) {
+      const was = on
       on = value
-      if (!on) speaker?.cancel()
+      if (was && !on) {
+        // The line being spoken stays up for the rest of its reading time.
+        const t = ++token
+        speaker?.cancel()
+        if (current) captionOnly(t, current.text)
+      }
     },
     stop() {
       stopped = true
       token++
-      clearTimer()
+      clearTimers()
       speaker?.cancel()
       queue = []
       current = null

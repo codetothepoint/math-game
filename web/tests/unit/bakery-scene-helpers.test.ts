@@ -23,6 +23,7 @@ import {
   jugStack,
 } from '../../src/stalls/bakery/geometry.ts'
 import {
+  cardTeachingLine,
   exactCount,
   frac,
   freshState,
@@ -44,7 +45,13 @@ import {
 import { eggTrayView, jugView } from '../../src/stalls/bakery/panel.ts'
 import { LEDGE, OVEN_MOUTH, RACK_PLACES } from '../../src/stalls/bakery/places.ts'
 import { createScene, sprite, type Scene } from '../../src/stalls/bakery/scene.ts'
-import { createAda, readingMs, type Speaker } from '../../src/stalls/bakery/speech.ts'
+import {
+  CAPTION_FLOOR_MS,
+  createAda,
+  fallbackMs,
+  readingMs,
+  type Speaker,
+} from '../../src/stalls/bakery/speech.ts'
 import { createStore, localDay } from '../../src/stalls/bakery/store.ts'
 
 const clock: Clock = {
@@ -333,6 +340,96 @@ describe('BK-63, BK-101: Ada says', () => {
     ada.say(['First.', 'Second.'])
     await vi.advanceTimersByTimeAsync(20000)
     expect(shown).toEqual(['First.', 'Second.'])
+  })
+
+  it('BK-101: with a slow voice the caption stays until the line ends; onSaid only then', async () => {
+    const lesson = cardTeachingLine(frac(3, 4), 'cup') // the long card lesson
+    const said: string[] = []
+    const slow: Speaker = {
+      speak(line, done) {
+        said.push(line)
+        setTimeout(
+          () => {
+            done(true)
+          },
+          line === lesson ? 10000 : 500,
+        )
+      },
+      cancel: () => undefined,
+    }
+    const shown: string[] = []
+    const saidInFull: string[] = []
+    const ada = createAda({ clock, speaker: slow, show: (l) => shown.push(l) })
+    ada.unlock()
+    ada.say([
+      { text: lesson, resume: true, onSaid: () => saidInFull.push(lesson) },
+      { text: 'The job.', resume: true, onSaid: () => saidInFull.push('The job.') },
+    ])
+    await vi.advanceTimersByTimeAsync(9900)
+    expect(saidInFull).toEqual([]) // no flag before the speech ends
+    expect(ada.caption).toBe(lesson) // the caption has not run ahead
+    expect(shown).toEqual([lesson])
+    await vi.advanceTimersByTimeAsync(200)
+    expect(saidInFull).toEqual([lesson])
+    expect(ada.caption).toBe('The job.')
+    expect(said).toEqual([lesson, 'The job.'])
+    await vi.advanceTimersByTimeAsync(CAPTION_FLOOR_MS)
+    expect(saidInFull).toEqual([lesson, 'The job.'])
+    ada.stop()
+  })
+
+  it('BK-101: the fallback end scales with the line; a line never reported ends there', async () => {
+    const lesson = cardTeachingLine(frac(3, 4), 'cup')
+    expect(fallbackMs('Hi.')).toBe(6000)
+    expect(fallbackMs(lesson)).toBe(2 * readingMs(lesson))
+    expect(fallbackMs(lesson)).toBeGreaterThanOrEqual(10000)
+    let cancels = 0
+    const mute: Speaker = {
+      speak: () => undefined, // never reports an end
+      cancel: () => {
+        cancels += 1
+      },
+    }
+    const saidInFull: string[] = []
+    const ada = createAda({ clock, speaker: mute, show: () => undefined })
+    ada.unlock()
+    ada.say([{ text: lesson, onSaid: () => saidInFull.push(lesson) }, 'Next.'])
+    await vi.advanceTimersByTimeAsync(fallbackMs(lesson) - 10)
+    expect(ada.caption).toBe(lesson)
+    expect(saidInFull).toEqual([])
+    await vi.advanceTimersByTimeAsync(20)
+    expect(ada.caption).toBe('Next.')
+    expect(saidInFull).toEqual([lesson])
+    expect(cancels).toBe(1) // the speech is stopped so the next line is not queued behind it
+    ada.stop()
+  })
+
+  it('BK-101: speech that fails, or sound turned off mid-line, keeps the reading time', async () => {
+    const failing: Speaker = {
+      speak: (_line, done) => {
+        setTimeout(() => {
+          done(false)
+        }, 100)
+      },
+      cancel: () => undefined,
+    }
+    const ada = createAda({ clock, speaker: failing, show: () => undefined })
+    ada.unlock()
+    ada.say(['A short line here.', 'Next.'])
+    await vi.advanceTimersByTimeAsync(readingMs('A short line here.') - 10)
+    expect(ada.caption).toBe('A short line here.')
+    await vi.advanceTimersByTimeAsync(20)
+    expect(ada.caption).toBe('Next.')
+    ada.stop()
+    const never: Speaker = { speak: () => undefined, cancel: () => undefined }
+    const quiet = createAda({ clock, speaker: never, show: () => undefined })
+    quiet.unlock()
+    quiet.say(['A short line here.', 'Next.'])
+    await vi.advanceTimersByTimeAsync(500)
+    quiet.setOn(false)
+    await vi.advanceTimersByTimeAsync(readingMs('A short line here.') - 500 + 10)
+    expect(quiet.caption).toBe('Next.')
+    quiet.stop()
   })
 
   it('a caption stays long enough to read', () => {
