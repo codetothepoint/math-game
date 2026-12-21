@@ -16,7 +16,7 @@ specs/design/
     hearthbake/
       bakery.md                   the Bakery stall: keeper, room, rounds, results, meter
       bakery-art.md               the Retro Diffusion brief, prompts and results by round
-      art/round-1/, art/round-2/  generated plates, keeper sprites and screen mock-ups
+      art/round-1/ to round-3/    generated plates, keeper, props, tray pieces and screen mock-ups
     sketches/                     rough SVG sketches (flat colour, not final art)
       palette-board.svg
       hearthbake-street.svg
