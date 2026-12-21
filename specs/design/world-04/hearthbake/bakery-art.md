@@ -1,6 +1,6 @@
 # Bakery art brief, rounds 1 to 3 (Retro Diffusion)
 
-Status: **round 3 done, proposal** — Dec 21, 2026. Owner, Dec 20: "The artwork should appear like hand painted artwork that has been digitized for a modern retro-style mobile app. The draft art was only meant for concepting." Budget: up to $2 (owner). Spent: **$1.80** at list price ($0.30, $0.30 and $1.20 by round), drawn from the Retro Diffusion plan's usage. Canvas rules: `../../canvas.md`. Look and palette: `../look.md`. Stall design: `bakery.md`.
+Status: **round 3 done, proposal** — Dec 21, 2026. Owner, Dec 20: "The artwork should appear like hand painted artwork that has been digitized for a modern retro-style mobile app. The draft art was only meant for concepting." Budget: up to $2 (owner). Spent: **$1.85** at list price ($0.30, $0.30 and $1.25 by round), drawn from the Retro Diffusion plan's usage. Canvas rules: `../../canvas.md`. Look and palette: `../look.md`. Stall design: `bakery.md`.
 
 World 4 is assumed to be a river valley around 1900 (`../look.md` §7.1, still the owner's open choice).
 
@@ -62,7 +62,7 @@ Core for `plate-c2.png` (CV-02): x 232 to 448, y 8 to 224. Its stage (y 8 to 160
 ## 7. Round 3 (`art/round-3/`)
 Owner, Dec 21: "I actually really like how the bakery turned out. For Ada, I prefer the version on the left. Please proceed with the next round of artwork." Ada stays `round-2/ada-1.png`.
 
-All `rd_lite__painterly`, one image per prompt at $0.05, background removed except the slot. Every prompt ends "On a plain white background." (steam and the flour puff: "On a plain dark green background.", so the white survives background removal).
+All `rd_lite__painterly`, one image per prompt at $0.05 (25 images with the two cake retries, $1.25), background removed except the slot. Every prompt ends "On a plain white background." (steam and the flour puff: "On a plain dark green background.", so the white survives background removal).
 
 | File | Size | Prompt (subject) |
 |------|------|------------------|
@@ -75,11 +75,11 @@ All `rd_lite__painterly`, one image per prompt at $0.05, background removed exce
 | `loaf-brick.png` | 48 × 32 | A small, very dense, dark brown loaf of bread shaped like a brick, squat and hard with sharp corners, an almost burnt dark crust |
 | `cake-proper.png` | 48 × 32 | A round golden sponge cake, evenly risen with a gently domed top, light brown crust, plain with no icing |
 | `cake-crumbly.png` | 48 × 32 | A round sponge cake that came out dry and crumbly: pale, cracked across the top, broken edges with crumbs falling off |
-| `cake-sunken.png` | 48 × 32 | A whole round golden sponge cake seen from the side, its top caved in: the rim stands up all the way round but the middle has sunk into a wide shallow dip, no slice cut out (second try; `cake-sunken-1.png`, the first, read as a cake with a slice cut out) |
+| `cake-sunken.png` | 48 × 32 | A single round sponge cake seen straight from the side, its flat top sagging down into a shallow slump in the middle so the two side edges stand higher than the centre, damp dark golden crust, a solid cake with no hole and no ring shape (third try: `cake-sunken-1.png` read as a cake with a slice cut out, `cake-sunken-2.png` as a ring cake) |
 | `steam.png` | 32 × 48 | A soft curling wisp of white steam rising upward, thin and wavy at the bottom, spreading wider and fading at the top |
 | `flour-puff.png` | 32 × 32 | A small soft round cloud of white flour dust puffing outward, wispy at the edges |
 | `recipe-card.png` | 32 × 40 | A small plain cream paper recipe card stuck on a thin upright iron spike with a round iron base, completely blank |
-| `bowl.png` | 56 × 40 | A large brown glazed earthenware mixing crock, opaque and plain, a single cream band just below the rim, a wooden spoon resting in it |
+| `bowl.png` | 56 × 40 | A large brown glazed earthenware mixing crock, opaque and plain, a single cream band just below the rim, a wooden spoon resting in it (the band was painted out by hand afterwards, because R-04 gives the bowl no marks; the spoon's clipped tip was trimmed) |
 | `cooling-rack.png` | 64 × 32 | A small empty iron wire cooling rack for bread, low and rectangular with short legs |
 | `tray-sack.png` | 160 × 160 | An open burlap flour sack with its top rolled down, heaped with soft white flour |
 | `tray-egg-basket.png` | 160 × 160 | A deep woven wicker egg basket with a tall arched handle, a linen cloth tucked over the top hiding what is inside |
@@ -88,11 +88,13 @@ All `rd_lite__painterly`, one image per prompt at $0.05, background removed exce
 | `tray-egg.png` | 160 × 160 | A single brown hen's egg standing upright |
 | `tray-slot.png` | 160 × 160 | Seen from straight above: an empty shallow square hollow carved into a pale floury wooden board (no background removal) |
 
+Clean-ups by hand, no spend: green fringe left by background removal on `steam.png` and `flour-puff.png` turned neutral grey or cleared; white flecks inside `cooling-rack.png`'s wire cleared.
+
 Verdict: all usable as first art. Measures carry no fractions; the game sets the stamped fraction over each in the numeral face. The three tin cups came out alike in shape, so their sizes on the tray come from the game's scale, not the art. `sheet-scene.png` and `sheet-tray.png` show every piece on the table's timber colour.
 
-Mock-ups: `mock-scene.png` (the plate with Ada, the card on its spike, the bowl at the table's back edge, a proper loaf with steam on the oven ledge) and `mock-views.png` (the six target shapes, as in round 2). `mock-play-folded.png` is the folded Fold at half resolution in play: a level-2 round (3/4 cup with the 1/8) with the one-row tray of sack, scoop and 10 slots, 6 filled, over the plate's own table; Leave top left; the recipe caption and the commit button top right (`../../canvas.md` CV-06, CV-12). The interface is drawn plainly; its tokens are open.
+Mock-ups: `mock-scene.png` (the plate with Ada, the card on its spike, the bowl at the table's back edge, a proper loaf with steam on the oven ledge) and `mock-views.png` (the six target shapes, as in round 2). `mock-play-folded.png` is the folded Fold at half resolution in play: a level-2 round (3/4 cup with the 1/8) with the one-row tray of sack, scoop and 10 slots, 6 filled, over the plate's own table; Leave top left; the recipe caption and the commit button top right, inside CV-12's 120 dp corner (`../../canvas.md` CV-06, CV-12). The card shows the stacked fraction set by the game. On the folded phone its numerals are only about 10 dp tall, so on one-row windows the caption carries the amount in full and the card is a picture of it. The interface is drawn plainly; its tokens are open.
 
 ## 8. Next (proposal, not started)
 - Hand the pieces to the build: load the plate, Ada and the sprites in the PWA harness for one playable round.
 - Still open from §6: Ada's lighting, palette lock, the hair-and-period note.
-- No more spend is planned; $0.20 of the $2 is left.
+- No more spend is planned; $0.15 of the $2 is left.
