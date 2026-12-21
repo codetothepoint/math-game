@@ -180,7 +180,7 @@ Readings the build took where this file was silent (each marked `QUESTION:` in t
 - Job lines open "A tray of rolls next." (D §4.1 writes "Tray of rolls next.").
 - Every quarter amount gets "also said a fourth" / "three fourths" on tap, not only 3/4.
 - A slate tap reads each line as "{left} is the same as {right}."
-- Where the view would be wider than the plate (never on the targets), it centres on the plate and bars fill both sides.
+- Where the view would be wider than the plate (never on the targets), it slides only as far as keeps the whole plate in view, and bars fill the rest.
 
 ## 15. Data and storage
 - BK-90: The stall's state is the level, the climb and fall counts, the hint miss count, the ★★ run, the stars, whether level 4 was ever reached, the last visit's calendar day, the slate's lines, the teaching flags, whether the player has had a first visit (BK-62), the last round (BK-23) and the day's pending first-three-rounds check (BK-85a).
