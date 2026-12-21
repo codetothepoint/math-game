@@ -68,9 +68,10 @@ export interface BakeryState {
    */
   readonly lastVisitDay: string | null
   /**
-   * BK-62: a round has been started on an earlier visit, so this one is not the player's first.
-   * Set when a visit's first round starts, not when the game opens: a visit with no round
-   * (opened upright, left at once) does not use up the card's drawing.
+   * BK-62: a round has gone into the oven on an earlier visit, so this one is not the player's
+   * first. Set when a visit's first round is committed (`finishRound`), not when the game opens
+   * or a round starts: a visit with no bake (opened and left at once, upright or sideways) does
+   * not use up the card's drawing.
    */
   readonly visited: boolean
   readonly slate: readonly SlateLine[]
@@ -88,7 +89,7 @@ export interface Visit {
   readonly laterDay: boolean
   /**
    * BK-62: the player's first visit ever (the card's drawing shows on every round): no earlier
-   * visit started a round.
+   * visit put a round into the oven.
    */
   readonly first: boolean
   readonly roundsStarted: number
@@ -334,11 +335,8 @@ export function startRound(state: BakeryState, visit: Visit, random: RandomSourc
   const { batch: _batch, ...last } = round
   void _batch
   return {
-    // BK-62: the visit counts once its first round has started.
-    // QUESTION: the scene starts a visit's first round as soon as the window is sideways, so
-    // opening in landscape and leaving at once does count as the first visit; only a visit that
-    // never reached a round (held upright throughout) does not.
-    state: Object.freeze({ ...state, lastRound: Object.freeze(last), visited: true }),
+    // BK-62: starting a round does not use up the first visit; `finishRound` does.
+    state: Object.freeze({ ...state, lastRound: Object.freeze(last) }),
     visit: Object.freeze({ ...visit, roundsStarted: visit.roundsStarted + 1 }),
     round,
     board: newBoard(round, offered),
@@ -385,7 +383,8 @@ export function finishRound(
   const result = bake(round, board.picked, board.count, random)
   const hinted = board.hint === 'taken'
   const proper = result.proper
-  let s: BakeryState = { ...state }
+  // BK-62: the visit counts once its first round has gone into the oven.
+  let s: BakeryState = { ...state, visited: true }
   const starsEarned: Stars[] = []
   let levelChange: -1 | 0 | 1 = 0
 

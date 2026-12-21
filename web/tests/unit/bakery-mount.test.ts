@@ -739,7 +739,7 @@ describe("the card's drawing (BK-62)", () => {
     g.stop()
   })
 
-  it('a visit that starts no round does not use up the first visit (BK-62)', () => {
+  it('a visit with no round in the oven does not use up the first visit (BK-62)', () => {
     const s = startAtLevel(freshState(), 3, '2026-12-21')
     // Opened upright: no round starts; then left, or reloaded.
     const upright = mount({ state: s, width: 412, height: 915 })
@@ -748,10 +748,20 @@ describe("the card's drawing (BK-62)", () => {
     upright.stop()
     expect(stored().visited).toBe(false)
     document.body.replaceChildren()
+    // Opened in landscape: the first round starts, and is left at once, even half built.
+    const landscape = mount()
+    expect(drawingShown(landscape.root)).toBe(true)
+    q(landscape.root, 'source').click()
+    q(landscape.root, 'leave').click()
+    landscape.stop()
+    expect(stored().visited).toBe(false) // nothing went into the oven
+    document.body.replaceChildren()
     // Opened again: still the first visit, so the card's drawing shows.
     const again = mount()
     expect(drawingShown(again.root)).toBe(true)
-    expect(stored().visited).toBe(true) // its first round has started
+    q(again.root, 'source').click()
+    q(again.root, 'commit').click()
+    expect(stored().visited).toBe(true) // its first round has gone into the oven
     again.stop()
     document.body.replaceChildren()
     // The visit after that is not the first.
@@ -762,8 +772,11 @@ describe("the card's drawing (BK-62)", () => {
 
   it('after the first visit only a tap on the card brings it back, for that round', async () => {
     const s = startAtLevel(freshState(), 3, '2026-12-21')
-    const v = startVisit(s, '2026-12-21') // the first visit, already made: a round started
-    const g = mount({ state: startRound(v.state, v.visit, seededRandom(1)).state })
+    const v = startVisit(s, '2026-12-21')
+    // The first visit, already made: a round went into the oven.
+    const g = mount({
+      state: { ...startRound(v.state, v.visit, seededRandom(1)).state, visited: true },
+    })
     expect(drawingShown(g.root)).toBe(false)
     q(g.root, 'card').click()
     expect(drawingShown(g.root)).toBe(true)

@@ -29,7 +29,7 @@ import {
   type BakeryState,
   type RandomSource,
 } from '../../src/stalls/bakery/logic/index.ts'
-import { heard, play, playAll } from './bakery-helpers.ts'
+import { fill, heard, play, playAll } from './bakery-helpers.ts'
 
 const D1 = '2026-12-21'
 const D2 = '2026-12-22'
@@ -487,8 +487,13 @@ describe('opening a round (BK-60, BK-62)', () => {
     expect(r2.round.amount).toEqual({ n: 1, d: 4 })
     expect(r2.opening.teaching.map((t) => t.key)).not.toContain('card')
     expect(r2.opening.cardDrawing).toBe('cup')
-    // The next visit, even the same day: folded away.
-    const second = visitOn(r2.state, D1)
+    // Rounds started but none in the oven: the next visit is still the first (BK-62).
+    expect(r2.state.visited).toBe(false)
+    expect(visitOn(r2.state, D1).visit.first).toBe(true)
+    // Once a round has gone into the oven, the next visit, even the same day: folded away.
+    const baked = finishRound(r2.state, r2.visit, commit(fill(r2.board, 2)))
+    expect(baked.state.visited).toBe(true)
+    const second = visitOn(baked.state, D1)
     expect(second.visit.first).toBe(false)
     expect(startRound(second.state, second.visit, seq(0.5, 0.9)).opening.cardDrawing).toBeNull()
     // The builder does not make a new player's first visit a later one.

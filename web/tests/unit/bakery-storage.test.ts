@@ -1,8 +1,10 @@
 // specs/stalls/w04-bakery.md §15 (BK-90, BK-91) and specs/platform/web/README.md (mg- names).
 import { describe, expect, it } from 'vitest'
 import {
+  commit,
   deserializeSound,
   deserializeState,
+  finishRound,
   freshState,
   POOL,
   seededRandom,
@@ -14,7 +16,7 @@ import {
   startRound,
   startVisit,
 } from '../../src/stalls/bakery/logic/index.ts'
-import { playAll } from './bakery-helpers.ts'
+import { fill, playAll } from './bakery-helpers.ts'
 
 describe('storage (BK-90, BK-91)', () => {
   it('names start with mg-', () => {
@@ -87,10 +89,12 @@ describe('storage (BK-90, BK-91)', () => {
     for (const text of bad) expect(deserializeState(text), String(text)).toEqual(freshState())
   })
 
-  it('keeps whether a visit was ever started (BK-62), and reads a version 1 state', () => {
+  it('keeps whether a visit was ever made (BK-62), and reads a version 1 state', () => {
     const opened = startVisit(freshState(), '2026-12-21')
     expect(opened.state.visited).toBe(false) // BK-62: no round yet
-    const v = startRound(opened.state, opened.visit, seededRandom(1))
+    const started = startRound(opened.state, opened.visit, seededRandom(1))
+    expect(started.state.visited).toBe(false) // BK-62: started, not yet in the oven
+    const v = finishRound(started.state, started.visit, commit(fill(started.board, 1)))
     expect(v.state.visited).toBe(true)
     expect(deserializeState(serializeState(v.state)).visited).toBe(true)
     expect(deserializeState(serializeState(freshState())).visited).toBe(false)
