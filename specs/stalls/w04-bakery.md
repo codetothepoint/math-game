@@ -40,7 +40,7 @@ Each level's pool is exactly this list (D §6). A round is an amount, its unit, 
 | 2/3 cup | **1/3**, 1/4 · **1/3**, 1/8 |
 
 - BK-22: Every round in the pool satisfies D R-01 and R-05; tests check every one (§15).
-- BK-23: A round is drawn uniformly at random from the current level's pool (a level-5 round: an amount uniformly, then one of its trays uniformly), except that it never repeats the previous round's amount and measure (D R-02; at level 5, the same amount and tray). The draw uses an injectable random source so tests are repeatable.
+- BK-23: A round is drawn uniformly at random from the current level's pool (a level-5 round: an amount uniformly, then one of its trays uniformly), except that it never repeats the previous round's amount and measure, including the last round of the previous visit, which is stored (**build choice**), (D R-02; at level 5, the same amount and tray). The draw uses an injectable random source so tests are repeatable.
 - BK-24: Batch, by unit (**build choice**, D §4.1 names rolls, biscuits and a cake): flour rounds are "a tray of rolls" or "a pan of biscuits", picked at random; egg rounds are "a cake".
 
 ## 4. One round
@@ -82,6 +82,7 @@ All of this is D §8, a proposal built as written (§14). None of it is ever sho
 - BK-83: **★★** five proper results in a row, each at level 3 or above. A miss, or a round below level 3, ends the run. The run carries across level changes. Hinted rounds neither count nor break it.
 - BK-84: **★★★** needs ★★ and that the player has ever reached level 4. On a visit on a later calendar day than the last visit, if the first three rounds of the visit are all proper and none hinted, ★★★ is earned. Because the climb count starts over at such a visit (BK-81), those three rounds are all at the level the player restarts at (D §8).
 - BK-85: **Revisit.** With ★★★, a visit on a later calendar day whose first three rounds are not all proper (and unhinted) drops the meter to ★★. It comes back as in BK-84.
+- BK-85a: The later-day check of BK-84 and BK-85 belongs to the day, not to one opening of the game: it stays pending, with the rounds counted so far, across visits that day until three rounds have finished (**build choice**; a visit with no rounds must not use up the day's check).
 - BK-86: Stars are earned in order. The meter's change is shown as stars arriving (tier-adventure §3.4, 250 ms apart) with the star chime; nothing is written about it.
 - BK-87: **Hint.** After two misses in a row (counted across levels, **build choice**), the next round opens with Ada's offer "The glass jug's here if you want it." and a **Use the jug** control. Taking it shows the jug panel (or egg tray) during the build with the recipe's line and **the measure's own marks** (halves for the 1/2, thirds for the 1/3, quarters for the 1/4, eighths for the 1/8, single hollows for eggs), so the marks up to the line are the exact count; for that round only. At level 5 the marks follow the measure picked; before a pick the panel shows the line alone. The why step's jug (BK-50) keeps its eighths or thirds. A hinted round still bakes and still earns ★ (BK-82), but does not count toward the climb, the fall, ★★ or ★★★, and does not break a ★★ run. Finishing a hinted round sets the miss count for the offer to 0. The offer stays on every round until it is taken or a proper result clears the misses.
 
@@ -94,7 +95,7 @@ All of this is D §8, a proposal built as written (§14). None of it is ever sho
 - BK-61: **Reading fractions aloud** (D §11), one way in captions and speech: 1 cup "one cup"; 1/2 "half a cup"; 1/3 "a third of a cup"; 2/3 "two thirds of a cup"; 1/4 "a quarter of a cup"; 3/4 "three quarters of a cup"; n/8 "{n} eighths of a cup" (1/8 "one eighth of a cup"); dozens: 1/4 "a quarter of a dozen", 1/2 "half a dozen", 2/3 "two thirds of a dozen", 3/4 "three quarters of a dozen", 5/6 "five sixths of a dozen". Measures: "the half cup", "the third cup", "the quarter cup", "the little eighth scoop". Tapping a fraction on an object reads it, both ways where they differ ("three quarters, also said three fourths").
 - BK-62: **Teaching** (D §5), each once ever, stored (BK-91), said before the job line. D §5's lines are written for 3/4 with the 1/8; the build fills them in for the round in front of the player (**build choice**, since a new player's first round is level 1 and may be 1 cup with the 1/2):
   - The card, on the first round whose amount is a fraction: "{amount}. The bottom number says the cup is split into {d} equal parts. The top number says take {n} of them." (For 3/4, D's "also said three fourths" is added.)
-  - Each measure, the first time it is in play: "This {measure} holds one {name}. {d} of them fill the cup."
+  - Each measure, the first time it is in play on a round whose amount is not a whole cup (or whole card, 8/8): "This {measure} holds one {name}. {d} of them fill the cup." On a whole-cup round that clause would be the answer (TS-10, D §1), so the lesson waits for the measure's next round that isn't one. No opening line may state the round's exact count.
   - The slate, on the first proper result: "{left} is the same amount of flour as {right}. Same flour, smaller scoops." ("bigger" where the measure is bigger than the parts of the amount, as at level 4; for eggs: "{left} is the same number of eggs as {right}. Same eggs, counted in twelfths.")
   - The first egg round: "A dozen is 12. {amount}."
   - The first level-4 round: "I wrote these when the eighth was the only scoop we had, so they count in eighths. The {measure} is back now. {amount} is {amount reduced}."
@@ -125,10 +126,10 @@ All of this is D §8, a proposal built as written (§14). None of it is ever sho
 | Chalkboard text area | x 202–277, y 42–94, cut to the view (x 236–277 on the narrowest shapes) | BK-73 |
 
 - BK-76: The tray, the controls and the captions are screen-space interface (CV-05, CV-06), drawn plainly; their tokens are open (D §3). Captions never cover the keeper or the result (CV-03), which CV-12's 120 dp corner is too small to hold a sentence in (**build choice**, a change to CV-05's "captions top right" for the owner, §14): where the part of the window left of the core is at least 240 dp wide (on the targets: the folded phone and the 16:10 tablet), the caption sits there, under the top-left controls; otherwise it sits top right, no further left than the keeper's right edge (world x 352) and no lower than the oven mouth's top (world y 78). One-row trays put Into the bowl and Next batch at a fixed place in the top-right corner, under the 56 dp band (CV-06, CV-12); two-row trays put them at the tray's right end.
-- BK-77: Measures on the tray and in the slots carry their fraction stamped in the numeral face, set by the game over the art (bakery-art §7), at least 14 dp (tier-adventure §3.2, ticks). The tin cups' sizes on the tray come from scale: 1/2 at 100%, 1/3 at 85%, 1/4 at 70% of the piece (**build choice**); the 1/8 scoop at 100% of its own art.
+- BK-77: Measures on the tray and in the slots carry their fraction stamped in the numeral face, set by the game over the art (bakery-art §7), at least 14 dp, as is the recipe card's fraction (tier-adventure §3.2, ticks). The tin cups' sizes on the tray come from scale: 1/2 at 100%, 1/3 at 85%, 1/4 at 70% of the piece (**build choice**); the 1/8 scoop at 100% of its own art.
 - BK-78: The top-left corner holds, left to right: Menu (H-23, to Home), Leave (to the Bakery's harness screen, BK-79), and the sound control (BK-102). The star meter sits to their right (**build choice**: the design shows the meter nowhere in the room).
 - BK-79: **Leave** plays the shop bell and goes to the Bakery's Stall screen as harness H-24 says. Menu goes to Home (H-10).
-- BK-74: Windows narrower than tall by more than the unfolded phone held upright (width ÷ height under 0.9) show "Turn the phone sideways to play." with Menu, Leave and the caption (so a line Ada is saying stays readable), and the round waits until the window turns (**build choice**; canvas §6.1 supports landscape and the unfolded phone either way).
+- BK-74: Windows narrower than tall by more than the unfolded phone held upright (width ÷ height under 0.9) show "Turn the phone sideways to play." with Menu, Leave and the caption (so a line Ada is saying stays readable), and no new round or tap starts until the window turns; a bake or why step already under way plays out behind the message (**build choice**; canvas §6.1 supports landscape and the unfolded phone either way).
 
 ## 11. Motion
 - BK-110: D §9's beats are built with the sprites in §1, as short tweens: dough to peel to oven, the result on the ledge, steam on a proper loaf, the flour puff on fill and into the bowl, Ada's flour puff on her greeting. Ambient motion (dust in the window light, heat shimmer) is in §13.
@@ -136,8 +137,8 @@ All of this is D §8, a proposal built as written (§14). None of it is ever sho
 - BK-112: The time-lapse in the oven mouth is the dough sprite growing, spreading or staying, then the result sprite (**build choice**; no in-between art).
 
 ## 12. Sound and speech
-- BK-100: D §10's beats are built as short synthesised placeholder sounds (no sound files exist yet): bell, tock, dig, whump, latch, crackle, pfff, thunk and two knocks, chalk, the star chime. The ambient crackle and the music are in §13.
-- BK-101: Ada's lines are spoken with the platform's own text-to-speech where it has one, with the caption always shown (D §2). Speech and sound never block a tap.
+- BK-100: D §10's beats are built as short synthesised placeholder sounds (no sound files exist yet): bell, tock, dig, whump, latch, crackle, pfff, thunk and two knocks, chalk, the star chime. D §10 lists no sound for the two slight misses; so that every band differs in sound as well as shape (D §11, acceptance 4), a bit flat gets a soft slump and a bit tight a short crack (**build choice**). The ambient crackle and the music are in §13.
+- BK-101: Ada's lines are spoken with the platform's own text-to-speech where it has one, with the caption always shown (D §2). Speech and sound never block a tap. A caption stays up until its line has actually finished being spoken (or, with no speech, for its reading time), so captions never run ahead of speech; a line cut short by a read-aloud tap (BK-64), including a result line, is said again after the tap's line.
 - BK-102: One sound control turns all sound and speech off or on; it is remembered (BK-91). On by default.
 
 ## 13. Not in this build
@@ -160,7 +161,7 @@ The owner's, not decided here:
 - The period liberties (D §12.9), fifths (§12.3), two ingredients (§12.4), pool size (§12.11), paths in town (§12.12).
 - Canvas §6: landscape only, the tray along the bottom, bars, the commit button top right on one-row windows. Also CV-05's "captions top right": the build moves captions where they can't cover Ada (BK-76).
 
-Build choices made here, each marked above: BK-24, BK-43 (cake line), BK-64, BK-70 (same-written sides), BK-73 (13 dp floor), BK-76 (captions), BK-31, BK-32 (egg line), BK-33, BK-36, BK-43, BK-44 (scoop wording), BK-45, BK-50 (pace), BK-51, BK-60, BK-70 (repeats), BK-74, BK-77, BK-78, BK-81, BK-87 (across levels), BK-112, BK-90 to BK-92.
+Build choices made here, each marked above: BK-23 (stored last round), BK-62 (filled-in lines), BK-85a, BK-100 (slight-miss sounds), BK-24, BK-43 (cake line), BK-64, BK-70 (same-written sides), BK-73 (13 dp floor), BK-76 (captions), BK-31, BK-32 (egg line), BK-33, BK-36, BK-43, BK-44 (scoop wording), BK-45, BK-50 (pace), BK-51, BK-60, BK-70 (repeats), BK-74, BK-77, BK-78, BK-81, BK-87 (across levels), BK-112, BK-90 to BK-92.
 
 Readings the build took where this file was silent (each marked `QUESTION:` in the code):
 - Level 3: the 13th egg tap is the silent full-board refusal (12 slots and the 12-egg tray fill together).
@@ -174,7 +175,6 @@ Readings the build took where this file was silent (each marked `QUESTION:` in t
 - The rack's loaves are drawn at half size so three fit on the 64-wide rack; a proper loaf hops there when Next batch starts the next round, so it stays on the ledge during the why step.
 - The hint shows the marks and the recipe line only; the measures stack in the why step.
 - Close-up panels sit between the slate and the oven ledge (world x 282 to 362), over part of Ada.
-- The slight misses play only the oven latch (D §10 lists no sound for them).
 - A round's result is saved the moment Into the bowl is tapped, so leaving mid-bake keeps it.
 
 ## 15. Data and storage
