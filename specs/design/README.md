@@ -10,7 +10,7 @@ These files sit beside the rules, not inside them:
 ```
 specs/design/
   README.md                       this file
-  canvas.md                       one scene for tablets and the Fold: plate, core, scaling
+  canvas.md                       one scene for every screen shape: plate, core, tray, scaling
   world-04/
     look.md                       World 4 and Hearthbake: palettes, motifs, sound, light
     hearthbake/

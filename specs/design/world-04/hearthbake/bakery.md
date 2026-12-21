@@ -28,9 +28,9 @@ Sketch: `bakery-room.svg`. Landscape, one screen, no scrolling. Left to right:
 | Zone | What's there | Role in play |
 |------|-------------|--------------|
 | Door and window | Shop door with a brass bell; window onto the street, striped awning outside, loaves cooling on the sill rack | Scenery; the exit is the Leave button in the interface, always live (`../../canvas.md` CV-05). The rack holds at most 3 loaves; customers outside buy them, so it never grows into a tally |
-| Back wall, left | Shelves of sacks (flour, rye, sugar) stencilled with their names; brass measures hang on hooks | Stock and measures. The open flour sack at the left end of the table is the source: tap it to fill the measure. In levels 1 to 4 only the measure in play hangs there; the other hooks are empty, which is the job's premise ("all we've got is the eighth") |
+| Back wall, left | Shelves of sacks (flour, rye, sugar) stencilled with their names; a row of hooks, bare but for the measures not in use | Scenery. The source and the measures in play are on the tray (`../../canvas.md` CV-05): the open sack and, in levels 1 to 4, only the measure in play, which is the job's premise ("all we've got is the eighth"). |
 | Back wall, centre | The chalk slate: "3/4 = 6/8" and the other equalities this player has found | Notation, kept as a reminder (TS-09) |
-| Work table (centre, the play area) | Recipe card on a spike and the open sack at the left end, the board (two rows of slots), the mixing bowl and the glass jugs on hooks at the right end | The decision happens here. The card, sack, measure, board, bowl and button are drawn on the tray in screen space so they keep their size on every screen (`../../canvas.md` CV-05) |
+| Work table (centre, the play area) | Recipe card on a spike at the left end, the mixing bowl at the right end; the front of the table is covered by the tray in play | The decision happens here. The card, sack, measure, board, bowl and button are drawn on the tray in screen space so they keep their size on every screen (`../../canvas.md` CV-05) |
 | Brick oven (right) | Brick bread oven built into the wall, arched mouth with an iron door, ember glow inside, a wooden peel leaning on it (round 1 of the art replaced the free-standing dome, which read as a pizza oven; `bakery-art.md`) | The result happens here |
 | Hollis | Stands behind the table, between the board and the oven | Gives the job, reacts, teaches |
 
@@ -41,8 +41,8 @@ Layout rules: the table runs the full width along the bottom of the screen; the 
 2. **Build.** The player taps the open flour sack at the left end of the table. The scoop dips, comes up heaped, and a knife levels it (a real habit of the period: level measures were popularised by Fannie Farmer's cookbook, 1896). The full scoop lands in the next slot on the board. Tapping a full scoop tips it back into the sack (free undo).
 3. **Commit.** The player taps **Into the bowl**. All the scoops tip in, one after another, with a puff of flour; Hollis stirs; the dough goes onto the peel and into the oven.
 4. **Result.** The oven door opens on a short time-lapse of the loaf. Exact: it rises. Off: it doesn't, in a way that shows which direction and by how much (§7).
-5. **Why.** Hollis takes a glass measuring jug (2 cups) off its hook beside the bowl: one jug is marked in eighths (it serves the 1/2, 1/4 and 1/8 measures), another in thirds. The player's measures are shown stacking into it, one by one, against the recipe's line (the stacking and the glowing line are interface overlays on a real object, not something happening in the room). Egg rounds use the egg tray instead (§5). On an exact round Hollis chalks the equality on the slate, for example **3/4 = 6/8**.
-6. **Next.** Hollis has the next batch ready. The player can leave by the door at any point, including mid-pour (TS-08).
+5. **Why.** Hollis takes a glass measuring jug (2 cups) off its hook beside the bowl, shown in a close-up panel (`../../canvas.md` CV-08): one jug is marked in eighths (it serves the 1/2, 1/4 and 1/8 measures), another in thirds. The player's measures are shown stacking into it, one by one, against the recipe's line (the stacking and the glowing line are interface overlays on a real object, not something happening in the room). Egg rounds use the egg tray instead (§5). On an exact round Hollis chalks the equality on the slate, for example **3/4 = 6/8**.
+6. **Next.** Hollis has the next batch ready. The player can leave with the Leave button at any point, including mid-pour (TS-08).
 
 ## 5. Notation moments
 Taught in full on the first visit, then kept on the objects (TS-09). Each is read aloud on tap.
@@ -53,7 +53,7 @@ Taught in full on the first visit, then kept on the objects (TS-09). Each is rea
 | First round | Scoop handle, **1/8** | "This scoop holds one eighth. Eight of them fill the cup." |
 | First exact result | The slate, **3/4 = 6/8** | "Six eighths is the same amount of flour as three quarters. Same flour, smaller scoops." The equals sign between two fractions is the new notation: different numbers, same amount. |
 | First egg round (level 3) | Recipe card, **3/4 dozen** | "A dozen is 12. Three quarters of a dozen." The card's drawing is a bar split into 4 parts, never 12 eggs. Eggs come from a deep unmarked basket that never shows how many are left, onto the board, then into the opaque bowl, like flour. In the "why" step the eggs are laid into the 12-hollow tray (3 rows of 4, so a row is 1/3 dozen and a column is 1/4 dozen) against the recipe's line, and the slate writes **3/4 = 9/12**. |
-| First old-card round (level 4) | One of Hollis's old cards, **6/8 cup** | "I wrote these when the eighth was the only scoop we had, so they count in eighths. The quarter cup is back on the hook now. 6/8 is 3/4." (The line names whichever measure is in play; only that one hangs.) The slate gets the equality the other way round: **6/8 = 3/4**. |
+| First old-card round (level 4) | One of Hollis's old cards, **6/8 cup** | "I wrote these when the eighth was the only scoop we had, so they count in eighths. The quarter cup is back now. 6/8 is 3/4." (The line names whichever measure is in play; only that one hangs.) The slate gets the equality the other way round: **6/8 = 3/4**. |
 
 The slate shows the latest four equalities the player has made, in chalk, newest at the bottom; an older line is rubbed out to make room (a few facts, never a growing list or a total). While a round is in play, any line whose value equals the job's amount is rubbed to a smudge, so the slate never answers the round in front of the player; it is chalked back in at the result.
 
@@ -67,15 +67,15 @@ Denominators come from real measures, so the numbers are never arbitrary: cups s
 | 1 | **The whole cup** | A whole cup or a unit fraction, with a measure a half or a quarter its size: 1 cup with 1/2, 1 cup with 1/4, 1/2 with 1/4, 1/4 with 1/8 | 2 to 4 |
 | 2 | **Eighths** | Bigger counts with the 1/8 scoop: 1/2, 3/4 or 1 cup. Thirds come through eggs (2/3 dozen) and as the measure that won't fit at level 5, since in this set of measures only the 1/3 cup divides a third | 4 to 8 |
 | 3 | **Eggs by the dozen** | Cake batches: "1/4 dozen eggs", "1/2 dozen", "2/3 dozen", "3/4 dozen", "5/6 dozen". The player sets out single eggs on the board, then tips them into the bowl | 3 to 10 |
-| 4 | **Hollis's old cards** | The other direction: the old card counts in eighths and the measure on the hook is bigger. 6/8 cup with the 1/4 cup; 4/8 with the 1/4; 4/8 with the 1/2; 8/8 with the 1/4 | 1 to 4 |
-| 5 | **Pick the scoop** | Amounts 1/4, 1/2, 3/4 or 2/3 cup. The hooks hold two or three measures from 1/2, 1/3, 1/4 and 1/8. Quarter amounts never have their own size on the hooks: 1/2 cup with the 1/3, 1/4 and 1/8 (the 1/4 or 1/8 works, the 1/3 doesn't); 3/4 cup with the 1/2, 1/3 and 1/8 (only the 1/8 works). 2/3 cup hangs with the 1/3 and the 1/4 or 1/8, so the smallest measure on the hook is not always the one that works. One measure per round: picking another tips the board back. The player picks a measure and sets the count | 2 to 6 |
+| 4 | **Hollis's old cards** | The other direction: the old card counts in eighths and the measure on the tray is bigger. 6/8 cup with the 1/4 cup; 4/8 with the 1/4; 4/8 with the 1/2; 8/8 with the 1/4 | 1 to 4 |
+| 5 | **Pick the scoop** | Amounts 1/4, 1/2, 3/4 or 2/3 cup. The tray holds two or three measures from 1/2, 1/3, 1/4 and 1/8. Quarter amounts never have their own size on the tray: 1/2 cup with the 1/3, 1/4 and 1/8 (the 1/4 or 1/8 works, the 1/3 doesn't); 3/4 cup with the 1/2, 1/3 and 1/8 (only the 1/8 works). 2/3 cup hangs with the 1/3 and the 1/4 or 1/8, so the smallest measure on the hook is not always the one that works. One measure per round: picking another tips the board back. The player picks a measure and sets the count | 2 to 6 |
 
 Rules for the generator:
 - R-01: Every round has at least one exact answer with the measures shown. A level-5 shelf always includes at least one measure that cannot make the amount, so the choice matters.
 - R-02: The same amount and measure never come up twice in a row.
 - R-03: The board always shows 12 slots (two rows of 6), enough for every answer above (the largest is 10). With a bigger measure the player can fill only as many as the 2-cup jug holds (4 of the 1/2, 6 of the 1/3, 8 of the 1/4, 12 of the 1/8 or of eggs); a tap past that does nothing and Hollis says "That's all the jug holds." The board never shows the limit in advance, so it can't be read as a half-way mark, and the jug in the "why" step never overflows.
 - R-04: The count the player commits is the decision. The game never shows a running total in the target's unit while they build: the board, the bowl and the egg basket carry no marks.
-- R-05: In levels 1 to 4 the measure's bottom number never equals the amount's bottom number as written (no 3/8 with the 1/8, no 2/3 with the 1/3), so the count is never just the top number. At level 5 a quarter amount never has its own size on the hooks; a 2/3 amount does, because with real kitchen measures only the 1/3 cup divides a third. Neither "pick the smallest" nor "pick the matching bottom number" works on every level-5 round; what works every time is knowing which sizes go evenly into the amount, which is the point.
+- R-05: In levels 1 to 4 the measure's bottom number never equals the amount's bottom number as written (no 3/8 with the 1/8, no 2/3 with the 1/3), so the count is never just the top number. At level 5 a quarter amount never has its own size on the tray; a 2/3 amount does, because with real kitchen measures only the 1/3 cup divides a third. Neither "pick the smallest" nor "pick the matching bottom number" works on every level-5 round; what works every time is knowing which sizes go evenly into the amount, which is the point.
 - R-06: Level 5 asks two things, which measure and how many. That is an exception to one decision per job (TS-10), proposed because choosing a measure that divides the amount is itself equivalence; it is an open choice (§12).
 
 **Secret goal (proposal): Fewest scoops.** On a level-5 round, made the amount with the fewest measures possible (1/2 cup with two 1/4 cups instead of four 1/8 scoops). Revealed on the folded-card moment, never announced in advance. The curriculum's existing secret goal for this skill, `same-edge` ("Made an equivalent fraction without moving the shaded edge"), belongs to the old shading engine and has no player action here; adopting this design means replacing it with `fewest-scoops` in `specs/curriculum/worlds/world-04.yaml` and in `specs/mechanics/recipes/world-04.yaml`, which also names it (an open choice, §12).
@@ -95,12 +95,12 @@ For 3/4 cup with the 1/8 scoop: 5 scoops is a bit flat, 4 a pancake, 7 a bit tig
 
 | Result | When | What the player sees and hears | Hollis |
 |--------|------|-------------------------------|--------|
-| **Proper loaf** | Exact | Dough doubles in the oven, crust browns, steam curls when the door opens; the loaf crackles as it cools (real bread does this). It goes to the window rack, and sometimes a customer outside points at it | "That's a proper loaf." / "Listen to it crackle. That's bread done right." |
+| **Proper loaf** | Exact | Dough doubles in the oven, crust browns, steam curls when the door opens; the loaf crackles as it cools (real bread does this). It slides onto the oven ledge; on wide screens it then goes on to the window rack and sometimes a customer outside points at it (scenery, `../../canvas.md` CV-04) | "That's a proper loaf." / "Listen to it crackle. That's bread done right." |
 | **A bit flat** | Slightly short | The loaf rises a little, then slumps and spreads at the edges; pale top | "Not yet. A touch wet. Look at the glass jug." |
 | **Pancake loaf** | Well short | Wet dough spreads across the whole peel and bakes into a pale flat sheet; a soft "pfff" | "Not yet. That's a pancake. It wanted more flour." Eggs: "Not yet. It wanted more eggs. Look at the tray." |
 | **A bit tight** | Slightly over | Rises less, top cracks open | "Not yet. A touch dry. Look at the glass jug." |
-| **The brick** | Well over | A small, dark, dense loaf; it lands on the table with a heavy thunk; Hollis knocks on it twice | "Not yet. You could build a wall with that one. Fewer scoops." Eggs: "Not yet. Too many eggs. Look at the tray." |
-| **Can't be done** (level 5 only) | The player picks a measure that can't make the amount, whatever the count | The bread follows the bands above. In the glass jug, the stack steps over the line or stops short of it, and no count lands on it | Instead of the usual line: "That cup won't land on {the amount, read aloud}. Look at the other measures on the hook." |
+| **The brick** | Well over | A small, dark, dense loaf; it drops onto the oven ledge with a heavy thunk; Hollis knocks on it twice | "Not yet. You could build a wall with that one. Fewer scoops." Eggs: "Not yet. Too many eggs. Look at the tray." |
+| **Can't be done** (level 5 only) | The player picks a measure that can't make the amount, whatever the count | The bread follows the bands above. In the glass jug, the stack steps over the line or stops short of it, and no count lands on it | Instead of the usual line: "That cup won't land on {the amount, read aloud}. Look at the other measures on the tray." |
 
 Eggs (level 3) and old cards (level 4) follow the same bands; eggs show in a cake: too few eggs makes a crumbly, cracked cake; too many makes a damp cake with a sunken middle.
 
@@ -132,11 +132,11 @@ Short, physical and funny. Everything collapses to a simple crossfade under redu
 | Undo | Tapped scoop tips back into the sack |
 | Into the bowl | Scoops tip in one by one, left to right, each with a puff; spoon stirs three turns; dough plops onto the peel |
 | Oven | Peel slides in, door shuts; a time-lapse in the oven mouth shows the dough rising, or spreading, or not moving |
-| Proper loaf | Door opens on a burst of steam, golden loaf slides out, crust crackles, loaf hops onto the window rack; when the rack has 3, a customer at the window takes the oldest |
+| Proper loaf | Door opens on a burst of steam, golden loaf slides out, crust crackles, loaf sits on the oven ledge, then (on screens wide enough to show the window) hops onto the window rack; when the rack has 3, a customer at the window takes the oldest |
 | Pancake | Sheet of pale dough droops off both ends of the peel |
-| Brick | Small dark loaf drops with a thunk; table shakes once; Hollis knocks on it |
-| Glass jug | Hollis lifts the jug off its hook; overlay scoops stack into it one at a time; an overlay marks the recipe's line; Hollis chalks the slate (on exact rounds). Egg rounds lay the eggs into the tray instead |
-| Leave | Bell; door closes; a short walk-out onto the street |
+| Brick | Small dark loaf drops onto the oven ledge with a thunk; the ledge shakes a little dust loose; Hollis knocks on it |
+| Glass jug | Hollis lifts the jug off its hook and a close-up panel shows it (`../../canvas.md` CV-08); overlay scoops stack into it one at a time; an overlay marks the recipe's line; Hollis chalks the slate (on exact rounds). Egg rounds lay the eggs into the tray instead |
+| Leave | Leave pressed: the shop bell, then a short walk-out onto the street |
 
 ## 10. Sound beats
 | Moment | Sound |

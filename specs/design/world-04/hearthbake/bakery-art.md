@@ -29,11 +29,11 @@ World 4 is assumed to be a river valley around 1900 (`../look.md` §7.1, still t
 | `plate-b2.png` | **Pick.** Bread oven built into the wall, door, window, sacks, empty hooks, blank chalkboard, peel, firewood; a big clear table to play on |
 | `plate-b1.png` | Close second; oven sits higher and further right |
 | `plate-a1.png`, `plate-a2.png` | Free-standing dome ovens (pizza-oven look) |
-| `hollis-2.png` | **Pick.** Smaller cap, closer to a soft baker's cap |
+| `hollis-2.png` | **Pick, with an edit.** The better of the two, but its cap is still a pleated toque (§5.3) |
 | `hollis-1.png` | Cap is puffed up like a chef's toque |
-| `mock-views.png`, `mock-scene.png` | `plate-b2` with Hollis placed, and the same scene cut to five screens from `../../canvas.md` §3, left to right: Fold folded, 16:10 tablet, 4:3 tablet, Fold unfolded wide, Fold unfolded upright |
+| `mock-views.png`, `mock-scene.png` | `plate-b2` with Hollis placed, and the same scene cut to the six target shapes by `../../canvas.md` §4, left to right: 2.19, 1.60, 1.50, 1.33, 1.04, 0.96. The brown band at the bottom of each is where the tray sits |
 
-Core for `plate-b2.png` (CV-02): x 232 to 448, y 8 to 224. Its stage (y 8 to 160) holds Hollis, who stands at x 262 cut at the table's back edge (y 158), and the oven mouth (about y 84 to 144). The tray band (y 160 to 224) is the table front, which the tray covers in play. Every screen shape shows Hollis and the oven mouth. The door, the hooks and the back counter fall outside the core on the narrowest views; none of them is needed to play (the exit is the Leave button). The unfolded fold cuts off the left part of the chalkboard, so chalked equalities sit on its right side and are also read out in the caption.
+Core for `plate-b2.png` (CV-02): x 232 to 448, y 8 to 224. Its stage (y 8 to 160) holds Hollis, at x 262 cut at the table's back edge (y 158), and the oven mouth and ledge (about y 80 to 158), where the result plays. The table top and front (y 159 and below) are the tray band, under the tray in play. Every target shape shows the whole stage (`mock-views.png`). The door, the window and its rack, the hooks and the back counter fall outside the core on most shapes; they are scenery (CV-04). The narrowest shapes cut off the left part of the chalkboard, so chalked equalities sit on its right side and are also read out in the caption.
 
 ## 5. What's off, and the fix for each
 1. **Things painted into the plate that should not be there.** The awning is inside the room, over the window. Loaves sit on the sill rack (which changes in play), a peel leans by the oven (Hollis uses it), a board lies on the work table, and an open sack stands on the back counter (it would compete with the real sack on the tray). Fix: one image edit on `plate-b2` that removes all five and keeps everything else, about $0.12. Loaves and peel then come back as sprites.
@@ -44,4 +44,8 @@ Core for `plate-b2.png` (CV-02): x 232 to 448, y 8 to 224. Its stage (y 8 to 160
 
 
 ## 6. Next round (proposal)
-Edits 1 and 3 above ($0.24), then the first props as sprites: recipe card, flour sack, 1/8 scoop full and empty, mixing crock, the four loaf results, glass jug (about $0.05 each, roughly $0.50). Total for round 2 about $0.75; round 1 plus round 2 stays under the $2 budget.
+1. Edits on the picks: the plate (item 1 in §5) and Hollis's cap (item 3), about $0.24.
+2. Scene sprites in world pixels (`rd_lite__painterly`, about $0.05 each): the peel, dough on the peel, the five loaf results (proper, a bit flat, pancake, a bit tight, brick), a cake for the egg rounds, steam and flour puffs. About $0.45.
+3. Tray art at screen resolution: the sack, the measures (1/2, 1/3, 1/4, 1/8), an egg, the slot, the tray's wood, the recipe card. Made at 128 × 128 so a 56 dp piece is drawn from a larger source on every target (about 130 device pixels on the unfolded fold). About $0.40.
+
+Round 2 comes to about $1.10; with round 1 ($0.30) that is $1.40, under the $2 budget.
