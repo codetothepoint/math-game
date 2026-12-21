@@ -41,7 +41,7 @@ web/
 - GitHub Pages, from this repository, at the base path `/math-game/`. Every URL in the app is relative to it.
 - The origin `codetothepoint.github.io` is shared with the owner's other Pages projects (Jesse James Adventures, Nutri-Lab). Therefore:
   - The service worker's scope is `/math-game/` only.
-  - Every cache, storage key and IndexedDB database the app creates is named with the prefix **`mg-`**. Today that is the precache, one sessionStorage flag, `mg-heading-home`, which Menu sets while it steps back through history and clears on arrival (H-10), and two localStorage keys: `mg-stall-w04-bakery` (the Bakery's state, `specs/stalls/w04-bakery.md` BK-90, JSON with a `v` field) and `mg-sound` (the sound control, BK-102).
+  - Every cache, storage key and IndexedDB database the app creates is named with the prefix **`mg-`**. Today that is the precache, one sessionStorage flag, `mg-heading-home`, which Menu sets while it steps back through history and clears on arrival (H-10), and three localStorage keys: `mg-stall-w04-bakery` (the Bakery's state, `specs/stalls/w04-bakery.md` BK-90, JSON with a `v` field) `mg-stall-w04-bakery-backup` (an unreadable Bakery state kept aside, BK-91) and `mg-sound` (the sound control, BK-102).
   - The app never touches another project's storage.
 
 ## Stalls
