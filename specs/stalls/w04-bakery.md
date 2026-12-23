@@ -9,7 +9,7 @@ Sources:
 - `specs/design/canvas.md` (CV-nn) is the source for how the scene fits each screen; its tray (CV-05, CV-06) is replaced by the board (EQ-22, §10).
 - `specs/design/world-04/hearthbake/bakery-art.md` lists the art. The look is under review (`specs/art-direction.md` AD-09).
 
-Marks: **(owner, Dec 22)** is the owner's decision; **(proposal)** is new in v2 and his to accept, change or drop; **(build choice)** is a v1 choice that still stands. The owner's decisions are gathered in §0; every proposal and build choice is listed in §14.
+Marks: **(owner, Dec 22)** is the owner's decision; **(proposal)** is new in v2 and his to accept, change or drop; **(build choice)** is a v1 choice that still stands. Each rule carries its mark where it stands; §0 sums up the playtest that started v2, and every open proposal and build choice is listed in §14.
 
 ## 0. What changed from v1 (the owner, Dec 22)
 - "The fake voice has to go... If anything, we should just print text to be read." Ada's lines are printed text only; nothing is spoken (§8, §12).
@@ -19,7 +19,6 @@ Marks: **(owner, Dec 22)** is the owner's decision; **(proposal)** is new in v2 
 - "Submitting an answer should animate the scene based on what the player entered." Proposed here: Ada scoops once per card the player placed, then the oven shows the loaf (EQ-19, BK-41).
 - The story of the first round: "maybe the baker is missing their quarter cup and only has a one-eighth cup available on the bench" (BK-25).
 - "Early rounds provide the player with more on the board. Later rounds push the player to build more of the equation." Level 1 arrives as a full shape; levels 2 to 5 make the player extend it with `+` (§3).
-- Dec 22, on the open choices: the first round of each level is fixed and shows its mechanics, later rounds are random and add complexity (BK-27, TS-29); level 1's later rounds add a second pile (BK-26); mixing measures is "not 'wrong'", but every round must be solvable with common denominators (BK-46, TS-30); scrolling long equations is his lean, decided in the build (BK-76).
 - The look (more cartoonish and cute, maturing with the world) is recorded in `specs/art-direction.md` AD-09. It is not part of this file's rules.
 
 ## 1. What is built
@@ -55,7 +54,7 @@ The slot limits are v1's board slots (D R-03): the level's largest answer plus 2
 | 3/4 cup | 1/2, **1/8** · 1/3, **1/8** · 1/2, 1/3, **1/8** |
 | 2/3 cup | **1/3**, 1/4 · **1/3**, 1/8 |
 
-- BK-27: **Fixed first rounds** (TS-29, EQ-17a; **owner, Dec 22**, the rule; which rounds, **proposal**). The first time the player reaches each level, its first round is this one; after it the level's rounds are random (BK-23). A fixed round is exempt from BK-23's no-repeat rule, and the next random round still never repeats it.
+- BK-27: **Fixed first rounds** (TS-29, EQ-17; which rounds, **proposal**). The first time the player reaches each level, its first round is this one; after it the level's rounds are random (BK-23). A fixed round is exempt from BK-23's no-repeat rule, and the next random round still never repeats it.
 
 | Level | Fixed first round | What it shows |
 |-------|-------------------|---------------|
@@ -65,12 +64,12 @@ The slot limits are v1's board slots (D R-03): the level's largest answer plus 2
 | 4 | 6/8 cup with the 1/4, `_ = 6/8` | An old card in eighths, a bigger measure |
 | 5 | 1/2 cup with the 1/3 and the 1/4 | More than one measure on the bench, one that can't make the amount |
 
-  Only the level-1 round gives its answer away, so only it is a teaching round (BK-25); the others count like any round. Whether a level needs more fixed rounds is open (§14).
+  A fixed round counts as played once it is submitted; one left or put away before Submit comes back next time. Only the level-1 round gives its answer away, so only it is a teaching round (BK-25); the others count like any round. Whether a level needs more fixed rounds is open (§14).
 - BK-22: Every round in the pool satisfies D R-01 and R-05; tests check every one (§16).
-- BK-23: A round is drawn uniformly at random from the current level's pool (a level-5 round: an amount uniformly, then one of its benches uniformly), except that it never repeats the previous round's amount and measure, including the last round of the previous visit, which is stored (**build choice**), (D R-02; at level 5, the same amount and bench). The draw uses an injectable random source so tests are repeatable.
+- BK-23: Apart from the fixed rounds (BK-25, BK-27), a round is drawn uniformly at random from the current level's pool (a level-5 round: an amount uniformly, then one of its benches uniformly), except that it never repeats the previous round's amount and measure, including the last round of the previous visit, which is stored (**build choice**), (D R-02; at level 5, the same amount and bench). The draw uses an injectable random source so tests are repeatable.
 - BK-24: Batch, by unit (**build choice**, D §4.1 names rolls, biscuits and a cake): flour rounds are "a tray of rolls" or "a pan of biscuits", picked at random; egg rounds are "a cake".
-- BK-25: **The first round ever** is the owner's story round: 1/4 cup with the 1/8 scoop, `_ + _ = 1/4`, and the 1/8 pile alone, because the quarter cup has gone next door and the eighth scoop is all that's on the bench **(owner, Dec 22: the story, and that the first round of a level is fixed, TS-29)**. Its shape and its one pile give the answer away, so it is a teaching round (EQ-17): it bakes and is chalked like any round, and counts toward no level, star or hint rule (§7) **(proposal)**.
-- BK-26: **Level 1's second pile** **(owner, Dec 22: "Yes. ... Subsequent rounds can (should) add complexity.")**. After the first round ever, every level-1 round adds one pile that doesn't fit, so the decision is which measure (the slots give the count; EQ-17, TS-10). Never the amount's own size (the 1/4 cup is missing for 1/4 cup, EQ-10), and never a size that fills the shape another way:
+- BK-25: **The first round ever** is the owner's story round: 1/4 cup with the 1/8 scoop, `_ + _ = 1/4`, and the 1/8 pile alone, because the quarter cup has gone next door and the eighth scoop is all that's on the bench **(owner, Dec 22)**. Its shape and its one pile give the answer away, so it is a teaching round (EQ-17): it bakes and is chalked like any round, and counts toward no level, star or hint rule (§7) **(proposal)**.
+- BK-26: **Level 1's second pile** **(owner, Dec 22)**. After the first round ever, every level-1 round adds one pile that doesn't fit, so the decision is which measure (the slots give the count; EQ-17, TS-10). Never the amount's own size (the 1/4 cup is missing for 1/4 cup, EQ-10), and never a size that fills the shape another way:
 
 | Round | Board | Piles (largest first) | The other pile alone gives |
 |-------|-------|-----------------------|----------------------------|
@@ -102,6 +101,7 @@ The slot limits are v1's board slots (D R-03): the level's largest answer plus 2
   - ★★★ eligibility (★★ and level 4 reached) is checked at the start of the visit. A ★★★ revisit drop happens at the first miss among the first three rounds.
   - A slate line is smudged when its value equals the round's amount, whatever the unit.
   - Builder "start at level N" sets the last visit to today (so the level is not dropped on Play), and level 4 or 5 counts as having reached level 4.
+  - Builder "start at level N" also counts the first round ever and the fixed rounds of the levels below N as played, so the first round is level N's fixed round (BK-27).
   - The rack's loaves are drawn at half size so three fit on the 64-wide rack; a proper loaf hops there when Next batch starts the next round.
   - Close-up panels sit between the slate and the oven ledge (world x 282 to 362), over part of Ada.
   - Job lines open "A tray of rolls next." (D §4.1 writes "Tray of rolls next.").
@@ -114,7 +114,7 @@ The slot limits are v1's board slots (D R-03): the level's largest answer plus 2
 - BK-43: Ada's line is D §7's for the band. A proper cake, which D §7 gives no line for (**build choice**): "That's a proper cake." or "That cake rose just right.", picked at random. Egg rounds use D §7's egg lines for pancake and brick; for the two slight misses, which D §7 gives no egg line for (**build choice**): "Not yet. A touch dry. Look at the tray." (short) and "Not yet. A touch damp. Look at the tray." (over).
 - BK-44: **Can't be done** (D §7). At level 5, when every scalar card on the board is the same measure and that measure cannot make the amount at any count: the bread follows BK-40's band, and Ada's line is "That cup won't land on {amount in words} on its own. Look at the other measures on the bench." For the 1/8 scoop it says "That scoop" (**build choice**). "Can't be done" is a miss for every counter in §7.
 - BK-45: A proper loaf goes on the window rack when the rack is in view (CV-04 scenery): the rack holds 3, the oldest goes when a fourth arrives. The rack is not stored between visits (**build choice**). (A customer taking it is in §13.)
-- BK-46: **Mixed measures** **(owner, Dec 22: "it's not 'wrong'"; TS-30)**. A board may mix measures (`1/2 + 1/8 + 1/8 = 3/4` at level 5). It bakes by its total like any board: the oven goes by the flour (AD-04). Adding unlike fractions is World 5's skill (5.NF.A.1), so a mix is never needed: every round, fixed or random, can be made with one measure, whose fractions share a denominator with the amount once it is written in that measure's parts (D R-01, TS-30). A test checks every round in the pool and every fixed round for a one-measure answer.
+- BK-46: **Mixed measures** **(owner, Dec 22; TS-30)**. A board may mix measures (`1/2 + 1/8 + 1/8 = 3/4` at level 5). It bakes by its total like any board: the oven goes by the flour (AD-04). Adding unlike fractions is World 5's skill (5.NF.A.1), so a mix is never needed: every round, fixed or random, can be made with one measure alone, which needs only like denominators (D R-01, TS-30). A test checks every round in the pool and every fixed round for a one-measure answer.
 
 ## 6. The why step
 - BK-50: Runs after every result (D §7). A close-up panel (CV-08) shows the 2-cup glass jug for flour rounds, marked in eighths, or in thirds where the amount or any card on the board is a third (D §4.5). The recipe's line is drawn at the amount; the player's cards stack in one at a time, in the order they stand on the board, each at its own size (**proposal**; about 250 ms apart, **build choice**). The stack top lands on, under or over the line.
@@ -220,7 +220,7 @@ The owner's, not decided here.
 
 New in v2:
 - BK-25: the story round as a teaching round that counts toward nothing.
-- BK-27: which round is fixed at each level, and whether any level needs more than one fixed round (the owner: "Any additional fixed rounds are acceptable if additional instruction is needed.").
+- BK-27: which round is fixed at each level, and whether any level needs more than one (for example a full shape on the first egg or old-card round).
 - BK-82: ★ on any round but the first round ever.
 - BK-60, BK-62: the new job and teaching lines.
 - BK-63, BK-77: the speech bubble, its pace and its place.
@@ -237,8 +237,7 @@ New in v2:
 - EQ-24a: the scrolling and lifting gestures.
 - §3: level 1 as a full shape and levels 2 to 5 starting from one slot (the owner liked it, Dec 22; this file's exact boards are the proposal).
 - BK-26: on the 1/4-cup round every other size is bigger than the whole amount, so its second pile is an easy decision; no size fits that round better.
-- BK-76 and EQ-24: scroll or two rows on the folded phone, left to the build (the owner, Dec 22: "I say we tackle this when we get there. But my intuition says we scroll."). Two rows would make the scene a fifth smaller and put bars at its sides unless the plate is made wider (CV-01).
-- Whether the full shape is also used for the first few rounds of each new kind of round (eggs, old cards), not only at level 1.
+- BK-76 and EQ-24: the folded phone's long equations, settled in the build (scrolling is the owner's lean; two rows would make the scene a fifth smaller and put bars at its sides unless the plate is made wider, CV-01).
 - The label: the owner named a green "Submit"; v1's button read "Into the bowl".
 
 Still open from v1:
@@ -254,14 +253,14 @@ v1 build choices that still stand, each marked above: BK-21, BK-23, BK-24, BK-36
 
 ## 15. Data and storage
 - BK-90: The stall's state is the level, the climb and fall counts, the hint miss count, the ★★ run, the stars, whether level 4 was ever reached, the last visit's calendar day, the slate's lines, the teaching flags, whether the player has had the first round ever (BK-25) and a first visit (BK-62), which levels' fixed first rounds have been played (BK-27), the last round (BK-23) and the day's pending first-three-rounds check (BK-85a). A half-built board is not stored **(proposal)**.
-- BK-91: That state, and the sound setting, are stored on the device (ADR 0004) under the platform's naming rule, with a version number. An unreadable or unknown version starts fresh rather than failing, and the unreadable text is first kept under a backup key, so a newer build's state is never silently lost (**build choice**). v2 reads v1's state; a v1 player has already had the first round ever **(proposal)**. Export (ADR 0004) waits for M6.
+- BK-91: That state, and the sound setting, are stored on the device (ADR 0004) under the platform's naming rule, with a version number. An unreadable or unknown version starts fresh rather than failing, and the unreadable text is first kept under a backup key, so a newer build's state is never silently lost (**build choice**). v2 reads v1's state **(proposal)**: level, stars, slate and v1's teaching flags carry over; no fixed round counts as played, so the next round is the fixed round of the player's current level (the story round, BK-25, at level 1); the board and `+` lessons (BK-62) and the ghost card (BK-130) are still due, and the board lesson is shown on the player's first v2 round at any level. Export (ADR 0004) waits for M6.
 - BK-92: The harness's Stall screen for the Bakery has builder controls (harness H-25): start at level 1 to 5, and start over (clears the stall's state, after a second tap to confirm). The screen shows the star meter; it shows the challenge level only in the line confirming a builder control just used, never by default (D §6: level names are internal).
 
 ## 16. Tests
 Every rule above with an id has a test that fails if it is broken. At least:
 - Every pool round: the exact count matches the table, R-01, R-05, and neither the slot limit nor the jug limit is below the exact count.
 - Every level-1 bench (BK-26): exactly one way to fill the shape makes the amount, mixed fillings included.
-- Every level's first round is BK-27's fixed round the first time the level is reached, and random rounds after it; the fixed rounds have a one-measure answer (BK-46).
+- Every level's first round is BK-27's fixed round the first time the level is reached, and random rounds after it; a fixed round left before Submit comes back; the fixed rounds have a one-measure answer (BK-46); v1 state (BK-91) and the builder's start level (BK-140) lead to the right fixed round.
 - The board rules the Bakery uses (EQ-02 to EQ-09, EQ-13, EQ-18) on its own boards, including undo of a `+` whose slot holds a card, the slot limit, the jug limit, the rollback of a refused `+`, and a board where the given slot can't be filled until a card is undone.
 - BK-40 on single and mixed boards; bands at every edge (r = 3/4, 1, 5/4, just either side), with exact fractions.
 - The scene's playback (BK-41) gets one scoop per scalar card, in board order.

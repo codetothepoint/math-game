@@ -41,6 +41,8 @@ Status: **v1** — Dec 19, 2026; the equation board terms added Dec 22. One cano
 | **Decision** | The one choice per job that is the math | | |
 | **Notation** | The real-world way the math is written (3/4 on a recipe card, ° on a protractor), shown on an object in the scene | | |
 | **Round** | One job, from the ask to the result in the world | try, turn | "item", "level" (older specs) |
+| **Fixed round** | A round set in advance, not generated: the first round of each challenge level, and any others a stall fixes to teach (`specs/towns-and-stalls.md` TS-29) | | |
+| **Teaching round** | A fixed round that gives the decision away to teach; it counts toward no level, star or threshold (TS-29) | | |
 | **Result** | What the player's decision does in the world (the bread rises or falls flat) | outcome | "score", "wrong" |
 | **Challenge level** | How hard the stall's current rounds are. Rises over time (`specs/towns-and-stalls.md` TS-12) | | "band" (older specs), "difficulty" in player copy |
 
