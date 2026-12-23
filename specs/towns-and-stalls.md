@@ -65,11 +65,11 @@ Every stall runs the same loop. The player controls its length.
 - TS-10: One decision per job, and that decision is the math. If the player could do the job without the math, the stall is wrong.
 
 ## 6. Rounds
-- TS-11: Each round is generated at random within the stall's current challenge level.
+- TS-11: Each round is generated at random within the stall's current challenge level, except the fixed rounds of TS-29.
 - TS-12: The challenge rises the longer the player stays and the better they do. How each stall measures "better" and how fast it climbs is that stall's design.
 - TS-13: Rounds never run out.
-- TS-29: **The first round of each challenge level is fixed** (owner, Dec 22, 2026): "The first round should always demonstrate the mechanics of the level. Subsequent rounds can (should) add complexity. We also want rounds to be generating randomly. But! The first round should be fixed. Any additional fixed rounds are acceptable if additional instruction is needed." The first time a player reaches a challenge level, its first round is one fixed round that shows that level's mechanics; the rounds after it are generated at random (TS-11) and add complexity. A stall may fix a few more rounds where a level needs more instruction. Each stall lists its fixed rounds.
-- TS-30: **A round never needs a later world's skill** (owner, Dec 22, 2026): "I mean, it's not 'wrong'. But let's make sure the problems are all solvable using common denominators. Only at the 5-grade level would uncommon denominators be required to solve the problems." Every round can be solved with the skills of its own world and earlier. A player who uses a later skill to get there (adding unlike fractions in World 4) is not wrong; the world shows what their answer did as usual.
+- TS-29: **Fixed first rounds.** The first time a player reaches a challenge level, its first round is a fixed round that shows that level's mechanics; the rounds after it are random (TS-11) and add complexity. A stall may fix a few more rounds where a level needs more instruction, and lists its fixed rounds. (Owner, Dec 22, 2026.)
+- TS-30: **No later skill needed.** Every round can be solved with the skills of its own world and earlier worlds. A player who reaches the answer with a later skill (adding unlike fractions in World 4) is not wrong, and the world shows what their answer did as usual. (Owner, Dec 22, 2026.)
 
 ## 7. Proficiency and stars
 - TS-14: Each stall sets its own **proficiency threshold** for opening the roads that start from it. Examples: a number of rounds right in a row, a number of rounds done within a time window, or something else that suits the game.
