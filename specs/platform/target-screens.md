@@ -1,5 +1,7 @@
 # Target screens
 
+> **Under review in part (Dec 22, 2026).** The tray widths here ("the widest one-row Bakery tray is 784 dp") describe Bakery build v1. Build v2 replaces the tray with the equation board (`specs/equation-building.md` EQ-22 to EQ-24, `specs/stalls/w04-bakery.md` BK-76); the window and scale figures stand.
+
 Status: **proposal** — Dec 20, 2026. The devices the scene canvas (`specs/design/canvas.md`) is checked against. The owner's own device is a Pixel 10 Pro Fold. Platform detail lives here so the design specs stay platform-neutral (constitution §11).
 
 ## Devices

@@ -55,7 +55,7 @@ From `specs/equation-building.md` (Dec 22, 2026).
 | **Operator card** | A card such as `+` that extends the equation where it snaps, adding new slots | | |
 | **Slot** | An open place in the equation, shown as a blank | blank | "box", "gap" |
 | **Snap point** | A place on a card or slot where an operator card can attach; shown only while one is dragged near | | |
-| **Pile** | A stack of one card, taken from a tool really in the scene | | "deck", "hand" |
+| **Pile** | A stack of one card. A scalar pile is a tool really in the scene; an operator pile is part of the board | | "deck", "hand" |
 | **Given** | Part of the equation the round puts on the board, which the player can't move | | |
 | **Submit** | The green button that sends the equation into the scene | | "check", "grade" |
 | **Template** | A saved equation or part of one, kept in the player's notebook and reused as a pile (later) | | |

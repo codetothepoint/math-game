@@ -2,6 +2,8 @@
 
 > **On hold in part (Dec 19, 2026, ADR 0007).** The identity (Canyon Camp, regions, site icons) and the level frame were written for the site-and-engine design. Tier tokens and copy rules (§3) may still be reused. World 4's working name is now River Valley (`specs/worlds/world-04.yaml`), also a placeholder. Dec 19 (ADR 0008): each world-4 town gets its own look (`specs/art-direction.md`), so the tier-wide feel (§1), the tier's map style (§5) and Canyon Camp's one-look-with-regions model (§6) are on hold until `specs/art-direction.md` §4 is settled.
 
+> **Under review in part (Dec 22, 2026).** §3.6's "Numbers are always read aloud on tap, in the same voice" and §3.7's "Read-aloud on every target and readout; captions for the crew's spoken lines": after playing the Bakery the owner asked for printed text in place of the phone's voice ("The fake voice has to go"). The proposal is words shown on hold (`specs/equation-building.md` EQ-25) and the keeper's lines as printed text (`specs/stalls/w04-bakery.md` BK-63). Whether recorded voice comes back later is open.
+
 Status: **v1** — the look, feel, sound, and voice shared by worlds 3, 4, and 5, plus the full identity of world 4 for the vertical slice. Platform-neutral: tokens and rules, no component names. See ADR 0003 for how identities and themes relate.
 
 ## 1. Who it is for and what it should feel like
