@@ -68,7 +68,7 @@ Every stall runs the same loop. The player controls its length.
 - TS-11: Each round is generated at random within the stall's current challenge level, except the fixed rounds of TS-29.
 - TS-12: The challenge rises the longer the player stays and the better they do. How each stall measures "better" and how fast it climbs is that stall's design.
 - TS-13: Rounds never run out.
-- TS-29: **Fixed first rounds.** The first time a player reaches a challenge level, its first round is a fixed round that shows that level's mechanics; the rounds after it are random (TS-11) and add complexity. A stall may fix a few more rounds where a level needs more instruction, and lists its fixed rounds. (Owner, Dec 22, 2026.)
+- TS-29: **Fixed first rounds.** The first time a player reaches a challenge level, its first round is a fixed round that shows that level's mechanics; the rounds after it are random (TS-11), and the challenge rises from there as TS-12 says. A stall may fix a few more rounds where a level needs more instruction, and lists its fixed rounds. A fixed round may give the decision away to teach (an exception to TS-10); such a **teaching round** counts toward no level, star or threshold. (Owner, Dec 22, 2026.)
 - TS-30: **No later skill needed.** Every round can be solved with the skills of its own world and earlier worlds. A player who reaches the answer with a later skill (adding unlike fractions in World 4) is not wrong, and the world shows what their answer did as usual. (Owner, Dec 22, 2026.)
 
 ## 7. Proficiency and stars

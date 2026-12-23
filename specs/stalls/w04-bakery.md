@@ -9,7 +9,7 @@ Sources:
 - `specs/design/canvas.md` (CV-nn) is the source for how the scene fits each screen; its tray (CV-05, CV-06) is replaced by the board (EQ-22, §10).
 - `specs/design/world-04/hearthbake/bakery-art.md` lists the art. The look is under review (`specs/art-direction.md` AD-09).
 
-Marks: **(owner, Dec 22)** is the owner's decision; **(proposal)** is new in v2 and his to accept, change or drop; **(build choice)** is a v1 choice that still stands. The owner's decisions are gathered in §0; every proposal and build choice is listed in §14.
+Marks: **(owner, Dec 22)** is the owner's decision; **(proposal)** is new in v2 and his to accept, change or drop; **(build choice)** is a v1 choice that still stands. Each rule carries its mark where it stands; §0 sums up the playtest that started v2, and every open proposal and build choice is listed in §14.
 
 ## 0. What changed from v1 (the owner, Dec 22)
 - "The fake voice has to go... If anything, we should just print text to be read." Ada's lines are printed text only; nothing is spoken (§8, §12).
@@ -64,7 +64,7 @@ The slot limits are v1's board slots (D R-03): the level's largest answer plus 2
 | 4 | 6/8 cup with the 1/4, `_ = 6/8` | An old card in eighths, a bigger measure |
 | 5 | 1/2 cup with the 1/3 and the 1/4 | More than one measure on the bench, one that can't make the amount |
 
-  Only the level-1 round gives its answer away, so only it is a teaching round (BK-25); the others count like any round. Whether a level needs more fixed rounds is open (§14).
+  A fixed round counts as played once it is submitted; one left or put away before Submit comes back next time. Only the level-1 round gives its answer away, so only it is a teaching round (BK-25); the others count like any round. Whether a level needs more fixed rounds is open (§14).
 - BK-22: Every round in the pool satisfies D R-01 and R-05; tests check every one (§16).
 - BK-23: Apart from the fixed rounds (BK-25, BK-27), a round is drawn uniformly at random from the current level's pool (a level-5 round: an amount uniformly, then one of its benches uniformly), except that it never repeats the previous round's amount and measure, including the last round of the previous visit, which is stored (**build choice**), (D R-02; at level 5, the same amount and bench). The draw uses an injectable random source so tests are repeatable.
 - BK-24: Batch, by unit (**build choice**, D §4.1 names rolls, biscuits and a cake): flour rounds are "a tray of rolls" or "a pan of biscuits", picked at random; egg rounds are "a cake".
@@ -101,6 +101,7 @@ The slot limits are v1's board slots (D R-03): the level's largest answer plus 2
   - ★★★ eligibility (★★ and level 4 reached) is checked at the start of the visit. A ★★★ revisit drop happens at the first miss among the first three rounds.
   - A slate line is smudged when its value equals the round's amount, whatever the unit.
   - Builder "start at level N" sets the last visit to today (so the level is not dropped on Play), and level 4 or 5 counts as having reached level 4.
+  - Builder "start at level N" also counts the first round ever and the fixed rounds of the levels below N as played, so the first round is level N's fixed round (BK-27).
   - The rack's loaves are drawn at half size so three fit on the 64-wide rack; a proper loaf hops there when Next batch starts the next round.
   - Close-up panels sit between the slate and the oven ledge (world x 282 to 362), over part of Ada.
   - Job lines open "A tray of rolls next." (D §4.1 writes "Tray of rolls next.").
@@ -186,7 +187,7 @@ Every line is printed text. Nothing is spoken **(owner, Dec 22)**.
 | Cooling rack (64 × 32) | 58, 108 | on the window sill, scenery |
 | Chalkboard text area | x 202–277, y 42–94, cut to the view (x 236–277 on the narrowest shapes) | BK-73 |
 
-- BK-76: **The board** **(proposal)**, screen space along the bottom (EQ-22 to EQ-24): the piles at its left end, side by side, then the equation; Submit at the board's right end on two-row windows and in the top right corner on one-row windows (CV-06, CV-12). Each scalar pile is a short stack of its card with the measure's small picture on the top card (the brass scoop, a tin cup, an egg); the `+` pile is plain. On the folded phone (one row, 88 dp, as v1's tray) the board never grows: level 1's shapes (at most 4 slots, 3 `+`, `=`, the amount and 2 piles: about 660 dp) fit its 927 dp; at levels 2, 3 and 5 the largest boards (up to 12 cards and their `+`) don't, and level 4's largest (6 cards) nearly fills it, so a long equation scrolls sideways as EQ-24 and EQ-24a propose, with the amount pinned at the right. On the unfolded phone, level 3's largest boards don't fit two rows either, so its second row scrolls the same way. **Next batch** takes Submit's place once the board is locked (**build choice**, v1's place for it). The scene keeps v1's scale on every target, so the folded phone shows no bars (CV-11). On the other targets the board is two rows (148 dp, as v1's tray) and breaks after a `+`. To be checked in the build against `specs/platform/target-screens.md`.
+- BK-76: **The board** **(proposal)**, screen space along the bottom (EQ-22 to EQ-24): the piles at its left end, side by side, then the equation; Submit at the board's right end on two-row windows and in the top right corner on one-row windows (CV-06, CV-12). Each scalar pile is a short stack of its card with the measure's small picture on the top card (the brass scoop, a tin cup, an egg); the `+` pile is plain. On the folded phone (one row, 88 dp, as v1's tray) the board never grows: level 1's shapes (at most 4 slots, 3 `+`, `=`, the amount and 2 piles: about 660 dp) fit its 927 dp; at levels 2, 3 and 5 the largest boards (up to 12 cards and their `+`) don't, and level 4's largest (6 cards) nearly fills it, so a long equation scrolls sideways as EQ-24 and EQ-24a say, with the amount pinned at the right. On the unfolded phone, level 3's largest boards don't fit two rows either, so its second row scrolls the same way. **Next batch** takes Submit's place once the board is locked (**build choice**, v1's place for it). The scene keeps v1's scale on every target, so the folded phone shows no bars (CV-11). On the other targets the board is two rows (148 dp, as v1's tray) and breaks after a `+`. To be checked in the build against `specs/platform/target-screens.md`.
 - BK-77: The speech bubble sits where v1's captions did (§18, v1 BK-76: left of the core where that part of the window is at least 240 dp wide, otherwise top right, no further left than Ada's right edge, world x 352, and no lower than the oven mouth's top, world y 78). It never covers the board, Ada, the result, the recipe card or the chalkboard's text area: it is no wider than the space it has beside them, a long line wraps and the bubble grows downward, and where that still doesn't fit the text scrolls inside the bubble **(proposal)**.
 - BK-78: The top-left corner holds, left to right: Menu (H-23, to Home), Leave (to the Bakery's harness screen, BK-79), and the sound control (BK-102). The star meter sits to their right (**build choice**).
 - BK-79: **Leave** plays the shop bell and goes to the Bakery's Stall screen as harness H-24 says. Menu goes to Home (H-10).
@@ -219,7 +220,7 @@ The owner's, not decided here.
 
 New in v2:
 - BK-25: the story round as a teaching round that counts toward nothing.
-- BK-27: which round is fixed at each level, and whether any level needs more than one.
+- BK-27: which round is fixed at each level, and whether any level needs more than one (for example a full shape on the first egg or old-card round).
 - BK-82: ★ on any round but the first round ever.
 - BK-60, BK-62: the new job and teaching lines.
 - BK-63, BK-77: the speech bubble, its pace and its place.
@@ -237,7 +238,6 @@ New in v2:
 - §3: level 1 as a full shape and levels 2 to 5 starting from one slot (the owner liked it, Dec 22; this file's exact boards are the proposal).
 - BK-26: on the 1/4-cup round every other size is bigger than the whole amount, so its second pile is an easy decision; no size fits that round better.
 - BK-76 and EQ-24: the folded phone's long equations, settled in the build (scrolling is the owner's lean; two rows would make the scene a fifth smaller and put bars at its sides unless the plate is made wider, CV-01).
-- Whether the full shape is also used for the first few rounds of each new kind of round (eggs, old cards), not only at level 1.
 - The label: the owner named a green "Submit"; v1's button read "Into the bowl".
 
 Still open from v1:
@@ -253,14 +253,14 @@ v1 build choices that still stand, each marked above: BK-21, BK-23, BK-24, BK-36
 
 ## 15. Data and storage
 - BK-90: The stall's state is the level, the climb and fall counts, the hint miss count, the ★★ run, the stars, whether level 4 was ever reached, the last visit's calendar day, the slate's lines, the teaching flags, whether the player has had the first round ever (BK-25) and a first visit (BK-62), which levels' fixed first rounds have been played (BK-27), the last round (BK-23) and the day's pending first-three-rounds check (BK-85a). A half-built board is not stored **(proposal)**.
-- BK-91: That state, and the sound setting, are stored on the device (ADR 0004) under the platform's naming rule, with a version number. An unreadable or unknown version starts fresh rather than failing, and the unreadable text is first kept under a backup key, so a newer build's state is never silently lost (**build choice**). v2 reads v1's state; a v1 player has already had the first round ever **(proposal)**. Export (ADR 0004) waits for M6.
+- BK-91: That state, and the sound setting, are stored on the device (ADR 0004) under the platform's naming rule, with a version number. An unreadable or unknown version starts fresh rather than failing, and the unreadable text is first kept under a backup key, so a newer build's state is never silently lost (**build choice**). v2 reads v1's state **(proposal)**: level, stars, slate and v1's teaching flags carry over; no fixed round counts as played, so the next round is the fixed round of the player's current level (the story round, BK-25, at level 1); the board and `+` lessons (BK-62) and the ghost card (BK-130) are still due, and the board lesson is shown on the player's first v2 round at any level. Export (ADR 0004) waits for M6.
 - BK-92: The harness's Stall screen for the Bakery has builder controls (harness H-25): start at level 1 to 5, and start over (clears the stall's state, after a second tap to confirm). The screen shows the star meter; it shows the challenge level only in the line confirming a builder control just used, never by default (D §6: level names are internal).
 
 ## 16. Tests
 Every rule above with an id has a test that fails if it is broken. At least:
 - Every pool round: the exact count matches the table, R-01, R-05, and neither the slot limit nor the jug limit is below the exact count.
 - Every level-1 bench (BK-26): exactly one way to fill the shape makes the amount, mixed fillings included.
-- Every level's first round is BK-27's fixed round the first time the level is reached, and random rounds after it; the fixed rounds have a one-measure answer (BK-46).
+- Every level's first round is BK-27's fixed round the first time the level is reached, and random rounds after it; a fixed round left before Submit comes back; the fixed rounds have a one-measure answer (BK-46); v1 state (BK-91) and the builder's start level (BK-140) lead to the right fixed round.
 - The board rules the Bakery uses (EQ-02 to EQ-09, EQ-13, EQ-18) on its own boards, including undo of a `+` whose slot holds a card, the slot limit, the jug limit, the rollback of a refused `+`, and a board where the given slot can't be filled until a card is undone.
 - BK-40 on single and mixed boards; bands at every edge (r = 3/4, 1, 5/4, just either side), with exact fractions.
 - The scene's playback (BK-41) gets one scoop per scalar card, in board order.
