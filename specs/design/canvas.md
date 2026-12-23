@@ -1,5 +1,7 @@
 # Canvas: one scene for every screen shape
 
+> **Under review in parts (Dec 22, 2026).** For stalls that answer on the equation board (`specs/equation-building.md` EQ-22), the board takes the tray's place: CV-05's tray of objects and CV-06's tray widths are replaced by the board along the bottom, and captions become the keeper's speech bubble (`specs/stalls/w04-bakery.md` BK-77). CV-06's row rule (one row under 480 dp tall) and CV-12's corner for the commit button still apply to the board; a board too long for one row scrolls instead of growing (EQ-24). The plate, core, stage and scaling rules stand.
+
 Status: **proposal** — Dec 20, 2026 (owner's ask, Dec 20: "The scene should be designed for a tablet and should easily scale properly to my pixel 10 fold"). Applies to every stall scene. Platform-neutral: art sizes are in **world pixels** (the art's own pixel grid) and interface sizes in **dp** (density-independent units; in the web build, CSS pixels). The target devices and worked numbers are in `specs/platform/target-screens.md`.
 
 ## 1. Shapes it has to fit

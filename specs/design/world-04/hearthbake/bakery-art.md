@@ -1,5 +1,7 @@
 # Bakery art brief, rounds 1 to 3 (Retro Diffusion)
 
+> **Look under review (Dec 22, 2026).** After playing build v1 the owner finds this painted look "teetering on the uncanny valley" and wants something "more cartoonish and cute" (`specs/art-direction.md` AD-09). The tray pieces (round 3) are no longer used (`specs/stalls/w04-bakery.md` v2). No new art until the owner chooses a direction.
+
 Status: **round 3 done, proposal** — Dec 21, 2026. Owner, Dec 20: "The artwork should appear like hand painted artwork that has been digitized for a modern retro-style mobile app. The draft art was only meant for concepting." Budget: up to $2 (owner). Spent: **$1.85** at list price ($0.30, $0.30 and $1.25 by round), drawn from the Retro Diffusion plan's usage. Canvas rules: `../../canvas.md`. Look and palette: `../look.md`. Stall design: `bakery.md`.
 
 World 4 is assumed to be a river valley around 1900 (`../look.md` §7.1, still the owner's open choice).

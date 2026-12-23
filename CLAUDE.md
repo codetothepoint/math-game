@@ -15,6 +15,8 @@ This repository is spec-driven. `specs/` is the source of truth; code implements
 - `specs/glossary.md` — one canonical word per layer and idea (universe, world, town, stall, round, keeper, road...). Use these in specs, data and code.
 - `specs/art-direction.md` — the look rules: every world and town unique, common themes inside each, no single genre, no magic.
 - `specs/towns-and-stalls.md` — the current structure: the four layers and how the player travels at each (star chart, spaceport and rides, walking, the keeper), roads, the stall loop, stars as a per-stall meter, the rules every stall follows (fun, practical, no flash cards), the first stall (the Bakery).
+- `specs/equation-building.md` — the equation board: how a player answers by building an equation from scalar and operator cards, and how that system grows in later worlds. Stall specs refer to it rather than restate it.
+- `specs/stalls/` — one build spec per stall (the Bakery: `w04-bakery.md`, v2 proposal, with v1's replaced rules kept in its §18 for the live build).
 - `specs/worlds/` — town maps as data; `tools/worlds.py` checks them against the curriculum and writes `generated/worlds.json`. Edit the YAML, never `generated/`.
 - `specs/harness.md` — the build harness (menu, screens, install, offline); `specs/platform/web/` — web specifics; the app is in `web/`.
 - `specs/curriculum/` — the skill graph as data (344 nodes, worlds 1–12). Edit the YAML, never `generated/`.

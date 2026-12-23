@@ -56,8 +56,8 @@ Every stall runs the same loop. The player controls its length.
 
 1. **The challenge.** The player reads or hears the job, maybe from the stall's keeper ("The recipe needs 3/4 cup. The only scoop left is 1/8 cup.").
 2. **The notation.** The stall shows the real-world notation for the skill on an object in the scene (3/4 on the recipe card, the degree sign on the protractor) and teaches it.
-3. **Apply it.** The player does the job using the skill and the notation.
-4. **See the result.** The world shows what their work did: the bread rises or falls flat, the ship docks or runs aground. A miss shows up in the world, never as a red X.
+3. **Apply it.** The player does the job using the skill and the notation. Where the answer is an equation, the player writes it on the equation board (`specs/equation-building.md`; whether every stall uses it is open there, §9).
+4. **See the result.** The world shows what their work did, played out from exactly what the player entered (EQ-19): the bread rises or falls flat, the ship docks or runs aground. A miss shows up in the world, never as a red X.
 5. **More rounds.** As many as the player likes.
 
 - TS-08: Nothing ends a session and nothing blocks leaving. The player can leave a stall at any moment, from any step.
@@ -68,6 +68,8 @@ Every stall runs the same loop. The player controls its length.
 - TS-11: Each round is generated at random within the stall's current challenge level.
 - TS-12: The challenge rises the longer the player stays and the better they do. How each stall measures "better" and how fast it climbs is that stall's design.
 - TS-13: Rounds never run out.
+- TS-29: **The first round of each challenge level is fixed** (owner, Dec 22, 2026): "The first round should always demonstrate the mechanics of the level. Subsequent rounds can (should) add complexity. We also want rounds to be generating randomly. But! The first round should be fixed. Any additional fixed rounds are acceptable if additional instruction is needed." The first time a player reaches a challenge level, its first round is one fixed round that shows that level's mechanics; the rounds after it are generated at random (TS-11) and add complexity. A stall may fix a few more rounds where a level needs more instruction. Each stall lists its fixed rounds.
+- TS-30: **A round never needs a later world's skill** (owner, Dec 22, 2026): "I mean, it's not 'wrong'. But let's make sure the problems are all solvable using common denominators. Only at the 5-grade level would uncommon denominators be required to solve the problems." Every round can be solved with the skills of its own world and earlier. A player who uses a later skill to get there (adding unlike fractions in World 4) is not wrong; the world shows what their answer did as usual.
 
 ## 7. Proficiency and stars
 - TS-14: Each stall sets its own **proficiency threshold** for opening the roads that start from it. Examples: a number of rounds right in a row, a number of rounds done within a time window, or something else that suits the game.
