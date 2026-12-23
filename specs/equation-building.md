@@ -37,8 +37,8 @@ So the player's answer is not a count of taps on objects. It is an equation, wri
 - EQ-04: **Snap points of `+`** **(proposal)**: every scalar card and slot on the built side has two, one on each side; operator cards have none. Dropping `+` on the right one turns `a` into `a + _`; on the left one, `_ + a`. A run of additions is one sum, so `a + b` with `+` on b's right becomes `a + b + _`, never a sum inside a sum (only grouping, §8.1, makes a sub-expression).
 - EQ-05: **Only the right kind fits** **(proposal)**: a scalar dropped anywhere but an open slot, or an operator dropped anywhere but a snap point, slides back to its pile. Nothing is said or marked; the slide is the answer. An operator never attaches to the given side.
 - EQ-06: **Magnetic drop** **(proposal)**: a card let go within one card's width of a slot or snap point it fits goes to the nearest one. This keeps drops easy on a phone without zooming (§8.3).
-- EQ-07: **Undo** **(proposal)**: dragging a placed scalar card off the board (back to its pile, or anywhere outside the board) takes it out and leaves its slot open. Dragging a placed operator card off takes it out together with the slot it added; a card in that slot goes back to its pile. Tapping a placed card does the same as dragging it off (so undo works with taps alone, EQ-08). Given cards and given slots stay put.
-- EQ-08: **Taps alone** **(proposal)**: every move also works without dragging, for players who find a drag hard on a small screen. Tapping a pile picks up its card (shown lifted, and the open slots or snap points it fits show); tapping a slot or snap point then puts it there. Tapping the pile again, or anywhere else, puts it down. Undo by tap is in EQ-07.
+- EQ-07: **Undo** **(proposal)**: dragging a placed scalar card off the board (back to its pile, or anywhere outside the board) takes it out and leaves its slot open. Dragging a placed operator card off takes it out together with the slot it added (§7); a card in that slot goes back to its pile. With taps alone: tapping a placed card lifts it (shown raised), and tapping its pile or anywhere off the board then sends it back; tapping it again puts it down where it was. A single tap never removes anything. Given cards and given slots stay put.
+- EQ-08: **Taps alone** **(proposal)**: every move also works without dragging, for players who find a drag hard on a small screen. Tapping a pile picks up its card (shown lifted). While a card is lifted, the board shows only where it can go: open slots for a scalar; for an operator, the cards slide apart and each snap point shows as its own 48 dp target in the gap (tier-adventure §3.3), so no target overlaps a card. Tapping one puts the card there; tapping the pile again, or anywhere else, puts it down. While a card is lifted, placed cards can't be tapped. A press held long enough to show a card's name (EQ-25) and let go is not a tap.
 - EQ-09: **Limits** **(proposal)**: a stall sets how many scalar slots its board can hold at each challenge level and any limit from its world (the Bakery's jug). A drop past a limit slides back; the stall may give a line for it. The limit is never shown in advance.
 
 ### 3.2 Piles
@@ -55,7 +55,7 @@ So the player's answer is not a count of taps on objects. It is an equation, wri
 - EQ-16: The steps, from most given to least **(proposal)**; a stall uses the ones that fit its skill:
   1. **Full shape:** every slot and operator is given; the player fills the slots (Bakery level 1: `_ + _ = 1/4`).
   2. **One slot:** the given side and one open slot (`_ = 1/4`); the player fills it and extends it with operator cards. A one-term answer is that slot filled.
-  3. **Both sides built:** nothing given; the player writes the whole equation (a later world's job, such as writing the formula itself).
+  3. **Both sides built:** the board starts as `_ = _` and the player writes the whole equation (a later world's job, such as writing the formula itself).
 - EQ-17: When a board's shape gives away the decision (a full shape with one pile shows the count in its slots), the round must still carry the decision somewhere else, such as which pile, or it is a teaching round only (TS-10). Each stall says which **(proposal)**.
 
 ## 5. Submit
@@ -68,7 +68,8 @@ So the player's answer is not a count of taps on objects. It is an equation, wri
 What the first stalls need. The later layout is in §8.
 - EQ-22: The board replaces the stall tray in screen space (`specs/design/canvas.md` CV-05, CV-06, which named a tray of objects): the board along the bottom of the window, the piles at its left end, the equation after them. The board keeps CV-06's height rule: one row of cards on windows under 480 dp tall (the folded phone), two rows otherwise; and CV-12's corner: on one-row windows Submit sits in the top right corner, otherwise at the board's right end **(proposal)**.
 - EQ-23: Card sizes **(proposal)**: every card, slot, operator and the `=` is 56 × 56 dp (tier-adventure §3.3, CV-05's 56 dp for pieces the player moves), 4 dp apart. Fractions are stacked (numerator over a bar over denominator), at least 14 dp type (tier-adventure §3.2).
-- EQ-24: **Long equations** **(proposal)**. The equation reads left to right. On two-row windows it breaks after an operator onto the second row where one row doesn't fit, as written math does. On one-row windows the board never grows (it would shrink the scene and put bars at its sides, CV-09 to CV-11): an equation longer than the row scrolls sideways under the player's finger, the given side stays pinned at the row's right end, the piles at its left, and the newest card the player placed is always scrolled into view. The board never changes height mid-round.
+- EQ-24: **Long equations** **(proposal)**. The equation reads left to right. On two-row windows it breaks after an operator onto the second row where one row doesn't fit, as written math does; the piles sit at the left of the first row. Where the board's rows can't hold the equation (one row on the folded phone; two rows in the longest cases), the last row scrolls sideways, with the given side pinned at its right end and the piles at the left of the first row. The board never grows (it would shrink the scene and put bars at its sides, CV-09 to CV-11) and never changes height mid-round.
+- EQ-24a: **Scrolling and dragging** **(proposal)**. On a scrolling row: a quick sideways swipe scrolls it; a placed card lifts only on a press held still for about 150 ms or a drag that starts mostly upward (cards come off toward the scene). A tap while the row is still moving stops it and does nothing else. While a card is dragged near either end of the row, the row scrolls that way. After the player scrolls back to look, the row stays where they left it until they place a card, which scrolls it into view. The row shows that there is more to either side (a soft fade at the cut edge), never how much.
 - EQ-25: Holding a card for half a second shows its name in words above it ("one eighth") **(proposal)**: reading support as text, in place of read-aloud. The owner asked for printed text in place of the phone's voice (Dec 22: "The fake voice has to go. That is no good. If anything, we should just print text to be read."); tier-adventure §3.6 and §3.7's read-aloud rules are under review for it (their banner).
 
 ## 7. Data
@@ -76,7 +77,7 @@ What the first stalls need. The later layout is in §8.
 - `Equation { left: Node, right: Node }`, with each side marked given or built.
 - Every element has an `id` and an `origin`: `given` (put there by the round) or `placed` (by the player).
 - `Node` is one of: `Slot { id, origin }`; `Scalar { id, origin, value: exact fraction (later: variable name), label, pile: id }`; `Op { id, kind, terms }`.
-- A `sum` keeps its terms in order, each as `{ node, joiner }`, where `joiner` is the operator card in front of it (none for the first term): `OperatorCard { id, kind: '+', origin }`. A term belongs to the operator card that added it, so removing that card removes exactly its term (EQ-07), and given and placed `+` mix freely in one sum.
+- A `sum` keeps its parts in order: nodes with an operator card between each pair, `OperatorCard { id, kind: '+', origin, adds: slotId }`. A placed operator card records the slot it added (`adds`), whichever side it snapped on: a's right snap gives `a + _` and a's left snap `_ + a`, the new `+` always between `a` and the new slot. Removing that card removes it and exactly that slot (EQ-07). A given operator card has no `adds`. Given and placed `+` mix freely in one sum.
 - Later kinds (§8) each declare their snap points and their terms or parts the same way.
 - A stall reads the tree on Submit (EQ-19). Evaluation is exact (EQ-20). The tree is what a template saves (§8.2).
 
@@ -89,15 +90,15 @@ Each world opens new operator cards, each with its own snap points **(proposal)*
 | Operator | Snap points on an element `a` | Makes |
 |----------|-------------------------------|-------|
 | `+`, `−` | left, right | `_ + a`, `a + _`, `a − _` |
-| Negation `−` | left | `−a` |
+| Negation `−` | left | `−a` (its own card, drawn raised and short, so it is never mistaken for the binary `−`) |
 | `×` | left, right | `_ × a`, `a × _` (repeated addition grows into this: `6 × 1/8`). The textbook layout (§8.3) may show a product of a number and a variable written together, `4ac`, as textbooks do; the card is still `×` |
 | Fraction bar | above, below | `_ / a`, `a / _` (the player builds a fraction from two scalars) |
 | Grouping `( )` | around | `(a)`, so an operator can apply to a whole sub-expression |
 | Power | top right | `a^_` |
 | Root | around | `√a` |
-| `±` | left, right | `± a`, `a ± _` |
+| `±` | left, right | `± a` (sign, its own card like negation), `a ± _` (binary) |
 
-Variables (`x`, `a`, `b`, `c`) arrive as scalar cards, and later boards have both sides built (EQ-16, step 3).
+Each operator card has one meaning; where one symbol has two uses (`−`, `±`) they are two cards. A sum placed inside a product is grouped, and the textbook layout (§8.3) always prints its parentheses: `a × (b + _)`, never `a × b + _`. Variables (`x`, `a`, `b`, `c`) arrive as scalar cards, and later boards have both sides built (EQ-16, step 3).
 
 ### 8.2 Templates and the notebook
 The owner likes "building a 'template' or an 'equation' then reusing the template later in the game" (Dec 22). **(proposal)** A player can save an equation or part of one they built as a template in a notebook they carry between stalls. A saved template comes back later as a card pile of its own (a formula with open slots, such as `a × _`). The tree (§7) is what is saved.
@@ -110,7 +111,7 @@ The owner likes "building a 'template' or an 'equation' then reusing the templat
 - **(proposal)** A side workbench where the player builds a piece on its own, then drags it into the equation as one chip.
 
 ### 8.4 How far it has to reach
-The system should be able to express something like the quadratic formula, `x = (−b ± √(b² − 4ac)) / 2a` (usually Algebra 1, around 9th grade): a fraction bar over a `±` of `−b` and a root over a difference of a power and a product, about four operators deep: the fraction bar over `−b ± √(…)` and `2 × a`; the root over `b^2 − 4 × a × c`. It is not designed here (owner, Dec 22: "I don't want to solve for building the quadratic equation right now"). The check is that every part of it is one of the operators in §8.1 placed by EQ-03.
+The system should be able to express something like the quadratic formula, `x = (−b ± √(b² − 4ac)) / 2a` (usually Algebra 1, around 9th grade): a fraction bar over a `±` of `−b` and a root over a difference of a power and a product, about five operators deep: the fraction bar over `−b ± √(…)` and `2 × a`; the root over `b^2 − 4 × a × c`. Because snap points sit on scalars and slots only (EQ-04), it is built slot first: an operator goes on, then its slots are filled. It is not designed here (owner, Dec 22: "I don't want to solve for building the quadratic equation right now"). The check is that every part of it is one of the operators in §8.1 placed by EQ-03.
 
 ## 9. Open questions
 - Whether every stall answers on the board, or only stalls whose answer is an equation (a protractor stall might still turn an arm).

@@ -48,7 +48,7 @@ web/
 - A stall lives in `src/stalls/<id>/` and is one registry entry. Its pure logic (rounds, results, levels, meter, copy) has no DOM and is unit-tested on its own, so it can be ported line for line.
 - The scene is one `<canvas>` sized to the window in device pixels, drawn as `specs/design/canvas.md` §4 says (CV-13: the visible part of the plate enlarged by whole numbers with nearest neighbour, then smoothly reduced). The tray, controls, captions and anything read aloud are DOM elements over it, placed in CSS pixels (= dp).
 - Art is copied from `specs/design/…/art/` into `src/stalls/<id>/art/` and imported, so it is hashed and precached like any asset (only PNG and SVG ship).
-- Sound is synthesised with Web Audio until recorded sound exists; speech uses the browser's `speechSynthesis` where present. Both start only after the first tap (browsers require it) and are skipped silently where missing.
+- Sound is synthesised with Web Audio until recorded sound exists; speech uses the browser's `speechSynthesis` where present. (Bakery build v1. Build v2, a proposal, drops speech and captions for printed speech bubbles and replaces the tray with the equation board: `specs/stalls/w04-bakery.md` §8, §10; `specs/equation-building.md`.) Both start only after the first tap (browsers require it) and are skipped silently where missing.
 - Reduce motion: `prefers-reduced-motion: reduce`.
 - The content security policy allows only the app's own files: styles are set through element `style` properties in code, never `style` attributes in markup.
 

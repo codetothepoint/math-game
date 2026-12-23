@@ -9,7 +9,7 @@ Sources:
 - `specs/design/canvas.md` (CV-nn) is the source for how the scene fits each screen; its tray (CV-05, CV-06) is replaced by the board (EQ-22, §10).
 - `specs/design/world-04/hearthbake/bakery-art.md` lists the art. The look is under review (`specs/art-direction.md` AD-09).
 
-Marks: **(owner, Dec 22)** is the owner's decision; **(proposal)** is new in v2 and his to accept, change or drop; **(build choice)** is a v1 choice that still stands. All three are listed in §14.
+Marks: **(owner, Dec 22)** is the owner's decision; **(proposal)** is new in v2 and his to accept, change or drop; **(build choice)** is a v1 choice that still stands. The owner's decisions are gathered in §0; every proposal and build choice is listed in §14.
 
 ## 0. What changed from v1 (the owner, Dec 22)
 - "The fake voice has to go... If anything, we should just print text to be read." Ada's lines are printed text only; nothing is spoken (§8, §12).
@@ -28,7 +28,7 @@ Marks: **(owner, Dec 22)** is the owner's decision; **(proposal)** is new in v2 
 
 ## 2. Measures and amounts
 - BK-10: Every amount and measure is an exact fraction of its unit (a cup, or a dozen eggs). No floating point anywhere in a decision or a result (EQ-20).
-- BK-11: The flour measures are the 1/2 cup, 1/3 cup and 1/4 cup (tin cups) and the 1/8 scoop (brass). Eggs are single eggs, each 1/12 of a dozen; an egg's card reads **1/12**.
+- BK-11: The flour measures are the 1/2 cup, 1/3 cup and 1/4 cup (tin cups) and the 1/8 scoop (brass). Eggs are single eggs, each 1/12 of a dozen; an egg's card reads **1/12** **(proposal)**.
 - BK-12: The 2-cup jug holds 4 of the 1/2, 6 of the 1/3, 8 of the 1/4 and 16 of the 1/8; the egg tray holds 12 eggs (D R-03).
 
 ## 3. The round pool and each level's board
@@ -36,7 +36,7 @@ The pool of rounds is v1's (D §6). What v2 changes is what arrives on the board
 
 | Level | Rounds (amount with measure → exact count) | Board arrives as (EQ-16) | Piles on the bench | Slot limit |
 |-------|---------------------------------------------|------|------|------|
-| 1 | 1 cup with 1/2 → 2 · 1 cup with 1/4 → 4 · 1/2 cup with 1/4 → 2 · 1/4 cup with 1/8 → 2 | **Full shape**: as many slots as the exact count, joined by given `+`, then `= amount` (`_ + _ = 1/4`) | The measure and one that doesn't fit (BK-26) | (the shape) |
+| 1 | 1 cup with 1/2 → 2 · 1 cup with 1/4 → 4 · 1/2 cup with 1/4 → 2 · 1/4 cup with 1/8 → 2 | **Full shape** **(proposal; the owner, Dec 22: "Okay. Yeah, I like this.")**: as many slots as the exact count, joined by given `+`, then `= amount` (`_ + _ = 1/4`) | The measure and one that doesn't fit (BK-26) | (the shape) |
 | 2 | 1/2 cup with 1/8 → 4 · 3/4 cup with 1/8 → 6 · 1 cup with 1/8 → 8 | **One slot**: `_ = amount` | 1/8, `+` | 10 |
 | 3 | eggs: 1/4 dozen → 3 · 1/2 dozen → 6 · 2/3 dozen → 8 · 3/4 dozen → 9 · 5/6 dozen → 10 | **One slot** | 1/12 (eggs), `+` | 12 |
 | 4 | old cards: 6/8 cup with 1/4 → 3 · 4/8 cup with 1/4 → 2 · 4/8 cup with 1/2 → 1 · 8/8 cup with 1/4 → 4 | **One slot** | the measure, `+` | 6 |
@@ -73,13 +73,27 @@ The slot limits are v1's board slots (D R-03): the level's largest answer plus 2
 1. **Job.** Ada gives the job in a speech bubble (BK-60, BK-63). The recipe card in the scene shows the amount as a stacked fraction with its unit. Teaching lines (BK-62) come first where due. The board shows the level's shape (§3) and the bench shows the round's piles.
 2. **Build.** The player builds the equation on the board as EQ-02 to EQ-09 say.
    - BK-120: Scalar cards fill slots. At levels 2 to 5 the player extends the built side with `+` cards (EQ-03, EQ-04) **(owner, Dec 22: the player drags a `+` card, which adds an empty slot)**. Level 1 has no `+` pile; its `+` are given (EQ-12).
-   - BK-121: **Slot limit** (EQ-09): a `+` dropped when the built side already has the level's slot limit (§3) slides back silently.
-   - BK-122: **Jug limit** (EQ-09): a flour card dropped that would bring the built side's total over 2 cups slides back, and Ada says "That's all the jug holds." If the slot it was meant for was added by a placed `+`, that `+` and its slot slide back with it, so the board is never left with an open slot that can't be filled. The egg limit is the slot limit (12, the egg tray).
+   - BK-121: **Slot limit** (EQ-09): a `+` dropped when the built side already has the level's slot limit (§3) slides back, silently except at level 3 (BK-122).
+   - BK-122: **Jug limit** (EQ-09): a flour card dropped that would bring the built side's total over 2 cups slides back, and Ada says "That's all the jug holds. Take a scoop off to make room." If the slot it was meant for was added by a placed `+`, that `+` and its slot slide back with it **(proposal)**. The player makes room by undoing a card (EQ-07). The egg limit is the slot limit (12, the egg tray): at level 3 a `+` past it slides back and Ada says "That's all the tray holds." (v1's line); at other levels a `+` past the slot limit slides back silently (BK-121).
    - BK-34: The board follows EQ-13: no running total and no mark of whether the equation is true. The bowl and the sack carry no marks (D R-04).
 3. **Submit.** EQ-18: the green **Submit** is live once the board has no open slot. Pressing it locks the board.
 4. **Result.** BK-40 to BK-46.
 5. **Why.** BK-50 to BK-53.
 6. **Next.** BK-36: After the why step, a **Next batch** control starts the next round (**build choice**: the design does not say what moves the player on; a tap keeps the pace the player's own). Leave is live through every step (TS-08).
+
+- BK-140: **Kept from v1's build readings** (each a **build choice**, so they outlive §18):
+  - The hint's jug (BK-87) shows the marks and the recipe's line only; nothing stacks in it during the build (EQ-13). The cards stack in the why step.
+  - Several opening lines on one round go in this order: back-from-next-door, the board, eggs, the old card, the card's fraction, the `+` card, then each new measure. At levels 1 and 5, every untaught measure on the bench is taught when the round opens.
+  - A round's result is saved the moment Submit is pressed, so leaving mid-bake keeps it.
+  - Returning to the app on a later day with a board half built (not submitted) puts that round away and starts the new visit's first round; a bake or why step under way plays out.
+  - D §7's two proper lines: one is picked at random each time.
+  - ★★★ eligibility (★★ and level 4 reached) is checked at the start of the visit. A ★★★ revisit drop happens at the first miss among the first three rounds.
+  - A slate line is smudged when its value equals the round's amount, whatever the unit.
+  - Builder "start at level N" sets the last visit to today (so the level is not dropped on Play), and level 4 or 5 counts as having reached level 4.
+  - The rack's loaves are drawn at half size so three fit on the 64-wide rack; a proper loaf hops there when Next batch starts the next round.
+  - Close-up panels sit between the slate and the oven ledge (world x 282 to 362), over part of Ada.
+  - Job lines open "A tray of rolls next." (D §4.1 writes "Tray of rolls next.").
+  - Where the view would be wider than the plate (never on the targets), it slides only as far as keeps the whole plate in view, and bars fill the rest.
 
 ## 5. Results
 - BK-40: r = (the built side's total) ÷ amount, as an exact fraction. Bands (D §7): r = 1 proper; 3/4 ≤ r < 1 a bit flat; r < 3/4 pancake; 1 < r ≤ 5/4 a bit tight; r > 5/4 brick.
@@ -91,7 +105,7 @@ The slot limits are v1's board slots (D R-03): the level's largest answer plus 2
 - BK-46: **Mixed measures** **(proposal)**. A board may mix measures (`1/2 + 1/8 + 1/8 = 3/4` at level 5). It bakes by its total like any board: the oven goes by the flour (AD-04). Adding unlike fractions is World 5's skill (5.NF.A.1), so a mix is never needed: every round can be made with one measure (D R-01). Whether to allow it is in §14.
 
 ## 6. The why step
-- BK-50: Runs after every result (D §7). A close-up panel (CV-08) shows the 2-cup glass jug for flour rounds, marked in eighths, or in thirds where the amount or any card on the board is a third (D §4.5). The recipe's line is drawn at the amount; the player's cards stack in one at a time, in the order they stand on the board, each at its own size (about 250 ms apart, **build choice**). The stack top lands on, under or over the line.
+- BK-50: Runs after every result (D §7). A close-up panel (CV-08) shows the 2-cup glass jug for flour rounds, marked in eighths, or in thirds where the amount or any card on the board is a third (D §4.5). The recipe's line is drawn at the amount; the player's cards stack in one at a time, in the order they stand on the board, each at its own size (**proposal**; about 250 ms apart, **build choice**). The stack top lands on, under or over the line.
 - BK-51: Egg rounds show the 12-hollow egg tray, 3 rows of 4 (a row is 1/3 dozen, a column 1/4 dozen; D §5). The eggs are laid in row by row, left to right; the recipe's line is an outline around the first k hollows, k = amount × 12, which always fills whole rows or a run along the last row (**build choice**).
 - BK-52: On a proper result Ada chalks the equality (BK-70). On any other result the panel shows the stack against the line and nothing is chalked.
 - BK-53: The panel closes on Next batch (or Leave).
@@ -122,6 +136,7 @@ Every line is printed text. Nothing is spoken **(owner, Dec 22)**.
 - BK-61: **Fractions in words** (D §11), one way wherever a fraction is written out as words (holding a card, EQ-25; Ada's lines): 1 cup "one cup"; 1/2 "half a cup"; 1/3 "a third of a cup"; 2/3 "two thirds of a cup"; 1/4 "a quarter of a cup"; 3/4 "three quarters of a cup"; n/8 "{n} eighths of a cup" (1/8 "one eighth of a cup"); 1/12 "one egg, a twelfth of a dozen"; dozens: 1/4 "a quarter of a dozen", 1/2 "half a dozen", 2/3 "two thirds of a dozen", 3/4 "three quarters of a dozen", 5/6 "five sixths of a dozen". Measures: "the half cup", "the third cup", "the quarter cup", "the little eighth scoop". Quarters add "also said a fourth" / "three fourths" when held. (v1's rule, now as text, not speech.)
 - BK-62: **Teaching** (D §5), each once ever, stored (BK-91), shown before the job line. D §5's lines are written for 3/4 with the 1/8; the build fills them in for the round in front of the player (**build choice**):
   - The board, on the first round ever **(proposal)**: "The blanks are the scoops. The plus means put them together. The equals sign means it has to come out the same as the recipe."
+  - The quarter cup coming back (BK-60, level 1) **(proposal)**.
   - The `+` card, on the first level-2 round **(proposal)**: "Need room for another scoop? Drag a plus onto the board next to a scoop." (It says how to make room, never how many.)
   - The card, on the first round whose amount is a fraction: "{amount}. The bottom number says the cup is split into {d} equal parts. The top number says take {n} of them." (For 3/4, D's "also said three fourths" is added.)
   - Each measure, the first time it is on the bench on a round whose amount is not a whole cup (or whole card, 8/8), and not the first round ever: "This {measure} holds one {name}. {d} of them fill the cup." On a whole-cup round that clause would be the answer (TS-10, D §1), so the lesson waits for the measure's next round that isn't one. No opening line may say how many of a measure that makes the amount are needed (a number in a line about something else, such as the card's "split into 2 equal parts", is not that).
@@ -129,9 +144,14 @@ Every line is printed text. Nothing is spoken **(owner, Dec 22)**.
   - The first egg round: "A dozen is 12. {amount}."
   - The first level-4 round: "I wrote these when the eighth was the only scoop we had, so they count in eighths. The {measure} is back now." before the job; D §5's last sentence, "{amount} is {amount reduced}.", is shown after that round's result, in the why step, and the old-card lesson is stored as taught only once that sentence has been shown (**build choice**).
   The card's drawing (a cup in parts, or a bar in parts for a dozen, never 12 eggs) shows on every round of the player's first visit (a visit counts once its first round has been submitted) whose amount is written as a fraction (D §5); after that, tapping the card's fraction brings it back for that round.
-- BK-63: **Speech bubble** **(proposal)**. Ada's lines show in a speech bubble with its tail toward her (BK-77). Lines of an opening come one bubble at a time. A teaching line stays until the player taps it, with a small "next" arrow in the bubble's corner, so nobody is hurried; the job line stays up until Submit; a result line stays through the why step. Nothing moves on by a timer. No line has an exclamation mark, "wrong", "incorrect" or "try again" (tier-adventure §3.6); a unit test checks every string the stall can show.
+- BK-63: **Speech bubble** **(proposal)**. Ada's lines show one at a time in a speech bubble with its tail toward her (BK-77). Nothing moves on by a timer. Each kind of line ends on its own event, in this order:
+  - **Round opening:** the back-from-next-door line, then teaching lines (BK-62, in BK-140's order). Each stays until the player taps it, with a small "next" arrow in its corner; the board takes no drops while one is up.
+  - **Job line:** next, and stays up until Submit. The hint offer (BK-87), where due, is a second line in the same bubble, under the job, with its **Use the jug** control.
+  - **Refusal line** (BK-122): replaces the job bubble at once and stays until the player's next drop, lift or tap; then the job bubble comes back.
+  - **Result line:** from the result until Next batch. Why-step lines (the old-card sentence, the slate's teaching line) follow it in that order, each tap to advance; once the last is tapped the result line comes back.
+  No line has an exclamation mark, "wrong", "incorrect" or "try again" (tier-adventure §3.6); a unit test checks every string the stall can show.
 - BK-130: **What to do, shown** **(proposal)**. On the first round ever, until the player picks up a card, a ghost 1/8 card glides from the pile to the first blank every few seconds, and the pile has a soft glow. On the first level-2 round, once a scalar is placed, a ghost `+` does the same toward that card's right snap point. Nothing else on any round points at a pile.
-- BK-131: A refusal line (BK-122) shows at once in its own bubble, and the bubble it interrupted comes back after it.
+- BK-131: A refusal line breaks into an opening line too: it shows at once, and the opening line it interrupted comes back after it **(proposal)**.
 
 ## 9. The slate
 - BK-70: The slate shows the latest four equalities made, newest at the bottom (D §5). With one measure on the board it is "{amount} = {count}/{measure's denominator}" (**3/4 = 6/8**; eggs **3/4 = 9/12**; level 4 **6/8 = 3/4**; level 5 with the 1/4, **1/2 = 2/4**), never reduced. With mixed measures (BK-46) it is the amount and the built side as entered (**3/4 = 1/2 + 1/8 + 1/8**) **(proposal)**. Fractions are stacked (D §11). The same equality made again moves to the bottom instead of showing twice, and an equality whose two sides are written the same ("2/3 = 2/3") is not chalked and has no teaching line (**build choice**).
@@ -155,15 +175,15 @@ Every line is printed text. Nothing is spoken **(owner, Dec 22)**.
 | Cooling rack (64 × 32) | 58, 108 | on the window sill, scenery |
 | Chalkboard text area | x 202–277, y 42–94, cut to the view (x 236–277 on the narrowest shapes) | BK-73 |
 
-- BK-76: **The board** **(proposal)**, screen space along the bottom (EQ-22 to EQ-24): the piles at its left end, side by side, then the equation; Submit at the board's right end on two-row windows and in the top right corner on one-row windows (CV-06, CV-12). Each scalar pile is a short stack of its card with the measure's small picture on the top card (the brass scoop, a tin cup, an egg); the `+` pile is plain. On the folded phone (one row, 88 dp, as v1's tray) the board never grows: level 1's shapes (at most 4 slots, 3 `+`, `=`, the amount and 2 piles: about 660 dp) fit its 927 dp; at levels 2 to 5 the largest boards (up to 12 cards and their `+`) don't, so the equation scrolls sideways as EQ-24 says, with the amount pinned at the right. The scene keeps v1's scale on every target, so the folded phone shows no bars (CV-11). On the other targets the board is two rows (148 dp, as v1's tray) and breaks after a `+`. To be checked in the build against `specs/platform/target-screens.md`.
-- BK-77: The speech bubble sits where v1's captions did (§18, BK-76: left of the core where that part of the window is at least 240 dp wide, otherwise top right, no further left than Ada's right edge, world x 352, and no lower than the oven mouth's top, world y 78) and never covers the board, Ada or the result **(proposal)**.
+- BK-76: **The board** **(proposal)**, screen space along the bottom (EQ-22 to EQ-24): the piles at its left end, side by side, then the equation; Submit at the board's right end on two-row windows and in the top right corner on one-row windows (CV-06, CV-12). Each scalar pile is a short stack of its card with the measure's small picture on the top card (the brass scoop, a tin cup, an egg); the `+` pile is plain. On the folded phone (one row, 88 dp, as v1's tray) the board never grows: level 1's shapes (at most 4 slots, 3 `+`, `=`, the amount and 2 piles: about 660 dp) fit its 927 dp; at levels 2, 3 and 5 the largest boards (up to 12 cards and their `+`) don't, and level 4's largest (6 cards) nearly fills it, so a long equation scrolls sideways as EQ-24 and EQ-24a say, with the amount pinned at the right. On the unfolded phone, level 3's largest boards don't fit two rows either, so its second row scrolls the same way. **Next batch** takes Submit's place once the board is locked (**build choice**, v1's place for it). The scene keeps v1's scale on every target, so the folded phone shows no bars (CV-11). On the other targets the board is two rows (148 dp, as v1's tray) and breaks after a `+`. To be checked in the build against `specs/platform/target-screens.md`.
+- BK-77: The speech bubble sits where v1's captions did (§18, v1 BK-76: left of the core where that part of the window is at least 240 dp wide, otherwise top right, no further left than Ada's right edge, world x 352, and no lower than the oven mouth's top, world y 78). It never covers the board, Ada, the result, the recipe card or the chalkboard's text area: it is no wider than the space it has beside them, a long line wraps and the bubble grows downward, and where that still doesn't fit the text scrolls inside the bubble **(proposal)**.
 - BK-78: The top-left corner holds, left to right: Menu (H-23, to Home), Leave (to the Bakery's harness screen, BK-79), and the sound control (BK-102). The star meter sits to their right (**build choice**).
 - BK-79: **Leave** plays the shop bell and goes to the Bakery's Stall screen as harness H-24 says. Menu goes to Home (H-10).
 - BK-74: Windows narrower than tall by more than the unfolded phone held upright (width ÷ height under 0.9) show "Turn the phone sideways to play." with Menu, Leave and the speech bubble, and no new round or drop starts until the window turns; a bake or why step already under way plays out behind the message (**build choice**).
 
 ## 11. Motion
 - BK-110: D §9's beats are built with the sprites in §1, as short tweens: Ada's scoop per card (BK-41), dough to peel to oven, the result on the ledge, steam on a proper loaf, the flour puff into the bowl, Ada's flour puff on her greeting. Cards slide back to their pile when refused or removed (EQ-05, EQ-07). Ambient motion (dust in the window light, heat shimmer) is in §13.
-- BK-111: Under the platform's reduce-motion setting every beat collapses to a 120 ms crossfade (tier-adventure §3.4), and the ghost card (BK-130) becomes a still arrow.
+- BK-111: Under the platform's reduce-motion setting every beat collapses to a 120 ms crossfade (tier-adventure §3.4), and the ghost card (BK-130) becomes a still arrow **(proposal, the arrow)**.
 - BK-112: The time-lapse in the oven mouth is the dough sprite growing, spreading or staying, then the result sprite (**build choice**; no in-between art).
 
 ## 12. Sound
@@ -199,6 +219,12 @@ New in v2:
 - BK-87: the hint's marks following the last pile used.
 - BK-90, BK-91: a half-built board not stored; v2 reading v1's state.
 - BK-100: the new card sounds.
+- BK-11: the egg card reading 1/12. BK-50: cards stacking in board order. BK-111: the still arrow.
+- BK-121, BK-122: the slot and jug limits on the board, the rollback of a refused `+`, and Ada's "Take a scoop off to make room."
+- BK-131: refusal lines breaking into an opening.
+- BK-140: v1's build readings kept as v2 build choices.
+- EQ-24a: the scrolling and lifting gestures.
+- §3: level 1 as a full shape and levels 2 to 5 starting from one slot (the owner liked it, Dec 22; this file's exact boards are the proposal).
 - BK-26: on the 1/4-cup round every other size is bigger than the whole amount, so its second pile is an easy decision; no size fits that round better.
 - BK-76 and EQ-24: the board scrolling sideways on the folded phone at levels 2 to 5, so the scene keeps its size. The alternative, two rows there, makes the scene a fifth smaller and puts bars at its sides unless the plate is made wider (CV-01).
 - Whether the full shape is also used for the first few rounds of each new kind of round (eggs, old cards), not only at level 1.
@@ -224,7 +250,7 @@ v1 build choices that still stand, each marked above: BK-21, BK-23, BK-24, BK-36
 Every rule above with an id has a test that fails if it is broken. At least:
 - Every pool round: the exact count matches the table, R-01, R-05, and neither the slot limit nor the jug limit is below the exact count.
 - Every level-1 bench (BK-26): exactly one way to fill the shape makes the amount, mixed fillings included.
-- The board rules the Bakery uses (EQ-02 to EQ-09, EQ-13, EQ-18) on its own boards, including undo of a `+` whose slot holds a card, the slot limit and the jug limit.
+- The board rules the Bakery uses (EQ-02 to EQ-09, EQ-13, EQ-18) on its own boards, including undo of a `+` whose slot holds a card, the slot limit, the jug limit, the rollback of a refused `+`, and a board where the given slot can't be filled until a card is undone.
 - BK-40 on single and mixed boards; bands at every edge (r = 3/4, 1, 5/4, just either side), with exact fractions.
 - The scene's playback (BK-41) gets one scoop per scalar card, in board order.
 - The level, meter, run, revisit and hint rules (BK-80 to BK-87) as scripted sequences, including the first round ever counting toward nothing, a hinted round inside a ★★ run, and a later-day visit.
@@ -308,6 +334,31 @@ v1 BK-62's sub-rules, in full *(replaced by BK-62)*:
 - v1 BK-91: That state, and the sound setting, are stored on the device (ADR 0004) under the platform's naming rule, with a version number. An unreadable or unknown version starts fresh rather than failing, and the unreadable text is first kept under a backup key, so a newer build's state is never silently lost (**build choice**). Export (ADR 0004) waits for M6. *(replaced by BK-91)*
 - v1 BK-111: Under the platform's reduce-motion setting every beat collapses to a 120 ms crossfade (tier-adventure §3.4). *(replaced by BK-111)*
 - v1 §13: Ada's habits as animation (knocking on a brick, tapping the card; D §2): sprite frames. *(replaced by §13)*
+
+### v1 §3, the round pool's intro and table *(replaced by §3)*
+Each level's pool is exactly this list (D §6). A round is an amount, its unit, the measures on the tray, and a batch.
+
+| Level | Rounds (amount with measure → exact count) | Board slots (D R-03) |
+|-------|---------------------------------------------|------|
+| 1 | 1 cup with 1/2 → 2 · 1 cup with 1/4 → 4 · 1/2 cup with 1/4 → 2 · 1/4 cup with 1/8 → 2 | 6 |
+| 2 | 1/2 cup with 1/8 → 4 · 3/4 cup with 1/8 → 6 · 1 cup with 1/8 → 8 | 10 |
+| 3 | eggs: 1/4 dozen → 3 · 1/2 dozen → 6 · 2/3 dozen → 8 · 3/4 dozen → 9 · 5/6 dozen → 10 | 12 |
+| 4 | old cards: 6/8 cup with 1/4 → 3 · 4/8 cup with 1/4 → 2 · 4/8 cup with 1/2 → 1 · 8/8 cup with 1/4 → 4 | 6 |
+| 5 | see BK-21 | 8 |
+
+- v1 BK-10: Every amount and measure is an exact fraction of its unit (a cup, or a dozen eggs). No floating point anywhere in a decision or a result. *(replaced by BK-10)*
+- v1 BK-22: Every round in the pool satisfies D R-01 and R-05; tests check every one (§15). *(replaced by BK-22)*
+
+### v1 §13, not in this build *(replaced by §13)*
+Each needs art, sound or a decision that does not exist yet.
+- Ambient motion (dust motes, heat shimmer), the door swing on Enter and the walk-out on Leave (D §9): animation art.
+- The customer at the window (D §3, §9): character art.
+- Ada's habits as animation (knocking on a brick, tapping the card; D §2): sprite frames.
+- The glass jug and the 12-hollow egg tray as painted art: drawn as plain placeholders (BK-50, BK-51).
+- Recorded sound, the ambient fire and street, and Hearthbake's music (D §10): no sound files.
+- The secret goal `fewest-scoops` (D §6): the owner's open choice (D §12.8); the curriculum still names `same-edge`.
+- Ada's lighting from the fire (bakery-art §6.2).
+
 
 ### v1 §4, one round *(replaced by §4)*
 The steps are D §4. In order:
