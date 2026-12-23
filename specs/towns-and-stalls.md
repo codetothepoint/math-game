@@ -56,8 +56,8 @@ Every stall runs the same loop. The player controls its length.
 
 1. **The challenge.** The player reads or hears the job, maybe from the stall's keeper ("The recipe needs 3/4 cup. The only scoop left is 1/8 cup.").
 2. **The notation.** The stall shows the real-world notation for the skill on an object in the scene (3/4 on the recipe card, the degree sign on the protractor) and teaches it.
-3. **Apply it.** The player does the job using the skill and the notation.
-4. **See the result.** The world shows what their work did: the bread rises or falls flat, the ship docks or runs aground. A miss shows up in the world, never as a red X.
+3. **Apply it.** The player does the job using the skill and the notation. Where the answer is an equation, the player writes it on the equation board (`specs/equation-building.md`; whether every stall uses it is open there, §9).
+4. **See the result.** The world shows what their work did, played out from exactly what the player entered (EQ-19): the bread rises or falls flat, the ship docks or runs aground. A miss shows up in the world, never as a red X.
 5. **More rounds.** As many as the player likes.
 
 - TS-08: Nothing ends a session and nothing blocks leaving. The player can leave a stall at any moment, from any step.

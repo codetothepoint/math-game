@@ -1,6 +1,6 @@
 # Glossary
 
-Status: **v1** — Dec 19, 2026. One canonical word for each part of the game, for specs, data and code (ADR 0008). The owner asked for a synonym list for the layers of the game; this is it.
+Status: **v1** — Dec 19, 2026; the equation board terms added Dec 22. One canonical word for each part of the game, for specs, data and code (ADR 0008). The owner asked for a synonym list for the layers of the game; this is it.
 
 ## How to use it
 - Specs, data files and code use the **canonical term** only. If two words could name the same thing, the one in the first column wins.
@@ -43,6 +43,22 @@ Status: **v1** — Dec 19, 2026. One canonical word for each part of the game, f
 | **Round** | One job, from the ask to the result in the world | try, turn | "item", "level" (older specs) |
 | **Result** | What the player's decision does in the world (the bread rises or falls flat) | outcome | "score", "wrong" |
 | **Challenge level** | How hard the stall's current rounds are. Rises over time (`specs/towns-and-stalls.md` TS-12) | | "band" (older specs), "difficulty" in player copy |
+
+## The equation board
+From `specs/equation-building.md` (Dec 22, 2026).
+
+| Canonical term | What it is | Synonyms | Avoid |
+|----------------|-----------|----------|-------|
+| **Equation board** | Where the player builds their answer as an equation, along the bottom of the screen | board | "tray" (v1's row of objects), "answer box" |
+| **Card** | One piece of notation the player moves onto the board | tile | "chip" (a folded sub-expression, later) |
+| **Scalar card** | A card holding a value: a number, a fraction, later a variable. It fills a slot | number card | |
+| **Operator card** | A card such as `+` that extends the equation where it snaps, adding new slots | | |
+| **Slot** | An open place in the equation, shown as a blank | blank | "box", "gap" |
+| **Snap point** | A place on a card or slot where an operator card can attach; shown only while one is dragged near | | |
+| **Pile** | A stack of one card, taken from a tool really in the scene | | "deck", "hand" |
+| **Given** | Part of the equation the round puts on the board, which the player can't move | | |
+| **Submit** | The green button that sends the equation into the scene | | "check", "grade" |
+| **Template** | A saved equation or part of one, kept in the player's notebook and reused as a pile (later) | | |
 
 ## Progress
 

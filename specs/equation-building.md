@@ -1,0 +1,117 @@
+# Equation Building
+
+Status: **draft v1** — Dec 22, 2026. How a player writes their answer as real math: cards dropped onto a board to build an equation, which the stall then plays out in its world. Not tied to one stall. Platform-neutral. The first stall to use it is the Bakery (`specs/stalls/w04-bakery.md`). Nothing here is built yet.
+
+Every rule is marked **(owner, Dec 22)** where the owner decided it, in his words where quoted, or **(proposal)** where it is a proposal for him to accept, change or drop.
+
+## 1. Why
+The owner, after playing the first Bakery build on his phone (Dec 22, 2026):
+- "I do want the player to become familiar with the proper notations, so selecting items doesn't quite fit. The goal of the game is to get good at math while seeing the problems in context."
+- "Submitting an answer should animate the scene based on what the player entered. If they got the problem right, the animation shows a successful resolution to the problem. If they get it wrong, the animation shows an undesired outcome."
+- "This isn't Bakery specific."
+
+So the player's answer is not a count of taps on objects. It is an equation, written by the player in real notation, and the scene shows what that equation does.
+
+## 2. Parts
+
+| Part | What it is |
+|------|-----------|
+| **Board** | Where the equation is built. Screen-space interface, along the bottom of the window (§6) |
+| **Equation** | What the board holds: two sides joined by `=`. One side is usually **given** by the job (the amount the recipe asks for); the other is **built** by the player |
+| **Slot** | An empty place in the equation, drawn as a blank `_`. A scalar card fills it |
+| **Card** | One piece of notation the player can move. Two kinds, below |
+| **Scalar card** | A value: a whole number, a fraction, later a variable. It fills a slot and does nothing else. "Numbers or fractions or variables are just scalers." **(owner, Dec 22)** |
+| **Operator card** | `+` now; later `−`, `×`, the fraction bar and others (§8). It extends the equation: dropped on a snap point, it adds itself and the new slot or slots it needs. "Operators are how you extend elements." **(owner, Dec 22)** |
+| **Given card** | A card the round puts on the board before the player starts (a slot's `+` at an early challenge level, the amount on the given side). Drawn as printed on the board, not as a loose card. It can't be moved or removed |
+| **Pile** | A stack of one card. The player drags cards off it. A pile never runs out |
+| **Element** | Any card or slot on the board |
+| **Snap point** | A place on an element where an operator card can attach. Snap points appear only while an operator card is being dragged near that element |
+| **Submit** | The green button that sends the equation into the scene |
+
+## 3. Building
+
+### 3.1 Filling and extending
+- EQ-01: **Notation, not picking.** The player's answer is the equation on the board, written in the notation the skill teaches. Nothing in a stall that uses the board takes an answer any other way. **(owner, Dec 22)**
+- EQ-02: **Scalars fill.** A scalar card dropped on an open slot fills it. **(owner, Dec 22: "Or, you just drop a card in an open slot")**
+- EQ-03: **Operators extend.** While an operator card is dragged near an element, that element's snap points show. Dropping the card on a snap point extends the equation the way that operator does, and adds the new empty slot or slots. "If you drag a card near an element, its snap points become available. If you select one of those snap points, the card extends the equation in the respective way." **(owner, Dec 22)** The player does the work of adding operators: "I kind of want the player to do the work of adding operators." **(owner, Dec 22)**
+- EQ-04: **Snap points of `+`** **(proposal)**: every element on the built side, filled or empty, has two, one on each side. Dropping `+` on the right one turns `a` into `a + _`; on the left one, `_ + a`. A run of additions is one sum, so `a + b` with `+` on b's right becomes `a + b + _`, never a nested sum.
+- EQ-05: **Only the right kind fits** **(proposal)**: a scalar dropped anywhere but an open slot, or an operator dropped anywhere but a snap point, slides back to its pile. Nothing is said or marked; the slide is the answer. An operator never attaches to the given side.
+- EQ-06: **Magnetic drop** **(proposal)**: a card let go within one card's width of a slot or snap point it fits goes to the nearest one. This keeps drops easy on a phone without zooming (§8.3).
+- EQ-07: **Undo** **(proposal)**: dragging a placed scalar card off the board (back to its pile, or anywhere outside the board) takes it out and leaves its slot open. Dragging a placed operator off takes it out together with the slot it added; a card in that slot goes back to its pile. Given cards stay put.
+- EQ-08: **Tap instead of drag** **(proposal)**: so no move needs a drag (tier-adventure §3.7), tapping a pile picks up its card (shown lifted, and the snap points or open slots it fits show); tapping a slot or snap point then puts it there. Tapping the pile again, or anywhere else, puts it down.
+- EQ-09: **Limits** **(proposal)**: a stall sets how many scalar slots its board can hold at each challenge level and any limit from its world (the Bakery's jug). A drop past a limit slides back; the stall may give a line for it. The limit is never shown in advance.
+
+### 3.2 Piles
+- EQ-10: **Piles come from the scene.** Every pile is a tool or thing really present in the scene, and the round's story says what is there and what is missing. When the recipe's own cup is missing, there is no card for it: "in this case, the 1/4 cup is missing, so there wouldn't be a 1/4 card available." **(owner, Dec 22)**
+- EQ-11: **More than one pile.** A round may offer piles that don't make the job, alongside the one or ones that do (the owner liked having other card piles, Dec 22). **(owner, Dec 22)** Which piles each round offers is the stall's design.
+- EQ-12: An operator pile is offered only on rounds where the player is meant to extend the equation (§4) **(proposal)**.
+
+### 3.3 What the board never does
+- EQ-13: The board never shows a running total, a value of the built side, or any mark that says whether the equation is true before Submit (as the Bakery's R-04). **(proposal, carried from the Bakery design)**
+- EQ-14: The board shows no score, timer or the word "test" (constitution §1, CLAUDE.md copy rule).
+
+## 4. Scaffolding: given early, built later
+- EQ-15: Each challenge level of a stall says how much of the equation arrives on the board. "Early rounds provide the player with more on the board. Later rounds push the player to build more of the equation." **(owner, Dec 22)**
+- EQ-16: The steps, from most given to least **(proposal)**; a stall uses the ones that fit its skill:
+  1. **Full shape:** every slot and operator is given; the player fills the slots (Bakery level 1: `_ + _ = 1/4`).
+  2. **One slot:** the given side and one open slot (`_ = 1/4`); the player fills it and extends it with operator cards.
+  3. **Empty side:** the given side only; the built side starts with one snap point.
+  4. **Both sides built:** nothing given; the player writes the whole equation (a later world's job, such as writing the formula itself).
+- EQ-17: When a board's shape gives away the decision (a full shape with one pile shows the count in its slots), the round must still carry the decision somewhere else, such as which pile, or it is a teaching round only (TS-10). Each stall says which **(proposal)**.
+
+## 5. Submit
+- EQ-18: **Submit** is a green button. It is live when the board has no open slot and holds at least one card the player placed; until then it is shown greyed. Pressing it locks the board until the next round. **(owner, Dec 22, the green Submit; the rest is proposal)**
+- EQ-19: **The scene plays the equation as entered.** Submit hands the stall the equation exactly as built: every card, its order and its structure, not only its value. The stall's scene plays it out from that, step by step (in the Bakery, Ada scoops once per card). A true equation that does the job plays a successful outcome; anything else plays an undesired outcome that shows what the entered equation did. **(owner, Dec 22)**
+- EQ-20: Values are exact: whole numbers and fractions are kept as exact fractions, never floating point **(proposal; the Bakery's BK-10 rule, made general)**.
+- EQ-21: A miss is shown in the world, never as a red X, and its copy follows tier-adventure §3.6: "not yet", never "wrong" (TS rules, CLAUDE.md).
+
+## 6. Layout, now
+What the first stalls need. The later layout is in §8.
+- EQ-22: The board replaces the stall tray in screen space (`specs/design/canvas.md` CV-05, CV-06, which named a tray of objects): the board along the bottom of the window, the piles at its left end, Submit at its right end **(proposal)**.
+- EQ-23: Card sizes **(proposal)**: scalar cards and slots 56 × 56 dp, operator cards and `=` 48 dp wide (tier-adventure §3.3 tap targets), 4 dp apart. Fractions are stacked (numerator over a bar over denominator), at least 14 dp type (tier-adventure §3.2).
+- EQ-24: The equation reads left to right on one line. Where it doesn't fit, it breaks after an operator onto a second line, as written math does; a stall fixes the number of lines per challenge level from its largest board, so the board doesn't change height mid-round **(proposal)**.
+- EQ-25: Holding a card for half a second shows its name in words above it ("one eighth") **(proposal)**: the reading support that read-aloud gave (tier-adventure §3.7), now as text (no speech, the owner, Dec 22: "The fake voice has to go... we should just print text to be read").
+
+## 7. Data
+**(proposal)** Platform-neutral. An equation is a tree:
+- `Equation { left: Node, right: Node }`, with each side marked given or built.
+- `Node` is one of: `Slot`; `Scalar { value: exact fraction (later: variable name), label, given: bool, pile: id }`; `Op { kind, children: Node[], given: bool }`.
+- `Op` kinds now: `sum` (any number of children; `+` extends it). Later kinds (§8) each declare their snap points and how many children they take.
+- A stall reads the tree on Submit (EQ-19). Evaluation is exact (EQ-20). The tree is what a template saves (§8.2).
+
+## 8. Later (recorded, not to build now)
+The owner: "We don't need to develop the full system yet. Maybe the system evolves the deeper a player gets into the game. But we'll want to establish some basic mechanics for simple addition with fractions." (Dec 22) And: "I just want to ensure we have a system that doesn't limit us from more complex constructions." The rules in §3 to §7 are written so the parts below fit without changing them.
+
+### 8.1 New operators as the worlds go up
+Each world opens new operator cards, each with its own snap points **(proposal)**:
+
+| Operator | Snap points on an element `a` | Makes |
+|----------|-------------------------------|-------|
+| `+`, `−` | left, right | `_ + a`, `a + _`, `a − _` |
+| `×` | left, right | `_ × a`, `a × _` (repeated addition grows into this: `6 × 1/8`) |
+| Fraction bar | above, below | `_ / a`, `a / _` (the player builds a fraction from two scalars) |
+| Grouping `( )` | around | `(a)`, so an operator can apply to a whole sub-expression |
+| Power | top right | `a^_` |
+| Root | around | `√a` |
+| `±` | left | `± a` |
+
+Variables (`x`, `a`, `b`, `c`) arrive as scalar cards, and later boards have both sides built (EQ-16, step 4).
+
+### 8.2 Templates and the notebook
+The owner likes "building a 'template' or an 'equation' then reusing the template later in the game" (Dec 22). **(proposal)** A player can save an equation or part of one they built as a template in a notebook they carry between stalls. A saved template comes back later as a card pile of its own (a formula with open slots, such as `a × _`). The tree (§7) is what is saved.
+
+### 8.3 Layout for bigger equations
+- **Rejected: zooming into slots.** The owner: "I'm not sold on the zooming-in aspect." (Dec 22) No stall zooms the board.
+- **(proposal)** Textbook layout: the board sets the equation as a printed page would (stacked fractions, superscripts, roots over their contents), and scales cards down as the equation grows, never below a minimum card size; past that it breaks onto more lines.
+- **(proposal)** Magnetic snap to the nearest fitting slot or snap point (EQ-06) does the work zoom would have done.
+- **(proposal)** A finished sub-expression can fold into one chip, to keep the board short; tapping the chip unfolds it to edit.
+- **(proposal)** A side workbench where the player builds a piece on its own, then drags it into the equation as one chip.
+
+### 8.4 How far it has to reach
+The system should be able to express something like the quadratic formula, `x = (−b ± √(b² − 4ac)) / 2a` (usually Algebra 1, around 9th grade): a fraction bar over a `±` of `−b` and a root over a difference of a power and a product, about four operators deep. It is not designed here (owner, Dec 22: "I don't want to solve for building the quadratic equation right now"). The check is that every part of it is one of the operators in §8.1 placed by EQ-03.
+
+## 9. Open questions
+- Whether every stall answers on the board, or only stalls whose answer is an equation (a protractor stall might still turn an arm).
+- Which operators open in which world (§8.1).
+- Whether a wrong-kind drop should ever explain itself in a line (EQ-05 says no).
+- The notebook: where it lives, how a template is named, and whether templates can be shared between players on one device.

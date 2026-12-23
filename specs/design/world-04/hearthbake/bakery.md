@@ -1,5 +1,7 @@
 # Bakery (Hearthbake, World 4) — paper design
 
+> **Superseded in parts (Dec 22, 2026, owner's playtest).** How the player answers is now the equation board (`specs/equation-building.md`) and build v2 of `specs/stalls/w04-bakery.md`. Superseded here: the tray, the sack tap, the board of measures and **Into the bowl** (§3 layout rules, §4 steps 2 and 3, R-03's tap rules, R-04's tray wording); every line read aloud or spoken (§2 Voice, §5 "read aloud on tap", §11's speech); and "Every line is read aloud with captions". Ada's lines are printed text only. The story, the rounds and their pool, the results, the why step, the slate and the meter still stand. The look (§2 "Sturdy, not cartoonish") is under review: `specs/art-direction.md` AD-09.
+
 Status: **proposal** — Dec 20, 2026. The first stall to be designed end to end (owner, Dec 19: "I like this! This will work"). Nothing here is decided until the owner says so; the open choices are in §12. Sketches (rough; where a sketch and this text differ, the text wins): `../sketches/bakery-room.svg`, `scoop-and-pour.svg`, `oven-results.svg`, `keeper-ada.svg`. Look and palette: `../look.md`.
 
 | | |
