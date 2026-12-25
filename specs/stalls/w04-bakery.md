@@ -25,7 +25,7 @@ Marks: **(owner, *date*)** is the owner's decision; **(played, Dec 24)** is a de
 ## 1. What is built
 - BK-01: The Bakery is entry `{ world: 4, stall: 'bakery' }` in the stall registry (`specs/harness.md` H-20). Its Play opens the stall's game.
 - BK-02: Everything in D §4 to §11 is built, except the parts its banner marks superseded and the items in §13 (not in this build). The answer is built on the equation board, `specs/equation-building.md` §2 to §6, with the Bakery's piles, boards and limits below.
-- BK-03: **Look and art.** v2 is drawn in AD-09's direction, the flat, bright cartoon look of the mockup **(owner, Dec 24, the direction)**. The painted round 1 to 3 pieces (`bakery-art.md`) are what the live v1 uses and don't carry over **(proposal)**. Until the owner approves final art, the build draws simple shapes in that direction, and lists every piece still drawn that way (§13).
+- BK-03: **Look and art.** v2 is drawn in AD-09's direction, the flat, bright cartoon look of the mockup, which is the leading direction and not settled yet **(owner, Dec 24)**. The painted round 1 to 3 pieces (`bakery-art.md`) are what the live v1 uses and don't carry over **(proposal)**. Until the owner approves final art, the build draws simple shapes in that direction, and lists every piece still drawn that way (§13).
 
 ## 2. Measures and amounts
 - BK-10: Every amount and measure is an exact fraction of its unit (a cup, or a dozen eggs). No floating point anywhere in a decision or a result (EQ-20).
@@ -159,7 +159,7 @@ Every line is printed text. Nothing is spoken **(owner, Dec 22)**.
 
   Fractions in the words are stacked, as on the board. The controls are **Next**, **Back**, a close button, and **Play** on the last step, which closes the lesson, with **Learn more** beside it; a sideways swipe turns the step too.
 - BK-134: **The lessons' numbers** (TS-35). The first lesson adds in sixths and the deeper one in fifths, and neither is ever on a bench, so no step works a round. Bench sizes are only shown for what they mean: the 1/2 and 1/3 cups in step 2, the 1/2 in step 4, and the 1/4 the deeper lesson's last step names. Such a drawing shows that 2 halves or 4 quarters fill a cup, which on a whole-cup round (1 cup, 8/8) is close to the answer; that is accepted because it is what the bottom number means, and the player chose to look it up **(proposal)**. The check: no equation, count or drawing in either lesson adds bench measures together to make a round's amount.
-- BK-135: **Learn more** (TS-36) opens the deeper lesson from the last step of the first, in the same panel, with the same controls; **Back** on its first step returns to the first lesson. **(owner, Dec 24: it "could cover the terminology like "numerator" and "denominator" and "quotient". Maybe something about, "sometimes it's written like ..." that shows alternate notation")** Its steps, with "sum" and "common denominator" added because adding is what the stall does **(proposal; in the mockup, not yet played by the owner)**:
+- BK-135: **Learn more** (TS-36) opens the deeper lesson from the last step of the first, in the same panel, with the same controls; **Back** on its first step returns to the first lesson. **(owner, Dec 24: it "could cover the terminology like "numerator" and "denominator" and "quotient". Maybe something about, "sometimes it's written like ..." that shows alternate notation")** Its steps, with "sum" and "common denominator" added because adding is what the stall does **(owner, Dec 24, after playing it: "I find it well organized and thoughtful.")**:
 
 | Step | Heading | Drawn | Words |
 |------|---------|-------|-------|
@@ -228,7 +228,7 @@ Every line is printed text. Nothing is spoken **(owner, Dec 22)**.
 | Measures stacking in the jug | a soft tap (*many*) |
 | The slate, a star, Leave | chalk; the star chime; the shop bell |
 
-  The mockup's first sounds were too quick and harsh, the card landing above all (owner, Dec 24). They are being reworked with him; exact lengths and versions are settled there, not here. The ambient crackle and the music are in §13.
+  The whole table is a **(proposal)**: the owner finds the interface sounds of the mockup (cards, buttons) "aren't bad", and the bakery's own noises (scooping, baking, the loaves) "awful" (Dec 24). Those need real work, likely more than code-made sounds can give. The ambient crackle and the music are in §13.
 - BK-101: Nothing is spoken **(owner, Dec 22)**. (v1's speech rule is in §18.)
 - BK-102: One sound control turns all sound off or on; it is remembered (BK-91). On by default.
 
@@ -254,8 +254,7 @@ New in v2:
 - BK-43, BK-44: the egg lines, and "another measure".
 - BK-36: Next batch being able to cut the why step short.
 - BK-41: the scooping pace, about half a second as in the mockup.
-- BK-135: the deeper lesson's exact terms and drawings.
-- BK-03: dropping the painted pieces, and how the final art is made.
+- BK-03: the final look (the mockup's, refined, or a generated version of it), and dropping the painted pieces.
 - BK-77: where lines show.
 - EQ-05: whether a card dropped on a filled slot replaces what's there.
 - EQ-08: playing by taps alone. EQ-25: names shown on hold.
@@ -264,7 +263,7 @@ New in v2:
 - BK-70: the slate for a mixed board.
 - BK-87: the hint's marks following the last pile used.
 - BK-90, BK-91: a half-built board not stored; v2 reading v1's state.
-- BK-100: the new card sounds, how many versions each repeated sound has, and how long they last.
+- BK-100: every sound, the bakery's own noises above all, and how they are made.
 - BK-11: the egg card reading 1/12. BK-111: the still arrow.
 - BK-121, BK-122: the slot and jug limits on the board and the rollback of a refused card's slot.
 - BK-140: v1's build readings kept as v2 build choices.
