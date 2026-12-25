@@ -12,7 +12,7 @@ By Dec 25, 2026 the owner had played a mockup of the Bakery's build v2 and walke
 - Places are 3D and people are drawn (`specs/art-direction.md` AD-10). On the web that brings in one runtime library, three.js, loaded only when a 3D place is needed (`specs/platform/web/README.md`).
 
 ## Consequences
-- Milestone W2 replaces what the live page opens. Bakery v1, its painted art, its speech and its §18 rules go when it ships.
+- Milestone W2 replaces what the live page opens. Bakery v1, its painted art, its speech and its rules go when it ships.
 - Anyone with v1's Bakery state keeps it: it becomes the start of their saved game (GF-13).
 - The town is the heaviest thing on the page. How smoothly it runs on the owner's phone is checked before anything more is added to it.
 - What opens worlds, roads and paths is still open (`specs/towns-and-stalls.md` §11), and nothing in the first trip needs it, because the Bakery is open on arrival. What the first trip does need and the owner hasn't settled (each world's line on the star chart, World 4's ride, Hearthbake's plan and people) is written down as proposals: `specs/worlds/README.md`, `specs/design/world-04/places.md` and `look.md` §3.1.

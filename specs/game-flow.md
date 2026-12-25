@@ -1,6 +1,6 @@
 # Game Flow
 
-Status: **draft v1** — Dec 25, 2026. How the player gets from the home screen icon to a round at a stall and back out again: the opening, the start menu, the saved game, the top bar, the menu, and moving between places. Platform-neutral; the web specifics are in `specs/platform/web/README.md`. Not built yet: it is milestone W2 of `specs/build-plan.md`, and it is the game's real page, not a demo (owner, Dec 25: "to be clear, this will be deployed to the actual game page").
+Status: **v1, built** — Dec 25, 2026. How the player gets from the home screen icon to a round at a stall and back out again: the opening, the start menu, the saved game, the top bar, the menu, and moving between places. Platform-neutral; the web specifics are in `specs/platform/web/README.md`. Built in milestone W2 of `specs/build-plan.md`, on the game's real page, not a demo (owner, Dec 25: "to be clear, this will be deployed to the actual game page").
 
 What each place is and how the player moves inside it is in `specs/towns-and-stalls.md`; how places and people look is in `specs/art-direction.md`. This file is what joins them.
 
@@ -40,7 +40,7 @@ All of this is a **(proposal)**; the owner asked for New and Resume (GF-04, GF-0
 
   It does not hold the sound settings, or whether a menu or a lesson was open.
 - GF-10: **An unfinished round comes back as it was**: the same round, with what the player had written on the board. This holds for Resume and for going back into a stall. A stall may say when an unfinished round is put away instead (the Bakery: on a later day, BK-140). A round already submitted is finished: its result was saved at Submit, and the player comes back to the next round.
-- GF-11: **Saving is automatic and silent.** The game is written when the player arrives anywhere, when a round is submitted, when the game goes out of front, and every couple of seconds while something has changed. Nothing asks the player to save or tells them it happened.
+- GF-11: **Saving is automatic and silent.** The game is written when the player arrives anywhere, when a round is submitted, when the game goes out of front, and every couple of seconds while something has changed. Nothing asks the player to save or tells them it happened. Places passed on the way out are the exception: going back out to the world map and the star chart doesn't change where the saved game says the player is, so Resume goes back to where they last played, not to the star chart every time.
 - GF-12: **A saved game that can't be read** is never silently lost: it is kept aside under a backup name (a later one takes the place of an earlier one), and the start menu shows as it does with no saved game.
 - GF-13: **Play from before.** Someone who played the Bakery in the harness before the start menu existed has a stored Bakery state and no saved game. Each time the app starts, whatever it opens on (the game or the harness), and before anything else can make a saved game, it looks: if there is neither a saved game nor a backup of one (GF-12), and that state is there, it makes a saved game from it: AST-3R in Hearthbake's square, and the Bakery's state read as BK-91 says. The old state is left where it was, and with a saved game there it is not read again.
 

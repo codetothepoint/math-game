@@ -1,6 +1,6 @@
 # Equation Building
 
-Status: **draft v2** — Dec 24, 2026 (v1 Dec 22; the layout for an upright phone added Dec 25). How a player writes their answer as real math: cards dropped onto a board become a written equation, which the stall then plays out in its world. Not tied to one stall. Platform-neutral. The first stall to use it is the Bakery (`specs/stalls/w04-bakery.md`). Nothing here is in the game yet; the owner has played it as a separate mockup of the Bakery (Dec 24).
+Status: **draft v2** — Dec 24, 2026 (v1 Dec 22; the layout for an upright phone added Dec 25). How a player writes their answer as real math: cards dropped onto a board become a written equation, which the stall then plays out in its world. Not tied to one stall. Platform-neutral. The first stall to use it is the Bakery (`specs/stalls/w04-bakery.md`). The owner played it as a separate mockup of the Bakery (Dec 24), and it is in the game from milestone W2.
 
 Every rule carries a mark:
 - **(owner, *date*)**: the owner decided it, in his words where quoted.
