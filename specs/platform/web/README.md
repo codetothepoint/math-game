@@ -37,8 +37,8 @@ web/
 
 ## Addresses (H-13)
 - Hash addresses, because GitHub Pages has no rewrite to `index.html` for unknown paths: `#/` the game (GF-01), `#/build` the harness's Home, `#/worlds`, `#/worlds/4`, `#/worlds/4/towns/hearthbake`, `#/worlds/4/towns/hearthbake/stalls/bakery`, `#/built`, `#/about`.
-- The places inside the game (star chart, world map, town, stall) have no addresses of their own: the saved game says where the player is. While the player is anywhere past the start menu, the game keeps one extra history entry; the back gesture uses it up, the game goes one place out (GF-21, GF-22) and adds it again, so that only the start menu's back leaves the app.
-- In the harness, the browser's history is the back stack (H-12): each screen change is one history entry, so Android's back gesture walks back. Each entry records its depth in `history.state`; Menu and the Home crumb go back to depth 0 (and turn that entry into Home if the app was opened on a deep link) instead of pushing a new entry, so Back from Home leaves the app. If the browser has dropped the first entries (it keeps a limited number), the step back lands nowhere; after 6 seconds Menu turns the current entry into Home instead.
+- The places inside the game (star chart, world map, town, stall) have no addresses of their own: the saved game says where the player is. While the player is anywhere past the start menu, the game keeps one extra history entry; the back gesture uses it up, the game goes one place out (GF-21, GF-22) and adds it again, so that only the start menu's back leaves the app. A browser may skip entries that were added without a touch in between, so two back gestures in a row are tried early on the owner's phone; if they leave the app, the entry is added at the player's next touch instead, and that limit is written here.
+- In the harness, the browser's history is the back stack (H-12): each screen change is one history entry, so Android's back gesture walks back. Each entry records its depth in `history.state`, counted from the entry the harness was opened on, which is depth 0; Menu and the Home crumb go back to depth 0 (and turn that entry into Home if the harness was opened on a deep link) instead of pushing a new entry. Back from there goes to the start menu where the harness was opened from it, and leaves the app where it wasn't (H-12). If the browser has dropped the first entries (it keeps a limited number), the step back lands nowhere; after 6 seconds Menu turns the current entry into Home instead.
 
 ## Hosting and origin
 - GitHub Pages, from this repository, at the base path `/math-game/`. Every URL in the app is relative to it.
@@ -47,7 +47,7 @@ web/
   - Every cache, storage key and IndexedDB database the app creates is named with the prefix **`mg-`**. They are:
     - the precache, and `mg-music`, the cache of tunes (below);
     - the sessionStorage flag `mg-heading-home`, which the harness's Menu control sets while it steps back through history and clears on arrival (H-10);
-    - the localStorage key `mg-game`, the saved game (GF-09): JSON with a `v` field, holding every stall's state under its stall id; and `mg-game-backup`, an unreadable one kept aside (GF-12);
+    - the localStorage key `mg-game`, the saved game (GF-09): JSON with a `v` field, holding every stall's state under its stall id; and `mg-game-backup`, an unreadable one kept aside (GF-12). A stall's state that can't be read is kept inside `mg-game`, beside that stall's new state (BK-91);
     - the localStorage key `mg-sound`, the sound settings (TS-40): JSON with a `v` field, holding the tune, whether music is on and its volume, and whether effects are on and their volume. v1 wrote a plain on or off here; off is read as both off;
     - from v1, read once and left alone (GF-13): `mg-stall-w04-bakery` and `mg-stall-w04-bakery-backup`.
   - The app never touches another project's storage.

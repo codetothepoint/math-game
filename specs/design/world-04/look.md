@@ -74,7 +74,9 @@ Checked pair: flour chalk on slate 10.5.
 - **Heat and smell:** shown as heat shimmer over ovens and curls of steam, never as glowing particles.
 - **Music:** the valley theme on parlour piano and concertina, a little quicker than elsewhere.
 
-### 3.1 Who is in Hearthbake (proposal, as in the sample town, Dec 25)
+### 3.1 Who is in Hearthbake (proposal, from the sample town, Dec 25)
+Where everything stands is in `places.md`. The other three stalls get a keeper when they are designed.
+
 Named as TS-42 says, cast as AD-08 says. Only the Bakery's keeper is the owner's (`hearthbake/bakery.md` §2).
 
 | Where | Name | Named after | Notes |
@@ -86,7 +88,7 @@ Named as TS-42 says, cast as AD-08 says. Only the Bakery's keeper is the owner's
 | Produce Scale | Emmy | Emmy Noether, mathematician | |
 | Out and about | Benjamin | Benjamin Banneker, astronomer and surveyor | Pushes a flour cart |
 | | Isambard | Isambard Kingdom Brunel, engineer | Pushes a pram |
-| | Mae | Mae Jemison, engineer and astronaut. She is living, so by TS-42's proposal this name would change | A child |
+| | Sophie | Sophie Germain, mathematician | A child (called Mae in the sample town, for someone living, so renamed by TS-42) |
 | | Katherine | Katherine Johnson, mathematician | Uses a wheelchair |
 | | Omar | Omar Khayyam, mathematician and astronomer | Walks with a cane |
 

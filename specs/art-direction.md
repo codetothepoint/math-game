@@ -28,7 +28,7 @@ Dec 20, 2026, on casting the Bakery's keeper: "I really want to ensure there is 
   - Math that is itself 3D (boxes, volume, solids) is a 3D object the player turns with a finger, inside a drawn scene. None is built yet.
   - The star chart shows each world as a globe (`specs/towns-and-stalls.md` TS-48).
   - **(proposal)** Where a building hides AST-3R, its shape shows through, so the player never loses it. A town has to move smoothly on the owner's phone; if it doesn't, the countryside is thinned first, never the stalls, the people or the ramps.
-- AD-11: **AST-3R.** The owner asked for "a robot suggestive of a dog instead of being a robotic dog directly" and picked its parts from three takes **(owner, Dec 24 and 25)**:
+- AD-11: **AST-3R.** The owner asked for "a robot suggestive of a dog instead of being a robotic dog directly" and picked its parts from three takes **(owner, Dec 24 and 25)** (`specs/design/world-04/hearthbake/reference/ast-3r.png`):
   - **Body:** a small round teal robot on **two big wheels**, with a low bendy neck. No legs.
   - **Ears:** two floppy ears that hang at rest and lift with its mood.
   - **Face:** a rounded screen with a brass rim and chalk-white eyes and mouth that change with its mood ("The face is great!").

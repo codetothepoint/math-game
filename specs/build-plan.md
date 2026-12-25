@@ -128,9 +128,10 @@ The first stall is the **Bakery** in Hearthbake (owner, Dec 19; `specs/towns-and
 ## W2 — The opening to the Bakery, and back
 The owner, Dec 25: the layers "come together starting from opening the game from the home screen icon", and "this will be deployed to the actual game page". One trip through one of each layer: icon, intro, start menu, star chart, World 4's map, Hearthbake, the Bakery, and back out (ADR 0009).
 
-**Specs, in order:** `game-flow.md` → `towns-and-stalls.md` §1.2, §3, §5.1 → `art-direction.md` AD-09 to AD-11 → `equation-building.md` §2 to §7 → `stalls/w04-bakery.md` §0 to §17 → `harness.md` → `platform/web/README.md`.
+**Specs, in order:** `game-flow.md` → `towns-and-stalls.md` §1.2, §3, §5.1 → `art-direction.md` AD-09 to AD-11 → `equation-building.md` §2 to §7 → `stalls/w04-bakery.md` §0 to §17 → `design/world-04/places.md` and `look.md` §3.1 → `worlds/README.md` → `harness.md` → `platform/web/README.md`.
 
 **Scope:**
+- [ ] Bring over what already exists: the drawing and layout code of the mockups the owner played (the Bakery, Hearthbake, AST-3R, the townspeople, the opening) and the recorded effects and five tunes become source in `web/`, typed, tested and reviewed like any other code. Left out: addresses of private pages, and any recording or sample that isn't public domain or CC0. After this, the repository alone is enough to build and change the game (constitution §8, §11)
 - [ ] The opening: icon and app name, intro, start menu, menu panel with Sound and About (GF-01 to GF-07, GF-20 to GF-24)
 - [ ] The saved game: New, Resume, Explore, an unfinished round, Bakery v1's state carried over (GF-04 to GF-13)
 - [ ] Star chart with twelve globes, World 4 the only one to land on; World 4's map with its five towns, Hearthbake the only one to ride to (TS-20 to TS-24, TS-48)

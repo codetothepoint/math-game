@@ -37,7 +37,7 @@ The owner (Dec 19, 2026): "the mechanics of Navigating between the towns of a wo
 - TS-20: **Spaceships** on the outskirts of each world connect it to other worlds.
 - TS-21: Reaching a spaceship expands the player's **star chart**, and the player chooses where to go next: any world they have been to before, or the new world they just unlocked. The chart shows all twelve worlds; the others are there to see, not to land on **(proposal)**. The chevron on a world map takes the player up to the chart the same way (GF-21). (In Explore, any built world can be visited: GF-06.)
 - TS-22: From the star chart the player can go back to any world they have been to (TS-21). The world a parent or teacher sets as the starting world is where the player begins (constitution §6).
-- TS-48: On the star chart each world is a small **globe** **(owner, Dec 24, with AD-10)**. Tapping one shows its name and one line on what it is about, with a button to land there if the player can **(proposal)**.
+- TS-48: On the star chart each world is a small **globe** **(owner, Dec 24, with AD-10)**. Tapping one shows its name and one line on what it is about (`specs/worlds/README.md`), with a button to land there if the player can **(proposal)**.
 
 ### 3.2 World: spaceport, world map, rides
 - TS-23: Landing on a world puts the player at its **spaceport**, where they are shown the **world map**. The map is a real 3D place seen from above, with its towns and the roads between them on it (AD-10).
@@ -106,7 +106,7 @@ Marks, here and in the rest of this file: **(owner, *date*)** is his decision; *
 
 ## 7. Proficiency and stars
 - TS-14: Each stall sets its own **proficiency threshold** for opening the roads that start from it. Examples: a number of rounds right in a row, a number of rounds done within a time window, or something else that suits the game.
-- TS-15: Each stall shows up to three **stars** as a proficiency meter. Each stall sets its own requirements for each star. What the stars take, and how they relate to the road threshold, is **not decided yet** (owner, Dec 19: "We don't need to decide the 3-star requirements now").
+- TS-15: Each stall shows up to three **stars** as a proficiency meter. (Where it shows is open: the top bar has no place for it, GF-20, and the Bakery counts its stars without showing them for now, BK-86.) Each stall sets its own requirements for each star. What the stars take, and how they relate to the road threshold, is **not decided yet** (owner, Dec 19: "We don't need to decide the 3-star requirements now").
 - TS-16: Thresholds and star requirements are data that belongs to a stall, not rules hard-coded in the map.
 - TS-28: The player never sees a threshold, a challenge level or a star requirement as a number, a counter, a streak or a timer (constitution §1; `specs/world-map.md` §8).
 - The constitution still holds: no tests, no quizzes, nothing shown to the player that reads as a score or a grade (constitution §1, §4).
@@ -132,7 +132,7 @@ Travel (§3), left open on purpose:
 - Whether worlds before the starting world can be landed on before the player has visited them (the mastery model treats them as assumed and playable, `specs/mastery.md` §6.3).
 - Which towns the player can ride to from the spaceport (any town with an open stall, or only along open roads), and whether locked roads and towns show on the map.
 - Whether a ride between two towns goes through the world map, along the road from a town's outskirts, or both.
-- The mode of transportation in each world.
+- The mode of transportation in each world. World 4's is a paddle steamer, as a proposal (`specs/design/world-04/places.md`).
 - Whether every stall has a keeper.
 - Whether AST-3R is seen inside a stall, and doing what (TS-41).
 

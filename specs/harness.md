@@ -30,8 +30,8 @@ The harness is a builder's tool, not part of the game: a player never needs it. 
 - H-21: A registry entry that names a stall not on any map, or names one twice, fails the automated checks that gate publishing (so it is never published), and an app started with such an entry stops with the "did not start" message instead of guessing.
 - H-22: The registry started empty in v1. Built so far: the Bakery (World 4, Hearthbake; `specs/stalls/w04-bakery.md`), Dec 21, 2026.
 - H-23: Leaving a stall is always one tap, on the chevron (GF-21). A stall's game never shows the harness's Menu control.
-- H-24: A stall's game fills the whole window, with no harness bar, path or heading above it, and is the same game, with the same top bar (GF-20), as from the town. Opened with **Play** on its Stall screen, its chevron and the back gesture go back to the Stall screen, not to a town; opened from the stall game's own address with nothing before it, the chevron turns the current step into the Stall screen. Played from here, a stall uses the saved game's state for it (GF-09) and writes back to it, so a builder can set up a state and then find it in the game; with no saved game, Play makes one, in that stall's town.
-- H-25: A built stall's Stall screen may carry **builder controls** that its stall spec lists (for the Bakery: start at a chosen challenge level, start over). They act on the saved game's state for that stall (H-24). They are for building and testing, are labelled "Builder", and never appear inside the game.
+- H-24: A stall's game fills the whole window, with no harness bar, path or heading above it, and is the same game, with the same top bar (GF-20), as from the town. Opened with **Play** on its Stall screen, its chevron and the back gesture go back to the Stall screen, not to a town; opened from the stall game's own address with nothing before it, the chevron turns the current step into the Stall screen. Played from here, a stall uses the saved game's state for it (GF-09) and writes back to it, so a builder can set up a state and then find it in the game; with no saved game, Play makes one, in that stall's town. Play changes only the stall's state, never the place the saved game says the player is, so Resume goes where the player last was in the game. The music plays while a stall is open here, and fades out on the harness's own screens.
+- H-25: A built stall's Stall screen may carry **builder controls** that its stall spec lists (for the Bakery: start at a chosen challenge level, start over). They act on the saved game's state for that stall, and make a saved game as Play does if there is none (H-24). They are for building and testing, are labelled "Builder", and never appear inside the game.
 
 ## 4. Layout and look
 - H-30: Usable on a phone in portrait and landscape, on a folding phone folded and unfolded, and on a tablet. Content never needs sideways scrolling; it is centered with a readable line length on wide screens.
@@ -42,7 +42,7 @@ The harness is a builder's tool, not part of the game: a player never needs it. 
 
 ## 5. Install, offline and updates
 - H-40: The app can be installed to the home screen from the platform's browser and opens in its own window without browser controls.
-- H-41: After the first load it works with no network connection.
+- H-41: After the first load it works with no network connection. The one exception is a tune that hasn't been fetched yet (`specs/platform/web/README.md`).
 - H-42: When the network is available, each time the app is opened it shows the newest published version. An update never leaves a blank or broken screen; if the app cannot start, it says so in words.
 - H-43: Nothing interrupts the player to announce an update.
 
