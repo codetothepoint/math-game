@@ -35,7 +35,7 @@ Everything else has defaults.
 - The description for each world is the curriculum's world `name` plus its regions' skills in a sentence, so a guardian who does not know what "Grade 4" covers can still pick.
 
 ### 4.3 Sound
-- Ambient, music, and spoken lines: on or off per device.
+- Ambient, music, and spoken lines: on or off per device. The player also has their own controls for music and for sound effects, which ambient belongs to (`specs/towns-and-stalls.md` TS-40); what is off here stays off there **(proposal)**.
 
 ### 4.4 Theme
 Not in v1. The slot exists (ADR 0003); the portal shows nothing until a second identity ships.

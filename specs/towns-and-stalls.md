@@ -1,6 +1,6 @@
 # Towns and Stalls
 
-Status: **draft v2** — Dec 19, 2026. v1 recorded worlds of towns and stalls (ADR 0007). v2, later the same day, adds the four layers of the game and how the player travels at each one, the rules the owner set for every stall, and the first stall to build (ADR 0008). The look of worlds and towns is in `specs/art-direction.md`. Platform-neutral. Words follow `specs/glossary.md`. Rule ids (TS-nn) never change meaning; new ones are added at the end of the numbering, wherever they sit. Where this document and an older spec disagree, this one wins; the older specs carry a banner saying what is superseded.
+Status: **draft v2** — Dec 19, 2026. v1 recorded worlds of towns and stalls (ADR 0007). v2, later the same day, adds the four layers of the game and how the player travels at each one, the rules the owner set for every stall, and the first stall to build (ADR 0008). Dec 24, 2026: how a stall opens, the optional lessons, sound and music (§5.1), after the owner played the Bakery mockup. The look of worlds and towns is in `specs/art-direction.md`. Platform-neutral. Words follow `specs/glossary.md`. Rule ids (TS-nn) are never reused or renumbered; new ones are added at the end of the numbering, wherever they sit. Where this document and an older spec disagree, this one wins; the older specs carry a banner saying what is superseded.
 
 ## 1. The idea in one paragraph
 Every grade is a **world** with a **map**, in the spirit of the Super Mario Bros. 3 and Super Mario World overworlds (Monument Valley as a visual reference). On a world's map are **towns**, one per math subject. Each town has **stalls** (shops, buildings), one per skill, and each stall is a small game: someone in the town (maybe a keeper: a storekeeper, a factory manager) needs a job done, and the decision the player makes to do the job *is* the math. **Roads** between towns are prerequisites; they open when the player becomes proficient at the stalls they start from. **Spaceships** at the edge of each world lead, through the **star chart**, to other worlds: moving to the next world is moving to the next grade. A character (the player) starts at a world and visits its towns. Players go at their own pace and can reach a place by more than one path. It is not one long line.
@@ -54,15 +54,31 @@ The owner (Dec 19, 2026): "the mechanics of Navigating between the towns of a wo
 ## 5. How a stall plays
 Every stall runs the same loop. The player controls its length.
 
-1. **The challenge.** The player reads or hears the job, maybe from the stall's keeper ("The recipe needs 3/4 cup. The only scoop left is 1/8 cup.").
-2. **The notation.** The stall shows the real-world notation for the skill on an object in the scene (3/4 on the recipe card, the degree sign on the protractor) and teaches it.
+1. **The challenge.** The player sees the job: one short line of text at most (TS-31), and what is asked for, in the scene (the recipe card says 3/4 cup and the only scoop on the bench is the 1/8). They can start at once.
+2. **The notation.** The stall shows the real-world notation for the skill on an object in the scene (3/4 on the recipe card, the degree sign on the protractor). Its lesson explains it to a player who wants that (TS-33).
 3. **Apply it.** The player does the job using the skill and the notation. Where the answer is an equation, the player writes it on the equation board (`specs/equation-building.md`; whether every stall uses it is open there, §9).
 4. **See the result.** The world shows what their work did, played out from exactly what the player entered (EQ-19): the bread rises or falls flat, the ship docks or runs aground. A miss shows up in the world, never as a red X.
 5. **More rounds.** As many as the player likes.
 
 - TS-08: Nothing ends a session and nothing blocks leaving. The player can leave a stall at any moment, from any step.
-- TS-09: The notation is taught in full on the first visit, then kept on the object as a reminder.
+- TS-09: The notation is on the object in every round, as a reminder. Explaining it is the lesson's job (TS-33).
 - TS-10: One decision per job, and that decision is the math. If the player could do the job without the math, the stall is wrong.
+
+### 5.1 Starting, lessons, sound and music
+From the owner, Dec 24, 2026, after he and a player of about the right age played the Bakery mockup: "the player at this point needs simple game play with less up-front instructions. If they want to open the lesson, they can. Or, they can just dive in and practice. They may already know how to do the thing and just want to practice. Or they may intuit what to do. A player may also just need a refresher". And: "Again, the game should be fun. So, lessons are optional".
+
+Marks: **(owner, Dec 24)** is his decision; **(played, Dec 24)** is a detail of the mockup he played and likes as a whole, not ruled on by itself; **(proposal)** is his to accept, change or drop.
+
+- TS-31: **Play at once.** A round opens ready to play. The stall may show one short line saying what the player is there to do, and one small animation of the first move. Neither ever blocks the player, and the line fades when they start. **(owner, Dec 24)** Nothing else has to be read, tapped through or closed before playing, in any round.
+- TS-32: **A few words after a result.** The world shows the result (step 4); any words with it are a few at most, and nobody has to dismiss them to go on. **(played, Dec 24)**
+- TS-33: **Lessons are optional.** Every stall has a lesson on the math it covers, opened with a **Learn how** button that is in view in every round. **(owner, Dec 24)** It never opens by itself and nothing asks the player to open it. Opening it counts for nothing and against nothing: no level, star, threshold or hint **(proposal)**.
+- TS-34: **What a lesson is.** A panel of its own that covers the screen, with drawn examples, simple words and simple steps, and not too many of them. **(owner, Dec 24)** One idea to a step. The player can go back, or close it at any step, and the round is exactly as they left it: anything moving in the scene waits. **(played, Dec 24)**
+- TS-35: **A lesson never works a round.** Its worked examples are never a round the stall can offer, and never use the pieces its rounds put in front of the player to make an amount, so no step can be copied as an answer. It may show what a single piece of notation means (a half is one of 2 equal parts), since that is what the lesson is for. **(proposal; the lesson the owner played follows it)**
+- TS-36: **Learn more.** The end of the lesson has a **Learn more** button, which opens a second, deeper lesson: the proper words for what the player has been using, and the other ways they may see it written ("sometimes it's written like ..."). It is as optional as the first, and TS-33 to TS-35 hold for it. **(owner, Dec 24)** It may show a word or a notation from a later world, since no round needs it (TS-30) **(proposal)**.
+- TS-37: **Lessons grow up with the player.** "As the player progresses through the grades, these lessons may become more sophisticated to match the learning level of the player." **(owner, Dec 24)** Each stall's lesson is written for its world's grade (constitution §3). How the panel itself changes from world to world is not designed yet.
+- TS-38: **Sounds are soft and unhurried, and they vary.** "In general, the sounds need to be slowed down." "We should have different versions of the same sound that are chosen at random so the game doesn't sound too repetitive." "The more frequent the action, the more options for that sound we'll need so as to keep the overall soundscape fresh". **(owner, Dec 24)** So every action that can happen more than once in a round has several versions of its sound, and an action that happens more often never has fewer versions than one that happens less often. A sound with more than one version never plays the same one twice in a row, and no sound is sped up or cut short to keep pace with the action: sounds ring out over each other instead **(proposal; how many versions each action has and how long a sound lasts is the stall's design)**.
+- TS-39: **Music.** A stall has "simple and playful" music: "Nothing overbearing. It needs to blend in and play on repeat (so nothing too short)." **(owner, Dec 24)** It sits well under the sound effects, repeats with no gap or jolt, and has sections that vary, two minutes or more before it comes round again. It starts after the player's first touch, plays on through rounds and lessons, pauses while the game is not in front, and fades out when the player leaves the stall. Each world and town has its own music, on its common themes (`specs/art-direction.md` AD-05). **(proposal)**
+- TS-40: **Music and sound effects are controlled separately.** "The game should allow the player to control the music independently of the sound effects". **(owner, Dec 24)** Each has its own on/off switch and its own volume, both on by default. They are one setting for the whole game, remembered on the device apart from any stall's own state. The sounds of the place (a crackling fire, the street) count as sound effects **(proposal)**.
 
 ## 6. Rounds
 - TS-11: Each round is generated at random within the stall's current challenge level, except the fixed rounds of TS-29.
@@ -107,6 +123,8 @@ Travel (§3), left open on purpose:
 Stalls and progress:
 - Star requirements and road thresholds per stall (§7); for a road with several links, whether one or all open it (TS-05).
 - What opens a stall whose prerequisites are in its own town (a path, TS-03). The proficiency threshold is defined only for roads (TS-14); the Bakery, for one, starts no road, only paths to the Pizza Counter and the Coin Counter.
+- The proposals in §5.1: a lesson counting for nothing (TS-33), what it may show (TS-35), notation from later worlds (TS-36), no version twice in a row (TS-38), and the details of the music and its controls (TS-39, TS-40).
+- What each stall's lesson covers beyond the Bakery's, and how the lesson panel changes with the grade (TS-37).
 - How a round feeds the mastery model (`specs/mastery.md` items and levels), if it does.
 - What "avoid flash cards" (TS-19) means for the older specs' `fluency` engine (fast recall) and the fluency gate on ★★★ (`specs/mastery.md` §5).
 

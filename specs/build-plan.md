@@ -121,7 +121,7 @@ The first stall is the **Bakery** in Hearthbake (owner, Dec 19; `specs/towns-and
 **Scope**, in order (placeholder art until the play is proven, per CLAUDE.md):
 - [x] Paper design as a stall spec: `specs/design/world-04/hearthbake/bakery.md` (PR 6), made buildable in `specs/stalls/w04-bakery.md`
 - [ ] Built into the harness registry; the loop plays on the owner's phone. The owner asked for the painted art first (Dec 20), so the build uses the round 1 to 3 art (`bakery-art.md`) with placeholders only where art is missing (`specs/stalls/w04-bakery.md` §13)
-- [ ] Equation cards (owner's playtest of v1, Dec 22): `specs/equation-building.md` and build v2 of `specs/stalls/w04-bakery.md` (text in place of speech, the tray replaced by the equation board, the scene playing out the entered equation). Spec merged (PR 9, Dec 22); not built yet
+- [ ] Equation cards (owner's playtest of v1, Dec 22): `specs/equation-building.md` and build v2 of `specs/stalls/w04-bakery.md` (text in place of speech, the tray replaced by the equation board, the scene playing out the entered equation). Spec merged (PR 9, Dec 22). The owner played it as a separate mockup and likes how it plays and looks (Dec 24); the specs now carry the mockup's written equation, one opening line and optional lessons (`specs/towns-and-stalls.md` §5.1). Not built into the game yet
 - [ ] Look, motion and sound pass: art, animation and sound for the Bakery and Hearthbake, against `specs/art-direction.md`
 
 **Gate:** the owner plays the Bakery on his phone and approves the play on placeholder art, then the look, motion and sound. Review gate as for every milestone.
