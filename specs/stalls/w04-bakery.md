@@ -108,7 +108,6 @@ The slot limits are v1's board slots (D R-03): the level's largest answer plus 2
   - Builder "start at level N" also counts the first round ever and the fixed rounds of the levels below N as played, so the first round is level N's fixed round (BK-27).
   - The rack's loaves are drawn at half size so three fit on the 64-wide rack; a proper loaf hops there when Next batch starts the next round.
   - Close-up panels sit between the slate and the oven ledge (world x 282 to 362), over part of Ada.
-  - Where the view would be wider than the plate (never on the targets), it slides only as far as keeps the whole plate in view, and bars fill the rest.
 
 ## 5. Results
 - BK-40: r = (the built side's total) ÷ amount, as an exact fraction. Bands (D §7): r = 1 proper; 3/4 ≤ r < 1 a bit flat; r < 3/4 pancake; 1 < r ≤ 5/4 a bit tight; r > 5/4 brick.
@@ -235,7 +234,7 @@ Every line is printed text. Nothing is spoken **(owner, Dec 22)**.
 | | A star (BK-86); leaving | the star chime; the shop bell | 1 |
 
   Where scoops come faster than about two a second (BK-41, long equations), each one plays a single short soft dig, and the full dig and pour are kept for the slower pace **(proposal)**.
-- BK-103: **Music** is the game's (TS-39, TS-49): the tune the player picked is already playing as the Bakery opens, and plays on when they leave. The Bakery has none of its own.
+- BK-103: **Music** is the game's (TS-39, TS-49): the tune the player picked is already playing as the Bakery opens, and plays on when they leave for the town (H-24 says what it does in the harness). The Bakery has none of its own.
 - BK-101: Nothing is spoken **(owner, Dec 22)**. (v1's speech rule is in §18.)
 - BK-102: **The sound controls** are the menu's Sound section (GF-24, TS-40). The open panel may cover the scene and any line showing, never the board or the chevron; on the shortest windows it may cover Submit and Learn how, which come back as it closes **(proposal)**.
 
@@ -293,7 +292,7 @@ Still open from v1:
 - The meter and threshold, D §8 in full (D §12.5), and whether a hinted loaf counts (D §12.6).
 - The slate keeping four lines (D §12.7).
 - The period liberties (D §12.9), fifths (§12.3), two ingredients (§12.4), pool size (§12.11), paths in town (§12.12).
-- Canvas §6: the board along the bottom, bars.
+- Canvas §6: the board along the bottom.
 
 v1 build choices that still stand, each marked above: BK-21, BK-23, BK-36, BK-45, BK-50 (pace), BK-51, BK-70 (repeats, same-written sides), BK-73, BK-76 (where Next batch sits), BK-81, BK-85a, BK-87 (across levels), BK-112, BK-91. v1's other build choices and the readings the v1 build took are in §18.
 

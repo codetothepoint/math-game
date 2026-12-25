@@ -8,7 +8,7 @@ By Dec 25, 2026 the owner had played a mockup of the Bakery's build v2 and walke
 ## Decision
 - The app's address and home screen icon open **the game** (`specs/game-flow.md`): intro, start menu, star chart, world map, town, stall, and back out the same way. The harness (`specs/harness.md`) stays, at its own address, reached from the start menu's About section.
 - The first trip that runs end to end is one of each layer: World 4, Hearthbake, the Bakery. Everything else shows as not built yet. Later worlds, towns and stalls join by being added, not by changing the trip.
-- There is **one saved game**, holding every stall's state. A stall doesn't own storage; it is handed its state and hands it back (GF-28), so the town, Explore and the harness can all open it.
+- As a proposal the owner can still change (`specs/game-flow.md` §4), there is **one saved game**, holding every stall's state. A stall doesn't own storage; it is handed its state and hands it back (GF-28), so the town, Explore and the harness can all open it.
 - Places are 3D and people are drawn (`specs/art-direction.md` AD-10). On the web that brings in one runtime library, three.js, loaded only when a 3D place is needed (`specs/platform/web/README.md`).
 
 ## Consequences

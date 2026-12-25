@@ -1,6 +1,6 @@
 # Phone check
 
-What the owner checks on his phone (Android, Chrome) after a change to the web harness. Mirrors `specs/harness.md` §7.
+What the owner checks on his phone (Android, Chrome) after a change to the web harness. It describes the live app as it is until milestone W2 ships (`specs/harness.md` §8), and is rewritten with it.
 
 Address: https://codetothepoint.github.io/math-game/
 

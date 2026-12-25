@@ -47,11 +47,11 @@ The owner (Dec 19, 2026): "the mechanics of Navigating between the towns of a wo
 - TS-25: Inside a town the player **walks** between its stalls (AST-3R rolls, on wheels). Tapping a place sends AST-3R there by itself; tapping a stall sends it to the stall's door and in **(proposal)**. The way back to the world map is the chevron (GF-21).
 - TS-26: The roads to other towns are on the town's **outskirts**.
 
-After walking the first sample of Hearthbake, the owner set these for how a town is made. They hold for every town, and wherever else people move about, the world maps and spaceports included.
+TS-43 is the owner's rule for every place in the game. TS-44 to TS-46 are what he asked for after walking the first sample of Hearthbake; that they hold for every other town, and wherever else people move about, is a **(proposal)**.
 - TS-43: **Accessible everywhere.** "All the areas must show accessible design for AST-3R." Other people use the ramps as well, "but some may need to use the ramps." **(owner, Dec 25)** So:
   - Every place the player can go, every stall's door or counter included, can be reached on wheels, without a step. Where there are steps there is a ramp.
-  - The ramp is part of the main way in, wide and in plain sight, never round the side. AST-3R always uses it.
-  - Townspeople use the ramps too: some by choice, some with a pram or a cart, and some who need them, in a wheelchair or walking with a cane.
+  - **(proposal)** The ramp is part of the main way in, wide and in plain sight, never round the side. AST-3R always uses it.
+  - Townspeople use the ramps too: some by choice, and some who need them **(owner, Dec 25)**: people in wheelchairs, walking with a cane, or pushing a pram or a cart **(proposal)**.
   - Main ramps rise about 1 in 12. A bridge or a lane may be a little steeper (the sample town's steepest is 1 in 7) **(proposal)**.
 - TS-44: **Everything is solid.** Nobody walks through another person, a wall or a thing, and nobody's drawing cuts into a building. ("Characters were walking through each other and some were clipping into walls. We just need better edge detection in general.") **(owner, Dec 25)** People see each other coming, step aside and find a way round, and nobody stays stuck **(proposal)**.
 - TS-45: **Room to breathe, laid out as if it grew.** Buildings and structures have space around them, with gardens, trees and lanes between. "Everything should feel organic and [well] laid out": the town follows its square, its water and its roads, not a grid. **(owner, Dec 25)** It is still small enough that no two neighbouring stalls are more than about ten seconds apart **(proposal)**.

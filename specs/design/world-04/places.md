@@ -10,13 +10,13 @@ Seen from above at the fixed angle, all on one screen or a short drag. The river
 | Place | Where | Its line on the map |
 |-------|-------|---------------------|
 | Spaceport | South-west, on the west bank | |
-| Hearthbake | The middle of the east bank | Fractions and decimals |
+| Hearthbake | The middle of the west bank, just upriver of the spaceport, as in §2 | Fractions and decimals |
 | Port Ledger | South-east, on the east bank | Big numbers |
-| Compass Point | The middle of the west bank | Geometry and angles |
+| Compass Point | The middle of the east bank | Geometry and angles |
 | Cogsworth | North-west, on the west bank | Operations and patterns |
 | Fairgrounds | North-east, on the east bank | Measurement |
 
-**The ride** is a paddle steamer: AST-3R rolls from the spaceport down a ramp to a landing stage, the steamer paddles up the river, and AST-3R rolls off at the town's own landing stage. About eight seconds, less with a tap (GF-25).
+**The ride** is a paddle steamer: AST-3R rolls from the spaceport down a ramp to a landing stage, the steamer paddles up the river, and AST-3R rolls off at the town's own landing stage. The spaceport and Hearthbake are on the same bank; the steamer goes up the river between their two stages. About eight seconds, less with a tap (GF-25).
 
 ## 2. Hearthbake
 One unit is a little over a metre. x runs east, z runs south, and (0, 0) is just north of the middle of the square. The view looks north-west from above, so north is up and to the right on the screen.
@@ -35,10 +35,11 @@ How it grew: a farm road from the south-west met the river at its one good cross
 | Fabric Shop | building (-14.3, 2.9), door (-12.1, 1.6) | West of the square |
 | Produce Scale | stand (-6.8, 14.3), counter side (-5.4, 14.5) | On the farm road |
 | Juice Stand | stand (10.4, 13.9), counter side (9.2, 13.4) | On the riverside path |
-| River | runs north to south, its west bank about x = 19 to 22, about 4.6 wide | A steamer, a landing stage, reeds |
+| River | runs north to south, its west bank about x = 20 at the bridge and x = 15 up by the watermill, about 4.6 wide | A steamer, a landing stage, reeds |
 | Bridge | crosses at z = 3.2 | Rises 0.36 over about 4 units at each end |
 | Cottages | six, on the lanes around the edge | Not stalls |
-| Watermill, windmill | (9, -16) and beyond the mill lane to the north | |
+| Watermill | on the river's west bank behind the Bakery, about (13, -16), its wheel in the water | Its lane ends at (9, -16) |
+| Windmill | beyond the mill lane, to the north | |
 
 **Roads out** (TS-26): the farm road south-west, the pasture lane west, the mill lane north, and the river road east over the bridge.
 **The outskirts** (TS-46): wheat and vegetable fields, orchards, hedged pasture with sheep, a pond, woods, barns and low hills, out to about 60 units.
