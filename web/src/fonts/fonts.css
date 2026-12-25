@@ -1,0 +1,17 @@
+/* The game's faces, shipped with it (specs/platform/web/README.md, "Fonts"): Fredoka, and Kalam for the board's writing.
+   Both are under the SIL Open Font License 1.1; the licences are beside them and at licences/ in the build. */
+@font-face {
+  font-family: Fredoka;
+  font-weight: 500;
+  src: url('./fredoka-500.woff2') format('woff2');
+}
+@font-face {
+  font-family: Fredoka;
+  font-weight: 700;
+  src: url('./fredoka-700.woff2') format('woff2');
+}
+@font-face {
+  font-family: Kalam;
+  font-weight: 700;
+  src: url('./kalam-700.woff2') format('woff2');
+}
