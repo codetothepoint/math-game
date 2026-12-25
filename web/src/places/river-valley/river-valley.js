@@ -9,14 +9,14 @@ export const TOWNS = [
     id: 'hearthbake',
     name: 'Hearthbake',
     line: 'Fractions and decimals',
-    x: 4.1,
-    z: -1.0,
+    x: -4.5,
+    z: 1.9,
     built: true,
   },
   { id: 'port-ledger', name: 'Port Ledger', line: 'Big numbers', x: 4.1, z: 8.2 },
-  { id: 'cogsworth', name: 'Cogsworth', line: 'Operations and patterns', x: -4.3, z: -5.6 },
+  { id: 'cogsworth', name: 'Cogsworth', line: 'Operations and patterns', x: -4.3, z: -6.1 },
   { id: 'fairgrounds', name: 'Fairgrounds', line: 'Measurement', x: 4.2, z: -10.3 },
-  { id: 'compass-point', name: 'Compass Point', line: 'Geometry and angles', x: -4.5, z: 1.3 },
+  { id: 'compass-point', name: 'Compass Point', line: 'Geometry and angles', x: 4.1, z: -1.0 },
 ]
 const PORT = { x: -4.3, z: 8.6 }
 
@@ -207,7 +207,7 @@ export function makeRiverValley(
           )
         }
       }
-      // roads: from the skills that lead from one town to the next
+      // roads: between the towns whose skills lead from one to the next, and a lane past the spaceport
       const band = (pts, w, y, c, ink, iw = 0.8) => {
         const L = [],
           Q = []
@@ -263,7 +263,7 @@ export function makeRiverValley(
           [5.4, -3.9],
           [rx(-4.3), -4.3],
           [-3, -4.6],
-          [-4.3, -5.2],
+          [-4.3, -5.7],
         ],
         [
           [7.2, 1.2],
@@ -272,9 +272,12 @@ export function makeRiverValley(
           [4.4, -9.8],
         ],
         [
-          [4.1, 0.6],
-          [4.8, -3.2],
-          [4.9, -6],
+          [-4.5, 0.9],
+          [-3.5, -2.2],
+          [-2.2, -4.2],
+          [rx(-4.3), -4.3],
+          [3.6, -4.5],
+          [4.7, -6.4],
           [4.2, -9],
         ],
         [
@@ -835,7 +838,7 @@ export function makeRiverValley(
   /* the spaceport: a level pad, a small hall, and level paths down to a landing stage at each stop */
   const stage = (z, s) => [rx(z) + s * (half(z) + 0.05), z],
     WS = stage(6.6, -1),
-    WH = stage(0.4, 1)
+    WH = stage(0.4, -1)
   add((k) => {
     const { x, z } = PORT
     k.cyl(x, 0, z, 1.62, 1.55, 0.07, 30, P('#e8e4d6', '#8a8371'))
@@ -894,10 +897,10 @@ export function makeRiverValley(
       k.seg([a[0] - n[0], 0.062, a[1] - n[1]], [b[0] - n[0], 0.062, b[1] - n[1]], C.pathL, 0.8)
     }
     path([x + 1.0, z - 0.9], [WS[0] - 0.7, WS[1]])
-    path([TOWNS[0].x - 1.3, TOWNS[0].z + 1.1], [WH[0] + 0.7, WH[1]])
+    path([TOWNS[0].x + 1.7, TOWNS[0].z - 0.8], [WH[0] - 0.7, WH[1]])
     for (const [p, s] of [
       [WS, 1],
-      [WH, -1],
+      [WH, 1],
     ]) {
       k.box(p[0] + s * 0.05, 0.05, p[1], 1.5, 0.12, 0.8, P(C.woodL, C.woodI))
       for (let i = -3; i < 4; i++)
@@ -1018,7 +1021,7 @@ export function makeRiverValley(
   const boatAt = (z) => [rx(z), Math.atan2(rx(z - 0.3) - rx(z), -0.3)]
   const HOME = {
     spaceport: () => [WS[0] - 1.0, WS[1] + 0.15],
-    hearthbake: () => [WH[0] + 0.75, WH[1] + 0.05],
+    hearthbake: () => [WH[0] - 0.75, WH[1] + 0.05],
   }
   function put(where) {
     S.on = 'ground'
@@ -1178,8 +1181,8 @@ export function makeRiverValley(
     S.where = 'hearthbake'
     await roll(
       [
-        [WH[0] - 0.4, WH[1], 0.19],
-        [WH[0] + 0.75, WH[1], 0.07],
+        [WH[0] + 0.4, WH[1], 0.19],
+        [WH[0] - 0.75, WH[1], 0.07],
       ],
       2.6,
     )

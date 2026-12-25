@@ -6,6 +6,9 @@ export interface MapTown {
   readonly name: string
   readonly line: string
   readonly built?: boolean
+  /** The middle of it on the map: x runs east, z runs south. */
+  readonly x: number
+  readonly z: number
 }
 export const TOWNS: readonly MapTown[]
 

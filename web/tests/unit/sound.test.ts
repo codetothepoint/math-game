@@ -37,10 +37,22 @@ describe('the sounds', () => {
     expect(new Set(TUNES.map((t) => t.name)).size).toBe(5)
   })
 
-  it('TS-38: the actions a player repeats most have several versions', () => {
-    for (const name of ['lift', 'write', 'dig', 'pour'] as const)
-      expect(CLIPS[name].length, name).toBeGreaterThanOrEqual(4)
-    expect(CLIPS.jug.length % JUG_STEPS).toBe(0)
+  it('BK-100: each sound has its number of versions, and the more often it is heard the more it has', () => {
+    const least: [readonly (keyof typeof CLIPS)[], number][] = [
+      [['lift', 'write', 'dig', 'pour'], 6], // for every value, and the slate's chalk
+      [['back'], 4], // now and then in a round
+      [['press', 'oven'], 3], // once a round
+      [['proper', 'flat', 'pancake', 'tight', 'brick'], 2], // less than once a round
+    ]
+    let before = Infinity
+    for (const [names, n] of least) {
+      const counts = names.map((name) => CLIPS[name].length)
+      expect(Math.min(...counts), names.join()).toBeGreaterThanOrEqual(n)
+      expect(Math.max(...counts), names.join()).toBeLessThanOrEqual(before)
+      before = Math.min(...counts)
+    }
+    expect(JUG_STEPS).toBe(10)
+    expect(CLIPS.jug.length).toBe(3 * JUG_STEPS)
   })
 
   it('clips follow one another without overlapping', () => {
@@ -67,6 +79,19 @@ describe('the sounds', () => {
 describe('a sound that does not load (GF-32)', () => {
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  it('and storage the browser refuses only means the settings last until the game closes', () => {
+    const win = {
+      document,
+      get localStorage(): Storage {
+        throw new DOMException('refused', 'SecurityError')
+      },
+      addEventListener: () => undefined,
+    }
+    const sound = createSound(win as unknown as Window & typeof globalThis)
+    sound.change('music', { on: false })
+    expect(sound.get().music.on).toBe(false)
   })
 
   it('leaves the game running in silence, and is asked for again now and then', async () => {

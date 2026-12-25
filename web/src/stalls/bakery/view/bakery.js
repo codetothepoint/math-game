@@ -14,13 +14,14 @@ import {
   equationRules,
   finishBatch,
   frac,
-  inWords,
+  heldWords,
   JUG_FULL,
   LABEL,
   LESSONS,
   MEASURES,
   nextBatch,
   OPENING,
+  NAME,
   PILE_NAME,
   plain,
   scalarPiles,
@@ -32,11 +33,13 @@ import css from './bakery.css?inline'
 import {
   CARD,
   clamp,
+  equalityFit,
   inView,
   jugMarks,
   layoutEquation,
   measure,
   PLUS,
+  slateLayout,
   TERM,
   whollyInView,
 } from './layout.js'
@@ -361,7 +364,8 @@ export function makeBakery(host, env) {
             ...o,
             fs: 0.55,
             fo: 0,
-            o: dim.has(t) ? 0.35 : 1,
+            // EQ-07: the slot a `+` in hand would take goes dim with it.
+            o: dim.has(t) || (lift?.plus && eq.slotOf(lift.plus) === t) ? 0.35 : 1,
             s: lit.has(t) ? 1.22 : 1,
           })
       } else if (c.type === 'plus')
@@ -577,21 +581,21 @@ export function makeBakery(host, env) {
       add('turn', last ? LABEL.play : LABEL.turn, g.turn, () => turnPage(1))
     } else {
       add('learn', LABEL.learnHow, M.learn, () => tap({ learn: true }))
+      // The recipe card says what the round asks for (BK-132), and the board's amount with it.
+      add('card', NAME.recipe(amount()), cardBox(), () => tap({ card: true }), phase !== 'build')
       if (phase === 'build') {
         for (const p of M.piles)
-          add('pile' + p.pile, `Card: ${PILE_NAME[p.pile]}`, square(p, M.step, 64), () =>
-            tap({ pile: p }),
-          )
+          add('pile' + p.pile, NAME.card(p.pile), square(p, M.step, 64), () => tap({ pile: p }))
         for (const c of L.cells) {
           if (!whollyInView(L, c)) continue
           const what =
             c.type === 'gap'
-              ? 'Put the plus here'
+              ? NAME.gap
               : c.type === 'plus'
                 ? PILE_NAME['+']
                 : c.term.value && lift?.term !== c.term
                   ? PILE_NAME[c.term.value.pile]
-                  : 'Empty space'
+                  : NAME.slot
           if (c.type === 'gap' || movable(c) || (c.type === 'term' && lift && lift.pile !== '+'))
             add('cell' + L.cells.indexOf(c), what, square(c, c.w, 56), () =>
               tap({ board: true, cell: c }),
@@ -641,7 +645,7 @@ export function makeBakery(host, env) {
     const panelUp = phase === 'why'
     if (wide) {
       x = m
-      w = Math.min(X(-108) - x + s * (M.one ? 34 : 0) - 6, 420)
+      w = Math.min(X(-108) - x - 16, 420) // up to the chalkboard, never over it (BK-77)
       top = roof
       maxH = (panelUp ? 0.42 : 1) * (M.by - top - 12)
       tail = 'right'
@@ -676,7 +680,7 @@ export function makeBakery(host, env) {
       my = Y(50)
     const tip =
       tail === 'right'
-        ? `M${x + bw - 3} ${top + Math.min(bh - 34, Math.max(16, bh * 0.45))}l${clamp(X(-34) - (x + bw), 14, 40)} ${clamp(my - top - bh * 0.45, -14, 20)}l${-clamp(X(-34) - (x + bw), 14, 40)} ${-clamp(my - top - bh * 0.45, -14, 20) + 18}z`
+        ? `M${x + bw - 3} ${top + Math.min(bh - 34, Math.max(16, bh * 0.45))}l${clamp(X(-34) - (x + bw), 14, M.one ? 14 : 40)} ${clamp(my - top - bh * 0.45, -14, 20)}l${-clamp(X(-34) - (x + bw), 14, M.one ? 14 : 40)} ${-clamp(my - top - bh * 0.45, -14, 20) + 18}z`
         : tail === 'down'
           ? `M${clamp(mx - 10, x + 20, x + bw - 40)} ${top + bh - 3}l6 18l16 -18z`
           : `M${x + 3} ${top + bh * 0.5}l-16 12l16 8z`
@@ -716,8 +720,9 @@ export function makeBakery(host, env) {
     const under = !wide,
       full = h
     const line = end.chalked,
-      proper = line?.right.length === 1
-    if (under && proper) h -= 74
+      proper = !!line,
+      slate = proper && line.right.length > 3 ? 104 : 74 // a mixed one takes more than one row
+    if (under && proper) h -= slate
     const { cups: cap, parts } = jugMarks(amount(), eq.total(), eq.values()),
       thirds = parts === 3
     const jh = h - 34,
@@ -753,10 +758,11 @@ export function makeBakery(host, env) {
     if (proper && jug.length === eq.terms.length) {
       const bx = under ? x + 12 : rx + 36,
         bw = x + w - (w < 270 ? 9 : 12) - bx,
-        bh = under ? 66 : Math.min(h - 24, 86),
-        yb = under ? y + full - 76 : y + h / 2 - bh / 2
+        bh = under ? slate - 8 : Math.min(h - 24, slate + 12),
+        yb = under ? y + full - slate - 2 : y + h / 2 - bh / 2,
+        fit = equalityFit(line.right.length, bw - 14, bh - 12, 24)
       if (bw > 62)
-        o += `<rect x="${bx}" y="${yb}" width="${bw}" height="${bh}" rx="8" fill="#2b4a46" stroke="#7a431e" stroke-width="4"/><g transform="translate(${bx + bw / 2} ${yb + bh / 2})">${equalitySvg(line, bw - 14)}</g>`
+        o += `<rect x="${bx}" y="${yb}" width="${bw}" height="${bh}" rx="8" fill="#2b4a46" stroke="#7a431e" stroke-width="4"/><g transform="translate(${bx + bw / 2} ${yb + bh / 2})">${equalitySvg(line, bw - 14, fit.size, fit.rows)}</g>`
     }
     g.innerHTML = o
   }
@@ -795,15 +801,12 @@ export function makeBakery(host, env) {
   }
   // BK-71: a line worth the amount being asked for is only a smear until the result, so the wall never gives the answer away.
   function drawWallSlate() {
-    const shown = wall.slice(M.s * 5.9 >= 13 ? -4 : M.s * 6.6 >= 13 ? -3 : -2),
-      n = shown.length,
-      gap = n > 3 ? 10.2 : 13
     put1(
       'wallslate',
-      shown
+      slateLayout(wall, M.s)
         .map(
-          (l, i) =>
-            `<g transform="translate(-81 ${45 + (i - (n - 1) / 2) * gap})">${phase !== 'why' && smudged(l, amount()) ? '<path d="M-14 1q7 -3 13 -.5t15 -1.5M-11 3.5q9 -2 21 -1" fill="none" stroke="#f7f4ea" stroke-width="3.4" stroke-linecap="round" opacity=".28"/>' : equalitySvg(l, 38, n > 3 ? 5.9 : n > 2 ? 6.6 : 7.5)}</g>`,
+          ({ line: l, rows, size, y }) =>
+            `<g transform="translate(-81 ${45 + y})">${phase !== 'why' && smudged(l, amount()) ? '<path d="M-14 1q7 -3 13 -.5t15 -1.5M-11 3.5q9 -2 21 -1" fill="none" stroke="#f7f4ea" stroke-width="3.4" stroke-linecap="round" opacity=".28"/>' : equalitySvg(l, 38, size, rows)}</g>`,
         )
         .join(''),
     )
@@ -934,12 +937,13 @@ export function makeBakery(host, env) {
   const STOPPED = Symbol('another round began')
   const tween = (ms, fn, mine = run) =>
     new Promise((ok, no) => {
-      if (calm) ms = Math.min(ms, 60)
+      if (calm) ms = Math.min(ms, 120)
       const t0 = clock()
       const f = () => {
         if (mine !== run) return no(STOPPED)
-        const t = Math.min(1, (clock() - t0) / ms)
-        fn(t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t), t)
+        const t = Math.min(1, (clock() - t0) / ms),
+          k = calm ? 1 : t // under reduce motion each beat shows its end at once, and nothing travels (BK-111)
+        fn(k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k), k)
         pose()
         if (t < 1) requestAnimationFrame(f)
         else ok()
@@ -1078,6 +1082,7 @@ export function makeBakery(host, env) {
         await tween(320, () => {})
       }
       drawPanel()
+      if (end.chalked) play('write')
       if (proper)
         tween(1600, (k, t) => {
           A.steam = t < 1 ? t + 0.001 : 0
@@ -1139,7 +1144,7 @@ export function makeBakery(host, env) {
         row: L.over && Math.abs(p.y - v.y) <= 32 && p.x < v.r + 4,
       }
     }
-    if (inBox(p, { x: M.X(-61), y: M.Y(100), w: 26 * M.s, h: 40 * M.s })) return { card: true }
+    if (inBox(p, cardBox())) return { card: true }
     return {}
   }
   const nameOf = (h) =>
@@ -1150,8 +1155,14 @@ export function makeBakery(host, env) {
         : h.cell?.type === 'plus'
           ? PILE_NAME['+']
           : h.amount || h.card
-            ? inWords(amount())
+            ? heldWords(amount())
             : null
+  const cardBox = () => ({
+    x: M.X(-48) - Math.max(24, 13 * M.s),
+    y: M.Y(100),
+    w: Math.max(48, 26 * M.s),
+    h: Math.max(48, 40 * M.s),
+  })
   const movable = (c) =>
     c && ((c.type === 'term' && c.term.value) || (c.type === 'plus' && c.plus.origin === 'placed'))
   let holdT = 0

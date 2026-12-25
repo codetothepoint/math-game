@@ -1296,7 +1296,7 @@ export const People = (() => {
       leg: 17,
     },
     walker3: {
-      name: 'Mae',
+      name: 'Sophie',
       skin: 'tan',
       style: 'tail',
       hair: '#3a2118',

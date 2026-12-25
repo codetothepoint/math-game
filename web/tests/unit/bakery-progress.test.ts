@@ -309,6 +309,12 @@ describe('the oven (BK-40 to BK-46)', () => {
     expect(bake(three, ['1/2']).line).toBe('Not yet. Try another measure.')
     expect(bake(two, ['1/8']).line).toBe("Not yet. That's a pancake.")
     expect(bake(two, ['1/2', '1/8']).line).toBe("Not yet. That's a brick.")
+    // Below level 5 there is always a way with what is on the bench, so it is never said there.
+    for (const level of [1, 2, 4] as const)
+      for (const round of POOL[level].flat())
+        for (const m of scalarPiles(round))
+          for (const n of [1, 2, 3])
+            expect(bake(round, Array<MeasureId>(n).fill(m)).line).not.toMatch(/measure/)
   })
 })
 

@@ -1,4 +1,4 @@
-import type { Fraction, MeasureId, PileId, Round } from '../logic/index.ts'
+import type { Fraction, MeasureId, PileId, Round, SlateLine } from '../logic/index.ts'
 import type { Equation } from '../logic/equation.ts'
 
 export interface Box {
@@ -72,3 +72,15 @@ export function jugMarks(
   total: Fraction,
   values: readonly MeasureId[],
 ): { cups: 1 | 2; parts: 3 | 8 }
+export const ROW: number
+export function rowUnits(cols: number): number
+export function equalityFit(
+  n: number,
+  w: number,
+  h: number,
+  max: number,
+): { rows: number; size: number }
+export function slateLayout(
+  lines: readonly SlateLine[],
+  s: number,
+): { line: SlateLine; rows: number; size: number; h: number; y: number }[]

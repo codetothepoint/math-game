@@ -96,7 +96,7 @@ The slot limits are v1's board slots (D R-03): the level's largest answer plus 2
 4. **Result.** BK-40 to BK-46. Ada says a few words (BK-43).
 5. **Why.** BK-50 to BK-53.
 6. **Next.** BK-36: A **Next batch** control shows as soon as the result line does, and starts the next round, for as long as the player keeps going (**build choice**: the design does not say what moves the player on; a tap keeps the pace the player's own). The player need not wait for the why step **(played, Dec 24)**: pressing it early finishes the step at once, with the chalked equality and any star arriving together, and then starts the next round **(proposal)**. The chevron is live through every step (TS-08, GF-21).
-   - BK-141: A smaller, plainer **Bake again** beside it plays the same round once more, from an empty board, whatever the result was **(played, Dec 25)**. After a miss the repeat counts like any round, except that if that miss moved the player down a level, the repeat is no longer at their level and counts toward neither climb nor fall. After a proper result it bakes and is chalked as usual but counts toward no level, star or hint rule, so repeating a solved round never climbs **(proposal; the mockup counted it)**. A repeated fixed round is not fixed the second time, except that the first round ever still counts toward nothing (BK-25).
+   - BK-141: A smaller, plainer **Bake again** beside it plays the same round once more, from an empty board, whatever the result was **(played, Dec 25)**. The one exception is a round finished on an earlier day than today: a new visit has begun (BK-81), so both buttons start its first round. After a miss the repeat counts like any round, except that if that miss moved the player down a level, the repeat is no longer at their level and counts toward neither climb nor fall. After a proper result it bakes and is chalked as usual but counts toward no level, star or hint rule, so repeating a solved round never climbs **(proposal; the mockup counted it)**. A repeated fixed round is not fixed the second time, except that the first round ever still counts toward nothing (BK-25).
 
 - BK-140: **Kept from v1's build readings** (each a **build choice**, so they outlive v1):
   - The hint's jug (BK-87) shows the marks and the recipe's line only; nothing stacks in it during the build (EQ-13). The measures stack in the why step.
@@ -106,8 +106,8 @@ The slot limits are v1's board slots (D R-03): the level's largest answer plus 2
   - A slate line is smudged when its value equals the round's amount, whatever the unit.
   - Builder "start at level N" puts away an unfinished round, sets the last visit to today (so the level is not dropped on Play), and level 4 or 5 counts as having reached level 4.
   - Builder "start at level N" also counts the first round ever and the fixed rounds of the levels below N as played, so the first round is level N's fixed round (BK-27).
-  - The rack's loaves are drawn at half size so three fit on the 64-wide rack; a proper loaf hops there when Next batch starts the next round.
-  - Close-up panels sit between the slate and the oven ledge (world x 282 to 362), over part of Ada.
+  - The rack's loaves (with the rack, §13) are drawn at half size so three fit on the 64-wide rack; a proper loaf hops there when Next batch starts the next round.
+  - The jug's panel sits at the left, beside the chalkboard and under the line on one-line windows, and over the chalkboard and the recipe card where there is no room beside them. So it carries what Ada chalks (BK-52) itself: the whole equality, a mixed one in as many rows as it needs.
 
 ## 5. Results
 - BK-40: r = (the built side's total) ÷ amount, as an exact fraction. Bands (D §7): r = 1 proper; 3/4 ≤ r < 1 a bit flat; r < 3/4 pancake; 1 < r ≤ 5/4 a bit tight; r > 5/4 brick.
@@ -124,11 +124,11 @@ The slot limits are v1's board slots (D R-03): the level's largest answer plus 2
 | Brick | "Not yet. That's a brick." | "Not yet. That one sank." |
 
 - BK-44: **Can't be done** (D §7). At level 5, when every value in the equation is the same measure and that measure cannot make the amount at any count: the bread follows BK-40's band, and Ada's line is "Not yet. Try the other measure." **(played, Dec 24)**, or "Not yet. Try another measure." where the bench has three **(proposal)**. "Can't be done" is a miss for every counter in §7.
-- BK-45: A proper loaf goes on the window rack when the rack is in view (CV-04 scenery): the rack holds 3, the oldest goes when a fourth arrives. The rack is not stored between visits (**build choice**). (A customer taking it is in §13.)
+- BK-45 (not in this build, §13): A proper loaf goes on the window rack when the rack is in view (CV-04 scenery): the rack holds 3, the oldest goes when a fourth arrives. The rack is not stored between visits (**build choice**). (A customer taking it is in §13.)
 - BK-46: **Mixed measures** **(owner, Dec 22; TS-30)**. A board may mix measures (`1/2 + 1/8 + 1/8 = 3/4` at level 5). It bakes by its total like any board: the oven goes by the flour (AD-04). Adding unlike fractions is World 5's skill (5.NF.A.1), so a mix is never needed: every round, fixed or random, can be made with one measure alone, which needs only like denominators (D R-01, TS-30). A test checks every round in the pool and every fixed round for a one-measure answer.
 
 ## 6. The why step
-- BK-50: Runs after every result (D §7). A close-up panel (CV-08) shows the 2-cup glass jug for flour rounds, marked in eighths, or in thirds where the amount or any value in the equation is a third (D §4.5). The recipe's line is drawn at the amount; the player's measures stack in one at a time, in the order they stand in the equation, each at its own size **(played, Dec 24)** (about 250 ms apart, **build choice**). The stack top lands on, under or over the line.
+- BK-50: Runs after every result (D §7). A close-up panel (CV-08) shows the glass jug for flour rounds, marked for one cup, or for two where the amount or what was built needs it, in eighths, or in thirds where the amount or any value in the equation is a third (D §4.5). The recipe's line is drawn at the amount; the player's measures stack in one at a time, in the order they stand in the equation, each at its own size **(played, Dec 24)** (about 250 ms apart, **build choice**). The stack top lands on, under or over the line.
 - BK-51: Egg rounds show the 12-hollow egg tray, 3 rows of 4 (a row is 1/3 dozen, a column 1/4 dozen; D §5). The eggs are laid in row by row, left to right; the recipe's line is an outline around the first k hollows, k = amount × 12, which always fills whole rows or a run along the last row (**build choice**).
 - BK-52: On a proper result Ada chalks the equality (BK-70), with no words about it. On any other result the panel shows the stack against the line and nothing is chalked.
 - BK-53: The panel closes on Next batch or Bake again (or the chevron).
@@ -187,7 +187,7 @@ Every line is printed text. Nothing is spoken **(owner, Dec 22)**.
 - BK-71: During a round, any line whose value equals the round's amount is drawn as a smudge (D §5) and chalked back in at the result.
 - BK-71a: A smudged line (BK-71) is drawn as a chalk smear with no numerals in it, so it can't be read at any size.
 - BK-72: The slate is stored (BK-91).
-- BK-73: The slate's lines sit on the part of the chalkboard in view, right-aligned (bakery-art §5, the narrowest shapes cut its left part). The chalk is at least 13 dp (tier-adventure §3.2 caption size); where four lines don't fit at that size, the slate shows the latest lines that do (**build choice**).
+- BK-73: The slate's lines sit on the part of the chalkboard in view, right-aligned (bakery-art §5, the narrowest shapes cut its left part). The chalk is at least 13 dp (tier-adventure §3.2 caption size); where four lines don't fit at that size, the slate shows the latest lines that do (**build choice**). A mixed equality too long for one row takes two or three, and one that still doesn't fit at 13 dp is passed over.
 
 ## 10. Scene, board and screen
 - BK-75: The scene follows canvas.md §2 to §5 exactly, with the board in the tray's place (EQ-22). The places below are for the painted v1 pieces; new art (BK-03) sets its own, keeping every piece's role and order. The plate's core is x 232–448, y 8–224 (bakery-art §5). Sprite places on the plate, in world pixels (top-left corner, from bakery-art §5 and its mock-ups):
@@ -214,7 +214,7 @@ Every line is printed text. Nothing is spoken **(owner, Dec 22)**.
 
 ## 11. Motion
 - BK-110: D §9's beats are built as short tweens of the scene's pieces (BK-03): Ada's scoop per value (BK-41), dough to peel to oven, the result on the ledge, steam on a proper loaf, the flour puff into the bowl, Ada's flour puff as the round opens. The equation eases open and closed as a card passes over it (EQ-03), a dropped card melts into the writing (EQ-26), and cards slide back to their pile when refused or removed (EQ-05, EQ-07). Everything in the scene waits while a lesson is open (TS-34). Ambient motion (dust in the window light, heat shimmer) is in §13.
-- BK-111: Under the platform's reduce-motion setting every beat collapses to a 120 ms crossfade (tier-adventure §3.4), and the ghost card (BK-130) becomes a still arrow **(proposal, the arrow)**.
+- BK-111: Under the platform's reduce-motion setting every beat shows its end at once and holds it for 120 ms, so nothing travels across the screen, and the ghost card (BK-130) becomes a still arrow **(proposal, the arrow)**.
 - BK-112: The time-lapse in the oven mouth is the dough sprite growing, spreading or staying, then the result sprite (**build choice**; no in-between art).
 
 ## 12. Sound
@@ -225,11 +225,12 @@ Every line is printed text. Nothing is spoken **(owner, Dec 22)**.
 | Once or more for every value | Lifting a card or a written piece | a light lift | 6 |
 | | A card written into the equation | a chalk stroke with a soft wooden note | 6 |
 | | Each scoop (BK-41); an egg | a dig into flour, then a pour; an egg: a soft crack | 6 |
-| | Measures stacking in the jug, eggs in the tray | a soft tap | 6 |
+| | Measures stacking in the jug | a small note, one step higher for each measure; a whole count is played on one instrument, and the next on another | 3 instruments, 10 steps each |
+| | Eggs in the tray (with the egg rounds, §13) | a soft tap | 6 |
 | Now and then in a round | A card sliding back to its pile | a paper slide | 4 |
 | Once a round | Submit, Next batch | a soft press | 3 |
 | | Dough into the oven | the oven latch | 3 |
-| | The slate | chalk | 3 |
+| | The slate | the chalk stroke of a written card | 6 |
 | Less than once a round | Each result | proper: crackle; a bit flat: a soft slump; pancake: pfff; a bit tight: a short crack; brick: a thunk and two knocks | 2 |
 | | A star (BK-86); leaving | the star chime; the shop bell | 1 |
 
@@ -242,6 +243,7 @@ Every line is printed text. Nothing is spoken **(owner, Dec 22)**.
 Each needs art, sound or a decision that does not exist yet.
 - Egg rounds, until the egg card, tray and cakes are drawn (BK-28).
 - The star meter on screen, until it has a place (BK-86). Its counting is built.
+- The window rack and the loaves on it (BK-45): the drawn room has no rack yet.
 - Ambient motion (dust motes, heat shimmer), the door swing on the way in and the walk-out on the way out, seen from inside (D §9): animation art.
 - The customer at the window (D §3, §9): character art.
 - Ada's habits as animation (knocking on a brick, tapping the card; D §2): shown as simple tweens until then.

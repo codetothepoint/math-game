@@ -10,7 +10,7 @@ Seen from above at the fixed angle, all on one screen or a short drag. The river
 | Place | Where | Its line on the map |
 |-------|-------|---------------------|
 | Spaceport | South-west, on the west bank | |
-| Hearthbake | The middle of the west bank, just upriver of the spaceport, as in §2 | Fractions and decimals |
+| Hearthbake | The middle of the west bank, upriver of the spaceport, with its landing stage on its east side, as in §2 | Fractions and decimals |
 | Port Ledger | South-east, on the east bank | Big numbers |
 | Compass Point | The middle of the east bank | Geometry and angles |
 | Cogsworth | North-west, on the west bank | Operations and patterns |

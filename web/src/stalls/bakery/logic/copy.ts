@@ -1,7 +1,7 @@
 // specs/stalls/w04-bakery.md §8: every line and label the Bakery shows, and every name a screen
 // reader reads. Nothing is spoken. Never "wrong", never an exclamation mark (tier-adventure §3.6);
 // a test reads them all through `ALL_COPY`.
-import type { PileId } from './rounds.ts'
+import { ALL_ROUNDS, type PileId } from './rounds.ts'
 import type { Band } from './result.ts'
 import type { Fraction } from './fraction.ts'
 
@@ -53,6 +53,21 @@ export function inWords(amount: Fraction): string {
   const part = d === 3 ? 'third' : 'quarter'
   return n === 1 ? `a ${part} of a cup` : `${COUNT[n] ?? String(n)} ${part}s of a cup`
 }
+
+/** BK-61: the same while a finger holds it. Quarters are said both ways. */
+export function heldWords(amount: Fraction): string {
+  const words = inWords(amount)
+  if (amount.d !== 4) return words
+  return `${words}, also said ${amount.n === 1 ? 'a fourth' : `${COUNT[amount.n] ?? String(amount.n)} fourths`}`
+}
+
+/** What a screen reader reads for the things on the bench, the board and the wall (GF-31). */
+export const NAME = {
+  recipe: (amount: Fraction) => `The recipe needs ${inWords(amount)}`,
+  card: (pile: PileId) => `Card: ${PILE_NAME[pile]}`,
+  slot: 'Empty space',
+  gap: 'Put the plus here',
+} as const
 
 export interface LessonPage {
   readonly head: string
@@ -130,4 +145,8 @@ export const ALL_COPY: readonly string[] = [
   ...Object.values(PILE_NAME),
   ...LESSONS.flat().map(plain),
   ...LESSON_WORDS,
+  NAME.slot,
+  NAME.gap,
+  ...(Object.keys(PILE_NAME) as PileId[]).map((pile) => NAME.card(pile)),
+  ...ALL_ROUNDS.flatMap(({ amount: a }) => [inWords(a), heldWords(a), NAME.recipe(a)]),
 ]

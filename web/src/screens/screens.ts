@@ -1,5 +1,6 @@
 // The screens of specs/harness.md §1. Each returns a Screen, or null when the address names
 // nothing (H-14), which the caller shows as Not found.
+import { APP } from '../app.ts'
 import { BUILD_INFO } from '../build-info.ts'
 import { allStalls, findStall, findTown, findWorld, type Town, type World } from '../data/worlds.ts'
 import { el, link } from '../dom.ts'
@@ -56,7 +57,7 @@ function home(): Screen {
     title: 'Build harness',
     crumbs: [],
     body: [
-      el('p', { class: 'lede' }, 'Build harness'),
+      el('p', { class: 'lede' }, APP.name),
       el(
         'ul',
         { class: 'menu-list' },

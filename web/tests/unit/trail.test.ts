@@ -117,17 +117,49 @@ describe('the back gesture in the game', () => {
     expect([g.places, g.outside()]).toEqual([[], false])
   })
 
-  it('GF-04: on the trip a step back hurries it, and does nothing more', () => {
+  it('GF-04: on the trip a step back hurries it, and does nothing more, however many there are', () => {
     const g = setup()
-    for (const place of ['stars', 'valley', 'town']) g.go(place)
+    // The question New asks was open, and its step is still there.
+    g.go('ask')
     g.now.busy = g.now.trip = true
-    g.back()
-    g.back()
+    g.places.splice(0, 1, 'stars', 'valley', 'town')
+    g.sync()
+    for (let n = 0; n < 6; n++) g.back()
     g.now.busy = g.now.trip = false
     g.sync()
-    expect([g.places.length, g.now.hurried, g.outside()]).toEqual([3, 2, false])
+    expect([g.places.length, g.now.hurried, g.outside()]).toEqual([3, 6, false])
     g.back()
     expect(g.places).toEqual(['stars', 'valley'])
+  })
+
+  it('GF-21: no number of steps back during moves finds the edge of the app', () => {
+    const g = setup()
+    // Resume: the way back is there from the start of the move in.
+    g.now.busy = true
+    for (const place of ['stars', 'valley', 'town', 'stall']) g.go(place)
+    for (let n = 0; n < 6; n++) g.back()
+    expect([g.places.length, g.outside()]).toEqual([4, false])
+    g.now.busy = false
+    g.sync() // they come to one step out
+    expect([g.places.length, g.outside()]).toEqual([3, false])
+    for (const left of [2, 1, 0]) {
+      g.back()
+      expect([g.places.length, g.outside()]).toEqual([left, false])
+    }
+    g.back()
+    expect(g.outside()).toBe(true)
+  })
+
+  it('GF-22: a step back while the last correction is still landing is not lost', () => {
+    const g = setup()
+    for (const place of ['stars', 'valley', 'town', 'stall', 'menu']) g.go(place)
+    // The menu closes and a lesson opens in its place, before the browser has caught up.
+    g.places.pop()
+    g.win.history.go(0)
+    g.sync()
+    g.go('lesson')
+    g.back()
+    expect(g.places.at(-1)).toBe('stall')
   })
 
   it('keeps going where the browser has dropped the steps', () => {

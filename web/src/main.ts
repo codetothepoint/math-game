@@ -77,6 +77,9 @@ function start(): void {
         write: (state) => {
           harnessSession(store).stall(stall).write(state)
         },
+        setAside: (state) => {
+          harnessSession(store).stall(stall).setAside(state)
+        },
       }),
     })
     if (!screen.play) sound.rest() // H-24: the harness's own screens are silent

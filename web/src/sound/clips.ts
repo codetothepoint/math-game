@@ -141,13 +141,12 @@ export const CLIPS = {
     [61.7642, 1.2691],
     [63.1234, 1.2537],
   ],
+  // The file holds two more loaves: no more versions than the oven, which is heard more often (TS-38).
   proper: [
     [64.467, 1.3001],
     [65.8572, 1.2615],
     [67.2087, 1.2902],
     [68.5889, 1.3396],
-    [70.0185, 1.3201],
-    [71.4286, 1.3756],
   ],
   flat: [
     [72.8943, 1.1023],

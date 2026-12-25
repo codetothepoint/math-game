@@ -15,7 +15,7 @@ const ctx = (registry: readonly BuiltStall[] = BUILT_STALLS): Context => ({
   data: WORLDS,
   registry,
   runtime,
-  stateOf: () => ({ read: () => null, write: () => undefined }),
+  stateOf: () => ({ read: () => null, write: () => undefined, setAside: () => undefined }),
 })
 const never: Play = () => () => undefined
 const load = (): Promise<never> => Promise.reject(new Error('not opened here'))
@@ -46,6 +46,7 @@ describe('screens', () => {
   it('H-01: Home has three entries, the way back to the game, and no Menu control', () => {
     const page = show('#/build')
     expect(page.querySelector('h1')?.textContent).toBe('Build harness')
+    expect(text(page)).toContain('AST-3R')
     expect(links(page)).toEqual(['#/worlds', '#/built', '#/about', '#/'])
     expect(page.querySelector('a[data-game]')?.textContent).toBe('Back to the game')
     expect(page.querySelector('[data-testid="menu"]')).toBeNull()

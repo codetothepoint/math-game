@@ -8,6 +8,8 @@ import type { StallModule } from './types.ts'
 export interface StallState {
   read(): string | null
   write(state: string): void
+  /** Text this build can't read is kept aside, never lost (BK-91). */
+  setAside(state: string): void
 }
 
 export interface BuiltStall {

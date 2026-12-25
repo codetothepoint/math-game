@@ -1,5 +1,6 @@
 // What the Bakery writes and prints: stacked fractions, the cards and the tools on them, the chalk on the board, buttons,
 // and words set to fit (specs/stalls/w04-bakery.md BK-76, specs/equation-building.md EQ-23, EQ-27).
+import { ROW, rowUnits } from './layout.js'
 import { MEASURES } from '../logic/index.ts'
 
 export const PRINT = 'Fredoka, "Trebuchet MS", sans-serif'
@@ -92,19 +93,21 @@ export function wrap(t, w, fs) {
   out.push(l)
   return out
 }
-export function equalitySvg(l, w, max = 24) {
-  const n = l.right.length,
+/** An equality in chalk, `w` wide at most, its built side in `rows` rows. Its middle is at the origin. */
+export function equalitySvg(l, w, max = 24, rows = 1) {
+  const cols = Math.ceil(l.right.length / rows),
     one = l.left.d === 1 ? 0.3 : 0,
-    units = 1.2 + 2.06 * n - one,
-    sz = Math.min(max, w / units),
-    st = sz * 1.03
-  let x = -n * st,
-    o = `<g transform="translate(${x + one * sz} 0)">${fracSvg(l.left.n, l.left.d, { size: sz, fill: '#f7f4ea', font: CHALK, bar: sz * 0.09 })}</g>`
+    sz = Math.min(max, w / (rowUnits(cols) - one)),
+    st = sz * 1.03,
+    x0 = -cols * st,
+    top = (-(rows - 1) / 2) * sz * ROW
+  let o = `<g transform="translate(${x0 + one * sz} ${top})">${fracSvg(l.left.n, l.left.d, { size: sz, fill: '#f7f4ea', font: CHALK, bar: sz * 0.09 })}</g>`
   l.right.forEach((r, i) => {
-    x += st
-    o += `<text x="${x}" y="${sz * 0.34}" text-anchor="middle" font-family='${CHALK}' font-weight="700" font-size="${sz}" fill="#f7f4ea">${i ? '+' : '='}</text>`
-    x += st
-    o += `<g transform="translate(${x} 0)">${fracSvg(r.n, r.d, { size: sz, fill: '#ffe07a', font: CHALK, bar: sz * 0.09 })}</g>`
+    const x = x0 + (2 * (i % cols) + 1) * st,
+      y = top + Math.floor(i / cols) * sz * ROW
+    o +=
+      `<text x="${x}" y="${y + sz * 0.34}" text-anchor="middle" font-family='${CHALK}' font-weight="700" font-size="${sz}" fill="#f7f4ea">${i ? '+' : '='}</text>` +
+      `<g transform="translate(${x + st} ${y})">${fracSvg(r.n, r.d, { size: sz, fill: '#ffe07a', font: CHALK, bar: sz * 0.09 })}</g>`
   })
   return o
 }

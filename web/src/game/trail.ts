@@ -11,7 +11,7 @@ export interface TrailHost {
   depth(): number
   /** The player stepped back: close what is open, or go one place out. */
   back(): void
-  /** Between places. A step back waits until the move is over. */
+  /** Between places. A step back waits until the move is over; `depth` may already be the place it goes to. */
   busy(): boolean
   /** A step back in the middle of a move. True where hurrying the move is all it does. */
   hurry?(): boolean
@@ -42,46 +42,72 @@ export function wasPlaying(win: Window): boolean {
 export function createTrail(win: Window, host: TrailHost): Trail {
   const { history } = win
   let here = depthOf(history.state)
-  let going: ReturnType<typeof setTimeout> | undefined // our own steps back, still landing
-  let owed = false
-  const playing = (): boolean => host.playing?.() ?? false
+  /** Our own step back, still landing: where it goes, and what to do if it never lands. */
+  let going: { readonly to: number; readonly timer: ReturnType<typeof setTimeout> } | null = null
+  let owed = false // the player stepped back during a move
 
   const arrived = (): void => {
-    clearTimeout(going)
-    going = undefined
+    clearTimeout(going?.timer)
+    going = null
   }
-  const sync = (): void => {
-    if (going !== undefined || host.busy()) return
-    if (owed) {
-      owed = false
-      host.back()
-      if (host.busy()) return
-    }
-    const want = host.depth()
-    while (here < want) {
+  const fill = (to: number): void => {
+    while (here < to) {
       here++
       history.pushState(
-        { ...(history.state as object | null), [KEY]: here, [PLAYING]: playing() },
+        {
+          ...(history.state as object | null),
+          [KEY]: here,
+          [PLAYING]: host.playing?.() ?? false,
+        },
         '',
       )
     }
+  }
+  const sync = (): void => {
+    if (going) return
+    // In the middle of a move the way back is only ever made longer, so that no step back finds the app's edge.
+    if (host.busy()) {
+      fill(host.depth())
+      return
+    }
+    if (owed) {
+      owed = false
+      host.back()
+      if (going || host.busy()) return
+    }
+    const want = host.depth()
+    fill(want)
     if (here > want) {
-      // If the browser has dropped those entries the step lands nowhere, and this one is made the right one.
-      going = setTimeout(() => {
-        arrived()
-        here = want
-        history.replaceState({ ...(history.state as object | null), [KEY]: want }, '')
-        sync()
-      }, 1000)
-      history.go(want - here)
+      const by = want - here
+      going = {
+        to: want,
+        // If the browser has dropped those entries the step lands nowhere, and this one is made the right one.
+        timer: setTimeout(() => {
+          arrived()
+          here = want
+          history.replaceState({ ...(history.state as object | null), [KEY]: want }, '')
+          sync()
+        }, 1000),
+      }
+      history.go(by)
     }
   }
   const onPop = (): void => {
+    let was = here
     here = depthOf(history.state)
-    if (going !== undefined) {
-      if (here !== host.depth()) return
+    if (going) {
+      if (here > going.to) return
+      was = going.to
       arrived()
-    } else if (here < host.depth()) owed = !(host.busy() && host.hurry?.())
+    }
+    if (here < was) {
+      // The player's step. During a move it hurries it or waits for its end, and what it used up is put back at once.
+      if (!host.busy()) owed = true
+      else {
+        if (!host.hurry?.()) owed = true
+        fill(was)
+      }
+    }
     sync()
   }
   win.addEventListener('popstate', onPop)

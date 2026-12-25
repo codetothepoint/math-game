@@ -118,7 +118,7 @@ const tuneOf = (id: TuneId): Tune => {
 }
 
 export function createSound(win: Window & typeof globalThis = window): Sound {
-  const { document, localStorage: store } = win
+  const { document } = win
   let settings = readSettings(read())
   let engine: Engine | null = null
   let active = false // the game is on the screen
@@ -141,7 +141,7 @@ export function createSound(win: Window & typeof globalThis = window): Sound {
 
   function read(): string | null {
     try {
-      return store.getItem(SOUND_KEY)
+      return win.localStorage.getItem(SOUND_KEY)
     } catch {
       return null
     }
@@ -436,7 +436,7 @@ export function createSound(win: Window & typeof globalThis = window): Sound {
         settings = { ...settings, music: { ...settings.music, ...picked, ...level, tune } }
       }
       try {
-        store.setItem(SOUND_KEY, writeSettings(settings))
+        win.localStorage.setItem(SOUND_KEY, writeSettings(settings))
       } catch {
         // storage refused: it holds until the game is closed
       }

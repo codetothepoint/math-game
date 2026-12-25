@@ -31,7 +31,7 @@ const WORLD = 4
 const TOWN = 'hearthbake'
 /** Off the boat, and the square it leads to (TS-26). */
 const QUAY: Stand = { x: 19.6, z: 19.2, dir: -2.2 }
-const SQUARE: Stand = { x: 2.7, z: 3.4, dir: -0.4 }
+const SQUARE: Stand = { x: 2.7, z: 3.4, dir: 2.6 }
 const BROWN = '#3a2118'
 
 export interface GameEnv {
@@ -110,6 +110,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   let at: At = 'intro'
   let busy = false
   let trip = false // New's trip to the town, all in one (GF-04)
+  let heading = 0 // how deep the move under way goes, from before it gets there
   let sky: StarChart | null = null
   let valley: RiverValley | null = null
   let town: Hearthbake | null = null
@@ -321,15 +322,17 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   function settle(): void {
     busy = false
     trip = false
+    heading = 0
     hurrying(null)
     chrome()
     trail.sync()
   }
   /** Something didn't load, or the picture was lost: say so, with a way on and a way back (GF-26). */
   let giveUp: (() => void) | null = null
-  function trouble(again: () => void, out: (() => void) | null): void {
+  function trouble(again: () => void, out: (() => void) | null, where = 'Back to the menu'): void {
     busy = false
     trip = false
+    heading = 0
     shut = false
     iris.hidden = true
     spin(false)
@@ -343,6 +346,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     $('again').onclick = close(again)
     $('out').onclick = giveUp
     $('out').hidden = !out
+    $('out').textContent = where
     $('sorry').hidden = false
     $('again').focus({ preventScroll: true })
     chrome()
@@ -439,15 +443,18 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
         onLost: lost,
         onStallFailed: (error, again) => {
           console.error(error)
+          failures++
           trouble(
             () => {
               chrome()
-              again()
+              if (failures > 1) window.location.reload()
+              else again()
             },
             () => {
               chrome()
               town?.leaveStall()
             },
+            'Back to town',
           )
         },
         isBusy: () => busy || bar.open,
@@ -469,6 +476,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     if (!entry) throw new Error(`${id} is not built`)
     const part = await entry.load()
     if (signal.aborted) throw new Error('the game has closed')
+    failures = 0
     doorbell()
     return part.open(box, {
       calm,
@@ -565,6 +573,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   /** Straight to where a saved game is, with no trip (GF-05). */
   async function enter({ where, stand }: Save): Promise<void> {
     showCard(null)
+    head(DEPTH[where.place] + (where.place === 'town' && where.stall !== null ? 1 : 0))
     if (where.place === 'stars' && sky && at === 'menu') {
       await sky.toStars()
       at = 'stars'
@@ -598,7 +607,8 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     }
     if (at === 'town' && town) {
       if (town.busy()) {
-        waiting = true // AST-3R is in the doorway: as soon as it is through
+        // AST-3R is in the doorway: as soon as it is through. A second tap on the way out of the stall is not another step.
+        waiting = !inStall()
         return
       }
       const game = town.stall()
@@ -642,16 +652,20 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     }
   }
   const DEPTH: Record<At, number> = { intro: 0, menu: 0, stars: 1, valley: 2, town: 3 }
+  /** The way back is there from the start of a move in, so a step back during it is never the app's edge (GF-21). */
+  const head = (to: number): void => {
+    heading = to
+    trail.sync()
+  }
   const trail = createTrail(window, {
     depth: () => {
-      if (trip) return DEPTH.town
       const open =
         !$('ask').hidden ||
-        !$('sorry').hidden ||
+        !!giveUp ||
         bar.open ||
         !!card ||
         (inStall() && !!town?.stall()?.covered())
-      return DEPTH[at] + (inStall() ? 1 : 0) + (open && at !== 'intro' ? 1 : 0)
+      return Math.max(heading, DEPTH[at] + (inStall() ? 1 : 0) + (open && at !== 'intro' ? 1 : 0))
     },
     back,
     busy: () => busy || !!town?.busy(),
@@ -684,9 +698,9 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     // Saved as it starts, already in the square: closing the game on the way there loses nothing.
     session = createSession('game', newSave(), store)
     store.save(session.save)
-    trip = true
-    trail.sync()
     move(async () => {
+      trip = true
+      head(DEPTH.town)
       hurrying(() => {
         sky?.skip()
       })
@@ -710,11 +724,11 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   function shutAsk(): void {
     $('ask').hidden = true
     quiet(false)
-    trail.sync()
   }
   function keepGame(): void {
     play('back')
     shutAsk()
+    trail.sync()
     $('new').focus({ preventScroll: true })
   }
   $('keep').addEventListener('click', keepGame)

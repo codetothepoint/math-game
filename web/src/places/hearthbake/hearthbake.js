@@ -23,6 +23,7 @@ const DOOR_OF = Object.fromEntries(Object.entries(STALL_OF).map(([door, stall]) 
 const HTML = `<canvas id="view" role="img" aria-label="Hearthbake, a small market town seen from above. Tap a stall to go in. Arrow keys move."></canvas>
 <svg id="wait" viewBox="-37 -37 74 74" aria-label="Loading"><circle r="29" fill="none" stroke="#13212c" stroke-width="15"/><circle r="29" fill="none" stroke="#45bdb1" stroke-width="9"/><path d="M0 -23V23M-20 -11.5L20 11.5M-20 11.5L20 -11.5" stroke="#13212c" stroke-width="7"/><path d="M0 -23V23M-20 -11.5L20 11.5M-20 11.5L20 -11.5" stroke="#fbc23f" stroke-width="3.4"/><circle r="8.5" fill="#fdedc8" stroke="#13212c" stroke-width="3"/><circle r="3" fill="#45bdb1"/></svg>
 <nav id="doors" aria-label="Stalls"></nav>
+<p id="people"></p>
 <div id="tags"></div>
 <div id="hint">Tap a stall to go in</div>
 <div id="room" hidden>
@@ -1216,6 +1217,8 @@ export function makeHearthbake(host, env) {
     }
     $('doors').append(b)
   }
+  // A tap on someone only shows their name (TS-47), so a screen reader is told the names all at once.
+  $('people').textContent = `People here: ${folk.map((f) => f.spec.name).join(', ')}.`
 
   /* taps, turning and zooming */
   const ptr = new Map()

@@ -4,6 +4,10 @@ import { describe, expect, it } from 'vitest'
 import {
   ALL_ROUNDS,
   Equation,
+  equality,
+  frac,
+  type Fraction,
+  type SlateLine,
   equationRules,
   exactCount,
   scalarPiles,
@@ -11,8 +15,12 @@ import {
   type Round,
 } from '../../src/stalls/bakery/logic/index.ts'
 import {
+  equalityFit,
+  jugMarks,
   layoutEquation,
   measure,
+  rowUnits,
+  slateLayout,
   type Box,
   type Measured,
 } from '../../src/stalls/bakery/view/layout.js'
@@ -112,5 +120,92 @@ describe('BK-76: how much fits', () => {
     for (const window of [WINDOWS['unfolded, sideways'], WINDOWS['unfolded, upright']])
       for (const round of ALL_ROUNDS)
         expect(lay(measure(window, round, false), round, round.limit).over).toBe(false)
+  })
+})
+
+describe('EQ-03: the board while a card is over it', () => {
+  it('opens where the plus would go, with a new space on that side of it', () => {
+    const round = ALL_ROUNDS.find((r) => r.level === 2)!
+    const M = measure(WINDOWS['folded, sideways'], round, false)
+    const eq = equationOf(round, 3)
+    eq.terms.forEach((term, i) => {
+      for (const side of [-1, 1] as const) {
+        const E = layoutEquation(M, eq, round.amount, { at: { term, side } })
+        // The opening is two cells, a plus and a space, right beside the term the card is over.
+        const at = E.cells.findIndex((c) => E.fake.includes(c))
+        expect(E.fake).toHaveLength(2)
+        expect(E.cells.slice(at, at + 2)).toEqual(E.fake)
+        expect(at).toBe(side < 0 ? i * 2 : i * 2 + 1)
+      }
+    })
+  })
+
+  it('a drop writes exactly what the open equation showed, scrolled boards included', () => {
+    for (const window of Object.values(WINDOWS))
+      for (const round of ALL_ROUNDS.filter((r) => r.level === 2 || r.level === 5))
+        for (let n = 1; n < 10; n++)
+          for (let i = 0; i < n; i++)
+            for (const side of [-1, 1] as const) {
+              const M = measure(window, round, false)
+              const eq = equationOf(round, n)
+              const shown = layoutEquation(M, eq, round.amount, {
+                at: { term: eq.terms[i]!, side },
+              })
+              const slot = eq.extend(eq.terms[i]!, side)
+              const after = layoutEquation(M, eq, round.amount, { scroll: shown.scroll })
+              expect(after.cells.map((c) => [c.type, c.x, c.y])).toEqual(
+                shown.cells.map((c) => [c.type, c.x, c.y]),
+              )
+              expect(shown.fake.some((c) => c.type === 'term')).toBe(true)
+              expect(eq.terms.indexOf(slot!)).toBe(side < 0 ? i : i + 1)
+            }
+  })
+})
+
+describe('BK-50: the jug', () => {
+  it('is marked in thirds with a third about, in eighths otherwise, and holds two cups only where one is not enough', () => {
+    expect(jugMarks(frac(2, 3), frac(2, 3), ['1/3', '1/3'])).toEqual({ cups: 1, parts: 3 })
+    expect(jugMarks(frac(1, 2), frac(7, 12), ['1/3', '1/4'])).toEqual({ cups: 1, parts: 3 })
+    expect(jugMarks(frac(3, 4), frac(3, 4), ['1/4', '1/2'])).toEqual({ cups: 1, parts: 8 })
+    expect(jugMarks(frac(1), frac(3, 4), ['1/4', '1/2'])).toEqual({ cups: 2, parts: 8 })
+    expect(jugMarks(frac(3, 4), frac(9, 8), ['1/8'])).toEqual({ cups: 2, parts: 8 })
+  })
+})
+
+describe('BK-70, BK-73: equalities in chalk', () => {
+  const line = (amount: Fraction, ...values: MeasureId[]): SlateLine => equality(amount, values)!
+  const short = [
+    line(frac(1, 2), '1/4', '1/4'),
+    line(frac(1, 2), '1/8', '1/8', '1/8', '1/8'),
+    line(frac(3, 4), '1/8', '1/8', '1/8', '1/8', '1/8', '1/8'),
+    line(frac(1), '1/4', '1/4', '1/4', '1/4'),
+  ]
+  const mixed = line(frac(1, 2), '1/4', '1/8', '1/8')
+  const long = line(frac(1), '1/4', '1/8', '1/8', '1/8', '1/8', '1/8', '1/8')
+
+  it('every line on the wall is at least 13 dp, in its place, the latest at the bottom', () => {
+    for (const s of [1.6, 1.85, 2.05, 2.5, 4])
+      for (const lines of [short, [...short.slice(1), mixed], [short[0]!, mixed, long]]) {
+        const shown = slateLayout(lines, s)
+        expect(shown.length).toBeGreaterThan(s < 1.74 ? -1 : 0)
+        let bottom = -23
+        for (const { size, rows, h, y, line: l } of shown) {
+          expect(size * s).toBeGreaterThanOrEqual(13)
+          expect(y - h / 2).toBeGreaterThanOrEqual(bottom - 1e-9)
+          bottom = y + h / 2
+          expect(rowUnits(Math.ceil(l.right.length / rows)) * size).toBeLessThanOrEqual(38 + 1e-9)
+        }
+        expect(bottom).toBeLessThanOrEqual(23)
+        const order = shown.map((l) => lines.indexOf(l.line))
+        expect(order).toEqual([...order].sort((a, b) => a - b))
+      }
+    expect(slateLayout(short, 2.5)).toHaveLength(4)
+  })
+
+  it('a mixed one is written as large as its box allows', () => {
+    const { rows, size } = equalityFit(3, 110, 84, 24)
+    expect(rows).toBe(2)
+    expect(size).toBeGreaterThan(13)
+    expect(equalityFit(1, 110, 66, 24).rows).toBe(1)
   })
 })

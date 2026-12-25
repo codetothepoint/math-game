@@ -57,6 +57,7 @@ export function mountStall(root: HTMLElement, entry: BuiltStall, env: FrameEnv):
     bar.place(layout)
     bar.show({ up: covered ? null : 'Back to the Stall screen', menu: !covered })
   }
+  let failures = 0
   const open = (): void => {
     $('sorry').hidden = true
     $('wheel').removeAttribute('hidden')
@@ -82,13 +83,18 @@ export function mountStall(root: HTMLElement, entry: BuiltStall, env: FrameEnv):
       .catch((error: unknown) => {
         if (scope.signal.aborted) return
         console.error(error)
+        failures++
         $('sorry').hidden = false
       })
       .finally(() => {
         $('wheel').setAttribute('hidden', '')
       })
   }
-  $('again').addEventListener('click', open)
+  $('again').addEventListener('click', () => {
+    // A part that failed to load may stay failed until the page is opened again (GF-26).
+    if (failures > 1) window.location.reload()
+    else open()
+  })
   scope.addEventListener('keydown', (e: KeyboardEvent) => {
     if (e.key !== 'Escape') return
     e.preventDefault()

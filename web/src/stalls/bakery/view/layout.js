@@ -174,3 +174,53 @@ export function jugMarks(amount, total, values) {
   const cups = compare(total, frac(1)) > 0 || compare(amount, frac(1)) === 0 ? 2 : 1
   return { cups, parts: amount.d === 3 || values.includes('1/3') ? 3 : 8 }
 }
+
+/* ───────── equalities in chalk (BK-70, BK-73) ───────── */
+/** A row of an equality is this many of its type sizes wide, and rows are this many apart. */
+export const rowUnits = (cols) => 1.2 + 2.06 * cols
+export const ROW = 2.3
+
+/** In how many rows an equality's built side is written largest in a box, and how large. */
+export function equalityFit(n, w, h, max) {
+  let best = { rows: 1, size: 0 }
+  for (let rows = 1; rows <= n; rows++) {
+    const size = Math.min(max, w / rowUnits(Math.ceil(n / rows)), h / (rows * ROW))
+    if (size > best.size + 0.01) best = { rows, size }
+  }
+  return best
+}
+
+const SLATE_W = 38,
+  SLATE_H = 44
+/**
+ * The wall slate at the scene's scale `s`: as many of the latest lines as fit with every one at least 13 dp (BK-73). A long
+ * mixed equality takes more than one row, and one that still doesn't fit is passed over. Sizes and places in world units.
+ */
+export function slateLayout(lines, s) {
+  const least = 13 / s
+  let best = []
+  // Larger chalk, unless smaller chalk shows more of them.
+  for (const [size, most] of [
+    [7.5, 2],
+    [6.6, 3],
+    [5.9, 4],
+  ]) {
+    if (size < least) break
+    const shown = []
+    let room = SLATE_H
+    for (const line of [...lines].reverse()) {
+      const n = line.right.length
+      const sizeIn = (rows) => Math.min(size, SLATE_W / rowUnits(Math.ceil(n / rows)))
+      let rows = 1
+      while (rows < n && sizeIn(rows) < least) rows++
+      const h = size * 1.73 + sizeIn(rows) * ROW * (rows - 1)
+      if (sizeIn(rows) < least || h > room) continue
+      room -= h
+      shown.unshift({ line, rows, size: sizeIn(rows), h })
+      if (shown.length === most) break
+    }
+    if (shown.length > best.length) best = shown
+  }
+  let y = -best.reduce((sum, l) => sum + l.h, 0) / 2
+  return best.map((l) => ({ ...l, y: (y += l.h) - l.h / 2 }))
+}

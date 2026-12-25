@@ -65,7 +65,7 @@ All of this is a **(proposal)**; the owner asked for New and Resume (GF-04, GF-0
 
 ## 7. Every screen
 - GF-30: The start menu, star chart, world map, town and stalls work in every window shape: folded and unfolded, upright and sideways. No screen asks the player to turn the device. **(proposal; the Bakery's own layouts are BK-74 and BK-76)**
-- GF-31: Touch targets are at least 48 × 48 dp and keep clear of camera cutouts and the gesture bar (H-31, H-34). Everything that can be tapped on a map can also be reached by keyboard and screen reader, by name.
+- GF-31: Touch targets are at least 48 × 48 dp and keep clear of camera cutouts and the gesture bar (H-31, H-34). Everything that can be tapped on a map can also be reached by keyboard and screen reader, by name. Townspeople, whose tap only shows their name (TS-47), are read out together instead of one by one.
 - GF-32: Everything works offline after the first load (H-41), except a tune that hasn't been fetched yet, which stays silent until it has.
 
 ## 8. Acceptance (the owner, on his phone)

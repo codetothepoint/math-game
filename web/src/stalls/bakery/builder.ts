@@ -20,7 +20,9 @@ const STARS: Readonly<Record<Stars, string>> = {
 export function bakeryBuilder(store: StallState, now: () => Date = () => new Date()): HTMLElement {
   const load = (): BakeryState => {
     const text = store.read()
-    return (text === null ? null : readState(text)) ?? freshState()
+    const state = text === null ? null : readState(text)
+    if (text !== null && state === null) store.setAside(text)
+    return state ?? freshState()
   }
   const meter = el('span', { class: 'builder-stars', role: 'img', 'data-testid': 'builder-stars' })
   const status = el('p', {
@@ -70,7 +72,8 @@ export function bakeryBuilder(store: StallState, now: () => Date = () => new Dat
     show(s, 'Started over: level 1, no stars, a clean slate.')
   })
 
-  show(load())
+  const kept = store.read()
+  show((kept === null ? null : readState(kept)) ?? freshState())
   return el(
     'section',
     { class: 'builder', 'aria-label': 'Builder', 'data-testid': 'builder' },
