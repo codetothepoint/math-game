@@ -7,7 +7,7 @@ async function publish(request: APIRequestContext, build: 'first' | 'next'): Pro
 }
 
 async function installServiceWorker(page: Page): Promise<void> {
-  await page.goto('./')
+  await page.goto('./#/build')
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready
   })
@@ -45,11 +45,11 @@ async function tapTargetsAreBigEnough(page: Page): Promise<void> {
   expect(small).toEqual([])
 }
 
-test('Home opens with three entries, no Menu control, and the boot message gone', async ({
+test('Home opens with its four entries, no Menu control, and the boot message gone', async ({
   page,
 }) => {
-  await page.goto('./')
-  await expect(heading(page)).toHaveText('Math Game')
+  await page.goto('./#/build')
+  await expect(heading(page)).toHaveText('Build harness')
   await expect(page.locator('#boot')).toHaveCount(0)
   await expect(page.getByTestId('menu')).toHaveCount(0)
   await expect(page.locator('link[rel="manifest"]')).toHaveCount(1)
@@ -60,7 +60,7 @@ test('Home opens with three entries, no Menu control, and the boot message gone'
 test('acceptance 2-3: four taps to the Bakery, Menu home in one, back walks back', async ({
   page,
 }) => {
-  await page.goto('./')
+  await page.goto('./#/build')
   await page.getByRole('link', { name: 'Worlds' }).click()
   await page.getByRole('link', { name: /World 4: Grade 4/ }).click()
   await page
@@ -85,7 +85,7 @@ test('acceptance 2-3: four taps to the Bakery, Menu home in one, back walks back
   await expect(heading(page)).toHaveText('Bakery')
 
   await page.getByTestId('menu').click()
-  await expect(heading(page)).toHaveText('Math Game')
+  await expect(heading(page)).toHaveText('Build harness')
   await page.goBack()
   expect(page.url()).not.toContain('/math-game/')
 })
@@ -154,6 +154,7 @@ test('acceptance 7: a newly published version shows on the next open (page is ne
   // the HTTP cache by itself). The old worker still controls the page, and the server says
   // max-age=600, so only a network-first, no-cache page fetch shows the new version.
   await page.goto('./')
+  await page.goto('./#/build')
   await page.getByRole('link', { name: 'About this build' }).click()
   await expect(page.getByText('e2e-next')).toBeVisible()
   // Not even an address that names index.html may come from the precache.
@@ -168,6 +169,7 @@ test('H-42: with no answer within 4 seconds, the installed app opens its offline
   await installServiceWorker(page)
   await publish(request, 'next')
   await delayPages(request, 8000)
+  await page.goto('about:blank') // so that the next one is a page load, not a step within the page
   const started = Date.now()
   await page.goto('./#/about')
   await expect(heading(page)).toHaveText('About this build', { timeout: 7000 })
@@ -200,7 +202,7 @@ test('H-43: an update taking over never reloads the open page', async ({ page, r
 })
 
 test('H-12: Back from Home leaves the app, also after Menu', async ({ page }) => {
-  await page.goto('./')
+  await page.goto('./#/build')
   await page.getByRole('link', { name: 'Worlds' }).click()
   await page.getByRole('link', { name: /World 4: Grade 4/ }).click()
   await page
@@ -208,7 +210,7 @@ test('H-12: Back from Home leaves the app, also after Menu', async ({ page }) =>
     .first()
     .click()
   await page.getByTestId('menu').click()
-  await expect(heading(page)).toHaveText('Math Game')
+  await expect(heading(page)).toHaveText('Build harness')
   await page.goBack()
   expect(page.url()).not.toContain('/math-game/')
 })
@@ -220,17 +222,17 @@ test('H-12: Menu from a deep link lands on Home, and Back then leaves the app', 
   await page.getByRole('link', { name: /Feed Barn/ }).click()
   await expect(heading(page)).toHaveText('Feed Barn')
   await page.getByTestId('menu').click()
-  await expect(heading(page)).toHaveText('Math Game')
+  await expect(heading(page)).toHaveText('Build harness')
   await page.goBack()
   expect(page.url()).not.toContain('/math-game/')
 })
 
 test('H-11: the Home crumb also goes back home', async ({ page }) => {
-  await page.goto('./')
+  await page.goto('./#/build')
   await page.getByRole('link', { name: 'Worlds' }).click()
   await page.getByRole('link', { name: /World 2/ }).click()
   await page.getByRole('navigation', { name: 'Path' }).getByRole('link', { name: 'Home' }).click()
-  await expect(heading(page)).toHaveText('Math Game')
+  await expect(heading(page)).toHaveText('Build harness')
   await page.goBack()
   expect(page.url()).not.toContain('/math-game/')
 })
@@ -241,23 +243,23 @@ test('H-12: Menu after a reload mid-stack still lands on Home', async ({ page })
   await page.reload()
   await expect(heading(page)).toHaveText('Bakery')
   await page.getByTestId('menu').click()
-  await expect(heading(page)).toHaveText('Math Game')
+  await expect(heading(page)).toHaveText('Build harness')
   await page.goBack()
   expect(page.url()).not.toContain('/math-game/')
 })
 
 test('H-10: tapping Menu twice quickly stays on Home', async ({ page }) => {
-  await page.goto('./')
+  await page.goto('./#/build')
   await page.getByRole('link', { name: 'Worlds' }).click()
   await page.getByRole('link', { name: /World 4: Grade 4/ }).click()
   await page.getByTestId('menu').evaluate((menu) => {
     ;(menu as HTMLElement).click()
     ;(menu as HTMLElement).click()
   })
-  await expect(heading(page)).toHaveText('Math Game')
+  await expect(heading(page)).toHaveText('Build harness')
   await page.waitForTimeout(500)
   expect(page.url()).toContain('/math-game/')
-  await expect(heading(page)).toHaveText('Math Game')
+  await expect(heading(page)).toHaveText('Build harness')
 })
 
 test('the manifest is installable', async ({ page, request }) => {
@@ -270,7 +272,7 @@ test('the manifest is installable', async ({ page, request }) => {
     start_url: '/math-game/',
     scope: '/math-game/',
     display: 'standalone',
-    name: 'Math Game',
+    name: 'AST-3R',
   })
   for (const icon of manifest['icons'] as { src: string }[]) {
     const res = await request.get(`/math-game/${icon.src}`)

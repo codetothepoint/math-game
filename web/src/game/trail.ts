@@ -1,0 +1,95 @@
+// The phone's back gesture inside the game (specs/game-flow.md GF-21, GF-22; specs/platform/web/README.md "Addresses").
+// The places have no addresses, so each one the player goes into is a history entry of its own at the same address, and so
+// is something opened over the start menu. A step back is then a real step the browser gives, and the last one, from the
+// start menu with nothing open, leaves the app by itself.
+
+const KEY = 'mgIn'
+const PLAYING = 'mgPlaying'
+
+export interface TrailHost {
+  /** How many steps back there are from here before the app is left. */
+  depth(): number
+  /** The player stepped back: close what is open, or go one place out. */
+  back(): void
+  /** Between places. A step back waits until the move is over. */
+  busy(): boolean
+  /** A step back in the middle of a move. True where hurrying the move is all it does. */
+  hurry?(): boolean
+  /** The saved game is being played, not Explore. */
+  playing?(): boolean
+}
+
+export interface Trail {
+  /** Brings the browser's history in line with where the player is. Call after anything that changes `depth`. */
+  sync(): void
+  stop(): void
+}
+
+function depthOf(state: unknown): number {
+  const n = (state as Record<string, unknown> | null)?.[KEY]
+  return typeof n === 'number' && Number.isInteger(n) && n > 0 ? n : 0
+}
+
+/**
+ * True where this page load is the phone bringing back a page it had put away, with the saved game being played on it. The
+ * player never left, so there is no intro and no start menu (GF-02).
+ */
+export function wasPlaying(win: Window): boolean {
+  const { state } = win.history
+  return depthOf(state) > 0 && (state as Record<string, unknown>)[PLAYING] === true
+}
+
+export function createTrail(win: Window, host: TrailHost): Trail {
+  const { history } = win
+  let here = depthOf(history.state)
+  let going: ReturnType<typeof setTimeout> | undefined // our own steps back, still landing
+  let owed = false
+  const playing = (): boolean => host.playing?.() ?? false
+
+  const arrived = (): void => {
+    clearTimeout(going)
+    going = undefined
+  }
+  const sync = (): void => {
+    if (going !== undefined || host.busy()) return
+    if (owed) {
+      owed = false
+      host.back()
+      if (host.busy()) return
+    }
+    const want = host.depth()
+    while (here < want) {
+      here++
+      history.pushState(
+        { ...(history.state as object | null), [KEY]: here, [PLAYING]: playing() },
+        '',
+      )
+    }
+    if (here > want) {
+      // If the browser has dropped those entries the step lands nowhere, and this one is made the right one.
+      going = setTimeout(() => {
+        arrived()
+        here = want
+        history.replaceState({ ...(history.state as object | null), [KEY]: want }, '')
+        sync()
+      }, 1000)
+      history.go(want - here)
+    }
+  }
+  const onPop = (): void => {
+    here = depthOf(history.state)
+    if (going !== undefined) {
+      if (here !== host.depth()) return
+      arrived()
+    } else if (here < host.depth()) owed = !(host.busy() && host.hurry?.())
+    sync()
+  }
+  win.addEventListener('popstate', onPop)
+  return {
+    sync,
+    stop() {
+      arrived()
+      win.removeEventListener('popstate', onPop)
+    },
+  }
+}

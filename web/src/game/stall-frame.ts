@@ -1,0 +1,116 @@
+// A stall's game opened with Play from the build harness (specs/harness.md H-24): the same game with the same top bar as from
+// the town, on the saved game's own state. Its chevron and the back gesture close what is open, then go to its Stall screen.
+import { makeScope } from '../drawing/scope.js'
+import type { Sound } from '../sound/player.ts'
+import type { BuiltStall } from '../stalls/registry.ts'
+import type { StallGame, TopBar } from '../stalls/types.ts'
+import { BAR_HTML, createBar } from './bar.ts'
+import css from './game.css?inline'
+import { WHEEL } from './icons.ts'
+import { harnessSession, type SaveStore } from './save.ts'
+import { createTrail } from './trail.ts'
+
+const HTML = `<div class="layer" id="stall"></div>${BAR_HTML}${WHEEL}
+<div id="sorry" class="over" role="alertdialog" aria-modal="true" aria-labelledby="sorry-title" hidden><div><h2 id="sorry-title">This part didn't load</h2><p>Check the connection, then try again.</p><button class="big" id="again" type="button">Try again</button></div></div>`
+
+export interface FrameEnv {
+  readonly store: SaveStore
+  readonly sound: Sound
+  leave(): void
+}
+
+export function mountStall(root: HTMLElement, entry: BuiltStall, env: FrameEnv): () => void {
+  const { sound } = env
+  const host = document.createElement('div')
+  host.className = 'game'
+  root.append(host)
+  const scope = makeScope(host, css, HTML)
+  const $ = (id: string): HTMLElement => scope.root.getElementById(id) as HTMLElement
+  const session = harnessSession(env.store)
+  env.store.save(session.save)
+  let game: StallGame | null = null
+  let layout: TopBar | null = null
+
+  const back = (): void => {
+    if (bar.open) bar.close()
+    else if (!game?.back()) {
+      game?.rest()
+      sound.play('jug', 9)
+      env.leave()
+    }
+  }
+  const bar = createBar(scope, sound, {
+    up: back,
+    passes: () => true,
+    opened: (open) => {
+      game?.menu?.(open)
+      trail.sync()
+    },
+  })
+  const trail = createTrail(window, {
+    depth: () => (bar.open || game?.covered() ? 1 : 0),
+    back,
+    busy: () => false,
+  })
+  const chrome = (): void => {
+    const covered = !!layout?.hidden
+    bar.place(layout)
+    bar.show({ up: covered ? null : 'Back to the Stall screen', menu: !covered })
+  }
+  const open = (): void => {
+    $('sorry').hidden = true
+    $('wheel').removeAttribute('hidden')
+    entry
+      .load()
+      .then((part) => {
+        if (scope.signal.aborted) return
+        game = part.open($('stall'), {
+          calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+          ...session.stall(entry.stall),
+          play: (effect, step) => {
+            sound.play(effect, step)
+          },
+          topBar: (now) => {
+            layout = now
+            chrome()
+            scope.setTimeout(() => {
+              trail.sync()
+            }, 0)
+          },
+        })
+      })
+      .catch((error: unknown) => {
+        if (scope.signal.aborted) return
+        console.error(error)
+        $('sorry').hidden = false
+      })
+      .finally(() => {
+        $('wheel').setAttribute('hidden', '')
+      })
+  }
+  $('again').addEventListener('click', open)
+  scope.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key !== 'Escape') return
+    e.preventDefault()
+    back()
+  })
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden) game?.rest()
+      else game?.front()
+    },
+    { signal: scope.signal },
+  )
+  chrome()
+  sound.begin()
+  open()
+
+  return () => {
+    trail.stop()
+    game?.rest()
+    game?.stop()
+    scope.over()
+    host.remove()
+  }
+}

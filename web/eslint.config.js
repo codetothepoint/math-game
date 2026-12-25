@@ -12,5 +12,10 @@ export default tseslint.config(
     files: ['scripts/**', 'tests/**', '*.config.{js,ts}'],
     languageOptions: { globals: { ...globals.node } },
   },
+  {
+    // A `!` that turns out to be nothing fails its test, which is what a test is for.
+    files: ['tests/unit/**'],
+    rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
+  },
   prettier,
 )

@@ -1,0 +1,165 @@
+// The back gesture inside the game (specs/game-flow.md GF-04, GF-21, GF-22): a small model of session history at one address,
+// where history.go() lands later, as it does in a browser. Timers are faked.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createTrail, wasPlaying, type Trail } from '../../src/game/trail.ts'
+
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+function setup(first: unknown = null) {
+  const entries: unknown[] = ['another site', first]
+  let i = 1
+  const listeners = new Set<() => void>()
+  const win = {
+    history: {
+      get state() {
+        return entries[i]
+      },
+      pushState(state: unknown) {
+        entries.splice(++i, Infinity, structuredClone(state))
+      },
+      replaceState(state: unknown) {
+        entries[i] = structuredClone(state)
+      },
+      go(by: number) {
+        setTimeout(() => {
+          if (i + by < 0 || i + by >= entries.length) return
+          i += by
+          for (const f of listeners) f()
+        }, 10)
+      },
+    },
+    addEventListener: (_: string, f: () => void) => listeners.add(f),
+    removeEventListener: (_: string, f: () => void) => listeners.delete(f),
+  }
+  /** Places the player has gone into, the innermost last. */
+  const places: string[] = []
+  const now = { busy: false, hurried: 0, trip: false, playing: true }
+  const make = (): Trail =>
+    createTrail(win as unknown as Window, {
+      depth: () => places.length,
+      back: () => {
+        places.pop()
+        trail.sync()
+      },
+      busy: () => now.busy,
+      hurry: () => {
+        if (now.trip) now.hurried++
+        return now.trip
+      },
+      playing: () => now.playing,
+    })
+  let trail = make()
+  return {
+    places,
+    now,
+    win,
+    entries,
+    sync: () => {
+      trail.sync()
+      vi.advanceTimersByTime(50)
+    },
+    go: (place: string) => {
+      places.push(place)
+      trail.sync()
+    },
+    back: () => {
+      win.history.go(-1)
+      vi.advanceTimersByTime(50)
+    },
+    reopen: () => {
+      trail.stop()
+      trail = make()
+    },
+    outside: () => entries[i] === 'another site',
+  }
+}
+
+describe('the back gesture in the game', () => {
+  it('GF-21: goes out one place at a time, and from the start menu leaves the game', () => {
+    const g = setup()
+    for (const place of ['stars', 'valley', 'town', 'stall']) g.go(place)
+    for (const left of [3, 2, 1, 0]) {
+      g.back()
+      expect([g.places.length, g.outside()]).toEqual([left, false])
+    }
+    g.back()
+    expect(g.outside()).toBe(true)
+  })
+
+  it('GF-21: the chevron takes the step with it, so back never repeats it', () => {
+    const g = setup()
+    g.go('stars')
+    g.go('valley')
+    g.places.pop() // by the chevron
+    g.sync()
+    g.back()
+    expect([g.places, g.outside()]).toEqual([[], false])
+    g.back()
+    expect(g.outside()).toBe(true)
+  })
+
+  it('a step back in the middle of a move waits for the move to end', () => {
+    const g = setup()
+    g.go('stars')
+    g.go('valley')
+    g.now.busy = true
+    g.back()
+    expect(g.places).toEqual(['stars', 'valley'])
+    g.now.busy = false
+    g.sync()
+    expect(g.places).toEqual(['stars'])
+    g.back()
+    expect([g.places, g.outside()]).toEqual([[], false])
+  })
+
+  it('GF-04: on the trip a step back hurries it, and does nothing more', () => {
+    const g = setup()
+    for (const place of ['stars', 'valley', 'town']) g.go(place)
+    g.now.busy = g.now.trip = true
+    g.back()
+    g.back()
+    g.now.busy = g.now.trip = false
+    g.sync()
+    expect([g.places.length, g.now.hurried, g.outside()]).toEqual([3, 2, false])
+    g.back()
+    expect(g.places).toEqual(['stars', 'valley'])
+  })
+
+  it('keeps going where the browser has dropped the steps', () => {
+    const g = setup()
+    g.go('stars')
+    g.go('valley')
+    g.win.history.go = () => undefined
+    g.places.length = 0
+    g.sync()
+    vi.advanceTimersByTime(1100)
+    g.go('stars')
+    expect(g.win.history.state).toMatchObject({ mgIn: 1 })
+  })
+
+  it('GF-02: tells a page the phone brought back from one opened fresh', () => {
+    const g = setup()
+    const win = g.win as unknown as Window
+    expect(wasPlaying(win)).toBe(false)
+    g.go('stars')
+    expect(wasPlaying(win)).toBe(true)
+    g.reopen()
+    g.places.length = 0
+    g.sync()
+    expect(wasPlaying(win)).toBe(false)
+    g.now.playing = false // Explore is forgotten when the game closes (GF-06)
+    g.go('stars')
+    expect(wasPlaying(win)).toBe(false)
+  })
+
+  it('leaves the state of other parts of the app alone', () => {
+    const g = setup({ mgDepth: 0 })
+    g.go('stars')
+    expect(g.win.history.state).toMatchObject({ mgDepth: 0, mgIn: 1 })
+  })
+})

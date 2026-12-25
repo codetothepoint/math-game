@@ -2,6 +2,9 @@
 // parse() reads the shape of an address; resolve() checks it against the world data.
 
 export type Route =
+  /** The game itself (GF-01). */
+  | { readonly name: 'game' }
+  /** The build harness's Home (H-01). */
   | { readonly name: 'home' }
   | { readonly name: 'worlds' }
   | { readonly name: 'world'; readonly world: number }
@@ -22,12 +25,13 @@ const WORLD = /^(?:[1-9]|1[0-2])$/
 
 export function parse(hash: string): Route {
   const path = hash.replace(/^#/, '')
-  if (path === '' || path === '/') return { name: 'home' }
+  if (path === '' || path === '/') return { name: 'game' }
   if (!path.startsWith('/')) return { name: 'notFound' }
   const parts = path.slice(1).replace(/\/$/, '').split('/')
   const [a, w, b, town, c, stall, d, ...rest] = parts
   if (rest.length > 0) return { name: 'notFound' }
   if (parts.length === 1) {
+    if (a === 'build') return { name: 'home' }
     if (a === 'worlds') return { name: 'worlds' }
     if (a === 'built') return { name: 'built' }
     if (a === 'about') return { name: 'about' }
@@ -49,8 +53,10 @@ export function parse(hash: string): Route {
 
 export function format(route: Route): string {
   switch (route.name) {
-    case 'home':
+    case 'game':
       return '#/'
+    case 'home':
+      return '#/build'
     case 'worlds':
       return '#/worlds'
     case 'world':

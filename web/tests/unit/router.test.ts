@@ -4,9 +4,10 @@ import { format, parse, type Route } from '../../src/router.ts'
 
 describe('parse', () => {
   it.each<[string, Route]>([
-    ['', { name: 'home' }],
-    ['#', { name: 'home' }],
-    ['#/', { name: 'home' }],
+    ['', { name: 'game' }],
+    ['#', { name: 'game' }],
+    ['#/', { name: 'game' }],
+    ['#/build', { name: 'home' }],
     ['#/worlds', { name: 'worlds' }],
     ['#/worlds/', { name: 'worlds' }],
     ['#/built', { name: 'built' }],
@@ -28,6 +29,7 @@ describe('parse', () => {
 
   it.each([
     '#worlds',
+    '#/build/more',
     '#/nope',
     '#/worlds/0',
     '#/worlds/13',
@@ -49,6 +51,7 @@ describe('parse', () => {
 
 describe('format', () => {
   it.each<Route>([
+    { name: 'game' },
     { name: 'home' },
     { name: 'worlds' },
     { name: 'built' },

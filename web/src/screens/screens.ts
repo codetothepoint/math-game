@@ -1,6 +1,5 @@
 // The screens of specs/harness.md §1. Each returns a Screen, or null when the address names
 // nothing (H-14), which the caller shows as Not found.
-import { APP } from '../app.ts'
 import { BUILD_INFO } from '../build-info.ts'
 import { allStalls, findStall, findTown, findWorld, type Town, type World } from '../data/worlds.ts'
 import { el, link } from '../dom.ts'
@@ -54,7 +53,7 @@ function card(href: string, title: string, ...lines: (string | Node | false)[]):
 
 function home(): Screen {
   return {
-    title: APP.name,
+    title: 'Build harness',
     crumbs: [],
     body: [
       el('p', { class: 'lede' }, 'Build harness'),
@@ -64,6 +63,14 @@ function home(): Screen {
         el('li', {}, link(format({ name: 'worlds' }), 'Worlds', { class: 'big-button' })),
         el('li', {}, link(format({ name: 'built' }), 'Built stalls', { class: 'big-button' })),
         el('li', {}, link(format({ name: 'about' }), 'About this build', { class: 'big-button' })),
+        el(
+          'li',
+          {},
+          link(format({ name: 'game' }), 'Back to the game', {
+            class: 'big-button',
+            'data-game': '',
+          }),
+        ),
       ),
     ],
   }
@@ -240,7 +247,7 @@ function stall(ctx: Context, n: number, townId: string, stallId: string): Screen
             class: 'big-button',
           })
         : el('p', { class: 'status' }, 'Not built yet'),
-      ...(entry?.builder ? [entry.builder()] : []),
+      ...(entry?.builder ? [entry.builder(ctx.stateOf(s.id))] : []),
       el(
         'dl',
         { class: 'facts' },
@@ -271,7 +278,7 @@ function play(ctx: Context, n: number, townId: string, stallId: string): Screen 
       { text: found.stall.name, href: stallHref(w.world, townId, stallId) },
     ],
     body: [],
-    mount: entry.mount,
+    play: entry,
     leaveTo: stallHref(w.world, townId, stallId),
   }
 }
@@ -328,7 +335,7 @@ export function notFound(): Screen {
   return { title: 'Not found', crumbs: [HOME], body: [el('p', {}, "That page isn't here.")] }
 }
 
-export function screenFor(route: Route, ctx: Context): Screen {
+export function screenFor(route: Exclude<Route, { name: 'game' }>, ctx: Context): Screen {
   switch (route.name) {
     case 'home':
       return home()

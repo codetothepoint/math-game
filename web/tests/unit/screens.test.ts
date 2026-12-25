@@ -1,12 +1,12 @@
 // specs/harness.md §1 (what each screen shows), H-10/H-11 (Menu and path), H-14 (not found),
 // H-20 (a registry entry makes a stall Built with Play), H-22 (the Bakery is built), H-23 and H-24
-// (a stall's game fills the window, keeps Menu, and has Leave), H-25 (builder controls).
+// (a stall's game fills the window, and its chevron goes to its Stall screen), H-25 (builder controls).
 import { beforeEach, describe, expect, it } from 'vitest'
 import { WORLDS } from '../../src/data/worlds.ts'
-import { parse } from '../../src/router.ts'
+import { parse, type Route } from '../../src/router.ts'
 import { screenFor } from '../../src/screens/screens.ts'
 import type { Context } from '../../src/screens/types.ts'
-import { createShell } from '../../src/shell.ts'
+import { createShell, type Play } from '../../src/shell.ts'
 import { BUILT_STALLS, type BuiltStall } from '../../src/stalls/registry.ts'
 
 const runtime = { installed: false, offline: 'not-yet' } as const
@@ -15,7 +15,10 @@ const ctx = (registry: readonly BuiltStall[] = BUILT_STALLS): Context => ({
   data: WORLDS,
   registry,
   runtime,
+  stateOf: () => ({ read: () => null, write: () => undefined }),
 })
+const never: Play = () => () => undefined
+const load = (): Promise<never> => Promise.reject(new Error('not opened here'))
 
 let root: HTMLElement
 beforeEach(() => {
@@ -23,9 +26,15 @@ beforeEach(() => {
   root = document.getElementById('app') as HTMLElement
 })
 
-function show(hash: string, c: Context = ctx()): HTMLElement {
+function harness(hash: string): Exclude<Route, { name: 'game' }> {
   const route = parse(hash)
-  createShell(root).show(screenFor(route, c), route.name === 'home')
+  if (route.name === 'game') throw new Error('that is the game')
+  return route
+}
+
+function show(hash: string, c: Context = ctx()): HTMLElement {
+  const route = harness(hash)
+  createShell(root, () => undefined, never).show(screenFor(route, c), route.name === 'home')
   return root
 }
 
@@ -34,10 +43,11 @@ const links = (node: HTMLElement): string[] =>
   [...node.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '')
 
 describe('screens', () => {
-  it('H-01: Home has three entries and no Menu control', () => {
-    const page = show('#/')
-    expect(page.querySelector('h1')?.textContent).toBe('Math Game')
-    expect(links(page)).toEqual(['#/worlds', '#/built', '#/about'])
+  it('H-01: Home has three entries, the way back to the game, and no Menu control', () => {
+    const page = show('#/build')
+    expect(page.querySelector('h1')?.textContent).toBe('Build harness')
+    expect(links(page)).toEqual(['#/worlds', '#/built', '#/about', '#/'])
+    expect(page.querySelector('a[data-game]')?.textContent).toBe('Back to the game')
     expect(page.querySelector('[data-testid="menu"]')).toBeNull()
   })
 
@@ -54,7 +64,7 @@ describe('screens', () => {
     ]) {
       const menu = show(hash).querySelector('a')
       expect(menu?.dataset['testid'], hash).toBe('menu')
-      expect(menu?.getAttribute('href'), hash).toBe('#/')
+      expect(menu?.getAttribute('href'), hash).toBe('#/build')
     }
   })
 
@@ -134,12 +144,11 @@ describe('screens', () => {
   })
 
   it("H-25, BK-92: the Bakery's Stall screen has Play and the Builder controls", () => {
-    localStorage.clear()
     const page = show('#/worlds/4/towns/hearthbake/stalls/bakery')
     expect(page.querySelector('a.big-button')?.textContent).toBe('Play')
     const builder = page.querySelector('[data-testid="builder"]')
     expect(builder?.querySelector('h2')?.textContent).toBe('Builder')
-    expect(builder?.querySelectorAll('button')).toHaveLength(6)
+    expect(builder?.querySelectorAll('button')).toHaveLength(5)
     expect(builder?.querySelector('[data-testid="builder-stars"]')?.textContent).toBe('☆☆☆')
     // Not on a stall that is not built.
     expect(
@@ -148,11 +157,10 @@ describe('screens', () => {
   })
 
   it('H-06: Built stalls are grouped by world and listed in map order', () => {
-    const noop = (): (() => void) => () => undefined
     const reg: BuiltStall[] = [
-      { world: 4, stall: 'glass-studio', mount: noop },
-      { world: 4, stall: 'counting-house', mount: noop },
-      { world: 4, stall: 'bakery', mount: noop },
+      { world: 4, stall: 'glass-studio', load },
+      { world: 4, stall: 'counting-house', load },
+      { world: 4, stall: 'bakery', load },
     ]
     const page = show('#/built', ctx(reg))
     expect([...page.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
@@ -179,49 +187,52 @@ describe('screens', () => {
     expect(text(page)).toContain('In a browser tab')
   })
 
-  it('H-20, H-24: a registry entry adds Built, Play, and a full-window game with Leave', () => {
-    let stopped = 0
-    let left = 0
-    const reg: BuiltStall[] = [
-      {
-        world: 4,
-        stall: 'bakery',
-        mount: (stage, host) => {
-          stage.append('oven')
-          stage.addEventListener('click', () => {
-            host.leave()
-          })
-          return () => {
-            stopped += 1
-          }
-        },
-      },
-    ]
+  it('H-20, H-24: a registry entry adds Built, Play, and a game over the whole window', () => {
+    const entry: BuiltStall = { world: 4, stall: 'bakery', load }
+    const reg = [entry]
     expect(text(show('#/worlds/4/towns/hearthbake', ctx(reg)))).toContain('Bakery')
     expect(text(show('#/built', ctx(reg)))).toContain('World 4: River ValleyBakeryHearthbake')
     const page = show('#/worlds/4/towns/hearthbake/stalls/bakery', ctx(reg))
     expect(page.querySelector('a.big-button')?.getAttribute('href')).toBe(
       '#/worlds/4/towns/hearthbake/stalls/bakery/play',
     )
+    let stopped = 0
     const leftTo: string[] = []
-    const shell = createShell(root, (target) => {
-      left += 1
-      leftTo.push(target)
-    })
-    shell.show(screenFor(parse('#/worlds/4/towns/hearthbake/stalls/bakery/play'), ctx(reg)), false)
-    const stage = root.querySelector<HTMLElement>('.stage')
-    expect(stage?.textContent).toBe('oven')
-    expect(stage?.classList.contains('stage-full')).toBe(true)
+    let out = (): void => undefined
+    const shell = createShell(
+      root,
+      (target) => {
+        leftTo.push(target)
+      },
+      (box, stall, leave) => {
+        expect(stall).toBe(entry)
+        box.append('oven')
+        out = leave
+        return () => {
+          stopped += 1
+        }
+      },
+    )
+    const play = harness('#/worlds/4/towns/hearthbake/stalls/bakery/play')
+    shell.show(screenFor(play, ctx(reg)), false)
+    expect(text(root)).toBe('Bakeryoven')
     // H-24: no harness bar or path over the game; the heading is for screen readers only.
     expect(root.querySelector('.bar')).toBeNull()
     expect(root.querySelector('.crumbs')).toBeNull()
     expect(root.querySelector('h1')?.classList.contains('visually-hidden')).toBe(true)
     expect(document.body.classList.contains('mg-playing')).toBe(true)
-    stage?.click()
-    expect(left).toBe(1)
+    out()
     expect(leftTo).toEqual(['#/worlds/4/towns/hearthbake/stalls/bakery'])
-    shell.show(screenFor(parse('#/'), ctx(reg)), true)
+    shell.show(screenFor(harness('#/build'), ctx(reg)), true)
     expect(stopped).toBe(1)
     expect(document.body.classList.contains('mg-playing')).toBe(false)
+  })
+
+  it('GF-01: the game gets the whole page, with nothing of the harness left on it', () => {
+    const shell = createShell(root, () => undefined, never)
+    shell.show(screenFor(harness('#/build'), ctx()), true)
+    expect(shell.clear()).toBe(root)
+    expect(root.childNodes).toHaveLength(0)
+    expect(document.body.classList.contains('mg-playing')).toBe(true)
   })
 })

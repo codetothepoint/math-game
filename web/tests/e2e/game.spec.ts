@@ -1,0 +1,450 @@
+// The game from its icon to the Bakery and back (specs/game-flow.md), on a phone-sized Chromium held upright and sideways, on
+// the production build. The 3D places are drawn in software here, so they are slow; nothing in these tests waits by the clock
+// where it can wait for a screen.
+import {
+  expect as plainExpect,
+  test,
+  type CDPSession,
+  type Locator,
+  type Page,
+} from '@playwright/test'
+
+const expect = plainExpect.configure({ timeout: 25_000 })
+const SAVE = 'mg-game'
+const FOLDS = {
+  'folded, sideways': { width: 927, height: 400 },
+  'folded, upright': { width: 400, height: 927 },
+  'unfolded, sideways': { width: 924, height: 891 },
+  'unfolded, upright': { width: 891, height: 924 },
+}
+
+// One dot to the pixel: the places are drawn without a graphics chip here.
+test.use({ deviceScaleFactor: 1 })
+
+interface Saved {
+  where: { place: string; stall?: string | null; spot?: string }
+  stalls: Record<string, string>
+}
+const saved = (page: Page): Promise<Saved | null> =>
+  page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null') as Saved | null, SAVE)
+/** What is written on the Bakery's board in the saved game, as the names of its measures. */
+async function board(page: Page): Promise<(string | null)[] | undefined> {
+  const text = (await saved(page))?.stalls['bakery']
+  if (text === undefined) return undefined
+  const { unfinished } = JSON.parse(text) as {
+    unfinished: { terms: [string, string | null][] } | null
+  }
+  return unfinished?.terms.map(([, measure]) => measure)
+}
+
+/** Puts a saved game on the device before the app opens, once. */
+async function withSave(page: Page, where: object, stalls: Record<string, string> = {}) {
+  await page.addInitScript(
+    ([key, text]) => {
+      if (localStorage.getItem('e2e-set')) return
+      localStorage.setItem('e2e-set', '1')
+      localStorage.setItem(key as string, text as string)
+    },
+    [
+      SAVE,
+      JSON.stringify({ v: 1, where, stand: { x: 2.7, z: 3.4, dir: -0.4 }, stalls, aside: {} }),
+    ],
+  )
+}
+const BAKERY = { place: 'town', stall: 'bakery' }
+
+const button = (page: Page, name: string | RegExp): Locator => page.getByRole('button', { name })
+const chevron = (page: Page, to: string): Locator => page.locator(`#up[aria-label="${to}"]`)
+/** By keyboard, as every door, card and space on a drawing can be reached (GF-31). */
+async function press(target: Locator): Promise<void> {
+  await target.focus()
+  await target.press('Enter')
+}
+async function hurryUntil(page: Page, there: Locator): Promise<void> {
+  await expect(async () => {
+    if (await page.locator('#hurry').isVisible()) await page.locator('#hurry').tap({ force: true })
+    await expect(there).toBeVisible({ timeout: 700 })
+  }).toPass({ timeout: 90_000 })
+}
+
+async function touch(cdp: CDPSession, type: 'Start' | 'Move' | 'End', x = 0, y = 0) {
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: `touch${type}`,
+    touchPoints: type === 'End' ? [] : [{ x, y }],
+  })
+}
+async function middle(target: Locator): Promise<[number, number]> {
+  const box = await target.boundingBox()
+  if (!box) throw new Error('not on the screen')
+  return [box.x + box.width / 2, box.y + box.height / 2]
+}
+
+test.beforeEach(async ({ page, request }) => {
+  await request.post('/__e2e/serve?build=first')
+  await request.post('/__e2e/delay?ms=0')
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(String(e)))
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !m.text().includes('Failed to load resource')) errors.push(m.text())
+  })
+  ;(page as unknown as { errors: string[] }).errors = errors
+})
+const noErrors = (page: Page): void => {
+  expect((page as unknown as { errors: string[] }).errors).toEqual([])
+}
+
+test('GF-01 to GF-04, GF-21: the whole trip, from the icon to the Bakery and back out', async ({
+  page,
+}) => {
+  test.setTimeout(240_000)
+  await page.goto('./')
+  // GF-02: the intro, which a tap skips.
+  await expect(page.getByRole('img', { name: /The game opens/ })).toBeVisible()
+  await page.waitForTimeout(700)
+  await page.touchscreen.tap(200, 200)
+  await expect(button(page, 'New')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('AST-3R')
+  await expect(button(page, 'Resume')).toBeDisabled()
+
+  // GF-04: with nothing saved New asks nothing, and the game is saved as it starts, in the square.
+  await button(page, 'New').tap()
+  await expect.poll(() => saved(page)).toMatchObject({ where: { place: 'town', stall: null } })
+  await expect(page.locator('#up')).toBeHidden()
+  await page.goBack() // hurries, and goes nowhere
+  await hurryUntil(page, chevron(page, 'Back to the map'))
+  expect(await saved(page)).toMatchObject({ where: { place: 'town', stall: null } })
+
+  await press(button(page, 'Bakery'))
+  await expect(chevron(page, 'Back to town')).toBeVisible({ timeout: 60_000 })
+  await expect(button(page, 'Learn how')).toBeVisible()
+  await expect(button(page, 'Bakery')).toHaveCount(0) // the town is behind it
+
+  // Out again by the back gesture, then by the chevron, one place at a time.
+  await page.goBack()
+  await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
+  await chevron(page, 'Back to the map').tap()
+  await expect(chevron(page, 'Back to the star chart')).toBeVisible({ timeout: 60_000 })
+  await page.goBack()
+  await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 60_000 })
+  await chevron(page, 'Back to the start menu').tap()
+  await expect(button(page, 'Resume')).toBeEnabled({ timeout: 30_000 })
+  // GF-11: places passed on the way out don't move the saved game.
+  await expect(button(page, 'Resume')).toContainText('Hearthbake')
+  noErrors(page)
+  // GF-21: the last step leaves the game.
+  await page.waitForTimeout(300)
+  await page.goBack()
+  expect(page.url()).not.toContain('/math-game/')
+})
+
+test('GF-05, GF-10: Resume brings back a half-built round after the game was closed', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(180_000)
+  await withSave(page, BAKERY)
+  await page.goto('./')
+  await expect(button(page, 'Resume')).toContainText('Hearthbake, in the Bakery')
+  await button(page, 'Resume').tap()
+  await expect(chevron(page, 'Back to town')).toBeVisible({ timeout: 60_000 })
+  await press(button(page, 'Card: one eighth of a cup'))
+  await press(button(page, 'Empty space').first())
+  await expect.poll(() => board(page)).toEqual(['1/8', null])
+  await page.close() // the phone puts it away
+
+  const again = await context.newPage()
+  await again.goto('./')
+  await expect(button(again, 'Resume')).toContainText('Hearthbake, in the Bakery')
+  await button(again, 'Resume').tap()
+  await expect(button(again, /^one eighth of a cup$/)).toBeVisible({ timeout: 60_000 })
+  expect(await board(again)).toEqual(['1/8', null])
+})
+
+test('BK §16: a round by touch: a card tapped into place, a card dragged, Submit, and the next batch', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(180_000)
+  await page.goto('./#/worlds/4/towns/hearthbake/stalls/bakery/play')
+  const card = button(page, 'Card: one eighth of a cup')
+  await expect(card).toBeVisible({ timeout: 30_000 })
+  await expect(button(page, 'Submit')).toBeDisabled()
+  await page.waitForTimeout(500)
+  const cdp = await context.newCDPSession(page)
+  // Tapped: the card, then the space.
+  const [x, y] = await middle(card)
+  await page.touchscreen.tap(x, y)
+  const spaces = button(page, 'Empty space')
+  await expect(spaces).toHaveCount(2)
+  const [first, second] = [await middle(spaces.first()), await middle(spaces.last())]
+  await page.touchscreen.tap(...first)
+  await expect.poll(() => board(page)).toEqual(['1/8', null])
+  // Dragged.
+  await page.waitForTimeout(500)
+  await touch(cdp, 'Start', x, y)
+  for (let i = 1; i <= 8; i++) {
+    await touch(cdp, 'Move', x + ((second[0] - x) * i) / 8, y + ((second[1] - y) * i) / 8)
+    await page.waitForTimeout(30)
+  }
+  await touch(cdp, 'End')
+  await expect.poll(() => board(page)).toEqual(['1/8', '1/8'])
+  await expect(button(page, 'Submit')).toBeEnabled()
+  await page.waitForTimeout(500)
+  await page.touchscreen.tap(...(await middle(button(page, 'Submit'))))
+  await expect.poll(() => board(page)).toBeUndefined() // submitted, and saved as finished
+  const next = button(page, 'Next batch')
+  await expect(next).toBeVisible({ timeout: 60_000 })
+  await page.touchscreen.tap(...(await middle(next)))
+  await expect(button(page, 'Submit')).toBeDisabled({ timeout: 30_000 })
+  noErrors(page)
+})
+
+test('GF-06: Explore opens on the star chart and never touches the saved game', async ({
+  page,
+}) => {
+  test.setTimeout(240_000)
+  await withSave(page, BAKERY)
+  await page.goto('./')
+  await expect(button(page, 'Explore')).toBeVisible()
+  await expect(button(page, 'Resume')).toBeEnabled()
+  const before = await page.evaluate((key) => localStorage.getItem(key), SAVE)
+  await button(page, 'Explore').tap()
+  await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 30_000 })
+  // GF-07: a world that isn't built yet says so, and has no way in.
+  await press(button(page, /^World 3/))
+  await expect(page.locator('#card')).toContainText('Not built yet')
+  await expect(page.locator('#card').getByRole('button')).toHaveCount(0)
+  await press(button(page, /^World 4/))
+  await button(page, 'Land here').tap()
+  await hurryUntil(page, chevron(page, 'Back to the star chart'))
+  await press(button(page, /^Hearthbake/))
+  await button(page, 'Ride there').tap()
+  await hurryUntil(page, chevron(page, 'Back to the map'))
+  await press(button(page, 'Bakery'))
+  await expect(chevron(page, 'Back to town')).toBeVisible({ timeout: 60_000 })
+  await press(button(page, 'Card: one eighth of a cup'))
+  await press(button(page, 'Empty space').first())
+  await expect(button(page, /^one eighth of a cup$/)).toBeVisible()
+  await page.waitForTimeout(2500) // past the next save, if there were one
+  expect(await page.evaluate((key) => localStorage.getItem(key), SAVE)).toBe(before)
+  noErrors(page)
+})
+
+test('GF-22, GF-24: back closes what is open before it goes anywhere', async ({ page }) => {
+  test.setTimeout(180_000)
+  await withSave(page, BAKERY)
+  await page.goto('./')
+  // Over the start menu: the menu, and the question New asks.
+  await button(page, 'Menu').tap()
+  const menu = page.getByRole('dialog', { name: 'Menu' })
+  const harness = page.getByRole('link', { name: 'Build harness' })
+  await expect(harness).toBeVisible()
+  await page.goBack()
+  await expect(menu).toBeHidden()
+  await button(page, 'New').tap()
+  const ask = page.getByRole('dialog', { name: 'Start a new game?' })
+  await expect(ask).toContainText('Your saved game will be gone.')
+  await expect(button(page, 'Keep my game')).toBeFocused()
+  await page.goBack()
+  await expect(ask).toBeHidden()
+  expect(await saved(page)).toMatchObject({ where: BAKERY })
+
+  await button(page, 'Resume').tap()
+  const out = chevron(page, 'Back to town')
+  await expect(out).toBeVisible({ timeout: 60_000 })
+  await button(page, 'Menu').tap()
+  await expect(menu).toBeVisible()
+  await expect(harness).toBeHidden() // GF-24: on the start menu only
+  await page.goBack()
+  await expect(menu).toBeHidden()
+  await button(page, 'Menu').tap()
+  await out.tap()
+  await expect(menu).toBeHidden()
+  await expect(out).toBeVisible()
+  // A lesson covers the bar, and back closes it (GF-22).
+  await press(button(page, 'Learn how'))
+  await expect(out).toBeHidden()
+  await page.goBack()
+  await expect(out).toBeVisible()
+  await expect(button(page, 'Learn how')).toBeVisible()
+  noErrors(page)
+})
+
+test('GF-04: New over a saved game replaces it only on Start new', async ({ page }) => {
+  test.setTimeout(90_000)
+  await withSave(page, BAKERY, { bakery: 'whatever was there' })
+  await page.goto('./')
+  await button(page, 'New').tap()
+  await button(page, 'Keep my game').tap()
+  expect((await saved(page))?.stalls).toEqual({ bakery: 'whatever was there' })
+  await button(page, 'New').tap()
+  await button(page, 'Start new').tap()
+  await expect
+    .poll(() => saved(page))
+    .toMatchObject({ where: { place: 'town', stall: null }, stalls: {} })
+})
+
+test('GF-13: what was played before the start menu becomes the saved game', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.addInitScript(() => {
+    localStorage.setItem('mg-stall-w04-bakery', '{"v":3,"level":4,"stars":2}')
+  })
+  await page.goto('./#/about') // whatever the app opens on
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('About this build')
+  expect(await saved(page)).toMatchObject({
+    where: { place: 'town', stall: null },
+    stalls: { bakery: '{"v":3,"level":4,"stars":2}' },
+  })
+  await page.goto('./')
+  await expect(button(page, 'Resume')).toBeEnabled()
+  await expect(button(page, 'Resume')).toContainText('Hearthbake')
+})
+
+test.describe('without the installed copy', () => {
+  test.use({ serviceWorkers: 'block' }) // it would answer in place of the network
+
+  test('GF-26: a part that does not load says so, with Try again and a way back', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000)
+    await withSave(page, BAKERY)
+    await page.route('**/hearthbake-*.js', (route) => route.abort())
+    await page.goto('./')
+    await button(page, 'Resume').tap()
+    const sorry = page.getByRole('alertdialog', { name: "This part didn't load" })
+    await expect(sorry).toBeVisible({ timeout: 30_000 })
+    await expect(button(page, 'Try again')).toBeFocused()
+    await button(page, 'Back to the menu').tap()
+    await expect(button(page, 'Explore')).toBeVisible({ timeout: 30_000 })
+    await page.unroute('**/hearthbake-*.js')
+    await button(page, 'Resume').tap()
+    // A browser may remember a part that failed; then Try again opens the game afresh, and the game is where it was.
+    await expect(async () => {
+      if (await sorry.isVisible()) await button(page, 'Try again').tap()
+      await expect(chevron(page, 'Back to town')).toBeVisible({ timeout: 8000 })
+    }).toPass({ timeout: 80_000 })
+  })
+})
+
+test('GF-02: under reduce motion there is no intro', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('./')
+  await expect(button(page, 'Explore')).toBeVisible()
+  await expect(page.getByRole('img', { name: /The game opens/ })).toHaveCount(0)
+})
+
+test('GF-32: offline after one visit, the game opens and goes all the way in', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(120_000)
+  await withSave(page, BAKERY)
+  await page.goto('./#/build')
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  await page.reload()
+  await expect
+    .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null))
+    .toBe(true)
+  await context.setOffline(true)
+  try {
+    await page.goto('./')
+    await button(page, 'Resume').tap()
+    await expect(chevron(page, 'Back to town')).toBeVisible({ timeout: 60_000 })
+    await expect(button(page, 'Card: one eighth of a cup')).toBeVisible()
+  } finally {
+    await context.setOffline(false)
+  }
+})
+
+test('GF-30, GF-31: every shape of the phone, with room for a finger on everything', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  const check = async (what: string): Promise<void> => {
+    const bad = await page.evaluate(() => {
+      const root = document.querySelector('.game')?.shadowRoot
+      const all = [...(root?.querySelectorAll('button, a, input') ?? [])].filter((b) =>
+        b.checkVisibility({ visibilityProperty: true }),
+      )
+      const inner = [...(root?.querySelectorAll('*') ?? [])].flatMap((n) =>
+        n.shadowRoot ? [...n.shadowRoot.querySelectorAll('button')] : [],
+      )
+      return [...all, ...inner.filter((b) => b.checkVisibility({ visibilityProperty: true }))]
+        .map((b) => ({ b, r: b.getBoundingClientRect() }))
+        .filter(
+          ({ r }) =>
+            r.width < 48 ||
+            r.height < 48 ||
+            r.left < -1 ||
+            r.top < -1 ||
+            r.right > innerWidth + 1 ||
+            r.bottom > innerHeight + 1,
+        )
+        .map(
+          ({ b, r }) =>
+            `${b.id || (b.getAttribute('aria-label') ?? b.textContent ?? '')} ${JSON.stringify(r)}`,
+        )
+    })
+    expect(bad, what).toEqual([])
+  }
+  await page.goto('./')
+  await expect(button(page, 'Explore')).toBeVisible()
+  for (const [name, size] of Object.entries(FOLDS)) {
+    await page.setViewportSize(size)
+    await page.waitForTimeout(400)
+    await check(`the start menu, ${name}`)
+    await button(page, 'Menu').tap()
+    await check(`the menu, ${name}`)
+    await button(page, 'Menu').tap()
+  }
+  await page.goto('./#/worlds/4/towns/hearthbake/stalls/bakery/play')
+  await expect(button(page, 'Card: one eighth of a cup')).toBeVisible()
+  for (const [name, size] of Object.entries(FOLDS)) {
+    await page.setViewportSize(size)
+    await page.waitForTimeout(400)
+    await check(`the Bakery, ${name}`)
+  }
+})
+
+test('H-01, H-24: into the harness from the start menu, a stall played from it, and back to the game', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  await page.goto('./')
+  await button(page, 'Menu').tap()
+  await page.getByRole('link', { name: 'Build harness' }).tap()
+  const heading = page.getByRole('heading', { level: 1 })
+  await expect(heading).toHaveText('Build harness')
+  await page.getByRole('link', { name: 'Built stalls' }).tap()
+  await page.getByRole('link', { name: /Bakery/ }).tap()
+  await page.getByTestId('builder-level-4').tap() // H-25: on the saved game's own state
+  await expect(page.getByTestId('builder-status')).toContainText('level 4')
+  expect(await saved(page)).toMatchObject({ where: { place: 'town', stall: null } })
+  await page.getByRole('link', { name: 'Play', exact: true }).tap()
+  const out = chevron(page, 'Back to the Stall screen')
+  await expect(out).toBeVisible({ timeout: 30_000 })
+  await expect(button(page, 'Learn how')).toBeVisible()
+  // Back closes the menu, then goes to the Stall screen; the chevron does the same.
+  await button(page, 'Menu').tap()
+  await page.goBack()
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeHidden()
+  await expect(out).toBeVisible()
+  await page.goBack()
+  await expect(heading).toHaveText('Bakery')
+  await page.getByRole('link', { name: 'Play', exact: true }).tap()
+  await expect(out).toBeVisible({ timeout: 30_000 })
+  await out.tap()
+  await expect(heading).toHaveText('Bakery')
+  expect(await saved(page)).toMatchObject({ where: { place: 'town', stall: null } })
+  await page.getByTestId('menu').click()
+  await expect(heading).toHaveText('Build harness')
+  await page.getByRole('link', { name: 'Back to the game' }).tap()
+  await expect(button(page, 'Resume')).toContainText('Hearthbake')
+  await page.waitForTimeout(300)
+  await page.goBack()
+  expect(page.url()).not.toContain('/math-game/')
+  noErrors(page)
+})
