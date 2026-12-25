@@ -35,6 +35,8 @@ Dec 20, 2026, on casting the Bakery's keeper: "I really want to ensure there is 
   - **Tail:** short, with a **small light** on the end in place of the star it had ("It might come in handy at some point").
   - **Tank:** a plain cream tank on its back, held by straps of the same teal as the body.
   - **Hubs:** plain circles.
+  - **In its ship** (a round white hull with a glass dome), AST-3R is small enough that its wheels stand on the floor and its ears stay inside the glass in every mood **(owner, Dec 25, after seeing them cut through)**.
+- AD-12: **Nothing cuts through anything (owner, Dec 25).** A drawn thing sits whole on or in what holds it: no part sinks into the ground, a wall or a hull, and no outline breaks off or slides away, from any side it can be seen from.
 
   **(proposal)** The light glows softly by day and can go dark or shine brighter when a place or a stall needs it. Its name is written on its chest. The look stays clear of other well-known robots, above all white bodies with glowing blue eyes. The name is a wink at Asta, the dog in *The Thin Man*; a web search (Dec 24) found no game, robot or toy spelled the same way, but trademark records haven't been searched, which is worth doing before a store release.
 

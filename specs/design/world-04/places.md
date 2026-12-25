@@ -5,7 +5,9 @@ Status: **proposal** — Dec 25, 2026. Where things stand on World 4's map and i
 Reference pictures, in `hearthbake/reference/`: `town.png` and `ramp.png` (Hearthbake), `ast-3r.png` (AST-3R curious, puzzled and delighted), `bakery-room.png` (the Bakery's room and Ada; its top bar is an older one, replaced by GF-20).
 
 ## 1. The valley (World 4's map)
-Seen from above at the fixed angle, all on one screen or a short drag. The river winds down the middle from north to south, with fields and woods to every edge.
+Seen from above at the fixed angle, all on one screen or a short drag. The river winds down the middle from north to south, and the land between and beyond the towns is **wilderness**, out past every edge of the screen: woods, flower meadows, rocky hills and ponds with reeds. (Owner, Dec 25, on the striped fields it had: "The fields also look a bit silly. Because this is beyond the towns, perhaps these areas could be wilderness zones.")
+
+**The roads** make one ring through the towns and over two bridges, north and south, with a short way in to each town. A road is one unbroken shape: it bends in curves, rises to a bridge or a landing stage in one easy slope of the same width, and joins another road in rounded corners. (Owner, Dec 25: "the roads don't connect smoothly from the raised roads down to the curved roads.")
 
 | Place | Where | Its line on the map |
 |-------|-------|---------------------|
@@ -38,10 +40,11 @@ How it grew: a farm road from the south-west met the river at its one good cross
 | River | runs north to south, its west bank about x = 20 at the bridge and x = 15 up by the watermill, about 4.6 wide | A steamer, a landing stage, reeds |
 | Bridge | crosses at z = 3.2 | Rises 0.36 over about 4 units at each end |
 | Cottages | six, on the lanes around the edge | Not stalls |
-| Watermill | on the river's west bank behind the Bakery, about (13, -16), its wheel in the water | Its lane ends at (9, -16) |
+| Watermill | on the river's west bank behind the Bakery, about (13, -16) | Set along the river, its wall at the water's edge, so that the whole wheel hangs over the river, clear of the bank. Its lane ends at (9, -16) |
 | Windmill | beyond the mill lane, to the north | |
 
 **Roads out** (TS-26): the farm road south-west, the pasture lane west, the mill lane north, and the river road east over the bridge.
+**The paths** are drawn as one shape with the square: curved, with round ends and rounded corners where they meet.
 **The outskirts** (TS-46): wheat and vegetable fields, orchards, hedged pasture with sheep, a pond, woods, barns and low hills, out to about 60 units.
 **The other stalls** (Bulk Bins, Coin Counter, Price Tags) have no building yet. Each gets one when it is designed; until then the town doesn't show them.
 **A new game** puts AST-3R in the square at about (2.7, 3.4), facing the ramp and the Bakery.

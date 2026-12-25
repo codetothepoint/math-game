@@ -73,6 +73,9 @@ const wallZ = (x) =>
     (1 - ease(11.3, 15.9, x)) *
     sm(-27, -21, z) *
     sm(0.2, 3.2, bankL(z) - x)
+// how far back from the wall the paving in front of the shops goes
+const pavedTo = (x) =>
+  -8.7 + Math.sin(x * 0.9) * 0.35 + sm(-9, -13.2, x) * 1.6 + sm(10.5, 12.4, x) * 2.4
 // where a lane crosses the line of the wall, the ground is banked up to meet it instead
 const CUTS = [
     [-20.5, -13.0, 4.6],
@@ -766,8 +769,7 @@ export function buildTown(R) {
       }
     // paving along the shops' fronts
     for (let x = -13.2; x < 12.4; x += 0.8) {
-      const b = (x) =>
-          -8.7 + Math.sin(x * 0.9) * 0.35 + sm(-9, -13.2, x) * 1.6 + sm(10.5, 12.4, x) * 2.4,
+      const b = pavedTo,
         f = (x) => wallZ(x) + (x > STAIR.x0 - 1.7 && x < RAMP.x1 + 0.9 ? 0.04 : -0.05),
         p = [
           [x, f(x)],
@@ -775,24 +777,27 @@ export function buildTown(R) {
           [x + 0.8, b(x + 0.8)],
           [x, b(x)],
         ]
-      K.solid(
-        p.map(([x, z]) => [x, rise(x, z) + 0.012, z]),
-        [[0, 1, 2, 3]],
-        { flat: 1, c: C.path },
-      )
-      if (x > -12.6 && x < 11.6)
-        K.seg(
-          [x, rise(x, b(x)) + 0.016, b(x)],
-          [x + 0.8, rise(x + 0.8, b(x + 0.8)) + 0.016, b(x + 0.8)],
-          C.pathL,
-          0.7,
+      // the strip along the wall; the rest of it, and its edge, are drawn with the roads
+      if (x > -12.6 && x < 11.4)
+        K.solid(
+          p
+            .map(([x, z], i) => [x, z, i])
+            .map(([x, z, i]) => {
+              const v = i < 2 ? z : f(x) - 0.7
+              return [x, rise(x, v) + 0.012, v]
+            }),
+          [[0, 1, 2, 3]],
+          { flat: 1, c: C.path },
         )
       if (q() < 0.75) {
         const X = x + q() * 0.8,
           z = f(X) - 0.5 - q() * 2.4
-        K.push().move(0, height(X, z), 0)
-        K.floor(rrect(0.3 + q() * 0.3, 0.2, 0.06, 2, X, z), 0.018, C.path2)
-        K.pop()
+        const w = 0.3 + q() * 0.3
+        if (X > -12.2 && z > pavedTo(X) + 0.3) {
+          K.push().move(0, height(X, z), 0)
+          K.floor(rrect(w, 0.2, 0.06, 2, X, z), 0.018, C.path2)
+          K.pop()
+        }
       }
     }
     // the wall
@@ -955,13 +960,19 @@ export function buildTown(R) {
       out.solids.push({ x, z: -4.55, w: 0.22, d: 0.78, a: 0 })
     }
   }
+  // a line through some points; its .fine is the same line in short steps, for drawing
   const curve = (...p) => {
+    const o = through(p, 1.1)
+    o.fine = through(p, 0.3)
+    return o
+  }
+  const through = (p, step) => {
     const o = [],
       n = p.length
     for (let i = 0; i < n - 1; i++) {
       const P = (k) => p[Math.max(0, Math.min(n - 1, k))],
         [a, b, c, d] = [P(i - 1), P(i), P(i + 1), P(i + 2)],
-        m = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 1.1))
+        m = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / step))
       for (let j = 0; j < m; j++) {
         const t = j / m,
           t2 = t * t,
@@ -1005,38 +1016,9 @@ export function buildTown(R) {
           c = !c
       return c
     }
-  const roads = [],
-    edges = []
-  const road = (pts, w, c = C.path) => {
-    const e = [],
-      f = []
-    pts.forEach((p, i) => {
-      const a = pts[Math.max(0, i - 1)],
-        b = pts[Math.min(pts.length - 1, i + 1)],
-        l = Math.hypot(b[0] - a[0], b[1] - a[1]),
-        nx = -(b[1] - a[1]) / l,
-        nz = (b[0] - a[0]) / l,
-        v = w * (1 + 0.09 * Math.sin(i * 1.3) + 0.06 * Math.sin(i * 2.9))
-      e.push([p[0] + nx * v, p[1] + nz * v])
-      f.push([p[0] - nx * v, p[1] - nz * v])
-    })
+  const roads = []
+  const road = (pts, w) => {
     roads.push({ pts, w })
-    const dy = 0.01 + roads.length * 0.0006,
-      mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
-    for (let i = 0; i < e.length - 1; i++) {
-      const q4 = [e[i], e[i + 1], f[i + 1], f[i]]
-      if (!q4.some((p) => cut(p[0])[0] && Math.abs(p[1] - wallZ(p[0])) < 6)) {
-        flo(q4, dy, c)
-        continue
-      }
-      for (let u = 0; u < 3; u++)
-        for (let v = 0; v < 5; v++) {
-          const P = (u, v) => mix(mix(e[i], e[i + 1], u / 3), mix(f[i], f[i + 1], u / 3), v / 5)
-          flo([P(u, v), P(u + 1, v), P(u + 1, v + 1), P(u, v + 1)], dy + 0.008, c)
-        }
-    }
-    for (const s of [e, f])
-      for (let i = 0; i < s.length - 1; i++) edges.push([s[i], s[i + 1], roads.length - 1])
     for (let i = 0; i < pts.length * 1.4; i++) {
       const t = q() * (pts.length - 1.01),
         j = t | 0,
@@ -1059,7 +1041,6 @@ export function buildTown(R) {
           return Math.hypot(p[0] + dx * t - x, p[1] + dz * t - z) < r.w + m
         }),
     )
-  K.floor(SQ, 0.0105, C.path)
   road(curve([6.0, 1.6], [9.4, 2.4], [13.5, 3.6], [BRIDGE.x0 + 0.3, 3.2]), 1.35) // to the river crossing
   road(
     curve(
@@ -1087,7 +1068,18 @@ export function buildTown(R) {
     ),
     1.0,
   ) // the pasture lane, west
-  road(curve([13.3, 3.6], [14.2, 7], [12.6, 10.4], [8.4, 11.2], [6.4, 13.4], [7.2, 17]), 1.05) // the riverside path, round to the juice stand
+  {
+    const riverside = curve(
+      [13.3, 3.6],
+      [14.2, 7],
+      [12.6, 10.4],
+      [8.4, 11.2],
+      [6.4, 13.4],
+      [7.2, 17],
+    )
+    riverside.fine.splice(-4) // its round end stops short of the vegetable bed
+    road(riverside, 1.05) // the riverside path, round to the juice stand
+  }
   road(curve([14.2, 3.2], [15.1, -1], [14.9, -4.6], [13.2, -6.8], [12, -6.9]), 1.0) // up the bank to the Bakery
   road(
     curve(
@@ -1108,23 +1100,150 @@ export function buildTown(R) {
     1.2,
   ) // over the river, east
   road(curve([-2.2, 11], [0, 12.4], [3, 12.3], [6.4, 12.6]), 0.9) // the short cut behind the square
-  // edge lines, only where a road meets grass
-  for (const [a, b, k] of edges) {
-    const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
-    if (
-      [m, a, b].some((p) => inside(SQ, ...p) || onRoad(...p, 0.02, k)) ||
-      (m[1] < wallZ(m[0]) && m[1] > -8.9 && m[0] > -13 && m[0] < 12.4)
-    )
-      continue
-    const h = (p) => [p[0], height(...p) + (cut(p[0])[0] ? 0.034 : 0.02), p[1]]
-    K.seg(h(a), h(b), C.pathL, 0.75)
+  // All the roads and the square are drawn as one shape: near a point, its distance to each of them is worked out and the
+  // distances are melted together, so that they join in curves and end round, with no corner anywhere.
+  {
+    const G = 0.36,
+      REACH = 1.3,
+      sq = round2(SQ, 2),
+      near = new Map(),
+      key = (i, j) => i * 4096 + j,
+      // the wall parts the square from the shops' shelf, except where a lane goes through it
+      north = (x, z) => (x > -13 && x < 13 ? z < wallZ(x) : null),
+      put = (i, j, d, side) => {
+        const x = i * G - 100,
+          z = j * G - 100,
+          here = north(x, z)
+        if (side !== null && here !== null && side !== here) return
+        const k = key(i, j),
+          a = near.get(k)
+        if (a === undefined) near.set(k, d)
+        else {
+          const h = Math.max(0.9 - Math.abs(a - d), 0) / 0.9
+          near.set(k, Math.min(a, d) - h * h * 0.9 * 0.25)
+        }
+      },
+      span = (v0, v1) => [Math.floor((v0 + 100) / G), Math.ceil((v1 + 100) / G)]
+    roads.forEach(({ pts, w }, n) => {
+      // the least distance to this road alone first, then into the whole
+      const own = new Map(),
+        f = pts.fine
+      let run = n * 3
+      for (let i = 0; i < f.length - 1; i++) {
+        const [a, b] = [f[i], f[i + 1]],
+          dx = b[0] - a[0],
+          dz = b[1] - a[1],
+          l = Math.hypot(dx, dz)
+        run += l
+        const v = w * (1 + 0.07 * Math.sin(run * 0.8) + 0.05 * Math.sin(run * 1.7)),
+          m = v + REACH,
+          [i0, i1] = span(Math.min(a[0], b[0]) - m, Math.max(a[0], b[0]) + m),
+          [j0, j1] = span(Math.min(a[1], b[1]) - m, Math.max(a[1], b[1]) + m)
+        for (let i = i0; i <= i1; i++)
+          for (let j = j0; j <= j1; j++) {
+            const x = i * G - 100,
+              z = j * G - 100,
+              t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (l * l))),
+              d = Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z) - v,
+              s = north(a[0] + dx * t, a[1] + dz * t),
+              h = north(x, z)
+            if (s !== null && h !== null && s !== h) continue
+            const k = key(i, j)
+            if (!(own.get(k) <= d)) own.set(k, d)
+          }
+      }
+      for (const [k, d] of own) put(Math.floor(k / 4096), k % 4096, d, null)
+    })
+    const front = []
+    for (let x = -13; x <= 11.9; x += 0.4) front.push([x, pavedTo(x)])
+    for (let x = 11.9; x >= -13; x -= 0.4) front.push([x, wallZ(x) + 0.5])
+    for (const [shape, side, box] of [
+      [sq, false, [-9, 11, -7, 9]],
+      [front, true, [-15, 14, -11, -3]],
+    ]) {
+      const [i0, i1] = span(box[0], box[1]),
+        [j0, j1] = span(box[2], box[3])
+      for (let i = i0; i <= i1; i++)
+        for (let j = j0; j <= j1; j++) {
+          const x = i * G - 100,
+            z = j * G - 100
+          let d = 99
+          shape.forEach((a, n) => {
+            const b = shape[(n + 1) % shape.length],
+              dx = b[0] - a[0],
+              dz = b[1] - a[1],
+              t = Math.max(
+                0,
+                Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)),
+              )
+            d = Math.min(d, Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z))
+          })
+          if (inside(shape, x, z)) d = -d
+          if (d < REACH) put(i, j, d, side)
+        }
+    }
+    const at = (i, j) => near.get(key(i, j)) ?? REACH,
+      P = (i, j) => [i * G - 100, j * G - 100],
+      up = (x, z) => height(x, z) + (cut(x)[0] && Math.abs(z - wallZ(x)) < 6 ? 0.026 : 0.0135),
+      // no edge line along the wall, the steps, the ramp or the bridge, which have their own
+      edged = (x, z) =>
+        !(Math.abs(z - wallZ(x)) < 0.5 && x > -13 && x < 12) &&
+        !(z < -3.6 && z > wallZ(x) - 0.4 && x > -2 && x < 7.4) &&
+        !(x > BRIDGE.x0 && x < BRIDGE.x1 && Math.abs(z - BRIDGE.z) < BRIDGE.w + 0.2),
+      fill = (p) =>
+        K.solid(
+          p.map((v) => [v[0], up(...v), v[1]]),
+          [p.map((_, i) => p.length - 1 - i)],
+          { flat: 1, c: C.path },
+        )
+    const cells = [...near.keys()].sort((a, b) => (a % 4096) - (b % 4096) || a - b),
+      done = new Set()
+    for (const k of cells) {
+      if (done.has(k)) continue
+      const i = Math.floor(k / 4096),
+        j = k % 4096,
+        c = [
+          [i, j],
+          [i + 1, j],
+          [i + 1, j + 1],
+          [i, j + 1],
+        ],
+        full = (i) => at(i, j) < 0 && at(i + 1, j) < 0 && at(i + 1, j + 1) < 0 && at(i, j + 1) < 0,
+        flat = (i) => [P(i, j), P(i, j + 1)].every((v) => height(...v) === 0 && !cut(v[0])[0])
+      if (full(i)) {
+        // on level ground a row of whole squares is one long one
+        let n = 1
+        while (flat(i) && flat(i + n) && full(i + n) && flat(i + n + 1)) done.add(key(i + n++, j))
+        fill([P(i, j), P(i + n, j), P(i + n, j + 1), P(i, j + 1)])
+        continue
+      }
+      const v = c.map((q) => at(...q)),
+        p = [],
+        e = []
+      for (let n = 0; n < 4; n++) {
+        const m = (n + 1) % 4
+        if (v[n] < 0) p.push(P(...c[n]))
+        if (v[n] < 0 !== v[m] < 0) {
+          const t = v[n] / (v[n] - v[m]),
+            [a, b] = [P(...c[n]), P(...c[m])],
+            x = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+          p.push(x)
+          e.push(x)
+        }
+      }
+      if (p.length > 2) fill(p)
+      for (let n = 0; n + 1 < e.length; n += 2) {
+        const m = [(e[n][0] + e[n + 1][0]) / 2, (e[n][1] + e[n + 1][1]) / 2]
+        if (!edged(...m)) continue
+        K.seg(
+          [e[n][0], up(...e[n]) + 0.006, e[n][1]],
+          [e[n + 1][0], up(...e[n + 1]) + 0.006, e[n + 1][1]],
+          C.pathL,
+          0.75,
+        )
+      }
+    }
   }
-  SQ.forEach((a, i) => {
-    const b = SQ[(i + 1) % SQ.length],
-      m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
-    if (!onRoad(...m) && !(m[1] < -3.6 && m[0] > -2 && m[0] < 5))
-      K.seg([a[0], 0.02, a[1]], [b[0], 0.02, b[1]], C.pathL, 0.75)
-  })
   for (let i = 0; i < 46; i++) {
     const a = q() * 6.28,
       r = 3.9 + q() * 2.2,
@@ -2736,7 +2855,16 @@ export function buildTown(R) {
     [-12.6, 16.4],
   ])
   /* the watermill, just upstream: flour for the Bakery */
-  const WM = spotFrame(bankL(-17.2) - 2.55, -15.6, -0.33)
+  // set square to the river, its wall at the water's edge, so that the whole wheel hangs over the river
+  const WM = (() => {
+    const z = -16.6,
+      a = Math.atan((bankL(z - 2.2) - bankL(z + 2.2)) / -4.4),
+      out = 2.12,
+      back = -1.7 // from the mill's front to its wheel
+    const f = spotFrame(bankL(z), z, a),
+      [x, y] = f.w(-out, -back)
+    return spotFrame(x, y, a)
+  })()
   put(WM, (k) => {
     k.box(0, 0, -1.9, 3.9, 2.1, 3.8, { c: C.stoneS, ink: C.stoneL })
     for (let i = 0; i < 16; i++)
@@ -2761,7 +2889,20 @@ export function buildTown(R) {
   vol(WM, -1.95, 1.95, -3.8, 0, 0, 3.7)
   vol(WM, -2.2, 2.2, -4.1, 0.3, 3.6, 4.9)
   round(WM, -1.85, 0.7, 0.55)
-  out.wheel = WM.w(2.35, -1.7)
+  out.wheel = [...WM.w(2.74, -1.7), WM.a]
+  // white water where the paddles dip
+  for (const [u, v, l] of [
+    [2.2, 0.75, 0.5],
+    [2.75, 0.95, 0.7],
+    [3.3, 0.7, 0.45],
+    [2.45, 1.5, 0.35],
+    [3.1, 1.6, 0.4],
+    [2.3, -0.5, 0.3],
+    [3.25, -0.55, 0.3],
+  ]) {
+    const [a, b] = [WM.w(u, v - 1.4), WM.w(u, v - 1.4 + l)]
+    K.seg([a[0], -0.49, a[1]], [b[0], -0.49, b[1]], '#eef9ff', 1.7)
+  }
 
   // meadow: darker patches, tufts, flowers
   const free = (x, z, m) =>
@@ -2784,7 +2925,7 @@ export function buildTown(R) {
         r = 0.82 + q() * 0.3
       p.push([x + Math.cos(a) * rx * r, z + Math.sin(a) * rz * r])
     }
-    flo(p, 0.006, C.grass2)
+    flo(round2(p), 0.006, C.grass2)
   }
   for (let i = 0; i < 150; i++) {
     const x = -26 + q() * 60,
@@ -3082,14 +3223,14 @@ export function buildTown(R) {
           k.box(0, 1.12, 0, 0.92, 0.42, 0.07, { c: C.woodL, ink: C.woodI, w: 0.8 })
           k.pop()
         }
-        k.rod([-1, 0, 0], [0.6, 0, 0], 0.12, 8, { c: C.woodD, ink: C.woodI })
+        k.rod([-1.2, 0, 0], [0.6, 0, 0], 0.12, 8, { c: C.woodD, ink: C.woodI })
       },
       out.wheel[0],
       0.75,
       out.wheel[1],
     )
     g.rotation.order = 'YXZ'
-    g.rotation.y = -0.33
+    g.rotation.y = out.wheel[2]
     out.moving.push((t) => {
       g.rotation.x = t * 0.55
     })
