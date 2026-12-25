@@ -25,8 +25,13 @@ towns:
         skill: w04.nbt.place-value-ten-times   # a curriculum skill in this world
         job: What someone needs done.
         decision: The one decision that is the math.
+    games:                  # optional: the town's games (specs/town-games.md)
+      - id: pigeon-pizza    # lowercase slug, unique in the town's games
+        name: Pigeon pizza  # what the player and a screen reader get
+        kind: toy           # touch, toy or puzzle
+        echoes: pizza-counter   # a stall of the same town, or none (which no stall may be called)
 ```
-Every skill of the world must be exactly one stall. Roads and "open on arrival" are not written here: they come from the curriculum's prerequisites. Every value is a non-empty one-line string, no key appears twice, and any other file name in this folder (a `.yml`, say) is an error rather than ignored.
+Every skill of the world must be exactly one stall. Roads and "open on arrival" are not written here: they come from the curriculum's prerequisites. A town without games leaves `games` out. Every value is a non-empty one-line string, no key appears twice, and any other file name in this folder (a `.yml`, say) is an error rather than ignored.
 
 ## What each world is about
 The line the star chart shows under a world's name (TS-48), for every world, map or no map. **(proposal)**, written from each world's skills in `specs/curriculum/`. A world without a name of its own is "World 5" and so on.

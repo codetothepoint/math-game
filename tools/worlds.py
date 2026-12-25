@@ -17,6 +17,8 @@ Checks, for every world that has a town map:
   * town ids and stall ids are lowercase slugs, unique (stall ids across the whole world)
   * every stall names a skill that exists in the curriculum and lives in that world
   * every skill of that world is exactly one stall (no skill missing, none twice)
+  * a town's `games` (optional, specs/town-games.md TG-60) have exactly the documented keys, ids
+    unique in the town, a known kind, and echo a stall of the same town or `none`
 Derives (never hand-written, so the map cannot drift from the skill graph):
   * per stall: `needs` (in-world prerequisite stalls), `leads_to` (in-world dependent stalls),
     `earlier_needs` (prerequisite skills in earlier worlds)
@@ -43,6 +45,9 @@ FILE_RE = re.compile(r"world-(\d\d)\.yaml")
 WORLD_KEYS = {"world", "name", "towns"}
 TOWN_KEYS = {"id", "name", "subject", "blurb", "stalls"}
 STALL_KEYS = {"id", "name", "skill", "job", "decision"}
+GAME_KEYS = {"id", "name", "kind", "echoes"}
+GAME_KINDS = ("touch", "toy", "puzzle")
+NO_ECHO = "none"
 
 
 class UniqueKeyLoader(yaml.SafeLoader):
@@ -80,12 +85,14 @@ def is_slug(value: object) -> bool:
     return isinstance(value, str) and SLUG_RE.fullmatch(value) is not None
 
 
-def check_keys(where: str, obj: dict, keys: set[str], errors: list[str]) -> None:
-    missing, extra = keys - set(obj), set(obj) - keys
+def check_keys(
+    where: str, obj: dict, keys: set[str], errors: list[str], optional: frozenset[str] = frozenset()
+) -> None:
+    missing, extra = keys - set(obj), set(obj) - keys - optional
     if missing:
         errors.append(f"{where}: missing {sorted(missing)}")
     if extra:
-        errors.append(f"{where}: unknown keys {sorted(extra)}")
+        errors.append(f"{where}: unknown keys {sorted(extra, key=str)}")
 
 
 def check_map(where: str, data: object, errors: list[str]) -> bool:
@@ -106,7 +113,9 @@ def check_map(where: str, data: object, errors: list[str]) -> bool:
         if not isinstance(t, dict):
             errors.append(f"{tw}: must be a mapping")
             continue
-        check_keys(tw, t, TOWN_KEYS, errors)
+        check_keys(tw, t, TOWN_KEYS, errors, frozenset({"games"}))
+        if "games" in t:
+            check_games(tw, t["games"], errors)
         if not is_slug(t.get("id")):
             errors.append(f"{tw}: id {t.get('id')!r} is not a lowercase slug")
         for key in ("name", "subject", "blurb"):
@@ -124,10 +133,32 @@ def check_map(where: str, data: object, errors: list[str]) -> bool:
             check_keys(sw, s, STALL_KEYS, errors)
             if not is_slug(s.get("id")):
                 errors.append(f"{sw}: id {s.get('id')!r} is not a lowercase slug")
+            elif s["id"] == NO_ECHO:
+                errors.append(f"{sw}: a stall can't be called {NO_ECHO} (it is how a game says it echoes nothing)")
             for key in ("name", "skill", "job", "decision"):
                 if not is_text(s.get(key)):
                     errors.append(f"{sw}: `{key}` must be a non-empty one-line string")
     return len(errors) == before
+
+
+def check_games(where: str, games: object, errors: list[str]) -> None:
+    if not isinstance(games, list) or not games:
+        errors.append(f"{where}: `games` must be a non-empty list, or left out")
+        return
+    for i, g in enumerate(games):
+        gw = f"{where} game #{i + 1}"
+        if not isinstance(g, dict):
+            errors.append(f"{gw}: must be a mapping")
+            continue
+        check_keys(gw, g, GAME_KEYS, errors)
+        if not is_slug(g.get("id")):
+            errors.append(f"{gw}: id {g.get('id')!r} is not a lowercase slug")
+        if not is_text(g.get("name")):
+            errors.append(f"{gw}: `name` must be a non-empty one-line string")
+        if g.get("kind") not in GAME_KINDS:
+            errors.append(f"{gw}: kind {g.get('kind')!r} is not one of {', '.join(GAME_KINDS)}")
+        if not is_slug(g.get("echoes")):
+            errors.append(f"{gw}: `echoes` must be a stall id or {NO_ECHO}")
 
 
 def load_maps(worlds_dir: Path, errors: list[str]) -> dict[int, dict]:
@@ -247,6 +278,15 @@ def build_map(n: int, data: dict, nodes: dict, world_skills: set[str], errors: l
                     "open_on_arrival": not needs,
                 }
             )
+        games = t.get("games", [])
+        town_stalls = {s["id"] for s in t["stalls"]}
+        seen: set[str] = set()
+        for g in games:
+            if g["id"] in seen:
+                errors.append(f"{where}: town {t['id']}: duplicate game id {g['id']}")
+            seen.add(g["id"])
+            if g["echoes"] != NO_ECHO and g["echoes"] not in town_stalls:
+                errors.append(f"{where}: game {g['id']}: echoes {g['echoes']}, not a stall of {t['id']}")
         out_towns.append(
             {
                 "id": t["id"],
@@ -254,6 +294,15 @@ def build_map(n: int, data: dict, nodes: dict, world_skills: set[str], errors: l
                 "subject": t["subject"],
                 "blurb": t["blurb"],
                 "stalls": out_stalls,
+                "games": [
+                    {
+                        "id": g["id"],
+                        "name": g["name"],
+                        "kind": g["kind"],
+                        "echoes": None if g["echoes"] == NO_ECHO else g["echoes"],
+                    }
+                    for g in games
+                ],
             }
         )
     out_roads = [
@@ -289,7 +338,8 @@ def main() -> None:
             opens = sum(s["open_on_arrival"] for s in stalls)
             print(
                 f"worlds.py: world {w['world']} ({m['name']}): {len(m['towns'])} towns, "
-                f"{len(stalls)} stalls, {opens} open on arrival, {len(m['roads'])} roads"
+                f"{len(stalls)} stalls, {opens} open on arrival, {len(m['roads'])} roads, "
+                f"{sum(len(t['games']) for t in m['towns'])} town games"
             )
     print(f"worlds.py: OK ({len(out['worlds'])} worlds{'' if check else ', wrote ' + str(OUT.relative_to(ROOT))})")
 

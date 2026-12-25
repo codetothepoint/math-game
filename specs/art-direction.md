@@ -1,6 +1,6 @@
 # Art Direction
 
-Status: **draft v2** — Dec 25, 2026 (v1 Dec 19; AD-09 added Dec 22): the 3D places, the player's look, and Hearthbake as the owner has seen it. The rules every world, town and stall's look follows (ADR 0008). Platform-neutral. How each world and town actually looks is designed one at a time, starting with the first stall (`specs/towns-and-stalls.md` §10); those designs live in `specs/design/`.
+Status: **draft v2** — Dec 25, 2026 (v1 Dec 19; AD-09 added Dec 22): the 3D places, the player's look, Hearthbake as the owner has seen it, and meaning under everything (AD-12). The rules every world, town and stall's look follows (ADR 0008). Platform-neutral. How each world and town actually looks is designed one at a time, starting with the first stall (`specs/towns-and-stalls.md` §10); those designs live in `specs/design/`.
 
 ## 1. The owner's words
 Dec 19, 2026, accepting the Bakery as the first stall: "I want the game to have a distinct aesthetic. Each world should be unique and each town within each world should be unique, but there should be common themes that make a town and a world consistent. The entire game shouldn't have a single "sci fi" or "fantasy" theme, but should be fluid..the one thing I want to avoid is "magic". This is not a game about magic. Real maths should cover real-world scenarios or concepts/ideas."
@@ -37,6 +37,11 @@ Dec 20, 2026, on casting the Bakery's keeper: "I really want to ensure there is 
   - **Hubs:** plain circles.
 
   **(proposal)** The light glows softly by day and can go dark or shine brighter when a place or a stall needs it. Its name is written on its chest. The look stays clear of other well-known robots, above all white bodies with glowing blue eyes. The name is a wink at Asta, the dog in *The Thin Man*; a web search (Dec 24) found no game, robot or toy spelled the same way, but trademark records haven't been searched, which is worth doing before a store release.
+- AD-12: **Maths under everything.** "Everything should be maths inspired and be steeped in deeper meaning (whether the player knows it or not)." **(owner, Dec 25)** A town's layout, a floor's pattern, a tune, a name or a small surprise is chosen for a mathematical idea that is really in it. **(proposal, the rest)** What that means when something is designed:
+  - The idea is true, not decoration: sixteen stones are sixteen equal parts, and a layout called a cube has exactly a cube's lanes.
+  - It is never announced. The game doesn't name it, explain it or ask about it. A player who sees it for themselves has found something, and one who doesn't still has a nice floor.
+  - It never costs the player anything. Where it pulls against fun, plain use or access on wheels, those win (constitution §2, TS-43).
+  - The design writes the idea down, so that a later change doesn't break it without knowing.
 
 ## 3. Where this changes older specs
 - `specs/decisions/0003-world-identities.md`: one identity per world, filled in slots that a tier spec defines, with the tier owning the shared look. Now towns get their own looks too (AD-03), and how much a tier still shares across its worlds is open (§4).
