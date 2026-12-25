@@ -1,6 +1,6 @@
 # Glossary
 
-Status: **v1** — Dec 19, 2026; the equation board terms added Dec 22. One canonical word for each part of the game, for specs, data and code (ADR 0008). The owner asked for a synonym list for the layers of the game; this is it.
+Status: **v1** — Dec 19, 2026; the equation board terms added Dec 22; lessons, and the written equation, Dec 24. One canonical word for each part of the game, for specs, data and code (ADR 0008). The owner asked for a synonym list for the layers of the game; this is it.
 
 ## How to use it
 - Specs, data files and code use the **canonical term** only. If two words could name the same thing, the one in the first column wins.
@@ -43,22 +43,26 @@ Status: **v1** — Dec 19, 2026; the equation board terms added Dec 22. One cano
 | **Round** | One job, from the ask to the result in the world | try, turn | "item", "level" (older specs) |
 | **Fixed round** | A round set in advance, not generated: the first round of each challenge level, and any others a stall fixes to teach (`specs/towns-and-stalls.md` TS-29) | | |
 | **Teaching round** | A fixed round that gives the decision away to teach; it counts toward no level, star or threshold (TS-29) | | |
+| **Opening line** | The one short line a round may open with. Never blocks play; fades when the player starts (TS-31) | | "instructions" |
+| **Lesson** | A stall's optional picture explanation of its math, a panel over the screen, opened with **Learn how** (TS-33) | | "tutorial", "help"; a stall or a round is never a lesson |
+| **Learn more** | The button at the end of a lesson, and the deeper lesson it opens: proper words and other ways of writing (TS-36) | | |
 | **Result** | What the player's decision does in the world (the bread rises or falls flat) | outcome | "score", "wrong" |
 | **Challenge level** | How hard the stall's current rounds are. Rises over time (`specs/towns-and-stalls.md` TS-12) | | "band" (older specs), "difficulty" in player copy |
 
 ## The equation board
-From `specs/equation-building.md` (Dec 22, 2026).
+From `specs/equation-building.md` (Dec 22 and 24, 2026).
 
 | Canonical term | What it is | Synonyms | Avoid |
 |----------------|-----------|----------|-------|
 | **Equation board** | Where the player builds their answer as an equation, along the bottom of the screen | board | "tray" (v1's row of objects), "answer box" |
-| **Card** | One piece of notation the player moves onto the board | tile | "chip" (a folded sub-expression, later) |
+| **Card** | One piece of notation in a pile or in the player's hand. A drop writes what it holds into the equation; no card stays on the board | tile | "chip" (a folded sub-expression, later) |
 | **Scalar card** | A card holding a value: a number, a fraction, later a variable. It fills a slot | number card | |
-| **Operator card** | A card such as `+` that extends the equation where it snaps, adding new slots | | |
+| **Operator card** | A card such as `+` that extends the equation where it is dropped, writing its operator and new slots | | |
+| **Value** | A number written in a slot, from a scalar card | | "card", once it is written |
 | **Slot** | An open place in the equation, shown as a blank | blank | "box", "gap" |
-| **Snap point** | A place on a card or slot where an operator card can attach; shown only while one is dragged near | | |
+| **Snap point** | A place on a value or slot where an operator can join. Never drawn: the equation opens there while an operator card is near | merge point | |
 | **Pile** | A stack of one card. A scalar pile is a tool really in the scene; an operator pile is part of the board | | "deck", "hand" |
-| **Given** | Part of the equation the round puts on the board, which the player can't move | | |
+| **Given** | Written on the board by the round; the player can't pull it off | | |
 | **Submit** | The green button that sends the equation into the scene | | "check", "grade" |
 | **Template** | A saved equation or part of one, kept in the player's notebook and reused as a pile (later) | | |
 

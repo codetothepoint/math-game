@@ -14,8 +14,8 @@ This repository is spec-driven. `specs/` is the source of truth; code implements
 ## How the specs fit
 - `specs/glossary.md` — one canonical word per layer and idea (universe, world, town, stall, round, keeper, road...). Use these in specs, data and code.
 - `specs/art-direction.md` — the look rules: every world and town unique, common themes inside each, no single genre, no magic.
-- `specs/towns-and-stalls.md` — the current structure: the four layers and how the player travels at each (star chart, spaceport and rides, walking, the keeper), roads, the stall loop, stars as a per-stall meter, the rules every stall follows (fun, practical, no flash cards), the first stall (the Bakery).
-- `specs/equation-building.md` — the equation board: how a player answers by building an equation from scalar and operator cards, and how that system grows in later worlds. Stall specs refer to it rather than restate it.
+- `specs/towns-and-stalls.md` — the current structure: the four layers and how the player travels at each (star chart, spaceport and rides, walking, the keeper), roads, the stall loop, how a round opens, the optional lessons and the sound rule (§5.1), stars as a per-stall meter, the rules every stall follows (fun, practical, no flash cards), the first stall (the Bakery).
+- `specs/equation-building.md` — the equation board: how a player answers by dropping scalar and operator cards into a written equation, and how that system grows in later worlds. Stall specs refer to it rather than restate it.
 - `specs/stalls/` — one build spec per stall (the Bakery: `w04-bakery.md`, v2 proposal, with v1's replaced rules kept in its §18 for the live build).
 - `specs/worlds/` — town maps as data; `tools/worlds.py` checks them against the curriculum and writes `generated/worlds.json`. Edit the YAML, never `generated/`.
 - `specs/harness.md` — the build harness (menu, screens, install, offline); `specs/platform/web/` — web specifics; the app is in `web/`.
@@ -32,7 +32,7 @@ This repository is spec-driven. `specs/` is the source of truth; code implements
 - Engines never score; they emit `ItemResult` and `LevelResult` (`specs/mastery.md` §3). The mastery model in `core` scores.
 - Engines and recipes never reference an identity's assets; they reference slots (`specs/mechanics/tier-adventure.md` §2).
 - Nothing the player sees shows a score, percentage, timer, or the word "test". The Parent Portal is the only place with numbers, and it shows the ones `specs/parent-portal.md` §6 allows.
-- Copy follows `specs/mechanics/tier-adventure.md` §3.6: jobs, not questions; "not yet", never "wrong".
+- Copy follows `specs/mechanics/tier-adventure.md` §3.6: jobs, not questions; "not yet", never "wrong". In a stall it is also very short, and nothing the player reads ever blocks play (`specs/towns-and-stalls.md` TS-31, TS-32).
 - Placeholder art until a stall's play is proven. Mechanics first.
 - `web/`: every name stored in the browser starts with `mg-` (the Pages origin is shared with other projects); the page stays network first (`specs/platform/web/README.md`).
 - Tests mirror specs: scenario numbers from `specs/mastery.md` §12 and engine-logic cases from each engine spec §12 are reproduced exactly.
