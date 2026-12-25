@@ -81,7 +81,7 @@ Both faces are open-licensed and bundled; no runtime font download.
 | Secret goal reveal | 700 ms | A folded card turns over |
 | Map site unlock | 500 ms | Trail draws itself from the prerequisite site |
 
-Ambient motion lives only in the world backdrop (flags, dust, water) and stops under reduced-motion. UI chrome never idles or bounces. Everything above respects the platform's reduce-motion setting by collapsing to a 120 ms crossfade.
+Ambient motion lives only in the world backdrop (flags, dust, water) and stops under reduced-motion. UI chrome never idles or bounces. Everything above respects the platform's reduce-motion setting by collapsing to a 120 ms crossfade, or, where the drawing itself is the result (a stall's beats), by showing each beat's end at once and holding it for 120 ms.
 
 ### 3.5 Sound and haptics
 | Event | Sound | Haptic |

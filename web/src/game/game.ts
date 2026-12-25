@@ -294,6 +294,11 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
 
   // ── one move at a time ──
   let failures = 0
+  /** The saved game comes back after the page is opened again. A look round in Explore wouldn't, so it only tries again. */
+  const retry = (again: () => void): void => {
+    if (failures > 1 && session?.kind !== 'explore') window.location.reload()
+    else again()
+  }
   function move(f: () => Promise<void>): void {
     if (busy || signal.aborted) return
     busy = true
@@ -311,8 +316,9 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
         trouble(
           () => {
             // A part that failed to load may stay failed until the page is opened again; the saved game brings it back.
-            if (failures > 1) window.location.reload()
-            else move(f)
+            retry(() => {
+              move(f)
+            })
           },
           at === 'intro' ? null : toMenuAnyway,
         )
@@ -447,8 +453,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
           trouble(
             () => {
               chrome()
-              if (failures > 1) window.location.reload()
-              else again()
+              retry(again)
             },
             () => {
               chrome()
@@ -665,8 +670,9 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
         bar.open ||
         !!card ||
         (inStall() && !!town?.stall()?.covered())
-      return Math.max(heading, DEPTH[at] + (inStall() ? 1 : 0) + (open && at !== 'intro' ? 1 : 0))
+      return DEPTH[at] + (inStall() ? 1 : 0) + (open && at !== 'intro' ? 1 : 0)
     },
+    ahead: () => heading,
     back,
     busy: () => busy || !!town?.busy(),
     // On the trip to the town, a step back hurries it like a tap (GF-04).

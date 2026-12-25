@@ -184,10 +184,9 @@ describe('BK-70, BK-73: equalities in chalk', () => {
   const long = line(frac(1), '1/4', '1/8', '1/8', '1/8', '1/8', '1/8', '1/8')
 
   it('every line on the wall is at least 13 dp, in its place, the latest at the bottom', () => {
-    for (const s of [1.6, 1.85, 2.05, 2.5, 4])
+    for (const s of [1.34, 1.47, 1.67, 1.85, 2.05, 2.5, 4])
       for (const lines of [short, [...short.slice(1), mixed], [short[0]!, mixed, long]]) {
         const shown = slateLayout(lines, s)
-        expect(shown.length).toBeGreaterThan(s < 1.74 ? -1 : 0)
         let bottom = -23
         for (const { size, rows, h, y, line: l } of shown) {
           expect(size * s).toBeGreaterThanOrEqual(13)
@@ -199,7 +198,8 @@ describe('BK-70, BK-73: equalities in chalk', () => {
         const order = shown.map((l) => lines.indexOf(l.line))
         expect(order).toEqual([...order].sort((a, b) => a - b))
       }
-    expect(slateLayout(short, 2.5)).toHaveLength(4)
+    // Ordinary ones are never passed over: as many as there is room for, on the smallest phone too.
+    expect([1.34, 1.67, 1.85, 2.5].map((s) => slateLayout(short, s).length)).toEqual([2, 3, 3, 4])
   })
 
   it('a mixed one is written as large as its box allows', () => {

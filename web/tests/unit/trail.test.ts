@@ -38,14 +38,17 @@ function setup(first: unknown = null) {
   }
   /** Places the player has gone into, the innermost last. */
   const places: string[] = []
-  const now = { busy: false, hurried: 0, trip: false, playing: true }
+  const now = { ahead: 0, busy: false, hurried: 0, trip: false, playing: true, slow: false }
   const make = (): Trail =>
     createTrail(win as unknown as Window, {
       depth: () => places.length,
       back: () => {
-        places.pop()
+        if (now.slow)
+          now.busy = true // the place stays until the next one opens
+        else places.pop()
         trail.sync()
       },
+      ahead: () => now.ahead,
       busy: () => now.busy,
       hurry: () => {
         if (now.trip) now.hurried++
@@ -122,8 +125,9 @@ describe('the back gesture in the game', () => {
     // The question New asks was open, and its step is still there.
     g.go('ask')
     g.now.busy = g.now.trip = true
-    g.places.splice(0, 1, 'stars', 'valley', 'town')
+    g.now.ahead = 3
     g.sync()
+    g.places.splice(0, 1, 'stars', 'valley', 'town')
     for (let n = 0; n < 6; n++) g.back()
     g.now.busy = g.now.trip = false
     g.sync()
@@ -136,7 +140,9 @@ describe('the back gesture in the game', () => {
     const g = setup()
     // Resume: the way back is there from the start of the move in.
     g.now.busy = true
-    for (const place of ['stars', 'valley', 'town', 'stall']) g.go(place)
+    g.now.ahead = 4
+    g.sync()
+    g.places.push('stars', 'valley', 'town', 'stall')
     for (let n = 0; n < 6; n++) g.back()
     expect([g.places.length, g.outside()]).toEqual([4, false])
     g.now.busy = false
@@ -148,6 +154,25 @@ describe('the back gesture in the game', () => {
     }
     g.back()
     expect(g.outside()).toBe(true)
+  })
+
+  it('adds no step of its own on the way out: a browser may skip one with no touch behind it', () => {
+    const g = setup()
+    for (const place of ['stars', 'valley', 'town']) g.go(place)
+    let pushed = 0
+    const push = g.win.history.pushState.bind(g.win.history)
+    g.win.history.pushState = (state: unknown) => {
+      pushed++
+      push(state)
+    }
+    g.now.slow = true
+    g.back()
+    expect(g.now.busy).toBe(true)
+    g.sync()
+    g.places.pop()
+    g.now.busy = false
+    g.sync()
+    expect(pushed).toBe(0)
   })
 
   it('GF-22: a step back while the last correction is still landing is not lost', () => {

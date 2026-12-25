@@ -11,8 +11,10 @@ export interface TrailHost {
   depth(): number
   /** The player stepped back: close what is open, or go one place out. */
   back(): void
-  /** Between places. A step back waits until the move is over; `depth` may already be the place it goes to. */
+  /** Between places. A step back waits until the move is over. */
   busy(): boolean
+  /** During a move further in, how deep it goes. Its steps are there from its start. */
+  ahead?(): number
   /** A step back in the middle of a move. True where hurrying the move is all it does. */
   hurry?(): boolean
   /** The saved game is being played, not Explore. */
@@ -65,9 +67,9 @@ export function createTrail(win: Window, host: TrailHost): Trail {
   }
   const sync = (): void => {
     if (going) return
-    // In the middle of a move the way back is only ever made longer, so that no step back finds the app's edge.
+    // On the way out nothing is added: the browser may skip an entry that no touch is behind.
     if (host.busy()) {
-      fill(host.depth())
+      fill(host.ahead?.() ?? 0)
       return
     }
     if (owed) {

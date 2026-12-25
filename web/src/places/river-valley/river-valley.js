@@ -14,7 +14,7 @@ export const TOWNS = [
     built: true,
   },
   { id: 'port-ledger', name: 'Port Ledger', line: 'Big numbers', x: 4.1, z: 8.2 },
-  { id: 'cogsworth', name: 'Cogsworth', line: 'Operations and patterns', x: -4.3, z: -6.1 },
+  { id: 'cogsworth', name: 'Cogsworth', line: 'Operations and patterns', x: -4.3, z: -7.6 },
   { id: 'fairgrounds', name: 'Fairgrounds', line: 'Measurement', x: 4.2, z: -10.3 },
   { id: 'compass-point', name: 'Compass Point', line: 'Geometry and angles', x: 4.1, z: -1.0 },
 ]
@@ -263,7 +263,7 @@ export function makeRiverValley(
           [5.4, -3.9],
           [rx(-4.3), -4.3],
           [-3, -4.6],
-          [-4.3, -5.7],
+          [-4.3, -7.2],
         ],
         [
           [7.2, 1.2],

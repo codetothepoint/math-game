@@ -178,7 +178,7 @@ export function jugMarks(amount, total, values) {
 /* ───────── equalities in chalk (BK-70, BK-73) ───────── */
 /** A row of an equality is this many of its type sizes wide, and rows are this many apart. */
 export const rowUnits = (cols) => 1.2 + 2.06 * cols
-export const ROW = 2.3
+export const ROW = 2.15
 
 /** In how many rows an equality's built side is written largest in a box, and how large. */
 export function equalityFit(n, w, h, max) {
@@ -191,7 +191,7 @@ export function equalityFit(n, w, h, max) {
 }
 
 const SLATE_W = 38,
-  SLATE_H = 44
+  SLATE_H = 43
 /**
  * The wall slate at the scene's scale `s`: as many of the latest lines as fit with every one at least 13 dp (BK-73). A long
  * mixed equality takes more than one row, and one that still doesn't fit is passed over. Sizes and places in world units.
@@ -200,12 +200,8 @@ export function slateLayout(lines, s) {
   const least = 13 / s
   let best = []
   // Larger chalk, unless smaller chalk shows more of them.
-  for (const [size, most] of [
-    [7.5, 2],
-    [6.6, 3],
-    [5.9, 4],
-  ]) {
-    if (size < least) break
+  for (const nominal of [7.5, 6.6, 5.9]) {
+    const size = Math.max(nominal, least)
     const shown = []
     let room = SLATE_H
     for (const line of [...lines].reverse()) {
@@ -217,7 +213,7 @@ export function slateLayout(lines, s) {
       if (sizeIn(rows) < least || h > room) continue
       room -= h
       shown.unshift({ line, rows, size: sizeIn(rows), h })
-      if (shown.length === most) break
+      if (shown.length === 4) break
     }
     if (shown.length > best.length) best = shown
   }

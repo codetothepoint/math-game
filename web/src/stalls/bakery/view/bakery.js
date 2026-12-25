@@ -721,7 +721,12 @@ export function makeBakery(host, env) {
       full = h
     const line = end.chalked,
       proper = !!line,
-      slate = proper && line.right.length > 3 ? 104 : 74 // a mixed one takes more than one row
+      // tall enough for the equality at 13 dp or more: a mixed one takes more than one row (BK-73)
+      slate = !proper
+        ? 74
+        : ([74, 104, 128].find(
+            (t) => equalityFit(line.right.length, w - 35, t - 20, 24).size >= 13,
+          ) ?? 150)
     if (under && proper) h -= slate
     const { cups: cap, parts } = jugMarks(amount(), eq.total(), eq.values()),
       thirds = parts === 3
