@@ -12,9 +12,10 @@ This project is spec-driven. `specs/` is the source of truth.
 | `specs/constitution.md` | Non-negotiable principles |
 | `specs/towns-and-stalls.md` | **Current direction:** the four layers (universe, world, town, stall) and how the player travels at each, the stall loop, roads, stars as a per-stall meter (ADR 0007, 0008) |
 | `specs/glossary.md` | One canonical word per layer and idea, with the synonyms the game may use |
-| `specs/art-direction.md` | Look rules: unique worlds and towns, common themes, no single genre, no magic |
+| `specs/game-flow.md` | The opening, start menu, saved game, top bar and menu, and moving between places |
+| `specs/art-direction.md` | Look rules: unique worlds and towns, common themes, no single genre, no magic, 3D places with drawn people |
 | `specs/worlds/` | World town maps as data (world 4 so far), built by `tools/worlds.py` |
-| `specs/harness.md` | The build harness: menu, screens, install, offline |
+| `specs/harness.md` | The build harness behind the game: screens, install, offline |
 | `specs/platform/web/` | Everything web-specific (the first build target, ADR 0006) |
 | `specs/game-design.md` | Game design document (under review, see its banner) |
 | `specs/curriculum/` | Skill graph, as data, worlds 1–12 |
@@ -34,7 +35,7 @@ This project is spec-driven. `specs/` is the source of truth.
 Run everything: `python3 tools/curriculum.py && python3 tools/recipes.py && python3 tools/test_mastery.py && python3 tools/worlds.py && python3 tools/test_worlds.py`
 
 ## Status
-Dec 19, 2026: new direction (ADR 0007). Each grade is a world map of towns (subjects) and stalls (skills, each a small game); roads between towns open as the player becomes proficient. The grey-box Android spike was dropped. The first build target is now an installable web app (ADR 0006): a build harness in `web/` with a menu that walks Worlds › Towns › Stalls, published to GitHub Pages at https://codetothepoint.github.io/math-game/. Dec 19, 2026 (ADR 0008): the four layers and how the player travels at each (star chart, spaceport and rides, walking, the stall's job), a glossary, art direction, and the first stall to build: the Bakery in Hearthbake. No stall is built yet.
+Dec 19, 2026: new direction (ADR 0007). Each grade is a world map of towns (subjects) and stalls (skills, each a small game); roads between towns open as the player becomes proficient. The grey-box Android spike was dropped. The first build target is now an installable web app (ADR 0006): a build harness in `web/` with a menu that walks Worlds › Towns › Stalls, published to GitHub Pages at https://codetothepoint.github.io/math-game/. Dec 19, 2026 (ADR 0008): the four layers and how the player travels at each (star chart, spaceport and rides, walking, the stall's job), a glossary, art direction, and the first stall to build: the Bakery in Hearthbake. Dec 25, 2026 (ADR 0009): the page becomes the game itself, from the home screen icon to the Bakery and back, with the harness behind it. Being built (milestone W2); until it ships, the live page is still the harness with the first Bakery build.
 
 The Kotlin `core` (curriculum, mastery model, generators; M0–M2) and the Android modules stay in the repo and in CI; native Android and iOS come later from the same specs.
 

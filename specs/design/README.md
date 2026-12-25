@@ -12,10 +12,12 @@ specs/design/
   README.md                       this file
   canvas.md                       one scene for every screen shape: plate, core, tray, scaling
   world-04/
-    look.md                       World 4 and Hearthbake: palettes, motifs, sound, light
+    look.md                       World 4 and Hearthbake: palettes, motifs, sound, light, who is there
+    places.md                     where things stand: the valley map, Hearthbake's plan
     hearthbake/
       bakery.md                   the Bakery stall: keeper, room, rounds, results, meter
       bakery-art.md               the Retro Diffusion brief, prompts and results by round
+      reference/                  pictures of the look the owner likes: town, ramp, AST-3R, the Bakery
       art/round-1/ to round-3/    generated plates, keeper, props, tray pieces and screen mock-ups
     sketches/                     rough SVG sketches (flat colour, not final art)
       palette-board.svg

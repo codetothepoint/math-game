@@ -7,7 +7,7 @@ The portal is the only place the game shows numbers about a player. It is honest
 ## 1. Principles
 - A guardian can set up a player in under two minutes without reading anything.
 - Stats describe what the player can do, not how they rank. No grades, no percentiles, no comparisons to other children.
-- The portal never changes what the player sees except through the three levers it owns: starting world, rewards, and sound.
+- The portal never changes what the player sees except through the three levers it owns: starting world, rewards, and sound. (The player has their own sound controls in the game's menu, `specs/towns-and-stalls.md` TS-40. Until the portal exists, a new game starts in Hearthbake: `specs/game-flow.md` GF-04.)
 - Local to the device in v1. Nothing leaves the device (ADR 0004).
 
 ## 2. Access

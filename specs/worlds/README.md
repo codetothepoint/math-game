@@ -28,6 +28,26 @@ towns:
 ```
 Every skill of the world must be exactly one stall. Roads and "open on arrival" are not written here: they come from the curriculum's prerequisites. Every value is a non-empty one-line string, no key appears twice, and any other file name in this folder (a `.yml`, say) is an error rather than ignored.
 
+## What each world is about
+The line the star chart shows under a world's name (TS-48), for every world, map or no map. **(proposal)**, written from each world's skills in `specs/curriculum/`. A world without a name of its own is "World 5" and so on.
+
+| World | Name | Line |
+|-------|------|------|
+| 1 | | Counting, tens and ones, shapes |
+| 2 | | Rulers, clocks and coins |
+| 3 | | Equal groups, area and graphs |
+| 4 | River Valley (placeholder) | Fractions, angles and big numbers |
+| 5 | | Volume, decimals and finding a spot on a grid |
+| 6 | | Ratios, percents and numbers below zero |
+| 7 | | Circles, scale drawings and chance |
+| 8 | | Slopes, right triangles and scatter plots |
+| 9 | | Equations, parabolas and functions |
+| 10 | | Proofs, circles and solid shapes |
+| 11 | | Waves, logarithms and complex numbers |
+| 12 | | Limits, vectors and spirals |
+
+A town's line on the world map is its `subject`. Where the towns stand is in the world's design folder (`specs/design/world-04/places.md`).
+
 ## Build
 ```
 python3 tools/worlds.py          # validate, then write generated/worlds.json

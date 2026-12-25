@@ -101,9 +101,9 @@ Specs for `story`, `fluency`, `strategy`, `sort`, `sim` on the same template; th
 
 ---
 
-# Track W — web harness and first stalls
+# Track W — web harness, first stalls and the game's own page
 
-ADR 0006 (web PWA first), ADR 0007 (towns and stalls) and ADR 0008 (layers and travel). Specs, in order: `constitution.md` → `glossary.md` → `towns-and-stalls.md` → `art-direction.md` → `harness.md` → `worlds/README.md` → `platform/web/README.md`. The review gate and "one milestone per branch" rules above apply.
+ADR 0006 (web PWA first), ADR 0007 (towns and stalls), ADR 0008 (layers and travel) and ADR 0009 (the page is the game). **Current milestone: W2.** Specs, in order: `constitution.md` → `glossary.md` → `towns-and-stalls.md` → `game-flow.md` → `art-direction.md` → `harness.md` → `worlds/README.md` → `platform/web/README.md`. The review gate and "one milestone per branch" rules above apply.
 
 ## W0 — Harness
 **Scope:** `specs/harness.md` v1 as an installable PWA; the world-4 town map as data.
@@ -111,9 +111,9 @@ ADR 0006 (web PWA first), ADR 0007 (towns and stalls) and ADR 0008 (layers and t
 - [x] `web/`: Vite + TypeScript app, hash router, screens H-01 to H-08, Menu control and path on every screen, empty stall registry
 - [x] PWA: manifest, icons, network-first page, precached assets, `mg-` names, "did not start" message
 - [x] CI (`.github/workflows/web.yml`): worlds check, lint, format, types, unit tests, build check, browser tests; publish to GitHub Pages from `main`
-- [ ] Phone check on the owner's phone (`docs/phone-check.md`)
+- [ ] Phone check on the owner's phone: moved to W2, since the harness changes there (the owner has played the Bakery on the live page, Dec 22)
 
-**Gate:** CI green; `specs/harness.md` §7 acceptance 1–7 pass on the owner's phone.
+**Gate:** CI green. The check on the owner's phone is part of W2's gate.
 
 ## W1 — First stall
 The first stall is the **Bakery** in Hearthbake (owner, Dec 19; `specs/towns-and-stalls.md` §10, ADR 0008): the recipe needs 3/4 cup and the only scoop holds 1/8 cup. It sets the look and feel and the basic mechanics for stalls, and Hearthbake's look (`specs/art-direction.md`).
@@ -121,7 +121,27 @@ The first stall is the **Bakery** in Hearthbake (owner, Dec 19; `specs/towns-and
 **Scope**, in order (placeholder art until the play is proven, per CLAUDE.md):
 - [x] Paper design as a stall spec: `specs/design/world-04/hearthbake/bakery.md` (PR 6), made buildable in `specs/stalls/w04-bakery.md`
 - [ ] Built into the harness registry; the loop plays on the owner's phone. The owner asked for the painted art first (Dec 20), so the build uses the round 1 to 3 art (`bakery-art.md`) with placeholders only where art is missing (`specs/stalls/w04-bakery.md` §13)
-- [ ] Equation cards (owner's playtest of v1, Dec 22): `specs/equation-building.md` and build v2 of `specs/stalls/w04-bakery.md` (text in place of speech, the tray replaced by the equation board, the scene playing out the entered equation). Spec merged (PR 9, Dec 22). The owner played it as a separate mockup and likes how it plays and looks (Dec 24); the specs now carry the mockup's written equation, one opening line and optional lessons (`specs/towns-and-stalls.md` §5.1). Not built into the game yet
-- [ ] Look, motion and sound pass: art, animation and sound for the Bakery and Hearthbake, against `specs/art-direction.md`
+- [x] Build v2 on paper (owner's playtest of v1, Dec 22): `specs/equation-building.md` and `specs/stalls/w04-bakery.md` v2 (PR 9 to 11), played as a separate mockup (Dec 24 and 25). It is built into the game in W2
 
-**Gate:** the owner plays the Bakery on his phone and approves the play on placeholder art, then the look, motion and sound. Review gate as for every milestone.
+**Gate:** moved to W2: the owner played v1 and asked for v2, so the Bakery he approves is the one W2 puts on the page.
+
+## W2 — The opening to the Bakery, and back
+The owner, Dec 25: the layers "come together starting from opening the game from the home screen icon", and "this will be deployed to the actual game page". One trip through one of each layer: icon, intro, start menu, star chart, World 4's map, Hearthbake, the Bakery, and back out (ADR 0009).
+
+**Specs, in order:** `game-flow.md` → `towns-and-stalls.md` §1.2, §3, §5.1 → `art-direction.md` AD-09 to AD-11 → `equation-building.md` §2 to §7 → `stalls/w04-bakery.md` §0 to §17 → `design/world-04/places.md` and `look.md` §3.1 → `worlds/README.md` → `harness.md` → `platform/web/README.md`.
+
+**Scope:**
+- [ ] Bring over what already exists: the drawing and layout code of the mockups (the Bakery and Hearthbake that the owner has seen, with AST-3R and the townspeople, and the opening being mocked up now) and the recorded effects and five tunes become source in `web/`, typed, tested and reviewed like any other code. Left out: addresses of private pages, and any recording or sample that isn't public domain or CC0. After this, the repository alone is enough to build and change the game (constitution §8, §11)
+- [ ] The opening: icon and app name, intro, start menu, menu panel with Sound and About (GF-01 to GF-07, GF-20 to GF-24)
+- [ ] The saved game: New, Resume, Explore, an unfinished round, Bakery v1's state carried over (GF-04 to GF-13)
+- [ ] Star chart with twelve globes, World 4 the only one to land on; World 4's map with its five towns, Hearthbake the only one to ride to (TS-20 to TS-24, TS-48)
+- [ ] Hearthbake in 3D with AST-3R and the townspeople, ramps, solid edges, outskirts (TS-25, TS-41 to TS-47, AD-10, AD-11). The Bakery's door opens; the other stalls greet and say "Not built yet" (GF-07)
+- [ ] Bakery build v2 in place of v1, from the town, Explore and the harness, without the parts in its §13 (GF-28, H-24)
+- [ ] One sound player for the whole game: recorded effects, five tunes and Off (TS-38 to TS-40, TS-49)
+- [ ] The harness behind the game (`harness.md` v2), everything offline (GF-32)
+- [ ] When it ships, in the same change: remove `w04-bakery.md` §18 and v1's code and art, `harness.md` §8, and the "until W2" and v1 lines in `platform/web/README.md`; bring `docs/phone-check.md` up to date
+
+**Gate:** CI green, with a browser test of the whole trip out and back, of Resume with a half-built round, and of Explore leaving the saved game alone, folded and unfolded, upright and sideways. Then `specs/game-flow.md` §8, `specs/harness.md` §7 and `specs/stalls/w04-bakery.md` §17 pass on the owner's phone, the town running smoothly there included. Review gate as for every milestone.
+
+## After W2
+In no fixed order, each its own milestone: the Pizza Counter, the first path out of the Bakery (its design comes first, as for every stall); the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); what opens stalls, roads and worlds (`towns-and-stalls.md` §11).
