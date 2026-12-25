@@ -1,5 +1,7 @@
 # World 4 and Hearthbake — the look (paper design)
 
+> **Under review in part (Dec 24, 2026).** The owner likes a flat, bright cartoon look for the Bakery (`specs/art-direction.md` AD-09); whether the rest of Hearthbake and World 4 follow it is open there. Until then this file's place, era, palette and motifs stand as the proposal they were. §4's "numbers the player must read are always in the game's numeral face" has one exception, the writing on the equation board (`specs/equation-building.md` EQ-27).
+
 Status: **proposal** — Dec 20, 2026. Colours, motifs, light and sound for World 4 and its first town, Hearthbake, drawn up before any art is generated. Follows the owner's art rules (`specs/art-direction.md` AD-01 to AD-08): every world and town unique, common themes inside each, no single game-wide genre, no magic. Nothing here is decided until the owner says so; open choices are in §7. Sketch: `sketches/palette-board.svg`, `sketches/hearthbake-street.svg`.
 
 ## 1. How the layers share a look
