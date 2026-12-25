@@ -29,7 +29,7 @@ towns:
       - id: pigeon-pizza    # lowercase slug, unique in the town's games
         name: Pigeon pizza  # what the player and a screen reader get
         kind: toy           # touch, toy or puzzle
-        echoes: pizza-counter   # a stall of the same town, or none
+        echoes: pizza-counter   # a stall of the same town, or none (which no stall may be called)
 ```
 Every skill of the world must be exactly one stall. Roads and "open on arrival" are not written here: they come from the curriculum's prerequisites. A town without games leaves `games` out. Every value is a non-empty one-line string, no key appears twice, and any other file name in this folder (a `.yml`, say) is an error rather than ignored.
 

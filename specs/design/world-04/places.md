@@ -34,7 +34,7 @@ How it grew: a farm road from the south-west met the river at its one good cross
 | Clock tower | (-11.9, -9.6) | On the Rise; not a stall |
 | Fabric Shop | building (-14.3, 2.9), door (-12.1, 1.6) | West of the square |
 | Produce Scale | stand (-6.8, 14.3), counter side (-5.4, 14.5) | On the farm road |
-| Juice Stand | stand (10.4, 13.9), counter side (9.2, 13.4) | On the riverside path |
+| Juice Stand | stand (10.4, 13.9), counter side (9.2, 13.4) | On the riverside lane |
 | River | runs north to south, its west bank about x = 20 at the bridge and x = 15 up by the watermill, about 4.6 wide | A steamer, a landing stage, reeds |
 | Bridge | crosses at z = 3.2 | Rises 0.36 over about 4 units at each end |
 | Cottages | six, on the lanes around the edge | Not stalls |
@@ -52,21 +52,21 @@ The games are `specs/games/w04-hearthbake.md`. A toy or a puzzle also has the sp
 | | Game | About where (x, z) | Notes |
 |---|------|--------------------|-------|
 | 1 | Ringing stones | (0, 1) | The square's own floor, around the fountain |
-| 2 | Duck shuffle | the river at about z = 9.6 | Up and down a short stretch, seen from the riverside path |
-| 3 | Orange pyramid | (-2, 17) | On a low crate across the farm road from Emmy's stand |
+| 2 | Duck shuffle | the river at about z = 9.6 | Up and down a short stretch, seen from the riverside lane |
+| 3 | Orange pyramid | (-1, 16.9) | On a low crate across the farm road from Emmy's stand |
 | 4 | One-sided belt | (11, -16.2) | On the watermill's west wall, over two wheels |
 | 5 | Counting flowers | (1.5, 9.5) | On the green south of the square |
 | 6 | Cart 1729 | (-9.6, 5) | Outside the Fabric Shop |
 | 7 | Pigeon pizza | (-2.8, -6.7) | On the Rise, a table out in front of the Pizza Counter |
 | 8 | Drawing machine | (9.7, -17.2) | At the end of the watermill's lane |
 | 9 | Penny frog | (0, 2.3) | On the rim of the fountain, south side |
-| 10 | Bottle band | (11.3, 9) | A shelf beside the riverside path, just up from the Juice Stand |
+| 10 | Bottle band | (11.3, 9) | Shelves beside the riverside lane, just up from the Juice Stand |
 | 11 | Pea drop | (-2.5, 21.4) | Beside the farm road |
 | 12 | Cake tower | (8.2, -6) | On the Rise, a table in front of the Bakery |
 | 13 | Quilt animals | (-15.5, 8.3) | By the Fabric Shop's washing line |
 | 14 | Thirsty pots | (5.4, 9.8) | On the green, west of the Juice Stand |
 | 15 | Silly seesaw | (-7, 9.5) | On the grass north of the Produce Scale |
-| 16 | Sliding picture | (-6.3, 2.2) | In the paving, west of the square |
+| 16 | Sliding picture | (-4.9, 1.2) | Flat in the square's paving, on its west side: rolled over like the rest of the floor |
 
 ## 3. Hearthbake as a cube (planned, not built)
 **(proposal)** Hearthbake's shape (TS-50) is a cube, flattened: eight stalls for its eight corners, twelve lanes for its twelve edges, no two lanes crossing. Hold a lamp over a wire cube and its shadow is a square inside a square; that shadow is the town. None of the five stalls standing today moves.
@@ -77,7 +77,7 @@ The games are `specs/games/w04-hearthbake.md`. A toy or a puzzle also has the sp
 
 **The three stalls to come:** Coin Counter at about (13, 2.6), on the open patch between the square and the river, small because it is the tightest spot in town; Price Tags at about (29, -1), across the bridge, in place of the green-roofed cottage; Bulk Bins at about (-21, -5.5), in place of the pink cottage.
 
-**The lanes.** Points a lane passes through between its two stalls, as (x, z). Six are there today, two are partly there and four are new. It is a first sketch: a lane bends round what already stands along the edges of town, or a garden bed or a barn makes way for it, as long as no two lanes cross.
+**The lanes.** Points a lane passes through between its two stalls, as (x, z). Six are there today, two are partly there and four are new. It is a first sketch: a lane starts at its stall's door or behind the building, and bends round what already stands, or a tree, a garden bed or a barn makes way for it, as long as no two lanes cross.
 
 | Lane | Passes | Length |
 |------|--------|--------|
@@ -91,7 +91,7 @@ The games are `specs/games/w04-hearthbake.md`. A toy or a puzzle also has the sp
 | Fabric Shop, Bulk Bins | (-12.2, -2.4), (-15.5, -5) | 14 |
 | Pizza Counter, Bulk Bins | (-8.6, -12.6), (-14, -13), (-18.6, -10) | 20 |
 | Produce Scale, Bulk Bins | (-9, 17.5), (-16, 15), (-21, 9), (-22.4, 1) | 35 |
-| Pizza Counter, Price Tags | past the mill and over the river: (-4, -12.8), (1, -14.4), (5, -15.8), (9.6, -17.6), (15, -19), (19.6, -15.6), (24.5, -9.5) | 48 |
+| Pizza Counter, Price Tags | round the back of the Pizza Counter, south of the mill and over the river: (-3, -14.8), (1, -14.4), (5, -15.6), (8.6, -15.6), (10.4, -14.2), (13.5, -14), (18, -12.6), (22.5, -9.5), (26, -5) | 45 |
 | Price Tags, Produce Scale | over the river by the steamer's landing: (32, 4), (30, 13), (25.6, 18.6), (20, 19.5), (12, 20), (3, 20.2), (-3, 18.4) | 56 |
 
 **What is true of it:**
@@ -113,9 +113,9 @@ The games are `specs/games/w04-hearthbake.md`. A toy or a puzzle also has the sp
 **What a player would notice:** a wire cube hanging under a lamp in the square, whose shadow on the ground is the map of the town. And the **lantern walk**: a lantern lights at each stall AST-3R passes; all eight without passing one twice and home again, and the whole town glows. It can be done starting at any stall, and passing one twice only puts out the lanterns since it was first passed, so it can't be failed (TG-04).
 
 **Where the shape gives way:**
-- The square stays open to cross, though a pure cube has no lanes meeting there. The straight lane from the square to the Produce Scale becomes a grass path, and the cube's own lanes have an edging the others don't.
-- Two lanes take about 11 and 13 seconds to roll, a little over TS-45's ten.
-- The river is crossed twice more. By the steamer's landing that is a flat raft AST-3R rolls onto, because a bridge high enough for the steamer would need very long ramps. A lane that uses the raft is a lane like any other: it is always there and never waits long.
+- The square stays open to cross, though a pure cube has no lanes meeting there. The straight lane from the square to the Produce Scale becomes a grass track, and the cube's own lanes have an edging the others don't.
+- One lane takes about 13 seconds to roll, a little over TS-45's ten, and one about 10.
+- The river is crossed twice more, by a bridge below the mill and by the steamer's landing. By the steamer's landing that is a flat raft AST-3R rolls onto, because a bridge high enough for the steamer would need very long ramps. A lane that uses the raft is a lane like any other: it is always there and never waits long.
 - Everything on it keeps to TS-43: no steps, and ramps no steeper than today's.
 
 ## 4. The other four towns' shapes (planned, not built)

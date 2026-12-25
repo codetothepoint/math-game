@@ -89,6 +89,8 @@ def main() -> None:
     expect_error("game not a mapping", real("    games:", "    games:\n      - 3\n"), "game #1: must be a mapping")
     expect_error("game missing echoes", real("        echoes: bakery\n", ""), "missing ['echoes']")
     expect_error("game unknown key", real("        kind: touch\n", "        kind: touch\n        score: 1\n"), "unknown keys ['score']")
+    expect_error("game unknown keys of two types", real("        kind: touch\n", "        kind: touch\n        1: x\n        zz: y\n"), "unknown keys [1, 'zz']")
+    expect_error("stall called none", real("id: weigh-station", "id: none"), "can't be called none")
     expect_error("game kind unknown", real("        kind: touch\n", "        kind: quiz\n"), "is not one of touch, toy, puzzle")
     expect_error("game kind a list", real("        kind: touch\n", "        kind: [touch]\n"), "is not one of touch, toy, puzzle")
     expect_error("game id with capitals", real("id: duck-shuffle", "id: Duck"), "is not a lowercase slug")

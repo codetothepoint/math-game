@@ -92,7 +92,7 @@ def check_keys(
     if missing:
         errors.append(f"{where}: missing {sorted(missing)}")
     if extra:
-        errors.append(f"{where}: unknown keys {sorted(extra)}")
+        errors.append(f"{where}: unknown keys {sorted(extra, key=str)}")
 
 
 def check_map(where: str, data: object, errors: list[str]) -> bool:
@@ -133,6 +133,8 @@ def check_map(where: str, data: object, errors: list[str]) -> bool:
             check_keys(sw, s, STALL_KEYS, errors)
             if not is_slug(s.get("id")):
                 errors.append(f"{sw}: id {s.get('id')!r} is not a lowercase slug")
+            elif s["id"] == NO_ECHO:
+                errors.append(f"{sw}: a stall can't be called {NO_ECHO} (it is how a game says it echoes nothing)")
             for key in ("name", "skill", "job", "decision"):
                 if not is_text(s.get(key)):
                     errors.append(f"{sw}: `{key}` must be a non-empty one-line string")

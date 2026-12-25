@@ -2,7 +2,7 @@
 
 Status: **v1** — Dec 25, 2026. The sixteen games, toys and surprises around Hearthbake (World 4), ready to build. The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/places.md` §2.1. Platform-neutral.
 
-The games are the owner's: he read their design on Dec 25 and asked for "all of them". What each one is and does in its first paragraph is what he read. The numbers, limits and small behaviors after it are proposals. Names are placeholders in the same way stall names are.
+The games are the owner's: he saw their design on Dec 25 and asked for "all of them". What each one is and does in its first paragraph is from that design. The numbers, limits and small behaviors after it are proposals. Names are placeholders in the same way stall names are.
 
 | | Game | Kind | Where | Echoes |
 |---|------|------|-------|--------|
@@ -32,10 +32,10 @@ Every note is from the C major pentatonic scale: C, D, E, G, A. "C4" is middle C
 
 ### 1. Ringing stones
 The square's round floor is cut in 16 equal stones around the fountain. Roll AST-3R over them and each one rings, so a lap plays a tune.
-- HG-101: A stone rings when AST-3R's middle comes onto it from another stone or from off the floor, and when it is tapped (AST-3R then also rolls there, TG-14). Standing on one rings nothing more.
-- HG-102: Counting clockwise as seen from above, from the stone just clockwise of north, the stones ring C4 D4 E4 G4 A4 G4 E4 D4, then the same eight an octave higher. So a lap is a tune and its echo, it has no seam, it is as good backwards, and a stone and the one straight across the fountain ring the same note an octave apart.
+- HG-101: A stone rings when AST-3R's middle comes onto it from another stone or from off the floor, and when it is tapped. A tapped stone rings at once and AST-3R also rolls to it, since the stones are the square's floor (an exception to TG-14), ringing the ones it crosses and the tapped one again as it arrives. Standing on one rings nothing more.
+- HG-102: Counting clockwise as seen from above, from the stone just clockwise of north, the stones ring C4 D4 E4 G4 A4 G4 E4 D4, then the same eight an octave higher. So a lap is a tune and its echo, it is as good backwards, and a stone and the one straight across the fountain ring the same note an octave apart.
 - HG-103: A ringing stone dips a little, a ripple runs out across it in its own color, and a note floats up. Stones an octave apart share a color. Nobody else makes them ring.
-- HG-104: Kept: nothing.
+- HG-104: AST-3R rings them whenever it crosses the square, so for these the tune only dips to about half, not to almost nothing (TG-43). Kept: nothing.
 
 ### 2. Duck shuffle
 Tap the three ducks and they dive, then pop up in a new order. There are only six orders. Once all six have been seen, the smallest duck comes up in a sailor hat.
@@ -73,21 +73,21 @@ Tap the number on the delivery cart and Ramanujan beams.
 ### 7. Pigeon pizza
 Swipe to cut a pizza, or tap two spots on the crust. Pigeons grab the slices, and the one with the most gets too full to fly and waddles off.
 - HG-701: A round pizza on a checked cloth, a dinner bell, and four pigeons waiting around it.
-- HG-702: A cut is a straight line right across. A swipe becomes the whole line it lies on, and two taps on the crust make the line between them. A cut that would be shorter than half the pizza's radius is not made. A cut that nearly passes through the middle goes through it, and one nearly at a right angle or half a right angle to another cut takes that angle, so a fair share is easy to make by hand. "Nearly" is 6% of the radius and 4 degrees.
+- HG-702: A cut is a straight line right across. A swipe becomes the whole line it lies on, and two taps on the crust make the line between them. A cut that would be shorter than half the pizza's radius is not made. So that a fair share is easy to make by hand, a cut is straightened, in this order: one that passes within 6% of the radius from the middle goes through it; then one within 4 degrees of standing at 45, 90 or 135 degrees to a cut already made takes that angle (the nearest one, and of two equally near, the later cut's), turning about its own point nearest the middle. A cut that comes out within 4 degrees and 6% of the radius of one already made is not made again: the knife just taps. With a keyboard, the arrow keys move a mark around the crust, 15 degrees at a time, and pressing a key sets one end of the cut and then the other.
 - HG-703: Up to four cuts. The slices drift apart a little so that each can be seen. Four cuts can make 11 pieces at most, and every number of pieces the cuts really make is what is served.
 - HG-704: Ringing the bell calls the pigeons, whole pizza or not. They take turns in a random order, a slice at a time, until it is gone. A pigeon that gets none looks at the player, and is given a crumb by another.
-- HG-705: Each pigeon grows with what it has eaten. The one with the most is too full to fly and waddles off; the others fly. If two or three share the most, they all waddle. If all four have the same, they dance. "The same" is within 2% of a whole pizza.
+- HG-705: Each pigeon grows with what it has eaten. The one with the most is too full to fly and waddles off; the others fly. If two or three share the most, they all waddle. If all four have the same, they dance. A pigeon "has the most", or the same as it, when its share is within 2% of a whole pizza of the biggest one.
 - HG-706: The areas are worked out from the cuts, not guessed: a slice's share is its true part of the pizza, and all the shares add up to one whole.
-- HG-707: A new pizza slides in. Kept: nothing.
+- HG-707: Then a new pizza slides in. No cut can be made while the pigeons are eating. Kept: the cuts.
 
 ### 8. Drawing machine
 Pick two cogs and turn the crank, and a pen draws a star. A 6 in a 16 and a 9 in a 24 draw the very same star, because the fractions are equal. Nobody says so.
 - HG-801: A small cog rolls around inside a ring, with a pen on it four fifths of the way from its middle to its edge. Rings have 16, 24 or 30 teeth, small cogs 6, 8, 9, 10, 12 or 15. All teeth are the same size, so every small cog fits every ring. An arm makes every star the same size on the slate, whichever ring it came from.
 - HG-802: The star is the true curve. For a small cog of *c* teeth in a ring of *r*, with *c/r* in lowest terms *p/q*, it has *q* points and closes after the cog has gone around the ring *p* times.
 - HG-803: The tooth counts are stamped on the cogs, and the two in use hang one above the other on the machine: the small one over the big one.
-- HG-804: Turning the crank draws as far as it is turned, either way. A tap on the crank turns it by itself to the end of the star. Changing a cog in the middle of a star leaves what was drawn as it is.
+- HG-804: Turning the crank draws as far as it is turned; turning it back rolls the pen back along its line. A tap on the crank turns it by itself to the end of the star, and another tap stops it. Every star starts with the pen at the top of the slate, on the ring's side. So changing a cog in the middle of a star rubs out what was drawn of it and starts again from there.
 - HG-805: A finished star stays on the slate in the color of its chalk, and the next one takes the next color of six. A star the slate already has is drawn right over the first, line on line, and the whole slate gives a ring. A sponge wipes it. The slate holds the last six.
-- HG-806: Kept: the cogs in use and the finished stars.
+- HG-806: Kept: the cogs in use, how far the crank has turned, and the finished stars.
 
 ### 9. Penny frog
 Toss in pennies and a clockwork frog swallows them. After ten it coughs up a dime. After ten dimes, out comes a dollar.
@@ -99,17 +99,17 @@ Toss in pennies and a clockwork frog swallows them. After ten it coughs up a dim
 
 ### 10. Bottle band
 Drag the juice up or down in eight bottles, then tap them to play. Fuller bottles sound lower.
-- HG-1001: Each bottle has eight marks and its juice stops at one of them, from one eighth full to full. From fullest to emptiest they sound C4 D4 E4 G4 A4 C5 D5 E5. (A bottle that is tapped does sound lower the fuller it is.)
+- HG-1001: The bottles stand in one row, or on two shelves of four, one above the other, where the window is too narrow for eight to be 48 dp wide with room for the mouse. Each bottle has eight marks and its juice stops at one of them, from one eighth full to full. From fullest to emptiest they sound C4 D4 E4 G4 A4 C5 D5 E5. (A bottle that is tapped does sound lower the fuller it is.)
 - HG-1002: A drag on the juice moves it; a tap plays the bottle. With taps alone: a small tap above the bottle fills it by one mark and a cork below lets one out.
-- HG-1003: A wind-up mouse stands at the end of the row. A tap sends it along the shelf, tapping each bottle in turn, around and around at a steady pace, until it is tapped again. Juice can be moved while it runs.
-- HG-1004: The bottles start as a rising row, fullest at the left. Kept: the levels.
+- HG-1003: A wind-up mouse stands at the end of the row. A tap sends it along the row (one shelf and then the other), tapping each bottle in turn, around and around at a steady pace, until it is tapped again. Juice can be moved while it runs.
+- HG-1004: The bottles start as a rising row, fullest at the left. Kept: the mark each bottle is filled to. The mouse has stopped when the player comes back.
 
 ### 11. Pea drop
 Tip a sack and the peas bounce down through pegs into jars. Every pea goes its own way, yet the pile makes the same hill every time.
 - HG-1101: Eight rows of pegs over nine jars. At each row a pea goes left or right with the same chance, really at random.
 - HG-1102: A tap drops one pea, and holding the sack pours them. A key press repeated, or one held, does the same.
-- HG-1103: When any jar is full (36 peas), the sack stops, a chalk line is drawn over the tops of the piles, and a hen eats the peas. The line stays behind the next pile, so the player sees the hill come back.
-- HG-1104: Kept: the last chalk line.
+- HG-1103: When any jar is full (36 peas), the sack stops, the peas still in the air land, a chalk line is drawn over the tops of the piles, and a hen eats the peas. The line stays behind the next pile, so the player sees the hill come back.
+- HG-1104: Kept: the peas in each jar, and the last chalk line.
 
 ## Puzzles
 
@@ -124,20 +124,20 @@ Move the cake to another stand, one layer at a time, never a big layer on a smal
 ### 13. Quilt animals
 Seven scraps from one quilt square make a cat, a duck or a boat. Make up your own, sew on two button eyes, and it's an animal too.
 - HG-1301: The scraps are the seven tangram pieces: two that are each a quarter of the square, three an eighth, two a sixteenth.
-- HG-1302: A scrap is dragged to move it. A tap turns it an eighth of a turn. The slanted one (the parallelogram) can also be flipped, with a button that shows only while it is the one in hand. Let go near another scrap's corner or a pattern's corner, its nearest corner lands on it exactly. With a keyboard: move, turn and flip.
-- HG-1303: A pinned card shows a pattern's outline, and tapping it brings the next: the square, a cat, a duck, a boat, a house, a fish, and none at all. Every pattern is made of exactly these seven scraps, which a test proves by laying them out.
+- HG-1302: A drag moves a scrap. A tap picks one: it rises a little and stays picked until another is, and two buttons show at the edge of the cloth, **Turn** (an eighth of a turn) and, for the slanted one (the parallelogram), **Flip**. A tap on the picked scrap turns it too, and a tap on the cloth moves it there. Let go or put down with a corner near a corner of another scrap or of the outline (closer than half the shortest side of the smallest scrap), it moves so that the two meet exactly. With a keyboard: pick, move, turn and flip.
+- HG-1303: A pattern is an outline in chalk on the cloth, as big as the scraps make it. A small card pinned in the corner shows which one it is, and tapping it brings the next: the square, a cat, a duck, a boat, a house, a fish, and none at all. The scraps stay where they are when it changes. Every pattern is made of exactly these seven scraps, which a test proves by laying them out.
 - HG-1304: A pattern is finished when every scrap lies inside its outline and none lies over another. Any way of doing that counts, not only the one it was designed with. Stitches run around the edge, two button eyes drop on, and it moves as its animal would.
-- HG-1305: Two buttons lie by the cloth. Dropped on any scraps at any time, they are eyes: they wobble, and whatever has been made sways and looks at the player.
+- HG-1305: Two buttons lie by the cloth. Dragged, or tapped and then put down with a tap, on any scraps at any time, they are eyes: they wobble, and whatever has been made sways and looks at the player.
 - HG-1306: Kept: where every scrap and button is, and the pattern.
 
 ### 14. Thirsty pots
 Fill a flowerpot exactly to its line with two jugs. Hit it and the plant blooms. Overfill it and the plant sneezes on you.
-- HG-1401: A rain barrel, a drain, two jugs with no marks, and a pot with a line on it. The first round has jugs of 3 and 5 cups.
+- HG-1401: A rain barrel, a drain, two glass jugs, and a pot with a line on it. Each jug has its size stamped on it (3, 5) and no marks between, and the pot has a tag with how many cups fill it to its line (4). The water in all three can be seen. A new pot comes with both jugs empty.
 - HG-1402: The moves: fill a jug at the barrel; empty it down the drain; pour one jug into the other until the first is empty or the second is full; pour all of a jug into the pot. Drag a jug onto what it should pour into, or tap the jug and then the place.
-- HG-1403: Water in the pot adds up. On the line, the plant blooms. Over it, the plant sneezes the water out and the pot is empty again.
-- HG-1404: Rounds come at random and never run out: jugs of 3 and 5, 2 and 5, 3 and 4, or 4 and 7 cups, and a line at a whole number of cups that no more than 7 moves can reach. The same round never comes twice in a row. The first three all have jugs of 3 and 5, with the line at 3, then 2, then 4.
-- HG-1405: From every position of every round the line can be reached.
-- HG-1406: The last five pots to bloom stand on a shelf. Kept: the round, the water, the shelf.
+- HG-1403: Water in the pot adds up. On the line, the plant blooms. Over it, the plant sneezes the water out and the pot is empty again. A pot that has bloomed goes to the shelf after a moment, or at a tap, and the next pot comes.
+- HG-1404: Pots come at random and never run out: jugs of 3 and 5, 2 and 5, 3 and 4, or 4 and 7 cups, and a line at a whole number of cups that no more than 7 moves can reach. The same jugs and line never come twice in a row. The first three pots all have jugs of 3 and 5, with the line at 3, then 2, then 4.
+- HG-1405: From every position of every pot the line can be reached.
+- HG-1406: The last five pots to bloom stand on the shelf. Kept: the jugs, the line, the water in all three, the shelf, and how many of the first three pots have bloomed.
 
 ### 15. Silly seesaw
 Something heavy sits on one end. Balance it with a hen, a cat, a pumpkin and a goat.
@@ -146,13 +146,13 @@ Something heavy sits on one end. Balance it with a hen, a cat, a pumpkin and a g
 - HG-1503: When the four's end goes down by 4 or more, the load flies up, turns over and lands again. Nothing is hurt, and nothing is lost.
 - HG-1504: Balanced, everyone bounces in time, and after a while the next load comes. Loads come at random, never the same weight twice in a row, and the first three weigh 3 or less, 7 or less, and anything.
 - HG-1505: Every load has exactly one answer.
-- HG-1506: Kept: the load and who is on.
+- HG-1506: Kept: the load, who is on, and how many of the first three loads have been balanced.
 
 ### 16. Sliding picture
 Slide 8 tiles to mend a mosaic, and later 15.
 - HG-1601: Three by three with one tile out. A tile next to the gap slides in when it is tapped or pushed. Tapping a tile in line with the gap slides the whole row.
 - HG-1602: The game mixes a picture by sliding, from the finished picture, so it can always be put right. (Half of all ways to lay the tiles never can.) It never undoes its own last slide, and never leaves the picture finished.
-- HG-1603: The first picture is mixed with 6 slides, and each one after it with 4 more, up to 30. After four pictures of eight tiles come pictures of fifteen, mixed with 12 slides and then 6 more each time, up to 60.
+- HG-1603: The first picture is mixed with 6 slides, and each one after it with 4 more. After four pictures of eight tiles come pictures of fifteen, mixed with 12 slides and then 6 more each time, up to 60.
 - HG-1604: Finished, the last tile drops in and the picture comes alive for a moment. The next one is mixed when the player taps it. The pictures are AST-3R's face, the duck in its hat, an aster, and Ada's loaf, in turn.
 - HG-1605: Kept: the picture, its tiles, and how many have been mended.
 
@@ -167,16 +167,16 @@ Each of these is a test of the game's rules with no screen (TG-04, TG-62):
 7. Pizza: for thousands of random sets of cuts, the slices' shares add up to one whole and are never more than 11; two cuts at a right angle through the middle make four that are the same.
 8. Machine: for every pair of cogs the curve closes after *p* laps with *q* points; pairs with equal fractions give the same curve, and no others do.
 9. Frog: 100 pennies make a dollar, and no toss is lost however quickly it follows.
-10. Bottles: eight levels, eight rising notes, fuller always lower.
+10. Bottles: eight marks, eight rising notes, fuller always lower.
 11. Peas: over 10,000 drops the jars fill as 1, 8, 28, 56, 70, 56, 28, 8, 1 parts in 256, within chance.
 12. Cake: every position of three, four and five layers can be finished; 7, 15 and 31 at best from the start.
 13. Quilt: the scraps' parts add up to one whole; each pattern is laid out by the seven scraps with no overlap and no gap.
-14. Pots: from every position of every round, the line can be reached; every round's best is at most 7.
+14. Pots: from every position of every pot, the line can be reached, and at best in no more than 7 moves from empty.
 15. Seesaw: each load from 1 to 15 has exactly one set of the four that balances it.
 16. Picture: every mix can be solved, checked by its parity, and none starts finished.
 
 ## Build order
-In batches that each go live (`specs/build-plan.md` W3), the first four being the owner's choice as offered to him:
+In batches that each go live (`specs/build-plan.md` W3), the first four being those suggested to him first **(proposal)**:
 1. Ringing stones, Pigeon pizza, Drawing machine, Cake tower
 2. Duck shuffle, Orange pyramid, Counting flowers, Cart 1729, One-sided belt
 3. Penny frog, Bottle band, Pea drop
