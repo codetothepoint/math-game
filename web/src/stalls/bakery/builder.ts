@@ -1,89 +1,83 @@
-// specs/stalls/w04-bakery.md BK-92 and specs/harness.md H-25: the Bakery's builder controls on its
-// Stall screen, labelled "Builder", never inside the game: start at a chosen challenge level, and
-// start over (clears the stall's state, after a second tap to confirm). The star meter shows
-// beside them; the challenge level shows only in the line confirming a control just used, never
-// by default (D §6: level names are internal).
+// specs/stalls/w04-bakery.md BK-92 and specs/harness.md H-25: the Bakery's builder controls on its Stall screen, labelled
+// "Builder", never inside the game: start at a level the build has (BK-28), and start over, after a second tap. They act on
+// the saved game's state. The star meter shows beside them (BK-86); the level only in the line confirming a control.
 import { el } from '../../dom.ts'
-import {
-  BUILDER,
-  builderLevelLine,
-  STAR_WORDS,
-  startAtLevel,
-  type BakeryState,
-} from './logic/index.ts'
-import { createStore, localDay, type Store } from './store.ts'
+import type { StallState } from '../registry.ts'
+import { localDay } from './day.ts'
+import { freshState, LEVELS, readState, serializeState, startAtLevel } from './logic/index.ts'
+import type { BakeryState, Stars } from './logic/index.ts'
 
 /** How long the start-over button waits for its second tap (ms). */
 export const CONFIRM_MS = 4000
 
-export interface BuilderDeps {
-  readonly store: Store
-  readonly now: () => Date
+const STARS: Readonly<Record<Stars, string>> = {
+  0: 'No stars yet',
+  1: 'One star of three',
+  2: 'Two stars of three',
+  3: 'Three stars',
 }
 
-function stars(n: number): string {
-  return '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n)
-}
-
-export function bakeryBuilder(
-  deps: BuilderDeps = { store: createStore(), now: () => new Date() },
-): HTMLElement {
-  const { store } = deps
+export function bakeryBuilder(store: StallState, now: () => Date = () => new Date()): HTMLElement {
+  const load = (): BakeryState => {
+    const text = store.read()
+    return (text === null ? null : readState(text)) ?? freshState()
+  }
   const meter = el('span', { class: 'builder-stars', role: 'img', 'data-testid': 'builder-stars' })
   const status = el('p', {
     class: 'builder-status',
     'aria-live': 'polite',
     'data-testid': 'builder-status',
   })
-  const show = (s: BakeryState, note?: string): void => {
-    meter.textContent = stars(s.stars)
-    meter.setAttribute('aria-label', STAR_WORDS[s.stars] ?? '')
-    status.textContent = note ?? ''
+  const show = (s: BakeryState, note = ''): void => {
+    meter.textContent = '★★★'.slice(0, s.stars) + '☆☆☆'.slice(s.stars)
+    meter.setAttribute('aria-label', STARS[s.stars])
+    status.textContent = note
   }
 
-  const levels = [1, 2, 3, 4, 5].map((n) => {
+  const levels = LEVELS.map((n) => {
     const b = el(
       'button',
       { type: 'button', 'data-testid': `builder-level-${String(n)}` },
       String(n),
     )
     b.addEventListener('click', () => {
-      const s = startAtLevel(store.loadState(), n, localDay(deps.now()))
-      store.saveState(s)
-      show(s, builderLevelLine(n))
+      const s = startAtLevel(load(), n, localDay(now()))
+      store.write(serializeState(s))
+      show(s, `Play starts at challenge level ${String(n)}.`)
     })
     return b
   })
 
-  const overLabel = BUILDER.startOver
-  const over = el('button', { type: 'button', 'data-testid': 'builder-start-over' }, overLabel)
+  const label = 'Start over'
+  const over = el('button', { type: 'button', 'data-testid': 'builder-start-over' }, label)
   let armed: ReturnType<typeof setTimeout> | undefined
   const disarm = (): void => {
-    if (armed !== undefined) clearTimeout(armed)
+    clearTimeout(armed)
     armed = undefined
-    over.textContent = overLabel
+    over.textContent = label
     over.classList.remove('armed')
   }
   over.addEventListener('click', () => {
     if (armed === undefined) {
-      over.textContent = BUILDER.confirmStartOver
+      over.textContent = 'Tap again to start over'
       over.classList.add('armed')
       armed = setTimeout(disarm, CONFIRM_MS)
       return
     }
     disarm()
-    store.clearState()
-    show(store.loadState(), BUILDER.startedOver)
+    const s = freshState()
+    store.write(serializeState(s))
+    show(s, 'Started over: level 1, no stars, a clean slate.')
   })
 
-  show(store.loadState())
+  show(load())
   return el(
     'section',
-    { class: 'builder', 'aria-label': BUILDER.heading, 'data-testid': 'builder' },
-    el('h2', {}, BUILDER.heading),
-    el('div', { class: 'builder-row' }, el('span', {}, BUILDER.starMeter), meter),
+    { class: 'builder', 'aria-label': 'Builder', 'data-testid': 'builder' },
+    el('h2', {}, 'Builder'),
+    el('div', { class: 'builder-row' }, el('span', {}, 'Star meter'), meter),
     status,
-    el('div', { class: 'builder-row' }, el('span', {}, BUILDER.startAtLevel), ...levels),
+    el('div', { class: 'builder-row' }, el('span', {}, 'Start at level'), ...levels),
     el('div', { class: 'builder-row' }, over),
   )
 }

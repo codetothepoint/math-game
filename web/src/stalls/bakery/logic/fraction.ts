@@ -51,14 +51,6 @@ export function compare(a: Fraction, b: Fraction): number {
   return Math.sign(a.n * b.d - b.n * a.d)
 }
 
-export function times(a: Fraction, b: Fraction): Fraction {
-  return reduce(frac(a.n * b.n, a.d * b.d))
-}
-
-export function timesInt(a: Fraction, k: number): Fraction {
-  return reduce(frac(a.n * k, a.d))
-}
-
 export function dividedBy(a: Fraction, b: Fraction): Fraction {
   if (b.n === 0) throw new Error('division by zero')
   return reduce(frac(a.n * b.d, a.d * b.n))
@@ -72,4 +64,8 @@ export function isWhole(f: Fraction): boolean {
 /** As written: "3/4", or "1" for a whole written with denominator 1. */
 export function toText(f: Fraction): string {
   return f.d === 1 ? String(f.n) : `${String(f.n)}/${String(f.d)}`
+}
+
+export function add(a: Fraction, b: Fraction): Fraction {
+  return reduce(frac(a.n * b.d + b.n * a.d, a.d * b.d))
 }

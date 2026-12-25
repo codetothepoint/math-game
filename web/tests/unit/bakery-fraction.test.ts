@@ -1,6 +1,7 @@
 // specs/stalls/w04-bakery.md BK-10: exact fractions, written form kept.
 import { describe, expect, it } from 'vitest'
 import {
+  add,
   compare,
   dividedBy,
   equals,
@@ -8,8 +9,6 @@ import {
   isWhole,
   reduce,
   sameWritten,
-  times,
-  timesInt,
   toText,
 } from '../../src/stalls/bakery/logic/index.ts'
 
@@ -24,8 +23,7 @@ describe('Bakery fractions (BK-10)', () => {
   })
 
   it('does exact arithmetic', () => {
-    expect(timesInt(frac(1, 8), 6)).toEqual({ n: 3, d: 4 })
-    expect(times(frac(2, 3), frac(3, 4))).toEqual({ n: 1, d: 2 })
+    expect(add(frac(1, 8), frac(5, 8))).toEqual({ n: 3, d: 4 })
     expect(dividedBy(frac(3, 4), frac(1, 8))).toEqual({ n: 6, d: 1 })
     expect(dividedBy(frac(1, 2), frac(1, 3))).toEqual({ n: 3, d: 2 })
     expect(isWhole(frac(8, 8))).toBe(true)
