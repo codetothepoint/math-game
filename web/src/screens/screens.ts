@@ -87,7 +87,7 @@ function worlds(ctx: Context): Screen {
           card(
             worldHref(w.world),
             `${worldLabel(w)}: ${w.grade_name}`,
-            w.map ? `${w.map.name} · ${plural(w.map.towns.length, 'town')}` : 'No map yet',
+            `${w.name} · ${w.map ? plural(w.map.towns.length, 'town') : 'No map yet'}`,
             plural(w.skills.length, 'skill'),
           ),
         ),
@@ -104,10 +104,10 @@ function world(ctx: Context, n: number): Screen | null {
     const byDomain = new Map<string, string[]>()
     for (const s of w.skills) byDomain.set(s.domain, [...(byDomain.get(s.domain) ?? []), s.title])
     return {
-      title: `${worldLabel(w)}: ${w.grade_name}`,
+      title: `${worldLabel(w)}: ${w.name}`,
       crumbs,
       body: [
-        el('p', { class: 'lede' }, 'No map drafted yet.'),
+        el('p', { class: 'lede' }, `${w.grade_name}. No map drafted yet.`),
         el('h2', {}, plural(w.skills.length, 'skill')),
         ...[...byDomain].flatMap(([domain, titles]) => [
           el('h3', {}, domain),
@@ -119,7 +119,7 @@ function world(ctx: Context, n: number): Screen | null {
   const map = w.map
   const stalls = allStalls(w)
   return {
-    title: `${worldLabel(w)}: ${map.name}`,
+    title: `${worldLabel(w)}: ${w.name}`,
     crumbs,
     body: [
       el(
@@ -294,7 +294,7 @@ function built(ctx: Context): Screen {
         .map((s) => card(stallHref(w.world, t.id, s.id), s.name, t.name)),
     )
     if (rows && rows.length > 0)
-      body.push(el('h2', {}, `${worldLabel(w)}: ${w.map?.name ?? ''}`), cardList(rows))
+      body.push(el('h2', {}, `${worldLabel(w)}: ${w.name}`), cardList(rows))
   }
   return {
     title: 'Built stalls',

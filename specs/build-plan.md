@@ -116,7 +116,7 @@ ADR 0006 (web PWA first), ADR 0007 (towns and stalls), ADR 0008 (layers and trav
 **Gate:** CI green. The check on the owner's phone is part of W2's gate.
 
 ## W1 — First stall
-The first stall is the **Bakery** in Hearthbake (owner, Dec 19; `specs/towns-and-stalls.md` §10, ADR 0008): the recipe needs 3/4 cup and the only scoop holds 1/8 cup. It sets the look and feel and the basic mechanics for stalls, and Hearthbake's look (`specs/art-direction.md`).
+The first stall is the **Bakery** in Octus Valley (owner, Dec 19; `specs/towns-and-stalls.md` §10, ADR 0008): the recipe needs 3/4 cup and the only scoop holds 1/8 cup. It sets the look and feel and the basic mechanics for stalls, and Octus Valley's look (`specs/art-direction.md`).
 
 **Scope**, in order (placeholder art until the play is proven, per CLAUDE.md):
 - [x] Paper design as a stall spec: `specs/design/world-04/hearthbake/bakery.md` (PR 6), made buildable in `specs/stalls/w04-bakery.md`
@@ -126,16 +126,16 @@ The first stall is the **Bakery** in Hearthbake (owner, Dec 19; `specs/towns-and
 **Gate:** moved to W2: the owner played v1 and asked for v2, so the Bakery he approves is the one W2 puts on the page.
 
 ## W2 — The opening to the Bakery, and back
-The owner, Dec 25: the layers "come together starting from opening the game from the home screen icon", and "this will be deployed to the actual game page". One trip through one of each layer: icon, intro, start menu, star chart, World 4's map, Hearthbake, the Bakery, and back out (ADR 0009).
+The owner, Dec 25: the layers "come together starting from opening the game from the home screen icon", and "this will be deployed to the actual game page". One trip through one of each layer: icon, intro, start menu, star chart, World 4's map, Octus Valley, the Bakery, and back out (ADR 0009).
 
 **Specs, in order:** `game-flow.md` → `towns-and-stalls.md` §1.2, §3, §5.1 → `art-direction.md` AD-09 to AD-11 → `equation-building.md` §2 to §7 → `stalls/w04-bakery.md` §0 to §17 → `design/world-04/places.md` and `look.md` §3.1 → `worlds/README.md` → `harness.md` → `platform/web/README.md`.
 
 **Scope:**
-- [x] Bring over what already exists: the drawing and layout code of the mockups (the Bakery and Hearthbake that the owner has seen, with AST-3R and the townspeople, and the opening) and the recorded effects and five tunes become source in `web/`, typed, tested and reviewed like any other code. Left out: addresses of private pages, and any recording or sample that isn't public domain or CC0. After this, the repository alone is enough to build and change the game (constitution §8, §11)
+- [x] Bring over what already exists: the drawing and layout code of the mockups (the Bakery and Octus Valley that the owner has seen, with AST-3R and the townspeople, and the opening) and the recorded effects and five tunes become source in `web/`, typed, tested and reviewed like any other code. Left out: addresses of private pages, and any recording or sample that isn't public domain or CC0. After this, the repository alone is enough to build and change the game (constitution §8, §11)
 - [x] The opening: icon and app name, intro, start menu, menu panel with Sound and About (GF-01 to GF-07, GF-20 to GF-24)
 - [x] The saved game: New, Resume, Explore, an unfinished round, Bakery v1's state carried over (GF-04 to GF-13)
-- [x] Star chart with twelve globes, World 4 the only one to land on; World 4's map with its five towns, Hearthbake the only one to ride to (TS-20 to TS-24, TS-48)
-- [x] Hearthbake in 3D with AST-3R and the townspeople, ramps, solid edges, outskirts (TS-25, TS-41 to TS-47, AD-10, AD-11). The Bakery's door opens; the other stalls greet and say "Not built yet" (GF-07)
+- [x] Star chart with twelve globes, World 4 the only one to land on; World 4's map with its five towns, Octus Valley the only one to ride to (TS-20 to TS-24, TS-48)
+- [x] Octus Valley in 3D with AST-3R and the townspeople, ramps, solid edges, outskirts (TS-25, TS-41 to TS-47, AD-10, AD-11). The Bakery's door opens; the other stalls greet and say "Not built yet" (GF-07)
 - [x] Bakery build v2 in place of v1, from the town, Explore and the harness, without the parts in its §13 (GF-28, H-24)
 - [x] One sound player for the whole game: recorded effects, five tunes and Off (TS-38 to TS-40, TS-49)
 - [x] The harness behind the game (`harness.md` v2), everything offline (GF-32)
@@ -144,7 +144,7 @@ The owner, Dec 25: the layers "come together starting from opening the game from
 
 **Gate:** CI green, with a browser test of the whole trip out and back, of Resume with a half-built round, and of Explore leaving the saved game alone, folded and unfolded, upright and sideways. Then `specs/game-flow.md` §8, `specs/harness.md` §7 and `specs/stalls/w04-bakery.md` §17 pass on the owner's phone, the town running smoothly there included. Review gate as for every milestone.
 
-## W3 — Hearthbake's town games
+## W3 — Octus Valley's town games
 The owner, Dec 25: "please proceed with building all of them", of the sixteen small games, toys and surprises around town.
 
 **Specs, in order:** `town-games.md` → `games/w04-hearthbake.md` → `design/world-04/places.md` §2.1 → `game-flow.md` GF-06, GF-20 to GF-22, GF-27 → `towns-and-stalls.md` TS-38, TS-43, TS-44, TS-51 → `platform/web/README.md`.
@@ -162,6 +162,6 @@ ADR 0009 has the town's speed on the owner's phone checked before more is added 
 Not in W3: the cube's lanes and new buildings, and the other towns' shapes (`design/world-04/places.md` §3, §4), which are plans until the owner has read them.
 
 ## After W3
-"Before building other towns, I want to finish more levels from this town" (owner, Dec 25). So **more of Hearthbake's stalls come before any other town**. Each is its own milestone and its design comes first. The Pizza Counter, the first path out of the Bakery, is the suggestion for the next one **(proposal)**.
+"Before building other towns, I want to finish more levels from this town" (owner, Dec 25). So **more of Octus Valley's stalls come before any other town**. Each is its own milestone and its design comes first. The Pizza Counter, the first path out of the Bakery, is the suggestion for the next one **(proposal)**.
 
-In no fixed order beside them: the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); Hearthbake's planned lanes; what opens stalls, roads and worlds (`towns-and-stalls.md` §11).
+In no fixed order beside them: the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); Octus Valley's planned lanes; what opens stalls, roads and worlds (`towns-and-stalls.md` §11).

@@ -1,4 +1,4 @@
-// specs/design/world-04/look.md §3.1 and specs/towns-and-stalls.md TS-42: who is in Hearthbake, and that the map of the valley
+// specs/design/world-04/look.md §3.1 and specs/towns-and-stalls.md TS-42: who is in Octus Valley, and that the map of the valley
 // has everything where specs/design/world-04/places.md §1 puts it.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -7,7 +7,7 @@ import { TOWNS } from '../../src/places/river-valley/river-valley.js'
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8')
 
-describe('Hearthbake’s people', () => {
+describe('Octus Valley’s people', () => {
   it('are the ones the plan names, each once', () => {
     const plan = read('../../../specs/design/world-04/look.md')
     const table = plan.slice(plan.indexOf('### 3.1'), plan.indexOf('\n## 4'))

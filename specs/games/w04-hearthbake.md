@@ -1,8 +1,8 @@
-# Hearthbake's Town Games
+# Octus Valley's Town Games
 
-Status: **v1** — Dec 25, 2026. The sixteen games, toys and surprises around Hearthbake (World 4), ready to build. The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/places.md` §2.1. Platform-neutral.
+Status: **v1** — Dec 25, 2026. The sixteen games, toys and surprises around Octus Valley (World 4), ready to build. The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/places.md` §2.1. Platform-neutral.
 
-The games are the owner's: he saw their design on Dec 25 and asked for "all of them". What each one is and does in its first paragraph is from that design. The numbers, limits and small behaviors after it are proposals. Names are placeholders in the same way stall names are.
+The games are the owner's: he saw their design on Dec 25 and asked for "all of them". What each one is and does in its first paragraph is from that design. The numbers, limits and small behaviors after it are proposals. The games' names are working names, as the town's is (`specs/worlds/README.md`).
 
 | | Game | Kind | Where | Echoes |
 |---|------|------|-------|--------|

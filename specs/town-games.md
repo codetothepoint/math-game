@@ -1,10 +1,10 @@
 # Town Games
 
-Status: **v1** — Dec 25, 2026. Small games, toys and surprises to find while walking around a town, outside its stalls. This file is the rules for all of them, in any town. The games themselves are designed one town at a time in `specs/games/`; Hearthbake's sixteen are in `specs/games/w04-hearthbake.md`. Platform-neutral.
+Status: **v1** — Dec 25, 2026. Small games, toys and surprises to find while walking around a town, outside its stalls. This file is the rules for all of them, in any town. The games themselves are designed one town at a time in `specs/games/`; Octus Valley's sixteen are in `specs/games/w04-hearthbake.md`. Platform-neutral.
 
 The owner, Dec 25, 2026: "small Easter eggs all over the game. The town is a perfect spot for fun little interactions." "Playing around the town and having fun there should be fun." "Nothing too "hard" or "lesson-y". Just fun little things." "Maybe maths games can litter the town, but maths lessons occur in the shops. We should look for ways to correlate the maths puzzles/games with the lessons covered in the shops."
 
-Marks are those of `specs/towns-and-stalls.md` §5.1: **(owner, *date*)** is his decision, **(proposal)** is his to accept, change or drop. He saw the design of Hearthbake's sixteen games on Dec 25 and answered "I love the games you've outlined" and "please proceed with building all of them", so the games are his decision. Everything else here without a mark of its own is a proposal.
+Marks are those of `specs/towns-and-stalls.md` §5.1: **(owner, *date*)** is his decision, **(proposal)** is his to accept, change or drop. He saw the design of Octus Valley's sixteen games on Dec 25 and answered "I love the games you've outlined" and "please proceed with building all of them", so the games are his decision. Everything else here without a mark of its own is a proposal.
 
 ## 1. What they are
 - TG-01: **Three kinds.** A **tiny touch** is one thing that reacts when it is tapped or rolled over. A **toy** is something to fiddle with for as long as you like, with no end to reach. A **puzzle** has an end to reach and can always be reached. **(owner, Dec 25)**

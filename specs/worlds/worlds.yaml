@@ -1,0 +1,39 @@
+# The twelve worlds: their names, and the line the star chart shows for each (specs/towns-and-stalls.md TS-48).
+# Working names, except world 4's: see specs/worlds/README.md, "The names". Ids elsewhere never change with a name.
+# Every `about` is a proposal, written from the world's skills in specs/curriculum/.
+- world: 1
+  name: Tally
+  about: Counting, tens and ones, shapes
+- world: 2
+  name: Halfpast
+  about: Rulers, clocks and coins
+- world: 3
+  name: Arraya
+  about: Equal groups, area and graphs
+- world: 4
+  name: Tessera
+  about: Fractions, angles and big numbers
+- world: 5
+  name: Cartesia
+  about: Volume, decimals and finding a spot on a grid
+- world: 6
+  name: Zeroshore
+  about: Ratios, percents and numbers below zero
+- world: 7
+  name: Roundabout
+  about: Circles, scale drawings and chance
+- world: 8
+  name: Hypotenuse Heights
+  about: Slopes, right triangles and scatter plots
+- world: 9
+  name: Aljabra
+  about: Equations, parabolas and functions
+- world: 10
+  name: Elementa
+  about: Proofs, circles and solid shapes
+- world: 11
+  name: Imaginary Isles
+  about: Waves, logarithms and complex numbers
+- world: 12
+  name: Asymptopia
+  about: Limits, vectors and spirals

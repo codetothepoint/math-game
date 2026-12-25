@@ -64,7 +64,7 @@ test('acceptance 2-3: four taps to the Bakery, Menu home in one, back walks back
   await page.getByRole('link', { name: 'Worlds' }).click()
   await page.getByRole('link', { name: /World 4: Grade 4/ }).click()
   await page
-    .getByRole('link', { name: /Hearthbake/ })
+    .getByRole('link', { name: /Octus Valley/ })
     .first()
     .click()
   await page.getByRole('link', { name: /Bakery/ }).click()
@@ -77,9 +77,9 @@ test('acceptance 2-3: four taps to the Bakery, Menu home in one, back walks back
   await tapTargetsAreBigEnough(page)
 
   await page.goBack()
-  await expect(heading(page)).toHaveText('Hearthbake')
+  await expect(heading(page)).toHaveText('Octus Valley')
   await page.goBack()
-  await expect(heading(page)).toHaveText('World 4: River Valley')
+  await expect(heading(page)).toHaveText('World 4: Tessera')
   await page.goForward()
   await page.goForward()
   await expect(heading(page)).toHaveText('Bakery')
@@ -101,7 +101,7 @@ test('acceptance 4-5: World 4 and World 3 summaries, Built stalls lists the Bake
   await expect(page.getByText('No map drafted yet.')).toBeVisible()
   await expect(page.getByRole('heading', { name: '28 skills' })).toBeVisible()
   await page.goto('./#/built')
-  await expect(page.getByRole('heading', { name: 'World 4: River Valley' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'World 4: Tessera' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Bakery/ })).toBeVisible()
   await expect(page.getByText('No stalls built yet.')).toHaveCount(0)
 })
@@ -206,7 +206,7 @@ test('H-12: Back from Home leaves the app, also after Menu', async ({ page }) =>
   await page.getByRole('link', { name: 'Worlds' }).click()
   await page.getByRole('link', { name: /World 4: Grade 4/ }).click()
   await page
-    .getByRole('link', { name: /Hearthbake/ })
+    .getByRole('link', { name: /Octus Valley/ })
     .first()
     .click()
   await page.getByTestId('menu').click()

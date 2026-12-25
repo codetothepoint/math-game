@@ -177,7 +177,7 @@ eachFold(
     await chevron(page, 'Back to the start menu').tap()
     await expect(button(page, 'Resume')).toBeEnabled({ timeout: 30_000 })
     // GF-11: places passed on the way out don't move the saved game.
-    await expect(button(page, 'Resume')).toContainText('Hearthbake')
+    await expect(button(page, 'Resume')).toContainText('Octus Valley')
     noErrors(page)
     // GF-21: the last step leaves the game.
     await page.waitForTimeout(300)
@@ -191,7 +191,7 @@ eachFold(
   async ({ page, context }) => {
     await withSave(page, BAKERY)
     await page.goto('./')
-    await expect(button(page, 'Resume')).toContainText('Hearthbake, in the Bakery')
+    await expect(button(page, 'Resume')).toContainText('Octus Valley, in the Bakery')
     await button(page, 'Resume').tap()
     await expect(chevron(page, 'Back to town')).toBeVisible({ timeout: 60_000 })
     await press(button(page, 'Card: one eighth of a cup'))
@@ -201,7 +201,7 @@ eachFold(
 
     const again = await context.newPage()
     await again.goto('./')
-    await expect(button(again, 'Resume')).toContainText('Hearthbake, in the Bakery')
+    await expect(button(again, 'Resume')).toContainText('Octus Valley, in the Bakery')
     await button(again, 'Resume').tap()
     await expect(button(again, /^one eighth of a cup$/)).toBeVisible({ timeout: 60_000 })
     expect(await board(again)).toEqual(['1/8', null])
@@ -311,7 +311,7 @@ eachFold(
     await roomForAFinger(page, 'the star chart')
     await button(page, 'Land here').tap()
     await hurryUntil(page, chevron(page, 'Back to the star chart'))
-    await press(button(page, /^Hearthbake/))
+    await press(button(page, /^Octus Valley/))
     await roomForAFinger(page, 'the world map')
     await button(page, 'Ride there').tap()
     await hurryUntil(page, chevron(page, 'Back to the map'))
@@ -426,7 +426,7 @@ test('GF-13: what was played before the start menu becomes the saved game', asyn
   })
   await page.goto('./')
   await expect(button(page, 'Resume')).toBeEnabled()
-  await expect(button(page, 'Resume')).toContainText('Hearthbake')
+  await expect(button(page, 'Resume')).toContainText('Octus Valley')
 })
 
 test.describe('without the installed copy', () => {
@@ -582,7 +582,7 @@ test('H-01, H-24: into the harness from the start menu, a stall played from it, 
   await page.getByTestId('menu').click()
   await expect(heading).toHaveText('Build harness')
   await page.getByRole('link', { name: 'Back to the game' }).tap()
-  await expect(button(page, 'Resume')).toContainText('Hearthbake')
+  await expect(button(page, 'Resume')).toContainText('Octus Valley')
   await page.waitForTimeout(300)
   await page.goBack()
   expect(page.url()).not.toContain('/math-game/')

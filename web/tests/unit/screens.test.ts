@@ -72,8 +72,8 @@ describe('screens', () => {
   it('H-02: Worlds lists all twelve, with world 4 mapped', () => {
     const page = show('#/worlds')
     expect(page.querySelectorAll('.cards li')).toHaveLength(12)
-    expect(text(page)).toContain('World 4: Grade 4River Valley · 5 towns28 skills')
-    expect(text(page)).toContain('World 3: Grade 3No map yet28 skills')
+    expect(text(page)).toContain('World 4: Grade 4Tessera · 5 towns28 skills')
+    expect(text(page)).toContain('World 3: Grade 3Arraya · No map yet28 skills')
   })
 
   it('H-03: World 4 shows towns and roads; World 3 shows its skills', () => {
@@ -108,7 +108,7 @@ describe('screens', () => {
       'Home',
       'Worlds',
       'World 4',
-      'Fairgrounds',
+      'Fourfair',
     ])
     expect(page.querySelector('a.big-button')).toBeNull()
   })
@@ -134,10 +134,8 @@ describe('screens', () => {
 
   it('H-06, H-22: Built stalls lists the Bakery under World 4', () => {
     const page = show('#/built')
-    expect([...page.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
-      'World 4: River Valley',
-    ])
-    expect(text(page)).toContain('BakeryHearthbake')
+    expect([...page.querySelectorAll('h2')].map((h) => h.textContent)).toEqual(['World 4: Tessera'])
+    expect(text(page)).toContain('BakeryOctus Valley')
   })
 
   it('H-06: Built stalls with an empty registry says none are built', () => {
@@ -164,9 +162,7 @@ describe('screens', () => {
       { world: 4, stall: 'bakery', load },
     ]
     const page = show('#/built', ctx(reg))
-    expect([...page.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
-      'World 4: River Valley',
-    ])
+    expect([...page.querySelectorAll('h2')].map((h) => h.textContent)).toEqual(['World 4: Tessera'])
     expect([...page.querySelectorAll('.card-title')].map((t) => t.textContent)).toEqual([
       'Counting House',
       'Bakery',
@@ -192,7 +188,7 @@ describe('screens', () => {
     const entry: BuiltStall = { world: 4, stall: 'bakery', load }
     const reg = [entry]
     expect(text(show('#/worlds/4/towns/hearthbake', ctx(reg)))).toContain('Bakery')
-    expect(text(show('#/built', ctx(reg)))).toContain('World 4: River ValleyBakeryHearthbake')
+    expect(text(show('#/built', ctx(reg)))).toContain('World 4: TesseraBakeryOctus Valley')
     const page = show('#/worlds/4/towns/hearthbake/stalls/bakery', ctx(reg))
     expect(page.querySelector('a.big-button')?.getAttribute('href')).toBe(
       '#/worlds/4/towns/hearthbake/stalls/bakery/play',

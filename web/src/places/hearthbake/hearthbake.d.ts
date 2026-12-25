@@ -26,6 +26,8 @@ export function makeHearthbake(
   host: HTMLElement,
   env: {
     readonly calm: boolean
+    /** What the town is called now (specs/worlds/world-04.yaml). */
+    readonly name: string
     readonly at: readonly [x: number, z: number, dir: number] | null
     /** Start inside this stall. */
     readonly stall: string | null

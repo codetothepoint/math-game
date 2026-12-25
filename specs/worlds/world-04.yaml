@@ -1,5 +1,5 @@
 # World 4 town map (draft). Specs: specs/towns-and-stalls.md §2, §4; ADR 0007, 0008.
-# Source: the "Math game: World 4 map" design doc, Dec 19 2026. Names are placeholders.
+# Source: the "Math game: World 4 map" design doc, Dec 19 2026. Names are working names (specs/worlds/README.md, "The names"): ids never change with a name.
 # Decision lines follow the copy rule (CLAUDE.md: "not yet", never "wrong"); five are reworded
 # from the doc for that reason only.
 # Town games (specs/town-games.md TG-60) were added Dec 25 2026.
@@ -7,10 +7,9 @@
 # Roads and "open on arrival" are NOT written here: tools/worlds.py derives them from the
 # curriculum prerequisites, so this file cannot drift from the skill graph.
 world: 4
-name: River Valley
 towns:
   - id: port-ledger
-    name: Port Ledger
+    name: Port Googol
     subject: Big numbers
     blurb: A river port where cargo and money move. Cranes, crates, ledgers.
     stalls:
@@ -45,7 +44,7 @@ towns:
         job: Split cargo evenly across trucks.
         decision: How many per truck, and what to do with the leftovers.
   - id: cogsworth
-    name: Cogsworth
+    name: Evenwheel
     subject: Operations and patterns
     blurb: A workshop town of gears, gardens and machines.
     stalls:
@@ -70,7 +69,7 @@ towns:
         job: "Plan the harvest festival: buses, tables, supplies."
         decision: Which steps, in which order, and what a remainder means (a bus with 3 empty seats still has to come).
   - id: hearthbake
-    name: Hearthbake
+    name: Octus Valley
     subject: Fractions and decimals
     blurb: A market town of bakers, cooks and shopkeepers. The busiest town in the world.
     stalls:
@@ -180,7 +179,7 @@ towns:
         kind: puzzle
         echoes: none
   - id: fairgrounds
-    name: Fairgrounds
+    name: Fourfair
     subject: Measurement
     blurb: The county fair, where everything gets measured. The crossroads town.
     stalls:
@@ -205,7 +204,7 @@ towns:
         job: "Fit the day: race lengths, show times, how much lemonade."
         decision: Which measures to combine, in which units.
   - id: compass-point
-    name: Compass Point
+    name: Eulerwick
     subject: Geometry and angles
     blurb: Surveyors, sign makers and a lighthouse on the bluff.
     stalls:

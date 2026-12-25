@@ -1,4 +1,4 @@
-# Bakery (Hearthbake, World 4) — paper design
+# Bakery (Octus Valley, World 4) — paper design
 
 > **Superseded in parts (Dec 22, 24 and 25, 2026, owner's playtests).** How the player answers is now the equation board (`specs/equation-building.md`) and build v2 of `specs/stalls/w04-bakery.md`. Superseded here: the tray, the sack tap, the board of measures and **Into the bowl** (§3 layout rules, §4 steps 2 and 3, R-03's tap rules, R-04's tray wording); every line read aloud or spoken (§2 Voice, §5 "read aloud on tap", §11's speech); and "Every line is read aloud with captions". What few words there are, are printed. Also superseded, since the owner played the v2 mockup (Dec 24): Ada's spoken job (§4 step 1) and "Jobs" copy (§11), now one opening line (BK-60); the teaching on the first visit (§5's "What is taught" lines), now an optional lesson (BK-62, BK-133 to BK-135), with the card's drawing and the slate kept (BK-132, BK-70); Ada's result lines in §7, now a few words each (BK-43, BK-44); "Not-yet lines name what to look at" (§11), now what the bread did (TS-32); waiting for the why step before the next batch (§4 step 6), BK-36; the batch being rolls, biscuits or a cake (§1, §4 step 1), now a loaf, or a cake for eggs, BK-24; the sound list and music in §10 where BK-100 and BK-103 change them; §9's "Fill scoop" and "Undo", since the scooping now comes after Submit (BK-41, BK-110); and "Never in a decorative face" (§11) for the board's chalk writing (EQ-27). Build v2 also changes these rules, each marked there as the owner's decision or a proposal, and each replacing the design's text for that rule: level 1's board arrives with as many slots as the count (against R-03's fixed slot count, §1's "Nothing else on screen gives the count away" and R-04's "The count the player commits is the decision": at that level the decision is which measure) and, after its first round, a second measure on the bench (against §3's "only the measure in play"), BK-25 and BK-26; a fixed first round at each level (against §6's "Each round is generated at random"), BK-27; mixed measures allowed on one board (against §6's "One measure per round"), BK-46, and the slate line for them, BK-70; the first round ever counting toward nothing, neither a star nor the climb or fall (against §8), BK-25, BK-82. Otherwise the story, the rounds and their pool, the results, the why step, the slate and the meter still stand. The look (§2 "Sturdy, not cartoonish", and Ada's clothes there) gives way to the cartoon direction the owner likes: `specs/art-direction.md` AD-09. Dec 25: the Leave button (§4 step 6) is now the back chevron (BK-79), the star meter (§8) is counted but has no place on screen yet (BK-86), the egg level (§6) waits for its drawings (BK-28), and the town's music (§10) is the player's own pick of tune (BK-103).
 
@@ -9,7 +9,7 @@ Status: **proposal** — Dec 20, 2026. The first stall to be designed end to end
 | Stall id | `bakery` (`specs/worlds/world-04.yaml`) |
 | Skill | `w04.nf.fraction-equivalence`, "Why equivalent fractions work" (4.NF.A.1) |
 | Open on arrival | Yes. Its only prerequisite, `w03.nf.equivalent-fractions`, is in World 3 |
-| Leads to | Pizza Counter and Coin Counter, both in Hearthbake, so it opens paths inside the town, not a road |
+| Leads to | Pizza Counter and Coin Counter, both in Octus Valley, so it opens paths inside the town, not a road |
 | The decision | How many measures (scoops, cups or eggs) make the amount the recipe asks for |
 
 ## 1. The idea
@@ -154,7 +154,7 @@ Short, physical and funny. Under reduced motion each beat shows its end at once 
 | Brick | Heavy thunk, then two knocks |
 | Chalk | Chalk on slate, squeak on the stroke of the fraction bar |
 | Secret goal | The shared four-note discovery motif (tier-adventure §3.5) |
-| Music | Quiet; a small parlour piano or concertina tune that belongs to Hearthbake (`../look.md` §4). Ducks under speech |
+| Music | Quiet; a small parlour piano or concertina tune that belongs to Octus Valley (`../look.md` §4). Ducks under speech |
 
 ## 11. Copy, read-aloud and access
 - Jobs, not questions: "Line up enough scoops to make three quarters of a cup." Never "How many eighths are in 3/4?"

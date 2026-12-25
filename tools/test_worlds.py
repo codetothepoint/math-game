@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import worlds  # noqa: E402
 
 REAL = (worlds.WORLDS / "world-04.yaml").read_text()
+NAMES = (worlds.WORLDS / "worlds.yaml").read_text()
 results: list[tuple[str, bool, str]] = []
 
 
@@ -21,7 +22,7 @@ def run(files: dict[str, str | bytes]) -> list[str]:
         d = Path(tmp)
         (d / "generated").mkdir()
         (d / "README.md").write_text("ignored")
-        for name, text in files.items():
+        for name, text in {"worlds.yaml": NAMES, **files}.items():
             if isinstance(text, bytes):
                 (d / name).write_bytes(text)
             else:
@@ -55,14 +56,14 @@ def main() -> None:
     results.append(("real map: 4 roads", len(w4["roads"]) == 4, ""))
     games = {t["id"]: t["games"] for t in w4["towns"]}
     kinds = [g["kind"] for g in games["hearthbake"]]
-    results.append(("real map: 16 games in Hearthbake", len(kinds) == 16, ""))
+    results.append(("real map: 16 games in Octus Valley", len(kinds) == 16, ""))
     results.append(("real map: 6 touches, 5 toys, 5 puzzles", [kinds.count(k) for k in worlds.GAME_KINDS] == [6, 5, 5], ""))
     results.append(("real map: no other town has games", sum(map(len, games.values())) == 16, ""))
     results.append(("only world 4 has a map", [w["world"] for w in out["worlds"] if w["map"]] == [4], ""))
 
     expect_error("empty file", {"world-04.yaml": ""}, "`world` must be the integer 4")
     expect_error("list at top", {"world-04.yaml": "- 1\n"}, "`world` must be the integer 4")
-    expect_error("world is a bool", {"world-01.yaml": "world: true\nname: X\ntowns: []\n"}, "`world` must be the integer 1")
+    expect_error("world is a bool", {"world-01.yaml": "world: true\ntowns: []\n"}, "`world` must be the integer 1")
     expect_error("world does not match file", real("world: 4", "world: 5"), "`world` must be the integer 4")
     expect_error(".yml file", {"world-04.yml": REAL}, "expected world-NN.yaml")
     expect_error("stray file", {"notes.txt": "x"}, "expected world-NN.yaml")
@@ -71,11 +72,25 @@ def main() -> None:
     expect_error("unhashable key", {"world-04.yaml": "world: 4\n? [a, b]\n: 1\n"}, "a key must be a plain value")
     expect_error("not UTF-8", {"world-04.yaml": b"world: 4\nname: \xff\xfe\n"}, "not UTF-8 text")
     expect_error("nested too deeply", {"world-04.yaml": "world: 4\nname: " + "[" * 5000 + "]" * 5000 + "\n"}, "nested too deeply")
-    expect_error("towns is a mapping", {"world-04.yaml": "world: 4\nname: X\ntowns: {a: 1}\n"}, "`towns` must be a non-empty list")
-    expect_error("towns empty", {"world-04.yaml": "world: 4\nname: X\ntowns: []\n"}, "`towns` must be a non-empty list")
-    expect_error("null name", real("name: River Valley", "name: null"), "`name` must be a non-empty one-line string")
-    expect_error("unknown world key", real("name: River Valley", "name: River Valley\ncolour: blue"), "unknown keys ['colour']")
-    expect_error("town not a mapping", {"world-04.yaml": "world: 4\nname: X\ntowns: [3]\n"}, "town #1: must be a mapping")
+    expect_error("towns is a mapping", {"world-04.yaml": "world: 4\ntowns: {a: 1}\n"}, "`towns` must be a non-empty list")
+    expect_error("towns empty", {"world-04.yaml": "world: 4\ntowns: []\n"}, "`towns` must be a non-empty list")
+    expect_error("unknown world key", real("world: 4\n", "world: 4\ncolour: blue\n"), "unknown keys ['colour']")
+    expect_error("a map names its world", real("world: 4\n", "world: 4\nname: X\n"), "unknown keys ['name']")
+    results.append(("every world has a name and a line", all(w["name"] and w["about"] for w in out["worlds"]), ""))
+    results.append(("world 4 is Tessera", out["worlds"][3]["name"] == "Tessera", ""))
+    for name, old, new, fragment in (
+        ("world without a name", "  name: Tally\n", "", "missing ['name']"),
+        ("null world name", "name: Tally", "name: null", "`name` must be a non-empty one-line string"),
+        ("two worlds, one name", "name: Tally", "name: Tessera", "another world is called 'Tessera'"),
+        ("a world listed twice", "world: 1\n", "world: 2\n", "world 2 is listed twice"),
+        ("a world left out", "world: 1\n", "world: 2\n", "world 1 is missing"),
+        ("a world too many", "world: 12", "world: 13", "no such world in the curriculum"),
+    ):
+        assert old in NAMES, old
+        expect_error(name, {"worlds.yaml": NAMES.replace(old, new, 1), "world-04.yaml": REAL}, fragment)
+    expect_error("worlds.yaml is a mapping", {"worlds.yaml": "a: 1\n"}, "must be a list of worlds")
+    expect_error("worlds.yaml is empty", {"worlds.yaml": ""}, "must be a list of worlds")
+    expect_error("town not a mapping", {"world-04.yaml": "world: 4\ntowns: [3]\n"}, "town #1: must be a mapping")
     expect_error("town missing stalls", real("    stalls:\n      - id: counting-house", "    stall:\n      - id: counting-house"), "missing ['stalls']")
     expect_error("stall missing skill", real("        skill: w04.nbt.place-value-ten-times\n", ""), "missing ['skill']")
     expect_error("stall missing name", real("        name: Counting House\n", ""), "missing ['name']")

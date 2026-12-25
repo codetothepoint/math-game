@@ -5,14 +5,15 @@ Usage:
     python3 tools/worlds.py            # validate + write specs/worlds/generated/worlds.json
     python3 tools/worlds.py --check    # validate, and fail if the generated file is stale (CI)
 
-Reads  specs/curriculum/generated/curriculum.json and specs/worlds/world-NN.yaml.
+Reads  specs/curriculum/generated/curriculum.json, specs/worlds/worlds.yaml and world-NN.yaml.
 Spec:  specs/towns-and-stalls.md §2, §4 (structure), §8 (the data file); specs/worlds/README.md.
 Tests: python3 tools/test_worlds.py
 
 Checks, for every world that has a town map:
+  * worlds.yaml gives every world of the curriculum one name and one line, and no two the same name
   * the file is world-NN.yaml (a .yml file is an error, not ignored), its `world` is an integer
     matching the name, and no mapping repeats a key
-  * the world's `name`, and every town's and stall's fields, are non-empty one-line strings;
+  * every town's and stall's fields are non-empty one-line strings;
     `towns` and `stalls` are non-empty lists of mappings with exactly the documented keys
   * town ids and stall ids are lowercase slugs, unique (stall ids across the whole world)
   * every stall names a skill that exists in the curriculum and lives in that world
@@ -42,7 +43,9 @@ OUT = WORLDS / "generated" / "worlds.json"
 
 SLUG_RE = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 FILE_RE = re.compile(r"world-(\d\d)\.yaml")
-WORLD_KEYS = {"world", "name", "towns"}
+NAMES = "worlds.yaml"
+NAME_KEYS = {"world", "name", "about"}
+WORLD_KEYS = {"world", "towns"}
 TOWN_KEYS = {"id", "name", "subject", "blurb", "stalls"}
 STALL_KEYS = {"id", "name", "skill", "job", "decision"}
 GAME_KEYS = {"id", "name", "kind", "echoes"}
@@ -99,11 +102,9 @@ def check_map(where: str, data: object, errors: list[str]) -> bool:
     """Structure only. True when the map is sound enough to cross-check and derive from."""
     before = len(errors)
     if not isinstance(data, dict):
-        errors.append(f"{where}: must be a mapping with world, name, towns")
+        errors.append(f"{where}: must be a mapping with world, towns")
         return False
     check_keys(where, data, WORLD_KEYS, errors)
-    if not is_text(data.get("name")):
-        errors.append(f"{where}: `name` must be a non-empty one-line string")
     towns = data.get("towns")
     if not isinstance(towns, list) or not towns:
         errors.append(f"{where}: `towns` must be a non-empty list")
@@ -161,25 +162,69 @@ def check_games(where: str, games: object, errors: list[str]) -> None:
             errors.append(f"{gw}: `echoes` must be a stall id or {NO_ECHO}")
 
 
+def read_yaml(path: Path, errors: list[str]) -> object:
+    """What the file says, or None where it can't be read (`errors` says why)."""
+    try:
+        data = yaml.load(path.read_text(encoding="utf-8"), Loader=UniqueKeyLoader)
+    except UnicodeDecodeError:
+        errors.append(f"{path.name}: not UTF-8 text")
+    except RecursionError:
+        errors.append(f"{path.name}: nested too deeply to read")
+    except yaml.YAMLError as e:
+        errors.append(f"{path.name}: {e}".replace("\n", " "))
+    else:
+        return {} if data is None else data
+    return None
+
+
+def load_names(worlds_dir: Path, known: list[int], errors: list[str]) -> dict[int, dict]:
+    """Each world's name and line, from worlds.yaml."""
+    path = worlds_dir / NAMES
+    if not path.exists():
+        errors.append(f"{NAMES}: missing")
+        return {}
+    data = read_yaml(path, errors)
+    if data is None:
+        return {}
+    if not isinstance(data, list):
+        errors.append(f"{NAMES}: must be a list of worlds")
+        return {}
+    names: dict[int, dict] = {}
+    for i, w in enumerate(data):
+        where = f"{NAMES}: world #{i + 1}"
+        if not isinstance(w, dict):
+            errors.append(f"{where}: must be a mapping")
+            continue
+        check_keys(where, w, NAME_KEYS, errors)
+        for key in ("name", "about"):
+            if not is_text(w.get(key)):
+                errors.append(f"{where}: `{key}` must be a non-empty one-line string")
+        n = w.get("world")
+        if not isinstance(n, int) or isinstance(n, bool) or n not in known:
+            errors.append(f"{where}: no such world in the curriculum")
+        elif n in names:
+            errors.append(f"{where}: world {n} is listed twice")
+        else:
+            if any(w.get("name") == o.get("name") for o in names.values()):
+                errors.append(f"{where}: another world is called {w.get('name')!r}")
+            names[n] = w
+    for n in known:
+        if n not in names:
+            errors.append(f"{NAMES}: world {n} is missing")
+    return names
+
+
 def load_maps(worlds_dir: Path, errors: list[str]) -> dict[int, dict]:
     maps: dict[int, dict] = {}
     for path in sorted(worlds_dir.iterdir()):
-        if path.is_dir() or path.name == "README.md":
+        if path.is_dir() or path.name in ("README.md", NAMES):
             continue
         m = FILE_RE.fullmatch(path.name)
         if not m:
             errors.append(f"{path.name}: not a world map name (expected world-NN.yaml)")
             continue
-        try:
-            data = yaml.load(path.read_text(encoding="utf-8"), Loader=UniqueKeyLoader)
-        except UnicodeDecodeError:
-            errors.append(f"{path.name}: not UTF-8 text")
-            continue
-        except RecursionError:
-            errors.append(f"{path.name}: nested too deeply to read")
-            continue
-        except yaml.YAMLError as e:
-            errors.append(f"{path.name}: {e}".replace("\n", " "))
+        data = read_yaml(path, errors)
+        if data is None:
             continue
         world = data.get("world") if isinstance(data, dict) else None
         if not isinstance(world, int) or isinstance(world, bool) or world != int(m.group(1)):
@@ -196,7 +241,8 @@ def build(worlds_dir: Path = WORLDS, curriculum_path: Path = CURRICULUM) -> tupl
     errors: list[str] = []
     maps = load_maps(worlds_dir, errors)
 
-    known = {w["world"] for w in curriculum["worlds"]}
+    known = [w["world"] for w in curriculum["worlds"]]
+    names = load_names(worlds_dir, known, errors)
     for n in maps:
         if n not in known:
             errors.append(f"world-{n:02d}.yaml: no such world in the curriculum")
@@ -207,6 +253,8 @@ def build(worlds_dir: Path = WORLDS, curriculum_path: Path = CURRICULUM) -> tupl
         skills = [x for x in curriculum["nodes"] if x["world"] == n]
         entry: dict = {
             "world": n,
+            "name": names.get(n, {}).get("name", ""),
+            "about": names.get(n, {}).get("about", ""),
             "grade_name": w["name"],
             "tier": w["tier"],
             "skills": [
@@ -308,7 +356,7 @@ def build_map(n: int, data: dict, nodes: dict, world_skills: set[str], errors: l
     out_roads = [
         {"from_town": a, "to_town": b, "via": via} for (a, b), via in sorted(roads.items())
     ]
-    return {"name": data["name"], "towns": out_towns, "roads": out_roads}
+    return {"towns": out_towns, "roads": out_roads}
 
 
 def render(out: dict) -> str:
@@ -337,7 +385,7 @@ def main() -> None:
             stalls = [s for t in m["towns"] for s in t["stalls"]]
             opens = sum(s["open_on_arrival"] for s in stalls)
             print(
-                f"worlds.py: world {w['world']} ({m['name']}): {len(m['towns'])} towns, "
+                f"worlds.py: world {w['world']} ({w['name']}): {len(m['towns'])} towns, "
                 f"{len(stalls)} stalls, {opens} open on arrival, {len(m['roads'])} roads, "
                 f"{sum(len(t['games']) for t in m['towns'])} town games"
             )
