@@ -320,7 +320,13 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
               move(f)
             })
           },
-          at === 'intro' ? null : toMenuAnyway,
+          at === 'intro'
+            ? null
+            : () => {
+                // Explore ends here in any case, so a part that failed for good gets a fresh page.
+                if (failures > 1 && session?.kind === 'explore') window.location.reload()
+                else toMenuAnyway()
+              },
         )
       },
     )
@@ -570,10 +576,16 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     await uncover()
   }
   const toValley = (): void => {
-    move(land)
+    move(() => {
+      head(DEPTH.valley)
+      return land()
+    })
   }
   const toTown = (): void => {
-    move(ride)
+    move(() => {
+      head(DEPTH.town)
+      return ride()
+    })
   }
   /** Straight to where a saved game is, with no trip (GF-05). */
   async function enter({ where, stand }: Save): Promise<void> {

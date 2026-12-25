@@ -1388,8 +1388,9 @@ export function makeRiverValley(
     const show = !near && !busyNow
     tags.classList.toggle('on', show)
     for (const n of TOWNS) {
-      const aside = n.id === 'fairgrounds' && wide(),
-        p = onScreen(n.x + (aside ? 4.6 : 0), 0, n.z + (aside ? 0.4 : 1.9)),
+      // On a wide window these two names stand beside their towns: the top bar and Hearthbake's pin are where they would be.
+      const aside = wide() ? ({ fairgrounds: 4.6, cogsworth: -4.4 }[n.id] ?? 0) : 0,
+        p = onScreen(n.x + aside, 0, n.z + (aside ? 0.4 : 1.9)),
         hw = (tag[n.id].hw ??= tag[n.id].offsetWidth / 2) + 8
       p.x = clamp(p.x, hw, W - hw)
       p.y = Math.min(p.y, H - 40)

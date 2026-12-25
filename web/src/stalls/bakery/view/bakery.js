@@ -722,11 +722,14 @@ export function makeBakery(host, env) {
     const line = end.chalked,
       proper = !!line,
       // tall enough for the equality at 13 dp or more: a mixed one takes more than one row (BK-73)
-      slate = !proper
-        ? 74
-        : ([74, 104, 128].find(
-            (t) => equalityFit(line.right.length, w - 35, t - 20, 24).size >= 13,
-          ) ?? 150)
+      slateFor = (box) =>
+        !proper
+          ? 74
+          : ([74, 104, 128].find(
+              (t) => equalityFit(line.right.length, box, t - (under ? 20 : 0), 24).size >= 13,
+            ) ?? 150),
+      edge = w < 270 ? 9 : 12
+    let slate = under ? slateFor(w - 26 - edge) : 74
     if (under && proper) h -= slate
     const { cups: cap, parts } = jugMarks(amount(), eq.total(), eq.values()),
       thirds = parts === 3
@@ -762,8 +765,9 @@ export function makeBakery(host, env) {
     o += `<path d="M${jx - 9} ${ry}H${rx + 4}" stroke="#e4572e" stroke-width="3" stroke-dasharray="7 4"/><g transform="translate(${rx + 17} ${clamp(ry, y + 26, y + h - 26)})"><rect x="-13" y="-19" width="26" height="38" rx="7" fill="#e4572e"/>${fracSvg(amount().n, amount().d, { size: 15, fill: '#fff', bar: 1.8 })}</g>`
     if (proper && jug.length === eq.terms.length) {
       const bx = under ? x + 12 : rx + 36,
-        bw = x + w - (w < 270 ? 9 : 12) - bx,
-        bh = under ? slate - 8 : Math.min(h - 24, slate + 12),
+        bw = x + w - edge - bx
+      if (!under) slate = slateFor(bw - 14)
+      const bh = under ? slate - 8 : Math.min(h - 24, slate + 12),
         yb = under ? y + full - slate - 2 : y + h / 2 - bh / 2,
         fit = equalityFit(line.right.length, bw - 14, bh - 12, 24)
       if (bw > 62)

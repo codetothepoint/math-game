@@ -200,6 +200,9 @@ describe('BK-70, BK-73: equalities in chalk', () => {
       }
     // Ordinary ones are never passed over: as many as there is room for, on the smallest phone too.
     expect([1.34, 1.67, 1.85, 2.5].map((s) => slateLayout(short, s).length)).toEqual([2, 3, 3, 4])
+    // Nor is a mixed one of the kind the rounds have, from the owner's folded phone up.
+    for (const s of [1.85, 2.05, 2.5, 4])
+      expect(slateLayout([short[0]!, mixed], s).at(-1)?.line).toBe(mixed)
   })
 
   it('a mixed one is written as large as its box allows', () => {

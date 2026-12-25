@@ -453,6 +453,44 @@ test.describe('without the installed copy', () => {
       await expect(chevron(page, 'Back to town')).toBeVisible({ timeout: 8000 })
     }).toPass({ timeout: 80_000 })
   })
+
+  test('GF-06, GF-26: a part that keeps failing opens a saved game afresh, and never cuts Explore short', async ({
+    page,
+  }) => {
+    test.setTimeout(150_000)
+    await withSave(page, { place: 'valley', spot: 'spaceport' })
+    const sorry = page.getByRole('alertdialog', { name: "This part didn't load" })
+    const again = async (): Promise<void> => {
+      await expect(sorry).toBeVisible({ timeout: 30_000 })
+      await button(page, 'Try again').tap()
+      await expect(sorry).toBeHidden()
+    }
+    const mark = (): Promise<unknown> =>
+      page.evaluate(() => {
+        const was = document.title
+        document.title = 'the same page'
+        return was === 'the same page'
+      })
+    await page.route('**/river-valley-*.js', (route) => route.abort())
+    await page.goto('./')
+    await button(page, 'Explore').tap()
+    await button(page, /World 4/).tap()
+    await mark()
+    await button(page, 'Land here').tap()
+    for (let i = 0; i < 3; i++) await again()
+    await expect(sorry).toBeVisible({ timeout: 30_000 })
+    expect(await mark()).toBe(true)
+    await button(page, 'Back to the menu').tap()
+    await expect(button(page, 'Resume')).toBeVisible({ timeout: 30_000 })
+    expect(await mark()).toBe(false)
+    await button(page, 'Resume').tap()
+    await again()
+    await expect(sorry).toBeVisible({ timeout: 30_000 })
+    await page.unroute('**/river-valley-*.js')
+    await button(page, 'Try again').tap()
+    await expect(chevron(page, 'Back to the star chart')).toBeVisible({ timeout: 60_000 })
+    expect(await mark()).toBe(false)
+  })
 })
 
 test('GF-02: under reduce motion there is no intro', async ({ page }) => {
