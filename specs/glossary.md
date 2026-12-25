@@ -1,6 +1,6 @@
 # Glossary
 
-Status: **v1** — Dec 19, 2026; the equation board terms added Dec 22; lessons, and the written equation, Dec 24; the player, the way in and the top bar, Dec 25. One canonical word for each part of the game, for specs, data and code (ADR 0008). The owner asked for a synonym list for the layers of the game; this is it.
+Status: **v1** — Dec 19, 2026; the equation board terms added Dec 22; lessons, and the written equation, Dec 24; the player, the way in, the top bar and the town games, Dec 25. One canonical word for each part of the game, for specs, data and code (ADR 0008). The owner asked for a synonym list for the layers of the game; this is it.
 
 ## How to use it
 - Specs, data files and code use the **canonical term** only. If two words could name the same thing, the one in the first column wins.
@@ -28,7 +28,8 @@ Status: **v1** — Dec 19, 2026; the equation board terms added Dec 22; lessons,
 | **World map** | The map of one world, shown at the spaceport: its towns and the roads between them | map, overworld | "site map" |
 | **Ride** | Going to a town chosen on the world map, by some mode of transportation (train, boat, wagon, whatever fits) | trip, journey | |
 | **Road** | Joins two towns. Carries one or more prerequisite links, each from a stall in one town to a stall in the other. Opens on proficiency (`specs/towns-and-stalls.md` TS-05) | route, rail line, river, bridge | "trail" (older specs) |
-| **Path** | A prerequisite link between two stalls in the same town (`specs/towns-and-stalls.md` TS-03). What opens it is open | lane, street | "road" |
+| **Path** | A prerequisite link between two stalls in the same town (`specs/towns-and-stalls.md` TS-03). What opens it is open | street | "road"; "lane", which is the ground, not the link |
+| **Lane** | A way on the ground between places in a town. A town's main lanes make its shape (TS-50), and every path runs along one | street, alley | "path", "road" |
 | **Outskirts** | The edge of a town, where its roads leave | edge of town, town gate | |
 | **Walk** | Moving between stalls inside a town | stroll | |
 
@@ -46,6 +47,18 @@ From `specs/game-flow.md` and `specs/towns-and-stalls.md` §1.2 (Dec 25, 2026).
 | **Chevron** | The back button at the top left: one place out (GF-21) | back | "Leave", "exit" |
 | **Saved game** | What New starts and Resume goes back to (GF-09) | my game | "profile" (that is one player's, later) |
 | **Explore** | Visiting anything built from the star chart, with nothing saved (GF-06) | | |
+
+## Around a town
+From `specs/town-games.md` (Dec 25, 2026).
+
+| Canonical term | What it is | Synonyms | Avoid |
+|----------------|-----------|----------|-------|
+| **Town game** | Anything to play with in a town outside its stalls: a touch, a toy or a puzzle (TS-51, TG-01) | surprise, secret | "Easter egg" in specs; "stall", "level", "lesson" |
+| **Tiny touch** | A town game that is one thing reacting to a tap or to being rolled over, in the town itself | | |
+| **Toy** | A town game to fiddle with, with no end to reach. The view leans in | | |
+| **Puzzle** | A town game with an end to reach, which can always be reached. The view leans in | | "problem", "test" |
+| **Echo** | The honest link between a town game's math and a stall's. Never stated in the game (TG-05) | | "teaches" |
+| **Shape** | The famous graph or other form a town's lanes make (TS-50) | layout | |
 
 ## Inside a stall
 

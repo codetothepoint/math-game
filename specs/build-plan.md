@@ -103,7 +103,7 @@ Specs for `story`, `fluency`, `strategy`, `sort`, `sim` on the same template; th
 
 # Track W — web harness, first stalls and the game's own page
 
-ADR 0006 (web PWA first), ADR 0007 (towns and stalls), ADR 0008 (layers and travel) and ADR 0009 (the page is the game). **Current milestone: W2.** Specs, in order: `constitution.md` → `glossary.md` → `towns-and-stalls.md` → `game-flow.md` → `art-direction.md` → `harness.md` → `worlds/README.md` → `platform/web/README.md`. The review gate and "one milestone per branch" rules above apply.
+ADR 0006 (web PWA first), ADR 0007 (towns and stalls), ADR 0008 (layers and travel) and ADR 0009 (the page is the game). **Current milestone: W3** (W2 is on the page; its checks on the owner's phone are still open). Specs, in order: `constitution.md` → `glossary.md` → `towns-and-stalls.md` → `game-flow.md` → `town-games.md` → `art-direction.md` → `harness.md` → `worlds/README.md` → `platform/web/README.md`. The review gate and "one milestone per branch" rules above apply.
 
 ## W0 — Harness
 **Scope:** `specs/harness.md` v1 as an installable PWA; the world-4 town map as data.
@@ -144,5 +144,24 @@ The owner, Dec 25: the layers "come together starting from opening the game from
 
 **Gate:** CI green, with a browser test of the whole trip out and back, of Resume with a half-built round, and of Explore leaving the saved game alone, folded and unfolded, upright and sideways. Then `specs/game-flow.md` §8, `specs/harness.md` §7 and `specs/stalls/w04-bakery.md` §17 pass on the owner's phone, the town running smoothly there included. Review gate as for every milestone.
 
-## After W2
-In no fixed order, each its own milestone: the Pizza Counter, the first path out of the Bakery (its design comes first, as for every stall); the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); what opens stalls, roads and worlds (`towns-and-stalls.md` §11).
+## W3 — Hearthbake's town games
+The owner, Dec 25: "please proceed with building all of them", of the sixteen small games, toys and surprises around town.
+
+**Specs, in order:** `town-games.md` → `games/w04-hearthbake.md` → `design/world-04/places.md` §2.1 → `game-flow.md` GF-06, GF-20 to GF-22, GF-27 → `towns-and-stalls.md` TS-38, TS-43, TS-44, TS-51 → `platform/web/README.md`.
+
+**Scope**, in batches, each its own pull request that goes live by itself:
+- [ ] What they all stand on: the town game registry, their state (TG-30, TG-31), leaning in and out (TG-20 to TG-23), notes and the music making room (TG-41 to TG-43), the harness's list (H-04); with **ringing stones, pigeon pizza, the drawing machine and the cake tower**
+- [ ] Duck shuffle, orange pyramid, counting flowers, cart 1729, one-sided belt
+- [ ] Penny frog, bottle band, pea drop
+- [ ] Quilt animals, thirsty pots, silly seesaw, sliding picture
+
+ADR 0009 has the town's speed on the owner's phone checked before more is added to it. He has since played the live town and listed what to fix, and slowness wasn't on the list (Dec 25). So the games go ahead within TG-16, and his check of each batch includes speed.
+
+**Gate:** for each batch, CI green, with every proof its games owe (`games/w04-hearthbake.md`, *Proofs*) and a browser test that opens and leaves its toys and puzzles. For the milestone, all sixteen played on the owner's phone from every side of town, and the town still moving smoothly. Review gate as for every milestone.
+
+Not in W3: the cube's lanes and new buildings, and the other towns' shapes (`design/world-04/places.md` §3, §4), which are plans until the owner has read them.
+
+## After W3
+"Before building other towns, I want to finish more levels from this town" (owner, Dec 25). So **more of Hearthbake's stalls come before any other town**. Each is its own milestone and its design comes first. The Pizza Counter, the first path out of the Bakery, is the suggestion for the next one **(proposal)**.
+
+In no fixed order beside them: the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); Hearthbake's planned lanes; what opens stalls, roads and worlds (`towns-and-stalls.md` §11).
