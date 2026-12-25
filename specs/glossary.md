@@ -46,6 +46,7 @@ Status: **v1** — Dec 19, 2026; the equation board terms added Dec 22; lessons,
 | **Opening line** | The one short line a round may open with. Never blocks play; fades when the player starts (TS-31) | | "instructions" |
 | **Lesson** | A stall's optional picture explanation of its math, a panel over the screen, opened with **Learn how** (TS-33) | | "tutorial", "help"; a stall or a round is never a lesson |
 | **Learn more** | The button at the end of a lesson, and the deeper lesson it opens: proper words and other ways of writing (TS-36) | | |
+| **Sound effect** / **Music** | The two kinds of sound, each with its own control (TS-40). The sounds of the place count as sound effects | | "score" for music |
 | **Result** | What the player's decision does in the world (the bread rises or falls flat) | outcome | "score", "wrong" |
 | **Challenge level** | How hard the stall's current rounds are. Rises over time (`specs/towns-and-stalls.md` TS-12) | | "band" (older specs), "difficulty" in player copy |
 

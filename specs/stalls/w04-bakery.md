@@ -2,7 +2,7 @@
 
 Status: **build v2, proposal** — Dec 24, 2026 (first written Dec 22). Not built yet. The owner played build v1 on his phone (Dec 22), then a mockup of v2's play (Dec 24): "Okay! I genuinely like this now." This file is written around both (§0). The live web build still runs **v1** (Dec 21) until v2 is built: every v1 rule that v2 replaces is kept, word for word, in §18, and that section describes the live build. Platform-neutral; the web specifics are in `specs/platform/web/README.md` ("Stalls").
 
-How the player answers is not the Bakery's own: it is the equation board in `specs/equation-building.md` (cited as **EQ-nn**). The owner, Dec 22: "This isn't Bakery specific. The bakery spec should refer to the 'equation building' spec." How a round opens, the optional lessons and the sound rule are general too: `specs/towns-and-stalls.md` §5.1 (**TS-31** to **TS-38**). This file only says what is the Bakery's: the story, its few lines, its lesson, the piles, each challenge level's board, the limits and the outcomes.
+How the player answers is not the Bakery's own: it is the equation board in `specs/equation-building.md` (cited as **EQ-nn**). The owner, Dec 22: "This isn't Bakery specific. The bakery spec should refer to the 'equation building' spec." How a round opens, the optional lessons, sound and music are general too: `specs/towns-and-stalls.md` §5.1 (**TS-31** to **TS-40**). This file only says what is the Bakery's: the story, its few lines, its lesson, the piles, each challenge level's board, the limits and the outcomes.
 
 Sources:
 - `specs/design/world-04/hearthbake/bakery.md` (the paper design, cited as **D §n**) is the source for the story, the rounds and the results. Where it describes the tray, tapping the sack, read-aloud or speech, it is superseded by EQ and this file (its banner says which parts). A v2 rule marked **(owner, …)**, **(played, Dec 24)** or **(proposal)** that differs from the design is the change under review: it replaces the design's text for that rule (the banner lists them too). Elsewhere, where this file and the design differ, the design wins and this file is wrong.
@@ -25,7 +25,7 @@ Marks: **(owner, *date*)** is the owner's decision; **(played, Dec 24)** is a de
 ## 1. What is built
 - BK-01: The Bakery is entry `{ world: 4, stall: 'bakery' }` in the stall registry (`specs/harness.md` H-20). Its Play opens the stall's game.
 - BK-02: Everything in D §4 to §11 is built, except the parts its banner marks superseded and the items in §13 (not in this build). The answer is built on the equation board, `specs/equation-building.md` §2 to §6, with the Bakery's piles, boards and limits below.
-- BK-03: **Look and art.** v2 is drawn in AD-09's direction, the flat, bright cartoon look of the mockup, which is the leading direction and not settled yet **(owner, Dec 24)**. The painted round 1 to 3 pieces (`bakery-art.md`) are what the live v1 uses and don't carry over **(proposal)**. Until the owner approves final art, the build draws simple shapes in that direction, and lists every piece still drawn that way (§13).
+- BK-03: **Look and art.** v2 is drawn in AD-09's direction: clean, bright cartoon shapes drawn by Claude in code, as in the mockup, with Ada after the version the owner picked and a more finished scene **(owner, Dec 24)**. The painted round 1 to 3 pieces (`bakery-art.md`) are what the live v1 uses and don't carry over **(proposal)**. Until the owner approves the finished scene, the build uses the mockup's simpler shapes and lists every piece still drawn that way (§13).
 
 ## 2. Measures and amounts
 - BK-10: Every amount and measure is an exact fraction of its unit (a cup, or a dozen eggs). No floating point anywhere in a decision or a result (EQ-20).
@@ -214,32 +214,34 @@ Every line is printed text. Nothing is spoken **(owner, Dec 22)**.
 - BK-112: The time-lapse in the oven mouth is the dough sprite growing, spreading or staying, then the result sprite (**build choice**; no in-between art).
 
 ## 12. Sound
-- BK-100: Every sound follows TS-38, placeholders included. Until recorded sounds exist they are short synthesised ones (**build choice**), for these moments; *many* marks the ones heard over and over, which have at least three versions each **(proposal, the number)**:
+- BK-100: **Sound effects** follow TS-38. They are made from real recordings, starting with Retro Diffusion's sound library **(owner, Dec 24)**; until one is made, a short synthesised placeholder stands in, under the same rule. The moments, the sounds and the number of versions **(proposal)**:
 
-| Moment | Sound |
-|--------|-------|
-| Lifting a card or a written piece | a light lift (*many*) |
-| A card written into the equation | a chalk stroke with a soft wooden note (*many*) |
-| A card sliding back to its pile | a paper slide (*many*) |
-| Submit | a soft press |
-| Each scoop (BK-41) | a dig into flour, then a pour (*many*); an egg: a soft crack (*many*) |
-| Dough into the oven | the oven latch |
-| Results | proper: crackle; a bit flat: a soft slump; pancake: pfff; a bit tight: a short crack; brick: a thunk and two knocks |
-| Measures stacking in the jug | a soft tap (*many*) |
-| The slate, a star, Leave | chalk; the star chime; the shop bell |
+| How often | Moment | Sound | Versions, at least |
+|-----------|--------|-------|----|
+| Once or more for every value | Lifting a card or a written piece | a light lift | 6 |
+| | A card written into the equation | a chalk stroke with a soft wooden note | 6 |
+| | Each scoop (BK-41); an egg | a dig into flour, then a pour; an egg: a soft crack | 6 |
+| | Measures stacking in the jug, eggs in the tray | a soft tap | 6 |
+| Now and then in a round | A card sliding back to its pile | a paper slide | 4 |
+| Once a round | Submit, Next batch | a soft press | 3 |
+| | Dough into the oven | the oven latch | 3 |
+| | The slate | chalk | 3 |
+| Less than once a round | Each result | proper: crackle; a bit flat: a soft slump; pancake: pfff; a bit tight: a short crack; brick: a thunk and two knocks | 2 |
+| | A star; Leave | the star chime; the shop bell | 1 |
 
-  The whole table is a **(proposal)**: the owner finds the interface sounds of the mockup (cards, buttons) "aren't bad", and the bakery's own noises (scooping, baking, the loaves) "awful" (Dec 24). Those need real work, likely more than code-made sounds can give. The ambient crackle and the music are in §13.
+  In the mockup the owner found the interface sounds (cards, buttons) "aren't bad" and the bakery's own noises "awful" (Dec 24), so those come first.
+- BK-103: **Music** follows TS-39 and the town's theme (D §10, `look.md` §3): a small group of soft acoustic instruments of the period, led by parlour piano or concertina, with no tune that nags and nothing that competes with counting **(proposal)**.
 - BK-101: Nothing is spoken **(owner, Dec 22)**. (v1's speech rule is in §18.)
-- BK-102: One sound control turns all sound off or on; it is remembered (BK-91). On by default.
+- BK-102: **The sound control** (TS-40) opens a small panel with two rows, Music and Sound effects, each with a switch and a volume; a tap anywhere else closes it. It covers neither the board nor Ada, and the round stays live behind it **(proposal)**. Both settings are remembered (BK-91).
 
 ## 13. Not in this build
 Each needs art, sound or a decision that does not exist yet.
-- Final art in the direction the owner likes (AD-09, BK-03); until he approves it, simple shapes in that direction.
+- The finished scene and Ada (AD-09, BK-03), until the owner approves them; the mockup's simpler shapes until then.
 - Ambient motion (dust motes, heat shimmer), the door swing on Enter and the walk-out on Leave (D §9): animation art.
 - The customer at the window (D §3, §9): character art.
 - Ada's habits as animation (knocking on a brick, tapping the card; D §2): shown as simple tweens until then.
 - The glass jug and the 12-hollow egg tray as painted art: drawn as plain placeholders (BK-50, BK-51).
-- Recorded sound, the ambient fire and street, and Hearthbake's music (D §10): no sound files.
+- Any recorded sound effect or music not yet made (BK-100, BK-103), and the ambient fire and street (D §10).
 - The secret goal `fewest-scoops` (D §6): the owner's open choice (D §12.8); the curriculum still names `same-edge`. With mixed measures (BK-46) it would mean fewest values.
 - Everything in `specs/equation-building.md` §8 (other operators, templates, the notebook, the textbook layout).
 
@@ -254,7 +256,7 @@ New in v2:
 - BK-43, BK-44: the egg lines, and "another measure".
 - BK-36: Next batch being able to cut the why step short.
 - BK-41: the scooping pace, about half a second as in the mockup.
-- BK-03: the final look (the mockup's, refined, or a generated version of it), and dropping the painted pieces.
+- BK-03: the finished scene and Ada, once redrawn, and dropping the painted pieces.
 - BK-77: where lines show.
 - EQ-05: whether a card dropped on a filled slot replaces what's there.
 - EQ-08: playing by taps alone. EQ-25: names shown on hold.
@@ -263,7 +265,7 @@ New in v2:
 - BK-70: the slate for a mixed board.
 - BK-87: the hint's marks following the last pile used.
 - BK-90, BK-91: a half-built board not stored; v2 reading v1's state.
-- BK-100: every sound, the bakery's own noises above all, and how they are made.
+- BK-100: which sounds, and how many versions of each. BK-103: the music's instruments and character. BK-102: the sound panel.
 - BK-11: the egg card reading 1/12. BK-111: the still arrow.
 - BK-121, BK-122: the slot and jug limits on the board and the rollback of a refused card's slot.
 - BK-140: v1's build readings kept as v2 build choices.
@@ -284,11 +286,11 @@ Still open from v1:
 - The period liberties (D §12.9), fifths (§12.3), two ingredients (§12.4), pool size (§12.11), paths in town (§12.12).
 - Canvas §6: landscape only, the board along the bottom, bars.
 
-v1 build choices that still stand, each marked above: BK-21, BK-23, BK-36, BK-45, BK-50 (pace), BK-51, BK-70 (repeats, same-written sides), BK-73, BK-74, BK-76 (where Next batch sits), BK-78, BK-81, BK-85a, BK-87 (across levels), BK-100, BK-112, BK-91. v1's other build choices and the readings the v1 build took are in §18.
+v1 build choices that still stand, each marked above: BK-21, BK-23, BK-36, BK-45, BK-50 (pace), BK-51, BK-70 (repeats, same-written sides), BK-73, BK-74, BK-76 (where Next batch sits), BK-78, BK-81, BK-85a, BK-87 (across levels), BK-112, BK-91. v1's other build choices and the readings the v1 build took are in §18.
 
 ## 15. Data and storage
 - BK-90: The stall's state is the level, the climb and fall counts, the hint miss count, the ★★ run, the stars, whether level 4 was ever reached, the last visit's calendar day, the slate's lines, whether the player has had the first round ever (BK-25), a first visit (BK-132) and the first `+` (BK-130), which levels' fixed first rounds have been played (BK-27), the last round (BK-23) and the day's pending first-three-rounds check (BK-85a). A half-built board is not stored **(proposal)**. Opening a lesson is not stored: it counts for nothing (TS-33).
-- BK-91: That state, and the sound setting, are stored on the device (ADR 0004) under the platform's naming rule, with a version number. An unreadable or unknown version starts fresh rather than failing, and the unreadable text is first kept under a backup key, so a newer build's state is never silently lost (**build choice**). v2 reads v1's state **(proposal)**: every field v1 stored keeps its value (level, climb, fall and miss counts, ★★ run, stars, level 4 reached, last visit's day, slate, first visit, last round, the pending day check, the sound setting), except the teaching flags, which are dropped. v2's new fields start as not yet had: no fixed round counts as played, so the next round is the fixed round of the player's current level (the story round, BK-25, at level 1); the ghost cards (BK-130) are still due. Export (ADR 0004) waits for M6.
+- BK-91: That state, and the music and sound effects settings (BK-102), are stored on the device (ADR 0004) under the platform's naming rule, with a version number. An unreadable or unknown version starts fresh rather than failing, and the unreadable text is first kept under a backup key, so a newer build's state is never silently lost (**build choice**). v2 reads v1's state **(proposal)**: every field v1 stored keeps its value (level, climb, fall and miss counts, ★★ run, stars, level 4 reached, last visit's day, slate, first visit, last round, the pending day check), except the teaching flags, which are dropped. v1's one sound setting, if off, turns both music and sound effects off. v2's new fields start as not yet had: no fixed round counts as played, so the next round is the fixed round of the player's current level (the story round, BK-25, at level 1); the ghost cards (BK-130) are still due. Export (ADR 0004) waits for M6.
 - BK-92: The harness's Stall screen for the Bakery has builder controls (harness H-25): start at level 1 to 5, and start over (clears the stall's state, after a second tap to confirm). The screen shows the star meter; it shows the challenge level only in the line confirming a builder control just used, never by default (D §6: level names are internal).
 
 ## 16. Tests
@@ -304,7 +306,8 @@ Every rule above with an id has a test that fails if it is broken. At least:
 - The copy check (BK-63) over every string the stall can show, and the lesson check (BK-134) over every round in the pool and every fixed round.
 - Nothing blocks play: on every round, a card can be dropped while the opening line, the hint offer or the ghost is showing; Next batch works from the moment the result line shows.
 - Opening either lesson at any step of a round (building, a card lifted by a tap, mid-bake, why step) and closing it at any of its steps leaves the round, the state and the meter as they were.
-- Each repeated sound (BK-100) has more than one version and never plays the same one twice in a row.
+- Each sound has at least BK-100's number of versions, no more frequent row has fewer than a less frequent one, and no version plays twice in a row where there is more than one.
+- Turning music off or down changes no sound effect, and the reverse; both settings survive closing the game (BK-102). The music repeats with no gap (TS-39).
 - In a browser on the folded and unfolded shapes: a full round from job to Next batch with drags, and with taps only (EQ-07, EQ-08); Leave and Menu mid-round; the piles, the amount and Submit always in view; no bars on any target; a closed equation scrolls only where BK-76 says it does.
 
 ## 17. Acceptance (the owner, on his phone)
@@ -317,7 +320,7 @@ Every rule above with an id has a test that fails if it is broken. At least:
 7. Leave and Menu work from any step.
 8. Using the builder control to start at level 5, a round offers two or three measures and one of them can't make the amount.
 9. **Learn how** opens the picture lesson over the whole screen, **Learn more** at its end opens the deeper one, and closing either goes back to the round just as it was.
-10. The sounds are soft and unhurried, and dropping several cards in a row doesn't repeat the same sound.
+10. The sounds are soft and unhurried, and dropping several cards in a row doesn't repeat the same sound. Music plays quietly underneath, and can be turned off or down without touching the sound effects.
 11. Offline (airplane mode), the installed app plays the Bakery.
 
 ## 18. Superseded (v1, Dec 21): still what the live build runs
