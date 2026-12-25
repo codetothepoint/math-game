@@ -3,10 +3,9 @@
 The first build target (ADR 0006). Everything web-specific lives here and in `web/`; the game, map, stall and harness specs do not depend on it.
 
 ## Stack
-- TypeScript (strict), built with Vite, no UI framework: the harness is a handful of DOM screens (`specs/harness.md`). A stall may add a canvas or SVG for its scene.
+- TypeScript (strict), built with Vite, no UI framework: the harness is a handful of DOM screens (`specs/harness.md`), and the game, each of its places and each stall draw in a shadow root of their own, so that no one's styles reach another's. The drawing code (`.js` in `src/drawing/`, `src/places/` and a stall's `view/`) is plain JavaScript behind a typed `.d.ts`; the rules, the saved game and everything that joins the places are TypeScript.
 - The 3D places (`specs/art-direction.md` AD-10: star chart, world map, town) are drawn with **three.js**, the one runtime library, pinned like the rest. It and each place are separate chunks, loaded when first needed (GF-26), so the intro and the start menu don't wait for a town. Where the browser has no WebGL, or loses it, the game says so in words with Try again.
 - `vite-plugin-pwa` generates the web app manifest and builds the hand-written service worker (`web/sw/sw.ts`, Workbox modules) with the precache list injected.
-- Until W2 is built (`specs/build-plan.md`), the live app has no three.js, start menu, saved game, recorded sound or `mg-music`, and `#/` is the harness's Home: `specs/harness.md` §8.
 - Unit tests: Vitest with happy-dom. Browser tests: Playwright against the production build, on a phone-sized Chromium in portrait and in landscape.
 - Node 22.18 or newer. Exact dependency versions are pinned in `web/package.json` and `web/package-lock.json`.
 
@@ -15,20 +14,29 @@ The first build target (ADR 0006). Everything web-specific lives here and in `we
 web/
   index.html            the page; holds the "could not start" message (H-42)
   src/
-    main.ts             starts the app: registry check, routing, history, service worker
+    main.ts             starts the app: registry check, saved game, routing, history, service worker
     app.ts              name, base path, storage prefix, shipped file types (one place)
     build-info.ts       version, commit, build time (filled in at build time)
     data/worlds.ts      typed access to specs/worlds/generated/worlds.json
     router.ts           addresses <-> screens (H-13, H-14)
-    nav.ts              the back stack: Menu returns to the first entry (H-10, H-12)
-    shell.ts            Menu control, path, heading, a stall's game stage
+    nav.ts              the harness's back stack: Menu returns to the first entry (H-10, H-12)
+    shell.ts            the harness's Menu control, path and heading, or a stall's game
+    game/               the game round its places: game.ts (what opens what), intro.ts, bar.ts (chevron,
+                        menu button, panel), save.ts (the saved game), trail.ts (the back gesture),
+                        stall-frame.ts (a stall played from the harness), game.css
+    places/             star-chart/ (it draws the start menu too), river-valley/, hearthbake/
+    drawing/            what the places share: outlines and shapes, AST-3R, its ship, scope.js (a shadow
+                        root and everything started in it, stopped together)
+    sound/              the one player, its settings, the table of effects, the MP3s, CREDITS.md
+    fonts/              Fredoka and Kalam; their licences and three.js's are in public/licences/
     screens/screens.ts  the screens of specs/harness.md §1 (types.ts: their shape)
     stalls/registry.ts  the stall registry (H-20 to H-22)
-    stalls/bakery/      the Bakery (specs/stalls/w04-bakery.md): logic, scene, tray, sound, art/
+    stalls/types.ts     what passes between a stall and the game (GF-28)
+    stalls/bakery/      the Bakery (specs/stalls/w04-bakery.md): logic/, view/, builder.ts, open.ts
     platform/           service worker registration, running state
     style.css
   sw/sw.ts              the service worker (offline and updates, below)
-  public/icons/         app icons (made by tools/web-icons.py)
+  art/icon.svg          the app icon; scripts/icons.mjs draws public/icons/ from it
   tests/unit/           Vitest
   tests/e2e/            Playwright, plus serve.mjs: a Pages-like server that can switch builds
   scripts/check-dist.mjs  checks a build before it is published
@@ -37,7 +45,8 @@ web/
 
 ## Addresses (H-13)
 - Hash addresses, because GitHub Pages has no rewrite to `index.html` for unknown paths: `#/` the game (GF-01), `#/build` the harness's Home, `#/worlds`, `#/worlds/4`, `#/worlds/4/towns/hearthbake`, `#/worlds/4/towns/hearthbake/stalls/bakery`, `#/worlds/4/towns/hearthbake/stalls/bakery/play` (the stall's game, opened from the harness, H-24), `#/built`, `#/about`.
-- The places inside the game (star chart, world map, town, stall) have no addresses of their own: the saved game says where the player is. While the player is anywhere past the start menu, or has something open on it (the menu, New's question), the game keeps one extra history entry; the back gesture uses it up, the game closes what is open or goes one place out (GF-22, GF-21), and adds the entry again if it is still needed. So back leaves the app only from the start menu with nothing open. A stall opened from the harness keeps the same extra entry while its menu or a lesson is open, so back closes that before it goes to the Stall screen (H-24). A browser may skip entries that were added without a touch in between, so two back gestures in a row are tried early on the owner's phone; if they leave the app, the entry is added at the player's next touch instead, and that limit is written here.
+- The places inside the game (star chart, world map, town, stall) have no addresses of their own: the saved game says where the player is. Each place in from the start menu is one history entry at the same address, and so is anything open over a place (the menu, New's question, a card, a lesson), so a back gesture is a real step the browser gives: the game closes what is open or goes one place out (GF-22, GF-21), and brings the history in line whenever the player moves another way. From the start menu with nothing open there is nothing left to step back through, and back leaves the app. A move further in adds its entries as it starts (a stall's, once its door has closed behind AST-3R), and a step back during any move puts back at once what it used up, so no step back finds the app's edge in the middle of one. That step waits for the move to end, except on New's trip, which it hurries (GF-04). A stall opened from the harness has one such entry while its menu or a lesson is open, so back closes that before it goes to the Stall screen (H-24). A browser may skip entries that were added without a touch in between, so several back gestures in a row are tried early on the owner's phone; if they leave the app, that limit is written here with what was done about it.
+- Those entries also say that a saved game was being played. When the phone has put the page away and brings it back, the game goes straight to where the player was, with no intro and no start menu (GF-02).
 - In the harness, the browser's history is the back stack (H-12): each screen change is one history entry, so Android's back gesture walks back. Each entry records its depth in `history.state`, counted from the entry the harness was opened on, which is depth 0; Menu and the Home crumb go back to depth 0 (and turn that entry into Home if the harness was opened on a deep link) instead of pushing a new entry. Back from there goes to the start menu where the harness was opened from it, and leaves the app where it wasn't (H-12). If the browser has dropped the first entries (it keeps a limited number), the step back lands nowhere; after 6 seconds Menu turns the current entry into Home instead.
 
 ## Hosting and origin
@@ -54,26 +63,25 @@ web/
 
 ## Stalls
 - A stall lives in `src/stalls/<id>/` and is one registry entry. Its pure logic (rounds, results, levels, meter, copy) has no DOM and is unit-tested on its own, so it can be ported line for line.
-- The scene is one `<canvas>` sized to the window in device pixels, drawn as `specs/design/canvas.md` §4 says (CV-13: the visible part of the plate enlarged by whole numbers with nearest neighbour, then smoothly reduced). The tray, controls, captions and anything read aloud are DOM elements over it, placed in CSS pixels (= dp).
-- Art is copied from `specs/design/…/art/` into `src/stalls/<id>/art/` and imported, so it is hashed and precached like any asset (v1: only PNG and SVG ship; W2 adds MP3 and the font files to `SHIPPED_EXTENSIONS`).
-- The three points above about the canvas, the tray and the art describe the Bakery's build v1. Build v2 draws its scene in code, as SVG, with no image files, and puts the equation board in the tray's place (`specs/stalls/w04-bakery.md` BK-03, BK-76); its speech is gone (BK-101).
-- Sound: v1 synthesises its effects with Web Audio and speaks through the browser's `speechSynthesis`. From W2, one player for the whole app plays recorded effects (one MP3 holding every clip, with a table of where each starts) and the chosen tune (one MP3 each, looped without a gap), through Web Audio. Browsers allow no sound before the first touch, so it starts there (TS-39). A sound that can't be loaded is skipped silently and tried again later; nothing waits for sound. Every recording and instrument sample that ships is public domain or CC0, and the credits file beside them says where each came from.
-- Fonts used by the game (Fredoka, and Kalam for the board's writing; both under the Open Font License) are shipped with the app, not fetched from a font service.
+- The Bakery draws its scene in code, as SVG, with no image files, and the equation board and the piles are part of the same drawing (`specs/stalls/w04-bakery.md` BK-03, BK-76). Over it lie transparent buttons, in CSS pixels (= dp), one for each thing that can be tapped, so a keyboard and a screen reader have all of it.
+- Sound: one player for the whole app plays recorded effects (one MP3 holding every clip, with a table of where each starts) and the chosen tune (one MP3 each, looped without a gap), through Web Audio. Browsers allow no sound before the first touch, so it starts there (TS-39). A sound that can't be loaded is skipped silently and tried again later; nothing waits for sound. Every recording and instrument sample that ships is public domain or CC0, and `src/sound/CREDITS.md` says where each came from.
+- Fonts used by the game (Fredoka, and Kalam for the board's writing; both under the Open Font License) are shipped with the app, not fetched from a font service. Only their Latin letters are in the files. `SHIPPED_EXTENSIONS` in `src/app.ts` lists every kind of file a build may hold.
 - Reduce motion: `prefers-reduced-motion: reduce`.
-- The content security policy allows only the app's own files: styles are set through element `style` properties in code, never `style` attributes in markup.
+- A 3D place that draws fewer pictures than it should is stepped in small pieces to catch up, so AST-3R never walks in slow motion, and it draws a little softer until it keeps up.
+- The content security policy allows only the app's own files: styles are set through element `style` properties in code, never `style` attributes in markup, and a shadow root's styles through a constructed stylesheet.
 
 ## Install (H-40)
-The manifest has `id`, `start_url` and `scope` all `/math-game/`, `display: standalone`, no orientation lock (GF-30), a theme and background color, and icons at 192 and 512 pixels plus a 512 maskable icon. From W2 its name is the game's working title (GF-03) and its icons are GF-01's; `id` stays the same, so an installed copy stays the same app, though the phone may keep showing the old name and icon until it is installed again. Chrome on Android offers **Install app** once the page has a manifest like that and a service worker with a fetch handler, served over HTTPS.
+The manifest has `id`, `start_url` and `scope` all `/math-game/`, `display: standalone`, no orientation lock (GF-30), a theme and background color, and icons at 192 and 512 pixels plus a 512 maskable icon. Its name is the game's working title (GF-03) and its icons are GF-01's; `id` stays what it was before the game had them, so an installed copy stays the same app, though the phone may keep showing the old name and icon until it is installed again. Chrome on Android offers **Install app** once the page has a manifest like that and a service worker with a fetch handler, served over HTTPS.
 
 ## Offline and updates (H-41 to H-43)
 Lesson from Jesse James Adventures: a cache-first page made an installed copy come up black after an update. So:
 - The page (every navigation) is **network first**: fetched with `cache: no-cache`, because GitHub Pages sends `max-age=600` and the browser would otherwise reuse a 10-minute-old page. With no network, no answer within 4 seconds, or a server error (5xx), the page is the worker's own precached `index.html`, so an offline start always loads scripts from the same precache. The navigation route is registered before the precache's route, and the precache's directory index is off, so the precache never answers a navigation. (Workbox's built-in strategies drop fetch options for navigations, so the route is hand-written in `web/sw/sw.ts`.)
-- The worker keeps two caches: the precache, named `mg-harness-precache-…`, and `mg-music`.
+- There are two caches: the worker's precache, named `mg-harness-precache-…`, and `mg-music`, which the sound player in the page fills and reads itself, so the worker knows nothing of tunes.
 - Tunes are large (about 1.5 MB each), so they are not in the precache. The one in use is fetched first and kept in `mg-music`, and the others are fetched into it afterwards when the app is idle, so that all five work offline later. Offline, a tune that was never fetched stays silent and nothing else changes. Everything else the game needs, the effects included, is precached.
 - Scripts, styles, fonts, effects and icons are precached; their file names carry a content hash, so a new page never loads an old script.
-- A new service worker takes over as soon as it has installed (`skipWaiting`, `clientsClaim`), and old precaches are removed, as is a tune in `mg-music` whose file name is no longer used. Nothing reloads an open page and nothing announces an update. The app registers the worker itself (`src/platform/service-worker.ts`), not through `vite-plugin-pwa`'s helper, because that helper reloads the page when an update takes over.
+- A new service worker takes over as soon as it has installed (`skipWaiting`, `clientsClaim`), and old precaches are removed. The player removes a tune from `mg-music` once its file name is no longer used. Nothing reloads an open page and nothing announces an update. The app registers the worker itself (`src/platform/service-worker.ts`), not through `vite-plugin-pwa`'s helper, because that helper reloads the page when an update takes over.
 - The app asks for a new version each time it comes back to the front.
-- `index.html` contains a plain message, "Math Game did not start. Close it and open it again.", that the app removes once it has started. It stays hidden (not just transparent) for 8 seconds, so a slow first load does not show it, and a failed start is never a blank screen.
+- `index.html` contains a plain message, "AST-3R did not start. Close it and open it again.", that the app removes once it has started. It stays hidden (not just transparent) for 8 seconds, so a slow first load does not show it, and a failed start is never a blank screen.
 - A content security policy meta tag allows only the app's own files.
 
 ## Deploy

@@ -1,5 +1,5 @@
 import type { WorldsData } from '../data/worlds.ts'
-import type { BuiltStall, StallHost } from '../stalls/registry.ts'
+import type { BuiltStall, StallState } from '../stalls/registry.ts'
 
 export interface Crumb {
   readonly text: string
@@ -12,10 +12,9 @@ export interface Screen {
   /** The path to this screen (H-11). Empty on Home. */
   readonly crumbs: readonly Crumb[]
   readonly body: readonly Node[]
-  /** A stall's game: started once the screen is on the page, stopped when it leaves. It fills
-   *  the whole window (H-24): no bar, path or heading is shown with it. */
-  readonly mount?: (root: HTMLElement, host: StallHost) => () => void
-  /** Where the game's Leave goes (H-24): the stall's Stall screen. */
+  /** A stall's game to start (H-24). It fills the whole window: no bar, path or heading with it. */
+  readonly play?: BuiltStall
+  /** Where the game's chevron goes (H-24): the stall's Stall screen. */
   readonly leaveTo?: string
 }
 
@@ -30,4 +29,6 @@ export interface Context {
   readonly data: WorldsData
   readonly registry: readonly BuiltStall[]
   readonly runtime: RuntimeState
+  /** A stall's state in the saved game, for its builder controls (H-25). */
+  readonly stateOf: (stall: string) => StallState
 }

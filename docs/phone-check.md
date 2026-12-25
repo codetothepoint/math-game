@@ -1,31 +1,38 @@
 # Phone check
 
-What the owner checks on his phone (Android, Chrome) after a change to the web harness. It describes the live app as it is until milestone W2 ships (`specs/harness.md` §8), and is rewritten with it.
+What the owner checks on his phone (Android, Chrome) after a change to the game or the harness behind it. Each list mirrors the acceptance section of the spec it names.
 
 Address: https://codetothepoint.github.io/math-game/
 
-## First time: install
-1. Open the address in Chrome.
-2. Chrome's menu (⋮) › **Install app** (or **Add to home screen** › **Install**). If Chrome shows only "Create shortcut", say so: the install checks failed.
-3. Open **Math Game** from the home screen. It should open with no address bar, on Home.
+## First time, or coming from the first Bakery
+1. Open the address in Chrome. Chrome's menu (⋮) › **Install app** (or **Add to home screen** › **Install**). If Chrome shows only "Create shortcut", say so: the install checks failed.
+2. Open it from the home screen. It opens with no address bar, on the intro and then the start menu.
+3. If an older copy was installed, it becomes the game by itself the next time it is opened online. The phone may keep the old name (Math Game) and icon for a while; installing it again brings the new ones. What was played in the first Bakery is still there: **Resume** opens in Hearthbake, and the Bakery goes on from its level.
 
-## Every change
-1. **Home:** "Math Game", "Build harness", and three buttons: Worlds, Built stalls, About this build.
-2. **Four taps:** Worlds › World 4 › Hearthbake › Bakery. The Bakery shows its job (3/4 cup, 1/8 cup scoop), its decision, and "Not built yet".
-3. **Menu:** the Menu button top left goes straight to Home.
-4. **Back:** from the Bakery, the back gesture goes to Hearthbake, then World 4, one step at a time.
-5. **Numbers:** World 4 says 5 towns · 28 stalls · 9 open on arrival, and lists 4 roads. World 3 says "No map drafted yet" and lists its skills.
-6. **About:** the commit matches the newest change, "Running" says Installed app, "Offline" says Ready to work offline.
-7. **Offline:** airplane mode on, open the app from the home screen, walk to any stall. Airplane mode off.
-8. **Fold:** do steps 1–2 folded and unfolded, upright and sideways. Nothing needs sideways scrolling.
+## The game (`specs/game-flow.md` §8)
+1. **Intro:** the icon plays it, and it lands on New, Resume and Explore. A tap skips it.
+2. **New:** through the stars to Hearthbake's square. With a saved game it asks first, and **Keep my game** changes nothing.
+3. **Into the Bakery:** tap it; AST-3R goes to its door by the ramp, and in. The music is already playing.
+4. **Back out:** the chevron goes to the Bakery's door, the world map, the star chart and the start menu, one at a time. Then the same with the phone's back gesture, several in a row: none of them should close the game before the start menu.
+5. **Resume:** half-write an equation, close the game from the app switcher, open it, press Resume: the same round, with what was written.
+6. **Explore:** all twelve worlds are there, World 4 and its Bakery open, and the rest say "Not built yet". Resume afterwards still has the saved game as it was.
+7. **Menu:** Sound in every place, with five tunes and Off. A change made in the Bakery holds in the town and after closing the game.
+8. **The town:** does it move smoothly, folded and unfolded? It is the heaviest thing in the game.
+9. **Shapes:** folded and unfolded, upright and sideways, and turning the phone in the middle of a round.
+10. **Offline:** airplane mode on, open it from the home screen, Resume into the Bakery. Airplane mode off.
 
-## The Bakery (after a change to it)
-Mirrors `specs/stalls/w04-bakery.md` §17.
-1. **Built:** Home › Built stalls lists the Bakery; its screen has Play and, under Builder, the star meter, Start at level 1–5 and Start over.
-2. **Opens full screen:** Play fills the screen folded and unfolded, sideways; Ada gives a job aloud with a caption that doesn't cover her.
-3. **A round:** tap the sack to fill, tap a filled slot to undo, Into the bowl, the oven result, the jug (or egg tray), the slate on a proper loaf, Next batch.
-4. **Misses:** too few and too many look and sound different, and nothing says "wrong".
-5. **Leaving:** Leave (back to the Bakery's screen) and Menu (Home) work at any step, including mid-bake.
-6. **Level 5:** Builder › Start at level 5, then Play: two or three measures on the tray, and one can't make the amount.
-7. **Upright:** held upright (folded), the game asks to turn the phone sideways.
-8. **Offline:** airplane mode on, the installed app plays the Bakery.
+## The Bakery (`specs/stalls/w04-bakery.md` §17)
+1. **First round:** one line, "Help Ada make up for missing measuring cups"; the board reads `_ + _ = 1/4`, and the 1/8 pile shows how to drop a card in. The first card can be dragged at once.
+2. **A round:** cards turn into writing on the board, one can be pulled back off, Submit, Ada scoops once per value, the oven result, the jug, the slate on a proper loaf, Next batch.
+3. **Misses:** too few and too many look and sound different, and nothing says "wrong".
+4. **Level 2:** harness › Bakery › Builder › Start at level 2, then Play: `_ = amount` spreads open under a `+` card.
+5. **Level 5:** the same way: two or three measures, and one of them can't make the amount.
+6. **Learn how** opens the picture lesson, **Learn more** the deeper one, and closing either goes back to the round as it was.
+7. **Sounds:** dropping several cards in a row doesn't repeat the same sound; the music sits underneath.
+
+## The harness (`specs/harness.md` §7)
+1. **In and out:** start menu › menu button › About › **Build harness**; **Back to the game** returns.
+2. **Four taps:** Worlds › World 4 › Hearthbake › Bakery. **Menu**, top left, goes straight Home, and the back gesture walks back one step at a time.
+3. **Numbers:** World 4 says 5 towns · 28 stalls · 9 open on arrival, and lists 4 roads. World 3 says "No map drafted yet" and lists its skills.
+4. **Play** from the Bakery's screen opens the same game; its chevron comes back to that screen.
+5. **About this build:** the commit matches the newest change, "Running" says Installed app, "Offline" says Ready to work offline.

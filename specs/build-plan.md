@@ -120,7 +120,7 @@ The first stall is the **Bakery** in Hearthbake (owner, Dec 19; `specs/towns-and
 
 **Scope**, in order (placeholder art until the play is proven, per CLAUDE.md):
 - [x] Paper design as a stall spec: `specs/design/world-04/hearthbake/bakery.md` (PR 6), made buildable in `specs/stalls/w04-bakery.md`
-- [ ] Built into the harness registry; the loop plays on the owner's phone. The owner asked for the painted art first (Dec 20), so the build uses the round 1 to 3 art (`bakery-art.md`) with placeholders only where art is missing (`specs/stalls/w04-bakery.md` §13)
+- [x] Built into the harness registry; the loop plays on the owner's phone (Dec 22). The owner asked for the painted art first (Dec 20), so the build uses the round 1 to 3 art (`bakery-art.md`) with placeholders only where art is missing (`specs/stalls/w04-bakery.md` §13)
 - [x] Build v2 on paper (owner's playtest of v1, Dec 22): `specs/equation-building.md` and `specs/stalls/w04-bakery.md` v2 (PR 9 to 11), played as a separate mockup (Dec 24 and 25). It is built into the game in W2
 
 **Gate:** moved to W2: the owner played v1 and asked for v2, so the Bakery he approves is the one W2 puts on the page.
@@ -131,15 +131,16 @@ The owner, Dec 25: the layers "come together starting from opening the game from
 **Specs, in order:** `game-flow.md` → `towns-and-stalls.md` §1.2, §3, §5.1 → `art-direction.md` AD-09 to AD-11 → `equation-building.md` §2 to §7 → `stalls/w04-bakery.md` §0 to §17 → `design/world-04/places.md` and `look.md` §3.1 → `worlds/README.md` → `harness.md` → `platform/web/README.md`.
 
 **Scope:**
-- [ ] Bring over what already exists: the drawing and layout code of the mockups (the Bakery and Hearthbake that the owner has seen, with AST-3R and the townspeople, and the opening being mocked up now) and the recorded effects and five tunes become source in `web/`, typed, tested and reviewed like any other code. Left out: addresses of private pages, and any recording or sample that isn't public domain or CC0. After this, the repository alone is enough to build and change the game (constitution §8, §11)
-- [ ] The opening: icon and app name, intro, start menu, menu panel with Sound and About (GF-01 to GF-07, GF-20 to GF-24)
-- [ ] The saved game: New, Resume, Explore, an unfinished round, Bakery v1's state carried over (GF-04 to GF-13)
-- [ ] Star chart with twelve globes, World 4 the only one to land on; World 4's map with its five towns, Hearthbake the only one to ride to (TS-20 to TS-24, TS-48)
-- [ ] Hearthbake in 3D with AST-3R and the townspeople, ramps, solid edges, outskirts (TS-25, TS-41 to TS-47, AD-10, AD-11). The Bakery's door opens; the other stalls greet and say "Not built yet" (GF-07)
-- [ ] Bakery build v2 in place of v1, from the town, Explore and the harness, without the parts in its §13 (GF-28, H-24)
-- [ ] One sound player for the whole game: recorded effects, five tunes and Off (TS-38 to TS-40, TS-49)
-- [ ] The harness behind the game (`harness.md` v2), everything offline (GF-32)
-- [ ] When it ships, in the same change: remove `w04-bakery.md` §18 and v1's code and art, `harness.md` §8, and the "until W2" and v1 lines in `platform/web/README.md`; bring `docs/phone-check.md` up to date
+- [x] Bring over what already exists: the drawing and layout code of the mockups (the Bakery and Hearthbake that the owner has seen, with AST-3R and the townspeople, and the opening) and the recorded effects and five tunes become source in `web/`, typed, tested and reviewed like any other code. Left out: addresses of private pages, and any recording or sample that isn't public domain or CC0. After this, the repository alone is enough to build and change the game (constitution §8, §11)
+- [x] The opening: icon and app name, intro, start menu, menu panel with Sound and About (GF-01 to GF-07, GF-20 to GF-24)
+- [x] The saved game: New, Resume, Explore, an unfinished round, Bakery v1's state carried over (GF-04 to GF-13)
+- [x] Star chart with twelve globes, World 4 the only one to land on; World 4's map with its five towns, Hearthbake the only one to ride to (TS-20 to TS-24, TS-48)
+- [x] Hearthbake in 3D with AST-3R and the townspeople, ramps, solid edges, outskirts (TS-25, TS-41 to TS-47, AD-10, AD-11). The Bakery's door opens; the other stalls greet and say "Not built yet" (GF-07)
+- [x] Bakery build v2 in place of v1, from the town, Explore and the harness, without the parts in its §13 (GF-28, H-24)
+- [x] One sound player for the whole game: recorded effects, five tunes and Off (TS-38 to TS-40, TS-49)
+- [x] The harness behind the game (`harness.md` v2), everything offline (GF-32)
+- [x] When it ships, in the same change: remove `w04-bakery.md` §18 and v1's code and art, `harness.md` §8, and the "until W2" and v1 lines in `platform/web/README.md`; bring `docs/phone-check.md` up to date
+- [ ] The checks on the owner's phone (the gate below, `docs/phone-check.md`)
 
 **Gate:** CI green, with a browser test of the whole trip out and back, of Resume with a half-built round, and of Explore leaving the saved game alone, folded and unfolded, upright and sideways. Then `specs/game-flow.md` §8, `specs/harness.md` §7 and `specs/stalls/w04-bakery.md` §17 pass on the owner's phone, the town running smoothly there included. Review gate as for every milestone.
 

@@ -124,7 +124,7 @@ Challenge level (proposal): start at 1; move up a level after three proper loave
 Hint as a tool (tier-adventure §3.6): after two misses in a row Ada offers "The glass jug's here if you want it." If taken, for that one round only, the jug shows the recipe's line with the measure's marks before committing. A hinted round still makes a proper loaf. It does not count toward the climb, the fall, ★★ or ★★★, and it does not break a ★★ run; it clears the miss count, so the offer comes back only after two fresh misses (constitution §4, "without hints").
 
 ## 9. Motion beats
-Short, physical and funny. Everything collapses to a simple crossfade under reduced motion.
+Short, physical and funny. Under reduced motion each beat shows its end at once (BK-111).
 
 | Moment | Motion |
 |--------|--------|

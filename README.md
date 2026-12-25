@@ -35,11 +35,11 @@ This project is spec-driven. `specs/` is the source of truth.
 Run everything: `python3 tools/curriculum.py && python3 tools/recipes.py && python3 tools/test_mastery.py && python3 tools/worlds.py && python3 tools/test_worlds.py`
 
 ## Status
-Dec 19, 2026: new direction (ADR 0007). Each grade is a world map of towns (subjects) and stalls (skills, each a small game); roads between towns open as the player becomes proficient. The grey-box Android spike was dropped. The first build target is now an installable web app (ADR 0006): a build harness in `web/` with a menu that walks Worlds › Towns › Stalls, published to GitHub Pages at https://codetothepoint.github.io/math-game/. Dec 19, 2026 (ADR 0008): the four layers and how the player travels at each (star chart, spaceport and rides, walking, the stall's job), a glossary, art direction, and the first stall to build: the Bakery in Hearthbake. Dec 25, 2026 (ADR 0009): the page becomes the game itself, from the home screen icon to the Bakery and back, with the harness behind it. Being built (milestone W2); until it ships, the live page is still the harness with the first Bakery build.
+Dec 19, 2026: new direction (ADR 0007). Each grade is a world map of towns (subjects) and stalls (skills, each a small game); roads between towns open as the player becomes proficient. The grey-box Android spike was dropped. The first build target is now an installable web app (ADR 0006): a build harness in `web/` with a menu that walks Worlds › Towns › Stalls, published to GitHub Pages at https://codetothepoint.github.io/math-game/. Dec 19, 2026 (ADR 0008): the four layers and how the player travels at each (star chart, spaceport and rides, walking, the stall's job), a glossary, art direction, and the first stall to build: the Bakery in Hearthbake. Dec 25, 2026 (ADR 0009): the page is the game itself (milestone W2), from the home screen icon through the start menu, the star chart, World 4's map and Hearthbake to the Bakery and back, with the build harness behind it at `#/build`.
 
 The Kotlin `core` (curriculum, mastery model, generators; M0–M2) and the Android modules stay in the repo and in CI; native Android and iOS come later from the same specs.
 
-## Web harness
+## Web app
 ```
 cd web
 npm ci

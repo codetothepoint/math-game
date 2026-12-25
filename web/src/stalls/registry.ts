@@ -1,27 +1,33 @@
-// The stall registry (specs/harness.md H-20 to H-22): every built stall, keyed by world and stall
-// id. Adding an entry here is the only change needed for a stall to show as Built and get Play.
+// The stall registry (specs/harness.md H-20 to H-22): every built stall, keyed by world and stall id. Adding an entry here
+// is the only change needed for a stall to show as Built, get Play, and open behind its door in the town (GF-28).
 import { findStall, type WorldsData } from '../data/worlds.ts'
 import { bakeryBuilder } from './bakery/builder.ts'
-import { mountBakery } from './bakery/mount.ts'
+import type { StallModule } from './types.ts'
 
-/** What the harness gives a stall's game (H-24). Menu is a link the game draws itself. */
-export interface StallHost {
-  /** Leave: back one step to the stall's Stall screen, or turn this step into it. */
-  leave(): void
+/** A stall's stored state in the saved game, for its builder controls (H-25). */
+export interface StallState {
+  read(): string | null
+  write(state: string): void
+  /** Text this build can't read is kept aside, never lost (BK-91). */
+  setAside(state: string): void
 }
 
 export interface BuiltStall {
   readonly world: number
   readonly stall: string
-  /** Starts the stall's game inside `root`; returns a function that stops it. */
-  readonly mount: (root: HTMLElement, host: StallHost) => () => void
+  /** Its part of the app, fetched when first needed (GF-26). */
+  readonly load: () => Promise<StallModule>
   /** H-25: builder controls for the stall's Stall screen, labelled "Builder". */
-  readonly builder?: () => Node
+  readonly builder?: (state: StallState) => Node
 }
 
-// H-22: the registry started empty in v1; built so far, the Bakery (specs/stalls/w04-bakery.md).
 export const BUILT_STALLS: readonly BuiltStall[] = [
-  { world: 4, stall: 'bakery', mount: mountBakery, builder: bakeryBuilder },
+  {
+    world: 4,
+    stall: 'bakery',
+    load: () => import('./bakery/open.ts'),
+    builder: bakeryBuilder,
+  },
 ]
 
 export function isBuilt(registry: readonly BuiltStall[], world: number, stall: string): boolean {

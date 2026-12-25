@@ -1,6 +1,7 @@
-// Keeps the browser history a true back stack (specs/harness.md H-10, H-12): every screen change
-// is one entry, and Menu goes *back* to the first entry rather than adding one, so Back from Home
-// leaves the app. Each entry remembers its depth in history.state; the first entry has depth 0.
+// Keeps the browser history a true back stack in the build harness (specs/harness.md H-10, H-12):
+// every screen change is one entry, and Menu goes *back* to the first entry rather than adding one,
+// so Back from Home goes to the game it was opened from, or leaves the app. Each entry remembers
+// its depth in history.state; the entry the harness was opened on has depth 0.
 //
 // While Menu is on its way home, a flag is kept in sessionStorage (mg-heading-home), because the
 // steps back can cross a reload into a new document, which would otherwise forget where it was
@@ -12,6 +13,9 @@ const FROM = 'mgFrom'
 const HEADING_HOME = 'mg-heading-home'
 // Longer than the service worker's 4-second page timeout, since a step back can load a page.
 const LANDING_TIMEOUT_MS = 6000
+const HOME = '#/build'
+/** The game's own address, in every form a browser gives it. */
+export const isGame = (hash: string): boolean => ['', '#', '#/'].includes(hash)
 
 type State = Readonly<Record<string, unknown>> | null
 
@@ -36,6 +40,8 @@ export interface Nav {
    * screen), otherwise turn this entry into `target`, keeping its depth.
    */
   leave(target: string): void
+  /** Home's Back to the game: a step back where the harness was opened from it, else in its place. */
+  toGame(): void
 }
 
 export function createNav(win: Window): Nav {
@@ -88,11 +94,11 @@ export function createNav(win: Window): Nav {
     )
   }
 
-  const isHome = (): boolean => ['', '#', '#/'].includes(win.location.hash)
+  const isHome = (): boolean => win.location.hash === HOME
 
   const replaceWithHome = (): void => {
     setHeadingHome(true)
-    win.location.replace('#/')
+    win.location.replace(HOME)
   }
 
   // A new document: a first visit, a reload, or a step back across a reload.
@@ -125,6 +131,8 @@ export function createNav(win: Window): Nav {
         // and it cancels a Menu step that never landed.
         if (headingHome) setHeadingHome(false)
         if (sameHash) record(depth, from)
+        else if (isGame(previous))
+          record(0, previous) // the harness, opened from the game
         else record(depth + 1, previous)
       }
       if (!headingHome) return true
@@ -163,6 +171,10 @@ export function createNav(win: Window): Nav {
       if (win.location.hash === target) return
       replacingWith = target
       win.location.replace(target)
+    },
+    toGame() {
+      if (depth === 0 && from !== undefined && isGame(from)) history.go(-1)
+      else win.location.replace('#/')
     },
   }
 }

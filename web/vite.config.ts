@@ -46,7 +46,10 @@ export default defineConfig({
     {
       name: 'mg-index-html',
       transformIndexHtml: (html) =>
-        html.replaceAll('%APP_NAME%', APP.name).replaceAll('%APP_THEME%', APP.themeColor),
+        html
+          .replaceAll('%APP_NAME%', APP.name)
+          .replaceAll('%APP_THEME%', APP.themeColor)
+          .replaceAll('%APP_DESCRIPTION%', APP.description),
     },
     {
       name: 'mg-content-security-policy',
@@ -71,12 +74,14 @@ export default defineConfig({
       includeManifestIcons: false,
       injectManifest: {
         globPatterns: [`**/*.{${SHIPPED_EXTENSIONS.join(',')}}`],
+        // The tunes are large: the player keeps them in a cache of their own (src/sound/player.ts).
+        globIgnores: ['**/tune-*.mp3'],
       },
       manifest: {
         id: BASE_PATH,
         name: APP.name,
         short_name: APP.shortName,
-        description: `${APP.name}: build harness`,
+        description: APP.description,
         start_url: BASE_PATH,
         scope: BASE_PATH,
         display: 'standalone',
@@ -101,6 +106,10 @@ export default defineConfig({
     emptyOutDir: true,
     sourcemap: false,
     assetsInlineLimit: 0,
+    chunkSizeWarningLimit: 700, // three.js, in a file of its own that only the 3D places ask for
+    rolldownOptions: {
+      output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules.three/ }] } },
+    },
   },
   test: {
     environment: 'happy-dom',

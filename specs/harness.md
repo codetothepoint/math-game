@@ -1,6 +1,6 @@
 # Build Harness
 
-Status: **v2** — Dec 25, 2026 (v1 Dec 19; v1.1, Dec 21, added H-24, H-25 and the first built stall). The builder's way to every world, town and stall while they are being made. v2 moves it behind the game: the app now opens the game itself (`specs/game-flow.md`), and the harness has its own address and a button in the start menu's About section. Until that is built (`specs/build-plan.md` W2), the live app still runs v1.1; §8 says what differs. Platform-neutral; the web specifics are in `specs/platform/web/README.md`.
+Status: **v2** — Dec 25, 2026 (v1 Dec 19; v1.1, Dec 21, added H-24, H-25 and the first built stall). The builder's way to every world, town and stall while they are being made. v2 moves it behind the game: the app now opens the game itself (`specs/game-flow.md`), and the harness has its own address and a button in the start menu's About section. Platform-neutral; the web specifics are in `specs/platform/web/README.md`.
 
 The harness is a builder's tool, not part of the game: a player never needs it. Its screens show everything, open or not, built or not. §5 (install, offline, updates) and H-31 and H-34 hold for the whole app, the game included.
 
@@ -58,9 +58,3 @@ The game's own acceptance is `specs/game-flow.md` §8. For the harness:
 5. Built stalls lists the Bakery under World 4. Play opens it, and its chevron comes back to its Stall screen.
 6. With the phone in airplane mode, the installed app opens and every screen above still works.
 7. After a new version is published, opening the app online shows it (About shows the new commit), with no blank screen.
-
-## 8. Until W2 is built
-§7 applies from W2 on. The live app runs v1.1, which differs in these ways (this section goes when W2 ships); `docs/phone-check.md` is still the check for it:
-- The app opens on Home (H-01) with three entries; there is no intro, start menu or game to go back to. From the home-screen icon it opens on Home, and Back from Home leaves the app.
-- The Bakery is build v1 (`specs/stalls/w04-bakery.md` §18). In its top-left corner it has the harness's Menu control, which goes to Home, and a **Leave** control, which goes back one step to its Stall screen (opened from its own address with nothing before it, Leave turns the current step into the Stall screen). It has no chevron.
-- The Bakery stores its own state (v1 BK-90, BK-91), not a saved game.

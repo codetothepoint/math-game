@@ -1,4 +1,4 @@
-// specs/harness.md H-10, H-12: the back stack. A small model of session history, as the HTML
+// specs/harness.md H-01, H-10, H-12: the harness's back stack. A small model of session history, as the HTML
 // standard describes it: popstate fires on fragment navigations and traversals, hashchange after
 // it (queued); history.go() is queued and its target computed when it runs. Run with and without
 // popstate on fragment navigations, since browsers have differed there. A cap on entries models
@@ -116,6 +116,10 @@ function browser(before: string[], start: string, firePop: boolean, cap = Infini
       nav.leave(target)
       flush()
     },
+    toGame() {
+      nav.toGame()
+      flush()
+    },
     wait(ms: number) {
       vi.advanceTimersByTime(ms)
       flush()
@@ -132,79 +136,79 @@ function browser(before: string[], start: string, firePop: boolean, cap = Infini
 
 describe.each([true, false])('back stack (popstate on fragment navigation: %s)', (firePop) => {
   it('Menu returns to the first entry, Home', () => {
-    const b = browser(['other-site'], '#/', firePop)
+    const b = browser(['other-site'], '#/build', firePop)
     b.click('#/worlds')
     b.click('#/worlds/4')
     b.click('#/worlds/4/towns/h')
     b.menu()
-    expect([b.position(), b.hash()]).toEqual([0, '#/'])
+    expect([b.position(), b.hash()]).toEqual([0, '#/build'])
   })
 
   it('Menu after Back and a new link still returns to the first entry', () => {
-    const b = browser(['other-site'], '#/', firePop)
+    const b = browser(['other-site'], '#/build', firePop)
     b.click('#/worlds')
     b.click('#/worlds/4')
     b.back()
     b.click('#/about')
     b.menu()
-    expect([b.position(), b.hash()]).toEqual([0, '#/'])
+    expect([b.position(), b.hash()]).toEqual([0, '#/build'])
   })
 
   it('opened on a deep link, Menu turns the first entry into Home', () => {
     const b = browser([], '#/worlds/4/towns/c', firePop)
     b.click('#/worlds/4/towns/c/stalls/s')
     b.menu()
-    expect([b.position(), b.hash()]).toEqual([0, '#/'])
-    expect(b.renders.at(-1)).toBe('#/')
+    expect([b.position(), b.hash()]).toEqual([0, '#/build'])
+    expect(b.renders.at(-1)).toBe('#/build')
     const c = browser([], '#/worlds/4', firePop)
     c.menu()
-    expect([c.position(), c.hash()]).toEqual([0, '#/'])
+    expect([c.position(), c.hash()]).toEqual([0, '#/build'])
   })
 
   it('a double tap on Menu does not go past Home', () => {
-    const b = browser(['a', 'b', 'c'], '#/', firePop)
+    const b = browser(['a', 'b', 'c'], '#/build', firePop)
     b.click('#/worlds')
     b.click('#/worlds/4')
     b.click('#/worlds/4/towns/h')
     b.menu(2)
-    expect([b.position(), b.hash()]).toEqual([0, '#/'])
+    expect([b.position(), b.hash()]).toEqual([0, '#/build'])
   })
 
   it('a link to the current address does not deepen the stack', () => {
     if (!firePop) return // without popstate such a replace is invisible; all current browsers fire it
-    const b = browser([], '#/', firePop)
+    const b = browser([], '#/build', firePop)
     b.click('#/worlds')
     b.click('#/worlds')
     b.click('#/worlds/4')
     b.back()
     b.menu()
-    expect([b.position(), b.hash()]).toEqual([0, '#/'])
+    expect([b.position(), b.hash()]).toEqual([0, '#/build'])
   })
 
   it('a link to the current address keeps Menu working', () => {
     if (!firePop) return
-    const b = browser([], '#/', firePop)
+    const b = browser([], '#/build', firePop)
     b.click('#/worlds')
     b.click('#/worlds/4')
     b.click('#/worlds/4')
     b.menu()
-    expect([b.position(), b.hash()]).toEqual([0, '#/'])
+    expect([b.position(), b.hash()]).toEqual([0, '#/build'])
     b.click('#/about')
     expect([b.position(), b.hash()]).toEqual([1, '#/about'])
   })
 
   it('when the first entries were dropped, Menu still ends on Home (here)', () => {
-    const b = browser(['other-site'], '#/', firePop, 50)
+    const b = browser(['other-site'], '#/build', firePop, 50)
     for (let i = 0; i < 60; i += 1) b.click(`#/worlds/${String((i % 12) + 1)}`)
     b.menu()
     b.wait(6000)
-    expect(b.hash()).toBe('#/')
+    expect(b.hash()).toBe('#/build')
     b.click('#/about')
     expect(b.hash()).toBe('#/about')
   })
 
   it('a link tapped while a Menu step that went nowhere is pending is a normal step', () => {
-    const b = browser([], '#/', firePop, 3)
+    const b = browser([], '#/build', firePop, 3)
     b.click('#/worlds')
     b.click('#/worlds/4')
     b.click('#/worlds/4/towns/h') // the first entry (Home) is dropped
@@ -216,14 +220,14 @@ describe.each([true, false])('back stack (popstate on fragment navigation: %s)',
   })
 
   it('H-24: Leave from a game goes one step back to its Stall screen', () => {
-    const b = browser([], '#/', firePop)
+    const b = browser([], '#/build', firePop)
     b.click('#/worlds')
     b.click('#/worlds/4/towns/h/stalls/s')
     b.click('#/worlds/4/towns/h/stalls/s/play')
     b.leave('#/worlds/4/towns/h/stalls/s')
     expect([b.position(), b.hash()]).toEqual([2, '#/worlds/4/towns/h/stalls/s'])
     b.menu()
-    expect([b.position(), b.hash()]).toEqual([0, '#/'])
+    expect([b.position(), b.hash()]).toEqual([0, '#/build'])
   })
 
   it('H-24: Leave from a game opened on its own address turns the step into the Stall screen', () => {
@@ -235,20 +239,20 @@ describe.each([true, false])('back stack (popstate on fragment navigation: %s)',
     b.click('#/worlds')
     expect(b.position()).toBe(1)
     b.menu()
-    expect([b.position(), b.hash()]).toEqual([0, '#/'])
+    expect([b.position(), b.hash()]).toEqual([0, '#/build'])
   })
 
   it('H-24: Leave when the step before is not the Stall screen replaces this step', () => {
-    const b = browser([], '#/', firePop)
+    const b = browser([], '#/build', firePop)
     b.click('#/worlds/4/towns/h/stalls/s/play')
     b.leave('#/worlds/4/towns/h/stalls/s')
     expect([b.position(), b.hash()]).toEqual([1, '#/worlds/4/towns/h/stalls/s'])
     b.back()
-    expect([b.position(), b.hash()]).toEqual([0, '#/'])
+    expect([b.position(), b.hash()]).toEqual([0, '#/build'])
   })
 
   it('H-24: Leave after a reload of the game still steps back', () => {
-    const b = browser([], '#/', firePop)
+    const b = browser([], '#/build', firePop)
     b.click('#/worlds/4/towns/h/stalls/s')
     b.click('#/worlds/4/towns/h/stalls/s/play')
     b.reload()
@@ -256,9 +260,41 @@ describe.each([true, false])('back stack (popstate on fragment navigation: %s)',
     expect([b.position(), b.hash()]).toEqual([1, '#/worlds/4/towns/h/stalls/s'])
   })
 
-  it('Menu on Home does nothing', () => {
-    const b = browser([], '#/', firePop)
+  it('H-01, H-12: opened from the start menu, Menu goes to Home and Back from Home to the game', () => {
+    const b = browser(['other-site'], '#/', firePop)
+    b.click('#/build')
+    b.click('#/worlds')
+    b.click('#/worlds/4')
     b.menu()
+    expect([b.position(), b.hash()]).toEqual([1, '#/build'])
+    b.back()
     expect([b.position(), b.hash()]).toEqual([0, '#/'])
+  })
+
+  it('H-01: Back to the game steps back where the harness was opened from it', () => {
+    const b = browser(['other-site'], '#/', firePop)
+    b.click('#/build')
+    b.click('#/about')
+    b.menu()
+    b.toGame()
+    expect([b.position(), b.hash()]).toEqual([0, '#/'])
+    // and again, for a second visit
+    b.click('#/build')
+    b.reload()
+    b.toGame()
+    expect([b.position(), b.hash()]).toEqual([0, '#/'])
+  })
+
+  it('H-01: Back to the game takes the place of Home where the harness was opened on its own', () => {
+    const b = browser(['other-site'], '#/worlds/4', firePop)
+    b.menu()
+    b.toGame()
+    expect([b.position(), b.hash()]).toEqual([0, '#/'])
+  })
+
+  it('Menu on Home does nothing', () => {
+    const b = browser([], '#/build', firePop)
+    b.menu()
+    expect([b.position(), b.hash()]).toEqual([0, '#/build'])
   })
 })
