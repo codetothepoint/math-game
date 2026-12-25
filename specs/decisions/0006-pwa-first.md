@@ -1,6 +1,6 @@
 # ADR 0006: A web PWA is the first build target
 
-Status: **accepted** — 2026-12-19. Supersedes the "native Android is the build target for now" line of ADR 0001; everything else in ADR 0001 stands.
+Status: **accepted** — 2026-12-19. Supersedes the "native Android is the build target for now" line of ADR 0001; everything else in ADR 0001 stands. Since ADR 0009 (2026-12-25) the page opens the game, with the harness behind it.
 
 ## Context
 The owner asked (Dec 19, 2026) for "a harness similar to the Jesse James game ... a simple menu we can use to navigate as we build ... a simple PWA that can be installed from Chrome. Let's capture specs along the way so we can easily convert to Android or iOS later."

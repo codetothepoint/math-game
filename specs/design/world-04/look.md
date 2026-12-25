@@ -1,6 +1,6 @@
 # World 4 and Hearthbake — the look (paper design)
 
-> **Under review in part (Dec 24, 2026).** The owner likes a clean, bright cartoon look for the Bakery (`specs/art-direction.md` AD-09); whether the rest of Hearthbake and World 4 follow it is open there. Until then this file's place, era, palette and motifs stand as the proposal they were. §4's "numbers the player must read are always in the game's numeral face" has one exception, the writing on the equation board (`specs/equation-building.md` EQ-27).
+> **Under review in part (Dec 24 and 25, 2026).** The owner likes a clean, bright cartoon look for the Bakery, and for Hearthbake outdoors as a 3D town (`specs/art-direction.md` AD-09, AD-10); whether the rest of World 4 follows it is open there. How a town is laid out is `specs/towns-and-stalls.md` TS-43 to TS-47. The music lines here (§1's "music theme", §2's and §3's **Music**) are replaced by five tunes the player picks from, which play everywhere (TS-49). Until then this file's place, era, palette and motifs stand as the proposal they were. §4's "numbers the player must read are always in the game's numeral face" has one exception, the writing on the equation board (`specs/equation-building.md` EQ-27).
 
 Status: **proposal** — Dec 20, 2026. Colours, motifs, light and sound for World 4 and its first town, Hearthbake, drawn up before any art is generated. Follows the owner's art rules (`specs/art-direction.md` AD-01 to AD-08): every world and town unique, common themes inside each, no single game-wide genre, no magic. Nothing here is decided until the owner says so; open choices are in §7. Sketch: `sketches/palette-board.svg`, `sketches/hearthbake-street.svg`.
 
@@ -73,6 +73,22 @@ Checked pair: flour chalk on slate 10.5.
 - **Sound:** a shop bell on every door, each a different pitch; market chatter; pigeons; iron oven doors; a bread cart on cobbles.
 - **Heat and smell:** shown as heat shimmer over ovens and curls of steam, never as glowing particles.
 - **Music:** the valley theme on parlour piano and concertina, a little quicker than elsewhere.
+
+### 3.1 Who is in Hearthbake (proposal, as in the sample town, Dec 25)
+Named as TS-42 says, cast as AD-08 says. Only the Bakery's keeper is the owner's (`hearthbake/bakery.md` §2).
+
+| Where | Name | Named after | Notes |
+|-------|------|-------------|-------|
+| Bakery | Ada | Ada Lovelace, mathematician | Takes bread round to the other stalls |
+| Pizza Counter | Hypatia | Hypatia of Alexandria, mathematician and astronomer | |
+| Fabric Shop | Ramanujan | Srinivasa Ramanujan, mathematician | Uses a wheelchair |
+| Juice Stand | Zhenyi | Wang Zhenyi, astronomer and mathematician | |
+| Produce Scale | Emmy | Emmy Noether, mathematician | |
+| Out and about | Benjamin | Benjamin Banneker, astronomer and surveyor | Pushes a flour cart |
+| | Isambard | Isambard Kingdom Brunel, engineer | Pushes a pram |
+| | Mae | Mae Jemison, engineer and astronaut. She is living, so by TS-42's proposal this name would change | A child |
+| | Katherine | Katherine Johnson, mathematician | Uses a wheelchair |
+| | Omar | Omar Khayyam, mathematician and astronomer | Walks with a cane |
 
 ## 4. The other World 4 towns (a first pass, so the world stays consistent)
 Each takes the world's 12 colours and adds 4 of its own, chosen when that town is designed.

@@ -1,6 +1,6 @@
 # Glossary
 
-Status: **v1** — Dec 19, 2026; the equation board terms added Dec 22; lessons, and the written equation, Dec 24. One canonical word for each part of the game, for specs, data and code (ADR 0008). The owner asked for a synonym list for the layers of the game; this is it.
+Status: **v1** — Dec 19, 2026; the equation board terms added Dec 22; lessons, and the written equation, Dec 24; the player, the way in and the top bar, Dec 25. One canonical word for each part of the game, for specs, data and code (ADR 0008). The owner asked for a synonym list for the layers of the game; this is it.
 
 ## How to use it
 - Specs, data files and code use the **canonical term** only. If two words could name the same thing, the one in the first column wins.
@@ -32,6 +32,21 @@ Status: **v1** — Dec 19, 2026; the equation board terms added Dec 22; lessons,
 | **Outskirts** | The edge of a town, where its roads leave | edge of town, town gate | |
 | **Walk** | Moving between stalls inside a town | stroll | |
 
+## The player and the way in
+From `specs/game-flow.md` and `specs/towns-and-stalls.md` §1.2 (Dec 25, 2026).
+
+| Canonical term | What it is | Synonyms | Avoid |
+|----------------|-----------|----------|-------|
+| **AST-3R** | The player's character, a robot, said "Aster" (TS-41). "The player" still means the person playing | Aster | "avatar", "hero"; "he" or "she" |
+| **Townspeople** | Everyone in a town who isn't a keeper (TS-42, TS-47) | people, folk | "NPC" |
+| **Intro** | The brief animation when the game is opened (GF-02) | | "splash screen" |
+| **Start menu** | The screen after the intro: New, Resume, Explore (GF-03) | title screen | "menu" on its own; "Home" (a harness screen) |
+| **Menu** | The panel behind the hamburger button, in sections, for controlling the game (GF-23). In `specs/harness.md`, the harness's own **Menu control** is a different thing | settings | |
+| **Top bar** | The chevron, Learn how (in a stall) and the menu button (GF-20) | | |
+| **Chevron** | The back button at the top left: one place out (GF-21) | back | "Leave", "exit" |
+| **Saved game** | What New starts and Resume goes back to (GF-09) | my game | "profile" (that is one player's, later) |
+| **Explore** | Visiting anything built from the star chart, with nothing saved (GF-06) | | |
+
 ## Inside a stall
 
 | Canonical term | What it is | Synonyms | Avoid |
@@ -46,7 +61,7 @@ Status: **v1** — Dec 19, 2026; the equation board terms added Dec 22; lessons,
 | **Opening line** | The one short line a round may open with. Never blocks play; fades when the player starts (TS-31) | | "instructions" |
 | **Lesson** | A stall's optional picture explanation of its math, a panel over the screen, opened with **Learn how** (TS-33) | | "tutorial", "help"; a stall or a round is never a lesson |
 | **Learn more** | The button at the end of a lesson, and the deeper lesson it opens: proper words and other ways of writing (TS-36) | | |
-| **Sound effect** / **Music** | The two kinds of sound, each with its own control (TS-40). The sounds of the place count as sound effects | | "score" for music |
+| **Sound effect** / **Music** | The two kinds of sound, each with its own controls (TS-40). A **tune** is one of the pieces of music the player can pick (TS-49). The sounds of the place count as sound effects | | "score" for music |
 | **Result** | What the player's decision does in the world (the bread rises or falls flat) | outcome | "score", "wrong" |
 | **Challenge level** | How hard the stall's current rounds are. Rises over time (`specs/towns-and-stalls.md` TS-12) | | "band" (older specs), "difficulty" in player copy |
 

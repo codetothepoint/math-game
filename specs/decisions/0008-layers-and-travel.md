@@ -1,6 +1,6 @@
 # ADR 0008: Four layers with their own travel, art direction, and the first stall
 
-Status: **accepted** — 2026-12-19. Builds on ADR 0007.
+Status: **accepted** — 2026-12-19. Builds on ADR 0007. **Amended by ADR 0009** (2026-12-25): the game's own opening replaces the harness as the way in.
 
 ## Context
 After the town-and-stall structure (ADR 0007) and the harness (ADR 0006), the owner set out on Dec 19–20, 2026 how the player moves through the game and how it should look:
