@@ -159,7 +159,7 @@ Every line is printed text. Nothing is spoken **(owner, Dec 22)**.
 
   Fractions in the words are stacked, as on the board. The controls are **Next**, **Back**, a close button, and **Play** on the last step, which closes the lesson, with **Learn more** beside it; a sideways swipe turns the step too.
 - BK-134: **The lessons' numbers** (TS-35). The first lesson adds in sixths and the deeper one in fifths, and neither is ever on a bench, so no step works a round. Bench sizes are only shown for what they mean: the 1/2 and 1/3 cups in step 2, the 1/2 in step 4, and the 1/4 the deeper lesson's last step names. Such a drawing shows that 2 halves or 4 quarters fill a cup, which on a whole-cup round (1 cup, 8/8) is close to the answer; that is accepted because it is what the bottom number means, and the player chose to look it up **(proposal)**. The check: no equation, count or drawing in either lesson adds bench measures together to make a round's amount.
-- BK-135: **Learn more** (TS-36) opens the deeper lesson from the last step of the first, in the same panel, with the same controls; **Back** on its first step returns to the first lesson. **(owner, Dec 24: it "could cover the terminology like "numerator" and "denominator" and "quotient". Maybe something about, "sometimes it's written like ..." that shows alternate notation")** Its steps, with "sum" and "common denominator" added because adding is what the stall does **(owner, Dec 24, after playing it: "I find it well organized and thoughtful.")**:
+- BK-135: **Learn more** (TS-36) opens the deeper lesson from the last step of the first, in the same panel, with the same controls; **Back** on its first step returns to the first lesson. **(owner, Dec 24: it "could cover the terminology like "numerator" and "denominator" and "quotient". Maybe something about, "sometimes it's written like ..." that shows alternate notation")** Its steps, with "sum" and "common denominator" added because adding is what the stall does **(played, Dec 24: "I find it well organized and thoughtful.")**:
 
 | Step | Heading | Drawn | Words |
 |------|---------|-------|-------|
@@ -214,7 +214,7 @@ Every line is printed text. Nothing is spoken **(owner, Dec 22)**.
 - BK-112: The time-lapse in the oven mouth is the dough sprite growing, spreading or staying, then the result sprite (**build choice**; no in-between art).
 
 ## 12. Sound
-- BK-100: **Sound effects** follow TS-38. They are made from real recordings, starting with Retro Diffusion's sound library **(owner, Dec 24)**; until one is made, a short synthesised placeholder stands in, under the same rule. The moments, the sounds and the number of versions **(proposal)**:
+- BK-100: **Sound effects** follow TS-38. They are all redone "using examples from Retro Diffusion" **(owner, Dec 24)**, from its library of real recordings **(proposal)**; until one is made, a short synthesised placeholder stands in, under the same rule. The moments, the sounds and the number of versions **(proposal)**:
 
 | How often | Moment | Sound | Versions, at least |
 |-----------|--------|-------|----|
@@ -229,10 +229,10 @@ Every line is printed text. Nothing is spoken **(owner, Dec 22)**.
 | Less than once a round | Each result | proper: crackle; a bit flat: a soft slump; pancake: pfff; a bit tight: a short crack; brick: a thunk and two knocks | 2 |
 | | A star; Leave | the star chime; the shop bell | 1 |
 
-  In the mockup the owner found the interface sounds (cards, buttons) "aren't bad" and the bakery's own noises "awful" (Dec 24), so those come first.
+  In the mockup the owner found the interface sounds (cards, buttons) "aren't bad" and the bakery's own noises "awful" (Dec 24), so those need the most care. Where scoops come faster than about two a second (BK-41, long equations), each one plays a single short soft dig, and the full dig and pour are kept for the slower pace **(proposal)**.
 - BK-103: **Music** follows TS-39 and the town's theme (D §10, `look.md` §3): a small group of soft acoustic instruments of the period, led by parlour piano or concertina, with no tune that nags and nothing that competes with counting **(proposal)**.
 - BK-101: Nothing is spoken **(owner, Dec 22)**. (v1's speech rule is in §18.)
-- BK-102: **The sound control** (TS-40) opens a small panel with two rows, Music and Sound effects, each with a switch and a volume; a tap anywhere else closes it. It covers neither the board nor Ada, and the round stays live behind it **(proposal)**. Both settings are remembered (BK-91).
+- BK-102: **The sound control** (TS-40) opens a small panel with two rows, Music and Sound effects, each with a switch and a volume; a tap or drag anywhere else closes it and also does what it would have done, so the round stays live. It may cover the scene and any line showing, never the board, Submit or the top-left controls **(proposal)**.
 
 ## 13. Not in this build
 Each needs art, sound or a decision that does not exist yet.
@@ -240,7 +240,7 @@ Each needs art, sound or a decision that does not exist yet.
 - Ambient motion (dust motes, heat shimmer), the door swing on Enter and the walk-out on Leave (D §9): animation art.
 - The customer at the window (D §3, §9): character art.
 - Ada's habits as animation (knocking on a brick, tapping the card; D §2): shown as simple tweens until then.
-- The glass jug and the 12-hollow egg tray as painted art: drawn as plain placeholders (BK-50, BK-51).
+- The glass jug and the 12-hollow egg tray in the finished look: plain shapes until then (BK-50, BK-51).
 - Any recorded sound effect or music not yet made (BK-100, BK-103), and the ambient fire and street (D §10).
 - The secret goal `fewest-scoops` (D §6): the owner's open choice (D §12.8); the curriculum still names `same-edge`. With mixed measures (BK-46) it would mean fewest values.
 - Everything in `specs/equation-building.md` §8 (other operators, templates, the notebook, the textbook layout).
@@ -290,7 +290,7 @@ v1 build choices that still stand, each marked above: BK-21, BK-23, BK-36, BK-45
 
 ## 15. Data and storage
 - BK-90: The stall's state is the level, the climb and fall counts, the hint miss count, the ★★ run, the stars, whether level 4 was ever reached, the last visit's calendar day, the slate's lines, whether the player has had the first round ever (BK-25), a first visit (BK-132) and the first `+` (BK-130), which levels' fixed first rounds have been played (BK-27), the last round (BK-23) and the day's pending first-three-rounds check (BK-85a). A half-built board is not stored **(proposal)**. Opening a lesson is not stored: it counts for nothing (TS-33).
-- BK-91: That state, and the music and sound effects settings (BK-102), are stored on the device (ADR 0004) under the platform's naming rule, with a version number. An unreadable or unknown version starts fresh rather than failing, and the unreadable text is first kept under a backup key, so a newer build's state is never silently lost (**build choice**). v2 reads v1's state **(proposal)**: every field v1 stored keeps its value (level, climb, fall and miss counts, ★★ run, stars, level 4 reached, last visit's day, slate, first visit, last round, the pending day check), except the teaching flags, which are dropped. v1's one sound setting, if off, turns both music and sound effects off. v2's new fields start as not yet had: no fixed round counts as played, so the next round is the fixed round of the player's current level (the story round, BK-25, at level 1); the ghost cards (BK-130) are still due. Export (ADR 0004) waits for M6.
+- BK-91: That state is stored on the device (ADR 0004) under the platform's naming rule, with a version number. An unreadable or unknown version starts fresh rather than failing, and the unreadable text is first kept under a backup key, so a newer build's state is never silently lost (**build choice**). v2 reads v1's state **(proposal)**: every field v1 stored keeps its value (level, climb, fall and miss counts, ★★ run, stars, level 4 reached, last visit's day, slate, first visit, last round, the pending day check), except the teaching flags, which are dropped. v1's one sound setting, if off, turns both music and sound effects off in the game's setting (TS-40). v2's new fields start as not yet had: no fixed round counts as played, so the next round is the fixed round of the player's current level (the story round, BK-25, at level 1); the ghost cards (BK-130) are still due. Export (ADR 0004) waits for M6.
 - BK-92: The harness's Stall screen for the Bakery has builder controls (harness H-25): start at level 1 to 5, and start over (clears the stall's state, after a second tap to confirm). The screen shows the star meter; it shows the challenge level only in the line confirming a builder control just used, never by default (D §6: level names are internal).
 
 ## 16. Tests
@@ -307,7 +307,7 @@ Every rule above with an id has a test that fails if it is broken. At least:
 - Nothing blocks play: on every round, a card can be dropped while the opening line, the hint offer or the ghost is showing; Next batch works from the moment the result line shows.
 - Opening either lesson at any step of a round (building, a card lifted by a tap, mid-bake, why step) and closing it at any of its steps leaves the round, the state and the meter as they were.
 - Each sound has at least BK-100's number of versions, no more frequent row has fewer than a less frequent one, and no version plays twice in a row where there is more than one.
-- Turning music off or down changes no sound effect, and the reverse; both settings survive closing the game (BK-102). The music repeats with no gap (TS-39).
+- Turning music off or down changes no sound effect, and the reverse; both settings survive closing the game and starting the stall over (TS-40). With the sound panel open, a drag from a pile works and closes the panel (BK-102). The music repeats with no gap (TS-39).
 - In a browser on the folded and unfolded shapes: a full round from job to Next batch with drags, and with taps only (EQ-07, EQ-08); Leave and Menu mid-round; the piles, the amount and Submit always in view; no bars on any target; a closed equation scrolls only where BK-76 says it does.
 
 ## 17. Acceptance (the owner, on his phone)
