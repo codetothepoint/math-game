@@ -184,3 +184,48 @@ export const arrow = (x0: number, y0: number, x1: number, y1: number, ink = INK,
     ) + path(line([at(2.6), [x1, y1], at(-2.6)], false), { ink, w })
   )
 }
+
+/** A whole and a part beside each other, or a stacked fraction where there is no whole; `x` is its middle. */
+export function mixed(
+  x: number,
+  y: number,
+  n0: number,
+  d: number,
+  size: number,
+  fill = GIVEN,
+): string {
+  const [whole, rest] = [Math.floor(n0 / d), n0 % d]
+  if (whole === 0) return frac(x, y, [n0, d], size, fill)
+  if (rest === 0) return sign(x, y, String(whole), size * 1.35, fill)
+  return (
+    sign(x - size * 0.62, y, String(whole), size * 1.35, fill) +
+    frac(x + size * 0.5, y, [rest, d], size, fill)
+  )
+}
+/** How wide a stacked fraction is, and a sum of some. */
+export const fracWide = (n0: number, d: number, size: number): number =>
+  size * (Math.max(String(n0).length, String(d).length) * 0.56 + 0.6)
+/** A sum of parts of one size, from x on. Gives where it ends. */
+export function sum(
+  x: number,
+  y: number,
+  parts: readonly number[],
+  d: number,
+  size: number,
+  fill = MADE,
+): { svg: string; end: number } {
+  let svg = ''
+  let at = x
+  parts.forEach((p, i) => {
+    if (i) {
+      svg += sign(at + size * 0.4, y, '+', size * 0.95, GIVEN)
+      at += size * 0.8
+    }
+    const w = fracWide(p, d, size)
+    svg += frac(at + w / 2, y, [p, d], size, fill)
+    at += w
+  })
+  return { svg, end: at }
+}
+export const sumWide = (parts: readonly number[], d: number, size: number): number =>
+  parts.reduce((w, p) => w + fracWide(p, d, size), 0) + (parts.length - 1) * size * 0.8

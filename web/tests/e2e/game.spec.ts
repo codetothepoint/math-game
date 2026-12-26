@@ -547,7 +547,7 @@ eachFold(
     await everyName(page)
     // GF-07: a world that isn't built yet says so, and has no way in.
     await press(button(page, /^World 3/))
-    await expect(page.locator('#card')).toContainText('Not built yet')
+    await expect(page.locator('#card').getByText('Not built yet')).toBeVisible()
     for (const words of [world(3).name, `World 3. ${world(3).about}`])
       // TS-48
       await expect(page.locator('#card')).toContainText(words)
@@ -593,7 +593,7 @@ eachFold(
     const card = page.locator('#card')
     await press(button(page, new RegExp(`^${PORT_TOWN}$`)))
     await expect(card).toContainText(PORT_TOWN)
-    await expect(card).not.toContainText('Not built yet')
+    await expect(card.getByText('Not built yet')).toBeHidden()
     await roomForAFinger(page, 'the world map')
     await button(page, 'Ride there').tap()
     await hurryUntil(page, toMap)
@@ -1336,6 +1336,14 @@ const SHOPS: readonly { id: string; made: (page: Page) => Promise<void> }[] = [
         await expect(waiting).toHaveCount(left - 1)
       }
     },
+  },
+  {
+    id: 'fabric-shop',
+    made: (page) => press(button(page, 'Snip after 1 quarter')),
+  },
+  {
+    id: 'juice-stand',
+    made: (page) => press(button(page, 'Pour one part from the glass jug')),
   },
 ]
 for (const { id, made } of SHOPS)
