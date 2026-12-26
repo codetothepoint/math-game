@@ -2,12 +2,14 @@ import * as THREE from 'three'
 import { PACKED, read, repack, write } from '../../../town-games/cart-1729/cart.ts'
 // Cart 1729 (HG-601 to HG-603), with its two solid cubes of small blocks, drawn true to size.
 export const at = { x: -7.4, z: 5 }
-const TURN = 0.35,
+const TURN = 0.35 + Math.PI, // so that the lamp post in front hides neither the number nor the single block
+  WHEEL = 0.44, // the wheels are at one end, clear of the number
   B = 0.064, // one block
   BED = 0.5,
   LONG = 1.56,
   DEEP = 0.86,
   GAP = 0.09,
+  FRONT = -0.1,
   LOOKS = [
     [
       { c: '#e2714f', ink: '#7a2f1b' },
@@ -20,10 +22,10 @@ const TURN = 0.35,
   ],
   GO = 1.25,
   FLYING = 48
-/** Where each way's two cubes stand along the bed. */
+/** Where each way's two cubes stand along the bed. The single block has the end of the bed to itself, or the big cube would hide it. */
 const PLACES = PACKED.map(([a, b]) => {
   const all = (a + b) * B + GAP
-  return [-all / 2 + (a * B) / 2, all / 2 - (b * B) / 2]
+  return b === 1 ? [-0.14, LONG / 2 - 0.16] : [-all / 2 + (a * B) / 2, all / 2 - (b * B) / 2]
 })
 
 export const solids = [
@@ -63,12 +65,12 @@ export function still(k) {
   k.push().ry(TURN)
   k.box(0, BED - 0.09, 0, LONG, 0.09, DEEP, wood)
   for (const s of [-1, 1]) {
-    k.box(0, BED - 0.24, s * (DEEP / 2 - 0.025), LONG, 0.3, 0.05, wood)
-    k.box(s * (LONG / 2 - 0.025), BED, 0, 0.05, 0.06, DEEP, wood)
+    k.box(0, BED - 0.24, s * (DEEP / 2 - 0.025), LONG, 0.25, 0.05, wood)
+    k.box(s * (LONG / 2 - 0.025), BED, 0, 0.05, 0.02, DEEP, wood)
     // the number on both sides (TG-13)
     k.push()
       .ry(s > 0 ? 0 : Math.PI)
-      .move(0, BED - 0.24, DEEP / 2)
+      .move(-s * 0.29, BED - 0.24, DEEP / 2)
     k.face(
       [
         [-0.44, 0.03],
@@ -76,20 +78,20 @@ export function still(k) {
         [0.44, 0.27],
         [-0.44, 0.27],
       ],
-      0.006,
+      0.034,
       '#fff3cf',
     )
     ;[...'1729'].forEach((d, i) => {
       for (const stroke of DIGITS[d])
         k.path(
-          stroke.map(([x, y]) => [-0.35 + i * 0.19 + x * 0.21, 0.055 + y * 0.19, 0.012]),
+          stroke.map(([x, y]) => [-0.35 + i * 0.19 + x * 0.21, 0.055 + y * 0.19, 0.036]),
           '#b5342a',
           1.5,
         )
     })
     k.pop()
     // a wheel on each side, and a shaft to push by
-    k.push().move(0.16, 0.3, s * (DEEP / 2 + 0.07))
+    k.push().move(WHEEL, 0.3, s * (DEEP / 2 + 0.07))
     k.push().rx(Math.PI / 2)
     k.cyl(0, -0.03, 0, 0.3, 0.3, 0.06, 18, {
       c: '#8f5324',
@@ -121,7 +123,7 @@ export function still(k) {
 
 function cube(k, n, { c, ink }) {
   const e = n * B
-  k.box(0, 0, 0, e, e, e, { c, ink })
+  k.box(0, 0, 0, e, e, e, { c, ink, w: n > 1 ? 1 : 0.5 })
   for (let i = 1; i < n; i++) {
     const v = i * B,
       h = e / 2
@@ -142,9 +144,9 @@ export function make({ add, many, calm, play, keep, person, player }) {
       way.map((n, i) => {
         const g = add((k) => cube(k, n, LOOKS[w][i]))
         g.position.set(
-          at.x + PLACES[w][i] * Math.cos(TURN),
+          at.x + PLACES[w][i] * Math.cos(TURN) + (n === 1 ? FRONT * Math.sin(TURN) : 0),
           at.y + BED,
-          at.z - PLACES[w][i] * Math.sin(TURN),
+          at.z - PLACES[w][i] * Math.sin(TURN) + (n === 1 ? FRONT * Math.cos(TURN) : 0),
         )
         g.rotation.y = TURN
         return g

@@ -464,7 +464,6 @@ test('TG-14, TG-15, TG-30: tiny touches go off where they stand, by touch and by
   await press(button(page, 'One-sided belt'))
   await expect(page.locator('#heard')).toContainText('other side')
   await page.reload()
-  await button(page, 'Resume').tap()
   await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
   await still(page)
   await press(button(page, 'One-sided belt'))

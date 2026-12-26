@@ -36,8 +36,8 @@ export function tumble(
       const far = NEAR + REACH * random()
       const [x, z] = [Math.sin(a) * far, Math.cos(a) * far]
       if (rest.some(([u, v]) => Math.hypot(u - x, v - z) < R * 2.1)) continue
-      let clear = true
-      for (let t = 0.3; clear && t <= 1; t += 0.05)
+      let clear = free(x, z)
+      for (let t = 0.3; clear && t < 1; t += 0.05)
         clear = free(from.x + (x - from.x) * t, from.z + (z - from.z) * t)
       if (!clear) continue
       rest.push([x, z])

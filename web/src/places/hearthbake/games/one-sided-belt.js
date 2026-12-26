@@ -100,7 +100,12 @@ function ladybug(k) {
       [0.044, -0.03],
       [0.018, -0.062],
     ])
-      k.ball(s * x, 0.08 - x * 0.2 - Math.abs(z) * 0.3, z, 0.016, { c: '#2b2230', flat: 1, n: 6, m: 4 })
+      k.ball(s * x, 0.08 - x * 0.2 - Math.abs(z) * 0.3, z, 0.016, {
+        c: '#2b2230',
+        flat: 1,
+        n: 6,
+        m: 4,
+      })
     for (const z of [-0.04, 0.005, 0.05])
       k.seg([s * 0.06, 0.02, z], [s * 0.105, 0.006, z * 1.25], '#120c14', 0.5)
   }
@@ -138,7 +143,10 @@ export function make({ add, many, calm, play, keep, player }) {
     ],
     home = new THREE.Matrix4()
   bug.matrixAutoUpdate = false
-  home.makeRotationY(TURN).scale(X.setScalar(BIG)).setPosition(at.x, at.y + MID * BIG, at.z)
+  home
+    .makeRotationY(TURN)
+    .scale(X.setScalar(BIG))
+    .setPosition(at.x, at.y + MID * BIG, at.z)
   const where = Array.from({ length: 2 * DOTS }, (_, i) => {
     const { at: p, on, out, side } = place((i + 0.5) / DOTS)
     m.makeBasis(X.set(...side), Y.set(...out), Z.set(...on)).setPosition(...p)
