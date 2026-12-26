@@ -259,6 +259,7 @@ describe('the games in the town', () => {
       play: (sound, note) => rung.push([sound, note]),
       list: built.filter((g) => g.id === 'ringing-stones'),
       state: () => null,
+      keep: () => undefined,
     })
     const at = (x, z) => step(0, 0.02, { x, z })
     at(0.2, -1.4) // starting on one rings nothing
@@ -326,7 +327,43 @@ describe('the tiny touches', () => {
     expect(kept['cart-1729']).toBe('1')
     expect(kept['one-sided-belt']).toBe('1')
     expect(kept['duck-shuffle']).toMatch(/^[1-5]:0[1-5]$/)
-    expect(kept['orange-pyramid']).toBeUndefined()
+    expect(kept['orange-pyramid']).toBe('1')
+  })
+
+  it('TG-27: each says its opening line to whoever comes beside it, from the lane, until it has been set off', () => {
+    const { games: it, live, kept } = some(games.list.map((g) => g.id))
+    const touches = it.list.filter((g) => g.kind === 'touch')
+    expect(touches).toHaveLength(6)
+    // wherever AST-3R can stand
+    const spots = [...open.G.w.keys()]
+      .filter((c) => c % 5 === 0 && open.G.w[c] === 0)
+      .map((c) => open.spot(c))
+    for (const g of touches) {
+      expect(g.opening).toBeTruthy()
+      const mine = spots.filter(([x, z]) => it.beside({ x, z }, null) === g)
+      expect(mine.length, g.id).toBeGreaterThan(10)
+      expect(
+        mine.some(([x, z]) => town.onRoad(x, z)),
+        g.id,
+      ).toBe(true)
+    }
+    expect(it.beside(me, null)).toBeNull()
+    for (const g of touches) {
+      const at = g.at
+      expect(it.beside(at, null)).toBe(g)
+      if (g.id === 'ringing-stones') it.tapped(at.x + 2.4, at.z)
+      else live(g.id).touch(me)
+      expect(kept[g.id], g.id).toBeTruthy()
+      expect(it.beside(at, null)).not.toBe(g)
+    }
+    // the same whenever it is shown again, and with nothing kept, as in Explore, they all speak again
+    for (const g of touches) it.show(g.id)
+    for (const g of touches) expect(it.beside(g.at, null)).toBeNull()
+    for (const g of touches) {
+      kept[g.id] = null
+      it.show(g.id)
+      expect(it.beside(g.at, null)).toBe(g)
+    }
   })
 
   it('TG-23, TG-30: each is shown as it was left', () => {
@@ -533,6 +570,8 @@ describe('the tiny touches', () => {
       'cart-1729': 'x',
       'one-sided-belt': '',
       'duck-shuffle': '1:0',
+      'orange-pyramid': 'x',
+      'ringing-stones': '0',
     }
     const { aside, live } = some(Object.keys(kept), { kept: { ...kept } })
     expect(aside).toEqual(kept)

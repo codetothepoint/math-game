@@ -26,6 +26,8 @@ export interface TownGame {
   readonly id: string
   readonly name: string
   readonly kind: 'touch' | 'toy' | 'puzzle'
+  /** Its opening line: what the player is there to do (TG-27). */
+  readonly opening: string
   /** The stall whose math it echoes, or none (TG-05). */
   readonly echoes: string | null
 }

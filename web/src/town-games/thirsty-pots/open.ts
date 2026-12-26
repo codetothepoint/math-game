@@ -212,7 +212,10 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   let picked: 0 | 1 | null = null
   function pick(jug: 0 | 1 | null): void {
     picked = jug
-    if (jug !== null) host.play('clack')
+    if (jug !== null) {
+      host.begun()
+      host.play('clack')
+    }
     label()
     stage.wake()
   }
@@ -386,6 +389,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     },
     move(p, start) {
       if (!hand) return
+      host.begun()
       const h = home(hand.jug)
       hand.at = { x: h.x + p.x - start.x, y: h.y + p.y - start.y - 26 }
       if (picked !== null) pick(null)

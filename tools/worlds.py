@@ -49,8 +49,9 @@ NAME_KEYS = {"world", "name", "about"}
 WORLD_KEYS = {"world", "towns"}
 TOWN_KEYS = {"id", "name", "subject", "blurb", "stalls"}
 STALL_KEYS = {"id", "name", "skill", "job", "decision"}
-GAME_KEYS = {"id", "name", "kind", "echoes"}
+GAME_KEYS = {"id", "name", "kind", "echoes", "opening"}
 GAME_KINDS = ("touch", "toy", "puzzle")
+OPENING_WORDS = 8  # specs/town-games.md TG-27
 NO_ECHO = "none"
 
 
@@ -162,6 +163,11 @@ def check_games(where: str, games: object, errors: list[str]) -> None:
             errors.append(f"{gw}: id {g.get('id')!r} is not a lowercase slug")
         if not is_text(g.get("name")):
             errors.append(f"{gw}: `name` must be a non-empty one-line string")
+        opening = g.get("opening")
+        if not is_text(opening):
+            errors.append(f"{gw}: `opening` must be a non-empty one-line string")
+        elif len(opening.split()) > OPENING_WORDS or opening[-1] in ".!?":
+            errors.append(f"{gw}: `opening` must be {OPENING_WORDS} words at most, with no mark at its end")
         if g.get("kind") not in GAME_KINDS:
             errors.append(f"{gw}: kind {g.get('kind')!r} is not one of {', '.join(GAME_KINDS)}")
         if not is_slug(g.get("echoes")):
@@ -359,6 +365,7 @@ def build_map(n: int, name: str, data: dict, nodes: dict, world_skills: set[str]
                         "id": g["id"],
                         "name": g["name"],
                         "kind": g["kind"],
+                        "opening": g["opening"],
                         "echoes": None if g["echoes"] == NO_ECHO else g["echoes"],
                     }
                     for g in games

@@ -2,7 +2,11 @@
 // and without a layout of its own for the top bar.
 import type { StallGame, StallHost } from '../stalls/types.ts'
 
-export type GameHost = Omit<StallHost, 'topBar'>
+export interface GameHost extends Omit<StallHost, 'topBar'> {
+  /** The opening line has done its work (TG-27). A write says so by itself. A game calls this where play starts before anything is
+   *  written, and while it opens if the line wouldn't be true of how it was left. */
+  begun(): void
+}
 export interface TownGameModule {
   open(box: HTMLElement, host: GameHost): StallGame
 }

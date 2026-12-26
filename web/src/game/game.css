@@ -553,6 +553,32 @@ input::-moz-range-thumb {
     transform: rotate(1turn);
   }
 }
+/* a town game's opening line, between the two round buttons */
+#opening {
+  position: absolute;
+  z-index: 9;
+  top: calc(5px + var(--st));
+  left: calc(62px + var(--sl));
+  right: calc(62px + var(--sr));
+  width: fit-content;
+  margin: 0 auto;
+  background: #fff;
+  color: var(--ink);
+  border: 3px solid var(--line);
+  border-radius: 18px;
+  padding: 4px 14px 5px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.12;
+  text-align: center;
+  text-wrap: balance;
+  box-shadow: 0 3px 0 rgb(74 35 24 / 28%);
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+#opening.gone {
+  opacity: 0;
+}
 #hurry {
   position: absolute;
   z-index: 9;

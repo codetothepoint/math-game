@@ -8,14 +8,14 @@ Marks are those of `specs/towns-and-stalls.md` §5.1: **(owner, *date*)** is his
 
 ## 1. What they are
 - TG-01: **Three kinds.** A **tiny touch** is one thing that reacts when it is tapped or rolled over. A **toy** is something to fiddle with for as long as you like, with no end to reach. A **puzzle** has an end to reach and can always be reached. **(owner, Dec 25)**
-- TG-02: **Fun first, and never a lesson.** A town game would be fun if it taught nothing (constitution §2). It has no **Learn how**, no keeper giving a job and no explanation of its math. Lessons are in the stalls (TS-33). **(owner, Dec 25)** Any words are a few at most and never block play **(proposal)**.
+- TG-02: **Fun first, and never a lesson.** A town game would be fun if it taught nothing (constitution §2). It has no **Learn how**, no keeper giving a job and no explanation of its math. Lessons are in the stalls (TS-33). **(owner, Dec 25)** The one thing it says is its opening line, which tells what to do and never why it works (TG-27); any other words are a few at most and never block play **(proposal)**.
 - TG-03: **It counts for nothing.** Playing one, or never finding one, changes no challenge level, star, proficiency threshold, path or road, and it shows no score, timer, count of moves or best result (constitution §1, TS-28). What the player has found could one day feed a passive kind of achievement, which the owner has asked to think about later; nothing of that is designed.
 - TG-04: **It can't be failed.** Every touch gets a reaction worth having, a silly one included. A puzzle can be solved from every position the player can get it into, so there is never a need to start over. This is proved by a test for each puzzle, not assumed. **(owner, Dec 25: the design he accepted says so)**
 - TG-05: **It echoes a stall where it honestly can.** Where a game's math is really that of a stall in the same town, it echoes that stall. **(owner, Dec 25)** It stands near the stall where there is a good spot, and it never says so. Where there is no honest link, there is none, and the town's file says that too **(proposal)**.
 - TG-06: **Everything has a real cause** (AD-04). Stones ring because they are ringing stones; the frog is clockwork. What only pictures a sound or a mood (a note in the air, a ripple) may be drawn as cartoons draw it.
 
 ## 2. In the town
-- TG-10: **Always there, never pointed at.** A game has no sign, arrow or badge. Now and then, one near AST-3R stirs by itself (a duck quacks, a cog ticks), which is how it gets noticed. **(proposal)**
+- TG-10: **Always there, never pointed at.** A game has no sign, arrow or badge, and nothing shows from afar where one is. Now and then, one near AST-3R stirs by itself (a duck quacks, a cog ticks), which is how it gets noticed. **(proposal)** A tiny touch's opening line shows only once AST-3R is beside it (TG-27).
 - TG-11: **Reachable on wheels** (TS-43). A toy or a puzzle has a spot beside it where AST-3R stops, and AST-3R can get there without a step. A tiny touch can be seen and tapped from somewhere AST-3R can go.
 - TG-12: **Out of the way.** It is solid like everything else (TS-44), unless it is flat in the ground and can be rolled over, and it never narrows a lane, a ramp, a doorway or a counter below what someone pushing a cart needs.
 - TG-13: **Right from every side.** What stands in the town looks finished from any direction the view can turn to, and nothing a player needs to see is only on its back.
@@ -25,15 +25,20 @@ Marks are those of `specs/towns-and-stalls.md` §5.1: **(owner, *date*)** is his
 
 ## 3. Up close
 - TG-20: **Toys and puzzles lean in.** Their pieces are too small to touch from above the town, so the view leans in and the game fills the screen, drawn like the inside of a stall (AD-10). Tiny touches happen in the town itself. **(owner, Dec 25: the design he accepted says so)**
-- TG-21: **The same corners** (GF-20): the chevron at the top left, the menu button at the top right, and nothing between them.
+- TG-21: **The same corners** (GF-20): the chevron at the top left, the menu button at the top right, and nothing between them but the opening line, until play starts (TG-27).
 - TG-22: **Leaving is one step** (GF-21). The chevron and the back gesture lean back out, with AST-3R beside the game. Nothing asks, and nothing is lost (TG-30).
 - TG-23: **The town rests** while a game is open and is as the player left it afterwards, as it is for a stall (GF-27).
 - TG-24: **Touch.** Every move can be made by dragging where that feels right, and also with taps alone (as EQ-08). Anything to be touched is at least 48 × 48 dp and clear of cutouts (GF-31), in every window shape (GF-30). Every move can be made from a keyboard, and what a screen reader says is enough to play.
-- TG-25: **Showing, not telling.** A game opens ready to play, and a small movement shows the first thing to do until the player does something. **(proposal)**
+- TG-25: **Ready to play.** A game opens ready to play. A small movement shows the first thing to do until the player does something. **(proposal)**
 - TG-26: **A move counts at once, and the picture catches up** **(proposal)**. The game's rules settle the moment a move is made; the wobble, the sneeze or the stolen cherry that follows is only shown. A tap while one is showing hurries it to its end and does nothing else, unless the game's file says more. Leaving in the middle of one is leaving after it, and what is kept (TG-30) is always the settled state. This holds for tiny touches too.
+- TG-27: **The opening line.** Every town game says what the player is there to do, in one simple phrase, as a stall's round does (TS-31). After playing them all with the owner, a player of about the right age asked "what do I do here?", and he answered: "We need to provide minimal instructions for each of the small games. They can be written as a simple phrase stating the intent that disappear once the player begins interacting with the game." **(owner, Dec 25)** The rest is **(proposal)**:
+  - **What it says**: something to do, never a question, in at most eight words a player of eight can read. It names what is in front of the player, gives away no math (TG-02) and none of the surprises that come of playing on, and is true however the game was left. Where it wouldn't be (a picture already mended, a quilt sewn or with no pattern in chalk, a pizza with all its cuts), it doesn't show. The lines are in the world's data (TG-60).
+  - **A toy or a puzzle** shows its line at the top, between the corners, each time it is opened. It fades once the player starts: takes a piece along or in hand, or does the first thing that changes the game. A touch that only gets a small answer (TG-04) leaves it there.
+  - **A tiny touch** shows its line over itself, in the town, clear of AST-3R, while AST-3R is beside it: one at a time, and only when the town is saying nothing else (its hint, somebody's name). It fades when the player sets the game off, and doesn't come back: a surprise once found needs no words.
+  - It never takes a touch, never blocks play, and a screen reader says it once when it shows.
 
 ## 4. What is kept
-- TG-30: **Each game keeps its own state**, listed in the town's file: a half-built tower, the frog's pennies. A game that lists nothing has nothing to lose. It is written whenever it changes (GF-11), and going back finds the game as it was.
+- TG-30: **Each game keeps its own state**, listed in the town's file: a half-built tower, the frog's pennies. A tiny touch keeps at least that it has been set off, so that its opening line is done with (TG-27). A game that lists nothing else has nothing else to lose. It is written whenever it changes (GF-11), and going back finds the game as it was.
 - TG-31: **It belongs to the town, not to a saved game** **(proposal)**. What is found and left half done is kept on the device, apart from the saved game (GF-09), and starting a new game doesn't clear it. **Explore** keeps nothing here either: in it the games start as for a new player, last while Explore does, and leave what is kept alone (GF-06; owner, Dec 25: it "shouldn't track progress"). When profiles exist (`specs/parent-portal.md`), what is kept belongs to the player. State that can't be read is set aside and the game starts fresh (as GF-12).
 
 ## 5. Sound
@@ -46,6 +51,6 @@ Marks are those of `specs/towns-and-stalls.md` §5.1: **(owner, *date*)** is his
 - TG-50: Under the platform's reduce-motion setting, leaning in is a quick fade (GF-25), nothing stirs by itself (TG-10), and a reaction that is a movement shows its start and its end. The game plays the same.
 
 ## 7. Data and code
-- TG-60: A town's games are listed with their town in `specs/worlds/world-NN.yaml` (`games`: id, name, kind, and the stall each one echoes, or none; `specs/worlds/README.md`). Names shown to the player come from there. Where each one stands is in the world's design folder.
+- TG-60: A town's games are listed with their town in `specs/worlds/world-NN.yaml` (`games`: id, name, kind, opening line, and the stall each one echoes, or none; `specs/worlds/README.md`). The names and opening lines shown to the player come from there. Where each one stands is in the world's design folder.
 - TG-61: Built games are in one **town game registry**, like the stall registry (H-20): adding a game there is what makes it appear in the town. A game on the list and not in the registry isn't shown at all, and nothing about the town looks as if it were missing.
 - TG-62: Each game is its own part, with rules that need no screen and are tested by themselves. What a game and the game around it say to each other is what a stall may say (GF-28), without the lesson.

@@ -13,6 +13,7 @@ import * as cloth from '../../src/town-games/quilt-animals/quilt.ts'
 import * as seesaw from '../../src/town-games/silly-seesaw/open.ts'
 import * as picture from '../../src/town-games/sliding-picture/open.ts'
 import * as pots from '../../src/town-games/thirsty-pots/open.ts'
+import { untilBegun } from '../../src/town-games/opening.ts'
 import type { TownGameModule } from '../../src/town-games/types.ts'
 
 let frames: FrameRequestCallback[] = []
@@ -53,20 +54,28 @@ function open(part: TownGameModule, { calm = false, kept = null as string | null
   const steps: (number | undefined)[] = []
   const wrote: string[] = []
   const aside: string[] = []
-  const game = part.open(box, {
-    calm,
-    read: () => kept,
-    write: (text) => {
-      wrote.push(text)
+  let shows = true // its opening line
+  const line = untilBegun(
+    {
+      calm,
+      read: () => kept,
+      write: (text) => {
+        wrote.push(text)
+      },
+      setAside: (text) => {
+        aside.push(text)
+      },
+      play: (sound, step) => {
+        played.push(sound)
+        steps.push(step)
+      },
     },
-    setAside: (text) => {
-      aside.push(text)
+    () => {
+      shows = false
     },
-    play: (sound, step) => {
-      played.push(sound)
-      steps.push(step)
-    },
-  })
+  )
+  const game = part.open(box, line.host)
+  shows = line.opened()
   games.push(game)
   const root = box.shadowRoot as ShadowRoot
   const art = root.getElementById('art') as unknown as SVGSVGElement
@@ -113,6 +122,7 @@ function open(part: TownGameModule, { calm = false, kept = null as string | null
       [...nodes].filter((n) => n.getAttribute('visibility') !== 'hidden').length,
     wrote,
     aside,
+    line: () => shows,
     tap: (x: number, y: number) => {
       send('down', x, y)
       send('up', x, y)
@@ -1023,5 +1033,145 @@ describe('what a game cannot read', () => {
   ])('TG-31: %s sets it aside and starts fresh', (_, part) => {
     const g = open(part, { kept: 'nonsense' })
     expect(g.aside).toEqual(['nonsense'])
+  })
+})
+
+describe('the opening line', () => {
+  // each with the first thing its line asks for, and a tap on nothing where it has a nothing
+  const FIRST: [string, TownGameModule, (g: ReturnType<typeof open>) => void][] = [
+    [
+      'the cake tower',
+      cake,
+      (g) => {
+        g.key(/^Left/).node.click()
+      },
+    ],
+    [
+      'pigeon pizza',
+      pizza,
+      (g) => {
+        const p = g.key(/^The pizza/)
+        g.drag([p.x, p.y - p.h], [p.x, p.y + p.h])
+      },
+    ],
+    [
+      'the drawing machine',
+      machine,
+      (g) => {
+        g.key('Turn the crank').node.click()
+      },
+    ],
+    [
+      'the penny frog',
+      frog,
+      (g) => {
+        g.key(/^Toss a penny/).node.click()
+      },
+    ],
+    [
+      'the bottle band',
+      bottles,
+      (g) => {
+        g.key(/^Bottle 3,/).node.click()
+      },
+    ],
+    [
+      'the pea drop',
+      peas,
+      (g) => {
+        g.key(/^Drop a pea/).node.click()
+      },
+    ],
+    [
+      'the quilt',
+      quilt,
+      (g) => {
+        g.key('Big red triangle').node.click()
+      },
+    ],
+    [
+      'the thirsty pots',
+      pots,
+      (g) => {
+        g.key(/^Jug of 3/).node.click()
+      },
+    ],
+    [
+      'the silly seesaw',
+      seesaw,
+      (g) => {
+        g.key(/^Goat/).node.click()
+      },
+    ],
+    [
+      'the sliding picture',
+      picture,
+      (g) => {
+        const all = [...g.root.querySelectorAll('button')]
+        for (const b of all) if (g.line()) b.click()
+      },
+    ],
+  ]
+  it.each(FIRST)(
+    'TG-27: %s keeps it until the player starts, however long that is',
+    (_, part, start) => {
+      for (const calm of [false, true]) {
+        const g = open(part, { calm })
+        run(3)
+        expect(g.line()).toBe(true)
+        g.tap(398, 848) // which gets an answer, and starts nothing
+        run(0.5)
+        g.game.rest() // the phone is put down
+        expect(g.line()).toBe(true)
+        start(g)
+        run(0.1)
+        expect(g.line()).toBe(false)
+      }
+    },
+  )
+
+  it.each([
+    ['a layer', cake, /^Left/],
+    ['the knife', pizza, /^The pizza/],
+    ['the crank', machine, 'Turn the crank'],
+    ['a penny', frog, /^Toss a penny/],
+    ['the juice', bottles, /^Bottle 3,/],
+    ['a scrap', quilt, 'Big red triangle'],
+    ['a jug', pots, /^Jug of 3/],
+    ['a friend', seesaw, /^Goat/],
+  ] as const)('TG-27: it goes with %s in hand, before it is let go', (_, part, what) => {
+    const g = open(part)
+    const { x, y } = g.key(what)
+    expect(g.line()).toBe(true)
+    g.send('down', x, y)
+    g.send('move', x + 30, y - 40)
+    g.send('move', x + 60, y - 80)
+    run(0.1)
+    expect(g.line()).toBe(false)
+  })
+
+  it('TG-27: none where it wouldn’t be true: a cloth sewn or with no pattern, a picture mended, a pizza all cut', () => {
+    const g = open(quilt)
+    for (let k = 0; k < cloth.PATTERNS.length; k++) g.key(/^The pattern/).node.click()
+    expect(g.said()).toContain('An empty cloth')
+    expect(open(quilt, { kept: g.wrote.at(-1) ?? '' }).line()).toBe(false)
+    expect(open(quilt, { kept: g.wrote.at(-2) ?? '' }).line()).toBe(true)
+    const sewn = cloth.write({ ...cloth.NEW, pattern: 1, lies: cloth.PATTERNS[1]!.lies })
+    expect(open(quilt, { kept: sewn }).line()).toBe(false)
+    const cuts = (n: number) =>
+      JSON.stringify({
+        v: 1,
+        cuts: [
+          [0, 0],
+          [0.8, 0],
+          [1.6, 0],
+          [2.4, 0],
+        ].slice(0, n),
+      })
+    expect(open(pizza, { kept: cuts(3) }).line()).toBe(true)
+    expect(open(pizza, { kept: cuts(4) }).line()).toBe(false)
+    const tiles = (last: string) => `{"v":1,"tiles":[0,1,2,3,4,5,${last}],"mended":1}`
+    expect(open(picture, { kept: tiles('6,7,8') }).line()).toBe(false)
+    expect(open(picture, { kept: tiles('8,6,7') }).line()).toBe(true)
   })
 })

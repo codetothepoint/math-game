@@ -23,6 +23,8 @@ The games are the owner's: he saw their design on Dec 25 and asked for "all of t
 | 15 | Silly seesaw | puzzle | On the grass between the Produce Scale and the Juice Stand | Produce Scale, lightly: comparing weights, with no decimals |
 | 16 | Sliding picture | puzzle | The square's west side | None |
 
+Each one's opening line (TG-27) is with its name in `specs/worlds/world-04.yaml`.
+
 Bulk Bins and Price Tags have none: no game was found that honestly fits (TG-05).
 
 ## The scale (TG-42)
@@ -35,7 +37,7 @@ The square's round floor is cut in 16 equal stones around the fountain. Roll AST
 - HG-101: A stone rings when AST-3R's middle comes onto it from another stone or from off the floor, and when it is tapped. A tapped stone rings at once and AST-3R also rolls to it, since the stones are the square's floor (an exception to TG-14), ringing the ones it crosses and the tapped one again as it arrives. Standing on one rings nothing more.
 - HG-102: Counting clockwise as seen from above, from the stone just clockwise of north, the stones ring C4 D4 E4 G4 A4 G4 E4 D4, then the same eight an octave higher. So a lap is a tune and its echo, it is as good backwards, and a stone and the one straight across the fountain ring the same note an octave apart.
 - HG-103: A ringing stone dips a little, a ripple runs out across it in its own color, and a note floats up. Stones an octave apart share a color. Nobody else makes them ring.
-- HG-104: AST-3R rings them whenever it crosses the square, so for these the tune only dips to about half, not to almost nothing (TG-43). Kept: nothing.
+- HG-104: AST-3R rings them whenever it crosses the square, so for these the tune only dips to about half, not to almost nothing (TG-43). Kept: only that one has been rung (TG-30).
 
 ### 2. Duck shuffle
 Tap the three ducks and they dive, then pop up in a new order. There are only six orders. Once all six have been seen, the smallest duck comes up in a sailor hat.
@@ -48,7 +50,7 @@ Tap the three ducks and they dive, then pop up in a new order. There are only si
 Tap the stack of oranges and all 14 tumble. Emmy sighs and stacks them again in squares of 9, 4 and 1.
 - HG-301: The stack stands on a low crate on the grass up from Emmy's stand, with room all round: 3 by 3, then 2 by 2, then 1, each layer in the hollows of the one below.
 - HG-302: The oranges roll and bounce, each its own way, never into the lane, the crate or anything standing near, and come to rest. They roll out of AST-3R's way, and one with no room to goes back to the stack. A tap while they are loose makes one of them hop. After a moment they are stacked again, a layer at a time from the bottom, however many people are about.
-- HG-303: Kept: nothing.
+- HG-303: Kept: only that they have been tumbled (TG-30).
 
 ### 4. One-sided belt
 A ladybug walks the mill's twisted drive belt. After one lap it is on the other side, and it never crossed an edge.

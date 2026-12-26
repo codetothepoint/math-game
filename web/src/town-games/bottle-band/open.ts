@@ -186,6 +186,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     if (!b) return
     played = true
     b.ring = 1
+    host.begun()
     host.play('bottle', noteOf(marks[i] ?? 1))
     stage.wake()
   }

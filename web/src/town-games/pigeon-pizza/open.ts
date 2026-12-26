@@ -472,6 +472,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       if (!first) {
         first = p
         to = null
+        host.begun()
         host.play('hover')
         stage.say(`A cut from ${clockOf(hand)}. Move the mark, then press again.`)
       } else {
@@ -549,6 +550,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     },
     move(p) {
       if (!swipe) return
+      host.begun()
       first = null
       from = swipe
       to = onPizza(p)
@@ -581,6 +583,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         cut(raw)
       } else {
         first = rim(q)
+        host.begun()
         host.play('hover')
       }
     },
@@ -588,6 +591,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       swipe = from = to = null
     },
   })
+  if (cuts.length >= MOST_CUTS) host.begun() // only the bell is left
   bake()
   gap = cuts.length ? 0.09 : 0
   return stage.game({

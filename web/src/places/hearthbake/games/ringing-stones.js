@@ -51,7 +51,14 @@ function noteCard() {
 }
 
 export const at = { x: PLAZA.x, z: PLAZA.z }
-export function make({ scene, calm, play }) {
+/** One has been rung (HG-104). */
+export const read = (text) => (text === '1' ? true : null)
+/** All of the floor, and a little round it. */
+export const beside = 5.2
+/** Over the fountain. */
+export const high = 1.9
+
+export function make({ scene, calm, play, keep }) {
   const age = new Float32Array(STONES).fill(-1),
     tint = Array.from({ length: STONES }, (_, i) => new THREE.Color(COLOURS[noteOf(i) % 5])),
     glow = new THREE.Mesh(
@@ -80,9 +87,12 @@ export function make({ scene, calm, play }) {
   scene.add(glow)
   let under = null, // the stone AST-3R is on
     known = false,
+    rung = false, // ever
     turn = 0
   function ring(i) {
     play('stone', noteOf(i))
+    if (!rung) keep('1')
+    rung = true
     age[i] = 0
     glow.visible = true
     const a = ((i + 0.5) / STONES) * Math.PI * 2,
@@ -100,6 +110,9 @@ export function make({ scene, calm, play }) {
       if (i === null) return false
       ring(i)
       return true
+    },
+    show(text) {
+      rung = text !== null
     },
     /** Once round, a stone at a time, from wherever AST-3R is (TG-15). */
     lap(x, z) {

@@ -7,10 +7,14 @@ import { fileURLToPath } from 'node:url'
 interface Named {
   readonly name: string
 }
+interface Town extends Named {
+  readonly id: string
+  readonly games: readonly { readonly id: string; readonly opening: string }[]
+}
 interface World extends Named {
   readonly world: number
   readonly about: string
-  readonly map: { readonly towns: readonly (Named & { readonly id: string })[] } | null
+  readonly map: { readonly towns: readonly Town[] } | null
 }
 const { worlds } = JSON.parse(
   readFileSync(
@@ -29,4 +33,12 @@ export function town(id: string): string {
   const found = world(4).map?.towns.find((t) => t.id === id)
   if (!found) throw new Error(`no town ${id}`)
   return found.name
+}
+/** The opening line of one of World 4's town games. */
+export function opening(game: string): string {
+  const found = world(4)
+    .map?.towns.flatMap((t) => t.games)
+    .find((g) => g.id === game)
+  if (!found) throw new Error(`no town game ${game}`)
+  return found.opening
 }
