@@ -1,9 +1,9 @@
 import { FULL, JARS, NEW, read, ROWS } from '../../../town-games/pea-drop/peas.ts'
 // The peg board on its posts with the sack above and the jars below, and the hen (specs/games/w04-hearthbake.md HG-1101, HG-1103).
 // It is the same from the front and from the back. The jars hold what the player left in them.
-export const at = { x: -7.6, z: 22.7 },
-  stand = [-6.2, 22.8]
-const TURN = 1.1,
+export const at = { x: -8.6, z: 24.8 },
+  stand = [-7.5, 25.8]
+const TURN = Math.PI / 4,
   APART = 0.135,
   JAR = { y: 0.2, h: 0.44 },
   BOARD = { y: 0.68, h: 0.66 },

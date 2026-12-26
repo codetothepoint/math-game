@@ -1,8 +1,9 @@
 // The silly seesaw up close (specs/games/w04-hearthbake.md HG-1501 to HG-1506). The four stand on each other's backs, the
 // heaviest at the bottom.
 import type { StallGame } from '../../stalls/types.ts'
+import { grass, roofs, sky, trees } from '../scene.ts'
 import { box as rect, oval, path } from '../draw.ts'
-import { ease, lerp, makeStage, near, type Point } from '../stage.ts'
+import { ease, makeStage, near, type Point } from '../stage.ts'
 import type { GameHost } from '../types.ts'
 import { type Face, FOUR, LOADS } from './figures.ts'
 import { after, fresh, over, read, type Seesaw, step, write } from './seesaw.ts'
@@ -60,40 +61,20 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       set = v.tall ? TALL : WIDE
       const w = v.right - v.left + 20
       const land = set.mid.y - 60
-      const hill = (y: number, high: number, fill: string, by: number): string =>
-        path(
-          `M${String(v.left - 10)} ${String(y)}` +
-            Array.from({ length: 4 }, (_, i) => {
-              const x = v.left - 10 + (i * w) / 4
-              return `Q${String(x + w / 8)} ${String(y - high * (i % 2 ? 1 : by))} ${String(x + w / 4)} ${String(y)}`
-            }).join('') +
-            `V${String(v.bottom + 10)}H${String(v.left - 10)}Z`,
-          { fill, w: 0 },
-        )
+      // the playground on the green, with the town behind it
+      const sand = { fill: '#f3e0b0', ink: '#c79a72', w: 12 }
       field.innerHTML =
-        rect(v.left - 10, v.top - 10, w, v.bottom - v.top + 20, 0, { fill: '#bfe6f5', w: 0 }) +
-        [0.14, 0.62, 0.9]
-          .map((f, i) => {
-            const [x, y] = [v.left + f * w, v.top + 90 + (i % 2) * 70]
-            return path(
-              `M${String(x - 60)} ${String(y)}q-6 -30 26 -32q12 -28 44 -16q32 -6 32 24q22 4 10 24Z`,
-              { fill: '#ffffff', w: 0 },
-            )
-          })
-          .join('') +
-        hill(land - 24, 110, '#b9e3a2', 0.5) +
-        hill(land, 60, '#a5d98d', 1.3) +
-        rect(v.left - 10, land, w, v.bottom - land + 20, 0, { fill: '#a5d98d', w: 0 }) +
-        Array.from({ length: 22 }, (_, i) => {
-          const [x, y] = [
-            v.left + ((i * 0.618) % 1) * w,
-            lerp(land + 24, v.bottom, (i * 0.7548) % 1),
-          ]
-          return path(
-            `M${x.toFixed(0)} ${y.toFixed(0)}l-5 -12M${x.toFixed(0)} ${y.toFixed(0)}v-15M${x.toFixed(0)} ${y.toFixed(0)}l6 -11`,
-            { ink: '#86c26e', w: 4 },
-          )
-        }).join('')
+        sky(v, land) +
+        roofs(v, land - 110) +
+        trees(v, land + 6, 0.8) +
+        grass(v, land) +
+        oval(
+          (v.left + v.right) / 2,
+          set.mid.y + (v.bottom - set.mid.y) * 0.42,
+          w * 0.56,
+          Math.max(150, (v.bottom - set.mid.y) * 0.62),
+          sand,
+        )
       place(post, set.mid)
       four.forEach((f, i) => {
         if (!f.key) return
@@ -109,7 +90,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   const field = stage.group()
   const post = stage.group(
     undefined,
-    oval(0, 4, 74, 14, { fill: '#8bc474', w: 0 }) +
+    oval(0, 4, 74, 14, { fill: '#e2c98f', w: 0 }) +
       path(`M-52 0L-14 ${String(-HIGH)}H14L52 0Z`, { fill: '#d9603f' }) +
       path('M-34 -34H34M-24 -68H24', { ink: '#f4b63f', w: 9 }),
   )

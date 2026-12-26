@@ -1,5 +1,5 @@
 // The four pictures of the sliding picture (specs/games/w04-hearthbake.md HG-1604), each 400 by 400, as plain shapes: the close-up
-// draws them as SVG and the town paints the same ones on its paving.
+// draws them as SVG and the town paints the same ones on its tiled wall.
 import { INK } from '../draw.ts'
 
 export interface Shape {

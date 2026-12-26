@@ -535,7 +535,7 @@ async function finger(page: Page, name: string | RegExp): Promise<void> {
   await still(page)
   await page.touchscreen.tap(...(await middle(button(page, name))))
 }
-/** The opening line that shows: a town game’s, or a tiny touch’s out in the town (TG-27). */
+/** The opening line that shows (TG-27). */
 const line = (page: Page): Locator => page.locator('#opening:not(.gone)')
 /** What the town games keep on the device (TG-31). */
 const kept = (page: Page, game: string): Promise<string | null> =>
@@ -668,21 +668,22 @@ test('TG-14, TG-15, TG-30: tiny touches go off where they stand, by touch and by
   page,
 }) => {
   test.setTimeout(180_000)
-  // Beside the counting flowers, which are then just above the middle of the screen.
-  await withSave(page, { place: 'town', stall: null }, {}, { x: 3.9, z: 11.9, dir: 3.9 })
+  // Beside the counting flowers, which are then just below the middle of the screen.
+  await withSave(page, { place: 'town', stall: null }, {}, { x: -0.6, z: 9.2, dir: 3.9 })
   await page.goto('./')
   await button(page, 'Resume').tap()
   await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
   await still(page)
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 }
-  // Once the town’s own hint has gone, the flowers say what they are for, until they have been tapped (TG-27).
-  await expect(line(page)).toHaveCount(0)
+  // Nothing says what they do: they just happen (TG-27). Turning the view sends the town’s own hint away, and then there is time
+  // enough for a line to come.
   await page.keyboard.press('Shift+ArrowRight')
-  await expect(line(page)).toHaveText(opening('counting-flowers'))
+  await page.waitForTimeout(1500)
+  await expect(line(page)).toHaveCount(0)
   await page.keyboard.press('Shift+ArrowLeft')
   await expect(page.locator('#usual')).toBeHidden()
   await drawn(page)
-  await page.touchscreen.tap(width / 2 - 21, height / 2 - 18)
+  await page.touchscreen.tap(width / 2 - 36, height / 2 + 58)
   await expect.poll(() => kept(page, 'counting-flowers')).toBe('1')
   await expect(line(page)).toHaveCount(0)
   await expect(page.locator('#heard')).toContainText('petals')
@@ -696,6 +697,9 @@ test('TG-14, TG-15, TG-30: tiny touches go off where they stand, by touch and by
   await expect(page.locator('#heard')).toContainText('1729')
   await press(button(page, 'One-sided belt'))
   await expect(page.locator('#heard')).toContainText('other side')
+  await press(button(page, 'Ringing stones'))
+  await expect(page.locator('#heard')).toContainText('every stone rings')
+  await expect.poll(() => kept(page, 'ringing-stones')).toBe('1')
   await page.reload()
   await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
   await still(page)

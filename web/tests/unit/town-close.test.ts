@@ -1175,3 +1175,55 @@ describe('the opening line', () => {
     expect(open(picture, { kept: tiles('8,6,7') }).line()).toBe(true)
   })
 })
+
+describe('what is behind it', () => {
+  it.each([
+    ['the cake tower', cake],
+    ['pigeon pizza', pizza],
+    ['the drawing machine', machine],
+    ['the penny frog', frog],
+    ['the bottle band', bottles],
+    ['the pea drop', peas],
+    ['the quilt', quilt],
+    ['the pots', pots],
+    ['the seesaw', seesaw],
+    ['the picture', picture],
+  ] as const)('TG-28, GF-30: %s is drawn right to the edges in every window shape', (_, part) => {
+    for (const shape of [
+      [400, 850],
+      [850, 380],
+      [863, 360],
+      [720, 780],
+      [780, 720],
+      [320, 480],
+      [1300, 620],
+    ] as const) {
+      size = [...shape]
+      const { root } = open(part)
+      // something is behind every corner and the middle of every side: a background is made of rects that aren't moved or turned
+      const [l = 0, t = 0, w = 0, h = 0] = (
+        root.querySelector('#art')?.getAttribute('viewBox') ?? ''
+      )
+        .split(' ')
+        .map(Number)
+      const rects = [...root.querySelectorAll('#art rect')]
+        .filter((e) => !e.closest('[transform]'))
+        .map((e) => ['x', 'y', 'width', 'height'].map((k) => Number(e.getAttribute(k) ?? 0)))
+      for (const u of [0.002, 0.5, 0.998])
+        for (const v of [0.002, 0.5, 0.998]) {
+          const [x, y] = [l + u * w, t + v * h]
+          const under = rects.some(
+            ([a = 0, b = 0, c = 0, d = 0]) => x >= a && x <= a + c && y >= b && y <= b + d,
+          )
+          expect(under, `${shape.join(' by ')}: something at ${u}, ${v}`).toBe(true)
+        }
+      for (const e of root.querySelectorAll('#art *'))
+        for (const { name, value } of e.attributes) {
+          const what = `${shape.join(' by ')}: ${e.tagName} ${name}="${value}"`
+          expect(value, what).not.toMatch(/NaN|undefined|Infinity/)
+          if (['width', 'height', 'r', 'rx', 'ry'].includes(name))
+            expect(parseFloat(value), what).toBeGreaterThanOrEqual(0)
+        }
+    }
+  })
+})

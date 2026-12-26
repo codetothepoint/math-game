@@ -23,8 +23,6 @@ import * as thirstyPots from './thirsty-pots.js'
 //   stand   where AST-3R stops beside it (TG-11): a toy or a puzzle
 //   read    makes something of what the game keeps, or null (a tiny touch; the others read theirs themselves)
 //   still   its parts that never move, drawn in one with everyone else's (TG-16)
-//   beside  how near AST-3R has to be for its opening line (TG-27), and high, how far up that line is: a tiny touch, where
-//           they aren't the usual
 //   make    its moving parts: step, and stir for the small thing it does by itself now and then (TG-10). A tiny touch also has
 //           touch, which sets it off and answers what a screen reader says, and boxes where what a tap hits moves about
 export const PROPS = {
@@ -47,12 +45,11 @@ export const PROPS = {
 }
 const NEAR = 8.5, // how near AST-3R has to be for one to stir
   FIRST = 5,
-  REST = [9, 16],
-  BESIDE = 4.5 // how near it has to be to read an opening line
+  REST = [9, 16]
 
 /**
  * Sets out the games that are built. Called before anyone works out where they can walk.
- * env: scene, render (the kit's), town, calm, play(sound, step), list: [{ id, name, kind, opening }], state(id), keep(id, text),
+ * env: scene, render (the kit's), town, calm, play(sound, step), list: [{ id, name, kind }], state(id), keep(id, text),
  * setAside(id, text): what can't be read (TG-31),
  * person(id, mood, seconds, wait) and player(mood, seconds, lamp): how somebody in town, and AST-3R, take it
  */
@@ -81,7 +78,7 @@ export function setOut({
     many = (f, n) => parts.many(Array.from({ length: n }, (_, i) => kit(f, i)))
   all3D.ground = height
   town.root.add(parts.root)
-  for (const { id, name, kind, opening } of list) {
+  for (const { id, name, kind } of list) {
     const prop = PROPS[id]
     if (!prop) throw new Error(`${id} has no place in the town`)
     const { at, stand, box } = prop
@@ -92,9 +89,7 @@ export function setOut({
       id,
       name,
       kind,
-      opening,
       at,
-      high: prop.high ?? box?.h ?? 0.2,
       ...(box && { box: { ...box, y: at.y } }),
       ...(stand && {
         stand,
@@ -103,10 +98,7 @@ export function setOut({
       }),
       live: prop.make({
         ...{ scene, town, add, many, calm, play, person, player },
-        keep(text) {
-          all.get(id).fresh = false
-          keep(id, text)
-        },
+        keep: (text) => keep(id, text),
       }),
     })
   }
@@ -120,8 +112,6 @@ export function setOut({
     const g = all.get(id)
     if (!g) return
     g.live.show?.(lost ? null : text)
-    // a tiny touch nobody has set off yet still has its opening line to say (TG-27)
-    g.fresh = g.kind === 'touch' && (lost || text === null)
   }
   for (const id of all.keys()) show(id)
   parts.sync()
@@ -129,15 +119,6 @@ export function setOut({
     lastOne = null
   return {
     get: (id) => all.get(id),
-    /** The tiny touch beside AST-3R that nobody has set off yet, the nearest one (TG-27). `last` has a little more room. */
-    beside(me, last) {
-      let [best, least] = [null, Infinity]
-      for (const g of all.values()) {
-        const far = Math.hypot(g.at.x - me.x, g.at.z - me.z) - (g === last ? 1 : 0)
-        if (g.fresh && far < (PROPS[g.id].beside ?? BESIDE) && far < least) [best, least] = [g, far]
-      }
-      return best
-    },
     list: [...all.values()],
     /** The floor's own game takes a tap on the floor. */
     tapped: (x, z) => !!all.get('ringing-stones')?.live.tapped(x, z),

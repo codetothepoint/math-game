@@ -8,9 +8,9 @@ import {
   shapeOf,
 } from '../../../town-games/quilt-animals/quilt.ts'
 // The quilt on its table, with the scraps where the player left them (specs/games/w04-hearthbake.md HG-1306).
-export const at = { x: -6.5, z: -2.5 },
-  stand = [-5.55, -1.55]
-const TURN = Math.PI / 4,
+export const at = { x: -15.1, z: 8.7 },
+  stand = [-13.7, 8.5]
+const TURN = -0.16,
   HIGH = 0.52,
   WIDE = 1.24,
   U = WIDE / (CLOTH + 1),

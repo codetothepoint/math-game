@@ -11,7 +11,7 @@ export const SIZE = {
 
 /** b, w and p: where someone on foot, on wheels, or pushing something can't be. */
 export function makeFloors(town) {
-  const G = { x0: -25, z0: -21, s: 0.25, nx: 252, nz: 196, b: null, w: null, p: null }
+  const G = { x0: -32.5, z0: -27.5, s: 0.25, nx: 330, nz: 256, b: null, w: null, p: null }
   G.b = new Uint8Array(G.nx * G.nz)
   function cell(x, z) {
     return (
@@ -95,5 +95,24 @@ export function makeFloors(town) {
       G[g] = joined(b)
     }
   }
-  return { G, cell, spot, cellsNear }
+  /** The closest cell to a point that is free on this floor, leaving out any in `bad`. */
+  function nearest(x, z, b = G.b, bad) {
+    const c = cell(x, z),
+      no = (k) => b[k] || (bad && bad.has(k))
+    if (!no(c)) return c
+    let best = c,
+      bd = 1e9
+    for (let k = 0; k < b.length; k++)
+      if (!b[k]) {
+        const dx = G.x0 + (k % G.nx) * G.s - x,
+          dz = G.z0 + ((k / G.nx) | 0) * G.s - z,
+          d = dx * dx + dz * dz
+        if (d < bd && !no(k)) {
+          bd = d
+          best = k
+        }
+      }
+    return best
+  }
+  return { G, cell, spot, cellsNear, nearest }
 }

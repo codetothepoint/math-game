@@ -28,7 +28,6 @@ const HTML = `<canvas id="view" role="img" tabindex="-1"></canvas>
 <p id="people"></p>
 <p id="heard" aria-live="polite"></p>
 <div id="tags"></div>
-<p id="opening" class="gone" aria-live="polite"></p>
 <div id="hint">Tap a stall to go in</div>
 <button id="usual" type="button" aria-label="Turn the view back" hidden><svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="19" fill="#fdedc8" stroke="#4a2318" stroke-width="3"/><g id="arrow"><path d="M0 -13L9 9L0 4.500L-9 9Z" fill="#f2654f" stroke="#4a2318" stroke-width="2" stroke-linejoin="round"/></g></svg></button>
 <div id="room" hidden>
@@ -91,18 +90,18 @@ export function makeHearthbake(host, env) {
   const country = buildCountry(R, town)
   scene.add(country.root)
   const sun = new THREE.DirectionalLight(0xffffff, 1)
-  sun.position.set(SUN[0] * 60 + 4, SUN[1] * 60, SUN[2] * 60 + 2)
-  sun.target.position.set(4, 0, 2)
+  sun.position.set(SUN[0] * 76 + 5, SUN[1] * 76, SUN[2] * 76 + 2.3)
+  sun.target.position.set(5, 0, 2.3)
   sun.castShadow = true
   const sz = Math.min(4096, gl.capabilities.maxTextureSize)
   sun.shadow.mapSize.set(sz, sz)
   Object.assign(sun.shadow.camera, {
-    left: -38,
-    right: 38,
-    top: 34,
-    bottom: -34,
+    left: -49,
+    right: 49,
+    top: 44,
+    bottom: -44,
     near: 1,
-    far: 130,
+    far: 165,
   })
   sun.shadow.bias = -0.0015
   sun.shadow.normalBias = 0.015
@@ -206,25 +205,7 @@ export function makeHearthbake(host, env) {
     }
 
   /* ───────── where feet and wheels can go ───────── */
-  const { G, cell, spot, cellsNear } = makeFloors(town)
-  function nearest(x, z, b = G.b, bad) {
-    const c = cell(x, z),
-      no = (k) => b[k] || (bad && bad.has(k))
-    if (!no(c)) return c
-    let best = c,
-      bd = 1e9
-    for (let k = 0; k < b.length; k++)
-      if (!b[k]) {
-        const dx = G.x0 + (k % G.nx) * G.s - x,
-          dz = G.z0 + ((k / G.nx) | 0) * G.s - z,
-          d = dx * dx + dz * dz
-        if (d < bd && !no(k)) {
-          bd = d
-          best = k
-        }
-      }
-    return best
-  }
+  const { G, cell, spot, cellsNear, nearest } = makeFloors(town)
   const clear = (a, b, g = G.b, bad) => {
     const d = Math.hypot(b[0] - a[0], b[1] - a[1]),
       n = Math.ceil(d / 0.06)
@@ -793,11 +774,11 @@ export function makeHearthbake(host, env) {
   person('juice', K.juice[0], K.juice[1], { y: K.juice[2], face: YAW - 0.5 })
   person('produce', ...K.produce, { face: ST.produce.f.a - 0.2 })
   const ada = person('ada', ...K.ada, { face: 0.45, v: 1.6, rest: 7, plan: 'ada' })
-  person('walker1', 5.0, -7.6, { plan: 'stroll', v: 1.4, push: 'cart' })
-  person('walker2', -3.0, 9.2, { plan: 'stroll', rest: 2, v: 1.25, push: 'pram' })
-  person('walker3', 12.6, 3.8, { plan: 'stroll', rest: 0.5, v: 1.85 })
-  person('walker4', 4.0, 3.9, { plan: 'stroll', rest: 0.2, v: 1.9 })
-  person('walker5', -9.3, -1.0, { plan: 'stroll', rest: 1, v: 1.05 })
+  person('walker1', 6.5, -9.8, { plan: 'stroll', v: 1.4, push: 'cart' })
+  person('walker2', -3.6, 11.7, { plan: 'stroll', rest: 2, v: 1.25, push: 'pram' })
+  person('walker3', 16.4, 4.6, { plan: 'stroll', rest: 0.5, v: 1.85 })
+  person('walker4', 5.2, 4.8, { plan: 'stroll', rest: 0.2, v: 1.9 })
+  person('walker5', -12.1, -1.6, { plan: 'stroll', rest: 1, v: 1.05 })
   const DOORS = ['bakery', 'pizza', 'fabric']
   const pick = (a) => a[(Math.random() * a.length) | 0]
   // not left standing where someone has to pass: doorways, counters, the bridge
@@ -919,7 +900,7 @@ export function makeHearthbake(host, env) {
             lastSpot.get(w) !== b &&
             free(b, w, 1.15) &&
             !w.grid[cell(...b)] &&
-            Math.hypot(b[0] - w.x, b[1] - w.z) < 19,
+            Math.hypot(b[0] - w.x, b[1] - w.z) < 25,
         )
         if (!o.length) {
           w.rest = 0.5
@@ -1016,60 +997,26 @@ export function makeHearthbake(host, env) {
     })
   }
   const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+  /** Tells a screen reader what happened. The same words again are said again: to it they are new. */
+  function tell(said) {
+    const heard = $('heard')
+    heard.textContent = heard.textContent === said ? `${said}\u00a0` : said
+  }
   // The square's stones by name: once round, ringing every one (TG-15).
   function lap(id) {
     // a stone at a time, so that going round someone never cuts the lap short
     const way = games.get(id).live.lap(me.x, me.z),
       on = (i) => i < way.length && me.go(way[i], () => on(i + 1))
     target = null
+    tell('AST-3R rolls once round the square, and every stone rings.')
     on(0)
   }
   // A tiny touch goes off at once, wherever AST-3R is, and AST-3R looks (TG-14).
   function touch(id) {
-    const { at, live } = games.get(id),
-      heard = $('heard')
+    const { at, live } = games.get(id)
     if (!me.path.length) me.face = Math.atan2(at.x - me.x, at.z - me.z)
     const said = live.touch(me)
-    // the same words again are said again: to a screen reader they are new
-    if (said) heard.textContent = heard.textContent === said ? `${said}\u00a0` : said
-  }
-  // A tiny touch's opening line, over it while AST-3R is beside it and nobody has set it off yet (TG-27). The town's own hint and
-  // people's names go first: one thing at a time.
-  let opening = null,
-    lineW = 0,
-    lineH = 0,
-    lineUp = 0, // how far it is lifted, to be clear of AST-3R
-    lineGap = 0 // one fades before the next comes
-  function sayOpening(dt) {
-    const node = $('opening'),
-      quiet = !room && !busy && !tagOf.size && $('hint').classList.contains('gone'),
-      near = quiet ? games.beside(me, opening) : null,
-      g = near === opening || (!opening && lineGap <= 0) ? near : null,
-      fresh = g !== opening
-    lineGap = opening ? 0.6 : lineGap - dt
-    if (fresh) {
-      opening = g
-      node.classList.toggle('gone', !g)
-      if (g) {
-        node.textContent = g.opening
-        lineW = node.offsetWidth
-        lineH = node.offsetHeight
-      }
-    }
-    if (!g) {
-      // It is always there to a screen reader, which reads what is put in it; faded, there is nothing in it to find.
-      if (lineGap <= 0 && node.textContent) node.textContent = ''
-      return
-    }
-    const p = onScreen(g.at.x, g.at.y + g.high + 0.25, g.at.z),
-      foot = onScreen(me.x, me.y, me.z),
-      head = onScreen(me.x, me.y + 1.9, me.z).y - 6
-    p.x = clamp(p.x, lineW / 2 + 8, V.W - lineW / 2 - 8)
-    const hides = Math.abs(p.x - foot.x) < lineW / 2 + 24 && p.y > head && p.y - lineH < foot.y + 6,
-      up = hides ? p.y - head : 0
-    lineUp = fresh ? up : lerp(lineUp, up, 1 - Math.exp(-dt * 9))
-    p.y = clamp(p.y - lineUp, lineH + 66, V.H - 80)
-    node.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`
+    if (said) tell(said)
   }
   function touchFirst() {
     if (!used) {
@@ -1781,7 +1728,7 @@ export function makeHearthbake(host, env) {
     // follow, but keep some of the town in view
     V.k = lerp(V.k, now > 0.9 ? 1 : V.k, 1 - Math.exp(-dt * 1.7))
     V.in = lerp(V.in, zoomTo, 1 - Math.exp(-dt * 4.2))
-    const f = lerp(0.9, 1, V.in),
+    const f = lerp(0.92, 1, V.in),
       b = 0.78 * (1 - V.in),
       tx = me.x * f + 2 * (1 - f) - Math.sin(yaw) * b,
       tz = me.z * f - Math.cos(yaw) * b,
@@ -1852,7 +1799,6 @@ export function makeHearthbake(host, env) {
     // A slow phone draws fewer pictures of the same movement: it is stepped in small pieces, never slowed down.
     for (let left = dt; left > 1e-6; left -= 0.05) stepAll(Math.min(0.05, left))
     aim()
-    sayOpening(dt)
     gl.render(scene, cam)
     if (!shown++) {
       host.classList.add('ready')

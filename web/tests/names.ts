@@ -9,7 +9,7 @@ interface Named {
 }
 interface Town extends Named {
   readonly id: string
-  readonly games: readonly { readonly id: string; readonly opening: string }[]
+  readonly games: readonly { readonly id: string; readonly opening: string | null }[]
 }
 interface World extends Named {
   readonly world: number
@@ -34,11 +34,11 @@ export function town(id: string): string {
   if (!found) throw new Error(`no town ${id}`)
   return found.name
 }
-/** The opening line of one of World 4's town games. */
+/** The opening line of one of World 4's town toys or puzzles. */
 export function opening(game: string): string {
   const found = world(4)
     .map?.towns.flatMap((t) => t.games)
     .find((g) => g.id === game)
-  if (!found) throw new Error(`no town game ${game}`)
+  if (!found?.opening) throw new Error(`no opening line for a town game ${game}`)
   return found.opening
 }

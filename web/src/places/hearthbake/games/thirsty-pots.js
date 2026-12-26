@@ -2,9 +2,9 @@ import { NEW, PLANTS, read } from '../../../town-games/thirsty-pots/pots.ts'
 import { flower, HEADS } from './animals.js'
 // The rain barrel, the bench with the two jugs and the pot, and the shelf behind them (specs/games/w04-hearthbake.md HG-1401,
 // HG-1406). Everything holds what the player left in it.
-export const at = { x: 9.2, z: 17.2 },
-  stand = [10.3, 18.3]
-const TURN = Math.PI / 4,
+export const at = { x: 11.4, z: 26.55 },
+  stand = [11.6, 28]
+const TURN = 0.17,
   HIGH = 0.42,
   CUP = 0.052,
   R = 0.082,

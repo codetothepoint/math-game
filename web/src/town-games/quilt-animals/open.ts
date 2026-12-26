@@ -1,5 +1,6 @@
 // The quilt up close (specs/games/w04-hearthbake.md HG-1301 to HG-1306).
 import type { StallGame } from '../../stalls/types.ts'
+import { grass } from '../scene.ts'
 import { box as rect, line, oval, path } from '../draw.ts'
 import { ease, lerp, makeStage, near, type Point } from '../stage.ts'
 import type { GameHost } from '../types.ts'
@@ -92,12 +93,19 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     wide: [ALL + 2 * SIDE, ALL + 8],
     tall: [ALL + 8, ALL + SIDE + 8],
     layout(v) {
-      const w = v.right - v.left + 20
       off = v.tall ? { x: 4, y: 4 } : { x: SIDE, y: 4 }
+      // the cutting table, out on the grass by the Fabric Shop
+      const [side, end] = v.tall ? [40, off.y + ALL + 150] : [150, off.y + ALL + 30]
+      const [x0, x1] = v.tall
+        ? [off.x - side, off.x + ALL + side]
+        : [off.x - side, off.x + ALL + side]
+      const y0 = off.y - (v.tall ? 60 : 30)
       table.innerHTML =
-        rect(v.left - 10, v.top - 10, w, v.bottom - v.top + 20, 0, { fill: '#d9a066', w: 0 }) +
-        Array.from({ length: Math.ceil((v.bottom - v.top) / 92) }, (_, i) =>
-          path(`M${String(v.left - 10)} ${String(v.top + 60 + i * 92)}h${String(w)}`, {
+        grass(v, v.top - 10) +
+        rect(x0, y0 + 14, x1 - x0, end - y0, 22, { fill: '#8fbf7c', w: 0 }) +
+        rect(x0, y0, x1 - x0, end - y0, 22, { fill: '#d9a066' }) +
+        Array.from({ length: Math.ceil((end - y0) / 92) - 1 }, (_, i) =>
+          path(`M${String(x0 + 6)} ${String(y0 + 70 + i * 92)}H${String(x1 - 6)}`, {
             ink: '#c48a50',
             w: 5,
           }),

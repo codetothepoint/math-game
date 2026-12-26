@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import { CRATE, fall, past, R, STACK, tumble } from '../../../town-games/orange-pyramid/oranges.ts'
 import { gap, height } from '../town.js'
-// The orange pyramid on its crate, on the grass up from Emmy’s stand (HG-301 to HG-303).
-export const at = { x: -4.7, z: 8.9 }
+// The orange pyramid on its crate, at the end of Emmy’s stand (HG-301 to HG-303).
+export const at = { x: -7, z: 13.9 }
 const { high: HIGH, half: HALF } = CRATE,
   ROOM = 0.74, // how near AST-3R's middle a loose one can lie
   FALL = 1.5,
