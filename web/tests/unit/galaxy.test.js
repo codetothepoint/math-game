@@ -63,4 +63,14 @@ describe('the galaxy', () => {
     expect(g.w * g.h).toBeGreaterThan(280 * 420)
     expect(apart(g.at, g.globe, names, sizes)).toBe(true)
   })
+  it.each([
+    [0, 0],
+    [1, 700],
+    [150, 300],
+    [240, 240],
+    [2560, 1080],
+  ])('TS-48: there is a layout for any window at all: %i by %i', (W, H) => {
+    const g = arrange({ W, H, names, sizes })
+    expect(apart(g.at, g.globe, names, sizes)).toBe(true)
+  })
 })

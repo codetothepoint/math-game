@@ -361,8 +361,17 @@ test('TS-48: two fingers bring the star chart closer, one moves it, from a name 
   await fingers('touchEnd', [])
   await expect(page.locator('#card')).toBeHidden()
   await page.waitForTimeout(1500)
-  await page.touchscreen.tap(...(await name(1)))
-  await expect(page.locator('#card')).toContainText(world(1).name)
+  // a world off the screen comes into view by keyboard, and its name stays with it (GF-31)
+  for (const n of [11, 8]) {
+    await button(page, new RegExp(`^World ${String(n)},`)).focus()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    await expect(button(page, new RegExp(`^World ${String(n)},`))).toBeInViewport({ ratio: 1 })
+  }
+  await page.waitForTimeout(1500)
+  expect(await page.locator('.chart').evaluate((t) => [t.scrollLeft, t.scrollTop])).toEqual([0, 0])
+  await page.touchscreen.tap(...(await name(8)))
+  await expect(page.locator('#card')).toContainText(world(8).name)
   noErrors(page)
 })
 

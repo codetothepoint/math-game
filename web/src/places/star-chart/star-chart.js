@@ -918,7 +918,7 @@ export function makeStarChart(
       side: THREE.DoubleSide,
       uniforms: { t: { value: 0 }, dash: { value: 0.4 }, thick: { value: 0.06 } },
       vertexShader:
-        'attribute vec3 path;varying vec2 v;uniform float thick;void main(){v=path.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        'attribute vec2 path;varying vec2 v;void main(){v=path;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       // a dash with round ends: far is how far from its middle line
       fragmentShader:
         'uniform float t,dash,thick;varying vec2 v;void main(){float x=(fract(v.x/dash-t)-.5)*dash,l=dash*.27,far=length(vec2(max(abs(x)-l,0.),v.y*thick*1.9)),w=fwidth(v.y)*thick*1.9;float a=1.-smoothstep(thick-w,thick+w,far),b=1.-smoothstep(thick*1.75-w,thick*1.75+w,far);if(b<.01)discard;gl_FragColor=vec4(mix(vec3(.075,.10,.205),vec3(.80,.87,1.),a),b*mix(.7,1.,a));}',
@@ -929,7 +929,6 @@ export function makeStarChart(
   scene.add(way)
   function drawWay(ax, ay, turn) {
     const N = 44 * 11,
-      half = 0.1,
       p = [],
       path = [],
       ix = []
@@ -951,14 +950,14 @@ export function makeStarChart(
       was = [x, y]
       for (const s of [-1, 1]) {
         p.push(x - (s * h * (y1 - y0)) / l, y + (s * h * (x1 - x0)) / l, -1.6)
-        path.push(far, s, half)
+        path.push(far, s)
       }
       if (i) ix.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1)
     }
     way.geometry.dispose()
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3))
-    g.setAttribute('path', new THREE.BufferAttribute(new Float32Array(path), 3))
+    g.setAttribute('path', new THREE.BufferAttribute(new Float32Array(path), 2))
     g.setIndex(ix)
     way.geometry = g
     // a whole number of dashes from the first world to the last
@@ -1233,9 +1232,11 @@ export function makeStarChart(
       p.x = e.clientX
       p.y = e.clientY
     }
-    if (pinch && !near && view === 'stars' && !move && !fly) {
+    if (pinch && view === 'stars') {
       const g = grip()
-      shift(g.x - pinch.x, g.y - pinch.y, g.d / pinch.d, pinch.x, pinch.y)
+      // while the view is on its way somewhere the fingers wait, and count from where they are then
+      if (!near && !move && !fly)
+        shift(g.x - pinch.x, g.y - pinch.y, g.d / pinch.d, pinch.x, pinch.y)
       pinch = g
       return
     }
@@ -1464,7 +1465,7 @@ export function makeStarChart(
         if (++slow > 40 && dpr > 1.15) {
           dpr = Math.max(1, dpr - 0.4)
           slow = 0
-          size()
+          sharpen()
         }
       } else slow = Math.max(0, slow - 0.5)
     }
@@ -1478,13 +1479,17 @@ export function makeStarChart(
       onReady?.()
     }
   }
-  function size() {
-    W = innerWidth
-    H = innerHeight
+  /** The same picture with more or fewer dots; nothing in it moves. */
+  function sharpen() {
     gl.setPixelRatio(dpr)
     gl.setSize(W, H, false)
     skyU.res.value.set(W, H)
     skyU.px.value = dpr
+  }
+  function size() {
+    W = Math.max(1, innerWidth)
+    H = Math.max(1, innerHeight)
+    sharpen()
     // the world nearest the middle of the view stays there
     const [x, y] = [at0.x, at0.y],
       far = (s) => Math.hypot(s.g.position.x - x, s.g.position.y - y),

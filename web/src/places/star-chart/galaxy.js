@@ -72,7 +72,9 @@ export function arrange({
   most = 112,
 }) {
   let best = null
-  for (let more = 1; more < 2.4; more += 0.08) {
+  W = max(W, 240)
+  H = max(H, 240)
+  for (let more = 1; more < 2.4 || !best; more += 0.08) {
     const wide = W > H,
       w = W * (wide ? more : 1 + (more - 1) * 0.35),
       h = H * (wide ? 1 + (more - 1) * 0.35 : more)

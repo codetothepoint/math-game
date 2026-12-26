@@ -38,7 +38,7 @@ The owner (Dec 19, 2026): "the mechanics of Navigating between the towns of a wo
 - TS-21: Reaching a spaceship expands the player's **star chart**, and the player chooses where to go next: any world they have been to before, or the new world they just unlocked. The chart shows all twelve worlds; the others are there to see, not to land on **(proposal)**. The chevron on a world map takes the player up to the chart the same way (GF-21). (In Explore, any built world can be visited: GF-06.)
 - TS-22: From the star chart the player can go back to any world they have been to (TS-21). The world a parent or teacher sets as the starting world is where the player begins (constitution §6).
 - TS-48: On the star chart each world is a small **globe** **(owner, Dec 24, with AD-10)**, labelled with its name. The worlds are spread through a galaxy, and one dashed line joins them all in order **(owner, Dec 25)**. **(proposal, the rest)** How they are laid out and drawn is `specs/design/universe.md`.
-  - Every name can be read as soon as the chart opens, in every window shape a phone has (GF-30). A world the player can land on stands out from the rest without being tapped.
+  - Every name can be read as soon as the chart opens, on a phone folded or unfolded, upright or sideways (GF-30). Only in a window too small for twelve readable names is the chart bigger than the window. A world the player can land on stands out from the rest without being tapped.
   - Two fingers bring the chart closer, and one moves it about. Neither is needed.
   - Tapping a globe or its name shows its name again and one line on what the world is about (`specs/worlds/worlds.yaml`), with a button to land there if the player can.
 
