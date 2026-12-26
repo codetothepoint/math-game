@@ -17,7 +17,7 @@ A game about addition looks, sounds, and feels different from a game about limit
 Finishing a level proves nothing. Stars and progression reflect understanding that holds up over time, across representations, and without hints. Mastery can decay; the game revisits it.
 
 ## 5. Grades are worlds.
-1st through 12th grade are twelve worlds. (Worlds of other topics may join them someday: `specs/vision.md` §3.) Each world contains skills that build on skills from earlier worlds. Within a world, skills form a graph, not a line.
+1st through 12th grade are twelve worlds. Each world contains skills that build on skills from earlier worlds. Within a world, skills form a graph, not a line.
 
 ## 6. Self-paced. Parent or teacher sets the starting world.
 A parent or teacher chooses where the player begins. From there the player moves at their own pace in whatever direction the skill graph allows. The game never gates the player with an exam.
