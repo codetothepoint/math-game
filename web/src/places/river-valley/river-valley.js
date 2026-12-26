@@ -19,6 +19,7 @@ import {
   ROAD,
   ROADS,
   TOWNS,
+  WALK,
   WAY,
   WH,
   WS,
@@ -876,7 +877,7 @@ export function makeRiverValley(
         .pop()
     }
     k.push()
-      .move(x - 1.85, 0, z - 1.15)
+      .move(x - 1.1, 0, z - 2.05)
       .ry(0.5)
     k.box(0, 0, 0, 1.0, 0.6, 0.7, P('#f7f4ea', '#13212c'))
     k.lathe(
@@ -904,26 +905,22 @@ export function makeRiverValley(
     )
     k.pop()
     // the landing stages, level with the steamer's deck and clear of it as it goes by
-    for (const [p, x1] of [
+    for (const [p, end] of [
       [WS, QUAYS.spaceport],
       [WH, QUAYS.hearthbake],
     ]) {
       const x0 = p[0] - 0.7,
-        w = x1 - x0,
-        x = x0 + w / 2,
+        x1 = Math.min(...end.map((e) => e[0])),
         top = PIER + 0.054,
-        n = Math.round(w / 0.19)
-      k.box(x, top - 0.1, p[1], w, 0.1, DEEP * 2, P(C.woodL, C.woodI))
-      for (let i = 1; i < n; i++)
-        k.seg(
-          [x0 + (w * i) / n, top + 0.005, p[1] - DEEP],
-          [x0 + (w * i) / n, top + 0.005, p[1] + DEEP],
-          C.woodI,
-          0.45,
-        )
+        n = Math.round((x1 - x0) / 0.19)
+      k.plate([[x0, p[1] + DEEP], [x0, p[1] - DEEP], ...end], top - 0.1, top, P(C.woodL, C.woodI))
+      for (let i = 1; i < n; i++) {
+        const x = lerp(x0, x1, i / n)
+        k.seg([x, top + 0.005, p[1] - DEEP], [x, top + 0.005, p[1] + DEEP], C.woodI, 0.45)
+      }
       for (const u of [0.12, 0.88])
         for (const dz of [-0.3, 0.3])
-          k.box(x0 + w * u, 0, p[1] + dz, 0.1, top - 0.1, 0.1, P(C.wood, C.woodI, { edge: 0 }))
+          k.box(lerp(x0, x1, u), 0, p[1] + dz, 0.1, top - 0.1, 0.1, P(C.wood, C.woodI, { edge: 0 }))
     }
   })
   /* the steamer, the ship and AST-3R */
@@ -1076,22 +1073,25 @@ export function makeRiverValley(
     new Promise((ok) => {
       jobs.add({ t: 0, ms: calm ? Math.min(ms, 30) : ms, f, ok })
     })
+  /** Rolls along a line of points in one go, on the road all the way, or in a straight slope to a point that says its height. */
   async function roll(pts, speed = 2.6) {
-    for (const [x, z, y] of pts) {
-      const x0 = S.hx,
-        z0 = S.hz,
-        y0 = S.hy,
-        d = Math.hypot(x - x0, z - z0)
-      if (d < 0.02) continue
-      const a = Math.atan2(x - x0, z - z0)
-      S.go = true
-      await run((d / speed) * 1000, (k) => {
-        S.hx = lerp(x0, x, k)
-        S.hz = lerp(z0, z, k)
-        S.hy = y == null ? floorAt(S.hx, S.hz) : lerp(y0, y, k)
-        S.want = a
-      })
-    }
+    const line = [[S.hx, S.hz, S.hy], ...pts],
+      far = [0]
+    for (let i = 1; i < line.length; i++)
+      far.push(far[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]))
+    const all = far[far.length - 1]
+    if (all < 0.02) return
+    S.go = true
+    await run((all / speed) * 1000, (k) => {
+      let i = 1
+      while (i < far.length - 1 && far[i] < all * k) i++
+      const [a, b] = [line[i - 1], line[i]],
+        f = clamp((all * k - far[i - 1]) / Math.max(1e-6, far[i] - far[i - 1]), 0, 1)
+      S.hx = lerp(a[0], b[0], f)
+      S.hz = lerp(a[1], b[1], f)
+      S.hy = b[2] == null ? floorAt(S.hx, S.hz) : lerp(a[2] ?? floorAt(a[0], a[1]), b[2], f)
+      S.want = Math.atan2(b[0] - a[0], b[1] - a[1])
+    })
     S.go = false
   }
   // AST-3R in the ship is as small as the ship is, and grows to the map's own size on the ramp
@@ -1129,7 +1129,7 @@ export function makeRiverValley(
     await roll([shipFoot()], 2.6)
     follow = null
     glide(900)
-    await roll([HOME.spaceport], 2.8)
+    await roll([...WALK, HOME.spaceport], 2.8)
     S.want = 0.5
     hero.setMood('curious')
     await run(350, () => {})
@@ -1155,6 +1155,7 @@ export function makeRiverValley(
     hero.setMood('calm')
     await run(2500, (k) => {
       const e = ease(k)
+      S.dock = k > 0.55
       S.boat = lerp(BERTHS.spaceport, BERTHS.hearthbake, e)
       S.paddle = Math.sin(k * PI)
     })
@@ -1180,7 +1181,7 @@ export function makeRiverValley(
       })
       glide(600)
       ship.want(0, 1, 1)
-      await roll([[shipFoot()[0], shipFoot()[1]]], 3.4)
+      await roll([...[...WALK].reverse(), FOOT], 3.4)
       grow(1, 0)
       await roll([shipDoor()], 3.4)
     } else {
@@ -1315,7 +1316,7 @@ export function makeRiverValley(
     const [bx, ba] = boatAt(S.boat),
       // it lies still while AST-3R gets on or off
       bob = calm ? 0 : Math.sin(t * 1.8) * 0.02 * S.sway
-    S.sway = lerp(S.sway, busyNow && S.on === 'ground' ? 0 : 1, 1 - Math.exp(-dt * 4))
+    S.sway = lerp(S.sway, busyNow && (S.on === 'ground' || S.dock) ? 0 : 1, 1 - Math.exp(-dt * 4))
     boat.position.set(bx, BOAT.y + bob, S.boat)
     boat.rotation.y = ba
     S.paddleA = (S.paddleA || 0) - dt * rush * (S.paddle || 0) * 7

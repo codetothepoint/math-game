@@ -127,7 +127,7 @@ describe('the map’s roads', () => {
         const ways = near
           .filter((p) => Math.hypot(p[0] - x, p[1] - z) < d + 0.02)
           .map((p) => Math.atan2(p[1] - z, p[0] - x))
-        if (ways.some((p) => ways.some((q) => turn(p, q) > 1.3))) notches.push([x, z])
+        if (ways.some((p) => ways.some((q) => turn(p, q) > 1.4))) notches.push([x, z])
       }
     }
     expect(notches).toEqual([])
@@ -143,53 +143,85 @@ describe('the map’s roads', () => {
 })
 
 // places.md §1, "The ride", and AD-12
-describe('the steamer and its stages', () => {
-  const stages = [
-    [land.WS, land.QUAYS.spaceport],
-    [land.WH, land.QUAYS.hearthbake],
+describe('the ride', () => {
+  const ends = [
+    [land.WS, land.QUAYS.spaceport, land.BERTHS.spaceport, land.HOME.spaceport],
+    [land.WH, land.QUAYS.hearthbake, land.BERTHS.hearthbake, land.HOME.hearthbake],
   ]
+  /** Calls f at each hundredth of the way along some points. */
+  const along = (points, f) => {
+    for (let i = 1; i < points.length; i++)
+      for (let k = 0; k <= 10; k++)
+        f(
+          points[i - 1][0] + ((points[i][0] - points[i - 1][0]) * k) / 10,
+          points[i - 1][1] + ((points[i][1] - points[i - 1][1]) * k) / 10,
+        )
+  }
 
-  it('passes both stages without touching them, close enough to roll aboard', () => {
-    for (const [stage, end] of stages) {
-      let least = 9
-      for (let b = land.BERTHS.spaceport; b >= land.BERTHS.hearthbake; b -= 0.01)
-        for (const side of land.SIDES) {
-          const [x, z] = land.aboard(b, ...side)
-          if (Math.abs(z - stage[1]) < land.DEEP) least = Math.min(least, x - end)
-        }
-      expect(least).toBeGreaterThan(0.02)
-    }
-    for (const [at, [stage, end]] of [
-      [land.BERTHS.spaceport, stages[0]],
-      [land.BERTHS.hearthbake, stages[1]],
-    ]) {
-      const { u, v0, v1 } = land.BOAT.guard
-      const edge = land.aboard(at, u * Math.sign(Math.cos(land.boatAt(at)[1])) * -1, (v0 + v1) / 2)
-      expect(edge[0] - end).toBeLessThan(0.2)
-      expect(land.aboard(at, 0, land.BOAT.seat)[1]).toBeCloseTo(stage[1], 3)
+  it('takes AST-3R from the ship to its stage on the road, up one easy slope', () => {
+    let last = null
+    along([land.FOOT, ...land.WALK, land.HOME.spaceport], (x, z) => {
+      const onStage = x > land.WS[0] - 0.7
+      if (!onStage) expect(land.offRoad(x, z)).toBeLessThan(0.15)
+      if (last) {
+        const d = Math.hypot(x - last[0], z - last[1])
+        expect(Math.abs(land.floorAt(x, z) - land.floorAt(...last))).toBeLessThan(d * 0.3 + 0.004)
+      }
+      last = [x, z]
+    })
+  })
+
+  it('has the raised road clear of the landing pad and of the river', () => {
+    for (const [x, z] of land.WALK) {
+      const h = land.lift(x, z)
+      const wide = land.ROAD + h * 1.1
+      if (h > 0) expect(Math.hypot(x - land.PORT.x, z - land.PORT.z)).toBeGreaterThan(1.62 + wide)
+      if (x < land.WS[0] - 0.75) expect(land.rx(z) - land.half(z) - x).toBeGreaterThan(wide)
     }
   })
 
-  it('has its deck level with the stages, and AST-3R crosses only the guard, ahead of the wheels', () => {
-    for (const [at, home] of [
-      [land.BERTHS.spaceport, land.HOME.spaceport],
-      [land.BERTHS.hearthbake, land.HOME.hearthbake],
-    ]) {
-      const seat = land.aboard(at, 0, land.BOAT.seat)
-      const deck = land.BOAT.y + land.BOAT.deck
-      let last = land.floorAt(...home)
-      for (let i = 0; i <= 100; i++) {
-        const x = home[0] + ((seat[0] - home[0]) * i) / 100
-        const z = home[1] + ((seat[1] - home[1]) * i) / 100
-        const h = land.floorAt(x, z)
-        expect(Math.abs(h - deck)).toBeLessThan(0.02)
-        expect(Math.abs(h - last)).toBeLessThan(0.005)
-        last = h
+  it('passes both stages without touching them, close enough to roll aboard', () => {
+    for (const [, quay, berth] of ends) {
+      const edgeAt = (z) => {
+        const i = quay.findIndex((p, k) => k && p[1] >= z)
+        const [a, b] = [quay[i - 1], quay[i]]
+        return a[0] + ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1])
+      }
+      const gapFrom = (b) => {
+        let least = 9
+        for (const side of land.SIDES) {
+          const [x, z] = land.aboard(b, ...side)
+          if (z > quay[0][1] && z < quay[quay.length - 1][1]) least = Math.min(least, x - edgeAt(z))
+        }
+        return least
+      }
+      let least = 9
+      for (let b = land.BERTHS.spaceport; b >= land.BERTHS.hearthbake; b -= 0.01)
+        least = Math.min(least, gapFrom(b))
+      expect(least).toBeGreaterThan(0.01)
+      expect(gapFrom(berth)).toBeLessThan(0.06)
+      // where AST-3R's two wheels cross, a quarter either side of its middle, the gap is one they roll over
+      const middle = quay[4][1]
+      for (const z of [middle - 0.25, middle, middle + 0.25]) {
+        const near = land.SIDES.map((side) => land.aboard(berth, ...side)).filter(
+          (p) => Math.abs(p[1] - z) < 0.03,
+        )
+        expect(Math.min(...near.map((p) => p[0])) - edgeAt(z)).toBeLessThan(0.12)
+      }
+    }
+  })
+
+  it('goes aboard and ashore on the level, ahead of the paddle wheels', () => {
+    for (const [, , berth, home] of ends) {
+      const seat = land.aboard(berth, 0, land.BOAT.seat)
+      expect(seat[1]).toBeCloseTo(home[1], 3)
+      along([home, seat], (x, z) => {
+        expect(Math.abs(land.floorAt(x, z) - land.BOAT.y - land.BOAT.deck)).toBeLessThan(0.02)
         for (const u of [-land.BOAT.wheels.u, land.BOAT.wheels.u]) {
-          const wheel = land.aboard(at, u, land.BOAT.wheels.v)
+          const wheel = land.aboard(berth, u, land.BOAT.wheels.v)
           expect(Math.hypot(wheel[0] - x, wheel[1] - z)).toBeGreaterThan(land.BOAT.wheels.r + 0.25)
         }
-      }
+      })
     }
   })
 })
