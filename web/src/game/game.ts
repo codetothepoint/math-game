@@ -561,8 +561,8 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
       sayOpening(null)
     })
     const game = part.open(box, line.host)
-    const about = gamesOf(env.games, data, WORLD, TOWN).find((g) => g.id === id)
-    if (line.opened() && about && town?.where().game === id) sayOpening(about)
+    const opening = gamesOf(env.games, data, WORLD, TOWN).find((g) => g.id === id)?.opening
+    if (line.opened() && opening && town?.where().game === id) sayOpening({ id, opening })
     return game
   }
 

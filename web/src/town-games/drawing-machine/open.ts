@@ -1,6 +1,7 @@
 // The drawing machine up close (specs/games/w04-hearthbake.md HG-801 to HG-806).
 import type { StallGame } from '../../stalls/types.ts'
 import { box as rect, line, oval, path, word } from '../draw.ts'
+import { bricks, grass } from '../scene.ts'
 import { makeStage, type Point } from '../stage.ts'
 import type { GameHost } from '../types.ts'
 import {
@@ -138,16 +139,14 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     tall: TALL.size,
     layout(v) {
       set = v.tall ? TALL : WIDE
+      const [w, h] = set.size
       wall.innerHTML =
-        rect(v.left - 9, v.top - 9, v.right - v.left + 18, v.bottom - v.top + 18, 0, {
-          fill: '#ffeec4',
-          w: 0,
-        }) +
-        Array.from({ length: 1 + Math.ceil((v.bottom - v.top) / 74) }, (_, i) =>
-          path(`M${String(v.left - 9)} ${String(v.top + i * 74)}H${String(v.right + 9)}`, {
-            ink: '#f1d9a0',
-            w: 4,
-          }),
+        // a bench on the grass, at the foot of the clock tower
+        grass(v, v.top - 10) +
+        bricks(v, -62) +
+        rect(-26, -30, w + 52, h + 60, 18, { fill: '#eed0a0' }) +
+        Array.from({ length: Math.floor(h / 74) }, (_, i) =>
+          path(`M-22 ${String(44 + i * 74)}H${String(w + 22)}`, { ink: '#dfbb85', w: 4 }),
         ).join('') +
         rect(set.slate.x - 296, set.slate.y - 296, 592, 592, 30, { fill: '#9a6a3c', w: 6 }) +
         rect(set.slate.x - 268, set.slate.y - 268, 536, 536, 16, { fill: '#35504d' })

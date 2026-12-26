@@ -1,6 +1,7 @@
 // Pea drop up close (specs/games/w04-hearthbake.md HG-1101 to HG-1104). A pea's whole way is settled as it leaves the sack
 // (TG-26), and what is drawn follows it down.
 import type { StallGame } from '../../stalls/types.ts'
+import { fence, grass, sky, trees } from '../scene.ts'
 import { box as rect, line as poly, oval, path } from '../draw.ts'
 import { ease, lerp, makeStage, type Point } from '../stage.ts'
 import type { GameHost } from '../types.ts'
@@ -77,14 +78,34 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     over: 60, // the sack
     layout(v) {
       const w = v.right - v.left + 20
+      // Emmy's garden: the fence behind, peas up their poles, and the earth in front
+      const poles = Array.from({ length: Math.ceil(w / 170) }, (_, i) => {
+        const x = v.left + 40 + i * 170
+        return (
+          path(`M${String(x)} ${String(JAR.foot)}V${String(JAR.foot - 420)}`, {
+            ink: '#c79a72',
+            w: 10,
+          }) +
+          Array.from({ length: 6 }, (_, k) =>
+            oval(x + (k % 2 ? 24 : -24), JAR.foot - 50 - k * 66, 44, 36, {
+              fill: k % 2 ? '#a4d794' : '#b3e09c',
+              w: 0,
+            }),
+          ).join('')
+        )
+      }).join('')
       room.innerHTML =
-        rect(v.left - 10, v.top - 10, w, JAR.foot + 10 - v.top, 0, { fill: '#cfe9c9', w: 0 }) +
-        Array.from({ length: Math.ceil(w / 110) }, (_, i) =>
-          rect(v.left + i * 110, v.top - 10, 52, JAR.foot + 10 - v.top, 0, {
-            fill: '#c5e3be',
-            w: 0,
-          }),
-        ).join('') +
+        sky(v, JAR.foot - 40) +
+        trees(v, JAR.foot - 60, 1.3) +
+        grass(v, JAR.foot - 70) +
+        fence(v, JAR.foot - 20) +
+        poles +
+        // the jars' glass, pale, so that a pea shows in it
+        rect(0, JAR.top - 6, W, JAR.foot - JAR.top + 12, 6, {
+          fill: '#f2fbfc',
+          w: 0,
+          more: 'opacity=".82"',
+        }) +
         rect(v.left - 10, JAR.foot + 6, w, v.bottom - JAR.foot + 20, 0, { fill: '#c98e4e' }) +
         rect(v.left - 10, JAR.foot + 8, w, 16, 0, { fill: '#dfa968', w: 0 })
       // beside the jars where there is room for the hen, and in front of them where there isn't

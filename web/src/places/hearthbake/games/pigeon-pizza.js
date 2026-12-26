@@ -1,8 +1,8 @@
 import { disc, rrect } from '../../../drawing/kit.js'
 import { pigeon } from '../town.js'
 // The pizza on its table, with pigeons waiting round it (specs/games/w04-hearthbake.md HG-701).
-export const at = { x: -2.4, z: -5.9 },
-  stand = [-4.0, -5.95]
+export const at = { x: -1.6, z: -12.3 },
+  stand = [-1.2, -10.8]
 const TABLE = 0.62,
   HIGH = 0.66
 const BIRDS = [

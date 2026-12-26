@@ -1,6 +1,7 @@
 // Bottle band up close (specs/games/w04-hearthbake.md HG-1001 to HG-1004).
 import type { StallGame } from '../../stalls/types.ts'
 import { box as rect, oval, path } from '../draw.ts'
+import { awning, grass, sky, trees } from '../scene.ts'
 import { lerp, makeStage, near, type Point } from '../stage.ts'
 import type { GameHost } from '../types.ts'
 import { BOTTLES, fill, MARKS, NEW, noteOf, read, write } from './bottles.ts'
@@ -76,14 +77,13 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     layout(v) {
       set = v.tall ? NARROW : WIDE
       const w = v.right - v.left + 20
+      const land = (set.rows.at(-1) ?? 0) - 90
       room.innerHTML =
-        rect(v.left - 10, v.top - 10, w, v.bottom - v.top + 20, 0, { fill: '#cfe6ee', w: 0 }) +
-        Array.from({ length: Math.ceil(w / 120) }, (_, i) =>
-          rect(v.left + i * 120, v.top - 10, 58, v.bottom - v.top + 20, 0, {
-            fill: '#c3dfe9',
-            w: 0,
-          }),
-        ).join('') +
+        // the Juice Stand's own shelves, with the green behind
+        sky(v, land) +
+        trees(v, land) +
+        grass(v, land) +
+        awning(v, v.top + (v.tall ? 120 : 40), '#ffc27a') +
         set.rows
           .map(
             (y) =>

@@ -1,6 +1,7 @@
 // The thirsty pots up close (specs/games/w04-hearthbake.md HG-1401 to HG-1406). A move counts the moment it is made (TG-26); the
 // jug that flies over and the water that runs only show it.
 import type { StallGame } from '../../stalls/types.ts'
+import { boards, grass } from '../scene.ts'
 import { box as rect, oval, path, word } from '../draw.ts'
 import { ease, lerp, makeStage, near, type Point } from '../stage.ts'
 import type { GameHost } from '../types.ts'
@@ -80,18 +81,19 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     layout(v) {
       set = v.tall ? TALL : WIDE
       const w = v.right - v.left + 20
-      const planks = Math.ceil(w / 90)
+      // the garden shed's wall, its gutter and the pipe down to the barrel, on the grass
+      const [px, gutter] = [set.barrel.x - 30, v.top + (v.tall ? 150 : 66)]
       room.innerHTML =
-        rect(v.left - 10, v.top - 10, w, set.ground - v.top + 10, 0, { fill: '#d8efd0', w: 0 }) +
-        Array.from({ length: planks }, (_, i) =>
-          rect(v.left + i * 90, v.top - 10, 44, set.ground - v.top + 10, 0, {
-            fill: '#cde8c4',
-            w: 0,
-          }),
-        ).join('') +
-        rect(v.left - 10, set.ground, w, v.bottom - set.ground + 20, 0, { fill: '#f0dcb4' }) +
-        rect(v.left - 10, set.ground + 3, w, 14, 0, { fill: '#fbf0d8', w: 0 }) +
-        (v.tall ? rect(v.left - 10, 800, w, v.bottom - 780, 0, { fill: '#e6cc9a', w: 0 }) : '')
+        boards(v, set.ground, '#cbe3d6', '#b3d3c3') +
+        grass(v, set.ground) +
+        rect(v.left - 10, set.ground, w, 12, 0, { fill: '#94c882', w: 0 }) +
+        path(`M${String(px)} ${String(gutter)}V${String(set.barrel.y - 200)}`, { w: 34 }) +
+        path(`M${String(px)} ${String(gutter)}V${String(set.barrel.y - 200)}`, {
+          w: 24,
+          ink: '#a9b9c6',
+        }) +
+        rect(v.left - 10, v.top - 10, w, gutter - v.top - 14, 0, { fill: '#e0b98a', w: 0 }) +
+        rect(v.left - 10, gutter - 26, w, 30, 0, { fill: '#a9b9c6' })
       const s = set.shelf
       rack.innerHTML =
         path(

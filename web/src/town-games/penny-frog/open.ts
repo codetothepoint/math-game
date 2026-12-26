@@ -2,6 +2,7 @@
 // is drawn follows by itself, however many are in the air.
 import type { StallGame } from '../../stalls/types.ts'
 import { box as rect, oval, path } from '../draw.ts'
+import { fill, paving, roofs, sky, trees } from '../scene.ts'
 import { lerp, makeStage, type Point } from '../stage.ts'
 import type { GameHost } from '../types.ts'
 import { type Coins, NEW, read, TEN, toss, write } from './frog.ts'
@@ -148,13 +149,20 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       set = v.tall ? TALL : WIDE
       settle() // what was in the air arrives before everything moves
       const edge = set.frog.y + 178
+      const far = edge - 170 // where the fountain's far rim is
       const w = v.right - v.left + 20
       room.innerHTML =
-        rect(v.left - 10, v.top - 10, w, edge - v.top, 0, { fill: '#9ed6ef', w: 0 }) +
-        Array.from({ length: 9 }, (_, i) => {
+        // the square behind it, then the fountain's far rim and its water
+        sky(v, far - 60) +
+        roofs(v, far - 86) +
+        trees(v, far - 56, 0.7) +
+        paving(v, far - 60) +
+        rect(v.left - 10, far - 8, w, 30, 0, { fill: '#fbf0d8', ink: '#dcc391', w: 5 }) +
+        fill(v, '#9ed6ef', far + 22, edge) +
+        Array.from({ length: 8 }, (_, i) => {
           const [x, y] = [
-            v.left + ((i * 197 + 40) % (v.right - v.left)),
-            v.top + 70 + ((i * 131) % (edge - v.top - 110)),
+            v.left + ((i * 157 + 40) % (v.right - v.left)),
+            far + 52 + ((i * 61) % (edge - far - 84)),
           ]
           return path(`M${String(x - 34)} ${String(y)}q17 -12 34 0t34 0`, { ink: '#c4e9f8', w: 7 })
         }).join('') +

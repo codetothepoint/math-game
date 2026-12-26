@@ -19,7 +19,7 @@ export function buildCountry(R, town) {
   }
   const LF = '#23582d',
     pick = (a) => a[(q() * a.length) | 0],
-    far = (x, z) => Math.hypot(x - 4, z - 3)
+    far = (x, z) => Math.hypot(x - 5, z - 3.6)
   /* ---- small shapes, made once and copied ---- */
   const make = (f) => {
     const k = new Kit()
@@ -263,7 +263,7 @@ export function buildCountry(R, town) {
   const SX = -SUN[0] / SUN[1],
     SZ = -SUN[2] / SUN[1]
   const shade = (x, z, r, h) => {
-    if (far(x, z) < 33) return
+    if (far(x, z) < 43) return
     const p = [],
       l = h * 0.9,
       a = Math.atan2(SZ, SX)
@@ -276,7 +276,7 @@ export function buildCountry(R, town) {
     at(x, z).floor(p, 0.03, '#7f9a6b')
   }
   const block = (x, z, r) => {
-    if (far(x, z) < 36) town.solids.push({ x, z, r })
+    if (far(x, z) < 47) town.solids.push({ x, z, r })
   }
   const wet = (x, z, m) => x > bankL(z) - m && x < bankR(z) + m,
     taken = []
@@ -284,11 +284,11 @@ export function buildCountry(R, town) {
     !wet(x, z, m + 0.5) &&
     !town.onRoad(x, z, m) &&
     !taken.some((t) => Math.hypot((x - t[0]) / (t[2] + m), (z - t[1]) / (t[3] + m)) < 1) &&
-    !(far(x, z) < 34 && town.solids.some((o) => gap(o, x, z) < m))
+    !(far(x, z) < 44 && town.solids.some((o) => gap(o, x, z) < m))
   /* ---- the patchwork: a loose net thrown over the land; each letter is what grows in that part of it ---- */
   const X = (i, j) =>
-      -68 + 12 * i + 2.4 * Math.sin(j * 1.3 + i * 0.7) + 1.6 * Math.sin(j * 0.6 + 2),
-    Z = (i, j) => -68 + 12 * j + 2.4 * Math.sin(i * 1.7 + j * 0.5 + 1) + 1.6 * Math.sin(i * 0.8)
+      -88 + 15.6 * i + 3 * Math.sin(j * 1.3 + i * 0.7) + 1.6 * Math.sin(j * 0.6 + 2),
+    Z = (i, j) => -88 + 15.6 * j + 3 * Math.sin(i * 1.7 + j * 0.5 + 1) + 1.6 * Math.sin(i * 0.8)
   const MAP = [
     'PPPWPWWPPPPP',
     'PPWgWPWWsPWP',
@@ -318,7 +318,7 @@ export function buildCountry(R, town) {
       ].map((p) => [X(...p), Z(...p)]),
       cx = c.reduce((s, p) => s + p[0] / 4, 0),
       cz = c.reduce((s, p) => s + p[1] / 4, 0)
-    if (Math.hypot(cx - 5, cz - 5) > 70) return
+    if (Math.hypot(cx - 6, cz - 6) > 90) return
     const turn = q() < 0.5 ? 0 : 1,
       B = (s, t) => {
         if (turn) [s, t] = [t, 1 - s]
@@ -556,7 +556,7 @@ export function buildCountry(R, town) {
       line(0, -0.055, 1, -0.055)
     }
     if ('WPM'.includes(ch)) {
-      const n = ch === 'M' ? 5 : ch === 'W' ? 24 : 28
+      const n = ch === 'M' ? 6 : ch === 'W' ? 30 : 34
       const mine = []
       for (let k = 0, t = 0; k < n && t < n * 9; t++) {
         const [x, z] = B(-0.09 + q() * 1.18, -0.09 + q() * 1.18),
@@ -568,7 +568,7 @@ export function buildCountry(R, town) {
           )
         )
           continue
-        if (far(x, z) < 27 && ch !== 'M') continue
+        if (far(x, z) < 35 && ch !== 'M') continue
         mine.push([x, z, s])
         k++
         const pn = ch === 'P' ? q() < 0.8 : q() < 0.14
@@ -667,7 +667,7 @@ export function buildCountry(R, town) {
     }
   }
   {
-    const H = hill(-9.8, -24.4, 6.4, 5.0, 1.9)
+    const H = hill(-12.7, -32, 6.4, 5.0, 1.9)
     grow(
       H,
       [
@@ -677,10 +677,10 @@ export function buildCountry(R, town) {
       ],
       TREES,
     )
-    town.solids.push({ x: -9.8, z: -24.4, r: 6.2 })
+    town.solids.push({ x: -12.7, z: -32, r: 6.2 })
   }
   grow(
-    hill(-33, -24, 9, 7, 5.5, 'vine'),
+    hill(-42.9, -31.5, 9, 7, 5.5, 'vine'),
     [
       [-0.1, -0.15],
       [0.12, 0.02, 0.8],
@@ -690,7 +690,7 @@ export function buildCountry(R, town) {
     TREES,
   )
   grow(
-    hill(-23, -37, 10, 8, 6.5),
+    hill(-29.9, -48.4, 10, 8, 6.5),
     [
       [0, 0],
       [0.25, 0.1, 0.9],
@@ -704,7 +704,7 @@ export function buildCountry(R, town) {
     1.1,
   )
   grow(
-    hill(-44, -3, 9, 8, 5.5, 'wheat'),
+    hill(-57.2, -4.2, 9, 8, 5.5, 'wheat'),
     [
       [0, 0, 1.1],
       [0.7, 0.3, 0.8],
@@ -712,7 +712,7 @@ export function buildCountry(R, town) {
     TREES,
   )
   grow(
-    hill(24, -44, 7.5, 6.5, 4.6, 'wheat'),
+    hill(31.2, -57.5, 7.5, 6.5, 4.6, 'wheat'),
     [
       [-0.1, 0.1],
       [0.16, -0.05, 0.9],
@@ -720,7 +720,7 @@ export function buildCountry(R, town) {
     TREES,
   )
   grow(
-    hill(-12, -52, 11, 8, 7),
+    hill(-15.6, -67.9, 11, 8, 7),
     [
       [0, 0],
       [0.3, 0.1],
@@ -733,7 +733,7 @@ export function buildCountry(R, town) {
     1.2,
   )
   grow(
-    hill(45, -9, 9, 8, 5.2, 'vine'),
+    hill(58.5, -12, 9, 8, 5.2, 'vine'),
     [
       [0, -0.1],
       [0.2, 0.1, 0.9],
@@ -742,7 +742,7 @@ export function buildCountry(R, town) {
     TREES,
   )
   grow(
-    hill(56, 30, 9.5, 8, 6),
+    hill(72.8, 38.7, 9.5, 8, 6),
     [
       [0, 0, 1.1],
       [-0.3, 0.2],
@@ -753,7 +753,7 @@ export function buildCountry(R, town) {
     TREES,
   )
   grow(
-    hill(-47, 24, 9, 8, 5.5),
+    hill(-61.1, 30.9, 9, 8, 5.5),
     [
       [0, 0.1],
       [0.35, 0.2, 0.9],
@@ -762,7 +762,7 @@ export function buildCountry(R, town) {
     TREES,
   )
   grow(
-    hill(42, 40, 9, 7, 4.6, 'wheat'),
+    hill(54.6, 51.7, 9, 7, 4.6, 'wheat'),
     [
       [0, 0],
       [-0.6, 0.2, 0.8],
@@ -770,7 +770,7 @@ export function buildCountry(R, town) {
     TREES,
   )
   grow(
-    hill(-29, 47, 9, 8, 5, 'vine'),
+    hill(-37.7, 60.8, 9, 8, 5, 'vine'),
     [
       [0, 0, 1.1],
       [0.55, -0.3, 0.8],
@@ -778,7 +778,7 @@ export function buildCountry(R, town) {
     TREES,
   )
   grow(
-    hill(40, -32, 9, 8, 6),
+    hill(52, -41.9, 9, 8, 6),
     [
       [0, 0],
       [0.3, 0.2],
@@ -823,20 +823,20 @@ export function buildCountry(R, town) {
       block(...p, 0.6)
     }
   }
-  farm(-29.5, 16.5, 1.25, 0, 1)
-  farm(-20.5, -22.5, 0.4, 2)
-  farm(46.5, 13.5, 0.15, 1, 1)
-  farm(33.5, -20.5, 0.1, 0)
-  farm(-3.0, 38.5, 1.3, 2, 1)
-  farm(-34, -12.6, 0.2, 1)
-  farm(17, -57, 0.2, 0)
-  farm(20, 49, 0.35, 1)
-  farm(-44, 37, 1.2, 0)
-  farm(55, -18, 0.1, 2)
+  farm(-38.4, 21.2, 1.25, 0, 1)
+  farm(-26.7, -29.6, 0.4, 2)
+  farm(60.5, 17.2, 0.15, 1, 1)
+  farm(43.6, -26.9, 0.1, 0)
+  farm(-3.9, 49.8, 1.3, 2, 1)
+  farm(-44.2, -16.7, 0.2, 1)
+  farm(22.1, -74.4, 0.2, 0)
+  farm(26, 63.4, 0.35, 1)
+  farm(-57.2, 47.8, 1.2, 0)
+  farm(71.5, -23.7, 0.1, 2)
   // a duck pond by the pasture
   {
-    const x = -26.5,
-      z = 1.5
+    const x = -34.5,
+      z = 1.7
     taken.push([x, z, 3.6, 2.9])
     const p = [],
       r = []
@@ -897,11 +897,11 @@ export function buildCountry(R, town) {
     }),
   )
   // trees along the river and the roads, where the net left room
-  for (let z = -66; z < 72; z += 3.1) {
+  for (let z = -86; z < 93; z += 3.4) {
     for (const s of [-1, 1]) {
       const x = (s < 0 ? bankL(z) - 1.7 : bankR(z) + 1.7) + (q() - 0.5) * 1.2 * s,
         zz = z + q() * 1.6
-      if ((z > -20 && z < 26 && s < 0) || (z > -8 && z < 15)) continue
+      if ((z > -26 && z < 33.5 && s < 0) || (z > -10.5 && z < 19)) continue
       if (q() < 0.62 && open(x, zz, 0.7)) {
         const k = 0.7 + q() * 0.4
         stamp(pick(TREES), x, 0, zz, q() * 6, k)
@@ -911,22 +911,22 @@ export function buildCountry(R, town) {
     }
   }
   // and a ring of woods round it all
-  for (let i = 0; i < 300; i++) {
-    const a = (i / 300) * 6.283 + q() * 0.02,
-      r = 66 + q() * 15,
-      x = 4 + Math.cos(a) * r,
-      z = 4 + Math.sin(a) * r
+  for (let i = 0; i < 380; i++) {
+    const a = (i / 380) * 6.283 + q() * 0.02,
+      r = 85 + q() * 15,
+      x = 5 + Math.cos(a) * r,
+      z = 5 + Math.sin(a) * r
     if (wet(x, z, 1.6) || town.onRoad(x, z, 1.2)) continue
     const s = 1.1 + q() * 0.8
     stamp(q() < 0.35 ? PINE : pick(WOODS), x, 0, z, q() * 6, s)
     shade(x, z, 0.95 * s, 2.3 * s)
   }
   // loose grass, bushes and flowers
-  for (let i = 0; i < 620; i++) {
+  for (let i = 0; i < 700; i++) {
     const a = q() * 6.283,
-      r = 22 + Math.sqrt(q()) * 48,
-      x = 5 + Math.cos(a) * r,
-      z = 5 + Math.sin(a) * r
+      r = 29 + Math.sqrt(q()) * 62,
+      x = 6 + Math.cos(a) * r,
+      z = 6 + Math.sin(a) * r
     if (!open(x, z, 0.5)) continue
     const K = at(x, z)
     if (i % 5 === 0) {
