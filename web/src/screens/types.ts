@@ -1,5 +1,6 @@
 import type { WorldsData } from '../data/worlds.ts'
 import type { BuiltStall, StallState } from '../stalls/registry.ts'
+import type { BuiltGame } from '../town-games/registry.ts'
 
 export interface Crumb {
   readonly text: string
@@ -28,6 +29,7 @@ export interface RuntimeState {
 export interface Context {
   readonly data: WorldsData
   readonly registry: readonly BuiltStall[]
+  readonly games: readonly BuiltGame[]
   readonly runtime: RuntimeState
   /** A stall's state in the saved game, for its builder controls (H-25). */
   readonly stateOf: (stall: string) => StallState

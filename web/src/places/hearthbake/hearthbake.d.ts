@@ -1,16 +1,17 @@
 // Hearthbake, a town to walk around in, with a door to each of its stalls (specs/towns-and-stalls.md TS-25, TS-43 to
 // TS-47; specs/game-flow.md GF-07, GF-28).
+import type { Effect } from '../../sound/clips.ts'
 import type { StallGame } from '../../stalls/types.ts'
 
 /** The stall behind each door. */
 export const STALL_OF: Readonly<Record<string, string>>
 
 export interface Hearthbake {
-  /** Where AST-3R stands and faces, and the stall it is in. */
-  where(): { x: number; z: number; dir: number; stall: string | null }
+  /** Where AST-3R stands and faces, and the stall it is in or the town game it has leaned into. */
+  where(): { x: number; z: number; dir: number; stall: string | null; game: string | null }
   /** Going through a door just now. */
   busy(): boolean
-  /** The game of the stall AST-3R is in, once it has opened. */
+  /** The stall or town game that is open, once it has opened. */
   stall(): StallGame | null
   leaveStall(): void
   /** Off the boat and to the square. */
@@ -36,6 +37,15 @@ export function makeHearthbake(
     isBuilt(stall: string): boolean
     nameOf(stall: string): string
     openStall(stall: string, box: HTMLElement, leave: () => void): Promise<StallGame>
+    /** The town's own games that are built (specs/town-games.md). */
+    readonly games: {
+      readonly list: readonly { id: string; name: string; kind: string }[]
+      /** What a game keeps, for showing it in the town as it was left. */
+      state(game: string): string | null
+      play(effect: Effect, step?: number): void
+    }
+    /** A toy or a puzzle, once the view has leaned in. */
+    openGame(game: string, box: HTMLElement): Promise<StallGame>
     onRoom(stall: string | null): void
     onReady(): void
     onLost(): void

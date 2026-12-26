@@ -1,6 +1,8 @@
 // The recorded sounds: where each version of each effect starts in effects.mp3 and how long it is, in seconds, and the
 // five tunes (specs/towns-and-stalls.md TS-38, TS-49). CREDITS.md says where they come from.
 import effects from './effects.mp3'
+import { TOWN_CLIPS } from './town-clips.ts'
+import town from './town.mp3'
 import bake from './tune-bake.mp3'
 import boats from './tune-boats.mp3'
 import clouds from './tune-clouds.mp3'
@@ -10,6 +12,9 @@ import stars from './tune-stars.mp3'
 export type Clip = readonly [start: number, length: number]
 
 export const EFFECTS_URL = effects
+/** The town games' sounds, in a file of their own (specs/town-games.md §5). */
+export const TOWN_URL = town
+export { TOWN_CLIPS }
 /** A blip near the start of the file: browsers disagree about the silence an mp3 begins with. */
 export const SYNC = 0.1
 /** The jug's clips are this many rising steps, each with several versions. */
@@ -174,7 +179,14 @@ export const CLIPS = {
   ],
 } as const satisfies Readonly<Record<string, readonly Clip[]>>
 
-export type Effect = keyof typeof CLIPS
+export type Effect = keyof typeof CLIPS | keyof typeof TOWN_CLIPS
+export const isTown = (effect: Effect): effect is keyof typeof TOWN_CLIPS => effect in TOWN_CLIPS
+export const clipsOf = (effect: Effect): readonly Clip[] =>
+  isTown(effect) ? TOWN_CLIPS[effect] : CLIPS[effect]
+/** Effects that are notes: this many rising steps, each with several versions that never differ in pitch (TG-41). */
+export const STEPS: Partial<Record<Effect, number>> = { jug: JUG_STEPS, stone: 10 }
+/** TG-43: while these notes are made, the tune fades to this part of itself. */
+export const MAKES_ROOM: Partial<Record<Effect, number>> = { stone: 0.5 }
 
 export type TuneId = 'bake' | 'boats' | 'clouds' | 'island' | 'stars'
 export interface Tune {

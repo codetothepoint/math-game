@@ -43,8 +43,8 @@ const sm = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
   return t * t * (3 - 2 * t)
 }
-const PLAZA = { x: 0, z: 1, r: 3.4 },
-  RISE = 0.42,
+export const PLAZA = { x: 0, z: 1, r: 3.4 }
+const RISE = 0.42,
   STAIR = { x0: -1.2, x1: 2.5, d: 1.0 },
   RAMP = { x0: 3.3, x1: 7.0, z: 0 },
   WIDE = 4.6
@@ -131,6 +131,9 @@ export function buildTown(R) {
       return K
     }
   zone()
+  // posts, lamps and strings of flags: too thin to hide anyone, so AST-3R doesn't show through them (AD-10)
+  const slim = new Kit()
+  slim.ground = height
   const out = {
       root: new THREE.Group(),
       stalls: {},
@@ -1967,13 +1970,16 @@ export function buildTown(R) {
       ink: '#7a360b',
     })
     k.cyl(0, 0.76, 0, 1.64, 1.64, 0.14, 24, { c: C.woodL, ink: C.woodI, tc: '#fbdcae' })
+    slim.push()
+    slim.M = k.M.slice()
     for (let i = 0; i < 4; i++) {
       const a = (i * Math.PI) / 2
-      k.cyl(Math.sin(a) * 1.26, 0.88, Math.cos(a) * 1.26, 0.065, 0.065, 2.75, 7, {
+      slim.cyl(Math.sin(a) * 1.26, 0.88, Math.cos(a) * 1.26, 0.065, 0.065, 2.75, 7, {
         c: C.white,
         ink: C.woodI,
       })
     }
+    slim.pop()
     k.floor(disc(0.86, 22), 0.906, '#6b3318')
     k.path(
       disc(0.86, 22).map((p) => [p[0], 0.91, p[1]]),
@@ -2701,7 +2707,7 @@ export function buildTown(R) {
     [7.2, 4.8],
     [-5.7, 5.8],
   ])
-    lamp(K, x, z)
+    lamp(slim, x, z)
   bench(-4.7, 3.6, 2.05)
   bench(4.6, 5.1, -2.5)
   pot(K, -3.0, -4.35, 'ball')
@@ -2713,8 +2719,8 @@ export function buildTown(R) {
       [7.45, -4.4],
       [8.6, -0.4],
     ].map(([x, z]) => {
-      K.cyl(x, 0, z, 0.09, 0.06, 4.3, 7, { c: C.white, ink: C.woodI })
-      K.ball(x, 4.36, z, 0.13, { c: C.yellow, ink: C.yellowI, n: 8, m: 5 })
+      slim.cyl(x, 0, z, 0.09, 0.06, 4.3, 7, { c: C.white, ink: C.woodI })
+      slim.ball(x, 4.36, z, 0.13, { c: C.yellow, ink: C.yellowI, n: 8, m: 5 })
       out.solids.push({ x, z, r: 0.2 })
       return [x, 4.2, z]
     })
@@ -2732,13 +2738,13 @@ export function buildTown(R) {
         ],
         p = []
       for (let i = 0; i <= 14; i++) p.push(P(i / 14))
-      K.path(p, C.woodI, 0.5)
+      slim.path(p, C.woodI, 0.5)
       const cs = ['#f2654f', '#fbc84a', '#4fb0a6', '#fff6dd', '#7cc7e8']
       for (let i = 0; i < n; i++) {
         const u = P((i + 0.28) / n),
           v = P((i + 0.78) / n),
           m = [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2 - 0.36, (u[2] + v[2]) / 2]
-        K.solid(
+        slim.solid(
           [
             u,
             v,
@@ -2753,7 +2759,7 @@ export function buildTown(R) {
           ],
           { c: cs[i % 5], flat: 1 },
         )
-        K.path([u, v, m], C.woodI, 0.55, true)
+        slim.path([u, v, m], C.woodI, 0.55, true)
       }
     }
   }
@@ -2872,7 +2878,7 @@ export function buildTown(R) {
   tree(K, 1.4, 16.3, 0.95, { fruit: '#ff9a3d' })
   bush(K, -0.7, 8.9, 0.8, '#ffd45e')
   bush(K, -0.6, 18.7, 0.85)
-  lamp(K, -4.7, 10.0)
+  lamp(slim, -4.7, 10.0)
   aboard(K, ...fr2.w(2.2, 1.95), 1.1, (c, w, h) => word('0.8 lb', '#fffaf0', 0.34)(c, w, h))
   // allotments: six equal plots, some planted, some not
   for (let i = 0; i < 3; i++)
@@ -2897,8 +2903,8 @@ export function buildTown(R) {
   tree(K, 17.4, 20.2, 1.1, { fruit: '#ff9a3d' })
   tree(K, 10.4, 21.6, 1.0, { fruit: '#ff9a3d' })
   bush(K, 13.4, 12.2, 0.75, '#ffd45e')
-  lamp(K, 16.6, 5.6)
-  lamp(K, 16.3, 0.7)
+  lamp(slim, 16.6, 5.6)
+  lamp(slim, 16.3, 0.7)
   {
     const z0 = 16.9,
       x0 = bankL(z0) - 0.7
@@ -2969,7 +2975,7 @@ export function buildTown(R) {
   tree(K, 26.6, 12.6, 1.0, { fruit: '#e0453a' })
   bush(K, 26.2, -1.2, 0.85, '#ffd45e')
   bush(K, 33, -3, 0.8, '#ff8fa8')
-  lamp(K, 31.6, 4.9)
+  lamp(slim, 31.6, 4.9)
   fenceRun([
     [27.4, 8.6],
     [31.8, 8.0],
@@ -3159,9 +3165,11 @@ export function buildTown(R) {
     x > STAIR.x0 - 0.3 && x < STAIR.x1 + 0.3 && z < -5 + STAIR.d + 0.4 && z > -5.3
   out.inside = (x, z) => inside(SQ, x, z)
   out.tris = 0
-  for (const k of kits) {
+  for (const k of [...kits, slim]) {
     out.tris += k.tris
-    out.root.add(R.build(k))
+    const g = R.build(k)
+    if (k === slim) out.slim = g
+    out.root.add(g)
   }
 
   /* ---- signs, all on one sheet ---- */
@@ -3556,52 +3564,7 @@ export function buildTown(R) {
         [-2.3, 2.9],
       ],
       B = S.map(([x, z], i) => {
-        const g = add(
-          (k) => {
-            k.ball(0, 0.15, 0, 0.13, {
-              c: '#b9c3d6',
-              ink: '#3f4a63',
-              n: 9,
-              m: 6,
-              sz: 1.35,
-              w: 0.75,
-            })
-            k.ball(0, 0.29, 0.14, 0.085, { c: '#8fa0c0', ink: '#3f4a63', n: 8, m: 5, w: 0.75 })
-            k.solid(
-              [
-                [-0.03, 0.29, 0.21],
-                [0.03, 0.29, 0.21],
-                [0, 0.27, 0.3],
-                [0, 0.31, 0.21],
-              ],
-              [
-                [0, 2, 1],
-                [0, 1, 3],
-                [1, 2, 3],
-                [2, 0, 3],
-              ],
-              { c: '#ff9a3d', ink: '#7a360b', w: 0.5 },
-            )
-            k.solid(
-              [
-                [-0.07, 0.17, -0.14],
-                [0.07, 0.17, -0.14],
-                [0, 0.13, -0.36],
-                [0, 0.21, -0.14],
-              ],
-              [
-                [0, 1, 2],
-                [0, 3, 1],
-                [1, 3, 2],
-                [3, 0, 2],
-              ],
-              { c: '#8fa0c0', ink: '#3f4a63', w: 0.7 },
-            )
-          },
-          x,
-          0,
-          z,
-        )
+        const g = add(pigeon, x, 0, z)
         return { g, x, z, hx: x, hz: z, a: i * 1.7, fly: 0 }
       })
     out.moving.push((t, dt, who) => {
@@ -3655,4 +3618,46 @@ export function buildTown(R) {
     })
   }
   return out
+}
+/** A pigeon standing at the kit's origin, looking along +z. */
+export function pigeon(k) {
+  k.ball(0, 0.15, 0, 0.13, {
+    c: '#b9c3d6',
+    ink: '#3f4a63',
+    n: 9,
+    m: 6,
+    sz: 1.35,
+    w: 0.75,
+  })
+  k.ball(0, 0.29, 0.14, 0.085, { c: '#8fa0c0', ink: '#3f4a63', n: 8, m: 5, w: 0.75 })
+  k.solid(
+    [
+      [-0.03, 0.29, 0.21],
+      [0.03, 0.29, 0.21],
+      [0, 0.27, 0.3],
+      [0, 0.31, 0.21],
+    ],
+    [
+      [0, 2, 1],
+      [0, 1, 3],
+      [1, 2, 3],
+      [2, 0, 3],
+    ],
+    { c: '#ff9a3d', ink: '#7a360b', w: 0.5 },
+  )
+  k.solid(
+    [
+      [-0.07, 0.17, -0.14],
+      [0.07, 0.17, -0.14],
+      [0, 0.13, -0.36],
+      [0, 0.21, -0.14],
+    ],
+    [
+      [0, 1, 2],
+      [0, 3, 1],
+      [1, 3, 2],
+      [3, 0, 2],
+    ],
+    { c: '#8fa0c0', ink: '#3f4a63', w: 0.7 },
+  )
 }

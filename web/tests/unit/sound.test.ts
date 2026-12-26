@@ -1,6 +1,14 @@
 // specs/towns-and-stalls.md TS-38 to TS-40, TS-49; specs/platform/web/README.md "Sound".
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CLIPS, JUG_STEPS, TUNES } from '../../src/sound/clips.ts'
+import {
+  CLIPS,
+  clipsOf,
+  JUG_STEPS,
+  MAKES_ROOM,
+  STEPS,
+  TOWN_CLIPS,
+  TUNES,
+} from '../../src/sound/clips.ts'
 import { createPicker, createSound } from '../../src/sound/player.ts'
 import { DEFAULTS, readSettings, writeSettings } from '../../src/sound/settings.ts'
 
@@ -56,13 +64,24 @@ describe('the sounds', () => {
   })
 
   it('clips follow one another without overlapping', () => {
-    const all = Object.values(CLIPS)
-      .flat()
-      .toSorted((a, b) => a[0] - b[0])
-    all.reduce((end, [start, length]) => {
-      expect(start).toBeGreaterThanOrEqual(end - 1e-6)
-      return start + length
-    }, 0)
+    for (const sheet of [CLIPS, TOWN_CLIPS])
+      Object.values(sheet)
+        .flat()
+        .toSorted((a, b) => a[0] - b[0])
+        .reduce((end, [start, length]) => {
+          expect(start).toBeGreaterThanOrEqual(end - 1e-6)
+          return start + length
+        }, 0)
+  })
+
+  it('TG-40, TG-41: every town sound has several versions, and a note has them at each step of the scale', () => {
+    for (const [name, clips] of Object.entries(TOWN_CLIPS)) {
+      const steps = STEPS[name as keyof typeof TOWN_CLIPS] ?? 1
+      expect(clips.length / steps, name).toBeGreaterThanOrEqual(2)
+      expect(clips.length % steps, name).toBe(0)
+    }
+    expect(STEPS.stone).toBe(10)
+    expect(clipsOf('stone')).toBe(TOWN_CLIPS.stone)
   })
 
   it('TS-38: no version is heard twice in a row, and all of them are heard', () => {
@@ -73,6 +92,79 @@ describe('the sounds', () => {
       expect(heard.some((v, i) => i > 0 && v === heard[i - 1])).toBe(false)
     }
     expect([pick('one', 1), pick('one', 1)]).toEqual([0, 0])
+  })
+})
+
+describe('notes the player makes (TG-43)', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('HG-104: the tune dips to about half as a stone rings, and comes back a few seconds after the last', async () => {
+    vi.useFakeTimers()
+    const glides: { to: number; from: number }[] = []
+    let now = 0
+    const node = () => {
+      const gain = {
+        value: 1,
+        cancelScheduledValues: () => undefined,
+        setValueAtTime: () => undefined,
+        linearRampToValueAtTime: (to: number) => glides.push({ to, from: now }),
+      }
+      return { gain, connect: () => undefined, disconnect: () => undefined }
+    }
+    class Audio {
+      state = 'running'
+      destination = {}
+      get currentTime(): number {
+        return now
+      }
+      createGain = node
+      createWaveShaper = () => ({ connect: () => undefined })
+      createBufferSource = () => ({
+        connect: () => undefined,
+        start: () => undefined,
+        stop: () => undefined,
+      })
+    }
+    const listeners: (() => void)[] = []
+    const win = {
+      document,
+      localStorage: window.localStorage,
+      addEventListener: (type: string, f: () => void) =>
+        type === 'pointerdown' && listeners.push(f),
+      fetch: () => Promise.resolve(new Response(new ArrayBuffer(8))),
+      AudioContext: Audio,
+      OfflineAudioContext: class {
+        decodeAudioData = () =>
+          Promise.resolve({ sampleRate: 1000, getChannelData: () => new Float32Array(1000) })
+      },
+      navigator: {},
+      location: window.location,
+    }
+    const sound = createSound(win as unknown as Window & typeof globalThis)
+    sound.begin()
+    await vi.advanceTimersByTimeAsync(50)
+    for (const f of listeners) f()
+    const wait = async (seconds: number): Promise<void> => {
+      now += seconds
+      await vi.advanceTimersByTimeAsync(seconds * 1000)
+    }
+    const room = (): number[] => glides.filter((g) => g.to === 0.5 || g.to === 1).map((g) => g.to)
+    await wait(2)
+    glides.length = 0
+    sound.play('press') // an ordinary sound asks for no room
+    expect(room()).toEqual([])
+    expect(MAKES_ROOM.stone).toBe(0.5)
+    sound.play('stone', 3)
+    expect(room()).toEqual([0.5])
+    await wait(2)
+    sound.play('stone', 4)
+    await wait(2)
+    expect(room()).toEqual([0.5]) // still playing
+    await wait(2)
+    expect(room()).toEqual([0.5, 1])
+    sound.rest()
   })
 })
 
@@ -109,15 +201,15 @@ describe('a sound that does not load (GF-32)', () => {
     const sound = createSound(win as unknown as Window & typeof globalThis)
     sound.begin()
     await vi.advanceTimersByTimeAsync(100)
-    expect(asked).toHaveLength(2) // the effects and the chosen tune
+    expect(asked).toHaveLength(3) // the effects, the town's sounds and the chosen tune
     expect(sound.music()).toBe('failed')
     sound.play('press')
     await vi.advanceTimersByTimeAsync(6000)
-    expect(asked).toHaveLength(2)
+    expect(asked).toHaveLength(3)
     await vi.advanceTimersByTimeAsync(3000)
-    expect(asked).toHaveLength(4)
+    expect(asked).toHaveLength(6)
     sound.rest()
     await vi.advanceTimersByTimeAsync(60_000)
-    expect(asked).toHaveLength(4)
+    expect(asked).toHaveLength(6)
   })
 })

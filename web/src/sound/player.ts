@@ -2,10 +2,13 @@
 // specs/platform/web/README.md "Sound"). A browser allows no sound before the first touch, so everything is loaded early and
 // starts there. Nothing in the game ever waits for a sound: one that can't be loaded is skipped and tried again later.
 import {
-  CLIPS,
+  clipsOf,
   EFFECTS_URL,
-  JUG_STEPS,
+  isTown,
+  MAKES_ROOM,
+  STEPS,
   SYNC,
+  TOWN_URL,
   TUNES,
   type Effect,
   type Tune,
@@ -40,9 +43,20 @@ const RETRY_MS = 8000
 export const TUNE_CACHE = 'mg-music'
 const FULL = { effects: 1, music: 0.7 } // even at full, the music stays under the effects
 /** How many of one effect may sound at once, and the least time between two starts, in seconds. */
-const MOST: Partial<Record<Effect, number>> = { lift: 3, write: 4, dig: 3, pour: 3, jug: 4 }
-const REST: Partial<Record<Effect, number>> = { hover: 0.12, lift: 0.04 }
+const MOST: Partial<Record<Effect, number>> = {
+  lift: 3,
+  write: 4,
+  dig: 3,
+  pour: 3,
+  jug: 4,
+  stone: 6,
+  peck: 4,
+  tick: 3,
+}
+const REST: Partial<Record<Effect, number>> = { hover: 0.12, lift: 0.04, tick: 0.07 }
 const DELAY: Partial<Record<Effect, number>> = { brick: 0.26 } // the brick falls that long before it lands
+/** TG-43: the tune comes back this long after the last note, in seconds. */
+const ROOM = 3.5
 
 /** Picks a version at random among those not heard lately, so none plays twice in a row (TS-38). */
 export function createPicker(
@@ -109,6 +123,14 @@ interface Engine {
   readonly ac: AudioContext
   readonly effects: Knob
   readonly music: Knob
+  /** The tune making room for notes the player makes (TG-43). */
+  readonly room: Knob
+}
+/** One recording holding many clips, and how far this browser moves them. */
+interface Sheet {
+  readonly url: string
+  buffer: AudioBuffer | null
+  shift: number
 }
 
 const tuneOf = (id: TuneId): Tune => {
@@ -124,8 +146,11 @@ export function createSound(win: Window & typeof globalThis = window): Sound {
   let active = false // the game is on the screen
   let away = false // faded out: in the background, or on a harness screen
   let suspend: ReturnType<typeof setTimeout> | undefined
-  let effects: AudioBuffer | null = null
-  let shift = 0 // how far this browser moves the clips
+  const sheets = {
+    effects: { url: EFFECTS_URL, buffer: null, shift: 0 } as Sheet,
+    town: { url: TOWN_URL, buffer: null, shift: 0 } as Sheet,
+  }
+  let roomy: ReturnType<typeof setTimeout> | undefined
   let waiting: { effect: Effect; step: number | undefined; t: number } | null = null
   let song: Song | null = null
   let held: { id: TuneId; buffer: AudioBuffer } | null = null // the one tune kept decoded
@@ -192,17 +217,19 @@ export function createSound(win: Window & typeof globalThis = window): Sound {
   }
 
   function load(): void {
-    if (!effects)
-      void once('effects', async () => {
-        const answer = await win.fetch(EFFECTS_URL)
+    for (const [name, sheet] of Object.entries(sheets)) {
+      if (sheet.buffer) continue
+      void once(name, async () => {
+        const answer = await win.fetch(sheet.url)
         if (!answer.ok) throw new Error(String(answer.status))
         const buffer = await decode(await answer.arrayBuffer(), 1)
         const wave = buffer.getChannelData(0)
         const near = Math.min(wave.length, Math.floor(buffer.sampleRate * 0.3))
         const blip = wave.subarray(0, near).findIndex((v) => Math.abs(v) >= 0.2)
-        shift = blip >= 0 ? blip / buffer.sampleRate - SYNC - 0.0023 : 0
-        effects = buffer
+        sheet.shift = blip >= 0 ? blip / buffer.sampleRate - SYNC - 0.0023 : 0
+        sheet.buffer = buffer
       })
+    }
     const tune = chosen()
     if (settings.music.on && held?.id !== tune.id)
       void once(tune.id, async () => {
@@ -254,7 +281,13 @@ export function createSound(win: Window & typeof globalThis = window): Sound {
       if (ac.state === 'running') heard()
       else tell()
     }
-    return { ac, effects: new Knob(ac, gain('effects'), last), music: new Knob(ac, 1, last) }
+    const music = new Knob(ac, 1, last)
+    return {
+      ac,
+      effects: new Knob(ac, gain('effects'), last),
+      music,
+      room: new Knob(ac, 1, music.node),
+    }
   }
 
   function heard(): void {
@@ -264,7 +297,7 @@ export function createSound(win: Window & typeof globalThis = window): Sound {
     if (e.music.to !== 1) e.music.glide(1, 1)
     const w = waiting
     waiting = null
-    if (w && effects && performance.now() - w.t < 200) play(w.effect, w.step)
+    if (w && sheetOf(w.effect).buffer && performance.now() - w.t < 200) play(w.effect, w.step)
     playTune()
   }
 
@@ -325,7 +358,7 @@ export function createSound(win: Window & typeof globalThis = window): Sound {
     else if (e) {
       stopTune(1)
       const source = e.ac.createBufferSource()
-      const knob = new Knob(e.ac, 0, e.music.node)
+      const knob = new Knob(e.ac, 0, e.room.node)
       const at = place?.id === tune.id ? place.at : tune.pad
       place = null
       source.buffer = held.buffer
@@ -363,25 +396,38 @@ export function createSound(win: Window & typeof globalThis = window): Sound {
   }
 
   // ── effects ──
-  let instrument = 0
+  const instrument = new Map<Effect, number>()
+  const sheetOf = (effect: Effect): Sheet => (isTown(effect) ? sheets.town : sheets.effects)
+  /** TG-43: the tune steps back while a player makes notes, and comes back a little after the last one. */
+  function makeRoom(e: Engine, part: number): void {
+    if (e.room.to !== part) e.room.glide(part, 0.3)
+    clearTimeout(roomy)
+    roomy = setTimeout(() => {
+      e.room.glide(1, 2.5)
+    }, ROOM * 1000)
+  }
   function play(effect: Effect, step?: number): void {
     if (!settings.effects.on || !active) return
     const e = running()
-    if (!e || !effects) {
+    const sheet = sheetOf(effect)
+    if (!e || !sheet.buffer) {
       waiting = { effect, step, t: performance.now() }
       return
     }
     const t = e.ac.currentTime
     if (t - (lastAt.get(effect) ?? -9) < (REST[effect] ?? 0.02)) return
     lastAt.set(effect, t)
-    const clips = CLIPS[effect]
+    const part = MAKES_ROOM[effect]
+    if (part !== undefined) makeRoom(e, part)
+    const clips = clipsOf(effect)
+    const steps = STEPS[effect]
     let version: number
-    if (effect === 'jug') {
-      // One instrument for a whole count, another for the next.
-      const each = clips.length / JUG_STEPS
-      const k = Math.min(JUG_STEPS - 1, Math.max(0, Math.trunc(step ?? 0)))
-      if (k === 0) instrument = pick('jug', each)
-      version = k * each + instrument
+    if (steps) {
+      const each = clips.length / steps
+      const k = Math.min(steps - 1, Math.max(0, Math.trunc(step ?? 0)))
+      // The jug: one instrument for a whole count, another for the next. Other notes: another version each time.
+      if (effect !== 'jug' || k === 0) instrument.set(effect, pick(effect, each))
+      version = k * each + (instrument.get(effect) ?? 0)
     } else version = pick(effect, clips.length)
     const clip = clips[version]
     if (!clip) return
@@ -397,9 +443,9 @@ export function createSound(win: Window & typeof globalThis = window): Sound {
       source,
       knob: new Knob(e.ac, 10 ** ((Math.random() * 2 - 1) / 20), e.effects.node),
     }
-    source.buffer = effects
+    source.buffer = sheet.buffer
     source.connect(voice.knob.node)
-    source.start(t + (DELAY[effect] ?? 0), Math.max(0, clip[0] + shift), clip[1] + 0.03)
+    source.start(t + (DELAY[effect] ?? 0), Math.max(0, clip[0] + sheet.shift), clip[1] + 0.03)
     source.onended = () => {
       const i = on.indexOf(voice)
       if (i >= 0) on.splice(i, 1)

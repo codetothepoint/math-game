@@ -34,11 +34,11 @@ Marks are those of `specs/towns-and-stalls.md` §5.1: **(owner, *date*)** is his
 
 ## 4. What is kept
 - TG-30: **Each game keeps its own state**, listed in the town's file: a half-built tower, the frog's pennies. A game that lists nothing has nothing to lose. It is written whenever it changes (GF-11), and going back finds the game as it was.
-- TG-31: **It belongs to the town, not to a saved game** **(proposal)**. What is found and left half done is kept on the device, apart from the saved game (GF-09), and is the same in a saved game and in **Explore**. So Explore, which forgets everything else (GF-06), remembers this, and starting a new game doesn't clear it. When profiles exist (`specs/parent-portal.md`), it belongs to the player. State that can't be read is set aside and the game starts fresh (as GF-12).
+- TG-31: **It belongs to the town, not to a saved game** **(proposal)**. What is found and left half done is kept on the device, apart from the saved game (GF-09), and starting a new game doesn't clear it. **Explore** keeps nothing here either: in it the games start as for a new player, last while Explore does, and leave what is kept alone (GF-06; owner, Dec 25: it "shouldn't track progress"). When profiles exist (`specs/parent-portal.md`), what is kept belongs to the player. State that can't be read is set aside and the game starts fresh (as GF-12).
 
 ## 5. Sound
 - TG-40: Town games use the game's one player and obey its controls and TS-38: soft sounds, several versions, none twice in a row.
-- TG-41: **A note keeps its pitch.** Where a sound is a musical note, its versions differ in touch and never in pitch.
+- TG-41: **A note keeps its pitch.** Where a sound is one musical note, its versions differ in touch and never in pitch.
 - TG-42: **Notes that go together.** All the notes a town game can play are from one scale in which any two sound well together, so nothing a player does is a mistake.
 - TG-43: **The music makes room** **(proposal)**. While a player is making notes, the tune fades down almost to nothing (or less far, where the game's file says so), and it comes back a few seconds after the last one.
 

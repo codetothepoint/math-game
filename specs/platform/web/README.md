@@ -60,7 +60,7 @@ web/
     - the sessionStorage flag `mg-heading-home`, which the harness's Menu control sets while it steps back through history and clears on arrival (H-10);
     - the localStorage key `mg-game`, the saved game (GF-09): JSON with a `v` field, holding every stall's state under its stall id; and `mg-game-backup`, an unreadable one kept aside (GF-12). A stall's state that can't be read is kept inside `mg-game`, beside that stall's new state (BK-91);
     - the localStorage key `mg-sound`, the sound settings (TS-40): JSON with a `v` field, holding the tune, whether music is on and its volume, and whether effects are on and their volume. v1 wrote a plain on or off here; off is read as both off;
-    - the localStorage key `mg-towns`, the town games' state (TG-31): JSON with a `v` field, holding each game's state under its town id and its own id; and `mg-towns-backup`, an unreadable one kept aside;
+    - the localStorage key `mg-towns`, the town games' state (TG-31): JSON with a `v` field, holding each game's state under its town id and its own id, and beside them (`aside`) any state its game couldn't read; and `mg-towns-backup`, an unreadable one kept aside;
     - from v1, read once and left alone (GF-13): `mg-stall-w04-bakery` and `mg-stall-w04-bakery-backup`.
   - The app never touches another project's storage.
 

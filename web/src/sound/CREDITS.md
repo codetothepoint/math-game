@@ -18,6 +18,10 @@ Five tunes written for this game (`tune-*.mp3`), played on these instrument reco
 | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), commit `440300901dfe`                         | CC0 1.0 (LICENSE in the repository, read 2026-12-25)            |
 | [FreePats Spanish classical guitar](https://github.com/freepats/spanish-classical-guitar), commit `6f4eb1b092ac` | CC0 1.0 (README in the repository, read 2026-12-25)             |
 
+## The town games' sounds
+
+`town.mp3` holds 97 short sounds for the games out in the town, one after another; `town-clips.ts` says where each one starts. `scripts/town-sounds.py` makes all of them out of nothing but sums, so they are ours: no recording of anyone else's is in them.
+
 ## The effects
 
 `effects.mp3` holds 129 short sounds, one after another; `clips.ts` says where each one starts. The small notes inside them are played on the libraries above. The rest is cut from these recordings:

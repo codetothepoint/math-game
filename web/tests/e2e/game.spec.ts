@@ -374,6 +374,109 @@ test('GF-22, GF-24: back closes what is open before it goes anywhere', async ({ 
   noErrors(page)
 })
 
+/** The round wipe has finished, and the place takes a touch. */
+const still = (page: Page): Promise<void> => expect(page.locator('#iris:visible')).toHaveCount(0)
+/** By touch, on the drawing itself: a town game's buttons are for a keyboard, and lie where the finger goes (TG-24). */
+async function finger(page: Page, name: string | RegExp): Promise<void> {
+  await still(page)
+  await page.touchscreen.tap(...(await middle(button(page, name))))
+}
+/** What the town games keep on the device (TG-31). */
+const kept = (page: Page, game: string): Promise<string | null> =>
+  page.evaluate((id) => {
+    const all = JSON.parse(localStorage.getItem('mg-towns') ?? 'null') as {
+      games: Record<string, Record<string, string>>
+    } | null
+    return all?.games['hearthbake']?.[id] ?? null
+  }, game)
+
+eachFold(
+  'TG-20 to TG-31: the town’s toys and puzzles open beside AST-3R, keep what was done, and lean back out',
+  async ({ page }) => {
+    await withSave(page, { place: 'town', stall: null })
+    await page.goto('./')
+    await button(page, 'Resume').tap()
+    const toMap = chevron(page, 'Back to the map')
+    const toTown = chevron(page, 'Back to town')
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    await press(button(page, 'Ringing stones')) // once round the square; it needs no place of its own
+    await expect(toMap).toBeVisible()
+
+    await still(page)
+    await press(button(page, 'Cake tower'))
+    await expect(toTown).toBeVisible({ timeout: 60_000 })
+    await roomForAFinger(page, 'the cake tower')
+    await finger(page, /^Left stand: smallest/)
+    await finger(page, /^Right stand: empty/)
+    await expect(button(page, 'Right stand: smallest, from the top down')).toBeVisible()
+    await expect.poll(() => kept(page, 'cake-tower')).toContain('[2,0,0]')
+    // GF-11: the saved game is beside the game, not in it.
+    expect(await saved(page)).toMatchObject({ where: { place: 'town', stall: null } })
+    await page.goBack()
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+
+    await still(page)
+    await press(button(page, 'Pigeon pizza'))
+    await expect(toTown).toBeVisible({ timeout: 60_000 })
+    await roomForAFinger(page, 'the pigeons’ pizza')
+    await finger(page, 'Ring the dinner bell')
+    await expect(page.locator('#say')).toContainText(/pigeon/i)
+    await toTown.tap()
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+
+    await still(page)
+    await press(button(page, 'Drawing machine'))
+    await expect(toTown).toBeVisible({ timeout: 60_000 })
+    await roomForAFinger(page, 'the drawing machine')
+    await finger(page, 'Small cog, 6 teeth')
+    await finger(page, /^Turn the crank$/)
+    await expect.poll(() => kept(page, 'drawing-machine'), { timeout: 60_000 }).toMatch(/"points"/)
+    await toTown.tap()
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    noErrors(page)
+  },
+)
+
+test('GF-06, TG-31: in Explore a town game starts fresh, lasts while Explore does, and keeps nothing', async ({
+  page,
+}) => {
+  test.setTimeout(240_000)
+  await withSave(page, BAKERY)
+  const mine = JSON.stringify({
+    v: 1,
+    games: { hearthbake: { 'cake-tower': '{"v":1,"on":[1,0,0],"from":0}' } },
+    aside: {},
+  })
+  await page.addInitScript((text) => {
+    localStorage.setItem('mg-towns', text)
+  }, mine)
+  await page.goto('./')
+  await button(page, 'Explore').tap()
+  await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 30_000 })
+  await press(button(page, /^World 4/))
+  await button(page, 'Land here').tap()
+  await hurryUntil(page, chevron(page, 'Back to the star chart'))
+  await press(button(page, new RegExp(`^${TOWN}`)))
+  await button(page, 'Ride there').tap()
+  const toMap = chevron(page, 'Back to the map')
+  await hurryUntil(page, toMap)
+  await still(page)
+  await press(button(page, 'Cake tower'))
+  await expect(chevron(page, 'Back to town')).toBeVisible({ timeout: 60_000 })
+  await finger(page, 'Left stand: smallest, middle, biggest, from the top down')
+  await finger(page, 'Right stand: empty')
+  const moved = button(page, 'Right stand: smallest, from the top down')
+  await expect(moved).toBeVisible()
+  await page.goBack()
+  await expect(toMap).toBeVisible({ timeout: 60_000 })
+  await still(page)
+  await press(button(page, 'Cake tower'))
+  await expect(moved).toBeVisible({ timeout: 60_000 })
+  expect(await page.evaluate(() => localStorage.getItem('mg-towns'))).toBe(mine)
+  expect(await saved(page)).toMatchObject({ where: BAKERY })
+  noErrors(page)
+})
+
 test('GF-04, GF-21: no number of quick steps back closes the game in the middle of a move', async ({
   page,
 }) => {
@@ -425,6 +528,18 @@ async function turned(page: Page): Promise<number> {
   const turn = /-?[\d.]+/.exec((await page.locator('#arrow').getAttribute('transform')) ?? '')
   return Number(turn?.[0] ?? 0)
 }
+/** Two pictures later, so that what was just done shows. */
+const drawn = (page: Page): Promise<void> =>
+  page.evaluate(
+    () =>
+      new Promise((done) => {
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            done()
+          }),
+        )
+      }),
+  )
 /** Where AST-3R stands, saved just now. */
 async function standing(page: Page): Promise<{ x: number; z: number }> {
   const at = await page.evaluate((key) => {
@@ -483,7 +598,10 @@ test('TS-52: two fingers turn the view, a third changes nothing, and under reduc
   const cdp = await context.newCDPSession(page)
   const r = Math.min(width, height) * 0.28
   /** Fingers at these angles, in degrees, round the middle of the screen. */
-  const fingers = async (type: 'touchStart' | 'touchMove', at: Record<number, number>) => {
+  const fingers = async (
+    type: 'touchStart' | 'touchMove' | 'touchEnd',
+    at: Record<number, number>,
+  ) => {
     await cdp.send('Input.dispatchTouchEvent', {
       type,
       touchPoints: Object.entries(at).map(([id, deg]) => ({
@@ -492,7 +610,7 @@ test('TS-52: two fingers turn the view, a third changes nothing, and under reduc
         y: height / 2 + r * Math.sin((deg * Math.PI) / 180),
       })),
     })
-    await page.waitForTimeout(60)
+    await drawn(page)
   }
   await fingers('touchStart', { 1: 0 })
   await fingers('touchStart', { 1: 0, 2: 180 })
@@ -501,18 +619,22 @@ test('TS-52: two fingers turn the view, a third changes nothing, and under reduc
   const quarter = await turned(page)
   expect(Math.abs(quarter)).toBeLessThan(100)
   await fingers('touchStart', { 1: 90, 2: 270, 3: 200 })
-  await fingers('touchMove', { 2: 270, 3: 200 }) // the first is lifted
+  await fingers('touchEnd', { 1: 90 }) // only the first is lifted
   await fingers('touchMove', { 2: 271, 3: 201 })
-  await page.waitForTimeout(400)
   expect(Math.abs((await turned(page)) - quarter)).toBeLessThan(5)
   await touch(cdp, 'End')
   // a quick swipe stops where the finger leaves it
-  for (let k = 0; k <= 4; k++)
-    await touch(cdp, k ? 'Move' : 'Start', width * (0.75 - 0.05 * k), height * 0.6)
-  await touch(cdp, 'End')
-  await page.waitForTimeout(300)
+  const t = Date.now() / 1000
+  for (let k = 0; k <= 5; k++)
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: k === 5 ? 'touchEnd' : k ? 'touchMove' : 'touchStart',
+      touchPoints: k === 5 ? [] : [{ x: width * (0.75 - 0.05 * k), y: height * 0.6 }],
+      timestamp: t + k * 0.02, // as fast as a hand, however slow the machine
+    })
+  await drawn(page)
   const left = await turned(page)
   await page.waitForTimeout(500)
+  await drawn(page)
   expect(await turned(page)).toBe(left)
   await button(page, 'Turn the view back').tap()
   await expect(button(page, 'Turn the view back')).toBeHidden()
@@ -533,10 +655,12 @@ test('TS-52: turned from the keyboard, arrows walk as the screen shows, and a do
   // up the screen is now towards where the usual view looks from
   const from = await standing(page)
   await page.keyboard.down('ArrowUp')
-  await page.waitForTimeout(900)
+  const gone = async () => {
+    const to = await standing(page)
+    return to.x + to.z - from.x - from.z
+  }
+  await expect.poll(gone, { timeout: 20_000 }).toBeGreaterThan(0.3)
   await page.keyboard.up('ArrowUp')
-  const to = await standing(page)
-  expect(to.x + to.z).toBeGreaterThan(from.x + from.z + 0.3)
   await press(button(page, 'Bakery'))
   await expect(chevron(page, 'Back to town')).toBeVisible({ timeout: 60_000 })
   await expect(button(page, 'Learn how')).toBeVisible()
@@ -544,12 +668,26 @@ test('TS-52: turned from the keyboard, arrows walk as the screen shows, and a do
   await page.goBack()
   await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
   expect(Math.abs(await turned(page))).toBeLessThan(150)
-  // Enter on the button turns the view and nothing else, though AST-3R stands at the Bakery's door
+  // Enter on the button, even held, turns the view and nothing else, though AST-3R stands at the Bakery's door
+  await still(page)
+  let was = NaN
+  await expect
+    .poll(async () => {
+      const { x } = await standing(page)
+      const rests = x === was
+      was = x
+      await page.waitForTimeout(700)
+      return rests
+    })
+    .toBe(true) // it has rolled off the doorstep
   await expect(back).toBeVisible()
-  await press(back)
+  await back.focus()
+  await page.keyboard.down('Enter')
   await expect(back).toBeHidden({ timeout: 20_000 })
   await expect(page.locator('#view')).toBeFocused()
-  await page.waitForTimeout(1500)
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await page.waitForTimeout(5000)
   await expect(chevron(page, 'Back to the map')).toBeVisible()
   noErrors(page)
 })
