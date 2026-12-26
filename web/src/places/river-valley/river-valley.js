@@ -4,17 +4,26 @@ import { Kit, SUN, arch, disc, makeRender } from '../../drawing/kit.js'
 import { watchContext } from '../../drawing/scope.js'
 import { makeShip } from '../../drawing/ship.js'
 import {
+  BERTHS,
+  BOAT,
   BRIDGES,
+  DEEP,
+  FOOT,
   HILLS,
+  HOME,
   MEADOWS,
   PONDS,
+  PIER,
   PORT,
+  QUAYS,
   ROAD,
   ROADS,
   TOWNS,
   WAY,
   WH,
   WS,
+  aboard,
+  boatAt,
   busy,
   floorAt,
   half,
@@ -894,21 +903,27 @@ export function makeRiverValley(
       '#244a52',
     )
     k.pop()
-    for (const [p, s] of [
-      [WS, 1],
-      [WH, 1],
+    // the landing stages, level with the steamer's deck and clear of it as it goes by
+    for (const [p, x1] of [
+      [WS, QUAYS.spaceport],
+      [WH, QUAYS.hearthbake],
     ]) {
-      // it ends short of the berth, so that the steamer's paddle wheels turn clear of it
-      k.box(p[0] - s * 0.22, 0.02, p[1], 0.96, 0.09, 0.8, P(C.woodL, C.woodI))
-      for (let i = -2; i < 3; i++)
+      const x0 = p[0] - 0.7,
+        w = x1 - x0,
+        x = x0 + w / 2,
+        top = PIER + 0.054,
+        n = Math.round(w / 0.19)
+      k.box(x, top - 0.1, p[1], w, 0.1, DEEP * 2, P(C.woodL, C.woodI))
+      for (let i = 1; i < n; i++)
         k.seg(
-          [p[0] + s * (i * 0.18 - 0.22), 0.115, p[1] - 0.4],
-          [p[0] + s * (i * 0.18 - 0.22), 0.115, p[1] + 0.4],
+          [x0 + (w * i) / n, top + 0.005, p[1] - DEEP],
+          [x0 + (w * i) / n, top + 0.005, p[1] + DEEP],
           C.woodI,
           0.45,
         )
-      for (const dz of [-0.36, 0.36])
-        k.box(p[0] + s * 0.2, 0, p[1] + dz, 0.1, 0.38, 0.1, P(C.wood, C.woodI, { edge: 0 }))
+      for (const u of [0.12, 0.88])
+        for (const dz of [-0.3, 0.3])
+          k.box(x0 + w * u, 0, p[1] + dz, 0.1, top - 0.1, 0.1, P(C.wood, C.woodI, { edge: 0 }))
     }
   })
   /* the steamer, the ship and AST-3R */
@@ -916,15 +931,7 @@ export function makeRiverValley(
   scene.add(boat)
   {
     const k = new Kit(),
-      hull = [
-        [-0.42, -1.0],
-        [-0.46, 0.55],
-        [-0.3, 1.05],
-        [0, 1.3],
-        [0.3, 1.05],
-        [0.46, 0.55],
-        [0.42, -1.0],
-      ]
+      { hull, guard: g, deck } = BOAT
     k.plate(hull, -0.1, 0.2, P(C.red, C.redI, { sc: C.red }))
     k.plate(
       hull.map((p) => [p[0] * 0.93, p[1] * 0.95]),
@@ -932,6 +939,8 @@ export function makeRiverValley(
       0.24,
       P('#fbdcae', C.woodI),
     )
+    // the guards, one a side: a level way aboard, as wide as the paddle wheels stand out
+    k.box(0, deck - 0.07, (g.v0 + g.v1) / 2, g.u * 2, 0.082, g.v1 - g.v0, P('#fbdcae', C.woodI))
     k.box(0, 0.24, -0.5, 0.6, 0.38, 0.62, P(C.white, '#6e7488'))
     k.box(0, 0.62, -0.5, 0.74, 0.07, 0.78, P(C.teal, C.tealI))
     k.cyl(0, 0.69, -0.55, 0.11, 0.1, 0.5, 10, P(C.yellow, C.yellowI))
@@ -987,7 +996,8 @@ export function makeRiverValley(
     heroShade = shade(0.72)
   const S = {
     ship: 0,
-    boat: 6.6,
+    boat: BERTHS.spaceport,
+    sway: 1,
     on: 'pad',
     hx: 0,
     hz: 0,
@@ -998,17 +1008,12 @@ export function makeRiverValley(
     turn: 0,
     go: false,
   }
-  const boatAt = (z) => [rx(z), Math.atan2(rx(z - 0.3) - rx(z), -0.3)]
-  const HOME = {
-    spaceport: () => [WS[0] - 1.0, WS[1] + 0.15],
-    hearthbake: () => [WH[0] - 0.75, WH[1] + 0.05],
-  }
   function put(where) {
     S.on = 'ground'
-    ;[S.hx, S.hz] = HOME[where]()
+    ;[S.hx, S.hz] = HOME[where]
     S.hy = floorAt(S.hx, S.hz)
     S.big = 1
-    S.boat = where === 'hearthbake' ? 0.4 : 6.6
+    S.boat = BERTHS[where]
     S.where = where
     S.dir = where === 'hearthbake' ? 0.5 : 0.6
     S.ship = 0
@@ -1083,7 +1088,7 @@ export function makeRiverValley(
       await run((d / speed) * 1000, (k) => {
         S.hx = lerp(x0, x, k)
         S.hz = lerp(z0, z, k)
-        S.hy = Math.max(lerp(y0, y ?? floorAt(x, z), k), floorAt(S.hx, S.hz))
+        S.hy = y == null ? floorAt(S.hx, S.hz) : lerp(y0, y, k)
         S.want = a
       })
     }
@@ -1095,7 +1100,7 @@ export function makeRiverValley(
       S.big = lerp(a, b, k)
     })
   const shipDoor = () => [PORT.x + Math.sin(0.75) * 0.8, PORT.z + Math.cos(0.75) * 0.8, 0.34],
-    shipFoot = () => [PORT.x + Math.sin(0.75) * 2.45, PORT.z + Math.cos(0.75) * 2.45, 0.07]
+    shipFoot = () => [...FOOT, 0.06]
   async function land() {
     busyNow = true
     rush = 1
@@ -1124,7 +1129,7 @@ export function makeRiverValley(
     await roll([shipFoot()], 2.6)
     follow = null
     glide(900)
-    await roll([HOME.spaceport()], 2.8)
+    await roll([HOME.spaceport], 2.8)
     S.want = 0.5
     hero.setMood('curious')
     await run(350, () => {})
@@ -1145,35 +1150,18 @@ export function makeRiverValley(
       ox: 0,
     })
     glide(700)
-    await roll(
-      [
-        [WS[0] - 0.7, WS[1], 0.11],
-        [WS[0] + 0.05, WS[1], 0.12],
-      ],
-      2.4,
-    )
-    {
-      const [x] = boatAt(S.boat)
-      await roll([[x, S.boat + 0.0, 0.24]], 2.4)
-    }
+    await roll([aboard(S.boat, 0, BOAT.seat)], 2.4)
     S.on = 'boat'
     hero.setMood('calm')
     await run(2500, (k) => {
       const e = ease(k)
-      S.boat = lerp(6.6, 0.4, e)
+      S.boat = lerp(BERTHS.spaceport, BERTHS.hearthbake, e)
       S.paddle = Math.sin(k * PI)
     })
     S.on = 'ground'
     hero.setMood('glad')
-    S.hy = 0.24
     S.where = 'hearthbake'
-    await roll(
-      [
-        [WH[0] + 0.05, WH[1], 0.12],
-        [WH[0] - 0.75, WH[1]],
-      ],
-      2.6,
-    )
+    await roll([HOME.hearthbake], 2.6)
     busyNow = false
     follow = null
   }
@@ -1325,8 +1313,10 @@ export function makeRiverValley(
     } else look(g)
     for (const f of moving) f(t, dt)
     const [bx, ba] = boatAt(S.boat),
-      bob = calm ? 0 : Math.sin(t * 1.8) * 0.02
-    boat.position.set(bx, 0.06 + bob, S.boat)
+      // it lies still while AST-3R gets on or off
+      bob = calm ? 0 : Math.sin(t * 1.8) * 0.02 * S.sway
+    S.sway = lerp(S.sway, busyNow && S.on === 'ground' ? 0 : 1, 1 - Math.exp(-dt * 4))
+    boat.position.set(bx, BOAT.y + bob, S.boat)
     boat.rotation.y = ba
     S.paddleA = (S.paddleA || 0) - dt * rush * (S.paddle || 0) * 7
     for (const w of wheels) w.rotation.x = S.paddleA
@@ -1352,9 +1342,8 @@ export function makeRiverValley(
     shipShade.scale.setScalar(1.9 * (1 - 0.45 * Math.min(1, y * 2)))
     ship.step(t, dt, {})
     if (S.on === 'boat') {
-      S.hx = bx + Math.sin(ba) * 0.42
-      S.hz = S.boat + Math.cos(ba) * 0.42
-      S.hy = 0.31 + bob
+      ;[S.hx, S.hz] = aboard(S.boat, 0, BOAT.seat)
+      S.hy = floorAt(WS[0], WS[1]) + bob
       S.want = ba
     }
     const d0 = S.dir

@@ -2863,7 +2863,7 @@ export function buildTown(R) {
       back = -1.7 // from the mill's front to its wheel
     const f = spotFrame(bankL(z), z, a),
       [x, y] = f.w(-out, -back)
-    return spotFrame(x, y, a)
+    return spotFrame(x, y, a, height(x, y) + 0.17) // its door above the slope
   })()
   put(WM, (k) => {
     // a footing that meets the ground, which falls towards the river

@@ -141,3 +141,55 @@ describe('the map’s roads', () => {
       expect(Math.abs(x - land.rx(z))).toBeGreaterThan(land.half(z) + a)
   })
 })
+
+// places.md §1, "The ride", and AD-12
+describe('the steamer and its stages', () => {
+  const stages = [
+    [land.WS, land.QUAYS.spaceport],
+    [land.WH, land.QUAYS.hearthbake],
+  ]
+
+  it('passes both stages without touching them, close enough to roll aboard', () => {
+    for (const [stage, end] of stages) {
+      let least = 9
+      for (let b = land.BERTHS.spaceport; b >= land.BERTHS.hearthbake; b -= 0.01)
+        for (const side of land.SIDES) {
+          const [x, z] = land.aboard(b, ...side)
+          if (Math.abs(z - stage[1]) < land.DEEP) least = Math.min(least, x - end)
+        }
+      expect(least).toBeGreaterThan(0.02)
+    }
+    for (const [at, [stage, end]] of [
+      [land.BERTHS.spaceport, stages[0]],
+      [land.BERTHS.hearthbake, stages[1]],
+    ]) {
+      const { u, v0, v1 } = land.BOAT.guard
+      const edge = land.aboard(at, u * Math.sign(Math.cos(land.boatAt(at)[1])) * -1, (v0 + v1) / 2)
+      expect(edge[0] - end).toBeLessThan(0.2)
+      expect(land.aboard(at, 0, land.BOAT.seat)[1]).toBeCloseTo(stage[1], 3)
+    }
+  })
+
+  it('has its deck level with the stages, and AST-3R crosses only the guard, ahead of the wheels', () => {
+    for (const [at, home] of [
+      [land.BERTHS.spaceport, land.HOME.spaceport],
+      [land.BERTHS.hearthbake, land.HOME.hearthbake],
+    ]) {
+      const seat = land.aboard(at, 0, land.BOAT.seat)
+      const deck = land.BOAT.y + land.BOAT.deck
+      let last = land.floorAt(...home)
+      for (let i = 0; i <= 100; i++) {
+        const x = home[0] + ((seat[0] - home[0]) * i) / 100
+        const z = home[1] + ((seat[1] - home[1]) * i) / 100
+        const h = land.floorAt(x, z)
+        expect(Math.abs(h - deck)).toBeLessThan(0.02)
+        expect(Math.abs(h - last)).toBeLessThan(0.005)
+        last = h
+        for (const u of [-land.BOAT.wheels.u, land.BOAT.wheels.u]) {
+          const wheel = land.aboard(at, u, land.BOAT.wheels.v)
+          expect(Math.hypot(wheel[0] - x, wheel[1] - z)).toBeGreaterThan(land.BOAT.wheels.r + 0.25)
+        }
+      }
+    }
+  })
+})

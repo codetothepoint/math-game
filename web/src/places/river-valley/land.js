@@ -26,16 +26,20 @@ const rx = (z) => 1.15 * Math.sin(z * 0.36 + 0.9) + 0.35 * Math.sin(z * 0.8) - 0
     (z > 13 ? (z - 13) ** 2 * 0.42 : 0) +
     (z < -12 ? -0.012 * Math.min(20, -12 - z) : 0)
 
+/** Half a road's width: with its edge line, and of the way itself. */
+const ROAD = 0.34,
+  WAY = 0.29
+
 // Where the steamer stops: the end of a level stage on the west bank, at the spaceport and at Hearthbake
 const stage = (z, s) => [rx(z) + s * (half(z) + 0.05), z],
   WS = stage(6.6, -1),
   WH = stage(0.4, -1)
 // Raised ways: two bridges and the two stages. Each has a level deck, and the road rises to it in one easy slope.
 const DECK = 0.23, // how far a bridge's deck is above the roads
-  PIER = 0.06,
+  PIER = 0.246, // level with the steamer's deck
   BRIDGES = [-4.3, 11.3].map((z) => ({ x: rx(z), z, w: half(z) + 0.5 })),
   SLOPE = 1.7,
-  STAGE = 1.1, // how much road rises to a stage
+  STAGE = 1.65, // how much road rises to a stage
   rise = (d, len) => (d <= 0 ? 1 : d >= len ? 0 : ease(1 - d / len))
 /** A way through some corners, [x, z, radius], with every corner rounded: a road never turns sharply. */
 const way = (pts) => {
@@ -156,13 +160,72 @@ const STAGES = [SHIP_WAY, TOWN_WAY].map((pts) => {
     left[i] = left[i + 1] + Math.hypot(road[i + 1][0] - road[i][0], road[i + 1][1] - road[i][1])
   return { road, left, end: road[road.length - 1] }
 })
+/**
+ * The steamer, in its own terms: u across, v along it with the bow at the far end. Its deck is level with the stages. AST-3R rolls
+ * aboard over a guard rail deck that reaches as far out as the paddle wheels do, and rides on the open foredeck behind the bow.
+ */
+const BOAT = {
+  y: 0.06,
+  deck: 0.24,
+  hull: [
+    [-0.42, -1.0],
+    [-0.46, 0.55],
+    [-0.3, 1.05],
+    [0, 1.3],
+    [0.3, 1.05],
+    [0.46, 0.55],
+    [0.42, -1.0],
+  ],
+  wheels: { u: 0.54, v: -0.2, r: 0.4, w: 0.08 },
+  guard: { u: 0.64, v0: 0.24, v1: 0.88 },
+  seat: 0.56,
+}
+/** Where the steamer is, and the way it points, when its middle is at z. */
+const boatAt = (z) => [rx(z), Math.atan2(rx(z - 0.3) - rx(z), -0.3)]
+/** A place on the steamer, on the map. */
+const aboard = (z, u, v) => {
+  const [x, a] = boatAt(z)
+  return [x + u * Math.cos(a) + v * Math.sin(a), z - u * Math.sin(a) + v * Math.cos(a)]
+}
+/** Where the steamer's middle is when its foredeck lies beside a stage. */
+const berth = (z) => {
+  let b = z
+  for (let i = 0; i < 20; i++) b += z - aboard(b, 0, BOAT.seat)[1]
+  return b
+}
+const BERTHS = { spaceport: berth(WS[1]), hearthbake: berth(WH[1]) }
+/** Every corner of the steamer that could touch a stage. */
+const SIDES = [-1, 1].flatMap((s) => [
+  ...BOAT.hull,
+  ...[-1, 0, 1].map((k) => [
+    s * (BOAT.wheels.u + BOAT.wheels.w),
+    BOAT.wheels.v + k * BOAT.wheels.r,
+  ]),
+  ...[0, 0.5, 1].map((k) => [
+    s * BOAT.guard.u,
+    BOAT.guard.v0 + k * (BOAT.guard.v1 - BOAT.guard.v0),
+  ]),
+])
+const DEEP = 0.4 // half a stage's width
+/** How far east a stage goes: as near the steamer as it can, and clear of it the whole way past. */
+const quay = (stage) => {
+  let x = 9
+  for (let b = BERTHS.spaceport; b >= BERTHS.hearthbake - 0.01; b -= 0.02)
+    for (const c of SIDES) {
+      const p = aboard(b, ...c)
+      if (Math.abs(p[1] - stage[1]) < DEEP + 0.1) x = Math.min(x, p[0])
+    }
+  return x - 0.03
+}
+const QUAYS = { spaceport: quay(WS), hearthbake: quay(WH) }
+
 /** How far the road at (x, z) is above the ground. */
 const lift = (x, z) => {
   for (const b of BRIDGES)
     if (Math.abs(z - b.z) < 0.7) return DECK * rise(Math.abs(x - b.x) - b.w, SLOPE)
   for (const { road, left, end } of STAGES) {
-    if (x >= end[0] && x < end[0] + 1.7 && Math.abs(z - end[1]) < 0.7) return PIER
-    let near = 0.7,
+    if (x >= end[0] && x < end[0] + 2.4 && Math.abs(z - end[1]) < 0.7) return PIER
+    let near = ROAD + 0.06,
       h = 0
     road.forEach((p, i) => {
       const d = Math.hypot(p[0] - x, p[1] - z)
@@ -240,11 +303,23 @@ const busy = (x, z, m) =>
   TOWNS.some((t) => Math.hypot(t.x - x, t.z - z) < 2.35 + m) ||
   Math.hypot(PORT.x - x, PORT.z - z) < 2.3 + m
 
-/** Half a road's width: with its edge line, and of the way itself. */
-const ROAD = 0.34,
-  WAY = 0.29
+/** The foot of the ship's ramp, and where AST-3R waits on each stage. */
+const FOOT = [PORT.x + Math.sin(0.75) * 2.45, PORT.z + Math.cos(0.75) * 2.45],
+  HOME = {
+    spaceport: [QUAYS.spaceport - 0.52, WS[1]],
+    hearthbake: [QUAYS.hearthbake - 0.52, WH[1]],
+  }
 
 export {
+  FOOT,
+  HOME,
+  BERTHS,
+  BOAT,
+  DEEP,
+  QUAYS,
+  SIDES,
+  aboard,
+  boatAt,
   ROAD,
   WAY,
   rx,
