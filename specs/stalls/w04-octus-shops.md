@@ -1,0 +1,64 @@
+# The other seven shops of Octus Valley: what they share
+
+Status: **draft v1** — Dec 26, 2026. The owner asked for all seven to be designed together and built overnight (Dec 25: "Could you build out the remaining games of the Octus Valley?", "please make the best decisions you feel are the most reasonable. We can always adjust things after we review items tomorrow"). Nobody has played them yet, so every rule here and in the seven stall specs is a **proposal**, his to accept, change or drop, and none carries a mark. Platform-neutral.
+
+How any stall plays, its lessons, its sound and music are `specs/towns-and-stalls.md` (**TS-nn**). The top bar, the menu and saving are `specs/game-flow.md` (**GF-nn**). **BK-nn** is the Bakery (`w04-bakery.md`), the stall he has played and likes. This file says what the seven have in common; each one's own file says how it plays.
+
+## 1. Seven different things to do
+Each shop has one thing to do with a finger that no other stall has, and one decision that is its math (TS-10).
+
+| Shop | Keeper | The player | The decision | Spec |
+|------|--------|-----------|--------------|------|
+| Pizza Counter | Hypatia | hands pizzas to hungry customers, and can cut the slices smaller to compare them | which pizza is more | `w04-pizza-counter.md` |
+| Fabric Shop | Ramanujan | snips a strip of cloth | how to break it up a way nobody has yet | `w04-fabric-shop.md` |
+| Juice Stand | Zhenyi | holds a jug to pour, and lets go | when to stop | `w04-juice-stand.md` |
+| Coin Counter | Marjorie | drops dimes and pennies into a prize machine | which coins make the price | `w04-coin-counter.md` |
+| Price Tags | Jamshid | stamps numbers on tags, then opens the shop | which digit goes in which place | `w04-price-tags.md` |
+| Produce Scale | Emmy | tries weights against a melon | which weight to try next | `w04-produce-scale.md` |
+| Bulk Bins | David | slides a gate along a trough | how far the oats have to reach | `w04-bulk-bins.md` |
+
+None of them uses the equation board (`specs/equation-building.md`): the player's answer is the pizza, the cloth or the coins, and each shop **writes it in real notation as it is made** (SH-03). None of them has big multiplication or division: that is Port Myriad's work.
+
+## 2. One round
+- SH-01: **Play at once.** One line says what to do, in at most eight words. It fades when the player first moves something (TS-31), and everything is live from the start. In the first round ever a small movement shows the first move, until the player makes one.
+- SH-02: **Any order, and change your mind.** Whatever is put down can be picked up again until Submit. A thing dropped where it doesn't fit goes back, with no word.
+- SH-03: **The writing.** Somewhere in view the shop writes the player's work as math, as it stands: `3/8 < 1/2`, `5/6 = 2/6 + 3/6`. What the job gave is in one ink and what the player made in another (as EQ-27). It never says whether it is true and never gives a total the player should work out (EQ-13).
+- SH-04: **Submit** is the green button at the bottom right, live when the work is complete enough to play out. Pressing it settles the round at once, and what is saved is the settled round. What follows only shows it (as TG-26), and a tap hurries it.
+- SH-05: **The result is what happens** in the shop, from exactly what the player made (EQ-19). A miss is shown by the thing itself (a short glass, a crowd, a half-full bag) and by a few words that begin "Not yet" (TS-32). Never "wrong", never a red cross.
+- SH-06: **Then why.** The scene settles into a picture of why it came out so, with the math written beside it. It stays until the player goes on.
+- SH-07: **Next** starts another round, and **Again** beside it plays the same one from the start, as BK-36 and BK-141 have it. Both are there once the result has played.
+- SH-08: The chevron leaves from any step, and an unfinished round comes back as it was (GF-10). On a later day it is put away (BK-140).
+
+## 3. Levels
+- SH-10: Every shop has five challenge levels, never shown (TS-28). A level's first round is fixed and shows what is new in it (TS-29); after that, rounds are drawn at random, never the same one twice running, and never run out (TS-13).
+- SH-11: The first round ever is a teaching round and counts toward nothing (BK-25).
+- SH-12: Climb, fall, a later day and stars are the Bakery's (BK-80 to BK-85a): three right in a row go up a level and three misses in a row go down one; a later day starts one level lower. Stars are counted and kept, and not shown (BK-86). No hint is offered yet.
+- SH-13: Every round is one a player can do with fourth-grade math (TS-30), and its answer is worked out in exact whole numbers and fractions, never in decimals the machine rounds.
+- SH-14: The builder controls on a shop's Stall screen are the Bakery's: start at a level, and start over (BK-92).
+
+## 4. Lessons
+- SH-20: **Learn how** is the big button at the top. It opens the lesson panel the Bakery has (BK-133): three or four steps, one drawing and a line or two each. **Learn more** at its end opens the second lesson, with the proper words (TS-36).
+- SH-21: A lesson's numbers are never a round of its shop (TS-35), and a test checks it.
+
+## 5. On the screen
+- SH-30: Three arrangements: **wide** (a folded phone held sideways, a tablet), **square** (the unfolded phone) and **tall** (a folded phone held upright). The keeper stands at the left of a wide one and at the bottom left of the others. What the keeper says is in a bubble beside them.
+- SH-31: Everything a finger takes is at least 48 dp, letters are at least 13 dp, and nothing the player needs is under the top bar.
+- SH-32: The room is drawn like the Bakery (AD-09, AD-10): flat bright shapes, dark outlines. The keeper is the same drawn person who stands outside. The keeper watches, blinks, is glad when it works out and lets out a breath when it doesn't.
+- SH-33: Every move can also be made by taps alone (as EQ-08) and from a keyboard, and a screen reader hears what is where, what the player has made, and the result (GF-31).
+- SH-34: Under reduce motion each movement shows only its end (BK-111).
+
+## 6. Sound
+- SH-40: The shops use sounds the game already has, chosen for what happens, with several versions each (TS-38). The music is the game's.
+
+## 7. What is kept
+- SH-50: Each shop keeps: its level and counts, the stars, the last visit's day, which first rounds have been played, the last round, and the unfinished round with what the player has made. It is part of the saved game under the stall's id, with a version number. What can't be read is kept aside and the shop starts fresh (BK-91). Explore stores nothing (GF-06).
+
+## 8. In the town
+- SH-60: A shop's building shows only once the shop is built (GF-07). Coin Counter, Price Tags and Bulk Bins have no building in the sample town; each gets one with its shop, on open grass beside a lane that is already there. The lanes and bridges planned in `specs/design/world-04/places.md` §3 are not built, because the owner is still reading them.
+- SH-61: No shop is locked. Any of them can be played at any time.
+
+## 9. Tests
+At least, for every shop: every round its levels can draw can be solved, with the pieces it gives; every fixed first round is one of its level's; the judge agrees with exact arithmetic one step either side of the answer; no lesson uses a round's numbers; every line passes the copy rules (BK-63); a round plays through by drags, by taps and by keyboard, on the three arrangements; leaving in the middle and coming back finds the same work; text that can't be read is set aside.
+
+## 10. Not in this build
+Hints (BK-87); the star meter on screen; sounds made for these shops; a small game or a secret goal in any of them.
