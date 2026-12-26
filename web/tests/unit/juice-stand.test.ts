@@ -30,6 +30,7 @@ describe('the orders (JC §4)', () => {
           level < 4 && o.way !== 'in',
           level === 4 && (o.way !== 'out' || there <= o.jug || o.want >= o.jug),
           level === 5 && Math.max(there, o.want) <= o.jug,
+          o.want > 13,
           o.jug === 12, // JC-21: twelfths are only in the lessons
         ]
         expect(bad.indexOf(true), `${String(level)}: ${o.id}`).toBe(-1)
@@ -104,6 +105,27 @@ describe('the jugs', () => {
     run(8)
     expect(g.line()).toBe(RESULT.right)
     expect(g.played).toContain('star')
+  })
+
+  it('JC-10: outlines every part that is missing or too many, and keeps them clear of the slip', () => {
+    for (const window of Object.values(WINDOWS))
+      for (const [id, level, poured, off] of [
+        ['1+1+_=8/8', 2, 1, 5],
+        ['1+1+_=4/8', 2, 8, 6],
+        ['1+_=3/4', 1, 4, 2],
+      ] as const) {
+        const g = open(part, { window, kept: kept(level, id, { work: { poured } }) })
+        g.press('Submit')
+        run(8)
+        const art = g.root.getElementById('art')!
+        const parts = [...art.querySelectorAll('rect[stroke="#c23b14"]')]
+        expect(parts).toHaveLength(off)
+        const tops = parts.map((r) => Number(r.getAttribute('y')))
+        const slip = [...art.querySelectorAll('rect')].find(
+          (r) => r.getAttribute('height') === '108',
+        )!
+        expect(Math.min(...tops)).toBeGreaterThan(Number(slip.getAttribute('y')) + 108)
+      }
   })
 
   it('says short, a little short and over', () => {

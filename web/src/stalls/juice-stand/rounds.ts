@@ -32,12 +32,15 @@ const order = (jug: number, have: readonly number[], way: 'in' | 'out', want: nu
 const upTo = (n: number, from = 1): number[] =>
   Array.from({ length: Math.max(0, n - from + 1) }, (_, i) => i + from)
 
+/** An order's most parts: more are too thin to count in the customer's glass. */
+const PARTS = 13
+
 function rounds(level: Level): Order[] {
   const make = (jugs: readonly number[], f: (jug: number) => Order[]): Order[] =>
     jugs.flatMap(f).filter((o) => {
       const n = answer(o)
       // JC-15. At the first three levels the answer isn't lying on the slip.
-      return n >= 1 && n <= o.jug && !(level <= 3 && o.have.includes(n))
+      return n >= 1 && n <= o.jug && o.want <= PARTS && !(level <= 3 && o.have.includes(n))
     })
   if (level === 1)
     return make([4, 5, 6], (d) =>

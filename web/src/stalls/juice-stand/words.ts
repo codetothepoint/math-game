@@ -20,6 +20,7 @@ export const NAME = {
   empty: 'The glass jug is empty.',
   dry: 'There is no more in the clay jug.',
   none: 'Nothing poured yet.',
+  noneOut: 'Nothing let out yet.',
   order: (have: string, want: string, out: boolean) =>
     `In the clay jug: ${have}. The order is ${want} of a jug in all.${out ? ' There is too much in it.' : ''}`,
   got: (f: string) => `The glass got ${f} of a jug.`,

@@ -35,7 +35,7 @@ When more than two parts are missing it is "Not yet. That's short."
 | 4 | `a - __ = c`, from over one jug to under | 4 to 8 | Letting some out | 1 2/8 - __ = 7/8 |
 | 5 | `a + b + __ = c` or `a + b - __ = c`, over one jug | 5 to 10 | Both, two steps | 5/8 + 6/8 - __ = 7/8 |
 
-- JC-15: What is to be poured is at least one part and at most one full jug. At levels 1 to 3 the answer is never the same as a number already on the slip.
+- JC-15: What is to be poured is at least one part and at most one full jug. An order is at most 13 parts, so that they can be counted in the glass. At levels 1 to 3 the answer is never the same as a number already on the slip.
 
 ## 5. Words
 - JC-20: Opening line: **"Pour until the order is right"**. When juice has to come out it is **"Let some out until it's right"**.

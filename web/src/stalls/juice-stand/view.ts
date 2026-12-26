@@ -135,13 +135,13 @@ function clayJug(w: number, h: number, squash: number, tap: number | null): stri
   const body = `M${String(-x * 0.42)} ${String(-h)}Q${String(-x * 0.4)} ${String(-h * 0.84)} ${String(-x * 0.86)} ${String(-h * 0.6)}Q${String(-x * 1.18)} ${String(-h * 0.24)} ${String(-x * 0.52)} 0H${String(x * 0.52)}Q${String(x * 1.18)} ${String(-h * 0.24)} ${String(x * 0.86)} ${String(-h * 0.6)}Q${String(x * 0.4)} ${String(-h * 0.84)} ${String(x * 0.42)} ${String(-h)}Z`
   const spout = (open: number): string => {
     const at = x * 0.8 + 26
-    const bar = `M${at.toFixed(1)} -66v-26m-20 0h40`
+    const bar = `M${at.toFixed(1)} -94v-24m-20 0h40`
     return (
-      path(`M${String(x * 0.7)} -52h${String(x * 0.1 + 52)}`, { ink: '#6b4a1d', w: 30 }) +
-      path(`M${String(x * 0.7)} -52h${String(x * 0.1 + 52)}`, { ink: '#e3b04b', w: 20 }) +
-      path(`M${String(x * 0.8 + 46)} -52v22`, { ink: '#6b4a1d', w: 26 }) +
-      path(`M${String(x * 0.8 + 46)} -52v22`, { ink: '#e3b04b', w: 16 }) +
-      `<g transform="rotate(${(open * 80).toFixed(0)} ${at.toFixed(1)} -66)">${path(bar, { ink: '#6b4a1d', w: 17 })}${path(bar, { ink: '#e0564a', w: 9 })}</g>`
+      path(`M${String(x * 0.7)} -80h${String(x * 0.1 + 52)}`, { ink: '#6b4a1d', w: 30 }) +
+      path(`M${String(x * 0.7)} -80h${String(x * 0.1 + 52)}`, { ink: '#e3b04b', w: 20 }) +
+      path(`M${String(x * 0.8 + 46)} -80v20`, { ink: '#6b4a1d', w: 26 }) +
+      path(`M${String(x * 0.8 + 46)} -80v20`, { ink: '#e3b04b', w: 16 }) +
+      `<g transform="rotate(${(open * 80).toFixed(0)} ${at.toFixed(1)} -94)">${path(bar, { ink: '#6b4a1d', w: 17 })}${path(bar, { ink: '#e0564a', w: 9 })}</g>`
     )
   }
   return (
@@ -183,6 +183,9 @@ function read(work: unknown, o: Order): number | null {
     ? poured
     : null
 }
+
+/** A full jug is said in its parts, as the slip writes it. */
+const amount = (n: number, jug: number): string => (n === jug ? said(n, jug) : saidMixed(n, jug))
 
 function make(shop: Shop): ShopGame<Order> {
   const { stage } = shop
@@ -268,9 +271,13 @@ function make(shop: Shop): ShopGame<Order> {
   function drawCup(): void {
     const o = order
     if (!o) return
-    const { cup } = p()
-    const [w, h] = [cup.w, cup.h]
-    const u = h / o.want
+    const { cup, slip } = p()
+    const w = cup.w
+    // JC-10: at the end what ran over stands on the glass, part by part, so both draw back until they fit under the slip.
+    const over = Math.max(0, end?.off ?? 0)
+    const all = Math.min(cup.h / o.want, (cup.y - slip.y - slip.h - 14) / (o.want + over))
+    const u = lerp(cup.h / o.want, all, why)
+    const h = u * o.want
     const [l, y] = [cup.x - w / 2, cup.y]
     const inside = Math.min(filled, o.want)
     let html = ''
@@ -291,16 +298,24 @@ function make(shop: Shop): ShopGame<Order> {
       let marks = ''
       for (let i = 1; i < o.want; i++)
         marks += `M${String(l)} ${(y - i * u).toFixed(1)}h${String(w)}`
-      html += path(marks, { ink: 'rgba(60,60,90,.5)', w: 2.5 })
+      html += path(marks, { ink: 'rgba(60,60,90,.5)', w: Math.min(2.5, u * 0.14) })
       const off = end?.off ?? 0
+      const edge = Math.min(4.5, u * 0.18)
       const from = off < 0 ? o.want + off : o.want
-      for (let i = 0; i < Math.abs(off) && i < 4; i++)
-        html += box(l + 5, y - (from + i + 1) * u + 4, w - 10, u - 8, 6, {
-          fill: off > 0 ? MIX : 'rgba(255,255,255,.7)',
-          ink: '#c23b14',
-          w: 5,
-          more: 'stroke-dasharray="9 7"',
-        })
+      for (let i = 0; i < Math.abs(off); i++)
+        html += box(
+          l + 5,
+          y - (from + i + 1) * u + edge,
+          w - 10,
+          u - 2 * edge,
+          Math.min(6, u * 0.2),
+          {
+            fill: off > 0 ? MIX : 'rgba(255,255,255,.7)',
+            ink: '#c23b14',
+            w: edge,
+            more: 'stroke-dasharray="9 7"',
+          },
+        )
     } else if (inside > 0) html += box(l, y - inside * u, w, inside * u, 6, { fill: MIX, w: 0 })
     html +=
       box(l, y - h, w, h, 10, { ink: '#3b6f86', w: 5 }) +
@@ -366,7 +381,7 @@ function make(shop: Shop): ShopGame<Order> {
   function pourBox(): Rect {
     const { clay, glass, base } = p()
     return order?.way === 'out'
-      ? { x: clay.x + clay.w * 0.36, y: base - 112, w: 118, h: 120 }
+      ? { x: clay.x + clay.w * 0.36, y: base - 136, w: 118, h: 144 }
       : { x: glass.x - glass.w / 2 - 6, y: base - glass.h - 6, w: glass.w * 1.4, h: glass.h + 12 }
   }
   function drawJug(): void {
@@ -378,8 +393,8 @@ function make(shop: Shop): ShopGame<Order> {
       const x = clay.x + clay.w * 0.4 + 46
       jugG.innerHTML = ''
       streamG.innerHTML = running
-        ? path(`M${x.toFixed(1)} ${String(base - 18)}v-6`, { ink: '#a5500c', w: 15 }) +
-          path(`M${x.toFixed(1)} ${String(base - 18)}v-6`, { ink: JUICE[0], w: 9 })
+        ? path(`M${x.toFixed(1)} ${String(base - 52)}v34`, { ink: '#a5500c', w: 15 }) +
+          path(`M${x.toFixed(1)} ${String(base - 52)}v34`, { ink: JUICE[0], w: 9 })
         : ''
     } else {
       const k = ease(tip)
@@ -467,7 +482,7 @@ function make(shop: Shop): ShopGame<Order> {
     squash = 1
     shop.play('splash')
     shop.changed()
-    shop.say(NAME.none)
+    shop.say(order?.way === 'out' ? NAME.noneOut : NAME.none)
     draw()
   }
   const inside = (r: Rect, q: Point): boolean =>
@@ -522,7 +537,7 @@ function make(shop: Shop): ShopGame<Order> {
       if (!o) return ''
       return NAME.order(
         listed(o.have.map((n) => saidMixed(n, o.jug))),
-        o.want === o.jug ? said(o.want, o.jug) : saidMixed(o.want, o.jug),
+        amount(o.want, o.jug),
         o.way === 'out',
       )
     },
@@ -606,11 +621,12 @@ function make(shop: Shop): ShopGame<Order> {
         },
         {
           at: t + 0.65,
+          for: 0.3,
           sound: () => {
             shop.play(found.verdict === 'right' ? 'star' : found.off < 0 ? 'glug' : 'wobble')
           },
-          show: () => {
-            why = 1
+          show: (k) => {
+            why = Math.max(0.01, k)
             drawCup()
             drawPeople()
           },
@@ -620,7 +636,7 @@ function make(shop: Shop): ShopGame<Order> {
         right: found.verdict === 'right',
         line: RESULT[found.verdict],
         steps,
-        told: NAME.got(saidMixed(got, o.jug)),
+        told: NAME.got(amount(got, o.jug)),
       }
     },
     finger,
@@ -632,6 +648,7 @@ function make(shop: Shop): ShopGame<Order> {
         if (wait <= 0) {
           if (once || !pour()) {
             holding = once = false
+            drawClay()
           } else wait += GLUG
         }
         more = true
