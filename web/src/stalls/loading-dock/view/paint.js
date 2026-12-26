@@ -4,7 +4,7 @@
 // drawn anywhere.
 import { People } from '../../../places/hearthbake/people.js'
 import { CAST } from '../../../places/port-ledger/cast.js'
-import { drawActions, drawCaption, drawDesk, drawSpeech } from '../../shared/desk.js'
+import { drawActions, drawCaption, drawDesk, drawSpeech, placeSpeech } from '../../shared/desk.js'
 import { drawDocket, setDocket } from '../../shared/docket.js'
 import {
   at,
@@ -159,7 +159,14 @@ const own = (n, more) => ({ text: n ? String(n) : null, ink: 'own', ...more })
 export function docketOf(c, M, S) {
   const { board, now, said: lines } = S,
     { load } = board,
-    look = { most: M.wide || M.narrow ? 24 : 30 * M.k, least: 11, close: 1.2 }
+    // On a low sheet the lines come as near as they may and go to its edges, so that all of them stay on it.
+    low = M.docket.h < 100,
+    look = {
+      most: M.wide || M.narrow ? 24 : 30 * M.k,
+      least: 8,
+      close: low ? 1.05 : 1.2,
+      edges: low ? [12, 10] : undefined,
+    }
   if (lines) {
     // Each line of it, in the terms that stay together where it has to turn.
     const sheet = [
@@ -187,12 +194,17 @@ export function docketOf(c, M, S) {
     ])
   })
   const next = [job(WRITE.trucks(load), { start: true }), own(board.set, { place: 0 })]
-  if (S.phase === 'set' && board.coal) terms.push(next)
+  if (S.open && board.coal) terms.push(next)
   return setDocket(c, M.docket, terms, { ...look, rows: 4 })
 }
 
-/** LD-05: the lever, a ball on an arm that comes down toward the player. `k`: how far, 0 to 1. */
-export function drawLever(c, M, { k, live, held, shake = 0 }) {
+/** The lever's thick ring, a color of its own. */
+export const RING = '#ffd84f'
+/**
+ * LD-05: the lever, a ball on an arm that comes down toward the player. `k`: how far, 0 to 1. `shake` and `ring`: it asks to be
+ * pulled (LD-07), by a wiggle or, under reduce motion, by a thick ring that stays still.
+ */
+export function drawLever(c, M, { k, live, held, shake = 0, ring = false }) {
   const { x, y, w, h } = M.lever,
     mx = x + w / 2,
     foot = y + h - 34,
@@ -206,7 +218,9 @@ export function drawLever(c, M, { k, live, held, shake = 0 }) {
   const arm = `M${mx} ${foot - 5}L${kx} ${ky}`
   stroke(c, arm, '#2b3640', 14)
   stroke(c, arm, '#dfe6ef', 8.4)
-  if (live && !held && k === 0) shape(c, oval(kx, ky, r + 5.5), 'rgba(255,224,122,.75)')
+  if (live && !held && k === 0)
+    shape(c, oval(kx, ky, r + (ring ? 9 : 5.5)), ring ? RING : 'rgba(255,224,122,.75)')
+  if (ring) stroke(c, oval(kx, ky, r + 9), '#d9562f', 4)
   const R = r * (1 + 0.14 * k)
   shape(
     c,
@@ -221,15 +235,16 @@ export function drawLever(c, M, { k, live, held, shake = 0 }) {
 export function drawBench(c, M, S) {
   const after = S.phase === 'show'
   drawDocket(c, docketOf(c, M, S), {
-    framed: S.phase === 'set' ? 0 : null,
+    framed: S.open ? 0 : null,
     lit: S.said?.lit ?? null,
   })
   drawCounter(
     c,
     M.counter,
-    S.counter.at,
+    // One tapped before it is free gives a little, and springs back on the digit it shows.
+    S.counter.at.map((v, i) => (S.early?.wheel === i ? v + S.early.by : v)),
     [ICONS.stack, ICONS.row, ICONS.one].slice(-M.counter.wheels.length),
-    { lit: S.counter.held, off: S.phase !== 'set' || !S.board.coal },
+    { lit: S.counter.held ?? S.early?.wheel ?? null, off: !S.open || !S.board.coal },
   )
   drawLever(c, M, S.lever)
   drawActions(c, M, LABEL, { after, ready: S.ready, pressed: S.pressed })
@@ -460,19 +475,51 @@ function showHow(c, M, { move, t }, calm) {
 /** How far the hand's own lever is down, so that the ball goes with it. */
 export const handPull = (t) => ease(clamp(((t % 2800) / 2800 - 0.2) / 0.45, 0, 1))
 
-/** What Mary's words stay off: the crates, however few, the coal, and all that hangs or stands in the yard. */
-export function keepClear(M, left) {
-  const pile = bounds(onPlatform(M, left))
+/**
+ * Where Mary's words may go, and what they stay off: the crates, however few, the coal, and all that hangs or stands in the yard.
+ * They go beside her head, over the platform, or on a wide, short window up beside the chevron. Where there is no room for them
+ * they go over the empty hooks, once the lifts are done, or over the wheels, which nobody can turn while she speaks.
+ */
+function speech(M, left, hooked) {
+  const pile = bounds(onPlatform(M, left)),
+    beside = M.who.x + 34 * M.who.k + 6,
+    { bed } = M.trucks[0],
+    yard = { ...M.scene, y: bed.y, h: M.floor - bed.y }
   return [
-    { b: pile, w: Math.max(3, 6000 / (pile.w * pile.h || 1)) },
-    { b: M.bin, w: 4 },
-    { b: { ...M.scene, y: M.beam.y, h: M.floor - M.beam.y }, w: 5 },
+    [
+      { b: pile, w: Math.max(60, 25000 / (pile.w * pile.h || 1)) },
+      { b: M.bin, w: 4 },
+      { b: yard, w: 60 },
+      { b: { ...M.scene, y: M.beam.y, h: bed.y - M.beam.y }, w: hooked ? 60 : 0.1 },
+    ],
+    M.floor,
+    {
+      spots: ({ h }) => [
+        [beside, M.platform.y - h - 1, 0.5],
+        ...(M.wide ? [[M.left + 62, M.top + 4, 0]] : []),
+        ...(M.small
+          ? [
+              [beside, M.wordsY, 0],
+              [beside, bed.y - h - 1, 3, M.floor],
+              [M.scene.x + 6, M.counter.y + 24, 4, M.H],
+            ]
+          : []),
+      ],
+      tries: M.small
+        ? [
+            [308, 17],
+            [308, 15],
+            [200, 17],
+            [200, 15],
+            [180, 15],
+          ]
+        : undefined,
+    },
   ]
 }
-/** Where they go: over the platform, beside her head, or on a wide, short window up beside the chevron. */
-export const talk = (M, { h }) => [
-  M.wide ? [M.left + 62, M.top + 4, 0] : [M.who.x + 34 * M.who.k + 10, M.platform.y - h - 1, 0.5],
-]
+/** The box of her words with `left` crates on the platform. `hooked`: there are crates on the hooks too. */
+export const wordsAt = (c, M, text, left, hooked = false) =>
+  placeSpeech(c, M, text, M.who, ...speech(M, left, hooked))
 
 export function drawDock(c, M, S) {
   const { board, phase, lift, t, calm, result } = S,
@@ -537,7 +584,7 @@ export function drawDock(c, M, S) {
     c.save()
     c.globalAlpha *= S.fade ?? 1
     if (S.words.plain) drawCaption(c, M, S.words.text)
-    else drawSpeech(c, M, S.words.text, M.who, keepClear(M, board.left), M.floor, (b) => talk(M, b))
+    else drawSpeech(c, M, S.words.text, M.who, ...speech(M, board.left, !!lift))
     c.restore()
   }
   if (S.how) showHow(c, M, S.how, calm)

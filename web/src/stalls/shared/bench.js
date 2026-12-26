@@ -60,16 +60,21 @@ export function benchAt(
       : { x, y: top + 12, w: w - 56, h: cy - 14 - (top + 12) }
     M.scene = { x: left, y: top, w: x - 10 - left, h: foot - top }
   } else if (narrow) {
-    const h = 16 + sheet + 14 + size.h + 14,
+    // Where the docket's row is lower than the two buttons, all of it stands closer.
+    const close = sheet < 105,
+      [head, gap] = close ? [12, 8] : [16, 14],
+      h = head + sheet + gap + size.h + gap,
       y = foot - h,
-      bw = 116
+      bw = 116,
+      [nh, ah, between] = close ? [48, 48, 4] : [60, 50, 8],
+      both = nh + between + ah
     M.desk = { x: 0, y, w: W, h: H - y }
-    M.docket = { x: left + 10, y: y + 18, w: right - left - bw - 28, h: sheet - 4 }
+    M.docket = { x: left + 10, y: y + head + 2, w: right - left - bw - 28, h: sheet - 4 }
     const bx = right - 10 - bw,
-      by = y + 14 + (sheet - 116) / 2
-    M.go = { x: bx, y: after ? by : by + (116 - 62) / 2, w: bw, h: after ? 60 : 62 }
-    M.again = { x: bx, y: by + 68, w: bw, h: 50 }
-    works((left + right - size.w - space - arm) / 2, y + 16 + sheet + 14)
+      by = y + head - 2 + (sheet - both) / 2 + 1
+    M.go = { x: bx, y: after ? by : by + (both - 64) / 2, w: bw, h: after ? nh : 62 }
+    M.again = { x: bx, y: by + nh + between, w: bw, h: ah }
+    works((left + right - size.w - space - arm) / 2, y + head + sheet + gap)
     M.scene = { x: left, y: top, w: right - left, h: y - top }
   } else {
     const h = size.h + 34 * k,
@@ -91,7 +96,8 @@ export function benchAt(
 
   /* the top bar: Learn how between the chevron and the menu button (GF-20) */
   const { scene } = M,
-    lw = narrow && right - left < 380 ? 168 : 190
+    // The narrower one where the other would come under the chevron's finger.
+    lw = (narrow && right - left < 380) || (wide && scene.w < 256) ? 168 : 190
   M.menuRight = 4
   M.menuBottom = wide ? H : M.desk.y
   M.learn = {

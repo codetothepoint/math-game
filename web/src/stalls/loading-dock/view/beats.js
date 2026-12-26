@@ -5,10 +5,13 @@ import { clamp } from '../../shared/pen.js'
 /** How long a crate takes from the platform to its hook, and back. */
 export const FLY = 300
 export const RETURN = 420
+/** LD-03: how long what ran short hangs there, to be seen. */
+export const HANG = 900
 
 /**
  * One pull of the crane for `trucks` hooks. `opens`: a stack or a row has to be opened first. `through`: there was enough. The
- * hooks fill one after another, and all go down together.
+ * hooks fill one after another, and all go down together. From `free` on the wheels can be set for the next one: what this one came
+ * to is there to be seen, and only the hooks are still on their way.
  */
 export function lifting({ trucks, opens, through }) {
   const fill = opens ? 300 : 90,
@@ -24,12 +27,13 @@ export function lifting({ trucks, opens, through }) {
     const down = full + 90,
       land = down + 400,
       up = land + 170
-    return { ...common, through, down, land, up, total: up + 260 }
+    return { ...common, through, down, land, free: land, up, total: up + 260 }
   }
   // Short: the hooks give a jerk, hang there to be seen, and it all goes back.
   const jerk = full + 40,
-    back = jerk + 1350
-  return { ...common, through, jerk, back, total: back + RETURN + 40 }
+    back = jerk + HANG,
+    free = back + RETURN
+  return { ...common, through, jerk, back, free, total: free + 40 }
 }
 
 /** §4, right: four notes from the trucks, why it is fair, and off they go. */

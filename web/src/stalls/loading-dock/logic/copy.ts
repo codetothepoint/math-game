@@ -9,6 +9,8 @@ export const RESULT = {
   right: 'Fair and square.',
   short: 'Not yet. There is more to share.',
 } as const
+/** LD-08: short because there was no coal for another lift. */
+export const NO_COAL = 'Out of coal. There was more to share.'
 /** LD-03: a lift there aren't enough crates for. */
 export const TOO_MANY = 'Not enough for that.'
 
@@ -91,6 +93,7 @@ const some: Load = { crates: 137, trucks: 4 }
 export const ALL_COPY: readonly string[] = [
   OPENING,
   ...Object.values(RESULT),
+  NO_COAL,
   TOO_MANY,
   ...Object.values(LABEL),
   ...LESSON.map(plain),

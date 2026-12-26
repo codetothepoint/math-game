@@ -16,10 +16,12 @@ import {
   nameOf,
   newBoard,
   nextJob,
+  NO_COAL,
   POOL,
   pull,
   RANGE,
   readState,
+  RESULT,
   roundFor,
   serializeState,
   share,
@@ -152,6 +154,10 @@ describe('§2: lifts and coal', () => {
     // With the coal gone before any lift went through, there is nothing to do but send them.
     const none = lifts(round, 99, 98, 97, 96)
     expect([none.each, canSend(none), judge(none).outcome]).toEqual([0, true, 'short'])
+    // LD-16: in the teaching round, one that went through isn't enough while there is more to share.
+    expect(canSend(one, true)).toBe(false)
+    expect(canSend(lift(b, 34), true)).toBe(true)
+    expect(canSend(none, true)).toBe(true)
     // And after one that did.
     const some = lifts(round, 30, 99, 98, 97)
     expect([some.each, canSend(some), judge(some).outcome]).toEqual([30, true, 'short'])
@@ -173,8 +179,13 @@ describe('§2: lifts and coal', () => {
 
 describe('§4: the result', () => {
   it('is right exactly when fewer are left than there are trucks, one either side', () => {
-    const at = (left: number) => judge({ load: { crates: 100, trucks: 6 }, each: 1, left }).outcome
-    expect([0, 5, 6, 7].map(at)).toEqual(['right', 'right', 'short', 'short'])
+    const at = (left: number, coal = 2) =>
+      judge({ load: { crates: 100, trucks: 6 }, each: 1, left, coal })
+    expect([0, 5, 6, 7].map((n) => at(n).outcome)).toEqual(['right', 'right', 'short', 'short'])
+    // LD-08: with no coal for another lift, she says so.
+    expect(at(6).line).toBe(RESULT.short)
+    expect(at(6, 0).line).toBe(NO_COAL)
+    expect(at(5, 0).line).toBe(RESULT.right)
   })
 })
 

@@ -21,6 +21,8 @@ describe('the copy', () => {
       expect(s).not.toMatch(/undefined|NaN/)
     }
     expect(RESULT.short).toMatch(/^Not yet\. /)
+    expect(ALL_COPY).toContain('Out of coal. There was more to share.')
+    for (const s of ALL_COPY) expect(s).not.toContain('—')
   })
 
   it('LD-12: the docket writes the usual way, with nothing left over left out', () => {

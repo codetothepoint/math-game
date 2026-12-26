@@ -18,7 +18,7 @@ export function measure(window, { level, load }, after = false) {
       after,
       lever: 62,
       beside: true,
-      sheet: clamp(128 + (H - 640) * 0.12, 128, 160),
+      sheet: clamp(128 + (H - 640) * (H < 640 ? 0.19 : 0.12), 92, 160),
     }),
     { scene: s, top, wide, narrow, k } = M,
     floor = s.y + s.h,
@@ -27,12 +27,14 @@ export function measure(window, { level, load }, after = false) {
     small = wide || narrow
 
   /* bands, from the back to the front */
-  const back = bar + (wide ? 18 : clamp(room * 0.21, 26, 170)),
-    deep = clamp(room * (wide ? 0.37 : 0.3), 96, 220),
+  const back = bar + (wide ? 18 : room < 160 ? 14 : clamp(room * 0.21, 26, 170)),
+    deep = wide
+      ? clamp(room * 0.42, 60, 220)
+      : clamp(Math.max(room * 0.3, Math.min(96, room * 0.4)), 50, 220),
     edge = back + deep,
-    line = clamp(room * 0.03, 7, 20),
-    thick = clamp(room * 0.05, 12, 34),
-    under = clamp(room * 0.075, 13, 54)
+    line = clamp(room * 0.03, 5, 20),
+    thick = clamp(room * 0.05, 9, 34),
+    under = clamp(room * 0.075, 11, 54)
   M.floor = floor
   M.small = small
   M.platform = { x: s.x, y: back, w: s.w, h: deep }
@@ -45,16 +47,18 @@ export function measure(window, { level, load }, after = false) {
     whoK = Math.min((feet - bar - 2) / 122, (s.w * 0.17) / 62, 1.6),
     half = 32 * whoK
   M.who = { x: s.x + 8 + half, y: feet, k: whoK }
-  const bw = clamp(s.w * 0.15, 54, 118),
+  const bw = clamp(s.w * 0.15, 44, 118),
     bh = Math.min(bw * 0.62, feet - back - 4)
   M.bin = { x: s.x + s.w - 10 - bw, y: feet - bh, w: bw, h: bh }
   const px = M.who.x + half + 8 * k,
-    pile = {
-      x: px,
-      y: back + 6,
-      w: M.bin.x - 10 * k - px,
-      h: M.beam.y - 6 - back - 6,
-    }
+    low = M.beam.y - 6,
+    // On a small window what she says goes beside her head, over the crates: in one line, or in two where that is too narrow.
+    wordsY = bar + 3,
+    wordsW = s.x + s.w - 6 - (M.who.x + 34 * whoK),
+    under1 = wordsY + (wordsW > 285 || (wordsW > 240 && edge - low > 34) ? 42 : 59),
+    high = small && low - under1 >= 26 ? Math.max(back + 6, under1) : back + 6,
+    pile = { x: px, y: high, w: M.bin.x - 10 * k - px, h: low - high }
+  M.wordsY = wordsY
   // Once there are no more stacks, the rest are drawn bigger.
   const fit = (n) => fitIn(pile, roomFor(n), small ? 13 : 17 * k, [false])
   M.pile = {
@@ -62,9 +66,13 @@ export function measure(window, { level, load }, after = false) {
     loose: fit(Math.min(99, load.crates)),
     stacked: load.crates > 99 ? fit(load.crates) : null,
   }
-  // On a small window the opening line goes beside her head.
-  if (!wide && feet - 122 * whoK < M.caption.y + M.caption.h)
-    M.caption = { x: px - 4, y: top + 62, w: s.x + s.w - px - 2, h: 26 }
+  // On a small window the opening line goes beside her head too, or where the crates are too near for it, over the trucks, which
+  // are still empty.
+  const beside = { x: px - 6, y: top + 58, w: s.x + s.w - px, h: 27 }
+  if (small && high - beside.y < 38)
+    M.caption = { x: s.x + 14, y: M.yard.y + 6, w: s.w - 28, h: 27 }
+  else if (wide ? M.caption.w < 240 : feet - 122 * whoK < M.caption.y + M.caption.h)
+    M.caption = beside
 
   /* in the yard: never two rows of trucks, because the beam is one line (LD-41) */
   const n = load.trucks,
@@ -74,7 +82,7 @@ export function measure(window, { level, load }, after = false) {
     tall = M.yard.h - (small ? 5 : 10),
     gap = clamp(each * 0.13, 5, 20),
     w = Math.min(each - gap, clamp(tall * 0.95, 110, 260)),
-    cab = clamp(tall * 0.27, 26, Math.max(30, Math.min(74, w * 0.86))),
+    cab = clamp(tall * 0.27, Math.min(26, tall * 0.4), Math.max(30, Math.min(74, w * 0.86))),
     y = M.yard.y + 3,
     rim = clamp(w * 0.045, 3, 8)
   M.post = post

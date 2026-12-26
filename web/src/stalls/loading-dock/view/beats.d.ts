@@ -1,9 +1,11 @@
 export const FLY: number
 export const RETURN: number
+export const HANG: number
 export interface Beat {
   readonly opens: number
   readonly full: number
   readonly total: number
+  readonly free: number
   readonly through: boolean
   readonly land?: number
   readonly back?: number

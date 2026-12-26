@@ -13,17 +13,24 @@ const LINE = 1.42,
  * `terms`: pieces that stay together on a line, an operator with what follows it. `later`: terms that may still come, which
  * only keep their room, so the writing doesn't change size when they do. A term whose first piece says `start` begins a new line.
  * `rows`: room for this many lines is kept from the start. `close`: how near the lines may come, against the writing's size,
- * before it gets smaller. A piece with `struck` (0 to 1) is crossed out that far.
+ * before it gets smaller. `edges`: how much is left free over the writing and under it. A piece with `struck` (0 to 1) is crossed out that far.
  */
 export function setDocket(
   c,
   b,
   terms,
-  { most = 34, least = 13, later = [], rows = 0, close = LINE } = {},
+  {
+    most = 34,
+    least = 13,
+    later = [],
+    rows = 0,
+    close = LINE,
+    edges: [over, under] = [16, 13],
+  } = {},
 ) {
   const left = b.x + Math.min(44, b.w * 0.14),
-    top = b.y + 16,
-    room = { w: b.x + b.w - 18 - left, h: b.y + b.h - 13 - top }
+    top = b.y + over,
+    room = { w: b.x + b.w - 18 - left, h: b.y + b.h - under - top }
   const wide = (p, size) => (p.text ? widthOf(c, p.text, size, HAND) : size * BLANK)
   const flow = (all, size) => {
     const lines = [[]]

@@ -9,6 +9,8 @@ const Path = function (): object {
 }
 /** Every word drawn since the test began. */
 export const drawn: string[] = []
+/** Every color something was filled with. */
+export const filled = new Set<unknown>()
 function pen(): CanvasRenderingContext2D {
   let size = 10
   const all: Record<string, unknown> = {
@@ -23,6 +25,7 @@ function pen(): CanvasRenderingContext2D {
     get: (o, k: string) => (k in o ? o[k] : () => undefined),
     set: (o, k: string, v: unknown) => {
       if (k === 'font') size = Number(/ ([\d.]+)px/.exec(String(v))?.[1] ?? size)
+      if (k === 'fillStyle') filled.add(v)
       o[k] = v
       return true
     },
@@ -155,6 +158,7 @@ export function onStand(): void {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => pen() as never)
     Object.assign(size, { W: 850, H: 880 })
     drawn.length = 0
+    filled.clear()
     // happy-dom trips over a focused element that has been taken away; a browser says that nothing has the focus.
     const focused = Object.getOwnPropertyDescriptor(ShadowRoot.prototype, 'activeElement')!.get!
     vi.spyOn(ShadowRoot.prototype, 'activeElement', 'get').mockImplementation(function (

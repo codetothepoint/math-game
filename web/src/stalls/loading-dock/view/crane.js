@@ -3,7 +3,7 @@
 import { clamp, ease, lerp } from '../../shared/pen.js'
 import { hooks } from '../logic/index.ts'
 import { FLY, lifting, RETURN } from './beats.js'
-import { bounds, deal, fitIn, setOf, setOut } from './pieces.js'
+import { bounds, deal, fitIn, setOf, setOut, tryIn } from './pieces.js'
 
 const KINDS = ['stack', 'row', 'one']
 /** Pieces set out in a box, where they are on the screen. */
@@ -14,10 +14,13 @@ export function onPlatform(M, n) {
   const { pile } = M,
     fit = n < 100 ? pile.loose : pile.stacked,
     { w, h } = bounds(setOut(n, fit))
-  return placed(n, fit, { x: pile.x + (pile.w - w) / 2, y: pile.y + (pile.h - h) * 0.7 })
+  return placed(n, fit, {
+    x: pile.x + (pile.w - w) / 2,
+    y: pile.y + (pile.h - h) * (M.small ? 1 : 0.7),
+  })
 }
-export const inTruck = (M, truck, n) =>
-  placed(n, n < 100 ? M.loose : M.stacked, M.trucks[truck].bed)
+export const inTruck = (M, truck, n, fit = n < 100 ? M.loose : M.stacked) =>
+  placed(n, fit, M.trucks[truck].bed)
 
 /** A piece on its way from one place to another. */
 const between = (p, q, k, arc = 0) => ({
@@ -36,7 +39,7 @@ function hanging(M, n, on) {
     fits =
       stack <= own.stacks.length && row < own.rows.length
         ? own
-        : (fitIn(bed, { stack, row }, M.loose.u) ??
+        : (tryIn(bed, { stack, row }, M.loose.u) ??
           fitIn({ w: bed.w * 2, h: bed.h * 2 }, { stack, row }, M.loose.u)),
     all = setOut(n, fits),
     b = bounds(all)
@@ -65,7 +68,7 @@ export function rig(M, { load, each, left }, lift) {
             used = { ...was }
           return {
             full,
-            old: inTruck(M, i, each),
+            old: inTruck(M, i, each, each + lift.each < 100 ? M.loose : M.stacked),
             to: hung[i].pieces.map((p) => next[p.kind][used[p.kind]++] ?? null),
           }
         })
@@ -78,6 +81,22 @@ export function rig(M, { load, each, left }, lift) {
     // It comes down where the first of it will stand, and never past the end of the bed.
     const { bed } = M.trucks[0]
     drop = Math.max(6, Math.min(q.y - (top + p.y), bed.y + bed.h - top - hung[0].h))
+  }
+
+  // LD-42: where a hundred comes to what is on the trucks, that draws in to the hundred's own size first, so that a stack is
+  // never seen beside a bigger row. Where it all goes back, so does that.
+  const small = each < 100 && each + lift.each >= 100 && M.stacked,
+    shrink = (t) =>
+      !small
+        ? 0
+        : ease(clamp(t / (beat.fill(0) + 60), 0, 1)) *
+          (lift.through ? 1 : 1 - ease(clamp((t - beat.back) / RETURN, 0, 1)))
+  const waiting = (i, t) => {
+    const list = inTruck(M, i, each),
+      k = shrink(t)
+    if (!k) return list
+    const tight = inTruck(M, i, each, M.stacked)
+    return list.map((p, j) => between(p, tight[j], k))
   }
 
   /** Before it is taken, a piece of something opened stands a little apart from the others. */
@@ -120,7 +139,7 @@ export function rig(M, { load, each, left }, lift) {
     const out = []
     const trucks = M.trucks.map((_, i) => {
       const list = []
-      if (!into || t < beat.land) list.push(...inTruck(M, i, each))
+      if (!into || t < beat.land) list.push(...waiting(i, t))
       else {
         const { full, old, to } = into[i],
           k = ease(clamp((t - beat.land) / (beat.up - beat.land), 0, 1))

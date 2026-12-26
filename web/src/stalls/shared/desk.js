@@ -26,29 +26,27 @@ export function drawActions(c, M, label, { after, ready, pressed }) {
   } else button(c, M.go, label.submit, { on: ready, down: pressed === 'go' })
 }
 
-/** TS-31: the opening line, that nobody says. */
-export function drawCaption(c, { caption: cap, wide, k }, text) {
+/** TS-31: where the opening line goes, that nobody says. */
+export function placeCaption(c, { caption: cap, wide, k }, text) {
   let size = 18,
     b = bubbleSize(c, text, Math.min(cap.w, 460 * k), size)
   while (size > 13 && b.h > cap.h + 14) b = bubbleSize(c, text, cap.w, --size)
   const slack = cap.w - b.w
-  bubble(
-    c,
-    {
-      ...b,
-      x: cap.x + (wide ? Math.max(0, slack / 2) : slack / 2),
-      y: cap.y + Math.max(0, (cap.h - b.h) / 2),
-    },
-    null,
-  )
+  return {
+    ...b,
+    x: cap.x + (wide ? Math.max(0, slack / 2) : slack / 2),
+    y: cap.y + Math.max(0, (cap.h - b.h) / 2),
+  }
 }
+export const drawCaption = (c, M, text) => bubble(c, placeCaption(c, M, text), null)
 
 /**
- * The keeper's words, near their head and off what there is to see. `who`: their feet and their size, at 118 units tall.
- * `keep`: boxes to stay off, each with how much it matters. `floor`: as low as the words may go. `spots(b)`: more places a bubble
- * of that size could go, each [x, y, how far from the keeper it feels].
+ * Where the keeper's words go: near their head and off what there is to see. `who`: their feet and their size, at 118 units
+ * tall. `keep`: boxes to stay off, each with how much it matters. `floor`: as low as the words may go. `spots(b)`: more places a
+ * bubble of that size could go, each [x, y, how far from the keeper it feels, and a floor of its own]. `tries`: how wide it may
+ * be and how big the words are, the ones liked best first.
  */
-export function drawSpeech(c, M, text, who, keep, floor, spots = () => []) {
+export function placeSpeech(c, M, text, who, keep, floor, { spots = () => [], tries } = {}) {
   const { scene: s } = M,
     k = who.k,
     head = { x: who.x, y: who.y - 118 * k },
@@ -62,9 +60,9 @@ export function drawSpeech(c, M, text, who, keep, floor, spots = () => []) {
     ],
     r = 34 * k
   let best = null
-  for (const most of [260 * M.k, 170 * M.k]) {
-    const b = bubbleSize(c, text, most, size)
-    for (const [x, y, far] of [
+  for (const [most, words] of tries ?? [260, 170].map((w) => [w * M.k, size])) {
+    const b = bubbleSize(c, text, most, words)
+    for (const [x, y, far, lowest = floor] of [
       [who.x - b.w / 2, head.y - b.h - 16, 0],
       [who.x + r + 10, head.y - 4, 1],
       [who.x - r - 10 - b.w, head.y - 4, 1],
@@ -75,17 +73,26 @@ export function drawSpeech(c, M, text, who, keep, floor, spots = () => []) {
       const at = {
         ...b,
         x: clamp(x, s.x + 6, s.x + s.w - b.w - 6),
-        y: clamp(y, M.top + 6, floor - b.h - 8),
+        y: clamp(y, M.top + 6, lowest - b.h - 8),
       }
-      const cost = all.reduce((sum, q) => sum + q.w * over(at, q.b), far * 300 + b.h * 6)
+      const cost = all.reduce(
+        (sum, q) => sum + q.w * over(at, q.b),
+        far * 300 + b.h * 6 + (size - words) * 25,
+      )
       if (!best || cost < best.cost) best = { ...at, cost }
     }
   }
+  return best
+}
+/** Draws them there. */
+export function drawSpeech(c, M, text, who, ...where) {
+  const k = who.k,
+    head = who.y - 118 * k,
+    best = placeSpeech(c, M, text, who, ...where)
   // From above, its tail comes down even where the keeper is a little to one side.
-  const above = best.y + best.h <= head.y + 4
+  const above = best.y + best.h <= head + 4
   bubble(c, best, {
     x: above ? clamp(who.x, best.x + 1, best.x + best.w - 1) : who.x,
-    y: head.y + 24 * k,
+    y: head + 24 * k,
   })
-  return best
 }

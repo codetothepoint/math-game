@@ -56,9 +56,12 @@ export function pull(board: Board): Board {
   })
 }
 
-/** LD-07, LD-08: once a lift has gone through and none is half set, or with the coal gone. */
-export const canSend = ({ lifts, set, coal }: Board): boolean =>
-  !coal || (set === 0 && lifts.some((l) => l.through))
+/**
+ * LD-07, LD-08: once a lift has gone through and none is half set, or with the coal gone. `whole`: only once there is no more to
+ * share, as in the teaching round (LD-16).
+ */
+export const canSend = ({ lifts, set, coal, left, load }: Board, whole = false): boolean =>
+  !coal || (set === 0 && lifts.some((l) => l.through) && !(whole && left >= load.trucks))
 
 /** LD-03: what each hook gets when there isn't enough for all: they fill one after another, and the last ones run short. */
 export function hooks({ trucks }: Load, each: number, left: number): number[] {

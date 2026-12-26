@@ -5,9 +5,13 @@ import {
   FIXED,
   LEVELS,
   newBoard,
+  NO_COAL,
+  OPENING,
   POOL,
   pull,
+  RESULT,
   roundFor,
+  TOO_MANY,
   turnTo,
   type Round,
 } from '../../src/stalls/loading-dock/logic/index.ts'
@@ -16,6 +20,7 @@ import {
   lifting,
   notesOf,
   reasons,
+  RETURN,
   RIGHT,
   rolling,
   SHORT,
@@ -23,8 +28,18 @@ import {
 } from '../../src/stalls/loading-dock/view/beats.js'
 import { inTruck, onPlatform, rig } from '../../src/stalls/loading-dock/view/crane.js'
 import { measure, pulled } from '../../src/stalls/loading-dock/view/layout.js'
-import { bounds, worth, type Piece } from '../../src/stalls/loading-dock/view/pieces.js'
-import type { Box } from '../../src/stalls/shared/bench.js'
+import {
+  bounds,
+  fitIn,
+  roomFor,
+  setOut,
+  tryIn,
+  worth,
+  type Piece,
+} from '../../src/stalls/loading-dock/view/pieces.js'
+import { docketOf, wordsAt } from '../../src/stalls/loading-dock/view/paint.js'
+import { placeCaption } from '../../src/stalls/shared/desk.js'
+import { over, type Box } from '../../src/stalls/shared/bench.js'
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 }
 const WINDOWS = {
@@ -38,6 +53,14 @@ const WINDOWS = {
   'a tablet, 4:3': { W: 1024, H: 744, safe: NONE },
   'a phone, sideways': { W: 863, H: 360, safe: NONE },
   'a small phone': { W: 360, H: 640, safe: NONE },
+  'a small phone, sideways': { W: 640, H: 360, safe: NONE },
+  'an older phone': { W: 375, H: 667, safe: NONE },
+  'an older phone, sideways': { W: 667, H: 375, safe: NONE },
+  'an older phone, under its browser’s bars': { W: 375, H: 553, safe: NONE },
+  'a small phone, under its browser’s bars': { W: 360, H: 560, safe: NONE },
+  'the smallest phone': { W: 320, H: 568, safe: NONE },
+  'the smallest phone, sideways': { W: 568, H: 320, safe: NONE },
+  'folded, half the screen': { W: 412, H: 450, safe: NONE },
 }
 const apart = (a: Box, b: Box): boolean =>
   a.x + a.w <= b.x + 0.01 ||
@@ -61,6 +84,8 @@ const show = (b: unknown): string => JSON.stringify(b)
 
 describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) => {
   const { W, H, safe } = window
+  /** Under 600 wide or 400 tall everything is smaller, and in half a folded screen smaller still. */
+  const tiny = H < 460 && W < 600
   const screen = {
     x: safe.left,
     y: safe.top,
@@ -94,8 +119,8 @@ describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) 
           const next = M.counter.wheels[i + 1]
           if (next) expect(next.x - b.x - b.w).toBeGreaterThanOrEqual(6)
         })
-        expect(M.docket.h).toBeGreaterThanOrEqual(100)
-        expect(M.docket.w).toBeGreaterThanOrEqual(190)
+        expect(M.docket.h).toBeGreaterThanOrEqual(tiny ? 75 : 100)
+        expect(M.docket.w).toBeGreaterThanOrEqual(W < 360 ? 170 : 190)
       }
   })
 
@@ -120,14 +145,13 @@ describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) 
         expect(within(t, M.yard), `${name} ${show(t)}`).toBe(true)
         expect(t.y).toBe(M.trucks[0]!.y)
         for (const b of M.trucks.slice(i + 1)) expect(apart(t, b)).toBe(true)
-        expect(Math.min(t.w, t.bed.h)).toBeGreaterThan(24)
+        expect(t.w).toBeGreaterThan(18)
+        expect(t.bed.h).toBeGreaterThan(tiny ? 15 : 24)
       })
-      // The opening line leaves her face alone.
-      expect(apart({ ...M.caption, h: 48 }, her) || M.caption.x > her.x + her.w).toBe(true)
     }
   })
 
-  it('LD-42: whatever is lifted, the crates stay in their truck and on the platform, and are never too small to see', () => {
+  it('LD-42: whatever is lifted, the crates stay in their truck and on the platform, none is too small to see, and a hundred is ten tens', () => {
     for (const round of ROUNDS) {
       const M = measure(window, round)
       const { crates, trucks } = round.load
@@ -140,8 +164,12 @@ describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) 
         expect(within(bounds(there), M.trucks[last]!.bed), `${show(round.load)} ${String(n)}`).toBe(
           true,
         )
-        for (const p of there) expect(p.u).toBeGreaterThanOrEqual(1.6)
         const left = onPlatform(M, crates - n * trucks)
+        for (const all of [there, left]) {
+          // A crate is as big in a stack as in a row, so a stack is always as big as ten rows.
+          expect(new Set(all.map((p) => p.u)).size).toBeLessThanOrEqual(1)
+          for (const p of all) expect(p.u).toBeGreaterThanOrEqual(W < 600 ? 1 : 1.6)
+        }
         expect(worth(left)).toBe(crates - n * trucks)
         if (left.length) expect(within(bounds(left), M.pile)).toBe(true)
       }
@@ -174,6 +202,13 @@ describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) 
           expect(worth(now), `${show(round.load)} ${String(n)} ${String(k)}`).toBe(crates)
           for (const p of now) expect(Number.isFinite(p.x + p.y + p.u + p.a)).toBe(true)
         }
+        // A hundred hangs over a truck whose rows are no longer than it is wide.
+        if (start.each && start.each + n >= 100)
+          for (const t of [r.beat.fill(0) + 60, r.beat.full]) {
+            const [own] = r.crates(t).trucks
+            const stack = r.hung[0]!.pieces.find((p) => p.kind === 'stack')
+            if (stack) for (const p of own!) expect(p.u).toBeLessThanOrEqual(stack.u + 0.01)
+          }
         const end = r.crates(r.beat.total)
         if (lift.through) {
           expect(end.trucks.map(worth)).toEqual(M.trucks.map(() => after.each))
@@ -187,6 +222,85 @@ describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) 
         const near = (a: Piece, b: Piece): boolean =>
           a.kind === b.kind && Math.hypot(a.x - b.x, a.y - b.y) < 1
         if (lift.through) expect(rest.every((p) => moved.some((q) => near(p, q)))).toBe(true)
+      }
+  })
+
+  /** Words about as wide as they are in the game's own two faces. */
+  const pen = (() => {
+    let size = 10
+    return {
+      save: () => undefined,
+      restore: () => undefined,
+      set font(f: string) {
+        size = Number(/ ([\d.]+)px/.exec(f)?.[1])
+      },
+      measureText: (t: string) => ({ width: t.length * size * 0.46 }),
+    } as unknown as CanvasRenderingContext2D
+  })()
+
+  it('§4: what Mary says covers no crate, no coal and nothing of the top bar, whatever is left', () => {
+    for (const round of ROUNDS) {
+      const { crates, trucks } = round.load
+      const M = measure(window, round)
+      for (const left of new Set([
+        crates,
+        Math.min(99, crates),
+        crates % (10 * trucks),
+        crates % trucks,
+      ]))
+        for (const text of [TOO_MANY, NO_COAL, RESULT.short, RESULT.right]) {
+          if (text === RESULT.right && left >= trucks) continue
+          const at = wordsAt(pen, M, text, left, text === TOO_MANY)
+          const name = `${text} ${show(round.load)} ${String(left)} ${show(at)}`
+          const { bed } = M.trucks[0]!
+          const beds = { ...bed, x: M.scene.x, w: M.scene.w }
+          expect(within(at, screen), name).toBe(true)
+          for (const b of [bounds(onPlatform(M, left)), M.bin, beds, M.learn, M.go, M.docket])
+            expect(over(at, b), `${name} ${show(b)}`).toBeLessThan(1)
+        }
+    }
+  })
+
+  it('LD-30: the opening line covers no crate, nor anything of the top bar', () => {
+    for (const round of ROUNDS) {
+      const M = measure(window, round)
+      const at = placeCaption(pen, M, OPENING)
+      const chevron = { x: safe.left + 4, y: safe.top + 4, w: 50, h: 50 }
+      expect(within(at, screen), show(at)).toBe(true)
+      for (const b of [bounds(onPlatform(M, round.load.crates)), M.learn, chevron, mary(M)])
+        expect(over(at, b), `${show(round.load)} ${show(at)} ${show(b)}`).toBeLessThan(1)
+    }
+  })
+
+  it('CW-20: the docket’s lines stay on its paper, with the coal all burnt', () => {
+    for (const round of ROUNDS) {
+      const M = measure(window, round)
+      let board = newBoard(round)
+      while (board.coal) board = pull(turnTo(board, round.level === 3 && board.coal > 3 ? 100 : 3))
+      for (const said of [null, { right: true, written: 3, lifts: [30, 4, 3] }]) {
+        const { pieces, size } = docketOf(pen, M, { board, said, now: null, open: false })
+        for (const p of pieces) {
+          expect(p.x + p.w, show(p)).toBeLessThanOrEqual(M.docket.x + M.docket.w - 8)
+          expect(p.y + size * 0.45, show(p)).toBeLessThanOrEqual(M.docket.y + M.docket.h - 8)
+        }
+        expect(size).toBeGreaterThanOrEqual(8)
+      }
+    }
+  })
+})
+
+describe('LD-42: how crates are set out', () => {
+  it('is never nothing: in a box too small for them they are as small as they get', () => {
+    for (const box of [
+      { w: 80, h: -3 },
+      { w: 20, h: 4 },
+      { w: 0, h: 0 },
+    ])
+      for (const n of [99, 499, 999]) {
+        expect(tryIn(box, roomFor(n), 13)).toBeNull()
+        const fit = fitIn(box, roomFor(n), 13)
+        expect(fit.u).toBe(1)
+        expect(worth(setOut(n, fit))).toBe(n)
       }
   })
 })
@@ -205,9 +319,13 @@ describe('the beats', () => {
     for (let trucks = 2; trucks <= 9; trucks++) {
       const good = lifting({ trucks, opens: true, through: true })
       expect(good.total).toBeLessThanOrEqual(2050)
+      // The wheels turn again as the crates touch down, while the hooks go home.
+      expect(good.free).toBe(good.land)
+      expect(good.total - good.free).toBeGreaterThan(400)
       const bad = lifting({ trucks, opens: true, through: false })
-      expect(bad.back! - bad.full).toBeGreaterThanOrEqual(1200)
-      expect(bad.total).toBeLessThanOrEqual(3800)
+      expect(bad.back! - bad.full).toBeGreaterThanOrEqual(900)
+      expect(bad.free).toBeGreaterThanOrEqual(bad.back! + RETURN)
+      expect(bad.total).toBeLessThanOrEqual(3350)
     }
   })
 

@@ -363,6 +363,8 @@ test('WF-05, CW-03: a level 2 round at Warehouse Floor by keyboard alone', async
   await press(button(page, 'Close the lesson'))
   await expect.poll(() => written(page)).toEqual([120, 24])
   await press(button(page, 'Submit'))
+  await expect(button(page, 'Next floor')).toBeFocused({ timeout: 60_000 })
+  await page.waitForTimeout(500) // WF-11: so is a key
   await press(button(page, 'Next floor'))
   await expect.poll(() => written(page)).toEqual([0])
   noErrors(page)
@@ -389,9 +391,12 @@ test('LD-51: the first round at Loading Dock by touch: the lever, the wheels, Su
   await page.waitForTimeout(500)
   await page.touchscreen.tap(...(await middle(button(page, 'Lift 10 each'))))
   await expect.poll(() => lifted(page)).toEqual({ lifts: [10], set: 0 })
-  await expect(button(page, 'Submit')).toBeEnabled({ timeout: 30_000 })
+  // The wheels are free again once the crates are down, and Submit waits here until there is no more to share (LD-16).
+  const ones = button(page, /^ones, single crates/)
+  await expect(ones).toBeEnabled({ timeout: 30_000 })
+  await expect(button(page, 'Submit')).toBeDisabled()
   // Above a wheel's middle is one more.
-  const box = await button(page, /^ones, single crates/).boundingBox()
+  const box = await ones.boundingBox()
   if (!box) throw new Error('not on the screen')
   for (let n = 1; n <= 3; n++) {
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 4)
@@ -399,6 +404,7 @@ test('LD-51: the first round at Loading Dock by touch: the lever, the wheels, Su
   }
   await expect(button(page, 'Submit')).toBeDisabled() // LD-07: a number waits on the wheels
   // This time the lever is pulled down, not tapped.
+  await expect(button(page, 'Lift 3 each')).toBeEnabled({ timeout: 30_000 })
   const [x, y] = await middle(button(page, 'Lift 3 each'))
   const cdp = await context.newCDPSession(page)
   await touch(cdp, 'Start', x, y - 40)
@@ -434,13 +440,16 @@ test('LD-03, LD-05: a level 3 round at Loading Dock by keyboard alone, one lift 
   await expect(tens).toBeFocused()
   await expect(button(page, 'Submit')).toBeDisabled()
   await tens.press('3')
-  // The lesson opens over it and leaves it as it was (TS-34).
+  // The lesson opens over it and leaves it as it was (TS-34), and the focus goes in with it and comes back.
   await press(button(page, 'Learn how'))
+  await expect(button(page, 'Next')).toBeFocused()
   await press(button(page, 'Close the lesson'))
+  await expect(button(page, 'Learn how')).toBeFocused()
   await expect.poll(() => lifted(page)).toEqual({ lifts: [40], set: 30 })
   await press(button(page, 'Lift 30 each'))
   await expect(button(page, 'Submit')).toBeEnabled({ timeout: 30_000 })
   await button(page, /^ones, single crates/).press('4')
+  await expect(button(page, 'Submit')).toBeDisabled() // it waits, and says to lift first (LD-07)
   await press(button(page, 'Lift 4 each'))
   await expect.poll(() => lifted(page)).toEqual({ lifts: [40, 30, 4], set: 0 })
   await expect(button(page, 'Submit')).toBeEnabled({ timeout: 30_000 })
