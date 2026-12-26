@@ -4,10 +4,10 @@ import type { StallGame } from '../../stalls/types.ts'
 import { box as rect, line as poly, oval, path } from '../draw.ts'
 import { ease, lerp, makeStage, type Point } from '../stage.ts'
 import type { GameHost } from '../types.ts'
-import { add, JARS, jarOf, NEW, type Peas, read, ROWS, way, write } from './peas.ts'
+import { add, FULL, JARS, jarOf, NEW, type Peas, read, ROWS, way, write } from './peas.ts'
 
 const PITCH = 64
-const [W, H] = [JARS * PITCH + 24, 860]
+const W = JARS * PITCH + 24
 const MID = W / 2
 const R = 9.5
 const MOUTH = 150
@@ -18,6 +18,7 @@ const WIDE = { size: [800, 840] as const }
 const HOP = 0.115 // seconds from one row to the next
 const POUR = 0.1 // between two peas while the sack is held
 const HOLD = 0.3
+const CHALK = 0.9
 const jarX = (j: number): number => MID + (j - (JARS - 1) / 2) * PITCH
 /** Where the nth pea in a jar lies: three to a layer, the layers side by side by turns. */
 const lie = (j: number, n: number): Point => {
@@ -72,7 +73,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   const stage = makeStage(box, host, {
     name: 'Pea drop',
     wide: WIDE.size,
-    tall: [W, H],
+    tall: [W, 900],
     layout(v) {
       const w = v.right - v.left + 20
       room.innerHTML =
@@ -85,9 +86,11 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         ).join('') +
         rect(v.left - 10, JAR.foot + 6, w, v.bottom - JAR.foot + 20, 0, { fill: '#c98e4e' }) +
         rect(v.left - 10, JAR.foot + 8, w, 16, 0, { fill: '#dfa968', w: 0 })
-      home = v.tall
-        ? { x: v.right - 86, y: Math.min(v.bottom - 66, JAR.foot + 78), size: 0.86 }
-        : { x: MID + W / 2 + 96, y: JAR.foot - 62, size: 1.15 }
+      // beside the jars where there is room for the hen, and in front of them where there isn't
+      home =
+        v.right > W + 170
+          ? { x: W + 96, y: JAR.foot - 62, size: 1.15 }
+          : { x: Math.min(v.right - 86, W - 60), y: JAR.foot + 84, size: 0.86 }
       stand()
       sackKey.at(MID - 100, MOUTH - 130, 200, 200)
       henKey.at(home.x - 60, home.y - 70, 120, 130)
@@ -180,6 +183,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   let shake = 0
   let hold = -1 // seconds held, or less than none
   let next = 0
+  let pouring = false // the finger that is down came down on the sack
   let cluck = 0
   let count = 0
   function drop(): void {
@@ -187,6 +191,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       // The sack has stopped (HG-1103).
       shake = 1
       host.play('tick')
+      hold = -1
       return
     }
     played = true
@@ -210,14 +215,14 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     if (host.calm) {
       landed[jar] = (landed[jar] ?? 0) + 1
       fillJar(jar)
-      settled()
+      settled(jar)
       return
     }
     falling.push({ node: stage.group(air, pea(0, 0, nth + jar)), stops, jar, t: 0, leg: 0 })
     stage.wake()
   }
   /** The last pea in the air has landed. */
-  function settled(): void {
+  function settled(jar: number): void {
     if (falling.length > 0) return
     if (full) finish(full)
     else {
@@ -225,14 +230,12 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       const most = landed.indexOf(Math.max(...landed))
       stage.say(
         count === 1
-          ? `The pea lands in jar ${String(landed.findIndex((v, j) => v > (told[j] ?? 0)) + 1)}. ${String(n)} in all.`
+          ? `The pea lands in jar ${String(jar + 1)}. ${String(n)} in all.`
           : `${String(count)} peas land. The highest pile is in jar ${String(most + 1)} of ${String(JARS)}.`,
       )
       count = 0
-      told = [...landed]
     }
   }
-  let told: readonly number[] = [...landed]
 
   /** HG-1103: a chalk line over the pile, and the hen eats it. */
   function finish(pile: readonly number[]): void {
@@ -246,13 +249,13 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         }
     }
     stage.say(
-      'A jar is full. A chalk line goes over the tops of the piles: a hill, highest in the middle. The hen eats the peas.',
+      `Jar ${String(pile.indexOf(FULL) + 1)} is full. A chalk line goes over the tops of the piles, and a hen eats the peas.`,
     )
     stage.react(
       [
         {
           at: 0.3,
-          for: 1.1,
+          for: CHALK,
           show(t) {
             draw(pile, t)
           },
@@ -314,7 +317,6 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         full = null
         line = pile
         landed = [...peas.jars]
-        told = landed
         count = 0
         for (let j = 0; j < JARS; j++) fillJar(j)
         draw(line, 1, behind)
@@ -323,13 +325,16 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         stand()
         stage.say('The jars are empty again. The chalk line stays.')
       },
+      CHALK + 0.3, // the line is drawn whole, however quickly the sack was tapped
     )
   }
 
   const sackKey = stage.key('Drop a pea', drop)
   // Enter held down drops one after another by itself; the space bar has to be told (HG-1102).
   sackKey.node.addEventListener('keydown', (e) => {
-    if (e.key === ' ' && e.repeat) drop()
+    if (!e.repeat) return
+    if (full) e.preventDefault()
+    else if (e.key === ' ') drop()
   })
   const henKey = stage.key('Tap the hen', () => {
     poke()
@@ -337,6 +342,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   function poke(): void {
     cluck = 1
     host.play('cluck')
+    stage.say(`Peas in the jars, from the left: ${landed.join(', ')}.`)
   }
   for (let j = 0; j < JARS; j++) fillJar(j)
   draw(line, 1, behind)
@@ -344,18 +350,22 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     down(p) {
       // The sack is big to touch: everything over the jars drops a pea.
       if (p.y > JAR.top - 20) return
+      pouring = true
+      hold = next = 0
       drop()
-      hold = 0
-      next = 0
     },
     up(_, far) {
-      const held = hold >= 0
+      const sacks = pouring
       hold = -1
-      if (held || far) return
-      poke()
+      pouring = false
+      if (!sacks && !far) poke()
     },
     cancel() {
       hold = -1
+      pouring = false
+    },
+    also(p) {
+      if (p.y < JAR.top - 20) drop()
     },
   })
   stage.frame((dt, t) => {
@@ -381,7 +391,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         landed[f.jar] = (landed[f.jar] ?? 0) + 1
         fillJar(f.jar)
         host.play('peg')
-        settled()
+        settled(f.jar)
         continue
       }
       const [a, b] = [f.stops[f.leg], f.stops[f.leg + 1]]
@@ -402,24 +412,19 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       `rotate(${tip.toFixed(2)} 0 -90) translate(0 60) scale(.84) translate(0 -60)`,
     )
     if (!walking) {
-      const nod = host.calm
-        ? 0
-        : cluck > 0
-          ? Math.max(0, Math.sin(cluck * 14))
-          : t % 6 < 0.7
-            ? Math.sin(((t % 6) / 0.7) * Math.PI) * 0.5
-            : 0
+      const nod = host.calm ? (cluck > 0 ? 0.6 : 0) : Math.max(0, Math.sin(cluck * 14))
       if (nod !== henDown) {
         henDown = nod
         stand()
       }
     }
-    return !host.calm || hold >= 0 || falling.length > 0
+    return hold >= 0 || falling.length > 0 || shake > 0 || cluck > 0 || (!played && !host.calm)
   })
 
   return stage.game({
     rest() {
       hold = -1
+      count = 0
       for (const f of falling.splice(0)) {
         f.node.remove()
         landed[f.jar] = (landed[f.jar] ?? 0) + 1

@@ -71,6 +71,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     name: 'Bottle band',
     wide: WIDE.size,
     tall: NARROW.size,
+    // HG-1001: two shelves where eight in a row would be too thin for a finger
+    upright: (w, h) => ((w - (h < 480 && w > h ? 120 : 12)) / WIDE.size[0]) * WIDE.pitch < 48,
     layout(v) {
       set = v.tall ? NARROW : WIDE
       const w = v.right - v.left + 20
@@ -136,10 +138,15 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const juice = node.querySelector('g')
     const spill = stage.group(node)
     put(spill, { x: 0, y: CORK.y })
+    const rung = stage.group(
+      node,
+      path('M-26 -236l-13 -9M-24 -252l-10 -13M26 -236l13 -9M24 -252l10 -13', { w: 5 }),
+    )
     return {
       node,
       juice,
       spill,
+      rung,
       colour,
       level: marks[i] ?? 1, // as drawn
       ring: 0,
@@ -228,7 +235,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   }
 
   // ── by hand ──
-  let hand: { i: number; part: Part; moved: boolean } | null = null
+  let hand: { i: number; part: Part; was: number } | null = null
   const byMouse = (p: Point): boolean =>
     (Math.abs(p.x - ride.x) < 52 && p.y > ride.y - 85 && p.y < ride.y + 24) ||
     (Math.abs(p.x - home().x) < set.pitch / 2 && Math.abs(p.y - home().y + 40) < 65)
@@ -249,11 +256,13 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       hand = null
       if (byMouse(p)) return
       const on = at(p)
-      if (on) hand = { ...on, moved: false }
+      if (!on) return
+      hand = { ...on, was: marks[on.i] ?? 1 }
+      // it sounds as it is touched, not as it is let go
+      if (on.part === 'juice') strike(on.i)
     },
     move(p) {
       if (hand?.part !== 'juice') return
-      hand.moved = true
       if (to(hand.i, markAt(hand.i, p))) host.play('glug')
     },
     up(p, far) {
@@ -264,12 +273,17 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         else if (!far) host.play('tick')
       } else if (mine.part === 'juice') {
         // a drag ends with the bottle's new note
-        strike(mine.i)
+        if (marks[mine.i] !== mine.was) strike(mine.i)
         tell(mine.i)
       } else if (!far) turn(mine.i, mine.part === 'tap' ? 1 : -1)
     },
     cancel() {
       hand = null
+    },
+    also(p) {
+      const on = at(p)
+      if (on?.part === 'juice') strike(on.i)
+      else if (on) turn(on.i, on.part === 'tap' ? 1 : -1)
     },
   })
   for (let i = 0; i < BOTTLES; i++) name(i)
@@ -328,6 +342,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
           (b.drip > 0.05 && !calm
             ? path(`M-26 ${String(-TALL)}V${y.toFixed(1)}`, { ink: b.colour, w: 9 })
             : '')
+      b.rung.setAttribute('visibility', b.ring > 0.45 ? 'visible' : 'hidden')
       b.spill.innerHTML =
         b.drip < -0.05 && !calm
           ? [0, 1]

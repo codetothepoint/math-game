@@ -185,6 +185,10 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       oval(0, 24, 126, 58, { fill: '#e6eff8', w: 3 }) +
       oval(DOLLAR.x, DOLLAR.y, 52, 52, { ink: '#e8cf9d', w: 5, more: 'stroke-dasharray="12 12"' }),
   )
+  const rattled = stage.group(
+    dish,
+    path('M-168 -20l-20 -14M-120 -56l-12 -22M120 -56l12 -22M168 -20l20 -14', { w: 7 }),
+  )
   const big = stage.group(dish)
   const dimes = Array.from({ length: TEN }, (_, i) => {
     const g = stage.group(dish, dime)
@@ -247,6 +251,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   let hop = 0
   let shake = 0
   let jingle = 0
+  let blink = 0
+  let spin = 0
   /** A penny reaches the belly. The tenth makes the frog hiccup: the ten drop away inside, and a dime comes up. */
   function swallow(): void {
     gulp = 1
@@ -340,27 +346,32 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     )
   }
 
-  let tale = ''
+  const count = (n: number, one: string, many: string): string =>
+    `${String(n)} ${n === 1 ? one : many}`
+  const inside = (): string => (coins.pennies ? count(coins.pennies, 'penny', 'pennies') : 'empty')
+  const onDish = (): string =>
+    [
+      ...(coins.dimes ? [count(coins.dimes, 'dime', 'dimes')] : []),
+      ...(coins.dollar ? ['a dollar'] : []),
+    ].join(' and ') || 'empty'
+  function name(): void {
+    croak.name(`Frog, its belly: ${inside()}`)
+    plate.name(`Dish: ${onDish()}`)
+  }
   function throwOne(from: Point): void {
     played = true
     const { coins: next, up } = toss(coins)
     coins = next
     host.write(write(coins))
     host.play('coin')
-    const n = (count: number, one: string, many: string): string =>
-      count === 1 ? `1 ${one}` : `${String(count)} ${many}`
-    const has = [
-      ...(coins.pennies ? [n(coins.pennies, 'penny', 'pennies')] : []),
-      ...(coins.dimes ? [n(coins.dimes, 'dime', 'dimes')] : []),
-      ...(coins.dollar ? ['a dollar'] : []),
-    ].join(' and ')
-    tale =
+    name()
+    stage.say(
       up === 'dollar'
-        ? 'Ten dimes. The frog bows, and out comes a dollar.'
+        ? 'The frog bows, and out comes a dollar.'
         : up === 'dime'
-          ? `Ten pennies. The frog hiccups, and out comes a dime. ${has}.`
-          : `${has}.`
-    stage.say(tale.charAt(0).toUpperCase() + tale.slice(1))
+          ? `The frog hiccups, and out comes a dime. Dish: ${onDish()}.`
+          : `In the frog: ${inside()}.`,
+    )
     if (host.calm) swallow()
     else
       fly(penny, {
@@ -377,32 +388,33 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   let hand: { at: Point | null } | null = null
   const close = (p: Point): boolean =>
     Math.hypot(p.x - set.frog.x, p.y - (set.frog.y + MOUTH.y)) < 175
-  const inside = (p: Point, at: Point, w: number, up: number, down: number): boolean =>
+  const on = (p: Point, at: Point, w: number, up: number, down: number): boolean =>
     Math.abs(p.x - at.x) < w && p.y > at.y - up && p.y < at.y + down
   const mouthOfPurse = (): Point => ({ x: set.purse.x, y: set.purse.y - 60 })
 
   const feed = stage.key('Toss a penny to the frog', () => {
     throwOne(mouthOfPurse())
   })
-  const croak = stage.key('Tap the frog', () => {
+  const croak = stage.key('', () => {
     poke()
   })
-  const plate = stage.key('Tap the dish of coins', () => {
+  const plate = stage.key('', () => {
     rattle()
   })
   function poke(): void {
     hop = 1
     host.play('ribbit')
-    stage.say(`Ribbit. ${tale}`.trim())
+    stage.say(`Ribbit. In the frog: ${inside()}.`)
   }
   function rattle(): void {
     jingle = 1
     host.play(shown.dimes || shown.dollar ? 'dime' : 'tick')
-    stage.say(tale || 'The dish is empty.')
+    stage.say(`Dish: ${onDish()}.`)
   }
+  name()
   stage.finger({
     down(p) {
-      if (inside(p, set.purse, 95, 105, 100)) hand = { at: null }
+      if (on(p, set.purse, 95, 105, 100)) hand = { at: null }
     },
     move(p) {
       if (hand) hand.at = p
@@ -411,7 +423,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       const mine = hand
       hand = null
       if (mine) {
-        if (!far) throwOne(mouthOfPurse())
+        if (!far || on(p, set.purse, 95, 105, 100)) throwOne(mouthOfPurse())
         else if (close(p)) throwOne(p)
         else {
           // dropped somewhere else: it hops back into the purse
@@ -427,12 +439,16 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
           })
         }
       } else if (far) return
-      else if (inside(p, set.frog, 170, 200, 190)) poke()
-      else if (inside(p, set.dish, 155, 145, 115)) rattle()
+      else if (on(p, set.frog, 170, 200, 190)) poke()
+      else if (on(p, set.dish, 155, 145, 115)) rattle()
       else host.play('splash')
     },
     cancel() {
       hand = null
+    },
+    // two thumbs are quicker than one, and every penny counts (HG-903)
+    also(p) {
+      if (on(p, set.purse, 95, 105, 100)) throwOne(mouthOfPurse())
     },
   })
   stage.frame((dt, t) => {
@@ -464,9 +480,11 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     hop = fade(hop, 1.8)
     shake = fade(shake, 2)
     jingle = fade(jingle, 2.2)
+    blink = fade(blink, 1)
+    if (!calm) spin += dt * (1.2 + 14 * hiccup)
     const near =
       flights.some((f) => f.end === swallow && f.t > 0.35) || (hand?.at && close(hand.at))
-    const wide = near || hiccup > 0.45 ? 1 : gulp > 0.5 ? 0.25 : 0
+    const wide = near || hiccup > 0.45 ? 1 : gulp > 0.5 || hop > 0.4 ? 0.25 : 0
     mouth.innerHTML = wide
       ? oval(0, MOUTH.y, 34 + 14 * wide, 8 + 24 * wide, { fill: '#7d2435' }) +
         path(`M-20 ${(MOUTH.y + 6 + 12 * wide).toFixed(1)}q20 -12 40 0`, { ink: '#f08d8d', w: 8 })
@@ -477,7 +495,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const at = hand?.at ?? null
     const [lx, ly] = at ? [at.x - set.frog.x, at.y - set.frog.y + 150] : [-60, 60]
     const far = Math.hypot(lx, ly) || 1
-    const shut = calm ? false : t % 4.3 < 0.12 || bow > 0.3
+    const shut = calm ? false : blink > 0 || bow > 0.3
     pupils.innerHTML = [-1, 1]
       .map((s) =>
         shut
@@ -503,7 +521,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     )
     wind?.setAttribute(
       'transform',
-      `translate(154 -20) scale(1 ${(calm ? 1 : Math.cos(t * (1.2 + 9 * hiccup))).toFixed(2)})`,
+      `translate(154 -20) scale(1 ${(calm ? 1 : Math.cos(spin)).toFixed(2)})`,
     )
     // TG-25: until the first toss, the purse gives a little jump now and then.
     const call =
@@ -518,11 +536,28 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       { x: set.dish.x, y: set.dish.y },
       `rotate(${(calm ? 0 : Math.sin(jingle * 34) * jingle * 2).toFixed(2)})`,
     )
+    // with reduce motion on, a few lines round it say what the shaking would
+    rattled.setAttribute('visibility', calm && jingle > 0 ? 'visible' : 'hidden')
     if (hand?.at) place(inHand, hand.at)
     inHand.setAttribute('visibility', hand?.at ? 'visible' : 'hidden')
-    return !calm || flights.length > 0
+    return (
+      flights.length > 0 ||
+      (!played && !calm) ||
+      Math.max(gulp, hiccup, bow, hop, shake, jingle, blink) > 0
+    )
   })
 
+  // It blinks now and then; between, nothing has to be drawn.
+  function nap(): void {
+    stage.scope.setTimeout(() => {
+      if (!host.calm) {
+        blink = 0.12
+        stage.wake()
+      }
+      nap()
+    }, 4300)
+  }
+  nap()
   return stage.game({
     rest() {
       settle()

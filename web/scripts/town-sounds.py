@@ -327,7 +327,7 @@ SOUNDS = [
     ("pack", 4, 0.45, lambda i: pack()),
     ("tumble", 4, 0.45, lambda i: tumble()),
     ("sneeze", 3, 0.4, lambda i: sneeze()),
-    ("bottle", 16, 0.45, lambda i: bottle(i // 2)),
+    ("bottle", 24, 0.45, lambda i: bottle(i // 3)),
     ("peg", 10, 0.13, lambda i: peg()),
     ("pea", 8, 0.22, lambda i: pea()),
     ("coin", 8, 0.28, lambda i: coin()),

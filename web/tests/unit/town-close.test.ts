@@ -45,6 +45,7 @@ function open(part: TownGameModule, { calm = false, kept = null as string | null
   const box = document.createElement('div')
   document.body.append(box)
   const played: string[] = []
+  const steps: (number | undefined)[] = []
   const wrote: string[] = []
   const aside: string[] = []
   const game = part.open(box, {
@@ -56,8 +57,9 @@ function open(part: TownGameModule, { calm = false, kept = null as string | null
     setAside: (text) => {
       aside.push(text)
     },
-    play: (sound) => {
+    play: (sound, step) => {
       played.push(sound)
+      steps.push(step)
     },
   })
   games.push(game)
@@ -101,6 +103,9 @@ function open(part: TownGameModule, { calm = false, kept = null as string | null
     key,
     drag,
     played,
+    steps,
+    seen: (nodes: Iterable<Element>) =>
+      [...nodes].filter((n) => n.getAttribute('visibility') !== 'hidden').length,
     wrote,
     aside,
     tap: (x: number, y: number) => {
@@ -332,11 +337,42 @@ describe('the penny frog, up close', () => {
 
   it('HG-902: a penny can be dragged to the frog, and one let go anywhere else goes back', () => {
     const g = open(frog)
-    const [purse, him] = [g.key(PURSE), g.key('Tap the frog')]
+    const [purse, him] = [g.key(PURSE), g.key(/^Frog/)]
     g.drag([purse.x, purse.y], [purse.x + 100, purse.y + 60])
     expect(g.wrote).toEqual([])
     g.drag([purse.x, purse.y], [him.x, him.y - 60])
     expect(g.wrote).toEqual(['01'])
+  })
+
+  it('HG-903: two thumbs count twice, and a tap that slips on the purse still counts', () => {
+    const g = open(frog)
+    const { x, y } = g.key(PURSE)
+    g.send('down', x, y)
+    g.send('down', x + 20, y, { pointerId: 2, isPrimary: false })
+    g.send('up', x + 20, y, { pointerId: 2, isPrimary: false })
+    g.send('up', x, y)
+    expect(g.wrote).toEqual(['01', '02'])
+    g.drag([x, y], [x + 14, y])
+    expect(g.wrote).toHaveLength(3)
+  })
+
+  it('HG-901, HG-905: shows and says what was kept', () => {
+    const g = open(frog, { kept: '73$' })
+    const drawn = (fill: string, r: string) =>
+      g.seen(
+        [...g.art.querySelectorAll('g')].filter(
+          (n) =>
+            n.firstElementChild?.getAttribute('fill') === fill &&
+            n.firstElementChild.getAttribute('rx') === r &&
+            !n.innerHTML.includes('<g'),
+        ),
+      )
+    expect(drawn('#d98046', '21')).toBe(3 + 2) // two look out of the purse
+    expect(drawn('#dfe6ee', '16.5')).toBe(7)
+    expect(drawn('#dfe6ee', '58')).toBe(1)
+    expect(g.key('Frog, its belly: 3 pennies')).toBeTruthy()
+    g.key('Dish: 7 dimes and a dollar').node.click()
+    expect(g.said()).toBe('Dish: 7 dimes and a dollar.')
   })
 
   it('TG-24, TG-26: leaving or turning the phone in the middle of it loses nothing', () => {
@@ -350,7 +386,8 @@ describe('the penny frog, up close', () => {
     g.key(PURSE).node.click()
     run(2)
     expect(g.wrote.at(-1)).toBe('01$')
-    expect(g.said()).toBe('1 penny and a dollar.')
+    expect(g.said()).toBe('In the frog: 1 penny.')
+    expect(g.key('Dish: a dollar')).toBeTruthy()
   })
 
   it('TG-50: with reduce motion on, a penny is in the belly at once', () => {
@@ -358,6 +395,11 @@ describe('the penny frog, up close', () => {
     g.key(PURSE).node.click()
     run(0.2)
     expect(g.played).toEqual(['coin', 'gulp', 'hiccup', 'dime'])
+    const mouth = () => g.art.querySelectorAll('[fill="#7d2435"]').length
+    expect(mouth()).toBe(1)
+    run(2)
+    expect(mouth()).toBe(0) // it closes again
+    expect(frames).toHaveLength(0)
   })
 })
 
@@ -367,6 +409,7 @@ describe('the bottle band, up close', () => {
     const third = g.key('Bottle 3, 6 eighths full')
     g.tap(third.x, third.y)
     expect(g.played).toEqual(['bottle'])
+    expect(g.steps).toEqual([2])
     expect(g.wrote).toEqual([])
     const [more, less] = [g.key('Fill bottle 3 by one mark'), g.key('Let one mark out of bottle 3')]
     g.tap(more.x, more.y)
@@ -377,6 +420,7 @@ describe('the bottle band, up close', () => {
     expect(g.said()).toBe('Bottle 3 is 5 eighths full.')
     g.drag([third.x, third.y], [third.x, third.y + third.h])
     expect(g.wrote.at(-1)).toBe('87154321')
+    expect(g.steps.at(-1)).toBe(7) // its new note
     g.drag([third.x, third.y], [third.x, 1])
     expect(g.wrote.at(-1)).toBe('87854321')
     g.tap(more.x, more.y) // it is full
@@ -387,6 +431,8 @@ describe('the bottle band, up close', () => {
   it.each([
     ['tall', [400, 850]],
     ['wide', [850, 400]],
+    ['taller than wide, and big', [768, 1024]],
+    ['nearly square', [852, 883]],
   ] as const)(
     'HG-1001: in a %s window every bottle, tap and cork has room for a finger',
     (_, shape) => {
@@ -418,8 +464,9 @@ describe('the bottle band, up close', () => {
     const g = open(bottles, { kept: '87654321' })
     g.key('Wind up the mouse').node.click()
     run(8)
-    const rung = g.played.filter((s) => s === 'bottle').length
-    expect(rung).toBeGreaterThan(16)
+    const rung = g.steps.filter((_, i) => g.played[i] === 'bottle')
+    expect(rung.length).toBeGreaterThan(16)
+    expect(rung).toEqual(rung.map((_, i) => i % 8))
     g.key('Fill bottle 8 by one mark').node.click() // juice can be moved while it runs
     expect(g.wrote.at(-1)).toBe('87654322')
     g.key('Stop the mouse').node.click()
@@ -433,8 +480,28 @@ describe('the bottle band, up close', () => {
   })
 })
 
+describe('the bottle band and reduce motion', () => {
+  it('TG-50: a tap still shows, and then everything rests', () => {
+    const g = open(bottles, { calm: true })
+    const first = g.key(/^Bottle 1,/)
+    g.tap(first.x, first.y)
+    run(0.1)
+    const marks = [...g.art.querySelectorAll('g[visibility="visible"]')]
+    expect(marks).toHaveLength(1)
+    run(2)
+    expect(g.seen(marks)).toBe(0)
+    expect(frames).toHaveLength(0)
+    g.key('Wind up the mouse').node.click()
+    run(2)
+    expect(g.steps.filter((s) => s !== undefined)).toEqual(
+      [0, 0, 1, 2, 3, 4].slice(0, g.steps.length - 1),
+    )
+  })
+})
+
 describe('the pea drop, up close', () => {
   const SACK = 'Drop a pea'
+  const chalk = (g: ReturnType<typeof open>) => g.art.querySelectorAll('[stroke-dasharray]')
   const total = (g: ReturnType<typeof open>) =>
     (g.last()?.jars as number[]).reduce((a, b) => a + b, 0)
   it('HG-1102: a tap drops one pea, and holding the sack pours them', () => {
@@ -468,8 +535,14 @@ describe('the pea drop, up close', () => {
     expect(g.played).toContain('chalk')
     expect(g.played).toContain('cluck')
     expect(g.said()).toContain('The chalk line stays.')
+    expect(chalk(g)).toHaveLength(1)
     sack.node.click()
     expect(total(g)).toBe(1)
+    run(3)
+    expect(g.said()).toMatch(/^The pea lands in jar [1-9]\. 1 in all\.$/)
+    expect(chalk(g)).toHaveLength(1)
+    run(3)
+    expect(frames).toHaveLength(0)
   })
 
   it('TG-26: a tap hurries the hen, and leaving in the middle leaves it as it will be', () => {
@@ -477,8 +550,13 @@ describe('the pea drop, up close', () => {
     const g = open(peas, { kept })
     const sack = g.key(SACK)
     sack.node.click()
-    run(3)
+    run(1.6)
+    g.tap(sack.x, sack.y) // too soon: the line is still being drawn
+    expect(g.wrote).toHaveLength(1)
+    expect(g.said()).toContain('is full')
+    run(1.4)
     g.tap(sack.x, sack.y)
+    expect(g.said()).toContain('The chalk line stays.')
     expect(g.wrote).toHaveLength(1)
     g.tap(sack.x, sack.y)
     expect(g.wrote).toHaveLength(2)
@@ -487,6 +565,44 @@ describe('the pea drop, up close', () => {
     other.game.rest()
     other.key(SACK).node.click()
     expect(total(other)).toBe(1)
+    run(3)
+    expect(other.said()).toContain('1 in all')
+  })
+
+  it('HG-1102, HG-1103: a sack held through a full jar stops by itself, and a key held down waits for the hen', () => {
+    const kept = '{"v":1,"jars":[35,35,35,35,35,35,35,35,35],"line":null}'
+    const g = open(peas, { kept })
+    const sack = g.key(SACK)
+    g.send('down', sack.x, sack.y)
+    run(4)
+    g.send('up', sack.x, sack.y)
+    expect(g.wrote).toHaveLength(1)
+    expect(g.played.filter((s) => s === 'tick').length).toBeLessThan(2)
+    expect(g.played.filter((s) => s === 'cluck')).toHaveLength(1)
+    const held = new KeyboardEvent('keydown', { key: 'Enter', repeat: true, cancelable: true })
+    sack.node.dispatchEvent(held)
+    expect(held.defaultPrevented).toBe(true)
+  })
+
+  it('HG-1104: shows the piles and the line that were kept', () => {
+    const g = open(peas, {
+      kept: '{"v":1,"jars":[0,2,5,0,0,0,0,0,0],"line":[1,8,20,33,36,30,22,9,1]}',
+    })
+    expect(chalk(g)).toHaveLength(1)
+    g.key('Tap the hen').node.click()
+    expect(g.said()).toBe('Peas in the jars, from the left: 0, 2, 5, 0, 0, 0, 0, 0, 0.')
+    const green = [...g.art.querySelectorAll('ellipse')].filter(
+      (n) => n.getAttribute('rx') === '9.5',
+    )
+    expect(green).toHaveLength(7)
+  })
+
+  it('TG-50: with reduce motion on, a pea is in its jar at once, and then it rests', () => {
+    const g = open(peas, { calm: true })
+    g.key(SACK).node.click()
+    expect(g.said()).toContain('1 in all')
+    run(2)
+    expect(frames).toHaveLength(0)
   })
 })
 
