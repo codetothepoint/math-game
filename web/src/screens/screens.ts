@@ -6,6 +6,7 @@ import { allStalls, findStall, findTown, findWorld, type Town, type World } from
 import { el, link } from '../dom.ts'
 import { format, type Route } from '../router.ts'
 import { builtStall, isBuilt } from '../stalls/registry.ts'
+import { builtGame } from '../town-games/registry.ts'
 import type { Context, Crumb, Screen } from './types.ts'
 
 const HOME: Crumb = { text: 'Home', href: format({ name: 'home' }) }
@@ -210,6 +211,29 @@ function town(ctx: Context, n: number, townId: string): Screen | null {
           ),
         ),
       ),
+      ...(t.games.length === 0
+        ? []
+        : [
+            el('h2', {}, 'Town games'),
+            el(
+              'ul',
+              { class: 'plain', 'data-testid': 'games' },
+              ...t.games.map((g) =>
+                el(
+                  'li',
+                  {},
+                  [
+                    g.name,
+                    g.kind,
+                    g.echoes === null
+                      ? 'echoes no stall'
+                      : `echoes ${findStall(w, g.echoes)?.stall.name ?? g.echoes}`,
+                    builtGame(ctx.games, w.world, t.id, g.id) ? 'Built' : 'Not built yet',
+                  ].join(' · '),
+                ),
+              ),
+            ),
+          ]),
       el('h2', {}, 'Roads in'),
       roadList(roadsIn, 'from_town'),
       el('h2', {}, 'Roads out'),

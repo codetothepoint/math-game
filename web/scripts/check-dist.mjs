@@ -76,7 +76,7 @@ if (files.includes('sw.js')) {
   const entries = [...sw.matchAll(/\{"revision":(?:"[0-9a-f]+"|null),"url":"([^"]+)"\}/g)].map(
     (m) => m[1],
   )
-  for (const f of files.filter((f) => /assets\/(effects|[\w-]+\.woff2)/.test(f))) {
+  for (const f of files.filter((f) => /assets\/(effects|town-[\w-]+\.mp3|[\w-]+\.woff2)/.test(f))) {
     if (!entries.includes(f)) problems.push(`sw.js: ${f} is not precached`)
   }
   // The tunes are fetched and kept by the page itself, so that an update never downloads them again.

@@ -1,0 +1,340 @@
+// What every toy and puzzle stands on when the view has leaned in (specs/town-games.md §3): one drawing that fits any window, one
+// finger, keys for a keyboard and a screen reader, and reactions that a tap hurries (TG-26).
+import { makeScope, type Scope } from '../drawing/scope.js'
+import type { StallGame } from '../stalls/types.ts'
+import css from './stage.css?inline'
+import type { GameHost } from './types.ts'
+
+export interface Point {
+  readonly x: number
+  readonly y: number
+}
+/** The window in the drawing's own units: all of it, bars and edges included. */
+export interface View {
+  readonly left: number
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
+  /** Units to one dp. */
+  readonly dp: number
+  readonly tall: boolean
+}
+/** A part of a reaction. `show` runs from 0 to 1; a reaction that is hurried goes straight to 1, without its sounds. */
+export interface Step {
+  readonly at: number
+  readonly for?: number
+  readonly show?: (t: number) => void
+  readonly sound?: () => void
+}
+export interface Key {
+  /** Where it is on the drawing. It is never smaller than a finger, and never off the window (TG-24). */
+  at(x: number, y: number, w: number, h: number): void
+  name(text: string): void
+  on(can: boolean): void
+  pressed(yes: boolean): void
+  readonly node: HTMLButtonElement
+}
+export interface Finger {
+  down(p: Point): void
+  move?(p: Point, start: Point): void
+  /** `far`: it moved further than a tap does. */
+  up(p: Point, far: boolean): void
+  cancel?(): void
+}
+export interface Stage {
+  readonly scope: Scope
+  readonly art: SVGSVGElement
+  readonly view: () => View
+  /** Adds a group to the drawing, or replaces what is in one. */
+  group(parent?: Element, inner?: string): SVGGElement
+  key(name: string, press: () => void): Key
+  finger(f: Finger): void
+  /** Runs every frame while it answers true, or a reaction is showing. */
+  frame(f: (dt: number, t: number) => boolean): void
+  wake(): void
+  react(steps: readonly Step[], end?: () => void): void
+  /** Ends the reaction that is showing, if one is. */
+  hurry(): boolean
+  readonly reacting: () => boolean
+  say(text: string): void
+  /** What the game around it sees. */
+  game(on?: { rest?(): void }): StallGame
+}
+
+export const ease = (t: number): number => t * t * (3 - 2 * t)
+export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t
+/** Part of the way there in this frame, whatever the frame rate. */
+export const near = (a: number, b: number, dt: number, speed: number): number =>
+  Math.abs(b - a) < 1e-3 ? b : lerp(b, a, Math.exp(-dt * speed))
+
+const HTML = `<svg id="art" aria-hidden="true"></svg><div id="keys"></div><p id="say" aria-live="polite"></p><i id="safe"></i>`
+const FINGER = 48
+const BAR = 58
+const FAR = 9
+
+export function makeStage(
+  box: HTMLElement,
+  host: GameHost,
+  shape: {
+    readonly name: string
+    /** The drawing's size where the window is wide, and where it is tall. */
+    readonly wide: readonly [w: number, h: number]
+    readonly tall: readonly [w: number, h: number]
+    layout(view: View): void
+  },
+): Stage {
+  const scope = makeScope(box, css, HTML)
+  const { root, signal } = scope
+  const find = <T extends Element>(id: string): T => {
+    const node = root.getElementById(id)
+    if (!node) throw new Error(`#${id} is missing`)
+    return node as unknown as T
+  }
+  const art = find<SVGSVGElement>('art')
+  const keys = find<HTMLElement>('keys')
+  box.setAttribute('role', 'group')
+  box.setAttribute('aria-label', shape.name)
+
+  // ── the window ──
+  let view: View = { left: 0, top: 0, right: 1, bottom: 1, dp: 1, tall: false }
+  let [W, H, scale, ox, oy] = [1, 1, 1, 0, 0]
+  const places: (() => void)[] = []
+  function size(): void {
+    const r = box.getBoundingClientRect()
+    W = Math.max(1, r.width)
+    H = Math.max(1, r.height)
+    const edge = getComputedStyle(find('safe'))
+    const px = (v: string): number => parseFloat(v) || 0
+    const [t, rt, b, l] = [px(edge.top), px(edge.right), px(edge.bottom), px(edge.left)]
+    const tall = H > W
+    const [w, h] = tall ? shape.tall : shape.wide
+    // In a short window the drawing goes between the chevron and the menu button instead of under them.
+    const short = H < 480 && !tall
+    const [padX, padY] = short ? [BAR + 2, 6] : [6, BAR]
+    const [x0, x1, y0, y1] = [l + padX, W - rt - padX, t + padY, H - b - 6]
+    scale = Math.min((x1 - x0) / w, (y1 - y0) / h)
+    ox = (x0 + x1 - w * scale) / 2
+    oy = (y0 + y1 - h * scale) / 2
+    view = {
+      left: -ox / scale,
+      top: -oy / scale,
+      right: (W - ox) / scale,
+      bottom: (H - oy) / scale,
+      dp: 1 / scale,
+      tall,
+    }
+    art.setAttribute(
+      'viewBox',
+      [view.left, view.top, view.right - view.left, view.bottom - view.top].join(' '),
+    )
+    shape.layout(view)
+    for (const f of places) f()
+    wake()
+  }
+  scope.addEventListener('resize', size)
+
+  // ── reactions and frames ──
+  let show: {
+    steps: { step: Step; begun: boolean; rang: boolean; done: boolean }[]
+    end: (() => void) | undefined
+    t: number
+  } | null = null
+  let each: (dt: number, t: number) => boolean = () => false
+  let last = 0
+  let running = false
+  const endOf = (s: Step): number => s.at + (s.for ?? 0)
+  function reactTo(dt: number): void {
+    if (!show) return
+    const now = show
+    now.t += dt
+    for (const s of now.steps) {
+      if (s.done || now.t < s.step.at) continue
+      const { step } = s
+      const t = step.for ? Math.min(1, (now.t - step.at) / step.for) : 1
+      if (step.sound && !s.rang) {
+        s.rang = true
+        step.sound()
+      }
+      // With reduce motion on, a movement shows only its start and its end (TG-50).
+      if (host.calm && t < 1 && !s.begun) step.show?.(0)
+      s.begun = true
+      if (t >= 1 || !host.calm) step.show?.(t)
+      if (t >= 1) s.done = true
+      if (show !== now) return
+    }
+    if (now.steps.every((s) => s.done)) {
+      show = null
+      now.end?.()
+    }
+  }
+  function hurry(): boolean {
+    const now = show
+    if (!now) return false
+    show = null
+    for (const { step, done } of now.steps.toSorted((a, b) => endOf(a.step) - endOf(b.step)))
+      if (!done) step.show?.(1)
+    now.end?.()
+    wake()
+    return true
+  }
+  function tick(t: number): void {
+    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016
+    last = t
+    reactTo(dt)
+    const more = each(dt, t / 1000)
+    if (more || show) scope.requestAnimationFrame(tick)
+    else {
+      running = false
+      last = 0
+    }
+  }
+  function wake(): void {
+    if (running || signal.aborted) return
+    running = true
+    scope.requestAnimationFrame(tick)
+  }
+
+  // ── one finger ──
+  let finger: Finger | null = null
+  let held: { id: number; start: Point; x: number; y: number; far: boolean } | null = null
+  const point = (e: PointerEvent): Point => {
+    const r = box.getBoundingClientRect()
+    return { x: (e.clientX - r.left - ox) / scale, y: (e.clientY - r.top - oy) / scale }
+  }
+  const drop = (): void => {
+    if (!held) return
+    held = null
+    finger?.cancel?.()
+    wake()
+  }
+  art.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (held || !e.isPrimary || e.button > 0) return
+      e.preventDefault()
+      if (hurry()) return
+      art.setPointerCapture?.(e.pointerId)
+      const p = point(e)
+      held = { id: e.pointerId, start: p, x: e.clientX, y: e.clientY, far: false }
+      finger?.down(p)
+      wake()
+    },
+    { signal },
+  )
+  art.addEventListener(
+    'pointermove',
+    (e) => {
+      if (held?.id !== e.pointerId) return
+      held.far ||= Math.hypot(e.clientX - held.x, e.clientY - held.y) > FAR
+      if (held.far) finger?.move?.(point(e), held.start)
+      wake()
+    },
+    { signal },
+  )
+  art.addEventListener(
+    'pointerup',
+    (e) => {
+      if (held?.id !== e.pointerId) return
+      const { far } = held
+      held = null
+      finger?.up(point(e), far)
+      wake()
+    },
+    { signal },
+  )
+  art.addEventListener('pointercancel', drop, { signal })
+
+  function key(name: string, press: () => void): Key {
+    const node = scope.root.ownerDocument.createElement('button')
+    node.type = 'button'
+    node.setAttribute('aria-label', name)
+    node.addEventListener(
+      'click',
+      () => {
+        if (!hurry()) press()
+        wake()
+      },
+      { signal },
+    )
+    keys.append(node)
+    let [x, y, w, h] = [0, 0, 0, 0]
+    const place = (): void => {
+      const [pw, ph] = [Math.max(FINGER, w * scale), Math.max(FINGER, h * scale)]
+      const px = Math.max(0, Math.min(W - pw, ox + (x + w / 2) * scale - pw / 2))
+      const py = Math.max(0, Math.min(H - ph, oy + (y + h / 2) * scale - ph / 2))
+      node.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`
+      node.style.width = `${pw.toFixed(1)}px`
+      node.style.height = `${ph.toFixed(1)}px`
+    }
+    places.push(place)
+    return {
+      node,
+      at(...to) {
+        ;[x, y, w, h] = to
+        place()
+      },
+      name: (text) => {
+        if (node.getAttribute('aria-label') !== text) node.setAttribute('aria-label', text)
+      },
+      on: (can) => {
+        node.disabled = !can
+      },
+      pressed: (yes) => {
+        node.setAttribute('aria-pressed', String(yes))
+      },
+    }
+  }
+
+  const stage: Stage = {
+    scope,
+    art,
+    view: () => view,
+    group(parent = art, inner = '') {
+      const g = scope.root.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'g')
+      g.innerHTML = inner
+      parent.append(g)
+      return g
+    },
+    key,
+    finger(f) {
+      finger = f
+    },
+    frame(f) {
+      each = f
+      size()
+      wake()
+    },
+    wake,
+    react(steps, end) {
+      hurry()
+      show = {
+        steps: steps
+          .toSorted((a, b) => a.at - b.at)
+          .map((step) => ({ step, begun: false, rang: false, done: false })),
+        end,
+        t: 0,
+      }
+      wake()
+    },
+    hurry,
+    reacting: () => show !== null,
+    say(text) {
+      // The same words again are said again: to a screen reader they are new.
+      const line = find('say')
+      line.textContent = text && line.textContent === text ? `${text}\u00a0` : text
+    },
+    game: (on = {}) => ({
+      back: () => false,
+      rest() {
+        drop()
+        on.rest?.()
+      },
+      front: wake,
+      covered: () => false,
+      stop() {
+        scope.over()
+      },
+    }),
+  }
+  return stage
+}

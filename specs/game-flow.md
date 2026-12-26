@@ -29,7 +29,10 @@ The owner (Dec 25, 2026): "I'd like to see the all layers come together starting
   - If there is already a saved game, New asks first: "Start a new game?", "Your saved game will be gone.", with **Keep my game** (first, and the one the back gesture picks) and **Start new**. The old game is replaced only on Start new. With no saved game, New asks nothing.
   - Starting new doesn't clear what was found and left half done in a town's games (`specs/town-games.md` TG-31).
 - GF-05: **Resume** goes back to the saved game, where the player left it. **(owner, Dec 25)** **(proposal, the rest)** No intro trip: inside a stall, the stall opens with its round as it was (GF-10) and its town outside the door. The button names the place under it ("Octus Valley, in the Bakery"). With no saved game it is shown greyed and does nothing.
-- GF-06: **Explore** goes straight to the star chart, where the player chooses where to go. **(owner, Dec 25)** **(proposal, the rest)** Every world is shown, and anything built can be visited: roads, paths and unlocking (`specs/towns-and-stalls.md` §4) don't apply. A stall opened this way starts as it does for a new player and plays normally, but Explore never reads or changes the saved game. What is done in Explore lasts while Explore does, so leaving a stall and going back in finds it as it was (GF-10); going back to the start menu, or closing the game, ends Explore and forgets it all. Two things are the exception. The sound settings belong to the device (TS-40). And **what the player finds and leaves half done in a town's games is remembered**, by Explore as by a saved game, because it belongs to the town (`specs/town-games.md` TG-31): a player who only ever explores still finds the duck in its hat next time **(proposal)**.
+- GF-06: **Explore** goes straight to the star chart, where the player chooses where to go. **(owner, Dec 25)** It "shouldn't track progress. Instead, it lets the player just roam where they please", any grade included: "Nothing wrong with jumping way ahead and seeing what math is like at future grades." **(owner, Dec 25)** **(proposal, the rest)**
+  - Every world is shown, and anything built can be visited: roads, paths and unlocking (`specs/towns-and-stalls.md` §4) don't apply.
+  - A stall or a town game (`specs/town-games.md`) opened this way starts as it does for a new player and plays normally, but Explore never reads or changes the saved game or what the towns' games keep (TG-31).
+  - What is done in Explore lasts while Explore does, so leaving a stall and going back in finds it as it was (GF-10). Going back to the start menu, or closing the game, ends Explore and forgets it all. Only the sound settings stay, because they belong to the device (TS-40).
 - GF-07: **A place that isn't built yet** says so and stays closed, in every way in **(proposal)**. A world or town shows its name, one line on what it is about (`specs/worlds/worlds.yaml`), and "Not built yet" in place of the button that goes there. A stall that stands in the town but has no game yet can be visited: its keeper greets AST-3R and a card says the same. A stall with no building yet isn't shown in the town at all. Nothing about it looks broken or like the player's fault.
 
 ## 4. The saved game
@@ -79,15 +82,14 @@ All of this is a **(proposal)**; the owner asked for New and Resume (GF-04, GF-0
 5. The chevron comes back out at the Bakery's door; from there it goes to the world map, the star chart and the start menu, one at a time. The phone's back gesture does the same.
 6. Half-write an equation, close the game from the phone's app switcher, open it again and press Resume: the same round is there with what you wrote.
 7. New, with a saved game, asks first, and Keep my game changes nothing.
-8. Explore shows all twelve worlds, opens World 4 and its Bakery, and says "Not built yet" for the rest. After playing there, Resume still has the saved game as it was, and what was found in the town's games is still there.
+8. Explore shows all twelve worlds, opens World 4 and its Bakery, and says "Not built yet" for the rest. After playing there, in the Bakery and with the town's games, Resume still has the saved game and those games as they were.
 9. The menu has Sound in every place, with five tunes and Off. A change made in the Bakery holds in the town and after closing the game.
 10. On the start menu, the menu's About section shows the version and opens the build harness.
 11. All of it works folded and unfolded, upright and sideways, and in airplane mode once it has been opened online.
 
 ## 9. Open questions
 - The game's name. AST-3R is the player's name and only a working title for the game (GF-03).
-- Whether Explore should remember what is found in a town (GF-06), and whether New should leave it (GF-04).
-- Whether Explore stays in a released game as it is here, since it opens places the player hasn't earned (GF-06).
+- Whether New should leave what was found in a town's games (GF-04).
 - Whether New should begin in the world that fits the player once more than one world is built (GF-04).
 - What the menu's other sections are (GF-23).
 - Whether a new player's very first trip should say anything about who AST-3R is and why it has come.

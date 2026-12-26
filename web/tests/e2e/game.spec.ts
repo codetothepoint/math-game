@@ -374,6 +374,109 @@ test('GF-22, GF-24: back closes what is open before it goes anywhere', async ({ 
   noErrors(page)
 })
 
+/** The round wipe has finished, and the place takes a touch. */
+const still = (page: Page): Promise<void> => expect(page.locator('#iris:visible')).toHaveCount(0)
+/** By touch, on the drawing itself: a town game's buttons are for a keyboard, and lie where the finger goes (TG-24). */
+async function finger(page: Page, name: string | RegExp): Promise<void> {
+  await still(page)
+  await page.touchscreen.tap(...(await middle(button(page, name))))
+}
+/** What the town games keep on the device (TG-31). */
+const kept = (page: Page, game: string): Promise<string | null> =>
+  page.evaluate((id) => {
+    const all = JSON.parse(localStorage.getItem('mg-towns') ?? 'null') as {
+      games: Record<string, Record<string, string>>
+    } | null
+    return all?.games['hearthbake']?.[id] ?? null
+  }, game)
+
+eachFold(
+  'TG-20 to TG-31: the town’s toys and puzzles open beside AST-3R, keep what was done, and lean back out',
+  async ({ page }) => {
+    await withSave(page, { place: 'town', stall: null })
+    await page.goto('./')
+    await button(page, 'Resume').tap()
+    const toMap = chevron(page, 'Back to the map')
+    const toTown = chevron(page, 'Back to town')
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    await press(button(page, 'Ringing stones')) // once round the square; it needs no place of its own
+    await expect(toMap).toBeVisible()
+
+    await still(page)
+    await press(button(page, 'Cake tower'))
+    await expect(toTown).toBeVisible({ timeout: 60_000 })
+    await roomForAFinger(page, 'the cake tower')
+    await finger(page, /^Left stand: smallest/)
+    await finger(page, /^Right stand: empty/)
+    await expect(button(page, 'Right stand: smallest, from the top down')).toBeVisible()
+    await expect.poll(() => kept(page, 'cake-tower')).toContain('[2,0,0]')
+    // GF-11: the saved game is beside the game, not in it.
+    expect(await saved(page)).toMatchObject({ where: { place: 'town', stall: null } })
+    await page.goBack()
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+
+    await still(page)
+    await press(button(page, 'Pigeon pizza'))
+    await expect(toTown).toBeVisible({ timeout: 60_000 })
+    await roomForAFinger(page, 'the pigeons’ pizza')
+    await finger(page, 'Ring the dinner bell')
+    await expect(page.locator('#say')).toContainText(/pigeon/i)
+    await toTown.tap()
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+
+    await still(page)
+    await press(button(page, 'Drawing machine'))
+    await expect(toTown).toBeVisible({ timeout: 60_000 })
+    await roomForAFinger(page, 'the drawing machine')
+    await finger(page, 'Small cog, 6 teeth')
+    await finger(page, /^Turn the crank$/)
+    await expect.poll(() => kept(page, 'drawing-machine'), { timeout: 60_000 }).toMatch(/"points"/)
+    await toTown.tap()
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    noErrors(page)
+  },
+)
+
+test('GF-06, TG-31: in Explore a town game starts fresh, lasts while Explore does, and keeps nothing', async ({
+  page,
+}) => {
+  test.setTimeout(240_000)
+  await withSave(page, BAKERY)
+  const mine = JSON.stringify({
+    v: 1,
+    games: { hearthbake: { 'cake-tower': '{"v":1,"on":[1,0,0],"from":0}' } },
+    aside: {},
+  })
+  await page.addInitScript((text) => {
+    localStorage.setItem('mg-towns', text)
+  }, mine)
+  await page.goto('./')
+  await button(page, 'Explore').tap()
+  await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 30_000 })
+  await press(button(page, /^World 4/))
+  await button(page, 'Land here').tap()
+  await hurryUntil(page, chevron(page, 'Back to the star chart'))
+  await press(button(page, new RegExp(`^${TOWN}`)))
+  await button(page, 'Ride there').tap()
+  const toMap = chevron(page, 'Back to the map')
+  await hurryUntil(page, toMap)
+  await still(page)
+  await press(button(page, 'Cake tower'))
+  await expect(chevron(page, 'Back to town')).toBeVisible({ timeout: 60_000 })
+  await finger(page, 'Left stand: smallest, middle, biggest, from the top down')
+  await finger(page, 'Right stand: empty')
+  const moved = button(page, 'Right stand: smallest, from the top down')
+  await expect(moved).toBeVisible()
+  await page.goBack()
+  await expect(toMap).toBeVisible({ timeout: 60_000 })
+  await still(page)
+  await press(button(page, 'Cake tower'))
+  await expect(moved).toBeVisible({ timeout: 60_000 })
+  expect(await page.evaluate(() => localStorage.getItem('mg-towns'))).toBe(mine)
+  expect(await saved(page)).toMatchObject({ where: BAKERY })
+  noErrors(page)
+})
+
 test('GF-04, GF-21: no number of quick steps back closes the game in the middle of a move', async ({
   page,
 }) => {
