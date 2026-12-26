@@ -168,6 +168,18 @@ describe('the games in the town', () => {
         .filter((at) => solids.every((s) => gap(s, ...at) > room + 0.4))
       expect(cut, floor).toEqual([])
     }
+    // and no lane has a slope too steep for wheels anywhere in it
+    const steep = [...now.G.w.keys()]
+      .filter((c) => now.G.w[c])
+      .map((c) => now.spot(c))
+      .filter(
+        ([x, z]) =>
+          town.onRoad(x, z) &&
+          !town.blocked(x, z, WHEELS) &&
+          !town.steps(x, z) &&
+          town.solids.every((s) => gap(s, x, z) > WHEELS + 0.1),
+      )
+    expect(steep, 'lanes').toEqual([])
     for (const { id, stand } of games.list)
       if (stand) expect(now.G.w[now.cell(...stand)], `${id} can be reached`).toBe(0)
     for (const [id, { stand }] of Object.entries(town.stalls))

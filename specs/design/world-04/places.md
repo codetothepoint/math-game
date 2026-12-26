@@ -29,7 +29,7 @@ How it grew: a farm road from the south-west met the river at its one good cross
 |-------|--------------|-------|
 | The square | centre (0, 1), about 7 across the round floor | A fountain in the middle; the floor is cut in 16 equal parts, never labelled |
 | The tiled wall | (-6.2, -4.2), on the square's north-west side | A monument, with the sliding picture in it (HG-1606) |
-| The Rise | north of z = -6.8 | Ground 0.4 higher than the square, held by a low stone wall that runs out to nothing at both ends |
+| The Rise | north of z = -6.8 | Ground 0.4 higher than the square, held by a low stone wall that runs out to nothing at both ends, where the ground is banked up instead and lanes climb it |
 | Steps up the Rise | x -1 to 3.1, at z = -6.8 | |
 | **The ramp** up the Rise | x 4.4 to 8.4, from z = 0 to -6.8 | Beside the steps, as wide as they are, in the middle of the way from the square to the Bakery. 1 in 16 |
 | Bakery | building (10.9, -14.9), door (12.5, -12.7) | On the Rise. Level doorway, no step |
@@ -82,30 +82,30 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 - **The outer square:** Pizza Counter, Price Tags, Produce Scale, Bulk Bins, in that order around the town.
 - **The four lanes between them:** Bakery to Pizza Counter, Coin Counter to Price Tags, Juice Stand to Produce Scale, Fabric Shop to Bulk Bins.
 
-**The three stalls to come.** Each stands clear of the lanes and of every town game, with its door side in plain sight from the usual view (TS-52) and level ground in front, and its own building may be up to about 5.4 by 4.8 **(proposal)**.
+**The three stalls to come.** Each stands clear of the lanes and of every town game, with its door side in plain sight from the usual view (TS-52) and level ground in front, with room for a building of the size given **(proposal)**.
 
-| Stall | Building | Door side | In place of |
-|-------|----------|-----------|-------------|
-| Coin Counter | (15.5, -2) | (16.6, 1.6) | Nothing: it is the open green inside the bend of the lane from the bridge up to the Bakery |
-| Price Tags | (39.6, -3.7) | (38.4, -0.3) | The green-roofed cottage across the bridge |
-| Bulk Bins | (-28.4, -4.9) | (-26.4, -1.9) | The pink cottage and its fence; the tree at (-23.3, -1.1) moves too, since it hides the door from one side |
+| Stall | Building | Up to | Door side | What makes way |
+|-------|----------|-------|-----------|----------------|
+| Coin Counter | (14.7, -2.2) | 5.4 by 4.8 | (15.9, 1.4) | Nothing: it is the open green inside the bend of the lane from the bridge up to the Bakery |
+| Price Tags | (39.6, -3.7) | 4.2 by 3.8 | (39.8, -0.1) | The green-roofed cottage across the bridge, the bench at (36.9, 0.1) and the tree at (35.9, -6.3) |
+| Bulk Bins | (-28.4, -4.9) | 5.4 by 4.8 | (-26.4, -1.9) | The pink cottage, its fence, the bush at (-23.9, -2.9) and the tree at (-23.3, -1.1), which hides the door from one side |
 
-**The lanes.** Points a lane passes through between its two stalls, as (x, z). Six are there today, two are partly there and four are new. It is a first sketch: a lane starts at its stall's door or behind the building, and bends round what already stands, or a tree, a garden bed or a barn makes way for it, as long as no two lanes cross.
+**The lanes.** Points a lane passes through between its two stalls, as (x, z), and its length from the spot in front of one to the spot in front of the other. Six are there today, two are partly there and four are new. It is a first sketch: a lane starts at its stall's door or behind the building, and bends round what already stands, or a tree, a garden bed or a barn makes way for it, as long as no two lanes cross.
 
 | Lane | Passes | Length |
 |------|--------|--------|
 | Bakery, Pizza Counter | (6, -9.6), (2, -9.4), (-3, -10) | 20 |
-| Bakery, Coin Counter | (16, -9.3), (19, -6.3), (19.8, -1.6), (18.6, 1) | 18 |
-| Coin Counter, Juice Stand | (17.6, 4.6), (18.5, 8.8), (16.4, 13.2) | 19 |
+| Bakery, Coin Counter | (16, -9.3), (19, -6.3), (19.8, -1.6), (18.6, 1) | 19 |
+| Coin Counter, Juice Stand | (17.4, 4.4), (18.5, 8.8), (16.4, 13.2) | 19 |
 | Juice Stand, Fabric Shop | (9.6, 14.2), (8.4, 10.4), (7.4, 7.6), (-2, 7), (-9, 4.2) | 34 |
 | Fabric Shop, Bakery | (-9.6, 0.5), (-3.3, -2.6), (2.6, -1.6), (4.6, 1.2), then up the ramp: (6.4, -0.4), (6.5, -6), (8, -8.6) | 38 |
-| Coin Counter, Price Tags | (18.4, 3.2), then over the bridge: (23, 3.9), (28.6, 3.9), (34.6, 3) | 24 |
+| Coin Counter, Price Tags | (18.2, 3), then over the bridge: (23, 3.9), (28.6, 3.9), (34.6, 3) | 25 |
 | Juice Stand, Produce Scale | (8.3, 17.1), (4, 16.1), (0, 16.2), (-3.4, 17.4) | 18 |
-| Fabric Shop, Bulk Bins | along the pasture lane: (-12.4, 0.8), (-11.9, -3.6), (-17.4, -8.2), then (-22.6, -6) | 26 |
-| Pizza Counter, Bulk Bins | (-11.2, -16.7), (-18.2, -17.2), (-24.2, -13.3), (-24.4, -7) | 33 |
+| Fabric Shop, Bulk Bins | along the pasture lane: (-12.4, 0.8), (-11.9, -3.6), (-17.4, -8.2), then down off the Rise: (-20.8, -7), (-22, -3.6) | 27 |
+| Pizza Counter, Bulk Bins | (-11.2, -16.7), (-18.2, -17.2), (-24.2, -13.3), (-23.6, -7.4), (-23.8, -3.6) | 34 |
 | Produce Scale, Bulk Bins | (-6.2, 22.4), (-13, 22.6), (-22, 19.6), (-28, 11.4), (-28, 3) | 44 |
-| Pizza Counter, Price Tags | round the back of the Pizza Counter, between the Bakery and the mill, and over the river: (-3.9, -19.5), (1.3, -19), (6.5, -20.4), (10, -19.6), (13.2, -17.2), (17.6, -17.4), (23.4, -16.7), (29.3, -12.7), (34.6, -6.8), (36, -2.4) | 61 |
-| Price Tags, Produce Scale | over the river by the steamer's landing and round behind the garden shed: (41.5, 4.9), (39, 16.6), (33.3, 23.9), (26, 25.2), (19, 27.4), (12, 29.6), (4, 29.4), (-3, 25), (-4.6, 21.4) | 74 |
+| Pizza Counter, Price Tags | round the back of the Pizza Counter, between the Bakery and the mill, and over the river: (-3.9, -19.5), (1.3, -19), (6.5, -20.4), (10, -19.6), (13.2, -17.2), (17.6, -17.4), (23.4, -16.7), (29.3, -12.7), (34.4, -6.8), (35.8, -2) | 62 |
+| Price Tags, Produce Scale | over the river by the steamer's landing and round behind the garden shed: (42, 4.9), (39.4, 16.6), (33.3, 23.9), (26, 25.2), (19, 27.4), (12, 29.6), (4, 29.4), (-3, 25), (-4.6, 21.4) | 73 |
 
 **What is true of it:**
 - One loop passes every stall once and comes home: Pizza Counter, Bakery, Coin Counter, Price Tags, Produce Scale, Juice Stand, Fabric Shop, Bulk Bins. All six paths between Octus Valley's stalls (TS-03) lie along that loop.
