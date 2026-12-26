@@ -1,0 +1,62 @@
+#room,
+#people,
+#ui,
+#lesson {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+#room,
+#art,
+#ui,
+#lesson {
+  font-family: Fredoka, 'Trebuchet MS', sans-serif;
+  font-weight: 700;
+  font-variant-ligatures: none;
+}
+#keys button.real {
+  pointer-events: auto;
+  touch-action: manipulation;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#keys button[hidden] {
+  display: none;
+}
+#line {
+  transition: opacity 0.35s;
+}
+#lesson {
+  pointer-events: auto;
+  touch-action: none;
+}
+#lesson:empty {
+  display: none;
+}
+#keeper {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+/* The lesson's buttons, like the stage's: drawn by the panel, and here for a keyboard and a screen reader. */
+#turns button {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+#turns button[hidden] {
+  display: none;
+}
+#turns button:focus-visible {
+  outline: 4px solid #2f6f96;
+  outline-offset: -2px;
+  border-radius: 14px;
+}

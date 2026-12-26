@@ -14,6 +14,7 @@ const LOOK = {
 }
 export const colourOf = (k) => LOOK[k].colour
 const sizes = (k) => [MEASURES[k].n, MEASURES[k].d]
+const longest = (n, d) => Math.max(String(n).length, String(d).length)
 export function fracSvg(
   n,
   d,
@@ -22,7 +23,7 @@ export function fracSvg(
   const t = (s, y) =>
     `<text x="0" y="${y}" text-anchor="middle" font-family='${font}' font-weight="${weight}" font-size="${size}" fill="${fill}">${s}</text>`
   if (d === 1) return t(n, size * 0.36)
-  const w = size * (Math.max(String(n).length, String(d).length) * 0.34 + 0.24)
+  const w = size * (longest(n, d) * 0.28 + 0.3)
   return (
     t(n, -size * 0.2) +
     `<path d="M${-w} 0H${w}" stroke="${fill}" stroke-width="${bar}" stroke-linecap="round"/>` +
@@ -120,7 +121,7 @@ export function richText(t, x, y, w, fs) {
     const m = k.match(/^\{(\d+)\/(\d+)\}(.*)$/),
       w1 = k.match(/^\*(.+)\*(.*)$/),
       kw = m
-        ? fs * 0.95 + (m[3] ? widthOf(m[3], fs) : 0)
+        ? fs * (0.47 + 0.48 * longest(m[1], m[2])) + (m[3] ? widthOf(m[3], fs) : 0)
         : w1
           ? widthOf(w1[1] + w1[2], fs, 700)
           : widthOf(k, fs)
@@ -141,8 +142,8 @@ export function richText(t, x, y, w, fs) {
             const yy = y + lh * (i + 0.66),
               X = x + q.x
             return q.m
-              ? `<g transform="translate(${X + fs * 0.47} ${yy - fs * 0.33})">${fracSvg(q.m[1], q.m[2], { size: fs * 0.86, fill: INK, bar: 2 })}</g>${q.m[3] ? `<text x="${X + fs * 0.95}" y="${yy}" font-family='${PRINT}' font-weight="500" font-size="${fs}" fill="${INK}">${q.m[3]}</text>` : ''}`
-              : `<text x="${X}" y="${yy}" font-family='${PRINT}' font-weight="${q.w1 ? 700 : 500}" font-size="${fs}" fill="${q.w1 ? '#c23b14' : INK}">${q.w1 ? `${q.w1[1]}<tspan font-weight="500" fill="${INK}">${q.w1[2]}</tspan>` : q.k}</text>`
+              ? `<g transform="translate(${X + (fs * (0.47 + 0.48 * longest(q.m[1], q.m[2]))) / 2} ${yy - fs * 0.33})">${fracSvg(q.m[1], q.m[2], { size: fs * 0.86, fill: INK, bar: 2 })}</g>${q.m[3] ? `<text x="${X + fs * (0.47 + 0.48 * longest(q.m[1], q.m[2]))}" y="${yy}" font-family='${PRINT}' font-weight="500" font-size="${fs}" fill="${INK}">${q.m[3]}</text>` : ''}`
+              : `<text x="${X}" y="${yy}" font-family='${PRINT}' font-weight="${q.w1 ? 700 : 500}" font-size="${fs}" fill="${q.w1 ? '#c23b14' : INK}">${q.w1 ? `${q.w1[1]}<tspan font-weight="500" fill="${INK}">${q.w1[2]}</tspan>` : q.k.replace('<', '&lt;')}</text>`
           })
           .join(''),
       )

@@ -12,13 +12,16 @@ import {
 const load = (): Promise<never> => Promise.reject(new Error('not opened here'))
 
 describe('stall registry', () => {
-  it('H-22: the Bakery and Warehouse Floor are built, and only they', () => {
+  it('H-22: these stalls are built, each with its builder controls', () => {
     expect(BUILT_STALLS.map((b) => [b.world, b.stall])).toEqual([
       [4, 'bakery'],
       [4, 'warehouse-floor'],
+      [4, 'pizza-counter'],
     ])
-    for (const b of BUILT_STALLS)
-      expect([typeof b.load, typeof b.builder]).toEqual(['function', 'function']) // H-25, BK-92
+    for (const b of BUILT_STALLS) {
+      expect(typeof b.load).toBe('function')
+      expect(typeof b.builder).toBe('function') // H-25, BK-92, SH-14
+    }
   })
 
   it('H-21: the shipped registry names only real stalls', () => {

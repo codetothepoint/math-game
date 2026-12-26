@@ -1,0 +1,263 @@
+// specs/stalls/w04-pizza-counter.md
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { compare, equals, frac } from '../../src/stalls/bakery/logic/fraction.ts'
+import { LEVELS } from '../../src/stalls/shop/climb.ts'
+import * as part from '../../src/stalls/pizza-counter/open.ts'
+import {
+  common,
+  cuts,
+  cutTo,
+  judge,
+  ROUNDS,
+  trueSign,
+} from '../../src/stalls/pizza-counter/rounds.ts'
+import { LESSONS, RESULT } from '../../src/stalls/pizza-counter/words.ts'
+import { kept, open, run, setUp, tidy, WINDOWS } from '../shop-stand.ts'
+
+beforeEach(setUp)
+afterEach(tidy)
+const all = LEVELS.flatMap((l) => ROUNDS.pool(l))
+/** Every order of a list. */
+const orders = <T>(list: readonly T[]): T[][] =>
+  list.length < 2
+    ? [[...list]]
+    : list.flatMap((x, i) => orders(list.filter((_, j) => j !== i)).map((r) => [x, ...r]))
+
+describe('the pizzas (PZ §4)', () => {
+  it('can be handed out rightly in one way only, twins aside, and the judge knows it', () => {
+    for (const r of all) {
+      const good = orders(r.right).filter((o) => judge(r, o).verdict === 'right')
+      expect(good.length, r.id).toBe(r.signs.includes('=') ? 2 : 1)
+      for (const o of good)
+        for (const [i, f] of o.entries()) expect(equals(f, r.right[i]!)).toBe(true)
+    }
+  })
+
+  it('PZ-15: are the same amount only for twins, and never a whole pizza', () => {
+    for (const r of all) {
+      for (const f of r.right) expect(compare(f, frac(1))).toBeLessThan(0)
+      const same = r.right.slice(1).map((f, i) => equals(f, r.right[i]!))
+      expect(same).toEqual(r.signs.map((s) => s === '='))
+    }
+  })
+
+  it('get harder: the first level is seen at a glance, and the last are at most a sixth apart', () => {
+    for (const r of ROUNDS.pool(1)) {
+      const [a, b] = r.right as [(typeof r.right)[0], (typeof r.right)[0]]
+      expect(a.d === b.d || a.n === b.n).toBe(true)
+      expect(r.loose).toBe(false)
+    }
+    for (const r of ROUNDS.pool(2)) expect(equals(r.right[1]!, frac(1, 2))).toBe(true)
+    for (const r of ROUNDS.pool(3)) {
+      const [a, b] = r.right as [(typeof r.right)[0], (typeof r.right)[0]]
+      expect(a.d !== b.d && (a.d % b.d === 0 || b.d % a.d === 0)).toBe(true)
+    }
+    for (const r of ROUNDS.pool(4)) expect(r.signs).toHaveLength(2)
+    for (const r of ROUNDS.pool(5))
+      for (const [i, f] of r.right.slice(1).entries()) {
+        const before = r.right[i]!
+        expect(6 * (f.n * before.d - before.n * f.d)).toBeLessThanOrEqual(f.d * before.d)
+      }
+  })
+
+  it('PZ-04: are cut smaller without ever changing how much there is, down to twenty-fourths', () => {
+    for (const f of all.flatMap((r) => r.right)) {
+      expect(cuts(f)[0]).toBe(1)
+      for (const k of cuts(f)) {
+        expect(equals(cutTo(f, k), f)).toBe(true)
+        expect(f.d * k).toBeLessThanOrEqual(24)
+        expect(24 % (f.d * k)).toBe(0) // so any two can be cut to match
+      }
+    }
+    for (const r of all) expect(common(r.right), r.id).toBeLessThanOrEqual(24)
+    expect(trueSign(frac(5, 8), frac(2, 3))).toBe('<')
+    expect(trueSign(frac(3, 4), frac(9, 12))).toBe('=')
+  })
+
+  it('PZ-10: leaves hungry whoever got less than they should', () => {
+    const [low, half, high] = [frac(3, 8), frac(1, 2), frac(3, 4)]
+    const line = { id: '', right: [low, half, high], signs: ['<', '<'], loose: true } as const
+    expect(judge(line, [low, high, half])).toEqual({ verdict: 'hungry', hungry: [2], stuffed: [1] })
+    expect(judge(line, [high, half, low])).toEqual({
+      verdict: 'hungry',
+      hungry: [1, 2],
+      stuffed: [0],
+    })
+    const twins = { ...line, right: [half, frac(4, 8), high], signs: ['=', '<'] } as const
+    expect(judge(twins, [half, high, frac(4, 8)])).toEqual({
+      verdict: 'twins',
+      hungry: [0, 2],
+      stuffed: [1],
+    })
+    const low2 = { ...line, right: [low, half, frac(4, 8)], signs: ['<', '='] } as const
+    expect(judge(low2, [low, half, frac(4, 8)]).verdict).toBe('right')
+    expect(judge({ ...twins, right: [half, frac(4, 8)], signs: ['='] }, [low, half])).toEqual({
+      verdict: 'twins',
+      hungry: [0],
+      stuffed: [1],
+    })
+  })
+
+  it('PZ-23: the lessons are in fifths, tenths and twentieths, and no round is', () => {
+    const lesson = LESSONS.flat().flatMap((p) =>
+      [...p.text.matchAll(/\{\d+\/(\d+)\}/g)].map((m) => Number(m[1])),
+    )
+    expect(new Set(lesson)).toEqual(new Set([5, 10]))
+    for (const f of all.flatMap((r) => r.right)) expect(f.d % 5).not.toBe(0)
+  })
+})
+
+describe('the counter', () => {
+  const pizza = (f: string): RegExp => new RegExp(`^Pizza, ${f}, `)
+  const LINE = '3/8<1/2<3/4'
+  const PLACE = /, (the least hungry|hungrier|the hungriest)/
+  for (const [shape, window] of Object.entries(WINDOWS))
+    it(`PZ-03: takes a pizza by a drag or by two taps, and swaps (${shape})`, () => {
+      const g = open(part, { window, kept: kept(2, LINE) })
+      const spot = (name: RegExp) => g.key(name).middle
+      const places = g.all(PLACE)
+      expect(places.map((p) => p.node.getAttribute('aria-label'))).toEqual([
+        expect.stringMatching(/^\w+, the least hungry: no pizza yet$/),
+        expect.stringMatching(/^\w+, hungrier: no pizza yet$/),
+        expect.stringMatching(/^\w+, the hungriest: no pizza yet$/),
+      ])
+      // A tap on the pizza, then on the place: under the customer's face.
+      const under = (i: number): readonly [number, number] => {
+        const p = g.all(PLACE)[i]!
+        return [p.middle[0], p.y + p.h + p.w * 0.55]
+      }
+      g.tap(spot(pizza('3 quarters')))
+      g.tap(under(0))
+      expect(g.work()).toMatchObject({ on: [null, null, 0] })
+      g.drag(spot(pizza('1 half')), under(0))
+      expect(g.work()).toMatchObject({ on: [null, 0, null] }) // swapped back to where the half came from
+      g.drag(spot(pizza('3 quarters')), under(1))
+      g.drag(spot(pizza('3 eighths')), under(2))
+      expect(g.work()).toMatchObject({ on: [2, 0, 1] })
+      // Dropped where nobody stands, it goes home.
+      g.drag(spot(pizza('3 eighths')), [spot(pizza('3 eighths'))[0], window[1] - 30])
+      expect(g.work()).toMatchObject({ on: [null, 0, 1] })
+      expect(g.key('Submit').node.disabled).toBe(true)
+    })
+
+  it('PZ-04: the cutter goes round, and the number follows', () => {
+    const g = open(part, { kept: kept(3, '5/8<3/4') })
+    const cutter = /^Cut the slices smaller: (3|6|9|18) (quarters|eighths|twelfths|twenty-fourths)$/
+    const heard: string[] = []
+    for (let i = 0; i < 4; i++) {
+      g.tap(g.key(cutter).middle)
+      heard.push(g.said())
+      run(0.5)
+    }
+    expect(heard).toEqual(
+      ['6 eighths', '9 twelfths', '18 twenty-fourths', '3 quarters'].map(
+        (f) => `Now it is ${f}. The same amount of pizza.`,
+      ),
+    )
+    expect(g.work()).toMatchObject({ cut: [1, 1], on: [null, null] })
+  })
+
+  it('says who is happy and who isn’t, and why, in true signs', () => {
+    const right = open(part, {
+      kept: kept(5, '5/8<2/3<3/4', { work: { on: [0, 1, 2], cut: [1, 1, 1] } }),
+    })
+    right.press('Submit')
+    run(8)
+    expect(right.line()).toBe(RESULT.right)
+    expect(right.root.getElementById('art')?.textContent).toContain('15')
+    expect(right.root.getElementById('art')?.textContent).toContain('24')
+    expect(right.state()).toMatchObject({ climb: 1, stars: 1 })
+    const miss = open(part, {
+      kept: kept(5, '5/8<2/3<3/4', { work: { on: [1, 0, 2], cut: [3, 1, 1] } }),
+    })
+    miss.press('Submit')
+    run(8)
+    expect(miss.line()).toBe(RESULT.hungry)
+    expect(miss.said()).toMatch(/^\w+ is still hungry\. Not yet/)
+    expect(miss.state()).toMatchObject({ fall: 1 })
+    expect(miss.root.getElementById('art')?.textContent).toContain('>')
+    const twins = open(part, {
+      kept: kept(4, '1/2=4/8<3/4', { work: { on: [0, 2, 1], cut: [1, 1, 1] } }),
+    })
+    twins.press('Submit')
+    run(8)
+    expect(twins.line()).toBe(RESULT.twins)
+  })
+
+  it('PZ-02, TS-10: neither where the pizzas lie nor the order of the keys gives the answer away', () => {
+    for (const [level, id] of [
+      [1, '3/8<5/8'],
+      [5, '5/8<2/3<3/4'],
+    ] as const) {
+      const lie = new Set<string>()
+      for (let seed = 0; seed < 40; seed++) {
+        const g = open(part, { window: WINDOWS.wide, kept: kept(level, id, { seed }) })
+        const keys = g.all(/^Pizza, /)
+        const names = keys.map((k) => k.node.getAttribute('aria-label'))
+        expect([...keys].sort((a, b) => a.x - b.x).map((k) => k.node)).toEqual(
+          keys.map((k) => k.node),
+        )
+        lie.add(names.join())
+        g.game.stop()
+      }
+      expect(lie.size).toBe(level === 1 ? 2 : 6)
+    }
+  })
+
+  it('SH-01: the hand takes the most pizza to the hungriest', () => {
+    const g = open(part, { window: WINDOWS.square })
+    const [pie, place] = [g.key(pizza('3 quarters')), g.key(/the hungriest/)]
+    const where = (): [number, number] => {
+      const [, x, y] = /translate\(([\d.]+) ([\d.]+)\)/.exec(
+        g.root.getElementById('ghost')!.innerHTML,
+      )!
+      return [Number(x), Number(y)]
+    }
+    run(1.4)
+    const from = where()
+    expect(Math.abs(from[0] - pie.middle[0])).toBeLessThan(20)
+    run(1.6)
+    expect(Math.abs(where()[0] - place.middle[0])).toBeLessThan(20)
+  })
+
+  it('PZ-04: a press that slides off the cutter cuts nothing', () => {
+    const g = open(part, { kept: kept(3, '5/8<3/4') })
+    const [x, y] = g.key(/^Cut the slices smaller: 3 quarters/).middle
+    g.drag([x, y], [x + 60, y + 90])
+    expect(g.work()).toMatchObject({ cut: [1, 1] })
+  })
+
+  it('SH-02: dragging one pizza lets go of another that was lifted', () => {
+    const g = open(part, { kept: kept(2, LINE) })
+    g.tap(g.key(pizza('3 quarters')).middle)
+    expect(g.key(pizza('3 quarters')).node.getAttribute('aria-pressed')).toBe('true')
+    const half = g.key(pizza('1 half')).middle
+    g.drag(half, [half[0], half[1] - 60])
+    expect(g.key(pizza('3 quarters')).node.getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('PZ-10: says it of twins too, and calls them twins', () => {
+    const g = open(part, {
+      kept: kept(4, '1/2=4/8<3/4', { work: { on: [0, 1, 2], cut: [1, 1, 1] } }),
+    })
+    expect(g.all(PLACE).map((p) => p.node.getAttribute('aria-label'))).toEqual([
+      expect.stringMatching(/^(\w+), the least hungry, wants the same as their twin: 1 half$/),
+      expect.stringMatching(
+        /^(\w+)’s twin, the least hungry, wants the same as their twin: 4 eighths$/,
+      ),
+      expect.stringMatching(/^\w+, the hungriest: 3 quarters$/),
+    ])
+  })
+
+  it('EQ-08: a pizza in hand goes back when the game is left, and a lifted one is let go', () => {
+    const g = open(part, { kept: kept(2, LINE) })
+    const from = g.key(pizza('1 half')).middle
+    g.send('down', from)
+    g.send('move', [from[0] + 20, from[1] - 60])
+    g.game.rest()
+    run(1)
+    const [x, y] = g.key(pizza('1 half')).middle
+    expect(Math.hypot(x - from[0], y - from[1])).toBeLessThan(1)
+    expect(g.work()).toMatchObject({ on: [null, null, null] })
+  })
+})

@@ -788,8 +788,8 @@
         "name": "Pizza Counter",
         "skill": "w04.nf.compare-unlike-fractions",
         "skill_title": "Compare any fractions",
-        "job": "Two customers each claim the bigger slice.",
-        "decision": "Who really got more.",
+        "job": "Hand out what is left of the pizzas, the most to the hungriest customer.",
+        "decision": "Which part of a pizza is more.",
         "needs": [
          "bakery"
         ],
@@ -804,8 +804,8 @@
         "name": "Fabric Shop",
         "skill": "w04.nf.decompose-fractions",
         "skill_title": "Break fractions apart",
-        "job": "Cut a 5/6 yard bolt into the pieces customers ordered.",
-        "decision": "How to split it so nothing is wasted.",
+        "job": "Snip a strip of cloth into pieces a way nobody has yet.",
+        "decision": "How to break a fraction up into a sum.",
         "needs": [],
         "leads_to": [
          "juice-stand",
@@ -821,8 +821,8 @@
         "name": "Juice Stand",
         "skill": "w04.nf.add-sub-like-denominators",
         "skill_title": "Add and subtract same-size pieces",
-        "job": "Fill orders by mixing partly full jugs.",
-        "decision": "Which jugs add up to the order exactly.",
+        "job": "Pour into a jug nobody can see into until it holds what a customer ordered.",
+        "decision": "How much more goes in, and when to stop.",
         "needs": [
          "fabric-shop"
         ],
@@ -838,8 +838,8 @@
         "name": "Bulk Bins",
         "skill": "w04.nf.multiply-fraction-by-whole",
         "skill_title": "Fractions times whole numbers",
-        "job": "6 customers each want 3/4 lb of oats.",
-        "decision": "How much to scoop from the bin in total.",
+        "job": "6 hens each want 3/4 pound of oats. Open the trough far enough.",
+        "decision": "How far along the gate has to go.",
         "needs": [
          "fabric-shop"
         ],
@@ -854,8 +854,8 @@
         "name": "Coin Counter",
         "skill": "w04.nf.tenths-and-hundredths",
         "skill_title": "Tenths and hundredths",
-        "job": "Make change with dollars, dimes and pennies.",
-        "decision": "Dimes as tenths, pennies as hundredths.",
+        "job": "Pay a prize machine its exact price with a few dimes and pennies.",
+        "decision": "Which coins make the price, as tenths and hundredths.",
         "needs": [
          "bakery"
         ],
@@ -870,8 +870,8 @@
         "name": "Price Tags",
         "skill": "w04.nf.decimal-notation",
         "skill_title": "Decimals",
-        "job": "Label the shelf in dollars.",
-        "decision": "Write prices from coins and back.",
+        "job": "Stamp the prices on the tags, then open the shop.",
+        "decision": "Which digit goes in which place after the point.",
         "needs": [
          "coin-counter"
         ],
@@ -886,8 +886,8 @@
         "name": "Produce Scale",
         "skill": "w04.nf.compare-decimals",
         "skill_title": "Compare decimals",
-        "job": "Customers want the heavier bag for the same price.",
-        "decision": "Is 0.8 lb more than 0.75 lb.",
+        "job": "Find what a melon weighs by trying weights against it.",
+        "decision": "Which weight to try next, and how decimals line up.",
         "needs": [
          "price-tags"
         ],

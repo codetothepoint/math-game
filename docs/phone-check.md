@@ -35,6 +35,12 @@ Address: https://codetothepoint.github.io/math-game/
 6. **Learn how** opens the picture lesson, **Learn more** the deeper one, and closing either goes back to the round as it was.
 7. **Sounds:** dropping several cards in a row doesn't repeat the same sound; the music sits underneath.
 
+## Octus Valley's other shops (`specs/stalls/w04-octus-shops.md`)
+
+For each one that is open: is it clear what to do from the first round alone? Is it fun, and different from the Bakery? Folded and unfolded, upright and sideways, can everything be read and picked up? Harness › the shop › Builder starts at any of its five levels.
+
+1. **Pizza Counter:** the hungriest customer growls loudest and gets the most pizza. Drag a pizza to a plate, or tap it and then the plate. The yellow button cuts the slices smaller, and the number follows. From level 2 the slices lie about; at level 4 there are twins.
+
 ## The harness (`specs/harness.md` §7)
 
 1. **In and out:** start menu › menu button › About › **Build harness**; **Back to the game** returns.
