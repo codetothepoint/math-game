@@ -1242,22 +1242,51 @@ const SHOPS: readonly { id: string; made: (page: Page) => Promise<void> }[] = [
     id: 'juice-stand',
     made: (page) => press(button(page, 'Pour one part from the glass jug')),
   },
+  {
+    id: 'coin-counter',
+    made: (page) => press(button(page, 'Put a dime in')),
+  },
+  {
+    id: 'price-tags',
+    made: async (page) => {
+      const blank = button(page, /: blank/)
+      for (let left = await blank.count(); left > 0; left--) {
+        await press(button(page, 'Stamp 3'))
+        await expect(blank).toHaveCount(left - 1)
+      }
+    },
+  },
+  {
+    id: 'produce-scale',
+    made: async (page) => {
+      await press(button(page, 'The answer: blank'))
+      await press(button(page, 'Answer 0.5 pounds'))
+    },
+  },
+  {
+    id: 'bulk-bins',
+    made: (page) => press(button(page, 'Gate on one mark')),
+  },
 ]
 for (const { id, made } of SHOPS)
   eachFold(`SH §9: a round of the ${id}, played, and the next one`, async ({ page }) => {
     await page.goto(`./#/worlds/4/towns/hearthbake/stalls/${id}/play`)
     const submit = button(page, 'Submit')
+    // By its whole name: a place in a tag can be the next to stamp.
+    const next = page.getByRole('button', { name: 'Next', exact: true })
     await expect(submit).toBeDisabled({ timeout: 30_000 })
     await roomForAFinger(page, `${id}, a new round`)
     await button(page, 'Learn how').tap()
-    await expect(button(page, 'Next')).toBeVisible()
+    await expect(next).toBeVisible()
     await roomForAFinger(page, `${id}, its lesson`)
+    // The lesson's own step in the history comes a moment after it. A step back before that would leave the page.
+    await page.waitForFunction(() => (history.state as { mgIn?: number } | null)?.mgIn === 1)
     await page.goBack()
     await expect(submit).toBeVisible()
     await made(page)
     await expect(submit).toBeEnabled()
     await submit.tap()
-    await expect(button(page, 'Next')).toBeVisible({ timeout: 60_000 })
+    await expect(next).toBeVisible({ timeout: 60_000 })
     await roomForAFinger(page, `${id}, its result`)
     await button(page, 'Again').tap()
     await expect(submit).toBeDisabled()

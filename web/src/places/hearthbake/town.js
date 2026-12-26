@@ -1580,6 +1580,450 @@ export function buildTown(R) {
   out.keepers.produce = fr2.w(0.35, -1.2)
   out.serve.produce = fr2.w(-1.5, 1.35)
 
+  /* ---- Coins ---- */
+  zone()
+  const fo = spotFrame(15.36, -0.2, 0.32)
+  put(fo, (k) => {
+    const W = 5,
+      D = 4.1,
+      brass = { c: '#e8b64c', ink: '#6b4409' },
+      wall = { f: C.white, shut: '#4fb0a6', shutI: C.tealI }
+    k.box(0, 0, -D / 2, W + 0.14, 0.2, D + 0.14, { c: C.stone, ink: C.stoneL })
+    k.box(0, 0.16, -D / 2, W, 3.2, D, { c: '#fff1d2', ink: '#7a5a2c' })
+    k.box(0, 0.16, -D / 2, W + 0.06, 0.9, D + 0.06, { c: C.teal, ink: C.tealI })
+    const panels = (w, z) => {
+      for (let i = 0; i < 6; i++)
+        k.path(
+          rrect(w / 6 - 0.16, 0.56, 0.04, 1, -w / 2 + ((i + 0.5) * w) / 6, 0.62).map((p) => [
+            ...p,
+            z,
+          ]),
+          C.tealI,
+          0.45,
+          true,
+        )
+    }
+    panels(W, 0.036)
+    // a cornice with a row of brass studs, and the flat roof behind it
+    const studs = (w) => {
+      for (let i = 0; i < 12; i++)
+        k.slab(disc(0.1, 10, -w / 2 + ((i + 0.5) * w) / 12, 3.5), 0.17, 0.21, { ...brass, w: 0.5 })
+    }
+    k.box(0, 3.32, -D / 2, W + 0.32, 0.36, D + 0.32, { c: C.tealD, ink: C.tealI, tc: '#a9d8cf' })
+    k.box(0, 3.62, -D / 2 - 0.05, W - 0.1, 0.1, D - 0.2, { c: '#f3dcb4', ink: C.tealI, w: 0.5 })
+    studs(W)
+    // the window, and the prize machine that stands in it
+    k.push().move(0.92, 1.16, 0)
+    k.slab(arch(2.5, 1.86, 12, 0, -0.1), -0.02, 0.12, { c: C.woodL, ink: C.woodI })
+    k.face(arch(2.2, 1.62, 12), 0.125, '#8a4a3a')
+    k.slab(rrect(1.3, 1.24, 0.12, 3, 0, 0.62), 0.12, 0.17, { ...brass, w: 0.8 })
+    k.face(rrect(1.06, 0.7, 0.08, 2, 0, 0.82), 0.174, '#eaf8fc')
+    const balls = ['#e0564a', '#5b9bd5', '#fbc84a', '#6fbb63', '#b590e4', '#ff8fa8']
+    for (let i = 0; i < 11; i++)
+      k.face(
+        disc(
+          0.115,
+          10,
+          -0.4 + (i % 4) * 0.265 + (i > 3 && i < 8 ? 0.02 : 0),
+          0.61 + Math.floor(i / 4) * 0.21,
+        ),
+        0.178,
+        balls[i % balls.length],
+      )
+    k.face(rrect(0.42, 0.2, 0.05, 1, -0.2, 0.26), 0.176, '#4f3208')
+    k.slab(disc(0.13, 12, 0.36, 0.26), 0.17, 0.21, { c: '#c78f2a', ink: '#6b4409', w: 0.6 })
+    k.seg([0.36, 0.26, 0.22], [0.36, 0.44, 0.22], '#6b4409', 1.4)
+    k.face(
+      [
+        [-1.0, 0.5],
+        [-0.98, 0.8],
+        [-0.75, 1.3],
+        [-0.7, 1.1],
+      ],
+      0.18,
+      '#ffffff',
+    )
+    k.box(0, -0.2, 0.14, 2.7, 0.14, 0.34, { c: C.woodL, ink: C.woodI })
+    k.pop()
+    doorway(k, 'coins', -1.55, 1.2, 2.05, {
+      c: C.teal,
+      cI: C.tealI,
+      cs: C.tealD,
+      cl: '#7cc9c0',
+      trim: '#e8b64c',
+    })
+    awning(k, -1.55, 3.22, 1.8, 0.7, 0.3, ['#e8b64c', C.white], { n: 5, ink: '#6b4409' })
+    // a dime as tall as a door on the roof, and a penny leaning on it, both with two faces
+    const coin = (x, r, name, face, rim, ink) => {
+      k.push().move(x, 3.7 + r, 0)
+      k.slab(disc(r, 32), -0.13, 0.13, { c: rim, ink })
+      for (const m of [0, Math.PI]) {
+        k.push().ry(m)
+        k.face(disc(r * 0.84, 30), 0.135, face)
+        k.path(
+          disc(r * 0.84, 30).map((p) => [...p, 0.138]),
+          ink,
+          0.6,
+          true,
+        )
+        paint(k, 0, 0, 0.142, r * 1.5, r * 1.1, word(name, ink, 0.86))
+        k.pop()
+      }
+      k.pop()
+    }
+    k.push()
+      .move(-0.2, 0, -1.3)
+      .ry(Math.PI / 4 - 0.32)
+    for (const x of [-0.7, 0.7]) k.box(x, 3.66, -0.2, 0.14, 0.9, 0.14, { c: C.woodD, ink: C.woodI })
+    coin(0, 1.22, '10¢', '#e6edf3', '#b4c2cf', '#40505f')
+    k.move(1.62, 0, 0.42)
+    coin(0, 0.72, '1¢', '#e9a56e', '#c47840', '#6b3112')
+    k.pop()
+    side(k, W / 2, (k) => {
+      win(k, 2.1, 1.5, 0.95, 1.05, wall)
+      k.push().move(2.05, 0, 0.032)
+      panels(D, 0)
+      k.pop()
+    })
+    left(k, W / 2, (k) => {
+      win(k, -2.1, 1.5, 0.95, 1.05, wall)
+      k.push().move(-2.05, 0, 0.032)
+      panels(D, 0)
+      k.pop()
+    })
+    rear(k, D, (k) => {
+      panels(W, 0.036)
+      studs(W)
+      backDoor(k, 1.4, 1.05, 2.0, C.teal, C.tealI)
+      win(k, -1.1, 1.5, 1.3, 1.0, { ...wall, box: C.wood })
+      board(k, -1.1, 3.02, 0.03, 1.9, 0.6, 'Coins', {
+        t: '#8a5a12',
+        c: '#fff6dd',
+        rim: '#e8b64c',
+        ink: '#6b4409',
+      })
+    })
+    board(k, 0.95, 3.5, 0.2, 2.3, 0.72, 'Coins', {
+      t: '#8a5a12',
+      c: '#fff6dd',
+      rim: '#e8b64c',
+      ink: '#6b4409',
+    })
+    // stacks of pennies on the step for show: ten of them stand as high as one dime does on its side
+    k.push().move(2.72, 0, 0.42)
+    for (let i = 0; i < 7; i++)
+      k.cyl(0.02 * (i % 2), i * 0.07, 0, 0.24, 0.24, 0.065, 12, {
+        c: '#e09a63',
+        ink: '#6b3112',
+        w: 0.5,
+      })
+    k.pop()
+  })
+  solid(fo, -2.6, 2.6, -4.2, 0.12)
+  round(fo, 2.72, 0.42, 0.3)
+  vol(fo, -2.5, 2.5, -4.1, 0, 0, 3.7)
+  vol(fo, -1.6, 2.2, -2.4, -0.6, 3.7, 6)
+  stall('coins', 'Coins', fo, [-1.55, 0], [-1.55, 1.4], [-2.5, 2.5, -4.1, 0.1, 5.9], {
+    dw: 1.2,
+    dh: 2.05,
+  })
+  out.keepers.coins = fo.w(0.5, 1.15)
+  out.serve.coins = fo.w(1.0, 2.25)
+
+  /* ---- Price Tags ---- */
+  zone()
+  const ft = spotFrame(39.7, -1.8, 0.055)
+  put(ft, (k) => {
+    const W = 4,
+      D = 3.7,
+      plum = '#8d5aa6',
+      plumI = '#3f2350',
+      wall = '#e9ddf8',
+      frame = { f: C.white, shut: '#f2b53c', shutI: C.yellowI }
+    // a tag: a card with a pointed end, a hole and a bit of string
+    const tag = (w, h) => [
+      [-w / 2, 0],
+      [-w / 2 + h * 0.42, -h / 2],
+      [w / 2, -h / 2],
+      [w / 2, h / 2],
+      [-w / 2 + h * 0.42, h / 2],
+    ]
+    // one tied to something: it hangs from (x, y) by its string
+    const tied = (x, y, z, t, c, s = 1) => {
+      k.push().move(x, y, z)
+      k.seg([0, 0, 0.012], [0.02, -0.1 * s, 0.012], plumI, 0.6)
+      k.move(0.02, -0.1 * s - 0.2 * s, 0).rz(-Math.PI / 2)
+      k.slab(tag(0.44 * s, 0.26 * s), 0, 0.03, { c, ink: plumI, w: 0.6 })
+      k.pop()
+      if (t) paint(k, x + 0.02, y - 0.34 * s, z + 0.036, 0.25 * s, 0.17 * s, word(t, plumI, 0.9))
+    }
+    k.box(0, 0, -D / 2, W + 0.14, 0.2, D + 0.14, { c: C.stone, ink: C.stoneL })
+    k.box(0, 0.16, -D / 2, W, 2.7, D, { c: wall, ink: plumI })
+    k.box(0, 0.16, -D / 2, W + 0.06, 0.5, D + 0.06, { c: plum, ink: plumI })
+    // the upper floor leans out over the street on its beams
+    k.box(0, 2.86, -D / 2, W + 0.36, 0.2, D + 0.36, { c: C.woodL, ink: C.woodI })
+    k.box(0, 3.06, -D / 2, W + 0.24, 1.15, D + 0.24, { c: '#fff4e0', ink: plumI })
+    gable(k, W + 0.24, D + 0.24, 4.2, 1.75, {
+      c: plum,
+      over: 0.3,
+      wall: '#fff4e0',
+      ink: plumI,
+      ink2: plumI,
+      line: '#5d3672',
+      rows: 5,
+    })
+    k.box(1.1, 4.9, -2.5, 0.52, 1.3, 0.52, { c: C.brick, ink: C.brickI })
+    const beams = (w, z) => {
+      for (const x of [-w / 2 + 0.1, w / 2 - 0.1])
+        k.box(x, 3.06, z, 0.15, 1.12, 0.05, { c: C.woodD, ink: C.woodI, w: 0.6 })
+    }
+    beams(W + 0.24, 0.14)
+    // the shop's sign is a tag as wide as the shop
+    k.push().move(0.06, 3.86, 0.2).rz(0.05)
+    k.slab(tag(3.5, 1.02), 0, 0.12, { c: '#ffd45e', ink: C.yellowI })
+    k.face(disc(0.13, 14, -1.42, 0), 0.124, plumI)
+    k.path(
+      disc(0.2, 16, -1.42, 0).map((p) => [...p, 0.126]),
+      C.yellowI,
+      0.8,
+      true,
+    )
+    paint(k, 0.24, 0, 0.13, 2.5, 0.86, word('Price Tags', '#6b2f7a', 0.86))
+    k.pop()
+    k.seg([-1.35, 3.8, 0.33], [-1.62, 4.5, 0.2], C.woodI, 1.4)
+    k.seg([-1.35, 3.8, 0.33], [-1.18, 4.62, 0.2], C.woodI, 1.4)
+    win(k, 0, 4.78, 0.55, 0.55, { f: C.white, bars: 0, sill: 0 })
+    // the window, and what is for sale in it, each thing with its tag
+    k.push().move(0.8, 0.92, 0)
+    k.slab(rrect(2.02, 1.5, 0.08, 2, 0, 0.7), -0.02, 0.1, { c: C.white, ink: plumI })
+    k.face(rrect(1.8, 1.28, 0.04, 2, 0, 0.7), 0.104, '#5d4378')
+    k.face(rrect(1.8, 0.1, 0.02, 1, 0, 0.5), 0.107, '#c98a4c')
+    k.face(disc(0.2, 14, -0.52, 0.28), 0.112, '#5b9bd5')
+    k.face(rrect(0.14, 0.14, 0.02, 1, -0.52, 0.5), 0.111, '#a8d0f0')
+    k.face(disc(0.17, 14, 0.06, 0.24), 0.112, '#e0564a')
+    k.face(rrect(0.36, 0.06, 0.03, 1, 0.06, 0.12), 0.113, '#ffd45e')
+    k.face(rrect(0.3, 0.32, 0.05, 1, 0.56, 0.24), 0.112, '#6fbb63')
+    k.face(
+      [
+        [-0.72, 0.86],
+        [-0.36, 0.86],
+        [-0.44, 1.14],
+        [-0.64, 1.14],
+      ],
+      0.112,
+      '#ffb347',
+    )
+    k.face(rrect(0.05, 0.3, 0.01, 1, -0.54, 0.71), 0.111, C.white)
+    k.face(rrect(0.5, 0.14, 0.05, 1, 0.12, 0.62), 0.112, '#4fb0a6')
+    k.face(rrect(0.3, 0.22, 0.05, 1, 0.12, 0.76), 0.113, '#4fb0a6')
+    k.face(disc(0.2, 12, 0.62, 0.78), 0.112, '#ff8fa8')
+    k.box(0, -0.18, 0.14, 2.2, 0.12, 0.3, { c: C.woodL, ink: C.woodI })
+    k.pop()
+    tied(0.44, 1.36, 0.13, '', C.white, 0.62)
+    tied(1.02, 1.28, 0.13, '', C.white, 0.62)
+    tied(1.52, 1.86, 0.13, '', C.white, 0.62)
+    doorway(k, 'tags', -1.18, 1.12, 2.0, {
+      c: '#f2b53c',
+      cI: C.yellowI,
+      cs: '#c98a1c',
+      cl: '#ffd77e',
+      trim: C.white,
+    })
+    // a string of little tags all along under the beams
+    const bunting = (w, z, n) => {
+      for (let i = 0; i < n; i++)
+        tied(
+          -w / 2 + ((i + 0.5) * w) / n,
+          2.86,
+          z,
+          '',
+          ['#ff8fa8', '#ffd45e', '#8fd0c4', '#ffffff', '#9fc5ee'][i % 5],
+          0.8,
+        )
+    }
+    bunting(W, 0.1, 11)
+    side(k, W / 2, (k) => {
+      win(k, 1.9, 1.05, 0.95, 1.05, frame)
+      k.push().move(0, 0, 0.12)
+      win(k, 1.9, 3.3, 0.9, 0.62, { f: C.white, sill: 0 })
+      k.pop()
+    })
+    apart(() => {
+      left(k, W / 2, (k) => {
+        win(k, -1.9, 1.05, 0.95, 1.05, frame)
+        k.push().move(0, 0, 0.12)
+        win(k, -1.9, 3.3, 0.9, 0.62, { f: C.white, sill: 0 })
+        k.pop()
+      })
+      rear(k, D, (k) => {
+        backDoor(k, 1.0, 1.0, 1.95, plum, plumI)
+        win(k, -0.9, 1.05, 1.2, 0.95, { ...frame, box: C.wood })
+        bunting(W, 0.1, 11)
+        k.push().move(0.06, 3.7, 0.16)
+        k.slab(tag(2.7, 0.82), 0, 0.1, { c: '#ffd45e', ink: C.yellowI })
+        k.face(disc(0.1, 12, -1.1, 0), 0.104, plumI)
+        paint(k, 0.18, 0, 0.11, 1.9, 0.66, word('Price Tags', '#6b2f7a', 0.86))
+        k.pop()
+      })
+    })
+    // a chest of drawers out on the step, with a hat on it, and both for sale
+    k.push().move(1.44, 0, 0.52)
+    k.box(0, 0.02, 0, 0.84, 0.86, 0.5, { c: '#c98a4c', ink: C.woodI })
+    for (const y of [0.14, 0.42, 0.64]) {
+      k.face(rrect(0.68, 0.18, 0.02, 1, 0, y + 0.06), 0.254, '#e3ae72')
+      k.face(disc(0.035, 8, 0, y + 0.06), 0.258, C.yellowI)
+    }
+    k.cyl(-0.2, 0.88, 0, 0.26, 0.26, 0.05, 14, { c: '#4a5d8a', ink: '#1a2440', w: 0.7 })
+    k.cyl(-0.2, 0.93, 0, 0.16, 0.14, 0.2, 12, { c: '#4a5d8a', ink: '#1a2440', w: 0.7 })
+    k.pop()
+    tied(1.7, 0.86, 0.79, '$', C.white, 1)
+  })
+  solid(ft, -2.12, 2.12, -3.9, 0.14)
+  solid(ft, 0.98, 1.9, 0.14, 0.82)
+  vol(ft, -2, 2, -3.7, 0, 0, 2.9)
+  vol(ft, -2.12, 2.12, -3.85, 0.15, 2.9, 5.1)
+  stall('tags', 'Price Tags', ft, [-1.18, 0], [-1.18, 1.4], [-2, 2, -3.7, 0.14, 5.6], {
+    dw: 1.12,
+    dh: 2.0,
+  })
+  out.keepers.tags = ft.w(0.42, 1.0)
+  out.serve.tags = ft.w(1.0, 2.25)
+
+  /* ---- Bulk Bins ---- */
+  zone()
+  const fk = spotFrame(-27.05, -2.9, 0.588)
+  put(fk, (k) => {
+    const W = 3.4,
+      D = 4.4,
+      steel = { c: '#c3d0dc', ink: '#40505f' },
+      honey = '#ffd58a',
+      honeyI = '#7a4a1c',
+      frame = { f: C.white }
+    k.box(0, 0, -D / 2, 5.3, 0.2, D + 0.14, { c: C.stone, ink: C.stoneL })
+    k.push().move(-0.95, 0, 0)
+    k.box(0, 0.16, -D / 2, W, 2.75, D, { c: honey, ink: honeyI })
+    k.box(0, 0.16, -D / 2, W + 0.06, 0.34, D + 0.06, { c: C.brick, ink: C.brickI })
+    const planks = (w, z, h = 2.9) => {
+      for (let i = 1; i < Math.round(w / 0.36); i++) {
+        const x = -w / 2 + (i * w) / Math.round(w / 0.36)
+        k.seg([x, 0.5, z], [x, h, z], '#d9a55a', 0.6)
+      }
+    }
+    planks(W, 0.004)
+    gable(k, W, D, 2.9, 1.9, {
+      c: C.brick,
+      over: 0.32,
+      wall: honey,
+      ink: C.brickI,
+      ink2: honeyI,
+      line: '#8f3626',
+      rows: 5,
+    })
+    // the loft: a hoist for the sacks
+    k.slab(rrect(0.86, 0.9, 0.04, 1, 0, 3.72), -0.02, 0.07, { c: C.white, ink: honeyI })
+    k.face(rrect(0.68, 0.74, 0.03, 1, 0, 3.72), 0.074, '#8a4a2a')
+    k.seg([-0.32, 3.38, 0.08], [0.32, 4.06, 0.08], C.white, 1.6)
+    k.seg([0.32, 3.38, 0.08], [-0.32, 4.06, 0.08], C.white, 1.6)
+    k.rod([0, 4.52, -0.2], [0, 4.52, 0.62], 0.07, 6, { c: C.woodD, ink: C.woodI })
+    k.seg([0, 4.5, 0.52], [0, 4.2, 0.52], C.woodI, 1.1)
+    sack(k, 0, 3.78, 0.52, 0.72)
+    doorway(k, 'bulk', -0.8, 1.2, 2.05, {
+      c: C.brick,
+      cI: C.brickI,
+      cs: '#8f3626',
+      cl: '#e58d72',
+      trim: C.white,
+    })
+    // the window: four bins, each with something else in it
+    k.push().move(0.78, 1.0, 0)
+    k.slab(rrect(1.56, 1.36, 0.07, 2, 0, 0.6), -0.02, 0.1, { c: C.white, ink: honeyI })
+    k.face(rrect(1.36, 1.16, 0.04, 2, 0, 0.6), 0.104, '#7a4a30')
+    ;['#edc77e', '#8a5a3a', '#e8893c', '#7fb069'].forEach((c, i) => {
+      const [x, y] = [-0.34 + (i % 2) * 0.68, i < 2 ? 0.64 : 0.08]
+      k.face(rrect(0.6, 0.5, 0.04, 1, x, y + 0.25), 0.107, '#eaf8fc')
+      k.face(rrect(0.6, i % 3 ? 0.26 : 0.36, 0.04, 1, x, y + (i % 3 ? 0.13 : 0.18)), 0.11, c)
+    })
+    k.box(0, -0.18, 0.14, 1.76, 0.12, 0.3, { c: C.woodL, ink: C.woodI })
+    k.pop()
+    board(k, 0, 2.84, 0.1, 2.9, 0.72, 'Bulk Bins', {
+      t: '#7a2f1c',
+      c: '#fff6dd',
+      rim: C.brick,
+      ink: C.brickI,
+    })
+    apart(() => {
+      left(k, W / 2, (k) => {
+        win(k, -2.2, 1.1, 1.0, 0.95, { ...frame, box: C.wood })
+        k.push().move(-D / 2, 0, 0)
+        planks(D, 0.004, 1.0)
+        k.pop()
+      })
+      rear(k, D, (k) => {
+        planks(W, 0.004)
+        backDoor(k, 0.8, 1.05, 2.0, C.brick, C.brickI)
+        win(k, -0.8, 1.1, 0.95, 0.9, { ...frame, box: C.wood })
+        board(k, 0, 2.9, 0.1, 2.5, 0.64, 'Bulk Bins', {
+          t: '#7a2f1c',
+          c: '#fff6dd',
+          rim: C.brick,
+          ink: C.brickI,
+        })
+      })
+    })
+    k.pop()
+    // the oats stand beside it in a steel bin, marked up its side the way the trough inside is marked
+    for (const [z, r, h] of [
+      [-1.15, 0.82, 4.5],
+      [-3.1, 0.8, 3.7],
+    ]) {
+      k.cyl(1.86, 0.2, z, r, r, h, 20, steel)
+      for (let y = 0.95; y < h; y += 0.72)
+        k.cyl(1.86, y, z, r + 0.025, r + 0.025, 0.06, 20, { c: '#dbe5ee', ink: '#6a7a8a', w: 0.4 })
+      k.cyl(1.86, h + 0.2, z, r + 0.1, 0.1, 0.72, 20, { c: '#8fa0b2', ink: '#40505f' })
+      k.ball(1.86, h + 0.98, z, 0.1, { c: C.yellow, ink: C.yellowI, n: 8, m: 5 })
+    }
+    k.push().move(1.86, 0, -0.32)
+    k.slab(rrect(0.4, 3.3, 0.04, 1, 0, 2.75), 0, 0.05, { c: C.white, ink: '#40505f', w: 0.8 })
+    k.face(rrect(0.24, 2.1, 0.03, 1, 0, 2.2), 0.054, '#edc77e')
+    for (let i = 0; i <= 12; i++)
+      k.seg(
+        [-0.17, 1.2 + i * 0.26, 0.058],
+        [i % 4 ? -0.05 : 0.08, 1.2 + i * 0.26, 0.058],
+        '#5a2f14',
+        i % 4 ? 0.7 : 1.3,
+      )
+    // its spout, over a barrow
+    k.push().move(0, 0.86, 0.1).rx(0.7)
+    k.box(0, -0.1, 0.1, 0.34, 0.5, 0.3, { c: '#8fa0b2', ink: '#40505f' })
+    k.pop()
+    k.box(0, 0.2, 0.62, 0.9, 0.36, 0.62, { c: C.wood, ink: C.woodI })
+    k.face(rrect(0.7, 0.16, 0.03, 1, 0, 0.38), 0.94, C.woodL)
+    k.lathe(
+      0,
+      0.5,
+      0.62,
+      [
+        [0.3, 0],
+        [0.22, 0.12],
+        [0.02, 0.2],
+      ],
+      12,
+      { c: '#edc77e', ink: '#a8782f' },
+    )
+    k.pop()
+  })
+  solid(fk, -2.75, 2.75, -4.5, 0.12)
+  solid(fk, 1.36, 2.36, 0.12, 0.72)
+  vol(fk, -2.65, 0.95, -4.4, 0, 0, 2.9)
+  vol(fk, -2.2, 0.5, -4.6, 0.2, 2.9, 4.4)
+  vol(fk, 1.1, 2.62, -3.9, -0.3, 0, 4.4)
+  stall('bulk', 'Bulk Bins', fk, [-1.75, 0], [-1.75, 1.4], [-2.65, 2.65, -4.4, 0.14, 5.2], {
+    dw: 1.2,
+    dh: 2.05,
+  })
+  out.keepers.bulk = fk.w(0.35, 1.0)
+  out.serve.bulk = fk.w(0.6, 2.15)
+
   /* ---- clock tower ---- */
   zone()
   const fc = spotFrame(-15.5, -12.8, 0.04)
@@ -1645,16 +2089,12 @@ export function buildTown(R) {
 
   /* ---- cottages, not stalls ---- */
   zone()
-  const LILAC = ['#f6c3c9', '#7a2c44', '#7f8fc9', '#2c3668'],
-    PEACH = ['#ffd9a8', '#7a4a1c', '#5b9fc9', '#1f4a6b'],
+  const PEACH = ['#ffd9a8', '#7a4a1c', '#5b9fc9', '#1f4a6b'],
     BLUE = ['#bfe0f2', '#2f5f80', '#e07a52', C.brickI],
-    LEMON = ['#ffe9b8', '#7a5a2c', '#8bbf6a', C.leafI],
     TEAL = ['#fff1d2', C.stoneL, '#4fb0a6', C.tealI],
     ROSE = ['#ffd9a8', '#7a4a1c', '#d0644a', C.brickI]
-  cottage(-26.8, -4.7, 1.42, ...LILAC)
   cottage(-18.7, 18.2, 1.3, ...PEACH)
   cottage(7, -26, 0.12, ...TEAL)
-  cottage(39.5, -2.1, -0.08, ...LEMON)
   cottage(38.5, 14.5, 0.2, ...BLUE)
   cottage(2.1, 31.2, 0.34, ...ROSE)
 
@@ -2133,7 +2573,6 @@ export function buildTown(R) {
     bed(x, z, 1.5, 2.6, ff.a, 3, 5, 'lavender')
   }
   tree(K, -23.9, 10.5, 1.1)
-  tree(K, -23.3, -1.1, 1.15)
   bush(K, ...ff.w(3.7, -0.4), 0.9, '#ff8fa8')
   bush(K, -12.2, 6.6, 0.85, '#ffffff')
   tree(K, -9.6, 10.9, 1.0, { fruit: '#e0453a' })
@@ -2246,8 +2685,6 @@ export function buildTown(R) {
     })
     out.solids.push({ x: f.x, z: f.z, r: 0.3 })
   }
-  bench(36.9, 0.1, 0.05)
-  tree(K, 35.9, -6.3, 1.1)
   tree(K, 43.2, 7.8, 1.1)
   tree(K, 34.6, 16.1, 1.0, { fruit: '#e0453a' })
   bush(K, 34.1, -1.9, 0.85, '#ffd45e')
@@ -2269,11 +2706,6 @@ export function buildTown(R) {
   tree(K, -1.6, -30.2, 1.15)
   pine(K, -4.4, -33.3, 1.2)
   tree(K, -32.4, -8.1, 1.0)
-  bush(K, -23.9, -2.9, 0.8, '#ff8fa8')
-  fenceRun([
-    [-23.7, -8.1],
-    [-24.2, -1.9],
-  ])
   bed(-22.6, 21.3, 1.4, 2, 1.3, 3, 3, 'cabbage')
   fenceRun([
     [-16.6, 15.6],
@@ -2620,7 +3052,7 @@ export function buildTown(R) {
     /** Where anyone new to the town starts, and where those off the boat go. */
     start: [2.7, 3.4],
     /** The keepers who stand out in front of their shops, in the way. */
-    standing: ['pizza', 'fabric'],
+    standing: ['pizza', 'fabric', 'coins', 'tags', 'bulk'],
     grid: { x0: -32.5, z0: -27.5, nx: 330, nz: 256 },
   })
   out.inside = (x, z) => inside(SQ, x, z)

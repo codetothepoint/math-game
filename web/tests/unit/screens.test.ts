@@ -95,7 +95,7 @@ describe('screens', () => {
     const page = show('#/worlds/4/towns/hearthbake')
     expect(page.querySelectorAll('.cards li')).toHaveLength(8)
     expect(text(page)).toContain('BakeryWhy equivalent fractions workOpen on arrival · Built')
-    expect(text(page)).toContain('Not built yet')
+    expect(text(show('#/worlds/4/towns/fairgrounds'))).toContain('Not built yet')
     expect(text(show('#/worlds/4/towns/hearthbake', ctx([])))).toContain(
       'BakeryWhy equivalent fractions workOpen on arrival · Not built yet',
     )

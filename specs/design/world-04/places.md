@@ -40,19 +40,21 @@ How it grew: a farm road from the south-west met the river at its one good cross
 | Fabric Shop | building (-18, 3.6), door (-15.8, 2.3) | West of the square, with cloths drying on a line and a cutting table |
 | Produce Scale | stand (-8.8, 18.3), counter side (-7.4, 18.5) | On the farm road, with Emmy's garden behind |
 | Juice Stand | stand (13.5, 17.8), counter side (12.3, 17.3) | On the riverside lane |
+| Coin Counter | building (14.7, -2.1), door (13.9, 0.3) | On the open green inside the bend of the lane from the bridge up to the Bakery. A dime as tall as a door on its roof |
+| Price Tags | building (39.6, -3.6), door (38.5, -1.7) | Across the bridge, on the inner side of the river road's bend. Its sign is a tag as wide as the shop |
+| Bulk Bins | building (-28.2, -4.7), door (-28.5, -1.9) | Behind the Fabric Shop, facing it, with its back to the pasture lane. Two steel bins of oats beside it, one marked up its side |
 | The green | south of the square, to the riverside lane | A flower bed edged with stones, and a playground: a patch of sand with a seesaw and swings |
 | Garden shed | (11.5, 25) | Beside the vegetable beds; its rain pipe fills a barrel |
 | River | runs north to south, its west bank about x = 26 at the bridge and x = 20 up by the watermill, about 4.6 wide | A steamer, a landing stage, reeds, a ducks' house on the bank |
 | Bridge | crosses at z = 3.9 | Rises 0.36 over about 4 units at each end |
 | The quay | (23, 21), at the landing stage | Crates and barrels; a lane leads to it |
-| Cottages | six, on the lanes around the edge | Not stalls |
+| Cottages | four, on the lanes around the edge | Not stalls |
 | Watermill | on the river's west bank behind the Bakery, about (17, -23) | Set along the river, its wall at the water's edge, so that the whole wheel hangs over the river, clear of the bank. Its lane ends at (12, -21), in a yard |
 | Windmill | beyond the mill lane, to the north | |
 
 **Roads out** (TS-26): the farm road south-west, the pasture lane west, the mill lane north, and the river road east over the bridge.
 **The paths** are drawn as one shape with the square: curved, with round ends and rounded corners where they meet.
 **The outskirts** (TS-46): wheat and vegetable fields, orchards, hedged pasture with sheep, a pond, woods, barns and low hills, out to about 80 units.
-**The other stalls** (Bulk Bins, Coin Counter, Price Tags) have no building yet. Each gets one when it is designed, at its place in §3; until then the town doesn't show them.
 **A new game** puts AST-3R in the square at about (2.7, 3.4), facing the ramp and the Bakery.
 
 ### 2.1 Where the town games stand
@@ -78,19 +80,11 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 | 16 | Sliding picture | (-6.2, -4.2) | The tiled wall on the square, on both its faces |
 
 ## 3. Octus Valley as a cube (planned, not built)
-**(proposal)** Octus Valley's shape (TS-50) is a cube, flattened: eight stalls for its eight corners, twelve lanes for its twelve edges, no two lanes crossing. Hold a lamp over a wire cube and its shadow is a square inside a square; that shadow is the town. None of the five stalls standing today moves.
+**(proposal)** Octus Valley's shape (TS-50) is a cube, flattened: eight stalls for its eight corners, twelve lanes for its twelve edges, no two lanes crossing. Hold a lamp over a wire cube and its shadow is a square inside a square; that shadow is the town. All eight stalls stand at their corners already.
 
 - **The inner square:** Bakery, Coin Counter, Juice Stand, Fabric Shop, in that order around the square.
 - **The outer square:** Pizza Counter, Price Tags, Produce Scale, Bulk Bins, in that order around the town.
 - **The four lanes between them:** Bakery to Pizza Counter, Coin Counter to Price Tags, Juice Stand to Produce Scale, Fabric Shop to Bulk Bins.
-
-**The three stalls to come.** Each stands clear of the lanes and of every town game, with its door side in plain sight from the usual view (TS-52) and level ground in front, with room for a building of the size given **(proposal)**.
-
-| Stall | Building | Up to | Door side | What makes way |
-|-------|----------|-------|-----------|----------------|
-| Coin Counter | (14.7, -2.2) | 5.4 by 4.8 | (15.9, 1.4) | Nothing: it is the open green inside the bend of the lane from the bridge up to the Bakery |
-| Price Tags | (39.6, -3.7) | 4.2 by 3.8 | (39.8, -0.1) | The green-roofed cottage across the bridge, the bench at (36.9, 0.1) and the tree at (35.9, -6.3) |
-| Bulk Bins | (-28.4, -4.9) | 5.4 by 4.8 | (-26.4, -1.9) | The pink cottage, its fence, the bush at (-23.9, -2.9) and the tree at (-23.3, -1.1), which hides the door from one side |
 
 **The lanes.** Points a lane passes through between its two stalls, as (x, z), and its length from the spot in front of one to the spot in front of the other. Six are there today, two are partly there and four are new. It is a first sketch: a lane starts at its stall's door or behind the building, and bends round what already stands, or a tree, a garden bed or a barn makes way for it, as long as no two lanes cross.
 
@@ -101,11 +95,11 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 | Coin Counter, Juice Stand | (17.4, 4.4), (18.5, 8.8), (16.4, 13.2) | 19 |
 | Juice Stand, Fabric Shop | (9.6, 14.2), (8.4, 10.4), (7.4, 7.6), (-2, 7), (-9, 4.2) | 34 |
 | Fabric Shop, Bakery | (-9.6, 0.5), (-3.3, -2.6), (2.6, -1.6), (4.6, 1.2), then up the ramp: (6.4, -0.4), (6.5, -6), (8, -8.6) | 38 |
-| Coin Counter, Price Tags | (18.2, 3), then over the bridge: (23, 3.9), (28.6, 3.9), (34.6, 3) | 25 |
+| Coin Counter, Price Tags | (18.2, 3), then over the bridge: (23, 3.9), (28.6, 3.9), (34.6, 3) | 26 |
 | Juice Stand, Produce Scale | (8.3, 17.1), (4, 16.1), (0, 16.2), (-3.4, 17.4) | 18 |
-| Fabric Shop, Bulk Bins | along the pasture lane: (-12.4, 0.8), (-11.9, -3.6), (-17.4, -8.2), then down off the Rise: (-20.8, -7), (-22, -3.6) | 27 |
-| Pizza Counter, Bulk Bins | (-11.2, -16.7), (-18.2, -17.2), (-24.2, -13.3), (-23.6, -7.4), (-23.8, -3.6), beside the lane from the Fabric Shop for the last few steps | 34 |
-| Produce Scale, Bulk Bins | (-6.2, 22.4), (-13, 22.6), (-22, 19.6), (-28, 11.4), (-28, 3) | 44 |
+| Fabric Shop, Bulk Bins | along the pasture lane: (-12.4, 0.8), (-11.9, -3.6), (-17.4, -8.2), then down off the Rise: (-20.8, -7), (-22, -3.6) | 28 |
+| Pizza Counter, Bulk Bins | (-11.2, -16.7), (-18.2, -17.2), (-24.2, -13.3), (-23.6, -7.4), (-23.8, -2.6), beside the lane from the Fabric Shop for the last few steps | 35 |
+| Produce Scale, Bulk Bins | (-6.2, 22.4), (-13, 22.6), (-22, 19.6), (-28, 11.4), (-28, 3) | 43 |
 | Pizza Counter, Price Tags | round the back of the Pizza Counter, between the Bakery and the mill, and over the river: (-3.9, -19.5), (1.3, -19), (6.5, -20.4), (10, -19.6), (13.2, -17.2), (17.6, -17.4), (23.4, -16.7), (29.3, -12.7), (34.2, -6.8), (34.9, -2.4), (36.6, 0.2) | 62 |
 | Price Tags, Produce Scale | over the river by the steamer's landing and round behind the garden shed: (42, 4.9), (39.4, 16.6), (33.3, 23.9), (26, 25.2), (19, 27.4), (12, 29.6), (4, 29.4), (-3, 25), (-4.6, 21.4) | 73 |
 

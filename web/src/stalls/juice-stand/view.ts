@@ -481,9 +481,9 @@ function make(shop: Shop): ShopGame<Order> {
     poured = 0
     squash = 1
     shop.play('splash')
+    draw()
     shop.changed()
     shop.say(order?.way === 'out' ? NAME.noneOut : NAME.none)
-    draw()
   }
   const inside = (r: Rect, q: Point): boolean =>
     q.x > r.x && q.x < r.x + r.w && q.y > r.y && q.y < r.y + r.h

@@ -17,7 +17,7 @@ describe('Octus Valley’s people', () => {
     const drawn = [
       ...read('../../src/places/hearthbake/people.js').matchAll(/^ {6}name: '(.+)',$/gm),
     ].map((m) => m[1])
-    expect(planned).toHaveLength(10)
+    expect(planned).toHaveLength(13)
     expect([...drawn].sort()).toEqual([...planned].sort())
   })
 })

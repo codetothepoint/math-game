@@ -15,8 +15,11 @@ const YAW = Math.PI / 4,
     fabric: 'fabric-shop',
     juice: 'juice-stand',
     produce: 'produce-scale',
+    coins: 'coin-counter',
+    tags: 'price-tags',
+    bulk: 'bulk-bins',
   },
-  counters = ['juice', 'produce', 'pizza', 'fabric']
+  counters = Object.keys(stallOf).filter((id) => id !== 'bakery')
 
 /** Ada takes bread round to the other stalls. */
 function breadRound(w, { town, call, through, doorFree, free, pick, room }) {
@@ -64,7 +67,7 @@ export const makeHearthbake = makeTown({
   games: setOut,
   cast: People.CAST,
   rooms: ROOMS,
-  visits: { doors: ['bakery', 'pizza', 'fabric'], counters },
+  visits: { doors: ['bakery', 'pizza', 'fabric', 'coins', 'tags', 'bulk'], counters },
   plans: { ada: breadRound },
   onWay: (w) => w.x > BRIDGE.x0 - 1 && w.x < BRIDGE.x1 + 1 && Math.abs(w.z - BRIDGE.z) < 2,
   people(person, { keepers: K, stalls }) {
@@ -73,6 +76,9 @@ export const makeHearthbake = makeTown({
     person('fabric', ...K.fabric, { face: at('fabric') - 0.2 })
     person('juice', K.juice[0], K.juice[1], { y: K.juice[2], face: YAW - 0.5 })
     person('produce', ...K.produce, { face: at('produce') - 0.2 })
+    person('coins', ...K.coins, { face: at('coins') + 0.3 })
+    person('tags', ...K.tags, { face: at('tags') + 0.2 })
+    person('bulk', ...K.bulk, { face: at('bulk') - 0.2 })
     person('ada', ...K.ada, { face: 0.45, v: 1.6, rest: 7, plan: 'ada' })
     person('walker1', 6.5, -9.8, { plan: 'stroll', v: 1.4, push: 'cart' })
     person('walker2', -3.6, 11.7, { plan: 'stroll', rest: 2, v: 1.25, push: 'pram' })
