@@ -1,5 +1,5 @@
-// What the town games keep (specs/town-games.md TG-30, TG-31): on the device under `mg-towns`, apart from the saved game, so it is
-// the same in a saved game and in Explore, and a new game doesn't clear it. Each game's state is text that only it reads.
+// What the town games keep (specs/town-games.md TG-30, TG-31): on the device under `mg-towns`, apart from the saved game, so a new
+// game doesn't clear it. Explore has a store of its own that is never written down. Each game's state is text only it reads.
 
 export const TOWNS_KEY = 'mg-towns'
 export const TOWNS_BACKUP_KEY = 'mg-towns-backup'
@@ -39,8 +39,8 @@ function readTowns(text: string): { games: Towns; aside: Towns } | null {
   }
 }
 
+/** With no storage (Explore, or a device that refuses it) the games hold only as long as the store does. */
 export function createTownStore(storage: Storage | null): TownStore {
-  // Where storage is refused, the games hold until the app is closed.
   const memory = new Map<string, string>()
   const get = (key: string): string | null => {
     try {

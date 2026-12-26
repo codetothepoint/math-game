@@ -381,7 +381,7 @@ async function finger(page: Page, name: string | RegExp): Promise<void> {
   await still(page)
   await page.touchscreen.tap(...(await middle(button(page, name))))
 }
-/** What the town games keep, whoever is playing (TG-31). */
+/** What the town games keep on the device (TG-31). */
 const kept = (page: Page, game: string): Promise<string | null> =>
   page.evaluate((id) => {
     const all = JSON.parse(localStorage.getItem('mg-towns') ?? 'null') as {
@@ -437,21 +437,19 @@ eachFold(
   },
 )
 
-test('TG-31: Explore finds a town game as it was left, and leaves the saved game alone', async ({
+test('GF-06, TG-31: in Explore a town game starts fresh, lasts while Explore does, and keeps nothing', async ({
   page,
 }) => {
   test.setTimeout(240_000)
   await withSave(page, BAKERY)
-  await page.addInitScript(() => {
-    localStorage.setItem(
-      'mg-towns',
-      JSON.stringify({
-        v: 1,
-        games: { hearthbake: { 'cake-tower': '{"v":1,"on":[2,0,0],"from":0}' } },
-        aside: {},
-      }),
-    )
+  const mine = JSON.stringify({
+    v: 1,
+    games: { hearthbake: { 'cake-tower': '{"v":1,"on":[1,0,0],"from":0}' } },
+    aside: {},
   })
+  await page.addInitScript((text) => {
+    localStorage.setItem('mg-towns', text)
+  }, mine)
   await page.goto('./')
   await button(page, 'Explore').tap()
   await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 30_000 })
@@ -460,12 +458,21 @@ test('TG-31: Explore finds a town game as it was left, and leaves the saved game
   await hurryUntil(page, chevron(page, 'Back to the star chart'))
   await press(button(page, new RegExp(`^${TOWN}`)))
   await button(page, 'Ride there').tap()
-  await hurryUntil(page, chevron(page, 'Back to the map'))
+  const toMap = chevron(page, 'Back to the map')
+  await hurryUntil(page, toMap)
   await still(page)
   await press(button(page, 'Cake tower'))
-  await expect(button(page, 'Right stand: smallest, from the top down')).toBeVisible({
-    timeout: 60_000,
-  })
+  await expect(chevron(page, 'Back to town')).toBeVisible({ timeout: 60_000 })
+  await finger(page, 'Left stand: smallest, second smallest, middle, from the top down')
+  await finger(page, 'Right stand: empty')
+  const moved = button(page, 'Right stand: smallest, from the top down')
+  await expect(moved).toBeVisible()
+  await page.goBack()
+  await expect(toMap).toBeVisible({ timeout: 60_000 })
+  await still(page)
+  await press(button(page, 'Cake tower'))
+  await expect(moved).toBeVisible({ timeout: 60_000 })
+  expect(await page.evaluate(() => localStorage.getItem('mg-towns'))).toBe(mine)
   expect(await saved(page)).toMatchObject({ where: BAKERY })
   noErrors(page)
 })

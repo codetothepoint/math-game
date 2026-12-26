@@ -25,7 +25,7 @@ import {
   type Session,
   type Stand,
 } from './save.ts'
-import type { TownStore } from './town-store.ts'
+import { createTownStore, type TownStore } from './town-store.ts'
 import { createTrail } from './trail.ts'
 
 /** The one world and town built so far. */
@@ -38,7 +38,7 @@ const BROWN = '#3a2118'
 
 export interface GameEnv {
   readonly store: SaveStore
-  /** What the towns' own games keep, whoever is playing (TG-31). */
+  /** What the towns' own games keep for whoever plays New or Resume (TG-31). */
   readonly towns: TownStore
   readonly sound: Sound
   readonly registry: readonly BuiltStall[]
@@ -71,7 +71,7 @@ ${WHEEL}
 <div id="sorry" class="over" role="alertdialog" aria-modal="true" aria-labelledby="sorry-title" hidden><div><h2 id="sorry-title">This part didn't load</h2><p>Check the connection, then try again.</p><button class="big" id="again" type="button">Try again</button><button class="big keep" id="out" type="button">Back to the menu</button></div></div>`
 
 export function mountGame(root: HTMLElement, env: GameEnv): () => void {
-  const { store, towns, sound, registry, data } = env
+  const { store, sound, registry, data } = env
   const host = document.createElement('div')
   host.className = 'game'
   root.append(host)
@@ -121,6 +121,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   let valley: RiverValley | null = null
   let town: Hearthbake | null = null
   let session: Session | null = null
+  let towns = env.towns
 
   const layers = $('layers')
   /** Clears the last place away and gives the next one its own box. */
@@ -749,6 +750,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     for (const id of ['title', 'menu', 'layers']) $(id).inert = on
   }
   function startNew(): void {
+    towns = env.towns
     // Saved as it starts, already in the square: closing the game on the way there loses nothing.
     session = createSession('game', newSave(), store)
     store.save(session.save)
@@ -794,6 +796,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   function resume(): void {
     const save = store.load()
     if (!save) return
+    towns = env.towns
     session = createSession('game', save, store)
     move(() => enter(save))
   }
@@ -805,6 +808,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     play('press')
     const save = exploreSave()
     session = createSession('explore', save, store)
+    towns = createTownStore(null) // its own, and gone with it (GF-06)
     move(() => enter(save))
   })
   scope.addEventListener('storage', () => {
