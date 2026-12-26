@@ -47,7 +47,7 @@ The owner (Dec 19, 2026): "the mechanics of Navigating between the towns of a wo
 - TS-24: The player chooses a town on the world map and **rides** there by some mode of transportation (a train, a boat, a wagon: whatever fits). A ride goes from wherever AST-3R is on the map: from the spaceport to a town, or from one town to another.
 
 ### 3.3 Town: walking
-- TS-25: Inside a town the player **walks** between its stalls (AST-3R rolls, on wheels). Tapping a place sends AST-3R there by itself; tapping a stall sends it to the stall's door and in **(proposal)**. The way back to the world map is the chevron (GF-21).
+- TS-25: Inside a town the player **walks** between its stalls (AST-3R rolls, on wheels). Tapping a place sends AST-3R there by itself; tapping a stall sends it to the stall's door and in **(proposal)**. What is tapped while AST-3R is still coming out of a stall is where it goes once it is out. The way back to the world map is the chevron (GF-21).
 - TS-26: The roads to other towns are on the town's **outskirts**.
 
 TS-43 is the owner's rule for every place in the game. TS-44 to TS-46 are what he asked for after walking the first sample of Octus Valley; that they hold for every other town, and wherever else people move about, is a **(proposal)**.
