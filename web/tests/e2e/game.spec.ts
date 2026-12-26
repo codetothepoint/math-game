@@ -523,8 +523,14 @@ test('TG-14, TG-15, TG-30: tiny touches go off where they stand, by touch and by
   await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
   await still(page)
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 }
+  // Nothing says what they do: they just happen (TG-27). Turning the view sends the town’s own hint away, and then there is time
+  // enough for a line to come.
+  await page.keyboard.press('Shift+ArrowRight')
+  await page.waitForTimeout(1500)
+  await expect(line(page)).toHaveCount(0)
+  await page.keyboard.press('Shift+ArrowLeft')
+  await expect(page.locator('#usual')).toBeHidden()
   await drawn(page)
-  await expect(line(page)).toHaveCount(0) // nothing says what they do: they just happen (TG-27)
   await page.touchscreen.tap(width / 2 - 36, height / 2 + 58)
   await expect.poll(() => kept(page, 'counting-flowers')).toBe('1')
   await expect(line(page)).toHaveCount(0)
@@ -539,6 +545,9 @@ test('TG-14, TG-15, TG-30: tiny touches go off where they stand, by touch and by
   await expect(page.locator('#heard')).toContainText('1729')
   await press(button(page, 'One-sided belt'))
   await expect(page.locator('#heard')).toContainText('other side')
+  await press(button(page, 'Ringing stones'))
+  await expect(page.locator('#heard')).toContainText('every stone rings')
+  await expect.poll(() => kept(page, 'ringing-stones')).toBe('1')
   await page.reload()
   await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
   await still(page)

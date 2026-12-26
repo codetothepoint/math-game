@@ -91,11 +91,11 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 | Bakery, Pizza Counter | (6, -9.6), (2, -9.4), (-3, -10) | 20 |
 | Bakery, Coin Counter | (16, -9.3), (19, -6.3), (19.8, -1.6) | 19 |
 | Coin Counter, Juice Stand | (18.5, 8.8), (16.4, 13.2) | 17 |
-| Juice Stand, Fabric Shop | (10, 14.2), (10, 10.4), (8, 7.6), (-2, 7), (-9, 4.2) | 34 |
+| Juice Stand, Fabric Shop | (9.6, 14.2), (8.4, 10.4), (7.4, 7.6), (-2, 7), (-9, 4.2) | 34 |
 | Fabric Shop, Bakery | (-9.6, 0.5), (-3.3, -2.6), (2.6, -1.6), (4.6, 1.2), then up the ramp: (6.4, -0.4), (6.5, -6), (8, -8.6) | 38 |
 | Coin Counter, Price Tags | over the bridge: (23, 3.9), (28.6, 3.9), (34.6, 3) | 23 |
 | Juice Stand, Produce Scale | (8.3, 17.1), (4, 16.1), (0, 16.2), (-3.4, 17.4) | 18 |
-| Fabric Shop, Bulk Bins | (-12.6, -0.4), (-13, -5), (-18, -8.6) | 24 |
+| Fabric Shop, Bulk Bins | along the pasture lane: (-10.6, 0.5), (-11.8, -3.6), (-17.4, -8.2) | 24 |
 | Pizza Counter, Bulk Bins | (-11.2, -16.7), (-18.2, -17.2), (-24.2, -13.3) | 28 |
 | Produce Scale, Bulk Bins | (-6.2, 22.4), (-13, 22.6), (-22, 19.6), (-28, 11.4), (-28.6, 1) | 50 |
 | Pizza Counter, Price Tags | round the back of the Pizza Counter, between the Bakery and the mill, and over the river: (-3.9, -19.5), (1.3, -19), (6.5, -20.4), (10, -19.6), (13.2, -17.2), (17.6, -17.4), (23.4, -16.7), (29.3, -12.7), (33.8, -6.8) | 59 |

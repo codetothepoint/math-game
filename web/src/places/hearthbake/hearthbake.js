@@ -997,22 +997,26 @@ export function makeHearthbake(host, env) {
     })
   }
   const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+  /** Tells a screen reader what happened. The same words again are said again: to it they are new. */
+  function tell(said) {
+    const heard = $('heard')
+    heard.textContent = heard.textContent === said ? `${said}\u00a0` : said
+  }
   // The square's stones by name: once round, ringing every one (TG-15).
   function lap(id) {
     // a stone at a time, so that going round someone never cuts the lap short
     const way = games.get(id).live.lap(me.x, me.z),
       on = (i) => i < way.length && me.go(way[i], () => on(i + 1))
     target = null
+    tell('AST-3R rolls once round the square, and every stone rings.')
     on(0)
   }
   // A tiny touch goes off at once, wherever AST-3R is, and AST-3R looks (TG-14).
   function touch(id) {
-    const { at, live } = games.get(id),
-      heard = $('heard')
+    const { at, live } = games.get(id)
     if (!me.path.length) me.face = Math.atan2(at.x - me.x, at.z - me.z)
     const said = live.touch(me)
-    // the same words again are said again: to a screen reader they are new
-    if (said) heard.textContent = heard.textContent === said ? `${said}\u00a0` : said
+    if (said) tell(said)
   }
   function touchFirst() {
     if (!used) {
