@@ -439,6 +439,33 @@ eachFold(
   },
 )
 
+eachFold(
+  'TG-20 to TG-31: the frog, the bottles and the peas open, keep what was done, and lean back out',
+  async ({ page }) => {
+    await withSave(page, { place: 'town', stall: null })
+    await page.goto('./')
+    await button(page, 'Resume').tap()
+    const toMap = chevron(page, 'Back to the map')
+    const toTown = chevron(page, 'Back to town')
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    for (const [name, id, play, what] of [
+      ['Penny frog', 'penny-frog', 'Toss a penny to the frog', '01'],
+      ['Bottle band', 'bottle-band', 'Fill bottle 8 by one mark', '87654322'],
+      ['Pea drop', 'pea-drop', 'Drop a pea', '"line":null'],
+    ] as const) {
+      await still(page)
+      await press(button(page, name))
+      await expect(toTown).toBeVisible({ timeout: 60_000 })
+      await roomForAFinger(page, name)
+      await finger(page, play)
+      await expect.poll(() => kept(page, id)).toContain(what)
+      await toTown.tap()
+      await expect(toMap).toBeVisible({ timeout: 60_000 })
+    }
+    noErrors(page)
+  },
+)
+
 test('TG-14, TG-15, TG-30: tiny touches go off where they stand, by touch and by name, and are kept', async ({
   page,
 }) => {

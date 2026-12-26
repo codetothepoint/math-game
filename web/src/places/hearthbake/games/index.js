@@ -1,5 +1,6 @@
 import { Kit } from '../../../drawing/kit.js'
 import { height } from '../town.js'
+import * as bottleBand from './bottle-band.js'
 import * as cakeTower from './cake-tower.js'
 import * as cart1729 from './cart-1729.js'
 import * as countingFlowers from './counting-flowers.js'
@@ -7,6 +8,8 @@ import * as drawingMachine from './drawing-machine.js'
 import * as duckShuffle from './duck-shuffle.js'
 import * as oneSidedBelt from './one-sided-belt.js'
 import * as orangePyramid from './orange-pyramid.js'
+import * as peaDrop from './pea-drop.js'
+import * as pennyFrog from './penny-frog.js'
 import * as pigeonPizza from './pigeon-pizza.js'
 import * as ringingStones from './ringing-stones.js'
 // The town's games as they stand in the town (specs/town-games.md; where: specs/design/world-04/places.md §2.1). Each file has
@@ -27,6 +30,9 @@ export const PROPS = {
   'cart-1729': cart1729,
   'pigeon-pizza': pigeonPizza,
   'drawing-machine': drawingMachine,
+  'penny-frog': pennyFrog,
+  'bottle-band': bottleBand,
+  'pea-drop': peaDrop,
   'cake-tower': cakeTower,
 }
 const NEAR = 8.5, // how near AST-3R has to be for one to stir

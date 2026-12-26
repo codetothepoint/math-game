@@ -189,9 +189,10 @@ export const STEPS: Partial<Record<Effect, number>> = {
   stone: 10,
   quack: 3, // the big duck, the middle one, the small one
   bloom: 5,
+  bottle: 8,
 }
 /** TG-43: while these notes are made, the tune fades to this part of itself. */
-export const MAKES_ROOM: Partial<Record<Effect, number>> = { stone: 0.5, bloom: 0.5 }
+export const MAKES_ROOM: Partial<Record<Effect, number>> = { stone: 0.5, bloom: 0.5, bottle: 0.12 }
 
 export type TuneId = 'bake' | 'boats' | 'clouds' | 'island' | 'stars'
 export interface Tune {
