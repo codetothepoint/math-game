@@ -96,7 +96,7 @@ Checked pair: flour chalk on slate 10.5.
 - **Music:** Tessera's theme on parlour piano and concertina, a little quicker than elsewhere.
 
 ### 3.1 Who is in Octus Valley (proposal, from the sample town, Dec 25)
-Where everything stands is in `places.md`. The other three stalls get a keeper when they are designed.
+Where everything stands is in `places.md`. The other two stalls' keepers move in with their buildings.
 
 Named as TS-42 says, cast as AD-08 says. Only the Bakery's keeper is the owner's (`hearthbake/bakery.md` §2).
 
@@ -107,6 +107,7 @@ Named as TS-42 says, cast as AD-08 says. Only the Bakery's keeper is the owner's
 | Fabric Shop | Ramanujan | Srinivasa Ramanujan, mathematician | Uses a wheelchair |
 | Juice Stand | Zhenyi | Wang Zhenyi, astronomer and mathematician | |
 | Produce Scale | Emmy | Emmy Noether, mathematician | |
+| Coin Counter | Marjorie | Marjorie Lee Browne, mathematician | |
 | Out and about | Benjamin | Benjamin Banneker, astronomer and surveyor | Pushes a flour cart |
 | | Isambard | Isambard Kingdom Brunel, engineer | Pushes a pram |
 | | Sophie | Sophie Germain, mathematician | A child (called Mae in the sample town, for someone living, so renamed by TS-42) |

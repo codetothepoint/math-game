@@ -54,7 +54,7 @@ None of them uses the equation board (`specs/equation-building.md`): the player'
 - SH-50: Each shop keeps: its level and counts, the stars, the last visit's day, which first rounds have been played, the last round, and the unfinished round with what the player has made. It is part of the saved game under the stall's id, with a version number. What can't be read is kept aside and the shop starts fresh (BK-91). Explore stores nothing (GF-06).
 
 ## 8. In the town
-- SH-60: A shop's building shows only once the shop is built (GF-07). Coin Counter, Price Tags and Bulk Bins have no building in the sample town; each gets one with its shop, on open grass beside a lane that is already there. The lanes and bridges planned in `specs/design/world-04/places.md` §3 are not built, because the owner is still reading them.
+- SH-60: A shop's building shows only once the shop is built (GF-07). Coin Counter, Price Tags and Bulk Bins each get theirs with their shop, on open grass beside a lane that is already there. The lanes and bridges planned in `specs/design/world-04/places.md` §3 are not built, because the owner is still reading them.
 - SH-61: No shop is locked. Any of them can be played at any time.
 
 ## 9. Tests

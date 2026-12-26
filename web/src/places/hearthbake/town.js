@@ -2260,6 +2260,156 @@ export function buildTown(R) {
   out.keepers.produce = fr2.w(0.35, -1.2)
   out.serve.produce = fr2.w(-1.5, 1.35)
 
+  /* ---- Coins ---- */
+  zone()
+  const fo = spotFrame(15.36, -0.2, 0.32)
+  put(fo, (k) => {
+    const W = 5,
+      D = 4.1,
+      brass = { c: '#e8b64c', ink: '#6b4409' },
+      wall = { f: C.white, shut: '#4fb0a6', shutI: C.tealI }
+    k.box(0, 0, -D / 2, W + 0.14, 0.2, D + 0.14, { c: C.stone, ink: C.stoneL })
+    k.box(0, 0.16, -D / 2, W, 3.2, D, { c: '#fff1d2', ink: '#7a5a2c' })
+    k.box(0, 0.16, -D / 2, W + 0.06, 0.9, D + 0.06, { c: C.teal, ink: C.tealI })
+    const panels = (w, z) => {
+      for (let i = 0; i < 6; i++)
+        k.path(
+          rrect(w / 6 - 0.16, 0.56, 0.04, 1, -w / 2 + ((i + 0.5) * w) / 6, 0.62).map((p) => [
+            ...p,
+            z,
+          ]),
+          C.tealI,
+          0.45,
+          true,
+        )
+    }
+    panels(W, 0.036)
+    // a cornice with a row of brass studs, and the flat roof behind it
+    const studs = (w) => {
+      for (let i = 0; i < 12; i++)
+        k.slab(disc(0.1, 10, -w / 2 + ((i + 0.5) * w) / 12, 3.5), 0.17, 0.21, { ...brass, w: 0.5 })
+    }
+    k.box(0, 3.32, -D / 2, W + 0.32, 0.36, D + 0.32, { c: C.tealD, ink: C.tealI, tc: '#a9d8cf' })
+    k.box(0, 3.62, -D / 2 - 0.05, W - 0.1, 0.1, D - 0.2, { c: '#f3dcb4', ink: C.tealI, w: 0.5 })
+    studs(W)
+    // the window, and the prize machine that stands in it
+    k.push().move(0.92, 1.16, 0)
+    k.slab(arch(2.5, 1.86, 12, 0, -0.1), -0.02, 0.12, { c: C.woodL, ink: C.woodI })
+    k.face(arch(2.2, 1.62, 12), 0.125, '#8a4a3a')
+    k.slab(rrect(1.3, 1.24, 0.12, 3, 0, 0.62), 0.12, 0.17, { ...brass, w: 0.8 })
+    k.face(rrect(1.06, 0.7, 0.08, 2, 0, 0.82), 0.174, '#eaf8fc')
+    const balls = ['#e0564a', '#5b9bd5', '#fbc84a', '#6fbb63', '#b590e4', '#ff8fa8']
+    for (let i = 0; i < 11; i++)
+      k.face(
+        disc(
+          0.115,
+          10,
+          -0.4 + (i % 4) * 0.265 + (i > 3 && i < 8 ? 0.02 : 0),
+          0.61 + Math.floor(i / 4) * 0.21,
+        ),
+        0.178,
+        balls[i % balls.length],
+      )
+    k.face(rrect(0.42, 0.2, 0.05, 1, -0.2, 0.26), 0.176, '#4f3208')
+    k.slab(disc(0.13, 12, 0.36, 0.26), 0.17, 0.21, { c: '#c78f2a', ink: '#6b4409', w: 0.6 })
+    k.seg([0.36, 0.26, 0.22], [0.36, 0.44, 0.22], '#6b4409', 1.4)
+    k.face(
+      [
+        [-1.0, 0.5],
+        [-0.98, 0.8],
+        [-0.75, 1.3],
+        [-0.7, 1.1],
+      ],
+      0.18,
+      '#ffffff',
+    )
+    k.box(0, -0.2, 0.14, 2.7, 0.14, 0.34, { c: C.woodL, ink: C.woodI })
+    k.pop()
+    doorway(k, 'coins', -1.55, 1.2, 2.05, {
+      c: C.teal,
+      cI: C.tealI,
+      cs: C.tealD,
+      cl: '#7cc9c0',
+      trim: '#e8b64c',
+    })
+    awning(k, -1.55, 3.22, 1.8, 0.7, 0.3, ['#e8b64c', C.white], { n: 5, ink: '#6b4409' })
+    // a dime as tall as a door on the roof, and a penny leaning on it, both with two faces
+    const coin = (x, r, name, face, rim, ink) => {
+      k.push().move(x, 3.7 + r, 0)
+      k.slab(disc(r, 32), -0.13, 0.13, { c: rim, ink })
+      for (const m of [0, Math.PI]) {
+        k.push().ry(m)
+        k.face(disc(r * 0.84, 30), 0.135, face)
+        k.path(
+          disc(r * 0.84, 30).map((p) => [...p, 0.138]),
+          ink,
+          0.6,
+          true,
+        )
+        paint(k, 0, 0, 0.142, r * 1.5, r * 1.1, word(name, ink, 0.86))
+        k.pop()
+      }
+      k.pop()
+    }
+    k.push()
+      .move(-0.2, 0, -1.3)
+      .ry(Math.PI / 4 - 0.32)
+    for (const x of [-0.7, 0.7]) k.box(x, 3.66, -0.2, 0.14, 0.9, 0.14, { c: C.woodD, ink: C.woodI })
+    coin(0, 1.22, '10¢', '#e6edf3', '#b4c2cf', '#40505f')
+    k.move(1.62, 0, 0.42)
+    coin(0, 0.72, '1¢', '#e9a56e', '#c47840', '#6b3112')
+    k.pop()
+    side(k, W / 2, (k) => {
+      win(k, 2.1, 1.5, 0.95, 1.05, wall)
+      k.push().move(2.05, 0, 0.032)
+      panels(D, 0)
+      k.pop()
+    })
+    left(k, W / 2, (k) => {
+      win(k, -2.1, 1.5, 0.95, 1.05, wall)
+      k.push().move(-2.05, 0, 0.032)
+      panels(D, 0)
+      k.pop()
+    })
+    rear(k, D, (k) => {
+      panels(W, 0.036)
+      studs(W)
+      backDoor(k, 1.4, 1.05, 2.0, C.teal, C.tealI)
+      win(k, -1.1, 1.5, 1.3, 1.0, { ...wall, box: C.wood })
+      board(k, -1.1, 3.02, 0.03, 1.9, 0.6, 'Coins', {
+        t: '#8a5a12',
+        c: '#fff6dd',
+        rim: '#e8b64c',
+        ink: '#6b4409',
+      })
+    })
+    board(k, 0.95, 3.5, 0.2, 2.3, 0.72, 'Coins', {
+      t: '#8a5a12',
+      c: '#fff6dd',
+      rim: '#e8b64c',
+      ink: '#6b4409',
+    })
+    // stacks of pennies on the step for show: ten of them stand as high as one dime does on its side
+    k.push().move(2.72, 0, 0.42)
+    for (let i = 0; i < 7; i++)
+      k.cyl(0.02 * (i % 2), i * 0.07, 0, 0.24, 0.24, 0.065, 12, {
+        c: '#e09a63',
+        ink: '#6b3112',
+        w: 0.5,
+      })
+    k.pop()
+  })
+  solid(fo, -2.6, 2.6, -4.2, 0.12)
+  round(fo, 2.72, 0.42, 0.3)
+  vol(fo, -2.5, 2.5, -4.1, 0, 0, 3.7)
+  vol(fo, -1.6, 2.2, -2.4, -0.6, 3.7, 6)
+  stall('coins', 'Coins', fo, [-1.55, 0], [-1.55, 1.4], [-2.5, 2.5, -4.1, 0.1, 5.9], {
+    dw: 1.2,
+    dh: 2.05,
+  })
+  out.keepers.coins = fo.w(0.5, 1.15)
+  out.serve.coins = fo.w(1.0, 2.25)
+
   /* ---- clock tower ---- */
   zone()
   const fc = spotFrame(-15.5, -12.8, 0.04)
