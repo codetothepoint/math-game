@@ -485,6 +485,7 @@ function make(shop: Shop): ShopGame<Strip> {
             hop = shop.calm ? 1 : k
             drawTable()
             drawStrip()
+            drawSum()
           },
         })
         return { right: false, line: RESULT.card, steps }
