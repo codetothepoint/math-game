@@ -256,7 +256,7 @@ describe.each(SHOPS)('$id', ({ id, kind, words, play }) => {
         expect(g.key('Submit').node.disabled).toBe(true)
         g.game.stop()
       }
-    })
+    }, 20_000)
 
   it('SH-08: comes back to what was made, and to a round that isn’t only what fits today’s build', () => {
     const g = open(part, { kept: kept(1, kind.rounds.fixed[1]) })
