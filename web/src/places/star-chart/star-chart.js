@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { WORLDS as DATA } from '../../data/worlds.ts'
+import { findWorld, WORLDS as DATA } from '../../data/worlds.ts'
 import { Kit, disc, hex, makeRender } from '../../drawing/kit.js'
 import { watchContext } from '../../drawing/scope.js'
 import { makeShip } from '../../drawing/ship.js'
@@ -20,8 +20,9 @@ const LOOKS = [
   { hue: '#e65f92', size: 1.08 },
 ]
 export const WORLDS = LOOKS.map((look, i) => {
-  const { name, about } = DATA.worlds[i]
-  return { n: i + 1, name, line: about, ...look }
+  const n = i + 1,
+    { name, about } = findWorld(DATA, n)
+  return { n, name, line: about, ...look }
 })
 const mixHex = (a, b, t) =>
   '#' +

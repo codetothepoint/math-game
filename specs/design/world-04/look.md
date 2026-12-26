@@ -47,7 +47,7 @@ Checked pairs (contrast ratio): soot on paper 11.5, soot on dust 7.3, paper on t
 - **Signage:** hand-painted wooden boards, dark lettering on paper-coloured panels. In-world lettering may be decorative; numbers the player must read are always in the game's numeral face.
 - **Travel (the ride between towns):** a paddle steamer on the river, with the railway as a second route where the map needs one.
 - **Sound:** a distant steam whistle, water lapping on pilings, cart wheels on cobbles, the town clock on the hour.
-- **Music:** one valley theme for fiddle, concertina and upright piano. Each town re-voices it.
+- **Music:** one theme for Tessera, for fiddle, concertina and upright piano. Each town re-voices it.
 
 ## 3. Octus Valley: the market town of fractions
 **Its trade.** Bakers, cooks and shopkeepers: the busiest town in the world. Everything here gets measured out, cut up and shared, which is why fractions and decimals live here.
@@ -72,7 +72,7 @@ Checked pair: flour chalk on slate 10.5.
 - **Signage is notation:** every stall has a chalkboard A-frame by its door with that stall's job written in its own notation, in chalk: "3/4 cup", "3/4 lb", "$1.25". Decimals in a town around 1900 come through money (dollars and cents), since scales of the period read pounds and ounces. The town's signs teach the subject.
 - **Sound:** a shop bell on every door, each a different pitch; market chatter; pigeons; iron oven doors; a bread cart on cobbles.
 - **Heat and smell:** shown as heat shimmer over ovens and curls of steam, never as glowing particles.
-- **Music:** the valley theme on parlour piano and concertina, a little quicker than elsewhere.
+- **Music:** Tessera's theme on parlour piano and concertina, a little quicker than elsewhere.
 
 ### 3.1 Who is in Octus Valley (proposal, from the sample town, Dec 25)
 Where everything stands is in `places.md`. The other three stalls get a keeper when they are designed.
@@ -110,7 +110,7 @@ World 7 might be a modern container port at night instead of a steam-age valley.
 
 ## 7. Open choices (the owner's)
 1. **World 4's setting.** A river valley around 1900, or another place and era? The older spec's Canyon Camp is the alternative already written down.
-2. ~~World 4's name.~~ Tessera **(owner, Dec 25)**: `specs/worlds/README.md`.
+2. (Settled: World 4's name, §2.)
 3. **Palette.** Accept the 12 + 4 above, or adjust. One clash to settle: `hb-ember` (`#DC5A24`) sits close to the old interface accent orange `#FF6A1A` (`specs/mechanics/tier-adventure.md` §3.1, contrast 1.3 to 1), and that spec says world colours never double as interface colours. Either the interface accent changes or the ember shifts. The same audit finds `w4-brass` (`#E0A33A`, on the scoop the player handles) almost identical to the old `attention` yellow `#D9A400` (1.0 to 1) and close to `star` `#F5B700` (1.2 to 1); the brass, or those interface tokens, have to move too.
 4. **Universe thread.** One shared design for spaceships and spaceport (§5), or a version per world?
 5. **Period names in the data.** "Pizza Counter" (`specs/worlds/world-04.yaml`) doesn't fit a river town around 1900, when pizza was rare outside Italian neighbourhoods; the sketches call it a Pie Shop. Rename it? The same goes for "pallets" in the Counting House job and decimal pounds at the Produce Scale.

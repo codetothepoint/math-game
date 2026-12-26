@@ -31,17 +31,17 @@ towns:
         kind: toy           # touch, toy or puzzle
         echoes: pizza-counter   # a stall of the same town, or none (which no stall may be called)
 ```
-Every skill of the world must be exactly one stall. Roads and "open on arrival" are not written here: they come from the curriculum's prerequisites. A town without games leaves `games` out. Every value is a non-empty one-line string, no key appears twice, no two worlds share a name, and any other file name in this folder (a `.yml`, say) is an error rather than ignored.
+Every skill of the world must be exactly one stall. Roads and "open on arrival" are not written here: they come from the curriculum's prerequisites. A town without games leaves `games` out. Every value is a non-empty one-line string, no key appears twice, no two worlds share a name (nor two towns of a world, nor a town and its world), and any other file name in this folder (a `.yml`, say) is an error rather than ignored.
 
 ## The names
-Names are shown to the player and used in the specs. Nothing else rests on them: files, folders, ids and saved games go by a world's number and a town's id, and an id keeps its first form when a name changes (Octus Valley's id is `hearthbake`). So a name is changed in `worlds.yaml` or `world-NN.yaml`, and in the specs' words, and nowhere else.
+Names are shown to the player and used in the specs. Nothing else rests on them: files, folders, ids and saved games go by a world's number and a town's id, and an id keeps its first form when a name changes (Octus Valley's id is `hearthbake`). So a new name is a change to `worlds.yaml` or `world-NN.yaml`, a run of `tools/worlds.py`, and the words of the live specs and guides; code and tests read it from the data. Decision records (`specs/decisions/`), superseded specs and early sketches keep the names of their day. The World 4 map's folder (`river-valley/`) and its id in a saved game (`valley`) also keep theirs: they mean Tessera's map, not Octus Valley.
 
 **World 4 is Tessera.** "Tessera is perfect! I think this has a nice ring to it. Let's keep it." **(owner, Dec 25)** It is Greek for four, and the word for one tile of a mosaic: a piece of a whole. The rest are **working names**: "These new names work for now. Some still need a bit [of] workshopping, but we can revisit the names as we build." **(owner, Dec 25)** Each hides something true of the place (`specs/art-direction.md` AD-12), and for a world "the name needs to feel grand and large" **(owner, Dec 25)**.
 
 | World | Name | What is hidden in it |
 |-------|------|----------------------|
 | 1 | Tally | Counting by marks |
-| 2 | Halfpast | Telling the time |
+| 2 | Halfpast | Telling the time (half past itself is a World 1 skill; clocks go on in World 2) |
 | 3 | Arraya | An array: equal rows |
 | 4 | **Tessera** | Four, and one tile of a mosaic |
 | 5 | Cartesia | Cartesian coordinates |
@@ -51,7 +51,7 @@ Names are shown to the player and used in the specs. Nothing else rests on them:
 | 9 | Aljabra | *Al-jabr*, the word algebra comes from |
 | 10 | Elementa | Euclid's *Elements* |
 | 11 | Imaginary Isles | Imaginary numbers |
-| 12 | Asymptopia | Asymptotes: always nearer, never there |
+| 12 | Asymptopia | Asymptotes: lines a curve comes as close to as you like |
 
 | Tessera's town | Id | What is hidden in it |
 |----------------|----|----------------------|

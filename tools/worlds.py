@@ -10,7 +10,8 @@ Spec:  specs/towns-and-stalls.md §2, §4 (structure), §8 (the data file); spec
 Tests: python3 tools/test_worlds.py
 
 Checks, for every world that has a town map:
-  * worlds.yaml gives every world of the curriculum one name and one line, and no two the same name
+  * worlds.yaml gives every world of the curriculum one name and one line, and no two the same name (capitals
+    don't count); nor two towns of a world, nor a town and its world
   * the file is world-NN.yaml (a .yml file is an error, not ignored), its `world` is an integer
     matching the name, and no mapping repeats a key
   * every town's and stall's fields are non-empty one-line strings;
@@ -82,6 +83,11 @@ UniqueKeyLoader.add_constructor(
 
 def is_text(value: object) -> bool:
     return isinstance(value, str) and value.strip() != "" and "\n" not in value and value == value.strip()
+
+
+def same_name(a: object, b: object) -> bool:
+    """Names are what the player tells places apart by, so capitals make no difference."""
+    return is_text(a) and is_text(b) and a.casefold() == b.casefold()
 
 
 def is_slug(value: object) -> bool:
@@ -205,7 +211,7 @@ def load_names(worlds_dir: Path, known: list[int], errors: list[str]) -> dict[in
         elif n in names:
             errors.append(f"{where}: world {n} is listed twice")
         else:
-            if any(w.get("name") == o.get("name") for o in names.values()):
+            if any(same_name(w.get("name"), o.get("name")) for o in names.values()):
                 errors.append(f"{where}: another world is called {w.get('name')!r}")
             names[n] = w
     for n in known:
@@ -263,15 +269,21 @@ def build(worlds_dir: Path = WORLDS, curriculum_path: Path = CURRICULUM) -> tupl
             "map": None,
         }
         if n in maps:
-            entry["map"] = build_map(n, maps[n], nodes, {s["id"] for s in skills}, errors)
+            entry["map"] = build_map(n, entry["name"], maps[n], nodes, {s["id"] for s in skills}, errors)
         worlds_out.append(entry)
 
     return {"source": "tools/worlds.py", "worlds": worlds_out}, errors
 
 
-def build_map(n: int, data: dict, nodes: dict, world_skills: set[str], errors: list[str]) -> dict:
+def build_map(n: int, name: str, data: dict, nodes: dict, world_skills: set[str], errors: list[str]) -> dict:
     where = f"world-{n:02d}.yaml"
     towns = data["towns"]
+
+    for i, t in enumerate(towns):
+        if same_name(t["name"], name):
+            errors.append(f"{where}: town {t['id']} has its world's name")
+        if any(same_name(t["name"], o["name"]) for o in towns[:i]):
+            errors.append(f"{where}: two towns are called {t['name']!r}")
 
     town_ids: set[str] = set()
     town_of: dict[str, str] = {}

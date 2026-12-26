@@ -8,6 +8,7 @@ import { screenFor } from '../../src/screens/screens.ts'
 import type { Context } from '../../src/screens/types.ts'
 import { createShell, type Play } from '../../src/shell.ts'
 import { BUILT_STALLS, type BuiltStall } from '../../src/stalls/registry.ts'
+import { town, world } from '../names.ts'
 
 const runtime = { installed: false, offline: 'not-yet' } as const
 // The shipped registry by default (H-22: the Bakery is built).
@@ -72,8 +73,8 @@ describe('screens', () => {
   it('H-02: Worlds lists all twelve, with world 4 mapped', () => {
     const page = show('#/worlds')
     expect(page.querySelectorAll('.cards li')).toHaveLength(12)
-    expect(text(page)).toContain('World 4: Grade 4Tessera · 5 towns28 skills')
-    expect(text(page)).toContain('World 3: Grade 3Arraya · No map yet28 skills')
+    expect(text(page)).toContain(`World 4: Grade 4${world(4).name} · 5 towns28 skills`)
+    expect(text(page)).toContain(`World 3: Grade 3${world(3).name} · No map yet28 skills`)
   })
 
   it('H-03: World 4 shows towns and roads; World 3 shows its skills', () => {
@@ -83,7 +84,8 @@ describe('screens', () => {
     expect(w4.querySelectorAll('.roads li')).toHaveLength(4)
     expect(text(w4)).toContain('Juice Stand opens Science Fair; Juice Stand opens Festival Planner')
     const w3 = show('#/worlds/3')
-    expect(text(w3)).toContain('No map drafted yet.')
+    expect(w3.querySelector('h1')?.textContent).toBe(`World 3: ${world(3).name}`)
+    expect(text(w3)).toContain('Grade 3. No map drafted yet.')
     expect(text(w3)).toContain('28 skills')
   })
 
@@ -108,7 +110,7 @@ describe('screens', () => {
       'Home',
       'Worlds',
       'World 4',
-      'Fourfair',
+      town('fairgrounds'),
     ])
     expect(page.querySelector('a.big-button')).toBeNull()
   })
@@ -134,8 +136,10 @@ describe('screens', () => {
 
   it('H-06, H-22: Built stalls lists the Bakery under World 4', () => {
     const page = show('#/built')
-    expect([...page.querySelectorAll('h2')].map((h) => h.textContent)).toEqual(['World 4: Tessera'])
-    expect(text(page)).toContain('BakeryOctus Valley')
+    expect([...page.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
+      `World 4: ${world(4).name}`,
+    ])
+    expect(text(page)).toContain(`Bakery${town('hearthbake')}`)
   })
 
   it('H-06: Built stalls with an empty registry says none are built', () => {
@@ -162,7 +166,9 @@ describe('screens', () => {
       { world: 4, stall: 'bakery', load },
     ]
     const page = show('#/built', ctx(reg))
-    expect([...page.querySelectorAll('h2')].map((h) => h.textContent)).toEqual(['World 4: Tessera'])
+    expect([...page.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
+      `World 4: ${world(4).name}`,
+    ])
     expect([...page.querySelectorAll('.card-title')].map((t) => t.textContent)).toEqual([
       'Counting House',
       'Bakery',
@@ -188,7 +194,9 @@ describe('screens', () => {
     const entry: BuiltStall = { world: 4, stall: 'bakery', load }
     const reg = [entry]
     expect(text(show('#/worlds/4/towns/hearthbake', ctx(reg)))).toContain('Bakery')
-    expect(text(show('#/built', ctx(reg)))).toContain('World 4: TesseraBakeryOctus Valley')
+    expect(text(show('#/built', ctx(reg)))).toContain(
+      `World 4: ${world(4).name}Bakery${town('hearthbake')}`,
+    )
     const page = show('#/worlds/4/towns/hearthbake/stalls/bakery', ctx(reg))
     expect(page.querySelector('a.big-button')?.getAttribute('href')).toBe(
       '#/worlds/4/towns/hearthbake/stalls/bakery/play',

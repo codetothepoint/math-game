@@ -37,7 +37,7 @@ The owner (Dec 19, 2026): "the mechanics of Navigating between the towns of a wo
 - TS-20: **Spaceships** on the outskirts of each world connect it to other worlds.
 - TS-21: Reaching a spaceship expands the player's **star chart**, and the player chooses where to go next: any world they have been to before, or the new world they just unlocked. The chart shows all twelve worlds; the others are there to see, not to land on **(proposal)**. The chevron on a world map takes the player up to the chart the same way (GF-21). (In Explore, any built world can be visited: GF-06.)
 - TS-22: From the star chart the player can go back to any world they have been to (TS-21). The world a parent or teacher sets as the starting world is where the player begins (constitution §6).
-- TS-48: On the star chart each world is a small **globe** **(owner, Dec 24, with AD-10)**. Tapping one shows its name and one line on what it is about (`specs/worlds/README.md`), with a button to land there if the player can **(proposal)**.
+- TS-48: On the star chart each world is a small **globe** **(owner, Dec 24, with AD-10)**. Tapping one shows its name and one line on what it is about (`specs/worlds/worlds.yaml`), with a button to land there if the player can **(proposal)**.
 
 ### 3.2 World: spaceport, world map, rides
 - TS-23: Landing on a world puts the player at its **spaceport**, where they are shown the **world map**. The map is a real 3D place seen from above, with its towns and the roads between them on it (AD-10).

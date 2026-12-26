@@ -20,7 +20,7 @@ export const STALL_OF = {
   produce: 'produce-scale',
 }
 const DOOR_OF = Object.fromEntries(Object.entries(STALL_OF).map(([door, stall]) => [stall, door]))
-const HTML = `<canvas id="view" role="img" ></canvas>
+const HTML = `<canvas id="view" role="img"></canvas>
 <svg id="wait" viewBox="-37 -37 74 74" aria-label="Loading"><circle r="29" fill="none" stroke="#13212c" stroke-width="15"/><circle r="29" fill="none" stroke="#45bdb1" stroke-width="9"/><path d="M0 -23V23M-20 -11.5L20 11.5M-20 11.5L20 -11.5" stroke="#13212c" stroke-width="7"/><path d="M0 -23V23M-20 -11.5L20 11.5M-20 11.5L20 -11.5" stroke="#fbc23f" stroke-width="3.4"/><circle r="8.5" fill="#fdedc8" stroke="#13212c" stroke-width="3"/><circle r="3" fill="#45bdb1"/></svg>
 <nav id="doors" aria-label="Stalls"></nav>
 <p id="people"></p>

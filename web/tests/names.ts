@@ -1,0 +1,32 @@
+// What the worlds and towns are called now. Most are working names (specs/worlds/README.md, "The names"), so a test asks for
+// them here by number or id, and a new name needs no change to a test.
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+interface Named {
+  readonly name: string
+}
+interface World extends Named {
+  readonly world: number
+  readonly about: string
+  readonly map: { readonly towns: readonly (Named & { readonly id: string })[] } | null
+}
+const { worlds } = JSON.parse(
+  readFileSync(
+    join(fileURLToPath(import.meta.url), '../../../specs/worlds/generated/worlds.json'),
+    'utf8',
+  ),
+) as { worlds: World[] }
+
+export function world(n: number): World {
+  const found = worlds.find((w) => w.world === n)
+  if (!found) throw new Error(`no world ${String(n)}`)
+  return found
+}
+/** A town of World 4. */
+export function town(id: string): string {
+  const found = world(4).map?.towns.find((t) => t.id === id)
+  if (!found) throw new Error(`no town ${id}`)
+  return found.name
+}

@@ -17,12 +17,14 @@ NAMES = (worlds.WORLDS / "worlds.yaml").read_text()
 results: list[tuple[str, bool, str]] = []
 
 
-def run(files: dict[str, str | bytes]) -> list[str]:
+def run(files: dict[str, str | bytes | None]) -> list[str]:
     with tempfile.TemporaryDirectory() as tmp:
         d = Path(tmp)
         (d / "generated").mkdir()
         (d / "README.md").write_text("ignored")
         for name, text in {"worlds.yaml": NAMES, **files}.items():
+            if text is None:  # left out
+                continue
             if isinstance(text, bytes):
                 (d / name).write_bytes(text)
             else:
@@ -31,7 +33,7 @@ def run(files: dict[str, str | bytes]) -> list[str]:
         return errors
 
 
-def expect_error(name: str, files: dict[str, str | bytes], fragment: str) -> None:
+def expect_error(name: str, files: dict[str, str | bytes | None], fragment: str) -> None:
     try:
         errors = run(files)
     except Exception as e:  # a traceback is a failure: errors must be reported, not raised
@@ -82,12 +84,22 @@ def main() -> None:
         ("world without a name", "  name: Tally\n", "", "missing ['name']"),
         ("null world name", "name: Tally", "name: null", "`name` must be a non-empty one-line string"),
         ("two worlds, one name", "name: Tally", "name: Tessera", "another world is called 'Tessera'"),
+        ("two worlds, one name but for capitals", "name: Tally", "name: tessera", "another world is called 'Tessera'"),
+        ("world without a line", "  about: Counting, tens and ones, shapes\n", "", "missing ['about']"),
+        ("null line", "about: Counting, tens and ones, shapes", "about: null", "`about` must be a non-empty one-line string"),
+        ("unknown key in a world's row", "  name: Tally\n", "  name: Tally\n  colour: blue\n", "unknown keys ['colour']"),
+        ("a world that is a bool", "world: 1\n", "world: true\n", "no such world in the curriculum"),
+        ("a world that is text", "world: 1\n", "world: one\n", "no such world in the curriculum"),
         ("a world listed twice", "world: 1\n", "world: 2\n", "world 2 is listed twice"),
         ("a world left out", "world: 1\n", "world: 2\n", "world 1 is missing"),
         ("a world too many", "world: 12", "world: 13", "no such world in the curriculum"),
     ):
         assert old in NAMES, old
         expect_error(name, {"worlds.yaml": NAMES.replace(old, new, 1), "world-04.yaml": REAL}, fragment)
+    expect_error("worlds.yaml is missing", {"worlds.yaml": None, "world-04.yaml": REAL}, "worlds.yaml: missing")
+    expect_error("a row that is not a mapping", {"worlds.yaml": NAMES + "- 13\n", "world-04.yaml": REAL}, "world #13: must be a mapping")
+    expect_error("two towns, one name", real("name: Eulerwick", "name: fourfair"), "two towns are called 'fourfair'")
+    expect_error("a town with its world's name", real("name: Eulerwick", "name: Tessera"), "has its world's name")
     expect_error("worlds.yaml is a mapping", {"worlds.yaml": "a: 1\n"}, "must be a list of worlds")
     expect_error("worlds.yaml is empty", {"worlds.yaml": ""}, "must be a list of worlds")
     expect_error("town not a mapping", {"world-04.yaml": "world: 4\ntowns: [3]\n"}, "town #1: must be a mapping")

@@ -1,10 +1,10 @@
-# World 4's places: the valley map, Octus Valley, and the shapes of its towns (plan)
+# World 4's places: its map, Octus Valley, and the shapes of its towns (plan)
 
 Status: **proposal** — Dec 25, 2026. Where things stand on World 4's map and in Octus Valley, taken from the sample town the owner walked ("This looks amazing and is so far beyond what I imagined") as it was laid out again after his notes on room, edges and outskirts (`specs/towns-and-stalls.md` TS-44 to TS-46). He hasn't ruled on the new layout yet. The rules are in `specs/towns-and-stalls.md` §3 and `specs/art-direction.md` AD-09 to AD-11; the numbers here are a plan to build from, and may move as long as the rules hold. §2 is the town as built. §3 and §4, added later the same day, are layouts **planned and not built**: the owner asked for them in the specs and is still reading their design.
 
 Reference pictures, in `hearthbake/reference/`: `town.png` and `ramp.png` (Octus Valley), `ast-3r.png` (AST-3R curious, puzzled and delighted), `bakery-room.png` (the Bakery's room and Ada; its top bar is an older one, replaced by GF-20).
 
-## 1. The valley (World 4's map)
+## 1. World 4's map
 Seen from above at the fixed angle, all on one screen or a short drag. The river winds down the middle from north to south, with fields and woods to every edge.
 
 | Place | Where | Its line on the map |

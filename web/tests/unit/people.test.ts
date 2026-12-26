@@ -1,4 +1,4 @@
-// specs/design/world-04/look.md §3.1 and specs/towns-and-stalls.md TS-42: who is in Octus Valley, and that the map of the valley
+// specs/design/world-04/look.md §3.1 and specs/towns-and-stalls.md TS-42: who is in Octus Valley, and that World 4's map
 // has everything where specs/design/world-04/places.md §1 puts it.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
