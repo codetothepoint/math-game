@@ -31,6 +31,6 @@ export interface Context {
   readonly registry: readonly BuiltStall[]
   readonly games: readonly BuiltGame[]
   readonly runtime: RuntimeState
-  /** A stall's state in the saved game, for its builder controls (H-25). */
-  readonly stateOf: (stall: string) => StallState
+  /** A stall's state in the saved game, for its builder controls (H-25), which make one in its town where there is none. */
+  readonly stateOf: (stall: string, town: string) => StallState
 }

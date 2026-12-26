@@ -16,6 +16,8 @@ const HTML = `<div class="layer" id="stall"></div>${BAR_HTML}${WHEEL}
 export interface FrameEnv {
   readonly store: SaveStore
   readonly sound: Sound
+  /** The stall's own town, for the saved game that playing it makes where there is none. */
+  readonly town: string
   leave(): void
 }
 
@@ -26,7 +28,7 @@ export function mountStall(root: HTMLElement, entry: BuiltStall, env: FrameEnv):
   root.append(host)
   const scope = makeScope(host, css, HTML)
   const $ = (id: string): HTMLElement => scope.root.getElementById(id) as HTMLElement
-  const session = harnessSession(env.store)
+  const session = harnessSession(env.store, env.town)
   env.store.save(session.save)
   let game: StallGame | null = null
   let layout: TopBar | null = null

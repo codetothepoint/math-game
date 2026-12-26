@@ -44,7 +44,7 @@ The owner (Dec 19, 2026): "the mechanics of Navigating between the towns of a wo
 
 ### 3.2 World: spaceport, world map, rides
 - TS-23: Landing on a world puts the player at its **spaceport**, where they are shown the **world map**. The map is a real 3D place seen from above, with its towns and the roads between them on it (AD-10).
-- TS-24: The player chooses a town on the world map and **rides** there by some mode of transportation (a train, a boat, a wagon: whatever fits).
+- TS-24: The player chooses a town on the world map and **rides** there by some mode of transportation (a train, a boat, a wagon: whatever fits). A ride goes from wherever AST-3R is on the map: from the spaceport to a town, or from one town to another.
 
 ### 3.3 Town: walking
 - TS-25: Inside a town the player **walks** between its stalls (AST-3R rolls, on wheels). Tapping a place sends AST-3R there by itself; tapping a stall sends it to the stall's door and in **(proposal)**. The way back to the world map is the chevron (GF-21).
@@ -82,7 +82,7 @@ TS-43 is the owner's rule for every place in the game. TS-44 to TS-46 are what h
 
 ## 4. The world map
 - TS-04: A stall is **open on arrival** when all of its prerequisites are in earlier worlds. World 4 has 9, spread across all 5 towns. Whether a new arrival can ride to all of them depends on an open question (§11).
-- TS-05: A road opens when the player meets the proficiency threshold (§7) at the stall it starts from. Roads never close again. For a road with more than one link, whether one link or all of them open it is open (§11).
+- TS-05: A road opens when the player meets the proficiency threshold (§7) at the stall it starts from. Roads never close again. For a road with more than one link, whether one link or all of them open it is open (§11). Until what opens a road is settled there, every town that is built can be ridden to **(proposal)**.
 - TS-06: There is no single way through. Where the skill graph allows, a stall can be reached from more than one town.
 - TS-07: Roads and "open on arrival" are derived from the curriculum's prerequisites by `tools/worlds.py`, never written by hand (§8).
 

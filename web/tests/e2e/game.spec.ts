@@ -14,6 +14,7 @@ import { opening, town, world } from '../names.ts'
 const expect = plainExpect.configure({ timeout: 25_000 })
 const SAVE = 'mg-game'
 const TOWN = town('hearthbake')
+const PORT_TOWN = town('port-ledger')
 const FOLDS = {
   'folded, sideways': { width: 927, height: 400 },
   'folded, upright': { width: 400, height: 927 },
@@ -25,7 +26,7 @@ const FOLDS = {
 test.use({ deviceScaleFactor: 1 })
 
 interface Saved {
-  where: { place: string; stall?: string | null; spot?: string }
+  where: { place: string; town?: string; stall?: string | null; spot?: string }
   stalls: Record<string, string>
 }
 const saved = (page: Page): Promise<Saved | null> =>
@@ -485,6 +486,64 @@ eachFold(
     await expect(button(page, /^one eighth of a cup$/)).toBeVisible()
     await page.waitForTimeout(2500) // past the next save, if there were one
     expect(await page.evaluate((key) => localStorage.getItem(key), SAVE)).toBe(before)
+    noErrors(page)
+  },
+)
+
+eachFold(
+  'TS-24, GF-05, GF-21: the ride to the second town, into Warehouse Floor and back out, and Resume there',
+  async ({ page }) => {
+    // GF-09: this is a game as it was saved when there was one town.
+    await withSave(page, { place: 'town', stall: null })
+    await page.goto('./')
+    await expect(button(page, 'Resume')).toContainText(TOWN)
+    await button(page, 'Resume').tap()
+    const toMap = chevron(page, 'Back to the map')
+    const toChart = chevron(page, 'Back to the star chart')
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    await toMap.tap()
+    await expect(toChart).toBeVisible({ timeout: 60_000 })
+
+    const card = page.locator('#card')
+    await press(button(page, new RegExp(`^${PORT_TOWN}$`)))
+    await expect(card).toContainText(PORT_TOWN)
+    await expect(card).not.toContainText('Not built yet')
+    await roomForAFinger(page, 'the world map')
+    await button(page, 'Ride there').tap()
+    await hurryUntil(page, toMap)
+    await expect(page.locator(`canvas[aria-label^="${PORT_TOWN}"]`)).toHaveCount(1)
+    await roomForAFinger(page, 'the second town')
+    await expect
+      .poll(() => saved(page))
+      .toMatchObject({ where: { place: 'town', town: 'port-ledger', stall: null } })
+
+    await still(page)
+    await press(page.locator('#doors').getByRole('button', { name: 'Warehouse Floor' }))
+    await expect(chevron(page, 'Back to town')).toBeVisible({ timeout: 60_000 })
+    await expect(button(page, 'Part 3 × 4: blank')).toBeVisible({ timeout: 30_000 })
+    await expect
+      .poll(() => saved(page))
+      .toMatchObject({ where: { place: 'town', town: 'port-ledger', stall: 'warehouse-floor' } })
+    await page.goBack()
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+
+    // On the map AST-3R is at this town now, so there is only its door.
+    await still(page)
+    await toMap.tap()
+    await expect(toChart).toBeVisible({ timeout: 60_000 })
+    await press(button(page, new RegExp(`^${PORT_TOWN}$`)))
+    await expect(button(page, 'Go in')).toBeVisible()
+    await page.goBack() // closes the card
+    await expect(card).toBeHidden()
+    await toChart.tap()
+    await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 60_000 })
+    await chevron(page, 'Back to the start menu').tap()
+
+    await expect(button(page, 'Resume')).toBeEnabled({ timeout: 30_000 })
+    await expect(button(page, 'Resume')).toContainText(PORT_TOWN)
+    await button(page, 'Resume').tap()
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    await expect(page.locator(`canvas[aria-label^="${PORT_TOWN}"]`)).toHaveCount(1)
     noErrors(page)
   },
 )
