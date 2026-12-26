@@ -12,19 +12,6 @@ export const RESULT: Readonly<Record<Verdict, string>> = {
 export const GROWLS = ['grr', 'Grrr', 'GRRRR'] as const
 export const STUFFED = 'oof'
 
-const PART: Readonly<Record<number, readonly [one: string, more: string]>> = {
-  2: ['half', 'halves'],
-  3: ['third', 'thirds'],
-  4: ['quarter', 'quarters'],
-  6: ['sixth', 'sixths'],
-  8: ['eighth', 'eighths'],
-  12: ['twelfth', 'twelfths'],
-  24: ['twenty-fourth', 'twenty-fourths'],
-}
-/** "3 quarters": how a slice count is said. */
-export const said = (n: number, d: number): string =>
-  `${String(n)} ${PART[d]?.[n === 1 ? 0 : 1] ?? `over ${String(d)}`}`
-
 export const NAME = {
   pizza: (f: string, where: string) => `Pizza, ${f}, ${where}`,
   waiting: 'waiting',

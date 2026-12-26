@@ -6,9 +6,10 @@ import { ease, lerp, type Finger, type Key, type Point, type Step } from '../../
 import { People } from '../../places/hearthbake/people.js'
 import type { Judged, Kind, Layout, Person, Rect, Shop, ShopGame } from '../shop/kind.ts'
 import { cap, frac, GIVEN, MADE, move, sign, table, wall } from '../shop/look.ts'
+import { said, shuffled } from '../shop/say.ts'
 import { art } from './lessons.ts'
 import { common, cuts, cutTo, judge, ROUNDS, trueSign, type Pizzas } from './rounds.ts'
-import { GROWLS, LESSONS, NAME, OPENING, RESULT, said, STUFFED } from './words.ts'
+import { GROWLS, LESSONS, NAME, OPENING, RESULT, STUFFED } from './words.ts'
 
 const FOLK = ['walker1', 'walker2', 'juice', 'walker4', 'walker5', 'produce', 'walker3', 'fabric']
 const TURN = Math.PI * 2
@@ -740,15 +741,6 @@ function make(shop: Shop): ShopGame<Pizzas> {
   }
 }
 
-function shuffled<T>(list: readonly T[], random: () => number): T[] {
-  const out = [...list]
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1))
-    const [a, b] = [out[i], out[j]]
-    if (a !== undefined && b !== undefined) [out[i], out[j]] = [b, a]
-  }
-  return out
-}
 /** PZ-02: which slices of the whole are left, with a gap between them somewhere, unless there is no way to have one. */
 function scatter(f: Fraction, random: () => number): number[] {
   const all = [...Array(f.d).keys()]
