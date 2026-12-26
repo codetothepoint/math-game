@@ -420,42 +420,137 @@ test('GF-04: New over a saved game replaces it only on Start new', async ({ page
     .toMatchObject({ where: { place: 'town', stall: null }, stalls: {} })
 })
 
+/** How far the view of a town is turned from the usual one, in degrees, as its button's arrow shows it. */
+async function turned(page: Page): Promise<number> {
+  const turn = /-?[\d.]+/.exec((await page.locator('#arrow').getAttribute('transform')) ?? '')
+  return Number(turn?.[0] ?? 0)
+}
+/** Where AST-3R stands, saved just now. */
+async function standing(page: Page): Promise<{ x: number; z: number }> {
+  const at = await page.evaluate((key) => {
+    dispatchEvent(new Event('pagehide'))
+    return (JSON.parse(localStorage.getItem(key) ?? '{}') as { stand?: { x: number; z: number } })
+      .stand
+  }, SAVE)
+  if (!at) throw new Error('nothing is saved')
+  return at
+}
+async function toTown(page: Page): Promise<void> {
+  await withSave(page, { place: 'town', stall: null })
+  await page.goto('./')
+  await button(page, 'Resume').tap()
+  await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
+}
+
 test('TS-52: the view in a town turns all the way round, and a drag never walks', async ({
   page,
   context,
 }) => {
   test.setTimeout(150_000)
-  await withSave(page, { place: 'town', stall: null })
-  await page.goto('./')
-  await button(page, 'Resume').tap()
-  await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
-  const compass = button(page, 'Turn the view back')
-  const needle = page.locator('#needle')
-  await expect(compass).toBeHidden()
+  await toTown(page)
+  const back = button(page, 'Turn the view back')
+  await expect(back).toBeHidden()
+  const before = await standing(page)
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 }
   const cdp = await context.newCDPSession(page)
-  // from one side to the other, again and again: the needle has to point every way in turn
+  // from one side to the other, again and again: the arrow has to point every way in turn
   const seen = new Set<number>()
   for (let i = 0; i < 8 && seen.size < 4; i++) {
     for (let k = 0; k <= 4; k++) {
       const x = width * (0.85 - 0.175 * k)
       await touch(cdp, k ? 'Move' : 'Start', x, height * 0.55)
       await page.waitForTimeout(60)
-      const turn = /-?[\d.]+/.exec((await needle.getAttribute('transform')) ?? '')
-      seen.add(Math.floor(((Number(turn?.[0] ?? 0) % 360) + 360) / 90) % 4)
+      seen.add(Math.floor(((await turned(page)) + 360) / 90) % 4)
     }
     await touch(cdp, 'End')
   }
   expect([...seen].sort()).toEqual([0, 1, 2, 3])
   // brought back, with AST-3R where it was
-  if (await compass.isVisible()) await compass.tap()
-  await expect(compass).toBeHidden()
-  const stand = await page.evaluate(
-    (key) =>
-      (JSON.parse(localStorage.getItem(key) ?? '{}') as { stand?: { x: number; z: number } }).stand,
-    SAVE,
-  )
-  expect(stand).toMatchObject({ x: 2.7, z: 3.4 })
+  if (await back.isVisible()) await back.tap()
+  await expect(back).toBeHidden()
+  expect(await standing(page)).toMatchObject({ x: before.x, z: before.z })
+  noErrors(page)
+})
+
+test('TS-52: two fingers turn the view, a third changes nothing, and under reduce motion it never runs on', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(150_000)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await toTown(page)
+  const { width, height } = page.viewportSize() ?? { width: 0, height: 0 }
+  const cdp = await context.newCDPSession(page)
+  const r = Math.min(width, height) * 0.28
+  /** Fingers at these angles, in degrees, round the middle of the screen. */
+  const fingers = async (type: 'touchStart' | 'touchMove', at: Record<number, number>) => {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: Object.entries(at).map(([id, deg]) => ({
+        id: Number(id),
+        x: width / 2 + r * Math.cos((deg * Math.PI) / 180),
+        y: height / 2 + r * Math.sin((deg * Math.PI) / 180),
+      })),
+    })
+    await page.waitForTimeout(60)
+  }
+  await fingers('touchStart', { 1: 0 })
+  await fingers('touchStart', { 1: 0, 2: 180 })
+  for (let deg = 15; deg <= 90; deg += 15) await fingers('touchMove', { 1: deg, 2: deg + 180 })
+  await expect.poll(async () => Math.abs(await turned(page))).toBeGreaterThan(80)
+  const quarter = await turned(page)
+  expect(Math.abs(quarter)).toBeLessThan(100)
+  await fingers('touchStart', { 1: 90, 2: 270, 3: 200 })
+  await fingers('touchMove', { 2: 270, 3: 200 }) // the first is lifted
+  await fingers('touchMove', { 2: 271, 3: 201 })
+  await page.waitForTimeout(400)
+  expect(Math.abs((await turned(page)) - quarter)).toBeLessThan(5)
+  await touch(cdp, 'End')
+  // a quick swipe stops where the finger leaves it
+  for (let k = 0; k <= 4; k++)
+    await touch(cdp, k ? 'Move' : 'Start', width * (0.75 - 0.05 * k), height * 0.6)
+  await touch(cdp, 'End')
+  await page.waitForTimeout(300)
+  const left = await turned(page)
+  await page.waitForTimeout(500)
+  expect(await turned(page)).toBe(left)
+  await button(page, 'Turn the view back').tap()
+  await expect(button(page, 'Turn the view back')).toBeHidden()
+  expect(await turned(page)).toBe(0)
+  noErrors(page)
+})
+
+test('TS-52: turned from the keyboard, arrows walk as the screen shows, and a door that faces away comes round', async ({
+  page,
+}) => {
+  test.setTimeout(150_000)
+  await toTown(page)
+  const back = button(page, 'Turn the view back')
+  for (let i = 0; i < 8; i++) await page.keyboard.press('Shift+ArrowRight')
+  await expect
+    .poll(async () => Math.abs(await turned(page)), { timeout: 20_000 })
+    .toBeGreaterThan(178)
+  // up the screen is now towards where the usual view looks from
+  const from = await standing(page)
+  await page.keyboard.down('ArrowUp')
+  await page.waitForTimeout(900)
+  await page.keyboard.up('ArrowUp')
+  const to = await standing(page)
+  expect(to.x + to.z).toBeGreaterThan(from.x + from.z + 0.3)
+  await press(button(page, 'Bakery'))
+  await expect(chevron(page, 'Back to town')).toBeVisible({ timeout: 60_000 })
+  await expect(button(page, 'Learn how')).toBeVisible()
+  await expect(back).toBeHidden() // it belongs to the town
+  await page.goBack()
+  await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
+  expect(Math.abs(await turned(page))).toBeLessThan(150)
+  // Enter on the button turns the view and nothing else, though AST-3R stands at the Bakery's door
+  await expect(back).toBeVisible()
+  await press(back)
+  await expect(back).toBeHidden({ timeout: 20_000 })
+  await expect(page.locator('#view')).toBeFocused()
+  await page.waitForTimeout(1500)
+  await expect(chevron(page, 'Back to the map')).toBeVisible()
   noErrors(page)
 })
 

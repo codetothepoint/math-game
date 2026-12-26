@@ -29,6 +29,8 @@ export function makeHearthbake(
     /** What the town is called now (specs/worlds/world-04.yaml). */
     readonly name: string
     readonly at: readonly [x: number, z: number, dir: number] | null
+    /** Never been here before, so the town says once that its view turns. */
+    readonly newcomer: boolean
     /** Start inside this stall. */
     readonly stall: string | null
     isBuilt(stall: string): boolean

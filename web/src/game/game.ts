@@ -440,6 +440,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
         calm,
         name: townName(),
         at: [stand.x, stand.z, stand.dir],
+        newcomer: !playing().save.stand,
         stall,
         isBuilt: (id) => isBuilt(registry, WORLD, id),
         nameOf: (id) => {

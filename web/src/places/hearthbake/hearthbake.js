@@ -20,13 +20,13 @@ export const STALL_OF = {
   produce: 'produce-scale',
 }
 const DOOR_OF = Object.fromEntries(Object.entries(STALL_OF).map(([door, stall]) => [stall, door]))
-const HTML = `<canvas id="view" role="img"></canvas>
+const HTML = `<canvas id="view" role="img" tabindex="-1"></canvas>
 <svg id="wait" viewBox="-37 -37 74 74" aria-label="Loading"><circle r="29" fill="none" stroke="#13212c" stroke-width="15"/><circle r="29" fill="none" stroke="#45bdb1" stroke-width="9"/><path d="M0 -23V23M-20 -11.5L20 11.5M-20 11.5L20 -11.5" stroke="#13212c" stroke-width="7"/><path d="M0 -23V23M-20 -11.5L20 11.5M-20 11.5L20 -11.5" stroke="#fbc23f" stroke-width="3.4"/><circle r="8.5" fill="#fdedc8" stroke="#13212c" stroke-width="3"/><circle r="3" fill="#45bdb1"/></svg>
 <nav id="doors" aria-label="Stalls"></nav>
 <p id="people"></p>
 <div id="tags"></div>
 <div id="hint">Tap a stall to go in</div>
-<button id="compass" type="button" aria-label="Turn the view back" hidden><svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="19" fill="#fdedc8" stroke="#4a2318" stroke-width="3"/><g id="needle"><path d="M0 -14L5.500 0H-5.500Z" fill="#f2654f" stroke="#4a2318" stroke-width="2" stroke-linejoin="round"/><path d="M0 14L5.500 0H-5.500Z" fill="#fff" stroke="#4a2318" stroke-width="2" stroke-linejoin="round"/></g></svg></button>
+<button id="usual" type="button" aria-label="Turn the view back" hidden><svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="19" fill="#fdedc8" stroke="#4a2318" stroke-width="3"/><g id="arrow"><path d="M0 -13L9 9L0 4.500L-9 9Z" fill="#f2654f" stroke="#4a2318" stroke-width="2" stroke-linejoin="round"/></g></svg></button>
 <div id="room" hidden>
 <div id="stage"><canvas id="room-art"></canvas><div id="live"></div><svg id="busy" hidden viewBox="-37 -37 74 74" aria-label="Loading"><circle r="29" fill="none" stroke="#13212c" stroke-width="15"/><circle r="29" fill="none" stroke="#45bdb1" stroke-width="9"/><path d="M0 -23V23M-20 -11.5L20 11.5M-20 11.5L20 -11.5" stroke="#13212c" stroke-width="7"/><path d="M0 -23V23M-20 -11.5L20 11.5M-20 11.5L20 -11.5" stroke="#fbc23f" stroke-width="3.4"/><circle r="8.5" fill="#fdedc8" stroke="#13212c" stroke-width="3"/><circle r="3" fill="#45bdb1"/></svg><div id="card" hidden><div id="who"></div><div id="line"></div></div></div></div>
 <div id="iris" hidden></div>`
@@ -164,9 +164,20 @@ export function makeHearthbake(host, env) {
     }
     if (!drag && !pinch && V.to == null) V.yaw = near0(V.yaw)
     const off = near0(V.yaw)
-    $('needle').setAttribute('transform', `rotate(${((off * 180) / Math.PI).toFixed(1)})`)
-    if (Math.abs(off) > 0.5) $('compass').hidden = !!room
-    else if (Math.abs(off) < 0.02) $('compass').hidden = true
+    $('arrow').setAttribute('transform', `rotate(${((off * 180) / Math.PI).toFixed(1)})`)
+    if (Math.abs(off) > 0.1) away = true
+    else if (Math.abs(off) < 0.02) away = false
+    showUsual()
+  }
+  /** The button back to the usual view: its arrow points the way that view looks. */
+  let away = false
+  function showUsual() {
+    const b = $('usual'),
+      hide = !away || !!room
+    if (hide === b.hidden) return
+    if (hide && b.getRootNode().activeElement === b && !room)
+      $('view').focus({ preventScroll: true })
+    b.hidden = hide
   }
   const v3 = new THREE.Vector3(),
     onScreen = (x, y, z) => {
@@ -392,8 +403,7 @@ export function makeHearthbake(host, env) {
       for (const s of near) if (inShape(s, x + D[0] * d, y + D[1] * d, z + D[2] * d)) return true
     return false
   }
-  const lit = (x, z, y = 0.9) => (along(x, y, z, SUN, 11, 0.45) ? 0 : 1),
-    behind = (x, y, z, C) => along(x, y, z, C, 14, 0.35)
+  const lit = (x, z, y = 0.9) => (along(x, y, z, SUN, 11, 0.45) ? 0 : 1)
 
   /* ───────── anyone who moves ───────── */
   const agents = [],
@@ -648,19 +658,19 @@ export function makeHearthbake(host, env) {
   scene.add(hero)
   const heroShade = F.shadow(0.95, 1.25)
   scene.add(heroShade)
-  // where a building hides it, its shape shows through: teal dots on cream, that nothing in the town is coloured like
+  // where anything solid hides it, its shape shows through: teal dots on cream, that nothing in the town is coloured like
   const showing = (push, colour, dots) =>
     new THREE.ShaderMaterial({
       side: push ? THREE.DoubleSide : THREE.FrontSide,
       depthFunc: THREE.GreaterDepth,
       depthWrite: false,
-      vertexShader: `${push ? 'attribute vec3 mit;' : ''}void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position${push ? '+mit*1.6' : ''},1.);}`,
+      vertexShader: `${push ? 'attribute vec3 mit;' : ''}void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position${push ? '+mit*1.6' : ''},1.);gl_Position.z-=${((2 * 0.7) / CAM_FAR).toFixed(6)};}`,
       fragmentShader: `uniform float s;void main(){${dots ? 'vec2 q=mod(gl_FragCoord.xy/s,vec2(5.));if(length(q-2.5)>2.05)discard;' : ''}gl_FragColor=vec4(${colour},1.);}`,
       uniforms: { s: { value: 1 } },
     })
   const rim = showing(true, '1.,.96,.86', false),
     dots = showing(false, '.09,.42,.42', true)
-  let dotted = []
+  const dotted = []
   {
     const add = []
     hero.traverse((o) => {
@@ -676,11 +686,14 @@ export function makeHearthbake(host, env) {
           add.push([o, m])
         }
     })
-    for (const [o, m] of add) o.add(m)
-    dotted = add.map((a) => a[1])
-    town.root.traverse((o) => {
-      if (o.isMesh && !o.material.transparent) o.renderOrder = -2
-    })
+    for (const [o, m] of add) {
+      o.add(m)
+      dotted.push(m)
+    }
+    for (const root of [town.root, country.root])
+      root.traverse((o) => {
+        if (o.isMesh && !o.material.transparent) o.renderOrder = -2
+      })
   }
   let moodUntil = 0
   const feel = (m, s = 2.2) => {
@@ -1021,6 +1034,8 @@ export function makeHearthbake(host, env) {
   /* ───────── doors, taps and going in ───────── */
   let room = null,
     busy = false,
+    doorway = false, // on its way through a door
+    going = false, // on its way in, when the view turns by itself and not by the player
     target = null,
     used = false,
     stall = null
@@ -1072,8 +1087,8 @@ export function makeHearthbake(host, env) {
     if (!used) {
       used = true
       $('hint').classList.add('gone')
-      // a newcomer who hasn't found it by then hears once that the view turns
-      if (!env.at)
+      // someone new to the town who hasn't found it by then is told once that the view turns
+      if (env.newcomer)
         later(() => {
           if (turned || room || busy) return
           $('hint').textContent = 'Drag to look around'
@@ -1128,11 +1143,15 @@ export function makeHearthbake(host, env) {
     const s = town.stalls[id],
       d = town.doors[id]
     me.face = s.face
-    // gone in from behind the shop: the view comes round until its door shows
-    const off = near0(YAW + V.yaw - (s.face + Math.PI)),
+    // From here on the player doesn't turn it. Gone in from behind the shop, the view comes round until its door shows.
+    going = true
+    drag = pinch = null
+    V.spin = 0
+    const yaw = V.to ?? V.yaw,
+      off = near0(YAW + yaw - (s.face + Math.PI)),
       most = 0.85
     if (Math.abs(off) > most) {
-      turnTo(V.yaw - off + Math.sign(off) * most)
+      turnTo(yaw - off + Math.sign(off) * most)
       await wait(calm ? 0 : 520)
     }
     await wait(180)
@@ -1141,6 +1160,7 @@ export function makeHearthbake(host, env) {
       d.user = me
       d.to = 1
       await wait(260)
+      doorway = true
       me.line([
         [s.door[0], s.door[1]],
         [s.door[0] + Math.sin(s.face) * 0.9, s.door[1] + Math.cos(s.face) * 0.9],
@@ -1160,6 +1180,7 @@ export function makeHearthbake(host, env) {
       ada.fig.visible = false
     }
     openRoom(id)
+    going = false
     await wipe(0, 1, { x: V.W / 2, y: V.H * 0.5 }, 520)
     busy = false
   }
@@ -1177,6 +1198,7 @@ export function makeHearthbake(host, env) {
     if (d) {
       d.to = 1
       d.a = 1
+      doorway = true
       me.x = s.door[0] + Math.sin(s.face) * 0.7
       me.z = s.door[1] + Math.cos(s.face) * 0.7
       me.dir = me.want = s.face + Math.PI
@@ -1187,6 +1209,7 @@ export function makeHearthbake(host, env) {
     zoomTo = 0
     if (d) {
       me.line([[s.stand[0], s.stand[1]]], () => {
+        doorway = false
         d.to = 0
         d.user = null
         me.face = YAW + V.yaw
@@ -1213,6 +1236,7 @@ export function makeHearthbake(host, env) {
     keys.clear()
     $('view').inert = $('doors').hidden = true // the town is behind it
     $('room').hidden = false
+    showUsual()
     $('room').className = built(id) ? 'live' : ''
     if (built(id)) {
       $('card').hidden = true
@@ -1231,6 +1255,7 @@ export function makeHearthbake(host, env) {
     $('room').hidden = true
     $('view').inert = $('doors').hidden = false
     room = null
+    showUsual()
     env.onRoom?.(null)
   }
   function paintRoom() {
@@ -1285,6 +1310,12 @@ export function makeHearthbake(host, env) {
     pinch = null,
     turned = false
   const view = $('view')
+  /** The player has turned the view, so nothing needs to say that it turns. */
+  const found = () => {
+    touchFirst()
+    turned = true
+    $('hint').classList.add('gone')
+  }
   const rayAt = (sx, sy) => {
     const o = new THREE.Vector3((sx / V.W) * 2 - 1, 1 - (sy / V.H) * 2, -1).unproject(cam),
       d = new THREE.Vector3(0, 0, -1).transformDirection(cam.matrixWorld)
@@ -1410,36 +1441,42 @@ export function makeHearthbake(host, env) {
   }
   // One finger turns the view, all the way round if the player likes: a swipe across the screen is about a third of the way. A
   // touch that hardly moves is a tap. Two fingers zoom, and turn it too.
+  const apartNow = () => {
+    const [a, b] = [...ptr.values()]
+    return { d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x) }
+  }
+  /** Two fingers count from where they are, each time there are two again. */
+  const grip = () => {
+    if (ptr.size !== 2) return null
+    const { d, a } = apartNow()
+    return { d: Math.max(d, 1) / V.zoom, a }
+  }
   const pull = () => 2.9 / clamp(V.W, 360, 900)
   view.addEventListener('pointerdown', (e) => {
     view.setPointerCapture?.(e.pointerId)
     ptr.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    V.spin = 0
-    if (!busy) V.to = null
-    if (ptr.size === 1)
-      drag = { x: e.clientX, y: e.clientY, yaw: V.yaw, far: false, at: e.clientX, t: e.timeStamp }
-    else {
-      drag = null
-      const [a, b] = [...ptr.values()]
-      pinch = {
-        d: Math.hypot(a.x - b.x, a.y - b.y) / V.zoom,
-        a: Math.atan2(b.y - a.y, b.x - a.x),
-      }
-    }
     e.preventDefault()
+    if (going) return
+    V.spin = 0
+    V.to = null
+    drag =
+      ptr.size === 1
+        ? { x: e.clientX, y: e.clientY, yaw: V.yaw, far: false, at: e.clientX, t: e.timeStamp }
+        : null
+    pinch = grip()
   })
   view.addEventListener('pointermove', (e) => {
     const p = ptr.get(e.pointerId)
     if (!p) return
     p.x = e.clientX
     p.y = e.clientY
-    if (busy) return
+    if (going) return
     if (ptr.size === 2 && pinch) {
-      const [a, b] = [...ptr.values()],
-        turn = Math.atan2(b.y - a.y, b.x - a.x)
-      V.zoom = clamp(Math.hypot(a.x - b.x, a.y - b.y) / pinch.d, 0.5, 1.9)
-      V.yaw += near0(turn - pinch.a)
-      pinch.a = turn
+      const { d, a } = apartNow()
+      V.zoom = clamp(d / pinch.d, 0.5, 1.9)
+      V.yaw += near0(a - pinch.a)
+      pinch.a = a
+      found()
       return
     }
     if (!drag) return
@@ -1465,15 +1502,13 @@ export function makeHearthbake(host, env) {
     const had = ptr.delete(e.pointerId)
     if (had && drag && !drag.far && e.type === 'pointerup') tap(e.clientX, e.clientY)
     if (drag?.far) {
-      touchFirst()
-      turned = true
-      $('hint').classList.add('gone')
+      found()
       // held still before letting go: it stays where it is
       V.spin =
         calm || e.type !== 'pointerup' || e.timeStamp - drag.t > 90 ? 0 : clamp(V.spin, -5, 5)
     }
     drag = null
-    if (ptr.size < 2) pinch = null
+    pinch = going ? null : grip()
   }
   view.addEventListener('pointerup', up)
   view.addEventListener('pointercancel', up)
@@ -1485,26 +1520,31 @@ export function makeHearthbake(host, env) {
     },
     { passive: false },
   )
-  $('compass').addEventListener('click', () => turnTo(0))
+  $('usual').addEventListener('click', () => {
+    if (!going) turnTo(0)
+  })
   // keys: arrows walk, for a keyboard, and with Shift the left and right ones turn the view
-  const keys = new Set()
+  const keys = new Set(),
+    from = (e) => e.composedPath()[0] // the button inside the town, not the town
   addEventListener('keydown', (e) => {
     if (
       /^Arrow/.test(e.key) &&
       !room &&
       !env.isBusy() &&
-      !e.target?.closest?.('input,button,[role=dialog]')
+      !from(e)?.closest?.('input,button,[role=dialog]')
     ) {
       e.preventDefault()
-      touchFirst()
       if (e.shiftKey) {
-        const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
-        if (way && !busy) {
-          turned = true
-          turnTo((V.to ?? V.yaw) + (way * Math.PI) / 8)
-        }
+        keys.delete(e.key) // it was walking until Shift came down
+        const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key],
+          to = V.to ?? V.yaw
+        // held down, it goes on turning, never so far ahead that the short way is the other one
+        if (!way || going || (e.repeat && (calm || Math.abs(to - V.yaw) > 0.5))) return
+        found()
+        turnTo(to + (way * Math.PI) / 8)
         return
       }
+      touchFirst()
       keys.add(e.key)
     }
   })
@@ -1514,7 +1554,7 @@ export function makeHearthbake(host, env) {
       !room &&
       !busy &&
       !env.isBusy() &&
-      (e.target === page.body || e.target === host || e.target === view)
+      (from(e) === page.body || from(e) === host || from(e) === view)
     ) {
       const n = Object.values(town.stalls).find(
         (s) => Math.hypot(s.stand[0] - me.x, s.stand[1] - me.z) < 1.6,
@@ -1599,14 +1639,8 @@ export function makeHearthbake(host, env) {
       heroShade.rotation.y = me.dir
     }
     const yaw = YAW + V.yaw
-    {
-      let n = 0
-      const c = Math.cos(PITCH),
-        C = [Math.sin(yaw) * c, Math.sin(PITCH), Math.cos(yaw) * c]
-      for (const h of [0.25, 0.6, 1]) if (behind(me.x, me.y + h, me.z, C)) n++
-      for (const m of dotted) m.visible = n > 1
-      dots.uniforms.s.value = dpr
-    }
+    dots.uniforms.s.value = dpr
+    for (const m of dotted) m.visible = !doorway // the wall it is passing through doesn't count
     // redraw at most a few people a frame, taking turns, so a busy square never makes it stutter
     let budget = 3
     if (folk.length) folk.push(folk.shift())
