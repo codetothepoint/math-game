@@ -24,8 +24,9 @@ web/
     game/               the game round its places: game.ts (what opens what), intro.ts, bar.ts (chevron,
                         menu button, panel), save.ts (the saved game), trail.ts (the back gesture),
                         stall-frame.ts (a stall played from the harness), game.css
-    places/             star-chart/ (it draws the start menu too), river-valley/, hearthbake/; port-ledger/ has
-                        only its people so far (cast.js)
+    places/             star-chart/ (it draws the start menu too), river-valley/ (World 4's map), and its towns,
+                        hearthbake/ and port-ledger/; town.ts says which towns can be gone into and what a town is
+                        to the game round it
     town-games/         one folder for each town game, its rules apart from its drawing, and registry.ts
                         (specs/town-games.md TG-61, TG-62)
     drawing/            what the places share: outlines and shapes, AST-3R, its ship, scope.js (a shadow
@@ -62,7 +63,7 @@ web/
   - Every cache, storage key and IndexedDB database the app creates is named with the prefix **`mg-`**. They are:
     - the precache, and `mg-music`, the cache of tunes (below);
     - the sessionStorage flag `mg-heading-home`, which the harness's Menu control sets while it steps back through history and clears on arrival (H-10);
-    - the localStorage key `mg-game`, the saved game (GF-09): JSON with a `v` field, holding every stall's state under its stall id; and `mg-game-backup`, an unreadable one kept aside (GF-12). A stall's state that can't be read is kept inside `mg-game`, beside that stall's new state (BK-91);
+    - the localStorage key `mg-game`, the saved game (GF-09): JSON with a `v` field, holding every stall's state under its stall id. `where` says which town the player is in, or Octus Valley if it says none; `stand` is where AST-3R stands in Octus Valley, and `stands` where it does in the other towns, by town id, so a build from before there were others still reads it. And `mg-game-backup`, an unreadable one kept aside (GF-12). A stall's state that can't be read is kept inside `mg-game`, beside that stall's new state (BK-91);
     - the localStorage key `mg-sound`, the sound settings (TS-40): JSON with a `v` field, holding the tune, whether music is on and its volume, and whether effects are on and their volume. v1 wrote a plain on or off here; off is read as both off;
     - the localStorage key `mg-towns`, the town games' state (TG-31): JSON with a `v` field, holding each game's state under its town id and its own id, and beside them (`aside`) any state its game couldn't read; and `mg-towns-backup`, an unreadable one kept aside;
     - from v1, read once and left alone (GF-13): `mg-stall-w04-bakery` and `mg-stall-w04-bakery-backup`.

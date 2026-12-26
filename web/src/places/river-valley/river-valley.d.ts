@@ -1,5 +1,8 @@
 // World 4 seen from above (specs/towns-and-stalls.md TS-23, TS-24; specs/design/world-04/places.md).
-export type Spot = 'spaceport' | 'hearthbake'
+import type { TownId } from '../town.ts'
+
+/** Where AST-3R can be on the map: beside its ship, or at a town's landing stage. */
+export type Spot = 'spaceport' | TownId
 
 export interface MapTown {
   readonly id: string
@@ -16,7 +19,8 @@ export interface RiverValley {
   /** Where AST-3R is. */
   readonly where: Spot
   land(): Promise<void>
-  ride(): Promise<void>
+  /** Takes the steamer from where AST-3R is to another landing stage. */
+  ride(to: Spot): Promise<void>
   /** Takes off again, from wherever AST-3R is. */
   leave(): Promise<void>
   /** Closes the picked town. True where one was open. */

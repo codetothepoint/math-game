@@ -16,13 +16,13 @@ import {
   PIER,
   PORT,
   QUAYS,
+  QUAYSIDE,
   ROAD,
   ROADS,
   TOWNS,
+  STOPS,
   WALK,
   WAY,
-  WH,
-  WS,
   aboard,
   boatAt,
   busy,
@@ -36,6 +36,7 @@ import {
   onHill,
   rx,
 } from './land.js'
+import { PAVING, portMyriad } from './port-myriad.js'
 export { TOWNS }
 // World 4 from above: the river, its five towns and the spaceport. The ship lands here, and a paddle steamer takes AST-3R to a town.
 
@@ -208,8 +209,10 @@ export function makeRiverValley(
         }
       }
       for (const p of PONDS) pool(...p)
+      const onQuay = (x, z) =>
+        x > QUAYSIDE[0] && x < QUAYSIDE[2] && z > QUAYSIDE[1] && z < QUAYSIDE[3]
       /** A strip along a way, half as wide as w, at each point's own height. Raised, it stands on a grassy bank. */
-      const band = (pts, w, y, c, bank) => {
+      const band = (pts, w, y, c, bank, stone = c) => {
         const L = [],
           Q = [],
           H = []
@@ -228,10 +231,18 @@ export function makeRiverValley(
         for (let i = 0; i < pts.length - 1; i++) {
           const m = [(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2]
           if (onDeck(...m)) continue
-          k.solid([L[i][0], L[i + 1][0], Q[i + 1][0], Q[i][0]], [[0, 1, 2, 3]], { c, flat: 1 })
+          k.solid([L[i][0], L[i + 1][0], Q[i + 1][0], Q[i][0]], [[0, 1, 2, 3]], {
+            c: onQuay(...m) ? stone : c,
+            flat: 1,
+          })
           if (bank && Math.max(H[i], H[i + 1]) > 0.003) {
-            // beside the spaceport's yard the bank is paved too
-            const c = Math.hypot(m[0] - PORT.x, m[1] - PORT.z) < 2.6 ? C.pathL : C.grass2
+            // beside the spaceport's yard and on Port Myriad's quay the bank is paved too
+            const c =
+              Math.hypot(m[0] - PORT.x, m[1] - PORT.z) < 2.6
+                ? C.pathL
+                : onQuay(...m)
+                  ? '#e3d2ab'
+                  : C.grass2
             k.solid([L[i][1], L[i + 1][1], L[i + 1][0], L[i][0]], [[0, 1, 2, 3]], {
               c,
               flat: 1,
@@ -261,7 +272,7 @@ export function makeRiverValley(
           c,
         )
       for (const r of ROADS) band(r, ROAD, 0.05, C.pathL, true)
-      for (const r of ROADS) band(r, WAY, 0.054, C.path)
+      for (const r of ROADS) band(r, WAY, 0.054, C.path, false, PAVING)
       // the river, and the sea it runs into
       const zs = []
       for (let z = -44; z <= 19; z += 0.5) zs.push([rx(z), z])
@@ -580,7 +591,7 @@ export function makeRiverValley(
     })
   }
 
-  /* the towns. Hearthbake stands in full colour; the others are still paper models */
+  /* the towns. Those that can be gone into stand in full colour; the others are still paper models */
   const tag = {},
     smoke = []
   const box = (k, x, y, z, w, h, d, o) => k.box(x, y, z, w, h, d, o),
@@ -700,31 +711,6 @@ export function makeRiverValley(
       k.ball(1.3, 0.26, 1.45, 0.22, P(C.leaf, C.leafI, { n: 9, m: 6 }))
       k.ball(2.05, 0.3, -0.1, 0.26, P(C.leafD, C.leafI, { n: 9, m: 6 }))
     },
-    'port-ledger'(k) {
-      plot(k, 1.95)
-      for (const [x, z, h] of [
-        [-0.9, -0.6, 1.5],
-        [0.55, -0.9, 1.2],
-      ]) {
-        k.box(x, 0, z, 0.2, h, 0.2, paper())
-        k.push().move(x, h, z).rz(0.18)
-        k.box(-0.45, 0, 0, 1.5, 0.14, 0.14, paper())
-        k.pop()
-        k.seg([x - 1.0, h - 0.1, z], [x - 1.0, h - 0.75, z], '#a08c6e', 1)
-        k.box(x - 1.0, h - 1.0, z, 0.3, 0.26, 0.3, paper())
-      }
-      for (const [x, z, y] of [
-        [0.2, 0.35, 0],
-        [0.6, 0.35, 0],
-        [0.4, 0.35, 0.36],
-        [1.2, 0.1, 0],
-        [-0.3, 0.9, 0],
-      ])
-        k.box(x, y, z, 0.36, 0.34, 0.36, paper())
-      k.box(1.2, 0, -0.7, 0.8, 0.6, 0.7, paper())
-      k.cyl(-1.0, 0, 0.6, 0.22, 0.22, 0.4, 12, paper())
-      k.cyl(-1.35, 0, 0.2, 0.2, 0.2, 0.36, 12, paper())
-    },
     cogsworth(k) {
       plot(k, 1.95)
       k.box(-0.2, 0, -0.5, 0.8, 1.5, 0.8, paper())
@@ -835,7 +821,8 @@ export function makeRiverValley(
       k.pop()
     },
   }
-  for (const t of TOWNS) t.g = add((k) => build[t.id](k), t.x, 0, t.z)
+  add(portMyriad)
+  for (const t of TOWNS) if (build[t.id]) add(build[t.id], t.x, 0, t.z)
   {
     const S = []
     smoke.forEach((s, i) => {
@@ -905,14 +892,12 @@ export function makeRiverValley(
     )
     k.pop()
     // the landing stages, level with the steamer's deck and clear of it as it goes by
-    for (const [p, end] of [
-      [WS, QUAYS.spaceport],
-      [WH, QUAYS.hearthbake],
-    ]) {
-      const x0 = p[0] - 0.7,
-        x1 = Math.min(...end.map((e) => e[0])),
+    for (const [id, { at: p, side }] of Object.entries(STOPS)) {
+      const end = QUAYS[id],
+        x0 = p[0] + side * 0.7,
+        x1 = p[0] - side * Math.min(...end.map((e) => side * (p[0] - e[0]))),
         top = PIER + 0.054,
-        n = Math.round((x1 - x0) / 0.19)
+        n = Math.round(Math.abs(x1 - x0) / 0.19)
       k.plate([[x0, p[1] + DEEP], [x0, p[1] - DEEP], ...end], top - 0.1, top, P(C.woodL, C.woodI))
       for (let i = 1; i < n; i++) {
         const x = lerp(x0, x1, i / n)
@@ -1012,7 +997,8 @@ export function makeRiverValley(
     S.big = 1
     S.boat = BERTHS[where]
     S.where = where
-    S.dir = where === 'hearthbake' ? 0.5 : 0.6
+    S.dir = where === 'spaceport' ? 0.6 : 0.5
+    S.dock = false
     S.ship = 0
     ship.set(0, 1, 0)
     ship.hero.visible = false
@@ -1136,9 +1122,17 @@ export function makeRiverValley(
     hero.setMood('calm')
     busyNow = false
   }
-  async function ride() {
-    if (busyNow || S.where === 'hearthbake') return
+  /**
+   * To another landing stage: off this one, aboard, along the river and off again. The river is too narrow to turn in, so down it
+   * the steamer goes stern first, its wheels the other way round.
+   */
+  async function ride(to) {
+    const from = S.where
+    if (busyNow || from === to || !(to in BERTHS)) return
+    const [b0, b1] = [BERTHS[from], BERTHS[to]],
+      way = Math.sign(b0 - b1)
     busyNow = true
+    S.dock = false
     rush = 1
     near = null
     hero.setMood('glad')
@@ -1153,16 +1147,18 @@ export function makeRiverValley(
     await roll([aboard(S.boat, 0, BOAT.seat)], 2.4)
     S.on = 'boat'
     hero.setMood('calm')
-    await run(2500, (k) => {
+    S.astern = way < 0
+    // about the same pace for each, and never so short that it is over before it is seen
+    await run(clamp(Math.abs(b0 - b1) * 480, 1500, 3000), (k) => {
       const e = ease(k)
       S.dock = k > 0.55
-      S.boat = lerp(BERTHS.spaceport, BERTHS.hearthbake, e)
-      S.paddle = Math.sin(k * PI)
+      S.boat = lerp(b0, b1, e)
+      S.paddle = Math.sin(k * PI) * way
     })
     S.on = 'ground'
     hero.setMood('glad')
-    S.where = 'hearthbake'
-    await roll([HOME.hearthbake], 2.6)
+    S.where = to
+    await roll([HOME[to]], 2.6)
     busyNow = false
     follow = null
   }
@@ -1219,11 +1215,22 @@ export function makeRiverValley(
     tags.append(b)
     tag[n.id] = b
   }
-  const pin = document.createElement('div')
-  pin.className = 'pin'
-  pin.innerHTML =
-    '<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M20 45C8 30 3 24 3 17a17 17 0 0 1 34 0c0 7-5 13-17 28z" fill="#fbc84a" stroke="#4a2318" stroke-width="3.4" stroke-linejoin="round"/><circle cx="20" cy="17.500" r="6.500" fill="#fff" stroke="#4a2318" stroke-width="3"/></svg>'
-  tags.append(pin)
+  // How far below its town a name stands: under Port Myriad's quay, and clear of the pin over Octus Valley
+  const BELOW = { 'port-ledger': 2.25, cogsworth: 1.5 }
+  const ASIDE = { fairgrounds: 4.6, cogsworth: -4.4, 'compass-point': 4.4 }
+  /** Over each town that can be gone into: above the clock tower, and above the long tiled roof. */
+  const pins = [
+    ['hearthbake', 0.1, 2.58, -1.05],
+    ['port-ledger', 0.3, 1.3, -1.34],
+  ].map(([id, x, y, z], i) => {
+    const el = document.createElement('div')
+    el.className = 'pin'
+    el.innerHTML =
+      '<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M20 45C8 30 3 24 3 17a17 17 0 0 1 34 0c0 7-5 13-17 28z" fill="#fbc84a" stroke="#4a2318" stroke-width="3.4" stroke-linejoin="round"/><circle cx="20" cy="17.500" r="6.500" fill="#fff" stroke="#4a2318" stroke-width="3"/></svg>'
+    tags.append(el)
+    const n = TOWNS.find((t) => t.id === id)
+    return { el, at: [n.x + x, y, n.z + z], i }
+  })
   function pick(n) {
     if (busyNow || near === n) return
     near = n
@@ -1322,13 +1329,13 @@ export function makeRiverValley(
     S.paddleA = (S.paddleA || 0) - dt * rush * (S.paddle || 0) * 7
     for (const w of wheels) w.rotation.x = S.paddleA
     puffs.forEach((p, i) => {
-      const on = S.on === 'boat' || S.paddle > 0.05
+      const on = S.on === 'boat' || Math.abs(S.paddle) > 0.05
       S.puff = lerp(S.puff || 0, on ? 1 : 0, dt * 1.2)
       const a = (t * 0.7 + i / 4) % 1
       p.position.set(
         bx - Math.sin(ba) * 0.55 + a * 0.35,
         1.35 + a * 1.1,
-        S.boat - Math.cos(ba) * 0.55 + a * 0.9,
+        S.boat - Math.cos(ba) * 0.55 + a * (S.astern ? -0.5 : 0.9), // left behind
       )
       p.scale.setScalar(Math.max(0.001, S.puff * (a < 0.15 ? a / 0.15 : 1 - a) * (0.7 + a)))
     })
@@ -1344,8 +1351,8 @@ export function makeRiverValley(
     ship.step(t, dt, {})
     if (S.on === 'boat') {
       ;[S.hx, S.hz] = aboard(S.boat, 0, BOAT.seat)
-      S.hy = floorAt(WS[0], WS[1]) + bob
-      S.want = ba
+      S.hy = 0.06 + PIER + bob
+      S.want = S.astern ? ba + PI : ba // it looks where they are going
     }
     const d0 = S.dir
     if (S.want != null)
@@ -1369,18 +1376,19 @@ export function makeRiverValley(
     const show = !near && !busyNow
     tags.classList.toggle('on', show)
     for (const n of TOWNS) {
-      // On a wide window these two names stand beside their towns: the top bar and Hearthbake's pin are where they would be.
-      const aside = wide() ? ({ fairgrounds: 4.6, cogsworth: -4.4 }[n.id] ?? 0) : 0,
-        p = onScreen(n.x + aside, 0, n.z + (aside ? 0.4 : 1.9)),
+      // On a wide window these names stand beside their towns: the top bar and the two pins are where they would be.
+      const aside = wide() ? (ASIDE[n.id] ?? 0) : 0,
+        p = onScreen(n.x + aside, 0, n.z + (aside ? 0.4 : (BELOW[n.id] ?? 1.9))),
         hw = (tag[n.id].hw ??= tag[n.id].offsetWidth / 2) + 8
       p.x = clamp(p.x, hw, W - hw)
       p.y = Math.min(p.y, H - 40)
       tag[n.id].style.transform =
         `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,0)`
     }
-    {
-      const p = onScreen(TOWNS[0].x + 0.1, 2.9, TOWNS[0].z - 1.05)
-      pin.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y - (calm ? 0 : Math.abs(Math.sin(t * 2.6)) * 9)).toFixed(1)}px) translate(-50%,-100%)`
+    for (const { el, at, i } of pins) {
+      const p = onScreen(...at),
+        hop = calm ? 0 : Math.abs(Math.sin(t * 2.6 + i)) * 7
+      el.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y - hop).toFixed(1)}px) translate(-50%,-100%)`
     }
   }
   function frame(n) {
