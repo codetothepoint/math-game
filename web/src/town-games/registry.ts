@@ -21,6 +21,9 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...here, game: 'cart-1729' },
   { ...here, game: 'pigeon-pizza', load: () => import('./pigeon-pizza/open.ts') },
   { ...here, game: 'drawing-machine', load: () => import('./drawing-machine/open.ts') },
+  { ...here, game: 'penny-frog', load: () => import('./penny-frog/open.ts') },
+  { ...here, game: 'bottle-band', load: () => import('./bottle-band/open.ts') },
+  { ...here, game: 'pea-drop', load: () => import('./pea-drop/open.ts') },
   { ...here, game: 'cake-tower', load: () => import('./cake-tower/open.ts') },
 ]
 

@@ -223,6 +223,82 @@ def patter():
     return mix(*[(0.075 * i * vary(0.1), (0.7 + 0.3 * (i % 2)) * fade(noise(0.03, 1200, 3800 * vary(0.2)), 0.006)) for i in range(7)])
 
 
+def coin(f=2100):
+    f = f * vary(0.08)
+    return partials(f, 0.4, [(1, 0.8, 0.05), (1.52, 0.6, 0.04), (2.63, 0.4, 0.025), (3.9, 0.2, 0.012)])
+
+
+def gulp():
+    f = 260 * vary(0.15)
+    return mix((0, fade(slide(f, f * 0.45, 0.13), 0.05)), (0.09, 0.7 * fade(slide(f * 0.55, f * 1.1, 0.08), 0.03)))
+
+
+def hiccup():
+    f = 330 * vary(0.1)
+    return mix((0, 0.5 * fade(slide(f, f * 0.8, 0.1), 0.05)), (0.14, fade(slide(f * 1.1, f * 2.6, 0.1), 0.05)), (0.24, 0.3 * fade(noise(0.06, 500, 2500), 0.015)))
+
+
+def dime():
+    return mix((0, coin(3000)), (0.09 * vary(0.2), 0.7 * coin(3150)), (0.16 * vary(0.2), 0.4 * coin(3050)))
+
+
+def dollar():
+    roll = [(0.16 + 0.11 * i * 0.86**i, 0.5 * 0.85**i * coin(1500)) for i in range(7)]
+    return mix((0, partials(880, 1.3, [(1, 0.8, 0.35), (1.5, 0.35, 0.3), (2.76, 0.35, 0.15), (5.4, 0.12, 0.06)])), *roll)
+
+
+def ribbit():
+    f = 150 * vary(0.1)
+    def croak(a, b, secs):
+        x = t(secs)
+        ph = 2 * np.pi * np.cumsum(a + (b - a) * x / secs) / SR
+        buzz = sum(np.sin(k * ph) * np.exp(-(((k * a - 750) / 420) ** 2)) for k in range(1, 12))
+        return buzz * (0.6 + 0.4 * np.sin(2 * np.pi * 42 * x)) * np.sin(np.pi * x / secs) ** 0.5
+    return mix((0, 0.8 * croak(f, f * 1.15, 0.15)), (0.19, croak(f * 1.2, f * 1.75, 0.2)))
+
+
+def bottle(step):
+    """A glass bottle struck: rounder than a stone, with the air in it humming the same note."""
+    f = SCALE[step]
+    k = vary(0.12)
+    glass = partials(f, 0.95, [(1, 1, 0.26 * k), (2.0, 0.3, 0.12), (3.01, 0.16 * vary(0.3), 0.07), (6.1, 0.1 * vary(0.4), 0.02)], 0.003)
+    return mix((0, glass), (0, 0.12 * fade(noise(0.03, 2500, 7000), 0.006)))
+
+
+def glug():
+    f = 330 * vary(0.22)
+    return mix((0, fade(slide(f, f * 1.7, 0.07), 0.03)), (0.05, 0.5 * fade(slide(f * 1.2, f * 1.9, 0.06), 0.02)))
+
+
+def windup():
+    return mix(*[(0.06 * i, 0.8 * fade(noise(0.03, 1400, 4200 * vary(0.2)), 0.006)) for i in range(9)])
+
+
+def pea():
+    return mix((0, fade(noise(0.07, 700, 3000 * vary(0.25)), 0.02)), (0, 0.4 * fade(slide(500 * vary(0.2), 380, 0.05), 0.015)))
+
+
+def peg():
+    f = 1250 * vary(0.2)
+    return partials(f, 0.06, [(1, 1, 0.012), (2.3, 0.35, 0.006)])
+
+
+def cluck():
+    f = 520 * vary(0.08)
+    def one(a, secs):
+        x = t(secs)
+        ph = 2 * np.pi * np.cumsum(a * (1 + 0.35 * np.sin(np.pi * x / secs))) / SR
+        return sum(np.sin(k * ph) / k**0.8 for k in range(1, 7)) * np.sin(np.pi * x / secs) ** 0.7
+    n = int(rng.integers(2, 4))
+    return mix(*[(0.13 * i * vary(0.1), 0.7 * one(f * vary(0.05), 0.07)) for i in range(n)], (0.13 * n, one(f * 1.45, 0.2)))
+
+
+def chalk():
+    n = int(SR * 1.0)
+    rub = noise(1.0, 1800, 5200 * vary(0.1)) * (0.5 + 0.5 * np.abs(np.sin(np.pi * 4.5 * np.arange(n) / n)))
+    return rub * np.minimum(1, np.arange(n) / (0.04 * SR))
+
+
 # (name, how many versions, loudness, maker). What is heard more often never has fewer versions (TS-38).
 SOUNDS = [
     ("stone", 30, 0.5, lambda i: stone(i // 3)),
@@ -251,6 +327,19 @@ SOUNDS = [
     ("pack", 4, 0.45, lambda i: pack()),
     ("tumble", 4, 0.45, lambda i: tumble()),
     ("sneeze", 3, 0.4, lambda i: sneeze()),
+    ("bottle", 16, 0.45, lambda i: bottle(i // 2)),
+    ("peg", 10, 0.13, lambda i: peg()),
+    ("pea", 8, 0.22, lambda i: pea()),
+    ("coin", 8, 0.28, lambda i: coin()),
+    ("gulp", 8, 0.4, lambda i: gulp()),
+    ("glug", 8, 0.35, lambda i: glug()),
+    ("hiccup", 4, 0.4, lambda i: hiccup()),
+    ("dime", 4, 0.3, lambda i: dime()),
+    ("ribbit", 4, 0.4, lambda i: ribbit()),
+    ("cluck", 4, 0.3, lambda i: cluck()),
+    ("windup", 3, 0.25, lambda i: windup()),
+    ("chalk", 2, 0.16, lambda i: chalk()),
+    ("dollar", 2, 0.4, lambda i: dollar()),
 ]
 
 

@@ -53,10 +53,15 @@ const MOST: Partial<Record<Effect, number>> = {
   bloom: 6,
   bounce: 5,
   quack: 3,
+  bottle: 6,
+  coin: 5,
+  gulp: 4,
+  peg: 4,
+  pea: 3,
   peck: 4,
   tick: 3,
 }
-const REST: Partial<Record<Effect, number>> = { hover: 0.12, lift: 0.04, tick: 0.07 }
+const REST: Partial<Record<Effect, number>> = { hover: 0.12, lift: 0.04, tick: 0.07, peg: 0.05 }
 const DELAY: Partial<Record<Effect, number>> = { brick: 0.26 } // the brick falls that long before it lands
 /** TG-43: the tune comes back this long after the last note, in seconds. */
 const ROOM = 3.5
