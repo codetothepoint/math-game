@@ -1,6 +1,6 @@
 # Port Myriad: the look, the layout and the people (paper design)
 
-Status: **proposal** — Dec 26, 2026. Tessera's second town. Nothing here is built. The owner, Dec 25: "I am leaning toward starting Port Googol (which does need a different name, btw). The numbers are big, but they aren't googol big." "Another town would have a different look and feel, but would be internally consistent with a theme (or a thread) that is shared with all the towns of this World. It would be nice to see how that manifests in a second town." On the name: "Napier's Landing has a nice ring to it. Maybe Napier's Landing is a location in Port Myriad". Everything without a mark of its own is a proposal.
+Status: **accepted to build (owner, Dec 25)**, being built in milestone W4 (`specs/build-plan.md`). Tessera's second town. On the pictures: "I think this looks great! ... Other than that, this town is looking nice! Go ahead and build it". The other thing was Warehouse Floor's sign, which the roof cut off at the bottom. The owner, Dec 25: "I am leaning toward starting Port Googol (which does need a different name, btw). The numbers are big, but they aren't googol big." "Another town would have a different look and feel, but would be internally consistent with a theme (or a thread) that is shared with all the towns of this World. It would be nice to see how that manifests in a second town." On the name: "Napier's Landing has a nice ring to it. Maybe Napier's Landing is a location in Port Myriad". What the pictures show is accepted as a whole; a detail he hasn't ruled on by itself is still his to change.
 
 It follows `specs/art-direction.md`, `specs/towns-and-stalls.md` §3.3 and `../look.md`. The folder keeps the town's id, `port-ledger`.
 
@@ -38,7 +38,7 @@ One unit is a little over a metre. x runs east, z runs south, and (0, 0) is on t
 | **Napier's Landing** | the landing stage, x -4.6 to 0, z -4.3 to 4.3 | Level with the steamer's deck and with the quay, so nobody needs a step (TS-43). A gate with its name stands at x = 0.75, and what comes through it is the floor |
 | The floor | x 1.7 to 9.7, z -4 to 4 | The town's square. Ten slabs by ten (§4) |
 | Napier's rods | x = 11, z -4 to 4 | Ten tiled posts in a row behind the floor (§4) |
-| Warehouse Floor | building x 14.2 to 21.6, z -19.5 to -8.9; door (14.2, -14.2) | Faces the water. Level doorway |
+| Warehouse Floor | building x 14.2 to 21.6, z -19.5 to -8.9; door (14.2, -14.2) | Faces the water. Level doorway. Its sign hangs in front of the eaves on two brackets, whole and clear of the roof (owner, Dec 25; AD-12) |
 | Loading Dock | platform x 15 to 21.4, z 9 to 19, 0.55 high; the way in is at the top of its ramp, about (16.7, 8.6) | Four trucks backed up to it, under one crane beam with a hook over each |
 | **The ramp** up to the platform | x 15.2 to 18.2, z 2.4 to 9 | On the way from the floor, as wide as a cart needs and more. About 1 in 12. The steps are at the far end |
 | Cargo you can count | along the quay, z 7 to 17 | One crate, a row of ten, a layer of a hundred, a block of a thousand |

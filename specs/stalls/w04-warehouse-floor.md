@@ -1,6 +1,6 @@
 # Stall design: Warehouse Floor (World 4, Port Myriad)
 
-Status: **proposal, nothing built** — Dec 26, 2026. The owner has not seen or played it yet, so every rule here is his to accept, change or drop, and none carries a mark. It teaches `w04.nbt.multiply-multidigit`: up to four digits by one, and two by two (4.NBT.B.5). He asked for it because a player he builds for "needs to work on big number multiplication and division" (Dec 25).
+Status: **being built as a rough playable version** (milestone W4, `specs/build-plan.md`; §10 says what is in it). The owner saw it in pictures and said "Go ahead and build it" (Dec 25). Nobody has played it yet, so every rule here is still his to accept, change or drop, and none carries a mark. It teaches `w04.nbt.multiply-multidigit`: up to four digits by one, and two by two (4.NBT.B.5). He asked for it because a player he builds for "needs to work on big number multiplication and division" (Dec 25).
 
 The town, the building and the keeper are in `specs/design/world-04/port-ledger/port-myriad.md`. How a player sets a number is `specs/counter-wheels.md` (**CW-nn**). How a stall plays, lessons, sound and music are `specs/towns-and-stalls.md` (**TS-nn**); the top bar, the menu and saving are `specs/game-flow.md` (**GF-nn**); **EQ-nn** is `specs/equation-building.md`, and **BK-nn** the Bakery (`w04-bakery.md`), whose level, meter and hint rules this stall shares where it says so.
 
@@ -103,8 +103,13 @@ Soft, varied and unhurried (TS-38). Most often: a wheel's click (6 versions or m
 
 ## 9. Open choices
 The owner's:
-- Whether pulling chalk lines and turning wheels is fun, which only playing tells. A quick playable sketch of levels 1 to 3 would come first.
+- Whether pulling chalk lines and turning wheels is fun, which only playing tells (§10).
 - WF-12: whether the player should write the total, and from which level.
 - WF-18: the long quay, or stopping at two digits by two.
 - WF-14: the ranges, and how fast it climbs (BK-80's numbers).
 - Shakuntala, and how she looks.
+
+## 10. The rough playable version
+What the owner and a player try first, to find out whether it is fun:
+- **In it:** levels 1 to 3 with their fixed first rounds, chalk lines, counter wheels, docket, the four results of §4 that those levels can have, the why step, **Next floor** and **Lay it again**, **Learn how**, saving, and everything in §6. A climb from level 3 stays at level 3.
+- **Not in it yet:** levels 4 and 5 (the written total, the long quay), the hint, **Learn more**, stars and the secret goal, and sounds of its own: it uses the nearest of the game's sounds.

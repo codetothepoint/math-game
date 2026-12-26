@@ -161,9 +161,20 @@ ADR 0009 has the town's speed on the owner's phone checked before more is added 
 
 Not in W3: the cube's lanes and new buildings, and the other towns' shapes (`design/world-04/places.md` §3, §4), which are plans until the owner has read them.
 
-## After W3
+## W4 — Port Myriad, small
+The owner, Dec 25, on the pictures of the town and its two stalls: "Go ahead and build it". A player he builds for needs practice with big multiplication.
+
+**Specs, in order:** `design/world-04/port-ledger/port-myriad.md` → `design/world-04/look.md` §2.1 → `towns-and-stalls.md` §3, §5, TS-53 → `counter-wheels.md` → `stalls/w04-warehouse-floor.md` (§10 for how much of it) → `game-flow.md` → `platform/web/README.md`.
+
+**Scope**, in two branches, each with its own review, because neither needs the other:
+- [ ] The rough playable Warehouse Floor (`w04-warehouse-floor.md` §10), from the harness first
+- [ ] The town: the ride to it from World 4's map, Napier's Landing, the floor and the rods, both stalls' buildings, its people, the ramp, and Warehouse Floor behind its door. Loading Dock's keeper greets and says "Not built yet" (GF-07). What the two towns share (walking, the camera, doors, people, the parts buildings are made of) is one piece of code, not two
+
+**Gate:** CI green, with a browser test of the trip to Port Myriad, into Warehouse Floor, a round, and back out, and of Resume in it. Octus Valley plays as before. Then the owner plays both on his phone, the town moving as smoothly as Octus Valley. Review gate as for every milestone.
+
+## After W4
 Each new stall or town is its own milestone, and its design comes first. The owner wants to finish Octus Valley, and also sees "a risk of doing too much in one town up front without exploring the build of another town" (Dec 25). So both go on:
-- **Port Myriad**, small: the town with Warehouse Floor, then Loading Dock **(proposal, the order)**. He leans toward starting it, because a player he builds for needs practice with big multiplication and division. Designed in `design/world-04/port-ledger/port-myriad.md`, `counter-wheels.md`, `stalls/w04-warehouse-floor.md` and `stalls/w04-loading-dock.md`. Building waits until he has seen the pictures and accepted it.
+- **Port Myriad**, small: W4, then Loading Dock (`stalls/w04-loading-dock.md`).
 - **More of Octus Valley's stalls.** The Pizza Counter, the first path out of the Bakery, is the suggestion for the next one **(proposal)**.
 
 In no fixed order beside them: the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); Octus Valley's planned lanes; what opens stalls, roads and worlds (`towns-and-stalls.md` §11).

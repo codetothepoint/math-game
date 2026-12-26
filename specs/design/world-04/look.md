@@ -118,7 +118,7 @@ Each takes the world's 12 colours and adds 4 of its own, chosen when that town i
 
 | Town | Signature material | Shapes and signs | Sound |
 |------|--------------------|------------------|-------|
-| Port Myriad (designed: `port-ledger/port-myriad.md`) | Tiles, crates, ledger paper | Cranes, stacks in tens, squares and straight lines | Crane chains, ship bells |
+| Port Myriad (`port-ledger/port-myriad.md`) | Tiles, crates, ledger paper | Cranes, stacks in tens, squares and straight lines | Crane chains, ship bells |
 | Evenwheel | Brass gears, garden soil | Gear wheels, clock faces, seed packets | Ticking, chimes |
 | Fourfair | Canvas and bunting | Tents, ribbons, measuring tapes, show boards | Crowd, brass band |
 | Eulerwick | Whitewash and brass instruments | The lighthouse, survey tripods, protractor scales | Wind, gulls, foghorn |
