@@ -67,11 +67,15 @@ export function startVisit(state: FloorState, day: string): { state: FloorState;
   }
 }
 
+/** WF-16: the levels whose first round shows a small hand making the first move. */
+export const handShows = (level: Level): boolean => level <= 2
+
 /** TS-29, WF-15, WF-16: the level's fixed round the first time, then random ones without end. */
 export function nextJob(state: FloorState, random: RandomSource): Job {
   const { level } = state
+  // The small hand gives the first move away on levels 1 and 2, so those two are teaching rounds.
   if (!state.met.includes(level))
-    return { round: FIXED[level], first: true, counts: level === 1 ? 'nothing' : 'all' }
+    return { round: FIXED[level], first: true, counts: handShows(level) ? 'nothing' : 'all' }
   return { round: drawRound(level, state.lastBay, random), first: false, counts: 'all' }
 }
 
@@ -111,7 +115,7 @@ export function finishJob(state: FloorState, job: Job, board: Board, random: Ran
     }),
     result,
     picture,
-    // The first round ever still counts toward nothing when it is laid again (WF-16).
+    // A teaching round still counts toward nothing when it is laid again (WF-16).
     again: { round, first: false, counts: countsAgain(counts, right, level < state.level) },
   }
 }

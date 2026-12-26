@@ -188,10 +188,11 @@ export function touchBox({ x, y, w, h }, least = FINGER) {
 }
 export const inside = (p, b, m = 0) =>
   p.x >= b.x - m && p.x <= b.x + b.w + m && p.y >= b.y - m && p.y <= b.y + b.h + m
-const distance = (p, b) =>
+export const distance = (p, b) =>
   Math.hypot(Math.max(b.x - p.x, 0, p.x - b.x - b.w), Math.max(b.y - p.y, 0, p.y - b.y - b.h))
 
-/** The part a finger means: the one under it, or the nearest whose touch area it is in. A small one goes first. */
+/** The part a finger means: the one under it, or the nearest whose touch area it is in. A small one takes a little of the
+ * ones beside it (WF-41). */
 export function partAt(M, parts, p) {
   let best = null
   parts.forEach((part, i) => {
@@ -199,26 +200,26 @@ export function partAt(M, parts, p) {
       t = touchBox(b)
     if (!inside(p, t)) return
     const small = b.w < FINGER || b.h < FINGER,
-      far = distance(p, b) - (small && inside(p, b) ? 1 : 0)
+      far = distance(p, b) - (small ? 10 : 0)
     if (!best || far < best.far) best = { i, far }
   })
   return best?.i ?? null
 }
 
-/** Where the frame is touched to add a line: a strip a finger wide along each edge, outside the bay. */
+/** WF-02: where a line is added: along each edge of the bay, from the bay itself to a finger's width outside it. The corners
+ * are in ./touch.js, which says what a finger there means. */
 export function rails(M) {
-  const t = touchBox(M.bay),
-    { x, y, w, h } = M.bay,
+  const { x, y, w, h } = M.bay,
     s = M.scene
-  const over = Math.max(s.y, t.y - FINGER),
-    below = Math.min(s.y + s.h, t.y + t.h + FINGER),
-    before = Math.max(s.x, t.x - FINGER),
-    past = Math.min(s.x + s.w, t.x + t.w + FINGER)
+  const over = Math.max(s.y, y - FINGER),
+    below = Math.min(s.y + s.h, y + h + FINGER),
+    before = Math.max(s.x, x - FINGER),
+    past = Math.min(s.x + s.w, x + w + FINGER)
   return [
-    { side: 'across', x, y: over, w, h: t.y - over },
-    { side: 'across', x, y: t.y + t.h, w, h: below - t.y - t.h },
-    { side: 'down', x: before, y, w: t.x - before, h },
-    { side: 'down', x: t.x + t.w, y, w: past - t.x - t.w, h },
+    { side: 'across', x, y: over, w, h: y - over },
+    { side: 'across', x, y: y + h, w, h: below - y - h },
+    { side: 'down', x: before, y, w: x - before, h },
+    { side: 'down', x: x + w, y, w: past - x - w, h },
   ]
 }
 
@@ -240,12 +241,12 @@ export function lineEnd(M, side, at) {
   return side === 'across'
     ? {
         x: clamp(x0 - 24, s.x, s.x + s.w - 48),
-        y: Math.max(s.y, touchBox(M.bay).y - 48),
+        y: Math.max(s.y, M.bay.y - 48),
         w: 48,
         h: 48,
       }
     : {
-        x: Math.max(s.x, touchBox(M.bay).x - 48),
+        x: Math.max(s.x, M.bay.x - 48),
         y: clamp(y0 - 24, s.y, s.y + s.h - 48),
         w: 48,
         h: 48,

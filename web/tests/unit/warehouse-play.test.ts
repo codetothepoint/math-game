@@ -16,9 +16,14 @@ const nothing = (): void => undefined
 const Path = function (): object {
   return new Proxy({}, { get: () => nothing })
 }
+/** Every word drawn since the test began. */
+let drawn: string[] = []
 function pen(): CanvasRenderingContext2D {
   let size = 10
   const all: Record<string, unknown> = {
+    fillText: (t: string) => {
+      drawn.push(t)
+    },
     measureText: (t: string) => ({ width: t.length * size * 0.55 }),
     createLinearGradient: () => ({ addColorStop: () => undefined }),
     globalAlpha: 1,
@@ -46,6 +51,9 @@ interface Setup {
   drag(from: readonly [number, number], to: readonly [number, number], done?: boolean): void
   box(name: string | RegExp): { x: number; y: number; w: number; h: number }
   said(): string
+  /** What a finger does: 'pointerdown', 'pointermove' or 'pointerup'. */
+  send(type: string, x: number, y: number, finger?: number): void
+  focused(): string | null | undefined
 }
 
 let W = 850
@@ -90,9 +98,9 @@ function setup(level: Level | null = null, text: string | null = null, calm = fa
     return found
   }
   const names = (): string[] => all().map((b) => b.getAttribute('aria-label') ?? '')
-  const send = (type: string, x: number, y: number): void => {
+  const send = (type: string, x: number, y: number, pointerId = 1): void => {
     canvas.dispatchEvent(
-      new PointerEvent(type, { clientX: x, clientY: y, pointerId: 1, button: 0, bubbles: true }),
+      new PointerEvent(type, { clientX: x, clientY: y, pointerId, button: 0, bubbles: true }),
     )
   }
   const box = (name: string | RegExp) => {
@@ -107,6 +115,8 @@ function setup(level: Level | null = null, text: string | null = null, calm = fa
     key,
     names,
     box,
+    send,
+    focused: () => root.activeElement?.getAttribute('aria-label'),
     said: () => root.getElementById('say')!.textContent.replace('\u00a0', ''),
     press(name, k, shiftKey = false) {
       const b = key(name)
@@ -152,6 +162,7 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => pen() as never)
   W = 850
   H = 880
+  drawn = []
   // happy-dom trips over a focused element that has been taken away; a browser says that nothing has the focus.
   const focused = Object.getOwnPropertyDescriptor(ShadowRoot.prototype, 'activeElement')!.get!
   vi.spyOn(ShadowRoot.prototype, 'activeElement', 'get').mockImplementation(function (
@@ -385,5 +396,201 @@ describe('Warehouse Floor, played', () => {
       s.tap(...middle(part))
       expect(s.key(/^Part 20 × 10/).getAttribute('aria-pressed')).toBe('true')
     }
+  })
+
+  /** A level 2 or 3 round on another bay than its fixed one. */
+  const onBay = (level: Level, bay: string, calm = false): Setup => {
+    const saved = JSON.parse(serializeState(startAtLevel(freshState(), level, DAY))) as Record<
+      string,
+      unknown
+    >
+    const lines = { across: [], down: [] }
+    saved['unfinished'] = {
+      level,
+      bay,
+      given: 0,
+      first: false,
+      counts: 'all',
+      lines,
+      numbers: [0],
+      chosen: 0,
+    }
+    return setup(null, JSON.stringify(saved), calm)
+  }
+  const lines = (s: Setup) => s.state().unfinished?.written.lines
+
+  it('WF-02, WF-05: on a shallow bay the frame itself takes a pull and a tap', () => {
+    for (const [w, h] of [
+      [411, 923],
+      [360, 780],
+      [923, 411],
+      [850, 880],
+      [1280, 800],
+    ] as const) {
+      W = w
+      H = h
+      const s = onBay(2, '99x3')
+      const [x, y] = middle(s.box('Part 99 × 3: blank'))
+      const frame = s.box('Add a chalk line: 99 across')
+      const edge = frame.y + frame.h // the bay's top
+      s.drag([x, edge - 6], [x, edge + 40])
+      expect(lines(s)?.across).toHaveLength(1)
+      s.click(/^Chalk line/)
+      s.click('Wipe the line off')
+      s.tap(x, edge - 6)
+      expect(lines(s)).toEqual({ across: [50], down: [] })
+      expect(y).toBeGreaterThan(edge)
+      const left = s.box('Add a chalk line: 3 down')
+      const side = frame.x - 6 // just off the bay's left edge
+      s.drag([side, y - 1], [side + 60, y - 1])
+      expect(lines(s)?.down, String(left.y)).toHaveLength(1)
+    }
+  })
+
+  it('WF-41: a tap on a thin part’s tag chooses the part, over a line’s end too', () => {
+    W = 411
+    H = 923
+    const s = onBay(2, '99x3')
+    s.click('Add a chalk line: 99 across')
+    expect(lines(s)?.across).toEqual([90])
+    const part = s.box(/^Part 9 × 3/)
+    // The tags are in a row under the frame, each under its part; the last is against the window's edge.
+    const y = part.y + part.h / 2 + 5 + 12 + 8 + 13 + 4
+    s.tap(W - 6 - 44, y)
+    expect(s.key(/^Part 9 × 3/).getAttribute('aria-pressed')).toBe('true')
+    s.tap(middle(s.box(/^Part 90 × 3/))[0], y)
+    expect(s.key(/^Part 90 × 3/).getAttribute('aria-pressed')).toBe('true')
+    expect(lines(s)?.across).toEqual([90])
+    expect(s.names()).not.toContain('Wipe the line off')
+  })
+
+  it('WF-05: after a step the chosen line is still the chosen one, and its buttons stand by it', () => {
+    const s = setup(3)
+    s.click(/across$/)
+    s.click(/^Chalk line at 20/)
+    const at = s.box('Wipe the line off').x
+    s.click('Move the line one tile on')
+    expect(s.key(/^Chalk line at 21/).getAttribute('aria-pressed')).toBe('true')
+    const tile = s.box(/across$/).w / 23
+    expect(s.box('Wipe the line off').x).toBeCloseTo(at + tile)
+  })
+
+  it('WF-04: a line taken a little off its middle doesn’t jump, and holds its tile as the finger lifts', () => {
+    const s = setup(3)
+    s.click(/across$/)
+    const [x, y] = middle(s.box(/^Chalk line at 20/))
+    const tile = s.box(/across$/).w / 23
+    s.drag([x + 15, y], [x + 15 - tile * 3, y])
+    expect(lines(s)?.across).toEqual([17])
+    const [x2] = middle(s.box(/^Chalk line at 17/))
+    s.drag([x2, y], [x2 - tile, y], false)
+    s.send('pointermove', x2 - tile * 1.5 - 2, y)
+    s.send('pointerup', x2 - tile * 1.5 - 2, y)
+    expect(lines(s)?.across).toEqual([16])
+  })
+
+  it('a tap that slides a little is still a tap: on a part it cuts nothing, and on a wheel it turns it', () => {
+    const s = setup(3)
+    s.click(/across$/)
+    const [x, y] = middle(s.box(/^Part 3 × 14/))
+    s.drag([x, y], [x + 2, y + 10])
+    expect(s.key(/^Part 3 × 14/).getAttribute('aria-pressed')).toBe('true')
+    expect(lines(s)).toEqual({ across: [20], down: [] })
+    const [wx, wy] = more(s.box(/^tens/))
+    s.drag([wx, wy], [wx + 2, wy - 11])
+    expect(s.names()).toContain('tens, strips: 1')
+  })
+
+  it('a thumb resting on the bench doesn’t stop another finger', () => {
+    const s = setup(3)
+    s.send('pointerdown', 2, H - 4, 7)
+    s.tap(...more(s.box(/^tens/)))
+    s.send('pointerup', 2, H - 4, 7)
+    expect(s.names()).toContain('tens, strips: 1')
+  })
+
+  /** Level 2's 24 × 6 in one part, with this many tiles written. */
+  const send = (digits: string, calm = false): Setup => {
+    const s = setup(2, null, calm)
+    ;['hundreds', 'tens', 'ones'].forEach((place, i) => {
+      s.press(new RegExp(`^${place}`), digits[i]!)
+    })
+    return s
+  }
+
+  it('WF-44, WF-13: under reduce motion a single missed part shows its rows', () => {
+    const s = send('140', true)
+    s.click('Submit')
+    vi.advanceTimersByTime(300)
+    expect(s.said()).toContain("There's a gap.")
+    expect(drawn).toContain('6 rows of 24')
+  })
+
+  it('WF-11: a press begun while the crew works, or just as they finish, is not Next floor', () => {
+    const s = send('140')
+    const go = middle(s.box('Submit'))
+    s.tap(...go)
+    vi.advanceTimersByTime(200)
+    s.send('pointerdown', ...go)
+    vi.advanceTimersByTime(1500)
+    expect(s.names()).toContain('Next floor')
+    s.send('pointerup', ...go)
+    expect(s.names()).toContain('Next floor')
+    s.tap(...middle(s.box('Next floor')))
+    expect(s.names()).not.toContain('Next floor')
+    // Tapped again and again until it shows, it still shows.
+    const more = send('140')
+    more.tap(...go)
+    while (!more.names().includes('Next floor')) vi.advanceTimersByTime(16)
+    more.tap(...middle(more.box('Next floor')))
+    expect(more.names()).toContain('Next floor')
+    vi.advanceTimersByTime(500)
+    more.tap(...middle(more.box('Next floor')))
+    expect(more.names()).not.toContain('Next floor')
+  })
+
+  it('WF-43: from the keyboard, the focus goes from Submit to Next floor, and on to the next round', () => {
+    const s = send('144')
+    s.key('Submit').focus()
+    s.click('Submit')
+    // A browser takes the focus from a button that is greyed.
+    s.key('Submit').blur()
+    vi.advanceTimersByTime(1500)
+    expect(s.focused()).toBe('Next floor')
+    const held = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      repeat: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    s.key('Next floor').dispatchEvent(held)
+    expect(held.defaultPrevented).toBe(true)
+    s.click('Next floor')
+    expect(s.focused()).toMatch(/^Add a chalk line: \d+ across$/)
+    // By a finger, it goes nowhere.
+    const by = send('144')
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    by.key(/^ones/).blur()
+    by.tap(...middle(by.box('Submit')))
+    vi.advanceTimersByTime(1500)
+    expect(by.focused()).not.toBe('Next floor')
+  })
+
+  it('the sounds that fell due while the game was away are left out', () => {
+    const s = send('144')
+    s.click('Submit')
+    vi.advanceTimersByTime(900)
+    expect(s.names()).toContain('Next floor')
+    s.sounds.length = 0
+    // Away: time goes on and no frame comes.
+    const waiting: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => waiting.push(f))
+    vi.advanceTimersByTime(20)
+    s.sounds.length = 0
+    vi.advanceTimersByTime(20_000)
+    waiting.splice(0).forEach((f) => {
+      f(performance.now())
+    })
+    expect(s.sounds).toEqual([])
   })
 })

@@ -23,6 +23,7 @@ import {
   plain,
   pullTo,
   ready,
+  handShows,
   startVisit,
   started,
   stepTo,
@@ -34,22 +35,11 @@ import {
   withUnfinished,
   write,
 } from '../logic/index.ts'
-import { counting, FALL, laying, SHOW } from './beats.js'
-import {
-  beside,
-  inside,
-  lineAt,
-  lineEnd,
-  lineTools,
-  measure,
-  partAt,
-  partBox,
-  partWriting,
-  rails,
-  touchBox,
-} from './layout.js'
+import { counting, due, FALL, laying, rowsRest, SHOW } from './beats.js'
+import { inside, lineEnd, lineTools, measure, partBox, rails, touchBox } from './layout.js'
 import { drawLesson, LESSON_MS } from './lesson.js'
 import { docketOf, drawLive, drawRoom, drawWork, SWING } from './paint.js'
+import { along, pullFrom, slackOf, SLIP, TAP, tapOn, touchAt } from './touch.js'
 import css from './warehouse.css?inline'
 
 const HTML = `
@@ -59,8 +49,8 @@ const HTML = `
 <div id="keys"></div>
 <div id="say" aria-live="polite"></div>
 <i id="safe"></i>`
-/** A finger that goes further than this is not tapping. */
-const TAP = 7
+/** The string stays on its tile until the finger is this far past halfway to the next, so that it doesn't jump as it lifts. */
+const HOLD = 3
 const now = () => performance.now()
 
 export function makeWarehouse(host, env) {
@@ -87,7 +77,8 @@ export function makeWarehouse(host, env) {
     board,
     counter,
     end = null,
-    dayTurned = false
+    dayTurned = false,
+    keyed = false // Submit was pressed from the keyboard
   let phase = 'cut', // then 'lay', while the crew works, then 'show'
     began = 0, // when this phase began, by the round's own clock
     pieces = [],
@@ -222,7 +213,7 @@ export function makeWarehouse(host, env) {
   /** WF-16: the small hand, on the first round ever and on level 2's first, until the player starts. */
   function showing() {
     const { level } = job.round
-    if (!job.first || level > 2) return null
+    if (!job.first || !handShows(level)) return null
     return { move: level === 1 ? 'wheel' : 'string', t: clock() - howFrom }
   }
   function draw() {
@@ -299,28 +290,19 @@ export function makeWarehouse(host, env) {
   /** After Submit: the sounds as their moments come, and on to the result. True while there is more to move. */
   function play_out() {
     const t = clock() - began
-    while (events.length && events[0].at <= t) {
-      const { effect, step } = events.shift()
-      play(effect, step)
-    }
+    for (const { effect, step } of due(events, t)) play(effect, step)
     old.live = true
     if (phase === 'lay') {
       if (t >= (calm ? 120 : beat.total)) showResult()
       return true
     }
-    if (calm && !turns()) return false
     if (end.result.outcome === 'right')
-      return t < SHOW.countAt + SHOW.countEach * (board.parts.length + 1)
-    if (t < SHOW.rowsAt + SHOW.rowsEach) return true
-    if (!turns()) return false
-    // Between one part's rows and the next nothing moves, so nothing is drawn.
-    const into = (t - SHOW.rowsAt) % SHOW.rowsEach
-    if (into < 1000 && !calm) return true
-    setTimeout(() => again('live'), SHOW.rowsEach - into + 10)
-    return false
+      return !calm && t < SHOW.countAt + SHOW.countEach * (board.parts.length + 1)
+    // WF-13: between one part's rows and the next nothing moves, so nothing is drawn.
+    const rest = rowsRest(t, end.result.parts.filter((r) => r.missing || r.spare).length, calm)
+    if (rest && rest < Infinity) setTimeout(() => again('live'), rest + 10)
+    return !rest
   }
-  /** Whether more than one part was missed, so that they take turns. */
-  const turns = () => end.result.parts.filter((r) => r.missing || r.spare).length > 1
 
   /* ───────── Submit: the crew lays what was written (EQ-19) ───────── */
   function submit() {
@@ -329,6 +311,7 @@ export function makeWarehouse(host, env) {
     end = finishJob(st, job, board, env.random)
     st = end.state
     tool = null
+    keyed = focused() === 'go'
     begin()
     phase = 'lay'
     faded = 0
@@ -379,14 +362,20 @@ export function makeWarehouse(host, env) {
         ...(result.total === null ? [] : [NAME.number(result.total)]),
       ].join(' '),
     )
+    // WF-11: a finger that is still on Submit has not seen the result.
+    if (D?.hit.press === 'go') D = null
     relayout()
+    if (keyed && !focused()) focusOn('go')
   }
   /** WF-11: the next floor, or this one again. What was still to come is cut short. */
   function goOn(same) {
+    const byKey = ['go', 'again'].includes(focused())
     play('press')
     const next = same && !dayTurned ? end.again : nextJob(st, env.random)
     dayTurned = false
     open(next)
+    // The next thing to do, where the keys were on a button that is greyed now.
+    if (byKey) focusOn(board.fixed ? 'wheel-0' : 'add-across')
   }
 
   /* ───────── the player's moves ───────── */
@@ -427,8 +416,9 @@ export function makeWarehouse(host, env) {
   function shift(side, from, by) {
     const to = stepTo(board.bay, board.lines, side, from, by)
     if (to === null) return
+    // The chosen line is still the chosen one where it stands now, before anything is drawn from it.
+    if (tool?.side === side && tool.at === from) tool = { side, at: to }
     changed(move(board, side, from, to), { keepTool: true })
-    if (tool) tool = { side, at: to }
     play('tick')
     tellLine(side, to)
     return to
@@ -458,30 +448,12 @@ export function makeWarehouse(host, env) {
   const sayNumber = () => tell(NAME.number(counter.number))
 
   /* ───────── a finger ───────── */
-  function lineNear(p) {
-    let best = null
-    for (const side of ['across', 'down'])
-      for (const at of board.lines[side]) {
-        const { x0, y0, x1, y1 } = lineAt(M, side, at),
-          far = side === 'across' ? Math.abs(p.x - x0) : Math.abs(p.y - y0),
-          past = side === 'across' ? Math.max(y0 - p.y, p.y - y1) : Math.max(x0 - p.x, p.x - x1)
-        if (far > 24 || past > 34) continue
-        if (!best || far < best.far) best = { side, at, far, end: !inside(p, touchBox(M.bay)) }
-      }
-    return best
+  const width = (text, size, own) => {
+    live.font = `700 ${size}px ${own ? 'Kalam' : 'Fredoka'}`
+    return live.measureText(text).width
   }
-  /** The part whose tag beside the bay, or whose place on the docket, is under a finger. */
+  /** The part whose place on the docket is nearest a finger there. */
   function writtenAt(p) {
-    const small = board.parts.filter(
-      (part, i) =>
-        partWriting(M, part, board.numbers[i] ? String(board.numbers[i]) : '', (t, size, own) => {
-          live.font = `700 ${size}px ${own ? 'Kalam' : 'Fredoka'}`
-          return live.measureText(t).width
-        }).how === 'tag',
-    )
-    const tag = beside(M, small).find((b) => inside(p, b, 3))
-    if (tag) return board.parts.indexOf(tag.part)
-    if (!inside(p, M.docket)) return null
     let best = null
     for (const w of docketOf(live, M, { board, sum: null }).pieces) {
       if (w.place === undefined) continue
@@ -506,21 +478,26 @@ export function makeWarehouse(host, env) {
         return { wheel, by: p.y < b.y + b.h / 2 ? 1 : -1 }
       }
     }
-    const rail = rails(M).find((b) => inside(p, b))
-    return {
-      line: board.fixed ? null : lineNear(p),
-      rail: board.fixed ? null : (rail?.side ?? null),
-      bay: inside(p, M.bay),
-      part: writtenAt(p) ?? partAt(M, board.parts, p),
-    }
+    if (inside(p, M.docket)) return { part: writtenAt(p) }
+    return { floor: touchAt(M, board, width, p) }
   }
-  const along = (p, side) => (side === 'across' ? (p.x - M.bay.x) / M.U : (p.y - M.bay.y) / M.U)
+  const partOf = ({ part, floor }) => part ?? floor?.part ?? null
+  /** Whether a finger is only resting: on nothing, like a thumb that holds the phone. */
+  const resting = (hit) =>
+    !hit.press &&
+    !hit.act &&
+    hit.wheel === undefined &&
+    partOf(hit) === null &&
+    !hit.floor?.rail &&
+    !hit.floor?.line
 
   function down(e) {
     if (lesson) return lessonDown(e)
-    if (D || e.button > 0) return
+    if ((D && !resting(D.hit)) || e.button > 0) return
     const p = { x: e.clientX, y: e.clientY }
-    D = { id: e.pointerId, start: p, p, hit: target(p), far: false, pull: null }
+    D = { id: e.pointerId, start: p, p, hit: target(p), far: false, most: 0, pull: null }
+    // One more tap on Submit, just as it turns into Next floor.
+    if (phase === 'show' && D.hit.press === 'go' && clock() - began < SHOW.settle) D.hit = {}
     try {
       canvas.setPointerCapture(e.pointerId)
     } catch {
@@ -538,32 +515,36 @@ export function makeWarehouse(host, env) {
     D.p = { x: e.clientX, y: e.clientY }
     const dx = D.p.x - D.start.x,
       dy = D.p.y - D.start.y
-    if (!D.far && Math.hypot(dx, dy) > TAP) {
+    D.most = Math.max(D.most, Math.hypot(dx, dy))
+    if (!D.far && D.most > (D.hit.floor ? slackOf(D.hit.floor) : TAP)) {
       D.far = true
       grab(dx, dy)
     }
     if (D.hit.wheel !== undefined && D.far) {
-      counter.drag(dy / M.counter.pitch)
+      if (counter.drag(dy / M.counter.pitch)) D.turned = true
       set()
     }
     if (D.pull) pullOn()
   }
   /** A finger that has gone far enough takes what it started on: a line, or a new string. */
   function grab(dx, dy) {
-    const { hit } = D
-    if (hit.press || hit.act || hit.wheel !== undefined || phase !== 'cut' || board.fixed) return
-    const line = hit.line && (hit.line.far < 20 || hit.line.end) ? hit.line : null
-    const side =
-      line?.side ?? hit.rail ?? (hit.bay ? (Math.abs(dy) > Math.abs(dx) ? 'across' : 'down') : null)
-    if (!side) return
+    const { hit, start } = D
+    if (!hit.floor || phase !== 'cut') return
+    const taken = pullFrom(M, board, hit.floor, start, dx, dy)
+    if (!taken) return
+    const { side, from: at } = taken
     begin()
-    tool = null
-    const at = line?.at ?? null
+    if (tool) {
+      tool = null
+      drawKeys()
+    }
     D.pull = {
       side,
       from: at,
-      at: at ?? clamp(Math.round(along(D.start, side)), 1, board.bay[side] - 1),
-      anchor: at ?? along(D.start, side),
+      at: at ?? clamp(Math.round(along(M, start, side)), 1, board.bay[side] - 1),
+      anchor: at ?? along(M, start, side),
+      // How far off the line the finger took it, so that it doesn't jump there.
+      grip: at === null ? 0 : along(M, start, side) - at,
       finger: 0,
       along: 0,
       gone: false,
@@ -586,10 +567,12 @@ export function makeWarehouse(host, env) {
       p.x > f.x + f.w + (across ? past(s.x + s.w - f.x - f.w) : 64) ||
       p.y < f.y - (across ? 64 : past(f.y - s.y)) ||
       p.y > f.y + f.h + (across ? 64 : past(s.y + s.h - f.y - f.h))
-    const free = pullTo(board.bay, board.lines, side, along(p, side), from ?? undefined)
+    const to = along(M, p, side) - pull.grip,
+      still = pull.key && !pull.full && Math.abs(to - pull.at) * M.U < M.U / 2 + HOLD,
+      free = still ? pull.at : pullTo(board.bay, board.lines, side, to, from ?? undefined)
     pull.full = free === null
-    pull.at = free ?? clamp(Math.round(along(p, side)), 1, board.bay[side] - 1)
-    pull.finger = along(p, side)
+    pull.at = free ?? clamp(Math.round(to), 1, board.bay[side] - 1)
+    pull.finger = along(M, p, side)
     pull.along = across ? p.y : p.x
     const key = `${pull.at}${pull.gone}`
     if (key !== pull.key) {
@@ -609,12 +592,13 @@ export function makeWarehouse(host, env) {
   function up(e) {
     if (lesson) return lessonUp(e)
     if (!D || e.pointerId !== D.id) return
-    const { hit, far, pull } = D
+    const { hit, far, pull, turned, most } = D
     const p = { x: e.clientX, y: e.clientY }
     if (hit.wheel !== undefined) {
       counter.release()
       D = null
-      if (!far) counter.turn(hit.wheel, hit.by)
+      // A tap that slid a little is still a tap.
+      if (!far || (!turned && most <= SLIP + 4)) counter.turn(hit.wheel, hit.by)
       set()
       return sayNumber()
     }
@@ -626,7 +610,10 @@ export function makeWarehouse(host, env) {
     again('work', 'live')
     if (far) {
       // A thumb that slid a little on a button still pressed it.
-      if (hit.press && target(p).press === hit.press) tap(hit, p)
+      if (hit.press && target(p).press === hit.press) return tap(hit, p)
+      // And so is one on a part or its tag, where there was nothing to pull.
+      const part = partOf(hit)
+      if (phase === 'cut' && part !== null && part === partOf(target(p))) pick(part)
       return
     }
     tap(hit, p)
@@ -652,22 +639,16 @@ export function makeWarehouse(host, env) {
       const { side, at } = tool
       return hit.act === 'wipe' ? wipeOff(side, at) : shift(side, at, hit.act === 'more' ? 1 : -1)
     }
-    const { line } = hit
-    // On the frame a line's end is the line. Inside the bay the parts come first, unless they have room to spare.
-    if (line && (line.end ? line.far < 24 && !hit.bay : line.far < 9 && roomBeside(line)))
-      return chooseLine(line)
-    if (hit.part !== null && hit.part !== undefined) return pick(hit.part)
-    if (hit.rail) return add(hit.rail, tapTo(board.bay, board.lines, hit.rail, along(p, hit.rail)))
+    const on = hit.floor ? tapOn(M, board, hit.floor, p) : hit
+    if (on?.line) return chooseLine(on.line)
+    if (on?.add) return add(on.add, on.at)
+    if ((on?.part ?? null) !== null) return pick(on.part)
     if (tool) {
       tool = null
       drawKeys()
       again('work', 'live')
     }
   }
-  const roomBeside = ({ side, at }) =>
-    stretches(board.bay[side], board.lines[side])
-      .filter((s) => s.at === at || s.at + s.size === at)
-      .every((s) => s.size * M.U >= 68)
   function chooseLine({ side, at }) {
     tool = tool && tool.side === side && tool.at === at ? null : { side, at }
     play('lift')
@@ -698,6 +679,7 @@ export function makeWarehouse(host, env) {
       h,
     }
   }
+  const focused = () => scope.root.activeElement?.dataset?.id ?? null
   const focusOn = (id) => {
     drawKeys()
     ;[...keys.children].find((k) => k.dataset.id === id)?.focus({ preventScroll: true })
@@ -880,6 +862,10 @@ export function makeWarehouse(host, env) {
     else if (e.key === 'ArrowLeft') turnPage(-1)
   })
 
+  // A key held down presses one button, and not the one the focus goes to next.
+  keys.addEventListener('keydown', (e) => e.repeat && e.key === 'Enter' && e.preventDefault(), {
+    signal: scope.signal,
+  })
   const on = (t, f, o) => canvas.addEventListener(t, f, { signal: scope.signal, ...o })
   on('pointerdown', down)
   on('pointermove', moveTo)

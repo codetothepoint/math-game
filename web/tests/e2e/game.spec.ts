@@ -329,6 +329,7 @@ test('WF-51: the first round at Warehouse Floor by taps: the wheels, Submit, and
   const next = button(page, 'Next floor')
   await expect(next).toBeVisible({ timeout: 60_000 })
   await expect(button(page, 'Lay it again')).toBeVisible()
+  await page.waitForTimeout(500) // WF-11: a tap in the result's first moment was meant for Submit
   await page.touchscreen.tap(...(await middle(next)))
   await expect.poll(() => written(page)).toEqual([0, 0])
   noErrors(page)

@@ -10,7 +10,7 @@ The owner asked that the player write real notation (EQ-01) and that what is sub
 ## 2. The wheels
 - CW-01: **One wheel for each place**, the largest place at the left. Each shows one digit, 0 to 9, with a little of the digit before and after it.
 - CW-02: **A picture over each wheel** of what one click of it counts in that stall: a slab, a strip, a tile; a layer, a row, a crate. It shows how many, always ten of the one to its right. It doesn't promise that they stay together: ten tiles may be laid as a strip or one by one.
-- CW-03: **Turning.** Drag a wheel up or down and it follows the finger, one digit at a time: the next digit comes down from above. Tap above its middle for one more and below it for one less. From a keyboard, left and right choose a wheel, and up and down turn it or a digit key sets it.
+- CW-03: **Turning.** Drag a wheel up or down and it follows the finger, one digit at a time: the next digit comes down from above. Tap above its middle for one more and below it for one less; a tap that slides a little is still a tap. From a keyboard, left and right choose a wheel, and up and down turn it or a digit key sets it.
 - CW-04: **Each wheel turns by itself.** Past 9 comes 0, and the wheel beside it doesn't move. The number is always exactly what the player set.
 - CW-05: **How many wheels** is fixed by the stall's challenge level, never by the round, so that the number of wheels says nothing about the answer.
 - CW-06: **They say nothing about being right.** No total, mark, color or sound changes with the number, as on the board (EQ-13).

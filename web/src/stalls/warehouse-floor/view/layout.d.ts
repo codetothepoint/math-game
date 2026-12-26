@@ -10,6 +10,8 @@ export interface Measured {
   readonly k: number
   /** One tile, in dp. */
   readonly U: number
+  /** How wide the bay's frame is. */
+  readonly rail: number
   readonly bay: Box
   readonly frame: Box
   readonly desk: Box

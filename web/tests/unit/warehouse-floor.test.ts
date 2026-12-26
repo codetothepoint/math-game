@@ -342,9 +342,21 @@ describe('§3: what comes next, and the level', () => {
     expect(end.again.counts).toBe('nothing')
   })
 
+  it('WF-16, TS-29: level 2 opens with the cut shown, so that round counts toward nothing either way', () => {
+    const two = startAtLevel(freshState(), 2, DAY)
+    expect(nextJob(two, seededRandom(1))).toMatchObject({ first: true, counts: 'nothing' })
+    for (const right of [true, false]) {
+      const { end } = play(two, right)
+      expect(end.state).toMatchObject({ level: 2, climb: 0, fall: 0, met: [1, 2] })
+      expect(end.again.counts).toBe('nothing')
+    }
+    // Level 3's has no hand, so it counts.
+    expect(nextJob(startAtLevel(two, 3, DAY), seededRandom(1)).counts).toBe('all')
+  })
+
   it('TS-29: each level opens with its fixed round the first time, and random ones follow', () => {
     let s = startAtLevel(freshState(), 2, DAY)
-    expect(nextJob(s, seededRandom(1))).toMatchObject({ first: true, counts: 'all' })
+    expect(nextJob(s, seededRandom(1)).first).toBe(true)
     expect(nameOf(nextJob(s, seededRandom(1)).round.bay)).toBe('24x6')
     s = play(s, true).end.state
     expect(nextJob(s, seededRandom(1)).first).toBe(false)
@@ -356,7 +368,8 @@ describe('§3: what comes next, and the level', () => {
     expect(run(one, '++').level).toBe(1)
     expect(run(one, '++-++').level).toBe(1)
     expect(run(one, '+++')).toMatchObject({ level: 2, climb: 0 })
-    expect(run(one, '++++++').level).toBe(3)
+    expect(run(one, '++++++').level).toBe(2) // level 2's first round was a teaching round
+    expect(run(one, '+++++++').level).toBe(3)
     expect(run(one, '+++++++++++').level).toBe(3)
     expect(run(startAtLevel(one, 3, DAY), '---').level).toBe(2)
     expect(run(one, '-----').level).toBe(1)

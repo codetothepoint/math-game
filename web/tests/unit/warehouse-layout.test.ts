@@ -16,7 +16,9 @@ import {
 } from '../../src/stalls/warehouse-floor/logic/index.ts'
 import {
   counting,
+  due,
   laying,
+  rowsRest,
   rowsShown,
   SHOW,
   spareShown,
@@ -213,6 +215,10 @@ describe('WF-40: the three shapes', () => {
     const board = cut(cut(newBoard(roundFor(3, FIXED[3].bay)), 'across', 22), 'across', 21)
     const last = partBox(M, board.parts[2]!)
     expect(partAt(M, board.parts, { x: last.x + last.w + 8, y: last.y + 60 })).toBe(2)
+    // A thin part takes a little of a big one beside it (WF-41).
+    const [big, thin] = [board.parts[0]!, board.parts[1]!].map((p) => partBox(M, p))
+    expect(partAt(M, board.parts, { x: thin!.x - 8, y: thin!.y + 60 })).toBe(1)
+    expect(partAt(M, board.parts, { x: big!.x + big!.w - 12, y: big!.y + 60 })).toBe(0)
     expect(inside({ x: last.x + 1, y: last.y + 1 }, last)).toBe(true)
   })
 })
@@ -246,7 +252,31 @@ describe('the beats after Submit', () => {
     expect(rowsShown(at - 1, 2)).toBeNull()
     expect([0, 1, 2].map((i) => rowsShown(at + each * i + 1000, 2)?.index)).toEqual([0, 1, 0])
     expect(rowsShown(at + each * 3 + 1, 1)).toEqual({ index: 0, k: 1 })
+    expect([at, at + each + 1100, at + each + 1100].map((t, i) => rowsRest(t, i + 1))).toEqual([
+      0,
+      each - 1100,
+      each - 1100,
+    ])
+    expect(rowsRest(at + each, 1)).toBe(Infinity)
     expect(spareShown(1e6, 14)).toBe(14)
     expect(spareShown(0, 14, true)).toBe(14)
+  })
+
+  it('WF-44: under reduce motion a missed part has its rows at once, and two still take turns', () => {
+    const each = SHOW['rowsEach']!
+    expect(rowsShown(0, 1, true)).toEqual({ index: 0, k: 1 })
+    expect(rowsRest(0, 1, true)).toBe(Infinity)
+    expect(rowsShown(0, 2, true)).toEqual({ index: 0, k: 1 })
+    expect(rowsRest(100, 2, true)).toBe(each - 100)
+    expect(rowsShown(each + 1, 2, true)).toEqual({ index: 1, k: 1 })
+  })
+
+  it('a sound is heard in its moment or a little after, and left out where the game was away', () => {
+    const events = [{ at: 0 }, { at: 700 }, { at: 850 }, { at: 1000 }, { at: 1200 }]
+    expect(due(events, 1000)).toEqual([{ at: 850 }, { at: 1000 }])
+    expect(events).toEqual([{ at: 1200 }])
+    expect(due(events, 1100)).toEqual([])
+    expect(due(events, 90_000)).toEqual([])
+    expect(events).toEqual([])
   })
 })
