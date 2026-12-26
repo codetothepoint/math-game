@@ -1,0 +1,43 @@
+// The counter wheels under a finger and from a keyboard (specs/counter-wheels.md CW-03, CW-09), for the stalls that have them.
+import { SLIP } from './bench.js'
+
+/** A finger let a wheel go. A tap that slid a little is still a tap: `hit` says which way it turns. */
+export function letWheelGo(counter, { hit, far, turned, most }) {
+  counter.release()
+  if (!far || (!turned && most <= SLIP + 4)) counter.turn(hit.wheel, hit.by)
+}
+
+/**
+ * A button over each wheel. `names`: what each place counts, the largest first; `name(place, counts, digit)` reads one out;
+ * `turned()` is called after each change. `more` goes to each button.
+ */
+export function wheelKeys(put, page, counter, { names, name, turned, key, ...more }) {
+  const mine = names.slice(-counter.digits.length)
+  counter.digits.forEach((digit, i) =>
+    put(
+      `wheel-${String(i)}`,
+      name(mine[i].place, mine[i].counts, digit),
+      page.M.counter.wheels[i],
+      () => {
+        counter.turn(i, 1)
+        turned()
+      },
+      {
+        ...more,
+        key: (e) => {
+          if (key?.(e)) return
+          const by = { ArrowUp: 1, ArrowDown: -1 }[e.key]
+          if (by) counter.turn(i, by)
+          else if (/^\d$/.test(e.key)) counter.set(i, Number(e.key))
+          else {
+            const to = { ArrowLeft: i - 1, ArrowRight: i + 1 }[e.key]
+            if (to !== undefined && mine[to]) page.focusOn(`wheel-${String(to)}`)
+            return
+          }
+          e.preventDefault()
+          turned()
+        },
+      },
+    ),
+  )
+}

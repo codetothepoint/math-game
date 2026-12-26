@@ -14,9 +14,9 @@ import {
   type Lines,
   type Side,
 } from '../../src/stalls/warehouse-floor/logic/index.ts'
+import { due } from '../../src/stalls/shared/beats.js'
 import {
   counting,
-  due,
   laying,
   rowsRest,
   rowsShown,

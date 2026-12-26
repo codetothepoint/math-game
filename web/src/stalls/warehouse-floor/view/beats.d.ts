@@ -16,6 +16,4 @@ export function rowsShown(
   calm?: boolean,
 ): { index: number; k: number } | null
 export function rowsRest(t: number, count: number, calm?: boolean): number
-export const LATE: number
-export function due<E extends { readonly at: number }>(events: E[], t: number): E[]
 export function spareShown(t: number, n: number, calm?: boolean): number

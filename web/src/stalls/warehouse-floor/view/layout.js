@@ -1,11 +1,11 @@
 // Where everything at Warehouse Floor goes, in CSS pixels, for any window (specs/stalls/w04-warehouse-floor.md WF-40, WF-41).
 // Pure: no drawing, no document.
 import { stretches } from '../logic/index.ts'
+import { benchAt, FINGER, inside } from '../../shared/bench.js'
 import { clamp } from '../../shared/pen.js'
-import { counterAt, counterSize } from '../../shared/wheels.js'
 
-/** The side of a finger (GF-31). */
-export const FINGER = 48
+export { FINGER, inside }
+
 /** The most a tile is ever drawn, so a small bay leaves room for Shakuntala. */
 const MOST = 44
 
@@ -13,79 +13,9 @@ const MOST = 44
  * The window measured for a bay: `U` is one tile, `bay` the bay's tiles, `rail` its frame's width; `desk` is the bench with
  * the docket, the counter and the buttons; `who` is where Shakuntala stands; `spare` is where tiles left over are stacked.
  */
-export function measure({ W, H, safe }, bay, wheels, after = false) {
-  const left = safe.left,
-    right = W - safe.right,
-    top = safe.top,
-    foot = H - safe.bottom
-  const wide = H < 480 && W > H * 1.2,
-    narrow = !wide && right - left < 600,
-    k = wide || narrow ? 1 : clamp(Math.min(W / 800, H / 832), 0.92, 1.35)
-  const M = { W, H, safe, left, right, top, foot, wide, narrow, k, bayTiles: bay }
-
-  /* the bench */
-  const size = counterSize(wheels, k)
-  let scene
-  if (wide) {
-    const w = 252,
-      x = right - w - 8
-    M.desk = { x: x - 10, y: 0, w: W - x + 10, h: H }
-    M.go = { x: x + (after ? w / 2 + 4 : 0), y: foot - 64, w: after ? w / 2 - 4 : w, h: 56 }
-    M.again = { x, y: foot - 64, w: w / 2 - 4, h: 56 }
-    const cy = foot - 72 - size.h
-    M.counter = counterAt(x + (w - size.w) / 2, cy, wheels, k)
-    // Under the menu button where there is height for it, beside it where there isn't.
-    const under = cy - 14 - (top + 66) >= 100
-    M.docket = under
-      ? { x, y: top + 66, w, h: cy - 14 - (top + 66) }
-      : { x, y: top + 12, w: w - 56, h: cy - 14 - (top + 12) }
-    scene = { x: left, y: top, w: x - 10 - left, h: foot - top }
-  } else if (narrow) {
-    const row = 116,
-      h = 16 + row + 14 + size.h + 14,
-      y = foot - h,
-      bw = 116
-    M.desk = { x: 0, y, w: W, h: H - y }
-    M.docket = { x: left + 10, y: y + 18, w: right - left - bw - 28, h: row - 4 }
-    const bx = right - 10 - bw
-    M.go = { x: bx, y: after ? y + 14 : y + 14 + (row - 62) / 2, w: bw, h: after ? 60 : 62 }
-    M.again = { x: bx, y: y + 82, w: bw, h: 50 }
-    M.counter = counterAt((left + right - size.w) / 2, y + 16 + row + 14, wheels, k)
-    scene = { x: left, y: top, w: right - left, h: y - top }
-  } else {
-    const h = size.h + 34 * k,
-      y = foot - h,
-      group = Math.min(right - left - 24, 940 * k),
-      x0 = (left + right - group) / 2,
-      bw = 122 * k
-    M.desk = { x: 0, y, w: W, h: H - y }
-    const bx = x0 + group - bw,
-      gh = 66 * k,
-      ah = Math.max(50, 52 * k),
-      cy = y + 20 * k
-    M.go = { x: bx, y: after ? cy + 4 : cy + (size.h - gh) / 2, w: bw, h: gh }
-    M.again = { x: bx, y: cy + 4 + gh + 12, w: bw, h: ah }
-    M.counter = counterAt(bx - 14 * k - size.w, cy, wheels, k)
-    M.docket = { x: x0, y: cy, w: M.counter.x - 18 * k - x0, h: size.h }
-    scene = { x: left, y: top, w: right - left, h: y - top }
-  }
-  M.scene = scene
-
-  /* the top bar: Learn how between the chevron and the menu button (GF-20) */
-  const lh = 50,
-    lw = narrow && right - left < 380 ? 168 : 190
-  M.menuRight = 4
-  M.menuBottom = wide ? H : M.desk.y
-  M.learn = {
-    x: wide ? scene.x + scene.w - lw - 6 : (left + right - lw) / 2,
-    y: top + 5,
-    w: lw,
-    h: lh,
-  }
-  /* where a line that nobody says goes: beside Learn how, or under it */
-  M.caption = wide
-    ? { x: left + 62, y: top + 6, w: M.learn.x - left - 72, h: 48 }
-    : { x: left + 14, y: top + 64, w: right - left - 28, h: 48 }
+export function measure(window, bay, wheels, after = false) {
+  const M = { ...benchAt(window, wheels, { after }), bayTiles: bay },
+    { top, foot, wide, narrow, k, scene } = M
 
   /* the floor: the wall above it takes what the bay leaves */
   M.wall = wide ? top + 64 : narrow ? top + 116 : top + Math.max(112, scene.h * 0.29)
@@ -186,8 +116,6 @@ export function touchBox({ x, y, w, h }, least = FINGER) {
     th = Math.max(least, h)
   return { x: x + (w - tw) / 2, y: y + (h - th) / 2, w: tw, h: th }
 }
-export const inside = (p, b, m = 0) =>
-  p.x >= b.x - m && p.x <= b.x + b.w + m && p.y >= b.y - m && p.y <= b.y + b.h + m
 export const distance = (p, b) =>
   Math.hypot(Math.max(b.x - p.x, 0, p.x - b.x - b.w), Math.max(b.y - p.y, 0, p.y - b.y - b.h))
 
