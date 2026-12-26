@@ -119,45 +119,45 @@ describe('the tags', () => {
     ).toBe(true)
   })
 
-  it('PT-10: sells what is right, loses what is cheap and webs what is dear, and hangs all on the rail', () => {
-    for (const [work, line, heard] of [
+  for (const [work, line, heard] of [
+    [
       [
-        [
-          [null, 4, 5],
-          [null, 0, 7],
-          [null, 3, null],
-        ],
-        RESULT.right,
-        'Somebody buys',
+        [null, 4, 5],
+        [null, 0, 7],
+        [null, 3, null],
       ],
+      RESULT.right,
+      'Somebody buys',
+    ],
+    [
       [
-        [
-          [null, 4, 5],
-          [null, 0, 1],
-          [null, 3, null],
-        ],
-        RESULT.low,
-        'A crowd runs off with',
+        [null, 4, 5],
+        [null, 0, 1],
+        [null, 3, null],
       ],
+      RESULT.low,
+      'A crowd runs off with',
+    ],
+    [
       [
-        [
-          [null, 4, 5],
-          [null, 7, null],
-          [null, 3, null],
-        ],
-        RESULT.high,
-        'A spider spins a web on',
+        [null, 4, 5],
+        [null, 7, null],
+        [null, 3, null],
       ],
+      RESULT.high,
+      'A spider spins a web on',
+    ],
+    [
       [
-        [
-          [null, 5, 4],
-          [null, 0, 7],
-          [null, 0, 3],
-        ],
-        RESULT.both,
-        'Somebody buys',
+        [null, 5, 4],
+        [null, 0, 7],
+        [null, 0, 3],
       ],
-    ] as const) {
+      RESULT.both,
+      'Somebody buys',
+    ],
+  ] as const)
+    it(`PT-10: sells what is right, loses what is cheap, webs what is dear, and hangs all on the rail: ${line}`, () => {
       const g = open(part, { kept: kept(3, LEVEL3, { work }) })
       expect(art(g)).toContain('Closed')
       g.press('Submit')
@@ -170,8 +170,7 @@ describe('the tags', () => {
       expect(g.all(/^Stamp/)).toHaveLength(0) // the rail lies where they were
       g.press('Next')
       expect(g.all(/^Stamp/)).toHaveLength(10)
-    }
-  })
+    })
 
   it('PT-10: every miss has an arrow, however near', () => {
     const g = open(part, {

@@ -160,7 +160,10 @@ describe('the prize machine', () => {
       const need = price - 10 * (g.work<{ dimes: number }>()?.dimes ?? 0)
       for (let c = 0; c < need; c++) g.press(NAME.penny)
       g.press('Submit')
-      run(8)
+      run(0.5)
+      g.tap([20, 300]) // a tap hurries it
+      run(0.5)
+      expect(g.line()).toBe(RESULT.right)
       const prize = /The prize is ([^.]+)\./.exec(g.said())?.[1]
       expect(prize, g.said()).toBeDefined()
       expect(prize).not.toBe(last)

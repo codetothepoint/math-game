@@ -26,7 +26,7 @@ describe('the orders (BB §4)', () => {
           o.kinds.length > 1 && o.kinds[0]!.n === o.kinds[1]!.n,
           level === 1 && (n < 3 || n > 8 || o.kinds[0]!.n !== 1 || pounds >= 3 || o.pounds > 3),
           level === 2 && (n < 3 || n > 5 || o.kinds[0]!.n < 2 || pounds >= 4 || o.pounds !== 4),
-          level === 3 && (n < 5 || n > 9 || pounds > 7 || o.pounds !== 8),
+          level === 3 && (n < 6 || n > 9 || pounds > 7 || o.pounds !== 8),
           level === 4 && (o.kinds.length !== 2 || o.pounds !== 6),
           level === 5 && (n < 6 || n > 9 || ![6, 8, 9, 10].includes(o.d) || o.pounds !== 8),
         ]
@@ -139,6 +139,24 @@ describe('the trough', () => {
       expect(art(g)).toContain(`110${word}`)
     })
 
+  for (const [id, n] of [
+    ['8*1/3', 1],
+    ['5*1/4', 1],
+    ['3*1/6', 11],
+  ] as const)
+    it(`BB-10: how much was short or left is always written inside the trough: ${id} at ${String(n)}`, () => {
+      const g = open(part, { window: [360, 640], kept: kept(1, id, { work: { at: n } }) })
+      g.press('Submit')
+      run(8)
+      const word = [...(g.root.getElementById('art')?.querySelectorAll('text') ?? [])].find((e) =>
+        /^(short|left)$/.test(e.textContent),
+      )
+      expect(word).toBeDefined()
+      const x = Number(word?.getAttribute('x'))
+      expect(x).toBeGreaterThan(60)
+      expect(x).toBeLessThan(600)
+    })
+
   it('SH-33: a key that goes dead hands the keyboard on', () => {
     const g = open(part, { kept: at(1) })
     const back = g.key(NAME.back).node
@@ -146,8 +164,22 @@ describe('the trough', () => {
     g.press(NAME.back)
     expect(back.disabled).toBe(true)
     const now = g.root.activeElement as HTMLButtonElement
-    expect(now).not.toBe(back)
     expect(now.disabled).toBe(false)
+    expect(now.getAttribute('aria-label') ?? now.textContent).toBe(NAME.onPound)
+    // A key still held down presses nothing there until it is let go.
+    const key = (repeat: boolean): boolean =>
+      now.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          repeat,
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }),
+      )
+    expect(key(true)).toBe(false)
+    expect(key(false)).toBe(true)
+    expect(key(true)).toBe(true)
   })
 
   for (const [n, line, heard] of [

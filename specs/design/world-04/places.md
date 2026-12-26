@@ -39,8 +39,8 @@ How it grew: a farm road from the south-west met the river at its one good cross
 | Produce Scale | stand (-8.8, 18.3), counter side (-7.4, 18.5) | On the farm road, with Emmy's garden behind |
 | Juice Stand | stand (13.5, 17.8), counter side (12.3, 17.3) | On the riverside lane |
 | Coin Counter | building (14.7, -2.1), door (13.9, 0.3) | On the open green inside the bend of the lane from the bridge up to the Bakery. A dime as tall as a door on its roof |
-| Price Tags | building (39.6, -3.7), door (38.5, -1.7) | Across the bridge, on the inner side of the river road's bend. Its sign is a tag as wide as the shop |
-| Bulk Bins | building (-28.4, -4.9), door (-28.5, -1.9) | West of the Fabric Shop, by the pasture lane. Two steel bins of oats beside it, one marked up its side |
+| Price Tags | building (39.6, -3.6), door (38.5, -1.7) | Across the bridge, on the inner side of the river road's bend. Its sign is a tag as wide as the shop |
+| Bulk Bins | building (-28.2, -4.7), door (-28.5, -1.9) | Behind the Fabric Shop, facing it, with its back to the pasture lane. Two steel bins of oats beside it, one marked up its side |
 | The green | south of the square, to the riverside lane | A flower bed edged with stones, and a playground: a patch of sand with a seesaw and swings |
 | Garden shed | (11.5, 25) | Beside the vegetable beds; its rain pipe fills a barrel |
 | River | runs north to south, its west bank about x = 26 at the bridge and x = 20 up by the watermill, about 4.6 wide | A steamer, a landing stage, reeds, a ducks' house on the bank |
@@ -93,11 +93,11 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 | Coin Counter, Juice Stand | (17.4, 4.4), (18.5, 8.8), (16.4, 13.2) | 19 |
 | Juice Stand, Fabric Shop | (9.6, 14.2), (8.4, 10.4), (7.4, 7.6), (-2, 7), (-9, 4.2) | 34 |
 | Fabric Shop, Bakery | (-9.6, 0.5), (-3.3, -2.6), (2.6, -1.6), (4.6, 1.2), then up the ramp: (6.4, -0.4), (6.5, -6), (8, -8.6) | 38 |
-| Coin Counter, Price Tags | (18.2, 3), then over the bridge: (23, 3.9), (28.6, 3.9), (34.6, 3) | 25 |
+| Coin Counter, Price Tags | (18.2, 3), then over the bridge: (23, 3.9), (28.6, 3.9), (34.6, 3) | 26 |
 | Juice Stand, Produce Scale | (8.3, 17.1), (4, 16.1), (0, 16.2), (-3.4, 17.4) | 18 |
-| Fabric Shop, Bulk Bins | along the pasture lane: (-12.4, 0.8), (-11.9, -3.6), (-17.4, -8.2), then down off the Rise: (-20.8, -7), (-22, -3.6) | 27 |
-| Pizza Counter, Bulk Bins | (-11.2, -16.7), (-18.2, -17.2), (-24.2, -13.3), (-23.6, -7.4), (-23.8, -3.6), beside the lane from the Fabric Shop for the last few steps | 34 |
-| Produce Scale, Bulk Bins | (-6.2, 22.4), (-13, 22.6), (-22, 19.6), (-28, 11.4), (-28, 3) | 44 |
+| Fabric Shop, Bulk Bins | along the pasture lane: (-12.4, 0.8), (-11.9, -3.6), (-17.4, -8.2), then down off the Rise: (-20.8, -7), (-22, -3.6) | 28 |
+| Pizza Counter, Bulk Bins | (-11.2, -16.7), (-18.2, -17.2), (-24.2, -13.3), (-23.6, -7.4), (-23.8, -2.6), beside the lane from the Fabric Shop for the last few steps | 35 |
+| Produce Scale, Bulk Bins | (-6.2, 22.4), (-13, 22.6), (-22, 19.6), (-28, 11.4), (-28, 3) | 43 |
 | Pizza Counter, Price Tags | round the back of the Pizza Counter, between the Bakery and the mill, and over the river: (-3.9, -19.5), (1.3, -19), (6.5, -20.4), (10, -19.6), (13.2, -17.2), (17.6, -17.4), (23.4, -16.7), (29.3, -12.7), (34.2, -6.8), (34.9, -2.4), (36.6, 0.2) | 62 |
 | Price Tags, Produce Scale | over the river by the steamer's landing and round behind the garden shed: (42, 4.9), (39.4, 16.6), (33.3, 23.9), (26, 25.2), (19, 27.4), (12, 29.6), (4, 29.4), (-3, 25), (-4.6, 21.4) | 73 |
 

@@ -47,7 +47,7 @@ function orders(level: Level): Order[] {
   if (level === 3)
     return [3, 4, 5].flatMap((d) =>
       range(2, d - 1).flatMap((n) =>
-        range(5, 9)
+        range(6, 9)
           .filter((count) => count * n > 2 * d && count * n <= 7 * d)
           .map((count) => order(d, 8, [{ count, n }])),
       ),

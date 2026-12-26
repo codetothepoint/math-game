@@ -95,9 +95,29 @@ function room(at: Layout): string {
 
 function make(shop: Shop): ShopGame<Order> {
   const { stage } = shop
-  const [boardG, crowdG, troughG, gateG, keysG, partyG] = Array.from({ length: 6 }, () =>
+  const [boardG, crowdG, troughG, partyG, gateG, keysG] = Array.from({ length: 6 }, () =>
     stage.group(),
   ) as [SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement]
+  // What changes from one moment to the next is drawn apart from what doesn't, and nothing is drawn again as it was.
+  const part = (into: SVGGElement): SVGGElement => {
+    const g = stage.group()
+    into.append(g)
+    return g
+  }
+  const [bodyG, fillG, marksG, whyG, chuteG] = Array.from({ length: 5 }, () => part(troughG)) as [
+    SVGGElement,
+    SVGGElement,
+    SVGGElement,
+    SVGGElement,
+    SVGGElement,
+  ]
+  const crowd: SVGGElement[] = []
+  const drawn = new Map<SVGGElement, string>()
+  function paint(g: SVGGElement, html: string): void {
+    if (drawn.get(g) === html) return
+    drawn.set(g, html)
+    g.innerHTML = html
+  }
   let round: Order | null = null
   /** Where the gate is, in marks from the start. */
   let at = 0
@@ -192,11 +212,15 @@ function make(shop: Shop): ShopGame<Order> {
     const { spot, k } = p()
     const want = helpings(now)
     const got = served(now, at)
-    let i = -1
-    crowdG.innerHTML = now.kinds
+    while (crowd.length < want.length) crowd.push(part(crowdG))
+    crowd.forEach((g, i) => {
+      if (i >= want.length) paint(g, '')
+    })
+    now.kinds
       .flatMap((kind, j) => Array.from({ length: kind.count }, () => who[j]))
-      .map((animal) => {
-        i++
+      .forEach((animal, i) => {
+        const g = crowd[i]
+        if (!g) return
         const n = want[i] ?? 1
         const q = spot(i)
         const t = Math.max(0, Math.min(1, done - i))
@@ -211,9 +235,9 @@ function make(shop: Shop): ShopGame<Order> {
         // In a small window the sack is bigger beside its animal, so that its number can be read.
         const size = Math.max(17, (14.8 * shop.at().view.dp) / k)
         const f = Math.max(1, Math.min(1.5, (size * 1.75 + 9) / 44))
-        return move(
-          q.x,
-          q.y - hop,
+        g.setAttribute('transform', `translate(${s1(q.x)} ${s1(q.y - hop)}) scale(${k.toFixed(3)})`)
+        paint(
+          g,
           (animal?.draw(mood) ?? '') +
             move(
               0,
@@ -231,10 +255,8 @@ function make(shop: Shop): ShopGame<Order> {
                   Math.min(size, (44 * f - 9) / 1.75),
                   fill > 0.35 ? '#2b1a10' : '#5a3a14',
                 )),
-          ` scale(${k.toFixed(3)})`,
         )
       })
-      .join('')
   }
 
   function oats(x: number, y: number, w: number, h: number): string {
@@ -266,6 +288,8 @@ function make(shop: Shop): ShopGame<Order> {
       box(r.x - 9, r.y - 2, r.w + 18, r.h + 9, 9, { fill: '#9a5f33', ink: '#5a2f14' }) +
       box(r.x, r.y, r.w, r.h, 3, { fill: '#5f3a1f', w: 0 }) +
       box(r.x - 16, foot + 7, r.w + 32, 34, 8, { fill: '#fffaf0', ink: '#5a2f14', w: 4 })
+    paint(bodyG, html)
+    html = ''
     const list = helpings(now)
     const got = served(now, at)
     if (end) {
@@ -304,6 +328,7 @@ function make(shop: Shop): ShopGame<Order> {
         })
       }
     }
+    paint(fillG, html)
     let small = ''
     let big = ''
     let names = ''
@@ -314,20 +339,25 @@ function make(shop: Shop): ShopGame<Order> {
         names += sign(x, foot + 24, String(i / now.d), Math.max(tall ? 26 : 23, 13.2 * dp))
       } else small += `M${s1(x)} ${s1(foot - 13)}V${s1(foot + 1)}`
     }
-    html +=
+    paint(
+      marksG,
       path(small, { ink: 'rgba(255,244,214,.85)', w: Math.min(3, (r.w / marks) * 0.3) }) +
-      path(big, { ink: '#fff4d6', w: 4.5 }) +
-      names
-    if (why > 0) html += totals(now) + gap(now)
+        path(big, { ink: '#fff4d6', w: 4.5 }) +
+        names,
+    )
+    whyG.setAttribute('opacity', why.toFixed(2))
+    paint(whyG, why > 0 ? totals(now) + gap(now) : '')
     // The chute, over the start. It makes way for the totals.
     const c = r.y - 28
-    if (why === 0)
-      html +=
-        path(
-          `M${s1(mouth - 26)} ${s1(c - 28)}H${s1(mouth + 46)}L${s1(mouth + 27)} ${s1(c)}V${s1(c + 11)}H${s1(mouth + 3)}V${s1(c)}Z`,
-          { fill: '#a9b8c6', ink: '#40505f' },
-        ) + path(`M${s1(mouth - 15)} ${s1(c - 19)}h48`, { ink: '#dfe7ee', w: 5 })
-    troughG.innerHTML = html
+    paint(
+      chuteG,
+      why > 0
+        ? ''
+        : path(
+            `M${s1(mouth - 26)} ${s1(c - 28)}H${s1(mouth + 46)}L${s1(mouth + 27)} ${s1(c)}V${s1(c + 11)}H${s1(mouth + 3)}V${s1(c)}Z`,
+            { fill: '#a9b8c6', ink: '#40505f' },
+          ) + path(`M${s1(mouth - 15)} ${s1(c - 19)}h48`, { ink: '#dfe7ee', w: 5 }),
+    )
     const half = r.w / 2
     keyBackPound.at(r.x, r.y, half, r.h)
     keyOnPound.at(r.x + half, r.y, half, r.h)
@@ -382,7 +412,7 @@ function make(shop: Shop): ShopGame<Order> {
           path(`M${s1(to(v))} ${s1(r.y - 4)}v-5`, { w: 3 }),
       )
       .join('')
-    return `<g opacity="${why.toFixed(2)}">${html}</g>`
+    return html
   }
   /** BB-10: how much was short, or left, beside where it was: one mark of it is too thin to see on a phone. */
   function gap(now: Order): string {
@@ -395,14 +425,20 @@ function make(shop: Shop): ShopGame<Order> {
     const w = size * (left + (end === 'short' ? 2.9 : 2.1)) + 14
     const h = Math.min(r.h - 10, size * 2.2)
     const [a, b] = [to(Math.min(at, total(now))), to(Math.max(at, total(now)))]
-    const x = b + 12 + w < r.x + r.w ? b + 12 : a - 12 - w
+    // In the gap where there is room for it, or beside it.
+    const x =
+      b - a > w + 16
+        ? (a + b - w) / 2
+        : b + 12 + w < r.x + r.w - 4
+          ? b + 12
+          : a - 12 - w > r.x + 4
+            ? a - 12 - w
+            : Math.max(r.x + 4, Math.min(r.x + r.w - 4 - w, (a + b - w) / 2))
     const y = r.y + r.h / 2 - 1
     return (
-      `<g opacity="${why.toFixed(2)}">` +
       box(x, y - h / 2, w, h, 10, { fill: '#fffaf0', ink: '#6e1a12', w: 4 }) +
       mixed(x + 8 + (size * left) / 2, y, off, now.d, size, '#c23b14') +
-      sign(x + w - 8 - (size * (end === 'short' ? 2.6 : 1.8)) / 2, y, word, size * 0.95, GIVEN) +
-      '</g>'
+      sign(x + w - 8 - (size * (end === 'short' ? 2.6 : 1.8)) / 2, y, word, size * 0.95, GIVEN)
     )
   }
   function drawGate(): void {
@@ -486,7 +522,7 @@ function make(shop: Shop): ShopGame<Order> {
     const [x0, x1] = [to(total(now)), to(at)]
     // They stand on what is left, and leave the flag beside the gate in view.
     const from = Math.min(x0 + 18, (x0 + x1) / 2)
-    const last = Math.max(from, x1 - 34)
+    const last = Math.max(from, Math.min(x1 - 34, flagAt().x - 26))
     const mid = (from + last) / 2
     const w = Math.max(x1 - x0, 90)
     const many = Math.max(1, Math.min(5, Math.floor((x1 - x0) / 36)))

@@ -2547,40 +2547,40 @@ export function buildTown(R) {
       })
     })
     // a chest of drawers out on the step, with a hat on it, and both for sale
-    k.push().move(1.28, 0, 0.52)
-    k.box(0, 0.02, 0, 1.0, 0.86, 0.5, { c: '#c98a4c', ink: C.woodI })
+    k.push().move(1.44, 0, 0.52)
+    k.box(0, 0.02, 0, 0.84, 0.86, 0.5, { c: '#c98a4c', ink: C.woodI })
     for (const y of [0.14, 0.42, 0.64]) {
-      k.face(rrect(0.84, 0.18, 0.02, 1, 0, y + 0.06), 0.254, '#e3ae72')
+      k.face(rrect(0.68, 0.18, 0.02, 1, 0, y + 0.06), 0.254, '#e3ae72')
       k.face(disc(0.035, 8, 0, y + 0.06), 0.258, C.yellowI)
     }
     k.cyl(-0.2, 0.88, 0, 0.26, 0.26, 0.05, 14, { c: '#4a5d8a', ink: '#1a2440', w: 0.7 })
     k.cyl(-0.2, 0.93, 0, 0.16, 0.14, 0.2, 12, { c: '#4a5d8a', ink: '#1a2440', w: 0.7 })
     k.pop()
-    tied(1.62, 0.86, 0.79, '$', C.white, 1)
+    tied(1.7, 0.86, 0.79, '$', C.white, 1)
   })
   solid(ft, -2.12, 2.12, -3.9, 0.14)
-  solid(ft, 0.74, 1.82, 0.14, 0.82)
+  solid(ft, 0.98, 1.9, 0.14, 0.82)
   vol(ft, -2, 2, -3.7, 0, 0, 2.9)
   vol(ft, -2.12, 2.12, -3.85, 0.15, 2.9, 5.1)
   stall('tags', 'Price Tags', ft, [-1.18, 0], [-1.18, 1.4], [-2, 2, -3.7, 0.14, 5.6], {
     dw: 1.12,
     dh: 2.0,
   })
-  out.keepers.tags = ft.w(0.32, 1.0)
-  out.serve.tags = ft.w(0.2, 2.2)
+  out.keepers.tags = ft.w(0.42, 1.0)
+  out.serve.tags = ft.w(1.0, 2.25)
 
   /* ---- Bulk Bins ---- */
   zone()
   const fk = spotFrame(-27.05, -2.9, 0.588)
   put(fk, (k) => {
-    const W = 3.6,
+    const W = 3.4,
       D = 4.4,
       steel = { c: '#c3d0dc', ink: '#40505f' },
       honey = '#ffd58a',
       honeyI = '#7a4a1c',
       frame = { f: C.white }
     k.box(0, 0, -D / 2, 5.3, 0.2, D + 0.14, { c: C.stone, ink: C.stoneL })
-    k.push().move(-0.85, 0, 0)
+    k.push().move(-0.95, 0, 0)
     k.box(0, 0.16, -D / 2, W, 2.75, D, { c: honey, ink: honeyI })
     k.box(0, 0.16, -D / 2, W + 0.06, 0.34, D + 0.06, { c: C.brick, ink: C.brickI })
     const planks = (w, z, h = 2.9) => {
@@ -2607,7 +2607,7 @@ export function buildTown(R) {
     k.rod([0, 4.52, -0.2], [0, 4.52, 0.62], 0.07, 6, { c: C.woodD, ink: C.woodI })
     k.seg([0, 4.5, 0.52], [0, 4.2, 0.52], C.woodI, 1.1)
     sack(k, 0, 3.78, 0.52, 0.72)
-    doorway(k, 'bulk', -0.9, 1.2, 2.05, {
+    doorway(k, 'bulk', -0.8, 1.2, 2.05, {
       c: C.brick,
       cI: C.brickI,
       cs: '#8f3626',
@@ -2615,7 +2615,7 @@ export function buildTown(R) {
       trim: C.white,
     })
     // the window: four bins, each with something else in it
-    k.push().move(0.83, 1.0, 0)
+    k.push().move(0.78, 1.0, 0)
     k.slab(rrect(1.56, 1.36, 0.07, 2, 0, 0.6), -0.02, 0.1, { c: C.white, ink: honeyI })
     k.face(rrect(1.36, 1.16, 0.04, 2, 0, 0.6), 0.104, '#7a4a30')
     ;['#edc77e', '#8a5a3a', '#e8893c', '#7fb069'].forEach((c, i) => {
@@ -2653,7 +2653,7 @@ export function buildTown(R) {
     k.pop()
     // the oats stand beside it in a steel bin, marked up its side the way the trough inside is marked
     for (const [z, r, h] of [
-      [-1.15, 0.86, 4.5],
+      [-1.15, 0.82, 4.5],
       [-3.1, 0.8, 3.7],
     ]) {
       k.cyl(1.86, 0.2, z, r, r, h, 20, steel)
@@ -2662,7 +2662,7 @@ export function buildTown(R) {
       k.cyl(1.86, h + 0.2, z, r + 0.1, 0.1, 0.72, 20, { c: '#8fa0b2', ink: '#40505f' })
       k.ball(1.86, h + 0.98, z, 0.1, { c: C.yellow, ink: C.yellowI, n: 8, m: 5 })
     }
-    k.push().move(1.86, 0, -0.28)
+    k.push().move(1.86, 0, -0.32)
     k.slab(rrect(0.4, 3.3, 0.04, 1, 0, 2.75), 0, 0.05, { c: C.white, ink: '#40505f', w: 0.8 })
     k.face(rrect(0.24, 2.1, 0.03, 1, 0, 2.2), 0.054, '#edc77e')
     for (let i = 0; i <= 12; i++)

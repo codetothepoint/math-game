@@ -22,14 +22,14 @@ The oats run to the gate. Then one after another each customer takes a helping o
 | **Short** | It runs out. Whoever is last looks into a sack that is part full, or empty | "Not yet. We ran out." |
 | **Over** | Everybody has theirs, and there are oats left. The mice come and have a party | "Not yet. That's too many." |
 
-- BB-10: **Why.** The trough shows the helpings laid end to end, each in its own color, with the total over each as it goes: 3/4, 6/4, 9/4 ... (over every second or third where they are close together). The last is written both ways if it is a pound or more: `18/4 = 4 2/4`. Everybody jumps for joy. After a miss, the gate's place shows too, with how much was short or left: `1/4 short`. The last total isn't written, and the order's blank is empty again.
+- BB-10: **Why.** The trough shows the helpings laid end to end, each in its own color, with the total over each as it goes: 3/4, 6/4, 9/4 ... (over every second or third where they are close together, and never under the gate's flag). The last is written both ways if it is a pound or more: `18/4 = 4 2/4`. Everybody jumps for joy. After a miss, the gate's place shows too, with how much was short or left: `1/4 short`. The last total isn't written, and the order's blank is empty again.
 
 ## 4. Levels
 | Level | The order | Trough | What is new | First round |
 |-------|-----------|--------|-------------|-------------|
 | 1 | 3 to 8 helpings of one part (1/2 to 1/6), under 3 pounds | 2 or 3 pounds | The gate | 5 × 1/4 |
 | 2 | 3 to 5 helpings of a few parts, under 4 pounds | 4 | Counting by twos and threes | 3 × 2/3 |
-| 3 | 5 to 9 helpings in thirds, fourths or fifths, up to 7 pounds | 8 | Bigger | 6 × 3/4 |
+| 3 | 6 to 9 helpings in thirds, fourths or fifths, up to 7 pounds | 8 | Bigger | 6 × 3/4 |
 | 4 | Two kinds of customer: 3 × 2/5 + 2 × 4/5 | 6 | Two steps | 3 × 1/4 + 2 × 3/4 |
 | 5 | 6 to 9 helpings in sixths, eighths, ninths or tenths, or two kinds | 8 | The marks between pounds have no numbers to lean on | 8 × 5/6 |
 

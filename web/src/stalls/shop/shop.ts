@@ -202,11 +202,29 @@ export function openShop<R extends Round>(
   }
   /** A key that has just gone dead hands the keyboard on to the next one that hasn't. */
   function handOn(): void {
-    const all = [...(keysBox?.querySelectorAll('button') ?? [])]
-    const from = all.findIndex((b) => b === root.activeElement)
-    if (from < 0 || !all[from]?.disabled) return
-    ;[...all.slice(from), ...all.slice(0, from)].find((b) => !b.hidden && !b.disabled)?.focus()
+    const big = Object.values(keys).map((k) => k.node)
+    const own = [...(keysBox?.querySelectorAll('button') ?? [])].filter((b) => !big.includes(b))
+    const from = own.findIndex((b) => b === root.activeElement)
+    if (from < 0 || !own[from]?.disabled) return
+    const next = [
+      ...own.slice(from),
+      ...own.slice(0, from).reverse(),
+      keys.submit.node,
+      keys.learnHow.node,
+    ].find((b) => !b.hidden && !b.disabled)
+    handed = true
+    next?.focus()
   }
+  /** Until the key that was held is let go, it presses nothing on the button it was handed on to. */
+  let handed = false
+  scope.addEventListener(
+    'keydown',
+    (e: KeyboardEvent) => {
+      if (!e.repeat) handed = false
+      else if (handed) e.preventDefault()
+    },
+    { capture: true },
+  )
   function submit(): void {
     if (phase !== 'play' || !game.ready()) return
     onKeys = has('submit')
