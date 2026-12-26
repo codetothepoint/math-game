@@ -70,7 +70,7 @@ export function makeFloors(town) {
         cellsNear(o, room, (k) => {
           b[k] = 1
         })
-      for (const id of ['pizza', 'fabric', 'coins']) {
+      for (const id of ['pizza', 'fabric', 'coins', 'tags', 'bulk']) {
         const [x, z] = town.keepers[id]
         cellsNear({ x, z, r: 0.5 }, room, (k) => {
           b[k] = 1

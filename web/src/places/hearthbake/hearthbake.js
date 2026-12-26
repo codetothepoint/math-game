@@ -21,6 +21,8 @@ export const STALL_OF = {
   juice: 'juice-stand',
   produce: 'produce-scale',
   coins: 'coin-counter',
+  tags: 'price-tags',
+  bulk: 'bulk-bins',
 }
 const DOOR_OF = Object.fromEntries(Object.entries(STALL_OF).map(([door, stall]) => [stall, door]))
 const HTML = `<canvas id="view" role="img" tabindex="-1"></canvas>
@@ -775,13 +777,15 @@ export function makeHearthbake(host, env) {
   person('juice', K.juice[0], K.juice[1], { y: K.juice[2], face: YAW - 0.5 })
   person('produce', ...K.produce, { face: ST.produce.f.a - 0.2 })
   person('coins', ...K.coins, { face: ST.coins.f.a + 0.3 })
+  person('tags', ...K.tags, { face: ST.tags.f.a + 0.2 })
+  person('bulk', ...K.bulk, { face: ST.bulk.f.a - 0.2 })
   const ada = person('ada', ...K.ada, { face: 0.45, v: 1.6, rest: 7, plan: 'ada' })
   person('walker1', 6.5, -9.8, { plan: 'stroll', v: 1.4, push: 'cart' })
   person('walker2', -3.6, 11.7, { plan: 'stroll', rest: 2, v: 1.25, push: 'pram' })
   person('walker3', 16.4, 4.6, { plan: 'stroll', rest: 0.5, v: 1.85 })
   person('walker4', 5.2, 4.8, { plan: 'stroll', rest: 0.2, v: 1.9 })
   person('walker5', -12.1, -1.6, { plan: 'stroll', rest: 1, v: 1.05 })
-  const DOORS = ['bakery', 'pizza', 'fabric', 'coins'],
+  const DOORS = ['bakery', 'pizza', 'fabric', 'coins', 'tags', 'bulk'],
     COUNTERS = Object.keys(STALL_OF).filter((id) => id !== 'bakery')
   const pick = (a) => a[(Math.random() * a.length) | 0]
   // not left standing where someone has to pass: doorways, counters, the bridge

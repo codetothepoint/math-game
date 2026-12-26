@@ -39,19 +39,20 @@ How it grew: a farm road from the south-west met the river at its one good cross
 | Produce Scale | stand (-8.8, 18.3), counter side (-7.4, 18.5) | On the farm road, with Emmy's garden behind |
 | Juice Stand | stand (13.5, 17.8), counter side (12.3, 17.3) | On the riverside lane |
 | Coin Counter | building (14.7, -2.1), door (13.9, 0.3) | On the open green inside the bend of the lane from the bridge up to the Bakery. A dime as tall as a door on its roof |
+| Price Tags | building (39.6, -3.7), door (38.5, -1.7) | Across the bridge, on the inner side of the river road's bend. Its sign is a tag as wide as the shop |
+| Bulk Bins | building (-28.4, -4.9), door (-28.5, -1.9) | West of the Fabric Shop, by the pasture lane. Two steel bins of oats beside it, one marked up its side |
 | The green | south of the square, to the riverside lane | A flower bed edged with stones, and a playground: a patch of sand with a seesaw and swings |
 | Garden shed | (11.5, 25) | Beside the vegetable beds; its rain pipe fills a barrel |
 | River | runs north to south, its west bank about x = 26 at the bridge and x = 20 up by the watermill, about 4.6 wide | A steamer, a landing stage, reeds, a ducks' house on the bank |
 | Bridge | crosses at z = 3.9 | Rises 0.36 over about 4 units at each end |
 | The quay | (23, 21), at the landing stage | Crates and barrels; a lane leads to it |
-| Cottages | six, on the lanes around the edge | Not stalls |
+| Cottages | four, on the lanes around the edge | Not stalls |
 | Watermill | on the river's west bank behind the Bakery, about (17, -23) | Set along the river, its wall at the water's edge, so that the whole wheel hangs over the river, clear of the bank. Its lane ends at (12, -21), in a yard |
 | Windmill | beyond the mill lane, to the north | |
 
 **Roads out** (TS-26): the farm road south-west, the pasture lane west, the mill lane north, and the river road east over the bridge.
 **The paths** are drawn as one shape with the square: curved, with round ends and rounded corners where they meet.
 **The outskirts** (TS-46): wheat and vegetable fields, orchards, hedged pasture with sheep, a pond, woods, barns and low hills, out to about 80 units.
-**The other stalls** (Bulk Bins, Price Tags) have no building yet. Each gets one when it is designed, at its place in §3; until then the town doesn't show them.
 **A new game** puts AST-3R in the square at about (2.7, 3.4), facing the ramp and the Bakery.
 
 ### 2.1 Where the town games stand
@@ -77,18 +78,11 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 | 16 | Sliding picture | (-6.2, -4.2) | The tiled wall on the square, on both its faces |
 
 ## 3. Octus Valley as a cube (planned, not built)
-**(proposal)** Octus Valley's shape (TS-50) is a cube, flattened: eight stalls for its eight corners, twelve lanes for its twelve edges, no two lanes crossing. Hold a lamp over a wire cube and its shadow is a square inside a square; that shadow is the town. None of the stalls standing today moves.
+**(proposal)** Octus Valley's shape (TS-50) is a cube, flattened: eight stalls for its eight corners, twelve lanes for its twelve edges, no two lanes crossing. Hold a lamp over a wire cube and its shadow is a square inside a square; that shadow is the town. All eight stalls stand at their corners already.
 
 - **The inner square:** Bakery, Coin Counter, Juice Stand, Fabric Shop, in that order around the square.
 - **The outer square:** Pizza Counter, Price Tags, Produce Scale, Bulk Bins, in that order around the town.
 - **The four lanes between them:** Bakery to Pizza Counter, Coin Counter to Price Tags, Juice Stand to Produce Scale, Fabric Shop to Bulk Bins.
-
-**The two stalls to come.** Each stands clear of the lanes and of every town game, with its door side in plain sight from the usual view (TS-52) and level ground in front, with room for a building of the size given **(proposal)**.
-
-| Stall | Building | Up to | Door side | What makes way |
-|-------|----------|-------|-----------|----------------|
-| Price Tags | (39.6, -3.7) | 4.2 by 3.8 | (39.8, -0.1) | The green-roofed cottage across the bridge, the bench at (36.9, 0.1) and the tree at (35.9, -6.3) |
-| Bulk Bins | (-28.4, -4.9) | 5.4 by 4.8 | (-26.4, -1.9) | The pink cottage, its fence, the bush at (-23.9, -2.9) and the tree at (-23.3, -1.1), which hides the door from one side |
 
 **The lanes.** Points a lane passes through between its two stalls, as (x, z), and its length from the spot in front of one to the spot in front of the other. Six are there today, two are partly there and four are new. It is a first sketch: a lane starts at its stall's door or behind the building, and bends round what already stands, or a tree, a garden bed or a barn makes way for it, as long as no two lanes cross.
 
