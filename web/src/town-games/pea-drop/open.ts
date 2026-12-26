@@ -73,7 +73,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   const stage = makeStage(box, host, {
     name: 'Pea drop',
     wide: WIDE.size,
-    tall: [W, 900],
+    tall: [W, 940],
     layout(v) {
       const w = v.right - v.left + 20
       room.innerHTML =
