@@ -16,29 +16,29 @@ Mary runs the dock. A boat has brought 137 crates, four trucks are backed up to 
 ## 2. One round
 1. **The boat.** LD-01: The crates are on the platform, stacked in hundreds, tens and ones, and the trucks are empty. The docket reads `137 ÷ 4`. The round is live at once (TS-31).
 2. **Set and lift.** LD-02: The player sets the counter wheels to what each truck gets and pulls the lever. The hooks go down together, each with that many. The docket writes what happened: `4 × 30 = 120, 17 left`. The wheels go back to 0. A stack is opened by itself when its crates are needed loose.
-   - LD-03: **Too many.** If there aren't enough, the crane tries all the same: the hooks fill one after another and the last ones run short. Mary says "Not enough for that!", everything goes back, and the docket's line is struck through: `4 × 40 = 160`. The coal is burnt.
-   - LD-04: **Coal.** The bin holds one lump for each digit of what a truck ends up with, and a few to spare (§3). One pull burns one lump. When the bin is empty the lever stays up.
-   - LD-05: The lever is live when the wheels aren't all 0 and there is coal. It is worked by a tap or a pull, or with the space bar.
+   - LD-03: **Too many.** If there aren't enough, the crane tries all the same: the hooks fill one after another and the last ones run short. Mary says "Not enough for that.", everything goes back, and the docket's line is struck through: `4 × 40 = 160`. The coal is burnt.
+   - LD-04: **Coal.** The bin starts with a number of lumps that is the same for every round of a level (§3), so that it says nothing about the answer. It is always enough for one lift for each digit, with some to spare. One pull burns one lump. When the bin is empty the lever stays up.
+   - LD-05: The lever is live when the lift is what the wheels are setting (LD-11), they aren't all 0 and there is coal. It is worked by a tap or a pull, or with the space bar.
    - LD-06: A lift can't be taken back. The next one can always add to it.
-3. **Submit.** LD-07: Gives the trucks the word to go. Live after the first lift that went through, whatever is left on the platform; when the coal is gone, it is the only thing left to press. From level 4 the player first writes, on the wheels, how many each truck has in all (LD-11).
-   - LD-08: If the coal runs out before any lift went through, Submit is live, and the round comes out short (§4).
+3. **Submit.** LD-07: Gives the trucks the word to go. Live after the first lift that went through, whatever is left on the platform. From level 4 it also waits for the total (LD-11).
+   - LD-08: If the coal runs out before any lift went through, Submit is live with nothing more to write, and the round comes out short (§4).
 4. **The result** (§4), then **why** (LD-12).
-5. **Next.** LD-09: **Next boat** and **Load it again**, as BK-36 and BK-141 have them.
+5. **Next.** LD-09: **Next load** and **Load it again**, as BK-36 and BK-141 have them.
 
-- LD-10: **It is always fair.** All the trucks always have the same, because the crane can only do that. So the one thing that can go wrong is stopping while there is still enough to give every truck another.
-- LD-11: **How many each.** At levels 1 to 3 the docket adds the lifts up itself: `30 + 4 = 34`. From level 4 the player writes that sum. If it isn't what is on the trucks, the crates on one truck light in tens and ones as Mary points them out, and it is a miss: "Not yet. Count a truck."
+- LD-10: **It is always fair.** All the trucks always have the same, because the crane can only do that. So a load is either finished or stopped too soon, with enough still there to give every truck another.
+- LD-11: **How many each.** At levels 1 to 3 the docket adds the lifts up itself: `30 + 4 = 34`. From level 4 the player writes that sum: the docket's last line has a place for it, `each truck: __`, and tapping it gives it the wheels (CW-24). Tapping the lift's line gives them back. If the sum isn't what is on the trucks, the crates on one truck light in tens and ones as Mary points them out, and it is a miss (§4).
 - LD-12: **Why.** After every result the docket shows the lifts as one line, `4 × 34 + 1 = 137`, while the crates on the trucks and platform light to match. It ends in the usual writing: `137 ÷ 4 = 34 R 1`. After a miss it shows only what was shared and what is still there.
 
 ## 3. Levels
 LD-13: The number of trucks is always seen: that many trucks and that many hooks.
 
-| Level | Crates and trucks | Wheels | Spare coal | What is new | First round, fixed (TS-29) |
+| Level | Crates and trucks | Wheels | Coal | What is new | First round, fixed (TS-29) |
 |-------|-------------------|--------|------------|-------------|----------------------------|
-| 1 | 2 digits, 2 to 5 trucks, nothing left over | 2 | 3 | The crane | 52 ÷ 4 = 13, with the first lift already set to 10 |
-| 2 | 40 to 99, 3 to 9 trucks | 2 | 2 | Some are left over | 75 ÷ 6 = 12 R 3 |
-| 3 | 3 digits, 2 to 9 trucks | 3 | 1 | Hundreds. Less coal to spare | 137 ÷ 4 = 34 R 1 |
-| 4 | 3 digits, 2 to 9 trucks, some with a 0 in the answer | 3 | 1 | The player writes how many each (LD-11). What to do with the leftovers (LD-15) | 415 ÷ 4 = 103 R 3 |
-| 5 | 4 digits, 2 to 9 trucks | 4 | 1 | Thousands. Half the rounds are level 4's | 1,326 ÷ 6 = 221 |
+| 1 | 2 digits, 2 to 5 trucks, nothing left over | 2 | 5 | The crane | 52 ÷ 4 = 13, with the first lift already set to 10 |
+| 2 | 40 to 99, 3 to 9 trucks | 2 | 4 | Some are left over | 75 ÷ 6 = 12 R 3 |
+| 3 | 3 digits, 2 to 9 trucks | 3 | 4 | Hundreds, and one more digit for the same coal | 137 ÷ 4 = 34 R 1 |
+| 4 | 3 digits, 2 to 9 trucks, one in three with a 0 inside the answer | 3 | 4 | The player writes how many each (LD-11). What to do with the leftovers (LD-15) | 415 ÷ 4 = 103 R 3 |
+| 5 | 4 digits, 2 to 9 trucks | 4 | 5 | Thousands. Half the rounds are level 4's | 1,326 ÷ 6 = 221 |
 
 - LD-14: Rounds are drawn at random and never run out. Every truck always ends up with 10 or more, so that place value always helps. A round never repeats the one before it, and the lessons' numbers (LD-32) are never drawn. From level 2 on, about two rounds in three leave something over.
 - LD-15: **The leftovers.** From level 4, when some are left, three signs come up on the platform after the trucks are loaded: **Next boat** (keep them), **One more trip** (a truck comes back for them) and **Open and share** (what is inside is dealt out). The job said at the start which kind of cargo it is, in a line on the docket: "The mail must all go today", "Same again on the next boat", "Oranges for the drivers". One fits, and the other two play out as something silly: a truck sails off with one lonely letter a day late. It counts for nothing either way, because the division is the decision (TS-10) and this is what the answer means.
@@ -46,21 +46,22 @@ LD-13: The number of trucks is always seen: that many trucks and that many hooks
 - LD-17: Level 1 needs only World 3's skills (3.OA.A.2, 3.OA.C.7, and 3.NBT.A.3 for giving ten each), so the stall can be open from the first visit (TS-53), before or after Warehouse Floor.
 
 **Climb, fall, coming back, stars and hint** are the Bakery's (BK-80 to BK-87). A lift that was too many isn't a miss. Only the trucks' leaving is judged.
-- LD-18: **Hint.** After two misses in a row Mary offers "Want to see the fours?" (the round's number) with a **Show them** button. A board comes down with what lifts of 1, 2, 5, 10, 20 and 50 each would take: 4, 8, 20, 40, 80, 200.
+- LD-18: **Hint.** After two misses in a row Mary offers "Want to see the fours?" (the round's number) with a **Show them** button. A board comes down with what lifts of 1, 2, 5, 10, 20 and 50 each would take: 4, 8, 20, 40, 80, 200. From level 3 it goes on to 100, 200 and 500, and at level 5 to 1,000, 2,000 and 5,000, stopping where there aren't that many crates.
 
 ## 4. What happens
 
 | Result | What the player sees | Mary says |
 |--------|----------------------|-----------|
-| **Right:** fewer are left than there are trucks | The trucks toot, one after another in four notes, and roll away full. The docket writes `137 ÷ 4 = 34 R 1`. Anything left over stays on the platform, where it can be counted | "Fair and square!" |
+| **Right:** fewer are left than there are trucks | The trucks toot, one after another in four notes, and roll away full. The docket writes `137 ÷ 4 = 34 R 1`. Anything left over stays on the platform, where it can be counted | "Fair and square." |
 | **Short:** enough are left to give every truck more | Mary holds the trucks. The crates still on the platform hop up and down | "Not yet. There is more to share." |
-| **Too many, in a lift** (LD-03) | The last hook comes up short, and it all goes back | "Not enough for that!" |
+| **Too many, in a lift** (LD-03) | The last hook comes up short, and it all goes back | "Not enough for that." |
+| **The total** (level 4 up): well shared, but the sum is off (LD-11) | One truck's crates light up in tens and ones | "Not yet. Count a truck." |
 
 - LD-20: There is no "over": the crane never gives away crates that aren't there.
 - LD-21: The secret goal `remainder-tray` (`specs/curriculum/worlds/world-04.yaml`): three rounds running with leftovers, right the first time.
 
 ## 5. Words
-- LD-30: The opening line is **"Help Mary load every truck the same"**. It fades at the first touch. Beyond it, §3, §4 and LD-11 have every line there is.
+- LD-30: The opening line is **"Help Mary load every truck the same"**. It fades at the first touch. Beyond it, §3 and §4 have every line there is, and TS-53's pointer: "Warehouse Floor is good for this. It's across the square."
 - LD-31: **Learn how** (TS-33 to TS-35) shares out marbles, so that it never works a round:
 
 | Step | Heading | Drawn | Words |
@@ -84,7 +85,7 @@ LD-13: The number of trucks is always seen: that many trucks and that many hooks
 - LD-40: The bench is laid out as WF-40 has it, with the lever between the wheels and Submit. The platform, the crane and the trucks are always all in view.
 - LD-41: Up to nine trucks have to fit. With six or more they are drawn narrower, never in two rows, because the crane's beam is one line.
 - LD-42: On a truck, crates are drawn one by one up to 100, then as stacks of a hundred and of a thousand with the loose ones beside them. A truck has a small plate with its count in figures only once the round is over.
-- LD-43: Each truck has a color and a shape of badge, so nothing depends on color.
+- LD-43: Each truck has a color and a shape of badge, so nothing depends on color. The pictures don't show the badges yet.
 - LD-44: A screen reader hears the crates and trucks, each lift ("30 each, 17 left") and the coal. Under reduce motion the hooks and trucks show their ends at once.
 
 ## 7. Sound
@@ -92,11 +93,11 @@ Soft, varied and unhurried (TS-38). Most often: a wheel's click and a crate set 
 
 ## 8. State and tests
 - LD-50: What is kept is what WF-50 lists, with the round's lifts, its coal and the number on the wheels in place of lines and parts.
-- LD-51: At least these are tested: for every round the levels can draw, the best play (one lift for each digit that isn't 0) fits the coal with the spare unused; crates on trucks and platform always add up to the boat's; right exactly when fewer are left than there are trucks, one either side; too many puts everything back and burns one lump; coal running out before and after a lift that went through; the written total (LD-11); no lesson numbers are ever drawn; each leftover cargo has exactly one sign that fits; every line passes the copy rules; a round by taps alone and by keyboard alone.
+- LD-51: At least these are tested: for every round the levels can draw, one lift for each digit fits the coal with at least one lump over; the coal is the same for every round of a level; crates on trucks and platform always add up to the boat's; right exactly when fewer are left than there are trucks, one either side; too many puts everything back and burns one lump; coal running out before and after a lift that went through; the written total (LD-11); no lesson numbers are ever drawn; each leftover cargo has exactly one sign that fits; every line passes the copy rules; a round by taps alone and by keyboard alone.
 
 ## 9. Open choices
 The owner's:
 - LD-04: the coal. It is what makes a bold first lift worth making. Without it a player could give one crate at a time for ever. It is a limit and never a timer.
 - LD-15: the leftovers choice counting for nothing.
-- LD-13: the ranges and the spare coal.
+- LD-13: the ranges and the coal.
 - Mary, and how she looks.

@@ -33,7 +33,7 @@ One unit is a little over a metre. x runs east, z runs south, and (0, 0) is on t
 
 | Thing | Where (x, z) | Notes |
 |-------|--------------|-------|
-| The harbor | west of x = 0 | The river, wide here. Open to the south, where the steamer comes from |
+| The harbor | west of x = 0 | The river, wide here. Open to the north, where the steamer comes from |
 | The quay | x 0 to 12.4, z -20 to 20 | Pale stone in big squares, straight along the water |
 | **Napier's Landing** | the landing stage, x -4.6 to 0, z -4.3 to 4.3 | Level with the steamer's deck and with the quay, so nobody needs a step (TS-43). A gate with its name stands at x = 0.75, and what comes through it is the floor |
 | The floor | x 1.7 to 9.7, z -4 to 4 | The town's square. Ten slabs by ten (§4) |
@@ -46,17 +46,19 @@ One unit is a little over a metre. x runs east, z runs south, and (0, 0) is on t
 | The road out | from the quay east, z -6.6 to -3 | To the ring road (`../places.md` §1) |
 | Homes | four, behind the stalls | Not stalls |
 
-**Room.** The two stalls are about six seconds' roll apart, with the floor between them, and nothing stands on the way from the gate to either door. Each thing on the quay belongs where it is: cargo by the water, the rods at the head of the floor they match, the crane over the barge. (Owner, Dec 25, on Octus Valley: "add yet more breathing room and ensure each small puzzle is better integrated into the town".)
+**Room.** The two stalls are about six seconds' roll apart, with the floor between them, and the way from the gate to Warehouse Floor is open. The way to Loading Dock passes the south end of the rods, with more than three units clear there. Each thing on the quay belongs where it is: cargo by the water, the rods at the head of the floor they match, the crane over the barge. (Owner, Dec 25, on Octus Valley: "add yet more breathing room and ensure each small puzzle is better integrated into the town".)
+
+**Not a grid** (TS-45). The quay's edge, the floor and the sheds are square because that is how a port is built. The town isn't: the two stalls stand at different distances from the water, neither in line with the other, no street runs between them, and past the stone the land, the water's edge and the woods curve as anywhere in the valley.
 
 **Around it** (TS-46): river banks with reeds, woods and wild meadow. No striped fields.
 
-**As it grows.** The town's shape, if the owner accepts it, is the seven bridges of Königsberg (`../places.md` §4). What opens first is that shape's east bank, whole and finished. The island, the west bank and the point lie upriver, to the north, with all seven bridges on that side, so that the harbor in front of the Landing stays open and the steamer never waits for a bridge to reach it. Until a piece of land has a stall there is no bridge to it, and it is only green country across the water. If he prefers another shape, the opening town stands as it is.
+**As it grows.** The town's shape, if the owner accepts it, is the seven bridges of Königsberg (`../places.md` §4). What opens first is that shape's east bank, whole and finished. The island, the west bank and the point lie downriver, to the south, with all seven bridges on that side, so that the harbor in front of the Landing stays open and the steamer reaches it without waiting for a bridge. A bridge lifts only when it steams on past the town. Until a piece of land has a stall there is no bridge to it, and it is only green country across the water. If he prefers another shape, the opening town stands as it is.
 
 ## 4. What is hidden in it (AD-12)
-None of this is ever said in the game.
+The town never says any of this (AD-12).
 - **The floor is a myriad.** Ten slabs by ten is a hundred slabs. Each slab is ten small tiles by ten. That makes 10,000 tiles: one myriad.
 - **Its pattern is a times table.** Take the columns as 0 to 9, north to south, and the rows as 1 to 10, from the rods toward the water. A slab's color goes by the last digit of its column times its row, with digits that make ten together (3 and 7, say) sharing a color. That is why the pattern mirrors itself.
-- **The rods are Napier's.** Ten posts, 0 to 9, one at the head of each column of the floor. Down each runs its digit's times table, one to nine, the tens and the ones either side of a slanting line, as on the set Napier described in 1617. Put the 2 beside the 3 and any row multiplies 23. The lesson at Warehouse Floor shows how (WF-33).
+- **The rods are Napier's.** Ten posts, 0 to 9, one at the head of each column of the floor. Down each runs its digit's times table, one to nine, the tens and the ones either side of a slanting line, as on the set Napier described in 1617. Put the 2 beside the 3 and any row multiplies 23. A step deep in Warehouse Floor's lesson shows how rods like these work (WF-33), without pointing at them.
 - **Warehouse Floor's roof is a finished job.** It is 23 tiles by 14, in four colors: 20 by 10, 3 by 10, 20 by 4 and 3 by 4.
 - **The cargo is place value.** 1, 10, 100, 1,000, each ten of the one before. Ten blocks would be a myriad.
 - **Loading Dock's roof** has four teeth for its four trucks, each the color of its truck.

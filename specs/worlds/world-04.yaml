@@ -1,7 +1,7 @@
 # World 4 town map (draft). Specs: specs/towns-and-stalls.md §2, §4; ADR 0007, 0008.
 # Source: the "Math game: World 4 map" design doc, Dec 19 2026. Names are working names (specs/worlds/README.md, "The names"): ids never change with a name.
 # Decision lines follow the copy rule (CLAUDE.md: "not yet", never "wrong"); five are reworded
-# from the doc for that reason only.
+# from the doc for that reason only. Warehouse Floor's and Loading Dock's lines follow their designs in specs/stalls/.
 # Town games (specs/town-games.md TG-60) were added Dec 25 2026.
 # Every world-4 skill in specs/curriculum/worlds/world-04.yaml is exactly one stall here.
 # Roads and "open on arrival" are NOT written here: tools/worlds.py derives them from the

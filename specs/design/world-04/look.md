@@ -62,7 +62,7 @@ The owner, Dec 25: another town "would have a different look and feel, but would
 
 A player sees it because every town has these, each in its own way:
 - **A floor at its heart**, laid in the town's own count: Octus Valley's round one in 16 equal parts, Port Myriad's square one in 100 slabs.
-- **A tiled monument** beside that floor to someone who gave the world the town's math. Port Myriad's is Napier's rods. Octus Valley's is the tiled wall on its square, where that is built.
+- **A tiled monument** beside that floor to someone who gave the world the town's math. Port Myriad's is Napier's rods. Octus Valley's would be the sliding picture (`places.md` §2.1) stood up as a tiled wall to al-Kashi, who wrote on decimals; the picture `thread.png` shows it so.
 - **A roof or two that shows the work** done under it: the pizza in slices, the quilt, the roof of 23 tiles by 14.
 - **A chalk sign by each stall's door** with its job in its own notation (§3).
 - **The tile band:** a narrow edging of small square tiles in teal, cream, red and yellow, in that order, round the floor. Port Myriad has it from the start; Octus Valley's floor would get it when it is next worked on.

@@ -135,7 +135,7 @@ The games are `specs/games/w04-hearthbake.md`. A toy or a puzzle also has the sp
 
 - **To play:** cross every bridge exactly once. Nobody can, because an odd number of bridges meets each piece of land. When the steamer comes and one bridge lifts, whichever one it is, it can be done.
 - **The catch:** seven bridges without a step need long ramps, so the water has to be wide.
-- **What opens first** is the east bank, with Napier's Landing and its two stalls, and no bridges yet (`port-ledger/port-myriad.md` §3). The other land and all the bridges lie upriver of it.
+- **What opens first** is the east bank, with Napier's Landing and its two stalls, and no bridges yet (`port-ledger/port-myriad.md` §3). The other land and all the bridges lie downriver of it, so the steamer comes in without passing one.
 
 **Evenwheel: a ring of four cogs.** Its four stalls stand on four round plazas, each with a lane to the next: Feed Barn, Garden Plots, Clock Tower, Town Hall Errands, and back.
 - **To play:** turn one plaza's cog and its neighbours turn the other way, all the way round. A ring with a fifth cog jams. Only a ring with an even number of cogs can turn.
