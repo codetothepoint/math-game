@@ -161,11 +161,12 @@ export function openShop<R extends Round>(
     say: stage.say,
   }
   const game = kind.make(shop)
+  const opening = (): string => game.opening?.() ?? kind.opening
   /** SH-01: the opening line and the hand have done their work. */
   function begun(): void {
     if (moved || phase !== 'play') return
     moved = everMoved = true
-    if (line === kind.opening) lineG.style.opacity = '0'
+    if (line === opening()) lineG.style.opacity = '0'
   }
 
   function begin(next: Play, work: unknown, going = false): void {
@@ -183,7 +184,7 @@ export function openShop<R extends Round>(
     state = withWork(state, play, game.work(), going)
     save()
     if (at) game.layout()
-    tell(kind.opening)
+    tell(opening())
     drawButtons()
     ghostT = -1.4
     stage.wake()
@@ -237,10 +238,11 @@ export function openShop<R extends Round>(
   function tell(words: string, before = ''): void {
     line = words
     drawLine()
-    if (words) stage.say(before ? `${before} ${words}` : words)
+    const job = words === opening() ? (game.told?.() ?? '') : ''
+    if (words) stage.say([before, words + (job ? '.' : ''), job].filter(Boolean).join(' '))
   }
   function drawLine(): void {
-    lineG.style.opacity = line && !(moved && line === kind.opening) ? '1' : '0'
+    lineG.style.opacity = line && !(moved && line === opening()) ? '1' : '0'
     if (!line || !at) {
       lineG.innerHTML = ''
       return
