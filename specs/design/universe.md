@@ -5,7 +5,7 @@ Status: **proposal** where not marked. The owner, Dec 25, 2026: "The Worlds shou
 What the player can do on the chart is `specs/towns-and-stalls.md` §3.1. This file says where things are on it and what it looks like. The ship, the spaceport and their colours are `world-04/look.md` §5.
 
 ## 1. Where the worlds are
-The galaxy is a spiral, and two rules make it:
+There is one galaxy, the twelve grades. It is a spiral, and two rules make it:
 1. **World n is √n from the middle.** So the circle out to World 4 holds four times the sky that the circle out to World 1 does, and every world adds the same amount of galaxy. The square numbers 1, 4 and 9 lie exactly one, two and three steps out.
 2. **Every hop from one world to the next is the same length**, two steps.
 

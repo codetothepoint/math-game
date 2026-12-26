@@ -7,7 +7,7 @@
 Status: **draft** — captures the design conversation so far. Open questions are listed at the end.
 
 ## Vision
-A math game that carries a player from 1st grade through 12th grade at their own pace, where every step is a game worth playing and progression reflects actual understanding. No tests, no quizzes, no worksheets with a skin.
+A math game that carries a player from 1st grade through 12th grade at their own pace, where every step is a game worth playing and progression reflects actual understanding. No tests, no quizzes, no worksheets with a skin. What it is all for, and what could one day lie beyond 12th grade, is `specs/vision.md`.
 
 ## Core loop
 1. Player picks a skill node available to them in their current world (or any earlier world).
