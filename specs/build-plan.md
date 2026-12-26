@@ -170,7 +170,7 @@ The owner, Dec 25: "Could you build out the remaining games of the Octus Valley?
 **Scope**, one branch to a stall, each live once it is reviewed and its checks are green:
 - [x] What the seven share (`web/src/stalls/shop/`), and the Pizza Counter
 - [x] Fabric Shop
-- [ ] Juice Stand
+- [x] Juice Stand
 - [ ] Coin Counter, with a building in the town
 - [ ] Price Tags, with a building in the town
 - [ ] Produce Scale

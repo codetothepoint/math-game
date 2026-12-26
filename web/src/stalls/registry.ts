@@ -41,6 +41,12 @@ export const BUILT_STALLS: readonly BuiltStall[] = [
     load: () => import('./fabric-shop/open.ts'),
     builder: shopBuilder,
   },
+  {
+    world: 4,
+    stall: 'juice-stand',
+    load: () => import('./juice-stand/open.ts'),
+    builder: shopBuilder,
+  },
 ]
 
 export function isBuilt(registry: readonly BuiltStall[], world: number, stall: string): boolean {

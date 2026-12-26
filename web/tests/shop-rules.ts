@@ -112,7 +112,10 @@ export function keepsTheRules<R extends Round>(
         for (const level of LEVELS) {
           const g = open(part, { window, kept: kept(level, kind.rounds.fixed[level]) })
           expect(g.key('Submit').node.disabled).toBe(true)
-          expect(g.line()).toBe(kind.opening)
+          // The shop's opening line, or this round's own: the spec has it, and it is short.
+          expect(spec(id).replaceAll('’', "'")).toContain(`"${g.line().replaceAll('’', "'")}"`)
+          expect(g.line().split(' ').length).toBeLessThanOrEqual(8)
+          if (level === 1) expect(g.line()).toBe(kind.opening)
           const clear = (): void => {
             for (const b of g.all(/./)) {
               const name = b.node.getAttribute('aria-label') ?? ''

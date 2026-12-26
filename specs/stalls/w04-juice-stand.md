@@ -19,11 +19,11 @@ Zhenyi stirs and pours the mix into the customer's glass, which has room for exa
 
 | Result | What the player sees | Zhenyi says |
 |--------|----------------------|-------------|
-| **Right** | It stops right at the brim. A straw and a paper umbrella, and the customer drinks it down | "Right to the brim." |
-| **Short** | The glass isn't full, and the straw only slurps | "Not yet. That's a little short." |
-| **Over** | It runs over the top and onto the customer | "Not yet. It ran over." |
+| **Right** | It stops right at the brim. In go a straw and a paper umbrella, and the customer beams | "Right to the brim." |
+| **Short** | The glass isn't full, and the straw barely reaches the juice | "Not yet. That's a little short." |
+| **Over** | It runs over the top and down the sides onto the counter | "Not yet. It ran over." |
 
-"A little short" is "short" when more than two parts are missing.
+When more than two parts are missing it is "Not yet. That's short."
 - JC-10: **Why.** The glass stands beside the slip with its parts marked: what was there, what the player poured, and the brim. After a miss the missing or extra parts are outlined and counted by the eye, not written.
 
 ## 4. Levels
