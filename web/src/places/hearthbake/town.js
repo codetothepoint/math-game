@@ -142,10 +142,16 @@ export function buildTown(R) {
       shades: [],
     },
     texts = [],
-    q = (
-      (s) => () =>
-        (s = (s * 16807) % 2147483647) / 2147483647
-    )(77)
+    seeded = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647
+  // The lie of the land hangs on the order these numbers are drawn in, so whatever goes on the backs of things draws its own
+  let q = seeded(77)
+  const backs = seeded(41),
+    apart = (f) => {
+      const was = q
+      q = backs
+      f()
+      q = was
+    }
   const pick = (a) => a[(q() * a.length) | 0]
   // lettering and pictures painted flat on a sign: a rectangle on the current plane
   const paint = (k, x, y, z, w, h, draw) =>
@@ -207,7 +213,34 @@ export function buildTown(R) {
     k.pop()
   } // work on a wall that faces +x; there, x runs towards the back as it falls
 
+  // work on a wall that faces -x (there, x runs from the back to the front, and the front corner is 0), and on the back wall
+  const left = (k, x, f) => {
+      k.push()
+        .move(-x, 0, 0)
+        .ry(-Math.PI / 2)
+      f(k)
+      k.pop()
+    },
+    rear = (k, d, f) => {
+      k.push().move(0, 0, -d).ry(Math.PI)
+      f(k)
+      k.pop()
+    }
+
   /* ---- parts ---- */
+  /** A plain door for the back of a shop: it doesn't open, and is no way in. */
+  function backDoor(k, x, w, h, c, ink) {
+    k.push().move(x, 0, 0)
+    k.slab(rrect(w + 0.26, h + 0.14, 0.05, 2, 0, (h + 0.14) / 2), -0.02, 0.07, {
+      c: C.woodL,
+      ink: C.woodI,
+    })
+    k.face(rrect(w, h, 0.03, 1, 0, h / 2), 0.075, c)
+    for (const u of [-0.17, 0.17]) k.seg([u * w, 0.04, 0.078], [u * w, h - 0.04, 0.078], ink, 0.5)
+    k.ball(w * 0.36, h * 0.46, 0.1, 0.05, { c: C.yellow, ink: C.yellowI, n: 6, m: 4, w: 0.6 })
+    k.box(0, 0, 0.3, w + 0.4, 0.1, 0.5, { c: C.stone, ink: C.stoneL })
+    k.pop()
+  }
   function bricks(k, x0, x1, y0, y1, z, n) {
     const cols = ['#dd7a59', '#c1543d', '#e08a69', '#c75c44']
     for (let i = 0; i < n; i++) {
@@ -700,17 +733,17 @@ export function buildTown(R) {
   {
     const L = [],
       Rr = []
-    for (let z = -78; z <= 78; z += 1.5) {
+    for (let z = -105; z <= 105; z += 1.5) {
       L.push([bankL(z), z])
       Rr.push([bankR(z), z])
     }
     for (let i = 0; i < L.length - 1; i++) {
       K.solid(
         [
-          [-90, 0, L[i][1]],
+          [-115, 0, L[i][1]],
           [L[i][0], 0, L[i][1]],
           [L[i + 1][0], 0, L[i + 1][1]],
-          [-90, 0, L[i + 1][1]],
+          [-115, 0, L[i + 1][1]],
         ],
         [[3, 2, 1, 0]],
         { flat: 1, c: C.grass },
@@ -718,28 +751,32 @@ export function buildTown(R) {
       K.solid(
         [
           [Rr[i][0], 0, Rr[i][1]],
-          [100, 0, Rr[i][1]],
-          [100, 0, Rr[i + 1][1]],
+          [125, 0, Rr[i][1]],
+          [125, 0, Rr[i + 1][1]],
           [Rr[i + 1][0], 0, Rr[i + 1][1]],
         ],
         [[3, 2, 1, 0]],
         { flat: 1, c: C.grass },
       )
-      // the far bank shows its side to us
+      // the side of each bank, down to the water
       for (const [y0, y1, c] of [
         [-0.16, 0, '#83b96c'],
         [-0.8, -0.16, '#c79a66'],
       ])
-        K.solid(
-          [
-            [L[i][0], y0, L[i][1]],
-            [L[i + 1][0], y0, L[i + 1][1]],
-            [L[i + 1][0], y1, L[i + 1][1]],
-            [L[i][0], y1, L[i][1]],
-          ],
-          [[1, 0, 3, 2]],
-          { flat: 1, c },
-        )
+        for (const [B, face] of [
+          [L, [1, 0, 3, 2]],
+          [Rr, [0, 1, 2, 3]],
+        ])
+          K.solid(
+            [
+              [B[i][0], y0, B[i][1]],
+              [B[i + 1][0], y0, B[i + 1][1]],
+              [B[i + 1][0], y1, B[i + 1][1]],
+              [B[i][0], y1, B[i][1]],
+            ],
+            [face],
+            { flat: 1, c },
+          )
       K.seg([L[i][0], 0.006, L[i][1]], [L[i + 1][0], 0.006, L[i + 1][1]], C.leafI, 0.8)
       K.seg([Rr[i][0], 0.006, Rr[i][1]], [Rr[i + 1][0], 0.006, Rr[i + 1][1]], C.leafI, 0.8)
     }
@@ -1365,6 +1402,10 @@ export function buildTown(R) {
       k.move(-0.5, 0, 0)
       bricks(k, 0, 1, 0.9, 3.4, 0.006, 12)
     })
+    apart(() => {
+      left(k, 0.5, (k) => bricks(k, -0.5, 0.5, 0.9, 3.4, 0.006, 12))
+      rear(k, 0.5, (k) => bricks(k, -0.5, 0.5, 0.9, 3.4, 0.006, 13))
+    })
     k.box(0, 3.3, 0, 1.24, 0.24, 1.24, { c: C.stone, ink: C.stoneL })
     k.box(0, 3.54, 0, 0.8, 0.24, 0.8, { c: C.brickD, ink: C.brickI, tc: '#4a2114' })
     out.smoke = [k.P([0, 3.8, 0])]
@@ -1372,6 +1413,31 @@ export function buildTown(R) {
     side(k, W / 2, (k) => {
       win(k, 2.6, 1.05, 1.0, 1.15, { f: C.white, shut: C.teal, shutI: C.tealI, box: C.wood })
       win(k, 2.2, 3.45, 0.8, 0.95, { f: C.white })
+    })
+    apart(() => {
+      left(k, W / 2, (k) => {
+        bricks(k, -D, 0, 0.3, 2.9, 0.006, 34)
+        win(k, -2.2, 1.05, 1.0, 1.15, { f: C.white, shut: C.teal, shutI: C.tealI, box: C.wood })
+        win(k, -2.2, 3.45, 0.8, 0.95, { f: C.white })
+      })
+      rear(k, D, (k) => {
+        bricks(k, -W / 2, W / 2, 0.3, 2.9, 0.006, 46)
+        backDoor(k, 1.5, 1.05, 1.95, C.teal, C.tealI)
+        win(k, -1.3, 1.05, 1.2, 1.15, { f: C.white, shut: C.teal, shutI: C.tealI, box: C.wood })
+        board(k, 0, 3.92, 0.03, 2.6, 0.82, 'Bakery', { t: '#a63a25', c: '#fff6dd' })
+        // logs for the oven
+        for (let j = 0; j < 3; j++)
+          for (let i = 0; i < 5 - j; i++)
+            k.push()
+              .move(-0.05 + (i + j / 2) * 0.24 - 0.4, 0.36 + j * 0.2, 0.05)
+              .slab(disc(0.12, 8), 0, 0.42, {
+                c: i % 2 ? C.woodL : '#e3b274',
+                sc: C.wood,
+                ink: C.woodI,
+                w: 0.6,
+              })
+              .pop()
+      })
     })
     // out front
     sack(k, -2.72, -0.0, 0.62, 1.05)
@@ -1505,48 +1571,80 @@ export function buildTown(R) {
         w: o ? 0.9 : 0.95,
         edge: 0,
       })
-      k.face(wedge(1.33), 0.134, '#ffd15f')
-      k.path(
-        wedge(1.33)
-          .slice(1)
-          .map((p) => [...p, 0.138]),
-        '#e08a2c',
-        0.7,
-      )
-      k.seg([0, 0, 0.139], [Math.cos(a0) * 1.5, Math.sin(a0) * 1.5, 0.139], '#a85a1c', 0.7)
-      if (o) k.seg([0, 0, 0.139], [Math.cos(a1) * 1.5, Math.sin(a1) * 1.5, 0.139], '#a85a1c', 0.7)
-      for (const [r, t] of i % 2
-        ? [[0.98, 0.5]]
-        : [
-            [1.05, 0.32],
-            [0.62, 0.62],
-          ]) {
-        const a = a0 + (a1 - a0) * t
-        k.push().move(Math.cos(a) * r, Math.sin(a) * r, 0.13)
-        k.slab(disc(0.17, 12), 0, 0.045, { c: '#d9483b', ink: C.redI, w: 0.65, edge: 0 })
-        k.face(disc(0.05, 7, -0.05, 0.06), 0.048, '#f08a72')
+      // cheese and toppings, on both faces: it is seen from the front of the town and from the back
+      for (const m of [1, -1]) {
+        const flat = (r) => wedge(r).map((p) => [m * p[0], p[1]])
+        k.push()
+        if (m < 0) k.ry(Math.PI)
+        k.face(flat(1.33), 0.134, '#ffd15f')
+        k.path(
+          flat(1.33)
+            .slice(1)
+            .map((p) => [...p, 0.138]),
+          '#e08a2c',
+          0.7,
+        )
+        k.seg([0, 0, 0.139], [m * Math.cos(a0) * 1.5, Math.sin(a0) * 1.5, 0.139], '#a85a1c', 0.7)
+        if (o)
+          k.seg([0, 0, 0.139], [m * Math.cos(a1) * 1.5, Math.sin(a1) * 1.5, 0.139], '#a85a1c', 0.7)
+        for (const [r, t] of i % 2
+          ? [[0.98, 0.5]]
+          : [
+              [1.05, 0.32],
+              [0.62, 0.62],
+            ]) {
+          const a = a0 + (a1 - a0) * t
+          k.push().move(m * Math.cos(a) * r, Math.sin(a) * r, 0.13)
+          k.slab(disc(0.17, 12), 0, 0.045, { c: '#d9483b', ink: C.redI, w: 0.65, edge: 0 })
+          k.face(disc(0.05, 7, -0.05, 0.06), 0.048, '#f08a72')
+          k.pop()
+        }
+        if (i % 2)
+          k.push()
+            .move(m * Math.cos(am) * 0.6, Math.sin(am) * 0.6, 0.137)
+            .rz(m * am)
+            .face(
+              [
+                [-0.12, 0],
+                [0, -0.06],
+                [0.13, 0],
+                [0, 0.06],
+              ],
+              0.003,
+              '#4f9f57',
+            )
+            .pop()
         k.pop()
       }
-      if (i % 2)
-        k.push()
-          .move(Math.cos(am) * 0.6, Math.sin(am) * 0.6, 0.137)
-          .rz(am)
-          .face(
-            [
-              [-0.12, 0],
-              [0, -0.06],
-              [0.13, 0],
-              [0, 0.06],
-            ],
-            0.003,
-            '#4f9f57',
-          )
-          .pop()
       k.pop()
     }
     k.pop()
     side(k, W / 2, (k) => {
       win(k, 2.2, 1.55, 0.9, 1.0, { f: C.white, shut: '#63b06c', shutI: C.leafI })
+    })
+    apart(() => {
+      left(k, W / 2, (k) => {
+        for (let i = 1; i < 8; i++)
+          k.seg([-(i * D) / 8, 0.2, 0.036], [-(i * D) / 8, 1.06, 0.036], '#3f8a4c', 0.5)
+        win(k, -2.0, 1.55, 0.9, 1.0, { f: C.white, shut: '#63b06c', shutI: C.leafI })
+      })
+      rear(k, D, (k) => {
+        for (let i = 1; i < 10; i++)
+          k.seg(
+            [-W / 2 + (i * W) / 10, 0.2, 0.035],
+            [-W / 2 + (i * W) / 10, 1.06, 0.035],
+            '#3f8a4c',
+            0.5,
+          )
+        backDoor(k, -1.5, 1.05, 2.0, '#4f9f57', C.leafI)
+        win(k, 1.2, 1.55, 1.3, 1.0, { f: C.white, shut: '#63b06c', shutI: C.leafI, box: C.wood })
+        board(k, 0.0, 3.52, 0.17, 2.0, 0.7, 'Pizza', {
+          t: '#b23a2c',
+          c: '#fff6dd',
+          rim: '#63b06c',
+          ink: C.leafI,
+        })
+      })
     })
     board(k, 0.0, 3.52, 0.17, 2.3, 0.78, 'Pizza', {
       t: '#b23a2c',
@@ -1654,7 +1752,7 @@ export function buildTown(R) {
         0.17,
         { c: '#fff1d2', sc: '#d9c6f0', ink: '#4a3470' },
       )
-      if (s > 0) {
+      {
         const nx = 8,
           ny = 4
         for (let i = 0; i < nx; i++)
@@ -1784,6 +1882,37 @@ export function buildTown(R) {
     })
     side(k, W / 2, (k) => {
       win(k, 2.2, 1.4, 0.95, 1.1, { f: C.white, shut: '#fbc84a', shutI: C.yellowI, box: '#a688d6' })
+    })
+    apart(() => {
+      left(k, W / 2, (k) =>
+        win(k, -2.0, 1.4, 0.95, 1.1, {
+          f: C.white,
+          shut: '#fbc84a',
+          shutI: C.yellowI,
+          box: '#a688d6',
+        }),
+      )
+      rear(k, D, (k) => {
+        for (let i = 0; i < 13; i++)
+          k.face(
+            [
+              [-W / 2 + 0.1 + i * 0.43, 0.95],
+              [-W / 2 + 0.2 + i * 0.43, 0.95],
+              [-W / 2 + 0.2 + i * 0.43, 3.15],
+              [-W / 2 + 0.1 + i * 0.43, 3.15],
+            ],
+            0.004,
+            '#d8c6f4',
+          )
+        backDoor(k, 1.7, 1.0, 1.95, '#fbc84a', C.yellowI)
+        win(k, -1.75, 1.4, 0.95, 1.05, { f: C.white, shut: '#fbc84a', shutI: C.yellowI })
+        board(k, 0, 2.55, 0.03, 1.9, 0.66, 'Fabric', {
+          t: '#6d4da0',
+          c: '#fff6ee',
+          rim: '#a688d6',
+          ink: '#4a3470',
+        })
+      })
     })
     // a basket of rolls by the door
     k.push().move(2.55, 0, 0.62)
@@ -1987,14 +2116,16 @@ export function buildTown(R) {
         m: 6,
         w: 0.75,
       })
-    k.push().ry(Math.PI / 4)
-    board(k, 0, 0.4, 1.46, 1.75, 0.62, 'Juice', {
-      t: '#d9601a',
-      c: '#fff6dd',
-      rim: '#6fbb63',
-      ink: C.leafI,
-    })
-    k.pop()
+    for (const a of [Math.PI / 4, (-3 * Math.PI) / 4]) {
+      k.push().ry(a)
+      board(k, 0, 0.4, 1.46, 1.75, 0.62, 'Juice', {
+        t: '#d9601a',
+        c: '#fff6dd',
+        rim: '#6fbb63',
+        ink: C.leafI,
+      })
+      k.pop()
+    }
   })
   round(fj, 0, 0, 1.62)
   out.shades.push({ x: J[0], y: 3.75, z: J[1], r: 1.25 })
@@ -2063,12 +2194,16 @@ export function buildTown(R) {
       { c: '#8fc1e4', ink: '#16335c' },
     )
     k.pop()
-    board(k, 0, 3.87, -1.35, 2.7, 0.74, 'Produce', {
-      t: '#2f7a3c',
-      c: '#fff6dd',
-      rim: C.wood,
-      ink: C.woodI,
-    })
+    for (const a of [0, Math.PI]) {
+      k.push().move(0, 3.87, -1.35).ry(a)
+      board(k, 0, 0, 0, 2.7, 0.74, 'Produce', {
+        t: '#2f7a3c',
+        c: '#fff6dd',
+        rim: C.wood,
+        ink: C.woodI,
+      })
+      k.pop()
+    }
     // pumpkins and a cabbage crate beside it
     const pump = (x, z, s) => {
       k.push().move(x, 0, z).size(s)
@@ -2113,9 +2248,8 @@ export function buildTown(R) {
     const W = 2.1
     k.box(0, 0, 0, W + 0.3, 0.4, W + 0.3, { c: C.stoneS, ink: C.stoneL })
     k.box(0, 0.4, 0, W, 6.1, W, { c: C.cream, ink: C.stoneL })
-    for (const f of [(k) => k, (k) => k.ry(Math.PI / 2)]) {
-      k.push()
-      f(k)
+    for (const turn of [0, 1, 2, 3]) {
+      k.push().ry((turn * Math.PI) / 2)
       k.move(0, 0, W / 2)
       for (let y = 0.5; y < 6.4; y += 0.42)
         for (const s of [-1, 1])
@@ -2195,6 +2329,14 @@ export function buildTown(R) {
     win(k, -0.8, 0.85, 0.8, 0.8, { f: C.white, box: C.wood })
     win(k, 0, 2.62, 0.5, 0.5, { f: C.white, bars: 0, sill: 0 })
     side(k, 1.8, (k) => win(k, 1.6, 0.9, 0.9, 0.85, { f: C.white }))
+    apart(() => {
+      left(k, 1.8, (k) => win(k, -1.6, 0.9, 0.9, 0.85, { f: C.white }))
+      rear(k, 3.2, (k) => {
+        win(k, 0.8, 0.9, 0.85, 0.8, { f: C.white, box: C.wood })
+        win(k, 0, 2.62, 0.5, 0.5, { f: C.white, bars: 0, sill: 0 })
+        backDoor(k, -0.8, 0.8, 1.45, C.woodD, C.woodI)
+      })
+    })
     k.box(-0.95, 3.2, -2.2, 0.5, 1.2, 0.5, { c: C.brick, ink: C.brickI })
     k.pop()
   }
@@ -2884,6 +3026,27 @@ export function buildTown(R) {
     win(k, 0.85, 0.8, 0.75, 0.8, { f: C.white })
     win(k, -0.8, 2.45, 0.7, 0.75, { f: C.white, shut: C.teal, shutI: C.tealI })
     win(k, 0.85, 2.45, 0.7, 0.75, { f: C.white, shut: C.teal, shutI: C.tealI })
+    apart(() => {
+      const stones = (k, x0, x1) => {
+        for (let i = 0; i < 14; i++)
+          k.face(
+            rrect(0.4, 0.18, 0.04, 1, x0 + 0.25 + q() * (x1 - x0 - 0.5), 0.2 + q() * 1.7),
+            0.006,
+            '#cdb488',
+          )
+      }
+      left(k, 1.95, (k) => {
+        stones(k, -3.8, 0)
+        win(k, -1.9, 2.45, 0.7, 0.75, { f: C.white, shut: C.teal, shutI: C.tealI })
+      })
+      side(k, 1.95, (k) => win(k, 1.7, 2.6, 0.7, 0.75, { f: C.white }))
+      rear(k, 3.8, (k) => {
+        stones(k, -1.95, 1.95)
+        win(k, -0.85, 0.8, 0.75, 0.8, { f: C.white })
+        win(k, 0.85, 0.8, 0.75, 0.8, { f: C.white })
+        win(k, 0, 2.5, 0.7, 0.75, { f: C.white, shut: C.teal, shutI: C.tealI })
+      })
+    })
     for (const [u, v, s] of [
       [-1.75, 0.55, 0.95],
       [-1.95, 1.1, 0.8],
@@ -3094,7 +3257,7 @@ export function buildTown(R) {
       ac = [],
       ix = []
     let n = 0
-    for (let z = -78; z <= 78; z += 1.5) {
+    for (let z = -105; z <= 105; z += 1.5) {
       p.push(bankL(z) - 0.6, -0.5, z, bankR(z) + 0.6, -0.5, z)
       ac.push(-0.6, WIDE + 0.6)
       if (n) {

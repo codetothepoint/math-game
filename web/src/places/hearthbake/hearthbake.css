@@ -144,6 +144,21 @@
   opacity: 0;
   transform: translate(-50%, 16px);
 }
+#compass {
+  position: fixed;
+  right: calc(12px + var(--sr));
+  bottom: calc(16px + var(--sb));
+  width: 56px;
+  height: 56px;
+  padding: 4px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 3px 0 rgba(74, 35, 24, 0.28);
+}
+#compass:focus-visible {
+  outline: 4px solid #fbc84a;
+}
 #iris {
   position: fixed;
   inset: 0;

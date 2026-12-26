@@ -420,6 +420,45 @@ test('GF-04: New over a saved game replaces it only on Start new', async ({ page
     .toMatchObject({ where: { place: 'town', stall: null }, stalls: {} })
 })
 
+test('TS-52: the view in a town turns all the way round, and a drag never walks', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(150_000)
+  await withSave(page, { place: 'town', stall: null })
+  await page.goto('./')
+  await button(page, 'Resume').tap()
+  await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
+  const compass = button(page, 'Turn the view back')
+  const needle = page.locator('#needle')
+  await expect(compass).toBeHidden()
+  const { width, height } = page.viewportSize() ?? { width: 0, height: 0 }
+  const cdp = await context.newCDPSession(page)
+  // from one side to the other, again and again: the needle has to point every way in turn
+  const seen = new Set<number>()
+  for (let i = 0; i < 8 && seen.size < 4; i++) {
+    for (let k = 0; k <= 4; k++) {
+      const x = width * (0.85 - 0.175 * k)
+      await touch(cdp, k ? 'Move' : 'Start', x, height * 0.55)
+      await page.waitForTimeout(60)
+      const turn = /-?[\d.]+/.exec((await needle.getAttribute('transform')) ?? '')
+      seen.add(Math.floor(((Number(turn?.[0] ?? 0) % 360) + 360) / 90) % 4)
+    }
+    await touch(cdp, 'End')
+  }
+  expect([...seen].sort()).toEqual([0, 1, 2, 3])
+  // brought back, with AST-3R where it was
+  if (await compass.isVisible()) await compass.tap()
+  await expect(compass).toBeHidden()
+  const stand = await page.evaluate(
+    (key) =>
+      (JSON.parse(localStorage.getItem(key) ?? '{}') as { stand?: { x: number; z: number } }).stand,
+    SAVE,
+  )
+  expect(stand).toMatchObject({ x: 2.7, z: 3.4 })
+  noErrors(page)
+})
+
 test('GF-13: what was played before the start menu becomes the saved game', async ({ page }) => {
   test.setTimeout(90_000)
   await page.addInitScript(() => {
