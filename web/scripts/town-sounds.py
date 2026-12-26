@@ -158,6 +158,71 @@ def sponge():
     return noise(0.5, 300, 1700 * vary(0.2)) * sweep
 
 
+def quack(size):
+    """A duck: a buzzy voice through a beak. The bigger the duck, the lower."""
+    n = [2, 3, 2][size]
+    f0 = [235, 330, 470][size] * vary(0.05)
+    out = []
+    for i in range(n):
+        secs = 0.13 * vary(0.15) * [1.25, 1, 0.8][size]
+        x = t(secs)
+        f = f0 * (1.12 - 0.35 * x / secs)
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        form = [1050, 1350, 1800][size]
+        voice = sum(np.sin(k * ph) * np.exp(-(((k * f0 - form) / 700) ** 2)) + 0.25 * np.sin(k * ph) / k for k in range(1, 13))
+        out.append((i * 0.17 * vary(0.08), voice * np.sin(np.pi * np.arange(len(x)) / len(x)) ** 0.5 * 0.85**i))
+    return mix(*out)
+
+
+def splash():
+    drops = [(0.1 + 0.4 * rng.random(), 0.25 * fade(slide(700 * vary(0.4), 1500 * vary(0.3), 0.05), 0.015)) for _ in range(7)]
+    return mix((0, fade(noise(0.6, 350, 2600 * vary(0.15)), 0.13)), *drops)
+
+
+def pop():
+    f = 380 * vary(0.25)
+    return mix(*[(0.07 * i * vary(0.2), fade(slide(f * 1.18**i, f * 1.9 * 1.18**i, 0.055), 0.02)) for i in range(4)])
+
+
+def bounce():
+    return mix((0, fade(slide(210 * vary(0.2), 105, 0.12), 0.03)), (0, 0.3 * fade(noise(0.05, 200, 1200), 0.01)))
+
+
+def tumble():
+    return mix(*[(0.045 * i * vary(0.3), (0.9 - 0.05 * i) * bounce()) for i in range(12)])
+
+
+def hop():
+    return fade(slide(170 * vary(0.12), 430, 0.2, 0.05, 22), 0.08)
+
+
+def bloom(step):
+    """A flower's note, a soft bell with a breath of leaves (TG-41: only the breath differs)."""
+    f = SCALE[5 + step]
+    return mix((0.02, partials(f, 1.0, [(1, 1, 0.3), (2, 0.25, 0.16), (3.0, 0.08, 0.07)], 0.012)), (0, 0.16 * fade(noise(0.18, 1500, 5000 * vary(0.2)), 0.05)))
+
+
+def sneeze():
+    f = 420 * vary(0.08)
+    breath = noise(0.42, 700, 3200) * np.linspace(0.05, 0.4, int(SR * 0.42)) ** 1.3
+    voice = [(0.05 + 0.13 * i, 0.4 * fade(slide(f * 1.12**i, f * 1.25 * 1.12**i, 0.1), 0.05)) for i in range(3)]
+    return mix((0, breath), *voice, (0.5, fade(noise(0.5, 900, 6000 * vary(0.15)), 0.09)), (0.5, 0.7 * fade(slide(f * 1.8, f * 0.8, 0.22), 0.06)))
+
+
+def blocks():
+    """Small wooden blocks, a crowd of them."""
+    one = lambda: partials(1100 * vary(0.35), 0.08, [(1, 1, 0.014), (2.4, 0.4, 0.007)])
+    return mix(*[(0.9 * rng.random() ** 1.1, (0.4 + 0.6 * rng.random()) * one()) for _ in range(26)])
+
+
+def pack():
+    return mix((0, partials(330 * vary(0.1), 0.2, [(1, 1, 0.04), (2.2, 0.5, 0.02)])), (0.09, 0.8 * partials(430 * vary(0.1), 0.18, [(1, 1, 0.035), (2.2, 0.4, 0.016)])))
+
+
+def patter():
+    return mix(*[(0.075 * i * vary(0.1), (0.7 + 0.3 * (i % 2)) * fade(noise(0.03, 1200, 3800 * vary(0.2)), 0.006)) for i in range(7)])
+
+
 # (name, how many versions, loudness, maker). What is heard more often never has fewer versions (TS-38).
 SOUNDS = [
     ("stone", 30, 0.5, lambda i: stone(i // 3)),
@@ -175,6 +240,17 @@ SOUNDS = [
     ("star", 3, 0.4, star),
     ("shine", 3, 0.35, shine),
     ("dance", 3, 0.4, dance),
+    ("quack", 15, 0.4, lambda i: quack(i // 5)),
+    ("bounce", 10, 0.4, lambda i: bounce()),
+    ("bloom", 15, 0.45, lambda i: bloom(i // 3)),
+    ("patter", 6, 0.22, lambda i: patter()),
+    ("splash", 5, 0.35, lambda i: splash()),
+    ("pop", 5, 0.35, lambda i: pop()),
+    ("hop", 4, 0.4, lambda i: hop()),
+    ("blocks", 4, 0.4, lambda i: blocks()),
+    ("pack", 4, 0.45, lambda i: pack()),
+    ("tumble", 4, 0.45, lambda i: tumble()),
+    ("sneeze", 3, 0.4, lambda i: sneeze()),
 ]
 
 

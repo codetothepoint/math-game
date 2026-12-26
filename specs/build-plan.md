@@ -151,7 +151,7 @@ The owner, Dec 25: "please proceed with building all of them", of the sixteen sm
 
 **Scope**, in batches, so that the owner can play each as it is ready. Each batch is its own branch and pull request with a review of its own, and goes live by itself: an exception to one branch per milestone.
 - [x] What they all stand on: the town game registry, their state (TG-30, TG-31), leaning in and out (TG-20 to TG-23), notes and the music making room (TG-41 to TG-43), the harness's list (H-04); with **ringing stones, pigeon pizza, the drawing machine and the cake tower**
-- [ ] Duck shuffle, orange pyramid, counting flowers, cart 1729, one-sided belt
+- [x] Duck shuffle, orange pyramid, counting flowers, cart 1729, one-sided belt
 - [ ] Penny frog, bottle band, pea drop
 - [ ] Quilt animals, thirsty pots, silly seesaw, sliding picture
 

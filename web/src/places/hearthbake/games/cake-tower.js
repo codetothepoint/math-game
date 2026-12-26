@@ -38,46 +38,40 @@ export function still(k) {
   k.pop()
 }
 
-export function make({ add, drop, calm }) {
-  let cake = null,
-    t = 9
-  function show(text) {
-    const { on } = (text && read(text)) || NEW,
-      high = [0, 0, 0]
-    if (cake) drop(cake)
-    cake = add((k) => {
-      for (let i = on.length - 1; i >= 0; i--) {
-        const s = on[i],
-          y = HIGH + 0.21 + high[s] * LAYER
-        k.push().move((s - 1) * APART, y, 0)
-        k.cyl(0, 0, 0, WIDE[i], WIDE[i], LAYER * 0.62, 16, {
-          c: SPONGE[i],
-          ink: '#5e3112',
-          w: 0.7,
-        })
-        k.lathe(
-          0,
-          LAYER * 0.55,
-          0,
-          [
-            [WIDE[i] + 0.015, 0],
-            [WIDE[i] + 0.012, LAYER * 0.32],
-            [WIDE[i] - 0.03, LAYER * 0.45],
-          ],
-          16,
-          { c: ICING[i], ink: '#8a5a45', w: 0.7 },
-        )
-        high[s]++
-        if (i === 0) k.ball(0, LAYER + 0.045, 0, 0.05, { c: '#dd3b4b', ink: '#6b1a14', w: 0.6 })
-        k.pop()
-      }
-    })
-    cake.position.set(at.x, at.y, at.z)
-    cake.rotation.set(0, TURN, 0)
-  }
-  show(null)
+function layer(k, i) {
+  k.cyl(0, 0, 0, WIDE[i], WIDE[i], LAYER * 0.62, 16, { c: SPONGE[i], ink: '#5e3112', w: 0.7 })
+  k.lathe(
+    0,
+    LAYER * 0.55,
+    0,
+    [
+      [WIDE[i] + 0.015, 0],
+      [WIDE[i] + 0.012, LAYER * 0.32],
+      [WIDE[i] - 0.03, LAYER * 0.45],
+    ],
+    16,
+    { c: ICING[i], ink: '#8a5a45', w: 0.7 },
+  )
+  if (i === 0) k.ball(0, LAYER + 0.045, 0, 0.05, { c: '#dd3b4b', ink: '#6b1a14', w: 0.6 })
+}
+
+export function make({ add, calm }) {
+  const cake = add(() => undefined),
+    layers = WIDE.map((_, i) => add((k) => layer(k, i)))
+  cake.position.set(at.x, at.y, at.z)
+  cake.rotation.set(0, TURN, 0)
+  for (const g of layers) cake.add(g)
+  let t = 9
   return {
-    show,
+    show(text) {
+      const { on } = (text && read(text)) || NEW,
+        high = [0, 0, 0]
+      layers.forEach((g, i) => {
+        g.visible = i < on.length
+      })
+      for (let i = on.length - 1; i >= 0; i--)
+        layers[i].position.set((on[i] - 1) * APART, HIGH + 0.21 + high[on[i]]++ * LAYER, 0)
+    },
     stir() {
       t = 0
     },

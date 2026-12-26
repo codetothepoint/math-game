@@ -100,7 +100,8 @@ export const People = (() => {
       L = '#190c0a',
       brow = s.brow || s.hair || '#260d08',
       m = '#4a1b10',
-      glad = o.mood === 'glad'
+      glad = o.mood === 'glad',
+      sigh = o.mood === 'sigh'
     const at = [
         [[-11.8, 1], [11.8, 1], 0, 0],
         [[-3, 1], [16.4, 0.74], 1, 7.6],
@@ -128,8 +129,8 @@ export const People = (() => {
       c.fill()
     }
     c.globalAlpha = 1
-    eye(c, a[0], ey, a[1], L, o.blink, look)
-    if (b) eye(c, b[0], ey, b[1], L, o.blink, look)
+    eye(c, a[0], ey, a[1], L, o.blink || sigh, look)
+    if (b) eye(c, b[0], ey, b[1], L, o.blink || sigh, look)
     const by = ey - 11.4 - (glad ? 1.4 : 0)
     for (const e of [a, b])
       if (e) {
@@ -195,6 +196,12 @@ export const People = (() => {
       c.fill()
       c.restore()
       line(c, p, m, 1.8)
+    } else if (sigh) {
+      // a long breath out
+      c.beginPath()
+      c.ellipse(mx, my + 1.4, 2.9 * w, 2.3, 0, 0, TAU)
+      fill(c, 0, '#5a1a14')
+      ink(c, m, 1.6)
     } else line(c, `M${mx - 6 * w} ${my - 0.6}Q${mx} ${my + 4.4} ${mx + 6 * w} ${my - 0.8}`, m, 1.9)
     if (s.moustache) {
       const q = P(

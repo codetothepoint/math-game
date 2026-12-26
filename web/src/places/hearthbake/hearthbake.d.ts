@@ -40,6 +40,8 @@ export function makeHearthbake(
       readonly list: readonly { id: string; name: string; kind: string }[]
       /** What a game keeps, for showing it in the town as it was left. */
       state(game: string): string | null
+      keep(game: string, text: string): void
+      setAside(game: string, text: string): void
       play(effect: Effect, step?: number): void
     }
     /** A toy or a puzzle, once the view has leaned in. */

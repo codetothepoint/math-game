@@ -50,6 +50,9 @@ const MOST: Partial<Record<Effect, number>> = {
   pour: 3,
   jug: 4,
   stone: 6,
+  bloom: 6,
+  bounce: 5,
+  quack: 3,
   peck: 4,
   tick: 3,
 }

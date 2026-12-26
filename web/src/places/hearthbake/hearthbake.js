@@ -26,6 +26,7 @@ const HTML = `<canvas id="view" role="img"></canvas>
 <svg id="wait" viewBox="-37 -37 74 74" aria-label="Loading"><circle r="29" fill="none" stroke="#13212c" stroke-width="15"/><circle r="29" fill="none" stroke="#45bdb1" stroke-width="9"/><path d="M0 -23V23M-20 -11.5L20 11.5M-20 11.5L20 -11.5" stroke="#13212c" stroke-width="7"/><path d="M0 -23V23M-20 -11.5L20 11.5M-20 11.5L20 -11.5" stroke="#fbc23f" stroke-width="3.4"/><circle r="8.5" fill="#fdedc8" stroke="#13212c" stroke-width="3"/><circle r="3" fill="#45bdb1"/></svg>
 <nav id="doors" aria-label="Places"></nav>
 <p id="people"></p>
+<p id="heard" aria-live="polite"></p>
 <div id="tags"></div>
 <div id="hint">Tap a stall to go in</div>
 <div id="room" hidden>
@@ -71,7 +72,19 @@ export function makeHearthbake(host, env) {
     town = buildTown(R)
   scene.add(town.root)
   // the town's own games (specs/town-games.md): in place before anyone looks for a way to walk
-  const games = setOut({ scene, render: R, town, calm, ...env.games }),
+  const games = setOut({
+      ...{ scene, render: R, town, calm, ...env.games },
+      person(id, mood, secs, wait = 0) {
+        const w = folk.find((f) => f.id === id)
+        if (w) later(() => Object.assign(w, { mood, moodT: secs }), wait)
+      },
+      player(mood, secs, lamp) {
+        feel(mood, secs)
+        if (!lamp) return
+        hero.setLamp(1)
+        lampUntil = now + secs
+      },
+    }),
     placeOf = (id) => town.stalls[id] ?? games.get(id)
   const country = buildCountry(R, town)
   scene.add(country.root)
@@ -559,7 +572,8 @@ export function makeHearthbake(host, env) {
       if (o.isMesh && !o.material.transparent) o.renderOrder = -2
     })
   }
-  let moodUntil = 0
+  let moodUntil = 0,
+    lampUntil = 0
   const feel = (m, s = 2.2) => {
     hero.setMood(m)
     moodUntil = now + s
@@ -953,6 +967,15 @@ export function makeHearthbake(host, env) {
     target = null
     on(0)
   }
+  // A tiny touch goes off at once, wherever AST-3R is, and AST-3R looks (TG-14).
+  function touch(id) {
+    const { at, live } = games.get(id),
+      heard = $('heard')
+    if (!me.path.length) me.face = Math.atan2(at.x - me.x, at.z - me.z)
+    const said = live.touch(me)
+    // the same words again are said again: to a screen reader they are new
+    if (said) heard.textContent = heard.textContent === said ? `${said}\u00a0` : said
+  }
   function touchFirst() {
     if (!used) {
       used = true
@@ -1155,6 +1178,7 @@ export function makeHearthbake(host, env) {
       if (busy || room || env.isBusy()) return
       touchFirst()
       if (stand) visit(id)
+      else if (games.get(id).live.touch) touch(id)
       else lap(id)
     }
     $('doors').append(b)
@@ -1198,9 +1222,17 @@ export function makeHearthbake(host, env) {
         }
       }
     }
-    near(me.x, me.y, me.z, 0.55, 1.35, () => {
-      feel('glad', 1.8)
-    })
+    near(
+      me.x,
+      me.y,
+      me.z,
+      0.55,
+      1.35,
+      () => {
+        feel('glad', 1.8)
+      },
+      me,
+    )
     for (const w of folk)
       if (w.fig.visible)
         near(
@@ -1226,11 +1258,9 @@ export function makeHearthbake(host, env) {
     const { o, d } = rayAt(sx, sy)
     let hit = null,
       ht = 1e9
-    for (const { id, box: B } of [
-      ...Object.values(town.stalls),
-      ...games.list.filter((g) => g.box),
-    ]) {
-      const low = B.y ?? 0,
+    // more: how much bigger than it is a thing counts, on every side
+    const at = (id, B, more = 0) => {
+      const low = (B.y ?? 0) - more,
         c = Math.cos(B.a),
         n = Math.sin(B.a),
         X = o.x - B.x,
@@ -1238,9 +1268,9 @@ export function makeHearthbake(host, env) {
       let a = -1e9,
         b = 1e9
       for (const [p, q, lo, hi] of [
-        [X * c - Z * n, d.x * c - d.z * n, -B.w, B.w],
-        [o.y, d.y, low, low + B.h],
-        [X * n + Z * c, d.x * n + d.z * c, -B.d, B.d],
+        [X * c - Z * n, d.x * c - d.z * n, -B.w - more, B.w + more],
+        [o.y, d.y, low, low + B.h + 2 * more],
+        [X * n + Z * c, d.x * n + d.z * c, -B.d - more, B.d + more],
       ]) {
         const t1 = (lo - p) / q,
           t2 = (hi - p) / q
@@ -1252,6 +1282,17 @@ export function makeHearthbake(host, env) {
         hit = id
       }
     }
+    const boxes = games.list.flatMap((g) =>
+      (g.live.boxes?.() ?? (g.box ? [g.box] : [])).map((b) => [g.id, b]),
+    )
+    for (const s of Object.values(town.stalls)) at(s.id, s.box)
+    for (const [id, b] of boxes) at(id, b)
+    // Nothing right under the finger: then a game near enough to it, so that a small one is as big to touch as a finger
+    // needs it (GF-31).
+    if (!hit && !best) {
+      const half = 24 / V.ppu
+      for (const [id, b] of boxes) at(id, b, Math.max(0, half - Math.min(b.w, b.d, b.h / 2)))
+    }
     // the nearer one gets the tap: a person behind a stall doesn't
     if (
       best &&
@@ -1262,7 +1303,7 @@ export function makeHearthbake(host, env) {
       )
     )
       return best()
-    if (hit) return visit(hit)
+    if (hit) return placeOf(hit).stand ? visit(hit) : touch(hit)
     let x, z
     for (const h of [1, 0.8, 0.6, 0.45, 0.3, 0.15, 0]) {
       const t = (h - o.y) / d.y
@@ -1433,6 +1474,10 @@ export function makeHearthbake(host, env) {
           0.25,
         )
       me.tip = lerp(me.tip || 0, -Math.atan(slope), 1 - Math.exp(-dt * 10))
+      if (lampUntil && now > lampUntil) {
+        lampUntil = 0
+        hero.setLamp(0.16)
+      }
       if (moodUntil && now > moodUntil) {
         moodUntil = 0
         hero.setMood('calm')
@@ -1462,6 +1507,7 @@ export function makeHearthbake(host, env) {
     for (const w of folk) {
       if (w.said > 0) w.said -= dt
       if (w.waveT > 0) w.waveT -= dt
+      if (w.moodT > 0) w.moodT -= dt
       if (w.cool > 0) w.cool -= dt
       w.blink -= dt
       if (w.blink < -0.14) w.blink = 2 + Math.random() * 3.5
@@ -1521,7 +1567,7 @@ export function makeHearthbake(host, env) {
             phi: face - yaw,
             step: w.moving ? ((w.step * 0.92) / (w.spec.size || 1)) % 1 : null,
             blink: w.blink < 0,
-            mood: wv || w.said > 0 ? 'glad' : 'calm',
+            mood: wv || w.said > 0 ? 'glad' : w.moodT > 0 ? w.mood : 'calm',
             wave: wv,
             carry: w.push ? 'push' : w.carry === 'bread' ? 'bread' : null,
             t: w.age,
