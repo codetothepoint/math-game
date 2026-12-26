@@ -15,12 +15,12 @@ Shakuntala runs the warehouse, and it is getting new floors. A bay in the floor 
 
 ## 2. One round
 1. **The bay.** WF-01: The bay is drawn from above, with its two sides on tags (23 across the top, 14 down the side) and a small mark on the frame at every tile, a longer one at every ten. A bay longer than 40 on a side has only the tens marked. The docket reads `23 × 14 =` and a blank. The round is live at once (TS-31).
-2. **Cut.** WF-02: The player pulls a chalk string from one edge of the frame across the bay. It follows the finger, stops only on whole tiles (marked or not), and on letting go it snaps down with a puff of blue chalk. The tag on that side splits in two as it moves, so the player always reads where it is: 23 becomes 20 and 3.
+2. **Cut.** WF-02: The player pulls a chalk string from one edge of the frame across the bay. A string from the top or bottom edge runs down the bay, and one from the left or right edge runs across it. A finger drawn over the bay itself pulls one too, the way the finger goes. It follows the finger, stops only on whole tiles (marked or not), and on letting go it snaps down with a puff of blue chalk. The tag on that side splits in two as it moves, so the player always reads where it is: 23 becomes 20 and 3.
    - WF-03: Up to two lines each way (three along a long quay, §3). A pull past that slides back.
    - WF-04: A line is moved by dragging it, and wiped off by dragging it out past the frame. Adding, moving or wiping a line clears the numbers of the parts it changes, and no others.
-   - WF-05: By taps alone (as EQ-08): tapping the frame puts a line at the nearest ten, or the nearest tile where there is no ten inside. A chosen line shows three buttons, each a full touch target: one tile back, one tile on, and wipe. From a keyboard, Enter adds a line, the arrow keys move it by one tile and with Shift by ten, and Delete wipes it.
+   - WF-05: By taps alone (as EQ-08): tapping the frame puts a line at the nearest ten, or the nearest tile where there is no ten inside. A chosen line shows three buttons, each a full touch target: one tile back, one tile on, and wipe. From a keyboard, Enter on an edge adds a line at the largest ten still free, the arrow keys move it by one tile and with Shift by ten, and Delete wipes it.
    - WF-06: **Any cut is allowed**, and so is none. The game never says that one is better.
-3. **Count each part.** WF-07: Each part shows its own sides (`20 × 10`). The player taps a part and sets its number of tiles on the counter wheels, whose pictures are a slab, a strip and a tile. The number is written in the part and on the docket as the wheels turn, in the same red-orange: `23 × 14 = 200 + 30 + 80 + 12`. Parts can be done in any order and set again. The wheels stay with a part until the player taps another (CW-24); the top left one is chosen when the round opens, and again when a line cuts or joins the chosen part.
+3. **Count each part.** WF-07: Each part shows its own sides (`20 × 10`). The player taps a part and sets its number of tiles on the counter wheels, whose pictures are a slab, a strip and a tile. The number is written in the part and on the docket as the wheels turn, in the same red-orange: `23 × 14 = 200 + 30 + 80 + 12`. Parts can be done in any order and set again. The wheels stay with a part until the player taps another (CW-24); the first part still to be written is chosen when the round opens, and the first of the new parts when a line cuts or joins the chosen one.
    - WF-08: Nothing says whether a number is right (CW-06), and no part's tint depends on its number. A part is tinted by its sides alone: teal where a slab would fit, yellow or red where only strips would, cream where only single tiles would.
 4. **Submit.** WF-09: Live when every part has a number above 0 (and, from level 4, the total is written, WF-12).
 5. **The crew lays it.** WF-10: Each part gets exactly the tiles the player wrote for it (EQ-19), in the biggest pieces that fit it. Where a part is too narrow the crew opens a slab into strips, or a strip into tiles: the 12 for a 3 by 4 part goes down as twelve single tiles. It takes about half a second a part, 3 seconds at most, and the docket's numbers light in turn.
@@ -28,7 +28,7 @@ Shakuntala runs the warehouse, and it is getting new floors. A bay in the floor 
 7. **Next.** WF-11: **Next floor** starts another round as soon as the result shows, and **Lay it again** beside it plays the same bay again, as BK-36 and BK-141 have it.
 
 - WF-12: **The total.** At levels 1 to 3 the docket adds the parts up itself when every part was right: `= 322`. After a miss it stays blank, and nothing shows it. From level 4 the docket has a place for the total, and the player writes it too before Submit. The floor is always laid from the parts. The total is judged against the player's own parts, never against the bay, and only when every part is right: a missed part shows first, by itself.
-- WF-13: **Why.** When the whole round is right, the parts light one at a time while the docket counts up beside them: 200, 230, 310, 322. After a miss, each part that was short or over shows its rows instead (4 rows of 20), with no number for the whole. After a missed total the parts light in turn with the player's own numbers, and no sum. So laying it again is still the player's work. Pressing Next floor ends it at once.
+- WF-13: **Why.** When the whole round is right, the parts light one at a time while the docket counts up beside them: 200, 230, 310, 322. After a miss, each part that was short or over shows its rows instead (4 rows of 20), one part at a time, in turns, with no number for the whole. After a missed total the parts light in turn with the player's own numbers, and no sum. So laying it again is still the player's work. Pressing Next floor ends it at once.
 
 ## 3. Levels
 WF-14: The numbers grow; the way of working stays. Which level the player is on is never shown (TS-28).
@@ -60,7 +60,7 @@ A part is right when its number is exactly its two sides multiplied. The floor s
 | **Both** | Both of those | "Not yet. Spare here, a gap there." |
 | **The total** (level 4 up): the floor is full, but the parts don't add up to what was written | The slip for the next order comes back with the total circled | "Not yet. Add the parts again." |
 
-- WF-20: The picture is drawn at random from a set of at least 12, never the same one twice running, and grows with the slabs. A bay with no slab in it has its pattern in the strips.
+- WF-20: The picture is drawn at random from a set of at least 12, never the same one twice running. Each slab carries one, all different. They come out only when the floor is right, so a missed floor keeps its surprise. A bay with no slab in it has its pattern in the strips: their waves turn into fish, shells, stars or boats.
 - WF-21: A miss is never called wrong (TS-32), and nothing already laid is taken away.
 - WF-22: The secret goal `four-partials` (`specs/curriculum/worlds/world-04.yaml`): a level 3 or 4 bay cut into four parts, all right the first time.
 
@@ -111,5 +111,5 @@ The owner's:
 
 ## 10. The rough playable version
 What the owner and a player try first, to find out whether it is fun:
-- **In it:** levels 1 to 3 with their fixed first rounds, chalk lines, counter wheels, docket, the four results of §4 that those levels can have, the why step, **Next floor** and **Lay it again**, **Learn how**, saving, and everything in §6. A climb from level 3 stays at level 3.
-- **Not in it yet:** levels 4 and 5 (the written total, the long quay), the hint, **Learn more**, stars and the secret goal, and sounds of its own: it uses the nearest of the game's sounds.
+- **In it:** levels 1 to 3 with their fixed first rounds, chalk lines, counter wheels, docket, the four results of §4 that those levels can have, the why step, **Next floor** and **Lay it again**, **Learn how**, saving, and everything in §6. A climb from level 3 stays at level 3. The slabs have 6 pictures so far.
+- **Not in it yet:** levels 4 and 5 (the written total, the long quay), the hint, **Learn more**, stars and the secret goal (what they count is not kept yet either), and sounds of its own: it uses the nearest of the game's sounds.

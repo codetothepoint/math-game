@@ -104,12 +104,12 @@ const CREATURE = {
   },
   turtle(c) {
     for (const [x, y, r] of [
-      [-44, -38, -0.7],
-      [40, -40, 0.7],
-      [-44, 38, 0.7],
-      [40, 40, -0.7],
+      [-40, -42, -0.75],
+      [42, -40, 0.75],
+      [-40, 42, 0.75],
+      [42, 40, -0.75],
     ])
-      at(c, x, y, 1, (c) => shape(c, oval(0, 0, 14, 27), PALE, DARK, 4), r + Math.PI / 2 - 0.9)
+      at(c, x, y, 1, (c) => shape(c, oval(0, 0, 14, 27), PALE, DARK, 4), r)
     shape(c, 'M56 -6l24 6l-24 8z', PALE, DARK, 4)
     shape(c, oval(-72, 0, 22, 18), PALE, DARK, 4)
     shape(c, oval(-80, -5, 3.4), DARK)
@@ -206,7 +206,7 @@ export function drawPiece(c, piece, x, y, u, { picture = null, show = 0 } = {}) 
       c.clip(box(x, y, w * u, h * u, r))
       c.globalAlpha *= Math.min(1, show * 2)
       const pop = show < 1 ? 1 + 0.18 * Math.sin(show * Math.PI) - 0.5 * (1 - show) ** 2 : 1
-      at(c, x + 5 * u, y + 5 * u, (u / 20) * pop, CREATURE[picture])
+      at(c, x + 5 * u, y + 5 * u, (u / 20.8) * pop, CREATURE[picture])
       c.restore()
       // the seams run over it: it is made of the slab's own tiles
       stroke(c, lines.join(''), 'rgba(23,75,72,.15)', clamp2(u * 0.07, 1.6))

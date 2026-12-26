@@ -1,6 +1,6 @@
 # Counter Wheels
 
-Status: **proposal** — Dec 26, 2026. How a player writes a whole number too big for cards: a row of wheels, one for each place, like the counter on an old machine. Not tied to one stall. The first two stalls to use it are Port Myriad's Warehouse Floor and Loading Dock (`specs/stalls/w04-warehouse-floor.md`, `specs/stalls/w04-loading-dock.md`). Nothing here is built, and every rule is a proposal for the owner to accept, change or drop. Platform-neutral.
+Status: **proposal** — Dec 26, 2026. How a player writes a whole number too big for cards: a row of wheels, one for each place, like the counter on an old machine. Not tied to one stall. The first two stalls to use it are Port Myriad's Warehouse Floor and Loading Dock (`specs/stalls/w04-warehouse-floor.md`, `specs/stalls/w04-loading-dock.md`). Built in Warehouse Floor's rough playable version (`web/src/stalls/shared/`), for the owner to try. Every rule is still a proposal for him to accept, change or drop. Platform-neutral.
 
 ## 1. Why
 The equation board (`specs/equation-building.md`, **EQ-nn**) writes with cards from a pile, one card for each number the round needs. That suits a few fractions. A round about 23 × 14 could need any number up to 999, and a pile for each would be a keypad, which turns a job into a worksheet (constitution §2, TS-19). The wheels are a real thing in a port, where machines count cargo, and they show place value under the finger: one click of the middle wheel is ten more tiles, or ten more crates.
@@ -10,7 +10,7 @@ The owner asked that the player write real notation (EQ-01) and that what is sub
 ## 2. The wheels
 - CW-01: **One wheel for each place**, the largest place at the left. Each shows one digit, 0 to 9, with a little of the digit before and after it.
 - CW-02: **A picture over each wheel** of what one click of it counts in that stall: a slab, a strip, a tile; a layer, a row, a crate. It shows how many, always ten of the one to its right. It doesn't promise that they stay together: ten tiles may be laid as a strip or one by one.
-- CW-03: **Turning.** Drag a wheel up or down and it follows the finger, one digit at a time. Tap above its middle for one more and below it for one less. From a keyboard, left and right choose a wheel, and up and down turn it or a digit key sets it.
+- CW-03: **Turning.** Drag a wheel up or down and it follows the finger, one digit at a time: the next digit comes down from above. Tap above its middle for one more and below it for one less. From a keyboard, left and right choose a wheel, and up and down turn it or a digit key sets it.
 - CW-04: **Each wheel turns by itself.** Past 9 comes 0, and the wheel beside it doesn't move. The number is always exactly what the player set.
 - CW-05: **How many wheels** is fixed by the stall's challenge level, never by the round, so that the number of wheels says nothing about the answer.
 - CW-06: **They say nothing about being right.** No total, mark, color or sound changes with the number, as on the board (EQ-13).
