@@ -85,13 +85,15 @@ export const ANIMALS: readonly Animal[] = [hen, goat, pig]
 /** A sack held in front, standing on y = 0: `fill` of the way up to its line, and a little over never. */
 export function sack(fill: number, colour: string): string {
   const high = 37 * Math.min(1, fill)
+  const half = 28 - high * 0.08
+  const wave = `q${String(half / 4)} -4 ${String(half / 2)} 0`.repeat(4)
   return (
     path('M-25 -44H25L29 -4Q29 2 22 2H-22Q-29 2 -29 -4Z', { fill: '#e9d3a4', w: 4.5 }) +
     (fill > 0
-      ? path(
-          `M${String(-28 + high * 0.08)} ${String(-1 - high)}q7 -4 14 0t14 0t14 0t14 0L28 -3Q28 0 22 0H-22Q-28 0 -28 -3Z`,
-          { fill: colour, w: 0 },
-        )
+      ? path(`M${String(-half)} ${String(-1 - high)}${wave}L28 -3Q28 0 22 0H-22Q-28 0 -28 -3Z`, {
+          fill: colour,
+          w: 0,
+        })
       : '') +
     path('M-25 -44H25L29 -4Q29 2 22 2H-22Q-29 2 -29 -4Z', { w: 4.5 }) +
     path('M-27 -44q6 -6 12 0t14 0t14 0t14 0', { ink: '#8a6a3a', w: 5 })

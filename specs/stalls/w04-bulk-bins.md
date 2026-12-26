@@ -22,7 +22,7 @@ The oats run to the gate. Then one after another each customer takes a helping o
 | **Short** | It runs out. Whoever is last looks into a sack that is part full, or empty | "Not yet. We ran out." |
 | **Over** | Everybody has theirs, and there are oats left. The mice come and have a party | "Not yet. That's too many." |
 
-- BB-10: **Why.** The trough shows the helpings laid end to end, each in its own color, with the total under each as it goes: 3/4, 6/4, 9/4 ... and the last one written both ways: `18/4 = 4 2/4`. After a miss, the gate's place shows too, and the last total isn't written.
+- BB-10: **Why.** The trough shows the helpings laid end to end, each in its own color, with the total under each as it goes: 3/4, 6/4, 9/4 ... and the last one written both ways: `18/4 = 4 2/4`. After a miss, the gate's place shows too, the last total isn't written, and the order's blank is empty again.
 
 ## 4. Levels
 | Level | The order | Trough | What is new | First round |

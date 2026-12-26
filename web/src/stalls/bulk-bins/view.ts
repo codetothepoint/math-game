@@ -45,7 +45,7 @@ function plan(at: Layout, round: Order) {
   const troughH = tall ? 92 : 66
   const trough: Rect = {
     x: play.x + (tall ? 30 : 46),
-    y: keysY - 46 - troughH,
+    y: (wide ? Math.min(keysY, corner.y - 2) : keysY) - 46 - troughH,
     w: play.w - (tall ? 60 : 92),
     h: troughH,
   }
@@ -208,7 +208,7 @@ function make(shop: Shop): ShopGame<Order> {
           (animal?.draw(mood) ?? '') +
             sack(fill, COLOURS[i % COLOURS.length] ?? '#e8628f') +
             // What each of them wants is written on the sack.
-            (fill > 0.35 ? '' : frac(0, -19, [n, now.d], Math.min(size, 22), '#5a3a14')),
+            (fill > 0.35 ? '' : frac(0, -21, [n, now.d], Math.min(size, 19), '#5a3a14')),
           ` scale(${k.toFixed(3)})`,
         )
       })
@@ -403,13 +403,17 @@ function make(shop: Shop): ShopGame<Order> {
     }
     const { trough: r, to } = p()
     const [x0, x1] = [to(total(now)), to(at)]
-    const mid = (x0 + Math.max(x0, x1 - 16)) / 2
+    // They leave the flag beside the gate in view.
+    const last = x1 - 34
+    const mid = (Math.min(x0 + 20, last) + last) / 2
     const w = Math.max(x1 - x0, 90)
-    const many = Math.max(2, Math.min(5, Math.round((x1 - x0) / 36)))
+    const many = Math.max(1, Math.min(5, Math.round((x1 - x0) / 34)))
     const inside = (x: number): number => Math.max(r.x + 24, Math.min(r.x + r.w - 24, x))
     let html = ''
     for (let i = 0; i < many; i++) {
-      const x = inside(mid + (i - (many - 1) / 2) * Math.min(44, w / many))
+      const x = inside(
+        mid + (i - (many - 1) / 2) * Math.min(44, (last - x0 - 20) / Math.max(1, many - 1)),
+      )
       const rise = ease(Math.min(1, party * 4 - i * 0.3 < 0 ? 0 : party * 4 - i * 0.3))
       html += move(
         x,
