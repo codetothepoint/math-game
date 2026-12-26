@@ -272,7 +272,7 @@ function stall(ctx: Context, n: number, townId: string, stallId: string): Screen
             class: 'big-button',
           })
         : el('p', { class: 'status' }, 'Not built yet'),
-      ...(entry?.builder ? [entry.builder(ctx.stateOf(s.id))] : []),
+      ...(entry?.builder ? [entry.builder(ctx.stateOf(s.id, t.id))] : []),
       el(
         'dl',
         { class: 'facts' },

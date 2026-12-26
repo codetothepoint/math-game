@@ -3,7 +3,7 @@
 // stack, registers the service worker, and removes the "did not start" message.
 import './style.css'
 import './fonts/fonts.css'
-import { WORLDS } from './data/worlds.ts'
+import { findStall, findWorld, WORLDS } from './data/worlds.ts'
 import { mountGame } from './game/game.ts'
 import { createSaveStore, harnessSession } from './game/save.ts'
 import { mountStall } from './game/stall-frame.ts'
@@ -44,7 +44,11 @@ function start(): void {
     (target) => {
       nav.leave(target)
     },
-    (box, stall, leave) => mountStall(box, stall, { store, sound, leave }),
+    (box, entry, leave) => {
+      const world = findWorld(WORLDS, entry.world)
+      const town = (world && findStall(world, entry.stall)?.town.id) ?? ''
+      return mountStall(box, entry, { store, sound, town, leave })
+    },
   )
   let shown = ''
   let stopGame: (() => void) | undefined
@@ -80,13 +84,13 @@ function start(): void {
       registry: BUILT_STALLS,
       games: BUILT_GAMES,
       runtime: runtimeState(),
-      stateOf: (stall) => ({
+      stateOf: (stall, town) => ({
         read: () => store.load()?.stalls[stall] ?? null,
         write: (state) => {
-          harnessSession(store).stall(stall).write(state)
+          harnessSession(store, town).stall(stall).write(state)
         },
         setAside: (state) => {
-          harnessSession(store).stall(stall).setAside(state)
+          harnessSession(store, town).stall(stall).setAside(state)
         },
       }),
     })

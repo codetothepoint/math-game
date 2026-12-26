@@ -4,7 +4,7 @@ This repository is spec-driven. `specs/` is the source of truth; code implements
 
 ## Start here, every session
 1. Read `specs/constitution.md`. Every change is checked against its eleven principles.
-2. Read `specs/build-plan.md` and find the current milestone (today: **W3**, Octus Valley's town games, at the end). Read the specs it lists, in order. Specs with a "Superseded", "On hold" or "Under review" banner at the top do not describe the game any more in the parts the banner names (ADR 0007).
+2. Read `specs/build-plan.md` and find the current milestone (today: **W4**, Port Myriad, small). Read the specs it lists, in order. Specs with a "Superseded", "On hold" or "Under review" banner at the top do not describe the game any more in the parts the banner names (ADR 0007).
 3. Run the validators before and after any change to `specs/`:
    ```
    python3 tools/curriculum.py && python3 tools/recipes.py && python3 tools/test_mastery.py && python3 tools/worlds.py && python3 tools/test_worlds.py

@@ -25,10 +25,10 @@ The owner (Dec 25, 2026): "I'd like to see the all layers come together starting
 - GF-03: **The start menu** is simple: **New**, **Resume** and **Explore**. **(owner, Dec 25)** Above them is the game's name, and the menu button (GF-23) is in its corner. Nothing else is on it. The name shown is **AST-3R**, a working title **(proposal)**.
 
 ## 3. New, Resume and Explore
-- GF-04: **New** starts a new saved game. **(owner, Dec 25)** **(proposal, the rest)** It starts in Octus Valley (World 4), the only town built, until a parent or teacher can set the starting world (constitution §6, `specs/parent-portal.md`). The player sees the trip once, without choosing anything: the star chart, the landing, the ride, and AST-3R in Octus Valley's square; a tap hurries it (GF-25). The new game is saved as it starts, with AST-3R already in the square, so closing the game during the trip resumes there. The trip has no chevron, and the back gesture hurries it like a tap.
+- GF-04: **New** starts a new saved game. **(owner, Dec 25)** **(proposal, the rest)** It starts in Octus Valley (World 4) until a parent or teacher can set the starting world (constitution §6, `specs/parent-portal.md`). The player sees the trip once, without choosing anything: the star chart, the landing, the ride, and AST-3R in Octus Valley's square; a tap hurries it (GF-25). The new game is saved as it starts, with AST-3R already in the square, so closing the game during the trip resumes there. The trip has no chevron, and the back gesture hurries it like a tap.
   - If there is already a saved game, New asks first: "Start a new game?", "Your saved game will be gone.", with **Keep my game** (first, and the one the back gesture picks) and **Start new**. The old game is replaced only on Start new. With no saved game, New asks nothing.
   - Starting new doesn't clear what was found and left half done in a town's games (`specs/town-games.md` TG-31).
-- GF-05: **Resume** goes back to the saved game, where the player left it. **(owner, Dec 25)** **(proposal, the rest)** No intro trip: inside a stall, the stall opens with its round as it was (GF-10) and its town outside the door. The button names the place under it ("Octus Valley, in the Bakery"). With no saved game it is shown greyed and does nothing.
+- GF-05: **Resume** goes back to the saved game, where the player left it. **(owner, Dec 25)** **(proposal, the rest)** No intro trip: inside a stall, the stall opens with its round as it was (GF-10) and its town outside the door. The button names the place under it ("Octus Valley, Bakery"). With no saved game it is shown greyed and does nothing.
 - GF-06: **Explore** goes straight to the star chart, where the player chooses where to go. **(owner, Dec 25)** It "shouldn't track progress. Instead, it lets the player just roam where they please", any grade included: "Nothing wrong with jumping way ahead and seeing what math is like at future grades." **(owner, Dec 25)** **(proposal, the rest)**
   - Every world is shown, and anything built can be visited: roads, paths and unlocking (`specs/towns-and-stalls.md` §4) don't apply.
   - A stall or a town game (`specs/town-games.md`) opened this way starts as it does for a new player and plays normally, but Explore never reads or changes the saved game or what the towns' games keep (TG-31).
@@ -40,8 +40,11 @@ All of this is a **(proposal)**; the owner asked for New and Resume (GF-04, GF-0
 - GF-08: **One saved game** on the device, until profiles exist (`specs/parent-portal.md`; ADR 0004). It never leaves the device.
 - GF-09: **What it holds:**
   - a version number;
-  - where the player is: the star chart; or a world map and the spot on it (the spaceport or a town); or a town, with where AST-3R stands and faces, and the stall it is inside, if any;
+  - where the player is: the star chart; or a world map and the spot on it (the spaceport or a town); or a town, and the stall AST-3R is inside there, if any;
+  - for each town visited, where AST-3R last stood and faced, so that going in again from its own landing stage finds it there. A ride to a town ends at its quay instead;
   - each stall's own state, as that stall's spec lists it (the Bakery: BK-90), its unfinished round included (GF-10).
+
+  A game saved when Octus Valley was the only town says no town: it is there.
 
   It does not hold the sound settings, a town's games (TG-31), or whether a menu, a lesson or a town game was open. A player who closes the game inside a town game resumes beside it.
 - GF-10: **An unfinished round comes back as it was**: the same round, with what the player had written on the board. This holds for Resume and for going back into a stall. A stall may say when an unfinished round is put away instead (the Bakery: on a later day, BK-140). A round already submitted is finished: its result was saved at Submit, and the player comes back to the next round.
@@ -86,6 +89,7 @@ All of this is a **(proposal)**; the owner asked for New and Resume (GF-04, GF-0
 9. The menu has Sound in every place, with five tunes and Off. A change made in the Bakery holds in the town and after closing the game.
 10. On the start menu, the menu's About section shows the version and opens the build harness.
 11. All of it works folded and unfolded, upright and sideways, and in airplane mode once it has been opened online.
+12. On World 4's map, Port Myriad stands in color like Octus Valley. Tapping it and **Ride there** takes the steamer to its landing stage; its Warehouse Floor opens, and the chevron comes back out to the map, where the steamer now lies at Port Myriad. From there it rides back to Octus Valley. Resume goes to whichever town was played last.
 
 ## 9. Open questions
 - The game's name. AST-3R is the player's name and only a working title for the game (GF-03).

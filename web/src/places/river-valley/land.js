@@ -6,7 +6,7 @@ const lerp = (a, b, t) => a + (b - a) * t,
   ease = (t) => t * t * (3 - 2 * t)
 const AT = [
   { id: 'hearthbake', x: -4.5, z: 1.9, built: true },
-  { id: 'port-ledger', x: 4.1, z: 8.2 },
+  { id: 'port-ledger', x: 4.1, z: 8.2, built: true },
   { id: 'cogsworth', x: -4.3, z: -7.6 },
   { id: 'fairgrounds', x: 4.2, z: -10.3 },
   { id: 'compass-point', x: 4.1, z: -1.0 },
@@ -30,11 +30,26 @@ const rx = (z) => 1.15 * Math.sin(z * 0.36 + 0.9) + 0.35 * Math.sin(z * 0.8) - 0
 const ROAD = 0.34,
   WAY = 0.29
 
-// Where the steamer stops: the end of a level stage on the west bank, at the spaceport and at Octus Valley
-const stage = (z, s) => [rx(z) + s * (half(z) + 0.05), z],
-  WS = stage(6.6, -1),
-  WH = stage(1.45, -1) // where the river runs straight north, so that the steamer lies along the stage
-// Raised ways: two bridges and the two stages. Each has a level deck, and the road rises to it in one easy slope.
+// Where the steamer stops: the end of a level stage on the west bank (side -1) or the east one (side 1), and the corners of the
+// way that leads to it. Each is where the river runs almost straight, so that the steamer lies along the stage.
+const stop = (z, side, way) => {
+  const at = [rx(z) + side * (half(z) + 0.05), z]
+  return { at, side, way: [...way, [at[0] + side * 0.7, z]] }
+}
+const STOPS = {
+  // from the foot of the ship's ramp
+  spaceport: stop(6.6, -1, [
+    [-3.14, 10.28],
+    [-2.7, 8.6, 2],
+    [-2.88, 6.6, 0.55],
+  ]),
+  // from Octus Valley's square
+  hearthbake: stop(1.45, -1, [[-3.4, 1.5]]),
+  // from the stone of Port Myriad's quay
+  'port-ledger': stop(8.2, 1, [[3, 8.2]]),
+}
+const each = (f) => Object.fromEntries(Object.entries(STOPS).map(([id, s]) => [id, f(s, id)]))
+// Raised ways: two bridges and the stages. Each has a level deck, and the road rises to it in one easy slope.
 const DECK = 0.23, // how far a bridge's deck is above the roads
   PIER = 0.246, // level with the steamer's deck
   BRIDGES = [-4.3, 11.3].map((z) => ({ x: rx(z), z, w: half(z) + 0.5 })),
@@ -75,16 +90,6 @@ const way = (pts) => {
   o.push(pts[pts.length - 1].slice(0, 2))
   return o
 }
-const SHIP_WAY = [
-    [-3.14, 10.28],
-    [-2.7, 8.6, 2],
-    [-2.88, 6.6, 0.55],
-    [WS[0] - 0.7, WS[1]],
-  ],
-  TOWN_WAY = [
-    [-3.4, 1.5],
-    [WH[0] - 0.7, WH[1]],
-  ]
 // The roads: a ring through every town over the two bridges, with a short way in to each. Where two meet, both curves are drawn.
 const ROADS = [
   // Evenwheel, the north bridge, Fourfair
@@ -147,18 +152,17 @@ const ROADS = [
     [4.1, 11.3, 0.7],
     [x, 11.3],
   ]),
-  // from the foot of the ship's ramp to the landing stage
-  SHIP_WAY,
-  // from Octus Valley's square to its landing stage
-  TOWN_WAY,
+  // to the landing stages
+  ...Object.values(STOPS).map((s) => s.way),
 ].map(way)
 // Each stage's road, and how far each point of it still has to go to the stage
-const STAGES = [SHIP_WAY, TOWN_WAY].map((pts) => {
-  const road = way(pts),
+const STAGES = Object.values(STOPS).map((stop) => {
+  const { side } = stop,
+    road = (stop.road = way(stop.way)),
     left = road.map(() => 0)
   for (let i = road.length - 2; i >= 0; i--)
     left[i] = left[i + 1] + Math.hypot(road[i + 1][0] - road[i][0], road[i + 1][1] - road[i][1])
-  return { road, left, end: road[road.length - 1] }
+  return { road, left, side, end: road[road.length - 1] }
 })
 /**
  * The steamer, in its own terms: u across, v along it with the bow at the far end. Its deck is level with the stages. AST-3R rolls
@@ -193,7 +197,9 @@ const berth = (z) => {
   for (let i = 0; i < 20; i++) b += z - aboard(b, 0, BOAT.seat)[1]
   return b
 }
-const BERTHS = { spaceport: berth(WS[1]), hearthbake: berth(WH[1]) }
+const BERTHS = each((s) => berth(s.at[1])),
+  /** The steamer never goes past the first or the last of them. */
+  REACH = [Math.min(...Object.values(BERTHS)), Math.max(...Object.values(BERTHS))]
 /** The steamer's outline, wheels and guards included, as points close together. */
 const SIDES = [
   BOAT.hull,
@@ -227,33 +233,38 @@ const SIDES = [
 )
 const DEEP = 0.4 // half a stage's width
 /** A stage's river end, from north to south: it follows the steamer's side, as near as it can be and clear of it the whole way past. */
-const quay = (stage) => {
+const quay = ({ at, side }) => {
+  // how near its side comes, in thin slices of the stage: how far out, and where
   const n = 8,
-    x = Array(n + 1).fill(9)
-  for (let b = BERTHS.spaceport; b >= BERTHS.hearthbake - 0.01; b -= 0.02)
+    near = new Map()
+  for (let b = REACH[1]; b >= REACH[0] - 0.01; b -= 0.02)
     for (const c of SIDES) {
-      const p = aboard(b, ...c),
-        i = ((p[1] - stage[1] + DEEP) / (2 * DEEP)) * n
-      for (const k of [Math.floor(i), Math.ceil(i)])
-        if (k >= 0 && k <= n) x[k] = Math.min(x[k], p[0])
+      const [px, pz] = aboard(b, ...c),
+        [out, z] = [-side * px, pz - at[1]],
+        slice = Math.round(z / 0.01)
+      if (Math.abs(z) <= DEEP + 0.01 && out < (near.get(slice)?.[0] ?? 9)) near.set(slice, [out, z])
     }
   // a straight cut, at the slant that brings its middle nearest
-  const z = x.map((_, i) => (i / n - 0.5) * 2 * DEEP)
   let best = [-9, 0]
   for (let m = -1; m <= 1; m += 0.02) {
-    const c = Math.min(...x.map((v, i) => v - m * z[i]))
+    let c = 9
+    for (const [out, z] of near.values()) c = Math.min(c, out - m * z)
     if (c > best[0]) best = [c, m]
   }
-  return z.map((v) => [best[0] + best[1] * v - 0.03, stage[1] + v])
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const z = (i / n - 0.5) * 2 * DEEP
+    return [-side * (best[0] + best[1] * z - 0.03), at[1] + z]
+  })
 }
-const QUAYS = { spaceport: quay(WS), hearthbake: quay(WH) }
+const QUAYS = each(quay)
 
 /** How far the road at (x, z) is above the ground. */
 const lift = (x, z) => {
   for (const b of BRIDGES)
     if (Math.abs(z - b.z) < 0.7) return DECK * rise(Math.abs(x - b.x) - b.w, SLOPE)
-  for (const { road, left, end } of STAGES) {
-    if (x >= end[0] && x < end[0] + 2.4 && Math.abs(z - end[1]) < DEEP + 0.02) return PIER
+  for (const { road, left, side, end } of STAGES) {
+    const out = (end[0] - x) * side // from the end of the road, over the stage and the steamer's deck
+    if (out >= 0 && out < 2.4 && Math.abs(z - end[1]) < DEEP + 0.02) return PIER
     let near = ROAD + 0.06,
       h = 0
     for (let i = 1; i < road.length; i++) {
@@ -329,22 +340,24 @@ const inRound = (l, m) => (x, z) =>
     0.2,
   ),
   inMeadow = inRound(MEADOWS, 0)
+/** Port Myriad's quay, along the water: west, north, east, south. */
+const QUAYSIDE = [0.72, 6.3, 6.3, 10.35]
 const busy = (x, z, m) =>
+  (x > QUAYSIDE[0] - m && x < QUAYSIDE[2] + m && z > QUAYSIDE[1] - m && z < QUAYSIDE[3] + m) ||
   Math.abs(x - rx(z)) < half(z) + 0.35 + m ||
   z > 14.2 ||
   TOWNS.some((t) => Math.hypot(t.x - x, t.z - z) < 2.35 + m) ||
   Math.hypot(PORT.x - x, PORT.z - z) < 2.3 + m
 
 /** The way from the ship's ramp to its stage. */
-const WALK = STAGES[0].road.slice(1)
+const WALK = STOPS.spaceport.road.slice(1)
 /** The foot of the ship's ramp, and where AST-3R waits on each stage. */
 const FOOT = [PORT.x + Math.sin(0.75) * 2.58, PORT.z + Math.cos(0.75) * 2.58],
-  HOME = {
-    spaceport: [QUAYS.spaceport[4][0] - 0.52, WS[1]],
-    hearthbake: [QUAYS.hearthbake[4][0] - 0.52, WH[1]],
-  }
+  HOME = each(({ at, side }, id) => [QUAYS[id][4][0] + side * 0.52, at[1]])
 
 export {
+  STOPS,
+  REACH,
   WALK,
   FOOT,
   HOME,
@@ -359,8 +372,6 @@ export {
   WAY,
   rx,
   half,
-  WS,
-  WH,
   BRIDGES,
   PIER,
   lift,
@@ -371,6 +382,7 @@ export {
   PONDS,
   MEADOWS,
   HILLS,
+  QUAYSIDE,
   inPond,
   onHill,
   inMeadow,
