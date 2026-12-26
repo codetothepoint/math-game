@@ -95,6 +95,16 @@ From `specs/equation-building.md` (Dec 22 and 24, 2026).
 | **Submit** | The green button that sends the equation into the scene | | "check", "grade" |
 | **Template** | A saved equation or part of one, kept in the player's notebook and reused as a pile (later) | | |
 
+## The counter wheels
+From `specs/counter-wheels.md` (a proposal, Dec 26, 2026).
+
+| Canonical term | What it is | Synonyms | Avoid |
+|----------------|-----------|----------|-------|
+| **Counter wheels** | A row of wheels, one a place, on which the player sets a whole number | counter, wheels | "dial", "keypad" |
+| **Docket** | The sheet beside them where the job is written in real notation | order, slip | "worksheet" |
+| **Part** | At Warehouse Floor, one of the rectangles the player's chalk lines cut a floor into | | "partial product" in play (it is in the deeper lesson) |
+| **Lift** | At Loading Dock, one pull of the crane, which gives every truck the same | | "turn", "try" |
+
 ## Progress
 
 | Canonical term | What it is | Synonyms | Avoid |

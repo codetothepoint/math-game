@@ -141,7 +141,7 @@ const ROADS = [
     [7.3, -1, 0.7],
     [7.3, z],
   ]),
-  // in to Port Googol
+  // in to Port Myriad
   ...[2.7, 5.4].map((x) => [
     [4.1, 9.6],
     [4.1, 11.3, 0.7],

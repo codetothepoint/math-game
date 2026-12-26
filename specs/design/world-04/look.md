@@ -7,7 +7,7 @@ Status: **proposal** — Dec 20, 2026. Colours, motifs, light and sound for Worl
 ## 1. How the layers share a look
 | Layer | Sets | World 4 / Octus Valley |
 |-------|------|----------------------|
-| **World** | Place and era, climate, light, how people travel, a 12-colour palette, the ambient sound and a music theme | A river valley around 1900, the age of steam |
+| **World** | Place and era, climate, light, how people travel, a 12-colour palette, the ambient sound and a music theme, and the thread its towns share (§2.1) | A river valley around 1900, the age of steam |
 | **Town** | Its trade: a signature material, shapes, signage, 4 colours of its own added to the world's 12, a sound, a variation on the world's theme | Octus Valley: bakers and market stalls. Flour, brick ovens, chalkboards |
 | **Stall** | One room or yard inside the town's look, with its own keeper and props | The Bakery (`hearthbake/bakery.md`) |
 | **Universe thread** | What stays the same in every world: spaceships, spaceport, star chart, interface chrome, the numeral face, the discovery motif | One small palette of its own (§5) |
@@ -48,6 +48,27 @@ Checked pairs (contrast ratio): soot on paper 11.5, soot on dust 7.3, paper on t
 - **Travel (the ride between towns):** a paddle steamer on the river, with the railway as a second route where the map needs one.
 - **Sound:** a distant steam whistle, water lapping on pilings, cart wheels on cobbles, the town clock on the hour.
 - **Music:** one theme for Tessera, for fiddle, concertina and upright piano. Each town re-voices it.
+
+### 2.1 The thread through Tessera's towns: equal pieces (proposal, Dec 26)
+The owner, Dec 25: another town "would have a different look and feel, but would be internally consistent with a theme (or a thread) that is shared with all the towns of this World." A tessera is one tile of a mosaic, and that is the thread: **everything in Tessera is made of equal pieces.** What changes from town to town is what the pieces are and what is done with them.
+
+| Town | Its pieces | What it does with them |
+|------|------------|------------------------|
+| Octus Valley | Slices, scoops, panes, cents | Cuts one whole into equal pieces |
+| Port Myriad | Tiles, crates | Gathers equal pieces into big wholes: ten, a hundred, a thousand |
+| Evenwheel | The teeth of a gear | Repeats them |
+| Fourfair | The marks on a tape | Lays them end to end to measure |
+| Eulerwick | The degrees of a turn | Sweeps through them |
+
+A player sees it because every town has these, each in its own way:
+- **A floor at its heart**, laid in the town's own count: Octus Valley's round one in 16 equal parts, Port Myriad's square one in 100 slabs.
+- **A tiled monument** beside that floor to someone who gave the world the town's math. Port Myriad's is Napier's rods. Octus Valley's is the tiled wall on its square, where that is built.
+- **A roof or two that shows the work** done under it: the pizza in slices, the quilt, the roof of 23 tiles by 14.
+- **A chalk sign by each stall's door** with its job in its own notation (§3).
+- **The tile band:** a narrow edging of small square tiles in teal, cream, red and yellow, in that order, round the floor. Port Myriad has it from the start; Octus Valley's floor would get it when it is next worked on.
+- **The river**, the same blue, with the same steamer on it.
+
+None of it is explained in the game (`specs/art-direction.md` AD-12). The pieces are always truly equal and truly as many as this says.
 
 ## 3. Octus Valley: the market town of fractions
 **Its trade.** Bakers, cooks and shopkeepers: the busiest town in the world. Everything here gets measured out, cut up and shared, which is why fractions and decimals live here.
@@ -97,7 +118,7 @@ Each takes the world's 12 colours and adds 4 of its own, chosen when that town i
 
 | Town | Signature material | Shapes and signs | Sound |
 |------|--------------------|------------------|-------|
-| Port Googol | Rope, crates, ledger paper | Cranes, crates and barrels, chalked cargo numbers | Crane chains, ship bells |
+| Port Myriad (designed: `port-ledger/port-myriad.md`) | Tiles, crates, ledger paper | Cranes, stacks in tens, squares and straight lines | Crane chains, ship bells |
 | Evenwheel | Brass gears, garden soil | Gear wheels, clock faces, seed packets | Ticking, chimes |
 | Fourfair | Canvas and bunting | Tents, ribbons, measuring tapes, show boards | Crowd, brass band |
 | Eulerwick | Whitewash and brass instruments | The lighthouse, survey tripods, protractor scales | Wind, gulls, foghorn |
@@ -109,6 +130,7 @@ Spaceships, the spaceport and the star chart appear in every world, so they keep
 World 7 might be a modern container port at night instead of a steam-age valley. Its palette swaps warm brick and brass for wet concrete, steel blue, sodium orange and white LED light; its materials are steel and painted containers; its signs are printed and lit; its sounds are ship horns, crane beepers and rain. Its towns still each have a trade and a signature material. What does not change: the universe thread, the interface chrome, the numeral face and the discovery motif. Sophistication scales with the player (constitution §3): World 4 is warm and hand-made; later worlds get cleaner and denser as the math does.
 
 ## 7. Open choices (the owner's)
+0. **The thread** (§2.1): equal pieces, and whether Octus Valley gets the tile band.
 1. **World 4's setting.** A river valley around 1900, or another place and era? The older spec's Canyon Camp is the alternative already written down.
 2. (Settled: World 4's name, §2.)
 3. **Palette.** Accept the 12 + 4 above, or adjust. One clash to settle: `hb-ember` (`#DC5A24`) sits close to the old interface accent orange `#FF6A1A` (`specs/mechanics/tier-adventure.md` §3.1, contrast 1.3 to 1), and that spec says world colours never double as interface colours. Either the interface accent changes or the ember shifts. The same audit finds `w4-brass` (`#E0A33A`, on the scoop the player handles) almost identical to the old `attention` yellow `#D9A400` (1.0 to 1) and close to `star` `#F5B700` (1.2 to 1); the brass, or those interface tokens, have to move too.

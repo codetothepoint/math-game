@@ -162,6 +162,8 @@ ADR 0009 has the town's speed on the owner's phone checked before more is added 
 Not in W3: the cube's lanes and new buildings, and the other towns' shapes (`design/world-04/places.md` §3, §4), which are plans until the owner has read them.
 
 ## After W3
-"Before building other towns, I want to finish more levels from this town" (owner, Dec 25). So **more of Octus Valley's stalls come before any other town**. Each is its own milestone and its design comes first. The Pizza Counter, the first path out of the Bakery, is the suggestion for the next one **(proposal)**.
+"Before building other towns, I want to finish more levels from this town" (owner, Dec 25). So **more of Octus Valley's stalls come before any other town**. Each is its own milestone and its design comes first. 
+
+On Dec 25, 9:27 PM, he weighed that again: "I would also like to finish this one town before moving on. There is a risk of doing too much in one town up front without exploring the build of another town", and "I am leaning toward starting Port Googol" (now **Port Myriad**), because a player he builds for needs practice with big multiplication and division. So its design came next, and he sees pictures before anything is built: `design/world-04/port-ledger/port-myriad.md`, then `counter-wheels.md`, `stalls/w04-warehouse-floor.md` and `stalls/w04-loading-dock.md`. Building it becomes a milestone here once he has accepted them: the town with Warehouse Floor first, Loading Dock after it **(proposal)**. Octus Valley's other stalls stay on the list.
 
 In no fixed order beside them: the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); Octus Valley's planned lanes; what opens stalls, roads and worlds (`towns-and-stalls.md` §11).

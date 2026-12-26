@@ -13,7 +13,7 @@ Seen from above at the fixed angle, all on one screen or a short drag. The river
 |-------|-------|---------------------|
 | Spaceport | South-west, on the west bank | |
 | Octus Valley | The middle of the west bank, upriver of the spaceport, with its landing stage on its east side, as in §2 | Fractions and decimals |
-| Port Googol | South-east, on the east bank | Big numbers |
+| Port Myriad | South-east, on the east bank | Big numbers |
 | Eulerwick | The middle of the east bank | Geometry and angles |
 | Evenwheel | North-west, on the west bank | Operations and patterns |
 | Fourfair | North-east, on the east bank | Measurement |
@@ -124,7 +124,7 @@ The games are `specs/games/w04-hearthbake.md`. A toy or a puzzle also has the sp
 ## 4. The other four towns' shapes (planned, not built)
 **(proposal)** Each has a shape of its own (TS-50), chosen for its number of stalls and its subject. Only the shapes are set here; each town's plan is made when the town is designed.
 
-**Port Googol: the seven bridges of Königsberg.** Its six stalls share four pieces of land joined by seven bridges, as that city's were.
+**Port Myriad: the seven bridges of Königsberg.** Its six stalls share four pieces of land joined by seven bridges, as that city's were.
 
 | Land | Stalls | Bridges to the others |
 |------|--------|-----------------------|
@@ -135,6 +135,7 @@ The games are `specs/games/w04-hearthbake.md`. A toy or a puzzle also has the sp
 
 - **To play:** cross every bridge exactly once. Nobody can, because an odd number of bridges meets each piece of land. When the steamer comes and one bridge lifts, whichever one it is, it can be done.
 - **The catch:** seven bridges without a step need long ramps, so the water has to be wide.
+- **What opens first** is the east bank, with Napier's Landing and its two stalls, and no bridges yet (`port-ledger/port-myriad.md` §3). The other land and all the bridges lie upriver of it.
 
 **Evenwheel: a ring of four cogs.** Its four stalls stand on four round plazas, each with a lane to the next: Feed Barn, Garden Plots, Clock Tower, Town Hall Errands, and back.
 - **To play:** turn one plaza's cog and its neighbours turn the other way, all the way round. A ring with a fifth cog jams. Only a ring with an even number of cogs can turn.
@@ -147,4 +148,4 @@ The games are `specs/games/w04-hearthbake.md`. A toy or a puzzle also has the sp
 - **To play:** help the lamplighter walk every lane once and end at home. Here it always works, because four lanes meet at every stall. It is the walk Octus Valley can't do.
 - **The catch:** twelve lanes for six stalls is a lot on a small bluff.
 
-Every path inside these towns lies along one of its lanes, or inside one piece of land or across a bridge in Port Googol. The tetrahedron, the cube and the octahedron are three of the five perfect solids. **(proposal)** The twelve worlds fit the twelve corners of a fourth, the icosahedron, which the star chart could use one day.
+Every path inside these towns lies along one of its lanes, or inside one piece of land or across a bridge in Port Myriad. The tetrahedron, the cube and the octahedron are three of the five perfect solids. **(proposal)** The twelve worlds fit the twelve corners of a fourth, the icosahedron, which the star chart could use one day.

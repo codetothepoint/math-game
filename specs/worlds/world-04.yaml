@@ -9,7 +9,7 @@
 world: 4
 towns:
   - id: port-ledger
-    name: Port Googol
+    name: Port Myriad
     subject: Big numbers
     blurb: A river port where cargo and money move. Cranes, crates, ledgers.
     stalls:
@@ -37,12 +37,12 @@ towns:
         name: Warehouse Floor
         skill: w04.nbt.multiply-multidigit
         job: Floor a warehouse bay, for example 23 by 14.
-        decision: Order hundred-slabs, ten-strips and single tiles before the wagon leaves. Short means a second trip; long means waste.
+        decision: Where to cut the floor into easy parts, and how many tiles each part takes. Too few leaves a gap; too many are left in a stack.
       - id: loading-dock
         name: Loading Dock
         skill: w04.nbt.divide-by-one-digit
-        job: Split cargo evenly across trucks.
-        decision: How many per truck, and what to do with the leftovers.
+        job: Share a boatload of crates evenly among the trucks, for example 137 among 4.
+        decision: How many every truck gets at each lift, until nothing more can be shared evenly.
   - id: cogsworth
     name: Evenwheel
     subject: Operations and patterns
