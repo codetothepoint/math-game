@@ -1,11 +1,13 @@
 # World 4's places: its map, Octus Valley, and the shapes of its towns (plan)
 
-Status: **proposal** — Dec 25, 2026. Where things stand on World 4's map and in Octus Valley, taken from the sample town the owner walked ("This looks amazing and is so far beyond what I imagined") as it was laid out again after his notes on room, edges and outskirts (`specs/towns-and-stalls.md` TS-44 to TS-46). He hasn't ruled on the new layout yet. The rules are in `specs/towns-and-stalls.md` §3 and `specs/art-direction.md` AD-09 to AD-11; the numbers here are a plan to build from, and may move as long as the rules hold. §2 is the town as built. §3 and §4, added later the same day, are layouts **planned and not built**: the owner asked for them in the specs and is still reading their design.
+Status: **proposal** — Dec 25, 2026. Where things stand on World 4's map and in Octus Valley, taken from the sample town the owner walked ("This looks amazing and is so far beyond what I imagined") as it was laid out again after his notes on room, edges and outskirts (`specs/towns-and-stalls.md` TS-44 to TS-46). He hasn't ruled on the new layout yet. The rules are in `specs/towns-and-stalls.md` §3 and `specs/art-direction.md` AD-09 to AD-12; the numbers here are a plan to build from, and may move as long as the rules hold. §2 is the town as built. §3 and §4, added later the same day, are layouts **planned and not built**: the owner asked for them in the specs and is still reading their design.
 
 Reference pictures, in `hearthbake/reference/`: `town.png` and `ramp.png` (Octus Valley), `ast-3r.png` (AST-3R curious, puzzled and delighted), `bakery-room.png` (the Bakery's room and Ada; its top bar is an older one, replaced by GF-20).
 
 ## 1. World 4's map
-Seen from above at the fixed angle, all on one screen or a short drag. The river winds down the middle from north to south, with fields and woods to every edge.
+Seen from above at the fixed angle, all on one screen or a short drag. The river winds down the middle from north to south, and the land between and beyond the towns is **wilderness**, out past every edge of the screen: woods, flower meadows, rocky hills and ponds with reeds. (Owner, Dec 25, on the striped fields it had: "The fields also look a bit silly. Because this is beyond the towns, perhaps these areas could be wilderness zones.")
+
+**The roads** make one ring through the towns and over two bridges, north and south, with a short way in to each town. A road is one unbroken shape: it bends in curves, rises to a bridge or a landing stage in one easy slope of the same width, and joins another road in rounded corners. (Owner, Dec 25: "the roads don't connect smoothly from the raised roads down to the curved roads.")
 
 | Place | Where | Its line on the map |
 |-------|-------|---------------------|
@@ -16,7 +18,7 @@ Seen from above at the fixed angle, all on one screen or a short drag. The river
 | Evenwheel | North-west, on the west bank | Operations and patterns |
 | Fourfair | North-east, on the east bank | Measurement |
 
-**The ride** is a paddle steamer: AST-3R rolls from the spaceport down a ramp to a landing stage, the steamer paddles up the river, and AST-3R rolls off at the town's own landing stage. The spaceport and Octus Valley are on the same bank; the steamer goes up the river between their two stages. About eight seconds, less with a tap (GF-25).
+**The ride** is a paddle steamer: AST-3R rolls down the ship's ramp and up the road to a landing stage, straight aboard, and off again at the town's own landing stage. The stages are level with the steamer's deck, which reaches out to them just ahead of the paddle wheels, so nobody needs a step (TS-43). The spaceport and Octus Valley are on the same bank; the steamer goes up the river between their two stages. About eight seconds, less with a tap (GF-25).
 
 ## 2. Octus Valley
 One unit is a little over a metre. x runs east, z runs south, and (0, 0) is just north of the middle of the square. The view looks north-west from above, so north is up and to the right on the screen.
@@ -38,10 +40,11 @@ How it grew: a farm road from the south-west met the river at its one good cross
 | River | runs north to south, its west bank about x = 20 at the bridge and x = 15 up by the watermill, about 4.6 wide | A steamer, a landing stage, reeds |
 | Bridge | crosses at z = 3.2 | Rises 0.36 over about 4 units at each end |
 | Cottages | six, on the lanes around the edge | Not stalls |
-| Watermill | on the river's west bank behind the Bakery, about (13, -16), its wheel in the water | Its lane ends at (9, -16) |
+| Watermill | on the river's west bank behind the Bakery, about (13, -18) | Set along the river, its wall at the water's edge, so that the whole wheel hangs over the river, clear of the bank. Its lane ends at (9, -16) |
 | Windmill | beyond the mill lane, to the north | |
 
 **Roads out** (TS-26): the farm road south-west, the pasture lane west, the mill lane north, and the river road east over the bridge.
+**The paths** are drawn as one shape with the square: curved, with round ends and rounded corners where they meet.
 **The outskirts** (TS-46): wheat and vegetable fields, orchards, hedged pasture with sheep, a pond, woods, barns and low hills, out to about 60 units.
 **The other stalls** (Bulk Bins, Coin Counter, Price Tags) have no building yet. Each gets one when it is designed, at its place in §3; until then the town doesn't show them.
 **A new game** puts AST-3R in the square at about (2.7, 3.4), facing the ramp and the Bakery.
@@ -54,7 +57,7 @@ The games are `specs/games/w04-hearthbake.md`. A toy or a puzzle also has the sp
 | 1 | Ringing stones | (0, 1) | The square's own floor, around the fountain |
 | 2 | Duck shuffle | the river at about z = 9.6 | Up and down a short stretch, seen from the riverside lane |
 | 3 | Orange pyramid | (-1, 16.9) | On a low crate across the farm road from Emmy's stand |
-| 4 | One-sided belt | (11, -16.2) | On the watermill's west wall, over two wheels |
+| 4 | One-sided belt | (10.7, -17.5) | On the watermill's west wall, over two wheels |
 | 5 | Counting flowers | (1.5, 9.5) | On the green south of the square |
 | 6 | Cart 1729 | (-9.6, 5) | Outside the Fabric Shop |
 | 7 | Pigeon pizza | (-2.8, -6.7) | On the Rise, a table out in front of the Pizza Counter |

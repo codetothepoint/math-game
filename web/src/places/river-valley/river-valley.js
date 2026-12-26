@@ -1,23 +1,43 @@
 import * as THREE from 'three'
-import { findTown, findWorld, WORLDS } from '../../data/worlds.ts'
 import { makeAster } from '../../drawing/aster.js'
 import { Kit, SUN, arch, disc, makeRender } from '../../drawing/kit.js'
 import { watchContext } from '../../drawing/scope.js'
 import { makeShip } from '../../drawing/ship.js'
+import {
+  BERTHS,
+  BOAT,
+  BRIDGES,
+  DEEP,
+  FOOT,
+  HILLS,
+  HOME,
+  MEADOWS,
+  PONDS,
+  PIER,
+  PORT,
+  QUAYS,
+  ROAD,
+  ROADS,
+  TOWNS,
+  WALK,
+  WAY,
+  WH,
+  WS,
+  aboard,
+  boatAt,
+  busy,
+  floorAt,
+  half,
+  inMeadow,
+  inPond,
+  lift,
+  offRoad,
+  onDeck,
+  onHill,
+  rx,
+} from './land.js'
+export { TOWNS }
 // World 4 from above: the river, its five towns and the spaceport. The ship lands here, and a paddle steamer takes AST-3R to a town.
-const AT = [
-  { id: 'hearthbake', x: -4.5, z: 1.9, built: true },
-  { id: 'port-ledger', x: 4.1, z: 8.2 },
-  { id: 'cogsworth', x: -4.3, z: -7.6 },
-  { id: 'fairgrounds', x: 4.2, z: -10.3 },
-  { id: 'compass-point', x: 4.1, z: -1.0 },
-]
-// Names and subjects are data (specs/worlds/world-04.yaml).
-export const TOWNS = AT.map((t) => {
-  const { name, subject } = findTown(findWorld(WORLDS, 4), t.id)
-  return { ...t, name, line: subject }
-})
-const PORT = { x: -4.3, z: 8.6 }
 
 export function makeRiverValley(
   host,
@@ -94,12 +114,6 @@ export function makeRiverValley(
     (s) => () =>
       (s = (s * 16807) % 2147483647) / 2147483647
   )(4321)
-  const rx = (z) => 1.15 * Math.sin(z * 0.36 + 0.9) + 0.35 * Math.sin(z * 0.8) - 0.1,
-    half = (z) =>
-      0.95 +
-      (z > 9 ? (z - 9) ** 1.7 * 0.16 : 0) +
-      (z > 13 ? (z - 13) ** 2 * 0.42 : 0) +
-      (z < -12 ? -0.012 * Math.min(20, -12 - z) : 0)
   const moving = [],
     add = (f, x = 0, y = 0, z = 0, o) => {
       const k = new Kit()
@@ -111,43 +125,6 @@ export function makeRiverValley(
     }
   const P = (c, ink, m = {}) => ({ c, ink, edge: 0.5, ...m, w: (m.w ?? 1) * 1.25 })
 
-  // fields: centre, half width, half depth, turn, crop. Any that would lie on another moves down the valley a little
-  const FIELDS = []
-  for (const f of [
-    [9.6, 2.6, 2.2, 1.6, 0.2, 0],
-    [9.9, 5.1, 2.2, 1.5, 0.15, 1],
-    [-10, -1.3, 2.3, 1.7, -0.2, 2],
-    [-9.7, -9.4, 2.2, 1.6, -0.1, 4],
-    [9.8, -5.4, 2.2, 1.6, -0.12, 1],
-    [12.6, -3.8, 2, 1.7, -0.1, 0],
-    [-10, 4.6, 2.1, 1.5, 0.12, 0],
-    [-12.7, 2.2, 2, 1.7, 0.1, 1],
-    [12.9, 3.9, 2, 1.7, 0.18, 3],
-    [-10.2, -13, 2.2, 1.3, 0, 3],
-    [9.5, -12.6, 2.3, 1.5, 0.1, 4],
-    [15.6, 0.4, 2, 1.6, 0.1, 2],
-    [-15.4, -3, 2, 1.6, -0.1, 4],
-    [-15, 7.4, 2.2, 1.6, 0.1, 2],
-    [-0.2 - 6.8, -12.3, 1.7, 1.3, 0.1, 1],
-  ]) {
-    for (
-      let i = 0;
-      i < 14 &&
-      FIELDS.some(
-        (o) =>
-          Math.abs(o[0] - f[0]) < o[2] + f[2] + 0.25 && Math.abs(o[1] - f[1]) < o[3] + f[3] + 0.55,
-      );
-      i++
-    )
-      f[1] += 0.3
-    if (
-      !FIELDS.some(
-        (o) => Math.abs(o[0] - f[0]) < o[2] + f[2] && Math.abs(o[1] - f[1]) < o[3] + f[3] + 0.4,
-      ) &&
-      f[1] < 13
-    )
-      FIELDS.push(f)
-  }
   /* the land */
   add(
     (k) => {
@@ -163,8 +140,8 @@ export function makeRiverValley(
       )
       const blob = (x, z, a, b, c, y, s = 0) => {
         const p = []
-        for (let i = 0; i < 22; i++) {
-          const t = (i / 22) * 2 * PI,
+        for (let i = 0; i < 44; i++) {
+          const t = (i / 44) * 2 * PI,
             r = 1 + 0.13 * Math.sin(t * 3 + x + s) + 0.08 * Math.sin(t * 5 + z)
           p.push([x + Math.cos(t) * a * r, z + Math.sin(t) * b * r])
         }
@@ -172,129 +149,119 @@ export function makeRiverValley(
       }
       for (let i = 0; i < 46; i++) {
         const x = (q() - 0.5) * 56,
-          z = -28 + q() * 50
+          z = -34 + q() * 50
         blob(x, z, 1.6 + q() * 3, 1 + q() * 1.7, i % 3 ? C.grass2 : '#b4dd9a', 0.004 + i * 0.0002)
       }
-      // fields, laid along the slope of the land, away from towns and water
-      const FC = [
-        ['#f3d27a', '#dcb04e'],
-        ['#c9dc7c', '#a8c257'],
-        ['#e9b872', '#cf9449'],
-        ['#8fc578', '#74ad5e'],
-        ['#f6e08f', '#dfc05a'],
+      // meadows, their flowers in loose drifts, and tufts of long grass everywhere
+      for (const [x, z, a, b] of MEADOWS) {
+        blob(x, z, a, b, '#b9e29b', 0.02)
+        blob(x + 0.2, z - 0.1, a * 0.72, b * 0.68, '#c6e9a6', 0.022, 1)
+      }
+      const FLOWERS = [
+        ['#fff8e6', '#fbc84a'],
+        ['#f29bb0', '#fff8e6'],
+        ['#a58be0', '#fff8e6'],
       ]
-      for (const [x, z, w, d, a, n] of FIELDS) {
-        const [f, l] = FC[n],
-          c = Math.cos(a),
-          s = Math.sin(a),
-          T = (u, v) => [x + u * c + v * s, z - u * s + v * c],
-          r = [T(-w, -d), T(w, -d), T(w, d), T(-w, d)].map((p) => p)
-        k.floor(r, 0.03, f)
-        k.path(
-          r.map((p) => [p[0], 0.04, p[1]]),
-          C.woodI,
-          0.7,
-          true,
-        )
-        for (let i = 1; i < 9; i++) {
-          const u = -w + (i * w * 2) / 9
-          k.seg(
-            [...T(u, -d + 0.12)].flatMap((v, j) => (j ? [0.04, v] : [v])),
-            [...T(u, d - 0.12)].flatMap((v, j) => (j ? [0.04, v] : [v])),
-            l,
-            2.2,
+      for (const [x, z, a, b, n] of MEADOWS)
+        for (let i = 0; i < a * b * 11; i++) {
+          const t = q() * 2 * PI,
+            r = Math.sqrt(q()) * 0.94,
+            fx = x + Math.cos(t) * a * r,
+            fz = z + Math.sin(t) * b * r
+          if (offRoad(fx, fz) < 0.5) continue
+          k.floor(
+            disc(0.062, 6).map((p) => [p[0] + fx, p[1] + fz]),
+            0.026,
+            FLOWERS[n][q() < 0.72 ? 0 : 1],
           )
         }
+      for (let i = 0; i < 430; i++) {
+        const x = (q() - 0.5) * 62,
+          z = -28 + q() * 42
+        if (busy(x, z, 0) || offRoad(x, z) < 0.6 || inPond(x, z) || onHill(x, z)) continue
+        for (const d of [-1, 0, 1])
+          k.seg(
+            [x + d * 0.05, 0.03, z],
+            [x + d * 0.11, 0.03, z - 0.15 - (d ? 0 : 0.05)],
+            '#74ad5e',
+            0.8,
+          )
       }
-      // roads: between the towns whose skills lead from one to the next, and a lane past the spaceport
-      const band = (pts, w, y, c, ink, iw = 0.8) => {
+      // ponds, in the river's own colours
+      const pool = (x, z, a, b) => {
+        for (const [m, y, c] of [
+          [0.13, 0.03, '#efe0b4'],
+          [0, 0.034, C.water],
+        ])
+          blob(x, z, a + m, b + m, c, y)
+        const e = []
+        for (let i = 0; i < 44; i++) {
+          const t = (i / 44) * 2 * PI,
+            r = 1 + 0.13 * Math.sin(t * 3 + x) + 0.08 * Math.sin(t * 5 + z)
+          e.push([x + Math.cos(t) * a * r, 0.04, z + Math.sin(t) * b * r])
+        }
+        k.path(e, C.waterL, 1.1, true)
+        for (let i = 0; i < 4; i++) {
+          const u = (q() - 0.5) * a,
+            v = (q() - 0.5) * b
+          k.seg([x + u - 0.14, 0.04, z + v], [x + u + 0.14, 0.04, z + v], '#dcf1fb', 1.1)
+        }
+      }
+      for (const p of PONDS) pool(...p)
+      /** A strip along a way, half as wide as w, at each point's own height. Raised, it stands on a grassy bank. */
+      const band = (pts, w, y, c, bank) => {
         const L = [],
-          Q = []
+          Q = [],
+          H = []
         pts.forEach((p, i) => {
           const a = pts[Math.max(0, i - 1)],
             b = pts[Math.min(pts.length - 1, i + 1)],
             d = [b[0] - a[0], b[1] - a[1]],
             l = Math.hypot(...d) || 1,
-            hw = typeof w === 'function' ? w(p[1]) : w
-          L.push([p[0] - (d[1] / l) * hw, y, p[1] + (d[0] / l) * hw])
-          Q.push([p[0] + (d[1] / l) * hw, y, p[1] - (d[0] / l) * hw])
+            n = [-d[1] / l, d[0] / l],
+            h = lift(...p),
+            at = (r, up) => [p[0] + n[0] * r, y + up, p[1] + n[1] * r]
+          H.push(h)
+          L.push([at(w, h), at(w + h * 1.1, 0)])
+          Q.push([at(-w, h), at(-w - h * 1.1, 0)])
         })
-        for (let i = 0; i < pts.length - 1; i++)
-          k.solid([L[i], L[i + 1], Q[i + 1], Q[i]], [[0, 1, 2, 3]], { c, flat: 1 })
-        if (ink) {
-          for (const e of [L, Q])
-            k.path(
-              e.map((p) => [p[0], y + 0.004, p[2]]),
-              ink,
-              iw,
-            )
-        }
-      }
-      const smooth = (pts) => {
-        const o = []
         for (let i = 0; i < pts.length - 1; i++) {
-          const a = pts[Math.max(0, i - 1)],
-            b = pts[i],
-            c = pts[i + 1],
-            d = pts[Math.min(pts.length - 1, i + 2)]
-          for (let j = 0; j < 10; j++) {
-            const f = j / 10
-            o.push(
-              [0, 1].map(
-                (n) =>
-                  0.5 *
-                  (2 * b[n] +
-                    (c[n] - a[n]) * f +
-                    (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * f * f +
-                    (3 * b[n] - a[n] - 3 * c[n] + d[n]) * f * f * f),
-              ),
-            )
+          const m = [(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2]
+          if (onDeck(...m)) continue
+          k.solid([L[i][0], L[i + 1][0], Q[i + 1][0], Q[i][0]], [[0, 1, 2, 3]], { c, flat: 1 })
+          if (bank && Math.max(H[i], H[i + 1]) > 0.003) {
+            // beside the spaceport's yard the bank is paved too
+            const c = Math.hypot(m[0] - PORT.x, m[1] - PORT.z) < 2.6 ? C.pathL : C.grass2
+            k.solid([L[i][1], L[i + 1][1], L[i + 1][0], L[i][0]], [[0, 1, 2, 3]], {
+              c,
+              flat: 1,
+            })
+            k.solid([Q[i][0], Q[i + 1][0], Q[i + 1][1], Q[i][1]], [[0, 1, 2, 3]], {
+              c,
+              flat: 1,
+            })
           }
         }
-        o.push(pts[pts.length - 1])
-        return o
+        // a round end, for a way that ends on open ground
+        for (const e of [pts[0], pts[pts.length - 1]])
+          if (!lift(...e))
+            k.floor(
+              disc(w, 20).map((d) => [d[0] + e[0], d[1] + e[1]]),
+              y,
+              c,
+            )
       }
-      const roads = [
-        [
-          [4.2, 8.2],
-          [7.3, 5.2],
-          [7.2, 1.2],
-          [5.4, -3.9],
-          [rx(-4.3), -4.3],
-          [-3, -4.6],
-          [-4.3, -7.2],
-        ],
-        [
-          [7.2, 1.2],
-          [7.6, -3.4],
-          [6.9, -7],
-          [4.4, -9.8],
-        ],
-        [
-          [-4.5, 0.9],
-          [-3.5, -2.2],
-          [-2.2, -4.2],
-          [rx(-4.3), -4.3],
-          [3.6, -4.5],
-          [4.7, -6.4],
-          [4.2, -9],
-        ],
-        [
-          [4.1, 8.6],
-          [3.4, 11.3],
-          [rx(11.2), 11.3],
-          [-3.6, 11.4],
-          [-7.0, 9.4],
-          [-7.0, 4.6],
-          [-4.5, 1.9],
-        ],
-        [
-          [4.1, 0.4],
-          [7.1, 1.6],
-        ],
-      ].map(smooth)
-      for (const r of roads) band(r, 0.325, 0.05, C.pathL)
-      for (const r of roads) band(r, 0.275, 0.054, C.path)
+      for (const [r, y, c] of [
+        [2.0, 0.05, C.pathL],
+        [1.95, 0.054, C.path],
+      ])
+        k.floor(
+          disc(r, 48).map((d) => [d[0] + PORT.x, d[1] + PORT.z]),
+          y,
+          c,
+        )
+      for (const r of ROADS) band(r, ROAD, 0.05, C.pathL, true)
+      for (const r of ROADS) band(r, WAY, 0.054, C.path)
       // the river, and the sea it runs into
       const zs = []
       for (let z = -44; z <= 19; z += 0.5) zs.push([rx(z), z])
@@ -357,34 +324,13 @@ export function makeRiverValley(
         k.path([...e, ...c], C.waterL, 1.3)
       }
       // bridges, level and wide enough for wheels
-      for (const z of [-4.3, 11.3]) {
-        const x = rx(z),
-          w = half(z) + 0.5
+      for (const { x, z, w } of BRIDGES) {
         k.box(x, 0.14, z, w * 2, 0.14, 0.72, P(C.woodL, C.woodI))
         for (const s of [-1, 1]) {
           k.box(x, 0.28, z + s * 0.34, w * 2, 0.16, 0.06, P(C.wood, C.woodI, { edge: 0 }))
           for (let i = -2; i <= 2; i++)
             k.box(x + i * w * 0.42, 0, z + s * 0.3, 0.1, 0.2, 0.1, P(C.wood, C.woodI, { edge: 0 }))
         }
-        for (const s of [-1, 1])
-          k.solid(
-            [
-              [x + s * w, 0.28, z + 0.36],
-              [x + s * w, 0.28, z - 0.36],
-              [x + s * (w + 1.7), 0.055, z - 0.36],
-              [x + s * (w + 1.7), 0.055, z + 0.36],
-            ],
-            [s > 0 ? [0, 3, 2, 1] : [0, 1, 2, 3]],
-            { c: C.path, flat: 1 },
-          )
-        for (const s of [-1, 1])
-          for (const e of [-1, 1])
-            k.seg(
-              [x + s * w, 0.285, z + e * 0.36],
-              [x + s * (w + 1.7), 0.06, z + e * 0.36],
-              C.pathL,
-              0.9,
-            )
       }
     },
     0,
@@ -395,7 +341,7 @@ export function makeRiverValley(
   // ripples
   {
     const U = { t: { value: 0 } }
-    const g = new THREE.PlaneGeometry(12, 64, 1, 1)
+    const g = new THREE.PlaneGeometry(60, 78, 1, 1)
     g.rotateX(-PI / 2)
     const m = new THREE.Mesh(
       g,
@@ -409,7 +355,7 @@ export function makeRiverValley(
           'uniform float t;varying vec2 w;float h(float n){return fract(sin(n*127.1)*43758.5);}void main(){float z=w.y,r=1.15*sin(z*.36+.9)+.35*sin(z*.8)-.1;float hf=.95+(z>9.?pow(z-9.,1.7)*.16:0.)+(z>13.?(z-13.)*(z-13.)*.42:0.);float u=w.x-r;if(abs(u)>hf-.16&&z<15.9+.55*sin(w.x*.32+.6)+.02*abs(w.x))discard;float row=floor(u/.3),f=fract(u/.3)-.5;float s=z*.9+t*(.35+.2*h(row))+h(row+3.)*9.;float k=fract(s*.42),on=step(.62,h(floor(s*.42)+row*7.));if(on<.5||abs(f)>.13||k>.34)discard;gl_FragColor=vec4(.86,.96,1.,.75);}',
       }),
     )
-    m.position.set(0, 0.075, -9)
+    m.position.set(0, 0.075, -6)
     m.renderOrder = 1
     scene.add(m)
     moving.push((t) => {
@@ -418,13 +364,17 @@ export function makeRiverValley(
   }
 
   /* trees, hills and the far mountains */
-  const busy = (x, z, m) =>
-    Math.abs(x - rx(z)) < half(z) + 0.35 + m ||
-    z > 14.2 ||
-    TOWNS.some((t) => Math.hypot(t.x - x, t.z - z) < 2.35 + m) ||
-    Math.hypot(PORT.x - x, PORT.z - z) < 2.3 + m
-  add((k) => {
+  const at = [] // every tree, [x, z, room it takes]
+  // The woods and hills are built in strips from west to east, so that a narrow screen draws only the ones it shows
+  const EDGES = [-19, -12.5, -8.6, 0, 8.6, 12.5, 19],
+    strips = (f) => {
+      const kits = [...EDGES, 0].map(() => new Kit())
+      f((x) => kits[EDGES.filter((e) => x > e).length])
+      for (const k of kits) scene.add(R.build(k))
+    }
+  strips((strip) => {
     const tree = (x, z, s, round) => {
+      const k = strip(x)
       k.push().move(x, 0, z).size(s)
       if (round) {
         k.cyl(0, 0, 0, 0.07, 0.06, 0.26, 6, P('#a5642f', C.woodI, { w: 0.7 }))
@@ -435,32 +385,8 @@ export function makeRiverValley(
       }
       k.pop()
     }
-    const at = [],
-      free = (x, z, r) =>
-        !busy(x, z, r) && at.every((p) => Math.hypot(p[0] - x, p[1] - z) > r + p[2])
-    const inField = (x, z) => FIELDS.some((f) => Math.abs(f[0] - x) < 2.7 && Math.abs(f[1] - z) < 2)
-    const onRoad = (x, z) =>
-      [
-        [7.3, 5.2],
-        [7.2, 1.2],
-        [7.4, -1.5],
-        [5.4, -3.9],
-        [7.6, -3.4],
-        [6.9, -7],
-        [4.8, -5],
-        [-3, -4.6],
-        [-7, 9.4],
-        [-7, 7],
-        [-7, 4.6],
-        [-5.6, 3],
-        [-3.6, 11.4],
-        [-5.8, 10.9],
-        [3.4, 11.3],
-        [6, 6.6],
-        [7.3, 3.2],
-        [4.9, -6],
-        [4.8, -3.2],
-      ].some((r) => Math.hypot(r[0] - x, r[1] - z) < 0.85)
+    const free = (x, z, r) =>
+      !busy(x, z, r) && at.every((p) => Math.hypot(p[0] - x, p[1] - z) > r + p[2])
     for (const [cx, cz, n, r] of [
       [-8.4, -3.4, 9, 1.7],
       [8.2, -9.6, 8, 1.7],
@@ -484,6 +410,29 @@ export function makeRiverValley(
       [19, -11, 12, 3],
       [20, 5, 10, 3],
       [-20, 6, 10, 3],
+      [9.8, 0.2, 5, 1],
+      [9.6, 5.2, 5, 0.9],
+      [-9.6, 7.8, 8, 1.4],
+      [-9.4, 3.2, 4, 0.8],
+      [-13.4, 3.2, 7, 1.3],
+      [9.8, -5.2, 5, 1],
+      [-8.6, -6.6, 9, 1.5],
+      [14.6, 0.8, 9, 1.6],
+      [-14.2, -0.8, 8, 1.4],
+      [18, 9, 14, 3],
+      [-20, 11.5, 14, 3],
+      [26, 1, 16, 4],
+      [-27, 6, 16, 4],
+      [27, -11, 18, 4],
+      [-27, -11, 18, 4],
+      [-5.4, -19.4, 12, 2.2],
+      [5.6, -20.2, 12, 2.2],
+      [-11.4, -22, 14, 2.8],
+      [11.6, -22.4, 14, 2.8],
+      [-3.6, -26, 10, 2],
+      [4.6, -27, 10, 2],
+      [-18, -18, 14, 3],
+      [18.4, -18, 14, 3],
     ]) {
       for (let i = 0, j = 0; i < n && j < n * 9; j++) {
         const a = q() * 2 * PI,
@@ -491,23 +440,103 @@ export function makeRiverValley(
           x = cx + Math.cos(a) * d * 1.3,
           z = cz + Math.sin(a) * d,
           s = 0.75 + q() * 0.5
-        if (!free(x, z, 0.3) || inField(x, z) || onRoad(x, z)) continue
+        if (
+          !free(x, z, 0.3) ||
+          offRoad(x, z) < 0.75 ||
+          offRoad(x, z - 0.65) < 0.5 ||
+          inPond(x, z) ||
+          onHill(x, z) ||
+          inMeadow(x, z)
+        )
+          continue
         at.push([x, z, 0.3])
         tree(x, z, s, ((cx + cz) | 0) % 2 ? q() < 0.8 : q() < 0.2)
         i++
       }
     }
   })
+  // low hills with bare rock on top, loose boulders, and reeds round the ponds
+  strips((strip) => {
+    const rock = (x, y, z, r) =>
+      strip(x)
+        .push()
+        .move(x, y, z)
+        .ry(q() * 6)
+        .ball(
+          0,
+          r * 0.35,
+          0,
+          r,
+          P(q() < 0.5 ? '#cfc9ba' : '#bdb7aa', '#5f584c', {
+            n: 7,
+            m: 4,
+            sy: 0.75,
+            smooth: 0,
+            w: 0.8,
+          }),
+        )
+        .pop()
+    for (const [x, z, r, h] of HILLS) {
+      strip(x).lathe(
+        x,
+        -0.05,
+        z,
+        Array.from({ length: 9 }, (_, i) => [
+          r * Math.cos((i / 8) * (PI / 2)) ** 0.9,
+          (h + 0.05) * Math.sin((i / 8) * (PI / 2)) ** 1.5,
+        ]),
+        26,
+        { c: '#8fc87b', ink: C.leafI, w: 1.1, smooth: 1, sz: 0.95 },
+      )
+      rock(x - r * 0.12, h * 0.86, z + r * 0.12, r * 0.17)
+      rock(x + r * 0.16, h * 0.84, z + r * 0.02, r * 0.12)
+      for (let i = 0; i < 4; i++) {
+        const t = 0.4 + i * 0.75 + q() * 0.4,
+          d = r * (1.08 + q() * 0.25),
+          u = x + Math.cos(t) * d,
+          v = z + Math.sin(t) * d
+        if (
+          offRoad(u, v) > 0.8 &&
+          !inPond(u, v) &&
+          HILLS.every((o) => Math.hypot(o[0] - u, o[1] - v) > o[2] + 0.12) &&
+          at.every((p) => Math.hypot(p[0] - u, p[1] - v) > 0.72)
+        )
+          rock(u, 0, v, 0.12 + q() * 0.13)
+      }
+    }
+    for (const [x, z, a, b] of PONDS) {
+      const k = strip(x)
+      for (let i = 0; i < 9; i++) {
+        const t = PI * (0.9 + 1.2 * (i / 8)) + (x > 0 ? 0.5 : -0.4),
+          r = 1.06 + 0.13 * Math.sin(t * 3 + x) + 0.08 * Math.sin(t * 5 + z),
+          u = x + Math.cos(t) * a * r,
+          v = z + Math.sin(t) * b * r,
+          h = 0.3 + q() * 0.2
+        if (offRoad(u, v) < 0.6) continue
+        k.seg([u, 0.02, v], [u + 0.03, h, v], '#4f9f57', 1)
+        k.seg([u + 0.07, 0.02, v + 0.03], [u + 0.13, h * 0.75, v], '#6fbb63', 1)
+        if (i % 2)
+          k.rod(
+            [u + 0.025, h * 0.8, v],
+            [u + 0.035, h * 1.08, v],
+            0.028,
+            6,
+            P('#8a5426', C.woodI, { edge: 0, w: 0.5 }),
+          )
+      }
+    }
+  })
   add(
     (k) => {
       for (const [x, z, a, h, c] of [
-        [-14, -24, 9, 3.2, '#8cc47a'],
-        [3, -26, 11, 2.8, '#8cc47a'],
-        [17, -24.5, 9, 3.6, '#8cc47a'],
-        [-5, -31, 12, 5, '#7fb8a0'],
-        [13, -32, 12, 6, '#7fb8a0'],
-        [-22, -31, 11, 6.5, '#7fb8a0'],
-        [27, -29, 9, 5, '#7fb8a0'],
+        [-15, -38, 10, 3.2, '#8cc47a'],
+        [14, -39, 11, 2.8, '#8cc47a'],
+        [30, -36, 9, 3.6, '#8cc47a'],
+        [-31, -37, 9, 3.4, '#8cc47a'],
+        [-5, -48, 12, 5, '#7fb8a0'],
+        [13, -49, 12, 6, '#7fb8a0'],
+        [-24, -47, 11, 6.5, '#7fb8a0'],
+        [29, -46, 9, 5, '#7fb8a0'],
       ])
         k.lathe(
           x,
@@ -580,15 +609,15 @@ export function makeRiverValley(
     }),
     plot = (k, r) => {
       k.floor(
-        disc(r, 26).map((p) => [p[0] * 1.15, p[1]]),
-        0.035,
+        disc(r, 44).map((p) => [p[0] * 1.15, p[1]]),
+        0.058,
         '#cfe3b0',
       )
       const d = disc(r, 40)
       for (let i = 0; i < 40; i += 2)
         k.seg(
-          [d[i][0] * 1.15, 0.045, d[i][1]],
-          [d[i + 1][0] * 1.15, 0.045, d[i + 1][1]],
+          [d[i][0] * 1.15, 0.064, d[i][1]],
+          [d[i + 1][0] * 1.15, 0.064, d[i + 1][1]],
           '#fffdf4',
           1.8,
         )
@@ -596,12 +625,12 @@ export function makeRiverValley(
   const build = {
     hearthbake(k) {
       k.floor(
-        disc(2.14, 30).map((p) => [p[0] * 1.12, p[1]]),
+        disc(2.15, 60).map((p) => [p[0] * 1.12, p[1]]),
         0.049,
         C.pathL,
       )
       k.floor(
-        disc(2.1, 30).map((p) => [p[0] * 1.12, p[1]]),
+        disc(2.1, 60).map((p) => [p[0] * 1.12, p[1]]),
         0.0535,
         C.path,
       )
@@ -835,9 +864,6 @@ export function makeRiverValley(
   }
 
   /* the spaceport: a level pad, a small hall, and level paths down to a landing stage at each stop */
-  const stage = (z, s) => [rx(z) + s * (half(z) + 0.05), z],
-    WS = stage(6.6, -1),
-    WH = stage(0.4, -1)
   add((k) => {
     const { x, z } = PORT
     k.cyl(x, 0, z, 1.62, 1.55, 0.07, 30, P('#e8e4d6', '#8a8371'))
@@ -851,7 +877,7 @@ export function makeRiverValley(
         .pop()
     }
     k.push()
-      .move(x - 1.85, 0, z - 1.15)
+      .move(x - 1.1, 0, z - 2.05)
       .ry(0.5)
     k.box(0, 0, 0, 1.0, 0.6, 0.7, P('#f7f4ea', '#13212c'))
     k.lathe(
@@ -878,56 +904,23 @@ export function makeRiverValley(
       '#244a52',
     )
     k.pop()
-    const path = (a, b, w = 0.3) => {
-      const d = [b[0] - a[0], b[1] - a[1]],
-        l = Math.hypot(...d),
-        n = [(-d[1] / l) * w, (d[0] / l) * w]
-      k.floor(
-        [
-          [a[0] + n[0], a[1] + n[1]],
-          [b[0] + n[0], b[1] + n[1]],
-          [b[0] - n[0], b[1] - n[1]],
-          [a[0] - n[0], a[1] - n[1]],
-        ],
-        0.058,
-        C.path,
-      )
-      k.seg([a[0] + n[0], 0.062, a[1] + n[1]], [b[0] + n[0], 0.062, b[1] + n[1]], C.pathL, 0.8)
-      k.seg([a[0] - n[0], 0.062, a[1] - n[1]], [b[0] - n[0], 0.062, b[1] - n[1]], C.pathL, 0.8)
-    }
-    path([x + 1.0, z - 0.9], [WS[0] - 0.7, WS[1]])
-    path([TOWNS[0].x + 1.7, TOWNS[0].z - 0.8], [WH[0] - 0.7, WH[1]])
-    for (const [p, s] of [
-      [WS, 1],
-      [WH, 1],
+    // the landing stages, level with the steamer's deck and clear of it as it goes by
+    for (const [p, end] of [
+      [WS, QUAYS.spaceport],
+      [WH, QUAYS.hearthbake],
     ]) {
-      k.box(p[0] + s * 0.05, 0.05, p[1], 1.5, 0.12, 0.8, P(C.woodL, C.woodI))
-      for (let i = -3; i < 4; i++)
-        k.seg(
-          [p[0] + s * 0.05 + i * 0.2, 0.175, p[1] - 0.4],
-          [p[0] + s * 0.05 + i * 0.2, 0.175, p[1] + 0.4],
-          C.woodI,
-          0.45,
-        )
-      for (const dz of [-0.36, 0.36])
-        k.box(p[0] + s * 0.7, 0, p[1] + dz, 0.1, 0.42, 0.1, P(C.wood, C.woodI, { edge: 0 }))
-      k.solid(
-        [
-          [p[0] - s * 0.7, 0.17, p[1] + 0.36],
-          [p[0] - s * 0.7, 0.17, p[1] - 0.36],
-          [p[0] - s * 1.6, 0.06, p[1] - 0.36],
-          [p[0] - s * 1.6, 0.06, p[1] + 0.36],
-        ],
-        [s > 0 ? [0, 1, 2, 3] : [0, 3, 2, 1]],
-        { c: C.path, flat: 1 },
-      )
-      for (const e of [-1, 1])
-        k.seg(
-          [p[0] - s * 0.7, 0.175, p[1] + e * 0.36],
-          [p[0] - s * 1.6, 0.065, p[1] + e * 0.36],
-          C.pathL,
-          0.9,
-        )
+      const x0 = p[0] - 0.7,
+        x1 = Math.min(...end.map((e) => e[0])),
+        top = PIER + 0.054,
+        n = Math.round((x1 - x0) / 0.19)
+      k.plate([[x0, p[1] + DEEP], [x0, p[1] - DEEP], ...end], top - 0.1, top, P(C.woodL, C.woodI))
+      for (let i = 1; i < n; i++) {
+        const x = lerp(x0, x1, i / n)
+        k.seg([x, top + 0.005, p[1] - DEEP], [x, top + 0.005, p[1] + DEEP], C.woodI, 0.45)
+      }
+      for (const u of [0.12, 0.88])
+        for (const dz of [-0.3, 0.3])
+          k.box(lerp(x0, x1, u), 0, p[1] + dz, 0.1, top - 0.1, 0.1, P(C.wood, C.woodI, { edge: 0 }))
     }
   })
   /* the steamer, the ship and AST-3R */
@@ -935,15 +928,7 @@ export function makeRiverValley(
   scene.add(boat)
   {
     const k = new Kit(),
-      hull = [
-        [-0.42, -1.0],
-        [-0.46, 0.55],
-        [-0.3, 1.05],
-        [0, 1.3],
-        [0.3, 1.05],
-        [0.46, 0.55],
-        [0.42, -1.0],
-      ]
+      { hull, guard: g, deck } = BOAT
     k.plate(hull, -0.1, 0.2, P(C.red, C.redI, { sc: C.red }))
     k.plate(
       hull.map((p) => [p[0] * 0.93, p[1] * 0.95]),
@@ -951,6 +936,8 @@ export function makeRiverValley(
       0.24,
       P('#fbdcae', C.woodI),
     )
+    // the guards, one a side: a level way aboard, as wide as the paddle wheels stand out
+    k.box(0, deck - 0.07, (g.v0 + g.v1) / 2, g.u * 2, 0.082, g.v1 - g.v0, P('#fbdcae', C.woodI))
     k.box(0, 0.24, -0.5, 0.6, 0.38, 0.62, P(C.white, '#6e7488'))
     k.box(0, 0.62, -0.5, 0.74, 0.07, 0.78, P(C.teal, C.tealI))
     k.cyl(0, 0.69, -0.55, 0.11, 0.1, 0.5, 10, P(C.yellow, C.yellowI))
@@ -979,7 +966,6 @@ export function makeRiverValley(
   ship.scale.setScalar(0.5)
   scene.add(ship)
   const hero = makeAster(R)
-  hero.scale.setScalar(0.72)
   scene.add(hero)
   const shade = (() => {
     const g = new THREE.PlaneGeometry(1, 1)
@@ -1007,25 +993,24 @@ export function makeRiverValley(
     heroShade = shade(0.72)
   const S = {
     ship: 0,
-    boat: 6.6,
+    boat: BERTHS.spaceport,
+    sway: 1,
     on: 'pad',
     hx: 0,
     hz: 0,
     hy: 0.06,
     dir: 0.4,
+    big: 1,
     moved: 0,
     turn: 0,
     go: false,
   }
-  const boatAt = (z) => [rx(z), Math.atan2(rx(z - 0.3) - rx(z), -0.3)]
-  const HOME = {
-    spaceport: () => [WS[0] - 1.0, WS[1] + 0.15],
-    hearthbake: () => [WH[0] - 0.75, WH[1] + 0.05],
-  }
   function put(where) {
     S.on = 'ground'
-    ;[S.hx, S.hz] = HOME[where]()
-    S.boat = where === 'hearthbake' ? 0.4 : 6.6
+    ;[S.hx, S.hz] = HOME[where]
+    S.hy = floorAt(S.hx, S.hz)
+    S.big = 1
+    S.boat = BERTHS[where]
     S.where = where
     S.dir = where === 'hearthbake' ? 0.5 : 0.6
     S.ship = 0
@@ -1046,7 +1031,7 @@ export function makeRiverValley(
   const wide = () => W > H * 1.35,
     all = () => {
       const w = wide(),
-        p = w ? clamp(H / 19.8, 18, 70) : clamp(Math.min(W / 13.2, H / 19.4), 26, 60)
+        p = w ? clamp(H / 19.8, 18, 70) : clamp(Math.min(W / 15.8, H / 19.4), 24, 60)
       return { x: 0, z: w ? 1.2 : 0.2, ppu: Math.max(p, W / 64), oy: w ? 0 : -H * 0.012, ox: 0 }
     }
   const nearShot = (n) => {
@@ -1088,26 +1073,34 @@ export function makeRiverValley(
     new Promise((ok) => {
       jobs.add({ t: 0, ms: calm ? Math.min(ms, 30) : ms, f, ok })
     })
+  /** Rolls along a line of points in one go, on the road all the way, or in a straight slope to a point that says its height. */
   async function roll(pts, speed = 2.6) {
-    for (const [x, z, y] of pts) {
-      const x0 = S.hx,
-        z0 = S.hz,
-        y0 = S.hy,
-        d = Math.hypot(x - x0, z - z0)
-      if (d < 0.02) continue
-      const a = Math.atan2(x - x0, z - z0)
-      S.go = true
-      await run((d / speed) * 1000, (k) => {
-        S.hx = lerp(x0, x, k)
-        S.hz = lerp(z0, z, k)
-        S.hy = lerp(y0, y ?? 0.07, k)
-        S.want = a
-      })
-    }
+    const line = [[S.hx, S.hz, S.hy], ...pts],
+      far = [0]
+    for (let i = 1; i < line.length; i++)
+      far.push(far[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]))
+    const all = far[far.length - 1]
+    if (all < 0.02) return
+    S.go = true
+    await run((all / speed) * 1000, (k) => {
+      let i = 1
+      while (i < far.length - 1 && far[i] < all * k) i++
+      const [a, b] = [line[i - 1], line[i]],
+        f = clamp((all * k - far[i - 1]) / Math.max(1e-6, far[i] - far[i - 1]), 0, 1)
+      S.hx = lerp(a[0], b[0], f)
+      S.hz = lerp(a[1], b[1], f)
+      S.hy = b[2] == null ? floorAt(S.hx, S.hz) : lerp(a[2] ?? floorAt(a[0], a[1]), b[2], f)
+      S.want = Math.atan2(b[0] - a[0], b[1] - a[1])
+    })
     S.go = false
   }
+  // AST-3R in the ship is as small as the ship is, and grows to the map's own size on the ramp
+  const grow = (a, b) =>
+    void run(620, (k) => {
+      S.big = lerp(a, b, k)
+    })
   const shipDoor = () => [PORT.x + Math.sin(0.75) * 0.8, PORT.z + Math.cos(0.75) * 0.8, 0.34],
-    shipFoot = () => [PORT.x + Math.sin(0.75) * 2.45, PORT.z + Math.cos(0.75) * 2.45, 0.07]
+    shipFoot = () => [...FOOT, 0.06]
   async function land() {
     busyNow = true
     rush = 1
@@ -1132,10 +1125,11 @@ export function makeRiverValley(
     S.on = 'ground'
     ;[S.hx, S.hz, S.hy] = shipDoor()
     S.dir = S.want = 0.75
+    grow(0, 1)
     await roll([shipFoot()], 2.6)
     follow = null
     glide(900)
-    await roll([HOME.spaceport()], 2.8)
+    await roll([...WALK, HOME.spaceport], 2.8)
     S.want = 0.5
     hero.setMood('curious')
     await run(350, () => {})
@@ -1156,35 +1150,19 @@ export function makeRiverValley(
       ox: 0,
     })
     glide(700)
-    await roll(
-      [
-        [WS[0] - 0.7, WS[1], 0.17],
-        [WS[0] + 0.55, WS[1], 0.19],
-      ],
-      2.4,
-    )
-    {
-      const [x] = boatAt(S.boat)
-      await roll([[x, S.boat + 0.0, 0.24]], 2.4)
-    }
+    await roll([aboard(S.boat, 0, BOAT.seat)], 2.4)
     S.on = 'boat'
     hero.setMood('calm')
     await run(2500, (k) => {
       const e = ease(k)
-      S.boat = lerp(6.6, 0.4, e)
+      S.dock = k > 0.55
+      S.boat = lerp(BERTHS.spaceport, BERTHS.hearthbake, e)
       S.paddle = Math.sin(k * PI)
     })
     S.on = 'ground'
     hero.setMood('glad')
-    S.hy = 0.24
     S.where = 'hearthbake'
-    await roll(
-      [
-        [WH[0] + 0.4, WH[1], 0.19],
-        [WH[0] - 0.75, WH[1], 0.07],
-      ],
-      2.6,
-    )
+    await roll([HOME.hearthbake], 2.6)
     busyNow = false
     follow = null
   }
@@ -1203,7 +1181,9 @@ export function makeRiverValley(
       })
       glide(600)
       ship.want(0, 1, 1)
-      await roll([[shipFoot()[0], shipFoot()[1]], shipDoor()], 3.4)
+      await roll([...[...WALK].reverse(), FOOT], 3.4)
+      grow(1, 0)
+      await roll([shipDoor()], 3.4)
     } else {
       follow = () => ({
         x: PORT.x + 1.2,
@@ -1334,8 +1314,10 @@ export function makeRiverValley(
     } else look(g)
     for (const f of moving) f(t, dt)
     const [bx, ba] = boatAt(S.boat),
-      bob = calm ? 0 : Math.sin(t * 1.8) * 0.02
-    boat.position.set(bx, 0.06 + bob, S.boat)
+      // it lies still while AST-3R gets on or off
+      bob = calm ? 0 : Math.sin(t * 1.8) * 0.02 * S.sway
+    S.sway = lerp(S.sway, busyNow && (S.on === 'ground' || S.dock) ? 0 : 1, 1 - Math.exp(-dt * 4))
+    boat.position.set(bx, BOAT.y + bob, S.boat)
     boat.rotation.y = ba
     S.paddleA = (S.paddleA || 0) - dt * rush * (S.paddle || 0) * 7
     for (const w of wheels) w.rotation.x = S.paddleA
@@ -1361,9 +1343,8 @@ export function makeRiverValley(
     shipShade.scale.setScalar(1.9 * (1 - 0.45 * Math.min(1, y * 2)))
     ship.step(t, dt, {})
     if (S.on === 'boat') {
-      S.hx = bx + Math.sin(ba) * 0.42
-      S.hz = S.boat + Math.cos(ba) * 0.42
-      S.hy = 0.31 + bob
+      ;[S.hx, S.hz] = aboard(S.boat, 0, BOAT.seat)
+      S.hy = floorAt(WS[0], WS[1]) + bob
       S.want = ba
     }
     const d0 = S.dir
@@ -1375,6 +1356,7 @@ export function makeRiverValley(
     S.px = S.hx
     S.pz = S.hz
     hero.position.set(S.hx, S.hy, S.hz)
+    hero.scale.setScalar(lerp(ship.crew * 0.5, 0.72, S.big))
     hero.rotation.y = S.dir
     hero.pose(t, dt, {
       moving: S.go,
