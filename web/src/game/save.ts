@@ -1,6 +1,8 @@
 // The saved game (specs/game-flow.md §4): one on the device, under `mg-game` (specs/platform/web/README.md "Hosting and
 // origin"). Each stall's state is text of its own, which only that stall reads.
 
+import { FIRST_TOWN, isBuiltTown, type TownId } from '../places/town.ts'
+
 export const SAVE_KEY = 'mg-game'
 export const BACKUP_KEY = 'mg-game-backup'
 /** Build v1 of the Bakery kept its state here, before there was a game round it (GF-13). Read once, never written. */
@@ -8,7 +10,7 @@ export const V1_BAKERY_KEY = 'mg-stall-w04-bakery'
 
 const VERSION = 1
 
-/** Where AST-3R stands and faces in the town. */
+/** Where AST-3R stands and faces in a town. */
 export interface Stand {
   readonly x: number
   readonly z: number
@@ -16,31 +18,37 @@ export interface Stand {
 }
 export type Where =
   | { readonly place: 'stars' }
-  | { readonly place: 'valley'; readonly spot: 'spaceport' | 'hearthbake' }
-  | { readonly place: 'town'; readonly stall: string | null }
+  | { readonly place: 'valley'; readonly spot: 'spaceport' | TownId }
+  | { readonly place: 'town'; readonly town: TownId; readonly stall: string | null }
 
 export interface Save {
   readonly where: Where
-  /** Null is the square, where a new game starts (GF-04). */
-  readonly stand: Stand | null
+  /** Where AST-3R last stood in each town. A town that isn't here hasn't been visited: its square is where to start (GF-04). */
+  readonly stands: Readonly<Partial<Record<TownId, Stand>>>
   /** Each stall's own state, by stall id. */
   readonly stalls: Readonly<Record<string, string>>
   /** Stall state no stall could read, kept beside the new one (BK-91). */
   readonly aside: Readonly<Record<string, string>>
 }
 
-/** GF-04: a new game is in Hearthbake's square. */
-export function newSave(stalls: Save['stalls'] = {}): Save {
-  return { where: { place: 'town', stall: null }, stand: null, stalls, aside: {} }
+/** GF-04: a new game is in Octus Valley's square. One the harness makes is in the played stall's town (H-24). */
+export function newSave(stalls: Save['stalls'] = {}, town: TownId = FIRST_TOWN): Save {
+  return { where: { place: 'town', town, stall: null }, stands: {}, stalls, aside: {} }
 }
 
 /** GF-06: Explore starts at the star chart, as a new player. */
 export function exploreSave(): Save {
-  return { where: { place: 'stars' }, stand: null, stalls: {}, aside: {} }
+  return { where: { place: 'stars' }, stands: {}, stalls: {}, aside: {} }
 }
 
-export function writeSave(save: Save): string {
-  return JSON.stringify({ v: VERSION, ...save })
+/**
+ * There was one town when version 1 began, so its place in the text stays as it was: `stand` is where AST-3R stands in it, and
+ * a `where` without a town is there. The other towns are beside that, where a build from before them doesn't look: it finds
+ * every stall's state, and the player in Octus Valley.
+ */
+export function writeSave({ stands, ...save }: Save): string {
+  const { [FIRST_TOWN]: stand = null, ...others } = stands
+  return JSON.stringify({ v: VERSION, ...save, stand, stands: others })
 }
 
 type Obj = Record<string, unknown>
@@ -65,25 +73,36 @@ function where(x: unknown): Where {
       return { place: 'stars' }
     case 'valley': {
       const spot = o['spot']
-      if (spot !== 'spaceport' && spot !== 'hearthbake') throw new Error('no such spot')
+      if (spot !== 'spaceport' && !isBuiltTown(spot)) throw new Error('no such spot')
       return { place: 'valley', spot }
     }
     case 'town': {
-      const stall = o['stall']
+      const { stall, town = FIRST_TOWN } = o
+      if (typeof town !== 'string') throw new Error('no such town')
       if (stall !== null && typeof stall !== 'string') throw new Error('no such stall')
-      return { place: 'town', stall }
+      // a town of a later build, which this one hasn't got
+      if (!isBuiltTown(town)) return { place: 'town', town: FIRST_TOWN, stall: null }
+      return { place: 'town', town, stall }
     }
     default:
       throw new Error('no such place')
   }
 }
 
-function stand(x: unknown): Stand | null {
-  if (x === null) return null
+function stand(x: unknown): Stand {
   const { x: a, z, dir } = obj(x)
   if (![a, z, dir].every((n) => typeof n === 'number' && Number.isFinite(n)))
     throw new Error('not a place to stand')
   return { x: a as number, z: z as number, dir: dir as number }
+}
+
+/** The first town's own field, and the others' (writeSave). */
+function stands(first: unknown, others: unknown): Save['stands'] {
+  const out: Partial<Record<TownId, Stand>> = {}
+  if (first !== null) out[FIRST_TOWN] = stand(first)
+  for (const [town, at] of Object.entries(obj(others ?? {})))
+    if (isBuiltTown(town)) out[town] = stand(at)
+  return out
 }
 
 /** Null where the text is not a saved game this build can read. */
@@ -93,7 +112,7 @@ export function readSave(text: string): Save | null {
     if (o['v'] !== VERSION) return null
     return {
       where: where(o['where']),
-      stand: stand(o['stand']),
+      stands: stands(o['stand'], o['stands']),
       stalls: texts(o['stalls']),
       aside: texts(o['aside']),
     }
@@ -191,6 +210,7 @@ export function createSession(kind: Session['kind'], from: Save, store: SaveStor
  * H-24, H-25: the harness plays a stall on the saved game's own state, and makes a saved game in the stall's town where
  * there is none. It never moves the place the saved game says the player is.
  */
-export function harnessSession(store: SaveStore): Session {
-  return createSession('game', store.load() ?? newSave(), store)
+export function harnessSession(store: SaveStore, town?: string): Session {
+  const at = isBuiltTown(town) ? town : FIRST_TOWN
+  return createSession('game', store.load() ?? newSave({}, at), store)
 }

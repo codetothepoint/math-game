@@ -15,8 +15,8 @@ import {
 } from '../../src/game/save.ts'
 
 const SAVE: Save = {
-  where: { place: 'town', stall: 'bakery' },
-  stand: { x: 1.5, z: -2, dir: 0.25 },
+  where: { place: 'town', town: 'hearthbake', stall: 'bakery' },
+  stands: { hearthbake: { x: 1.5, z: -2, dir: 0.25 }, 'port-ledger': { x: 6, z: 3, dir: -1.5 } },
   stalls: { bakery: 'its own words' },
   aside: {},
 }
@@ -32,20 +32,82 @@ describe('the saved game', () => {
       { place: 'stars' },
       { place: 'valley', spot: 'spaceport' },
       { place: 'valley', spot: 'hearthbake' },
-      { place: 'town', stall: null },
-      { place: 'town', stall: 'bakery' },
+      { place: 'valley', spot: 'port-ledger' },
+      { place: 'town', town: 'hearthbake', stall: null },
+      { place: 'town', town: 'hearthbake', stall: 'bakery' },
+      { place: 'town', town: 'port-ledger', stall: 'warehouse-floor' },
     ]
     for (const where of places) {
       const save = { ...SAVE, where }
       expect(readSave(writeSave(save))).toEqual(save)
     }
     expect(JSON.parse(writeSave(SAVE))).toMatchObject({ v: 1 })
+    for (const stands of [{}, { 'port-ledger': { x: 1, z: 2, dir: 3 } }])
+      expect(readSave(writeSave({ ...SAVE, stands }))).toEqual({ ...SAVE, stands })
+  })
+
+  it('GF-09: a game saved when there was one town is in Octus Valley, with nothing lost', () => {
+    const old = (where: object, stand: object | null) =>
+      readSave(JSON.stringify({ v: 1, where, stand, stalls: { bakery: 'x' }, aside: { b: 'y' } }))
+    const rest = { stalls: { bakery: 'x' }, aside: { b: 'y' } }
+    const at = { x: 1.5, z: -2, dir: 0.25 }
+    expect(old({ place: 'town', stall: 'bakery' }, at)).toEqual({
+      where: { place: 'town', town: 'hearthbake', stall: 'bakery' },
+      stands: { hearthbake: at },
+      ...rest,
+    })
+    expect(old({ place: 'town', stall: null }, null)).toEqual({
+      where: { place: 'town', town: 'hearthbake', stall: null },
+      stands: {},
+      ...rest,
+    })
+    for (const where of [
+      { place: 'stars' },
+      { place: 'valley', spot: 'spaceport' },
+      { place: 'valley', spot: 'hearthbake' },
+    ])
+      expect(old(where, at)).toEqual({ where, stands: { hearthbake: at }, ...rest })
+  })
+
+  it('GF-09: a build from when there was one town finds all it knows where it looks for it', () => {
+    const text = writeSave({
+      ...SAVE,
+      where: { place: 'town', town: 'port-ledger', stall: 'warehouse-floor' },
+    })
+    expect(JSON.parse(text)).toMatchObject({
+      v: 1,
+      where: { place: 'town', stall: 'warehouse-floor' },
+      stand: SAVE.stands.hearthbake,
+      stalls: SAVE.stalls,
+      aside: SAVE.aside,
+    })
+    const newer = writeSave({ ...SAVE, stands: { 'port-ledger': { x: 1, z: 2, dir: 3 } } })
+    expect((JSON.parse(newer) as { stand: unknown }).stand).toBeNull()
+  })
+
+  it('GF-09: a town of a later build is Octus Valley’s square, and every stall’s state is kept', () => {
+    const later = {
+      v: 1,
+      where: { place: 'town', town: 'cogsworth', stall: 'feed-barn' },
+      stand: null,
+      stands: { cogsworth: { x: 1, z: 2, dir: 3 }, 'port-ledger': { x: 6, z: 3, dir: -1.5 } },
+      stalls: { bakery: 'x', 'feed-barn': 'z' },
+      aside: {},
+    }
+    expect(readSave(JSON.stringify(later))).toEqual({
+      where: { place: 'town', town: 'hearthbake', stall: null },
+      stands: { 'port-ledger': { x: 6, z: 3, dir: -1.5 } },
+      stalls: later.stalls,
+      aside: {},
+    })
   })
 
   it.each([
     ['not json', '{'],
     ['another version', JSON.stringify({ ...SAVE, v: 99 })],
     ['no version', JSON.stringify(SAVE)],
+    ['a town with no name', writeSave(SAVE).replace('"town":"hearthbake"', '"town":3')],
+    ['nowhere to stand in a town', writeSave(SAVE).replace('"x":6', '"x":null')],
     ['a place there is not', JSON.stringify({ ...SAVE, v: 1, where: { place: 'moon' } })],
     ['nowhere to stand', JSON.stringify({ ...SAVE, v: 1, stand: { x: null, z: 0, dir: 0 } })],
     ['a stall state that is not text', JSON.stringify({ ...SAVE, v: 1, stalls: { bakery: 3 } })],
@@ -125,7 +187,10 @@ describe('sessions', () => {
     expect(bakery.read()).toBeNull()
     bakery.write('looking round')
     bakery.setAside('nothing')
-    session.update({ where: { place: 'town', stall: 'bakery' }, stand: { x: 9, z: 9, dir: 9 } })
+    session.update({
+      where: { place: 'town', town: 'port-ledger', stall: 'warehouse-floor' },
+      stands: { 'port-ledger': { x: 9, z: 9, dir: 9 } },
+    })
     expect(session.stall('bakery').read()).toBe('looking round')
     expect(at(SAVE_KEY)).toBe(before)
     expect(localStorage).toHaveLength(1)
@@ -142,5 +207,18 @@ describe('sessions', () => {
     const store = createSaveStore(localStorage)
     harnessSession(store).stall('bakery').write('first')
     expect(store.load()).toEqual(newSave({ bakery: 'first' }))
+  })
+
+  it('H-24: it makes it in the stall’s own town, and moves nobody who has a saved game', () => {
+    const store = createSaveStore(localStorage)
+    harnessSession(store, 'port-ledger').stall('warehouse-floor').write('first')
+    expect(store.load()?.where).toEqual({ place: 'town', town: 'port-ledger', stall: null })
+    expect(store.load()?.stands).toEqual({})
+    harnessSession(store, 'hearthbake').stall('bakery').write('second')
+    expect(store.load()?.where).toEqual({ place: 'town', town: 'port-ledger', stall: null })
+    // a stall whose town can't be gone into yet
+    localStorage.clear()
+    harnessSession(store, 'cogsworth').stall('feed-barn').write('third')
+    expect(store.load()?.where).toEqual({ place: 'town', town: 'hearthbake', stall: null })
   })
 })

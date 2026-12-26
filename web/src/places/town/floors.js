@@ -1,4 +1,4 @@
-import { gap, height } from './town.js'
+import { gap } from './parts.js'
 // Where feet and wheels can go in the town: three maps of its ground, a quarter of a step to a cell (TS-43 to TS-46).
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -9,9 +9,10 @@ export const SIZE = {
   push: { r: 0.84, room: 0.9 },
 }
 
-/** b, w and p: where someone on foot, on wheels, or pushing something can't be. */
+/** b, w and p: where someone on foot, on wheels, or pushing something can't be. A town's grid says how far they go. */
 export function makeFloors(town) {
-  const G = { x0: -32.5, z0: -27.5, s: 0.25, nx: 330, nz: 256, b: null, w: null, p: null }
+  const { height } = town,
+    G = { ...town.grid, s: 0.25, b: null, w: null, p: null }
   G.b = new Uint8Array(G.nx * G.nz)
   function cell(x, z) {
     return (
@@ -32,7 +33,7 @@ export function makeFloors(town) {
   {
     const joined = (b) => {
       const seen = new Uint8Array(b.length),
-        st = [cell(2.7, 3.4)]
+        st = [cell(...town.start)]
       seen[st[0]] = 1
       while (st.length) {
         const c = st.pop(),
@@ -70,7 +71,7 @@ export function makeFloors(town) {
         cellsNear(o, room, (k) => {
           b[k] = 1
         })
-      for (const id of ['pizza', 'fabric', 'coins', 'tags', 'bulk']) {
+      for (const id of town.standing) {
         const [x, z] = town.keepers[id]
         cellsNear({ x, z, r: 0.5 }, room, (k) => {
           b[k] = 1

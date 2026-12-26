@@ -169,7 +169,7 @@ The owner, Dec 25, on the pictures of the town and its two stalls: "Go ahead and
 
 **Scope**, in two branches, each with its own review, because neither needs the other:
 - [x] The rough playable Warehouse Floor (`w04-warehouse-floor.md` §10), from the harness first
-- [ ] The town: the ride to it from World 4's map, Napier's Landing, the floor and the rods, both stalls' buildings, its people, the ramp, and Warehouse Floor behind its door. Loading Dock's keeper greets and says "Not built yet" (GF-07). What the two towns share (walking, the camera, doors, people, the parts buildings are made of) is one piece of code, not two
+- [x] The town: the ride to it from World 4's map, Napier's Landing, the floor and the rods, both stalls' buildings, its people, the ramp, and Warehouse Floor behind its door. Loading Dock's keeper greets and says "Not built yet" (GF-07). What the two towns share (walking, the camera, doors, people, the parts buildings are made of) is one piece of code, not two
 
 **Gate:** CI green, with a browser test of the trip to Port Myriad, into Warehouse Floor, a round, and back out, and of Resume in it. Octus Valley plays as before. Then the owner plays both on his phone, the town moving as smoothly as Octus Valley. Review gate as for every milestone.
 

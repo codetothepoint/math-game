@@ -1,12 +1,19 @@
 // The game round its places (specs/game-flow.md): what opens what, the way back out, New, Resume and Explore, and the moves
 // between. One place is alive at a time (GF-27): the star chart (which also draws the start menu), World 4's map, or
-// Hearthbake with a stall open inside it.
+// one of its towns with a stall open inside it.
 import { APP } from '../app.ts'
 import { findStall, findTown, findWorld, type WorldsData } from '../data/worlds.ts'
 import { makeScope } from '../drawing/scope.js'
-import type { Hearthbake } from '../places/hearthbake/hearthbake.js'
 import type { MapTown, RiverValley, Spot } from '../places/river-valley/river-valley.js'
 import type { ChartWorld, StarChart } from '../places/star-chart/star-chart.js'
+import {
+  BUILT_TOWNS,
+  FIRST_TOWN,
+  isBuiltTown,
+  type MakeTown,
+  type TownId,
+  type TownPlace,
+} from '../places/town.ts'
 import type { Effect } from '../sound/clips.ts'
 import type { Sound } from '../sound/player.ts'
 import { builtStall, isBuilt, type BuiltStall } from '../stalls/registry.ts'
@@ -29,12 +36,23 @@ import {
 import { createTownStore, type TownStore } from './town-store.ts'
 import { createTrail } from './trail.ts'
 
-/** The one world and town built so far. */
+/** The one world built so far. */
 const WORLD = 4
-const TOWN = 'hearthbake'
-/** Off the boat, and the square it leads to (TS-26). */
-const QUAY: Stand = { x: 19.6, z: 19.2, dir: -2.2 }
-const SQUARE: Stand = { x: 2.7, z: 3.4, dir: 2.6 }
+/** Each town: how it is loaded, where AST-3R gets off the boat, and the square that leads to (TS-26). */
+const TOWNS: Readonly<
+  Record<TownId, { load: () => Promise<MakeTown>; quay: Stand; square: Stand }>
+> = {
+  hearthbake: {
+    load: async () => (await import('../places/hearthbake/hearthbake.js')).makeHearthbake,
+    quay: { x: 19.6, z: 19.2, dir: -2.2 },
+    square: { x: 2.7, z: 3.4, dir: 2.6 },
+  },
+  'port-ledger': {
+    load: async () => (await import('../places/port-ledger/port-ledger.js')).makePortLedger,
+    quay: { x: -1.6, z: 0.8, dir: Math.PI / 2 },
+    square: { x: 5.7, z: 2.6, dir: -Math.PI / 2 },
+  },
+}
 const BROWN = '#3a2118'
 
 export interface GameEnv {
@@ -103,7 +121,6 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   const LOAD = {
     sky: () => import('../places/star-chart/star-chart.js'),
     valley: () => import('../places/river-valley/river-valley.js'),
-    town: () => import('../places/hearthbake/hearthbake.js'),
   }
   const soon = (...parts: (() => Promise<unknown>)[]): void => {
     scope.setTimeout(() => {
@@ -112,6 +129,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
       })().catch(() => undefined) // asked for again when it is needed
     }, 400)
   }
+  const townParts = BUILT_TOWNS.map((id) => TOWNS[id].load)
   const stallParts = registry.map((b) => () => b.load())
   const gameParts = env.games.flatMap(({ load }) => (load ? [load] : []))
 
@@ -121,7 +139,8 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   let heading = 0 // how deep the move under way goes, from before it gets there
   let sky: StarChart | null = null
   let valley: RiverValley | null = null
-  let town: Hearthbake | null = null
+  let town: TownPlace | null = null
+  let here: TownId = FIRST_TOWN // which town that is, or was last
   let session: Session | null = null
   let towns = env.towns
 
@@ -153,14 +172,17 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     // The trip is not where the player is yet, so nothing on the way is written down.
     if (!session || trip || !town || at !== 'town') return
     const { stall, x, z, dir } = town.where()
-    session.update({ where: { place: 'town', stall }, stand: { x, z, dir } })
+    session.update({
+      where: { place: 'town', town: here, stall },
+      stands: { ...session.save.stands, [here]: { x, z, dir } },
+    })
   }
   const arrive = (where: Save['where']): void => {
     if (!trip) playing().update({ where })
   }
-  const townName = (): string => {
+  const townName = (id: TownId): string => {
     const world = findWorld(data, WORLD)
-    return (world && findTown(world, TOWN)?.name) ?? TOWN
+    return (world && findTown(world, id)?.name) ?? id
   }
   function nameOf({ where }: Save): string {
     const world = findWorld(data, WORLD)
@@ -170,9 +192,9 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
       case 'valley':
         return world?.name ?? `World ${String(WORLD)}`
       case 'town': {
-        const name = townName()
+        const name = townName(where.town)
         const stall = where.stall === null ? undefined : world && findStall(world, where.stall)
-        return stall ? `${name}, in the ${stall.stall.name}` : name
+        return stall ? `${name}, ${stall.stall.name}` : name
       }
     }
   }
@@ -452,39 +474,40 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     if (!valley) throw new Error('the map is gone')
     at = 'valley'
     if (!out) arrive({ place: 'valley', spot })
-    soon(LOAD.town, ...stallParts)
+    soon(...townParts, ...stallParts)
     return valley
   }
-  async function openTown(stand: Stand, stall: string | null): Promise<Hearthbake> {
-    const { makeHearthbake } = await LOAD.town()
+  async function openTown(id: TownId, stand: Stand, stall: string | null): Promise<TownPlace> {
+    const makeTown = await TOWNS[id].load()
     if (stall !== null) await builtStall(registry, WORLD, stall)?.load()
     const box = room('#a5d48c')
     stallBar = null
+    here = id
     await new Promise<void>((ready) => {
-      town = makeHearthbake(box, {
+      town = makeTown(box, {
         calm,
-        name: townName(),
+        name: townName(id),
         at: [stand.x, stand.z, stand.dir],
-        newcomer: !playing().save.stand,
+        newcomer: !playing().save.stands[id],
         stall,
-        isBuilt: (id) => isBuilt(registry, WORLD, id),
-        nameOf: (id) => {
+        isBuilt: (stall) => isBuilt(registry, WORLD, stall),
+        nameOf: (stall) => {
           const world = findWorld(data, WORLD)
-          return (world && findStall(world, id)?.stall.name) ?? id
+          return (world && findStall(world, stall)?.stall.name) ?? stall
         },
         openStall,
         games: {
-          list: gamesOf(env.games, data, WORLD, TOWN),
-          state: (id) => towns.game(TOWN, id).read(),
-          keep: (id, text) => {
-            towns.game(TOWN, id).write(text)
+          list: gamesOf(env.games, data, WORLD, id),
+          state: (game) => towns.game(id, game).read(),
+          keep: (game, text) => {
+            towns.game(id, game).write(text)
           },
-          setAside: (id, text) => {
-            towns.game(TOWN, id).setAside(text)
+          setAside: (game, text) => {
+            towns.game(id, game).setAside(text)
           },
           play,
         },
-        openGame,
+        openGame: (game, box) => openGame(id, game, box),
         onRoom: () => {
           // The town is still in the middle of its own door just now.
           scope.setTimeout(() => {
@@ -550,18 +573,18 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     })
   }
 
-  async function openGame(id: string, box: HTMLElement): Promise<StallGame> {
-    const load = builtGame(env.games, WORLD, TOWN, id)?.load
+  async function openGame(inTown: TownId, id: string, box: HTMLElement): Promise<StallGame> {
+    const load = builtGame(env.games, WORLD, inTown, id)?.load
     if (!load) throw new Error(`${id} is not built`)
     const part = await load()
     if (signal.aborted) throw new Error('the game has closed')
     failures = 0
     play('lift')
-    const line = untilBegun({ calm, ...towns.game(TOWN, id), play }, () => {
+    const line = untilBegun({ calm, ...towns.game(inTown, id), play }, () => {
       sayOpening(null)
     })
     const game = part.open(box, line.host)
-    const opening = gamesOf(env.games, data, WORLD, TOWN).find((g) => g.id === id)?.opening
+    const opening = gamesOf(env.games, data, WORLD, inTown).find((g) => g.id === id)?.opening
     if (line.opened() && opening && town?.where().game === id) sayOpening({ id, opening })
     return game
   }
@@ -591,16 +614,21 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
       showCard(null)
       return
     }
+    const { id } = to
+    const go = isBuiltTown(id)
+      ? () => {
+          toTown(id)
+        }
+      : null
     if (again) {
-      toTown()
+      go?.()
       return
     }
-    const go = to.id === TOWN ? toTown : null
     play(go ? 'lift' : 'hover')
     showCard({
       name: to.name,
       line: to.line,
-      action: valley?.where === TOWN ? 'Go in' : 'Ride there',
+      action: valley?.where === id ? 'Go in' : 'Ride there',
       go,
     })
   }
@@ -617,22 +645,22 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     await uncover(middle(), 380)
     await down
   }
-  async function ride(): Promise<void> {
+  /** rode: it came by boat. It still did where this is a second try, after the town's part didn't load. */
+  async function ride(to: TownId, rode: boolean): Promise<void> {
     showCard(null)
     if (!valley) throw new Error('there is no map to ride on')
-    const rode = valley.where !== TOWN
-    if (rode) {
+    if (valley.where !== to) {
       hurrying(() => {
         valley?.skip()
       })
-      await valley.ride()
+      await valley.ride(to)
       hurrying(null)
     }
-    const { stand } = playing().save
+    const stand = playing().save.stands[to]
     await cover(middle(0.45))
     // Off the boat at the quay and on to the square, or where AST-3R last stood.
-    if (rode || !stand) (await openTown(QUAY, null)).arrive()
-    else await openTown(stand, null)
+    if (rode || !stand) (await openTown(to, TOWNS[to].quay, null)).arrive()
+    else await openTown(to, stand, null)
     await uncover()
   }
   const toValley = (): void => {
@@ -641,14 +669,15 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
       return land()
     })
   }
-  const toTown = (): void => {
+  const toTown = (to: TownId): void => {
+    const rode = valley?.where !== to
     move(() => {
       head(DEPTH.town)
-      return ride()
+      return ride(to, rode)
     })
   }
   /** Straight to where a saved game is, with no trip (GF-05). */
-  async function enter({ where, stand }: Save): Promise<void> {
+  async function enter({ where, stands }: Save): Promise<void> {
     showCard(null)
     head(DEPTH[where.place] + (where.place === 'town' && where.stall !== null ? 1 : 0))
     if (where.place === 'stars' && sky && at === 'menu') {
@@ -661,7 +690,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
       await openSky('stars')
       at = 'stars'
     } else if (where.place === 'valley') await openValley(where.spot)
-    else await openTown(stand ?? SQUARE, where.stall)
+    else await openTown(where.town, stands[where.town] ?? TOWNS[where.town].square, where.stall)
     await uncover()
   }
 
@@ -703,9 +732,10 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
         return
       }
       play('back')
+      const from = here
       move(async () => {
         await cover()
-        await openValley(TOWN, true)
+        await openValley(from, true)
         await uncover(middle(0.45))
       })
     } else if (at === 'valley' && valley) {
@@ -792,7 +822,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
       if (at === 'menu') await sky?.toStars()
       at = 'stars'
       await land()
-      await ride()
+      await ride(FIRST_TOWN, true)
     })
   }
   $('new').addEventListener('click', () => {
@@ -888,7 +918,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
         }
         at = 'menu'
       } else await openMenu()
-      soon(LOAD.valley, LOAD.town, ...stallParts)
+      soon(LOAD.valley, ...townParts, ...stallParts)
     })
 
   return () => {

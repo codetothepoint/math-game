@@ -13,12 +13,14 @@ Seen from above at the fixed angle, all on one screen or a short drag. The river
 |-------|-------|---------------------|
 | Spaceport | South-west, on the west bank | |
 | Octus Valley | The middle of the west bank, upriver of the spaceport, with its landing stage on its east side, as in §2 | Fractions and decimals |
-| Port Myriad | South-east, on the east bank | Big numbers |
+| Port Myriad | South-east, on the east bank. Its stone quay runs along the river, with its landing stage on the west side (`port-ledger/port-myriad.md` §3) | Big numbers |
 | Eulerwick | The middle of the east bank | Geometry and angles |
 | Evenwheel | North-west, on the west bank | Operations and patterns |
 | Fourfair | North-east, on the east bank | Measurement |
 
-**The ride** is a paddle steamer: AST-3R rolls down the ship's ramp and up the road to a landing stage, straight aboard, and off again at the town's own landing stage. The stages are level with the steamer's deck, which reaches out to them just ahead of the paddle wheels, so nobody needs a step (TS-43). The spaceport and Octus Valley are on the same bank; the steamer goes up the river between their two stages. About eight seconds, less with a tap (GF-25).
+**A town that can be gone into** stands in full color, with a yellow pin over it and its name in dark letters: small versions of its own buildings, floor and landmarks. The others are still paper models. Port Myriad has Warehouse Floor's long tiled roof, Loading Dock's four colored saw-teeth, the harbor crane, the square floor and the cargo.
+
+**The ride** is a paddle steamer: AST-3R rolls down the ship's ramp and up the road to a landing stage, straight aboard, and off again at the town's own landing stage. The stages are level with the steamer's deck, which reaches out to them just ahead of the paddle wheels, so nobody needs a step (TS-43). There is one at the spaceport and at each town that can be gone into, and the steamer goes between any two of them, either way: the spaceport's and Octus Valley's are on the west bank, and Port Myriad's, the furthest south, is on the east. The river is too narrow to turn in, so the steamer goes down it stern first. It lies at the stage where AST-3R is. From four to eight seconds, less with a tap (GF-25).
 
 ## 2. Octus Valley
 One unit is a little over a metre. x runs east, z runs south, and (0, 0) is just north of the middle of the square. The usual view looks north-west from above, so north is up and to the right on the screen; the player can turn it all the way round (TS-52).
