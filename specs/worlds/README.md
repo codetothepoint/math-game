@@ -16,7 +16,7 @@ specs/worlds/
 world: 4                    # must match the file name; the world's name is in worlds.yaml
 towns:
   - id: port-ledger         # lowercase slug, unique in the world
-    name: Port Googol
+    name: Port Myriad
     subject: Big numbers
     blurb: One or two sentences about the place.
     stalls:
@@ -57,7 +57,7 @@ Names are shown to the player and used in the specs. Nothing else rests on them:
 | Tessera's town | Id | What is hidden in it |
 |----------------|----|----------------------|
 | Octus Valley (the owner's own) | `hearthbake` | Eight: its eight stalls are the corners of a cube |
-| Port Googol | `port-ledger` | A googol, 1 with a hundred zeros |
+| Port Myriad | `port-ledger` | A myriad, ten thousand: a hundred hundreds. Napier's Landing is the place in it where the boats tie up |
 | Evenwheel | `cogsworth` | A ring of cogs turns only if there is an even number of them |
 | Fourfair | `fairgrounds` | Four tents that need four colors |
 | Eulerwick, said "Oiler-wick" | `compass-point` | Euler, whose walk along every lane works here |

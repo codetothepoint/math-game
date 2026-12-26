@@ -1,5 +1,7 @@
 # Constitution
 
+The purpose: "a playable Universe of mathematics that really teaches and actually feels fun" (owner, Dec 25, 2026; `specs/vision.md`).
+
 Non-negotiable principles for Math Game. Every spec, plan, task, and code review is checked against these. If a feature idea conflicts with a principle, the principle wins or the principle is amended here first.
 
 ## 1. No tests. No quizzes.

@@ -162,8 +162,19 @@ ADR 0009 has the town's speed on the owner's phone checked before more is added 
 
 Not in W3: the cube's lanes and new buildings, and the other towns' shapes (`design/world-04/places.md` §3, §4), which are plans until the owner has read them.
 
+## W4 — Port Myriad, small
+The owner, Dec 25, on the pictures of the town and its two stalls: "Go ahead and build it". A player he builds for needs practice with big multiplication.
+
+**Specs, in order:** `design/world-04/port-ledger/port-myriad.md` → `design/world-04/look.md` §2.1 → `towns-and-stalls.md` §3, §5, TS-53 → `counter-wheels.md` → `stalls/w04-warehouse-floor.md` (§10 for how much of it) → `game-flow.md` → `platform/web/README.md`.
+
+**Scope**, in two branches, each with its own review, because neither needs the other:
+- [x] The rough playable Warehouse Floor (`w04-warehouse-floor.md` §10), from the harness first
+- [ ] The town: the ride to it from World 4's map, Napier's Landing, the floor and the rods, both stalls' buildings, its people, the ramp, and Warehouse Floor behind its door. Loading Dock's keeper greets and says "Not built yet" (GF-07). What the two towns share (walking, the camera, doors, people, the parts buildings are made of) is one piece of code, not two
+
+**Gate:** CI green, with a browser test of the trip to Port Myriad, into Warehouse Floor, a round, and back out, and of Resume in it. Octus Valley plays as before. Then the owner plays both on his phone, the town moving as smoothly as Octus Valley. Review gate as for every milestone.
+
 ## W5 — Octus Valley's other seven stalls
-The owner, Dec 25: "Could you build out the remaining games of the Octus Valley?" and "please make the best decisions you feel are the most reasonable. We can always adjust things after we review items tomorrow". (W4 is Port Myriad's, which is designed on its own branch.)
+The owner, Dec 25: "Could you build out the remaining games of the Octus Valley?" and "please make the best decisions you feel are the most reasonable. We can always adjust things after we review items tomorrow".
 
 **Specs, in order:** `stalls/w04-octus-shops.md` → the stall's own spec → `towns-and-stalls.md` §4 to §6 → `game-flow.md` → `design/world-04/look.md` §3 and `places.md` §2.
 
@@ -179,6 +190,8 @@ The owner, Dec 25: "Could you build out the remaining games of the Octus Valley?
 **Gate**, for each stall: CI green, with the tests `stalls/w04-octus-shops.md` §9 asks for and a browser test of a round in it. Then the owner plays it on his phone. Review gate as for every milestone.
 
 ## After these
-"Before building other towns, I want to finish more levels from this town" (owner, Dec 25). Each new stall or town is its own milestone and its design comes first.
+Each new stall or town is its own milestone, and its design comes first. The owner wants to finish Octus Valley, and also sees "a risk of doing too much in one town up front without exploring the build of another town" (Dec 25). So both go on:
+- **Port Myriad**, small: W4, then Loading Dock (`stalls/w04-loading-dock.md`).
+- **Octus Valley's other stalls**: W5.
 
 In no fixed order beside them: the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); Octus Valley's planned lanes; what opens stalls, roads and worlds (`towns-and-stalls.md` §11).
