@@ -55,8 +55,8 @@ export const at = { x: PLAZA.x, z: PLAZA.z }
 export const read = (text) => (text === '1' ? true : null)
 /** All of the floor, and a little round it. */
 export const beside = 5.2
-/** Its opening line is over the near side of the floor: the fountain has the middle. */
-export const front = 2.4
+/** Over the fountain. */
+export const high = 1.9
 
 export function make({ scene, calm, play, keep }) {
   const age = new Float32Array(STONES).fill(-1),

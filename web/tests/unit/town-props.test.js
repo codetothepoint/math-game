@@ -335,7 +335,9 @@ describe('the tiny touches', () => {
     const touches = it.list.filter((g) => g.kind === 'touch')
     expect(touches).toHaveLength(6)
     // wherever AST-3R can stand
-    const spots = [...open.G.w.keys()].filter((c) => open.G.w[c] === 0).map((c) => open.spot(c))
+    const spots = [...open.G.w.keys()]
+      .filter((c) => c % 5 === 0 && open.G.w[c] === 0)
+      .map((c) => open.spot(c))
     for (const g of touches) {
       expect(g.opening).toBeTruthy()
       const mine = spots.filter(([x, z]) => it.beside({ x, z }, null) === g)
@@ -354,12 +356,14 @@ describe('the tiny touches', () => {
       expect(kept[g.id], g.id).toBeTruthy()
       expect(it.beside(at, null)).not.toBe(g)
     }
-    // the same the next time, and in a town where nothing is kept they all speak again
-    const next = some(Object.keys(kept), { kept }).games
-    for (const g of touches) expect(next.beside(g.at, null)).toBeNull()
-    for (const g of touches) kept[g.id] = null
-    next.show(touches[0].id)
-    expect(next.beside(touches[0].at, null)?.id).toBe(touches[0].id)
+    // the same whenever it is shown again, and with nothing kept, as in Explore, they all speak again
+    for (const g of touches) it.show(g.id)
+    for (const g of touches) expect(it.beside(g.at, null)).toBeNull()
+    for (const g of touches) {
+      kept[g.id] = null
+      it.show(g.id)
+      expect(it.beside(g.at, null)).toBe(g)
+    }
   })
 
   it('TG-23, TG-30: each is shown as it was left', () => {

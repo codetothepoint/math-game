@@ -142,13 +142,10 @@
   text-wrap: balance;
   box-shadow: 0 3px 0 rgba(74, 35, 24, 0.28);
   pointer-events: none;
-  transition:
-    opacity 0.4s,
-    visibility 0.4s;
+  transition: opacity 0.4s;
 }
 #opening.gone {
   opacity: 0;
-  visibility: hidden;
 }
 #hint {
   position: fixed;

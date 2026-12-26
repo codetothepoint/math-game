@@ -244,6 +244,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       if (!hand || isWhole(now.tiles)) return
       const w = way(hand.place)
       hand.by = Math.max(0, Math.min(1, ((p.x - start.x) * w.x + (p.y - start.y) * w.y) / long()))
+      if (hand.by > 0) host.begun()
     },
     up(_, far) {
       const mine = hand

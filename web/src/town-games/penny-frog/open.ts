@@ -417,7 +417,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       if (on(p, set.purse, 95, 105, 100)) hand = { at: null }
     },
     move(p) {
-      if (hand) hand.at = p
+      if (!hand) return
+      host.begun()
+      hand.at = p
     },
     up(p, far) {
       const mine = hand

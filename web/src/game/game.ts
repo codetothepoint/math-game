@@ -264,7 +264,12 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     opening = game?.id ?? null
     const line = $('opening')
     line.classList.toggle('gone', !game)
+    // It is always there to a screen reader, which reads what is put in it; faded, there is nothing in it to find.
     if (game) line.textContent = game.opening
+    else
+      scope.setTimeout(() => {
+        if (opening === null) line.textContent = ''
+      }, 400)
   }
   function showResume(): void {
     const save = store.load()

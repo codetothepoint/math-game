@@ -384,7 +384,7 @@ async function finger(page: Page, name: string | RegExp): Promise<void> {
   await page.touchscreen.tap(...(await middle(button(page, name))))
 }
 /** The opening line that shows: a town game’s, or a tiny touch’s out in the town (TG-27). */
-const line = (page: Page): Locator => page.locator('#opening:visible')
+const line = (page: Page): Locator => page.locator('#opening:not(.gone)')
 /** What the town games keep on the device (TG-31). */
 const kept = (page: Page, game: string): Promise<string | null> =>
   page.evaluate((id) => {

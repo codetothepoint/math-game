@@ -1120,7 +1120,8 @@ describe('the opening line', () => {
         run(3)
         expect(g.line()).toBe(true)
         g.tap(398, 848) // which gets an answer, and starts nothing
-        run(1)
+        run(0.5)
+        g.game.rest() // the phone is put down
         expect(g.line()).toBe(true)
         start(g)
         run(0.1)
@@ -1129,12 +1130,46 @@ describe('the opening line', () => {
     },
   )
 
-  it('TG-27: none where it wouldn’t be true: a cloth with no pattern, a picture already mended', () => {
+  it.each([
+    ['a layer', cake, /^Left/],
+    ['the knife', pizza, /^The pizza/],
+    ['the crank', machine, 'Turn the crank'],
+    ['a penny', frog, /^Toss a penny/],
+    ['the juice', bottles, /^Bottle 3,/],
+    ['a scrap', quilt, 'Big red triangle'],
+    ['a jug', pots, /^Jug of 3/],
+    ['a friend', seesaw, /^Goat/],
+  ] as const)('TG-27: it goes with %s in hand, before it is let go', (_, part, what) => {
+    const g = open(part)
+    const { x, y } = g.key(what)
+    expect(g.line()).toBe(true)
+    g.send('down', x, y)
+    g.send('move', x + 30, y - 40)
+    g.send('move', x + 60, y - 80)
+    run(0.1)
+    expect(g.line()).toBe(false)
+  })
+
+  it('TG-27: none where it wouldn’t be true: a cloth sewn or with no pattern, a picture mended, a pizza all cut', () => {
     const g = open(quilt)
     for (let k = 0; k < cloth.PATTERNS.length; k++) g.key(/^The pattern/).node.click()
     expect(g.said()).toContain('An empty cloth')
     expect(open(quilt, { kept: g.wrote.at(-1) ?? '' }).line()).toBe(false)
     expect(open(quilt, { kept: g.wrote.at(-2) ?? '' }).line()).toBe(true)
+    const sewn = cloth.write({ ...cloth.NEW, pattern: 1, lies: cloth.PATTERNS[1]!.lies })
+    expect(open(quilt, { kept: sewn }).line()).toBe(false)
+    const cuts = (n: number) =>
+      JSON.stringify({
+        v: 1,
+        cuts: [
+          [0, 0],
+          [0.8, 0],
+          [1.6, 0],
+          [2.4, 0],
+        ].slice(0, n),
+      })
+    expect(open(pizza, { kept: cuts(3) }).line()).toBe(true)
+    expect(open(pizza, { kept: cuts(4) }).line()).toBe(false)
     const tiles = (last: string) => `{"v":1,"tiles":[0,1,2,3,4,5,${last}],"mended":1}`
     expect(open(picture, { kept: tiles('6,7,8') }).line()).toBe(false)
     expect(open(picture, { kept: tiles('8,6,7') }).line()).toBe(true)

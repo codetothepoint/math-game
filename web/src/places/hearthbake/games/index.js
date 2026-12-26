@@ -23,8 +23,8 @@ import * as thirstyPots from './thirsty-pots.js'
 //   stand   where AST-3R stops beside it (TG-11): a toy or a puzzle
 //   read    makes something of what the game keeps, or null (a tiny touch; the others read theirs themselves)
 //   still   its parts that never move, drawn in one with everyone else's (TG-16)
-//   beside  how near AST-3R has to be for its opening line (TG-27), and front, how far to this side of its middle that
-//           line is: a tiny touch, where they aren't the usual
+//   beside  how near AST-3R has to be for its opening line (TG-27), and high, how far up that line is: a tiny touch, where
+//           they aren't the usual
 //   make    its moving parts: step, and stir for the small thing it does by itself now and then (TG-10). A tiny touch also has
 //           touch, which sets it off and answers what a screen reader says, and boxes where what a tap hits moves about
 export const PROPS = {
@@ -94,7 +94,7 @@ export function setOut({
       kind,
       opening,
       at,
-      front: prop.front ?? 0,
+      high: prop.high ?? box?.h ?? 0.2,
       ...(box && { box: { ...box, y: at.y } }),
       ...(stand && {
         stand,

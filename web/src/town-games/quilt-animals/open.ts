@@ -563,7 +563,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       : ''
   }
 
-  if (!PATTERNS[now.pattern]) host.begun() // no shape to fill
+  if (done || !PATTERNS[now.pattern]) host.begun() // nothing left to fill, or no shape
   drawChalk()
   raise()
   label()

@@ -1033,19 +1033,21 @@ export function makeHearthbake(host, env) {
     // the same words again are said again: to a screen reader they are new
     if (said) heard.textContent = heard.textContent === said ? `${said}\u00a0` : said
   }
-  // A tiny touch's opening line, over it while AST-3R is beside it and nobody has set it off yet (TG-27). The town's own hint
-  // goes first: one line at a time.
+  // A tiny touch's opening line, over it while AST-3R is beside it and nobody has set it off yet (TG-27). The town's own hint and
+  // people's names go first: one thing at a time.
   let opening = null,
     lineW = 0,
     lineH = 0,
+    lineUp = 0, // how far it is lifted, to be clear of AST-3R
     lineGap = 0 // one fades before the next comes
   function sayOpening(dt) {
     const node = $('opening'),
-      quiet = !room && !busy && $('hint').classList.contains('gone'),
+      quiet = !room && !busy && !tagOf.size && $('hint').classList.contains('gone'),
       near = quiet ? games.beside(me, opening) : null,
-      g = near === opening || (!opening && lineGap <= 0) ? near : null
+      g = near === opening || (!opening && lineGap <= 0) ? near : null,
+      fresh = g !== opening
     lineGap = opening ? 0.6 : lineGap - dt
-    if (g !== opening) {
+    if (fresh) {
       opening = g
       node.classList.toggle('gone', !g)
       if (g) {
@@ -1054,16 +1056,19 @@ export function makeHearthbake(host, env) {
         lineH = node.offsetHeight
       }
     }
-    if (!g) return
-    const { at, box, front } = g,
-      a = YAW + V.yaw,
-      p = onScreen(
-        at.x + Math.sin(a) * front,
-        at.y + (box?.h ?? 0.2) + 0.25,
-        at.z + Math.cos(a) * front,
-      )
+    if (!g) {
+      // It is always there to a screen reader, which reads what is put in it; faded, there is nothing in it to find.
+      if (lineGap <= 0 && node.textContent) node.textContent = ''
+      return
+    }
+    const p = onScreen(g.at.x, g.at.y + g.high + 0.25, g.at.z),
+      foot = onScreen(me.x, me.y, me.z),
+      head = onScreen(me.x, me.y + 1.9, me.z).y - 6
     p.x = clamp(p.x, lineW / 2 + 8, V.W - lineW / 2 - 8)
-    p.y = clamp(p.y, lineH + 66, V.H - 80)
+    const hides = Math.abs(p.x - foot.x) < lineW / 2 + 24 && p.y > head && p.y - lineH < foot.y + 6,
+      up = hides ? p.y - head : 0
+    lineUp = fresh ? up : lerp(lineUp, up, 1 - Math.exp(-dt * 9))
+    p.y = clamp(p.y - lineUp, lineH + 66, V.H - 80)
     node.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`
   }
   function touchFirst() {
