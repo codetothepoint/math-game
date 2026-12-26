@@ -41,3 +41,22 @@
   display: block;
   pointer-events: none;
 }
+/* The lesson's buttons, like the stage's: drawn by the panel, and here for a keyboard and a screen reader. */
+#turns button {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+#turns button[hidden] {
+  display: none;
+}
+#turns button:focus-visible {
+  outline: 4px solid #2f6f96;
+  outline-offset: -2px;
+  border-radius: 14px;
+}

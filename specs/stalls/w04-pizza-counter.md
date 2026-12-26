@@ -13,7 +13,7 @@ It is the end of lunch at Hypatia's counter. What is left is parts of pizzas: 3/
 - PZ-01: The customers stand along the counter from the least hungry to the hungriest, left to right, with a growl over each that is bigger the hungrier they are. Between their places the counter has `<`. Twins growl the same and have `=` between them: they want exactly the same amount.
 - PZ-02: The pizzas wait below, in any order, each with its fraction. From level 2 the slices lie where people left them, not side by side, so that how much there is can't just be seen.
 - PZ-03: The player drags a pizza to a customer's place, or taps it and then the place. One dropped on a taken place swaps with what is there. Its fraction is written in that place: `3/8 < 1/2 < 3/4`.
-- PZ-04: **The cutter.** Each pizza has a cutter button. A press rolls the cutter over it and cuts every slice in two, then in three, then in four, then back to how it was (the cheese runs together again). The fraction follows: `3/4 = 6/8`, `3/4 = 9/12`. There is never more or less pizza, only more slices. It stops short of slices smaller than twenty-fourths. Cutting is never needed and never judged.
+- PZ-04: **The cutter.** Each pizza has a cutter button. A press rolls the cutter over it and cuts every slice into smaller ones: quarters into eighths, then twelfths, then twenty-fourths, then back to how they were (the cheese runs together again). The fraction follows: `3/4 = 6/8`, `3/4 = 9/12`. There is never more or less pizza, only more slices. Any two pizzas on the counter can be cut to slices of one size. Cutting is never needed and never judged.
 - PZ-05: Submit is live when every place has a pizza.
 
 ## 3. What happens
@@ -22,8 +22,8 @@ It is the end of lunch at Hypatia's counter. What is left is parts of pizzas: 3/
 | Result | What the player sees | Hypatia says |
 |--------|----------------------|--------------|
 | **Right** | The growls stop and everybody is glad | "Everybody's happy." |
-| **Not yet** | Whoever is hungrier than a neighbor and got less still growls, louder. The neighbor with too much is stuffed, and says "oof" | "Not yet. Someone's still hungry." |
-| **Not yet, twins** | The twin with less looks at the other's plate | "Not yet. Twins want the same." |
+| **Not yet** | Whoever is hungrier than a neighbor and didn't get more still growls, louder. The neighbor with too much is stuffed, and says "oof" | "Not yet. Someone's still hungry." |
+| **Not yet, twins** | The twin with less looks at the other's plate. This is what Hypatia says whenever twins got different amounts, whoever else is hungry | "Not yet. Twins want the same." |
 
 - PZ-11: **Why.** Every pizza is cut into slices of one size, and the counter writes them in order with their true signs: `15/24 < 16/24`.
 

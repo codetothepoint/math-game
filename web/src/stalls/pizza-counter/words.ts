@@ -18,10 +18,7 @@ const PART: Readonly<Record<number, readonly [one: string, more: string]>> = {
   4: ['quarter', 'quarters'],
   6: ['sixth', 'sixths'],
   8: ['eighth', 'eighths'],
-  9: ['ninth', 'ninths'],
   12: ['twelfth', 'twelfths'],
-  16: ['sixteenth', 'sixteenths'],
-  18: ['eighteenth', 'eighteenths'],
   24: ['twenty-fourth', 'twenty-fourths'],
 }
 /** "3 quarters": how a slice count is said. */
@@ -31,7 +28,10 @@ export const said = (n: number, d: number): string =>
 export const NAME = {
   pizza: (f: string, where: string) => `Pizza, ${f}, ${where}`,
   waiting: 'waiting',
-  place: (who: string, growl: string, has: string) => `${who}, growling ${growl}: ${has}`,
+  /** `i` of `n` in the line, least hungry first; twins stand at one point of it. */
+  place: (who: string, i: number, n: number, twin: boolean, has: string) =>
+    `${who}, ${i === 0 ? 'the least hungry' : i === n - 1 ? 'the hungriest' : 'hungrier'}${twin ? ', wants the same as their twin' : ''}: ${has}`,
+  twin: (who: string) => `${who}’s twin`,
   nothing: 'no pizza yet',
   cutter: (f: string) => `Cut the slices smaller: ${f}`,
   now: (f: string) => `Now it is ${f}. The same amount of pizza.`,

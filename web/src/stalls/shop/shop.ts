@@ -32,6 +32,7 @@ export const LABEL = {
   again: 'Again',
   learnHow: 'Learn how',
 } as const
+type Name = keyof typeof LABEL
 export const LESSON_LABEL: Readonly<Record<LessonButton, string>> = {
   close: 'Close the lesson',
   turn: 'Next',
@@ -112,7 +113,11 @@ export function openShop<R extends Round>(
   front.setAttribute('aria-hidden', 'true')
   art.before(room, canvas)
   art.after(front, ui)
-  root.append(panel)
+  // While a lesson is open only its own buttons can be reached (TS-34).
+  const turns = root.ownerDocument.createElement('div')
+  turns.id = 'turns'
+  root.append(panel, turns)
+  const keysBox = root.getElementById('keys')
   const [lineG, buttonsG, ghostG] = [stage.group(ui), stage.group(ui), stage.group(ui)]
   lineG.id = 'line'
   ghostG.id = 'ghost'
@@ -138,13 +143,13 @@ export function openShop<R extends Round>(
     live: () => phase === 'play',
     changed() {
       if (phase !== 'play') return
-      moved = everMoved = true
-      state = withWork(state, play, game.work())
+      begun()
+      state = withWork(state, play, game.work(), true)
       save()
-      fade()
       drawButtons()
       stage.wake()
     },
+    begun,
     play: (effect, step) => {
       host.play(effect, step)
     },
@@ -156,19 +161,26 @@ export function openShop<R extends Round>(
     say: stage.say,
   }
   const game = kind.make(shop)
+  /** SH-01: the opening line and the hand have done their work. */
+  function begun(): void {
+    if (moved || phase !== 'play') return
+    moved = everMoved = true
+    if (line === kind.opening) lineG.style.opacity = '0'
+  }
 
-  function begin(next: Play, work: unknown): void {
+  function begin(next: Play, work: unknown, going = false): void {
     const round = roundOf(kind.rounds, next)
     if (!round) throw new Error(`no round ${next.id}`)
     play = next
     again = null
     phase = 'play'
-    moved = false
+    moved = going
+    everMoved ||= going
     mood = 'calm'
     others = []
     dirty = true
     game.begin(round, work)
-    state = withWork(state, play, game.work())
+    state = withWork(state, play, game.work(), going)
     save()
     if (at) game.layout()
     tell(kind.opening)
@@ -176,8 +188,19 @@ export function openShop<R extends Round>(
     ghostT = -1.4
     stage.wake()
   }
+  // A big button that had the keyboard's attention hands it on when it goes: to Next, or to the first thing in a new round.
+  let onKeys = false
+  const has = (name: Name): boolean => root.activeElement === keys[name].node
+  function focusFirst(): void {
+    const big = Object.values(keys).map((k) => k.node)
+    const first = [...(keysBox?.querySelectorAll('button') ?? [])].find(
+      (b) => !b.hidden && !b.disabled && !big.includes(b),
+    )
+    ;(first ?? keys.learnHow.node).focus()
+  }
   function submit(): void {
     if (phase !== 'play' || !game.ready()) return
+    onKeys = has('submit')
     game.rest?.()
     host.play('press')
     phase = 'show'
@@ -194,16 +217,19 @@ export function openShop<R extends Round>(
       dirty = true
       tell(line, told)
       drawButtons()
+      if (onKeys) keys.next.node.focus()
     })
     if (told) stage.say(told)
   }
   function next(): void {
+    onKeys = has('next') || has('again')
     host.play('lift')
     if (laterDay) {
       laterDay = false
       state = visit(state, day()).state
     }
     begin(nextPlay(state, kind.rounds, random), null)
+    if (onKeys) focusFirst()
   }
 
   // ── what the keeper says ──
@@ -212,9 +238,6 @@ export function openShop<R extends Round>(
     line = words
     drawLine()
     if (words) stage.say(before ? `${before} ${words}` : words)
-  }
-  function fade(): void {
-    if (line === kind.opening) lineG.style.opacity = '0'
   }
   function drawLine(): void {
     lineG.style.opacity = line && !(moved && line === kind.opening) ? '1' : '0'
@@ -226,7 +249,8 @@ export function openShop<R extends Round>(
     const b = bubble()
     let size = shape === 'wide' ? 18 : 20
     let rows = wrap(line, b.w - 26, size)
-    while (rows.length > b.rows && size > 14) rows = wrap(line, b.w - 26, --size)
+    const tooBig = (): boolean => rows.length > b.rows || rows.length * size * 1.22 + 20 > b.h
+    while (tooBig() && size > 13) rows = wrap(line, b.w - 26, --size)
     const w = Math.min(b.w, Math.max(...rows.map((r) => widthOf(r, size, 700))) + 34)
     const h = rows.length * size * 1.22 + 20
     const x = shape === 'wide' ? b.x + (b.w - w) / 2 : b.x
@@ -257,7 +281,7 @@ export function openShop<R extends Round>(
     const { safe, W, H } = now
     if (shape === 'wide') {
       const w = COLUMN / view.dp - 8
-      return { x: safe.left + 8, y: safe.top + BAR + 4, w, h: 90, rows: 4 }
+      return { x: safe.left + 8, y: safe.top + BAR + 4, w, h: 110, rows: 4 }
     }
     const x = px(keeper.x + 26 * keeper.k) + 14
     const top = py(view.bottom) - BAND[shape] / view.dp
@@ -385,7 +409,6 @@ export function openShop<R extends Round>(
   }
 
   // ── the buttons ──
-  type Name = keyof typeof LABEL
   const real = (name: string, press: () => void): Key => {
     const key = stage.key(name, press)
     key.node.className = 'real'
@@ -396,9 +419,14 @@ export function openShop<R extends Round>(
       openLesson(0, 0)
     }),
     again: real(LABEL.again, () => {
-      if (!again) return
-      host.play('lift')
-      begin(again, null)
+      // BK-141: on a later day both buttons start its first round.
+      if (laterDay) next()
+      else if (again) {
+        onKeys = has('again')
+        host.play('lift')
+        begin(again, null)
+        if (onKeys) focusFirst()
+      }
     }),
     next: real(LABEL.next, next),
     submit: real(LABEL.submit, submit),
@@ -426,8 +454,8 @@ export function openShop<R extends Round>(
       .join('')
     for (const [name, b, shown, on] of show) {
       const { node } = keys[name]
-      const focused = node.matches(':focus')
-      node.hidden = !shown || lesson !== null
+      // Submit is only drawn while its round plays out: a tap there hurries it like any other (SH-04).
+      node.hidden = !shown || (name === 'submit' && phase === 'show')
       keys[name].on(on)
       keys[name].at(
         view.left + b.x * view.dp,
@@ -435,7 +463,6 @@ export function openShop<R extends Round>(
         b.w * view.dp,
         b.h * view.dp,
       )
-      if (focused && node.hidden && !lesson) keys[done ? 'next' : 'submit'].node.focus()
     }
   }
 
@@ -459,7 +486,15 @@ export function openShop<R extends Round>(
     const [a, b] = path
     const [x, y] = [px(a.x + (b.x - a.x) * e), py(a.y + (b.y - a.y) * e)]
     const seen = host.calm ? 1 : Math.min(1, Math.max(0, (t + 0.5) * 3), Math.max(0, (2.3 - t) * 3))
-    ghostG.innerHTML = `<g transform="translate(${f(x)} ${f(y + 16)}) scale(.95)" opacity="${f(seen)}">${hand}</g>`
+    // With reduce motion on it is a still arrow, from the thing to where it goes (SH-34, as BK-111).
+    const [ax, ay, bx, by] = [px(a.x), py(a.y), px(b.x), py(b.y)]
+    const way = Math.atan2(by - ay, bx - ax)
+    const tip = (d: number): string =>
+      `${f(bx + Math.cos(way + d) * 16)} ${f(by + Math.sin(way + d) * 16)}`
+    const arrow = host.calm
+      ? `<path d="M${f(ax)} ${f(ay)}L${f(bx)} ${f(by)}M${tip(2.6)}L${f(bx)} ${f(by)}L${tip(-2.6)}" fill="none" stroke="#2b2230" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>`
+      : ''
+    ghostG.innerHTML = `${arrow}<g transform="translate(${f(x)} ${f(y + 16)}) scale(.95)" opacity="${f(seen)}">${hand}</g>`
     return !host.calm
   }
 
@@ -473,11 +508,14 @@ export function openShop<R extends Round>(
       turn(name)
     }),
   }))
-  for (const { key } of lessonKeys) key.node.hidden = true
+  for (const { key } of lessonKeys) {
+    key.node.hidden = true
+    turns.append(key.node)
+  }
   function openLesson(book: number, page: number): void {
     if (!lesson) {
       host.play('lift')
-      game.rest?.()
+      game.finger.cancel?.()
       from = root.activeElement as HTMLElement | null
     }
     lesson = { book, page, t: 0 }
@@ -486,12 +524,14 @@ export function openShop<R extends Round>(
     drawButtons()
     const now = kind.learn.lessons[book]?.[page]
     if (now) stage.say(plain(now))
-    if (!root.activeElement) lessonKeys.find(({ name }) => name === 'turn')?.key.node.focus()
+    keysBox?.toggleAttribute('inert', true)
+    lessonKeys.find(({ name }) => name === 'turn')?.key.node.focus()
     stage.wake()
   }
   function closeLesson(): void {
     host.play('back')
     lesson = null
+    keysBox?.toggleAttribute('inert', false)
     drawLesson()
     drawButtons()
     topBar()
@@ -584,7 +624,7 @@ export function openShop<R extends Round>(
       if (phase === 'play') game.finger.cancel?.()
     },
   })
-  begin(play, state.unfinished?.work ?? null)
+  begin(play, state.unfinished?.work ?? null, state.unfinished?.begun)
   ready = true
   // This measures the window, which draws everything.
   stage.frame((dt, t) => {

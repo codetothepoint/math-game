@@ -72,6 +72,8 @@ export interface Shop {
   readonly live: () => boolean
   /** The player did something: it is saved, and the opening line has done its work. */
   changed(): void
+  /** They have picked something up: the line has done its work, though nothing is made yet. */
+  begun(): void
   play(effect: Effect, step?: number): void
   /** Who else is in the shop, besides the keeper. */
   people(folk: readonly Person[]): void

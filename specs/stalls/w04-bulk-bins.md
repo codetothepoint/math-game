@@ -27,11 +27,11 @@ The oats run to the gate. Then one after another each customer takes a helping o
 ## 4. Levels
 | Level | The order | Trough | What is new | First round |
 |-------|-----------|--------|-------------|-------------|
-| 1 | 3 to 8 helpings of one part (1/2 to 1/6) | 2 or 3 pounds | The gate | 5 × 1/4 |
-| 2 | 3 to 5 helpings of a few parts, up to 4 pounds | 4 | Counting by twos and threes | 3 × 2/3 |
+| 1 | 3 to 8 helpings of one part (1/2 to 1/6), under 3 pounds | 2 or 3 pounds | The gate | 5 × 1/4 |
+| 2 | 3 to 5 helpings of a few parts, under 4 pounds | 4 | Counting by twos and threes | 3 × 2/3 |
 | 3 | 5 to 9 helpings, up to 7 pounds | 8 | Bigger | 6 × 3/4 |
 | 4 | Two kinds of customer: 3 × 2/5 + 2 × 4/5 | 6 | Two steps | 3 × 1/4 + 2 × 3/4 |
-| 5 | 6 to 9 helpings in fifths to tenths, or two kinds | 8 | The marks between pounds have no numbers to lean on | 8 × 5/6 |
+| 5 | 6 to 9 helpings in fifths, sixths, eighths, ninths or tenths, or two kinds | 8 | The marks between pounds have no numbers to lean on | 8 × 5/6 |
 
 - BB-15: The answer is never at the trough's very end, and from level 3 it is a whole number of pounds in at most one round in five.
 

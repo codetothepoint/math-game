@@ -206,9 +206,13 @@ function make(shop: Shop): ShopGame<Pizzas> {
   const cutOf = (pie: Pie): Fraction => cutTo(pie.f, pie.k)
   const onPlace = (i: number): Pie | undefined => pies.find((q) => q.on === i)
   const nameOf = (i: number): string => {
-    const look = People.CAST[who[i] ?? '']
-    return look?.name ?? ''
+    const name = People.CAST[who[i] ?? '']?.name ?? ''
+    return round?.signs[i - 1] === '=' ? NAME.twin(name) : name
   }
+  /** How far up the line of hunger they are: twins are at the same point of it. */
+  const hunger = (i: number): number =>
+    (round?.signs ?? []).slice(0, i).filter((s) => s === '<').length
+  const isTwin = (i: number): boolean => round?.signs[i - 1] === '=' || round?.signs[i] === '='
 
   function drawPie(pie: Pie): void {
     const at = p()
@@ -306,18 +310,25 @@ function make(shop: Shop): ShopGame<Pizzas> {
       key.at(c.x + at.disc.x - R, at.top - 90, 2 * R, 80)
       const has = onPlace(i)
       const f = has && cutOf(has)
-      key.name(NAME.place(nameOf(i), growl(i), f ? said(f.n, f.d) : NAME.nothing))
+      key.name(
+        NAME.place(
+          nameOf(i),
+          hunger(i),
+          hunger(now.signs.length) + 1,
+          isTwin(i),
+          f ? said(f.n, f.d) : NAME.nothing,
+        ),
+      )
       key.on(shop.live())
     })
   }
   /** Twins growl the same (PZ-01). */
   function growl(i: number): string {
-    const signs = round?.signs ?? []
-    let level = 0
-    for (let j = 0; j < i; j++) if (signs[j] === '<') level++
-    const most = signs.filter((s) => s === '<').length
+    const [level, most] = [hunger(i), hunger(round?.signs.length ?? 0)]
     return GROWLS[most === 1 && level === 1 ? 2 : level] ?? GROWLS[2]
   }
+  /** The way to their twin's plate. */
+  const toTwin = (i: number): number => (round?.signs[i] === '=' ? 1.1 : -1.1)
   function drawPeople(t = 0): void {
     const at = p()
     const n = round?.right.length ?? 0
@@ -336,7 +347,13 @@ function make(shop: Shop): ShopGame<Pizzas> {
         x: c.x + (at.under ? 0 : at.disc.x * 0.5),
         y: at.top + (high - 68) * k + munch,
         k,
-        phi: why ? 0 : i < (n - 1) / 2 ? 0.4 : -0.4,
+        phi: why
+          ? end?.verdict === 'twins' && hungry
+            ? toTwin(i)
+            : 0
+          : i < (n - 1) / 2
+            ? 0.4
+            : -0.4,
         mood: end && why ? (hungry ? 'sigh' : full ? 'calm' : 'glad') : 'calm',
       }
     })
@@ -409,6 +426,7 @@ function make(shop: Shop): ShopGame<Pizzas> {
     else {
       shop.play('lift')
       choose(pie)
+      shop.begun()
     }
   }
   function cut(pie: Pie): void {
@@ -425,23 +443,30 @@ function make(shop: Shop): ShopGame<Pizzas> {
     const f = cutOf(pie)
     shop.say(NAME.now(said(f.n, f.d)))
   }
+  /** What is under a finger: the nearest of what it could mean, each at least a finger wide (SH-31). */
   const near = (pt: Point): { pie: Pie; cutter: boolean } | null => {
     const at = p()
-    const { R } = at
-    for (const pie of [...pies].reverse()) {
-      const [x, y] = [pt.x - pie.x, pt.y - pie.y]
-      const c = at.cutter
-      if (
-        cuts(pie.f).length > 1 &&
-        x > c.x - 6 &&
-        x < c.x + c.w + 6 &&
-        y > c.y - 6 &&
-        y < c.y + c.h + 10
-      )
-        return { pie, cutter: true }
-      if (Math.hypot(x - at.disc.x, y - at.disc.y) < R + 14) return { pie, cutter: false }
+    const { R, cutter: c } = at
+    const finger = 24 * shop.at().view.dp
+    let best: { pie: Pie; cutter: boolean } | null = null
+    let least = 1
+    const could = (pie: Pie, cutter: boolean, far: number): void => {
+      if (far < least) [best, least] = [{ pie, cutter }, far]
     }
-    return null
+    for (const pie of pies) {
+      const [x, y] = [pt.x - pie.x, pt.y - pie.y]
+      could(pie, false, Math.hypot(x - at.disc.x, y - at.disc.y) / Math.max(finger, R + 14))
+      if (cuts(pie.f).length > 1)
+        could(
+          pie,
+          true,
+          Math.max(
+            Math.abs(x - c.x - c.w / 2) / Math.max(finger, c.w / 2 + 4),
+            Math.abs(y - c.y - c.h / 2) / Math.max(finger, c.h / 2 + 6),
+          ),
+        )
+    }
+    return best
   }
   const placeAt = (pt: Point, far = 1.5): number | null => {
     const at = p()
@@ -468,9 +493,10 @@ function make(shop: Shop): ShopGame<Pizzas> {
       if (!held.far) {
         held.far = true
         aims.delete(pie)
-        chosen = null
+        choose(null)
         pie.node.parentNode?.append(pie.node)
         shop.play('lift')
+        shop.begun()
       }
       pie.x = pt.x - held.dx
       pie.y = pt.y - held.dy
@@ -497,6 +523,7 @@ function make(shop: Shop): ShopGame<Pizzas> {
         return
       }
       if (touched) {
+        if (far) return
         if (touched.cutter) cut(touched.pie)
         else press(touched.pie)
         return
@@ -541,8 +568,17 @@ function make(shop: Shop): ShopGame<Pizzas> {
         }),
       )
       const kept = read(work, now)
-      let homes = shuffled([...Array(n).keys()], random)
-      if (homes.every((h, i) => h === i)) homes = homes.reverse()
+      // Any order at all, the right one too: an order that never came would give the answer away.
+      const homes = shuffled([...Array(n).keys()], random)
+      // By keyboard they come in the order they lie on the counter, which says nothing about which is more.
+      const keys = homes.map((_, home) => {
+        const pie = (): Pie | undefined => pies.find((q) => q.home === home)
+        const on = (f: (pie: Pie) => void) => () => {
+          const it = pie()
+          if (it) f(it)
+        }
+        return [stage.key('', on(press)), stage.key('', on(cut))] as const
+      })
       pies = now.right.map((f, i) => {
         const pie: Pie = {
           f,
@@ -554,12 +590,8 @@ function make(shop: Shop): ShopGame<Pizzas> {
           x: 0,
           y: 0,
           node: stage.group(pieG),
-          key: stage.key('', () => {
-            press(pie)
-          }),
-          cutter: stage.key('', () => {
-            cut(pie)
-          }),
+          key: keys[homes[i] ?? i]?.[0] as Key,
+          cutter: keys[homes[i] ?? i]?.[1] as Key,
           gather: 0,
           eaten: 0,
           shown: kept?.cut[i] ?? 1,
@@ -690,10 +722,10 @@ function make(shop: Shop): ShopGame<Pizzas> {
     },
     hint() {
       const at = p()
-      const last = round ? round.right.length - 1 : 0
-      const pie = pies.find((q) => q.on === null)
+      const last = pies.length - 1
+      const pie = pies[last] // the most, for the hungriest
       const to = at.places[last]
-      if (!pie || !to || held || chosen) return null
+      if (!pie || !to || pie.on !== null || held || chosen) return null
       const from = at.homes[pie.home]
       if (!from) return null
       return [

@@ -22,18 +22,18 @@ Emmy has something on one pan of her balance and doesn't know what it weighs. On
 | **Too light** | The thing sinks and the weight goes up in the air | "Not yet. That's too light." |
 | **Too heavy** | The weight drops, and the thing is tossed up and lands again | "Not yet. That's too heavy." |
 
-- PS-10: **Why.** The rack puts itself in order from lightest to heaviest and the thing takes its place among them, written with its two neighbors: `0.7 < 0.75 < 0.8`.
+- PS-10: **Why.** The rack puts itself in order from lightest to heaviest and the thing takes its place among them, written with its neighbors on either side: `0.7 < 0.75 < 0.8`. At an end of the rack it has only one.
 
 ## 4. Levels
 | Level | Weights | Numbers | Tries | What is new | First round |
 |-------|---------|---------|-------|-------------|-------------|
-| 1 | 3 | Tenths | 1 | The balance | 0.3, 0.5, 0.8 |
-| 2 | 5 | All with two places: 0.45, 0.54, 0.40 | 2 | Hundredths | 0.25, 0.52, 0.55, 0.20, 0.70 |
-| 3 | 5 | One place and two places together: 0.8, 0.75, 0.08 | 2 | A longer number isn't a bigger one | 0.7, 0.75, 0.8, 0.08, 0.9 |
-| 4 | 7 | The same, all near each other: 0.6, 0.06, 0.66, 0.61 | 2 | More of them | 0.3, 0.31, 0.03, 0.13, 0.33, 0.4, 0.35 |
-| 5 | 7 | Either side of 1: 1.2, 1.05, 0.95 | 2 | Over a pound | 1.2, 1.05, 0.95, 1.15, 1.5, 0.5, 1.02 |
+| 1 | 3 | Tenths | 1 | The balance | 0.3, 0.5, **0.8** |
+| 2 | 5 | All with two places: 0.45, 0.54, 0.40 | 2 | Hundredths | 0.25, 0.52, **0.55**, 0.20, 0.70 |
+| 3 | 5 | One place and two places together: 0.8, 0.75, 0.08 | 2 | A longer number isn't a bigger one | 0.7, **0.75**, 0.8, 0.08, 0.9 |
+| 4 | 7 | The same, all near each other: 0.6, 0.06, 0.66, 0.61 | 2 | More of them | 0.3, 0.31, 0.03, 0.13, **0.33**, 0.4, 0.35 |
+| 5 | 7 | Either side of 1: 1.2, 1.05, 0.95 | 2 | Over a pound | 1.2, **1.05**, 0.95, 1.15, 1.5, 0.5, 1.02 |
 
-- PS-15: **The tries are always enough** for someone who tries the middle one each time: one for 3 weights, two for up to 7. No two weights are equal, and any of them can be the one, except that at level 1's first round it is 0.8.
+- PS-15: **The tries are always enough** for someone who tries the middle one each time: one for 3 weights, two for up to 7. No two weights are equal, and any of them can be the one. In a level's first round it is the one in bold.
 
 ## 5. Words
 - PS-20: Opening line: **"Find the weight that balances"**.

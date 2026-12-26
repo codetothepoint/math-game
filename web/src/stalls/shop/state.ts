@@ -38,6 +38,8 @@ export interface Play {
 export interface Unfinished extends Play {
   /** What the player has made, in the shop's own form. */
   readonly work: unknown
+  /** The player has done something in it, so nothing shows them how to begin (SH-01). */
+  readonly begun: boolean
 }
 export interface ShopState extends Climb {
   readonly met: readonly Level[]
@@ -104,8 +106,16 @@ export function finish(
   return { state: Object.freeze(next), again: { ...play, fixed: false, counts: again } }
 }
 
-export const withWork = (state: ShopState, play: Play, work: unknown): ShopState =>
-  Object.freeze({ ...state, unfinished: Object.freeze({ ...play, work }) })
+export const withWork = (
+  state: ShopState,
+  { level, id, seed, fixed, counts }: Play,
+  work: unknown,
+  begun: boolean,
+): ShopState =>
+  Object.freeze({
+    ...state,
+    unfinished: Object.freeze({ level, id, seed, fixed, counts, work, begun }),
+  })
 
 /** SH-14, BK-92: the next round is the level's fixed one. */
 export function startAtLevel(state: ShopState, level: Level, day: string): ShopState {
@@ -153,7 +163,9 @@ function unfinished<R extends Round>(x: unknown, rounds: Rounds<R> | null): Unfi
       fixed: bool(o['fixed']),
       counts: oneOf(o['counts'], COUNTS),
     }
-    return roundOf(rounds, play) ? Object.freeze({ ...play, work: o['work'] ?? null }) : null
+    return roundOf(rounds, play)
+      ? Object.freeze({ ...play, work: o['work'] ?? null, begun: o['begun'] === true })
+      : null
   } catch {
     return null
   }

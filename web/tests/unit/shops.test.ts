@@ -2,12 +2,12 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WORLDS } from '../../src/data/worlds.ts'
 import { seededRandom } from '../../src/stalls/bakery/logic/random.ts'
 import { plain } from '../../src/stalls/bakery/logic/copy.ts'
 import { shopBuilder } from '../../src/stalls/shop/builder.ts'
-import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
+import { LEVELS } from '../../src/stalls/shop/climb.ts'
 import type { Kind } from '../../src/stalls/shop/kind.ts'
 import {
   finish,
@@ -97,6 +97,7 @@ describe('a shop’s state (SH-10 to SH-12, SH-50)', () => {
       { ...freshShop(), level: 3, met: [1, 2], lastVisitDay: '2027-01-02' },
       nextPlay({ ...freshShop(), level: 3, met: [1, 2] }, rounds, seededRandom(1)),
       { some: ['work'] },
+      true,
     )
     expect(readShop(writeShop(s), rounds)).toEqual(s)
     const lost = JSON.stringify({ ...JSON.parse(writeShop(s)), unfinished: { id: 'what' } })
@@ -111,6 +112,7 @@ describe('a shop’s state (SH-10 to SH-12, SH-50)', () => {
       { ...freshShop(), level: 3, lastVisitDay: '2027-01-02' },
       nextPlay(freshShop(), rounds, seededRandom(1)),
       null,
+      false,
     )
     expect(visit(s, '2027-01-02')).toEqual({ state: s, laterDay: false })
     expect(visit(s, '2027-01-03')).toMatchObject({
@@ -283,16 +285,80 @@ describe.each(SHOPS)('$id', ({ id, kind, words, play }) => {
     expect(g.key('Submit').node.disabled).toBe(true)
   })
 
-  it('SH-01: shows the first move in the first round ever, until the player makes one', () => {
+  it('SH-01: shows a right first move in the first round ever, until the player makes one', () => {
     const g = open(part)
     run(2)
-    const ghost = (): string => g.root.getElementById('ghost')?.innerHTML ?? ''
+    const ghost = (on = g): string => on.root.getElementById('ghost')?.innerHTML ?? ''
     expect(ghost()).not.toBe('')
     play(g)
     run(0.1)
     expect(ghost()).toBe('')
-    const later = open(part, { kept: kept(1 as Level, kind.rounds.fixed[1]) })
+    // Not when they come back to it either.
+    const back = open(part, { kept: g.wrote.at(-1)! })
     run(2)
-    expect(later.root.getElementById('ghost')?.innerHTML).toBe('')
+    expect(ghost(back)).toBe('')
+    expect(back.root.getElementById('line')?.style.opacity).toBe('0')
+    const later = open(part, { kept: kept(1, kind.rounds.fixed[1]) })
+    run(2)
+    expect(ghost(later)).toBe('')
+    // With reduce motion on it is a still arrow.
+    const still = open(part, { calm: true })
+    run(2)
+    expect(ghost(still)).toMatch(/^<path/)
+  })
+
+  it('TS-34: nothing under an open lesson can be reached, and closing it gives the round back', () => {
+    const g = open(part)
+    g.key('Learn how').node.focus()
+    g.press('Learn how')
+    expect(g.labels().sort()).toEqual(['Close the lesson', 'Next'])
+    expect(g.root.activeElement).toBe(g.key('Next').node)
+    g.press('Close the lesson')
+    expect(g.root.activeElement).toBe(g.key('Learn how').node)
+    expect(g.labels().length).toBeGreaterThan(3)
+  })
+
+  it('SH-33: the keyboard goes on from Submit to Next, and from Next to the new round', () => {
+    const g = open(part)
+    play(g)
+    g.key('Submit').node.focus()
+    g.press('Submit')
+    run(12)
+    expect(g.root.activeElement).toBe(g.key('Next').node)
+    g.press('Next')
+    const at = g.root.activeElement as HTMLButtonElement
+    expect(at.disabled).toBe(false)
+    expect(['Submit', 'Learn how']).not.toContain(at.getAttribute('aria-label'))
+  })
+
+  it('SH-07, BK-141: on a later day both buttons start its first round', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2027, 0, 1, 20) })
+    const g = open(part, {
+      kept: kept(3, kind.rounds.fixed[3], {}, { lastVisitDay: '2027-01-01' }),
+    })
+    play(g)
+    g.press('Submit')
+    run(12)
+    vi.setSystemTime(new Date(2027, 0, 2, 9))
+    g.game.front()
+    g.press('Again')
+    expect(g.state()).toMatchObject({
+      level: 2,
+      lastVisitDay: '2027-01-02',
+      unfinished: { level: 2 },
+    })
+    vi.useRealTimers()
+  })
+
+  it('SH-30: what the keeper says never lies under the buttons', () => {
+    for (const window of [...Object.values(WINDOWS), [320, 568], [360, 640], [600, 500]] as const) {
+      const g = open(part, { window })
+      const box = g.root.querySelector('#line rect')!
+      const [x, y, w, h] = ['x', 'y', 'width', 'height'].map((a) => Number(box.getAttribute(a)))
+      const submit = g.key('Submit')
+      const clear = x! + w! <= submit.x || y! + h! <= submit.y + 0.5 || x! >= submit.x + submit.w
+      expect(clear, String(window)).toBe(true)
+      g.game.stop()
+    }
   })
 })

@@ -20,7 +20,7 @@ Each shop has one thing to do with a finger that no other stall has, and one dec
 None of them uses the equation board (`specs/equation-building.md`): the player's answer is the pizza, the cloth or the coins, and each shop **writes it in real notation as it is made** (SH-03). None of them has big multiplication or division: that is Port Myriad's work.
 
 ## 2. One round
-- SH-01: **Play at once.** One line says what to do, in at most eight words. It fades when the player first moves something (TS-31), and everything is live from the start. In the first round ever a small movement shows the first move, until the player makes one.
+- SH-01: **Play at once.** One line says what to do, in at most eight words. It fades when the player first moves something (TS-31), and everything is live from the start. In the first round ever a hand shows a first move that is right, until the player makes one. That round counts toward nothing (SH-11).
 - SH-02: **Any order, and change your mind.** Whatever is put down can be picked up again until Submit. A thing dropped where it doesn't fit goes back, with no word.
 - SH-03: **The writing.** Somewhere in view the shop writes the player's work as math, as it stands: `3/8 < 1/2`, `5/6 = 2/6 + 3/6`. What the job gave is in one ink and what the player made in another (as EQ-27). It never says whether it is true and never gives a total the player should work out (EQ-13).
 - SH-04: **Submit** is the green button at the bottom right, live when the work is complete enough to play out. Pressing it settles the round at once, and what is saved is the settled round. What follows only shows it (as TG-26), and a tap hurries it.

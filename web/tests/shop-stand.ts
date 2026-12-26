@@ -2,11 +2,13 @@
 import { vi } from 'vitest'
 import type { StallGame, StallModule } from '../src/stalls/types.ts'
 
-/** A folded phone held sideways, the unfolded one, and a folded one held upright (SH-30). */
+/** A folded phone held sideways, the unfolded one, and a folded one held upright (SH-30); a small phone, and a tablet. */
 export const WINDOWS = {
   wide: [927, 400],
   square: [830, 830],
   tall: [400, 860],
+  small: [360, 780],
+  tablet: [1180, 820],
 } as const
 type Size = readonly [w: number, h: number]
 
@@ -111,13 +113,17 @@ export function open(
   run(0.1)
   const labels = (): string[] =>
     [...root.querySelectorAll('button')]
-      .filter((b) => !b.hidden)
+      .filter((b) => !b.hidden && !b.closest('[inert]'))
       .map((b) => b.getAttribute('aria-label') ?? '')
   const all = (name: string | RegExp) =>
     [...root.querySelectorAll('button')]
       .filter((b) => {
         const label = b.getAttribute('aria-label') ?? ''
-        return !b.hidden && (typeof name === 'string' ? label === name : name.test(label))
+        return (
+          !b.hidden &&
+          !b.closest('[inert]') &&
+          (typeof name === 'string' ? label === name : name.test(label))
+        )
       })
       .map((node) => {
         const [x = 0, y = 0] = [...node.style.transform.matchAll(/-?[\d.]+/g)].map(Number)

@@ -24,11 +24,11 @@ function round(level: Level, right: readonly Fraction[]): Pizzas {
   })
 }
 
-/** PZ-04: no slice is ever smaller than this part of a pizza. */
-export const FINEST = 24
-/** How many slices each one can be cut into: 1 is how it was left. */
+/** PZ-04: the slices a pizza can be cut into. Every pizza on the counter can be cut to the last of them. */
+const SIZES = [2, 3, 4, 6, 8, 12, 24]
+/** How many each slice can be cut into: 1 is how it was left. */
 export const cuts = (f: Fraction): readonly number[] =>
-  [1, 2, 3, 4].filter((k) => f.d * k <= FINEST)
+  SIZES.filter((d) => d % f.d === 0).map((d) => d / f.d)
 export const cutTo = (f: Fraction, k: number): Fraction => frac(f.n * k, f.d * k)
 
 const parts = (ds: readonly number[]): Fraction[] =>
@@ -98,20 +98,23 @@ export const ROUNDS: Rounds<Pizzas> = {
 }
 
 export type Verdict = 'right' | 'hungry' | 'twins'
-/** Who is still hungry, by where they stand: they got less than somebody less hungry, or than their twin. */
+/**
+ * Who is still hungry, by where they stand: they didn't get more than somebody less hungry, or got less than their twin. Where
+ * twins went apart, that is what the keeper says, whoever else is hungry.
+ */
 export function judge(
   round: Pizzas,
   given: readonly Fraction[],
 ): { verdict: Verdict; hungry: readonly number[]; stuffed: readonly number[] } {
   const hungry = new Set<number>()
   const stuffed = new Set<number>()
-  let twinsOnly = true
+  let twins = false
   round.signs.forEach((want, i) => {
     const [a, b] = [given[i], given[i + 1]]
     if (!a || !b) throw new Error('somebody has no pizza')
     const by = compare(a, b)
     if (want === '<' ? by < 0 : by === 0) return
-    if (want === '<') twinsOnly = false
+    if (want === '=') twins = true
     // Under `<` it is the hungrier one, on the right, who goes short.
     const short = want === '=' && by < 0 ? i : i + 1
     hungry.add(short)
@@ -119,7 +122,7 @@ export function judge(
   })
   for (const i of hungry) stuffed.delete(i)
   return {
-    verdict: hungry.size === 0 ? 'right' : twinsOnly ? 'twins' : 'hungry',
+    verdict: hungry.size === 0 ? 'right' : twins ? 'twins' : 'hungry',
     hungry: [...hungry].sort((a, b) => a - b),
     stuffed: [...stuffed].sort((a, b) => a - b),
   }

@@ -30,7 +30,7 @@ Zhenyi stirs and pours the mix into the customer's glass, which has room for exa
 | Level | The slip | Parts | What is new | First round |
 |-------|----------|-------|-------------|-------------|
 | 1 | `a + __ = c`, up to one jug | 4 to 6 | Pouring | 1/4 + __ = 3/4 |
-| 2 | `a + b + __ = c`, up to one jug | 6, 8, 10 | Two juices in already | 2/8 + 3/8 + __ = 7/8 |
+| 2 | `a + b + __ = c`, up to one jug | 6, 8, 10 | Two juices in already | 1/8 + 4/8 + __ = 7/8 |
 | 3 | `a + __ = c`, over one jug | 4 to 8 | Mixed numbers | 3/4 + __ = 1 1/4 |
 | 4 | `a - __ = c`, from over one jug to under | 4 to 8 | Letting some out | 1 2/8 - __ = 7/8 |
 | 5 | `a + b + __ = c` or `a + b - __ = c`, over one jug | 5 to 10 | Both, two steps | 5/8 + 6/8 - __ = 7/8 |

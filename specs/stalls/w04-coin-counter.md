@@ -27,7 +27,7 @@ Marjorie looks after a big brass prize machine. It wants its price exactly, `34/
 ## 4. Levels
 | Level | Price | Purse | What is new | First round |
 |-------|-------|-------|-------------|-------------|
-| 1 | Ten, twenty ... ninety hundredths | Plenty of dimes, up to nine pennies | 30/100 is 3 dimes | 30/100 |
+| 1 | Whole tenths, twenty to ninety hundredths | Plenty of dimes, up to nine pennies | 30/100 is 3 dimes | 30/100 |
 | 2 | 11 to 99 hundredths | Enough of both | Tenths and hundredths | 24/100 |
 | 3 | 21 to 79 hundredths | Too few dimes, plenty of pennies | Ten pennies for a dime | 35/100, with 2 dimes |
 | 4 | 31 to 99 hundredths | Some coins are in the machine already | Finishing what is started | 47/100, with 2/10 + 5/100 in |
@@ -53,7 +53,7 @@ Marjorie looks after a big brass prize machine. It wants its price exactly, `34/
 | 2 | Change the name to add | 6/10 = 60/100 | "To add tenths and hundredths, turn the tenths into hundredths first." |
 | 3 | Sometimes it's written like this | 61/100, 0.61, $0.61, 61¢ | "You may see any of these. They are the same amount." |
 
-- CC-23: 61/100 is never a price.
+- CC-23: 10/100, 60/100 and 61/100 are never a price.
 
 ## 6. Hidden in it (AD-12)
 Ten pennies stand as high as one dime: place value you can see. The keeper is named for Marjorie Lee Browne, mathematician, who taught at a college where she also raised the money for its first computer.

@@ -10,7 +10,7 @@ Jamshid sells a little of everything, and nothing has a price on it yet. Beside 
 ## 2. One round
 - PT-01: Two or three things stand on the shelf, each with a blank tag. The dollar sign and the point are printed on it. The player stamps the digits.
 - PT-02: The stamps stand in a row, 0 to 9. Drag one onto a place, or tap it to stamp the place that is framed; then the frame moves on to the next empty one. Tapping a place frames it. Stamping over a digit replaces it.
-- PT-03: Submit is live when every tag has all its places, except that a last place left blank is fine: `$0.3` and `$0.30` are the same price.
+- PT-03: Submit is live when every tag has all its places, except that the second place after the point may be left blank: `$0.3` and `$0.30` are the same price.
 
 ## 3. What happens
 Submit turns the sign to Open. The things are tried one after another, left to right.
@@ -22,7 +22,7 @@ Submit turns the sign to Open. The things are tried one after another, left to r
 | **Too high** | Nobody. A spider spins a web on it |
 
 Jamshid says "Sold, sold, sold." when all are right (one "sold" for each), "Not yet. That went too fast." after a stampede, "Not yet. Nobody wants it." after a web, and "Not yet. Too low, and too high." after both.
-- PT-10: **Why.** A brass rail runs from 0 to 1 dollar with its tenths marked and its hundredths between them. Each thing hangs at what it is worth, and the player's tag at what it says. After a right round they hang together.
+- PT-10: **Why.** A brass rail runs from 0 to 1 dollar with its tenths marked, or from 0 to 3 dollars where the prices go over one. Each thing hangs at what it is worth, and the player's tag at what it says. After a right round they hang together.
 
 ## 4. Levels
 | Level | Things | What they are worth | Tag | What is new | First round |
@@ -31,7 +31,7 @@ Jamshid says "Sold, sold, sold." when all are right (one "sold" for each), "Not 
 | 2 | 2 | Dimes and pennies. One of them has only pennies | `$0.__` | The second place, and a 0 to hold a place | 4 dimes 7 pennies; 5 pennies |
 | 3 | 3 | Fractions: 45/100, 7/100, 3/10 | `$0.__` | From fractions | 45/100; 7/100; 3/10 |
 | 4 | 3 | Over a dollar: 1 5/100, 2 3/10 | `$_.__` | The whole dollars | 1 25/100; 1 5/100; 2 3/10 |
-| 5 | 3 | Mixed up: 13 pennies and 2 dimes, 12/10, 6/100 + 4/10 | `$_.__` | Sort it out first | 2 dimes 13 pennies; 12/10; 4/10 + 6/100 |
+| 5 | 3 | Mixed up: 13 pennies and 2 dimes, 12/10, 6/100 + 5/10 | `$_.__` | Sort it out first | 2 dimes 13 pennies; 12/10; 5/10 + 6/100 |
 
 - PT-15: In every round from level 2 at least one tag needs a 0, or a digit that is easy to put in the next place over. No two things in a round are worth the same.
 
@@ -53,7 +53,7 @@ Jamshid says "Sold, sold, sold." when all are right (one "sold" for each), "Not 
 | 2 | A zero at the end | 0.4 and 0.40 on the same post | "0.4 and 0.40 are the same. A zero at the end adds nothing." |
 | 3 | A very old idea | A tile with 3.14 | "Jamshid al-Kashi wrote numbers this way 600 years ago, and used them to work out pi." |
 
-- PT-23: 49/100, 4/10 and 2/100 are never on the shelf.
+- PT-23: Nothing on the shelf is ever worth 49/100, 4/10 or 2/100. Everything is worth less than 3 dollars.
 
 ## 6. Hidden in it (AD-12)
 The keeper is named for Jamshid al-Kashi, who wrote about decimal fractions in 1427, and to whom the tiled wall on the square is a monument.
