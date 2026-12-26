@@ -107,32 +107,28 @@ export const art: LessonArt = (book, page, a, t, calm) => {
       )
     )
   }
-  // Every way to break up 2, 3 and 4 parts, one piece among them.
-  const table = [
-    [[2], [1, 1]],
-    [[3], [2, 1], [1, 1, 1]],
-    [[4], [3, 1], [2, 2], [2, 1, 1], [1, 1, 1, 1]],
-  ]
-  const col = a.w / 3
-  const v = Math.min(col / 6.2, a.h / 14)
+  // How many ways there are, a slip for each: how they are cut stays the player's to find (TS-35).
+  const table = [2, 3, 5, 7, 11]
+  const col = a.w / table.length
+  const v = Math.min(26, (a.h - 130) / 11)
+  const foot = a.y + a.h - 108
   return table
-    .map((ways, i) => {
+    .map((n, i) => {
       const mid = a.x + col * (i + 0.5)
+      const wide = col * 0.7
+      const slips = Array.from({ length: n }, (_, j) =>
+        box(mid - wide / 2, foot - (j + 1) * v, wide, v * 0.76, 4, {
+          fill: [LIT, WARM, BLUE][i % 3] ?? LIT,
+          ink: INK,
+          w: 2.5,
+        }),
+      ).join('')
       return fade(
-        step(i, 600),
-        ways
-          .map((parts, j) => {
-            const wide = parts.reduce((s, p) => s + p * v, 0) + (parts.length - 1) * v * 0.35
-            return pieces(mid - wide / 2, a.y + a.h * 0.08 + j * v * 1.95, v, v * 1.3, parts, [
-              LIT,
-              WARM,
-              BLUE,
-              '#e0a020',
-            ])
-          })
-          .join('') +
-          box(mid - 30, a.y + a.h - 62, 60, 50, 14, { fill: '#fff', ink: INK, w: 3 }) +
-          sign(mid, a.y + a.h - 37, String(ways.length), 32, TERM),
+        step(i, 450),
+        slips +
+          sign(mid, foot + 28, String(n), 34, TERM) +
+          `<circle cx="${String(mid)}" cy="${String(foot + 74)}" r="19" fill="#fff" stroke="${INK}" stroke-width="3"/>` +
+          sign(mid, foot + 74, String(i + 2), 24),
       )
     })
     .join('')

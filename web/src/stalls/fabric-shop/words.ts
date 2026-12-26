@@ -51,7 +51,7 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
     },
     {
       head: 'How many ways?',
-      text: 'If one piece counts too, 2, 3 and 4 parts have 2, 3 and 5 ways. A man named Ramanujan found the rule for all the rest.',
+      text: 'If one piece counts too, 2 parts have 2 ways, 3 have 3, 4 have 5 and 5 have 7. A man named Ramanujan found a rule that comes very close for all the rest.',
     },
   ],
 ]
