@@ -183,10 +183,10 @@ The owner, Dec 25: "Could you build out the remaining games of the Octus Valley?
 - [x] What the seven share (`web/src/stalls/shop/`), and the Pizza Counter
 - [x] Fabric Shop
 - [x] Juice Stand
-- [ ] Coin Counter, with a building in the town
-- [ ] Price Tags, with a building in the town
-- [ ] Produce Scale
-- [ ] Bulk Bins, with a building in the town
+- [x] Coin Counter, with a building in the town
+- [x] Price Tags, with a building in the town
+- [x] Produce Scale
+- [x] Bulk Bins, with a building in the town
 
 **Gate**, for each stall: CI green, with the tests `stalls/w04-octus-shops.md` §9 asks for and a browser test of a round in it. Then the owner plays it on his phone. Review gate as for every milestone.
 

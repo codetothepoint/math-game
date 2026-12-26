@@ -212,8 +212,12 @@ export function buildCountry(R, town) {
     if (far(x, z) < 47) town.solids.push({ x, z, r })
   }
   const wet = (x, z, m) => x > bankL(z) - m && x < bankR(z) + m
+  // nothing grows on a shop's doorstep
+  const doorstep = (x, z, m) =>
+    Object.values(town.stalls).some(({ stand: [u, v] }) => Math.hypot(x - u, z - v) < 2.6 + m)
   const open = (x, z, m) =>
     !wet(x, z, m + 0.5) &&
+    !doorstep(x, z, m) &&
     !town.onRoad(x, z, m) &&
     !taken.some((t) => Math.hypot((x - t[0]) / (t[2] + m), (z - t[1]) / (t[3] + m)) < 1) &&
     !(far(x, z) < 44 && town.solids.some((o) => gap(o, x, z) < m))

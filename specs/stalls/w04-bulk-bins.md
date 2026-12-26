@@ -8,10 +8,10 @@ Six hens have come to David's shop, each with a sack, and each wants 3/4 of a po
 **The decision** (TS-10) is how far the oats have to reach. Six helpings of three quarters is eighteen quarters, so a bit past the 4.
 
 ## 2. One round
-- BB-01: The order hangs over the trough: `6 × 3/4 = __`. Everybody who is waiting can be seen and counted.
+- BB-01: The order hangs over the trough: `6 × 3/4 = __`. Everybody who is waiting can be seen and counted: hens, goats or pigs, each with a sack that says how much it is to hold. Where there are two kinds of helping there are two kinds of animal.
 - BB-02: The trough is marked in pounds, numbered, and in the helping's parts between them (quarters here). The player drags the gate along it. It clicks from mark to mark, and its flag shows where it is: `4 2/4`. The order fills in with it.
-- BB-03: Two small buttons by the gate move it one mark at a time. A tap on the trough brings the gate there.
-- BB-04: Submit opens the chute. It is live once the gate has been moved.
+- BB-03: Two buttons under the trough move it one mark at a time, and go on while they are held. A tap on the trough brings the gate there.
+- BB-04: Submit opens the chute. It is live when the gate isn't at 0, where it starts.
 
 ## 3. What happens
 The oats run to the gate. Then one after another each customer takes a helping off the front of it.
@@ -22,28 +22,28 @@ The oats run to the gate. Then one after another each customer takes a helping o
 | **Short** | It runs out. Whoever is last looks into a sack that is part full, or empty | "Not yet. We ran out." |
 | **Over** | Everybody has theirs, and there are oats left. The mice come and have a party | "Not yet. That's too many." |
 
-- BB-10: **Why.** The trough shows the helpings laid end to end, each in its own color, with the total under each as it goes: 3/4, 6/4, 9/4 ... and the last one written both ways: `18/4 = 4 2/4`. After a miss, the gate's place shows too, and the last total isn't written.
+- BB-10: **Why.** The trough shows the helpings laid end to end, each in its own color, with the total over each as it goes: 3/4, 6/4, 9/4 ... (over every second or third where they are close together, and never under the gate's flag). The last is written both ways if it is a pound or more: `18/4 = 4 2/4`. Everybody jumps for joy. After a miss, the gate's place shows too, with how much was short or left: `1/4 short`. The last total isn't written, and the order's blank is empty again.
 
 ## 4. Levels
 | Level | The order | Trough | What is new | First round |
 |-------|-----------|--------|-------------|-------------|
 | 1 | 3 to 8 helpings of one part (1/2 to 1/6), under 3 pounds | 2 or 3 pounds | The gate | 5 × 1/4 |
 | 2 | 3 to 5 helpings of a few parts, under 4 pounds | 4 | Counting by twos and threes | 3 × 2/3 |
-| 3 | 5 to 9 helpings, up to 7 pounds | 8 | Bigger | 6 × 3/4 |
+| 3 | 6 to 9 helpings in thirds, fourths or fifths, up to 7 pounds | 8 | Bigger | 6 × 3/4 |
 | 4 | Two kinds of customer: 3 × 2/5 + 2 × 4/5 | 6 | Two steps | 3 × 1/4 + 2 × 3/4 |
-| 5 | 6 to 9 helpings in fifths, sixths, eighths, ninths or tenths, or two kinds | 8 | The marks between pounds have no numbers to lean on | 8 × 5/6 |
+| 5 | 6 to 9 helpings in sixths, eighths, ninths or tenths, or two kinds | 8 | The marks between pounds have no numbers to lean on | 8 × 5/6 |
 
 - BB-15: The answer is never at the trough's very end, and from level 3 it is a whole number of pounds in at most one round in five.
 
 ## 5. Words
-- BB-20: Opening line: **"Slide the gate so everyone gets enough"**.
+- BB-20: Opening line: **"Slide the gate so everyone gets just enough"**.
 - BB-21: **Learn how** uses a frog's hops along a log, in sevenths:
 
 | Step | Heading | Drawn | Words |
 |------|---------|-------|-------|
 | 1 | The same hop again and again | 4 hops of 1/7 | "4 hops of {1/7} land on {4/7}. That is 4 × {1/7}." |
 | 2 | Bigger hops | 3 hops of 2/7 | "3 hops of 2 parts is 6 parts. 3 × {2/7} = {6/7}." |
-| 3 | Past the end of one | 5 hops of 3/7, along two logs | "5 × 3 is 15 parts. 7 parts is one log, so 15 parts is 2 logs and {1/7}." |
+| 3 | Past the end of one | 5 hops of 3/7, along three logs | "5 × 3 is 15 parts. 7 parts is one log, so 15 parts is 2 logs and {1/7}." |
 
 - BB-22: **Learn more:**
 
