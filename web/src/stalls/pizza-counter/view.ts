@@ -36,7 +36,7 @@ function plan(at: Layout, n: number) {
   const lower = shape === 'wide' ? play.w - corner.w - 6 : play.w
   // The disc's middle and the middle of the number and cutter, from the middle of the unit.
   const disc: Point = under ? { x: 0, y: -unit.h / 2 + R + 2 } : { x: -unit.w / 2 + R + 2, y: 0 }
-  const name: Point = under ? { x: -42, y: disc.y + R + 47 } : { x: disc.x + R + 50, y: -37 }
+  const name: Point = under ? { x: -42, y: disc.y + R + 47 } : { x: disc.x + R + 50, y: -39 }
   const cutter: Rect = under
     ? { x: 0, y: disc.y + R + 10, w: 76, h: 74 }
     : { x: disc.x + R + 12, y: 0, w: 76, h: 70 }
@@ -243,7 +243,7 @@ function make(shop: Shop): ShopGame<Pizzas> {
           glow +
           slices,
       ) +
-      frac(at.name.x, at.name.y, [f.n, f.d], at.under ? 34 : 38, pie.k > 1 && !why ? MADE : GIVEN) +
+      frac(at.name.x, at.name.y, [f.n, f.d], at.under ? 34 : 35, pie.k > 1 && !why ? MADE : GIVEN) +
       (live && cuts(pie.f).length > 1
         ? cap(c, '#f3b94b', '#b97a16', move(c.x + c.w / 2, c.y + c.h / 2, WHEEL))
         : '')
