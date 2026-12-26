@@ -8,11 +8,11 @@ Marjorie looks after a big brass prize machine. It wants its price exactly, `34/
 **The decision** (TS-10) is which coins make the price. A dime is a tenth of a dollar and a penny is a hundredth, so a dime does the work of ten pennies, which matters when the dimes run out.
 
 ## 2. One round
-- CC-01: The price is on the machine, in hundredths of a dollar. The purse is open on the counter with its dimes, marked `1/10`, and its pennies, marked `1/100`.
+- CC-01: The price is on the machine, in hundredths of a dollar. The purse is open on the counter with its dimes and its pennies in two heaps, one marked `1/10` and the other `1/100`.
 - CC-02: Dragging or tapping a coin drops it in the machine. Holding the pennies drops them one after another. The coins stack in two glass tubes, pennies ten to a layer, so ten pennies stand as high as one dime.
 - CC-03: Tapping a tube gives its last coin back.
-- CC-04: The machine's paper strip writes what is in it: `2/10 + 14/100`. It never adds them up.
-- CC-05: Submit pulls the crank. It is live once the player has put a coin in or taken one out.
+- CC-04: The machine's paper strip writes what is in it: `2/10 + 14/100`. It never adds them up, and where some coins were in already it counts them with the player's.
+- CC-05: Submit pulls the crank. It is live while what is in the machine isn't what was in it at the start.
 
 ## 3. What happens
 | Result | What the player sees | Marjorie says |
@@ -27,7 +27,7 @@ Marjorie looks after a big brass prize machine. It wants its price exactly, `34/
 ## 4. Levels
 | Level | Price | Purse | What is new | First round |
 |-------|-------|-------|-------------|-------------|
-| 1 | Whole tenths, twenty to ninety hundredths | Plenty of dimes, up to nine pennies | 30/100 is 3 dimes | 30/100 |
+| 1 | Whole tenths, twenty to ninety hundredths | Nine dimes and nine pennies | 30/100 is 3 dimes | 30/100 |
 | 2 | 11 to 99 hundredths | Enough of both | Tenths and hundredths | 24/100 |
 | 3 | 21 to 79 hundredths | Too few dimes, plenty of pennies | Ten pennies for a dime | 35/100, with 2 dimes |
 | 4 | 31 to 99 hundredths | Some coins are in the machine already | Finishing what is started | 47/100, with 2/10 + 5/100 in |

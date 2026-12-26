@@ -26,7 +26,7 @@ function plan(at: Layout) {
     ? { x: play.x + 4, y: play.y + 6, w: play.w - 8, h: 82 }
     : { x: play.x + play.w * 0.56, y: play.y + 8, w: play.w * 0.44 - 8, h: 92 }
   const machine: Rect = tall
-    ? { x: play.x + 6, y: shelf.y + shelf.h + 8, w: play.w - 12, h: play.h - shelf.h - 246 }
+    ? { x: play.x + 6, y: shelf.y + shelf.h + 8, w: play.w - 12, h: play.h - shelf.h - 312 }
     : {
         x: play.x + (wide ? 12 : 4),
         y: play.y + 8,
@@ -34,7 +34,7 @@ function plan(at: Layout) {
         h: play.h - (wide ? 24 : 34),
       }
   const purse: Rect = tall
-    ? { x: play.x + 6, y: machine.y + machine.h + 22, w: play.w - 12, h: 196 }
+    ? { x: play.x + 6, y: machine.y + machine.h + 22, w: play.w - 12, h: 262 }
     : {
         x: shelf.x,
         y: shelf.y + shelf.h + 26,
@@ -62,17 +62,25 @@ function plan(at: Layout) {
     side
       ? {
           x: inner.x + (s === 'dimes' ? 0 : inner.w * 0.42),
-          y: inner.y,
+          y: inner.y + 58,
           w: inner.w * (s === 'dimes' ? 0.38 : 0.57),
-          h: inner.h,
+          h: inner.h - 58,
         }
       : {
-          x: inner.x,
+          x: inner.x + 58,
           y: inner.y + (s === 'dimes' ? 0 : inner.h * 0.44),
-          w: inner.w,
+          w: inner.w - 58,
           h: inner.h * (s === 'dimes' ? 0.4 : 0.56),
         }
+  /** CC-01: the mark each sort of coin has, on a tab in the purse: over its heap, or beside it. */
+  const tab = (s: Sort): Rect => {
+    const h = heap(s)
+    return side
+      ? { x: h.x + h.w / 2 - 34, y: inner.y - 14, w: 68, h: 64 }
+      : { x: inner.x - 8, y: h.y + h.h / 2 - 32, w: 58, h: 64 }
+  }
   return {
+    tab,
     shelf,
     machine,
     price,
@@ -308,8 +316,12 @@ function make(shop: Shop): ShopGame<Price> {
         const lifted = held?.sort === s && held.moved ? 1 : 0
         for (let i = 0; i < left(s) - lifted; i++) {
           const c = spot(h, s, i, round.all[s])
-          html += coin(c.x, c.y, c.r * 0.97, NAMES[s])
+          html += coin(c.x, c.y, c.r * 0.97, NAMES[s], false)
         }
+        const b = at.tab(s)
+        html +=
+          box(b.x, b.y, b.w, b.h, 10, { fill: '#fffaf0', ink: '#43203f', w: 4 }) +
+          frac(b.x + b.w / 2, b.y + b.h / 2, [1, s === 'dimes' ? 10 : 100], 24)
       }
     }
     purseG.innerHTML = html
@@ -391,7 +403,7 @@ function make(shop: Shop): ShopGame<Price> {
     let html = shelf
       .slice(-n)
       .map((i, j, all) =>
-        shelved || !popped || j < all.length - 1 || end !== 'right'
+        shelved || j < all.length - 1 || end !== 'right'
           ? move(
               s.x + (s.w * (j + 0.5)) / n,
               s.y + s.h - 14 - 47 * k,
@@ -447,6 +459,7 @@ function make(shop: Shop): ShopGame<Price> {
             lerp(f.from.y, slot.y, k) - Math.sin(k * Math.PI) * 60,
             lerp(f.r, 11, k),
             NAMES[f.sort],
+            false,
           )
         }
         const k = (f.t - 0.6) / 0.4
@@ -455,7 +468,7 @@ function make(shop: Shop): ShopGame<Price> {
       .join('')
     if (held?.moved) {
       const s = spot(at.heap(held.sort), held.sort, 0, round?.all[held.sort] ?? 1)
-      html += coin(held.at.x, held.at.y - 14, Math.max(s.r, 20) * 1.15, NAMES[held.sort])
+      html += coin(held.at.x, held.at.y - 14, Math.max(s.r, 20) * 1.15, NAMES[held.sort], false)
     }
     if (cough > 0 && cough < 1) {
       // Coins fly out at the top.
@@ -468,6 +481,7 @@ function make(shop: Shop): ShopGame<Price> {
           m.y + 126 + Math.sin(a) * far + cough * cough * 210,
           16,
           i % 3 ? 'penny' : 'dime',
+          false,
         )
       }
     }
@@ -484,6 +498,8 @@ function make(shop: Shop): ShopGame<Price> {
     shop.people([])
   }
 
+  const purse = (): string =>
+    [NAME.dimes(left('dimes')), NAME.pennies(left('pennies'))].join(' and ')
   const inside = (): string => NAME.inside(NAME.dimes(paid.dimes), NAME.pennies(paid.pennies))
   function put(s: Sort, from?: Point): boolean {
     if (!shop.live() || left(s) < 1 || !round) return false
@@ -511,7 +527,7 @@ function make(shop: Shop): ShopGame<Price> {
     drawPurse()
     drawFlights()
     shop.changed()
-    shop.say(inside())
+    if (round) shop.say(NAME.now(inside(), round.price, purse()))
   }
   const within = (r: Rect, q: Point, by = 0): boolean =>
     q.x > r.x - by && q.x < r.x + r.w + by && q.y > r.y - by && q.y < r.y + r.h + by
@@ -576,8 +592,7 @@ function make(shop: Shop): ShopGame<Price> {
     told: () => {
       const r = round
       if (!r) return ''
-      const purse = [NAME.dimes(left('dimes')), NAME.pennies(left('pennies'))].join(' and ')
-      return NAME.price(r.price, purse, worth(paid) > 0 ? inside() : null)
+      return NAME.price(r.price, purse(), worth(paid) > 0 ? inside() : null)
     },
     work: () => paid,
     ready: () =>
@@ -591,6 +606,7 @@ function make(shop: Shop): ShopGame<Price> {
       flights = []
       drawTubes()
       drawPurse()
+      drawFlights()
       const steps: Step[] = [
         {
           at: 0.05,
@@ -701,7 +717,7 @@ function make(shop: Shop): ShopGame<Price> {
     finger,
     layout: draw,
     frame(dt) {
-      if (held && !held.moved && shop.live()) {
+      if (held?.sort === 'pennies' && !held.moved && shop.live()) {
         held.wait -= dt
         if (held.wait <= 0) {
           held.wait += NEXT
@@ -715,7 +731,7 @@ function make(shop: Shop): ShopGame<Price> {
         drawTubes()
         drawFlights()
       }
-      return flights.length > 0 || (held !== null && !held.moved)
+      return flights.length > 0 || (held?.sort === 'pennies' && !held.moved)
     },
     hint() {
       const r = round

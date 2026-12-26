@@ -13,25 +13,27 @@ export const RESULT = {
 const many = (n: number, one: string, more: string): string =>
   `${String(n)} ${n === 1 ? one : more}`
 const PLACE = ['dollars', 'first place after the point', 'second place after the point'] as const
-export const written = (t: Tag, places: number): string =>
-  `$${String(t[0] ?? 0)}.${String(t[1] ?? '_')}${places === 2 && t[2] !== null ? String(t[2]) : ''}`
+export const written = (t: Tag, places: number, dollars = false): string =>
+  `$${String(t[0] ?? (dollars ? '_' : 0))}.${String(t[1] ?? '_')}${places === 2 && t[2] !== null ? String(t[2]) : ''}`
+/** What a thing is worth, in words. */
+function amount(w: Worth): string {
+  if (w.as === 'coins')
+    return listed(
+      [
+        w.dimes ? many(w.dimes, 'dime', 'dimes') : '',
+        w.pennies ? many(w.pennies, 'penny', 'pennies') : '',
+      ].filter(Boolean),
+    )
+  if (w.as === 'sum') return `${said(w.tenths, 10)} and ${said(w.hundredths, 100)} of a dollar`
+  return w.whole
+    ? `${many(w.whole, 'dollar', 'dollars')} and ${said(w.n, w.d)}`
+    : `${said(w.n, w.d)} of a dollar`
+}
 export const NAME = {
   stamp: (n: number) => `Stamp ${String(n)}`,
-  place: (thing: string, i: number, digit: number | null, framed: boolean) =>
-    `Price of ${thing}, ${PLACE[i] ?? ''}: ${digit === null ? 'blank' : String(digit)}${framed ? ', next to stamp' : ''}`,
-  worth: (thing: string, w: Worth) =>
-    `${thing} is worth ${
-      w.as === 'coins'
-        ? listed(
-            [
-              w.dimes ? many(w.dimes, 'dime', 'dimes') : '',
-              w.pennies ? many(w.pennies, 'penny', 'pennies') : '',
-            ].filter(Boolean),
-          )
-        : w.as === 'sum'
-          ? `${said(w.tenths, 10)} and ${said(w.hundredths, 100)} of a dollar`
-          : `${w.whole ? `${many(w.whole, 'dollar', 'dollars')} and ` : ''}${said(w.n, w.d)}${w.whole ? '' : ' of a dollar'}`
-    }.`,
+  place: (thing: string, w: Worth, i: number, digit: number | null, framed: boolean) =>
+    `Price of ${thing}, worth ${amount(w)}, ${PLACE[i] ?? ''}: ${digit === null ? 'blank' : String(digit)}${framed ? ', next to stamp' : ''}`,
+  worth: (thing: string, w: Worth) => `${thing} is worth ${amount(w)}.`,
   tag: (thing: string, price: string) => `${thing}: ${price}.`,
   right: (thing: string) => `Somebody buys ${thing}.`,
   low: (thing: string) => `A crowd runs off with ${thing}.`,

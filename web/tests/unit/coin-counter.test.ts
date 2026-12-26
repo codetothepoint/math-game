@@ -78,7 +78,9 @@ describe('the prize machine', () => {
       g.tap(tube)
       g.tap(tube)
       expect(g.work()).toEqual({ dimes: 0, pennies: poured - 1 })
-      expect(g.said()).toBe(`In the machine: 0 dimes and ${String(poured - 1)} pennies.`)
+      expect(g.said()).toBe(
+        `In the machine: 0 dimes and ${String(poured - 1)} pennies. The price is 35 hundredths. In the purse: 2 dimes and ${String(31 - poured)} pennies.`,
+      )
     })
 
   it('CC-04: writes what is in it and never adds it up before the crank is pulled', () => {
@@ -94,6 +96,22 @@ describe('the prize machine', () => {
     run(8)
     expect(g.line()).toBe(RESULT.right)
     expect(art(g)).toContain('20100+15100=35100')
+  })
+
+  it('CC-02: only the pennies pour, and a coin on its way when Submit is pressed doesn’t hang there', () => {
+    const g = open(part, { kept: kept(1, '30;9+9;0+0') })
+    const dimes = g.key(NAME.dime).middle
+    g.send('down', dimes)
+    run(1.5)
+    expect(g.work()).toEqual({ dimes: 0, pennies: 0 })
+    g.send('up', dimes)
+    g.press(NAME.dime)
+    g.press(NAME.dime)
+    expect(g.work()).toEqual({ dimes: 3, pennies: 0 })
+    const flying = () => g.root.getElementById('art')?.lastElementChild?.innerHTML
+    expect(flying()).not.toBe('')
+    g.press('Submit')
+    expect(flying()).toBe('')
   })
 
   it('CC-05: has nothing to submit until the player has changed something', () => {

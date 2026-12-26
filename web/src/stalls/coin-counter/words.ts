@@ -20,6 +20,8 @@ export const NAME = {
   inside: (a: string, b: string) => `In the machine: ${a} and ${b}.`,
   price: (n: number, purse: string, inside: string | null) =>
     `The price is ${String(n)} hundredths of a dollar. In the purse: ${purse}.${inside === null ? '' : ` ${inside}`}`,
+  now: (inside: string, price: number, purse: string) =>
+    `${inside} The price is ${String(price)} hundredths. In the purse: ${purse}.`,
   paid: (n: number) => `That makes ${String(n)} hundredths.`,
   won: (what: string) => `The prize is ${what}.`,
 } as const
