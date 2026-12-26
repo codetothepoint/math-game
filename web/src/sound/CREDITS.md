@@ -20,7 +20,7 @@ Five tunes written for this game (`tune-*.mp3`), played on these instrument reco
 
 ## The town games' sounds
 
-`town.mp3` holds 261 short sounds for the games out in the town, one after another; `town-clips.ts` says where each one starts. `scripts/town-sounds.py` makes all of them out of nothing but sums, so they are ours: no recording of anyone else's is in them.
+`town.mp3` holds 345 short sounds for the games out in the town, one after another; `town-clips.ts` says where each one starts. `scripts/town-sounds.py` makes all of them out of nothing but sums, so they are ours: no recording of anyone else's is in them.
 
 ## The effects
 

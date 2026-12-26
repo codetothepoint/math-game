@@ -59,6 +59,8 @@ const MOST: Partial<Record<Effect, number>> = {
   peg: 4,
   pea: 3,
   peck: 4,
+  creak: 3,
+  boing: 4,
   tick: 3,
 }
 const REST: Partial<Record<Effect, number>> = { hover: 0.12, lift: 0.04, tick: 0.07, peg: 0.05 }
