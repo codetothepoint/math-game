@@ -12,6 +12,7 @@ This repository is spec-driven. `specs/` is the source of truth; code implements
 4. For `web/`: `cd web && npm ci && npm run check` (and `npm run e2e` where a browser is available).
 
 ## How the specs fit
+- `specs/vision.md` — what the game is for, why towns have small games and stalls have the work, and the galaxies beyond grades 1 to 12 that may come someday. From its §3 on it is not planned work: never build from it.
 - `specs/glossary.md` — one canonical word per layer and idea (universe, world, town, stall, round, keeper, road...). Use these in specs, data and code.
 - `specs/art-direction.md` — the look rules: every world and town unique, common themes inside each, no single genre, no magic; 3D places with drawn people; AST-3R's look; real maths under everything, never announced (AD-12).
 - `specs/game-flow.md` — what joins it all: the opening, the start menu (New, Resume, Explore), the saved game, the top bar, the menu, and going from place to place and back.

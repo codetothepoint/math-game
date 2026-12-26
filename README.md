@@ -10,6 +10,7 @@ This project is spec-driven. `specs/` is the source of truth.
 | Path | What |
 |------|------|
 | `specs/constitution.md` | Non-negotiable principles |
+| `specs/vision.md` | What the game is for, and the galaxies that could someday lie beyond the twelve grades (not planned work) |
 | `specs/towns-and-stalls.md` | **Current direction:** the four layers (universe, world, town, stall) and how the player travels at each, the stall loop, roads, stars as a per-stall meter (ADR 0007, 0008) |
 | `specs/glossary.md` | One canonical word per layer and idea, with the synonyms the game may use |
 | `specs/town-games.md`, `specs/games/` | The small games, toys and surprises to find around a town, outside its stalls |
