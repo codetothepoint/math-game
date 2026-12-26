@@ -70,6 +70,11 @@ TS-43 is the owner's rule for every place in the game. TS-44 to TS-46 are what h
   - Paths between stalls (TS-03) run along its lanes, so that what is learned next is along a lane from what was learned before.
   - Other ways to walk are fine: a square stays open to cross. The shape's own lanes share an edging the others don't have.
   - The towns of a world and the roads between them are not a shape of their own: roads come from the curriculum (TS-07).
+- TS-53: **No door in a town is locked** **(proposal)**. Once the player can go to a town, every stall built there is open. A path (TS-03) says what helps with what; it never holds anyone back. (The owner: "I don't want one giant linear game", Dec 19.) So:
+  - A stall's first challenge level needs only the skills of earlier worlds, wherever its skill allows that. Where it can't (comparing decimals needs reading them first), the pointer below shows from the start.
+  - Where a player misses again and again at that first level, and a stall the path comes from is built, the keeper may point to it once, in one short line. It is an offer, and nothing changes if it is passed over.
+  - A stall whose path starts at one not yet built is open like any other, and nothing mentions the missing one. Port Myriad needs this: it opens with two stalls whose paths start at the Counting House, which isn't built.
+  - Roads to other towns, and spaceships, still wait for proficiency (TS-05, TS-14). "Open on arrival" (TS-04) keeps its meaning for them: it says which stalls rest on nothing else in the world.
 - TS-51: **Small games and surprises to find.** Lessons happen in the stalls, and math games litter the town around them. **(owner, Dec 25)** They are tiny touches, toys and puzzles that count for nothing, can't be failed and echo a stall where they honestly can. Their rules are `specs/town-games.md`; each town's games are in `specs/games/`.
 
 ### 3.4 Stall: the job
@@ -86,7 +91,7 @@ Every stall runs the same loop. The player controls its length.
 
 1. **The challenge.** The player sees the job: one short line of text at most (TS-31), and what is asked for, in the scene (the recipe card says 3/4 cup and the only scoop on the bench is the 1/8). They can start at once.
 2. **The notation.** The stall shows the real-world notation for the skill on an object in the scene (3/4 on the recipe card, the degree sign on the protractor). Its lesson explains it to a player who wants that (TS-33).
-3. **Apply it.** The player does the job using the skill and the notation. Where the answer is an equation, the player writes it on the equation board (`specs/equation-building.md`; whether every stall uses it is open there, §9).
+3. **Apply it.** The player does the job using the skill and the notation. Where the answer is an equation, the player writes it on the equation board (`specs/equation-building.md`; whether every stall uses it is open there, §9). Where it is a big whole number, the player sets it on the counter wheels (`specs/counter-wheels.md`) **(proposal)**.
 4. **See the result.** The world shows what their work did, played out from exactly what the player entered (EQ-19): the bread rises or falls flat, the ship docks or runs aground. A miss shows up in the world, never as a red X.
 5. **More rounds.** As many as the player likes.
 
@@ -129,7 +134,7 @@ Marks, here and in the rest of this file: **(owner, *date*)** is his decision; *
 - `specs/worlds/worlds.yaml` holds the name of each of the twelve worlds and the line the star chart shows for it (TS-48).
 - `specs/worlds/world-NN.yaml` holds one world's map: its towns (id, name, subject, blurb) and each town's stalls (id, name, skill id, job, decision) and town games (id, name, kind, a toy's or a puzzle's opening line, echoes). See `specs/worlds/README.md`.
 - `tools/worlds.py` validates every map against the curriculum (every skill of the world is exactly one stall) and writes `specs/worlds/generated/worlds.json`, which adds the derived `needs`, `leads_to`, `earlier_needs`, `open_on_arrival` and the roads, and lists every world's skills even where no map is drafted yet.
-- Only world 4 has a map so far. `specs/worlds/world-04.yaml` holds what the owner's "Math game: World 4 map" design doc (Dec 19, 2026) says about each town and stall: names, blurbs, jobs and decisions (five decision lines reworded for the copy rule, and the towns renamed since). The roads and the stalls open on arrival that the doc lists match what `tools/worlds.py` derives. The repo copy is now the source; the doc is a record of the conversation.
+- Only world 4 has a map so far. `specs/worlds/world-04.yaml` holds what the owner's "Math game: World 4 map" design doc (Dec 19, 2026) says about each town and stall: names, blurbs, jobs and decisions (five decision lines reworded for the copy rule, two stalls' lines rewritten with their designs, and the towns renamed since). The roads and the stalls open on arrival that the doc lists match what `tools/worlds.py` derives. The repo copy is now the source; the doc is a record of the conversation.
 - Spaceports, spaceships, transport, keepers, thresholds, stars and each world's and town's look have no data yet. They get fields when they are designed. Which stalls and town games are built is not map data: it is the stall registry (`specs/harness.md` H-20) and the town game registry (`specs/town-games.md` TG-61).
 
 ## 9. What this replaces
@@ -154,7 +159,7 @@ Travel (§3), left open on purpose:
 
 Stalls and progress:
 - Star requirements and road thresholds per stall (§7); for a road with several links, whether one or all open it (TS-05).
-- What opens a stall whose prerequisites are in its own town (a path, TS-03). The proficiency threshold is defined only for roads (TS-14); the Bakery, for one, starts no road, only paths to the Pizza Counter and the Coin Counter.
+- Whether TS-53 is right: that nothing in a town is locked, and a path only suggests.
 - The proposals in §5.1: a lesson counting for nothing (TS-33), what it may show (TS-35), notation from later worlds (TS-36), no version twice in a row (TS-38), the details of the music and its controls (TS-39, TS-40), and those in §1.2 and §3.
 - Whether later worlds bring tunes of their own (TS-49).
 - What each stall's lesson covers beyond the Bakery's, and how the lesson panel changes with the grade (TS-37).

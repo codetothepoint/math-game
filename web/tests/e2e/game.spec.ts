@@ -295,6 +295,78 @@ test('EQ-03, EQ-08, BK-36: a plus dragged in opens the equation, and Next batch 
   noErrors(page)
 })
 
+/** The numbers written on Warehouse Floor's docket in the saved game. */
+async function written(page: Page): Promise<number[] | undefined> {
+  const text = (await saved(page))?.stalls['warehouse-floor']
+  if (text === undefined) return undefined
+  const { unfinished } = JSON.parse(text) as { unfinished: { numbers: number[] } | null }
+  return unfinished?.numbers
+}
+
+test('WF-51: the first round at Warehouse Floor by taps: the wheels, Submit, and the next floor', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  await page.goto('./#/worlds/4/towns/port-ledger/stalls/warehouse-floor/play')
+  await expect(button(page, 'Part 3 × 4: blank')).toBeVisible({ timeout: 30_000 })
+  await expect(button(page, 'Submit')).toBeDisabled()
+  await page.waitForTimeout(500)
+  // Above a wheel's middle is one more.
+  const upper = async (name: RegExp): Promise<[number, number]> => {
+    const box = await button(page, name).boundingBox()
+    if (!box) throw new Error('not on the screen')
+    return [box.x + box.width / 2, box.y + box.height / 4]
+  }
+  await page.touchscreen.tap(...(await upper(/^tens, strips/)))
+  await expect.poll(() => written(page)).toEqual([40, 10])
+  await page.touchscreen.tap(...(await upper(/^ones, single tiles/)))
+  await expect.poll(() => written(page)).toEqual([40, 11])
+  await page.touchscreen.tap(...(await upper(/^ones, single tiles/)))
+  await expect.poll(() => written(page)).toEqual([40, 12])
+  await expect(button(page, 'Submit')).toBeEnabled()
+  await page.touchscreen.tap(...(await middle(button(page, 'Submit'))))
+  await expect.poll(() => written(page)).toBeUndefined() // submitted, and saved as finished
+  const next = button(page, 'Next floor')
+  await expect(next).toBeVisible({ timeout: 60_000 })
+  await expect(button(page, 'Lay it again')).toBeVisible()
+  await page.waitForTimeout(500) // WF-11: a tap in the result's first moment was meant for Submit
+  await page.touchscreen.tap(...(await middle(next)))
+  await expect.poll(() => written(page)).toEqual([0, 0])
+  noErrors(page)
+})
+
+test('WF-05, CW-03: a level 2 round at Warehouse Floor by keyboard alone', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto('./#/worlds/4/towns/port-ledger/stalls/warehouse-floor')
+  await page.getByTestId('builder-level-2').tap()
+  await page.getByRole('link', { name: 'Play', exact: true }).tap()
+  await expect(button(page, 'Part 24 × 6: blank')).toBeVisible({ timeout: 30_000 })
+  await press(button(page, 'Add a chalk line: 24 across'))
+  const line = button(page, /^Chalk line at/)
+  await expect(line).toBeFocused()
+  await expect(line).toHaveAccessibleName('Chalk line at 20 across, between 20 and 4')
+  await page.keyboard.press('ArrowRight')
+  await expect(line).toHaveAccessibleName('Chalk line at 21 across, between 21 and 3')
+  await page.keyboard.press('ArrowLeft')
+  await expect(line).toHaveAccessibleName('Chalk line at 20 across, between 20 and 4')
+  await button(page, /^hundreds, slabs/).press('1')
+  await button(page, /^tens, strips/).press('2')
+  await expect.poll(() => written(page)).toEqual([120, 0])
+  await press(button(page, 'Part 4 × 6: blank'))
+  await button(page, /^tens, strips/).press('ArrowUp')
+  await button(page, /^tens, strips/).press('ArrowUp')
+  await button(page, /^ones, single tiles/).press('4')
+  await expect.poll(() => written(page)).toEqual([120, 24])
+  // The lesson opens over it and leaves it as it was (TS-34).
+  await press(button(page, 'Learn how'))
+  await press(button(page, 'Close the lesson'))
+  await expect.poll(() => written(page)).toEqual([120, 24])
+  await press(button(page, 'Submit'))
+  await press(button(page, 'Next floor'))
+  await expect.poll(() => written(page)).toEqual([0])
+  noErrors(page)
+})
+
 /** TS-48: all twelve worlds' names on the star chart are on the screen, and none covers another. */
 async function everyName(page: Page): Promise<void> {
   const names = Array.from({ length: 12 }, (_, i) => world(i + 1).name)
@@ -1032,6 +1104,16 @@ test('GF-30, GF-31: every shape of the phone, with room for a finger on everythi
     await page.setViewportSize(size)
     await page.waitForTimeout(400)
     await roomForAFinger(page, `the Bakery, ${name}`)
+  }
+  await page.goto('./#/worlds/4/towns/port-ledger/stalls/warehouse-floor')
+  await page.getByTestId('builder-level-3').tap()
+  await page.getByRole('link', { name: 'Play', exact: true }).tap()
+  await press(button(page, 'Add a chalk line: 23 across'))
+  await expect(button(page, /^Chalk line at 20 across/)).toBeVisible()
+  for (const [name, size] of Object.entries(FOLDS)) {
+    await page.setViewportSize(size)
+    await page.waitForTimeout(400)
+    await roomForAFinger(page, `Warehouse Floor, ${name}`)
   }
 })
 

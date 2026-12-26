@@ -15,6 +15,7 @@ describe('stall registry', () => {
   it('H-22: these stalls are built, each with its builder controls', () => {
     expect(BUILT_STALLS.map((b) => [b.world, b.stall])).toEqual([
       [4, 'bakery'],
+      [4, 'warehouse-floor'],
       [4, 'pizza-counter'],
       [4, 'fabric-shop'],
     ])

@@ -24,7 +24,8 @@ web/
     game/               the game round its places: game.ts (what opens what), intro.ts, bar.ts (chevron,
                         menu button, panel), save.ts (the saved game), trail.ts (the back gesture),
                         stall-frame.ts (a stall played from the harness), game.css
-    places/             star-chart/ (it draws the start menu too), river-valley/, hearthbake/
+    places/             star-chart/ (it draws the start menu too), river-valley/, hearthbake/; port-ledger/ has
+                        only its people so far (cast.js)
     town-games/         one folder for each town game, its rules apart from its drawing, and registry.ts
                         (specs/town-games.md TG-61, TG-62)
     drawing/            what the places share: outlines and shapes, AST-3R, its ship, scope.js (a shadow
@@ -34,7 +35,10 @@ web/
     screens/screens.ts  the screens of specs/harness.md §1 (types.ts: their shape)
     stalls/registry.ts  the stall registry (H-20 to H-22)
     stalls/types.ts     what passes between a stall and the game (GF-28)
+    stalls/shared/      what stalls share: the climb and the fall, days, random draws, builder controls, the lesson's
+                        panel, the counter wheels and the docket (specs/counter-wheels.md), canvas drawing (pen.js)
     stalls/bakery/      the Bakery (specs/stalls/w04-bakery.md): logic/, view/, builder.ts, open.ts
+    stalls/warehouse-floor/  Warehouse Floor (specs/stalls/w04-warehouse-floor.md), the same shape
     platform/           service worker registration, running state
     style.css
   sw/sw.ts              the service worker (offline and updates, below)
@@ -67,6 +71,7 @@ web/
 ## Stalls
 - A stall lives in `src/stalls/<id>/` and is one registry entry. Its pure logic (rounds, results, levels, meter, copy) has no DOM and is unit-tested on its own, so it can be ported line for line.
 - The Bakery draws its scene in code, as SVG, with no image files, and the equation board and the piles are part of the same drawing (`specs/stalls/w04-bakery.md` BK-03, BK-76). Over it lie transparent buttons, in CSS pixels (= dp), one for each thing that can be tapped, so a keyboard and a screen reader have all of it.
+- Warehouse Floor draws on three canvases, one over the other: the room (drawn once for each window and bay), the work (drawn again at each of the player's moves) and what moves (drawn again each frame while anything does). Its `view/paint.js` takes any canvas context, so a picture of any moment can be made without a browser. It has the same transparent buttons over it.
 - Sound: one player for the whole app plays recorded effects (one MP3 holding every clip, with a table of where each starts) and the chosen tune (one MP3 each, looped without a gap), through Web Audio. Browsers allow no sound before the first touch, so it starts there (TS-39). A sound that can't be loaded is skipped silently and tried again later; nothing waits for sound. Every recording and instrument sample that ships is public domain or CC0, and `src/sound/CREDITS.md` says where each came from.
 - Fonts used by the game (Fredoka, and Kalam for the board's writing; both under the Open Font License) are shipped with the app, not fetched from a font service. Only their Latin letters are in the files. `SHIPPED_EXTENSIONS` in `src/app.ts` lists every kind of file a build may hold.
 - Reduce motion: `prefers-reduced-motion: reduce`.

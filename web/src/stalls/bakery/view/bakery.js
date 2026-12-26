@@ -7,6 +7,7 @@
 //   topBar({ menuRight, menuBottom, hidden })  where the bar's pieces go, and whether a lesson covers it
 //   calm, random
 import { makeScope } from '../../../drawing/scope.js'
+import { placeKeys } from '../../shared/keys.js'
 import {
   add,
   boardOf,
@@ -567,7 +568,6 @@ export function makeBakery(host, env) {
   }
 
   /* ───────── the same moves for a keyboard and a screen reader (EQ-08, GF-31) ───────── */
-  // A clear button lies over each thing that can be tapped. A finger goes through them to the drawing underneath.
   function drawKeys() {
     const list = [],
       add = (id, label, b, act, off) => list.push({ id, label, b, act, off })
@@ -607,22 +607,7 @@ export function makeBakery(host, env) {
         add('again', LABEL.again, M.again, () => tap({ again: true }))
       }
     }
-    const old = new Map([...keys.children].map((b) => [b.dataset.id, b])),
-      focus = scope.root.activeElement?.dataset?.id
-    keys.replaceChildren(
-      ...list.map(({ id, label, b, act, off }) => {
-        const k = old.get(id) ?? document.createElement('button')
-        k.type = 'button'
-        k.dataset.id = id
-        if (k.getAttribute('aria-label') !== label) k.setAttribute('aria-label', label)
-        k.disabled = !!off
-        k.onclick = act
-        k.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`
-        return k
-      }),
-    )
-    if (focus && scope.root.activeElement?.dataset?.id !== focus)
-      [...keys.children].find((k) => k.dataset.id === focus)?.focus({ preventScroll: true })
+    placeKeys(scope, keys, list)
   }
 
   /* ───────── the one line, and Ada's speech bubble ───────── */

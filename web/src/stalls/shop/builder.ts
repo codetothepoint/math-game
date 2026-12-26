@@ -3,13 +3,12 @@
 // and start over, after a second tap. They act on the saved game's state. The star meter shows beside them (BK-86); the level
 // only in the line confirming a control.
 import { el } from '../../dom.ts'
-import { localDay } from '../bakery/day.ts'
 import type { StallState } from '../registry.ts'
+import { builderControls } from '../shared/builder.ts'
+import { localDay } from '../shared/day.ts'
+import { loadState } from '../shared/state.ts'
 import { LEVELS, type Stars } from './climb.ts'
 import { freshShop, readShop, startAtLevel, writeShop } from './state.ts'
-
-/** How long the start-over button waits for its second tap (ms). */
-export const CONFIRM_MS = 4000
 
 const STARS: Readonly<Record<Stars, string>> = {
   0: 'No stars yet',
@@ -32,71 +31,33 @@ export function builder<S extends { readonly stars: Stars }, L extends number>(
   kept: Kept<S, L>,
   now: () => Date = () => new Date(),
 ): HTMLElement {
-  const load = (): S => {
-    const text = store.read()
-    const state = text === null ? null : kept.read(text)
-    if (text !== null && state === null) store.setAside(text)
-    return state ?? kept.fresh()
-  }
   const meter = el('span', { class: 'builder-stars', role: 'img', 'data-testid': 'builder-stars' })
-  const status = el('p', {
-    class: 'builder-status',
-    'aria-live': 'polite',
-    'data-testid': 'builder-status',
-  })
-  const show = (s: S, note = ''): void => {
+  const show = (s: S): void => {
     meter.textContent = '★★★'.slice(0, s.stars) + '☆☆☆'.slice(s.stars)
     meter.setAttribute('aria-label', STARS[s.stars])
-    status.textContent = note
   }
-
-  const levels = kept.levels.map((n) => {
-    const b = el(
-      'button',
-      { type: 'button', 'data-testid': `builder-level-${String(n)}` },
-      String(n),
-    )
-    b.addEventListener('click', () => {
-      const s = kept.startAt(load(), n, localDay(now()))
-      store.write(kept.write(s))
-      show(s, `Play starts at challenge level ${String(n)}.`)
-    })
-    return b
-  })
-
-  const label = 'Start over'
-  const over = el('button', { type: 'button', 'data-testid': 'builder-start-over' }, label)
-  let armed: ReturnType<typeof setTimeout> | undefined
-  const disarm = (): void => {
-    clearTimeout(armed)
-    armed = undefined
-    over.textContent = label
-    over.classList.remove('armed')
-  }
-  over.addEventListener('click', () => {
-    if (armed === undefined) {
-      over.textContent = 'Tap again to start over'
-      over.classList.add('armed')
-      armed = setTimeout(disarm, CONFIRM_MS)
-      return
-    }
-    disarm()
-    const s = kept.fresh()
+  const keep = (s: S): void => {
     store.write(kept.write(s))
-    show(s, 'Started over: level 1, no stars, a clean slate.')
-  })
-
+    show(s)
+  }
   const text = store.read()
   show((text === null ? null : kept.read(text)) ?? kept.fresh())
-  return el(
-    'section',
-    { class: 'builder', 'aria-label': 'Builder', 'data-testid': 'builder' },
-    el('h2', {}, 'Builder'),
-    el('div', { class: 'builder-row' }, el('span', {}, 'Star meter'), meter),
-    status,
-    el('div', { class: 'builder-row' }, el('span', {}, 'Start at level'), ...levels),
-    el('div', { class: 'builder-row' }, over),
-  )
+  return builderControls({
+    levels: kept.levels,
+    rows: [el('div', { class: 'builder-row' }, el('span', {}, 'Star meter'), meter)],
+    start(n) {
+      const state = loadState(
+        store,
+        (t) => kept.read(t),
+        () => kept.fresh(),
+      )
+      keep(kept.startAt(state, n as L, localDay(now())))
+    },
+    over() {
+      keep(kept.fresh())
+      return 'Started over: level 1, no stars, a clean slate.'
+    },
+  })
 }
 
 /** The seven shops' own (SH-14). */

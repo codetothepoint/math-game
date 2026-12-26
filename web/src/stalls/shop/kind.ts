@@ -4,7 +4,7 @@
 import type { Effect } from '../../sound/clips.ts'
 import type { Finger, Point, Stage, Step, View } from '../../town-games/stage.ts'
 import type { Pose } from '../../places/hearthbake/people.js'
-import type { RandomSource } from '../bakery/logic/random.ts'
+import type { RandomSource } from '../shared/random.ts'
 import type { Lessons } from '../bakery/view/lesson.js'
 import type { Round, Rounds } from './state.ts'
 
