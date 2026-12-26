@@ -11,7 +11,7 @@ The games are the owner's: he saw their design on Dec 25 and asked for "all of t
 | 3 | Orange pyramid | touch | On the grass up from the Produce Scale | None in the math. It hints at square numbers |
 | 4 | One-sided belt | touch | By the river, below the watermill | None |
 | 5 | Counting flowers | touch | The green south of the square | None |
-| 6 | Cart 1729 | touch | Outside the Fabric Shop | None |
+| 6 | Cart 1729 | touch | Down the lane from the Fabric Shop | None |
 | 7 | Pigeon pizza | toy | A table at the Pizza Counter | Pizza Counter, strongly: who really got more |
 | 8 | Drawing machine | toy | On the grass between the Bakery and the river | Bakery, strongly: equal fractions |
 | 9 | Penny frog | toy | The fountain | Coin Counter, strongly: pennies are hundredths, dimes are tenths |
@@ -20,7 +20,7 @@ The games are the owner's: he saw their design on Dec 25 and asked for "all of t
 | 12 | Cake tower | puzzle | Outside the Bakery | The Bakery in looks only. The hidden idea is doubling |
 | 13 | Quilt animals | puzzle | The Fabric Shop's washing line | Fabric Shop, strongly: parts that add up to one whole |
 | 14 | Thirsty pots | puzzle | By the Juice Stand | Juice Stand, fairly: pouring to hit an exact amount, in whole cups |
-| 15 | Silly seesaw | puzzle | By the Produce Scale | Produce Scale, lightly: comparing weights, with no decimals |
+| 15 | Silly seesaw | puzzle | On the grass between the Produce Scale and the Juice Stand | Produce Scale, lightly: comparing weights, with no decimals |
 | 16 | Sliding picture | puzzle | The square's west side | None |
 
 Bulk Bins and Price Tags have none: no game was found that honestly fits (TG-05).
@@ -47,7 +47,7 @@ Tap the three ducks and they dive, then pop up in a new order. There are only si
 ### 3. Orange pyramid
 Tap the stack of oranges and all 14 tumble. Emmy sighs and stacks them again in squares of 9, 4 and 1.
 - HG-301: The stack stands on a low crate on the grass up from Emmy's stand, with room all round: 3 by 3, then 2 by 2, then 1, each layer in the hollows of the one below.
-- HG-302: The oranges roll and bounce, each its own way, never into the lane, through anything or into AST-3R, and come to rest. A tap while they are loose makes one of them hop. After a moment they are stacked again, a layer at a time from the bottom, however many people are about.
+- HG-302: The oranges roll and bounce, each its own way, never into the lane, the crate or anything standing near, and come to rest. They roll out of AST-3R's way, and one with no room to goes back to the stack. A tap while they are loose makes one of them hop. After a moment they are stacked again, a layer at a time from the bottom, however many people are about.
 - HG-303: Kept: nothing.
 
 ### 4. One-sided belt

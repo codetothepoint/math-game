@@ -18,6 +18,7 @@ const LONG = 2.1, // half of each straight
     { size: 0.6, c: '#ffe08a', ink: '#8a5a14' },
   ],
   SAID = ['the big white duck', 'the brown duck', 'the little yellow duck']
+export { read }
 export const at = { x: bankL(-3.4) + 2.1, z: -3.4 }
 
 function duck(k, { size, c, ink, neck }) {
@@ -182,16 +183,12 @@ export function make({ add, many, calm, play, keep, player }) {
       keep(write(ducks))
       play('splash')
       t = 0
-      if (calm) {
-        settle()
-        t = length
-        for (const i of line) play('quack', i)
-      }
       player('glad', 1.4)
       const names = ORDERS[ducks.order].map((i) => SAID[i])
       return `They dive and come up again: ${names.join(', ')}.${hat(ducks) && !wore ? ' The little one has a sailor hat on.' : ''}`
     },
     stir() {
+      if (t < length) return
       who = Math.floor(Math.random() * 3)
       bob = 0
       play('quack', who)
@@ -210,7 +207,9 @@ export function make({ add, many, calm, play, keep, player }) {
           [x, z, way] = along(swum - slot * APART)
         let y = WATER + (calm ? 0 : Math.sin(now * 2 + i) * 0.02),
           tip = 0
-        if (t < UNDER || t < rise) {
+        if (calm) {
+          // only where they were, and where they are (TG-50)
+        } else if (t < rise) {
           const v = Math.min(1, t / DOWN)
           y -= 1.1 * v * v - 0.18 * Math.sin(Math.PI * Math.min(1, v * 1.6)) * (v < 0.62)
           tip = 1.5 * v

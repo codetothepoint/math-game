@@ -10,6 +10,7 @@ import {
   write,
 } from '../../../town-games/one-sided-belt/belt.ts'
 // The mill's twisted belt over its two wheels, and the ladybug who walks it (HG-401 to HG-403).
+export { read }
 export const at = { x: 16, z: -10.6 }
 const TURN = Math.PI / 4 + 0.13, // from the first view the ladybug shows on either side of the belt
   BIG = 1.22,
@@ -157,6 +158,8 @@ export function make({ add, many, calm, play, keep, player }) {
     wings = 9,
     step = 0,
     drawn = false
+  /** The line has met itself. */
+  const met = () => lap === 2 && play('star')
   function draw(now) {
     const from = t < 1 ? (lap + LAPS - 1) % LAPS : lap,
       u = t < 1 ? t : 0,
@@ -185,6 +188,7 @@ export function make({ add, many, calm, play, keep, player }) {
       drawn = false
       if (t < 1) {
         t = 1 // hurried to its end (TG-26)
+        met()
         return ''
       }
       lap = (lap + 1) % LAPS
@@ -192,6 +196,7 @@ export function make({ add, many, calm, play, keep, player }) {
       t = calm ? 1 : 0
       step = 0
       play('patter')
+      if (calm) met()
       player('curious', 2)
       return [
         'The ladybug walks one lap and wipes the last of its line. It is back on the side it started on.',
@@ -213,7 +218,7 @@ export function make({ add, many, calm, play, keep, player }) {
           step = 0
           play('patter')
         }
-        if (t >= 1 && lap === 2) play('star')
+        if (t >= 1) met()
       }
       draw(now)
       drawn = t >= 1

@@ -102,14 +102,14 @@ describe('proof 3: orange pyramid', () => {
       const rest = oranges.tumble(() => true, random)
       expect(rest.every(Boolean)).toBe(true)
       rest.forEach((a, i) => {
-        expect(Math.max(Math.abs(a![0]), Math.abs(a![1]))).toBeGreaterThan(0.52 + R)
+        expect(Math.max(Math.abs(a![0]), Math.abs(a![1]))).toBeGreaterThan(oranges.CRATE.half + R)
         for (const b of rest.slice(i + 1))
           expect(Math.hypot(a![0] - b![0], a![1] - b![1])).toBeGreaterThan(2 * R)
       })
     }
     // and where it isn't free, none ever goes
     const left = oranges.tumble((x) => x < 0.6, random)
-    expect(left.some(Boolean)).toBe(true)
+    expect(left.filter(Boolean).length).toBeGreaterThan(9)
     for (const a of left) if (a) expect(a[0]).toBeLessThan(0.6)
     expect(oranges.tumble(() => false, random).every((a) => a === null)).toBe(true)
   })
@@ -120,6 +120,24 @@ describe('proof 3: orange pyramid', () => {
       for (let t = 0; t <= 1; t += 0.01)
         expect(oranges.fall(from, t).y).toBeGreaterThanOrEqual(R - 1e-9)
     }
+  })
+  it('HG-302: none goes into the crate on its way', () => {
+    const random = dice(11)
+    const { half, high } = oranges.CRATE
+    for (let k = 0; k < 60; k++)
+      oranges
+        .tumble(() => true, random)
+        .forEach((to, i) => {
+          const from = STACK[i]!
+          const edge = oranges.past(from, to!)
+          for (let t = 0; t <= 1; t += 0.01) {
+            const { along, y } = oranges.fall(high + from.y, t, edge)
+            const [x, z] = [from.x + (to![0] - from.x) * along, from.z + (to![1] - from.z) * along]
+            const off = (v: number): number => Math.max(0, Math.abs(v) - half)
+            const gap = Math.hypot(off(x), Math.max(0, y - high), off(z))
+            expect(gap, `orange ${String(i)} at ${t.toFixed(2)}`).toBeGreaterThan(R - 0.012)
+          }
+        })
   })
 })
 

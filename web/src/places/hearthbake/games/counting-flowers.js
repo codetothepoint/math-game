@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { FLOWERS, read, tap, write } from '../../../town-games/counting-flowers/flowers.ts'
 // The five counting flowers on the green (HG-501 to HG-504), from small to tall, in a row across the town's first view.
+export { read }
 export const at = { x: 1.5, z: 9.5 }
 const TURN = Math.PI / 4,
   APART = 0.54,

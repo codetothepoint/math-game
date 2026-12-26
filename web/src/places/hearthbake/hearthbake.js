@@ -82,7 +82,7 @@ export function makeHearthbake(host, env) {
         feel(mood, secs)
         if (!lamp) return
         hero.setLamp(1)
-        later(() => hero.setLamp(0.16), secs)
+        lampUntil = now + secs
       },
     }),
     placeOf = (id) => town.stalls[id] ?? games.get(id)
@@ -572,7 +572,8 @@ export function makeHearthbake(host, env) {
       if (o.isMesh && !o.material.transparent) o.renderOrder = -2
     })
   }
-  let moodUntil = 0
+  let moodUntil = 0,
+    lampUntil = 0
   const feel = (m, s = 2.2) => {
     hero.setMood(m)
     moodUntil = now + s
@@ -1221,9 +1222,17 @@ export function makeHearthbake(host, env) {
         }
       }
     }
-    near(me.x, me.y, me.z, 0.55, 1.35, () => {
-      feel('glad', 1.8)
-    })
+    near(
+      me.x,
+      me.y,
+      me.z,
+      0.55,
+      1.35,
+      () => {
+        feel('glad', 1.8)
+      },
+      me,
+    )
     for (const w of folk)
       if (w.fig.visible)
         near(
@@ -1249,13 +1258,9 @@ export function makeHearthbake(host, env) {
     const { o, d } = rayAt(sx, sy)
     let hit = null,
       ht = 1e9
-    for (const [id, B] of [
-      ...Object.values(town.stalls).map((s) => [s.id, s.box]),
-      ...games.list.flatMap((g) =>
-        (g.live.boxes?.() ?? (g.box ? [g.box] : [])).map((b) => [g.id, b]),
-      ),
-    ]) {
-      const low = B.y ?? 0,
+    // more: how much bigger than it is a thing counts, on every side
+    const at = (id, B, more = 0) => {
+      const low = (B.y ?? 0) - more,
         c = Math.cos(B.a),
         n = Math.sin(B.a),
         X = o.x - B.x,
@@ -1263,9 +1268,9 @@ export function makeHearthbake(host, env) {
       let a = -1e9,
         b = 1e9
       for (const [p, q, lo, hi] of [
-        [X * c - Z * n, d.x * c - d.z * n, -B.w, B.w],
-        [o.y, d.y, low, low + B.h],
-        [X * n + Z * c, d.x * n + d.z * c, -B.d, B.d],
+        [X * c - Z * n, d.x * c - d.z * n, -B.w - more, B.w + more],
+        [o.y, d.y, low, low + B.h + 2 * more],
+        [X * n + Z * c, d.x * n + d.z * c, -B.d - more, B.d + more],
       ]) {
         const t1 = (lo - p) / q,
           t2 = (hi - p) / q
@@ -1276,6 +1281,17 @@ export function makeHearthbake(host, env) {
         ht = a
         hit = id
       }
+    }
+    const boxes = games.list.flatMap((g) =>
+      (g.live.boxes?.() ?? (g.box ? [g.box] : [])).map((b) => [g.id, b]),
+    )
+    for (const s of Object.values(town.stalls)) at(s.id, s.box)
+    for (const [id, b] of boxes) at(id, b)
+    // Nothing right under the finger: then a game near enough to it, so that a small one is as big to touch as a finger
+    // needs it (GF-31).
+    if (!hit && !best) {
+      const half = 24 / V.ppu
+      for (const [id, b] of boxes) at(id, b, Math.max(0, half - Math.min(b.w, b.d, b.h / 2)))
     }
     // the nearer one gets the tap: a person behind a stall doesn't
     if (
@@ -1458,6 +1474,10 @@ export function makeHearthbake(host, env) {
           0.25,
         )
       me.tip = lerp(me.tip || 0, -Math.atan(slope), 1 - Math.exp(-dt * 10))
+      if (lampUntil && now > lampUntil) {
+        lampUntil = 0
+        hero.setLamp(0.16)
+      }
       if (moodUntil && now > moodUntil) {
         moodUntil = 0
         hero.setMood('calm')

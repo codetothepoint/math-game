@@ -19,11 +19,15 @@ export const STACK: readonly (Spot & { readonly layer: number })[] = SIDES.flatM
   })),
 )
 
+/** The crate it stands on: half its width, and how high its top is. */
+export const CRATE = { half: 0.52, high: 0.32 } as const
 const NEAR = 0.95
 const REACH = 1.05
+const CLEAR = CRATE.half + R + 0.01
+
 /**
  * Where the oranges come to rest, seen from the crate's middle. `free` says whether an orange may be at a place; its whole way
- * there has to be free too. One with nowhere to go gets null, and only jumps where it is.
+ * there has to be free too. Each goes off the side it is nearest. One with nowhere to go gets null, and only jumps where it is.
  */
 export function tumble(
   free: (x: number, z: number) => boolean,
@@ -31,10 +35,14 @@ export function tumble(
 ): (readonly [x: number, z: number] | null)[] {
   const rest: (readonly [number, number])[] = []
   return STACK.map((from) => {
-    for (let tries = 0; tries < 90; tries++) {
-      const a = random() * 2 * Math.PI
+    const out = Math.hypot(from.x, from.z) > 0.1 ? Math.atan2(from.x, from.z) : null
+    for (let tries = 0; tries < 160; tries++) {
+      // its own way first, and if that is full, any
+      const wide = out === null || tries > 60 ? 2 : 0.8
+      const a = (out ?? 0) + (random() - 0.5) * Math.PI * wide
       const far = NEAR + REACH * random()
       const [x, z] = [Math.sin(a) * far, Math.cos(a) * far]
+      if (Math.max(Math.abs(x), Math.abs(z)) < CLEAR + 0.1) continue
       if (rest.some(([u, v]) => Math.hypot(u - x, v - z) < R * 2.1)) continue
       let clear = free(x, z)
       for (let t = 0.3; clear && t < 1; t += 0.05)
@@ -47,15 +55,32 @@ export function tumble(
   })
 }
 
-/** How high it is over the ground and how far along, t from 0 to 1: up and over the edge, three bounces, and a roll. */
-export function fall(from: number, t: number): { readonly along: number; readonly y: number } {
-  const along = 1 - (1 - t) ** 2.2
+const EASE = 2.2
+/** When it has come far enough out to be past the crate's edge, as a part of its fall. */
+export function past(from: Spot, to: readonly [x: number, z: number]): number {
+  const [dx, dz] = [to[0] - from.x, to[1] - from.z]
+  const reach = (a: number, d: number): number => (d === 0 ? 1 : (Math.sign(d) * CLEAR - a) / d)
+  const along = Math.max(0, Math.min(1, reach(from.x, dx), reach(from.z, dz)))
+  return 1 - (1 - along) ** (1 / EASE)
+}
+/**
+ * How high its middle is over the ground and how far along it is, t from 0 to 1: up, over the edge (which it is past at `edge`),
+ * three bounces and a roll.
+ */
+export function fall(
+  from: number,
+  t: number,
+  edge = 0,
+): { readonly along: number; readonly y: number } {
+  const along = 1 - (1 - t) ** EASE
   const up = (v: number, high: number): number => 4 * high * v * (1 - v)
+  const land = Math.max(0.4, edge / 0.76)
+  const [one, two] = [land + (1 - land) * 0.42, land + (1 - land) * 0.67]
   let y = R
-  if (t < 0.4) {
-    const v = t / 0.4
-    y = from + (R - from) * v * v + up(v, 0.28)
-  } else if (t < 0.65) y = R + up((t - 0.4) / 0.25, 0.32)
-  else if (t < 0.8) y = R + up((t - 0.65) / 0.15, 0.1)
+  if (t < land) {
+    const v = t / land
+    y = from + (R - from) * v * v + up(v, 0.3)
+  } else if (t < one) y = R + up((t - land) / (one - land), 0.3)
+  else if (t < two) y = R + up((t - one) / (two - one), 0.1)
   return { along, y }
 }

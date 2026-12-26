@@ -1,10 +1,10 @@
 import * as THREE from 'three'
-import { fall, R, STACK, tumble } from '../../../town-games/orange-pyramid/oranges.ts'
+import { CRATE, fall, past, R, STACK, tumble } from '../../../town-games/orange-pyramid/oranges.ts'
 import { gap, height } from '../town.js'
 // The orange pyramid on its crate, on the grass up from Emmy’s stand (HG-301 to HG-303).
-export const at = { x: -5.6, z: 9.2 }
-const HIGH = 0.32,
-  HALF = 0.52,
+export const at = { x: -4.7, z: 8.9 }
+const { high: HIGH, half: HALF } = CRATE,
+  ROOM = 0.74, // how near AST-3R's middle a loose one can lie
   FALL = 1.5,
   LIE = 3.1, // when the first goes back
   LAYER = 0.55,
@@ -55,6 +55,8 @@ export function make({ many, calm, play, person, player, town }) {
     spot = STACK.map((s) => ({ x: at.x + s.x, y: 0, z: at.z + s.z }))
   let t = 99,
     rest = [],
+    edge = [], // when each is past the crate
+    back = [], // when each goes back
     late = [], // each starts at its own moment, the top one first
     hop = STACK.map(() => 9),
     wobble = 9,
@@ -62,7 +64,7 @@ export function make({ many, calm, play, person, player, town }) {
   const base = () => at.y + HIGH
   function put(i, x, y, z, turn = q[i]) {
     spot[i] = { x, y, z }
-    fruit.put(i, m.compose(pos.set(x, y, z), turn, one))
+    fruit.put(i, m.compose(pos.set(x, y + 0.015, z), turn, one))
   }
   function stacked() {
     STACK.forEach((s, i) => {
@@ -71,6 +73,33 @@ export function make({ many, calm, play, person, player, town }) {
       put(i, at.x + s.x + lean, base() + s.y, at.z + s.z + lean)
     })
   }
+  /** Whether one can lie there. */
+  function free(u, v) {
+    const [x, z] = [at.x + u, at.z + v]
+    return (
+      !town.onRoad(x, z, R + 0.05) &&
+      !town.blocked(x, z, R + 0.05) &&
+      Math.abs(height(x, z) - at.y) < 0.08 &&
+      town.solids.every((s) => (s.x === at.x && s.z === at.z) || gap(s, x, z) > R + 0.05)
+    )
+  }
+  /** One that AST-3R comes up to rolls out of its way, or round it, or if there is no room goes back to the stack. */
+  function shy(i, me, dt) {
+    const [u, v] = rest[i],
+      [x, z] = [at.x + u - me.x, at.z + v - me.z],
+      far = Math.hypot(x, z)
+    if (far >= ROOM) return
+    const away = far > 0.01 ? Math.atan2(x, z) : i,
+      go = Math.min(ROOM - far, dt * 5)
+    for (const turn of [0, 0.7, -0.7, 1.4, -1.4]) {
+      const to = [u + Math.sin(away + turn) * go, v + Math.cos(away + turn) * go]
+      if (free(...to) && Math.max(Math.abs(to[0]), Math.abs(to[1])) > HALF + R) {
+        rest[i] = to
+        return
+      }
+    }
+    back[i] = t
+  }
   return {
     show() {
       t = 99
@@ -78,32 +107,22 @@ export function make({ many, calm, play, person, player, town }) {
     },
     boxes: () =>
       t > END
-        ? [WHOLE]
+        ? [{ ...WHOLE, y: at.y }]
         : spot.map(({ x, y, z }) => ({ x, z, a: 0, w: R * 1.7, d: R * 1.7, y: y - R, h: R * 2.4 })),
     /** me: nothing rolls into whoever is looking. */
     touch(me) {
       if (t <= END) {
-        // one of the loose ones hops
-        const lying = STACK.map((_, i) => i).filter(
-          (i) => rest[i] && t > late[i] + FALL && hop[i] > HOP,
-        )
-        const i = lying[Math.floor(Math.random() * lying.length)]
-        if (i !== undefined && t < LIE) hop[i] = 0
+        // one of the loose ones hops, wherever it is
+        const loose = STACK.map((_, i) => i).filter((i) => rest[i] && hop[i] > HOP)
+        const i = loose[Math.floor(Math.random() * loose.length)]
+        if (i !== undefined) hop[i] = 0
         play('hop')
         return 'One of the oranges hops.'
       }
-      const free = (u, v) => {
-        const [x, z] = [at.x + u, at.z + v]
-        return (
-          Math.hypot(x - me.x, z - me.z) > 0.95 &&
-          !town.onRoad(x, z, R + 0.05) &&
-          !town.blocked(x, z, R + 0.05) &&
-          Math.abs(height(x, z) - at.y) < 0.08 &&
-          town.solids.every((s) => (s.x === at.x && s.z === at.z) || gap(s, x, z) > R + 0.05)
-        )
-      }
-      rest = tumble(free)
+      rest = tumble((u, v) => free(u, v) && Math.hypot(at.x + u - me.x, at.z + v - me.z) > 0.95)
+      edge = rest.map((to, i) => (to ? past(STACK[i], to) : 0))
       late = STACK.map((s, i) => (2 - s.layer) * 0.11 + (i % 5) * 0.03)
+      back = STACK.map((s, i) => LIE + s.layer * LAYER + (i % 9) * 0.035)
       hop = STACK.map(() => 9)
       t = calm ? LIE - 1.2 : 0
       play('tumble')
@@ -114,7 +133,7 @@ export function make({ many, calm, play, person, player, town }) {
     stir() {
       wobble = 0
     },
-    step(now, dt) {
+    step(now, dt, me) {
       if (t > END && wobble > 0.9 && drawn) return
       const was = t
       t += dt
@@ -126,31 +145,33 @@ export function make({ many, calm, play, person, player, town }) {
       }
       drawn = false
       STACK.forEach((s, i) => {
-        const home = [at.x + s.x, base() + s.y, at.z + s.z],
-          back = LIE + s.layer * LAYER + (i % 9) * 0.035
+        const home = [at.x + s.x, base() + s.y, at.z + s.z]
         if (!rest[i]) {
           // nowhere to roll: it only jumps
           const v = Math.min(1, Math.max(0, (t - late[i]) / 0.6))
           return put(i, home[0], home[1] + (calm ? 0 : Math.sin(Math.PI * v) * 0.3), home[2])
         }
+        hop[i] += dt
+        const up = Math.min(1, hop[i] / HOP),
+          h = calm ? 0.25 * (up < 0.5) : Math.sin(Math.PI * up) * 0.42
+        if (t < back[i] && t > late[i] + FALL * 0.6) shy(i, me, dt)
         const [ux, uz] = [rest[i][0] - s.x, rest[i][1] - s.z],
           far = Math.hypot(ux, uz),
           roll = (v) =>
             spun.setFromAxisAngle(axis.set(uz / far, 0, -ux / far), (v * far) / R).multiply(q[i])
-        if (t < back) {
+        if (t < back[i]) {
           const v = Math.min(1, Math.max(0, (t - late[i]) / FALL)),
-            { along, y } = fall(HIGH + s.y, v),
-            h = (hop[i] += dt) < HOP && !calm ? Math.sin((Math.PI * hop[i]) / HOP) * 0.42 : 0
+            { along, y } = fall(HIGH + s.y, v, edge[i])
           if (i % 3 === 0 && was < late[i] + FALL * 0.4 && t >= late[i] + FALL * 0.4) play('bounce')
           return put(i, home[0] + ux * along, at.y + y + h, home[2] + uz * along, roll(along))
         }
-        const v = calm ? 1 : Math.min(1, (t - back) / BACK),
+        const v = calm ? 1 : Math.min(1, (t - back[i]) / BACK),
           e = v * v * (3 - 2 * v)
-        if (was < back + BACK && t >= back + BACK && i % 3 === 0) play('bounce')
+        if (was < back[i] + BACK && t >= back[i] + BACK && i % 3 === 0) play('bounce')
         put(
           i,
           home[0] + ux * (1 - e),
-          at.y + R + (HIGH + s.y - R) * e + Math.sin(Math.PI * v) * 0.75,
+          at.y + R + (HIGH + s.y - R) * e + Math.sin(Math.PI * v) * 0.75 + h,
           home[2] + uz * (1 - e),
           roll(1 - e),
         )

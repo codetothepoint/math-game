@@ -462,6 +462,9 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
           keep: (id, text) => {
             towns.game(TOWN, id).write(text)
           },
+          setAside: (id, text) => {
+            towns.game(TOWN, id).setAside(text)
+          },
           play,
         },
         openGame,

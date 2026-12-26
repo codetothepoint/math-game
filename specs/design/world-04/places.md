@@ -56,7 +56,7 @@ The games are `specs/games/w04-hearthbake.md`. A toy or a puzzle also has the sp
 |---|------|--------------------|-------|
 | 1 | Ringing stones | (0, 1) | The square's own floor, around the fountain |
 | 2 | Duck shuffle | the river at about z = -3.4 | Up and down a short stretch between the bridge and the drawing machine, where nothing on the far bank hides them |
-| 3 | Orange pyramid | (-5.6, 9.2) | On a low crate on the grass up from Emmy's stand, with room for all 14 to roll |
+| 3 | Orange pyramid | (-4.7, 8.9) | On a low crate on the grass up from Emmy's stand, with room for all 14 to roll |
 | 4 | One-sided belt | (16, -10.6) | On a post by the river, below the watermill, in sight of the lane |
 | 5 | Counting flowers | (1.5, 9.5) | On the green south of the square |
 | 6 | Cart 1729 | (-7.4, 5) | On the grass down the lane from the Fabric Shop |
@@ -68,7 +68,7 @@ The games are `specs/games/w04-hearthbake.md`. A toy or a puzzle also has the sp
 | 12 | Cake tower | (8.2, -6) | On the Rise, a table in front of the Bakery |
 | 13 | Quilt animals | (-15.5, 8.3) | By the Fabric Shop's washing line |
 | 14 | Thirsty pots | (5.4, 9.8) | On the green, west of the Juice Stand |
-| 15 | Silly seesaw | (-7, 9.5) | On the grass north of the Produce Scale |
+| 15 | Silly seesaw | (3.8, 15.6) | On the grass between the Produce Scale and the Juice Stand, clear of where the oranges roll |
 | 16 | Sliding picture | (-4.9, 1.2) | Flat in the square's paving, on its west side: rolled over like the rest of the floor |
 
 ## 3. Octus Valley as a cube (planned, not built)
