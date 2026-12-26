@@ -53,7 +53,7 @@ Jamshid says "Sold, sold, sold." when all are right, "Not yet. That went too fas
 | 2 | A zero at the end | 0.4 and 0.40 on the same post | "0.4 and 0.40 are the same. A zero at the end adds nothing." |
 | 3 | A very old idea | A tile with 3.14 | "Jamshid al-Kashi wrote numbers this way 600 years ago, and used them to work out pi." |
 
-- PT-23: Nothing on the shelf is ever worth 49/100, 4/10 or 2/100. Everything is worth less than 3 dollars.
+- PT-23: Nothing on the shelf is ever worth 49/100, 4/10, 2/100 or 1 49/100. Everything is worth less than 3 dollars.
 
 ## 6. Hidden in it (AD-12)
 The keeper is named for Jamshid al-Kashi, who wrote about decimal fractions in 1427, and to whom the tiled wall on the square is a monument.

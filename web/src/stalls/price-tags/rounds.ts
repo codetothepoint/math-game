@@ -30,7 +30,7 @@ const text = (w: Worth): string =>
       : `${w.whole ? `${String(w.whole)} ` : ''}${String(w.n)}/${String(w.d)}`
 
 /** PT-23: what the lessons work with is never a price. */
-const LESSON = new Set([49, 40, 2])
+const LESSON = new Set([149, 49, 40, 2])
 const range = (from: number, to: number): number[] =>
   Array.from({ length: to - from + 1 }, (_, i) => i + from)
 const fine = (w: Worth): boolean => !LESSON.has(cents(w)) && cents(w) < 300

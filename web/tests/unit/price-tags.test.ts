@@ -30,7 +30,7 @@ describe('the shelves (PT §4)', () => {
         const bad = [
           s.things.length !== (level < 3 ? 2 : 3),
           new Set(worth).size !== worth.length,
-          worth.some((n) => [49, 40, 2].includes(n) || n >= 300 || n <= 0),
+          worth.some((n) => [149, 49, 40, 2].includes(n) || n >= 300 || n <= 0),
           tags.some((t, i) => says(t) !== worth[i] || !filled(s, t)),
           !s.dollars && worth.some((n) => n >= 100),
           level === 1 && worth.some((n) => n % 10 !== 0),
@@ -112,7 +112,11 @@ describe('the tags', () => {
     expect(said).toContain('is worth 12 tenths of a dollar.')
     expect(said).toContain('is worth 5 tenths and 6 hundredths of a dollar.')
     expect(said).toMatch(/: \$0\.33\.$/)
-    expect(g.labels().some((l) => l.endsWith('dollars: blank, next to stamp'))).toBe(true)
+    expect(
+      g
+        .labels()
+        .some((l) => l.endsWith('worth 12 tenths of a dollar, dollars: blank, next to stamp')),
+    ).toBe(true)
   })
 
   it('PT-10: sells what is right, loses what is cheap and webs what is dear, and hangs all on the rail', () => {
@@ -167,6 +171,36 @@ describe('the tags', () => {
       g.press('Next')
       expect(g.all(/^Stamp/)).toHaveLength(10)
     }
+  })
+
+  it('PT-10: every miss has an arrow, however near', () => {
+    const g = open(part, {
+      kept: kept(5, '2d13p|12/10|5/10+6/100', {
+        work: [
+          [0, 2, 3],
+          [1, 1, 9],
+          [0, 5, 6],
+        ],
+      }),
+    })
+    g.press('Submit')
+    run(14)
+    expect(g.line()).toBe(RESULT.low)
+    expect(g.root.getElementById('art')?.innerHTML.split('stroke="#c23b14"').length).toBe(5) // two arrows, each a line and a head
+  })
+
+  it('SH-31: worths can be read in every window, short ones too', () => {
+    for (const window of [...Object.values(WINDOWS), [412, 780], [360, 640], [640, 360]] as const)
+      for (const id of [ROUNDS.fixed[3], ROUNDS.fixed[4]]) {
+        const g = open(part, { window, kept: kept(id === ROUNDS.fixed[3] ? 3 : 4, id) })
+        const view = g.root.getElementById('art')?.getAttribute('viewBox')?.split(' ').map(Number)
+        const dp = (view?.[2] ?? 1) / window[0]
+        const sizes = [...(g.root.getElementById('art')?.querySelectorAll('text') ?? [])]
+          .filter((t) => /^\d+$/.test(t.textContent))
+          .map((t) => Number(t.getAttribute('font-size')) / dp)
+        expect(Math.min(...sizes), `${String(window)} ${id}`).toBeGreaterThanOrEqual(12.9)
+        g.game.stop()
+      }
   })
 
   it('has plenty of things to sell, each with a name', () => {

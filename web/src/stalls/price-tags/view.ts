@@ -66,25 +66,32 @@ function plan(at: Layout, round: Shelf) {
       : { x: play.x + (i * play.w) / n, y: top, w: play.w / n, h: high },
   )
   const tagH = Math.max(104, finger + 24)
-  const up = Math.min(high - tagH - 26, 250)
+  // In a short tall window the tag stands on the counter beside the card, so that both stay big enough to read.
+  const flat = tall && high - tagH - 26 < 118
+  const up = flat ? high - 34 : Math.min(high - tagH - 26, 250)
   const places = round.places + (round.dollars ? 1 : 0)
   const wide = Math.min(finger + 8, ((cells[0]?.w ?? 300) - 90) / places)
+  const tagW = 58 + places * wide + (round.dollars ? 20 : 34)
   const spot = (i: number) => {
     const c = cells[i] ?? { x: 0, y: 0, w: 300, h: 300 }
-    const edge = c.y + c.h - (tagH + 26)
-    const half = Math.min(c.w, 460)
-    const x = c.x + (c.w - half) / 2
-    const big = Math.min(1.5, (up - 14) / 108, (half * 0.44) / 104)
-    const cardH = Math.min(up - 16, 172)
+    const edge = c.y + c.h - (flat ? 30 : tagH + 26)
+    const half = flat ? Math.min(c.w - tagW - 6, 330) : Math.min(c.w, 460)
+    const x = flat ? c.x + 2 : c.x + (c.w - half) / 2
+    const big = Math.min(1.5, (up - 14) / 108, (half * (flat ? 0.38 : 0.44)) / 104)
+    const cardH = Math.min(up - (flat ? 4 : 16), 172)
     const card: Rect = {
-      x: x + half * 0.46,
+      x: x + half * (flat ? 0.4 : 0.46),
       y: edge - cardH - 6,
-      w: half * 0.52,
+      w: half * (flat ? 0.6 : 0.52),
       h: cardH,
     }
     // The tag, and its places from the left. What isn't there has no room.
-    const w = 58 + places * wide + (round.dollars ? 20 : 34)
-    const tag: Rect = { x: c.x + (c.w - w) / 2, y: edge + 18, w, h: tagH }
+    const tag: Rect = {
+      x: flat ? c.x + c.w - tagW - 2 : c.x + (c.w - tagW) / 2,
+      y: flat ? edge - tagH - 7 : edge + 18,
+      w: tagW,
+      h: tagH,
+    }
     const point = tag.x + 52 + (round.dollars ? wide : 22)
     const slot = (p: number): Rect => ({
       x: p === 0 ? tag.x + 50 : point + 16 + (p - 1) * wide,
@@ -124,7 +131,7 @@ function plan(at: Layout, round: Shelf) {
     w: last.x + last.w - one.x + 24,
     h: last.y + last.h - one.y + 26,
   }
-  return { zone, tray, spot, stamp, rail, tall, up }
+  return { zone, tray, spot, stamp, rail, tall, flat, up }
 }
 
 function room(at: Layout): string {
@@ -150,27 +157,53 @@ function worthArt(w: Worth, r: Rect): string {
         Math.floor(n / lines + (i < n % lines ? 1 : 0)),
       )
     }
-    const dimes = rows(w.dimes, r.w > r.h * 1.5 ? 5 : 4)
-    const pennies = rows(w.pennies, r.w > r.h * 1.5 ? 7 : 5)
     const [pd, pp] = [1, 0.82]
-    const widest = Math.max(...dimes.map((n) => n * pd), ...pennies.map((n) => n * pp))
-    const high = dimes.length * pd + pennies.length * pp
-    const u = Math.min((r.w - 14) / widest / 2.08, (r.h - 12) / high / 2.04, 27)
+    // One mark for each sort, beside it, big enough to read however small the coins are.
+    const mark = 24
+    const room = r.w - mark * 2.3
+    /** In rows of so many, how big the coins can be. */
+    const fit = (a: number, b: number) => {
+      const [dimes, pennies] = [rows(w.dimes, a), rows(w.pennies, b)]
+      const widest = Math.max(...dimes.map((n) => n * pd), ...pennies.map((n) => n * pp))
+      const high = dimes.length * pd + pennies.length * pp
+      const u = Math.min((room - 10) / widest / 2.08, (r.h - 12) / high / 2.04, 27)
+      return { dimes, pennies, high, u }
+    }
+    const { dimes, pennies, high, u } = [3, 4, 5]
+      .flatMap((a) => [3, 4, 5, 6, 7].map((b) => fit(a, b)))
+      .reduce((best, f) => (f.u > best.u + 0.01 ? f : best))
+    const mid = r.x + mark * 2.3 + room / 2 - 4
     let at = y - high * u * 1.02
     let s = ''
     for (const [lines, k, kind] of [
       [dimes, pd, 'dime'],
       [pennies, pp, 'penny'],
-    ] as const)
+    ] as const) {
+      if (lines.length > 0)
+        s += sign(
+          r.x + mark * 1.25,
+          at + lines.length * k * u * 1.02,
+          kind === 'dime' ? '10¢' : '1¢',
+          mark,
+          kind === 'dime' ? '#40505f' : '#8a4a22',
+        )
       for (const n of lines) {
         at += k * u * 1.02
         for (let i = 0; i < n; i++)
-          s += coin(x + (i - (n - 1) / 2) * k * u * 2.08, at - 1, k * u * 0.96, kind, k * u > 17)
+          s += coin(mid + (i - (n - 1) / 2) * k * u * 2.08, at - 1, k * u * 0.96, kind, false)
         at += k * u * 1.02
       }
+    }
     return s
   }
-  const size = Math.min(44, r.h * 0.33, r.w * 0.2)
+  const size = Math.min(
+    44,
+    r.h * 0.33,
+    r.w * 0.2,
+    w.as === 'sum'
+      ? (r.w - 18) / (sumWide([w.tenths], 10, 1) + sumWide([w.hundredths], 100, 1) + 0.8)
+      : 44,
+  )
   if (w.as === 'part')
     return w.whole ? mixed(x, y, w.whole * w.d + w.n, w.d, size) : frac(x, y, [w.n, w.d], size)
   const wide = sumWide([w.tenths], 10, size) + size * 0.8 + sumWide([w.hundredths], 100, size)
@@ -404,8 +437,18 @@ function make(shop: Shop): ShopGame<Shelf> {
     // On the wall between the way back and Learn how; in a tall window, on the first counter's front.
     const tall = shape === 'tall'
     const mid = (54 + (view.right - view.left) / view.dp / 2 - 82) / 2
-    const x = tall ? (first.cell.x + first.tag.x) / 2 + 2 : view.left + mid * view.dp
-    const y = tall ? first.tag.y + first.tag.h / 2 : view.top + (view.safe.top + 32) * view.dp
+    const { flat } = p()
+    const x = flat
+      ? first.tag.x + first.tag.w / 2
+      : tall
+        ? (first.cell.x + first.tag.x) / 2 + 2
+        : view.left + mid * view.dp
+    const y = flat
+      ? first.tag.y - 26
+      : tall
+        ? first.tag.y + first.tag.h / 2
+        : view.top + (view.safe.top + 32) * view.dp
+    if (flat && y < first.cell.y + 20) return ''
     const k = Math.cos(open * Math.PI)
     const on = open > 0.5
     return (
@@ -500,16 +543,15 @@ function make(shop: Shop): ShopGame<Shelf> {
     for (const [i, t] of story.entries()) {
       if (end?.[i] !== 'right' || t <= 0 || t >= 1) continue
       const { card, edge } = at.spot(i)
-      const K = Math.min(2.3, at.up / 88)
+      // Behind a counter they come up from under it; on a shelf with nothing to hide behind they are all there.
+      const K = at.flat ? at.up / 118 : Math.min(2.3, at.up / 88)
       const rise = ease(Math.min(1, t / 0.2, (1 - t) / 0.2))
-      const k = K * (0.35 + 0.65 * rise)
+      const k = at.flat ? K * Math.max(0.02, rise) : K * (0.35 + 0.65 * rise)
       seen.push({
         who: folk[i] ?? 'walker1',
         x: card.x + card.w / 2,
         y:
-          edge -
-          78 * K * rise +
-          106 * k +
+          (at.flat ? edge - 1 : edge - 78 * K * rise + 106 * k) +
           Math.abs(Math.sin(Math.max(0, t - 0.22) * 40)) * (t < 0.38 ? 9 : 0),
         k,
         mood: t > 0.4 ? 'glad' : 'calm',
@@ -553,10 +595,11 @@ function make(shop: Shop): ShopGame<Shelf> {
       const here = i < tags.length && slots().includes(k)
       key.node.hidden = !here
       key.on(here && shop.live())
-      if (!here) continue
+      const w = round.things[i]
+      if (!here || !w) continue
       const q = at.spot(i).slot(k)
       key.at(q.x, q.y, q.w, q.h)
-      key.name(NAME.place(goods[i]?.name ?? '', k, tags[i]?.[k] ?? null, same(frame, [i, k])))
+      key.name(NAME.place(goods[i]?.name ?? '', w, k, tags[i]?.[k] ?? null, same(frame, [i, k])))
     }
   }
   const block = (r: Rect, d: number): string =>
@@ -665,10 +708,17 @@ function make(shop: Shop): ShopGame<Shelf> {
             ink: right ? '#2f8f55' : '#7a4d1c',
             w: right ? 4.5 : 3.5,
           }) +
-          sign(at, top + 14.5 * k, written(t, now.places), 21 * k, MADE) +
+          sign(at, top + 14.5 * k, written(t, now.places, now.dollars), 21 * k, MADE) +
           '</g>'
-        if (!right && Math.abs(off) > 16)
-          s += `<g opacity="${low.toFixed(2)}">${arrow(x + Math.sign(off) * 7, y, x + off - Math.sign(off) * 7, y, TERM, 4)}</g>`
+        if (!right) {
+          // Too short to see between the two, it lies a little under the rail and longer than it is.
+          const short = Math.abs(off) < 34
+          const half = short ? 17 : Math.abs(off) / 2 - 7
+          const mid = x + off / 2
+          const way = Math.sign(off)
+          const ay = y + (short ? 13 * k : 0)
+          s += `<g opacity="${low.toFixed(2)}">${arrow(mid - way * half, ay, mid + way * half, ay, TERM, 4)}</g>`
+        }
       })
     return s
   }
@@ -721,7 +771,8 @@ function make(shop: Shop): ShopGame<Shelf> {
   }
   function tell(i: number): void {
     const t = tags[i]
-    if (t && round) shop.say(NAME.tag(goods[i]?.name ?? '', written(t, round.places)))
+    if (t && round)
+      shop.say(NAME.tag(goods[i]?.name ?? '', written(t, round.places, round.dollars)))
   }
   function put(d: number, to = frame, quick = false): void {
     if (!shop.live() || !to) return
@@ -756,11 +807,15 @@ function make(shop: Shop): ShopGame<Shelf> {
   }
   const within = (r: Rect, q: Point, by = 0): boolean =>
     q.x > r.x - by && q.x < r.x + r.w + by && q.y > r.y - by && q.y < r.y + r.h + by
-  /** The place under the finger, or the nearest one on the tag that is. */
+  /** The place under the finger, or the nearest one to it. */
   function under(q: Point, by = 6): readonly [number, number] | null {
     const at = p()
-    for (const [i, k] of all()) if (within(at.spot(i).slot(k), q, by)) return [i, k]
-    return null
+    const far = ([i, k]: readonly [number, number]): number => {
+      const r = at.spot(i).slot(k)
+      return Math.abs(q.x - r.x - r.w / 2)
+    }
+    const near = all().filter(([i, k]) => within(at.spot(i).slot(k), q, by))
+    return near.sort((a, b) => far(a) - far(b))[0] ?? null
   }
   let tapped: readonly [number, number] | null = null
   const finger: Finger = {
@@ -844,7 +899,7 @@ function make(shop: Shop): ShopGame<Shelf> {
             ...round.things.map((w, i) => NAME.worth(goods[i]?.name ?? '', w)),
             ...tags.flatMap((t, i) =>
               t.some((d) => d !== null)
-                ? [NAME.tag(goods[i]?.name ?? '', written(t, round?.places ?? 2))]
+                ? [NAME.tag(goods[i]?.name ?? '', written(t, round?.places ?? 2, round?.dollars))]
                 : [],
             ),
           ]
@@ -940,7 +995,7 @@ function make(shop: Shop): ShopGame<Shelf> {
         told: verdicts
           .map((v, i) => {
             const name = goods[i]?.name ?? ''
-            const said = NAME.tag(name, written(tags[i] ?? BLANK, now.places))
+            const said = NAME.tag(name, written(tags[i] ?? BLANK, now.places, now.dollars))
             return `${said.charAt(0).toUpperCase()}${said.slice(1)} ${NAME[v](name)}`
           })
           .join(' '),

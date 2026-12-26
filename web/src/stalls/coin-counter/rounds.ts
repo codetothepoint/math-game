@@ -41,7 +41,7 @@ function rounds(level: Level): Price[] {
   if (level === 1)
     return range(20, 90)
       .filter((n) => n % 10 === 0)
-      .flatMap((n) => [3, 6, 9].map((pennies) => priced(n, { dimes: 9, pennies })))
+      .map((n) => priced(n, { dimes: 9, pennies: 9 }))
   if (level === 2)
     return range(11, 99)
       .filter((n) => n % 10 !== 0)

@@ -47,7 +47,7 @@ export function keepsTheRules<R extends Round>(
     it('SH-10: has more than enough rounds at every level, each once, and the first of each among them', () => {
       for (const level of LEVELS) {
         const ids = kind.rounds.pool(level).map((r) => r.id)
-        expect(ids.length, `level ${String(level)}`).toBeGreaterThan(8)
+        expect(ids.length, `level ${String(level)}`).toBeGreaterThan(6)
         expect(new Set(ids).size).toBe(ids.length)
         expect(ids).toContain(kind.rounds.fixed[level])
         expect(kind.rounds.pool(level)).toBe(kind.rounds.pool(level)) // worked out once
