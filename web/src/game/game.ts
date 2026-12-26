@@ -194,7 +194,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
       case 'town': {
         const name = townName(where.town)
         const stall = where.stall === null ? undefined : world && findStall(world, where.stall)
-        return stall ? `${name}, in the ${stall.stall.name}` : name
+        return stall ? `${name}, ${stall.stall.name}` : name
       }
     }
   }

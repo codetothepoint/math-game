@@ -950,7 +950,7 @@ export const makeTown = (place) => (host, env) => {
     drag = pinch = null
     V.spin = 0
     const yaw = V.to ?? V.yaw,
-      off = near0(YAW + yaw - (s.face + Math.PI)),
+      off = near0(YAW + yaw - (s.seen ?? s.face + Math.PI)),
       most = 0.85
     if (!isGame(id) && Math.abs(off) > most) {
       turnTo(yaw - off + Math.sign(off) * most)

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { arch, disc, rrect } from '../../drawing/kit.js'
-import { C, frameAt, gap, makeParts, pigeon } from '../town/parts.js'
+import { C, frameAt, gap, makeParts } from '../town/parts.js'
 // Hearthbake, a sample: the buildings, the ground, the river and the small moving things. One unit is about a metre and a bit.
 // How it grew: the farm road from the south-west met the river at its one good crossing. The square is where the two roads and the mill lane meet.
 const sm = (a, b, x) => {
@@ -81,7 +81,7 @@ export function buildTown(R) {
       parts,
     { aboard, put, solid, round, vol, stall, flo, round2, cottage, bench, barrel, curve, q } =
       parts,
-    { build, signs, add, steamer } = parts
+    { build, signs, add, steamer, pigeons } = parts
   let K
   const zone = () => {
     K = parts.zone()
@@ -2822,67 +2822,19 @@ export function buildTown(R) {
       else if (a < 0.4) w.rotation.x = -t * 2.2
     })
   }
-  // pigeons that hop off when someone walks by
-  {
-    const S = [
-        [2.1, 3.1],
-        [2.55, 2.7],
-        [1.7, 3.6],
-        [-2.3, 2.9],
-      ],
-      B = S.map(([x, z], i) => {
-        const g = add(pigeon, x, 0, z)
-        return { g, x, z, hx: x, hz: z, a: i * 1.7, fly: 0 }
-      })
-    out.moving.push((t, dt, who) => {
-      for (const b of B) {
-        const near = who.find((p) => Math.hypot(p.x - b.x, p.z - b.z) < 1.0)
-        if (near && b.fly <= 0) {
-          const a = Math.atan2(b.z - near.z, b.x - near.x) + (Math.random() - 0.5)
-          b.fly = 1
-          b.fx = b.x
-          b.fz = b.z
-          let tx = b.hx + (Math.random() - 0.5) * 2,
-            tz = b.hz + (Math.random() - 0.5) * 2
-          if (Math.hypot(tx - near.x, tz - near.z) < 1.6) {
-            tx = b.x + Math.cos(a) * 1.9
-            tz = b.z + Math.sin(a) * 1.9
-          }
-          if (
-            Math.hypot(tx - PLAZA.x, tz - PLAZA.z) < 1.6 ||
-            Math.hypot(tx - PLAZA.x, tz - PLAZA.z) > 4
-          ) {
-            const r = 2.6,
-              g = Math.atan2(tz - PLAZA.z, tx - PLAZA.x)
-            tx = PLAZA.x + Math.cos(g) * r
-            tz = PLAZA.z + Math.sin(g) * r
-          }
-          b.tx = tx
-          b.tz = tz
-          b.a = Math.atan2(tx - b.x, tz - b.z)
-        }
-        if (b.fly > 0) {
-          b.fly -= dt * 1.5
-          const u = 1 - Math.max(0, b.fly)
-          b.x = b.fx + (b.tx - b.fx) * u
-          b.z = b.fz + (b.tz - b.fz) * u
-          b.g.position.set(
-            b.x,
-            0.02 + Math.sin(u * Math.PI) * 0.8 + Math.abs(Math.sin(t * 24)) * 0.05,
-            b.z,
-          )
-          b.g.rotation.set(0, b.a, 0)
-        } else {
-          const p = Math.sin(t * 1.7 + b.hx * 9) > 0.55
-          b.g.position.set(b.x, 0.02, b.z)
-          b.g.rotation.set(
-            p ? Math.abs(Math.sin(t * 9)) * 0.55 : 0,
-            b.a + Math.sin(t * 0.4 + b.hz) * 0.5,
-            0,
-          )
-        }
-      }
-    })
-  }
+  pigeons(
+    [
+      [2.1, 3.1],
+      [2.55, 2.7],
+      [1.7, 3.6],
+      [-2.3, 2.9],
+    ],
+    // round the fountain, never in it
+    (x, z) => {
+      const d = Math.hypot(x - PLAZA.x, z - PLAZA.z),
+        a = Math.atan2(z - PLAZA.z, x - PLAZA.x)
+      return d < 1.6 || d > 4 ? [PLAZA.x + Math.cos(a) * 2.6, PLAZA.z + Math.sin(a) * 2.6] : [x, z]
+    },
+  )
   return out
 }

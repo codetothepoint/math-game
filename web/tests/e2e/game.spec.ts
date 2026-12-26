@@ -196,7 +196,7 @@ eachFold(
   async ({ page, context }) => {
     await withSave(page, BAKERY)
     await page.goto('./')
-    await expect(button(page, 'Resume')).toContainText(`${TOWN}, in the Bakery`)
+    await expect(button(page, 'Resume')).toContainText(`${TOWN}, Bakery`)
     await button(page, 'Resume').tap()
     await expect(chevron(page, 'Back to town')).toBeVisible({ timeout: 60_000 })
     await press(button(page, 'Card: one eighth of a cup'))
@@ -206,7 +206,7 @@ eachFold(
 
     const again = await context.newPage()
     await again.goto('./')
-    await expect(button(again, 'Resume')).toContainText(`${TOWN}, in the Bakery`)
+    await expect(button(again, 'Resume')).toContainText(`${TOWN}, Bakery`)
     await button(again, 'Resume').tap()
     await expect(button(again, /^one eighth of a cup$/)).toBeVisible({ timeout: 60_000 })
     expect(await board(again)).toEqual(['1/8', null])

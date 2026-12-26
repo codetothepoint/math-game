@@ -84,6 +84,8 @@ export function makeParts(R, height) {
       keepers: {},
       serve: {},
       shades: [],
+      /** What is written on boards, and where each one's corners are. */
+      signs: [],
     },
     texts = [],
     seeded = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647
@@ -395,6 +397,7 @@ export function makeParts(R, height) {
       true,
     )
     paint(k, 0, 0, 0.112, w - 0.2, h - 0.16, word(text, o.t || '#7a2f1c', 0.86, o.s))
+    out.signs.push({ text, corners: texts.at(-1).c })
     k.pop()
   }
   function gable(k, w, d, y, h, o) {
@@ -634,7 +637,8 @@ export function makeParts(R, height) {
       y1: f.y + y1,
     })
   }
-  // a stall: where its door is, where you stand to go in, which way in, and the box a tap can land on. dw, dh: the doorway
+  // a stall: where its door is, where you stand to go in, which way in, and the box a tap can land on. dw, dh: the doorway;
+  // seen: where the view shows it best from, if that isn't straight in front
   const stall = (id, name, f, door, stand, box, o = {}) => {
     const [x0, x1, z0, z1, h] = box,
       [x, z] = f.w((x0 + x1) / 2, (z0 + z1) / 2)
@@ -645,6 +649,7 @@ export function makeParts(R, height) {
       door: f.w(...door),
       stand: f.w(...stand),
       face: o.face ?? f.a + Math.PI,
+      seen: o.seen,
       box: { x, z, w: (x1 - x0) / 2, d: (z1 - z0) / 2, a: f.a, h: f.y + h },
       dw: o.dw,
       dh: o.dh,
@@ -917,11 +922,59 @@ export function makeParts(R, height) {
     B.add(w)
     return { boat: B, wheel: w }
   }
+  /** Pigeons that hop off when someone walks by. keep: puts where one would come down back where they belong. */
+  const pigeons = (spots, keep) => {
+    const B = spots.map(([x, z], i) => {
+      const g = add(pigeon, x, 0, z)
+      return { g, x, z, hx: x, hz: z, a: i * 1.7, fly: 0 }
+    })
+    out.moving.push((t, dt, who) => {
+      for (const b of B) {
+        const near = who.find((p) => Math.hypot(p.x - b.x, p.z - b.z) < 1.0)
+        if (near && b.fly <= 0) {
+          const a = Math.atan2(b.z - near.z, b.x - near.x) + (Math.random() - 0.5)
+          b.fly = 1
+          b.fx = b.x
+          b.fz = b.z
+          let tx = b.hx + (Math.random() - 0.5) * 2,
+            tz = b.hz + (Math.random() - 0.5) * 2
+          if (Math.hypot(tx - near.x, tz - near.z) < 1.6) {
+            tx = b.x + Math.cos(a) * 1.9
+            tz = b.z + Math.sin(a) * 1.9
+          }
+          ;[tx, tz] = keep(tx, tz)
+          b.tx = tx
+          b.tz = tz
+          b.a = Math.atan2(tx - b.x, tz - b.z)
+        }
+        if (b.fly > 0) {
+          b.fly -= dt * 1.5
+          const u = 1 - Math.max(0, b.fly)
+          b.x = b.fx + (b.tx - b.fx) * u
+          b.z = b.fz + (b.tz - b.fz) * u
+          b.g.position.set(
+            b.x,
+            0.02 + Math.sin(u * Math.PI) * 0.8 + Math.abs(Math.sin(t * 24)) * 0.05,
+            b.z,
+          )
+          b.g.rotation.set(0, b.a, 0)
+        } else {
+          const p = Math.sin(t * 1.7 + b.hx * 9) > 0.55
+          b.g.position.set(b.x, 0.02, b.z)
+          b.g.rotation.set(
+            p ? Math.abs(Math.sin(t * 9)) * 0.55 : 0,
+            b.a + Math.sin(t * 0.4 + b.hz) * 0.5,
+            0,
+          )
+        }
+      }
+    })
+  }
   // prettier-ignore
   return {
     out, slim, zone, apart, pick, paint, word, fr, side, left, rear, backDoor, bricks, win, flowers, awning, doorway,
     board, gable, tree, pine, bush, pot, sack, lamp, loaf, crate, aboard, put, solid, round, vol, stall, flo, round2,
-    cottage, bench, barrel, curve, build, signs, add, steamer, spotFrame, q: () => q(),
+    cottage, bench, barrel, curve, build, signs, add, steamer, pigeons, spotFrame, q: () => q(),
   }
 }
 /** A pigeon standing at the kit's origin, looking along +z. */

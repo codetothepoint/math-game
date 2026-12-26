@@ -121,4 +121,28 @@ export const PUSH = {
     for (const s of [-1, 1]) wheel(R, g, s * 0.37, 0.27, 0.14, 0.27, '#d39351', '#5e3112')
     return g
   },
+  /** A flat cart for crates. load: what is on it. */
+  crates(R) {
+    const wood = { c: '#a5642f', ink: '#5e3112', w: 0.7 },
+      g = pushed(R, (k) => {
+        k.box(0, 0.34, 0.02, 0.72, 0.1, 1, { c: '#2f9c93', ink: '#174b48', tc: '#d9a566' })
+        for (const s of [-1, 1])
+          k.rod([s * 0.26, 0.44, -0.42], [s * 0.26, 0.98, -0.8], 0.032, 6, wood)
+        k.rod([-0.28, 0.98, -0.8], [0.28, 0.98, -0.8], 0.036, 6, wood)
+        k.box(0, 0, -0.34, 0.08, 0.34, 0.08, wood)
+      }),
+      crates = new Kit()
+    for (const [x, y, z] of [
+      [-0.17, 0.44, 0.24],
+      [0.17, 0.44, 0.24],
+      [-0.17, 0.44, -0.14],
+      [0.17, 0.44, -0.14],
+      [0, 0.78, 0.06],
+    ])
+      crates.box(x, y, z, 0.33, 0.33, 0.36, { c: '#e2ac6c', tc: '#efc286', ink: '#5e3112', w: 0.8 })
+    g.load = R.build(crates, { cast: false })
+    g.add(g.load)
+    for (const s of [-1, 1]) wheel(R, g, s * 0.42, 0.27, 0.14, 0.27, '#fbc84a', '#7d4a0c')
+    return g
+  },
 }
