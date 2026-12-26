@@ -147,4 +147,4 @@ The games are `specs/games/w04-hearthbake.md`. A toy or a puzzle also has the sp
 - **To play:** help the lamplighter walk every lane once and end at home. Here it always works, because four lanes meet at every stall. It is the walk Octus Valley can't do.
 - **The catch:** twelve lanes for six stalls is a lot on a small bluff.
 
-Every path inside these towns lies along one of its lanes, or inside one piece of land or across a bridge in Port Googol. The tetrahedron, the cube and the octahedron are three of the five perfect solids. **(proposal)** The twelve worlds fit the twelve corners of a fourth, the icosahedron, which the star chart could use one day.
+Every path inside these towns lies along one of its lanes, or inside one piece of land or across a bridge in Port Googol. The tetrahedron, the cube and the octahedron are three of the five perfect solids.
