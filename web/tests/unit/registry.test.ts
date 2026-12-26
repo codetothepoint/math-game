@@ -16,6 +16,7 @@ describe('stall registry', () => {
     expect(BUILT_STALLS.map((b) => [b.world, b.stall])).toEqual([
       [4, 'bakery'],
       [4, 'pizza-counter'],
+      [4, 'fabric-shop'],
     ])
     for (const b of BUILT_STALLS) {
       expect(typeof b.load).toBe('function')

@@ -237,7 +237,8 @@ export function openShop<R extends Round>(
   function tell(words: string, before = ''): void {
     line = words
     drawLine()
-    if (words) stage.say(before ? `${before} ${words}` : words)
+    const job = words === kind.opening ? (game.told?.() ?? '') : ''
+    if (words) stage.say([before, words + (job ? '.' : ''), job].filter(Boolean).join(' '))
   }
   function drawLine(): void {
     lineG.style.opacity = line && !(moved && line === kind.opening) ? '1' : '0'

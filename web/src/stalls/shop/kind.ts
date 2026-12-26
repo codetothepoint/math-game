@@ -58,6 +58,8 @@ export interface ShopGame<R extends Round> {
   frame?(dt: number, t: number): boolean
   /** SH-01: where the first move goes from and to. */
   hint?(): readonly [Point, Point] | null
+  /** What the job is, for a screen reader, after the opening line: what the others see for themselves. */
+  told?(): string
   /** Anything in hand goes back first (EQ-08). */
   rest?(): void
 }

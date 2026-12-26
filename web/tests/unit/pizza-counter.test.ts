@@ -11,11 +11,14 @@ import {
   ROUNDS,
   trueSign,
 } from '../../src/stalls/pizza-counter/rounds.ts'
-import { LESSONS, RESULT } from '../../src/stalls/pizza-counter/words.ts'
+import { PIZZA } from '../../src/stalls/pizza-counter/view.ts'
+import * as words from '../../src/stalls/pizza-counter/words.ts'
+import { keepsTheRules } from '../shop-rules.ts'
 import { kept, open, run, setUp, tidy, WINDOWS } from '../shop-stand.ts'
 
 beforeEach(setUp)
 afterEach(tidy)
+const { LESSONS, RESULT } = words
 const all = LEVELS.flatMap((l) => ROUNDS.pool(l))
 /** Every order of a list. */
 const orders = <T>(list: readonly T[]): T[][] =>
@@ -260,4 +263,11 @@ describe('the counter', () => {
     expect(Math.hypot(x - from[0], y - from[1])).toBeLessThan(1)
     expect(g.work()).toMatchObject({ on: [null, null, null] })
   })
+})
+
+keepsTheRules('pizza-counter', PIZZA, words, (g) => {
+  while (g.all(/^Pizza, .* waiting$/).length > 0) {
+    g.press(/^Pizza, .* waiting$/)
+    g.press(/no pizza yet$/)
+  }
 })

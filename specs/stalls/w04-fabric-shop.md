@@ -31,10 +31,10 @@ Which flag comes first doesn't matter: a banner turned round is the same banner.
 | 1 | 3 or 4 parts | none | 0 or 1 | Snipping | 3/4, nothing on the wall |
 | 2 | 4 or 5 parts | none | 2 or 3 | Some ways are taken | 4/6, with 2/6 + 2/6 and 1/6 + 3/6 up |
 | 3 | 5 to 7 parts | how many flags | 1 or 2 | A card | 5/8, "3 flags", 1/8 + 1/8 + 3/8 up |
-| 4 | Longer than a yard (1 2/4, 1 3/5) | "One flag is a whole yard" or none longer than something | 0 to 2 | A whole yard is 4/4 | 1 2/4, "One flag is a whole yard", nothing up |
-| 5 | 5 parts, or 6 to 8 with a card | none, or either kind | every way that fits the card but one | Find the last way there is | 5/6, five of the six ways up |
+| 4 | Longer than a yard (1 2/4, 1 2/5), 7 parts at most | "One flag is a whole yard" or none longer than something | 0 to 2 | A whole yard is 4/4 | 1 2/4, "One flag is a whole yard", nothing up |
+| 5 | 5 parts, or 6 or 7 with a card | none, or either kind | every way that fits the card but one | Find the last way there is | 5/6, five of the six ways up |
 
-- FB-15: There is always at least one way left, and never more than six banners on the wall. A strip left in one piece is not a way.
+- FB-15: There is always at least one way left, and never more than six banners on the wall. A strip left in one piece is not a way. The sums on the wall are short enough to read on a phone.
 
 ## 5. Words
 - FB-20: Opening line: **"Cut the cloth a brand new way"**.

@@ -168,8 +168,8 @@ The owner, Dec 25: "Could you build out the remaining games of the Octus Valley?
 **Specs, in order:** `stalls/w04-octus-shops.md` → the stall's own spec → `towns-and-stalls.md` §4 to §6 → `game-flow.md` → `design/world-04/look.md` §3 and `places.md` §2.
 
 **Scope**, one branch to a stall, each live once it is reviewed and its checks are green:
-- [ ] What the seven share (`web/src/stalls/shop/`), and the Pizza Counter
-- [ ] Fabric Shop
+- [x] What the seven share (`web/src/stalls/shop/`), and the Pizza Counter
+- [x] Fabric Shop
 - [ ] Juice Stand
 - [ ] Coin Counter, with a building in the town
 - [ ] Price Tags, with a building in the town

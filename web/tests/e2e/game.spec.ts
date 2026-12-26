@@ -1089,6 +1089,10 @@ const SHOPS: readonly { id: string; made: (page: Page) => Promise<void> }[] = [
       }
     },
   },
+  {
+    id: 'fabric-shop',
+    made: (page) => press(button(page, 'Snip after 1 quarter')),
+  },
 ]
 for (const { id, made } of SHOPS)
   eachFold(`SH §9: a round of the ${id}, played, and the next one`, async ({ page }) => {

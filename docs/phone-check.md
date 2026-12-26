@@ -39,6 +39,7 @@ Address: https://codetothepoint.github.io/math-game/
 For each one that is open: is it clear what to do from the first round alone? Is it fun, and different from the Bakery? Folded and unfolded, upright and sideways, can everything be read and picked up? Harness › the shop › Builder starts at any of its five levels.
 
 1. **Pizza Counter:** the hungriest customer growls loudest and gets the most pizza. Drag a pizza to a plate, or tap it and then the plate. The yellow button cuts the slices smaller, and the number follows. From level 2 the slices lie about; at level 4 there are twins.
+2. **Fabric Shop:** snip the strip where the chalk lines are, by a tap or a swipe across, into a banner that isn't on the wall yet. A tap on a cut pins it back. From level 3 a card asks for something too.
 
 ## The harness (`specs/harness.md` §7)
 
