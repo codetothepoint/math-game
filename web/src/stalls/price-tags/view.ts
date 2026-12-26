@@ -170,7 +170,14 @@ function worthArt(w: Worth, r: Rect): string {
       }
     return s
   }
-  const size = Math.min(44, r.h * 0.33, r.w * 0.2)
+  const size = Math.min(
+    44,
+    r.h * 0.33,
+    r.w * 0.2,
+    w.as === 'sum'
+      ? (r.w - 18) / (sumWide([w.tenths], 10, 1) + sumWide([w.hundredths], 100, 1) + 0.8)
+      : 44,
+  )
   if (w.as === 'part')
     return w.whole ? mixed(x, y, w.whole * w.d + w.n, w.d, size) : frac(x, y, [w.n, w.d], size)
   const wide = sumWide([w.tenths], 10, size) + size * 0.8 + sumWide([w.hundredths], 100, size)
