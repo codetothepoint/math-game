@@ -78,13 +78,14 @@ const wallZ = (x) =>
 const pavedTo = (x) =>
   -11.9 + Math.sin(x * 0.7) * 0.45 + sm(-11.7, -17.2, x) * 2.1 + sm(13.7, 16.1, x) * 3.1
 // where a lane crosses the line of the wall, the ground is banked up to meet it instead
+// (from and to in x, how far out it slopes, and how gently it fades at each end: the pasture lane climbs its east end)
 const CUTS = [
-    [-26.7, -16.9, 6],
-    [16.9, 22, 4.4],
+    [-26.7, -10.8, 6, 1, 2.6],
+    [16.9, 22, 4.4, 1, 1],
   ],
   cut = (x) => {
-    for (const [a, b, l] of CUTS)
-      if (x > a && x < b) return [sm(a, a + 1, x) * (1 - sm(b - 1, b, x)), l]
+    for (const [a, b, l, up, down] of CUTS)
+      if (x > a && x < b) return [sm(a, a + up, x) * (1 - sm(b - down, b, x)), l]
     return [0, 1]
   }
 export function height(x, z) {
@@ -851,7 +852,7 @@ export function buildTown(R) {
       if (b > STAIR.x0 - 0.2 && a < RAMP.x1 - 0.1) continue
       const h = [a, b].map((x) => rise(x, -13)),
         z = [wallZ(a), wallZ(b)]
-      if (Math.max(...h) < 0.05 || [a, b].some((x) => cut(x)[0] > 0.25)) continue
+      if (Math.max(...h) < 0.05 || [a, b].some((x) => cut(x)[0] > 0.8)) continue
       const P = (i, dz, y) => [[a, b][i], y, z[i] + dz]
       K.solid(
         [
@@ -1161,7 +1162,7 @@ export function buildTown(R) {
       near = new Map(),
       key = (i, j) => i * 4096 + j,
       // the wall parts the square from the shops' shelf, except where a lane goes through it
-      north = (x, z) => (x > -17 && x < 17 ? z < wallZ(x) : null),
+      north = (x, z) => (x > -12.6 && x < 17 ? z < wallZ(x) : null),
       put = (i, j, d, side) => {
         const x = i * G - 100,
           z = j * G - 100,
@@ -1239,7 +1240,7 @@ export function buildTown(R) {
       up = (x, z) => height(x, z) + (cut(x)[0] && Math.abs(z - wallZ(x)) < 7.5 ? 0.026 : 0.0135),
       // no edge line along the wall, the steps, the ramp or the bridge, which have their own
       edged = (x, z) =>
-        !(Math.abs(z - wallZ(x)) < 0.5 && x > -17 && x < 15.6) &&
+        !(Math.abs(z - wallZ(x)) < 0.5 && x > -12.6 && x < 15.6) &&
         !(z < WALL + 1.4 && z > wallZ(x) - 0.4 && x > STAIR.x0 - 0.8 && x < RAMP.x1 + 0.4) &&
         !(x > BRIDGE.x0 && x < BRIDGE.x1 && Math.abs(z - BRIDGE.z) < BRIDGE.w + 0.2),
       fill = (p) =>
