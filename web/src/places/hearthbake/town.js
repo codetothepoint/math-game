@@ -852,7 +852,7 @@ export function buildTown(R) {
       if (b > STAIR.x0 - 0.2 && a < RAMP.x1 - 0.1) continue
       const h = [a, b].map((x) => rise(x, -13)),
         z = [wallZ(a), wallZ(b)]
-      if (Math.max(...h) < 0.05 || [a, b].some((x) => cut(x)[0] > 0.25)) continue
+      if (Math.max(...h) < 0.05 || [a, b].some((x) => cut(x)[0] > 0.8)) continue
       const P = (i, dz, y) => [[a, b][i], y, z[i] + dz]
       K.solid(
         [

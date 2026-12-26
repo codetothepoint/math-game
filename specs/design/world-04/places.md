@@ -102,9 +102,9 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 | Coin Counter, Price Tags | (18.2, 3), then over the bridge: (23, 3.9), (28.6, 3.9), (34.6, 3) | 25 |
 | Juice Stand, Produce Scale | (8.3, 17.1), (4, 16.1), (0, 16.2), (-3.4, 17.4) | 18 |
 | Fabric Shop, Bulk Bins | along the pasture lane: (-12.4, 0.8), (-11.9, -3.6), (-17.4, -8.2), then down off the Rise: (-20.8, -7), (-22, -3.6) | 27 |
-| Pizza Counter, Bulk Bins | (-11.2, -16.7), (-18.2, -17.2), (-24.2, -13.3), (-23.6, -7.4), (-23.8, -3.6) | 34 |
+| Pizza Counter, Bulk Bins | (-11.2, -16.7), (-18.2, -17.2), (-24.2, -13.3), (-23.6, -7.4), (-23.8, -3.6), beside the lane from the Fabric Shop for the last few steps | 34 |
 | Produce Scale, Bulk Bins | (-6.2, 22.4), (-13, 22.6), (-22, 19.6), (-28, 11.4), (-28, 3) | 44 |
-| Pizza Counter, Price Tags | round the back of the Pizza Counter, between the Bakery and the mill, and over the river: (-3.9, -19.5), (1.3, -19), (6.5, -20.4), (10, -19.6), (13.2, -17.2), (17.6, -17.4), (23.4, -16.7), (29.3, -12.7), (34.4, -6.8), (35.8, -2) | 62 |
+| Pizza Counter, Price Tags | round the back of the Pizza Counter, between the Bakery and the mill, and over the river: (-3.9, -19.5), (1.3, -19), (6.5, -20.4), (10, -19.6), (13.2, -17.2), (17.6, -17.4), (23.4, -16.7), (29.3, -12.7), (34.2, -6.8), (34.9, -2.4), (36.6, 0.2) | 62 |
 | Price Tags, Produce Scale | over the river by the steamer's landing and round behind the garden shed: (42, 4.9), (39.4, 16.6), (33.3, 23.9), (26, 25.2), (19, 27.4), (12, 29.6), (4, 29.4), (-3, 25), (-4.6, 21.4) | 73 |
 
 **What is true of it:**
