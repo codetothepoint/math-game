@@ -160,7 +160,7 @@ export const makeTown = (place) => (host, env) => {
     spin: 0,
     to: null,
     free: false,
-    slip: false, // moved just now, and maybe not meant
+    slip: null, // how far it has been moved just now, and what it did before: so little may not be meant
     meet: false, // AST-3R has been sent to where the view is, which goes along with it again once it is there
     pace: 4, // how quickly it goes to AST-3R: gently at first, after being away
     run: null, // how fast it still moves along by itself, in dp a second
@@ -226,10 +226,16 @@ export const makeTown = (place) => (host, env) => {
       }
       return [x, y, z]
     },
-    /** How far the view is from where it is when it goes along with AST-3R. */
-    apart = () => {
-      const [x, , z] = under(me.x, me.y + 1, me.z)
-      return Math.hypot(V.x - x, V.z - z)
+    slipped = () => !!V.slip && Math.hypot(V.slip.r, V.slip.u) < 0.8,
+    /** How far AST-3R still has to go. */
+    left = () => {
+      let l = 0,
+        a = [me.x, me.z]
+      for (const p of me.path) {
+        l += Math.hypot(p[0] - a[0], p[1] - a[1])
+        a = p
+      }
+      return l
     }
   /**
    * Moves what is on the screen by so many dp, and the view with it, as far as the town goes. AST-3R stays where it is. From then
@@ -244,15 +250,20 @@ export const makeTown = (place) => (host, env) => {
       V.y,
       V.z - r * Math.sin(a) - u * Math.cos(a),
     )
-    ;[V.x, V.z] = within(V.x, V.z)
-    V.free = V.slip = true
+    const [x, z] = within(V.x, V.z)
+    if (x !== V.x || z !== V.z) [V.x, V.y, V.z] = [x, height(x, z), z]
+    V.slip ??= { r: 0, u: 0, free: V.free, meet: V.meet }
+    V.slip.r += r
+    V.slip.u += u
+    V.free = true
     V.meet = false
   }
   /** The view goes along with AST-3R again. */
   function rejoin(atOnce = false) {
     V.run = null
     if (!V.free) return
-    V.free = V.meet = V.slip = false
+    V.free = V.meet = false
+    V.slip = null
     V.pace = 0.8
     if (atOnce) [V.x, V.y, V.z] = [me.x, me.y + 1, me.z]
   }
@@ -265,18 +276,20 @@ export const makeTown = (place) => (host, env) => {
     }
     if (V.free && !V.run && !pinch && !drag) {
       // so little that it was a slip of the fingers
-      if (V.slip && apart() < 0.8) rejoin()
-      V.slip = false
-      if (V.meet && !target && !me.then && !me.path.length) rejoin()
-      const end = V.meet && me.path.at(-1)
-      if (end && Math.hypot(end[0] - me.x, end[1] - me.z) < 2.5) rejoin()
+      if (slipped()) {
+        if (V.slip.free) V.meet = V.slip.meet
+        else rejoin()
+      }
+      V.slip = null
+      // where it was sent: there, or as good as
+      if (V.meet && (me.path.length ? left() < 2.5 : !target && !me.then)) rejoin()
     }
     showCenter()
   }
   /** The button that brings the view back to AST-3R: there only while the view is away from it. */
   function showCenter() {
     const b = $('center'),
-      hide = !V.free || !!room || (V.slip && apart() < 0.8)
+      hide = !V.free || !!room || (slipped() && !V.slip.free)
     // which way it is turned and what it looks at, for the browser tests
     const { dataset } = $('view'),
       look = [(near0(V.yaw) * 180) / Math.PI, V.x, V.z].map((v) => v.toFixed(1)).join()
@@ -1590,13 +1603,7 @@ export const makeTown = (place) => (host, env) => {
       const ox = me.x,
         oz = me.z,
         od = me.dir
-      let l = 0,
-        a = [me.x, me.z]
-      for (const p of me.path) {
-        l += Math.hypot(p[0] - a[0], p[1] - a[1])
-        a = p
-      }
-      me.hurry = lerp(me.hurry || 1, l > 4.5 ? 1.36 : 1, 1 - Math.exp(-dt * 3))
+      me.hurry = lerp(me.hurry || 1, left() > 4.5 ? 1.36 : 1, 1 - Math.exp(-dt * 3))
       me.walk(dt)
       const dx = me.x - ox,
         dz = me.z - oz,

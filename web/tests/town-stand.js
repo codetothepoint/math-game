@@ -274,6 +274,26 @@ export const atPlay = (name, { make, behindADoor, inTheOpen }) =>
       await swipe(root, 22, 0)
       await run(2)
       expect(V.free).toBe(false)
+      // also while AST-3R rolls, and what was to happen on the way still does
+      const { me, town: t } = town.probe
+      const goFar = () =>
+        me.go(
+          Object.values(t.stalls)
+            .map((s) => s.stand)
+            .sort((a, b) => apart(b, [me.x, me.z]) - apart(a, [me.x, me.z]))[0],
+        )
+      goFar()
+      await run(1)
+      await swipe(root, 22, 0)
+      expect(V.free).toBe(false)
+      expect(me.path.length).toBeGreaterThan(0)
+      await swipe(root, -300, 0)
+      goFar()
+      V.meet = true
+      await swipe(root, 22, 0)
+      expect([V.free, V.meet]).toEqual([true, true])
+      me.path = []
+      await run(3)
       const free = [...G.w.keys()]
         .filter((k) => !G.w[k])
         .map((k) => [G.x0 + (k % G.nx) * G.s, G.z0 + ((k / G.nx) | 0) * G.s])
