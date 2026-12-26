@@ -1,6 +1,6 @@
 # World 4's places: the valley map and Hearthbake (plan)
 
-Status: **proposal** — Dec 25, 2026. Where things stand on World 4's map and in Hearthbake, taken from the sample town the owner walked ("This looks amazing and is so far beyond what I imagined") as it was laid out again after his notes on room, edges and outskirts (`specs/towns-and-stalls.md` TS-44 to TS-46). He hasn't ruled on the new layout yet. The rules are in `specs/towns-and-stalls.md` §3 and `specs/art-direction.md` AD-09 to AD-11; the numbers here are a plan to build from, and may move as long as the rules hold.
+Status: **proposal** — Dec 25, 2026. Where things stand on World 4's map and in Hearthbake, taken from the sample town the owner walked ("This looks amazing and is so far beyond what I imagined") as it was laid out again after his notes on room, edges and outskirts (`specs/towns-and-stalls.md` TS-44 to TS-46). He hasn't ruled on the new layout yet. The rules are in `specs/towns-and-stalls.md` §3 and `specs/art-direction.md` AD-09 to AD-12; the numbers here are a plan to build from, and may move as long as the rules hold.
 
 Reference pictures, in `hearthbake/reference/`: `town.png` and `ramp.png` (Hearthbake), `ast-3r.png` (AST-3R curious, puzzled and delighted), `bakery-room.png` (the Bakery's room and Ada; its top bar is an older one, replaced by GF-20).
 
@@ -40,7 +40,7 @@ How it grew: a farm road from the south-west met the river at its one good cross
 | River | runs north to south, its west bank about x = 20 at the bridge and x = 15 up by the watermill, about 4.6 wide | A steamer, a landing stage, reeds |
 | Bridge | crosses at z = 3.2 | Rises 0.36 over about 4 units at each end |
 | Cottages | six, on the lanes around the edge | Not stalls |
-| Watermill | on the river's west bank behind the Bakery, about (13, -16) | Set along the river, its wall at the water's edge, so that the whole wheel hangs over the river, clear of the bank. Its lane ends at (9, -16) |
+| Watermill | on the river's west bank behind the Bakery, about (13, -18) | Set along the river, its wall at the water's edge, so that the whole wheel hangs over the river, clear of the bank. Its lane ends at (9, -16) |
 | Windmill | beyond the mill lane, to the north | |
 
 **Roads out** (TS-26): the farm road south-west, the pasture lane west, the mill lane north, and the river road east over the bridge.

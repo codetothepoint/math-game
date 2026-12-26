@@ -17,7 +17,7 @@ Address: https://codetothepoint.github.io/math-game/
 5. **Resume:** half-write an equation, close the game from the app switcher, open it, press Resume: the same round, with what was written.
 6. **Explore:** all twelve worlds are there, World 4 and its Bakery open, and the rest say "Not built yet". Resume afterwards still has the saved game as it was.
 7. **Menu:** Sound in every place, with five tunes and Off. A change made in the Bakery holds in the town and after closing the game.
-8. **The town:** does it move smoothly, folded and unfolded? It is the heaviest thing in the game.
+8. **The town and the map:** do they move smoothly, folded and unfolded? They are the heaviest things in the game.
 9. **Shapes:** folded and unfolded, upright and sideways, and turning the phone in the middle of a round.
 10. **Offline:** airplane mode on, open it from the home screen, Resume into the Bakery. Airplane mode off.
 

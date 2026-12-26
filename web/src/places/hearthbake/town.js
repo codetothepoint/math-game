@@ -2835,7 +2835,7 @@ export function buildTown(R) {
   bed(27.6, 9.9, 1.4, 1.7, 0.2, 3, 3, 'cabbage')
   // up the mill lane
   zone()
-  tree(K, 9.2, -19.4, 1.1)
+  tree(K, 8.4, -20.8, 1.1)
   bush(K, 2.6, -18.3, 0.85, '#ffffff')
   fenceRun([
     [2.4, -17.4],
@@ -2857,7 +2857,7 @@ export function buildTown(R) {
   /* the watermill, just upstream: flour for the Bakery */
   // set square to the river, its wall at the water's edge, so that the whole wheel hangs over the river
   const WM = (() => {
-    const z = -16.6,
+    const z = -18.1,
       a = Math.atan((bankL(z - 2.2) - bankL(z + 2.2)) / -4.4),
       out = 2.12,
       back = -1.7 // from the mill's front to its wheel
@@ -2866,6 +2866,8 @@ export function buildTown(R) {
     return spotFrame(x, y, a)
   })()
   put(WM, (k) => {
+    // a footing that meets the ground, which falls towards the river
+    k.box(0, -0.6, -1.9, 4.02, 0.78, 3.92, { c: '#cdb488', ink: C.stoneL })
     k.box(0, 0, -1.9, 3.9, 2.1, 3.8, { c: C.stoneS, ink: C.stoneL })
     for (let i = 0; i < 16; i++)
       k.face(rrect(0.4, 0.18, 0.04, 1, -1.7 + q() * 3.4, 0.2 + q() * 1.7), 0.006, '#cdb488')
@@ -2882,13 +2884,16 @@ export function buildTown(R) {
     win(k, 0.85, 0.8, 0.75, 0.8, { f: C.white })
     win(k, -0.8, 2.45, 0.7, 0.75, { f: C.white, shut: C.teal, shutI: C.tealI })
     win(k, 0.85, 2.45, 0.7, 0.75, { f: C.white, shut: C.teal, shutI: C.tealI })
-    sack(k, -1.75, 0, 0.45, 0.95)
-    sack(k, -1.95, 0, 1.0, 0.8)
+    for (const [u, v, s] of [
+      [-1.75, 0.55, 0.95],
+      [-1.95, 1.1, 0.8],
+    ])
+      sack(k, u, height(...WM.w(u, v)) - WM.y, v, s)
   })
   solid(WM, -2, 2, -3.9, 0.1)
   vol(WM, -1.95, 1.95, -3.8, 0, 0, 3.7)
   vol(WM, -2.2, 2.2, -4.1, 0.3, 3.6, 4.9)
-  round(WM, -1.85, 0.7, 0.55)
+  round(WM, -1.85, 0.8, 0.55)
   out.wheel = [...WM.w(2.74, -1.7), WM.a]
   // white water where the paddles dip
   for (const [u, v, l] of [

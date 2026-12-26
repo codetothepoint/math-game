@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { makeRender } from '../../src/drawing/kit.js'
 import { makeShip } from '../../src/drawing/ship.js'
+import * as land from '../../src/places/river-valley/land.js'
 import { bankL, bankR, buildTown, gap } from '../../src/places/hearthbake/town.js'
 
 beforeAll(() => {
@@ -57,18 +58,86 @@ describe('AST-3R in the ship', () => {
 })
 
 describe('the watermill', () => {
+  let town, x, z, a, mill
+  beforeAll(() => {
+    town = buildTown(makeRender())
+    ;[x, z, a] = town.wheel
+    mill = town.solids.find((s) => s.r == null && Math.hypot(s.x - x, s.z - z) < 4)
+  })
+
   it('has its whole wheel over the river, clear of the bank and of its own wall', () => {
-    const town = buildTown(makeRender())
-    const [x, z, a] = town.wheel
-    const wall = town.solids.filter((s) => s.r == null && Math.hypot(s.x - x, s.z - z) < 4)
-    expect(wall).toHaveLength(1)
     for (const u of [-0.46, 0.46])
       for (const v of [-1.5, -0.75, 0, 0.75, 1.5]) {
         const px = x + u * Math.cos(a) + v * Math.sin(a)
         const pz = z - u * Math.sin(a) + v * Math.cos(a)
         expect(px).toBeGreaterThan(bankL(pz) + 0.05)
         expect(px).toBeLessThan(bankR(pz) - 1)
-        expect(gap(wall[0], px, pz)).toBeGreaterThan(0.05)
+        expect(gap(mill, px, pz)).toBeGreaterThan(0.05)
       }
+  })
+
+  it('has room between it and every other building', () => {
+    const c = Math.cos(mill.a)
+    const s = Math.sin(mill.a)
+    for (const other of town.solids) {
+      if (other === mill || other.r != null || Math.min(other.w, other.d) < 1) continue
+      for (const u of [-1, 0, 1])
+        for (const v of [-1, 0, 1]) {
+          const px = mill.x + u * mill.w * c + v * mill.d * s
+          const pz = mill.z - u * mill.w * s + v * mill.d * c
+          expect(gap(other, px, pz)).toBeGreaterThan(1)
+        }
+    }
+  })
+})
+
+// places.md §1: "one unbroken shape": curves, one easy slope to a bridge or a stage, rounded corners where roads join
+describe('the map’s roads', () => {
+  const turn = (p, q) => Math.abs(Math.atan2(Math.sin(p - q), Math.cos(p - q)))
+
+  it('bend and climb gently at every step', () => {
+    for (const road of land.ROADS) {
+      let heading = null
+      for (let i = 1; i < road.length; i++) {
+        const dx = road[i][0] - road[i - 1][0]
+        const dz = road[i][1] - road[i - 1][1]
+        const d = Math.hypot(dx, dz)
+        if (d < 1e-6) continue
+        expect(Math.abs(land.lift(...road[i]) - land.lift(...road[i - 1])) / d).toBeLessThan(0.25)
+        if (heading !== null) expect(turn(Math.atan2(dz, dx), heading)).toBeLessThan(0.15)
+        heading = Math.atan2(dz, dx)
+      }
+    }
+  })
+
+  it('join in rounded corners, never in a sharp notch', () => {
+    // just outside a road's edge, the nearest road lies one way; in the notch of a sharp corner it lies two ways
+    const points = land.ROADS.flat()
+    const paved = (x, z) =>
+      land.TOWNS.some((t) => Math.hypot((t.x - x) / 1.15, t.z - z) < 2.2) ||
+      Math.hypot(land.PORT.x - x, land.PORT.z - z) < 2.2
+    const notches = []
+    for (let x = -9; x < 9; x += 0.04) {
+      const column = points.filter((p) => Math.abs(p[0] - x) < 0.5)
+      for (let z = -10; z < 12; z += 0.04) {
+        if (paved(x, z)) continue
+        const near = column.filter((p) => Math.hypot(p[0] - x, p[1] - z) < 0.5)
+        const d = Math.min(...near.map((p) => Math.hypot(p[0] - x, p[1] - z)))
+        if (d < land.WAY + 0.003 || d > land.ROAD + 0.14) continue
+        const ways = near
+          .filter((p) => Math.hypot(p[0] - x, p[1] - z) < d + 0.02)
+          .map((p) => Math.atan2(p[1] - z, p[0] - x))
+        if (ways.some((p) => ways.some((q) => turn(p, q) > 1.3))) notches.push([x, z])
+      }
+    }
+    expect(notches).toEqual([])
+  })
+
+  it('run clear of ponds and hills, and no pond, meadow or hill lies in the river', () => {
+    for (const [x, z, a, b = a] of [...land.PONDS, ...land.HILLS.map((h) => h.slice(0, 3))]) {
+      expect(land.offRoad(x, z)).toBeGreaterThan(Math.max(a, b) * 0.95 + land.ROAD)
+    }
+    for (const [x, z, a] of [...land.PONDS, ...land.HILLS, ...land.MEADOWS])
+      expect(Math.abs(x - land.rx(z))).toBeGreaterThan(land.half(z) + a)
   })
 })

@@ -3,22 +3,31 @@ import { makeAster } from '../../drawing/aster.js'
 import { Kit, SUN, arch, disc, makeRender } from '../../drawing/kit.js'
 import { watchContext } from '../../drawing/scope.js'
 import { makeShip } from '../../drawing/ship.js'
+import {
+  BRIDGES,
+  HILLS,
+  MEADOWS,
+  PONDS,
+  PORT,
+  ROAD,
+  ROADS,
+  TOWNS,
+  WAY,
+  WH,
+  WS,
+  busy,
+  floorAt,
+  half,
+  inMeadow,
+  inPond,
+  lift,
+  offRoad,
+  onDeck,
+  onHill,
+  rx,
+} from './land.js'
+export { TOWNS }
 // World 4 from above: the river, its five towns and the spaceport. The ship lands here, and a paddle steamer takes AST-3R to a town.
-export const TOWNS = [
-  {
-    id: 'hearthbake',
-    name: 'Hearthbake',
-    line: 'Fractions and decimals',
-    x: -4.5,
-    z: 1.9,
-    built: true,
-  },
-  { id: 'port-ledger', name: 'Port Ledger', line: 'Big numbers', x: 4.1, z: 8.2 },
-  { id: 'cogsworth', name: 'Cogsworth', line: 'Operations and patterns', x: -4.7, z: -7.6 },
-  { id: 'fairgrounds', name: 'Fairgrounds', line: 'Measurement', x: 4.2, z: -10.3 },
-  { id: 'compass-point', name: 'Compass Point', line: 'Geometry and angles', x: 4.1, z: -1.0 },
-]
-const PORT = { x: -4.3, z: 8.2 }
 
 export function makeRiverValley(
   host,
@@ -95,12 +104,6 @@ export function makeRiverValley(
     (s) => () =>
       (s = (s * 16807) % 2147483647) / 2147483647
   )(4321)
-  const rx = (z) => 1.15 * Math.sin(z * 0.36 + 0.9) + 0.35 * Math.sin(z * 0.8) - 0.1,
-    half = (z) =>
-      0.95 +
-      (z > 9 ? (z - 9) ** 1.7 * 0.16 : 0) +
-      (z > 13 ? (z - 13) ** 2 * 0.42 : 0) +
-      (z < -12 ? -0.012 * Math.min(20, -12 - z) : 0)
   const moving = [],
     add = (f, x = 0, y = 0, z = 0, o) => {
       const k = new Kit()
@@ -112,181 +115,6 @@ export function makeRiverValley(
     }
   const P = (c, ink, m = {}) => ({ c, ink, edge: 0.5, ...m, w: (m.w ?? 1) * 1.25 })
 
-  // Where the steamer stops: the end of a level stage on the west bank, at the spaceport and at Hearthbake
-  const stage = (z, s) => [rx(z) + s * (half(z) + 0.05), z],
-    WS = stage(6.6, -1),
-    WH = stage(0.4, -1)
-  // Raised ways: two bridges and the two stages. Each has a level deck, and the road rises to it in one easy slope.
-  const DECK = 0.23, // how far a bridge's deck is above the roads
-    PIER = 0.12,
-    BRIDGES = [-4.3, 11.3].map((z) => ({ x: rx(z), z, w: half(z) + 0.5 })),
-    SLOPE = 1.7,
-    rise = (d, len) => (d <= 0 ? 1 : d >= len ? 0 : ease(1 - d / len))
-  /** How far the road at (x, z) is above the ground. */
-  const lift = (x, z) => {
-    for (const b of BRIDGES)
-      if (Math.abs(z - b.z) < 0.7) return DECK * rise(Math.abs(x - b.x) - b.w, SLOPE)
-    for (const p of [WS, WH])
-      if (Math.abs(z - p[1]) < 0.7 && x < p[0] + 1) return PIER * rise(p[0] - 0.7 - x, 1)
-    return 0
-  }
-  /** Where wheels touch: the ground, or the slope or deck there. */
-  const floorAt = (x, z) => 0.06 + lift(x, z)
-  const onDeck = (x, z) => BRIDGES.some((b) => Math.abs(z - b.z) < 0.7 && Math.abs(x - b.x) < b.w)
-  /** A way through some corners, [x, z, radius], with every corner rounded: a road never turns sharply. */
-  const way = (pts) => {
-    const o = [],
-      line = (a, b) => {
-        const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.12))
-        for (let i = 0; i < n; i++) o.push([lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n)])
-      }
-    let at = pts[0]
-    for (let i = 1; i < pts.length - 1; i++) {
-      const [a, b, c] = [pts[i - 1], pts[i], pts[i + 1]],
-        u = Math.atan2(a[1] - b[1], a[0] - b[0]),
-        v = Math.atan2(c[1] - b[1], c[0] - b[0]),
-        half = Math.abs(Math.atan2(Math.sin(v - u), Math.cos(v - u))) / 2,
-        t = b[2] / Math.tan(half),
-        from = [b[0] + Math.cos(u) * t, b[1] + Math.sin(u) * t],
-        to = [b[0] + Math.cos(v) * t, b[1] + Math.sin(v) * t],
-        m = u + Math.atan2(Math.sin(v - u), Math.cos(v - u)) / 2,
-        d = b[2] / Math.sin(half),
-        mid = [b[0] + Math.cos(m) * d, b[1] + Math.sin(m) * d],
-        a0 = Math.atan2(from[1] - mid[1], from[0] - mid[0]),
-        a1 = Math.atan2(to[1] - mid[1], to[0] - mid[0]),
-        da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)),
-        n = Math.max(3, Math.ceil(Math.abs(da) / 0.13))
-      line(at, from)
-      for (let j = 0; j < n; j++) {
-        const f = a0 + (da * j) / n
-        o.push([mid[0] + Math.cos(f) * b[2], mid[1] + Math.sin(f) * b[2]])
-      }
-      at = to
-    }
-    line(at, pts[pts.length - 1])
-    o.push(pts[pts.length - 1].slice(0, 2))
-    return o
-  }
-  // The roads: a ring through every town over the two bridges, with a short way in to each. Where two meet, both curves are drawn.
-  const ROADS = [
-    // Cogsworth, the north bridge, Fairgrounds
-    [
-      [-5.3, -6.6],
-      [-5.3, -4.3, 1.2],
-      [3.9, -4.3, 1.6],
-      [4.3, -8.9],
-    ],
-    // Hearthbake, the north bridge, down the east side, the south bridge and home up the west side
-    [
-      [-5, 0.6],
-      [-5.5, -1.6, 2.5],
-      [-5.2, -4.3, 1.2],
-      [7.3, -4.3, 1.8],
-      [7.3, 0.9, 3],
-      [7.9, 4, 3],
-      [7.1, 7.8, 3],
-      [7.4, 11.3, 2],
-      [-7.7, 11.3, 2.2],
-      [-7.4, 7.4, 4],
-      [-7.8, 4.2, 2.6],
-      [-7.1, 1.9, 1.5],
-      [-5, 1.9],
-    ],
-    // Fairgrounds to the east side
-    [
-      [5.6, -9.9],
-      [7.2, -9.9, 1.2],
-      [7.8, -6.9, 2.4],
-      [7.3, -4, 3],
-      [7.3, 0.2],
-    ],
-    // in to Compass Point, from both ways along the road
-    ...[-2.4, 0.6].map((z) => [
-      [6, -1],
-      [7.3, -1, 0.7],
-      [7.3, z],
-    ]),
-    // in to Port Ledger
-    ...[2.7, 5.4].map((x) => [
-      [4.1, 9.6],
-      [4.1, 11.3, 0.7],
-      [x, 11.3],
-    ]),
-    // from the foot of the ship's ramp to the landing stage
-    [
-      [-2.63, 9.95],
-      [-2.8, 6.6, 0.5],
-      [WS[0] - 0.7, WS[1]],
-    ],
-    // from Hearthbake's square to its landing stage
-    [
-      [-3.4, 1.5],
-      [-2.1, 0.4, 1.3],
-      [WH[0] - 0.7, WH[1]],
-    ],
-  ].map(way)
-  const offRoad = (x, z) => {
-    let d = 99
-    for (const r of ROADS) for (const p of r) d = Math.min(d, Math.hypot(p[0] - x, p[1] - z))
-    return d
-  }
-  // Beyond the towns the land is wild: ponds with reeds, flower meadows, rocky hills and woods, out past every edge
-  const PONDS = [
-      [-11.6, 5.2, 1.7, 1.05],
-      [12.2, -6.6, 1.5, 1],
-      [11.4, 6.6, 1.3, 0.8],
-      [13.7, 8.1, 1.7, 0.9],
-      [10.6, 9.1, 0.8, 0.5],
-      [-17.6, -5.4, 1.8, 1.1],
-      [22, 2.4, 2, 1.2],
-      [-24, 7, 2, 1.2],
-    ],
-    MEADOWS = [
-      [-10.4, 0.6, 2.3, 1.5, 0],
-      [10.4, 2.6, 2, 1.7, 1],
-      [-10.2, -9.6, 2.2, 1.5, 2],
-      [10.6, -2.2, 1.7, 1.3, 2],
-      [-1.4, -12.4, 2, 1.2, 1],
-      [-15.6, 1.4, 2.4, 1.4, 1],
-      [16.2, -1.8, 2.2, 1.6, 0],
-      [-13.8, 9.4, 2.2, 1.3, 2],
-      [20, -7, 2.6, 1.6, 1],
-      [-21, -1.5, 2.6, 1.5, 0],
-      [26, 7, 3, 1.6, 2],
-      [-28, -7, 3, 1.8, 1],
-      [1.6, 2.9, 0.8, 0.7, 0],
-      [-8.6, -17.6, 2.2, 1.4, 0],
-      [8.4, -17.4, 2.2, 1.4, 1],
-      [6, -24, 2, 1.2, 2],
-    ],
-    HILLS = [
-      [-12.6, -3.2, 1.9, 1.15],
-      [-10.6, -3.9, 1.3, 0.75],
-      [13.2, -11.2, 2.1, 1.3],
-      [15.2, -10.6, 1.5, 0.9],
-      [15.8, 4.6, 1.7, 1],
-      [-17.6, 6, 1.9, 1.1],
-      [-19.8, -9.5, 2.4, 1.5],
-      [21, -2.2, 2, 1.2],
-      [-25, 2, 2.4, 1.4],
-      [27, -5, 2.6, 1.6],
-      [-8.6, -26, 2.6, 1.6],
-      [14.6, -26.6, 2.6, 1.5],
-      [-15, -16, 2, 1.2],
-    ]
-  const inRound = (l, m) => (x, z) =>
-      l.some((f) => Math.hypot((f[0] - x) / (f[2] + m), (f[1] - z) / ((f[3] ?? f[2]) + m)) < 1),
-    inPond = inRound(PONDS, 0.35),
-    onHill = inRound(
-      HILLS.map((h) => [h[0], h[1], h[2], h[2] * 0.95]),
-      0.2,
-    ),
-    inMeadow = inRound(MEADOWS, 0)
-  const busy = (x, z, m) =>
-    Math.abs(x - rx(z)) < half(z) + 0.35 + m ||
-    z > 14.2 ||
-    TOWNS.some((t) => Math.hypot(t.x - x, t.z - z) < 2.35 + m) ||
-    Math.hypot(PORT.x - x, PORT.z - z) < 2.3 + m
   /* the land */
   add(
     (k) => {
@@ -392,12 +220,14 @@ export function makeRiverValley(
           if (onDeck(...m)) continue
           k.solid([L[i][0], L[i + 1][0], Q[i + 1][0], Q[i][0]], [[0, 1, 2, 3]], { c, flat: 1 })
           if (bank && Math.max(H[i], H[i + 1]) > 0.003) {
+            // beside the spaceport's yard the bank is paved too
+            const c = Math.hypot(m[0] - PORT.x, m[1] - PORT.z) < 2.6 ? C.pathL : C.grass2
             k.solid([L[i][1], L[i + 1][1], L[i + 1][0], L[i][0]], [[0, 1, 2, 3]], {
-              c: C.grass2,
+              c,
               flat: 1,
             })
             k.solid([Q[i][0], Q[i + 1][0], Q[i + 1][1], Q[i][1]], [[0, 1, 2, 3]], {
-              c: C.grass2,
+              c,
               flat: 1,
             })
           }
@@ -420,8 +250,8 @@ export function makeRiverValley(
           y,
           c,
         )
-      for (const r of ROADS) band(r, 0.34, 0.05, C.pathL, true)
-      for (const r of ROADS) band(r, 0.29, 0.054, C.path)
+      for (const r of ROADS) band(r, ROAD, 0.05, C.pathL, true)
+      for (const r of ROADS) band(r, WAY, 0.054, C.path)
       // the river, and the sea it runs into
       const zs = []
       for (let z = -44; z <= 19; z += 0.5) zs.push([rx(z), z])
@@ -524,8 +354,17 @@ export function makeRiverValley(
   }
 
   /* trees, hills and the far mountains */
-  add((k) => {
+  const at = [] // every tree, [x, z, room it takes]
+  // The woods and hills are built in strips from west to east, so that a narrow screen draws only the ones it shows
+  const EDGES = [-19, -12.5, -8.6, 0, 8.6, 12.5, 19],
+    strips = (f) => {
+      const kits = [...EDGES, 0].map(() => new Kit())
+      f((x) => kits[EDGES.filter((e) => x > e).length])
+      for (const k of kits) scene.add(R.build(k))
+    }
+  strips((strip) => {
     const tree = (x, z, s, round) => {
+      const k = strip(x)
       k.push().move(x, 0, z).size(s)
       if (round) {
         k.cyl(0, 0, 0, 0.07, 0.06, 0.26, 6, P('#a5642f', C.woodI, { w: 0.7 }))
@@ -536,9 +375,8 @@ export function makeRiverValley(
       }
       k.pop()
     }
-    const at = [],
-      free = (x, z, r) =>
-        !busy(x, z, r) && at.every((p) => Math.hypot(p[0] - x, p[1] - z) > r + p[2])
+    const free = (x, z, r) =>
+      !busy(x, z, r) && at.every((p) => Math.hypot(p[0] - x, p[1] - z) > r + p[2])
     for (const [cx, cz, n, r] of [
       [-8.4, -3.4, 9, 1.7],
       [8.2, -9.6, 8, 1.7],
@@ -608,9 +446,9 @@ export function makeRiverValley(
     }
   })
   // low hills with bare rock on top, loose boulders, and reeds round the ponds
-  add((k) => {
+  strips((strip) => {
     const rock = (x, y, z, r) =>
-      k
+      strip(x)
         .push()
         .move(x, y, z)
         .ry(q() * 6)
@@ -629,7 +467,7 @@ export function makeRiverValley(
         )
         .pop()
     for (const [x, z, r, h] of HILLS) {
-      k.lathe(
+      strip(x).lathe(
         x,
         -0.05,
         z,
@@ -647,10 +485,17 @@ export function makeRiverValley(
           d = r * (1.08 + q() * 0.25),
           u = x + Math.cos(t) * d,
           v = z + Math.sin(t) * d
-        if (offRoad(u, v) > 0.8 && !inPond(u, v)) rock(u, 0, v, 0.12 + q() * 0.13)
+        if (
+          offRoad(u, v) > 0.8 &&
+          !inPond(u, v) &&
+          HILLS.every((o) => Math.hypot(o[0] - u, o[1] - v) > o[2] + 0.12) &&
+          at.every((p) => Math.hypot(p[0] - u, p[1] - v) > 0.72)
+        )
+          rock(u, 0, v, 0.12 + q() * 0.13)
       }
     }
-    for (const [x, z, a, b] of PONDS)
+    for (const [x, z, a, b] of PONDS) {
+      const k = strip(x)
       for (let i = 0; i < 9; i++) {
         const t = PI * (0.9 + 1.2 * (i / 8)) + (x > 0 ? 0.5 : -0.4),
           r = 1.06 + 0.13 * Math.sin(t * 3 + x) + 0.08 * Math.sin(t * 5 + z),
@@ -669,6 +514,7 @@ export function makeRiverValley(
             P('#8a5426', C.woodI, { edge: 0, w: 0.5 }),
           )
       }
+    }
   })
   add(
     (k) => {
@@ -1052,16 +898,17 @@ export function makeRiverValley(
       [WS, 1],
       [WH, 1],
     ]) {
-      k.box(p[0] + s * 0.05, 0.05, p[1], 1.5, 0.12, 0.8, P(C.woodL, C.woodI))
-      for (let i = -3; i < 4; i++)
+      // it ends short of the berth, so that the steamer's paddle wheels turn clear of it
+      k.box(p[0] - s * 0.22, 0.02, p[1], 0.96, 0.09, 0.8, P(C.woodL, C.woodI))
+      for (let i = -2; i < 3; i++)
         k.seg(
-          [p[0] + s * 0.05 + i * 0.2, 0.175, p[1] - 0.4],
-          [p[0] + s * 0.05 + i * 0.2, 0.175, p[1] + 0.4],
+          [p[0] + s * (i * 0.18 - 0.22), 0.115, p[1] - 0.4],
+          [p[0] + s * (i * 0.18 - 0.22), 0.115, p[1] + 0.4],
           C.woodI,
           0.45,
         )
       for (const dz of [-0.36, 0.36])
-        k.box(p[0] + s * 0.7, 0, p[1] + dz, 0.1, 0.42, 0.1, P(C.wood, C.woodI, { edge: 0 }))
+        k.box(p[0] + s * 0.2, 0, p[1] + dz, 0.1, 0.38, 0.1, P(C.wood, C.woodI, { edge: 0 }))
     }
   })
   /* the steamer, the ship and AST-3R */
@@ -1300,8 +1147,8 @@ export function makeRiverValley(
     glide(700)
     await roll(
       [
-        [WS[0] - 0.7, WS[1], 0.17],
-        [WS[0] + 0.55, WS[1], 0.19],
+        [WS[0] - 0.7, WS[1], 0.11],
+        [WS[0] + 0.05, WS[1], 0.12],
       ],
       2.4,
     )
@@ -1322,8 +1169,8 @@ export function makeRiverValley(
     S.where = 'hearthbake'
     await roll(
       [
-        [WH[0] + 0.4, WH[1], 0.19],
-        [WH[0] - 0.75, WH[1], 0.07],
+        [WH[0] + 0.05, WH[1], 0.12],
+        [WH[0] - 0.75, WH[1]],
       ],
       2.6,
     )
