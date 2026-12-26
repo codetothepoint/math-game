@@ -1,6 +1,6 @@
 // What each of the seven shops keeps (specs/stalls/w04-octus-shops.md §3 and §7): its level and counts, the round left
 // unfinished, and which round comes next. The Bakery has a state of its own; what a result moves is the same (climb.ts).
-import { pick, type RandomSource } from '../bakery/logic/random.ts'
+import { pick, type RandomSource } from '../shared/random.ts'
 import {
   COUNTS,
   FRESH,

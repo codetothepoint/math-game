@@ -1,4 +1,4 @@
-// specs/stalls/w04-bakery.md BK-23: draws use an injectable random source so tests are
+// Shared by the stalls (specs/stalls/w04-bakery.md BK-23): draws use an injectable random source so tests are
 // repeatable. A source returns a number in [0, 1), like Math.random.
 
 export type RandomSource = () => number

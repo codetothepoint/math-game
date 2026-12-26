@@ -4,10 +4,10 @@
 // the text keeps it aside before starting fresh.
 import { frac, equals, compare, toText, type Fraction } from './fraction.ts'
 import { ALL_ROUNDS, LEVELS, MEASURES, type Level, type MeasureId } from './rounds.ts'
+import { isDay } from '../../shared/day.ts'
 import type { Origin } from './equation.ts'
 import {
   boardOf,
-  isDay,
   type BakeryState,
   type Counts,
   type DayCheck,

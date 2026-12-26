@@ -1,6 +1,6 @@
 // specs/stalls/w04-octus-shops.md: what a shop keeps between visits, and which round comes next.
 import { describe, expect, it } from 'vitest'
-import { seededRandom } from '../../src/stalls/bakery/logic/random.ts'
+import { seededRandom } from '../../src/stalls/shared/random.ts'
 import { shopBuilder } from '../../src/stalls/shop/builder.ts'
 import { LEVELS } from '../../src/stalls/shop/climb.ts'
 import {
