@@ -4,10 +4,10 @@ const near0 = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 
 /**
  * The view may look at anything between the places AST-3R can stand, so its land always runs past every edge of the screen (TS-46).
- * b: the floor AST-3R rolls on (./floors.js). lean: where the view is when AST-3R stands at x, z.
+ * b: the floor AST-3R rolls on (./floors.js). spare: how much further it may look than the furthest of them.
  * Gives (x, z) back as it is, or as near to it as the view may come.
  */
-export function makeLimits({ x0, z0, nx, nz, s }, b, lean) {
+export function makeLimits({ x0, z0, nx, nz, s }, b, spare) {
   // the ends of every row are enough to go round all of them
   const ends = []
   for (let j = 0; j < nz; j++) {
@@ -18,7 +18,7 @@ export function makeLimits({ x0, z0, nx, nz, s }, b, lean) {
         if (l < 0) l = i
         r = i
       }
-    if (l >= 0) for (const i of [l, r]) ends.push(lean(x0 + i * s, z0 + j * s))
+    if (l >= 0) for (const i of [l, r]) ends.push([x0 + i * s, z0 + j * s])
   }
   ends.sort((p, q) => p[0] - q[0] || p[1] - q[1])
   const turn = (o, p, q) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]),
@@ -49,7 +49,8 @@ export function makeLimits({ x0, z0, nx, nz, s }, b, lean) {
         best = n
       }
     })
-    return out ? best : [x, z]
+    if (!out || bd <= spare) return [x, z]
+    return best.map((v, i) => v + (([x, z][i] - v) * spare) / bd)
   }
 }
 

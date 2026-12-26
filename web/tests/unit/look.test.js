@@ -72,7 +72,7 @@ describe('TS-46, TS-54: how far the view goes', () => {
       const [i, j] = [k % 41, (k / 41) | 0]
       return i === 0 || j === 0 || i === 40 || j === 40 || (i > 12 && j > 12) ? 1 : 0
     }),
-    within = makeLimits(grid, shut, (x, z) => [x, z])
+    within = makeLimits(grid, shut, 0.5)
   it('anywhere between the places AST-3R can stand', () => {
     for (const p of [
       [0, 0],
@@ -84,11 +84,12 @@ describe('TS-46, TS-54: how far the view goes', () => {
       expect(within(...p)).toEqual(p)
   })
   it('and no further, but along the edge', () => {
-    expect(within(-9, 1)).toEqual([-4.75, 1])
-    expect(within(0, -40)).toEqual([0, -4.75])
-    expect(within(-20, -20)).toEqual([-4.75, -4.75])
+    expect(within(-9, 1)).toEqual([-5.25, 1])
+    expect(within(0, -40)).toEqual([0, -5.25])
+    expect(within(0, -5.1)).toEqual([0, -5.1])
+    for (const v of within(-20, -20)) expect(v).toBeCloseTo(-4.75 - 0.5 * Math.SQRT1_2, 6)
     const [x, z] = within(5, 5)
-    expect(x + z).toBeLessThan(3)
+    expect(x + z).toBeLessThan(4)
     expect(x + z).toBeGreaterThan(-2.5)
   })
 })

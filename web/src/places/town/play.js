@@ -42,7 +42,7 @@ const NO_GAMES = {
  *   yaw       which way the usual view looks: how far round from due north the camera stands
  *   sun, light   where the sun is, and the middle and half the size of the ground it throws shadows on
  *   ground, room   the color past the edge of the land, and how much of the world a screen may show at most: [down, across]
- *   first, toward   where the view starts for someone new, and the middle it keeps a little toward: [x, z]
+ *   first     where the view starts for someone new: [x, z]
  *   dir       which way someone new faces
  *   build(render)    the town, as ./parts.js makes it, with height, start, standing and grid (./floors.js)
  *   country(render, town)   what is round it
@@ -160,6 +160,7 @@ export const makeTown = (place) => (host, env) => {
     spin: 0,
     to: null,
     free: false,
+    slip: false, // moved just now, and maybe not meant
     meet: false, // AST-3R has been sent to where the view is, which goes along with it again once it is there
     pace: 4, // how quickly it goes to AST-3R: gently at first, after being away
     run: null, // how fast it still moves along by itself, in dp a second
@@ -214,34 +215,46 @@ export const makeTown = (place) => (host, env) => {
     }
     if (!drag && !pinch && V.to == null) V.yaw = near0(V.yaw)
   }
-  /** Where the view is when it goes along with AST-3R: on it, but leaning a little toward the middle of the town. */
-  const lean = (x, z, f = 0.92) => [
-      x * f + place.toward[0] * (1 - f),
-      z * f + place.toward[1] * (1 - f),
-    ],
+  /** The spot on the ground in the middle of the screen while that point is there. */
+  const under = (x, y, z) => {
+      const a = YAW + V.yaw
+      for (let i = 0; i < 2; i++) {
+        const h = y - height(x, z)
+        x -= (Math.sin(a) * h) / Math.tan(PITCH)
+        z -= (Math.cos(a) * h) / Math.tan(PITCH)
+        y -= h
+      }
+      return [x, y, z]
+    },
+    /** How far the view is from where it is when it goes along with AST-3R. */
     apart = () => {
-      const [x, z] = lean(me.x, me.z)
+      const [x, , z] = under(me.x, me.y + 1, me.z)
       return Math.hypot(V.x - x, V.z - z)
     }
-  /** Moves what is on the screen by so many dp, and the view with it, as far as the town goes. AST-3R stays where it is. */
+  /**
+   * Moves what is on the screen by so many dp, and the view with it, as far as the town goes. AST-3R stays where it is. From then
+   * on V.x, V.y, V.z is on the ground, so that what lies in the middle stays there when the view turns.
+   */
   function slide(dx, dy) {
     const a = YAW + V.yaw,
       r = -dx / V.ppu,
       u = dy / V.ppu / Math.sin(PITCH)
-    ;[V.x, V.z] = within(
+    ;[V.x, V.y, V.z] = under(
       V.x + r * Math.cos(a) - u * Math.sin(a),
+      V.y,
       V.z - r * Math.sin(a) - u * Math.cos(a),
     )
-    V.free = true
+    ;[V.x, V.z] = within(V.x, V.z)
+    V.free = V.slip = true
     V.meet = false
   }
   /** The view goes along with AST-3R again. */
   function rejoin(atOnce = false) {
     V.run = null
     if (!V.free) return
-    V.free = V.meet = false
+    V.free = V.meet = V.slip = false
     V.pace = 0.8
-    if (atOnce) [V.x, V.z] = lean(me.x, me.z)
+    if (atOnce) [V.x, V.y, V.z] = [me.x, me.y + 1, me.z]
   }
   function slideStep(dt) {
     if (V.run && !pinch && !drag) {
@@ -251,15 +264,19 @@ export const makeTown = (place) => (host, env) => {
       V.run = Math.hypot(...V.run) < 12 ? null : [V.run[0] * k, V.run[1] * k]
     }
     if (V.free && !V.run && !pinch && !drag) {
-      const there = V.meet && !target && !me.then && !me.path.length
-      if (there || apart() < (V.meet ? 2.5 : 0.8)) rejoin()
+      // so little that it was a slip of the fingers
+      if (V.slip && apart() < 0.8) rejoin()
+      V.slip = false
+      if (V.meet && !target && !me.then && !me.path.length) rejoin()
+      const end = V.meet && me.path.at(-1)
+      if (end && Math.hypot(end[0] - me.x, end[1] - me.z) < 2.5) rejoin()
     }
     showCenter()
   }
   /** The button that brings the view back to AST-3R: there only while the view is away from it. */
   function showCenter() {
     const b = $('center'),
-      hide = !V.free || !!room || apart() < 0.8
+      hide = !V.free || !!room || (V.slip && apart() < 0.8)
     // which way it is turned and what it looks at, for the browser tests
     const { dataset } = $('view'),
       look = [(near0(V.yaw) * 180) / Math.PI, V.x, V.z].map((v) => v.toFixed(1)).join()
@@ -277,7 +294,7 @@ export const makeTown = (place) => (host, env) => {
 
   /* ───────── where feet and wheels can go ───────── */
   const { G, cell, spot, cellsNear, nearest } = makeFloors(town)
-  const within = makeLimits(G, G.w, (x, z) => lean(x, z))
+  const within = makeLimits(G, G.w, 2.5)
   const clear = (a, b, g = G.b, bad) => {
     const d = Math.hypot(b[0] - a[0], b[1] - a[1]),
       n = Math.ceil(d / 0.06)
@@ -1000,7 +1017,7 @@ export const makeTown = (place) => (host, env) => {
     me.face = s.face
     // From here on the player doesn't turn it. Gone in from behind the shop, the view comes round until its door shows.
     going = true
-    drag = pinch = null
+    drag = pinch = pushed = moved = null
     V.spin = 0
     rejoin(calm)
     V.pace = 4
@@ -1252,6 +1269,7 @@ export const makeTown = (place) => (host, env) => {
             me.path = []
             me.then = null
             target = null
+            V.meet = false
             const a = Math.atan2(w.x - me.x, w.z - me.z)
             me.face = a
             feel('curious', 1.6)
@@ -1347,6 +1365,7 @@ export const makeTown = (place) => (host, env) => {
     if (Math.hypot(p[0] - me.x, p[1] - me.z) < 0.5) {
       me.path = []
       me.then = target = null
+      V.meet = false
       me.face = Math.atan2(x - me.x, z - me.z)
       feel(rang ? 'glad' : 'puzzled', 1.5)
       return
@@ -1508,7 +1527,8 @@ export const makeTown = (place) => (host, env) => {
         return
       }
       touchFirst()
-      keys.add(e.key)
+      // one that was held for something else, like looking further with Shift, doesn't start to walk
+      if (!e.repeat || keys.has(e.key)) keys.add(e.key)
     }
   })
   addEventListener('keydown', (e) => {
@@ -1714,14 +1734,13 @@ export const makeTown = (place) => (host, env) => {
           })
       }
     } else idle = 0
-    // go along, but keep some of the town in view
+    // go along with AST-3R
     V.k = lerp(V.k, now > 0.9 ? 1 : V.k, 1 - Math.exp(-dt * 1.7))
     V.in = lerp(V.in, zoomTo, 1 - Math.exp(-dt * 4.2))
     if (!V.free) {
-      const [tx, tz] = lean(me.x, me.z, lerp(0.92, 1, V.in)),
-        kk = 1 - Math.exp(-dt * (V.pace = Math.min(4, V.pace + dt * 5)))
-      V.x = lerp(V.x, tx, kk)
-      V.z = lerp(V.z, tz, kk)
+      const kk = 1 - Math.exp(-dt * (V.pace = Math.min(4, V.pace + dt * 5)))
+      V.x = lerp(V.x, me.x, kk)
+      V.z = lerp(V.z, me.z, kk)
       V.y = lerp(V.y, me.y + 1.0, kk)
     }
     for (const w of folk) {
@@ -1856,6 +1875,7 @@ export const makeTown = (place) => (host, env) => {
     },
     // for tests and measuring only
     probe: {
+      scene,
       me,
       folk,
       town,

@@ -20,7 +20,6 @@ export const makePortLedger = makeTown({
   ground: 0xb7d996,
   room: [46, 62],
   first: [6, -0.5],
-  toward: [8, -1],
   dir: WEST,
   build: buildTown,
   country: buildCountry,

@@ -1,5 +1,6 @@
 // specs/towns-and-stalls.md TS-25, TS-43 to TS-47, and specs/game-flow.md GF-07: every town at play, with no picture drawn and a
 // clock the test turns. The same must hold in each of them.
+import { Raycaster, Vector2 } from 'three'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 /** For vi.mock('three'): everything but the graphics chip. */
 export const noGraphics = async (real) => ({
@@ -284,10 +285,10 @@ export const atPlay = (name, { make, behindADoor, inTheOpen }) =>
         [0, 900],
       ]) {
         for (let i = 0; i < 5; i++) await swipe(root, dx, dy)
-        expect(V.x).toBeGreaterThanOrEqual(Math.min(...xs))
-        expect(V.x).toBeLessThanOrEqual(Math.max(...xs))
-        expect(V.z).toBeGreaterThanOrEqual(Math.min(...zs))
-        expect(V.z).toBeLessThanOrEqual(Math.max(...zs))
+        expect(V.x).toBeGreaterThanOrEqual(Math.min(...xs) - 2.51)
+        expect(V.x).toBeLessThanOrEqual(Math.max(...xs) + 2.51)
+        expect(V.z).toBeGreaterThanOrEqual(Math.min(...zs) - 2.51)
+        expect(V.z).toBeLessThanOrEqual(Math.max(...zs) + 2.51)
       }
     }, 20_000)
 
@@ -302,7 +303,7 @@ export const atPlay = (name, { make, behindADoor, inTheOpen }) =>
       const look = async () => {
         for (let i = 0; i < 6 && Math.hypot(V.x - x, V.z - z) > 1; i++) {
           cam.updateMatrixWorld()
-          const p = onScreen(x, 1, z)
+          const p = onScreen(x, 0, z)
           await swipe(root, V.W / 2 - p.x, V.H / 2 - p.y)
         }
       }
@@ -334,5 +335,178 @@ export const atPlay = (name, { make, behindADoor, inTheOpen }) =>
       dispatchEvent(Object.assign(new Event('keyup'), { key: 'ArrowDown' }))
       await run(2)
       expect(back.hidden).toBe(true)
+    }, 20_000)
+
+    it('TS-54: with a mouse and Shift it moves too, and it runs on when let go; under reduce motion it doesn’t, and comes back at once', async () => {
+      for (const calm of [false, true]) {
+        const root = await open(make, { calm })
+        const { me, V } = town.probe
+        await run(4)
+        finger(root, 'pointerdown', 1, 700, 300, { shiftKey: true })
+        for (let x = 680; x >= 480; x -= 40) {
+          await run(0.1)
+          finger(root, 'pointermove', 1, x, 300)
+        }
+        const left = lies(town.probe)
+        finger(root, 'pointerup', 1, 480, 300)
+        await run(2)
+        expect(V.free).toBe(true)
+        expect(V.yaw).toBe(0)
+        if (calm) expect(lies(town.probe)).toEqual(left)
+        else expect(apart(lies(town.probe), left)).toBeGreaterThan(0.5)
+        root.getElementById('center').click()
+        const now = apart(lies(town.probe), [me.x, me.z])
+        if (calm) expect(now).toBe(0)
+        else expect(now).toBeGreaterThan(1)
+        town.stop()
+        document.body.innerHTML = '<div id="host"></div>'
+      }
+    }, 20_000)
+
+    it('TS-54: moved again while AST-3R is on its way, or with someone greeted instead, the view stays with the player', async () => {
+      const root = await open(make)
+      const { me, V, visit, folk, tap, onScreen } = town.probe
+      const [id] = inTheOpen
+      const { stand } = town.probe.town.stalls[id]
+      await run(4)
+      visit(id)
+      // ahead of AST-3R, on its way
+      const [x, z] = me.path[0]
+      finger(root, 'pointerdown', 1, 400, 400, { shiftKey: true })
+      finger(root, 'pointermove', 1, 420, 400)
+      for (let i = 0; i < 20; i++) {
+        const p = onScreen(x, 0, z)
+        if (Math.hypot(p.x - V.W / 2, p.y - V.H / 2) < 4) break
+        const at = [420 + V.W / 2 - p.x, 400 + V.H / 2 - p.y]
+        finger(root, 'pointermove', 1, ...at)
+        finger(root, 'pointerup', 1, ...at)
+        finger(root, 'pointerdown', 1, 400, 400, { shiftKey: true })
+        finger(root, 'pointermove', 1, 420, 400)
+        await run(0.1)
+      }
+      finger(root, 'pointercancel', 1, 420, 400)
+      expect(V.free).toBe(true)
+      const there = lies(town.probe)
+      for (let i = 0; i < 20 && !town.busy(); i++) {
+        expect(lies(town.probe)).toEqual(there)
+        await run(0.1)
+      }
+      await run(25)
+      expect(town.where().stall).not.toBe(null) // it went in, and the view was there
+      expect(apart([me.x, me.z], stand)).toBeLessThan(1)
+      expect(V.free).toBe(false)
+      void town.leaveStall()
+      await run(4)
+      // sent somewhere, then someone is tapped: AST-3R stops, and the view doesn't leave them
+      await swipe(root, 200, 60)
+      expect(V.free).toBe(true)
+      const [w] = folk
+        .filter((f) => !town.probe.town.stalls[f.id])
+        .sort((a, b) => apart([a.x, a.z], lies(town.probe)) - apart([b.x, b.z], lies(town.probe)))
+      me.go(town.probe.town.start)
+      V.meet = true
+      const p = onScreen(w.x, w.y + 1, w.z)
+      tap(p.x, p.y)
+      expect(me.path).toEqual([])
+      const here = lies(town.probe)
+      await run(2)
+      expect(lies(town.probe)).toEqual(here)
+    }, 20_000)
+
+    it('TS-54: a door that opens in the middle of a swipe has the view at it, there and on the way out', async () => {
+      const [door, stall] = behindADoor
+      const root = await open(make, { built: [stall] })
+      const { me, visit } = town.probe
+      await run(4)
+      visit(door)
+      for (let i = 0; i < 300 && !town.busy(); i++) {
+        if (i % 20 === 0) {
+          finger(root, 'pointerup', 1, 0, 0)
+          finger(root, 'pointerdown', 1, 400, 400, { shiftKey: true })
+        }
+        finger(root, 'pointermove', 1, 400 + (i % 20) * 15, 400)
+        await run(0.1)
+      }
+      expect(town.busy()).toBe(true)
+      finger(root, 'pointerup', 1, 700, 400)
+      await run(6)
+      expect(town.where().stall).toBe(stall)
+      expect(root.getElementById('center').hidden).toBe(true)
+      void town.leaveStall()
+      await run(3)
+      expect(apart(lies(town.probe), [me.x, me.z])).toBeLessThan(1)
+      expect(root.getElementById('center').hidden).toBe(true)
+    }, 20_000)
+
+    it('TS-54: Shift with up and down looks further, also when Shift is let go before the arrow', async () => {
+      const root = await open(make)
+      const { me, V } = town.probe
+      const key = (type, more) =>
+        dispatchEvent(
+          Object.assign(new Event(type, { cancelable: true }), { key: 'ArrowUp', ...more }),
+        )
+      await run(4)
+      const stood = [me.x, me.z]
+      key('keydown', { shiftKey: true })
+      for (let i = 0; i < 10; i++) {
+        await run(0.1)
+        key('keydown', { shiftKey: true, repeat: true })
+      }
+      key('keydown', { repeat: true })
+      await run(2)
+      key('keyup')
+      expect([me.x, me.z]).toEqual(stood)
+      expect(V.free).toBe(true)
+      expect(root.getElementById('center').hidden).toBe(false)
+      expect(apart(lies(town.probe), stood)).toBeGreaterThan(4)
+    }, 20_000)
+
+    it('TS-46, TS-54: however far the view is moved, and in every window, the land runs past every edge', async () => {
+      const root = await open(make)
+      const { scene, cam, V, step } = town.probe
+      const land = []
+      scene.updateMatrixWorld(true)
+      scene.traverse((o) => {
+        if (!o.isMesh || !o.geometry?.attributes?.position) return
+        o.geometry.computeBoundingSphere()
+        if (o.geometry.boundingSphere.radius > 20) land.push(o)
+      })
+      expect(land.length).toBeGreaterThan(0)
+      const ray = new Raycaster()
+      ray.far = 400
+      const bare = []
+      for (const [w, h] of [
+        [412, 923],
+        [923, 412],
+        [860, 850],
+        [1800, 900],
+      ]) {
+        vi.stubGlobal('innerWidth', w)
+        vi.stubGlobal('innerHeight', h)
+        dispatchEvent(new Event('resize'))
+        for (let i = 0; i < 12; i++) {
+          V.zoom = 0.5
+          V.yaw = (i * Math.PI) / 6
+          const way = (i * 5 * Math.PI) / 6
+          finger(root, 'pointerdown', 1, 0, 0, { shiftKey: true })
+          finger(root, 'pointermove', 1, 20, 0)
+          finger(root, 'pointermove', 1, 9000 * Math.cos(way), 9000 * Math.sin(way))
+          finger(root, 'pointercancel', 1, 0, 0)
+          step(0.05)
+          for (const [x, y] of [
+            [-1, -1],
+            [1, -1],
+            [-1, 1],
+            [1, 1],
+          ]) {
+            ray.setFromCamera(new Vector2(x, y), cam)
+            if (!ray.intersectObjects(land, false).length)
+              bare.push(
+                `${w} by ${h}, turned ${i * 30}, ${x} ${y}, at ${V.x.toFixed(1)} ${V.z.toFixed(1)}`,
+              )
+          }
+        }
+      }
+      expect(bare).toEqual([])
     }, 20_000)
   })
