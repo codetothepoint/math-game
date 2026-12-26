@@ -6,22 +6,22 @@ The games are the owner's: he saw their design on Dec 25 and asked for "all of t
 
 | | Game | Kind | Where | Echoes |
 |---|------|------|-------|--------|
-| 1 | Ringing stones | touch | The square | Bakery, lightly: 16 equal parts of a whole, never labelled |
-| 2 | Duck shuffle | touch | The river | None |
-| 3 | Orange pyramid | touch | On the grass up from the Produce Scale | None in the math. It hints at square numbers |
-| 4 | One-sided belt | touch | By the river, below the watermill | None |
-| 5 | Counting flowers | touch | The green south of the square | None |
-| 6 | Cart 1729 | touch | Down the lane from the Fabric Shop | None |
-| 7 | Pigeon pizza | toy | A table at the Pizza Counter | Pizza Counter, strongly: who really got more |
-| 8 | Drawing machine | toy | On the grass between the Bakery and the river | Bakery, strongly: equal fractions |
-| 9 | Penny frog | toy | The fountain | Coin Counter, strongly: pennies are hundredths, dimes are tenths |
-| 10 | Bottle band | toy | By the Juice Stand | Juice Stand, lightly: partly full jugs |
-| 11 | Pea drop | toy | The farm road | None. It hints at chance |
-| 12 | Cake tower | puzzle | Outside the Bakery | The Bakery in looks only. The hidden idea is doubling |
-| 13 | Quilt animals | puzzle | On the grass between the square and the Rise | Fabric Shop, strongly: parts that add up to one whole |
-| 14 | Thirsty pots | puzzle | By the Juice Stand | Juice Stand, fairly: pouring to hit an exact amount, in whole cups |
-| 15 | Silly seesaw | puzzle | On the grass between the Produce Scale and the Juice Stand | Produce Scale, lightly: comparing weights, with no decimals |
-| 16 | Sliding picture | puzzle | The square's west side | None |
+| 1 | Ringing stones | touch | The square's own floor, round the fountain | Bakery, lightly: 16 equal parts of a whole, never labelled |
+| 2 | Duck shuffle | touch | The river, by the ducks' house on the bank | None |
+| 3 | Orange pyramid | touch | The end of the Produce Scale's stand | None in the math. It hints at square numbers |
+| 4 | One-sided belt | touch | The watermill's yard | None |
+| 5 | Counting flowers | touch | A stone-edged flower bed on the green | None |
+| 6 | Cart 1729 | touch | Beside the Fabric Shop, where its cloth is delivered | None |
+| 7 | Pigeon pizza | toy | One of the Pizza Counter's outdoor tables | Pizza Counter, strongly: who really got more |
+| 8 | Drawing machine | toy | The foot of the clock tower, by the clockmaker's spare cogs | Bakery, strongly: equal fractions |
+| 9 | Penny frog | toy | The fountain's edge | Coin Counter, strongly: pennies are hundredths, dimes are tenths |
+| 10 | Bottle band | toy | A bench beside the Juice Stand | Juice Stand, lightly: partly full jugs |
+| 11 | Pea drop | toy | Emmy's garden behind the Produce Scale, by the pea poles | None. It hints at chance |
+| 12 | Cake tower | puzzle | The Bakery's table, out in front | The Bakery in looks only. The hidden idea is doubling |
+| 13 | Quilt animals | puzzle | The Fabric Shop's cutting table, by the cloths drying on the line | Fabric Shop, strongly: parts that add up to one whole |
+| 14 | Thirsty pots | puzzle | The garden shed by the vegetable beds, under its rain pipe | Juice Stand, fairly: pouring to hit an exact amount, in whole cups |
+| 15 | Silly seesaw | puzzle | The playground on the green | Produce Scale, lightly: comparing weights, with no decimals |
+| 16 | Sliding picture | puzzle | The tiled wall on the square | None |
 
 Each one's opening line (TG-27) is with its name in `specs/worlds/world-04.yaml`.
 
@@ -48,26 +48,26 @@ Tap the three ducks and they dive, then pop up in a new order. There are only si
 
 ### 3. Orange pyramid
 Tap the stack of oranges and all 14 tumble. Emmy sighs and stacks them again in squares of 9, 4 and 1.
-- HG-301: The stack stands on a low crate on the grass up from Emmy's stand, with room all round: 3 by 3, then 2 by 2, then 1, each layer in the hollows of the one below.
+- HG-301: The stack stands on a low crate at the end of Emmy's row of crates, with room to roll all round: 3 by 3, then 2 by 2, then 1, each layer in the hollows of the one below.
 - HG-302: The oranges roll and bounce, each its own way, never into the lane, the crate or anything standing near, and come to rest. They roll out of AST-3R's way, and one with no room to goes back to the stack. A tap while they are loose makes one of them hop. After a moment they are stacked again, a layer at a time from the bottom, however many people are about.
 - HG-303: Kept: only that they have been tumbled (TG-30).
 
 ### 4. One-sided belt
 A ladybug walks the mill's twisted drive belt. After one lap it is on the other side, and it never crossed an edge.
-- HG-401: The belt runs over two wheels, one above the other on a post by the river, with a half twist in it: a Möbius strip, as real drive belts were made so that they wear evenly. It stands still. Each wheel has two rims with a gap between them, so there is room for a ladybug on the belt's inner side too.
+- HG-401: The belt runs over two wheels, one above the other on a post in the watermill's yard, waiting for its machine, with a half twist in it: a Möbius strip, as real drive belts were made so that they wear evenly. It stands still. Each wheel has two rims with a gap between them, so there is room for a ladybug on the belt's inner side too.
 - HG-402: A tap sets the ladybug walking exactly one lap along the middle of the belt, leaving a line of chalk dots. It ends where it started and on the other side, and it can be seen on either side from the town's first view. A second lap brings it home and closes the chalk line, which is now on "both" sides. The next two laps wipe the line again as they go.
 - HG-403: Kept: which of those four laps the ladybug has finished, and so its side and its chalk.
 
 ### 5. Counting flowers
 Each tap opens the next flower, with 3, 5, 8, 13, then 21 petals.
-- HG-501: Five buds stand in a row, from small to tall. From the third on, each has as many petals as the two before it together. They look like real flowers with those counts: an iris, a buttercup, a delphinium, a ragwort and an aster.
+- HG-501: Five buds stand in a row in a bed edged with stones, from small to tall. From the third on, each has as many petals as the two before it together. They look like real flowers with those counts: an iris, a buttercup, a delphinium, a ragwort and an aster.
 - HG-502: A tap never waits: the next flower opens while the last one still does. The fifth is an aster, and when it opens AST-3R's ears shoot up and its tail light shines. One more tap and the row sneezes: the petals blow away and the buds close.
 - HG-503: Kept: how many are open.
 - HG-504: Each opens with a note, C5 D5 E5 G5 A5 from the first to the fifth, and for these the tune dips to about half, as for the stones (TG-43).
 
 ### 6. Cart 1729
 Tap the number on the delivery cart and Ramanujan beams.
-- HG-601: The cart stands on the grass down the lane from his shop, with 1729 painted on both its long sides. It carries two solid cubes built of small blocks: one 12 blocks along each edge, and one single block. A tap unpacks and repacks them into a 10-cube and a 9-cube: the same 1729 blocks. The next tap puts them back.
+- HG-601: The cart stands beside his shop, just off the lane and in sight of the door, with 1729 painted on both its long sides. It carries two solid cubes built of small blocks: one 12 blocks along each edge, and one single block. A tap unpacks and repacks them into a 10-cube and a 9-cube: the same 1729 blocks. The next tap puts them back.
 - HG-602: The grid on the cubes shows the blocks true to size, so the counts are really there for someone who counts.
 - HG-603: Kept: which way it is packed.
 
@@ -158,6 +158,7 @@ Slide 8 tiles to mend a mosaic, and later 15.
 - HG-1603: The first picture is mixed with 6 slides, and each one after it with 4 more. After four pictures of eight tiles come pictures of fifteen, mixed with 12 slides and then 6 more each time, up to 60.
 - HG-1604: Finished, the last tile drops in and the picture comes alive for a moment. The next one is mixed when the player taps it. The pictures are AST-3R's face, the duck in its hat, an aster, and Ada's loaf, in turn.
 - HG-1605: Kept: the picture, its tiles, and how many have been mended. A mix is kept from the moment it is made.
+- HG-1606: In the town it is the middle of a tiled wall on the square, a monument to al-Kashi: *The Key to Arithmetic* (1427) set out how to reckon with decimal fractions, which this town's stalls live by, and how to measure arches and domes. The wall says only "al-Kashi 1427". It has two faces and the picture is on both, as the player left it, so it can be seen and opened from either side (TG-13). **(owner, Dec 25: "a tiled wall that serves as a monument to something"; whose, and how it looks, is a proposal)**
 
 ## Proofs
 Each of these is a test of the game's rules with no screen (TG-04, TG-62):

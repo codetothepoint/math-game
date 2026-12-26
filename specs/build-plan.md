@@ -154,6 +154,7 @@ The owner, Dec 25: "please proceed with building all of them", of the sixteen sm
 - [x] Duck shuffle, orange pyramid, counting flowers, cart 1729, one-sided belt
 - [x] Penny frog, bottle band, pea drop
 - [x] Quilt animals, thirsty pots, silly seesaw, sliding picture
+- [x] After the owner played them: an opening line for each (TG-27); a roomier town (TS-45) with each game at home in it (TG-17), and up close the same place as in town (TG-28)
 
 ADR 0009 has the town's speed on the owner's phone checked before more is added to it. He has since played the live town and listed what to fix, and slowness wasn't on the list (Dec 25). So the games go ahead within TG-16, and his check of each batch includes speed.
 
