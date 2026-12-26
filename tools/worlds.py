@@ -52,6 +52,7 @@ STALL_KEYS = {"id", "name", "skill", "job", "decision"}
 GAME_KEYS = {"id", "name", "kind", "echoes", "opening"}
 GAME_KINDS = ("touch", "toy", "puzzle")
 OPENING_WORDS = 8  # specs/town-games.md TG-27
+QUIET_KIND = "touch"  # the kind that says nothing (TG-27)
 NO_ECHO = "none"
 
 
@@ -158,13 +159,16 @@ def check_games(where: str, games: object, errors: list[str]) -> None:
         if not isinstance(g, dict):
             errors.append(f"{gw}: must be a mapping")
             continue
-        check_keys(gw, g, GAME_KEYS, errors)
+        quiet = g.get("kind") == QUIET_KIND
+        check_keys(gw, g, GAME_KEYS - {"opening"} if quiet else GAME_KEYS, errors)
         if not is_slug(g.get("id")):
             errors.append(f"{gw}: id {g.get('id')!r} is not a lowercase slug")
         if not is_text(g.get("name")):
             errors.append(f"{gw}: `name` must be a non-empty one-line string")
         opening = g.get("opening")
-        if not is_text(opening):
+        if quiet:
+            pass  # an opening line on one is an unknown key
+        elif not is_text(opening):
             errors.append(f"{gw}: `opening` must be a non-empty one-line string")
         elif len(opening.split()) > OPENING_WORDS or opening[-1] in ".!?":
             errors.append(f"{gw}: `opening` must be {OPENING_WORDS} words at most, with no mark at its end")
@@ -365,7 +369,7 @@ def build_map(n: int, name: str, data: dict, nodes: dict, world_skills: set[str]
                         "id": g["id"],
                         "name": g["name"],
                         "kind": g["kind"],
-                        "opening": g["opening"],
+                        "opening": g.get("opening"),
                         "echoes": None if g["echoes"] == NO_ECHO else g["echoes"],
                     }
                     for g in games

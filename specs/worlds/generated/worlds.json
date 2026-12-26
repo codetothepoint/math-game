@@ -901,42 +901,42 @@
         "id": "ringing-stones",
         "name": "Ringing stones",
         "kind": "touch",
-        "opening": "Roll over the stones to play music",
+        "opening": null,
         "echoes": "bakery"
        },
        {
         "id": "duck-shuffle",
         "name": "Duck shuffle",
         "kind": "touch",
-        "opening": "Tap the ducks to mix them up",
+        "opening": null,
         "echoes": null
        },
        {
         "id": "orange-pyramid",
         "name": "Orange pyramid",
         "kind": "touch",
-        "opening": "Tap the oranges to make them tumble",
+        "opening": null,
         "echoes": null
        },
        {
         "id": "one-sided-belt",
         "name": "One-sided belt",
         "kind": "touch",
-        "opening": "Tap the ladybug to send it walking",
+        "opening": null,
         "echoes": null
        },
        {
         "id": "counting-flowers",
         "name": "Counting flowers",
         "kind": "touch",
-        "opening": "Tap the flowers to make them bloom",
+        "opening": null,
         "echoes": null
        },
        {
         "id": "cart-1729",
         "name": "Cart 1729",
         "kind": "touch",
-        "opening": "Tap the cart to restack the blocks",
+        "opening": null,
         "echoes": null
        },
        {

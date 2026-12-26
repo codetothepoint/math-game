@@ -1,6 +1,7 @@
 // Pigeon pizza up close (specs/games/w04-hearthbake.md HG-701 to HG-707).
 import type { StallGame } from '../../stalls/types.ts'
 import { box as rect, type Mood, oval, path, pigeon } from '../draw.ts'
+import { paving } from '../scene.ts'
 import { ease, lerp, makeStage, near, type Point, type Step } from '../stage.ts'
 import type { GameHost } from '../types.ts'
 import {
@@ -121,10 +122,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       set = v.tall ? TALL : WIDE
       const { x, y } = set.pizza
       cloth.innerHTML =
-        rect(v.left - 9, v.top - 9, v.right - v.left + 18, v.bottom - v.top + 18, 0, {
-          fill: '#ffe6b0',
-          w: 0,
-        }) +
+        paving(v) +
         oval(x, y + 12, R + 62, R + 62, { fill: '#e2bf86', w: 0 }) +
         oval(x, y, R + 62, R + 62, { fill: '#fff' }) +
         `<g clip-path="url(#round)" transform="translate(${String(x)} ${String(y)})">${checks}</g>` +

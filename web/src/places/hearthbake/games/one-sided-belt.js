@@ -11,8 +11,8 @@ import {
 } from '../../../town-games/one-sided-belt/belt.ts'
 // The mill's twisted belt over its two wheels, and the ladybug who walks it (HG-401 to HG-403).
 export { read }
-export const at = { x: 16, z: -10.6 }
-const TURN = Math.PI / 4 + 0.13, // from the first view the ladybug shows on either side of the belt
+export const at = { x: 14, z: -19.8 }
+const TURN = 0.42, // from the first view the ladybug shows on either side of the belt
   BIG = 1.22,
   MID = 1.12, // how high the middle between the wheels is
   WIDE = 0.105,
