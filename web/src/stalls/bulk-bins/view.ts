@@ -49,7 +49,10 @@ function plan(at: Layout, round: Order) {
     w: play.w - (tall ? 60 : 92),
     h: troughH,
   }
-  const strip = 62
+  /** The gate's flag, big enough to read in a small window. */
+  const note = Math.max(22, 14.8 * view.dp)
+  const flag = { w: Math.max(84, note * 3.4), h: Math.max(58, note * 2.3) }
+  const strip = flag.h + 4
   const crowd: Rect = {
     x: play.x,
     y: board.y + board.h + 8,
@@ -76,7 +79,7 @@ function plan(at: Layout, round: Order) {
   const on: Rect = { x: middle + 60, y: keysY, w: keyW, h: keyH }
   const marks = round.pounds * round.d
   const to = (p: number): number => trough.x + (trough.w * p) / marks
-  return { board, trough, crowd, spot, k, back, on, marks, to, strip, tall, wide }
+  return { note, flag, board, trough, crowd, spot, k, back, on, marks, to, strip, tall, wide }
 }
 
 function room(at: Layout): string {
@@ -99,7 +102,7 @@ function make(shop: Shop): ShopGame<Order> {
   /** Where the gate is, in marks from the start. */
   let at = 0
   let who: Animal[] = []
-  let held: { x: number; from: number; last: number } | null = null
+  let held: { x: number; from: number; last: number; near: boolean } | null = null
   let press: { by: number; wait: number; ran: boolean } | null = null
   let end: Verdict | null = null
   // What the result shows: the oats running in, how many are served, the gate lifting, and why.
@@ -107,6 +110,7 @@ function make(shop: Shop): ShopGame<Order> {
   let done = 0
   let why = 0
   let party = 0
+  let cheer = 0
 
   const p = () => {
     if (!round) throw new Error('no round')
@@ -149,13 +153,14 @@ function make(shop: Shop): ShopGame<Order> {
             : mixed(x, y, v, now.d, size, ink),
       ]
     }
-    if (why > 0 && end === 'right') {
+    // BB-10: both ways, where there is more than one way.
+    if (why > 0 && end === 'right' && total(now) >= now.d) {
       pieces.push([
         fracWide(total(now), now.d, 1),
         (x, size) => frac(x, y, [total(now), now.d], size, MADE),
       ])
       pieces.push(text('=', 1, 1), value(at, MADE))
-    } else if (at > 0 && why === 0) pieces.push(value(at, MADE))
+    } else if (at > 0 && (why === 0 || end === 'right')) pieces.push(value(at, MADE))
     else
       pieces.push([
         1.9,
@@ -200,15 +205,32 @@ function make(shop: Shop): ShopGame<Order> {
         const hop =
           mood === 'glad' && done < want.length
             ? Math.sin(Math.min(1, done - i - 1) * Math.PI) * 9
-            : 0
-        const size = Math.max(17, 13.2 * (shop.at().view.dp / k))
+            : cheer > 0 && cheer < 1
+              ? Math.abs(Math.sin(cheer * Math.PI * 5 + i * 0.9)) * 16
+              : 0
+        // In a small window the sack is bigger beside its animal, so that its number can be read.
+        const size = Math.max(17, (14.8 * shop.at().view.dp) / k)
+        const f = Math.max(1, Math.min(1.5, (size * 1.75 + 9) / 44))
         return move(
           q.x,
           q.y - hop,
           (animal?.draw(mood) ?? '') +
-            sack(fill, COLOURS[i % COLOURS.length] ?? '#e8628f') +
-            // What each of them wants is written on the sack.
-            (fill > 0.35 ? '' : frac(0, -21, [n, now.d], Math.min(size, 19), '#5a3a14')),
+            move(
+              0,
+              (f - 1) * 26,
+              sack(fill, COLOURS[i % COLOURS.length] ?? '#e8628f'),
+              ` scale(${f.toFixed(3)})`,
+            ) +
+            // What each of them wants is written on the sack, and again once they have it.
+            (fill > 0.35 && why === 0
+              ? ''
+              : frac(
+                  0,
+                  (f - 1) * 26 - 21 * f,
+                  [n, now.d],
+                  Math.min(size, (44 * f - 9) / 1.75),
+                  fill > 0.35 ? '#2b1a10' : '#5a3a14',
+                )),
           ` scale(${k.toFixed(3)})`,
         )
       })
@@ -232,6 +254,7 @@ function make(shop: Shop): ShopGame<Order> {
     const now = round
     if (!now) return
     const { trough: r, marks, to, tall } = p()
+    const { dp } = shop.at().view
     const foot = r.y + r.h
     // The hopper at the start of it, and the trough on its legs.
     const mouth = r.x - 2
@@ -288,21 +311,22 @@ function make(shop: Shop): ShopGame<Order> {
       const x = to(i)
       if (i % now.d === 0) {
         big += `M${s1(x)} ${s1(foot - 26)}V${s1(foot + 5)}`
-        names += sign(x, foot + 24, String(i / now.d), tall ? 26 : 23)
+        names += sign(x, foot + 24, String(i / now.d), Math.max(tall ? 26 : 23, 13.2 * dp))
       } else small += `M${s1(x)} ${s1(foot - 13)}V${s1(foot + 1)}`
     }
     html +=
       path(small, { ink: 'rgba(255,244,214,.85)', w: Math.min(3, (r.w / marks) * 0.3) }) +
       path(big, { ink: '#fff4d6', w: 4.5 }) +
       names
-    if (why > 0) html += totals(now)
-    // The chute, over the start.
+    if (why > 0) html += totals(now) + gap(now)
+    // The chute, over the start. It makes way for the totals.
     const c = r.y - 28
-    html +=
-      path(
-        `M${s1(mouth - 26)} ${s1(c - 28)}H${s1(mouth + 46)}L${s1(mouth + 27)} ${s1(c)}V${s1(c + 11)}H${s1(mouth + 3)}V${s1(c)}Z`,
-        { fill: '#a9b8c6', ink: '#40505f' },
-      ) + path(`M${s1(mouth - 15)} ${s1(c - 19)}h48`, { ink: '#dfe7ee', w: 5 })
+    if (why === 0)
+      html +=
+        path(
+          `M${s1(mouth - 26)} ${s1(c - 28)}H${s1(mouth + 46)}L${s1(mouth + 27)} ${s1(c)}V${s1(c + 11)}H${s1(mouth + 3)}V${s1(c)}Z`,
+          { fill: '#a9b8c6', ink: '#40505f' },
+        ) + path(`M${s1(mouth - 15)} ${s1(c - 19)}h48`, { ink: '#dfe7ee', w: 5 })
     troughG.innerHTML = html
     const half = r.w / 2
     keyBackPound.at(r.x, r.y, half, r.h)
@@ -311,36 +335,80 @@ function make(shop: Shop): ShopGame<Order> {
     keyBackPound.on(live && at > 0)
     keyOnPound.on(live && at < marks)
   }
-  /** BB-10: the total so far over the end of each helping; the last isn't written after a miss. */
+  /** Where the gate's flag hangs. */
+  function flagAt(): Rect {
+    const { trough: r, to, flag } = p()
+    const { play } = shop.at()
+    const x = to(at)
+    // Beside the gate where there are mice before it.
+    const want =
+      end === 'over' ? Math.max(x - 8, round ? (to(total(round)) + x) / 2 + 20 : 0) : x - flag.w / 2
+    return {
+      x: Math.max(play.x + 6, Math.min(play.x + play.w - 6 - flag.w, want)),
+      y: r.y - flag.h - 6,
+      w: flag.w,
+      h: flag.h,
+    }
+  }
+  /**
+   * BB-10: the total so far over the end of each helping, or of every second or third one where they are close together. The last isn't
+   * written after a miss.
+   */
   function totals(now: Order): string {
-    const { trough: r, to } = p()
-    const { dp } = shop.at().view
-    const size = Math.max(19, 13.2 * dp)
-    const list = helpings(now)
+    const { trough: r, to, note } = p()
+    const size = Math.max(19, note * 0.95)
     let sum = 0
-    let html = ''
-    let free = r.x + 58
-    const ends = list.map((n) => (sum += n))
+    const ends = helpings(now).map((n) => (sum += n))
     const last = ends.length - 1
-    // The last one always has its room, so an earlier one gives way to it.
-    const room = fracWide(ends[last] ?? 0, now.d, size) * 0.72
-    ends.forEach((v, i) => {
-      const x = to(v)
-      const w = fracWide(v, now.d, size) * 0.72
-      const final = i === last
-      if (final && end !== 'right') return
-      if (!final && (x - w / 2 < free || x + w / 2 > to(ends[last] ?? 0) - room / 2)) return
-      if (end !== 'right' && Math.abs(x - to(at)) < 56) return
-      free = x + w / 2 + 3
-      html += frac(x, r.y - 33, [v, now.d], size, final ? '#c23b14' : GIVEN)
-      html += path(`M${s1(x)} ${s1(r.y - 4)}v-5`, { w: 3 })
-    })
+    const wide = (v: number): number => fracWide(v, now.d, size) * 0.78
+    const clear = (a: number, b: number): boolean => to(b) - to(a) > (wide(a) + wide(b)) / 2 + 3
+    let shown: number[] = []
+    for (let step = 1; step <= ends.length; step++) {
+      shown = ends.filter((_, i) => (i + 1) % step === 0)
+      if (shown.every((v, i) => i === 0 || clear(shown[i - 1] ?? 0, v))) break
+    }
+    // The last one always has its room, so the one before gives way to it.
+    const top = ends[last] ?? 0
+    shown = [...shown.filter((v) => v !== top && clear(v, top)), top]
+    const f = flagAt()
+    const html = shown
+      .filter((v) => {
+        if (end === 'right') return true
+        return v !== top && (to(v) + wide(v) / 2 < f.x || to(v) - wide(v) / 2 > f.x + f.w)
+      })
+      .map(
+        (v) =>
+          frac(to(v), r.y - 33, [v, now.d], size, v === top ? '#c23b14' : GIVEN) +
+          path(`M${s1(to(v))} ${s1(r.y - 4)}v-5`, { w: 3 }),
+      )
+      .join('')
     return `<g opacity="${why.toFixed(2)}">${html}</g>`
+  }
+  /** BB-10: how much was short, or left, beside where it was: one mark of it is too thin to see on a phone. */
+  function gap(now: Order): string {
+    if (end === 'right') return ''
+    const { trough: r, to, note } = p()
+    const size = Math.min(note, 27)
+    const off = Math.abs(at - total(now))
+    const left = off >= now.d && off % now.d ? 2.3 : 1.4
+    const word = end === 'short' ? 'short' : 'left'
+    const w = size * (left + (end === 'short' ? 2.9 : 2.1)) + 14
+    const h = Math.min(r.h - 10, size * 2.2)
+    const [a, b] = [to(Math.min(at, total(now))), to(Math.max(at, total(now)))]
+    const x = b + 12 + w < r.x + r.w ? b + 12 : a - 12 - w
+    const y = r.y + r.h / 2 - 1
+    return (
+      `<g opacity="${why.toFixed(2)}">` +
+      box(x, y - h / 2, w, h, 10, { fill: '#fffaf0', ink: '#6e1a12', w: 4 }) +
+      mixed(x + 8 + (size * left) / 2, y, off, now.d, size, '#c23b14') +
+      sign(x + w - 8 - (size * (end === 'short' ? 2.6 : 1.8)) / 2, y, word, size * 0.95, GIVEN) +
+      '</g>'
+    )
   }
   function drawGate(): void {
     const now = round
     if (!now) return
-    const { trough: r, to } = p()
+    const { trough: r, to, note } = p()
     const x = to(at)
     // Open, it lifts; afterwards it stands where it was, if that wasn't right.
     const gone = end === 'right' && why > 0
@@ -348,14 +416,15 @@ function make(shop: Shop): ShopGame<Order> {
       gateG.innerHTML = ''
       return
     }
-    const left = shop.at().play.x + 6
-    const right = shop.at().play.x + shop.at().play.w - 6
-    const [fw, fh] = [84, 58]
-    // Beside the gate where there are mice before it.
-    const fx = Math.max(left, Math.min(right - fw, end === 'over' ? x - 8 : x - fw / 2))
-    const fy = r.y - fh - 6
+    const { x: fx, y: fy, w: fw, h: fh } = flagAt()
+    // Once it is over the gate is only a line, so that what is beside it can be seen.
+    const thin = why > 0
     gateG.innerHTML =
-      box(x - 7, r.y - 12, 14, r.h + 16, 5, { fill: '#e0564a', ink: '#6e1a12', w: 4 }) +
+      box(x - (thin ? 2 : 7), r.y - 12, thin ? 4 : 14, r.h + 16, thin ? 2 : 5, {
+        fill: '#e0564a',
+        ink: '#6e1a12',
+        w: thin ? 2 : 4,
+      }) +
       path(`M${s1(x)} ${s1(r.y - 10)}L${s1(x - 9)} ${s1(r.y - 20)}H${s1(x + 9)}Z`, {
         fill: '#6e1a12',
         ink: '#6e1a12',
@@ -364,15 +433,17 @@ function make(shop: Shop): ShopGame<Order> {
       box(fx, fy, fw, fh, 12, { fill: held ? '#fff1c4' : '#fffaf0', ink: '#6e1a12', w: 4.5 }) +
       (at === 0
         ? sign(fx + fw / 2, fy + fh / 2, '0', 30, MADE)
-        : mixed(fx + fw / 2, fy + fh / 2, at, now.d, 22, MADE)) +
-      oval(x, r.y + r.h * 0.5, 12, 17, { fill: '#ff8a7e', ink: '#6e1a12', w: 4 }) +
-      path(
-        `M${s1(x - 3)} ${s1(r.y + r.h * 0.5 - 7)}v14M${s1(x + 3)} ${s1(r.y + r.h * 0.5 - 7)}v14`,
-        {
-          ink: '#6e1a12',
-          w: 2.5,
-        },
-      )
+        : mixed(fx + fw / 2, fy + fh / 2, at, now.d, note, MADE)) +
+      (thin
+        ? ''
+        : oval(x, r.y + r.h * 0.5, 12, 17, { fill: '#ff8a7e', ink: '#6e1a12', w: 4 }) +
+          path(
+            `M${s1(x - 3)} ${s1(r.y + r.h * 0.5 - 7)}v14M${s1(x + 3)} ${s1(r.y + r.h * 0.5 - 7)}v14`,
+            {
+              ink: '#6e1a12',
+              w: 2.5,
+            },
+          ))
   }
   function drawKeys(): void {
     const { back, on, marks } = p()
@@ -397,29 +468,41 @@ function make(shop: Shop): ShopGame<Order> {
   }
   function drawParty(): void {
     const now = round
-    if (!now || party <= 0) {
+    if (!now || (party <= 0 && (cheer <= 0 || cheer >= 1))) {
       partyG.innerHTML = ''
       return
     }
-    const { trough: r, to } = p()
+    const { trough: r, to, crowd } = p()
+    if (party <= 0) {
+      partyG.innerHTML = move(
+        crowd.x + crowd.w / 2,
+        r.y,
+        confetti(cheer * 2, crowd.w * 0.96, crowd.h + 60) +
+          confetti(cheer * 2 + 0.5, crowd.w * 0.8, crowd.h + 40),
+        '',
+      )
+      return
+    }
     const [x0, x1] = [to(total(now)), to(at)]
-    // They leave the flag beside the gate in view.
-    const last = x1 - 34
-    const mid = (Math.min(x0 + 20, last) + last) / 2
+    // They stand on what is left, and leave the flag beside the gate in view.
+    const from = Math.min(x0 + 18, (x0 + x1) / 2)
+    const last = Math.max(from, x1 - 34)
+    const mid = (from + last) / 2
     const w = Math.max(x1 - x0, 90)
-    const many = Math.max(1, Math.min(5, Math.round((x1 - x0) / 34)))
-    const inside = (x: number): number => Math.max(r.x + 24, Math.min(r.x + r.w - 24, x))
+    const many = Math.max(1, Math.min(5, Math.floor((x1 - x0) / 36)))
+    const big = Math.min(0.75, Math.max(0.35, (x1 - x0) / 60))
+    const inside = (x: number): number => Math.max(r.x + 24, Math.min(r.x + r.w - 12, x))
     let html = ''
     for (let i = 0; i < many; i++) {
       const x = inside(
-        mid + (i - (many - 1) / 2) * Math.min(44, (last - x0 - 20) / Math.max(1, many - 1)),
+        mid + (i - (many - 1) / 2) * Math.min(44, (last - from) / Math.max(1, many - 1)),
       )
       const rise = ease(Math.min(1, party * 4 - i * 0.3 < 0 ? 0 : party * 4 - i * 0.3))
       html += move(
         x,
         r.y + 12 + (1 - rise) * 40,
         mouse(shop.calm ? 0.2 : party * 2.4, i),
-        ` scale(${(0.4 + rise * 0.75).toFixed(2)})`,
+        ` scale(${(0.4 + rise * big).toFixed(2)})`,
       )
     }
     html += move(inside(mid), r.y - 4, confetti(party, Math.max(140, w), 130))
@@ -450,12 +533,17 @@ function make(shop: Shop): ShopGame<Order> {
     if (tell) shop.say(NAME.gate(at, round.d))
     return true
   }
-  const nudge = (by: number): boolean => put(at + by)
+  const nudge = (by: number, tell = true): boolean => put(at + by, tell)
   const within = (r: Rect, q: Point, by = 0): boolean =>
     q.x > r.x - by && q.x < r.x + r.w + by && q.y > r.y - by && q.y < r.y + r.h + by
   const markAt = (x: number): number => {
     const { trough: r, marks } = p()
     return ((x - r.x) / r.w) * marks
+  }
+  /** A held button stops, and says where the gate has come to. */
+  function letGo(): void {
+    if (press?.ran && round) shop.say(NAME.gate(at, round.d))
+    press = null
   }
   const finger: Finger = {
     down(q) {
@@ -471,24 +559,33 @@ function make(shop: Shop): ShopGame<Order> {
       // The gate and its flag are taken where they are; elsewhere on the trough it comes to the finger.
       const x = to(at)
       const flag = q.y > r.y - strip - 8 && q.y < r.y + r.h + 40 && Math.abs(q.x - x) < 50
-      if (flag) held = { x: q.x, from: at, last: at }
+      if (flag)
+        // A tap beside it on the trough still brings it there (BB-03).
+        held = { x: q.x, from: at, last: at, near: q.y > r.y - 4 && Math.abs(q.x - x) > 13 }
       else if (within({ ...r, h: r.h + 40 }, q, 14)) {
-        held = { x: q.x, from: markAt(q.x), last: at }
+        held = { x: q.x, from: markAt(q.x), last: at, near: false }
         put(markAt(q.x), false)
       } else return
       drawGate()
     },
     move(q) {
+      // A finger that slides off a button lets it go.
+      if (press) {
+        const { back, on } = p()
+        if (!within(press.by < 0 ? back : on, q, 24)) letGo()
+      }
       if (!held || !round) return
       const { trough: r, marks } = p()
       put(held.from + ((q.x - held.x) / r.w) * marks, false)
     },
-    up() {
+    up(q, far) {
       const was = held
       const key = press
-      held = press = null
+      letGo()
+      held = null
       if (key && !key.ran) nudge(key.by)
       if (was && round) {
+        if (was.near && !far) put(markAt(q.x), false)
         drawGate()
         if (at !== was.last) shop.say(NAME.gate(at, round.d))
       }
@@ -509,7 +606,7 @@ function make(shop: Shop): ShopGame<Order> {
           : 0
       who = shuffled(ANIMALS, shop.looks()).slice(0, next.kinds.length)
       held = press = end = null
-      run = done = why = party = 0
+      run = done = why = party = cheer = 0
     },
     told: () =>
       round
@@ -582,11 +679,25 @@ function make(shop: Shop): ShopGame<Order> {
         },
         show: (k) => {
           why = Math.max(0.01, k)
+          drawCrowd()
           drawTrough()
           drawGate()
           drawBoard()
         },
       })
+      if (verdict === 'right')
+        steps.push({
+          at: t + 0.35,
+          for: 2,
+          sound: () => {
+            shop.play('dance')
+          },
+          show: (k) => {
+            cheer = k
+            drawCrowd()
+            drawParty()
+          },
+        })
       const full = got.filter((g, i) => g === list[i]).length
       return {
         right: verdict === 'right',
@@ -594,20 +705,24 @@ function make(shop: Shop): ShopGame<Order> {
         steps,
         told: [
           NAME.full(full, list.length),
-          ...(verdict === 'over' ? [NAME.left] : []),
+          ...(verdict === 'over' ? [NAME.over(at - total(now), now.d)] : []),
+          ...(verdict === 'short' ? [NAME.short(total(now) - at, now.d)] : []),
           ...(verdict === 'right' ? [NAME.makes(at, now.d)] : []),
         ].join(' '),
       }
     },
     finger,
-    layout: draw,
+    layout() {
+      held = press = null
+      draw()
+    },
     frame(dt) {
       if (!press) return false
       press.wait -= dt
       while (press && press.wait <= 0) {
         press.wait += NEXT
         press.ran = true
-        if (!nudge(press.by)) press = null
+        if (!nudge(press.by, false)) letGo()
       }
       return press !== null
     },
@@ -618,7 +733,7 @@ function make(shop: Shop): ShopGame<Order> {
       const y = r.y + r.h * 0.5
       return [
         { x: to(0) + 6, y },
-        { x: to(helpings(now)[0] ?? 1), y },
+        { x: to(total(now)), y },
       ]
     },
     rest() {

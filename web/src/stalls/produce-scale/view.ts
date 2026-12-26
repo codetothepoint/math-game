@@ -55,6 +55,8 @@ function plan(at: Layout, round: Rack) {
   const arm = Math.min(b.w * 0.29, b.h * 0.62)
   const drop = Math.max(60, b.h * 0.62 - arm * 0.1)
   const pan = Math.min(arm * 0.68, 96)
+  /** How far the beam can lean before a pan is on the counter. */
+  const tilt = Math.asin(Math.max(0.12, Math.min(0.9, (edge - 24 - pivot.y - drop) / arm)))
   const pitch = Math.min(across / most, 134)
   const w = Math.min(pitch - 8, 112)
   const h = Math.min(rows === 2 ? finger + 6 : 92, w * 1.02)
@@ -77,7 +79,25 @@ function plan(at: Layout, round: Rack) {
   const big = Math.min(104, pan * 1.4)
   /** The answer line, never lower than a finger. */
   const reach = Math.max(6, (finger - each) / 2)
-  return { reach, big, zone, edge, slate, line, b, pivot, arm, drop, pan, spot, free, w, h, tall }
+  return {
+    most: tilt,
+    reach,
+    big,
+    zone,
+    edge,
+    slate,
+    line,
+    b,
+    pivot,
+    arm,
+    drop,
+    pan,
+    spot,
+    free,
+    w,
+    h,
+    tall,
+  }
 }
 
 function room(at: Layout): string {
@@ -178,15 +198,23 @@ function make(shop: Shop): ShopGame<Rack> {
   const shown = (): number | null => (final ? work.answer : (work.tries.at(-1) ?? null))
   /** How far the beam leans: more for a bigger difference. Over 0, the thing's side is down. */
   function lean(i: number | null): number {
-    if (!round || i === null) return 0.31
+    if (!round) return 0
+    // An empty pan is higher than any weight leaves it, and a swing past it has some room.
+    const all = Math.min(0.31, p().most * 0.86)
+    if (i === null) return all
     const off = worth(name(round.answer)) - worth(name(i))
     return off === 0
       ? 0
-      : Math.sign(off) * (0.07 + 0.17 * Math.sqrt(Math.min(1, Math.abs(off) / 150)))
+      : Math.sign(off) * all * (0.23 + 0.55 * Math.sqrt(Math.min(1, Math.abs(off) / 150)))
   }
   const angle = (): number => {
-    if (final) return sway(final.angle, lean(work.answer), final.t - AIR)
-    return act ? sway(act.angle, lean(act.i), act.t - AIR) : lean(shown())
+    const { most } = p()
+    const now = final
+      ? sway(final.angle, lean(work.answer), final.t - AIR)
+      : act
+        ? sway(act.angle, lean(act.i), act.t - AIR)
+        : lean(shown())
+    return Math.max(-most, Math.min(most, now))
   }
   const ends = (a: number) => {
     const { pivot, arm } = p()
@@ -486,15 +514,17 @@ function make(shop: Shop): ShopGame<Rack> {
     if (!now || full()) return
     const before = angle()
     const v = judge(now, i)
+    const had = work.answer
     work = {
       ...work,
       tries: [...work.tries, i],
       answer: v === 'right' ? i : null,
     }
     act = shop.calm ? null : { i, from, angle: before, t: 0 }
+    const gone = had !== null && v !== 'right' ? ` ${NAME.slate}` : ''
     shop.play('clack')
     if (!shop.calm) shop.play('creak')
-    done(NAME[v](name(i), thing?.name ?? '') + (v === 'right' ? ` ${NAME.is(name(i))}` : ''))
+    done(NAME[v](name(i), thing?.name ?? '') + (v === 'right' ? ` ${NAME.is(name(i))}` : gone))
   }
   function answer(i: number): void {
     work = { ...work, answer: i }
@@ -503,16 +533,9 @@ function make(shop: Shop): ShopGame<Rack> {
     done(NAME.is(name(i)))
   }
   function done(said: string): void {
-    const focus = stage.scope.root.activeElement
     drawSlate()
     drawScale()
     drawRack()
-    // A weight that has just gone hands the keyboard on to the next one.
-    const from = keys.findIndex((k) => k.node === focus)
-    if (from >= 0 && keys[from]?.node.disabled)
-      [...keys.slice(from), ...keys.slice(0, from)]
-        .find((k) => !k.node.hidden && !k.node.disabled)
-        ?.node.focus()
     drawFly()
     shop.changed()
     shop.say(said)

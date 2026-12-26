@@ -28,7 +28,7 @@ describe('the orders (BB §4)', () => {
           level === 2 && (n < 3 || n > 5 || o.kinds[0]!.n < 2 || pounds >= 4 || o.pounds !== 4),
           level === 3 && (n < 5 || n > 9 || pounds > 7 || o.pounds !== 8),
           level === 4 && (o.kinds.length !== 2 || o.pounds !== 6),
-          level === 5 && (n < 6 || n > 9 || ![5, 6, 8, 9, 10].includes(o.d) || o.pounds !== 8),
+          level === 5 && (n < 6 || n > 9 || ![6, 8, 9, 10].includes(o.d) || o.pounds !== 8),
         ]
         expect(bad.indexOf(true), `${String(level)}: ${o.id}`).toBe(-1)
       }
@@ -67,7 +67,7 @@ describe('the trough', () => {
       expect(g.key('Submit').node.disabled).toBe(true)
       g.drag(mark(g, 0), mark(g, 10))
       expect(g.work()).toEqual({ at: 10 })
-      expect(g.said()).toBe('The gate is at 2 and 2 quarters pounds.')
+      expect(g.said()).toBe('The gate is at 2 pounds and 2 quarters.')
       g.tap(mark(g, 20)) // it comes to the finger
       expect(g.work()).toEqual({ at: 20 })
       g.send('down', mark(g, 20))
@@ -97,7 +97,7 @@ describe('the trough', () => {
     g.press(NAME.on)
     g.press(NAME.on)
     expect(g.work()).toEqual({ at: 18 })
-    expect(g.said()).toBe('The gate is at 4 and 2 quarters pounds.')
+    expect(g.said()).toBe('The gate is at 4 pounds and 2 quarters.')
     for (let i = 0; i < 4; i++) g.press(NAME.onPound)
     expect(g.work()).toEqual({ at: 32 })
     expect(g.key(NAME.onPound).node.disabled).toBe(true)
@@ -106,28 +106,70 @@ describe('the trough', () => {
   it('BB-01: says who is waiting, for how much, and what the trough holds', () => {
     const g = open(part, { kept: at(5, '3*1/4+2*3/4', 4) })
     expect(g.said()).toMatch(
-      /^Slide the gate so everyone gets enough\. 3 (hens|goats|pigs) want 1 quarter of a pound each and 2 (hens|goats|pigs) want 3 quarters of a pound each\. The trough holds 6 pounds, marked in quarters\. The gate is at 1 and 1 quarter pounds\.$/,
+      /^Slide the gate so everyone gets just enough\. 3 (hens|goats|pigs) want 1 quarter of a pound each and 2 (hens|goats|pigs) want 3 quarters of a pound each\. The trough holds 6 pounds, marked in quarters\. The gate is at 1 pound and 1 quarter\.$/,
     )
     expect(art(g)).toContain('3×14+2×34=114')
   })
 
-  it('BB-10: writes the total both ways when it is right, and not after a miss', () => {
-    for (const [n, line, heard] of [
-      [18, RESULT.right, 'Everybody is served. That is 18 quarters, 4 and 2 quarters pounds.'],
-      [14, RESULT.short, '4 of 6 are served.'],
-      [25, RESULT.over, 'Everybody is served. There are oats left, and the mice come.'],
-    ] as const) {
+  it('BB-03: a tap on the trough close to the gate brings it there too, and one on the gate leaves it', () => {
+    const g = open(part, { window: WINDOWS.tall ?? [412, 780], kept: at(20) })
+    g.tap(mark(g, 22))
+    expect(g.work()).toEqual({ at: 22 })
+    g.tap(mark(g, 22.2))
+    expect(g.work()).toEqual({ at: 22 })
+  })
+
+  it('BB-10: a total under a pound is only written one way', () => {
+    const g = open(part, { kept: kept(1, '3*1/5', { work: { at: 3 } }) })
+    g.press('Submit')
+    run(12)
+    expect(g.said()).toBe(`Everybody is served. That is 3 fifths of a pound. ${RESULT.right}`)
+    expect(art(g)).toContain('3×15=35')
+    expect(art(g)).not.toContain('35=35')
+  })
+
+  for (const [n, word] of [
+    [62, 'short'],
+    [64, 'left'],
+  ] as const)
+    it(`BB-10: says how much one mark was: ${word}`, () => {
+      const g = open(part, { kept: kept(5, '9*7/10', { work: { at: n } }) })
+      g.press('Submit')
+      run(8.5)
+      expect(art(g)).toContain(`110${word}`)
+    })
+
+  it('SH-33: a key that goes dead hands the keyboard on', () => {
+    const g = open(part, { kept: at(1) })
+    const back = g.key(NAME.back).node
+    back.focus()
+    g.press(NAME.back)
+    expect(back.disabled).toBe(true)
+    const now = g.root.activeElement as HTMLButtonElement
+    expect(now).not.toBe(back)
+    expect(now.disabled).toBe(false)
+  })
+
+  for (const [n, line, heard] of [
+    [18, RESULT.right, 'Everybody is served. That is 18 quarters, 4 pounds and 2 quarters.'],
+    [14, RESULT.short, '4 of 6 are served. It is 1 pound short.'],
+    [
+      25,
+      RESULT.over,
+      'Everybody is served. There is 1 pound and 3 quarters left, and the mice come.',
+    ],
+  ] as const)
+    it(`BB-10: writes the total both ways when it is right, and not after a miss: ${line}`, () => {
       const g = open(part, { kept: at(n) })
       g.press('Submit')
-      run(12)
+      run(8.5)
       expect(g.line()).toBe(line)
       expect(g.said()).toBe(`${heard} ${line}`)
       if (n === 18) expect(art(g)).toContain('6×34=184=424')
       else expect(art(g)).not.toContain('184')
-      expect(art(g)).toContain('94') // the totals on the way
+      expect(art(g)).toContain('64') // the totals on the way
       expect(g.all(/^Gate/)).toHaveLength(0)
-    }
-  })
+    })
 })
 
 keepsTheRules('bulk-bins', BINS, words, (g) => {

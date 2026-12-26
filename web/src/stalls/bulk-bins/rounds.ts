@@ -45,7 +45,7 @@ function orders(level: Level): Order[] {
       ),
     )
   if (level === 3)
-    return [3, 4, 5, 6, 8].flatMap((d) =>
+    return [3, 4, 5].flatMap((d) =>
       range(2, d - 1).flatMap((n) =>
         range(5, 9)
           .filter((count) => count * n > 2 * d && count * n <= 7 * d)
@@ -71,10 +71,10 @@ function orders(level: Level): Order[] {
         ),
       )
       .filter((o) => total(o) < 6 * o.d && total(o) > o.d)
-  const one = [5, 6, 8, 9, 10].flatMap((d) =>
+  const one = [6, 8, 9, 10].flatMap((d) =>
     range(2, d - 1).flatMap((n) => range(6, 9).map((count) => order(d, 8, [{ count, n }]))),
   )
-  const two = [5, 6, 8, 9, 10].flatMap((d) =>
+  const two = [8, 9, 10].flatMap((d) =>
     range(2, d - 1).flatMap((a) =>
       range(2, d - 1)
         .filter((b) => Math.abs(b - a) > 1 && (a + b * 2) % 3 === 0)

@@ -147,6 +147,7 @@ export function openShop<R extends Round>(
       state = withWork(state, play, game.work(), true)
       save()
       drawButtons()
+      handOn()
       stage.wake()
     },
     begun,
@@ -198,6 +199,13 @@ export function openShop<R extends Round>(
       (b) => !b.hidden && !b.disabled && !big.includes(b),
     )
     ;(first ?? keys.learnHow.node).focus()
+  }
+  /** A key that has just gone dead hands the keyboard on to the next one that hasn't. */
+  function handOn(): void {
+    const all = [...(keysBox?.querySelectorAll('button') ?? [])]
+    const from = all.findIndex((b) => b === root.activeElement)
+    if (from < 0 || !all[from]?.disabled) return
+    ;[...all.slice(from), ...all.slice(0, from)].find((b) => !b.hidden && !b.disabled)?.focus()
   }
   function submit(): void {
     if (phase !== 'play' || !game.ready()) return

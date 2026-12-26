@@ -1,16 +1,19 @@
 // specs/stalls/w04-bulk-bins.md §3 and §5: every word Bulk Bins shows or a screen reader reads.
 import type { LessonPage } from '../bakery/logic/copy.ts'
-import { listed, said, saidMixed } from '../shop/say.ts'
+import { listed, said } from '../shop/say.ts'
 import type { Order, Verdict } from './rounds.ts'
 
-export const OPENING = 'Slide the gate so everyone gets enough'
+export const OPENING = 'Slide the gate so everyone gets just enough'
 export const RESULT: Readonly<Record<Verdict, string>> = {
   right: 'Not an oat left over.',
   short: 'Not yet. We ran out.',
   over: 'Not yet. That’s too many.',
 }
-const pounds = (n: number, d: number): string =>
-  `${saidMixed(n, d)} ${n > d ? 'pounds' : 'of a pound'}`.replace(/^1 of a pound$/, '1 pound')
+function pounds(n: number, d: number): string {
+  const [whole, rest] = [Math.floor(n / d), n % d]
+  if (whole === 0) return `${said(n, d)} of a pound`
+  return `${String(whole)} ${whole === 1 ? 'pound' : 'pounds'}${rest ? ` and ${said(rest, d)}` : ''}`
+}
 export const NAME = {
   on: 'Gate on one mark',
   back: 'Gate back one mark',
@@ -26,8 +29,10 @@ export const NAME = {
     )}. The trough holds ${String(o.pounds)} pounds, marked in ${said(2, o.d).slice(2)}.`,
   full: (n: number, all: number) =>
     n === all ? 'Everybody is served.' : `${String(n)} of ${String(all)} are served.`,
-  left: 'There are oats left, and the mice come.',
-  makes: (n: number, d: number) => `That is ${said(n, d)}, ${pounds(n, d)}.`,
+  short: (n: number, d: number) => `It is ${pounds(n, d)} short.`,
+  over: (n: number, d: number) => `There is ${pounds(n, d)} left, and the mice come.`,
+  makes: (n: number, d: number) =>
+    n < d ? `That is ${pounds(n, d)}.` : `That is ${said(n, d)}, ${pounds(n, d)}.`,
 } as const
 
 export const LESSONS: readonly (readonly LessonPage[])[] = [

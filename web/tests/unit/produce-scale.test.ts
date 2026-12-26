@@ -176,18 +176,19 @@ describe('the balance', () => {
     expect(g.work<Work>()).toMatchObject({ tries: [3, 4], answer: null })
   })
 
-  it('PS-01: never has a kitten that weighs as much as a strawberry', () => {
-    for (const id of ['0.3,0.31,0.03,0.13,0.33,0.4,0.35;0.03', ROUNDS.fixed[5]])
-      for (let seed = 0; seed < 8; seed++) {
-        const g = open(part, {
-          kept: kept(4, ROUNDS.fixed[4], {
-            seed,
-            ...(id === ROUNDS.fixed[5] ? { level: 5, id } : {}),
-          }),
-        })
-        const it = /On the pan: the (.+?)\. On/.exec(g.said())?.[1]
-        expect(it, g.said()).toBeDefined()
-        expect(['strawberry', 'mushroom']).not.toContain(it)
+  it('PS-01: what is on the pan could weigh that much', () => {
+    const light = ROUNDS.pool(4).find((r) => Number(r.weights[r.answer]) < 0.1)
+    expect(light).toBeDefined()
+    for (const [id, tiny] of [
+      [light?.id ?? '', true],
+      [ROUNDS.fixed[4], false],
+    ] as const)
+      for (let seed = 0; seed < 12; seed++) {
+        const g = open(part, { kept: kept(4, id, { seed }) })
+        const it = /On the pan: the (.+?)\. On/.exec(g.said())?.[1] ?? ''
+        expect(it, g.said()).not.toBe('')
+        expect(['strawberry', 'mushroom'].includes(it), `${id}: ${it}`).toBe(tiny)
+        g.game.stop()
       }
   })
 
