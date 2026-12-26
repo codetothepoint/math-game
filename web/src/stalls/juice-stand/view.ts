@@ -186,7 +186,7 @@ function read(work: unknown, o: Order): number | null {
 
 function make(shop: Shop): ShopGame<Order> {
   const { stage } = shop
-  const [counterG, slipG, cupG, clayG, streamG, jugG] = Array.from({ length: 6 }, () =>
+  const [counterG, slipG, cupG, streamG, jugG, clayG] = Array.from({ length: 6 }, () =>
     stage.group(),
   ) as [SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement]
   let order: Order | null = null
@@ -327,12 +327,13 @@ function make(shop: Shop): ShopGame<Order> {
     const k = ease(Math.min(1, lean))
     // Smaller at the counter behind.
     const far = cup.y < base ? lerp(1, 0.66, k) : 1
-    const x = lerp(clay.x, cup.x - clay.w * 0.5 * far, k)
-    const y = lerp(base, cup.y - cup.h - 34 + clay.h * far, k)
+    const x = lerp(clay.x, cup.x - clay.w * 0.36 * far, k)
+    const y = lerp(base, cup.y - cup.h - 62 + clay.h * far, k)
     const turn = lean > 1 ? Math.min(1, lean - 1) * 62 : 0
     clayG.innerHTML = `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${far.toFixed(3)}) rotate(${turn.toFixed(1)} ${String(clay.w * 0.2)} ${String(-clay.h)})">${clayJug(clay.w, clay.h, squash, o.way === 'out' ? (holding ? 1 : 0) : null)}</g>`
-    if (filled > 0 && lean > 1.5 && filled < holds(o, poured)) {
-      const run = `M${cup.x.toFixed(1)} ${String(cup.y - cup.h - 12)}V${String(cup.y - 8)}`
+    if (lean > 1.5 && filled > 0 && filled < holds(o, poured)) {
+      const top = cup.y - cup.h - 34
+      const run = `M${(cup.x - 26).toFixed(1)} ${(top - 24).toFixed(1)}q27 4 29 50V${String(cup.y - 10)}`
       clayG.innerHTML =
         path(run, { ink: '#a5500c', w: 18 }) + path(run, { ink: MIX, w: 11 }) + clayG.innerHTML
     }
