@@ -16,7 +16,7 @@ export interface TownEnv {
   /** What the town is called now (specs/worlds/world-04.yaml). */
   readonly name: string
   readonly at: readonly [x: number, z: number, dir: number] | null
-  /** Never been here before, so the town says once that its view turns (TS-52). */
+  /** Never been here before, so the town says once that its view turns and moves (TS-52, TS-54). */
   readonly newcomer: boolean
   /** Start inside this stall. */
   readonly stall: string | null

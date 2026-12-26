@@ -60,7 +60,6 @@ export const makeHearthbake = makeTown({
   ground: 0xa5d48c,
   room: [46, 62],
   first: [2.4, 1],
-  toward: [2, 0],
   dir: 0.6,
   build: buildTown,
   country: buildCountry,
