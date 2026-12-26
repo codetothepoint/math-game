@@ -5,11 +5,13 @@ What the owner checks on his phone (Android, Chrome) after a change to the game 
 Address: https://codetothepoint.github.io/math-game/
 
 ## First time, or coming from the first Bakery
+
 1. Open the address in Chrome. Chrome's menu (⋮) › **Install app** (or **Add to home screen** › **Install**). If Chrome shows only "Create shortcut", say so: the install checks failed.
 2. Open it from the home screen. It opens with no address bar, on the intro and then the start menu.
 3. If an older copy was installed, it becomes the game by itself the next time it is opened online. The phone may keep the old name (Math Game) and icon for a while; installing it again brings the new ones. What was played in the first Bakery is still there: **Resume** opens in Octus Valley, and the Bakery goes on from its level.
 
 ## The game (`specs/game-flow.md` §8)
+
 1. **Intro:** the icon plays it, and it lands on New, Resume and Explore. A tap skips it.
 2. **New:** through the stars to Octus Valley's square. With a saved game it asks first, and **Keep my game** changes nothing.
 3. **Into the Bakery:** tap it; AST-3R goes to its door by the ramp, and in. The music is already playing.
@@ -18,11 +20,12 @@ Address: https://codetothepoint.github.io/math-game/
 6. **Explore:** all twelve worlds are there, World 4 and its Bakery open, and the rest say "Not built yet". Resume afterwards still has the saved game as it was.
 7. **Menu:** Sound in every place, with five tunes and Off. A change made in the Bakery holds in the town and after closing the game.
 8. **The town and the map:** do they move smoothly, folded and unfolded, and the town while you turn the view all the way round? They are the heaviest things in the game. Does a swipe ever send AST-3R walking, or a tap turn the view?
-9. **Town games:** drive over the square's round floor and it plays a tune, with the music making room. Pigeon pizza is outside the Pizza Counter, the cake tower outside the Bakery, and the drawing machine on the grass between the Bakery and the river. Tap one: AST-3R goes to it, and the game fills the screen. The chevron and the back gesture come back out beside it. Five more go off where they stand when you tap them: three ducks on the river above the bridge, a crate of oranges up from the Produce Scale, five flowers on the green south of the square, a blue cart marked 1729 near the Fabric Shop, and a belt on two red wheels by the river, with a ladybug on it. Leave the cake half moved and close the game: it is still so when you press Resume. In **Explore** it starts fresh, and nothing done there is kept. Everyone can still get past the tables, and the town moves as smoothly as before.
+9. **Town games:** drive over the square's round floor and it plays a tune, with the music making room. Pigeon pizza is outside the Pizza Counter, the cake tower outside the Bakery, and the drawing machine on the grass between the Bakery and the river. Tap one: AST-3R goes to it, and the game fills the screen. The chevron and the back gesture come back out beside it. Five more go off where they stand when you tap them: three ducks on the river above the bridge, a crate of oranges up from the Produce Scale, five flowers on the green south of the square, a blue cart marked 1729 near the Fabric Shop, and a belt on two red wheels by the river, with a ladybug on it. Three more fill the screen: a wind-up frog on the fountain's edge, a row of bottles by the riverside lane up from the Juice Stand, and a peg board at the end of the farm road, past the Produce Scale. Toss the frog pennies as fast as you can tap; hold the pea sack until a jar is full. Leave the cake half moved and close the game: it is still so when you press Resume. In **Explore** it starts fresh, and nothing done there is kept. Everyone can still get past the tables, and the town moves as smoothly as before.
 10. **Shapes:** folded and unfolded, upright and sideways, and turning the phone in the middle of a round.
 11. **Offline:** airplane mode on, open it from the home screen, Resume into the Bakery. Airplane mode off.
 
 ## The Bakery (`specs/stalls/w04-bakery.md` §17)
+
 1. **First round:** one line, "Help Ada make up for missing measuring cups"; the board reads `_ + _ = 1/4`, and the 1/8 pile shows how to drop a card in. The first card can be dragged at once.
 2. **A round:** cards turn into writing on the board, one can be pulled back off, Submit, Ada scoops once per value, the oven result, the jug, the slate on a proper loaf, Next batch.
 3. **Misses:** too few and too many look and sound different, and nothing says "wrong".
@@ -32,6 +35,7 @@ Address: https://codetothepoint.github.io/math-game/
 7. **Sounds:** dropping several cards in a row doesn't repeat the same sound; the music sits underneath.
 
 ## The harness (`specs/harness.md` §7)
+
 1. **In and out:** start menu › menu button › About › **Build harness**; **Back to the game** returns.
 2. **Four taps:** Worlds › World 4 › Octus Valley › Bakery. **Menu**, top left, goes straight Home, and the back gesture walks back one step at a time.
 3. **Numbers:** World 4 says 5 towns · 28 stalls · 9 open on arrival, and lists 4 roads. World 3 says "No map drafted yet" and lists its skills.

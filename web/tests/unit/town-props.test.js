@@ -271,6 +271,51 @@ describe('the tiny touches', () => {
     expect(live('duck-shuffle').touch(me)).not.toMatch(/hat/) // it is on already
   })
 
+  it('TG-23: the frog, the bottles and the peas stand as they were left', () => {
+    /** The moving parts of one game alone in a town, with this kept. */
+    const at = (id, text) => {
+      const added = []
+      const render = makeRender()
+      const parts = render.parts.bind(render)
+      render.parts = () => {
+        const all = parts()
+        const add = all.add.bind(all)
+        all.add = (f) => {
+          const node = add(f)
+          added.push(node)
+          return node
+        }
+        return all
+      }
+      const nothing = () => undefined
+      setOut({
+        scene: new THREE.Scene(),
+        render,
+        town: buildTown(render),
+        calm: true,
+        play: nothing,
+        list: built.filter((g) => g.id === id),
+        state: () => text,
+        keep: nothing,
+        setAside: nothing,
+        person: nothing,
+        player: nothing,
+      })
+      return added
+    }
+    const hidden = (nodes) => nodes.filter((n) => !n.visible).length
+    const full = (nodes) => nodes.map((n) => n.scale.y).filter((s) => s !== 1)
+    expect(hidden(at('penny-frog', null))).toBe(21)
+    expect(hidden(at('penny-frog', '73$'))).toBe(21 - 3 - 7 - 1)
+    const levels = full(at('bottle-band', '81111111'))
+    expect(levels).toHaveLength(8)
+    expect(levels[0] / levels[1]).toBeCloseTo(8)
+    expect(hidden(at('pea-drop', null))).toBe(9)
+    const jars = at('pea-drop', '{"v":1,"jars":[0,0,18,0,35,0,0,0,0],"line":null}')
+    expect(hidden(jars)).toBe(7)
+    expect(full(jars.filter((n) => n.visible)).map((s) => Math.round(s * 36))).toEqual([18, 35])
+  })
+
   it('HG-202, HG-203: ducks under water only blow bubbles, and the hat comes with the sixth order', () => {
     const { live, did, run, kept } = some(['duck-shuffle'])
     const duck = live('duck-shuffle')

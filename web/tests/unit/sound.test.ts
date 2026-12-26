@@ -81,6 +81,8 @@ describe('the sounds', () => {
       expect(clips.length % steps, name).toBe(0)
     }
     expect(STEPS.stone).toBe(10)
+    expect(STEPS.bottle).toBe(8)
+    expect(TOWN_CLIPS.bottle.length / 8).toBeGreaterThanOrEqual(3) // or a lap of the mouse is always the same
     expect(clipsOf('stone')).toBe(TOWN_CLIPS.stone)
   })
 
@@ -156,6 +158,7 @@ describe('notes the player makes (TG-43)', () => {
     sound.play('press') // an ordinary sound asks for no room
     expect(room()).toEqual([])
     expect(MAKES_ROOM.stone).toBe(0.5)
+    expect(MAKES_ROOM.bottle).toBeLessThan(0.2) // an instrument to play, not a floor to cross
     sound.play('stone', 3)
     expect(room()).toEqual([0.5])
     await wait(2)

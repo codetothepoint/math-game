@@ -62,9 +62,9 @@ The games are `specs/games/w04-hearthbake.md`. A toy or a puzzle also has the sp
 | 6 | Cart 1729 | (-7.4, 5) | On the grass down the lane from the Fabric Shop |
 | 7 | Pigeon pizza | (-2.4, -5.9) | On the Rise, a table out in front of the Pizza Counter |
 | 8 | Drawing machine | (16.6, -6.4) | On the grass between the Bakery and the river, in sight of the watermill |
-| 9 | Penny frog | (0, 2.3) | On the rim of the fountain, south side |
-| 10 | Bottle band | (11.3, 9) | Shelves beside the riverside lane, just up from the Juice Stand |
-| 11 | Pea drop | (-2.5, 21.4) | Beside the farm road |
+| 9 | Penny frog | (0, 2.4) | On the rim of the fountain, south side, with its purse and dish on a ledge in front |
+| 10 | Bottle band | (11.3, 8.6) | On a bench beside the riverside lane, just up from the Juice Stand |
+| 11 | Pea drop | (-7.6, 22.7) | At the end of the farm road, facing it |
 | 12 | Cake tower | (8.2, -6) | On the Rise, a table in front of the Bakery |
 | 13 | Quilt animals | (-15.5, 8.3) | By the Fabric Shop's washing line |
 | 14 | Thirsty pots | (5.4, 9.8) | On the green, west of the Juice Stand |

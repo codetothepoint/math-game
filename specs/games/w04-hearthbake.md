@@ -109,7 +109,7 @@ Drag the juice up or down in eight bottles, then tap them to play. Fuller bottle
 Tip a sack and the peas bounce down through pegs into jars. Every pea goes its own way, yet the pile makes the same hill every time.
 - HG-1101: Eight rows of pegs over nine jars. At each row a pea goes left or right with the same chance, really at random.
 - HG-1102: A tap drops one pea, and holding the sack pours them. A key press repeated, or one held, does the same.
-- HG-1103: When any jar is full (36 peas), the sack stops, the peas still in the air land, a chalk line is drawn over the tops of the piles, and a hen eats the peas. The line stays behind the next pile, so the player sees the hill come back.
+- HG-1103: When any jar is full (36 peas), the sack stops, the peas still in the air land, a chalk line is drawn over the tops of the piles, and a hen eats the peas. The line stays behind the next pile, so the player sees the hill come back. A tap hurries the hen only once the line is drawn, so that quick tapping doesn't take the line away (TG-26).
 - HG-1104: Kept: the peas in each jar, and the last chalk line.
 
 ## Puzzles

@@ -40,6 +40,8 @@ export interface Finger {
   /** `far`: it moved further than a tap does. */
   up(p: Point, far: boolean): void
   cancel?(): void
+  /** Another finger comes down while one is held: where taps come fast, it counts as one more. */
+  also?(p: Point): void
 }
 export interface Stage {
   readonly scope: Scope
@@ -52,7 +54,8 @@ export interface Stage {
   /** Runs every frame while it answers true, or a reaction is showing. */
   frame(f: (dt: number, t: number) => boolean): void
   wake(): void
-  react(steps: readonly Step[], end?: () => void): void
+  /** `whole`: for so many seconds from its start nothing hurries it, so that quick tapping doesn't take it away. */
+  react(steps: readonly Step[], end?: () => void, whole?: number): void
   /** Ends the reaction that is showing, if one is. */
   hurry(): boolean
   readonly reacting: () => boolean
@@ -80,6 +83,8 @@ export function makeStage(
     /** The drawing's size where the window is wide, and where it is tall. */
     readonly wide: readonly [w: number, h: number]
     readonly tall: readonly [w: number, h: number]
+    /** Whether a window this size gets the tall one: without it, whether it is taller than wide. */
+    upright?(w: number, h: number): boolean
     layout(view: View): void
   },
 ): Stage {
@@ -106,10 +111,10 @@ export function makeStage(
     const edge = getComputedStyle(find('safe'))
     const px = (v: string): number => parseFloat(v) || 0
     const [t, rt, b, l] = [px(edge.top), px(edge.right), px(edge.bottom), px(edge.left)]
-    const tall = H > W
+    const tall = shape.upright?.(W, H) ?? H > W
     const [w, h] = tall ? shape.tall : shape.wide
     // In a short window the drawing goes between the chevron and the menu button instead of under them.
-    const short = H < 480 && !tall
+    const short = H < 480 && W > H
     const [padX, padY] = short ? [BAR + 2, 6] : [6, BAR]
     const [x0, x1, y0, y1] = [l + padX, W - rt - padX, t + padY, H - b - 6]
     scale = Math.min((x1 - x0) / w, (y1 - y0) / h)
@@ -137,6 +142,7 @@ export function makeStage(
   let show: {
     steps: { step: Step; begun: boolean; rang: boolean; done: boolean }[]
     end: (() => void) | undefined
+    whole: number
     t: number
   } | null = null
   let each: (dt: number, t: number) => boolean = () => false
@@ -177,6 +183,8 @@ export function makeStage(
     wake()
     return true
   }
+  /** A tap while a reaction shows: it hurries it, or is only taken. */
+  const taken = (): boolean => (show && show.t < show.whole ? true : hurry())
   function tick(t: number): void {
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016
     last = t
@@ -210,9 +218,16 @@ export function makeStage(
   art.addEventListener(
     'pointerdown',
     (e) => {
-      if (held || !e.isPrimary || e.button > 0) return
+      if (e.button > 0) return
+      if (held || !e.isPrimary) {
+        if (!finger?.also || show) return
+        e.preventDefault()
+        finger.also(point(e))
+        wake()
+        return
+      }
       e.preventDefault()
-      if (hurry()) return
+      if (taken()) return
       art.setPointerCapture?.(e.pointerId)
       const p = point(e)
       held = { id: e.pointerId, start: p, x: e.clientX, y: e.clientY, far: false }
@@ -251,8 +266,16 @@ export function makeStage(
     node.addEventListener(
       'click',
       () => {
-        if (!hurry()) press()
+        if (!taken()) press()
         wake()
+      },
+      { signal },
+    )
+    // A key held down goes on pressing, but doesn't hurry what comes of it.
+    node.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.repeat && show) e.preventDefault()
       },
       { signal },
     )
@@ -305,13 +328,14 @@ export function makeStage(
       wake()
     },
     wake,
-    react(steps, end) {
+    react(steps, end, whole = 0) {
       hurry()
       show = {
         steps: steps
           .toSorted((a, b) => a.at - b.at)
           .map((step) => ({ step, begun: false, rang: false, done: false })),
         end,
+        whole,
         t: 0,
       }
       wake()

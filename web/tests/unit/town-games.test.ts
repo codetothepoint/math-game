@@ -1,5 +1,6 @@
 // The town games' rules with no screen: the proofs in specs/games/w04-hearthbake.md, and specs/town-games.md TG-04, TG-26, TG-30.
 import { describe, expect, it } from 'vitest'
+import * as bottles from '../../src/town-games/bottle-band/bottles.ts'
 import * as cake from '../../src/town-games/cake-tower/cake.ts'
 import * as cart from '../../src/town-games/cart-1729/cart.ts'
 import * as flowers from '../../src/town-games/counting-flowers/flowers.ts'
@@ -7,6 +8,8 @@ import * as machine from '../../src/town-games/drawing-machine/machine.ts'
 import * as ducks from '../../src/town-games/duck-shuffle/ducks.ts'
 import * as belt from '../../src/town-games/one-sided-belt/belt.ts'
 import * as oranges from '../../src/town-games/orange-pyramid/oranges.ts'
+import * as peas from '../../src/town-games/pea-drop/peas.ts'
+import * as frog from '../../src/town-games/penny-frog/frog.ts'
 import * as pizza from '../../src/town-games/pigeon-pizza/pizza.ts'
 import { noteOf, SCALE, STONES, stoneAt } from '../../src/town-games/ringing-stones/stones.ts'
 
@@ -397,6 +400,96 @@ describe('proof 8: the drawing machine', () => {
       machine.write({ ...m, chalk: 6 }),
     ]
     for (const text of bad) expect(machine.read(text), text).toBeNull()
+  })
+})
+
+describe('proof 9: penny frog', () => {
+  it('100 pennies make a dollar, and every penny is somewhere on the way', () => {
+    let coins = frog.NEW
+    const came: string[] = []
+    for (let n = 1; n <= 200; n++) {
+      const { coins: next, up } = frog.toss(coins)
+      coins = next
+      if (up) came.push(`${up} ${String(n)}`)
+      expect(coins.pennies + 10 * coins.dimes + (n >= 100 ? 100 * Math.floor(n / 100) : 0)).toBe(n)
+      expect(coins.dollar).toBe(n >= 100)
+      expect(frog.read(frog.write(coins))).toEqual(coins)
+    }
+    expect(came.filter((c) => c.startsWith('dollar'))).toEqual(['dollar 100', 'dollar 200'])
+    expect(came).toHaveLength(20)
+  })
+
+  it('says so when it cannot read what is kept', () => {
+    for (const bad of ['', '1', '123', '9$', '$$$', '12$$', 'x1']) expect(frog.read(bad)).toBeNull()
+  })
+})
+
+describe('proof 10: bottle band', () => {
+  it('eight marks, eight rising notes, and the fuller always the lower', () => {
+    const notes = Array.from({ length: bottles.MARKS }, (_, i) => bottles.noteOf(i + 1))
+    expect(notes).toEqual([7, 6, 5, 4, 3, 2, 1, 0])
+    // HG-1004: they start as a rising row, fullest at the left
+    expect(bottles.NEW.map(bottles.noteOf)).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
+  })
+
+  it('HG-1001: the juice stops at a mark, from one eighth to full', () => {
+    expect(bottles.fill(bottles.NEW, 2, 3.4)[2]).toBe(3)
+    expect(bottles.fill(bottles.NEW, 2, -5)[2]).toBe(1)
+    expect(bottles.fill(bottles.NEW, 2, 99)[2]).toBe(8)
+    expect(bottles.fill(bottles.NEW, 2, 1)).toEqual([8, 7, 1, 5, 4, 3, 2, 1])
+    expect(bottles.read(bottles.write(bottles.NEW))).toEqual(bottles.NEW)
+    for (const bad of ['', '8765432', '876543210', '87654320', '8765432x'])
+      expect(bottles.read(bad)).toBeNull()
+  })
+})
+
+describe('proof 11: pea drop', () => {
+  const PARTS = [1, 8, 28, 56, 70, 56, 28, 8, 1]
+  it('over 10,000 drops the jars fill as 1, 8, 28, 56, 70, 56, 28, 8 and 1 parts in 256', () => {
+    const random = dice(20261226)
+    const jars = PARTS.map(() => 0)
+    for (let n = 0; n < 10_000; n++) jars[peas.jarOf(peas.way(random))]!++
+    // chi squared with eight degrees of freedom: 26.1 would come up once in a thousand times by chance
+    const off = PARTS.reduce((sum, part, j) => {
+      const due = (part / 256) * 10_000
+      return sum + (jars[j]! - due) ** 2 / due
+    }, 0)
+    expect(off).toBeLessThan(26.1)
+  })
+
+  it('HG-1101: every way down is as likely as any other, and ends where its turns say', () => {
+    const ends = PARTS.map(() => 0)
+    for (let n = 0; n < 256; n++) {
+      let k = 0
+      const turns = peas.way(() => ((n >> k++) & 1 ? 0.2 : 0.8))
+      expect(turns).toHaveLength(peas.ROWS)
+      ends[peas.jarOf(turns)]!++
+    }
+    expect(ends).toEqual(PARTS)
+  })
+
+  it('HG-1103: the 36th pea in a jar ends the pile, whose line stays behind the next one', () => {
+    let now = peas.NEW
+    for (let n = 1; n < peas.FULL; n++) {
+      const { peas: next, pile } = peas.add(now, 4)
+      expect(pile).toBeNull()
+      now = next
+    }
+    now = peas.add(now, 0).peas
+    const { peas: after, pile } = peas.add(now, 4)
+    expect(pile).toEqual([1, 0, 0, 0, 36, 0, 0, 0, 0])
+    expect(after.line).toEqual(pile)
+    expect(after.jars.every((n) => n === 0)).toBe(true)
+    expect(peas.add(after, 3).peas.line).toEqual(pile)
+    expect(peas.read(peas.write(after))).toEqual(after)
+    for (const bad of [
+      'x',
+      'null',
+      '{"v":1,"jars":[0],"line":null}',
+      '{"v":1,"jars":[36,0,0,0,0,0,0,0,0],"line":null}',
+      '{"v":1,"jars":[0,0,0,0,0,0,0,0,0]}',
+    ])
+      expect(peas.read(bad)).toBeNull()
   })
 })
 
