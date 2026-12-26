@@ -3,6 +3,8 @@ import * as THREE from 'three'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { WORLDS } from '../../src/data/worlds.ts'
 import { makeRender } from '../../src/drawing/kit.js'
+import { buildCountry } from '../../src/places/hearthbake/country.js'
+import { PITCH } from '../../src/places/hearthbake/figures.js'
 import { makeFloors, SIZE } from '../../src/places/hearthbake/floors.js'
 import { PROPS, setOut } from '../../src/places/hearthbake/games/index.js'
 import { buildTown, gap, height } from '../../src/places/hearthbake/town.js'
@@ -13,14 +15,14 @@ const built = gamesOf(BUILT_GAMES, WORLDS, 4, 'hearthbake')
 const count = (root) => {
   let [triangles, calls] = [0, 0]
   root.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return
+    if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite)) return
     calls++
     triangles += (o.geometry.index?.count ?? o.geometry.getAttribute('position').count) / 3
   })
   return { triangles, calls }
 }
 
-let town, alone, before, games, open
+let town, scene, alone, before, games, open
 beforeAll(() => {
   // the lettering is painted on canvases, which this browser stand-in doesn't have
   const pen = new Proxy(
@@ -34,10 +36,12 @@ beforeAll(() => {
   const render = makeRender()
   town = buildTown(render)
   alone = [...town.solids]
-  before = count(town.root)
+  scene = new THREE.Scene()
+  scene.add(town.root, buildCountry(render, town).root)
+  before = count(scene)
   open = makeFloors(town)
   games = setOut({
-    scene: new THREE.Scene(),
+    scene,
     render,
     town,
     calm: false,
@@ -113,8 +117,42 @@ describe('the games in the town', () => {
       if (stand) expect(now.G.w[now.cell(...stand)], `${id} can be reached`).toBe(0)
   })
 
+  it('TG-10, TG-14: each is in plain sight from every way the town can be turned', () => {
+    const [ray, up] = [new THREE.Raycaster(), new THREE.Vector3()]
+    ray.far = 60
+    town.root.updateMatrixWorld(true)
+    const solid = []
+    town.root.traverse((o) => {
+      if (o.kit && o.body) solid.push(o.body)
+    })
+    for (const { id, at, box } of games.list) {
+      if (!box) continue
+      for (const turn of [-0.5, 0, 0.5]) {
+        const a = Math.PI / 4 + turn
+        ray.ray.direction.set(
+          Math.sin(a) * Math.cos(PITCH),
+          Math.sin(PITCH),
+          Math.cos(a) * Math.cos(PITCH),
+        )
+        let hidden = 0
+        for (const [dx, dz] of [
+          [0, 0],
+          [0.45, 0],
+          [-0.45, 0],
+          [0, 0.45],
+          [0, -0.45],
+        ]) {
+          up.set(at.x + dx, at.y + box.h + 0.05, at.z + dz)
+          ray.ray.origin.copy(up)
+          if (ray.intersectObjects(solid, false).length) hidden++
+        }
+        expect(hidden, `${id}, turned ${String(turn)}`).toBeLessThanOrEqual(1)
+      }
+    }
+  })
+
   it('TG-16: adds at most a tenth more triangles and a sixth more draw calls', () => {
-    const now = count(town.root)
+    const now = count(scene) // everything showing at once, the stones' notes too
     expect(now.triangles / before.triangles).toBeLessThan(1.1)
     expect(now.calls - before.calls).toBeLessThan(before.calls / 6)
   })

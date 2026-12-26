@@ -51,6 +51,26 @@ describe('what the town games keep', () => {
     expect(localStorage.getItem(TOWNS_KEY)).toContain('old')
   })
 
+  it('holds what a full device won’t write, until it will', () => {
+    let full = false
+    const device = {
+      getItem: (key: string) => localStorage.getItem(key),
+      setItem: (key: string, text: string) => {
+        if (full) throw new DOMException('full', 'QuotaExceededError')
+        localStorage.setItem(key, text)
+      },
+    } as Storage
+    const game = createTownStore(device).game('hearthbake', 'cake-tower')
+    game.write('a')
+    full = true
+    game.write('b')
+    expect(game.read()).toBe('b')
+    full = false
+    game.write('c')
+    expect(game.read()).toBe('c')
+    expect(localStorage.getItem(TOWNS_KEY)).toContain('"c"')
+  })
+
   it('holds until the app is closed where the device refuses storage', () => {
     const game = createTownStore(null).game('hearthbake', 'cake-tower')
     game.write('a')

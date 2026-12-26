@@ -3,14 +3,19 @@ import type { StallGame } from '../../stalls/types.ts'
 import { box as rect, line, oval, path, pigeon } from '../draw.ts'
 import { ease, lerp, makeStage, near, type Point, type Step } from '../stage.ts'
 import type { GameHost } from '../types.ts'
-import { type Cake, finished, fits, move, NEW, next, read, STANDS, top, write } from './cake.ts'
+import { type Cake, finished, fits, move, NEW, next, read, top, write } from './cake.ts'
 
 const [W, H] = [900, 620]
 const X = [152, 450, 748] as const
 const PLATE = 440
 const HIGH = 56
 const WIDE = [104, 142, 180, 216, 250] as const
-const NAMES = ['smallest', 'second smallest', 'middle', 'second biggest', 'biggest'] as const
+/** What a layer is called, in a cake of so many. */
+const nameOf = (layer: number, of: number): string => {
+  if (layer * 2 === of - 1) return 'middle'
+  const [rank, end] = layer * 2 < of ? [layer, 'smallest'] : [of - 1 - layer, 'biggest']
+  return rank ? `second ${end}` : end
+}
 const STAND = ['Left', 'Middle', 'Right'] as const
 const SPONGE = ['#f6a6b8', '#f4c56a', '#8a5a3c', '#9fd6c4', '#c9a4e8'] as const
 const ICING = ['#fff6ee', '#ff9db4', '#fff3e2', '#fff8d8', '#fdf0ff'] as const
@@ -78,7 +83,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     },
   })
   const room = stage.group()
-  stage.group(undefined, X.map(stand).join(''))
+  const stands = X.map((x) => ({ node: stage.group(undefined, stand(x)), shake: 0 }))
   const pieces = WIDE.map((_, i) => ({
     node: stage.group(undefined, layer(i)),
     x: 0,
@@ -105,6 +110,15 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   stage.frame((dt, t) => {
     let busy = false
     clock = t
+    for (const [i, s] of stands.entries()) {
+      if (s.shake > 0) busy = true
+      s.shake = Math.max(0, s.shake - dt * 2.2)
+      const lean = host.calm ? 0 : Math.sin(s.shake * 30) * s.shake * 3
+      s.node.setAttribute(
+        'transform',
+        `rotate(${lean.toFixed(2)} ${String(X[i])} ${String(PLATE + 96)})`,
+      )
+    }
     pieces.forEach((p, i) => {
       const there = i < shown.on.length
       p.node.setAttribute('visibility', there ? 'visible' : 'hidden')
@@ -140,14 +154,25 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     return busy
   })
 
-  const column = (p: Point): number => Math.max(0, Math.min(STANDS - 1, Math.floor(p.x / (W / 3))))
+  /** HG-1203: the stand a finger is over, however high above it, or null over nothing. */
+  function over(p: Point): number | null {
+    const i = X.findIndex((x) => Math.abs(p.x - x) <= W / 6)
+    return i < 0 || p.y > 548 + 24 ? null : i
+  }
+  /** TG-04: a touch that lifts nothing rattles a stand. */
+  function rattle(i: number): void {
+    const s = stands[i]
+    if (s) s.shake = 1
+    host.play('wobble')
+  }
   function lift(from: number, tapped: boolean): boolean {
     if (top(cake, from) === null) return false
     hand = { from, at: null, tapped }
     host.play('lift')
     return true
   }
-  function drop(to: number): void {
+  /** Null is over nothing. */
+  function drop(to: number | null): void {
     if (!hand) return
     const { from } = hand
     const i = top(cake, from) ?? 0
@@ -157,11 +182,11 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       tell()
       return
     }
-    if (!fits(cake, from, to)) {
+    if (to === null || !fits(cake, from, to)) {
       const p = pieces[i]
       if (p) p.shake = 1
       host.play('wobble')
-      tell(`Too big to go on that one. It goes back.`)
+      tell(to === null ? 'It goes back.' : 'Too big to go on that one. It goes back.')
       return
     }
     played = true
@@ -169,14 +194,17 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     shown = cake
     host.play('cake')
     if (finished(cake)) celebrate()
-    else tell()
+    else
+      tell(
+        `The ${nameOf(i, cake.on.length)} layer is on the ${(STAND[to] ?? '').toLowerCase()} stand.`,
+      )
     save()
   }
   /** HG-1201: the cherry lands, a pigeon steals it, and a bigger layer slides in underneath. */
   function celebrate(): void {
     const old = cake
     cake = next(cake)
-    const x = X[old.from === cake.from ? 0 : cake.from] ?? 0
+    const x = X[cake.from] ?? 0
     const y = PLATE - HIGH * old.on.length - 14
     const grows = cake.on.length > old.on.length
     const show = (g: Element, yes: boolean): void => {
@@ -262,7 +290,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const key = stage.key('', () => {
       if (hand) drop(i)
       else if (lift(i, true)) tell()
-      else host.play('hover')
+      else rattle(i)
     })
     key.at(x - 140, 60, 280, 500)
     return key
@@ -270,27 +298,29 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   function tell(first?: string): void {
     const held = hand ? top(cake, hand.from) : null
     keys.forEach((key, i) => {
-      const on = cake.on.flatMap((s, l) => (s === i && l !== held ? [NAMES[l] ?? ''] : []))
+      const on = cake.on.flatMap((s, l) =>
+        s === i && l !== held ? [nameOf(l, cake.on.length)] : [],
+      )
       key.name(
         `${STAND[i] ?? ''} stand: ${on.length ? `${on.join(', ')}, from the top down` : 'empty'}`,
       )
     })
-    stage.say(first ?? (held === null ? '' : `Holding the ${NAMES[held] ?? ''} layer.`))
+    stage.say(first ?? (held === null ? '' : `Holding the ${nameOf(held, cake.on.length)} layer.`))
   }
 
   stage.finger({
     down(p) {
-      if (!hand) lift(column(p), false)
+      const i = over(p)
+      if (!hand && i !== null) lift(i, false)
     },
     move(p) {
       if (hand) hand.at = p
     },
     up(p, far) {
-      if (!hand) return
-      if (far || hand.tapped) {
-        const over = p.y < H + 40 ? column(p) : hand.from
-        drop(over)
-      } else {
+      if (!hand) {
+        if (!far) rattle(over(p) ?? 1)
+      } else if (far || hand.tapped) drop(over(p))
+      else {
         // A tap picks the layer up; the next one puts it down.
         hand.tapped = true
         tell()

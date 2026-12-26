@@ -1,8 +1,7 @@
 import { NEW, read, STANDS } from '../../../town-games/cake-tower/cake.ts'
 // The cake tower on its table (HG-1201). It is as the player left it: the same layers on the same stands.
 export const at = { x: 8.2, z: -6 },
-  stand = [9.6, -5.8],
-  top = 1.5
+  stand = [9.6, -5.8]
 const TURN = Math.PI / 4, // the row runs across the town's first view
   HIGH = 0.6,
   APART = 0.62,

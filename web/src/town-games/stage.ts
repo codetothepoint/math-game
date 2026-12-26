@@ -135,7 +135,7 @@ export function makeStage(
 
   // ── reactions and frames ──
   let show: {
-    steps: { step: Step; done: boolean }[]
+    steps: { step: Step; begun: boolean; rang: boolean; done: boolean }[]
     end: (() => void) | undefined
     t: number
   } | null = null
@@ -151,11 +151,13 @@ export function makeStage(
       if (s.done || now.t < s.step.at) continue
       const { step } = s
       const t = step.for ? Math.min(1, (now.t - step.at) / step.for) : 1
-      if (step.sound && !(s as { rang?: boolean }).rang) {
-        ;(s as { rang?: boolean }).rang = true
+      if (step.sound && !s.rang) {
+        s.rang = true
         step.sound()
       }
-      // With reduce motion on, a movement shows only its end (TG-50).
+      // With reduce motion on, a movement shows only its start and its end (TG-50).
+      if (host.calm && t < 1 && !s.begun) step.show?.(0)
+      s.begun = true
       if (t >= 1 || !host.calm) step.show?.(t)
       if (t >= 1) s.done = true
       if (show !== now) return
@@ -306,7 +308,9 @@ export function makeStage(
     react(steps, end) {
       hurry()
       show = {
-        steps: steps.toSorted((a, b) => a.at - b.at).map((step) => ({ step, done: false })),
+        steps: steps
+          .toSorted((a, b) => a.at - b.at)
+          .map((step) => ({ step, begun: false, rang: false, done: false })),
         end,
         t: 0,
       }
@@ -315,7 +319,9 @@ export function makeStage(
     hurry,
     reacting: () => show !== null,
     say(text) {
-      find('say').textContent = text
+      // The same words again are said again: to a screen reader they are new.
+      const line = find('say')
+      line.textContent = text && line.textContent === text ? `${text}\u00a0` : text
     },
     game: (on = {}) => ({
       back: () => false,

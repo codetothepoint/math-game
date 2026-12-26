@@ -42,9 +42,11 @@ function readTowns(text: string): { games: Towns; aside: Towns } | null {
 /** With no storage (Explore, or a device that refuses it) the games hold only as long as the store does. */
 export function createTownStore(storage: Storage | null): TownStore {
   const memory = new Map<string, string>()
+  const refused = new Set<string>() // what the device wouldn't write: memory has the newer text
   const get = (key: string): string | null => {
+    if (!storage || refused.has(key)) return memory.get(key) ?? null
     try {
-      return storage ? storage.getItem(key) : (memory.get(key) ?? null)
+      return storage.getItem(key)
     } catch {
       return memory.get(key) ?? null
     }
@@ -53,8 +55,9 @@ export function createTownStore(storage: Storage | null): TownStore {
     memory.set(key, text)
     try {
       storage?.setItem(key, text)
+      refused.delete(key)
     } catch {
-      // full or refused
+      refused.add(key) // full, or not allowed
     }
   }
   /** As it is on the device now: another tab may have written since. */

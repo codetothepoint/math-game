@@ -947,13 +947,11 @@ export function makeHearthbake(host, env) {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms))
   // The square's stones by name: once round, ringing every one (TG-15).
   function lap(id) {
-    const way = games.get(id).live.lap(me.x, me.z)
+    // a stone at a time, so that going round someone never cuts the lap short
+    const way = games.get(id).live.lap(me.x, me.z),
+      on = (i) => i < way.length && me.go(way[i], () => on(i + 1))
     target = null
-    me.go(way[0], () => {
-      me.free = true
-      me.to = way.at(-1)
-      me.path = way.slice(1)
-    })
+    on(0)
   }
   function touchFirst() {
     if (!used) {
@@ -1174,6 +1172,13 @@ export function makeHearthbake(host, env) {
       d = new THREE.Vector3(0, 0, -1).transformDirection(cam.matrixWorld)
     return { o, d }
   }
+  // is a building or a tree in front of that point of the ray?
+  const covered = (o, d, far) => {
+    for (let t = (9.5 - o.y) / d.y; t < far - 0.3; t += 0.2)
+      if (town.shades.some((s) => inShape(s, o.x + d.x * t, o.y + d.y * t, o.z + d.z * t)))
+        return true
+    return false
+  }
   function tap(sx, sy) {
     if (busy || room) return
     touchFirst()
@@ -1242,7 +1247,7 @@ export function makeHearthbake(host, env) {
         a = Math.max(a, Math.min(t1, t2))
         b = Math.min(b, Math.max(t1, t2))
       }
-      if (a < b && a < ht) {
+      if (a < b && a < ht && !(isGame(id) && covered(o, d, a))) {
         ht = a
         hit = id
       }

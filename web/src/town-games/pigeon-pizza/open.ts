@@ -4,7 +4,10 @@ import { box as rect, type Mood, oval, path, pigeon } from '../draw.ts'
 import { ease, lerp, makeStage, near, type Point, type Step } from '../stage.ts'
 import type { GameHost } from '../types.ts'
 import {
+  clock as clockOf,
   type Cut,
+  markAt,
+  MARKS,
   MOST_CUTS,
   PIGEONS,
   read,
@@ -12,6 +15,7 @@ import {
   type Slice,
   slices,
   straighten,
+  swiped,
   through,
   write,
 } from './pizza.ts'
@@ -86,11 +90,6 @@ const BELL =
   oval(0, 32, 10, 10, { fill: '#a9713a' }) +
   path('M-52 22H52', { w: 9 })
 const NTH = ['first', 'second', 'third', 'fourth'] as const
-const STEP = Math.PI / 12
-const CLOCK = (k: number): string => {
-  const hour = Math.floor((((k + 24 * 9) / 2) % 12) + 12) % 12 || 12
-  return k % 2 ? `half past ${String(hour)}` : `${String(hour)} o'clock`
-}
 
 function outline(slice: Slice, r = R): string {
   const at = (p: Point): string => `${(p.x * r).toFixed(1)} ${(p.y * r).toFixed(1)}`
@@ -132,6 +131,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         oval(x, y, R + 62, R + 62)
       bell.setAttribute('transform', at(set.bell.x, set.bell.y))
       crust.at(x - R - 20, y - R - 20, 2 * R + 40, 2 * R + 40)
+      on.at(x + R + 20, y - 40, 60, 80)
       ring.at(set.bell.x - 60, set.bell.y - 78, 120, 126)
       home()
     },
@@ -150,7 +150,18 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   const mark = stage.group()
   const flock = Array.from({ length: PIGEONS }, () => {
     const outer = stage.group()
-    return { outer, look: '', x: 0, y: 0, turn: 1, fat: 1, mood: 'ok' as Mood, hop: 0, lean: 0 }
+    return {
+      outer,
+      look: '',
+      x: 0,
+      y: 0,
+      turn: 1,
+      fat: 1,
+      mood: 'ok' as Mood,
+      hop: 0,
+      lean: 0,
+      jump: 0,
+    }
   })
   const crumb = stage.group(undefined, oval(0, 0, 9, 7, { fill: '#e8a24a', w: 4 }))
   crumb.setAttribute('visibility', 'hidden')
@@ -229,6 +240,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const p = first ?? from
     if (p && to) inner = dash(p, to, 8)
     if (first) inner += dot(first)
+    if (first && to) inner += dot(to)
+    // The keyboard's mark, before it has set anything.
+    if (p && !first && !to) inner = dot(p)
     // TG-25: how to begin, until something has been cut.
     if (!played && !p && !host.calm && ghost > 0.02 && ghost < 1) {
       const [a, b] = [
@@ -377,13 +391,12 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       flock.forEach((b, i) => {
         const full = meal.full.includes(i)
         const out = (set.birds[i] ?? set.birds[0]).turn
-        const x0 = b.x
-        const y0 = b.y
         steps.push({
           at: now + (full ? 0.5 : i * 0.1),
           for: full ? 2 : 0.9,
           show(t) {
             const v = stage.view()
+            const { x: x0, y: y0 } = set.birds[i] ?? set.birds[0] // where it stood, whichever way the phone is held now
             const edge = out > 0 ? v.left - 190 : v.right + 190
             b.turn = -out
             if (full) {
@@ -451,17 +464,16 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   }
 
   // ── keys: a mark goes round the crust like a clock's hand (HG-702) ──
-  let hand = 0
-  const around = (k: number): Point => ({ x: Math.cos(k * STEP), y: Math.sin(k * STEP) })
+  let hand = (MARKS * 3) / 4 // twelve o'clock
   const crust = stage.key(
     'The pizza. Arrow keys move a mark round the crust, Enter sets each end of a cut',
     () => {
-      const p = around(hand)
+      const p = markAt(hand)
       if (!first) {
         first = p
         to = null
         host.play('hover')
-        stage.say(`A cut from ${CLOCK(hand)}. Move the mark, then press again.`)
+        stage.say(`A cut from ${clockOf(hand)}. Move the mark, then press again.`)
       } else {
         const raw = through(first, p)
         first = to = null
@@ -469,21 +481,29 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       }
     },
   )
+  function step(way: number): void {
+    hand = (hand + way + MARKS) % MARKS
+    if (first) to = markAt(hand)
+    else from = markAt(hand)
+    stage.say(clockOf(hand))
+    stage.wake()
+  }
   crust.node.addEventListener('keydown', (e) => {
     const way = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
     if (!way || stage.reacting()) return
     e.preventDefault()
     e.stopPropagation()
-    hand = (hand + way + 24) % 24
-    if (first) to = around(hand)
-    else from = around(hand)
-    stage.say(CLOCK(hand))
-    stage.wake()
+    step(way)
   })
-  crust.node.addEventListener('blur', () => {
-    from = null
-    stage.wake()
+  // A phone's screen reader has no arrow keys.
+  const on = stage.key('Move the mark on round the crust', () => {
+    step(1)
   })
+  for (const { node } of [crust, on])
+    node.addEventListener('blur', () => {
+      from = null
+      stage.wake()
+    })
   const ring = stage.key('Ring the dinner bell', dinner)
 
   let clock = 0
@@ -494,7 +514,11 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       lay()
       flock.forEach((b, i) => {
         // They shift about while they wait.
-        b.hop = host.calm ? 0 : 5 * Math.max(0, Math.sin(t * 2.2 + i * 1.7)) ** 6
+        b.jump = Math.max(0, b.jump - dt * 1.8)
+        b.hop = host.calm
+          ? 0
+          : 5 * Math.max(0, Math.sin(t * 2.2 + i * 1.7)) ** 6 +
+            46 * Math.abs(Math.sin(b.jump * Math.PI * 2)) * b.jump
       })
     }
     ringing = Math.max(0, ringing - dt * 1.1)
@@ -503,13 +527,21 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       'transform',
       `${at(set.bell.x, set.bell.y)} rotate(${(host.calm ? 0 : Math.sin(ringing * 42) * 24 * ringing).toFixed(1)} 0 -60)`,
     )
-    if (first && from === null && document.activeElement !== box) showCut()
-    else showCut()
+    showCut()
     pose()
-    return !host.calm || ringing > 0 || gap !== (cuts.length ? 0.09 : 0)
+    return (
+      !host.calm || ringing > 0 || flock.some((b) => b.jump > 0) || gap !== (cuts.length ? 0.09 : 0)
+    )
   })
 
   const onBell = (p: Point): boolean => Math.hypot(p.x - set.bell.x, p.y - set.bell.y + 12) < 74
+  /** TG-04: a touch that means nothing makes the nearest pigeon jump. */
+  function coo(p: Point): void {
+    const far = (b: Point): number => Math.hypot(b.x - p.x, b.y - p.y)
+    const [nearest] = flock.toSorted((a, b) => far(a) - far(b))
+    if (nearest) nearest.jump = 1
+    host.play('coo')
+  }
   let swipe: Point | null = null
   stage.finger({
     down(p) {
@@ -531,13 +563,16 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       }
       const q = onPizza(p)
       if (far) {
-        cut(through(start, q))
+        const raw = swiped(start, q)
+        if (raw) cut(raw)
+        else coo(p)
         return
       }
       // Two taps: one end of the cut, then the other.
       const r = Math.hypot(q.x, q.y)
       if (r < 0.45 || r > 1.35) {
         first = null
+        coo(p)
         return
       }
       if (first) {

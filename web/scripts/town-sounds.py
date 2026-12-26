@@ -147,7 +147,7 @@ def star(k):
 
 def shine(k):
     """The whole slate rings, as a glass does."""
-    f = [SCALE[5], SCALE[7], SCALE[8]][k]
+    f = [SCALE[5], SCALE[4], SCALE[8]][k]  # each with its fifth, which is in the scale too (TG-42)
     x = partials(f, 2.0, [(1, 0.7, 0.7), (1.5, 0.35, 0.6), (2, 0.5, 0.5), (3, 0.2, 0.35), (4, 0.1, 0.2)], 0.02)
     return x * (1 + 0.15 * np.sin(2 * np.pi * 5 * t(2.0)))
 

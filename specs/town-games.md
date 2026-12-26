@@ -38,7 +38,7 @@ Marks are those of `specs/towns-and-stalls.md` §5.1: **(owner, *date*)** is his
 
 ## 5. Sound
 - TG-40: Town games use the game's one player and obey its controls and TS-38: soft sounds, several versions, none twice in a row.
-- TG-41: **A note keeps its pitch.** Where a sound is a musical note, its versions differ in touch and never in pitch.
+- TG-41: **A note keeps its pitch.** Where a sound is one musical note, its versions differ in touch and never in pitch.
 - TG-42: **Notes that go together.** All the notes a town game can play are from one scale in which any two sound well together, so nothing a player does is a mistake.
 - TG-43: **The music makes room** **(proposal)**. While a player is making notes, the tune fades down almost to nothing (or less far, where the game's file says so), and it comes back a few seconds after the last one.
 

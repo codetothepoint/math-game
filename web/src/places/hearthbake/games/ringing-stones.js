@@ -94,7 +94,6 @@ export function make({ scene, calm, play }) {
   }
   const stone = (x, z) => stoneAt(x - PLAZA.x, z - PLAZA.z, INNER, PLAZA.r)
   return {
-    solids: [],
     /** A tap on the floor. True where a stone took it. */
     tapped(x, z) {
       const i = stone(x, z)

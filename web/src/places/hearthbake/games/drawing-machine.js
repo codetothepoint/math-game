@@ -1,9 +1,8 @@
 import { middleOf, onSlate, spin } from '../../../town-games/drawing-machine/machine.ts'
 import { disc } from '../../../drawing/kit.js'
 // The drawing machine: a slate lying in a toothed ring, with a small cog that rolls round it (HG-801).
-export const at = { x: 10.4, z: -17.6 },
-  stand = [9.05, -16.6],
-  top = 1.0
+export const at = { x: 16.6, z: -6.4 },
+  stand = [16.2, -4.85]
 const HIGH = 0.72,
   R = 0.5, // the slate, out to the ring's teeth
   RING = 24,

@@ -25,7 +25,7 @@ import {
 /** Units to a tooth of radius: the same for every cog, so every small one fits every ring (HG-801). */
 const TOOTH = 4.3
 const STAR = 236
-const CELL = 84
+const CELL = 90 // a finger's width in the smallest window a phone has (TG-24)
 const CHALK = ['#ffd9e2', '#ffe27a', '#8fe0d2', '#b9d3ff', '#ffb98a', '#d9f29a'] as const
 const COLOUR: Readonly<Record<number, string>> = {
   6: '#e98a5b',
@@ -40,7 +40,7 @@ const WIDE = {
   slate: { x: 316, y: 310 },
   deck: { x: 790, y: 160 },
   sum: { x: 990, y: 150 },
-  grid: { x: 656, y: 336 },
+  grid: { x: 652, y: 334 },
   crank: { x: 996, y: 404 },
   sponge: { x: 996, y: 545 },
 } as const
@@ -49,8 +49,8 @@ const TALL = {
   slate: { x: 310, y: 310 },
   deck: { x: 160, y: 778 },
   sum: { x: 160, y: 978 },
-  grid: { x: 344, y: 640 },
-  crank: { x: 392, y: 978 },
+  grid: { x: 340, y: 634 },
+  crank: { x: 392, y: 984 },
   sponge: { x: 540, y: 984 },
 } as const
 
@@ -119,9 +119,10 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   let m: Machine = was ?? NEW
   let set: typeof WIDE | typeof TALL = WIDE
   let played = was !== null
-  let auto = false
+  let auto: -1 | 0 | 1 = 0 // the crank turning by itself, on or back
   let turned = m.turn * starOf(m.ring, m.cog).laps // the crank's own angle, in turns
   let flash = 0
+  let knock = 0
   let saving = 0
   const save = (): void => {
     host.write(write(m))
@@ -157,7 +158,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         const [x, y] = [set.grid.x + (i % 3) * CELL, set.grid.y + Math.floor(i / 3) * CELL]
         picks[i]?.at(x + 2, y + 2, CELL - 4, CELL - 4)
       })
-      turnKey.at(set.crank.x - 66, set.crank.y - 66, 132, 132)
+      backKey.at(set.crank.x - 66, set.crank.y - 66, 66, 132)
+      turnKey.at(set.crank.x, set.crank.y - 66, 66, 132)
       wipeKey.at(set.sponge.x - 50, set.sponge.y - 38, 100, 76)
       dress()
       draw()
@@ -259,9 +261,11 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const b = { x: set.slate.x + sx * STAR, y: set.slate.y + sy * STAR }
     const far = Math.hypot(b.x - a.x, b.y - a.y) || 1
     const bend = Math.sqrt(Math.max(0, 400 ** 2 - (far / 2) ** 2)) * 0.5
+    // Its elbow keeps off the cogs to choose from.
+    const side = set === WIDE ? -bend : bend
     const elbow = {
-      x: (a.x + b.x) / 2 + ((b.y - a.y) / far) * bend,
-      y: (a.y + b.y) / 2 - ((b.x - a.x) / far) * bend,
+      x: (a.x + b.x) / 2 + ((b.y - a.y) / far) * side,
+      y: (a.y + b.y) / 2 - ((b.x - a.x) / far) * side,
     }
     const rod = `M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${elbow.x.toFixed(1)} ${elbow.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`
     arm.innerHTML =
@@ -294,11 +298,11 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     if (click !== clicks) host.play('tick')
     clicks = click
     if (m.stars === before.stars) {
-      saving = 0.4
+      if (saving <= 0) saving = 0.4
       return
     }
     // The star has closed (HG-805).
-    auto = false
+    auto = 0
     flash = 1
     host.play(same ? 'shine' : 'star')
     save()
@@ -316,7 +320,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     host.play(now === m ? 'hover' : 'cog')
     if (now === m) return
     m = now
-    auto = false
+    auto = 0
     turned = 0
     clicks = 0
     dress()
@@ -325,16 +329,17 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   }
   function clean(): void {
     m = wipe(m)
-    auto = false
+    auto = 0
     host.play('sponge')
     dress()
     save()
     stage.say('The slate is clean.')
   }
-  function toggle(): void {
-    auto = !auto
+  /** HG-804: by itself, on to the end of the star or back to its start; again, and it stops. */
+  function toggle(way: -1 | 1): void {
+    auto = auto ? 0 : m.turn > 0 ? way : 1
     played = true
-    stage.say(auto ? 'The machine draws.' : 'It stops.')
+    stage.say(auto ? (auto > 0 ? 'The machine draws.' : 'The pen rolls back.') : 'It stops.')
   }
   const picks = [...COGS, ...RINGS].map((n, i) =>
     stage.key(
@@ -344,15 +349,35 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       },
     ),
   )
-  const turnKey = stage.key('Turn the crank', toggle)
+  const backKey = stage.key('Turn the crank back', () => {
+    toggle(-1)
+  })
+  const turnKey = stage.key('Turn the crank', () => {
+    toggle(1)
+  })
+  for (const { node } of [backKey, turnKey])
+    node.addEventListener('keydown', (e) => {
+      const way = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]
+      if (!way) return
+      e.preventDefault()
+      e.stopPropagation()
+      auto = 0
+      go(way / 8)
+      stage.wake()
+    })
   const wipeKey = stage.key('Wipe the slate', clean)
 
   // ── a finger on the crank goes round with it ──
   let grip: number | null = null
   const around = (p: Point): number => Math.atan2(p.y - set.crank.y, p.x - set.crank.x)
+  /** The cog under a finger: the nearest one, if the finger is on it or within half a finger of its middle. */
   const cell = (p: Point): number => {
-    const [i, j] = [Math.floor((p.x - set.grid.x) / CELL), Math.floor((p.y - set.grid.y) / CELL)]
-    return i >= 0 && i < 3 && j >= 0 && j < 3 ? j * 3 + i : -1
+    const reach = Math.max(CELL / 2, 24 * stage.view().dp)
+    const at = (v: number, from: number): number =>
+      Math.min(2, Math.max(0, Math.floor((v - from) / CELL)))
+    const [i, j] = [at(p.x, set.grid.x), at(p.y, set.grid.y)]
+    const [x, y] = [set.grid.x + (i + 0.5) * CELL, set.grid.y + (j + 0.5) * CELL]
+    return Math.abs(p.x - x) <= reach && Math.abs(p.y - y) <= reach ? j * 3 + i : -1
   }
   stage.finger({
     down(p) {
@@ -360,7 +385,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     },
     move(p) {
       if (grip === null) return
-      auto = false
+      auto = 0
       const now = around(p)
       const by = Math.atan2(Math.sin(now - grip), Math.cos(now - grip))
       grip = now
@@ -370,16 +395,27 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       const held = grip !== null
       grip = null
       if (far) return
-      if (held) toggle()
+      if (held) toggle(p.x < set.crank.x ? -1 : 1)
       else if (cell(p) >= 0) choose(cell(p))
       else if (Math.abs(p.x - set.sponge.x) < 60 && Math.abs(p.y - set.sponge.y) < 50) clean()
+      else {
+        // TG-04: a knock on the slate or anything else rattles the cogs.
+        knock = 1
+        host.play('cog')
+      }
     },
     cancel() {
       grip = null
     },
   })
   stage.frame((dt, t) => {
-    if (auto) go(dt * (0.35 + starOf(m.ring, m.cog).laps * 0.16))
+    if (auto) go(auto * dt * (0.35 + starOf(m.ring, m.cog).laps * 0.16))
+    if (auto < 0 && m.turn === 0) auto = 0
+    knock = Math.max(0, knock - dt * 2.2)
+    deck.setAttribute(
+      'transform',
+      `${at(set.deck)} rotate(${(host.calm ? 0 : Math.sin(knock * 30) * knock * 5).toFixed(2)})`,
+    )
     flash = Math.max(0, flash - dt * 1.1)
     if (saving > 0 && (saving -= dt) <= 0) save()
     draw()
@@ -390,12 +426,12 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         `${at(set.crank)} rotate(${(14 * Math.max(0, Math.sin(t * 2.4)) ** 3).toFixed(1)})`,
       )
     else handle.setAttribute('transform', at(set.crank))
-    return auto || flash > 0 || saving > 0 || (!played && !host.calm)
+    return auto !== 0 || flash > 0 || knock > 0 || saving > 0 || (!played && !host.calm)
   })
 
   return stage.game({
     rest() {
-      auto = false
+      auto = 0
       save()
     },
   })

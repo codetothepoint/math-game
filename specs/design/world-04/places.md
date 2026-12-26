@@ -58,7 +58,7 @@ The games are `specs/games/w04-hearthbake.md`. A toy or a puzzle also has the sp
 | 5 | Counting flowers | (1.5, 9.5) | On the green south of the square |
 | 6 | Cart 1729 | (-9.6, 5) | Outside the Fabric Shop |
 | 7 | Pigeon pizza | (-2.4, -5.9) | On the Rise, a table out in front of the Pizza Counter |
-| 8 | Drawing machine | (10.4, -17.6) | Just past the end of the watermill's lane |
+| 8 | Drawing machine | (16.6, -6.4) | On the grass between the Bakery and the river, in sight of the watermill |
 | 9 | Penny frog | (0, 2.3) | On the rim of the fountain, south side |
 | 10 | Bottle band | (11.3, 9) | Shelves beside the riverside lane, just up from the Juice Stand |
 | 11 | Pea drop | (-2.5, 21.4) | Beside the farm road |

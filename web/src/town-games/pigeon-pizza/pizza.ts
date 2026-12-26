@@ -36,7 +36,8 @@ function line(a: number, d: number): Cut {
   if (turn < 0) turn += 2 * Math.PI
   const over = turn >= Math.PI - 1e-12
   if (over) turn = Math.max(0, turn - Math.PI)
-  return { a: turn, d: over ? -d : d }
+  // A hair short of a whole turn, taken off a half: the same line as no turn at all.
+  return turn >= Math.PI - 1e-12 ? { a: 0, d } : { a: turn, d: over ? -d : d }
 }
 /** How far a cut has to turn to lie along another, at most a quarter turn either way, and that other's d seen from it. */
 function between(from: Cut, to: Cut): { turn: number; d: number } {
@@ -54,6 +55,22 @@ export function through(p: Point, q: Point): Cut | null {
   return line(Math.atan2(y, x), (x * p.y - y * p.x) / far)
 }
 
+/** HG-702: the places a cut can end at from a keyboard, 15 degrees apart, clockwise from the right-hand edge. */
+export const MARKS = 24
+export const markAt = (k: number): Point => at((k * 2 * Math.PI) / MARKS)
+/** The same place as a clock says it. */
+export function clock(k: number): string {
+  const hour = (3 + Math.floor((((k % MARKS) + MARKS) % MARKS) / 2)) % 12 || 12
+  return k % 2 ? `half past ${String(hour)}` : `${String(hour)} o'clock`
+}
+
+/** HG-702: the line a swipe lies on, or null where it never came to the pizza. */
+export function swiped(p: Point, q: Point): Cut | null {
+  const [x, y] = [q.x - p.x, q.y - p.y]
+  const t = Math.min(1, Math.max(0, -(p.x * x + p.y * y) / (x * x + y * y || 1)))
+  return Math.hypot(p.x + x * t, p.y + y * t) > 1.1 ? null : through(p, q)
+}
+
 /** HG-702: the cut as it is really made: straightened, or null where it is too short or already there. */
 export function straighten(raw: Cut, made: readonly Cut[]): Cut | null {
   if (made.length >= MOST_CUTS || Math.abs(raw.d) > FAR) return null
@@ -62,7 +79,6 @@ export function straighten(raw: Cut, made: readonly Cut[]): Cut | null {
       const to = between(cut, m)
       return Math.abs(to.turn) < TURN && Math.abs(to.d - cut.d) < NEAR
     })
-  if (known(raw)) return null
   let cut = Math.abs(raw.d) < NEAR ? { ...raw, d: 0 } : raw
   // The nearest of the good angles to a cut already made; of two equally near, the later cut's.
   let best = 0

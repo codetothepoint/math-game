@@ -29,6 +29,10 @@ describe('proof 1: ringing stones', () => {
       expect(Number(SCALE[noteOf(i + 8)]![1])).toBe(Number(SCALE[noteOf(i)]![1]) + 1)
     }
   })
+  it('a lap the other way is a lap of the same notes', () => {
+    const letter = (i: number): string => SCALE[noteOf(i % STONES)]![0]!
+    for (let i = 0; i < STONES; i++) expect(letter(STONES - i)).toBe(letter(i))
+  })
   it('are counted clockwise from north, and only between the fountain and the edge', () => {
     expect([stoneAt(0.1, -2, 1.3, 3.4), stoneAt(2, -0.1, 1.3, 3.4)]).toEqual([0, 3])
     expect([stoneAt(2, 0.1, 1.3, 3.4), stoneAt(-0.1, -2, 1.3, 3.4)]).toEqual([4, 15])
@@ -106,6 +110,32 @@ describe('proof 7: pigeon pizza', () => {
         [0, 45, 90, 135].map((d) => cutAt(d)),
       ),
     ).toBeNull()
+  })
+  it('HG-702: every cut a keyboard can make is kept and read back the same', () => {
+    let made = 0
+    for (let i = 0; i < pizza.MARKS; i++)
+      for (let j = 0; j < pizza.MARKS; j++) {
+        const raw = pizza.through(pizza.markAt(i), pizza.markAt(j))
+        const cut = raw && pizza.straighten(raw, [])
+        if (!cut) continue
+        made++
+        expect(pizza.read(pizza.write([cut])), `${String(i)} to ${String(j)}`).toEqual([cut])
+      }
+    expect(made).toBeGreaterThan(400)
+  })
+  it('HG-702: the marks are where a clock says they are', () => {
+    expect([0, 6, 12, 18].map(pizza.clock)).toEqual([
+      "3 o'clock",
+      "6 o'clock",
+      "9 o'clock",
+      "12 o'clock",
+    ])
+    expect([pizza.clock(1), pizza.clock(23)]).toEqual(['half past 3', 'half past 2'])
+    expect(pizza.markAt(18).y).toBeCloseTo(-1, 9) // y runs down
+  })
+  it('HG-702: a swipe has to come to the pizza', () => {
+    expect(pizza.swiped({ x: 1.1, y: -1.2 }, { x: 0.8, y: -0.95 })).toBeNull()
+    expect(pizza.swiped({ x: -0.2, y: -0.4 }, { x: 0.2, y: 0.4 })).not.toBeNull()
   })
   it('keeps its cuts, and says so when it cannot read them', () => {
     const cuts = [cutAt(12, 0.3), cutAt(80)]
