@@ -201,10 +201,35 @@ describe('the games in the town', () => {
     const [ray, up] = [new THREE.Raycaster(), new THREE.Vector3()]
     ray.far = 60
     town.root.updateMatrixWorld(true)
-    const solid = []
+    const shown = games.list.filter((g) => g.id !== 'ringing-stones') // they are the floor itself
+    // For each game, only what stands near enough to hide it: looking through the whole town for every ray takes too long.
+    const NEAR = 13
+    const close = shown.map(() => [])
+    const v = new THREE.Vector3()
     town.root.traverse((o) => {
-      if (o.kit && o.body) solid.push(o.body)
+      if (!o.kit || !o.body) return
+      const { geometry, matrixWorld } = o.body
+      const [at, index] = [geometry.getAttribute('position'), geometry.index]
+      const corner = (k) =>
+        v.fromBufferAttribute(at, index ? index.getX(k) : k).applyMatrix4(matrixWorld)
+      for (let i = 0; i < (index?.count ?? at.count); i += 3) {
+        corner(i)
+        const near = close.filter(
+          (_, n) => Math.abs(v.x - shown[n].at.x) < NEAR && Math.abs(v.z - shown[n].at.z) < NEAR,
+        )
+        if (near.length)
+          for (const k of [i, i + 1, i + 2]) {
+            corner(k)
+            for (const list of near) list.push(v.x, v.y, v.z)
+          }
+      }
     })
+    const about = close.map((corners) => {
+      const geometry = new THREE.BufferGeometry()
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(corners, 3))
+      return [new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))]
+    })
+    let solid = []
     /** Whether most of a game can be seen from a view turned this far from the usual one. */
     const clear = (points, turn) => {
       const a = Math.PI / 4 + turn
@@ -220,8 +245,8 @@ describe('the games in the town', () => {
       })
       return from.length > 0 && hidden.length <= 1
     }
-    for (const { id, at, box = { h: 0.2 }, live } of games.list) {
-      if (id === 'ringing-stones') continue // the floor itself
+    for (const [n, { id, at, box = { h: 0.2 }, live }] of shown.entries()) {
+      solid = about[n]
       const low = live.boxes ? Math.min(...live.boxes().map((b) => b.y)) : at.y
       const five = [
         [0, 0],
