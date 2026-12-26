@@ -20,7 +20,7 @@ function plan(at: Layout, n: number) {
   const R = { wide: 64, square: 78, tall: 67 }[shape]
   // A pizza with its number and its cutter: beside it, or under it where the window is narrow.
   const unit = under ? { w: 2 * R + 10, h: 2 * R + 92 } : { w: 2 * R + 94, h: 2 * R + 14 }
-  const people = under ? 218 : shape === 'wide' ? Math.min(190, play.h - 2 * unit.h - 34) : 232
+  const people = under ? 218 : shape === 'wide' ? Math.min(190, play.h - 2 * unit.h - 34) : 246
   const spare = Math.max(0, play.h - people - 2 * unit.h - 40)
   const top = play.y + people + Math.min(spare * 0.4, 90)
   const gap = Math.min(34, 18 + spare * 0.12)
