@@ -23,7 +23,7 @@ Which flag comes first doesn't matter: a banner turned round is the same banner.
 | **Not yet, it's on the wall** | The new banner flies up beside its twin, and its flags change places until the two match | "Not yet. We have that one." |
 | **Not yet, not what the card says** | The card swings, and the flags that don't fit it hop | "Not yet. Look at the card." |
 
-- FB-10: **Why.** The flags slide back together into one strip, and the sum counts up part by part to the length it came from.
+- FB-10: **Why.** The flags slide back together into one strip, and the sum counts up part by part to the length it came from. When it is the card that turned it away, the flags it turned away stay up with a ring around them, and so does the card.
 
 ## 4. Levels
 | Level | Strip | Card | On the wall | What is new | First round |
@@ -34,7 +34,7 @@ Which flag comes first doesn't matter: a banner turned round is the same banner.
 | 4 | Longer than a yard (1 2/4, 1 2/5), 7 parts at most | "One flag is a whole yard" or none longer than something | 0 to 2 | A whole yard is 4/4 | 1 2/4, "One flag is a whole yard", nothing up |
 | 5 | 5 parts, or 6 or 7 with a card | none, or either kind | every way that fits the card but one | Find the last way there is | 5/6, five of the six ways up |
 
-- FB-15: There is always at least one way left, and never more than six banners on the wall. A strip left in one piece is not a way. The sums on the wall are short enough to read on a phone.
+- FB-15: There is always at least one way left, and never more than six banners on the wall. A strip left in one piece is not a way. The sums on the wall are short enough to read on a phone. On one narrower than 400 dp the chalk lines of a strip of 7 can be less than a finger apart (44 dp), and the nearest to the finger is the one cut.
 
 ## 5. Words
 - FB-20: Opening line: **"Cut the cloth a brand new way"**.
@@ -52,7 +52,7 @@ Which flag comes first doesn't matter: a banner turned round is the same banner.
 |------|---------|-------|-------|
 | 1 | Unit fractions | 1/9 four times | "{1/9} is a *unit* *fraction*: one part. Every fraction is made of them." |
 | 2 | Longer than one | 11/9 as 9/9 and 2/9 | "{9/9} is one whole, so {11/9} is 1 and {2/9}. That is a *mixed* *number*." |
-| 3 | How many ways? | 2, 3 and 4 parts in all their ways, one piece among them: 2, 3 and 5 | "If one piece counts too, 2, 3 and 4 parts have 2, 3 and 5 ways. A man named Ramanujan found the rule for all the rest." |
+| 3 | How many ways? | A stack of slips each for 2 to 6 parts, one slip to a way: 2, 3, 5, 7, 11. Not how they are cut, which is the player's to find | "If one piece counts too, 2 parts have 2 ways, 3 have 3, 4 have 5 and 5 have 7. A man named Ramanujan found a rule that comes very close for all the rest." |
 
 - FB-23: Ninths are only in the lessons.
 
