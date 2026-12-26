@@ -1,23 +1,22 @@
 import * as THREE from 'three'
+import { findTown, findWorld, WORLDS } from '../../data/worlds.ts'
 import { makeAster } from '../../drawing/aster.js'
 import { Kit, SUN, arch, disc, makeRender } from '../../drawing/kit.js'
 import { watchContext } from '../../drawing/scope.js'
 import { makeShip } from '../../drawing/ship.js'
 // World 4 from above: the river, its five towns and the spaceport. The ship lands here, and a paddle steamer takes AST-3R to a town.
-export const TOWNS = [
-  {
-    id: 'hearthbake',
-    name: 'Hearthbake',
-    line: 'Fractions and decimals',
-    x: -4.5,
-    z: 1.9,
-    built: true,
-  },
-  { id: 'port-ledger', name: 'Port Ledger', line: 'Big numbers', x: 4.1, z: 8.2 },
-  { id: 'cogsworth', name: 'Cogsworth', line: 'Operations and patterns', x: -4.3, z: -7.6 },
-  { id: 'fairgrounds', name: 'Fairgrounds', line: 'Measurement', x: 4.2, z: -10.3 },
-  { id: 'compass-point', name: 'Compass Point', line: 'Geometry and angles', x: 4.1, z: -1.0 },
+const AT = [
+  { id: 'hearthbake', x: -4.5, z: 1.9, built: true },
+  { id: 'port-ledger', x: 4.1, z: 8.2 },
+  { id: 'cogsworth', x: -4.3, z: -7.6 },
+  { id: 'fairgrounds', x: 4.2, z: -10.3 },
+  { id: 'compass-point', x: 4.1, z: -1.0 },
 ]
+// Names and subjects are data (specs/worlds/world-04.yaml).
+export const TOWNS = AT.map((t) => {
+  const { name, subject } = findTown(findWorld(WORLDS, 4), t.id)
+  return { ...t, name, line: subject }
+})
 const PORT = { x: -4.3, z: 8.6 }
 
 export function makeRiverValley(

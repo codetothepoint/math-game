@@ -1,4 +1,4 @@
-# Stall build spec: the Bakery (World 4, Hearthbake)
+# Stall build spec: the Bakery (World 4, Octus Valley)
 
 Status: **build v2, built** — Dec 25, 2026 (first written Dec 22; built in milestone W2, `specs/build-plan.md`). Its marks still say which rules are the owner's and which are proposals. The owner played build v1 on his phone (Dec 22), then a mockup of v2's play as it grew (Dec 24 and 25): "Okay! I genuinely like this now." "I like the recent adjustments to the level." This file is written around both (§0). Build v1's own rules went when v2 took its place; they are in this file's history. Platform-neutral; the web specifics are in `specs/platform/web/README.md` ("Stalls").
 
@@ -26,7 +26,7 @@ Marks: **(owner, *date*)** is the owner's decision; **(played, *date*)** is a de
 - Music from the start of the level, and five tunes to pick from, or Off (TS-39, TS-49, BK-103). (Dec 24)
 
 ## 1. What is built
-- BK-01: The Bakery is entry `{ world: 4, stall: 'bakery' }` in the stall registry (`specs/harness.md` H-20). In the game it stands behind the Bakery's door in Hearthbake (GF-28); in the harness, Play opens it (H-24).
+- BK-01: The Bakery is entry `{ world: 4, stall: 'bakery' }` in the stall registry (`specs/harness.md` H-20). In the game it stands behind the Bakery's door in Octus Valley (GF-28); in the harness, Play opens it (H-24).
 - BK-02: Everything in D §4 to §11 is built, except the parts its banner marks superseded and the items in §13 (not in this build). The answer is built on the equation board, `specs/equation-building.md` §2 to §6, with the Bakery's piles, boards and limits below.
 - BK-03: **Look and art.** v2 is drawn in AD-09's direction: clean, bright cartoon shapes drawn by Claude in code, as in the mockup (`specs/design/world-04/hearthbake/reference/bakery-room.png`), with Ada after the version the owner picked and a more finished scene **(owner, Dec 24; of the mockup with both: "This looks great! I really like this.")**. The build uses the mockup's drawing. The painted round 1 to 3 pieces (`bakery-art.md`) are what the live v1 uses and don't carry over **(proposal)**.
 
@@ -325,7 +325,7 @@ Every rule above with an id has a test that fails if it is broken. At least:
 - In a browser on the folded and unfolded shapes, upright and sideways: a full round from job to Next batch with drags, and with taps only (EQ-07, EQ-08); the chevron and the menu mid-round; the piles, the amount and Submit always in view; no bars on any target; a closed equation scrolls only where BK-76 says it does.
 
 ## 17. Acceptance (the owner, on his phone)
-1. The Bakery opens from its door in Hearthbake, and from its Stall screen in the harness.
+1. The Bakery opens from its door in Octus Valley, and from its Stall screen in the harness.
 2. It fills the screen, folded and unfolded, upright and sideways, with the music already playing and one line: "Help Ada make up for missing measuring cups". Nothing is spoken, the first card can be dragged at once, and the line fades.
 3. The first round makes it clear what to do: the board reads `_ + _ = 1/4`, and the 1/8 pile shows how to drop a card in.
 4. A round plays through: cards that turn into writing on the board, one pulled back off, Submit, Ada scooping once per value, the oven result, the jug, the slate on a proper loaf, Next batch.

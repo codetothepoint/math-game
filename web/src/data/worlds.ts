@@ -36,13 +36,16 @@ export interface Road {
 }
 
 export interface WorldMap {
-  readonly name: string
   readonly towns: readonly Town[]
   readonly roads: readonly Road[]
 }
 
 export interface World {
   readonly world: number
+  /** A working name, for most of them: nothing may depend on it (specs/worlds/README.md). */
+  readonly name: string
+  /** What it is about, in a line, for the star chart (TS-48). */
+  readonly about: string
   readonly grade_name: string
   readonly tier: string
   readonly skills: readonly SkillSummary[]

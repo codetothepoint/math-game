@@ -7,11 +7,11 @@ Address: https://codetothepoint.github.io/math-game/
 ## First time, or coming from the first Bakery
 1. Open the address in Chrome. Chrome's menu (⋮) › **Install app** (or **Add to home screen** › **Install**). If Chrome shows only "Create shortcut", say so: the install checks failed.
 2. Open it from the home screen. It opens with no address bar, on the intro and then the start menu.
-3. If an older copy was installed, it becomes the game by itself the next time it is opened online. The phone may keep the old name (Math Game) and icon for a while; installing it again brings the new ones. What was played in the first Bakery is still there: **Resume** opens in Hearthbake, and the Bakery goes on from its level.
+3. If an older copy was installed, it becomes the game by itself the next time it is opened online. The phone may keep the old name (Math Game) and icon for a while; installing it again brings the new ones. What was played in the first Bakery is still there: **Resume** opens in Octus Valley, and the Bakery goes on from its level.
 
 ## The game (`specs/game-flow.md` §8)
 1. **Intro:** the icon plays it, and it lands on New, Resume and Explore. A tap skips it.
-2. **New:** through the stars to Hearthbake's square. With a saved game it asks first, and **Keep my game** changes nothing.
+2. **New:** through the stars to Octus Valley's square. With a saved game it asks first, and **Keep my game** changes nothing.
 3. **Into the Bakery:** tap it; AST-3R goes to its door by the ramp, and in. The music is already playing.
 4. **Back out:** the chevron goes to the Bakery's door, the world map, the star chart and the start menu, one at a time. Then the same with the phone's back gesture, several in a row: none of them should close the game before the start menu.
 5. **Resume:** half-write an equation, close the game from the app switcher, open it, press Resume: the same round, with what was written.
@@ -32,7 +32,7 @@ Address: https://codetothepoint.github.io/math-game/
 
 ## The harness (`specs/harness.md` §7)
 1. **In and out:** start menu › menu button › About › **Build harness**; **Back to the game** returns.
-2. **Four taps:** Worlds › World 4 › Hearthbake › Bakery. **Menu**, top left, goes straight Home, and the back gesture walks back one step at a time.
+2. **Four taps:** Worlds › World 4 › Octus Valley › Bakery. **Menu**, top left, goes straight Home, and the back gesture walks back one step at a time.
 3. **Numbers:** World 4 says 5 towns · 28 stalls · 9 open on arrival, and lists 4 roads. World 3 says "No map drafted yet" and lists its skills.
 4. **Play** from the Bakery's screen opens the same game; its chevron comes back to that screen.
 5. **About this build:** the commit matches the newest change, "Running" says Installed app, "Offline" says Ready to work offline.

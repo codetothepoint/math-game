@@ -20,14 +20,14 @@ These come from the owner. Dec 19, 2026: the central goal is "to be fun"; math s
 | Layer | Is | Example (world 4) | How the player moves here (§3) |
 |-------|----|-------------------|--------------------------------|
 | **Universe** | All of the math: every world | The whole game | Spaceship, then pick on the star chart |
-| **World** | A grade | World 4, "River Valley" (placeholder name) | Land at the spaceport, then ride to a town |
-| **Town** | A subject within that grade | Hearthbake: fractions and decimals | Walk between stalls |
+| **World** | A grade | World 4, Tessera | Land at the spaceport, then ride to a town |
+| **Town** | A subject within that grade | Octus Valley: fractions and decimals | Walk between stalls |
 | **Stall** | One skill, played as one game | Bakery: equivalent fractions | The stall's own play, one round at a time |
 
-A **road** joins two towns. It carries one or more prerequisite links, each from a stall in one town to a stall in the other (Hearthbake → Fairgrounds carries Juice Stand → Science Fair and Juice Stand → Festival Planner). A **round** is one job at a stall. `specs/glossary.md` has one canonical term per layer and the synonyms the game may use for each.
+A **road** joins two towns. It carries one or more prerequisite links, each from a stall in one town to a stall in the other (Octus Valley → Fourfair carries Juice Stand → Science Fair and Juice Stand → Festival Planner). A **round** is one job at a stall. `specs/glossary.md` has one canonical term per layer and the synonyms the game may use for each.
 
 - TS-01: Each skill node in `specs/curriculum/` is exactly one stall. Towns group stalls; they add no skills.
-- TS-02: A town's subject is chosen for play, not copied from the Common Core domain. Example: world 4's three angle skills are Common Core *Measurement & Data* but live in the geometry town, Compass Point, because they play like geometry.
+- TS-02: A town's subject is chosen for play, not copied from the Common Core domain. Example: world 4's three angle skills are Common Core *Measurement & Data* but live in the geometry town, Eulerwick, because they play like geometry.
 - TS-03: Prerequisites inside a town are paths between its stalls; prerequisites between towns are roads; prerequisites into earlier worlds are the way into the world.
 
 ## 3. Travel
@@ -37,7 +37,7 @@ The owner (Dec 19, 2026): "the mechanics of Navigating between the towns of a wo
 - TS-20: **Spaceships** on the outskirts of each world connect it to other worlds.
 - TS-21: Reaching a spaceship expands the player's **star chart**, and the player chooses where to go next: any world they have been to before, or the new world they just unlocked. The chart shows all twelve worlds; the others are there to see, not to land on **(proposal)**. The chevron on a world map takes the player up to the chart the same way (GF-21). (In Explore, any built world can be visited: GF-06.)
 - TS-22: From the star chart the player can go back to any world they have been to (TS-21). The world a parent or teacher sets as the starting world is where the player begins (constitution §6).
-- TS-48: On the star chart each world is a small **globe** **(owner, Dec 24, with AD-10)**. Tapping one shows its name and one line on what it is about (`specs/worlds/README.md`), with a button to land there if the player can **(proposal)**.
+- TS-48: On the star chart each world is a small **globe** **(owner, Dec 24, with AD-10)**. Tapping one shows its name and one line on what it is about (`specs/worlds/worlds.yaml`), with a button to land there if the player can **(proposal)**.
 
 ### 3.2 World: spaceport, world map, rides
 - TS-23: Landing on a world puts the player at its **spaceport**, where they are shown the **world map**. The map is a real 3D place seen from above, with its towns and the roads between them on it (AD-10).
@@ -47,7 +47,7 @@ The owner (Dec 19, 2026): "the mechanics of Navigating between the towns of a wo
 - TS-25: Inside a town the player **walks** between its stalls (AST-3R rolls, on wheels). Tapping a place sends AST-3R there by itself; tapping a stall sends it to the stall's door and in **(proposal)**. The way back to the world map is the chevron (GF-21).
 - TS-26: The roads to other towns are on the town's **outskirts**.
 
-TS-43 is the owner's rule for every place in the game. TS-44 to TS-46 are what he asked for after walking the first sample of Hearthbake; that they hold for every other town, and wherever else people move about, is a **(proposal)**.
+TS-43 is the owner's rule for every place in the game. TS-44 to TS-46 are what he asked for after walking the first sample of Octus Valley; that they hold for every other town, and wherever else people move about, is a **(proposal)**.
 - TS-43: **Accessible everywhere.** "All the areas must show accessible design for AST-3R." Other people use the ramps as well, "but some may need to use the ramps." **(owner, Dec 25)** So:
   - Every place the player can go, every stall's door or counter included, can be reached on wheels, without a step. Where there are steps there is a ramp.
   - **(proposal)** The ramp is part of the main way in, wide and in plain sight, never round the side. AST-3R always uses it.
@@ -57,7 +57,7 @@ TS-43 is the owner's rule for every place in the game. TS-44 to TS-46 are what h
 - TS-45: **Room to breathe, laid out as if it grew.** Buildings and structures have space around them, with gardens, trees and lanes between. "Everything should feel organic and [well] laid out": the town follows its square, its water and its roads, not a grid. **(owner, Dec 25)** It is still small enough that no two neighbouring stalls are more than about ten seconds apart **(proposal)**.
 - TS-46: **The outskirts are full of something.** "Farm fields, forests, terrain, or whatever", whatever belongs in that world. **(owner, Dec 25)** The land runs past every edge of the screen in every window shape, so the player never sees where it stops **(proposal)**.
 - TS-47: **A town that is alive** **(proposal)**. Townspeople go about their own errands, and tapping one shows their name. None of it is needed to play, and none of it interrupts the player.
-- TS-50: **A town's layout is a famous shape.** "The town layouts could be famous graphs from Graph Theory (if possible, of course) or other topologies." **(owner, Dec 25)** The stalls (or the pieces of land they share) and the main lanes between them make one graph or other shape worth knowing, and no two towns of a world share one. **(proposal, the rest)** Which shape, and why, is in the world's design folder; Hearthbake's is a cube (`specs/design/world-04/places.md` §3, §4).
+- TS-50: **A town's layout is a famous shape.** "The town layouts could be famous graphs from Graph Theory (if possible, of course) or other topologies." **(owner, Dec 25)** The stalls (or the pieces of land they share) and the main lanes between them make one graph or other shape worth knowing, and no two towns of a world share one. **(proposal, the rest)** Which shape, and why, is in the world's design folder; Octus Valley's is a cube (`specs/design/world-04/places.md` §3, §4).
   - It is laid over a town that looks as if it grew (TS-45): curved lanes and gardens, never a diagram.
   - Paths between stalls (TS-03) run along its lanes, so that what is learned next is along a lane from what was learned before.
   - Other ways to walk are fine: a square stays open to cross. The shape's own lanes share an edging the others don't have.
@@ -118,9 +118,10 @@ Marks, here and in the rest of this file: **(owner, *date*)** is his decision; *
 - The constitution still holds: no tests, no quizzes, nothing shown to the player that reads as a score or a grade (constitution §1, §4).
 
 ## 8. Data
-- `specs/worlds/world-NN.yaml` holds one world's map: its name, its towns (id, name, subject, blurb) and each town's stalls (id, name, skill id, job, decision) and town games (id, name, kind, echoes). See `specs/worlds/README.md`.
+- `specs/worlds/worlds.yaml` holds the name of each of the twelve worlds and the line the star chart shows for it (TS-48).
+- `specs/worlds/world-NN.yaml` holds one world's map: its towns (id, name, subject, blurb) and each town's stalls (id, name, skill id, job, decision) and town games (id, name, kind, echoes). See `specs/worlds/README.md`.
 - `tools/worlds.py` validates every map against the curriculum (every skill of the world is exactly one stall) and writes `specs/worlds/generated/worlds.json`, which adds the derived `needs`, `leads_to`, `earlier_needs`, `open_on_arrival` and the roads, and lists every world's skills even where no map is drafted yet.
-- Only world 4 has a map so far. `specs/worlds/world-04.yaml` holds what the owner's "Math game: World 4 map" design doc (Dec 19, 2026) says about each town and stall: names, blurbs, jobs and decisions (five decision lines reworded for the copy rule). The roads and the stalls open on arrival that the doc lists match what `tools/worlds.py` derives. The repo copy is now the source; the doc is a record of the conversation.
+- Only world 4 has a map so far. `specs/worlds/world-04.yaml` holds what the owner's "Math game: World 4 map" design doc (Dec 19, 2026) says about each town and stall: names, blurbs, jobs and decisions (five decision lines reworded for the copy rule, and the towns renamed since). The roads and the stalls open on arrival that the doc lists match what `tools/worlds.py` derives. The repo copy is now the source; the doc is a record of the conversation.
 - Spaceports, spaceships, transport, keepers, thresholds, stars and each world's and town's look have no data yet. They get fields when they are designed. Which stalls and town games are built is not map data: it is the stall registry (`specs/harness.md` H-20) and the town game registry (`specs/town-games.md` TG-61).
 
 ## 9. What this replaces
@@ -130,7 +131,7 @@ Marks, here and in the rest of this file: **(owner, *date*)** is his decision; *
 - The core loop and stars in `specs/game-design.md`, and stars in `specs/mastery.md` §5: now the stall loop (§5) and a per-stall meter (§7); the mastery model's scoring may still feed the meter, undecided.
 
 ## 10. First stall
-The owner accepted the **Bakery** in Hearthbake as the first stall to build (Dec 19, 2026: "I like this! This will work."): the recipe needs 3/4 cup of flour and the only scoop left holds 1/8 cup; how many scoops? It is open on arrival, so it needs no road or town logic, and it is where the look and feel and the basic mechanics of stalls get set (`specs/build-plan.md` W1).
+The owner accepted the **Bakery** in Octus Valley as the first stall to build (Dec 19, 2026: "I like this! This will work."): the recipe needs 3/4 cup of flour and the only scoop left holds 1/8 cup; how many scoops? It is open on arrival, so it needs no road or town logic, and it is where the look and feel and the basic mechanics of stalls get set (`specs/build-plan.md` W1).
 
 ## 11. Open questions
 Travel (§3), left open on purpose:
@@ -153,4 +154,4 @@ Stalls and progress:
 - What "avoid flash cards" (TS-19) means for the older specs' `fluency` engine (fast recall) and the fluency gate on ★★★ (`specs/mastery.md` §5).
 
 Look (`specs/art-direction.md`):
-- World and town settings, and the themes that hold each together. World 4's name "River Valley" is a placeholder; the older tier spec calls it Canyon Camp.
+- World and town settings, and the themes that hold each together. The names of worlds and towns are working names, except Tessera (`specs/worlds/README.md`); older specs use others.

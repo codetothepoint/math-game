@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520" font-family="Helvetica, Arial, sans-serif">
-  <!-- World 4 and Hearthbake palette board. Rough sketch, proposal (specs/design/world-04/look.md). -->
+  <!-- World 4 and Octus Valley palette board. Rough sketch, proposal (specs/design/world-04/look.md). -->
   <rect width="640" height="520" fill="#ECDDBA"/>
-  <text x="20" y="32" font-size="20" font-weight="700" fill="#2A2320">World 4: River Valley (placeholder), about 1900</text>
+  <text x="20" y="32" font-size="20" font-weight="700" fill="#2A2320">World 4: Tessera, about 1900</text>
   <text x="20" y="52" font-size="12" fill="#4D4440">12 world colours, shared by every town in the world</text>
 
   <g font-size="10" fill="#2A2320">
@@ -21,7 +21,7 @@
     <rect x="530" y="158" width="92" height="56" fill="#E0A33A"/><text x="530" y="228">brass #E0A33A</text><text x="530" y="240" fill="#4D4440">sun, lamplight</text>
   </g>
 
-  <text x="20" y="276" font-size="16" font-weight="700" fill="#2A2320">Hearthbake: + 4 colours</text>
+  <text x="20" y="276" font-size="16" font-weight="700" fill="#2A2320">Octus Valley: + 4 colours</text>
   <g font-size="10" fill="#2A2320">
     <rect x="20"  y="286" width="70" height="44" fill="#FBF6EA" stroke="#2A2320" stroke-width="1"/><text x="20"  y="344">flour #FBF6EA</text>
     <rect x="100" y="286" width="70" height="44" fill="#C07633"/><text x="100" y="344">crust #C07633</text>

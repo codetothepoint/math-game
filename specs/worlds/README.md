@@ -1,22 +1,22 @@
 # World maps
 
-One file per world that has a drafted town map (`specs/towns-and-stalls.md`). Only world 4 so far.
+The names of the twelve worlds, and one file per world that has a drafted town map (`specs/towns-and-stalls.md`). Only world 4 so far.
 
 ```
 specs/worlds/
   README.md            this file
-  world-04.yaml        World 4: towns and their stalls (hand-written)
+  worlds.yaml          every world's name and what it is about (hand-written)
+  world-04.yaml        World 4: towns, their stalls and their games (hand-written)
   generated/
     worlds.json        built by tools/worlds.py; do not edit by hand
 ```
 
 ## A world file
 ```yaml
-world: 4                    # must match the file name
-name: River Valley          # the world's name on the map (placeholder)
+world: 4                    # must match the file name; the world's name is in worlds.yaml
 towns:
   - id: port-ledger         # lowercase slug, unique in the world
-    name: Port Ledger
+    name: Port Googol
     subject: Big numbers
     blurb: One or two sentences about the place.
     stalls:
@@ -31,25 +31,37 @@ towns:
         kind: toy           # touch, toy or puzzle
         echoes: pizza-counter   # a stall of the same town, or none (which no stall may be called)
 ```
-Every skill of the world must be exactly one stall. Roads and "open on arrival" are not written here: they come from the curriculum's prerequisites. A town without games leaves `games` out. Every value is a non-empty one-line string, no key appears twice, and any other file name in this folder (a `.yml`, say) is an error rather than ignored.
+Every skill of the world must be exactly one stall. Roads and "open on arrival" are not written here: they come from the curriculum's prerequisites. A town without games leaves `games` out. Every value is a non-empty one-line string, no key appears twice, no two worlds share a name (nor two towns of a world, nor a town and its world), and any other file name in this folder (a `.yml`, say) is an error rather than ignored.
 
-## What each world is about
-The line the star chart shows under a world's name (TS-48), for every world, map or no map. **(proposal)**, written from each world's skills in `specs/curriculum/`. A world without a name of its own is "World 5" and so on.
+## The names
+Names are shown to the player and used in the specs. Nothing else rests on them: files, folders, ids and saved games go by a world's number and a town's id, and an id keeps its first form when a name changes (Octus Valley's id is `hearthbake`). So a new name is a change to `worlds.yaml` or `world-NN.yaml`, a run of `tools/worlds.py`, and the words of the live specs and guides; code and tests read it from the data. Decision records (`specs/decisions/`), superseded specs and early sketches keep the names of their day. The World 4 map's folder (`river-valley/`) and its id in a saved game (`valley`) also keep theirs: they mean Tessera's map, not Octus Valley.
 
-| World | Name | Line |
-|-------|------|------|
-| 1 | | Counting, tens and ones, shapes |
-| 2 | | Rulers, clocks and coins |
-| 3 | | Equal groups, area and graphs |
-| 4 | River Valley (placeholder) | Fractions, angles and big numbers |
-| 5 | | Volume, decimals and finding a spot on a grid |
-| 6 | | Ratios, percents and numbers below zero |
-| 7 | | Circles, scale drawings and chance |
-| 8 | | Slopes, right triangles and scatter plots |
-| 9 | | Equations, parabolas and functions |
-| 10 | | Proofs, circles and solid shapes |
-| 11 | | Waves, logarithms and complex numbers |
-| 12 | | Limits, vectors and spirals |
+**World 4 is Tessera.** "Tessera is perfect! I think this has a nice ring to it. Let's keep it." **(owner, Dec 25)** It is Greek for four, and the word for one tile of a mosaic: a piece of a whole. The rest are **working names**: "These new names work for now. Some still need a bit [of] workshopping, but we can revisit the names as we build." **(owner, Dec 25)** Each hides something true of the place (`specs/art-direction.md` AD-12), and for a world "the name needs to feel grand and large" **(owner, Dec 25)**.
+
+| World | Name | What is hidden in it |
+|-------|------|----------------------|
+| 1 | Tally | Counting by marks |
+| 2 | Halfpast | Telling the time (half past itself is a World 1 skill; clocks go on in World 2) |
+| 3 | Arraya | An array: equal rows |
+| 4 | **Tessera** | Four, and one tile of a mosaic |
+| 5 | Cartesia | Cartesian coordinates |
+| 6 | Zeroshore | Zero as a shoreline: numbers above it and below it |
+| 7 | Roundabout | Circles |
+| 8 | Hypotenuse Heights | The long side of a right triangle |
+| 9 | Aljabra | *Al-jabr*, the word algebra comes from |
+| 10 | Elementa | Euclid's *Elements* |
+| 11 | Imaginary Isles | Imaginary numbers |
+| 12 | Asymptopia | Asymptotes: lines a curve comes as close to as you like |
+
+| Tessera's town | Id | What is hidden in it |
+|----------------|----|----------------------|
+| Octus Valley (the owner's own) | `hearthbake` | Eight: its eight stalls are the corners of a cube |
+| Port Googol | `port-ledger` | A googol, 1 with a hundred zeros |
+| Evenwheel | `cogsworth` | A ring of cogs turns only if there is an even number of them |
+| Fourfair | `fairgrounds` | Four tents that need four colors |
+| Eulerwick, said "Oiler-wick" | `compass-point` | Euler, whose walk along every lane works here |
+
+The towns' shapes are `specs/design/world-04/places.md` §3 and §4. What each world is about, the line the star chart shows for it, is `about` in `worlds.yaml` **(proposal)**.
 
 A town's line on the world map is its `subject`. Where the towns stand is in the world's design folder (`specs/design/world-04/places.md`).
 

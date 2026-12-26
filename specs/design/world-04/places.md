@@ -1,24 +1,24 @@
-# World 4's places: the valley map, Hearthbake, and the shapes of its towns (plan)
+# World 4's places: its map, Octus Valley, and the shapes of its towns (plan)
 
-Status: **proposal** — Dec 25, 2026. Where things stand on World 4's map and in Hearthbake, taken from the sample town the owner walked ("This looks amazing and is so far beyond what I imagined") as it was laid out again after his notes on room, edges and outskirts (`specs/towns-and-stalls.md` TS-44 to TS-46). He hasn't ruled on the new layout yet. The rules are in `specs/towns-and-stalls.md` §3 and `specs/art-direction.md` AD-09 to AD-11; the numbers here are a plan to build from, and may move as long as the rules hold. §2 is the town as built. §3 and §4, added later the same day, are layouts **planned and not built**: the owner asked for them in the specs and is still reading their design.
+Status: **proposal** — Dec 25, 2026. Where things stand on World 4's map and in Octus Valley, taken from the sample town the owner walked ("This looks amazing and is so far beyond what I imagined") as it was laid out again after his notes on room, edges and outskirts (`specs/towns-and-stalls.md` TS-44 to TS-46). He hasn't ruled on the new layout yet. The rules are in `specs/towns-and-stalls.md` §3 and `specs/art-direction.md` AD-09 to AD-11; the numbers here are a plan to build from, and may move as long as the rules hold. §2 is the town as built. §3 and §4, added later the same day, are layouts **planned and not built**: the owner asked for them in the specs and is still reading their design.
 
-Reference pictures, in `hearthbake/reference/`: `town.png` and `ramp.png` (Hearthbake), `ast-3r.png` (AST-3R curious, puzzled and delighted), `bakery-room.png` (the Bakery's room and Ada; its top bar is an older one, replaced by GF-20).
+Reference pictures, in `hearthbake/reference/`: `town.png` and `ramp.png` (Octus Valley), `ast-3r.png` (AST-3R curious, puzzled and delighted), `bakery-room.png` (the Bakery's room and Ada; its top bar is an older one, replaced by GF-20).
 
-## 1. The valley (World 4's map)
+## 1. World 4's map
 Seen from above at the fixed angle, all on one screen or a short drag. The river winds down the middle from north to south, with fields and woods to every edge.
 
 | Place | Where | Its line on the map |
 |-------|-------|---------------------|
 | Spaceport | South-west, on the west bank | |
-| Hearthbake | The middle of the west bank, upriver of the spaceport, with its landing stage on its east side, as in §2 | Fractions and decimals |
-| Port Ledger | South-east, on the east bank | Big numbers |
-| Compass Point | The middle of the east bank | Geometry and angles |
-| Cogsworth | North-west, on the west bank | Operations and patterns |
-| Fairgrounds | North-east, on the east bank | Measurement |
+| Octus Valley | The middle of the west bank, upriver of the spaceport, with its landing stage on its east side, as in §2 | Fractions and decimals |
+| Port Googol | South-east, on the east bank | Big numbers |
+| Eulerwick | The middle of the east bank | Geometry and angles |
+| Evenwheel | North-west, on the west bank | Operations and patterns |
+| Fourfair | North-east, on the east bank | Measurement |
 
-**The ride** is a paddle steamer: AST-3R rolls from the spaceport down a ramp to a landing stage, the steamer paddles up the river, and AST-3R rolls off at the town's own landing stage. The spaceport and Hearthbake are on the same bank; the steamer goes up the river between their two stages. About eight seconds, less with a tap (GF-25).
+**The ride** is a paddle steamer: AST-3R rolls from the spaceport down a ramp to a landing stage, the steamer paddles up the river, and AST-3R rolls off at the town's own landing stage. The spaceport and Octus Valley are on the same bank; the steamer goes up the river between their two stages. About eight seconds, less with a tap (GF-25).
 
-## 2. Hearthbake
+## 2. Octus Valley
 One unit is a little over a metre. x runs east, z runs south, and (0, 0) is just north of the middle of the square. The view looks north-west from above, so north is up and to the right on the screen.
 
 How it grew: a farm road from the south-west met the river at its one good crossing. The square is where that road, the river road and the mill lane meet.
@@ -68,8 +68,8 @@ The games are `specs/games/w04-hearthbake.md`. A toy or a puzzle also has the sp
 | 15 | Silly seesaw | (-7, 9.5) | On the grass north of the Produce Scale |
 | 16 | Sliding picture | (-4.9, 1.2) | Flat in the square's paving, on its west side: rolled over like the rest of the floor |
 
-## 3. Hearthbake as a cube (planned, not built)
-**(proposal)** Hearthbake's shape (TS-50) is a cube, flattened: eight stalls for its eight corners, twelve lanes for its twelve edges, no two lanes crossing. Hold a lamp over a wire cube and its shadow is a square inside a square; that shadow is the town. None of the five stalls standing today moves.
+## 3. Octus Valley as a cube (planned, not built)
+**(proposal)** Octus Valley's shape (TS-50) is a cube, flattened: eight stalls for its eight corners, twelve lanes for its twelve edges, no two lanes crossing. Hold a lamp over a wire cube and its shadow is a square inside a square; that shadow is the town. None of the five stalls standing today moves.
 
 - **The inner square:** Bakery, Coin Counter, Juice Stand, Fabric Shop, in that order around the square.
 - **The outer square:** Pizza Counter, Price Tags, Produce Scale, Bulk Bins, in that order around the town.
@@ -95,7 +95,7 @@ The games are `specs/games/w04-hearthbake.md`. A toy or a puzzle also has the sp
 | Price Tags, Produce Scale | over the river by the steamer's landing: (32, 4), (30, 13), (25.6, 18.6), (20, 19.5), (12, 20), (3, 20.2), (-3, 18.4) | 56 |
 
 **What is true of it:**
-- One loop passes every stall once and comes home: Pizza Counter, Bakery, Coin Counter, Price Tags, Produce Scale, Juice Stand, Fabric Shop, Bulk Bins. All six paths between Hearthbake's stalls (TS-03) lie along that loop.
+- One loop passes every stall once and comes home: Pizza Counter, Bakery, Coin Counter, Price Tags, Produce Scale, Juice Stand, Fabric Shop, Bulk Bins. All six paths between Octus Valley's stalls (TS-03) lie along that loop.
 - Nobody can roll down all twelve lanes without repeating one, because three lanes meet at every stall.
 - The twelve lanes come in three sets of four, one for each direction of the cube. Each set stands for one detail of a stall's building: a round door, a weathervane, a flag. Every stall has its own mix of the three, and rolling along any lane changes exactly one of them.
 
@@ -121,7 +121,7 @@ The games are `specs/games/w04-hearthbake.md`. A toy or a puzzle also has the sp
 ## 4. The other four towns' shapes (planned, not built)
 **(proposal)** Each has a shape of its own (TS-50), chosen for its number of stalls and its subject. Only the shapes are set here; each town's plan is made when the town is designed.
 
-**Port Ledger: the seven bridges of Königsberg.** Its six stalls share four pieces of land joined by seven bridges, as that city's were.
+**Port Googol: the seven bridges of Königsberg.** Its six stalls share four pieces of land joined by seven bridges, as that city's were.
 
 | Land | Stalls | Bridges to the others |
 |------|--------|-----------------------|
@@ -133,15 +133,15 @@ The games are `specs/games/w04-hearthbake.md`. A toy or a puzzle also has the sp
 - **To play:** cross every bridge exactly once. Nobody can, because an odd number of bridges meets each piece of land. When the steamer comes and one bridge lifts, whichever one it is, it can be done.
 - **The catch:** seven bridges without a step need long ramps, so the water has to be wide.
 
-**Cogsworth: a ring of four cogs.** Its four stalls stand on four round plazas, each with a lane to the next: Feed Barn, Garden Plots, Clock Tower, Town Hall Errands, and back.
+**Evenwheel: a ring of four cogs.** Its four stalls stand on four round plazas, each with a lane to the next: Feed Barn, Garden Plots, Clock Tower, Town Hall Errands, and back.
 - **To play:** turn one plaza's cog and its neighbours turn the other way, all the way round. A ring with a fifth cog jams. Only a ring with an even number of cogs can turn.
 
-**Fairgrounds: a tetrahedron, flattened.** Three of its four stalls stand around the fourth and every stall has a lane to every other, six in all, which suits the crossroads town. It is the most places that can all be joined to each other with no lanes crossing.
+**Fourfair: a tetrahedron, flattened.** Three of its four stalls stand around the fourth and every stall has a lane to every other, six in all, which suits the crossroads town. It is the most places that can all be joined to each other with no lanes crossing.
 - **To play:** paint the four tents so that no two joined by a lane match. It takes all four colors.
 - **The catch:** the middle stall gets crowded.
 
-**Compass Point: an octahedron, flattened.** Six stalls, a triangle inside a triangle, with twelve lanes: each stall has a lane to every other but one. The three pairs with none are Lighthouse and Kite Shop, Surveyor's Tent and Road Crew, Skate Ramp and Glass Studio.
-- **To play:** help the lamplighter walk every lane once and end at home. Here it always works, because four lanes meet at every stall. It is the walk Hearthbake can't do.
+**Eulerwick: an octahedron, flattened.** Six stalls, a triangle inside a triangle, with twelve lanes: each stall has a lane to every other but one. The three pairs with none are Lighthouse and Kite Shop, Surveyor's Tent and Road Crew, Skate Ramp and Glass Studio.
+- **To play:** help the lamplighter walk every lane once and end at home. Here it always works, because four lanes meet at every stall. It is the walk Octus Valley can't do.
 - **The catch:** twelve lanes for six stalls is a lot on a small bluff.
 
-Every path inside these towns lies along one of its lanes, or inside one piece of land or across a bridge in Port Ledger. The tetrahedron, the cube and the octahedron are three of the five perfect solids. **(proposal)** The twelve worlds fit the twelve corners of a fourth, the icosahedron, which the star chart could use one day.
+Every path inside these towns lies along one of its lanes, or inside one piece of land or across a bridge in Port Googol. The tetrahedron, the cube and the octahedron are three of the five perfect solids. **(proposal)** The twelve worlds fit the twelve corners of a fourth, the icosahedron, which the star chart could use one day.

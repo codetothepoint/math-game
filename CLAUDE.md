@@ -4,7 +4,7 @@ This repository is spec-driven. `specs/` is the source of truth; code implements
 
 ## Start here, every session
 1. Read `specs/constitution.md`. Every change is checked against its eleven principles.
-2. Read `specs/build-plan.md` and find the current milestone (today: **W3**, Hearthbake's town games, at the end). Read the specs it lists, in order. Specs with a "Superseded", "On hold" or "Under review" banner at the top do not describe the game any more in the parts the banner names (ADR 0007).
+2. Read `specs/build-plan.md` and find the current milestone (today: **W3**, Octus Valley's town games, at the end). Read the specs it lists, in order. Specs with a "Superseded", "On hold" or "Under review" banner at the top do not describe the game any more in the parts the banner names (ADR 0007).
 3. Run the validators before and after any change to `specs/`:
    ```
    python3 tools/curriculum.py && python3 tools/recipes.py && python3 tools/test_mastery.py && python3 tools/worlds.py && python3 tools/test_worlds.py
@@ -16,7 +16,7 @@ This repository is spec-driven. `specs/` is the source of truth; code implements
 - `specs/art-direction.md` — the look rules: every world and town unique, common themes inside each, no single genre, no magic; 3D places with drawn people; AST-3R's look; real maths under everything, never announced (AD-12).
 - `specs/game-flow.md` — what joins it all: the opening, the start menu (New, Resume, Explore), the saved game, the top bar, the menu, and going from place to place and back.
 - `specs/towns-and-stalls.md` — the current structure: the player and the people, the four layers and how the player travels at each (star chart, spaceport and rides, walking, the keeper), how a town is laid out (accessible, solid, roomy), roads, the stall loop, how a round opens, the optional lessons, sound and music (§5.1), stars as a per-stall meter, the rules every stall follows (fun, practical, no flash cards), the first stall (the Bakery).
-- `specs/town-games.md` — the small games, toys and surprises around a town, outside its stalls: never a lesson, counting for nothing, never failed. `specs/games/` has one file per town (Hearthbake's sixteen: `w04-hearthbake.md`).
+- `specs/town-games.md` — the small games, toys and surprises around a town, outside its stalls: never a lesson, counting for nothing, never failed. `specs/games/` has one file per town (Octus Valley's sixteen: `w04-hearthbake.md`).
 - `specs/equation-building.md` — the equation board: how a player answers by dropping scalar and operator cards into a written equation, and how that system grows in later worlds. Stall specs refer to it rather than restate it.
 - `specs/stalls/` — one build spec per stall (the Bakery: `w04-bakery.md`).
 - `specs/worlds/` — town maps as data; `tools/worlds.py` checks them against the curriculum and writes `generated/worlds.json`. Edit the YAML, never `generated/`.
