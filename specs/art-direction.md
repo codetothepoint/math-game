@@ -27,7 +27,7 @@ Dec 20, 2026, on casting the Bakery's keeper: "I really want to ensure there is 
   - People in a town are drawn figures standing in the 3D place, so that a keeper looks the same outside as inside the stall. They are drawn from whichever side the view sees.
   - The inside of a stall is a drawn scene, like the Bakery.
   - Math that is itself 3D (boxes, volume, solids) is a 3D object the player turns with a finger, inside a drawn scene. None is built yet.
-  - The star chart shows each world as a globe (`specs/towns-and-stalls.md` TS-48).
+  - The star chart shows each world as a globe in one galaxy (`specs/towns-and-stalls.md` TS-48, `specs/design/universe.md`).
   - **(proposal)** Where a building, a tree or anything else solid hides AST-3R, its shape shows through in teal dots with a pale edge, so the player never loses it. A town has to move smoothly on the owner's phone; if it doesn't, the countryside is thinned first, never the stalls, the people or the ramps.
 - AD-11: **AST-3R.** The owner asked for "a robot suggestive of a dog instead of being a robotic dog directly" and picked its parts from three takes **(owner, Dec 24 and 25)** (`specs/design/world-04/hearthbake/reference/ast-3r.png`):
   - **Body:** a small round teal robot on **two big wheels**, with a low bendy neck. No legs.
@@ -45,7 +45,7 @@ Dec 20, 2026, on casting the Bakery's keeper: "I really want to ensure there is 
   - It never costs the player anything. Where it pulls against fun, plain use or access on wheels, those win (constitution §2, TS-43).
   - The design writes the idea down, so that a later change doesn't break it without knowing.
 
-- AD-12: **Nothing cuts through anything (owner, Dec 25).** A drawn thing sits whole on or in what holds it: no part sinks into the ground, a wall or a hull, and no outline breaks off or slides away, from any side it can be seen from.
+- AD-13: **Nothing cuts through anything (owner, Dec 25).** A drawn thing sits whole on or in what holds it: no part sinks into the ground, a wall or a hull, and no outline breaks off or slides away, from any side it can be seen from.
 
 ## 3. Where this changes older specs
 - `specs/decisions/0003-world-identities.md`: one identity per world, filled in slots that a tier spec defines, with the tier owning the shared look. Now towns get their own looks too (AD-03), and how much a tier still shares across its worlds is open (§4).

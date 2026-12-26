@@ -92,6 +92,40 @@ input:focus-visible {
   background: rgb(16 22 46 / 82%);
   color: #d5def2;
 }
+/* the star chart's names are written straight on the sky */
+.tags.chart {
+  padding: var(--st) var(--sr) var(--sb) var(--sl);
+}
+.chart .tag {
+  touch-action: none;
+  width: min-content;
+  white-space: normal;
+  padding: 0 2px;
+  border-radius: 8px;
+  text-align: center;
+  line-height: 1.12;
+  font-weight: 700;
+  font-size: 17px;
+  color: #f1f5ff;
+  background: none;
+  text-shadow:
+    0 0 3px #131a34,
+    0 0 3px #131a34,
+    1.5px 1.5px 1px #131a34,
+    -1.5px 1.5px 1px #131a34,
+    1.5px -1.5px 1px #131a34,
+    -1.5px -1.5px 1px #131a34;
+}
+.chart.long .tag {
+  width: max-content;
+}
+.chart .tag.built {
+  padding: 3px 12px 4px;
+  border-radius: 14px;
+  color: var(--line);
+  background: #fff;
+  text-shadow: none;
+}
 .tag.off {
   opacity: 0;
   pointer-events: none;
