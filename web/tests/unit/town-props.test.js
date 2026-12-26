@@ -60,6 +60,8 @@ beforeAll(() => {
   })
 })
 
+/** One town for all of them: building it is most of the work, and only the games' own parts are looked at. */
+let spare
 /** The moving parts of one game alone in a town, with this kept. */
 const partsOf = (id, text) => {
   const added = []
@@ -79,7 +81,7 @@ const partsOf = (id, text) => {
   setOut({
     scene: new THREE.Scene(),
     render,
-    town: buildTown(render),
+    town: (spare ??= buildTown(makeRender())),
     calm: true,
     play: nothing,
     list: built.filter((g) => g.id === id),
@@ -221,13 +223,13 @@ describe('the games in the town', () => {
       'silly-seesaw': '{"v":1,"load":9,"look":3,"on":[true,true,false,true],"first":2}',
     }
     const all = new THREE.Scene()
-    const render = makeRender()
-    const own = buildTown(render)
-    all.add(own.root, buildCountry(render, own).root)
+    const own = (spare ??= buildTown(makeRender()))
+    all.add(own.root)
+    const bare = count(all)
     const nothing = () => undefined
     const { list } = setOut({
       scene: all,
-      render,
+      render: makeRender(),
       town: own,
       calm: false,
       play: nothing,
@@ -240,8 +242,10 @@ describe('the games in the town', () => {
     })
     expect(list).toHaveLength(built.length)
     const now = count(all)
-    expect(now.triangles / before.triangles).toBeLessThan(1.1)
-    expect(now.calls - before.calls).toBeLessThan(before.calls / 6)
+    const added = now.triangles - bare.triangles
+    expect(added).toBeGreaterThan(before.triangles / 20) // they are all there
+    expect(added).toBeLessThan(before.triangles / 10)
+    expect(now.calls - bare.calls).toBeLessThan(before.calls / 6)
   })
 
   it('HG-101: a stone rings when AST-3R comes onto it, and not while it stands there', () => {
