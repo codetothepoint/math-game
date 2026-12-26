@@ -43,6 +43,7 @@ For each one that is open: is it clear what to do from the first round alone? Is
 3. **Juice Stand:** hold the glass jug to pour, let go to stop, and stop when the clay jug holds what the slip says. Nobody can see into it. A tap on the clay jug tips it back. From level 4 there is too much in it, and its tap lets some out.
 4. **Coin Counter:** the prize machine wants its price exactly, in dimes and pennies. Tap or drag a coin to drop it in, hold the pennies to pour them, tap a tube to get one back. From level 3 the dimes run out. Are the prizes worth winning?
 5. **Price Tags:** stamp the digits onto the tags; the framed place is the next one. Tap a place to frame it, tap it again to rub it out. Too low and a crowd runs off with the thing, too high and a spider moves in. From level 2 a 0 may have to hold a place.
+6. **Produce Scale:** one of the brass weights balances what is on the pan, and there are only one or two tries before you have to say which. Tap a weight or drag it to the pan; drag it to the slate, or tap the slate first, to answer. Does the beam feel like a real balance?
 
 ## The harness (`specs/harness.md` §7)
 
