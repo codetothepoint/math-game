@@ -1,30 +1,29 @@
 import * as THREE from 'three'
+import { findWorld, WORLDS as DATA } from '../../data/worlds.ts'
 import { Kit, disc, hex, makeRender } from '../../drawing/kit.js'
 import { watchContext } from '../../drawing/scope.js'
 import { makeShip } from '../../drawing/ship.js'
 // Space: the opening, the menu's sky and the star map are one place. The camera only moves about in it.
-export const WORLDS = [
-  // what each world is about is read from the curriculum; hue is its own colour
-  { n: 1, line: 'Counting, tens and ones, shapes', hue: '#ef7c5a', size: 0.86 },
-  { n: 2, line: 'Rulers, clocks and coins', hue: '#f2a13c', size: 0.9 },
-  { n: 3, line: 'Equal groups, area and graphs', hue: '#e8c23c', size: 0.94 },
-  {
-    n: 4,
-    line: 'Fractions, angles and big numbers',
-    hue: '#6fc56a',
-    size: 1.2,
-    name: 'River Valley',
-    built: true,
-  },
-  { n: 5, line: 'Volume, decimals and finding a spot on a grid', hue: '#3fb58c', size: 0.95 },
-  { n: 6, line: 'Ratios, percents and numbers below zero', hue: '#3db3b9', size: 1.0 },
-  { n: 7, line: 'Circles, scale drawings and chance', hue: '#4aa3dd', size: 0.92 },
-  { n: 8, line: 'Slopes, right triangles and scatter plots', hue: '#5d86e6', size: 1.02 },
-  { n: 9, line: 'Equations, parabolas and functions', hue: '#7d74e8', size: 0.96 },
-  { n: 10, line: 'Proofs, circles and solid shapes', hue: '#a26be0', size: 1.04 },
-  { n: 11, line: 'Waves, logarithms and complex numbers', hue: '#d05fc4', size: 0.98 },
-  { n: 12, line: 'Limits, vectors and spirals', hue: '#e65f92', size: 1.08 },
+// Each globe's own colour and size. Names, and what each world is about, are data (specs/worlds/worlds.yaml).
+const LOOKS = [
+  { hue: '#ef7c5a', size: 0.86 },
+  { hue: '#f2a13c', size: 0.9 },
+  { hue: '#e8c23c', size: 0.94 },
+  { hue: '#6fc56a', size: 1.2, built: true },
+  { hue: '#3fb58c', size: 0.95 },
+  { hue: '#3db3b9', size: 1.0 },
+  { hue: '#4aa3dd', size: 0.92 },
+  { hue: '#5d86e6', size: 1.02 },
+  { hue: '#7d74e8', size: 0.96 },
+  { hue: '#a26be0', size: 1.04 },
+  { hue: '#d05fc4', size: 0.98 },
+  { hue: '#e65f92', size: 1.08 },
 ]
+export const WORLDS = LOOKS.map((look, i) => {
+  const n = i + 1,
+    { name, about } = findWorld(DATA, n)
+  return { n, name, line: about, ...look }
+})
 const mixHex = (a, b, t) =>
   '#' +
   [1, 3, 5]
@@ -1030,7 +1029,8 @@ export function makeStarChart(
       'aria-label',
       'World ' +
         s.w.n +
-        (s.w.name ? ', ' + s.w.name : '') +
+        ', ' +
+        s.w.name +
         ', grade ' +
         s.w.n +
         (s.w.built ? '' : ', not built yet'),

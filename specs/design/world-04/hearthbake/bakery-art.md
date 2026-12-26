@@ -9,7 +9,7 @@ World 4 is assumed to be a river valley around 1900 (`../look.md` §7.1, still t
 ## 1. Brief
 - **Look:** a hand-painted scene, digitised: visible brushwork, soft edges, little or no outlining, chunky enough to read as a retro game on a phone.
 - **Setting:** a working bakery around 1900. No magic, nothing anachronistic in view.
-- **Colour:** the World 4 and Hearthbake palette as the target (`../look.md`), not as a hard limit for now. Cool daylight from a window on the left, warm fire on the right (the Hearthbake interior rule).
+- **Colour:** the World 4 and Octus Valley palette as the target (`../look.md`), not as a hard limit for now. Cool daylight from a window on the left, warm fire on the right (the Octus Valley interior rule).
 - **Pieces:** a background plate with no characters and no loose props; the keeper and anything that changes in play as separate world-pixel sprites, and everything the player taps to act on the tray in screen space (`../../canvas.md` CV-05 to CV-07); the recipe card and the bowl stay painted in the scene, the card with an enlarged read-aloud hit area. The chalkboard is blank: equalities are chalked by the game, not painted.
 
 ## 2. Style and why

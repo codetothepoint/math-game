@@ -3,6 +3,8 @@
  "worlds": [
   {
    "world": 1,
+   "name": "Tally",
+   "about": "Counting, tens and ones, shapes",
    "grade_name": "Grade 1",
    "tier": "playground",
    "skills": [
@@ -131,6 +133,8 @@
   },
   {
    "world": 2,
+   "name": "Halfpast",
+   "about": "Rulers, clocks and coins",
    "grade_name": "Grade 2",
    "tier": "playground",
    "skills": [
@@ -274,6 +278,8 @@
   },
   {
    "world": 3,
+   "name": "Arraya",
+   "about": "Equal groups, area and graphs",
    "grade_name": "Grade 3",
    "tier": "adventure",
    "skills": [
@@ -422,6 +428,8 @@
   },
   {
    "world": 4,
+   "name": "Tessera",
+   "about": "Fractions, angles and big numbers",
    "grade_name": "Grade 4",
    "tier": "adventure",
    "skills": [
@@ -567,11 +575,10 @@
     }
    ],
    "map": {
-    "name": "River Valley",
     "towns": [
      {
       "id": "port-ledger",
-      "name": "Port Ledger",
+      "name": "Port Googol",
       "subject": "Big numbers",
       "blurb": "A river port where cargo and money move. Cranes, crates, ledgers.",
       "stalls": [
@@ -683,11 +690,12 @@
         ],
         "open_on_arrival": false
        }
-      ]
+      ],
+      "games": []
      },
      {
       "id": "cogsworth",
-      "name": "Cogsworth",
+      "name": "Evenwheel",
       "subject": "Operations and patterns",
       "blurb": "A workshop town of gears, gardens and machines.",
       "stalls": [
@@ -749,11 +757,12 @@
         ],
         "open_on_arrival": false
        }
-      ]
+      ],
+      "games": []
      },
      {
       "id": "hearthbake",
-      "name": "Hearthbake",
+      "name": "Octus Valley",
       "subject": "Fractions and decimals",
       "blurb": "A market town of bakers, cooks and shopkeepers. The busiest town in the world.",
       "stalls": [
@@ -886,11 +895,109 @@
         "earlier_needs": [],
         "open_on_arrival": false
        }
+      ],
+      "games": [
+       {
+        "id": "ringing-stones",
+        "name": "Ringing stones",
+        "kind": "touch",
+        "echoes": "bakery"
+       },
+       {
+        "id": "duck-shuffle",
+        "name": "Duck shuffle",
+        "kind": "touch",
+        "echoes": null
+       },
+       {
+        "id": "orange-pyramid",
+        "name": "Orange pyramid",
+        "kind": "touch",
+        "echoes": null
+       },
+       {
+        "id": "one-sided-belt",
+        "name": "One-sided belt",
+        "kind": "touch",
+        "echoes": null
+       },
+       {
+        "id": "counting-flowers",
+        "name": "Counting flowers",
+        "kind": "touch",
+        "echoes": null
+       },
+       {
+        "id": "cart-1729",
+        "name": "Cart 1729",
+        "kind": "touch",
+        "echoes": null
+       },
+       {
+        "id": "pigeon-pizza",
+        "name": "Pigeon pizza",
+        "kind": "toy",
+        "echoes": "pizza-counter"
+       },
+       {
+        "id": "drawing-machine",
+        "name": "Drawing machine",
+        "kind": "toy",
+        "echoes": "bakery"
+       },
+       {
+        "id": "penny-frog",
+        "name": "Penny frog",
+        "kind": "toy",
+        "echoes": "coin-counter"
+       },
+       {
+        "id": "bottle-band",
+        "name": "Bottle band",
+        "kind": "toy",
+        "echoes": "juice-stand"
+       },
+       {
+        "id": "pea-drop",
+        "name": "Pea drop",
+        "kind": "toy",
+        "echoes": null
+       },
+       {
+        "id": "cake-tower",
+        "name": "Cake tower",
+        "kind": "puzzle",
+        "echoes": null
+       },
+       {
+        "id": "quilt-animals",
+        "name": "Quilt animals",
+        "kind": "puzzle",
+        "echoes": "fabric-shop"
+       },
+       {
+        "id": "thirsty-pots",
+        "name": "Thirsty pots",
+        "kind": "puzzle",
+        "echoes": "juice-stand"
+       },
+       {
+        "id": "silly-seesaw",
+        "name": "Silly seesaw",
+        "kind": "puzzle",
+        "echoes": "produce-scale"
+       },
+       {
+        "id": "sliding-picture",
+        "name": "Sliding picture",
+        "kind": "puzzle",
+        "echoes": null
+       }
       ]
      },
      {
       "id": "fairgrounds",
-      "name": "Fairgrounds",
+      "name": "Fourfair",
       "subject": "Measurement",
       "blurb": "The county fair, where everything gets measured. The crossroads town.",
       "stalls": [
@@ -960,11 +1067,12 @@
         ],
         "open_on_arrival": false
        }
-      ]
+      ],
+      "games": []
      },
      {
       "id": "compass-point",
-      "name": "Compass Point",
+      "name": "Eulerwick",
       "subject": "Geometry and angles",
       "blurb": "Surveyors, sign makers and a lighthouse on the bluff.",
       "stalls": [
@@ -1062,7 +1170,8 @@
         ],
         "open_on_arrival": true
        }
-      ]
+      ],
+      "games": []
      }
     ],
     "roads": [
@@ -1115,6 +1224,8 @@
   },
   {
    "world": 5,
+   "name": "Cartesia",
+   "about": "Volume, decimals and finding a spot on a grid",
    "grade_name": "Grade 5",
    "tier": "adventure",
    "skills": [
@@ -1243,6 +1354,8 @@
   },
   {
    "world": 6,
+   "name": "Zeroshore",
+   "about": "Ratios, percents and numbers below zero",
    "grade_name": "Grade 6",
    "tier": "workshop",
    "skills": [
@@ -1396,6 +1509,8 @@
   },
   {
    "world": 7,
+   "name": "Roundabout",
+   "about": "Circles, scale drawings and chance",
    "grade_name": "Grade 7",
    "tier": "workshop",
    "skills": [
@@ -1524,6 +1639,8 @@
   },
   {
    "world": 8,
+   "name": "Hypotenuse Heights",
+   "about": "Slopes, right triangles and scatter plots",
    "grade_name": "Grade 8",
    "tier": "workshop",
    "skills": [
@@ -1657,6 +1774,8 @@
   },
   {
    "world": 9,
+   "name": "Aljabra",
+   "about": "Equations, parabolas and functions",
    "grade_name": "Algebra I",
    "tier": "studio",
    "skills": [
@@ -1865,6 +1984,8 @@
   },
   {
    "world": 10,
+   "name": "Elementa",
+   "about": "Proofs, circles and solid shapes",
    "grade_name": "Geometry",
    "tier": "studio",
    "skills": [
@@ -2028,6 +2149,8 @@
   },
   {
    "world": 11,
+   "name": "Imaginary Isles",
+   "about": "Waves, logarithms and complex numbers",
    "grade_name": "Algebra II",
    "tier": "lab",
    "skills": [
@@ -2211,6 +2334,8 @@
   },
   {
    "world": 12,
+   "name": "Asymptopia",
+   "about": "Limits, vectors and spirals",
    "grade_name": "Precalculus, Statistics, and the Edge of Calculus",
    "tier": "lab",
    "skills": [

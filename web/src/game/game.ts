@@ -2,7 +2,7 @@
 // between. One place is alive at a time (GF-27): the star chart (which also draws the start menu), World 4's map, or
 // Hearthbake with a stall open inside it.
 import { APP } from '../app.ts'
-import { findStall, findWorld, type WorldsData } from '../data/worlds.ts'
+import { findStall, findTown, findWorld, type WorldsData } from '../data/worlds.ts'
 import { makeScope } from '../drawing/scope.js'
 import type { Hearthbake } from '../places/hearthbake/hearthbake.js'
 import type { MapTown, RiverValley, Spot } from '../places/river-valley/river-valley.js'
@@ -149,15 +149,19 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   const arrive = (where: Save['where']): void => {
     if (!trip) playing().update({ where })
   }
+  const townName = (): string => {
+    const world = findWorld(data, WORLD)
+    return (world && findTown(world, TOWN)?.name) ?? TOWN
+  }
   function nameOf({ where }: Save): string {
     const world = findWorld(data, WORLD)
     switch (where.place) {
       case 'stars':
         return 'Star chart'
       case 'valley':
-        return world?.map?.name ?? `World ${String(WORLD)}`
+        return world?.name ?? `World ${String(WORLD)}`
       case 'town': {
-        const name = world?.map?.towns.find((t) => t.id === TOWN)?.name ?? TOWN
+        const name = townName()
         const stall = where.stall === null ? undefined : world && findStall(world, where.stall)
         return stall ? `${name}, in the ${stall.stall.name}` : name
       }
@@ -434,6 +438,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     await new Promise<void>((ready) => {
       town = makeHearthbake(box, {
         calm,
+        name: townName(),
         at: [stand.x, stand.z, stand.dir],
         stall,
         isBuilt: (id) => isBuilt(registry, WORLD, id),
@@ -520,8 +525,8 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     play(go ? 'lift' : 'hover')
     const n = `World ${String(world.n)}`
     showCard({
-      name: world.name ?? n,
-      line: world.name ? `${n}. ${world.line}` : world.line,
+      name: world.name,
+      line: `${n}. ${world.line}`,
       action: 'Land here',
       go,
     })

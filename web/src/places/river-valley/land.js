@@ -1,21 +1,21 @@
 // The lie of World 4's map (specs/design/world-04/places.md §1): the river, the towns' places, the roads and the wilderness, as plain
 // numbers. x runs east, z runs south. river-valley.js draws it.
+import { findTown, findWorld, WORLDS } from '../../data/worlds.ts'
+
 const lerp = (a, b, t) => a + (b - a) * t,
   ease = (t) => t * t * (3 - 2 * t)
-export const TOWNS = [
-  {
-    id: 'hearthbake',
-    name: 'Hearthbake',
-    line: 'Fractions and decimals',
-    x: -4.5,
-    z: 1.9,
-    built: true,
-  },
-  { id: 'port-ledger', name: 'Port Ledger', line: 'Big numbers', x: 4.1, z: 8.2 },
-  { id: 'cogsworth', name: 'Cogsworth', line: 'Operations and patterns', x: -4.7, z: -7.6 },
-  { id: 'fairgrounds', name: 'Fairgrounds', line: 'Measurement', x: 4.2, z: -10.3 },
-  { id: 'compass-point', name: 'Compass Point', line: 'Geometry and angles', x: 4.1, z: -1.0 },
+const AT = [
+  { id: 'hearthbake', x: -4.5, z: 1.9, built: true },
+  { id: 'port-ledger', x: 4.1, z: 8.2 },
+  { id: 'cogsworth', x: -4.3, z: -7.6 },
+  { id: 'fairgrounds', x: 4.2, z: -10.3 },
+  { id: 'compass-point', x: 4.1, z: -1.0 },
 ]
+// Names and subjects are data (specs/worlds/world-04.yaml).
+export const TOWNS = AT.map((t) => {
+  const { name, subject } = findTown(findWorld(WORLDS, 4), t.id)
+  return { ...t, name, line: subject }
+})
 export const PORT = { x: -4.9, z: 8.4 }
 
 /** The middle of the river, and half its width. */
@@ -30,7 +30,7 @@ const rx = (z) => 1.15 * Math.sin(z * 0.36 + 0.9) + 0.35 * Math.sin(z * 0.8) - 0
 const ROAD = 0.34,
   WAY = 0.29
 
-// Where the steamer stops: the end of a level stage on the west bank, at the spaceport and at Hearthbake
+// Where the steamer stops: the end of a level stage on the west bank, at the spaceport and at Octus Valley
 const stage = (z, s) => [rx(z) + s * (half(z) + 0.05), z],
   WS = stage(6.6, -1),
   WH = stage(1.45, -1) // where the river runs straight north, so that the steamer lies along the stage
@@ -87,14 +87,14 @@ const SHIP_WAY = [
   ]
 // The roads: a ring through every town over the two bridges, with a short way in to each. Where two meet, both curves are drawn.
 const ROADS = [
-  // Cogsworth, the north bridge, Fairgrounds
+  // Evenwheel, the north bridge, Fourfair
   [
     [-5.3, -6.6],
     [-5.3, -4.3, 1],
     [3.9, -4.3, 1],
     [4.3, -8.9],
   ],
-  // Hearthbake, the north bridge, down the east side, the south bridge and home up the west side
+  // Octus Valley, the north bridge, down the east side, the south bridge and home up the west side
   [
     [-5, 0.6],
     [-5.5, -1.6, 2.5],
@@ -110,7 +110,7 @@ const ROADS = [
     [-7.1, 1.9, 1.5],
     [-5, 1.9],
   ],
-  // Fairgrounds to the east side
+  // Fourfair to the east side
   [
     [5.6, -9.9],
     [7.2, -9.9, 1.2],
@@ -118,13 +118,13 @@ const ROADS = [
     [7.3, -4, 3],
     [7.3, 0.2],
   ],
-  // straight on past the north bridge, from Hearthbake to Cogsworth
+  // straight on past the north bridge, from Octus Valley to Evenwheel
   [
     [-5.3, -6.6],
     [-5.3, -4.3, 8],
     [-5.4, -2.2],
   ],
-  // Fairgrounds and the east side, from the north bridge and past it
+  // Fourfair and the east side, from the north bridge and past it
   [
     [4.3, -8.9],
     [3.9, -4.3, 0.9],
@@ -135,13 +135,13 @@ const ROADS = [
     [7.33, -4.3, 1],
     [7.6, -5.8],
   ],
-  // in to Compass Point, from both ways along the road
+  // in to Eulerwick, from both ways along the road
   ...[-2.4, 0.6].map((z) => [
     [6, -1],
     [7.3, -1, 0.7],
     [7.3, z],
   ]),
-  // in to Port Ledger
+  // in to Port Googol
   ...[2.7, 5.4].map((x) => [
     [4.1, 9.6],
     [4.1, 11.3, 0.7],
@@ -149,7 +149,7 @@ const ROADS = [
   ]),
   // from the foot of the ship's ramp to the landing stage
   SHIP_WAY,
-  // from Hearthbake's square to its landing stage
+  // from Octus Valley's square to its landing stage
   TOWN_WAY,
 ].map(way)
 // Each stage's road, and how far each point of it still has to go to the stage

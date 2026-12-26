@@ -1,15 +1,15 @@
 # World 4 town map (draft). Specs: specs/towns-and-stalls.md §2, §4; ADR 0007, 0008.
-# Source: the "Math game: World 4 map" design doc, Dec 19 2026. Names are placeholders.
+# Source: the "Math game: World 4 map" design doc, Dec 19 2026. Names are working names (specs/worlds/README.md, "The names"): ids never change with a name.
 # Decision lines follow the copy rule (CLAUDE.md: "not yet", never "wrong"); five are reworded
 # from the doc for that reason only.
+# Town games (specs/town-games.md TG-60) were added Dec 25 2026.
 # Every world-4 skill in specs/curriculum/worlds/world-04.yaml is exactly one stall here.
 # Roads and "open on arrival" are NOT written here: tools/worlds.py derives them from the
 # curriculum prerequisites, so this file cannot drift from the skill graph.
 world: 4
-name: River Valley
 towns:
   - id: port-ledger
-    name: Port Ledger
+    name: Port Googol
     subject: Big numbers
     blurb: A river port where cargo and money move. Cranes, crates, ledgers.
     stalls:
@@ -44,7 +44,7 @@ towns:
         job: Split cargo evenly across trucks.
         decision: How many per truck, and what to do with the leftovers.
   - id: cogsworth
-    name: Cogsworth
+    name: Evenwheel
     subject: Operations and patterns
     blurb: A workshop town of gears, gardens and machines.
     stalls:
@@ -69,7 +69,7 @@ towns:
         job: "Plan the harvest festival: buses, tables, supplies."
         decision: Which steps, in which order, and what a remainder means (a bus with 3 empty seats still has to come).
   - id: hearthbake
-    name: Hearthbake
+    name: Octus Valley
     subject: Fractions and decimals
     blurb: A market town of bakers, cooks and shopkeepers. The busiest town in the world.
     stalls:
@@ -113,8 +113,73 @@ towns:
         skill: w04.nf.compare-decimals
         job: Customers want the heavier bag for the same price.
         decision: Is 0.8 lb more than 0.75 lb.
+    games:  # specs/games/w04-hearthbake.md
+      - id: ringing-stones
+        name: Ringing stones
+        kind: touch
+        echoes: bakery
+      - id: duck-shuffle
+        name: Duck shuffle
+        kind: touch
+        echoes: none
+      - id: orange-pyramid
+        name: Orange pyramid
+        kind: touch
+        echoes: none
+      - id: one-sided-belt
+        name: One-sided belt
+        kind: touch
+        echoes: none
+      - id: counting-flowers
+        name: Counting flowers
+        kind: touch
+        echoes: none
+      - id: cart-1729
+        name: Cart 1729
+        kind: touch
+        echoes: none
+      - id: pigeon-pizza
+        name: Pigeon pizza
+        kind: toy
+        echoes: pizza-counter
+      - id: drawing-machine
+        name: Drawing machine
+        kind: toy
+        echoes: bakery
+      - id: penny-frog
+        name: Penny frog
+        kind: toy
+        echoes: coin-counter
+      - id: bottle-band
+        name: Bottle band
+        kind: toy
+        echoes: juice-stand
+      - id: pea-drop
+        name: Pea drop
+        kind: toy
+        echoes: none
+      - id: cake-tower
+        name: Cake tower
+        kind: puzzle
+        echoes: none
+      - id: quilt-animals
+        name: Quilt animals
+        kind: puzzle
+        echoes: fabric-shop
+      - id: thirsty-pots
+        name: Thirsty pots
+        kind: puzzle
+        echoes: juice-stand
+      - id: silly-seesaw
+        name: Silly seesaw
+        kind: puzzle
+        echoes: produce-scale
+      - id: sliding-picture
+        name: Sliding picture
+        kind: puzzle
+        echoes: none
   - id: fairgrounds
-    name: Fairgrounds
+    name: Fourfair
     subject: Measurement
     blurb: The county fair, where everything gets measured. The crossroads town.
     stalls:
@@ -139,7 +204,7 @@ towns:
         job: "Fit the day: race lengths, show times, how much lemonade."
         decision: Which measures to combine, in which units.
   - id: compass-point
-    name: Compass Point
+    name: Eulerwick
     subject: Geometry and angles
     blurb: Surveyors, sign makers and a lighthouse on the bluff.
     stalls:

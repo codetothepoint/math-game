@@ -1,22 +1,22 @@
-# World 4 and Hearthbake — the look (paper design)
+# World 4 and Octus Valley — the look (paper design)
 
-> **Under review in part (Dec 24 and 25, 2026).** The owner likes a clean, bright cartoon look for the Bakery, and for Hearthbake outdoors as a 3D town (`specs/art-direction.md` AD-09, AD-10); whether the rest of World 4 follows it is open there. How a town is laid out is `specs/towns-and-stalls.md` TS-43 to TS-47. The music lines here (§1's "music theme", §2's and §3's **Music**) are replaced by five tunes the player picks from, which play everywhere (TS-49). Until then this file's place, era, palette and motifs stand as the proposal they were. §4's "numbers the player must read are always in the game's numeral face" has one exception, the writing on the equation board (`specs/equation-building.md` EQ-27).
+> **Under review in part (Dec 24 and 25, 2026).** The owner likes a clean, bright cartoon look for the Bakery, and for Octus Valley outdoors as a 3D town (`specs/art-direction.md` AD-09, AD-10); whether the rest of World 4 follows it is open there. How a town is laid out is `specs/towns-and-stalls.md` TS-43 to TS-47. The music lines here (§1's "music theme", §2's and §3's **Music**) are replaced by five tunes the player picks from, which play everywhere (TS-49). Until then this file's place, era, palette and motifs stand as the proposal they were. §4's "numbers the player must read are always in the game's numeral face" has one exception, the writing on the equation board (`specs/equation-building.md` EQ-27).
 
-Status: **proposal** — Dec 20, 2026. Colours, motifs, light and sound for World 4 and its first town, Hearthbake, drawn up before any art is generated. Follows the owner's art rules (`specs/art-direction.md` AD-01 to AD-08): every world and town unique, common themes inside each, no single game-wide genre, no magic. Nothing here is decided until the owner says so; open choices are in §7. Sketch: `sketches/palette-board.svg`, `sketches/hearthbake-street.svg`.
+Status: **proposal** — Dec 20, 2026. Colours, motifs, light and sound for World 4 and its first town, Octus Valley, drawn up before any art is generated. Follows the owner's art rules (`specs/art-direction.md` AD-01 to AD-08): every world and town unique, common themes inside each, no single game-wide genre, no magic. Nothing here is decided until the owner says so; open choices are in §7. Sketch: `sketches/palette-board.svg`, `sketches/hearthbake-street.svg`.
 
 ## 1. How the layers share a look
-| Layer | Sets | World 4 / Hearthbake |
+| Layer | Sets | World 4 / Octus Valley |
 |-------|------|----------------------|
 | **World** | Place and era, climate, light, how people travel, a 12-colour palette, the ambient sound and a music theme | A river valley around 1900, the age of steam |
-| **Town** | Its trade: a signature material, shapes, signage, 4 colours of its own added to the world's 12, a sound, a variation on the world's theme | Hearthbake: bakers and market stalls. Flour, brick ovens, chalkboards |
+| **Town** | Its trade: a signature material, shapes, signage, 4 colours of its own added to the world's 12, a sound, a variation on the world's theme | Octus Valley: bakers and market stalls. Flour, brick ovens, chalkboards |
 | **Stall** | One room or yard inside the town's look, with its own keeper and props | The Bakery (`hearthbake/bakery.md`) |
 | **Universe thread** | What stays the same in every world: spaceships, spaceport, star chart, interface chrome, the numeral face, the discovery motif | One small palette of its own (§5) |
 
-A scene in Hearthbake uses at most 16 colours for places and props (12 world + 4 town), plus the shared character set below for people, which keeps the art pixel-friendly and the generator brief short.
+A scene in Octus Valley uses at most 16 colours for places and props (12 world + 4 town), plus the shared character set below for people, which keeps the art pixel-friendly and the generator brief short.
 
 **Character set (every world, proposal).** Skin and hair are not part of any world or town palette, so keepers and customers can look like anyone: `#F1D0B0`, `#E0B48A`, `#B9825A`, `#8A5A3C`, `#5C3A26`, with hair from these plus `w4-soot` and `w4-paper`. Clothes use the scene's 16.
 
-## 2. World 4: River Valley (placeholder name)
+## 2. World 4: Tessera
 **Place and era.** A broad green valley with a slow river down the middle, around 1900. Paddle steamers, a narrow-gauge railway on the far bank, red-brick towns with timber wharves, gas and oil lamps, telegraph wires, steam from every chimney. Real, working, a little sooty. Everything that happens has a cause you can see: steam pushes, water floats, ovens bake.
 
 **Light.** Late-afternoon sun from the upper left, warm and low, with long shadows to the lower right. River haze softens the distance. Three depth layers: pale hazy hills, the town in mid-ground, objects up close with full contrast.
@@ -47,12 +47,12 @@ Checked pairs (contrast ratio): soot on paper 11.5, soot on dust 7.3, paper on t
 - **Signage:** hand-painted wooden boards, dark lettering on paper-coloured panels. In-world lettering may be decorative; numbers the player must read are always in the game's numeral face.
 - **Travel (the ride between towns):** a paddle steamer on the river, with the railway as a second route where the map needs one.
 - **Sound:** a distant steam whistle, water lapping on pilings, cart wheels on cobbles, the town clock on the hour.
-- **Music:** one valley theme for fiddle, concertina and upright piano. Each town re-voices it.
+- **Music:** one theme for Tessera, for fiddle, concertina and upright piano. Each town re-voices it.
 
-## 3. Hearthbake: the market town of fractions
+## 3. Octus Valley: the market town of fractions
 **Its trade.** Bakers, cooks and shopkeepers: the busiest town in the world. Everything here gets measured out, cut up and shared, which is why fractions and decimals live here.
 
-**Light.** Outside: World 4's afternoon sun. Inside every Hearthbake stall: two lights, cool daylight from a window on the left and a warm working fire or lamp on the right (oven, stove, lamp over the scale). The split warm and cool interior is the town's signature.
+**Light.** Outside: World 4's afternoon sun. Inside every Octus Valley stall: two lights, cool daylight from a window on the left and a warm working fire or lamp on the right (oven, stove, lamp over the scale). The split warm and cool interior is the town's signature.
 
 **Palette: 4 colours added to the world's 12**
 
@@ -72,9 +72,9 @@ Checked pair: flour chalk on slate 10.5.
 - **Signage is notation:** every stall has a chalkboard A-frame by its door with that stall's job written in its own notation, in chalk: "3/4 cup", "3/4 lb", "$1.25". Decimals in a town around 1900 come through money (dollars and cents), since scales of the period read pounds and ounces. The town's signs teach the subject.
 - **Sound:** a shop bell on every door, each a different pitch; market chatter; pigeons; iron oven doors; a bread cart on cobbles.
 - **Heat and smell:** shown as heat shimmer over ovens and curls of steam, never as glowing particles.
-- **Music:** the valley theme on parlour piano and concertina, a little quicker than elsewhere.
+- **Music:** Tessera's theme on parlour piano and concertina, a little quicker than elsewhere.
 
-### 3.1 Who is in Hearthbake (proposal, from the sample town, Dec 25)
+### 3.1 Who is in Octus Valley (proposal, from the sample town, Dec 25)
 Where everything stands is in `places.md`. The other three stalls get a keeper when they are designed.
 
 Named as TS-42 says, cast as AD-08 says. Only the Bakery's keeper is the owner's (`hearthbake/bakery.md` §2).
@@ -97,10 +97,10 @@ Each takes the world's 12 colours and adds 4 of its own, chosen when that town i
 
 | Town | Signature material | Shapes and signs | Sound |
 |------|--------------------|------------------|-------|
-| Port Ledger | Rope, crates, ledger paper | Cranes, crates and barrels, chalked cargo numbers | Crane chains, ship bells |
-| Cogsworth | Brass gears, garden soil | Gear wheels, clock faces, seed packets | Ticking, chimes |
-| Fairgrounds | Canvas and bunting | Tents, ribbons, measuring tapes, show boards | Crowd, brass band |
-| Compass Point | Whitewash and brass instruments | The lighthouse, survey tripods, protractor scales | Wind, gulls, foghorn |
+| Port Googol | Rope, crates, ledger paper | Cranes, crates and barrels, chalked cargo numbers | Crane chains, ship bells |
+| Evenwheel | Brass gears, garden soil | Gear wheels, clock faces, seed packets | Ticking, chimes |
+| Fourfair | Canvas and bunting | Tents, ribbons, measuring tapes, show boards | Crowd, brass band |
+| Eulerwick | Whitewash and brass instruments | The lighthouse, survey tripods, protractor scales | Wind, gulls, foghorn |
 
 ## 5. The universe thread (proposal)
 Spaceships, the spaceport and the star chart appear in every world, so they keep one design and three colours of their own, outside every world's palette: hull white `#F3F5F7`, signal teal `#1E9C98`, night `#13212C`. Clean curves, no rivets. They read as visitors in every setting, which is the point. How they look is an open question in `specs/art-direction.md` §4; this is one proposal.
@@ -110,7 +110,7 @@ World 7 might be a modern container port at night instead of a steam-age valley.
 
 ## 7. Open choices (the owner's)
 1. **World 4's setting.** A river valley around 1900, or another place and era? The older spec's Canyon Camp is the alternative already written down.
-2. **World 4's name.** "River Valley" is a placeholder.
+2. (Settled: World 4's name, §2.)
 3. **Palette.** Accept the 12 + 4 above, or adjust. One clash to settle: `hb-ember` (`#DC5A24`) sits close to the old interface accent orange `#FF6A1A` (`specs/mechanics/tier-adventure.md` §3.1, contrast 1.3 to 1), and that spec says world colours never double as interface colours. Either the interface accent changes or the ember shifts. The same audit finds `w4-brass` (`#E0A33A`, on the scoop the player handles) almost identical to the old `attention` yellow `#D9A400` (1.0 to 1) and close to `star` `#F5B700` (1.2 to 1); the brass, or those interface tokens, have to move too.
 4. **Universe thread.** One shared design for spaceships and spaceport (§5), or a version per world?
 5. **Period names in the data.** "Pizza Counter" (`specs/worlds/world-04.yaml`) doesn't fit a river town around 1900, when pizza was rare outside Italian neighbourhoods; the sketches call it a Pie Shop. Rename it? The same goes for "pallets" in the Counting House job and decimal pounds at the Produce Scale.

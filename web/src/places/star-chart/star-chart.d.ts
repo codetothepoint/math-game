@@ -2,7 +2,7 @@
 // GF-03; specs/towns-and-stalls.md TS-20 to TS-22, TS-48).
 export interface ChartWorld {
   readonly n: number
-  readonly name?: string
+  readonly name: string
   readonly line: string
   readonly built?: boolean
 }
