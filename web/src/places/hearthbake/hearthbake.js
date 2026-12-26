@@ -7,6 +7,8 @@ import { makeScope, watchContext } from '../../drawing/scope.js'
 import { buildCountry } from './country.js'
 import { CAM_FAR, PITCH, makeFigures } from './figures.js'
 import css from './hearthbake.css?inline'
+import { SIZE, makeFloors } from './floors.js'
+import { setOut } from './games/index.js'
 import { People } from './people.js'
 import { Rooms } from './rooms.js'
 import { BRIDGE, buildTown, gap, height } from './town.js'
@@ -22,7 +24,7 @@ export const STALL_OF = {
 const DOOR_OF = Object.fromEntries(Object.entries(STALL_OF).map(([door, stall]) => [stall, door]))
 const HTML = `<canvas id="view" role="img"></canvas>
 <svg id="wait" viewBox="-37 -37 74 74" aria-label="Loading"><circle r="29" fill="none" stroke="#13212c" stroke-width="15"/><circle r="29" fill="none" stroke="#45bdb1" stroke-width="9"/><path d="M0 -23V23M-20 -11.5L20 11.5M-20 11.5L20 -11.5" stroke="#13212c" stroke-width="7"/><path d="M0 -23V23M-20 -11.5L20 11.5M-20 11.5L20 -11.5" stroke="#fbc23f" stroke-width="3.4"/><circle r="8.5" fill="#fdedc8" stroke="#13212c" stroke-width="3"/><circle r="3" fill="#45bdb1"/></svg>
-<nav id="doors" aria-label="Stalls"></nav>
+<nav id="doors" aria-label="Places"></nav>
 <p id="people"></p>
 <div id="tags"></div>
 <div id="hint">Tap a stall to go in</div>
@@ -33,7 +35,8 @@ const HTML = `<canvas id="view" role="img"></canvas>
 export function makeHearthbake(host, env) {
   const { document, page, signal, addEventListener, requestAnimationFrame, setTimeout, over } =
     makeScope(host, css, HTML)
-  const built = (door) => env.isBuilt(STALL_OF[door])
+  const isGame = (id) => !(id in STALL_OF),
+    built = (door) => isGame(door) || env.isBuilt(STALL_OF[door])
   const $ = (id) => document.getElementById(id),
     clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     lerp = (a, b, t) => a + (b - a) * t,
@@ -67,6 +70,9 @@ export function makeHearthbake(host, env) {
     F = makeFigures(),
     town = buildTown(R)
   scene.add(town.root)
+  // the town's own games (specs/town-games.md): in place before anyone looks for a way to walk
+  const games = setOut({ scene, render: R, town, calm, ...env.games }),
+    placeOf = (id) => town.stalls[id] ?? games.get(id)
   const country = buildCountry(R, town)
   scene.add(country.root)
   const sun = new THREE.DirectionalLight(0xffffff, 1)
@@ -144,96 +150,7 @@ export function makeHearthbake(host, env) {
     }
 
   /* ───────── where feet and wheels can go ───────── */
-  // Everyone takes up a round of floor: r is its radius. room is how much clear floor they need round their middle.
-  const SIZE = {
-    person: { r: 0.44, room: 0.5 },
-    wheels: { r: 0.5, room: 0.56 },
-    push: { r: 0.84, room: 0.9 },
-  }
-  const G = { x0: -25, z0: -21, s: 0.25, nx: 252, nz: 196, b: null, w: null, p: null }
-  G.b = new Uint8Array(G.nx * G.nz)
-  function cell(x, z) {
-    return (
-      clamp(Math.round((z - G.z0) / G.s), 0, G.nz - 1) * G.nx +
-      clamp(Math.round((x - G.x0) / G.s), 0, G.nx - 1)
-    )
-  }
-  const spot = (c) => [G.x0 + (c % G.nx) * G.s, G.z0 + ((c / G.nx) | 0) * G.s]
-  const cellsNear = (o, m, f) => {
-    const R = (o.r ?? Math.hypot(o.w, o.d)) + m,
-      a = Math.max(0, Math.floor((o.x - R - G.x0) / G.s)),
-      b = Math.min(G.nx - 1, Math.ceil((o.x + R - G.x0) / G.s)),
-      c = Math.max(0, Math.floor((o.z - R - G.z0) / G.s)),
-      d = Math.min(G.nz - 1, Math.ceil((o.z + R - G.z0) / G.s))
-    for (let j = c; j <= d; j++)
-      for (let i = a; i <= b; i++) if (gap(o, G.x0 + i * G.s, G.z0 + j * G.s) < m) f(j * G.nx + i)
-  }
-  {
-    const joined = (b) => {
-      const seen = new Uint8Array(b.length),
-        st = [cell(2.7, 3.4)]
-      seen[st[0]] = 1
-      while (st.length) {
-        const c = st.pop(),
-          i = c % G.nx,
-          j = (c / G.nx) | 0
-        for (const [p, q] of [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1],
-        ]) {
-          const u = i + p,
-            v = j + q,
-            n = v * G.nx + u
-          if (u >= 0 && v >= 0 && u < G.nx && v < G.nz && !seen[n] && !b[n]) {
-            seen[n] = 1
-            st.push(n)
-          }
-        }
-      }
-      for (let i = 0; i < seen.length; i++) if (!seen[i]) b[i] = 1
-      return b
-    }
-    const steps = new Uint8Array(G.b.length)
-    for (let k = 0; k < steps.length; k++) steps[k] = town.steps(...spot(k)) ? 1 : 0
-    // three floors: walking, on wheels, and pushing something. Wheels never take the steps
-    for (const [g, room, wheels] of [
-      ['b', SIZE.person.room, 0],
-      ['w', SIZE.wheels.room, 1],
-      ['p', SIZE.push.room, 1],
-    ]) {
-      const b = new Uint8Array(steps.length)
-      for (let k = 0; k < b.length; k++) b[k] = town.blocked(...spot(k), room)
-      for (const o of town.solids)
-        cellsNear(o, room, (k) => {
-          b[k] = 1
-        })
-      for (const id of ['pizza', 'fabric']) {
-        const [x, z] = town.keepers[id]
-        cellsNear({ x, z, r: 0.5 }, room, (k) => {
-          b[k] = 1
-        })
-      }
-      if (wheels)
-        for (let k = 0; k < b.length; k++) {
-          const [x, z] = spot(k),
-            e = 0.2
-          if (
-            steps[k] ||
-            (!b[k] &&
-              Math.max(
-                Math.abs(height(x + e, z) - height(x - e, z)),
-                Math.abs(height(x, z + e) - height(x, z - e)),
-              ) /
-                (2 * e) >
-                0.14)
-          )
-            b[k] = 1
-        }
-      G[g] = joined(b)
-    }
-  }
+  const { G, cell, spot, cellsNear } = makeFloors(town)
   function nearest(x, z, b = G.b, bad) {
     const c = cell(x, z),
       no = (k) => b[k] || (bad && bad.has(k))
@@ -1028,6 +945,16 @@ export function makeHearthbake(host, env) {
     })
   }
   const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+  // The square's stones by name: once round, ringing every one (TG-15).
+  function lap(id) {
+    const way = games.get(id).live.lap(me.x, me.z)
+    target = null
+    me.go(way[0], () => {
+      me.free = true
+      me.to = way.at(-1)
+      me.path = way.slice(1)
+    })
+  }
   function touchFirst() {
     if (!used) {
       used = true
@@ -1035,7 +962,7 @@ export function makeHearthbake(host, env) {
     }
   }
   function visit(id) {
-    const s = town.stalls[id]
+    const s = placeOf(id)
     target = id
     mark(...s.stand)
     feel('curious', 0.9)
@@ -1077,7 +1004,7 @@ export function makeHearthbake(host, env) {
     }
     busy = true
     me.path = []
-    const s = town.stalls[id],
+    const s = placeOf(id),
       d = town.doors[id]
     me.face = s.face
     await wait(180)
@@ -1112,7 +1039,7 @@ export function makeHearthbake(host, env) {
     if (busy || !room) return
     busy = true
     const id = room,
-      s = town.stalls[id],
+      s = placeOf(id),
       d = town.doors[id]
     await wipe(1, 0, { x: V.W / 2, y: V.H * 0.5 }, 420)
     closeRoom()
@@ -1154,7 +1081,7 @@ export function makeHearthbake(host, env) {
   let roomT = 0
   function openRoom(id) {
     room = id
-    env.onRoom?.(STALL_OF[id])
+    env.onRoom?.(STALL_OF[id] ?? null)
     keys.clear()
     $('view').inert = $('doors').hidden = true // the town is behind it
     $('room').hidden = false
@@ -1172,6 +1099,7 @@ export function makeHearthbake(host, env) {
   function closeRoom() {
     stall?.stop()
     stall = null
+    if (isGame(room)) games.show(room)
     $('live').replaceChildren()
     $('room').hidden = true
     $('view').inert = $('doors').hidden = false
@@ -1196,7 +1124,7 @@ export function makeHearthbake(host, env) {
     const here = () => room === id && box.isConnected
     $('busy').hidden = false
     try {
-      const s = await env.openStall(STALL_OF[id], box)
+      const s = await (isGame(id) ? env.openGame(id, box) : env.openStall(STALL_OF[id], box))
       if (!here()) {
         s.stop()
         return
@@ -1218,6 +1146,18 @@ export function makeHearthbake(host, env) {
       if (busy || room || env.isBusy()) return
       touchFirst()
       visit(id)
+    }
+    $('doors').append(b)
+  }
+  for (const { id, name, stand } of games.list) {
+    const b = page.createElement('button')
+    b.type = 'button'
+    b.textContent = name
+    b.onclick = () => {
+      if (busy || room || env.isBusy()) return
+      touchFirst()
+      if (stand) visit(id)
+      else lap(id)
     }
     $('doors').append(b)
   }
@@ -1281,8 +1221,11 @@ export function makeHearthbake(host, env) {
     const { o, d } = rayAt(sx, sy)
     let hit = null,
       ht = 1e9
-    for (const id in town.stalls) {
-      const B = town.stalls[id].box,
+    for (const { id, box: B } of [
+      ...Object.values(town.stalls),
+      ...games.list.filter((g) => g.box),
+    ]) {
+      const low = B.y ?? 0,
         c = Math.cos(B.a),
         n = Math.sin(B.a),
         X = o.x - B.x,
@@ -1291,7 +1234,7 @@ export function makeHearthbake(host, env) {
         b = 1e9
       for (const [p, q, lo, hi] of [
         [X * c - Z * n, d.x * c - d.z * n, -B.w, B.w],
-        [o.y, d.y, 0, B.h],
+        [o.y, d.y, low, low + B.h],
         [X * n + Z * c, d.x * n + d.z * c, -B.d, B.d],
       ]) {
         const t1 = (lo - p) / q,
@@ -1339,12 +1282,13 @@ export function makeHearthbake(host, env) {
         }
       }
     }
-    const p = G.w[cell(x, z)] ? spot(nearest(x, z, G.w)) : [x, z]
+    const rang = games.tapped(x, z),
+      p = G.w[cell(x, z)] ? spot(nearest(x, z, G.w)) : [x, z]
     if (Math.hypot(p[0] - me.x, p[1] - me.z) < 0.5) {
       me.path = []
       me.then = target = null
       me.face = Math.atan2(x - me.x, z - me.z)
-      feel('puzzled', 1.5)
+      feel(rang ? 'glad' : 'puzzled', 1.5)
       return
     }
     target = null
@@ -1418,8 +1362,8 @@ export function makeHearthbake(host, env) {
       !env.isBusy() &&
       (e.target === page.body || e.target === host || e.target === view)
     ) {
-      const n = Object.values(town.stalls).find(
-        (s) => Math.hypot(s.stand[0] - me.x, s.stand[1] - me.z) < 1.6,
+      const n = [...Object.values(town.stalls), ...games.list].find(
+        (s) => s.stand && Math.hypot(s.stand[0] - me.x, s.stand[1] - me.z) < 1.6,
       )
       if (n) visit(n.id)
     }
@@ -1589,6 +1533,7 @@ export function makeHearthbake(host, env) {
       d.g.rotation.y = d.yaw - d.a * 1.75
     }
     for (const f of town.moving) f(now, dt, agents)
+    games.step(now, dt, me)
     if (ringT < 9) {
       ringT += dt
       ring.material.uniforms.k.value = (ringT % 0.75) / 0.75
@@ -1600,7 +1545,7 @@ export function makeHearthbake(host, env) {
       if ((idle += dt) > 1.6) {
         idle = 0
         const id = target,
-          s = town.stalls[id]
+          s = placeOf(id)
         if (!town.doors[id]?.user)
           me.go(s.stand, () => {
             if (target === id) enter(id)
@@ -1724,7 +1669,8 @@ export function makeHearthbake(host, env) {
       x: +me.x.toFixed(2),
       z: +me.z.toFixed(2),
       dir: +me.dir.toFixed(2),
-      stall: room ? STALL_OF[room] : null,
+      stall: (room && STALL_OF[room]) || null,
+      game: room && isGame(room) ? room : null,
     }),
     busy: () => busy,
     stall: () => stall,
@@ -1736,6 +1682,7 @@ export function makeHearthbake(host, env) {
       stall?.stop()
       stall = null
       over()
+      games.dispose()
       scene.traverse((q) => {
         q.geometry?.dispose?.()
         const m = q.material

@@ -1,6 +1,14 @@
 // specs/towns-and-stalls.md TS-38 to TS-40, TS-49; specs/platform/web/README.md "Sound".
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CLIPS, JUG_STEPS, TUNES } from '../../src/sound/clips.ts'
+import {
+  CLIPS,
+  clipsOf,
+  JUG_STEPS,
+  MAKES_ROOM,
+  STEPS,
+  TOWN_CLIPS,
+  TUNES,
+} from '../../src/sound/clips.ts'
 import { createPicker, createSound } from '../../src/sound/player.ts'
 import { DEFAULTS, readSettings, writeSettings } from '../../src/sound/settings.ts'
 
@@ -56,13 +64,28 @@ describe('the sounds', () => {
   })
 
   it('clips follow one another without overlapping', () => {
-    const all = Object.values(CLIPS)
-      .flat()
-      .toSorted((a, b) => a[0] - b[0])
-    all.reduce((end, [start, length]) => {
-      expect(start).toBeGreaterThanOrEqual(end - 1e-6)
-      return start + length
-    }, 0)
+    for (const sheet of [CLIPS, TOWN_CLIPS])
+      Object.values(sheet)
+        .flat()
+        .toSorted((a, b) => a[0] - b[0])
+        .reduce((end, [start, length]) => {
+          expect(start).toBeGreaterThanOrEqual(end - 1e-6)
+          return start + length
+        }, 0)
+  })
+
+  it('TG-40, TG-41: every town sound has several versions, and a note has them at each step of the scale', () => {
+    for (const [name, clips] of Object.entries(TOWN_CLIPS)) {
+      const steps = STEPS[name as keyof typeof TOWN_CLIPS] ?? 1
+      expect(clips.length / steps, name).toBeGreaterThanOrEqual(2)
+      expect(clips.length % steps, name).toBe(0)
+    }
+    expect(STEPS.stone).toBe(10)
+    expect(clipsOf('stone')).toBe(TOWN_CLIPS.stone)
+  })
+
+  it('TG-43, HG-104: the tune makes room for the stones, about half way', () => {
+    expect(MAKES_ROOM.stone).toBeCloseTo(0.5, 1)
   })
 
   it('TS-38: no version is heard twice in a row, and all of them are heard', () => {
@@ -109,15 +132,15 @@ describe('a sound that does not load (GF-32)', () => {
     const sound = createSound(win as unknown as Window & typeof globalThis)
     sound.begin()
     await vi.advanceTimersByTimeAsync(100)
-    expect(asked).toHaveLength(2) // the effects and the chosen tune
+    expect(asked).toHaveLength(3) // the effects, the town's sounds and the chosen tune
     expect(sound.music()).toBe('failed')
     sound.play('press')
     await vi.advanceTimersByTimeAsync(6000)
-    expect(asked).toHaveLength(2)
+    expect(asked).toHaveLength(3)
     await vi.advanceTimersByTimeAsync(3000)
-    expect(asked).toHaveLength(4)
+    expect(asked).toHaveLength(6)
     sound.rest()
     await vi.advanceTimersByTimeAsync(60_000)
-    expect(asked).toHaveLength(4)
+    expect(asked).toHaveLength(6)
   })
 })

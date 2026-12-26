@@ -1,0 +1,84 @@
+// What the town games keep (specs/town-games.md TG-30, TG-31): on the device under `mg-towns`, apart from the saved game, so it is
+// the same in a saved game and in Explore, and a new game doesn't clear it. Each game's state is text that only it reads.
+
+export const TOWNS_KEY = 'mg-towns'
+export const TOWNS_BACKUP_KEY = 'mg-towns-backup'
+const VERSION = 1
+
+type Towns = Record<string, Record<string, string>>
+/** What one town game reads and writes. */
+export interface GameState {
+  read(): string | null
+  write(text: string): void
+  /** Text this build can't read is kept beside the new one. */
+  setAside(text: string): void
+}
+export interface TownStore {
+  game(town: string, id: string): GameState
+}
+
+const isObject = (x: unknown): x is Record<string, unknown> =>
+  typeof x === 'object' && x !== null && !Array.isArray(x)
+
+function readTowns(text: string): { games: Towns; aside: Towns } | null {
+  const towns = (x: unknown): Towns | null =>
+    isObject(x) &&
+    Object.values(x).every(
+      (t) => isObject(t) && Object.values(t).every((state) => typeof state === 'string'),
+    )
+      ? (x as Towns)
+      : null
+  try {
+    const o: unknown = JSON.parse(text)
+    if (!isObject(o) || o['v'] !== VERSION) return null
+    const games = towns(o['games'])
+    const aside = towns(o['aside'])
+    return games && aside && { games, aside }
+  } catch {
+    return null
+  }
+}
+
+export function createTownStore(storage: Storage | null): TownStore {
+  // Where storage is refused, the games hold until the app is closed.
+  const memory = new Map<string, string>()
+  const get = (key: string): string | null => {
+    try {
+      return storage ? storage.getItem(key) : (memory.get(key) ?? null)
+    } catch {
+      return memory.get(key) ?? null
+    }
+  }
+  const set = (key: string, text: string): void => {
+    memory.set(key, text)
+    try {
+      storage?.setItem(key, text)
+    } catch {
+      // full or refused
+    }
+  }
+  /** As it is on the device now: another tab may have written since. */
+  function load(): { games: Towns; aside: Towns } {
+    const text = get(TOWNS_KEY)
+    const all = text === null ? null : readTowns(text)
+    if (text !== null && !all && get(TOWNS_BACKUP_KEY) !== text) set(TOWNS_BACKUP_KEY, text)
+    return all ?? { games: {}, aside: {} }
+  }
+  function put(kind: 'games' | 'aside', town: string, id: string, state: string): void {
+    const all = load()
+    if (all[kind][town]?.[id] === state) return
+    const next = { ...all, [kind]: { ...all[kind], [town]: { ...all[kind][town], [id]: state } } }
+    set(TOWNS_KEY, JSON.stringify({ v: VERSION, ...next }))
+  }
+  return {
+    game: (town, id) => ({
+      read: () => load().games[town]?.[id] ?? null,
+      write: (state) => {
+        put('games', town, id, state)
+      },
+      setAside: (state) => {
+        put('aside', town, id, state)
+      },
+    }),
+  }
+}

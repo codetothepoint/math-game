@@ -11,6 +11,7 @@ import type { Effect } from '../sound/clips.ts'
 import type { Sound } from '../sound/player.ts'
 import { builtStall, isBuilt, type BuiltStall } from '../stalls/registry.ts'
 import type { StallGame, TopBar } from '../stalls/types.ts'
+import { builtGame, gamesOf, type BuiltGame } from '../town-games/registry.ts'
 import { BAR_HTML, createBar } from './bar.ts'
 import css from './game.css?inline'
 import { WHEEL } from './icons.ts'
@@ -24,6 +25,7 @@ import {
   type Session,
   type Stand,
 } from './save.ts'
+import type { TownStore } from './town-store.ts'
 import { createTrail } from './trail.ts'
 
 /** The one world and town built so far. */
@@ -36,8 +38,11 @@ const BROWN = '#3a2118'
 
 export interface GameEnv {
   readonly store: SaveStore
+  /** What the towns' own games keep, whoever is playing (TG-31). */
+  readonly towns: TownStore
   readonly sound: Sound
   readonly registry: readonly BuiltStall[]
+  readonly games: readonly BuiltGame[]
   readonly data: WorldsData
   /**
    * How the game opens: `fresh` from its icon, with the intro; `menu` where the player comes back from the harness;
@@ -66,7 +71,7 @@ ${WHEEL}
 <div id="sorry" class="over" role="alertdialog" aria-modal="true" aria-labelledby="sorry-title" hidden><div><h2 id="sorry-title">This part didn't load</h2><p>Check the connection, then try again.</p><button class="big" id="again" type="button">Try again</button><button class="big keep" id="out" type="button">Back to the menu</button></div></div>`
 
 export function mountGame(root: HTMLElement, env: GameEnv): () => void {
-  const { store, sound, registry, data } = env
+  const { store, towns, sound, registry, data } = env
   const host = document.createElement('div')
   host.className = 'game'
   root.append(host)
@@ -106,6 +111,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     }, 400)
   }
   const stallParts = registry.map((b) => () => b.load())
+  const gameParts = env.games.flatMap(({ load }) => (load ? [load] : []))
 
   let at: At = 'intro'
   let busy = false
@@ -143,8 +149,8 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   function note(): void {
     // The trip is not where the player is yet, so nothing on the way is written down.
     if (!session || trip || !town || at !== 'town') return
-    const { stall, ...stand } = town.where()
-    session.update({ where: { place: 'town', stall }, stand })
+    const { stall, x, z, dir } = town.where()
+    session.update({ where: { place: 'town', stall }, stand: { x, z, dir } })
   }
   const arrive = (where: Save['where']): void => {
     if (!trip) playing().update({ where })
@@ -217,8 +223,8 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   // ── what shows on top ──
   let stallBar: TopBar | null = null
   const bar = createBar(scope, sound, {
-    // In a stall a touch that closes the menu also does what it would have done; elsewhere it only closes it (GF-24).
-    passes: () => inStall(),
+    // Playing something, a touch that closes the menu also does what it would have done; elsewhere it only closes it (GF-24).
+    passes: () => inside(),
     up: () => {
       back()
     },
@@ -233,6 +239,8 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     town: 'Back to the map',
   }
   const inStall = (): boolean => at === 'town' && town?.where().stall != null
+  /** In a stall, or leaned into a town game (TG-20): a place of its own inside the town. */
+  const inside = (): boolean => inStall() || (at === 'town' && town?.where().game != null)
   function chrome(): void {
     const still = busy || at === 'intro' || !$('sorry').hidden
     const covered = still || (inStall() && !!stallBar?.hidden)
@@ -240,7 +248,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     if (at === 'menu' && !busy) showResume()
     bar.place(inStall() ? stallBar : null)
     bar.show({
-      up: covered ? null : inStall() ? 'Back to town' : (UP[at] ?? null),
+      up: covered ? null : inside() ? 'Back to town' : (UP[at] ?? null),
       menu: !covered,
       about: at === 'menu',
     })
@@ -447,6 +455,12 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
           return (world && findStall(world, id)?.stall.name) ?? id
         },
         openStall,
+        games: {
+          list: gamesOf(env.games, data, WORLD, TOWN),
+          state: (id) => towns.game(TOWN, id).read(),
+          play,
+        },
+        openGame,
         onRoom: () => {
           // The town is still in the middle of its own door just now.
           scope.setTimeout(() => {
@@ -479,6 +493,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     if (!town) throw new Error('the town is gone')
     at = 'town'
     note()
+    soon(...gameParts)
     return town
   }
   const doorbell = (): void => {
@@ -509,6 +524,16 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
           }, 0)
       },
     })
+  }
+
+  async function openGame(id: string, box: HTMLElement): Promise<StallGame> {
+    const load = builtGame(env.games, WORLD, TOWN, id)?.load
+    if (!load) throw new Error(`${id} is not built`)
+    const part = await load()
+    if (signal.aborted) throw new Error('the game has closed')
+    failures = 0
+    play('lift')
+    return part.open(box, { calm, ...towns.game(TOWN, id), play })
   }
 
   // ── going in ──
@@ -630,7 +655,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     if (at === 'town' && town) {
       if (town.busy()) {
         // AST-3R is in the doorway: as soon as it is through. A second tap on the way out of the stall is not another step.
-        waiting = !inStall()
+        waiting = !inside()
         return
       }
       const game = town.stall()
@@ -638,6 +663,12 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
       if (town.where().stall !== null) {
         game?.rest()
         doorbell()
+        town.leaveStall()
+        return
+      }
+      if (inside()) {
+        game?.rest()
+        play('back')
         town.leaveStall()
         return
       }
@@ -686,8 +717,8 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
         !!giveUp ||
         bar.open ||
         !!card ||
-        (inStall() && !!town?.stall()?.covered())
-      return DEPTH[at] + (inStall() ? 1 : 0) + (open && at !== 'intro' ? 1 : 0)
+        (inside() && !!town?.stall()?.covered())
+      return DEPTH[at] + (inside() ? 1 : 0) + (open && at !== 'intro' ? 1 : 0)
     },
     ahead: () => heading,
     back,

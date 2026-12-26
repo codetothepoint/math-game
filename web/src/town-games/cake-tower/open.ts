@@ -1,0 +1,310 @@
+// Cake tower up close (specs/games/w04-hearthbake.md HG-1201 to HG-1205).
+import type { StallGame } from '../../stalls/types.ts'
+import { box as rect, line, oval, path, pigeon } from '../draw.ts'
+import { ease, lerp, makeStage, near, type Point, type Step } from '../stage.ts'
+import type { GameHost } from '../types.ts'
+import { type Cake, finished, fits, move, NEW, next, read, STANDS, top, write } from './cake.ts'
+
+const [W, H] = [900, 620]
+const X = [152, 450, 748] as const
+const PLATE = 440
+const HIGH = 56
+const WIDE = [104, 142, 180, 216, 250] as const
+const NAMES = ['smallest', 'second smallest', 'middle', 'second biggest', 'biggest'] as const
+const STAND = ['Left', 'Middle', 'Right'] as const
+const SPONGE = ['#f6a6b8', '#f4c56a', '#8a5a3c', '#9fd6c4', '#c9a4e8'] as const
+const ICING = ['#fff6ee', '#ff9db4', '#fff3e2', '#fff8d8', '#fdf0ff'] as const
+
+function layer(i: number): string {
+  const w = WIDE[i] ?? 100
+  const r = w / 2
+  const ry = 8 + w * 0.045
+  const drips = Math.max(4, Math.round(w / 32))
+  const step = w / drips
+  let icing = `M${String(-r)} 0A${String(r)} ${String(ry)} 0 0 1 ${String(r)} 0`
+  for (let k = 0; k < drips; k++)
+    icing += `q${String(-step / 2)} ${String(k % 2 ? 30 : 17)} ${String(-step)} 0`
+  return (
+    path(
+      `M${String(-r)} 0V${String(HIGH)}A${String(r)} ${String(ry)} 0 0 0 ${String(r)} ${String(HIGH)}V0Z`,
+      { fill: SPONGE[i] ?? '#fff' },
+    ) + path(`${icing}Z`, { fill: ICING[i] ?? '#fff' })
+  )
+}
+const cherry =
+  path('M0 -14q4 -22 22 -26', { w: 4 }) +
+  oval(0, 0, 17, 17, { fill: '#dd3b4b' }) +
+  oval(-6, -6, 4, 3, { fill: '#ff9aa4', w: 0 })
+const stand = (x: number): string =>
+  oval(x, PLATE + 96, 66, 14, { fill: '#e9d9c0' }) +
+  path(
+    line([
+      [x - 15, PLATE + 8],
+      [x + 15, PLATE + 8],
+      [x + 22, PLATE + 92],
+      [x - 22, PLATE + 92],
+    ]),
+    { fill: '#fff6dd' },
+  ) +
+  oval(x, PLATE + 9, 136, 21, { fill: '#e9d9c0' }) +
+  oval(x, PLATE, 136, 21, { fill: '#fffaf0' })
+
+export function open(box: HTMLElement, host: GameHost): StallGame {
+  const kept = host.read()
+  const was = kept === null ? null : read(kept)
+  if (kept !== null && !was) host.setAside(kept)
+  let cake: Cake = was ?? NEW
+  /** What is drawn: the cake just finished, until its cherry is gone. */
+  let shown = cake
+  let hand: { from: number; at: Point | null; tapped: boolean } | null = null
+  let played = was !== null
+  const save = (): void => {
+    host.write(write(cake))
+  }
+
+  const stage = makeStage(box, host, {
+    name: 'Cake tower',
+    wide: [W, H],
+    tall: [W, H],
+    layout(v) {
+      const w = v.right - v.left + 20
+      room.innerHTML =
+        rect(v.left - 10, v.top - 10, w, 560 - v.top, 0, { fill: '#fbe3d3', w: 0 }) +
+        Array.from({ length: Math.ceil(w / 90) }, (_, i) =>
+          rect(v.left + i * 90, v.top - 10, 40, 560 - v.top, 0, { fill: '#f9dac8', w: 0 }),
+        ).join('') +
+        rect(v.left - 10, 548, w, Math.max(80, v.bottom - 540), 0, { fill: '#c98e4e' }) +
+        rect(v.left - 10, 548, w, 20, 0, { fill: '#dfa968', w: 0 })
+    },
+  })
+  const room = stage.group()
+  stage.group(undefined, X.map(stand).join(''))
+  const pieces = WIDE.map((_, i) => ({
+    node: stage.group(undefined, layer(i)),
+    x: 0,
+    y: 0,
+    shake: 0,
+    placed: false,
+  }))
+  const top3 = stage.group(undefined, cherry)
+  const bird = stage.group()
+  for (const g of [top3, bird]) g.setAttribute('visibility', 'hidden')
+  const put = (g: Element, x: number, y: number, more = ''): void => {
+    g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) ${more}`)
+  }
+  // The smallest is drawn last, over what it stands on.
+  for (const p of pieces.toReversed()) top3.before(p.node)
+
+  /** Where a layer rests in the cake that is drawn. */
+  function rest(i: number): Point {
+    const on = shown.on[i] ?? 0
+    const under = shown.on.slice(i + 1).filter((s) => s === on).length
+    return { x: X[on] ?? 0, y: PLATE - (under + 1) * HIGH }
+  }
+  let clock = 0
+  stage.frame((dt, t) => {
+    let busy = false
+    clock = t
+    pieces.forEach((p, i) => {
+      const there = i < shown.on.length
+      p.node.setAttribute('visibility', there ? 'visible' : 'hidden')
+      if (!there) {
+        p.placed = false
+        return
+      }
+      let to = rest(i)
+      const mine = hand && top(cake, hand.from) === i
+      if (hand && mine) {
+        const { at } = hand
+        to = at
+          ? { x: at.x, y: Math.min(at.y - HIGH / 2, PLATE - HIGH) }
+          : { x: to.x, y: Math.min(to.y, PLATE - HIGH * shown.on.length) - 34 }
+      } else if (!played && !host.calm && i === 0) {
+        // TG-25: until the first move, the top layer hops now and then.
+        to = {
+          x: to.x,
+          y: to.y - 20 * Math.max(0, Math.sin(t * 5)) * (Math.sin(t * 1.25) > 0.6 ? 1 : 0),
+        }
+        busy = true
+      }
+      const speed = mine && hand?.at ? 40 : 15
+      const jump = host.calm || !p.placed
+      p.x = jump ? to.x : near(p.x, to.x, dt, speed)
+      p.y = jump ? to.y : near(p.y, to.y, dt, speed)
+      p.placed = true
+      p.shake = Math.max(0, p.shake - dt * 2.2)
+      if (p.x !== to.x || p.y !== to.y || p.shake > 0) busy = true
+      const lean = host.calm ? 0 : Math.sin(p.shake * 26) * p.shake * 9
+      put(p.node, p.x + lean, p.y, `rotate(${(lean / 3).toFixed(2)})`)
+    })
+    return busy
+  })
+
+  const column = (p: Point): number => Math.max(0, Math.min(STANDS - 1, Math.floor(p.x / (W / 3))))
+  function lift(from: number, tapped: boolean): boolean {
+    if (top(cake, from) === null) return false
+    hand = { from, at: null, tapped }
+    host.play('lift')
+    return true
+  }
+  function drop(to: number): void {
+    if (!hand) return
+    const { from } = hand
+    const i = top(cake, from) ?? 0
+    hand = null
+    if (to === from) {
+      host.play('cake')
+      tell()
+      return
+    }
+    if (!fits(cake, from, to)) {
+      const p = pieces[i]
+      if (p) p.shake = 1
+      host.play('wobble')
+      tell(`Too big to go on that one. It goes back.`)
+      return
+    }
+    played = true
+    cake = move(cake, from, to)
+    shown = cake
+    host.play('cake')
+    if (finished(cake)) celebrate()
+    else tell()
+    save()
+  }
+  /** HG-1201: the cherry lands, a pigeon steals it, and a bigger layer slides in underneath. */
+  function celebrate(): void {
+    const old = cake
+    cake = next(cake)
+    const x = X[old.from === cake.from ? 0 : cake.from] ?? 0
+    const y = PLATE - HIGH * old.on.length - 14
+    const grows = cake.on.length > old.on.length
+    const show = (g: Element, yes: boolean): void => {
+      g.setAttribute('visibility', yes ? 'visible' : 'hidden')
+    }
+    let mood = ''
+    const fly = (px: number, py: number, now: 'ok' | 'glad'): void => {
+      if (mood !== now) bird.innerHTML = pigeon(now)
+      mood = now
+      const flap = host.calm ? 0 : Math.sin(clock * 30) * 7
+      put(bird, px, py + flap, 'scale(.62)')
+    }
+    const v = stage.view()
+    const steps: Step[] = [
+      {
+        at: 0.25,
+        for: 0.45,
+        show(t) {
+          show(top3, true)
+          put(top3, x, lerp(y - 340, y, t * t))
+        },
+      },
+      {
+        at: 0.7,
+        sound: () => {
+          host.play('cherry')
+        },
+      },
+      {
+        at: 1.25,
+        for: 0.7,
+        show(t) {
+          show(bird, true)
+          fly(lerp(v.left - 90, x - 62, ease(t)), lerp(y - 190, y + 30, ease(t)), 'ok')
+        },
+        sound: () => {
+          host.play('flap')
+        },
+      },
+      {
+        at: 2.0,
+        sound: () => {
+          host.play('coo')
+        },
+      },
+      {
+        at: 2.05,
+        for: 0.95,
+        show(t) {
+          const [bx, by] = [lerp(x - 62, v.right + 120, t * t), lerp(y + 30, y - 260, t * t)]
+          fly(bx, by, 'glad')
+          put(top3, bx + 66, by - 28)
+          if (t === 1) for (const g of [bird, top3]) show(g, false)
+        },
+        sound: () => {
+          host.play('flap')
+        },
+      },
+      {
+        at: 2.6,
+        show() {
+          shown = cake
+          const grown = pieces[cake.on.length - 1]
+          // It comes in from the side, and the rest of the cake is lifted onto it.
+          if (grows && grown)
+            Object.assign(grown, { placed: true, x: v.left - 160, y: PLATE - HIGH })
+          stage.wake()
+        },
+        sound: () => {
+          host.play('cake')
+        },
+      },
+      { at: 3.2 },
+    ]
+    stage.react(steps, () => {
+      shown = cake
+      tell()
+    })
+    stage.say('The cake is on its new stand. A cherry lands on top, and a pigeon steals it.')
+  }
+
+  const keys = X.map((x, i) => {
+    const key = stage.key('', () => {
+      if (hand) drop(i)
+      else if (lift(i, true)) tell()
+      else host.play('hover')
+    })
+    key.at(x - 140, 60, 280, 500)
+    return key
+  })
+  function tell(first?: string): void {
+    const held = hand ? top(cake, hand.from) : null
+    keys.forEach((key, i) => {
+      const on = cake.on.flatMap((s, l) => (s === i && l !== held ? [NAMES[l] ?? ''] : []))
+      key.name(
+        `${STAND[i] ?? ''} stand: ${on.length ? `${on.join(', ')}, from the top down` : 'empty'}`,
+      )
+    })
+    stage.say(first ?? (held === null ? '' : `Holding the ${NAMES[held] ?? ''} layer.`))
+  }
+
+  stage.finger({
+    down(p) {
+      if (!hand) lift(column(p), false)
+    },
+    move(p) {
+      if (hand) hand.at = p
+    },
+    up(p, far) {
+      if (!hand) return
+      if (far || hand.tapped) {
+        const over = p.y < H + 40 ? column(p) : hand.from
+        drop(over)
+      } else {
+        // A tap picks the layer up; the next one puts it down.
+        hand.tapped = true
+        tell()
+      }
+    },
+    cancel() {
+      if (hand) drop(hand.from)
+    },
+  })
+  tell()
+  return stage.game({
+    rest() {
+      stage.hurry()
+      if (hand) drop(hand.from)
+    },
+  })
+}

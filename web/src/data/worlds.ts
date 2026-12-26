@@ -21,12 +21,22 @@ export interface Stall {
   readonly open_on_arrival: boolean
 }
 
+/** A small game out in the town (specs/town-games.md). Its name is what the player reads. */
+export interface TownGame {
+  readonly id: string
+  readonly name: string
+  readonly kind: 'touch' | 'toy' | 'puzzle'
+  /** The stall whose math it echoes, or none (TG-05). */
+  readonly echoes: string | null
+}
+
 export interface Town {
   readonly id: string
   readonly name: string
   readonly subject: string
   readonly blurb: string
   readonly stalls: readonly Stall[]
+  readonly games: readonly TownGame[]
 }
 
 export interface Road {

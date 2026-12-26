@@ -8,6 +8,7 @@ import { screenFor } from '../../src/screens/screens.ts'
 import type { Context } from '../../src/screens/types.ts'
 import { createShell, type Play } from '../../src/shell.ts'
 import { BUILT_STALLS, type BuiltStall } from '../../src/stalls/registry.ts'
+import { BUILT_GAMES } from '../../src/town-games/registry.ts'
 import { town, world } from '../names.ts'
 
 const runtime = { installed: false, offline: 'not-yet' } as const
@@ -15,6 +16,7 @@ const runtime = { installed: false, offline: 'not-yet' } as const
 const ctx = (registry: readonly BuiltStall[] = BUILT_STALLS): Context => ({
   data: WORLDS,
   registry,
+  games: BUILT_GAMES,
   runtime,
   stateOf: () => ({ read: () => null, write: () => undefined, setAside: () => undefined }),
 })
@@ -98,6 +100,15 @@ describe('screens', () => {
       'BakeryWhy equivalent fractions workOpen on arrival · Not built yet',
     )
     expect(links(page)).toContain('#/worlds/4/towns/fairgrounds')
+  })
+
+  it('H-04: a town lists its games, each with its kind, its stall and whether it is built', () => {
+    const list = show('#/worlds/4/towns/hearthbake').querySelector('[data-testid="games"]')
+    const items = [...(list?.children ?? [])].map((li) => li.textContent)
+    expect(items).toHaveLength(16)
+    expect(items).toContain('Pigeon pizza · toy · echoes Pizza Counter · Built')
+    expect(items).toContain('Penny frog · toy · echoes Coin Counter · Not built yet')
+    expect(show('#/worlds/4/towns/fairgrounds').querySelector('[data-testid="games"]')).toBeNull()
   })
 
   it('H-05, H-11: a stall shows job, decision, links and its path', () => {

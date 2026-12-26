@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""Makes the town games' sounds (specs/town-games.md §5) out of nothing but arithmetic, so they are ours.
+
+Usage: python3 scripts/town-sounds.py     (needs numpy and ffmpeg)
+Writes src/sound/town.mp3 and src/sound/town-clips.ts, which says where each version of each sound starts.
+Every random choice has a fixed seed: the same script makes the same sounds.
+"""
+import subprocess
+from pathlib import Path
+
+import numpy as np
+
+SR = 32000
+OUT = Path(__file__).resolve().parents[1] / "src" / "sound"
+rng = np.random.default_rng(1729)
+# The one scale the town plays in (TG-42): C D E G A, two octaves from middle C.
+SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.26, 783.99, 880.00]
+
+
+def t(secs):
+    return np.arange(int(SR * secs)) / SR
+
+
+def vary(amount):
+    return 1 + rng.uniform(-amount, amount)
+
+
+def partials(freq, secs, parts, attack=0.002):
+    """A struck thing: each partial (ratio, loudness, seconds to fade to a third)."""
+    x = t(secs)
+    out = sum(a * np.sin(2 * np.pi * freq * r * x + rng.uniform(0, 1)) * np.exp(-x / d) for r, a, d in parts)
+    return out * np.minimum(1, x / attack)
+
+
+def noise(secs, low, high):
+    """Noise between two pitches."""
+    n = int(SR * secs)
+    f = np.fft.rfft(rng.normal(size=n))
+    hz = np.fft.rfftfreq(n, 1 / SR)
+    f *= 1 / (1 + (hz / high) ** 6) * (1 - 1 / (1 + (hz / low) ** 4))
+    x = np.fft.irfft(f, n)
+    return x / np.abs(x).max()
+
+
+def fade(x, secs):
+    k = np.arange(len(x)) / SR
+    return x * np.exp(-k / secs)
+
+
+def mix(*parts):
+    """(start in seconds, sound) pairs, laid over each other."""
+    n = max(int(s * SR) + len(x) for s, x in parts)
+    out = np.zeros(n)
+    for s, x in parts:
+        i = int(s * SR)
+        out[i : i + len(x)] += x
+    return out
+
+
+def slide(f0, f1, secs, wobble=0.0, rate=0.0):
+    x = t(secs)
+    f = f0 * (f1 / f0) ** (x / secs) * (1 + wobble * np.sin(2 * np.pi * rate * x))
+    return np.sin(2 * np.pi * np.cumsum(f) / SR)
+
+
+def stone(step):
+    """A ringing stone: a clear note, a stony knock, and a pitch that never changes between versions (TG-41)."""
+    f = SCALE[step]
+    k = vary(0.12)
+    ring = partials(f, 1.5, [(1, 1, 0.42 * k), (2.76, 0.28 * vary(0.3), 0.12), (5.4, 0.12 * vary(0.4), 0.05), (2.0, 0.1, 0.2)])
+    return mix((0, ring), (0, 0.25 * fade(noise(0.05, 700, 3500), 0.008)))
+
+
+def cake():
+    return mix(
+        (0, fade(slide(150 * vary(0.12), 80, 0.22), 0.05)),
+        (0, 0.35 * fade(noise(0.18, 150, 900 * vary(0.2)), 0.03)),
+    )
+
+
+def wobble():
+    f = 300 * vary(0.1)
+    return mix(*[(0.09 * i, 0.9**i * fade(slide(f, f * 0.72, 0.12), 0.05)) for i in range(4)])
+
+
+def cherry():
+    return mix((0, fade(slide(420 * vary(0.08), 1000, 0.07), 0.05)), (0.05, partials(1318.5, 0.5, [(1, 0.5, 0.12), (2, 0.1, 0.05)])))
+
+
+def flap():
+    gap = 0.085 * vary(0.12)
+    return mix(*[(gap * i, (0.9 - 0.12 * i) * fade(noise(0.09, 180, 1300 * vary(0.15)), 0.03)) for i in range(5)])
+
+
+def coo():
+    f = 440 * vary(0.06)
+    x1, x2 = slide(f, f * 1.12, 0.16, 0.02, 26), slide(f * 1.15, f * 0.92, 0.42, 0.025, 24)
+    env = lambda x: x * np.sin(np.pi * np.arange(len(x)) / len(x)) ** 0.6
+    return mix((0, 0.7 * env(x1)), (0.2, env(x2)))
+
+
+def slice_():
+    crunch = noise(0.2, 900, 4200 * vary(0.15)) * (0.4 + 0.6 * (rng.random(int(SR * 0.2)) > 0.6))
+    return mix((0, 0.8 * fade(crunch, 0.06)), (0.09, 0.6 * fade(slide(190 * vary(0.1), 110, 0.12), 0.03)))
+
+
+def bell():
+    """A hand bell shaken: the notes G5 and E5, over and over."""
+    hit = lambda f: partials(f, 1.2, [(1, 1, 0.5), (2.0, 0.45, 0.3), (3.01, 0.3, 0.16), (4.2, 0.16, 0.07)])
+    gap = 0.13 * vary(0.06)
+    return mix(*[(gap * i, 0.85**i * hit(SCALE[8 if i % 2 == 0 else 7])) for i in range(5)])
+
+
+def peck():
+    return mix(
+        (0, fade(noise(0.05, 500, 2600 * vary(0.2)), 0.012)),
+        (0.07 * vary(0.2), 0.8 * fade(slide(520 * vary(0.15), 300, 0.07), 0.02)),
+    )
+
+
+def tune(steps, gap, part):
+    return mix(*[(gap * i, part(SCALE[s])) for i, s in enumerate(steps)])
+
+
+def chime(f):
+    return partials(f, 0.9, [(1, 0.8, 0.28), (3, 0.16, 0.09), (4.1, 0.08, 0.05)])
+
+
+def dance(k):
+    return tune([[5, 7, 8, 7, 9], [5, 6, 7, 8, 9], [7, 5, 7, 8, 9]][k], 0.12, chime)
+
+
+def tick():
+    return mix((0, fade(noise(0.04, 1200, 4500 * vary(0.15)), 0.004)), (0, 0.5 * partials(900 * vary(0.12), 0.05, [(1, 1, 0.01)])))
+
+
+def cog():
+    return mix(
+        (0, 0.8 * partials(330 * vary(0.1), 0.3, [(1, 1, 0.05), (2.7, 0.5, 0.03), (5.1, 0.25, 0.015)])),
+        (0.08, 0.6 * partials(470 * vary(0.1), 0.2, [(1, 1, 0.035), (2.7, 0.4, 0.02)])),
+    )
+
+
+def star(k):
+    return tune([[5, 7, 8], [6, 8, 9], [5, 8, 9]][k], 0.09, chime)
+
+
+def shine(k):
+    """The whole slate rings, as a glass does."""
+    f = [SCALE[5], SCALE[7], SCALE[8]][k]
+    x = partials(f, 2.0, [(1, 0.7, 0.7), (1.5, 0.35, 0.6), (2, 0.5, 0.5), (3, 0.2, 0.35), (4, 0.1, 0.2)], 0.02)
+    return x * (1 + 0.15 * np.sin(2 * np.pi * 5 * t(2.0)))
+
+
+def sponge():
+    n = int(SR * 0.5)
+    sweep = np.abs(np.sin(np.pi * 2 * np.arange(n) / n)) ** 0.7
+    return noise(0.5, 300, 1700 * vary(0.2)) * sweep
+
+
+# (name, how many versions, loudness, maker). What is heard more often never has fewer versions (TS-38).
+SOUNDS = [
+    ("stone", 30, 0.5, lambda i: stone(i // 3)),
+    ("tick", 10, 0.2, lambda i: tick()),
+    ("cake", 8, 0.55, lambda i: cake()),
+    ("peck", 8, 0.35, lambda i: peck()),
+    ("slice", 6, 0.45, lambda i: slice_()),
+    ("cog", 6, 0.4, lambda i: cog()),
+    ("wobble", 4, 0.35, lambda i: wobble()),
+    ("flap", 4, 0.35, lambda i: flap()),
+    ("sponge", 3, 0.3, lambda i: sponge()),
+    ("cherry", 3, 0.4, lambda i: cherry()),
+    ("coo", 3, 0.35, lambda i: coo()),
+    ("bell", 3, 0.4, lambda i: bell()),
+    ("star", 3, 0.4, star),
+    ("shine", 3, 0.35, shine),
+    ("dance", 3, 0.4, dance),
+]
+
+
+def main():
+    # A blip near the start, as in effects.mp3: browsers disagree about the silence an mp3 begins with.
+    head = np.zeros(int(SR * 0.29))
+    head[int(SR * 0.1) : int(SR * 0.1) + 40] = 0.7
+    out, at, clips = [head], len(head), {}
+    for name, n, loud, make in SOUNDS:
+        clips[name] = []
+        for i in range(n):
+            x = make(i)
+            x = x / np.abs(x).max() * loud * 0.75
+            k = min(len(x), int(SR * 0.03))
+            x[-k:] *= np.linspace(1, 0, k)
+            clips[name].append((round(at / SR, 4), round(len(x) / SR, 4)))
+            pad = np.zeros(int(SR * 0.09))
+            out += [x, pad]
+            at += len(x) + len(pad)
+    pcm = np.clip(np.concatenate(out), -1, 1).astype("<f4").tobytes()
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-",
+         "-c:a", "libmp3lame", "-b:a", "64k", "-bitexact", str(OUT / "town.mp3")],
+        input=pcm, check=True,
+    )
+    body = "\n".join(
+        f"  {name}: [\n" + "".join(f"    [{a}, {b}],\n" for a, b in v) + "  ]," for name, v in clips.items()
+    )
+    (OUT / "town-clips.ts").write_text(
+        "// Written by scripts/town-sounds.py: where each version of each of the town games' sounds starts in town.mp3, and\n"
+        "// how long it is, in seconds. Edit the script, not this file.\n"
+        f"export const TOWN_CLIPS = {{\n{body}\n}} as const satisfies Readonly<Record<string, readonly (readonly [start: number, length: number])[]>>\n"
+    )
+    print(f"{sum(len(v) for v in clips.values())} sounds, {at / SR:.1f} s")
+
+
+if __name__ == "__main__":
+    main()

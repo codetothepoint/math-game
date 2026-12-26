@@ -1,0 +1,58 @@
+// The town game registry (specs/town-games.md TG-61): every built town game, keyed by town and id. Adding one here, with its
+// place in the town, is what makes it appear there. Tiny touches happen in the town itself, so they have no part to load.
+import { findTown, type TownGame, type WorldsData } from '../data/worlds.ts'
+import type { TownGameModule } from './types.ts'
+
+export interface BuiltGame {
+  readonly world: number
+  readonly town: string
+  readonly game: string
+  /** A toy's or a puzzle's own part of the app, fetched when first needed (GF-26, TG-20). */
+  readonly load?: () => Promise<TownGameModule>
+}
+
+const here = { world: 4, town: 'hearthbake' } as const
+export const BUILT_GAMES: readonly BuiltGame[] = [
+  { ...here, game: 'ringing-stones' },
+  { ...here, game: 'pigeon-pizza', load: () => import('./pigeon-pizza/open.ts') },
+  { ...here, game: 'drawing-machine', load: () => import('./drawing-machine/open.ts') },
+  { ...here, game: 'cake-tower', load: () => import('./cake-tower/open.ts') },
+]
+
+export function builtGame(
+  registry: readonly BuiltGame[],
+  world: number,
+  town: string,
+  game: string,
+): BuiltGame | undefined {
+  return registry.find((b) => b.world === world && b.town === town && b.game === game)
+}
+
+/** A town's built games, in the map's order. */
+export function gamesOf(
+  registry: readonly BuiltGame[],
+  data: WorldsData,
+  world: number,
+  town: string,
+): readonly TownGame[] {
+  const w = data.worlds.find((one) => one.world === world)
+  const games = (w && findTown(w, town)?.games) ?? []
+  return games.filter((g) => builtGame(registry, world, town, g.id))
+}
+
+/** As H-21 for stalls: every entry names a game on its town's list, once, and has a part to load if the view leans in. */
+export function gameProblems(registry: readonly BuiltGame[], data: WorldsData): string[] {
+  const problems: string[] = []
+  const seen = new Set<string>()
+  for (const b of registry) {
+    const key = `${String(b.world)}/${b.town}/${b.game}`
+    if (seen.has(key)) problems.push(`${key}: listed twice`)
+    seen.add(key)
+    const world = data.worlds.find((w) => w.world === b.world)
+    const game = world && findTown(world, b.town)?.games.find((g) => g.id === b.game)
+    if (!game) problems.push(`${key}: no such game in any town`)
+    else if ((game.kind === 'touch') === !!b.load)
+      problems.push(`${key}: a ${game.kind} ${b.load ? 'has no' : 'needs a'} part of its own`)
+  }
+  return problems
+}

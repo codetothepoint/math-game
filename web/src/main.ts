@@ -7,6 +7,7 @@ import { WORLDS } from './data/worlds.ts'
 import { mountGame } from './game/game.ts'
 import { createSaveStore, harnessSession } from './game/save.ts'
 import { mountStall } from './game/stall-frame.ts'
+import { createTownStore } from './game/town-store.ts'
 import { wasPlaying } from './game/trail.ts'
 import { createNav } from './nav.ts'
 import { runtimeState } from './platform/runtime.ts'
@@ -16,6 +17,7 @@ import { screenFor } from './screens/screens.ts'
 import { createShell } from './shell.ts'
 import { createSound } from './sound/player.ts'
 import { BUILT_STALLS, registryProblems } from './stalls/registry.ts'
+import { BUILT_GAMES, gameProblems } from './town-games/registry.ts'
 
 function deviceStorage(): Storage | null {
   try {
@@ -28,10 +30,13 @@ function deviceStorage(): Storage | null {
 function start(): void {
   const problems = registryProblems(BUILT_STALLS, WORLDS) // H-21
   if (problems.length > 0) throw new Error(`Stall registry: ${problems.join('; ')}`)
+  const gamesWrong = gameProblems(BUILT_GAMES, WORLDS) // TG-61
+  if (gamesWrong.length > 0) throw new Error(`Town game registry: ${gamesWrong.join('; ')}`)
 
   const root = document.getElementById('app')
   if (!root) throw new Error('#app is missing from index.html')
   const store = createSaveStore(deviceStorage()) // GF-13: before anything else can make a save
+  const towns = createTownStore(deviceStorage())
   const sound = createSound()
   const nav = createNav(window)
   const shell = createShell(
@@ -52,8 +57,10 @@ function start(): void {
       shown = ''
       stopGame = mountGame(shell.clear(), {
         store,
+        towns,
         sound,
         registry: BUILT_STALLS,
+        games: BUILT_GAMES,
         data: WORLDS,
         opening: opened ? 'menu' : wasPlaying(window) ? 'playing' : 'fresh',
       })
@@ -71,6 +78,7 @@ function start(): void {
     const screen = screenFor(route, {
       data: WORLDS,
       registry: BUILT_STALLS,
+      games: BUILT_GAMES,
       runtime: runtimeState(),
       stateOf: (stall) => ({
         read: () => store.load()?.stalls[stall] ?? null,
