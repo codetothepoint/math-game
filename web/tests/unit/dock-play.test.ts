@@ -390,32 +390,31 @@ describe('Loading Dock, played', () => {
     expect(s.names()).toContain('Next load')
   })
 
-  it('opens and lifts in the smallest windows, whatever the boat brought', () => {
-    for (const [W, H] of [
-      [320, 568],
-      [360, 560],
-      [375, 553],
-      [412, 450],
-      [568, 320],
-    ] as const)
-      for (const load of [
-        { crates: 999, trucks: 9 },
-        { crates: 991, trucks: 8 },
-        { crates: 999, trucks: 2 },
-      ]) {
-        Object.assign(size, { W, H })
-        const round = roundFor(3, load)
-        const at3 = { ...startAtLevel(freshState(), 3, DAY), met: LEVELS }
-        const job = { round, first: false, counts: 'all' as const }
-        const s = setup(null, serializeState(withUnfinished(at3, job, newBoard(round))))
-        lift(s, 100, 3400)
-        lift(s, 900, 3400)
-        expect(live(s, 'Submit')).toBe(true)
-        s.click('Submit')
-        vi.advanceTimersByTime(3000)
-        expect(s.names()).toContain('Load it again')
-        s.game.stop()
-      }
+  it.each([
+    [320, 568],
+    [360, 560],
+    [375, 553],
+    [412, 450],
+    [568, 320],
+  ])('opens and lifts in a small window, %i x %i, whatever the boat brought', (W, H) => {
+    for (const load of [
+      { crates: 999, trucks: 9 },
+      { crates: 991, trucks: 8 },
+      { crates: 999, trucks: 2 },
+    ]) {
+      Object.assign(size, { W, H })
+      const round = roundFor(3, load)
+      const at3 = { ...startAtLevel(freshState(), 3, DAY), met: LEVELS }
+      const job = { round, first: false, counts: 'all' as const }
+      const s = setup(null, serializeState(withUnfinished(at3, job, newBoard(round))))
+      lift(s, 100, 3400)
+      lift(s, 900, 3400)
+      expect(live(s, 'Submit')).toBe(true)
+      s.click('Submit')
+      vi.advanceTimersByTime(3000)
+      expect(s.names()).toContain('Load it again')
+      s.game.stop()
+    }
   })
 
   it('plays in every shape of window, and in a new one in the middle of a lift', () => {
