@@ -81,7 +81,8 @@ export const near = (a: number, b: number, dt: number, speed: number): number =>
   Math.abs(b - a) < 1e-3 ? b : lerp(b, a, Math.exp(-dt * speed))
 
 const HTML = `<svg id="art" aria-hidden="true"></svg><div id="keys"></div><p id="say" aria-live="polite"></p><i id="safe"></i>`
-const FINGER = 48
+/** The least a key is, in dp: 48, and a hair more, because a browser lays it out in fractions of a pixel and can lose one. */
+const FINGER = 48.4
 const BAR = 58
 const FAR = 9
 /** Beside the drawing, and over it. */
