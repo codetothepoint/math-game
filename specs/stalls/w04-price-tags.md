@@ -9,7 +9,7 @@ Jamshid sells a little of everything, and nothing has a price on it yet. Beside 
 
 ## 2. One round
 - PT-01: Two or three things stand on the shelf, each with a blank tag. The dollar sign and the point are printed on it. The player stamps the digits.
-- PT-02: The stamps stand in a row, 0 to 9. Drag one onto a place, or tap it to stamp the place that is framed; then the frame moves on to the next empty one. Tapping a place frames it, and tapping it again rubs its digit out. Stamping over a digit replaces it. A digit can also be dragged to another place, or off the tag.
+- PT-02: The stamps stand in a row, 0 to 9. Drag one onto a place, or tap it to stamp the place that is framed; then the frame moves on to the next empty one. Tapping a place frames it, and tapping it again rubs its digit out. Stamping over a digit replaces it. A digit can also be dragged to another place, or off the tag. In the shortest wide window two places of a tag stand closer than a finger is wide; the one nearest the finger is taken.
 - PT-03: Submit is live when every tag has all its places, except that the second place after the point may be left blank: `$0.3` and `$0.30` are the same price.
 
 ## 3. What happens
