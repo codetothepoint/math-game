@@ -25,6 +25,10 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...here, game: 'bottle-band', load: () => import('./bottle-band/open.ts') },
   { ...here, game: 'pea-drop', load: () => import('./pea-drop/open.ts') },
   { ...here, game: 'cake-tower', load: () => import('./cake-tower/open.ts') },
+  { ...here, game: 'quilt-animals', load: () => import('./quilt-animals/open.ts') },
+  { ...here, game: 'thirsty-pots', load: () => import('./thirsty-pots/open.ts') },
+  { ...here, game: 'silly-seesaw', load: () => import('./silly-seesaw/open.ts') },
+  { ...here, game: 'sliding-picture', load: () => import('./sliding-picture/open.ts') },
 ]
 
 export function builtGame(

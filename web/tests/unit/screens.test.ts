@@ -107,7 +107,7 @@ describe('screens', () => {
     const items = [...(list?.children ?? [])].map((li) => li.textContent)
     expect(items).toHaveLength(16)
     expect(items).toContain('Pigeon pizza · toy · echoes Pizza Counter · Built')
-    expect(items).toContain('Quilt animals · puzzle · echoes Fabric Shop · Not built yet')
+    expect(items).toContain('Quilt animals · puzzle · echoes Fabric Shop · Built')
     expect(show('#/worlds/4/towns/fairgrounds').querySelector('[data-testid="games"]')).toBeNull()
   })
 

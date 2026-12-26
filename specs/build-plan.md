@@ -153,7 +153,7 @@ The owner, Dec 25: "please proceed with building all of them", of the sixteen sm
 - [x] What they all stand on: the town game registry, their state (TG-30, TG-31), leaning in and out (TG-20 to TG-23), notes and the music making room (TG-41 to TG-43), the harness's list (H-04); with **ringing stones, pigeon pizza, the drawing machine and the cake tower**
 - [x] Duck shuffle, orange pyramid, counting flowers, cart 1729, one-sided belt
 - [x] Penny frog, bottle band, pea drop
-- [ ] Quilt animals, thirsty pots, silly seesaw, sliding picture
+- [x] Quilt animals, thirsty pots, silly seesaw, sliding picture
 
 ADR 0009 has the town's speed on the owner's phone checked before more is added to it. He has since played the live town and listed what to fix, and slowness wasn't on the list (Dec 25). So the games go ahead within TG-16, and his check of each batch includes speed.
 

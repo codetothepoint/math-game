@@ -30,7 +30,7 @@ export function still(k) {
 
 export function make({ many, calm, play, person, player, town }) {
   const fruit = many((k) => {
-      k.ball(0, 0, 0, R, { c: '#ff9a2e', ink: '#8a4208', n: 10, m: 7, w: 0.7 })
+      k.ball(0, 0, 0, R, { c: '#ff9a2e', ink: '#8a4208', n: 8, m: 5, w: 0.7 })
       // the green star at its top, which shows it roll
       k.push().move(0, R * 0.97, 0)
       for (let i = 0; i < 5; i++) {

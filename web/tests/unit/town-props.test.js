@@ -13,9 +13,10 @@ import { BUILT_GAMES, gameProblems, gamesOf } from '../../src/town-games/registr
 
 const WHEELS = SIZE.wheels.room // the clear floor AST-3R needs round its middle
 const built = gamesOf(BUILT_GAMES, WORLDS, 4, 'hearthbake')
+// what is drawn
 const count = (root) => {
   let [triangles, calls] = [0, 0]
-  root.traverse((o) => {
+  root.traverseVisible((o) => {
     if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite)) return
     calls++
     triangles +=
@@ -24,17 +25,19 @@ const count = (root) => {
   return { triangles, calls }
 }
 
+// the lettering is painted on canvases, which this browser stand-in doesn't have
+const noPen = new Proxy(
+  {},
+  {
+    get: (_, key) => (key === 'measureText' ? () => ({ width: 1 }) : () => undefined),
+    set: () => true,
+  },
+)
+
 let town, scene, alone, before, games, open
 beforeAll(() => {
-  // the lettering is painted on canvases, which this browser stand-in doesn't have
-  const pen = new Proxy(
-    {},
-    {
-      get: (_, key) => (key === 'measureText' ? () => ({ width: 1 }) : () => undefined),
-      set: () => true,
-    },
-  )
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(pen)
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(noPen)
+  vi.stubGlobal('Path2D', vi.fn())
   const render = makeRender()
   town = buildTown(render)
   alone = [...town.solids]
@@ -56,6 +59,40 @@ beforeAll(() => {
     player: () => undefined,
   })
 })
+
+/** One town for all of them: building it is most of the work, and only the games' own parts are looked at. */
+let spare
+/** The moving parts of one game alone in a town, with this kept. */
+const partsOf = (id, text) => {
+  const added = []
+  const render = makeRender()
+  const parts = render.parts.bind(render)
+  render.parts = () => {
+    const all = parts()
+    const add = all.add.bind(all)
+    all.add = (f) => {
+      const node = add(f)
+      added.push(node)
+      return node
+    }
+    return all
+  }
+  const nothing = () => undefined
+  setOut({
+    scene: new THREE.Scene(),
+    render,
+    town: (spare ??= buildTown(makeRender())),
+    calm: true,
+    play: nothing,
+    list: built.filter((g) => g.id === id),
+    state: () => text,
+    keep: nothing,
+    setAside: nothing,
+    person: nothing,
+    player: nothing,
+  })
+  return added
+}
 
 describe('the town game registry', () => {
   it('TG-61: names only games on their town’s list, once, each with a part to load if the view leans in', () => {
@@ -170,10 +207,45 @@ describe('the games in the town', () => {
     }
   })
 
-  it('TG-16: adds at most a tenth more triangles and a sixth more draw calls', () => {
-    const now = count(scene) // everything showing at once, the stones' notes too
-    expect(now.triangles / before.triangles).toBeLessThan(1.1)
-    expect(now.calls - before.calls).toBeLessThan(before.calls / 6)
+  it('TG-16: adds at most a tenth more triangles and a sixth more draw calls, with every game at its fullest', () => {
+    // where a game has things that take turns, like the seesaw's loads, only the one in town is drawn
+    const full = {
+      'cake-tower': '{"v":1,"on":[0,0,0,0,0],"from":0}',
+      'counting-flowers': '4',
+      'cart-1729': '1',
+      'one-sided-belt': '1',
+      'duck-shuffle': '5:012345',
+      'penny-frog': '99$',
+      'bottle-band': '88888888',
+      'pea-drop': '{"v":1,"jars":[1,6,14,26,33,29,15,4,1],"line":null}',
+      'thirsty-pots':
+        '{"v":1,"jugs":[3,5],"line":4,"water":[3,5],"pot":3,"plant":2,"shelf":[0,1,3,4,5],"first":3}',
+      'silly-seesaw': '{"v":1,"load":9,"look":3,"on":[true,true,false,true],"first":2}',
+    }
+    const all = new THREE.Scene()
+    const own = (spare ??= buildTown(makeRender()))
+    all.add(own.root)
+    const bare = count(all)
+    const nothing = () => undefined
+    const { list } = setOut({
+      scene: all,
+      render: makeRender(),
+      town: own,
+      calm: false,
+      play: nothing,
+      list: built,
+      state: (id) => full[id] ?? null,
+      keep: nothing,
+      setAside: nothing,
+      person: nothing,
+      player: nothing,
+    })
+    expect(list).toHaveLength(built.length)
+    const now = count(all)
+    const added = now.triangles - bare.triangles
+    expect(added).toBeGreaterThan(before.triangles / 20) // they are all there
+    expect(added).toBeLessThan(before.triangles / 10)
+    expect(now.calls - bare.calls).toBeLessThan(before.calls / 6)
   })
 
   it('HG-101: a stone rings when AST-3R comes onto it, and not while it stands there', () => {
@@ -272,37 +344,7 @@ describe('the tiny touches', () => {
   })
 
   it('TG-23: the frog, the bottles and the peas stand as they were left', () => {
-    /** The moving parts of one game alone in a town, with this kept. */
-    const at = (id, text) => {
-      const added = []
-      const render = makeRender()
-      const parts = render.parts.bind(render)
-      render.parts = () => {
-        const all = parts()
-        const add = all.add.bind(all)
-        all.add = (f) => {
-          const node = add(f)
-          added.push(node)
-          return node
-        }
-        return all
-      }
-      const nothing = () => undefined
-      setOut({
-        scene: new THREE.Scene(),
-        render,
-        town: buildTown(render),
-        calm: true,
-        play: nothing,
-        list: built.filter((g) => g.id === id),
-        state: () => text,
-        keep: nothing,
-        setAside: nothing,
-        person: nothing,
-        player: nothing,
-      })
-      return added
-    }
+    const at = partsOf
     const hidden = (nodes) => nodes.filter((n) => !n.visible).length
     const full = (nodes) => nodes.map((n) => n.scale.y).filter((s) => s !== 1)
     expect(hidden(at('penny-frog', null))).toBe(21)
@@ -314,6 +356,56 @@ describe('the tiny touches', () => {
     const jars = at('pea-drop', '{"v":1,"jars":[0,0,18,0,35,0,0,0,0],"line":null}')
     expect(hidden(jars)).toBe(7)
     expect(full(jars.filter((n) => n.visible)).map((s) => Math.round(s * 36))).toEqual([18, 35])
+  })
+
+  it('TG-23: the quilt, the pots and the seesaw stand as they were left', () => {
+    const shown = (nodes) => nodes.filter((n) => n.visible).length
+    // the slanted scrap has two faces, one at a time
+    // and one pattern of the six is in chalk
+    expect(partsOf('quilt-animals', null).filter((n) => !n.visible)).toHaveLength(1 + 5)
+    const [flat, over] = ['0', '1'].map((flip) =>
+      partsOf(
+        'quilt-animals',
+        `{"v":1,"pattern":0,"lies":[[2,2,0,0],[5,5,0,0],[7,7,0,0],[9,9,0,0],[3,9,0,0],[9,3,0,0],[6,2,3,${flip}]],"buttons":[[4,4],[5,4]]}`,
+      ).map((n) => n.visible),
+    )
+    expect(flat).not.toEqual(over)
+
+    const empty = shown(partsOf('thirsty-pots', null))
+    const later =
+      '{"v":1,"jugs":[4,7],"line":6,"water":[2,7],"pot":3,"plant":2,"shelf":[0,1,3],"first":3}'
+    expect(shown(partsOf('thirsty-pots', later)) - empty).toBe(2 + 1 + 3) // water in both jugs and the pot, three in bloom
+
+    const tip = (text) => partsOf('silly-seesaw', text)[1].rotation.z
+    const on = (goat) => `{"v":1,"load":5,"look":1,"on":[false,false,false,${goat}],"first":2}`
+    expect(tip(null)).toBeGreaterThan(0) // the load's end is down
+    expect(tip(on(false))).toBeGreaterThan(tip(null)) // further, for a heavier one
+    expect(tip(on(true))).toBeLessThan(0)
+  })
+
+  it('TG-23, HG-1605: the picture in the paving is painted from the tiles as they were left', () => {
+    const painted = (text) => {
+      const at = []
+      const pen = new Proxy(
+        {},
+        {
+          get: (_, key) => (key === 'rect' ? (x, y) => at.push([x, y]) : noPen[key]),
+          set: () => true,
+        },
+      )
+      const spy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
+      spy.mockReturnValue(pen)
+      partsOf('sliding-picture', text)
+      spy.mockReturnValue(noPen)
+      return at.map(([x, y]) => `${Math.round(x)} ${Math.round(y)}`)
+    }
+    const tiles = (all, mended) => JSON.stringify({ v: 1, tiles: all, mended })
+    const middle = painted(tiles([0, 1, 2, 3, 8, 5, 6, 4, 7], 1))
+    expect(middle).toHaveLength(8) // no tile in the gap, which is in the middle
+    expect(middle).not.toContain('136 136')
+    const whole = painted(tiles([0, 1, 2, 3, 4, 5, 6, 7, 8], 1))
+    expect(whole).toHaveLength(9)
+    expect(whole).toContain('136 136')
   })
 
   it('HG-202, HG-203: ducks under water only blow bubbles, and the hat comes with the sixth order', () => {

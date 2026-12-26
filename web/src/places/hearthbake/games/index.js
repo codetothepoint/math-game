@@ -11,7 +11,11 @@ import * as orangePyramid from './orange-pyramid.js'
 import * as peaDrop from './pea-drop.js'
 import * as pennyFrog from './penny-frog.js'
 import * as pigeonPizza from './pigeon-pizza.js'
+import * as quiltAnimals from './quilt-animals.js'
 import * as ringingStones from './ringing-stones.js'
+import * as sillySeesaw from './silly-seesaw.js'
+import * as slidingPicture from './sliding-picture.js'
+import * as thirstyPots from './thirsty-pots.js'
 // The town's games as they stand in the town (specs/town-games.md; where: specs/design/world-04/places.md §2.1). Each file has
 //   at      where it is
 //   solids  what nobody can walk through (TG-12)
@@ -34,6 +38,10 @@ export const PROPS = {
   'bottle-band': bottleBand,
   'pea-drop': peaDrop,
   'cake-tower': cakeTower,
+  'quilt-animals': quiltAnimals,
+  'thirsty-pots': thirstyPots,
+  'silly-seesaw': sillySeesaw,
+  'sliding-picture': slidingPicture,
 }
 const NEAR = 8.5, // how near AST-3R has to be for one to stir
   FIRST = 5,

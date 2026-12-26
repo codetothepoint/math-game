@@ -24,7 +24,7 @@ export const at = { x: bankL(-3.4) + 2.1, z: -3.4 }
 function duck(k, { size, c, ink, neck }) {
   k.push().size(size)
   k.ball(0, 0.08, 0, 0.26, { c, ink, n: 10, m: 6, sx: 0.85, sy: 0.7, sz: 1.25, w: 0.8 })
-  k.ball(0, 0.36, 0.24, 0.16, { c: neck ?? c, ink, n: 9, m: 6, w: 0.8 })
+  k.ball(0, 0.36, 0.24, 0.16, { c: neck ?? c, ink, n: 9, m: 5, w: 0.8 })
   // a tail that turns up, and folded wings
   k.solid(
     [

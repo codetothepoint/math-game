@@ -42,6 +42,15 @@ def noise(secs, low, high):
     return x / np.abs(x).max()
 
 
+def band(x, low, high):
+    """What there is of a sound between two pitches."""
+    f = np.fft.rfft(x)
+    hz = np.fft.rfftfreq(len(x), 1 / SR)
+    f *= 1 / (1 + (hz / high) ** 6) * (1 - 1 / (1 + (hz / low) ** 4))
+    y = np.fft.irfft(f, len(x))
+    return y / np.abs(y).max()
+
+
 def fade(x, secs):
     k = np.arange(len(x)) / SR
     return x * np.exp(-k / secs)
@@ -299,6 +308,108 @@ def chalk():
     return rub * np.minimum(1, np.arange(n) / (0.04 * SR))
 
 
+def slide_tile():
+    n = int(SR * 0.13)
+    env = np.sin(np.pi * np.arange(n) / n) ** 0.6
+    f = 900 * vary(0.25)
+    return mix((0, 0.6 * noise(0.13, f * 0.6, f * 3.2) * env), (0.11, 0.8 * clack()))
+
+
+def clack():
+    f = 780 * vary(0.15)
+    return mix((0, partials(f, 0.09, [(1, 1, 0.016), (2.7, 0.5, 0.009), (4.6, 0.25, 0.005)])), (0, 0.5 * fade(noise(0.03, 1200, 6000), 0.006)))
+
+
+def mix_up():
+    at, out = 0, []
+    for i in range(7):
+        out.append((at, (0.6 + 0.4 * (i % 2)) * slide_tile()))
+        at += 0.1 * vary(0.15)
+    return mix(*out)
+
+
+def water(secs, low=420, high=1500):
+    """Water running: many small bubbles, each a chirp, over a soft rush."""
+    out = [(0, 0.35 * noise(secs, 500, 3500) * np.minimum(1, np.arange(int(SR * secs)) / 900))]
+    at = 0.0
+    while at < secs - 0.05:
+        f = float(rng.uniform(low, high))
+        d = float(rng.uniform(0.03, 0.06))
+        out.append((at, float(rng.uniform(0.3, 0.8)) * fade(slide(f, f * 1.5, d), d / 3)))
+        at += float(rng.uniform(0.018, 0.05))
+    y = mix(*out)
+    n = int(SR * 0.08)
+    y[-n:] *= np.linspace(1, 0, n)
+    return y
+
+
+def meow():
+    x = t(0.55)
+    f = 520 * vary(0.1) * (1 + 0.42 * np.sin(np.pi * x / 0.55) ** 0.8 - 0.12 * x / 0.55)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    open_ = 700 + 900 * np.sin(np.pi * x / 0.55)
+    y = sum(np.sin(k * ph) * np.exp(-(((k * f - open_) / 700) ** 2)) for k in range(1, 9))
+    return y * np.sin(np.pi * x / 0.55) ** 0.6
+
+
+def bleat():
+    secs = 0.5
+    x = t(secs)
+    f = 330 * vary(0.08) * (1 + 0.045 * np.sin(2 * np.pi * 13 * x)) * (1 - 0.1 * x / secs)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    y = sum(np.sin(k * ph) * np.exp(-(((k * 330 - 1300) / 800) ** 2)) for k in range(1, 12))
+    return y * (0.65 + 0.35 * np.sin(2 * np.pi * 13 * x)) * np.minimum(1, x / 0.03) * np.minimum(1, (secs - x) / 0.12)
+
+
+def creak():
+    secs = 0.26 * vary(0.2)
+    x = t(secs)
+    f = 95 * vary(0.2) * (1 + 0.6 * x / secs)
+    ticks = np.maximum(0, np.sin(2 * np.pi * np.cumsum(f) / SR)) ** 14
+    return band(ticks, 500, 2600) * np.sin(np.pi * x / secs)
+
+
+def fling():
+    f = 260 * vary(0.1)
+    return mix((0, fade(slide(f, f * 4.4, 0.45), 0.3)), (0, 0.4 * noise(0.35, 700, 4000) * np.hanning(int(SR * 0.35))))
+
+
+def thump():
+    f = 120 * vary(0.15)
+    return mix((0, fade(slide(f, f * 0.55, 0.18), 0.05)), (0, 0.5 * fade(noise(0.06, 150, 1100), 0.015)))
+
+
+def boing():
+    x = t(0.32)
+    f = 230 * vary(0.15)
+    ph = 2 * np.pi * np.cumsum(f * (1 + 0.55 * np.exp(-x / 0.09) * np.cos(2 * np.pi * 17 * x))) / SR
+    return (np.sin(ph) + 0.35 * np.sin(2 * ph)) * np.exp(-x / 0.1)
+
+
+def cloth():
+    n = int(SR * 0.11)
+    return noise(0.11, 900 * vary(0.2), 4200 * vary(0.2)) * np.hanning(n) ** 0.7
+
+
+def snap():
+    f = 1500 * vary(0.15)
+    return mix((0, partials(f, 0.05, [(1, 1, 0.009), (1.9, 0.4, 0.006)])), (0.035, 0.8 * partials(f * 1.35, 0.06, [(1, 1, 0.012), (2.1, 0.3, 0.006)])))
+
+
+def button():
+    f = 2100 * vary(0.15)
+    return mix(*[(0.07 * i * 0.8**i, 0.6**i * partials(f * vary(0.04), 0.04, [(1, 1, 0.008), (2.6, 0.4, 0.004)])) for i in range(4)])
+
+
+def card():
+    n = int(SR * 0.16)
+    return mix((0, 0.8 * noise(0.16, 1500, 7000) * np.hanning(n)), (0.13, 0.7 * fade(noise(0.02, 1000, 5000), 0.004)))
+
+
+def stitch():
+    return mix(*[(0.075 * i, (0.6 + 0.4 * (i % 2)) * fade(noise(0.045, 1600 + 500 * (i % 2), 4200), 0.012)) for i in range(12)])
+
+
 # (name, how many versions, loudness, maker). What is heard more often never has fewer versions (TS-38).
 SOUNDS = [
     ("stone", 30, 0.5, lambda i: stone(i // 3)),
@@ -340,6 +451,22 @@ SOUNDS = [
     ("windup", 3, 0.25, lambda i: windup()),
     ("chalk", 2, 0.16, lambda i: chalk()),
     ("dollar", 2, 0.4, lambda i: dollar()),
+    ("slide", 8, 0.28, lambda i: slide_tile()),
+    ("clack", 6, 0.3, lambda i: clack()),
+    ("cloth", 8, 0.16, lambda i: cloth()),
+    ("snap", 8, 0.26, lambda i: snap()),
+    ("stream", 6, 0.22, lambda i: water(0.55)),
+    ("fill", 6, 0.22, lambda i: water(0.55, 600, 2100)),
+    ("creak", 8, 0.16, lambda i: creak()),
+    ("thump", 5, 0.45, lambda i: thump()),
+    ("boing", 6, 0.32, lambda i: boing()),
+    ("button", 4, 0.24, lambda i: button()),
+    ("card", 4, 0.2, lambda i: card()),
+    ("meow", 4, 0.3, lambda i: meow()),
+    ("bleat", 4, 0.28, lambda i: bleat()),
+    ("fling", 3, 0.3, lambda i: fling()),
+    ("mix", 2, 0.3, lambda i: mix_up()),
+    ("stitch", 2, 0.22, lambda i: stitch()),
 ]
 
 
