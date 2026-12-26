@@ -40,6 +40,13 @@ describe('world data', () => {
     }
   })
 
+  it('TG-27: every town game has an opening line of its own: something to do, in at most eight words', () => {
+    const games = WORLDS.worlds.flatMap((w) => w.map?.towns ?? []).flatMap((t) => t.games ?? [])
+    expect(games).toHaveLength(16)
+    expect(new Set(games.map((g) => g.opening)).size).toBe(16)
+    for (const g of games) expect(g.opening).toMatch(/^[A-Z][a-z]+(,? [a-z]+){2,7}$/)
+  })
+
   it('only world 4 has a map so far', () => {
     expect(WORLDS.worlds.filter((w) => w.map).map((w) => w.world)).toEqual([4])
   })

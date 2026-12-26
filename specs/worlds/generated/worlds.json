@@ -901,96 +901,112 @@
         "id": "ringing-stones",
         "name": "Ringing stones",
         "kind": "touch",
+        "opening": "Roll over the stones to play music",
         "echoes": "bakery"
        },
        {
         "id": "duck-shuffle",
         "name": "Duck shuffle",
         "kind": "touch",
+        "opening": "Tap the ducks to mix them up",
         "echoes": null
        },
        {
         "id": "orange-pyramid",
         "name": "Orange pyramid",
         "kind": "touch",
+        "opening": "Tap the oranges to make them tumble",
         "echoes": null
        },
        {
         "id": "one-sided-belt",
         "name": "One-sided belt",
         "kind": "touch",
+        "opening": "Tap the ladybug to send it walking",
         "echoes": null
        },
        {
         "id": "counting-flowers",
         "name": "Counting flowers",
         "kind": "touch",
+        "opening": "Tap the flowers to make them bloom",
         "echoes": null
        },
        {
         "id": "cart-1729",
         "name": "Cart 1729",
         "kind": "touch",
+        "opening": "Tap the cart to restack the blocks",
         "echoes": null
        },
        {
         "id": "pigeon-pizza",
         "name": "Pigeon pizza",
         "kind": "toy",
+        "opening": "Cut the pizza, then ring the bell",
         "echoes": "pizza-counter"
        },
        {
         "id": "drawing-machine",
         "name": "Drawing machine",
         "kind": "toy",
+        "opening": "Turn the crank to draw a star",
         "echoes": "bakery"
        },
        {
         "id": "penny-frog",
         "name": "Penny frog",
         "kind": "toy",
+        "opening": "Feed pennies to the frog",
         "echoes": "coin-counter"
        },
        {
         "id": "bottle-band",
         "name": "Bottle band",
         "kind": "toy",
+        "opening": "Tap the bottles to play a song",
         "echoes": "juice-stand"
        },
        {
         "id": "pea-drop",
         "name": "Pea drop",
         "kind": "toy",
+        "opening": "Tap or hold the sack to drop peas",
         "echoes": null
        },
        {
         "id": "cake-tower",
         "name": "Cake tower",
         "kind": "puzzle",
+        "opening": "Move the whole cake to another stand",
         "echoes": null
        },
        {
         "id": "quilt-animals",
         "name": "Quilt animals",
         "kind": "puzzle",
+        "opening": "Fill the chalk shape with the pieces",
         "echoes": "fabric-shop"
        },
        {
         "id": "thirsty-pots",
         "name": "Thirsty pots",
         "kind": "puzzle",
+        "opening": "Fill the pot exactly to the line",
         "echoes": "juice-stand"
        },
        {
         "id": "silly-seesaw",
         "name": "Silly seesaw",
         "kind": "puzzle",
+        "opening": "Put friends on to balance the seesaw",
         "echoes": "produce-scale"
        },
        {
         "id": "sliding-picture",
         "name": "Sliding picture",
         "kind": "puzzle",
+        "opening": "Slide the tiles to fix the picture",
         "echoes": null
        }
       ]

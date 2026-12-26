@@ -11,6 +11,7 @@ import type { Effect } from '../sound/clips.ts'
 import type { Sound } from '../sound/player.ts'
 import { builtStall, isBuilt, type BuiltStall } from '../stalls/registry.ts'
 import type { StallGame, TopBar } from '../stalls/types.ts'
+import { untilBegun } from '../town-games/opening.ts'
 import { builtGame, gamesOf, type BuiltGame } from '../town-games/registry.ts'
 import { BAR_HTML, createBar } from './bar.ts'
 import css from './game.css?inline'
@@ -64,6 +65,7 @@ export const GAME_HTML = `
 <section id="card" aria-live="polite" hidden><h2></h2><p></p><span class="not">Not built yet</span><button class="big" type="button"></button></section>
 <div id="hurry" hidden>Tap to hurry</div>
 ${BAR_HTML}
+<p id="opening" class="gone" aria-live="polite"></p>
 <div id="ask" class="over" role="dialog" aria-modal="true" aria-labelledby="ask-title" hidden><div><h2 id="ask-title">Start a new game?</h2><p>Your saved game will be gone.</p><button class="big keep" id="keep" type="button">Keep my game</button><button class="big" id="start" type="button">Start new</button></div></div>
 <div id="iris" hidden></div>
 ${WHEEL}
@@ -254,6 +256,15 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
       about: at === 'menu',
     })
     $('card').hidden = busy || !card
+    if (opening !== null && town?.where().game !== opening) sayOpening(null)
+  }
+  let opening: string | null = null // the town game whose opening line shows
+  /** A town game's opening line, between the corners until the player starts (TG-27). */
+  function sayOpening(game: { readonly id: string; readonly opening: string } | null): void {
+    opening = game?.id ?? null
+    const line = $('opening')
+    line.classList.toggle('gone', !game)
+    if (game) line.textContent = game.opening
   }
   function showResume(): void {
     const save = store.load()
@@ -541,7 +552,13 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     if (signal.aborted) throw new Error('the game has closed')
     failures = 0
     play('lift')
-    return part.open(box, { calm, ...towns.game(TOWN, id), play })
+    const line = untilBegun({ calm, ...towns.game(TOWN, id), play }, () => {
+      sayOpening(null)
+    })
+    const game = part.open(box, line.host)
+    const about = gamesOf(env.games, data, WORLD, TOWN).find((g) => g.id === id)
+    if (line.opened() && about && town?.where().game === id) sayOpening(about)
+    return game
   }
 
   // ── going in ──

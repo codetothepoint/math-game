@@ -9,7 +9,7 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test'
-import { town, world } from '../names.ts'
+import { opening, town, world } from '../names.ts'
 
 const expect = plainExpect.configure({ timeout: 25_000 })
 const SAVE = 'mg-game'
@@ -383,6 +383,8 @@ async function finger(page: Page, name: string | RegExp): Promise<void> {
   await still(page)
   await page.touchscreen.tap(...(await middle(button(page, name))))
 }
+/** The opening line that shows: a town game’s, or a tiny touch’s out in the town (TG-27). */
+const line = (page: Page): Locator => page.locator('#opening:visible')
 /** What the town games keep on the device (TG-31). */
 const kept = (page: Page, game: string): Promise<string | null> =>
   page.evaluate((id) => {
@@ -408,7 +410,9 @@ eachFold(
     await press(button(page, 'Cake tower'))
     await expect(toTown).toBeVisible({ timeout: 60_000 })
     await roomForAFinger(page, 'the cake tower')
+    await expect(line(page)).toHaveText(opening('cake-tower'))
     await finger(page, /^Left stand: smallest/)
+    await expect(line(page)).toHaveCount(0)
     await finger(page, /^Right stand: empty/)
     await expect(button(page, 'Right stand: smallest, from the top down')).toBeVisible()
     await expect.poll(() => kept(page, 'cake-tower')).toContain('[2,0,0]')
@@ -421,6 +425,15 @@ eachFold(
     await press(button(page, 'Pigeon pizza'))
     await expect(toTown).toBeVisible({ timeout: 60_000 })
     await roomForAFinger(page, 'the pigeons’ pizza')
+    await expect(line(page)).toHaveText(opening('pigeon-pizza'))
+    // it goes with the game, and is there again the next time
+    await still(page)
+    await toTown.tap()
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    await expect(line(page).filter({ hasText: opening('pigeon-pizza') })).toHaveCount(0)
+    await still(page)
+    await press(button(page, 'Pigeon pizza'))
+    await expect(line(page)).toHaveText(opening('pigeon-pizza'), { timeout: 60_000 })
     await finger(page, 'Ring the dinner bell')
     await expect(page.locator('#say')).toContainText(/pigeon/i)
     await toTown.tap()
@@ -457,7 +470,9 @@ eachFold(
       await press(button(page, name))
       await expect(toTown).toBeVisible({ timeout: 60_000 })
       await roomForAFinger(page, name)
+      await expect(line(page)).toHaveText(opening(id))
       await finger(page, play)
+      await expect(line(page)).toHaveCount(0)
       await expect.poll(() => kept(page, id)).toContain(what)
       await toTown.tap()
       await expect(toMap).toBeVisible({ timeout: 60_000 })
@@ -485,7 +500,9 @@ eachFold(
       await press(button(page, name))
       await expect(toTown).toBeVisible({ timeout: 60_000 })
       await roomForAFinger(page, name)
+      await expect(line(page)).toHaveText(opening(id))
       for (const key of play) await finger(page, key)
+      await expect(line(page)).toHaveCount(play.length ? 0 : 1)
       await expect.poll(() => kept(page, id)).toContain(what)
       await still(page)
       await toTown.tap()
@@ -506,8 +523,16 @@ test('TG-14, TG-15, TG-30: tiny touches go off where they stand, by touch and by
   await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
   await still(page)
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 }
+  // Once the town’s own hint has gone, the flowers say what they are for, until they have been tapped (TG-27).
+  await expect(line(page)).toHaveCount(0)
+  await page.keyboard.press('Shift+ArrowRight')
+  await expect(line(page)).toHaveText(opening('counting-flowers'))
+  await page.keyboard.press('Shift+ArrowLeft')
+  await expect(page.locator('#usual')).toBeHidden()
+  await drawn(page)
   await page.touchscreen.tap(width / 2 - 21, height / 2 - 18)
   await expect.poll(() => kept(page, 'counting-flowers')).toBe('1')
+  await expect(line(page)).toHaveCount(0)
   await expect(page.locator('#heard')).toContainText('petals')
 
   await press(button(page, 'Duck shuffle'))

@@ -212,7 +212,10 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   let picked: 0 | 1 | null = null
   function pick(jug: 0 | 1 | null): void {
     picked = jug
-    if (jug !== null) host.play('clack')
+    if (jug !== null) {
+      host.begun()
+      host.play('clack')
+    }
     label()
     stage.wake()
   }

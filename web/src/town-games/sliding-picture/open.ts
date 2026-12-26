@@ -258,6 +258,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     },
   })
 
+  if (isWhole(now.tiles)) host.begun() // nothing to fix
   cut()
   stage.frame((dt, t) => {
     let busy = hand !== null

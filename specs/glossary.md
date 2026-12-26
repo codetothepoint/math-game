@@ -71,7 +71,7 @@ From `specs/town-games.md` (Dec 25, 2026).
 | **Round** | One job, from the ask to the result in the world | try, turn | "item", "level" (older specs) |
 | **Fixed round** | A round set in advance, not generated: the first round of each challenge level, and any others a stall fixes to teach (`specs/towns-and-stalls.md` TS-29) | | |
 | **Teaching round** | A fixed round that gives the decision away to teach; it counts toward no level, star or threshold (TS-29) | | |
-| **Opening line** | The one short line a round may open with. Never blocks play; fades when the player starts (TS-31) | | "instructions" |
+| **Opening line** | The one short line a round may open with (TS-31), and every town game does (TG-27). Never blocks play; fades when the player starts | | "instructions" |
 | **Lesson** | A stall's optional picture explanation of its math, a panel over the screen, opened with **Learn how** (TS-33) | | "tutorial", "help"; a stall or a round is never a lesson |
 | **Learn more** | The button at the end of a lesson, and the deeper lesson it opens: proper words and other ways of writing (TS-36) | | |
 | **Sound effect** / **Music** | The two kinds of sound, each with its own controls (TS-40). A **tune** is one of the pieces of music the player can pick (TS-49). The sounds of the place count as sound effects | | "score" for music |

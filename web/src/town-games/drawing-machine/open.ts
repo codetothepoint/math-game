@@ -288,6 +288,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   function go(laps: number): void {
     if (!laps) return
     played = true
+    host.begun()
     const same = again(m)
     const before = m
     const next = crank(m, laps)

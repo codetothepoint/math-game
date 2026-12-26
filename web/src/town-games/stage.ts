@@ -83,6 +83,8 @@ export function makeStage(
     /** The drawing's size where the window is wide, and where it is tall. */
     readonly wide: readonly [w: number, h: number]
     readonly tall: readonly [w: number, h: number]
+    /** Room kept over the drawing in a short window, where the opening line would hide what it names (TG-27). */
+    readonly over?: number
     /** Whether a window this size gets the tall one: without it, whether it is taller than wide. */
     upright?(w: number, h: number): boolean
     layout(view: View): void
@@ -116,10 +118,11 @@ export function makeStage(
     // In a short window the drawing goes between the chevron and the menu button instead of under them.
     const short = H < 480 && W > H
     const [padX, padY] = short ? [BAR + 2, 6] : [6, BAR]
+    const over = short ? (shape.over ?? 0) : 0
     const [x0, x1, y0, y1] = [l + padX, W - rt - padX, t + padY, H - b - 6]
-    scale = Math.min((x1 - x0) / w, (y1 - y0) / h)
+    scale = Math.min((x1 - x0) / w, (y1 - y0) / (h + over))
     ox = (x0 + x1 - w * scale) / 2
-    oy = (y0 + y1 - h * scale) / 2
+    oy = (y0 + y1 - (h - over) * scale) / 2
     view = {
       left: -ox / scale,
       top: -oy / scale,

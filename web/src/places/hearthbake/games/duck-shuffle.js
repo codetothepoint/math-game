@@ -19,6 +19,10 @@ const LONG = 2.1, // half of each straight
   ],
   SAID = ['the big white duck', 'the brown duck', 'the little yellow duck']
 export { read }
+/** They are out on the water, and their line has to be seen from the lane. */
+export const beside = 5.5
+/** Below them on the screen, so that it hides neither them nor AST-3R on the bank. */
+export const front = 4.2
 export const at = { x: bankL(-3.4) + 2.1, z: -3.4 }
 
 function duck(k, { size, c, ink, neck }) {
