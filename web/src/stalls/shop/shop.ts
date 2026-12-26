@@ -1,0 +1,671 @@
+// The frame round each of the seven shops (specs/stalls/w04-octus-shops.md): the keeper and what they say, the big buttons,
+// the lessons, which round comes next, and saving. It stands on the town games' stage, which has the window, the finger, the
+// keys and the reactions.
+import { People } from '../../places/hearthbake/people.js'
+import { makeStage, type Edges, type Fit, type Key } from '../../town-games/stage.ts'
+import { localDay } from '../shared/day.ts'
+import { plain } from '../bakery/logic/copy.ts'
+import { seededRandom, type RandomSource } from '../shared/random.ts'
+import type { Box } from '../bakery/view/layout.js'
+import { LESSON_MS, lessonPage, type LessonButton } from '../bakery/view/lesson.js'
+import { button, INK, widthOf, wrap } from '../bakery/view/writing.js'
+import type { StallGame, StallHost } from '../types.ts'
+import type { Kind, Layout, Person, Shape, Shop } from './kind.ts'
+import css from './shop.css?inline'
+import {
+  finish,
+  freshShop,
+  nextPlay,
+  readShop,
+  roundOf,
+  visit,
+  withWork,
+  writeShop,
+  type Play,
+  type Round,
+  type ShopState,
+} from './state.ts'
+
+export const LABEL = {
+  submit: 'Submit',
+  next: 'Next',
+  again: 'Again',
+  learnHow: 'Learn how',
+} as const
+type Name = keyof typeof LABEL
+export const LESSON_LABEL: Readonly<Record<LessonButton, string>> = {
+  close: 'Close the lesson',
+  turn: 'Next',
+  back: 'Back',
+  more: 'Learn more',
+}
+
+const BAR = 58
+/** SH-30: which of the three a window gets, and the drawing's size there. */
+export const shapeOf = (w: number, h: number): Shape =>
+  w > h * 1.25 ? 'wide' : h > w * 1.25 ? 'tall' : 'square'
+const FIT: Readonly<Record<Shape, Fit>> = {
+  wide: [1180, 600, 4, 0, 0],
+  square: [900, 850, 4, BAR, 0],
+  tall: [620, 1040, 4, BAR, 0],
+}
+/** The keeper's place: how wide a column or how high a band, in the drawing's units. */
+const COLUMN = 262
+const BAND: Readonly<Record<Shape, number>> = { wide: 0, square: 236, tall: 256 }
+
+interface Now {
+  readonly W: number
+  readonly H: number
+  readonly safe: Edges
+}
+
+export function openShop<R extends Round>(
+  box: HTMLElement,
+  host: StallHost,
+  kind: Kind<R>,
+  {
+    random = Math.random,
+    day = () => localDay(new Date()),
+  }: { random?: RandomSource; day?: () => string } = {},
+): StallGame {
+  // ── what is kept ──
+  const text = host.read()
+  const kept = text === null ? null : readShop(text, kind.rounds)
+  if (text !== null && kept === null) host.setAside(text)
+  let state: ShopState = visit(kept ?? freshShop(), day()).state
+  const save = (): void => {
+    host.write(writeShop(state))
+  }
+
+  // ── the layers ──
+  let at: Layout | null = null
+  const stage = makeStage(
+    box,
+    { ...host, begun: () => undefined },
+    {
+      name: `${kind.name}, ${kind.keeper[1]}’s shop`,
+      wide: [1180, 600],
+      tall: [620, 1040],
+      fit: (w, h) => FIT[shapeOf(w, h)],
+      layout() {
+        if (ready) layout()
+      },
+    },
+  )
+  const { scope, art } = stage
+  const { root } = scope
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync(css)
+  root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet]
+  const svg = (id: string): SVGSVGElement => {
+    const node = root.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    node.id = id
+    node.setAttribute('aria-hidden', 'true')
+    return node
+  }
+  const [room, ui, panel] = [svg('room'), svg('ui'), svg('lesson')]
+  const canvas = root.ownerDocument.createElement('canvas')
+  canvas.id = 'people'
+  canvas.setAttribute('aria-hidden', 'true')
+  // The keeper stands in front of everything in the shop.
+  const front = root.ownerDocument.createElement('canvas')
+  front.id = 'keeper'
+  front.setAttribute('aria-hidden', 'true')
+  art.before(room, canvas)
+  art.after(front, ui)
+  // While a lesson is open only its own buttons can be reached (TS-34).
+  const turns = root.ownerDocument.createElement('div')
+  turns.id = 'turns'
+  root.append(panel, turns)
+  const keysBox = root.getElementById('keys')
+  const [lineG, buttonsG, ghostG] = [stage.group(ui), stage.group(ui), stage.group(ui)]
+  lineG.id = 'line'
+  ghostG.id = 'ghost'
+
+  // ── the round ──
+  let play: Play = state.unfinished ?? nextPlay(state, kind.rounds, random)
+  let again: Play | null = null
+  let phase: 'play' | 'show' | 'done' = 'play'
+  let ready = false
+  let moved = false // the player has done something this round
+  let everMoved = state.met.length > 0
+  let laterDay = false
+
+  const layoutNow = (): Layout => {
+    if (!at) throw new Error('no window yet')
+    return at
+  }
+  const shop: Shop = {
+    stage,
+    calm: host.calm,
+    at: layoutNow,
+    looks: () => seededRandom(play.seed),
+    live: () => phase === 'play',
+    changed() {
+      if (phase !== 'play') return
+      begun()
+      state = withWork(state, play, game.work(), true)
+      save()
+      drawButtons()
+      stage.wake()
+    },
+    begun,
+    play: (effect, step) => {
+      host.play(effect, step)
+    },
+    people(folk) {
+      others = folk
+      dirty = true
+      stage.wake()
+    },
+    say: stage.say,
+  }
+  const game = kind.make(shop)
+  /** SH-01: the opening line and the hand have done their work. */
+  function begun(): void {
+    if (moved || phase !== 'play') return
+    moved = everMoved = true
+    if (line === kind.opening) lineG.style.opacity = '0'
+  }
+
+  function begin(next: Play, work: unknown, going = false): void {
+    const round = roundOf(kind.rounds, next)
+    if (!round) throw new Error(`no round ${next.id}`)
+    play = next
+    again = null
+    phase = 'play'
+    moved = going
+    everMoved ||= going
+    mood = 'calm'
+    others = []
+    dirty = true
+    game.begin(round, work)
+    state = withWork(state, play, game.work(), going)
+    save()
+    if (at) game.layout()
+    tell(kind.opening)
+    drawButtons()
+    ghostT = -1.4
+    stage.wake()
+  }
+  // A big button that had the keyboard's attention hands it on when it goes: to Next, or to the first thing in a new round.
+  let onKeys = false
+  const has = (name: Name): boolean => root.activeElement === keys[name].node
+  function focusFirst(): void {
+    const big = Object.values(keys).map((k) => k.node)
+    const first = [...(keysBox?.querySelectorAll('button') ?? [])].find(
+      (b) => !b.hidden && !b.disabled && !big.includes(b),
+    )
+    ;(first ?? keys.learnHow.node).focus()
+  }
+  function submit(): void {
+    if (phase !== 'play' || !game.ready()) return
+    onKeys = has('submit')
+    game.rest?.()
+    host.play('press')
+    phase = 'show'
+    const { right, line, steps, told } = game.submit()
+    const end = finish(state, play, right)
+    state = end.state
+    again = end.again
+    save()
+    tell('')
+    drawButtons()
+    stage.react(steps, () => {
+      phase = 'done'
+      mood = right ? 'glad' : 'sigh'
+      dirty = true
+      tell(line, told)
+      drawButtons()
+      if (onKeys) keys.next.node.focus()
+    })
+    if (told) stage.say(told)
+  }
+  function next(): void {
+    onKeys = has('next') || has('again')
+    host.play('lift')
+    if (laterDay) {
+      laterDay = false
+      state = visit(state, day()).state
+    }
+    begin(nextPlay(state, kind.rounds, random), null)
+    if (onKeys) focusFirst()
+  }
+
+  // ── what the keeper says ──
+  let line = ''
+  function tell(words: string, before = ''): void {
+    line = words
+    drawLine()
+    if (words) stage.say(before ? `${before} ${words}` : words)
+  }
+  function drawLine(): void {
+    lineG.style.opacity = line && !(moved && line === kind.opening) ? '1' : '0'
+    if (!line || !at) {
+      lineG.innerHTML = ''
+      return
+    }
+    const { shape } = at
+    const b = bubble()
+    let size = shape === 'wide' ? 18 : 20
+    let rows = wrap(line, b.w - 26, size)
+    const tooBig = (): boolean => rows.length > b.rows || rows.length * size * 1.22 + 20 > b.h
+    while (tooBig() && size > 13) rows = wrap(line, b.w - 26, --size)
+    const w = Math.min(b.w, Math.max(...rows.map((r) => widthOf(r, size, 700))) + 34)
+    const h = rows.length * size * 1.22 + 20
+    const x = shape === 'wide' ? b.x + (b.w - w) / 2 : b.x
+    const y = shape === 'wide' ? b.y : b.y + Math.max(0, (b.h - h) / 2)
+    const tail =
+      shape === 'wide'
+        ? `M${f(x + w / 2 - 12)} ${f(y + h - 2)}l8 17l12 -17`
+        : `M${f(x + 2)} ${f(y + h / 2 - 9)}l-17 13l17 7`
+    lineG.innerHTML =
+      `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="16" fill="#fffdf4" stroke="${INK}" stroke-width="3"/>` +
+      `<path d="${tail}" fill="#fffdf4" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
+      rows
+        .map(
+          (r, i) =>
+            `<text x="${f(x + w / 2)}" y="${f(y + 10 + size * (0.98 + i * 1.22))}" text-anchor="middle" font-size="${String(size)}" fill="${INK}">${r}</text>`,
+        )
+        .join('')
+  }
+  const f = (v: number): string => v.toFixed(1)
+
+  // ── the window ──
+  let now: Now = { W: 1, H: 1, safe: { top: 0, right: 0, bottom: 0, left: 0 } }
+  const px = (x: number): number => (x - layoutNow().view.left) / layoutNow().view.dp
+  const py = (y: number): number => (y - layoutNow().view.top) / layoutNow().view.dp
+  /** The keeper's bubble, in the window's pixels. */
+  function bubble(): Box & { rows: number } {
+    const { shape, view } = layoutNow()
+    const { safe, W, H } = now
+    if (shape === 'wide') {
+      const w = COLUMN / view.dp - 8
+      return { x: safe.left + 8, y: safe.top + BAR + 4, w, h: 110, rows: 4 }
+    }
+    const x = px(keeper.x + 26 * keeper.k) + 14
+    const top = py(view.bottom) - BAND[shape] / view.dp
+    const h = H - safe.bottom - 16 - 54 - 10 - top
+    return { x, y: top + 6, w: Math.min(W - safe.right - 12 - x, 330), h, rows: 3 }
+  }
+  let keeper: Person = { who: kind.keeper[0], x: 0, y: 0, k: 1 }
+  function layout(): void {
+    const view = stage.view()
+    const [W, H] = [(view.right - view.left) / view.dp, (view.bottom - view.top) / view.dp]
+    const { safe, dp } = view
+    now = { W, H, safe }
+    const shape = shapeOf(W, H)
+    const [l, r, t, b] = [
+      view.left + safe.left * dp,
+      view.right - safe.right * dp,
+      view.top + (safe.top + BAR) * dp,
+      view.bottom - safe.bottom * dp,
+    ]
+    const corner = (w: number, h: number) => ({ x: r - w, y: b - h, w, h })
+    if (shape === 'wide') {
+      const x = l + COLUMN
+      at = {
+        shape,
+        view,
+        play: { x, y: t, w: r - 12 - x, h: b - 10 - t },
+        corner: corner(178 * dp, 78 * dp),
+      }
+      keeper = { ...keeper, x: l + 122, y: b - 8, k: 3.05, phi: 0.5 }
+    } else {
+      const band = BAND[shape]
+      const [x, w] = [l + 12, r - l - 24]
+      at = {
+        shape,
+        view,
+        play: { x, y: t + 4, w, h: view.bottom - band - t - 4 },
+        corner: corner(178 * dp, 78 * dp),
+      }
+      const k = shape === 'tall' ? 2.55 : 2.9
+      keeper = {
+        ...keeper,
+        x: l + (shape === 'tall' ? 84 : 112),
+        y: view.bottom + 38 * k,
+        k,
+        phi: 0.5,
+      }
+    }
+    const { left, top, right, bottom } = view
+    room.setAttribute('viewBox', [left, top, right - left, bottom - top].map(f).join(' '))
+    room.innerHTML = kind.room(at)
+    for (const s of [ui, panel]) s.setAttribute('viewBox', `0 0 ${f(W)} ${f(H)}`)
+    const d = Math.min(3, globalThis.devicePixelRatio || 1)
+    canvas.width = Math.round(W * d)
+    canvas.height = Math.round(H * d)
+    placeKeeper(d)
+    dirty = true
+    topBar()
+    game.layout()
+    drawLine()
+    drawButtons()
+    drawLesson()
+  }
+  function topBar(): void {
+    host.topBar({
+      menuRight: 4,
+      menuBottom: now.H - now.safe.bottom - 8,
+      hidden: lesson !== null,
+    })
+  }
+
+  // ── the people ──
+  let others: readonly Person[] = []
+  let mood: 'calm' | 'glad' | 'sigh' = 'calm'
+  let blink = false
+  let dirty = true
+  const pens = [canvas.getContext('2d'), front.getContext('2d')] as const
+  /** The keeper's own drawing is only as big as they are: this much each way from their feet, in their units. */
+  const AROUND = { left: 52, right: 60, up: 128, down: 8 }
+  function drawPeople(t: number): void {
+    dirty = false
+    const [back, near] = pens
+    if (!back || !near || !at) return
+    const { view } = at
+    const s = canvas.width / (view.right - view.left)
+    back.setTransform(1, 0, 0, 1, 0, 0)
+    back.clearRect(0, 0, canvas.width, canvas.height)
+    const draw = (pen: CanvasRenderingContext2D, p: Person, x: number, y: number): void => {
+      const look = People.CAST[p.who]
+      if (!look) return
+      pen.setTransform(s * p.k, 0, 0, s * p.k, x, y)
+      People.draw(pen, look, { t: host.calm ? 0 : t, fine: 0.75, ...p })
+    }
+    for (const p of others) draw(back, p, (p.x - view.left) * s, (p.y - view.top) * s)
+    near.setTransform(1, 0, 0, 1, 0, 0)
+    near.clearRect(0, 0, front.width, front.height)
+    const wave = mood === 'glad' && phase === 'done'
+    const u = s * keeper.k
+    draw(near, { ...keeper, mood, blink, wave }, AROUND.left * u, AROUND.up * u)
+  }
+  function placeKeeper(d: number): void {
+    const k = keeper.k / layoutNow().view.dp
+    const [w, h] = [(AROUND.left + AROUND.right) * k, (AROUND.up + AROUND.down) * k]
+    front.width = Math.round(w * d)
+    front.height = Math.round(h * d)
+    front.style.width = `${f(w)}px`
+    front.style.height = `${f(h)}px`
+    front.style.left = `${f(px(keeper.x) - AROUND.left * k)}px`
+    front.style.top = `${f(py(keeper.y) - AROUND.up * k)}px`
+  }
+  function blinks(): void {
+    if (host.calm) return
+    scope.setTimeout(
+      () => {
+        blink = dirty = true
+        stage.wake()
+        scope.setTimeout(() => {
+          blink = false
+          dirty = true
+          stage.wake()
+        }, 130)
+        blinks()
+      },
+      2400 + Math.random() * 3200,
+    )
+  }
+
+  // ── the buttons ──
+  const real = (name: string, press: () => void): Key => {
+    const key = stage.key(name, press)
+    key.node.className = 'real'
+    return key
+  }
+  const keys: Readonly<Record<Name, Key>> = {
+    learnHow: real(LABEL.learnHow, () => {
+      openLesson(0, 0)
+    }),
+    again: real(LABEL.again, () => {
+      // BK-141: on a later day both buttons start its first round.
+      if (laterDay) next()
+      else if (again) {
+        onKeys = has('again')
+        host.play('lift')
+        begin(again, null)
+        if (onKeys) focusFirst()
+      }
+    }),
+    next: real(LABEL.next, next),
+    submit: real(LABEL.submit, submit),
+  }
+  function drawButtons(): void {
+    if (!at) return
+    const { W, H, safe } = now
+    const { view } = at
+    const right = W - safe.right - 14
+    const y = H - safe.bottom - 14 - 54
+    const big = { x: right - 150, y, w: 150, h: 54 }
+    const small = { x: right - 150 - 12 - 118, y, w: 118, h: 54 }
+    const learn = { x: W / 2 - 78, y: safe.top + 5, w: 156, h: 48 }
+    const done = phase === 'done'
+    const live = phase === 'play' && game.ready()
+    const show: readonly (readonly [Name, Box, boolean, boolean, object])[] = [
+      ['learnHow', learn, phase !== 'show', true, { fill: '#e4572e', edge: '#a83a18', size: 21 }],
+      ['again', small, done, true, { fill: '#4f86c6', edge: '#305a8c', size: 20 }],
+      ['next', big, done, true, {}],
+      ['submit', big, !done, live, {}],
+    ]
+    buttonsG.innerHTML = show
+      .filter(([, , shown]) => shown)
+      .map(([name, b, , on, look]) => button(b, LABEL[name], { on, ...look }))
+      .join('')
+    for (const [name, b, shown, on] of show) {
+      const { node } = keys[name]
+      // Submit is only drawn while its round plays out: a tap there hurries it like any other (SH-04).
+      node.hidden = !shown || (name === 'submit' && phase === 'show')
+      keys[name].on(on)
+      keys[name].at(
+        view.left + b.x * view.dp,
+        view.top + b.y * view.dp,
+        b.w * view.dp,
+        b.h * view.dp,
+      )
+    }
+  }
+
+  // ── the first move (SH-01) ──
+  let ghostT = 0
+  let ghostOn = false
+  const hand =
+    '<path d="M-7 14V-14a6.5 6.5 0 0 1 13 0V3l12 3q7 2 6 9l-3 14q-2 9 -11 9H4q-6 0 -10 -5L-19 18q-3 -5 1 -8t9 0z" fill="#fffdf4" stroke="#2b2230" stroke-width="3" stroke-linejoin="round"/><path d="M6 4v9M13 6v8" stroke="#2b2230" stroke-width="2.4" stroke-linecap="round"/>'
+  function ghost(dt: number): boolean {
+    const path = !everMoved && phase === 'play' && !lesson ? (game.hint?.() ?? null) : null
+    if (!path) {
+      if (ghostOn) ghostG.innerHTML = ''
+      ghostOn = false
+      return false
+    }
+    ghostOn = true
+    ghostT = (ghostT + dt) % 2.8
+    const t = host.calm ? 0 : ghostT
+    const k = Math.min(1, Math.max(0, t / 1.5))
+    const e = k * k * (3 - 2 * k)
+    const [a, b] = path
+    const [x, y] = [px(a.x + (b.x - a.x) * e), py(a.y + (b.y - a.y) * e)]
+    const seen = host.calm ? 1 : Math.min(1, Math.max(0, (t + 0.5) * 3), Math.max(0, (2.3 - t) * 3))
+    // With reduce motion on it is a still arrow, from the thing to where it goes (SH-34, as BK-111).
+    const [ax, ay, bx, by] = [px(a.x), py(a.y), px(b.x), py(b.y)]
+    const way = Math.atan2(by - ay, bx - ax)
+    const tip = (d: number): string =>
+      `${f(bx + Math.cos(way + d) * 16)} ${f(by + Math.sin(way + d) * 16)}`
+    const arrow = host.calm
+      ? `<path d="M${f(ax)} ${f(ay)}L${f(bx)} ${f(by)}M${tip(2.6)}L${f(bx)} ${f(by)}L${tip(-2.6)}" fill="none" stroke="#2b2230" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>`
+      : ''
+    ghostG.innerHTML = `${arrow}<g transform="translate(${f(x)} ${f(y + 16)}) scale(.95)" opacity="${f(seen)}">${hand}</g>`
+    return !host.calm
+  }
+
+  // ── the lessons (SH-20): optional, over everything, and the round waits underneath ──
+  let lesson: { book: number; page: number; t: number } | null = null
+  let boxes: Partial<Record<LessonButton, Box>> = {}
+  let from: HTMLElement | null = null
+  const lessonKeys = (['close', 'back', 'more', 'turn'] as const).map((name) => ({
+    name,
+    key: stage.key(LESSON_LABEL[name], () => {
+      turn(name)
+    }),
+  }))
+  for (const { key } of lessonKeys) {
+    key.node.hidden = true
+    turns.append(key.node)
+  }
+  function openLesson(book: number, page: number): void {
+    if (!lesson) {
+      host.play('lift')
+      game.finger.cancel?.()
+      from = root.activeElement as HTMLElement | null
+    }
+    lesson = { book, page, t: 0 }
+    topBar()
+    drawLesson()
+    drawButtons()
+    const now = kind.learn.lessons[book]?.[page]
+    if (now) stage.say(plain(now))
+    keysBox?.toggleAttribute('inert', true)
+    lessonKeys.find(({ name }) => name === 'turn')?.key.node.focus()
+    stage.wake()
+  }
+  function closeLesson(): void {
+    host.play('back')
+    lesson = null
+    keysBox?.toggleAttribute('inert', false)
+    drawLesson()
+    drawButtons()
+    topBar()
+    stage.say('')
+    from?.focus()
+    ghostT = -0.8
+    stage.wake()
+  }
+  function turn(name: LessonButton): void {
+    if (!lesson) return
+    const { book, page } = lesson
+    const pages = kind.learn.lessons[book]?.length ?? 0
+    if (name === 'close' || (name === 'turn' && page === pages - 1)) {
+      closeLesson()
+      return
+    }
+    host.play('lift')
+    if (name === 'more') openLesson(1, 0)
+    else if (name === 'turn') openLesson(book, page + 1)
+    else if (page > 0) openLesson(book, page - 1)
+    else if (book > 0) openLesson(0, (kind.learn.lessons[0]?.length ?? 1) - 1)
+  }
+  function drawLesson(): void {
+    if (!lesson || !at) {
+      if (panel.firstChild) panel.replaceChildren()
+      boxes = {}
+      for (const { key } of lessonKeys) key.node.hidden = true
+      return
+    }
+    const page = lessonPage(lesson, lesson.t * 1000, now, host.calm, kind.learn)
+    panel.innerHTML = page.svg
+    boxes = page.buttons
+    const { view } = at
+    for (const { name, key } of lessonKeys) {
+      const b = boxes[name]
+      key.node.hidden = !b
+      if (b)
+        key.at(view.left + b.x * view.dp, view.top + b.y * view.dp, b.w * view.dp, b.h * view.dp)
+    }
+  }
+  let swipe: { id: number; x: number; y: number } | null = null
+  panel.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return
+    e.preventDefault()
+    swipe = { id: e.pointerId, x: e.clientX, y: e.clientY }
+    panel.setPointerCapture?.(e.pointerId)
+  })
+  panel.addEventListener('pointerup', (e) => {
+    if (!lesson || swipe?.id !== e.pointerId) return
+    const [dx, dy] = [e.clientX - swipe.x, e.clientY - swipe.y]
+    swipe = null
+    const { book, page } = lesson
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (dx > 0 && (page > 0 || book > 0)) turn('back')
+      if (dx < 0 && page < (kind.learn.lessons[book]?.length ?? 0) - 1) turn('turn')
+      return
+    }
+    if (Math.hypot(dx, dy) > 14) return
+    const r = panel.getBoundingClientRect()
+    const [x, y] = [e.clientX - r.left, e.clientY - r.top]
+    for (const [name, b] of Object.entries(boxes) as [LessonButton, Box][])
+      if (x > b.x - 4 && x < b.x + b.w + 4 && y > b.y - 4 && y < b.y + b.h + 4) {
+        turn(name)
+        return
+      }
+  })
+  panel.addEventListener('pointercancel', () => {
+    swipe = null
+  })
+  scope.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (!lesson) return
+    if (e.key === 'ArrowLeft') turn('back')
+    else if (e.key === 'ArrowRight' && boxes.turn && !lastPage()) turn('turn')
+  })
+  const lastPage = (): boolean =>
+    !!lesson && lesson.page === (kind.learn.lessons[lesson.book]?.length ?? 0) - 1
+
+  // ── together ──
+  stage.finger({
+    down(p) {
+      if (phase === 'play') game.finger.down(p)
+    },
+    move(p, start) {
+      if (phase === 'play') game.finger.move?.(p, start)
+    },
+    up(p, far) {
+      if (phase === 'play') game.finger.up(p, far)
+    },
+    cancel() {
+      if (phase === 'play') game.finger.cancel?.()
+    },
+  })
+  begin(play, state.unfinished?.work ?? null, state.unfinished?.begun)
+  ready = true
+  // This measures the window, which draws everything.
+  stage.frame((dt, t) => {
+    if (lesson) {
+      const was = lesson.t
+      lesson.t += dt
+      if (was * 1000 < LESSON_MS + 80) {
+        if (!host.calm || was === 0) drawLesson()
+        return true
+      }
+      return false
+    }
+    const more = game.frame?.(dt, t) ?? false
+    const showing = phase === 'show' && !host.calm
+    if (dirty || showing) drawPeople(t)
+    return ghost(dt) || more || showing
+  })
+  blinks()
+  // The words are measured in the game's own letters, which may come after the first drawing.
+  void root.ownerDocument.fonts?.ready.then(() => {
+    if (!scope.signal.aborted) layout()
+  })
+
+  return {
+    ...stage.game({ rest: () => game.rest?.() }),
+    back() {
+      if (!lesson) return false
+      closeLesson()
+      return true
+    },
+    covered: () => lesson !== null,
+    front() {
+      const today = visit(state, day())
+      if (today.laterDay) {
+        // SH-08: on a later day an unfinished round is put away. One that is playing out stays until Next.
+        if (phase === 'play') {
+          state = today.state
+          begin(nextPlay(state, kind.rounds, random), null)
+        } else laterDay = true
+      }
+      stage.wake()
+    },
+  }
+}

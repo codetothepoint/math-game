@@ -173,9 +173,25 @@ The owner, Dec 25, on the pictures of the town and its two stalls: "Go ahead and
 
 **Gate:** CI green, with a browser test of the trip to Port Myriad, into Warehouse Floor, a round, and back out, and of Resume in it. Octus Valley plays as before. Then the owner plays both on his phone, the town moving as smoothly as Octus Valley. Review gate as for every milestone.
 
-## After W4
+## W5 — Octus Valley's other seven stalls
+The owner, Dec 25: "Could you build out the remaining games of the Octus Valley?" and "please make the best decisions you feel are the most reasonable. We can always adjust things after we review items tomorrow".
+
+**Specs, in order:** `stalls/w04-octus-shops.md` → the stall's own spec → `towns-and-stalls.md` §4 to §6 → `game-flow.md` → `design/world-04/look.md` §3 and `places.md` §2.
+
+**Scope**, one branch to a stall, each live once it is reviewed and its checks are green:
+- [ ] What the seven share (`web/src/stalls/shop/`), and the Pizza Counter
+- [ ] Fabric Shop
+- [ ] Juice Stand
+- [ ] Coin Counter, with a building in the town
+- [ ] Price Tags, with a building in the town
+- [ ] Produce Scale
+- [ ] Bulk Bins, with a building in the town
+
+**Gate**, for each stall: CI green, with the tests `stalls/w04-octus-shops.md` §9 asks for and a browser test of a round in it. Then the owner plays it on his phone. Review gate as for every milestone.
+
+## After these
 Each new stall or town is its own milestone, and its design comes first. The owner wants to finish Octus Valley, and also sees "a risk of doing too much in one town up front without exploring the build of another town" (Dec 25). So both go on:
 - **Port Myriad**, small: W4, then Loading Dock (`stalls/w04-loading-dock.md`).
-- **More of Octus Valley's stalls.** The Pizza Counter, the first path out of the Bakery, is the suggestion for the next one **(proposal)**.
+- **Octus Valley's other stalls**: W5.
 
 In no fixed order beside them: the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); Octus Valley's planned lanes; what opens stalls, roads and worlds (`towns-and-stalls.md` §11).
