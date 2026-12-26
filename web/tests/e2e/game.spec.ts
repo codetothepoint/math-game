@@ -684,8 +684,12 @@ test('TG-14, TG-15, TG-30: tiny touches go off where they stand, by touch and by
   await page.keyboard.press('Shift+ArrowLeft')
   await expect(page.locator('#usual')).toBeHidden()
   await drawn(page)
-  await page.touchscreen.tap(width / 2 - 36, height / 2 + 58)
-  await expect.poll(() => kept(page, 'counting-flowers')).toBe('1')
+  // Someone strolling by in front of the flowers has the tap for their own name (TS-47), so it is tried again once they are past.
+  await expect(async () => {
+    if ((await kept(page, 'counting-flowers')) === null)
+      await page.touchscreen.tap(width / 2 - 36, height / 2 + 58)
+    await expect.poll(() => kept(page, 'counting-flowers'), { timeout: 4000 }).toBe('1')
+  }).toPass({ timeout: 40_000 })
   await expect(line(page)).toHaveCount(0)
   await expect(page.locator('#heard')).toContainText('petals')
 
