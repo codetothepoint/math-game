@@ -531,6 +531,15 @@ export const disc = (r, n = 20, x = 0, y = 0, a0 = 0, a1 = Math.PI * 2) => {
 }
 
 // Kits to meshes. The shaders work straight in screen colours, so a colour here is the colour you see.
+// In a drawing of many parts (makeRender's parts), every part has a place of its own, kept in a small picture: four dots to a part.
+const PART = `
+    #ifdef PARTS
+    attribute float part;uniform highp sampler2D parts;
+    mat4 its(){int i=int(part+.5);return mat4(texelFetch(parts,ivec2(0,i),0),texelFetch(parts,ivec2(1,i),0),texelFetch(parts,ivec2(2,i),0),texelFetch(parts,ivec2(3,i),0));}
+    #else
+    mat4 its(){return mat4(1.);}
+    #endif
+    `
 export function makeRender() {
   const shade = { value: new THREE.Vector3(0.77, 0.7, 0.785) },
     form = { value: new THREE.Vector3(0.865, 0.8, 0.85) },
@@ -546,14 +555,16 @@ export function makeRender() {
         uDim: { value: 1 },
       },
       vertexShader: `
-    attribute vec3 col;varying vec3 vC;varying vec3 vN;
+    attribute vec3 col;varying vec3 vC;varying vec3 vN;${PART}
     #include <common>
     #include <shadowmap_pars_vertex>
-    void main(){vC=col;
+    void main(){vC=col;mat4 I=its();
     #include <beginnormal_vertex>
+    objectNormal=mat3(I)*objectNormal;
     #include <defaultnormal_vertex>
-    vN=normalize(mat3(modelMatrix)*normal);
+    vN=normalize(mat3(modelMatrix)*objectNormal);
     #include <begin_vertex>
+    transformed=(I*vec4(transformed,1.)).xyz;
     #include <project_vertex>
     #include <worldpos_vertex>
     #include <shadowmap_vertex>
@@ -572,12 +583,12 @@ export function makeRender() {
     })
   const shell = new THREE.ShaderMaterial({
     side: THREE.FrontSide,
-    vertexShader: `attribute vec3 col;attribute vec3 mit;varying vec3 vC;void main(){vC=col;gl_Position=projectionMatrix*modelViewMatrix*vec4(position+mit,1.);}`,
+    vertexShader: `attribute vec3 col;attribute vec3 mit;varying vec3 vC;${PART}void main(){vC=col;gl_Position=projectionMatrix*modelViewMatrix*its()*vec4(position+mit,1.);}`,
     fragmentShader: `varying vec3 vC;void main(){gl_FragColor=vec4(vC,1.);}`,
   })
   const lines = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    vertexShader: `attribute vec3 col;attribute vec3 other;attribute float sd;attribute float wd;varying vec3 vC;void main(){vC=col;vec4 a=modelViewMatrix*vec4(position,1.),b=modelViewMatrix*vec4(other,1.);vec2 d=b.xy-a.xy;float l=max(length(d),.0001);d/=l;a.xy+=vec2(-d.y,d.x)*sd*wd*.5-d*wd*.3;a.z+=.035;gl_Position=projectionMatrix*a;}`,
+    vertexShader: `attribute vec3 col;attribute vec3 other;attribute float sd;attribute float wd;varying vec3 vC;${PART}void main(){vC=col;mat4 I=modelViewMatrix*its();vec4 a=I*vec4(position,1.),b=I*vec4(other,1.);vec2 d=b.xy-a.xy;float l=max(length(d),.0001);d/=l;a.xy+=vec2(-d.y,d.x)*sd*wd*.5-d*wd*.3;a.z+=.035;gl_Position=projectionMatrix*a;}`,
     fragmentShader: `varying vec3 vC;void main(){gl_FragColor=vec4(vC,1.);}`,
   })
   const base = mat()
@@ -623,5 +634,84 @@ export function makeRender() {
     })
     return g
   }
-  return { build, mat, shell, lines, shade, sun }
+  /**
+   * Many small things that each move their own way, drawn together in the three calls that one thing takes. add gives each a
+   * node to place, turn, size, hide or hang under another. many is the same thing n times, or one of n looks, each put
+   * straight where it goes. Then join them once, and call sync whenever some may have moved. None of them casts a shadow.
+   */
+  function parts() {
+    const all = new Kit(),
+      whose = { t: [], h: [], l: [] },
+      nodes = [],
+      root = new THREE.Group()
+    let n = 0,
+      at,
+      picture
+    const take = (kit) => {
+      for (const [k, one] of [
+        ['t', 'p'],
+        ['h', 'p'],
+        ['l', 'a'],
+      ]) {
+        for (const list in kit[k]) for (const v of kit[k][list]) all[k][list].push(v)
+        for (let i = 0; i < kit[k][one].length / 3; i++) whose[k].push(n)
+      }
+      return n++
+    }
+    const write = (i, m) => {
+      const e = m.elements
+      for (let k = 0; k < 16; k++)
+        if (at[i * 16 + k] !== Math.fround(e[k])) {
+          at.set(e, i * 16)
+          picture.needsUpdate = true
+          return
+        }
+    }
+    const nowhere = new THREE.Matrix4().makeScale(0, 0, 0)
+    return {
+      root,
+      add(kit) {
+        const node = new THREE.Object3D()
+        nodes.push([take(kit), node])
+        root.add(node)
+        return node
+      },
+      many(kits) {
+        const first = kits.map(take)[0]
+        return {
+          /** Null hides it. */
+          put: (i, m) => write(first + i, m ?? nowhere),
+        }
+      },
+      join() {
+        at = new Float32Array(n * 16)
+        picture = new THREE.DataTexture(at, 4, n, THREE.RGBAFormat, THREE.FloatType)
+        const own = (m) => {
+          const c = m.clone()
+          c.defines = { ...c.defines, PARTS: 1 }
+          c.uniforms = { ...m.uniforms, parts: { value: picture } }
+          return c
+        }
+        const g = build(all, { cast: false, own: true })
+        g.children.forEach((mesh, i) => {
+          const list = [whose.t, whose.h, whose.l].filter((l) => l.length > 0)[i]
+          F(mesh.geometry, 'part', list, 1)
+          mesh.material = own(mesh.material)
+          mesh.frustumCulled = false // where its parts are is not where its points are
+        })
+        root.add(g)
+        return g
+      },
+      sync() {
+        root.updateMatrixWorld()
+        for (const [i, node] of nodes) {
+          let on = true
+          for (let o = node; on && o; o = o.parent) on = o.visible
+          write(i, on ? node.matrixWorld : nowhere)
+        }
+      },
+      dispose: () => picture?.dispose(),
+    }
+  }
+  return { build, parts, mat, shell, lines, shade, sun }
 }

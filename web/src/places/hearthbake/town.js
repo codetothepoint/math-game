@@ -3436,60 +3436,6 @@ export function buildTown(R) {
       }
     })
   }
-  // ducks
-  {
-    const D = [0, 1, 2].map((i) =>
-      add((k) => {
-        k.push().size(i ? 0.7 : 1)
-        k.ball(0, 0.08, 0, 0.26, {
-          c: i ? '#ffe08a' : '#ffffff',
-          ink: i ? '#8a5a14' : '#6e7488',
-          n: 10,
-          m: 6,
-          sx: 0.85,
-          sy: 0.7,
-          sz: 1.25,
-          w: 0.8,
-        })
-        k.ball(0, 0.36, 0.24, 0.16, {
-          c: i ? '#ffe08a' : '#ffffff',
-          ink: i ? '#8a5a14' : '#6e7488',
-          n: 9,
-          m: 6,
-          w: 0.8,
-        })
-        k.solid(
-          [
-            [-0.07, 0.35, 0.38],
-            [0.07, 0.35, 0.38],
-            [0, 0.33, 0.54],
-            [0, 0.4, 0.38],
-          ],
-          [
-            [0, 2, 1],
-            [0, 1, 3],
-            [1, 2, 3],
-            [2, 0, 3],
-          ],
-          { c: '#ff9a3d', ink: '#7a360b', w: 0.6 },
-        )
-        for (const s of [-1, 1])
-          k.ball(s * 0.1, 0.4, 0.35, 0.025, { c: '#1d1413', flat: 1, n: 5, m: 4 })
-        k.pop()
-      }),
-    )
-    out.moving.push((t) => {
-      D.forEach((g, i) => {
-        const a = t * 0.16 - i * 0.34,
-          z = 9.6 + Math.sin(a) * 2.6,
-          x = bankL(z) + 2.6 + Math.cos(a * 2) * 0.5,
-          dz = Math.cos(a) * 2.6,
-          dx = -Math.sin(a * 2)
-        g.position.set(x, -0.46 + Math.sin(t * 2 + i) * 0.02, z)
-        g.rotation.y = Math.atan2(dx, dz)
-      })
-    })
-  }
   // a paddle steamer on its way up the river
   {
     const B = add((k) => {

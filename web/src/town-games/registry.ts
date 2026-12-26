@@ -14,6 +14,11 @@ export interface BuiltGame {
 const here = { world: 4, town: 'hearthbake' } as const
 export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...here, game: 'ringing-stones' },
+  { ...here, game: 'duck-shuffle' },
+  { ...here, game: 'orange-pyramid' },
+  { ...here, game: 'one-sided-belt' },
+  { ...here, game: 'counting-flowers' },
+  { ...here, game: 'cart-1729' },
   { ...here, game: 'pigeon-pizza', load: () => import('./pigeon-pizza/open.ts') },
   { ...here, game: 'drawing-machine', load: () => import('./drawing-machine/open.ts') },
   { ...here, game: 'cake-tower', load: () => import('./cake-tower/open.ts') },

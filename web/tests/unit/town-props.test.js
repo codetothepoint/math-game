@@ -7,7 +7,8 @@ import { buildCountry } from '../../src/places/hearthbake/country.js'
 import { PITCH } from '../../src/places/hearthbake/figures.js'
 import { makeFloors, SIZE } from '../../src/places/hearthbake/floors.js'
 import { PROPS, setOut } from '../../src/places/hearthbake/games/index.js'
-import { buildTown, gap, height } from '../../src/places/hearthbake/town.js'
+import { bankL, buildTown, gap, height } from '../../src/places/hearthbake/town.js'
+import { R } from '../../src/town-games/orange-pyramid/oranges.ts'
 import { BUILT_GAMES, gameProblems, gamesOf } from '../../src/town-games/registry.ts'
 
 const WHEELS = SIZE.wheels.room // the clear floor AST-3R needs round its middle
@@ -17,7 +18,8 @@ const count = (root) => {
   root.traverse((o) => {
     if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite)) return
     calls++
-    triangles += (o.geometry.index?.count ?? o.geometry.getAttribute('position').count) / 3
+    triangles +=
+      ((o.geometry.index?.count ?? o.geometry.getAttribute('position').count) / 3) * (o.count ?? 1)
   })
   return { triangles, calls }
 }
@@ -48,6 +50,10 @@ beforeAll(() => {
     play: () => undefined,
     list: built,
     state: () => null,
+    keep: () => undefined,
+    setAside: () => undefined,
+    person: () => undefined,
+    player: () => undefined,
   })
 })
 
@@ -94,8 +100,20 @@ describe('the games in the town', () => {
   it('TG-12: none stands in a lane, or in anything else', () => {
     for (const { id } of games.list)
       for (const s of PROPS[id].solids ?? []) {
-        expect(town.onRoad(s.x, s.z, s.r ?? s.d), id).toBe(false)
-        for (const o of alone) expect(gap(o, s.x, s.z), id).toBeGreaterThan(s.r ?? s.d)
+        const [c, n] = [Math.cos(s.a ?? 0), Math.sin(s.a ?? 0)]
+        for (let i = 0; i < 40; i++) {
+          // all round its outline
+          const t = (i / 40) * 2 * Math.PI
+          const [u, v] = s.r
+            ? [Math.cos(t) * s.r, Math.sin(t) * s.r]
+            : [
+                Math.max(-s.w, Math.min(s.w, Math.cos(t) * s.w * 1.5)),
+                Math.max(-s.d, Math.min(s.d, Math.sin(t) * s.d * 1.5)),
+              ]
+          const [x, z] = [s.x + u * c + v * n, s.z - u * n + v * c]
+          expect(town.onRoad(x, z), id).toBe(false)
+          for (const o of alone) expect(gap(o, x, z), id).toBeGreaterThan(0)
+        }
       }
   })
 
@@ -125,8 +143,9 @@ describe('the games in the town', () => {
     town.root.traverse((o) => {
       if (o.kit && o.body) solid.push(o.body)
     })
-    for (const { id, at, box } of games.list) {
-      if (!box) continue
+    for (const { id, at, box = { h: 0.2 }, live } of games.list) {
+      if (id === 'ringing-stones') continue // the floor itself
+      const low = live.boxes ? Math.min(...live.boxes().map((b) => b.y)) : at.y
       for (const turn of [-0.5, 0, 0.5]) {
         const a = Math.PI / 4 + turn
         ray.ray.direction.set(
@@ -142,7 +161,7 @@ describe('the games in the town', () => {
           [0, 0.45],
           [0, -0.45],
         ]) {
-          up.set(at.x + dx, at.y + box.h + 0.05, at.z + dz)
+          up.set(at.x + dx, low + box.h + 0.05, at.z + dz)
           ray.ray.origin.copy(up)
           if (ray.intersectObjects(solid, false).length) hidden++
         }
@@ -183,5 +202,247 @@ describe('the games in the town', () => {
     expect(rung.at(-1)).toEqual(['stone', 0])
     expect(tapped(0, 1)).toBe(false) // the fountain
     expect(tapped(6, 1)).toBe(false)
+  })
+})
+
+describe('the tiny touches', () => {
+  const me = { x: 60, z: 60 }
+  /** A town with only these, and everything they did. */
+  function some(ids, { calm = false, kept = {} } = {}) {
+    const render = makeRender()
+    const did = []
+    const aside = {}
+    const it = setOut({
+      scene: new THREE.Scene(),
+      render,
+      town: buildTown(render),
+      calm,
+      play: (sound, step) => did.push(step === undefined ? sound : `${sound} ${String(step)}`),
+      list: built.filter((g) => ids.includes(g.id)),
+      state: (id) => kept[id] ?? null,
+      keep: (id, text) => {
+        kept[id] = text
+      },
+      setAside: (id, text) => {
+        aside[id] = text
+      },
+      person: (id, mood) => did.push(`${id}: ${mood}`),
+      player: (mood) => did.push(`me: ${mood}`),
+    })
+    return {
+      did,
+      kept,
+      aside,
+      games: it,
+      live: (id) => it.get(id).live,
+      run(seconds, who = me) {
+        for (let t = 0; t < seconds; t += 0.02) it.step(t, 0.02, who)
+      },
+    }
+  }
+
+  it('TG-14, TG-30: each goes off at once, says so, and has settled what is kept', () => {
+    const touches = games.list.filter((g) => g.kind === 'touch' && g.id !== 'ringing-stones')
+    expect(touches).toHaveLength(5)
+    const { live, kept, did } = some(touches.map((g) => g.id))
+    for (const { id } of touches) {
+      did.length = 0
+      expect(live(id).touch(me).length, id).toBeGreaterThan(20)
+      expect(did.length, id).toBeGreaterThan(1)
+    }
+    expect(kept['counting-flowers']).toBe('1')
+    expect(kept['cart-1729']).toBe('1')
+    expect(kept['one-sided-belt']).toBe('1')
+    expect(kept['duck-shuffle']).toMatch(/^[1-5]:0[1-5]$/)
+    expect(kept['orange-pyramid']).toBeUndefined()
+  })
+
+  it('TG-23, TG-30: each is shown as it was left', () => {
+    const kept = {
+      'counting-flowers': '4',
+      'cart-1729': '1',
+      'one-sided-belt': '1',
+      'duck-shuffle': '5:012345',
+    }
+    const { live } = some(Object.keys(kept), { kept })
+    expect(live('counting-flowers').touch(me)).toMatch(/aster/i)
+    expect(live('cart-1729').touch(me)).toMatch(/12 along each edge/)
+    expect(live('one-sided-belt').touch(me)).toMatch(/back where it began/)
+    expect(live('duck-shuffle').touch(me)).not.toMatch(/hat/) // it is on already
+  })
+
+  it('HG-202, HG-203: ducks under water only blow bubbles, and the hat comes with the sixth order', () => {
+    const { live, did, run, kept } = some(['duck-shuffle'])
+    const duck = live('duck-shuffle')
+    for (let k = 0; k < 5; k++) {
+      duck.touch(me)
+      const [order, sounds] = [kept['duck-shuffle'], did.length]
+      expect(duck.touch(me)).toMatch(/bubbles/i)
+      expect(kept['duck-shuffle']).toBe(order)
+      expect(did.slice(sounds)).toEqual(['pop'])
+      expect(did.includes('star')).toBe(false)
+      run(3)
+    }
+    expect(did.filter((d) => d === 'star')).toHaveLength(1)
+    // they come up in the order they now swim in
+    const quacks = did.filter((d) => d.startsWith('quack')).slice(-3)
+    expect(new Set(quacks).size).toBe(3)
+  })
+
+  it('HG-203, TG-50: the hat comes under reduce motion too, with all that goes with it', () => {
+    const { live, did, run } = some(['duck-shuffle'], { calm: true })
+    let said = ''
+    for (let k = 0; k < 5; k++) {
+      did.length = 0
+      said = live('duck-shuffle').touch(me)
+      run(3)
+      expect(did.filter((d) => d.startsWith('quack'))).toHaveLength(3)
+    }
+    expect(said).toMatch(/sailor hat/)
+    expect(did).toContain('star')
+    expect(did.filter((d) => d === 'me: glad')).toHaveLength(2)
+  })
+
+  it('HG-201: the ducks stay on the water, apart from each other', () => {
+    const { live, run } = some(['duck-shuffle'])
+    for (let k = 0; k < 40; k++) {
+      run(0.7)
+      const all = live('duck-shuffle').boxes()
+      for (const { x, z, w } of all) {
+        expect(x - w).toBeGreaterThan(bankL(z) + 0.3)
+        expect(x + w).toBeLessThan(bankL(z) + 4.3)
+      }
+      all.forEach((a, i) => {
+        for (const b of all.slice(i + 1))
+          expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(0.6)
+      })
+    }
+  })
+
+  it('HG-302: all 14 oranges find room, out of the lane, clear of everything and of AST-3R', () => {
+    const { live, run, did } = some(['orange-pyramid'])
+    const near = { x: PROPS['orange-pyramid'].at.x + 1.1, z: PROPS['orange-pyramid'].at.z }
+    for (let k = 0; k < 12; k++) {
+      expect(live('orange-pyramid').boxes()).toHaveLength(1)
+      live('orange-pyramid').touch(near)
+      run(2.2)
+      const lying = live('orange-pyramid').boxes()
+      expect(lying).toHaveLength(14)
+      for (const { x, z, y } of lying) {
+        expect(y).toBeCloseTo(height(near.x, near.z), 1)
+        expect(town.onRoad(x, z, R)).toBe(false)
+        expect(Math.hypot(x - near.x, z - near.z)).toBeGreaterThan(0.9)
+        for (const s of town.solids) expect(gap(s, x, z)).toBeGreaterThan(R - 0.02)
+      }
+      run(4)
+    }
+    expect(did.filter((d) => d === 'produce: sigh')).toHaveLength(12)
+  })
+
+  it('HG-302: a tap at any moment while they are loose makes one of them hop', () => {
+    let seed = 0
+    const random = vi
+      .spyOn(Math, 'random')
+      .mockImplementation(() => (seed = (seed * 16807) % 2147483647) / 2147483647)
+    for (const calm of [false, true]) {
+      const { live, run, did } = some(['orange-pyramid'], { calm })
+      const oranges = live('orange-pyramid')
+      for (const when of calm ? [0.1, 0.6, 1] : [0.3, 0.8, 1.5, 2.4, 3, 3.6]) {
+        // the same tumble twice, with a tap and without
+        const [tapped, left] = [true, false].map((tap) => {
+          seed = 17
+          oranges.touch(me)
+          run(when)
+          if (tap) {
+            did.length = 0
+            expect(oranges.touch(me)).toMatch(/hops/)
+            expect(did).toEqual(['hop'])
+          }
+          run(0.2)
+          const high = oranges.boxes().map((b) => b.y)
+          run(5.5)
+          return high
+        })
+        const higher = tapped.filter((y, i) => y > left[i] + 0.15)
+        expect(higher, `after ${String(when)} s, calm ${String(calm)}`).toHaveLength(1)
+      }
+    }
+    random.mockRestore()
+  })
+
+  it('HG-302: loose oranges roll out of AST-3R’s way', () => {
+    const { live, run } = some(['orange-pyramid'])
+    const { at } = PROPS['orange-pyramid'],
+      ground = height(at.x, at.z)
+    for (let k = 0; k < 6; k++) {
+      live('orange-pyramid').touch(me)
+      run(1.9)
+      const [first] = live('orange-pyramid').boxes()
+      run(0.6, first) // straight at one of them
+      for (const { x, y, z } of live('orange-pyramid').boxes()) {
+        const out = Math.max(Math.abs(x - at.x), Math.abs(z - at.z))
+        if (y > ground + 0.05) continue // it had no room, and is on its way back to the stack
+        expect(out).toBeGreaterThan(0.52 + R - 0.01)
+        expect(Math.hypot(x - first.x, z - first.z)).toBeGreaterThan(0.6)
+        expect(town.onRoad(x, z, R)).toBe(false)
+      }
+      run(5)
+    }
+  })
+
+  it('TG-31: what can’t be read is set aside, and the game starts fresh', () => {
+    const kept = {
+      'counting-flowers': '9',
+      'cart-1729': 'x',
+      'one-sided-belt': '',
+      'duck-shuffle': '1:0',
+    }
+    const { aside, live } = some(Object.keys(kept), { kept: { ...kept } })
+    expect(aside).toEqual(kept)
+    expect(live('counting-flowers').touch(me)).toMatch(/iris/)
+  })
+
+  it('TG-10: nothing stirs in the middle of what it is doing', () => {
+    const { live, did, run } = some(['duck-shuffle'])
+    live('duck-shuffle').touch(me)
+    run(0.6)
+    did.length = 0
+    live('duck-shuffle').stir()
+    expect(did).toEqual([])
+  })
+
+  it('TG-26: a tap while the cart or the ladybug is at it hurries it, and does nothing else', () => {
+    const { live, kept, run } = some(['cart-1729', 'one-sided-belt'])
+    for (const id of ['cart-1729', 'one-sided-belt']) {
+      live(id).touch(me)
+      run(0.2)
+      expect(live(id).touch(me)).toBe('')
+      expect(kept[id]).toBe('1')
+      expect(live(id).touch(me)).not.toBe('')
+      expect(kept[id]).toBe(id === 'cart-1729' ? '0' : '2')
+    }
+  })
+
+  it('HG-502, HG-504: five taps in a hurry open five flowers, a note higher each, and the next is a sneeze', () => {
+    const { live, did, kept } = some(['counting-flowers'])
+    for (let k = 0; k < 5; k++) live('counting-flowers').touch(me)
+    expect(did.filter((d) => d.startsWith('bloom'))).toEqual(
+      [0, 1, 2, 3, 4].map((n) => `bloom ${n}`),
+    )
+    expect(did).toContain('me: curious')
+    expect(live('counting-flowers').touch(me)).toMatch(/sneezes/)
+    expect(kept['counting-flowers']).toBe('0')
+  })
+
+  it('TG-50: under reduce motion each is at its end at once, and nothing stirs', () => {
+    const ids = ['cart-1729', 'one-sided-belt', 'counting-flowers']
+    const { live, did, run } = some(ids, { calm: true })
+    for (const id of ids) live(id).touch(me)
+    expect(live('cart-1729').touch(me)).toMatch(/12 along/) // not a hurry: it was over
+    expect(live('one-sided-belt').touch(me)).toMatch(/one more lap/)
+    expect(did).toContain('star') // the line met itself
+    did.length = 0
+    run(30)
+    expect(did).toEqual([])
   })
 })

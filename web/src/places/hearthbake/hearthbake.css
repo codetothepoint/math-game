@@ -69,7 +69,8 @@
   margin: -37px;
   animation: roll 1.5s linear infinite;
 }
-#people {
+#people,
+#heard {
   position: absolute;
   width: 1px;
   height: 1px;
