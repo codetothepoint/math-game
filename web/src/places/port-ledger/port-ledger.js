@@ -1,6 +1,5 @@
 // Port Myriad at play (its id is port-ledger; ../town/play.js has all that it shares with the other towns).
 // specs/design/world-04/port-ledger/port-myriad.md
-import { People } from '../hearthbake/people.js'
 import { makeTown } from '../town/play.js'
 import { CAST } from './cast.js'
 import { buildCountry } from './country.js'
@@ -31,7 +30,7 @@ export const makePortLedger = makeTown({
     elbert: CAST.elbert,
     seki: CAST.seki,
     euphemia: CAST.euphemia,
-    visitor: People.CAST.walker3, // over from Octus Valley on the boat
+    fazlur: CAST.fazlur,
   },
   rooms: ROOMS,
   visits: { doors: ['warehouse'], counters: ['warehouse'] },
@@ -43,6 +42,6 @@ export const makePortLedger = makeTown({
     person('elbert', ...QUAYSIDE, { plan: 'haul', push: 'crates', rest: 3, v: 1.2, face: 0.6 })
     person('seki', ...LOOKOUTS[0], { plan: 'watch', rest: 18, v: 0.95, face: WEST })
     person('euphemia', 7.3, -1.6, { plan: 'roll', rest: 2, v: 1.6 })
-    person('visitor', 9.6, -5.6, { plan: 'stroll', rest: 3, v: 1.8 })
+    person('fazlur', 9.6, -5.6, { plan: 'stroll', rest: 3, v: 1.8 })
   },
 })

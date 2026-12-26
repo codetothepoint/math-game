@@ -198,14 +198,27 @@ export function buildHarbor(town) {
   /* ---- the steamer, and the plank between it and the stage ---- */
   {
     const { boat, wheel } = steamer(),
+      // it lies on the deck, short of the cabin, and a wedge brings it down to the stage
       plank = add((k) => {
-        k.box(-0.68, -0.04, 0, 1.36, 0.08, 1.7, { c: '#e6bd84', ink: C.woodI })
-        for (const x of [-1.05, -0.7, -0.35])
-          k.seg([x, 0.042, -0.83], [x, 0.042, 0.83], '#a5743f', 0.5)
+        k.box(-0.42, 0, 0, 1.12, 0.05, 1.7, { c: '#e6bd84', ink: C.woodI })
+        k.push().move(0, 0, 0.85).ry(Math.PI)
+        k.slab(
+          [
+            [-0.14, 0],
+            [-0.62, 0],
+            [-0.14, 0.05],
+          ],
+          0,
+          1.7,
+          { c: '#e6bd84', ink: C.woodI },
+        )
+        k.pop()
+        for (const x of [-0.8, -0.5, -0.2])
+          k.seg([x, 0.052, -0.83], [x, 0.052, 0.83], '#a5743f', 0.5)
       })
     boat.scale.setScalar(1.62)
     boat.rotation.order = 'YXZ'
-    plank.position.set(STAGE.x + 0.02, -0.02, BERTH.z)
+    plank.position.set(STAGE.x, 0.045, BERTH.z)
     out.boat = boat
     let up = 0
     out.moving.push((t, dt) => {

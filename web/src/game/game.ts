@@ -645,11 +645,11 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     await uncover(middle(), 380)
     await down
   }
-  async function ride(to: TownId): Promise<void> {
+  /** rode: it came by boat. It still did where this is a second try, after the town's part didn't load. */
+  async function ride(to: TownId, rode: boolean): Promise<void> {
     showCard(null)
     if (!valley) throw new Error('there is no map to ride on')
-    const rode = valley.where !== to
-    if (rode) {
+    if (valley.where !== to) {
       hurrying(() => {
         valley?.skip()
       })
@@ -670,9 +670,10 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     })
   }
   const toTown = (to: TownId): void => {
+    const rode = valley?.where !== to
     move(() => {
       head(DEPTH.town)
-      return ride(to)
+      return ride(to, rode)
     })
   }
   /** Straight to where a saved game is, with no trip (GF-05). */
@@ -821,7 +822,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
       if (at === 'menu') await sky?.toStars()
       at = 'stars'
       await land()
-      await ride(FIRST_TOWN)
+      await ride(FIRST_TOWN, true)
     })
   }
   $('new').addEventListener('click', () => {

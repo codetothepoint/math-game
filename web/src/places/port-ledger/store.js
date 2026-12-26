@@ -61,6 +61,9 @@ export function buildStore(town) {
         bricks(k, -w / 2 + 0.1, w / 2 - 0.1, 0.5, H - 0.1, 0.006, 60)
         for (const x of [-3.6, 0, 3.6]) win(k, x, 1.05, 1.1, 1.25, { ...white, arch: 1 })
         backDoor(k, 1.8, 1, 2, C.teal, C.tealI)
+        for (const x of [-1.7, 1.7])
+          k.box(x, 3.32, 0.55, 0.14, 0.14, 0.5, { c: '#8a97a3', ink: '#2b3640' })
+        board(k, 0, 3.22, 0.8, 4.4, 0.8, 'Warehouse Floor', { c: PORT.cream })
       })
     })
     // the back slope, in plain tiles
@@ -195,17 +198,16 @@ export function buildStore(town) {
   vol(f, -w / 2 - 0.5, w / 2 + 0.5, -d - 0.4, 0.4, H, H + 1.1)
   vol(f, -w / 2 - 0.5, w / 2 + 0.5, -d + 0.6, -1.4, H + 1.1, H + 2.2)
   vol(f, -w / 2 - 0.5, w / 2 + 0.5, -RIDGE - 1, -RIDGE + 1.4, H + 2.2, H + RISE)
-  stall(
-    'warehouse',
-    'Warehouse Floor',
-    f,
-    [0, 0.12],
-    [0, 2.1],
-    [-w / 2, w / 2, -d, 0.9, H + RISE],
-    {
-      ...{ dw: 3, dh: 2.68 },
-    },
-  )
+  stall('warehouse', 'Warehouse Floor', f, [0, 0.12], [0, 2.1], [-w / 2, w / 2, -d, 0.2, H], {
+    // the roof, in three steps, and the sign
+    over: [
+      [-5.8, 5.8, -d - 0.3, 0.4, H + 1.1, H],
+      [-5.8, 5.8, -d + 0.7, -1.4, H + 2.2, H + 1.1],
+      [-5.8, 5.8, -RIDGE - 1, -RIDGE + 1.3, H + RISE, H + 2.2],
+      [-2.7, 2.7, 0.4, 1, 4, 3],
+    ],
+    ...{ dw: 3, dh: 2.68 },
+  })
   // always open: there is no leaf to swing
   out.doors.warehouse = { g: new THREE.Group(), yaw: 0, a: 0, to: 0 }
   out.keepers.warehouse = f.w(-1.55, 1.75)

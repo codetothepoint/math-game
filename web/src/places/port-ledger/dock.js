@@ -117,7 +117,10 @@ export function buildDock(town) {
       k.pop()
     }
     board(k, 0, 5.72, -1.2, 5.4, 0.95, 'Loading Dock', { c: PORT.cream })
-    for (const x of [-2, 2]) k.box(x, 4.3, -1.3, 0.14, 1.2, 0.14, STEEL)
+    k.push().move(0, 5.72, -1.202).ry(Math.PI)
+    board(k, 0, 0, 0, 5.4, 0.95, 'Loading Dock', { c: PORT.cream })
+    k.pop()
+    for (const x of [-2, 2]) k.box(x, 4.3, -1.2, 0.14, 0.95, 0.14, STEEL)
 
     // the crane: two legs and a beam, with a hook over each truck
     for (const x of [-5.35, 5.35]) {
@@ -249,7 +252,14 @@ export function buildDock(town) {
   }
   vol(f, -5.8, 5.8, 1.35, 1.85, 4.9, 5.4)
   // You stop at the top of the ramp, where the platform begins, and Mary is in front of you. The usual view shows her as it is.
-  stall('dock', 'Loading Dock', f, [-4.25, -0.9], [-5.65, -0.9], [-w / 2, w / 2, -d, 0.2, 6.1], {
+  stall('dock', 'Loading Dock', f, [-4.25, -0.9], [-5.65, -0.9], [-w / 2, w / 2, -d, 0.2, 2.6], {
+    // the shed and its roof, the crane's beam, and the sign
+    over: [
+      [-4.75, 4.75, -6.2, -4, 3.3, 2.6],
+      [-5.25, 5.25, -6.6, -1.4, 4.4, 3.3],
+      [-5.8, 5.8, 1.35, 1.85, 5.4, 4.9],
+      [-2.7, 2.7, -1.4, -1, 6.2, 5.2],
+    ],
     ...{ face: 0, seen: YAW },
   })
   out.keepers.dock = [...f.w(-4.25, -0.9), h]

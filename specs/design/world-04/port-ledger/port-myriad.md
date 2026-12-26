@@ -4,7 +4,7 @@ Status: **accepted to build (owner, Dec 25)**, being built in milestone W4 (`spe
 
 It follows `specs/art-direction.md`, `specs/towns-and-stalls.md` §3.3 and `../look.md`. The folder keeps the town's id, `port-ledger`.
 
-Pictures, in `reference/`: `arriving.png` (what a player sees on landing), `layout.png` (the opening town, with names), `thread.png` (Octus Valley and Port Myriad side by side), `warehouse-floor.png` and `loading-dock.png` (each stall in the middle of a round), `warehouse-floor-round.png` and `loading-dock-round.png` (a round step by step). They are drawn with the game's own model kit, people and AST-3R. The town is seen from every side (AD-10), so what they don't show is built too: backs with windows and doors, and the gate's name on both its sides.
+Pictures, in `reference/`: `arriving.png` (what a player sees on landing), `layout.png` (the opening town, with names), `thread.png` (Octus Valley and Port Myriad side by side), `warehouse-floor.png` and `loading-dock.png` (each stall in the middle of a round), `warehouse-floor-round.png` and `loading-dock-round.png` (a round step by step). They are drawn with the game's own model kit, people and AST-3R. The town is seen from every side (AD-10), so what they don't show is built too: backs with windows and doors, and each stall's name and the gate's on both sides.
 
 ## 1. What it is
 The river port where cargo is counted, stacked and shipped. **A myriad is ten thousand**, a hundred hundreds: the size of the numbers this town works with, and Greek like Tessera. **Napier's Landing** is the place in it where the river boats tie up, named after John Napier, who made a set of rods for multiplying big numbers.
@@ -73,8 +73,9 @@ Named as TS-42 says, cast as AD-08 says.
 | Out and about | Elbert | Elbert Frank Cox, mathematician | A big, gentle Black man with a beard. Fetches crates from the quay on a cart and takes them up the ramp |
 | | Seki | Seki Takakazu, mathematician | An old Japanese man who walks with a cane and watches the boats |
 | | Euphemia | Euphemia Lofton Haynes, mathematician | A Black girl who uses a wheelchair and loves the floor |
+| | Fazlur | Fazlur Rahman Khan, engineer of tall buildings | A Bangladeshi man with a mustache, in and out of the warehouse for what he is building |
 
-People from Octus Valley come over on the boat. The first is Sophie.
+People from Octus Valley may come over on the boat one day. Nobody is in two towns at once.
 
 ## 6. Small games for later
 A town game belongs to the thing it is part of (`specs/town-games.md`). Three that this layout leaves room for, none designed: turning **Napier's rods** and lining two up; the **floor**, whose slabs could light in a times table's pattern as AST-3R rolls over them; the **seven bridges** walk (`../places.md` §4).

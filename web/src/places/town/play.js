@@ -1221,7 +1221,7 @@ export const makeTown = (place) => (host, env) => {
     const boxes = games.list.flatMap((g) =>
       (g.live.boxes?.() ?? (g.box ? [g.box] : [])).map((b) => [g.id, b]),
     )
-    for (const s of Object.values(town.stalls)) at(s.id, s.box)
+    for (const s of Object.values(town.stalls)) for (const b of [s.box, ...s.over]) at(s.id, b)
     for (const [id, b] of boxes) at(id, b)
     // Nothing right under the finger: then a game near enough to it, so that a small one is as big to touch as a finger
     // needs it (GF-31).

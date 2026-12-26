@@ -638,10 +638,20 @@ export function makeParts(R, height) {
     })
   }
   // a stall: where its door is, where you stand to go in, which way in, and the box a tap can land on. dw, dh: the doorway;
-  // seen: where the view shows it best from, if that isn't straight in front
+  // seen: where the view shows it best from, if that isn't straight in front. over: more boxes, for a roof that slopes: [x0, x1, z0, z1, top, bottom]
   const stall = (id, name, f, door, stand, box, o = {}) => {
-    const [x0, x1, z0, z1, h] = box,
-      [x, z] = f.w((x0 + x1) / 2, (z0 + z1) / 2)
+    const at = ([x0, x1, z0, z1, h, y = 0]) => {
+      const [x, z] = f.w((x0 + x1) / 2, (z0 + z1) / 2)
+      return {
+        x,
+        z,
+        w: (x1 - x0) / 2,
+        d: (z1 - z0) / 2,
+        a: f.a,
+        h: y ? h - y : f.y + h,
+        ...(y && { y }),
+      }
+    }
     out.stalls[id] = {
       id,
       name,
@@ -650,7 +660,8 @@ export function makeParts(R, height) {
       stand: f.w(...stand),
       face: o.face ?? f.a + Math.PI,
       seen: o.seen,
-      box: { x, z, w: (x1 - x0) / 2, d: (z1 - z0) / 2, a: f.a, h: f.y + h },
+      box: at(box),
+      over: (o.over ?? []).map(at),
       dw: o.dw,
       dh: o.dh,
     }

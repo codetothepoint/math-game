@@ -171,12 +171,7 @@ describe('nothing cuts through anything', () => {
 })
 
 describe('what is written in it', () => {
-  it('AD-12, and the owner on the clipped sign: every sign is whole in front of its building from the usual view', () => {
-    const at = new THREE.Vector3(
-      Math.sin(YAW) * Math.cos(PITCH),
-      Math.sin(PITCH),
-      Math.cos(YAW) * Math.cos(PITCH),
-    )
+  it('AD-10, AD-12, and the owner on the clipped sign: from the usual view and from behind, every name is there, whole', () => {
     town.root.updateMatrixWorld(true)
     const solid = []
     town.root.traverse((o) => {
@@ -187,20 +182,27 @@ describe('what is written in it', () => {
     })
     const ray = new THREE.Raycaster()
     ray.far = 40
-    const { signs } = town
-    expect(signs.map((s) => s.text)).toEqual(
-      expect.arrayContaining(['Warehouse Floor', 'Loading Dock', "Napier's Landing"]),
-    )
-    for (const { text, corners } of signs) {
-      const [a, b, c, d] = corners.map((p) => new THREE.Vector3(...p))
-      const out = b.clone().sub(a).cross(d.clone().sub(a)).normalize()
-      if (out.dot(at) < 0.1) continue // the side that faces away
-      for (const u of [0.02, 0.25, 0.5, 0.75, 0.98])
-        for (const v of [0.06, 0.5, 0.94]) {
-          const p = a.clone().lerp(b, u).lerp(d.clone().lerp(c, u), v)
-          ray.set(p.addScaledVector(at, 0.03), at)
-          expect(ray.intersectObjects(solid, false).length, `${text} at ${u}, ${v}`).toBe(0)
-        }
+    for (const yaw of [YAW, YAW + Math.PI]) {
+      const at = new THREE.Vector3(
+        Math.sin(yaw) * Math.cos(PITCH),
+        Math.sin(PITCH),
+        Math.cos(yaw) * Math.cos(PITCH),
+      )
+      const read = []
+      for (const { text, corners } of town.signs) {
+        const [a, b, c, d] = corners.map((p) => new THREE.Vector3(...p))
+        const out = b.clone().sub(a).cross(d.clone().sub(a)).normalize()
+        if (out.dot(at) < 0.1) continue // the side that faces away
+        read.push(text)
+        for (const u of [0.02, 0.25, 0.5, 0.75, 0.98])
+          for (const v of [0.06, 0.5, 0.94]) {
+            const p = a.clone().lerp(b, u).lerp(d.clone().lerp(c, u), v)
+            ray.set(p.addScaledVector(at, 0.03), at)
+            const what = `${text} at ${u}, ${v}, from ${yaw.toFixed(1)}`
+            expect(ray.intersectObjects(solid, false).length, what).toBe(0)
+          }
+      }
+      expect(read.sort()).toEqual(['Loading Dock', "Napier's Landing", 'Warehouse Floor'])
     }
   })
 
