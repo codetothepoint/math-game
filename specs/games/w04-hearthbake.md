@@ -8,12 +8,12 @@ The games are the owner's: he saw their design on Dec 25 and asked for "all of t
 |---|------|------|-------|--------|
 | 1 | Ringing stones | touch | The square | Bakery, lightly: 16 equal parts of a whole, never labelled |
 | 2 | Duck shuffle | touch | The river | None |
-| 3 | Orange pyramid | touch | By the Produce Scale | None in the math. It hints at square numbers |
-| 4 | One-sided belt | touch | The watermill | None |
+| 3 | Orange pyramid | touch | On the grass up from the Produce Scale | None in the math. It hints at square numbers |
+| 4 | One-sided belt | touch | By the river, below the watermill | None |
 | 5 | Counting flowers | touch | The green south of the square | None |
 | 6 | Cart 1729 | touch | Outside the Fabric Shop | None |
 | 7 | Pigeon pizza | toy | A table at the Pizza Counter | Pizza Counter, strongly: who really got more |
-| 8 | Drawing machine | toy | The watermill's lane | Bakery, strongly: equal fractions |
+| 8 | Drawing machine | toy | On the grass between the Bakery and the river | Bakery, strongly: equal fractions |
 | 9 | Penny frog | toy | The fountain | Coin Counter, strongly: pennies are hundredths, dimes are tenths |
 | 10 | Bottle band | toy | By the Juice Stand | Juice Stand, lightly: partly full jugs |
 | 11 | Pea drop | toy | The farm road | None. It hints at chance |
@@ -42,29 +42,30 @@ Tap the three ducks and they dive, then pop up in a new order. There are only si
 - HG-201: The three are told apart at a glance: a big white one, a middle brown one, a small yellow one. They swim in a line up and down their stretch of the river.
 - HG-202: A tap on any duck sends all three under. They come up one after another in a line again, in an order never seen yet if there is one, chosen at random; otherwise in any order but the last. So the sixth order comes after at most five taps. The order they first swim in counts as seen.
 - HG-203: The hat goes on the first time they come up with all six seen, and stays on for good. Tapping while they are under does nothing more than bubbles.
-- HG-204: Kept: the orders seen.
+- HG-204: Kept: the orders seen, and the one they swim in.
 
 ### 3. Orange pyramid
 Tap the stack of oranges and all 14 tumble. Emmy sighs and stacks them again in squares of 9, 4 and 1.
-- HG-301: The stack stands on a low crate across the road from Emmy's stand: 3 by 3, then 2 by 2, then 1, each layer in the hollows of the one below.
-- HG-302: The oranges roll and bounce, each its own way, never into the lane or through anything, and come to rest. A tap while they are loose makes one of them hop. After a moment they are stacked again, a layer at a time from the bottom, however many people are about.
+- HG-301: The stack stands on a low crate on the grass up from Emmy's stand, with room all round: 3 by 3, then 2 by 2, then 1, each layer in the hollows of the one below.
+- HG-302: The oranges roll and bounce, each its own way, never into the lane, through anything or into AST-3R, and come to rest. A tap while they are loose makes one of them hop. After a moment they are stacked again, a layer at a time from the bottom, however many people are about.
 - HG-303: Kept: nothing.
 
 ### 4. One-sided belt
 A ladybug walks the mill's twisted drive belt. After one lap it is on the other side, and it never crossed an edge.
-- HG-401: The belt runs over two wheels outside the mill, with a half twist in it: a Möbius strip, as real drive belts were made so that they wear evenly. It stands still.
-- HG-402: A tap sets the ladybug walking exactly one lap along the middle of the belt, leaving a line of chalk dots. It ends where it started and on the other side. A second lap brings it home and closes the chalk line, which is now on "both" sides. The next tap wipes the line as it goes.
-- HG-403: Kept: which side the ladybug is on.
+- HG-401: The belt runs over two wheels, one above the other on a post by the river, with a half twist in it: a Möbius strip, as real drive belts were made so that they wear evenly. It stands still. Each wheel has two rims with a gap between them, so there is room for a ladybug on the belt's inner side too.
+- HG-402: A tap sets the ladybug walking exactly one lap along the middle of the belt, leaving a line of chalk dots. It ends where it started and on the other side, and it can be seen on either side from the town's first view. A second lap brings it home and closes the chalk line, which is now on "both" sides. The next two laps wipe the line again as they go.
+- HG-403: Kept: which of those four laps the ladybug has finished, and so its side and its chalk.
 
 ### 5. Counting flowers
 Each tap opens the next flower, with 3, 5, 8, 13, then 21 petals.
 - HG-501: Five buds stand in a row, from small to tall. From the third on, each has as many petals as the two before it together. They look like real flowers with those counts: an iris, a buttercup, a delphinium, a ragwort and an aster.
-- HG-502: The fifth is an aster, and when it opens AST-3R's ears shoot up and its tail light shines. One more tap and the row sneezes: the petals blow away and the buds close.
+- HG-502: A tap never waits: the next flower opens while the last one still does. The fifth is an aster, and when it opens AST-3R's ears shoot up and its tail light shines. One more tap and the row sneezes: the petals blow away and the buds close.
 - HG-503: Kept: how many are open.
+- HG-504: Each opens with a note, C5 D5 E5 G5 A5 from the first to the fifth, and for these the tune dips to about half, as for the stones (TG-43).
 
 ### 6. Cart 1729
 Tap the number on the delivery cart and Ramanujan beams.
-- HG-601: The cart stands outside his shop with 1729 painted on its side. It carries two solid cubes built of small blocks: one 12 blocks along each edge, and one single block. A tap unpacks and repacks them into a 10-cube and a 9-cube: the same 1729 blocks. The next tap puts them back.
+- HG-601: The cart stands on the grass down the lane from his shop, with 1729 painted on both its long sides. It carries two solid cubes built of small blocks: one 12 blocks along each edge, and one single block. A tap unpacks and repacks them into a 10-cube and a 9-cube: the same 1729 blocks. The next tap puts them back.
 - HG-602: The grid on the cubes shows the blocks true to size, so the counts are really there for someone who counts.
 - HG-603: Kept: which way it is packed.
 

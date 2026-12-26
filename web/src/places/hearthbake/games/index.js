@@ -1,17 +1,29 @@
 import { Kit } from '../../../drawing/kit.js'
 import { height } from '../town.js'
 import * as cakeTower from './cake-tower.js'
+import * as cart1729 from './cart-1729.js'
+import * as countingFlowers from './counting-flowers.js'
 import * as drawingMachine from './drawing-machine.js'
+import * as duckShuffle from './duck-shuffle.js'
+import * as oneSidedBelt from './one-sided-belt.js'
+import * as orangePyramid from './orange-pyramid.js'
 import * as pigeonPizza from './pigeon-pizza.js'
 import * as ringingStones from './ringing-stones.js'
 // The town's games as they stand in the town (specs/town-games.md; where: specs/design/world-04/places.md §2.1). Each file has
 //   at      where it is
 //   solids  what nobody can walk through (TG-12)
-//   box     what a tap on it hits, and stand, where AST-3R stops beside it (TG-11): a toy or a puzzle
+//   box     what a tap on it hits
+//   stand   where AST-3R stops beside it (TG-11): a toy or a puzzle
 //   still   its parts that never move, drawn in one with everyone else's (TG-16)
-//   make    its moving parts: step, and stir for the small thing it does by itself now and then (TG-10)
+//   make    its moving parts: step, and stir for the small thing it does by itself now and then (TG-10). A tiny touch also has
+//           touch, which sets it off and answers what a screen reader says, and boxes where what a tap hits moves about
 export const PROPS = {
   'ringing-stones': ringingStones,
+  'duck-shuffle': duckShuffle,
+  'orange-pyramid': orangePyramid,
+  'one-sided-belt': oneSidedBelt,
+  'counting-flowers': countingFlowers,
+  'cart-1729': cart1729,
   'pigeon-pizza': pigeonPizza,
   'drawing-machine': drawingMachine,
   'cake-tower': cakeTower,
@@ -22,23 +34,22 @@ const NEAR = 8.5, // how near AST-3R has to be for one to stir
 
 /**
  * Sets out the games that are built. Called before anyone works out where they can walk.
- * env: scene, render (the kit's), town, calm, play(sound, step), list: [{ id, name, kind }], state(id)
+ * env: scene, render (the kit's), town, calm, play(sound, step), list: [{ id, name, kind }], state(id), keep(id, text),
+ * person(id, mood, seconds, wait) and player(mood, seconds, lamp): how somebody in town, and AST-3R, take it
  */
-export function setOut({ scene, render, town, calm, play, list, state }) {
+export function setOut({ scene, render, town, calm, play, list, state, keep, person, player }) {
   const all = new Map(),
-    all3D = new Kit()
-  all3D.ground = height
-  const add = (f) => {
+    all3D = new Kit(),
+    parts = render.parts(),
+    kit = (f, i) => {
       const k = new Kit()
-      f(k)
-      const g = render.build(k, { cast: false, receive: false })
-      town.root.add(g)
-      return g
+      f(k, i)
+      return k
     },
-    drop = (g) => {
-      g.removeFromParent()
-      g.traverse((o) => o.geometry?.dispose())
-    }
+    add = (f) => parts.add(kit(f)),
+    many = (f, n) => parts.many(Array.from({ length: n }, (_, i) => kit(f, i)))
+  all3D.ground = height
+  town.root.add(parts.root)
   for (const { id, name, kind } of list) {
     const prop = PROPS[id]
     if (!prop) throw new Error(`${id} has no place in the town`)
@@ -51,19 +62,24 @@ export function setOut({ scene, render, town, calm, play, list, state }) {
       name,
       kind,
       at,
+      ...(box && { box: { ...box, y: at.y } }),
       ...(stand && {
         stand,
-        box: { ...box, y: at.y },
         door: [at.x, at.z],
         face: Math.atan2(at.x - stand[0], at.z - stand[1]),
       }),
-      live: prop.make({ scene, add, drop, calm, play }),
+      live: prop.make({
+        ...{ scene, town, add, many, calm, play, person, player },
+        keep: (text) => keep(id, text),
+      }),
     })
   }
   const still = render.build(all3D)
   town.root.add(still)
+  parts.join()
   const show = (id) => all.get(id)?.live.show?.(state(id))
   for (const id of all.keys()) show(id)
+  parts.sync()
   let wait = FIRST,
     lastOne = null
   return {
@@ -75,6 +91,7 @@ export function setOut({ scene, render, town, calm, play, list, state }) {
     show,
     step(now, dt, me) {
       for (const g of all.values()) g.live.step(now, dt, me)
+      parts.sync()
       if (calm || (wait -= dt) > 0) return
       wait = REST[0] + Math.random() * (REST[1] - REST[0])
       const near = [...all.values()].filter(
@@ -86,6 +103,7 @@ export function setOut({ scene, render, town, calm, play, list, state }) {
     },
     dispose() {
       for (const g of all.values()) g.live.dispose?.()
+      parts.dispose()
     },
   }
 }

@@ -1,7 +1,12 @@
 // The town games' rules with no screen: the proofs in specs/games/w04-hearthbake.md, and specs/town-games.md TG-04, TG-26, TG-30.
 import { describe, expect, it } from 'vitest'
 import * as cake from '../../src/town-games/cake-tower/cake.ts'
+import * as cart from '../../src/town-games/cart-1729/cart.ts'
+import * as flowers from '../../src/town-games/counting-flowers/flowers.ts'
 import * as machine from '../../src/town-games/drawing-machine/machine.ts'
+import * as ducks from '../../src/town-games/duck-shuffle/ducks.ts'
+import * as belt from '../../src/town-games/one-sided-belt/belt.ts'
+import * as oranges from '../../src/town-games/orange-pyramid/oranges.ts'
 import * as pizza from '../../src/town-games/pigeon-pizza/pizza.ts'
 import { noteOf, SCALE, STONES, stoneAt } from '../../src/town-games/ringing-stones/stones.ts'
 
@@ -37,6 +42,165 @@ describe('proof 1: ringing stones', () => {
     expect([stoneAt(0.1, -2, 1.3, 3.4), stoneAt(2, -0.1, 1.3, 3.4)]).toEqual([0, 3])
     expect([stoneAt(2, 0.1, 1.3, 3.4), stoneAt(-0.1, -2, 1.3, 3.4)]).toEqual([4, 15])
     expect([stoneAt(0, -1, 1.3, 3.4), stoneAt(0, -4, 1.3, 3.4)]).toEqual([null, null])
+  })
+})
+
+describe('proof 2: duck shuffle', () => {
+  it('all six orders are seen after at most five taps, from any start', () => {
+    const random = dice(2)
+    expect(new Set(ducks.ORDERS.map(String)).size).toBe(6)
+    for (let start = 0; start < 6; start++)
+      for (let k = 0; k < 200; k++) {
+        let d: ducks.Ducks = { order: start, seen: [start] }
+        for (let tap = 0; tap < 5; tap++) {
+          expect(ducks.hat(d)).toBe(false)
+          const next = ducks.shuffle(d, random)
+          expect(next.order).not.toBe(d.order)
+          expect(next.seen).toHaveLength(d.seen.length + 1)
+          d = next
+        }
+        expect(ducks.hat(d)).toBe(true)
+      }
+  })
+  it('the hat stays on for good, and no order comes twice in a row', () => {
+    const random = dice(3)
+    let d: ducks.Ducks = { order: 4, seen: [0, 1, 2, 3, 4, 5] }
+    const after = new Set<number>()
+    for (let k = 0; k < 300; k++) {
+      const next = ducks.shuffle(d, random)
+      expect(next.order).not.toBe(d.order)
+      expect(ducks.hat(next)).toBe(true)
+      after.add(next.order)
+      d = next
+    }
+    expect(after.size).toBe(6)
+  })
+})
+
+describe('proof 3: orange pyramid', () => {
+  const { R, STACK, SIDES } = oranges
+  const apart = (a: oranges.Spot, b: oranges.Spot): number =>
+    Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
+  it('9 + 4 + 1 = 14, and none overlaps another', () => {
+    expect(SIDES.map((n) => n * n)).toEqual([9, 4, 1])
+    expect(STACK).toHaveLength(14)
+    STACK.forEach((a, i) => {
+      for (const b of STACK.slice(i + 1)) expect(apart(a, b)).toBeGreaterThanOrEqual(2 * R - 1e-9)
+    })
+  })
+  it('every orange above the first layer rests on the four below it', () => {
+    for (const a of STACK)
+      if (a.layer === 0) expect(a.y).toBeCloseTo(R, 9)
+      else {
+        const under = STACK.filter((b) => b.layer === a.layer - 1 && apart(a, b) < 2 * R + 1e-9)
+        expect(under).toHaveLength(4)
+      }
+  })
+  it('they roll clear of the crate and of each other, each its own way', () => {
+    const random = dice(5)
+    for (let k = 0; k < 50; k++) {
+      const rest = oranges.tumble(() => true, random)
+      expect(rest.every(Boolean)).toBe(true)
+      rest.forEach((a, i) => {
+        expect(Math.max(Math.abs(a![0]), Math.abs(a![1]))).toBeGreaterThan(0.52 + R)
+        for (const b of rest.slice(i + 1))
+          expect(Math.hypot(a![0] - b![0], a![1] - b![1])).toBeGreaterThan(2 * R)
+      })
+    }
+    // and where it isn't free, none ever goes
+    const left = oranges.tumble((x) => x < 0.6, random)
+    expect(left.some(Boolean)).toBe(true)
+    for (const a of left) if (a) expect(a[0]).toBeLessThan(0.6)
+    expect(oranges.tumble(() => false, random).every((a) => a === null)).toBe(true)
+  })
+  it('falls from where it was to the ground, and never under it', () => {
+    for (const from of [0.47, 0.68, 0.9]) {
+      expect(oranges.fall(from, 0)).toEqual({ along: 0, y: from })
+      expect(oranges.fall(from, 1)).toEqual({ along: 1, y: R })
+      for (let t = 0; t <= 1; t += 0.01)
+        expect(oranges.fall(from, t).y).toBeGreaterThanOrEqual(R - 1e-9)
+    }
+  })
+})
+
+describe('proof 4: one-sided belt', () => {
+  const { place } = belt
+  const dot = (a: readonly number[], b: readonly number[]): number =>
+    a.reduce((sum, v, i) => sum + v * b[i]!, 0)
+  const times = (k: number, a: readonly number[]): number[] => a.map((v) => v * k)
+  const same = (a: readonly number[], b: readonly number[]): void => {
+    a.forEach((v, i) => {
+      expect(v).toBeCloseTo(b[i]!, 6)
+    })
+  }
+  it('one lap changes the side, two bring it back', () => {
+    for (let u = 0; u < 1; u += 0.013) {
+      const [first, second, third] = [place(u), place(u + 1), place(u + 2)]
+      same(second.at, first.at)
+      same(second.out, times(-1, first.out))
+      same(second.side, times(-1, first.side))
+      same(second.on, first.on)
+      same(third.out, first.out)
+      same(third.side, first.side)
+    }
+  })
+  it('the walk never jumps, turns over or comes to an edge, over the join too', () => {
+    for (let u = 0; u < 2; u += 0.001) {
+      const [a, b] = [place(u), place(u + 0.001)]
+      expect(Math.hypot(...a.at.map((v, i) => v - b.at[i]!))).toBeLessThan(0.004)
+      expect(dot(a.out, b.out)).toBeGreaterThan(0.99)
+      for (const v of [a.on, a.out, a.side]) expect(Math.hypot(...v)).toBeCloseTo(1, 9)
+      expect(Math.abs(dot(a.on, a.out)) + Math.abs(dot(a.out, a.side))).toBeLessThan(1e-9)
+    }
+  })
+  it('HG-402: four laps draw the chalk line on both sides and wipe it again', () => {
+    const { DOTS, chalk } = belt
+    const count = (lap: number, t: number): number => chalk(lap, t)[1] - chalk(lap, t)[0]
+    expect([0, 1, 2, 3].map((lap) => count(lap, 0))).toEqual([0, DOTS, 2 * DOTS, DOTS])
+    // each lap ends with what the next one starts with
+    for (let lap = 0; lap < 3; lap++) expect(chalk(lap, 1)).toEqual(chalk(lap + 1, 0))
+    expect(count(3, 1)).toBe(0)
+  })
+})
+
+describe('proof 5: counting flowers', () => {
+  it('3, 5, 8, 13, 21: each from the third on the sum of the two before', () => {
+    const n = flowers.FLOWERS.map((f) => f.petals)
+    expect(n).toEqual([3, 5, 8, 13, 21])
+    for (let i = 2; i < n.length; i++) expect(n[i]).toBe(n[i - 1]! + n[i - 2]!)
+  })
+  it('open one at a time, and one more tap closes them all', () => {
+    let open = 0
+    const seen = Array.from({ length: 7 }, () => (open = flowers.tap(open)))
+    expect(seen).toEqual([1, 2, 3, 4, 5, 0, 1])
+  })
+})
+
+describe('proof 6: cart 1729', () => {
+  it('12 cubed and 1 cubed are 10 cubed and 9 cubed', () => {
+    expect(cart.PACKED.map(cart.blocks)).toEqual([1729, 1729])
+    expect(cart.PACKED).toEqual([
+      [12, 1],
+      [10, 9],
+    ])
+    expect(cart.repack(cart.repack(0))).toBe(0)
+  })
+})
+
+describe('TG-30: what the tiny touches keep', () => {
+  it('comes back as it was, and anything else is a fresh start', () => {
+    const d = { order: 3, seen: [0, 2, 3] }
+    expect(ducks.read(ducks.write(d))).toEqual(d)
+    for (const bad of ['', '3:01', '6:6', '0:00', '0:10', '0:012345x'])
+      expect(ducks.read(bad), bad).toBeNull()
+    for (const n of [0, 1, 5]) expect(flowers.read(flowers.write(n))).toBe(n)
+    for (const n of [0, 1]) expect(cart.read(cart.write(n))).toBe(n)
+    for (const n of [0, 1, 2, 3]) expect(belt.read(belt.write(n))).toBe(n)
+    for (const bad of ['', '6', '-1', '1.5', 'x']) {
+      expect(flowers.read(bad), bad).toBeNull()
+      expect(cart.read(bad), bad).toBeNull()
+      expect(belt.read(bad), bad).toBeNull()
+    }
   })
 })
 

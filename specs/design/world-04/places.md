@@ -55,11 +55,11 @@ The games are `specs/games/w04-hearthbake.md`. A toy or a puzzle also has the sp
 | | Game | About where (x, z) | Notes |
 |---|------|--------------------|-------|
 | 1 | Ringing stones | (0, 1) | The square's own floor, around the fountain |
-| 2 | Duck shuffle | the river at about z = 9.6 | Up and down a short stretch, seen from the riverside lane |
-| 3 | Orange pyramid | (-1, 16.9) | On a low crate across the farm road from Emmy's stand |
-| 4 | One-sided belt | (10.7, -17.5) | On the watermill's west wall, over two wheels |
+| 2 | Duck shuffle | the river at about z = -3.4 | Up and down a short stretch between the bridge and the drawing machine, where nothing on the far bank hides them |
+| 3 | Orange pyramid | (-5.6, 9.2) | On a low crate on the grass up from Emmy's stand, with room for all 14 to roll |
+| 4 | One-sided belt | (16, -10.6) | On a post by the river, below the watermill, in sight of the lane |
 | 5 | Counting flowers | (1.5, 9.5) | On the green south of the square |
-| 6 | Cart 1729 | (-9.6, 5) | Outside the Fabric Shop |
+| 6 | Cart 1729 | (-7.4, 5) | On the grass down the lane from the Fabric Shop |
 | 7 | Pigeon pizza | (-2.4, -5.9) | On the Rise, a table out in front of the Pizza Counter |
 | 8 | Drawing machine | (16.6, -6.4) | On the grass between the Bakery and the river, in sight of the watermill |
 | 9 | Penny frog | (0, 2.3) | On the rim of the fountain, south side |

@@ -41,17 +41,19 @@ async function board(page: Page): Promise<(string | null)[] | undefined> {
 }
 
 /** Puts a saved game on the device before the app opens, once. */
-async function withSave(page: Page, where: object, stalls: Record<string, string> = {}) {
+async function withSave(
+  page: Page,
+  where: object,
+  stalls: Record<string, string> = {},
+  stand = { x: 2.7, z: 3.4, dir: -0.4 },
+) {
   await page.addInitScript(
     ([key, text]) => {
       if (localStorage.getItem('e2e-set')) return
       localStorage.setItem('e2e-set', '1')
       localStorage.setItem(key as string, text as string)
     },
-    [
-      SAVE,
-      JSON.stringify({ v: 1, where, stand: { x: 2.7, z: 3.4, dir: -0.4 }, stalls, aside: {} }),
-    ],
+    [SAVE, JSON.stringify({ v: 1, where, stand, stalls, aside: {} })],
   )
 }
 const BAKERY = { place: 'town', stall: 'bakery' }
@@ -436,6 +438,39 @@ eachFold(
     noErrors(page)
   },
 )
+
+test('TG-14, TG-15, TG-30: tiny touches go off where they stand, by touch and by name, and are kept', async ({
+  page,
+}) => {
+  test.setTimeout(180_000)
+  // Beside the counting flowers, which are then just above the middle of the screen.
+  await withSave(page, { place: 'town', stall: null }, {}, { x: 3.9, z: 11.9, dir: 3.9 })
+  await page.goto('./')
+  await button(page, 'Resume').tap()
+  await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
+  await still(page)
+  const { width, height } = page.viewportSize() ?? { width: 0, height: 0 }
+  await page.touchscreen.tap(width / 2 - 21, height / 2 - 18)
+  await expect.poll(() => kept(page, 'counting-flowers')).toBe('1')
+  await expect(page.locator('#heard')).toContainText('petals')
+
+  await press(button(page, 'Duck shuffle'))
+  await expect(page.locator('#heard')).toContainText('come up again')
+  await expect.poll(() => kept(page, 'duck-shuffle')).toMatch(/^[1-5]:0[1-5]$/)
+  await press(button(page, 'Orange pyramid'))
+  await expect(page.locator('#heard')).toContainText('14 oranges')
+  await press(button(page, 'Cart 1729'))
+  await expect(page.locator('#heard')).toContainText('1729')
+  await press(button(page, 'One-sided belt'))
+  await expect(page.locator('#heard')).toContainText('other side')
+  await page.reload()
+  await button(page, 'Resume').tap()
+  await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
+  await still(page)
+  await press(button(page, 'One-sided belt'))
+  await expect(page.locator('#heard')).toContainText('back where it began')
+  noErrors(page)
+})
 
 test('GF-06, TG-31: in Explore a town game starts fresh, lasts while Explore does, and keeps nothing', async ({
   page,

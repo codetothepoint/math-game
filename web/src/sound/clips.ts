@@ -184,9 +184,14 @@ export const isTown = (effect: Effect): effect is keyof typeof TOWN_CLIPS => eff
 export const clipsOf = (effect: Effect): readonly Clip[] =>
   isTown(effect) ? TOWN_CLIPS[effect] : CLIPS[effect]
 /** Effects that are notes: this many rising steps, each with several versions that never differ in pitch (TG-41). */
-export const STEPS: Partial<Record<Effect, number>> = { jug: JUG_STEPS, stone: 10 }
+export const STEPS: Partial<Record<Effect, number>> = {
+  jug: JUG_STEPS,
+  stone: 10,
+  quack: 3, // the big duck, the middle one, the small one
+  bloom: 5,
+}
 /** TG-43: while these notes are made, the tune fades to this part of itself. */
-export const MAKES_ROOM: Partial<Record<Effect, number>> = { stone: 0.5 }
+export const MAKES_ROOM: Partial<Record<Effect, number>> = { stone: 0.5, bloom: 0.5 }
 
 export type TuneId = 'bake' | 'boats' | 'clouds' | 'island' | 'stars'
 export interface Tune {
