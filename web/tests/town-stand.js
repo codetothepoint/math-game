@@ -157,6 +157,35 @@ export const atPlay = (name, { make, behindADoor, inTheOpen }) =>
       expect(town.where().stall).toBe(null)
     }, 20_000)
 
+    it('GF-28: a stall out in the open opens once it is built, and gives the town back', async () => {
+      const [id, stall] = inTheOpen
+      await open(make, { built: [stall] })
+      town.probe.visit(id)
+      await run(25)
+      expect(said).toContain(`open ${stall}`)
+      expect(town.where().stall).toBe(stall)
+      void town.leaveStall()
+      await run(4)
+      expect(said).toContain(`stop ${stall}`)
+      expect(town.where().stall).toBe(null)
+    }, 20_000)
+
+    it('TS-25: a stall asked for while AST-3R is still coming out of another is where it goes next', async () => {
+      const [door, first] = behindADoor
+      const [, second] = inTheOpen
+      const root = await open(make, { built: [first, second] })
+      town.probe.visit(door)
+      await run(25)
+      expect(town.where().stall).toBe(first)
+      void town.leaveStall()
+      // As soon as the town's doors can be used again, and before AST-3R is through the door.
+      for (let i = 0; root.getElementById('doors').hidden && i < 40; i++) await run(0.1)
+      expect(town.busy()).toBe(true)
+      ;[...root.getElementById('doors').children].find((b) => b.textContent === second).click()
+      await run(25)
+      expect(town.where().stall).toBe(second)
+    }, 20_000)
+
     it('GF-10: starts again where AST-3R stood, or in the stall it was in', async () => {
       await open(make)
       const { town: t } = town.probe

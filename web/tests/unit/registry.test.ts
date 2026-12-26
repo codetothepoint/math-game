@@ -16,6 +16,7 @@ describe('stall registry', () => {
     expect(BUILT_STALLS.map((b) => [b.world, b.stall])).toEqual([
       [4, 'bakery'],
       [4, 'warehouse-floor'],
+      [4, 'loading-dock'],
       [4, 'pizza-counter'],
       [4, 'fabric-shop'],
       [4, 'juice-stand'],

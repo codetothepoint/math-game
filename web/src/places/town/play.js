@@ -900,6 +900,10 @@ export const makeTown = (place) => (host, env) => {
     }
   }
   function visit(id) {
+    if (coming) {
+      asked = () => visit(id)
+      return
+    }
     const s = placeOf(id)
     target = id
     mark(...s.stand)
@@ -983,6 +987,15 @@ export const makeTown = (place) => (host, env) => {
     await wipe(0, 1, { x: V.W / 2, y: V.H * 0.5 }, 520)
     busy = false
   }
+  // AST-3R is on its way out of a stall, and the town shows: what the player asks for now is done once it is out.
+  let coming = false,
+    asked = null
+  const isOut = () => {
+    busy = coming = false
+    const f = asked
+    asked = null
+    f?.()
+  }
   async function leave() {
     if (busy || !room) return
     busy = true
@@ -991,6 +1004,8 @@ export const makeTown = (place) => (host, env) => {
       d = town.doors[id]
     await wipe(1, 0, { x: V.W / 2, y: V.H * 0.5 }, 420)
     closeRoom()
+    coming = true
+    target = null
     place.inside?.(id, folk, false)
     if (d) {
       d.to = 1
@@ -1011,14 +1026,13 @@ export const makeTown = (place) => (host, env) => {
         d.user = null
         me.face = YAW + V.yaw
         feel('glad', 1.8)
-        busy = false
+        isOut()
       })
     } else {
       me.face = YAW + V.yaw
       feel('glad', 1.6)
-      busy = false
+      isOut()
     }
-    target = null
     last = 0
   }
   let zoomTo = 0,
@@ -1093,7 +1107,7 @@ export const makeTown = (place) => (host, env) => {
     b.type = 'button'
     b.textContent = env.nameOf(stallOf[id]) + (built(id) ? '' : ', not built yet')
     b.onclick = () => {
-      if (busy || room || env.isBusy()) return
+      if ((busy && !coming) || room || env.isBusy()) return
       touchFirst()
       visit(id)
     }
@@ -1104,7 +1118,7 @@ export const makeTown = (place) => (host, env) => {
     b.type = 'button'
     b.textContent = name
     b.onclick = () => {
-      if (busy || room || env.isBusy()) return
+      if ((busy && !coming) || room || env.isBusy()) return
       touchFirst()
       if (stand) visit(id)
       else if (games.get(id).live.touch) touch(id)
@@ -1140,7 +1154,7 @@ export const makeTown = (place) => (host, env) => {
     return false
   }
   function tap(sx, sy) {
-    if (busy || room) return
+    if ((busy && !coming) || room) return
     touchFirst()
     // someone standing there?
     let best = null,
@@ -1238,7 +1252,7 @@ export const makeTown = (place) => (host, env) => {
         (bw.x - o.x) * d.x + ((bw.yOff ?? bw.y) + 1 - o.y) * d.y + (bw.z - o.z) * d.z > ht + 0.9
       )
     )
-      return best()
+      return coming ? undefined : best()
     if (hit) return placeOf(hit).stand ? visit(hit) : touch(hit)
     let x, z
     for (const h of [1, 0.8, 0.6, 0.45, 0.3, 0.15, 0]) {
@@ -1266,6 +1280,16 @@ export const makeTown = (place) => (host, env) => {
     }
     const rang = games.tapped(x, z),
       p = G.w[cell(x, z)] ? spot(nearest(x, z, G.w)) : [x, z]
+    const roll = () => {
+      target = null
+      mark(...p)
+      me.go(p, () => {})
+      if (me.path.length) feel('calm', 0)
+    }
+    if (coming) {
+      asked = roll
+      return
+    }
     if (Math.hypot(p[0] - me.x, p[1] - me.z) < 0.5) {
       me.path = []
       me.then = target = null
@@ -1273,10 +1297,7 @@ export const makeTown = (place) => (host, env) => {
       feel(rang ? 'glad' : 'puzzled', 1.5)
       return
     }
-    target = null
-    mark(...p)
-    me.go(p, () => {})
-    if (me.path.length) feel('calm', 0)
+    roll()
   }
   // One finger turns the view, all the way round if the player likes: a swipe across the screen is about a third of the way. A
   // touch that hardly moves is a tap. Two fingers zoom, and turn it too.

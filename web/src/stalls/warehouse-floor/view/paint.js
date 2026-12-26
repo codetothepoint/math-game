@@ -3,13 +3,12 @@
 // the work, which each move of the player's changes; and what moves. Each takes a canvas context, so they can be drawn anywhere.
 import { People } from '../../../places/hearthbake/people.js'
 import { CAST } from '../../../places/port-ledger/cast.js'
+import { over } from '../../shared/bench.js'
+import { drawActions, drawCaption, drawDesk, drawSpeech, WOOD } from '../../shared/desk.js'
 import { drawDocket, OWN_INK, setDocket, JOB_INK } from '../../shared/docket.js'
 import {
   at,
   box,
-  bubble,
-  bubbleSize,
-  button,
   clamp,
   ease,
   HAND,
@@ -18,7 +17,6 @@ import {
   learnButton,
   lerp,
   oval,
-  PLAIN,
   seeded,
   shade,
   shape,
@@ -32,8 +30,7 @@ import { counting, FALL, laying, rowsShown, SHOW, spareShown } from './beats.js'
 import { beside, lineAt, lineTools, partBox, partWriting, spread, tagsOf } from './layout.js'
 import { drawPiece, drawSpare, drawStore, ICONS, TINT } from './tiles.js'
 
-const WOOD = '#5e3112',
-  CHALK = '#3f7fd0',
+const CHALK = '#3f7fd0',
   FLAG = '#d9562f'
 
 /* ───────── the room ───────── */
@@ -95,19 +92,6 @@ function wall(c, M) {
   })
   c.restore()
 }
-function bench(c, M) {
-  const { desk, W, wide } = M
-  shape(c, box(desk.x, desk.y, desk.w + 2, desk.h + 2, 0), '#a9703c')
-  if (wide) {
-    for (let y = 52; y < desk.h; y += 56) stroke(c, `M${desk.x} ${y}H${W}`, '#96602f', 3)
-    stroke(c, `M${desk.x + 5} 0V${desk.h}`, '#e8b377', 4)
-    stroke(c, `M${desk.x} 0V${desk.h}`, WOOD, 5)
-  } else {
-    for (let y = desk.y + 58; y < desk.y + desk.h; y += 53) stroke(c, `M0 ${y}H${W}`, '#96602f', 3)
-    stroke(c, `M0 ${desk.y + 7}H${W}`, '#e8b377', 4)
-    stroke(c, `M0 ${desk.y}H${W}`, WOOD, 5)
-  }
-}
 export function drawRoom(c, M) {
   const { W, H, bay, frame, U, bayTiles, rail } = M
   wall(c, M)
@@ -138,7 +122,7 @@ export function drawRoom(c, M) {
     mark(bayTiles.across, i, (l) => `M${bay.x + i * U} ${bay.y - 3}v${-l}`)
   for (let i = 0; i <= bayTiles.down; i++)
     mark(bayTiles.down, i, (l) => `M${bay.x - 3} ${bay.y + i * U}h${-l}`)
-  bench(c, M)
+  drawDesk(c, M)
 }
 
 /* ───────── the work ───────── */
@@ -288,10 +272,7 @@ export function drawWork(c, M, S) {
     [ICONS.slab, ICONS.strip, ICONS.tile].slice(-M.counter.wheels.length),
     { lit: S.counter.held, off: phase !== 'cut' },
   )
-  if (after) {
-    button(c, M.go, LABEL.next, { down: S.pressed === 'go' })
-    button(c, M.again, LABEL.again, { look: PLAIN, down: S.pressed === 'again' })
-  } else button(c, M.go, LABEL.submit, { on: S.ready, down: S.pressed === 'go' })
+  drawActions(c, M, LABEL, { after, ready: S.ready, pressed: S.pressed })
   learnButton(c, M.learn, LABEL.learnHow)
 }
 
@@ -468,63 +449,19 @@ function person(c, M, S, her) {
     her.lean ?? 0,
   )
 }
-const over = (a, b) =>
-  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
-  Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
-/** Where her words go: near her head, off what there is to see. */
-function bubbleFor(c, M, S, her) {
-  const { scene: s, caption: cap } = M
-  if (S.said.plain) {
-    let size = 18
-    let b = bubbleSize(c, S.said.text, Math.min(cap.w, 460 * M.k), size)
-    while (size > 13 && b.h > cap.h + 14) b = bubbleSize(c, S.said.text, cap.w, --size)
-    return {
-      ...b,
-      x: M.wide ? cap.x + Math.max(0, (cap.w - b.w) / 2) : cap.x + (cap.w - b.w) / 2,
-      y: cap.y + Math.max(0, (cap.h - b.h) / 2),
-      tip: null,
-    }
-  }
-  const head = { x: her.x, y: her.y - 118 * her.k },
-    size = M.wide || M.narrow ? 17 : 20 * M.k,
-    keep = [
-      ...(S.result?.spare ? [{ b: M.spare, w: 3 }] : []),
-      ...(S.result ? gapsOf(M, S.result).map((g) => ({ b: g.box, w: 6 })) : []),
-      ...(S.result?.parts ?? [])
-        .filter((r) => r.missing || r.spare)
-        .map((r) => ({ b: { ...partBox(M, r.part), y: partBox(M, r.part).y - 20 }, w: 2 })),
-      { b: { x: M.learn.x - 4, y: 0, w: M.learn.w + 8, h: M.learn.y + M.learn.h + 6 }, w: 9 },
-      { b: { x: 0, y: 0, w: M.left + 58, h: M.top + 58 }, w: 9 },
-      { b: { x: M.right - 58, y: 0, w: 58, h: M.top + 58 }, w: 9 },
-      { b: { x: her.x - 30 * her.k, y: head.y, w: 60 * her.k, h: 118 * her.k }, w: 5 },
-      { b: M.bay, w: 0.6 },
-      ...tagsOf(M, S.board.lines).map((t) => ({
-        b: { x: t.x - M.tag, y: t.y - M.tag * 0.7, w: M.tag * 2, h: M.tag * 1.4 },
-        w: 3,
-      })),
-    ]
-  let best = null
-  for (const most of [260 * M.k, 170 * M.k]) {
-    const b = bubbleSize(c, S.said.text, most, size),
-      r = 34 * her.k
-    for (const [x, y, far] of [
-      [her.x - b.w / 2, head.y - b.h - 16, 0],
-      [her.x + r + 10, head.y - 4, 1],
-      [her.x - r - 10 - b.w, head.y - 4, 1],
-      [her.x + r + 10, head.y + 44 * her.k, 2],
-      [her.x - r - 10 - b.w, head.y + 44 * her.k, 2],
-    ]) {
-      const at = {
-        ...b,
-        x: clamp(x, s.x + 6, s.x + s.w - b.w - 6),
-        y: clamp(y, M.top + 6, M.floor - b.h - 8),
-      }
-      const cost = keep.reduce((sum, q) => sum + q.w * over(at, q.b), far * 300 + b.h * 6)
-      if (!best || cost < best.cost) best = { ...at, cost }
-    }
-  }
-  return { ...best, tip: { x: her.x, y: head.y + 24 * her.k } }
-}
+/** What her words stay off: what is short or to spare, and the bay. */
+const keepClear = (M, S) => [
+  ...(S.result?.spare ? [{ b: M.spare, w: 3 }] : []),
+  ...(S.result ? gapsOf(M, S.result).map((g) => ({ b: g.box, w: 6 })) : []),
+  ...(S.result?.parts ?? [])
+    .filter((r) => r.missing || r.spare)
+    .map((r) => ({ b: { ...partBox(M, r.part), y: partBox(M, r.part).y - 20 }, w: 2 })),
+  { b: M.bay, w: 0.6 },
+  ...tagsOf(M, S.board.lines).map((t) => ({
+    b: { x: t.x - M.tag, y: t.y - M.tag * 0.7, w: M.tag * 2, h: M.tag * 1.4 },
+    w: 3,
+  })),
+]
 
 /** The string in the player's hand, held taut at both rails and pulled at the finger. */
 function string(c, M, p) {
@@ -744,10 +681,10 @@ export function drawLive(c, M, S) {
       ...(result.spare ? [M.spare] : []),
     ])
   if (S.said) {
-    const b = bubbleFor(c, M, S, her)
     c.save()
     c.globalAlpha *= S.fade ?? 1
-    bubble(c, b, b.tip)
+    if (S.said.plain) drawCaption(c, M, S.said.text)
+    else drawSpeech(c, M, S.said.text, her, keepClear(M, S), M.floor)
     c.restore()
   }
   if (S.how && !S.pull) showHow(c, M, S.how, calm)

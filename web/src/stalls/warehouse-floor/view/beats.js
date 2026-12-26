@@ -32,8 +32,6 @@ export const SHOW = {
   spareEach: 55,
   rowsAt: 1500,
   rowsEach: 2600,
-  /** A press this soon after the result shows was meant for Submit. */
-  settle: 400,
 }
 
 /** WF-13, right: the part that is lit and what the docket has counted up to, or null before it begins. */
@@ -70,12 +68,5 @@ export function rowsRest(t, count, calm = false) {
   return count > 1 ? SHOW.rowsEach - into : Infinity
 }
 
-/** A sound this late, in ms, is left out: the game was away, and they would all come at once. */
-export const LATE = 200
-/** Takes the events whose moment has come off the list, and gives back the ones still worth hearing. */
-export function due(events, t) {
-  const n = events.findIndex((e) => e.at > t)
-  return events.splice(0, n < 0 ? events.length : n).filter((e) => t - e.at <= LATE)
-}
 export const spareShown = (t, n, calm = false) =>
   calm ? n : Math.max(0, Math.min(n, (t - SHOW.spareAt) / SHOW.spareEach))

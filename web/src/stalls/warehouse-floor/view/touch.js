@@ -1,5 +1,6 @@
 // What a finger on the floor means: a part, a chalk line, or the frame that a new line is pulled from
 // (specs/stalls/w04-warehouse-floor.md WF-02, WF-04, WF-05, WF-41). Pure, so that a test can touch every bay there is.
+import { SLIP, TAP } from '../../shared/bench.js'
 import { stretches, tapTo } from '../logic/index.ts'
 import {
   beside,
@@ -12,10 +13,9 @@ import {
   touchBox,
 } from './layout.js'
 
-/** A finger that goes further than this is not tapping. */
-export const TAP = 7
-/** Where going further would add a line it may slip this far: a tap that slides a little must not cut the part it is meant for. */
-export const SLIP = 12
+// Where going further would add a line a finger may slip as far as SLIP: a tap that slides a little must not cut the part it is
+// meant for.
+export { SLIP, TAP }
 
 /** Where a finger is along a side, in tiles. */
 export const along = (M, p, side) =>

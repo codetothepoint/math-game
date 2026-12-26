@@ -363,8 +363,103 @@ test('WF-05, CW-03: a level 2 round at Warehouse Floor by keyboard alone', async
   await press(button(page, 'Close the lesson'))
   await expect.poll(() => written(page)).toEqual([120, 24])
   await press(button(page, 'Submit'))
+  await expect(button(page, 'Next floor')).toBeFocused({ timeout: 60_000 })
+  await page.waitForTimeout(500) // WF-11: so is a key
   await press(button(page, 'Next floor'))
   await expect.poll(() => written(page)).toEqual([0])
+  noErrors(page)
+})
+
+/** The lifts and the wheels at Loading Dock in the saved game. */
+async function lifted(page: Page): Promise<{ lifts: number[]; set: number } | undefined> {
+  const text = (await saved(page))?.stalls['loading-dock']
+  if (text === undefined) return undefined
+  const { unfinished } = JSON.parse(text) as {
+    unfinished: { lifts: number[]; set: number } | null
+  }
+  return unfinished ? { lifts: unfinished.lifts, set: unfinished.set } : undefined
+}
+
+test('LD-51: the first round at Loading Dock by touch: the lever, the wheels, Submit, and the next load', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(120_000)
+  await page.goto('./#/worlds/4/towns/port-ledger/stalls/loading-dock/play')
+  await expect(button(page, 'Lift 10 each')).toBeVisible({ timeout: 30_000 })
+  await expect(button(page, 'Submit')).toBeDisabled()
+  await page.waitForTimeout(500)
+  await page.touchscreen.tap(...(await middle(button(page, 'Lift 10 each'))))
+  await expect.poll(() => lifted(page)).toEqual({ lifts: [10], set: 0 })
+  // The wheels are free again once the crates are down, and Submit waits here until there is no more to share (LD-16).
+  const ones = button(page, /^ones, single crates/)
+  await expect(ones).toBeEnabled({ timeout: 30_000 })
+  await expect(button(page, 'Submit')).toBeDisabled()
+  // Above a wheel's middle is one more.
+  const box = await ones.boundingBox()
+  if (!box) throw new Error('not on the screen')
+  for (let n = 1; n <= 3; n++) {
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 4)
+    await expect.poll(() => lifted(page)).toEqual({ lifts: [10], set: n })
+  }
+  await expect(button(page, 'Submit')).toBeDisabled() // LD-07: a number waits on the wheels
+  // This time the lever is pulled down, not tapped.
+  await expect(button(page, 'Lift 3 each')).toBeEnabled({ timeout: 30_000 })
+  const [x, y] = await middle(button(page, 'Lift 3 each'))
+  const cdp = await context.newCDPSession(page)
+  await touch(cdp, 'Start', x, y - 40)
+  for (let i = 1; i <= 8; i++) await touch(cdp, 'Move', x, y - 40 + i * 11)
+  await touch(cdp, 'End')
+  await expect.poll(() => lifted(page)).toEqual({ lifts: [10, 3], set: 0 })
+  await expect(button(page, 'Submit')).toBeEnabled({ timeout: 30_000 })
+  await page.touchscreen.tap(...(await middle(button(page, 'Submit'))))
+  await expect.poll(() => lifted(page)).toBeUndefined() // submitted, and saved as finished
+  const next = button(page, 'Next load')
+  await expect(next).toBeVisible()
+  await expect(button(page, 'Load it again')).toBeVisible()
+  await page.waitForTimeout(500) // a tap in the result's first moment was meant for Submit
+  await page.touchscreen.tap(...(await middle(next)))
+  await expect.poll(() => lifted(page)).toEqual({ lifts: [], set: 0 })
+  noErrors(page)
+})
+
+test('LD-03, LD-05: a level 3 round at Loading Dock by keyboard alone, one lift too many in it', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  await page.goto('./#/worlds/4/towns/port-ledger/stalls/loading-dock')
+  await page.getByTestId('builder-level-3').tap()
+  await page.getByRole('link', { name: 'Play', exact: true }).tap()
+  const tens = button(page, /^tens, rows/)
+  await expect(tens).toBeVisible({ timeout: 30_000 })
+  await tens.press('4')
+  await expect(button(page, 'Lift 40 each')).toBeEnabled()
+  await tens.press('Space')
+  await expect.poll(() => lifted(page)).toEqual({ lifts: [40], set: 0 })
+  await expect(tens).toHaveAccessibleName('tens, rows: 0', { timeout: 30_000 })
+  await expect(tens).toBeFocused()
+  await expect(button(page, 'Submit')).toBeDisabled()
+  await tens.press('3')
+  // The lesson opens over it and leaves it as it was (TS-34), and the focus goes in with it and comes back.
+  await press(button(page, 'Learn how'))
+  await expect(button(page, 'Next')).toBeFocused()
+  await press(button(page, 'Close the lesson'))
+  await expect(button(page, 'Learn how')).toBeFocused()
+  await expect.poll(() => lifted(page)).toEqual({ lifts: [40], set: 30 })
+  await press(button(page, 'Lift 30 each'))
+  await expect(button(page, 'Submit')).toBeEnabled({ timeout: 30_000 })
+  await button(page, /^ones, single crates/).press('4')
+  await expect(button(page, 'Submit')).toBeDisabled() // it waits, and says to lift first (LD-07)
+  await press(button(page, 'Lift 4 each'))
+  await expect.poll(() => lifted(page)).toEqual({ lifts: [40, 30, 4], set: 0 })
+  await expect(button(page, 'Submit')).toBeEnabled({ timeout: 30_000 })
+  await press(button(page, 'Submit'))
+  const next = button(page, 'Next load')
+  await expect(next).toBeFocused()
+  await page.waitForTimeout(500)
+  await next.press('Enter')
+  await expect.poll(() => lifted(page)).toEqual({ lifts: [], set: 0 })
+  await expect(button(page, /^hundreds, stacks/)).toBeFocused()
   noErrors(page)
 })
 
@@ -524,6 +619,13 @@ eachFold(
     await expect
       .poll(() => saved(page))
       .toMatchObject({ where: { place: 'town', town: 'port-ledger', stall: 'warehouse-floor' } })
+    await page.goBack()
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+
+    // The port's other stall opens too, out in the open.
+    await still(page)
+    await press(page.locator('#doors').getByRole('button', { name: 'Loading Dock' }))
+    await expect(button(page, 'Lift 10 each')).toBeVisible({ timeout: 60_000 })
     await page.goBack()
     await expect(toMap).toBeVisible({ timeout: 60_000 })
 
@@ -1177,6 +1279,16 @@ test('GF-30, GF-31: every shape of the phone, with room for a finger on everythi
     await page.setViewportSize(size)
     await page.waitForTimeout(400)
     await roomForAFinger(page, `Warehouse Floor, ${name}`)
+  }
+  await page.goto('./#/worlds/4/towns/port-ledger/stalls/loading-dock')
+  await page.getByTestId('builder-level-3').tap()
+  await page.getByRole('link', { name: 'Play', exact: true }).tap()
+  await button(page, /^tens, rows/).press('3')
+  await expect(button(page, 'Lift 30 each')).toBeVisible()
+  for (const [name, size] of Object.entries(FOLDS)) {
+    await page.setViewportSize(size)
+    await page.waitForTimeout(400)
+    await roomForAFinger(page, `Loading Dock, ${name}`)
   }
 })
 
