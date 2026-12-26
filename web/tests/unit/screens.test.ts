@@ -166,7 +166,7 @@ describe('screens', () => {
     expect(builder?.querySelector('[data-testid="builder-stars"]')?.textContent).toBe('☆☆☆')
     // Not on a stall that is not built.
     expect(
-      show('#/worlds/4/towns/hearthbake/stalls/juice-stand').querySelector('.builder'),
+      show('#/worlds/4/towns/hearthbake/stalls/bakery', ctx([])).querySelector('.builder'),
     ).toBeNull()
   })
 
