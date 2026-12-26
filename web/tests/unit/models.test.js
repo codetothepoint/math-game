@@ -1,4 +1,4 @@
-// specs/art-direction.md AD-11, AD-12; specs/design/world-04/places.md §2: things that move stand clear of what is round them.
+// specs/art-direction.md AD-11, AD-13; specs/design/world-04/places.md §2: things that move stand clear of what is round them.
 import * as THREE from 'three'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { makeRender } from '../../src/drawing/kit.js'
@@ -142,7 +142,7 @@ describe('the map’s roads', () => {
   })
 })
 
-// places.md §1, "The ride", and AD-12
+// places.md §1, "The ride", and AD-13
 describe('the ride', () => {
   const ends = [
     [land.WS, land.QUAYS.spaceport, land.BERTHS.spaceport, land.HOME.spaceport],

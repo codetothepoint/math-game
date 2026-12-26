@@ -295,6 +295,86 @@ test('EQ-03, EQ-08, BK-36: a plus dragged in opens the equation, and Next batch 
   noErrors(page)
 })
 
+/** TS-48: all twelve worlds' names on the star chart are on the screen, and none covers another. */
+async function everyName(page: Page): Promise<void> {
+  const names = Array.from({ length: 12 }, (_, i) => world(i + 1).name)
+  const tags = page.locator('.chart .tag:not(.off)')
+  await expect(tags).toHaveText(names)
+  const { width, height } = page.viewportSize() ?? { width: 0, height: 0 }
+  const boxes = await tags.evaluateAll((all) =>
+    all.map((b) => {
+      const { left, top, right, bottom } = b.getBoundingClientRect()
+      return [left, top, right, bottom] as const
+    }),
+  )
+  for (const [i, [l, t, r, b]] of boxes.entries()) {
+    expect(Math.min(l, t), names[i]).toBeGreaterThanOrEqual(0)
+    expect(r, names[i]).toBeLessThanOrEqual(width)
+    expect(b, names[i]).toBeLessThanOrEqual(height)
+    for (const [L, T, R, B] of boxes.slice(i + 1))
+      expect(l < R && L < r && t < B && T < b, `${String(names[i])} is clear`).toBe(false)
+  }
+}
+
+test('TS-48: two fingers bring the star chart closer, one moves it, from a name too, and only a tap picks a world', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(120_000)
+  await page.goto('./')
+  await button(page, 'Explore').tap()
+  await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 30_000 })
+  const cdp = await context.newCDPSession(page)
+  const fingers = async (type: 'touchStart' | 'touchMove' | 'touchEnd', at: [number, number][]) => {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: at.map(([x, y], id) => ({ x, y, id })),
+    })
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)))
+  }
+  const name = (n: number) => middle(button(page, new RegExp(`^World ${String(n)},`)))
+  const apart = async () => {
+    const [a, b] = [await name(1), await name(2)]
+    return Math.hypot(a[0] - b[0], a[1] - b[1])
+  }
+  const before = await apart()
+  // both start on a name
+  const [a, b] = [await name(1), await name(2)]
+  await fingers('touchStart', [a])
+  await fingers('touchStart', [a, b])
+  for (let i = 1; i <= 5; i++) {
+    const k = 0.12 * i
+    await fingers('touchMove', [
+      [a[0] + (a[0] - b[0]) * k, a[1] + (a[1] - b[1]) * k],
+      [b[0] + (b[0] - a[0]) * k, b[1] + (b[1] - a[1]) * k],
+    ])
+  }
+  await fingers('touchEnd', [])
+  await expect.poll(apart).toBeGreaterThan(before * 1.4)
+  await expect(page.locator('#card')).toBeHidden()
+  // closer now, so one finger moves it, and the world it started on isn't picked
+  const at = await name(1)
+  await fingers('touchStart', [at])
+  for (let i = 1; i <= 5; i++) await fingers('touchMove', [[at[0] + 12 * i, at[1] + 12 * i]])
+  const moved = await name(1)
+  expect(moved[0] - at[0] + moved[1] - at[1]).toBeGreaterThan(30)
+  await fingers('touchEnd', [])
+  await expect(page.locator('#card')).toBeHidden()
+  await page.waitForTimeout(1500)
+  // a world off the screen comes into view by keyboard, and its name stays with it (GF-31)
+  for (const n of [11, 8]) {
+    await button(page, new RegExp(`^World ${String(n)},`)).focus()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    await expect(button(page, new RegExp(`^World ${String(n)},`))).toBeInViewport({ ratio: 1 })
+  }
+  await page.waitForTimeout(1500)
+  expect(await page.locator('.chart').evaluate((t) => [t.scrollLeft, t.scrollTop])).toEqual([0, 0])
+  await page.touchscreen.tap(...(await name(8)))
+  await expect(page.locator('#card')).toContainText(world(8).name)
+  noErrors(page)
+})
+
 eachFold(
   'GF-06: Explore opens on the star chart and never touches the saved game',
   async ({ page }) => {
@@ -305,6 +385,7 @@ eachFold(
     const before = await page.evaluate((key) => localStorage.getItem(key), SAVE)
     await button(page, 'Explore').tap()
     await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 30_000 })
+    await everyName(page)
     // GF-07: a world that isn't built yet says so, and has no way in.
     await press(button(page, /^World 3/))
     await expect(page.locator('#card')).toContainText('Not built yet')
