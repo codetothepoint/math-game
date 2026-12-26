@@ -20,10 +20,10 @@ const LONG = 2.1, // half of each straight
   SAID = ['the big white duck', 'the brown duck', 'the little yellow duck']
 export { read }
 /** They are out on the water, and their line has to be seen from the lane. */
-export const beside = 5.5
+export const beside = 6.8
 /** Clear of all three, whichever way the river runs on the screen. */
 export const high = 1.5
-export const at = { x: bankL(-3.4) + 2.1, z: -3.4 }
+export const at = { x: bankL(-4.6) + 2.1, z: -4.6 }
 
 function duck(k, { size, c, ink, neck }) {
   k.push().size(size)

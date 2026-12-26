@@ -172,7 +172,24 @@ describe('the games in the town', () => {
       if (stand) expect(now.G.w[now.cell(...stand)], `${id} can be reached`).toBe(0)
   })
 
-  it('TG-10, TG-14: each is in plain sight from every way the town can be turned', () => {
+  it('TG-17: a player whose save has them where something now stands is set down close by, with the whole town open to them', () => {
+    const { G, cell, spot, nearest } = makeFloors(town)
+    const usual = cell(2.7, 3.4)
+    expect(G.w[usual], 'the usual start').toBe(0)
+    // everywhere the town reached before it was given more room, a step apart, and the middle of every game's own place
+    const saves = games.list.map(({ at }) => [at.x, at.z])
+    for (let x = -17; x <= 19; x++)
+      for (let z = -19; z <= 26; z++)
+        if (Math.hypot(x - 1, z + 1) < 18 || Math.hypot(x - 3, z - 13) < 13.5) saves.push([x, z])
+    for (const [x, z] of saves) {
+      const c = nearest(x, z, G.w)
+      expect(G.w[c], `${x}, ${z}`).toBe(0)
+      const [u, v] = spot(c)
+      expect(Math.hypot(u - x, v - z), `${x}, ${z}`).toBeLessThan(5)
+    }
+  })
+
+  it('TG-10, TG-13: each is in plain sight from the usual view, and from at least half of the way round', () => {
     const [ray, up] = [new THREE.Raycaster(), new THREE.Vector3()]
     ray.far = 60
     town.root.updateMatrixWorld(true)
@@ -183,8 +200,9 @@ describe('the games in the town', () => {
     for (const { id, at, box = { h: 0.2 }, live } of games.list) {
       if (id === 'ringing-stones') continue // the floor itself
       const low = live.boxes ? Math.min(...live.boxes().map((b) => b.y)) : at.y
-      for (const turn of [-0.5, 0, 0.5]) {
-        const a = Math.PI / 4 + turn
+      let seen = 0
+      for (let eighth = 0; eighth < 8; eighth++) {
+        const a = Math.PI / 4 + (eighth * Math.PI) / 4
         ray.ray.direction.set(
           Math.sin(a) * Math.cos(PITCH),
           Math.sin(PITCH),
@@ -202,8 +220,10 @@ describe('the games in the town', () => {
           ray.ray.origin.copy(up)
           if (ray.intersectObjects(solid, false).length) hidden++
         }
-        expect(hidden, `${id}, turned ${String(turn)}`).toBeLessThanOrEqual(1)
+        if (hidden <= 1) seen++
+        else expect(eighth, `${id} is hidden from the usual view`).not.toBe(0)
       }
+      expect(seen, `${id}, of eight ways round`).toBeGreaterThanOrEqual(4)
     }
   })
 
@@ -343,7 +363,7 @@ describe('the tiny touches', () => {
       const mine = spots.filter(([x, z]) => it.beside({ x, z }, null) === g)
       expect(mine.length, g.id).toBeGreaterThan(10)
       expect(
-        mine.some(([x, z]) => town.onRoad(x, z)),
+        mine.some(([x, z]) => town.onRoad(x, z) || town.inside(x, z)),
         g.id,
       ).toBe(true)
     }

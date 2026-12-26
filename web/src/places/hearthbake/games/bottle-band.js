@@ -1,9 +1,9 @@
 import { BOTTLES, MARKS, NEW, read } from '../../../town-games/bottle-band/bottles.ts'
 // The eight bottles on their bench, and the mouse at the end (specs/games/w04-hearthbake.md HG-1001, HG-1003). They are as full as
 // the player left them.
-export const at = { x: 11.3, z: 8.6 },
-  stand = [12, 9.5]
-const TURN = 0.7,
+export const at = { x: 15, z: 19.3 },
+  stand = [15.9, 20.2]
+const TURN = Math.PI / 4,
   HIGH = 0.5,
   APART = 0.235,
   R = 0.082,

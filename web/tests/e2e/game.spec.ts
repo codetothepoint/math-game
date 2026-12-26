@@ -516,8 +516,8 @@ test('TG-14, TG-15, TG-30: tiny touches go off where they stand, by touch and by
   page,
 }) => {
   test.setTimeout(180_000)
-  // Beside the counting flowers, which are then just above the middle of the screen.
-  await withSave(page, { place: 'town', stall: null }, {}, { x: 3.9, z: 11.9, dir: 3.9 })
+  // Beside the counting flowers, which are then just below the middle of the screen.
+  await withSave(page, { place: 'town', stall: null }, {}, { x: -0.6, z: 9.2, dir: 3.9 })
   await page.goto('./')
   await button(page, 'Resume').tap()
   await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
@@ -530,7 +530,7 @@ test('TG-14, TG-15, TG-30: tiny touches go off where they stand, by touch and by
   await page.keyboard.press('Shift+ArrowLeft')
   await expect(page.locator('#usual')).toBeHidden()
   await drawn(page)
-  await page.touchscreen.tap(width / 2 - 21, height / 2 - 18)
+  await page.touchscreen.tap(width / 2 - 36, height / 2 + 58)
   await expect.poll(() => kept(page, 'counting-flowers')).toBe('1')
   await expect(line(page)).toHaveCount(0)
   await expect(page.locator('#heard')).toContainText('petals')

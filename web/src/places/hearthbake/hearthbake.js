@@ -91,18 +91,18 @@ export function makeHearthbake(host, env) {
   const country = buildCountry(R, town)
   scene.add(country.root)
   const sun = new THREE.DirectionalLight(0xffffff, 1)
-  sun.position.set(SUN[0] * 60 + 4, SUN[1] * 60, SUN[2] * 60 + 2)
-  sun.target.position.set(4, 0, 2)
+  sun.position.set(SUN[0] * 76 + 5, SUN[1] * 76, SUN[2] * 76 + 2.3)
+  sun.target.position.set(5, 0, 2.3)
   sun.castShadow = true
   const sz = Math.min(4096, gl.capabilities.maxTextureSize)
   sun.shadow.mapSize.set(sz, sz)
   Object.assign(sun.shadow.camera, {
-    left: -38,
-    right: 38,
-    top: 34,
-    bottom: -34,
+    left: -49,
+    right: 49,
+    top: 44,
+    bottom: -44,
     near: 1,
-    far: 130,
+    far: 165,
   })
   sun.shadow.bias = -0.0015
   sun.shadow.normalBias = 0.015
@@ -206,25 +206,7 @@ export function makeHearthbake(host, env) {
     }
 
   /* ───────── where feet and wheels can go ───────── */
-  const { G, cell, spot, cellsNear } = makeFloors(town)
-  function nearest(x, z, b = G.b, bad) {
-    const c = cell(x, z),
-      no = (k) => b[k] || (bad && bad.has(k))
-    if (!no(c)) return c
-    let best = c,
-      bd = 1e9
-    for (let k = 0; k < b.length; k++)
-      if (!b[k]) {
-        const dx = G.x0 + (k % G.nx) * G.s - x,
-          dz = G.z0 + ((k / G.nx) | 0) * G.s - z,
-          d = dx * dx + dz * dz
-        if (d < bd && !no(k)) {
-          bd = d
-          best = k
-        }
-      }
-    return best
-  }
+  const { G, cell, spot, cellsNear, nearest } = makeFloors(town)
   const clear = (a, b, g = G.b, bad) => {
     const d = Math.hypot(b[0] - a[0], b[1] - a[1]),
       n = Math.ceil(d / 0.06)
@@ -793,11 +775,11 @@ export function makeHearthbake(host, env) {
   person('juice', K.juice[0], K.juice[1], { y: K.juice[2], face: YAW - 0.5 })
   person('produce', ...K.produce, { face: ST.produce.f.a - 0.2 })
   const ada = person('ada', ...K.ada, { face: 0.45, v: 1.6, rest: 7, plan: 'ada' })
-  person('walker1', 5.0, -7.6, { plan: 'stroll', v: 1.4, push: 'cart' })
-  person('walker2', -3.0, 9.2, { plan: 'stroll', rest: 2, v: 1.25, push: 'pram' })
-  person('walker3', 12.6, 3.8, { plan: 'stroll', rest: 0.5, v: 1.85 })
-  person('walker4', 4.0, 3.9, { plan: 'stroll', rest: 0.2, v: 1.9 })
-  person('walker5', -9.3, -1.0, { plan: 'stroll', rest: 1, v: 1.05 })
+  person('walker1', 6.5, -9.8, { plan: 'stroll', v: 1.4, push: 'cart' })
+  person('walker2', -3.6, 11.7, { plan: 'stroll', rest: 2, v: 1.25, push: 'pram' })
+  person('walker3', 16.4, 4.6, { plan: 'stroll', rest: 0.5, v: 1.85 })
+  person('walker4', 5.2, 4.8, { plan: 'stroll', rest: 0.2, v: 1.9 })
+  person('walker5', -12.1, -1.6, { plan: 'stroll', rest: 1, v: 1.05 })
   const DOORS = ['bakery', 'pizza', 'fabric']
   const pick = (a) => a[(Math.random() * a.length) | 0]
   // not left standing where someone has to pass: doorways, counters, the bridge

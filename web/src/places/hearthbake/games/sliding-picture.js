@@ -1,25 +1,18 @@
 import * as THREE from 'three'
 import { PICTURES, SIZE } from '../../../town-games/sliding-picture/pictures.ts'
 import { gapOf, isWhole, pictureOf, read, side } from '../../../town-games/sliding-picture/slide.ts'
-import { rrect } from '../../../drawing/kit.js'
-// The picture in the square's paving (specs/games/w04-hearthbake.md HG-1601), its tiles as the player left them. It lies flat:
-// everyone goes over it as over the rest of the floor.
-export const at = { x: -5, z: 0.25 },
-  stand = [-4, 1.25]
-const TURN = Math.PI / 4,
-  WIDE = 1.5,
-  EDGE = 0.11,
+import { MONUMENT } from '../town.js'
+// The picture in the tiled wall on the square (specs/games/w04-hearthbake.md HG-1601), its tiles as the player left them: the same
+// on both faces, since the view goes all the way round.
+export const at = { x: MONUMENT.x, z: MONUMENT.z },
+  stand = MONUMENT.w(0.2, 1.5)
+const WIDE = 1.5,
   PIXELS = 256
 
-export const box = { x: at.x, z: at.z, a: TURN, w: WIDE / 2 + EDGE, d: WIDE / 2 + EDGE, h: 0.05 }
+export const box = { x: at.x, z: at.z, a: MONUMENT.a, w: 1.4, d: 0.42, h: 3.2 }
 
-export function still(k) {
-  const w = WIDE + 2 * EDGE
-  k.push().ry(TURN)
-  k.floor(rrect(w, w, 0.12), 0.02, '#b98c55')
-  k.floor(rrect(WIDE + 0.05, WIDE + 0.05, 0.04), 0.024, '#7a5a36')
-  k.pop()
-}
+/** The wall is the town's own. */
+export function still() {}
 
 export function make({ town, calm }) {
   const card = document.createElement('canvas')
@@ -28,13 +21,18 @@ export function make({ town, calm }) {
     map = new THREE.CanvasTexture(card)
   map.colorSpace = THREE.NoColorSpace
   map.anisotropy = 4
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(WIDE, WIDE).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ map, transparent: true }),
-  )
-  floor.position.set(at.x, at.y + 0.03, at.z)
-  floor.rotation.y = TURN
-  town.root.add(floor)
+  const face = new THREE.PlaneGeometry(WIDE, WIDE),
+    glaze = new THREE.MeshBasicMaterial({ map, transparent: true }),
+    wall = new THREE.Group()
+  for (const turn of [0, Math.PI]) {
+    const side = new THREE.Mesh(face, glaze)
+    side.rotation.y = turn
+    side.position.set(0, 1.31, Math.cos(turn) * 0.262)
+    wall.add(side)
+  }
+  wall.position.set(at.x, at.y, at.z)
+  wall.rotation.y = MONUMENT.a
+  town.root.add(wall)
   let t = 9
   function tile(picture, n, from, to) {
     const long = SIZE / n
@@ -84,12 +82,12 @@ export function make({ town, calm }) {
       if (calm || t > 1) return
       t = Math.min(1.01, t + dt)
       const v = t > 1 ? 1 : 1 + 0.35 * Math.sin(t * Math.PI)
-      floor.material.color.setRGB(v, v, v)
+      glaze.color.setRGB(v, v, v)
     },
     dispose() {
       map.dispose()
-      floor.geometry.dispose()
-      floor.material.dispose()
+      face.dispose()
+      glaze.dispose()
     },
   }
 }

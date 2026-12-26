@@ -45,41 +45,42 @@ const sm = (a, b, x) => {
 }
 export const PLAZA = { x: 0, z: 1, r: 3.4 }
 const RISE = 0.42,
-  STAIR = { x0: -1.2, x1: 2.5, d: 1.0 },
-  RAMP = { x0: 3.3, x1: 7.0, z: 0 },
+  WALL = -6.8, // where its wall is, in front of the square
+  STAIR = { x0: -1, x1: 3.1, d: 1.0 },
+  RAMP = { x0: 4.4, x1: 8.4, z: 0 },
   WIDE = 4.6
 export const bankL = (z) =>
-    19.4 +
-    1.6 * Math.sin(z * 0.13 + 0.4) +
-    2.3 * Math.sin(z * 0.045 - 0.3) -
-    (z < -14 ? 0.12 * (-14 - z) ** 1.35 : 0) +
-    (z > 26 ? 0.1 * (z - 26) ** 1.3 : 0),
+    25.2 +
+    2.1 * Math.sin(z * 0.1 + 0.43) +
+    3 * Math.sin(z * 0.035 - 0.3) -
+    (z < -18.5 ? 0.11 * (-18.5 - z) ** 1.35 : 0) +
+    (z > 33.5 ? 0.09 * (z - 33.5) ** 1.3 : 0),
   bankR = (z) => bankL(z) + WIDE
-export const BRIDGE = { z: 3.2, w: 1.9, h: 0.36, x0: bankL(3.2) - 2.6, x1: bankR(3.2) + 2.6 },
+export const BRIDGE = { z: 3.9, w: 1.9, h: 0.36, x0: bankL(3.9) - 2.6, x1: bankR(3.9) + 2.6 },
   ease = (a, b, x) => {
     const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
     return t * 0.75 + t * t * (3 - 2 * t) * 0.25
   } // every slope here is one a wheelchair could take
 // the Rise: a shelf of higher ground north of the square, held up by a stone wall that runs out to nothing at both ends
 const wallZ = (x) =>
-    x < -2
-      ? -5 - 0.6 * (1 - Math.cos((x + 2) * 0.3))
-      : x > 7.5
-        ? -5 + Math.sin((x - 7.5) * 0.42)
-        : -5,
+    x < -2.6
+      ? WALL - 0.8 * (1 - Math.cos((x + 2.6) * 0.23))
+      : x > 9.8
+        ? WALL + 1.3 * Math.sin((x - 9.8) * 0.32)
+        : WALL,
   rise = (x, z) =>
     RISE *
-    ease(-19.5, -12.8, x) *
-    (1 - ease(11.3, 15.9, x)) *
-    sm(-27, -21, z) *
+    ease(-25.4, -16.6, x) *
+    (1 - ease(14.7, 20.7, x)) *
+    sm(-35.4, -27.6, z) *
     sm(0.2, 3.2, bankL(z) - x)
 // how far back from the wall the paving in front of the shops goes
 const pavedTo = (x) =>
-  -8.7 + Math.sin(x * 0.9) * 0.35 + sm(-9, -13.2, x) * 1.6 + sm(10.5, 12.4, x) * 2.4
+  -11.9 + Math.sin(x * 0.7) * 0.45 + sm(-11.7, -17.2, x) * 2.1 + sm(13.7, 16.1, x) * 3.1
 // where a lane crosses the line of the wall, the ground is banked up to meet it instead
 const CUTS = [
-    [-20.5, -13.0, 4.6],
-    [13.0, 16.9, 3.4],
+    [-26.7, -16.9, 6],
+    [16.9, 22, 4.4],
   ],
   cut = (x) => {
     for (const [a, b, l] of CUTS)
@@ -91,11 +92,11 @@ export function height(x, z) {
   if (z < wz) {
     const h = rise(x, z)
     if (h > 0) return h
-  } else if (x >= STAIR.x0 && x <= STAIR.x1 && z <= -5 + STAIR.d)
-    return RISE * Math.min(1, ((-5 + STAIR.d - z) / STAIR.d) * 1.02)
+  } else if (x >= STAIR.x0 && x <= STAIR.x1 && z <= WALL + STAIR.d)
+    return RISE * Math.min(1, ((WALL + STAIR.d - z) / STAIR.d) * 1.02)
   else if (x >= RAMP.x0 && x <= RAMP.x1 && z <= RAMP.z)
-    return RISE * Math.min(1, (RAMP.z - z) / (RAMP.z + 5))
-  if (z >= wz && z < wz + 5) {
+    return RISE * Math.min(1, (RAMP.z - z) / (RAMP.z - WALL))
+  if (z >= wz && z < wz + 6.5) {
     const [c, l] = cut(x)
     if (c && z < wz + l) return rise(x, wz - 0.01) * c * (1 - ease(0, l, z - wz))
   }
@@ -120,6 +121,9 @@ export const gap = (o, x, z) => {
     v = Math.abs(dx * s + dz * c) - o.d
   return u > 0 && v > 0 ? Math.hypot(u, v) : Math.max(u, v)
 }
+
+/** The tiled wall on the north-west side of the square, facing the fountain. */
+export const MONUMENT = spotFrame(-6.2, -4.2, Math.PI / 4)
 
 export function buildTown(R) {
   let K
@@ -736,17 +740,17 @@ export function buildTown(R) {
   {
     const L = [],
       Rr = []
-    for (let z = -105; z <= 105; z += 1.5) {
+    for (let z = -135; z <= 135; z += 1.5) {
       L.push([bankL(z), z])
       Rr.push([bankR(z), z])
     }
     for (let i = 0; i < L.length - 1; i++) {
       K.solid(
         [
-          [-115, 0, L[i][1]],
+          [-150, 0, L[i][1]],
           [L[i][0], 0, L[i][1]],
           [L[i + 1][0], 0, L[i + 1][1]],
-          [-115, 0, L[i + 1][1]],
+          [-150, 0, L[i + 1][1]],
         ],
         [[3, 2, 1, 0]],
         { flat: 1, c: C.grass },
@@ -754,8 +758,8 @@ export function buildTown(R) {
       K.solid(
         [
           [Rr[i][0], 0, Rr[i][1]],
-          [125, 0, Rr[i][1]],
-          [125, 0, Rr[i + 1][1]],
+          [160, 0, Rr[i][1]],
+          [160, 0, Rr[i + 1][1]],
           [Rr[i + 1][0], 0, Rr[i + 1][1]],
         ],
         [[3, 2, 1, 0]],
@@ -787,11 +791,11 @@ export function buildTown(R) {
   // the Rise
   {
     const X = []
-    for (let x = -19.5; x < 15.9; x += 0.8) X.push(x)
-    X.push(15.9)
+    for (let x = -25.4; x < 20.7; x += 1) X.push(x)
+    X.push(20.7)
     const Z = (x, j) => {
       const w = wallZ(x)
-      return w + (-27 - w) * [0, 0.12, 0.3, 0.5, 0.66, 0.74, 0.82, 0.9, 1][j]
+      return w + (-35.4 - w) * [0, 0.12, 0.3, 0.5, 0.66, 0.74, 0.82, 0.9, 1][j]
     }
     for (let i = 0; i < X.length - 1; i++)
       for (let j = 0; j < 8; j++) {
@@ -808,7 +812,7 @@ export function buildTown(R) {
         K.solid(p, [[0, 1, 2, 3]], { flat: 1, c: C.grass })
       }
     // paving along the shops' fronts
-    for (let x = -13.2; x < 12.4; x += 0.8) {
+    for (let x = -17.2; x < 16.1; x += 0.8) {
       const b = pavedTo,
         f = (x) => wallZ(x) + (x > STAIR.x0 - 1.7 && x < RAMP.x1 + 0.9 ? 0.04 : -0.05),
         p = [
@@ -818,7 +822,7 @@ export function buildTown(R) {
           [x, b(x)],
         ]
       // the strip along the wall; the rest of it, and its edge, are drawn with the roads
-      if (x > -12.6 && x < 11.4)
+      if (x > -16.4 && x < 14.8)
         K.solid(
           p
             .map(([x, z], i) => [x, z, i])
@@ -833,7 +837,7 @@ export function buildTown(R) {
         const X = x + q() * 0.8,
           z = f(X) - 0.5 - q() * 2.4
         const w = 0.3 + q() * 0.3
-        if (X > -12.2 && z > pavedTo(X) + 0.3) {
+        if (X > -15.9 && z > pavedTo(X) + 0.3) {
           K.push().move(0, height(X, z), 0)
           K.floor(rrect(w, 0.2, 0.06, 2, X, z), 0.018, C.path2)
           K.pop()
@@ -841,11 +845,11 @@ export function buildTown(R) {
       }
     }
     // the wall
-    for (let x = -19; x < 15.8; x += 0.75) {
+    for (let x = -24.7; x < 20.5; x += 0.75) {
       const a = x,
-        b = Math.min(15.8, x + 0.75)
+        b = Math.min(20.5, x + 0.75)
       if (b > STAIR.x0 - 0.2 && a < RAMP.x1 - 0.1) continue
-      const h = [a, b].map((x) => rise(x, -10)),
+      const h = [a, b].map((x) => rise(x, -13)),
         z = [wallZ(a), wallZ(b)]
       if (Math.max(...h) < 0.05 || [a, b].some((x) => cut(x)[0] > 0.25)) continue
       const P = (i, dz, y) => [[a, b][i], y, z[i] + dz]
@@ -902,7 +906,7 @@ export function buildTown(R) {
       K.box(
         (STAIR.x0 + STAIR.x1) / 2,
         0,
-        -5 + (STAIR.d * (i + 0.5)) / (n - 1),
+        WALL + (STAIR.d * (i + 0.5)) / (n - 1),
         STAIR.x1 - STAIR.x0,
         RISE * (1 - (i + 1) / n),
         STAIR.d / (n - 1),
@@ -915,10 +919,10 @@ export function buildTown(R) {
         [
           [x0, 0, z],
           [x1, 0, z],
-          [x1, RISE + 0.01, -5],
-          [x0, RISE + 0.01, -5],
-          [x0, 0, -5],
-          [x1, 0, -5],
+          [x1, RISE + 0.01, WALL],
+          [x0, RISE + 0.01, WALL],
+          [x0, 0, WALL],
+          [x1, 0, WALL],
         ],
         [
           [0, 1, 2, 3],
@@ -927,10 +931,10 @@ export function buildTown(R) {
         ],
         { c: (i) => (i ? C.stoneS : '#f3dfb6'), ink: C.stoneL, edge: 0.5 },
       )
-      for (let i = 1; i < 10; i++) {
-        const t = i / 10,
+      for (let i = 1; i < 13; i++) {
+        const t = i / 13,
           h = RISE * t,
-          zz = z + (-5 - z) * t
+          zz = z + (WALL - z) * t
         K.seg([x0 + 0.12, h + 0.014, zz], [x1 - 0.12, h + 0.014, zz], '#d9b37a', 0.6)
       }
       for (const x of [x0, x1]) {
@@ -941,10 +945,10 @@ export function buildTown(R) {
             [0.09, 0, z + 0.05],
             [0.09, 0.14, z + 0.05],
             [-0.09, 0.14, z + 0.05],
-            [-0.09, 0, -5.1],
-            [0.09, 0, -5.1],
-            [0.09, RISE + 0.14, -5.1],
-            [-0.09, RISE + 0.14, -5.1],
+            [-0.09, 0, WALL - 0.1],
+            [0.09, 0, WALL - 0.1],
+            [0.09, RISE + 0.14, WALL - 0.1],
+            [-0.09, RISE + 0.14, WALL - 0.1],
           ],
           [
             [0, 1, 2, 3],
@@ -956,7 +960,7 @@ export function buildTown(R) {
           { c: (i) => (i === 3 ? '#fbf0d8' : C.stoneS), ink: C.stoneL, edge: 0.5 },
         )
         K.pop()
-        out.solids.push({ x, z: (z - 5.1) / 2, w: 0.09, d: (z + 5.1) / 2, a: 0 })
+        out.solids.push({ x, z: (z + WALL - 0.1) / 2, w: 0.09, d: (z - WALL + 0.1) / 2, a: 0 })
         K.box(x, 0, z + 0.1, 0.42, 0.42, 0.42, { c: C.stoneS, ink: C.stoneL, tc: C.stone })
         K.push().move(x, 0.42, z + 0.1)
         K.lathe(
@@ -979,8 +983,8 @@ export function buildTown(R) {
       }
     }
     for (const x of [STAIR.x0 - 0.22]) {
-      K.box(x, 0, -4.55, 0.4, RISE + 0.14, 1.5, { c: C.stoneS, ink: C.stoneL, tc: C.stone })
-      K.push().move(x, RISE + 0.14, -4.1)
+      K.box(x, 0, WALL + 0.45, 0.4, RISE + 0.14, 1.5, { c: C.stoneS, ink: C.stoneL, tc: C.stone })
+      K.push().move(x, RISE + 0.14, WALL + 0.9)
       K.lathe(
         0,
         0,
@@ -997,7 +1001,7 @@ export function buildTown(R) {
       )
       flowers(K, -0.1, 0.1, 0.32, 0, 3)
       K.pop()
-      out.solids.push({ x, z: -4.55, w: 0.22, d: 0.78, a: 0 })
+      out.solids.push({ x, z: WALL + 0.45, w: 0.22, d: 0.78, a: 0 })
     }
   }
   // a line through some points; its .fine is the same line in short steps, for drawing
@@ -1033,18 +1037,18 @@ export function buildTown(R) {
     return o
   }
   const SQ = round2([
-      [-6.2, -2.4],
-      [-2.4, -4.2],
-      [3.2, -4.4],
-      [7.6, -4.2],
-      [8.0, -1.4],
-      [7.4, 0.8],
-      [6.4, 1.0],
-      [5.6, 4.4],
-      [2.6, 6.3],
-      [-1.4, 6.9],
-      [-4.9, 5.0],
-      [-6.6, 1.4],
+      [-8.1, -3.4],
+      [-3.1, -5.8],
+      [4.2, -6],
+      [9.9, -5.8],
+      [10.4, -2.1],
+      [9.6, 0.7],
+      [8.3, 1],
+      [7.3, 5.4],
+      [3.4, 7.9],
+      [-1.8, 8.7],
+      [-6.4, 6.2],
+      [-8.6, 1.5],
     ]),
     inside = (P, x, z) => {
       let c = false
@@ -1081,65 +1085,73 @@ export function buildTown(R) {
           return Math.hypot(p[0] + dx * t - x, p[1] + dz * t - z) < r.w + m
         }),
     )
-  road(curve([6.0, 1.6], [9.4, 2.4], [13.5, 3.6], [BRIDGE.x0 + 0.3, 3.2]), 1.35) // to the river crossing
+  road(curve([7.8, 1.8], [12.2, 2.8], [17.6, 4.4], [BRIDGE.x0 + 0.3, BRIDGE.z]), 1.35) // to the river crossing
   road(
     curve(
-      [-1.6, 5.8],
-      [-2.6, 10],
-      [-2.9, 15],
-      [-4.4, 21],
-      [-5.9, 28],
-      [-7, 40],
-      [-9.6, 52],
-      [-9.9, 64],
+      [-2.1, 7.2],
+      [-3.4, 12.7],
+      [-3.8, 19.2],
+      [-5.7, 27],
+      [-7.7, 36.1],
+      [-9.1, 51.7],
+      [-12.5, 67.3],
+      [-12.9, 82.9],
     ),
     1.3,
   ) // the farm road, south-west
-  road(curve([-5.6, 0.2], [-8.6, 0.9], [-9.3, 3]), 1.25) // to the cloth shop
+  road(curve([-7.3, 0], [-11.2, 0.9], [-12.1, 3.6]), 1.25) // to the cloth shop
   road(
     curve(
-      [-8.6, 0.6],
-      [-10.6, -2.2],
-      [-14.8, -5.4],
-      [-19.5, -8.1],
-      [-31.6, -8.9],
-      [-44, -7.2],
-      [-57, -9.6],
+      [-11.2, 0.5],
+      [-13.8, -3.2],
+      [-19.2, -7.3],
+      [-25.4, -10.8],
+      [-41.1, -11.9],
+      [-57.2, -9.7],
+      [-74.1, -12.8],
     ),
     1.0,
   ) // the pasture lane, west
   {
     const riverside = curve(
-      [13.3, 3.6],
-      [14.2, 7],
-      [12.6, 10.4],
-      [8.4, 11.2],
-      [6.4, 13.4],
-      [7.2, 17],
+      [17.3, 4.4],
+      [18.5, 8.8],
+      [16.4, 13.2],
+      [10.9, 14.3],
+      [8.3, 17.1],
+      [9.4, 21.8],
     )
     riverside.fine.splice(-4) // its round end stops short of the vegetable bed
     road(riverside, 1.05) // the riverside path, round to the juice stand
   }
-  road(curve([14.2, 3.2], [15.1, -1], [14.9, -4.6], [13.2, -6.8], [12, -6.9]), 1.0) // up the bank to the Bakery
+  road(curve([18.5, 3.9], [19.6, -1.6], [19.4, -6.3], [17.2, -9.1], [15.6, -9.3]), 1.0) // up the bank to the Bakery
   road(
     curve(
-      [1.6, -6],
-      [1.6, -10],
-      [0.6, -14.5],
-      [-3.4, -18.6],
-      [-7.2, -21.6],
-      [-9.4, -30],
-      [-6.6, -44],
-      [-8.6, -56],
+      [2.1, -8.1],
+      [2.1, -13.3],
+      [0.8, -19.2],
+      [-4.4, -24.5],
+      [-9.4, -28.4],
+      [-12.2, -39.3],
+      [-8.6, -57.5],
+      [-11.2, -73.1],
     ),
     1.05,
   ) // the mill lane, north
-  road(curve([1.0, -14], [5, -15.6], [9.4, -16.2]), 0.9) // and its branch to the watermill
+  road(curve([1.3, -18.5], [6.5, -20.6], [12.2, -21.4]), 0.9) // and its branch to the watermill
   road(
-    curve([BRIDGE.x1 - 0.3, 3.2], [29.6, 2.4], [35, 3.2], [41.9, 4.9], [53.8, 5.8], [65, 2.5]),
+    curve(
+      [BRIDGE.x1 - 0.3, BRIDGE.z],
+      [38.5, 2.8],
+      [45.5, 3.9],
+      [54.5, 6.1],
+      [69.9, 7.2],
+      [84.5, 3],
+    ),
     1.2,
   ) // over the river, east
-  road(curve([-2.2, 11], [0, 12.4], [3, 12.3], [6.4, 12.6]), 0.9) // the short cut behind the square
+  road(curve([16.2, 13.4], [18.6, 17], [22.2, 20.6], [26, 21.7]), 1.05) // the quay lane, to the landing stage
+  road(curve([-2.9, 14], [0, 15.8], [3.9, 15.7], [8.3, 16.1]), 0.9) // the short cut behind the square
   // All the roads and the square are drawn as one shape: near a point, its distance to each of them is worked out and the
   // distances are melted together, so that they join in curves and end round, with no corner anywhere.
   {
@@ -1149,7 +1161,7 @@ export function buildTown(R) {
       near = new Map(),
       key = (i, j) => i * 4096 + j,
       // the wall parts the square from the shops' shelf, except where a lane goes through it
-      north = (x, z) => (x > -13 && x < 13 ? z < wallZ(x) : null),
+      north = (x, z) => (x > -17 && x < 17 ? z < wallZ(x) : null),
       put = (i, j, d, side) => {
         const x = i * G - 100,
           z = j * G - 100,
@@ -1195,11 +1207,11 @@ export function buildTown(R) {
       for (const [k, d] of own) put(Math.floor(k / 4096), k % 4096, d, null)
     })
     const front = []
-    for (let x = -13; x <= 11.9; x += 0.4) front.push([x, pavedTo(x)])
-    for (let x = 11.9; x >= -13; x -= 0.4) front.push([x, wallZ(x) + 0.5])
+    for (let x = -17; x <= 15.5; x += 0.4) front.push([x, pavedTo(x)])
+    for (let x = 15.5; x >= -17; x -= 0.4) front.push([x, wallZ(x) + 0.5])
     for (const [shape, side, box] of [
-      [sq, false, [-9, 11, -7, 9]],
-      [front, true, [-15, 14, -11, -3]],
+      [sq, false, [-12, 14.5, -9, 11.5]],
+      [front, true, [-19.5, 18.5, -14.8, -4]],
     ]) {
       const [i0, i1] = span(box[0], box[1]),
         [j0, j1] = span(box[2], box[3])
@@ -1224,11 +1236,11 @@ export function buildTown(R) {
     }
     const at = (i, j) => near.get(key(i, j)) ?? REACH,
       P = (i, j) => [i * G - 100, j * G - 100],
-      up = (x, z) => height(x, z) + (cut(x)[0] && Math.abs(z - wallZ(x)) < 6 ? 0.026 : 0.0135),
+      up = (x, z) => height(x, z) + (cut(x)[0] && Math.abs(z - wallZ(x)) < 7.5 ? 0.026 : 0.0135),
       // no edge line along the wall, the steps, the ramp or the bridge, which have their own
       edged = (x, z) =>
-        !(Math.abs(z - wallZ(x)) < 0.5 && x > -13 && x < 12) &&
-        !(z < -3.6 && z > wallZ(x) - 0.4 && x > -2 && x < 7.4) &&
+        !(Math.abs(z - wallZ(x)) < 0.5 && x > -17 && x < 15.6) &&
+        !(z < WALL + 1.4 && z > wallZ(x) - 0.4 && x > STAIR.x0 - 0.8 && x < RAMP.x1 + 0.4) &&
         !(x > BRIDGE.x0 && x < BRIDGE.x1 && Math.abs(z - BRIDGE.z) < BRIDGE.w + 0.2),
       fill = (p) =>
         K.solid(
@@ -1284,9 +1296,9 @@ export function buildTown(R) {
       }
     }
   }
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 60; i++) {
     const a = q() * 6.28,
-      r = 3.9 + q() * 2.2,
+      r = 3.9 + q() * 3.2,
       x = PLAZA.x + Math.cos(a) * r,
       z = PLAZA.z + Math.sin(a) * r
     if (inside(SQ, x, z)) K.floor(rrect(0.3 + q() * 0.3, 0.2, 0.06, 2, x, z), 0.018, C.path2)
@@ -1333,7 +1345,7 @@ export function buildTown(R) {
 
   /* ---- Bakery ---- */
   zone()
-  const fb = spotFrame(8.3, -9.6, -0.05)
+  const fb = spotFrame(10.8, -12.8, -0.05)
   put(fb, (k) => {
     const W = 6,
       D = 4.4
@@ -1462,7 +1474,7 @@ export function buildTown(R) {
 
   /* ---- Pizza ---- */
   zone()
-  const fp = spotFrame(-4.7, -9.9, 0.2)
+  const fp = spotFrame(-6.1, -13.2, 0.2)
   put(fp, (k) => {
     const W = 5.2,
       D = 4
@@ -1673,7 +1685,7 @@ export function buildTown(R) {
   out.serve.pizza = fp.w(0.75, 2.25)
   // a table with a checked cloth
   {
-    const [x, z] = fp.w(4.0, 1.0)
+    const [x, z] = fp.w(4.1, -2)
     K.push().move(x, RISE, z)
     K.cyl(0, 0, 0, 0.24, 0.07, 0.1, 10, { c: C.woodD, ink: C.woodI })
     K.cyl(0, 0.1, 0, 0.06, 0.06, 0.6, 7, { c: C.wood, ink: C.woodI })
@@ -1697,7 +1709,7 @@ export function buildTown(R) {
 
   /* ---- Fabric ---- (faces the square from the west) */
   zone()
-  const ff = spotFrame(-12.4, 3.2, Math.PI / 2 - 0.16)
+  const ff = spotFrame(-16.1, 3.9, Math.PI / 2 - 0.16)
   put(ff, (k) => {
     const W = 5.6,
       D = 4
@@ -1959,7 +1971,7 @@ export function buildTown(R) {
 
   /* ---- Juice ---- */
   zone()
-  const J = [10.4, 13.9],
+  const J = [13.5, 17.8],
     fj = spotFrame(...J, 0)
   K.at(J[0], 0, J[1], (k) => {
     k.size(0.86)
@@ -2143,7 +2155,7 @@ export function buildTown(R) {
 
   /* ---- Produce ---- */
   zone()
-  const fr2 = spotFrame(-5.9, 14.4, 1.44)
+  const fr2 = spotFrame(-7.7, 18.4, 1.44)
   put(fr2, (k) => {
     const W = 4.4
     for (const x of [-W / 2 + 0.1, W / 2 - 0.1]) {
@@ -2249,7 +2261,7 @@ export function buildTown(R) {
 
   /* ---- clock tower ---- */
   zone()
-  const fc = spotFrame(-11.9, -9.6, 0.04)
+  const fc = spotFrame(-15.5, -12.8, 0.04)
   put(fc, (k) => {
     const W = 2.1
     k.box(0, 0, 0, W + 0.3, 0.4, W + 0.3, { c: C.stoneS, ink: C.stoneL })
@@ -2352,12 +2364,12 @@ export function buildTown(R) {
     LEMON = ['#ffe9b8', '#7a5a2c', '#8bbf6a', C.leafI],
     TEAL = ['#fff1d2', C.stoneL, '#4fb0a6', C.tealI],
     ROSE = ['#ffd9a8', '#7a4a1c', '#d0644a', C.brickI]
-  cottage(-20.6, -3.4, 1.42, ...LILAC)
-  cottage(-14.4, 14.2, 1.3, ...PEACH)
-  cottage(5.4, -19.8, 0.12, ...TEAL)
-  cottage(30.4, -1.4, -0.08, ...LEMON)
-  cottage(29.6, 11.4, 0.2, ...BLUE)
-  cottage(1.6, 24.2, 0.34, ...ROSE)
+  cottage(-26.8, -4.7, 1.42, ...LILAC)
+  cottage(-18.7, 18.2, 1.3, ...PEACH)
+  cottage(7, -26, 0.12, ...TEAL)
+  cottage(39.5, -2.1, -0.08, ...LEMON)
+  cottage(38.5, 14.5, 0.2, ...BLUE)
+  cottage(2.1, 31.2, 0.34, ...ROSE)
 
   /* ---- fountain ---- */
   K.at(PLAZA.x, 0, PLAZA.z, (k) => {
@@ -2612,6 +2624,15 @@ export function buildTown(R) {
         K.seg([x, y, z], [x + u * 1.6, y + 0.28, z + u], '#4f9f57', 1.1)
       K.ball(x, y + 0.01, z, 0.06, { c: '#ff9a3d', ink: '#7a360b', n: 6, m: 4, w: 0.5 })
     },
+    pea: (x, y, z) => {
+      K.rod([x, y, z], [x, y + 1.15, z], 0.022, 4, { c: C.wood, ink: C.woodI, w: 0.5 })
+      for (const [v, r] of [
+        [0.3, 0.19],
+        [0.62, 0.16],
+        [0.92, 0.12],
+      ])
+        K.ball(x, y + v, z, r, { c: C.leafL, ink: C.leafI, n: 6, m: 4, w: 0.6 })
+    },
     lavender: (x, y, z) => {
       K.ball(x, y + 0.12, z, 0.15, { c: '#8fb58a', ink: C.leafI, n: 6, m: 4, w: 0.55 })
       K.ball(x, y + 0.29, z, 0.12, { c: '#a98be0', ink: '#4a3470', n: 6, m: 4, w: 0.55 })
@@ -2702,22 +2723,22 @@ export function buildTown(R) {
   // the square
   zone()
   for (const [x, z] of [
-    [-5.6, -3.4],
-    [8.6, -3.5],
-    [7.2, 4.8],
-    [-5.7, 5.8],
+    [-9.2, -5.2],
+    [11.2, -4.9],
+    [9.4, 5.9],
+    [-7.4, 7.2],
   ])
     lamp(slim, x, z)
-  bench(-4.7, 3.6, 2.05)
-  bench(4.6, 5.1, -2.5)
-  pot(K, -3.0, -4.35, 'ball')
+  bench(-6.1, 4.4, 2.05)
+  bench(6, 6.3, -2.5)
+  pot(K, -3.9, -6, 'ball')
   // strings of flags from pole to pole, well over everyone's heads
   {
     const pole = [
-      [-7.0, -1.6],
-      [-1.95, -4.4],
-      [7.45, -4.4],
-      [8.6, -0.4],
+      [-9.1, -2.4],
+      [-2.5, -6],
+      [9.7, -6],
+      [11.2, -0.8],
     ].map(([x, z]) => {
       slim.cyl(x, 0, z, 0.09, 0.06, 4.3, 7, { c: C.white, ink: C.woodI })
       slim.ball(x, 4.36, z, 0.13, { c: C.yellow, ink: C.yellowI, n: 8, m: 5 })
@@ -2766,17 +2787,17 @@ export function buildTown(R) {
 
   // up on the Rise: the kitchen garden between the tower and the pizza oven, a flour cart by the Bakery
   zone()
-  bed(-9.0, -10.9, 1.5, 2.6, 0.04, 3, 5, (i) => (i === 1 ? 'tomato' : 'herb'))
-  bed(-9.1, -14.0, 1.7, 2.0, 0.04, 3, 3, 'cabbage')
-  tree(K, -6.6, -17.2, 1.15)
-  tree(K, -14.9, -13.2, 1.1)
-  tree(K, 4.1, -12.9, 1.0, { fruit: '#e0453a' })
-  tree(K, 13.9, -11.2, 1.05)
-  pine(K, -11.6, -15.6, 1.1)
-  bush(K, -14.9, -8.6, 0.9, '#ff8fa8')
-  bush(K, -1.6, -13.6, 0.85)
+  bed(-11.7, -14.5, 1.5, 2.6, 0.04, 3, 5, (i) => (i === 1 ? 'tomato' : 'herb'))
+  bed(-11.8, -18.5, 1.7, 2.0, 0.04, 3, 3, 'cabbage')
+  tree(K, -8.6, -22.7, 1.15)
+  tree(K, -19.4, -17.5, 1.1)
+  tree(K, 5.3, -17.1, 1.0, { fruit: '#e0453a' })
+  tree(K, 19.9, -11.9, 1.05)
+  pine(K, -15.1, -20.6, 1.1)
+  bush(K, -19.4, -11.5, 0.9, '#ff8fa8')
+  bush(K, -2.1, -18, 0.85)
   {
-    const f = spotFrame(4.5, -10.2, 0.35)
+    const f = spotFrame(16.2, -12.1, 0.35)
     solid(f, -0.62, 0.62, -1.05, 0.85)
     put(f, (k) => {
       for (const s of [-1, 1]) {
@@ -2795,13 +2816,13 @@ export function buildTown(R) {
       sack(k, -0.1, 0.68, 0.15, 0.75)
     })
   }
-  crate(K, 12.55, RISE * 0.86, -9.6, 0.8, 0.5, 0.7)
-  crate(K, 12.6, RISE * 0.86, -10.5, 0.7, 0.45, 0.7)
-  out.solids.push({ x: 12.6, z: -10.05, w: 0.42, d: 0.85, a: 0 })
+  crate(K, 14.9, RISE * 0.96, -14.3, 0.8, 0.5, 0.7)
+  crate(K, 15, RISE * 0.96, -15.2, 0.7, 0.45, 0.7)
+  out.solids.push({ x: 15, z: -14.75, w: 0.42, d: 0.85, a: 0 })
   hedge(
     [
-      [-12.2, -7.55],
-      [-10.9, -7.5],
+      [-15.9, -10.1],
+      [-14.2, -10.1],
     ],
     0.5,
   )
@@ -2856,36 +2877,37 @@ export function buildTown(R) {
     const [x, z] = ff.w(-3.6, -2.6)
     bed(x, z, 1.5, 2.6, ff.a, 3, 5, 'lavender')
   }
-  tree(K, -18.4, 8.3, 1.1)
-  tree(K, -17.9, -0.6, 1.15)
+  tree(K, -23.9, 10.5, 1.1)
+  tree(K, -23.3, -1.1, 1.15)
   bush(K, ...ff.w(3.7, -0.4), 0.9, '#ff8fa8')
-  bush(K, -8.4, 6.6, 0.85, '#ffffff')
-  tree(K, -9.6, 9.4, 1.0, { fruit: '#e0453a' })
+  bush(K, -12.2, 6.6, 0.85, '#ffffff')
+  tree(K, -9.6, 10.9, 1.0, { fruit: '#e0453a' })
   // the farm road: the grower's garden behind the stall, a fence to keep the geese off it
   zone()
-  bed(-10.6, 13.0, 1.7, 2.4, 0.1, 3, 4, 'cabbage')
-  bed(-10.4, 16.4, 1.7, 2.4, 0.1, 4, 4, () => 'carrot')
+  bed(-13.8, 16.6, 1.7, 2.4, 0.1, 3, 4, 'cabbage')
+  bed(-13.5, 21, 1.7, 2.4, 0.1, 4, 4, () => 'carrot')
+  bed(-11.6, 20.9, 0.9, 2.4, 0.1, 2, 4, 'pea')
   fenceRun([
-    [-12.2, 10.9],
-    [-8.9, 11.1],
+    [-15.9, 13.9],
+    [-11.6, 14.1],
   ])
   fenceRun([
-    [-12.3, 18.6],
-    [-8.6, 18.5],
+    [-16, 23.9],
+    [-13.4, 23.8],
   ])
-  tree(K, -6.9, 19.4, 1.05)
-  pine(K, -9.4, 22, 1.1)
-  tree(K, 1.4, 16.3, 0.95, { fruit: '#ff9a3d' })
-  bush(K, -0.7, 8.9, 0.8, '#ffd45e')
-  bush(K, -0.6, 18.7, 0.85)
-  lamp(slim, -4.7, 10.0)
+  tree(K, -13.6, 26.4, 1.05)
+  pine(K, -12.2, 28.3, 1.1)
+  tree(K, 1.8, 20.9, 0.95, { fruit: '#ff9a3d' })
+  bush(K, -0.9, 11.3, 0.8, '#ffd45e')
+  bush(K, -0.8, 24, 0.85)
+  lamp(slim, -6.1, 12.7)
   aboard(K, ...fr2.w(2.2, 1.95), 1.1, (c, w, h) => word('0.8 lb', '#fffaf0', 0.34)(c, w, h))
   // allotments: six equal plots, some planted, some not
   for (let i = 0; i < 3; i++)
     for (let j = 0; j < 2; j++)
       bed(
-        3.0 + i * 1.95 + j * 0.35,
-        19.2 + j * 2.35 - i * 0.33,
+        4.2 + i * 1.95 + j * 0.35,
+        24.6 + j * 2.35 - i * 0.33,
         1.5,
         1.8,
         0.17,
@@ -2895,18 +2917,18 @@ export function buildTown(R) {
       )
   // the river: juice stand's orchard side, the landing stage, reeds
   zone()
-  aboard(K, 7.4, 15.6, 0.45, fr('5', '6', 'jug'))
-  bench(15.7, 9.6, 1.45)
-  tree(K, 8.4, 7.6, 1.0)
-  bush(K, 10.6, 6.3, 0.85, '#ff8fa8')
-  tree(K, 15.9, 13.3, 1.05)
-  tree(K, 17.4, 20.2, 1.1, { fruit: '#ff9a3d' })
-  tree(K, 10.4, 21.6, 1.0, { fruit: '#ff9a3d' })
-  bush(K, 13.4, 12.2, 0.75, '#ffd45e')
-  lamp(slim, 16.6, 5.6)
-  lamp(slim, 16.3, 0.7)
+  aboard(K, 9.6, 20, 0.45, fr('5', '6', 'jug'))
+  bench(20.9, 10.6, 1.45)
+  tree(K, 10.9, 9.6, 1.0)
+  bush(K, 13.8, 7.9, 0.85, '#ff8fa8')
+  tree(K, 23.2, 15.2, 1.05)
+  tree(K, 20, 28.6, 1.1, { fruit: '#ff9a3d' })
+  tree(K, 17, 28.6, 1.0, { fruit: '#ff9a3d' })
+  bush(K, 16.6, 16.4, 0.75, '#ffd45e')
+  lamp(slim, 21.6, 7)
+  lamp(slim, 21.2, 0.6)
   {
-    const z0 = 16.9,
+    const z0 = 21.7,
       x0 = bankL(z0) - 0.7
     for (let i = 0; i < 5; i++)
       K.box(x0 + 0.28 + i * 0.52, 0.02, z0, 0.48, 0.1, 1.5, {
@@ -2925,7 +2947,7 @@ export function buildTown(R) {
     crate(K, x0 - 0.5, 0, z0 + 0.8, 0.8, 0.5, 0.7, { ry: 0.3 })
     out.solids.push({ x: x0 - 0.5, z: z0 + 0.8, r: 0.5 })
   }
-  for (const z of [-1.8, 8.1, 12.1, 20.5, 23.4]) {
+  for (const z of [-2.6, 10.2, 15.4, 26.4, 30.1]) {
     const x = bankL(z) - 0.1
     for (let i = 0; i < 6; i++) {
       const X = x - q() * 0.7,
@@ -2944,7 +2966,7 @@ export function buildTown(R) {
   // over the river
   zone()
   {
-    const f = spotFrame(27.2, 5.9, 0)
+    const f = spotFrame(35.4, 7.4, 0)
     put(f, (k) => {
       k.cyl(0, 0, 0, 0.09, 0.08, 2.1, 7, { c: C.wood, ink: C.woodI })
       for (const [y, d, c] of [
@@ -2969,43 +2991,43 @@ export function buildTown(R) {
     })
     out.solids.push({ x: f.x, z: f.z, r: 0.3 })
   }
-  bench(28.4, 0.3, 0.05)
-  tree(K, 27.6, -4.6, 1.1)
-  tree(K, 33.2, 6.2, 1.1)
-  tree(K, 26.6, 12.6, 1.0, { fruit: '#e0453a' })
-  bush(K, 26.2, -1.2, 0.85, '#ffd45e')
-  bush(K, 33, -3, 0.8, '#ff8fa8')
-  lamp(slim, 31.6, 4.9)
+  bench(36.9, 0.1, 0.05)
+  tree(K, 35.9, -6.3, 1.1)
+  tree(K, 43.2, 7.8, 1.1)
+  tree(K, 34.6, 16.1, 1.0, { fruit: '#e0453a' })
+  bush(K, 34.1, -1.9, 0.85, '#ffd45e')
+  bush(K, 42.9, -4.2, 0.8, '#ff8fa8')
+  lamp(slim, 41.1, 6.1)
   fenceRun([
-    [27.4, 8.6],
-    [31.8, 8.0],
+    [35.6, 10.9],
+    [41.3, 10.1],
   ])
-  bed(27.6, 9.9, 1.4, 1.7, 0.2, 3, 3, 'cabbage')
+  bed(35.9, 12.6, 1.4, 1.7, 0.2, 3, 3, 'cabbage')
   // up the mill lane
   zone()
-  tree(K, 8.4, -20.8, 1.1)
-  bush(K, 2.6, -18.3, 0.85, '#ffffff')
+  tree(K, 10.9, -27.3, 1.1)
+  bush(K, 3.4, -24.1, 0.85, '#ffffff')
   fenceRun([
-    [2.4, -17.4],
-    [7.8, -18.0],
+    [3.1, -22.9],
+    [10.1, -23.7],
   ])
-  tree(K, -1.2, -23, 1.15)
-  pine(K, -3.4, -25.4, 1.2)
-  tree(K, -24.9, -6.0, 1.0)
-  bush(K, -18.4, -2.0, 0.8, '#ff8fa8')
+  tree(K, -1.6, -30.2, 1.15)
+  pine(K, -4.4, -33.3, 1.2)
+  tree(K, -32.4, -8.1, 1.0)
+  bush(K, -23.9, -2.9, 0.8, '#ff8fa8')
   fenceRun([
-    [-18.2, -6.0],
-    [-18.6, -1.2],
+    [-23.7, -8.1],
+    [-24.2, -1.9],
   ])
-  bed(-17.4, 16.6, 1.4, 2, 1.3, 3, 3, 'cabbage')
+  bed(-22.6, 21.3, 1.4, 2, 1.3, 3, 3, 'cabbage')
   fenceRun([
-    [-12.8, 12.2],
-    [-12.6, 16.4],
+    [-16.6, 15.6],
+    [-16.4, 21],
   ])
   /* the watermill, just upstream: flour for the Bakery */
   // set square to the river, its wall at the water's edge, so that the whole wheel hangs over the river
   const WM = (() => {
-    const z = -18.1,
+    const z = -23.8,
       a = Math.atan((bankL(z - 2.2) - bankL(z + 2.2)) / -4.4),
       out = 2.12,
       back = -1.7 // from the mill's front to its wheel
@@ -3078,6 +3100,179 @@ export function buildTown(R) {
     K.seg([a[0], -0.49, a[1]], [b[0], -0.49, b[1]], '#eef9ff', 1.7)
   }
 
+  /* ---- homes for the town games: each stands with something of the town's own (specs/town-games.md TG-17) ---- */
+  zone()
+  // The tiled wall, in honour of al-Kashi, who wrote decimals down in 1427 and worked out the tiling of domes. It has its picture
+  // on both faces (games/sliding-picture.js).
+  {
+    const f = MONUMENT,
+      wall = { c: C.stone, ink: C.stoneL, edge: 0.6 },
+      point = (w, y, h) => {
+        // an arch that comes to a point
+        const o = [
+          [-w, 0],
+          [w, 0],
+        ]
+        for (let i = 0; i <= 5; i++)
+          o.push([
+            w * Math.cos((i / 5) * 1.2) * (1 - (i / 5) ** 3 * 0.36),
+            y + h * Math.sin((i / 5) * 1.571),
+          ])
+        for (let i = 4; i >= 0; i--)
+          o.push([
+            -w * Math.cos((i / 5) * 1.2) * (1 - (i / 5) ** 3 * 0.36),
+            y + h * Math.sin((i / 5) * 1.571),
+          ])
+        return o
+      },
+      star = (x, y, r, turn = 0) =>
+        Array.from({ length: 16 }, (_, i) => {
+          const a = (i * Math.PI) / 8 + turn,
+            d = i % 2 ? r * 0.72 : r
+          return [x + Math.sin(a) * d, y + Math.cos(a) * d]
+        })
+    solid(f, -1.75, 1.75, -0.42, 0.42)
+    vol(f, -1.4, 1.4, -0.2, 0.2, 0, 2.9)
+    put(f, (k) => {
+      k.box(0, 0, 0, 3.5, 0.2, 0.84, { c: C.stoneS, ink: C.stoneL, tc: C.stone })
+      k.box(0, 0.2, 0, 3.1, 0.16, 0.62, { c: C.stone, ink: C.stoneL, tc: '#fbf0d8' })
+      k.push().move(0, 0.36, 0)
+      k.slab(point(1.4, 1.85, 0.95), -0.2, 0.2, wall)
+      k.pop()
+      for (const turn of [0, Math.PI]) {
+        k.push().ry(turn).move(0, 0.36, 0)
+        k.face(point(1.26, 1.8, 0.86), 0.206, '#2c6e9f')
+        // a border of tiles up both sides, and a fan of stars in the arch
+        for (const u of [-1.08, 1.08])
+          for (let i = 0; i < 6; i++) {
+            k.face(
+              rrect(0.25, 0.25, 0.02, 1, u, 0.2 + i * 0.3),
+              0.21,
+              i % 2 ? '#3fb5a6' : '#f3dba9',
+            )
+            k.face(star(u, 0.2 + i * 0.3, 0.1), 0.214, i % 2 ? '#fff6dd' : '#2c6e9f')
+          }
+        for (const [x, y, r, c] of [
+          [0, 2.2, 0.27, '#ffd45e'],
+          [-0.5, 2.05, 0.16, '#3fb5a6'],
+          [0.5, 2.05, 0.16, '#3fb5a6'],
+          [-0.9, 2.0, 0.1, '#ffd45e'],
+          [0.9, 2.0, 0.1, '#ffd45e'],
+        ]) {
+          k.face(star(x, y, r), 0.211, c)
+          k.face(star(x, y, r * 0.5, 0.39), 0.215, '#2c6e9f')
+        }
+        // the frame the picture sits in
+        k.slab(rrect(1.74, 1.74, 0.06, 2, 0, 0.95), 0.2, 0.25, { c: '#b98c55', ink: C.woodI })
+        k.face(rrect(1.56, 1.56, 0.03, 1, 0, 0.95), 0.253, '#7a5a36')
+        k.pop()
+        k.push().ry(turn)
+        paint(k, 0, 0.29, 0.318, 1.5, 0.15, word('al-Kashi 1427', '#7a5a36', 0.95))
+        k.pop()
+      }
+    })
+  }
+  // The garden shed by the allotments, its rain pipe running down into the barrel (games/thirsty-pots.js).
+  {
+    const f = spotFrame(11.3, 26.1, 0.17),
+      board = { c: '#8fbfa8', ink: '#2c5a4a' }
+    solid(f, -1.25, 1.25, -1.75, 0.04)
+    vol(f, -1.2, 1.2, -1.7, 0, 0, 1.75)
+    vol(f, -1.4, 1.4, -2, 0.25, 1.7, 2.6)
+    put(f, (k) => {
+      k.box(0, 0, -0.85, 2.4, 1.75, 1.7, board)
+      for (let i = 1; i < 6; i++)
+        k.seg([-1.2, i * 0.29, 0.004], [1.2, i * 0.29, 0.004], board.ink, 0.4)
+      gable(k, 2.4, 1.7, 1.75, 0.85, {
+        c: '#c98e4e',
+        over: 0.22,
+        wall: '#8fbfa8',
+        ink: C.woodI,
+        ink2: board.ink,
+        line: C.woodI,
+        rows: 3,
+      })
+      side(k, 1.2, (k) => {
+        k.slab(rrect(0.75, 1.45, 0.04, 1, 0.85, 0.72), -0.02, 0.05, { c: C.woodL, ink: C.woodI })
+        k.ball(1.1, 0.72, 0.07, 0.04, { c: C.yellow, ink: C.yellowI, n: 6, m: 4, w: 0.6 })
+      })
+      left(k, 1.2, (k) => win(k, -0.85, 0.8, 0.6, 0.5, { f: C.white }))
+      rear(k, 1.7, (k) => win(k, 0, 0.8, 0.6, 0.5, { f: C.white }))
+      k.rod([-1.4, 1.66, 0.12], [-1.12, 1.55, 0.2], 0.035, 6, { c: '#6d7f92', ink: '#33404d' })
+      k.rod([-1.12, 1.55, 0.2], [-0.76, 0.68, 0.36], 0.035, 6, { c: '#6d7f92', ink: '#33404d' })
+    })
+  }
+  // The green's playground: a sand patch with a log round it, a swing, and the seesaw (games/silly-seesaw.js).
+  {
+    const edge = Array.from({ length: 18 }, (_, i) => {
+      const a = (i / 18) * 6.2832
+      return [
+        5.9 + Math.cos(a) * 3.1 + Math.sin(a) * 0.5,
+        11.7 + Math.sin(a) * 2.2 - Math.cos(a) * 1.1,
+      ]
+    })
+    flo(edge, 0.012, '#f0dca6')
+    edge.forEach((a, i) => {
+      const b = edge[(i + 1) % edge.length]
+      K.rod([a[0], 0.04, a[1]], [b[0], 0.04, b[1]], 0.07, 5, { c: C.wood, ink: C.woodI, w: 0.7 })
+    })
+    const f = spotFrame(7.7, 10.5, Math.PI / 4)
+    solid(f, -1.2, 1.2, -0.45, 0.45)
+    put(f, (k) => {
+      const post = { c: '#4fb0a6', ink: C.tealI }
+      for (const x of [-1.1, 1.1])
+        for (const z of [-0.42, 0.42]) k.rod([x, 0, z], [x, 1.75, 0], 0.05, 6, post)
+      k.rod([-1.2, 1.75, 0], [1.2, 1.75, 0], 0.055, 6, post)
+      for (const x of [-0.5, 0.5]) {
+        k.box(x, 0.45, 0, 0.44, 0.05, 0.2, { c: x < 0 ? C.red : C.yellow, ink: C.woodI })
+        for (const u of [-0.18, 0.18]) k.seg([x + u, 0.5, 0], [x + u, 1.72, 0], C.woodI, 0.6)
+      }
+    })
+  }
+  // The clockmaker's spare cogs, against the foot of the tower (games/drawing-machine.js).
+  put(fc, (k) => {
+    for (const [x, r, n, c] of [
+      [0.55, 0.42, 12, C.yellow],
+      [1.0, 0.25, 9, '#c9d3df'],
+    ]) {
+      const cog = Array.from({ length: n * 4 }, (_, i) => {
+        const a = (((i >> 2) + [0.05, 0.32, 0.5, 0.77][i & 3]) / n) * Math.PI * 2,
+          d = r * ((i & 3) < 2 ? 1.1 : 0.9)
+        return [Math.sin(a) * d, Math.cos(a) * d]
+      })
+      k.push()
+        .move(x, r + 0.02, 1.5)
+        .rx(-0.2)
+      k.slab(cog, -0.04, 0.04, { c, ink: C.yellowI, edge: 0.5 })
+      k.face(disc(r * 0.3, 8), 0.044, C.dark)
+      k.pop()
+    }
+  })
+  round(fc, 0.75, 1.5, 0.42)
+  // The ducks' house on the bank (games/duck-shuffle.js).
+  {
+    const z = -6.6,
+      f = spotFrame(bankL(z) - 0.75, z, Math.PI / 4)
+    round(f, 0, 0, 0.5)
+    put(f, (k) => {
+      k.box(0, 0, 0, 0.72, 0.16, 0.66, { c: C.woodD, ink: C.woodI })
+      k.box(0, 0.16, 0, 0.62, 0.46, 0.56, { c: C.white, ink: C.woodI })
+      k.face(arch(0.3, 0.34, 7, 0, 0.18), 0.285, C.dark)
+      gable(k, 0.62, 0.56, 0.62, 0.3, { c: C.red, over: 0.1, wall: C.white, ink: C.redI, rows: 1 })
+    })
+  }
+  // A stone edge to the green's flower bed (games/counting-flowers.js).
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * 6.2832,
+      [u, v] = [Math.cos(a) * 1.6, Math.sin(a) * 0.5],
+      c = Math.SQRT1_2
+    K.push()
+      .move(0.8 + (u + v) * c, 0, 10.9 + (v - u) * c)
+      .ry(a)
+    K.box(0, 0, 0, 0.3, 0.13, 0.22, { c: i % 2 ? C.stone : C.stoneS, ink: C.stoneL, w: 0.6 })
+    K.pop()
+  }
+
   // meadow: darker patches, tufts, flowers
   const free = (x, z, m) =>
     !onRoad(x, z, m) &&
@@ -3085,11 +3280,11 @@ export function buildTown(R) {
     (x < bankL(z) - 0.6 - m || x > bankR(z) + 0.6 + m) &&
     !out.solids.some((o) => gap(o, x, z) < m) &&
     Math.abs(z - wallZ(x)) > 0.5 + m &&
-    !(z < wallZ(x) && z > -9 && x > -13.4 && x < 12.6)
+    !(z < wallZ(x) && z > -11.9 && x > -17.4 && x < 16.4)
   zone()
-  for (let i = 0; i < 46; i++) {
-    const x = -27 + q() * 62,
-      z = -25 + q() * 50
+  for (let i = 0; i < 60; i++) {
+    const x = -35 + q() * 80,
+      z = -33 + q() * 65
     if (!free(x, z, 1.6)) continue
     const p = [],
       rx = 1 + q() * 1.6,
@@ -3101,14 +3296,14 @@ export function buildTown(R) {
     }
     flo(round2(p), 0.006, C.grass2)
   }
-  for (let i = 0; i < 150; i++) {
-    const x = -26 + q() * 60,
-      z = -24 + q() * 48
+  for (let i = 0; i < 230; i++) {
+    const x = -34 + q() * 78,
+      z = -31 + q() * 62
     if (free(x, z, 0.25)) tuft(x, z)
   }
-  for (let i = 0; i < 26; i++) {
-    const x = -22 + q() * 54,
-      z = -20 + q() * 44
+  for (let i = 0; i < 36; i++) {
+    const x = -29 + q() * 70,
+      z = -26 + q() * 57
     if (free(x, z, 0.7))
       posy(
         x,
@@ -3119,24 +3314,24 @@ export function buildTown(R) {
       )
   }
   out.spots = [
-    [-3.6, -2.5],
-    [9.3, 1.0],
-    [3.5, 3.6],
-    [-1.0, 5.6],
-    [1.6, -9.2],
-    [-7.6, -7.7],
-    [14.2, 8.6],
-    [14.7, -1.6],
-    [-2.9, 18.6],
-    [-2.1, 9.7],
-    [-9.3, -1.4],
-    [-15.9, -6.9],
-    [7.0, 11.2],
-    [28.4, 2.6],
-    [31.4, 2.7],
-    [13.1, 4.6],
-    [5.6, -6.7],
-    [-7.4, 3.4],
+    [-4.7, -3.5],
+    [12.1, 1],
+    [4.5, 4.4],
+    [-1.3, 7],
+    [2.1, -12.3],
+    [-9.9, -10.3],
+    [18.5, 10.9],
+    [19.1, -2.4],
+    [-3.8, 23.9],
+    [-2.7, 12.3],
+    [-12.1, -2.1],
+    [-20.7, -9.3],
+    [9.1, 14.3],
+    [36.9, 3.1],
+    [40.8, 3.2],
+    [17, 5.7],
+    [7.3, -9],
+    [-9.6, 4.1],
   ]
 
   out.onRoad = onRoad
@@ -3154,15 +3349,17 @@ export function buildTown(R) {
     )
       return 1
     return !(
-      Math.hypot(x - 1, z + 1) < 18 ||
-      Math.hypot(x + 15, z + 4) < 9.5 ||
-      Math.hypot(x - 3, z - 13) < 13.5 ||
-      Math.hypot(x - 28.5, z - 3) < 8.5 ||
-      Math.hypot(x - 21, z - 3.2) < 4
+      Math.hypot(x - 1.3, z + 1.6) < 23.4 ||
+      Math.hypot(x + 19.5, z + 5.5) < 12.4 ||
+      Math.hypot(x - 3.9, z - 16.6) < 17.6 ||
+      Math.hypot(x - 37, z - 3.6) < 11 ||
+      Math.hypot(x - 27.3, z - BRIDGE.z) < 5.2 ||
+      Math.hypot(x - 23, z - 21) < 8 || // the quay
+      Math.hypot(x - 14.5, z + 20.5) < 6.8 // the watermill's yard
     )
   }
   out.steps = (x, z) =>
-    x > STAIR.x0 - 0.3 && x < STAIR.x1 + 0.3 && z < -5 + STAIR.d + 0.4 && z > -5.3
+    x > STAIR.x0 - 0.3 && x < STAIR.x1 + 0.3 && z < WALL + STAIR.d + 0.4 && z > WALL - 0.3
   out.inside = (x, z) => inside(SQ, x, z)
   out.tris = 0
   for (const k of [...kits, slim]) {
@@ -3265,7 +3462,7 @@ export function buildTown(R) {
       ac = [],
       ix = []
     let n = 0
-    for (let z = -105; z <= 105; z += 1.5) {
+    for (let z = -135; z <= 135; z += 1.5) {
       p.push(bankL(z) - 0.6, -0.5, z, bankR(z) + 0.6, -0.5, z)
       ac.push(-0.6, WIDE + 0.6)
       if (n) {
@@ -3299,8 +3496,8 @@ export function buildTown(R) {
   }
   // windmill
   {
-    const x = -9.8,
-      z = -24.4,
+    const x = -12.7,
+      z = -32,
       y = 1.75
     out.shades.push({ x, z, r: 0, y: 0 })
     add(
@@ -3492,7 +3689,7 @@ export function buildTown(R) {
         a = ((t + 40) % T) / T,
         e = (u) => 1 - (1 - u) ** 2.2,
         g = a < 0.4 ? e(a / 0.4) : a < 0.58 ? 1 : a < 0.98 ? e((0.98 - a) / 0.4) : 0,
-        z = 70 - g * 50.6,
+        z = 75 - g * 50.8,
         x = bankL(z) + 2.65
       B.position.set(x, -0.42 + Math.sin(t * 1.5) * 0.02, z)
       B.rotation.y = Math.PI - Math.atan2(bankL(z - 0.5) - bankL(z), 0.5) * 0.9

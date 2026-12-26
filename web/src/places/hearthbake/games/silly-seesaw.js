@@ -1,8 +1,8 @@
 import { over, read } from '../../../town-games/silly-seesaw/seesaw.ts'
 import { FOUR, LOADS } from './animals.js'
 // The seesaw on the grass (specs/games/w04-hearthbake.md HG-1501): the load the player left on it, and who is on.
-export const at = { x: 3.5, z: 15 },
-  stand = [4.7, 16.2]
+export const at = { x: 4.8, z: 12.4 },
+  stand = [5.9, 13.5]
 const TURN = Math.PI / 4,
   HIGH = 0.36,
   ARM = 0.78
