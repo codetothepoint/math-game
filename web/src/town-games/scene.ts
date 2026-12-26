@@ -112,6 +112,7 @@ export function paving(v: View, y = v.top - 10): string {
 
 /** A brick wall down to `y`, right across or from `left` on. */
 export function bricks(v: View, y: number, left = v.left - 10): string {
+  if (y <= v.top) return '' // it is above the window
   const [x, w] = [left, v.right + 10 - left]
   const [long, high] = [96, 44]
   const some: string[] = []
