@@ -1,6 +1,7 @@
 // Cake tower up close (specs/games/w04-hearthbake.md HG-1201 to HG-1205).
 import type { StallGame } from '../../stalls/types.ts'
 import { box as rect, line, oval, path, pigeon } from '../draw.ts'
+import { awning, bricks, paving } from '../scene.ts'
 import { ease, lerp, makeStage, near, type Point, type Step } from '../stage.ts'
 import type { GameHost } from '../types.ts'
 import { type Cake, finished, fits, move, NEW, next, read, top, write } from './cake.ts'
@@ -73,12 +74,12 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     tall: [W, H],
     layout(v) {
       const w = v.right - v.left + 20
+      // against the Bakery's wall, under its awning, and the paving in front
       room.innerHTML =
-        rect(v.left - 10, v.top - 10, w, 560 - v.top, 0, { fill: '#fbe3d3', w: 0 }) +
-        Array.from({ length: Math.ceil(w / 90) }, (_, i) =>
-          rect(v.left + i * 90, v.top - 10, 40, 560 - v.top, 0, { fill: '#f9dac8', w: 0 }),
-        ).join('') +
-        rect(v.left - 10, 548, w, Math.max(80, v.bottom - 540), 0, { fill: '#c98e4e' }) +
+        bricks(v, 600) +
+        awning(v, v.top + (v.tall ? 190 : 60), '#ef8f80') +
+        paving(v, 600) +
+        rect(v.left - 10, 548, w, 66, 0, { fill: '#c98e4e' }) +
         rect(v.left - 10, 548, w, 20, 0, { fill: '#dfa968', w: 0 })
     },
   })

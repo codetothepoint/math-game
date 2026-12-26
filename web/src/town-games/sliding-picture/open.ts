@@ -1,5 +1,6 @@
 // The sliding picture up close (specs/games/w04-hearthbake.md HG-1601 to HG-1605).
 import type { StallGame } from '../../stalls/types.ts'
+import { tiles as starTiles } from '../scene.ts'
 import { box as rect, path } from '../draw.ts'
 import { ease, makeStage, near, type Point } from '../stage.ts'
 import type { GameHost } from '../types.ts'
@@ -34,23 +35,12 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     wide: [SIZE + 2 * EDGE, SIZE + 2 * EDGE],
     tall: [SIZE + 2 * EDGE, SIZE + 2 * EDGE],
     layout(v) {
-      // the square's paving, all round
-      const slabs: string[] = []
-      for (let y = Math.floor(v.top / 96) - 1; y * 96 < v.bottom; y++)
-        for (let x = Math.floor(v.left / 150) - 1; x * 150 < v.right; x++)
-          slabs.push(
-            rect(x * 150 + (y % 2 ? 75 : 0), y * 96, 144, 90, 12, {
-              fill: ['#f6dba6', '#fbe5b8', '#f2d298'][Math.abs(x * 5 + y * 3) % 3] ?? '#f6dba6',
-              w: 0,
-            }),
-          )
-      paving.innerHTML =
-        rect(v.left, v.top, v.right - v.left, v.bottom - v.top, 0, { fill: '#e0bd7f', w: 0 }) +
-        slabs.join('')
+      // the tiled wall, all round
+      wall.innerHTML = starTiles(v)
       lay()
     },
   })
-  const paving = stage.group()
+  const wall = stage.group()
   stage.group(
     undefined,
     rect(0, 0, SIZE + 2 * EDGE, SIZE + 2 * EDGE, 26, { fill: '#c9a26a', w: 6 }) +
