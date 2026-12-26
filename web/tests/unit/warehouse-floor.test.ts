@@ -1,0 +1,432 @@
+// specs/stalls/w04-warehouse-floor.md WF-51: the rules of the bay, the lines, the laying and the results.
+import { describe, expect, it } from 'vitest'
+import { seededRandom } from '../../src/stalls/shared/random.ts'
+import {
+  areaOf,
+  boardOf,
+  choose,
+  cut,
+  drawRound,
+  finishJob,
+  FIXED,
+  freshState,
+  gap,
+  judge,
+  keyOf,
+  kindOf,
+  lay,
+  LESSON_BAYS,
+  LEVELS,
+  mostOf,
+  move,
+  nameOf,
+  newBoard,
+  nextJob,
+  partsOf,
+  places,
+  POOL,
+  pullTo,
+  RANGE,
+  readState,
+  ready,
+  roundFor,
+  serializeState,
+  startAtLevel,
+  started,
+  startVisit,
+  stepTo,
+  tapTo,
+  wipe,
+  withUnfinished,
+  write,
+  type Bay,
+  type Board,
+  type FloorState,
+  type Level,
+  type Lines,
+  type Part,
+} from '../../src/stalls/warehouse-floor/logic/index.ts'
+
+const bay = (across: number, down: number): Bay => ({ across, down })
+const sides = (b: Board): string[] => b.parts.map((p) => `${String(p.w)}x${String(p.h)}`)
+/** Every part's number set, the right one unless `off` changes it. */
+const filled = (b: Board, off: readonly number[] = []): Board =>
+  b.parts.reduce(
+    (now, p, i) => (now.given[i] ? now : write(choose(now, i), areaOf(p) + (off[i] ?? 0))),
+    b,
+  )
+const cells = ({ x, y, w, h }: Part): string[] =>
+  Array.from({ length: w * h }, (_, i) => `${String(x + (i % w))},${String(y + Math.floor(i / w))}`)
+const upTo = (n: number): number[] => Array.from({ length: n - 1 }, (_, i) => i + 1)
+/** A spread of ways to cut a side: none, one line anywhere, and some pairs. */
+const cutsOf = (n: number): number[][] => [
+  [],
+  ...upTo(n).map((a) => [a]),
+  ...upTo(n)
+    .filter((a) => a % 3 === 0 && a + 2 < n)
+    .map((a) => [a, a + 1 + (a % (n - a - 1))]),
+]
+const everyLines = (b: Bay): Lines[] =>
+  cutsOf(b.across)
+    .filter((_, i) => i % (b.across > 40 ? 5 : 1) === 0)
+    .flatMap((across) =>
+      cutsOf(b.down)
+        .filter((_, i) => i % 3 === 0)
+        .map((down) => ({ across, down })),
+    )
+
+describe('§3: the rounds', () => {
+  it("every bay a level can draw is inside the level's range and its wheels, whatever the cut", () => {
+    for (const level of LEVELS)
+      for (const b of [...POOL[level], FIXED[level].bay]) {
+        const { across, down } = RANGE[level]
+        expect(b.across).toBeGreaterThanOrEqual(across[0])
+        expect(b.across).toBeLessThanOrEqual(across[1])
+        expect(b.down).toBeGreaterThanOrEqual(down[0])
+        expect(b.down).toBeLessThanOrEqual(down[1])
+        // No part is bigger than the bay, so the bay is the largest number there is to set. Level 1's is cut already.
+        const most = level === 1 ? 10 * b.down : b.across * b.down
+        expect(most).toBeLessThanOrEqual(mostOf(level))
+      }
+  })
+
+  it('WF-15, WF-32: no side ends in 0, and no lesson size is ever a round, either way round', () => {
+    const all = LEVELS.flatMap((l) => [...POOL[l], FIXED[l].bay])
+    for (const b of all) expect([b.across % 10, b.down % 10]).not.toContain(0)
+    for (const { across, down } of LESSON_BAYS)
+      for (const b of all)
+        expect([nameOf(bay(across, down)), nameOf(bay(down, across))]).not.toContain(nameOf(b))
+  })
+
+  it('WF-15: draws never repeat the last bay, either way round, and reach every bay', () => {
+    for (const level of LEVELS) {
+      const random = seededRandom(level)
+      const seen = new Set<string>()
+      let last: string | null = null
+      for (let i = 0; i < 6000; i++) {
+        const { bay: b } = drawRound(level, last, random)
+        expect([nameOf(b), nameOf(bay(b.down, b.across))]).not.toContain(last)
+        last = nameOf(b)
+        seen.add(last)
+      }
+      expect(seen.size).toBe(POOL[level].length)
+    }
+    // 17 across and 12 down is the last floor turned round.
+    const turned = drawRound(3, '12x17', () => 0.5)
+    expect(nameOf(turned.bay)).not.toBe('17x12')
+  })
+
+  it('WF-14: level 1 comes with its line at ten chalked, which stays put', () => {
+    const b = newBoard(roundFor(1, bay(17, 6)))
+    expect(sides(b)).toEqual(['10x6', '7x6'])
+    expect(cut(b, 'down', 3)).toBe(b)
+    expect(move(b, 'across', 10, 9)).toBe(b)
+    expect(wipe(b, 'across', 10)).toBe(b)
+  })
+})
+
+describe('§2: chalk lines', () => {
+  it('for any lines at all, the parts cover the bay exactly once', () => {
+    for (const b of [bay(13, 4), bay(23, 14), bay(29, 19), bay(99, 9)])
+      for (const lines of everyLines(b)) {
+        const all = partsOf(b, lines).flatMap(cells)
+        expect(all.length).toBe(b.across * b.down)
+        expect(new Set(all).size).toBe(all.length)
+      }
+  })
+
+  it('WF-02, WF-03: a string stops on whole tiles inside the bay, and two each way is the most', () => {
+    const b = bay(23, 14)
+    const none: Lines = { across: [], down: [] }
+    expect(pullTo(b, none, 'across', 19.6)).toBe(20)
+    expect(pullTo(b, none, 'across', -3)).toBe(1)
+    expect(pullTo(b, none, 'across', 40)).toBe(22)
+    expect(pullTo(b, { across: [20], down: [] }, 'across', 20.1)).toBe(21)
+    expect(pullTo(b, { across: [10, 20], down: [] }, 'across', 5)).toBeNull()
+    expect(pullTo(b, { across: [10, 20], down: [] }, 'across', 5, 10)).toBe(5)
+    const two = cut(cut(newBoard(FIXED[3]), 'across', 10), 'across', 20)
+    expect(cut(two, 'across', 5)).toBe(two)
+    expect(places(b, two.lines, 'down')).toHaveLength(13)
+  })
+
+  it('WF-05: a tap goes to the nearest ten, or the nearest tile where no ten is left inside', () => {
+    const none: Lines = { across: [], down: [] }
+    expect(tapTo(bay(23, 14), none, 'across', 14)).toBe(10)
+    expect(tapTo(bay(23, 14), none, 'across', 22.8)).toBe(20)
+    expect(tapTo(bay(23, 14), { across: [20], down: [] }, 'across', 22)).toBe(10)
+    expect(tapTo(bay(23, 14), none, 'down', 2)).toBe(10)
+    expect(tapTo(bay(24, 6), none, 'down', 2.2)).toBe(2)
+    expect(tapTo(bay(23, 14), { across: [10, 20], down: [] }, 'across', 2)).toBeNull()
+  })
+
+  it('WF-05: a line steps by one or by ten, over another line, and never out of the bay', () => {
+    const lines: Lines = { across: [10, 12], down: [] }
+    const b = bay(23, 14)
+    expect(stepTo(b, lines, 'across', 10, 1)).toBe(11)
+    expect(stepTo(b, lines, 'across', 11, 1)).toBeNull() // no such line's place: both are taken
+    expect(stepTo(b, { across: [11, 12], down: [] }, 'across', 11, 1)).toBe(13)
+    expect(stepTo(b, lines, 'across', 12, 10)).toBe(22)
+    expect(stepTo(b, lines, 'across', 12, -10)).toBe(2)
+    expect(stepTo(b, { across: [1], down: [] }, 'across', 1, -1)).toBeNull()
+    expect(stepTo(b, { across: [22], down: [] }, 'across', 22, 1)).toBeNull()
+  })
+
+  it('WF-04: adding, moving and wiping a line clears the parts it changes, and no others', () => {
+    const start = filled(cut(cut(newBoard(FIXED[3]), 'across', 20), 'down', 10))
+    expect(start.numbers).toEqual([200, 30, 80, 12])
+    for (const next of [
+      cut(start, 'across', 10),
+      cut(start, 'down', 12),
+      move(start, 'across', 20, 21),
+      move(start, 'down', 10, 4),
+      wipe(start, 'across', 20),
+      wipe(start, 'down', 10),
+    ]) {
+      const before = new Map(start.parts.map((p, i) => [keyOf(p), start.numbers[i]]))
+      next.parts.forEach((p, i) => {
+        expect(next.numbers[i]).toBe(before.get(keyOf(p)) ?? 0)
+      })
+      expect(next.numbers.filter((n) => n > 0).length).toBeLessThan(4)
+    }
+    expect(cut(start, 'across', 10).numbers).toEqual([0, 0, 30, 0, 0, 12])
+    expect(move(start, 'across', 20, 20)).toBe(start)
+  })
+
+  it('CW-24, WF-07: the wheels stay with their part, or go to the first new one where it is gone', () => {
+    const b = cut(cut(newBoard(FIXED[3]), 'across', 20), 'down', 10)
+    expect(b.chosen).toBe(0)
+    const last = choose(b, 3) // 3 by 4
+    const elsewhere = cut(last, 'down', 5)
+    expect(sides(elsewhere)[elsewhere.chosen]).toBe('3x4')
+    const itself = cut(choose(b, 1), 'across', 21)
+    expect(sides(itself)[itself.chosen]).toBe('1x10')
+    expect(itself.numbers[itself.chosen]).toBe(0)
+  })
+
+  it('WF-06, WF-09: any cut is allowed and so is none; Submit waits for every number', () => {
+    const b = newBoard(FIXED[2])
+    expect(ready(b)).toBe(false)
+    expect(judge(write(b, 144)).outcome).toBe('right')
+    const odd = cut(cut(b, 'across', 7), 'down', 1)
+    expect(ready(write(odd, 7))).toBe(false)
+    expect(judge(filled(odd)).outcome).toBe('right')
+  })
+})
+
+describe('WF-10: what the crew lays', () => {
+  const parts: Part[] = [
+    [3, 4],
+    [20, 10],
+    [3, 10],
+    [20, 4],
+    [23, 14],
+    [29, 19],
+    [7, 13],
+    [90, 9],
+    [1, 1],
+    [11, 11],
+  ].map(([w, h]) => ({ x: 2, y: 1, w: w!, h: h! }))
+
+  it('is exactly what was written, in pieces that fit, none over another, for every number up to full', () => {
+    for (const part of parts)
+      for (let n = 1; n <= areaOf(part) + 12; n += areaOf(part) > 300 ? 7 : 1) {
+        const pieces = lay(part, n)
+        const laid = pieces.flatMap(cells)
+        expect(laid.length).toBe(Math.min(n, areaOf(part)))
+        expect(new Set(laid).size).toBe(laid.length)
+        const room = new Set(cells(part))
+        expect(laid.every((c) => room.has(c))).toBe(true)
+        for (const p of pieces) expect([1, 10, 100]).toContain(areaOf(p))
+        const bare = gap(part, n).flatMap(cells)
+        expect(bare.length).toBe(Math.max(0, areaOf(part) - n))
+        expect(bare.some((c) => laid.includes(c))).toBe(false)
+      }
+  })
+
+  it('takes the biggest pieces that fit, and opens them where a part is too narrow', () => {
+    const kinds = (w: number, h: number, n: number): string => {
+      const count = new Map<string, number>()
+      for (const p of lay({ x: 0, y: 0, w, h }, n)) count.set(p.kind, (count.get(p.kind) ?? 0) + 1)
+      return [...count].map(([k, c]) => `${String(c)} ${k}`).join(', ')
+    }
+    expect(kinds(3, 4, 12)).toBe('12 tile')
+    expect(kinds(20, 10, 200)).toBe('2 slab')
+    expect(kinds(20, 10, 150)).toBe('1 slab, 5 across')
+    expect(kinds(20, 4, 60)).toBe('6 across')
+    expect(kinds(3, 10, 30)).toBe('3 down')
+    expect(kinds(3, 10, 24)).toBe('2 down, 4 tile')
+    expect(kinds(23, 14, 322)).toBe('2 slab, 3 down, 8 across, 12 tile')
+  })
+
+  it("WF-08: a part's tint goes by its sides alone", () => {
+    expect(
+      [
+        [20, 10],
+        [3, 10],
+        [20, 4],
+        [3, 4],
+      ].map(([w, h]) => kindOf({ x: 0, y: 0, w: w!, h: h! })),
+    ).toEqual(['slab', 'down', 'across', 'tile'])
+  })
+})
+
+describe('§4: the results', () => {
+  const four = cut(cut(newBoard(FIXED[3]), 'across', 20), 'down', 10)
+
+  it('are right, short, over or both at one tile either side, part by part', () => {
+    expect(judge(filled(four))).toMatchObject({
+      outcome: 'right',
+      total: 322,
+      spare: 0,
+      line: "That's a floor.",
+    })
+    expect(judge(filled(four, [0, -1]))).toMatchObject({
+      outcome: 'short',
+      total: null,
+      line: "Not yet. There's a gap.",
+    })
+    expect(judge(filled(four, [0, 0, 0, 1]))).toMatchObject({
+      outcome: 'over',
+      total: null,
+      spare: 1,
+      line: 'Not yet. One to spare.',
+    })
+    const both = judge(filled(four, [1, 0, -1]))
+    expect(both).toMatchObject({
+      outcome: 'both',
+      total: null,
+      line: 'Not yet. Spare here, a gap there.',
+    })
+    expect(both.parts.map((p) => [p.missing, p.spare])).toEqual([
+      [0, 1],
+      [0, 0],
+      [1, 0],
+      [0, 0],
+    ])
+  })
+
+  it('never cancel out: ten too many here and ten too few there is both, not right', () => {
+    expect(judge(filled(four, [10, -10])).outcome).toBe('both')
+  })
+
+  it('say the true number to spare up to twenty, then lots', () => {
+    expect(judge(filled(four, [0, 0, 0, 10])).line).toBe('Not yet. Ten to spare.')
+    expect(judge(filled(four, [10, 0, 0, 10])).line).toBe('Not yet. Twenty to spare.')
+    expect(judge(filled(four, [10, 0, 1, 10])).line).toBe('Not yet. Lots to spare.')
+  })
+})
+
+describe('§3: what comes next, and the level', () => {
+  const DAY = '2026-01-05'
+  const play = (s: FloorState, right: boolean, random = seededRandom(3)) => {
+    const job = nextJob(s, random)
+    const board = filled(newBoard(job.round), right ? [] : [0, 1])
+    // A bay that isn't cut has one part only.
+    const missed =
+      right || board.parts.length > 1 ? board : write(board, areaOf(board.parts[0]!) + 1)
+    return { job, end: finishJob(s, job, missed, random) }
+  }
+  const run = (s: FloorState, results: string): FloorState => {
+    const random = seededRandom(9)
+    return [...results].reduce((now, r) => play(now, r === '+', random).end.state, s)
+  }
+
+  it('WF-16: the first round ever is 13 by 4 with the 40 written, and counts toward nothing', () => {
+    const job = nextJob(freshState(), seededRandom(1))
+    expect(job).toMatchObject({ first: true, counts: 'nothing', round: FIXED[1] })
+    const b = newBoard(job.round)
+    expect([b.numbers, b.given, b.chosen]).toEqual([[40, 0], [true, false], 1])
+    expect(choose(b, 0)).toBe(b) // the 40 is not the player's to set
+    const { end } = play(freshState(), true)
+    expect(end.state).toMatchObject({ level: 1, climb: 0, fall: 0, met: [1] })
+    expect(end.again.counts).toBe('nothing')
+  })
+
+  it('TS-29: each level opens with its fixed round the first time, and random ones follow', () => {
+    let s = startAtLevel(freshState(), 2, DAY)
+    expect(nextJob(s, seededRandom(1))).toMatchObject({ first: true, counts: 'all' })
+    expect(nameOf(nextJob(s, seededRandom(1)).round.bay)).toBe('24x6')
+    s = play(s, true).end.state
+    expect(nextJob(s, seededRandom(1)).first).toBe(false)
+    expect(nameOf(nextJob(startAtLevel(s, 3, DAY), seededRandom(1)).round.bay)).toBe('23x14')
+  })
+
+  it('BK-80: three right in a row climb one, three misses fall one, and level 3 is the top for now', () => {
+    const one = run(freshState(), '+')
+    expect(run(one, '++').level).toBe(1)
+    expect(run(one, '++-++').level).toBe(1)
+    expect(run(one, '+++')).toMatchObject({ level: 2, climb: 0 })
+    expect(run(one, '++++++').level).toBe(3)
+    expect(run(one, '+++++++++++').level).toBe(3)
+    expect(run(startAtLevel(one, 3, DAY), '---').level).toBe(2)
+    expect(run(one, '-----').level).toBe(1)
+  })
+
+  it('BK-141: laid again after it was right it counts for nothing; after a miss it counts', () => {
+    const s = startAtLevel(run(freshState(), '+'), 3, DAY)
+    expect(play(s, true).end.again).toMatchObject({ first: false, counts: 'nothing' })
+    expect(play(s, false).end.again.counts).toBe('all')
+    const low = run(s, '--')
+    expect(play(low, false).end.again.counts).toBe('no level') // that miss moved the player down
+  })
+
+  it('BK-81: a later day starts one level down and puts a round away; the same day keeps it', () => {
+    const s = startVisit(startAtLevel(freshState(), 3, DAY), DAY).state
+    const job = nextJob(s, seededRandom(1))
+    const kept = withUnfinished(s, job, cut(newBoard(job.round), 'across', 20))
+    expect(startVisit(kept, DAY)).toEqual({ state: kept, later: false })
+    expect(startVisit(kept, '2026-01-04').state).toBe(kept)
+    expect(startVisit(kept, '2026-01-06')).toMatchObject({
+      later: true,
+      state: { level: 2, unfinished: null, lastVisitDay: '2026-01-06' },
+    })
+  })
+
+  it('WF-20: the picture is never the same one twice running', () => {
+    const random = seededRandom(5)
+    let s = startAtLevel(freshState(), 3, DAY)
+    for (let i = 0; i < 60; i++) {
+      const was = s.lastPicture
+      s = play(s, true, random).end.state
+      expect(s.lastPicture).not.toBe(was)
+    }
+  })
+
+  it('WF-50, GF-10: the state and an unfinished round come back exactly, at every level', () => {
+    for (const level of LEVELS) {
+      const s = startAtLevel(freshState(), level, DAY)
+      const job = nextJob(s, seededRandom(1))
+      const start = newBoard(job.round)
+      expect(started(job, start)).toBe(false)
+      const b = write(level === 1 ? start : choose(cut(start, 'across', 20), 1), 7)
+      expect(started(job, b)).toBe(true)
+      const kept = withUnfinished(s, job, b)
+      const back = readState(serializeState(kept))!
+      expect(back).toEqual(kept)
+      expect(boardOf(back.unfinished!)).toEqual(b)
+    }
+  })
+
+  it('WF-50: a round that can not be read is put away by itself, and a strange state gives null', () => {
+    const s = startAtLevel(freshState(), 3 as Level, DAY)
+    const text = serializeState(withUnfinished(s, nextJob(s, seededRandom(1)), four()))
+    const bent = (change: (u: Record<string, unknown>) => void): FloorState | null => {
+      const o = JSON.parse(text) as { unfinished: Record<string, unknown> }
+      change(o.unfinished)
+      return readState(JSON.stringify(o))
+    }
+    expect(bent(() => undefined)?.unfinished).not.toBeNull()
+    for (const change of [
+      (u: Record<string, unknown>) => (u['bay'] = '40x14'),
+      (u: Record<string, unknown>) => (u['lines'] = { across: [25], down: [] }),
+      (u: Record<string, unknown>) => (u['numbers'] = [1]),
+      (u: Record<string, unknown>) => (u['numbers'] = [1000, 0, 0, 0]),
+      (u: Record<string, unknown>) => (u['chosen'] = 4),
+      (u: Record<string, unknown>) => (u['given'] = 1),
+    ])
+      expect(bent(change)).toEqual(s)
+    for (const bad of ['', 'null', '{}', '{"v":99}', text.replace('"level":3', '"level":4')])
+      expect(readState(bad)).toBeNull()
+  })
+  const four = (): Board => cut(cut(newBoard(FIXED[3]), 'across', 20), 'down', 10)
+})
