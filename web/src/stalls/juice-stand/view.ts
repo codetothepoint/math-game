@@ -37,7 +37,8 @@ function plan(at: Layout) {
   const w = wide ? Math.min(play.w, 1080) : play.w
   const x0 = play.x + (play.w - w) / 2
   const slip = {
-    x: x0 + w / 2 - (tall ? w / 2 - 4 : 270),
+    // Clear of the glass jug's place over the clay one, so that the order can be read while it pours.
+    x: tall ? x0 + 4 : wide ? x0 + w - 550 : x0 + w / 2 - 270,
     y: play.y + 6,
     w: tall ? w - 8 : 540,
     h: 108,
@@ -189,7 +190,7 @@ const amount = (n: number, jug: number): string => (n === jug ? said(n, jug) : s
 
 function make(shop: Shop): ShopGame<Order> {
   const { stage } = shop
-  const [counterG, slipG, cupG, streamG, jugG, clayG] = Array.from({ length: 6 }, () =>
+  const [counterG, cupG, streamG, jugG, slipG, clayG] = Array.from({ length: 6 }, () =>
     stage.group(),
   ) as [SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement]
   let order: Order | null = null
