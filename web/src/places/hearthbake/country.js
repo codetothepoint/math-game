@@ -215,6 +215,12 @@ export function buildCountry(R, town) {
           ])
             k.seg([...a, 0.1], [...b, 0.1], '#fff6ea', 1.8)
           k.slab(rrect(0.8, 0.8, 0.05, 1, 0, 3.05), 0, 0.07, { c: '#fff6ea', ink: wi })
+          // and a loft window and shutters on the back
+          k.push().move(0, 0, -D).ry(Math.PI)
+          k.slab(rrect(0.8, 0.8, 0.05, 1, 0, 3.05), 0, 0.07, { c: '#fff6ea', ink: wi })
+          for (const x of [-0.9, 0.9])
+            k.slab(rrect(0.75, 0.75, 0.05, 1, x, 1.2), 0, 0.07, { c: '#fff6ea', ink: wi })
+          k.pop()
         } else {
           k.slab(
             [
@@ -233,6 +239,16 @@ export function buildCountry(R, town) {
             .move(W / 2, 0, -D / 2)
             .ry(Math.PI / 2)
           k.slab(rrect(0.75, 0.8, 0.05, 1, 0, 1.1), 0, 0.06, { c: '#c9edfb', ink: wi })
+          k.pop()
+          // and the two walls behind, since the view turns
+          k.push()
+            .move(-W / 2, 0, -D / 2)
+            .ry(-Math.PI / 2)
+          k.slab(rrect(0.75, 0.8, 0.05, 1, 0, 1.1), 0, 0.06, { c: '#c9edfb', ink: wi })
+          k.pop()
+          k.push().move(0, 0, -D).ry(Math.PI)
+          for (const x of [-0.8, 0.8])
+            k.slab(rrect(0.75, 0.8, 0.05, 1, x, 1.1), 0, 0.06, { c: '#c9edfb', ink: wi })
           k.pop()
           k.box(-0.8, H + 0.6, -D * 0.7, 0.5, 1.5, 0.5, { c: '#d0644a', ink: '#5d2114' })
         }
