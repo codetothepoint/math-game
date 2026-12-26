@@ -14,7 +14,7 @@ export default tseslint.config(
   },
   {
     // A `!` that turns out to be nothing fails its test, which is what a test is for.
-    files: ['tests/unit/**'],
+    files: ['tests/unit/**', 'tests/canvas-stand.ts'],
     rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
   },
   prettier,

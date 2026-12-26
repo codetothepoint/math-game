@@ -157,6 +157,19 @@ export const atPlay = (name, { make, behindADoor, inTheOpen }) =>
       expect(town.where().stall).toBe(null)
     }, 20_000)
 
+    it('GF-28: a stall out in the open opens once it is built, and gives the town back', async () => {
+      const [id, stall] = inTheOpen
+      await open(make, { built: [stall] })
+      town.probe.visit(id)
+      await run(25)
+      expect(said).toContain(`open ${stall}`)
+      expect(town.where().stall).toBe(stall)
+      void town.leaveStall()
+      await run(4)
+      expect(said).toContain(`stop ${stall}`)
+      expect(town.where().stall).toBe(null)
+    }, 20_000)
+
     it('GF-10: starts again where AST-3R stood, or in the stall it was in', async () => {
       await open(make)
       const { town: t } = town.probe

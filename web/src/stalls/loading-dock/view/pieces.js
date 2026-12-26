@@ -1,0 +1,156 @@
+// Crates as they are seen from above: stacks of a hundred, rows of ten and single ones (specs/stalls/w04-loading-dock.md LD-01,
+// LD-42), how they are set out in a box, and which of them go where when the crane lifts. Pure, so that a test can count them.
+
+/** How many crates a piece is. */
+export const WORTH = { stack: 100, row: 10, one: 1 }
+export const worth = (pieces) => pieces.reduce((sum, p) => sum + WORTH[p.kind], 0)
+/** How many of each it takes. */
+export const setOf = (n) => ({
+  stack: Math.floor(n / 100),
+  row: Math.floor(n / 10) % 10,
+  one: n % 10,
+})
+/** The most of each there can be on the way from `n` crates down to none, or from none up to `n`. */
+export const roomFor = (n) => ({
+  stack: Math.floor(n / 100),
+  row: n >= 100 ? 9 : Math.floor(n / 10),
+})
+
+const gapOf = (u) => Math.max(1.2, u * 0.2)
+
+/** The places for crates `u` wide in a box `w` by `h`, or null where `room` doesn't fit. */
+function slotsFor({ w, h }, room, u, { size, beside, up }) {
+  const g = gapOf(u),
+    apart = g * 2 + 1, // stacks stand clear of each other
+    side = 10 * u * size,
+    stacks = [],
+    rows = []
+  let x0 = 0,
+    y0 = 0
+  if (room.stack) {
+    const per = Math.floor(((beside ? h : w) + apart) / (side + apart))
+    if (!per) return null
+    for (let i = 0; i < room.stack; i++) {
+      const a = (i % per) * (side + apart) + side / 2,
+        b = Math.floor(i / per) * (side + apart) + side / 2
+      stacks.push(beside ? { x: b, y: a } : { x: a, y: b })
+    }
+    const deep = Math.ceil(room.stack / per) * (side + apart) + g
+    if (beside) x0 = deep
+    else y0 = deep
+  }
+  const long = 10 * u,
+    space = g + 2,
+    [along, across] = up ? [h - y0, w - x0] : [w - x0, h - y0],
+    ends = Math.floor((along + space) / (long + space)),
+    lines = Math.floor((across + g) / (u + g))
+  if (ends < 1 || ends * lines < room.row + 1 || along < 0 || across < 0) return null
+  // Rows lying across go down the box, then start again beside; rows standing up go across it, then start again below.
+  for (let i = 0; i <= room.row; i++) {
+    const a = Math.floor(i / lines) * (long + space) + long / 2,
+      b = (i % lines) * (u + g) + u / 2
+    rows.push(up ? { x: x0 + b, y: y0 + a } : { x: x0 + a, y: y0 + b })
+  }
+  return { u, up, side, stacks, rows, folds: Math.ceil((room.row + 1) / lines) }
+}
+
+/**
+ * How crates are set out in a box: as big as goes, up to `most` wide, with room for all of `room`. `ways`: whether rows may lie
+ * across the box, stand up in it, or either.
+ */
+export function fitIn(box, room, most, ways = [false, true]) {
+  let best = null
+  for (const up of ways)
+    for (const size of room.stack ? [0.82, 0.5] : [1])
+      for (const beside of room.stack ? [true, false] : [true])
+        for (let u = most; u >= 1; u -= 0.25) {
+          const found = slotsFor(box, room, u, { size, beside, up })
+          if (!found) continue
+          // A stack looks like ten rows where it can, rows lie as they do over the wheels, and one line of them is read
+          // more easily than two.
+          const score =
+            u * (size < 0.6 ? 0.72 : 1) * (up ? 0.85 : 1) * (room.stack ? 1 : 0.88 ** found.folds)
+          if (!best || score > best.score) best = { ...found, score }
+          break
+        }
+  return best
+}
+
+/** `n` crates set out: each piece's middle in the box, how wide one of its crates is, and how far it is turned. */
+export function setOut(n, fit) {
+  const set = setOf(n),
+    turn = fit.up ? Math.PI / 2 : 0,
+    out = []
+  for (let i = 0; i < set.stack; i++)
+    out.push({ kind: 'stack', ...fit.stacks[i], u: fit.side / 10, a: 0 })
+  for (let i = 0; i < set.row; i++) out.push({ kind: 'row', ...fit.rows[i], u: fit.u, a: turn })
+  const last = fit.rows[set.row]
+  for (let i = 0; i < set.one; i++) {
+    const along = (i * 1.1 - 4.5) * fit.u
+    out.push({
+      kind: 'one',
+      x: last.x + (fit.up ? 0 : along),
+      y: last.y + (fit.up ? along : 0),
+      u: fit.u,
+      a: 0,
+    })
+  }
+  return out
+}
+/** A box round some pieces. */
+export function bounds(pieces) {
+  const half = (p) => {
+    const long = p.kind === 'one' ? p.u / 2 : p.u * 5,
+      thin = p.kind === 'stack' ? p.u * 5 : p.u / 2
+    return p.a ? [thin, long] : [long, thin]
+  }
+  if (!pieces.length) return { x: 0, y: 0, w: 0, h: 0 }
+  const x0 = Math.min(...pieces.map((p) => p.x - half(p)[0])),
+    x1 = Math.max(...pieces.map((p) => p.x + half(p)[0])),
+    y0 = Math.min(...pieces.map((p) => p.y - half(p)[1])),
+    y1 = Math.max(...pieces.map((p) => p.y + half(p)[1]))
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
+}
+
+/** LD-02: a stack opened into its ten rows, or a row into its ten crates, each where it was. */
+function opened(p) {
+  const kind = p.kind === 'stack' ? 'row' : 'one'
+  return Array.from({ length: 10 }, (_, i) => {
+    const off = (i - 4.5) * p.u
+    return {
+      kind,
+      x: p.x + (kind === 'one' ? off : 0),
+      y: p.y + (kind === 'one' ? 0 : off),
+      u: p.u,
+      a: 0,
+      from: { x: p.x, y: p.y },
+    }
+  })
+}
+
+/**
+ * The pieces on the platform that go to each hook, for `amounts` crates each. Where there aren't enough loose ones a row is
+ * opened, and where there aren't enough rows a stack is. `rest` is what stays, `open` how many were opened.
+ */
+export function deal(pieces, amounts) {
+  const of = (kind) => pieces.filter((p) => p.kind === kind),
+    have = { stack: of('stack'), row: of('row'), one: of('one') },
+    sets = amounts.map(setOf),
+    need = (kind) => sets.reduce((sum, s) => sum + s[kind], 0)
+  let open = 0
+  const openOne = (kind, into) => {
+    if (kind === 'row' && !have.row.length) openOne('stack', 'row')
+    const p = have[kind].pop()
+    if (!p) throw new Error('more than there is')
+    have[into].push(...opened(p))
+    open++
+  }
+  while (have.one.length < need('one')) openOne('row', 'one')
+  while (have.row.length < need('row')) openOne('stack', 'row')
+  const hooks = sets.map((s) =>
+    ['stack', 'row', 'one'].flatMap((kind) =>
+      Array.from({ length: s[kind] }, () => have[kind].pop()),
+    ),
+  )
+  return { hooks, rest: [...have.stack, ...have.row, ...have.one], open }
+}

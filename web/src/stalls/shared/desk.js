@@ -45,9 +45,10 @@ export function drawCaption(c, { caption: cap, wide, k }, text) {
 
 /**
  * The keeper's words, near their head and off what there is to see. `who`: their feet and their size, at 118 units tall.
- * `keep`: boxes to stay off, each with how much it matters. `floor`: as low as the words may go.
+ * `keep`: boxes to stay off, each with how much it matters. `floor`: as low as the words may go. `spots(b)`: more places a bubble
+ * of that size could go, each [x, y, how far from the keeper it feels].
  */
-export function drawSpeech(c, M, text, who, keep, floor) {
+export function drawSpeech(c, M, text, who, keep, floor, spots = () => []) {
   const { scene: s } = M,
     k = who.k,
     head = { x: who.x, y: who.y - 118 * k },
@@ -69,6 +70,7 @@ export function drawSpeech(c, M, text, who, keep, floor) {
       [who.x - r - 10 - b.w, head.y - 4, 1],
       [who.x + r + 10, head.y + 44 * k, 2],
       [who.x - r - 10 - b.w, head.y + 44 * k, 2],
+      ...spots(b),
     ]) {
       const at = {
         ...b,
@@ -79,6 +81,11 @@ export function drawSpeech(c, M, text, who, keep, floor) {
       if (!best || cost < best.cost) best = { ...at, cost }
     }
   }
-  bubble(c, best, { x: who.x, y: head.y + 24 * k })
+  // From above, its tail comes down even where the keeper is a little to one side.
+  const above = best.y + best.h <= head.y + 4
+  bubble(c, best, {
+    x: above ? clamp(who.x, best.x + 1, best.x + best.w - 1) : who.x,
+    y: head.y + 24 * k,
+  })
   return best
 }

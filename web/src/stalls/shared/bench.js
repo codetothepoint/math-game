@@ -20,10 +20,15 @@ export const over = (a, b) =>
 
 /**
  * The window measured: `desk` is the bench, `scene` what is left for the job. `after` is once the result shows, when two buttons
- * stand where Submit was. `lever` is the width of a lever to the right of the wheels, 0 for none; `sheet` is how tall the
- * docket's row is where it shares one with the buttons.
+ * stand where Submit was. `lever` is the width of a lever to the right of the wheels, 0 for none. `sheet` is how tall the
+ * docket's row is where it shares one with the buttons, and `beside` keeps the docket beside the menu button on a wide, short
+ * window, where it is taller than under it.
  */
-export function benchAt({ W, H, safe }, wheels, { after = false, lever = 0, sheet = 116 } = {}) {
+export function benchAt(
+  { W, H, safe },
+  wheels,
+  { after = false, lever = 0, sheet = 116, beside = false } = {},
+) {
   const left = safe.left,
     right = W - safe.right,
     top = safe.top,
@@ -49,7 +54,7 @@ export function benchAt({ W, H, safe }, wheels, { after = false, lever = 0, shee
     const cy = foot - 72 - size.h
     works(x + (w - size.w - space - arm) / 2, cy)
     // Under the menu button where there is height for it, beside it where there isn't.
-    const under = cy - 14 - (top + 66) >= 100
+    const under = !beside && cy - 14 - (top + 66) >= 100
     M.docket = under
       ? { x, y: top + 66, w, h: cy - 14 - (top + 66) }
       : { x, y: top + 12, w: w - 56, h: cy - 14 - (top + 12) }

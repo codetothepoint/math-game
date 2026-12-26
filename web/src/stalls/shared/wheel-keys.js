@@ -9,9 +9,9 @@ export function letWheelGo(counter, { hit, far, turned, most }) {
 
 /**
  * A button over each wheel. `names`: what each place counts, the largest first; `name(place, counts, digit)` reads one out;
- * `turned()` is called after each change. `more` goes to each button.
+ * `turned()` is called after each change. `off`: they can't be set. `waits`: not for a moment. `key(e)` is true for a key it took.
  */
-export function wheelKeys(put, page, counter, { names, name, turned, key, ...more }) {
+export function wheelKeys(put, page, counter, { names, name, turned, key, waits = false, off }) {
   const mine = names.slice(-counter.digits.length)
   counter.digits.forEach((digit, i) =>
     put(
@@ -19,13 +19,15 @@ export function wheelKeys(put, page, counter, { names, name, turned, key, ...mor
       name(mine[i].place, mine[i].counts, digit),
       page.M.counter.wheels[i],
       () => {
+        if (waits) return
         counter.turn(i, 1)
         turned()
       },
       {
-        ...more,
+        waits,
+        off,
         key: (e) => {
-          if (key?.(e)) return
+          if (key?.(e) || waits) return
           const by = { ArrowUp: 1, ArrowDown: -1 }[e.key]
           if (by) counter.turn(i, by)
           else if (/^\d$/.test(e.key)) counter.set(i, Number(e.key))

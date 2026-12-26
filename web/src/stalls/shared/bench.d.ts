@@ -41,7 +41,12 @@ export function over(a: Box, b: Box): number
 export function benchAt(
   window: Window,
   wheels: number,
-  options?: { readonly after?: boolean; readonly lever?: number; readonly sheet?: number },
+  options?: {
+    readonly after?: boolean
+    readonly lever?: number
+    readonly sheet?: number
+    readonly beside?: boolean
+  },
 ): Bench
 export function wheelAt(
   counter: Bench['counter'],
