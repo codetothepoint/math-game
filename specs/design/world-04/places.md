@@ -21,7 +21,7 @@ Seen from above at the fixed angle, all on one screen or a short drag. The river
 **The ride** is a paddle steamer: AST-3R rolls down the ship's ramp and up the road to a landing stage, straight aboard, and off again at the town's own landing stage. The stages are level with the steamer's deck, which reaches out to them just ahead of the paddle wheels, so nobody needs a step (TS-43). The spaceport and Octus Valley are on the same bank; the steamer goes up the river between their two stages. About eight seconds, less with a tap (GF-25).
 
 ## 2. Octus Valley
-One unit is a little over a metre. x runs east, z runs south, and (0, 0) is just north of the middle of the square. The view looks north-west from above, so north is up and to the right on the screen.
+One unit is a little over a metre. x runs east, z runs south, and (0, 0) is just north of the middle of the square. The usual view looks north-west from above, so north is up and to the right on the screen; the player can turn it all the way round (TS-52).
 
 How it grew: a farm road from the south-west met the river at its one good crossing. The square is where that road, the river road and the mill lane meet.
 

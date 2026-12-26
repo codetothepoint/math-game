@@ -22,12 +22,13 @@ Dec 20, 2026, on casting the Bakery's keeper: "I really want to ensure there is 
   - **Octus Valley follows it.** The sample town carries the same bright cartoon shapes and dark outlines outdoors: "This looks amazing and is so far beyond what I imagined." (owner, Dec 24) Whether the rest of World 4 does is open (§4).
   - **The style matures with the world and grade**, building on AD-07 and constitution §3. The owner, Dec 22: "Let's not do the style ladder yet. But we should make note of this in the specs somewhere." No style ladder (which look for which worlds) is set here.
 - AD-10: **Places are built in 3D, people are drawn** **(owner, Dec 24, accepting this approach and then the sample town built with it)**.
-  - Towns and world maps are real 3D models, simple and chunky, with flat colours and dark outlines, seen from above at one fixed angle, like Monument Valley. The player never has to turn the view.
-  - People in a town are drawn figures standing in the 3D place, so that a keeper looks the same outside as inside the stall.
+  - Towns and world maps are real 3D models, simple and chunky, with flat colours and dark outlines, seen from above at one slant, like Monument Valley. A world map keeps one view.
+  - **In a town the view turns all the way round** (`specs/towns-and-stalls.md` TS-52). "I feel that we should be able to rotate the view 360° when in the town. The constrained rotation feels restrictive." **(owner, Dec 25)** So everything in a town is finished on all its sides: no building shows a blank wall, a stall with walls has windows and a plain door at the back, and a stall's name can be read from behind as well as from the front **(proposal)**.
+  - People in a town are drawn figures standing in the 3D place, so that a keeper looks the same outside as inside the stall. They are drawn from whichever side the view sees.
   - The inside of a stall is a drawn scene, like the Bakery.
   - Math that is itself 3D (boxes, volume, solids) is a 3D object the player turns with a finger, inside a drawn scene. None is built yet.
   - The star chart shows each world as a globe (`specs/towns-and-stalls.md` TS-48).
-  - **(proposal)** Where a building hides AST-3R, its shape shows through, so the player never loses it. A town has to move smoothly on the owner's phone; if it doesn't, the countryside is thinned first, never the stalls, the people or the ramps.
+  - **(proposal)** Where a building, a tree or anything else solid hides AST-3R, its shape shows through in teal dots with a pale edge, so the player never loses it. A town has to move smoothly on the owner's phone; if it doesn't, the countryside is thinned first, never the stalls, the people or the ramps.
 - AD-11: **AST-3R.** The owner asked for "a robot suggestive of a dog instead of being a robotic dog directly" and picked its parts from three takes **(owner, Dec 24 and 25)** (`specs/design/world-04/hearthbake/reference/ast-3r.png`):
   - **Body:** a small round teal robot on **two big wheels**, with a low bendy neck. No legs.
   - **Ears:** two floppy ears that hang at rest and lift with its mood.

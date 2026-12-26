@@ -56,7 +56,7 @@ export function makeFigures() {
         'uniform float bias;varying vec2 vU;varying vec3 vW;varying vec3 vC;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vC=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z);vec4 p=viewMatrix*w;p.z+=bias;gl_Position=projectionMatrix*p;}',
       // in a doorway: whatever of them is past the wall shows only through the opening, and gets darker further in
       fragmentShader: `uniform sampler2D map;uniform float shade;uniform vec4 door,dn;varying vec2 vU;varying vec3 vW;varying vec3 vC;void main(){vec4 t=texture2D(map,vU);if(t.a<.35)discard;vec3 c=t.rgb*mix(vec3(.875,.835,.89),vec3(1.),shade);gl_FragDepth=gl_FragCoord.z;
-        if(dn.z>0.){vec3 q=vW-door.xyz;vec2 n=dn.xy;float b=.125-dot(q.xz,n);if(b>0.){float k=b/max(.05,dot(vC.xz,n));vec3 h=q+vC*k;float u=abs(dot(h.xz,vec2(n.y,-n.x))),r=dn.z*.5,top=dn.w-r;if(u>r||h.y>top&&length(vec2(u,h.y-top))>r)discard;c*=mix(vec3(1.),vec3(.42,.3,.28),smoothstep(0.,.8,b));gl_FragDepth=gl_FragCoord.z-(k+.02)/${(CAM_FAR - 1).toFixed(1)};}}
+        if(dn.z>0.){vec3 q=vW-door.xyz;vec2 n=dn.xy;float b=.125-dot(q.xz,n);if(b>0.){if(dot(vC.xz,n)<.05)discard;float k=b/dot(vC.xz,n);vec3 h=q+vC*k;float u=abs(dot(h.xz,vec2(n.y,-n.x))),r=dn.z*.5,top=dn.w-r;if(u>r||h.y>top&&length(vec2(u,h.y-top))>r)discard;c*=mix(vec3(1.),vec3(.42,.3,.28),smoothstep(0.,.8,b));gl_FragDepth=gl_FragCoord.z-(k+.02)/${(CAM_FAR - 1).toFixed(1)};}}
         gl_FragColor=vec4(c,t.a);}`,
     })
     const root = new THREE.Group(),
