@@ -2,6 +2,7 @@
 // is the only change needed for a stall to show as Built, get Play, and open behind its door in the town (GF-28).
 import { findStall, type WorldsData } from '../data/worlds.ts'
 import { bakeryBuilder } from './bakery/builder.ts'
+import { shopBuilder } from './shop/builder.ts'
 import type { StallModule } from './types.ts'
 
 /** A stall's stored state in the saved game, for its builder controls (H-25). */
@@ -27,6 +28,12 @@ export const BUILT_STALLS: readonly BuiltStall[] = [
     stall: 'bakery',
     load: () => import('./bakery/open.ts'),
     builder: bakeryBuilder,
+  },
+  {
+    world: 4,
+    stall: 'pizza-counter',
+    load: () => import('./pizza-counter/open.ts'),
+    builder: shopBuilder,
   },
 ]
 

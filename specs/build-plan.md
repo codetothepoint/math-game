@@ -162,7 +162,23 @@ ADR 0009 has the town's speed on the owner's phone checked before more is added 
 
 Not in W3: the cube's lanes and new buildings, and the other towns' shapes (`design/world-04/places.md` §3, §4), which are plans until the owner has read them.
 
-## After W3
-"Before building other towns, I want to finish more levels from this town" (owner, Dec 25). So **more of Octus Valley's stalls come before any other town**. Each is its own milestone and its design comes first. The Pizza Counter, the first path out of the Bakery, is the suggestion for the next one **(proposal)**.
+## W5 — Octus Valley's other seven stalls
+The owner, Dec 25: "Could you build out the remaining games of the Octus Valley?" and "please make the best decisions you feel are the most reasonable. We can always adjust things after we review items tomorrow". (W4 is Port Myriad's, which is designed on its own branch.)
+
+**Specs, in order:** `stalls/w04-octus-shops.md` → the stall's own spec → `towns-and-stalls.md` §4 to §6 → `game-flow.md` → `design/world-04/look.md` §3 and `places.md` §2.
+
+**Scope**, one branch to a stall, each live once it is reviewed and its checks are green:
+- [ ] What the seven share (`web/src/stalls/shop/`), and the Pizza Counter
+- [ ] Fabric Shop
+- [ ] Juice Stand
+- [ ] Coin Counter, with a building in the town
+- [ ] Price Tags, with a building in the town
+- [ ] Produce Scale
+- [ ] Bulk Bins, with a building in the town
+
+**Gate**, for each stall: CI green, with the tests `stalls/w04-octus-shops.md` §9 asks for and a browser test of a round in it. Then the owner plays it on his phone. Review gate as for every milestone.
+
+## After these
+"Before building other towns, I want to finish more levels from this town" (owner, Dec 25). Each new stall or town is its own milestone and its design comes first.
 
 In no fixed order beside them: the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); Octus Valley's planned lanes; what opens stalls, roads and worlds (`towns-and-stalls.md` §11).

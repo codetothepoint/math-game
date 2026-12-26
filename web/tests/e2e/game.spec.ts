@@ -993,3 +993,39 @@ test('H-01, H-24: into the harness from the start menu, a stall played from it, 
   expect(page.url()).not.toContain('/math-game/')
   noErrors(page)
 })
+
+// Every shop but the Bakery stands on one frame (specs/stalls/w04-octus-shops.md §9). Its own play is in the unit tests; here
+// a round goes through on a real screen, with room for a finger in each shape.
+const SHOPS: readonly { id: string; made: (page: Page) => Promise<void> }[] = [
+  {
+    id: 'pizza-counter',
+    made: async (page) => {
+      const waiting = button(page, /^Pizza, .* waiting$/)
+      for (let left = await waiting.count(); left > 0; left--) {
+        await press(waiting.first())
+        await press(button(page, /no pizza yet$/).first())
+        await expect(waiting).toHaveCount(left - 1)
+      }
+    },
+  },
+]
+for (const { id, made } of SHOPS)
+  eachFold(`SH §9: a round of the ${id}, played, and the next one`, async ({ page }) => {
+    await page.goto(`./#/worlds/4/towns/hearthbake/stalls/${id}/play`)
+    const submit = button(page, 'Submit')
+    await expect(submit).toBeDisabled({ timeout: 30_000 })
+    await roomForAFinger(page, `${id}, a new round`)
+    await button(page, 'Learn how').tap()
+    await expect(button(page, 'Next')).toBeVisible()
+    await roomForAFinger(page, `${id}, its lesson`)
+    await page.goBack()
+    await expect(submit).toBeVisible()
+    await made(page)
+    await expect(submit).toBeEnabled()
+    await submit.tap()
+    await expect(button(page, 'Next')).toBeVisible({ timeout: 60_000 })
+    await roomForAFinger(page, `${id}, its result`)
+    await button(page, 'Again').tap()
+    await expect(submit).toBeDisabled()
+    noErrors(page)
+  })

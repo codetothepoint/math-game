@@ -237,9 +237,18 @@ function moreArt(page, a, step, txt, cx) {
       .join('')
   )
 }
-/** One page of a lesson, `t` ms after it opened, for a window `size`; its buttons by name, in the window's pixels. */
-export function lessonPage({ book, page }, t, { W, H, safe }, calm) {
-  const pages = LESSONS[book],
+/**
+ * One page of a lesson, `t` ms after it opened, for a window `size`; its buttons by name, in the window's pixels. The panel is
+ * every stall's: `lessons` and `art` are the Bakery's unless another stall gives its own.
+ */
+export function lessonPage(
+  { book, page },
+  t,
+  { W, H, safe },
+  calm,
+  { lessons, art: draw } = { lessons: LESSONS, art: lessonArt },
+) {
+  const pages = lessons[book],
     q = pages[page],
     side = W > H * 1.25,
     last = page === pages.length - 1,
@@ -307,7 +316,7 @@ export function lessonPage({ book, page }, t, { W, H, safe }, calm) {
     (side
       ? `<rect x="16" y="16" width="${W * 0.56 - 24}" height="${H - 32}" rx="16" fill="#d9f0ec"/>`
       : `<rect x="16" y="${art.y - 4}" width="${W - 32}" height="${art.h + 8}" rx="16" fill="#d9f0ec"/>`) +
-    lessonArt(book, page, art, t, calm) +
+    draw(book, page, art, t, calm) +
     hl
       .map(
         (l, i) =>

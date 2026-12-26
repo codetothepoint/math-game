@@ -18,7 +18,17 @@ export interface View {
   /** Units to one dp. */
   readonly dp: number
   readonly tall: boolean
+  /** The window's safe edges, in dp. */
+  readonly safe: Edges
 }
+export interface Edges {
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
+  readonly left: number
+}
+/** A drawing's size, and the room kept clear beside, over and under it, in dp. */
+export type Fit = readonly [w: number, h: number, beside: number, over: number, under: number]
 /** A part of a reaction. `show` runs from 0 to 1; a reaction that is hurried goes straight to 1, without its sounds. */
 export interface Step {
   readonly at: number
@@ -74,6 +84,8 @@ const HTML = `<svg id="art" aria-hidden="true"></svg><div id="keys"></div><p id=
 const FINGER = 48
 const BAR = 58
 const FAR = 9
+/** Beside the drawing, and over it. */
+const pads = { short: [BAR + 2, 6], long: [6, BAR] } as const
 
 export function makeStage(
   box: HTMLElement,
@@ -87,6 +99,8 @@ export function makeStage(
     readonly over?: number
     /** Whether a window this size gets the tall one: without it, whether it is taller than wide. */
     upright?(w: number, h: number): boolean
+    /** For a drawing with shapes of its own: the one for a window this size, in place of all the above. */
+    fit?(w: number, h: number): Fit
     layout(view: View): void
   },
 ): Stage {
@@ -103,7 +117,8 @@ export function makeStage(
   box.setAttribute('aria-label', shape.name)
 
   // ── the window ──
-  let view: View = { left: 0, top: 0, right: 1, bottom: 1, dp: 1, tall: false }
+  const none: Edges = { top: 0, right: 0, bottom: 0, left: 0 }
+  let view: View = { left: 0, top: 0, right: 1, bottom: 1, dp: 1, tall: false, safe: none }
   let [W, H, scale, ox, oy] = [1, 1, 1, 0, 0]
   const places: (() => void)[] = []
   function size(): void {
@@ -114,12 +129,15 @@ export function makeStage(
     const px = (v: string): number => parseFloat(v) || 0
     const [t, rt, b, l] = [px(edge.top), px(edge.right), px(edge.bottom), px(edge.left)]
     const tall = shape.upright?.(W, H) ?? H > W
-    const [w, h] = tall ? shape.tall : shape.wide
     // In a short window the drawing goes between the chevron and the menu button instead of under them.
     const short = H < 480 && W > H
-    const [padX, padY] = short ? [BAR + 2, 6] : [6, BAR]
+    const [w, h, padX, padY, under] = shape.fit?.(W, H) ?? [
+      ...(tall ? shape.tall : shape.wide),
+      ...(short ? pads.short : pads.long),
+      6,
+    ]
     const over = short ? (shape.over ?? 0) : 0
-    const [x0, x1, y0, y1] = [l + padX, W - rt - padX, t + padY, H - b - 6]
+    const [x0, x1, y0, y1] = [l + padX, W - rt - padX, t + padY, H - b - under]
     scale = Math.min((x1 - x0) / w, (y1 - y0) / (h + over))
     ox = (x0 + x1 - w * scale) / 2
     oy = (y0 + y1 - (h - over) * scale) / 2
@@ -130,6 +148,7 @@ export function makeStage(
       bottom: (H - oy) / scale,
       dp: 1 / scale,
       tall,
+      safe: { top: t, right: rt, bottom: b, left: l },
     }
     art.setAttribute(
       'viewBox',
