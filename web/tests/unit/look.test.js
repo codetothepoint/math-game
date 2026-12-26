@@ -1,0 +1,94 @@
+// specs/towns-and-stalls.md TS-52, TS-54: what two fingers on a town mean, and how far its view may go.
+import { describe, expect, it } from 'vitest'
+import { makeLimits, twoFingers } from '../../src/places/town/look.js'
+
+const at = (x, y) => ({ x, y })
+/** Two fingers from one pair of places to another, in so many steps. Gives all that they did. */
+const go = (from, to, steps = 20) => {
+  const move = twoFingers(...from),
+    all = { dx: 0, dy: 0, turn: 0, zoom: 1 }
+  for (let i = 1; i <= steps; i++) {
+    const [a, b] = from.map((p, k) => {
+      const t = i / steps
+      return typeof to === 'function'
+        ? to(t)[k]
+        : at(p.x + (to[k].x - p.x) * t, p.y + (to[k].y - p.y) * t)
+    })
+    // one finger at a time, as a screen reports them
+    for (const did of [move(a, i > 1 ? go.b : from[1]), move(a, b)]) {
+      all.dx += did.dx
+      all.dy += did.dy
+      all.turn += did.turn
+      all.zoom *= did.zoom
+    }
+    go.b = b
+  }
+  return all
+}
+
+describe('TS-54: two fingers', () => {
+  it('going the same way, move the view and nothing else, though never quite level', () => {
+    const did = go([at(100, 300), at(200, 310)], [at(220, 380), at(326, 384)])
+    expect(did.dx).toBeGreaterThan(105)
+    expect(did.dx).toBeLessThan(123)
+    expect(did.dy).toBeGreaterThan(60)
+    expect(did).toMatchObject({ turn: 0, zoom: 1 })
+  })
+  it('pinching, zoom, and never move it, also with the thumb held still', () => {
+    for (const to of [
+      [at(60, 300), at(340, 300)],
+      [at(100, 300), at(380, 300)],
+    ]) {
+      const did = go([at(100, 300), at(240, 300)], to)
+      expect(did.zoom).toBeGreaterThan(1.8)
+      expect(did.zoom).toBeLessThan(2)
+      expect(did).toMatchObject({ dx: 0, dy: 0, turn: 0 })
+    }
+  })
+  it('twisting, turn it by as much, past every half turn', () => {
+    const round = (t) => {
+      const a = t * 4
+      return [
+        at(200 + 90 * Math.cos(a), 300 + 90 * Math.sin(a)),
+        at(200 - 90 * Math.cos(a), 300 - 90 * Math.sin(a)),
+      ]
+    }
+    const did = go(round(0), round, 60)
+    expect(did.turn).toBeCloseTo(4 - 0.1, 3)
+    expect(did).toMatchObject({ dx: 0, dy: 0 })
+    expect(did.zoom).toBeCloseTo(1, 1)
+  })
+  it('resting, do nothing', () => {
+    expect(go([at(100, 300), at(200, 300)], [at(104, 297), at(197, 304)])).toEqual({
+      ...{ dx: 0, dy: 0, turn: 0, zoom: 1 },
+    })
+  })
+})
+
+describe('TS-46, TS-54: how far the view goes', () => {
+  // free ground in the shape of an L
+  const grid = { x0: -5, z0: -5, nx: 41, nz: 41, s: 0.25 },
+    shut = new Uint8Array(41 * 41).map((_, k) => {
+      const [i, j] = [k % 41, (k / 41) | 0]
+      return i === 0 || j === 0 || i === 40 || j === 40 || (i > 12 && j > 12) ? 1 : 0
+    }),
+    within = makeLimits(grid, shut, (x, z) => [x, z])
+  it('anywhere between the places AST-3R can stand', () => {
+    for (const p of [
+      [0, 0],
+      [-4.7, -4.7],
+      [-4.7, 4.7],
+      [4.7, -4.7],
+      [-1, 1],
+    ])
+      expect(within(...p)).toEqual(p)
+  })
+  it('and no further, but along the edge', () => {
+    expect(within(-9, 1)).toEqual([-4.75, 1])
+    expect(within(0, -40)).toEqual([0, -4.75])
+    expect(within(-20, -20)).toEqual([-4.75, -4.75])
+    const [x, z] = within(5, 5)
+    expect(x + z).toBeLessThan(3)
+    expect(x + z).toBeGreaterThan(-2.5)
+  })
+})

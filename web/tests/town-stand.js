@@ -203,4 +203,136 @@ export const atPlay = (name, { make, behindADoor, inTheOpen }) =>
       expect(town.where().stall).toBe(stall)
       expect(said).toContain('ready')
     }, 20_000)
+
+    /** What a finger, or a mouse, does to the town. */
+    const finger = (root, type, pointerId, clientX, clientY, more = {}) => {
+      const e = new Event(type, { bubbles: true, cancelable: true })
+      Object.assign(e, { pointerId, clientX, clientY, ...more })
+      Object.defineProperty(e, 'timeStamp', { value: clock })
+      root.getElementById('view').dispatchEvent(e)
+    }
+    /** Two fingers side by side, moved so far and held still before they are lifted. */
+    const swipe = async (root, dx, dy) => {
+      finger(root, 'pointerdown', 1, 400, 400)
+      finger(root, 'pointerdown', 2, 500, 400)
+      for (let i = 1; i <= 10; i++) {
+        finger(root, 'pointermove', 1, 400 + (dx * i) / 10, 400 + (dy * i) / 10)
+        finger(root, 'pointermove', 2, 500 + (dx * i) / 10, 400 + (dy * i) / 10)
+        await run(0.1)
+      }
+      await run(0.3)
+      finger(root, 'pointerup', 1, 400 + dx, 400 + dy)
+      finger(root, 'pointerup', 2, 500 + dx, 400 + dy)
+      await run(0.1)
+    }
+    const lies = ({ V }) => [V.x, V.z]
+    const apart = ([a, b], [x, z]) => Math.hypot(a - x, b - z)
+
+    it('TS-54: two fingers move the view and never AST-3R, a button brings it back, and it stays turned as it was', async () => {
+      const root = await open(make)
+      const { me, V } = town.probe
+      const back = root.getElementById('center')
+      await run(4)
+      expect(back.hidden).toBe(true)
+      const [home, stood] = [lies(town.probe), [me.x, me.z]]
+      await swipe(root, -260, 0)
+      const there = lies(town.probe)
+      expect(apart(there, home)).toBeGreaterThan(3)
+      expect(V.yaw).toBe(0) // one finger is told of before the other, which is no twist
+      expect(V.zoom).toBe(1)
+      expect(back.hidden).toBe(false)
+      await run(3)
+      expect(lies(town.probe)).toEqual(there)
+      // turned here, it spins round what is in the middle of the screen
+      V.yaw = 0
+      finger(root, 'pointerdown', 1, 700, 400)
+      for (let x = 680; x >= 300; x -= 20) finger(root, 'pointermove', 1, x, 400)
+      await run(0.3)
+      finger(root, 'pointerup', 1, 300, 400)
+      const turned = V.yaw
+      expect(turned).toBeGreaterThan(0.8)
+      await run(1)
+      expect(lies(town.probe)).toEqual(there)
+      expect([me.x, me.z]).toEqual(stood)
+      back.click()
+      await run(3)
+      expect(back.hidden).toBe(true)
+      expect(apart(lies(town.probe), home)).toBeLessThan(0.1)
+      expect(V.yaw).toBe(turned)
+      // and with AST-3R in the middle it turns round the same spot too
+      const now = lies(town.probe)
+      V.yaw += 2
+      await run(1)
+      expect(apart(lies(town.probe), now)).toBeLessThan(0.05)
+    }, 20_000)
+
+    it('TS-54: moved however far, the view stays in the town; a small slip goes back by itself', async () => {
+      const root = await open(make)
+      const { V, G } = town.probe
+      await run(4)
+      await swipe(root, 22, 0)
+      await run(2)
+      expect(V.free).toBe(false)
+      const free = [...G.w.keys()]
+        .filter((k) => !G.w[k])
+        .map((k) => [G.x0 + (k % G.nx) * G.s, G.z0 + ((k / G.nx) | 0) * G.s])
+      const [xs, zs] = [0, 1].map((i) => free.map((p) => p[i]))
+      for (const [dx, dy] of [
+        [-900, 0],
+        [900, 0],
+        [0, -900],
+        [0, 900],
+      ]) {
+        for (let i = 0; i < 5; i++) await swipe(root, dx, dy)
+        expect(V.x).toBeGreaterThanOrEqual(Math.min(...xs))
+        expect(V.x).toBeLessThanOrEqual(Math.max(...xs))
+        expect(V.z).toBeGreaterThanOrEqual(Math.min(...zs))
+        expect(V.z).toBeLessThanOrEqual(Math.max(...zs))
+      }
+    }, 20_000)
+
+    it('TS-54: sent to where the view is, AST-3R is waited for there; walking by keyboard or going in, the view is with it', async () => {
+      const [door, stall] = behindADoor
+      const root = await open(make, { built: [stall] })
+      const { V, me, town: t, tap, onScreen, cam } = town.probe
+      const back = root.getElementById('center')
+      await run(4)
+      // look at that stall, from wherever AST-3R is
+      const [x, z] = t.stalls[door].stand
+      const look = async () => {
+        for (let i = 0; i < 6 && Math.hypot(V.x - x, V.z - z) > 1; i++) {
+          cam.updateMatrixWorld()
+          const p = onScreen(x, 1, z)
+          await swipe(root, V.W / 2 - p.x, V.H / 2 - p.y)
+        }
+      }
+      await look()
+      const there = lies(town.probe)
+      expect(apart(there, [x, z])).toBeLessThan(2)
+      expect(back.hidden).toBe(false)
+      const p = onScreen(x, 0.1, z)
+      expect(Math.hypot(me.x - x, me.z - z)).toBeGreaterThan(4)
+      // someone who happens to stand there has the tap first (TS-47)
+      for (let i = 0; i < 30 && !V.meet; i++) {
+        await run(1)
+        tap(p.x, p.y)
+      }
+      expect(V.meet).toBe(true)
+      await run(0.4)
+      expect(lies(town.probe)).toEqual(there) // it waits
+      for (let i = 0; i < 25 && !town.where().stall && (me.path.length || i < 2); i++) await run(1)
+      expect(Math.hypot(me.x - x, me.z - z)).toBeLessThan(2.5)
+      expect(back.hidden).toBe(true)
+      if (town.where().stall) void town.leaveStall()
+      await run(5)
+      expect(apart(lies(town.probe), [me.x, me.z])).toBeLessThan(2)
+      // away again, then a key
+      await swipe(root, 300, 0)
+      expect(back.hidden).toBe(false)
+      dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key: 'ArrowDown' }))
+      await run(0.3)
+      dispatchEvent(Object.assign(new Event('keyup'), { key: 'ArrowDown' }))
+      await run(2)
+      expect(back.hidden).toBe(true)
+    }, 20_000)
   })

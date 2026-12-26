@@ -135,7 +135,9 @@
   padding: 9px 20px 10px;
   font-weight: 700;
   box-shadow: 0 4px 0 rgba(74, 35, 24, 0.28);
-  white-space: nowrap;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  text-align: center;
   pointer-events: none;
   transition:
     opacity 0.4s,
@@ -145,7 +147,7 @@
   opacity: 0;
   transform: translate(-50%, 16px);
 }
-#usual {
+#center {
   position: fixed;
   right: calc(12px + var(--sr));
   bottom: calc(16px + var(--sb));
@@ -157,7 +159,7 @@
   background: #fff;
   box-shadow: 0 3px 0 rgba(74, 35, 24, 0.28);
 }
-#usual:focus-visible {
+#center:focus-visible {
   outline: 4px solid #fbc84a;
 }
 #iris {

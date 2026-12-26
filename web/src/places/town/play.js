@@ -1,11 +1,12 @@
 // A town at play: the camera, walking, townspeople, doors, and what is behind them. The same for every town; what is a town's
-// own comes with it (makeTown, below). specs/towns-and-stalls.md TS-25, TS-43 to TS-47; specs/game-flow.md GF-07, GF-27, GF-28.
+// own comes with it (makeTown, below). specs/towns-and-stalls.md TS-25, TS-43 to TS-47, TS-52, TS-54; specs/game-flow.md GF-07, GF-27, GF-28.
 import * as THREE from 'three'
 import { makeAster } from '../../drawing/aster.js'
 import { makeRender } from '../../drawing/kit.js'
 import { makeScope, watchContext } from '../../drawing/scope.js'
 import { CAM_FAR, PITCH, makeFigures } from '../hearthbake/figures.js'
 import { SIZE, makeFloors } from './floors.js'
+import { makeLimits, twoFingers } from './look.js'
 import { gap } from './parts.js'
 import { PUSH } from './pushed.js'
 import { Rooms } from './rooms.js'
@@ -18,7 +19,7 @@ const HTML = `<canvas id="view" role="img" tabindex="-1"></canvas>
 <p id="heard" aria-live="polite"></p>
 <div id="tags"></div>
 <div id="hint">Tap a stall to go in</div>
-<button id="usual" type="button" aria-label="Turn the view back" hidden><svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="19" fill="#fdedc8" stroke="#4a2318" stroke-width="3"/><g id="arrow"><path d="M0 -13L9 9L0 4.500L-9 9Z" fill="#f2654f" stroke="#4a2318" stroke-width="2" stroke-linejoin="round"/></g></svg></button>
+<button id="center" type="button" aria-label="Back to AST-3R" hidden><svg viewBox="-24 -24 48 48" aria-hidden="true"><path d="M0 -20V-11M0 20V11M-20 0H-11M20 0H11" stroke="#4a2318" stroke-width="4" stroke-linecap="round"/><circle r="13" fill="#fdedc8" stroke="#4a2318" stroke-width="3.500"/><circle r="5.500" fill="#45bdb1" stroke="#4a2318" stroke-width="2.500"/></svg></button>
 <div id="room" hidden>
 <div id="stage"><canvas id="room-art"></canvas><div id="live"></div><svg id="busy" hidden viewBox="-37 -37 74 74" aria-label="Loading"><circle r="29" fill="none" stroke="#13212c" stroke-width="15"/><circle r="29" fill="none" stroke="#45bdb1" stroke-width="9"/><path d="M0 -23V23M-20 -11.5L20 11.5M-20 11.5L20 -11.5" stroke="#13212c" stroke-width="7"/><path d="M0 -23V23M-20 -11.5L20 11.5M-20 11.5L20 -11.5" stroke="#fbc23f" stroke-width="3.4"/><circle r="8.5" fill="#fdedc8" stroke="#13212c" stroke-width="3"/><circle r="3" fill="#45bdb1"/></svg><div id="card" hidden><div id="who"></div><div id="line"></div></div></div></div>
 <div id="iris" hidden></div>`
@@ -66,7 +67,7 @@ export const makeTown = (place) => (host, env) => {
   const { calm } = env
   $('view').setAttribute(
     'aria-label',
-    `${env.name}, ${place.about}. Tap a stall to go in. Arrow keys move, and with Shift they turn the view.`,
+    `${env.name}, ${place.about}. Tap a stall to go in. Arrow keys move. With Shift, left and right turn the view, and up and down look further.`,
   )
   const gl = new THREE.WebGLRenderer({
     canvas: $('view'),
@@ -142,6 +143,8 @@ export const makeTown = (place) => (host, env) => {
 
   /* ───────── camera ───────── */
   // It looks down at one slant from wherever the player has turned it to: V.yaw is how far round that is from the usual view.
+  // V.x, V.y, V.z is in the middle of the screen, so that is what the view turns round. It goes along with AST-3R until the
+  // player moves it away (V.free), and then stays where they put it.
   const YAW = place.yaw,
     cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, CAM_FAR)
   const V = {
@@ -156,6 +159,10 @@ export const makeTown = (place) => (host, env) => {
     in: 0,
     spin: 0,
     to: null,
+    free: false,
+    meet: false, // AST-3R has been sent to where the view is, which goes along with it again once it is there
+    pace: 4, // how quickly it goes to AST-3R: gently at first, after being away
+    run: null, // how fast it still moves along by itself, in dp a second
     k: calm ? 1 : 0.62,
   } // k grows from a wide first look to the walking view
   let dpr = Math.min(2, devicePixelRatio || 1)
@@ -199,24 +206,64 @@ export const makeTown = (place) => (host, env) => {
         V.yaw = V.to
         V.to = null
       }
-    } else if (!drag && V.spin) {
+    } else if (!drag && !pinch && V.spin) {
       // it runs on a little when the finger lets go
       V.yaw += V.spin * dt
       V.spin *= Math.exp(-dt * 4.5)
       if (Math.abs(V.spin) < 0.03) V.spin = 0
     }
     if (!drag && !pinch && V.to == null) V.yaw = near0(V.yaw)
-    const off = near0(V.yaw)
-    $('arrow').setAttribute('transform', `rotate(${((off * 180) / Math.PI).toFixed(1)})`)
-    if (Math.abs(off) > 0.1) away = true
-    else if (Math.abs(off) < 0.02) away = false
-    showUsual()
   }
-  /** The button back to the usual view: its arrow points the way that view looks. */
-  let away = false
-  function showUsual() {
-    const b = $('usual'),
-      hide = !away || !!room
+  /** Where the view is when it goes along with AST-3R: on it, but leaning a little toward the middle of the town. */
+  const lean = (x, z, f = 0.92) => [
+      x * f + place.toward[0] * (1 - f),
+      z * f + place.toward[1] * (1 - f),
+    ],
+    apart = () => {
+      const [x, z] = lean(me.x, me.z)
+      return Math.hypot(V.x - x, V.z - z)
+    }
+  /** Moves what is on the screen by so many dp, and the view with it, as far as the town goes. AST-3R stays where it is. */
+  function slide(dx, dy) {
+    const a = YAW + V.yaw,
+      r = -dx / V.ppu,
+      u = dy / V.ppu / Math.sin(PITCH)
+    ;[V.x, V.z] = within(
+      V.x + r * Math.cos(a) - u * Math.sin(a),
+      V.z - r * Math.sin(a) - u * Math.cos(a),
+    )
+    V.free = true
+    V.meet = false
+  }
+  /** The view goes along with AST-3R again. */
+  function rejoin(atOnce = false) {
+    V.run = null
+    if (!V.free) return
+    V.free = V.meet = false
+    V.pace = 0.8
+    if (atOnce) [V.x, V.z] = lean(me.x, me.z)
+  }
+  function slideStep(dt) {
+    if (V.run && !pinch && !drag) {
+      // it runs on a little, as turning does
+      slide(V.run[0] * dt, V.run[1] * dt)
+      const k = Math.exp(-dt * 4.5)
+      V.run = Math.hypot(...V.run) < 12 ? null : [V.run[0] * k, V.run[1] * k]
+    }
+    if (V.free && !V.run && !pinch && !drag) {
+      const there = V.meet && !target && !me.then && !me.path.length
+      if (there || apart() < (V.meet ? 2.5 : 0.8)) rejoin()
+    }
+    showCenter()
+  }
+  /** The button that brings the view back to AST-3R: there only while the view is away from it. */
+  function showCenter() {
+    const b = $('center'),
+      hide = !V.free || !!room || apart() < 0.8
+    // which way it is turned and what it looks at, for the browser tests
+    const { dataset } = $('view'),
+      look = [(near0(V.yaw) * 180) / Math.PI, V.x, V.z].map((v) => v.toFixed(1)).join()
+    if (dataset.look !== look) dataset.look = look
     if (hide === b.hidden) return
     if (hide && b.getRootNode().activeElement === b && !room)
       $('view').focus({ preventScroll: true })
@@ -230,6 +277,7 @@ export const makeTown = (place) => (host, env) => {
 
   /* ───────── where feet and wheels can go ───────── */
   const { G, cell, spot, cellsNear, nearest } = makeFloors(town)
+  const within = makeLimits(G, G.w, (x, z) => lean(x, z))
   const clear = (a, b, g = G.b, bad) => {
     const d = Math.hypot(b[0] - a[0], b[1] - a[1]),
       n = Math.ceil(d / 0.06)
@@ -889,11 +937,11 @@ export const makeTown = (place) => (host, env) => {
     if (!used) {
       used = true
       $('hint').classList.add('gone')
-      // someone new to the town who hasn't found it by then is told once that the view turns
+      // someone new to the town who hasn't found it by then is told once that the view turns, and that it moves
       if (env.newcomer)
         later(() => {
           if (turned || room || busy) return
-          $('hint').textContent = 'Drag to look around'
+          $('hint').textContent = 'Drag to turn, two fingers to move'
           $('hint').classList.remove('gone')
           later(() => $('hint').classList.add('gone'), 5)
         }, 7)
@@ -906,6 +954,7 @@ export const makeTown = (place) => (host, env) => {
     }
     const s = placeOf(id)
     target = id
+    V.meet = V.free
     mark(...s.stand)
     feel('curious', 0.9)
     me.go(s.stand, () => {
@@ -953,6 +1002,8 @@ export const makeTown = (place) => (host, env) => {
     going = true
     drag = pinch = null
     V.spin = 0
+    rejoin(calm)
+    V.pace = 4
     const yaw = V.to ?? V.yaw,
       off = near0(YAW + yaw - (s.seen ?? s.face + Math.PI)),
       most = 0.85
@@ -1047,7 +1098,7 @@ export const makeTown = (place) => (host, env) => {
     keys.clear()
     $('view').inert = $('doors').hidden = true // the town is behind it
     $('room').hidden = false
-    showUsual()
+    showCenter()
     $('room').className = built(id) ? 'live' : ''
     if (built(id)) {
       $('card').hidden = true
@@ -1067,7 +1118,7 @@ export const makeTown = (place) => (host, env) => {
     $('room').hidden = true
     $('view').inert = $('doors').hidden = false
     room = null
-    showUsual()
+    showCenter()
     env.onRoom?.(null)
   }
   function paintRoom() {
@@ -1109,6 +1160,7 @@ export const makeTown = (place) => (host, env) => {
     b.onclick = () => {
       if ((busy && !coming) || room || env.isBusy()) return
       touchFirst()
+      rejoin(calm) // by name, it may be anywhere
       visit(id)
     }
     $('doors').append(b)
@@ -1120,6 +1172,7 @@ export const makeTown = (place) => (host, env) => {
     b.onclick = () => {
       if ((busy && !coming) || room || env.isBusy()) return
       touchFirst()
+      if (stand || !games.get(id).live.touch) rejoin(calm)
       if (stand) visit(id)
       else if (games.get(id).live.touch) touch(id)
       else lap(id)
@@ -1135,7 +1188,7 @@ export const makeTown = (place) => (host, env) => {
     pinch = null,
     turned = false
   const view = $('view')
-  /** The player has turned the view, so nothing needs to say that it turns. */
+  /** The player has turned or moved the view, so nothing needs to say that they can. */
   const found = () => {
     touchFirst()
     turned = true
@@ -1282,6 +1335,7 @@ export const makeTown = (place) => (host, env) => {
       p = G.w[cell(x, z)] ? spot(nearest(x, z, G.w)) : [x, z]
     const roll = () => {
       target = null
+      V.meet = V.free
       mark(...p)
       me.go(p, () => {})
       if (me.path.length) feel('calm', 0)
@@ -1300,16 +1354,42 @@ export const makeTown = (place) => (host, env) => {
     roll()
   }
   // One finger turns the view, all the way round if the player likes: a swipe across the screen is about a third of the way. A
-  // touch that hardly moves is a tap. Two fingers zoom, and turn it too.
-  const apartNow = () => {
-    const [a, b] = [...ptr.values()]
-    return { d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x) }
-  }
+  // touch that hardly moves is a tap. Two fingers move the view, zoom and turn it. It turns and zooms round the middle of the screen.
   /** Two fingers count from where they are, each time there are two again. */
-  const grip = () => {
-    if (ptr.size !== 2) return null
-    const { d, a } = apartNow()
-    return { d: Math.max(d, 1) / V.zoom, a }
+  const grip = () => (ptr.size === 2 ? twoFingers(...ptr.values()) : null)
+  /** Moves the view under the fingers, and keeps how fast they go. */
+  let pushed = null
+  const push = (dx, dy, t) => {
+    slide(dx, dy)
+    if (!pushed) pushed = { x: 0, y: 0, t, run: [0, 0] }
+    pushed.x += dx
+    pushed.y += dy
+    const ms = t - pushed.t
+    if (ms > 8) {
+      pushed.run = [pushed.x, pushed.y].map((v, i) => lerp(pushed.run[i], (v * 1000) / ms, 0.45))
+      Object.assign(pushed, { x: 0, y: 0, t })
+    }
+  }
+  /** Both fingers are read at once, a picture at a time: a screen tells of one and then the other, which looks like a twist. */
+  let moved = null
+  const pinchStep = () => {
+    if (moved == null || !pinch) return
+    const { dx, dy, turn, zoom } = pinch(...ptr.values())
+    V.zoom = clamp(V.zoom * zoom, 0.5, 1.9)
+    V.yaw += turn
+    if (dx || dy) push(dx, dy, moved)
+    moved = null
+    found()
+  }
+  /** Let go: it runs on, unless the fingers had stopped. */
+  const letGo = (e) => {
+    if (!pushed) return
+    const [x, y] = pushed.run,
+      fast = Math.hypot(x, y),
+      k = Math.min(1, 2400 / fast)
+    V.run =
+      calm || !fast || e.type !== 'pointerup' || e.timeStamp - pushed.t > 90 ? null : [x * k, y * k]
+    pushed = null
   }
   const pull = () => 2.9 / clamp(V.W, 360, 900)
   view.addEventListener('pointerdown', (e) => {
@@ -1318,10 +1398,18 @@ export const makeTown = (place) => (host, env) => {
     e.preventDefault()
     if (going) return
     V.spin = 0
-    V.to = null
+    V.to = V.run = pushed = moved = null
     drag =
       ptr.size === 1
-        ? { x: e.clientX, y: e.clientY, yaw: V.yaw, far: false, at: e.clientX, t: e.timeStamp }
+        ? {
+            x: e.clientX,
+            y: e.clientY,
+            yaw: V.yaw,
+            far: false,
+            at: e.clientX,
+            t: e.timeStamp,
+            moves: e.shiftKey,
+          }
         : null
     pinch = grip()
   })
@@ -1332,11 +1420,7 @@ export const makeTown = (place) => (host, env) => {
     p.y = e.clientY
     if (going) return
     if (ptr.size === 2 && pinch) {
-      const { d, a } = apartNow()
-      V.zoom = clamp(d / pinch.d, 0.5, 1.9)
-      V.yaw += near0(a - pinch.a)
-      pinch.a = a
-      found()
+      moved = e.timeStamp
       return
     }
     if (!drag) return
@@ -1346,10 +1430,18 @@ export const makeTown = (place) => (host, env) => {
       drag.far = true
       // it starts from here, so that the view doesn't jump
       drag.x = drag.at = e.clientX
+      drag.y = e.clientY
       drag.t = e.timeStamp
       return
     }
     if (!drag.far) return
+    if (drag.moves) {
+      // with a mouse, holding Shift, one is enough to move it
+      push(dx, dy, e.timeStamp)
+      drag.x = e.clientX
+      drag.y = e.clientY
+      return
+    }
     V.yaw = drag.yaw - (e.clientX - drag.x) * pull()
     const ms = e.timeStamp - drag.t
     if (ms > 8) {
@@ -1359,8 +1451,10 @@ export const makeTown = (place) => (host, env) => {
     }
   })
   const up = (e) => {
+    pinchStep()
     const had = ptr.delete(e.pointerId)
     if (had && drag && !drag.far && e.type === 'pointerup') tap(e.clientX, e.clientY)
+    letGo(e)
     if (drag?.far) {
       found()
       // held still before letting go: it stays where it is
@@ -1380,10 +1474,10 @@ export const makeTown = (place) => (host, env) => {
     },
     { passive: false },
   )
-  $('usual').addEventListener('click', () => {
-    if (!going) turnTo(0)
+  $('center').addEventListener('click', () => {
+    if (!going) rejoin(calm)
   })
-  // keys: arrows walk, for a keyboard, and with Shift the left and right ones turn the view
+  // keys: arrows walk, for a keyboard. With Shift the left and right ones turn the view, and up and down move it that way
   const keys = new Set(),
     from = (e) => e.composedPath()[0] // the button inside the town, not the town
   addEventListener('keydown', (e) => {
@@ -1396,6 +1490,15 @@ export const makeTown = (place) => (host, env) => {
       e.preventDefault()
       if (e.shiftKey) {
         keys.clear() // it was walking until Shift came down
+        const on = { ArrowUp: 1, ArrowDown: -1 }[e.key]
+        if (on) {
+          if (going) return
+          found()
+          const far = on * 2.5 * V.ppu * Math.sin(PITCH) // a step of the view, and further while it is held
+          V.run = calm ? null : [0, far * 4.5]
+          if (calm) slide(0, far)
+          return
+        }
         const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key],
           to = V.to ?? V.yaw
         // held down, it goes on turning, never so far ahead that the short way is the other one
@@ -1432,12 +1535,15 @@ export const makeTown = (place) => (host, env) => {
     tagOf = new Map()
   function stepAll(dt) {
     now += dt
+    pinchStep()
     turnStep(dt)
+    slideStep(dt)
     if (keys.size && !busy) {
       const r = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0),
         u = (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0),
         a = YAW + V.yaw
       if (r || u) {
+        rejoin(calm)
         const dx = r * Math.cos(a) - u * Math.sin(a),
           dz = -r * Math.sin(a) - u * Math.cos(a),
           l = Math.hypot(dx, dz),
@@ -1608,17 +1714,16 @@ export const makeTown = (place) => (host, env) => {
           })
       }
     } else idle = 0
-    // follow, but keep some of the town in view
+    // go along, but keep some of the town in view
     V.k = lerp(V.k, now > 0.9 ? 1 : V.k, 1 - Math.exp(-dt * 1.7))
     V.in = lerp(V.in, zoomTo, 1 - Math.exp(-dt * 4.2))
-    const f = lerp(0.92, 1, V.in),
-      b = 0.78 * (1 - V.in),
-      tx = me.x * f + place.toward[0] * (1 - f) - Math.sin(yaw) * b,
-      tz = me.z * f + place.toward[1] * (1 - f) - Math.cos(yaw) * b,
-      kk = 1 - Math.exp(-dt * 4)
-    V.x = lerp(V.x, tx, kk)
-    V.z = lerp(V.z, tz, kk)
-    V.y = lerp(V.y, me.y + 1.0, kk)
+    if (!V.free) {
+      const [tx, tz] = lean(me.x, me.z, lerp(0.92, 1, V.in)),
+        kk = 1 - Math.exp(-dt * (V.pace = Math.min(4, V.pace + dt * 5)))
+      V.x = lerp(V.x, tx, kk)
+      V.z = lerp(V.z, tz, kk)
+      V.y = lerp(V.y, me.y + 1.0, kk)
+    }
     for (const w of folk) {
       let t = tagOf.get(w)
       if (w.said > 0 && w.fig.visible) {
