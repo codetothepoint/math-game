@@ -76,7 +76,7 @@ const way = (pts) => {
   return o
 }
 const SHIP_WAY = [
-    [-3.23, 10.19],
+    [-3.14, 10.28],
     [-2.7, 8.6, 2],
     [-2.88, 6.6, 0.55],
     [WS[0] - 0.7, WS[1]],
@@ -338,7 +338,7 @@ const busy = (x, z, m) =>
 /** The way from the ship's ramp to its stage. */
 const WALK = STAGES[0].road.slice(1)
 /** The foot of the ship's ramp, and where AST-3R waits on each stage. */
-const FOOT = [PORT.x + Math.sin(0.75) * 2.45, PORT.z + Math.cos(0.75) * 2.45],
+const FOOT = [PORT.x + Math.sin(0.75) * 2.58, PORT.z + Math.cos(0.75) * 2.58],
   HOME = {
     spaceport: [QUAYS.spaceport[4][0] - 0.52, WS[1]],
     hearthbake: [QUAYS.hearthbake[4][0] - 0.52, WH[1]],
