@@ -23,7 +23,7 @@ The games are the owner's: he saw their design on Dec 25 and asked for "all of t
 | 15 | Silly seesaw | puzzle | The playground on the green | Produce Scale, lightly: comparing weights, with no decimals |
 | 16 | Sliding picture | puzzle | The tiled wall on the square | None |
 
-Each one's opening line (TG-27) is with its name in `specs/worlds/world-04.yaml`.
+Each toy's and puzzle's opening line (TG-27) is with its name in `specs/worlds/world-04.yaml`.
 
 Bulk Bins and Price Tags have none: no game was found that honestly fits (TG-05).
 

@@ -260,12 +260,12 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   }
   let opening: string | null = null // the town game whose opening line shows
   /** A town game's opening line, between the corners until the player starts (TG-27). */
-  function sayOpening(game: { readonly id: string; readonly opening: string } | null): void {
+  function sayOpening(game: { readonly id: string; readonly opening: string | null } | null): void {
     opening = game?.id ?? null
     const line = $('opening')
     line.classList.toggle('gone', !game)
     // It is always there to a screen reader, which reads what is put in it; faded, there is nothing in it to find.
-    if (game) line.textContent = game.opening
+    if (game) line.textContent = game.opening ?? ''
     else
       scope.setTimeout(() => {
         if (opening === null) line.textContent = ''
@@ -562,7 +562,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     })
     const game = part.open(box, line.host)
     const about = gamesOf(env.games, data, WORLD, TOWN).find((g) => g.id === id)
-    if (line.opened() && about && town?.where().game === id) sayOpening(about)
+    if (line.opened() && about?.opening && town?.where().game === id) sayOpening(about)
     return game
   }
 

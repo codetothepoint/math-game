@@ -53,10 +53,6 @@ function noteCard() {
 export const at = { x: PLAZA.x, z: PLAZA.z }
 /** One has been rung (HG-104). */
 export const read = (text) => (text === '1' ? true : null)
-/** All of the floor, and a little round it. */
-export const beside = 5.2
-/** Over the fountain. */
-export const high = 1.9
 
 export function make({ scene, calm, play, keep }) {
   const age = new Float32Array(STONES).fill(-1),

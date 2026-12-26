@@ -383,7 +383,7 @@ async function finger(page: Page, name: string | RegExp): Promise<void> {
   await still(page)
   await page.touchscreen.tap(...(await middle(button(page, name))))
 }
-/** The opening line that shows: a town game’s, or a tiny touch’s out in the town (TG-27). */
+/** The opening line that shows (TG-27). */
 const line = (page: Page): Locator => page.locator('#opening:not(.gone)')
 /** What the town games keep on the device (TG-31). */
 const kept = (page: Page, game: string): Promise<string | null> =>
@@ -523,13 +523,8 @@ test('TG-14, TG-15, TG-30: tiny touches go off where they stand, by touch and by
   await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
   await still(page)
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 }
-  // Once the town’s own hint has gone, the flowers say what they are for, until they have been tapped (TG-27).
-  await expect(line(page)).toHaveCount(0)
-  await page.keyboard.press('Shift+ArrowRight')
-  await expect(line(page)).toHaveText(opening('counting-flowers'))
-  await page.keyboard.press('Shift+ArrowLeft')
-  await expect(page.locator('#usual')).toBeHidden()
   await drawn(page)
+  await expect(line(page)).toHaveCount(0) // nothing says what they do: they just happen (TG-27)
   await page.touchscreen.tap(width / 2 - 36, height / 2 + 58)
   await expect.poll(() => kept(page, 'counting-flowers')).toBe('1')
   await expect(line(page)).toHaveCount(0)
