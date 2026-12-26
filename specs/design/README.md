@@ -11,6 +11,7 @@ These files sit beside the rules, not inside them:
 specs/design/
   README.md                       this file
   canvas.md                       one scene for every screen shape: plate, core, tray, scaling
+  universe.md                     the star chart: where the twelve worlds are in their galaxy, and how it is drawn
   world-04/
     look.md                       World 4 and Octus Valley: palettes, motifs, sound, light, who is there
     places.md                     where things stand: World 4's map, Octus Valley's plan and its games; the shapes
