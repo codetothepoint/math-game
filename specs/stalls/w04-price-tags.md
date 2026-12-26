@@ -9,7 +9,7 @@ Jamshid sells a little of everything, and nothing has a price on it yet. Beside 
 
 ## 2. One round
 - PT-01: Two or three things stand on the shelf, each with a blank tag. The dollar sign and the point are printed on it. The player stamps the digits.
-- PT-02: The stamps stand in a row, 0 to 9. Drag one onto a place, or tap it to stamp the place that is framed; then the frame moves on to the next empty one. Tapping a place frames it. Stamping over a digit replaces it.
+- PT-02: The stamps stand in a row, 0 to 9. Drag one onto a place, or tap it to stamp the place that is framed; then the frame moves on to the next empty one. Tapping a place frames it, and tapping it again rubs its digit out. Stamping over a digit replaces it. A digit can also be dragged to another place, or off the tag.
 - PT-03: Submit is live when every tag has all its places, except that the second place after the point may be left blank: `$0.3` and `$0.30` are the same price.
 
 ## 3. What happens
@@ -17,12 +17,12 @@ Submit turns the sign to Open. The things are tried one after another, left to r
 
 | A price | What the player sees |
 |---------|----------------------|
-| **Right** | A customer nods, pays with exactly the coins it is worth, and takes it |
-| **Too low** | A stampede. A cloud of dust goes past, and the thing is gone |
+| **Right** | A customer comes up to the counter, pays exactly what it is worth in dollar notes, dimes and pennies, and takes it |
+| **Too low** | A stampede. A cloud of dust goes past, and the thing is gone. Somebody has lost a shoe |
 | **Too high** | Nobody. A spider spins a web on it |
 
-Jamshid says "Sold, sold, sold." when all are right (one "sold" for each), "Not yet. That went too fast." after a stampede, "Not yet. Nobody wants it." after a web, and "Not yet. Too low, and too high." after both.
-- PT-10: **Why.** A brass rail runs from 0 to 1 dollar with its tenths marked, or from 0 to 3 dollars where the prices go over one. Each thing hangs at what it is worth, and the player's tag at what it says. After a right round they hang together.
+Jamshid says "Sold, sold, sold." when all are right, "Not yet. That went too fast." after a stampede, "Not yet. Nobody wants it." after a web, and "Not yet. Too low, and too high." after both.
+- PT-10: **Why.** A brass rail takes the stamps' place. It runs from 0 to 1 dollar with its tenths marked, or from 0 to 3 dollars where the prices go over one. Each thing stands on it at what it is worth, written as a fraction, and the player's tag hangs under it at what it says. After a right round they are together; after a miss an arrow runs from the tag to where it belongs. A price past the end hangs at the end.
 
 ## 4. Levels
 | Level | Things | What they are worth | Tag | What is new | First round |

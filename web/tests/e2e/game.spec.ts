@@ -1187,6 +1187,16 @@ const SHOPS: readonly { id: string; made: (page: Page) => Promise<void> }[] = [
     id: 'coin-counter',
     made: (page) => press(button(page, 'Put a dime in')),
   },
+  {
+    id: 'price-tags',
+    made: async (page) => {
+      const blank = button(page, /: blank/)
+      for (let left = await blank.count(); left > 0; left--) {
+        await press(button(page, 'Stamp 3'))
+        await expect(blank).toHaveCount(left - 1)
+      }
+    },
+  },
 ]
 for (const { id, made } of SHOPS)
   eachFold(`SH §9: a round of the ${id}, played, and the next one`, async ({ page }) => {

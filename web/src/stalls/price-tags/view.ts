@@ -582,17 +582,17 @@ function make(shop: Shop): ShopGame<Shelf> {
     const { tray } = at
     zoneG.innerHTML =
       box(tray.x, tray.y, tray.w, tray.h, 20, { fill: '#a9643a', ink: '#6e3c17' }) +
+      `<g opacity="${shop.live() ? '1' : '.5'}">` +
       DIGITS.map((d) =>
         stamps.some((f) => f.d === d && f.t < 0.9) ||
         (held?.moved && held.from === 'stamps' && held.d === d)
           ? ''
           : block(at.stamp(d), d),
-      ).join('')
-    zoneG.setAttribute('opacity', shop.live() ? '1' : '.6')
+      ).join('') +
+      '</g>'
   }
   /** PT-10: everything where it is worth, over the rail, and every tag where it says, under it. */
   function railArt(): string {
-    zoneG.setAttribute('opacity', '1')
     const now = round
     if (!now || !end) return ''
     const r = p().rail

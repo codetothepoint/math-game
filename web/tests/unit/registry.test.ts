@@ -20,6 +20,7 @@ describe('stall registry', () => {
       [4, 'fabric-shop'],
       [4, 'juice-stand'],
       [4, 'coin-counter'],
+      [4, 'price-tags'],
     ])
     for (const b of BUILT_STALLS) {
       expect(typeof b.load).toBe('function')

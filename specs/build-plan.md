@@ -183,7 +183,7 @@ The owner, Dec 25: "Could you build out the remaining games of the Octus Valley?
 - [x] Fabric Shop
 - [x] Juice Stand
 - [x] Coin Counter, with a building in the town
-- [ ] Price Tags, with a building in the town
+- [x] Price Tags, with a building in the town
 - [ ] Produce Scale
 - [ ] Bulk Bins, with a building in the town
 
