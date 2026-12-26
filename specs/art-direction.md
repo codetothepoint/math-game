@@ -35,6 +35,7 @@ Dec 20, 2026, on casting the Bakery's keeper: "I really want to ensure there is 
   - **Tail:** short, with a **small light** on the end in place of the star it had ("It might come in handy at some point").
   - **Tank:** a plain cream tank on its back, held by straps of the same teal as the body.
   - **Hubs:** plain circles.
+  - **In its ship** (a round white hull with a glass dome), AST-3R is small enough that its wheels stand on the floor and its ears stay inside the glass in every mood **(owner, Dec 25, after seeing them cut through)**.
 
   **(proposal)** The light glows softly by day and can go dark or shine brighter when a place or a stall needs it. Its name is written on its chest. The look stays clear of other well-known robots, above all white bodies with glowing blue eyes. The name is a wink at Asta, the dog in *The Thin Man*; a web search (Dec 24) found no game, robot or toy spelled the same way, but trademark records haven't been searched, which is worth doing before a store release.
 - AD-12: **Maths under everything.** "Everything should be maths inspired and be steeped in deeper meaning (whether the player knows it or not)." **(owner, Dec 25)** A town's layout, a floor's pattern, a tune, a name or a small surprise is chosen for a mathematical idea that is really in it. **(proposal, the rest)** What that means when something is designed:
@@ -42,6 +43,8 @@ Dec 20, 2026, on casting the Bakery's keeper: "I really want to ensure there is 
   - It is never announced. The game doesn't name it, explain it or ask about it. A player who sees it for themselves has found something, and one who doesn't still has a nice floor.
   - It never costs the player anything. Where it pulls against fun, plain use or access on wheels, those win (constitution §2, TS-43).
   - The design writes the idea down, so that a later change doesn't break it without knowing.
+
+- AD-12: **Nothing cuts through anything (owner, Dec 25).** A drawn thing sits whole on or in what holds it: no part sinks into the ground, a wall or a hull, and no outline breaks off or slides away, from any side it can be seen from.
 
 ## 3. Where this changes older specs
 - `specs/decisions/0003-world-identities.md`: one identity per world, filled in slots that a tier spec defines, with the tier owning the shared look. Now towns get their own looks too (AD-03), and how much a tier still shares across its worlds is open (§4).

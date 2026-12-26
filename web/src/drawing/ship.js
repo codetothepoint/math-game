@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { makeAster } from './aster.js'
-import { Kit, arch, disc } from './kit.js'
+import { Kit, arch } from './kit.js'
 // AST-3R's ship: a round white hull, a glass dome with AST-3R inside, three legs, and a ramp for wheels. The same ship in space and on the ground.
 export function makeShip(R, { cast = true } = {}) {
   const HULL = '#f7f4ea',
@@ -25,9 +25,39 @@ export function makeShip(R, { cast = true } = {}) {
     to?.add(g)
     return g
   }
+  // the white slope of the hull: a plain cone from its low, wide edge to its high, narrow one
+  const CONE = { r0: 1.85, y0: 1.14, r1: 1.43, y1: 1.4 },
+    SLOPE = Math.hypot(CONE.r0 - CONE.r1, CONE.y1 - CONE.y0)
+  /** A round of colour wrapped on that slope at angle `a`, `up` proud of it; (u, v) moves its middle sideways and up. */
+  const porthole = (k, a, r, up, c, u = 0, v = 0) => {
+    const nr = (CONE.y1 - CONE.y0) / SLOPE,
+      ny = (CONE.r0 - CONE.r1) / SLOPE,
+      at = (x, y) => {
+        const f = 0.5 + (y + v) / SLOPE,
+          q = CONE.r0 + (CONE.r1 - CONE.r0) * f,
+          b = a + (x + u) / q
+        return [
+          Math.sin(b) * (q + nr * up),
+          CONE.y0 + (CONE.y1 - CONE.y0) * f + ny * up,
+          Math.cos(b) * (q + nr * up),
+        ]
+      },
+      n = 24,
+      pts = [at(0, 0)],
+      faces = []
+    for (const m of [0.5, 1])
+      for (let i = 0; i < n; i++)
+        pts.push(at(Math.cos((i / n) * 2 * PI) * r * m, Math.sin((i / n) * 2 * PI) * r * m))
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n
+      faces.push([0, 1 + i, 1 + j], [1 + i, 1 + n + i, 1 + n + j, 1 + j])
+    }
+    k.solid(pts, faces, { c, flat: 1 })
+  }
   const out = group(0, 0, 0),
     ship = group(0, 0, 0, out),
-    DECK = 1.32
+    DECK = 1.48, // the top of the floor AST-3R stands on
+    CREW = 0.88
   // hull: a fat turned shape, teal below, white above, a brass belt
   part(
     (k) => {
@@ -40,11 +70,11 @@ export function makeShip(R, { cast = true } = {}) {
           [1.15, 0.1],
           [1.62, 0.34],
           [1.84, 0.62],
-          [1.8, 0.84],
-          [1.62, 0.96],
-          [1.36, 1.0],
+          [CONE.r0, CONE.y0 - 0.42],
+          [CONE.r1, CONE.y1 - 0.42],
+          [1.36, 1.02],
         ],
-        30,
+        40,
         o(HULL, { bands: [TEALD, TEAL, TEAL, HULL, HULL, HULL] }),
       )
       k.lathe(
@@ -57,7 +87,7 @@ export function makeShip(R, { cast = true } = {}) {
           [1.92, 0.13],
           [1.83, 0.16],
         ],
-        30,
+        40,
         o(BRASS, { w: 0.8 }),
       )
       k.lathe(
@@ -70,10 +100,21 @@ export function makeShip(R, { cast = true } = {}) {
           [1.45, 0.11],
           [1.38, 0.14],
         ],
-        28,
-        o(TEAL, { w: 0.8 }),
+        40,
+        { c: TEAL, flat: 1, smooth: 1 },
       )
-      k.cyl(0, 1.36, 0, 1.38, 1.38, 0.05, 28, { c: '#fbe3b0', flat: 1, round: false })
+      // its line is drawn on the hull like the portholes': an outline round it would show only at the sides
+      k.solid(
+        [1.4, 1.485].flatMap((r) =>
+          Array.from({ length: 80 }, (_, i) => {
+            const a = (i / 80) * 2 * PI,
+              f = (CONE.r0 - r) / (CONE.r0 - CONE.r1)
+            return [Math.sin(a) * r, CONE.y0 + (CONE.y1 - CONE.y0) * f + 0.006, Math.cos(a) * r]
+          }),
+        ),
+        Array.from({ length: 80 }, (_, i) => [i, 80 + i, 80 + ((i + 1) % 80), (i + 1) % 80]),
+        { c: NIGHT, flat: 1 },
+      )
       k.lathe(
         0,
         0.18,
@@ -87,13 +128,13 @@ export function makeShip(R, { cast = true } = {}) {
         18,
         o(STEEL),
       )
+      // portholes: flat rounds laid on the slope of the hull, dark ring and all, so no edge of theirs stands out or sinks in
       for (let i = 0; i < 10; i++) {
         const a = (i / 10) * 2 * PI + PI / 10
-        k.push().ry(a).move(0, 1.29, 1.79).rx(-0.75)
-        k.slab(disc(0.15, 14), -0.02, 0.03, o(BRASS, { edge: 0, w: 0.7 }))
-        k.face(disc(0.1, 12), 0.035, '#8fd6ea')
-        k.face(disc(0.035, 8, -0.035, 0.035), 0.038, '#ffffff')
-        k.pop()
+        porthole(k, a, 0.18, 0.004, NIGHT)
+        porthole(k, a, 0.15, 0.008, BRASS)
+        porthole(k, a, 0.1, 0.012, '#8fd6ea')
+        porthole(k, a, 0.035, 0.016, '#ffffff', -0.035, 0.035)
       }
     },
     0,
@@ -198,20 +239,25 @@ export function makeShip(R, { cast = true } = {}) {
   })
   // the crew
   const hero = makeAster(R)
-  hero.position.set(0, DECK + 0.05, 0.05)
-  hero.scale.setScalar(1.1)
+  // on its wheels, and small enough that the ears clear the glass in every mood
+  hero.position.set(0, DECK, -0.03)
+  hero.scale.setScalar(CREW)
   ship.add(hero)
-  // glass: a clear ball cut by the deck, a dark line round it and two streaks of light
+  // glass: a clear dome, straight where it meets the deck so that its dark line ends there, and two streaks of light
   const gk = new Kit()
   gk.lathe(
     0,
     0,
     0,
-    Array.from({ length: 13 }, (_, i) => {
-      const a = -0.3 + (i / 12) * (PI / 2 + 0.3)
-      return [Math.cos(a) * 1.42, Math.sin(a) * 1.42]
-    }),
-    34,
+    [
+      [1.39, -0.5],
+      [1.4, -0.3],
+      ...Array.from({ length: 13 }, (_, i) => {
+        const a = (i / 12) * (PI / 2)
+        return [Math.cos(a) * 1.42, Math.sin(a) * 1.42]
+      }),
+    ],
+    40,
     { c: '#ffffff', flat: 1, smooth: 1 },
   )
   const gg = R.build(gk, { cast: false }).children[0].geometry
@@ -235,6 +281,9 @@ export function makeShip(R, { cast = true } = {}) {
   ship.add(glass)
   const s = { flame: 0, fw: 0, legs: 1, lw: 1, ramp: 0, rw: 0 }
   out.hero = hero
+  out.crew = CREW
+  out.deck = DECK
+  out.dome = { at: glass.position, r: 1.42 }
   out.ship = ship
   out.want = (f, l, r) => {
     if (f != null) s.fw = f
@@ -259,6 +308,7 @@ export function makeShip(R, { cast = true } = {}) {
     legs.forEach((l) => {
       l.rotation.x = -(1 - s.legs) * 1.15
       l.position.z = 1.35 - (1 - s.legs) * 0.25
+      l.visible = s.legs > 0.03 // folded right in: the hull closes over them
     })
     ramp.rotation.x = -1.62 + s.ramp * (1.62 + 0.135)
     ramp.visible = door.visible = s.ramp > 0.015

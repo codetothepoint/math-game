@@ -1386,7 +1386,7 @@ export function makeStarChart(
         look({
           x: v3.x,
           y: v3.y - v3.z * Math.tan(TILT),
-          ppu: menuShot().ppu * 3.3,
+          ppu: menuShot().ppu * 4.1,
           ox: 0,
           oy: H * 0.08,
         })
