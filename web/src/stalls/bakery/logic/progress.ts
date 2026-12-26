@@ -5,7 +5,9 @@
 import { JUG, LEVELS, MEASURES, FIXED, drawRound, scalarPiles } from './rounds.ts'
 import type { Level, MeasureId, Round } from './rounds.ts'
 import { Equation, type Rules, type Written } from './equation.ts'
-import type { RandomSource } from './random.ts'
+import { isDay } from '../../shared/day.ts'
+import { afterRound, countsAgain, stepLevel, visitOn, type Counts } from '../../shared/ladder.ts'
+import type { RandomSource } from '../../shared/random.ts'
 import { bake, type Band } from './result.ts'
 import { chalk, equality, type SlateLine } from './slate.ts'
 
@@ -22,12 +24,7 @@ export interface DayCheck {
   readonly rounds: number
 }
 
-/**
- * What a round moves when it is submitted. BK-141: a round baked again after a proper loaf counts
- * toward nothing; after a miss it counts, but not toward the climb and the fall once that miss has
- * moved the player down. BK-25: the first round ever never counts.
- */
-export type Counts = 'all' | 'no level' | 'nothing'
+export type { Counts }
 
 /** The round on the board. */
 export interface Batch {
@@ -90,15 +87,6 @@ export function freshState(): BakeryState {
   })
 }
 
-export function isDay(s: unknown): s is string {
-  return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s)
-}
-
-/** The level one step up or down among those built (BK-28), or the same at either end. */
-function step(level: Level, by: -1 | 1): Level {
-  return LEVELS[LEVELS.indexOf(level) + by] ?? level
-}
-
 function atLevel(s: BakeryState, level: Level): BakeryState {
   return { ...s, level, climb: 0, fall: 0, reachedLevel4: s.reachedLevel4 || level >= 4 }
 }
@@ -124,13 +112,13 @@ export interface Visit {
 
 export function startVisit(state: BakeryState, day: string): Visit {
   if (!isDay(day)) throw new Error(`not a calendar day: ${day}`)
-  const last = state.lastVisitDay
+  const when = visitOn(state.lastVisitDay, day)
   const first = !state.visited
-  if (last !== null && day <= last) return { state, laterDay: false, first }
+  if (when === 'same') return { state, laterDay: false, first }
   let s: BakeryState = { ...state, lastVisitDay: day }
-  if (last === null) return { state: Object.freeze(s), laterDay: false, first }
+  if (when === 'first') return { state: Object.freeze(s), laterDay: false, first }
   // BK-81: a later day starts one level down, the counts over, and an unfinished round put away.
-  s = { ...atLevel(s, step(s.level, -1)), unfinished: null }
+  s = { ...atLevel(s, stepLevel(LEVELS, s.level, -1)), unfinished: null }
   const decide = s.stars === 3 ? 'keep' : s.stars === 2 && s.reachedLevel4 ? 'earn' : null
   s = { ...s, dayCheck: decide && Object.freeze({ day, decide, rounds: 0 }) }
   return { state: Object.freeze(s), laterDay: true, first }
@@ -189,12 +177,9 @@ export function finishBatch(
     }
     // BK-80: three in a row either way.
     if (counts === 'all') {
-      s = { ...s, climb: proper ? s.climb + 1 : 0, fall: proper ? 0 : s.fall + 1 }
-      const to = s.climb >= 3 ? step(s.level, 1) : s.fall >= 3 ? step(s.level, -1) : s.level
-      if (to !== s.level) {
-        fell = to < s.level
-        s = atLevel(s, to)
-      }
+      const to = afterRound(LEVELS, s, proper)
+      fell = to.level < s.level
+      s = to.level === s.level ? { ...s, ...to } : atLevel(s, to.level)
     }
     // BK-84, BK-85: a later day's first three rounds. One that isn't proper settles it at once.
     const check = s.dayCheck
@@ -220,7 +205,7 @@ export function finishBatch(
     again: {
       round,
       fixed: false,
-      counts: proper || counts === 'nothing' ? 'nothing' : fell ? 'no level' : counts,
+      counts: countsAgain(counts, proper, fell),
     },
   }
 }

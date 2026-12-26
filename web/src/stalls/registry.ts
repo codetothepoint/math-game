@@ -3,6 +3,7 @@
 import { findStall, type WorldsData } from '../data/worlds.ts'
 import { bakeryBuilder } from './bakery/builder.ts'
 import type { StallModule } from './types.ts'
+import { warehouseBuilder } from './warehouse-floor/builder.ts'
 
 /** A stall's stored state in the saved game, for its builder controls (H-25). */
 export interface StallState {
@@ -27,6 +28,12 @@ export const BUILT_STALLS: readonly BuiltStall[] = [
     stall: 'bakery',
     load: () => import('./bakery/open.ts'),
     builder: bakeryBuilder,
+  },
+  {
+    world: 4,
+    stall: 'warehouse-floor',
+    load: () => import('./warehouse-floor/open.ts'),
+    builder: warehouseBuilder,
   },
 ]
 
