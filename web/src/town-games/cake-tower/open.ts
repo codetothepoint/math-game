@@ -168,6 +168,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   function lift(from: number, tapped: boolean): boolean {
     if (top(cake, from) === null) return false
     hand = { from, at: null, tapped }
+    host.begun()
     host.play('lift')
     return true
   }

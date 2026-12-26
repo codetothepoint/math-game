@@ -74,6 +74,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     name: 'Pea drop',
     wide: WIDE.size,
     tall: [W, 940],
+    over: 60, // the sack
     layout(v) {
       const w = v.right - v.left + 20
       room.innerHTML =

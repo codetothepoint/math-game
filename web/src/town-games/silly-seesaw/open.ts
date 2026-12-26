@@ -298,7 +298,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       hand = i === null ? null : { i, at: null }
     },
     move(p) {
-      if (hand) hand.at = { x: p.x, y: p.y + (FOUR[hand.i]?.high ?? 80) / 2 }
+      if (!hand) return
+      host.begun()
+      hand.at = { x: p.x, y: p.y + (FOUR[hand.i]?.high ?? 80) / 2 }
     },
     up(p, far) {
       const mine = hand

@@ -124,8 +124,11 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   let flash = 0
   let knock = 0
   let saving = 0
+  let written = write(m)
   const save = (): void => {
-    host.write(write(m))
+    const text = write(m)
+    if (text !== written) host.write(text)
+    written = text
   }
 
   const at = (p: Point): string => `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`
@@ -288,6 +291,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   function go(laps: number): void {
     if (!laps) return
     played = true
+    host.begun()
     const same = again(m)
     const before = m
     const next = crank(m, laps)

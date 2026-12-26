@@ -289,6 +289,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     picked = i
     if (i !== null) {
       if (!isButton(i)) order.push(...order.splice(order.indexOf(i), 1))
+      host.begun()
       if (!quiet) host.play('cloth')
     }
     raise()
@@ -562,6 +563,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       : ''
   }
 
+  if (done || !PATTERNS[now.pattern]) host.begun() // nothing left to fill, or no shape
   drawChalk()
   raise()
   label()

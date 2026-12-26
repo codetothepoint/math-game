@@ -28,7 +28,10 @@ export function still(k) {
   k.box(0, HIGH - 0.05, 0, 0.96, 0.05, 0.96, wood)
 }
 
-export function make({ many, calm, play, person, player, town }) {
+/** They have been tumbled (HG-303). */
+export const read = (text) => (text === '1' ? true : null)
+
+export function make({ many, calm, play, person, player, town, keep }) {
   const fruit = many((k) => {
       k.ball(0, 0, 0, R, { c: '#ff9a2e', ink: '#8a4208', n: 8, m: 5, w: 0.7 })
       // the green star at its top, which shows it roll
@@ -126,6 +129,7 @@ export function make({ many, calm, play, person, player, town }) {
       hop = STACK.map(() => 9)
       t = calm ? LIE - 1.2 : 0
       play('tumble')
+      keep('1')
       person('produce', 'sigh', 2.4, 0.9)
       player('puzzled', 1.6)
       return 'All 14 oranges tumble down. Emmy stacks them again: 9, 4 and 1.'
