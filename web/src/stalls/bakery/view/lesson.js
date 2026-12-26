@@ -1,6 +1,7 @@
 // The two lessons' drawings (specs/stalls/w04-bakery.md BK-133 to BK-135): Learn how in sixths, Learn more in fifths,
 // neither ever on a bench. `lessonPage` lays one page out for a window and says where its buttons are.
 import { LABEL, LESSONS } from '../logic/index.ts'
+import { panelFrame } from '../../shared/lesson-panel.js'
 import { button, fracSvg, INK, PRINT, richText, widthOf, wrap } from './writing.js'
 
 export const LESSON_MS = 2600
@@ -250,32 +251,14 @@ export function lessonPage(
 ) {
   const pages = lessons[book],
     q = pages[page],
-    side = W > H * 1.25,
     last = page === pages.length - 1,
     offer = last && !book,
-    bw = 112,
-    bh = 52,
-    left = safe.left,
-    right = W - safe.right,
-    nav = H - safe.bottom - 20 - bh
-  const next = { x: right - 24 - bw, y: nav, w: bw, h: bh },
-    back = { x: side ? right - 24 - bw * 2 - 12 : left + 24, y: nav, w: bw, h: bh },
-    x = { x: right - 62, y: safe.top + 14, w: 48, h: 48 }
-  const tx = side ? W * 0.56 + 16 : left + 28,
-    tw = right - 28 - tx,
+    { side, left, right, nav, bh, tx, tw, buttons } = panelFrame(
+      { W, H, safe },
+      { back: !!(page || book), more: offer },
+    ),
+    { close: x, turn: next, back, more } = buttons,
     mh = offer ? 60 : 0
-  const more = {
-    x: side ? tx : W / 2 - 90,
-    y: nav - (side ? (H < 340 ? 52 : 88) : 62),
-    w: side ? Math.min(tw, 240) : 180,
-    h: 48,
-  }
-  const buttons = {
-    close: x,
-    turn: next,
-    ...(page || book ? { back } : {}),
-    ...(offer ? { more } : {}),
-  }
   let fs = side ? (H < 420 ? 20 : 24) : W > 600 ? 25 : 21,
     hs = fs + 4,
     headW = side ? tw - 44 : tw - 52,

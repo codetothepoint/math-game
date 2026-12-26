@@ -1,0 +1,59 @@
+// specs/stalls/w04-warehouse-floor.md §4, §5: the words (as BK-63), and the lessons' numbers (TS-35).
+import { describe, expect, it } from 'vitest'
+import {
+  ALL_COPY,
+  LESSON,
+  LESSON_BAYS,
+  POOL,
+  RESULT,
+  rowsLine,
+  spare,
+} from '../../src/stalls/warehouse-floor/logic/index.ts'
+
+describe('the copy', () => {
+  it('never says a miss is wrong, never shouts, and never counts rounds', () => {
+    for (const s of ALL_COPY) {
+      expect(s).not.toMatch(/!|\bwrong\b|incorrect|try again|\bround \d|\blevel\b|\bscore\b/i)
+      expect(s.trim()).toBe(s)
+      expect(s).not.toMatch(/undefined|NaN/)
+    }
+  })
+
+  it('every miss starts with "Not yet." (WF-21)', () => {
+    for (const line of [RESULT.short, RESULT.both, spare(1), spare(20), spare(200)])
+      expect(line).toMatch(/^Not yet\. /)
+  })
+
+  it('counts what is to spare in words up to twenty', () => {
+    expect([1, 2, 11, 12, 20, 21].map(spare)).toEqual([
+      'Not yet. One to spare.',
+      'Not yet. Two to spare.',
+      'Not yet. Eleven to spare.',
+      'Not yet. Twelve to spare.',
+      'Not yet. Twenty to spare.',
+      'Not yet. Lots to spare.',
+    ])
+  })
+
+  it('WF-13: rows are said one way', () => {
+    expect(rowsLine({ x: 0, y: 10, w: 20, h: 4 })).toBe('4 rows of 20')
+    expect(rowsLine({ x: 0, y: 10, w: 20, h: 1 })).toBe('1 row of 20')
+  })
+
+  it('WF-31: four steps, whose sums are true and whose sheets are never a round', () => {
+    expect(LESSON).toHaveLength(4)
+    for (const [, left, right] of LESSON.map((p) => p.text)
+      .join(' ')
+      .matchAll(/([\d +]+) = (\d+)/g))
+      expect(left?.split('+').reduce((sum, n) => sum + Number(n), 0)).toBe(Number(right))
+    const rounds = Object.values(POOL).flat()
+    for (const l of LESSON_BAYS)
+      expect(
+        rounds.some(
+          (b) =>
+            b.across * b.down === l.across * l.down &&
+            (b.across === l.across || b.across === l.down),
+        ),
+      ).toBe(false)
+  })
+})

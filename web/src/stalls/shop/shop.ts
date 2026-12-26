@@ -3,9 +3,9 @@
 // keys and the reactions.
 import { People } from '../../places/hearthbake/people.js'
 import { makeStage, type Edges, type Fit, type Key } from '../../town-games/stage.ts'
-import { localDay } from '../bakery/day.ts'
+import { localDay } from '../shared/day.ts'
 import { plain } from '../bakery/logic/copy.ts'
-import { seededRandom, type RandomSource } from '../bakery/logic/random.ts'
+import { seededRandom, type RandomSource } from '../shared/random.ts'
 import type { Box } from '../bakery/view/layout.js'
 import { LESSON_MS, lessonPage, type LessonButton } from '../bakery/view/lesson.js'
 import { button, INK, widthOf, wrap } from '../bakery/view/writing.js'

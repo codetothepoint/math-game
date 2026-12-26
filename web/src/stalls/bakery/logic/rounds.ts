@@ -2,7 +2,7 @@
 // level's board (BK-20, BK-21, BK-26), the fixed first rounds (BK-25, BK-27) and the draw (BK-23).
 // Egg rounds, level 3, wait for their drawings (BK-28): the levels here run 1, 2, 4, 5.
 import { compare, dividedBy, frac, isWhole, toText, type Fraction } from './fraction.ts'
-import { pick, type RandomSource } from './random.ts'
+import { pick, type RandomSource } from '../../shared/random.ts'
 
 /** A scalar pile, named as its card reads. */
 export type MeasureId = '1/2' | '1/3' | '1/4' | '1/8'

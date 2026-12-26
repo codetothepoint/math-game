@@ -5,7 +5,7 @@
 import { JUG, LEVELS, MEASURES, FIXED, drawRound, scalarPiles } from './rounds.ts'
 import type { Level, MeasureId, Round } from './rounds.ts'
 import { Equation, type Rules, type Written } from './equation.ts'
-import type { RandomSource } from './random.ts'
+import type { RandomSource } from '../../shared/random.ts'
 import { bake, type Band } from './result.ts'
 import { chalk, equality, type SlateLine } from './slate.ts'
 import {
