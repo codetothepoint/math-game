@@ -45,11 +45,14 @@ function plan(at: Layout, round: Shelf) {
   const n = round.things.length
   const tall = shape === 'tall'
   const finger = 49 * view.dp
-  const deep = shape === 'wide' ? 140 : tall ? Math.max(214, finger * 2 + 34) : 158
+  // Two rows of stamps where one would have them smaller than a finger.
+  const across = (shape === 'wide' ? corner.x - 14 : play.x + play.w - 14) - play.x - 14
+  const rows = across / 10 - 4 >= finger ? 1 : 2
+  const deep = rows === 2 ? finger * 2 + 40 : shape === 'wide' ? 140 : 158
   const zone: Rect = {
     x: play.x + 14,
     y: play.y + play.h - deep,
-    w: (shape === 'wide' ? corner.x - 14 : play.x + play.w - 14) - play.x - 14,
+    w: across,
     h: deep,
   }
   const gap = tall ? 14 : 0
@@ -99,16 +102,11 @@ function plan(at: Layout, round: Shelf) {
       slot,
     }
   }
-  const rows = zone.w / 10 - 4 >= finger ? 1 : 2
   const [each, tallest] = [zone.w / (10 / rows), (zone.h - 16) / rows]
   const size = Math.min(each - 4, tallest - 6, 104)
-  const across = Math.min(each, size + 22)
+  const pitch = Math.min(each, size + 22)
   const stamp = (d: number): Rect => ({
-    x:
-      zone.x +
-      (zone.w - across * (10 / rows)) / 2 +
-      (d % (10 / rows)) * across +
-      (across - size) / 2,
+    x: zone.x + (zone.w - pitch * (10 / rows)) / 2 + (d % (10 / rows)) * pitch + (pitch - size) / 2,
     y:
       zone.y +
       (zone.h - rows * (size + 8)) / 2 +
@@ -596,7 +594,7 @@ function make(shop: Shop): ShopGame<Shelf> {
     const now = round
     if (!now || !end) return ''
     const r = p().rail
-    const k = Math.min(1.35, r.h / 140, r.w / 480)
+    const k = Math.min(1.35, r.h / 140, r.w / (now.things.length * 98 + 14))
     const most = now.dollars ? 3 : 1
     const y = r.y + r.h / 2 + 6 * k
     const [x0, x1] = [r.x + 60, r.x + r.w - 60]
