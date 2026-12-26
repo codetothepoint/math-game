@@ -314,6 +314,9 @@ export function makeWarehouse(host, env) {
     if (byKey) focusOn(board.fixed ? 'wheel-0' : 'add-across')
   }
 
+  /** WF-11: one more tap on Submit, just as it turns into something else. */
+  const tooSoon = () => phase === 'show' && clock() - began < SETTLE
+
   /* ───────── the player's moves ───────── */
   /** The round has started: the opening line fades and the small hand goes. */
   function begin() {
@@ -422,8 +425,7 @@ export function makeWarehouse(host, env) {
     if ((D && !resting(D.hit)) || e.button > 0) return
     const p = { x: e.clientX, y: e.clientY }
     D = { id: e.pointerId, start: p, p, hit: target(p), far: false, most: 0, pull: null }
-    // One more tap on Submit, just as it turns into Next floor.
-    if (phase === 'show' && D.hit.press === 'go' && clock() - began < SETTLE) D.hit = {}
+    if (['go', 'again'].includes(D.hit.press) && tooSoon()) D.hit = {}
     page.hold(e)
     if (D.hit.wheel !== undefined) {
       counter.grab(D.hit.wheel)
@@ -602,8 +604,9 @@ export function makeWarehouse(host, env) {
   function keyList(put) {
     put('learn', LABEL.learnHow, M.learn, page.openLesson)
     if (phase === 'show') {
-      put('go', LABEL.next, M.go, () => goOn(false))
-      put('again', LABEL.again, M.again, () => goOn(true))
+      const act = (same) => () => tooSoon() || goOn(same)
+      put('go', LABEL.next, M.go, act(false))
+      put('again', LABEL.again, M.again, act(true))
       return
     }
     if (phase === 'cut') {

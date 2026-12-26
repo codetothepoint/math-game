@@ -100,11 +100,15 @@ export function makePage(host, env, stall) {
       ms = Math.min(50, t - last)
     last = t
     let busy = false
-    if (!lesson) busy = stall.step(ms)
-    else if (t - lesson.t0 < LESSON_MS + 200 && !calm) busy = old.live = true
-    draw()
-    if (busy) requestAnimationFrame(tick)
-    else running = false
+    // Whatever goes wrong in one frame, the next thing that moves still gets its own.
+    try {
+      if (!lesson) busy = stall.step(ms)
+      else if (t - lesson.t0 < LESSON_MS + 200 && !calm) busy = old.live = true
+      draw()
+    } finally {
+      if (busy) requestAnimationFrame(tick)
+      else running = false
+    }
   }
 
   /* ───────── the same moves from a keyboard ───────── */
@@ -137,14 +141,18 @@ export function makePage(host, env, stall) {
     drawKeys()
     again('live')
   }
+  // From the keyboard the focus goes along: to the lesson's next step as it opens, and back to Learn how as it closes.
   function openLesson() {
+    const byKey = focused()
     env.play('lift')
     stall.cancel()
     since = now()
     showPage(0)
     topBar()
+    if (byKey) focusOn('turn')
   }
   function closeLesson() {
+    const byKey = focused()
     env.play('back')
     halted += now() - since
     lesson = null
@@ -152,14 +160,17 @@ export function makePage(host, env, stall) {
     say.textContent = ''
     topBar()
     drawKeys()
+    if (byKey) focusOn('learn')
     again('live')
   }
   function turnPage(d) {
     const page = lesson.page + d
     if (page < 0) return
     if (page >= stall.lesson.pages.length) return closeLesson()
+    const byKey = focused()
     env.play('lift')
     showPage(page)
+    if (byKey && !focused()) focusOn('turn') // the first step has no Back
   }
   const lessonHit = (p) =>
     Object.keys(lesson.buttons).find((k) => lesson.buttons[k] && inside(p, lesson.buttons[k], 4)) ??

@@ -384,6 +384,25 @@ describe('Warehouse Floor, played', () => {
     expect(more.names()).not.toContain('Next floor')
   })
 
+  it('WF-11: held sideways, one more tap on Submit isn’t Lay it again either, nor is a key', () => {
+    Object.assign(size, { W: 915, H: 412 })
+    const s = send('140')
+    const go = s.box('Submit')
+    const left = [go.x + 30, go.y + go.h / 2] as const
+    s.tap(...left)
+    while (!s.names().includes('Next floor')) vi.advanceTimersByTime(16)
+    const again = s.box('Lay it again')
+    expect(left[0]).toBeGreaterThan(again.x)
+    expect(left[0]).toBeLessThan(again.x + again.w)
+    s.tap(...left)
+    s.click('Lay it again')
+    s.click('Next floor')
+    expect(s.names()).toContain('Lay it again')
+    vi.advanceTimersByTime(500)
+    s.tap(...left)
+    expect(s.names()).not.toContain('Lay it again')
+  })
+
   it('WF-43: from the keyboard, the focus goes from Submit to Next floor, and on to the next round', () => {
     const s = send('144')
     s.key('Submit').focus()
