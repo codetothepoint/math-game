@@ -487,6 +487,7 @@ eachFold(
       await roomForAFinger(page, name)
       for (const key of play) await finger(page, key)
       await expect.poll(() => kept(page, id)).toContain(what)
+      await still(page)
       await toTown.tap()
       await expect(toMap).toBeVisible({ timeout: 60_000 })
     }

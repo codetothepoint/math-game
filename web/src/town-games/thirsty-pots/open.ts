@@ -133,10 +133,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   const spray = stage.group()
 
   const tallOf = (cups: number): number => cups * JUG.cup + 22
-  /** The plants that have bloomed, on their shelf. */
-  function stand(but = 0): void {
-    const all = but ? seen.shelf : now.shelf
-    shelf.innerHTML = all
+  /** The plants on their shelf: one that is blooming still isn't there yet. */
+  function stand(): void {
+    shelf.innerHTML = seen.shelf
       .map((kind, i) => {
         const x = set.shelf.x + (i - (SHELF - 1) / 2) * (set.shelf.w / (SHELF + 0.4))
         return `<g transform="translate(${x.toFixed(1)} ${String(set.shelf.y)}) scale(.62)">${plant(kind, 1)}${path('M-38 -34H38L28 0H-28Z', { fill: '#d9825a', w: 7 })}</g>`

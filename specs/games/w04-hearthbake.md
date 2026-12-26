@@ -18,7 +18,7 @@ The games are the owner's: he saw their design on Dec 25 and asked for "all of t
 | 10 | Bottle band | toy | By the Juice Stand | Juice Stand, lightly: partly full jugs |
 | 11 | Pea drop | toy | The farm road | None. It hints at chance |
 | 12 | Cake tower | puzzle | Outside the Bakery | The Bakery in looks only. The hidden idea is doubling |
-| 13 | Quilt animals | puzzle | The Fabric Shop's washing line | Fabric Shop, strongly: parts that add up to one whole |
+| 13 | Quilt animals | puzzle | On the grass between the square and the Rise | Fabric Shop, strongly: parts that add up to one whole |
 | 14 | Thirsty pots | puzzle | By the Juice Stand | Juice Stand, fairly: pouring to hit an exact amount, in whole cups |
 | 15 | Silly seesaw | puzzle | On the grass between the Produce Scale and the Juice Stand | Produce Scale, lightly: comparing weights, with no decimals |
 | 16 | Sliding picture | puzzle | The square's west side | None |
@@ -126,9 +126,9 @@ Move the cake to another stand, one layer at a time, never a big layer on a smal
 Seven scraps from one quilt square make a cat, a duck or a boat. Make up your own, sew on two button eyes, and it's an animal too.
 - HG-1301: The scraps are the seven tangram pieces: two that are each a quarter of the square, three an eighth, two a sixteenth.
 - HG-1302: A drag moves a scrap. A tap picks one: it rises a little and stays picked until another is, and two buttons show at the edge of the cloth, **Turn** (an eighth of a turn) and, for the slanted one (the parallelogram), **Flip**. A tap on the picked scrap turns it too, and a tap on the cloth moves it there. Let go or put down with a corner near a corner of another scrap or of the outline (closer than half the shortest side of the smallest scrap), it moves so that the two meet exactly. With a keyboard: pick, move, turn and flip.
-- HG-1303: A pattern is an outline in chalk on the cloth, as big as the scraps make it. A small card pinned in the corner shows which one it is, and tapping it brings the next: the square, a cat, a duck, a boat, a house, a fish, and none at all. The scraps stay where they are when it changes. Every pattern is made of exactly these seven scraps, which a test proves by laying them out.
+- HG-1303: A pattern is an outline in chalk on the cloth, as big as the scraps make it. A small card pinned beside the cloth shows which one it is, and tapping it brings the next: the square, a cat, a duck, a boat, a house, a fish, and none at all. The scraps stay where they are when it changes. Every pattern is made of exactly these seven scraps, which a test proves by laying them out.
 - HG-1304: A pattern is finished when every scrap lies inside its outline and none lies over another. Any way of doing that counts, not only the one it was designed with. Stitches run around the edge, two button eyes drop on, and it moves as its animal would.
-- HG-1305: Two buttons lie by the cloth. Dragged, or tapped and then put down with a tap, on any scraps at any time, they are eyes: they wobble, and whatever has been made sways and looks at the player.
+- HG-1305: Two buttons lie by the cloth. Dragged, or tapped and then put down with a tap, on any scraps at any time, they are eyes, and go where their scrap goes: they wobble, and whatever has been made sways and looks at the player.
 - HG-1306: Kept: where every scrap and button is, and the pattern.
 
 ### 14. Thirsty pots

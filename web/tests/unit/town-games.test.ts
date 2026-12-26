@@ -650,6 +650,60 @@ describe('proof 13: the quilt', () => {
       expect(finished(q), p.id).toBe(true)
     })
   })
+  it('HG-1304: one that covers another doesn’t count, however little of the outline is bare', () => {
+    // both big triangles in one place, and the smaller ones over the rest: all inside, one over another
+    const { lies } = PATTERNS[0]!
+    expect(
+      finished(
+        laid(
+          0,
+          lies.map((l, i) => (i === 1 ? lies[0]! : l)),
+        ),
+      ),
+    ).toBe(false)
+    expect(
+      finished(
+        laid(
+          0,
+          lies.map((l, i) => (i === 6 ? { ...l, x: l.x - 1 } : l)),
+        ),
+      ),
+    ).toBe(false)
+  })
+  it('HG-1306: whatever is done to it, what is kept can be read again', () => {
+    const random = dice(13)
+    for (let run = 0; run < 400; run++) {
+      let q: quilt.Quilt = { ...NEW, pattern: run % 7 }
+      for (let k = 0; k < 10; k++) {
+        const i = Math.floor(random() * 7)
+        const from = q.lies[i]!
+        const next = put(q, i, {
+          x: random() * 18 - 2,
+          y: random() * 18 - 2,
+          turn: Math.floor(random() * 8),
+          flip: random() < 0.5,
+        })
+        const [a, b] = next.buttons
+        q = { ...next, buttons: [quilt.ride(a, from, next.lies[i]!), b] }
+        expect(quilt.read(quilt.write(q)), quilt.write(q)).not.toBeNull()
+      }
+    }
+  })
+  it('HG-1305: a button goes where its scrap goes, turned and flipped with it', () => {
+    const from = { x: 5, y: 5, turn: 1, flip: false }
+    const on = shapeOf('slanted', from)
+    const button: quilt.Dot = [from.x * 0.6 + on[0]![0] * 0.4, from.y * 0.6 + on[0]![1] * 0.4]
+    for (const flip of [false, true])
+      for (let turn = 0; turn < 8; turn++) {
+        const to = { x: 7, y: 6, turn, flip }
+        const [x, y] = quilt.ride(button, from, to)
+        expect(quilt.holds(shapeOf('slanted', to), [x, y])).toBe(true)
+        // as far from the middle as it was, towards the same corner
+        expect(Math.hypot(x - 7, y - 6)).toBeCloseTo(Math.hypot(button[0] - 5, button[1] - 5), 6)
+        const back = quilt.ride([x, y], to, from)
+        expect(Math.hypot(back[0] - button[0], back[1] - button[1])).toBeLessThan(1e-9)
+      }
+  })
   it('stays on the cloth, and keeps its scraps and buttons', () => {
     for (const [x, y] of [
       [-9, -9],
@@ -658,7 +712,7 @@ describe('proof 13: the quilt', () => {
     ] as const) {
       const q = put(NEW, 0, { x, y, turn: 3, flip: false })
       for (const [u, v] of shapesOf(q.lies)[0]!)
-        expect(Math.min(u, v, 14 - u, 14 - v)).toBeGreaterThan(-0.8)
+        expect(Math.min(u, v, 14 - u, 14 - v)).toBeGreaterThan(-1e-5)
       expect(quilt.read(quilt.write(q))).not.toBeNull()
     }
     const mine = laid(5)
@@ -830,6 +884,19 @@ describe('proof 16: the sliding picture', () => {
         expect(slide.canBeMended(s.tiles)).toBe(true)
         expect(slide.read(slide.write(s))).toEqual(s)
       }
+    // with no slide taken straight back, it takes all six to put the first one right
+    let now: (readonly number[])[] = [[0, 1, 2, 3, 4, 5, 6, 7, 8]]
+    const soon = new Set(now.map(String))
+    for (let slides = 1; slides < 6; slides++) {
+      now = now.flatMap((t) =>
+        [1, -1, 3, -3].flatMap((by) => {
+          const to = slide.push(t, slide.gapOf(t) + by)
+          return to ? [to] : []
+        }),
+      )
+      for (const t of now) soon.add(String(t))
+    }
+    for (let k = 0; k < 300; k++) expect(soon.has(String(slide.mix(0, random).tiles))).toBe(false)
   })
   it('half of all ways to lay the tiles can never be put right, and those are not read', () => {
     // all the ways that sliding reaches, for the eight tiles

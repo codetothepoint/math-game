@@ -4,18 +4,23 @@ import { box as rect, line, oval, path } from '../draw.ts'
 import { ease, lerp, makeStage, near, type Point } from '../stage.ts'
 import type { GameHost } from '../types.ts'
 import {
+  buttonAt,
   CLOTH,
   type Dot,
   finished,
   gapTo,
   hasEyes,
+  type Kind,
   type Lie,
+  loops,
   NEW,
+  onCloth,
   outline,
   PATTERNS,
   put,
   type Quilt,
   read,
+  ride,
   scrapAt,
   SCRAPS,
   shapeOf,
@@ -97,7 +102,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
             w: 5,
           }),
         ).join('')
-      for (const g of [cloth, chalk, body, over])
+      for (const g of [cloth, chalk, body])
         g.setAttribute('transform', `translate(${String(off.x)} ${String(off.y)})`)
       const [a, b] = v.tall
         ? [
@@ -109,9 +114,12 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
             { x: off.x + ALL + 66, y: off.y + ALL / 2 + 84 },
           ]
       spots = { turn: a, flip: b }
+      // beside the cloth, so that nothing is ever under it
+      pin = v.tall ? { x: off.x + 60, y: off.y + ALL + 68 } : { x: off.x - 64, y: off.y + 62 }
       turnKey.at(a.x - 52, a.y - 52, 104, 104)
       flipKey.at(b.x - 52, b.y - 52, 104, 104)
-      cardKey.at(off.x + CARD.x - 50, off.y + CARD.y - 50, 100, 100)
+      card.setAttribute('transform', `translate(${String(pin.x)} ${String(pin.y)}) rotate(-4)`)
+      cardKey.at(pin.x - 50, pin.y - 50, 100, 100)
       ways.forEach((k, i) => {
         const high = Math.max(60, 48 * v.dp)
         k.at(off.x + ALL / 2 - 205 + i * 82, off.y + ALL - high, 80, high)
@@ -119,7 +127,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       stage.wake()
     },
   })
-  const CARD = { x: 58, y: 58 }
+  let pin: Point = { x: 0, y: 0 }
   let off: Point = { x: 0, y: 0 }
   let spots = { turn: off, flip: off }
   const table = stage.group()
@@ -138,7 +146,6 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   )
   const chalk = stage.group()
   const body = stage.group()
-  const over = stage.group()
   const scraps = SCRAPS.map((kind, i) => {
     const shape = shapeOf(kind, { x: 0, y: 0, turn: 0, flip: false })
     const at = (k: number): string => line(shape.map(([x, y]) => [x * U * k, y * U * k]))
@@ -157,7 +164,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     up: 0,
   }))
   const stitches = stage.group(body)
-  const card = stage.group(over)
+  const card = stage.group()
   const tools = stage.group()
 
   function drawChalk(): void {
@@ -175,7 +182,6 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       : ''
     const k = 9.4
     card.innerHTML =
-      `<g transform="translate(${String(CARD.x)} ${String(CARD.y)}) rotate(-4)">` +
       rect(-48, -44, 96, 92, 7, { fill: '#fff6dd', w: 5 }) +
       (p
         ? shapesOf(p.lies)
@@ -191,8 +197,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
             ink: '#5577a8',
             w: 5,
           })) +
-      oval(0, -40, 8, 8, { fill: '#e4574c', w: 4 }) +
-      '</g>'
+      oval(0, -40, 8, 8, { fill: '#e4574c', w: 4 })
   }
 
   // ── what has been made ──
@@ -258,6 +263,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     } else stage.say(where(what, met))
     label()
   }
+  /** Corners, each as so far across and so far down the cloth, to the nearest half: a scrap put down that near meets them. */
+  const listed = (all: readonly Dot[]): string =>
+    all.map((d) => d.map((v) => String(Math.round(v * 2) / 2)).join(' ')).join(', ')
   function where(i: Thing, met = false): string {
     const p = PATTERNS[now.pattern]
     if (isButton(i)) {
@@ -267,13 +275,10 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         ? 'The button lies on the cloth.'
         : `The button is on the ${LOOKS[on]?.name ?? ''}.`
     }
-    const l = now.lies[i] as Lie
-    const all = shapesOf(now.lies)
-    const mine = all[i] as readonly Dot[]
-    const spot = `${String(Math.round(l.x))} across, ${String(Math.round(l.y))} down`
+    const mine = shapesOf(now.lies)[i] as readonly Dot[]
     const its = p ? shapesOf(p.lies) : []
     const fits = p && mine.every((c) => its.some((s) => gapTo(s, c) < 1e-3))
-    return `The ${LOOKS[i]?.name ?? ''}: ${spot}.${met ? ' Its corner meets another.' : ''}${fits ? ' It is inside the chalk.' : ''}`
+    return `The ${LOOKS[i]?.name ?? ''}: corners at ${listed(mine)}.${met ? ' Its corner meets another.' : ''}${fits ? ' It is inside the chalk.' : ''}`
   }
 
   // ── moves ──
@@ -302,10 +307,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   function lay(i: Thing, x: number, y: number): void {
     const before = now
     if (isButton(i)) {
-      const at: Dot = [
-        Math.max(0.4, Math.min(CLOTH - 0.4, x)),
-        Math.max(0.4, Math.min(CLOTH - 0.4, y)),
-      ]
+      const at = buttonAt([x, y])
       now = { ...now, buttons: i === SCRAPS.length ? [at, now.buttons[1]] : [now.buttons[0], at] }
       host.play('button')
       settle(before, i)
@@ -330,13 +332,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   /** A button on a scrap goes where the scrap goes. */
   function carry(before: Quilt, after: Quilt, i: number): Quilt {
     const [a, b] = [before.lies[i] as Lie, after.lies[i] as Lie]
-    const on = (d: Dot): Dot => {
-      if (scrapAt(before, order, d) !== i) return d
-      const turn = ((b.turn - a.turn) * Math.PI) / 4
-      const [x, y] = [d[0] - a.x, d[1] - a.y]
-      const [c, s] = [Math.cos(turn), Math.sin(turn)]
-      return [b.x + x * c - y * s, b.y + x * s + y * c]
-    }
+    const on = (d: Dot): Dot => (scrapAt(before, order, d) === i ? ride(d, a, b) : d)
     return { ...after, buttons: [on(after.buttons[0]), on(after.buttons[1])] }
   }
   function turn(): void {
@@ -348,6 +344,10 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     if (picked === null || SCRAPS[picked] !== 'slanted') return void host.play('tick')
     const l = free[picked] as Lie
     set(picked, { ...l, flip: !l.flip, turn: (8 - l.turn) % 8 })
+  }
+  const chalked = (): string => {
+    const p = PATTERNS[now.pattern]
+    return p ? `In chalk: ${p.name}. Its corners: ${loops(p).map(listed).join('; ')}.` : ''
   }
   function next(): void {
     now = { ...now, pattern: (now.pattern + 1) % (PATTERNS.length + 1) }
@@ -361,7 +361,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     label()
     stage.say(
       now.pattern < PATTERNS.length
-        ? `In chalk: ${PATTERNS[now.pattern]?.name ?? ''}.`
+        ? `${chalked()} The numbers are across and down the cloth, which is ${String(CLOTH)} each way.`
         : 'An empty cloth: make up your own.',
     )
     stage.wake()
@@ -369,19 +369,19 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   /** A step with the arrow keys, which meets nothing until it is put down. */
   function nudge(dx: number, dy: number): void {
     if (picked === null) return void host.play('tick')
-    const go = (v: number, d: number): number => Math.max(0.5, Math.min(CLOTH - 0.5, v + d))
     const i = picked
     if (isButton(i)) {
       const [x, y] = now.buttons[i - SCRAPS.length] as Dot
-      const at: Dot = [go(x, dx), go(y, dy)]
+      const at = buttonAt([x + dx, y + dy])
       now = { ...now, buttons: i === SCRAPS.length ? [at, now.buttons[1]] : [now.buttons[0], at] }
     } else {
       const l = now.lies[i] as Lie
-      const to = { ...l, x: go(l.x, dx), y: go(l.y, dy) }
+      const to = onCloth(SCRAPS[i] as Kind, { ...l, x: l.x + dx, y: l.y + dy })
       now = carry(now, { ...now, lies: now.lies.map((one, k) => (k === i ? to : one)) }, i)
       free[i] = to
-      done = finished(now)
-      sewn = 0
+      // it is finished only when it is put down
+      done = done && finished(now)
+      if (!done) sewn = 0
     }
     played = true
     host.write(write(now))
@@ -458,26 +458,30 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
 
   // ── by hand ──
   let hand: { i: Thing; dx: number; dy: number; at: Dot | null } | null = null
-  const onCloth = (p: Point): Dot => [(p.x - off.x) / U, (p.y - off.y) / U]
+  const onIt = (p: Point): Dot => [(p.x - off.x) / U, (p.y - off.y) / U]
   const near2 = (p: Point, q: Point, r: number): boolean => Math.hypot(p.x - q.x, p.y - q.y) < r
-  const onCard = (p: Point): boolean => near2(p, { x: off.x + CARD.x, y: off.y + CARD.y }, 60)
+  const onCard = (p: Point): boolean => near2(p, pin, 60)
   const middleOf = (i: Thing): Dot => {
     if (isButton(i)) return now.buttons[i - SCRAPS.length] as Dot
     const l = now.lies[i] as Lie
     return [l.x, l.y]
   }
+  /** What is under a finger: what it is straight on, or, while nothing is picked, what is within 24 dp of it (TG-24). */
   function thingAt(p: Point): Thing | null {
-    const d = onCloth(p)
-    const reach = (24 * stage.view().dp) / U // 24 dp, as a finger is wide
-    const button = [0, 1]
-      .map((k) => ({
-        k,
-        far: Math.hypot(d[0] - (now.buttons[k]?.[0] ?? 0), d[1] - (now.buttons[k]?.[1] ?? 0)),
-      }))
-      .filter((b) => b.far < Math.max(0.45, reach * 0.8))
+    const d = onIt(p)
+    const reach = picked === null ? (24 * stage.view().dp) / U : 0
+    const straight = scrapAt(now, order, d)
+    const far = (q: Dot): number => Math.hypot(d[0] - q[0], d[1] - q[1])
+    const button = now.buttons
+      .map((b, k) => ({ k, far: far(b) }))
+      // a scrap whose middle is nearer than the button on it is what was meant
+      .filter(
+        (b) =>
+          b.far < 0.45 || (b.far < reach && (straight === null || b.far < far(middleOf(straight)))),
+      )
       .sort((a, b) => a.far - b.far)[0]
     if (button) return SCRAPS.length + button.k
-    return scrapAt(now, order, d, reach * 0.6)
+    return straight ?? scrapAt(now, order, d, reach)
   }
   stage.finger({
     down(p) {
@@ -486,13 +490,13 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       const i = thingAt(p)
       if (i === null) return
       const [x, y] = middleOf(i)
-      const d = onCloth(p)
+      const d = onIt(p)
       hand = { i, dx: x - d[0], dy: y - d[1], at: null }
     },
     move(p) {
       if (!hand) return
       if (!hand.at) pick(hand.i)
-      const d = onCloth(p)
+      const d = onIt(p)
       // it rides a little over the finger, to be seen
       hand.at = [d[0] + hand.dx, d[1] + hand.dy - (isButton(hand.i) ? 0.5 : 0.25)]
     },
@@ -504,7 +508,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       if (onCard(p)) return void next()
       const t = tool(p)
       if (t) return void (t === 'turn' ? turn() : flip())
-      const [x, y] = onCloth(p)
+      const [x, y] = onIt(p)
       const inside = x > 0 && y > 0 && x < CLOTH && y < CLOTH
       if (picked !== null && isButton(picked) && inside) {
         const i = picked

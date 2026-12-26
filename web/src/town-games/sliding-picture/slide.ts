@@ -5,6 +5,8 @@ export interface Slide {
   /** Which tile lies at each place, row by row, counted from 0; the last is the one that is out. */
   readonly tiles: readonly number[]
   readonly mended: number
+  /** The first mix, and not a tile of it has been slid yet. */
+  readonly still?: true
 }
 
 /** Tiles along a side of the picture that comes after so many mended (HG-1603), and how many slides mix it. */
@@ -74,7 +76,9 @@ export function read(text: string): Slide | null {
     const n = sideOf(done ? mended - 1 : mended) ** 2
     if (tiles.length !== n || new Set(tiles).size !== n) return null
     if (!tiles.every((t) => Number.isInteger(t) && t >= 0 && t < n)) return null
-    return canBeMended(tiles as number[]) ? { tiles: tiles as number[], mended } : null
+    if (!canBeMended(tiles as number[])) return null
+    const still = (o as { still?: unknown }).still === true
+    return { tiles: tiles as number[], mended, ...(still && { still }) }
   } catch {
     return null
   }

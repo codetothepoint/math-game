@@ -25,17 +25,18 @@ const count = (root) => {
   return { triangles, calls }
 }
 
+// the lettering is painted on canvases, which this browser stand-in doesn't have
+const noPen = new Proxy(
+  {},
+  {
+    get: (_, key) => (key === 'measureText' ? () => ({ width: 1 }) : () => undefined),
+    set: () => true,
+  },
+)
+
 let town, scene, alone, before, games, open
 beforeAll(() => {
-  // the lettering is painted on canvases, which this browser stand-in doesn't have
-  const pen = new Proxy(
-    {},
-    {
-      get: (_, key) => (key === 'measureText' ? () => ({ width: 1 }) : () => undefined),
-      set: () => true,
-    },
-  )
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(pen)
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(noPen)
   vi.stubGlobal('Path2D', vi.fn())
   const render = makeRender()
   town = buildTown(render)
@@ -207,6 +208,7 @@ describe('the games in the town', () => {
   it('TG-16: adds at most a tenth more triangles and a sixth more draw calls, with every game at its fullest', () => {
     // where a game has things that take turns, like the seesaw's loads, only the one in town is drawn
     const full = {
+      'cake-tower': '{"v":1,"on":[0,0,0,0,0],"from":0}',
       'counting-flowers': '4',
       'cart-1729': '1',
       'one-sided-belt': '1',
@@ -355,7 +357,8 @@ describe('the tiny touches', () => {
   it('TG-23: the quilt, the pots and the seesaw stand as they were left', () => {
     const shown = (nodes) => nodes.filter((n) => n.visible).length
     // the slanted scrap has two faces, one at a time
-    expect(partsOf('quilt-animals', null).filter((n) => !n.visible)).toHaveLength(1)
+    // and one pattern of the six is in chalk
+    expect(partsOf('quilt-animals', null).filter((n) => !n.visible)).toHaveLength(1 + 5)
     const [flat, over] = ['0', '1'].map((flip) =>
       partsOf(
         'quilt-animals',
@@ -374,6 +377,31 @@ describe('the tiny touches', () => {
     expect(tip(null)).toBeGreaterThan(0) // the load's end is down
     expect(tip(on(false))).toBeGreaterThan(tip(null)) // further, for a heavier one
     expect(tip(on(true))).toBeLessThan(0)
+  })
+
+  it('TG-23, HG-1605: the picture in the paving is painted from the tiles as they were left', () => {
+    const painted = (text) => {
+      const at = []
+      const pen = new Proxy(
+        {},
+        {
+          get: (_, key) => (key === 'rect' ? (x, y) => at.push([x, y]) : noPen[key]),
+          set: () => true,
+        },
+      )
+      const spy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
+      spy.mockReturnValue(pen)
+      partsOf('sliding-picture', text)
+      spy.mockReturnValue(noPen)
+      return at.map(([x, y]) => `${Math.round(x)} ${Math.round(y)}`)
+    }
+    const tiles = (all, mended) => JSON.stringify({ v: 1, tiles: all, mended })
+    const middle = painted(tiles([0, 1, 2, 3, 8, 5, 6, 4, 7], 1))
+    expect(middle).toHaveLength(8) // no tile in the gap, which is in the middle
+    expect(middle).not.toContain('136 136')
+    const whole = painted(tiles([0, 1, 2, 3, 4, 5, 6, 7, 8], 1))
+    expect(whole).toHaveLength(9)
+    expect(whole).toContain('136 136')
   })
 
   it('HG-202, HG-203: ducks under water only blow bubbles, and the hat comes with the sixth order', () => {

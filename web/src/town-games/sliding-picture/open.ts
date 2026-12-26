@@ -23,9 +23,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   const kept = host.read()
   const was = kept === null ? null : read(kept)
   if (kept !== null && !was) host.setAside(kept)
-  let now: Slide = was ?? mix(0)
+  let now: Slide = was ?? { ...mix(0), still: true }
   if (!was) host.write(write(now)) // the same mix is there the next time
-  let played = was !== null
+  let played = was !== null && !was.still
   /** Seconds since the picture came alive; past the end, it rests. */
   let lively = LIVELY
 
@@ -125,6 +125,11 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     `${ROWS[n as 3 | 4][Math.floor(place / n)] ?? ''} row, ${COLUMNS[n as 3 | 4][place % n] ?? ''}`
   function label(): void {
     const done = isWhole(now.tiles)
+    // Mended, one key is enough: the one a keyboard is on, or it would be left on a dead one.
+    const on = Math.max(
+      0,
+      keys.findIndex((k) => k.node === stage.scope.root.activeElement),
+    )
     now.tiles.forEach((tile, place) => {
       const gap = tile === n * n - 1
       keys[place]?.name(
@@ -132,7 +137,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
           ? `The picture is mended: ${NAMES[pictureOf(now)] ?? ''}. Mix the next one`
           : `${where(place)}: ${gap ? 'the gap' : `tile ${String(tile + 1)}`}`,
       )
-      keys[place]?.on(done ? place === 0 : true)
+      keys[place]?.on(done ? place === on : true)
     })
   }
 
@@ -184,6 +189,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         at: 0.75,
         show() {
           lively = 0
+          come = true
         },
         sound: () => {
           host.play('star')
@@ -197,6 +203,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     host.write(write(now))
     lively = LIVELY
     dropped = 0
+    come = false
     // The tiles start where they were, whole, and slide to where they were mixed to.
     cut()
     tiles.forEach((t, tile) => Object.assign(t, spot(tile)))
@@ -205,6 +212,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     stage.wake()
   }
   let dropped = isWhole(now.tiles) ? 1 : 0
+  let come = isWhole(now.tiles) // the whole picture shows, in place of its tiles
   let shaken = { tile: 0, by: 0 }
   function put(t: Tile, scale = 1): void {
     const half = long() / 2
@@ -298,7 +306,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     })
     shaken.by = Math.max(0, shaken.by - dt * 3)
     // mended, it is one picture, and for a moment it moves
-    const show = done && (lively < LIVELY || !stage.reacting())
+    const show = done && come
     whole.setAttribute('visibility', show ? 'visible' : 'hidden')
     bed.setAttribute('opacity', show ? '0' : '1')
     if (show) {
@@ -315,6 +323,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     rest() {
       stage.hurry()
       lively = LIVELY
+      come = isWhole(now.tiles)
       stage.wake()
     },
   })

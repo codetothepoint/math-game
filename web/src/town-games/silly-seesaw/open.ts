@@ -49,7 +49,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   if (!was) host.write(write(now)) // the same load is there the next time
   /** What shows: a load that has been balanced stays until everyone has bounced. */
   let seen: Seesaw = now
-  let played = was !== null
+  let played = was !== null && (was.first > 0 || was.on.includes(true))
   let set = WIDE
 
   const stage = makeStage(box, host, {

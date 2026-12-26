@@ -66,8 +66,8 @@ The games are `specs/games/w04-hearthbake.md`. A toy or a puzzle also has the sp
 | 10 | Bottle band | (11.3, 8.6) | On a bench beside the riverside lane, just up from the Juice Stand |
 | 11 | Pea drop | (-7.6, 22.7) | At the end of the farm road, facing it |
 | 12 | Cake tower | (8.2, -6) | On the Rise, a table in front of the Bakery |
-| 13 | Quilt animals | (-6.5, -2.5) | On the grass between the square and the Rise, a table with the cloth over it |
-| 14 | Thirsty pots | (0.5, 7) | On the green south of the square, behind the counting flowers: the barrel, a bench and a shelf |
+| 13 | Quilt animals | (-6.5, -2.5) | On the grass between the square and the Rise, a table with the cloth over it. By the Fabric Shop something hides every spot that is big enough from some side of town |
+| 14 | Thirsty pots | (9.2, 17.2) | On the grass just below the Juice Stand: the barrel, a bench and a shelf |
 | 15 | Silly seesaw | (3.5, 15) | On the grass between the Produce Scale and the Juice Stand, clear of where the oranges roll |
 | 16 | Sliding picture | (-5, 0.25) | Flat in the square's paving, on its west side: rolled over like the rest of the floor |
 

@@ -1,4 +1,12 @@
-import { CLOTH, NEW, read, SCRAPS, shapeOf } from '../../../town-games/quilt-animals/quilt.ts'
+import {
+  CLOTH,
+  loops,
+  NEW,
+  PATTERNS,
+  read,
+  SCRAPS,
+  shapeOf,
+} from '../../../town-games/quilt-animals/quilt.ts'
 // The quilt on its table, with the scraps where the player left them (specs/games/w04-hearthbake.md HG-1306).
 export const at = { x: -6.5, z: -2.5 },
   stand = [-5.55, -1.55]
@@ -56,6 +64,18 @@ export function make({ add, calm }) {
         }),
       ),
     ),
+    // the pattern in chalk, which is also where the stitches run round a finished one
+    chalk = PATTERNS.map((p) =>
+      add((k) => {
+        for (const loop of loops(p))
+          k.path(
+            loop.map(([x, y]) => [(x - CLOTH / 2) * U, 0.022, (y - CLOTH / 2) * U]),
+            '#fff6dd',
+            0.4,
+            true,
+          )
+      }),
+    ),
     buttons = ['#2f6f96', '#e4574c'].map((c) =>
       add((k) => {
         k.cyl(0, 0, 0, 0.032, 0.032, 0.014, 12, { c: '#ffffff', flat: 1 })
@@ -64,7 +84,7 @@ export function make({ add, calm }) {
     )
   top.position.set(at.x, at.y + HIGH + 0.012, at.z)
   top.rotation.y = TURN
-  for (const g of [...scraps.flat(), ...buttons]) top.add(g)
+  for (const g of [...scraps.flat(), ...chalk, ...buttons]) top.add(g)
   const X = (v) => (v - CLOTH / 2) * U
   let t = 9
   return {
@@ -77,6 +97,9 @@ export function make({ add, calm }) {
           g.position.set(X(l.x), i * 0.001, X(l.y))
           g.rotation.y = (-l.turn * Math.PI) / 4
         })
+      })
+      chalk.forEach((g, i) => {
+        g.visible = i === q.pattern
       })
       buttons.forEach((g, i) => g.position.set(X(q.buttons[i][0]), 0.026, X(q.buttons[i][1])))
     },

@@ -680,6 +680,85 @@ describe('the quilt, up close', () => {
     expect(cloth.read(g.wrote.at(-1)!)!.lies).toEqual(q.lies) // the scraps stay as they lie
   })
 
+  it('HG-1302: a tap on the picked scrap turns it, and a tap on bare cloth moves it there, even beside another', () => {
+    const g = open(quilt, { kept: almost })
+    const lie = (i: number) => cloth.read(g.wrote.at(-1) ?? almost)!.lies[i]!
+    const tail = g.key('Slanted piece')
+    g.tap(tail.x, tail.y)
+    expect(g.wrote).toEqual([]) // it is only picked
+    const was = lie(6).turn
+    run(0.5)
+    g.tap(tail.x, tail.y)
+    expect(lie(6).turn).toBe((was + 1) % 8)
+    g.tap(...spot(g, 3, 9))
+    expect(Math.hypot(lie(6).x - 3, lie(6).y - 9)).toBeLessThan(cloth.NEAR + 1e-3)
+    // right beside the red triangle, but not on it: still the picked one that moves
+    const red = cloth.shapesOf(cloth.read(almost)!.lies)[0]!
+    const left = Math.min(...red.map(([x]) => x))
+    const high = Math.min(...red.map(([, y]) => y)) + 0.8
+    g.tap(...spot(g, left - 0.25, high))
+    expect(Math.hypot(lie(6).x - left, lie(6).y - high)).toBeLessThan(1)
+    expect(g.key('Slanted piece').node.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('HG-1304, TG-24: arrow keys move it, and it is finished when it is put down, not before', () => {
+    const g = open(quilt, {
+      kept: cloth.write({ ...cloth.NEW, pattern: 1, lies: cloth.PATTERNS[1]!.lies }),
+    })
+    g.key('Slanted piece').node.click()
+    const x = () => cloth.read(g.wrote.at(-1)!)!.lies[6]!.x
+    const press = (key: string) =>
+      g.art.ownerDocument.defaultView!.dispatchEvent(new KeyboardEvent('keydown', { key }))
+    press('ArrowLeft')
+    const one = x()
+    press('ArrowLeft')
+    expect(x()).toBeCloseTo(one - 0.5)
+    press('ArrowRight')
+    press('ArrowRight')
+    expect(cloth.finished(cloth.read(g.wrote.at(-1)!)!)).toBe(true)
+    expect(g.said()).not.toContain('Finished')
+    g.key('Put it down').node.click()
+    expect(g.said()).toBe('Finished: a cat, with two button eyes.')
+  })
+
+  it('TG-24: what is said is enough to play: where the corners are, of the chalk and of what is held', () => {
+    const g = open(quilt, { kept: almost })
+    for (let k = 0; k < 7; k++) g.key(/^The pattern/).node.click()
+    expect(g.said()).toMatch(
+      /^In chalk: a cat\. Its corners: [\d., ;]+ The numbers are across and down/,
+    )
+    g.key('Slanted piece').node.click()
+    g.key('Turn it').node.click()
+    const turned = g.said()
+    expect(turned).toMatch(/^The slanted piece: corners at [\d.]+ [\d.]+, /)
+    g.key('Flip it over').node.click()
+    expect(g.said()).not.toBe(turned)
+  })
+
+  it('HG-1305: a button moves with its scrap, however far it is pushed, and can be picked up again', () => {
+    const g = open(quilt, {
+      kept: cloth.write({
+        ...cloth.NEW,
+        buttons: [
+          [2.4, 12.5],
+          [12, 5],
+        ],
+      }),
+    })
+    g.key('Big red triangle').node.click()
+    for (let k = 0; k < 12; k++) g.key('Move it up').node.click()
+    for (let k = 0; k < 30; k++) g.key('Move it left').node.click()
+    const q = cloth.read(g.wrote.at(-1)!)!
+    expect(q.buttons[0][1]).toBeCloseTo(12.5 - 6)
+    expect(cloth.holds(cloth.shapesOf(q.lies)[0]!, q.buttons[0])).toBe(true)
+    // everything lies on the cloth, and the card beside it
+    const card = g.key(/^The pattern/)
+    for (const name of ['Button 1', 'Button 2']) {
+      const b = g.key(name)
+      expect(Math.hypot(b.x - card.x, b.y - card.y)).toBeGreaterThan(48)
+    }
+  })
+
   it('HG-1305: two buttons on scraps are eyes, on whatever has been made', () => {
     const g = open(quilt)
     g.key('Button 1').node.click()
@@ -753,6 +832,22 @@ describe('the thirsty pots, up close', () => {
     expect(g.last()).toMatchObject({ water: [0, 0], pot: 0 })
   })
 
+  it('TG-26: turning the phone while it blooms leaves the plant in its pot until it goes to the shelf', () => {
+    const g = open(pots, {
+      kept: '{"v":1,"jugs":[3,5],"line":3,"water":[3,0],"pot":0,"plant":0,"shelf":[],"first":0}',
+    })
+    const shelved = () => g.art.innerHTML.split('scale(.62)').length - 1
+    g.key(/^Jug of 3/).node.click()
+    g.key(/^Pot/).node.click()
+    run(1.2)
+    size = [850, 400]
+    dispatchEvent(new Event('resize'))
+    run(0.2)
+    expect(shelved()).toBe(0)
+    run(4)
+    expect(shelved()).toBe(1)
+  })
+
   it('TG-26: leaving in the middle of a bloom loses nothing, and the next pot is there', () => {
     const g = open(pots, {
       kept: '{"v":1,"jugs":[3,5],"line":3,"water":[3,0],"pot":0,"plant":0,"shelf":[],"first":0}',
@@ -802,6 +897,19 @@ describe('the silly seesaw, up close', () => {
     expect(g.key('Hen, waiting')).toBeTruthy()
   })
 
+  it('HG-1502: the beam tilts further the bigger the difference', () => {
+    const beam = (load: number) => {
+      const g = open(seesaw, { calm: true, kept: at(load) })
+      const turned = [...g.art.querySelectorAll('g')].map((n) =>
+        /rotate\((-?[\d.]+)\)$/.exec(n.getAttribute('transform') ?? ''),
+      )
+      return Math.max(...turned.map((m) => Math.abs(Number(m?.[1] ?? 0))))
+    }
+    const all = [1, 2, 4, 8, 15].map(beam)
+    expect(all).toEqual([...all].sort((a, b) => a - b))
+    expect(new Set(all).size).toBe(5)
+  })
+
   it('HG-1506: the first load is written down when it comes, so it is there the next time', () => {
     const g = open(seesaw)
     expect(g.wrote).toHaveLength(1)
@@ -834,6 +942,45 @@ describe('the sliding picture, up close', () => {
     g.key(/^The picture is mended: AST-3R/).node.click()
     expect(g.last()).toMatchObject({ mended: 1 })
     expect(g.last()?.['tiles']).not.toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8])
+  })
+
+  it('HG-1604: mended, the picture stays whole, with no blink, and a keyboard stays where it is', () => {
+    const g = open(picture, { kept: near })
+    const whole = () => g.art.querySelector('[clip-path="url(#all)"]')!.getAttribute('visibility')
+    const last = g.key('bottom row, right: tile 8').node
+    last.focus()
+    last.click()
+    const seen: (string | null)[] = []
+    for (let k = 0; k < 60; k++) {
+      run(0.1)
+      if (seen.at(-1) !== whole()) seen.push(whole())
+    }
+    expect(seen).toEqual(['hidden', 'visible'])
+    expect(last.disabled).toBe(false)
+    last.click()
+    expect(g.said()).toContain('The next picture')
+  })
+
+  it('TG-25: the first tile leans until one has been slid, on every visit', () => {
+    const first = open(picture)
+    const again = (kept: string) => {
+      const g = open(picture, { kept })
+      run(6)
+      return frames.length > 0 && g
+    }
+    const untouched = first.wrote.at(-1)!
+    first.game.stop()
+    games = []
+    frames = []
+    const g = again(untouched)
+    expect(g).toBeTruthy()
+    for (const b of g ? [...g.root.querySelectorAll('button')] : [])
+      if (g && !g.wrote.length) b.click()
+    const slid = g ? g.wrote.at(-1)! : ''
+    if (g) g.game.stop()
+    games = []
+    frames = []
+    expect(again(slid)).toBe(false)
   })
 
   it('HG-1601: a push slides a tile, and one that goes back again doesn’t', () => {

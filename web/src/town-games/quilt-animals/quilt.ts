@@ -471,8 +471,8 @@ export const NEW: Quilt = {
     { x: 7, y: 12.6, turn: 0, flip: false },
   ],
   buttons: [
-    [6.5, 10.2],
-    [7.6, 10.2],
+    [6, 9.8],
+    [8, 9.8],
   ],
   pattern: 0,
 }
@@ -520,24 +520,71 @@ const corners = PATTERNS.map((p) => {
   return [...seen.values()]
 })
 
+/** The outline as one or more loops, each corner once and none in the middle of a side. */
+export function loops(p: Pattern): readonly Shape[] {
+  const left = [...outline(p)]
+  const same = (a: Dot, b: Dot): boolean => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-3
+  const all: Shape[] = []
+  while (left.length) {
+    const [first, second] = left.shift() as readonly [Dot, Dot]
+    const loop = [first]
+    let at = second
+    while (!same(at, first)) {
+      loop.push(at)
+      const i = left.findIndex(([from]) => same(from, at))
+      const next = left.splice(i, 1)[0]
+      if (i < 0 || !next) break
+      at = next[1]
+    }
+    all.push(
+      loop.filter(([x, y], i) => {
+        const [[u, v], [w, z]] = [loop.at(i - 1) as Dot, loop[(i + 1) % loop.length] as Dot]
+        return Math.abs((x - u) * (z - y) - (y - v) * (w - x)) > 1e-3
+      }),
+    )
+  }
+  return all
+}
+
 const inside = (v: number, half: number): number => Math.max(half, Math.min(CLOTH - half, v))
-/** Puts one scrap down: if a corner is near another scrap's or the outline's, they meet exactly (HG-1302). It stays on the cloth. */
-export function put(q: Quilt, scrap: number, lie: Lie): Quilt {
-  const kind = SCRAPS[scrap] as Kind
+/** The same lie, moved so that all of the scrap is on the cloth. */
+export function onCloth(kind: Kind, lie: Lie): Lie {
   const bare = shapeOf(kind, { ...lie, x: 0, y: 0 })
   const wide = Math.max(...bare.map(([x]) => Math.abs(x)))
   const high = Math.max(...bare.map(([, y]) => Math.abs(y)))
-  const at = { ...lie, x: inside(lie.x, wide), y: inside(lie.y, high) }
+  return { ...lie, x: inside(lie.x, wide), y: inside(lie.y, high) }
+}
+/** A button's place, wholly on the cloth. */
+export const buttonAt = ([x, y]: Dot): Dot => [inside(x, 0.4), inside(y, 0.4)]
+/** A scrap has gone from one lie to another, and a button on it with it: turned and flipped as it was. */
+export function ride([x, y]: Dot, from: Lie, to: Lie): Dot {
+  const [a, b] = [(-from.turn * Math.PI) / 4, (to.turn * Math.PI) / 4]
+  const [dx, dy] = [x - from.x, y - from.y]
+  const side = from.flip === to.flip ? 1 : -1
+  const [u, v] = [side * (dx * Math.cos(a) - dy * Math.sin(a)), dx * Math.sin(a) + dy * Math.cos(a)]
+  return buttonAt([
+    to.x + u * Math.cos(b) - v * Math.sin(b),
+    to.y + u * Math.sin(b) + v * Math.cos(b),
+  ])
+}
+/** Puts one scrap down: if a corner is near another scrap's or the outline's, they meet exactly (HG-1302). It stays on the cloth. */
+export function put(q: Quilt, scrap: number, lie: Lie): Quilt {
+  const kind = SCRAPS[scrap] as Kind
+  const at = onCloth(kind, lie)
+  const mine = shapeOf(kind, at)
+  const on = (v: number): boolean => v > -1e-6 && v < CLOTH + 1e-6
   // The outline's own corners pull a little harder: they are never out of place, as another scrap may be.
   const goals: readonly (readonly [Dot, number])[] = [
     ...(corners[q.pattern] ?? []).map((d) => [d, 0.5] as const),
     ...shapesOf(q.lies).flatMap((s, i) => (i === scrap ? [] : s.map((d) => [d, 1] as const))),
   ]
   let [best, by]: [number, Dot] = [Infinity, [0, 0]]
-  for (const [x, y] of shapeOf(kind, at))
+  for (const [x, y] of mine)
     for (const [[u, v], pull] of goals) {
       const d = Math.hypot(u - x, v - y)
-      if (d < NEAR && d * pull < best) [best, by] = [d * pull, [u - x, v - y]]
+      if (d >= NEAR || d * pull >= best) continue
+      if (!mine.every(([w, z]) => on(w + u - x) && on(z + v - y))) continue // it would hang over the edge
+      ;[best, by] = [d * pull, [u - x, v - y]]
     }
   const lies = q.lies.map((l, i) => (i === scrap ? { ...at, x: at.x + by[0], y: at.y + by[1] } : l))
   return { ...q, lies }
