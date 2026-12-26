@@ -8,10 +8,10 @@ Six hens have come to David's shop, each with a sack, and each wants 3/4 of a po
 **The decision** (TS-10) is how far the oats have to reach. Six helpings of three quarters is eighteen quarters, so a bit past the 4.
 
 ## 2. One round
-- BB-01: The order hangs over the trough: `6 × 3/4 = __`. Everybody who is waiting can be seen and counted.
+- BB-01: The order hangs over the trough: `6 × 3/4 = __`. Everybody who is waiting can be seen and counted: hens, goats or pigs, each with a sack that says how much it is to hold. Where there are two kinds of helping there are two kinds of animal.
 - BB-02: The trough is marked in pounds, numbered, and in the helping's parts between them (quarters here). The player drags the gate along it. It clicks from mark to mark, and its flag shows where it is: `4 2/4`. The order fills in with it.
-- BB-03: Two small buttons by the gate move it one mark at a time. A tap on the trough brings the gate there.
-- BB-04: Submit opens the chute. It is live once the gate has been moved.
+- BB-03: Two buttons under the trough move it one mark at a time, and go on while they are held. A tap on the trough brings the gate there.
+- BB-04: Submit opens the chute. It is live when the gate isn't at 0, where it starts.
 
 ## 3. What happens
 The oats run to the gate. Then one after another each customer takes a helping off the front of it.

@@ -248,8 +248,8 @@ export const art: LessonArt = (book, page, a, t, calm) => {
     fade(k, dots) +
     fade(
       step(2, 760),
-      sign(lx + lw * 0.1, y2 - 28, '0.51', Math.min(20, lw * 0.056), LIT) +
-        sign(lx + lw * 0.25, y2 - 28, '0.52', Math.min(20, lw * 0.056), LIT),
+      sign(lx + lw * 0.1, y2 - 27, '0.51', Math.min(18, lw * 0.047), LIT) +
+        sign(lx + lw * 0.2, y2 - 27, '0.52', Math.min(18, lw * 0.047), LIT),
     )
   )
 }

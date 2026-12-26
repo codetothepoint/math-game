@@ -33,7 +33,7 @@ const NINE = range(1, 9)
 /** PS-23: what the lessons compare is never on one rack. */
 function lesson(weights: readonly string[]): boolean {
   const has = new Set(weights.map(worth))
-  return has.has(60) && [40, 58, 64].some((w) => has.has(w))
+  return has.has(60) && ([40, 58, 64].some((w) => has.has(w)) || (has.has(50) && has.has(51)))
 }
 
 function racks(level: Level): string[][] {

@@ -4,12 +4,45 @@ import { INK, oval, path } from '../../town-games/draw.ts'
 export interface Thing {
   /** What a screen reader calls it. */
   readonly name: string
+  /** What such a thing can weigh, in hundredths of a pound. */
+  readonly from: number
+  readonly to: number
   readonly art: string
 }
 const shine = (d: string): string => path(d, { ink: 'rgba(255,255,255,.6)', w: 5 })
 export const THINGS: readonly Thing[] = [
   {
+    name: 'the strawberry',
+    from: 1,
+    to: 14,
+    art:
+      path('M0 40Q-40 14 -36 -14Q-30 -30 0 -26Q30 -30 36 -14Q40 14 0 40Z', {
+        fill: '#e8443c',
+        w: 4.5,
+      }) +
+      path('M-20 -6v4M-6 -10v4M9 -10v4M23 -6v4M-14 8v4M0 6v4M14 8v4M-6 20v4M8 20v4', {
+        ink: '#ffd98a',
+        w: 4,
+      }) +
+      path('M0 -24Q-14 -10 -30 -20Q-20 -36 0 -28Q20 -36 30 -20Q14 -10 0 -24ZM0 -28v-12', {
+        fill: '#6fbb63',
+        w: 4,
+      }),
+  },
+  {
+    name: 'the mushroom',
+    from: 2,
+    to: 20,
+    art:
+      path('M-13 0Q-10 20 -16 38Q0 44 16 38Q10 20 13 0Z', { fill: '#fdf0dc', w: 4.5 }) +
+      path('M-44 4Q-44 -36 0 -38Q44 -36 44 4Q22 14 0 14T-44 4Z', { fill: '#d9a07a', w: 4.5 }) +
+      path('M-24 9q24 6 48 0', { ink: '#8a5a3a', w: 3.5 }) +
+      path('M-26 -12q6 -10 16 -12', { ink: 'rgba(255,255,255,.7)', w: 5 }),
+  },
+  {
     name: 'the potato',
+    from: 10,
+    to: 99,
     art:
       path('M-46 10Q-50 -22 -18 -28Q6 -36 28 -24Q50 -12 46 14Q42 40 8 40H-14Q-42 38 -46 10Z', {
         fill: '#d9a566',
@@ -23,6 +56,8 @@ export const THINGS: readonly Thing[] = [
   },
   {
     name: 'the mango',
+    from: 25,
+    to: 125,
     art:
       path('M-40 16Q-46 -20 -8 -30Q24 -38 40 -12Q50 14 26 32Q0 46 -24 36Q-38 30 -40 16Z', {
         fill: '#ffb43d',
@@ -38,6 +73,8 @@ export const THINGS: readonly Thing[] = [
   },
   {
     name: 'the bunch of grapes',
+    from: 15,
+    to: 200,
     art:
       path('M0 -30V-50M0 -46q14 -6 20 0', { ink: '#7a4d1c', w: 6 }) +
       [
@@ -64,6 +101,8 @@ export const THINGS: readonly Thing[] = [
   },
   {
     name: 'the little cabbage',
+    from: 45,
+    to: 200,
     art:
       oval(0, 4, 44, 36, { fill: '#9ccf6f', w: 4.5 }) +
       path('M-42 8Q-44 -30 -6 -32Q-34 -6 -20 36Q-40 28 -42 8Z', { fill: '#7fbf5c', w: 4 }) +
@@ -75,6 +114,8 @@ export const THINGS: readonly Thing[] = [
   },
   {
     name: 'the beet',
+    from: 10,
+    to: 110,
     art:
       path('M-6 -20Q-30 -34 -26 -56Q-4 -50 -2 -24M4 -20Q4 -48 22 -58Q34 -38 10 -20', {
         fill: '#6fbb63',
@@ -90,6 +131,8 @@ export const THINGS: readonly Thing[] = [
   },
   {
     name: 'the kitten in its basket',
+    from: 50,
+    to: 200,
     art:
       path('M-34 6Q-44 -26 -12 -28Q30 -36 40 -4L36 10Z', { fill: '#b9a9a0', w: 4.5 }) +
       path('M-40 -10L-42 -34L-26 -24H-14L0 -34L-2 -8Q-8 8 -22 8T-40 -10Z', {

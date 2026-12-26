@@ -114,6 +114,18 @@ describe('the prize machine', () => {
     expect(flying()).toBe('')
   })
 
+  it('SH-31: a coin in a tube can be seen and taken back in a short window too', () => {
+    for (const window of [
+      [360, 640],
+      [412, 780],
+      [640, 360],
+    ] as const) {
+      const g = open(part, { window, kept: at35({ dimes: 2, pennies: 3 }) })
+      expect(g.key(NAME.dimeBack).h, String(window)).toBeGreaterThan(60)
+      g.game.stop()
+    }
+  })
+
   it('CC-05: has nothing to submit until the player has changed something', () => {
     const g = open(part, { kept: kept(4, '47;3+30;2+5') })
     expect(g.key('Submit').node.disabled).toBe(true)

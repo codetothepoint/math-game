@@ -153,7 +153,7 @@ describe('the balance', () => {
       kept: kept(3, L3, { work: { tries: [4], answer: null, order: [2, 1, 0, 3, 4] } }),
     })
     expect(g.said()).toMatch(
-      /^Find the weight that balances\. On the rack: 0\.75, 0\.08, 0\.8, 0\.9 and 0\.7\. One try left\. 0\.7 is lighter than the .+\.$/,
+      /^Find the weight that balances\. On the pan: the .+\. On the rack: 0\.75, 0\.08, 0\.8, 0\.9 and 0\.7\. One try left\. 0\.7 is lighter than the .+\.$/,
     )
     g.press(NAME.slate)
     g.press(NAME.answer('0.8'))
@@ -163,6 +163,32 @@ describe('the balance', () => {
     g.press(NAME.slateNext) // thought better of it
     g.press(NAME.try('0.8'))
     expect(g.work<Work>()?.tries).toEqual([4, 0])
+  })
+
+  it('PS-03: a weight dropped on a line for a try is a try, and the pan takes one after an answer too', () => {
+    const g = open(part, { kept: kept(3, L3) })
+    const line = g.key(NAME.slate)
+    g.drag(g.key(NAME.try('0.9')).middle, [line.middle[0], line.y - 20])
+    expect(g.work<Work>()).toMatchObject({ tries: [3], answer: null })
+    g.drag(g.key(NAME.try('0.8')).middle, line.middle)
+    expect(g.work<Work>()).toMatchObject({ tries: [3], answer: 0 })
+    g.drag(g.key(/0\.7 pounds/).middle, [line.middle[0], line.y - 20])
+    expect(g.work<Work>()).toMatchObject({ tries: [3, 4], answer: null })
+  })
+
+  it('PS-01: never has a kitten that weighs as much as a strawberry', () => {
+    for (const id of ['0.3,0.31,0.03,0.13,0.33,0.4,0.35;0.03', ROUNDS.fixed[5]])
+      for (let seed = 0; seed < 8; seed++) {
+        const g = open(part, {
+          kept: kept(4, ROUNDS.fixed[4], {
+            seed,
+            ...(id === ROUNDS.fixed[5] ? { level: 5, id } : {}),
+          }),
+        })
+        const it = /On the pan: the (.+?)\. On/.exec(g.said())?.[1]
+        expect(it, g.said()).toBeDefined()
+        expect(['strawberry', 'mushroom']).not.toContain(it)
+      }
   })
 
   it('starts again from what can’t have happened', () => {

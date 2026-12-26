@@ -16,6 +16,7 @@ export const NAME = {
   slate: 'The answer: blank',
   slateNext: 'The answer: blank, next to fill',
   slateHas: (w: string) => `The answer: ${w} pounds. Take it back`,
+  on: (thing: string) => `On the pan: ${thing}.`,
   rack: (all: readonly string[], tries: number) =>
     `On the rack: ${listed(all)}. ${tries === 1 ? 'One try' : `${String(tries)} tries`} left.`,
   light: (w: string, thing: string) => `${w} is lighter than ${thing}.`,

@@ -13,7 +13,7 @@ Jamshid sells a little of everything, and nothing has a price on it yet. Beside 
 - PT-03: Submit is live when every tag has all its places, except that the second place after the point may be left blank: `$0.3` and `$0.30` are the same price.
 
 ## 3. What happens
-Submit turns the sign to Open. The things are tried one after another, left to right.
+Submit turns the sign to Open. (In a short upright window with three things there is no room for the sign.) The things are tried one after another, left to right.
 
 | A price | What the player sees |
 |---------|----------------------|

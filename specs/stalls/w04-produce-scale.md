@@ -8,11 +8,11 @@ Emmy has something on one pan of her balance and doesn't know what it weighs. On
 **The decision** (TS-10) is which weight to try next. If 0.7 is too light and 0.8 is too heavy, it has to be between them, and 0.75 is. Then 0.08 isn't worth a try at all, though 8 looks big.
 
 ## 2. One round
-- PS-01: The thing to weigh is on the left pan: a potato, a mango, a bunch of grapes, a little cabbage, a beet, a kitten asleep in a basket. The rack holds 3 to 7 weights in no order. All the weights look the same size, so only their numbers tell them apart.
+- PS-01: The thing to weigh is on the left pan: a strawberry, a potato, a mango, a kitten asleep in a basket. It is something that could weigh as much. The rack holds 3 to 7 weights in no order. All the weights look the same size, so only their numbers tell them apart.
 - PS-02: Dragging a weight onto the right pan, or tapping it, tries it. The balance swings and settles, and the slate writes what it showed: `0.7 < mango` or `0.8 > mango`, with a small picture of the thing in place of its name. The bigger the difference, the further the beam leans.
-- PS-03: **The slate has a line for each try and one for the answer.** When the try lines are full the player has to say. They can say sooner. A weight goes on the answer line by dragging it there. A tap puts it there too, once the try lines are full or the answer line has been tapped. Tapping the answer gives it back. `mango = 0.75`.
+- PS-03: **The slate has a line for each try and one for the answer.** When the try lines are full the player has to say. They can say sooner. A weight dropped on a try line, or on the pan, is a try. A weight goes on the answer line by dragging it there. A tap puts it there too, once the try lines are full or the answer line has been tapped. Tapping the answer gives it back. `mango = 0.75`.
 - PS-04: A try that balances is the answer, and is written on the answer line by itself.
-- PS-05: Two weights on the rack change places when one is dropped on the other, so that a player can put them in order. That is never needed.
+- PS-05: Two weights on the rack change places when one is dropped on the other, so that a player can put them in order. That is never needed, so it is the one move with no key for it (SH-33).
 - PS-06: Submit is live when there is an answer.
 
 ## 3. What happens
@@ -54,7 +54,7 @@ Emmy has something on one pan of her balance and doesn't know what it weighs. On
 | 2 | There's always one between | From 0.5 to 0.6 made bigger | "Between 0.5 and 0.6 are 0.51, 0.52 and more. You can always look closer." |
 | 3 | Half each time | 7, 3, 1 | "Try the middle and half are gone. With 20 tries you could find one weight in a million." |
 
-- PS-23: 0.6 is never on a rack with 0.4, 0.58 or 0.64.
+- PS-23: 0.6 is never on a rack with 0.4, 0.58 or 0.64, nor with 0.5 and 0.51.
 
 ## 6. Hidden in it (AD-12)
 Trying the middle one each time is *binary search*, and 3 and 7 are the most weights that one and two tries can always settle.

@@ -652,8 +652,8 @@ function make(shop: Shop): ShopGame<Shelf> {
       path(`M${s1(x0 - 14)} ${s1(y)}H${s1(x1 + 14)}`, { ink: '#8a5a12', w: 11 }) +
       path(`M${s1(x0 - 14)} ${s1(y)}H${s1(x1 + 14)}`, { ink: '#f0c04a', w: 5 }) +
       path(ticks, { ink: '#6b4409', w: 3 }) +
-      sign(x0 - 34, y, '$0', 22) +
-      sign(x1 + 35, y, `$${String(most)}`, 22)
+      sign(x0 - 34, y, '$0', 25) +
+      sign(x1 + 35, y, `$${String(most)}`, 25)
     // Side by side where there is no room to hang right over their places.
     const spread = (xs: readonly number[], gap: number): number[] => {
       const by = xs.map((x, i) => ({ x, i })).sort((a, b) => a.x - b.x)

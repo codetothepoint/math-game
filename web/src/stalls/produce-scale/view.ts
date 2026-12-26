@@ -75,7 +75,9 @@ function plan(at: Layout, round: Rack) {
   const free = wide ? Math.min(1, (zone.w - 128 * view.dp) / zone.w) : 1
   /** A weight on the pan is the same size however many are on the rack. */
   const big = Math.min(104, pan * 1.4)
-  return { big, zone, edge, slate, line, b, pivot, arm, drop, pan, spot, free, w, h, tall }
+  /** The answer line, never lower than a finger. */
+  const reach = Math.max(6, (finger - each) / 2)
+  return { reach, big, zone, edge, slate, line, b, pivot, arm, drop, pan, spot, free, w, h, tall }
 }
 
 function room(at: Layout): string {
@@ -109,13 +111,16 @@ function weight(r: Rect, name: string, ink = GIVEN, glow = false): string {
     sign(x + w / 2, y + h * 0.66, name, Math.min(40, h * 0.42, w * 0.37), ink)
   )
 }
-/** The beam's swing, so many seconds after it starts: it goes past, comes back, and settles. */
+/** The beam's swing, so many seconds after a weight lands: it dips, goes past, comes back, and settles. */
 const sway = (from: number, to: number, s: number): number =>
   s <= 0
     ? from
     : s >= SETTLED
       ? to
-      : to + (from - to) * Math.exp(-2.1 * s) * Math.cos(6.4 * s) * (1 - (s / SETTLED) ** 4)
+      : to +
+        ((from - to) * Math.cos(6.4 * s) - 0.12 * Math.sin(6.4 * s)) *
+          Math.exp(-2.1 * s) *
+          (1 - (s / SETTLED) ** 4)
 
 interface Work {
   readonly tries: readonly number[]
@@ -173,9 +178,11 @@ function make(shop: Shop): ShopGame<Rack> {
   const shown = (): number | null => (final ? work.answer : (work.tries.at(-1) ?? null))
   /** How far the beam leans: more for a bigger difference. Over 0, the thing's side is down. */
   function lean(i: number | null): number {
-    if (!round || i === null) return 0.24
+    if (!round || i === null) return 0.31
     const off = worth(name(round.answer)) - worth(name(i))
-    return off === 0 ? 0 : Math.sign(off) * (0.09 + Math.min(0.15, Math.abs(off) * 0.004))
+    return off === 0
+      ? 0
+      : Math.sign(off) * (0.07 + 0.17 * Math.sqrt(Math.min(1, Math.abs(off) / 150)))
   }
   const angle = (): number => {
     if (final) return sway(final.angle, lean(work.answer), final.t - AIR)
@@ -482,7 +489,7 @@ function make(shop: Shop): ShopGame<Rack> {
     work = {
       ...work,
       tries: [...work.tries, i],
-      answer: v === 'right' ? i : work.answer,
+      answer: v === 'right' ? i : null,
     }
     act = shop.calm ? null : { i, from, angle: before, t: 0 }
     shop.play('clack')
@@ -496,9 +503,16 @@ function make(shop: Shop): ShopGame<Rack> {
     done(NAME.is(name(i)))
   }
   function done(said: string): void {
+    const focus = stage.scope.root.activeElement
     drawSlate()
     drawScale()
     drawRack()
+    // A weight that has just gone hands the keyboard on to the next one.
+    const from = keys.findIndex((k) => k.node === focus)
+    if (from >= 0 && keys[from]?.node.disabled)
+      [...keys.slice(from), ...keys.slice(0, from)]
+        .find((k) => !k.node.hidden && !k.node.disabled)
+        ?.node.focus()
     drawFly()
     shop.changed()
     shop.say(said)
@@ -518,6 +532,7 @@ function make(shop: Shop): ShopGame<Rack> {
     shop.play('tick')
     drawSlate()
     drawRack()
+    shop.say(asking ? NAME.slateNext : NAME.slate)
   }
   const within = (r: Rect, q: Point, by = 0): boolean =>
     q.x > r.x - by && q.x < r.x + r.w + by && q.y > r.y - by && q.y < r.y + r.h + by
@@ -533,7 +548,7 @@ function make(shop: Shop): ShopGame<Rack> {
       const i = work.order[placeAt(q)]
       if (i !== undefined && i !== onPan() && i !== work.answer && !found())
         held = { i, at: q, moved: false }
-      else slateDown = within(p().line(round.tries), q, 4)
+      else slateDown = within(p().line(round.tries), q, p().reach)
     },
     move(q, start) {
       if (!held) return
@@ -561,12 +576,12 @@ function make(shop: Shop): ShopGame<Rack> {
       const at = p()
       const over = placeAt(q)
       const from: Point = { x: q.x, y: q.y + at.h * 0.2 }
-      if (within(at.slate, q, 12)) answer(h.i)
-      else if (
-        within({ ...at.b, x: at.pivot.x - 20, w: at.b.w / 2 + 40 }, q) &&
-        !full() &&
-        work.answer === null
-      )
+      const { y } = at.line(round?.tries ?? 1)
+      const free = !full()
+      // A line for a try is a try; the line under them is the answer.
+      if (within(at.slate, q, 12) && (q.y > y - 4 || !free)) answer(h.i)
+      else if (within(at.slate, q, 12)) tryIt(h.i, from)
+      else if (within({ ...at.b, x: at.pivot.x - 20, w: at.b.w / 2 + 40 }, q) && free)
         tryIt(h.i, from)
       else if (over >= 0 && work.order[over] !== h.i) {
         const order = [...work.order]
@@ -595,7 +610,9 @@ function make(shop: Shop): ShopGame<Rack> {
     begin(next, was) {
       round = next
       const random = shop.looks()
-      thing = THINGS[Math.floor(random() * THINGS.length)] ?? null
+      const weighs = worth(next.weights[next.answer] ?? '0')
+      const fit = THINGS.filter((it) => it.from <= weighs && weighs <= it.to)
+      thing = fit[Math.floor(random() * fit.length)] ?? null
       work = read(was, next) ?? {
         tries: [],
         answer: null,
@@ -610,6 +627,7 @@ function make(shop: Shop): ShopGame<Rack> {
       if (!now) return ''
       const it = thing?.name ?? ''
       return [
+        NAME.on(it),
         NAME.rack(work.order.map(name), now.tries - work.tries.length),
         ...work.tries.map((i) => NAME[judge(now, i)](name(i), it)),
         ...(work.answer === null ? [] : [NAME.is(name(work.answer))]),
@@ -629,7 +647,8 @@ function make(shop: Shop): ShopGame<Rack> {
       const start = act ? lean(act.i) : angle()
       act = null
       final = {
-        t: there ? AIR : 0,
+        // Under reduce motion it is there, and still (SH-34).
+        t: shop.calm ? AIR + SETTLED : there ? AIR : 0,
         from: { x: line.x + line.w * 0.68, y: line.y + line.h * 0.9 },
         angle: there ? 0.07 : start,
       }
@@ -640,7 +659,7 @@ function make(shop: Shop): ShopGame<Rack> {
       const steps: Step[] = [
         {
           at: 0,
-          for: SETTLED + AIR - first,
+          for: Math.max(0.1, SETTLED + AIR - first),
           show: (t) => {
             if (final) final = { ...final, t: first + t * (SETTLED + AIR - first) }
             drawScale()

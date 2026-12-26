@@ -25,8 +25,11 @@ function plan(at: Layout) {
   const shelf: Rect = tall
     ? { x: play.x + 4, y: play.y + 6, w: play.w - 8, h: 82 }
     : { x: play.x + play.w * 0.56, y: play.y + 8, w: play.w * 0.44 - 8, h: 92 }
+  // In a short tall window the purse gives the machine its room: each heap's mark is beside it, not over it.
+  const low = tall && play.h < 800
+  const deep = low ? 196 : 262
   const machine: Rect = tall
-    ? { x: play.x + 6, y: shelf.y + shelf.h + 8, w: play.w - 12, h: play.h - shelf.h - 312 }
+    ? { x: play.x + 6, y: shelf.y + shelf.h + 8, w: play.w - 12, h: play.h - shelf.h - 50 - deep }
     : {
         x: play.x + (wide ? 12 : 4),
         y: play.y + 8,
@@ -34,7 +37,7 @@ function plan(at: Layout) {
         h: play.h - (wide ? 24 : 34),
       }
   const purse: Rect = tall
-    ? { x: play.x + 6, y: machine.y + machine.h + 22, w: play.w - 12, h: 262 }
+    ? { x: play.x + 6, y: machine.y + machine.h + 22, w: play.w - 12, h: deep }
     : {
         x: shelf.x,
         y: shelf.y + shelf.h + 26,
@@ -61,10 +64,10 @@ function plan(at: Layout) {
   const heap = (s: Sort): Rect =>
     side
       ? {
-          x: inner.x + (s === 'dimes' ? 0 : inner.w * 0.42),
-          y: inner.y + 58,
-          w: inner.w * (s === 'dimes' ? 0.38 : 0.57),
-          h: inner.h - 58,
+          x: inner.x + (s === 'dimes' ? 0 : inner.w * 0.42) + (low ? 54 : 0),
+          y: inner.y + (low ? 0 : 58),
+          w: inner.w * (s === 'dimes' ? 0.38 : 0.57) - (low ? 54 : 0),
+          h: inner.h - (low ? 0 : 58),
         }
       : {
           x: inner.x + 58,
@@ -75,6 +78,7 @@ function plan(at: Layout) {
   /** CC-01: the mark each sort of coin has, on a tab in the purse: over its heap, or beside it. */
   const tab = (s: Sort): Rect => {
     const h = heap(s)
+    if (low) return { x: h.x - 62, y: h.y + h.h / 2 - 32, w: 56, h: 64 }
     return side
       ? { x: h.x + h.w / 2 - 34, y: inner.y - 14, w: 68, h: 64 }
       : { x: inner.x - 8, y: h.y + h.h / 2 - 32, w: 58, h: 64 }
