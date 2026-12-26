@@ -46,7 +46,7 @@ One unit is a little over a metre. x runs east, z runs south, and (0, 0) is on t
 | The road out | from the quay east, z -6.6 to -3 | To the ring road (`../places.md` §1) |
 | Homes | four, behind the stalls | Not stalls |
 
-**Room.** The two stalls are about six seconds' roll apart, with the floor between them, and the way from the gate to Warehouse Floor is open. The way to Loading Dock passes the south end of the rods, with more than three units clear there. Each thing on the quay belongs where it is: cargo by the water, the rods at the head of the floor they match, the crane over the barge. (Owner, Dec 25, on Octus Valley: "add yet more breathing room and ensure each small puzzle is better integrated into the town".)
+**Room.** The two stalls are about seven seconds' roll apart, with the floor between them, and the way from the gate to Warehouse Floor is open. The way to Loading Dock passes the south end of the rods, with more than three units clear there. Each thing on the quay belongs where it is: cargo by the water, the rods at the head of the floor they match, the crane over the barge. (Owner, Dec 25, on Octus Valley: "add yet more breathing room and ensure each small puzzle is better integrated into the town".)
 
 **Not a grid** (TS-45). The quay's edge, the floor and the sheds are square because that is how a port is built. The town isn't: the two stalls stand at different distances from the water, neither in line with the other, no street runs between them, and past the stone the land, the water's edge and the woods curve as anywhere in the valley.
 
