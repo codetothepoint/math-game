@@ -3,7 +3,7 @@
 // the saved game's state. The star meter shows beside them (BK-86); the level only in the line confirming a control.
 import { el } from '../../dom.ts'
 import type { StallState } from '../registry.ts'
-import { localDay } from './day.ts'
+import { localDay } from '../shared/day.ts'
 import { freshState, LEVELS, readState, serializeState, startAtLevel } from './logic/index.ts'
 import type { BakeryState, Stars } from './logic/index.ts'
 
