@@ -18,7 +18,8 @@ This repository is spec-driven. `specs/` is the source of truth; code implements
 - `specs/towns-and-stalls.md` — the current structure: the player and the people, the four layers and how the player travels at each (star chart, spaceport and rides, walking, the keeper), how a town is laid out (accessible, solid, roomy), roads, the stall loop, how a round opens, the optional lessons, sound and music (§5.1), stars as a per-stall meter, the rules every stall follows (fun, practical, no flash cards), the first stall (the Bakery).
 - `specs/town-games.md` — the small games, toys and surprises around a town, outside its stalls: never a lesson, counting for nothing, never failed. `specs/games/` has one file per town (Octus Valley's sixteen: `w04-hearthbake.md`).
 - `specs/equation-building.md` — the equation board: how a player answers by dropping scalar and operator cards into a written equation, and how that system grows in later worlds. Stall specs refer to it rather than restate it.
-- `specs/stalls/` — one build spec per stall (the Bakery: `w04-bakery.md`).
+- `specs/counter-wheels.md` — a proposal: how a player sets a whole number too big for cards.
+- `specs/stalls/` — one build spec per stall (the Bakery: `w04-bakery.md`; proposals for Port Myriad: `w04-warehouse-floor.md`, `w04-loading-dock.md`).
 - `specs/worlds/` — town maps as data; `tools/worlds.py` checks them against the curriculum and writes `generated/worlds.json`. Edit the YAML, never `generated/`.
 - `specs/harness.md` — the build harness behind the game (screens, install, offline); `specs/platform/web/` — web specifics; the app is in `web/`.
 - `specs/curriculum/` — the skill graph as data (344 nodes, worlds 1–12). Edit the YAML, never `generated/`.

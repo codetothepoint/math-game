@@ -28,7 +28,7 @@ Status: **v1** — Dec 19, 2026; the equation board terms added Dec 22; lessons,
 | **World map** | The map of one world, shown at the spaceport: its towns and the roads between them | map, overworld | "site map" |
 | **Ride** | Going to a town chosen on the world map, by some mode of transportation (train, boat, wagon, whatever fits) | trip, journey | |
 | **Road** | Joins two towns. Carries one or more prerequisite links, each from a stall in one town to a stall in the other. Opens on proficiency (`specs/towns-and-stalls.md` TS-05) | route, rail line, river, bridge | "trail" (older specs) |
-| **Path** | A prerequisite link between two stalls in the same town (`specs/towns-and-stalls.md` TS-03). What opens it is open | street | "road"; "lane", which is the ground, not the link |
+| **Path** | A prerequisite link between two stalls in the same town (`specs/towns-and-stalls.md` TS-03). It suggests an order and locks nothing (TS-53, a proposal) | street | "road"; "lane", which is the ground, not the link |
 | **Lane** | A way on the ground between places in a town. A town's main lanes make its shape (TS-50), and every path runs along one | street, alley | "path", "road" |
 | **Outskirts** | The edge of a town, where its roads leave | edge of town, town gate | |
 | **Walk** | Moving between stalls inside a town | stroll | |
@@ -95,11 +95,21 @@ From `specs/equation-building.md` (Dec 22 and 24, 2026).
 | **Submit** | The green button that sends the equation into the scene | | "check", "grade" |
 | **Template** | A saved equation or part of one, kept in the player's notebook and reused as a pile (later) | | |
 
+## The counter wheels
+From `specs/counter-wheels.md` (a proposal, Dec 26, 2026).
+
+| Canonical term | What it is | Synonyms | Avoid |
+|----------------|-----------|----------|-------|
+| **Counter wheels** | A row of wheels, one a place, on which the player sets a whole number | counter, wheels | "dial", "keypad" |
+| **Docket** | The sheet beside them where the job is written in real notation | order, slip | "worksheet" |
+| **Part** | At Warehouse Floor, one of the rectangles the player's chalk lines cut a floor into | | "partial product" in play (it is in the deeper lesson) |
+| **Lift** | At Loading Dock, one pull of the crane, which gives every truck the same | | "turn", "try" |
+
 ## Progress
 
 | Canonical term | What it is | Synonyms | Avoid |
 |----------------|-----------|----------|-------|
-| **Proficiency threshold** | The stall's own rule for opening the roads that start from it (for example, rounds right in a row). Never shown to the player as a counter, streak or timer (TS-28). What opens a path is open | | "pass mark", "test" |
+| **Proficiency threshold** | The stall's own rule for opening the roads that start from it (for example, rounds right in a row). Never shown to the player as a counter, streak or timer (TS-28). A path has none (TS-53, a proposal) | | "pass mark", "test" |
 | **Stars** | A stall's proficiency meter, up to three. What each star takes is set per stall and not decided yet | | "grade", "score" |
 | **Open** | A stall, road or town the player can go to now. A world is **unlocked** when it is added to the star chart. Either word's opposite is **locked** | unlocked | |
 | **Open on arrival** | A stall all of whose prerequisites are in earlier worlds (`specs/towns-and-stalls.md` TS-04) | | |

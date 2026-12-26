@@ -107,7 +107,7 @@ def main() -> None:
     expect_error("stall missing skill", real("        skill: w04.nbt.place-value-ten-times\n", ""), "missing ['skill']")
     expect_error("stall missing name", real("        name: Counting House\n", ""), "missing ['name']")
     expect_error("stall skill not a string", real("skill: w04.nbt.place-value-ten-times", "skill: 7"), "`skill` must be a non-empty one-line string")
-    expect_error("empty job", real("job: Split cargo evenly across trucks.", "job: ''"), "`job` must be a non-empty one-line string")
+    expect_error("empty job", real("job: Share a boatload of crates evenly among the trucks, for example 137 among 4.", "job: ''"), "`job` must be a non-empty one-line string")
     expect_error("id with trailing newline", real("id: weigh-station", 'id: "weigh-station\\n"'), "is not a lowercase slug")
     expect_error("id with capitals", real("id: hearthbake", "id: Hearthbake"), "is not a lowercase slug")
     expect_error("duplicate stall id", real("id: harbor-board", "id: counting-house"), "duplicate stall id counting-house")

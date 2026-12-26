@@ -130,7 +130,7 @@ The owner likes "building a 'template' or an 'equation' then reusing the templat
 The system should be able to express something like the quadratic formula, `x = (−b ± √(b² − 4ac)) / 2a` (usually Algebra 1, around 9th grade): a fraction bar over a `±` of `−b` and a root over a difference of a power and a product, about five operators deep: the fraction bar over `−b ± √(…)` and `2 × a`; the root over `b^2 − 4 × a × c`. Because snap points sit on values and slots only (EQ-04), it is built slot first: an operator goes on, then its slots are filled. It is not designed here (owner, Dec 22: "I don't want to solve for building the quadratic equation right now"). The check is that every part of it is one of the operators in §8.1 placed by EQ-03.
 
 ## 9. Open questions
-- Whether every stall answers on the board, or only stalls whose answer is an equation (a protractor stall might still turn an arm).
+- Whether every stall answers on the board, or only stalls whose answer is an equation (a protractor stall might still turn an arm). For big whole numbers there is a proposal: `specs/counter-wheels.md`.
 - Which operators open in which world (§8.1).
 - Whether a scalar card dropped on a slot that already holds a value should replace it (EQ-05). Until the owner says, it slides back.
 - Whether a wrong-kind drop should ever explain itself in a line (EQ-05 says no).
