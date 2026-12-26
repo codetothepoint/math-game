@@ -169,7 +169,8 @@ The owner, Dec 25, on the pictures of the town and its two stalls: "Go ahead and
 
 **Scope**, in two branches, each with its own review, because neither needs the other:
 - [x] The rough playable Warehouse Floor (`w04-warehouse-floor.md` §10), from the harness first
-- [x] The town: the ride to it from World 4's map, Napier's Landing, the floor and the rods, both stalls' buildings, its people, the ramp, and Warehouse Floor behind its door. Loading Dock's keeper greets and says "Not built yet" (GF-07). What the two towns share (walking, the camera, doors, people, the parts buildings are made of) is one piece of code, not two
+- [x] The town: the ride to it from World 4's map, Napier's Landing, the floor and the rods, both stalls' buildings, its people, the ramp, and Warehouse Floor behind its door. Until Loading Dock was built its keeper greeted and said "Not built yet" (GF-07). What the two towns share (walking, the camera, doors, people, the parts buildings are made of) is one piece of code, not two
+- [x] The rough playable Loading Dock (`w04-loading-dock.md` §10), added after those two, on the page, bench and wheels it shares with Warehouse Floor
 
 **Gate:** CI green, with a browser test of the trip to Port Myriad, into Warehouse Floor, a round, and back out, and of Resume in it. Octus Valley plays as before. Then the owner plays both on his phone, the town moving as smoothly as Octus Valley. Review gate as for every milestone.
 
@@ -191,7 +192,7 @@ The owner, Dec 25: "Could you build out the remaining games of the Octus Valley?
 
 ## After these
 Each new stall or town is its own milestone, and its design comes first. The owner wants to finish Octus Valley, and also sees "a risk of doing too much in one town up front without exploring the build of another town" (Dec 25). So both go on:
-- **Port Myriad**, small: W4, then Loading Dock (`stalls/w04-loading-dock.md`).
+- **Port Myriad**, small: W4, with a rough version of both its stalls built. What comes next in each waits for the owner to play it (`stalls/w04-warehouse-floor.md` §9, `stalls/w04-loading-dock.md` §9).
 - **Octus Valley's other stalls**: W5.
 
 In no fixed order beside them: the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); Octus Valley's planned lanes; what opens stalls, roads and worlds (`towns-and-stalls.md` §11).
