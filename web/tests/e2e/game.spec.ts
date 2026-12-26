@@ -1179,6 +1179,10 @@ const SHOPS: readonly { id: string; made: (page: Page) => Promise<void> }[] = [
     id: 'juice-stand',
     made: (page) => press(button(page, 'Pour one part from the glass jug')),
   },
+  {
+    id: 'coin-counter',
+    made: (page) => press(button(page, 'Put a dime in')),
+  },
 ]
 for (const { id, made } of SHOPS)
   eachFold(`SH §9: a round of the ${id}, played, and the next one`, async ({ page }) => {

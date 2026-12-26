@@ -41,6 +41,7 @@ For each one that is open: is it clear what to do from the first round alone? Is
 1. **Pizza Counter:** the hungriest customer growls loudest and gets the most pizza. Drag a pizza to a plate, or tap it and then the plate. The yellow button cuts the slices smaller, and the number follows. From level 2 the slices lie about; at level 4 there are twins.
 2. **Fabric Shop:** snip the strip where the chalk lines are, by a tap or a swipe across, into a banner that isn't on the wall yet. A tap on a cut pins it back. From level 3 a card asks for something too.
 3. **Juice Stand:** hold the glass jug to pour, let go to stop, and stop when the clay jug holds what the slip says. Nobody can see into it. A tap on the clay jug tips it back. From level 4 there is too much in it, and its tap lets some out.
+4. **Coin Counter:** the prize machine wants its price exactly, in dimes and pennies. Tap or drag a coin to drop it in, hold the pennies to pour them, tap a tube to get one back. From level 3 the dimes run out. Are the prizes worth winning?
 
 ## The harness (`specs/harness.md` §7)
 

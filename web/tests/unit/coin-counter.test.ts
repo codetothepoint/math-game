@@ -1,0 +1,146 @@
+// specs/stalls/w04-coin-counter.md
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { LEVELS } from '../../src/stalls/shop/climb.ts'
+import * as part from '../../src/stalls/coin-counter/open.ts'
+import { PRIZES } from '../../src/stalls/coin-counter/prizes.ts'
+import { answers, judge, ROUNDS, worth } from '../../src/stalls/coin-counter/rounds.ts'
+import { COINS } from '../../src/stalls/coin-counter/view.ts'
+import * as words from '../../src/stalls/coin-counter/words.ts'
+import { keepsTheRules } from '../shop-rules.ts'
+import { kept, open, run, setUp, tidy, WINDOWS } from '../shop-stand.ts'
+
+beforeEach(setUp)
+afterEach(tidy)
+const { NAME, RESULT } = words
+
+describe('the prices (CC §4)', () => {
+  it('CC-15, CC-23: can always be paid from the purse, and never as a lesson pays them', () => {
+    const [low, high] = [
+      [20, 11, 21, 31, 101],
+      [90, 99, 79, 99, 149],
+    ] as const
+    for (const level of LEVELS)
+      for (const r of ROUNDS.pool(level)) {
+        const ways = answers(r)
+        const tens = Math.floor(r.price / 10)
+        const bad = [
+          ways.length === 0,
+          ways.some((d) => judge(r, { dimes: d, pennies: r.price - d * 10 }) !== 'right'),
+          r.price < low[level - 1]! || r.price > high[level - 1]!,
+          [10, 60, 61].includes(r.price),
+          level === 1 && r.price % 10 !== 0,
+          (level === 1 || level === 2) && r.all.dimes < tens,
+          level === 3 && r.all.dimes >= tens,
+          level > 2 && ways.every((d) => d === tens),
+          level === 4 ? worth(r.start) < 11 || worth(r.start) >= r.price : worth(r.start) !== 0,
+          r.start.dimes > r.all.dimes || r.start.pennies > r.all.pennies,
+          r.all.dimes > 12,
+        ]
+        expect(bad.indexOf(true), `${String(level)}: ${r.id}`).toBe(-1)
+      }
+  })
+
+  it('knows short from over', () => {
+    const r = ROUNDS.pool(3).find((x) => x.id === '35;2+30;0+0')!
+    expect(judge(r, { dimes: 2, pennies: 14 })).toBe('short')
+    expect(judge(r, { dimes: 0, pennies: 35 })).toBe('right')
+    expect(judge(r, { dimes: 2, pennies: 16 })).toBe('over')
+  })
+})
+
+describe('the prize machine', () => {
+  const at35 = (work: unknown) => kept(3, '35;2+30;0+0', { work })
+  const art = (g: ReturnType<typeof open>): string =>
+    g.root.getElementById('art')?.textContent ?? ''
+
+  for (const [shape, window] of Object.entries(WINDOWS))
+    it(`CC-02, CC-03: coins go in by taps, drags and a held finger, and come back from the tubes (${shape})`, () => {
+      const g = open(part, { window, kept: at35({ dimes: 0, pennies: 0 }) })
+      const [dimes, pennies] = [g.key(NAME.dime).middle, g.key(NAME.penny).middle]
+      g.tap(dimes)
+      expect(g.work()).toEqual({ dimes: 1, pennies: 0 })
+      run(1)
+      const tube = g.key(NAME.dimeBack).middle
+      g.drag(dimes, tube)
+      expect(g.work()).toEqual({ dimes: 2, pennies: 0 })
+      g.drag(pennies, [pennies[0] + 30, pennies[1] + 10]) // let go outside: back in the purse
+      expect(g.work()).toEqual({ dimes: 2, pennies: 0 })
+      expect(g.key(NAME.dime).node.disabled).toBe(true) // that was the last one
+      g.send('down', pennies)
+      run(1.5)
+      g.send('up', pennies)
+      const poured = g.work<{ pennies: number }>()!.pennies
+      expect(poured).toBeGreaterThan(6)
+      run(1)
+      expect(g.work()).toEqual({ dimes: 2, pennies: poured })
+      g.tap(g.key(NAME.pennyBack).middle)
+      expect(g.work()).toEqual({ dimes: 2, pennies: poured - 1 })
+      g.tap(tube)
+      g.tap(tube)
+      expect(g.work()).toEqual({ dimes: 0, pennies: poured - 1 })
+      expect(g.said()).toBe(`In the machine: 0 dimes and ${String(poured - 1)} pennies.`)
+    })
+
+  it('CC-04: writes what is in it and never adds it up before the crank is pulled', () => {
+    const g = open(part, { kept: at35({ dimes: 2, pennies: 14 }) })
+    expect(g.said()).toBe(
+      'Pay the exact price to win a prize. The price is 35 hundredths of a dollar. In the purse: 0 dimes and 16 pennies. In the machine: 2 dimes and 14 pennies.',
+    )
+    expect(art(g)).toContain('210+14100')
+    expect(art(g)).not.toContain('=')
+    g.press(NAME.penny)
+    run(0.6)
+    g.press('Submit')
+    run(8)
+    expect(g.line()).toBe(RESULT.right)
+    expect(art(g)).toContain('20100+15100=35100')
+  })
+
+  it('CC-05: has nothing to submit until the player has changed something', () => {
+    const g = open(part, { kept: kept(4, '47;3+30;2+5') })
+    expect(g.key('Submit').node.disabled).toBe(true)
+    g.press(NAME.penny)
+    expect(g.key('Submit').node.disabled).toBe(false)
+    g.press(NAME.pennyBack)
+    expect(g.key('Submit').node.disabled).toBe(true)
+  })
+
+  it('says short and over, and shows the tray', () => {
+    for (const [pennies, line] of [
+      [11, RESULT.short],
+      [20, RESULT.over],
+    ] as const) {
+      const g = open(part, { kept: at35({ dimes: 2, pennies }) })
+      g.press('Submit')
+      run(8)
+      expect(g.line()).toBe(line)
+      expect(g.key(NAME.penny).node.disabled).toBe(true)
+    }
+  })
+
+  it('CC-11: a dozen prizes, never one twice running', () => {
+    expect(PRIZES).toHaveLength(12)
+    expect(new Set(PRIZES.map((p) => p.name)).size).toBe(12)
+    const g = open(part, { kept: kept(1, '30;9+9;0+0') })
+    let last = ''
+    for (let i = 0; i < 6; i++) {
+      const price = Number(/price is (\d+)/.exec(g.said())?.[1])
+      for (let d = 0; d < Math.floor(price / 10) && !g.key(NAME.dime).node.disabled; d++)
+        g.press(NAME.dime)
+      const need = price - 10 * (g.work<{ dimes: number }>()?.dimes ?? 0)
+      for (let c = 0; c < need; c++) g.press(NAME.penny)
+      g.press('Submit')
+      run(8)
+      const prize = /The prize is ([^.]+)\./.exec(g.said())?.[1]
+      expect(prize, g.said()).toBeDefined()
+      expect(prize).not.toBe(last)
+      last = prize ?? ''
+      g.press('Next')
+      run(1)
+    }
+  })
+})
+
+keepsTheRules('coin-counter', COINS, words, (g) => {
+  g.press(NAME.penny)
+})

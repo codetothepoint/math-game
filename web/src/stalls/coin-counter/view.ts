@@ -26,7 +26,7 @@ function plan(at: Layout) {
     ? { x: play.x + 4, y: play.y + 6, w: play.w - 8, h: 82 }
     : { x: play.x + play.w * 0.56, y: play.y + 8, w: play.w * 0.44 - 8, h: 92 }
   const machine: Rect = tall
-    ? { x: play.x + 6, y: shelf.y + shelf.h + 14, w: play.w - 12, h: play.h - shelf.h - 246 }
+    ? { x: play.x + 6, y: shelf.y + shelf.h + 8, w: play.w - 12, h: play.h - shelf.h - 246 }
     : {
         x: play.x + (wide ? 12 : 4),
         y: play.y + 8,
@@ -37,9 +37,9 @@ function plan(at: Layout) {
     ? { x: play.x + 6, y: machine.y + machine.h + 22, w: play.w - 12, h: 196 }
     : {
         x: shelf.x,
-        y: shelf.y + shelf.h + 18,
+        y: shelf.y + shelf.h + 26,
         w: shelf.w,
-        h: (wide ? corner.y - 8 : play.y + play.h - 26) - shelf.y - shelf.h - 18,
+        h: (wide ? corner.y - 8 : play.y + play.h - 26) - shelf.y - shelf.h - 26,
       }
   // Inside the machine: the price at the top, the tubes under it, then the strip and the way out for a prize.
   const m = machine
@@ -56,14 +56,14 @@ function plan(at: Layout) {
     h: tubes.h,
   })
   // The purse's two heaps, side by side where it is wide enough.
-  const side = purse.w > purse.h * 1.6
+  const side = tall
   const inner: Rect = { x: purse.x + 20, y: purse.y + 24, w: purse.w - 40, h: purse.h - 42 }
   const heap = (s: Sort): Rect =>
     side
       ? {
-          x: inner.x + (s === 'dimes' ? 0 : inner.w * 0.46),
+          x: inner.x + (s === 'dimes' ? 0 : inner.w * 0.42),
           y: inner.y,
-          w: inner.w * (s === 'dimes' ? 0.43 : 0.54),
+          w: inner.w * (s === 'dimes' ? 0.38 : 0.57),
           h: inner.h,
         }
       : {
@@ -100,23 +100,15 @@ function room(at: Layout): string {
       panel: '#f4d9a8',
       groove: '#d7b276',
       floor: '#a9714a',
-    }) +
-    box(s.x, s.y + s.h - 14, s.w, 14, 5, { fill: '#c9874a', ink: '#6e3c17' }) +
-    path(
-      `M${String(s.x + 26)} ${String(s.y + s.h)}v14h16M${String(s.x + s.w - 26)} ${String(s.y + s.h)}v14h-16`,
-      {
-        ink: '#6e3c17',
-        w: 6,
-      },
-    )
+    }) + box(s.x, s.y + s.h - 14, s.w, 14, 5, { fill: '#c9874a', ink: '#6e3c17' })
   )
 }
 
 /** Where coin `i` of a heap lies: dimes in rows of six, pennies in rows of ten. */
 function spot(r: Rect, s: Sort, i: number, most: number): Point & { readonly r: number } {
-  const row = s === 'dimes' ? 6 : 10
+  const row = s === 'pennies' ? 10 : r.w > r.h * 2 ? 6 : 4
   const rows = Math.max(s === 'dimes' ? 2 : 3, Math.ceil(most / row))
-  const size = Math.min(r.w / (row * 2.06), r.h / (rows * 1.86 + 0.3), s === 'dimes' ? 32 : 24)
+  const size = Math.min(r.w / (row * 2.06), r.h / (rows * 1.86 + 0.3), s === 'dimes' ? 30 : 22)
   const line = Math.floor(i / row)
   return {
     x: r.x + r.w / 2 + ((i % row) - (row - 1) / 2) * size * 2.06 + (line % 2 ? 2.5 : -2.5),
@@ -208,8 +200,8 @@ function make(shop: Shop): ShopGame<Price> {
       }) +
       bulbs +
       box(c.x, c.y, c.w, c.h, 16, { fill: '#2c4a57', ink: '#14262f', w: 5 }) +
-      frac(c.x + c.w * 0.3, c.y + c.h / 2, [round.price, 100], 37, '#fff3c4') +
-      words(c.x + c.w * 0.68, c.y + c.h / 2 + 8, 24, 'of a dollar', '#fff3c4') +
+      frac(c.x + c.w / 2 - 82, c.y + c.h / 2, [round.price, 100], 37, '#fff3c4') +
+      words(c.x + c.w / 2 + 44, c.y + c.h / 2 + 9, 27, 'of a dollar', '#fff3c4') +
       // The slot, and the crank.
       box(at.tubes.x + at.tubes.w / 2 - 56, c.y + c.h + 9, 112, 15, 7, {
         fill: '#4a3208',
@@ -224,7 +216,8 @@ function make(shop: Shop): ShopGame<Price> {
         ink: '#c78f2a',
         w: 9,
       }) +
-      oval(d.x + 40, d.y + 28, 31, 25, { fill: '#2d1b03', w: 0 })
+      oval(d.x + 40, d.y + 28, 31, 25, { fill: '#2d1b03', w: 0 }) +
+      words(d.x + d.w - 84, d.y + 41, 25, 'Prizes', '#f0c868')
     }</g>`
   }
   function drawTubes(): void {
@@ -412,12 +405,11 @@ function make(shop: Shop): ShopGame<Price> {
     if (end && ball > 0 && popped === 0) {
       const r = 25
       const mouth: Point = { x: d.x + 40, y: d.y + 30 }
-      let x = mouth.x
-      let turned = 0
-      if (end === 'right') {
-        x = lerp(mouth.x, d.x + d.w * 0.62, ease(ball))
-        turned = ball * 360
-      } else x = mouth.x + Math.sin(Math.min(1, ball) * Math.PI) * 46
+      const turned = end === 'right' ? ball * 360 : 0
+      const x =
+        end === 'right'
+          ? lerp(mouth.x, d.x + d.w * 0.62, ease(ball))
+          : mouth.x + Math.sin(Math.min(1, ball) * Math.PI) * 60
       const top = end === 'right' ? ['#ff7a6b', '#ffffff'] : ['#5b9bd5', '#ffffff']
       html += capsule(
         x,

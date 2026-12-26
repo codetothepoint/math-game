@@ -12,7 +12,7 @@ Marjorie looks after a big brass prize machine. It wants its price exactly, `34/
 - CC-02: Dragging or tapping a coin drops it in the machine. Holding the pennies drops them one after another. The coins stack in two glass tubes, pennies ten to a layer, so ten pennies stand as high as one dime.
 - CC-03: Tapping a tube gives its last coin back.
 - CC-04: The machine's paper strip writes what is in it: `2/10 + 14/100`. It never adds them up.
-- CC-05: Submit pulls the crank. It is live once there is a coin in.
+- CC-05: Submit pulls the crank. It is live once the player has put a coin in or taken one out.
 
 ## 3. What happens
 | Result | What the player sees | Marjorie says |
@@ -22,7 +22,7 @@ Marjorie looks after a big brass prize machine. It wants its price exactly, `34/
 | **Over** | The machine hiccups and coughs the coins out | "Not yet. That's too much." |
 
 - CC-10: **Why.** A dollar is drawn as a tray of ten by ten. Each dime fills a column and each penny one square, up to the price's line, and the strip finishes the sum in hundredths: `20/100 + 14/100 = 34/100`. After a miss the tray shows how far off it is, with no number.
-- CC-11: **Prizes.** One of a dozen small silly things (a duck in boots, a spring snake, a very small hat), never the same one twice running. The shelf keeps the last five. They are only for fun: they open nothing and count for nothing.
+- CC-11: **Prizes.** One of a dozen small silly things (a duck in boots, a spring snake, a very small hat), never the same one twice running. The shelf keeps the last five for as long as the player stays. They are only for fun: they open nothing and count for nothing.
 
 ## 4. Levels
 | Level | Price | Purse | What is new | First round |
