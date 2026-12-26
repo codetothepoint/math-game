@@ -13,10 +13,12 @@ Status: **v1** — Dec 19, 2026; the equation board terms added Dec 22; lessons,
 
 | Canonical term | What it is | Synonyms (player-facing) | Avoid |
 |----------------|-----------|--------------------------|-------|
-| **Universe** | The top layer: every world and the star chart that joins them | galaxy | |
+| **Universe** | The top layer: every world and the star chart that joins them | | "galaxy", which is a part of it |
 | **World** | One grade (world 4 is 4th grade), with its own map and setting | planet, grade | "level" |
 | **Town** | One math subject within a world, a place on the world map | city, village, port, subject | "region", "site" (older specs) |
 | **Stall** | One skill, played as one game, inside a town | shop, building, workshop, booth, level, game | "site", "job" for the place itself |
+
+A **galaxy** is a family of related worlds, drawn together on the star chart. It groups worlds and is not a layer of its own. There is one, the worlds of the twelve grades (`specs/design/universe.md`); others are an idea for someday (`specs/vision.md` §3).
 
 ## Moving between layers
 
