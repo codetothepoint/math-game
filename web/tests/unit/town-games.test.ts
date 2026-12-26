@@ -11,7 +11,12 @@ import * as oranges from '../../src/town-games/orange-pyramid/oranges.ts'
 import * as peas from '../../src/town-games/pea-drop/peas.ts'
 import * as frog from '../../src/town-games/penny-frog/frog.ts'
 import * as pizza from '../../src/town-games/pigeon-pizza/pizza.ts'
+import * as quilt from '../../src/town-games/quilt-animals/quilt.ts'
 import { noteOf, SCALE, STONES, stoneAt } from '../../src/town-games/ringing-stones/stones.ts'
+import * as seesaw from '../../src/town-games/silly-seesaw/seesaw.ts'
+import { PICTURES as DRAWN } from '../../src/town-games/sliding-picture/pictures.ts'
+import * as slide from '../../src/town-games/sliding-picture/slide.ts'
+import * as pots from '../../src/town-games/thirsty-pots/pots.ts'
 
 /** The same numbers every time. */
 function dice(seed: number): () => number {
@@ -560,5 +565,324 @@ describe('proof 12: the cake tower', () => {
       '{"v":1,"on":[0,0,0]}',
     ])
       expect(cake.read(bad), bad).toBeNull()
+  })
+})
+
+describe('proof 13: the quilt', () => {
+  const { PATTERNS, SCRAPS, areaOf, finished, NEW, put, shapeOf, shapesOf, shared } = quilt
+  const laid = (pattern: number, lies = PATTERNS[pattern]!.lies): quilt.Quilt => ({
+    ...NEW,
+    pattern,
+    lies,
+  })
+  it('HG-1301: two quarters, an eighth, two sixteenths, an eighth and an eighth: one whole', () => {
+    const areas = SCRAPS.map((k) => areaOf(shapeOf(k, { x: 0, y: 0, turn: 0, flip: false })) / 16)
+    expect(areas.map((a) => 1 / a).map(Math.round)).toEqual([4, 4, 8, 16, 16, 8, 8])
+    expect(areas.reduce((a, b) => a + b)).toBeCloseTo(1, 9)
+  })
+  it('each pattern is laid out by all seven, with no overlap and no gap', () => {
+    expect(PATTERNS.map((p) => p.id)).toEqual(['square', 'cat', 'duck', 'boat', 'house', 'fish'])
+    PATTERNS.forEach((p, i) => {
+      const shapes = shapesOf(p.lies)
+      shapes.forEach((a, j) => {
+        for (const [x, y] of a) expect(Math.min(x, y, 14 - x, 14 - y), p.id).toBeGreaterThan(0)
+        for (const b of shapes.slice(j + 1)) expect(shared(a, b), p.id).toBeLessThan(1e-9)
+      })
+      // no gap inside: its outline is one loop, round as much as the seven cover
+      const sides = quilt.outline(p)
+      const spin = sides.reduce((sum, [[x, y], [u, v]]) => sum + x * v - u * y, 0) / 2
+      expect(Math.abs(spin), p.id).toBeCloseTo(16, 6)
+      const near = (a: quilt.Dot, b: quilt.Dot): boolean =>
+        Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-3
+      for (const [, to] of sides)
+        expect(
+          sides.some(([from]) => near(from, to)),
+          p.id,
+        ).toBe(true)
+      expect(finished(laid(i)), p.id).toBe(true)
+    })
+  })
+  it('HG-1304: any way that fills the outline counts, and nearly does not', () => {
+    const { lies } = PATTERNS[0]!
+    const swap = (a: number, b: number): quilt.Lie[] =>
+      lies.map((l, i) => (i === a ? lies[b]! : i === b ? lies[a]! : l))
+    expect(finished(laid(0, swap(0, 1)))).toBe(true)
+    // the square lies the same four ways round
+    expect(
+      finished(
+        laid(
+          0,
+          lies.map((l, i) => (i === 5 ? { ...l, turn: (l.turn + 2) % 8 } : l)),
+        ),
+      ),
+    ).toBe(true)
+    expect(
+      finished(
+        laid(
+          0,
+          lies.map((l, i) => (i === 3 ? { ...l, turn: (l.turn + 1) % 8 } : l)),
+        ),
+      ),
+    ).toBe(false)
+    expect(
+      finished(
+        laid(
+          0,
+          lies.map((l, i) => (i === 3 ? { ...l, x: l.x + 0.3 } : l)),
+        ),
+      ),
+    ).toBe(false)
+    expect(finished({ ...laid(0), pattern: PATTERNS.length })).toBe(false) // the empty cloth asks for nothing
+    expect(finished(NEW)).toBe(false)
+  })
+  it('HG-1302: corners put down near each other meet, so a rough hand can finish every pattern', () => {
+    PATTERNS.forEach((p, i) => {
+      const random = dice(i + 3)
+      let q: quilt.Quilt = { ...NEW, pattern: i }
+      p.lies.forEach((l, k) => {
+        const rough = (v: number): number => v + (random() - 0.5) * 0.4
+        q = put(q, k, { ...l, x: rough(l.x), y: rough(l.y) })
+      })
+      // where one met the wrong corner, putting it down again puts it right
+      p.lies.forEach((l, k) => {
+        q = put(q, k, l)
+      })
+      expect(finished(q), p.id).toBe(true)
+    })
+  })
+  it('stays on the cloth, and keeps its scraps and buttons', () => {
+    for (const [x, y] of [
+      [-9, -9],
+      [30, 30],
+      [-3, 7],
+    ] as const) {
+      const q = put(NEW, 0, { x, y, turn: 3, flip: false })
+      for (const [u, v] of shapesOf(q.lies)[0]!)
+        expect(Math.min(u, v, 14 - u, 14 - v)).toBeGreaterThan(-0.8)
+      expect(quilt.read(quilt.write(q))).not.toBeNull()
+    }
+    const mine = laid(5)
+    expect(finished(quilt.read(quilt.write(mine))!)).toBe(true)
+    expect(quilt.read(quilt.write(NEW))).toEqual(NEW)
+    const kept = JSON.parse(quilt.write(NEW)) as Record<string, unknown>
+    for (const bad of [
+      { v: 2 },
+      { pattern: 7 },
+      { lies: [] },
+      { lies: (kept['lies'] as number[][]).map((l) => [...l.slice(0, 2), 8, 0]) },
+      { buttons: [[1, 1]] },
+      {
+        buttons: [
+          [1, 99],
+          [1, 1],
+        ],
+      },
+    ])
+      expect(quilt.read(JSON.stringify({ ...kept, ...bad })), JSON.stringify(bad)).toBeNull()
+    expect(quilt.read('null')).toBeNull()
+  })
+})
+
+describe('proof 14: thirsty pots', () => {
+  const { ALL, fewest, FIRST, MOST, move, NEW, pour } = pots
+  it('HG-1404: 31 pots, each at best seven moves away or fewer', () => {
+    expect(ALL).toHaveLength(31)
+    expect(new Set(ALL.map((p) => p.jugs.join())).size).toBe(4)
+    for (const p of ALL) {
+      expect(fewest(p)).toBeLessThanOrEqual(MOST)
+      expect(p.line).toBeLessThanOrEqual(p.jugs[0] + p.jugs[1])
+      expect(p.line).toBeGreaterThan(0)
+    }
+    expect(FIRST.map((p) => [p.jugs, p.line])).toEqual([
+      [[3, 5], 3],
+      [[3, 5], 2],
+      [[3, 5], 4],
+    ])
+    expect(FIRST.map((p) => fewest(p))).toEqual([2, 3, 7])
+  })
+  it('HG-1405: from every position of every pot the line can be reached', () => {
+    for (const p of ALL) {
+      const seen = new Map<string, [pots.Two, number]>([['0,0,0', [[0, 0], 0]]])
+      for (const [water, pot] of seen.values()) {
+        expect(fewest(p, water, pot)).not.toBeNull()
+        for (const jug of [0, 1] as const)
+          for (const to of ['barrel', 'drain', 'jug', 'pot'] as const) {
+            const [w, n] = pour(p, water, pot, jug, to)
+            if (n !== p.line) seen.set([...w, n].join(), [w, n])
+          }
+      }
+      expect(seen.size).toBeGreaterThan(p.jugs[0] * 2)
+    }
+  })
+  it('HG-1402, HG-1403: water is never lost but down the drain, and too much is sneezed out', () => {
+    const p = { ...NEW, line: 4 }
+    let at = move(p, 1, 'barrel').pots
+    expect(at.water).toEqual([0, 5])
+    at = move(at, 1, 'jug').pots
+    expect(at.water).toEqual([3, 2])
+    expect(move(at, 0, 'jug').pots.water).toEqual([0, 5])
+    const some = move(at, 1, 'pot')
+    expect([some.came, some.pots.pot, some.pots.water]).toEqual(['poured', 2, [3, 0]])
+    const over = move(some.pots, 0, 'pot')
+    expect([over.came, over.pots.pot, over.pots.water]).toEqual(['sneeze', 0, [0, 0]])
+    expect(move(NEW, 0, 'pot').came).toBe('nothing')
+    expect(move(move(NEW, 0, 'barrel').pots, 0, 'pot').came).toBe('bloom')
+  })
+  it('HG-1404, HG-1406: pots never run out, none twice running, and no two on the shelf alike', () => {
+    const random = dice(14)
+    let p = NEW
+    const lines: number[] = []
+    for (let k = 0; k < 400; k++) {
+      const next = pots.after(p, random)
+      expect([next.jugs, next.line]).not.toEqual([p.jugs, p.line])
+      expect(next.shelf.at(-1)).toBe(p.plant)
+      expect(next.shelf).toHaveLength(Math.min(5, k + 1))
+      expect(new Set([...next.shelf, next.plant]).size).toBe(next.shelf.length + 1)
+      expect(pots.read(pots.write(next))).toEqual(next)
+      lines.push(next.line)
+      p = next
+    }
+    expect(lines.slice(0, 2)).toEqual([2, 4])
+    expect(new Set(lines).size).toBeGreaterThan(8)
+  })
+  it('says so when it cannot read what is kept', () => {
+    const kept = JSON.parse(pots.write(NEW)) as Record<string, unknown>
+    for (const bad of [
+      { v: 2 },
+      { line: 20 },
+      { jugs: [3, 3] },
+      { water: [4, 0] },
+      { pot: 3 }, // full: it would have bloomed
+      { shelf: [0] }, // on the shelf and in the pot
+      { shelf: [1, 1] },
+      { first: 4 },
+    ])
+      expect(pots.read(JSON.stringify({ ...kept, ...bad })), JSON.stringify(bad)).toBeNull()
+  })
+})
+
+describe('proof 15: the silly seesaw', () => {
+  const all = Array.from({ length: 16 }, (_, n) => [0, 1, 2, 3].map((i) => (n >> i) % 2 === 1))
+  const at = (load: number, on = [false, false, false, false]): seesaw.Seesaw => ({
+    load,
+    look: 0,
+    on,
+    first: 0,
+  })
+  it('HG-1505: every load from 1 to 15 has exactly one answer', () => {
+    for (let load = 1; load <= 15; load++)
+      expect(all.filter((on) => seesaw.over(at(load, on)) === 0)).toHaveLength(1)
+  })
+  it('HG-1503, HG-1504: 4 or more over flings the load, level is balanced, and getting off never flings', () => {
+    expect(seesaw.step(at(4), 3).came).toBe('fling')
+    expect(seesaw.step(at(5), 3).came).toBe('tilt')
+    expect(seesaw.step(at(8), 3).came).toBe('balance')
+    const off = seesaw.step(at(2, [true, false, false, true]), 0)
+    expect([off.came, seesaw.over(off.seesaw)]).toEqual(['tilt', 6])
+  })
+  it('HG-1504: loads never weigh the same twice running, and the first three weigh little', () => {
+    const random = dice(15)
+    for (let k = 0; k < 200; k++) {
+      let s = seesaw.fresh(random)
+      expect(s.load).toBeLessThanOrEqual(3)
+      for (let j = 0; j < 5; j++) {
+        const next = seesaw.after(s, random)
+        expect(next.load).not.toBe(s.load)
+        expect(next.look).not.toBe(s.look)
+        expect(next.on).not.toContain(true)
+        expect(next.load).toBeLessThanOrEqual(j === 0 ? 7 : 15)
+        expect(next.load).toBeGreaterThan(0)
+        s = next
+      }
+    }
+  })
+  it('keeps the load and who is on', () => {
+    const s = at(9, [true, false, true, false])
+    expect(seesaw.read(seesaw.write(s))).toEqual(s)
+    for (const bad of [
+      { v: 0 },
+      { load: 16 },
+      { load: 5 },
+      { look: 4 },
+      { on: [true] },
+      { on: [1, 0, 0, 0] },
+    ])
+      expect(seesaw.read(JSON.stringify({ v: 1, ...s, ...bad })), JSON.stringify(bad)).toBeNull()
+  })
+})
+
+describe('proof 16: the sliding picture', () => {
+  it('HG-1602, HG-1603: every mix can be put right, none starts whole, and they grow', () => {
+    const random = dice(16)
+    expect(Array.from({ length: 6 }, (_, k) => [slide.sideOf(k), slide.slidesFor(k)])).toEqual([
+      [3, 6],
+      [3, 10],
+      [3, 14],
+      [3, 18],
+      [4, 12],
+      [4, 18],
+    ])
+    expect(slide.slidesFor(99)).toBe(60)
+    for (let mended = 0; mended < 16; mended++)
+      for (let k = 0; k < 60; k++) {
+        const s = slide.mix(mended, random)
+        expect(slide.isWhole(s.tiles)).toBe(false)
+        expect(slide.canBeMended(s.tiles)).toBe(true)
+        expect(slide.read(slide.write(s))).toEqual(s)
+      }
+  })
+  it('half of all ways to lay the tiles can never be put right, and those are not read', () => {
+    // all the ways that sliding reaches, for the eight tiles
+    const start = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+    const seen = new Set([start.join('')])
+    let now: (readonly number[])[] = [start]
+    while (now.length) {
+      const next: (readonly number[])[] = []
+      for (const tiles of now)
+        for (let p = 0; p < 9; p++) {
+          const to = slide.push(tiles, p)
+          if (!to || seen.has(to.join(''))) continue
+          seen.add(to.join(''))
+          next.push(to)
+        }
+      now = next
+    }
+    expect(seen.size).toBe(362_880 / 2)
+    const random = dice(8)
+    for (let k = 0; k < 2000; k++) {
+      const any = start
+        .map((t) => [random(), t] as const)
+        .sort((a, b) => a[0] - b[0])
+        .map(([, t]) => t)
+      expect(slide.canBeMended(any)).toBe(seen.has(any.join('')))
+    }
+    expect(slide.read('{"v":1,"tiles":[1,0,2,3,4,5,6,7,8],"mended":0}')).toBeNull()
+  })
+  it('HG-1601: a tile in line with the gap slides, with all between', () => {
+    const whole = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+    expect(slide.push(whole, 7)).toEqual([0, 1, 2, 3, 4, 5, 6, 8, 7])
+    expect(slide.push(whole, 6)).toEqual([0, 1, 2, 3, 4, 5, 8, 6, 7])
+    expect(slide.push(whole, 2)).toEqual([0, 1, 8, 3, 4, 2, 6, 7, 5])
+    expect(slide.push(whole, 4)).toBeNull()
+    expect(slide.push(whole, 8)).toBeNull()
+  })
+  it('HG-1604, HG-1605: four pictures in turn; a mended one shows until the next is mixed', () => {
+    expect(DRAWN).toHaveLength(slide.PICTURES)
+    const whole = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+    expect(slide.pictureOf({ tiles: whole, mended: 1 })).toBe(0)
+    expect(slide.pictureOf(slide.mix(1, dice(1)))).toBe(1)
+    expect(slide.pictureOf(slide.mix(4, dice(1)))).toBe(0)
+    // the fourth is of eight tiles still, though the next will have fifteen
+    expect(slide.read(slide.write({ tiles: whole, mended: 4 }))).toEqual({
+      tiles: whole,
+      mended: 4,
+    })
+    for (const bad of [
+      '{"v":1,"tiles":[0,1,2,3,4,5,6,7,8],"mended":0}',
+      '{"v":1,"tiles":[0,1,2,3,4,5,6,8,7],"mended":4}',
+      '{"v":1,"tiles":[0,1,2,3,4,5,6,8,8],"mended":1}',
+      '{"v":1,"tiles":"012345687","mended":1}',
+    ])
+      expect(slide.read(bad), bad).toBeNull()
   })
 })

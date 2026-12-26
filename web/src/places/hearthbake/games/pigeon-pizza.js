@@ -73,7 +73,7 @@ export function still(k) {
     [0.23, -0.11, 0.066],
     [0.0, 0.26, 0.06],
   ])
-    k.cyl(x, HIGH + 0.095, z, r, r, 0.012, 9, { c: '#d64a35', ink: '#8d2a1c', w: 0.4 })
+    k.cyl(x, HIGH + 0.095, z, r, r, 0.012, 9, { c: '#8d2a1c', tc: '#d64a35', flat: 1 })
   // the dinner bell
   k.push().move(0.36, HIGH, 0.4)
   k.cyl(0, 0, 0, 0.1, 0.1, 0.025, 12, { c: '#8a5a2c', ink: '#4a2114', w: 0.6 })

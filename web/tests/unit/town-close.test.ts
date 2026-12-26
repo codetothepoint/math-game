@@ -8,6 +8,11 @@ import * as machine from '../../src/town-games/drawing-machine/open.ts'
 import * as peas from '../../src/town-games/pea-drop/open.ts'
 import * as frog from '../../src/town-games/penny-frog/open.ts'
 import * as pizza from '../../src/town-games/pigeon-pizza/open.ts'
+import * as quilt from '../../src/town-games/quilt-animals/open.ts'
+import * as cloth from '../../src/town-games/quilt-animals/quilt.ts'
+import * as seesaw from '../../src/town-games/silly-seesaw/open.ts'
+import * as picture from '../../src/town-games/sliding-picture/open.ts'
+import * as pots from '../../src/town-games/thirsty-pots/open.ts'
 import type { TownGameModule } from '../../src/town-games/types.ts'
 
 let frames: FrameRequestCallback[] = []
@@ -606,6 +611,256 @@ describe('the pea drop, up close', () => {
   })
 })
 
+describe('the quilt, up close', () => {
+  /** The cat, all but its tail (the slanted piece), which lies at the bottom of the cloth. */
+  const almost = cloth.write({
+    ...cloth.NEW,
+    pattern: 1,
+    lies: cloth.PATTERNS[1]!.lies.map((l, i) => (i === 6 ? cloth.NEW.lies[6]! : l)),
+  })
+  /** Where a place on the cloth is in this window: the square's key lies on the square's middle. */
+  const spot = (g: ReturnType<typeof open>, x: number, y: number): [number, number] => {
+    const [a, b] = [g.key('Big red triangle'), g.key('Big blue triangle')]
+    const q = cloth.read(g.wrote.at(-1) ?? almost)!
+    const [p, r] = [q.lies[0]!, q.lies[1]!]
+    const unit = Math.hypot(b.x - a.x, b.y - a.y) / Math.hypot(r.x - p.x, r.y - p.y)
+    return [a.x + (x - p.x) * unit, a.y + (y - p.y) * unit]
+  }
+
+  it('HG-1302, HG-1304: the last scrap dragged near its place meets its corners, and the cat comes alive', () => {
+    const g = open(quilt, { kept: almost })
+    const tail = g.key('Slanted piece')
+    const goal = cloth.PATTERNS[1]!.lies[6]!
+    // it lies its other way round: over it goes, and round, until it lies as the cat's tail does
+    g.tap(tail.x, tail.y)
+    expect(g.said()).toContain('Holding the slanted piece')
+    const lie = () => cloth.read(g.wrote.at(-1) ?? almost)!.lies[6]!
+    if (lie().flip !== goal.flip) g.key('Flip it over').node.click()
+    for (let k = 0; k < 8 && (lie().turn - goal.turn) % 4 !== 0; k++) g.key('Turn it').node.click()
+    run(1)
+    const from = g.key('Slanted piece')
+    const [x, y] = spot(g, goal.x + 0.2, goal.y + 0.4) // it rides a quarter over the finger
+    g.drag([from.x, from.y], [x, y])
+    expect(g.said()).toBe('Finished: a cat, with two button eyes.')
+    expect(cloth.finished(cloth.read(g.wrote.at(-1)!)!)).toBe(true)
+    run(4)
+    expect(g.played).toEqual(expect.arrayContaining(['stitch', 'star', 'meow']))
+    // moved again, it is a cat no more
+    g.tap(...spot(g, 1, 13))
+    g.key('Big red triangle').node.click()
+    g.key('Move it down').node.click()
+    expect(cloth.finished(cloth.read(g.wrote.at(-1)!)!)).toBe(false)
+  })
+
+  it('TG-24, HG-1303: works with keys: hold, move, turn, put down, and the next pattern', () => {
+    const g = open(quilt)
+    expect(g.key('The pattern: a square. Next one')).toBeTruthy()
+    g.key('Square').node.click()
+    expect(g.wrote).toEqual([]) // nothing has moved yet
+    g.key('Move it left').node.click()
+    g.key('Move it up').node.click()
+    g.key('Turn it').node.click()
+    const q = cloth.read(g.wrote.at(-1)!)!
+    const was = cloth.NEW.lies[5]!
+    expect(q.lies[5]!.turn).toBe(2)
+    expect(q.lies[5]!.x).toBeLessThan(was.x)
+    expect(q.lies[5]!.y).toBeLessThan(was.y)
+    for (const name of [
+      'a cat',
+      'a duck',
+      'a boat',
+      'a house',
+      'a fish',
+      'none, make up your own',
+      'a square',
+    ]) {
+      g.key(/^The pattern/).node.click()
+      expect(g.key(`The pattern: ${name}. Next one`)).toBeTruthy()
+    }
+    expect(cloth.read(g.wrote.at(-1)!)!.lies).toEqual(q.lies) // the scraps stay as they lie
+  })
+
+  it('HG-1305: two buttons on scraps are eyes, on whatever has been made', () => {
+    const g = open(quilt)
+    g.key('Button 1').node.click()
+    g.tap(...spotOfNew(g, 2.4, 12.4))
+    expect(g.said()).toBe('The button is on the big red triangle.')
+    g.key('Button 2').node.click()
+    g.tap(...spotOfNew(g, 11.6, 12.4))
+    expect(g.said()).toContain('two eyes')
+    expect(g.played).toContain('boing')
+  })
+  const spotOfNew = (g: ReturnType<typeof open>, x: number, y: number): [number, number] => {
+    const [a, b] = [g.key('Big red triangle'), g.key('Big blue triangle')]
+    const unit = (b.x - a.x) / (11.6 - 2.4)
+    return [a.x + (x - 2.4) * unit, a.y + (y - 12.2) * unit]
+  }
+
+  it('TG-50: with reduce motion on, a finished one is sewn at once, and then it rests', () => {
+    const g = open(quilt, { calm: true, kept: almost })
+    g.key('Button 1').node.click()
+    run(1)
+    expect(frames).toHaveLength(0)
+  })
+})
+
+describe('the thirsty pots, up close', () => {
+  it('HG-1402, HG-1403: a jug dragged to the barrel fills, and to the pot pours; on the line it blooms', () => {
+    const g = open(pots)
+    const [three, barrel, pot] = [
+      g.key('Jug of 3, empty'),
+      g.key('Rain barrel'),
+      g.key('Pot, 0 of 3 cups'),
+    ]
+    g.drag([three.x, three.y], [barrel.x, barrel.y])
+    expect(g.last()).toMatchObject({ water: [3, 0], pot: 0 })
+    run(3)
+    g.drag([three.x, three.y], [pot.x, pot.y])
+    expect(g.said()).toContain('the plant blooms')
+    // what is kept is the next pot already
+    expect(g.last()).toMatchObject({ water: [0, 0], pot: 0, line: 2, shelf: [0], first: 1 })
+    run(6)
+    expect(g.played).toEqual(expect.arrayContaining(['fill', 'stream', 'bloom', 'star']))
+    expect(g.key('Pot, 0 of 2 cups')).toBeTruthy()
+  })
+
+  it('HG-1402: works with taps, a jug and then where it goes, and says what each jug holds', () => {
+    const g = open(pots)
+    const at = (name: string | RegExp) => {
+      const { x, y } = g.key(name)
+      g.tap(x, y)
+      run(2)
+    }
+    at('Pot, 0 of 3 cups') // nothing in hand
+    expect(g.wrote).toEqual([])
+    at(/^Jug of 5/)
+    at('Rain barrel')
+    at(/^Jug of 5/)
+    at(/^Jug of 3/)
+    expect(g.said()).toBe('Jug of 3: 3 cups. Jug of 5: 2 cups.')
+    at(/^Jug of 3/)
+    at('Drain')
+    expect(g.last()).toMatchObject({ water: [0, 2] })
+    at(/^Jug of 5/)
+    at(/^Pot/)
+    expect(g.said()).toBe('2 of 3 cups in the pot.')
+    at(/^Jug of 3/)
+    at('Rain barrel')
+    at(/^Jug of 3/)
+    at(/^Pot/)
+    expect(g.said()).toContain('sneezes')
+    expect(g.played).toContain('sneeze')
+    expect(g.last()).toMatchObject({ water: [0, 0], pot: 0 })
+  })
+
+  it('TG-26: leaving in the middle of a bloom loses nothing, and the next pot is there', () => {
+    const g = open(pots, {
+      kept: '{"v":1,"jugs":[3,5],"line":3,"water":[3,0],"pot":0,"plant":0,"shelf":[],"first":0}',
+    })
+    g.key(/^Jug of 3/).node.click()
+    g.key(/^Pot/).node.click()
+    g.game.rest()
+    expect(g.key('Pot, 0 of 2 cups')).toBeTruthy()
+    size = [850, 400]
+    dispatchEvent(new Event('resize'))
+    run(0.2)
+    expect(g.key('Jug of 5, empty')).toBeTruthy()
+  })
+})
+
+describe('the silly seesaw, up close', () => {
+  const at = (load: number) =>
+    `{"v":1,"load":${String(load)},"look":0,"on":[false,false,false,false],"first":3}`
+  it('HG-1502, HG-1503: taps and drags put the four on and off, and 4 over flings the load', () => {
+    const g = open(seesaw, { kept: at(5) })
+    const goat = g.key('Goat, waiting')
+    g.drag([goat.x, goat.y], [goat.x, goat.y + 30]) // let go on the ground: it stays there
+    expect(g.wrote).toEqual([])
+    const beam = g.key(/^The trunk is/)
+    g.drag([goat.x, goat.y], [400 - beam.x, beam.y])
+    expect(g.last()).toMatchObject({ on: [false, false, false, true] })
+    expect(g.said()).toBe('The goat gets on. The friends are a little heavier.')
+    run(3)
+    g.key('Hen, waiting').node.click()
+    expect(g.said()).toContain('Up it flies')
+    expect(g.played).toContain('fling')
+    run(3)
+    expect(g.played).toContain('thump')
+    g.key('Goat, on the seesaw').node.click()
+    expect(g.last()).toMatchObject({ on: [true, false, false, false], load: 5 })
+  })
+
+  it('HG-1504: balanced, everyone bounces in time, and the next load comes', () => {
+    const g = open(seesaw, { kept: at(3) })
+    g.key('Hen, waiting').node.click()
+    g.key('Cat, waiting').node.click()
+    expect(g.said()).toContain('Balanced!')
+    expect(g.last()).toMatchObject({ on: [false, false, false, false] })
+    expect(g.last()?.['load']).not.toBe(3)
+    run(6)
+    expect(g.played.filter((s) => s === 'boing')).toHaveLength(5)
+    expect(g.key('Hen, waiting')).toBeTruthy()
+  })
+
+  it('HG-1506: the first load is written down when it comes, so it is there the next time', () => {
+    const g = open(seesaw)
+    expect(g.wrote).toHaveLength(1)
+    expect(g.last()?.['load']).toBeLessThanOrEqual(3)
+    expect(open(seesaw, { kept: g.wrote[0]! }).wrote).toEqual([])
+  })
+
+  it('TG-50: with reduce motion on the beam is where it goes at once, and then it rests', () => {
+    const g = open(seesaw, { calm: true, kept: at(9) })
+    g.key('Goat, waiting').node.click()
+    run(1)
+    expect(g.said()).toBe('The goat gets on. The trunk is a touch heavier.')
+    expect(frames).toHaveLength(0)
+  })
+})
+
+describe('the sliding picture, up close', () => {
+  const near = '{"v":1,"tiles":[0,1,2,3,4,5,8,6,7],"mended":0}'
+  it('HG-1601, HG-1604: a tap slides a whole row, the last tile drops in, and a tap mixes the next', () => {
+    const g = open(picture, { kept: near })
+    const stuck = g.key('top row, middle: tile 2')
+    g.tap(stuck.x, stuck.y)
+    expect(g.wrote).toEqual([])
+    const far = g.key('bottom row, right: tile 8')
+    g.tap(far.x, far.y)
+    expect(g.last()).toEqual({ v: 1, tiles: [0, 1, 2, 3, 4, 5, 6, 7, 8], mended: 1 })
+    expect(g.said()).toBe('Mended: AST-3R.')
+    run(5)
+    expect(g.played).toEqual(expect.arrayContaining(['slide', 'clack', 'star']))
+    g.key(/^The picture is mended: AST-3R/).node.click()
+    expect(g.last()).toMatchObject({ mended: 1 })
+    expect(g.last()?.['tiles']).not.toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8])
+  })
+
+  it('HG-1601: a push slides a tile, and one that goes back again doesn’t', () => {
+    const g = open(picture, { kept: near })
+    const [tile, gap] = [g.key('bottom row, middle: tile 7'), g.key('bottom row, left: the gap')]
+    g.drag([tile.x, tile.y], [tile.x + 60, tile.y])
+    expect(g.wrote).toEqual([])
+    g.drag([tile.x, tile.y], [gap.x, gap.y])
+    expect(g.last()).toMatchObject({ tiles: [0, 1, 2, 3, 4, 5, 6, 8, 7] })
+  })
+
+  it('HG-1603: after four pictures it has fifteen tiles, and the first mix is written down', () => {
+    const g = open(picture, { kept: '{"v":1,"tiles":[0,1,2,3,4,5,6,7,8],"mended":4}' })
+    g.key(/^The picture is mended: a loaf of bread/).node.click()
+    expect(g.said()).toBe('The next picture has 15 tiles.')
+    expect(g.root.querySelectorAll('button')).toHaveLength(16)
+    expect(open(picture).wrote).toHaveLength(1)
+  })
+
+  it('TG-50: with reduce motion on, tiles are where they go at once, and then it rests', () => {
+    const g = open(picture, { calm: true, kept: near })
+    g.key('bottom row, middle: tile 7').node.click()
+    run(1)
+    expect(frames).toHaveLength(0)
+  })
+})
+
 describe('what a game cannot read', () => {
   it.each([
     ['the cake tower', cake],
@@ -614,6 +869,10 @@ describe('what a game cannot read', () => {
     ['the penny frog', frog],
     ['the bottle band', bottles],
     ['the pea drop', peas],
+    ['the quilt', quilt],
+    ['the thirsty pots', pots],
+    ['the silly seesaw', seesaw],
+    ['the sliding picture', picture],
   ])('TG-31: %s sets it aside and starts fresh', (_, part) => {
     const g = open(part, { kept: 'nonsense' })
     expect(g.aside).toEqual(['nonsense'])

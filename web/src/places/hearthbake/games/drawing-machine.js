@@ -32,9 +32,11 @@ export function still(k) {
     )
   }
   k.cyl(0, 0.28, 0, 0.3, 0.3, 0.05, 12, wood)
-  k.cyl(0, HIGH - 0.03, 0, 0.62, 0.66, 0.09, 24, { c: '#d39351', tc: '#d39351', ink: '#5e3112' })
+  k.cyl(0, HIGH - 0.03, 0, 0.62, 0.66, 0.09, 18, { c: '#d39351', tc: '#d39351', ink: '#5e3112' })
   // the ring: teeth all the way round its outside too, so it reads as a cog from any side
-  k.plate(wheel(RING, 0.64, 0.045), HIGH + 0.05, HIGH + 0.11, { ...brass, w: 0.7 })
+  k.cyl(0, HIGH + 0.05, 0, 0.6, 0.6, 0.05, 18, { ...brass, w: 0.7 })
+  k.floor(wheel(RING, 0.655, 0.045), HIGH + 0.103, brass.ink)
+  k.floor(wheel(RING, 0.64, 0.045), HIGH + 0.108, brass.c)
   k.lathe(
     0,
     HIGH + 0.1,
@@ -45,12 +47,12 @@ export function still(k) {
       [R + 0.03, 0.05],
       [R + 0.02, 0.01],
     ],
-    24,
+    20,
     { c: '#f7cb5a', ink: '#6d4108', w: 0.7 },
   )
   k.floor(disc(R + 0.03, 24), HIGH + 0.113, '#33454f')
-  const star = Array.from({ length: 97 }, (_, i) => {
-    const [x, y] = onSlate(RING, COG, (i / 96) * 3)
+  const star = Array.from({ length: 73 }, (_, i) => {
+    const [x, y] = onSlate(RING, COG, (i / 72) * 3)
     return [x * R * 0.92, HIGH + 0.118, y * R * 0.92]
   })
   k.path(star, '#fff6d8', 0.5, false)
@@ -66,7 +68,9 @@ export function still(k) {
 export function make({ add, calm, play }) {
   const r = (R * COG) / RING,
     small = add((k) => {
-      k.plate(wheel(COG, r, 0.035), 0, 0.05, { ...brass, w: 0.7 })
+      k.cyl(0, 0, 0, r * 0.88, r * 0.88, 0.045, 12, { c: brass.ink, flat: 1 })
+      k.floor(wheel(COG, r + 0.014, 0.035), 0.046, brass.ink)
+      k.floor(wheel(COG, r, 0.035), 0.05, brass.c)
       k.cyl(0, 0.05, 0, 0.05, 0.05, 0.09, 8, { c: '#e0564a', ink: '#6b1a14', w: 0.6 })
       k.floor(disc(0.035, 8, 0, r * 0.62), 0.054, '#33454f')
     })

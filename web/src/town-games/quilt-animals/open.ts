@@ -113,7 +113,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       flipKey.at(b.x - 52, b.y - 52, 104, 104)
       cardKey.at(off.x + CARD.x - 50, off.y + CARD.y - 50, 100, 100)
       ways.forEach((k, i) => {
-        k.at(off.x + ALL / 2 - 200 + i * 80, off.y + ALL - 60, 76, 60)
+        const high = Math.max(60, 48 * v.dp)
+        k.at(off.x + ALL / 2 - 205 + i * 82, off.y + ALL - high, 80, high)
       })
       stage.wake()
     },
@@ -613,7 +614,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         'transform',
         `translate(${(b.x * U).toFixed(1)} ${(b.y * U - b.up * 8).toFixed(1)}) rotate(${wobble.toFixed(1)}) scale(${(1 + b.up * 0.2 + (eyes ? 0.18 * by : 0)).toFixed(3)})`,
       )
-      things[i]?.at(off.x + x * U - 24, off.y + y * U - 24, 48, 48)
+      const room = Math.max(48, 48 * stage.view().dp)
+      things[i]?.at(off.x + x * U - room / 2, off.y + y * U - room / 2, room, room)
     })
     // what has been made moves as one
     const p = PATTERNS[now.pattern]

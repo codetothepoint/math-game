@@ -30,31 +30,30 @@ const bottle = (k) =>
     0,
     0,
     [
-      [R * 0.9, 0],
-      [R, 0.015],
+      [R * 0.97, 0],
       [R, 0.29],
       [R * 0.82, 0.335],
       [R * 0.36, 0.37],
-      [R * 0.36, 0.42],
-      [R * 0.48, 0.42],
+      [R * 0.36, 0.41],
+      [R * 0.48, 0.425],
       [R * 0.48, 0.44],
     ],
-    12,
+    9,
     { c: '#eef9fc', ink: '#3b5966', w: 0.6 },
   )
 function mouse(k) {
   const grey = { c: '#a9adbd', ink: '#3b3a4a', w: 0.6 }
-  k.soft(0, 0.07, 0, 0.12, 0.065, 0.07, 0.9, { ...grey, n: 14, m: 8 })
-  k.soft(0.12, 0.055, 0, 0.05, 0.035, 0.035, 0.95, { ...grey, n: 10, m: 6 })
-  k.ball(0.17, 0.055, 0, 0.014, { c: '#2b2230', n: 7, m: 5, flat: 1 })
+  k.soft(0, 0.07, 0, 0.12, 0.065, 0.07, 0.9, { ...grey, n: 9, m: 5 })
+  k.soft(0.12, 0.055, 0, 0.05, 0.035, 0.035, 0.95, { ...grey, n: 9, m: 5 })
+  k.ball(0.17, 0.055, 0, 0.014, { c: '#2b2230', n: 6, m: 4, flat: 1 })
   for (const s of [-1, 1]) {
-    k.ball(0.06, 0.135, s * 0.05, 0.036, { c: '#f0b3bd', ink: '#3b3a4a', n: 10, m: 6, w: 0.5 })
-    k.ball(0.125, 0.08, s * 0.03, 0.011, { c: '#2b2230', n: 7, m: 5, flat: 1 })
+    k.ball(0.06, 0.135, s * 0.05, 0.036, { c: '#f0b3bd', ink: '#3b3a4a', n: 9, m: 5, w: 0.5 })
+    k.ball(0.125, 0.08, s * 0.03, 0.011, { c: '#2b2230', n: 6, m: 4, flat: 1 })
     for (const x of [-0.06, 0.07]) {
       k.push()
         .move(x, 0.03, s * 0.07)
         .rx((s * Math.PI) / 2)
-      k.cyl(0, 0, 0, 0.032, 0.032, 0.016, 10, { c: '#e2714f', ink: '#6b2a14', w: 0.5 })
+      k.cyl(0, 0, 0, 0.032, 0.032, 0.016, 8, { c: '#e2714f', ink: '#6b2a14', w: 0.5 })
       k.pop()
     }
   }
@@ -66,7 +65,7 @@ function mouse(k) {
     ],
     0.01,
     6,
-    { c: '#d99aa6', ink: '#7a4450', w: 0.4 },
+    { c: '#d99aa6', flat: 1 },
   )
 }
 
@@ -75,7 +74,7 @@ export function make({ add, calm, play }) {
     bottles = COLOURS.map(() => add(bottle)),
     juices = COLOURS.map((c) =>
       add((k) =>
-        k.cyl(0, 0, 0, R + 0.006, R + 0.006, FULL, 12, {
+        k.cyl(0, 0, 0, R + 0.006, R + 0.006, FULL, 9, {
           c,
           tc: '#ffffff',
           ink: '#3b2a30',
@@ -85,8 +84,8 @@ export function make({ add, calm, play }) {
     ),
     runner = add(mouse),
     stick = add((k) => {
-      k.rod([0, 0, 0], [0, 0.14, 0], 0.008, 5, { c: '#8a5a2c', ink: '#4a2114', w: 0.4 })
-      k.ball(0, 0.155, 0, 0.026, { c: '#fff6dd', ink: '#7d4a0c', n: 9, m: 6, w: 0.5 })
+      k.rod([0, 0, 0], [0, 0.14, 0], 0.008, 5, { c: '#8a5a2c', flat: 1 })
+      k.ball(0, 0.155, 0, 0.026, { c: '#fff6dd', ink: '#7d4a0c', n: 7, m: 5, w: 0.5 })
     }),
     X = (i) => FIRST + i * APART
   band.position.set(at.x, at.y + HIGH, at.z)

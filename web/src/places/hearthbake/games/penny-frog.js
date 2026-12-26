@@ -31,14 +31,14 @@ export function still(k) {
       [0.215, 0.04],
       [0.17, 0.03],
     ],
-    18,
+    14,
     { c: '#fdfdfb', ink: '#5f7f9c', w: 0.6 },
   )
   k.floor(disc(0.18, 18), 0.033, '#dbe9f4')
   k.pop()
   // the purse, open, with pennies at the top
   k.push().move(-0.45, RIM, 0.2)
-  k.soft(0, 0.1, 0, 0.15, 0.1, 0.1, 0.8, { c: '#d6485c', ink: '#6b1624', n: 14, m: 8, w: 0.7 })
+  k.soft(0, 0.1, 0, 0.15, 0.1, 0.1, 0.8, { c: '#d6485c', ink: '#6b1624', n: 11, m: 6, w: 0.7 })
   k.cyl(0, 0.17, 0, 0.1, 0.105, 0.035, 14, { c: '#fbc84a', ink: '#7d4a0c', w: 0.6 })
   for (const [x, z, a] of [
     [-0.035, 0.01, 0.4],
@@ -55,13 +55,13 @@ export function still(k) {
 function frog(k) {
   const skin = { c: GREEN, ink: INK, w: 0.8 }
   for (const s of [-1, 1]) {
-    k.soft(s * 0.2, 0.09, -0.02, 0.07, 0.09, 0.13, 0.85, { c: DARK, ink: INK, n: 12, m: 7, w: 0.7 })
-    k.soft(s * 0.17, 0.02, 0.14, 0.085, 0.02, 0.055, 0.8, { ...skin, n: 12, m: 5, w: 0.6 })
+    k.soft(s * 0.2, 0.09, -0.02, 0.07, 0.09, 0.13, 0.85, { c: DARK, ink: INK, n: 9, m: 6, w: 0.7 })
+    k.soft(s * 0.17, 0.02, 0.14, 0.085, 0.02, 0.055, 0.8, { ...skin, n: 9, m: 4, w: 0.6 })
   }
-  k.soft(0, 0.24, 0, 0.2, 0.24, 0.17, 0.85, { ...skin, n: 18, m: 11 })
+  k.soft(0, 0.24, 0, 0.2, 0.24, 0.17, 0.85, { ...skin, n: 14, m: 8 })
   for (const s of [-1, 1]) {
-    k.ball(s * 0.105, 0.47, 0.03, 0.075, { ...skin, w: 0.7 })
-    k.ball(s * 0.105, 0.48, 0.067, 0.052, { c: '#ffffff', ink: INK, w: 0.5 })
+    k.ball(s * 0.105, 0.47, 0.03, 0.075, { ...skin, n: 9, m: 6, w: 0.7 })
+    k.ball(s * 0.105, 0.48, 0.067, 0.052, { c: '#ffffff', ink: INK, n: 9, m: 6, w: 0.5 })
     k.ball(s * 0.1, 0.48, 0.105, 0.022, { c: '#2b2230', n: 8, m: 5, flat: 1 })
   }
   // a smile that goes well round, so it shows from the side as well
@@ -77,14 +77,14 @@ function frog(k) {
   k.soft(0, BELLY.y, 0.06, 0.158, 0.135, 0.128, 0.75, {
     c: '#e6f6fa',
     ink: '#5b93a5',
-    n: 16,
-    m: 9,
+    n: 12,
+    m: 7,
     w: 0.6,
   })
 }
 const coin = (k, r, look) => {
   k.push().rx(Math.PI / 2)
-  k.cyl(0, 0, 0, r, r, 0.014, 12, look)
+  k.cyl(0, 0, 0, r, r, 0.014, 9, look)
   k.pop()
 }
 // so small that a line all round would be most of them
@@ -94,19 +94,19 @@ const COPPER = { c: '#a5532a', tc: '#d98046', flat: 1, rim: 0 },
 export function make({ add, calm, play }) {
   const body = add(frog),
     wind = add((k) => {
-      k.rod([0, 0, 0], [0, 0, -0.1], 0.014, 6, { c: '#a87a1c', ink: '#5e3112', w: 0.4 })
+      k.rod([0, 0, 0], [0, 0, -0.1], 0.014, 6, { c: '#a87a1c', flat: 1 })
       for (const s of [-1, 1])
         k.soft(s * 0.045, 0, -0.12, 0.045, 0.03, 0.012, 0.9, {
           c: '#fbc84a',
           ink: '#7d4a0c',
-          n: 10,
-          m: 5,
+          n: 7,
+          m: 4,
           w: 0.6,
         })
     }),
     pennies = Array.from({ length: TEN }, () => add((k) => coin(k, 0.027, COPPER))),
     dimes = Array.from({ length: TEN }, () =>
-      add((k) => k.cyl(0, 0, 0, 0.024, 0.024, 0.014, 10, SILVER)),
+      add((k) => k.cyl(0, 0, 0, 0.024, 0.024, 0.014, 8, SILVER)),
     ),
     dollar = add((k) => {
       coin(k, 0.085, { c: '#dfe6ee', ink: '#5a6675', w: 0.45 })

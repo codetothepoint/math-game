@@ -136,9 +136,9 @@ Fill a flowerpot exactly to its line with two jugs. Hit it and the plant blooms.
 - HG-1401: A rain barrel, a drain, two glass jugs, and a pot with a line on it. Each jug has its size stamped on it (3, 5) and no marks between, and the pot has a tag with how many cups fill it to its line (4). The water in all three can be seen. A new pot comes with both jugs empty.
 - HG-1402: The moves: fill a jug at the barrel; empty it down the drain; pour one jug into the other until the first is empty or the second is full; pour all of a jug into the pot. Drag a jug onto what it should pour into, or tap the jug and then the place.
 - HG-1403: Water in the pot adds up. On the line, the plant blooms. Over it, the plant sneezes the water out and the pot is empty again. A pot that has bloomed goes to the shelf after a moment, or at a tap, and the next pot comes.
-- HG-1404: Pots come at random and never run out: jugs of 3 and 5, 2 and 5, 3 and 4, or 4 and 7 cups, and a line at a whole number of cups that no more than 7 moves can reach. The same jugs and line never come twice in a row. The first three pots all have jugs of 3 and 5, with the line at 3, then 2, then 4.
+- HG-1404: Pots come at random and never run out: jugs of 3 and 5, 2 and 5, 3 and 4, or 4 and 7 cups, and a line at a whole number of cups, no higher than both jugs together hold, that no more than 7 moves can reach. The same jugs and line never come twice in a row. The first three pots all have jugs of 3 and 5, with the line at 3, then 2, then 4.
 - HG-1405: From every position of every pot the line can be reached.
-- HG-1406: The last five pots to bloom stand on the shelf. Kept: the jugs, the line, the water in all three, the shelf, and how many of the first three pots have bloomed.
+- HG-1406: The last five pots to bloom stand on the shelf. There are six plants, and the next pot always has the one that isn't there. Kept: the jugs, the line, the water in all three, the shelf, and how many of the first three pots have bloomed.
 
 ### 15. Silly seesaw
 Something heavy sits on one end. Balance it with a hen, a cat, a pumpkin and a goat.
@@ -147,7 +147,7 @@ Something heavy sits on one end. Balance it with a hen, a cat, a pumpkin and a g
 - HG-1503: When the four's end goes down by 4 or more, the load flies up, turns over and lands again. Nothing is hurt, and nothing is lost.
 - HG-1504: Balanced, everyone bounces in time, and after a while the next load comes. Loads come at random, never the same weight twice in a row, and the first three weigh 3 or less, 7 or less, and anything.
 - HG-1505: Every load has exactly one answer.
-- HG-1506: Kept: the load, who is on, and how many of the first three loads have been balanced.
+- HG-1506: Kept: the load, who is on, and how many of the first three loads have been balanced. A load is kept from the moment it comes, so leaving doesn't change it.
 
 ### 16. Sliding picture
 Slide 8 tiles to mend a mosaic, and later 15.
@@ -155,7 +155,7 @@ Slide 8 tiles to mend a mosaic, and later 15.
 - HG-1602: The game mixes a picture by sliding, from the finished picture, so it can always be put right. (Half of all ways to lay the tiles never can.) It never undoes its own last slide, and never leaves the picture finished.
 - HG-1603: The first picture is mixed with 6 slides, and each one after it with 4 more. After four pictures of eight tiles come pictures of fifteen, mixed with 12 slides and then 6 more each time, up to 60.
 - HG-1604: Finished, the last tile drops in and the picture comes alive for a moment. The next one is mixed when the player taps it. The pictures are AST-3R's face, the duck in its hat, an aster, and Ada's loaf, in turn.
-- HG-1605: Kept: the picture, its tiles, and how many have been mended.
+- HG-1605: Kept: the picture, its tiles, and how many have been mended. A mix is kept from the moment it is made.
 
 ## Proofs
 Each of these is a test of the game's rules with no screen (TG-04, TG-62):

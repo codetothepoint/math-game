@@ -466,6 +466,34 @@ eachFold(
   },
 )
 
+eachFold(
+  'TG-20 to TG-31: the quilt, the pots, the seesaw and the picture open, keep what was done, and lean back out',
+  async ({ page }) => {
+    await withSave(page, { place: 'town', stall: null })
+    await page.goto('./')
+    await button(page, 'Resume').tap()
+    const toMap = chevron(page, 'Back to the map')
+    const toTown = chevron(page, 'Back to town')
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    for (const [name, id, play, what] of [
+      ['Quilt animals', 'quilt-animals', [/^The pattern/], '"pattern":1'],
+      ['Thirsty pots', 'thirsty-pots', [/^Jug of 3/, 'Rain barrel'], '"water":[3,0]'],
+      ['Silly seesaw', 'silly-seesaw', ['Goat, waiting'], '"on":[false,false,false,true]'],
+      ['Sliding picture', 'sliding-picture', [], '"mended":0'],
+    ] as const) {
+      await still(page)
+      await press(button(page, name))
+      await expect(toTown).toBeVisible({ timeout: 60_000 })
+      await roomForAFinger(page, name)
+      for (const key of play) await finger(page, key)
+      await expect.poll(() => kept(page, id)).toContain(what)
+      await toTown.tap()
+      await expect(toMap).toBeVisible({ timeout: 60_000 })
+    }
+    noErrors(page)
+  },
+)
+
 test('TG-14, TG-15, TG-30: tiny touches go off where they stand, by touch and by name, and are kept', async ({
   page,
 }) => {

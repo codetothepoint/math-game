@@ -32,14 +32,14 @@ export function still(k) {
         [0.29, 0.17],
         [0.3, 0.2],
       ],
-      16,
+      14,
       { c: '#fffaf0', ink: '#8a6a45', bands: ['#e9d9c0', '#fffaf0', '#e9d9c0', '#fffaf0'] },
     )
   k.pop()
 }
 
 function layer(k, i) {
-  k.cyl(0, 0, 0, WIDE[i], WIDE[i], LAYER * 0.62, 16, { c: SPONGE[i], ink: '#5e3112', w: 0.7 })
+  k.cyl(0, 0, 0, WIDE[i], WIDE[i], LAYER * 0.62, 12, { c: SPONGE[i], ink: '#5e3112', w: 0.7 })
   k.lathe(
     0,
     LAYER * 0.55,
@@ -49,10 +49,11 @@ function layer(k, i) {
       [WIDE[i] + 0.012, LAYER * 0.32],
       [WIDE[i] - 0.03, LAYER * 0.45],
     ],
-    16,
+    14,
     { c: ICING[i], ink: '#8a5a45', w: 0.7 },
   )
-  if (i === 0) k.ball(0, LAYER + 0.045, 0, 0.05, { c: '#dd3b4b', ink: '#6b1a14', w: 0.6 })
+  if (i === 0)
+    k.ball(0, LAYER + 0.045, 0, 0.05, { c: '#dd3b4b', ink: '#6b1a14', n: 8, m: 5, w: 0.6 })
 }
 
 export function make({ add, calm }) {

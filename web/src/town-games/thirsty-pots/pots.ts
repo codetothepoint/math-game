@@ -92,13 +92,15 @@ export function after(p: Pots, random: () => number = Math.random): Pots {
       ALL.filter((q) => !same(p, q)),
       random,
     )
-  const plants = Array.from({ length: PLANTS }, (_, i) => i).filter((i) => i !== p.plant)
+  const shelf = [...p.shelf, p.plant].slice(-SHELF)
+  // one that isn't on the shelf, so every plant blooms before any comes back
+  const plants = Array.from({ length: PLANTS }, (_, i) => i).filter((i) => !shelf.includes(i))
   return {
     ...pot,
     water: [0, 0],
     pot: 0,
     plant: some(plants, random),
-    shelf: [...p.shelf, p.plant].slice(-SHELF),
+    shelf,
     first,
   }
 }
@@ -132,6 +134,7 @@ export function read(text: string): Pots | null {
     const shelf = o.shelf
     if (!Array.isArray(shelf) || shelf.length > SHELF) return null
     if (!shelf.every((s) => whole(s, 0, PLANTS - 1))) return null
+    if (new Set([...shelf, o.plant]).size !== shelf.length + 1) return null
     return {
       ...pot,
       water: water as unknown as Two,

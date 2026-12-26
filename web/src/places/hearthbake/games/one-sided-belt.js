@@ -36,11 +36,11 @@ export function still(k) {
     k.rod([0, 0, -0.26], [0, 0, WIDE + 0.05], 0.035, 7, iron)
     // two rims to a wheel, with room between them for a ladybug
     for (const z of [-WIDE + 0.014, WIDE - 0.014]) {
-      const rim = Array.from({ length: 17 }, (_, i) => {
-        const a = (i / 16) * 2 * Math.PI
+      const rim = Array.from({ length: 13 }, (_, i) => {
+        const a = (i / 12) * 2 * Math.PI
         return [Math.cos(a) * (WHEEL - 0.03), Math.sin(a) * (WHEEL - 0.03), z]
       })
-      k.tube(rim, 0.018, 5, { ...iron, c: '#e0564a', ink: '#6b1a14', w: 0.5 })
+      k.tube(rim, 0.018, 4, { ...iron, c: '#e0564a', ink: '#6b1a14', w: 0.5 })
       for (let i = 0; i < 4; i++) {
         const a = (i * Math.PI) / 4 + 0.3,
           [p, q] = [Math.cos(a) * (WHEEL - 0.04), Math.sin(a) * (WHEEL - 0.04)]
