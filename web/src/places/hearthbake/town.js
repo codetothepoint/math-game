@@ -1102,9 +1102,9 @@ export function buildTown(R) {
   road(curve([-7.3, 0], [-11.2, 0.9], [-12.1, 3.6]), 1.25) // to the cloth shop
   road(
     curve(
-      [-11.2, 0.5],
-      [-13.8, -3.2],
-      [-19.2, -7.3],
+      [-10.6, 0.5],
+      [-11.8, -3.6],
+      [-17.4, -8.2],
       [-25.4, -10.8],
       [-41.1, -11.9],
       [-57.2, -9.7],
@@ -2147,7 +2147,7 @@ export function buildTown(R) {
   })
   round(fj, 0, 0, 1.62)
   out.shades.push({ x: J[0], y: 3.75, z: J[1], r: 1.25 })
-  stall('juice', 'Juice', fj, [-1.2, -0.5], [-2.1, -0.85], [-1.5, 1.5, -1.5, 1.5, 4.1], {
+  stall('juice', 'Juice', fj, [-1.2, -0.5], [-2.2, -0.85], [-1.5, 1.5, -1.5, 1.5, 4.1], {
     face: 1.2,
   })
   out.keepers.juice = [J[0] - 0.05, J[1] - 0.05, 0.1]
@@ -2924,7 +2924,7 @@ export function buildTown(R) {
   tree(K, 23.2, 15.2, 1.05)
   tree(K, 20, 28.6, 1.1, { fruit: '#ff9a3d' })
   tree(K, 17, 28.6, 1.0, { fruit: '#ff9a3d' })
-  bush(K, 16.6, 16.4, 0.75, '#ffd45e')
+  bush(K, 15.5, 15.9, 0.75, '#ffd45e')
   lamp(slim, 21.6, 7)
   lamp(slim, 21.2, 0.6)
   {
@@ -3102,7 +3102,7 @@ export function buildTown(R) {
 
   /* ---- homes for the town games: each stands with something of the town's own (specs/town-games.md TG-17) ---- */
   zone()
-  // The tiled wall, in honour of al-Kashi, who wrote decimals down in 1427 and worked out the tiling of domes. It has its picture
+  // The tiled wall, in honour of al-Kashi, who wrote on reckoning with decimals in 1427, and on how to measure arches and domes. It has its picture
   // on both faces (games/sliding-picture.js).
   {
     const f = MONUMENT,

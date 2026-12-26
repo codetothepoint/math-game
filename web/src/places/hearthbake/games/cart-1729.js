@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { PACKED, read, repack, write } from '../../../town-games/cart-1729/cart.ts'
 // Cart 1729 (HG-601 to HG-603), with its two solid cubes of small blocks, drawn true to size.
 export { read }
-export const at = { x: -17.8, z: -2.6 }
+export const at = { x: -14.8, z: -3 }
 const TURN = 0.35 + Math.PI,
   WHEEL = 0.44, // the wheels are at one end, clear of the number
   B = 0.064, // one block

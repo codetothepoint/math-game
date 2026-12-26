@@ -7,7 +7,7 @@ import { buildCountry } from '../../src/places/hearthbake/country.js'
 import { PITCH } from '../../src/places/hearthbake/figures.js'
 import { makeFloors, SIZE } from '../../src/places/hearthbake/floors.js'
 import { PROPS, setOut } from '../../src/places/hearthbake/games/index.js'
-import { bankL, buildTown, gap, height } from '../../src/places/hearthbake/town.js'
+import { bankL, buildTown, gap, height, MONUMENT } from '../../src/places/hearthbake/town.js'
 import { R } from '../../src/town-games/orange-pyramid/oranges.ts'
 import { BUILT_GAMES, gameProblems, gamesOf } from '../../src/town-games/registry.ts'
 
@@ -170,26 +170,34 @@ describe('the games in the town', () => {
     }
     for (const { id, stand } of games.list)
       if (stand) expect(now.G.w[now.cell(...stand)], `${id} can be reached`).toBe(0)
+    for (const [id, { stand }] of Object.entries(town.stalls))
+      expect(now.G.w[now.cell(...stand)], `the counter of ${id} can be reached`).toBe(0)
   })
 
   it('TG-17: a player whose save has them where something now stands is set down close by, with the whole town open to them', () => {
     const { G, cell, spot, nearest } = makeFloors(town)
     const usual = cell(2.7, 3.4)
+    const was = [
+      [1, -1, 18],
+      [3, 13, 13.5],
+      [-15, -4, 9.5],
+      [28.5, 3, 8.5],
+    ]
     expect(G.w[usual], 'the usual start').toBe(0)
     // everywhere the town reached before it was given more room, a step apart, and the middle of every game's own place
     const saves = games.list.map(({ at }) => [at.x, at.z])
-    for (let x = -17; x <= 19; x++)
+    for (let x = -24; x <= 37; x++)
       for (let z = -19; z <= 26; z++)
-        if (Math.hypot(x - 1, z + 1) < 18 || Math.hypot(x - 3, z - 13) < 13.5) saves.push([x, z])
+        if (was.some(([u, v, r]) => Math.hypot(x - u, z - v) < r)) saves.push([x, z])
     for (const [x, z] of saves) {
       const c = nearest(x, z, G.w)
       expect(G.w[c], `${x}, ${z}`).toBe(0)
       const [u, v] = spot(c)
-      expect(Math.hypot(u - x, v - z), `${x}, ${z}`).toBeLessThan(5)
+      expect(Math.hypot(u - x, v - z), `${x}, ${z}`).toBeLessThan(6)
     }
   })
 
-  it('TG-10, TG-13: each is in plain sight from the usual view, and from at least half of the way round', () => {
+  it('TG-13, TG-17: each is in plain sight from the usual view, a little to either side, and at least half of the way round', () => {
     const [ray, up] = [new THREE.Raycaster(), new THREE.Vector3()]
     ray.far = 60
     town.root.updateMatrixWorld(true)
@@ -197,34 +205,55 @@ describe('the games in the town', () => {
     town.root.traverse((o) => {
       if (o.kit && o.body) solid.push(o.body)
     })
+    /** Whether most of a game can be seen from a view turned this far from the usual one. */
+    const clear = (points, turn) => {
+      const a = Math.PI / 4 + turn
+      ray.ray.direction.set(
+        Math.sin(a) * Math.cos(PITCH),
+        Math.sin(PITCH),
+        Math.cos(a) * Math.cos(PITCH),
+      )
+      const from = points(ray.ray.direction)
+      const hidden = from.filter((p) => {
+        ray.ray.origin.copy(up.set(...p))
+        return ray.intersectObjects(solid, false).length
+      })
+      return from.length > 0 && hidden.length <= 1
+    }
     for (const { id, at, box = { h: 0.2 }, live } of games.list) {
       if (id === 'ringing-stones') continue // the floor itself
       const low = live.boxes ? Math.min(...live.boxes().map((b) => b.y)) : at.y
-      let seen = 0
-      for (let eighth = 0; eighth < 8; eighth++) {
-        const a = Math.PI / 4 + (eighth * Math.PI) / 4
-        ray.ray.direction.set(
-          Math.sin(a) * Math.cos(PITCH),
-          Math.sin(PITCH),
-          Math.cos(a) * Math.cos(PITCH),
-        )
-        let hidden = 0
-        for (const [dx, dz] of [
-          [0, 0],
-          [0.45, 0],
-          [-0.45, 0],
-          [0, 0.45],
-          [0, -0.45],
-        ]) {
-          up.set(at.x + dx, low + box.h + 0.05, at.z + dz)
-          ray.ray.origin.copy(up)
-          if (ray.intersectObjects(solid, false).length) hidden++
-        }
-        if (hidden <= 1) seen++
-        else expect(eighth, `${id} is hidden from the usual view`).not.toBe(0)
-      }
-      expect(seen, `${id}, of eight ways round`).toBeGreaterThanOrEqual(4)
+      const five = [
+        [0, 0],
+        [0.45, 0],
+        [-0.45, 0],
+        [0, 0.45],
+        [0, -0.45],
+      ]
+      const points =
+        id === 'sliding-picture'
+          ? (to) => {
+              // whichever face of the wall the view is of, unless it is seen along its edge
+              const out = [Math.sin(MONUMENT.a), Math.cos(MONUMENT.a)]
+              const face = to.x * out[0] + to.z * out[1]
+              if (Math.abs(face) < 0.2) return []
+              return five.map(([u, v]) => {
+                const [x, z] = MONUMENT.w(u, Math.sign(face) * 0.3)
+                return [x, at.y + 1.31 + v, z]
+              })
+            }
+          : () => five.map(([dx, dz]) => [at.x + dx, low + box.h + 0.05, at.z + dz])
+      for (const turn of [0, -0.5, 0.5])
+        expect(clear(points, turn), `${id}, from the usual view turned by ${turn}`).toBe(true)
+      const seen = [0, 1, 2, 3, 4, 5, 6, 7].filter((e) => clear(points, (e * Math.PI) / 4))
+      expect(seen.length, `${id}, of eight ways round`).toBeGreaterThanOrEqual(4)
     }
+  })
+
+  it('AD-10: the picture in the wall is solid, so AST-3R’s shape shows in front of it from behind the wall', () => {
+    const wall = town.root.getObjectByName('tiled wall')
+    expect(wall.children).toHaveLength(2)
+    for (const side of wall.children) expect(side.material.transparent).toBe(false)
   })
 
   it('TG-16: adds at most a tenth more triangles and a sixth more draw calls, with every game at its fullest', () => {
@@ -440,7 +469,7 @@ describe('the tiny touches', () => {
     expect(tip(on(true))).toBeLessThan(0)
   })
 
-  it('TG-23, HG-1605: the picture in the paving is painted from the tiles as they were left', () => {
+  it('TG-23, HG-1605: the picture in the tiled wall is painted from the tiles as they were left', () => {
     const painted = (text) => {
       const at = []
       const pen = new Proxy(

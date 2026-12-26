@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { PICTURES, SIZE } from '../../../town-games/sliding-picture/pictures.ts'
 import { gapOf, isWhole, pictureOf, read, side } from '../../../town-games/sliding-picture/slide.ts'
 import { MONUMENT } from '../town.js'
-// The picture in the tiled wall on the square (specs/games/w04-hearthbake.md HG-1601), its tiles as the player left them: the same
+// The picture in the tiled wall on the square (specs/games/w04-hearthbake.md HG-1601, HG-1606), its tiles as the player left them: the same
 // on both faces, since the view goes all the way round.
 export const at = { x: MONUMENT.x, z: MONUMENT.z },
   stand = MONUMENT.w(0.2, 1.5)
@@ -22,8 +22,10 @@ export function make({ town, calm }) {
   map.colorSpace = THREE.NoColorSpace
   map.anisotropy = 4
   const face = new THREE.PlaneGeometry(WIDE, WIDE),
-    glaze = new THREE.MeshBasicMaterial({ map, transparent: true }),
+    // cut out and not see-through, or it would be drawn over the dots that show where AST-3R is behind the wall (AD-10)
+    glaze = new THREE.MeshBasicMaterial({ map, alphaTest: 0.5 }),
     wall = new THREE.Group()
+  wall.name = 'tiled wall'
   for (const turn of [0, Math.PI]) {
     const side = new THREE.Mesh(face, glaze)
     side.rotation.y = turn

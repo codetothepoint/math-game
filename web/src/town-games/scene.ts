@@ -110,21 +110,21 @@ export function paving(v: View, y = v.top - 10): string {
   return fill(v, '#ecd09a', y) + slabs.join('')
 }
 
-/** A brick wall down to `y`. */
-export function bricks(v: View, y: number): string {
-  const [x, w] = across(v)
+/** A brick wall down to `y`, right across or from `left` on. */
+export function bricks(v: View, y: number, left = v.left - 10): string {
+  const [x, w] = [left, v.right + 10 - left]
   const [long, high] = [96, 44]
   const some: string[] = []
   for (let j = 1; y - j * high > v.top - high; j++)
     for (let i = 0; i * long < w + long; i++)
-      if (mixed(i, j) < 0.3)
+      if (mixed(i, j) < 0.3 && (i > 0 || j % 2 === 0))
         some.push(
           rect(x + i * long - (j % 2 ? long / 2 : 0), y - j * high, long - 10, high - 10, 6, {
             fill: mixed(j, i) < 0.5 ? '#eeb19d' : '#dd937d',
             w: 0,
           }),
         )
-  return fill(v, '#e6a28d', v.top - 10, y) + some.join('')
+  return rect(x, v.top - 10, w, y - v.top + 10, 0, { fill: '#e6a28d', w: 0 }) + some.join('')
 }
 
 /** Painted boards down to `y`. */
@@ -138,9 +138,10 @@ export function boards(v: View, y: number, colour: string, line: string): string
   )
 }
 
-/** A striped awning across the top of the window, its scallops hanging to about `y`. */
-export function awning(v: View, y: number, a: string, b = '#fff6e6'): string {
-  const [x, w] = across(v)
+/** A striped awning across the top of the window, or from `left` on, its scallops hanging to about `y`. */
+export function awning(v: View, y: number, a: string, left = v.left - 10): string {
+  const [x, w] = [left, v.right + 10 - left]
+  const b = '#fff6e6'
   const step = 92
   return times(w / step, (i) =>
     path(

@@ -67,7 +67,7 @@ Each tap opens the next flower, with 3, 5, 8, 13, then 21 petals.
 
 ### 6. Cart 1729
 Tap the number on the delivery cart and Ramanujan beams.
-- HG-601: The cart stands beside his shop, just off the lane and in sight of the door, with 1729 painted on both its long sides. It carries two solid cubes built of small blocks: one 12 blocks along each edge, and one single block. A tap unpacks and repacks them into a 10-cube and a 9-cube: the same 1729 blocks. The next tap puts them back.
+- HG-601: The cart stands beside his shop, between it and the lane, with 1729 painted on both its long sides. It carries two solid cubes built of small blocks: one 12 blocks along each edge, and one single block. A tap unpacks and repacks them into a 10-cube and a 9-cube: the same 1729 blocks. The next tap puts them back.
 - HG-602: The grid on the cubes shows the blocks true to size, so the counts are really there for someone who counts.
 - HG-603: Kept: which way it is packed.
 

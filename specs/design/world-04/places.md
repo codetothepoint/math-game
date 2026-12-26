@@ -31,11 +31,11 @@ How it grew: a farm road from the south-west met the river at its one good cross
 | The tiled wall | (-6.2, -4.2), on the square's north-west side | A monument, with the sliding picture in it (HG-1606) |
 | The Rise | north of z = -6.8 | Ground 0.4 higher than the square, held by a low stone wall that runs out to nothing at both ends |
 | Steps up the Rise | x -1 to 3.1, at z = -6.8 | |
-| **The ramp** up the Rise | x 4.4 to 8.4, from z = 0 to -6.8 | Beside the steps, as wide as they are, in the middle of the way from the square to the Bakery. 1 in 17 |
-| Bakery | building (10.9, -15.5), door (12.5, -13.3) | On the Rise. Level doorway, no step |
-| Pizza Counter | building (-6.6, -15.6), door (-7.8, -13.4) | On the Rise. Outdoor tables beside it |
+| **The ramp** up the Rise | x 4.4 to 8.4, from z = 0 to -6.8 | Beside the steps, as wide as they are, in the middle of the way from the square to the Bakery. 1 in 16 |
+| Bakery | building (10.9, -14.9), door (12.5, -12.7) | On the Rise. Level doorway, no step |
+| Pizza Counter | building (-6.5, -15.1), door (-7.7, -12.9) | On the Rise. Outdoor tables beside it |
 | Clock tower | (-15.5, -12.8) | On the Rise; not a stall. The clockmaker's spare cogs lean on it |
-| Fabric Shop | building (-18.6, 3.5), door (-16.4, 2.2) | West of the square, with cloths drying on a line and a cutting table |
+| Fabric Shop | building (-18, 3.6), door (-15.8, 2.3) | West of the square, with cloths drying on a line and a cutting table |
 | Produce Scale | stand (-8.8, 18.3), counter side (-7.4, 18.5) | On the farm road, with Emmy's garden behind |
 | Juice Stand | stand (13.5, 17.8), counter side (12.3, 17.3) | On the riverside lane |
 | The green | south of the square, to the riverside lane | A flower bed edged with stones, and a playground: a patch of sand with a seesaw and swings |
@@ -63,7 +63,7 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 | 3 | Orange pyramid | (-7, 13.9) | The end of Emmy's row of crates, with room for all 14 to roll |
 | 4 | One-sided belt | (14, -19.8) | The watermill's yard, at the end of its lane: a belt waiting for its machine |
 | 5 | Counting flowers | (0.8, 10.9) | A flower bed edged with stones, on the green |
-| 6 | Cart 1729 | (-17.8, -2.6) | A delivery at the side of the Fabric Shop, off the pasture lane |
+| 6 | Cart 1729 | (-14.8, -3) | A delivery for the Fabric Shop, on the grass between its side and the pasture lane |
 | 7 | Pigeon pizza | (-1.6, -12.3) | One of the Pizza Counter's outdoor tables |
 | 8 | Drawing machine | (-13.2, -11.7) | The clockmaker's bench at the foot of the clock tower, beside the spare cogs |
 | 9 | Penny frog | (0, 2.4) | The rim of the fountain, south side, with its purse and dish on a ledge in front |
@@ -88,16 +88,16 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 
 | Lane | Passes | Length |
 |------|--------|--------|
-| Bakery, Pizza Counter | (6, -9.8), (2, -9.6), (-3, -10.2) | 20 |
+| Bakery, Pizza Counter | (6, -9.6), (2, -9.4), (-3, -10) | 20 |
 | Bakery, Coin Counter | (16, -9.3), (19, -6.3), (19.8, -1.6) | 19 |
 | Coin Counter, Juice Stand | (18.5, 8.8), (16.4, 13.2) | 17 |
-| Juice Stand, Fabric Shop | (9.4, 13.6), (7.6, 8), (-2, 7), (-9, 4.4) | 33 |
-| Fabric Shop, Bakery | (-9, 0.5), (-3.3, -2.9), (3, -0.8), then up the ramp: (6.4, -1), (6.5, -6), (8, -8.6) | 35 |
+| Juice Stand, Fabric Shop | (10, 14.2), (10, 10.4), (8, 7.6), (-2, 7), (-9, 4.2) | 34 |
+| Fabric Shop, Bakery | (-9.6, 0.5), (-3.3, -2.6), (2.6, -1.6), (4.6, 1.2), then up the ramp: (6.4, -0.4), (6.5, -6), (8, -8.6) | 38 |
 | Coin Counter, Price Tags | over the bridge: (23, 3.9), (28.6, 3.9), (34.6, 3) | 23 |
 | Juice Stand, Produce Scale | (8.3, 17.1), (4, 16.1), (0, 16.2), (-3.4, 17.4) | 18 |
-| Fabric Shop, Bulk Bins | (-16, -3.4), (-20.2, -6.8) | 19 |
+| Fabric Shop, Bulk Bins | (-12.6, -0.4), (-13, -5), (-18, -8.6) | 24 |
 | Pizza Counter, Bulk Bins | (-11.2, -16.7), (-18.2, -17.2), (-24.2, -13.3) | 28 |
-| Produce Scale, Bulk Bins | (-6.4, 22.6), (-14, 23.6), (-22, 19.6), (-28, 11.4), (-28.6, 1) | 50 |
+| Produce Scale, Bulk Bins | (-6.2, 22.4), (-13, 22.6), (-22, 19.6), (-28, 11.4), (-28.6, 1) | 50 |
 | Pizza Counter, Price Tags | round the back of the Pizza Counter, between the Bakery and the mill, and over the river: (-3.9, -19.5), (1.3, -19), (6.5, -20.4), (10, -19.6), (13.2, -17.2), (17.6, -17.4), (23.4, -16.7), (29.3, -12.7), (33.8, -6.8) | 59 |
 | Price Tags, Produce Scale | over the river by the steamer's landing and round behind the garden shed: (41.5, 4.9), (39, 16.6), (33.3, 23.9), (26, 25.2), (19, 27.4), (12, 29.6), (4, 29.4), (-3, 25), (-4.6, 21.4) | 75 |
 

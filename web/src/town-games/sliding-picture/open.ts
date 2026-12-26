@@ -1,4 +1,4 @@
-// The sliding picture up close (specs/games/w04-hearthbake.md HG-1601 to HG-1605).
+// The sliding picture up close (specs/games/w04-hearthbake.md HG-1601 to HG-1606).
 import type { StallGame } from '../../stalls/types.ts'
 import { tiles as starTiles } from '../scene.ts'
 import { box as rect, path } from '../draw.ts'

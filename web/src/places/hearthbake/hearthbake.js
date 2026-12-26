@@ -901,7 +901,7 @@ export function makeHearthbake(host, env) {
             lastSpot.get(w) !== b &&
             free(b, w, 1.15) &&
             !w.grid[cell(...b)] &&
-            Math.hypot(b[0] - w.x, b[1] - w.z) < 19,
+            Math.hypot(b[0] - w.x, b[1] - w.z) < 25,
         )
         if (!o.length) {
           w.rest = 0.5
@@ -1763,7 +1763,7 @@ export function makeHearthbake(host, env) {
     // follow, but keep some of the town in view
     V.k = lerp(V.k, now > 0.9 ? 1 : V.k, 1 - Math.exp(-dt * 1.7))
     V.in = lerp(V.in, zoomTo, 1 - Math.exp(-dt * 4.2))
-    const f = lerp(0.9, 1, V.in),
+    const f = lerp(0.92, 1, V.in),
       b = 0.78 * (1 - V.in),
       tx = me.x * f + 2 * (1 - f) - Math.sin(yaw) * b,
       tz = me.z * f - Math.cos(yaw) * b,
