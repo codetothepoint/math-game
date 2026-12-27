@@ -4,22 +4,20 @@ import { People9 } from '../../src/places/world-09/people.js'
 import type { Setting } from '../../src/stalls/culture-room/growth.ts'
 import { markAt } from '../../src/stalls/culture-room/marks.ts'
 import * as part from '../../src/stalls/culture-room/open.ts'
-import { fit, glassOf, planOf, type Plan } from '../../src/stalls/culture-room/plan.ts'
+import { glassOf, planOf, type Plan } from '../../src/stalls/culture-room/plan.ts'
 import { CULTURE } from '../../src/stalls/culture-room/view.ts'
 import * as words from '../../src/stalls/culture-room/words.ts'
 import { fresh, type Work } from '../../src/stalls/culture-room/work.ts'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
 import type { Rect } from '../../src/stalls/shop/kind.ts'
 import { shapeOf } from '../../src/stalls/shop/shop.ts'
-import type { Edges, View } from '../../src/town-games/stage.ts'
-import { answer, first } from '../culture-stand.ts'
+import { answer, first, NONE, viewOf, type Size } from '../culture-stand.ts'
 import { keepsTheRules } from '../shop-rules.ts'
 import { kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
 
 beforeEach(setUp)
 afterEach(tidy)
 const { RESULT } = words
-type Size = readonly [w: number, h: number]
 
 // ── where everything is ──
 const SIZES: readonly Size[] = [
@@ -42,21 +40,6 @@ const SIZES: readonly Size[] = [
   [320, 568],
   [768, 1024],
 ]
-const NONE: Edges = { top: 0, right: 0, bottom: 0, left: 0 }
-/** As the stage works it out (web/src/town-games/stage.ts). */
-function viewOf([w, h]: Size, safe: Edges = NONE): View {
-  const [a, b] = fit(w, h, safe)
-  const k = Math.min((w - safe.left - safe.right) / a, (h - safe.top - safe.bottom) / b)
-  return {
-    left: -safe.left / k,
-    top: -safe.top / k,
-    right: (w - safe.left) / k,
-    bottom: (h - safe.top) / k,
-    dp: 1 / k,
-    tall: h > w,
-    safe,
-  }
-}
 const inside = (a: Rect, b: Rect): boolean =>
   a.x >= b.x - 0.5 &&
   a.y >= b.y - 0.5 &&
@@ -298,6 +281,12 @@ describe('a round (§2)', () => {
     expect(value(g, 'Mark at 7:00')).toBe('none')
     expect(g.all(/^Mark at/)).toHaveLength(8)
 
+    // Where some of it goes on waking up, how long it is warm is said as well, as the book has it (CR-38).
+    const five = open(part, { kept: at(5, { at: [2], rung: 0 }) })
+    expect(value(five, FLASK)).toBe('5:00, 180 minutes warm, 120 minutes to grow')
+    press(five, FLASK, 'ArrowRight', 5)
+    expect(value(five, FLASK)).toBe('7:30, 30 minutes warm, 0 minutes to grow')
+
     const two = open(part, { kept: at(2, { at: [0], rung: 0 }) })
     press(two, words.NAME.amount, 'ArrowDown', 3)
     expect(value(two, words.NAME.amount)).toBe('12.5 million')
@@ -392,6 +381,31 @@ describe('what happens (§3)', () => {
     expect(text(three)).toContain('100|×|2|180|60|=|800')
     const five = open(part, { window, kept: at(5, { at: [2], rung: 0 }) })
     expect(text(five)).toContain('50|×|2|180|− 60|30|=')
+    // Until it has woken there is no growth to write, and nothing to take the wait off (CR-38).
+    for (const [at1, says] of [
+      [8, '0|30|='],
+      [7, '0|30|='],
+      [6, '60|− 60|30|='],
+    ] as const) {
+      const g = open(part, { window: WINDOWS.wide, kept: at(5, { at: [at1], rung: 0 }) })
+      expect(text(g)).toContain(`50|×|2|${says}`)
+      expect(text(g)).toContain(at1 === 6 ? 'minutes warm' : 'minutes growing')
+      g.game.stop()
+    }
+  })
+
+  it('says once the night has begun what the flask started with, and no more that it is asleep', () => {
+    const { tablet: window } = WINDOWS
+    for (const level of [1, 2, 3] as const) {
+      const g = open(part, { window, kept: at(level, answer(first(level))) })
+      expect(text(g)).toContain(level === 2 ? 'Shaker free from 5:00' : words.SIGN.asleep)
+      settle(g)
+      expect(text(g)).not.toContain(words.SIGN.asleep)
+      expect(text(g)).toContain(words.SIGN.started)
+      g.press('Again')
+      expect(text(g)).not.toContain(words.SIGN.started)
+      g.game.stop()
+    }
   })
 
   it('CR-59: the readings land one by one, higher as it climbs, and the last one takes its time', () => {
@@ -458,6 +472,20 @@ describe('what happens (§3)', () => {
     expect(back.state()).toMatchObject({ climb: 0, fall: 1, stars: 0 })
     back.press('Again')
     expect(work(back)).toMatchObject({ at: [8], last: null }) // once right, from the start
+  })
+
+  it('CR-39: at level 4 Again is about the flask that missed', () => {
+    for (const [set, book] of [
+      [[4, 4], '100|×|2'],
+      [[6, 2], '50|×|2'],
+      [[6, 4], '50|×|2'],
+    ] as const) {
+      const g = open(part, { kept: at(4, { at: set, rung: 0 }) })
+      settle(g)
+      g.press('Again')
+      expect(text(g), set.join()).toContain(book)
+      g.game.stop()
+    }
   })
 
   it('CR-33: the first round ever counts toward nothing', () => {

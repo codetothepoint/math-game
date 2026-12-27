@@ -4,8 +4,10 @@ import {
   amount,
   cells,
   clock,
+  cultureOf,
   growing,
   judge,
+  notchesFrom,
   reading,
   timeAt,
   type Setting,
@@ -52,14 +54,28 @@ export const openingOf = (n: Night): string =>
 /** What is drawn on the things in the room. */
 export const SIGN = {
   asleep: 'Asleep in the cold:',
-  set: 'To start with:',
+  /** Once the night has begun it isn't asleep any more. */
+  started: 'Started with:',
+  free: (time: string) => `Shaker free from ${time}`,
   holds: (v: number) => `${written(v)} million per mL`,
   once: 'Once warm, doubles',
   every: (minutes: number | null) => `every ${minutes === null ? '?' : String(minutes)} minutes`,
-  doubles: (minutes: number) => `doubles every ${String(minutes)} min`,
-  wakes: (minutes: number) => `Wakes up in ${String(minutes)} minutes,`,
+  doubles: (minutes: number | null) =>
+    `doubles every ${minutes === null ? '?' : String(minutes)} min`,
+  wakes: (minutes: number) => `Wakes up in ${String(minutes)} min,`,
   then: (minutes: number) => `then doubles every ${String(minutes)}`,
+  /** The same in a line each, on the order's card (CR-56). */
+  flask: (v: number) => `The flask: ${written(v)} million`,
+  both: (v: number, minutes: number) => `${written(v)} million, doubles in ${String(minutes)} min`,
+  waking: (v: number, minutes: number) =>
+    `${written(v)} million, wakes up in ${String(minutes)} min,`,
+  woken: (minutes: number) => `then doubles every ${String(minutes)} min`,
+  /** In the lab book, beside the rule: the minutes over the line, and those under it. */
+  growing: 'minutes growing',
+  warm: 'minutes warm',
+  toDouble: 'minutes to double',
   yesterday: 'Yesterday',
+  rich: 'food runs low up here',
 } as const
 
 const LETTER = ['A', 'B'] as const
@@ -71,7 +87,9 @@ const million = (v: number): string => {
   const { text, exact } = reading(v)
   return `${exact ? '' : 'about '}${text} million`
 }
+/** Where some of the time goes on waking up, both, as the book has them (CR-38). */
 const growsFor = (n: Night, i: number, set: Setting): string =>
+  (cultureOf(n, i).wait ? `${String(notchesFrom(n, i, set) * n.notch)} minutes warm, ` : '') +
   `${String(growing(n, i, set) * n.notch)} minutes to grow`
 export const NAME = {
   flask: (n: Night, i: number) => `${flaskOf(n, i)}: when it starts`,
