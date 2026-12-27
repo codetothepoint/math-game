@@ -14,7 +14,7 @@ Each shop has one thing to do with a finger that no other stall has, and one dec
 | Juice Stand | Zhenyi | holds a jug to pour, and lets go | when to stop | `w04-juice-stand.md` |
 | Coin Counter | Marjorie | drops dimes and pennies into a prize machine | which coins make the price | `w04-coin-counter.md` |
 | Price Tags | Jamshid | stamps numbers on tags, then opens the shop | which digit goes in which place | `w04-price-tags.md` |
-| Produce Scale | Emmy | tries weights against a melon | which weight to try next | `w04-produce-scale.md` |
+| Produce Scale | Emmy | stacks crates, heaviest at the bottom | which decimal is more | `w04-produce-scale.md` |
 | Bulk Bins | David | slides a gate along a trough | how far the oats have to reach | `w04-bulk-bins.md` |
 
 None of them uses the equation board (`specs/equation-building.md`): the player's answer is the pizza, the cloth or the coins, and each shop **writes it in real notation as it is made** (SH-03). None of them has big multiplication or division: that is Port Myriad's work.

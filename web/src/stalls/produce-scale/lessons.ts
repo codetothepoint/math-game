@@ -1,9 +1,11 @@
-// The Produce Scale's lessons in a long-jump pit (specs/stalls/w04-produce-scale.md PS-21, PS-22), with nothing to weigh in them.
+// The Produce Scale's lessons in a long-jump pit (specs/stalls/w04-produce-scale.md PS-21, PS-22), with nothing to stack in them.
 import { box, INK, oval, path } from '../../town-games/draw.ts'
 import type { LessonArt } from '../bakery/view/lesson.js'
 import { stepper } from '../shop/lesson.ts'
 import { LIT, sign, TERM, WARM } from '../shop/look.ts'
 
+/** What the panel's drawings lie on. */
+const PANEL = '#d9f0ea'
 const fade = (k: number, inner: string): string => `<g opacity="${k.toFixed(2)}">${inner}</g>`
 const f = (v: number): string => v.toFixed(1)
 
@@ -22,7 +24,7 @@ function pit(
     ticks += `M${f(x + (w * i) / 10)} ${f(y + 30)}v${i % 5 ? '-7' : '-12'}`
   const end = x + w * to
   const at = x + (end - x) * k
-  const high = Math.min(74, w * 0.2)
+  const high = Math.min(74, w * 0.2, w * to * 1.2)
   const by = y - Math.sin(k * Math.PI) * high
   return (
     box(x - 34, y - 6, 34, 36, 4, { fill: '#c98d52', w: 4 }) +
@@ -92,20 +94,23 @@ export const art: LessonArt = (book, page, a, t, calm) => {
           digits(cx + size * 1.8, ey, '0.4', size, (i) => (i === 2 ? WARM : null)),
       )
     )
+  // A jump's length stands at the end of its sand, where nobody lands.
+  const big = Math.min(62, a.h * 0.17, w * 0.2)
+  const beside = (y: number, text: string, at: number, colour: string, k: number): string => {
+    // Two of them line up at their points.
+    const all = [...text].reduce((s, c) => s + (c === '.' ? 0.34 : 0.64) * big, 0)
+    return fade(
+      k,
+      digits(x + w * 0.72 + all / 2, y - big * 0.82, text, big, (i) => (i === at ? colour : null)),
+    )
+  }
   if (book === 0 && page === 1) {
-    const big = Math.min(66, a.h * 0.155, a.w * 0.16)
-    const [y1, y2] = [a.y + a.h * 0.7, a.y + a.h * 0.9]
-    const left = cx + big * 0.1
-    const row = (y: number, text: string, colour: string): string => {
-      // The two line up at their points.
-      const all = [...text].reduce((s, c) => s + (c === '.' ? 0.34 : 0.64) * big, 0)
-      return digits(left - big * 1.3 + all / 2, y, text, big, (i) => (i === 2 ? colour : null))
-    }
+    const [y1, y2] = [a.y + a.h * 0.36, a.y + a.h * 0.8]
     return (
-      pit(x, a.y + a.h * 0.26, w, 0.6, LIT, 1, false) +
-      pit(x, a.y + a.h * 0.5, w, 0.58, WARM, step(0, 0, 700), false) +
-      fade(step(1), row(y1, '0.6', LIT)) +
-      fade(step(1), row(y2, '0.58', WARM))
+      pit(x, y1, w, 0.6, LIT, 1, false) +
+      pit(x, y2, w, 0.58, WARM, step(0, 0, 700), a.h > 260) +
+      beside(y1, '0.6', 2, LIT, step(1)) +
+      beside(y2, '0.58', 2, WARM, step(1))
     )
   }
   if (book === 0 && page === 2) {
@@ -118,7 +123,7 @@ export const art: LessonArt = (book, page, a, t, calm) => {
       digits(one, y, '0.60', big, (i) => (i > 1 && lit ? LIT : null)) +
       (k < 1
         ? box(one + big * 0.45, y - big * 0.62, big * 0.7, big * 1.24, 8, {
-            fill: '#d9f0ea',
+            fill: PANEL,
             w: 0,
             more: `opacity="${(1 - k).toFixed(2)}"`,
           })
@@ -133,59 +138,20 @@ export const art: LessonArt = (book, page, a, t, calm) => {
       )
     )
   }
-  if (page === 3 || (book === 1 && page === 2)) {
-    // Marks in a row: the middle one is looked at, and half of the rest is forgotten.
-    const counts = book === 0 ? [3] : [7, 3, 1]
-    const gap = Math.min(book === 0 ? 120 : 54, a.w / (book === 0 ? 3.4 : 8.8))
-    const r = gap * (book === 0 ? 0.3 : 0.36)
-    const flag = (fx: number, fy: number, colour: string, k: number): string =>
-      fade(
-        k,
-        path(`M${f(fx)} ${f(fy + r * 1.4)}V${f(fy - r * 1.8)}`, { w: 5 }) +
-          path(
-            `M${f(fx)} ${f(fy - r * 1.8)}l${f(r * 1.5)} ${f(r * 0.6)}l${f(-r * 1.5)} ${f(r * 0.6)}Z`,
-            { fill: colour, w: 4 },
-          ),
-      )
-    if (book === 0) {
-      const y = a.y + a.h * 0.46
-      return (
-        box(cx - gap * 1.7, y + r * 1.2, gap * 3.4, 26, 6, { fill: '#f6dfa6', w: 4 }) +
-        [-1, 0, 1]
-          .map((i) =>
-            flag(
-              cx + i * gap,
-              y,
-              i === 0 ? '#ffd23f' : '#b9c9d8',
-              i === -1 ? 1 - 0.75 * step(1) : 1,
-            ),
-          )
-          .join('') +
-        fade(step(0), oval(cx + 6, y - r * 0.4, r * 2.1, r * 2.5, { ink: TERM, w: 5 })) +
-        fade(
-          step(1),
-          path(
-            `M${f(cx - gap - r)} ${f(y - r * 1.4)}l${f(r * 2.4)} ${f(r * 2.4)}m0 ${f(-r * 2.4)}l${f(-r * 2.4)} ${f(r * 2.4)}`,
-            { ink: TERM, w: 6 },
-          ),
-        )
-      )
-    }
-    return counts
-      .map((n, row) => {
-        const y = a.y + a.h * (0.2 + row * 0.3)
-        const from = row === 0 ? 0 : row === 1 ? 4 : 4
-        const marks = Array.from({ length: n }, (_, i) => {
-          const at = cx + (from + i - 2.5) * gap
-          const mid = i === (n - 1) / 2
-          return oval(at, y, r, r, { fill: mid ? '#ffd23f' : '#cfe0ea', w: 4 })
-        }).join('')
-        return fade(
-          row === 0 ? 1 : step(row - 1),
-          marks + sign(cx - gap * 3.6, y, String(n), size * 0.9, TERM),
-        )
-      })
-      .join('')
+  if (book === 1 && page === 2) {
+    // A hop and a jump ten times as long, with that hop laid along it ten times.
+    const [y1, y2] = [a.y + a.h * 0.36, a.y + a.h * 0.8]
+    let hops = ''
+    const seen = Math.round(10 * step(2, 620, 900))
+    for (let i = 0; i < seen; i++)
+      hops += `M${f(x + w * 0.06 * i)} ${f(y2 + 14)}q${f(w * 0.03)} -16 ${f(w * 0.06)} 0`
+    return (
+      pit(x, y1, w, 0.06, WARM, step(0, 0, 500), false) +
+      beside(y1, '0.06', 3, WARM, step(0)) +
+      pit(x, y2, w, 0.6, LIT, step(1, 620, 700), a.h > 260) +
+      path(hops, { ink: WARM, w: 4 }) +
+      beside(y2, '0.6', 2, LIT, step(1))
+    )
   }
   if (page === 0) {
     const y = a.y + a.h * 0.5
@@ -218,7 +184,10 @@ export const art: LessonArt = (book, page, a, t, calm) => {
     for (let i = 0; i <= 10; i++) {
       const tx = lx + (lw * i) / 10
       ticks += `M${f(tx)} ${f(y - (names(i) ? 13 : 8))}v${names(i) ? '26' : '16'}`
-      words += names(i) ? sign(tx, y + 30, names(i), size2) : ''
+      // Two names side by side make room for each other.
+      const apart = Math.max(0, (size2 * 1.9 - lw / 10) / 2)
+      const by = names(i + 1) ? -apart : names(i - 1) ? apart : 0
+      words += names(i) ? sign(tx + by, y + 30, names(i), size2) : ''
     }
     return fade(
       k,
@@ -248,8 +217,25 @@ export const art: LessonArt = (book, page, a, t, calm) => {
     fade(k, dots) +
     fade(
       step(2, 760),
-      sign(lx + lw * 0.1, y2 - 27, '0.51', Math.min(18, lw * 0.047), LIT) +
-        sign(lx + lw * 0.2, y2 - 27, '0.52', Math.min(18, lw * 0.047), LIT),
+      [1, 2]
+        .map((i) => {
+          const size3 = Math.max(14, Math.min(18, lw * 0.047))
+          const up = 26 + (lw / 10 < size3 * 2.4 && i === 2 ? size3 * 1.15 : 0)
+          return (
+            box(
+              lx + (lw * i) / 10 - size3 * 1.1,
+              y2 - up - size3 * 0.6,
+              size3 * 2.2,
+              size3 * 1.2,
+              4,
+              {
+                fill: PANEL,
+                w: 0,
+              },
+            ) + sign(lx + (lw * i) / 10, y2 - up, `0.5${String(i)}`, size3, LIT)
+          )
+        })
+        .join(''),
     )
   )
 }

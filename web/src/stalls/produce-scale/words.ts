@@ -1,29 +1,39 @@
 // specs/stalls/w04-produce-scale.md §3 and §5: every word the Produce Scale shows or a screen reader reads.
 import type { LessonPage } from '../bakery/logic/copy.ts'
 import { listed } from '../shop/say.ts'
-import type { Verdict } from './rounds.ts'
 
-export const OPENING = 'Find the weight that balances'
-export const RESULT: Readonly<Record<Verdict, string>> = {
-  right: 'Perfectly balanced.',
-  light: 'Not yet. That’s too light.',
-  heavy: 'Not yet. That’s too heavy.',
-}
+export const OPENING = 'Stack the crates, heaviest at the bottom'
+export const RESULT = {
+  right: 'Steady as a rock.',
+  squash: 'Not yet. Something got squashed.',
+} as const
+/** PS-10: what is written round the bars and the math. */
+export const LABEL = {
+  unit: 'lb',
+  pound: '1 pound',
+  pounds: '2 pounds',
+  bottom: 'bottom',
+  top: 'top',
+} as const
+/** Where a crate is in the stack, `at` places up from the bottom one of `of`. */
+const place = (at: number, of: number): string =>
+  at === 0
+    ? 'at the bottom'
+    : at === of - 1
+      ? 'at the top'
+      : `${['', 'second', 'third', 'fourth'][at] ?? ''} from the bottom`
 export const NAME = {
-  try: (w: string) => `Try ${w} pounds`,
-  answer: (w: string) => `Answer ${w} pounds`,
-  used: (w: string) => `${w} pounds`,
-  slate: 'The answer: blank',
-  slateNext: 'The answer: blank, next to fill',
-  slateHas: (w: string) => `The answer: ${w} pounds. Take it back`,
-  on: (thing: string) => `On the pan: ${thing}.`,
-  rack: (all: readonly string[], tries: number) =>
-    `On the rack: ${listed(all)}. ${tries === 1 ? 'One try' : `${String(tries)} tries`} left.`,
-  light: (w: string, thing: string) => `${w} is lighter than ${thing}.`,
-  heavy: (w: string, thing: string) => `${w} is heavier than ${thing}.`,
-  right: (w: string, thing: string) => `${w} balances ${thing}.`,
-  is: (w: string) => `The answer: ${w}.`,
-  why: (thing: string, w: string) => `Lightest to heaviest, ${thing} is ${w}.`,
+  take: (w: string, what: string, at: number, of: number) =>
+    `Take the ${w} pound crate of ${what}, ${place(at, of)}`,
+  back: (w: string) => `Leave the ${w} pound crate where it is`,
+  put: (w: string, there: string, at: number, of: number) =>
+    `Put the ${w} pound crate ${place(at, of)}, where ${there} is`,
+  held: (w: string) => `You have the ${w} pound crate.`,
+  left: (w: string) => `The ${w} pound crate stays.`,
+  stack: (all: readonly string[]) => `From the bottom up: ${listed(all)}.`,
+  crate: (w: string, what: string) => `${w} pounds of ${what}`,
+  stands: (all: readonly string[]) => `The stack stands. ${NAME.stack(all)}`,
+  squashed: (w: string, on: string) => `${w} goes flat: ${on} is heavier, and stands on it.`,
 } as const
 
 export const LESSONS: readonly (readonly LessonPage[])[] = [
@@ -40,10 +50,6 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
       head: 'Fill in a zero',
       text: '0.6 is the same as 0.60. Now compare 60 and 58.',
     },
-    {
-      head: 'Try the middle',
-      text: 'Checking the one in the middle tells you which half to forget.',
-    },
   ],
   [
     {
@@ -55,8 +61,8 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
       text: 'Between 0.5 and 0.6 are 0.51, 0.52 and more. You can always look closer.',
     },
     {
-      head: 'Half each time',
-      text: 'Try the middle and half are gone. With 20 tries you could find one weight in a million.',
+      head: 'A zero that matters',
+      text: '0.06 has no tenths, only 6 hundredths. 0.6 is ten times as long.',
     },
   ],
 ]
