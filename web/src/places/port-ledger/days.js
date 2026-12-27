@@ -27,6 +27,8 @@ export const LOOKOUTS = [
   [-3.6, -2.7],
   [-3.6, 3],
   [1.9, 18.6],
+  [2.4, -29.3],
+  [2.6, 26],
 ]
 export function watch(w, play) {
   const to = elsewhere(LOOKOUTS, w, play)

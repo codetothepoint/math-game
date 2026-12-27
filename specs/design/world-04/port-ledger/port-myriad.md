@@ -4,12 +4,12 @@ Status: **accepted to build (owner, Dec 25)**: built in milestone W4, with four 
 
 It follows `specs/art-direction.md`, `specs/towns-and-stalls.md` §3.3 and `../look.md`. The folder keeps the town's id, `port-ledger`.
 
-Pictures, in `reference/`: `arriving.png` (what a player sees on landing), `layout.png` (the opening town, with names), `thread.png` (Octus Valley and Port Myriad side by side), `warehouse-floor.png` and `loading-dock.png` (each stall in the middle of a round), `warehouse-floor-round.png` and `loading-dock-round.png` (a round step by step). They are drawn with the game's own model kit, people and AST-3R. The town is seen from every side (AD-10), so what they don't show is built too: backs with windows and doors, and each stall's name and the gate's on both sides.
+Pictures, in `reference/`: `arriving.png` (what a player sees on landing), `layout.png` (the opening town, with names), `thread.png` (Octus Valley and Port Myriad side by side), `warehouse-floor.png` and `loading-dock.png` (each stall in the middle of a round), `warehouse-floor-round.png` and `loading-dock-round.png` (a round step by step). `six-stalls.png` is the whole town with the four later stalls in it; the others are from before those stood. They are drawn with the game's own model kit, people and AST-3R. The town is seen from every side (AD-10), so what they don't show is built too: backs with windows and doors, and each stall's name and the gate's on both sides.
 
 ## 1. What it is
 The river port where cargo is counted, stacked and shipped. **A myriad is ten thousand**, a hundred hundreds: the size of the numbers this town works with, and Greek like Tessera. **Napier's Landing** is the place in it where the river boats tie up, named after John Napier, who made a set of rods for multiplying big numbers.
 
-It opened small: the Landing and two stalls, **Warehouse Floor** (`specs/stalls/w04-warehouse-floor.md`) and **Loading Dock** (`specs/stalls/w04-loading-dock.md`). The other four came after he had played those (owner, Dec 26: "Let's talk about the rest of the stalls in this port town. We need to flesh it out", then "Let's kick off a build of all of these"): **Counting House**, **Ledger Office**, **Weigh Station** and **Harbor Board** (`specs/stalls/w04-port-shops.md`). Their buildings, places and keepers are proposals.
+It opened small: the Landing and two stalls, **Warehouse Floor** (`specs/stalls/w04-warehouse-floor.md`) and **Loading Dock** (`specs/stalls/w04-loading-dock.md`). The other four came after he had played those (owner, Dec 26: "Let's talk about the rest of the stalls in this port town. We need to flesh it out", then "Let's kick off a build of all of these"): **Counting House**, **Ledger Office**, **Weigh Station** and **Harbor Board** (`specs/stalls/w04-port-shops.md`). Their buildings, places and keepers, as §3 to §5 have them, are built and are proposals.
 
 ## 2. How it differs from Octus Valley
 Both have what `../look.md` §2.1 says every town of Tessera has. What is its own:
@@ -34,7 +34,7 @@ One unit is a little over a metre. x runs east, z runs south, and (0, 0) is on t
 | Thing | Where (x, z) | Notes |
 |-------|--------------|-------|
 | The harbor | west of x = 0 | The river, about 29 wide here. The steamer waits at the Landing in line with the gate, its foredeck at the stage and a plank down (TS-55). The other bank is green country |
-| The quay | x 0 to 12.4, z -36 to 36 | Pale stone in big squares, straight along the water |
+| The quay | x 0 to 12.4, z -36 to 36 | Pale stone in big squares, straight along the water. Bollards all along it, and at each end a bench that looks out over the river and a rowing boat |
 | **Napier's Landing** | the landing stage, x -4.6 to 0, z -4.3 to 4.3 | Level with the steamer's deck and with the quay, so nobody needs a step (TS-43). A gate with its name stands at x = 0.75, and what comes through it is the floor |
 | The floor | x 1.7 to 9.7, z -4 to 4 | The town's square. Ten slabs by ten (§4) |
 | Napier's rods | x = 11, z -4 to 4 | Ten tiled posts in a row behind the floor (§4), each with its digit on its back |
@@ -44,21 +44,21 @@ One unit is a little over a metre. x runs east, z runs south, and (0, 0) is on t
 | Cargo you can count | along the quay, z 7 to 17 | One crate, a row of ten, a layer of a hundred, a block of a thousand |
 | The harbor crane | (2.6, -14.6) | Unloads a barge at (-4.6, -14.6), a sling of four crates at a time. Nobody can go under it |
 | The road out | from the quay east, z -6.6 to -3 | To the ring road (`../places.md` §1) |
-| **Counting House** | on the quay's south end, facing the water; door about (14.2, 29) | A low stone hall with pillars, like a bank, past the cargo it counts. The board over its door is a counting board (§4) |
-| **Harbor Board** | on the quay's north end, facing the water; door about (14.2, -29) | A round signal tower with a lamp on top, a big board of numbers on its front and signal flags. The highest thing in the port |
-| **Weigh Station** | on the north side of the road out, facing it; door about (28.5, -8.6) | A long low shed with a big dial over its door. The scale is a plate in the road in front of it, level with the road, and a tow truck stands beside it |
-| **Ledger Office** | east of the yard, behind Loading Dock's ramp, facing the water; door about (29, 6) | A narrow, tall wooden office with a roof like an open book (§4) |
+| **Counting House** | on the quay's south end, facing the water: building x 14.4 to 21, z 25.3 to 34.7; door (15.75, 30) | A low stone hall under a golden roof, like a bank, past the cargo it counts. Six pillars stand in front of its door, on a porch level with the quay, with the widest space between the middle two. In the gable, front and back, is a counting board (§4) |
+| **Harbor Board** | on the quay's north end, facing the water: a round room about 5.5 across with a tower on it, its middle at (17.2, -29); door (14.2, -29) | A signal tower in red and white bands, with a lamp turning on top, a big board of numbers on its front and a string of signal flags (§4). The highest thing in the port |
+| **Weigh Station** | on the north side of the road out, facing it: building x 26.8 to 37.2, z -14.8 to -10.2; door (29.8, -9.4) | A long low shed under a wavy blue roof, with a garage and an orange turret that has a big dial over the door. The scale is a plate in the road in front of it, x 29.4 to 34.6, level with the road, and its needle goes up a mark for each one who is on it. A paved yard joins them, with the tow truck at its east end |
+| **Ledger Office** | east of the yard, behind Loading Dock's ramp, facing the water but not squarely: 4.6 wide and 5.2 deep; door about (30, 4.9) | A narrow, tall wooden office, green with white trim, and its roof is an open book (§4) |
 | Homes | four, behind the stalls and well clear of them | Not stalls |
 
-**Room.** Warehouse Floor and Loading Dock are about seven seconds' roll apart, with the floor between them, and the way from the gate to Warehouse Floor is open. The way to Loading Dock passes the south end of the rods, with more than three units clear there. Each thing on the quay belongs where it is: cargo by the water, the rods at the head of the floor they match, the crane over the barge. (Owner, Dec 25, on Octus Valley: "add yet more breathing room and ensure each small puzzle is better integrated into the town".)
+**Room.** Everybody can go as far as x = 44 and 38 to the north and south. None of the later stalls is more than about ten seconds' roll from the floor. Warehouse Floor and Loading Dock are about seven apart, with the floor between them, and the way from the gate to Warehouse Floor is open. The way to Loading Dock passes the south end of the rods, with more than three units clear there. Each thing on the quay belongs where it is: cargo by the water, the rods at the head of the floor they match, the crane over the barge. (Owner, Dec 25, on Octus Valley: "add yet more breathing room and ensure each small puzzle is better integrated into the town".)
 
-**Not a grid** (TS-45). The quay's edge, the floor and the sheds are square because that is how a port is built. The town isn't: the two stalls stand at different distances from the water, neither in line with the other, no street runs between them, and past the stone the land, the water's edge and the woods curve as anywhere in the valley.
+**Not a grid** (TS-45). The quay's edge, the floor and the sheds are square because that is how a port is built. The town isn't: the stalls stand at different distances from the water, no street runs between them, and past the stone the land, the water's edge and the woods curve as anywhere in the valley.
 
 **Around it** (TS-46): river banks with reeds, woods and wild meadow. No striped fields.
 
 Each of the other four stands in the open with at least five units clear on every side that has another building, a level way to its door, and a back that is finished (AD-10). The Landing and the way from it to the floor stay clear, because AST-3R boards the steamer there.
 
-**As it grows.** The town's shape, if the owner accepts it, is the seven bridges of Königsberg (`../places.md` §4). What opens first is that shape's east bank, whole and finished. The island, the west bank and the point lie downriver, to the south, with all seven bridges on that side, so that the harbor in front of the Landing stays open and the steamer reaches it without waiting for a bridge. A bridge lifts only when a tall boat goes on past the town. Until a piece of land has a stall there is no bridge to it, and it is only green country across the water. If he prefers another shape, the town stands as it is. The four later stalls were built before he had ruled on it, so they stand on the bank that is there: none of them is in the water's way, nothing is built past z = 45, and if the seven bridges are built each can move to its own piece of land.
+**As it grows.** The town's shape, if the owner accepts it, is the seven bridges of Königsberg (`../places.md` §4). What opens first is that shape's east bank, whole and finished. The island, the west bank and the point lie downriver, to the south, with all seven bridges on that side, so that the harbor in front of the Landing stays open and the steamer reaches it without waiting for a bridge. A bridge lifts only when a tall boat goes on past the town. Until a piece of land has a stall there is no bridge to it, and it is only green country across the water. If he prefers another shape, the town stands as it is. The four later stalls were built before he had ruled on it, so they stand on the bank that is there, with a longer quay: none of them is in the water's way, nothing is built past z = 45, and if the seven bridges are built each can move to its own piece of land.
 
 ## 4. What is hidden in it (AD-12)
 The town never says any of this (AD-12).
@@ -67,9 +67,10 @@ The town never says any of this (AD-12).
 - **The rods are Napier's.** Ten posts, 0 to 9, one at the head of each column of the floor. Down each runs its digit's times table, one to nine, the tens and the ones either side of a slanting line, as on the set Napier described in 1617. Put the 2 beside the 3 and any row multiplies 23. A step deep in Warehouse Floor's lesson shows how rods like these work (WF-33), without pointing at them.
 - **Warehouse Floor's roof is a finished job.** Its front slope is 23 tiles by 14, in four colors: 20 by 10, 3 by 10, 20 by 4 and 3 by 4.
 - **The cargo is place value.** 1, 10, 100, 1,000, each ten of the one before. Ten blocks would be a myriad.
-- **The board over Counting House's door** is a counting board with rods laid on it, as Zu Chongzhi used. It says 10,000.
-- **Ledger Office's roof** is an open book. The rows of tiles on its two pages are different colors and lengths, and both pages come to the same.
-- **Harbor Board's numbers** are ones mathematicians are fond of: 1,729 is the smallest that is two cubes added in two ways, and 6,174 is where a certain game with digits always ends.
+- **The board over Counting House's door** is a counting board of the kind Zu Chongzhi used, with a square for each of five places. One rod stands in the first and the rest are empty: 10,000, a myriad.
+- **Ledger Office's roof** is an open book. Each page has eight rows of tiles, of different colors and lengths, and no row is as long as the one across from it. Both pages come to 50, as the two sides of a ledger must agree.
+- **Harbor Board's numbers** are ones mathematicians are fond of, the smallest first, as the ships leave. 1,729 is the smallest that is two cubes added in two ways. 6,174 is where a certain game with digits always ends. 65,537 is a prime, and one more than 2 doubled over and over to the sixteenth power. 142,857 times 2, 3, 4, 5 or 6 has the same digits, going round.
+- **Its flags** are the ones ships really use, and read from the top they spell MYRIAD. **Its tower** is ten equal bands.
 - **Weigh Station's roof** is a wave, with its tops exactly halfway between its dips.
 - **Loading Dock's roof** has four teeth for its four trucks, each the color of its truck.
 
@@ -85,9 +86,11 @@ Named as TS-42 says, cast as AD-08 says.
 | Weigh Station | Guillermo | Guillermo González Camarena, engineer | A Mexican man with a mustache, a green cap and greasy overalls, who drives the tow truck himself |
 | Harbor Board | Grace | Grace Hopper, computer scientist and rear admiral | A small, old white woman in a navy coat with gold buttons and an officer's cap, with a very big megaphone. Walks with a cane |
 | Out and about | Elbert | Elbert Frank Cox, mathematician | A big, gentle Black man with a beard. Fetches crates from the quay on a cart and takes them up the ramp |
-| | Seki | Seki Takakazu, mathematician | An old Japanese man who walks with a cane and watches the boats |
+| | Seki | Seki Takakazu, mathematician | An old Japanese man who walks with a cane and watches the boats, from both ends of the quay and the Landing |
 | | Euphemia | Euphemia Lofton Haynes, mathematician | A Black girl who uses a wheelchair and loves the floor |
 | | Fazlur | Fazlur Rahman Khan, engineer of tall buildings | A Bangladeshi man with a mustache, in and out of the warehouse for what he is building |
+| | Ismail | Ismail al-Jazari, engineer, who built water clocks and pumps | A bald, bearded man from the upper Tigris in a green shirt and yellow vest, out for a walk from one end of the port to the other |
+| | Hertha | Hertha Ayrton, engineer and mathematician | A white woman with a cloud of red-brown curls, round glasses and blue overalls, who looks in at every shop |
 
 People from Octus Valley may come over on the boat one day. Nobody is in two towns at once.
 

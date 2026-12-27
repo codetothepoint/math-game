@@ -20,7 +20,17 @@ export function buildCountry(R, town) {
       return Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z) < 2.4 + m
     })
   const wet = (x, z, m) => x > farBank(z) - m && x < bank(z) + m
-  const inTown = (x, z, m) => x > -1 && x < 25.5 + m && z > -21 - m && z < 22 + m
+  // the quay, Counting House and Harbor Board on its ends, the yard, and what stands along the road
+  const PARTS = [
+      [-1, -37.5, 15.5, 37.5],
+      [14, 22, 26, 37],
+      [14, -36, 24, -22],
+      [14, -21, 30.5, 22],
+      [25.5, -17.5, 44, 1],
+      [28, 0, 38, 12],
+    ],
+    inTown = (x, z, m) =>
+      PARTS.some(([x0, z0, x1, z1]) => x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m)
   const open = (x, z, m) =>
     !wet(x, z, m + 0.6) &&
     !inTown(x, z, m) &&
@@ -29,7 +39,7 @@ export function buildCountry(R, town) {
     !(far(x, z) < 48 && town.solids.some((o) => gap(o, x, z) < m))
   // out here nobody comes near, but where they might, a trunk is as solid as in town
   const block = (x, z, r) => {
-    if (x > -2 && x < 42 && Math.abs(z) < 36) town.solids.push({ x, z, r })
+    if (x > -2 && x < 48 && Math.abs(z) < 43) town.solids.push({ x, z, r })
   }
 
   /* ---- hills, first, so nothing else grows through them ---- */
@@ -211,7 +221,7 @@ export function buildCountry(R, town) {
   // along both banks, here and there
   for (let z = -90; z < 92; z += 3.1) {
     const w = z + q() * 1.6
-    if (Math.abs(w) > 23 && q() < 0.5) wood(bank(w) + 2 + q() * 2, w, 0.1, 0.75 + q() * 0.4)
+    if (Math.abs(w) > 39 && q() < 0.5) wood(bank(w) + 2 + q() * 2, w, 0.1, 0.75 + q() * 0.4)
     if (q() < 0.55) wood(farBank(w) - 2 - q() * 2, w, 0.1, 0.75 + q() * 0.4)
   }
   // and a ring of them round it all

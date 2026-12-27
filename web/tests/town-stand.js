@@ -94,8 +94,11 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-/** What holds in every town. behindADoor, inTheOpen: one stall of each sort, by its door and by its id. */
-export const atPlay = (name, { make, behindADoor, inTheOpen }) =>
+/**
+ * What holds in every town. behindADoor, inTheOpen: one stall of each sort, by its door and by its id. Others can be named to
+ * see that each of them, too, is there with its keeper before it is built.
+ */
+export const atPlay = (name, { make, behindADoor, inTheOpen, others = [] }) =>
   describe(name, () => {
     it('TS-43 to TS-46: everyone goes about for a few minutes, nobody walks through anything, and nobody gets stuck', async () => {
       await open(make)
@@ -144,20 +147,23 @@ export const atPlay = (name, { make, behindADoor, inTheOpen }) =>
       expect(Math.hypot(me.x - before[0], me.z - before[1])).toBeGreaterThan(3)
     }, 20_000)
 
-    it('GF-07: the keeper of a stall that isn’t built yet greets AST-3R and says so', async () => {
-      const [id, stall] = inTheOpen
-      const root = await open(make)
-      const { visit } = town.probe
-      visit(id)
-      await run(25)
-      expect(town.where().stall).toBe(stall)
-      expect(root.getElementById('card').hidden).toBe(false)
-      expect(root.getElementById('line').textContent).toMatch(/isn’t built yet/)
-      expect(root.getElementById('who').textContent).toMatch(/^[A-Z]/)
-      void town.leaveStall()
-      await run(4)
-      expect(town.where().stall).toBe(null)
-    }, 20_000)
+    it.each([inTheOpen, ...others])(
+      'GF-07: %s: the keeper of a stall that isn’t built yet greets AST-3R and says so',
+      async (id, stall) => {
+        const root = await open(make)
+        const { visit } = town.probe
+        visit(id)
+        await run(25)
+        expect(town.where().stall).toBe(stall)
+        expect(root.getElementById('card').hidden).toBe(false)
+        expect(root.getElementById('line').textContent).toMatch(/isn’t built yet/)
+        expect(root.getElementById('who').textContent).toMatch(/^[A-Z]/)
+        void town.leaveStall()
+        await run(4)
+        expect(town.where().stall).toBe(null)
+      },
+      20_000,
+    )
 
     it('GF-28: a stall out in the open opens once it is built, and gives the town back', async () => {
       const [id, stall] = inTheOpen
