@@ -61,7 +61,9 @@ import {
   vine,
 } from '../../src/places/growth/shops.js'
 import { buildTown } from '../../src/places/growth/town.js'
-import { CURB, MOUTHS, WAYS, edge } from '../../src/places/growth/ways.js'
+import { CURB, DOORS, MOUTHS, WAYS, edge, within } from '../../src/places/growth/ways.js'
+import { C } from '../../src/places/world-09/colors.js'
+import { S } from '../../src/places/world-09/land.js'
 import { SIZE, makeFloors } from '../../src/places/town/floors.js'
 import { gap } from '../../src/places/town/parts.js'
 import { People9 } from '../../src/places/world-09/people.js'
@@ -383,7 +385,12 @@ describe('the ways', () => {
 
   it('TS-45: every way is one smooth curve, with no corner in it and no fold', () => {
     for (const { id, line, sides } of WAYS) {
-      for (const one of [line, ...sides]) expect(Math.max(...turns(one)), id).toBeLessThan(45)
+      for (const one of [line, ...sides])
+        turns(one).forEach((t, n) => {
+          // pieces as short as a finger is thick may turn more
+          const long = Math.min(apart(one[n], one[n + 1]), apart(one[n + 1], one[n + 2])) > 0.08
+          expect(t, id).toBeLessThan(long ? 20 : 32)
+        })
       line.slice(1).forEach((b, i) => {
         const a = line[i],
           d = [b[0] - a[0], b[1] - a[1]]
@@ -461,6 +468,140 @@ describe('the ways', () => {
     for (const p of last.sides[1]) {
       const i = placeAt(...p) + 2 * TURN
       if (i > 9.8 && i < 11.3) expect(wall(i) - Math.hypot(...p)).toBeGreaterThan(0.3)
+    }
+  })
+
+  /** Every flat piece of the town in one of these colors: its color and its three corners. */
+  const flats = (...colors) => {
+    const all = []
+    town.root.traverse((o) => {
+      if (!o.kit || !o.body) return
+      const { position: p, col } = o.body.geometry.attributes
+      for (let i = 0; i < p.count; i += 3) {
+        const c = new THREE.Color(col.getX(i), col.getY(i), col.getZ(i)).getHexString(
+          THREE.LinearSRGBColorSpace,
+        )
+        if (!colors.includes(c)) continue
+        const T = [0, 1, 2].map((k) => [p.getX(i + k), p.getY(i + k), p.getZ(i + k)])
+        if (Math.max(...T.map((q) => q[1])) - Math.min(...T.map((q) => q[1])) < 0.6)
+          all.push([c, T])
+      }
+    })
+    return all
+  }
+  /** The heights of all of these that are over a point. */
+  const over = (all, [x, z]) =>
+    all.flatMap(([, [a, b, c]]) => {
+      const d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]),
+        u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d,
+        v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d
+      return Math.abs(d) < 1e-9 || u < -1e-3 || v < -1e-3 || u + v > 1 + 1e-3
+        ? []
+        : [u * a[1] + v * b[1] + (1 - u - v) * c[1]]
+    })
+  const [PAVE, WAY, EDGING, WARM, SAND] = [
+    'f0dfbf',
+    'f3e6cb',
+    'd3bb93',
+    C.warm.slice(1).toLowerCase(),
+    S.top.slice(1).toLowerCase(),
+  ]
+  /** Paved, and lying on the ground. */
+  const paved = (all, p, what) => {
+    const on = over(all, p).filter((y) => Math.abs(y - height(...p)) < 0.05)
+    expect(on.length, `${what} at ${String(p)}`).toBeGreaterThan(0)
+  }
+
+  it('AD-13: the road, every way and the ramp are paved from end to end, and lie on the ground', () => {
+    const road = flats(PAVE),
+      way = flats(WAY),
+      ramp = flats(WARM)
+    for (let i = JOIN - 0.005; i < LAST; i += 0.093)
+      for (const s of [-0.8, 0, 0.8]) paved(road, beside(i, s * half(i)), 'the road')
+    for (const { id, road: own, rows } of WAYS)
+      for (const row of rows.slice(1))
+        for (const [n, u] of [
+          [0, 0.05],
+          [1, 0.9],
+          [3, 0.95],
+        ]) {
+          const p = row[n].map((v, c) => v + (row[n + 1][c] - v) * u)
+          paved(own ? road : id === 'ramp' ? ramp : way, p, id)
+        }
+    // and on past the end of the way to the walk, so that no line shows there
+    for (const u of [0.1, 0.5, 0.9]) {
+      const i = WALK.i1,
+        r = wall(i) + CURB + (rim(i) - wall(i) - CURB) * u
+      for (const n of [0.0005, 0, -0.0005]) {
+        const p = spot(i + n, r)
+        expect(Math.max(...over(way, p)) - height(...p)).toBeGreaterThan(0.015)
+      }
+    }
+  })
+
+  it('TS-50: the edging runs along the road, and is open where a way goes through', () => {
+    const edging = flats(EDGING)
+    for (const [side, at] of [
+      [-1, (i) => 0.08 - half(i)],
+      [1, (i) => half(i) - 0.08],
+    ]) {
+      const mouths = MOUTHS.filter((m) => m.side === side)
+      for (let i = JOIN + 0.01; i < LAST; i += 0.031) {
+        // it runs out to a point for the last 0.8 beside a mouth
+        const near = 0.85 / (reach(i) * 1.3),
+          p = beside(i, at(i))
+        if (mouths.some((m) => i > m.i0 && i < m.i1))
+          expect(over(edging, p), `side ${side} at ${i}`).toEqual([])
+        else if (mouths.every((m) => i < m.i0 - near || i > m.i1 + near)) paved(edging, p, 'edging')
+      }
+    }
+  })
+
+  it('each way to a door starts in front of that door, under its doorstep, which nothing covers', () => {
+    const steps = flats(WARM),
+      way = flats(WAY)
+    for (const [id, { u, step }] of Object.entries(DOORS)) {
+      const { f } = STALLS[id],
+        { line, sides, seen } = WAYS.find((w) => w.id === id),
+        [x, v] = within(f, line[0]),
+        door = within(f, town.stalls[id].door)
+      expect(x).toBeCloseTo(u, 6)
+      expect(Math.abs(x - door[0]), id).toBeLessThan(0.25)
+      expect(v).toBeLessThan(0.65)
+      if (!step) continue
+      for (const a of [-0.9, 0, 0.9])
+        for (const b of [0.2, 0.9]) {
+          const p = f.w(u + a * step[0], step[1] * b),
+            top = Math.max(...over(steps, p).filter((y) => y < height(...p) + 0.3))
+          expect(top - Math.max(height(...p), ...over(way, p)), id).toBeGreaterThan(0.005)
+          expect(top - height(...p), id).toBeLessThan(0.05)
+        }
+      for (const side of sides)
+        for (const p of seen(side)) {
+          const [a, b] = within(f, p)
+          expect(Math.abs(a - u) > step[0] || b > step[1], id).toBe(true)
+        }
+    }
+  })
+
+  it('AD-13: the way across keeps clear of the curb round the glasshouse', () => {
+    for (const p of WAYS.find((w) => w.id === 'across').sides.flat()) {
+      const i = placeAt(...p) + 2 * TURN
+      if (i > 10.25 && i < 11.8)
+        expect(Math.hypot(...p) - wall(i) - CURB, String(p)).toBeGreaterThan(0.15)
+    }
+  })
+
+  it('the cable car hangs over its pit, and the road reaches its platform with hardly a bend', () => {
+    const sand = flats(SAND),
+      { f, back } = STOP
+    for (const u of [-1.75, 0, 1.75])
+      for (const v of [back - 0.3, back - 1.3, back - 2.3])
+        expect(over(sand, f.w(u, v)), `${u}, ${v}`).toEqual([])
+    for (const p of WAYS.find((w) => w.id === 'first').line) {
+      const i = placeAt(...p)
+      const j = i > 2 ? i - TURN : i
+      expect(Math.abs(Math.hypot(...p) - reach(j))).toBeLessThan(0.45)
     }
   })
 

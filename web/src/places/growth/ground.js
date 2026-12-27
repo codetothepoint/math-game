@@ -233,7 +233,7 @@ export function buildGround(town) {
     }
   }
   // its first yards and its last, which are no spiral, with the same edging
-  for (const { rows } of WAYS.filter((w) => w.road)) {
+  for (const { rows, seen } of WAYS.filter((w) => w.road)) {
     const lay = (pick, up, c) =>
         rows.slice(1).forEach((b, i) => {
           const [p, q] = [pick(rows[i]), pick(b)]
@@ -259,10 +259,7 @@ export function buildGround(town) {
       lay(pair, 0.014, EDGING)
       for (const n of [0, 1])
         ways.path(
-          rows.map((row) => {
-            const [x, z] = pair(row)[n]
-            return [x, height(x, z) + 0.02, z]
-          }),
+          seen(rows.map((row) => pair(row)[n])).map(([x, z]) => [x, height(x, z) + 0.02, z]),
           LINE,
           0.7,
         )
@@ -272,7 +269,7 @@ export function buildGround(town) {
   /* ---- the walls, cut through the layers that all of Equilibria has ---- */
   const rock = zone()
   const cliff = (f, from, to, curb = () => 0) => {
-    const js = places(from, to, FINE, WALK.i0, WALK.down, DOWN)
+    const js = places(from, to, 0.03, WALK.i0, WALK.down, DOWN)
     let run = []
     const done = () => {
       if (run.length > 1) solids(run)
@@ -426,7 +423,8 @@ export function buildGround(town) {
     // the ramp to the door, from the road: its paving is one of the ways (./garden.js). Its joints run up it: lines across would look
     // like steps (TS-43)
     const { x0: a, x1: b } = RAMP
-    for (const u of [2 / 3, 1 / 3].map((t) => lerp(a, b, t))) {
+    // they go on from the terrace's
+    for (const u of [2, 3.6]) {
       const joint = []
       for (let v = RAMP.z0; v < RAMP.z1 + 1; v += 0.1) {
         const [x, z] = f.w(u, v)

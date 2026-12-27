@@ -420,7 +420,7 @@ function rumor(town) {
 /* ---- Seed Bank: a vault door in a mound of rock ---- */
 function seeds(town) {
   const { zone, put, solid, vol, stall, rear, out } = town,
-    { sign, win, leaf, backDoor } = town
+    { sign, win, leaf, backDoor, doorstep } = town
   const k = zone(),
     f = frame('seeds', 0)
   put(f, () => {
@@ -451,7 +451,7 @@ function seeds(town) {
       0.8,
       true,
     )
-    k.plate(rrect(2, 0.5, 0.08, 2, 0, 0.3), -0.14, 0.025, { c: C.warm, ...STONE, edge: 0 })
+    doorstep(k, rrect(2, 0.5, 0.08, 2, 0, 0.3))
     leaf('seeds', k.P([-0.94, 0, 0.17]), f.a, (d) => {
       d.move(0.94, 1.06, 0)
       d.slab(disc(0.92, 26), 0, 0.13, { c: C.steel, ink: C.steelI })

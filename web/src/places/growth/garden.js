@@ -20,7 +20,7 @@ import {
   rim,
   wall,
 } from './land.js'
-import { WAYS } from './ways.js'
+import { WAYS, within } from './ways.js'
 // What lies between the buildings of Halflife Hollow: the ways to each door, the channel and its basin, the pond, the beds, and all
 // that grows (specs/design/world-09/growth/halflife-hollow.md §3, §4).
 
@@ -49,10 +49,17 @@ export function buildGarden(town) {
   /* ---- ways: each lies on the ground, whichever way that slopes, and has a line along both sides (./ways.js) ---- */
   {
     const k = zone()
-    for (const { id, road, paving, sides } of WAYS) {
+    /** How high the ramp is, and beside it as high as at its edge: where it opens into the road, it does so level. */
+    const ramp = (p) => {
+      const { f } = STALLS.culture,
+        [u, v] = within(f, p)
+      return height(...f.w(Math.min(RAMP.x1 - 1e-3, Math.max(RAMP.x0 + 1e-3, u)), v))
+    }
+    for (const { id, road, paving, sides, seen } of WAYS) {
       if (road) continue // ./ground.js
-      const [c, line, up] = id === 'ramp' ? [C.warm, C.stoneI, 0.012] : [WAY, WAY_L, 0.02],
-        P = ([x, z], dy = 0) => [x, height(x, z) + up + dy, z]
+      const [c, line, up, high] =
+          id === 'ramp' ? [C.warm, C.stoneI, 0.012, ramp] : [WAY, WAY_L, 0.02, (p) => height(...p)],
+        P = (p, dy = 0) => [p[0], high(p) + up + dy, p[1]]
       paving.slice(1).forEach((b, i) => {
         const a = paving[i]
         for (let n = 0; n < a.length - 1; n++)
@@ -60,7 +67,7 @@ export function buildGarden(town) {
       })
       for (const side of sides)
         k.path(
-          side.map((p) => P(p, 0.008)),
+          seen(side).map((p) => P(p, 0.008)),
           line,
           0.55,
         )

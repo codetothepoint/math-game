@@ -20,10 +20,16 @@ import {
 
 /** A way's sides are this many pieces apart, and it opens onto a road in so many rows. */
 const ACROSS = 4,
-  ROWS = 12
+  ROWS = 20
 /** The curb along the walk under the rim. */
 export const CURB = 0.26
 
+/** A point as it is seen from a frame: how far along its x and its z. */
+export const within = (f, [x, z]) => {
+  const [c, s] = [Math.cos(f.a), Math.sin(f.a)],
+    [dx, dz] = [x - f.x, z - f.z]
+  return [dx * c - dz * s, dx * s + dz * c]
+}
 /** The edge of the road at a place: its outer one (side 1) or its inner one (-1). */
 export const edge = (i, side) => beside(i, side * half(i))
 /** Which way that edge runs as the places go up, and how long it is for each. */
@@ -63,8 +69,9 @@ const meets = (p, d, i, side) => {
  * A way: a curve through `points`, w to each side, in rows of points from its left side to its right one. An end that is on the edge of
  * the road ({ i, side, round }) opens out into it: both sides turn along that edge, `round` further along it than the way is wide,
  * and its last row is that edge. Two numbers are for its left side and its right one. An end that is `to` two points comes in just there.
+ * under: what is under the platform or the doorstep it comes from. Its paving goes in under that, and its lines stop before it.
  */
-function way({ id, points, w, start = null, end = null, road = false }) {
+function way({ id, points, w, start = null, end = null, road = false, under = () => false }) {
   const mouths = []
   /** The rows from a row on to the end of the way, where it comes to something. */
   const finish = (line, both, to) => {
@@ -140,12 +147,39 @@ function way({ id, points, w, start = null, end = null, road = false }) {
       .slice(0, -1),
     ...far.map(across),
   ]
-  // its paving goes on a little under the edge of the road, so that no gap can show between the two
-  const lip = (row, to) =>
-    to?.side ? [row.map((p) => into(near(p, to.i), to.side).map((v, c) => p[c] + v * 0.05))] : []
+  // its paving goes on a little past where it ends, so that no gap can show there
+  const lip = (row, before, to) =>
+    !to || road
+      ? []
+      : [
+          row.map((p, n) => {
+            const l = apart(p, before[n]),
+              d = to.side ? into(near(p, to.i), to.side) : p.map((v, c) => (v - before[n][c]) / l)
+            return p.map((v, c) => v + d[c] * 0.05)
+          }),
+        ]
+  /** What there is to see of a line along it. */
+  const seen = (line) => {
+    const out = line.filter((p) => !under(p)),
+      n = out.length && line.indexOf(out[0]),
+      m = line.indexOf(out.at(-1)),
+      meet = (a, b) => {
+        for (let k = 0; k < 12; k++) {
+          const mid = a.map((v, c) => (v + b[c]) / 2)
+          if (under(mid)) a = mid
+          else b = mid
+        }
+        return b
+      }
+    return [
+      ...(n ? [meet(line[n - 1], line[n])] : []),
+      ...out,
+      ...(m >= 0 && m < line.length - 1 ? [meet(line[m + 1], line[m])] : []),
+    ]
+  }
   return {
-    ...{ id, road, mouths, rows },
-    paving: [...lip(rows[0], start), ...rows, ...lip(rows.at(-1), end)],
+    ...{ id, road, mouths, rows, seen },
+    paving: [...lip(rows[0], rows[1], start), ...rows, ...lip(rows.at(-1), rows.at(-2), end)],
     line: line.map(({ p }) => p),
     w: typeof w === 'function' ? Math.max(w(0), w(1)) : w,
     sides: [0, ACROSS].map((n) => rows.map((row) => row[n])),
@@ -167,34 +201,52 @@ const along = (i, bend) => {
 
 /**
  * The way to each door: where the door is in its front, how far before that the way starts, and the place where it meets the road.
- * `straight`: so near the road that there is no room for a curve.
+ * step: how far its doorstep reaches, to each side and forward. `straight`: so near the road that there is no room for a curve.
  */
 export const DOORS = {
-  luthier: { u: -1.25, v: 0.5, i: -0.01, side: -1, round: [0.25, 0.8] },
-  print: { u: 1.45, v: 0.5, i: 0.77, side: -1 },
+  luthier: { u: -1.25, v: 0.5, i: -0.01, side: -1, round: [0.25, 0.8], step: [1.05, 0.63] },
+  print: { u: 1.45, v: 0.5, i: 0.77, side: -1, step: [1.05, 0.63] },
   savings: { u: 0, v: 0.15, i: 1.96, side: 1 },
-  timber: { u: -1.35, v: 0.5, i: 4.08, side: 1 },
-  rumor: { u: -1.2, v: 0.25, i: 5.1, side: -1, round: [0.12, 0.5], straight: true },
-  seeds: { u: 0, v: 0.15, i: 6.06, side: -1, w: 0.95, round: [0.4, 0.3], straight: true },
+  timber: { u: -1.35, v: 0.5, i: 4.08, side: 1, step: [1.075, 0.63] },
+  rumor: {
+    u: -1.2,
+    v: 0.25,
+    i: 5.1,
+    side: -1,
+    round: [0.12, 0.5],
+    step: [1.025, 0.63],
+    straight: true,
+  },
+  seeds: {
+    u: 0,
+    v: 0.15,
+    i: 6.06,
+    side: -1,
+    w: 0.95,
+    round: [0.4, 0.3],
+    step: [1, 0.55],
+    straight: true,
+  },
   vine: { u: -0.2, v: 0.4, i: 6.95, side: 1 },
 }
 /** Where the walk along the rim leaves the road, and where the way across does and comes back to it. */
 export const FORK = -0.87,
-  ACROSS_AT = [5.5, 6.62]
+  ACROSS_AT = [5.65, 6.6]
 
-/** The middle of the way across: no nearer than 6, so that it is no steeper than 1 in 12. */
+/** The middle of the way across: no nearer than 6, so that it is no steeper than 1 in 12, and between the curb and the
+ * Seed Bank's back door. */
 const CREST = (() => {
-  const i = 6.13,
-    [a, b] = [beside(i - 0.01, 6.15 - reach(i - 0.01)), beside(i + 0.01, 6.15 - reach(i + 0.01))],
+  const [i, r] = [6.1, 6.04],
+    [a, b] = [-0.01, 0.01].map((n) => beside(i + n, r - reach(i + n))),
     l = apart(a, b)
-  return { p: beside(i, 6.15 - reach(i)), d: [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }
+  return { p: beside(i, r - reach(i)), d: [(b[0] - a[0]) / l, (b[1] - a[1]) / l], bend: 0.3 }
 })()
 
 /** All ways that leave the road, and the two pieces of the road itself that are no spiral: its first yards and its last. */
 export const WAYS = (() => {
   const all = []
   for (const [id, door] of Object.entries(DOORS)) {
-    const { u, v, side, w = 0.75, round = 0.9 } = door,
+    const { u, v, side, w = 0.75, round = 0.9, step = [0, 0] } = door,
       { f } = STALLS[id],
       [a, b] = [f.w(u, v), f.w(u, v + 1)],
       d = [b[0] - a[0], b[1] - a[1]],
@@ -202,6 +254,10 @@ export const WAYS = (() => {
     all.push(
       way({
         ...{ id, w, end: { i, side, round } },
+        under: (p) => {
+          const [x, z] = within(f, p)
+          return Math.abs(x - u) < step[0] + 0.02 && z < step[1] + 0.02
+        },
         points: [{ p: a, d }, door.straight ? { p: edge(i, side), d } : onto(i, side)],
       }),
     )
@@ -216,7 +272,7 @@ export const WAYS = (() => {
       i = meets(f.w(mid, RAMP.z1), d, STALLS.culture.i, 1)
     all.push(
       way({
-        ...{ id: 'ramp', w: (RAMP.x1 - RAMP.x0) / 2, end: { i, side: 1, round: 0.8 } },
+        ...{ id: 'ramp', w: (RAMP.x1 - RAMP.x0) / 2, end: { i, side: 1, round: 0.5 } },
         points: [
           { p, d },
           { p: edge(i, 1), d },
@@ -251,7 +307,7 @@ export const WAYS = (() => {
   // straight across, behind the Seed Bank: from the Rumor Mill to the Vine Wall
   all.push(
     way({
-      ...{ id: 'across', w: 0.72 },
+      ...{ id: 'across', w: 0.62 },
       start: { i: ACROSS_AT[0], side: -1, round: 1 },
       points: [from(ACROSS_AT[0], -1), CREST, onto(ACROSS_AT[1], -1)],
       end: { i: ACROSS_AT[1], side: -1, round: 1 },
@@ -264,10 +320,12 @@ export const WAYS = (() => {
   all.push(
     way({
       ...{ id: 'first', road: true, w: half(JOIN), end: { to: ends(JOIN) } },
+      under: (p) => within(f, p)[0] > -4.74,
       points: [{ p: a, d: [b[0] - a[0], b[1] - a[1]] }, along(JOIN)],
     }),
     way({
       ...{ id: 'last', road: true, w: half(LAST), start: { to: ends(LAST) } },
+      under: ([, z]) => z < GLASS.z + GLASS.r + 1.84 && z > GLASS.z,
       points: [along(LAST), { p: [GLASS.x, GLASS.z + GLASS.r + 1.8], d: [0, -1] }],
     }),
   )
