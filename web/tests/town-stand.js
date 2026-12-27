@@ -20,7 +20,7 @@ export const noGraphics = async (real) => ({
 
 let frames, clock, town, said
 /** Goes on for so many seconds, calling f after each picture. */
-const run = async (seconds, f) => {
+export const run = async (seconds, f) => {
   for (let i = 0; i < seconds * 10; i++) {
     clock += 100
     vi.advanceTimersByTime(100)
@@ -31,7 +31,8 @@ const run = async (seconds, f) => {
     for (let k = 0; k < 8; k++) await Promise.resolve()
   }
 }
-const open = async (make, { built = [], at = null, ...env } = {}) => {
+/** Opens a town; its probe is then at hand (probe). */
+export const open = async (make, { built = [], at = null, ...env } = {}) => {
   said = []
   const host = document.getElementById('host')
   town = make(host, {
@@ -59,6 +60,8 @@ const open = async (make, { built = [], at = null, ...env } = {}) => {
   await run(0.2)
   return host.shadowRoot
 }
+
+export const probe = () => town.probe
 
 beforeEach(() => {
   document.body.innerHTML = '<div id="host"></div>'
@@ -98,7 +101,10 @@ afterEach(() => {
  * What holds in every town. behindADoor, inTheOpen: one stall of each sort, by its door and by its id. others: more with doors,
  * to go in at each of them too. ride: what the world's ride is called.
  */
-export const atPlay = (name, { make, behindADoor, inTheOpen, others = [], ride: called = 'Steamer' }) =>
+export const atPlay = (
+  name,
+  { make, behindADoor, inTheOpen, others = [], ride: called = 'Steamer' },
+) =>
   describe(name, () => {
     it('TS-43 to TS-46: everyone goes about for a few minutes, nobody walks through anything, and nobody gets stuck', async () => {
       await open(make)

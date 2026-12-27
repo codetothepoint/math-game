@@ -84,8 +84,8 @@ export const wall = line([
   [8.8, 10.4],
   [9.4, 8.2],
   [9.8, 7.3],
-  [10.2, 6.7],
-  [10.5, 5.7],
+  [10.2, 6.9],
+  [10.5, 6],
   [10.8, 4.9],
   [11.3, 4.8],
   [11.7, 6.1],
@@ -100,14 +100,14 @@ const front = (i, dr, share) => {
 }
 /** Where each stall stands: its place along the road, and how far from the road's middle its front is (inward is less than 0). */
 export const STALLS = {
-  luthier: { i: 0, f: front(0, -4.1, 0.38) },
+  luthier: { i: 0, f: front(0, -3.8, 0.38) },
   print: { i: 0.72, f: front(0.72, -4.1, 0.4) },
   savings: { i: 2, f: front(2, 4.6, 0.55) },
   culture: { i: 3, f: front(3, 7.4, 0.4) },
   timber: { i: 4, f: front(4, 4.8, 0.42) },
   rumor: { i: 5.1, f: front(5.1, -2.5, 0.6) },
-  seeds: { i: 6.02, f: front(6.06, -1.6, 0.85) },
-  vine: { i: 7, f: front(7, 3, 0.45) },
+  seeds: { i: 6.02, f: front(6.06, -1.8, 1) },
+  vine: { i: 7, f: front(7, 3.2, 0.45) },
 }
 /** Its terrace: level with the green at its east end, where it runs out into it, and so only a hand higher than the road at its door. */
 export const TERRACE = { y: -1.75, x0: -9.2, x1: 6.9, z1: 3.5, fade: 2.4 }

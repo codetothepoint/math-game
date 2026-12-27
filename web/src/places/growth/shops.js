@@ -550,7 +550,7 @@ function vineWall(town) {
     // buckets for the watering
     for (const [x, z] of [
       [-w / 2 - 0.45, 0.02],
-      [-w / 2 - 0.42, 0.75],
+      [-w / 2 - 0.42, 0.66],
     ])
       k.lathe(
         x,
@@ -570,7 +570,7 @@ function vineWall(town) {
     k.pop()
   })
   solid(f, -w / 2 - 0.85, w / 2 + 0.85, -0.42, 0.42)
-  solid(f, -w / 2 - 0.65, -w / 2 - 0.2, 0.42, 1)
+  solid(f, -w / 2 - 0.65, -w / 2 - 0.21, 0.42, 0.87)
   vol(f, -w / 2, w / 2, -0.1, 0.1, 0.2, h)
   stall(
     'vine',

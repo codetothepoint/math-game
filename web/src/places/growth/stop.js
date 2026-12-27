@@ -1,6 +1,6 @@
 import { disc, rrect } from '../../drawing/kit.js'
 import { C } from '../world-09/look.js'
-import { STOP } from './land.js'
+import { START, STOP, beside } from './land.js'
 // The cable car's stop on the rim, where the road starts (specs/design/world-09/growth/halflife-hollow.md §3; TS-55). The car's floor
 // is level with the platform and the platform with the road, so nobody needs a step (TS-43).
 
@@ -158,6 +158,9 @@ export function buildStop(town) {
     boxes: [{ x: cx, z: cz, w: cw / 2 + 0.1, d: cd / 2 + 0.1, a: f.a, y: -0.3, h: ch + 0.7 }],
     pin: [cx, ch + 0.75, cz],
     /** AST-3R gets off and looks down the road. */
-    then: f.a - Math.PI / 2,
+    then: (() => {
+      const [a, b] = [f.w(0, back + 1.75), beside(START + 0.12)]
+      return Math.atan2(b[0] - a[0], b[1] - a[1])
+    })(),
   }
 }

@@ -18,9 +18,8 @@ function hall(c, l, r, t, { wall, low, arches }) {
       if ((n * 7 + Math.round(x / 23) * 5) % 4 === 0)
         L(c, `M${x} ${y}h22M${x + 22} ${y}v15`, 'rgba(92,74,94,.22)', 1)
   for (const [x, y] of [
-    [-104, 66],
-    [44, 6],
-    [96, 81],
+    [-51, 66],
+    [27, 6],
   ])
     F(c, RR(x, y, 23, 15, 1), C.gold2, C.goldI, 1)
   for (const x of arches) {
@@ -108,10 +107,10 @@ const WORK = {
     wall: '#efe0cc',
     behind(c) {
       for (const [x, k] of [
-        [-84, C.clay],
+        [-88, C.clay],
         [-56, '#d8a860'],
         [56, C.wood],
-        [84, C.slate],
+        [88, C.slate],
       ])
         guitar(c, x, 58, k)
     },
@@ -171,7 +170,6 @@ const WORK = {
       slice(c, -84, 52, 25, 9)
       slice(c, 78, 40, 15, 6)
       slice(c, 104, 62, 13, 5)
-      shelf(c, 52, 80, 66)
     },
     front(c) {
       sh(c, -62, 139, 34)

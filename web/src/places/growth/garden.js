@@ -40,7 +40,7 @@ export const FLOWERS = { i: 1.38, dr: -4.9, n: 150, turn: GOLDEN, r: 1.7 }
 /** Where the channel's water comes down. */
 export const BASIN = { i: 2.58, dr: 4.4 }
 /** The channel: from the spring on its mesa in the north-east to where it lets some of its water go. */
-export const CHANNEL = { from: [58, 4.4, -52.5], to: [18.9, 1.5, -20.6] }
+export const CHANNEL = { from: [58, 4.4, -52.5], to: [18, 1.45, -19.7] }
 
 /** The ways that leave the road, each a line of [x, z]. */
 export function ways() {
@@ -71,7 +71,7 @@ export function ways() {
   }
   // from the cable car to the top of the walk along the rim
   const spot = (i, r) => beside(i, r - reach(i))
-  all.push({ line: [beside(START + 0.06, -1.7), spot(3.8, 34), spot(3.88, 31.6), TOP], w: 1.05 })
+  all.push({ line: [beside(START + 0.06, -1.86), spot(3.8, 34), spot(3.88, 31.6), TOP], w: 1.05 })
   // straight across, behind the Seed Bank: from the Rumor Mill to the Vine Wall
   all.push({ line: CROSS.map(([i, r]) => spot(i, r)), w: 0.72 })
   // and from the last of the road to the glasshouse

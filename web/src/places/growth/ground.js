@@ -388,6 +388,8 @@ export function buildGround(town) {
     }
     edge([x0, z1 - 0.15], [a - 0.15, z1 - 0.15])
     edge([b + 0.15, z1 - 0.15], [x1 - 1.5, z1 - 0.15])
+    // and down both sides of the ramp for as long as there is a drop
+    for (const u of [a - 0.15, b + 0.15]) edge([u, z1 - 0.3], [u, z1 + 1.1])
     let v = z1
     while (height(...f.w(x0 - 0.1, v)) < y - 0.05) v -= 0.1
     edge([x0 + 0.15, z1 - 0.3], [x0 + 0.15, v])
