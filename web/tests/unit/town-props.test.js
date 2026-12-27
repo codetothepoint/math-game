@@ -7,7 +7,15 @@ import { buildCountry } from '../../src/places/hearthbake/country.js'
 import { PITCH } from '../../src/places/hearthbake/figures.js'
 import { makeFloors, SIZE } from '../../src/places/town/floors.js'
 import { PROPS, setOut } from '../../src/places/hearthbake/games/index.js'
-import { bankL, buildTown, gap, height, MONUMENT } from '../../src/places/hearthbake/town.js'
+import {
+  LANDING,
+  bankL,
+  bankR,
+  buildTown,
+  gap,
+  height,
+  MONUMENT,
+} from '../../src/places/hearthbake/town.js'
 import { R } from '../../src/town-games/orange-pyramid/oranges.ts'
 import { BUILT_GAMES, gameProblems, gamesOf } from '../../src/town-games/registry.ts'
 
@@ -132,6 +140,21 @@ describe('the games in the town', () => {
       for (const s of Object.values(town.stalls))
         expect(Math.hypot(s.stand[0] - stand[0], s.stand[1] - stand[1]), id).toBeGreaterThan(1.2)
     }
+  })
+
+  it('TS-55: the steamer waits in the river, clear of both banks, its stage and everything on them', () => {
+    const { boat } = town
+    for (const f of town.moving) f(0, 0.1, [])
+    boat.updateMatrixWorld(true)
+    for (let i = 0; i <= 20; i++)
+      for (const u of [-0.8, 0.8]) {
+        const v = -2.5 + i * 0.25, // the paddle wheel at the stern, to the bow
+          p = new THREE.Vector3(v > 2 ? u / 3 : u, 0, v).applyMatrix4(boat.matrixWorld)
+        expect(p.x, `${v}`).toBeGreaterThan(bankL(p.z) + 0.1)
+        expect(p.x, `${v}`).toBeLessThan(bankR(p.z) - 0.1)
+        if (Math.abs(p.z - LANDING.z) < LANDING.w) expect(p.x).toBeGreaterThan(LANDING.x1 + 0.1)
+        for (const s of town.solids) expect(gap(s, p.x, p.z), `${v}`).toBeGreaterThan(0.1)
+      }
   })
 
   it('TG-12: none stands in a lane, or in anything else', () => {

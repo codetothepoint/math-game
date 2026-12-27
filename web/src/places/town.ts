@@ -6,7 +6,7 @@ import type { StallGame } from '../stalls/types.ts'
 /** The towns that are built, by id (specs/worlds/world-04.yaml): Octus Valley and Port Myriad. */
 export const BUILT_TOWNS = ['hearthbake', 'port-ledger'] as const
 export type TownId = (typeof BUILT_TOWNS)[number]
-/** Where a new game starts (GF-04). */
+/** The first town there was: a saved game from before there were others is in it. */
 export const FIRST_TOWN: TownId = 'hearthbake'
 export const isBuiltTown = (id: unknown): id is TownId =>
   (BUILT_TOWNS as readonly unknown[]).includes(id)
@@ -35,6 +35,8 @@ export interface TownEnv {
   /** A toy or a puzzle, once the view has leaned in. */
   openGame(game: string, box: HTMLElement): Promise<StallGame>
   onRoom(stall: string | null): void
+  /** AST-3R has gone aboard the town's ride: to the world map (TS-55). */
+  onBoard(): void
   onReady(): void
   onLost(): void
   /** The stall's part didn't load. `again` tries once more. */
@@ -48,10 +50,12 @@ export interface TownPlace {
   where(): { x: number; z: number; dir: number; stall: string | null; game: string | null }
   /** Going through a door just now. */
   busy(): boolean
+  /** Going aboard its ride, which is itself a step back out: another one meanwhile asks for nothing more (TS-55). */
+  boarding(): boolean
   /** The stall or town game that is open, once it has opened. */
   stall(): StallGame | null
   leaveStall(): void
-  /** Off the boat and to the square. */
+  /** Off the boat and onto its landing stage, where the player takes over (TS-55). */
   arrive(): void
   stop(): void
   /** For tests and measuring only. */

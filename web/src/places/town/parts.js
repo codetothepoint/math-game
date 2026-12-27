@@ -933,6 +933,52 @@ export function makeParts(R, height) {
     B.add(w)
     return { boat: B, wheel: w }
   }
+  /**
+   * The world's ride, waiting where it let AST-3R off (TS-55): the steamer tied up at the river end of a level stage, with a plank
+   * down to it. edge: the middle of the stage's end; face: the way AST-3R rolls aboard; lie: the way the bow points; stand: where
+   * AST-3R waits on the stage. The deck is level with the stage, so nobody needs a step.
+   */
+  const moor = ({ edge, face, lie, stand }) => {
+    const size = 1.62,
+      ahead = 1.45 * size, // the open foredeck, that far ahead of the boat's middle
+      off = 1.6, // from the stage to the middle of the boat
+      deck = [edge[0] + Math.sin(face) * off, edge[1] + Math.cos(face) * off],
+      { boat } = steamer(),
+      low = 0.03 - 0.5 * size
+    boat.scale.setScalar(size)
+    boat.rotation.y = lie
+    const [s, c] = [Math.sin(lie), Math.cos(lie)],
+      [x, z] = [deck[0] - s * ahead, deck[1] - c * ahead]
+    out.moving.push((t) => boat.position.set(x, low + Math.sin(t * 1.5) * 0.012, z))
+    const plank = add((k) => {
+      const wood = { c: '#e6bd84', ink: C.woodI }
+      // it lies on the deck, short of the far side, and a wedge brings it down to the stage
+      k.box(0, 0, 0.42, 1.6, 0.05, 1.12, wood)
+      k.solid(
+        [
+          [-0.8, 0.05, -0.14],
+          [0.8, 0.05, -0.14],
+          [0.8, 0, -0.62],
+          [-0.8, 0, -0.62],
+        ],
+        [[0, 1, 2, 3]],
+        wood,
+      )
+      for (const u of [0.2, 0.5, 0.8]) k.seg([-0.78, 0.052, u], [0.78, 0.052, u], '#a5743f', 0.5)
+    })
+    plank.position.set(edge[0], 0.045, edge[1])
+    plank.rotation.y = face
+    out.boat = boat
+    out.ride = {
+      ...{ id: 'ride', stand, deck, face },
+      /** What a tap on it is a tap on: the hull with its open deck, and the cabin with its funnel. */
+      boxes: [
+        { ...{ y: low, w: 1.3, d: 3.4, h: 1, a: lie }, x: x + s * 0.65, z: z + c * 0.65 },
+        { ...{ y: low, w: 1.1, d: 1.75, h: 3.63, a: lie }, x: x - s * 0.16, z: z - c * 0.16 },
+      ],
+      pin: [x, 3.4, z],
+    }
+  }
   /** Pigeons that hop off when someone walks by. keep: puts where one would come down back where they belong. */
   const pigeons = (spots, keep) => {
     const B = spots.map(([x, z], i) => {
@@ -985,7 +1031,7 @@ export function makeParts(R, height) {
   return {
     out, slim, zone, apart, pick, paint, word, fr, side, left, rear, backDoor, bricks, win, flowers, awning, doorway,
     board, gable, tree, pine, bush, pot, sack, lamp, loaf, crate, aboard, put, solid, round, vol, stall, flo, round2,
-    cottage, bench, barrel, curve, build, signs, add, steamer, pigeons, spotFrame, q: () => q(),
+    cottage, bench, barrel, curve, build, signs, add, moor, pigeons, spotFrame, q: () => q(),
   }
 }
 /** A pigeon standing at the kit's origin, looking along +z. */

@@ -5,7 +5,6 @@ import { makeRender } from '../../src/drawing/kit.js'
 import { PITCH } from '../../src/places/hearthbake/figures.js'
 import { LOOKOUTS, PLATFORM, QUAYSIDE, SLABS } from '../../src/places/port-ledger/days.js'
 import { buildCountry } from '../../src/places/port-ledger/country.js'
-import { lane, steaming } from '../../src/places/port-ledger/harbor.js'
 import {
   BARGE,
   DOCK,
@@ -137,36 +136,18 @@ describe('nothing cuts through anything', () => {
     }
   })
 
-  it('the steamer keeps to the water, clear of the barge and the stage, and is never thrown about', () => {
-    // its outline in its own terms, wheel and all: how far aft and forward, and half its width there, narrowing to the bow
-    const [AFT, FORE] = [4.3, 4.05]
-    const wide = (v) =>
-      v < 1.94 ? 1.3 : v < 3.4 ? 1.3 - ((v - 1.94) / 1.46) * 0.49 : 0.81 - ((v - 3.4) / 0.65) * 0.81
-    let last = null
-    let tied = 0
-    for (let t = 0; t < 150; t += 0.1) {
-      const { z, tied: still } = steaming(t)
-      if (still) tied++
-      if (last !== null && Math.abs(z) < 118 && Math.abs(last) < 118)
-        expect(Math.abs(z - last), `at ${t.toFixed(1)} s`).toBeLessThan(0.4)
-      last = z
-      if (Math.abs(z) > 90) continue
-      const a = Math.atan2(lane(z + 0.8) - lane(z - 0.8), 1.6)
-      for (const side of [-1, 1])
-        for (let v = -AFT; v <= FORE; v += 0.5) {
-          const u = side * wide(v)
-          const [x, y] = [
-            lane(z) + u * Math.cos(a) + v * Math.sin(a),
-            z - u * Math.sin(a) + v * Math.cos(a),
-          ]
-          const at = `${t.toFixed(1)} s: ${x.toFixed(2)}, ${y.toFixed(2)}`
-          expect(x, at).toBeLessThan(bank(y) - 0.3)
-          expect(x, at).toBeGreaterThan(farBank(y) + 0.3)
-          if (Math.abs(y - BARGE.z) < 4) expect(x, at).toBeLessThan(BARGE.x - 1.45)
-          if (Math.abs(y) < STAGE.z + 0.2) expect(x, at).toBeLessThan(STAGE.x - 0.3)
-        }
-    }
-    expect(tied).toBeGreaterThan(300) // half a minute or more at the landing
+  it('TS-55: the steamer waits in the water at the landing, clear of the barge, the stage and the far bank', () => {
+    const { boat, ride } = town
+    boat.updateMatrixWorld(true)
+    const at = new THREE.Vector3()
+    for (const v of [-2.4, -1.7, 0, 1.2, 2.5])
+      for (const u of [-0.8, 0.8]) {
+        at.set(u * (v > 2 ? 0 : 1), 0, v).applyMatrix4(boat.matrixWorld)
+        expect(at.x).toBeLessThan(STAGE.x - 0.2)
+        expect(at.x).toBeGreaterThan(farBank(at.z) + 1)
+        expect(Math.abs(at.z - BARGE.z)).toBeGreaterThan(4.5)
+      }
+    expect(ride.stand[0]).toBeGreaterThan(STAGE.x + 0.6)
   })
 })
 

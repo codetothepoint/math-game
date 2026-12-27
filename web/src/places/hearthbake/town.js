@@ -20,6 +20,10 @@ export const bankL = (z) =>
     (z < -18.5 ? 0.11 * (-18.5 - z) ** 1.35 : 0) +
     (z > 33.5 ? 0.09 * (z - 33.5) ** 1.3 : 0),
   bankR = (z) => bankL(z) + WIDE
+/** The landing stage, level with the lane that leads to it (TS-43): from the bank out over the water, and half its width. */
+export const LANDING = { z: 21.7, x0: bankL(21.7) - 0.75, x1: bankL(21.7) + 1.15, w: 1.3 }
+/** Which way the river runs at z: from due south, toward the east. */
+const along = (z) => Math.atan2(bankL(z + 0.5) - bankL(z - 0.5), 1)
 export const BRIDGE = { z: 3.9, w: 1.9, h: 0.36, x0: bankL(3.9) - 2.6, x1: bankR(3.9) + 2.6 },
   ease = (a, b, x) => {
     const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
@@ -82,7 +86,7 @@ export function buildTown(R) {
       parts,
     { aboard, put, solid, round, vol, stall, flo, round2, cottage, bench, barrel, curve, q } =
       parts,
-    { build, signs, add, steamer, pigeons } = parts
+    { build, signs, add, moor, pigeons } = parts
   let K
   const zone = () => {
     K = parts.zone()
@@ -471,7 +475,7 @@ export function buildTown(R) {
     ),
     1.2,
   ) // over the river, east
-  road(curve([16.2, 13.4], [18.6, 17], [22.2, 20.6], [26, 21.7]), 1.05) // the quay lane, to the landing stage
+  road(curve([16.2, 13.4], [18.6, 17], [22.2, 21.4], [26, 21.7]), 1.05) // the quay lane, to the landing stage
   road(curve([-2.9, 14], [0, 15.8], [3.9, 15.7], [8.3, 16.1]), 0.9) // the short cut behind the square
   // All the roads and the square are drawn as one shape: near a point, its distance to each of them is worked out and the
   // distances are melted together, so that they join in curves and end round, with no corner anywhere.
@@ -2622,24 +2626,24 @@ export function buildTown(R) {
   lamp(slim, 21.6, 7)
   lamp(slim, 21.2, 0.6)
   {
-    const z0 = 21.7,
-      x0 = bankL(z0) - 0.7
-    for (let i = 0; i < 5; i++)
-      K.box(x0 + 0.28 + i * 0.52, 0.02, z0, 0.48, 0.1, 1.5, {
+    const { x0, x1, z, w } = LANDING,
+      n = 6,
+      step = (x1 - x0) / n
+    for (let i = 0; i < n; i++)
+      K.box(x0 + (i + 0.5) * step, -0.12, z, step - 0.04, 0.15, w * 2, {
         c: i % 2 ? C.woodL : '#e3b274',
         ink: C.woodI,
         w: 0.8,
       })
-    for (const [u, v] of [
-      [1.2, 0.7],
-      [2.5, 0.7],
-      [2.5, -0.7],
-    ])
-      K.cyl(x0 + u, -0.7, z0 + v, 0.09, 0.09, 1.25, 7, { c: C.woodD, ink: C.woodI })
-    barrel(x0 - 0.3, z0 - 0.9, 0.95)
-    barrel(x0 - 0.95, z0 - 0.55, 0.85)
-    crate(K, x0 - 0.5, 0, z0 + 0.8, 0.8, 0.5, 0.7, { ry: 0.3 })
-    out.solids.push({ x: x0 - 0.5, z: z0 + 0.8, r: 0.5 })
+    for (const s of [-1, 1]) {
+      K.cyl(x1 - 0.16, -0.7, z + s * w, 0.11, 0.11, 1.3, 7, { c: C.woodD, ink: C.woodI })
+      out.solids.push({ x: x1 - 0.16, z: z + s * w, r: 0.12 })
+    }
+    barrel(x0 - 0.2, z - w - 0.75, 0.95)
+    barrel(x0 - 0.95, z - w - 0.5, 0.85)
+    crate(K, x0 - 0.3, 0, z + w + 0.75, 0.8, 0.5, 0.7, { ry: 0.3 })
+    out.solids.push({ x: x0 - 0.3, z: z + w + 0.75, r: 0.5 })
+    moor({ edge: [x1, z], face: Math.PI / 2, lie: along(z - 2), stand: [x1 - 1, z] })
   }
   for (const z of [-2.6, 10.2, 15.4, 26.4, 30.1]) {
     const x = bankL(z) - 0.1
@@ -3023,7 +3027,12 @@ export function buildTown(R) {
 
   out.onRoad = onRoad
   out.blocked = (x, z, m = 0.5) => {
-    if (x > bankL(z) - 0.1 - m && x < bankR(z) + 0.1 + m && !(Math.abs(z - BRIDGE.z) < BRIDGE.w))
+    if (
+      x > bankL(z) - 0.1 - m &&
+      x < bankR(z) + 0.1 + m &&
+      !(Math.abs(z - BRIDGE.z) < BRIDGE.w) &&
+      !(x < LANDING.x1 - 0.1 - m && Math.abs(z - LANDING.z) < LANDING.w - m)
+    )
       return 1
     const w = wallZ(x),
       S = STAIR,
@@ -3049,7 +3058,7 @@ export function buildTown(R) {
     x > STAIR.x0 - 0.3 && x < STAIR.x1 + 0.3 && z < WALL + STAIR.d + 0.4 && z > WALL - 0.3
   Object.assign(out, {
     height,
-    /** Where anyone new to the town starts, and where those off the boat go. */
+    /** Where anyone new to the town starts who didn't come by boat. */
     start: [2.7, 3.4],
     /** The keepers who stand out in front of their shops, in the way. */
     standing: ['pizza', 'fabric', 'coins', 'tags', 'bulk'],
@@ -3234,25 +3243,6 @@ export function buildTown(R) {
         )
         p.g.scale.setScalar(Math.max(0.001, k * (0.42 + a * 0.85)))
       }
-    })
-  }
-  // a paddle steamer on its way up the river
-  {
-    const { boat: B, wheel: w } = steamer()
-    out.boat = B
-    out.moving.push((t) => {
-      // up from the south to the landing stage, a while there, and away again: it never reaches the bridge
-      const T = 120,
-        a = ((t + 40) % T) / T,
-        e = (u) => 1 - (1 - u) ** 2.2,
-        g = a < 0.4 ? e(a / 0.4) : a < 0.58 ? 1 : a < 0.98 ? e((0.98 - a) / 0.4) : 0,
-        z = 75 - g * 50.8,
-        x = bankL(z) + 2.65
-      B.position.set(x, -0.42 + Math.sin(t * 1.5) * 0.02, z)
-      B.rotation.y = Math.PI - Math.atan2(bankL(z - 0.5) - bankL(z), 0.5) * 0.9
-      B.visible = g > 0
-      if (a > 0.58) w.rotation.x = t * 1.8
-      else if (a < 0.4) w.rotation.x = -t * 2.2
     })
   }
   pigeons(
