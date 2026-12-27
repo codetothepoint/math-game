@@ -51,6 +51,29 @@ export function doubled(night: Night, i: number, set: Setting, when: number): nu
   return night.need * 2 ** (n / double - halvings(night, i, set))
 }
 
+/** What the lab book writes (CR-04): what the flask held, times 2 to the minutes over the minutes to double, and the sum. */
+export interface Rule {
+  readonly start: number
+  /** Minutes since the shaker went on, and those it took to wake up, which come off them (CR-38). */
+  readonly minutes: number
+  readonly wait: number | null
+  readonly double: number
+  readonly sum: number
+}
+/** CR-38: one that hasn't woken by the time the crew comes has grown for no time at all, so there is no wait to take off. */
+export function ruleOf(night: Night, i: number, set: Setting): Rule {
+  const { double, wait } = cultureOf(night, i)
+  const from = notchesFrom(night, i, set)
+  const awake = from >= wait
+  return {
+    start: amount(night, i, set),
+    minutes: awake ? from * night.notch : 0,
+    wait: awake && wait > 0 ? wait * night.notch : null,
+    double: double * night.notch,
+    sum: doubled(night, i, set, night.crewAt),
+  }
+}
+
 /** CR-01, CR-30: the bracket reaches an eighth either way. */
 export const bracket = (need: number): readonly [low: number, high: number] => [
   (need * 7) / 8,

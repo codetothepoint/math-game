@@ -30,7 +30,7 @@ export interface Plan extends Place {
   readonly bench: number
   readonly window: Rect | null
   readonly order: Rect
-  /** What the flask holds and how fast it doubles: beside the lens on the bench, or on a card of its own. */
+  /** What the flask holds and how fast it doubles: beside the lens on the bench, on a card, or, with no room, in the order. */
   readonly label: (Rect & { readonly card: boolean }) | null
   readonly lens: (Point & { readonly r: number }) | null
   readonly shaker: Rect | null
@@ -153,18 +153,23 @@ function low(W: number, H: number): Bare {
   const deep = clamp(H * 0.225, 78, 110)
   const bench = H - deep
   const m = W > 840 ? 12 : 8
-  const col = clamp(W * 0.3, 196, 330)
+  // With no room on the bench for the flask's label, what it says is on the order, whose lines set how wide this is.
+  const roomForLabel = W >= 800
+  const col = clamp(W * 0.3, roomForLabel ? 196 : 224, 330)
   const x = W - col
   const top = 60
-  const order = rect(x, top, col - m, 58)
+  const order = rect(x, top, col - m, roomForLabel ? 58 : 80)
   const roomy = bench - top > 215
-  const k = keeper(W - (col > 240 ? 64 : 48), bench, roomy ? 1.72 : 1.3, roomy ? 62 : 40, LEFT)
+  // As big as she can be under the order.
+  const tallest = clamp((bench - order.y - order.h - 4) / 90, 0.9, 1.72)
+  const k = roomForLabel
+    ? keeper(W - 64, bench, roomy ? 1.72 : 1.3, roomy ? 62 : 40, LEFT)
+    : keeper(W - 14 - 26 * tallest, bench, tallest, 34 * tallest, LEFT)
   const beside = k.x - 24 * k.k - x
   const shakerH = bench - (order.y + order.h) - 92
-  const wideEnough = W >= 800
   const right = W - m
   const stone = 72
-  const label = wideEnough ? 172 : 0
+  const label = roomForLabel ? 172 : 0
   const bx = m + (label ? label + 8 : 0)
   const sx = right - BUTTONS - 10 - stone
   return {
@@ -208,8 +213,9 @@ function square(W: number, H: number): Bare {
   const x = 154
   const cards = top + 74
   const shaker = rect(W - 160, bench - 142, 146, 140)
-  const lens = { x: shaker.x - 62, y: bench - 58, r: 41 }
-  const room = lens.x - lens.r - 18 - x
+  // The lens goes before the words on the cards do.
+  const lens = shaker.x - 62 - 41 - 18 - x < 372 ? null : { x: shaker.x - 62, y: bench - 58, r: 41 }
+  const room = (lens ? lens.x - lens.r - 18 : shaker.x - 14) - x
   const order = Math.min(204, (room - 8) / 2)
   return {
     bench,
@@ -239,10 +245,10 @@ function square(W: number, H: number): Bare {
 function small(W: number, H: number): Bare {
   const deep = 84
   const bench = H - deep
-  const row = 92
+  const row = 100
   const k = keeper(46, bench, 1.02, 36, RIGHT)
   const x = 94
-  const order = Math.min(190, (W - x - 18) * 0.42)
+  const order = 216
   const top = bench - row
   const stone = W > 560 ? 60 : 44
   const sx = W - 10 - BUTTONS - 8 - stone
@@ -273,25 +279,29 @@ function small(W: number, H: number): Bare {
 /** A phone held upright (CR-56). */
 function tall(W: number, H: number): Bare {
   const roomy = H >= 770
+  // So small a window gives up what it can everywhere, before the glass does.
+  const pinched = W < 300 && H < 600
   const m = W > 380 ? 12 : 8
-  const deep = roomy ? 86 : 74
+  const deep = roomy ? 86 : pinched ? 66 : 74
   const bench = H - deep
   const zone = roomy ? 156 : 84
-  const book = roomy ? 94 : 82
-  const cards = roomy ? 78 : 48
+  const book = roomy ? 94 : pinched ? 62 : 76
+  const half = (W - 2 * m - 8) / 2
+  // The flask's own card, where its longest line fits: else its lines are on the order's, over the whole width.
+  const own = roomy && half >= 182
+  const cards = own ? 78 : W >= 300 ? 62 : pinched ? 76 : 80
   const by = bench - zone - book - 2
   const cy = by - 8 - cards
   const k = roomy ? keeper(58, bench, 1.38, 46, RIGHT) : keeper(42, bench, 1, 42, RIGHT)
   const x = roomy ? 116 : 84
-  const half = (W - 2 * m - 8) / 2
   const right = W - m
   const stone = clamp(right - buttonsWide(W) - 14 - m, 40, 82)
   return {
     bench,
     wall: rect(m, 60, W - 2 * m, cy - 60 - 4),
     window: null,
-    order: rect(m, cy, roomy ? half : W - 2 * m, cards),
-    label: roomy ? { ...rect(m + half + 8, cy, half, cards), card: true } : null,
+    order: rect(m, cy, own ? half : W - 2 * m, cards),
+    label: own ? { ...rect(m + half + 8, cy, half, cards), card: true } : null,
     lens: roomy ? { x: W - m - 46, y: bench - 44, r: 32 } : null,
     shaker: roomy ? rect(x + 12, bench - 82, Math.min(104, W - 230), 80) : null,
     keeper: k,
@@ -365,13 +375,21 @@ export function glassOf({ wall: w, shape }: Plan, n: Night): Glass {
     axis,
     top,
     max,
-    unit: along ? 'along' : tight ? null : 'over',
+    unit: along ? 'along' : tight || box.w < 200 ? null : 'over',
     size,
     rails: n.cultures.map((_, i) => first + i * apart),
     flask,
     times: first + apart + RAIL + 17,
     ladder: n.ladder
-      ? { x: w.x + strip - (narrow ? 20 : 26), top: box.y + 26, bottom: axis - 6 }
+      ? {
+          x: w.x + strip - (narrow ? 20 : 26),
+          top: box.y + 26,
+          // The amounts are never nearer than a finger's drop can stand clear of the next one.
+          bottom: Math.max(
+            axis - 6,
+            Math.min(box.y + 26 + 26 * (n.ladder.rungs - 1), box.y + box.h),
+          ),
+        }
       : null,
     x: (notch) => left + ((right - left) * notch) / (n.notches - 1),
     y: (v) => axis - v * u,
