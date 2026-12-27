@@ -28,11 +28,18 @@ describe('stall registry', () => {
       [4, 'ledger-office'],
       [4, 'weigh-station'],
       [4, 'harbor-board'],
+      [9, 'culture-room'],
     ])
     for (const b of BUILT_STALLS) {
       expect(typeof b.load).toBe('function')
       expect(typeof b.builder).toBe('function') // H-25, BK-92, SH-14
     }
+  })
+
+  it('GF-09: no two towns and no two stalls of any worlds share an id, since the saved game keeps them by that alone', () => {
+    const towns = WORLDS.worlds.flatMap((w) => w.map?.towns ?? [])
+    for (const ids of [towns.map((t) => t.id), towns.flatMap((t) => t.stalls.map((s) => s.id))])
+      expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([])
   })
 
   it('H-21: the shipped registry names only real stalls', () => {

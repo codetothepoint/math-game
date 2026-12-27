@@ -29,7 +29,8 @@
   pointer-events: none;
 }
 #keys button:focus-visible {
-  outline: 4px solid #2f6f96;
+  outline: 4px solid var(--focus, #2f6f96);
+  box-shadow: 0 0 0 4px var(--focus-edge, transparent);
   outline-offset: -2px;
   border-radius: 14px;
 }

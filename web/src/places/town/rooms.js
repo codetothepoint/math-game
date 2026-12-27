@@ -139,6 +139,7 @@ export const Rooms = (() => {
   }
   return {
     ...{ P, F, L, RR, O, at, wall, counter, sh, shelf, pot, leaves, outside, canopy },
+    /** a: the keeper's pose, and, where they aren't Tessera's, whose puppets draw them (people) and how big (size). */
     draw(cv, paint, spec, a) {
       const W = cv.clientWidth,
         H = cv.clientHeight,
@@ -150,7 +151,8 @@ export const Rooms = (() => {
       const c = cv.getContext('2d'),
         s = Math.min(W / (H > W * 1.15 ? 138 : 190), H / 168),
         t = 122 - (H * (H > W * 1.15 ? 0.62 : 0.745)) / s,
-        cx = W / 2
+        cx = W / 2,
+        size = a.size ?? 1.26
       c.setTransform(d * s, 0, 0, d * s, cx * d, -t * s * d)
       const l = -cx / s - 2,
         r = cx / s + 2,
@@ -159,11 +161,11 @@ export const Rooms = (() => {
       paint(c, l, r, t - 1, b, () => {
         c.save()
         c.translate(0, 146)
-        c.scale(1.26, 1.26)
-        People.draw(c, spec, { ...a, fine: 0.7 })
+        c.scale(size, size)
+        ;(a.people ?? People).draw(c, spec, { ...a, fine: 0.7 })
         c.restore()
       })
-      return { s, x: cx, y: (146 - 108 * 1.26 - t) * s }
+      return { s, x: cx, y: (146 - 108 * size - t) * s }
     },
   }
 })()

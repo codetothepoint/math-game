@@ -145,12 +145,14 @@ describe('screens', () => {
     ).toBe('Not found')
   })
 
-  it('H-06, H-22: Built stalls lists the Bakery under World 4', () => {
+  it('H-06, H-22: Built stalls lists the Bakery under World 4, and the Culture Room under World 9', () => {
     const page = show('#/built')
     expect([...page.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
       `World 4: ${world(4).name}`,
+      `World 9: ${world(9).name}`,
     ])
     expect(text(page)).toContain(`Bakery${town('hearthbake')}`)
+    expect(text(page)).toContain('Culture Room')
   })
 
   it('H-06: Built stalls with an empty registry says none are built', () => {

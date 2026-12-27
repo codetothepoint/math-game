@@ -18,7 +18,7 @@
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: #a5d48c;
+  background: var(--back, #a5d48c);
   color: var(--ink);
   font:
     500 18px/1.3 Fredoka,
@@ -40,6 +40,11 @@
 }
 :host(.ready) #view {
   opacity: 1;
+}
+#wash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
 }
 #hint {
   opacity: 0;

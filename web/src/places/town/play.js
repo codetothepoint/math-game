@@ -44,17 +44,22 @@ const NO_GAMES = {
  *   ground, room   the color past the edge of the land, and how much of the world a screen may show at most: [down, across]
  *   first     where the view starts for someone new: [x, z]
  *   dir       which way someone new faces
- *   build(render)    the town, as ./parts.js makes it, with its ride (moor), height, start, standing and grid (./floors.js)
+ *   build(render)    the town, as ./parts.js makes it, with its ride (moor), height, start, standing and grid (./floors.js).
+ *             Where its ground goes down below 0 or stands in walls it has a lie as well: the same land, smooth, for the view to go over
  *   country(render, town)   what is round it
  *   games(env)       its small games set out in it, if it has any (specs/town-games.md)
  *   cast, people(person, town)   who is here
  *   visits    whose doors they go in at, and whose counters they stop at: { doors, counters }
  *   plans     what else they do all day: plan by plan, (who, play). onWay(who): somewhere of its own that nobody may be left standing
  *   rooms     how the front room of a stall that isn't built yet is painted
+ *   look      how its world looks, where that isn't as Tessera does: { people: whose puppets draw everyone, tall: how tall they
+ *             stand beside Tessera's, kit: a new kit in its line and ink, light(render): what its sun does to colors, wash: what
+ *             is laid over the 3D picture and under every word, back: the page's color until the picture is there, room: how big a keeper is
+ *             drawn in a front room }
  *   inside(id, folk, on)   a stall opened or closed: whoever can be seen in it isn't in the town meanwhile
  */
 export const makeTown = (place) => (host, env) => {
-  const { cast, stallOf, sun: SUN } = place,
+  const { cast, stallOf, sun: SUN, look = {} } = place,
     doorOf = Object.fromEntries(Object.entries(stallOf).map(([door, stall]) => [stall, door]))
   const { document, page, signal, addEventListener, requestAnimationFrame, setTimeout, over } =
     makeScope(host, css, HTML)
@@ -69,6 +74,13 @@ export const makeTown = (place) => (host, env) => {
     'aria-label',
     `${env.name}, ${place.about}. Tap a stall to go in. Arrow keys move. With Shift, left and right turn the view, and up and down look further.`,
   )
+  if (look.wash) {
+    const wash = page.createElement('div')
+    wash.id = 'wash'
+    wash.style.background = look.wash
+    $('view').after(wash)
+  }
+  if (look.back) host.style.setProperty('--back', look.back)
   const gl = new THREE.WebGLRenderer({
     canvas: $('view'),
     antialias: true,
@@ -90,10 +102,12 @@ export const makeTown = (place) => (host, env) => {
   )
   const scene = new THREE.Scene(),
     R = makeRender(),
-    F = makeFigures()
+    F = makeFigures(look.people, { tall: look.tall })
+  look.light?.(R)
   R.sun.value.set(...SUN)
   const town = place.build(R),
-    { height, ride } = town
+    { height, ride, lie = height } = town,
+    hilly = lie !== height
   scene.add(town.root)
   // the town's own games (specs/town-games.md): in place before anyone looks for a way to walk
   const games =
@@ -219,7 +233,7 @@ export const makeTown = (place) => (host, env) => {
   const under = (x, y, z) => {
       const a = YAW + V.yaw
       for (let i = 0; i < 2; i++) {
-        const h = y - height(x, z)
+        const h = y - lie(x, z)
         x -= (Math.sin(a) * h) / Math.tan(PITCH)
         z -= (Math.cos(a) * h) / Math.tan(PITCH)
         y -= h
@@ -251,7 +265,7 @@ export const makeTown = (place) => (host, env) => {
       V.z - r * Math.sin(a) - u * Math.cos(a),
     )
     const [x, z] = within(V.x, V.z)
-    if (x !== V.x || z !== V.z) [V.x, V.y, V.z] = [x, height(x, z), z]
+    if (x !== V.x || z !== V.z) [V.x, V.y, V.z] = [x, lie(x, z), z]
     V.slip ??= { r: 0, u: 0, free: V.free, meet: V.meet }
     V.slip.r += r
     V.slip.u += u
@@ -413,8 +427,11 @@ export const makeTown = (place) => (host, env) => {
   }
   const along = (x, y, z, D, far, step) => {
     const near = town.shades.filter((s) => Math.abs(s.x - x) < 13 && Math.abs(s.z - z) < 13)
-    for (let d = 0.35; d < far; d += step)
-      for (const s of near) if (inShape(s, x + D[0] * d, y + D[1] * d, z + D[2] * d)) return true
+    for (let d = 0.35; d < far; d += step) {
+      const [X, Y, Z] = [x + D[0] * d, y + D[1] * d, z + D[2] * d]
+      if (hilly && height(X, Z) > Y) return true // the land itself is in the way
+      for (const s of near) if (inShape(s, X, Y, Z)) return true
+    }
     return false
   }
   const lit = (x, z, y = 0.9) => (along(x, y, z, SUN, 11, 0.45) ? 0 : 1)
@@ -670,6 +687,7 @@ export const makeTown = (place) => (host, env) => {
   hero.rotation.order = 'YXZ'
   me.dir = me.want = env.at?.[2] ?? place.dir
   scene.add(hero)
+  if (hilly) V.y = me.y + 1
   const heroShade = F.shadow(0.95, 1.25)
   scene.add(heroShade)
   // where anything solid and wider than a post hides it, its shape shows through: teal dots on cream, that nothing in the town is coloured like
@@ -726,7 +744,7 @@ export const makeTown = (place) => (host, env) => {
     if (spec.chair) w.as('wheels')
     if (o.push) {
       w.as('push')
-      w.push = PUSH[o.push](R)
+      w.push = PUSH[o.push](R, look.kit)
       scene.add(w.push)
     }
     w.id = id
@@ -1027,7 +1045,9 @@ export const makeTown = (place) => (host, env) => {
     ;[me.x, me.z] = ride.deck
     ;[V.x, V.z] = ride.deck
     me.dir = me.want = ride.face + Math.PI
+    if (hilly) V.y = me.y + 1
     me.line([[...ride.stand]], () => {
+      if (ride.then != null) me.face = ride.then
       feel('glad', 1.8)
       isOut()
     })
@@ -1201,6 +1221,7 @@ export const makeTown = (place) => (host, env) => {
         wave: roomT < 2.4,
         t: roomT,
         blink: roomT % 3.4 > 3.26,
+        ...(look.people && { people: look.people, size: look.room }),
       })
   }
   // a built stall, running inside the town. Its part is usually loaded by now; until it is, a small wheel turns
@@ -1254,7 +1275,7 @@ export const makeTown = (place) => (host, env) => {
   {
     const b = page.createElement('button')
     b.type = 'button'
-    b.textContent = 'Steamer, to the map'
+    b.textContent = `${ride.name ?? 'Steamer'}, to the map`
     b.onclick = () => {
       if ((busy && !coming) || room || env.isBusy()) return
       touchFirst()
@@ -1282,6 +1303,15 @@ export const makeTown = (place) => (host, env) => {
     const o = new THREE.Vector3((sx / V.W) * 2 - 1, 1 - (sy / V.H) * 2, -1).unproject(cam),
       d = new THREE.Vector3(0, 0, -1).transformDirection(cam.matrixWorld)
     return { o, d }
+  }
+  /** How far along the ray the ground is, where it isn't level: at the foot of a wall, if it is the wall that is met. */
+  const toGround = (o, d) => {
+    let t = (1.5 - o.y) / d.y,
+      was = t
+    for (; t < 400; was = t, t += 0.06)
+      if (o.y + d.y * t <= height(o.x + d.x * t, o.z + d.z * t)) break
+    const [x, y, z] = [o.x + d.x * t, o.y + d.y * t, o.z + d.z * t]
+    return height(x, z) - y > 0.2 ? was - 0.3 : t
   }
   // is a building or a tree in front of that point of the ray?
   const covered = (o, d, far) => {
@@ -1348,9 +1378,16 @@ export const makeTown = (place) => (host, env) => {
           },
           w,
         )
-    const { o, d } = rayAt(sx, sy)
+    const { o, d } = rayAt(sx, sy),
+      ground = hilly ? toGround(o, d) : 1e9
     let hit = null,
       ht = 1e9
+    // whoever is behind a rise isn't who was tapped
+    if (
+      bw &&
+      (bw.x - o.x) * d.x + ((bw.yOff ?? bw.y) + 1 - o.y) * d.y + (bw.z - o.z) * d.z > ground + 1.5
+    )
+      best = bw = null
     // more: how much bigger than it is a thing counts, on every side
     const at = (id, B, more = 0) => {
       const low = (B.y ?? 0) - more,
@@ -1370,7 +1407,7 @@ export const makeTown = (place) => (host, env) => {
         a = Math.max(a, Math.min(t1, t2))
         b = Math.min(b, Math.max(t1, t2))
       }
-      if (a < b && a < ht && !(isGame(id) && covered(o, d, a))) {
+      if (a < b && a < ht && a < ground + 0.6 && !(isGame(id) && covered(o, d, a))) {
         ht = a
         hit = id
       }
@@ -1399,25 +1436,30 @@ export const makeTown = (place) => (host, env) => {
       return coming ? undefined : best()
     if (hit) return placeOf(hit).stand ? visit(hit) : touch(hit)
     let x, z
-    for (const h of [1, 0.8, 0.6, 0.45, 0.3, 0.15, 0]) {
-      const t = (h - o.y) / d.y
-      x = o.x + d.x * t
-      z = o.z + d.z * t
-      if (height(x, z) >= h - 0.1) break
-    }
+    if (hilly) [x, z] = [o.x + d.x * ground, o.z + d.z * ground]
+    else
+      for (const h of [1, 0.8, 0.6, 0.45, 0.3, 0.15, 0]) {
+        const t = (h - o.y) / d.y
+        x = o.x + d.x * t
+        z = o.z + d.z * t
+        if (height(x, z) >= h - 0.1) break
+      }
     // on a building or a tower: what counts is its foot, not the ground hidden behind it
     {
       const t0 = (9.5 - o.y) / d.y,
-        t1 = (0.2 - o.y) / d.y
+        t1 = hilly ? ground - 0.2 : (0.2 - o.y) / d.y
       for (let t = t0; t < t1; t += 0.2) {
         const X = o.x + d.x * t,
           Y = o.y + d.y * t,
           Z = o.z + d.z * t,
-          b = town.shades.find((s) => s.r == null && s.y1 - s.y0 > 1.5 && inShape(s, X, Y, Z))
+          b = town.shades.find(
+            (s) => (s.foot || (s.r == null && s.y1 - s.y0 > 1.5)) && inShape(s, X, Y, Z),
+          )
         if (b) {
-          const m = Math.min(b.w, b.d)
-          x = b.x + Math.sin(YAW + V.yaw) * m * 1.27
-          z = b.z + Math.cos(YAW + V.yaw) * m * 1.27
+          // foot: how far from its middle to stand, for a round building
+          const m = b.foot ?? Math.min(b.w, b.d) * 1.27
+          x = b.x + Math.sin(YAW + V.yaw) * m
+          z = b.z + Math.cos(YAW + V.yaw) * m
           break
         }
       }
@@ -1929,6 +1971,7 @@ export const makeTown = (place) => (host, env) => {
       stall?.stop()
       stall = null
       over()
+      host.style.removeProperty('--back')
       games.dispose()
       scene.traverse((q) => {
         q.geometry?.dispose?.()

@@ -22,10 +22,12 @@ web/
     nav.ts              the harness's back stack: Menu returns to the first entry (H-10, H-12)
     shell.ts            the harness's Menu control, path and heading, or a stall's game
     game/               the game round its places: game.ts (what opens what), intro.ts, bar.ts (chevron,
-                        menu button, panel), save.ts (the saved game), trail.ts (the back gesture),
+                        menu button, panel), worlds.ts (the built worlds: their maps and towns), save.ts (the saved
+                        game), trail.ts (the back gesture),
                         stall-frame.ts (a stall played from the harness), game.css
-    places/             star-chart/ (it draws the start menu too), river-valley/ (World 4's map), and its towns,
-                        hearthbake/ and port-ledger/; town.ts says which towns can be gone into and what a town is
+    places/             star-chart/ (it draws the start menu too), world-map/ (what every world's map does),
+                        town/ (what every town does), river-valley/ (World 4's map) with its towns hearthbake/ and
+                        port-ledger/, world-09/ (World 9's map, look and people) with its town growth/; town.ts says which towns can be gone into and what a town is
                         to the game round it
     town-games/         one folder for each town game, its rules apart from its drawing, and registry.ts
                         (specs/town-games.md TG-61, TG-62)
@@ -41,6 +43,7 @@ web/
                         stall that draws on canvas its page (page.js), bench (bench.js, desk.js) and lesson sheet
     stalls/bakery/      the Bakery (specs/stalls/w04-bakery.md): logic/, view/, builder.ts, open.ts
     stalls/warehouse-floor/  Warehouse Floor (specs/stalls/w04-warehouse-floor.md), the same shape
+    stalls/shop/        the frame round every stall since (specs/stalls/w04-octus-shops.md); each has its own folder beside it
     stalls/loading-dock/  Loading Dock (specs/stalls/w04-loading-dock.md), the same shape
     platform/           service worker registration, running state
     style.css

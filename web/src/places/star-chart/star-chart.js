@@ -3,6 +3,7 @@ import { findWorld, WORLDS as DATA } from '../../data/worlds.ts'
 import { Kit, disc, hex, makeRender } from '../../drawing/kit.js'
 import { watchContext } from '../../drawing/scope.js'
 import { makeShip } from '../../drawing/ship.js'
+import { dress9, paint9 } from './world-09.js'
 import { ARM, HOP, UNDER, along, arrange } from './galaxy.js'
 // Space: the opening, the menu's sky and the star chart are one place. The camera only moves about in it.
 // The worlds lie in a galaxy, seen aslant (galaxy.js says where; specs/design/universe.md).
@@ -11,12 +12,12 @@ const LOOKS = [
   { hue: '#ef7c5a', size: 0.86 },
   { hue: '#f2a13c', size: 0.9 },
   { hue: '#e8c23c', size: 0.94 },
-  { hue: '#6fc56a', size: 1.2, built: true },
+  { hue: '#6fc56a', size: 1.2, built: true, glow: '#54c6e6', turn: -0.25 },
   { hue: '#3fb58c', size: 0.95 },
   { hue: '#3db3b9', size: 1.0 },
   { hue: '#4aa3dd', size: 0.92 },
   { hue: '#5d86e6', size: 1.02 },
-  { hue: '#7d74e8', size: 0.96 },
+  { hue: '#7d74e8', size: 1.1, built: true, glow: '#f0b070', turn: 0.35 },
   { hue: '#a26be0', size: 1.04 },
   { hue: '#d05fc4', size: 0.98 },
   { hue: '#e65f92', size: 1.08 },
@@ -228,7 +229,8 @@ export function makeStarChart(
             Math.sin((x / 1024) * 2 * PI * f * 2 + p * 2) * a * 0.35,
         )
     }
-    if (w.built) {
+    if (w.n === 9) paint9(c, wave)
+    else if (w.built) {
       c.fillStyle = '#8fd07a'
       c.fillRect(0, 0, 1024, 512)
       const blob = (x, y, rx, ry, col, ink) => {
@@ -645,24 +647,7 @@ export function makeStarChart(
           ),
         )
       },
-      9: () => {
-        on(0.85, 0.2, 1, () => {
-          const p = []
-          for (let i = 0; i <= 14; i++) {
-            const x = -1 + i / 7
-            p.push([x * 0.55, 0.62 * (1 - x * x), 0])
-          }
-          k.tube(p, 0.045, 7, P('#fff', { edge: 0 }))
-          for (const x of [-0.3, 0, 0.3])
-            k.rod([x, 0, 0], [x, 0.62 * (1 - (x / 0.55) ** 2), 0], 0.02, 5, P('#fff', { edge: 0 }))
-          k.box(0, 0.0, 0, 1.05, 0.04, 0.16, P('#fff'))
-        })
-        on(0.1, 2.7, 1, () => {
-          for (let i = 0; i < 5; i++)
-            k.box(-0.3 + i * 0.15, 0, 0, 0.12, 0.05 * 2 ** i * 0.5, 0.12, P('#fff'))
-        })
-        on(0.1, 4.5, 1, () => k.cyl(0, 0, 0, 0.02, 0.26, 0.4, 16, P('#fff')))
-      },
+      9: () => dress9(k, on, P),
       10: () => {
         on(0.85, 0.2, 1, () => {
           k.cyl(-0.3, 0, 0.05, 0.2, 0.01, 0.5, 16, P('#fff'))
@@ -854,7 +839,7 @@ export function makeStarChart(
     let halo = null,
       puffs = null
     if (w.built) {
-      halo = new THREE.Mesh(plane(1.62), glowMat('#54c6e6', 1))
+      halo = new THREE.Mesh(plane(1.62), glowMat(w.glow, 1))
       halo.frustumCulled = false
       g.add(halo)
       puffs = new THREE.Group()
@@ -877,10 +862,9 @@ export function makeStarChart(
       }
     }
     g.scale.setScalar(w.size)
-    spin.rotation.set(0.12, i * 1.1 + (w.built ? -0.2 - 3.3 : 0), 0)
+    spin.rotation.set(0.12, w.turn ?? i * 1.1, 0) // built: the side with most to see
     return { w, i, g, spin, halo, puffs, rim, vel: 0, hop: 0 }
   })
-  spots[3].spin.rotation.y = -0.25
 
   /* names: buttons under each world, so a thumb, a keyboard or a reader can use them */
   const tags = document.createElement('div')

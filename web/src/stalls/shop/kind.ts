@@ -3,7 +3,7 @@
 // (shop.ts) has the keeper, the words, the buttons, the lessons, the levels and the saving. A shop has its rounds, its room and
 // the one thing a player does there.
 import type { Effect } from '../../sound/clips.ts'
-import type { Finger, Point, Stage, Step, View } from '../../town-games/stage.ts'
+import type { Edges, Finger, Fit, Point, Stage, Step, View } from '../../town-games/stage.ts'
 import type { Look, Pose } from '../../places/hearthbake/people.js'
 import type { RandomSource } from '../shared/random.ts'
 import type { Lessons } from '../bakery/view/lesson.js'
@@ -43,6 +43,38 @@ export interface Judged {
   /** Heard by a screen reader before the keeper's line: what happened, in words. */
   readonly told?: string
 }
+/** Draws a world's people: Tessera's puppet, or one of its own (../../places/world-09/people.js). */
+export interface Puppet {
+  draw(c: CanvasRenderingContext2D, look: Look, pose?: Pose): void
+  readonly CAST: Readonly<Record<string, Look>>
+}
+/** The four big buttons of the frame. */
+export type Name = 'submit' | 'next' | 'again' | 'learnHow'
+/** Where a shop with a layout of its own puts the frame's things, in the drawing's units. */
+export interface Place {
+  readonly play: Rect
+  readonly corner: Rect
+  /** The keeper's feet, their size and the way they face. `cut`: what they stand behind hides them from here down. */
+  readonly keeper: Pick<Person, 'x' | 'y' | 'k' | 'phi'> & { readonly cut?: number }
+  /** Room for what the keeper says: `size` at most, and `least` in a small window. The tail points at `to`, on that side. */
+  readonly say: Rect & {
+    readonly rows: number
+    readonly size: number
+    readonly least: number
+    readonly tail: 'left' | 'right' | 'down'
+    readonly to: Point
+  }
+  readonly buttons: Readonly<Record<Name, Rect>>
+}
+/** The frame's own colors, where the shop's world isn't Tessera. */
+export interface Skin {
+  readonly ink: string
+  readonly paper: string
+  /** The ring round what the keyboard is on, and its edge. */
+  readonly focus: readonly [ring: string, edge: string]
+  /** A big button in the window's own pixels. */
+  button(b: Rect, name: Name, label: string, on: boolean): string
+}
 export interface ShopGame<R extends Round> {
   /** A round starts, or comes back with what the player had made. `work` may be anything at all. */
   begin(round: R, work: unknown): void
@@ -65,6 +97,8 @@ export interface ShopGame<R extends Round> {
   told?(): string
   /** Anything in hand goes back first (EQ-08). */
   rest?(): void
+  /** What Again starts the same round with, where that isn't from nothing. */
+  again?(): unknown
 }
 /** What a shop is given. */
 export interface Shop {
@@ -90,6 +124,14 @@ export interface Kind<R extends Round> {
   readonly keeper: readonly [who: string, name: string]
   /** The town's cast, where the town isn't Octus Valley. */
   readonly cast?: Readonly<Record<string, Look>>
+  /** Who draws the keeper and the customers, where that isn't Tessera's puppet. */
+  readonly puppet?: Puppet
+  readonly skin?: Skin
+  /** The drawing's size for a window, and where the frame's things go in it, for a shop with a layout of its own. */
+  readonly fit?: (w: number, h: number, safe: Edges) => Fit
+  readonly place?: (view: View, shape: Shape) => Place
+  /** Only a first try at a round counts: Again after a miss counts for nothing. */
+  readonly firstTry?: boolean
   readonly opening: string
   readonly rounds: Rounds<R>
   readonly learn: Lessons
