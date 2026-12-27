@@ -2207,7 +2207,7 @@
         "skill": "w09.a.factor-quadratics",
         "skill_title": "Factor quadratics",
         "job": "One big slab, seven strips and twelve small tiles. Lay them all as one full rectangle.",
-        "decision": "How long the two sides are.",
+        "decision": "How long the two sides are, and what would make either of them nothing.",
         "needs": [
          "offcuts"
         ],
@@ -2224,7 +2224,7 @@
         "skill": "w09.a.complete-the-square",
         "skill_title": "Complete the square",
         "job": "An old square court has lost its corner. Cut the one piece that makes it whole.",
-        "decision": "How much fills the corner, and what the whole court then measures.",
+        "decision": "How much fills the corner, what the whole court then measures, and what is the least it could be.",
         "needs": [
          "paving-crew"
         ],
@@ -2390,7 +2390,7 @@
         "name": "Arcade Works",
         "skill": "w09.f.build-functions",
         "skill_title": "Build a function",
-        "job": "A cabinet maker says how a game should feel. Write its scoring rule.",
+        "job": "A cabinet maker says how a game should feel. Write the rule for its points.",
         "decision": "Which simple rules to join, and how.",
         "needs": [
          "drum-machine",
@@ -2526,7 +2526,7 @@
         "name": "Timber Lab",
         "skill": "w09.f.exponential-forms",
         "skill_title": "Growth and decay",
-        "job": "Four samples came in with a rule each and no labels. Two are growing and two are fading. Sort them, then use the fading carbon-14 to date an old beam.",
+        "job": "Four samples came in with a rule each and no labels, the carbon in an old beam among them. Sort the ones that grow from the ones that fade.",
         "decision": "Whether a rule grows or shrinks, and by what share each time.",
         "needs": [
          "culture-room"
@@ -2592,7 +2592,7 @@
         "name": "Luthier",
         "skill": "w09.n.rational-irrational-closure",
         "skill_title": "Closed or not",
-        "job": "Inlay a guitar neck. Some lengths are exact fractions of the string, and some, like most of the frets, never can be. Join pieces end to end and say which joins a ruler could ever mark exactly.",
+        "job": "Inlay a guitar neck. Some lengths are exact fractions of the string, and some, like most of the frets, never can be. Join pieces end to end, or cut one to a share of another, and say which results a ruler could ever mark exactly.",
         "decision": "Whether adding or multiplying two lengths gives an exact fraction, and how you know without measuring.",
         "needs": [],
         "leads_to": [],

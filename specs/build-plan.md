@@ -206,11 +206,22 @@ The owner, Dec 26: "Let's kick off a build of all of these as tonight's long bui
 
 **Gate**, for each stall: as for W5.
 
+## W7 — Equilibria, a first piece
+The owner, Dec 27, on World 9's design: "Let's definitely stick with this design", and then: "What about a playable version of world 9? We don't have to implement all the shops, but we could add the [world] to the star chart, build that world 9 map, and implement that first town with one playable game."
+
+**Specs, in order:** `design/world-09/look.md` → `design/world-09/places.md` → `design/world-09/growth/halflife-hollow.md` → `stalls/w09-culture-room.md` → `towns-and-stalls.md` §3, §5, §6 → `game-flow.md` → `platform/web/README.md`.
+
+**Scope:**
+- [ ] World 9 on the star chart, to land on
+- [ ] Its map, with the five towns, Halflife Hollow the one to ride to
+- [ ] Halflife Hollow, with its people and all eight buildings; stalls that aren't built say so (GF-07)
+- [ ] The Culture Room, after what its §9 lacks is designed in its spec
+
+**Gate:** CI green, with a browser test of the trip to Halflife Hollow, a round in the Culture Room, and back out. World 4 plays as before. Then the owner plays it on his phone. Review gate as for every milestone.
+
 ## After these
 Each new stall or town is its own milestone, and its design comes first. The owner wants to finish Octus Valley, and also sees "a risk of doing too much in one town up front without exploring the build of another town" (Dec 25). So both go on:
 - **Port Myriad**, small: W4, with a rough version of both its stalls built. The owner has played both. What comes next in each follows from how they play now (`stalls/w04-warehouse-floor.md` §9, `stalls/w04-loading-dock.md` §9).
 - **Octus Valley's other stalls**: W5. **Port Myriad's**: W6.
-
-**Designed ahead, and not a milestone yet:** World 9, Equilibria (`design/world-09/`, `stalls/w09-culture-room.md`). The owner accepted its design (Dec 27). It is built when he says so; what is missing first is in those files.
 
 In no fixed order beside them: the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); Octus Valley's planned lanes; what opens stalls, roads and worlds (`towns-and-stalls.md` §11).

@@ -1,6 +1,6 @@
 # World 9's places: its map, and the shapes of its towns (plan)
 
-Status: **design accepted as a whole (owner, Dec 27, 2026), not planned to be built yet**, as `look.md` says. The numbers are a plan to build from and may move as long as the rules hold (`specs/towns-and-stalls.md` §3, `specs/art-direction.md`). Picture: `reference/world-map.png`.
+Status: **design accepted as a whole (owner, Dec 27, 2026)**, as `look.md` says. The map and Halflife Hollow are to be built first (`specs/build-plan.md` W7); the other four towns' shapes are planned and not built. The numbers are a plan to build from and may move as long as the rules hold (`specs/towns-and-stalls.md` §3, `specs/art-direction.md`). Picture: `reference/world-map.png`.
 
 ## 1. The map
 Seen from the south, from above, with a wide window in mind (TS-23, GF-30). x runs east and z runs south; the middle of the lake is about (0, 1). It is about 45 across.
@@ -25,15 +25,20 @@ Each town stands in the land its name says (TS-23).
 **Roads** go round the lake and out to every town, with a ramp up to Balance Bluff and to Domain Mesa and the Hollow's own road down. They are the ground the towns stand on, and not the roads of TS-05, which come from the curriculum: nine of them, from `specs/worlds/world-09.yaml`.
 
 ## 2. The ride
-Cable cars. **(proposal, the rest)** The line goes round the lake, with a stop at Balance Bluff, at Vertex Falls, at Domain Mesa, by the Hollow and on the west shore, and a branch from there to Outlier Butte. On the stretch over the water two cars balance each other. AST-3R can board at any town and get off at any other, and the car waits at the stop where AST-3R is (TS-55). A car stops with its floor level with the platform, so that nobody needs a step (TS-43).
+**(proposal)** Cable cars. The line goes round the lake, with a stop at Balance Bluff, at Vertex Falls, at Domain Mesa, by the Hollow and on the west shore, and a branch from there to Outlier Butte. On the stretch over the water two cars balance each other. AST-3R can board at any town and get off at any other, and the car waits at the stop where AST-3R is (TS-55). A car stops with its floor level with the platform, so that nobody needs a step (TS-43).
 
 **Still to put right in the drawing before anything is built** (TS-43):
 - The stops are masts without platforms. Each needs one, level with the car, with a level way or a ramp to it.
+- The stop by the Hollow stands about nine units from its middle, nearer Domain Mesa, and no road reaches it. It should be at the Hollow's rim.
 - The west shore's stop is about seven units from the spaceport. It needs a way from there, or the spaceport a stop of its own.
 - Outlier Butte has a road to its foot and only the cable up. It needs a ramp or a lift as well.
 
+And one for AD-13: where two bays next to each other are missing, at Domain Mesa's channel and Outlier Butte's, the top of the pier between them hangs in the air. It needs its leg, or to lie on the ground.
+
 ## 3. The shapes of its towns
-Each is a shape worth knowing (TS-50), and no two are the same. **(proposal, all of them, the Hollow's aside, which is drawn.)** Every path between two stalls of a town (TS-03) lies along one of its lanes. Where it says that a path passes a stall, that stall stands on the same straight lane between the two.
+Each is a shape worth knowing (TS-50), and no two are the same. **(proposal, all of them, the Hollow's aside, which is drawn.)** Every path between two stalls of a town (TS-03) lies along one of its lanes. Where it says that a path passes a stall, that stall stands on the same street or side, between the two.
+
+A shape says which stalls are joined, and in what order. It is never a plan of the ground (TS-45, TS-50): lanes curve with the land and stalls stand at different distances, on Balance Bluff as much as anywhere, and nothing meets at right angles.
 
 **Balance Bluff: three streets by three.** Nine stalls where the streets cross, north at the top:
 
