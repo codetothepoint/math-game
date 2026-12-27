@@ -994,7 +994,9 @@ export const makeTown = (place) => (host, env) => {
   /* ───────── the ride: TS-55 ───────── */
   // The pin over the boat says that AST-3R can board. It is there when AST-3R comes back, or stays, and not while it gets off.
   let near = true,
-    since = 0
+    since = 0,
+    pinned = null, // where on the screen the pin points, while it shows
+    aboard = false
   const pin = page.createElement('div')
   pin.id = 'board'
   pin.className = 'gone'
@@ -1004,14 +1006,16 @@ export const makeTown = (place) => (host, env) => {
     const d = Math.hypot(me.x - ride.stand[0], me.z - ride.stand[1])
     if (d > 7) near = false
     since = d > 7 ? 0 : near ? since + dt : 9
-    pin.classList.toggle('gone', since < 9 || d > 5.5 || busy)
-    const p = onScreen(...ride.pin),
+    const on = since >= 9 && d <= 5.5 && !busy,
+      p = onScreen(...ride.pin),
       hop = calm ? 0 : Math.abs(Math.sin(now * 2.6)) * 7
+    pin.classList.toggle('gone', !on)
+    pinned = on && p
     pin.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y - hop).toFixed(1)}px) translate(-50%,-100%)`
   }
   /** Up the plank and onto the deck, and then the game shows the map. */
   function board() {
-    busy = true
+    busy = aboard = true
     rejoin(calm)
     feel('glad', 3)
     me.line([[...ride.deck]], () => later(() => env.onBoard(), 0.25))
@@ -1289,6 +1293,11 @@ export const makeTown = (place) => (host, env) => {
   function tap(sx, sy) {
     if ((busy && !coming) || room) return
     touchFirst()
+    if (pinned) {
+      const [w, h] = [pin.offsetWidth || 120, pin.offsetHeight || 84]
+      if (Math.abs(sx - pinned.x) < w / 2 + 4 && sy < pinned.y + 4 && sy > pinned.y - h - 12)
+        return visit(ride.id)
+    }
     // someone standing there?
     let best = null,
       bw = null,
@@ -1371,7 +1380,7 @@ export const makeTown = (place) => (host, env) => {
     )
     for (const s of Object.values(town.stalls)) for (const b of [s.box, ...s.over]) at(s.id, b)
     for (const [id, b] of boxes) at(id, b)
-    at(ride.id, ride.box)
+    for (const b of ride.boxes) at(ride.id, b)
     // Nothing right under the finger: then a game near enough to it, so that a small one is as big to touch as a finger
     // needs it (GF-31).
     if (!hit && !best) {
@@ -1910,6 +1919,7 @@ export const makeTown = (place) => (host, env) => {
       game: room && isGame(room) ? room : null,
     }),
     busy: () => busy,
+    boarding: () => aboard,
     stall: () => stall,
     leaveStall: leave,
     arrive: ashore,

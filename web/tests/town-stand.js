@@ -228,15 +228,23 @@ export const atPlay = (name, { make, behindADoor, inTheOpen }) =>
       town.stop()
 
       // and by a tap on the boat, or on the pin over it
-      for (const [x, y, z] of [[...ride.deck.slice(0, 1), 0.4, ride.deck[1]], ride.pin]) {
+      const [x, y, z] = ride.pin
+      for (const [px, py] of [
+        [ride.deck, [0, 0]],
+        [ride.pin, [0, -8]],
+        [ride.pin, [-45, -68]], // on the words
+        [ride.pin, [45, -68]],
+      ].map(([at, by]) => [at === ride.pin ? [x, y, z] : [at[0], 0.4, at[1]], by])) {
         document.body.innerHTML = '<div id="host"></div>'
         await open(make, { at: [...ride.stand, 0] })
         await run(1)
         const { V: v, onScreen: on, tap: press } = town.probe
         v.k = 1
         await run(1)
-        const p = on(x, y, z)
-        press(p.x, p.y)
+        const p = on(...px)
+        // the pin is there once AST-3R has lingered
+        await run(py[1] ? 8 : 0)
+        press(p.x + py[0], p.y + py[1])
         await run(4)
         expect(said).toContain('aboard')
         town.stop()

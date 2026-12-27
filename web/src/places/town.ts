@@ -50,6 +50,8 @@ export interface TownPlace {
   where(): { x: number; z: number; dir: number; stall: string | null; game: string | null }
   /** Going through a door just now. */
   busy(): boolean
+  /** Going aboard its ride, which is itself a step back out: another one meanwhile asks for nothing more (TS-55). */
+  boarding(): boolean
   /** The stall or town game that is open, once it has opened. */
   stall(): StallGame | null
   leaveStall(): void

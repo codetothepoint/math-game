@@ -947,7 +947,8 @@ export function makeParts(R, height) {
       low = 0.03 - 0.5 * size
     boat.scale.setScalar(size)
     boat.rotation.y = lie
-    const [x, z] = [deck[0] - Math.sin(lie) * ahead, deck[1] - Math.cos(lie) * ahead]
+    const [s, c] = [Math.sin(lie), Math.cos(lie)],
+      [x, z] = [deck[0] - s * ahead, deck[1] - c * ahead]
     out.moving.push((t) => boat.position.set(x, low + Math.sin(t * 1.5) * 0.012, z))
     const plank = add((k) => {
       const wood = { c: '#e6bd84', ink: C.woodI }
@@ -970,8 +971,11 @@ export function makeParts(R, height) {
     out.boat = boat
     out.ride = {
       ...{ id: 'ride', stand, deck, face },
-      /** What a tap on it is a tap on: the boat, and the pin over it. */
-      box: { x: (x + deck[0]) / 2, z: (z + deck[1]) / 2, y: -0.6, w: 1.35, d: 3.6, h: 4.4, a: lie },
+      /** What a tap on it is a tap on: the hull with its open deck, and the cabin with its funnel. */
+      boxes: [
+        { ...{ y: low, w: 1.3, d: 3.4, h: 1, a: lie }, x: x + s * 0.65, z: z + c * 0.65 },
+        { ...{ y: low, w: 1.1, d: 1.75, h: 3.63, a: lie }, x: x - s * 0.16, z: z - c * 0.16 },
+      ],
       pin: [x, 3.4, z],
     }
   }

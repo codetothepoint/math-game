@@ -22,6 +22,7 @@ const seen = vi.hoisted(() => ({
   town: null as unknown,
   made: [] as string[],
   arrived: 0,
+  boarding: false,
 }))
 const map = () => seen.map as MapEnv
 const town = () => seen.town as TownEnv
@@ -77,7 +78,8 @@ const standIn = vi.hoisted(() => (id: string) => (_: unknown, env: TownEnv): Tow
   }, 0)
   return {
     where: () => ({ x, z, dir, stall: env.stall, game: null }),
-    busy: () => false,
+    busy: () => seen.boarding,
+    boarding: () => seen.boarding,
     stall: () => null,
     leaveStall: () => undefined,
     arrive: () => {
@@ -141,7 +143,7 @@ const pick = (id: string, again?: boolean): void => {
 
 beforeEach(() => {
   localStorage.clear()
-  Object.assign(seen, { map: null, rides: [], town: null, made: [], arrived: 0 })
+  Object.assign(seen, { map: null, rides: [], town: null, made: [], arrived: 0, boarding: false })
   vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList)
 })
 afterEach(() => {
@@ -192,6 +194,36 @@ describe('the game with two towns', () => {
     expect(store.load()?.where).toEqual(PORT.where)
     pick('hearthbake')
     expect(go().textContent).toBe('Ride there')
+  })
+
+  it.each(['the chevron', 'Escape', 'the back gesture'])(
+    'TS-55: %s while AST-3R goes aboard asks for nothing more than the map',
+    async (how) => {
+      start(PORT)
+      await atMenu()
+      $('resume').click()
+      await at('Back to the map')
+      seen.boarding = true
+      if (how === 'the chevron') $('up').click()
+      else if (how === 'Escape') dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      else history.back()
+      await new Promise((ok) => setTimeout(ok, 300))
+      town().onBoard()
+      seen.boarding = false
+      await at('Back to the star chart')
+      await new Promise((ok) => setTimeout(ok, 700))
+      await at('Back to the star chart')
+    },
+  )
+
+  it('GF-04: closed before the first ride, a new game is still told where to go; on the way out it isn’t', async () => {
+    start(newSave())
+    await atMenu()
+    $('resume').click()
+    await at('Back to the star chart')
+    expect($('opening').classList.contains('gone')).toBe(false)
+    $('up').click()
+    expect($('opening').classList.contains('gone')).toBe(true)
   })
 
   it('TS-24: either town can be ridden to from the other, and each remembers where AST-3R stood', async () => {

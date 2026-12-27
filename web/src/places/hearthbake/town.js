@@ -2630,7 +2630,7 @@ export function buildTown(R) {
       n = 6,
       step = (x1 - x0) / n
     for (let i = 0; i < n; i++)
-      K.box(x0 + (i + 0.5) * step, -0.12, z, step - 0.04, 0.12, w * 2, {
+      K.box(x0 + (i + 0.5) * step, -0.12, z, step - 0.04, 0.15, w * 2, {
         c: i % 2 ? C.woodL : '#e3b274',
         ink: C.woodI,
         w: 0.8,

@@ -296,6 +296,10 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
         if (opening === null) line.textContent = ''
       }, 400)
   }
+  /** Whoever hasn't been anywhere yet is told what the map is for (GF-04). */
+  const whereTo = (): void => {
+    if (at === 'valley' && Object.keys(playing().save.stands).length === 0) sayOpening(MAP)
+  }
   function showResume(): void {
     const save = store.load()
     const [button, where] = [$<HTMLButtonElement>('resume'), part('resume', 'small')]
@@ -700,6 +704,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     } else if (where.place === 'valley') await openValley(where.spot)
     else await openTown(where.town, stands[where.town] ?? TOWNS[where.town].square, where.stall)
     await uncover()
+    whereTo()
   }
 
   // ── and back out, one place at a time (GF-21, GF-22) ──
@@ -730,6 +735,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     }
     if (at === 'town' && town) {
       if (town.busy()) {
+        if (town.boarding()) return
         // AST-3R is in the doorway: as soon as it is through. A second tap on the way out of the stall is not another step.
         waiting = !inside()
         return
@@ -752,6 +758,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
       toMap()
     } else if (at === 'valley' && valley) {
       play('back')
+      sayOpening(null)
       if (valley.unpick()) return
       const leaving = valley
       move(async () => {
@@ -795,10 +802,10 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     ahead: () => heading,
     back,
     busy: () => busy || !!town?.busy(),
-    // On New's trip, a step back hurries it like a tap (GF-04).
+    // On New's trip, a step back hurries it like a tap (GF-04). Going aboard is a step back already (TS-55).
     hurry: () => {
       if (trip) skip?.()
-      return trip
+      return trip || !!town?.boarding()
     },
     playing: () => session?.kind === 'game',
   })
@@ -834,7 +841,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
       if (at === 'menu') await sky?.toStars()
       at = 'stars'
       await land()
-      sayOpening(MAP)
+      whereTo()
     })
   }
   $('new').addEventListener('click', () => {

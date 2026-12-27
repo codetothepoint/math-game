@@ -222,7 +222,7 @@ export function buildCountry(R, town) {
     !taken.some((t) => Math.hypot((x - t[0]) / (t[2] + m), (z - t[1]) / (t[3] + m)) < 1) &&
     !(far(x, z) < 44 && town.solids.some((o) => gap(o, x, z) < m))
   // across the river from the landing stage it stays open, so that nothing hides the steamer from the usual view
-  taken.push([34.5, 26.5, 4.6, 4.6])
+  taken.push([34.5, 23.5, 5.4, 7])
   /* ---- the patchwork: a loose net thrown over the land; each letter is what grows in that part of it ---- */
   const X = (i, j) =>
       -88 + 15.6 * i + 3 * Math.sin(j * 1.3 + i * 0.7) + 1.6 * Math.sin(j * 0.6 + 2),

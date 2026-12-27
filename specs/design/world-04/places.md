@@ -101,7 +101,7 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 | Pizza Counter, Bulk Bins | (-11.2, -16.7), (-18.2, -17.2), (-24.2, -13.3), (-23.6, -7.4), (-23.8, -2.6), beside the lane from the Fabric Shop for the last few steps | 35 |
 | Produce Scale, Bulk Bins | (-6.2, 22.4), (-13, 22.6), (-22, 19.6), (-28, 11.4), (-28, 3) | 43 |
 | Pizza Counter, Price Tags | round the back of the Pizza Counter, between the Bakery and the mill, and over the river: (-3.9, -19.5), (1.3, -19), (6.5, -20.4), (10, -19.6), (13.2, -17.2), (17.6, -17.4), (23.4, -16.7), (29.3, -12.7), (34.2, -6.8), (34.9, -2.4), (36.6, 0.2) | 62 |
-| Price Tags, Produce Scale | over the river by the steamer's landing and round behind the garden shed: (42, 4.9), (39.4, 16.6), (33.3, 23.9), (26, 25.2), (19, 27.4), (12, 29.6), (4, 29.4), (-3, 25), (-4.6, 21.4) | 73 |
+| Price Tags, Produce Scale | over the river below the steamer's landing and round behind the garden shed: (42, 4.9), (39.4, 16.6), (33.3, 26.6), (26, 27.6), (19, 28.4), (12, 29.6), (4, 29.4), (-3, 25), (-4.6, 21.4) | 73 |
 
 **What is true of it:**
 - One loop passes every stall once and comes home: Pizza Counter, Bakery, Coin Counter, Price Tags, Produce Scale, Juice Stand, Fabric Shop, Bulk Bins. All six paths between Octus Valley's stalls (TS-03) lie along that loop.
@@ -124,7 +124,7 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 **Where the shape gives way:**
 - The square stays open to cross, though a pure cube has no lanes meeting there. The straight lane from the square to the Produce Scale becomes a grass track, and the cube's own lanes have an edging the others don't.
 - Two lanes take longer to roll than TS-45's ten seconds or so: Price Tags to the Produce Scale about 17, and the Pizza Counter to Price Tags about 14. They are part of the town's outer square, where the walk is the point.
-- The river is crossed twice more, by a bridge below the mill and by the steamer's landing. By the steamer's landing that is a flat raft AST-3R rolls onto, because a bridge high enough for the steamer would need very long ramps. A lane that uses the raft is a lane like any other: it is always there and never waits long.
+- The river is crossed twice more, by a bridge below the mill and just below the steamer's landing, clear of where the steamer lies. There that is a flat raft AST-3R rolls onto, because a bridge high enough for the steamer would need very long ramps. A lane that uses the raft is a lane like any other: it is always there and never waits long.
 - Everything on it keeps to TS-43: no steps, and ramps no steeper than today's.
 
 ## 4. The other four towns' shapes (planned, not built)
