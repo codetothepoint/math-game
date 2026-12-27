@@ -190,9 +190,23 @@ The owner, Dec 25: "Could you build out the remaining games of the Octus Valley?
 
 **Gate**, for each stall: CI green, with the tests `stalls/w04-octus-shops.md` §9 asks for and a browser test of a round in it. Then the owner plays it on his phone. Review gate as for every milestone.
 
+## W6 — Port Myriad's other four stalls
+The owner, Dec 26: "Let's kick off a build of all of these as tonight's long build. While I sleep, you can build those out".
+
+**Specs, in order:** `stalls/w04-port-shops.md` → `stalls/w04-octus-shops.md` → the stall's own spec → `towns-and-stalls.md` §4 to §6 → `design/world-04/port-ledger/port-myriad.md`.
+
+**Scope**, one branch to a stall, each live once it is reviewed and its checks are green:
+- [ ] The four buildings in the town, with their keepers and front rooms
+- [ ] Counting House
+- [ ] Ledger Office
+- [ ] Weigh Station
+- [ ] Harbor Board
+
+**Gate**, for each stall: as for W5.
+
 ## After these
 Each new stall or town is its own milestone, and its design comes first. The owner wants to finish Octus Valley, and also sees "a risk of doing too much in one town up front without exploring the build of another town" (Dec 25). So both go on:
 - **Port Myriad**, small: W4, with a rough version of both its stalls built. What comes next in each waits for the owner to play it (`stalls/w04-warehouse-floor.md` §9, `stalls/w04-loading-dock.md` §9).
-- **Octus Valley's other stalls**: W5.
+- **Octus Valley's other stalls**: W5. **Port Myriad's**: W6.
 
 In no fixed order beside them: the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); Octus Valley's planned lanes; what opens stalls, roads and worlds (`towns-and-stalls.md` §11).

@@ -80,7 +80,7 @@ TS-43 is the owner's rule for every place in the game. TS-44 to TS-46 are what h
 - TS-53: **No door in a town is locked** **(proposal)**. Once the player can go to a town, every stall built there is open. A path (TS-03) says what helps with what; it never holds anyone back. (The owner: "I don't want one giant linear game", Dec 19.) So:
   - A stall's first challenge level needs only the skills of earlier worlds, wherever its skill allows that. Where it can't (comparing decimals needs reading them first), the pointer below shows from the start.
   - Where a player misses again and again at that first level, and a stall the path comes from is built, the keeper may point to it once, in one short line. It is an offer, and nothing changes if it is passed over.
-  - A stall whose path starts at one not yet built is open like any other, and nothing mentions the missing one. Port Myriad needs this: it opens with two stalls whose paths start at the Counting House, which isn't built.
+  - A stall whose path starts at one not yet built is open like any other, and nothing mentions the missing one. Port Myriad needed this: it opened with two stalls whose paths start at the Counting House, which was built later.
   - Roads to other towns, and spaceships, still wait for proficiency (TS-05, TS-14). "Open on arrival" (TS-04) keeps its meaning for them: it says which stalls rest on nothing else in the world.
 - TS-51: **Small games and surprises to find.** Lessons happen in the stalls, and math games litter the town around them. **(owner, Dec 25)** They are tiny touches, toys and puzzles that count for nothing, can't be failed and echo a stall where they honestly can. Their rules are `specs/town-games.md`; each town's games are in `specs/games/`.
 

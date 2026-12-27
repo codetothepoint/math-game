@@ -1,4 +1,4 @@
-// The frame round each of the seven shops (specs/stalls/w04-octus-shops.md): the keeper and what they say, the big buttons,
+// The frame round each shop (specs/stalls/w04-octus-shops.md, specs/stalls/w04-port-shops.md): the keeper and what they say, the big buttons,
 // the lessons, which round comes next, and saving. It stands on the town games' stage, which has the window, the finger, the
 // keys and the reactions.
 import { People } from '../../places/hearthbake/people.js'
@@ -404,7 +404,7 @@ export function openShop<R extends Round>(
     back.setTransform(1, 0, 0, 1, 0, 0)
     back.clearRect(0, 0, canvas.width, canvas.height)
     const draw = (pen: CanvasRenderingContext2D, p: Person, x: number, y: number): void => {
-      const look = People.CAST[p.who]
+      const look = (kind.cast ?? People.CAST)[p.who]
       if (!look) return
       pen.setTransform(s * p.k, 0, 0, s * p.k, x, y)
       People.draw(pen, look, { t: host.calm ? 0 : t, fine: 0.75, ...p })
