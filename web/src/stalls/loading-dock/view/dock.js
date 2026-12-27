@@ -1,6 +1,7 @@
-// Loading Dock on the screen: wheels and a lever under a finger, the crane giving every truck the same, and the lesson
-// (specs/stalls/w04-loading-dock.md). Every decision is made in ../logic, where things go is in ./layout.js, which crate goes
-// where is in ./crane.js, and how it all looks is in ./paint.js. The game round it is reached only through `env` (GF-28).
+// Loading Dock on the screen: wheels and a big lever under a finger, the crane giving every truck the same, the problem getting
+// smaller with every good lift, and the lesson (specs/stalls/w04-loading-dock.md). Every decision is made in ../logic, where
+// things go is in ./layout.js, which crate goes where is in ./crane.js, what the docket says is in ./docket.js, and how it all
+// looks is in ./paint.js. The game round it is reached only through `env` (GF-28).
 import { due, SETTLE } from '../../shared/beats.js'
 import { inside, SLIP, TAP, wheelAt } from '../../shared/bench.js'
 import { Counter } from '../../shared/counter.ts'
@@ -8,21 +9,27 @@ import { makePage } from '../../shared/page.js'
 import { letWheelGo, wheelKeys } from '../../shared/wheel-keys.js'
 import {
   boardOf,
-  canLift,
-  canSend,
-  COAL,
+  canPull,
+  finished,
   finishJob,
+  FIRST,
+  fitsAll,
+  GOOD,
   LABEL,
   LESSON,
+  live,
   NAME,
   newBoard,
   nextJob,
+  openWheels,
+  pageOf,
   OPENING,
   plain,
   pull,
   started,
   startVisit,
   teaches,
+  THE_END,
   TOO_MANY,
   turnTo,
   WHEEL,
@@ -30,7 +37,8 @@ import {
   withUnfinished,
   WRITE,
 } from '../logic/index.ts'
-import { HANG, over, reasons, RIGHT, SHORT } from './beats.js'
+import { sheetOf } from './docket.js'
+import { bumped, BREATH, BUMP, END, HANG, JOY, over, PULSE, pulsing, SLOW, SPLIT } from './beats.js'
 import { rig } from './crane.js'
 import { measure, pulled } from './layout.js'
 import { drawLesson } from './lesson.js'
@@ -41,10 +49,22 @@ const FIRES = 0.8
 const SPRING = 380
 /** How long new trucks take to back in, and the crates to be set down. It holds nothing up. */
 const ARRIVE = 850
-/** How long the lever wiggles, for someone who sends the trucks with a number still on the wheels, and a wheel that isn't free. */
-const NUDGE = 450
-/** A tap on a wheel this soon before it is free again counts, as soon as it is. */
-const EARLY = 400
+/** How long a wheel that was tapped too soon gives a little. */
+const NUDGE = 300
+/** How long Mary's words take to go once the player goes on. */
+const FADE = 150
+/** LD-05: how long a shutter takes to roll down. */
+const ROLL = 240
+/** LD-06: how long the ring round the lever takes as it comes alive. */
+const WAKE = 500
+/**
+ * LD-16: on the first round ever the small hand shows each thing once, this long after it is time for it: the lever as the round
+ * opens, a wheel, and the lever again once a number is set. After that it comes back when nothing has been done for a while.
+ */
+const SHOWS = { open: 700, wheel: 700, lever: 1700 }
+const IDLE = 6000
+/** LD-22: on every other round, how long nothing is done before the next thing to touch glows. */
+const PATIENCE = 8000
 /** The four notes the trucks toot: do, mi, so and do again. */
 const TUNE = [0, 2, 4, 7]
 
@@ -66,7 +86,7 @@ export function makeDock(host, env) {
   const { tell, clock, again, drawKeys, focused, focusOn } = page
 
   /* ───────── the round ───────── */
-  // st: what the stall keeps. job: the round on the dock. board: what has been lifted. end: how it came out.
+  // st: what the stall keeps. job: the round on the dock. board: what is shared and what is still to share. end: how it came out.
   let visit = startVisit(env.state, env.day()),
     st = visit.state,
     job,
@@ -74,23 +94,30 @@ export function makeDock(host, env) {
     counter,
     end = null,
     dayTurned = false
-  let phase = 'set', // then 'lift', while the crane works, and in the end 'show'
-    began = 0, // when this phase began, by the round's own clock
-    // The pull the crane is at: the board before it, where every crate is, and when the wheels are free again and it is over.
-    lift = null,
-    free = false, // the crates are down, so the wheels turn for the next lift while the hooks are still on their way
-    soon = [], // the turns that came just before that
-    queued = false, // the lever was pulled just before the hooks were home
+  let phase = 'set', // then 'lift', while the crane works, and once loading is finished 'show'
+    began = 0, // when the last lift, or the end, began, by the round's own clock
+    // The last lift: the board before it, where its crates are at any moment, when it began, and when the wheels and the lever
+    // are free again. It is still here while the empty hooks go home, which holds nothing up.
+    crane = null,
+    told = null, // LD-02: the last good lift as the docket tells it: the board before it, and when its crates came down
+    soon = [], // LD-19: what was tapped while the crane worked, { turn, wheel }: a turn of a wheel, or none for the lever
+    ending = null, // LD-50: when a round that came back with nothing more to share ends
     events = [],
-    seen = '' // what of the docket is drawn
+    landed = -Infinity, // when the numbers last changed
+    line = null, // what Mary says while the round goes on: { kind, text, from, to }
+    shut = [], // LD-05: how far down each wheel's shutter is, 0 to 1
+    seen = '', // what of the bench is drawn
+    rows = 3 // LD-11: how many lines the docket has under the job
   let touched = false,
-    turned = false, // the wheels, since the first lift
     faded = 0,
     arrived = 0, // when the trucks began to back in
     sprung = null, // the lever, let go: { from, t0 }
-    nudged = -Infinity,
-    refused = { wheel: null, t0: -Infinity }, // a wheel tapped too long before it is free
-    howFrom = 0
+    given = { wheel: null, t0: -Infinity }, // a wheel tapped before it is free
+    ready = false, // whether the lever was alive when last looked at, and since when
+    woke = -Infinity,
+    moved = 0, // when the player last did something, or the wheels were last free
+    shown = new Set(), // LD-16: what the small hand has shown
+    alarm = 0
   // M: the window measured. D: the finger.
   let M,
     D = null
@@ -103,31 +130,34 @@ export function makeDock(host, env) {
     job = next
     board = left ?? newBoard(next.round)
     counter = new Counter(WHEELS[next.round.level], board.set, calm)
-    end = lift = null
+    end = crane = told = line = ending = null
     phase = 'set'
-    letGo()
-    began = howFrom = clock()
+    soon = []
+    began = moved = clock()
     events = []
     D = sprung = null
-    nudged = -Infinity
+    landed = woke = given.t0 = -Infinity
+    ready = canPull(board)
+    shown = new Set()
+    shut = openWheels(board).map((is) => (is ? 0 : 1))
     touched = started(job, board)
-    turned = board.set > 0 && board.lifts.length > 0
     faded = 0
     arrived = come && !calm ? clock() : -Infinity
-    if (touched) tell(NAME.now(board.each, board.left, board.coal))
-    else tell(`${OPENING}. ${NAME.job(board.load, board.coal)}`)
+    if (finished(board)) ending = clock() + BREATH
+    if (touched) tell(finished(board) ? '' : NAME.now(board.load, board.each, live(board)))
+    else tell(`${OPENING}. ${NAME.job(board.load, board.piles)}`)
     page.relayout()
     keep()
   }
   const openNext = () => open(nextJob(st, env.random))
-  /** Nothing waits for the crane any more. */
-  function letGo() {
-    free = queued = false
-    soon = []
-    refused.t0 = -Infinity
+  /** CW-24, LD-05: the wheels and the lever are the player's, from the moment the crates of a lift are down. */
+  const turns = () => phase === 'set' && ending === null
+  const isOpen = (wheel) => !!openWheels(board)[wheel]
+  /** The wheel to turn next: the one that made it too many, or the largest that is open. */
+  function nextWheel() {
+    const stuck = board.stuck === null ? -1 : counter.digits.findIndex(Boolean)
+    return stuck >= 0 ? stuck : Math.max(0, openWheels(board).indexOf(true))
   }
-  /** CW-24: the wheels set the next lift, from the moment the crates of this one are down. */
-  const turns = () => phase === 'set' || free
   /** BK-81: the game came back to the front on a later day than this visit's. */
   function newDay() {
     const v = startVisit(st, env.day())
@@ -143,22 +173,32 @@ export function makeDock(host, env) {
     keep()
   }
   function layOut(window) {
-    M = measure(window, job.round, phase === 'show')
-    if (lift) lift.rig = rig(M, lift.before, board.lifts.at(-1))
+    M = measure(window, job.round)
+    if (crane) crane.rig = rig(M, crane.before, crane.after)
     return M
   }
 
   /* ───────── drawing ───────── */
-  /** LD-16: what the small hand shows on the first round ever: the lever, and once that has been pulled, a wheel. */
-  function showing() {
-    if (!teaches(job) || !turns() || D) return null
-    const t = clock() - howFrom
-    if (!touched) return { move: 'lever', t }
-    return board.lifts.length === 1 && !turned ? { move: 'wheel', t } : null
+  /** LD-16, LD-22: there is always one next thing to touch: the lever once it can be pulled, and a wheel until then. */
+  const nextMove = () =>
+    canPull(board) ? { move: 'lever', wheel: null } : { move: 'wheel', wheel: nextWheel() }
+  const nameOfMove = (move) => `${move} ${String(board.lifts.length)}`
+  /** What points at it, and for how long: the small hand on the first round ever, and a glow on any other. */
+  function pointer() {
+    if (!turns() || (D && !resting(D.hit))) return null
+    const next = nextMove(),
+      first = teaches(job)
+    let wait = PATIENCE
+    if (first) wait = shown.has(nameOfMove(next.move)) ? IDLE : SHOWS[touched ? next.move : 'open']
+    return { ...next, hand: first, t: clock() - moved - wait }
   }
-  const wiggle = (u) => (u < 1 ? Math.sin(u * 22) * (1 - u) : 0)
+  /** Looks again in a while, without a frame in between. */
+  function lookIn(ms) {
+    page.scope.clearTimeout(alarm)
+    alarm = page.scope.setTimeout(() => again('work', 'live'), Math.max(20, ms + 4))
+  }
   function lever(how) {
-    const live = phase === 'set' && canLift(board),
+    const is = turns() && canPull(board),
       t = clock()
     let k = 0
     if (D?.hit.lever) k = D.k
@@ -167,85 +207,99 @@ export function makeDock(host, env) {
       const u = (t - sprung.t0) / SPRING
       k =
         sprung.tap && u < 0.25 ? u * 4 : Math.max(0, 1 - Math.max(0, u - 0.25) / 0.75) * sprung.from
-    } else if (how?.move === 'lever' && !calm) k = handPull(how.t)
-    // LD-44: under reduce motion it stays where it is, and the ring round it is thicker.
-    const u = (t - nudged) / NUDGE
-    return { k, live, held: !!D?.hit.lever, shake: calm ? 0 : wiggle(u), ring: calm && u < 1 }
+    } else if (how?.hand && how.move === 'lever' && !calm) k = handPull(how.t)
+    return {
+      k,
+      live: is,
+      held: !!D?.hit.lever,
+      woke: calm ? 1 : Math.min(1, (t - woke) / WAKE),
+      glow: how && !how.hand && how.move === 'lever' ? (calm ? 1 : pulsing(how.t)) : 0,
+    }
   }
   /** Everything a picture is drawn from (./paint.js). */
   function scene() {
     const t = clock() - began,
-      how = showing()
-    let now = null,
-      on = board,
-      short = false
-    if (lift) {
-      const { beat } = lift.rig,
-        seen = beat.through ? beat.land : beat.jerk
-      now = { done: t >= seen, strike: calm ? 1 : Math.min(1, Math.max(0, (t - seen - 250) / 350)) }
-      short = !beat.through && t >= beat.jerk
-      // Until the crates are down, the platform and the trucks are as they were.
-      on = { ...board, each: lift.before.each, left: lift.before.left }
-    }
-    let said = null
-    if (phase === 'show') {
-      const right = end.result.outcome === 'right',
-        { written, lit } = reasons(t, right ? RIGHT : SHORT, calm)
-      if (written)
-        said = {
-          right,
-          written,
-          lit,
-          lifts: board.lifts.filter((l) => l.through).map((l) => l.each),
-        }
-    }
-    const u = (clock() - refused.t0) / NUDGE
+      p = pointer(),
+      how = p && p.t >= 0 ? p : null,
+      working = phase === 'lift',
+      // Until the crates are down, the platform and the trucks are as they were, and so is every number.
+      still = working && !(crane.good && clock() >= landed)
+    const at = still ? crane.before : board,
+      u = (clock() - given.t0) / NUDGE,
+      give = calm || u >= 1 ? 0 : 0.17 * Math.sin(u * 15) * (1 - u),
+      says = line && clock() >= line.from && clock() < line.to ? line : null,
+      since = clock() - landed
     return {
       phase,
-      open: turns(),
       t,
       calm,
-      board: lift && now.done && lift.rig.beat.through ? board : on,
+      board: at,
       counter,
-      coal: board.coal,
-      coalAll: COAL[job.round.level],
-      early: u < 1 ? { wheel: refused.wheel, by: calm ? 0 : 0.17 * wiggle(u) } : null,
-      ready: phase === 'set' && sendable(),
+      shut,
+      give:
+        u < 1
+          ? { wheel: given.wheel, by: give }
+          : how?.hand && how.move === 'wheel' && !calm
+            ? { wheel: how.wheel, by: 0.42 * handPull(how.t) }
+            : null,
+      glow:
+        how && !how.hand && how.move === 'wheel'
+          ? { wheel: how.wheel, k: calm ? 1 : pulsing(how.t) }
+          : null,
       pressed: D?.hit.press ?? null,
       lever: lever(how),
-      lift: lift && { rig: lift.rig, t, short },
-      now,
-      said,
+      lift: crane && { rig: crane.rig, t: clock() - crane.t0, working },
+      docket: {
+        board: at,
+        before: still ? null : (told?.before ?? null),
+        since: told ? (clock() - told.at) / told.slow : Infinity,
+        set: at.set,
+        end: phase === 'show' ? t : null,
+        calm,
+      },
+      best: !!end?.result.best,
       arrive: calm ? 1 : Math.min(1, (clock() - arrived) / ARRIVE),
-      result: end?.result ?? null,
+      bump: calm ? 0 : bumped(since),
+      since: calm ? Infinity : since,
+      flip: calm || since < 0 ? 1 : Math.min(1, since / BUMP),
       words:
         phase === 'show'
-          ? { text: end.result.line }
-          : short
-            ? { text: TOO_MANY }
-            : phase !== 'show' && (!touched || faded > 0)
-              ? { text: OPENING, plain: true }
+          ? { text: end.result.line, kind: 'end' }
+          : says
+            ? { text: says.text, kind: says.kind, piles: board.piles }
+            : !touched || faded > 0
+              ? { text: OPENING, kind: 'opening' }
               : null,
-      fade: touched && !short && phase !== 'show' ? faded : 1,
-      how,
+      fade: says
+        ? calm
+          ? 1
+          : Math.min(1, (says.to - clock()) / FADE)
+        : touched && phase !== 'show'
+          ? faded
+          : 1,
+      how: how?.hand ? how : null,
       blink: page.blink,
     }
   }
-  function paint(old, { room, work, live }) {
+  function paint(old, { room, work, live: top }) {
     const S = scene(),
-      is = `${S.now?.done}/${S.now?.strike}/${S.said?.written}/${S.said?.lit}/${S.lever.k}/${S.lever.shake}/${S.lever.ring}/${S.early?.by}`
+      { k, woke: ring, glow } = S.lever,
+      is = `${S.phase}/${S.docket.since > SPLIT.done}/${S.board.lifts.length}/${k}/${ring}/${glow}/${S.give?.by}/${S.glow?.k}/${shut.join()}`
     if (is !== seen) {
       seen = is
       old.work = true
     }
-    if (old.room) drawRoom(room, M)
+    if (old.room) {
+      drawRoom(room, M)
+      rows = sheetOf(work, M, board.load).lines - 1
+    }
     if (old.work) {
       work.clearRect(0, 0, M.W, M.H)
       drawBench(work, M, S)
     }
     if (old.live) {
-      live.clearRect(0, 0, M.W, M.H)
-      drawDock(live, M, S)
+      top.clearRect(0, 0, M.W, M.H)
+      drawDock(top, M, S)
     }
   }
 
@@ -253,8 +307,8 @@ export function makeDock(host, env) {
   /** Moves what moves. True while there is more. */
   function step(ms) {
     let busy = false
-    const moving = (what) => {
-        again(what)
+    const moving = (...what) => {
+        again(...what)
         busy = true
       },
       t = clock()
@@ -267,182 +321,195 @@ export function makeDock(host, env) {
       if (calm || t - sprung.t0 >= SPRING) sprung = null
       moving('work')
     }
-    if (t - Math.max(nudged, refused.t0) < NUDGE + 60) moving('work')
-    if (t - arrived < ARRIVE + 60) moving('live')
-    if (!calm && showing()) moving('live')
-    if (phase !== 'set') busy = playOut() || busy
-    return busy
-  }
-  /** After the lever or Submit: the sounds as their moments come, and on to what follows. True while there is more to move. */
-  function playOut() {
-    const t = clock() - began
-    for (const { effect, step: note } of due(events, t)) play(effect, note)
-    again('live')
-    if (phase === 'lift') {
-      if (t >= lift.free && !free) setFree()
-      if (t >= lift.over) setDown()
-      return true
+    // LD-05: the shutters roll as the problem changes, and never under a finger.
+    if (phase === 'set') {
+      const under = D?.hit.wheel ?? D?.hit.later?.wheel
+      openWheels(board).forEach((is, i) => {
+        const to = is || finished(board) ? 0 : 1
+        if (shut[i] === to || under === i) return
+        const by = calm ? 1 : ms / ROLL
+        shut[i] = to ? Math.min(1, shut[i] + by) : Math.max(0, shut[i] - by)
+        moving('work')
+      })
     }
-    return t < over(end.result.outcome, board.load.trucks) + 80
+    // LD-06: a ring goes round the lever as it comes alive.
+    const is = turns() && canPull(board)
+    if (is && !ready) woke = t
+    ready = is
+    if (!calm && t - woke < WAKE + 60) moving('work')
+    if (t - given.t0 < NUDGE + 60) moving('work')
+    if (t - arrived < ARRIVE + 60 || t - landed < 760) moving('live')
+    if (told && t - told.at < SPLIT.done * told.slow + 80) moving('work')
+    if (line) {
+      if (t >= line.to) line = null
+      if (!line || t < line.from + 60 || line.to < Infinity) moving('live')
+    }
+    const p = pointer()
+    if (p && p.t < 0) lookIn(-p.t)
+    else if (p && !calm) {
+      if (p.hand) moving('work', 'live')
+      else if (p.t % PULSE.every < PULSE.long + 40) moving('work')
+      else lookIn(PULSE.every - (p.t % PULSE.every))
+    }
+    return playOut() || busy
+  }
+  /** The sounds as their moments come, and on to what follows. True while there is more to move. */
+  function playOut() {
+    for (const { effect, step: note } of due(events, clock() - began)) play(effect, note)
+    if (phase === 'lift' && clock() - crane.t0 >= crane.free) setFree()
+    if (phase !== 'lift' && crane && clock() - crane.t0 >= crane.rig.beat.total) crane = null
+    if (ending !== null && clock() >= ending) finish()
+    const t = clock() - began,
+      telling = phase === 'show' && t < Math.max(over(board.load.trucks), JOY) + 80,
+      more = telling || phase === 'lift' || !!crane || ending !== null || events.length > 0
+    if (more) again('live')
+    if (telling && t < END.answer + 900) again('work')
+    return more
   }
 
-  /* ───────── the lever (LD-02) ───────── */
+  /* ───────── the lever (LD-06) ───────── */
   function pullLever({ tap = true } = {}) {
-    if (!canLift(board)) return
-    // The hooks are nearly home: it goes off when they are.
-    if (free) queued = true
-    if (phase !== 'set') return
-    const before = board
+    if (phase === 'lift') return later()
+    if (!turns() || !canPull(board)) return
+    const before = board,
+      low = crane ? crane.rig.hookAt(0, clock() - crane.t0).y - M.rest : 0
     begin()
     board = pull(board)
-    const now = board.lifts.at(-1)
-    turned = false
+    const good = board.lifts.length > before.lifts.length,
+      early = !good && fitsAll(before)
     sprung = { from: 1, t0: clock() - (tap ? 0 : SPRING / 4), tap }
     arrived = -Infinity
     phase = 'lift'
     began = clock()
-    // Under reduce motion a lift that went through is simply done, and one that ran short shows where it stopped.
-    lift = { before, rig: rig(M, before, now) }
-    const { beat, amounts } = lift.rig
-    // LD-44: under reduce motion only the ends show, and one that ran short is held long enough to be seen.
-    lift.over = !calm ? beat.total : now.through ? 120 : beat.jerk + HANG
-    lift.free = calm ? lift.over : beat.free
-    if (calm && !now.through) began -= beat.jerk
+    crane = { before, after: board, good, rig: rig(M, before, board, low), t0: began }
+    const { beat, amounts } = crane.rig
+    // LD-44: under reduce motion a good lift is simply done, and one that ran short shows where it stopped, for as long as it does
+    // with motion.
+    crane.free = !calm ? beat.free : good ? beat.land + 120 : beat.jerk + HANG
+    const shows = beat.land ?? beat.jerk
+    if (calm) began = crane.t0 -= shows
+    const at = crane.t0 + shows,
+      done = finished(board)
+    if (good) {
+      landed = at
+      told = {
+        before,
+        at,
+        slow: job.first && job.round.level === 2 && !before.lifts.length ? SLOW : 1,
+      }
+      if (!done) line = { kind: 'good', text: GOOD(live(board)), from: at, to: Infinity }
+    } else
+      line = early
+        ? { kind: 'first', text: FIRST(live(before)), from: at, to: Infinity }
+        : { kind: 'many', text: TOO_MANY, from: at, to: Infinity }
     play('button')
     events = []
     if (!calm) {
-      events.push({ at: 110, effect: 'dig' })
-      if (beat.opens) events.push({ at: 60, effect: 'slide' })
+      events.push({ at: 80, effect: 'dig' })
+      if (beat.opens) events.push({ at: 40, effect: 'slide' })
       let heard = -Infinity
       amounts.forEach((n, i) => {
-        const at = beat.fill(i) + 250
+        const at = beat.fill(i) + 210
         if (!n || at - heard < 85) return
         heard = at
         events.push({ at, effect: 'clack' })
       })
-      if (now.through)
-        events.push(
-          { at: beat.down, effect: 'creak' },
-          { at: beat.land, effect: 'thump' },
-          { at: beat.land + 130, effect: 'write' },
-        )
-      else
-        events.push(
-          { at: beat.jerk, effect: 'wobble' },
-          { at: beat.jerk + 260, effect: 'write' },
-          { at: beat.back, effect: 'back' },
-        )
-    } else
-      events.push({ at: now.through ? 0 : beat.jerk, effect: now.through ? 'thump' : 'wobble' })
-    events.sort((a, b) => a.at - b.at)
+      if (good) {
+        events.push({ at: beat.down, effect: 'creak' }, { at: beat.land, effect: 'thump' })
+        // LD-04: the trucks toot together, short and soft. The last lift's toot is the tune.
+        if (!done) events.push({ at: beat.land + 100, effect: 'jug', step: 4 })
+      } else events.push({ at: beat.jerk, effect: 'wobble' }, { at: beat.back, effect: 'back' })
+      events.sort((a, b) => a.at - b.at)
+    } else events.push({ at: shows, effect: good ? 'thump' : 'wobble' })
     keep()
+    const { load } = board
     tell(
-      now.through
-        ? NAME.lifted(now.each, board.left, board.coal)
-        : NAME.tooMany(board.load, now.each, board.left, board.coal),
+      !good
+        ? early
+          ? NAME.tooSoon(load, live(before))
+          : NAME.tooMany(load, before.set, live(before))
+        : done
+          ? NAME.number(before.set)
+          : NAME.lifted(load, before.set, live(board)),
     )
     drawKeys()
     again('work', 'live')
   }
-  /** The crates are down, or back: the wheels go to 0 and are free, and the next line opens. */
+  /** The crates are down, or back, and what was tapped meanwhile is done, in turn. Or loading is finished (LD-07). */
   function setFree() {
-    const at = focused()
-    free = true
-    howFrom = clock()
+    const at = focused(),
+      { good } = crane
+    // Only hooks that are down have a way to go.
+    if (calm || !good) crane = null
+    phase = 'set'
+    moved = clock()
+    if (finished(board)) return finish()
+    // LD-03: after one too many the wheels stay as they are, one tap away from fewer.
     counter.show(board.set)
     drawKeys()
-    if (at === 'lever' && board.coal) focusOn('wheel-0')
-    if (soon.length) {
-      for (const turn of soon.splice(0)) turn()
-      set()
-      sayNumber()
+    again('work', 'live')
+    let turned = false
+    while (soon.length && turns()) {
+      const { turn, wheel } = soon.shift()
+      if (turn && !isOpen(wheel)) continue
+      if (turn) turn()
+      const more = soon.some((tap) => tap.turn && isOpen(tap.wheel))
+      if (turn ? !more : turned) set()
+      turned = !!turn
+      if (!turn) pullLever()
+      else if (!more) sayNumber()
     }
-    again('work', 'live')
-  }
-  /** The hooks are home: the lever works again, and Submit. */
-  function setDown() {
-    const at = focused(),
-      pulled = queued
-    phase = 'set'
-    lift = null
-    letGo()
-    events = []
-    began = clock()
-    drawKeys()
     // Where the keys were on something that can't be pressed now, they go to what comes next.
-    if (!board.coal && at && at !== 'learn') focusOn('go')
-    else if ((at === 'lever' && !canLift(board)) || (at === 'go' && !board.set && !sendable()))
-      focusOn('wheel-0')
-    again('work', 'live')
-    if (pulled) pullLever()
+    if (!turns() || !at) return
+    const wheel = /^wheel-(\d)$/.exec(at)?.[1]
+    if (wheel ? !isOpen(Number(wheel)) : at === 'lever' && !canPull(board))
+      focusOn(`wheel-${String(nextWheel())}`)
   }
-  /** What was pressed on a wheel that isn't free yet: `turn` counts once it is, or the wheel only gives a little. */
-  function early(wheel, turn) {
-    if (!board.coal) return
-    if (lift.free - (clock() - began) <= EARLY) return soon.push(turn)
-    refused = { wheel, t0: clock() }
+  /** LD-19: a tap while the crane works is done as soon as it is free, in its turn. No `turn`: the lever's. */
+  function later(turn = null, wheel = null) {
+    // What is tapped before anyone can see that it runs short is meant for a lift that goes through.
+    if (!crane.good && clock() < crane.t0 + crane.rig.beat.jerk) return
+    soon.push({ turn, wheel })
+    given = { wheel, t0: clock() }
     play('tick')
     again('work')
   }
 
-  /* ───────── Submit: the trucks may go (LD-07) ───────── */
-  /** LD-16: the teaching round's trucks wait until there is no more to share. */
-  const sendable = () => canSend(board, teaches(job))
-  function submit() {
-    if (phase !== 'set') return
-    if (!sendable()) {
-      // A number is waiting on the wheels: the lever says so.
-      if (canLift(board)) {
-        nudged = clock()
-        play('tick')
-        tell(NAME.lever(board.set))
-        again('work')
-      }
-      return
-    }
-    const byKey = focused() === 'go'
-    play('press')
+  /* ───────── the end (LD-07) ───────── */
+  /** Fewer are left than there are trucks, so loading is finished, by itself. */
+  function finish() {
+    const at = focused()
+    cancel()
     end = finishJob(st, job, board)
     st = end.state
     begin()
     faded = 0
+    ending = line = null
+    soon = []
     phase = 'show'
     began = clock()
     const { result } = end,
-      { load } = board
-    if (result.outcome === 'right') {
-      events = TUNE.map((note, i) => ({
-        at: RIGHT.toot + i * RIGHT.note,
-        effect: 'jug',
-        step: note,
-      }))
-      for (let i = 0; i < RIGHT.lines; i++)
-        events.push({ at: RIGHT.why + i * RIGHT.line, effect: 'write' })
-      events.push({ at: RIGHT.roll, effect: 'windup' })
-      if (load.trucks > 4) events.push({ at: RIGHT.roll + 520, effect: 'windup' })
-      if (calm) events = [{ at: 0, effect: 'proper' }]
-    } else {
-      events = [{ at: 0, effect: 'flat' }]
-      if (!calm) {
-        for (const at of [640, 1400, 2160]) events.push({ at, effect: 'hop' })
-        for (let i = 0; i < SHORT.lines; i++)
-          events.push({ at: SHORT.why + i * SHORT.line, effect: 'write' })
-      }
+      { load, lifts } = board,
+      // As the docket adds it up.
+      done = pageOf(board, rows).done.map((d) => d.each)
+    if (calm) events = [{ at: 0, effect: 'proper' }]
+    else {
+      events = TUNE.map((note, i) => ({ at: END.toot + i * END.note, effect: 'jug', step: note }))
+      if (result.best) events.push({ at: END.toot + 4 * END.note + 120, effect: 'proper' })
+      if (lifts.length > 1) events.push({ at: END.sum, effect: 'write' })
+      events.push({ at: END.answer, effect: 'write' }, { at: END.roll, effect: 'windup' })
+      if (load.trucks > 4) events.push({ at: END.roll + 520, effect: 'windup' })
     }
-    events.sort((a, b) => a.at - b.at)
     tell(
       [
-        result.line,
-        NAME.sent(board.each, board.left),
-        result.outcome === 'right'
-          ? WRITE.answer(load, board.each, board.left)
-          : WRITE.shared(load, board.each, board.left),
+        THE_END(board.left),
+        ...(done.length > 1 ? [`${WRITE.sum(done, board.each)}.`] : []),
+        `${WRITE.answer(load, board.each, board.left)}.`,
       ].join(' '),
     )
     env.save(st) // now, so leaving while the trucks toot keeps it
-    D = null
     page.relayout()
-    if (byKey) focusOn('go')
+    if (at && at !== 'learn') focusOn('go')
   }
   /** LD-09: the next load, or this one again. What was still to come is cut short. */
   function goOn(same) {
@@ -451,14 +518,22 @@ export function makeDock(host, env) {
     const next = same && !dayTurned ? end.again : nextJob(st, env.random)
     dayTurned = false
     open(next)
-    if (byKey) focusOn('wheel-0')
+    if (byKey) focusOn(canPull(board) ? 'lever' : `wheel-${String(nextWheel())}`)
   }
-  /** WF-11: one more tap on Submit, just as it turns into something else. */
+  /** WF-11: one more tap on the lever, just as it turns into something else. */
   const tooSoon = () => phase === 'show' && clock() - began < SETTLE
 
   /* ───────── the player's moves ───────── */
-  /** The round has started: the opening line fades and the small hand goes. */
+  /** What Mary says goes at the first touch, once the player can do something. */
+  function hush() {
+    if (line && turns()) line.to = Math.min(line.to, clock() + (calm ? 0 : FADE))
+  }
+  /** The round goes on: what Mary says and the opening line fade, and what points at the next thing goes. */
   function begin() {
+    const p = pointer()
+    if (p?.hand && p.t >= 0) shown.add(nameOfMove(p.move))
+    moved = clock()
+    hush()
     if (touched) return
     touched = true
     faded = calm ? 0 : 1
@@ -466,16 +541,14 @@ export function makeDock(host, env) {
   /** What is on the wheels is written as they turn. */
   function set() {
     if (!turns()) return
+    begin()
     const next = turnTo(board, counter.number)
     if (next !== board) {
       play('peg')
       board = next
-      turned = true
-      queued = false
       keep()
       drawKeys()
     }
-    begin()
     again('work', 'live')
   }
   const sayNumber = () => tell(NAME.number(counter.number))
@@ -483,13 +556,18 @@ export function makeDock(host, env) {
   /* ───────── a finger ───────── */
   function target(p) {
     if (inside(p, M.learn, 2)) return { press: 'learn' }
-    if (inside(p, M.go, 4)) return phase === 'lift' ? {} : { press: 'go' }
-    if (phase === 'show' && inside(p, M.again, 2)) return { press: 'again' }
-    if (phase === 'show' || !board.coal) return {}
+    if (phase === 'show')
+      return inside(p, M.go, 3) ? { press: 'go' } : inside(p, M.again, 3) ? { press: 'again' } : {}
     if (inside(p, M.lever, 4))
-      return !canLift(board) ? {} : phase === 'set' ? { lever: true } : { later: 'lever' }
+      return phase === 'lift'
+        ? { later: 'lever' }
+        : turns() && canPull(board)
+          ? { lever: true }
+          : {}
     const on = wheelAt(M.counter, p)
-    return !on ? {} : turns() ? on : { later: on }
+    if (!on || ending !== null) return {}
+    // LD-19: while the crane works nobody can know which wheels the next problem leaves open.
+    return phase === 'lift' ? { later: on } : isOpen(on.wheel) ? on : {}
   }
   const resting = ({ press, lever: on, wheel, later }) =>
     !press && !on && !later && wheel === undefined
@@ -497,14 +575,14 @@ export function makeDock(host, env) {
     // A thumb that only holds the phone stops nobody.
     if ((D && !resting(D.hit)) || e.button > 0) return
     const p = { x: e.clientX, y: e.clientY }
-    D = { id: e.pointerId, start: p, hit: target(p), far: false, most: 0, k: 0 }
-    if (['go', 'again'].includes(D.hit.press) && tooSoon()) D.hit = {}
+    const hit = tooSoon() ? {} : target(p),
+      points = pointer()
+    // A touch anywhere is something done: what points at the next thing goes, and comes back in its time.
+    if (points?.hand && points.t >= 0) shown.add(nameOfMove(points.move))
+    moved = clock()
+    D = { id: e.pointerId, start: p, hit, far: false, most: 0, k: 0 }
     page.hold(e)
-    const { later } = D.hit
-    if (later?.by && lift.free - (clock() - began) > EARLY) {
-      early(later.wheel)
-      D.hit = {}
-    }
+    hush()
     take()
     again('work', 'live')
   }
@@ -514,9 +592,11 @@ export function makeDock(host, env) {
   }
   /** A finger that came a moment too soon has what it is on once that is free, from where it is now. */
   function ripe(p) {
-    const { later } = D.hit
-    if (!later || !(later === 'lever' ? phase === 'set' : turns())) return
-    D = { ...D, start: p, far: false, most: 0, hit: later === 'lever' ? { lever: true } : later }
+    const { later: on } = D.hit
+    if (!on || !turns()) return
+    const hit =
+      on !== 'lever' ? (isOpen(on.wheel) ? on : {}) : canPull(board) ? { lever: true } : {}
+    D = { ...D, start: p, far: false, most: 0, hit }
     take()
   }
   function moveTo(e) {
@@ -531,6 +611,10 @@ export function makeDock(host, env) {
       if (counter.drag(dy / M.counter.pitch)) D.turned = true
       set()
     }
+    if (D.hit.later === 'lever' && pulled(M, dy) >= FIRES) {
+      D = null
+      return later()
+    }
     if (D.hit.lever) {
       D.k = pulled(M, dy)
       again('work')
@@ -544,7 +628,7 @@ export function makeDock(host, env) {
     if (!D || e.pointerId !== D.id) return
     const p = { x: e.clientX, y: e.clientY }
     if (D.most <= SLIP) ripe(p)
-    const { hit, far, most, k } = D
+    const { hit, far, most, k, start } = D
     if (hit.wheel !== undefined) {
       letWheelGo(counter, D)
       D = null
@@ -554,10 +638,15 @@ export function makeDock(host, env) {
     D = null
     again('work', 'live')
     if (hit.later) {
-      if (most > SLIP) return
-      return hit.later === 'lever'
-        ? pullLever()
-        : early(hit.later.wheel, () => counter.turn(hit.later.wheel, hit.later.by))
+      const slid = p.y - start.y,
+        { wheel, by } = hit.later
+      if (hit.later === 'lever') return most > SLIP ? undefined : later()
+      // A swipe turns it as far as it would have, and by one at least.
+      const turns =
+        most <= SLIP
+          ? by
+          : Math.sign(slid) * Math.max(1, Math.round(Math.abs(slid) / M.counter.pitch))
+      return turns ? later(() => counter.turn(wheel, turns), wheel) : undefined
     }
     if (hit.lever) {
       // A tap pulls it, one that slid a little too. Let go halfway, it swings back and nothing is lifted.
@@ -567,9 +656,7 @@ export function makeDock(host, env) {
     }
     if (!hit.press || (far && target(p).press !== hit.press)) return
     if (hit.press === 'learn') page.openLesson()
-    else if (hit.press === 'again') goOn(true)
-    else if (phase === 'show') goOn(false)
-    else submit()
+    else goOn(hit.press === 'again')
   }
   /** The finger was taken away: everything is as it was. */
   function cancel() {
@@ -583,7 +670,7 @@ export function makeDock(host, env) {
     again('work', 'live')
   }
 
-  /* ───────── the same moves from a keyboard (LD-05, CW-03, GF-31) ───────── */
+  /* ───────── the same moves from a keyboard (LD-06, CW-03, GF-31) ───────── */
   function keyList(put) {
     put('learn', LABEL.learnHow, M.learn, page.openLesson)
     if (phase === 'show') {
@@ -593,19 +680,20 @@ export function makeDock(host, env) {
       return
     }
     // While the crane works nothing here does anything, but nothing goes, so the focus stays where it is.
-    const works = phase === 'lift',
-      waits = works && !(free && board.coal)
+    const waits = !turns(),
+      free = openWheels(board)
     wheelKeys(put, page, counter, {
       names: WHEEL,
       name: NAME.wheel,
       waits,
-      early,
-      off: !board.coal && !waits,
+      early: (i, turn) => later(turn, i),
+      // LD-05: a shut wheel can't be turned. Its shutter rolls once the crane is done.
+      shut: (i) => !waits && !free[i],
       turned() {
         set()
         sayNumber()
       },
-      // LD-05: the space bar is the lever's, wherever the keys are.
+      // LD-06: the space bar is the lever's, wherever the keys are.
       key(e) {
         if (e.key !== ' ') return false
         e.preventDefault()
@@ -614,14 +702,8 @@ export function makeDock(host, env) {
       },
     })
     put('lever', NAME.lever(board.set), M.lever, () => pullLever(), {
-      waits: works,
-      off: !canLift(board) && !works,
-    })
-    // LD-07: with a number still on the wheels it only points at the lever, and keeps the focus.
-    const half = canLift(board)
-    put('go', LABEL.submit, M.go, submit, {
-      waits: works || half,
-      off: !sendable() && !works && !half,
+      waits,
+      off: !canPull(board) && !waits,
     })
   }
 
@@ -641,9 +723,10 @@ export function makeDock(host, env) {
     pullLever()
   })
 
+  const jobOf = ({ round, first, counts }) => ({ round, first, counts })
   const left = st.unfinished,
     was = left && boardOf(left)
-  if (was) open({ round: left.round, first: left.first, counts: left.counts }, was, false)
+  if (was) open(jobOf(left), was, false)
   else openNext()
   page.begun()
 

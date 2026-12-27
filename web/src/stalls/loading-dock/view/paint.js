@@ -4,17 +4,20 @@
 // drawn anywhere.
 import { People } from '../../../places/hearthbake/people.js'
 import { CAST } from '../../../places/port-ledger/cast.js'
-import { drawActions, drawCaption, drawDesk, drawSpeech, placeSpeech } from '../../shared/desk.js'
-import { drawDocket, setDocket } from '../../shared/docket.js'
+import { drawDesk, placeSpeech, WOOD } from '../../shared/desk.js'
 import {
   at,
   box,
+  bubble,
+  bubbleSize,
+  button,
   clamp,
   ease,
   hand,
   INK,
   learnButton,
   oval,
+  PLAIN,
   seeded,
   shade,
   shape,
@@ -23,11 +26,12 @@ import {
   word,
 } from '../../shared/pen.js'
 import { drawCounter } from '../../shared/wheels.js'
-import { LABEL, WRITE } from '../logic/index.ts'
-import { hopping, reasons, RIGHT, rolling, SHORT, tooting } from './beats.js'
-import { inTruck, onPlatform } from './crane.js'
+import { LABEL, OPENING, WRITE } from '../logic/index.ts'
+import { END, JOY, jumping, rolling, TOOT, tooting } from './beats.js'
+import { inTruck } from './crane.js'
 import { drawPiece, ICONS } from './crates.js'
-import { THROW } from './layout.js'
+import { docketOf, drawDocket } from './docket.js'
+import { stand } from './layout.js'
 import { bounds } from './pieces.js'
 
 /** LD-43: each truck's color and the shape of its badge. The first four are the four teeth of the roof. */
@@ -150,109 +154,169 @@ export function drawRoom(c, M) {
 }
 
 /* ───────── the bench ───────── */
-const job = (text, more) => ({ text, ink: 'job', ...more })
-const own = (n, more) => ({ text: n ? String(n) : null, ink: 'own', ...more })
 /**
- * What the docket says at this moment (LD-02, LD-03, LD-11, LD-12). `S.now` is the lift the crane is at: `done` once what came
- * of it can be seen, and `strike` as far as it is crossed out.
+ * LD-06: the lever: a big green handle-box, a ball on an arm that comes down toward the player, and its word. `k`: how far down,
+ * 0 to 1. While there is nothing to lift all of it is grey. `woke`: how far the ring is that goes round it as it comes alive, 0
+ * to 1. `glow`: LD-22.
  */
-export function docketOf(c, M, S) {
-  const { board, now, said: lines } = S,
-    { load } = board,
-    // On a low sheet the lines come as near as they may and go to its edges, so that all of them stay on it.
-    low = M.docket.h < 100,
-    look = {
-      most: M.wide || M.narrow ? 24 : 30 * M.k,
-      least: 8,
-      close: low ? 1.05 : 1.2,
-      edges: low ? [12, 10] : undefined,
-    }
-  if (lines) {
-    // Each line of it, in the terms that stay together where it has to turn.
-    const sheet = [
-      [[job(WRITE.each, { start: true })], [job(WRITE.sum(lines.lifts, board.each), { place: 0 })]],
-      [[job(WRITE.shared(load, board.each, board.left), { start: true, place: 1 })]],
-      ...(lines.right
-        ? [[[job(WRITE.answer(load, board.each, board.left), { start: true, place: 2 })]]]
-        : []),
-    ]
-    return setDocket(c, M.docket, sheet.slice(0, lines.written).flat(), {
-      ...look,
-      later: sheet.slice(lines.written).flat(),
-      rows: 3,
-    })
-  }
-  const terms = [[job(WRITE.job(load))]]
-  board.lifts.forEach((l, i) => {
-    const at = now && i === board.lifts.length - 1 ? now : { done: true, strike: 1 },
-      struck = l.through ? 0 : at.strike
-    terms.push([
-      job(WRITE.trucks(load), { start: true, struck }),
-      own(l.each, { struck }),
-      ...(at.done ? [job(WRITE.takes(l.takes) + (l.through ? ',' : ''), { struck })] : []),
-      ...(at.done && l.through ? [job(WRITE.left(l.left))] : []),
-    ])
-  })
-  const next = [job(WRITE.trucks(load), { start: true }), own(board.set, { place: 0 })]
-  if (S.open && board.coal) terms.push(next)
-  return setDocket(c, M.docket, terms, { ...look, rows: 4 })
-}
-
-/** The lever's thick ring, a color of its own. */
-export const RING = '#ffd84f'
-/**
- * LD-05: the lever, a ball on an arm that comes down toward the player. `k`: how far, 0 to 1. `shake` and `ring`: it asks to be
- * pulled (LD-07), by a wiggle or, under reduce motion, by a thick ring that stays still.
- */
-export function drawLever(c, M, { k, live, held, shake = 0, ring = false }) {
+function drawLever(c, M, { k, live, held, woke = 1, glow = 0 }) {
   const { x, y, w, h } = M.lever,
+    on = live || k > 0,
     mx = x + w / 2,
-    foot = y + h - 34,
-    r = Math.min(17, w * 0.26),
-    top = y + r + 3,
-    ky = top + h * THROW * k,
-    kx = mx + shake * 5 + 5 * (1 - k)
-  shape(c, box(x + 4, foot - 12, w - 6, 27, 8), 'rgba(60,30,15,.28)')
-  shape(c, box(x + 2, foot - 18, w - 4, 28, 8), '#8a97a3', '#2b3640', 3.4)
-  shape(c, box(mx - 8, foot - 12, 16, 15, 7), '#3a434d')
-  const arm = `M${mx} ${foot - 5}L${kx} ${ky}`
-  stroke(c, arm, '#2b3640', 14)
-  stroke(c, arm, '#dfe6ef', 8.4)
-  if (live && !held && k === 0)
-    shape(c, oval(kx, ky, r + (ring ? 9 : 5.5)), ring ? RING : 'rgba(255,224,122,.75)')
-  if (ring) stroke(c, oval(kx, ky, r + 9), '#d9562f', 4)
-  const R = r * (1 + 0.14 * k)
+    r = Math.min(20, h * 0.1),
+    [face, edge, line] = on ? ['#3fa45a', '#1f6a34', '#17512a'] : ['#c9c3b4', '#8b867a', '#8b867a']
+  if (live && !held) {
+    const g = 5 + glow * 5
+    shape(
+      c,
+      box(x - g, y - g, w + g * 2, h + g * 2, r + g),
+      `rgba(255,224,122,${0.75 + 0.25 * glow})`,
+    )
+    if (woke < 1) {
+      const d = 6 + woke * 20
+      c.save()
+      c.globalAlpha *= 1 - woke
+      shape(c, box(x - d, y - d, w + d * 2, h + d * 2, r + d), null, '#ffe07a', 6)
+      c.restore()
+    }
+  }
+  shape(c, box(x, y + 6, w, h - 6, r), edge)
+  shape(c, box(x + 1.5, y + 1.5, w - 3, h - 9, r), face, line, 3)
+  shape(c, box(x + 10, y + 6, w - 20, 6, 3), 'rgba(255,255,255,.35)')
+  // its word, along the foot
+  const size = Math.min(h * 0.19, w * 0.36, 44),
+    wy = y + h - 9 - size * 0.62
+  word(c, LABEL.lift, mx, wy, size, { fill: on ? '#fff' : '#6f695b' })
+  // the slot, and the arm in it
+  const ball = Math.min(w * 0.23, h * 0.115, 34),
+    y0 = y + 16 + ball,
+    foot = wy - size * 0.62 - 8,
+    ky = y0 + M.throw * k,
+    sw = Math.max(12, ball * 0.8)
+  shape(c, box(mx - sw, y + 18, sw * 2, foot - y - 14, sw), on ? '#2c7f43' : '#a8a294', line, 2.4)
   shape(
     c,
-    oval(kx, ky, R),
-    live || k > 0 ? '#d95b45' : '#b9b2a4',
-    live || k > 0 ? '#6b1a14' : '#7b7568',
-    3.4,
+    box(mx - sw * 0.36, y + 18 + sw * 0.7, sw * 0.72, foot - y - 14 - sw * 1.4, sw),
+    '#22303a',
   )
-  shape(c, oval(kx - R * 0.28, ky - R * 0.32, R * 0.3), 'rgba(255,255,255,.6)')
-  word(c, LABEL.lift, mx, y + h - 9, 18, { fill: live || k > 0 ? '#fff6e0' : '#dfc6a4' })
+  const arm = `M${mx} ${Math.max(foot - 8, ky + 4)}L${mx} ${ky}`
+  stroke(c, arm, '#2b3640', ball * 0.95)
+  stroke(c, arm, '#dfe6ef', ball * 0.55)
+  const R = ball * (1 + 0.16 * k)
+  shape(c, oval(mx + 1, ky + 4, R), 'rgba(20,40,25,.3)')
+  shape(c, oval(mx, ky, R), on ? '#e2583a' : '#b9b2a4', on ? '#6b1a14' : '#7b7568', 3.4)
+  shape(c, oval(mx - R * 0.28, ky - R * 0.32, R * 0.3), 'rgba(255,255,255,.65)')
+}
+/** LD-05: a shutter over a wheel, `k` of the way down. */
+function drawShutter(c, { x, y, w, h }, k) {
+  if (k <= 0) return
+  const slat = h / 7,
+    low = h * k
+  c.save()
+  c.clip(box(x - 1.5, y - 1.5, w + 3, h + 3, 9))
+  shape(c, box(x - 2, y - 2, w + 4, low + 3, 0), '#9aa7b2')
+  // The slats roll down with it.
+  for (let i = -7; i < 7; i++) {
+    const sy = y + low + i * slat
+    if (sy < y - slat || sy > y + low) continue
+    shape(c, box(x - 2, sy, w + 4, slat * 0.34, 0), '#b7c2cb')
+    stroke(c, `M${x - 2} ${sy}H${x + w + 2}`, '#6b7884', 2)
+  }
+  stroke(c, `M${x - 2} ${y + low}H${x + w + 2}`, '#2b3640', 3)
+  if (k > 0.9)
+    shape(c, box(x + w * 0.32, y + low - slat * 0.72, w * 0.36, slat * 0.4, 3), '#5c6873')
+  c.restore()
+  shape(c, box(x, y, w, h, 9), null, '#6d4606', 3.4)
 }
 export function drawBench(c, M, S) {
-  const after = S.phase === 'show'
-  drawDocket(c, docketOf(c, M, S), {
-    framed: S.open ? 0 : null,
-    lit: S.said?.lit ?? null,
-  })
+  drawDocket(c, docketOf(c, M, S.docket))
+  learnButton(c, M.learn, LABEL.learnHow)
+  if (S.phase === 'show') {
+    button(c, M.go, LABEL.next, { down: S.pressed === 'go' })
+    button(c, M.again, LABEL.again, { look: PLAIN, down: S.pressed === 'again' })
+    return
+  }
+  const wheels = M.counter.wheels,
+    icons = [ICONS.stack, ICONS.row, ICONS.one].slice(-wheels.length)
   drawCounter(
     c,
     M.counter,
-    // One tapped before it is free gives a little, and springs back on the digit it shows.
-    S.counter.at.map((v, i) => (S.early?.wheel === i ? v + S.early.by : v)),
-    [ICONS.stack, ICONS.row, ICONS.one].slice(-M.counter.wheels.length),
-    { lit: S.counter.held ?? S.early?.wheel ?? null, off: !S.open || !S.board.coal },
+    // One tapped before it is free gives a little, and so does the one the small hand shows (LD-16). It keeps its digit.
+    S.counter.at.map((v, i) => (S.give?.wheel === i ? v + S.give.by : v)),
+    icons.map((draw, i) => (c, x, y) => {
+      // What a shut wheel counts steps back.
+      c.save()
+      c.globalAlpha *= 1 - 0.6 * S.shut[i]
+      draw(c, x, y)
+      c.restore()
+    }),
+    { lit: S.counter.held ?? S.give?.wheel ?? null },
   )
+  wheels.forEach((b, i) => {
+    drawShutter(c, b, S.shut[i])
+    if (S.glow?.wheel === i && S.glow.k > 0) {
+      c.save()
+      c.globalAlpha *= S.glow.k
+      shape(c, box(b.x - 1, b.y - 1, b.w + 2, b.h + 2, 10), null, '#fff', 11)
+      shape(c, box(b.x - 1, b.y - 1, b.w + 2, b.h + 2, 10), null, '#e2583a', 5.5)
+      c.restore()
+    }
+  })
   drawLever(c, M, S.lever)
-  drawActions(c, M, LABEL, { after, ready: S.ready, pressed: S.pressed })
-  learnButton(c, M.learn, LABEL.learnHow)
 }
 
 /* ───────── the dock ───────── */
-function truck(c, M, i, crates, { down = 0, squash = 0, lit = false, plate = null, toot = null }) {
+/** LD-42: a truck's plate, over its windscreen and clear of its badge: its box, and how big the number is. */
+export function plateOn(c, M, i, text) {
+  const { cab, w, mid } = M.trucks[i],
+    most = w + M.gap - 3
+  let size = clamp(Math.min(w * 0.36, cab.h * 0.4), 12, 28)
+  const wide = () => Math.max(size * 1.7, widthOf(c, text, size) + size * 0.6)
+  while (size > 11 && wide() > most) size -= 0.5
+  const pw = Math.min(most, wide()),
+    h = size * 1.24
+  return { x: mid - pw / 2, y: cab.y + cab.h * 0.5 - h, w: pw, h, size }
+}
+/**
+ * LD-45: the sign of a pile, on its stake. The live one is framed as its line on the docket is. `flip`: how far it has turned
+ * over to its new number, from 0. `over`: at the end it says that this is left.
+ */
+function sign(c, M, { n, x, live, dim, flip = 1, over = false }) {
+  const { y, w, h, figure: q, foot } = M.sign,
+    lw = M.small ? 2.4 : 3.6,
+    mx = x + w / 2,
+    stake = M.small ? 5 : 9,
+    framed = live && !over
+  c.save()
+  c.globalAlpha *= 1 - 0.45 * dim
+  shade(c, mx, foot, w * 0.3, M.small ? 2.4 : 4, 0.25)
+  shape(c, box(mx - stake / 2, y + h - 4, stake, foot - y - h + 5, 1.5), '#b87238', WOOD, lw * 0.8)
+  c.translate(mx, y + h / 2)
+  // It turns over, and comes round a little too far.
+  c.scale(
+    1 + 0.1 * Math.sin(Math.PI * flip),
+    Math.max(0.06, flip < 1 ? flip * (2.15 - 1.15 * flip) : 1),
+  )
+  shape(
+    c,
+    box(-w / 2, -h / 2, w, h, q * 0.26),
+    framed ? '#fff3e6' : '#fffaf0',
+    framed ? '#d9562f' : WOOD,
+    lw * (framed ? 1.3 : 1),
+  )
+  if (over && n) {
+    word(c, WRITE.number(n), 0, -h * 0.17, q * 0.92)
+    word(c, 'left', 0, h * 0.24, q * 0.66)
+  } else word(c, WRITE.number(n), 0, q * 0.04, q * 1.16)
+  c.restore()
+}
+function truck(
+  c,
+  M,
+  i,
+  crates,
+  { down = 0, squash = 0, lit = false, plate = null, bump = 0, toot = null },
+) {
   const t = M.trucks[i],
     { x, y, w, h, bed, cab, mid } = t,
     [face, dark, line] = TRUCKS[i % TRUCKS.length],
@@ -301,12 +365,17 @@ function truck(c, M, i, crates, { down = 0, squash = 0, lit = false, plate = nul
   shape(c, box(mid - cab.w * 0.2, cab.y + cab.h - 6, cab.w * 0.4, 3, 1.5), dark)
   for (const p of crates) drawPiece(c, p, { lit })
   if (plate !== null) {
-    const size = clamp(Math.min(w * 0.2, cab.h * 0.44), 12, 26),
-      pw = Math.max(size * 1.9, widthOf(c, plate, size) + size * 0.7),
-      ph = size * 1.36,
-      py = cab.y + cab.h * 0.28 - ph / 2
-    shape(c, box(mid - pw / 2, py, pw, ph, ph * 0.3), '#fffaf0', line, Math.max(2, lw * 0.8))
-    word(c, plate, mid, py + ph / 2 + 1, size)
+    const p = plateOn(c, M, i, plate)
+    at(c, mid, p.y + p.h / 2, 1 + 0.28 * bump, (c) => {
+      shape(
+        c,
+        box(-p.w / 2, -p.h / 2, p.w, p.h, p.h * 0.28),
+        '#fffaf0',
+        line,
+        Math.max(2, lw * 0.8),
+      )
+      word(c, plate, 0, p.size * 0.05, p.size)
+    })
   }
   if (toot !== null) {
     const a = clamp(w * 0.2, 7, 24),
@@ -327,53 +396,9 @@ function truck(c, M, i, crates, { down = 0, squash = 0, lit = false, plate = nul
   }
   c.restore()
 }
-/** LD-04: the lumps still there, and an outline for each that has burnt. `burn`: how far the last one is gone. */
-function coal(c, M, n, all, burn) {
-  const { x, y, w, h } = M.bin,
-    each = (w * 0.86) / all,
-    r = Math.min(each * 0.74, h * 0.42),
-    rim = y + h * 0.4
-  shade(c, x + w / 2, y + h, w * 0.52, h * 0.13)
-  const lump = (i, dy = 0, k = 1) => {
-    const X = x + w * 0.07 + each * (i + 0.5),
-      Y = rim - r * 0.3 + dy
-    return `M${X - r * k} ${Y + r * 0.35 * k}l${r * 0.24 * k} ${-r * 0.85 * k}l${r * 0.74 * k} ${-r * 0.42 * k}l${r * 0.7 * k} ${r * 0.42 * k}l${r * 0.28 * k} ${r * 0.8 * k}l${-r * 0.6 * k} ${r * 0.5 * k}h${-r * 0.8 * k}z`
-  }
-  for (let i = all - 1; i >= 0; i--) {
-    if (i < n) {
-      shape(c, lump(i), '#3a3f49', '#15181e', M.small ? 1.8 : 2.8)
-      const X = x + w * 0.07 + each * (i + 0.5)
-      stroke(
-        c,
-        `M${X - r * 0.4} ${rim - r * 0.7}l${r * 0.44} ${-r * 0.28}`,
-        '#8b95a5',
-        M.small ? 1.8 : 3,
-      )
-    } else stroke(c, lump(i), 'rgba(43,54,64,.4)', M.small ? 1.4 : 2)
-  }
-  shape(
-    c,
-    `M${x} ${rim}h${w}l${-w * 0.1} ${h * 0.64}h${-w * 0.8}z`,
-    '#8a97a3',
-    '#2b3640',
-    M.small ? 2.4 : 3.4,
-  )
-  if (burn !== null && burn < 1) {
-    c.save()
-    c.globalAlpha *= 1 - burn
-    shape(
-      c,
-      lump(n, -burn * h * 0.9, 1 - burn * 0.5),
-      burn > 0.3 ? '#f0762c' : '#3a3f49',
-      '#6b1a14',
-      2,
-    )
-    c.restore()
-  }
-}
-/** The beam, and its two posts with the crane's little chimney. `puff`: how far a lift has come, or null. */
-function beam(c, M, puff) {
-  const { beam: b, post, floor, small } = M,
+/** The crane's beam. */
+function beam(c, M) {
+  const { beam: b, small } = M,
     lw = small ? 2.4 : 3.6
   c.save()
   c.beginPath()
@@ -386,17 +411,6 @@ function beam(c, M, puff) {
     shape(c, `M${x} ${b.y + b.h}l${s * 0.62} ${-b.h}h${s}l${-s * 0.62} ${b.h}z`, '#e59a1c')
   c.restore()
   shape(c, box(b.x, b.y, b.w, b.h, b.h * 0.24), null, '#7d4a0c', lw)
-  if (puff !== null)
-    for (let i = 0; i < 4; i++) {
-      const k = puff * 1.5 - i * 0.16
-      if (k > 0 && k < 1)
-        shape(
-          c,
-          oval(b.x + b.w - post / 2 - k * 10, b.y - 4 - k * b.h * 1.6, 3 + k * b.h * 0.34),
-          `rgba(255,255,255,${0.8 * (1 - k)})`,
-        )
-    }
-  return floor
 }
 function posts(c, M) {
   const { beam: b, post, floor, small } = M,
@@ -430,10 +444,10 @@ function hook(c, M, i, { x, y, on }, load) {
   }
   shape(c, oval(x, y, r), '#8a97a3', '#2b3640', Math.max(1.4, lw * 0.8))
 }
-function mary(c, M, pose) {
+function mary(c, M, { jump = 0, ...pose }) {
   const { x, y, k } = M.who
-  shade(c, x, y + 1, 27 * k, 6 * k, 0.25)
-  at(c, x, y, k, (c) =>
+  shade(c, x, y + 1, 27 * k * (1 - 0.3 * jump), 6 * k, 0.25)
+  at(c, x, y - jump * 20 * k, k, (c) =>
     People.draw(c, CAST.mary, {
       phi: 0.45,
       t: 1,
@@ -444,127 +458,213 @@ function mary(c, M, pose) {
   )
 }
 const poseOf = (S) => {
-  if (S.phase === 'lift') return S.lift.short ? { phi: 0.45, mood: 'sigh' } : { phi: 0.8 }
-  if (S.phase !== 'show') return {}
-  const right = S.result.outcome === 'right'
-  // Short, she holds the trucks where they are.
-  return {
-    mood: right ? 'glad' : undefined,
-    wave: 1,
-    t: S.calm ? 1.2 : 1.2 + Math.min(S.t, 2400) / 700,
+  const says = S.words?.kind
+  if (S.phase === 'show') {
+    if (S.best && S.t < JOY)
+      return { mood: 'glad', wave: 1, t: S.t / 700, jump: S.calm ? 0 : jumping(S.t) }
+    return { mood: 'glad', thumb: 1 }
   }
+  if (says === 'many') return { phi: 0.45, shrug: 1, mood: 'sigh' }
+  // LD-13: no mistake, so she only turns to the pile.
+  if (says === 'first') return { phi: 0.8 }
+  if (says === 'good') return { mood: 'glad', thumb: 1 }
+  return S.phase === 'lift' ? { phi: 0.8 } : {}
 }
-/** LD-16: the small hand, showing the lever or a wheel, over and over. */
-function showHow(c, M, { move, t }, calm) {
-  const u = calm ? 0.55 : (t % 2800) / 2800,
+/** LD-16: the small hand, showing the lever or a wheel, over and over. `t`: how long it has been there. */
+const HAND_MS = 2400
+function showHow(c, M, { move, wheel, t }, calm) {
+  const u = calm ? 0.55 : (t % HAND_MS) / HAND_MS,
     fade = calm ? 1 : Math.min(1, u * 9, (1 - u) * 6),
-    go = ease(clamp((u - 0.2) / 0.45, 0, 1)),
-    k = M.small ? 0.9 : 1.1 * M.k,
-    b = move === 'lever' ? M.lever : M.counter.wheels.at(-1),
-    span = move === 'lever' ? THROW * 0.94 : 0.5,
-    x = move === 'lever' ? b.x + b.w * 0.62 : b.x + b.w * 0.8,
-    y = b.y + b.h * (move === 'lever' ? 0.15 : 0.22),
-    side = move === 'lever' ? b.x + 6 : b.x + b.w * 0.13
+    go = ease(clamp((u - 0.2) / 0.4, 0, 1)),
+    k = M.small ? 1 : 1.25 * M.k,
+    lever = move === 'lever',
+    b = lever ? M.lever : M.counter.wheels[wheel],
+    // The ball comes down with it; on a wheel the next digit does.
+    from = lever ? b.y + 16 + Math.min(b.w * 0.23, b.h * 0.115, 34) : b.y + b.h * 0.24,
+    span = lever ? M.throw * 0.94 : b.h * 0.46,
+    x = lever ? b.x + b.w * 0.5 + 4 : b.x + b.w * 0.72,
+    side = lever ? b.x + b.w * 0.17 : b.x + b.w * 0.14
   c.save()
   c.globalAlpha *= fade
-  stroke(c, `M${side} ${y}v${b.h * span}m-6 -8l6 9l6 -9`, '#fffaf0', 7.4)
-  stroke(c, `M${side} ${y}v${b.h * span}m-6 -8l6 9l6 -9`, '#d9562f', 4)
+  stroke(c, `M${side} ${from}v${span}m-7 -9l7 10l7 -10`, '#fffaf0', 9)
+  stroke(c, `M${side} ${from}v${span}m-7 -9l7 10l7 -10`, '#d9562f', 4.6)
   c.restore()
-  hand(c, Math.min(x, M.right - 48 * k), y + b.h * span * go, k, fade)
+  hand(c, Math.min(x, M.right - 46 * k), from + span * go, k, fade)
 }
 /** How far the hand's own lever is down, so that the ball goes with it. */
-export const handPull = (t) => ease(clamp(((t % 2800) / 2800 - 0.2) / 0.45, 0, 1))
+export const handPull = (t) => ease(clamp(((t % HAND_MS) / HAND_MS - 0.2) / 0.4, 0, 1))
 
+/** How big words over the dock are. */
+const wordsOf = (M) => (M.small ? 17 : clamp(21 * M.k, 20, 34))
+/** LD-30: where the opening line goes, that nobody says. */
+export function captionAt(c, M) {
+  const { caption: cap, wide, high } = M
+  // In two lines it is not one long and one short.
+  const set = (size) => {
+    const one = bubbleSize(c, OPENING, 1e4, size)
+    return one.w <= cap.w
+      ? one
+      : bubbleSize(c, OPENING, Math.min(cap.w, (one.w - 30) * 0.62 + 30), size)
+  }
+  let size = wordsOf(M),
+    b = set(size)
+  while (size > 13 && (b.h > cap.h + 14 || b.lines.length > 2)) b = set(--size)
+  const slack = cap.w - b.w
+  return {
+    ...b,
+    x: cap.x + (wide && !high ? 0 : slack / 2),
+    y: cap.y + Math.max(0, (cap.h - b.h) / 2),
+  }
+}
 /**
- * Where Mary's words may go, and what they stay off: the crates, however few, the coal, and all that hangs or stands in the yard.
- * They go beside her head, over the platform, or on a wide, short window up beside the chevron. Where there is no room for them
- * they go over the empty hooks, once the lifts are done, or over the wheels, which nobody can turn while she speaks.
+ * Where Mary's words go, and what they stay off: the crates and their signs, and all that hangs or stands in the yard. On a wide,
+ * short window they go up between the chevron and Learn how, else beside her head, over the platform. Where there is no room for
+ * them they go over the empty hooks. `hooked`: there are crates on the hooks.
  */
-function speech(M, left, hooked) {
-  const pile = bounds(onPlatform(M, left)),
-    beside = M.who.x + 34 * M.who.k + 6,
+export function wordsAt(c, M, text, piles, hooked = false) {
+  const { who, small, high, platform, scene } = M,
+    beside = who.x + 34 * who.k + 6,
     { bed } = M.trucks[0],
-    yard = { ...M.scene, y: bed.y, h: M.floor - bed.y }
-  return [
+    size = wordsOf(M),
+    yard = { ...scene, y: bed.y, h: M.floor - bed.y },
+    stood = stand(M, piles).flatMap(({ x, pieces }) => {
+      const pile = bounds(pieces)
+      return [
+        ...(pieces.length ? [{ b: pile, w: Math.max(60, 25000 / (pile.w * pile.h || 1)) }] : []),
+        { b: { ...M.sign, x, h: M.sign.foot - M.sign.y }, w: 60 },
+      ]
+    }),
+    tries = small
+      ? [
+          ...(high ? [[M.caption.w + 6, 20]] : []),
+          [high ? M.caption.w + 6 : 330, 17],
+          [high ? M.caption.w + 6 : 330, 15],
+          [200, 17],
+          [200, 15],
+          [180, 15],
+        ]
+      : [
+          [size * 19, size],
+          [size * 11, size],
+          [size * 9, size * 0.85],
+        ]
+  return placeSpeech(
+    c,
+    M,
+    text,
+    who,
     [
-      { b: pile, w: Math.max(60, 25000 / (pile.w * pile.h || 1)) },
-      { b: M.bin, w: 4 },
+      ...stood,
       { b: yard, w: 60 },
-      { b: { ...M.scene, y: M.beam.y, h: bed.y - M.beam.y }, w: hooked ? 60 : 0.1 },
+      { b: { ...scene, y: M.beam.y, h: bed.y - M.beam.y }, w: hooked ? 60 : 0.1 },
     ],
     M.floor,
     {
       spots: ({ h }) => [
-        [beside, M.platform.y - h - 1, 0.5],
-        ...(M.wide ? [[M.left + 62, M.top + 4, 0]] : []),
-        ...(M.small
+        [beside, platform.y - h - 1, 0.5],
+        ...(high ? [[M.left + 60, M.top + 58 - h - 3, 0]] : []),
+        ...(small
           ? [
               [beside, M.wordsY, 0],
               [beside, bed.y - h - 1, 3, M.floor],
-              [M.scene.x + 6, M.counter.y + 24, 4, M.H],
             ]
           : []),
       ],
-      tries: M.small
-        ? [
-            [308, 17],
-            [308, 15],
-            [200, 17],
-            [200, 15],
-            [180, 15],
-          ]
-        : undefined,
+      tries,
     },
-  ]
+  )
 }
-/** The box of her words with `left` crates on the platform. `hooked`: there are crates on the hooks too. */
-export const wordsAt = (c, M, text, left, hooked = false) =>
-  placeSpeech(c, M, text, M.who, ...speech(M, left, hooked))
+function speech(c, M, b) {
+  const { x, y, k } = M.who,
+    head = y - 118 * k,
+    // From above, its tail comes down even where she is a little to one side.
+    above = b.y + b.h <= head + 4
+  bubble(c, b, { x: above ? clamp(x, b.x + 1, b.x + b.w - 1) : x, y: head + 24 * k })
+}
+/** LD-23: bits of paper from the crane's beam. */
+function confetti(c, M, t) {
+  if (t < 150 || t > JOY) return
+  const q = seeded(29),
+    { x, y, w, h } = M.beam,
+    fall = M.floor - y - h
+  c.save()
+  c.globalAlpha *= Math.min(1, (JOY - t) / 500)
+  for (let i = 0; i < 90; i++) {
+    const at0 = x + q() * w,
+      late = q() * 700,
+      speed = 0.7 + q() * 0.6,
+      col = TRUCKS[Math.floor(q() * 7)][0],
+      turn = q() * 6 + (t / 160) * (q() - 0.5) * 3,
+      k = ((t - 150 - late) / 1600) * speed,
+      size = (M.small ? 5 : 7 * M.k) * (0.8 + q() * 0.5)
+    if (k <= 0 || k > 1) continue
+    at(
+      c,
+      at0 + Math.sin(t / 260 + i) * 9,
+      y + h + fall * k ** 1.25,
+      1,
+      (c) => {
+        c.fillStyle = col
+        c.fillRect(-size / 2, -size * 0.32, size, size * 0.64)
+      },
+      turn,
+    )
+  }
+  c.restore()
+}
 
 export function drawDock(c, M, S) {
-  const { board, phase, lift, t, calm, result } = S,
+  const { board, phase, lift, t, calm } = S,
     n = board.load.trucks,
-    right = phase === 'show' && result.outcome === 'right',
-    when = right ? RIGHT : SHORT,
-    why = phase === 'show' ? reasons(t, when, calm) : { lit: null, into: 0 }
+    over = phase === 'show'
   c.save()
   c.beginPath()
   c.rect(0, 0, M.wide ? M.desk.x : M.W, M.wide ? M.H : M.desk.y - 2)
   c.clip()
 
-  const held = lift ? lift.rig.crates(lift.t) : null
-  // LD-12: the trucks light one after another, and then what is left.
-  const litTruck = (i) =>
-      why.lit === 0 || why.lit === 2 || (why.lit === 1 && why.into > (i * 380) / n),
-    litLeft = why.lit === 1 ? why.into > 430 : why.lit === 2
+  const held = lift?.working ? lift.rig.crates(lift.t) : null,
+    // While the docket says how many are left at the end, they light.
+    lit = over && !calm && t >= END.answer && t < END.answer + 1300
   mary(c, M, { blink: S.blink, ...poseOf(S) })
-  coal(c, M, S.coal, S.coalAll, lift && !calm ? clamp(lift.t / 420, 0, 1) : null)
-  const pile = held ? held.platform : onPlatform(M, board.left)
-  pile.forEach((p, i) => {
-    const hop = phase === 'show' && !right && !calm ? hopping(t, i) : 0,
-      fall = S.arrive < 1 ? clamp(S.arrive * 1.7 - (i / pile.length) * 0.7, 0, 1) : 1
+  const stood = held ? null : stand(M, board.piles),
+    pieces =
+      held?.platform ?? stood.flatMap((q, i) => q.pieces.map((p) => ({ ...p, dim: i ? 1 : 0 })))
+  pieces.forEach((p, i) => {
+    const fall = S.arrive < 1 ? clamp(S.arrive * 1.7 - (i / pieces.length) * 0.7, 0, 1) : 1
     if (fall <= 0) return
     c.save()
-    if (fall < 1) c.globalAlpha *= Math.min(1, fall * 3)
-    const high = hop * (M.small ? 9 : 14) + (1 - fall * fall) * 34
-    drawPiece(c, { ...p, y: p.y - high }, { lit: litLeft, up: high * 0.25 })
+    c.globalAlpha *= Math.min(1, fall * 3) * (1 - 0.45 * (p.dim ?? 0))
+    const high = (1 - fall * fall) * 34
+    drawPiece(c, { ...p, y: p.y - high }, { lit, up: high * 0.25 })
     c.restore()
   })
+  const signs = held
+    ? lift.rig.signs(lift.t)
+    : stood.map((q, i) => ({ n: q.n, x: q.x, live: !i, dim: i ? 1 : 0 }))
+  // LD-07: with nothing left there is nothing to count.
+  for (const q of signs) if (q.n) sign(c, M, { ...q, over, flip: q.live ? S.flip : 1 })
   posts(c, M)
-  const land = lift?.rig.beat.land,
-    bump = lift && land && lift.t > land && !calm ? lift.t - land : null
   for (let i = 0; i < n; i++) {
-    const gone = right ? rolling(t, i, calm) : 0
+    const gone = over ? rolling(t, i, calm) : 0
     if (gone >= 1) continue
-    const toot = right && !calm ? tooting(t, i, n) : null,
+    // LD-04: one short toot together after a good lift, and the tune at the end.
+    const toot = calm
+        ? null
+        : over
+          ? tooting(t, i, n)
+          : S.since >= 0 && S.since < TOOT
+            ? S.since / TOOT
+            : null,
       back = 1 - (1 - clamp(S.arrive * 1.4 - (i / n) * 0.4, 0, 1)) ** 3
     truck(c, M, i, held ? held.trucks[i] : inTruck(M, i, board.each), {
       down: gone ** 1.8 * (M.floor - M.yard.y + 30) + (1 - back) * (M.yard.h + 20),
       squash:
-        (bump === null ? 0 : Math.sin(bump / 40) * Math.exp(-bump / 110) * (M.small ? 3 : 5)) -
-        (toot === null ? 0 : Math.sin(Math.PI * toot) * (M.small ? 4 : 7)),
-      lit: litTruck(i),
-      plate: right && (calm || t > RIGHT.toot) ? String(board.each) : null,
+        (S.since < 0 || S.since > 700
+          ? 0
+          : Math.sin(S.since / 45) * Math.exp(-S.since / 150) * (M.small ? 4 : 8)) -
+        (over && toot !== null ? Math.sin(Math.PI * toot) * (M.small ? 4 : 7) : 0),
+      plate: board.each ? WRITE.number(board.each) : null,
+      bump: S.bump,
       toot,
     })
   }
@@ -576,15 +676,27 @@ export function drawDock(c, M, S) {
       lift ? lift.rig.hookAt(i, lift.t) : { x: M.trucks[i].mid, y: M.rest, on: false },
       lift?.rig.hung[i],
     )
-  beam(c, M, lift && !calm ? lift.t / 900 : null)
+  beam(c, M)
   if (held) for (const p of held.air) drawPiece(c, p, { up: 3 })
+  if (over && S.best && !calm) confetti(c, M, t)
   c.restore()
 
   if (S.words) {
     c.save()
     c.globalAlpha *= S.fade ?? 1
-    if (S.words.plain) drawCaption(c, M, S.words.text)
-    else drawSpeech(c, M, S.words.text, M.who, ...speech(M, board.left, !!lift))
+    if (S.words.kind === 'opening') bubble(c, captionAt(c, M), null)
+    else
+      speech(
+        c,
+        M,
+        wordsAt(
+          c,
+          M,
+          S.words.text,
+          S.words.piles ?? board.piles,
+          ['many', 'first'].includes(S.words.kind),
+        ),
+      )
     c.restore()
   }
   if (S.how) showHow(c, M, S.how, calm)

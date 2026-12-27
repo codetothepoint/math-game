@@ -1,6 +1,5 @@
-// The bench a player works at in both of the port's stalls (specs/stalls/w04-warehouse-floor.md WF-40,
-// specs/stalls/w04-loading-dock.md LD-40): the docket, the counter wheels and Submit, and the top bar over the scene, for any
-// window, in CSS pixels. Pure: no drawing, no document.
+// The bench a player works at in the port's stalls (specs/stalls/w04-warehouse-floor.md WF-40): the docket, the counter wheels
+// and Submit, and the top bar over the scene, for any window, in CSS pixels. Pure: no drawing, no document.
 import { clamp } from './pen.js'
 import { counterAt, counterSize } from './wheels.js'
 
@@ -20,15 +19,9 @@ export const over = (a, b) =>
 
 /**
  * The window measured: `desk` is the bench, `scene` what is left for the job. `after` is once the result shows, when two buttons
- * stand where Submit was. `lever` is the width of a lever to the right of the wheels, 0 for none. `sheet` is how tall the
- * docket's row is where it shares one with the buttons, and `beside` keeps the docket beside the menu button on a wide, short
- * window, where it is taller than under it.
+ * stand where Submit was. Loading Dock, that has a lever and no Submit, sets out a bench of its own.
  */
-export function benchAt(
-  { W, H, safe },
-  wheels,
-  { after = false, lever = 0, sheet = 116, beside = false } = {},
-) {
+export function benchAt({ W, H, safe }, wheels, { after = false } = {}) {
   const left = safe.left,
     right = W - safe.right,
     top = safe.top,
@@ -37,36 +30,28 @@ export function benchAt(
     narrow = !wide && right - left < 600,
     k = wide || narrow ? 1 : clamp(Math.min(W / 800, H / 832), 0.92, 1.35)
   const M = { W, H, safe, left, right, top, foot, wide, narrow, k },
-    size = counterSize(wheels, k),
-    arm = lever * k,
-    space = lever ? 10 * k : 0,
-    /** The wheels, and the lever beside them. */
-    works = (x, y) => {
-      M.counter = counterAt(x, y, wheels, k)
-      M.lever = lever ? { x: x + size.w + space, y, w: arm, h: size.h } : null
-    }
+    size = counterSize(wheels, k)
   if (wide) {
-    const w = Math.max(252, size.w + space + arm),
+    const w = Math.max(252, size.w),
       x = right - w - 8
     M.desk = { x: x - 10, y: 0, w: W - x + 10, h: H }
     M.go = { x: x + (after ? w / 2 + 4 : 0), y: foot - 64, w: after ? w / 2 - 4 : w, h: 56 }
     M.again = { x, y: foot - 64, w: w / 2 - 4, h: 56 }
     const cy = foot - 72 - size.h
-    works(x + (w - size.w - space - arm) / 2, cy)
+    M.counter = counterAt(x + (w - size.w) / 2, cy, wheels, k)
     // Under the menu button where there is height for it, beside it where there isn't.
-    const under = !beside && cy - 14 - (top + 66) >= 100
+    const under = cy - 14 - (top + 66) >= 100
     M.docket = under
       ? { x, y: top + 66, w, h: cy - 14 - (top + 66) }
       : { x, y: top + 12, w: w - 56, h: cy - 14 - (top + 12) }
     M.scene = { x: left, y: top, w: x - 10 - left, h: foot - top }
   } else if (narrow) {
-    // Where the docket's row is lower than the two buttons, all of it stands closer.
-    const close = sheet < 105,
-      [head, gap] = close ? [12, 8] : [16, 14],
+    const sheet = 116,
+      [head, gap] = [16, 14],
       h = head + sheet + gap + size.h + gap,
       y = foot - h,
       bw = 116,
-      [nh, ah, between] = close ? [48, 48, 4] : [60, 50, 8],
+      [nh, ah, between] = [60, 50, 8],
       both = nh + between + ah
     M.desk = { x: 0, y, w: W, h: H - y }
     M.docket = { x: left + 10, y: y + head + 2, w: right - left - bw - 28, h: sheet - 4 }
@@ -74,7 +59,7 @@ export function benchAt(
       by = y + head - 2 + (sheet - both) / 2 + 1
     M.go = { x: bx, y: after ? by : by + (both - 64) / 2, w: bw, h: after ? nh : 62 }
     M.again = { x: bx, y: by + nh + between, w: bw, h: ah }
-    works((left + right - size.w - space - arm) / 2, y + head + sheet + gap)
+    M.counter = counterAt((left + right - size.w) / 2, y + head + sheet + gap, wheels, k)
     M.scene = { x: left, y: top, w: right - left, h: y - top }
   } else {
     const h = size.h + 34 * k,
@@ -89,13 +74,17 @@ export function benchAt(
       cy = y + 20 * k
     M.go = { x: bx, y: after ? cy + 4 : cy + (size.h - gh) / 2, w: bw, h: gh }
     M.again = { x: bx, y: cy + 4 + gh + 12, w: bw, h: ah }
-    works(bx - 14 * k - size.w - space - arm, cy)
+    M.counter = counterAt(bx - 14 * k - size.w, cy, wheels, k)
     M.docket = { x: x0, y: cy, w: M.counter.x - 18 * k - x0, h: size.h }
     M.scene = { x: left, y: top, w: right - left, h: y - top }
   }
 
-  /* the top bar: Learn how between the chevron and the menu button (GF-20) */
-  const { scene } = M,
+  return topBarAt(M)
+}
+
+/** The top bar over a stall's scene, for a bench of any shape: Learn how between the chevron and the menu button (GF-20). */
+export function topBarAt(M) {
+  const { left, right, top, wide, narrow, H, scene } = M,
     // The narrower one where the other would come under the chevron's finger.
     lw = (narrow && right - left < 380) || (wide && scene.w < 256) ? 168 : 190
   M.menuRight = 4

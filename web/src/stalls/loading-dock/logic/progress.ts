@@ -17,7 +17,7 @@ import { drawRound, FIXED, LEVELS, nameOf, type Level, type Round } from './roun
 /** A round on the dock, and what it moves. */
 export interface Job {
   readonly round: Round
-  /** TS-29: a level's fixed first round; submitting it marks the level as met. */
+  /** TS-29: a level's fixed first round; finishing it marks the level as met. */
   readonly first: boolean
   readonly counts: Counts
 }
@@ -53,23 +53,27 @@ export const teaches = ({ round, first }: Pick<Job, 'round' | 'first'>): boolean
 export function nextJob(state: DockState, random: RandomSource): Job {
   const { level } = state
   if (state.met.includes(level))
-    return { round: drawRound(level, state.lastLoad, random), first: false, counts: 'all' }
+    return {
+      round: drawRound(level, state.lastLoad, random),
+      first: false,
+      counts: 'all',
+    }
   const job = { round: FIXED[level], first: true }
   return { ...job, counts: teaches(job) ? 'nothing' : 'all' }
 }
 
 export interface JobEnd {
-  /** Stored the moment Submit is pressed, so leaving while the trucks toot keeps it. */
+  /** Stored the moment the result shows, so leaving while the trucks toot keeps it. */
   readonly state: DockState
   readonly result: Result
   /** The same load, for Load it again. */
   readonly again: Job
 }
+/** LD-08: loading is finished. */
 export function finishJob(state: DockState, job: Job, board: Board): JobEnd {
-  const { round, counts } = job
   const result = judge(board)
-  const right = result.outcome === 'right'
-  const { level, climb, fall } = counts === 'all' ? afterRound(LEVELS, state, right) : state
+  const { round, counts } = job
+  const { level, climb, fall } = counts === 'all' ? afterRound(LEVELS, state, result.right) : state
   return {
     state: Object.freeze({
       ...state,
@@ -82,7 +86,7 @@ export function finishJob(state: DockState, job: Job, board: Board): JobEnd {
     }),
     result,
     // A teaching round still counts toward nothing when it is loaded again (LD-16).
-    again: { round, first: false, counts: countsAgain(counts, right, level < state.level) },
+    again: { round, first: false, counts: countsAgain(counts, result.right, level < state.level) },
   }
 }
 
@@ -94,7 +98,7 @@ export const boardOf = (u: Unfinished): Board | null => boardFrom(u.round, u.wri
 
 /** Whether the player has done anything yet: until then the opening line shows (LD-30). */
 export const started = (job: Job, board: Board): boolean =>
-  board.lifts.length > 0 || board.set !== newBoard(job.round).set
+  board.lifts.length > 0 || board.over > 0 || board.set !== newBoard(job.round).set
 
 /** H-25. */
 export const startAtLevel = (state: DockState, level: Level, day: string): DockState =>
