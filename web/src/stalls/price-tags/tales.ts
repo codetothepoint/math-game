@@ -121,7 +121,8 @@ export function web(t: number, drop: number): string {
     d += `M${at(j, r)}Q${at(j + 0.5, r * 0.78)} ${at(j + 1, r)}`
   }
   const sway = Math.sin(t * 9) * 5 * (1 - t)
-  const [x, y] = [40 + sway, lerp(-drop, 6, ease(Math.min(1, t * 1.6)))]
+  // On the side away from what the thing is worth.
+  const [x, y] = [-38 + sway, lerp(-drop, 6, ease(Math.min(1, t * 1.6)))]
   const legs = [-1, 1]
     .map((side) =>
       [0, 1, 2, 3]

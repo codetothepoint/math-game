@@ -39,7 +39,8 @@ export interface Plan {
 export const BOARD = 26
 /** Between two dollars beside each other. */
 export const BETWEEN = 10
-const ONE_THING = 108
+/** A thing's room: about as wide as it is high, with a handle sticking out. */
+const ONE_THING = 114
 
 /** The tray of stamps, as deep as two rows of them where one would have them smaller than a finger. */
 function stamps(at: Layout) {
