@@ -677,7 +677,8 @@ test('TS-48, GF-30: held upright, a finger slides along the galaxy to both ends,
   await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 30_000 })
   const globe = (n: number) => button(page, new RegExp(`^World ${String(n)},`))
   const inView = async (...all: number[]) => {
-    for (const n of all) await expect(globe(n)).toBeInViewport({ ratio: 1 })
+    // All of it, but for the browser's own rounding: a name that is wholly in view can come out as 0.99999994.
+    for (const n of all) await expect(globe(n)).toBeInViewport({ ratio: 0.999 })
   }
   const turned = async () => {
     await page.setViewportSize(FOLDS['folded, sideways'])
