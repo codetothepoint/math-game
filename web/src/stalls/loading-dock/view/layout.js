@@ -4,7 +4,7 @@ import { topBarAt } from '../../shared/bench.js'
 import { clamp } from '../../shared/pen.js'
 import { counterAt, counterSize } from '../../shared/wheels.js'
 import { mostEach, pilesOf, WHEELS } from '../logic/index.ts'
-import { bounds, closeUp, fitIn, roomFor, setOut } from './pieces.js'
+import { bounds, closeUp, farIn, fitIn, roomFor, setOut } from './pieces.js'
 
 /**
  * The bench: the docket, the wheels and the big lever, and what is left for the dock. On a window wider than it is tall it is a
@@ -19,7 +19,8 @@ function benchFor({ W, H, safe }, wheels) {
     wide = W > H * 1.2,
     short = wide && H < 560,
     narrow = !wide && right - left < 600,
-    small = short || narrow
+    small = short || narrow,
+    four = wheels > 3
   const k = wide
     ? clamp(Math.min(W / 915, H / 412), 0.9, 2)
     : narrow
@@ -29,8 +30,8 @@ function benchFor({ W, H, safe }, wheels) {
       : clamp(Math.min(W / 800, H / 832), 0.92, 1.35)
   const M = { W, H, safe, left, right, top, foot, wide, short, narrow, small, k }
   /** The wheels and the lever in a box, feet together, with the lever as wide as is left. */
-  const works = (b, size, wk, gap) => {
-    M.counter = counterAt(b.x, b.y + b.h - size.h, wheels, wk)
+  const works = (b, size, wk, gap, room) => {
+    M.counter = counterAt(b.x, b.y + b.h - size.h, wheels, wk, room)
     M.lever = { x: b.x + size.w + gap, y: b.y, w: b.w - size.w - gap, h: b.h }
     const gone = 0.58
     M.go = { x: b.x, y: b.y, w: b.w, h: b.h * gone - 4 }
@@ -38,15 +39,20 @@ function benchFor({ W, H, safe }, wheels) {
   }
   if (wide) {
     // With two wheels there is room for bigger ones, and the column stays as wide.
-    const gap = 10 * k,
-      w = counterSize(3, k).w + gap + (k < 1 ? 76 : 92 * k),
+    // Four go down in width before the column takes more than its share, and on the smallest phones all round them does too.
+    const tight = four && right - left < 640,
+      gap = tight ? 8 : 10 * k,
+      side = tight ? 6 : 10,
+      lever = tight ? 72 : k < 1 ? 76 : 92 * k,
+      room = four ? (right - left) * 0.41 - side * 2 - gap - lever : Infinity,
+      w = counterSize(Math.max(3, wheels), k, room).w + gap + lever,
       wk = wheels < 3 ? k * 1.15 : k,
-      size = counterSize(wheels, wk),
+      size = counterSize(wheels, wk, room),
       h = clamp(H * 0.4, size.h, size.h * 1.18),
-      x = right - w - 10,
+      x = right - w - side,
       y = foot - 10 - h
-    M.desk = { x: x - 10, y: 0, w: W - x + 10, h: H }
-    works({ x, y, w, h }, size, wk, gap)
+    M.desk = { x: x - side, y: 0, w: W - x + side, h: H }
+    works({ x, y, w, h }, size, wk, gap, room)
     // Beside the menu button on a short window, where it is taller, and under it where there is height for both.
     const dy = short ? top + 14 : top + 70
     M.docket = {
@@ -55,32 +61,49 @@ function benchFor({ W, H, safe }, wheels) {
       w: short ? w - 56 : w,
       h: Math.min(y - (short ? 12 : 22) - dy, short ? H : w * 1.2),
     }
-    M.scene = { x: left, y: top, w: x - 10 - left, h: foot - top }
+    M.scene = { x: left, y: top, w: x - side - left, h: foot - top }
   } else if (narrow) {
-    const sheet = clamp(H * 0.21, 88, 210),
-      size = counterSize(wheels, k),
+    // LD-40: on the narrowest phones four wheels leave no room for a lever beside them. It stands over them, beside the docket.
+    const over = four && right - left < 350,
+      sheet = clamp(H * 0.21, over ? 126 : 88, 210),
       room = right - left - 20,
       gap = 10 * k,
-      w = Math.min(room, size.w + gap + 170),
+      beside = four ? (over ? room : room - gap - 72) : Infinity,
+      size = counterSize(wheels, k, beside),
+      w = over ? size.w : Math.min(room, size.w + gap + 170),
       h = 14 + sheet + 10 + size.h + 10,
       y = foot - h
     M.desk = { x: 0, y, w: W, h: H - y }
     M.docket = { x: left + 10, y: y + 14, w: room, h: sheet }
-    works({ x: left + 10 + (room - w) / 2, y: y + 24 + sheet, w, h: size.h }, size, k, gap)
+    works({ x: left + 10 + (room - w) / 2, y: y + 24 + sheet, w, h: size.h }, size, k, gap, beside)
+    if (over) {
+      const lw = 86
+      M.docket.w = room - lw - 8
+      M.lever = { x: left + 10 + room - lw, y: y + 12, w: lw, h: sheet + 4 }
+    }
     M.scene = { x: left, y: top, w: right - left, h: y - top }
   } else {
-    const size = counterSize(wheels, k),
+    // The docket keeps enough width to be read beside four wheels.
+    const w = Math.min(right - left - 24, 1000 * k),
+      lever = four ? clamp(w * 0.16, 76, 124 * k) : 124 * k,
+      room = four ? w - 18 * k - 230 * k - 12 * k - lever : Infinity,
+      size = counterSize(wheels, k, room),
       h = Math.max(size.h, 196 * k),
       y = foot - h - 34 * k,
-      w = Math.min(right - left - 24, 1000 * k),
       x = (left + right - w) / 2,
-      by = size.w + 12 * k + 124 * k
+      by = size.w + 12 * k + lever
     M.desk = { x: 0, y, w: W, h: H - y }
-    works({ x: x + w - by, y: y + 20 * k, w: by, h }, size, k, 12 * k)
+    works({ x: x + w - by, y: y + 20 * k, w: by, h }, size, k, 12 * k, room)
     M.docket = { x, y: y + 20 * k, w: w - by - 18 * k, h }
     M.scene = { x: left, y: top, w: right - left, h: y - top }
   }
-  return topBarAt(M)
+  topBarAt(M)
+  // Four wheels on the smallest phone lying down leave the top bar a finger less than Learn how wants.
+  if (M.learn.x < left + 55 && wide) {
+    M.learn.x = left + 55
+    M.learn.w = M.scene.w - 56
+  }
+  return M
 }
 
 /**
@@ -108,6 +131,7 @@ export function measure(window, { level, load }) {
     line = clamp(room * 0.03, 5, 20),
     thick = clamp(room * 0.05, 9, 34),
     under = clamp(room * 0.075, 11, 54)
+  M.level = level
   M.floor = floor
   M.platform = { x: s.x, y: back, w: s.w, h: deep }
   M.edge = { x: s.x, y: edge, w: s.w, h: line }
@@ -137,9 +161,16 @@ export function measure(window, { level, load }) {
   M.wordsY = wordsY
   M.crowded = crowded
   // LD-45: a sign has room for the round's biggest number, whatever is on it.
-  const figure = small ? clamp((low - high) * 0.36, 15, 26) : clamp((low - high) * 0.2, 26, 46)
+  const far = load.crates > 999,
+    figure = small ? clamp((low - high) * 0.36, 15, 26) : clamp((low - high) * 0.2, 26, 46)
   M.sign = {
-    w: Math.max(String(load.crates).length * figure * 0.72, figure * 1.5) + figure * 0.7,
+    // The comma in a thousand takes less.
+    w:
+      Math.max(
+        String(load.crates).length * figure * 0.72 + (far ? figure * 0.3 : 0),
+        figure * 1.5,
+      ) +
+      figure * 0.7,
     h: Math.min(figure * 1.75, feet - high - 2),
     figure,
     foot: feet,
@@ -155,11 +186,13 @@ export function measure(window, { level, load }) {
     },
     // A crate stays as big all round, so that a smaller problem looks smaller. Only where there are no more stacks it grows.
     fit = (n) => fitIn(pile, roomFor(n), small ? 15 : 24 * k, [false])
+  // LD-42: a boat of a thousand or more has two sizes, and they stay as they are to the end.
+  const both = far ? farIn(pile, load.crates, small ? 15 : 24 * k) : null
   M.pile = {
     ...space,
     between,
-    loose: fit(Math.min(99, Math.max(...piles))),
-    stacked: load.crates > 99 ? fit(load.crates) : null,
+    loose: both ?? fit(Math.min(99, Math.max(...piles))),
+    stacked: both ?? (load.crates > 99 ? fit(load.crates) : null),
   }
 
   /* TS-31: where the opening line goes, that nobody says: over the crates, or where it would cover them, over the trucks, which
@@ -201,12 +234,13 @@ export function measure(window, { level, load }) {
     }
   })
   // LD-42: up to a hundred on a truck there are only rows and single ones, and they are drawn as big as goes. From then on they
-  // make room for stacks. Neither goes by what this load comes to, only by what the level could bring.
+  // make room for stacks. Neither goes by what this load comes to, only by what a boat with as many digits could bring.
   const { bed } = M.trucks[0],
-    most = mostEach(level, n),
-    biggest = small ? 16 : 22 * k
-  M.loose = fitIn(bed, roomFor(Math.min(99, most)), biggest)
-  M.stacked = most > 99 ? fitIn(bed, roomFor(most), biggest) : null
+    most = mostEach(load),
+    biggest = small ? 16 : 22 * k,
+    all = far ? farIn(bed, most, biggest) : null
+  M.loose = all ?? fitIn(bed, roomFor(Math.min(99, most)), biggest)
+  M.stacked = all ?? (most > 99 ? fitIn(bed, roomFor(most), biggest) : null)
   /* a hook at rest, and the least there is between its ring and what hangs on it */
   M.ring = clamp(under * 0.16, 3, 7.5)
   M.rest = M.beam.y + thick + clamp(under * 0.38, 6, 22)
@@ -235,6 +269,50 @@ export function stand(M, piles) {
     x += widthOf(q) + p.between
     return at
   })
+}
+
+/** LD-15: the crates that are left, grown so that what is in them can be seen, with their sign beside them. */
+export function grown(M, n) {
+  const { pile: p, sign: s, small, k } = M
+  let best = null
+  for (let lines = 1; lines <= Math.min(3, n); lines++) {
+    const per = Math.ceil(n / lines),
+      gap = small ? 4 : 9 * k,
+      size = Math.min(
+        (p.w - s.w - s.gap * 1.6 - gap * (per - 1)) / per,
+        (p.h - gap * (lines - 1)) / lines,
+        small ? 46 : 76 * k,
+      )
+    if (!best || size > best.size) best = { size, per, lines, gap }
+  }
+  const { size, per, lines, gap } = best,
+    w = per * size + (per - 1) * gap,
+    h = lines * size + (lines - 1) * gap,
+    x = p.x + (p.w - w - s.w - s.gap * 1.6) / 2,
+    left = x + s.w + s.gap * 1.6,
+    // Their feet are where the sign's are, as far as there is room.
+    y = clamp(s.foot - h + (small ? 2 : 6), p.y, p.y + p.h - h)
+  return {
+    size,
+    sign: x,
+    box: { x: left, y, w, h },
+    at: Array.from({ length: n }, (_, i) => ({
+      x: left + (i % per) * (size + gap) + size / 2,
+      y: y + Math.floor(i / per) * (size + gap) + size / 2,
+    })),
+  }
+}
+/** LD-15: the three signs in the yard, side by side, each in its own place whichever still stand. */
+export function signsAt(M) {
+  const { yard: y, post, small, k } = M,
+    gap = small ? 6 : 18 * k,
+    x = y.x + post + (small ? 7 : 16),
+    room = y.w - (x - y.x) * 2,
+    w = Math.min((room - gap * 2) / 3, 210 * k),
+    h = clamp(y.h - (small ? 12 : 34 * k), 48, w * 0.95),
+    left = x + (room - w * 3 - gap * 2) / 2,
+    top = y.y + Math.max(2, (y.h - h - (small ? 6 : 14)) * 0.45)
+  return [0, 1, 2].map((i) => ({ x: left + i * (w + gap), y: top, w, h }))
 }
 
 /** What the lever's knob does under a finger that has gone `dy` down, 0 at rest to 1 pulled. */

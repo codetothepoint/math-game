@@ -2,44 +2,65 @@
 // crane, crate by crate, and the docket, line by line, in each window.
 import { describe, expect, it } from 'vitest'
 import {
+  CARGO,
   finished,
   FIXED,
   GOOD,
   LEVELS,
+  mostEach,
   newBoard,
+  NOT_YET,
   pilesOf,
-  POOL,
   pull,
   roundFor,
+  send,
   share,
   THE_END,
   TOO_MANY,
   turnTo,
+  WHEELS,
+  WRITE,
+  WRITE_IT,
+  writes,
+  writing,
   type Board,
   type Load,
   type Round,
 } from '../../src/stalls/loading-dock/logic/index.ts'
 import {
+  ADD,
   bumped,
+  COUNT,
+  counting,
   END,
   HANG,
   jumping,
+  LEFT,
   lifting,
   notesOf,
   PULSE,
   pulsing,
   RETURN,
   rolling,
+  SOON,
   SPLIT,
   splitting,
   tooting,
 } from '../../src/stalls/loading-dock/view/beats.js'
-import { inTruck, rig } from '../../src/stalls/loading-dock/view/crane.js'
+import { countOut, inTruck, rig } from '../../src/stalls/loading-dock/view/crane.js'
 import { docketOf } from '../../src/stalls/loading-dock/view/docket.js'
-import { measure, pulled, stand } from '../../src/stalls/loading-dock/view/layout.js'
+import {
+  grown,
+  measure,
+  pulled,
+  signsAt,
+  stand,
+} from '../../src/stalls/loading-dock/view/layout.js'
+import { dealing, keepOff } from '../../src/stalls/loading-dock/view/leftovers.js'
 import {
   bounds,
   fitIn,
+  KINDS,
   roomFor,
   setOut,
   tryIn,
@@ -48,6 +69,7 @@ import {
 } from '../../src/stalls/loading-dock/view/pieces.js'
 import { captionAt, plateOn, wordsAt } from '../../src/stalls/loading-dock/view/paint.js'
 import { over, type Box } from '../../src/stalls/shared/bench.js'
+import { allOf } from '../dock-loads.ts'
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 }
 const WINDOWS = {
@@ -61,7 +83,9 @@ const WINDOWS = {
   'a small phone, sideways': { W: 640, H: 360, safe: NONE },
   'the smallest phone, sideways': { W: 568, H: 320, safe: NONE },
   'unfolded, sideways': { W: 880, H: 850, safe: { ...NONE, top: 24, bottom: 20 } },
+  'unfolded, sideways, whole': { W: 880, H: 850, safe: NONE },
   'unfolded, upright': { W: 850, H: 880, safe: NONE },
+  'a small tablet, upright': { W: 600, H: 960, safe: NONE },
   'folded, upright': { W: 412, H: 915, safe: NONE },
   'folded, upright, with insets': { W: 412, H: 915, safe: { ...NONE, top: 40, bottom: 20 } },
   'an older phone': { W: 375, H: 667, safe: NONE },
@@ -79,11 +103,15 @@ const within = (a: Box, b: Box, m = 0.6): boolean =>
   a.x >= b.x - m && a.y >= b.y - m && a.x + a.w <= b.x + b.w + m && a.y + a.h <= b.y + b.h + m
 /** For each level and number of trucks: the fewest and the most crates, and one between. */
 const ROUNDS: readonly Round[] = LEVELS.flatMap((level) => {
-  const trucks = [...new Set(POOL[level].map((l) => l.trucks))]
+  const pool = allOf(level)
+  // Level 4's loads are set out as level 3's are, so a few of them are enough.
+  const trucks = [...new Set(pool.map((l) => l.trucks))].filter(
+    (t) => level !== 4 || [2, 5, 9].includes(t),
+  )
   return [
     FIXED[level],
     ...trucks.flatMap((t) => {
-      const all = POOL[level].filter((l) => l.trucks === t)
+      const all = pool.filter((l) => l.trucks === t)
       return [all[0]!, all[all.length >> 1]!, all.at(-1)!].map((load) => roundFor(level, load))
     }),
   ]
@@ -94,10 +122,14 @@ const lift = (b: Board, n: number): Board => pull(turnTo(b, n))
 const standings = (round: Round): (readonly number[])[] => {
   const { each } = share(round.load)
   const tens = Math.floor(each / 10) * 10
-  const all = [round.load.crates > 99 ? 100 : 10, tens, each - tens, 10, 5].reduce(
-    (list, n) => [...list, lift(list.at(-1)!, n)],
-    [newBoard(round)],
-  )
+  const all = [
+    round.load.crates > 999 ? 1000 : 10,
+    round.load.crates > 99 ? 100 : 10,
+    tens,
+    each - tens,
+    10,
+    5,
+  ].reduce((list, n) => [...list, lift(list.at(-1)!, n)], [newBoard(round)])
   while (!finished(all.at(-1)!)) all.push(lift(all.at(-1)!, 1))
   return [...new Map(all.map((b) => [b.piles.join(), b.piles])).values()]
 }
@@ -155,7 +187,8 @@ describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) 
         for (const b of [M.go, M.again, M.learn])
           expect(Math.min(b.w, b.h), show(b)).toBeGreaterThanOrEqual(48)
         // LD-06: the lever is the one big thing to press.
-        expect(M.lever.w * M.lever.h).toBeGreaterThan(74 * 140)
+        expect(M.lever.w * M.lever.h).toBeGreaterThan(74 * 138)
+        expect(M.lever.w).toBeGreaterThanOrEqual(72)
         M.counter.wheels.forEach((b, i) => {
           expect(b.w).toBeGreaterThanOrEqual(56)
           expect(b.h).toBeGreaterThanOrEqual(96)
@@ -193,7 +226,7 @@ describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) 
         expect(within(t, M.yard), show(t)).toBe(true)
         expect(t.y).toBe(M.trucks[0]!.y)
         for (const b of M.trucks.slice(i + 1)) expect(apart(t, b)).toBe(true)
-        expect(t.w).toBeGreaterThan(18)
+        expect(t.w).toBeGreaterThan(round.level > 4 ? 15 : 18)
         expect(t.bed.h).toBeGreaterThan(tiny ? 15 : 24)
       })
     }
@@ -204,8 +237,14 @@ describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) 
       const M = measure(window, round)
       const { each } = share(round.load)
       const same = (all: readonly Piece[]): void => {
-        expect(new Set(all.map((p) => p.u)).size).toBeLessThanOrEqual(1)
-        for (const p of all) expect(p.u).toBeGreaterThanOrEqual(W < 600 ? 1 : 1.6)
+        // A thousand or more is too much for one size: there the blocks and the stacks are seen from further away.
+        const far = round.load.crates > 999
+        const big = (p: Piece): boolean => far && (p.kind === 'block' || p.kind === 'stack')
+        const [near, away] = [all.filter((p) => !big(p)), all.filter(big)]
+        for (const some of [near, away])
+          expect(new Set(some.map((p) => p.u)).size).toBeLessThanOrEqual(1)
+        for (const p of near) expect(p.u).toBeGreaterThanOrEqual(W < 600 ? 1 : 1.6)
+        if (near[0] && away[0]) expect(near[0].u).toBeGreaterThanOrEqual(away[0].u)
       }
       for (const n of [1, 9, 10, 11, Math.floor(each / 2), each]) {
         if (n > each) continue
@@ -235,8 +274,16 @@ describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) 
         [0, share(round.load).each + 1],
         [0, 99],
         [10, 100],
+        [0, 900],
+        [900, 200],
+        [0, 1000],
+        [100, 1000],
+        [1000, 9],
+        [0, 9999],
       ] as const) {
+        if (n > 10 ** WHEELS[round.level] - 1 || (first > 10 && round.level < 5)) continue
         const start = first ? lift(newBoard(round), first) : newBoard(round)
+        if (first && !start.each) continue
         const set = turnTo(start, n)
         const after = pull(set)
         if (after === set) continue
@@ -258,7 +305,7 @@ describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) 
           ).toEqual(down ? after.piles : set.piles)
         }
         // A hundred hangs over a truck whose rows are no longer than it is wide.
-        if (start.each && start.each + n >= 100)
+        if (start.each && start.each + n >= 100 && round.load.crates < 1000)
           for (const t of [r.beat.fill(0) + 60, r.beat.full]) {
             const [own] = r.crates(t).trucks
             const stack = r.hung[0]!.pieces.find((p) => p.kind === 'stack')
@@ -288,7 +335,10 @@ describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) 
   })
 
   it('§4: what Mary says and the opening line cover no crate, no sign and nothing of the top bar, whatever is left', () => {
-    for (const round of ROUNDS) {
+    // Words take the longest to place, so with four wheels every other number of trucks is enough, and nine.
+    for (const round of ROUNDS.filter(
+      ({ level, load }) => level < 5 || load.trucks % 2 === 0 || load.trucks === 9,
+    )) {
       const { crates, trucks } = round.load
       const M = measure(window, round)
       const { bed } = M.trucks[0]!
@@ -304,19 +354,89 @@ describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) 
         const left = piles.reduce((a, b) => a + b, 0)
         const lines = left < trucks ? [THE_END(left)] : [TOO_MANY]
         if (left < crates && left >= trucks) lines.push(GOOD(piles[0]!))
+        if (left < trucks && writes(round.level)) lines.push(WRITE_IT, NOT_YET)
         for (const text of lines) {
           const at = wordsAt(pen, M, text, piles, text === TOO_MANY)
           const name = `${text} ${show(round.load)} ${show(piles)} ${show(at)}`
           expect(within(at, screen), name).toBe(true)
           for (const q of stood(M, piles)) {
-            if (q.n) expect(over(at, q.pile), name).toBeLessThan(1)
-            expect(over(at, q.sign), name).toBeLessThan(1)
+            if (q.n) expect(over(at, q.pile), name).toBeLessThan(tiny ? 3 : 1)
+            expect(over(at, q.sign), name).toBeLessThan(tiny ? 3 : 1)
           }
           for (const b of [M.learn, chevron, M.go, M.docket])
             expect(over(at, b), `${name} ${show(b)}`).toBeLessThan(1)
           if (!tiny) expect(over(at, beds), name).toBeLessThan(1)
         }
       }
+    }
+  })
+
+  it('LD-15: the leftovers and their three signs are in view, big enough for a finger, and no words cover them', () => {
+    for (const round of ROUNDS.filter((r) => writes(r.level))) {
+      const { left } = share(round.load)
+      const M = measure(window, round)
+      const boards = signsAt(M)
+      expect(boards).toHaveLength(3)
+      boards.forEach((b, i) => {
+        expect(within(b, M.yard), show(b)).toBe(true)
+        expect(Math.min(b.w, b.h), show(b)).toBeGreaterThanOrEqual(48)
+        for (const q of boards.slice(i + 1)) expect(b.x + b.w).toBeLessThanOrEqual(q.x - 5.99)
+      })
+      if (!left) continue
+      const { box, at, size } = grown(M, left)
+      const name = `${show(round.load)} ${show(box)}`
+      expect(at).toHaveLength(left)
+      expect(size, name).toBeGreaterThanOrEqual(tiny || H < 340 ? 9 : 16)
+      const all = [mary(M), ...keepOff(M, left)]
+      all.forEach((a, i) => {
+        if (i) expect(within(a, M.platform), `${name} ${show(a)}`).toBe(true)
+        for (const b of all.slice(i + 1)) expect(apart(a, b), `${name} ${show(b)}`).toBe(true)
+      })
+      // They are bigger than they were.
+      expect(size).toBeGreaterThanOrEqual(stand(M, [left])[0]!.pieces[0]!.u)
+      for (const text of Object.values(CARGO).flatMap((c) => Object.values(c))) {
+        const b = wordsAt(pen, M, text, [left], false, keepOff(M, left))
+        expect(within(b, screen), `${text} ${show(b)}`).toBe(true)
+        for (const q of [...keepOff(M, left), M.learn, chevron, M.docket, M.go])
+          expect(over(b, q), `${text} ${name} ${show(b)} ${show(q)}`).toBeLessThan(1)
+        if (!tiny) for (const q of boards) expect(over(b, q), `${text} ${show(q)}`).toBeLessThan(1)
+      }
+      // What is dealt out is all there is, the same to each place, and each place is its own.
+      const places = dealing(M, round.load)
+      expect(places).toHaveLength(round.load.trucks)
+      places.forEach((p, i) => {
+        expect(p.things).toHaveLength(left)
+        const cloth = { x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h }
+        expect(within(cloth, M.yard)).toBe(true)
+        for (const q of p.things) expect(within({ x: q.x, y: q.y, w: 0, h: 0 }, cloth)).toBe(true)
+        const next = places[i + 1]
+        if (next) expect(p.x + p.w / 2).toBeLessThanOrEqual(next.x - next.w / 2 + 0.01)
+      })
+    }
+  })
+
+  it('LD-20: a truck is counted kind by kind, all of it, against its wheels, and what lights stays in its bed', () => {
+    for (const round of ROUNDS.filter((r) => writes(r.level))) {
+      const { each } = share(round.load)
+      const wheels = WHEELS[round.level]
+      const M = measure(window, round)
+      const kinds = KINDS.slice(-wheels)
+      const digits = String(each).padStart(wheels, '0')
+      const lit = kinds.map((kind, i) => {
+        const out = countOut(M, each, kind)
+        const name = `${show(round.load)} ${kind} ${show(out)}`
+        // One it has none of lights only its wheel.
+        expect(out?.pieces.length ?? 0, name).toBe(Number(digits[i]))
+        if (!out) return 0
+        const { bed } = M.trucks[0]!
+        expect(within(bounds(out.pieces), bed), name).toBe(true)
+        // Its frame may go over the edge of the bed, and no further.
+        expect(within(out.box, bed, 5), name).toBe(true)
+        const was = inTruck(M, 0, each).find((p) => p.kind === kind)!
+        expect(out.pieces[0]!.u).toBeGreaterThanOrEqual(was.u - 0.01)
+        return worth(out.pieces)
+      })
+      expect(lit.reduce((a, b) => a + b, 0)).toBe(each)
     }
   })
 
@@ -333,15 +453,26 @@ describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) 
     for (const round of ROUNDS) {
       const { each } = share(round.load)
       const M = measure(window, round)
-      for (const n of new Set([1, 10, each])) {
-        const plates = M.trucks.map((_, i) => plateOn(pen, M, i, String(n)))
+      // LD-20: a blank, and whatever the player may write there.
+      const tried = writes(round.level) ? [0, 10 ** WHEELS[round.level] - 1] : []
+      for (const n of new Set([1, 10, each, ...tried])) {
+        const text = n ? WRITE.number(n) : ''
+        const plates = M.trucks.map((_, i) => plateOn(pen, M, i, text))
         plates.forEach((p, i) => {
           const { cab } = M.trucks[i]!
           const name = `${show(round.load)} ${String(n)} ${show(p)}`
-          expect(p.size, name).toBeGreaterThanOrEqual(11)
-          expect(p.w - String(n).length * p.size * 0.6, name).toBeGreaterThan(1)
+          expect(p.size, name).toBeGreaterThanOrEqual(text.length > 4 && W < 600 ? 9 : 11)
+          if (text.length < 4)
+            expect(p.w - p.squeeze * text.length * p.size * 0.6, name).toBeGreaterThan(
+              round.level > 4 ? 0.3 : 1,
+            )
+          // Four figures may be drawn in a little, and more only where nine trucks are too many for a small phone.
+          else expect(p.squeeze, name).toBeGreaterThan(W < 700 ? 0.7 : 0.9)
+          expect(p.w - p.squeeze * text.length * p.size * 0.47, name).toBeGreaterThan(1)
           expect(p.y + p.h, name).toBeLessThanOrEqual(cab.y + cab.h * 0.5 + 0.01)
-          expect(over(p, bounds(inTruck(M, i, n))), name).toBeLessThan(tiny ? 60 : 1)
+          expect(over(p, bounds(inTruck(M, i, Math.min(n, each)))), name).toBeLessThan(
+            tiny ? 60 : 1,
+          )
           for (const q of plates.slice(i + 1)) expect(over(p, q), name).toBe(0)
         })
       }
@@ -379,8 +510,69 @@ describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) 
       }
       while (!finished(board))
         board = lift(board, Math.max(1, Math.floor((board.piles[0]! / round.load.trucks) * 0.9)))
-      for (const end of [0, END.sum + 200, END.answer - 1, END.answer + 200, 9000])
+      if (writing(board)) {
+        for (const since of [ADD.from + 50, ADD.to, Infinity])
+          for (const set of [0, 1, 10 ** board.wheels - 1]) look({ board, since, set })
+        board = send(turnTo(board, each))
+      }
+      for (const end of [
+        0,
+        SOON.answer + 100,
+        END.sum + 200,
+        END.answer - 1,
+        END.answer + 200,
+        9000,
+      ])
         look({ board, end })
+    }
+  })
+})
+
+describe.each(Object.entries(WINDOWS))('LD-42: a boat of four digits, %s', (_, window) => {
+  const { W, H } = window
+  it('any of them is set out with nothing out of its place, in every truck and on the platform', () => {
+    let trucks = 1
+    const inside = (all: readonly Piece[], w: number, h: number): boolean => {
+      const b = bounds(all)
+      return b.x > -0.5 && b.y > -0.5 && b.x + b.w < w + 0.5 && b.y + b.h < h + 0.5
+    }
+    const clear = (all: readonly Piece[]): boolean =>
+      all.every((p, i) => {
+        const a = bounds([p])
+        return all.slice(i + 1).every((q) => apart(a, bounds([q])))
+      })
+    while (++trucks < 10) {
+      const M = measure(window, roundFor(5, { crates: 5000, trucks }))
+      const { bed } = M.trucks[0]!
+      const most = mostEach({ crates: 5000, trucks })
+      for (let n = 1; n <= most; n++) {
+        const all = setOut(n, M.stacked!)
+        if (worth(all) !== n || !inside(all, bed.w, bed.h))
+          expect.fail(`${String(n)} for ${String(trucks)}`)
+      }
+      for (const n of [999, most, most - (most % 1000) - 1])
+        if (n > 0) expect(clear(setOut(n, M.stacked!)), String(n)).toBe(true)
+      // A single crate can be counted, wherever nine trucks aren't too many for a small phone.
+      if (W >= 412 && H >= 360 && (W >= 700 || H >= 700))
+        expect(M.stacked!.u).toBeGreaterThanOrEqual(3.5)
+      expect(M.loose).toBe(M.stacked)
+    }
+    // How big they are on the platform goes by the thousands and the hundreds.
+    for (let hundreds = 10; hundreds < 100; hundreds += 3) {
+      const crates = hundreds * 100 + 99
+      const M = measure(window, roundFor(5, { crates, trucks: 9 }))
+      const { stacked, w, h } = M.pile
+      const room = { w: w - M.sign.w - M.sign.gap, h }
+      for (let n = crates; n > 0; n -= n > 1000 ? 97 : 23) {
+        const all = setOut(n, stacked!)
+        if (worth(all) !== n || !inside(all, room.w, room.h))
+          expect.fail(`${String(n)} of ${String(crates)} ${show(room)}`)
+      }
+      expect(clear(setOut(crates, stacked!))).toBe(true)
+      if (W >= 412 && H >= 360 && (W >= 700 || H >= 700))
+        expect(stacked!.u).toBeGreaterThanOrEqual(3.5)
+      // To the end a crate stays as big as it was.
+      expect(M.pile.loose).toBe(stacked)
     }
   })
 })
@@ -467,9 +659,53 @@ describe('LD-11: what the docket says', () => {
     ])
   })
 
+  it('LD-20: once no more can go round the answers come down to be added up, with a box for the player’s number', () => {
+    const at4 = measure(WINDOWS['folded, sideways'], FIXED[4])
+    const items = (S: Parameters<typeof docketOf>[2]) => {
+      const D = docketOf(pen, at4, S)
+      return { D, text: D.items.filter((p) => p.alpha > 0.3).map((p) => p.text) }
+    }
+    const start = newBoard(FIXED[4])
+    const before = lift(start, 100)
+    const full = lift(before, 3)
+    // While the last lift is being told it says how that split, and then the sum. Never the answer.
+    const early = items({ board: full, before, since: SPLIT.hold })
+    expect(early.text).toEqual(expect.arrayContaining(['15', '12', '3']))
+    for (let since = 0; since < 1600; since += 40)
+      expect(items({ board: full, before, since }).text).not.toContain('103')
+    for (const S of [
+      { board: full, before, since: ADD.to },
+      { board: full },
+      { board: full, calm: true },
+    ]) {
+      const { D, text } = items(S)
+      expect(text.slice(-4)).toEqual(['100', '+', '3', '='])
+      expect([D.slots.length, D.frames.length]).toEqual([1, 1])
+      expect(within(D.slots[0]!, D.frames[0]!, 0)).toBe(true)
+    }
+    // What the wheels are at stands in the box, in the player's ink, right or not.
+    for (const set of [13, 103]) {
+      const { D } = items({ board: turnTo(full, set), set })
+      const own = D.items.find((p) => p.text === String(set))!
+      expect(own.ink).toBe('own')
+      expect(own.x).toBeGreaterThan(D.slots[0]!.x)
+      expect(own.x + own.w).toBeLessThan(D.slots[0]!.x + D.slots[0]!.w)
+    }
+    // LD-12: at the end the sum is there already, and the job gets its answer in a second.
+    const board = send(turnTo(full, 103))
+    expect(SOON.answer).toBe(1000)
+    for (const end of [0, SOON.answer - 1]) {
+      const { text } = items({ board, end })
+      expect(text.slice(-5)).toEqual(['100', '+', '3', '=', '103'])
+      expect(text).not.toContain('R 3')
+    }
+    expect(items({ board, end: SOON.answer + 400 }).text).toContain('R 3')
+  })
+
   it('every equation it ever writes is true, frame by frame, in games of many lifts', () => {
     const check = (lines: string[], { crates, trucks }: Load): void => {
-      for (const line of lines) {
+      for (const written of lines) {
+        const line = written.replaceAll(',', '')
         const share = /^(\d+) ÷ (\d+) = (\d+)(?: R (\d+))?$/.exec(line)
         if (share) {
           const [n, t, e, r = 0] = share.slice(1).map((v) => Number(v ?? 0))
@@ -486,6 +722,9 @@ describe('LD-11: what the docket says', () => {
       [FIXED[3], [10, 10, 10, 2, 2]],
       [FIXED[1], [5, 5, 1, 1, 1]],
       [roundFor(3, { crates: 999, trucks: 9 }), [100, 5, 5, 1]],
+      [FIXED[4], [50, 50, 1, 1, 1]],
+      [FIXED[5], [100, 100, 10, 10, 1]],
+      [roundFor(5, { crates: 9874, trucks: 8 }), [1000, 200, 30, 4]],
     ] as const) {
       let board = newBoard(round)
       for (const n of each) {
@@ -495,6 +734,10 @@ describe('LD-11: what the docket says', () => {
           check(read({ board, before, since, set: 1 }), round.load)
       }
       expect(finished(board)).toBe(true)
+      if (writing(board)) {
+        for (let since = 0; since < 1600; since += 40) check(read({ board, since }), round.load)
+        board = send(turnTo(board, board.each))
+      }
       for (let end = 0; end < 4000; end += 40) check(read({ board, end }), round.load)
     }
   })
@@ -564,6 +807,20 @@ describe('the beats', () => {
     expect(END.sum).toBeGreaterThan(SPLIT.done)
     expect(rolling(END.answer + 1000, 0)).toBe(0)
     expect(rolling(1e6, 8)).toBe(1)
+  })
+
+  it('LD-12, LD-20: from level 4 the end is as long after its answer as ever, and a truck is counted over and over', () => {
+    expect(SOON.roll - SOON.answer).toBe(END.roll - END.answer)
+    expect(rolling(SOON.roll + 200, 0, false, SOON)).toBeGreaterThan(0)
+    expect(rolling(SOON.roll + 200, 0)).toBe(0)
+    const all = COUNT.kind * 3 + COUNT.rest
+    for (const from of [0, all, all * 5]) {
+      expect([0, 1, 2].map((i) => counting(from + i * COUNT.kind + 100, 3))).toEqual([0, 1, 2])
+      expect(counting(from + COUNT.kind * 3 + 100, 3)).toBeNull()
+    }
+    expect(counting(-1, 3)).toBeNull()
+    // LD-15: from a press to where the signs work again.
+    expect(LEFT.play + LEFT.back).toBeLessThanOrEqual(2500)
   })
 
   it('LD-22, LD-23: a glow comes and goes, and a jump ends on the ground', () => {

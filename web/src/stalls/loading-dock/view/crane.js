@@ -4,14 +4,50 @@ import { clamp, ease, lerp } from '../../shared/pen.js'
 import { hooks } from '../logic/index.ts'
 import { BACK, FLY, lifting, RETURN } from './beats.js'
 import { stand } from './layout.js'
-import { bounds, deal, fitIn, setOf, setOut, tryIn } from './pieces.js'
+import { bounds, closeUp, deal, farIn, fitIn, KINDS, setOf, setOut, tryIn } from './pieces.js'
 
-const KINDS = ['stack', 'row', 'one']
 /** Pieces set out in a truck, where they are on the screen. */
 export const inTruck = (M, truck, n, fit = n < 100 ? M.loose : M.stacked) => {
   const { bed } = M.trucks[truck]
   return setOut(n, fit).map((p) => ({ ...p, x: p.x + bed.x, y: p.y + bed.y }))
 }
+
+/**
+ * LD-20: the crates of one kind on the first truck, as they come forward to be counted: big enough to be told apart where the
+ * truck is small, and never out of its bed. `k`: how far they have come, 0 to 1. Null where the truck has none of that kind.
+ */
+export function countOut(M, each, kind, k = 1) {
+  const { bed } = M.trucks[0],
+    all = inTruck(M, 0, each).filter((p) => p.kind === kind)
+  if (!all.length) return null
+  const b = bounds(all),
+    pad = Math.min(5, bed.w * 0.07),
+    z = clamp(
+      Math.min((bed.w - pad * 2) / b.w, (bed.h - pad * 2) / b.h, EASY[kind] / all[0].u),
+      1,
+      4,
+    ),
+    grow = lerp(1, z, k),
+    [w, h] = [b.w * grow, b.h * grow],
+    // In the middle of where it was, as far as the bed has room.
+    along = (from, size, start, room) => {
+      const edge = Math.min(pad, (room - size) / 2)
+      return clamp(from - size / 2, start + edge, start + room - edge - size)
+    },
+    x = along(b.x + b.w / 2, w, bed.x, bed.w),
+    y = along(b.y + b.h / 2, h, bed.y, bed.h)
+  return {
+    box: { x: x - pad * 0.8, y: y - pad * 0.8, w: w + pad * 1.6, h: h + pad * 1.6 },
+    pieces: all.map((p) => ({
+      ...p,
+      x: x + (p.x - b.x) * grow,
+      y: y + (p.y - b.y) * grow,
+      u: p.u * grow,
+    })),
+  }
+}
+/** How wide a crate of each kind is when it is easily counted. */
+const EASY = { block: 5, stack: 5, row: 9, one: 14 }
 
 /** A piece on its way from one place to another. */
 const between = (p, q, k, arc = 0) => ({
@@ -27,12 +63,15 @@ function hanging(M, n, on) {
     { stack, row } = setOf(n),
     own = on + n < 100 ? M.loose : (M.stacked ?? M.loose),
     // More than a truck could ever need still hangs in one piece, only smaller.
-    fits =
-      stack <= own.stacks.length && row < own.rows.length
+    fits = own.far
+      ? n <= own.n
+        ? own
+        : farIn({ w: bed.w * 2, h: bed.h * 2 }, n, own.u)
+      : stack <= own.stacks.length && row < own.rows.length
         ? own
         : (tryIn(bed, { stack, row }, M.loose.u) ??
           fitIn({ w: bed.w * 2, h: bed.h * 2 }, { stack, row }, M.loose.u)),
-    all = setOut(n, fits),
+    all = fits.far ? closeUp(setOut(n, fits)) : setOut(n, fits),
     b = bounds(all)
   return {
     w: b.w,
@@ -68,6 +107,7 @@ export function rig(M, before, after, low = 0) {
             used = { ...was }
           return {
             full,
+            next,
             old: inTruck(M, i, each, each + set < 100 ? M.loose : M.stacked),
             to: hung[i].pieces.map((p) => next[p.kind][used[p.kind]++] ?? null),
           }
@@ -142,14 +182,19 @@ export function rig(M, before, after, low = 0) {
       const list = []
       if (!into || t < beat.land) list.push(...waiting(i, t))
       else {
-        const { full, old, to } = into[i],
+        const { full, old, next, to } = into[i],
           k = ease(clamp((t - beat.land) / (beat.free - beat.land), 0, 1))
         // Ten loose ones turn into a row as they are set down.
         if (k >= 1 || to.some((q) => !q)) list.push(...full)
         else {
-          const at = hookAt(i, beat.land)
+          const at = hookAt(i, beat.land),
+            seen = {}
           list.push(
-            ...old,
+            // Stacks move up for a block that comes in front of them.
+            ...old.map((p) => {
+              const j = (seen[p.kind] = (seen[p.kind] ?? -1) + 1)
+              return between(p, next[p.kind][j], k)
+            }),
             ...hung[i].pieces.map((p, j) =>
               between({ ...p, x: at.x + p.x, y: at.y + M.sling + p.y }, to[j], k),
             ),
