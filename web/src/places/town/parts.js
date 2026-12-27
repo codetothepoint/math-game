@@ -59,21 +59,22 @@ export const gap = (o, x, z) => {
 
 /**
  * A town to be built, on ground this high. out is the town as the rest of the game knows it (./play.js). Work goes into the
- * zone that is open: K() is its kit. Each zone is drawn in one go.
+ * zone that is open: K() is its kit. Each zone is drawn in one go. kit: a new kit in the world's own line and ink. sunk: its
+ * ground goes down below 0, so what a tap can land on counts from the ground it stands on.
  */
-export function makeParts(R, height) {
+export function makeParts(R, height, { kit = () => new Kit(), sunk = false } = {}) {
   const spotFrame = (x, z, a = 0, y = height(x, z)) => frameAt(x, z, a, y)
   let K
   const kits = [],
     zone = () => {
-      K = new Kit()
+      K = kit()
       K.ground = height
       kits.push(K)
       return K
     }
   zone()
   // posts, lamps and strings of flags: too thin to hide anyone, so AST-3R doesn't show through them (AD-10)
-  const slim = new Kit()
+  const slim = kit()
   slim.ground = height
   const out = {
       root: new THREE.Group(),
@@ -364,7 +365,7 @@ export function makeParts(R, height) {
     const hinge = k.P([-w / 2, 0, 0.13]),
       yaw = Math.atan2(-k.M[6], k.M[0])
     k.pop()
-    const d = new Kit()
+    const d = kit()
     d.slab(arch(w - 0.04, h - 0.02, 11, w / 2, 0.01), 0, 0.085, { c: o.c, ink: o.cI, sc: o.cs })
     if (o.pane !== 0) {
       d.slab(disc(w * 0.23, 16, w / 2, h * 0.66), 0.05, 0.115, {
@@ -648,8 +649,7 @@ export function makeParts(R, height) {
         w: (x1 - x0) / 2,
         d: (z1 - z0) / 2,
         a: f.a,
-        h: y ? h - y : f.y + h,
-        ...(y && { y }),
+        ...(sunk ? { h: h - y, y: f.y + y } : { h: y ? h - y : f.y + h, ...(y && { y }) }),
       }
     }
     out.stalls[id] = {
@@ -878,7 +878,7 @@ export function makeParts(R, height) {
     out.root.add(m)
   }
   const add = (f, x = 0, y = 0, z = 0, cast = false) => {
-    const k = new Kit()
+    const k = kit()
     f(k)
     const g = R.build(k, { cast, receive: false })
     g.position.set(x, y, z)

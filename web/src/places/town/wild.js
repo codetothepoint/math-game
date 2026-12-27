@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 import { Kit } from '../../drawing/kit.js'
 // Open country round a town: trees and hills stamped out from a few small shapes, kept in squares so that a phone only draws the
-// squares it can see. q: the numbers that make no two alike.
+// squares it can see. q: the numbers that make no two alike. kit: a new kit in the world's own line and ink.
 const LF = '#23582d'
-export function makeWild(R, q) {
+export function makeWild(R, q, kit = () => new Kit()) {
   const root = new THREE.Group(),
     CELL = 26,
     cells = new Map(),
@@ -13,12 +13,12 @@ export function makeWild(R, q) {
   const at = (x, z) => {
     const k = Math.floor(x / CELL) + ',' + Math.floor(z / CELL)
     let c = cells.get(k)
-    if (!c) cells.set(k, (c = new Kit()))
+    if (!c) cells.set(k, (c = kit()))
     return c
   }
   /* ---- shapes made once, and copied ---- */
   const make = (f) => {
-    const k = new Kit()
+    const k = kit()
     f(k)
     return k
   }
