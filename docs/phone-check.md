@@ -49,9 +49,15 @@ For each one that is open: is it clear what to do from the first round alone? Is
 
 ## Port Myriad's Loading Dock (`specs/stalls/w04-loading-dock.md` §9)
 
-1. **Several lifts:** is it plain that one load takes more than one? Each truck's plate counts what is on it, and the sign beside the crates says how many are left. Can all nine plates be read folded, upright and sideways?
-2. **Flow:** set the next number and pull as soon as you know it, even while the crane works: every tap counts. Is there still weight in a lift, and is one that runs short held long enough to see?
-3. **Submit:** with a number on the wheels it lifts that first. Sent too soon, Mary says so and the round goes on from there. With the coal gone and more to share, it ends by itself.
+Sideways first, then upright.
+
+1. **One idea:** give 30 each of 137 for 4 trucks. Is it plain that 137 has become 120, done, and 17, a smaller problem of its own? On the docket, on the platform, and in what Mary says?
+2. **What next:** is there always one thing that asks to be touched: a wheel, the big lever, or Next load? Leave it alone for a while: the next thing glows, and in the very first round a small hand shows it.
+3. **The shutters:** wheels too big for the problem close by themselves. Does that help, or does it give too much away?
+4. **Too many:** set 40 and pull. Does it feel like "try a smaller number", and not like a mistake? The wheels stay at 40.
+5. **The end:** it comes by itself. Is it plain why the last crate stays, and does the docket show how 30 and 4 make 34?
+6. **Level 1** opens with the crates already in two piles. Is that a good way in? Then level 2, where the first split is the player's own and plays slower.
+7. **Flow:** set the next number and pull as soon as you know it, even while the crane works: every tap counts. Can all nine plates be read, folded and unfolded?
 
 ## The harness (`specs/harness.md` §7)
 

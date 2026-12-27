@@ -171,7 +171,7 @@ The owner, Dec 25, on the pictures of the town and its two stalls: "Go ahead and
 - [x] The rough playable Warehouse Floor (`w04-warehouse-floor.md` §10), from the harness first
 - [x] The town: the ride to it from World 4's map, Napier's Landing, the floor and the rods, both stalls' buildings, its people, the ramp, and Warehouse Floor behind its door. Until Loading Dock was built its keeper greeted and said "Not built yet" (GF-07). What the two towns share (walking, the camera, doors, people, the parts buildings are made of) is one piece of code, not two
 - [x] The rough playable Loading Dock (`w04-loading-dock.md` §10), added after those two, on the page, bench and wheels it shares with Warehouse Floor
-- [x] Loading Dock after the owner played it: several lifts for one load made plain, and flowing one into the next (`w04-loading-dock.md` LD-02, LD-19, LD-22, LD-45)
+- [x] Loading Dock reworked after the owner and a player tried it: every good lift breaks the problem into a done part and a smaller one, and it ends by itself (`w04-loading-dock.md` LD-02 to LD-12), designed for landscape first (LD-40)
 
 **Gate:** CI green, with a browser test of the trip to Port Myriad, into Warehouse Floor, a round, and back out, and of Resume in it, and one of a round at Loading Dock by touch and by keyboard. Octus Valley plays as before. Then the owner plays both on his phone, the town moving as smoothly as Octus Valley. Review gate as for every milestone.
 
