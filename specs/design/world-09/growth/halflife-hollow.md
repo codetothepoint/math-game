@@ -1,6 +1,6 @@
 # Halflife Hollow: the look, the layout and the people (paper design)
 
-Status: **design accepted as a whole (owner, Dec 27, 2026), not planned to be built yet**, as `../look.md` says. The owner chose the lab as the first town and game of World 9 to draw ("Run a lab", Dec 26). The folder has the town's id, `growth`.
+Status: **design accepted as a whole (owner, Dec 27, 2026)**, as `../look.md` says. It is the first town of World 9 to be built, with one stall to play, the Culture Room (`specs/build-plan.md` W7). The owner chose the lab as the first town and game of World 9 to draw ("Run a lab", Dec 26). The folder has the town's id, `growth`.
 
 Pictures, in `reference/`: `town.png` (the town from its usual view), `culture-room-round.png` and `culture-room-results.png` (its first stall, `specs/stalls/w09-culture-room.md`). They are drawn with the game's own model kit and AST-3R.
 
@@ -48,9 +48,9 @@ Place 1 has seed beds instead of a stall. Every path of the town (TS-03) lies al
 - **The way down is the ramp.** From the rim to the floor is 4.7, spread evenly over the places, so the road is nearly level at the top and steepest at the bottom, about 1 in 15 along its middle. No step anywhere, and a level way from the road to each door (TS-43).
 - **The glasshouse** is in the middle, 8 across. Its door faces south.
 - **The channel** comes in from the north-east on arches, two of its bays in new stone, and drops into a round basin beside the road, near the Culture Room.
-- **Around it** (TS-46): sand, low mesas, balancing rocks, and olive trees that thin out from the rim.
+- **Around it** (TS-46): sand, low mesas, balancing rocks and a few olive trees. Most of the green is inside the Hollow.
 
-**Still to put right before it is built:**
+**To put right as it is built:**
 - The ramp up to the Culture Room's terrace is drawn at about 1 in 7. It is the main way in, so it has to be 1 in 12 or less (TS-43): longer, or the terrace lower.
 - The Vine Wall and the Rumor Mill are close, and a path joins them, but the only way between is along the road, past the Seed Bank. A short ramp straight across would serve.
 - It is drawn from the south only. A town's view turns all the way round (TS-52), so the backs of its buildings need designing (AD-10).

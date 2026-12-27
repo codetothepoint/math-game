@@ -64,7 +64,7 @@ def main() -> None:
     results.append(("worlds 4 and 9 have a map", [w["world"] for w in out["worlds"] if w["map"]] == [4, 9], ""))
     w9 = out["worlds"][8]["map"]
     counts = {t["id"]: (len(t["stalls"]), sum(s["open_on_arrival"] for s in t["stalls"])) for t in w9["towns"]}
-    results.append(("world 9: each town's stalls, and one open on arrival in every town",
+    results.append(("world 9: each town's stalls, and at least one open on arrival in each",
                     counts == {"equations": (9, 2), "quadratics": (8, 1), "functions": (9, 1), "growth": (8, 2), "data": (6, 3)}, str(counts)))
     results.append(("world 9: 9 roads", len(w9["roads"]) == 9, ""))
 

@@ -1,6 +1,6 @@
 # World 9, Equilibria: the look (paper design)
 
-Status: **design accepted (owner, Dec 27, 2026), not planned to be built yet.** On the pictures and the plan this comes from: "I love it! Again, this turned out better than I thought. Let's definitely stick with this design". So the design is accepted as a whole; a detail he hasn't ruled on by itself is still his to change, and a line marked **(proposal)** is one he should look at again before it is built. The names are his choice (`specs/worlds/README.md`). What each stall is about is `specs/worlds/world-09.yaml`, where things stand is `places.md`, the first town is `growth/halflife-hollow.md`, and its first stall is `specs/stalls/w09-culture-room.md`.
+Status: **design accepted (owner, Dec 27, 2026)**, and its first piece is to be built: the map, Halflife Hollow and the Culture Room (`specs/build-plan.md` W7). On the pictures and the plan this comes from: "I love it! Again, this turned out better than I thought. Let's definitely stick with this design". So the design is accepted as a whole; a detail he hasn't ruled on by itself is still his to change, and a line marked **(proposal)** is one he should look at again before it is built. The names are his choice (`specs/worlds/README.md`). What each stall is about is `specs/worlds/world-09.yaml`, where things stand is `places.md`, the first town is `growth/halflife-hollow.md`, and its first stall is `specs/stalls/w09-culture-room.md`.
 
 Picture: `reference/world-map.png`. It shows the world part mended: two of its five channels run.
 
@@ -36,7 +36,7 @@ None of it is explained in the game (AD-12).
 | Outline | 0.042 units | 0.030 units, about a third thinner |
 | Outline color | Near black | Dark plum on people and things, wine red on rock |
 | Colors | Bright and clean | Softer, earthy, with one strong gold |
-| Trees | Round and full | Few and slim: cypress, olive, low scrub |
+| Trees | Round and full | Smaller, in dusty greens: olive, slim cypress, low scrub. Thick where water runs and few elsewhere |
 | People | Short, with big faces | Taller, about five and a half heads high, with small calm faces |
 | Buildings | One funny thing on each roof | One true thing about its trade, built into it |
 
@@ -51,7 +51,7 @@ This is one world's look and no style ladder (`specs/art-direction.md` §4).
 | Water | `#4F9FB4`, `#6FB8C6`, foam `#CFEAEA` |
 | Old stone | `#EADFCE`, `#DCCDB8`, warm `#F3E8D6` |
 | Roofs | clay `#C4705A`, slate `#4C7186`, plum `#7A5F86` |
-| New stone, and nothing but what is mended or weighed | gold `#E9AE3C`, `#F4C75E` |
+| New stone, and what is weighed, measured or just right (a pan, a rail, a curve that lands) | gold `#E9AE3C`, `#F4C75E` |
 | Glass | `#BFE0E0`, `#A4CFD4`, `#D9EEEA` |
 | Trees | cypress `#4F8272`, olive `#86A67C` |
 | Outlines | things `#33294A`, stone `#5C4A5E`, rock `#5A3346` |

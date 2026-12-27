@@ -77,12 +77,12 @@ towns:
         name: Paving Crew
         skill: w09.a.factor-quadratics
         job: One big slab, seven strips and twelve small tiles. Lay them all as one full rectangle.
-        decision: How long the two sides are.
+        decision: How long the two sides are, and what would make either of them nothing.
       - id: missing-corner
         name: Missing Corner
         skill: w09.a.complete-the-square
         job: An old square court has lost its corner. Cut the one piece that makes it whole.
-        decision: How much fills the corner, and what the whole court then measures.
+        decision: How much fills the corner, what the whole court then measures, and what is the least it could be.
       - id: fireworks-barge
         name: Fireworks Barge
         skill: w09.a.solve-quadratics
@@ -131,7 +131,7 @@ towns:
       - id: arcade-works
         name: Arcade Works
         skill: w09.f.build-functions
-        job: A cabinet maker says how a game should feel. Write its scoring rule.
+        job: A cabinet maker says how a game should feel. Write the rule for its points.
         decision: Which simple rules to join, and how.
       - id: reverse-gear
         name: Reverse Gear
@@ -176,7 +176,7 @@ towns:
       - id: timber-lab
         name: Timber Lab
         skill: w09.f.exponential-forms
-        job: Four samples came in with a rule each and no labels. Two are growing and two are fading. Sort them, then use the fading carbon-14 to date an old beam.
+        job: Four samples came in with a rule each and no labels, the carbon in an old beam among them. Sort the ones that grow from the ones that fade.
         decision: Whether a rule grows or shrinks, and by what share each time.
       - id: rumor-mill
         name: Rumor Mill
@@ -196,7 +196,7 @@ towns:
       - id: luthier
         name: Luthier
         skill: w09.n.rational-irrational-closure
-        job: Inlay a guitar neck. Some lengths are exact fractions of the string, and some, like most of the frets, never can be. Join pieces end to end and say which joins a ruler could ever mark exactly.
+        job: Inlay a guitar neck. Some lengths are exact fractions of the string, and some, like most of the frets, never can be. Join pieces end to end, or cut one to a share of another, and say which results a ruler could ever mark exactly.
         decision: Whether adding or multiplying two lengths gives an exact fraction, and how you know without measuring.
   - id: data
     name: Outlier Butte
