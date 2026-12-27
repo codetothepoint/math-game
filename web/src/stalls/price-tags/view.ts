@@ -418,7 +418,8 @@ function make(shop: Shop): ShopGame<Shelf> {
         ? looker.mid + (looker.side * many + BETWEEN * (many - 1)) / 2
         : looker.card.x + looker.card.w
       const y = squares ? looker.edge - looker.side - 2 : looker.card.y
-      const x = right - 25
+      // At a square's corner, clear of its name.
+      const x = right - (squares ? 8 : 25)
       behind = move(x, y, looksOut(mice.out, mice.look, held ? 0.6 : 0.2))
       front += move(x, y, paws(mice.out))
     }
@@ -694,6 +695,15 @@ function make(shop: Shop): ShopGame<Shelf> {
     stir()
     changed([place])
   }
+  /** The hole is a hole again. */
+  function rub(place: number): void {
+    const o = on(place)
+    if (!o) return
+    stamps = stamps.map((s, t) => (t === o.t ? null : s))
+    prints = prints.filter((f) => f.tag !== o.t)
+    shop.play('back')
+    changed([place])
+  }
   function changed(places: readonly number[]): void {
     drawTags()
     drawTray()
@@ -723,7 +733,10 @@ function make(shop: Shop): ShopGame<Shelf> {
   function take(d: number): void {
     if (!shop.live() || !chewed()) return
     const [only, more] = openHoles()
-    if (chosen && 'tag' in chosen && on(chosen.tag)?.tag.hole != null) stampOn(chosen.tag, d)
+    const o = chosen && 'tag' in chosen ? on(chosen.tag) : null
+    // PT-03: the same stamp again takes it out.
+    if (chosen && 'tag' in chosen && o?.stamp === d) rub(chosen.tag)
+    else if (chosen && 'tag' in chosen && o?.tag.hole != null) stampOn(chosen.tag, d)
     else if (chosen && 'stamp' in chosen && chosen.stamp === d) choose(null)
     else if (only !== undefined && more === undefined) stampOn(only, d)
     else choose({ stamp: d })
@@ -782,8 +795,10 @@ function make(shop: Shop): ShopGame<Shelf> {
         const over = now().mixed ? cellAt(inHand(held)) : null
         held.over = over === held.place ? null : over
       } else {
-        const over = cellAt({ x: q.x, y: q.y - 20 })
-        const inTray = within(p().tray, q)
+        // Where it is drawn, over the finger.
+        const c = { x: q.x, y: q.y - Math.min(p().stamp(held.d).h, 88) * 0.55 }
+        const over = cellAt(c)
+        const inTray = within(p().tray, c)
         held.over = over !== null && !inTray && on(over)?.tag.hole != null ? over : null
       }
       drawTags()

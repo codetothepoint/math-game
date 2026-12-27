@@ -280,13 +280,18 @@ function make(shop: Shop): ShopGame<Order> {
     const twin = o.twin
     const long = o.parts > o.yard
     /** How wide the two cards are for each unit of their numbers, but for their edges. */
-    const letters = 0.86
-    const [number, word] = [long ? 2.4 : 1.35, letters * (long ? 2.95 : 2.4)]
-    const wide = [number + word, twin ? sumWide(twin, o.yard, 1) : 0] as const
-    const EDGES = 26
-    // On the front of the table they have to go in side by side.
+    const dp = shop.at().view.dp
     const front = twin !== null && !at.tall
-    const size = front ? Math.min(at.big, (c.w + 10 - 2 * EDGES) / (wide[0] + wide[1])) : at.big
+    const letters = front ? 0.86 : Math.max(0.86, (13.2 * dp) / at.big)
+    const [number, word] = [long ? 2.4 : 1.35, letters * (long ? 2.95 : 2.4)]
+    const EDGES = 26
+    // On the front of the table the two cards have to go in side by side: the board says yards too, so the word can go.
+    const worn1 = twin ? sumWide(twin, o.yard, 1) : 0
+    const sized = (wide: number): number =>
+      front ? Math.min(at.big, (c.w + 10 - 2 * EDGES) / (wide + worn1)) : at.big
+    const named = sized(number + word) * letters >= 13 * dp
+    const wide = [number + (named ? word : 0), worn1] as const
+    const size = sized(wide[0])
     const [w, w2] = [wide[0] * size + EDGES, wide[1] * size + EDGES]
     const h = at.big * 2.25 + 12
     const card = (q: Point, w: number, inner: string): string =>
@@ -298,14 +303,16 @@ function make(shop: Shop): ShopGame<Order> {
         q,
         w,
         mixed(q.x - w / 2 + EDGES / 2 + (number / 2) * size, q.y, o.parts, o.yard, size) +
-          put(
-            q.x + w / 2 - EDGES / 2,
-            q.y,
-            long ? NAME.wanted.more : NAME.wanted.one,
-            letters * size,
-            'end',
-            GIVEN,
-          ),
+          (named
+            ? put(
+                q.x + w / 2 - EDGES / 2,
+                q.y,
+                long ? NAME.wanted.more : NAME.wanted.one,
+                letters * size,
+                'end',
+                GIVEN,
+              )
+            : ''),
       )
     const worn = (q: Point): string =>
       card(q, w2, sum(q.x - w2 / 2 + EDGES / 2, q.y, twin ?? [], o.yard, size, GIVEN).svg)
@@ -417,9 +424,8 @@ function make(shop: Shop): ShopGame<Order> {
       other = across ? -1 : 0
       mood = otherMood = 'puzzled'
     }
-    // The twin's own scarf, turned round if that is how it came.
-    const mine = lengths()
-    const turned = o.twin && end === 'twin' && [...mine].reverse().join() === o.twin.join()
+    // The twin's own scarf goes on as the twin's did, however it was sewn, so that they look the same (FB-08).
+    const worn = end === 'twin' && o.twin ? o.twin : lengths()
     const [first = 0, second = 0] = at.spots
     const stand = (x: number, inner: string, d = 0, t = 0, y = 0): string =>
       `<g transform="translate(${s1(x + d)} ${s1(at.base + y)}) rotate(${s1(t)}) scale(${at.k.toFixed(3)})">${inner}</g>`
@@ -442,7 +448,7 @@ function make(shop: Shop): ShopGame<Order> {
         customer(animal, {
           need: o.parts,
           b: at.b,
-          scarf: end ? show(turned ? o.twin : mine) : [],
+          scarf: end ? show(worn) : [],
           wound,
           mood,
           look,
@@ -462,6 +468,22 @@ function make(shop: Shop): ShopGame<Order> {
       ink: '#8a5a12',
       w: 3,
     })
+
+  /** Which part of the board is going round at the scarf's own turn `t`: another one where it goes on in the twin's order. */
+  function turn(t: number): number {
+    const twin = end === 'twin' ? now().twin : null
+    if (!twin) return t
+    const mine = lengths()
+    const used = new Set<number>()
+    let from = 0
+    for (const v of twin) {
+      const i = mine.findIndex((m, j) => m === v && !used.has(j))
+      used.add(i)
+      if (t < from + v) return total(mine.slice(0, i)) + t - from
+      from += v
+    }
+    return t
+  }
 
   // ── the scraps ──
   /** Where a scrap's top left corner belongs, as things are. */
@@ -527,7 +549,7 @@ function make(shop: Shop): ShopGame<Order> {
     })
     let glow = ''
     if (end && wound < parts() && wound > 0 && act === 0)
-      glow = box(at.x + Math.floor(wound) * at.u, at.clothY, at.u, at.h, 4, {
+      glow = box(at.x + turn(Math.floor(wound)) * at.u, at.clothY, at.u, at.h, 4, {
         fill: 'rgba(255,255,255,.45)',
         w: 0,
       })
@@ -738,7 +760,7 @@ function make(shop: Shop): ShopGame<Order> {
   function refuse(i: number): void {
     shop.play('back')
     shop.begun()
-    if (!shop.calm) off = { i, left: 0.3 }
+    off = { i, left: 0.3 }
     drawn()
     shop.say(NAME.full)
   }
@@ -788,12 +810,11 @@ function make(shop: Shop): ShopGame<Order> {
       const at = p()
       it.at = { x: q.x - held.by.x, y: q.y - held.by.y - 10 }
       const others = on.filter((x) => x !== held?.i)
-      const middle = it.at.x + (n(held.i) * at.u) / 2
       let x = at.x
       const place = others.filter((o) => {
         const w = n(o) * at.u
         x += w
-        return x - w / 2 < middle
+        return x - w / 2 < q.x
       }).length
       const fits = total(others.map(n)) + n(held.i) <= now().board
       held.place = over(q, at) && fits ? place : null

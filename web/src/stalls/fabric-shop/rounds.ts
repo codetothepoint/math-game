@@ -168,6 +168,7 @@ function rounds(level: Level): readonly Order[] {
 const pools = new Map<Level, readonly Order[]>()
 export const ROUNDS: Rounds<Order> = {
   fixed: FIXED,
+  ours: /^\d+\/\d+:/,
   pool(level) {
     const all = pools.get(level) ?? rounds(level)
     pools.set(level, all)

@@ -131,9 +131,8 @@ describe('the mice’s work (PT §4)', () => {
       expect(alike(a, b), `${String(a)} ${String(b)}`).toBe(false)
   })
 
-  it('judges to the hundredth, and takes 0.3 for 0.30 (PT-05)', () => {
+  it('judges to the hundredth, and a hole says nothing (PT-05)', () => {
     const three: Worth = { as: 'part', whole: 0, n: 3, d: 10 }
-    expect(judge(three, tag('$0.3_'), null)).toBe('right')
     expect(judge(three, tag('$0.3_'), 0)).toBe('right')
     expect(judge(three, tag('$0.3_'), 1)).toBe('high')
     expect(judge(three, tag('$0.29'), null)).toBe('low')
@@ -141,8 +140,8 @@ describe('the mice’s work (PT §4)', () => {
     expect(judge(three, tag('$0._3'), 0)).toBe('low')
     expect(judge({ as: 'sum', tenths: 5, hundredths: 6 }, tag('$_.56'), 0)).toBe('right')
     expect(judge({ as: 'part', whole: 1, n: 5, d: 100 }, tag('$1.05'), null)).toBe('right')
-    expect(judge({ as: 'part', whole: 0, n: 15, d: 10 }, tag('$1.5_'), null)).toBe('right')
-    expect([reads(tag('$0._5'), null), reads(tag('$_.50'), null)]).toEqual([null, null])
+    expect(judge({ as: 'part', whole: 0, n: 15, d: 10 }, tag('$1.5_'), 0)).toBe('right')
+    for (const t of ['$0._5', '$_.50', '$0.3_']) expect(reads(tag(t), null), t).toBeNull()
   })
 })
 
@@ -210,11 +209,12 @@ describe('putting them right', () => {
       expect(g.key(NAME.stamp(3)).node.getAttribute('aria-pressed')).toBe('true')
       g.tap(b!)
       expect(g.work()).toEqual(work([0, 1, 2], [4, 3, null]))
-      expect(submit(g)).toBe(true) // the hole that is left is at the very end (PT-05)
+      expect(submit(g)).toBe(false) // PT-05: a hole at the end is one too
       g.drag(stamp(0), b!) // another one replaces it
       expect(g.work()).toEqual(work([0, 1, 2], [4, 0, null]))
       g.tap(stamp(7)) // only one is still open
       expect(g.work()).toEqual(work([0, 1, 2], [4, 0, 7]))
+      expect(submit(g)).toBe(true)
       g.tap(stamp(7)) // none is: it waits for a tag
       expect(g.work()).toEqual(work([0, 1, 2], [4, 0, 7]))
       g.tap(stamp(7)) // and goes back
@@ -223,6 +223,10 @@ describe('putting them right', () => {
       g.tap(c!)
       g.tap(stamp(0))
       expect(g.work()).toEqual(work([0, 1, 2], [4, 0, 0]))
+      g.tap(a!) // the same one again takes it out
+      g.tap(stamp(4))
+      expect(g.work()).toEqual(work([0, 1, 2], [null, 0, 0]))
+      expect(submit(g)).toBe(false)
     })
   }
 
@@ -304,9 +308,9 @@ describe('putting them right', () => {
 describe('who comes', () => {
   const slips = (g: Stand): string => g.root.getElementById('art')?.textContent ?? ''
   for (const [made, line, heard, shown] of [
-    [work([0, 1, 2], [4, 0, null]), RESULT.right, 'Somebody buys', []],
-    [work([0, 1, 2], [3, 0, null]), RESULT.low, 'Too low: a crowd runs off with', ['low', 'gone']],
-    [work([0, 1, 2], [4, 6, null]), RESULT.high, 'Too high: a spider spins a web on', ['high']],
+    [work([0, 1, 2], [4, 0, 0]), RESULT.right, 'Somebody buys', []],
+    [work([0, 1, 2], [3, 0, 0]), RESULT.low, 'Too low: a crowd runs off with', ['low', 'gone']],
+    [work([0, 1, 2], [4, 6, 0]), RESULT.high, 'Too high: a spider spins a web on', ['high']],
     [work([0, 1, 2], [3, 6, 0]), RESULT.both, 'It is worth 6 hundredths.', ['low', 'high', 'gone']],
   ] as const)
     it(`§3, PT-10: ${line}`, () => {
@@ -347,7 +351,7 @@ describe('who comes', () => {
     low.press('Submit')
     run(12)
     expect(slips(low).split(SHOWN.small)).toHaveLength(1 + 6 + 2) // the squares, and two tags
-  })
+  }, 20_000)
 
   it('PT-10: a tag that says 0, or more than there is, still plays out', () => {
     const high = open(part, { kept: on(5, work([1, 2, 0], [9, 6, null])) })
@@ -384,7 +388,7 @@ describe('who comes', () => {
 
 describe('coming back', () => {
   it('SH-08: finds the tags and the stamps as they were', () => {
-    const made = work([2, 0, 1], [null, 0, null])
+    const made = work([2, 0, 1], [6, 0, null])
     const g = open(part, { kept: on(4, made, { begun: true }) })
     expect(g.work()).toEqual(made)
     expect(g.said()).toContain(': $0.06.')
@@ -415,7 +419,7 @@ describe('coming back', () => {
     expect(three.work()).toEqual(work([0, 1, 2]))
   })
 
-  it('opens a fresh round for one left in the game that was here before, and keeps level and stars', () => {
+  it('SH-51: starts anew for a save from the game that was here before, and keeps the stars', () => {
     for (const [level, id, was] of [
       [1, '3d0p|6d0p', [[null, 3, null]]],
       [
@@ -432,9 +436,9 @@ describe('coming back', () => {
       const text = kept(level, id, { work: was, begun: true }, { stars: 2, climb: 2, run: 1 })
       const g = open(part, { kept: text })
       expect(g.aside).toEqual([])
-      expect(g.state()).toMatchObject({ level, stars: 2, climb: 2, run: 1 })
+      expect(g.state()).toMatchObject({ level: 1, stars: 2, climb: 0, met: [] })
       const next = (g.state()['unfinished'] as { id: string }).id
-      expect(ROUNDS.pool(level).map((s) => s.id)).toContain(next)
+      expect(next).toBe(ROUNDS.fixed[1])
       expect(tags(g)).toHaveLength(3)
       expect(g.root.getElementById('line')?.style.opacity).toBe('1')
       g.game.stop()

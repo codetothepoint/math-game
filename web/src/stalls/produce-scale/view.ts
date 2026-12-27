@@ -421,7 +421,7 @@ function make(shop: Shop): ShopGame<Stack> {
         sign(sum.last, foot, LABEL.top, small, SOFT)
     }
     rows.forEach((r, j) => {
-      const fine = r.w / of / 100 / dp > 1.5
+      const fine = r.w / of / 100 / dp > 2.5
       s += pounds(r, worth(all[j] ?? '0'), of, ease(show.why), flat.includes(j) ? WARM : LIT, fine)
       if (j > 0) return
       const under = r.y + r.h + small * 0.72

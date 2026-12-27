@@ -357,6 +357,19 @@ describe('what happens (FB §3)', () => {
     }
     expect(end(3, L3, [2, 1]).line()).toBe(RESULT.right)
   })
+  it('FB-08: the twin’s lengths in any order go on as the twin’s did, and the board shows which', () => {
+    const id = ROUNDS.pool(3).find((o) => o.id === '5/8:6+2+2+1+1+1:2+2+1')?.id ?? ''
+    /** The two of them, by far the most there is to draw. */
+    const crowd = (g: Stand): string =>
+      [...(g.root.getElementById('art')?.children ?? [])]
+        .map((c) => c.innerHTML)
+        .reduce((a, b) => (b.length > a.length ? b : a), '')
+    const asTwin = end(3, id, [1, 2, 3])
+    const other = end(3, id, [1, 3, 2])
+    expect(other.line()).toBe(RESULT.twin)
+    expect(crowd(other).match(/rotate\(/g)?.length).toBeGreaterThan(1)
+    expect(crowd(other)).toBe(crowd(asTwin))
+  })
   it('FB-10, FB-16: a total of a yard or more is written both ways', () => {
     expect(art(end(4, ROUNDS.fixed[4], [0, 2, 3]))).toContain('44+14+14=64=124')
     expect(art(end(4, ROUNDS.fixed[4], [1, 2]))).toContain('34+14=44=1')
@@ -372,6 +385,9 @@ describe('what happens (FB §3)', () => {
       const slow = end(2, L2, work)
       const quick = open(part, { kept: kept(2, L2, { work: { on: work } }) })
       quick.press('Submit')
+      quick.tap([200, 300]) // too soon: it was the end of the press
+      expect(quick.line()).toBe('')
+      run(0.7)
       quick.tap([200, 300])
       expect(quick.line()).toBe(slow.line())
       expect(art(quick)).toBe(art(slow))
@@ -410,7 +426,7 @@ describe('what was saved', () => {
     }
   })
 
-  it('from the game this shop had before: a fresh round, at the same level, with the same stars', () => {
+  it('SH-51: from the game this shop had before, starts anew and keeps the stars', () => {
     for (const [level, id, work] of [
       [1, '3/4;;', { cuts: [1] }],
       [3, '5/8;f3;3+1+1', { cuts: [2, 4] }],
@@ -419,10 +435,10 @@ describe('what was saved', () => {
       const text = kept(level, id, { work }, { stars: 2, climb: 1, run: 4, lastId: '6/4;y;' })
       const g = open(part, { kept: text })
       expect(g.aside).toEqual([])
-      expect(g.state()).toMatchObject({ level, stars: 2, climb: 1, run: 4 })
+      expect(g.state()).toMatchObject({ level: 1, stars: 2, climb: 0, met: [], lastId: null })
       expect(on(g)).toEqual([])
       const now = (g.state()['unfinished'] as { id: string }).id
-      expect(ROUNDS.pool(level).map((o) => o.id)).toContain(now)
+      expect(now).toBe(ROUNDS.fixed[1])
       g.game.stop()
     }
   })

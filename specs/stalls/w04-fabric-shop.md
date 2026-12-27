@@ -10,15 +10,15 @@ Winter is coming and Ramanujan makes scarves for long necks: giraffes, ostriches
 ## 2. One round
 - FB-01: **The customer** stands behind the table with a bare neck, and a tag on a string says how long the scarf has to be: `5/6 yard`, or `1 2/4 yards`. The neck is as long as the scarf it needs.
 - FB-02: **The yard board** lies on the table: one whole yard from 0 to 1, marked in the parts this round counts in (SH-09). Where a scarf is longer than a yard it is two yards, 0 to 2. The scarf lies on it and starts at 0.
-- FB-03: **The scraps** are in a basket below the board, at the same scale as the board: a scrap of 2/6 covers two of its six parts, in the basket and on the board alike. Each has its length written on it, always in the round's own parts (`2/6`, never 1/3; a whole yard is `4/4`). Scraps of one length are of one cloth and those of another length of another, so that two scarves of the same lengths look the same (FB-08). Cloths differ in pattern as well as in color, and which length has which changes from round to round.
+- FB-03: **The scraps** are in a basket below the board, at the same scale as the board: a scrap of 2/6 covers two of its six parts, in the basket and on the board alike. Each has its length written on it, always in the round's own parts (`2/6`, never 1/3; a whole yard is `4/4`). Scraps of one length are of one cloth and those of another length of another, so that two scarves of the same lengths look the same (FB-08). Cloths differ in pattern as well as in color, and which length has which changes from round to round. On a narrow phone the smallest scraps are less than a finger wide, and the one nearest the finger is taken.
 - FB-04: Tapping a scrap sews it to the end of the scarf; dragging it onto the board does the same, and dragged between two pieces it goes in there. Tapping a piece of the scarf, or dragging it off, puts it back in its place in the basket, which is kept for it. A scrap that would run off the end of the board goes back by itself (SH-02).
 - FB-05: The sum is written under the board as the scarf grows: `2/6 + 3/6`. The total is left for the player.
 - FB-06: Submit is live once the scarf has two pieces.
 - FB-07: At level 1 the board has a chalk line at the length wanted. From level 2 it hasn't.
-- FB-08: **The twin** (levels 3 and 5). A second customer, just like the first and wanting the same length, already has a scarf of two or three pieces on, with its sum on a card at its feet: `4/8 + 1/8`. One tag says the length for both. The player's scarf must be made of other lengths. The same lengths in another order are the same scarf.
+- FB-08: **The twin** (levels 3 and 5). A second customer, just like the first and wanting the same length, already has a scarf of two or three pieces on, with its sum on a card at its feet: `4/8 + 1/8`. One tag says the length for both. The player's scarf must not be made of just the same lengths as the twin's; one length in common is fine. The same lengths in another order are the same scarf.
 
 ## 3. What happens
-The scarf winds itself round the neck from the shoulders up, piece by piece, one turn for each part, and the part of it that is going round lights up on the board. A scarf that is the twin's turned end for end goes on the way the twin's did.
+The scarf winds itself round the neck from the shoulders up, piece by piece, one turn for each part, and the part of it that is going round lights up on the board. A scarf of the twin's lengths goes on in the twin's order, whatever order it was sewn in, so that the two look the same.
 
 | Result | What the player sees | Ramanujan says |
 |--------|----------------------|----------------|

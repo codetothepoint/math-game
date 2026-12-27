@@ -59,6 +59,9 @@ interface Now {
   readonly safe: Edges
 }
 
+/** SH-04: for so long a result can't be hurried, so that a second tap on Submit doesn't take it away, in seconds. */
+const WHOLE = 0.6
+
 export function openShop<R extends Round>(
   box: HTMLElement,
   host: StallHost,
@@ -238,14 +241,18 @@ export function openShop<R extends Round>(
     save()
     tell('')
     drawButtons()
-    stage.react(steps, () => {
-      phase = 'done'
-      mood = right ? 'glad' : 'sigh'
-      dirty = true
-      tell(line, told)
-      drawButtons()
-      if (onKeys) keys.next.node.focus()
-    })
+    stage.react(
+      steps,
+      () => {
+        phase = 'done'
+        mood = right ? 'glad' : 'sigh'
+        dirty = true
+        tell(line, told)
+        drawButtons()
+        if (onKeys) keys.next.node.focus()
+      },
+      WHOLE,
+    )
     if (told) stage.say(told)
   }
   function next(): void {

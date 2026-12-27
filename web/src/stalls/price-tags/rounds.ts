@@ -30,10 +30,10 @@ export function cents(w: Worth): number {
   return w.whole * 100 + w.n * (100 / w.d)
 }
 export type Stamped = number | null
-/** What a tag says, in hundredths, or null while a hole keeps it from saying anything. At the very end one may stay (PT-05). */
+/** What a tag says, in hundredths, or null while a hole keeps it from saying anything (PT-05). */
 export function reads(t: Tag, stamp: Stamped): number | null {
-  if (t.hole !== null && t.hole < 2 && stamp === null) return null
-  const [a, b, c] = t.digits.map((d, i) => (i === t.hole ? (stamp ?? 0) : d))
+  if (t.hole !== null && stamp === null) return null
+  const [a, b, c] = t.digits.map((d, i) => (i === t.hole ? stamp : d))
   return (a ?? 0) * 100 + (b ?? 0) * 10 + (c ?? 0)
 }
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const
@@ -148,7 +148,7 @@ function atWork(level: Level, things: readonly Worth[], k: number): Shelf | null
       ),
     )
     if (level === 3) {
-      // One hole at least has to be filled.
+      // One hole at least is between two others, where a 0 may have to hold the place.
       if (tags.some((t) => t.hole === 1)) return shelf(level, things, tags)
       continue
     }
@@ -170,6 +170,7 @@ const FIRST: Readonly<Record<Level, Shelf>> = {
 }
 const pools = new Map<Level, readonly Shelf[]>()
 export const ROUNDS: Rounds<Shelf> = {
+  ours: /\$/,
   fixed: { 1: FIRST[1].id, 2: FIRST[2].id, 3: FIRST[3].id, 4: FIRST[4].id, 5: FIRST[5].id },
   pool(level) {
     let kept = pools.get(level)

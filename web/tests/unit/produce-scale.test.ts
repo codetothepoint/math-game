@@ -1,5 +1,6 @@
 // specs/stalls/w04-produce-scale.md
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { pounds } from '../../src/stalls/produce-scale/crates.ts'
 import { GOODS, goodsFor } from '../../src/stalls/produce-scale/goods.ts'
 import * as part from '../../src/stalls/produce-scale/open.ts'
 import {
@@ -62,6 +63,13 @@ describe('the stacks (PS §4)', () => {
           (level === 3 || level === 4) && !longer.some(([a, b]) => worth(a) > worth(b)),
           has.has(60) && [6, 40, 58, 64].some((w) => has.has(w)),
           has.has(50) && has.has(51),
+          level === 5 &&
+            squashed(
+              [...weights].sort(
+                (a, b) =>
+                  Math.floor(worth(b) / 100) - Math.floor(worth(a) / 100) || after(b) - after(a),
+              ),
+            ).length === 0,
         ]
         expect(bad.indexOf(true), `${String(level)}: ${id}`).toBe(-1)
       }
@@ -280,6 +288,18 @@ describe('the result (PS §3)', () => {
       expect(art(g)).toContain('1.05<1.2>0.95<1.20>0.5')
       g.game.stop()
     }
+  }, 20_000)
+
+  it('PS-10: a bar that is not a whole pound never looks like one', () => {
+    const wide = (n: number, i: number): number => {
+      const svg = pounds({ x: 0, y: 0, w: 260, h: 40 }, n, 2, 1, '#123456', false)
+      return Number([...svg.matchAll(/width="([\d.]+)"[^>]*fill="#123456"/g)][i]?.[1] ?? 0)
+    }
+    const pound = wide(100, 0)
+    expect(wide(99, 0)).toBeLessThan(pound - 4)
+    expect(wide(100, 1)).toBe(0)
+    expect(wide(101, 0)).toBe(pound)
+    expect(wide(101, 1)).toBeGreaterThan(4)
   })
 
   it('SH-04, SH-34: comes to the same end hurried, or with reduce motion on', () => {
@@ -325,7 +345,7 @@ describe('what was kept (SH-08, SH-50)', () => {
     expect(odd.key('Submit').node.disabled).toBe(false)
   })
 
-  it('puts away a round of the game before this one, and keeps its level and its stars', () => {
+  it('SH-51: starts anew for a save from the game before this one, and keeps its stars', () => {
     const g = open(part, {
       kept: kept(
         3,
@@ -335,11 +355,11 @@ describe('what was kept (SH-08, SH-50)', () => {
       ),
     })
     expect(g.aside).toEqual([])
-    expect(g.state()).toMatchObject({ level: 3, stars: 2, climb: 2, reachedLevel4: true })
+    expect(g.state()).toMatchObject({ level: 1, stars: 2, climb: 0, met: [], reachedLevel4: true })
     const { id, work } = g.state()['unfinished'] as { id: string; work: Work }
-    expect(ROUNDS.pool(3).map((r) => r.id)).toContain(id)
-    expect(work).toEqual({ order: [0, 1, 2, 3], moved: false })
-    expect(g.all(/^Take/)).toHaveLength(4)
+    expect(id).toBe(ROUNDS.fixed[1])
+    expect(work).toEqual({ order: [0, 1, 2], moved: false })
+    expect(g.all(/^Take/)).toHaveLength(3)
   })
 })
 

@@ -54,6 +54,12 @@ function mixed(weights: readonly string[]): boolean {
     longer.some(([a, b]) => worth(a) > worth(b))
   )
 }
+/** PS-15: whether they are stacked right by the pounds, and then by what comes after the point read as a whole number. */
+const byWhole = (weights: readonly string[]): boolean => {
+  const read = (w: string): number => Math.floor(worth(w) / 100) * 1000 + after(w)
+  const stacked = [...weights].sort((a, b) => read(b) - read(a))
+  return squashed(stacked).length === 0
+}
 
 const p = (...digits: readonly number[]): string => `0.${digits.join('')}`
 /** Every set of crates a level can bring, in no order yet. */
@@ -114,7 +120,7 @@ function fits(level: Level, weights: readonly string[]): boolean {
   if (all.filter((w) => w < 3).length > 1) return false
   if (lesson(weights) || new Set(weights).size !== weights.length) return false
   if (same !== (level === 5 ? 1 : 0)) return false
-  if (level === 5) return all.some((w) => w > 100) && all.some((w) => w < 100)
+  if (level === 5) return all.some((w) => w > 100) && all.some((w) => w < 100) && !byWhole(weights)
   return level < 3 || mixed(weights)
 }
 /** PS-03: at levels 4 and 5 there is more to do than one move. */
@@ -131,6 +137,7 @@ const FIRST: Readonly<Record<Level, readonly string[]>> = {
 }
 const pools = new Map<Level, readonly Stack[]>()
 export const ROUNDS: Rounds<Stack> = {
+  ours: /^[\d.,]+$/,
   fixed: Object.fromEntries(LEVELS.map((l) => [l, stack(FIRST[l]).id])) as Record<Level, string>,
   pool(level) {
     let kept = pools.get(level)

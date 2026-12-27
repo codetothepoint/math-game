@@ -69,7 +69,11 @@ export function crate(
   const tall = Math.max(H * 0.72, Math.min(H - 6, h * 0.52))
   const wide = w * 0.64
   const own = numberWide(weight)
-  const size = Math.min(46, tall * (flat > 0.2 ? 0.8 : 0.7), (wide - 24 - least) / own)
+  const size = Math.min(
+    46,
+    Math.max(least, tall * (flat > 0.2 ? 0.8 : 0.7)),
+    (wide - 24 - least) / own,
+  )
   const unit = Math.max(least, size * 0.56)
   const all = size * (own + 0.16) + unit * 0.95
   s +=
@@ -197,6 +201,8 @@ export function butterfly(open: number): string {
   )
 }
 
+/** The least there is to see of a bar's color, or of its white, inside its frame. */
+const EDGE = 3
 /** PS-10: a crate's weight as a part of its pounds, in tenths, with hundredths in the tenth where it ends. */
 export function pounds(
   r: { readonly x: number; readonly y: number; readonly w: number; readonly h: number },
@@ -216,7 +222,9 @@ export function pounds(
     const px = r.x + p * (one + gap)
     const part = Math.max(0, Math.min(100, worth * t - p * 100))
     s += box(px, r.y, one, r.h, 5, { fill: '#fffdf6', w: 0 })
-    if (part > 0) s += box(px, r.y, (part / 100) * one, r.h, 4, { fill: colour, w: 0 })
+    // Inside its frame, with a little of the color, and of the white, wherever there is any: 0.99 isn't a pound, and 1.01 is more.
+    const ink = part <= 0 ? 0 : part >= 100 ? one : 2 + EDGE + ((one - 2 * (2 + EDGE)) * part) / 100
+    if (ink > 0) s += box(px, r.y, ink, r.h, 4, { fill: colour, w: 0 })
     let tenths = ''
     for (let i = 1; i < 10; i++) tenths += `M${f(px + i * u)} ${f(r.y)}v${f(r.h)}`
     s += path(tenths, { ink: 'rgba(43,34,48,.55)', w: Math.min(2.4, u * 0.14) })
