@@ -145,24 +145,21 @@ export function truckBody(i: number, mood: Mood = 'worried', empty = false): str
 export const truck = (i: number, mood?: Mood): string => truckBody(i, mood) + axles()
 /** Where a tow truck's rope hangs from, on its own drawing. */
 export const BOOM = [-39, -62] as const
-/** A tow truck, but for its wheels. `hook` is where its hook is, on its own drawing. */
-export function towBody(
-  i: number,
-  hook: readonly [number, number] = [-39, -34],
-  mood: Mood = 'calm',
-): string {
+/** A tow truck's rope, with its hook at hx, hy on the truck's own drawing. It hangs behind the rest. */
+export const rope = (hx = -39, hy = -34): string =>
+  path(`M${n(BOOM[0])} ${n(BOOM[1])}L${n(hx)} ${n(hy - 7)}`, { ink: '#4a4656', w: 2.6 }) +
+  path(`M${n(hx)} ${n(hy - 7)}v3.4q5.4 .6 4.8 5.2q-1.4 4.6 -5.6 3.6q-3.6 -1.2 -3.4 -4.6`, {
+    ink: INK,
+    w: 5,
+  }) +
+  path(`M${n(hx)} ${n(hy - 7)}v3.4q5.4 .6 4.8 5.2q-1.4 4.6 -5.6 3.6q-3.6 -1.2 -3.4 -4.6`, {
+    ink: '#dfe3ea',
+    w: 2,
+  })
+/** A tow truck, but for its rope and its wheels. */
+export function towBody(i: number, mood: Mood = 'calm'): string {
   const c = paint(i)
-  const [hx, hy] = hook
   return (
-    path(`M${n(BOOM[0])} ${n(BOOM[1])}L${n(hx)} ${n(hy - 7)}`, { ink: '#4a4656', w: 2.6 }) +
-    path(`M${n(hx)} ${n(hy - 7)}v3.4q5.4 .6 4.8 5.2q-1.4 4.6 -5.6 3.6q-3.6 -1.2 -3.4 -4.6`, {
-      ink: INK,
-      w: 5,
-    }) +
-    path(`M${n(hx)} ${n(hy - 7)}v3.4q5.4 .6 4.8 5.2q-1.4 4.6 -5.6 3.6q-3.6 -1.2 -3.4 -4.6`, {
-      ink: '#dfe3ea',
-      w: 2,
-    }) +
     path(`M-2 -20L${n(BOOM[0])} ${n(BOOM[1])}M-20 -20L-12 -34`, { ink: INK, w: 8.6 }) +
     path(`M-2 -20L${n(BOOM[0])} ${n(BOOM[1])}M-20 -20L-12 -34`, { ink: '#f3f0e6', w: 3.8 }) +
     oval(BOOM[0], BOOM[1], 4.4, 4.4, { fill: '#f3f0e6', w: 2.8 }) +
@@ -185,7 +182,7 @@ export function towBody(
     path('M-42 -11H45', { w: 4.4, ink: '#4a4656' })
   )
 }
-export const tow = (i: number): string => towBody(i) + axles()
+export const tow = (i: number): string => rope() + towBody(i) + axles()
 /** A map for a driver who waits in the wrong place, held out over the door. */
 export const map =
   path('M4 -34L14 -30L24 -34L34 -30V-13L24 -17L14 -13L4 -17Z', { fill: '#fff6dc', w: 2.8 }) +

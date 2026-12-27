@@ -23,7 +23,7 @@ import { kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand
 beforeEach(setUp)
 afterEach(tidy)
 const { NAME, RESULT } = words
-const L1 = '100:270,430'
+const L1 = '100:230,370,480'
 const L2 = '1000:2300,3482,5810'
 const L4 = '1000:2500,3499,4250'
 const L5 = '47362'
@@ -39,6 +39,13 @@ const roundOf = (level: 1 | 2 | 3 | 4 | 5, id: string): Stuck => {
 }
 /** What is right, for every truck. */
 const right = (s: Stuck): number[] => s.trucks.map((t, i) => rollsTo(t.at, stepOf(s, i)))
+/** Submits, and goes to the end of what it shows at once: that is the same end (SH-04), which a test of its own checks. */
+const settle = (g: Stand): void => {
+  g.press('Submit')
+  run(0.7)
+  g.tap([500, 150])
+  run(0.1)
+}
 /** The card with a number on it, by its place among the cards. */
 const card = (g: Stand, i: number) => {
   const k = g.all(/^(Tow truck for|Leave|Bring back)/)[i]
@@ -79,7 +86,7 @@ describe('the rounds (WS §4)', () => {
         )
         const digits = [3, 4, 4, 4, 5][level - 1]
         const bad = [
-          trucks.length !== (level === 1 ? 2 : 3),
+          trucks.length !== 3,
           trucks.some((t) => String(t.at).length !== digits || t.at === 362 || t.at === 350),
           roads.length !== (level === 5 ? 3 : 1),
           s.tops !== level >= 4,
@@ -97,7 +104,9 @@ describe('the rounds (WS §4)', () => {
           }),
           !where.includes(-1) || !where.some((w) => w >= 0),
           level < 4 && where.includes(0),
-          level === 1 && past.some((p) => Math.abs(p - 0.5) <= 0.1),
+          // Never on a sign's own number: there is nothing to work out.
+          trucks.some((t, i) => t.at % stepOf(s, i) === 0),
+          level === 1 && trucks.some((t) => Math.abs((t.at % 100) - 50) < 10),
           level === 2 && !trucks.some((t) => t.at % 1000 >= 450 && t.at % 1000 < 500),
           level === 3 && !goes.some((n) => n % 1000 === 0),
           level === 4 && where.filter((w) => w === 0).length !== 1,
@@ -115,6 +124,20 @@ describe('the rounds (WS §4)', () => {
 
   it('starts each level with the round the spec gives', () => {
     expect(ROUNDS.fixed).toEqual({ 1: L1, 2: L2, 3: '100:3649,3782,3962', 4: L4, 5: L5 })
+  })
+
+  it('WS-17: seeing where one truck goes leaves the others to work out', () => {
+    // Every way round comes up, and none so often that it could be guessed.
+    for (const level of LEVELS) {
+      const ways = new Map<string, number>()
+      const pool = ROUNDS.pool(level)
+      for (const s of pool) {
+        const way = s.trucks.map((t, i) => (side(t.at, stepOf(s, i)) < 0 ? '<' : '>')).join('')
+        ways.set(way, (ways.get(way) ?? 0) + 1)
+      }
+      expect(ways.size, String(level)).toBe(6)
+      expect(Math.max(...ways.values()), String(level)).toBeLessThan(pool.length / 3)
+    }
   })
 
   it('level 4 has both sizes of hill, and level 5 some trucks on the very top', () => {
@@ -198,6 +221,38 @@ describe('the road', () => {
     expect(to(g)).toEqual([null, null, null])
     g.tap(dip(g, 2000)) // with nothing in hand a dip does nothing
     expect(to(g)).toEqual([null, null, null])
+  })
+
+  it('a drag that the window breaks off is no tap on the card it ends on', () => {
+    const g = open(part, { window: WINDOWS.wide, kept: at(2, L2, [2000, null, null]) })
+    const from = dip(g, 2000)
+    g.send('down', [from[0], from[1] + 14])
+    g.send('move', [from[0] + 60, from[1] + 60])
+    window.dispatchEvent(new Event('resize'))
+    run(0.1)
+    g.send('up', card(g, 1).middle)
+    run(0.1)
+    expect(to(g)).toEqual([2000, null, null])
+    expect(g.all(/^Send it to/)).toHaveLength(0)
+  })
+
+  it('SH-31: the letters on the cards and the signs are never too small to read', () => {
+    for (const window of [...Object.values(WINDOWS), [568, 320], [360, 640]] as const)
+      for (const [level, id] of [
+        [1, L1],
+        [2, L2],
+        [5, L5],
+      ] as const) {
+        const g = open(part, { window, kept: kept(level, id) })
+        const svg = g.root.getElementById('art')!
+        const units = Number(svg.getAttribute('viewBox')?.split(' ')[2]) / window[0]
+        for (const t of svg.querySelectorAll('text'))
+          expect(
+            Number(t.getAttribute('font-size')) / units,
+            `${String(window)} ${t.textContent}`,
+          ).toBeGreaterThan(12.9)
+        g.game.stop()
+      }
   })
 
   it('SH-33: every move can be made with the keys, which say what is where', () => {
@@ -299,7 +354,7 @@ describe('the result (WS §3)', () => {
     const ticks = (): number =>
       [...(g.root.getElementById('art')?.querySelectorAll('ellipse[fill="#2f9e44"]') ?? [])].length
     const seen: number[] = []
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 16; i++) {
       run(0.5)
       seen.push(ticks())
     }
@@ -315,20 +370,19 @@ describe('the result (WS §3)', () => {
 
   it('WS-10: past the top the sign turns round, and on the very top both ways are as long', () => {
     for (const [level, id, sent, math, far] of [
-      [1, L1, [200, 400], '270 > 250', ['70', '30']],
+      [1, L1, [200, 300, 500], '370 > 350', ['70', '30']],
       [4, L4, [2000, 3000, 4000], '500 = 500', ['500', '500']],
       [5, L5, [40_000, 47_000, 47_400], '47,362 > 45,000', ['7,362', '2,638']],
     ] as const)
       for (const window of [WINDOWS.wide, WINDOWS.tall]) {
         const g = open(part, { window, kept: at(level, id, [...sent]) })
-        g.press('Submit')
-        run(12)
+        settle(g)
         expect(g.line()).toBe(RESULT.away)
         expect(art(g)).toContain(math)
         for (const n of far) expect(art(g)).toContain(n)
         g.game.stop()
       }
-  }, 20_000)
+  })
 
   it('each truck stands where its number is once the fog has lifted', () => {
     const g = open(part, { window: WINDOWS.wide, kept: at(2, L2, [2000, 3000, 6000]) })
@@ -358,6 +412,31 @@ describe('the result (WS §3)', () => {
     }
   })
 
+  it('is over soon: about two seconds for each truck, and a moment for the fog and the reason', () => {
+    for (const [level, id, sent] of [
+      [2, L2, [2000, 3000, 6000]],
+      [2, L2, [3000, 4000, 5000]],
+      [5, L5, [40_000, 48_000, 47_300]],
+    ] as const) {
+      const g = open(part, { window: WINDOWS.wide, kept: at(level, id, [...sent]) })
+      g.press('Submit')
+      let t = 0
+      for (; !g.labels().includes('Next') && t < 20; t += 0.1) run(0.1)
+      expect(t, id).toBeGreaterThan(4)
+      expect(t, id).toBeLessThan(8.5)
+      g.game.stop()
+    }
+  }, 20_000)
+
+  it('the line is right however many got away: it is about the one that is shown', () => {
+    const g = open(part, { window: WINDOWS.wide, kept: at(2, L2, [3000, 4000, 5000]) })
+    settle(g)
+    expect(g.line()).toBe('Not yet. Look which way this truck rolled.')
+    // One hill, with the first that got away on it, and only its two dips.
+    expect(art(g)).toContain('2,300 < 2,500')
+    expect(art(g)).not.toContain('< 3,500')
+  })
+
   it('SH-04, SH-34: comes to the same end hurried, or with reduce motion on', () => {
     for (const sent of [
       [2000, 4000, 6000],
@@ -369,7 +448,7 @@ describe('the result (WS §3)', () => {
         if (hurried) {
           run(0.8)
           g.tap([500, 150])
-        } else run(13)
+        } else run(9)
         run(0.1)
         const out = [g.line(), art(g)].join('|')
         g.game.stop()
@@ -405,8 +484,7 @@ describe('what is kept', () => {
 
   it('goes from three roads back to one with nothing left of them', () => {
     const g = open(part, { kept: at(5, L5, [40_000, 48_000, 47_300]) })
-    g.press('Submit')
-    run(12)
+    settle(g)
     g.press('Again')
     run(0.2)
     expect(to(g)).toEqual([null, null, null])
@@ -416,8 +494,7 @@ describe('what is kept', () => {
     const down = open(part, {
       kept: kept(5, L5, { work: { to: [40_000, 48_000, 47_300] } }, { fall: 2, level: 5 }),
     })
-    down.press('Submit')
-    run(12)
+    settle(down)
     down.press('Next')
     run(0.2)
     expect(down.state()).toMatchObject({ level: 4 })
