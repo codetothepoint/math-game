@@ -4,11 +4,13 @@
 import { People } from '../../../places/hearthbake/people.js'
 import { CAST } from '../../../places/port-ledger/cast.js'
 import { over } from '../../shared/bench.js'
-import { drawActions, drawCaption, drawDesk, drawSpeech, WOOD } from '../../shared/desk.js'
+import { drawActions, drawDesk, drawSpeech, WOOD } from '../../shared/desk.js'
 import { drawDocket, OWN_INK, setDocket, JOB_INK } from '../../shared/docket.js'
 import {
   at,
   box,
+  bubble,
+  bubbleSize,
   clamp,
   ease,
   HAND,
@@ -27,7 +29,17 @@ import {
 import { drawCounter } from '../../shared/wheels.js'
 import { gap, kindOf, LABEL, rowsLine } from '../logic/index.ts'
 import { counting, FALL, laying, rowsShown, SHOW, spareShown } from './beats.js'
-import { beside, lineAt, lineTools, partBox, partWriting, spread, tagsOf } from './layout.js'
+import {
+  beside,
+  besides,
+  labelAt,
+  lineAt,
+  lineTools,
+  partBox,
+  partWriting,
+  standClear,
+  totalsOf,
+} from './layout.js'
 import { drawPiece, drawSpare, drawStore, ICONS, TINT } from './tiles.js'
 
 const CHALK = '#3f7fd0',
@@ -158,9 +170,62 @@ function numberOn(c, text, x, y, size, given) {
 /** Where a number is still to be written, the docket's own blank. */
 const blankOn = (c, x, y, size) =>
   stroke(c, `M${x - size * 0.5} ${y}h${size}`, 'rgba(209,73,31,.5)', Math.max(2.4, size / 13))
+/** Where a part's sides and its number go in `b`, and the box round them. */
+function writingIn(c, M, part, text, b) {
+  const put = partWriting(M, part, text, measured(c), b)
+  if (put.how === 'tag') return put
+  const stacked = put.how === 'stacked',
+    w = stacked
+      ? Math.max(widthOf(c, put.sides, put.label), widthOf(c, text || '88', put.size, HAND))
+      : put.lw + put.nw + put.size * 0.5,
+    h = stacked ? put.label * 1.05 + put.size * 1.08 : put.size * 1.05
+  return { ...put, x: b.x + (b.w - w) / 2, y: b.y + (b.h - h) / 2, w, h }
+}
+/** WF-07: a part's own sides, across × down, and its number, or the blank it goes in. */
+function writePart(c, put, text, given, halo = null) {
+  const x = put.x + put.w / 2,
+    y = put.y + put.h / 2
+  if (put.how === 'stacked') {
+    word(c, put.sides, x, put.y + put.label * 0.55, put.label, { halo })
+    if (text) numberOn(c, text, x, put.y + put.h - put.size * 0.52, put.size, given)
+    else blankOn(c, x, put.y + put.h - put.size * 0.3, put.size)
+  } else {
+    word(c, put.sides, put.x + put.lw / 2, y + 1, put.label, { halo })
+    if (text) numberOn(c, text, put.x + put.w - put.nw / 2, y, put.size, given)
+    else blankOn(c, put.x + put.w - put.nw / 2, y + put.size * 0.26, put.size)
+  }
+}
+/** WF-41: the parts too small to be written in, each with its text and its tag beside the bay. */
+function tagged(c, M, { parts, numbers }) {
+  const texts = numbers.map((n) => (n ? String(n) : '')),
+    small = parts.filter((part, i) => partWriting(M, part, texts[i], measured(c)).how === 'tag')
+  return beside(M, small).map((at) => {
+    const i = parts.indexOf(at.part)
+    return { ...at, i, text: texts[i] }
+  })
+}
+/** Those tags, each with a line to its part. */
+function partTags(c, tags, { chosen = null, given }) {
+  for (const p of tags) {
+    const to = { x: clamp(p.cx, p.x, p.x + p.w), y: clamp(p.cy, p.y, p.y + p.h) }
+    stroke(c, `M${p.cx} ${p.cy}L${to.x} ${to.y}`, '#fff6e0', 5)
+    stroke(c, `M${p.cx} ${p.cy}L${to.x} ${to.y}`, INK, 2)
+    shape(c, oval(p.cx, p.cy, 3), INK)
+  }
+  for (const p of tags) {
+    const on = p.i === chosen
+    shape(c, box(p.x, p.y, p.w, p.h, 8), '#fffaf0', on ? FLAG : WOOD, on ? 3.6 : 2.4)
+    word(c, `${p.part.w}×${p.part.h}`, p.x + p.w * 0.3, p.y + p.h / 2 + 1, 15)
+    if (p.text)
+      word(c, p.text, p.x + p.w * 0.73, p.y + p.h / 2 + 1, p.text.length > 2 ? 17 : 19, {
+        fill: given[p.i] ? JOB_INK : OWN_INK,
+        font: HAND,
+      })
+    else stroke(c, `M${p.x + p.w * 0.58} ${p.y + p.h * 0.76}h${p.w * 0.3}`, OWN_INK, 2.4)
+  }
+}
 function parts(c, M, S) {
-  const { board, chosen } = S,
-    small = []
+  const { board, chosen } = S
   board.parts.forEach((part) => {
     const b = partBox(M, part)
     c.fillStyle = TINT[kindOf(part)]
@@ -172,63 +237,36 @@ function parts(c, M, S) {
   board.parts.forEach((part, i) => {
     const b = partBox(M, part),
       n = board.numbers[i],
-      text = n ? String(n) : '',
-      put = partWriting(M, part, text, measured(c)),
-      x = b.x + b.w / 2,
-      y = b.y + b.h / 2,
-      on = i === chosen
-    if (on) {
-      const m = Math.min(4, b.w * 0.12, b.h * 0.12),
+      text = n ? String(n) : ''
+    if (i === chosen) {
+      const m = Math.min(4, b.w * 0.07, b.h * 0.07),
         ring = box(b.x + m, b.y + m, b.w - m * 2, b.h - m * 2, 8)
       shape(c, ring, null, '#fff', Math.min(9, m * 2.2))
       shape(c, ring, null, FLAG, Math.min(4.5, 1.6 + m * 0.7))
     }
-    if (put.how === 'tag') return small.push({ part, i, text })
-    if (put.how === 'stacked') {
-      const all = put.label * 1.05 + put.size * 1.08
-      word(c, put.sides, x, y - all / 2 + put.label * 0.55, put.label)
-      if (text) numberOn(c, text, x, y + all / 2 - put.size * 0.52, put.size, board.given[i])
-      else blankOn(c, x, y + all / 2 - put.size * 0.3, put.size)
-    } else {
-      const all = put.lw + put.nw + put.size * 0.5
-      word(c, put.sides, x - all / 2 + put.lw / 2, y + 1, put.label)
-      if (text) numberOn(c, text, x + all / 2 - put.nw / 2, y, put.size, board.given[i])
-      else blankOn(c, x + all / 2 - put.nw / 2, y + put.size * 0.26, put.size)
-    }
+    let put = writingIn(c, M, part, text, b)
+    if (put.how === 'tag') return
+    // What the string's own numbers would cover moves over, or waits where there is no room.
+    const tag = S.numbers?.box
+    if (tag && over(put, tag)) put = writingIn(c, M, part, text, besides(b, tag))
+    if (put.how !== 'tag') writePart(c, put, text, board.given[i])
   })
-  // WF-41: a part too small to be written in has a tag beside the bay, with a line to it
-  const places = beside(
-    M,
-    small.map((s) => s.part),
-  )
-  for (const p of places) {
-    const to = { x: clamp(p.cx, p.x, p.x + p.w), y: clamp(p.cy, p.y, p.y + p.h) }
-    stroke(c, `M${p.cx} ${p.cy}L${to.x} ${to.y}`, '#fff6e0', 5)
-    stroke(c, `M${p.cx} ${p.cy}L${to.x} ${to.y}`, INK, 2)
-    shape(c, oval(p.cx, p.cy, 3), INK)
-  }
-  for (const p of places) {
-    const s = small.find((q) => q.part === p.part),
-      on = s.i === chosen
-    shape(c, box(p.x, p.y, p.w, p.h, 8), '#fffaf0', on ? FLAG : WOOD, on ? 3.6 : 2.4)
-    word(c, `${p.part.w}×${p.part.h}`, p.x + p.w * 0.29, p.y + p.h / 2 + 1, 14)
-    if (s.text)
-      word(c, s.text, p.x + p.w * 0.73, p.y + p.h / 2 + 1, s.text.length > 2 ? 17 : 19, {
-        fill: board.given[s.i] ? JOB_INK : OWN_INK,
-        font: HAND,
-      })
-    else stroke(c, `M${p.x + p.w * 0.58} ${p.y + p.h * 0.76}h${p.w * 0.3}`, OWN_INK, 2.4)
-  }
+  partTags(c, tagged(c, M, board), { chosen, given: board.given })
 }
-function tags(c, M, S) {
+/** WF-01: the whole width and the whole depth, each on a line as long as its side, as on a plan. */
+function totals(c, M) {
   const size = M.tag,
-    h = size * 1.36
-  const all = spread(tagsOf(M, S.board.lines), { w: size * 1.66, h: h + 1 })
-  for (const t of all) {
-    const w = widthOf(c, String(t.n), size) + size * 0.8,
-      fresh = S.pull && !S.pull.gone && S.pull.side === t.side
-    shape(c, box(t.x - w / 2, t.y - h / 2, w, h, h * 0.3), fresh ? '#e3f0ff' : '#fff6e0', WOOD, 3)
-    word(c, String(t.n), t.x, t.y + size * 0.06, size)
+    e = size * 0.34 // the end marks
+  for (const { side, n, box: b, line } of totalsOf(M)) {
+    const { x0, y0, x1, y1 } = line,
+      d =
+        side === 'across'
+          ? `M${x0} ${y0 - e}v${e * 2}M${x0} ${y0}H${x1}M${x1} ${y1 - e}v${e * 2}`
+          : `M${x0 - e} ${y0}h${e * 2}M${x0} ${y0}V${y1}M${x1 - e} ${y1}h${e * 2}`
+    stroke(c, d, 'rgba(255,246,224,.7)', 6)
+    stroke(c, d, WOOD, 2.8)
+    shape(c, box(b.x, b.y, b.w, b.h, b.h * 0.3), '#fff6e0', WOOD, 3)
+    word(c, String(n), b.x + b.w / 2, b.y + b.h / 2 + size * 0.06, size)
   }
 }
 export function docketOf(c, M, S) {
@@ -260,7 +298,7 @@ export function drawWork(c, M, S) {
       for (const p of list) drawPiece(c, p, M.bay.x + p.x * M.U, M.bay.y + p.y * M.U, M.U)
     })
   }
-  tags(c, M, S)
+  totals(c, M)
   drawDocket(c, docketOf(c, M, S), {
     framed: phase === 'cut' ? S.chosen : null,
     lit: S.lit,
@@ -330,29 +368,11 @@ function patchLine(M, cells) {
 /** A few words on a yellow label along the top of a part, where it hides least of `keep`. */
 function pill(c, text, b, size, M, keep) {
   const w = widthOf(c, text, size) + size * 1.1,
-    h = size * 1.6,
-    s = M.scene
-  let best = null
-  for (const [far, x, y] of [
-    [0, b.x + b.w / 2, b.y],
-    [1, b.x + w / 2 + 8, b.y],
-    [1, b.x + b.w - w / 2 - 8, b.y],
-    [2, b.x + b.w / 2, b.y + b.h],
-    [3, b.x - w / 2 - 6, b.y + b.h / 2],
-    [3, b.x + b.w + w / 2 + 6, b.y + b.h / 2],
-  ]) {
-    const at = {
-      x: clamp(x - w / 2, s.x + 4, s.x + s.w - w - 4),
-      y: clamp(y - h / 2, M.top + 60, M.floor - h - 2),
-      w,
-      h,
-    }
-    const cost = keep.reduce((sum, k) => sum + over(at, k), far * 40 + over(at, b) * 0.4)
-    if (!best || cost < best.cost) best = { ...at, cost }
-  }
-  shape(c, box(best.x, best.y + 3, w, h, h / 2), 'rgba(60,30,15,.25)')
-  shape(c, box(best.x, best.y, w, h, h / 2), '#ffe07a', INK, 2.6)
-  word(c, text, best.x + w / 2, best.y + h / 2 + 1, size)
+    at = labelAt(M, b, { w, h: size * 1.6 }, keep),
+    { x, y, h } = at
+  shape(c, box(x, y + 3, w, h, h / 2), 'rgba(60,30,15,.25)')
+  shape(c, box(x, y, w, h, h / 2), '#ffe07a', INK, 2.6)
+  word(c, text, x + w / 2, y + h / 2 + 1, size)
 }
 
 /** Where Shakuntala is at this moment and how she stands. */
@@ -378,7 +398,7 @@ export function whereSheIs(M, S) {
     const b = M.bay,
       y = b.h < 60 ? b.y + b.h - 2 : b.y + b.h * 0.86,
       from = { x: Math.max(M.scene.x + 30, b.x - 6), y },
-      to = { x: b.x + b.w * 0.62, y },
+      to = standClear(M, { x: b.x + b.w * 0.62, y }),
       done = { phi: 0.35, mood: 'glad', wave: 1, t: 1.2 }
     if (calm || t >= SHOW.slideEnd) return { ...to, k, pose: done, socks: true }
     if (t < SHOW.slideAt)
@@ -421,7 +441,7 @@ export function whereSheIs(M, S) {
           : { x: Math.min(s.x + s.w - half - 4, g.x + g.w + half + 4), y }
     }
   }
-  return walk(home, to, t / SHOW.walkEnd, { phi: 0.2 })
+  return walk(home, standClear(M, to, g), t / SHOW.walkEnd, { phi: 0.2 })
 }
 function person(c, M, S, her) {
   const { x, y, k } = her
@@ -449,19 +469,53 @@ function person(c, M, S, her) {
     her.lean ?? 0,
   )
 }
+/** A place that has to be read past, with a little room round it. */
+const read = ({ x, y, w, h }) => ({ b: { x: x - 4, y: y - 4, w: w + 8, h: h + 8 }, w: 60 })
 /** What her words stay off: what is short or to spare, and the bay. */
-const keepClear = (M, S) => [
+const keepClear = (c, M, S) => [
   ...(S.result?.spare ? [{ b: M.spare, w: 3 }] : []),
   ...(S.result ? gapsOf(M, S.result).map((g) => ({ b: g.box, w: 6 })) : []),
   ...(S.result?.parts ?? [])
     .filter((r) => r.missing || r.spare)
     .map((r) => ({ b: { ...partBox(M, r.part), y: partBox(M, r.part).y - 20 }, w: 2 })),
   { b: M.bay, w: 0.6 },
-  ...tagsOf(M, S.board.lines).map((t) => ({
-    b: { x: t.x - M.tag, y: t.y - M.tag * 0.7, w: M.tag * 2, h: M.tag * 1.4 },
-    w: 3,
-  })),
+  ...(S.result?.outcome === 'right' ? litPlaces(c, M, S.board) : []).map(read),
+  ...totalsOf(M).map((t) => read(t.box)),
 ]
+/** WF-13: where each part's sides and number are when it lights up in turn. */
+const litPlaces = (c, M, board) => [
+  ...board.parts
+    .map((part, i) => writingIn(c, M, part, String(board.numbers[i]), partBox(M, part)))
+    .filter((put) => put.how !== 'tag'),
+  ...tagged(c, M, board),
+]
+
+/**
+ * TS-31: where the opening line goes: under the top bar or beside its button, over the width's tag (WF-01), in smaller words where
+ * that is what it takes; along the foot of the floor where there is no room for it.
+ */
+export function openingAt(c, M, text) {
+  const { caption: cap, learn, scene: s, wide } = M,
+    high = wide ? M.top + 2 : learn.y + learn.h + 2,
+    low = totalsOf(M)[0].box.y - 2,
+    room = cap.w + (wide ? 6 : 0)
+  // On one line where it goes, before two in bigger words.
+  for (const [most, least] of [
+    [1, 14],
+    [9, 13],
+  ])
+    for (let size = 18; size >= least; size--) {
+      const b = bubbleSize(c, text, Math.min(room, 460 * M.k), size)
+      if (b.lines.length <= most && b.w <= room && b.h <= low - high)
+        return {
+          ...b,
+          x: cap.x + Math.max(0, (cap.w - b.w) / 2),
+          y: clamp(cap.y + (cap.h - b.h) / 2, high, low - b.h),
+        }
+    }
+  const b = bubbleSize(c, text, s.w - 12, 14)
+  return { ...b, x: s.x + (s.w - b.w) / 2, y: M.floor - b.h - 5 }
+}
 
 /** The string in the player's hand, held taut at both rails and pulled at the finger. */
 function string(c, M, p) {
@@ -486,6 +540,30 @@ function string(c, M, p) {
   ])
     shape(c, oval(x, y, M.wide || M.narrow ? 7 : 9), '#fbc84a', '#7d4a0c', 3)
   c.restore()
+}
+/** WF-02: the lengths the string makes, one on each side of it. */
+function stringNumbers(c, M, { side, at: n, place, size, box: b, halves }) {
+  const across = side === 'across',
+    X = M.bay.x + n * M.U,
+    Y = M.bay.y + n * M.U,
+    r = size * 0.3
+  if (place === 'out') {
+    // The string runs on to it: behind the bay's own tag, or aside to where it is beside that one.
+    const end = lineAt(M, side, n),
+      { box: t } = totalsOf(M)[0],
+      behind = across && b.y + b.h < t.y && X > t.x - 5 && X < t.x + t.w + 5,
+      to = X > b.x && X < b.x + b.w ? X : halves[1].x,
+      d = across
+        ? `M${X} ${behind ? t.y - 4 : end.y0}L${to} ${b.y + b.h}`
+        : `M${end.x1} ${Y}H${b.x}`
+    stroke(c, d, 'rgba(255,255,255,.85)', 8)
+    stroke(c, d, CHALK, 4.4)
+  }
+  shape(c, box(b.x - 2, b.y - 2, b.w + 4, b.h + 4, r + 2), 'rgba(255,255,255,.85)')
+  shape(c, box(b.x, b.y, b.w, b.h, r), '#e3f0ff', CHALK, 3)
+  const next = halves[1]
+  stroke(c, across ? `M${next.x} ${b.y}v${b.h}` : `M${b.x} ${next.y}h${b.w}`, CHALK, 3.4)
+  for (const h of halves) word(c, String(h.n), h.x + h.w / 2, h.y + h.h / 2 + size * 0.06, size)
 }
 /** The string let go: it swings either way and dies down, and the chalk flies off it. */
 export const SWING = 520
@@ -665,26 +743,45 @@ export function drawLive(c, M, S) {
     drawSpare(c, result.spare, M.spare, spareShown(t, Math.min(60, result.spare), calm))
   if (S.pull) string(c, M, S.pull)
   if (S.tool) tools(c, M, S.tool, S.can)
+  if (S.numbers) stringNumbers(c, M, S.numbers)
   person(c, M, S, her)
   if (S.snap) twang(c, M, S.snap)
   const now = phase === 'show' && result.outcome === 'right' ? counting(t, S.board.numbers) : null
   if (now && now.lit !== null && !calm) {
     // over her, wherever she has slid to
-    const b = partBox(M, S.board.parts[now.lit]),
-      size = clamp(Math.min(b.h * 0.7, b.w * 0.42), 18, 54 * M.k)
-    numberOn(c, String(S.board.numbers[now.lit]), b.x + b.w / 2, b.y + b.h / 2, size, true)
+    const part = S.board.parts[now.lit],
+      text = String(S.board.numbers[now.lit]),
+      put = writingIn(c, M, part, text, partBox(M, part))
+    if (put.how === 'tag') {
+      const tags = tagged(c, M, S.board).filter((t) => t.i === now.lit)
+      partTags(c, tags, { chosen: now.lit, given: S.board.parts.map(() => true) })
+    } else writePart(c, put, text, true, '#fffaf0')
   }
   if (rows)
     pill(c, rowsLine(rows.part), rows.b, M.wide || M.narrow ? 16 : 21 * M.k, M, [
-      ...gapsOf(M, result).map((g) => g.box),
-      { x: her.x - 30 * her.k, y: her.y - 122 * her.k, w: 60 * her.k, h: 122 * her.k },
-      ...(result.spare ? [M.spare] : []),
+      ...gapsOf(M, result).map((g) => ({ b: g.box, w: 1 })),
+      {
+        b: { x: her.x - 30 * her.k, y: her.y - 122 * her.k, w: 60 * her.k, h: 122 * her.k },
+        w: 1,
+      },
+      ...(result.spare ? [{ b: M.spare, w: 1 }] : []),
+      ...totalsOf(M).map((t) => read(t.box)),
     ])
   if (S.said) {
     c.save()
     c.globalAlpha *= S.fade ?? 1
-    if (S.said.plain) drawCaption(c, M, S.said.text)
-    else drawSpeech(c, M, S.said.text, her, keepClear(M, S), M.floor)
+    if (S.said.plain) bubble(c, openingAt(c, M, S.said.text), null)
+    else
+      drawSpeech(c, M, S.said.text, her, keepClear(c, M, S), M.floor, {
+        // Only where nearer to her they would cover what is to be read: at her feet, along the wall, or low down.
+        spots: (b) => [
+          [her.x - b.w / 2, her.y + 24, 8],
+          ...[her.x - b.w / 2, M.scene.x + 6, M.scene.x + M.scene.w - b.w - 6].flatMap((x) => [
+            [x, M.top + 60, 40],
+            [x, M.floor - b.h - 8, 40],
+          ]),
+        ],
+      })
     c.restore()
   }
   if (S.how && !S.pull) showHow(c, M, S.how, calm)
