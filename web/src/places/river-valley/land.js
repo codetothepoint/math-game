@@ -456,8 +456,8 @@ const offRoad = around(ROADS.flat())
 const QUAYSIDE = [6.95, 5.9, 12.7, 9.95]
 // Beyond the towns the land is wild: ponds with reeds, flower meadows, rocky hills and woods, out past every edge
 const PONDS = [
-    [-3.2, 1.2, 1.5, 0.9],
-    [-1.6, 2.6, 0.8, 0.5],
+    [-2.6, 1, 1.4, 0.85],
+    [-1.2, 2.4, 0.8, 0.5],
     [9.4, -3.2, 1.7, 1],
     [-20.4, 8.4, 1.6, 1],
     [14.6, -13.6, 1.5, 0.9],
@@ -470,7 +470,7 @@ const PONDS = [
     [-0.4, -2.6, 2.2, 1.5, 1],
     [9.2, 1.2, 2.4, 1.5, 0],
     [6.9, -13, 1.9, 1.2, 2],
-    [14.4, -10.8, 2, 1.3, 1],
+    [14, -10.6, 1.5, 1.1, 1],
     [-3, 10.4, 1.9, 1.1, 0],
     [-17.6, 11.2, 2.2, 1.3, 1],
     [19, 3.2, 1.2, 1.1, 2],
@@ -479,8 +479,8 @@ const PONDS = [
     [18.4, -8.6, 2.2, 1.6, 0],
     [-33, -4, 3, 1.8, 0],
     [24, -15, 2.6, 1.4, 1],
-    [-1.4, -15.6, 2, 1.1, 0],
-    [9.4, -18, 2.4, 1.3, 2],
+    [-0.6, -14.8, 1.7, 1, 0],
+    [9.6, -17, 2.2, 1.2, 2],
   ],
   /** Islands off the shore, each half as wide as the one before it. */
   ISLES = [1.7, 0.85, 0.425, 0.2125].map((r, i, all) => [
@@ -491,12 +491,11 @@ const PONDS = [
   HILLS = [
     [12.6, 0.4, 1.3, 0.8],
     [8.2, -5.9, 1.3, 0.8],
-    [17.8, -12.6, 1.9, 1.2],
-    [16, -12, 1.2, 0.75],
+    [18.6, -12.8, 1.9, 1.2],
+    [17.2, -11.5, 1.2, 0.75],
     [-23.6, 6.6, 1.6, 0.95],
     [-13.4, 11.2, 1.5, 0.8],
     [-26.6, 12, 2, 1.1],
-    [28, -17.6, 2.2, 1.3],
   ]
 /**
  * The high ground, as lines of [x, z, how high, how wide]: two walls of hills with Octus Valley between them, open to the south, and
@@ -513,7 +512,7 @@ const RIDGES = [
     [-17, -18, 4.2, 2.8],
   ],
   [
-    [-16.6, -13, 2.9, 1.6],
+    [-18.2, -16.2, 3.6, 2.6],
     [-14.2, -14.6, 3.7, 1.9],
     [-13.6, -19, 4, 2.4],
   ],
@@ -551,19 +550,20 @@ const raw = (x, z) => {
     let one = 0
     for (const [a, b, high, wide] of r) {
       const d = ((a - x) ** 2 + (b - z) ** 2) / (wide * wide)
-      if (d < 6) one = Math.max(one, high * Math.exp(-d) * (1 + 0.13 * Math.sin(a * 1.3 + b * 0.9)))
+      if (d < 6) one = Math.max(one, high * Math.exp(-d) * (1 + 0.06 * Math.sin(a * 1.3 + b * 0.9)))
     }
     h = Math.hypot(h, one)
   }
   return h
 }
-/** How far from anything that needs level ground: water, roads, towns and the spaceport. */
+/** How far from anything that needs level ground: water, roads, towns, the spaceport, meadows and hills that stand alone. */
 const level = around([
   ...RIVERS.flat().map(([x, z, w]) => [x, z, w + 0.25]),
   ...SHORE.map(([x, z]) => [x, z, 0.25]),
   ...ROADS.flat().map(([x, z]) => [x, z, ROAD + 0.1]),
   ...TOWNS.map((t) => [t.x, t.z, 2.7]),
   [PORT.x, PORT.z, 2.6],
+  ...[...PONDS, ...MEADOWS, ...HILLS].map(([x, z, r]) => [x, z, r + 0.2]),
 ])
 /** How high the ground is: nothing by the water, the roads and the towns, rising to the hills beyond them. */
 const ground = (x, z) => {

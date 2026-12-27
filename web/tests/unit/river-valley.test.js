@@ -288,6 +288,88 @@ describe('the view of the map', () => {
     expect(picked).toEqual([])
   })
 
+  it('says which way a town is that is off the window, and only then', async () => {
+    size(500, 700)
+    await open('spaceport')
+    const check = async () => {
+      await run(0.1)
+      const [a, b] = shows()
+      for (const t of land.TOWNS) {
+        const tag = [...document.querySelectorAll('.tag')].find((e) => e.textContent === t.name)
+        const said = ['east', 'west', 'north', 'south'].filter((w) => tag.classList.contains(w))
+        const [dx, dz] = [t.x - map.V.x, t.z - map.V.z]
+        const over = { east: dx - a, west: -dx - a, south: dz - b, north: -dz - b }
+        // the way it is furthest off, measured as the screen shows it
+        for (const w of ['south', 'north']) over[w] *= Math.sin(0.8)
+        const most = Object.keys(over).sort((p, q) => over[q] - over[p])[0]
+        expect(said, t.name).toEqual(over[most] > 0 ? [most] : [])
+      }
+    }
+    await check()
+    // closer, so that towns are off every side
+    finger('pointerdown', 200, 300, 1)
+    finger('pointerdown', 260, 300, 2)
+    finger('pointermove', 330, 300, 2)
+    finger('pointerup', 200, 300, 1)
+    finger('pointerup', 330, 300, 2)
+    for (const [dx, dy] of [
+      [0, 0],
+      [-400, 0],
+      [-400, 0],
+      [0, 300],
+      [0, 300],
+      [300, 0],
+    ]) {
+      finger('pointerdown', 250, 350)
+      finger('pointermove', 250 + dx, 350 + dy)
+      finger('pointerup', 250 + dx, 350 + dy)
+      await check()
+    }
+  })
+
+  it.each([
+    [320, 640],
+    [400, 927],
+    [1400, 1400],
+    [2200, 900],
+  ])('never goes so far out at %i by %i that the land or the sea ends', async (w, h) => {
+    size(w, h)
+    await open('spaceport')
+    const wheel = new WheelEvent('wheel', { deltaY: 9000 })
+    Object.defineProperties(wheel, { clientX: { value: w / 2 }, clientY: { value: h / 2 } }) // it has none here
+    canvas().dispatchEvent(wheel)
+    await run(0.1)
+    const [a, b] = shows()
+    expect(a).toBeLessThan(34)
+    expect(map.V.z - b).toBeGreaterThan(-34)
+    expect(map.V.z + b).toBeLessThan(26)
+  })
+
+  it('moves by a finger that comes down on a name too, and a tap there still picks', async () => {
+    size(400, 927)
+    await open('spaceport')
+    const tag = [...document.querySelectorAll('.tag')].find((e) => e.textContent === 'Octus Valley')
+    const on = (type, x) =>
+      tag.dispatchEvent(
+        new PointerEvent(type, { clientX: x, clientY: 400, pointerId: 1, bubbles: true }),
+      )
+    const { x } = map.V
+    on('pointerdown', 200)
+    on('pointermove', 203)
+    on('pointerup', 203)
+    expect(map.V.x).toBe(x)
+    expect(picked).toEqual([]) // that is the click's to do, so that it is done once
+    tag.click()
+    expect(picked).toEqual([['hearthbake', false]])
+    map.unpick()
+    await run(1)
+    on('pointerdown', 200)
+    on('pointermove', 100)
+    on('pointerup', 100)
+    await run(0.1)
+    expect(map.V.x).toBeGreaterThan(x + 3)
+  })
+
   it('still takes a tap on a town for what it is', async () => {
     size(927, 400)
     await open('spaceport')

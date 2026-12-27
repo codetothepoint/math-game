@@ -196,6 +196,7 @@ export function makeRiverValley(
           z = -28 + q() * 44
         if (busy(x, z, 0) || offRoad(x, z) < 0.6 || inPond(x, z) || onHill(x, z)) continue
         const y = 0.03 + ground(x, z)
+        if (y > 2) continue // nothing grows on bare rock
         for (const d of [-1, 0, 1])
           k.seg(
             [x + d * 0.05, y, z],
@@ -1254,10 +1255,12 @@ export function makeRiverValley(
     wide = () => W > H * 1.35,
     tilt = Math.sin(PITCH),
     fit = () => Math.min(W / (LAND.x1 - LAND.x0), H / ((LAND.z1 - LAND.z0) * tilt)),
-    home = () => Math.max(fit(), 22 * Math.min(1, H / 480)),
+    // no further out than there is land and sea to fill the window
+    least = () => Math.max(fit(), W / (EDGE.x1 - EDGE.x0), H / ((EDGE.z1 - EDGE.z0) * tilt)),
+    home = () => Math.max(least(), 22 * Math.min(1, H / 480)),
     /** Keeps a view on the land: in the middle of it where all of it shows. */
     within = (v) => {
-      const p = clamp(v.ppu, fit(), 110),
+      const p = clamp(v.ppu, least(), 110),
         side = (at, a, b, e0, e1, half) => {
           // from where the towns' edges are at the window's, but never past what is drawn
           const [lo, hi] = [Math.max(a + half, e0 + half), Math.min(b - half, e1 - half)]
@@ -1490,6 +1493,8 @@ export function makeRiverValley(
     tags.append(b)
     tag[n.id] = b
   }
+  /** The edges of the screen that a camera or a rounded corner takes. */
+  const safe = { t: 0, r: 0, b: 0, l: 0 }
   /** How far below its town's middle a name stands. */
   const BELOW = { 'port-ledger': 2.4, hearthbake: 2.6 }
   /** Over each town that can be gone into: above the clock tower, and above the long tiled roof. */
@@ -1530,23 +1535,32 @@ export function makeRiverValley(
   const shift = (x, y, dx, dy, by = 1) => {
     if (busyNow || near) return
     const v = all(),
-      ppu = clamp(v.ppu * by, fit(), Math.max(80, fit())),
+      ppu = clamp(v.ppu * by, least(), Math.max(80, least())),
       put = (at, off, d, k) => at + off / (v.ppu * k) - (off + d) / (ppu * k)
     view = within({ x: put(v.x, x - W / 2, dx, 1), z: put(v.z, y - H / 2, dy, tilt), ppu })
   }
-  cv.addEventListener('pointerdown', (e) => {
+  // A finger on a name moves the map as well. Only where it does is it taken from the name, which else has its click.
+  const both = (type, f, o) => {
+    for (const el of [cv, tags]) el.addEventListener(type, f, o)
+  }
+  const take = () => {
+    for (const id of fingers.keys()) if (!cv.hasPointerCapture?.(id)) cv.setPointerCapture?.(id)
+  }
+  both('pointerdown', (e) => {
     if (e.button) return
-    cv.setPointerCapture?.(e.pointerId)
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    press = fingers.size === 1 ? { x: e.clientX, y: e.clientY } : null
+    const name = e.target !== cv
+    press = fingers.size === 1 ? { x: e.clientX, y: e.clientY, name } : null
     grip = held()
-    e.preventDefault()
+    if (grip || !name) take()
+    if (!name) e.preventDefault()
   })
-  cv.addEventListener('pointermove', (e) => {
+  both('pointermove', (e) => {
     const p = fingers.get(e.pointerId)
     if (!p) return
     const [dx, dy] = [e.clientX - p.x, e.clientY - p.y]
     if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 9) return
+    if (press) take()
     press = null
     Object.assign(p, { x: e.clientX, y: e.clientY })
     if (grip) {
@@ -1560,11 +1574,11 @@ export function makeRiverValley(
     fingers.delete(e.pointerId)
     grip = held()
     press = null
-    if (e.type === 'pointerup' && was) tap(e)
+    if (e.type === 'pointerup' && was && !was.name) tap(e)
   }
-  cv.addEventListener('pointerup', release)
-  cv.addEventListener('pointercancel', release)
-  cv.addEventListener(
+  both('pointerup', release)
+  both('pointercancel', release)
+  both(
     'wheel',
     (e) => {
       e.preventDefault()
@@ -1702,15 +1716,26 @@ export function makeRiverValley(
       el.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y - hop).toFixed(1)}px) translate(-50%,-100%)`
       return [p.x - 17, p.y - 47, p.x + 17, p.y]
     })
-    // A name stands under its town. One whose town is off the window waits at that edge, clear of the others: the nearest first.
+    // A name stands under its town. One whose town is off the window waits at that edge, with an arrow, clear of the others: the
+    // nearest first.
     const names = TOWNS.map((n) => {
       const p = onScreen(n.x, 0, n.z + (BELOW[n.id] ?? 1.9)),
-        el = tag[n.id],
-        hw = (el.hw ??= el.offsetWidth / 2) + 8,
+        town = onScreen(n.x, 0, n.z),
+        out = [town.x - W, -town.x, town.y - H, -town.y],
+        most = Math.max(...out),
+        way = most > 0 ? ['east', 'west', 'south', 'north'][out.indexOf(most)] : '',
+        el = tag[n.id]
+      if (el.way !== way) {
+        if (el.way) el.classList.remove(el.way)
+        if (way) el.classList.add(way)
+        el.way = way
+        el.hw = undefined // the arrow takes room
+      }
+      const hw = (el.hw ??= el.offsetWidth / 2) + 8,
         hh = (el.hh ??= el.offsetHeight) + 5,
-        x = clamp(p.x, hw, W - hw),
-        y = clamp(p.y, 66, H - hh - 6)
-      return { el, hw, hh, x, y, off: Math.hypot(p.x - x, p.y - y), side: Math.sign(p.x - x) }
+        x = clamp(p.x, hw + safe.l, W - hw - safe.r),
+        y = clamp(p.y, 66 + safe.t, H - hh - 6 - safe.b)
+      return { el, hw, hh, x, y, off: Math.hypot(p.x - x, p.y - y) }
     }).sort((a, b) => a.off - b.off)
     for (const n of names) {
       const hits = (y) =>
@@ -1720,11 +1745,10 @@ export function makeRiverValley(
         let [up, down] = [n.y, n.y]
         for (let r; (r = hits(up));) up = r[1] - n.hh - 0.5
         for (let r; (r = hits(down));) down = r[3] + 0.5
-        n.y = up >= 66 && (n.y - up <= down - n.y || down > H - n.hh - 6) ? up : down
+        n.y =
+          up >= 66 + safe.t && (n.y - up <= down - n.y || down > H - n.hh - 6 - safe.b) ? up : down
       }
       taken.push([n.x - n.hw, n.y, n.x + n.hw, n.y + n.hh])
-      n.el.classList.toggle('east', n.side > 0)
-      n.el.classList.toggle('west', n.side < 0)
       n.el.style.transform = `translate(${n.x.toFixed(1)}px,${n.y.toFixed(1)}px) translate(-50%,0)`
     }
   }
@@ -1761,6 +1785,14 @@ export function makeRiverValley(
     H = innerHeight
     gl.setPixelRatio(dpr)
     gl.setSize(W, H, false)
+    const s = getComputedStyle(tags)
+    for (const [k, v] of [
+      ['t', s.paddingTop],
+      ['r', s.paddingRight],
+      ['b', s.paddingBottom],
+      ['l', s.paddingLeft],
+    ])
+      safe[k] = parseFloat(v) || 0
     if (!move) look(target())
   }
   addEventListener('resize', size)

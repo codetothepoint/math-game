@@ -140,6 +140,9 @@ describe('the map’s roads', () => {
     }
     for (const [x, z, a] of [...land.PONDS, ...land.HILLS, ...land.MEADOWS])
       expect(land.offWater(x, z), `${x} ${z}`).toBeGreaterThan(a)
+    for (const [x, z, r] of land.HILLS)
+      for (let t = 0; t < 6.3; t += 0.2)
+        expect(land.inPond(x + Math.cos(t) * r, z + Math.sin(t) * r), `${x} ${z}`).toBe(false)
   })
 
   it('cross the water only on a bridge, and never where the steamer goes', () => {
@@ -184,10 +187,11 @@ describe('the lie of World 4', () => {
       for (let u = x0; u <= x1; u += 0.1) most = Math.max(most, land.ground(u, z))
       return most
     }
-    // a wall on either side, higher than the clock tower, all along the town
+    const TOWER = 2.51 // the clock tower, to the tip of its roof
+    // a wall on either side, higher than that, all along the town
     for (const v of [z - 2, z, z + 2]) {
-      expect(highest(x - 7, x - 3, v), `west ${v}`).toBeGreaterThan(1.9)
-      expect(highest(x + 6, x + 11, v), `east ${v}`).toBeGreaterThan(1.9)
+      expect(highest(x - 7, x - 3, v), `west ${v}`).toBeGreaterThan(TOWER)
+      expect(highest(x + 6, x + 11, v), `east ${v}`).toBeGreaterThan(TOWER)
     }
     for (let a = 0; a < 6.3; a += 0.1)
       for (const r of [0, 1.2, 2.4])
@@ -195,13 +199,17 @@ describe('the lie of World 4', () => {
     for (let v = z; v < land.PORT.z; v += 0.2) expect(land.ground(x + 1.5, v)).toBeLessThan(0.3)
   })
 
-  it('has only one of its towns on the steamer’s own bank for the sake of the water: Port Myriad', () => {
+  it('has Port Myriad by the water, and the other towns well back from it', () => {
     expect(land.offWater(at('port-ledger').x, at('port-ledger').z)).toBeLessThan(4)
     for (const id of ['hearthbake', 'cogsworth', 'fairgrounds', 'compass-point'])
       expect(land.offWater(at(id).x, at(id).z), id).toBeGreaterThan(4)
   })
 
-  it('is level wherever there is water, a road, a town or the spaceport', () => {
+  it('is level wherever there is water, a road, a pond, a meadow or a hill that stands alone', () => {
+    for (const [x, z, a, b = a] of [...land.PONDS, ...land.MEADOWS, ...land.HILLS])
+      for (let t = 0; t < 6.3; t += 0.2)
+        for (const m of [0, 0.6, 1.1])
+          expect(land.ground(x + Math.cos(t) * a * m, z + Math.sin(t) * b * m), `${x} ${z}`).toBe(0)
     for (const [x, z] of land.ROADS.flat()) expect(land.ground(x, z)).toBe(0)
     for (const r of land.RIVERS)
       for (const [x, z, w] of r)
@@ -317,9 +325,8 @@ describe('the ride', () => {
         return least
       }
       let least = 9
-      sailing((b) => {
-        if (Math.abs(b - berth) < 4) least = Math.min(least, gapFrom(b))
-      })
+      const [from, to] = [Math.max(land.REACH[0], berth - 4), Math.min(land.REACH[1], berth + 4)]
+      for (let b = from; b <= to; b += 0.015) least = Math.min(least, gapFrom(b))
       expect(least, id).toBeGreaterThan(0.01)
       expect(gapFrom(berth), id).toBeLessThan(0.06)
       // where AST-3R's two wheels cross, a quarter either side of its middle, the gap is one they roll over
