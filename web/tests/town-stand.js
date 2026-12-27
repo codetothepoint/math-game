@@ -95,8 +95,8 @@ afterEach(() => {
 })
 
 /**
- * What holds in every town. behindADoor, inTheOpen: one stall of each sort, by its door and by its id. Others can be named to
- * see that each of them, too, is there with its keeper before it is built.
+ * What holds in every town. behindADoor, inTheOpen: one stall of each sort, by its door and by its id. others: more with doors,
+ * to go in at each of them too.
  */
 export const atPlay = (name, { make, behindADoor, inTheOpen, others = [] }) =>
   describe(name, () => {
@@ -129,41 +129,50 @@ export const atPlay = (name, { make, behindADoor, inTheOpen, others = [] }) =>
       expect(G.w[cell(town.probe.me.x, town.probe.me.z)]).toBe(0)
     }, 20_000)
 
-    it('TS-25, GF-07: AST-3R goes to every stall there is, in at a door that is built, and out again', async () => {
-      const [door, stall] = behindADoor
-      const root = await open(make, { built: [stall] })
-      const { me, visit } = town.probe
-      const before = [me.x, me.z]
-      visit(door)
-      await run(25)
-      expect(said).toContain(`open ${stall}`)
-      expect(town.where().stall).toBe(stall)
-      expect(root.getElementById('card').hidden).toBe(true)
-      void town.leaveStall()
-      await run(8)
-      expect(said).toContain(`stop ${stall}`)
-      expect(town.where().stall).toBe(null)
-      expect(town.busy()).toBe(false)
-      expect(Math.hypot(me.x - before[0], me.z - before[1])).toBeGreaterThan(3)
-    }, 20_000)
-
-    it.each([inTheOpen, ...others])(
-      'GF-07: %s: the keeper of a stall that isn’t built yet greets AST-3R and says so',
-      async (id, stall) => {
-        const root = await open(make)
-        const { visit } = town.probe
-        visit(id)
-        await run(25)
+    it.each([behindADoor, ...others])(
+      'TS-25: AST-3R goes in at the door of %s, which swings open and shut, and out again',
+      async (door, stall) => {
+        const root = await open(make, { built: [stall] })
+        const { me, visit, town: t } = town.probe
+        const before = [me.x, me.z]
+        const widest = async (seconds) => {
+          let most = 0
+          await run(seconds, () => {
+            most = Math.max(most, t.doors[door].a)
+          })
+          return most
+        }
+        visit(door)
+        expect(await widest(30)).toBeGreaterThan(0.8)
+        expect(said).toContain(`open ${stall}`)
         expect(town.where().stall).toBe(stall)
-        expect(root.getElementById('card').hidden).toBe(false)
-        expect(root.getElementById('line').textContent).toMatch(/isn’t built yet/)
-        expect(root.getElementById('who').textContent).toMatch(/^[A-Z]/)
+        expect(root.getElementById('card').hidden).toBe(true)
         void town.leaveStall()
-        await run(4)
+        expect(await widest(8)).toBeGreaterThan(0.8)
+        expect(said).toContain(`stop ${stall}`)
         expect(town.where().stall).toBe(null)
+        expect(town.busy()).toBe(false)
+        expect(Math.hypot(me.x - before[0], me.z - before[1])).toBeGreaterThan(3)
+        const { stand } = t.stalls[door]
+        expect(Math.hypot(me.x - stand[0], me.z - stand[1])).toBeLessThan(0.1)
       },
       20_000,
     )
+
+    it('GF-07: the keeper of a stall that isn’t built yet greets AST-3R and says so', async () => {
+      const [id, stall] = inTheOpen
+      const root = await open(make)
+      const { visit } = town.probe
+      visit(id)
+      await run(25)
+      expect(town.where().stall).toBe(stall)
+      expect(root.getElementById('card').hidden).toBe(false)
+      expect(root.getElementById('line').textContent).toMatch(/isn’t built yet/)
+      expect(root.getElementById('who').textContent).toMatch(/^[A-Z]/)
+      void town.leaveStall()
+      await run(4)
+      expect(town.where().stall).toBe(null)
+    }, 20_000)
 
     it('GF-28: a stall out in the open opens once it is built, and gives the town back', async () => {
       const [id, stall] = inTheOpen
@@ -274,6 +283,26 @@ export const atPlay = (name, { make, behindADoor, inTheOpen, others = [] }) =>
       expect(town.where().stall).toBe(stall)
       expect(said).toContain('ready')
     }, 20_000)
+
+    it('GF-05: left where a building stands now, AST-3R starts beside it, free to go', async () => {
+      await open(make)
+      const { stalls } = town.probe.town
+      town.stop()
+      for (const [door] of [behindADoor, ...others]) {
+        const { x, z } = stalls[door].box
+        document.body.innerHTML = '<div id="host"></div>'
+        await open(make, { at: [x, z, 1] })
+        const { me, G, cell, V } = town.probe
+        expect(G.w[cell(me.x, me.z)], door).toBe(0)
+        expect(Math.hypot(me.x - x, me.z - z), door).toBeLessThan(8)
+        await run(4)
+        expect(Math.hypot(V.x - me.x, V.z - me.z), door).toBeLessThan(0.2)
+        me.go(town.probe.town.start)
+        await run(2)
+        expect(Math.hypot(me.x - x, me.z - z), door).toBeGreaterThan(2)
+        town.stop()
+      }
+    }, 40_000)
 
     /** What a finger, or a mouse, does to the town. */
     const finger = (root, type, pointerId, clientX, clientY, more = {}) => {

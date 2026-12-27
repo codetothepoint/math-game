@@ -23,7 +23,7 @@ Together they are the way numbers are written: what a digit is worth, trading on
 - PT-06: A number of four digits or more has its comma: 3,420.
 
 ## 3. In the town
-- PT-10: Each stall's building shows once the four are built or being built; one that isn't playable yet has its keeper and its front room, and says "Not built yet" (GF-07). Where they stand is `port-myriad.md` §3.
+- PT-10: All four are built, each behind its own door: the building's door swings open, AST-3R goes in and the stall opens (GF-28). So none of them has a front room or says "Not built yet" (GF-07). Where they stand is `port-myriad.md` §3.
 - PT-11: No stall is locked (SH-61).
 
 ## 4. Tests
