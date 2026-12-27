@@ -16,7 +16,7 @@ This project is spec-driven. `specs/` is the source of truth.
 | `specs/town-games.md`, `specs/games/` | The small games, toys and surprises to find around a town, outside its stalls |
 | `specs/game-flow.md` | The opening, start menu, saved game, top bar and menu, and moving between places |
 | `specs/art-direction.md` | Look rules: unique worlds and towns, common themes, no single genre, no magic, 3D places with drawn people |
-| `specs/worlds/` | World town maps as data (world 4 so far), built by `tools/worlds.py` |
+| `specs/worlds/` | World town maps as data (worlds 4 and 9 so far; only world 4 is built), built by `tools/worlds.py` |
 | `specs/harness.md` | The build harness behind the game: screens, install, offline |
 | `specs/platform/web/` | Everything web-specific (the first build target, ADR 0006) |
 | `specs/game-design.md` | Game design document (under review, see its banner) |

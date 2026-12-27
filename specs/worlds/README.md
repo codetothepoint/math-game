@@ -1,12 +1,13 @@
 # World maps
 
-The names of the twelve worlds, and one file per world that has a drafted town map (`specs/towns-and-stalls.md`). Only world 4 so far.
+The names of the twelve worlds, and one file per world that has a drafted town map (`specs/towns-and-stalls.md`). Worlds 4 and 9 so far; only world 4 is built.
 
 ```
 specs/worlds/
   README.md            this file
   worlds.yaml          every world's name and what it is about (hand-written)
   world-04.yaml        World 4: towns, their stalls and their games (hand-written)
+  world-09.yaml        World 9: towns and their stalls (hand-written)
   generated/
     worlds.json        built by tools/worlds.py; do not edit by hand
 ```
@@ -37,7 +38,7 @@ Every skill of the world must be exactly one stall. Roads and "open on arrival" 
 ## The names
 Names are shown to the player and used in the specs. Nothing else rests on them: files, folders, ids and saved games go by a world's number and a town's id, and an id keeps its first form when a name changes (Octus Valley's id is `hearthbake`). So a new name is a change to `worlds.yaml` or `world-NN.yaml`, a run of `tools/worlds.py`, and the words of the live specs and guides; code and tests read it from the data. Decision records (`specs/decisions/`), superseded specs and early sketches keep the names of their day. The World 4 map's folder (`river-valley/`) and its id in a saved game (`valley`) also keep theirs: they mean Tessera's map, not Octus Valley.
 
-**World 4 is Tessera.** "Tessera is perfect! I think this has a nice ring to it. Let's keep it." **(owner, Dec 25)** It is Greek for four, and the word for one tile of a mosaic: a piece of a whole. The rest are **working names**: "These new names work for now. Some still need a bit [of] workshopping, but we can revisit the names as we build." **(owner, Dec 25)** Each hides something true of the place (`specs/art-direction.md` AD-12), and for a world "the name needs to feel grand and large" **(owner, Dec 25)**.
+**World 4 is Tessera.** "Tessera is perfect! I think this has a nice ring to it. Let's keep it." **(owner, Dec 25)** It is Greek for four, and the word for one tile of a mosaic: a piece of a whole. **World 9 is Equilibria**, with its five towns: "These work" **(owner, Dec 26)**. For the towns he asked for "a touch of geology along with the maths terms. I like "-bluff", "-bute", etc". The rest are **working names**: "These new names work for now. Some still need a bit [of] workshopping, but we can revisit the names as we build." **(owner, Dec 25)** Each hides something true of the place (`specs/art-direction.md` AD-12), and for a world "the name needs to feel grand and large" **(owner, Dec 25)**.
 
 | World | Name | What is hidden in it |
 |-------|------|----------------------|
@@ -49,7 +50,7 @@ Names are shown to the player and used in the specs. Nothing else rests on them:
 | 6 | Zeroshore | Zero as a shoreline: numbers above it and below it |
 | 7 | Roundabout | Circles |
 | 8 | Hypotenuse Heights | The long side of a right triangle |
-| 9 | Aljabra | *Al-jabr*, the word algebra comes from |
+| 9 | **Equilibria** | Equilibrium: an equation says that two sides balance |
 | 10 | Elementa | Euclid's *Elements* |
 | 11 | Imaginary Isles | Imaginary numbers |
 | 12 | Asymptopia | Asymptotes: lines a curve comes as close to as you like |
@@ -62,9 +63,17 @@ Names are shown to the player and used in the specs. Nothing else rests on them:
 | Fourfair | `fairgrounds` | Four tents that need four colors |
 | Eulerwick, said "Oiler-wick" | `compass-point` | Euler, whose walk along every lane works here |
 
-The towns' shapes are `specs/design/world-04/places.md` §3 and §4. What each world is about, the line the star chart shows for it, is `about` in `worlds.yaml` **(proposal)**.
+| Equilibria's town | Id | What is hidden in it |
+|-------------------|----|----------------------|
+| Balance Bluff | `equations` | Both sides of an equation balance |
+| Vertex Falls | `quadratics` | The vertex of a parabola, where it turns over |
+| Domain Mesa | `functions` | The domain of a function: what may go in |
+| Halflife Hollow | `growth` | Half-life: the time in which half of something fades away |
+| Outlier Butte | `data` | An outlier, a reading far from the rest; the butte stands far from the rest |
 
-A town's line on the world map is its `subject`. Where the towns stand is in the world's design folder (`specs/design/world-04/places.md`).
+The towns' shapes are `specs/design/world-04/places.md` §3 and §4, and `specs/design/world-09/places.md` §3. What each world is about, the line the star chart shows for it, is `about` in `worlds.yaml` **(proposal)**.
+
+A town's line on the world map is its `subject`. Where the towns stand is in the world's design folder (`specs/design/world-04/places.md`, `specs/design/world-09/places.md`).
 
 ## Build
 ```

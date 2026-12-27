@@ -21,6 +21,9 @@ specs/design/
       bakery-art.md               the Retro Diffusion brief, prompts and results by round
       reference/                  pictures of the look the owner likes: town, ramp, AST-3R, the Bakery
       art/round-1/ to round-3/    generated plates, keeper, props, tray pieces and screen mock-ups
+    port-ledger/
+      port-myriad.md              Port Myriad: look, layout and people
+      reference/                  pictures of it and its first two stalls
     sketches/                     rough SVG sketches (flat colour, not final art)
       palette-board.svg
       hearthbake-street.svg
@@ -28,6 +31,13 @@ specs/design/
       bakery-room.svg
       scoop-and-pour.svg
       oven-results.svg
+  world-09/
+    look.md                       World 9, Equilibria: the idea, what its towns share, colours, what is hidden
+    places.md                     its map, its ride, and the shapes of its five towns
+    reference/                    a picture of the world map
+    growth/
+      halflife-hollow.md          Halflife Hollow, the lab town: look, layout and people
+      reference/                  pictures of the town and of its first stall, the Culture Room
 ```
 
 ## Casting (owner's rule, Dec 20, 2026)
