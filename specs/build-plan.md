@@ -196,11 +196,11 @@ The owner, Dec 26: "Let's kick off a build of all of these as tonight's long bui
 **Specs, in order:** `stalls/w04-port-shops.md` → `stalls/w04-octus-shops.md` → the stall's own spec → `towns-and-stalls.md` §4 to §6 → `design/world-04/port-ledger/port-myriad.md`.
 
 **Scope**, one branch to a stall, each live once it is reviewed and its checks are green:
-- [ ] The four buildings in the town, with their keepers and front rooms
+- [x] The four buildings in the town, with their keepers and front rooms
 - [x] Counting House
-- [ ] Ledger Office
+- [x] Ledger Office
 - [x] Weigh Station
-- [ ] Harbor Board
+- [x] Harbor Board
 
 **Gate**, for each stall: as for W5.
 

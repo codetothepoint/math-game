@@ -1459,6 +1459,39 @@ const SHOPS: readonly { id: string; town?: string; made: (page: Page) => Promise
       await press(button(page, 'Lift a row of 10'))
     },
   },
+  {
+    id: 'ledger-office',
+    town: 'port-ledger',
+    made: async (page) => {
+      await press(button(page, /^Rope one more of the hundreds/))
+      for (const wheel of ['hundreds', 'tens', 'ones'])
+        await press(button(page, new RegExp(`^The page’s ${wheel}, one up`)))
+    },
+  },
+  {
+    id: 'weigh-station',
+    town: 'port-ledger',
+    made: async (page) => {
+      const waiting = button(page, /^Tow truck for .* not sent yet$/)
+      for (let left = await waiting.count(); left > 0; left--) {
+        await press(waiting.first())
+        await press(button(page, /^Send it to/).first())
+        await expect(waiting).toHaveCount(left - 1)
+      }
+    },
+  },
+  {
+    id: 'harbor-board',
+    town: 'port-ledger',
+    made: async (page) => {
+      const cans = button(page, /^Can of paint, /)
+      for (let left = await cans.count(); left > 0; left--) {
+        await press(cans.first())
+        await press(button(page, /^Paint \d in the (hundreds|tens|ones)/).nth(3 - left))
+        await expect(cans).toHaveCount(left - 1)
+      }
+    },
+  },
 ]
 for (const { id, town = 'hearthbake', made } of SHOPS)
   eachFold(`SH §9: a round of the ${id}, played, and the next one`, async ({ page }) => {
