@@ -1,59 +1,15 @@
 // World 9, Equilibria: its colors, its light and the parts that its map and its towns are made of (specs/design/world-09/look.md).
 import * as THREE from 'three'
 import { Kit, ccw } from '../../drawing/kit.js'
+import { C } from './colors.js'
+
+export { C }
 
 const PI = Math.PI
 /** Outlines a third finer than Tessera's, in dark plum. */
 export const LINE = 0.03
 export const newKit = () => new Kit({ line: LINE, ink: '#33294a' })
 
-export const C = {
-  ink: '#33294a',
-  stone: '#eadfce',
-  stone2: '#dccdb8',
-  stone3: '#c9b69f',
-  stoneI: '#5c4a5e',
-  warm: '#f3e8d6',
-  clay: '#c4705a',
-  clay2: '#b05f4e',
-  clayI: '#54263a',
-  slate: '#4c7186',
-  slate2: '#3d5f75',
-  slateI: '#1e2f48',
-  gold: '#e9ae3c',
-  gold2: '#f4c75e',
-  goldI: '#7a4a18',
-  glass: '#bfe0e0',
-  glass2: '#a4cfd4',
-  glass3: '#d9eeea',
-  glassI: '#33586c',
-  sage: '#a9bd8c',
-  sage2: '#97ad7e',
-  sage3: '#c0cc9c',
-  dry: '#dcc79a',
-  dry2: '#d0b886',
-  dry3: '#e6d5ae',
-  path: '#efe0c2',
-  pathL: '#bda27c',
-  cyp: '#4f8272',
-  cyp2: '#3f6e63',
-  oli: '#86a67c',
-  oli2: '#9db98d',
-  treeI: '#23453f',
-  trunk: '#8a6a58',
-  water: '#4f9fb4',
-  water2: '#6fb8c6',
-  water3: '#cfeaea',
-  waterI: '#265a72',
-  wood: '#b98a62',
-  wood2: '#a17450',
-  woodI: '#4d2f38',
-  white: '#fbf6ec',
-  steel: '#8c97a8',
-  steelI: '#343c55',
-  rust: '#d9825b',
-  plum: '#7a5f86',
-}
 /** What the light does to a color out of the sun: the model kit's `shade` and `form` (drawing/kit.js makeRender). */
 export const SHADE = [0.7, 0.62, 0.78]
 export const FORM = [0.83, 0.75, 0.86]

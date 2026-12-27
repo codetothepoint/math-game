@@ -101,7 +101,7 @@ export function makeStage(
     /** Whether a window this size gets the tall one: without it, whether it is taller than wide. */
     upright?(w: number, h: number): boolean
     /** For a drawing with shapes of its own: the one for a window this size, in place of all the above. */
-    fit?(w: number, h: number): Fit
+    fit?(w: number, h: number, safe: Edges): Fit
     layout(view: View): void
   },
 ): Stage {
@@ -132,11 +132,12 @@ export function makeStage(
     const tall = shape.upright?.(W, H) ?? H > W
     // In a short window the drawing goes between the chevron and the menu button instead of under them.
     const short = H < 480 && W > H
-    const [w, h, padX, padY, under] = shape.fit?.(W, H) ?? [
-      ...(tall ? shape.tall : shape.wide),
-      ...(short ? pads.short : pads.long),
-      6,
-    ]
+    const [w, h, padX, padY, under] = shape.fit?.(W, H, {
+      top: t,
+      right: rt,
+      bottom: b,
+      left: l,
+    }) ?? [...(tall ? shape.tall : shape.wide), ...(short ? pads.short : pads.long), 6]
     const over = short ? (shape.over ?? 0) : 0
     const [x0, x1, y0, y1] = [l + padX, W - rt - padX, t + padY, H - b - under]
     scale = Math.min((x1 - x0) / w, (y1 - y0) / (h + over))

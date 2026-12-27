@@ -10,7 +10,7 @@ import type { Box } from '../bakery/view/layout.js'
 import { LESSON_MS, lessonPage, type LessonButton } from '../bakery/view/lesson.js'
 import { button, INK, widthOf, wrap } from '../bakery/view/writing.js'
 import type { StallGame, StallHost } from '../types.ts'
-import type { Kind, Layout, Person, Shape, Shop } from './kind.ts'
+import type { Kind, Layout, Name, Person, Place, Puppet, Rect, Shape, Shop } from './kind.ts'
 import css from './shop.css?inline'
 import {
   finish,
@@ -31,8 +31,7 @@ export const LABEL = {
   next: 'Next',
   again: 'Again',
   learnHow: 'Learn how',
-} as const
-type Name = keyof typeof LABEL
+} as const satisfies Readonly<Record<Name, string>>
 export const LESSON_LABEL: Readonly<Record<LessonButton, string>> = {
   close: 'Close the lesson',
   turn: 'Next',
@@ -89,7 +88,7 @@ export function openShop<R extends Round>(
       name: `${kind.name}, ${kind.keeper[1]}’s shop`,
       wide: [1180, 600],
       tall: [620, 1040],
-      fit: (w, h) => FIT[shapeOf(w, h)],
+      fit: (w, h, safe) => kind.fit?.(w, h, safe) ?? FIT[shapeOf(w, h)],
       layout() {
         if (ready) layout()
       },
@@ -235,7 +234,7 @@ export function openShop<R extends Round>(
     host.play('press')
     phase = 'show'
     const { right, line, steps, told } = game.submit()
-    const end = finish(state, play, right)
+    const end = finish(state, play, right, kind.firstTry)
     state = end.state
     again = end.again
     save()
@@ -281,6 +280,10 @@ export function openShop<R extends Round>(
       return
     }
     const { shape } = at
+    if (place) {
+      sayAt(place)
+      return
+    }
     const b = bubble()
     let size = shape === 'wide' ? 18 : 20
     let rows = wrap(line, b.w - 26, size)
@@ -305,11 +308,65 @@ export function openShop<R extends Round>(
         .join('')
   }
   const f = (v: number): string => v.toFixed(1)
+  /** The same, for a shop that says where its keeper's words go. */
+  function sayAt({ say }: Place): void {
+    const b = pixels(say)
+    const { dp } = layoutNow().view
+    const { ink, paper } = { ink: INK, paper: '#fffdf4', ...kind.skin }
+    let size = say.size / dp
+    let rows = wrap(line, b.w - 28, size)
+    const tooBig = (): boolean =>
+      rows.length > say.rows ||
+      rows.length * size * 1.22 + 18 > b.h ||
+      rows.some((r) => widthOf(r, size, 700) > b.w - 20)
+    while (tooBig() && size > say.least / dp) {
+      size = Math.max(say.least / dp, size - 0.5)
+      rows = wrap(line, b.w - 28, size)
+    }
+    // As narrow as it goes in as many rows, so that no row is a word by itself.
+    for (let less = b.w - 36; less > 60; less -= 8) {
+      const tighter = wrap(line, less, size)
+      if (tighter.length > rows.length) break
+      rows = tighter
+    }
+    const w = Math.min(b.w, Math.max(...rows.map((r) => widthOf(r, size, 700))) + 30)
+    const h = rows.length * size * 1.22 + 18
+    const [tx, ty] = [px(say.to.x), py(say.to.y)]
+    const within = (v: number, a: number, z: number): number => Math.max(a, Math.min(z, v))
+    const x =
+      say.tail === 'left'
+        ? b.x
+        : say.tail === 'right'
+          ? b.x + b.w - w
+          : within(tx - w / 2, b.x, b.x + b.w - w)
+    const y = say.tail === 'down' ? b.y + b.h - h : within(ty - h / 2, b.y, b.y + b.h - h)
+    // From the side of the bubble to a point on the way to the keeper.
+    const [ex, ey] = [within(tx, x + 26, x + w - 26), within(ty, y + 20, y + h - 20)]
+    const tail =
+      say.tail === 'down'
+        ? `M${f(ex - 10)} ${f(y + h - 1.6)}l${f(within(tx - ex, -14, 14) + 8)} 15l${f(12 - within(tx - ex, -14, 14))} -15`
+        : say.tail === 'right'
+          ? `M${f(x + w - 1.6)} ${f(ey - 9)}l15 ${f(within(ty - ey, -14, 14) + 9)}l-15 ${f(9 - within(ty - ey, -14, 14))}`
+          : `M${f(x + 1.6)} ${f(ey - 9)}l-15 ${f(within(ty - ey, -14, 14) + 9)}l15 ${f(9 - within(ty - ey, -14, 14))}`
+    lineG.innerHTML =
+      `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="14" fill="${paper}" stroke="${ink}" stroke-width="2.6"/>` +
+      `<path d="${tail}" fill="${paper}" stroke="${ink}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>` +
+      rows
+        .map(
+          (r, i) =>
+            `<text x="${f(x + w / 2)}" y="${f(y + 9 + size * (0.98 + i * 1.22))}" text-anchor="middle" font-size="${f(size)}" fill="${ink}">${r}</text>`,
+        )
+        .join('')
+  }
 
   // ── the window ──
   let now: Now = { W: 1, H: 1, safe: { top: 0, right: 0, bottom: 0, left: 0 } }
   const px = (x: number): number => (x - layoutNow().view.left) / layoutNow().view.dp
   const py = (y: number): number => (y - layoutNow().view.top) / layoutNow().view.dp
+  const pixels = (r: Rect): Box => {
+    const { dp } = layoutNow().view
+    return { x: px(r.x), y: py(r.y), w: r.w / dp, h: r.h / dp }
+  }
   /** The keeper's bubble, in the window's pixels. */
   function bubble(): Box & { rows: number } {
     const { shape, view } = layoutNow()
@@ -324,6 +381,8 @@ export function openShop<R extends Round>(
     return { x, y: top + 6, w: Math.min(W - safe.right - 12 - x, 330), h, rows: 3 }
   }
   let keeper: Person = { who: kind.keeper[0], x: 0, y: 0, k: 1 }
+  /** Where the shop puts the frame's things, if it does. */
+  let place: Place | null = null
   function layout(): void {
     const view = stage.view()
     const [W, H] = [(view.right - view.left) / view.dp, (view.bottom - view.top) / view.dp]
@@ -337,7 +396,12 @@ export function openShop<R extends Round>(
       view.bottom - safe.bottom * dp,
     ]
     const corner = (w: number, h: number) => ({ x: r - w, y: b - h, w, h })
-    if (shape === 'wide') {
+    place = kind.place?.(view, shape) ?? null
+    if (place) {
+      at = { shape, view, play: place.play, corner: place.corner }
+      const { x, y, k, phi = 0 } = place.keeper
+      keeper = { ...keeper, x, y, k, phi }
+    } else if (shape === 'wide') {
       const x = l + COLUMN
       at = {
         shape,
@@ -388,6 +452,7 @@ export function openShop<R extends Round>(
   }
 
   // ── the people ──
+  const puppet: Puppet = kind.puppet ?? People
   let others: readonly Person[] = []
   let mood: 'calm' | 'glad' | 'sigh' = 'calm'
   let blink = false
@@ -404,10 +469,10 @@ export function openShop<R extends Round>(
     back.setTransform(1, 0, 0, 1, 0, 0)
     back.clearRect(0, 0, canvas.width, canvas.height)
     const draw = (pen: CanvasRenderingContext2D, p: Person, x: number, y: number): void => {
-      const look = (kind.cast ?? People.CAST)[p.who]
+      const look = (kind.cast ?? puppet.CAST)[p.who]
       if (!look) return
       pen.setTransform(s * p.k, 0, 0, s * p.k, x, y)
-      People.draw(pen, look, { t: host.calm ? 0 : t, fine: 0.75, ...p })
+      puppet.draw(pen, look, { t: host.calm ? 0 : t, fine: 0.75, ...p })
     }
     for (const p of others) draw(back, p, (p.x - view.left) * s, (p.y - view.top) * s)
     near.setTransform(1, 0, 0, 1, 0, 0)
@@ -418,7 +483,15 @@ export function openShop<R extends Round>(
   }
   function placeKeeper(d: number): void {
     const k = keeper.k / layoutNow().view.dp
-    const [w, h] = [(AROUND.left + AROUND.right) * k, (AROUND.up + AROUND.down) * k]
+    const cut = place?.keeper.cut
+    const w = (AROUND.left + AROUND.right) * k
+    const h = Math.max(
+      1,
+      Math.min(
+        (AROUND.up + AROUND.down) * k,
+        cut === undefined ? Infinity : py(cut) - py(keeper.y) + AROUND.up * k,
+      ),
+    )
     front.width = Math.round(w * d)
     front.height = Math.round(h * d)
     front.style.width = `${f(w)}px`
@@ -459,7 +532,7 @@ export function openShop<R extends Round>(
       else if (again) {
         onKeys = has('again')
         host.play('lift')
-        begin(again, null)
+        begin(again, game.again?.() ?? null)
         if (onKeys) focusFirst()
       }
     }),
@@ -472,20 +545,32 @@ export function openShop<R extends Round>(
     const { view } = at
     const right = W - safe.right - 14
     const y = H - safe.bottom - 14 - 54
+    const own = place?.buttons
     const big = { x: right - 150, y, w: 150, h: 54 }
     const small = { x: right - 150 - 12 - 118, y, w: 118, h: 54 }
     const learn = { x: W / 2 - 78, y: safe.top + 5, w: 156, h: 48 }
+    const to = (name: Name, usual: Box): Box => (own ? pixels(own[name]) : usual)
     const done = phase === 'done'
     const live = phase === 'play' && game.ready()
     const show: readonly (readonly [Name, Box, boolean, boolean, object])[] = [
-      ['learnHow', learn, phase !== 'show', true, { fill: '#e4572e', edge: '#a83a18', size: 21 }],
-      ['again', small, done, true, { fill: '#4f86c6', edge: '#305a8c', size: 20 }],
-      ['next', big, done, true, {}],
-      ['submit', big, !done, live, {}],
+      [
+        'learnHow',
+        to('learnHow', learn),
+        phase !== 'show',
+        true,
+        { fill: '#e4572e', edge: '#a83a18', size: 21 },
+      ],
+      ['again', to('again', small), done, true, { fill: '#4f86c6', edge: '#305a8c', size: 20 }],
+      ['next', to('next', big), done, true, {}],
+      ['submit', to('submit', big), !done, live, {}],
     ]
     buttonsG.innerHTML = show
       .filter(([, , shown]) => shown)
-      .map(([name, b, , on, look]) => button(b, LABEL[name], { on, ...look }))
+      .map(([name, b, , on, look]) =>
+        kind.skin
+          ? kind.skin.button(b, name, LABEL[name], on)
+          : button(b, LABEL[name], { on, ...look }),
+      )
       .join('')
     for (const [name, b, shown, on] of show) {
       const { node } = keys[name]

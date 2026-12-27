@@ -74,9 +74,9 @@ export function button(
   return `<g opacity="${on ? 1 : 0.95}"><rect x="${b.x}" y="${b.y + 4}" width="${b.w}" height="${b.h}" rx="16" fill="${on ? edge : '#7d7468'}"/><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="16" fill="${on ? fill : '#b3aa9c'}"/><path d="M${b.x + 13} ${b.y + 4.5}h${b.w - 26}" stroke="#fff" stroke-opacity="${on ? 0.38 : 0.25}" stroke-width="2.6" stroke-linecap="round"/><text x="${b.x + b.w / 2}" y="${b.y + b.h / 2 + size * 0.35}" text-anchor="middle" font-family='${PRINT}' font-weight="700" font-size="${size}" fill="${on ? '#fff' : '#5d554b'}">${label}</text></g>`
 }
 const mctx = document.createElement('canvas').getContext('2d')
-export const widthOf = (t, fs, wt = 500) => {
+export const widthOf = (t, fs, wt = 500, font = PRINT) => {
   if (mctx) {
-    mctx.font = `${wt} ${fs}px ${PRINT}`
+    mctx.font = `${wt} ${fs}px ${font}`
     return mctx.measureText(t).width
   }
   return t.length * fs * 0.5

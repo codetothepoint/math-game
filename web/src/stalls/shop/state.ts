@@ -26,6 +26,8 @@ export interface Rounds<R extends Round> {
   readonly fixed: Readonly<Record<Level, string>>
   /** Every round a level can draw. */
   pool(level: Level): readonly R[]
+  /** Those of a level's rounds that suit a player with so many right in a row there, where a level gets harder as it goes. */
+  among?(level: Level, climb: number): readonly R[]
   /** What this game's ids look like, where the shop had another game before it (SH-51). */
   readonly ours?: RegExp
 }
@@ -84,7 +86,7 @@ export function nextPlay<R extends Round>(
       fixed: true,
       counts: level === 1 ? 'nothing' : 'all',
     }
-  const pool = rounds.pool(level)
+  const pool = rounds.among?.(level, state.climb) ?? rounds.pool(level)
   const others = pool.filter((r) => r.id !== state.lastId)
   return {
     level,
@@ -95,17 +97,21 @@ export function nextPlay<R extends Round>(
   }
 }
 
-/** SH-04, SH-07: what a submitted round leaves behind, and the same round for Again. */
+/** SH-04, SH-07: what a submitted round leaves behind, and the same round for Again. `once`: only its first try counts. */
 export function finish(
   state: ShopState,
   play: Play,
   right: boolean,
+  once = false,
 ): { state: ShopState; again: Play } {
   let s: ShopState = { ...state, lastId: play.id, unfinished: null }
   if (play.fixed && !s.met.includes(play.level))
     s = { ...s, met: Object.freeze(LEVELS.filter((l) => l === play.level || s.met.includes(l))) }
   const { state: next, again } = settle<Level, ShopState>(LEVELS, s, play.level, right, play.counts)
-  return { state: Object.freeze(next), again: { ...play, fixed: false, counts: again } }
+  return {
+    state: Object.freeze(next),
+    again: { ...play, fixed: false, counts: once ? 'nothing' : again },
+  }
 }
 
 export const withWork = (

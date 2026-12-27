@@ -238,6 +238,16 @@ function moreArt(page, a, step, txt, cx) {
       .join('')
   )
 }
+const LOOK = {
+  frame: '#1c7a70',
+  paper: '#fffaf0',
+  art: '#d9f0ec',
+  ink: INK,
+  dots: ['#e4572e', '#d8cdbb'],
+  go: {},
+  more: { fill: '#e4572e', edge: '#a83a18' },
+  quiet: { fill: '#efe3cb', edge: '#b9a37c' },
+}
 /**
  * One page of a lesson, `t` ms after it opened, for a window `size`; its buttons by name, in the window's pixels. The panel is
  * every stall's: `lessons` and `art` are the Bakery's unless another stall gives its own.
@@ -247,7 +257,7 @@ export function lessonPage(
   t,
   { W, H, safe },
   calm,
-  { lessons, art: draw } = { lessons: LESSONS, art: lessonArt },
+  { lessons, art: draw, look = LOOK } = { lessons: LESSONS, art: lessonArt },
 ) {
   const pages = lessons[book],
     q = pages[page],
@@ -291,14 +301,14 @@ export function lessonPage(
       : pages
           .map(
             (_, i) =>
-              `<circle cx="${(side ? tx + 8 : W / 2 - 27) + i * 18}" cy="${side ? nav - 16 : nav + bh / 2}" r="${i === page ? 6 : 4.5}" fill="${i === page ? '#e4572e' : '#d8cdbb'}"/>`,
+              `<circle cx="${(side ? tx + 8 : W / 2 - 27) + i * 18}" cy="${side ? nav - 16 : nav + bh / 2}" r="${i === page ? 6 : 4.5}" fill="${look.dots[i === page ? 0 : 1]}"/>`,
           )
           .join('')
   const svg =
-    `<rect width="${W}" height="${H}" fill="#1c7a70"/><rect x="8" y="8" width="${W - 16}" height="${H - 16}" rx="22" fill="#fffaf0"/>` +
+    `<rect width="${W}" height="${H}" fill="${look.frame}"/><rect x="8" y="8" width="${W - 16}" height="${H - 16}" rx="22" fill="${look.paper}"/>` +
     (side
-      ? `<rect x="16" y="16" width="${W * 0.56 - 24}" height="${H - 32}" rx="16" fill="#d9f0ec"/>`
-      : `<rect x="16" y="${art.y - 4}" width="${W - 32}" height="${art.h + 8}" rx="16" fill="#d9f0ec"/>`) +
+      ? `<rect x="16" y="16" width="${W * 0.56 - 24}" height="${H - 32}" rx="16" fill="${look.art}"/>`
+      : `<rect x="16" y="${art.y - 4}" width="${W - 32}" height="${art.h + 8}" rx="16" fill="${look.art}"/>`) +
     draw(book, page, art, t, calm) +
     hl
       .map(
@@ -309,13 +319,13 @@ export function lessonPage(
     richText(q.text, tx, ty, tw, fs).svg +
     dots +
     (page || book
-      ? button(back, LABEL.back, { fill: '#efe3cb', edge: '#b9a37c', size: 19 }).replace(
+      ? button(back, LABEL.back, { ...look.quiet, size: 19 }).replace(
           'fill="#fff"',
           `fill="${INK}"`,
         )
       : '') +
-    button(next, last ? LABEL.play : LABEL.turn, { size: 19 }) +
-    (offer ? button(more, LABEL.learnMore, { fill: '#e4572e', edge: '#a83a18', size: 19 }) : '') +
-    `<circle cx="${x.x + 24}" cy="${x.y + 24}" r="21" fill="#efe3cb"/><path d="M${x.x + 17} ${x.y + 17}l14 14m0 -14l-14 14" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`
-  return { svg, buttons }
+    button(next, last ? LABEL.play : LABEL.turn, { ...look.go, size: 19 }) +
+    (offer ? button(more, LABEL.learnMore, { ...look.more, size: 19 }) : '') +
+    `<circle cx="${x.x + 24}" cy="${x.y + 24}" r="21" fill="${look.quiet.fill}"/><path d="M${x.x + 17} ${x.y + 17}l14 14m0 -14l-14 14" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`
+  return { svg: look.ink === INK ? svg : svg.replaceAll(INK, look.ink), buttons }
 }
