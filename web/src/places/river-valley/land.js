@@ -52,6 +52,30 @@ const nearest = (line, x, z) => {
   return [Math.sqrt(d), i]
 }
 
+/**
+ * How far a place is from the nearest of many rounds, [x, z, how far across from the middle]. Past 4 it only says that it is far:
+ * the woods and the hills ask this thousands of times as the map opens, so only what is near is looked at.
+ */
+const around = (rounds) => {
+  const squares = new Map(),
+    of = (v) => Math.floor(v / 4)
+  for (const c of rounds) {
+    const [x, z, r = 0] = c
+    for (let i = of(x - r) - 1; i <= of(x + r) + 1; i++)
+      for (let j = of(z - r) - 1; j <= of(z + r) + 1; j++) {
+        const k = i * 1000 + j
+        if (!squares.has(k)) squares.set(k, [])
+        squares.get(k).push(c)
+      }
+  }
+  return (x, z) => {
+    let far = 4
+    for (const [a, b, r = 0] of squares.get(of(x) * 1000 + of(z)) ?? [])
+      far = Math.min(far, Math.sqrt((a - x) ** 2 + (b - z) ** 2) - r)
+    return far
+  }
+}
+
 // The water, as lines of [x, z, half its width]. The steamer's own river comes down out of Octus Valley, past the spaceport and
 // east to Port Myriad; the great river comes down the middle of the land and takes it to the sea.
 const CHANNEL = smooth(
@@ -427,11 +451,7 @@ const lift = (x, z) => {
 /** Where wheels touch: the ground, or the slope or deck there. */
 const floorAt = (x, z) => 0.06 + lift(x, z)
 const onDeck = (x, z) => BRIDGES.some((b) => Math.abs(z - b.z) < 0.7 && Math.abs(x - b.x) < b.w)
-const offRoad = (x, z) => {
-  let d = 99
-  for (const r of ROADS) for (const p of r) d = Math.min(d, Math.hypot(p[0] - x, p[1] - z))
-  return d
-}
+const offRoad = around(ROADS.flat())
 /** Port Myriad's quay, along the water: west, north, east, south. */
 const QUAYSIDE = [6.95, 5.9, 12.7, 9.95]
 // Beyond the towns the land is wild: ponds with reeds, flower meadows, rocky hills and woods, out past every edge
@@ -538,13 +558,13 @@ const raw = (x, z) => {
   return h
 }
 /** How far from anything that needs level ground: water, roads, towns and the spaceport. */
-const level = (x, z) =>
-  Math.min(
-    offWater(x, z) - 0.25,
-    offRoad(x, z) - ROAD - 0.1,
-    ...TOWNS.map((t) => Math.hypot(t.x - x, t.z - z) - 2.7),
-    Math.hypot(PORT.x - x, PORT.z - z) - 2.6,
-  )
+const level = around([
+  ...RIVERS.flat().map(([x, z, w]) => [x, z, w + 0.25]),
+  ...SHORE.map(([x, z]) => [x, z, 0.25]),
+  ...ROADS.flat().map(([x, z]) => [x, z, ROAD + 0.1]),
+  ...TOWNS.map((t) => [t.x, t.z, 2.7]),
+  [PORT.x, PORT.z, 2.6],
+])
 /** How high the ground is: nothing by the water, the roads and the towns, rising to the hills beyond them. */
 const ground = (x, z) => {
   const h = raw(x, z)

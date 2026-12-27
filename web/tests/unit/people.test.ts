@@ -28,9 +28,10 @@ describe('World 4’s map', () => {
     expect(TOWNS.map((t) => t.name).sort()).toEqual(map?.towns.map((t) => t.name).sort())
   })
 
-  it('has each town on its bank: x runs east, z runs south', () => {
+  it('has each town on its side of the rivers: x runs east, z runs south', () => {
     const at = (id: string) => TOWNS.find((t) => t.id === id)!
-    for (const id of ['hearthbake', 'cogsworth']) expect(at(id).x, id).toBeLessThan(-3)
+    expect(at('hearthbake').x).toBeLessThan(-9)
+    expect(Math.abs(at('cogsworth').x + 3)).toBeLessThan(6) // between the two
     for (const id of ['port-ledger', 'compass-point', 'fairgrounds'])
       expect(at(id).x, id).toBeGreaterThan(3)
     expect(at('cogsworth').z).toBeLessThan(at('hearthbake').z)

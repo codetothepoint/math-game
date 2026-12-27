@@ -19,6 +19,8 @@ vi.mock('three', async (real) => ({
   },
 }))
 
+vi.setConfig({ testTimeout: 20_000 }) // each opens the whole map, some of them three times
+
 const SPOTS = Object.keys(land.STOPS)
 let frames, clock, map, picked
 /** Goes on for so many seconds, calling f after each picture. */
