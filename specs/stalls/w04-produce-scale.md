@@ -10,18 +10,19 @@ Emmy has weighed the morning's little crates and written on each what the scale 
 ## 2. One round
 - PS-01: The crates stand on the cart in one stack. All are the same size, each with its own fruit or vegetables showing over the top and its weight on the front, so only the numbers tell which is heavier.
 - PS-02: Dragging a crate up or down the stack makes room for it where it would go, and the others close up behind it. By taps: tap a crate and it stands out, then tap the crate whose place it should take. Tapping it again puts it back.
-- PS-03: The stack they come in is never right, and Submit is live once the player has moved one.
-- PS-04: Nothing says on the way whether a crate is in its place.
+- PS-03: The stack they come in is never right, and in levels 4 and 5 one move doesn't make it right. Submit is live once the player has moved one.
+- PS-04: Nothing says on the way whether a crate is in its place. The numbers on the crates are all the writing there is (SH-03): signs between them come with the result.
+- PS-05: A crate and what shows over it are taken together, and are a finger high. Only in the lowest windows, under about 350 dp, are five of them a little less, and there a finger takes the nearest.
 
 ## 3. What happens
-The cart gives a jolt, and the stack settles from the bottom up.
+The cart gives a jolt, and the stack settles from the bottom up: each crate presses on the one under it. Then the cart rolls to the side, to make room for the reason.
 
 | Result | What the player sees | Emmy says |
 |--------|----------------------|-----------|
-| **Right** | The stack bounces once and stands. The cart rolls a little way, and a butterfly lands on the top crate | "Steady as a rock." |
-| **A crate has a heavier one on it** | It goes flat, juice flies out of its sides, and everything above it leans over and slides | "Not yet. Something got squashed." |
+| **Right** | The stack bounces once and stands. As the cart rolls, a butterfly comes along and lands on the top crate | "Steady as a rock." |
+| **A crate has a heavier one on it** | It trembles, then goes flat. Juice and some of what was in it fly out of its sides and splash the wall, and everything above it leans over and slides | "Not yet. Something got squashed." |
 
-- PS-10: **Why.** Beside each crate a bar shows its weight as a part of one whole pound (SH-09), in tenths, with the hundredths marked in the tenth where it ends. Where there are weights over a pound every crate has two pounds beside it. Above stands the stack as math, from the bottom crate up: `0.8 > 0.75 > 0.5 > 0.08`. After a miss the crates stay leaning, and between a crate and the heavier one on it the sign is turned round and red: `0.08 < 0.75`.
+- PS-10: **Why.** Beside each crate a bar shows its weight as a part of one whole pound (SH-09), in tenths, with the hundredths marked in the tenth where it ends, if they are far enough apart to see. Where there are weights over a pound every crate has two pounds beside it, one after the other. Above, or beside them in a low window, stands the stack as math, from the bottom crate up: `0.8 > 0.75 > 0.5 > 0.08`, with "bottom" under its first number and "top" under its last. Where the buttons leave no room beside the bottom crate, the math and the bars are on one card over the buttons, each bar with its number. After a miss the crates stay leaning, and between a crate and the heavier one on it the sign is turned round, and red in a ring: `0.08 < 0.75`. A flat crate's bar is pink.
 
 ## 4. Levels
 | Level | Crates | Weights | What is new | First round, bottom to top |
@@ -32,8 +33,8 @@ The cart gives a jolt, and the stack settles from the bottom up.
 | 4 | 5 | The same, all near each other or made of the same digits: 0.7, 0.07, 0.77, 0.71 | More of them, closer | 0.33, 0.3, 0.03, 0.31, 0.13 |
 | 5 | 5 | Either side of 1, and two of them the same weight: 1.2, 1.20, 1.05, 0.95 | Over a pound, and a zero at the end | 1.05, 1.2, 0.95, 1.20, 0.5 |
 
-- PS-15: Every weight is under 2 pounds. In levels 3 and 4 at least one pair has the longer number on the lighter crate. Only in level 5 are two crates the same weight, written with and without the zero at the end; either may go on the other, and the math says so: `1.20 = 1.2`.
-- PS-16: What is in a crate could weigh that much: a few strawberries, never a melon at 0.08.
+- PS-15: Every weight is under 2 pounds. In levels 3 and 4 at least one pair has the longer number on the lighter crate, and at least one has it on the heavier, so that neither "longer is more" nor "shorter is more" stacks them. Only in level 5 are two crates the same weight, written with and without the zero at the end; either may go on the other, and the math says so: `1.20 = 1.2`.
+- PS-16: What is in a crate could weigh that much: blueberries or a few strawberries at 0.08, never potatoes. A crate shows only what is on top, so small things can be in a heavy one too, and what is in it doesn't give its weight away.
 
 ## 5. Words
 - PS-20: Opening line: **"Stack the crates, heaviest at the bottom"**.

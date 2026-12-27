@@ -1430,8 +1430,8 @@ const SHOPS: readonly { id: string; made: (page: Page) => Promise<void> }[] = [
   {
     id: 'produce-scale',
     made: async (page) => {
-      await press(button(page, 'The answer: blank'))
-      await press(button(page, 'Answer 0.5 pounds'))
+      await press(button(page, /^Take the 0\.8 pound crate/))
+      await press(button(page, /^Put the 0\.8 pound crate at the bottom/))
     },
   },
   {
