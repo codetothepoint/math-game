@@ -1,4 +1,4 @@
-// specs/stalls/w04-weigh-station.md §3 and §5: every word Weigh Station shows or a screen reader reads.
+// specs/stalls/w04-weigh-station.md §3 and §6: every word Weigh Station shows or a screen reader reads.
 import type { LessonPage } from '../bakery/logic/copy.ts'
 import { listed } from '../shop/say.ts'
 import { comma } from '../shop/tens.ts'
@@ -7,7 +7,7 @@ import { rollsTo, stepOf, type Stuck } from './rounds.ts'
 export const OPENING = 'Catch each truck where it will roll'
 export const RESULT = {
   right: 'Yes. Every truck was caught.',
-  away: 'Not yet. Look which way that one rolled.',
+  away: 'Not yet. Look which way this truck rolled.',
 } as const
 
 const EVERY: Readonly<Record<number, string>> = {
@@ -15,7 +15,6 @@ const EVERY: Readonly<Record<number, string>> = {
   1000: 'thousand',
   10_000: 'ten thousand',
 }
-const COUNT = ['No', 'One', 'Two', 'Three'] as const
 /** Which tow truck, where three trucks have the same number. */
 const which = (s: Stuck, i: number): string =>
   `the truck at ${comma(s.trucks[i]?.at ?? 0)}` +
@@ -32,7 +31,7 @@ export const NAME = {
       )
     if (!road) return ''
     return (
-      `${COUNT[s.trucks.length] ?? ''} trucks are stuck, at ${listed(s.trucks.map((t) => comma(t.at)))}. ` +
+      `Three trucks are stuck, at ${listed(s.trucks.map((t) => comma(t.at)))}. ` +
       `There is a dip at every ${EVERY[road.step] ?? ''}, from ${comma(road.first)} to ` +
       `${comma(road.first + (road.dips - 1) * road.step)}, with a hill between them.${top}`
     )
@@ -74,7 +73,7 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
     },
     {
       head: 'Right on the top',
-      text: '350 is just as near to both. Everybody agrees to round it up, to 400.',
+      text: '350 is just as near to both. Most people round it up, to 400.',
     },
     {
       head: 'Other hills',

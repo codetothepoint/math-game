@@ -202,7 +202,7 @@ export function topSign(x: number, y: number, s: number): string {
     '</g>'
   )
 }
-/** The number of the marker a truck stopped at, on a pole behind the road at x, y; `up` is how high its plate is. */
+/** The sign beside a stuck truck, on a pole behind the road at x, y; `up` is how high its board is. */
 export function marker(
   x: number,
   y: number,
@@ -216,7 +216,7 @@ export function marker(
   return (
     path(`M${n(x)} ${n(y)}V${n(y - up)}`, { w: 7 }) +
     path(`M${n(x)} ${n(y)}V${n(y - up)}`, { ink: '#fffaf0', w: 2.6 }) +
-    box(x - w / 2, y - up - h, w, h, h / 2, { fill: '#fffaf0', ink: rim, w: 4 }) +
+    box(x - w / 2, y - up - h, w, h, 8, { fill: '#fffaf0', ink: rim, w: 4 }) +
     sign(x, y - up - h / 2, text, size)
   )
 }

@@ -46,6 +46,7 @@ import {
   duck,
   map,
   PAINT,
+  rope,
   splash,
   tick,
   tow,
@@ -64,6 +65,8 @@ const GREENS: readonly Green[] = [
 ]
 const rim = (i: number): string => PAINT[i]?.dark ?? '#8a5426'
 const YARD = '#efe4cd'
+/** How wide a truck is and how much higher the hills may get, in dips, and over how much more room they do. */
+const STEEP = { wide: [0.44, 0.14, 600], square: [0.5, 0.4, 380], tall: [0.6, 0.45, 600] } as const
 
 /** Where everything is while it is played with. */
 function plan(at: Layout, s: Stuck) {
@@ -85,8 +88,13 @@ function plan(at: Layout, s: Stuck) {
     : (() => {
         const h =
           shape === 'wide'
-            ? clamp(play.h * 0.27, 128, 204)
-            : clamp(play.h * (three ? 0.32 : 0.4), 150, shape === 'tall' ? 268 : 176)
+            ? // Where they are narrow each has its two trucks one over the other.
+              (corner.x - play.x) / count < 215
+              ? play.h * ((s.trucks[0]?.at ?? 0) < 1000 ? 0.32 : 0.4)
+              : clamp(play.h * 0.3, 142, 204)
+            : shape === 'tall'
+              ? clamp(play.h * (three ? 0.32 : 0.36), 150, three ? 268 : 356)
+              : 176
         const w = shape === 'wide' ? corner.x - 14 - play.x : play.w
         return { x: play.x, y: low - h - (shape === 'wide' ? 0 : 4), w, h }
       })()
@@ -115,16 +123,18 @@ function plan(at: Layout, s: Stuck) {
   const lies = s.roads.map((r, i): Lie => {
     const u = scene.w / (r.dips - 1 + 0.94)
     const foot = size * 1.45 + size * 0.42 + 14
-    const k = Math.min(three ? 0.74 : 1.12, (u * 0.44) / 84, (row - foot) / (three ? 190 : 200))
+    // An upright window is short of width, so its hills are steeper and its trucks fill more of a dip.
+    const [part, steep, over] = STEEP[shape]
+    const k = Math.min(three ? 0.74 : 1.12, (u * part) / 84, (row - foot) / (three ? 190 : 200))
     const deep = 84 * k * 0.42
     // What stands on a hilltop has room over it: a truck and its marker.
     const free = row - foot - deep - (three ? 26 : 74 * k + size * 1.6 + 10)
-    const high = clamp(free, 24, u * (0.43 + clamp((free - u * 0.43) / 900, 0, 0.14)))
+    const high = clamp(free, 24, u * (0.43 + clamp((free - u * 0.43) / over, 0, steep)))
     const spare = three ? 0 : Math.max(0, free - high)
     return {
       x: scene.x + u * 0.47,
       u,
-      base: scene.y + (i + 1) * row - foot - spare * (shape === 'tall' ? 0.2 : 0.34),
+      base: scene.y + (i + 1) * row - foot - spare * 0.3,
       high,
       deep,
       k,
@@ -164,11 +174,7 @@ function plan(at: Layout, s: Stuck) {
   }
   const yard =
     view.bottom -
-    (shape === 'wide'
-      ? beside
-        ? 0
-        : (view.bottom - area.y) * 0.62
-      : view.bottom - low + (beside ? 0 : 70))
+    (shape === 'wide' ? (beside ? 0 : (view.bottom - area.y) * 0.62) : view.bottom - low - 34)
   return {
     play,
     shape,
@@ -190,6 +196,35 @@ function plan(at: Layout, s: Stuck) {
 }
 type Plan = ReturnType<typeof plan>
 
+/** What lies about in the yard: spare tyres, a jerrycan and two cones. */
+const gear = (() => {
+  const tyre = (x: number, y: number): string =>
+    path(`M${s1(x - 40)} ${s1(y - 11)}v11a40 12 0 0 0 80 0v-11Z`, { fill: '#3a3644', w: 4 }) +
+    oval(x, y - 11, 40, 12, { fill: '#565163', w: 4 }) +
+    oval(x, y - 11, 19, 5, { fill: '#26232e', w: 3 })
+  const cone = (x: number, y: number): string =>
+    path(`M${s1(x - 26)} ${s1(y)}h52v-8h-52Z`, { fill: '#e4573d', w: 4 }) +
+    path(`M${s1(x - 18)} ${s1(y - 8)}L${s1(x - 5)} ${s1(y - 62)}h10L${s1(x + 18)} ${s1(y - 8)}Z`, {
+      fill: '#ff8a3c',
+      w: 4,
+    }) +
+    path(
+      `M${s1(x - 13.4)} ${s1(y - 27)}L${s1(x - 9)} ${s1(y - 45)}h18L${s1(x + 13.4)} ${s1(y - 27)}Z`,
+      {
+        fill: '#fffaf0',
+        w: 3,
+      },
+    )
+  return (
+    tyre(-52, 0) +
+    tyre(-46, -21) +
+    tyre(-54, -42) +
+    path('M8 6V-34L20 -46H44V6Z', { fill: '#2f9c93', ink: '#155750', w: 4 }) +
+    path('M24 -46V-56H42V-46M16 -26L36 -4M36 -26L16 -4', { ink: '#155750', w: 4 }) +
+    cone(84, 4) +
+    cone(122, 18)
+  )
+})()
 /** Somebody having a quiet day, over the fog. */
 const balloon =
   path('M-9 40L-5 62M9 40L5 62', { ink: '#7d6a55', w: 2.6 }) +
@@ -314,6 +349,8 @@ interface Half {
   readonly size: number
   readonly k: number
   readonly fits: boolean
+  /** How wide it is. */
+  readonly w: number
   readonly px: number
   readonly py: number
   readonly tx: number
@@ -321,16 +358,26 @@ interface Half {
 }
 interface Ride {
   readonly g: SVGGElement
-  /** Its look, and its wheels: these turn, and the rest of it seldom changes. */
+  /** What hangs from it, its look, who stands on it, and its wheels: each alone, because its look seldom changes. */
   readonly body: SVGGElement
   readonly parts: readonly SVGGElement[]
   readonly over: SVGGElement
 }
+/** A card as it is drawn. The truck is part of `all` for as long as the card stays the size it is. */
+interface Card {
+  readonly all: string
+  readonly truck: string
+  readonly where: string
+  readonly badge: string
+  readonly there: string
+  readonly seen: number
+}
+const NONE: Card = { all: '', truck: '', where: '', badge: '', there: '', seen: 1 }
+type Parts = readonly [under: string, look: string, rider: string, wheels: string]
 /** Something with wheels: where it stands, how it looks, and what is drawn over it in the scene's own units. */
 interface Seat {
   readonly at: string
-  readonly look: string
-  readonly wheels: string
+  readonly parts: Parts
   readonly over?: string
 }
 
@@ -343,16 +390,20 @@ function make(shop: Shop): ShopGame<Stuck> {
   const skyG = stage.group()
   const lands = stage.group()
   const roads = groups(3, lands).map((g) => ({ g, layers: groups(6, g) }))
+  const grounds = roads.map(({ layers }) => groups(2, layers[0]))
   const clouds = roads.map(({ layers }) => groups(2, layers[3]))
+  const flocks = roads.map(({ layers }) => groups(12, layers[1]))
+  const posts = roads.map(({ layers }) => stage.group(layers[1]))
   /** The tow trucks and the trucks: each what it looks like, and what lies over it where it stands. */
   const wheeled = (): Ride[] =>
     groups(3).map((g) => {
       const body = stage.group(g)
-      return { g, body, parts: groups(2, body), over: stage.group(g) }
+      return { g, body, parts: groups(4, body), over: stage.group(g) }
     })
   const [towGs, truckGs] = [wheeled(), wheeled()]
   const yardG = stage.group()
-  const cardGs = groups(3)
+  /** The cards: what is on each, the truck where it moves by itself, and its tick. */
+  const cardGs = groups(3).map((g) => ({ g, parts: groups(3, g) }))
   const [heldG, whyG, topG] = groups(3) as [SVGGElement, SVGGElement, SVGGElement]
   /** A layer is only drawn again when something in it is different, so that a frame costs what moves in it. */
   const drawn = new WeakMap<Element, string>()
@@ -360,6 +411,14 @@ function make(shop: Shop): ShopGame<Stuck> {
     if (!g || drawn.get(g) === svg) return
     drawn.set(g, svg)
     g.innerHTML = svg
+  }
+  /** The same for what depends on a few numbers alone: with those as they were, it isn't even worked out. */
+  const made = new WeakMap<Element, string>()
+  function once(g: Element | undefined, from: readonly unknown[], svg: () => string): void {
+    const key = from.join()
+    if (!g || made.get(g) === key) return
+    made.set(g, key)
+    put(g, svg())
   }
   let round: Stuck | null = null
   let work: Work = { to: [] }
@@ -437,21 +496,21 @@ function make(shop: Shop): ShopGame<Stuck> {
     dips: number,
     d: number,
     up: number,
-    [look, wheels]: readonly [string, string],
+    parts: Parts,
     { turn = 0, dy = 0, sx = 1, sy = 1 } = {},
   ): Seat {
     const a = leans(l, d, dips) * 0.8 + turn
     return {
       at: `translate(${s1(xAt(l, d))} ${s1(yAt(l, d, dips) - up + dy)}) rotate(${s1(a)}) scale(${(l.k * sx).toFixed(3)} ${(l.k * sy).toFixed(3)})`,
-      look,
-      wheels,
+      parts,
     }
   }
 
   /** Down to where the grass of a road is seen. */
   const low = (q: Plan, r: number): number => {
     const next = q.lies[r + 1]
-    return next ? next.base - next.high - next.deep : Math.min(q.yard, q.view.bottom)
+    if (next) return next.base - next.high - next.deep
+    return Math.min(q.yard, q.shape === 'wide' || q.beside ? q.view.bottom : q.area.y - 6)
   }
   // ── a road and all that is on it ──
   function road(r: number, l: Lie, q: Plan, layers: readonly SVGGElement[]): void {
@@ -463,9 +522,16 @@ function make(shop: Shop): ShopGame<Stuck> {
     const mine = s.trucks.map((_, i) => i).filter((i) => roadNo(i) === r)
     const all = dipsOf(it)
     const green = GREENS[three ? r : 1] ?? { back: '', front: '', tuft: '' }
-    let land =
-      hills(l, it.dips, view.left - 20, view.right + 20, view.bottom + 20, green) +
-      trees(l, it.dips, view.left, view.right, l.base + size * 2.1, low(q, r), r)
+    const { left, right, bottom } = view
+    const lies = [Object.values(l), it.dips, r, left, right, bottom, low(q, r)]
+    once(
+      grounds[r]?.[0],
+      lies,
+      () =>
+        hills(l, it.dips, left - 20, right + 20, bottom + 20, green) +
+        trees(l, it.dips, left, right, l.base + size * 2.1, low(q, r), r),
+    )
+    let land = ''
     const seen = (k: number): boolean => {
       const x = xAt(l, k)
       return x > view.left - 60 && x < view.right + 60
@@ -487,7 +553,7 @@ function make(shop: Shop): ShopGame<Stuck> {
         )
       const text = comma(at)
       const fits = Math.min(size, (l.u * 0.97) / (text.length * 0.56 + 0.3))
-      land += dipSign(
+      const its = dipSign(
         xAt(l, k),
         l.base + lerp(8, 12, z),
         at,
@@ -496,6 +562,9 @@ function make(shop: Shop): ShopGame<Stuck> {
         over,
         l.u * 0.97,
       )
+      // The reason is about two dips: the others' signs would look out from behind the keeper and the cards.
+      const far = z > 0 && Math.abs(k - Math.floor(begins(hero)) - 0.5) > 1
+      land += far ? `<g opacity="${(1 - z).toFixed(2)}">${its}</g>` : its
     }
     // The station itself, on the level before the first dip, where the window has room for it over the road.
     const roof = l.base - l.high - l.deep
@@ -503,25 +572,33 @@ function make(shop: Shop): ShopGame<Stuck> {
     if (r === 0 && q.shape === 'wide' && tall > 110 && xAt(l, -1.2) > view.left)
       land += move(xAt(l, -1.2), roof - 2, station, ` scale(${(tall / 170).toFixed(3)})`)
     // Ducks, until something splashes into their puddle.
-    let out = ''
-    for (const [k, at] of all.entries()) {
-      if (!seen(k)) continue
+    for (const [j, off] of (ducks[r] ?? []).entries()) {
+      const k = Math.floor(j / 2)
+      const at = all[k]
+      const g = flocks[r]?.[j]
       const fright = Math.max(
         0,
         ...mine.map((i) =>
           rollsTo(s.trucks[i]?.at ?? 0, it.step) === at ? (show.out[i] ?? 0) : 0,
         ),
       )
-      if (fright >= 1) continue
-      ;(ducks[r]?.slice(k * 2, k * 2 + 2) ?? []).forEach((off, j) => {
-        if (off === 0) return
-        const t = fright
-        const x = xAt(l, k) + off * l.u * 0.13 + Math.sign(off) * t * l.u * 0.5
-        const y = l.base - l.deep * (0.36 + j * 0.2) - t * (l.high + 90 * l.k) * 1.2
-        const flip = (t > 0 ? off < 0 : off > 0) ? -1 : 1
-        out += `<g transform="translate(${s1(x)} ${s1(y)}) scale(${(flip * l.k * 0.8).toFixed(3)} ${(l.k * 0.8).toFixed(3)})" opacity="${s1(Math.min(1, (1 - t) * 3))}">${duck(t > 0 ? Math.abs(Math.sin(t * 22)) : null)}</g>`
-      })
+      if (fright >= 1 || off === 0 || !seen(k)) {
+        put(g, '')
+        continue
+      }
+      const t = fright
+      const x = xAt(l, k) + off * l.u * 0.13 + Math.sign(off) * t * l.u * 0.5
+      const y = l.base - l.deep * (0.36 + (j % 2) * 0.2) - t * (l.high + 90 * l.k) * 1.2
+      const flip = (t > 0 ? off < 0 : off > 0) ? -1 : 1
+      put(g, duck(t > 0 ? Math.abs(Math.sin(t * 22)) : null))
+      g?.setAttribute(
+        'transform',
+        `translate(${s1(x)} ${s1(y)}) scale(${(flip * l.k * 0.8).toFixed(3)} ${(l.k * 0.8).toFixed(3)})`,
+      )
+      g?.setAttribute('opacity', s1(Math.min(1, (1 - t) * 3)))
     }
+    for (const g of flocks[r]?.slice(ducks[r]?.length ?? 0) ?? []) put(g, '')
+    let out = ''
     // The markers stay where the trucks stopped.
     if (ended && show.clear > 0) {
       const tall = lifts(mine, l, size, z)
@@ -570,30 +647,34 @@ function make(shop: Shop): ShopGame<Stuck> {
       for (const [ride, seat, parent] of here) {
         if (!ride || !seat) continue
         if (ride.g.parentNode !== parent) parent.append(ride.g)
-        put(ride.parts[0], seat.look)
-        put(ride.parts[1], seat.wheels)
+        seat.parts.forEach((part, i) => {
+          put(ride.parts[i], part)
+        })
         ride.body.setAttribute('transform', seat.at)
         put(ride.over, seat.over ?? '')
       }
     }
-    let tops = ''
-    if (s.tops && z < 1) {
-      const wide = clamp(l.u * 0.36, 34 * q.dp, 84)
-      for (let k = 0; k < it.dips - 1; k++)
-        tops += topSign(xAt(l, k + 0.5), l.base - l.high + 9 + wide * 0.36, wide)
-      if (z > 0) tops = `<g opacity="${(1 - z).toFixed(2)}">${tops}</g>`
-    }
-    put(layers[0], land)
-    put(layers[1], out)
+    const topped = s.tops && z < 1
+    once(layers[4], [topped, ...(topped ? lies : [])], () => {
+      const wide = clamp(l.u * 0.36, 26 * q.dp, 84)
+      return topped
+        ? Array.from({ length: it.dips - 1 }, (_, k) =>
+            topSign(xAt(l, k + 0.5), l.base - l.high + 9 + wide * 0.36, wide),
+          ).join('')
+        : ''
+    })
+    layers[4]?.setAttribute('opacity', (1 - z).toFixed(2))
+    put(grounds[r]?.[1], land)
+    put(posts[r], out)
     // The fog is drawn once, and only moves as it lifts.
     const thin = ended ? ease(show.clear) : 0
-    fog(l, it.dips, r * 3 + mist).forEach((cloud, i) => {
-      const g = clouds[r]?.[i]
-      put(g, thick ? cloud : '')
-      g?.setAttribute('transform', `translate(${s1((i ? -1 : 1) * thin * 46)} ${s1(-thin * 58)})`)
+    clouds[r]?.forEach((g, i) => {
+      once(g, [thick, mist, ...(thick ? lies : [])], () =>
+        thick ? (fog(l, it.dips, r * 3 + mist)[i] ?? '') : '',
+      )
+      g.setAttribute('transform', `translate(${s1((i ? -1 : 1) * thin * 46)} ${s1(-thin * 58)})`)
     })
     layers[3]?.setAttribute('opacity', (1 - thin).toFixed(2))
-    put(layers[4], tops)
   }
   /** How high each marker's plate is, so that none lies over another. */
   function lifts(mine: readonly number[], l: Lie, size: number, z: number): Map<number, number> {
@@ -639,7 +720,9 @@ function make(shop: Shop): ShopGame<Stuck> {
     // Everything on it comes down a little after its wheels do.
     const jolt = ok[i] && out > 0 && out < 1 ? Math.sin(out * 18) * (1 - out) * 3 : 0
     const inner = [
-      (lit ? glow() : '') + towBody(i, hook, glad ? 'glad' : 'calm'),
+      (lit ? glow() : '') + rope(...hook),
+      towBody(i, glad ? 'glad' : 'calm'),
+      '',
       axles(off * l.u * 4) + (lost ? map : ''),
     ] as const
     // It backs up a little as its truck comes.
@@ -683,11 +766,12 @@ function make(shop: Shop): ShopGame<Stuck> {
     const hung = ok[i] ? ease(Math.min(1, out * 3)) : 0
     const leap = Math.min(1, (out - 0.35) / 0.35)
     const inner = [
+      '',
       (fret === 0 && roll === 0 ? puffs() : '') +
-        truckBody(i, ok[i] && out > 0.3 ? 'glad' : 'worried', !ok[i] && out > 0.35) +
-        (!ok[i] && out > 0.35
-          ? `<g transform="translate(-14 ${s1(-53 - 26 * Math.sin(leap * Math.PI))})">${castaway(i, clamp((out - 0.35) / 0.5, 0, 1))}</g>`
-          : ''),
+        truckBody(i, ok[i] && out > 0.3 ? 'glad' : 'worried', !ok[i] && out > 0.35),
+      !ok[i] && out > 0.35
+        ? `<g transform="translate(-14 ${s1(-53 - 26 * Math.sin(leap * Math.PI))})">${castaway(i, clamp((out - 0.35) / 0.5, 0, 1))}</g>`
+        : '',
       axles(((d - start) * l.u * 5.7) / l.k),
     ] as const
     const sunk = ok[i] ? 0 : ease(Math.min(1, out * 4)) * 7 * l.k
@@ -706,7 +790,8 @@ function make(shop: Shop): ShopGame<Stuck> {
         ) +
         `<g transform="translate(${s1(x)} ${s1(y)}) scale(${l.k.toFixed(3)})">${splash(out * 1.35)}</g>`
     }
-    if (ok[i] && out > 0.25 && off < 0.05) {
+    // Its card has one as well, for when the view has gone on and the keeper stands before it.
+    if (ok[i] && out > 0.25 && off < 0.05 && xAt(l, end.d) > shop.at().play.x) {
       const pop = Math.min(1, (out - 0.25) * 4)
       s0 += `<g transform="translate(${s1(xAt(l, end.d) + 34 * l.k)} ${s1(yAt(l, end.d, dips) - end.up - 86 * l.k)}) scale(${(pop * (1 + 0.5 * Math.sin(pop * Math.PI))).toFixed(2)})">${tick(Math.max(15, 17 * l.k))}</g>`
     }
@@ -770,37 +855,39 @@ function make(shop: Shop): ShopGame<Stuck> {
     const size = size0 ?? clamp((under ? r.w : r.w * 0.6) / (chars * 0.6), q.least, most)
     const wide = own * size * 0.57
     const pic = under ? r.w : r.w - chars * size * 0.57 - 8
-    const k = k0 ?? Math.min(1.4, (r.h - (under ? size * 1.42 : 6)) / 76, (pic - 4) / 90)
+    const k = k0 ?? Math.min(1.4, (r.h - (under ? size * 1.76 : 6)) / 76, (pic - 4) / 90)
     const fits = wide <= r.w + 2 && k > 0.2
     if (!under)
       return {
         size,
         k,
         fits,
+        w: chars * size * 0.57,
         px: r.x + pic / 2,
         py: r.y + r.h / 2 + 36 * k,
         tx: r.x + pic + (r.w - pic) / 2,
         ty: r.y + r.h / 2,
       }
     // The two of them together in the middle of it.
-    const low = r.y + r.h - Math.max(0, r.h - 76 * k - size * 1.4) / 2
+    const low = r.y + r.h - Math.max(0, r.h - 76 * k - size * 1.76) / 2
     return {
       size,
       k,
       fits,
+      w: r.w,
       px: r.x + r.w / 2,
-      py: low - size * 1.4,
+      py: low - size * 1.76,
       tx: r.x + r.w / 2,
-      ty: low - size * 0.58,
+      ty: low - size * 0.98,
     }
   }
   /** Once the reason comes, the cards make room for Again, and say what was sent where. */
-  function done(i: number, q: Plan): string {
+  function done(i: number, q: Plan): Card {
     const s = now()
     const [from, to, t] = [q.cards[i], q.after(i, hero), s.trucks[i]]
-    if (!from || !t) return ''
+    if (!from || !t) return NONE
     const z = ease(Math.min(1, show.close * 1.6))
-    if (!to && z >= 1) return ''
+    if (!to && z >= 1) return NONE
     const end = to ?? from
     const r: Rect = {
       x: lerp(from.x, end.x, z),
@@ -809,35 +896,40 @@ function make(shop: Shop): ShopGame<Stuck> {
       h: lerp(from.h, end.h, z),
     }
     const sent = work.to[i] ?? 0
-    const long = comma(t.at).length + comma(sent).length + 2.6
-    const size = clamp((r.w - 20) / (long * 0.58), q.least, 32)
-    const k = Math.min(1.9, (r.h - size * 1.3 - 34) / 74, (r.w - 50) / 100)
-    const spare = Math.max(0, r.h - 34 - size * 1.3 - 74 * k)
+    // A card that is taller than wide has it on two lines, as it had it before.
+    const two = r.h > r.w * 1.15
+    const long = comma(sent).length + (two ? 1.7 : comma(t.at).length + 2.6)
+    const size = clamp((r.w - 20) / (long * 0.58), q.least, two ? 36 : 32)
+    const deep = size * (two ? 2.5 : 1.3)
+    const k = Math.min(1.9, (r.h - deep - 34) / 74, (r.w - (two ? 34 : 50)) / 100)
+    const spare = Math.max(0, r.h - 34 - deep - 74 * k)
     const y = r.y + r.h - 12 - size * 0.62 - spare * 0.45
-    const inner =
+    const all =
       plaque(r.x, r.y, r.w, r.h, '#fffaf0', rim(i)) +
       box(r.x + 5, r.y + 5, r.w - 10, 7, 3.5, { fill: PAINT[i]?.body ?? '', w: 0 }) +
-      move(
-        r.x + r.w / 2,
-        y - size * 0.75,
-        truck(i, ok[i] ? 'glad' : 'worried'),
-        ` scale(${k.toFixed(3)})`,
-      ) +
-      sum(r.x + r.w / 2, y, comma(t.at), comma(sent), size, GIVEN, MADE) +
-      move(r.x + r.w - 13, r.y + 13, ok[i] ? tick(19) : brolly(19))
-    return to ? inner : `<g opacity="${(1 - z).toFixed(2)}">${inner}</g>`
+      (two
+        ? sign(r.x + r.w / 2, y - size * 1.2, comma(t.at), size, GIVEN) +
+          sum(r.x + r.w / 2, y, '', comma(sent), size, GIVEN, MADE)
+        : sum(r.x + r.w / 2, y, comma(t.at), comma(sent), size, GIVEN, MADE))
+    return {
+      all,
+      truck: truck(i, ok[i] ? 'glad' : 'worried'),
+      where: `translate(${s1(r.x + r.w / 2)} ${s1(y - deep + size * 0.55)}) scale(${k.toFixed(3)})`,
+      badge: ok[i] ? tick(19) : brolly(19),
+      there: `translate(${s1(r.x + r.w - 13)} ${s1(r.y + 13)})`,
+      seen: to ? 1 : 1 - z,
+    }
   }
-  function card(i: number, q: Plan): string {
+  function card(i: number, q: Plan): Card {
     const s = now()
     if (ended && show.close > 0) return done(i, q)
     const r = q.cards[i]
     const t = s.trucks[i]
-    if (!r || !t) return ''
+    if (!r || !t) return NONE
     const c = PAINT[i]
     const digits = comma(t.at).length
     const [ha, hb] = halves(r, digits, q)
     const size = Math.min(ha.size, hb.size)
-    const plate = (digits * 0.56 + 0.62) * size
     const to = work.to[i] ?? null
     const lit = picked === i || (held?.moved === true && held.i === i)
     const out = show.out[i] ?? 0
@@ -847,13 +939,8 @@ function make(shop: Shop): ShopGame<Stuck> {
       plaque(r.x, r.y, r.w, r.h, lit ? '#fff7cf' : '#fffaf0', lit ? MADE : c?.dark) +
       box(r.x + 5, r.y + 5, r.w - 10, 7, 3.5, { fill: c?.body ?? '', w: 0 }) +
       move(ha.px, ha.py, truck(i), ` scale(${ha.k.toFixed(3)})`) +
-      // On the same plate as the marker beside it on the road.
-      box(ha.tx - plate / 2, ha.ty - size * 0.68, plate, size * 1.36, size * 0.68, {
-        fill: '#fff',
-        ink: c?.dark ?? '',
-        w: 3,
-      }) +
-      sign(ha.tx, ha.ty, comma(t.at), size)
+      // On a sign like the ones along the road: that is where on it the truck is.
+      dipSign(ha.tx, ha.ty - size * 0.72, t.at, size, c?.dark ?? '', false, ha.w)
     // Where its tow truck is parked, for as long as it is here.
     const bay = { w: 96 * hb.k, h: 74 * hb.k }
     s0 += home
@@ -882,12 +969,14 @@ function make(shop: Shop): ShopGame<Stuck> {
             more: 'stroke-dasharray="6 6"',
           })
         : sign(x + size + gap / 2, hb.ty, comma(to), size, MADE)
-    if (ended && out > 0.25) {
-      const pop = Math.min(1, (out - 0.25) * 4)
-      const m = 19
-      s0 += `<g transform="translate(${s1(r.x + r.w - m * 0.7)} ${s1(r.y + m * 0.7)}) scale(${(pop * (1 + 0.6 * Math.sin(pop * Math.PI))).toFixed(2)})">${ok[i] ? tick(m) : brolly(m)}</g>`
+    if (!ended || out <= 0.25) return { ...NONE, all: s0 }
+    const pop = Math.min(1, (out - 0.25) * 4)
+    return {
+      ...NONE,
+      all: s0,
+      badge: ok[i] ? tick(19) : brolly(19),
+      there: `translate(${s1(r.x + r.w - 13)} ${s1(r.y + 13)}) scale(${(pop * (1 + 0.6 * Math.sin(pop * Math.PI))).toFixed(2)})`,
     }
-    return s0
   }
 
   // ── all of it ──
@@ -902,7 +991,16 @@ function make(shop: Shop): ShopGame<Stuck> {
       if (!s.roads[r]) {
         // What an earlier round had there.
         for (const layer of [layers[2], layers[5]]) layer?.replaceChildren()
-        for (const g of [layers[0], layers[1], ...(clouds[r] ?? []), layers[4]]) put(g, '')
+        for (const g of [
+          ...(grounds[r] ?? []),
+          ...(flocks[r] ?? []),
+          posts[r],
+          ...(clouds[r] ?? []),
+          layers[4],
+        ]) {
+          if (g) made.delete(g)
+          put(g, '')
+        }
         return
       }
       const hero = ended && z > 0 && r === mine
@@ -917,7 +1015,7 @@ function make(shop: Shop): ShopGame<Stuck> {
     put(
       skyG,
       play.h > 560 && !q.three
-        ? move(play.x + play.w * 0.52, play.y + play.h * 0.2, balloon, ' scale(1.05)')
+        ? move(play.x + play.w * 0.52, play.y + play.h * (q.shape === 'tall' ? 0.2 : 0.13), balloon)
         : '',
     )
     // It goes with the fog, out of the way of what is shown next.
@@ -942,11 +1040,21 @@ function make(shop: Shop): ShopGame<Stuck> {
                   `M${s1(view.left + i * 130 - 30)} ${s1(yard + 4)}l-34 ${s1(view.bottom - yard)}`,
               ).join(''),
               { ink: '#d9c9a8', w: 4 },
-            )
+            ) +
+            // Between the keeper and the buttons.
+            (q.shape === 'square'
+              ? move(view.left + (view.right - view.left) * 0.42, view.bottom - 34, gear)
+              : '')
         : '',
     )
-    cardGs.forEach((g, i) => {
-      put(g, card(i, q))
+    cardGs.forEach(({ g, parts: [all, truck, badge] }, i) => {
+      const c = card(i, q)
+      put(all, c.all)
+      put(truck, c.truck)
+      truck?.setAttribute('transform', c.where)
+      put(badge, c.badge)
+      badge?.setAttribute('transform', c.there)
+      g.setAttribute('opacity', c.seen.toFixed(2))
     })
     put(
       heldG,
@@ -992,7 +1100,7 @@ function make(shop: Shop): ShopGame<Stuck> {
   const closeUp = (q: Plan): Lie => {
     const s = now()
     const t = s.trucks[hero]?.at ?? 0
-    return q.close(Math.floor(placeOf(hero, t)), 0.66)
+    return q.close(Math.floor(placeOf(hero, t)), q.beside ? 0.76 : 0.66)
   }
 
   /** WS-10: how far it is to each dip, where the top is, and which side of it the truck was on. */
@@ -1079,11 +1187,11 @@ function make(shop: Shop): ShopGame<Stuck> {
     const here = `<g transform="translate(${s1(x)} ${s1(yAt(l, d, it.dips) - l.deep * 0.3)}) rotate(${s1(leans(l, d, it.dips) * 0.8 + (up ? 5 : -5))}) scale(${l.k.toFixed(3)})" opacity="${ok[hero] ? '1' : '.5'}">${truck(hero, ok[hero] ? 'glad' : 'worried')}</g>`
     out += here
     // Which way it went, over the road.
-    const from = x + (up ? 56 : -56) * l.k
-    const stop = up ? xr - 78 * l.k : xl + 78 * l.k
-    const lift = (v: number): number =>
-      yAt(l, (v - l.x) / l.u, it.dips) - l.deep - (up ? 26 : 26) * l.k
-    if (Math.abs(stop - from) > 24 && Math.sign(stop - from) === (up ? 1 : -1)) {
+    const from = x + (up ? 50 : -50) * l.k
+    const clear = (ok[hero] ? 34 : 78) * l.k
+    const stop = up ? xr - clear : xl + clear
+    const lift = (v: number): number => yAt(l, (v - l.x) / l.u, it.dips) - l.deep - 26 * l.k
+    if (Math.abs(stop - from) > 18 && Math.sign(stop - from) === (up ? 1 : -1)) {
       const pts = Array.from({ length: 13 }, (_, i): [number, number] => {
         const v = lerp(from, stop, i / 12)
         return [v, lift(v)]
@@ -1104,16 +1212,18 @@ function make(shop: Shop): ShopGame<Stuck> {
       `${comma(t.at)}  ${comma(to)}`,
     ]
     const long = Math.max(a.length, b.length + 0.6) * 0.58
-    const wide = Math.min(scene.w * 0.44, most * long + 40)
+    const wide = Math.min(scene.w * (q.shape === 'tall' ? 0.41 : 0.44), most * long + 40)
     const text = Math.max(least, Math.min(most, (wide - 26) / long))
     const w = text * long + 30
-    const h = text * 2.9
-    const left = up ? scene.x + (q.shape === 'wide' ? 26 : 6) : scene.x + scene.w - w - 10
+    const h = text * 2.76
+    const left = up
+      ? scene.x + (q.shape === 'wide' && !q.beside ? 26 : 6)
+      : scene.x + scene.w - w - 10
     const y = scene.y + 4
     out +=
       plaque(left, y, w, h, '#fffaf0', rim(hero)) +
-      sign(left + w / 2, y + text * 0.88, a, text) +
-      sum(left + w / 2, y + text * 2.06, comma(t.at), comma(to), text, GIVEN, good)
+      sign(left + w / 2, y + text * 0.82, a, text) +
+      sum(left + w / 2, y + text * 1.98, comma(t.at), comma(to), text, GIVEN, good)
     put(whyG, out)
     whyG.setAttribute('opacity', ease(show.why).toFixed(2))
   }
@@ -1262,7 +1372,8 @@ function make(shop: Shop): ShopGame<Stuck> {
       // A tap. With one in hand, the road is where it goes; the card is where it comes from.
       const c = p().cards.findIndex((r) => inside(r, a, 5))
       if (c >= 0) {
-        tapCard(c)
+        // What a drag leaves when the window changes under it is no tap.
+        if (!far) tapCard(c)
         return
       }
       if (picked !== null) {
@@ -1332,32 +1443,34 @@ function make(shop: Shop): ShopGame<Stuck> {
       }
       let t = 0.05
       const one = s.roads.length === 1
-      step(t, 0.8, (k) => (show.clear = k), 'cloth')
+      step(t, 0.7, (k) => (show.clear = k), 'cloth')
+      // Long enough to see where all of them are.
       t += 1.1
       s.trucks.forEach((_, i) => {
         if (one) {
-          step(t, 0.45, (k) => (show.look[i] = k))
-          t += 0.4
+          step(t, 0.38, (k) => (show.look[i] = k))
+          t += 0.3
         }
-        step(t, 0.3, (k) => (show.fret[i] = k), 'creak')
-        t += 0.27
-        step(t, 1.35, (k) => (show.roll[i] = k), 'slide')
-        t += 1.35 * ROLL
-        if (ok[i]) step(t, 0.7, (k) => (show.out[i] = k), 'clack', 'boing')
-        else step(t, 1.05, (k) => (show.out[i] = k), 'splash', 'quack')
-        t += ok[i] ? 0.72 : 1.05
+        step(t, 0.24, (k) => (show.fret[i] = k), 'creak')
+        t += 0.2
+        step(t, 1.2, (k) => (show.roll[i] = k), 'slide')
+        t += 1.2 * ROLL
+        // The view goes on to the next one while this one still rocks a little.
+        if (ok[i]) step(t, 0.6, (k) => (show.out[i] = k), 'clack', 'boing')
+        else step(t, 0.9, (k) => (show.out[i] = k), 'splash', 'quack')
+        t += ok[i] ? 0.55 : 0.8
       })
       if (right) {
         if (one) {
           step(t, 0.4, (k) => (show.look[s.trucks.length] = k))
-          t += 0.3
+          t += 0.25
         }
-        step(t, 1.4, (k) => (show.drive = k), 'windup')
-        step(t + 0.05, 1.6, (k) => (show.cheer = k), 'bell')
-        t += 1.25
-      } else t += 0.2
-      step(t, 0.7, (k) => (show.close = k))
-      step(t + 0.6, 0.4, (k) => (show.why = k), 'write')
+        step(t, 1.2, (k) => (show.drive = k), 'windup')
+        step(t + 0.05, 1.5, (k) => (show.cheer = k), 'bell')
+        t += 0.95
+      } else t += 0.15
+      step(t, 0.6, (k) => (show.close = k))
+      step(t + 0.5, 0.35, (k) => (show.why = k), 'write')
       return {
         right,
         line: right ? RESULT.right : RESULT.away,

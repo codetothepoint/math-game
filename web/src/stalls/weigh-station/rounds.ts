@@ -68,10 +68,16 @@ export function roadFor(step: number, at: readonly number[]): Road | null {
   return { step, first: Math.max(1, Math.min(lo - before, most - dips + 1)) * step, dips }
 }
 
-const make = (id: string, step: number, at: readonly number[], tops: boolean): Stuck | null => {
+const make = (id: string, step: number, at: readonly number[], level: Level): Stuck | null => {
   const road = roadFor(step, at)
   return (
-    road && Object.freeze({ id, roads: [road], trucks: at.map((v) => ({ at: v, road: 0 })), tops })
+    road &&
+    Object.freeze({
+      id,
+      roads: [road],
+      trucks: at.map((v) => ({ at: v, road: 0 })),
+      tops: level === 4,
+    })
   )
 }
 const THREE = [10_000, 1000, 100] as const
@@ -83,7 +89,7 @@ const threeRoads = (at: number): Stuck =>
     tops: true,
   })
 
-/** WS-17: one goes each way. WS-08: each is seen to roll, and none stands in another's way. */
+/** WS-17: one goes each way. WS-19: each is seen to roll, and none stands in another's way. */
 function fair(step: number, at: readonly number[]): boolean {
   const back = at.map((v) => side(v, step) < 0)
   if (!back.includes(true) || !back.includes(false)) return false
@@ -116,7 +122,7 @@ function draws(level: 1 | 2 | 3 | 4, random: RandomSource): Stuck | null {
   const step = level === 2 || (level === 4 && random() < 0.5) ? 1000 : 100
   const low = step === 1000 || level === 1 ? from(random, 1, 6) : from(random, 11, 95)
   const at = Array.from(
-    { length: level === 1 ? 2 : 3 },
+    { length: 3 },
     (_, i) => (low + from(random, 0, 3)) * step + past(random, level, step, i),
   ).toSorted((a, b) => a - b)
   if (at.some((v) => LESSON.includes(v) || v >= (level === 1 ? 940 : 9900))) return null
@@ -124,7 +130,7 @@ function draws(level: 1 | 2 | 3 | 4, random: RandomSource): Stuck | null {
   if (level < 4 && at.some((v) => side(v, step) === 0)) return null
   if (level === 3 && !at.some((v) => rollsTo(v, 100) % 1000 === 0)) return null
   if (level === 4 && at.filter((v) => side(v, step) === 0).length !== 1) return null
-  return make(`${String(step)}:${at.join(',')}`, step, at, level === 4)
+  return make(`${String(step)}:${at.join(',')}`, step, at, level)
 }
 function five(random: RandomSource): Stuck | null {
   const at = from(random, 110, 889) * 100 + (random() < 0.25 ? 50 : from(random, 10, 90))
@@ -136,7 +142,7 @@ function five(random: RandomSource): Stuck | null {
 }
 
 const FIXED: Readonly<Record<Level, string>> = {
-  1: '100:270,430',
+  1: '100:230,370,480',
   2: '1000:2300,3482,5810',
   3: '100:3649,3782,3962',
   4: '1000:2500,3499,4250',
@@ -149,7 +155,7 @@ function rounds(level: Level): readonly Stuck[] {
   const first =
     level === 5
       ? threeRoads(Number(id))
-      : make(id, Number(step), list.split(',').map(Number), level === 4)
+      : make(id, Number(step), list.split(',').map(Number), level)
   const all = new Map<string, Stuck>(first ? [[id, first]] : [])
   const random = seededRandom(4000 + level)
   while (all.size < MANY) {
