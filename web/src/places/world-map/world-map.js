@@ -17,10 +17,11 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
  *   port: its place and turn, y the pad's height, size and shade the ship's, door how far out and how high, foot of its ramp, walk
  *   from there to its stop
  *   sky, sun, wash, light(R), shadow, pitch, high (whether heights count in where the view looks)
+ *   open: how big a unit is, in pixels, where the view opens closer than all of it
  *   land: how far the towns and their names reach. edge: as far as there is anything to see
  *   hero: AST-3R's size. floorAt(x, z): how high its wheels are there
- *   build({ scene, R, S, calm, moving }): draws the world and gives its ride: name, park(spot), go(from, to) with the ways on and off
- *   and what each moment of the trip does, seat() where AST-3R is in it, and step(t, dt, { rush, busy })
+ *   build({ scene, R, S, calm, moving }): draws the world and gives its ride: name, park(spot), go(from, to), its legs, each
+ *   with the ways on and off and what each moment of it does, seat() where AST-3R is in it, and step(t, dt, { rush, busy })
  * A town may say how high it lies (y) and how close the view comes to it (close).
  */
 export function makeWorldMap(
@@ -146,7 +147,7 @@ export function makeWorldMap(
     fit = () => Math.min(W / (LAND.x1 - LAND.x0), H / ((LAND.z1 - LAND.z0) * tilt)),
     // no further out than there is land and sea to fill the window
     least = () => Math.max(fit(), W / (EDGE.x1 - EDGE.x0), H / ((EDGE.z1 - EDGE.z0) * tilt)),
-    home = () => Math.max(least(), 22 * Math.min(1, H / 480)),
+    home = () => Math.max(least(), (world.open ?? 22) * Math.min(1, H / 480)),
     /** Keeps a view on the land: in the middle of it where all of it shows. */
     within = (v) => {
       const p = clamp(v.ppu, least(), 110),
@@ -311,15 +312,17 @@ export function makeWorldMap(
       ox: 0,
     })
     glide(700)
-    const trip = carrier.go(from, to)
-    await roll(trip.on, 2.4)
-    S.on = carrier.name
-    hero.setMood('calm')
-    await run(trip.ms, trip.at)
-    S.on = 'ground'
-    hero.setMood('glad')
-    S.where = to
-    await roll(trip.off, 2.6)
+    const legs = carrier.go(from, to)
+    for (const leg of legs) {
+      await roll(leg.on, 2.4)
+      S.on = carrier.name
+      hero.setMood('calm')
+      await run(leg.ms, leg.at)
+      S.on = 'ground'
+      hero.setMood('glad')
+      if (leg === legs.at(-1)) S.where = to
+      await roll(leg.off, 2.6)
+    }
     busyNow = false
     follow = null
     glide(600)
@@ -667,6 +670,7 @@ export function makeWorldMap(
       }
     })
     sun.shadow.map?.dispose()
+    carrier.dispose?.()
     gl.dispose()
     gl.forceContextLoss()
     cv.remove()

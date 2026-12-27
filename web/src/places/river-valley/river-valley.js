@@ -1180,18 +1180,20 @@ function build({ scene, R, S, calm, moving }) {
       const [b0, b1] = [BERTHS[from], BERTHS[to]],
         way = Math.sign(b1 - b0)
       S.dock = false
-      return {
-        on: [aboard(S.boat, 0, BOAT.seat)],
-        // about the same pace for each, and never so short that it is over before it is seen
-        ms: clamp(Math.abs(b0 - b1) * 220, 2200, 5700),
-        at(k) {
-          S.astern = way < 0
-          S.dock = k > 0.55
-          S.boat = lerp(b0, b1, ease(k))
-          S.paddle = Math.sin(k * PI) * way
+      return [
+        {
+          on: [aboard(S.boat, 0, BOAT.seat)],
+          // about the same pace for each, and never so short that it is over before it is seen
+          ms: clamp(Math.abs(b0 - b1) * 220, 2200, 5700),
+          at(k) {
+            S.astern = way < 0
+            S.dock = k > 0.55
+            S.boat = lerp(b0, b1, ease(k))
+            S.paddle = Math.sin(k * PI) * way
+          },
+          off: [HOME[to]],
         },
-        off: [HOME[to]],
-      }
+      ]
     },
     seat() {
       const a = boatAt(S.boat)[2]

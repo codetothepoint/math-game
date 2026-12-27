@@ -10,4 +10,4 @@ export const TOWNS: readonly MapTown[]
 
 /** Its ride is the steamer, from one landing stage to another. */
 export type RiverValley = WorldMap<Spot>
-export function makeRiverValley(host: HTMLElement, env: MapEnv<Spot>): RiverValley
+export function makeRiverValley(host: HTMLElement, env: MapEnv): RiverValley
