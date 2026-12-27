@@ -62,7 +62,7 @@ describe('the lines (HB §4)', () => {
           if ((how === 'right') !== rises) clash = true
           count[how] += 1
           if (new Set(all).size !== all.length) clash = true
-          if (all.some((n) => [4635, 4652, 4006, 1000].includes(n))) clash = true
+          if (all.some((n) => [4635, 4652, 4006, 999, 1000].includes(n))) clash = true
           if (rises && level < 5 && o[0] === 0) zero = true
         }
         const bad = [
@@ -73,7 +73,8 @@ describe('the lines (HB §4)', () => {
           fresh !== (level === 5 ? 2 : 1),
           l.cans.length !== squares(l),
           count.right === 0,
-          count.right * 2 > ways.length,
+          count.right * 3 > ways.length,
+          level === 5 && new Set(l.cans).size !== 6, // so the two new ones are never the same
           level < 5 && (count.big === 0 || count.small === 0),
           level === 5 && count.right < 12,
           l.ships[0]!.kind === 'new' || l.ships.at(-1)!.kind === 'new',
@@ -153,6 +154,12 @@ describe('the lines (HB §4)', () => {
       called: 1,
       bumped: 0,
       aground: 1,
+    })
+    // The wrong way round, and both more than the one behind them: that one is called first.
+    expect(call(two, [52180, 52986, 52953, 52900]).miss).toEqual({
+      called: 3,
+      bumped: 2,
+      aground: 2,
     })
     // Whatever is painted, what the keeper says of the two that meet is so.
     for (const level of LEVELS)
@@ -316,6 +323,80 @@ describe('painting (HB §2)', () => {
     expect(art(g).replaceAll(' ', '')).toContain('sixthousand,fifty')
     expect(art(g)).not.toContain('6,050')
     expect(art(g)).toContain('7,210')
+    g.game.stop()
+    // Nor once it is painted, as HB-07 has it. The result writes them.
+    const done = open(part, {
+      window: WINDOWS.wide,
+      kept: at(4, ROUNDS.fixed[4], [2, 1, 0, 3]),
+    })
+    run(1)
+    expect(art(done)).not.toMatch(/6,050|6,500|[<>]/)
+    done.press('Submit')
+    run(12)
+    expect(art(done)).toContain('6,050<6,107<6,500')
+  })
+
+  it('HB-02: a can is let go by where it hangs or by the finger under it', () => {
+    for (const window of [WINDOWS.wide, WINDOWS.square, WINDOWS.tall] as const)
+      for (const down of [0, 40]) {
+        const g = open(part, { window, kept: kept(5, L5) })
+        const spots = g.all(/^The .* new ship, empty$/).map((k) => k.middle)
+        // The second square of each ship: 40 dp lower, the picture of the can is on it.
+        for (const [d, q] of [
+          [5, 1],
+          [8, 4],
+        ] as const)
+          g.drag(can(g, d), [spots[q]![0], spots[q]![1] + down])
+        expect(on(g), `${String(window)} ${String(down)}`).toEqual([null, 3, null, null, 5, null])
+        g.game.stop()
+      }
+  })
+
+  it('SH-02: a can that is only lifted and put back paints nothing', () => {
+    for (const window of [WINDOWS.wide, WINDOWS.square, WINDOWS.tall, [568, 320]] as const) {
+      const g = open(part, { window, kept: kept(2, L2) })
+      const [x, y] = can(g, 7)
+      g.drag([x, y], [x + 12, y - 4])
+      expect(on(g), String(window)).toEqual([null, null, null, null])
+      g.game.stop()
+    }
+  })
+
+  it('HB-06: the squares are as big as four ships in a row let them be', () => {
+    for (const [window, wide] of [
+      [WINDOWS.wide, 32],
+      [WINDOWS.square, 34],
+      [WINDOWS.tablet, 40],
+    ] as const) {
+      const g = open(part, { window, kept: kept(5, L5) })
+      const box = g.root.querySelector('#art rect[stroke-dasharray]')!
+      const [, , w] = g.root.getElementById('art')!.getAttribute('viewBox')!.split(' ').map(Number)
+      const dp = window[0] / w!
+      expect(Number(box.getAttribute('width')) * dp, String(window)).toBeGreaterThan(wide)
+      expect(Number(box.getAttribute('height')) * dp, String(window)).toBeGreaterThan(48)
+      g.game.stop()
+    }
+  })
+
+  it('draws only the hand while something is on its way', () => {
+    const g = open(part, { window: WINDOWS.wide, kept: kept(2, L2) })
+    const [x, y] = can(g, 7)
+    g.send('down', [x, y])
+    g.send('move', [x, y - 20])
+    run(0.1)
+    const parts = [...g.root.querySelectorAll('#art path')]
+    for (let i = 0; i < 8; i++) g.send('move', [x + i * 2, y - 24])
+    run(0.2)
+    expect(parts.every((n) => n.isConnected)).toBe(true)
+    // Over a square the new ship lights up, and the others stay as they were.
+    g.send('move', square(g, 'ones'))
+    expect(parts.filter((n) => !n.isConnected).length).toBeLessThan(parts.length / 2)
+    // A second finger changes nothing, and neither does a window that turns meanwhile.
+    g.send('down', can(g, 0), 'art', { pointerId: 2, isPrimary: false })
+    g.send('up', square(g, 'tens'), 'art', { pointerId: 2, isPrimary: false })
+    window.dispatchEvent(new Event('resize'))
+    g.send('up', square(g, 'ones'))
+    expect(on(g)).toEqual([null, null, null, 3])
   })
 })
 
@@ -361,6 +442,9 @@ describe('the result (HB §3)', () => {
     const round = end(5, L5, [4, 0, 5, 1, 2, 3])
     expect(round.line()).toBe(RESULT.small)
     expect(art(round)).toContain('52,180<52,608>52,235<52,900')
+    expect(round.said()).toBe(
+      `Out they go: 52,180. 52,235 is called, and bumps into 52,608, still in front of it. ${RESULT.small}`,
+    )
   }, 20_000)
 
   it('PT-04: what got out in its turn has a tick with its number, also before a miss', () => {
@@ -374,6 +458,31 @@ describe('the result (HB §3)', () => {
     expect(ticks.map((n) => n.textContent)).toEqual(['3,150', '4,318'])
     run(1)
     expect(art(g)).toContain('7,024>4,902') // HB-12
+  })
+
+  it('SH-04: a second press of Submit and quick taps neither play it twice nor take it away', () => {
+    const g = open(part, { kept: at(2, L2, [3, 0, 1, 2]) })
+    const submit = g.key('Submit')
+    submit.node.click()
+    submit.node.click()
+    g.tap(submit.middle)
+    run(0.1)
+    expect(g.labels()).not.toContain('Next')
+    expect(g.state()).toMatchObject({ unfinished: null, fall: 1 })
+    // Left in the middle of it, the round is settled all the same.
+    g.game.rest()
+    g.game.stop()
+    expect(open(part, { kept: g.wrote.at(-1)! }).state()).toMatchObject({ fall: 1 })
+  })
+
+  it('HB-11: a flag’s words stand beside its digits, on the narrowest board too', () => {
+    for (const window of [[568, 320], [360, 640], WINDOWS.wide] as const) {
+      const g = open(part, { window, kept: at(4, ROUNDS.fixed[4], [2, 3, 0, 1]) })
+      g.press('Submit')
+      run(12)
+      expect(art(g).replaceAll(' ', ''), String(window)).toMatch(/sixthousand,fivehundred/)
+      g.game.stop()
+    }
   })
 
   it('SH-04, SH-34: comes to the same end hurried, or with reduce motion on', () => {

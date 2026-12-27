@@ -63,18 +63,24 @@ export const marks = (s: Extract<Ship, { kind: 'new' }>): string => {
   const all = s.start + '?'.repeat(s.blanks)
   return all.length > 3 ? `${all.slice(0, -3)},${all.slice(-3)}` : all
 }
-/** How wide each of those is, for squares and letters of a size. What is painted already stands close together, as on any ship. */
-export const markWide = (c: string, sq: number, font: number): number =>
-  c === '?' ? sq * 1.08 : c === ',' ? font * 0.36 : font * 0.64
+/** How wide each of those is, for squares and letters of a size. What is painted already is written as on any other ship. */
+export const markWide = (c: string, sq: number, given: number): number =>
+  c === '?' ? sq * 1.07 : given * (c === ',' ? 0.46 : 0.62)
 
 /** The scene alone, which is the same in every round. */
 export function sceneOf(at: Layout): Scene & { readonly canW: number; readonly foot: number } {
   const { play, view } = at
   const { dp } = view
   const row = at.shape !== 'tall'
-  const canW = Math.min(Math.max(64 * dp, 108), play.w / (row ? 7.4 : 7.2), play.h * 0.19)
-  const foot = play.y + play.h - (at.shape === 'wide' ? 4 : 14)
-  const quay = foot - canW * 0.86
+  const canW = Math.min(
+    Math.max(64 * dp, at.shape === 'square' ? 124 : 108),
+    play.w / 7.2,
+    play.h * (at.shape === 'square' ? 0.22 : 0.19),
+  )
+  // Under the cans the keeper's words come in the middle of what is left over the buttons, so there is room to stand lower.
+  const lower = Math.max(0, (view.bottom - play.y - play.h) / 2 - 86 * dp)
+  const foot = play.y + play.h - (at.shape === 'wide' ? 4 : 14) + lower
+  const quay = foot - canW * (at.shape === 'square' ? 0.66 : 0.86)
   const deep = quay - play.y
   const horizon = play.y + deep * (row ? 0.42 : 0.17)
   const water = quay - Math.max(26 * dp, deep * 0.17)
@@ -88,7 +94,12 @@ export function sceneOf(at: Layout): Scene & { readonly canW: number; readonly f
   const sand = row
     ? { x: play.x + 4, y: top, w: wide, h: quay - top + 2 }
     : { x: play.x + play.w * 0.1, y: top, w: wide, h: quay - top + 2 }
-  return { horizon, quay, light, sand, canW, foot }
+  // Beside the keeper's words, over the buttons.
+  const post =
+    at.shape === 'square' && play.w > 700 * dp
+      ? { x: play.x + play.w - 116, y: view.bottom - (view.safe.bottom + 90) * dp }
+      : null
+  return { horizon, quay, light, sand, post, canW, foot }
 }
 
 interface Sizes {
@@ -101,19 +112,19 @@ interface Sizes {
   readonly wide: readonly number[]
 }
 /** Every ship's width for squares `s` wide, with a hull no higher than `most`. */
-function sizes(l: Line, s: number, most: number, dp: number): Sizes {
-  const sh = Math.min(s * 1.32, most / 1.36)
-  const font = Math.min(sh * 0.86, s * 1.34)
-  // In a narrow window the numbers that are only read give way to the squares that are painted.
-  const given = Math.max(font * (s < 30 * dp ? 0.8 : 0.94), 14 * dp)
+function sizes(l: Line, s: number, most: number, dp: number, row: boolean): Sizes {
+  const sh = Math.min(s * 1.46, most / 1.3)
+  const font = Math.min(sh * 0.88, s * 1.3)
+  // Side by side the numbers that are only read give way to the squares that are painted.
+  const given = Math.max(font * (row && s < 50 * dp ? 0.76 : 0.94), 14 * dp)
   const flag = Math.max(13.4 * dp, Math.min(31, s * 0.5))
-  const hull = Math.min(most, Math.max(sh * 1.36, given * 1.5))
+  const hull = Math.min(most, Math.max(sh * 1.3, given * 1.5))
   const wide = l.ships.map((ship) => {
     const ends = (BOW + STERN) * hull
     if (ship.kind === 'new')
-      return [...marks(ship)].reduce((w, c) => w + markWide(c, s, font), 0) + s * 0.2 + ends
+      return [...marks(ship)].reduce((w, c) => w + markWide(c, s, given), 0) + s * 0.16 + ends
     if (ship.inWords) return Math.max(bannerWide(broken(inWords(ship.n)), flag) + 6, hull * 2)
-    return Math.max(wideOf(comma(ship.n), given) + given * 0.5 + ends, hull * 1.7)
+    return Math.max(wideOf(comma(ship.n), given) + given * 0.42 + ends, hull * 1.6)
   })
   return { sw: s, sh, font, given, flag, hull, wide }
 }
@@ -139,9 +150,10 @@ export function plan(at: Layout, l: Line): Plan {
   }
 
   // ── the line ──
-  const from = play.x + (row ? 12 * dp : 6)
-  const end = right - (row ? 22 : 6)
-  const gapOf = (s: number): number => s * 0.26
+  // Beside the keeper, whose cap comes no further than this.
+  const from = play.x + (shape === 'wide' ? -28 : row ? 4 : 6)
+  const end = right - (row ? 20 : 6)
+  const gapOf = (s: number): number => s * 0.14
   const deep = quay - 46 - horizon
   const pitch = deep / (n - 1 + 1.02)
   const above = row ? water - (sign.y + signH * 0.8) : pitch * 1.2
@@ -153,8 +165,8 @@ export function plan(at: Layout, l: Line): Plan {
       ? z.wide.reduce((a, b) => a + b, 0) + gapOf(z.sw) * (n - 1) <= end - from
       : Math.max(...z.wide) <= (end - from) * 0.84
   let s = Math.max(84, 54 * dp)
-  let z = sizes(l, s, most, dp)
-  while (!fits(z) && s > 12) z = sizes(l, (s -= 0.5), most, dp)
+  let z = sizes(l, s, most, dp, row)
+  while (!fits(z) && s > 12) z = sizes(l, (s -= 0.5), most, dp, row)
   const { hull } = z
   const spare = end - from - z.wide.reduce((a, b) => a + b, 0)
   const gap = Math.min(spare / Math.max(1, n - 1), z.sw * 0.8)
@@ -176,10 +188,10 @@ export function plan(at: Layout, l: Line): Plan {
   l.ships.forEach((ship, i) => {
     if (ship.kind !== 'new') return
     const all = [...marks(ship)]
-    const wide = all.reduce((w, c) => w + markWide(c, z.sw, z.font), 0)
+    const wide = all.reduce((w, c) => w + markWide(c, z.sw, z.given), 0)
     let sx = ((BOW - STERN) * hull) / 2 - wide / 2
     all.forEach((c, j) => {
-      const w = markWide(c, z.sw, z.font)
+      const w = markWide(c, z.sw, z.given)
       const zeros = all.slice(j + 1).filter((d) => d !== ',').length
       if (c === '?') list.push({ ship: i, x: sx + w / 2, y: -hull * 0.42, zeros })
       sx += w
@@ -188,12 +200,16 @@ export function plan(at: Layout, l: Line): Plan {
 
   // ── the paint ──
   const room = shape === 'wide' ? corner.x - 6 - play.x : play.w
-  const each = Math.min(room / squares(l), canW * 1.5)
+  const each = Math.min(room / squares(l), canW * 1.6)
   const cans = {
     x: play.x + (room - each * squares(l)) / 2 + each / 2,
     y: foot,
     pitch: each,
-    w: Math.min(canW, each * 0.86),
+    // Bigger where there is room for it under the ships.
+    w: Math.min(
+      each * 0.86,
+      row ? Math.max(canW, Math.min(canW * 1.25, (foot - water) * 0.72)) : canW,
+    ),
   }
 
   // ── what comes after ──

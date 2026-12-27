@@ -184,8 +184,8 @@ export const HORN: Readonly<Record<KindOf, readonly [number, number]>> = {
 }
 
 /** How far the bow and the stern go past the panel with the number, in hulls. */
-export const BOW = 0.46
-export const STERN = 0.2
+export const BOW = 0.38
+export const STERN = 0.15
 
 const hullShape = ({ w, hull: h }: Build): string => {
   const [l, r] = [-w / 2, w / 2]
@@ -196,7 +196,7 @@ const hullShape = ({ w, hull: h }: Build): string => {
   )
 }
 /** Its hull, with nothing on its side yet: `side` goes over it. */
-function hull(b: Build, p: Paint, bare: boolean): string {
+function hull(b: Build, p: Paint, bare: boolean, anchor: boolean): string {
   const { w, hull: h } = b
   const [l, r] = [-w / 2, w / 2]
   const planks = [0.72, 0.44, 0.16]
@@ -215,13 +215,15 @@ function hull(b: Build, p: Paint, bare: boolean): string {
       `M${n(l + h * 0.08)} ${n(-h * 0.98)}Q${n(l + h * 0.5)} ${n(-h * 0.86)} ${n(l + h * 1.2)} ${n(-h * 0.88)}H${n(r - h * 0.5)}Q${n(r - h * 0.2)} ${n(-h * 0.88)} ${n(r - h * 0.03)} ${n(-h * 0.95)}`,
       { ink: p.trim, w: Math.max(3, h * 0.06) },
     ) +
-    // The anchor, at the bow.
-    move(
-      l + h * 0.36,
-      -h * 0.62,
-      path('M0 -9V9M-6 -4H6M-8 3Q-7 10 0 10T8 3', { ink: p.ink, w: 2.8 }),
-      ` scale(${n(Math.max(0.5, h / 110))})`,
-    )
+    // The anchor, at the bow, where no flag hangs over it.
+    (anchor
+      ? move(
+          l + h * 0.26,
+          -h * 0.68,
+          path('M0 -9V9M-6 -4H6M-8 3Q-7 10 0 10T8 3', { ink: p.ink, w: 2.8 }),
+          ` scale(${n(Math.max(0.5, h / 110))})`,
+        )
+      : '')
   )
 }
 /** A flag on a short pole at the stern. `dip` lowers it, from 0 to 1. */
@@ -267,7 +269,14 @@ export function ship(
           )
           .join('')
       : ''
-  return ensign(b, p, dip) + (words ? '' : up) + hull(b, p, bare) + ports + side + (words ? up : '')
+  return (
+    ensign(b, p, dip) +
+    (words ? '' : up) +
+    hull(b, p, bare, !words) +
+    ports +
+    side +
+    (words ? up : '')
+  )
 }
 
 export interface Words {
