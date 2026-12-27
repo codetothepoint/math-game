@@ -11,11 +11,14 @@ import {
   DOCK,
   FLOOR,
   HALL,
+  OFFICE,
   PLATE,
   QUAY,
   RAMP,
   ROAD,
+  SCALE,
   STAGE,
+  TOWER,
   YAW,
   bank,
   farBank,
@@ -23,10 +26,10 @@ import {
 } from '../../src/places/port-ledger/land.js'
 import { PAGES } from '../../src/places/port-ledger/office.js'
 import { WAVES, roof } from '../../src/places/port-ledger/scale.js'
-import { BANDS, HOIST, NUMBERS } from '../../src/places/port-ledger/tower.js'
+import { BANDS, HOIST, NUMBERS, flagAt } from '../../src/places/port-ledger/tower.js'
 import { buildTown } from '../../src/places/port-ledger/town.js'
 import { makeFloors, SIZE } from '../../src/places/town/floors.js'
-import { gap } from '../../src/places/town/parts.js'
+import { C, gap } from '../../src/places/town/parts.js'
 
 let town, own, country, floors, words
 beforeAll(() => {
@@ -190,6 +193,62 @@ describe('nothing cuts through anything', () => {
     })
   })
 
+  /** The color of the first thing met on the way from one place to another. */
+  const met = (from, to) => {
+    const solid = []
+    town.root.updateMatrixWorld(true)
+    town.root.traverse((o) => {
+      if (o.kit && o.body) solid.push(o.body)
+    })
+    const [a, b] = [from, to].map((p) => new THREE.Vector3(...p))
+    const ray = new THREE.Raycaster(a, b.clone().sub(a).normalize(), 0, a.distanceTo(b) + 0.5)
+    for (const o of solid) o.material.side = THREE.DoubleSide
+    const [hit] = ray.intersectObjects(solid, false)
+    const col = hit.object.geometry.getAttribute('col')
+    return new THREE.Color(...[col.getX, col.getY, col.getZ].map((g) => g.call(col, hit.face.a)))
+      .getHexString(THREE.LinearSRGBColorSpace)
+      .toLowerCase()
+  }
+
+  it('AD-10: the door on each back is seen down to its foot, and the tow truck has a window on every side', () => {
+    for (const [id, at, color] of [
+      ['counting', [0, -HALL.d], '3f7fc4'],
+      ['harbor', [0, -0.25 - 2 * TOWER.r], '2f9c93'],
+      ['weigh', [-1.1, -SCALE.d], '5fae5a'],
+      ['ledger', [-1.1, -OFFICE.d], 'a8475e'],
+    ]) {
+      const { f } = town.stalls[id]
+      for (const y of [0.2, 0.3, 1.2]) {
+        const [a, b] = [
+          [at[0] + 0.05, at[1] - 1.5],
+          [at[0] + 0.05, at[1]],
+        ].map(([u, v]) => {
+          const [x, z] = f.w(u, v)
+          return [x, y, z]
+        })
+        expect(met(a, b), `${id} at ${y}`).toBe(color)
+      }
+    }
+    const [x, z, y] = [SCALE.x + SCALE.w / 2 + 3.2, SCALE.z + 1.01, 1.45]
+    for (const [u, v] of [
+      [1.5, 0],
+      [-1.5, 0],
+      [0.1, 2],
+      [0.35, -1.1],
+    ])
+      expect(met([x + u, y, z + v], [x + (v ? u : 0), y, z]), `${u}, ${v}`).toBe(
+        C.glass.slice(1).toLowerCase(),
+      )
+  })
+
+  it('AD-12: the cable of the scale goes all the way from the dial to the plate', () => {
+    const strip = 'c3ced8'
+    const down = (x, z) => met([x, 0.3, z], [x, 0, z])
+    const x = SCALE.x - 3.19
+    for (let z = SCALE.z + 1.5; z < PLATE.z0 + 0.7; z += 0.3) expect(down(x, z), `${z}`).toBe(strip)
+    for (let u = x; u < PLATE.x0; u += 0.1) expect(down(u, PLATE.z0 + 0.7), `${u}`).toBe(strip)
+  })
+
   it('nothing grows in the water, on the quay or in the road', () => {
     for (const [x, z, a, b] of country.taken) {
       const r = Math.min(a, b)
@@ -305,6 +364,43 @@ describe('what is hidden in it', () => {
       expect((String(n[3]) + String(n[3])).includes(String(n[3] * k))).toBe(true)
     expect(BANDS).toBe(10)
     expect(HOIST).toBe('MYRIAD')
+  })
+
+  it('AD-12: each flag on its hoist is the one ships fly for that letter', () => {
+    // so far out from the rope, and so far up
+    const seen = {
+      // a white saltire on blue
+      M: [[0.5, 0.5, 'white'], [0.1, 0.1, 'white'], [0.9, 0.1, 'white'], [0.5, 0.9, 'blue'], [0.1, 0.5, 'blue']], // prettier-ignore
+      // a yellow cross on red
+      R: [[0.5, 0.5, 'yellow'], [0.5, 0.9, 'yellow'], [0.1, 0.5, 'yellow'], [0.1, 0.1, 'red'], [0.9, 0.9, 'red']], // prettier-ignore
+      // black ball on yellow
+      I: [
+        [0.5, 0.5, 'black'],
+        [0.1, 0.5, 'yellow'],
+        [0.9, 0.9, 'yellow'],
+      ],
+      // white by the rope, blue outside, and a swallow's tail
+      A: [[0.2, 0.5, 'white'], [0.6, 0.45, 'blue'], [0.9, 0.95, 'blue'], [0.9, 0.05, 'blue'], [0.9, 0.5, undefined]], // prettier-ignore
+      // a blue band, half of it, across yellow
+      D: [
+        [0.5, 0.9, 'yellow'],
+        [0.5, 0.7, 'blue'],
+        [0.5, 0.3, 'blue'],
+        [0.5, 0.1, 'yellow'],
+      ],
+    }
+    for (const [letter, places] of Object.entries(seen))
+      for (const [x, y, color] of places)
+        expect(flagAt(letter, x, y), `${letter} at ${x}, ${y}`).toBe(color)
+    // Y: ten stripes that go up from the rope, yellow and red by turns from the top corner by the rope to the low one outside
+    for (let i = 0; i < 10; i++) {
+      const t = (i + 0.5) / 10
+      const color = i % 2 ? 'red' : 'yellow'
+      expect(flagAt('Y', t, 1 - t), `stripe ${i}`).toBe(color)
+      const e = Math.min(t, 1 - t) * 0.8
+      expect(flagAt('Y', t + e, 1 - t + e), `stripe ${i}, higher up`).toBe(color)
+      expect(flagAt('Y', t - e, 1 - t - e), `stripe ${i}, lower down`).toBe(color)
+    }
   })
 
   it('AD-12: both pages of Ledger Office’s roof come to the same, and no line of them does', () => {

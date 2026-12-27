@@ -37,7 +37,7 @@ export function buildCountry(R, town) {
     !onRoad(x, z, m) &&
     !taken.some((t) => Math.hypot((x - t[0]) / (t[2] + m), (z - t[1]) / (t[3] + m)) < 1) &&
     !(far(x, z) < 48 && town.solids.some((o) => gap(o, x, z) < m))
-  // out here nobody comes near, but where they might, a trunk is as solid as in town
+  // out here nobody comes near, but where they might, a trunk or a bush is as solid as in town
   const block = (x, z, r) => {
     if (x > -2 && x < 48 && Math.abs(z) < 43) town.solids.push({ x, z, r })
   }
@@ -251,9 +251,11 @@ export function buildCountry(R, town) {
       [x, z] = [12 + Math.cos(t) * r, Math.sin(t) * r]
     if (!open(x, z, 0.4)) continue
     const k = at(x, z)
-    if (i % 7 === 0)
-      k.ball(x, 0.18, z, 0.3 + q() * 0.25, { c: pick(G), ink: LF, n: 6, m: 4, w: 0.75 })
-    else if (i % 7 < 3) {
+    if (i % 7 === 0) {
+      const r = 0.3 + q() * 0.25
+      k.ball(x, 0.18, z, r, { c: pick(G), ink: LF, n: 6, m: 4, w: 0.75 })
+      block(x, z, r)
+    } else if (i % 7 < 3) {
       const c = ['#ffffff', '#ffd45e', '#ff9fb4', '#b79df0'][Math.floor(q() * 4)]
       for (let j = 0; j < 5; j++) {
         const [u, v] = [x + (q() - 0.5) * 1.3, z + (q() - 0.5) * 1.3]

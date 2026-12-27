@@ -9,7 +9,8 @@ export const [BANDS, HOIST] = [10, 'MYRIAD']
 const RED = '#e0564a',
   SLATE = '#2c4a63'
 
-// The code of flags that ships use, each on a square one by one from its rope, from the lower left. [color, corners]
+// The code of flags that ships use, each on a square one by one from its rope, from the lower left. [color, corners], the
+// first underneath
 const FLAG = {
     red: '#d9483b',
     blue: '#2f62ad',
@@ -32,9 +33,9 @@ const FLAG = {
     Y: [
       ['yellow', box(0, 0, 1, 1)],
       ...[0, 1, 2, 3, 4].map((i) => {
-        // a stripe of red after each of yellow, slanting
+        // a stripe of red after each of yellow, going up from the rope, the first corner yellow and the last one red
         const [a, b] = [(i * 2 + 1) / 5, (i * 2 + 2) / 5]
-        const cut = (s) => (s <= 1 ? [[s, 0], [0, s]] : [[1, s - 1], [s - 1, 1]]) // prettier-ignore
+        const cut = (s) => (s <= 1 ? [[0, 1 - s], [s, 1]] : [[s - 1, 0], [1, 2 - s]]) // prettier-ignore
         return ['red', [...cut(a), ...cut(b).reverse()]]
       }),
     ],
@@ -57,6 +58,15 @@ const FLAG = {
       ['blue', box(0, 0.25, 1, 0.75)],
     ],
   }
+/** What color a letter's flag is at a place on it: so far out from its rope, and so far up. */
+export const flagAt = (letter, x, y) => {
+  const within = (p) =>
+    p.reduce((odd, [a, b], i) => {
+      const [c, d] = p[(i + 1) % p.length]
+      return b > y !== d > y && x < a + ((c - a) * (y - b)) / (d - b) ? !odd : odd
+    }, false)
+  return FLAGS[letter].findLast(([, corners]) => within(corners))?.[0]
+}
 /** Hangs a letter's flag, w wide and h high, from the top left corner of the plane; the same is seen through it from behind. */
 function flag(k, letter, w, h) {
   FLAGS[letter].forEach(([c, corners], i) => {
@@ -126,8 +136,9 @@ export function buildTower(town) {
       on(a, R - 0.04, () => win(k, 0, 1.0, 0.86, 1.1, pane))
     apart(() => {
       on(Math.PI, R - 0.02, () => {
-        k.box(0, 0, -0.1, 1.5, 2.3, 0.3, white)
-        k.push().move(0, 0, 0.05)
+        // it stands out past the stone foot, which would hide the bottom of the door
+        k.box(0, 0, -0.1, 1.5, 2.3, 0.38, white)
+        k.push().move(0, 0, 0.09)
         backDoor(k, 0, 1.05, 2, PORT.teal, PORT.tealI)
         k.pop()
       })
@@ -258,7 +269,7 @@ export function buildTower(town) {
     const mast = TOP + 4,
       arm = TOP + 3.3,
       [X, Z] = [2.9, BACK + 0.35],
-      foot = [3.35, 3, BACK + 0.35],
+      foot = [2.95, 2.92, BACK + 0.35], // on the edge of the round roof
       wood = { c: C.wood, ink: C.woodI }
     slim.rod([0, TOP + 2.5, BACK], [0, mast, BACK], 0.06, 7, wood)
     slim.ball(0, mast + 0.08, BACK, 0.11, { c: PORT.red, ink: C.brickI, n: 8, m: 5 })

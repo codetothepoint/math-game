@@ -29,7 +29,7 @@ export function buildOffice(town) {
     sign = { rim: PLUM, ink: PLUMI, c: PORT.cream, t: PLUMI }
   put(f, () => {
     k.box(0, 0, -D / 2, W, H, D, { c: WALL, ink: WALLI })
-    k.box(0, 0, -D / 2, W + 0.14, 0.34, D + 0.14, { c: PORT.stone, ink: PORT.stoneI })
+    k.box(0, 0, -D / 2, W + 0.12, 0.34, D + 0.12, { c: PORT.stone, ink: PORT.stoneI })
     const planks = (k, x0, x1) => {
       for (let y = 0.6; y < H - 0.1; y += 0.27) k.seg([x0, y, 0.005], [x1, y, 0.005], WALLL, 0.5)
     }

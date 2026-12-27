@@ -184,6 +184,9 @@ export function buildScale(town) {
     win(k, 4.62, 1, 0.66, 0.95, pane)
     for (const x of [GX - 1.7, GX + 1.7]) k.box(x, roof(x), 0.2, 0.12, 4.1 - roof(x), 0.12, STEEL)
     board(k, GX, 3.86, 0.28, 4.6, 0.86, 'Weigh Station', sign)
+    // its back shows over the roof from the land: rails across it, and the posts they are on
+    for (const y of [3.62, 4.02])
+      k.box(GX, y, 0.25, 4.1, 0.1, 0.06, { c: C.woodL, ink: ORANGEI, w: 0.6 })
     side(k, W / 2, (k) => {
       boards(k, 0, D)
       for (const x of [1.3, 3.2]) win(k, x, 1, 0.95, 0.95, pane)
@@ -253,20 +256,25 @@ export function buildScale(town) {
         k.seg([x - 0.06, 0.014, z - 0.06 * s], [x + 0.06, 0.014, z + 0.06 * s], '#8d9cab', 0.55)
       }
     // the strip its cable runs under, from the plate to the dial
-    const cx = SCALE.x + TX - 0.95
-    k.plate(
-      [
-        [cx - 0.09, SCALE.z + TZ + 0.1],
-        [cx + 0.09, SCALE.z + TZ + 0.1],
-        [cx + 0.09, z0],
-        [cx - 0.09, z0],
-      ],
-      0,
-      0.01,
-      { c: '#c3ced8', flat: 1, edge: 0 },
-    )
+    const cx = SCALE.x + TX - 0.95,
+      [from, turn] = [SCALE.z + TZ + 0.1, z0 + 0.7],
+      // down from the dial and round the corner into the plate, clear of the door
+      edge = (s) => [
+        [cx + s, from],
+        [cx + s, turn - s],
+        [x0, turn - s],
+      ]
+    // it is bent, so it is laid in two pieces
+    for (const i of [0, 1]) {
+      const [p, q] = [edge(0.09), edge(-0.09)]
+      k.floor([p[i], p[i + 1], q[i + 1], q[i]], 0.01, '#c3ced8')
+    }
     for (const s of [-0.09, 0.09])
-      k.seg([cx + s, 0.012, SCALE.z + TZ + 0.1], [cx + s, 0.012, z0], '#4f6073', 0.5)
+      k.path(
+        edge(s).map(([x, z]) => [x, 0.012, z]),
+        '#4f6073',
+        0.5,
+      )
 
     const needle = add(
       (k) => {
@@ -387,17 +395,30 @@ function towTruck(k) {
     true,
   )
   k.pop()
-  k.push().move(0, 0, 0.0).ry(Math.PI).rx(-0.065)
-  k.face(rrect(1, 0.42, 0.08, 2, 0, 1.54), 0.12, C.glass)
+  const rear = rrect(1, 0.42, 0.08, 2, 0, 1.54)
+  k.push().move(0, 0, 0.033).ry(Math.PI).rx(-0.064)
+  k.face(rear, 0.012, C.glass)
+  k.path(
+    rear.map((p) => [...p, 0.02]),
+    ORANGEI,
+    0.6,
+    true,
+  )
   k.pop()
   for (const s of [-1, 1]) {
     k.push()
       .move(s * 0.81, 0, 0.66)
       .ry((s * Math.PI) / 2)
       .rx(-0.075)
-    k.face(rrect(0.72, 0.46, 0.08, 2, 0, 1.52), 0.03, C.glass)
+    k.face(rrect(0.72, 0.46, 0.08, 2, 0, 1.52), 0.05, C.glass)
     k.path(
-      rrect(0.84, 1.16, 0.08, 2, 0, 1.2).map((p) => [...p, 0.034]),
+      rrect(0.72, 0.46, 0.08, 2, 0, 1.52).map((p) => [...p, 0.054]),
+      ORANGEI,
+      0.6,
+      true,
+    )
+    k.path(
+      rrect(0.84, 1.16, 0.08, 2, 0, 1.2).map((p) => [...p, 0.046]),
       ORANGEI,
       0.45,
       true,

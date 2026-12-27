@@ -118,7 +118,10 @@ export function buildHall(town) {
       rear(k, D, (k) => {
         for (const x of [-4.48, -1.5, 1.5, 4.48]) bay(k, x)
         for (const x of [-3, 3]) win(k, x, 0.95, 1.2, 1.35, pane)
+        // clear of the stone foot of the wall, which would hide the bottom of it
+        k.push().move(0, 0, 0.05)
         backDoor(k, 0, 1.1, 2.05, BLUE, BLUEI)
+        k.pop()
         board(k, 0, 3.16, 0.24, 4.7, 0.84, 'Counting House', sign)
       })
     })
@@ -128,7 +131,9 @@ export function buildHall(town) {
       ...{ c: GOLD, over: 0.34, wall: '#fff3d9', ink: GOLDI, ink2: C.stoneL, line: '#b97a1c' },
       rows: 6,
     })
-    k.box(0, EAVES + RISE + 0.12, -D / 2 - 0.1, 0.42, 0.18, D + 0.9, { c: '#fdf0d0', ink: GOLDI })
+    k.box(0, EAVES + RISE + 0.12, -D / 2 - 0.1, 0.42, 0.18, D + 0.98, {
+      ...{ c: '#fdf0d0', ink: GOLDI },
+    })
     k.pop()
     for (const z of [0.42, -D - 0.42])
       k.ball(0, EAVES + RISE + 0.5, z, 0.22, { c: PORT.red, ink: C.brickI, n: 12, m: 8 })
