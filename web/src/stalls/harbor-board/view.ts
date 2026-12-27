@@ -52,6 +52,8 @@ const s1 = (v: number): string => v.toFixed(1)
 const TILT = 11
 /** How long a painted digit takes to dry, in seconds. */
 const DRY = 0.5
+/** How far over the finger the paint in it is, in dp. */
+const LIFT = 44
 
 function room(at: Layout): string {
   const { view } = at
@@ -122,6 +124,13 @@ function make(shop: Shop): ShopGame<Line> {
     SVGGElement,
     SVGGElement,
   ]
+  /** What is in each group, so that what hasn't changed isn't built again on every frame. */
+  const drawn = new Map<Element, string>()
+  const put = (g: Element, inner: string): void => {
+    if (drawn.get(g) === inner) return
+    drawn.set(g, inner)
+    g.innerHTML = inner
+  }
   let round: Line | null = null
   let looks: Looks[] = []
   let on: (number | null)[] = []
@@ -143,9 +152,11 @@ function make(shop: Shop): ShopGame<Line> {
   let all: number[] = []
   let show = still()
   let clock = 0
+  let since = 0
   let stale = false
   /** One more each time that what is on the ships may have changed, so that they aren't drawn again without need. */
   let version = 0
+  let plans = 0
 
   const line = (): Line => {
     if (!round) throw new Error('no line yet')
@@ -155,7 +166,10 @@ function make(shop: Shop): ShopGame<Line> {
   let kept: { at: Layout; of: Line; plan: Plan } | null = null
   const p = (): Plan => {
     const [at, of] = [shop.at(), line()]
-    if (kept?.at !== at || kept.of !== of) kept = { at, of, plan: plan(at, of) }
+    if (kept?.at !== at || kept.of !== of) {
+      kept = { at, of, plan: plan(at, of) }
+      plans += 1
+    }
     return kept.plan
   }
   const digit = (c: number): number => line().cans[c] ?? 0
@@ -181,7 +195,7 @@ function make(shop: Shop): ShopGame<Line> {
     if (s.kind === 'given') {
       if (s.inWords) return ''
       const text = comma(s.n)
-      const w = wideOf(text, font) + font * 0.5
+      const w = wideOf(text, font) + font * 0.42
       return (
         box(mid - w / 2, y - font * 0.66, w, font * 1.32, font * 0.2, {
           fill: '#fffaf0',
@@ -191,24 +205,24 @@ function make(shop: Shop): ShopGame<Line> {
       )
     }
     const parts = [...marks(s)]
-    let x = mid - parts.reduce((w, c) => w + markWide(c, sq.w, sq.font), 0) / 2
+    let x = mid - parts.reduce((w, c) => w + markWide(c, sq.w, font), 0) / 2
     let out = ''
     let at0 = list.findIndex((q) => q.ship === i)
     // What was painted before the player came is on one plate.
-    const old = [...parts.join('').replace(/[?,]+.*$/, '')].length * markWide('0', sq.w, sq.font)
+    const old = [...parts.join('').replace(/[?,]+.*$/, '')].length * markWide('0', sq.w, font)
     if (old > 0)
-      out += box(x - sq.w * 0.05, y - sq.h / 2, old + sq.w * 0.1, sq.h, Math.min(8, sq.w * 0.18), {
+      out += box(x - font * 0.1, y - font * 0.66, old + font * 0.2, font * 1.32, font * 0.2, {
         fill: '#fffaf0',
         ink: '#8a7046',
         w: 3.2,
       })
     for (const c of parts) {
-      const w = markWide(c, sq.w, sq.font)
+      const w = markWide(c, sq.w, font)
       const cx = x + w / 2
       x += w
-      if (c === ',') out += sign(cx, y + sq.h * 0.06, ',', sq.font * 1.1, GIVEN)
+      if (c === ',') out += sign(cx, y + font * 0.08, ',', font * 1.3, GIVEN)
       else if (c === '?') out += square(at0++, cx, y)
-      else out += sign(cx, y, c, sq.font, GIVEN)
+      else out += sign(cx, y, c, font, GIVEN)
     }
     return out
   }
@@ -246,7 +260,8 @@ function make(shop: Shop): ShopGame<Line> {
     const s = line().ships[i]
     if (!v || !b || !l || !s) return
     const flag = s.kind === 'given' && s.inWords ? inWords(s.n) : null
-    const key = [version, mood, dip.toFixed(2)].join()
+    // What a ship came with stays as it is while the others are painted.
+    const key = [plans, s.kind === 'new' ? version : '', mood, dip.toFixed(2)].join()
     if (v.drawn === key) return
     v.drawn = key
     v.body.innerHTML = drawShip(b, l, side(i), {
@@ -398,57 +413,59 @@ function make(shop: Shop): ShopGame<Line> {
   function drawCans(): void {
     const { cans } = p()
     if (ended) {
-      cansG.innerHTML = ''
+      put(cansG, '')
       return
     }
-    cansG.innerHTML = line()
-      .cans.map((d, c) => {
-        const what = { can: c }
-        const away = held?.moved === true && same(held.what, what)
-        const lit = same(picked, what)
-        const x = cans.x + c * cans.pitch
-        return (
-          box(x - cans.w * 0.52, cans.y - 5, cans.w * 1.04, 12, 6, {
-            fill: 'rgba(90,60,30,.25)',
-            w: 0,
-          }) + (away ? '' : move(x, cans.y - (lit ? 16 : 0), can(d, cans.w, !on.includes(c), lit)))
-        )
-      })
-      .join('')
+    const all = line().cans.map((d, c) => {
+      const what = { can: c }
+      const away = held?.moved === true && same(held.what, what)
+      const lit = same(picked, what)
+      const x = cans.x + c * cans.pitch
+      return (
+        box(x - cans.w * 0.52, cans.y - 5, cans.w * 1.04, 12, 6, {
+          fill: 'rgba(90,60,30,.25)',
+          w: 0,
+        }) + (away ? '' : move(x, cans.y - (lit ? 16 : 0), can(d, cans.w, !on.includes(c), lit)))
+      )
+    })
+    put(cansG, all.join(''))
   }
   /** What is in the hand, over everything. */
   function drawHand(): void {
     if (!held?.moved) {
-      handG.innerHTML = ''
+      put(handG, '')
       return
     }
     const { cans, sq, dp } = p()
     const { what, at, over } = held
     // Over the finger, so that both the square and the paint can be seen.
-    const y = at.y - 44 * dp
+    const y = at.y - LIFT * dp
     if ('can' in what) {
-      const d = digit(what.can)
+      // Small enough to leave most of the square in sight.
+      const w = Math.min(cans.w, 60 * dp)
+      put(handG, can(digit(what.can), w, true, true))
       // It tips once there is something to paint.
-      handG.innerHTML = move(
-        at.x,
-        y + cans.w * 0.4,
-        can(d, cans.w, true, true),
-        ` rotate(${over === null ? -6 : -28})`,
+      handG.setAttribute(
+        'transform',
+        `translate(${s1(at.x)} ${s1(y + w * 0.4)}) rotate(${over === null ? '-6' : '-28'})`,
       )
     } else {
       const c = on[what.square] ?? null
-      if (c !== null) handG.innerHTML = move(at.x, y, blob(digit(c), Math.max(sq.h, 44 * dp)))
+      put(handG, c === null ? '' : blob(digit(c), Math.max(sq.h, LIFT * dp)))
+      handG.setAttribute('transform', `translate(${s1(at.x)} ${s1(y)})`)
     }
   }
 
   // ── what a result shows ──
+  /** How far down the ticks come. */
+  let under = 0
   /** Grace calls a number, and what got out in its turn has a tick (PT-04). */
   function drawVoice(): void {
     const { voice, ticks, dp } = p()
     const order = [...calls.out, ...(calls.miss ? [calls.miss.called] : [])]
     const now = order.findLast((i) => (show.call[i] ?? 0) > 0)
     if (!ended || now === undefined || show.why > 0) {
-      voiceG.innerHTML = ''
+      put(voiceG, '')
       return
     }
     const n = all[now] ?? 0
@@ -480,14 +497,16 @@ function make(shop: Shop): ShopGame<Line> {
     // The board of who is out.
     const f = Math.max(14 * dp, Math.min(30, (ticks.w / Math.max(3, all.length)) * 0.17))
     let [cx, cy] = [ticks.x, ticks.y]
+    under = calls.out.length > 0 ? cy + f * 1.72 + 4 : 0
     for (const i of calls.out) {
       const t = Math.min(1, Math.max(0, ((show.go[i] ?? 0) - 0.3) / 0.3))
       if (t <= 0) continue
       const text = comma(all[i] ?? 0)
       const cw = wideOf(text, f) + f * 2.3
       const ch = f * 1.72
-      if (cx + cw > ticks.x + ticks.w && cx > ticks.x) [cx, cy] = [ticks.x, cy + ch + 6]
-      const k = 1 + 0.35 * Math.sin(t * Math.PI)
+      if (cx + cw > ticks.x + ticks.w && cx > ticks.x)
+        [cx, cy, under] = [ticks.x, cy + ch + 6, cy + ch * 2 + 10]
+      const k = 1 + 0.18 * Math.sin(t * Math.PI)
       s += move(
         cx + cw / 2,
         cy + ch / 2,
@@ -498,17 +517,19 @@ function make(shop: Shop): ShopGame<Line> {
       )
       cx += cw + 8
     }
-    voiceG.innerHTML = s
+    put(voiceG, s)
   }
   /** Where two ships meet, with the two numbers that don't go in that order. */
   function drawTop(): void {
-    /** How high a ship's cabin, or its flag of words, comes. */
+    /** How high a ship's cabin, or the captain over its flag of words, comes. */
     const top = (i: number): number => {
       const [me, s] = [p().slots[i], line().ships[i]]
       if (!me || !s) return 0
       const flag = s.kind === 'given' && s.inWords ? broken(inWords(s.n)).length : 0
       const { size, foot } = p().flag
-      return flag ? me.hull * foot + size * (flag * 1.12 + 0.6) : me.hull * 1.3
+      return flag
+        ? me.hull * foot + size * (flag * 1.12 + 0.6) + 44 * me.k
+        : me.hull * 0.98 + 84 * me.k
     }
     const { miss } = calls
     const { slots, dp, aground, scene, row } = p()
@@ -531,9 +552,11 @@ function make(shop: Shop): ShopGame<Line> {
         const { play } = shop.at()
         const end = play.x + play.w - w / 2 - 4
         const tx = row ? Math.max(play.x + w / 2, Math.min(end, x)) : end
+        const { sign: post } = p()
+        const low = tx - w / 2 < post.x + post.w ? post.y + post.h * 0.72 : 0
         const ty = Math.max(
-          play.y + f * 1.2,
-          row ? b.y - Math.max(top(miss.called), top(miss.bumped)) - f * 1.2 : b.y - b.hull * 1.75,
+          Math.max(play.y, under, low) + f * 1.04,
+          row ? b.y - Math.max(top(miss.called), top(miss.bumped)) - f * 1.1 : b.y - b.hull * 1.75,
         )
         const isNew = (i: number): string => (line().ships[i]?.kind === 'new' ? MADE : GIVEN)
         s +=
@@ -633,12 +656,12 @@ function make(shop: Shop): ShopGame<Line> {
         )
       }
     }
-    topG.innerHTML = s
+    put(topG, s)
   }
   /** HB-11. */
   function drawWhy(): void {
     if (show.why <= 0) {
-      whyG.innerHTML = ''
+      put(whyG, '')
       return
     }
     const l = line()
@@ -651,19 +674,22 @@ function make(shop: Shop): ShopGame<Line> {
       if (s.kind === 'given') return comma(s.n)
       return [...marks(s)].map((c) => (c === '?' ? String(digits()[q++] ?? 0) : c)).join('')
     })
-    whyG.innerHTML = reason(
-      board,
-      seen.map((i) => {
-        const s = l.ships[i]
-        return {
-          text: text[i] ?? '',
-          n: all[i] ?? 0,
-          mine: s?.kind === 'new',
-          words: s?.kind === 'given' && s.inWords ? inWords(s.n) : null,
-          paint: looks[i]?.paint ?? BARE,
-        }
-      }),
-      dp,
+    put(
+      whyG,
+      reason(
+        board,
+        seen.map((i) => {
+          const s = l.ships[i]
+          return {
+            text: text[i] ?? '',
+            n: all[i] ?? 0,
+            mine: s?.kind === 'new',
+            words: s?.kind === 'given' && s.inWords ? inWords(s.n) : null,
+            paint: looks[i]?.paint ?? BARE,
+          }
+        }),
+        dp,
+      ),
     )
     whyG.setAttribute('opacity', Math.min(1, show.why * 1.5).toFixed(2))
   }
@@ -708,16 +734,19 @@ function make(shop: Shop): ShopGame<Line> {
     drawCans()
     drawHand()
     const { sign: at, light } = { ...p(), ...p().scene }
-    backG.innerHTML =
+    put(
+      backG,
       box(light.x, at.y - 5, at.x - light.x + at.h, 10, 4, { fill: '#5a2620', w: 0 }) +
-      arrowSign(at.x, at.y, at.w, at.h, SIGN, at.size)
+        arrowSign(at.x, at.y, at.w, at.h, SIGN, at.size),
+    )
     placeShips()
     drawEnd()
   }
   function drawEnd(): void {
     const { scene, row } = p()
     const buried = row ? 0.5 : 0.66
-    sandG.innerHTML =
+    put(
+      sandG,
       ended && calls.miss && show.fling >= 1
         ? dug(
             scene.sand.x + scene.sand.w * 0.5,
@@ -725,7 +754,8 @@ function make(shop: Shop): ShopGame<Line> {
             scene.sand.w * 0.98,
             scene.quay - scene.sand.y - scene.sand.h * buried - 1,
           )
-        : ''
+        : '',
+    )
     drawVoice()
     drawTop()
     drawWhy()
@@ -833,8 +863,11 @@ function make(shop: Shop): ShopGame<Line> {
     return best === null ? null : (best as { what: Thing }).what
   }
   /** The square something in the hand would go to: the nearest on the ship it is held over. */
-  function over(q: Point): number | null {
-    const { squares: list, slots, dp } = p()
+  function over(finger: Point, what: Thing): number | null {
+    const { squares: list, slots, dp, scene } = p()
+    if (finger.y > scene.quay) return null
+    // A can hangs over the finger, and either of the two may be what they aim with: between them does for both.
+    const q = { x: finger.x, y: finger.y - ('can' in what ? (LIFT / 2) * dp : 0) }
     let best: { i: number; far: number } | null = null
     list.forEach((s, i) => {
       const at = slots[s.ship]
@@ -858,17 +891,20 @@ function make(shop: Shop): ShopGame<Line> {
       const { what } = held
       // An empty can and an empty square have nothing to carry.
       if ('can' in what ? on.includes(what.can) : (on[what.square] ?? null) === null) return
-      if (!held.moved) {
+      const { moved, over: was } = held
+      if (!moved) {
         held.moved = true
         picked = null
         shop.play('lift')
         shop.begun()
       }
       held.at = q
-      const next = over(q)
-      if (next !== null && next !== held.over) shop.play('hover')
+      const next = over(q, what)
+      if (next !== null && next !== was) shop.play('hover')
       held.over = next
-      draw()
+      // On the way only the hand moves.
+      if (moved && next === was) drawHand()
+      else draw()
     },
     up(q, far) {
       const now = held
@@ -1064,13 +1100,18 @@ function make(shop: Shop): ShopGame<Line> {
         return false
       }
       clock += dt
+      since += dt
       let drying = false
       wet = wet.map((t) => {
         if (t < DRY) drying = true
         return Math.min(DRY, t + dt)
       })
       if (drying) version += 1
-      placeShips(drying)
+      // They bob slowly enough for fewer pictures a second than the paint needs.
+      if (drying || since > 0.038) {
+        since = 0
+        placeShips(drying)
+      }
       return !shop.calm || drying
     },
     hint() {

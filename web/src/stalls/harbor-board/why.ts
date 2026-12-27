@@ -65,15 +65,21 @@ export function reason(r: Rect, rows: readonly Row[], dp: number): string {
   const pad = 14
   const line = size * 1.75
   const pitch = Math.min(86, (r.h - line - pad * 2) / rows.length)
-  const f = Math.min(pitch * 0.86, (r.w - 110) / (most * 0.72 + 0.6))
+  // The words of a flag have to go beside its digits, so on a narrow board those give way.
+  const beside = rows.some((q) => q.words !== null) ? 96 * dp : 0
+  const icon = Math.min(76, pitch, beside ? r.w * 0.14 : Infinity)
+  const f = Math.min(
+    pitch * 0.86,
+    (r.w - 110) / (most * 0.72 + 0.6),
+    (r.w - 72 - icon - beside) / (most * 0.72 + 0.42),
+  )
   const col = f * 0.72
   const gap = most > 3 ? f * 0.42 : 0
-  const icon = Math.min(76, pitch)
   const inRows = icon + 16 + most * col + gap
   const said = Math.max(13.2 * dp, Math.min(25, pitch * 0.36))
   const spare = r.w - 40 - inRows - 16
   const words = rows.map((q) =>
-    q.words === null || spare < 90 * dp ? [] : fitted(q.words, spare, said),
+    q.words === null || spare < 60 * dp ? [] : fitted(q.words, spare, said),
   )
   const aside = Math.max(0, ...words.flat().map((t) => widthOf(t, said, 700)))
   const all = inRows + (aside ? aside + 18 : 0)
@@ -104,7 +110,10 @@ export function reason(r: Rect, rows: readonly Row[], dp: number): string {
   rows.forEach((q, i) => {
     const cy = rowY(i)
     const own = q.text.replaceAll(',', '')
-    const first = Math.max(...pairs.filter((d) => d.i === i || d.i === i - 1).map((d) => d.at))
+    // After a miss it is the pair that doesn't hold that is looked at, up to where it differs.
+    const near = pairs.filter((d) => d.i === i || d.i === i - 1)
+    const off = near.filter((d) => !d.holds)
+    const first = Math.max(...(off.length > 0 ? off : near).map((d) => d.at))
     s += move(left + icon / 2, cy + icon * 0.22, mini(q.paint, icon))
     ;[...own].forEach((c, j) => {
       const zeros = own.length - 1 - j

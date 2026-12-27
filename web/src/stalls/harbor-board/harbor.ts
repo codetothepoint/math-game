@@ -41,9 +41,11 @@ export interface Scene {
   /** The foot of the lighthouse, and how tall it is. */
   readonly light: { readonly x: number; readonly y: number; readonly h: number }
   readonly sand: Rect
+  /** Where a post for the ships' ropes stands, on a quay with room for it. */
+  readonly post: { readonly x: number; readonly y: number } | null
 }
 /** SH-32: everything that stays where it is. */
-export function harbor(v: View, { horizon, quay, light, sand }: Scene, k: number): string {
+export function harbor(v: View, { horizon, quay, light, sand, post }: Scene, k: number): string {
   const [l, r] = [v.left - 10, v.right + 10]
   const w = r - l
   const hill = (x: number, wide: number, high: number, fill: string): string =>
@@ -78,9 +80,30 @@ export function harbor(v: View, { horizon, quay, light, sand }: Scene, k: number
     box(l, quay, w, v.bottom - quay + 20, 0, { fill: '#efe2c4', ink: '#8f7a55', w: 0 }) +
     path(joints, { ink: '#dccba4', w: 3.5 }) +
     box(l, quay - 4, w, 26, 0, { fill: '#fbf2dc', ink: '#8f7a55', w: 4 }) +
-    spots(l, r, quay, v.bottom)
+    spots(l, r, quay, v.bottom) +
+    (post ? move(post.x, post.y, bollard) : '')
   )
 }
+/** An iron post with a coil of rope beside it, standing on y = 0. */
+const bollard =
+  oval(-14, 0, 118, 17, { fill: 'rgba(90,60,30,.18)', w: 0 }) +
+  path('M22 -8L28 -62H66L72 -8Q47 6 22 -8Z', { fill: '#4a5a72', ink: '#1f2a3c', w: 5 }) +
+  path('M12 -74Q12 -92 47 -92T82 -74Q82 -60 47 -60T12 -74Z', {
+    fill: '#5f7290',
+    ink: '#1f2a3c',
+    w: 5,
+  }) +
+  path('M28 -80Q40 -85 54 -84', { ink: '#a9bad2', w: 5 }) +
+  path('M25 -34Q47 -24 69 -34M24 -22Q47 -12 70 -22', { ink: '#8a5a24', w: 13 }) +
+  path('M25 -34Q47 -24 69 -34M24 -22Q47 -12 70 -22', { ink: '#e2b46c', w: 8 }) +
+  path('M26 -20Q4 -8 -14 -14', { ink: '#8a5a24', w: 13 }) +
+  path('M26 -20Q4 -8 -14 -14', { ink: '#e2b46c', w: 8 }) +
+  [0, 1, 2]
+    .map((i) =>
+      oval(-58, -10 - i * 13, 52 - i * 5, 15 - i, { fill: '#e2b46c', ink: '#8a5a24', w: 4.5 }),
+    )
+    .join('') +
+  oval(-58, -38, 20, 6, { fill: '#8a5a24', w: 0 })
 /** Paint that has dripped on the stones over the years. */
 function spots(l: number, r: number, t: number, b: number): string {
   let s = ''
