@@ -208,11 +208,7 @@ function minted(x: number, y: number, r: number, s: Sort): string {
   return (
     coin(x, y, r, NAMES[s], false) +
     (dime && r > 12
-      ? oval(x, y, r * 0.9, r * 0.9, {
-          ink: '#6b7d8e',
-          w: r * 0.1,
-          more: `stroke-dasharray="${f1(r * 0.05)} ${f1(r * 0.17)}" style="stroke-linecap:butt"`,
-        })
+      ? `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r * 0.9)}" fill="none" stroke="#6b7d8e" stroke-width="${f1(r * 0.1)}" stroke-dasharray="${f1(r * 0.05)} ${f1(r * 0.17)}"/>`
       : '') +
     (r > 12 ? mark : '') +
     path(

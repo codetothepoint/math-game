@@ -138,7 +138,10 @@ export function keepsTheRules<R extends Round>(
           expect(Object.values(RESULT)).toContain(g.line())
           expect(g.said()).toContain(g.line())
           for (const layer of ['room', 'art', 'ui'])
-            expect(g.root.getElementById(layer)?.innerHTML).not.toMatch(/NaN|undefined/)
+            expect(g.root.getElementById(layer)?.innerHTML).not.toMatch(
+              // A style written into a tag is refused by the page's own rules (its content security policy).
+              /NaN|undefined|style=/,
+            )
           clear()
           g.press('Again')
           expect(g.state()['unfinished']).toMatchObject({ id: kind.rounds.fixed[level] })
