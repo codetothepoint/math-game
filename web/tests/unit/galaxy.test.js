@@ -35,7 +35,6 @@ describe('the galaxy', () => {
     }))
   const names = sized(false)
   it.each([
-    ['folded, upright', 400, 927],
     ['folded, sideways', 927, 400],
     ['unfolded, upright', 891, 924],
     ['unfolded, sideways', 924, 891],
@@ -56,6 +55,23 @@ describe('the galaxy', () => {
       expect(Math.max(x + r, x + names[i].w / 2)).toBeLessThan(W)
       expect(y + 1.1 * r + names[i].h).toBeLessThan(H)
     })
+  })
+  it.each([
+    [400, 927],
+    [400, 860],
+    [360, 780],
+    [891, 924],
+    [927, 400],
+    [1600, 900],
+  ])('is the same wide galaxy in every window, never squeezed: %i by %i', (W, H) => {
+    const g = arrange({ W, H, names, sizes })
+    expect(g.ax / g.ay).toBeGreaterThanOrEqual(1.5 - 1e-9)
+    expect(g.ax / g.ay).toBeLessThanOrEqual(2.4 + 1e-9)
+    expect(g.h).toBe(H) // so it is moved along one way only
+    expect(apart(g.at, g.globe, names, sizes)).toBe(true)
+    // an upright phone shows a good part of it at once, with worlds big enough to know
+    expect(g.w).toBeLessThanOrEqual(W * 2.7)
+    expect(g.globe).toBeGreaterThan(29)
   })
   it('TS-48: a window too small for the names gets a galaxy bigger than itself, to move about in', () => {
     const g = arrange({ W: 280, H: 420, names, sizes })
