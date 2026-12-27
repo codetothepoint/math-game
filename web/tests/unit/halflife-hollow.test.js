@@ -584,11 +584,80 @@ describe('the ways', () => {
     }
   })
 
-  it('AD-13: the way across keeps clear of the curb round the glasshouse', () => {
+  it('AD-13: the Savings Office’s step lies level on its porch, all of it to be seen', () => {
+    const steps = flats(WARM),
+      { f } = STALLS.savings,
+      porch = town.stalls.savings.door
+    const [u, v] = within(f, porch)
+    const top = [-0.9, 0, 0.9].flatMap((a) =>
+      [0.3, 0.5].map((b) =>
+        Math.max(...over(steps, f.w(u + a, v - 0.1 + b)).filter((y) => y < height(...porch) + 0.3)),
+      ),
+    )
+    // the porch floor is 0.02 over the ground at its middle
+    const floor = height(...f.w(0, 0.6)) + 0.02
+    for (const y of top) {
+      expect(y).toBeCloseTo(top[0], 4)
+      expect(y - floor).toBeGreaterThan(0.005)
+      expect(y - floor).toBeLessThan(0.03)
+    }
+  })
+
+  it('AD-13: the walls have no hole: their stone goes from the ground below to the ground above', () => {
+    // every upright piece of the town that stands along a wall, by the place it is at
+    for (const [what, f, a, b] of [
+      ['the rim', rim, 0.01, WALK.i1 - 0.01],
+      ['the wall', wall, WALK.i0 + 0.01, DOWN + TURN - 0.01],
+    ]) {
+      const bins = new Map()
+      town.root.traverse((o) => {
+        if (!o.kit || !o.body) return
+        const p = o.body.geometry.attributes.position
+        for (let n = 0; n < p.count; n += 3) {
+          const T = []
+          for (let k = 0; k < 3; k++) {
+            const [x, y, z] = [p.getX(n + k), p.getY(n + k), p.getZ(n + k)]
+            let i = placeAt(x, z)
+            while (i < a - 0.2) i += TURN
+            const turn = [i, i + TURN, i + 2 * TURN].find(
+              (j) => j < b + 0.2 && Math.abs(Math.hypot(x, z) - f(j)) < 0.16,
+            )
+            if (turn === undefined) break
+            T.push([turn, y])
+          }
+          if (T.length < 3) continue
+          const [lo, hi] = [Math.min, Math.max].map((m) => m(...T.map((q) => q[0])))
+          if (hi - lo > 0.2) continue
+          for (let c = Math.floor(lo * 20); c <= Math.floor(hi * 20); c++)
+            bins.set(c, [...(bins.get(c) ?? []), T])
+        }
+      })
+      const there = (i, y) =>
+        (bins.get(Math.floor(i * 20)) ?? []).some(([p, q, r]) => {
+          const d = (q[1] - r[1]) * (p[0] - r[0]) + (r[0] - q[0]) * (p[1] - r[1]),
+            u = ((q[1] - r[1]) * (i - r[0]) + (r[0] - q[0]) * (y - r[1])) / d,
+            v = ((r[1] - p[1]) * (i - r[0]) + (p[0] - r[0]) * (y - r[1])) / d
+          return Math.abs(d) > 1e-12 && u > -1e-3 && v > -1e-3 && u + v < 1 + 1e-3
+        })
+      const holes = []
+      for (let i = a; i < b; i += 0.0053) {
+        const [low, high] = [-0.05, 0.05].map((n) => height(...spot(i, f(i) + n)))
+        if (high - low < 0.1) continue
+        for (const y of [low + 0.02, (low + high) / 2, high - 0.03])
+          if (!there(i, y)) holes.push([i.toFixed(3), y.toFixed(2)].join())
+      }
+      expect(holes, what).toEqual([])
+    }
+  })
+
+  it('AD-13: the way across keeps clear of the curb round the glasshouse and of the Seed Bank’s back step', () => {
+    const steps = flats(C.stone2.slice(1).toLowerCase())
     for (const p of WAYS.find((w) => w.id === 'across').sides.flat()) {
       const i = placeAt(...p) + 2 * TURN
       if (i > 10.25 && i < 11.8)
         expect(Math.hypot(...p) - wall(i) - CURB, String(p)).toBeGreaterThan(0.15)
+      // and of the Seed Bank's back step, which would be a step on it for wheels (TS-43)
+      expect(over(steps, p), String(p)).toEqual([])
     }
   })
 

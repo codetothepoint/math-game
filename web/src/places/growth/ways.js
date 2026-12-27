@@ -224,7 +224,7 @@ export const DOORS = {
     side: -1,
     w: 0.95,
     round: [0.4, 0.3],
-    step: [1, 0.55],
+    step: [0.95, 0.36],
     straight: true,
   },
   vine: { u: -0.2, v: 0.4, i: 6.95, side: 1 },

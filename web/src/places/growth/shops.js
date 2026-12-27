@@ -9,10 +9,12 @@ import { overGable, overLean } from './parts.js'
 const PI = Math.PI
 const STONE = { ink: C.stoneI }
 /** Where a stall stands, level with the ground at its door. */
-export const frame = (id, u = 0) => {
+export const frame = (id, u = 0, up = 0) => {
   const { f } = STALLS[id]
-  return { ...f, y: height(...f.w(u, 0.6)) }
+  return { ...f, y: height(...f.w(u, 0.6)) + up }
 }
+/** So much higher where there is a doorstep, for the door to clear it as it swings (doorstep, ./parts.js). */
+const STEP = 0.03
 
 /* ---- Luthier: a guitar neck as tall as the shop ---- */
 /** The string from the nut to the bridge, and how far each fret is from the nut: nearer the bridge by the same share each time. */
@@ -25,7 +27,7 @@ function luthier(town) {
     { sign, win, doorway, backDoor, walls, gable, mend, pipe } = town
   const k = zone(),
     [w, d, h] = [5, 3.6, 2.8],
-    f = frame('luthier', -1.3)
+    f = frame('luthier', -1.3, STEP)
   put(f, () => {
     walls(k, w, d, h, C.warm)
     gable(k, w, d, h, 1.6, C.clay, { wall: C.warm })
@@ -127,7 +129,7 @@ function print(town) {
   const k = zone(),
     [w, d, h] = [5.2, 3.6, 2.8],
     wall = '#cfa38e',
-    f = frame('print', 1.45)
+    f = frame('print', 1.45, STEP)
   put(f, () => {
     walls(k, w, d, h, wall)
     const top = lean(k, w, d, h, 1.1, C.slate, { wall })
@@ -235,7 +237,8 @@ function savings(town) {
     k.face(disc(0.2, 14, 0, h + 0.46), 0.075, C.warm)
     sign(k, 0, 2.6, 0.16, 4.5, 0.58, 'Savings Office')
     k.push().move(0, 0, -porch)
-    doorway(k, 'savings', 0, 1.3, 2.25, { c: C.slate2, ink: C.slateI })
+    // its step lies on the porch, which is level
+    doorway(k, 'savings', 0, 1.3, 2.25, { c: C.slate2, ink: C.slateI, step: 0.035 })
     for (const x of [-1.6, 1.6]) win(k, x, 0.95, 0.9, 1.2)
     k.pop()
     side(k, w / 2, (k) => {
@@ -275,7 +278,7 @@ function timber(town) {
   const k = zone(),
     [w, d, h] = [5.4, 3.8, 2.8],
     wall = '#a98068',
-    f = frame('timber', -1.35),
+    f = frame('timber', -1.35, STEP),
     boards = (k, x0, x1) => {
       for (let x = x0 + 0.386; x < x1 - 0.1; x += 0.386)
         k.seg([x, 0.3, 0.006], [x, h, 0.006], C.woodI, 0.4)
@@ -367,7 +370,7 @@ function rumor(town) {
   const k = zone(),
     [w, d, h] = [4.6, 2.6, 2.7],
     wall = '#b9a0b4',
-    f = frame('rumor', -1.2)
+    f = frame('rumor', -1.2, STEP)
   put(f, () => {
     walls(k, w, d, h, wall)
     const top = lean(k, w, d, h, 0.8, C.plum, { wall, ink: C.ink })
@@ -451,7 +454,7 @@ function seeds(town) {
       0.8,
       true,
     )
-    doorstep(k, rrect(2, 0.5, 0.08, 2, 0, 0.3))
+    doorstep(k, rrect(1.9, 0.32, 0.08, 2, 0, 0.2))
     leaf('seeds', k.P([-0.94, 0, 0.17]), f.a, (d) => {
       d.move(0.94, 1.06, 0)
       d.slab(disc(0.92, 26), 0, 0.13, { c: C.steel, ink: C.steelI })
@@ -478,7 +481,8 @@ function seeds(town) {
       k.slab(arch(3, 2, 12, 0, 0), -0.5, 0.2, { c: C.stone, ...STONE })
       k.slab(rrect(3, 0.5, 0.02, 1, 0, -0.2), -0.5, 0.2, { c: C.stone2, ...STONE })
       k.push().move(0, 0, 0.2)
-      backDoor(k, -0.55, 0.85, 1.5, C.slate, C.slateI)
+      // a narrow step: the way across goes by it
+      backDoor(k, -0.55, 0.85, 1.5, C.slate, C.slateI, 0.4)
       win(k, 0.65, 0.6, 0.7, 0.7)
       k.pop()
       sign(k, 0, 1.95, 0.24, 2, 0.46, 'Seed Bank')

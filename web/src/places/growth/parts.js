@@ -67,14 +67,17 @@ export function makeStoneAndGlass(town) {
     k.pop()
   }
 
-  /** A flat stone in front of a door. It lies as the ground does, a finger over whatever leads to it, so that nothing covers it. */
-  function doorstep(k, shape) {
+  /**
+   * A flat stone in front of a door. It lies as the ground does, a finger over whatever leads to it, so that nothing covers it: or
+   * level, that high.
+   */
+  function doorstep(k, shape, level) {
     const base = k.P([0, 0, 0])[1],
       top = ccw(shape)
         .reverse()
         .map(([x, z]) => {
           const [X, , Z] = k.P([x, 0, z])
-          return [x, spotFrame(X, Z).y - base + 0.034, z]
+          return [x, level ?? spotFrame(X, Z).y - base + 0.034, z]
         }),
       n = top.length
     k.solid(
@@ -95,7 +98,7 @@ export function makeStoneAndGlass(town) {
       0.7,
       true,
     )
-    doorstep(k, rrect(w + 0.8, 0.7, 0.1, 2, 0, 0.28))
+    doorstep(k, rrect(w + 0.8, 0.7, 0.1, 2, 0, 0.28), o.step)
     const hinge = k.P([-w / 2, 0, 0.12]),
       yaw = Math.atan2(-k.M[6], k.M[0])
     k.pop()
@@ -132,7 +135,7 @@ export function makeStoneAndGlass(town) {
     out.doors[id] = { g, yaw, a: 0, to: 0 }
   }
   /** A plain door for the back of a building: it doesn't open, and is no way in. */
-  function backDoor(k, x, w, h, c, ink) {
+  function backDoor(k, x, w, h, c, ink, deep = 0.6) {
     k.push().move(x, 0, 0)
     k.slab(rrect(w + 0.24, h + 0.14, 0.05, 1, 0, (h + 0.14) / 2), -0.02, 0.06, {
       c: C.stone,
@@ -141,7 +144,11 @@ export function makeStoneAndGlass(town) {
     k.face(rrect(w, h, 0.03, 1, 0, h / 2), 0.066, c)
     for (const u of [-0.17, 0.17]) k.seg([u * w, 0.04, 0.07], [u * w, h - 0.04, 0.07], ink, 0.5)
     k.ball(w * 0.36, h * 0.46, 0.09, 0.05, { c: C.gold, ink: C.goldI, n: 6, m: 4, w: 0.7 })
-    k.plate(rrect(w + 0.5, 0.6, 0.06, 1, 0, 0.3), -0.14, 0.03, { c: C.stone2, ...STONE, edge: 0 })
+    k.plate(rrect(w + 0.5, deep, 0.06, 1, 0, deep / 2), -0.14, 0.03, {
+      c: C.stone2,
+      ...STONE,
+      edge: 0,
+    })
     k.pop()
   }
 

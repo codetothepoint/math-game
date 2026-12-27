@@ -269,7 +269,25 @@ export function buildGround(town) {
   /* ---- the walls, cut through the layers that all of Equilibria has ---- */
   const rock = zone()
   const cliff = (f, from, to, curb = () => 0) => {
-    const js = places(from, to, 0.03, WALK.i0, WALK.down, DOWN)
+    // it is cut wherever the ground above it or below it jumps, as at the terrace's two ends, for each piece to stand on its own ground
+    const [low, high] = [-0.05, 0.05].map((n) => (i) => {
+        const [x, , z] = point(i, f(i) + n, 0)
+        return height(x, z)
+      }),
+      jumps = []
+    for (const h of [low, high])
+      for (let a = from; a < to; a += 0.01) {
+        let b = a + 0.01
+        if (Math.abs(h(b) - h(a)) < 0.12) continue
+        let c = a
+        while (b - c > 1e-5) {
+          const m = (b + c) / 2
+          if (Math.abs(h(m) - h(c)) > Math.abs(h(b) - h(m))) b = m
+          else c = m
+        }
+        if (![WALK.i0, WALK.down, DOWN, ...jumps].some((i) => Math.abs(i - b) < 1e-3)) jumps.push(b)
+      }
+    const js = places(from, to, 0.03, WALK.i0, WALK.down, DOWN, ...jumps)
     let run = []
     const done = () => {
       if (run.length > 1) solids(run)
