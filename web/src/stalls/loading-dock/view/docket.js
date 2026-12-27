@@ -3,7 +3,7 @@
 // that a test can read it; `drawDocket` draws it on the port's ledger paper.
 import { drawDocket as drawPaper, JOB_INK, OWN_INK } from '../../shared/docket.js'
 import { box, clamp, HAND, lerp, shape, stroke, widthOf, word } from '../../shared/pen.js'
-import { pageOf, WRITE } from '../logic/index.ts'
+import { EACH, pageOf, WRITE } from '../logic/index.ts'
 import { END, part, SPLIT, splitting } from './beats.js'
 
 const SPACE = 0.3,
@@ -26,7 +26,9 @@ export function sheetOf(c, M, load) {
     num = Math.max(em(WRITE.number(load.crates)), 1.1),
     most = '8'.repeat(M.counter.wheels.length),
     to = IN + num + SPACE + em('÷') + SPACE + trucks + SPACE + em('=') + SPACE,
-    wide = to + Math.max(em(most) + 1.15, em(`${most} R 8`) - IN + 0.1),
+    // The one to solve: how many each truck gets stands where a done one has its = sign.
+    asks = to - em('=') - SPACE + em(most) + 0.4 + SPACE + em(EACH) + 0.35,
+    wide = Math.max(to + Math.max(em(most) + 1.15, em(`${most} R 8`) - IN + 0.1), asks),
     size = Math.min(room.w / wide, (room.h / 4) * 0.8, 58),
     // One line more where there is height for it, so that three digits can each have their own.
     lines = room.h / 5 >= size * 1.42 ? 5 : 4,
@@ -47,7 +49,15 @@ export function sheetOf(c, M, load) {
         over = x + (num + SPACE) * size,
         by = over + (em('÷') + SPACE) * size,
         is = by + (trucks + SPACE) * size
-      return { x, end: x + num * size, over, by, is, own: is + (em('=') + SPACE) * size }
+      return {
+        x,
+        end: x + num * size,
+        over,
+        by,
+        is,
+        own: is + (em('=') + SPACE) * size,
+        each: is + (em(most) + 0.4 + SPACE) * size,
+      }
     },
     width: (t, k = 1) => em(t) * size * k,
   }
@@ -70,18 +80,22 @@ export function docketOf(
     items = [],
     strokes = [],
     checks = [],
+    slots = [],
     frames = []
   const put = (text, x, line, more = {}) => {
     const { ink = 'job', alpha = 1, k = 1, dy = 0, center = false } = more,
       w = width(text, k)
     items.push({ text, x: center ? x - w / 2 : x, y: y(line) + dy, w, size: size * k, ink, alpha })
   }
-  /** One small problem: its crates, the trucks, and what each truck gets of it or a blank. */
+  /**
+   * One small problem: its crates and the trucks, and then what each truck got of it. One still to `solve` has no = sign, because
+   * what stands there is only what the player tries: a box, empty or with a number in it, and the word each.
+   */
   const problem = (
     line,
     crates,
     each,
-    { alpha = 1, dy = 0, number = true, rest = 1, own = 1 } = {},
+    { alpha = 1, dy = 0, number = true, rest = 1, solve = false } = {},
   ) => {
     const at = sheet.at(true),
       text = WRITE.number(crates)
@@ -90,15 +104,19 @@ export function docketOf(
     const a = { alpha: alpha * rest, dy }
     put('÷', at.over, line, a)
     put(String(load.trucks), at.by, line, a)
-    put('=', at.is, line, a)
-    if (each) put(WRITE.number(each), at.own, line, { ...a, alpha: alpha * rest * own, ink: 'own' })
-    else
-      strokes.push({
-        d: [at.own, y(line) + dy + size * 0.36, at.own + size * 1.15, y(line) + dy + size * 0.36],
-        ink: OWN_INK,
-        w: Math.max(2.4, size / 9),
-        alpha: alpha * rest,
-      })
+    if (!solve) {
+      put('=', at.is, line, a)
+      put(WRITE.number(each), at.own, line, { ...a, ink: 'own' })
+      return
+    }
+    const w = at.each - SPACE * size - at.is,
+      h = Math.min(size * 1.16, lh * 0.8)
+    slots.push({ x: at.is, y: y(line) + dy - h / 2, w, h, alpha: alpha * rest })
+    if (each) {
+      const own = WRITE.number(each)
+      put(own, at.is + (w - width(own)) / 2, line, { ...a, ink: 'own' })
+    }
+    put(EACH, at.each, line, a)
   }
   const frame = (line, k = 1) => {
     if (k <= 0) return
@@ -106,10 +124,7 @@ export function docketOf(
       grow = (1 - k) * size * 0.1,
       x = at.x - size * 0.24 - grow,
       h = Math.min(lh * 0.94, size * 1.5) + grow * 2,
-      right = Math.min(
-        at.own + Math.max(width('8'.repeat(M.counter.wheels.length)), size * 1.2) + size * 0.3,
-        sheet.b.x + sheet.b.w - 13,
-      )
+      right = Math.min(at.each + width(EACH) + size * 0.3, sheet.b.x + sheet.b.w - 13)
     frames.push({ x, y: y(line) - h / 2, w: right - x + grow, h, alpha: k })
   }
 
@@ -181,7 +196,7 @@ export function docketOf(
       ]
     if (s.gone < 1) {
       // What was written after it goes first: from now on it would not be true.
-      problem(n, was.live, lifts.at(-1), { dy, number: false, rest: 1 - s.gone, own: 0 })
+      problem(n, was.live, lifts.at(-1), { dy, number: false, rest: 1 - s.gone, solve: true })
     }
     if (s.settle < 1) put(WRITE.number(was.live), x0, n, { center: true, dy, alpha: 1 - s.settle })
     if (s.part > 0) {
@@ -223,11 +238,12 @@ export function docketOf(
     problem(line, page.live, set, {
       number: !s || whole || s.settle >= 1,
       rest: whole ? 1 : k,
+      solve: true,
       alpha: s && whole ? lerp(WAITS, 1, k) : 1,
     })
   }
   page.waiting.forEach((v, i) => {
-    problem(line + 1 + i, v, 0, { alpha: WAITS })
+    problem(line + 1 + i, v, 0, { alpha: WAITS, solve: true })
   })
 
   /* the end: what couldn't go round, and then the answers of the parts, put together */
@@ -307,7 +323,7 @@ export function docketOf(
         under: true,
       })
   }
-  return { ...sheet, page, items, strokes, checks, frames }
+  return { ...sheet, page, items, strokes, checks, slots, frames }
 }
 
 export function drawDocket(c, D) {
@@ -332,6 +348,12 @@ export function drawDocket(c, D) {
       f.lit ? '#d99a08' : FRAME,
       Math.max(2.6, size / 11),
     )
+    c.restore()
+  }
+  for (const p of D.slots) {
+    c.save()
+    c.globalAlpha *= clamp(p.alpha, 0, 1)
+    shape(c, box(p.x, p.y, p.w, p.h, size * 0.2), '#fff', OWN_INK, Math.max(1.8, size / 16))
     c.restore()
   }
   for (const s of D.strokes) if (!s.under) line(s)

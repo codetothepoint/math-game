@@ -34,6 +34,8 @@ export const WHEEL = [
   { place: 'ones', counts: 'single crates' },
 ] as const
 
+/** LD-11: after the number the player tries, on the docket. */
+export const EACH = 'each'
 /** The docket's writing (LD-11), and the signs' (LD-45). */
 export const WRITE = {
   number: s,
@@ -95,6 +97,7 @@ export const ALL_COPY: readonly string[] = [
   THE_END(0),
   THE_END(1),
   THE_END(8),
+  EACH,
   ...Object.values(LABEL),
   ...LESSON.map(plain),
   WRITE.number(1000),

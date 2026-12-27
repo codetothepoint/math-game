@@ -410,21 +410,21 @@ describe('LD-11: what the docket says', () => {
   const two = lift(one, 4)
 
   it('the job, and under it the problem to solve now with what is on the wheels', () => {
-    expect(read({ board: start })).toEqual(['137 ÷ 4', '137 ÷ 4 ='])
-    expect(read({ board: start, set: 30 })).toEqual(['137 ÷ 4', '137 ÷ 4 = 30'])
+    expect(read({ board: start })).toEqual(['137 ÷ 4', '137 ÷ 4 each'])
+    expect(read({ board: start, set: 30 })).toEqual(['137 ÷ 4', '137 ÷ 4 30 each'])
     expect(docketOf(pen, M, { board: start }).frames).toHaveLength(1)
     expect(read({ board: newBoard(FIXED[1]), set: 10 })).toEqual([
       '52 ÷ 4',
-      '40 ÷ 4 = 10',
-      '12 ÷ 4 =',
+      '40 ÷ 4 10 each',
+      '12 ÷ 4 each',
     ])
   })
 
   it('LD-02: a good lift parts the number in two, and then both are written out', () => {
     const at = (since: number) => read({ board: one, before: start, since })
-    expect(at(0)).toEqual(['137 ÷ 4', '137 ÷ 4 ='])
+    expect(at(0)).toEqual(['137 ÷ 4', '137 ÷ 4 30 each'])
     expect(at(SPLIT.hold)).toEqual(['137 ÷ 4', '137', '120 17'])
-    expect(at(SPLIT.done)).toEqual(['137 ÷ 4', '120 ÷ 4 = 30', '17 ÷ 4 ='])
+    expect(at(SPLIT.done)).toEqual(['137 ÷ 4', '120 ÷ 4 = 30', '17 ÷ 4 each'])
     expect(docketOf(pen, M, { board: one }).checks).toHaveLength(1)
     // Where a pile is all gone there is nothing to part.
     const first = newBoard(FIXED[1])
@@ -432,7 +432,7 @@ describe('LD-11: what the docket says', () => {
       expect(read({ board: lift(first, 10), before: first, since })).toEqual([
         '52 ÷ 4',
         '40 ÷ 4 = 10',
-        '12 ÷ 4 =',
+        '12 ÷ 4 each',
       ])
   })
 
@@ -452,14 +452,12 @@ describe('LD-11: what the docket says', () => {
   })
 
   it('every equation it ever writes is true, frame by frame, in games of many lifts', () => {
-    const check = (lines: string[], { crates, trucks }: Load, set: number, live: number): void => {
+    const check = (lines: string[], { crates, trucks }: Load): void => {
       for (const line of lines) {
         const share = /^(\d+) ÷ (\d+) = (\d+)(?: R (\d+))?$/.exec(line)
         if (share) {
           const [n, t, e, r = 0] = share.slice(1).map((v) => Number(v ?? 0))
           expect(t).toBe(trucks)
-          // The player's own number, in the frame, is what they are trying.
-          if (n === live && e === set) continue
           expect(e! * trucks + r, line).toBe(n)
           if (r) expect(n).toBe(crates)
         }
@@ -478,10 +476,10 @@ describe('LD-11: what the docket says', () => {
         const before = board
         board = lift(board, n)
         for (let since = 0; since < 1100; since += 40)
-          check(read({ board, before, since, set: 1 }), round.load, 1, board.piles[0]!)
+          check(read({ board, before, since, set: 1 }), round.load)
       }
       expect(finished(board)).toBe(true)
-      for (let end = 0; end < 4000; end += 40) check(read({ board, end }), round.load, 0, 0)
+      for (let end = 0; end < 4000; end += 40) check(read({ board, end }), round.load)
     }
   })
 })

@@ -19,6 +19,8 @@ export interface Docket {
   readonly items: readonly Item[]
   readonly frames: readonly (Box & { readonly alpha: number; readonly lit?: boolean })[]
   readonly checks: readonly { readonly line: number; readonly alpha: number }[]
+  /** The boxes for the number the wheels are at. */
+  readonly slots: readonly (Box & { readonly alpha: number })[]
 }
 export function docketOf(
   c: CanvasRenderingContext2D,
