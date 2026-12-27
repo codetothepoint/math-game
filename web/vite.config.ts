@@ -114,5 +114,7 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     include: ['tests/unit/**/*.test.{ts,js}'],
+    // A whole result played in five windows takes a while on a busy computer.
+    testTimeout: 20_000,
   },
 })

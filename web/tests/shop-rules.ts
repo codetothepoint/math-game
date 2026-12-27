@@ -1,10 +1,11 @@
-// What every one of the seven shops keeps to (specs/stalls/w04-octus-shops.md). Each shop's own test runs these on it.
+// What every shop keeps to (specs/stalls/w04-octus-shops.md, specs/stalls/w04-port-shops.md). Each shop's own test runs these on it.
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import { WORLDS } from '../src/data/worlds.ts'
 import { People } from '../src/places/hearthbake/people.js'
+import { CAST as PORT } from '../src/places/port-ledger/cast.js'
 import { plain } from '../src/stalls/bakery/logic/copy.ts'
 import { LEVELS } from '../src/stalls/shop/climb.ts'
 import type { Kind } from '../src/stalls/shop/kind.ts'
@@ -22,6 +23,8 @@ function texts(x: unknown): string[] {
   return typeof x === 'object' && x !== null ? Object.values(x).flatMap(texts) : []
 }
 
+const exactly = (s = ''): RegExp => new RegExp(`^${s.replace(/[.?]/g, '\\$&')}$`)
+
 export function keepsTheRules<R extends Round>(
   id: string,
   shop: Kind<R>,
@@ -35,13 +38,19 @@ export function keepsTheRules<R extends Round>(
       open: (box: HTMLElement, host: Parameters<typeof openShop>[1]) => openShop(box, host, kind),
     }
 
-    it('is a stall of Octus Valley, with a keeper from its cast', () => {
-      const town = WORLDS.worlds
+    const town = WORLDS.worlds
+      .find((w) => w.world === 4)
+      ?.map?.towns.find((t) => t.stalls.some((s) => s.id === id))?.id
+
+    it('is a stall of its town, with a keeper from the town’s cast', () => {
+      const stall = WORLDS.worlds
         .find((w) => w.world === 4)
-        ?.map?.towns.find((t) => t.id === 'hearthbake')
-      const stall = town?.stalls.find((s) => s.id === id)
+        ?.map?.towns.find((t) => t.id === town)
+        ?.stalls.find((s) => s.id === id)
       expect(stall?.name).toBe(kind.name)
-      expect(People.CAST[kind.keeper[0]]?.name).toBe(kind.keeper[1])
+      const cast = { hearthbake: People.CAST, 'port-ledger': PORT }[town ?? '']
+      expect(kind.cast ?? People.CAST).toBe(cast)
+      expect(cast?.[kind.keeper[0]]?.name).toBe(kind.keeper[1])
     })
 
     it('SH-10: has more than enough rounds at every level, each once, and the first of each among them', () => {
@@ -73,7 +82,11 @@ export function keepsTheRules<R extends Round>(
       const { RESULT } = words as { RESULT: Record<string, string> }
       for (const line of Object.values(RESULT)) {
         expect(written).toContain(line.replaceAll('’', "'"))
-        if (line !== RESULT['right']) expect(line).toMatch(/^Not yet/)
+        // PT-02: in Port Myriad a right one says so too. A shop may have more than one line for it.
+        if (!line.startsWith('Not yet'))
+          expect(line, 'right').toMatch(
+            town === 'port-ledger' ? /^Yes\. / : exactly(RESULT['right']),
+          )
       }
     })
 

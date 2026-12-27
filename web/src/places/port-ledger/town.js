@@ -1,6 +1,7 @@
 import { arch, rrect } from '../../drawing/kit.js'
 import { C, makeParts } from '../town/parts.js'
 import { buildDock } from './dock.js'
+import { buildHall } from './hall.js'
 import { buildHarbor } from './harbor.js'
 import {
   BARGE,
@@ -9,15 +10,20 @@ import {
   QUAY,
   ROAD,
   RODS,
+  SCALE,
   STAGE,
   bank,
   blocked,
   farBank,
   height,
+  yard,
 } from './land.js'
+import { buildOffice } from './office.js'
+import { buildScale } from './scale.js'
 import { buildStore } from './store.js'
+import { buildTower } from './tower.js'
 // Port Myriad: the quay, Napier's Landing, the floor, the rods and all that stands on them
-// (specs/design/world-04/port-ledger/port-myriad.md §3, §4). The two stalls and the harbor have files of their own.
+// (specs/design/world-04/port-ledger/port-myriad.md §3, §4). The stalls and the harbor have files of their own.
 
 /** The four colors of the port, and the ink round each. */
 export const PORT = {
@@ -47,12 +53,20 @@ const mix = (a, b, k) =>
     )
     .join('')
 
+/** The paved yard in front of Weigh Station, from the road to the shed and round its side to the tow truck. */
+const APRON = { x0: SCALE.x - SCALE.w / 2 - 0.8, x1: SCALE.x + SCALE.w / 2 + 5, z: SCALE.z - 4 }
+/** Where the road's north side is: past x = 34 it begins to bend. */
+const kerb = (x) => -6.6 - 0.011 * Math.max(0, x - 34) ** 2
 const LAMPS = [
   [1.1, -5.6],
   [1.1, 5.6],
   [11.4, -5.8],
   [11.6, 5.6],
   [12.2, -19],
+  [1.1, -25.4],
+  [1.1, 24.2],
+  [12.2, 23.2],
+  [24.8, -2.2],
 ]
 
 export function buildTown(R) {
@@ -120,8 +134,35 @@ export function buildTown(R) {
     })
     // the yards behind it, and the road out
     flat(k, rect(QUAY.x, -6.6, 34, -3), -0.004, SAND)
-    flat(k, rect(QUAY.x, -3, 24.5, 21), -0.004, SAND)
+    for (let z = -3; z < 21; z += 0.5)
+      flat(
+        k,
+        [
+          [QUAY.x, z],
+          [yard(z), z],
+          [yard(z + 0.5), z + 0.5],
+          [QUAY.x, z + 0.5],
+        ],
+        -0.004,
+        SAND,
+      )
     flat(k, rect(QUAY.x, -QUAY.z, 14.4, -8.4), -0.002, '#ece0c8')
+    flat(k, rect(QUAY.x, 22.6, 14.4, QUAY.z), -0.002, '#ece0c8')
+    // the paved yard where trucks wait to be weighed
+    flat(k, rect(APRON.x0, APRON.z, APRON.x1, -6.3), -0.006, '#ece0c8')
+    for (let x = APRON.x0 + 2; x < APRON.x1; x += 2)
+      k.seg([x, 0.002, APRON.z], [x, 0.002, kerb(x)], '#cdb892', 0.45)
+    k.seg([APRON.x0, 0.002, -8.6], [APRON.x1, 0.002, -8.6], '#cdb892', 0.45)
+    line(
+      [
+        [APRON.x0, -6.6],
+        [APRON.x0, APRON.z],
+        [APRON.x1, APRON.z],
+        [APRON.x1, kerb(APRON.x1)],
+      ],
+      L,
+      0.6,
+    )
     for (const s of [-1, 1])
       line([
         [-0.3, s * QUAY.z],
@@ -153,6 +194,16 @@ export function buildTown(R) {
     )
     line(
       [
+        [QUAY.x, 22.6],
+        [14.4, 22.6],
+        [14.4, QUAY.z],
+        [QUAY.x, QUAY.z],
+      ],
+      L,
+      0.6,
+    )
+    line(
+      [
         [QUAY.x, -6.6],
         [34, -6.6],
       ],
@@ -162,10 +213,9 @@ export function buildTown(R) {
     line(
       [
         [34, -3],
-        [24.5, -3],
-        [24.5, 21],
+        ...Array.from({ length: 49 }, (_, i) => [yard(i / 2 - 3), i / 2 - 3]),
         [QUAY.x, 21],
-        [QUAY.x, QUAY.z],
+        [QUAY.x, 22.6],
       ],
       SANDL,
       0.6,
@@ -371,6 +421,10 @@ export function buildTown(R) {
 
   buildStore(town)
   buildDock(town)
+  buildHall(town)
+  buildTower(town)
+  buildScale(town)
+  buildOffice(town)
 
   /* ---- cargo you can count at a glance: a crate, a row of ten, a layer of a hundred, a block of a thousand ---- */
   {
@@ -410,7 +464,7 @@ export function buildTown(R) {
   {
     const k = zone(),
       rope = (...p) => k.path(p, PORT.stoneI, 1.1)
-    for (const z of [-18.5, -10.6, -6.2, 6.2, 10.4, 14.6, 18.6]) {
+    for (const z of [-34, -28.4, -23, -18.5, -10.6, -6.2, 6.2, 10.4, 14.6, 18.6, 27, 33.6]) {
       k.lathe(
         0.62,
         0,
@@ -434,6 +488,8 @@ export function buildTown(R) {
     for (const [x, z] of [
       [1.5, -7.6],
       [1.4, 6.9],
+      [1.5, -21.8],
+      [1.5, 28.6],
     ]) {
       for (let i = 0; i < 4; i++) {
         const r = i * 0.03
@@ -460,6 +516,9 @@ export function buildTown(R) {
     for (const at of LAMPS) lamp(slim, ...at)
     bench(12, -3.2, -Math.PI / 2)
     bench(12, 3, -Math.PI / 2)
+    // and out along the quay, one at each end to watch the river from
+    bench(3.6, -31.6, -Math.PI / 2)
+    bench(3.6, 32.2, -Math.PI / 2)
     pot(k, 12.9, -19.6, 'ball')
     pot(k, 14.2, -7.9, 'ball')
     for (const [x, z] of [
@@ -509,45 +568,45 @@ export function buildTown(R) {
   {
     const { cottage, tree, pine, bush } = parts,
       k = zone()
-    cottage(29.5, -13.5, -Math.PI / 2 - 0.12, '#ffd9a8', '#7a4a1c', '#5b9fc9', '#1f4a6b')
-    cottage(30.5, 3.2, -Math.PI / 2 + 0.1, '#fff1d2', C.stoneL, '#d0644a', C.brickI)
-    cottage(30.2, 14.2, -Math.PI / 2 - 0.05, '#bfe0f2', '#2f5f80', '#e0a33a', C.yellowI)
-    cottage(12.2, -27.6, -Math.PI / 2 + 0.3, '#f6c3c9', '#7a2c44', '#7f8fc9', '#2c3668')
+    cottage(28.6, -23.4, -Math.PI / 2 + 0.2, '#ffd9a8', '#7a4a1c', '#5b9fc9', '#1f4a6b')
+    cottage(41, 3.4, -Math.PI / 2 + 0.1, '#fff1d2', C.stoneL, '#d0644a', C.brickI)
+    cottage(29.4, 18.4, -Math.PI / 2 - 0.05, '#bfe0f2', '#2f5f80', '#e0a33a', C.yellowI)
+    cottage(27, 30.6, -Math.PI / 2 + 0.25, '#f6c3c9', '#7a2c44', '#7f8fc9', '#2c3668')
     for (const [x, z, s] of [
       ...[
-        [26, -19, 1.2],
-        [24.6, -9.4, 1],
-        [27, 9, 1],
-        [27.2, 19, 1.1],
-        [8, -24.6, 1],
-        [5.4, 24, 1.1],
+        [23.6, -22.6, 1.2],
+        [33.4, -20.6, 1.1],
+        [36.4, 12.6, 1.15],
+        [28, 13.2, 1],
+        [26.6, 23.6, 1.1],
+        [24.4, 36.2, 1.1],
       ],
       ...[
-        [19.6, 24, 1.2],
-        [35, 9, 1.2],
-        [33.6, -8.8, 1.15],
-        [22, -26, 1.15],
-        [12, 28, 1.1],
+        [34.6, 20.6, 1.2],
+        [38.4, 9.4, 1],
+        [24.4, -31, 1.15],
+        [22.6, -35.4, 1.05],
+        [40.6, -17.4, 1.2],
       ],
     ])
       tree(k, x, z, s)
     for (const at of [
-      [23, -23.4, 1.2],
-      [24.6, 24.6, 1.2],
-      [36, -18, 1.3],
-      [4, -29, 1.1],
-      [1.6, 29, 1],
+      [26.4, -28.2, 1.2],
+      [36.4, -21.4, 1.3],
+      [32.8, 26.4, 1.2],
+      [38.6, 15.6, 1.15],
     ])
       pine(k, ...at)
     for (const [x, z, c] of [
       ...[
-        [25.8, -1.4, '#ffd45e'],
-        [25.6, 5.6],
-        [13.3, -22.4, '#ff8fa8'],
-        [22, 22.6, '#ffffff'],
-        [9, 22.2],
+        [30.4, -1.6, '#ffd45e'],
+        [26.6, 16.4],
+        [16, -22.6, '#ff8fa8'],
+        [22.6, 21.6, '#ffffff'],
+        [16.4, 23.4],
       ],
-      [26.4, -14.6],
+      [24.4, -11.4, '#ffffff'],
+      [35.6, 0.6],
     ])
       bush(k, x, z, 1.1, c)
   }
@@ -561,7 +620,7 @@ export function buildTown(R) {
     grid: GRID,
     /** Where someone new to the town starts, and where those off the boat go: on the floor. */
     start: [5.7, 2.6],
-    standing: ['warehouse'],
+    standing: ['warehouse', 'counting', 'harbor', 'weigh', 'ledger'],
     /** Where people stop on the way somewhere: all in the open. */
     spots: [
       ...[
@@ -583,6 +642,23 @@ export function buildTown(R) {
         [13.6, -1.2],
         [19.4, 0.4],
         [22.6, 6.4],
+      ],
+      // out by the four later stalls, in front of each and on the way to it
+      ...[
+        [5.2, 24.6],
+        [7.6, 31.4],
+        [3, 34],
+        [10.6, 26.4],
+        [5.4, -23.6],
+        [7.8, -31.4],
+        [3, -27],
+        [10.4, -25.4],
+      ],
+      ...[
+        [25.2, -4.8],
+        [36.8, -7.6],
+        [24.4, 3],
+        [25.6, 8.8],
       ],
     ],
   })

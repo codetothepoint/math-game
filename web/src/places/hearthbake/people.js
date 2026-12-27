@@ -572,6 +572,37 @@ export const People = (() => {
       fill(c, 0, k[1])
       ink(c, k[2], 1.8)
     }
+    if (s.hat === 'officer') {
+      // a flat white top over a dark band, with a gold badge and a black peak
+      const top = P('M-31 -31C-33 -44 -16 -47 0 -47S33 -44 31 -31Q0 -22 -31 -31z'),
+        band = P('M-25 -31Q0 -23 25 -31V-17Q0 -9 -25 -17z')
+      fill(c, band, '#2c3f66')
+      line(c, band, '#14203a', 2.4)
+      line(c, 'M-24 -21Q0 -13 24 -21', '#f1c34a', 2)
+      fill(c, top, '#fffdf6')
+      c.save()
+      c.clip(top)
+      c.fillStyle = '#dfe3ea'
+      c.fill(P('M12 -48C24 -40 26 -34 20 -26H40V-48z'))
+      c.restore()
+      line(c, top, '#14203a', 2.4)
+      if (view < 4) {
+        const peak = P(
+          [
+            'M-22 -18C-17 -8 17 -8 22 -18C14 -22 -14 -22 -22 -18z',
+            'M-6 -16C2 -7 30 -9 35 -16C28 -22 4 -22 -6 -16z',
+            'M12 -17C18 -9 36 -10 41 -15C36 -20 18 -22 12 -17z',
+            'M23 -18C30 -14 38 -15 39 -17C34 -21 26 -21 23 -18z',
+          ][view],
+        )
+        fill(c, peak, '#2b2f3c')
+        line(c, peak, '#12141c', 2.2)
+        c.beginPath()
+        c.arc([0, 13, 22, 25][view], -25, 3.6, 0, TAU)
+        fill(c, 0, '#f1c34a')
+        ink(c, '#7a4b04', 1.6)
+      }
+    }
     if (s.hat === 'visor') {
       const k = s.capCol,
         cr = P('M-26 -12Q0 -24 26 -12V-19Q0 -31 -26 -19z')

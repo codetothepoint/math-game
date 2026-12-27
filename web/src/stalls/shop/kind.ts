@@ -1,9 +1,10 @@
-// What makes one of the seven shops, and what the frame around it gives it (specs/stalls/w04-octus-shops.md). The frame
+// What makes a shop, and what the frame around it gives it (specs/stalls/w04-octus-shops.md,
+// specs/stalls/w04-port-shops.md). The frame
 // (shop.ts) has the keeper, the words, the buttons, the lessons, the levels and the saving. A shop has its rounds, its room and
 // the one thing a player does there.
 import type { Effect } from '../../sound/clips.ts'
 import type { Finger, Point, Stage, Step, View } from '../../town-games/stage.ts'
-import type { Pose } from '../../places/hearthbake/people.js'
+import type { Look, Pose } from '../../places/hearthbake/people.js'
 import type { RandomSource } from '../shared/random.ts'
 import type { Lessons } from '../bakery/view/lesson.js'
 import type { Round, Rounds } from './state.ts'
@@ -87,6 +88,8 @@ export interface Kind<R extends Round> {
   readonly name: string
   /** The keeper's key in the town's cast, and their name. */
   readonly keeper: readonly [who: string, name: string]
+  /** The town's cast, where the town isn't Octus Valley. */
+  readonly cast?: Readonly<Record<string, Look>>
   readonly opening: string
   readonly rounds: Rounds<R>
   readonly learn: Lessons
