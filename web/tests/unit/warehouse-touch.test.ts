@@ -5,7 +5,7 @@ import {
   FIXED,
   LEVELS,
   newBoard,
-  POOL,
+  quayOf,
   roundFor,
   WHEELS,
   type Bay,
@@ -13,6 +13,7 @@ import {
   type Level,
   type Side,
 } from '../../src/stalls/warehouse-floor/logic/index.ts'
+import { baysOf, QUAYS } from '../warehouse-bays.ts'
 import {
   beside,
   inside,
@@ -20,6 +21,8 @@ import {
   measure,
   partBox,
   partWriting,
+  pxOf,
+  withLines,
   type Measured,
 } from '../../src/stalls/warehouse-floor/view/layout.js'
 import {
@@ -42,12 +45,7 @@ const WINDOWS = [
 ] as const
 const width = (text: string, size: number, own: boolean): number =>
   text.length * size * (own ? 0.52 : 0.56)
-const BAYS = LEVELS.flatMap((level) =>
-  // Of level 4's thousands, one here and there.
-  [FIXED[level].bay, ...POOL[level].filter((_, i) => level < 4 || i % 127 === 0)].map(
-    (bay) => [level, bay] as const,
-  ),
-)
+const BAYS = LEVELS.flatMap((level) => baysOf(level).map((bay) => [level, bay] as const))
 const middle = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }) => ({
   x: x + w / 2,
   y: y + h / 2,
@@ -122,7 +120,7 @@ describe.each(WINDOWS)('a finger on the floor, %i by %i', (W, H) => {
   it('WF-41: a tag beside the bay is always its part, over a line’s end too, for a tap and for a drag', () => {
     let tags = 0
     for (const [level, bay] of BAYS.filter(([l]) => l > 1)) {
-      const M = at(level, bay)
+      const start = at(level, bay)
       const ten = bay.across - (bay.across % 10)
       for (const [across, down] of [
         [[ten], []],
@@ -131,6 +129,7 @@ describe.each(WINDOWS)('a finger on the floor, %i by %i', (W, H) => {
         [[10, ten].filter((n, i, all) => all.indexOf(n) === i), [1, bay.down - 1]],
       ] as const) {
         const board = boardFor(level, bay, [...across], [...down])
+        const M = withLines(start, board.lines)
         const small = board.parts.filter((p) => partWriting(M, p, '', width).how === 'tag')
         for (const t of beside(M, small)) {
           tags++
@@ -140,7 +139,7 @@ describe.each(WINDOWS)('a finger on the floor, %i by %i', (W, H) => {
             expect(pullFrom(M, board, hit, p, 0, -30)).toBeNull()
           }
           // Just under it is still a tag, not a new line.
-          const under = { x: t.x + t.w / 2, y: t.y + t.h + 8 }
+          const under = { x: t.x + t.w / 2, y: t.y + t.h + Math.min(8, (48 - t.h) / 2 - 1) }
           if (inside(under, M.scene) && !inside(under, M.frame))
             expect(tapOn(M, board, touch(M, board, under), under)?.part).toBeTypeOf('number')
         }
@@ -151,8 +150,8 @@ describe.each(WINDOWS)('a finger on the floor, %i by %i', (W, H) => {
 
   it('WF-04: a line is taken by its end on the frame, and only a line that ends on that side', () => {
     for (const [level, bay] of BAYS.filter(([l]) => l > 1)) {
-      const M = at(level, bay)
       const board = boardFor(level, bay, [bay.across - 1], [1])
+      const M = withLines(at(level, bay), board.lines)
       const end = middle(lineEnd(M, 'across', bay.across - 1))
       expect(pullFrom(M, board, touch(M, board, end), end, -30, 0)).toEqual({
         side: 'across',
@@ -165,6 +164,29 @@ describe.each(WINDOWS)('a finger on the floor, %i by %i', (W, H) => {
           side: 'across',
           from: null,
         })
+    }
+  })
+})
+
+describe.each(WINDOWS)('WF-18: a finger on a quay, %i by %i', (W, H) => {
+  it('a tap on the frame puts a line at the end of a stretch that looks nearest, and every end can be tapped', () => {
+    for (const bay of QUAYS) {
+      const M = measure({ W, H, safe: NONE }, bay, 5)
+      const board = newBoard(roundFor(5, bay))
+      const ends = quayOf(bay.across)
+        .map((s) => s.at)
+        .filter((n) => n > 0)
+      const hit = new Set<number>()
+      for (let x = M.bay.x + 1; x < M.bay.x + M.bay.w; x += 3) {
+        const p = { x, y: M.bay.y - M.rail / 2 }
+        const tap = tapOn(M, board, touch(M, board, p), p)
+        expect(tap?.add).toBe('across')
+        const far = (n: number): number => Math.abs(pxOf(M, 'across', n) - x)
+        expect(ends).toContain(tap?.at)
+        expect(far(tap!.at!)).toBeCloseTo(Math.min(...ends.map(far)))
+        hit.add(tap!.at!)
+      }
+      expect([...hit].sort((a, b) => a - b)).toEqual(ends)
     }
   })
 })

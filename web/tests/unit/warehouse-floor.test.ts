@@ -1,10 +1,13 @@
 // specs/stalls/w04-warehouse-floor.md WF-51: the rules of the bay, the lines, the laying and the results.
 import { describe, expect, it } from 'vitest'
 import { seededRandom } from '../../src/stalls/shared/random.ts'
+import { baysOf, QUAYS } from '../warehouse-bays.ts'
 import {
   areaOf,
+  bareRows,
   boardFor,
   boardOf,
+  canDraw,
   choose,
   cut,
   drawRound,
@@ -13,11 +16,14 @@ import {
   FIXED,
   freshState,
   gap,
+  isQuay,
   judge,
   keyOf,
   kindOf,
   lay,
+  layRows,
   LESSON_BAYS,
+  legalLines,
   LEVELS,
   mostOf,
   move,
@@ -28,6 +34,7 @@ import {
   places,
   POOL,
   pullTo,
+  quayOf,
   RANGE,
   readState,
   ready,
@@ -37,6 +44,7 @@ import {
   started,
   startVisit,
   stepTo,
+  stopsOf,
   tapTo,
   TOTAL,
   wipe,
@@ -86,8 +94,8 @@ const everyLines = (b: Bay): Lines[] =>
 describe('§3: the rounds', () => {
   it("every bay a level can draw is inside the level's range and its wheels, whatever the cut", () => {
     for (const level of LEVELS)
-      for (const b of [...POOL[level], FIXED[level].bay]) {
-        const { across, down } = RANGE[level]
+      for (const b of baysOf(level, 1)) {
+        const { across, down } = RANGE[level === 5 && !isQuay(b) ? 4 : level]
         expect(b.across).toBeGreaterThanOrEqual(across[0])
         expect(b.across).toBeLessThanOrEqual(across[1])
         expect(b.down).toBeGreaterThanOrEqual(down[0])
@@ -99,10 +107,10 @@ describe('§3: the rounds', () => {
   })
 
   it('WF-15, WF-32: a side ends in 0 only from level 4, and never both; no lesson size is ever a round, either way round', () => {
-    const all = LEVELS.flatMap((l) => [...POOL[l], FIXED[l].bay])
+    const all = LEVELS.flatMap((l) => baysOf(l, 1))
     const tens = (b: Bay): number => [b.across, b.down].filter((n) => n % 10 === 0).length
     for (const level of LEVELS)
-      expect(Math.max(...POOL[level].map(tens)), String(level)).toBe(level < 4 ? 0 : 1)
+      expect(Math.max(...baysOf(level, 1).map(tens)), String(level)).toBe(level < 4 ? 0 : 1)
     for (const { across, down } of LESSON_BAYS)
       for (const b of all)
         expect([nameOf(bay(across, down)), nameOf(bay(down, across))]).not.toContain(nameOf(b))
@@ -119,8 +127,8 @@ describe('§3: the rounds', () => {
         last = nameOf(b)
         seen.add(last)
       }
-      if (level < 4) expect(seen.size).toBe(POOL[level].length)
-      else expect(seen.size).toBeGreaterThan(3000)
+      if (level === 4 || level === 5) expect(seen.size).toBeGreaterThan(3000)
+      else expect(seen.size).toBe(POOL[level].length)
     }
     // 17 across and 12 down is the last floor turned round.
     const turned = drawRound(3, '12x17', () => 0.5)
@@ -327,6 +335,137 @@ describe('§4: the results', () => {
   })
 })
 
+describe('WF-18: the long quay', () => {
+  const none: Lines = { across: [], down: [] }
+  const lengths = QUAYS.map((b) => b.across)
+
+  it('has a stretch for each place of its length that is not 0, and they add up to it', () => {
+    expect(quayOf(7346)).toEqual([
+      { at: 0, size: 7000, unit: 1000 },
+      { at: 7000, size: 300, unit: 100 },
+      { at: 7300, size: 40, unit: 10 },
+      { at: 7340, size: 6, unit: 1 },
+    ])
+    expect(quayOf(5020).map((s) => s.size)).toEqual([5000, 20])
+    for (let n = 101; n <= 9999; n += 7) {
+      const all = quayOf(n)
+      expect(all.reduce((sum, s) => sum + s.size, 0)).toBe(n)
+      expect(all).toHaveLength(String(n).replaceAll('0', '').length)
+      all.forEach((s, i) => {
+        expect(s.at).toBe(all.slice(0, i).reduce((sum, q) => sum + q.size, 0))
+        expect(s.size / s.unit).toBeLessThanOrEqual(9)
+      })
+    }
+  })
+
+  it('WF-15: half of level 5 is quays, half of those a thousand or longer, with two digits that are not 0', () => {
+    const random = seededRandom(5)
+    const all = Array.from({ length: 4000 }, () => drawRound(5, null, random))
+    const quays = all.map((r) => r.bay).filter(isQuay)
+    expect(all.every((r) => r.level === 5)).toBe(true)
+    expect(quays.length / all.length).toBeCloseTo(0.5, 1)
+    expect(quays.filter((b) => b.across >= 1000).length / quays.length).toBeCloseTo(0.5, 1)
+    for (const b of quays) {
+      expect(String(b.across).replaceAll('0', '').length).toBeGreaterThan(1)
+      expect([b.across >= 101, b.across <= 9999, b.down >= 3, b.down <= 9]).not.toContain(false)
+    }
+    expect(all.every((r) => canDraw(5, r.bay))).toBe(true)
+    for (const [across, down] of [
+      [5000, 4],
+      [300, 4],
+      [100, 4],
+      [10000, 4],
+      [213, 2],
+      [213, 10],
+      [213.5, 4],
+    ] as const)
+      expect(canDraw(5, bay(across, down)), String(across)).toBe(false)
+    expect(canDraw(4, bay(213, 4))).toBe(false)
+    // Never the same one again: not even where the length comes up again.
+    const next = drawRound(5, '101x3', () => 0)
+    expect(nameOf(next.bay)).toBe('101x4')
+  })
+
+  it('a string stops on the marks, and a tap goes to the end of a stretch, or to a mark where none is left', () => {
+    const b = bay(7346, 4)
+    expect(stopsOf(b, 'across')).toEqual([
+      ...[1, 2, 3, 4, 5, 6, 7].map((n) => n * 1000),
+      ...[7100, 7200, 7300, 7310, 7320, 7330, 7340, 7341, 7342, 7343, 7344, 7345],
+    ])
+    expect(stopsOf(b, 'down')).toEqual([1, 2, 3])
+    let lines = none
+    // Enter puts a line at the largest end that is still free.
+    for (const end of [7340, 7300, 7000]) {
+      expect(tapTo(b, lines, 'across', b.across)).toBe(end)
+      lines = { ...lines, across: [end, ...lines.across] }
+    }
+    expect(tapTo(b, lines, 'across', b.across)).toBeNull() // three is the most
+    expect(pullTo(b, lines, 'across', 5000)).toBeNull()
+    expect(pullTo(b, lines, 'across', 5000, 7000)).toBe(5000)
+    // 5,020 has one end inside; after it, the marks.
+    expect(tapTo(bay(5020, 4), { ...none, across: [5000] }, 'across', 5020)).toBe(5010)
+    for (const across of lengths) {
+      const q = bay(across, 4)
+      const ends = quayOf(across).map((s) => s.at)
+      for (let at = 0; at <= across; at += across / 97) {
+        expect(ends).toContain(tapTo(q, none, 'across', at))
+        expect(stopsOf(q, 'across')).toContain(pullTo(q, none, 'across', at))
+      }
+    }
+  })
+
+  it('WF-03: takes three lines along it and two the other way, each moved by one tile to anywhere', () => {
+    let b = newBoard(roundFor(5, bay(7346, 4)))
+    for (const at of [7000, 7300, 7340, 10]) b = cut(b, 'across', at)
+    for (const at of [1, 2, 3]) b = cut(b, 'down', at)
+    expect(b.lines).toEqual({ across: [7000, 7300, 7340], down: [1, 2] })
+    expect(b.parts).toHaveLength(12)
+    expect(stepTo(b.bay, b.lines, 'across', 7000, 1)).toBe(7001)
+    expect(stepTo(b.bay, b.lines, 'across', 7340, 10)).toBeNull()
+    const moved = move(b, 'across', 7000, 6999)
+    expect(sides(moved).slice(0, 2)).toEqual(['6999x1', '301x1'])
+    expect(legalLines(b.bay, { across: [1, 2, 3, 4], down: [] })).toBe(false)
+    expect(legalLines(FIXED[4].bay, { across: [1, 2, 3], down: [] })).toBe(false)
+    expect(judge(filled(moved)).outcome).toBe('right')
+  })
+
+  it('WF-10: what the crew lays is what was written, row by row, and the bare patch is what is missing', () => {
+    for (const q of QUAYS)
+      for (const part of [
+        { x: 0, y: 0, w: q.across, h: q.down },
+        { x: 100, y: 1, w: q.across - 100, h: q.down - 1 },
+      ]) {
+        const full = areaOf(part)
+        for (const n of [1, part.w - 1, part.w, part.w + 1, full - 1, full, full + 1, 99999]) {
+          if (n < 1) continue
+          const rows = layRows(part, n)
+          const laid = rows.reduce((sum, r) => sum + areaOf(r), 0)
+          expect(laid).toBe(Math.min(n, full))
+          rows.forEach((r, i) => {
+            expect([r.x, r.y, r.h]).toEqual([part.x, part.y + i, 1])
+            if (i < rows.length - 1) expect(r.w).toBe(part.w)
+          })
+          const bare = bareRows(part, n)
+          expect(bare.reduce((sum, r) => sum + areaOf(r), 0)).toBe(full - laid)
+          // They meet, and fill the part between them.
+          const last = rows.at(-1)!
+          if (last.w < part.w) expect(bare[0]).toMatchObject({ x: last.x + last.w, y: last.y })
+          else if (bare[0]) expect(bare[0]).toMatchObject({ x: part.x, y: last.y + 1 })
+        }
+      }
+  })
+
+  it('WF-50: a quay left unfinished comes back, and one that could never be drawn doesn’t', () => {
+    const s = startAtLevel(freshState(), 5, '2026-01-05')
+    const round = roundFor(5, bay(7346, 4))
+    const b = filled(cut(cut(newBoard(round), 'across', 7001), 'across', 7300))
+    const text = serializeState(withUnfinished(s, { round, first: false, counts: 'all' }, b))
+    expect(boardOf(readState(text)!.unfinished!)).toEqual(b)
+    for (const name of ['7000x4', '07346x4', '7346x4x1', '7346', 'x4'])
+      expect(readState(text.replace('"7346x4"', `"${name}"`))!.unfinished, name).toBeNull()
+  })
+})
+
 describe('WF-12: the total', () => {
   const start = cut(cut(newBoard(FIXED[4]), 'across', 30), 'down', 20)
   const right = filled(start)
@@ -480,7 +619,7 @@ describe('§3: what comes next, and the level', () => {
     expect(run(one, '+++')).toMatchObject({ level: 2, climb: 0 })
     expect(run(one, '++++++').level).toBe(2) // level 2's first round was a teaching round
     expect(run(one, '+++++++').level).toBe(3)
-    expect(run(one, '++++++++++').level).toBe(4) // level 3's and level 4's first rounds count
+    expect(run(one, '++++++++++').level).toBe(4) // level 3's first round counts, and so does level 4's
     expect(run(one, '+'.repeat(20)).level).toBe(LEVELS.at(-1))
     expect(run(startAtLevel(one, 3, DAY), '---').level).toBe(2)
     expect(run(one, '-----').level).toBe(1)

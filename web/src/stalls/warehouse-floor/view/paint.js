@@ -166,26 +166,36 @@ function quayMarks(c, { bay, rail, marks, stretches }) {
 /* ───────── the work ───────── */
 /**
  * WF-18: a break in every stretch but that of the single tiles: two wavy lines and nothing between them, for the tiles that are
- * left out. It is in the last gap between two marks, or past the middle, where little is written over it.
+ * left out. It is in the last gap between two marks, or past the middle, where little is written over it, and it stops short of
+ * what is (`words`).
  */
-function breaks(c, { frame, stretches }) {
+function breaks(c, { frame, stretches }, words = []) {
   for (const { unit, count, x, w } of stretches) {
     if (unit === 1) continue
     const one = w / count,
       X = x + (count > 2 ? w - one / 2 : w * 0.8),
       gap = clamp(one * 0.2, 1.6, 4),
       deep = clamp(one * 0.16, 1.2, 3.6),
-      long = frame.h + 6,
+      top = frame.y - 4,
+      long = frame.h + 8,
       n = Math.max(4, Math.round(long / 22)),
       wave = (from) => {
-        let d = `M${from} ${frame.y - 3}`
+        let d = `M${from} ${top}`
         for (let i = 0; i < n; i++)
           d += `q${i % 2 ? -deep * 2 : deep * 2} ${long / n / 2} 0 ${long / n}`
         return d
-      }
+      },
+      reach = gap + deep + 3
     c.save()
     c.beginPath()
-    c.rect(x, frame.y - 4, w, frame.h + 8)
+    let from = top
+    for (const b of words
+      .filter((b) => b.x < X + reach && b.x + b.w > X - reach)
+      .sort((p, q) => p.y - q.y)) {
+      c.rect(x, from, w, Math.max(0, b.y - from))
+      from = Math.max(from, b.y + b.h)
+    }
+    c.rect(x, from, w, top + long - from)
     c.clip()
     stroke(c, wave(X), '#e4d8c2', gap * 2 + 1)
     stroke(c, wave(X - gap), WOOD, 1.9)
@@ -261,13 +271,19 @@ function tagged(c, M, { parts, numbers }) {
   })
 }
 /** Those tags, each with a line to its part. */
-function partTags(c, tags, { chosen = null, given }) {
+function partTags(c, tags, how) {
+  tagLines(c, tags)
+  tagsOn(c, tags, how)
+}
+function tagLines(c, tags) {
   for (const p of tags) {
     const to = { x: clamp(p.cx, p.x, p.x + p.w), y: clamp(p.cy, p.y, p.y + p.h) }
     stroke(c, `M${p.cx} ${p.cy}L${to.x} ${to.y}`, '#fff6e0', 5)
     stroke(c, `M${p.cx} ${p.cy}L${to.x} ${to.y}`, INK, 2)
     shape(c, oval(p.cx, p.cy, 3), INK)
   }
+}
+function tagsOn(c, tags, { chosen = null, given }) {
   for (const p of tags) {
     const on = p.i === chosen
     shape(c, box(p.x, p.y, p.w, p.h, 8), '#fffaf0', on ? FLAG : WOOD, on ? 3.6 : 2.4)
@@ -310,36 +326,43 @@ function ringRound(c, b) {
   shape(c, ring, null, FLAG, Math.min(4.5, 1.6 + m * 0.7))
 }
 function parts(c, M, S) {
-  const { board, chosen } = S
-  board.parts.forEach((part) => {
-    const b = partBox(M, part)
+  const { board, chosen } = S,
+    tags = tagged(c, M, board),
+    all = board.parts.map((part, i) => {
+      const b = partBox(M, part),
+        text = written(board.numbers[i])
+      let put = writingIn(c, M, part, text, b)
+      // What the string's own numbers would cover moves over, or waits where there is no room.
+      const tag = S.numbers?.box
+      if (put.how !== 'tag' && tag && over(put, tag))
+        put = writingIn(c, M, part, text, besides(b, tag))
+      // So does what the tags of the smallest parts would, on a small screen where they stand over the bay.
+      const on = M.tight && put.how !== 'tag' ? tags.filter((t) => over(put, t)) : []
+      if (on.length) {
+        const aside = writingIn(c, M, part, text, besides(b, boundsOf(on)))
+        if (aside.how !== 'tag') put = aside
+      }
+      return { part, b, text, put: put.how === 'tag' ? null : put }
+    })
+  for (const { part, b } of all) {
     c.fillStyle = TINT[kindOf(part)]
     c.fillRect(b.x, b.y, b.w, b.h)
-  })
-  if (M.marks) breaks(c, M)
+  }
+  if (M.marks)
+    breaks(
+      c,
+      M,
+      all.flatMap(({ put }) => put ?? []),
+    )
   for (const side of ['across', 'down'])
     for (const n of board.lines[side])
       if (!(S.pull && !S.pull.gone && S.pull.side === side && S.pull.at === n)) chalk(c, M, side, n)
-  const tags = tagged(c, M, board),
-    column = M.tight && tags.length ? boundsOf(tags) : null
-  board.parts.forEach((part, i) => {
-    const b = partBox(M, part),
-      text = written(board.numbers[i])
+  tagLines(c, tags)
+  all.forEach(({ b, text, put }, i) => {
     if (i === chosen) ringRound(c, b)
-    let put = writingIn(c, M, part, text, b)
-    if (put.how === 'tag') return
-    // What the string's own numbers would cover moves over, or waits where there is no room.
-    const tag = S.numbers?.box
-    if (tag && over(put, tag)) put = writingIn(c, M, part, text, besides(b, tag))
-    // So does what the tags of the smallest parts would, on a small screen where they stand over the bay.
-    if (column && put.how !== 'tag' && over(put, column)) {
-      const aside = writingIn(c, M, part, text, besides(b, column))
-      if (aside.how !== 'tag') put = aside
-    }
-    if (put.how !== 'tag')
-      writePart(c, put, text, board.given[i], M.marks ? TINT[kindOf(part)] : null)
+    if (put) writePart(c, put, text, board.given[i])
   })
-  partTags(c, tags, { chosen, given: board.given })
+  tagsOn(c, tags, { chosen, given: board.given })
 }
 /** WF-01: the whole width and the whole depth, each on a line as long as its side, as on a plan. */
 function totals(c, M) {
@@ -402,7 +425,7 @@ export function drawWork(c, window, S) {
   const { phase, result } = S,
     after = phase === 'show',
     M = withLines(window, S.board.lines)
-  if (M.store && !(after && result.spare)) drawStore(c, M.store)
+  if (M.store && !(after && result.spare)) drawStore(c, M.store, !M.marks)
   if (phase === 'cut') parts(c, M, S)
   else {
     S.pieces.slice(0, after ? undefined : S.down).forEach((list) => {
@@ -647,7 +670,16 @@ function slip(c) {
 /** A place that has to be read past, with a little room round it. */
 const read = ({ x, y, w, h }) => ({ b: { x: x - 4, y: y - 4, w: w + 8, h: h + 8 }, w: 60 })
 /** What her words stay off: what is short or to spare, and the bay. */
-const keepClear = (c, M, S) => [
+const keepClear = (c, M, S, her) => [
+  // where she has little room of her own
+  ...(M.marks
+    ? [
+        {
+          b: { x: her.x - 24 * her.k, y: her.y - 116 * her.k, w: 48 * her.k, h: 116 * her.k },
+          w: 40,
+        },
+      ]
+    : []),
   ...(S.result?.spare ? [{ b: M.spare, w: 3 }] : []),
   ...(S.result ? gapsOf(M, S.result).map((g) => ({ b: g.box, w: 6 })) : []),
   ...(S.result?.parts ?? [])
@@ -1014,7 +1046,7 @@ export function drawLive(c, window, S) {
     c.globalAlpha *= S.fade ?? 1
     if (S.said.plain) bubble(c, openingAt(c, M, S.said.text), null)
     else
-      drawSpeech(c, M, S.said.text, her, keepClear(c, M, S), M.floor, {
+      drawSpeech(c, M, S.said.text, her, keepClear(c, M, S, her), M.floor, {
         // Only where nearer to her they would cover what is to be read: at her feet, along the wall, or low down.
         spots: (b) => [
           [her.x - b.w / 2, her.y + 24, 8],

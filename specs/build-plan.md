@@ -173,6 +173,7 @@ The owner, Dec 25, on the pictures of the town and its two stalls: "Go ahead and
 - [x] The rough playable Loading Dock (`w04-loading-dock.md` §10), added after those two, on the page, bench and wheels it shares with Warehouse Floor
 - [x] Loading Dock reworked after the owner and a player tried it: every good lift breaks the problem into a done part and a smaller one, and it ends by itself (`w04-loading-dock.md` LD-02 to LD-12), designed for landscape first (LD-40)
 - [x] After the owner played Warehouse Floor (Dec 26): the whole width and depth on the outside of the floor, the parts' sides inside, and a string's own numbers on it (WF-01, WF-02, WF-07)
+- [x] Warehouse Floor's levels 4 and 5: the total the player writes, and the long quay (`w04-warehouse-floor.md` WF-12, WF-18)
 
 **Gate:** CI green, with a browser test of the trip to Port Myriad, into Warehouse Floor, a round, and back out, and of Resume in it, and one of a round at Loading Dock by touch and by keyboard. Octus Valley plays as before. Then the owner plays both on his phone, the town moving as smoothly as Octus Valley. Review gate as for every milestone.
 

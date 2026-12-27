@@ -24,6 +24,7 @@ describe("Warehouse Floor's builder controls", () => {
       '2',
       '3',
       '4',
+      '5',
       'Start over',
     ])
     expect(kept.text).toBe(newer)

@@ -1,6 +1,6 @@
 // specs/stalls/w04-warehouse-floor.md WF-51: a round by taps alone, by drags and by keyboard alone, on the stall as it opens.
 import { describe, expect, it, vi } from 'vitest'
-import { measure, totalsOf } from '../../src/stalls/warehouse-floor/view/layout.js'
+import { measure, pxOf, totalsOf } from '../../src/stalls/warehouse-floor/view/layout.js'
 import {
   FIXED,
   readState,
@@ -394,6 +394,7 @@ describe('Warehouse Floor, played', () => {
       lines,
       numbers: [0],
       chosen: 0,
+      ...(level > 3 ? { total: 0 } : {}),
     }
     return setup(null, JSON.stringify(saved), calm)
   }
@@ -768,5 +769,104 @@ describe('Warehouse Floor, played', () => {
     expect(s.names()).toContain('The total: blank')
     expect(s.key(/^Part 29 × 20/).getAttribute('aria-pressed')).toBe('true')
     expect(s.names()).toContain('hundreds, slabs: 0')
+  })
+
+  it('WF-18: level 5’s first round, a quay, by taps alone', () => {
+    for (const [W, H] of [
+      [850, 880],
+      [412, 915],
+      [915, 412],
+      [360, 640],
+    ] as const) {
+      Object.assign(size, { W, H })
+      const s = setup(5)
+      expect(s.said()).toBe(
+        'Help Shakuntala order tiles for this quay. The quay: 213 across, 4 down',
+      )
+      expect(s.names()).toContain('ten thousands, wagons of ten stacks: 0')
+      const frame = s.box('Add a chalk line: 213 across')
+      const y = frame.y + frame.h - 6
+      // Anywhere near the end of a stretch is that end.
+      s.tap(frame.x + frame.w * 0.33, y)
+      s.tap(frame.x + frame.w * 0.75, y)
+      expect(lines(s)).toEqual({ across: [200, 210], down: [] })
+      s.click('Part 200 × 4: blank')
+      dial(s, 800)
+      s.tap(...middle(s.box('Part 10 × 4: blank')))
+      dial(s, 40)
+      s.tap(...middle(s.box('Part 3 × 4: blank')))
+      dial(s, 12)
+      s.tap(...middle(s.box('The total: blank')))
+      dial(s, 852)
+      s.tap(...middle(s.box('Submit')))
+      vi.advanceTimersByTime(4000)
+      expect(s.said()).toContain("That's a floor.")
+      expect(s.said()).toContain('852 tiles')
+      s.game.stop()
+    }
+  })
+
+  it('WF-18: a string pulled along a quay stops only at its marks, and the buttons move it by one tile from there', () => {
+    const s = onBay(5, '7346x4')
+    const M = measure(
+      { W: 850, H: 880, safe: { top: 0, right: 0, bottom: 0, left: 0 } },
+      { across: 7346, down: 4 },
+      5,
+    )
+    const marks = M.marks!.map(([n]) => n)
+    const y = M.bay.y - 6
+    const spot = (x: number) => [x, M.bay.y + M.bay.h * 0.8] as const
+    for (const part of [0.07, 0.23, 0.41, 0.66, 0.93]) {
+      const x = M.bay.x + M.bay.w * part
+      s.drag([x - 20, y], spot(x))
+      const [at] = lines(s)!.across
+      expect(marks).toContain(at)
+      // The one that looks nearest to where the finger left it, give or take what holds it there.
+      const far = (n: number): number => Math.abs(pxOf(M, 'across', n) - x)
+      expect(far(at!)).toBeLessThanOrEqual(Math.min(...marks.map(far)) + 6)
+      s.click(/^Chalk line/)
+      s.click('Wipe the line off')
+    }
+    s.drag([pxOf(M, 'across', 6000), y], spot(pxOf(M, 'across', 7000)))
+    expect(s.said()).toBe('Chalk line at 7,000 across, between 7,000 and 346')
+    s.click(/^Chalk line/)
+    s.click('Move the line one tile back')
+    expect(s.said()).toBe('Chalk line at 6,999 across, between 6,999 and 347')
+    s.click('Move the line one tile on')
+    s.click('Move the line one tile on')
+    expect(lines(s)?.across).toEqual([7001])
+    // Taken up again, it goes on from where it stands, without a jump, and then to the marks.
+    const end = middle(s.box(/^Chalk line/))
+    s.drag(end, [end[0] + 9, end[1]])
+    expect(lines(s)?.across).toEqual([7001])
+    s.drag(end, [pxOf(M, 'across', 7200) + 2, end[1]])
+    expect(lines(s)?.across).toEqual([7200])
+  })
+
+  it('WF-18, WF-05: a quay by keyboard alone, with a missed part and the bare patch it leaves', () => {
+    const s = onBay(5, '7346x4')
+    for (const at of [7340, 7300, 7000]) {
+      s.click('Add a chalk line: 7,346 across')
+      expect(s.names().some((n) => n.startsWith(`Chalk line at ${at.toLocaleString('en')} `))).toBe(
+        true,
+      )
+    }
+    expect(s.key('Add a chalk line: 7,346 across').disabled).toBe(true)
+    count(s, {
+      'Part 7,000 × 4': 27000,
+      'Part 300 × 4': 1200,
+      'Part 40 × 4': 160,
+      'Part 6 × 4': 24,
+    })
+    s.click('The total: blank')
+    dial(s, 28384)
+    s.click('Submit')
+    vi.advanceTimersByTime(7000)
+    expect(s.said()).toContain("Not yet. There's a gap.")
+    expect(s.said()).toContain('7,000 × 4: 1,000 tiles missing')
+    expect(drawn).toContain('4 rows of 7,000')
+    s.click('Lay it again')
+    // A missed part is counted again from the start.
+    expect(lines(s)).toEqual({ across: [], down: [] })
   })
 })

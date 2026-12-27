@@ -58,7 +58,7 @@ export function benchAt({ W, H, safe }, wheels, { after = false } = {}) {
       : { x, y: top + 12, w: w - 56, h: cy - 14 - (top + 12) }
     M.scene = { x: left, y: top, w: x - 10 - left, h: foot - top }
   } else if (narrow) {
-    const sheet = wheels > 4 && small ? 126 : 116,
+    const sheet = wheels > 4 ? 126 : 116,
       [head, gap] = many && H < 700 ? [14, 9] : [16, 14],
       h = head + sheet + gap + size.h + gap,
       y = foot - h,

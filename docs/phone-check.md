@@ -59,6 +59,15 @@ Sideways first, then upright.
 6. **Level 1** opens with the crates already in two piles. Is that a good way in? Then level 2, where the first split is the player's own and plays slower.
 7. **Flow:** set the next number and pull as soon as you know it, even while the crane works: every tap counts. Can all nine plates be read, folded and unfolded?
 
+## Port Myriad's Warehouse Floor, levels 4 and 5 (`specs/stalls/w04-warehouse-floor.md` §9)
+
+Harness › the stall › Builder starts at any level. Sideways first, then upright.
+
+1. **The total (level 4):** after the last part, is it plain that the parts are still to be added up? Leave it alone for a moment: its place on the docket glows, and in the first round a small hand taps it. Does a tap on the grey Submit help?
+2. **A missed total:** write one that is off. Is it plain that the floor itself was right, and that only the sum is to be done again?
+3. **The quay (level 5):** is it plain that the wavy breaks leave tiles out, and that 7 marks are 7 thousands? Does a string that stops only at round numbers feel right? Pull one, tap the frame, and move a line by one tile with its buttons.
+4. **Five wheels:** can they be turned, and all of the docket be read, folded and unfolded?
+
 ## Port Myriad's other stalls (`specs/stalls/w04-port-shops.md`)
 
 For each one that is open: is it clear what to do from the first round alone, is it fun, and does the result say plainly whether it went well and what comes next? Look at it sideways and unfolded first. Harness › the stall › Builder starts at any of its five levels.

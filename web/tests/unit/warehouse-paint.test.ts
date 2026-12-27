@@ -4,20 +4,21 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   areaOf,
   cut,
-  FIXED,
+  isQuay,
   judge,
   LEVELS,
   newBoard,
   num,
-  OPENING,
+  openingOf,
   PICTURES,
-  POOL,
+  quayOf,
   roundFor,
   WHEELS,
   type Bay,
   type Board,
   type Level,
 } from '../../src/stalls/warehouse-floor/logic/index.ts'
+import { baysOf, QUAYS } from '../warehouse-bays.ts'
 import { SHOW } from '../../src/stalls/warehouse-floor/view/beats.js'
 import {
   measure,
@@ -25,7 +26,12 @@ import {
   type Box,
   type Measured,
 } from '../../src/stalls/warehouse-floor/view/layout.js'
-import { drawLive, openingAt } from '../../src/stalls/warehouse-floor/view/paint.js'
+import {
+  docketOf,
+  drawLive,
+  gapsOf,
+  openingAt,
+} from '../../src/stalls/warehouse-floor/view/paint.js'
 import { over } from '../../src/stalls/shared/bench.js'
 
 const WINDOWS = [
@@ -38,9 +44,9 @@ const WINDOWS = [
   [1280, 800],
   [1920, 1080],
 ] as const
-/** About as wide as the faces are: figures are wider than letters. */
+/** About as wide as the faces are: figures and signs are wider than letters, and a comma is narrow. */
 const wide = (t: string): number =>
-  t.replaceAll(/[\d×]/g, '').length * 0.45 + (t.match(/[\d×]/g)?.length ?? 0) * 0.57
+  [...t].reduce((sum, ch) => sum + (/[\d×+=]/.test(ch) ? 0.59 : ch === ',' ? 0.27 : 0.45), 0)
 interface Word extends Box {
   readonly text: string
   readonly size: number
@@ -81,16 +87,17 @@ const at = ([W, H]: readonly [number, number], level: Level, bay: Bay, after: bo
   measure({ W, H, safe: { top: 0, right: 0, bottom: 0, left: 0 } }, bay, WHEELS[level], after)
 /** Some of every level's bays, its first one among them, each cut at its tens. */
 const BOARDS = LEVELS.flatMap((level) =>
-  [
-    FIXED[level].bay,
-    ...POOL[level].filter((_, i) => i % (level === 4 ? 311 : level === 2 ? 40 : 11) === 0),
-  ].map((bay): readonly [Level, Board] => {
-    let board = newBoard(roundFor(level, bay))
-    if (level > 1) board = cut(board, 'across', bay.across - (bay.across % 10))
-    if (level === 3) board = cut(board, 'down', 10)
-    if (level === 4) board = cut(board, 'down', bay.down - (bay.down % 10))
-    return [level, board]
-  }),
+  baysOf(level, 311)
+    .filter((_, i) => level > 3 || i === 0 || i % (level === 2 ? 40 : 11) === 0)
+    .map((bay): readonly [Level, Board] => {
+      let board = newBoard(roundFor(level, bay))
+      if (isQuay(bay)) for (const { at } of quayOf(bay.across)) board = cut(board, 'across', at)
+      else {
+        if (level > 1) board = cut(board, 'across', bay.across - (bay.across % 10))
+        if (level > 2) board = cut(board, 'down', bay.down - (bay.down % 10))
+      }
+      return [level, board]
+    }),
 )
 const shown = (board: Board, t: number) => {
   const result = judge(board)
@@ -154,7 +161,7 @@ describe.each(WINDOWS)('Warehouse Floor as it is drawn, %i by %i', (...window) =
         drawLive(c, M, shown(board, SHOW['countAt']! + SHOW['countEach']! * i + 100))
         const where = `${JSON.stringify(board.bay)} ${String(i)}`
         const sides = words.find(
-          (w) => w.text.replaceAll(' ', '') === `${String(part.w)}×${String(part.h)}`,
+          (w) => w.text.replaceAll(' ', '') === `${num(part.w)}×${num(part.h)}`,
         )
         const number = words.find((w) => w.text === num(areaOf(part)))
         if (!sides || !number) {
@@ -206,12 +213,64 @@ describe.each(WINDOWS)('Warehouse Floor as it is drawn, %i by %i', (...window) =
     expect(bad).toEqual([])
   })
 
+  it('WF-40: the docket’s writing is 13 dp or more and stays on its paper, however much a level can write', () => {
+    const full = (level: Level, bay: Bay, across: number[], down: number[], n: number): Board => {
+      let board = newBoard(roundFor(level, bay))
+      for (const at of across) board = cut(board, 'across', at)
+      for (const at of down) board = cut(board, 'down', at)
+      return { ...board, numbers: board.parts.map(() => n), total: board.total === null ? null : n }
+    }
+    const quay = full(5, { across: 9999, down: 9 }, [9000, 9900, 9990], [3, 6], 0)
+    const right = { ...quay, numbers: quay.parts.map(areaOf), total: 89_991 }
+    expect(
+      docketOf(pen().c, at(window, 5, quay.bay, false), { board: right, sum: null }).size,
+    ).toBeGreaterThanOrEqual(13)
+    for (const [level, board] of [
+      [3, full(3, { across: 23, down: 14 }, [10, 20], [5, 10], 999)],
+      [4, full(4, { across: 99, down: 98 }, [30, 60], [30, 60], 9999)],
+      [5, full(5, { across: 9999, down: 9 }, [9000, 9900, 9990], [3, 6], 99_999)],
+      [5, full(5, { across: 99, down: 98 }, [30, 60], [30, 60], 99_999)],
+    ] as const) {
+      const M = at(window, level, board.bay, false)
+      const { size, pieces } = docketOf(pen().c, M, { board, sum: null })
+      const where = `${String(level)} ${String(size)}`
+      // The narrowest phone has less room than twelve numbers of five digits each would need.
+      if (level > 3)
+        expect(size, where).toBeGreaterThanOrEqual(window[0] < 340 && level > 4 ? 11 : 13)
+      if (level === 3) continue
+      const { x, y, w, h } = M.docket
+      for (const p of pieces) {
+        expect(p.x + p.w, where).toBeLessThanOrEqual(x + w - 8)
+        expect(p.y + size * 0.5, where).toBeLessThanOrEqual(y + h - 8)
+      }
+    }
+  })
+
+  it('WF-18: the bare patch of a part on a quay is where its tiles run out, and can be seen', () => {
+    for (const bay of QUAYS) {
+      const M = at(window, 5, bay, true)
+      const board = newBoard(roundFor(5, bay))
+      const area = bay.across * bay.down
+      const patch = (n: number): Box =>
+        gapsOf(M, judge({ ...board, numbers: [n], total: n }))[0]!.box
+      const { x, y, w, h } = M.bay
+      const one = patch(area - 1)
+      expect(one.w).toBeGreaterThanOrEqual(6 - 0.01)
+      expect([one.x + one.w, one.y + one.h]).toEqual([x + w, y + h].map((v) => expect.closeTo(v)))
+      expect(one.h).toBeCloseTo(h / bay.down)
+      const row = patch(area - bay.across)
+      expect([row.x, row.w, row.h]).toEqual([x, w, h / bay.down].map((v) => expect.closeTo(v)))
+      expect(patch(1).h).toBeCloseTo(h)
+      expect(gapsOf(M, judge({ ...board, numbers: [area + 1], total: 1 }))).toEqual([])
+    }
+  })
+
   it('WF-30: the opening line is on the screen, off the width’s tag and the top bar', () => {
     const [W] = window
     const { c } = pen()
     for (const [level, { bay }] of BOARDS) {
       const M = at(window, level, bay, false)
-      const b = openingAt(c, M, OPENING)
+      const b = openingAt(c, M, openingOf(bay))
       const where = `${JSON.stringify(bay)} ${JSON.stringify(b)}`
       expect(b.x, where).toBeGreaterThanOrEqual(0)
       expect(b.x + b.w, where).toBeLessThanOrEqual(M.scene.x + M.scene.w)

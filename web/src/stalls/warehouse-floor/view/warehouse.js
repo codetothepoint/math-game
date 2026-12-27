@@ -631,8 +631,10 @@ export function makeWarehouse(host, env) {
     pull.finger = across ? p.x : p.y
     const px = pull.finger - pull.grip,
       off = px - pxOf(M, side, pull.at),
+      // A line a tile off a mark of a quay is held where it stands from the start, and goes when it is pulled to another.
+      begun = pull.key || (M.marks && from !== null),
       still =
-        pull.key && !pull.full && Math.abs(off) < toNext(side, pull.at, Math.sign(off)) / 2 + HOLD,
+        begun && !pull.full && Math.abs(off) < toNext(side, pull.at, Math.sign(off)) / 2 + HOLD,
       to = tileOf(M, side, px),
       free = still
         ? pull.at

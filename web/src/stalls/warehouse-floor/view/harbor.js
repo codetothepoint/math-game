@@ -90,7 +90,13 @@ export function drawHarbor(c, M) {
     n = Math.max(2, Math.round(bay.w / 170))
   for (let i = 0; i < n; i++) {
     const x = scene.x + ((i + 0.5) * scene.w) / n
-    if (x > tag.x - 14 && x < tag.x + tag.w + 14) continue
+    // not behind the width's tag, or the top bar's button
+    if (
+      [tag, M.learn].some(
+        (b) => x > b.x - 14 && x < b.x + b.w + 14 && wall + EDGE > b.y && wall < b.y + b.h,
+      )
+    )
+      continue
     at(c, x, wall + EDGE / 2 - 1, 1.05, bollard)
   }
 }

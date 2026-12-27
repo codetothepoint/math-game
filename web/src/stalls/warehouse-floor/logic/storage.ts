@@ -3,7 +3,7 @@
 import { count, counts, obj, oneOf, readClimb, readJob } from '../../shared/reading.ts'
 import { TOTAL, type Written } from './board.ts'
 import { boardOf, PICTURES, type FloorState, type Unfinished } from './progress.ts'
-import { FIXED, LEVELS, nameOf, POOL, roundFor } from './rounds.ts'
+import { canDraw, LEVELS, nameOf, roundFor } from './rounds.ts'
 
 const VERSION = 1
 
@@ -29,8 +29,9 @@ function unfinished(x: unknown): Unfinished | null {
     const o = obj(x)
     const level = oneOf(o['level'], LEVELS)
     const given = oneOf(o['given'], [0, 1] as const)
-    const bay = [...POOL[level], FIXED[level].bay].find((b) => nameOf(b) === o['bay'])
-    if (!bay) return null
+    const [across = 0, down = 0] = String(o['bay']).split('x').map(Number)
+    const bay = { across, down }
+    if (nameOf(bay) !== o['bay'] || !canDraw(level, bay)) return null
     const lines = obj(o['lines'])
     const w: Written = {
       lines: { across: counts(lines['across']), down: counts(lines['down']) },

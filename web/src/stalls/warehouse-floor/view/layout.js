@@ -72,7 +72,7 @@ export function measure(window, bay, wheels, after = false) {
   // A quay needs its length more than she needs hers, so she stands under it, smaller if that is what it takes.
   if (quay) {
     const least = sky + tagH + edge + DEEP.least + side + (wide ? 7 : 10) + 2
-    head = clamp((floor - least) / 122, 0.68, head)
+    head = clamp((floor - least) / 122, 0.6, head)
   }
   M.whoScale = head
   const ww = 62 * head + 14, // Shakuntala, side to side
@@ -119,7 +119,7 @@ export function measure(window, bay, wheels, after = false) {
     y:
       f.y0 +
       (quay
-        ? Math.max(0, spare) * (f.side ? 0 : 0.42)
+        ? Math.max(0, spare) * (f.side ? 0 : 0.6)
         : Math.max(Math.min(spare / 2, free, 80 * k), lower <= free ? lower : 0)),
     w,
     h,
@@ -505,8 +505,9 @@ export function besides(b, q) {
  */
 export function partWriting(M, part, text, width, b = partBox(M, part)) {
   const n = text.length > 2 ? text.replaceAll(/\d/g, '8') : '88',
-    room = { w: b.w - (M.marks ? 6 : 10), h: b.h - 11 },
+    room = { w: b.w - (M.marks ? 4 : 10), h: b.h - 11 },
     least = 13,
+    small = M.marks ? 13 : 14,
     most = 56 * M.k * (M.wide || M.narrow ? 0.8 : 1)
   // The sides stay about half as big as the number, first over it, then beside it. Only where neither goes do they shrink and
   // close up.
@@ -519,7 +520,7 @@ export function partWriting(M, part, text, width, b = partBox(M, part)) {
   const plain = `${num(part.w)} × ${num(part.h)}`,
     tight = `${num(part.w)}×${num(part.h)}`
   for (const squeeze of [false, true])
-    for (let size = most; size >= 14; size -= 1) {
+    for (let size = most; size >= small; size -= 1) {
       const label = clamp(size * 0.54, least, M.tag * 0.84),
         lw = width(plain, label, false),
         nw = width(n, size, true),

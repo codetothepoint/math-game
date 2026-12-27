@@ -38,6 +38,7 @@ export const LABEL = {
 
 /** CW-02, CW-09: what one click of each wheel counts, the largest first. */
 export const WHEEL = [
+  { place: 'ten thousands', counts: 'wagons of ten stacks' },
   { place: 'thousands', counts: 'stacks of ten slabs' },
   { place: 'hundreds', counts: 'slabs' },
   { place: 'tens', counts: 'strips' },
@@ -51,7 +52,8 @@ export const rowsLine = ({ w, h }: Part): string =>
 const tiles = (n: number): string => `${num(n)} ${n === 1 ? 'tile' : 'tiles'}`
 /** WF-43: names for a screen reader. */
 export const NAME = {
-  bay: ({ across, down }: Bay) => `The bay: ${num(across)} across, ${num(down)} down`,
+  bay: ({ across, down }: Bay) =>
+    `${isQuay({ across, down }) ? 'The quay' : 'The bay'}: ${num(across)} across, ${num(down)} down`,
   frame: (side: Side, { across, down }: Bay) =>
     side === 'across'
       ? `Add a chalk line: ${num(across)} across`
@@ -101,8 +103,11 @@ export const ALL_COPY: readonly string[] = [
   ...LESSON.map(plain),
   rowsLine(some),
   rowsLine({ ...some, h: 4 }),
+  rowsLine({ ...some, w: 7000, h: 4 }),
   ...POOL[1].flatMap((b) => [NAME.bay(b), NAME.frame('across', b), NAME.frame('down', b)]),
+  NAME.bay({ across: 7346, down: 4 }),
   NAME.line('across', 20, 20, 3),
+  NAME.line('across', 7000, 7000, 346),
   NAME.less,
   NAME.more,
   NAME.wipe,

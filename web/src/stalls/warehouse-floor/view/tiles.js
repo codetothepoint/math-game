@@ -351,8 +351,8 @@ export function drawRow(c, b, { marks }, { up = 0, picture = null, show = 0 } = 
 const clamp2 = (v, most) => Math.max(0.7, Math.min(most, v))
 const MOTIFS = { whale: 0, crab: 1, octopus: 2, turtle: 1, fish: 0, boat: 3 }
 
-/** The slabs, strips and tiles that wait beside the bay. */
-export function drawStore(c, { x, y, w, h, across }) {
+/** The slabs, strips and tiles that wait beside the bay. On a quay no slab fits (WF-18), so there are none. */
+export function drawStore(c, { x, y, w, h, across }, all = true) {
   const k = across ? Math.min(h / 84, w / 280) : Math.min(w / 96, h / 235)
   const spot = across
     ? [
@@ -366,21 +366,22 @@ export function drawStore(c, { x, y, w, h, across }) {
         [x + 4 * k, y + h * 0.5 + 82 * k],
       ]
   const [slabs, strips, tiles] = spot
-  at(c, ...slabs, k, (c) => {
-    shape(c, oval(42, 78, 46, 7), 'rgba(90,45,25,.2)')
-    for (let i = 0; i < 4; i++) {
-      const Y = 62 - i * 10
-      shape(c, `M0 ${Y}l12 -34h60l12 34z`, COLOR.slab[i % 2], COLOR.slab[2], 2.6)
-      shape(c, box(0, Y, 84, 9, 1.5), '#2f8d82', COLOR.slab[2], 2.6)
-    }
-    for (let i = 1; i < 6; i++)
-      stroke(
-        c,
-        `M${i * 14} 30L${12 + i * 10} 0M${2 + i * 2} ${32 - i * 5.4}H${82 - i * 2}`,
-        'rgba(23,75,72,.4)',
-        1.3,
-      )
-  })
+  if (all)
+    at(c, ...slabs, k, (c) => {
+      shape(c, oval(42, 78, 46, 7), 'rgba(90,45,25,.2)')
+      for (let i = 0; i < 4; i++) {
+        const Y = 62 - i * 10
+        shape(c, `M0 ${Y}l12 -34h60l12 34z`, COLOR.slab[i % 2], COLOR.slab[2], 2.6)
+        shape(c, box(0, Y, 84, 9, 1.5), '#2f8d82', COLOR.slab[2], 2.6)
+      }
+      for (let i = 1; i < 6; i++)
+        stroke(
+          c,
+          `M${i * 14} 30L${12 + i * 10} 0M${2 + i * 2} ${32 - i * 5.4}H${82 - i * 2}`,
+          'rgba(23,75,72,.4)',
+          1.3,
+        )
+    })
   at(c, ...strips, k, (c) => {
     shape(c, oval(42, 58, 44, 6), 'rgba(90,45,25,.2)')
     for (let r = 0; r < 3; r++)
