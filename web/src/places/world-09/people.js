@@ -492,6 +492,38 @@ export const People9 = (() => {
       top: '#9db98d',
       leg: '#54486a',
     },
+    wangari: {
+      name: 'Wangari',
+      skin: 'deep',
+      style: 'bun',
+      hair: '#2a1c28',
+      top: '#e9ae3c',
+      skirt: '#3f6e63',
+      shoe: '#54403f',
+    },
+    jagadish: {
+      name: 'Jagadish',
+      skin: 'brown',
+      style: 'short',
+      hair: '#b9b2bd',
+      hairI: '#5b5068',
+      beard: '#b9b2bd',
+      glasses: '#33294a',
+      top: '#f3e8d6',
+      coat: '#8a6a58',
+      leg: '#54486a',
+      shoe: '#4a3550',
+    },
+    kiyoshi: {
+      name: 'Kiyoshi',
+      skin: 'fair',
+      style: 'short',
+      hair: '#2a2438',
+      size: 0.8,
+      top: '#4f9fb4',
+      leg: '#8a7a64',
+      shoe: '#fff',
+    },
   }
   return { draw, CAST, SKIN }
 })()

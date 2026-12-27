@@ -1,0 +1,477 @@
+// specs/design/world-09/growth/halflife-hollow.md, specs/towns-and-stalls.md TS-42 to TS-46, TS-50, TS-55, and specs/art-direction.md AD-10
+// to AD-13: Halflife Hollow as it is built.
+import * as THREE from 'three'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { WORLDS } from '../../src/data/worlds.ts'
+import { makeRender } from '../../src/drawing/kit.js'
+import { PITCH } from '../../src/places/hearthbake/figures.js'
+import { People } from '../../src/places/hearthbake/people.js'
+import { CAST as PORT } from '../../src/places/port-ledger/cast.js'
+import { buildCountry } from '../../src/places/growth/country.js'
+import { DISHES, GOLDEN, colonies } from '../../src/places/growth/culture.js'
+import { GROWING, LAB, SAMPLES, TRACK } from '../../src/places/growth/days.js'
+import {
+  BASIN,
+  BEDS,
+  CHANNEL,
+  CROSS,
+  FLOWERS,
+  POND,
+  bedAt,
+  ways,
+} from '../../src/places/growth/garden.js'
+import {
+  AT_GLASS,
+  DOWN,
+  DROP,
+  EDGE,
+  END,
+  FLOOR,
+  GLASS,
+  R0,
+  RAMP,
+  SQUARE,
+  STALLS,
+  START,
+  TERRACE,
+  TURN,
+  WALK,
+  YAW,
+  beside,
+  half,
+  height,
+  level,
+  placeAt,
+  reach,
+  rim,
+  wall,
+} from '../../src/places/growth/land.js'
+import { FLYERS, FRETS, SHARES, STRING, VINE, fret, vine } from '../../src/places/growth/shops.js'
+import { buildTown } from '../../src/places/growth/town.js'
+import { SIZE, makeFloors } from '../../src/places/town/floors.js'
+import { gap } from '../../src/places/town/parts.js'
+import { People9 } from '../../src/places/world-09/people.js'
+
+let town, own, country, floors
+beforeAll(() => {
+  const pen = new Proxy(
+    {},
+    {
+      get: (_, key) => (key === 'measureText' ? () => ({ width: 1 }) : () => undefined),
+      set: () => true,
+    },
+  )
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(pen)
+  const render = makeRender()
+  town = buildTown(render)
+  own = [...town.solids]
+  country = buildCountry(render, town)
+  floors = makeFloors(town)
+})
+
+/** How many cells it takes on wheels from one place to all others: -1 where there is no way. */
+const from = (start) => {
+  const { G, cell } = floors,
+    far = new Int32Array(G.w.length).fill(-1),
+    line = [cell(...start)]
+  far[line[0]] = 0
+  for (let n = 0; n < line.length; n++) {
+    const c = line[n]
+    for (const d of [1, -1, G.nx, -G.nx])
+      if (far[c + d] === -1 && !G.w[c + d]) {
+        far[c + d] = far[c] + 1
+        line.push(c + d)
+      }
+  }
+  return ([x, z]) => far[cell(x, z)]
+}
+/** The steepest there is along a way, a quarter of a step at a time. */
+const steepest = (line) => {
+  let most = 0
+  line.slice(1).forEach((b, i) => {
+    const a = line[i],
+      l = Math.hypot(b[0] - a[0], b[1] - a[1])
+    for (let t = 0; t + 0.25 / l <= 1; t += 0.25 / l) {
+      const at = (t) => height(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+      most = Math.max(most, Math.abs(at(t + 0.25 / l) - at(t)) / 0.25)
+    }
+  })
+  return most
+}
+const spot = (i, r) => beside(i, r - reach(i))
+const range = (a, b, step) =>
+  Array.from({ length: Math.round((b - a) / step) + 1 }, (_, i) => a + i * step)
+
+describe('where people go', () => {
+  it('TS-43: every door, the cable car and the glasshouse can be reached on wheels from every other', () => {
+    const { G, cell } = floors
+    const all = {
+      'the cable car': town.ride.stand,
+      'the glasshouse': AT_GLASS,
+      'the square': SQUARE,
+      ...Object.fromEntries(Object.values(town.stalls).map((s) => [s.name, s.stand])),
+    }
+    expect(Object.keys(all)).toHaveLength(11)
+    for (const [a, p] of Object.entries(all)) {
+      expect(G.w[cell(...p)], a).toBe(0)
+      const far = from(p)
+      for (const [b, q] of Object.entries(all))
+        expect(far(q), `${a} to ${b}`).toBeGreaterThanOrEqual(0)
+    }
+  })
+
+  it('TS-44, TS-47: and so can everywhere that people stop', () => {
+    const { G, cell } = floors
+    const open = (g, p, what) => expect(G[g][cell(...p)], `${what} at ${String(p)}`).toBe(0)
+    for (const p of town.spots) open('b', p, 'a spot')
+    for (const p of TRACK) open('w', p, 'Sofya')
+    for (const p of [LAB, ...SAMPLES]) open('b', p, 'Percy')
+    for (const p of GROWING) open('b', p, 'Jagadish')
+    for (const id of town.standing) open('b', town.serve[id], id)
+  })
+
+  it('TS-43: no way is steeper than 1 in 12: the road, the ramp, the walk along the rim and the way across', () => {
+    const road = range(START, DOWN, 0.02)
+    expect(steepest(road.map((i) => beside(i)))).toBeLessThan(1 / 14)
+    expect(steepest(road.map((i) => beside(i, -half(i) + SIZE.wheels.r)))).toBeLessThan(1 / 12)
+    const { f } = STALLS.culture
+    for (const u of [RAMP.x0 + 0.6, 2.6, RAMP.x1 - 0.6])
+      expect(steepest([f.w(u, 0), f.w(u, RAMP.z1 - 0.01)]), `the ramp at ${u}`).toBeLessThan(1 / 12)
+    // wide enough for two on wheels
+    expect(RAMP.x1 - RAMP.x0).toBeGreaterThan(4 * SIZE.wheels.r + 0.4)
+    const walk = range(WALK.i0 + 0.27, WALK.i1, 0.01).map((i) => spot(i, (rim(i) + wall(i)) / 2))
+    expect(steepest(walk)).toBeLessThan(1 / 12)
+    expect(
+      steepest(range(CROSS[1][0], CROSS.at(-1)[0], 0.02).map((i) => spot(i, crossAt(i)))),
+    ).toBeLessThan(1 / 11.9)
+  })
+  /** How far out the way across is at a place. */
+  const crossAt = (i) => {
+    const line = ways().at(-2).line
+    return line
+      .reduce((best, p) => (Math.abs(placeOf(p) - i) < Math.abs(placeOf(best) - i) ? p : best))
+      .reduce((a, b) => Math.hypot(a, b))
+  }
+  const placeOf = ([x, z]) => placeAt(x, z) + TURN
+
+  it('the way across is a short cut, and so is the walk from the cable car to the Culture Room', () => {
+    const { rumor, vine: v, culture } = town.stalls
+    const along = (a, b) =>
+      range(a, b, 0.01)
+        .slice(1)
+        .reduce((l, i) => l + Math.hypot(...beside(i).map((q, k) => q - beside(i - 0.01)[k])), 0)
+    // counted square by square, a way is up to 1.4 times as long as it is
+    expect(from(rumor.stand)(v.stand) * 0.25).toBeLessThan(along(5.1, 7) * 1.25)
+    expect(from(town.ride.stand)(culture.stand) * 0.25).toBeLessThan(along(START, 3) * 0.5)
+  })
+
+  it('TS-43: there is level ground in front of every door, with room to turn', () => {
+    for (const s of Object.values(town.stalls)) {
+      const [x, z] = s.stand
+      for (let t = 0; t < 6.3; t += 0.4)
+        expect(
+          Math.abs(height(x + Math.cos(t) * 0.6, z + Math.sin(t) * 0.6) - height(x, z)),
+          s.name,
+        ).toBeLessThan(0.06)
+      // from where one stands to the sill
+      const [u, v] = [Math.sin(s.face), Math.cos(s.face)]
+      for (let d = 0; d < 1.2; d += 0.1)
+        expect(Math.abs(height(x + u * d, z + v * d) - height(x, z)), s.name).toBeLessThan(0.08)
+      for (const o of own) expect(gap(o, x, z), s.name).toBeGreaterThan(0.56)
+      const k = town.keepers[s.id]
+      expect(Math.hypot(k[0] - x, k[1] - z), s.name).toBeGreaterThan(1.05)
+      for (const o of own) expect(gap(o, ...k), `${s.name}’s keeper`).toBeGreaterThan(0.3)
+    }
+  })
+
+  it('TS-55: the cable car waits on the rim where the road starts, level with it, and AST-3R looks down the road', () => {
+    const { ride } = town
+    expect([height(...ride.stand), height(...ride.deck), level(START)].map(Math.abs)).toEqual([
+      0, 0, 0,
+    ])
+    const [x, z] = beside(START)
+    expect(Math.hypot(ride.stand[0] - x, ride.stand[1] - z)).toBeLessThan(5.5)
+    expect(x < 0 && z < 0).toBe(true) // in the north-west
+    const [u, v] = beside(START + 0.05)
+    expect(Math.cos(ride.then - Math.atan2(u - x, v - z))).toBeGreaterThan(0.98)
+    expect(ride.name).toBe('Cable car')
+  })
+
+  it('nobody can stand in a building, in a wall or over the edge of one', () => {
+    const { G, spot: at } = floors
+    const e = 0.35
+    for (let c = 0; c < G.b.length; c++) {
+      if (G.b[c]) continue
+      const [x, z] = at(c),
+        y = height(x, z)
+      expect(Math.hypot(x, z)).toBeLessThan(EDGE)
+      for (const [u, v] of [
+        [e, 0],
+        [-e, 0],
+        [0, e],
+        [0, -e],
+      ])
+        if (Math.abs(height(x + u, z + v) - y) > 0.15)
+          throw new Error(`${x}, ${z} is at the edge of a wall`)
+      for (const { name, box } of Object.values(town.stalls))
+        if (gap(box, x, z) < 0.3) throw new Error(`${x}, ${z} is in ${name}`)
+    }
+  })
+})
+
+describe('nothing cuts through anything', () => {
+  const round = (s, n = 24) =>
+    Array.from({ length: n }, (_, i) => {
+      const t = (i / n) * 2 * Math.PI
+      if (s.r != null) return [s.x + Math.cos(t) * s.r, s.z + Math.sin(t) * s.r]
+      const [c, k] = [Math.cos(s.a), Math.sin(s.a)],
+        [u, v] = [
+          Math.max(-s.w, Math.min(s.w, Math.cos(t) * s.w * 1.5)),
+          Math.max(-s.d, Math.min(s.d, Math.sin(t) * s.d * 1.5)),
+        ]
+      return [s.x + u * c + v * k, s.z - u * k + v * c]
+    })
+
+  it('TS-44, AD-13: every building stands on one level, clear of the walls, the road and each other', () => {
+    for (const s of Object.values(town.stalls)) {
+      const { box } = s
+      if (s.id === 'seeds') continue // a mound: below
+      for (const [x, z] of round({ ...box, w: box.w + 0.1, d: box.d + 0.1 }, 60)) {
+        expect(Math.abs(height(x, z) - box.y), `${s.name} at ${x}, ${z}`).toBeLessThan(0.35)
+        const [r, i] = [Math.hypot(x, z), placeAt(x, z)]
+        for (const j of [i, i + TURN, i + 2 * TURN])
+          if (j < END) expect(Math.abs(r - reach(j)), s.name).toBeGreaterThan(half(j) + 0.2)
+        for (const o of Object.values(town.stalls))
+          if (o !== s) expect(gap(o.box, x, z), `${s.name}, ${o.name}`).toBeGreaterThan(2.5)
+        expect(Math.hypot(x - GLASS.x, z - GLASS.z)).toBeGreaterThan(GLASS.r + 1)
+      }
+    }
+    for (const [x, z] of round({ ...town.stalls.seeds.box, w: 2, d: 1.2 }, 40))
+      expect(Math.abs(height(x, z) - town.stalls.seeds.box.y)).toBeLessThan(0.35)
+  })
+
+  it('TS-45: what stands in town stands clear of everything else', () => {
+    // parts of one thing: a pool's two halves, a wall's lengths, the terrace's edge and the wall it runs into, a neck by its shop
+    const parts = (a, b) =>
+      (a.wall && b.wall) || (Math.abs(a.a - b.a) < 1e-6 && Math.hypot(a.x - b.x, a.z - b.z) < 12)
+    const { f } = STALLS.culture
+    const edge = (s) => s.d === 0.15 && Math.hypot(s.x - f.x, s.z - f.z) < 12
+    own.forEach((a, i) => {
+      for (const b of own.slice(i + 1)) {
+        if (
+          Math.hypot(a.x - b.x, a.z - b.z) > 14 ||
+          parts(a, b) ||
+          (edge(a) && (edge(b) || b.wall)) ||
+          (edge(b) && a.wall)
+        )
+          continue
+        const near = Math.min(...round(a).map(([x, z]) => gap(b, x, z)))
+        expect(near, `${JSON.stringify(a)} and ${JSON.stringify(b)}`).toBeGreaterThan(-0.01)
+      }
+    })
+  })
+
+  it('nothing stands on the road, or on a way to a door', () => {
+    const doors = [
+      ...Object.values(town.stalls).map((s) => s.door),
+      AT_GLASS.map((v, i) => v - i * 0.8),
+    ]
+    for (const s of own) {
+      for (const [x, z] of round(s, 12)) {
+        const [r, i] = [Math.hypot(x, z), placeAt(x, z)]
+        for (const j of [i, i + TURN, i + 2 * TURN])
+          if (j < END)
+            expect(Math.abs(r - reach(j)), `${s.x}, ${s.z}`).toBeGreaterThan(half(j) - 0.02)
+      }
+      for (const { line } of ways())
+        for (const p of line.filter((p) =>
+          doors.every((d) => Math.hypot(p[0] - d[0], p[1] - d[1]) > 1.8),
+        ))
+          expect(gap(s, ...p), `${s.x}, ${s.z}`).toBeGreaterThan(0.38)
+    }
+  })
+
+  it('TS-46: the country keeps out of the town, off the channel and from under the cable', () => {
+    expect(country.taken.length).toBeGreaterThan(80)
+    const { from: a, to: b } = CHANNEL
+    for (const [x, z, w, d] of country.taken.slice(1)) {
+      const r = Math.min(w, d)
+      expect(Math.hypot(x, z) - r, `${x}, ${z}`).toBeGreaterThan(EDGE - 0.5)
+      const t = Math.max(
+        0,
+        Math.min(
+          1,
+          ((x - a[0]) * (b[0] - a[0]) + (z - a[2]) * (b[2] - a[2])) /
+            ((b[0] - a[0]) ** 2 + (b[2] - a[2]) ** 2),
+        ),
+      )
+      expect(
+        Math.hypot(a[0] + (b[0] - a[0]) * t - x, a[2] + (b[2] - a[2]) * t - z),
+        `${x}, ${z}`,
+      ).toBeGreaterThan(Math.min(r, 1.2))
+    }
+  })
+})
+
+describe('what is written in it', () => {
+  it('AD-10: every name is there, whole, from in front of it and from behind', () => {
+    town.root.updateMatrixWorld(true)
+    const solid = []
+    town.root.traverse((o) => {
+      if (o.kit && o.body) {
+        o.body.material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })
+        solid.push(o.body)
+      }
+    })
+    const ray = new THREE.Raycaster()
+    ray.far = 40
+    const names = [
+      ...WORLDS.worlds
+        .find((w) => w.world === 9)
+        .map.towns.find((t) => t.id === 'growth')
+        .stalls.map((s) => s.name),
+      'Halflife Hollow',
+    ]
+    for (const name of names)
+      expect(
+        town.signs.filter((s) => s.text === name),
+        name,
+      ).toHaveLength(2)
+    for (const { text, corners } of town.signs) {
+      const [a, b, c, d] = corners.map((p) => new THREE.Vector3(...p))
+      const out = b.clone().sub(a).cross(d.clone().sub(a)).normalize()
+      // from the side it faces, at the slant that a town is always seen at
+      const yaw = Math.atan2(out.x, out.z),
+        at = new THREE.Vector3(
+          Math.sin(yaw) * Math.cos(PITCH),
+          Math.sin(PITCH),
+          Math.cos(yaw) * Math.cos(PITCH),
+        )
+      let clear = 0
+      for (const u of [0.02, 0.25, 0.5, 0.75, 0.98])
+        for (const v of [0.06, 0.5, 0.94]) {
+          const p = a.clone().lerp(b, u).lerp(d.clone().lerp(c, u), v)
+          ray.set(p.addScaledVector(at, 0.03), at)
+          if (!ray.intersectObjects(solid, false).length) clear++
+        }
+      expect(clear, text).toBe(15)
+    }
+  })
+
+  it('TS-52: the usual view sees the front of every stall', () => {
+    for (const s of Object.values(town.stalls))
+      expect(Math.cos(s.face + Math.PI - YAW), s.name).toBeGreaterThan(0.5)
+  })
+})
+
+describe('who is in it', () => {
+  it('TS-42: nobody here has the name of anyone else in either world', () => {
+    const names = [People.CAST, PORT, People9.CAST].map((c) => Object.values(c).map((p) => p.name)),
+      here = names.pop()
+    expect(new Set(here).size).toBe(here.length)
+    expect(here.filter((n) => names.flat().includes(n))).toEqual([])
+  })
+})
+
+describe('what is hidden in it', () => {
+  it('AD-12: four places along the road is always half as far from the middle, and it goes down by the same amount each', () => {
+    expect(R0).toBe(32)
+    for (let i = START; i < 8; i += 0.3) expect(reach(i + 4)).toBeCloseTo(reach(i) / 2, 10)
+    expect([reach(0), reach(4), reach(8)]).toEqual([32, 16, 8])
+    for (let i = 0; i < DOWN - 1; i += 0.5)
+      expect(level(i + 1) - level(i)).toBeCloseTo(-DROP / DOWN, 10)
+    expect(level(DOWN)).toBe(FLOOR)
+    // it goes on in the same curve to the glasshouse's door
+    const [x, z] = beside(END)
+    expect(Math.hypot(x - AT_GLASS[0], z - AT_GLASS[1])).toBeLessThan(2)
+  })
+
+  it('AD-12: the dishes have 1, 2, 4, 8 and 16 colonies, none on top of another or over the rim', () => {
+    expect(DISHES).toEqual([1, 2, 4, 8, 16])
+    for (const n of DISHES) {
+      const all = colonies(n, 0.7)
+      expect(all).toHaveLength(n)
+      all.forEach(([x, y, s], i) => {
+        expect(Math.hypot(x, y) + s).toBeLessThan(0.75)
+        for (const [u, v, t] of all.slice(i + 1))
+          expect(Math.hypot(x - u, y - v)).toBeGreaterThan(s + t)
+      })
+    }
+  })
+
+  it('AD-12: the pond is exactly half covered', () => {
+    // its weed ends at a line through the middle of the water, and an oval is the same on both sides of one
+    const green = []
+    town.root.traverse((o) => {
+      if (!o.kit || !o.body) return
+      const { position: p, col } = o.body.geometry.attributes
+      for (let i = 0; i < p.count; i += 3) {
+        const c = new THREE.Color(col.getX(i), col.getY(i), col.getZ(i)).getHexString(
+          THREE.LinearSRGBColorSpace,
+        )
+        if (c === '8fb56a' || c === '4f9fb4')
+          green.push([c, ...[0, 1, 2].map((k) => [p.getX(i + k), p.getZ(i + k)])])
+      }
+    })
+    const [x, z] = beside(POND.i, POND.dr),
+      area = (color) =>
+        green
+          .filter(
+            ([c, ...t]) =>
+              c === color && t.every(([u, v]) => Math.hypot(u - x, v - z) < POND.a + 0.1),
+          )
+          .reduce(
+            (s, [, a, b, c]) =>
+              s + Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2,
+            0,
+          )
+    expect(area('8fb56a') / area('4f9fb4')).toBeCloseTo(0.5, 2)
+  })
+
+  it('AD-12: the seed beds have 1, 2, 4 and 8 sprouts, in that order along the road', () => {
+    expect(BEDS).toEqual([1, 2, 4, 8])
+    const at = BEDS.map((_, n) => placeAt(...bedAt(n)))
+    expect(at).toEqual([...at].sort((a, b) => a - b))
+  })
+
+  it('AD-12: the frets are where a real neck has them, and the twelfth is halfway along the string', () => {
+    expect(fret(0)).toBe(0)
+    expect(fret(12)).toBeCloseTo(STRING / 2, 12)
+    for (let n = 1; n < FRETS; n++)
+      expect((STRING - fret(n + 1)) / (STRING - fret(n))).toBeCloseTo(2 ** (-1 / 12), 12)
+  })
+
+  it('AD-12: on the Rumor Mill one row adds and the other doubles; the vine doubles from post to post', () => {
+    FLYERS.slice(1).forEach((n, i) => expect(n - FLYERS[i]).toBe(1))
+    SHARES.slice(1).forEach((n, i) => expect(n / SHARES[i]).toBe(2))
+    for (let i = 0; i < VINE.doublings; i++)
+      expect(vine((i + 1) / VINE.doublings) / vine(i / VINE.doublings)).toBeCloseTo(2, 12)
+    expect(vine(1)).toBe(VINE.top)
+  })
+
+  it('AD-12: each plant of the round bed is turned about 137.5 degrees from the one before', () => {
+    expect((FLOWERS.turn * 180) / Math.PI).toBeCloseTo(137.508, 3)
+    expect(GOLDEN).toBe(FLOWERS.turn)
+    expect(FLOWERS.n).toBeGreaterThan(100)
+  })
+
+  it('the channel comes in over the rim and drops into its basin by the road', () => {
+    const [x, z] = beside(BASIN.i, BASIN.dr)
+    expect(Math.hypot(x - CHANNEL.to[0], z - CHANNEL.to[2])).toBeLessThan(3)
+    expect(CHANNEL.to[1]).toBeGreaterThan(height(x, z) + 2)
+    expect(CHANNEL.from[1]).toBeGreaterThan(CHANNEL.to[1])
+    expect(TERRACE.y).toBeGreaterThan(level(3))
+  })
+})
+
+it('TG-16: is less to draw than Octus Valley', () => {
+  let [triangles, calls] = [0, 0]
+  for (const root of [town.root, country.root])
+    root.traverse((o) => {
+      if (!o.isMesh) return
+      calls++
+      triangles += (o.geometry.index?.count ?? o.geometry.getAttribute('position').count) / 3
+    })
+  expect(triangles).toBeLessThan(300_000)
+  expect(calls).toBeLessThan(230)
+})
