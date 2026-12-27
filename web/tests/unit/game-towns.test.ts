@@ -17,12 +17,15 @@ interface MapEnv {
   onPick(town: unknown, again?: boolean): void
 }
 interface ChartEnv {
+  start: string
   at: number
   onReady(): void
   onPick(world: unknown, globe?: unknown, again?: boolean): void
 }
 const seen = vi.hoisted(() => ({
   chart: null as unknown,
+  /** The worlds the ship waited beside as the chart opened from the menu. */
+  waits: [] as number[],
   landed: [] as number[],
   maps: [] as number[],
   map: null as unknown,
@@ -44,7 +47,10 @@ vi.mock('../../src/places/star-chart/star-chart.js', () => ({
     }, 0)
     return {
       hero: { setMood: () => undefined },
-      toStars: () => Promise.resolve(),
+      toStars: (n: number) => {
+        seen.waits.push(n)
+        return Promise.resolve()
+      },
       toMenu: () => Promise.resolve(),
       land: (n: number) => {
         seen.landed.push(n)
@@ -125,7 +131,11 @@ let store: SaveStore
 let stop: () => void
 const root = (): ShadowRoot => document.querySelector('.game')!.shadowRoot!
 const $ = (id: string): HTMLElement => root().getElementById(id)!
-const start = (save?: Save, registry = BUILT_STALLS): void => {
+const start = (
+  save?: Save,
+  registry = BUILT_STALLS,
+  opening: 'menu' | 'playing' = 'menu',
+): void => {
   store = createSaveStore(localStorage)
   if (save) store.save(save)
   document.body.innerHTML = '<div id="app"></div>'
@@ -136,7 +146,7 @@ const start = (save?: Save, registry = BUILT_STALLS): void => {
     registry,
     games: BUILT_GAMES,
     data: WORLDS,
-    opening: 'menu',
+    opening,
   })
 }
 /** The way out is there, so the move is over. */
@@ -165,6 +175,7 @@ beforeEach(() => {
   localStorage.clear()
   Object.assign(seen, {
     chart: null,
+    waits: [],
     landed: [],
     maps: [],
     map: null,
@@ -188,14 +199,23 @@ const PORT: Save = {
 }
 
 describe('the game with two towns', () => {
-  it('GF-04: New stops at the spaceport, says to tap a town, and goes nowhere until one is', async () => {
+  it('GF-04: New stops at the star chart, then at the spaceport, and goes nowhere until a place is picked', async () => {
     start()
     await atMenu()
     $('new').click()
-    expect(store.load()?.where).toEqual({ place: 'valley', spot: 'spaceport' })
+    expect(store.load()?.where).toEqual({ place: 'stars' })
+    await at('Back to the start menu')
+    await new Promise((ok) => setTimeout(ok, 300))
+    await at('Back to the start menu')
+    expect([seen.waits, seen.landed, seen.maps]).toEqual([[4], [], []])
+    expect($('card').hidden).toBe(true)
+    expect(store.load()?.where).toEqual({ place: 'stars' })
+    fly(4)
+    go().click()
     await at('Back to the star chart')
+    expect(store.load()?.where).toEqual({ place: 'valley', spot: 'spaceport' })
     expect(map().spot).toBe('spaceport')
-    expect([seen.rides, seen.made]).toEqual([[], []])
+    expect([seen.landed, seen.rides, seen.made]).toEqual([[4], [], []])
     const line = $('opening')
     expect([line.textContent, line.classList.contains('gone')]).toEqual([
       'Where to first? Tap a town',
@@ -246,8 +266,33 @@ describe('the game with two towns', () => {
     },
   )
 
+  it('GF-04, GF-05: closed before the first landing, a new game comes back at the star chart', async () => {
+    start()
+    await atMenu()
+    $('new').click()
+    await at('Back to the start menu')
+    stop()
+    start()
+    await atMenu()
+    expect($('resume').textContent).toContain('Star chart')
+    $('resume').click()
+    await at('Back to the start menu')
+    expect([seen.waits, seen.landed, seen.maps]).toEqual([[4, 4], [], []])
+    // and what is done from there is saved
+    fly(9)
+    go().click()
+    await at('Back to the star chart')
+    expect(store.load()?.where).toEqual({ place: 'valley', spot: 'spaceport', world: 9 })
+  })
+
+  it('GF-02, GF-04: a page the phone put away at the star chart opens there again', async () => {
+    start(newSave(), BUILT_STALLS, 'playing')
+    await at('Back to the start menu')
+    expect([chart().start, chart().at, seen.maps]).toEqual(['stars', 4, []])
+  })
+
   it('GF-04: closed before the first ride, a new game is still told where to go; on the way out it isn’t', async () => {
-    start(newSave())
+    start({ ...newSave(), where: { place: 'valley', spot: 'spaceport' } })
     await atMenu()
     $('resume').click()
     await at('Back to the star chart')
@@ -426,7 +471,7 @@ describe('the game with two worlds', () => {
     expect($('resume').textContent).toContain('Equilibria')
   })
 
-  it('GF-04: a new game starts in Tessera, wherever the ship was', async () => {
+  it('GF-04, GF-06: a new game and Explore open with the ship beside Tessera, wherever it was', async () => {
     start({ ...HOLLOW, where: { place: 'valley', spot: 'growth', world: 9 } })
     await atMenu()
     $('resume').click()
@@ -436,11 +481,16 @@ describe('the game with two worlds', () => {
     await at('Back to the start menu')
     $('up').click()
     await atMenu()
+    $('explore').click()
+    await at('Back to the start menu')
+    $('up').click()
+    await atMenu()
+    expect(store.load()?.where).toEqual({ place: 'valley', spot: 'growth', world: 9 })
     $('new').click()
     $('start').click()
-    await at('Back to the star chart')
-    expect([seen.landed, seen.maps]).toEqual([[4], [9, 4]])
-    expect(store.load()?.where).toEqual({ place: 'valley', spot: 'spaceport' })
+    await at('Back to the start menu')
+    expect([seen.waits, seen.landed, seen.maps]).toEqual([[4, 4], [], [9]])
+    expect(store.load()).toEqual(newSave())
   })
 
   it('GF-26: what a saved game goes back into is loaded while the menu is open, and a town’s way out while it is played', async () => {
@@ -477,8 +527,6 @@ describe('the game with two worlds', () => {
     start(newSave())
     await atMenu()
     $('resume').click()
-    await at('Back to the star chart')
-    $('up').click()
     await at('Back to the start menu')
     fly(9)
     go().click()

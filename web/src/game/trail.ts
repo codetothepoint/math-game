@@ -15,8 +15,8 @@ export interface TrailHost {
   busy(): boolean
   /** During a move further in, how deep it goes. Its steps are there from its start. */
   ahead?(): number
-  /** A step back in the middle of a move. True where hurrying the move is all it does. */
-  hurry?(): boolean
+  /** True where the move under way is a step back already, so that one more in the middle of it does nothing. */
+  spent?(): boolean
   /** The saved game is being played, not Explore. */
   playing?(): boolean
 }
@@ -65,11 +65,18 @@ export function createTrail(win: Window, host: TrailHost): Trail {
       )
     }
   }
+  /** An entry can be older than the game it is part of: New's question is asked before there is one. */
+  const stamp = (): void => {
+    const state = history.state as Record<string, unknown> | null,
+      now = host.playing?.() ?? false
+    if (here > 0 && state?.[PLAYING] !== now) history.replaceState({ ...state, [PLAYING]: now }, '')
+  }
   const sync = (): void => {
     if (going) return
     // On the way out nothing is added: the browser may skip an entry that no touch is behind.
     if (host.busy()) {
       fill(host.ahead?.() ?? 0)
+      stamp()
       return
     }
     if (owed) {
@@ -92,7 +99,7 @@ export function createTrail(win: Window, host: TrailHost): Trail {
         }, 1000),
       }
       history.go(by)
-    }
+    } else stamp()
   }
   const onPop = (): void => {
     let was = here
@@ -103,12 +110,10 @@ export function createTrail(win: Window, host: TrailHost): Trail {
       arrived()
     }
     if (here < was) {
-      // The player's step. During a move it hurries it or waits for its end, and what it used up is put back at once.
-      if (!host.busy()) owed = true
-      else {
-        if (!host.hurry?.()) owed = true
-        fill(was)
-      }
+      // The player's step. During a move it waits for the end, and what it used up is put back at once.
+      const busy = host.busy()
+      if (!busy || !host.spent?.()) owed = true
+      if (busy) fill(was)
     }
     sync()
   }

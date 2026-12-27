@@ -14,7 +14,7 @@ export const WORLD_OF: Readonly<Record<TownId, number>> = {
   'port-ledger': 4,
   growth: 9,
 }
-/** The first world there was: a saved game that names none is in it, and a new one starts there (GF-04). */
+/** The first world there was: a saved game that names none is in it, and the ship waits beside it as a new one starts (GF-04). */
 export const FIRST_WORLD = WORLD_OF[FIRST_TOWN]
 export const isBuiltTown = (id: unknown): id is TownId =>
   (BUILT_TOWNS as readonly unknown[]).includes(id)

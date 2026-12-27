@@ -4,7 +4,6 @@ import {
   BACKUP_KEY,
   createSaveStore,
   createSession,
-  exploreSave,
   harnessSession,
   newSave,
   saveIn,
@@ -226,7 +225,7 @@ describe('sessions', () => {
     const store = createSaveStore(localStorage)
     store.save(SAVE)
     const before = at(SAVE_KEY)
-    const session = createSession('explore', exploreSave(), store)
+    const session = createSession('explore', newSave(), store)
     const bakery = session.stall('bakery')
     expect(bakery.read()).toBeNull()
     bakery.write('looking round')

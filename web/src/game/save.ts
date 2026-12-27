@@ -43,19 +43,14 @@ export function worldOf(where: Where): number {
   return (where.place === 'valley' && where.world) || FIRST_WORLD
 }
 
-/** GF-04: a new game is at the spaceport, on the world's map, and the player goes on from there. */
+/** GF-04, GF-06: a new game, and a look round in Explore, are at the star chart, and the player goes on from there. */
 export function newSave(): Save {
-  return { where: { place: 'valley', spot: 'spaceport' }, stands: {}, stalls: {}, aside: {} }
+  return { where: { place: 'stars' }, stands: {}, stalls: {}, aside: {} }
 }
 
 /** One that begins with a stall already played is in the square of its town (GF-13, H-24). */
 export function saveIn(town: TownId, stalls: Save['stalls'] = {}): Save {
   return { where: { place: 'town', town, stall: null }, stands: {}, stalls, aside: {} }
-}
-
-/** GF-06: Explore starts at the star chart, as a new player. */
-export function exploreSave(): Save {
-  return { where: { place: 'stars' }, stands: {}, stalls: {}, aside: {} }
 }
 
 /**

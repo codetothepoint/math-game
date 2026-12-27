@@ -116,7 +116,7 @@ From `specs/counter-wheels.md` (a proposal, Dec 26, 2026).
 | **Open** | A stall, road or town the player can go to now. A world is **unlocked** when it is added to the star chart. Either word's opposite is **locked** | unlocked | |
 | **Open on arrival** | A stall all of whose prerequisites are in earlier worlds (`specs/towns-and-stalls.md` TS-04) | | |
 | **Skill** | A node in the curriculum graph (`specs/curriculum/`). Each skill is exactly one stall | node | "lesson" |
-| **Starting world** | The world a parent or teacher sets for the player to begin in | | |
+| **Starting world** | The world a parent or teacher sets: a new game opens with the ship beside it (GF-04) | | |
 
 ## Words to keep out of specs
 - **Level**, on its own. It meant an engine's set of items in the older specs and could also mean a stall, a world or a challenge level. Use the canonical term ("challenge level" is one). The player may still hear "level" for a stall.

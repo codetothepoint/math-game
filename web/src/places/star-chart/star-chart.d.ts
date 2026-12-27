@@ -15,7 +15,8 @@ export interface StarChart {
   closeUp(): void
   pullOut(ms: number): Promise<void>
   toMenu(): Promise<void>
-  toStars(): Promise<void>
+  /** Out to the chart, where the ship waits beside a world. */
+  toStars(world: number): Promise<void>
   /** Down to a world, until it fills the view. */
   land(world: number): Promise<void>
   /** Closes the picked world. True where one was open. */

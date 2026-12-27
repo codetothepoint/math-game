@@ -38,7 +38,7 @@ function setup(first: unknown = null) {
   }
   /** Places the player has gone into, the innermost last. */
   const places: string[] = []
-  const now = { ahead: 0, busy: false, hurried: 0, trip: false, playing: true, slow: false }
+  const now = { ahead: 0, busy: false, spent: false, playing: true, slow: false }
   const make = (): Trail =>
     createTrail(win as unknown as Window, {
       depth: () => places.length,
@@ -50,10 +50,7 @@ function setup(first: unknown = null) {
       },
       ahead: () => now.ahead,
       busy: () => now.busy,
-      hurry: () => {
-        if (now.trip) now.hurried++
-        return now.trip
-      },
+      spent: () => now.spent,
       playing: () => now.playing,
     })
   let trail = make()
@@ -120,20 +117,41 @@ describe('the back gesture in the game', () => {
     expect([g.places, g.outside()]).toEqual([[], false])
   })
 
-  it('GF-04: on the trip a step back hurries it, and does nothing more, however many there are', () => {
+  it('TS-55: while AST-3R goes aboard, one step out already, more of them do nothing', () => {
     const g = setup()
-    // The question New asks was open, and its step is still there.
-    g.go('ask')
-    g.now.busy = g.now.trip = true
-    g.now.ahead = 3
+    for (const place of ['stars', 'valley', 'town']) g.go(place)
+    g.now.busy = g.now.spent = true
+    for (let n = 0; n < 4; n++) g.back()
+    expect([g.places.length, g.outside()]).toEqual([3, false])
+    g.places.pop()
+    g.now.busy = g.now.spent = false
     g.sync()
-    g.places.splice(0, 1, 'stars', 'valley', 'town')
-    for (let n = 0; n < 6; n++) g.back()
-    g.now.busy = g.now.trip = false
-    g.sync()
-    expect([g.places.length, g.now.hurried, g.outside()]).toEqual([3, 6, false])
-    g.back()
     expect(g.places).toEqual(['stars', 'valley'])
+    g.back()
+    expect([g.places, g.outside()]).toEqual([['stars'], false])
+  })
+
+  it('GF-02, GF-04: a new game at the star chart is known, though New’s question was there before it', () => {
+    const g = setup()
+    const win = g.win as unknown as Window
+    g.now.playing = false
+    g.go('ask')
+    expect(wasPlaying(win)).toBe(false)
+    g.now.playing = true
+    g.now.busy = true
+    g.now.ahead = 1
+    g.places.splice(0, 1, 'stars')
+    g.sync()
+    expect(wasPlaying(win)).toBe(true)
+    g.now.busy = false
+    g.sync()
+    expect([wasPlaying(win), g.places.length]).toEqual([true, 1])
+    // and Explore after it is not
+    g.now.playing = false
+    g.sync()
+    expect(wasPlaying(win)).toBe(false)
+    g.back()
+    expect([g.places, g.outside()]).toEqual([[], false])
   })
 
   it('GF-21: no number of steps back during moves finds the edge of the app', () => {

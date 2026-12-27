@@ -13,7 +13,7 @@ Address: https://codetothepoint.github.io/math-game/
 ## The game (`specs/game-flow.md` §8)
 
 1. **Intro:** the icon plays it, and it lands on New, Resume and Explore. A tap skips it.
-2. **New:** through the stars to the spaceport, where it stops and asks where to first. Nothing moves until you tap a town. With a saved game it asks first, and **Keep my game** changes nothing.
+2. **New:** the star chart, with the ship beside Tessera, and it stops there. Nothing flies or lands until you pick a world and tap **Land here**. At the spaceport it stops again and asks where to first, until you tap a town. Close the game before landing: Resume opens the star chart. With a saved game it asks first, and **Keep my game** changes nothing.
 3. **Into the Bakery:** tap it; AST-3R goes to its door by the ramp, and in. The music is already playing.
 4. **Back out:** the chevron goes to the Bakery's door, the world map, the star chart and the start menu, one at a time. Then the same with the phone's back gesture, several in a row: none of them should close the game before the start menu.
 5. **Resume:** half-write an equation, close the game from the app switcher, open it, press Resume: the same round, with what was written.
