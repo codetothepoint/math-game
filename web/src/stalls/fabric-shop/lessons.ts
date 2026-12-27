@@ -1,109 +1,136 @@
-// The Fabric Shop's lessons in a paper chain of ninths (specs/stalls/w04-fabric-shop.md FB-21 to FB-23), which are never a
-// strip in the shop.
+// The Fabric Shop's lessons in a paper strip of nine parts (specs/stalls/w04-fabric-shop.md FB-21 to FB-23), which are never a
+// scarf in the shop. The whole strip is there wherever a part of it is (SH-09).
 import { box, INK } from '../../town-games/draw.ts'
 import type { LessonArt } from '../bakery/view/lesson.js'
 import { stepper } from '../shop/lesson.ts'
 import { bar, frac, LIT, sign, sum, sumWide, TERM, WARM } from '../shop/look.ts'
 
 const BLUE = '#4f86c6'
+const NINTHS = 9
 const fade = (k: number, inner: string): string => `<g opacity="${k.toFixed(2)}">${inner}</g>`
-/** Loose pieces in a row, each so many parts long. */
-function pieces(
+/** A strip of ninths with some pieces laid along it from its start, each so many parts long. */
+function strip(
   x: number,
   y: number,
-  u: number,
+  w: number,
   h: number,
-  all: readonly number[],
-  fills: readonly string[],
+  pieces: readonly (readonly [parts: number, fill: string])[],
 ): string {
+  const u = w / NINTHS
   let at = x
-  return all
-    .map((n, i) => {
-      const s = bar({ x: at, y, w: n * u, h }, n, n, { fill: fills[i % fills.length] ?? LIT })
-      at += n * u + u * 0.35
-      return s
-    })
-    .join('')
+  return (
+    bar({ x, y, w, h }, NINTHS, 0) +
+    pieces
+      .map(([n, fill]) => {
+        const s = bar({ x: at, y: y - 4, w: n * u, h: h + 8 }, n, n, { fill })
+        at += n * u
+        return s
+      })
+      .join('')
+  )
 }
 export const art: LessonArt = (book, page, a, t, calm) => {
   const step = stepper(t, calm)
   const cx = a.x + a.w / 2
   const w = Math.min(a.w - 24, 480)
-  const u = w / 9
+  const u = w / NINTHS
   const x = cx - w / 2
-  const h = Math.min(a.h * 0.2, 92)
-  const size = Math.min(34, a.h * 0.12, a.w * 0.085)
+  const h = Math.min(a.h * 0.17, 78)
+  const size = Math.min(34, a.h * 0.115, a.w * 0.085)
   const line = (y: number, parts: readonly number[], fill = LIT): string => {
-    const wide = sumWide(parts, 9, size) + size * 2.6
-    const s = sum(cx - wide / 2 + size * 2.6, y, parts, 9, size, fill)
+    const wide = sumWide(parts, NINTHS, size) + size * 2.6
+    const s = sum(cx - wide / 2 + size * 2.6, y, parts, NINTHS, size, fill)
     return (
-      frac(cx - wide / 2 + size * 0.7, y, [4, 9], size) +
+      frac(cx - wide / 2 + size * 0.7, y, [4, NINTHS], size) +
       sign(cx - wide / 2 + size * 1.95, y, '=', size) +
       s.svg
     )
   }
+  /** So much space over it that what is drawn stands in the middle. */
+  const from = (tall: number): number => a.y + Math.max(8, (a.h - tall) / 2)
   if (book === 0) {
     if (page === 0) {
       const n = [0, 1, 2, 3].reduce((k, i) => k + step(i, 420), 0)
-      const y = a.y + a.h * 0.26
+      const y = from(h + size * 4.4) + size * 1.7
       return (
-        bar({ x, y, w, h }, 9, n) +
+        bar({ x, y, w, h }, NINTHS, n) +
         [0, 1, 2, 3]
           .map((i) =>
             fade(
               step(i, 420),
-              frac(x + (i + 0.5) * u, y - size * 1.1, [1, 9], Math.min(size * 0.72, u * 0.5), TERM),
+              frac(
+                x + (i + 0.5) * u,
+                y - size * 0.95,
+                [1, NINTHS],
+                Math.min(size * 0.72, u * 0.5),
+                TERM,
+              ),
             ),
           )
           .join('') +
-        fade(step(4, 420), frac(x + 2 * u, y + h + size * 1.5, [4, 9], size * 1.3, LIT))
+        fade(step(4, 420), frac(x + 2 * u, y + h + size * 1.5, [4, NINTHS], size * 1.2, LIT))
       )
     }
-    const all =
-      page === 1
-        ? [[1, 3]]
-        : [
-            [1, 3],
-            [2, 2],
-          ]
-    const top = a.y + a.h * (page === 1 ? 0.12 : 0.1)
-    const gap = (a.h * 0.84) / (all.length + (page === 1 ? 1 : 0))
-    return (
-      (page === 1 ? bar({ x: cx - 2 * u * 1.4, y: top, w: 4 * u * 1.4, h: h * 0.9 }, 4, 4) : '') +
-      all
-        .map((parts, i) => {
-          const y = top + (i + (page === 1 ? 1 : 0)) * gap
-          const U = u * 1.4
-          return fade(
-            step(i + 1, 700),
-            pieces(cx - (4 * U + 0.35 * U) / 2, y, U, h * 0.9, parts, [WARM, BLUE]) +
-              line(y + h * 0.9 + size * 1.25, parts, TERM),
-          )
-        })
-        .join('')
-    )
+    const sums = size * 2.4
+    if (page === 1) {
+      const y = from(h * 2.5 + sums)
+      return (
+        strip(x, y, w, h, [[4, LIT]]) +
+        fade(
+          step(1, 700),
+          strip(x, y + h * 1.5, w, h, [
+            [1, WARM],
+            [3, BLUE],
+          ]) + line(y + h * 2.5 + size * 1.4, [1, 3], TERM),
+        )
+      )
+    }
+    const each = h + sums + size * 0.3
+    const y = from(each * 2 - size * 0.3)
+    return [
+      [1, 3],
+      [2, 2],
+    ]
+      .map(([p = 0, q = 0], i) =>
+        fade(
+          step(i, 900),
+          strip(x, y + i * each, w, h, [
+            [p, WARM],
+            [q, BLUE],
+          ]) + line(y + i * each + h + size * 1.4, [p, q], TERM),
+        ),
+      )
+      .join('')
   }
   if (page === 0) {
-    const y = a.y + a.h * 0.2
+    const y = from(h + size * 2.6)
     return (
-      pieces(cx - (4 * u * 1.3 + 3 * 0.35 * u * 1.3) / 2, y, u * 1.3, h, [1, 1, 1, 1], [LIT]) +
-      fade(step(1), line(y + h + size * 1.7, [1, 1, 1, 1]))
+      bar({ x, y, w, h }, NINTHS, 0) +
+      [0, 1, 2, 3]
+        .map((i) =>
+          fade(step(i, 420), bar({ x: x + i * u + 2, y: y - 4, w: u - 4, h: h + 8 }, 1, 1)),
+        )
+        .join('') +
+      fade(step(4, 420), line(y + h + size * 1.6, [1, 1, 1, 1]))
     )
   }
   if (page === 1) {
-    const U = Math.min(u * 0.78, (a.w - 40) / 11.5)
-    const y = a.y + a.h * 0.2
-    const X = cx - (11.35 * U) / 2
+    // Two strips: the first is full, and two parts of the next.
+    const side = size * 1.7
+    const y = from(h * 2.4 + size * 3)
+    const strips = (i: number, n: number, fill: string): string =>
+      strip(x, y + i * h * 1.4, w - side, h, [[n, fill]]) +
+      frac(x + w - side * 0.42, y + i * h * 1.4 + h / 2, [n, NINTHS], size * 0.95, fill)
+    const foot = y + h * 2.4 + size * 1.8
     return (
-      pieces(X, y, U, h, [9, 2], [LIT, WARM]) +
-      frac(X + 4.5 * U, y + h + size * 1.3, [9, 9], size, LIT) +
-      frac(X + 10.35 * U, y + h + size * 1.3, [2, 9], size, WARM) +
+      strips(0, 9, LIT) +
+      fade(step(1), strips(1, 2, WARM)) +
       fade(
-        step(1),
-        frac(cx - size * 2.3, y + h + size * 4, [11, 9], size * 1.2) +
-          sign(cx - size * 0.5, y + h + size * 4, '=', size * 1.2) +
-          sign(cx + size * 0.9, y + h + size * 4, '1', size * 1.7, LIT) +
-          frac(cx + size * 2, y + h + size * 4, [2, 9], size * 1.2, WARM),
+        step(2),
+        frac(cx - size * 2.3, foot, [11, NINTHS], size * 1.2) +
+          sign(cx - size * 0.5, foot, '=', size * 1.2) +
+          sign(cx + size * 0.9, foot, '1', size * 1.7, LIT) +
+          frac(cx + size * 2, foot, [2, NINTHS], size * 1.2, WARM),
       )
     )
   }

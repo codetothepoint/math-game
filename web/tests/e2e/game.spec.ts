@@ -1407,7 +1407,10 @@ const SHOPS: readonly { id: string; made: (page: Page) => Promise<void> }[] = [
   },
   {
     id: 'fabric-shop',
-    made: (page) => press(button(page, 'Snip after 1 quarter')),
+    made: async (page) => {
+      await press(button(page, 'Sew on 2 quarters'))
+      await press(button(page, 'Sew on 1 quarter').first())
+    },
   },
   {
     id: 'juice-stand',
