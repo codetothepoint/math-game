@@ -1,32 +1,35 @@
-// specs/stalls/w04-loading-dock.md LD-51: the rules of the loads, the lifts, the coal and the results, and every crate.
+// specs/stalls/w04-loading-dock.md LD-51: the rules of the loads, the lifts, the small problems and the climb, and every crate.
 import { describe, expect, it } from 'vitest'
 import {
+  boardFrom,
   boardOf,
-  canLift,
-  canSubmit,
-  COAL,
+  canPull,
   drawRound,
+  enough,
+  fewest,
+  finished,
   finishJob,
   FIXED,
   freshState,
   hooks,
   judge,
   LEVELS,
+  live,
   mostEach,
   nameOf,
   newBoard,
   nextJob,
-  NO_COAL,
+  openWheels,
+  pageOf,
+  pilesOf,
   POOL,
   pull,
+  pulls,
   RANGE,
   readState,
-  RESULT,
   roundFor,
-  sentEarly,
   serializeState,
   share,
-  spent,
   startAtLevel,
   started,
   startVisit,
@@ -35,6 +38,7 @@ import {
   withUnfinished,
   type Board,
   type DockState,
+  type Job,
   type Level,
   type Round,
 } from '../../src/stalls/loading-dock/logic/index.ts'
@@ -50,7 +54,7 @@ import { seededRandom } from '../../src/stalls/shared/random.ts'
 
 const lift = (b: Board, n: number): Board => pull(turnTo(b, n))
 const lifts = (round: Round, ...all: number[]): Board => all.reduce(lift, newBoard(round))
-/** One lift for each digit that isn't 0, the largest first. */
+/** The parts of a number, one for each digit that isn't 0, the largest first. */
 const digits = (n: number): number[] =>
   String(n)
     .split('')
@@ -59,6 +63,34 @@ const digits = (n: number): number[] =>
 const EVERY = LEVELS.flatMap((level) =>
   [FIXED[level].load, ...POOL[level]].map((load) => roundFor(level, load)),
 )
+const sum = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0)
+
+/** Everything on the docket, the signs and the plates is true, and adds up to the boat's crates. */
+function isTrue(b: Board): void {
+  const { crates, trucks } = b.load
+  const open = openWheels(b)
+  const all = [
+    b.each * trucks + b.left === crates,
+    sum(b.piles) === b.left,
+    sum(b.lifts) === b.each,
+    b.piles.length === 1 || b.piles.every((n) => n > 0),
+    open.every((is, i) => is === 10 ** (open.length - 1 - i) * trucks <= live(b)),
+    // While there is something to share the ones are open, so there is always a next thing to do.
+    finished(b) === b.left < trucks,
+    finished(b) || open.at(-1) === true,
+  ]
+  for (const rows of [3, 4]) {
+    const { done, live: now, waiting, left } = pageOf(b, rows)
+    all.push(
+      sum(done.map((d) => d.crates)) + (now ?? 0) + sum(waiting) + (left ?? 0) === crates,
+      sum(done.map((d) => d.each)) === b.each,
+      done.every((d) => d.each * trucks === d.crates),
+      done.length + 1 + waiting.length <= rows,
+      (now === null) === finished(b) && (left !== null) === finished(b),
+    )
+  }
+  if (all.includes(false)) expect.fail(`${JSON.stringify(b)} ${all.join(' ')}`)
+}
 
 describe('§3: the rounds', () => {
   it('every load a level can draw is inside its range, gives more than ten each, and has no 0 in the answer', () => {
@@ -78,14 +110,18 @@ describe('§3: the rounds', () => {
     }
   })
 
-  it('LD-04: one lift for each digit fits the coal, with at least one lump over, and it all comes out right', () => {
-    for (const round of EVERY) {
-      const { each, left } = share(round.load)
-      const b = lifts(round, ...digits(each))
-      expect(b.coal, nameOf(round.load)).toBeGreaterThanOrEqual(1)
-      expect([b.each, b.left]).toEqual([each, left])
-      expect(judge(b).outcome).toBe('right')
-      expect(newBoard(round).coal).toBe(COAL[round.level])
+  it('LD-13: at level 1 the load is already in two piles, the tens of the answer and its ones', () => {
+    expect(pilesOf(1, { crates: 52, trucks: 4 })).toEqual([40, 12])
+    expect(pilesOf(2, { crates: 75, trucks: 6 })).toEqual([75])
+    for (const { level, load } of EVERY) {
+      const piles = pilesOf(level, load)
+      expect(sum(piles)).toBe(load.crates)
+      if (level > 1) continue
+      const [tens = 0, ones = 0] = piles
+      expect((tens / load.trucks) % 10).toBe(0)
+      expect(ones / load.trucks).toBeGreaterThan(0)
+      expect(ones / load.trucks).toBeLessThan(10)
+      expect(Number.isInteger(ones / load.trucks)).toBe(true)
     }
   })
 
@@ -110,23 +146,52 @@ describe('§3: the rounds', () => {
   })
 })
 
-describe('§2: lifts and coal', () => {
+describe('§2: a good lift breaks the problem in two', () => {
   const round = FIXED[3] // 137 for 4 trucks
 
-  it('LD-02: a lift gives every truck the same, burns a lump, and the wheels start again at 0', () => {
+  it('LD-02: 137 splits into 120, done, and 17, and 17 into 16 and 1, that can’t go round', () => {
     const b = lift(newBoard(round), 30)
-    expect(b).toMatchObject({ each: 30, left: 17, coal: 3, set: 0 })
-    expect(b.lifts).toEqual([{ each: 30, takes: 120, through: true, left: 17 }])
-    expect(lift(b, 4)).toMatchObject({ each: 34, left: 1, coal: 2 })
+    expect(b).toMatchObject({ each: 30, left: 17, piles: [17], set: 0, over: 0, stuck: null })
+    expect(pageOf(b, 3)).toEqual({
+      done: [{ crates: 120, each: 30 }],
+      live: 17,
+      waiting: [],
+      left: null,
+    })
+    expect(finished(b)).toBe(false)
+    const end = lift(b, 4)
+    expect(end).toMatchObject({ each: 34, left: 1 })
+    expect(pageOf(end, 3)).toMatchObject({ live: null, left: 1 })
+    expect(finished(end)).toBe(true)
+    expect(judge(end)).toMatchObject({ right: true, best: true, each: 34, left: 1 })
+    // Nothing more can be set or lifted.
+    expect(lift(end, 1)).toBe(end)
   })
 
-  it('LD-03: too many puts everything back and burns one lump; exactly enough goes through', () => {
+  it('LD-13: at level 1 the crane takes from the first pile only, and the second comes when that is done', () => {
+    const b = newBoard(FIXED[1])
+    expect([b.piles, live(b)]).toEqual([[40, 12], 40])
+    expect(enough(b, 11)).toBe(false)
+    expect(lift(b, 13)).toMatchObject({ each: 0, over: 1, piles: [40, 12] })
+    const half = lift(b, 5)
+    expect(half.piles).toEqual([20, 12])
+    expect(pageOf(half, 3)).toMatchObject({ live: 20, waiting: [12] })
+    expect(lift(half, 5).piles).toEqual([12])
+    expect(lift(lift(b, 10), 3)).toMatchObject({ each: 13, left: 0, piles: [0] })
+  })
+
+  it('LD-03: too many changes nothing but the count of pulls, and the lever waits for another number', () => {
     const b = lift(newBoard(round), 40)
-    expect(b).toMatchObject({ each: 0, left: 137, coal: 3, set: 0 })
-    expect(b.lifts[0]).toMatchObject({ takes: 160, through: false, left: 137 })
-    expect(lift(newBoard(round), 34).lifts[0]?.through).toBe(true)
-    expect(lift(newBoard(round), 35).lifts[0]?.through).toBe(false)
-    expect(lift(newBoard(FIXED[1]), 13)).toMatchObject({ each: 13, left: 0 })
+    expect(b).toMatchObject({ each: 0, left: 137, set: 40, over: 1, stuck: 40, lifts: [] })
+    expect(canPull(b)).toBe(false)
+    expect(pull(b)).toBe(b)
+    expect(canPull(turnTo(b, 30))).toBe(true)
+    // Any other number may be tried, and back at the one that ran short it waits again.
+    expect(canPull(turnTo(b, 50))).toBe(true)
+    expect(canPull(turnTo(turnTo(b, 30), 40))).toBe(false)
+    // For the next problem it is forgotten.
+    expect(lift(b, 30).stuck).toBeNull()
+    expect([enough(b, 34), enough(b, 35)]).toEqual([true, false])
   })
 
   it('LD-03: the hooks fill one after another, and the last ones run short', () => {
@@ -135,66 +200,57 @@ describe('§2: lifts and coal', () => {
     expect(hooks(round.load, 30, 137)).toEqual([30, 30, 30, 30])
   })
 
-  it('LD-05: the lever is live with a number on the wheels and coal in the bin', () => {
+  it('LD-05: a wheel is shut where not even one of its crates goes round', () => {
     const b = newBoard(round)
-    expect(canLift(b)).toBe(false)
-    expect(pull(b)).toBe(b)
-    expect(canLift(turnTo(b, 1))).toBe(true)
-    const out = lifts(round, 40, 40, 40, 40)
-    expect(out.coal).toBe(0)
-    expect(turnTo(out, 5)).toBe(out)
+    expect(openWheels(b)).toEqual([false, true, true])
+    expect(openWheels(lift(b, 30))).toEqual([false, false, true])
+    expect(openWheels(lifts(round, 30, 4))).toEqual([false, false, false])
+    const at = (crates: number) => openWheels(newBoard(roundFor(3, { crates, trucks: 4 })))
+    expect([at(399), at(400)].map((o) => o[0])).toEqual([false, true])
   })
 
-  it('LD-07, LD-08: Submit has something to do with a number to lift or a loaded truck, and the round is over with the coal gone', () => {
-    const b = newBoard(round)
-    expect(canSubmit(b)).toBe(false)
-    expect(canSubmit(turnTo(b, 4))).toBe(true)
-    expect(canSubmit(lift(b, 40))).toBe(false)
-    const one = lift(b, 10)
-    expect(canSubmit(one)).toBe(true)
-    // With the coal gone and more to share it is over, loaded or not.
-    const none = lifts(round, 99, 98, 97, 96)
-    expect([none.each, spent(none), canSubmit(none), judge(none).outcome]).toEqual([
-      0,
-      true,
-      false,
-      'short',
+  it('LD-11: where there would be too many lines the oldest done ones are put together, and it stays true', () => {
+    const b = lifts(round, 10, 10)
+    expect(pageOf(b, 3).done).toEqual([
+      { crates: 40, each: 10 },
+      { crates: 40, each: 10 },
     ])
-    const some = lifts(round, 30, 99, 98, 97)
-    expect([some.each, spent(some), judge(some).line]).toEqual([30, true, NO_COAL])
-    // With the coal gone and the load well shared, the player sends it.
-    const all = lifts(round, 40, 30, 3, 1)
-    expect([all.coal, spent(all), canSubmit(all)]).toEqual([0, false, true])
-    expect([spent(one), spent(b)]).toEqual([false, false])
-    // LD-16: in the teaching round it waits until there is no more to share, a number on the wheels or not.
-    expect(canSubmit(one, true)).toBe(false)
-    expect(canSubmit(turnTo(one, 4), true)).toBe(false)
-    expect(canSubmit(lift(b, 34), true)).toBe(true)
+    const c = lift(b, 10)
+    expect(pageOf(c, 3)).toMatchObject({
+      done: [
+        { crates: 80, each: 20 },
+        { crates: 40, each: 10 },
+      ],
+      live: 17,
+    })
+    expect(pageOf(lift(c, 4), 3)).toMatchObject({
+      done: [
+        { crates: 120, each: 30 },
+        { crates: 16, each: 4 },
+      ],
+      left: 1,
+    })
   })
 
-  it('crates on the trucks and the platform always add up to the boat’s, whatever is lifted', () => {
+  it('every number is true and adds up at every moment of thousands of games, and each can be finished', () => {
     const random = seededRandom(8)
-    for (let i = 0; i < 3000; i++) {
-      const { level, load } = EVERY[Math.floor(random() * EVERY.length)]!
-      let b = newBoard(roundFor(level, load))
-      while (b.coal) {
-        b = lift(b, 1 + Math.floor(random() ** 3 * (10 ** WHEELS[level] - 1)))
-        expect(b.each * load.trucks + b.left).toBe(load.crates)
-        expect(b.left).toBeGreaterThanOrEqual(0)
+    for (let i = 0; i < 4000; i++) {
+      const round = EVERY[Math.floor(random() * EVERY.length)]!
+      let b = newBoard(round)
+      isTrue(b)
+      for (let n = 0; !finished(b); n++) {
+        const most = Math.floor(live(b) / b.load.trucks)
+        // Now and then too many. After a while only what fits, and it always ends.
+        const set = 1 + Math.floor(random() * most * (n < 12 ? 1.5 : 0.999))
+        const was = b
+        b = lift(b, set)
+        isTrue(b)
+        const good = set * b.load.trucks <= live(was)
+        expect(b.lifts.length).toBe(was.lifts.length + (good ? 1 : 0))
+        if (!good && set !== was.stuck) expect(b.over).toBe(was.over + 1)
       }
+      expect({ each: b.each, left: b.left }).toEqual(share(b.load))
     }
-  })
-})
-
-describe('§4: the result', () => {
-  it('is right exactly when fewer are left than there are trucks, one either side', () => {
-    const at = (left: number, coal = 2) =>
-      judge({ load: { crates: 100, trucks: 6 }, each: 1, left, coal })
-    expect([0, 5, 6, 7].map((n) => at(n).outcome)).toEqual(['right', 'right', 'short', 'short'])
-    // LD-08: with no coal for another lift, she says so.
-    expect(at(6).line).toBe(RESULT.short)
-    expect(at(6, 0).line).toBe(NO_COAL)
-    expect(at(5, 0).line).toBe(RESULT.right)
   })
 })
 
@@ -243,39 +299,59 @@ describe('the crates themselves', () => {
   })
 })
 
-describe('§3, LD-50: what is kept, and what a round moves', () => {
+describe('§3, LD-08, LD-50: what is kept, and what a round moves', () => {
   const DAY = '2000-01-01'
   const at = (level: Level, more: Partial<DockState> = {}): DockState => ({
     ...startAtLevel(freshState(), level, DAY),
     met: LEVELS,
     ...more,
   })
+  /** Plays a round right at first try, or with too many pulls. */
   const play = (state: DockState, right: boolean): DockState => {
     const job = nextJob(state, seededRandom(state.climb * 7 + state.fall + 1))
-    const { each } = share(job.round.load)
-    return finishJob(state, job, lift(newBoard(job.round), right ? each : 1)).state
+    return finishJob(state, job, done(job.round, right ? 0 : 3)).state
   }
+  /** The load finished with so many pulls more than it takes. */
+  const done = (round: Round, more: number): Board => {
+    let b = newBoard(round)
+    for (let i = 0; i < more; i++) b = lift(b, 10 ** WHEELS[round.level] - 1 - i)
+    return digits(share(round.load).each).reduce(lift, b)
+  }
+
+  it('LD-08: right at first try is at most two pulls more than the answer has digits other than 0', () => {
+    expect(fewest({ crates: 137, trucks: 4 })).toBe(2)
+    expect(fewest({ crates: 556, trucks: 4 })).toBe(3)
+    expect(fewest({ crates: 412, trucks: 4 })).toBe(2) // 103
+    for (const round of EVERY) {
+      const boards = [0, 1, 2, 3].map((n) => done(round, n))
+      expect(boards.every(finished), nameOf(round.load)).toBe(true)
+      expect(boards.map((b) => pulls(b) - fewest(round.load))).toEqual([0, 1, 2, 3])
+      expect(boards.map((b) => judge(b).right)).toEqual([true, true, true, false])
+      expect(boards.map((b) => judge(b).best)).toEqual([true, false, false, false])
+    }
+    // Small lifts count the same as ones that ran short, and one bold lift for it all is the best there is.
+    expect(judge(lifts(FIXED[3], 10, 10, 10, 4))).toMatchObject({ right: true, best: false })
+    expect(judge(lifts(FIXED[3], 10, 10, 10, 2, 2)).right).toBe(false)
+    expect(judge(lifts(FIXED[3], 34)).best).toBe(true)
+  })
 
   it('LD-16: the first round ever opens with ten on the wheels and counts toward nothing, again or not', () => {
     const job = nextJob(freshState(), seededRandom(1))
-    expect(job).toEqual({ round: FIXED[1], first: true, counts: 'nothing', missed: false })
+    expect(job).toEqual({ round: FIXED[1], first: true, counts: 'nothing' })
     const b = newBoard(job.round)
-    expect([b.set, started(job, b), canLift(b)]).toEqual([10, false, true])
+    expect([b.set, started(job, b), canPull(b)]).toEqual([10, false, true])
     const end = finishJob(freshState(), job, lifts(job.round, 10, 3))
-    expect(end.result.outcome).toBe('right')
     expect(end.state).toMatchObject({ level: 1, climb: 0, fall: 0, met: [1], lastLoad: '52/4' })
-    expect(end.again.counts).toBe('nothing')
-    const miss = finishJob(freshState(), job, lifts(job.round, 10))
-    expect(miss.state).toMatchObject({ climb: 0, fall: 0 })
+    expect(end.again).toEqual({ round: FIXED[1], first: false, counts: 'nothing' })
+    expect(finishJob(freshState(), job, done(job.round, 9)).state).toMatchObject({ fall: 0 })
   })
 
   it('the first rounds of levels 2 and 3 are fixed, and count', () => {
     for (const level of [2, 3] as const) {
       const state = startAtLevel(freshState(), level, DAY)
       const job = nextJob(state, seededRandom(1))
-      expect(job).toEqual({ round: FIXED[level], first: true, counts: 'all', missed: false })
-      const { each } = share(job.round.load)
-      expect(finishJob(state, job, lift(newBoard(job.round), each)).state.climb).toBe(1)
+      expect(job).toEqual({ round: FIXED[level], first: true, counts: 'all' })
+      expect(finishJob(state, job, done(job.round, 0)).state.climb).toBe(1)
     }
   })
 
@@ -286,45 +362,17 @@ describe('§3, LD-50: what is kept, and what a round moves', () => {
     expect([three(1, false), three(2, false), three(3, false)]).toEqual([1, 1, 2])
   })
 
-  it('LD-22: sent too soon, then finished, moves what a miss and Load it again do, from anywhere on the ladder', () => {
-    const load = { crates: 137, trucks: 4 }
-    for (const level of LEVELS)
-      for (const fall of [0, 1, 2])
-        for (const climb of [0, 1, 2])
-          for (const counts of ['all', 'no level', 'nothing'] as const) {
-            const state = at(level, { climb, fall })
-            const round = roundFor(level, level === 3 ? load : FIXED[level].load)
-            const job = { round, first: true, counts, missed: false }
-            const { each } = share(round.load)
-            const early = sentEarly(state, job)
-            const one = finishJob(state, job, lifts(round, 1))
-            expect(early.state).toEqual(one.state)
-            expect(early.job).toEqual({ ...one.again, missed: true })
-            // Sent too soon again, it is the same miss.
-            expect(sentEarly(early.state, early.job)).toEqual(early)
-            const right = finishJob(early.state, early.job, lifts(round, 1, each - 1))
-            const again = finishJob(one.state, one.again, lifts(round, each))
-            expect(right.state).toEqual(again.state)
-            expect(right.again).toEqual(again.again)
-            // And so it is where the coal runs out after it.
-            const out = finishJob(early.state, early.job, lifts(round, 1))
-            expect(out.state).toEqual(early.state)
-            expect(out.again).toEqual({ ...early.job, missed: false })
-          }
-  })
-
-  it('a lift that was too many is no miss', () => {
-    const state = at(3)
-    const job = {
-      round: roundFor(3, { crates: 137, trucks: 4 }),
-      first: false,
-      counts: 'all' as const,
-      missed: false,
-    }
-    expect(finishJob(state, job, lifts(job.round, 40, 30, 4)).state).toMatchObject({
-      climb: 1,
-      fall: 0,
+  it('BK-141: loaded again after it went right it counts toward nothing, after a miss it counts, but not once that moved a level', () => {
+    const job: Job = { round: FIXED[3], first: false, counts: 'all' }
+    const end = (state: DockState, more: number) => finishJob(state, job, done(job.round, more))
+    expect(end(at(3), 0).again.counts).toBe('nothing')
+    expect(end(at(3), 3)).toMatchObject({ again: { counts: 'all' }, state: { fall: 1 } })
+    expect(end(at(3, { fall: 2 }), 3)).toMatchObject({
+      again: { counts: 'no level' },
+      state: { level: 2 },
     })
+    const { again } = end(at(3), 0)
+    expect(finishJob(at(3, { climb: 1 }), again, done(again.round, 0)).state.climb).toBe(1)
   })
 
   it('BK-81: a later day starts one level down with the round put away', () => {
@@ -334,20 +382,49 @@ describe('§3, LD-50: what is kept, and what a round moves', () => {
     expect(startVisit(kept, '2000-01-02').state).toMatchObject({ level: 2, unfinished: null })
   })
 
-  it('GF-10: an unfinished round comes back as it was, lifts, coal and wheels', () => {
+  it('GF-10: an unfinished round comes back as it was, whatever has been done', () => {
     const random = seededRandom(4)
     for (const level of LEVELS)
       for (let i = 0; i < 300; i++) {
         const state = at(level)
         const job = nextJob(i ? state : { ...state, met: [] }, random)
         let b = newBoard(job.round)
-        for (let n = Math.floor(random() * (COAL[level] + 1)); n > 0; n--)
-          b = lift(b, 1 + Math.floor(random() * 60))
-        b = turnTo(b, Math.floor(random() * 90))
+        // Only an open wheel can be turned.
+        const any = (): number =>
+          Math.floor(random() * (openWheels(b).reduce((m, is) => m * 10 + (is ? 9 : 0), 0) + 1))
+        for (let n = Math.floor(random() * 5); n > 0; n--) b = lift(b, any())
+        if (random() < 0.5) b = turnTo(b, any())
         const back = readState(serializeState(withUnfinished(state, job, b)))!
         expect(boardOf(back.unfinished!)).toEqual(b)
         expect(back.unfinished).toMatchObject({ ...job })
       }
+  })
+
+  it('LD-50: of what an older game kept the good lifts count, and the rest is dropped', () => {
+    const old = (round: Round, all: number[], set = 0): Board =>
+      boardFrom(round, { lifts: all, set, over: 0, stuck: null })!
+    // One that ran short stood among the others.
+    expect(old(FIXED[3], [40, 30, 50], 4)).toEqual({ ...lift(newBoard(FIXED[3]), 30), set: 4 })
+    // A digit on a wheel that is shut now.
+    expect(old(FIXED[3], [30], 14).set).toBe(4)
+    expect(old(FIXED[3], [], 234).set).toBe(34)
+    // All shared, but not sent.
+    expect(finished(old(FIXED[3], [30, 4, 9], 7))).toBe(true)
+    // At level 1 there was one pile, so a lift could take from both of what are two now.
+    const over = old(FIXED[1], [12])
+    expect(over).toMatchObject({ each: 12, left: 4, piles: [4] })
+    isTrue(over)
+    isTrue(old(FIXED[1], [3, 9]))
+    const text = JSON.stringify({
+      ...{ v: 1, level: 3, climb: 2, fall: 0, lastVisitDay: DAY, met: [1, 2, 3], lastLoad: null },
+      unfinished: {
+        ...{ level: 3, load: '137/4', opens: 0, first: false, counts: 'all', missed: true },
+        ...{ lifts: [40, 30], set: 0 },
+      },
+    })
+    const u = readState(text)!.unfinished!
+    expect(boardOf(u)).toEqual(lift(newBoard(FIXED[3]), 30))
+    expect(u).not.toHaveProperty('missed')
   })
 
   it('BK-91: what can’t be read gives nothing, and a round that can’t is put away by itself', () => {
@@ -364,9 +441,10 @@ describe('§3, LD-50: what is kept, and what a round moves', () => {
     for (const [from, to] of [
       ['"set":0', '"set":1000'],
       ['"lifts":[]', '"lifts":[0]'],
-      ['"lifts":[]', '"lifts":[9,9,9,9,9]'],
+      ['"lifts":[]', '"lifts":[1000]'],
+      ['"over":0', '"over":-1'],
+      ['"stuck":null', '"stuck":"4"'],
       ['"opens":0', '"opens":3'],
-      ['"missed":false', '"missed":2'],
       [`"load":"${nameOf(job.round.load)}"`, '"load":"92/8"'],
     ] as const) {
       expect(text).toContain(from)

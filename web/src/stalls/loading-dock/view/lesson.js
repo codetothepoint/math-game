@@ -102,10 +102,12 @@ function art(c, page, a, step) {
       marble(c, p.x, p.y, q, i + j)
     }
   const stock = jars ? all : left0
+  // The fifty go first, so that the 15 stand by themselves, a smaller problem. Of the 92 the last ones go first.
+  const goes = (i) => (jars ? stock - 1 - i : i)
   gave.forEach((n, turn) => {
     for (let i = 0; i < into; i++)
       for (let j = 0; j < n; j++) {
-        const from = rowsAt(stock - 1 - given++),
+        const from = rowsAt(goes(given++)),
           to = inBag(i, was + (turn ? gave[0] : 0) + j),
           k = step((jars ? turn * 1.9 : 0.4) + i * (jars ? 0.09 : 0.16), 460),
           b = bagAt(i),
@@ -115,8 +117,8 @@ function art(c, page, a, step) {
         flying.push([lerp(p.x, g.x, u), lerp(p.y, g.y, u), lerp(r, q, k), i + j])
       }
   })
-  for (let i = 0; i < stock - given; i++) {
-    const p = rowsAt(i)
+  for (let i = given; i < stock; i++) {
+    const p = rowsAt(goes(i))
     marble(c, p.x, p.y, r, i)
   }
   for (const f of flying) marble(c, ...f)
@@ -128,9 +130,9 @@ function art(c, page, a, step) {
       ['5', INK],
     ],
     [
-      ['5 × 10', GIVE],
+      ['50 ÷ 5', INK],
       ['=', INK],
-      ['50', INK],
+      ['10', GIVE],
     ],
     [
       ['10', INK],
@@ -160,7 +162,7 @@ function art(c, page, a, step) {
     // the ones that wait for the next step, counted
     c.save()
     c.globalAlpha *= step(3, 300)
-    const { x, y } = rowsAt(stock - given - 1)
+    const { x, y } = rowsAt(jars ? stock - given - 1 : stock - 1)
     word(c, `${String(stock - given)} left`, x + r * 3, y, words, { align: 'left', fill: GIVE })
     c.restore()
   }

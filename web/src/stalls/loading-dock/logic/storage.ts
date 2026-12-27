@@ -17,7 +17,6 @@ export function serializeState(s: DockState): string {
       opens: u.round.set,
       first: u.first,
       counts: u.counts,
-      missed: u.missed,
       ...u.written,
     },
   })
@@ -33,9 +32,13 @@ function unfinished(x: unknown): Unfinished | null {
     const u: Unfinished = {
       round: roundFor(level, load, oneOf(o['opens'], [0, FIXED[level].set])),
       ...readJob(o),
-      // A round kept before there was such a thing has none.
-      missed: oneOf(o['missed'] ?? false, [true, false]),
-      written: { lifts: counts(o['lifts']), set: count(o['set']) },
+      // An older game kept no pulls that ran short by themselves: they stood among the lifts, and are left out (LD-50).
+      written: {
+        lifts: counts(o['lifts']),
+        set: count(o['set']),
+        over: count(o['over'] ?? 0),
+        stuck: o['stuck'] == null ? null : count(o['stuck']),
+      },
     }
     return boardOf(u) ? Object.freeze(u) : null
   } catch {

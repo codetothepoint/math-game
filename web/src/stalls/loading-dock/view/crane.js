@@ -1,26 +1,17 @@
 // One pull of the crane, worked out: which crates go to which hook, how they hang, and where each of them is at any moment
-// (specs/stalls/w04-loading-dock.md LD-02, LD-03). Pure: no drawing, so that a test can count every crate as it goes.
+// (specs/stalls/w04-loading-dock.md LD-02, LD-03, LD-45). Pure: no drawing, so that a test can count every crate as it goes.
 import { clamp, ease, lerp } from '../../shared/pen.js'
 import { hooks } from '../logic/index.ts'
 import { BACK, FLY, lifting, RETURN } from './beats.js'
+import { stand } from './layout.js'
 import { bounds, deal, fitIn, setOf, setOut, tryIn } from './pieces.js'
 
 const KINDS = ['stack', 'row', 'one']
-/** Pieces set out in a box, where they are on the screen. */
-export const placed = (n, fit, box) =>
-  setOut(n, fit).map((p) => ({ ...p, x: p.x + box.x, y: p.y + box.y }))
-/** They stand beside their sign, between Mary and the coal. */
-export function onPlatform(M, n) {
-  const { pile } = M,
-    fit = n < 100 ? pile.loose : pile.stacked,
-    { h } = bounds(setOut(n, fit))
-  return placed(n, fit, {
-    x: M.heap,
-    y: pile.y + (pile.h - h) * (M.small ? 1 : 0.7),
-  })
+/** Pieces set out in a truck, where they are on the screen. */
+export const inTruck = (M, truck, n, fit = n < 100 ? M.loose : M.stacked) => {
+  const { bed } = M.trucks[truck]
+  return setOut(n, fit).map((p) => ({ ...p, x: p.x + bed.x, y: p.y + bed.y }))
 }
-export const inTruck = (M, truck, n, fit = n < 100 ? M.loose : M.stacked) =>
-  placed(n, fit, M.trucks[truck].bed)
 
 /** A piece on its way from one place to another. */
 const between = (p, q, k, arc = 0) => ({
@@ -51,27 +42,33 @@ function hanging(M, n, on) {
 }
 
 /**
- * `before`: the board as the lever was pulled; `lift`: what came of it. `low`: how far down the hooks still were then, on their
- * way home from the lift before.
+ * `before`: the board as the lever was pulled, with what each truck is to get on its wheels; `after`: the board it leaves. `low`:
+ * how far down the hooks still were then, on their way home from the lift before.
  */
-export function rig(M, { load, each, left }, lift, low = 0) {
-  const amounts = hooks(load, lift.each, left),
-    { hooks: from, rest, open } = deal(onPlatform(M, left), amounts),
-    beat = lifting({ trucks: load.trucks, opens: open > 0, through: lift.through }),
+export function rig(M, before, after, low = 0) {
+  const { load, each, set } = before,
+    good = after.lifts.length > before.lifts.length,
+    [now, ...waits] = stand(M, before.piles),
+    amounts = hooks(load, set, now.n),
+    { hooks: from, rest, open } = deal(now.pieces, amounts),
+    beat = lifting({ trucks: load.trucks, opens: open > 0, good }),
     hung = amounts.map((n) => hanging(M, n, each)),
-    stays = lift.through ? onPlatform(M, lift.left) : rest,
     top = M.rest + M.sling
+  // Where the piles stand afterwards. A pile that is all gone makes room for the one that waited.
+  const next = stand(M, after.piles),
+    gone = after.piles.length < before.piles.length,
+    [stays, behind] = gone ? [[], next] : [next[0].pieces, next.slice(1)]
 
   // What each crate on a hook becomes on its truck: the next place of its kind. Ten loose ones become a row.
   const was = setOf(each),
-    into = lift.through
+    into = good
       ? M.trucks.map((_, i) => {
-          const full = inTruck(M, i, each + lift.each),
+          const full = inTruck(M, i, each + set),
             next = Object.fromEntries(KINDS.map((k) => [k, full.filter((p) => p.kind === k)])),
             used = { ...was }
           return {
             full,
-            old: inTruck(M, i, each, each + lift.each < 100 ? M.loose : M.stacked),
+            old: inTruck(M, i, each, each + set < 100 ? M.loose : M.stacked),
             to: hung[i].pieces.map((p) => next[p.kind][used[p.kind]++] ?? null),
           }
         })
@@ -88,12 +85,12 @@ export function rig(M, { load, each, left }, lift, low = 0) {
 
   // LD-42: where a hundred comes to what is on the trucks, that draws in to the hundred's own size first, so that a stack is
   // never seen beside a bigger row. Where it all goes back, so does that.
-  const small = each < 100 && each + lift.each >= 100 && M.stacked,
+  const small = each < 100 && each + set >= 100 && M.stacked,
     shrink = (t) =>
       !small
         ? 0
         : ease(clamp(t / (beat.fill(0) + 60), 0, 1)) *
-          (lift.through ? 1 : 1 - ease(clamp((t - beat.back) / RETURN, 0, 1)))
+          (good ? 1 : 1 - ease(clamp((t - beat.back) / RETURN, 0, 1)))
   const waiting = (i, t) => {
     const list = inTruck(M, i, each),
       k = shrink(t)
@@ -117,7 +114,7 @@ export function rig(M, { load, each, left }, lift, low = 0) {
       top = M.rest + low * (1 - ease(clamp(t / BACK, 0, 1))),
       swing = (since, by, slow = 420) =>
         t < since ? 0 : by * Math.sin((t - since) / 85) * Math.exp(-(t - since) / slow)
-    if (lift.through) {
+    if (good) {
       const k =
           t < beat.land
             ? clamp((t - beat.down) / (beat.land - beat.down), 0, 1) ** 1.9
@@ -126,7 +123,7 @@ export function rig(M, { load, each, left }, lift, low = 0) {
       return { x: t < beat.land ? x : mid, y: top + drop * k, on: full && t < beat.free }
     }
     // Not enough: the ones that ran short swing the most.
-    const lack = n < lift.each,
+    const lack = n < set,
       dip = t < beat.jerk ? 0 : Math.abs(swing(beat.jerk, lack ? 5 : 9, 260))
     return {
       x:
@@ -161,12 +158,21 @@ export function rig(M, { load, each, left }, lift, low = 0) {
       }
       return list
     })
-    const tidy = lift.through ? ease(clamp((t - beat.opens) / (beat.full - beat.opens), 0, 1)) : 0
-    const platform = rest.map((p, i) => {
-      const at = apart(p, t)
-      if (lift.through) return between(at, stays[i], tidy)
-      return t < beat.back ? at : apart(p, beat.opens * (1 - (t - beat.back) / RETURN))
-    })
+    // LD-02: what is left slides together in the middle while the hooks go down, a pile of its own.
+    const slid = slide(t),
+      platform = rest.map((p, i) => {
+        const at = apart(p, t)
+        if (good) return between(at, stays[i], slid)
+        return t < beat.back ? at : apart(p, beat.opens * (1 - (t - beat.back) / RETURN))
+      })
+    waits.forEach(({ pieces }, w) =>
+      pieces.forEach((p, i) =>
+        platform.push({
+          ...between(p, behind[w].pieces[i], slid),
+          dim: 1 - (gone && !w ? slid : 0),
+        }),
+      ),
+    )
     if (!into || t < beat.land)
       from.forEach((list, i) => {
         const at = hookAt(i, t)
@@ -175,7 +181,7 @@ export function rig(M, { load, each, left }, lift, low = 0) {
             hang = { ...hung[i].pieces[j] },
             there = { ...hang, x: at.x + hang.x, y: at.y + M.sling + hang.y },
             k = clamp((t - start) / (FLY - 70), 0, 1)
-          if (!lift.through && t >= beat.back) {
+          if (!good && t >= beat.back) {
             const b = ease(clamp((t - beat.back) / RETURN, 0, 1))
             out.push(between(there, p, b, 26))
           } else out.push(k > 0 ? between(apart(p, t), there, ease(k), 30) : apart(p, t))
@@ -183,5 +189,20 @@ export function rig(M, { load, each, left }, lift, low = 0) {
       })
     return { trucks, platform, air: out }
   }
-  return { beat, amounts, hung, hookAt, crates }
+  const slide = (t) => (good ? ease(clamp((t - beat.down) / (beat.free - beat.down), 0, 1)) : 0)
+  /** The sign of each pile at `t`. Each says what it said until the crates are down, and then what is there. */
+  function signs(t) {
+    const done = good && t >= beat.land,
+      k = slide(t),
+      all = waits.map(({ n, x }, w) => ({
+        n,
+        x: lerp(x, behind[w].x, k),
+        dim: 1 - (gone && !w ? k : 0),
+        live: done && gone && !w,
+      }))
+    if (!done)
+      return [{ n: now.n, x: gone ? now.x : lerp(now.x, next[0].x, k), dim: 0, live: true }, ...all]
+    return gone ? all : [{ n: next[0].n, x: lerp(now.x, next[0].x, k), dim: 0, live: true }, ...all]
+  }
+  return { beat, amounts, hung, hookAt, crates, signs }
 }

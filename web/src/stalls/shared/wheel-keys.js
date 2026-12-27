@@ -10,13 +10,14 @@ export function letWheelGo(counter, { hit, far, turned, most }) {
 /**
  * A button over each wheel. `names`: what each place counts, the largest first; `name(place, counts, digit)` reads one out;
  * `turned()` is called after each change. `off`: they can't be set. `waits`: not for a moment, and `early(i, turn)` is told of what
- * was pressed meanwhile. `key(e)` is true for a key it took.
+ * was pressed meanwhile. `shut(i)`: this one can't be set, and the keys go past it; `name` is told so. `key(e)` is true for a key
+ * it took.
  */
 export function wheelKeys(
   put,
   page,
   counter,
-  { names, name, turned, key, waits = false, early, off },
+  { names, name, turned, key, waits = false, early, off, shut = () => false },
 ) {
   const mine = names.slice(-counter.digits.length)
   counter.digits.forEach((digit, i) => {
@@ -27,20 +28,22 @@ export function wheelKeys(
     }
     put(
       `wheel-${String(i)}`,
-      name(mine[i].place, mine[i].counts, digit),
+      name(mine[i].place, mine[i].counts, digit, shut(i)),
       page.M.counter.wheels[i],
       () => go(() => counter.turn(i, 1)),
       {
         waits,
-        off,
+        off: off || shut(i),
         key: (e) => {
           if (key?.(e) || (waits && e.repeat)) return
           const by = { ArrowUp: 1, ArrowDown: -1 }[e.key]
           if (by) go(() => counter.turn(i, by))
           else if (/^\d$/.test(e.key)) go(() => counter.set(i, Number(e.key)))
           else {
-            const to = { ArrowLeft: i - 1, ArrowRight: i + 1 }[e.key]
-            if (to !== undefined && mine[to]) page.focusOn(`wheel-${String(to)}`)
+            const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
+            let to = i + (way ?? 0)
+            while (way && mine[to] && shut(to)) to += way
+            if (way && mine[to]) page.focusOn(`wheel-${String(to)}`)
             return
           }
           e.preventDefault()

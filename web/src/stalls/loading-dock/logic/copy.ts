@@ -2,20 +2,21 @@
 // is spoken. Never "wrong", never an exclamation mark (tier-adventure §3.6); a test reads them all through `ALL_COPY`.
 import type { Load } from './rounds.ts'
 
+/** 1000 is written 1,000. */
+const s = (n: number): string =>
+  n > 999 ? `${String(Math.floor(n / 1000))},${String(n % 1000).padStart(3, '0')}` : String(n)
+
 /** LD-30: the only instruction a round gives. */
 export const OPENING = 'Help Mary load every truck the same'
-
-export const RESULT = {
-  right: 'Fair and square.',
-  short: 'Not yet. There is more to share.',
-} as const
-/** LD-08: short because there was no coal for another lift. */
-export const NO_COAL = 'Out of coal. There was more to share.'
+/** LD-04: after a good lift, with the number of the new problem. */
+export const GOOD = (next: number): string => `Good. Now share ${s(next)}.`
 /** LD-03: a lift there aren't enough crates for. */
 export const TOO_MANY = 'Not enough for that.'
+/** LD-07: loading is finished. */
+export const THE_END = (left: number): string =>
+  left ? `Only ${s(left)} left. That can't go round.` : 'Fair and square.'
 
 export const LABEL = {
-  submit: 'Submit',
   next: 'Next load',
   again: 'Load it again',
   lift: 'Lift',
@@ -33,44 +34,41 @@ export const WHEEL = [
   { place: 'ones', counts: 'single crates' },
 ] as const
 
-/** 1000 is written 1,000. */
-const s = (n: number): string =>
-  n > 999 ? `${String(Math.floor(n / 1000))},${String(n % 1000).padStart(3, '0')}` : String(n)
-/** The docket's writing (LD-02, LD-11, LD-12), in the pieces that are written in one ink. */
+/** The docket's writing (LD-11), and the signs' (LD-45). */
 export const WRITE = {
-  job: ({ crates, trucks }: Load) => `${s(crates)} ÷ ${s(trucks)}`,
-  trucks: ({ trucks }: Load) => `${s(trucks)} ×`,
-  takes: (n: number) => `= ${s(n)}`,
-  /** LD-45: on the sign by the crates, how many are still to share, and from the first lift on the word under it. */
-  still: (n: number) => s(n),
-  left: 'left',
-  each: 'each truck:',
-  /** Its lifts added up: 30 + 4 = 34, or only 34 after one lift. */
-  sum: (lifts: readonly number[], each: number) =>
-    lifts.length > 1 ? `${lifts.map((n) => s(n)).join(' + ')} = ${s(each)}` : s(each),
-  shared: ({ crates, trucks }: Load, each: number, left: number) =>
-    `${s(trucks)} × ${s(each)}${left ? ` + ${s(left)}` : ''} = ${s(crates)}`,
+  number: s,
+  /** What is left at the end, that can't go round. */
+  left: (n: number) => `${s(n)} left`,
+  share: (crates: number, trucks: number, each: number) =>
+    `${s(crates)} ÷ ${s(trucks)} = ${s(each)}`,
+  /** The done parts put together: 30 + 4 = 34. */
+  sum: (parts: readonly number[], each: number) => `${parts.map(s).join(' + ')} = ${s(each)}`,
   answer: ({ crates, trucks }: Load, each: number, left: number) =>
     `${s(crates)} ÷ ${s(trucks)} = ${s(each)}${left ? ` R ${s(left)}` : ''}`,
 } as const
 
-const lumps = (n: number): string =>
-  n ? `${s(n)} ${n === 1 ? 'lump' : 'lumps'} of coal` : 'No coal left'
 /** LD-44: names for a screen reader. */
 export const NAME = {
-  job: ({ crates, trucks }: Load, coal: number) =>
-    `${s(crates)} crates, ${s(trucks)} trucks. ${lumps(coal)}`,
-  now: (each: number, left: number, coal: number) =>
-    `${s(each)} on each truck, ${s(left)} left. ${lumps(coal)}`,
-  wheel: (place: string, counts: string, digit: number) => `${place}, ${counts}: ${s(digit)}`,
+  /** As a round opens, or comes back. */
+  job: ({ crates, trucks }: Load, piles: readonly number[]) => {
+    const all = `${s(crates)} crates, ${s(trucks)} trucks.`
+    return piles.length > 1
+      ? `${all} They stand as ${piles.map(s).join(' and ')}. First share ${s(piles[0] ?? 0)} between ${s(trucks)} trucks.`
+      : all
+  },
+  now: ({ trucks }: Load, each: number, live: number) =>
+    each
+      ? `${s(each)} on each truck. Now share ${s(live)} between ${s(trucks)} trucks.`
+      : `Share ${s(live)} between ${s(trucks)} trucks.`,
+  wheel: (place: string, counts: string, digit: number, shut = false) =>
+    `${place}, ${counts}: ${shut ? 'shut' : s(digit)}`,
   number: (n: number) => `${s(n)} each`,
   lever: (n: number) => (n ? `Lift ${s(n)} each` : 'Lift'),
-  /** What is on each truck now, all its lifts together. `first`: it was Submit that lifted (LD-07). */
-  lifted: (each: number, left: number, coal: number, first = false) =>
-    `${first ? 'Lifted first. ' : ''}${s(each)} each, ${s(left)} left. ${lumps(coal)}`,
-  tooMany: ({ trucks }: Load, n: number, left: number, coal: number) =>
-    `${TOO_MANY} ${s(trucks)} × ${s(n)} is ${s(trucks * n)}, and there are ${s(left)}. ${lumps(coal)}`,
-  sent: (each: number, left: number) => `${s(each)} on each truck, ${s(left)} left.`,
+  /** What this lift gave, and the new problem. */
+  lifted: ({ trucks }: Load, gave: number, live: number) =>
+    `Good. ${s(gave)} each. Now share ${s(live)} between ${s(trucks)} trucks.`,
+  tooMany: ({ trucks }: Load, n: number, live: number) =>
+    `${TOO_MANY} ${s(trucks)} × ${s(n)} is ${s(trucks * n)}, and there are ${s(live)}.`,
 } as const
 
 export interface LessonPage {
@@ -79,15 +77,12 @@ export interface LessonPage {
 }
 /** LD-31: Learn how, in marbles. */
 export const LESSON: readonly LessonPage[] = [
-  { head: 'Share it out', text: '65 marbles, 5 bags. Every bag gets the same.' },
-  {
-    head: 'Give a lot at once',
-    text: 'Give 10 to each bag. 5 × 10 = 50, so 15 are left.',
-  },
-  { head: 'Do it again', text: 'Give 3 more to each. 5 × 3 = 15. Each bag has 13.' },
+  { head: 'Share it out', text: '65 marbles for 5 bags. Every bag gets the same.' },
+  { head: 'Break it up', text: 'Give 10 to each bag. That is 50.' },
+  { head: 'What is left', text: 'Now it is a smaller problem: 15 for 5 bags. 3 each.' },
   {
     head: 'When some are left',
-    text: "92 marbles, 8 jars. Each jar gets 11, and 4 are left. That isn't enough for one more each.",
+    text: "92 marbles, 8 jars. 11 each. Only 4 are left, and that can't go round.",
   },
 ]
 export const plain = (page: LessonPage): string => `${page.head}. ${page.text}`
@@ -95,34 +90,30 @@ export const plain = (page: LessonPage): string => `${page.head}. ${page.text}`
 const some: Load = { crates: 137, trucks: 4 }
 export const ALL_COPY: readonly string[] = [
   OPENING,
-  ...Object.values(RESULT),
-  NO_COAL,
+  GOOD(17),
   TOO_MANY,
+  THE_END(0),
+  THE_END(1),
+  THE_END(8),
   ...Object.values(LABEL),
   ...LESSON.map(plain),
-  WRITE.job(some),
-  WRITE.trucks(some),
-  WRITE.takes(120),
-  WRITE.takes(1000),
-  WRITE.still(17),
-  WRITE.left,
-  WRITE.each,
+  WRITE.number(1000),
+  WRITE.left(1),
+  WRITE.share(120, 4, 30),
   WRITE.sum([30, 4], 34),
-  WRITE.sum([34], 34),
-  WRITE.shared(some, 34, 1),
-  WRITE.shared({ crates: 52, trucks: 4 }, 13, 0),
   WRITE.answer(some, 34, 1),
   WRITE.answer({ crates: 52, trucks: 4 }, 13, 0),
-  ...[0, 1, 4].flatMap((coal) => [
-    NAME.job(some, coal),
-    NAME.now(30, 17, coal),
-    NAME.lifted(30, 17, coal),
-    NAME.lifted(34, 1, coal, true),
-    NAME.tooMany(some, 40, 137, coal),
+  NAME.job(some, [137]),
+  NAME.job({ crates: 52, trucks: 4 }, [40, 12]),
+  NAME.now(some, 0, 137),
+  NAME.now(some, 30, 17),
+  NAME.lifted(some, 30, 17),
+  NAME.tooMany(some, 40, 137),
+  ...WHEEL.flatMap((w) => [
+    NAME.wheel(w.place, w.counts, 3),
+    NAME.wheel(w.place, w.counts, 0, true),
   ]),
-  ...WHEEL.map((w) => NAME.wheel(w.place, w.counts, 3)),
   NAME.number(30),
   NAME.lever(0),
   NAME.lever(30),
-  NAME.sent(34, 1),
 ]
