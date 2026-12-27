@@ -1,6 +1,6 @@
 # The other seven shops of Octus Valley: what they share
 
-Status: **draft v1** — Dec 26, 2026. The owner asked for all seven to be designed together and built overnight (Dec 25: "Could you build out the remaining games of the Octus Valley?", "please make the best decisions you feel are the most reasonable. We can always adjust things after we review items tomorrow"). Nobody has played them yet, so every rule here and in the seven stall specs is a **proposal**, his to accept, change or drop, and none carries a mark. Platform-neutral.
+Status: **draft v1** — Dec 26, 2026. The owner asked for all seven to be designed together and built overnight (Dec 25: "Could you build out the remaining games of the Octus Valley?", "please make the best decisions you feel are the most reasonable. We can always adjust things after we review items tomorrow"). He played them on Dec 26. What he decided then is marked **(owner, Dec 26)** where it stands; every other rule here and in the seven stall specs is a **proposal**, his to accept, change or drop, and carries no mark. Platform-neutral.
 
 How any stall plays, its lessons, its sound and music are `specs/towns-and-stalls.md` (**TS-nn**). The top bar, the menu and saving are `specs/game-flow.md` (**GF-nn**). **BK-nn** is the Bakery (`w04-bakery.md`), the stall he has played and likes. This file says what the seven have in common; each one's own file says how it plays.
 
@@ -28,6 +28,7 @@ None of them uses the equation board (`specs/equation-building.md`): the player'
 - SH-06: **Then why.** The scene settles into a picture of why it came out so, with the math written beside it. It stays until the player goes on.
 - SH-07: **Next** starts another round, and **Again** beside it plays the same one from the start, as BK-36 and BK-141 have it. Both are there once the result has played.
 - SH-08: The chevron leaves from any step, and an unfinished round comes back as it was (GF-10). On a later day it is put away (BK-140).
+- SH-09: **The whole is in sight.** Wherever a shop shows a part of something, the whole it is a part of is drawn with it, marked in the same parts: the trough to its last pound, the dollar to its last penny, the glass jug of the Juice Stand, which is one whole. A part shown by itself looks like a whole, and says something that isn't so.
 
 ## 3. Levels
 - SH-10: Every shop has five challenge levels, never shown (TS-28). A level's first round is fixed and shows what is new in it (TS-29); after that, rounds are drawn at random, never the same one twice running, and never run out (TS-13).
@@ -44,7 +45,7 @@ None of them uses the equation board (`specs/equation-building.md`): the player'
 - SH-30: Three arrangements: **wide** (a folded phone held sideways, a tablet), **square** (the unfolded phone) and **tall** (a folded phone held upright). The keeper stands at the left of a wide one and at the bottom left of the others. What the keeper says is in a bubble beside them.
 - SH-31: Everything a finger takes is at least 48 dp, letters are at least 13 dp, and nothing the player needs is under the top bar.
 - SH-32: The room is drawn like the Bakery (AD-09, AD-10): flat bright shapes, dark outlines. The keeper is the same drawn person who stands outside. The keeper watches, blinks, is glad when it works out and lets out a breath when it doesn't.
-- SH-33: Every move can also be made by taps alone (as EQ-08) and from a keyboard, and a screen reader hears what is where, what the player has made, and the result (GF-31).
+- SH-33: Every move can also be made by taps alone (as EQ-08) and from a keyboard. Where a control on the screen would do the thinking, the keyboard and the screen reader have it and the screen doesn't (BB-03). A screen reader hears what is where, what the player has made, and the result (GF-31).
 - SH-34: Under reduce motion each movement shows only its end (BK-111).
 
 ## 6. Sound
@@ -61,4 +62,4 @@ None of them uses the equation board (`specs/equation-building.md`): the player'
 At least, for every shop: every round its levels can draw can be solved, with the pieces it gives; every fixed first round is one of its level's; the judge agrees with exact arithmetic one step either side of the answer; no lesson uses a round's numbers; every line passes the copy rules (BK-63); a round plays through by drags, by taps and by keyboard, on the three arrangements; leaving in the middle and coming back finds the same work; text that can't be read is set aside.
 
 ## 10. Not in this build
-Hints (BK-87); the star meter on screen; sounds made for these shops; a small game or a secret goal in any of them.
+Hints (BK-87); the star meter on screen; sounds made for these shops; a small game or a secret goal in any of them; SH-09 in the Fabric Shop, which the owner found makes "almost no sense" (Dec 26) and which is being designed again, as are the Produce Scale and Price Tags.

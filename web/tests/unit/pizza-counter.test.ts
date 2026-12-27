@@ -223,6 +223,77 @@ describe('the counter', () => {
     expect(Math.abs(where()[0] - place.middle[0])).toBeLessThan(20)
   })
 
+  it('PZ-04: the cutter is seen every time, on each pizza it was pressed for, and the number follows it', () => {
+    const g = open(part, { kept: kept(3, '5/8<3/4') })
+    const wheels = (): number =>
+      (g.root.getElementById('art')?.innerHTML.match(/scale\(1\.25\)/g) ?? []).length
+    const [a, b] = [/^Cut the slices smaller: (3|6|9|18) /, /^Cut the slices smaller: (5|15) /]
+    for (let i = 0; i < 4; i++) {
+      g.press(a)
+      run(0.2)
+      expect(wheels(), String(i)).toBe(1)
+      run(1)
+      expect(wheels()).toBe(0)
+    }
+    g.press(a)
+    run(0.2)
+    g.press(b)
+    run(0.1)
+    expect(wheels()).toBe(2)
+    // Pressed again before it is done, it goes straight on to the next cut.
+    g.press(a)
+    expect(g.work()).toMatchObject({ cut: expect.arrayContaining([3]) as unknown })
+    run(1)
+    expect(wheels()).toBe(0)
+    const art = g.root.getElementById('art')?.textContent ?? ''
+    expect(art).toContain('912')
+    expect(art).toContain('1524')
+  })
+
+  it('PZ-11: at the end the cutter goes over every pizza that isn’t in slices of that size yet, and it says so', () => {
+    const g = open(part, {
+      kept: kept(5, '5/8<2/3<3/4', { work: { on: [0, 1, 2], cut: [3, 1, 1] } }),
+    })
+    g.press('Submit')
+    const seen = new Set<number>()
+    for (let i = 0; i < 80; i++) {
+      run(0.1)
+      const html = g.root.getElementById('art')?.innerHTML ?? ''
+      seen.add((html.match(/scale\(1\.25\)/g) ?? []).length)
+      if (seen.has(2)) break
+      expect(html).not.toContain(words.MATCHED[0])
+    }
+    expect([...seen]).toEqual([0, 2]) // the first was cut to match already
+    run(3)
+    expect(g.root.getElementById('art')?.textContent).toContain(words.MATCHED.join(' '))
+    // With reduce motion on nothing rolls, and it ends the same.
+    const calm = open(part, { calm: true, kept: kept(3, '5/8<3/4') })
+    calm.press(/^Cut the slices smaller: 3 /)
+    expect(calm.root.getElementById('art')?.textContent).toContain('68')
+  })
+
+  it('PZ-11: what the player has cut to match already stays as it is, and the sign is clear of the buttons', () => {
+    const g = open(part, {
+      window: [568, 320],
+      kept: kept(1, '1/4<3/4', { work: { on: [0, 1], cut: [2, 2] } }),
+    })
+    g.press('Submit')
+    for (let i = 0; i < 80; i++) {
+      run(0.1)
+      expect(g.root.getElementById('art')?.innerHTML).not.toContain('scale(1.25)')
+    }
+    const art = g.root.getElementById('art')
+    expect(art?.textContent).toContain('28')
+    expect(art?.textContent).toContain('68')
+    const said = [...(art?.querySelectorAll('text') ?? [])].find(
+      (t) => t.textContent === words.MATCHED[1],
+    )
+    const view = (art?.getAttribute('viewBox') ?? '').split(' ').map(Number)
+    const size = Number(said?.getAttribute('font-size'))
+    const end = Number(said?.getAttribute('x')) + size * 4.5
+    expect(((end - view[0]!) / view[2]!) * 568).toBeLessThan(g.key('Again').x)
+  })
+
   it('PZ-04: a press that slides off the cutter cuts nothing', () => {
     const g = open(part, { kept: kept(3, '5/8<3/4') })
     const [x, y] = g.key(/^Cut the slices smaller: 3 quarters/).middle

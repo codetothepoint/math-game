@@ -1,9 +1,9 @@
-// The Coin Counter up close (specs/stalls/w04-coin-counter.md): a brass prize machine with a price, and a purse with only so many
-// dimes and pennies in it.
+// The Coin Counter up close (specs/stalls/w04-coin-counter.md): a brass prize machine with a price and a dollar tray, ten by ten,
+// and a purse with only so many dimes and pennies in it.
 import { box, INK, oval, path } from '../../town-games/draw.ts'
-import { ease, lerp, type Finger, type Point, type Step } from '../../town-games/stage.ts'
+import { ease, lerp, near, type Finger, type Point, type Step } from '../../town-games/stage.ts'
 import type { Judged, Kind, Layout, Rect, Shop, ShopGame } from '../shop/kind.ts'
-import { coin, frac, move, sign, TERM, wall, words } from '../shop/look.ts'
+import { coin, frac, move, sign, TERM, wall } from '../shop/look.ts'
 import { art } from './lessons.ts'
 import { PRIZES } from './prizes.ts'
 import { judge, ROUNDS, worth, type Coins, type Price } from './rounds.ts'
@@ -15,25 +15,27 @@ const NAMES: Readonly<Record<Sort, 'dime' | 'penny'>> = { dimes: 'dime', pennies
 /** Held, the pennies go in one after another (CC-02), in seconds: the first wait is longer. */
 const HOLD = 0.36
 const NEXT = 0.13
-/** How high the tubes are, in dimes. */
-const HIGH = 13
+/** Between two trays, where there are two. */
+const GAP = 16
 
-function plan(at: Layout) {
+/** Where everything is. `many` is how many dollar trays the machine has: two when the price is over a dollar. */
+function plan(at: Layout, many: number) {
   const { play, corner, shape, view } = at
   const tall = shape === 'tall'
   const wide = shape === 'wide'
+  const part = wide ? 0.64 : 0.61
   const shelf: Rect = tall
     ? { x: play.x + 4, y: play.y + 6, w: play.w - 8, h: 82 }
-    : { x: play.x + play.w * 0.56, y: play.y + 8, w: play.w * 0.44 - 8, h: 92 }
+    : { x: play.x + play.w * part, y: play.y + 8, w: play.w * (1 - part) - 8, h: 92 }
   // In a short tall window the purse gives the machine its room: each heap's mark is beside it, not over it.
-  const low = tall && play.h < 800
-  const deep = low ? 196 : 262
+  const low = tall && play.h < 900
+  const deep = low ? 196 : 250
   const machine: Rect = tall
     ? { x: play.x + 6, y: shelf.y + shelf.h + 8, w: play.w - 12, h: play.h - shelf.h - 50 - deep }
     : {
         x: play.x + (wide ? 12 : 4),
         y: play.y + 8,
-        w: play.w * 0.56 - 34,
+        w: play.w * part - 30,
         h: play.h - (wide ? 24 : 34),
       }
   const purse: Rect = tall
@@ -44,25 +46,69 @@ function plan(at: Layout) {
         w: shelf.w,
         h: (wide ? corner.y - 8 : play.y + play.h - 26) - shelf.y - shelf.h - 26,
       }
-  // Inside the machine: the price at the top, the tubes under it, then the strip and the way out for a prize.
-  const m = machine
-  const price: Rect = { x: m.x + 22, y: m.y + 20, w: m.w - 44, h: 92 }
-  const out: Rect = { x: m.x + 26, y: m.y + m.h - 84, w: m.w - 52, h: 66 }
-  const strip: Rect = { x: m.x + 26, y: out.y - 78, w: m.w - 130, h: 64 }
-  const top = price.y + price.h + 34
-  const tubes: Rect = { x: m.x + 28, y: top, w: m.w - 136, h: strip.y - 18 - top }
-  const each = (tubes.w - 22) / 2
-  const tube = (s: Sort): Rect => ({
-    x: tubes.x + (s === 'dimes' ? 0 : each + 22),
-    y: tubes.y,
-    w: each,
-    h: tubes.h,
-  })
+  // Inside the machine: the price, the dollar tray, the strip that writes what is in it, the crank and the way out for a prize.
+  // The tray gets whichever arrangement makes it biggest.
+  const m: Rect = {
+    x: machine.x + 22,
+    y: machine.y + 22,
+    w: machine.w - 44,
+    h: machine.h - 40,
+  }
+  /** The letters over a tray, and the room they take. */
+  const label = Math.max(21, 13.2 * view.dp)
+  const [priceH, stripH, name] = [78, 62, label + 6]
+  const col = 128
+  const across = (w: number): number => (w - GAP * (many - 1)) / many
+  // Sideways the strip is beside the price, not at the bottom, where Again would cover it.
+  const mid = wide ? Math.min(m.h, corner.y - m.y) - priceH - 12 : m.h - priceH - stripH - 24
+  const [beside, over, column] = [
+    Math.min(across(m.w - col - 16), mid - name),
+    Math.min(across(m.w), mid - name - 84),
+    wide ? Math.min(across(m.w - 254), m.h - name) : 0,
+  ]
+  const side = Math.max(beside, over, column)
+  const trays = side * many + GAP * (many - 1)
+  let price: Rect = { x: m.x, y: m.y, w: m.w, h: priceH }
+  let strip: Rect = { x: m.x, y: m.y + m.h - stripH, w: m.w, h: stripH }
+  if (wide) {
+    price = { ...price, w: m.w * 0.46 }
+    strip = { x: m.x + m.w * 0.46 + 10, y: m.y + 5, w: m.w * 0.54 - 10, h: 68 }
+  }
+  let tray: Rect
+  let works: Rect
+  if (side === column) {
+    tray = { x: m.x, y: m.y + name + (m.h - name - side) / 2, w: trays, h: side }
+    const x = m.x + trays + 18
+    const w = m.x + m.w - x
+    price = { x, y: m.y, w, h: 128 }
+    strip = { x, y: m.y + 142, w, h: 66 }
+    works = { x, y: strip.y + strip.h + 12, w, h: m.y + m.h - strip.y - strip.h - 12 }
+  } else if (side === beside) {
+    const room = m.w - col - 16
+    tray = {
+      x: m.x + (room - trays) / 2,
+      y: price.y + priceH + 12 + name + (mid - name - side) / 2,
+      w: trays,
+      h: side,
+    }
+    works = { x: m.x + room + 16, y: price.y + priceH + 12, w: col, h: mid }
+  } else {
+    const spare = mid - name - 84 - side
+    tray = { x: m.x + (m.w - trays) / 2, y: price.y + priceH + 12 + name, w: trays, h: side }
+    works = { x: m.x, y: tray.y + side + 12 + spare / 2, w: m.w, h: 72 }
+  }
+  // The crank, and the door a prize comes out of: one over the other, or side by side.
+  const flat = works.w > works.h * 1.6
+  const crank: Point = flat
+    ? { x: works.x + works.w - 70, y: works.y + works.h / 2 }
+    : { x: works.x + works.w / 2, y: works.y + Math.max(74, (works.h - 74) * 0.5) }
+  const out: Rect = flat
+    ? { x: works.x, y: works.y + (works.h - 66) / 2, w: works.w - 190, h: 66 }
+    : { x: works.x, y: works.y + works.h - 68, w: works.w, h: 66 }
   // The purse's two heaps, side by side where it is wide enough.
-  const side = tall
   const inner: Rect = { x: purse.x + 20, y: purse.y + 24, w: purse.w - 40, h: purse.h - 42 }
   const heap = (s: Sort): Rect =>
-    side
+    tall
       ? {
           x: inner.x + (s === 'dimes' ? 0 : inner.w * 0.42) + (low ? 54 : 0),
           y: inner.y + (low ? 0 : 58),
@@ -79,9 +125,22 @@ function plan(at: Layout) {
   const tab = (s: Sort): Rect => {
     const h = heap(s)
     if (low) return { x: h.x - 62, y: h.y + h.h / 2 - 32, w: 56, h: 64 }
-    return side
+    return tall
       ? { x: h.x + h.w / 2 - 34, y: inner.y - 14, w: 68, h: 64 }
       : { x: inner.x - 8, y: h.y + h.h / 2 - 32, w: 58, h: 64 }
+  }
+  const u = side / 10
+  /** CC-02: column `i` of the trays, ten to a dollar. */
+  const column10 = (i: number): Rect => ({
+    x: tray.x + Math.floor(i / 10) * (side + GAP) + (i % 10) * u,
+    y: tray.y,
+    w: u,
+    h: side,
+  })
+  /** The square of hundredth `i`: up each column from the bottom, and on to the next. */
+  const square = (i: number): Rect => {
+    const c = column10(Math.floor(i / 10))
+    return { x: c.x, y: c.y + side - ((i % 10) + 1) * u, w: u, h: u }
   }
   return {
     tab,
@@ -90,11 +149,16 @@ function plan(at: Layout) {
     price,
     out,
     strip,
-    tubes,
-    tube,
+    tray,
+    side,
+    u,
+    label,
+    column: column10,
+    square,
     purse,
     heap,
-    crank: { x: m.x + m.w - 52, y: tubes.y + tubes.h * 0.52 },
+    crank,
+    flat,
     floor: wide ? view.bottom - 40 : purse.y + purse.h + 10,
   }
 }
@@ -102,7 +166,7 @@ type Plan = ReturnType<typeof plan>
 
 function room(at: Layout): string {
   const { view, shape } = at
-  const p = plan(at)
+  const p = plan(at, 1)
   const floor = shape === 'wide' ? view.bottom - 56 : p.floor - 40
   const s = p.shelf
   return (
@@ -128,26 +192,54 @@ function spot(r: Rect, s: Sort, i: number, most: number): Point & { readonly r: 
     r: size,
   }
 }
-/** A coin's place in its tube: a dime is a layer of its own, and ten pennies are one (CC-02). */
-function rest(r: Rect, s: Sort, i: number): Rect {
-  const u = (r.h - 8) / HIGH
-  if (s === 'dimes') return { x: r.x + 5, y: r.y + r.h - 4 - (i + 1) * u, w: r.w - 10, h: u }
-  const w = (r.w - 10) / 10
-  return { x: r.x + 5 + (i % 10) * w, y: r.y + r.h - 4 - (Math.floor(i / 10) + 1) * u, w, h: u }
+/** A coin that is one: a dime has a milled edge and a torch, a penny a smooth edge and a shield. */
+function minted(x: number, y: number, r: number, s: Sort): string {
+  const dime = s === 'dimes'
+  const ink = dime ? '#5d6f80' : '#8a4a22'
+  const mark = dime
+    ? path(
+        `M${f1(x)} ${f1(y - r * 0.12)}V${f1(y + r * 0.42)}M${f1(x - r * 0.3)} ${f1(y + r * 0.34)}q${f1(-r * 0.12)} ${f1(-r * 0.42)} ${f1(r * 0.1)} ${f1(-r * 0.62)}M${f1(x + r * 0.3)} ${f1(y + r * 0.34)}q${f1(r * 0.12)} ${f1(-r * 0.42)} ${f1(-r * 0.1)} ${f1(-r * 0.62)}`,
+        { ink, w: Math.max(1.6, r * 0.1) },
+      ) + oval(x, y - r * 0.3, r * 0.1, r * 0.17, { fill: ink, w: 0 })
+    : path(
+        `M${f1(x - r * 0.3)} ${f1(y - r * 0.36)}h${f1(r * 0.6)}v${f1(r * 0.36)}q${f1(-r * 0.04)} ${f1(r * 0.3)} ${f1(-r * 0.3)} ${f1(r * 0.44)}q${f1(-r * 0.26)} ${f1(-r * 0.14)} ${f1(-r * 0.3)} ${f1(-r * 0.44)}ZM${f1(x - r * 0.3)} ${f1(y - r * 0.12)}h${f1(r * 0.6)}`,
+        { ink, w: Math.max(1.5, r * 0.09) },
+      )
+  return (
+    coin(x, y, r, NAMES[s], false) +
+    (dime && r > 12
+      ? `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r * 0.9)}" fill="none" stroke="#6b7d8e" stroke-width="${f1(r * 0.1)}" stroke-dasharray="${f1(r * 0.05)} ${f1(r * 0.17)}"/>`
+      : '') +
+    (r > 12 ? mark : '') +
+    path(
+      `M${f1(x - r * 0.52)} ${f1(y - r * 0.3)}q${f1(r * 0.12)} ${f1(-r * 0.22)} ${f1(r * 0.34)} ${f1(-r * 0.3)}`,
+      {
+        ink: 'rgba(255,255,255,.8)',
+        w: Math.max(1.6, r * 0.1),
+      },
+    )
+  )
 }
-const slab = (r: Rect, s: Sort): string =>
-  box(r.x + 0.8, r.y + 1.2, r.w - 1.6, r.h - 2.4, Math.min(5, r.w * 0.3), {
-    fill: s === 'dimes' ? '#dbe4ec' : '#e09a63',
-    ink: s === 'dimes' ? '#5a6b7b' : '#8a4a22',
-    w: 2.2,
-  }) +
-  (s === 'dimes'
-    ? path(`M${(r.x + 14).toFixed(1)} ${(r.y + r.h / 2).toFixed(1)}h${(r.w - 28).toFixed(1)}`, {
-        ink: '#a9b8c6',
-        w: 3,
-        more: 'stroke-dasharray="1 7"',
-      })
-    : '')
+const f1 = (v: number): string => v.toFixed(1)
+/** CC-02: a dime in the tray covers a whole column: the coin, and the ten squares it is worth. `grow` is how far it has spread. */
+function laidDime(c: Rect, grow = 1): string {
+  const h = c.h * grow
+  const [x, y] = [c.x + c.w / 2, c.y + c.h / 2]
+  let ticks = ''
+  for (let i = 1; i < 10; i++) {
+    const ty = c.y + (c.h * i) / 10
+    if (Math.abs(ty - y) < h / 2 - 3) ticks += `M${f1(c.x + 4)} ${f1(ty)}h${f1(c.w - 8)}`
+  }
+  return (
+    box(c.x + 1.6, y - h / 2 + 1.6, c.w - 3.2, Math.max(1, h - 3.2), Math.min(7, c.w * 0.25), {
+      fill: '#cfdae4',
+      ink: '#5d6f80',
+      w: 2.4,
+    }) +
+    path(ticks, { ink: '#9fb0bf', w: 1.8 }) +
+    minted(x, y, c.w * 0.45, 'dimes')
+  )
+}
 
 function read(work: unknown, p: Price): Coins | null {
   if (typeof work !== 'object' || work === null) return null
@@ -159,9 +251,9 @@ function read(work: unknown, p: Price): Coins | null {
 
 function make(shop: Shop): ShopGame<Price> {
   const { stage } = shop
-  const [machineG, tubesG, stripG, purseG, trayG, prizeG, flyG] = Array.from({ length: 7 }, () =>
+  const [machineG, trayG, stripG, purseG, prizeG, flyG] = Array.from({ length: 6 }, () =>
     stage.group(),
-  ) as [SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement]
+  ) as [SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement]
   let round: Price | null = null
   let paid: Coins = { dimes: 0, pennies: 0 }
   let end: ReturnType<typeof judge> | null = null
@@ -177,8 +269,10 @@ function make(shop: Shop): ShopGame<Price> {
   let popped = 0
   let shelved = false
   let cough = 0
-  let tray = 0
-  const p = (): Plan => plan(shop.at())
+  let why = 0
+  /** The pennies start where the dimes end, and slide along when that moves. */
+  let edge = 0
+  const p = (): Plan => plan(shop.at(), (round?.price ?? 0) > 100 ? 2 : 1)
   const left = (s: Sort): number => (round ? round.all[s] - paid[s] : 0)
   const give = Object.fromEntries(
     SORTS.map((s) => [s, stage.key(s === 'dimes' ? NAME.dime : NAME.penny, () => put(s))]),
@@ -202,79 +296,123 @@ function make(shop: Shop): ShopGame<Price> {
     const c = at.price
     const d = at.out
     const k = at.crank
+    const stacked = c.h > 100
+    // The price, with what it is a part of: as big as the board lets it be, and never too small to read (SH-31).
+    const said = Math.max(13.2 * shop.at().view.dp, Math.min(29, (c.w - 100) / 5.4))
+    const from = c.x + Math.max(6, (c.w - 80 - said * 5.4) / 2)
+    const price = stacked
+      ? frac(c.x + c.w / 2, c.y + 47, [round.price, 100], 38, '#fff3c4') +
+        sign(c.x + c.w / 2, c.y + 105, 'of a dollar', 26, '#fff3c4')
+      : frac(from + 34, c.y + c.h / 2, [round.price, 100], 34, '#fff3c4') +
+        sign(from + 80 + said * 2.7, c.y + c.h / 2, 'of a dollar', said, '#fff3c4')
+    const arm = at.flat ? 44 : 56
     machineG.innerHTML = `<g transform="translate(${dx.toFixed(1)} 0)">${
       box(m.x + 14, m.y + m.h - 6, 44, 22, 6, { fill: '#8a5a12', ink: '#4f3208' }) +
       box(m.x + m.w - 58, m.y + m.h - 6, 44, 22, 6, { fill: '#8a5a12', ink: '#4f3208' }) +
       box(m.x, m.y, m.w, m.h, 26, { fill: '#e8b64c', ink: '#6b4409', w: 6 }) +
-      path(`M${String(m.x + 14)} ${String(m.y + 34)}V${String(m.y + m.h - 30)}`, {
-        ink: '#f8dc93',
-        w: 7,
-      }) +
       bulbs +
       box(c.x, c.y, c.w, c.h, 16, { fill: '#2c4a57', ink: '#14262f', w: 5 }) +
-      frac(c.x + c.w / 2 - 82, c.y + c.h / 2, [round.price, 100], 37, '#fff3c4') +
-      words(c.x + c.w / 2 + 44, c.y + c.h / 2 + 9, 27, 'of a dollar', '#fff3c4') +
-      // The slot, and the crank.
-      box(at.tubes.x + at.tubes.w / 2 - 56, c.y + c.h + 9, 112, 15, 7, {
-        fill: '#4a3208',
-        ink: '#2d1e04',
-        w: 3,
-      }) +
-      oval(k.x, k.y, 27, 27, { fill: '#c78f2a', ink: '#6b4409', w: 5 }) +
-      `<g transform="rotate(${(turn * 720).toFixed(0)} ${String(k.x)} ${String(k.y)})">${path(`M${String(k.x)} ${String(k.y)}V${String(k.y - 58)}`, { ink: '#4f3208', w: 15 })}${path(`M${String(k.x)} ${String(k.y)}V${String(k.y - 58)}`, { ink: '#f0c868', w: 7 })}${oval(k.x, k.y - 62, 15, 15, { fill: '#e0564a', ink: '#6e1a12', w: 4.5 })}</g>` +
+      price +
+      oval(k.x, k.y, 25, 25, { fill: '#c78f2a', ink: '#6b4409', w: 5 }) +
+      `<g transform="rotate(${((at.flat ? 62 : 0) + turn * 720).toFixed(0)} ${String(k.x)} ${String(k.y)})">${path(`M${String(k.x)} ${String(k.y)}V${String(k.y - arm)}`, { ink: '#4f3208', w: 15 })}${path(`M${String(k.x)} ${String(k.y)}V${String(k.y - arm)}`, { ink: '#f0c868', w: 7 })}${oval(k.x, k.y - arm - 4, 14, 14, { fill: '#e0564a', ink: '#6e1a12', w: 4.5 })}</g>` +
       oval(k.x, k.y, 9, 9, { fill: '#f0c868', ink: '#6b4409', w: 3.5 }) +
       box(d.x, d.y, d.w, d.h, 14, { fill: '#6b4409', ink: '#3d2605', w: 5 }) +
-      path(`M${String(d.x + 10)} ${String(d.y + d.h - 10)}H${String(d.x + d.w - 10)}`, {
-        ink: '#c78f2a',
-        w: 9,
+      oval(d.x + d.w / 2, d.y + d.h / 2 - 2, Math.min(42, d.w * 0.34), 24, {
+        fill: '#2d1b03',
+        w: 0,
       }) +
-      oval(d.x + 40, d.y + 28, 31, 25, { fill: '#2d1b03', w: 0 }) +
-      words(d.x + d.w - 84, d.y + 41, 25, 'Prizes', '#f0c868')
+      path(`M${String(d.x + 10)} ${String(d.y + d.h - 9)}H${String(d.x + d.w - 10)}`, {
+        ink: '#c78f2a',
+        w: 8,
+      })
     }</g>`
   }
-  function drawTubes(): void {
+  /** CC-02: the dollar as ten by ten. A dime covers a column, a penny a square, and the pennies come after the dimes. */
+  function drawTray(): void {
     const at = p()
-    const lift = cough ? Math.sin(cough * Math.PI) * 16 : 0
-    tubesG.innerHTML = SORTS.map((s) => {
-      const r = at.tube(s)
-      const flying = flights.filter((f) => f.sort === s).length
-      let html = box(r.x, r.y - 6, r.w, r.h + 8, 12, { fill: '#f3fbfd', ink: '#6b4409', w: 5 })
-      let ticks = ''
-      const u = (r.h - 8) / HIGH
-      for (let i = 1; i < HIGH; i++)
-        ticks += `M${(r.x + r.w - 12).toFixed(1)} ${(r.y + r.h - 4 - i * u).toFixed(1)}h8`
-      html += path(ticks, { ink: '#a9c4cc', w: 2.5 })
-      for (let i = 0; i < paid[s] - flying; i++) {
-        const c = rest(r, s, i)
-        html += slab({ ...c, y: c.y - lift * (0.4 + i / (paid[s] + 1)) }, s)
+    const { u, side } = at
+    if (!round) return
+    const many = round.price > 100 ? 2 : 1
+    const flying = (s: Sort): number => flights.filter((f) => f.sort === s).length
+    const lift = cough ? Math.sin(cough * Math.PI) * 14 : 0
+    let html = ''
+    for (let t = 0; t < many; t++) {
+      const x = at.column(t * 10).x
+      html +=
+        sign(x + side / 2, at.tray.y - 5 - at.label * 0.48, NAME.dollar, at.label, '#6b4409') +
+        box(x - 3, at.tray.y - 3, side + 6, side + 6, 8, { fill: '#fffdf6', ink: '#6b4409', w: 5 })
+      let [thin, thick] = ['', '']
+      for (let i = 1; i < 10; i++) {
+        thin += `M${f1(x)} ${f1(at.tray.y + i * u)}h${f1(side)}`
+        thick += `M${f1(x + i * u)} ${f1(at.tray.y)}v${f1(side)}`
       }
-      return (
-        html +
-        path(`M${String(r.x + 9)} ${String(r.y + 12)}v${String(r.h * 0.6)}`, {
-          ink: 'rgba(255,255,255,.9)',
-          w: 5,
-        })
-      )
-    }).join('')
-    for (const s of SORTS) {
-      const r = at.tube(s)
-      take[s].at(r.x, r.y - 6, r.w, r.h + 8)
-      take[s].on(shop.live() && paid[s] > 0)
+      html +=
+        path(thin, { ink: 'rgba(60,60,90,.2)', w: 1.5 }) +
+        path(thick, { ink: 'rgba(60,60,90,.38)', w: 2.2 })
     }
+    // More than the trays hold is only ever a coin or two on its way back out.
+    const room = many * 100
+    for (let i = 0; i < Math.min(paid.dimes - flying('dimes'), many * 10); i++) {
+      const c = at.column(i)
+      html += laidDime({ ...c, y: c.y - lift * (0.5 + (i % 3) * 0.3) })
+    }
+    const from = edge * 10
+    for (let i = 0; i < paid.pennies - flying('pennies'); i++) {
+      if (from + i >= room) break
+      const q = pennyAt(at, i)
+      html += minted(q.x, q.y - lift * (0.6 + (i % 4) * 0.25), u * 0.46, 'pennies')
+    }
+    if (why > 0) html += `<g opacity="${why.toFixed(2)}">${asked(at)}</g>`
+    trayG.innerHTML = html
+    // The keys lie over what they take back.
+    const live = shop.live()
+    const [d, n] = [Math.min(paid.dimes, many * 10), Math.max(1, Math.ceil(paid.pennies / 10))]
+    const span = (a: number, b: number): Rect => {
+      const [l, r] = [at.column(a), at.column(Math.min(many * 10, b) - 1)]
+      return { x: l.x, y: l.y, w: Math.max(u, r.x + r.w - l.x), h: side }
+    }
+    const [one, two] = [span(0, Math.max(1, d)), span(Math.min(d, many * 10 - 1), d + n)]
+    take.dimes.at(one.x, one.y, one.w, one.h)
+    take.pennies.at(two.x, two.y, two.w, two.h)
+    for (const s of SORTS) take[s].on(live && paid[s] > 0)
+  }
+  /** Where penny `i` of the ones in the tray lies: between two columns while they slide along. */
+  function pennyAt(at: Plan, i: number): Point {
+    const c = Math.floor(edge)
+    const [a, b] = [at.square(c * 10 + i), at.square((c + 1) * 10 + i)]
+    return { x: lerp(a.x, b.x, edge - c) + at.u / 2, y: a.y + at.u / 2 }
+  }
+  /** CC-10: the price's line, round the squares it asks for. */
+  function asked(at: Plan): string {
+    const now = round
+    if (!now) return ''
+    const { u, side } = at
+    let html = ''
+    for (let t = 0; t * 100 < now.price; t++) {
+      const n = Math.min(100, now.price - t * 100)
+      const [tens, ones] = [Math.floor(n / 10), n % 10]
+      const x = at.column(t * 10).x
+      const [top, b] = [at.tray.y, at.tray.y + side]
+      const d = `M${f1(x)} ${f1(b)}V${f1(tens ? top : b - ones * u)}h${f1(Math.max(tens, 1) * u)}${tens && ones ? `V${f1(b - ones * u)}h${f1(u)}` : ''}V${f1(b)}Z`
+      // Never so thick that it hides the small coins it goes round.
+      const thick = Math.min(6, u * 0.22)
+      html += path(d, { ink: '#fffdf6', w: thick * 1.8 }) + path(d, { ink: TERM, w: thick })
+    }
+    return html
   }
   /** CC-04: what is in it, and at the end the sum in hundredths. */
   function drawStrip(): void {
     const s = p().strip
     const [x, y] = [s.x + s.w / 2, s.y + s.h / 2 - 1]
     const parts: string[] = []
-    const size = Math.min(27, s.w / 11)
+    const size = Math.min(29, s.w / 10.6)
     const term = (k: number, n: number, d: number): void => {
       parts.push(frac(x + k * size, y, [n, d], size, '#1463a8'))
     }
     const mark = (k: number, t: string): void => {
       parts.push(sign(x + k * size, y, t, size))
     }
-    if (tray > 0) {
+    if (why > 0) {
       term(-3.9, paid.dimes * 10, 100)
       mark(-2, '+')
       term(-0.2, paid.pennies, 100)
@@ -301,101 +439,36 @@ function make(shop: Shop): ShopGame<Price> {
     const at = p()
     const r = at.purse
     if (!round) return
-    let html = ''
-    if (tray === 0) {
-      html =
-        path(
-          `M${String(r.x + 10)} ${String(r.y + 14)}Q${String(r.x - 12)} ${String(r.y + r.h)} ${String(r.x + 34)} ${String(r.y + r.h)}H${String(r.x + r.w - 34)}Q${String(r.x + r.w + 12)} ${String(r.y + r.h)} ${String(r.x + r.w - 10)} ${String(r.y + 14)}Z`,
-          { fill: '#8d4f86', ink: '#43203f', w: 6 },
-        ) +
-        path(
-          `M${String(r.x + 22)} ${String(r.y + 24)}Q${String(r.x + 6)} ${String(r.y + r.h - 12)} ${String(r.x + 42)} ${String(r.y + r.h - 12)}H${String(r.x + r.w - 42)}Q${String(r.x + r.w - 6)} ${String(r.y + r.h - 12)} ${String(r.x + r.w - 22)} ${String(r.y + 24)}Z`,
-          { fill: '#6d3a67', w: 0 },
-        ) +
-        box(r.x, r.y, r.w, 18, 9, { fill: '#e8b64c', ink: '#6b4409', w: 5 }) +
-        oval(r.x + r.w / 2 - 10, r.y - 7, 9, 9, { fill: '#f8dc93', ink: '#6b4409', w: 4 }) +
-        oval(r.x + r.w / 2 + 10, r.y - 7, 9, 9, { fill: '#f8dc93', ink: '#6b4409', w: 4 })
-      for (const s of SORTS) {
-        const h = at.heap(s)
-        const lifted = held?.sort === s && held.moved ? 1 : 0
-        for (let i = 0; i < left(s) - lifted; i++) {
-          const c = spot(h, s, i, round.all[s])
-          html += coin(c.x, c.y, c.r * 0.97, NAMES[s], false)
-        }
-        const b = at.tab(s)
-        html +=
-          box(b.x, b.y, b.w, b.h, 10, { fill: '#fffaf0', ink: '#43203f', w: 4 }) +
-          frac(b.x + b.w / 2, b.y + b.h / 2, [1, s === 'dimes' ? 10 : 100], 24)
+    let html =
+      path(
+        `M${String(r.x + 10)} ${String(r.y + 14)}Q${String(r.x - 12)} ${String(r.y + r.h)} ${String(r.x + 34)} ${String(r.y + r.h)}H${String(r.x + r.w - 34)}Q${String(r.x + r.w + 12)} ${String(r.y + r.h)} ${String(r.x + r.w - 10)} ${String(r.y + 14)}Z`,
+        { fill: '#8d4f86', ink: '#43203f', w: 6 },
+      ) +
+      path(
+        `M${String(r.x + 22)} ${String(r.y + 24)}Q${String(r.x + 6)} ${String(r.y + r.h - 12)} ${String(r.x + 42)} ${String(r.y + r.h - 12)}H${String(r.x + r.w - 42)}Q${String(r.x + r.w - 6)} ${String(r.y + r.h - 12)} ${String(r.x + r.w - 22)} ${String(r.y + 24)}Z`,
+        { fill: '#6d3a67', w: 0 },
+      ) +
+      box(r.x, r.y, r.w, 18, 9, { fill: '#e8b64c', ink: '#6b4409', w: 5 }) +
+      oval(r.x + r.w / 2 - 10, r.y - 7, 9, 9, { fill: '#f8dc93', ink: '#6b4409', w: 4 }) +
+      oval(r.x + r.w / 2 + 10, r.y - 7, 9, 9, { fill: '#f8dc93', ink: '#6b4409', w: 4 })
+    for (const s of SORTS) {
+      const h = at.heap(s)
+      const lifted = held?.sort === s && held.moved ? 1 : 0
+      for (let i = 0; i < left(s) - lifted; i++) {
+        const c = spot(h, s, i, round.all[s])
+        html += minted(c.x, c.y, c.r * 0.97, s)
       }
+      const b = at.tab(s)
+      html +=
+        box(b.x, b.y, b.w, b.h, 10, { fill: '#fffaf0', ink: '#43203f', w: 4 }) +
+        frac(b.x + b.w / 2, b.y + b.h / 2, [1, s === 'dimes' ? 10 : 100], 24)
     }
     purseG.innerHTML = html
-    purseG.setAttribute('opacity', shop.live() ? '1' : '0.75')
     for (const s of SORTS) {
       const h = at.heap(s)
       give[s].at(h.x, h.y, h.w, h.h)
       give[s].on(shop.live() && left(s) > 0)
     }
-  }
-  /** CC-10: a dollar as ten by ten, every dime a column and every penny a square, up to the price's line. */
-  function drawTray(): void {
-    if (tray === 0 || !round) {
-      trayG.innerHTML = ''
-      return
-    }
-    const r = p().purse
-    const got = worth(paid)
-    const many = Math.max(got, round.price) > 100 ? 2 : 1
-    const side = Math.min(r.h - 8, (r.w - 20 * (many - 1) - 8) / many)
-    const u = side / 10
-    const x0 = r.x + (r.w - side * many - 20 * (many - 1)) / 2
-    const y0 = r.y + (r.h - side) / 2
-    // Column by column, from the bottom: the i-th hundredth's square.
-    const cell = (i: number): Point => {
-      const t = Math.floor(i / 100)
-      const j = i % 100
-      return { x: x0 + t * (side + 20) + Math.floor(j / 10) * u, y: y0 + side - ((j % 10) + 1) * u }
-    }
-    let html = ''
-    for (let t = 0; t < many; t++)
-      html += box(x0 + t * (side + 20), y0, side, side, 6, { fill: '#fffdf6', w: 0 })
-    const show = Math.round(got * Math.min(1, tray))
-    for (let i = 0; i < show; i++) {
-      const c = cell(i)
-      const dime = i < paid.dimes * 10
-      html += box(
-        c.x + (dime ? 0.8 : 1.4),
-        c.y + (dime && i % 10 !== 9 ? -0.4 : 1.2),
-        u - (dime ? 1.6 : 2.8),
-        u - (dime ? 0.4 : 2.6),
-        dime ? 1 : 3,
-        {
-          fill: dime ? '#b9c9d8' : '#e09a63',
-          w: 0,
-        },
-      )
-    }
-    let lines = ''
-    for (let t = 0; t < many; t++) {
-      const x = x0 + t * (side + 20)
-      for (let i = 1; i < 10; i++)
-        lines += `M${(x + i * u).toFixed(1)} ${y0.toFixed(1)}v${side.toFixed(1)}M${x.toFixed(1)} ${(y0 + i * u).toFixed(1)}h${side.toFixed(1)}`
-    }
-    html += path(lines, { ink: 'rgba(60,60,90,.28)', w: 1.5 })
-    for (let t = 0; t < many; t++)
-      html += box(x0 + t * (side + 20), y0, side, side, 6, { ink: INK, w: 4.5 })
-    // The price's line: round the squares it asks for.
-    for (let t = 0; t < many; t++) {
-      const n = Math.min(100, round.price - t * 100)
-      if (n <= 0) break
-      const [tens, ones] = [Math.floor(n / 10), n % 10]
-      const x = x0 + t * (side + 20)
-      const b = y0 + side
-      html += path(
-        `M${x.toFixed(1)} ${b.toFixed(1)}V${(tens ? y0 : b - ones * u).toFixed(1)}h${(Math.max(tens, 1) * u).toFixed(1)}${tens && ones ? `V${(b - ones * u).toFixed(1)}h${u.toFixed(1)}` : ''}V${b.toFixed(1)}Z`,
-        { ink: TERM, w: 5.5, more: 'stroke-dasharray="12 8"' },
-      )
-    }
-    trayG.innerHTML = html
   }
   const capsule = (x: number, y: number, r: number, look: string): string =>
     `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${look}${oval(0, 0, r, r, { ink: INK, w: 5 })}</g>`
@@ -417,15 +490,28 @@ function make(shop: Shop): ShopGame<Price> {
           : '',
       )
       .join('')
+    // CC-11: a place is kept for each prize still to come.
+    const have = Math.min(n, shelf.length) - (end === 'right' && !shelved ? 1 : 0)
+    for (let j = have; j < n; j++) {
+      const x = s.x + (s.w * (j + 0.5)) / n
+      html += `<g opacity=".5">${
+        oval(x, s.y + s.h - 14 - 27, 21, 21, {
+          fill: '#f3fbfa',
+          ink: '#4a8f8a',
+          w: 3,
+          more: 'stroke-dasharray="7 7"',
+        }) + sign(x, s.y + s.h - 14 - 27, '?', 25, '#3f7f7a')
+      }</g>`
+    }
     const d = at.out
     if (end && ball > 0 && popped === 0) {
       const r = 25
-      const mouth: Point = { x: d.x + 40, y: d.y + 30 }
+      const mouth: Point = { x: d.x + d.w / 2 - Math.min(20, d.w * 0.1), y: d.y + 28 }
       const turned = end === 'right' ? ball * 360 : 0
       const x =
         end === 'right'
-          ? lerp(mouth.x, d.x + d.w * 0.62, ease(ball))
-          : mouth.x + Math.sin(Math.min(1, ball) * Math.PI) * 60
+          ? lerp(mouth.x, d.x + d.w * 0.6, ease(ball))
+          : mouth.x + Math.sin(Math.min(1, ball) * Math.PI) * Math.min(60, d.w * 0.25)
       const top = end === 'right' ? ['#ff7a6b', '#ffffff'] : ['#5b9bd5', '#ffffff']
       html += capsule(
         x,
@@ -436,9 +522,8 @@ function make(shop: Shop): ShopGame<Price> {
     }
     if (end === 'right' && popped > 0 && !shelved) {
       // It pops open over the machine, for a good look before it goes on the shelf.
-      const m = at.machine
-      const from: Point = { x: d.x + d.w * 0.62, y: d.y + 30 }
-      const mid: Point = { x: m.x + m.w / 2, y: at.tubes.y + at.tubes.h * 0.5 }
+      const from: Point = { x: d.x + d.w * 0.6, y: d.y + 30 }
+      const mid: Point = { x: at.tray.x + at.tray.w / 2, y: at.tray.y + at.side * 0.5 }
       const g = ease(Math.min(1, popped * 2.2))
       const rays = Array.from(
         { length: 12 },
@@ -453,39 +538,33 @@ function make(shop: Shop): ShopGame<Price> {
     const at = p()
     let html = flights
       .map((f) => {
-        const r = at.tube(f.sort)
-        const slot: Point = { x: at.tubes.x + at.tubes.w / 2, y: at.price.y + at.price.h + 16 }
-        const c = rest(r, f.sort, f.i)
-        if (f.t < 0.6) {
-          const k = ease(f.t / 0.6)
-          return coin(
-            lerp(f.from.x, slot.x, k),
-            lerp(f.from.y, slot.y, k) - Math.sin(k * Math.PI) * 60,
-            lerp(f.r, 11, k),
-            NAMES[f.sort],
-            false,
-          )
-        }
-        const k = (f.t - 0.6) / 0.4
-        return slab({ ...c, y: lerp(r.y, c.y, k * k) }, f.sort)
+        const c = f.sort === 'dimes' ? at.column(f.i) : null
+        const to: Point = c ? { x: c.x + c.w / 2, y: c.y + c.h / 2 } : pennyAt(at, f.i)
+        const k = ease(Math.min(1, f.t / 0.7))
+        // A dime lands in the middle of its column and spreads over all of it.
+        if (c && f.t > 0.7) return laidDime(c, Math.max(0.12, (f.t - 0.7) / 0.3))
+        return minted(
+          lerp(f.from.x, to.x, k),
+          lerp(f.from.y, to.y, k) - Math.sin(k * Math.PI) * 60,
+          lerp(f.r, at.u * 0.46, k),
+          f.sort,
+        )
       })
       .join('')
     if (held?.moved) {
       const s = spot(at.heap(held.sort), held.sort, 0, round?.all[held.sort] ?? 1)
-      html += coin(held.at.x, held.at.y - 14, Math.max(s.r, 20) * 1.15, NAMES[held.sort], false)
+      html += minted(held.at.x, held.at.y - 14, Math.max(s.r, 20) * 1.15, held.sort)
     }
     if (cough > 0 && cough < 1) {
       // Coins fly out at the top.
-      const m = at.machine
       for (let i = 0; i < 6; i++) {
         const a = -Math.PI / 2 + (i - 2.5) * 0.42
         const far = cough * 190
-        html += coin(
-          at.tubes.x + at.tubes.w / 2 + Math.cos(a) * far,
-          m.y + 126 + Math.sin(a) * far + cough * cough * 210,
-          16,
-          i % 3 ? 'penny' : 'dime',
-          false,
+        html += minted(
+          at.tray.x + at.tray.w / 2 + Math.cos(a) * far,
+          at.tray.y + 40 + Math.sin(a) * far + cough * cough * 210,
+          17,
+          i % 3 ? 'pennies' : 'dimes',
         )
       }
     }
@@ -493,10 +572,9 @@ function make(shop: Shop): ShopGame<Price> {
   }
   function draw(): void {
     drawMachine()
-    drawTubes()
+    drawTray()
     drawStrip()
     drawPurse()
-    drawTray()
     drawPrizes()
     drawFlights()
     shop.people([])
@@ -510,6 +588,7 @@ function make(shop: Shop): ShopGame<Price> {
     const at = spot(p().heap(s), s, left(s) - 1, round.all[s])
     const i = paid[s]
     paid = { ...paid, [s]: i + 1 }
+    slide()
     if (!shop.calm) {
       flights.push({ sort: s, from: from ?? at, r: at.r, t: from ? 0.35 : 0, i })
       stage.wake()
@@ -518,15 +597,33 @@ function make(shop: Shop): ShopGame<Price> {
     changed()
     return true
   }
+  /** The pennies go to where the dimes end now. */
+  function slide(): void {
+    if (shop.calm || paid.pennies === 0) edge = paid.dimes
+    else stage.wake()
+  }
+  /** CC-03: which sort lies there: dimes up to where they end, pennies after them, and then nothing. */
+  function lies(q: Point): Sort | null {
+    const at = p()
+    const reach = 24 * shop.at().view.dp
+    if (q.y < at.tray.y - 12 || q.y > at.tray.y + at.side + 12 || worth(paid) === 0) return null
+    // An empty square has nothing to give back.
+    const all = at.column(paid.dimes + Math.ceil(paid.pennies / 10) - 1)
+    if (q.x < at.tray.x - reach || q.x > all.x + all.w + reach) return null
+    if (!paid.dimes || !paid.pennies) return paid.dimes ? 'dimes' : 'pennies'
+    const last = at.column(paid.dimes - 1)
+    return q.x < last.x + last.w ? 'dimes' : 'pennies'
+  }
   function back(s: Sort): void {
     if (!shop.live() || paid[s] < 1) return
     flights = flights.filter((f) => f.sort !== s)
     paid = { ...paid, [s]: paid[s] - 1 }
+    slide()
     shop.play('clack')
     changed()
   }
   function changed(): void {
-    drawTubes()
+    drawTray()
     drawStrip()
     drawPurse()
     drawFlights()
@@ -544,8 +641,8 @@ function make(shop: Shop): ShopGame<Price> {
       for (const s of SORTS) {
         if (within(at.heap(s), q, 6) && left(s) > 0)
           held = { sort: s, at: q, wait: HOLD, moved: false, poured: false }
-        else if (within(at.tube(s), q, 6)) tapped = s
       }
+      if (!held) tapped = lies(q)
       if (held) stage.wake()
     },
     move(q, start) {
@@ -590,7 +687,8 @@ function make(shop: Shop): ShopGame<Price> {
       while (prize === shelf.at(-1))
       end = held = tapped = null
       flights = []
-      turn = shake = ball = popped = cough = tray = 0
+      turn = shake = ball = popped = cough = why = 0
+      edge = paid.dimes
       shelved = false
     },
     told: () => {
@@ -608,7 +706,8 @@ function make(shop: Shop): ShopGame<Price> {
       end = verdict
       held = null
       flights = []
-      drawTubes()
+      edge = paid.dimes
+      drawTray()
       drawPurse()
       drawFlights()
       const steps: Step[] = [
@@ -690,7 +789,7 @@ function make(shop: Shop): ShopGame<Price> {
             cough = k < 1 ? Math.max(0.01, k) : 0
             shake = k < 1 ? k : 0
             drawMachine()
-            drawTubes()
+            drawTray()
             drawFlights()
           },
         })
@@ -703,8 +802,7 @@ function make(shop: Shop): ShopGame<Price> {
           shop.play('slide')
         },
         show: (k) => {
-          tray = Math.max(0.01, k)
-          drawPurse()
+          why = Math.max(0.01, k)
           drawTray()
           drawStrip()
         },
@@ -732,10 +830,16 @@ function make(shop: Shop): ShopGame<Price> {
       if (flights.length) {
         for (const f of flights) f.t += dt * 3.2
         flights = flights.filter((f) => f.t < 1)
-        drawTubes()
+        drawTray()
         drawFlights()
       }
-      return flights.length > 0 || (held?.sort === 'pennies' && !held.moved)
+      if (edge !== paid.dimes && shop.live()) {
+        edge = near(edge, paid.dimes, dt, 14)
+        if (Math.abs(edge - paid.dimes) < 0.02) edge = paid.dimes
+        drawTray()
+        if (flights.length) drawFlights()
+      }
+      return flights.length > 0 || edge !== paid.dimes || (held?.sort === 'pennies' && !held.moved)
     },
     hint() {
       const r = round
@@ -744,7 +848,7 @@ function make(shop: Shop): ShopGame<Price> {
       const c = spot(at.heap('dimes'), 'dimes', left('dimes') - 1, r.all.dimes)
       return [
         { x: c.x, y: c.y },
-        { x: at.tubes.x + at.tubes.w / 2, y: at.tubes.y + 20 },
+        { x: at.column(2).x, y: at.tray.y + at.side / 2 },
       ]
     },
     rest() {

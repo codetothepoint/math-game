@@ -56,7 +56,7 @@ function rounds(level: Level): Price[] {
           .map((dimes) => priced(n, { dimes, pennies: 30 }))
       })
   if (level === 4)
-    return range(31, 99).flatMap((n) => {
+    return range(31, 88).flatMap((n) => {
       const tens = Math.floor(n / 10)
       return [1, 2, 3].flatMap((d) =>
         [2, 5, 8, 13]

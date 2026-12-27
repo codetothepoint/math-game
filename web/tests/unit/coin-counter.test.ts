@@ -54,7 +54,7 @@ describe('the prize machine', () => {
     g.root.getElementById('art')?.textContent ?? ''
 
   for (const [shape, window] of Object.entries(WINDOWS))
-    it(`CC-02, CC-03: coins go in by taps, drags and a held finger, and come back from the tubes (${shape})`, () => {
+    it(`CC-02, CC-03: coins go in by taps, drags and a held finger, and come back from the tray (${shape})`, () => {
       const g = open(part, { window, kept: at35({ dimes: 0, pennies: 0 }) })
       const [dimes, pennies] = [g.key(NAME.dime).middle, g.key(NAME.penny).middle]
       g.tap(dimes)
@@ -114,7 +114,7 @@ describe('the prize machine', () => {
     expect(flying()).toBe('')
   })
 
-  it('SH-31: a coin in a tube can be seen and taken back in a short window too', () => {
+  it('SH-31: a coin in the tray can be seen and taken back in a short window too', () => {
     for (const window of [
       [360, 640],
       [412, 780],
@@ -135,7 +135,7 @@ describe('the prize machine', () => {
     expect(g.key('Submit').node.disabled).toBe(true)
   })
 
-  it('says short and over, and shows the tray', () => {
+  it('says short and over, and draws the price’s line on the tray', () => {
     for (const [pennies, line] of [
       [11, RESULT.short],
       [20, RESULT.over],
@@ -146,6 +146,67 @@ describe('the prize machine', () => {
       expect(g.line()).toBe(line)
       expect(g.key(NAME.penny).node.disabled).toBe(true)
     }
+  })
+
+  /** The coins in the tray, as the pictures of them say: the columns dimes cover, and how many round coins there are. */
+  const tray = (g: ReturnType<typeof open>) => {
+    const html = g.root.getElementById('art')?.children[1]?.innerHTML ?? ''
+    return {
+      columns: (html.match(/fill="#cfdae4"/g) ?? []).length,
+      dimes: (html.match(/fill="#dfe7ee"/g) ?? []).length,
+      pennies: (html.match(/fill="#e09a63"/g) ?? []).length,
+      dollars: (html.match(/>one dollar</g) ?? []).length,
+      ends: Math.max(
+        0,
+        ...[...html.matchAll(/<rect x="([\d.]+)"[^>]*#cfdae4/g)].map((m) => Number(m[1])),
+      ),
+      firstPenny: Number(/<ellipse cx="([\d.]+)"[^>]*#e09a63/.exec(html)?.[1] ?? 0),
+    }
+  }
+
+  it('CC-02: a dime is a round coin that covers a column, and the pennies make way for it', () => {
+    const g = open(part, { kept: at35({ dimes: 1, pennies: 4 }) })
+    const before = tray(g)
+    expect(before).toMatchObject({ columns: 1, dimes: 1, pennies: 4, dollars: 1 })
+    g.press(NAME.dime)
+    run(1)
+    const after = tray(g)
+    expect(after).toMatchObject({ columns: 2, dimes: 2, pennies: 4 })
+    const column = after.ends - before.ends
+    expect(column).toBeGreaterThan(15)
+    expect(after.firstPenny - before.firstPenny).toBeCloseTo(column, 0)
+    g.press(NAME.dimeBack)
+    run(1)
+    expect(tray(g)).toEqual(before)
+  })
+
+  it('CC-03: a tap on the tray gives back the sort of coin that lies there', () => {
+    for (const window of Object.values(WINDOWS)) {
+      const g = open(part, { window, kept: at35({ dimes: 2, pennies: 13 }) })
+      g.tap(g.key(NAME.pennyBack).middle)
+      expect(g.work()).toEqual({ dimes: 2, pennies: 12 })
+      g.tap(g.key(NAME.dimeBack).middle)
+      expect(g.work()).toEqual({ dimes: 1, pennies: 12 })
+      run(1)
+      // A dime by itself beside pennies takes a finger too (SH-31), and an empty square gives nothing back.
+      const [d, n] = [g.key(NAME.dimeBack), g.key(NAME.pennyBack)]
+      g.tap([n.x + n.w * 0.25, d.middle[1]]) // the first column of pennies, close to the dime
+      expect(g.work()).toEqual({ dimes: 1, pennies: 11 })
+      g.press(NAME.penny)
+      const column = (n.w * 1.0) / 2
+      g.tap([n.x + n.w + 24 + column, d.middle[1]])
+      g.tap([n.x + n.w + 24 + column * 4, d.middle[1]])
+      expect(g.work()).toEqual({ dimes: 1, pennies: 12 })
+      g.game.stop()
+    }
+  })
+
+  it('CC-02: there is a second dollar only where the price is over one, and all the coins there are fit', () => {
+    const g = open(part, { kept: kept(5, '112;12+30;0+0', { work: { dimes: 12, pennies: 30 } }) })
+    expect(tray(g)).toMatchObject({ columns: 12, dimes: 12, pennies: 30, dollars: 2 })
+    for (const level of LEVELS)
+      for (const r of ROUNDS.pool(level))
+        expect(worth(r.all), r.id).toBeLessThanOrEqual(r.price > 100 ? 200 : 100)
   })
 
   it('CC-11: a dozen prizes, never one twice running', () => {

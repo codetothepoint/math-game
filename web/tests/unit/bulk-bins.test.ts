@@ -62,7 +62,7 @@ describe('the trough', () => {
   }
 
   for (const [shape, window] of Object.entries(WINDOWS))
-    it(`BB-02, BB-03: the gate is dragged, called and nudged, from mark to mark (${shape})`, () => {
+    it(`BB-02, BB-03: the gate is dragged and called from mark to mark (${shape})`, () => {
       const g = open(part, { window, kept: at(0) })
       expect(g.key('Submit').node.disabled).toBe(true)
       g.drag(mark(g, 0), mark(g, 10))
@@ -76,19 +76,97 @@ describe('the trough', () => {
       g.send('move', mark(g, 25.2))
       g.send('up', mark(g, 25.2))
       expect(g.work()).toEqual({ at: 25 })
-      g.tap(g.key(NAME.back).middle)
-      expect(g.work()).toEqual({ at: 24 })
-      g.tap(g.key(NAME.on).middle)
-      g.tap(g.key(NAME.on).middle)
-      expect(g.work()).toEqual({ at: 26 })
-      g.send('down', g.key(NAME.back).middle) // held, it goes on
-      run(1)
-      g.send('up', g.key(NAME.back).middle)
-      const { at: now } = g.work<{ at: number }>()!
-      expect(now).toBeLessThan(23)
-      run(1)
-      expect(g.work()).toEqual({ at: now })
     })
+
+  it('BB-03: has no buttons to count the answer out with: nothing outside the trough moves the gate', () => {
+    for (const window of Object.values(WINDOWS)) {
+      const g = open(part, { window, kept: at(20) })
+      const trough = g.key(NAME.backPound)
+      let taps = 0
+      for (let y = 70; y < window[1] - 4; y += 11)
+        for (let x = 6; x < window[0]; x += 19) {
+          const low = y > trough.y - 90 && y < trough.y + trough.h + 58
+          const corner = x > window[0] - 175 && y > window[1] - 80
+          if (low || corner) continue
+          g.tap([x, y])
+          taps++
+        }
+      expect(taps, String(window)).toBeGreaterThan(100)
+      expect(g.work()).toEqual({ at: 20 })
+      g.game.stop()
+    }
+  })
+
+  it('BB-03: a gate that rested on a mark stays there when the finger slips as it lifts, and only then', () => {
+    const g = open(part, { kept: at(0) })
+    const slide = (rest: number, then: number, wait: number): number => {
+      const now = g.work<{ at: number }>()!.at
+      g.send('down', mark(g, now))
+      g.send('move', mark(g, rest - 6))
+      g.send('move', mark(g, rest))
+      run(0.5)
+      g.send('move', mark(g, then))
+      run(wait)
+      g.send('up', mark(g, then))
+      return g.work<{ at: number }>()!.at
+    }
+    expect(slide(18, 18.6, 0.04)).toBe(18)
+    expect(slide(18, 17.4, 0.04)).toBe(18)
+    expect(slide(18, 18.6, 0.4)).toBe(19) // meant
+    expect(slide(19, 20, 0.04)).toBe(20) // a whole mark is no slip, however quick
+    expect(slide(20, 23, 0.04)).toBe(23)
+    expect(g.said()).toBe('The gate is at 5 pounds and 3 quarters.')
+  })
+
+  it('BB-03: can be put on any mark where they are closer than a finger can tell', () => {
+    // Eighty marks in a small phone's trough: a mark is under 4 dp.
+    const g = open(part, { window: WINDOWS.small, kept: kept(5, '8*4/10', { work: { at: 31 } }) })
+    const now = (): number => g.work<{ at: number }>()!.at
+    g.tap(mark(g, 32, 80))
+    expect(now()).toBe(32)
+    // A slow finger goes through them one by one.
+    const [x, y] = mark(g, 32, 80)
+    const seen = new Set<number>()
+    g.send('down', [x, y - 60])
+    for (let i = 1; i <= 40; i++) {
+      g.send('move', [x + i, y - 60])
+      run(0.04)
+      seen.add(now())
+    }
+    g.send('up', [x + 40, y - 60])
+    expect([...seen]).toEqual(Array.from({ length: seen.size }, (_, i) => 32 + i))
+    expect(now()).toBeGreaterThan(35)
+    expect(now()).toBeLessThan(38)
+    // A quick one keeps up with itself.
+    const before = now()
+    g.send('down', [x, y - 60])
+    for (let i = 1; i <= 10; i++) {
+      g.send('move', [x - i * 12, y - 60])
+      run(0.02)
+    }
+    g.send('up', [x - 120, y - 60])
+    expect(before - now()).toBeGreaterThan(24)
+  })
+
+  it('BB-03: turns when the finger does, though it went out slowly and came back quickly', () => {
+    const g = open(part, { window: WINDOWS.small, kept: kept(5, '8*4/10', { work: { at: 0 } }) })
+    const [x, y] = mark(g, 0, 80)
+    const go = (from: number, to: number, speed: number): void => {
+      const steps = Math.ceil(Math.abs(to - from) / speed / 0.02)
+      for (let i = 1; i <= steps; i++) {
+        g.send('move', [x + from + ((to - from) * i) / steps, y - 60])
+        run(0.02)
+      }
+    }
+    g.send('down', [x, y - 60])
+    go(0, 90, 60)
+    go(90, 0, 600)
+    expect(g.work()).toEqual({ at: 0 })
+    run(0.3)
+    go(0, 30, 60)
+    g.send('up', [x + 30, y - 60])
+    expect(g.work<{ at: number }>()!.at).toBeGreaterThan(1)
+  })
 
   it('SH-33: goes by marks and by pounds from the keys, and stops at both ends', () => {
     const g = open(part, { kept: at(0) })

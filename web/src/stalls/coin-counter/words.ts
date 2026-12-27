@@ -13,6 +13,8 @@ const many = (n: number, one: string, more: string): string =>
 export const NAME = {
   dimes: (n: number) => many(n, 'dime', 'dimes'),
   pennies: (n: number) => many(n, 'penny', 'pennies'),
+  /** CC-02: what each tray is. */
+  dollar: 'one dollar',
   dime: 'Put a dime in',
   penny: 'Put a penny in',
   dimeBack: 'Take a dime back',
