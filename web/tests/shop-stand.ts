@@ -26,11 +26,14 @@ export function setUp(): void {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(rect)
   vi.spyOn(SVGElement.prototype, 'getBoundingClientRect').mockImplementation(rect)
 }
-export function tidy(): void {
+export async function tidy(): Promise<void> {
   for (const g of games) g.stop()
   document.body.innerHTML = ''
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  // Whatever a weak reference was read from is held until the engine is next idle, which it never is between tests that wait for
+  // nothing: a file that opens a shop a thousand times would keep them all.
+  await new Promise((done) => setTimeout(done))
 }
 export function run(seconds: number): void {
   for (let i = 0; i < seconds * 50; i++) {

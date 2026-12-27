@@ -15,6 +15,7 @@ const expect = plainExpect.configure({ timeout: 25_000 })
 const SAVE = 'mg-game'
 const TOWN = town('hearthbake')
 const PORT_TOWN = town('port-ledger')
+const HOLLOW = town('growth', 9)
 const FOLDS = {
   'folded, sideways': { width: 927, height: 400 },
   'folded, upright': { width: 400, height: 927 },
@@ -26,7 +27,7 @@ const FOLDS = {
 test.use({ deviceScaleFactor: 1 })
 
 interface Saved {
-  where: { place: string; town?: string; stall?: string | null; spot?: string }
+  where: { place: string; town?: string; stall?: string | null; spot?: string; world?: number }
   stalls: Record<string, string>
 }
 const saved = (page: Page): Promise<Saved | null> =>
@@ -676,7 +677,8 @@ test('TS-48, GF-30: held upright, a finger slides along the galaxy to both ends,
   await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 30_000 })
   const globe = (n: number) => button(page, new RegExp(`^World ${String(n)},`))
   const inView = async (...all: number[]) => {
-    for (const n of all) await expect(globe(n)).toBeInViewport({ ratio: 1 })
+    // All of it, but for the browser's own rounding: a name that is wholly in view can come out as 0.99999994.
+    for (const n of all) await expect(globe(n)).toBeInViewport({ ratio: 0.999 })
   }
   const turned = async () => {
     await page.setViewportSize(FOLDS['folded, sideways'])
@@ -816,6 +818,95 @@ eachFold(
     noErrors(page)
   },
 )
+
+eachFold(
+  'TS-21, TS-24, TS-55, GF-05: from the star chart to World 9, by cable car to its town, into the Culture Room and out again',
+  async ({ page }) => {
+    await withSave(page, { place: 'valley', spot: 'spaceport' })
+    await page.goto('./')
+    await button(page, 'Resume').tap()
+    const toMap = chevron(page, 'Back to the map')
+    const toChart = chevron(page, 'Back to the star chart')
+    await expect(toChart).toBeVisible({ timeout: 60_000 })
+    await toChart.tap()
+    await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 60_000 })
+
+    const card = page.locator('#card')
+    await press(button(page, `World 9, ${world(9).name}, grade 9`))
+    await expect(card).toContainText(world(9).about)
+    await button(page, 'Land here').tap()
+    await hurryUntil(page, toChart)
+    await expect
+      .poll(() => saved(page))
+      .toMatchObject({ where: { place: 'valley', spot: 'spaceport', world: 9 } })
+    await roomForAFinger(page, 'the second world’s map')
+    // GF-07: its other towns are there to see.
+    await press(button(page, new RegExp(`^${town('data', 9)}`)))
+    await expect(card.getByText('Not built yet')).toBeVisible()
+    await page.goBack()
+    await press(button(page, new RegExp(`^${HOLLOW}$`)))
+    await button(page, 'Ride there').tap()
+    await hurryUntil(page, toMap)
+    await expect(page.locator(`canvas[aria-label^="${HOLLOW}"]`)).toHaveCount(1)
+    await roomForAFinger(page, 'its town')
+
+    await still(page)
+    await press(page.locator('#doors').getByRole('button', { name: 'Culture Room' }))
+    await expect(chevron(page, 'Back to town')).toBeVisible({ timeout: 90_000 })
+    await expect(page.getByRole('slider', { name: 'The flask' })).toHaveCount(1, {
+      timeout: 30_000,
+    })
+    await expect
+      .poll(() => saved(page))
+      .toMatchObject({ where: { place: 'town', town: 'growth', stall: 'culture-room' } })
+    await page.goBack()
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+
+    // Aboard the cable car, which waits at the town's stop on this world's map.
+    await still(page)
+    await press(page.locator('#doors').getByRole('button', { name: 'Cable car, to the map' }))
+    await expect(toChart).toBeVisible({ timeout: 60_000 })
+    await press(button(page, new RegExp(`^${HOLLOW}$`)))
+    await expect(button(page, 'Go in')).toBeVisible()
+    await page.goBack()
+    await toChart.tap()
+    await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 60_000 })
+    await chevron(page, 'Back to the start menu').tap()
+    await expect(button(page, 'Resume')).toContainText(HOLLOW, { timeout: 30_000 })
+    await button(page, 'Resume').tap()
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    await expect(page.locator(`canvas[aria-label^="${HOLLOW}"]`)).toHaveCount(1)
+    noErrors(page)
+  },
+)
+
+test('CR-02, CR-33: the first round at the Culture Room by touch: the flask slid back to its hour, Submit, and the next', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(150_000)
+  await page.goto('./#/worlds/9/towns/growth/stalls/culture-room/play')
+  const flask = page.getByRole('slider', { name: 'The flask' })
+  await expect(flask).toHaveCount(1, { timeout: 30_000 })
+  await page.waitForTimeout(500)
+  const cdp = await context.newCDPSession(page)
+  const [x, y] = await middle(flask)
+  await touch(cdp, 'Start', x, y)
+  let to = x
+  await expect(async () => {
+    to -= 6
+    await touch(cdp, 'Move', to, y)
+    await expect(flask).toHaveAttribute('aria-valuetext', /^6:00/, { timeout: 120 })
+  }).toPass({ timeout: 40_000, intervals: [0] })
+  await touch(cdp, 'End')
+  await expect(flask).toHaveAttribute('aria-valuetext', /^6:00/)
+  await press(button(page, 'Submit'))
+  const next = button(page, /^Next/)
+  await expect(next).toBeVisible({ timeout: 60_000 })
+  await press(next)
+  await expect(button(page, 'Submit')).toBeEnabled({ timeout: 30_000 })
+  noErrors(page)
+})
 
 test('GF-22, GF-24: back closes what is open before it goes anywhere', async ({ page }) => {
   test.setTimeout(180_000)

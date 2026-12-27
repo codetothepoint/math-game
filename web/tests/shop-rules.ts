@@ -14,8 +14,8 @@ import type { Round } from '../src/stalls/shop/state.ts'
 import { kept, open, run, WINDOWS, type Stand } from './shop-stand.ts'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const spec = (id: string): string =>
-  readFileSync(join(HERE, `../../specs/stalls/w04-${id}.md`), 'utf8')
+const spec = (id: string, world: number): string =>
+  readFileSync(join(HERE, `../../specs/stalls/w${String(world).padStart(2, '0')}-${id}.md`), 'utf8')
 /** Every text in a shop's words, whatever it is kept in. */
 function texts(x: unknown): string[] {
   if (typeof x === 'string') return [x]
@@ -31,6 +31,20 @@ export function keepsTheRules<R extends Round>(
   words: object,
   /** Makes something of the round, by keys alone. */
   play: (g: Stand) => void,
+  {
+    world = 4,
+    cast = null,
+    live = false,
+    openings = {},
+  }: {
+    readonly world?: number
+    /** Its town's cast, where the town isn't one of Tessera's. */
+    readonly cast?: object | null
+    /** Submit is live from the start, where the work always stands somewhere (CR-05). */
+    readonly live?: boolean
+    /** The opening line of a level that has its own. */
+    readonly openings?: Readonly<Record<number, string>>
+  } = {},
 ): void {
   const kind = shop as unknown as Kind<Round>
   describe(`${id}, as every shop`, () => {
@@ -39,18 +53,20 @@ export function keepsTheRules<R extends Round>(
     }
 
     const town = WORLDS.worlds
-      .find((w) => w.world === 4)
+      .find((w) => w.world === world)
       ?.map?.towns.find((t) => t.stalls.some((s) => s.id === id))?.id
 
     it('is a stall of its town, with a keeper from the town’s cast', () => {
       const stall = WORLDS.worlds
-        .find((w) => w.world === 4)
+        .find((w) => w.world === world)
         ?.map?.towns.find((t) => t.id === town)
         ?.stalls.find((s) => s.id === id)
       expect(stall?.name).toBe(kind.name)
-      const cast = { hearthbake: People.CAST, 'port-ledger': PORT }[town ?? '']
-      expect(kind.cast ?? People.CAST).toBe(cast)
-      expect(cast?.[kind.keeper[0]]?.name).toBe(kind.keeper[1])
+      const all = { hearthbake: People.CAST, 'port-ledger': PORT }[town ?? ''] ?? cast
+      expect(kind.cast ?? People.CAST).toBe(all)
+      expect((all as Record<string, { name: string }> | null)?.[kind.keeper[0]]?.name).toBe(
+        kind.keeper[1],
+      )
     })
 
     it('SH-10: has more than enough rounds at every level, each once, and the first of each among them', () => {
@@ -72,7 +88,7 @@ export function keepsTheRules<R extends Round>(
         )
         expect(s).not.toMatch(/^\s|\s$/)
       }
-      const written = spec(id).replaceAll('’', "'")
+      const written = spec(id, world).replaceAll('’', "'")
       expect(written).toContain(kind.opening.replaceAll('’', "'"))
       expect(kind.opening.split(' ').length).toBeLessThanOrEqual(8)
       for (const page of kind.learn.lessons.flat()) {
@@ -85,7 +101,7 @@ export function keepsTheRules<R extends Round>(
         // PT-02: in Port Myriad a right one says so too. A shop may have more than one line for it.
         if (!line.startsWith('Not yet'))
           expect(line, 'right').toMatch(
-            town === 'port-ledger' ? /^Yes\. / : exactly(RESULT['right']),
+            town === 'port-ledger' || world !== 4 ? /^Yes\. / : exactly(RESULT['right']),
           )
       }
     })
@@ -124,9 +140,11 @@ export function keepsTheRules<R extends Round>(
       it(`plays every level through in a ${shape} window, with room for a finger (SH-31)`, () => {
         for (const level of LEVELS) {
           const g = open(part, { window, kept: kept(level, kind.rounds.fixed[level]) })
-          expect(g.key('Submit').node.disabled).toBe(true)
+          expect(g.key('Submit').node.disabled).toBe(!live)
           // The shop's opening line, or this round's own: the spec has it, and it is short.
-          expect(spec(id).replaceAll('’', "'")).toContain(`"${g.line().replaceAll('’', "'")}"`)
+          expect(spec(id, world).replaceAll('’', "'")).toContain(
+            `"${g.line().replaceAll('’', "'")}"`,
+          )
           expect(g.line().split(' ').length).toBeLessThanOrEqual(8)
           if (level === 1) expect(g.line()).toBe(kind.opening)
           const clear = (): void => {
@@ -160,7 +178,7 @@ export function keepsTheRules<R extends Round>(
           run(0.7)
           g.tap([window[0] / 2, window[1] / 2]) // a tap hurries it
           g.press('Next')
-          expect(g.key('Submit').node.disabled).toBe(true)
+          expect(g.key('Submit').node.disabled).toBe(!live)
           g.game.stop()
         }
       }, 20_000)
@@ -176,7 +194,7 @@ export function keepsTheRules<R extends Round>(
       for (const work of [undefined, 0, 'x', [], {}, [null], { on: [9, 9], cut: [5, 5] }]) {
         const odd = open(part, { kept: kept(2, kind.rounds.fixed[2], { work }) })
         expect(odd.aside).toEqual([])
-        expect(odd.line()).toBe(kind.opening)
+        expect(odd.line()).toBe(openings[2] ?? kind.opening)
       }
       const lost = open(part, { kept: 'whatever was there' })
       expect(lost.aside).toEqual(['whatever was there'])
@@ -189,7 +207,7 @@ export function keepsTheRules<R extends Round>(
       g.press('Submit')
       run(12)
       g.press('Next')
-      expect(g.key('Submit').node.disabled).toBe(true)
+      expect(g.key('Submit').node.disabled).toBe(!live)
     })
 
     it('SH-01: shows a right first move in the first round ever, until the player makes one', () => {

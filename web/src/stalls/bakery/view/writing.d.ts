@@ -13,7 +13,7 @@ export function button(
   label: string,
   look?: { on?: boolean; fill?: string; edge?: string; size?: number },
 ): string
-export function widthOf(text: string, size: number, weight?: number): number
+export function widthOf(text: string, size: number, weight?: number, font?: string): number
 export function wrap(text: string, width: number, size: number): string[]
 export function richText(
   text: string,

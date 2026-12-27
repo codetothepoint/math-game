@@ -3,9 +3,11 @@ import { People } from './people.js'
 // A drawn person standing in the 3D town: a picture on an upright card that always faces the camera's side, redrawn as they step and turn.
 export const PITCH = 0.56,
   CAM_FAR = 260
-const UNIT = 0.0186 // camera pitch in radians; one drawing unit in town units
-export function makeFigures() {
-  const CW = 132,
+const DRAWN = 0.0186 // camera pitch in radians; one drawing unit in town units
+/** people: whose drawing they are. Each world's people have a look of their own (AD-07). tall: how tall they stand beside Tessera's. */
+export function makeFigures(people = People, { tall = 1 } = {}) {
+  const UNIT = DRAWN * tall,
+    CW = 132,
     CH = 152,
     FOOT = 13
   const blend = {
@@ -83,7 +85,7 @@ export function makeFigures() {
       c.setTransform(1, 0, 0, 1, 0, 0)
       c.clearRect(0, 0, cv.width, cv.height)
       c.setTransform(res, 0, 0, res, (CW / 2) * res, (CH - FOOT) * res)
-      People.draw(c, spec, st)
+      people.draw(c, spec, st)
       tex.needsUpdate = true
       return true
     }

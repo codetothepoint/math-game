@@ -25,7 +25,7 @@ The owner (Dec 25, 2026): "I'd like to see the all layers come together starting
 - GF-03: **The start menu** is simple: **New**, **Resume** and **Explore**. **(owner, Dec 25)** Above them is the game's name, and the menu button (GF-23) is in its corner. Nothing else is on it. The name shown is **AST-3R**, a working title **(proposal)**.
 
 ## 3. New, Resume and Explore
-- GF-04: **New** starts a new saved game. **(owner, Dec 25)** "Don't auto navigate the character. Let the player go where they want." **(owner, Dec 26)** **(proposal, the rest)** The player sees one short trip without choosing anything: the star chart, and AST-3R's ship landing at Tessera's spaceport (World 4, until a parent or teacher can set the starting world: constitution §6, `specs/parent-portal.md`). A tap hurries it (GF-25). There the player takes over: the world map is open, with one line at the top, "Where to first? Tap a town", until a town is tapped. The new game is saved as it starts, with AST-3R at the spaceport, so closing the game before the first ride resumes there, with the same line. The trip has no chevron, and the back gesture hurries it like a tap.
+- GF-04: **New** starts a new saved game. **(owner, Dec 25)** "Don't auto navigate the character. Let the player go where they want." **(owner, Dec 26)** **(proposal, the rest)** The player sees one short trip without choosing anything: the star chart, and AST-3R's ship landing at Tessera's spaceport (World 4, until a parent or teacher can set the starting world: constitution §6, `specs/parent-portal.md`). A tap hurries it (GF-25). There the player takes over: the world map is open, with one line at the top, "Where to first? Tap a town", until a town is tapped. Whoever has been in no town yet sees that line on every world map they come to. The new game is saved as it starts, with AST-3R at the spaceport, so closing the game before the first ride resumes there, with the same line. The trip has no chevron, and the back gesture hurries it like a tap.
   - If there is already a saved game, New asks first: "Start a new game?", "Your saved game will be gone.", with **Keep my game** (first, and the one the back gesture picks) and **Start new**. The old game is replaced only on Start new. With no saved game, New asks nothing.
   - Starting new doesn't clear what was found and left half done in a town's games (`specs/town-games.md` TG-31).
 - GF-05: **Resume** goes back to the saved game, where the player left it. **(owner, Dec 25)** **(proposal, the rest)** No intro trip: inside a stall, the stall opens with its round as it was (GF-10) and its town outside the door. If a building stands now where AST-3R was left, it starts beside it. The button names the place under it ("Octus Valley, Bakery"). With no saved game it is shown greyed and does nothing.
@@ -44,7 +44,7 @@ All of this is a **(proposal)**; the owner asked for New and Resume (GF-04, GF-0
   - for each town visited, where AST-3R last stood and faced, so that going in again from its own landing stage finds it there. A ride to a town ends at its landing stage instead;
   - each stall's own state, as that stall's spec lists it (the Bakery: BK-90), its unfinished round included (GF-10).
 
-  A game saved when Octus Valley was the only town says no town: it is there.
+  A game saved when Octus Valley was the only town says no town: it is there. One that names no world on a map is on World 4's. A world, a town or a spot that this version of the game hasn't got is never a reason to set a saved game aside: the player starts at the nearest place there is, at that world's spaceport where the world is built, and every stall's state is kept.
 
   It does not hold the sound settings, a town's games (TG-31), or whether a menu, a lesson or a town game was open. A player who closes the game inside a town game resumes beside it.
 - GF-10: **An unfinished round comes back as it was**: the same round, with what the player had written on the board. This holds for Resume and for going back into a stall. A stall may say when an unfinished round is put away instead (the Bakery: on a later day, BK-140). A round already submitted is finished: its result was saved at Submit, and the player comes back to the next round.
@@ -88,15 +88,16 @@ All of this is a **(proposal)**; the owner asked for New and Resume (GF-04, GF-0
 5. The chevron comes back out at the Bakery's door; from there it goes to the world map, the star chart and the start menu, one at a time. The phone's back gesture does the same.
 6. Half-write an equation, close the game from the phone's app switcher, open it again and press Resume: the same round is there with what you wrote.
 7. New, with a saved game, asks first, and Keep my game changes nothing.
-8. Explore shows all twelve worlds, opens World 4 and its Bakery, and says "Not built yet" for the rest. After playing there, in the Bakery and with the town's games, Resume still has the saved game and those games as they were.
+8. Explore shows all twelve worlds, opens World 4 and World 9, and says "Not built yet" for the rest. After playing there, in the Bakery and with the town's games, Resume still has the saved game and those games as they were.
 9. The menu has Sound in every place, with five tunes and Off. A change made in the Bakery holds in the town and after closing the game.
 10. On the start menu, the menu's About section shows the version and opens the build harness.
 11. All of it works folded and unfolded, upright and sideways, and in airplane mode once it has been opened online.
 12. On World 4's map, Port Myriad stands in color like Octus Valley. Tapping it and **Ride there** takes the steamer to its landing stage; its Warehouse Floor opens, and the chevron comes back out to the map, where the steamer now lies at Port Myriad. From there it rides back to Octus Valley. In either town, rolling back to the landing stage and tapping the steamer goes aboard and out to the map (TS-55). Resume goes to whichever town was played last.
+13. On the star chart Equilibria is in full color. **Land here** lands AST-3R at its spaceport, where a tap on Halflife Hollow and **Ride there** takes a cable car over the lake to the town's rim. AST-3R rolls down the road, or along the rim, to the Culture Room and in, and a round plays. The chevron, or the cable car, goes back out to the map, and from there the ship flies back to Tessera. New still begins in Tessera.
 
 ## 9. Open questions
 - The game's name. AST-3R is the player's name and only a working title for the game (GF-03).
 - Whether New should leave what was found in a town's games (GF-04).
-- Whether New should begin at the world that fits the player once more than one is built (GF-04).
+- Whether New should begin at the world that fits the player, now that two are built (GF-04).
 - What the menu's other sections are (GF-23).
 - Whether a new player's very first trip should say anything about who AST-3R is and why it has come.
