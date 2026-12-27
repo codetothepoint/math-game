@@ -3,12 +3,19 @@ import { describe, expect, it } from 'vitest'
 import {
   boardFrom,
   boardOf,
+  canDraw,
   canPull,
+  canSend,
+  CARGOES,
+  choose,
+  complete,
+  dealt,
   drawRound,
   enough,
   fewest,
   finished,
   finishJob,
+  FITS,
   FIXED,
   freshState,
   hooks,
@@ -18,24 +25,27 @@ import {
   mostEach,
   nameOf,
   newBoard,
+  newLeftovers,
   nextJob,
   openWheels,
   pageOf,
   pilesOf,
-  POOL,
   pull,
   pulls,
   RANGE,
   readState,
   roundFor,
+  send,
   serializeState,
   share,
   startAtLevel,
   started,
   startVisit,
   turnTo,
+  WAYS,
   WHEELS,
   withUnfinished,
+  writing,
   type Board,
   type DockState,
   type Job,
@@ -51,6 +61,7 @@ import {
   worth,
 } from '../../src/stalls/loading-dock/view/pieces.js'
 import { seededRandom } from '../../src/stalls/shared/random.ts'
+import { allOf, someOf } from '../dock-loads.ts'
 
 const lift = (b: Board, n: number): Board => pull(turnTo(b, n))
 const lifts = (round: Round, ...all: number[]): Board => all.reduce(lift, newBoard(round))
@@ -61,8 +72,10 @@ const digits = (n: number): number[] =>
     .map((d, i, all) => Number(d) * 10 ** (all.length - 1 - i))
     .filter(Boolean)
 const EVERY = LEVELS.flatMap((level) =>
-  [FIXED[level].load, ...POOL[level]].map((load) => roundFor(level, load)),
+  [FIXED[level].load, ...someOf(level)].map((load) => roundFor(level, load)),
 )
+/** LD-20: writes what every truck got, where the player has to. */
+const write = (b: Board, n = b.each): Board => (writing(b) ? send(turnTo(b, n)) : b)
 const sum = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0)
 
 /** Everything on the docket, the signs and the plates is true, and adds up to the boat's crates. */
@@ -74,10 +87,13 @@ function isTrue(b: Board): void {
     sum(b.piles) === b.left,
     sum(b.lifts) === b.each,
     b.piles.length === 1 || b.piles.every((n) => n > 0),
-    open.every((is, i) => is === 10 ** (open.length - 1 - i) * trucks <= live(b)),
+    open.every((is, i) => is === (writing(b) || 10 ** (open.length - 1 - i) * trucks <= live(b))),
     // While there is something to share the ones are open, so there is always a next thing to do.
     finished(b) === b.left < trucks,
     finished(b) || open.at(-1) === true,
+    // LD-20: the plates say what every truck got, or nothing yet, and the number to write is always one the wheels can set.
+    writing(b) === (b.left < trucks && !b.written),
+    b.each < 10 ** b.wheels,
   ]
   for (const rows of [3, 4]) {
     const { done, live: now, waiting, left } = pageOf(b, rows)
@@ -93,8 +109,10 @@ function isTrue(b: Board): void {
 }
 
 describe('§3: the rounds', () => {
-  it('every load a level can draw is inside its range, gives more than ten each, and has no 0 in the answer', () => {
-    for (const { level, load } of EVERY) {
+  it('every load a level can draw is inside its range and gives more than ten each, with two digits or more that aren’t 0', () => {
+    for (const { level, load } of LEVELS.flatMap((l) =>
+      [FIXED[l].load, ...allOf(l)].map((load) => ({ level: l, load })),
+    )) {
       const { crates, trucks } = RANGE[level]
       const { each, left } = share(load)
       const name = nameOf(load)
@@ -103,11 +121,30 @@ describe('§3: the rounds', () => {
       expect(load.trucks, name).toBeGreaterThanOrEqual(trucks[0])
       expect(load.trucks, name).toBeLessThanOrEqual(trucks[1])
       expect(each, name).toBeGreaterThan(10)
-      expect(String(each), name).not.toContain('0')
-      expect(each, name).toBeLessThanOrEqual(mostEach(level, load.trucks))
+      expect(digits(each).length, name).toBeGreaterThan(1)
+      if (level < 4) expect(String(each), name).not.toContain('0')
+      expect(each, name).toBeLessThanOrEqual(mostEach(load))
       expect(each, name).toBeLessThan(10 ** WHEELS[level])
       if (level === 1) expect(left, name).toBe(0)
     }
+  })
+
+  it('LD-13: what a level can draw is said by its rule alone, and level 5 draws all that level 4 does', () => {
+    for (const load of allOf(4)) expect(canDraw(5, load)).toBe(true)
+    expect(canDraw(3, { crates: 415, trucks: 4 })).toBe(false) // 103
+    expect(canDraw(4, { crates: 415, trucks: 4 })).toBe(true)
+    // One digit that isn't 0 leaves nothing to split: 400 for 4, and 100 each of a thousand.
+    for (const [crates, trucks] of [
+      [400, 4],
+      [803, 4],
+      [1003, 5],
+      [99, 9],
+      [10000, 4],
+      [1326, 10],
+      [1326.5, 6],
+      [Number.NaN, 6],
+    ] as const)
+      expect(canDraw(5, { crates, trucks }), String(crates)).toBe(false)
   })
 
   it('LD-13: at level 1 the load is already in two piles, the tens of the answer and its ones', () => {
@@ -131,15 +168,21 @@ describe('§3: the rounds', () => {
       const trucks = new Map<number, number>()
       let last: string | null = null
       let over = 0
-      const n = 2000
+      let zeros = 0
+      let big = 0
+      const n = level > 4 ? 900 : 2000
       for (let i = 0; i < n; i++) {
         const { load } = drawRound(level, last, random)
         expect(nameOf(load)).not.toBe(last)
         last = nameOf(load)
         trucks.set(load.trucks, (trucks.get(load.trucks) ?? 0) + 1)
         if (share(load).left) over++
+        if (String(share(load).each).includes('0')) zeros++
+        if (load.crates > 999) big++
       }
       expect(over / n).toBeCloseTo(level === 1 ? 0 : 2 / 3, 1)
+      expect(zeros / n).toBeCloseTo(level < 4 ? 0 : 1 / 3, 1)
+      expect(big / n).toBeCloseTo(level < 5 ? 0 : 1 / 2, 1)
       const [from, to] = RANGE[level].trucks
       for (let t = from; t <= to; t++) expect(trucks.get(t), String(t)).toBeGreaterThan(n * 0.03)
     }
@@ -254,6 +297,96 @@ describe('§2: a good lift breaks the problem in two', () => {
         if (!good && set !== was.stuck) expect(b.over).toBe(was.over + (counts ? 1 : 0))
       }
       expect({ each: b.each, left: b.left }).toEqual(share(b.load))
+      // LD-20: a few numbers that are off, and then the one that is on the trucks. It always ends.
+      for (let n = Math.floor(random() * 3); n > 0; n--) {
+        b = write(b, 1 + Math.floor(random() * (10 ** b.wheels - 1)))
+        isTrue(b)
+      }
+      expect(complete(write(b))).toBe(true)
+    }
+  })
+})
+
+describe('LD-20: the plates', () => {
+  const round = FIXED[4] // 415 for 4 trucks: 103 each, 3 left
+  const full = lifts(round, 100, 3)
+
+  it('are blank until the player writes them, once no more can go round, and every wheel is open for it', () => {
+    for (const b of [newBoard(round), lifts(round, 100), full]) expect(b.written).toBe(false)
+    expect([newBoard(round), lifts(round, 100), full].map(writing)).toEqual([false, false, true])
+    expect([finished(full), complete(full)]).toEqual([true, false])
+    expect(openWheels(full)).toEqual([true, true, true])
+    expect(openWheels(lifts(round, 100))).toEqual([false, false, true])
+    expect([full.set, canSend(full), canPull(turnTo(full, 5))]).toEqual([0, false, false])
+    expect(complete(send(turnTo(full, 103)))).toBe(true)
+    // Below level 4 they say it by themselves, and nothing is asked.
+    expect(newBoard(FIXED[3]).written).toBe(true)
+    expect(writing(lifts(FIXED[3], 30, 4))).toBe(false)
+  })
+
+  it('a number that is off changes nothing but the count, and Send waits until it is another one', () => {
+    for (const n of [13, 104, 999, 1]) {
+      const b = send(turnTo(full, n))
+      expect(b).toEqual({ ...full, set: n, off: 1, last: n })
+      expect([writing(b), canSend(b), send(b) === b]).toEqual([true, false, true])
+      expect(canSend(turnTo(b, n - 1 || 2))).toBe(true)
+      expect(canSend(turnTo(turnTo(b, 5), n))).toBe(false)
+      const again = send(turnTo(b, 500))
+      expect(again).toMatchObject({ off: 2, last: 500 })
+      expect(complete(send(turnTo(again, 103)))).toBe(true)
+    }
+  })
+
+  it('are written with it where one lift gave every truck all it got', () => {
+    for (const [r, each] of [
+      [FIXED[4], 103],
+      [FIXED[5], 221],
+    ] as const) {
+      const b = lift(newBoard(r), each)
+      expect([b.written, complete(b), b.off]).toEqual([true, true, 0])
+      // One that ran short before it changes nothing in that.
+      expect(complete(lift(lift(newBoard(r), 999), each))).toBe(true)
+    }
+    // One lift that isn't all of it writes nothing.
+    expect(lifts(FIXED[4], 100).written).toBe(false)
+  })
+})
+
+describe('LD-15: the leftovers', () => {
+  it('each cargo has one sign that fits, and the other two can both be tried first', () => {
+    expect(new Set(Object.values(FITS)).size).toBe(3)
+    for (const cargo of CARGOES) {
+      const at = { cargo, signs: WAYS, settled: false }
+      expect(choose(at, FITS[cargo])).toEqual({ cargo, signs: [], settled: true })
+      const silly = WAYS.filter((w) => w !== FITS[cargo])
+      expect(silly).toHaveLength(2)
+      const one = choose(at, silly[0]!)
+      expect(one).toMatchObject({ settled: false })
+      expect(one.signs).toEqual(WAYS.filter((w) => w !== silly[0]))
+      expect(choose(one, silly[0]!)).toBe(one)
+      const two = choose(one, silly[1]!)
+      expect(two.signs).toEqual([FITS[cargo]])
+      expect(choose(two, FITS[cargo]).settled).toBe(true)
+    }
+  })
+
+  it('a different cargo comes each time, and all of them come', () => {
+    const random = seededRandom(3)
+    const seen = new Set<string>()
+    let last: ReturnType<typeof newLeftovers> | null = null
+    for (let i = 0; i < 60; i++) {
+      const next = newLeftovers(last?.cargo ?? null, random)
+      expect(next.cargo).not.toBe(last?.cargo)
+      seen.add(next.cargo)
+      last = next
+    }
+    expect(seen.size).toBe(3)
+  })
+
+  it('what is dealt out is all there is: as many to each place as there were crates', () => {
+    for (const { load } of EVERY.filter((r) => share(r.load).left)) {
+      const { inside, each } = dealt(load)
+      expect(each * load.trucks).toBe(share(load).left * inside)
     }
   })
 })
@@ -319,7 +452,7 @@ describe('§3, LD-08, LD-50: what is kept, and what a round moves', () => {
   const done = (round: Round, more: number): Board => {
     let b = newBoard(round)
     for (let i = 0; i < more; i++) b = lift(b, 10 ** WHEELS[round.level] - 1 - i)
-    return digits(share(round.load).each).reduce(lift, b)
+    return write(digits(share(round.load).each).reduce(lift, b))
   }
 
   it('LD-08: right at first try is at most two pulls more than the answer has digits other than 0', () => {
@@ -328,7 +461,7 @@ describe('§3, LD-08, LD-50: what is kept, and what a round moves', () => {
     expect(fewest({ crates: 412, trucks: 4 })).toBe(2) // 103
     for (const round of EVERY) {
       const boards = [0, 1, 2, 3].map((n) => done(round, n))
-      expect(boards.every(finished), nameOf(round.load)).toBe(true)
+      expect(boards.every(complete), nameOf(round.load)).toBe(true)
       expect(boards.map((b) => pulls(b) - fewest(round.load))).toEqual([0, 1, 2, 3])
       expect(boards.map((b) => judge(b).right)).toEqual([true, true, true, false])
       expect(boards.map((b) => judge(b).best)).toEqual([true, false, false, false])
@@ -337,6 +470,10 @@ describe('§3, LD-08, LD-50: what is kept, and what a round moves', () => {
     expect(judge(lifts(FIXED[3], 10, 10, 10, 4))).toMatchObject({ right: true, best: false })
     expect(judge(lifts(FIXED[3], 10, 10, 10, 2, 2)).right).toBe(false)
     expect(judge(lifts(FIXED[3], 34)).best).toBe(true)
+    // LD-20: a number for the plates that was off is a miss, however few the pulls.
+    const full = lifts(FIXED[4], 100, 3)
+    expect(judge(write(full))).toMatchObject({ right: true, best: true })
+    expect(judge(write(write(full, 13)))).toMatchObject({ right: false, best: false, each: 103 })
   })
 
   it('LD-16: the first round ever opens with ten on the wheels and counts toward nothing, again or not', () => {
@@ -350,8 +487,8 @@ describe('§3, LD-08, LD-50: what is kept, and what a round moves', () => {
     expect(finishJob(freshState(), job, done(job.round, 9)).state).toMatchObject({ fall: 0 })
   })
 
-  it('the first rounds of levels 2 and 3 are fixed, and count', () => {
-    for (const level of [2, 3] as const) {
+  it('the first rounds of levels 2 to 5 are fixed, and count', () => {
+    for (const level of [2, 3, 4, 5] as const) {
       const state = startAtLevel(freshState(), level, DAY)
       const job = nextJob(state, seededRandom(1))
       expect(job).toEqual({ round: FIXED[level], first: true, counts: 'all' })
@@ -359,11 +496,13 @@ describe('§3, LD-08, LD-50: what is kept, and what a round moves', () => {
     }
   })
 
-  it('BK-80: three right climb, three misses fall, and a climb from level 3 stays there', () => {
+  it('BK-80: three right climb, three misses fall, and a climb from level 5 stays there', () => {
     const three = (level: Level, right: boolean) =>
       play(play(play(at(level), right), right), right).level
-    expect([three(1, true), three(2, true), three(3, true)]).toEqual([2, 3, 3])
-    expect([three(1, false), three(2, false), three(3, false)]).toEqual([1, 1, 2])
+    expect(LEVELS.map((l) => three(l, true))).toEqual([2, 3, 4, 5, 5])
+    expect(LEVELS.map((l) => three(l, false))).toEqual([1, 1, 2, 3, 4])
+    // Level 3 was the last one once, and its climb went on. The next good round moves it.
+    expect(play(at(3, { climb: 7 }), true)).toMatchObject({ level: 4, climb: 0 })
   })
 
   it('BK-141: loaded again after it went right it counts toward nothing, after a miss it counts, but not once that moved a level', () => {
@@ -398,6 +537,8 @@ describe('§3, LD-08, LD-50: what is kept, and what a round moves', () => {
           Math.floor(random() * (openWheels(b).reduce((m, is) => m * 10 + (is ? 9 : 0), 0) + 1))
         for (let n = Math.floor(random() * 5); n > 0; n--) b = lift(b, any())
         if (random() < 0.5) b = turnTo(b, any())
+        // LD-20: at the plates too, with a number that was off or not.
+        if (writing(b) && random() < 0.6) b = turnTo(write(b, 1 + any()), any())
         const back = readState(serializeState(withUnfinished(state, job, b)))!
         expect(boardOf(back.unfinished!)).toEqual(b)
         expect(back.unfinished).toMatchObject({ ...job })
@@ -406,7 +547,7 @@ describe('§3, LD-08, LD-50: what is kept, and what a round moves', () => {
 
   it('LD-50: of what an older game kept the good lifts count, and the rest is dropped', () => {
     const old = (round: Round, all: number[], set = 0): Board =>
-      boardFrom(round, { lifts: all, set, over: 0, stuck: null })!
+      boardFrom(round, { lifts: all, set, over: 0, stuck: null, off: 0, last: null })!
     // One that ran short stood among the others.
     expect(old(FIXED[3], [40, 30, 50], 4)).toEqual({ ...lift(newBoard(FIXED[3]), 30), set: 4 })
     // A digit on a wheel that is shut now.
@@ -429,6 +570,30 @@ describe('§3, LD-08, LD-50: what is kept, and what a round moves', () => {
     const u = readState(text)!.unfinished!
     expect(boardOf(u)).toEqual(lift(newBoard(FIXED[3]), 30))
     expect(u).not.toHaveProperty('missed')
+  })
+
+  it('LD-50: a round is kept at its plates, with how many numbers were off and the last of them', () => {
+    const b = write(lifts(FIXED[4], 100, 3), 13)
+    const job: Job = { round: FIXED[4], first: true, counts: 'all' }
+    const text = serializeState(withUnfinished(at(4), job, b))
+    expect(boardOf(readState(text)!.unfinished!)).toEqual(b)
+    expect(JSON.parse(text)).toMatchObject({ unfinished: { off: 1, last: 13, set: 13 } })
+    // What can't be is put right: a number that was off can't be the one on the trucks.
+    for (const [from, to, last] of [
+      ['"last":13', '"last":103', null],
+      ['"off":1', '"off":0', null],
+    ] as const)
+      expect(boardOf(readState(text.replace(from, to))!.unfinished!)).toMatchObject({ last })
+    for (const [from, to] of [
+      ['"last":13', '"last":1000'],
+      ['"off":1', '"off":-1'],
+      ['"load":"415/4"', '"load":"0415/4"'],
+      ['"load":"415/4"', '"load":"400/4"'],
+      ['"load":"415/4"', '"load":415'],
+    ] as const) {
+      expect(text).toContain(from)
+      expect(readState(text.replace(from, to))).toMatchObject({ level: 4, unfinished: null })
+    }
   })
 
   it('BK-91: what can’t be read gives nothing, and a round that can’t is put away by itself', () => {

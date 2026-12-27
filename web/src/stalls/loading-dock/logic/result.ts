@@ -1,5 +1,5 @@
 // specs/stalls/w04-loading-dock.md LD-07, LD-08: how a load came out. It always comes out right, because loading ends only when
-// no more can go round. What differs is how many pulls it took.
+// no more can go round. What differs is how many pulls it took, and whether the plates were written at once.
 import type { Board } from './board.ts'
 import { THE_END } from './copy.ts'
 import { share, type Load } from './rounds.ts'
@@ -13,7 +13,7 @@ export const pulls = ({ lifts, over }: Pick<Board, 'lifts' | 'over'>): number =>
 export interface Result {
   /** Right at first try, for the climb. The player is never told. */
   readonly right: boolean
-  /** No pull more than it takes: a bit more joy (LD-23). */
+  /** No pull more than it takes, and no sum that was off: a bit more joy (LD-23). */
   readonly best: boolean
   readonly each: number
   readonly left: number
@@ -21,7 +21,8 @@ export interface Result {
   readonly line: string
 }
 export function judge(board: Board): Result {
-  const { each, left, load } = board
+  const { each, left, load, off } = board
   const more = pulls(board) - fewest(load)
-  return { right: more <= SPARE, best: more <= 0, each, left, line: THE_END(left) }
+  // LD-20: a number for the plates that was off is a miss too.
+  return { right: more <= SPARE && !off, best: more <= 0 && !off, each, left, line: THE_END(left) }
 }
