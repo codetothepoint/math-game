@@ -270,11 +270,24 @@ function make(shop: Shop): ShopGame<Night> {
     return [x - 17, a.y((n().need * 9) / 8), 34, ((n().need * 2) / 8) * a.u]
   }
 
+  /** Yesterday's numbers and its name, which a mark's number keeps clear of. */
+  const beforeSpots = (): Spot[] => {
+    const { yesterday: y } = n()
+    if (!y || show) return []
+    const a = g()
+    const at = y.readings.map((v, i) => [a.x(y.from + i), a.y(v), wide(String(v), a.size)] as const)
+    const [x, py] = at.at(-1) ?? [0, 0]
+    return [
+      ...at.map(([cx, cy, w1]): Spot => [cx - w1 / 2, cy - 14 - a.size / 2, w1, a.size]),
+      [x + 11, py - 1 - a.size / 2, wide(SIGN.yesterday, a.size), a.size],
+    ]
+  }
+
   // ── what the player plots ──
   function drawMarks(): void {
     const a = g()
     const r = n()
-    const taken: Spot[] = [bracketSpot()]
+    const taken: Spot[] = [bracketSpot(), ...beforeSpots()]
     let lines = ''
     let dots = ''
     let names = ''
@@ -500,15 +513,25 @@ function make(shop: Shop): ShopGame<Night> {
       seen.add(e.words)
       const size = 21
       const w1 = wide(e.words, size)
-      const right = e.x + 24 + w1 < a.box.x + a.box.w - 5
-      let x = right ? e.x + 24 : e.x - 22 - w1
-      let y = e.y - (right ? 0 : 14)
-      const spot = (): Spot => [x, y - size / 2, w1, size]
-      if (taken.slice(1).some((t) => clash(t, spot()))) {
-        x = e.x - 22 - w1
-        y = e.y - 14
-      }
-      taken.push(spot())
+      // To the right of it where there is room, and else over it, or over the bracket that it is in.
+      const edge = a.box.x + a.box.w - 5
+      const [bracketTop, bracketFoot] = [(r.need * 9) / 8, (r.need * 7) / 8].map((v) => a.y(v))
+      const met = e.y > (bracketTop ?? 0) - 6 && e.y < (bracketFoot ?? 0) + 6
+      const places: Spot[] = [
+        [e.x + 24, e.y - size / 2, w1, size],
+        [
+          Math.min(edge - w1, e.x - w1 / 2),
+          (met ? (bracketTop ?? 0) - 4 : e.y - 8) - size - 3,
+          w1,
+          size,
+        ],
+        [e.x - 22 - w1, e.y - 14 - size / 2, w1, size],
+      ]
+      const spot = places.find(
+        (q) => q[0] + w1 <= edge && !taken.slice(1).some((t) => clash(t, q)),
+      ) ?? [e.x - 22 - w1, e.y - 14 - size / 2, w1, size]
+      taken.push(spot)
+      const [x, y] = [spot[0], spot[1] + size / 2]
       names += text(x, y, size, e.words, { fill: '#fff', at: 'start', halo: HALO })
     }
     const flash = s.met > 0 && all.every((q) => q.how === 'right') ? s.met : 0

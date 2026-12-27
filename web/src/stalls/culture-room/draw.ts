@@ -385,6 +385,13 @@ export interface Rule {
   readonly letter: string
   readonly tint: string
 }
+/** The sign for "is about", which the handwriting's letters don't have. */
+const wavy = (x: number, y: number, size: number): string => {
+  const w = size * 0.23
+  const one = (dy: number): string =>
+    `M${f(x - w)} ${f(y + dy + size * 0.05)}q${f(w * 0.5)} ${f(-size * 0.2)} ${f(w)} ${f(-size * 0.03)}t${f(w)} ${f(-size * 0.03)}`
+  return path(one(-size * 0.09) + one(size * 0.12), { ink: GIVEN, w: size * 0.085 })
+}
 /** The lab book, with the rule as people write it (CR-04). */
 export function book(r: Rect, rule: Rule): string {
   const { x, y, w, h } = r
@@ -464,7 +471,9 @@ export function book(r: Rect, rule: Rule): string {
     hand(rule.double, mid, bar + m.small * 0.6 - by, m.small, GIVEN, false)
   at += m.frac + size * 0.28
   const about = sum && sum.about && sum.seen > 0
-  s += hand(about ? '≈' : '=', size * 0.27, 0, size * 0.85, GIVEN, false)
+  s += about
+    ? wavy(at + size * 0.27, by, size)
+    : hand('=', size * 0.27, 0, size * 0.85, GIVEN, false)
   at += size * 0.55 + size * 0.28
   if (sum && sum.seen > 0)
     s += see(
