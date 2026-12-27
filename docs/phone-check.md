@@ -47,6 +47,12 @@ For each one that is open: is it clear what to do from the first round alone? Is
 6. **Produce Scale:** stack Emmy's crates on the cart, heaviest at the bottom, going by the numbers on them. Drag a crate up or down and the others make room, or tap it and then tap the one whose place it should take. A crate with a heavier one on it goes flat: is that funny every time, and is it plain which one it was and why? From level 2 there are hundredths, from level 3 a longer number may be less, at level 5 there are five crates either side of a pound. Can five be picked up easily with the phone sideways?
 7. **Bulk Bins:** drag the gate along the trough to where everybody's oats come to, or tap the trough there. Everybody takes theirs in turn. Too few and the last ones go without, too many and the mice have a party. Can the gate be put on the mark you want with a finger?
 
+## Port Myriad's other stalls (`specs/stalls/w04-port-shops.md`)
+
+For each one that is open: is it clear what to do from the first round alone, is it fun, and does the result say plainly whether it went well and what comes next? Look at it sideways and unfolded first. Harness › the stall › Builder starts at any of its five levels.
+
+1. **Counting House:** load the ship with exactly as many crates as its flag says, in as few lifts as you can. Tap a load for one lift, or hold it and the crane keeps going. Start at level 3 and hold the rows of ten: does it feel good, is it quick enough, and can you stop on the number you want? If you went past it, tap or hold that hold on the ship to take some off. Can you see ten rows become a layer? Do the four loads read as 1,000, 100, 10 and 1? Then get it wrong on purpose: too few, too many, and the right number in too many lifts (243 with 13 single crates). Is each one funny, and is it plain what was wrong? At level 4 the flag has a list, and at level 5 a small ship lies in front: is it clear what the big one wants?
+
 ## The harness (`specs/harness.md` §7)
 
 1. **In and out:** start menu › menu button › About › **Build harness**; **Back to the game** returns.
