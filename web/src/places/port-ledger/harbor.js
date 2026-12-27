@@ -155,8 +155,55 @@ export function buildHarbor(town) {
   }
   k.pop()
 
+  /* ---- a rowing boat at each end of the quay ---- */
+  for (const [z, c, ink, a] of [
+    [29.6, '#fbc84a', C.yellowI, 0.05],
+    [-31, '#4fb0a6', C.tealI, -0.06],
+  ]) {
+    k.push().move(-1.25, WATER, z).ry(a)
+    const hull = [
+      [-0.52, -1.35],
+      [-0.66, -0.4],
+      [-0.6, 0.7],
+      [-0.3, 1.45],
+      [0, 1.75],
+      [0.3, 1.45],
+      [0.6, 0.7],
+      [0.66, -0.4],
+      [0.52, -1.35],
+    ]
+    k.plate(hull, -0.1, 0.36, { c, sc: c, ink })
+    k.plate(
+      hull.map(([x, z]) => [x * 0.82, z * 0.88]),
+      0.36,
+      0.365,
+      { c: '#8a5a34', flat: 1, edge: 0 },
+    )
+    for (const z of [-0.75, 0.05, 0.8])
+      k.box(0, 0.33, z, z > 0.5 ? 0.86 : 1.08, 0.07, 0.24, { c: C.woodL, ink: C.woodI, w: 0.7 })
+    for (const s of [-1, 1]) {
+      k.rod([s * 0.2, 0.45, -1.1], [s * 0.26, 0.45, 0.9], 0.035, 5, {
+        c: C.woodL,
+        ink: C.woodI,
+        w: 0.6,
+      })
+      k.box(s * 0.27, 0.42, 1.1, 0.16, 0.05, 0.46, { c: C.woodL, ink: C.woodI, w: 0.6 })
+    }
+    k.pop()
+    // tied to the nearest bollard
+    k.path(
+      [
+        [0.62, 0.4, z + (z > 0 ? 4 : 2.6)],
+        [-0.3, 0.12, z + (z > 0 ? 3 : 2.3)],
+        [-1.2, WATER + 0.4, z + 1.6],
+      ],
+      '#8a6a45',
+      0.9,
+    )
+  }
+
   /* ---- reeds, where the banks are green ---- */
-  for (const z of [24, 27.5, 31, -24, -28, -33])
+  for (const z of [38.6, 42, 46.5, -38.8, -43, -48])
     for (let i = 0; i < 9; i++) {
       const [a, b] = [bank(z) - 0.7 + (q() - 0.5) * 1.3, z + (q() - 0.5) * 1.3],
         h = 0.8 + q() * 0.6
