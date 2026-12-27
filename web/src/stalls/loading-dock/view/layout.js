@@ -53,7 +53,7 @@ function benchFor({ W, H, safe }, wheels) {
       x,
       y: dy,
       w: short ? w - 56 : w,
-      h: Math.min(y - (short ? 12 : 22) - dy, short ? H : w * 1.05),
+      h: Math.min(y - (short ? 12 : 22) - dy, short ? H : w * 1.2),
     }
     M.scene = { x: left, y: top, w: x - 10 - left, h: foot - top }
   } else if (narrow) {
