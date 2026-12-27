@@ -1,0 +1,364 @@
+// specs/stalls/w09-culture-room.md §2, §3 and §9: how a culture grows, the rounds, the marks and what is kept.
+import { describe, expect, it } from 'vitest'
+import {
+  amount,
+  bracket,
+  cells,
+  clock,
+  doubled,
+  growing,
+  grown,
+  halvings,
+  judge,
+  reading,
+  spare,
+  timeAt,
+  written,
+} from '../../src/stalls/culture-room/growth.ts'
+import {
+  heights,
+  isHalving,
+  markAt,
+  reach,
+  snap,
+  step,
+  withMark,
+} from '../../src/stalls/culture-room/marks.ts'
+import { curveOf, ROUNDS } from '../../src/stalls/culture-room/rounds.ts'
+import * as words from '../../src/stalls/culture-room/words.ts'
+import { again, fresh, isRight, restore, type Work } from '../../src/stalls/culture-room/work.ts'
+import { seededRandom } from '../../src/stalls/shared/random.ts'
+import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
+import {
+  finish,
+  freshShop,
+  nextPlay,
+  roundOf,
+  type ShopState,
+} from '../../src/stalls/shop/state.ts'
+import { answer, first, settings } from '../culture-stand.ts'
+
+const all = LEVELS.flatMap((level) => ROUNDS.pool(level))
+
+describe('how it grows (CR-10)', () => {
+  it('doubles up to what is needed, and then as the spec’s own numbers have it', () => {
+    const n = first(1)
+    const at = (minutes: number): number =>
+      cells(n, 0, { at: [n.crewAt - minutes / 30], rung: 0 }, n.crewAt)
+    expect([0, 30, 60, 90, 120, 150].map(at)).toEqual([50, 100, 200, 400, 800, 1280])
+    expect(doubled(n, 0, { at: [3], rung: 0 }, n.crewAt)).toBe(1600)
+  })
+
+  it('past it, is what the rate in the spec makes of it, a little at a time', () => {
+    for (const need of [320, 800, 1600]) {
+      let v = need
+      const small = 1e-4
+      // At n million it is the full rate times (2N - n) / N.
+      const rate = (n: number): number => (Math.log(2) * n * (2 * need - n)) / need
+      for (let i = 0; i < 3 / small; i++) v += rate(v + (rate(v) * small) / 2) * small
+      expect(grown(need, 3) / v).toBeCloseTo(1, 5)
+      expect(grown(need, 0)).toBe(need)
+      // Each doubling's time makes n / (2N - n) four times what it was, and it never gets to 2N.
+      for (let t = 0; t < 8; t += 0.5) {
+        const [a, b] = [grown(need, t), grown(need, t + 1)]
+        expect(b / (2 * need - b) / (a / (2 * need - a))).toBeCloseTo(4, 4)
+        expect(b).toBeLessThan(2 * need)
+      }
+    }
+  })
+
+  it('stays as it is until it has woken up (CR-38)', () => {
+    const n = first(5)
+    const set = { at: [2], rung: 0 }
+    expect([2, 3, 4, 5, 8].map((k) => cells(n, 0, set, k))).toEqual([50, 50, 50, 100, 800])
+    expect(growing(n, 0, set)).toBe(4)
+    expect(growing(n, 0, { at: [7], rung: 0 })).toBe(0)
+  })
+
+  it('writes what it comes to as people do', () => {
+    expect(reading(1280)).toEqual({ text: '1,280', exact: true })
+    expect(reading(12.5)).toEqual({ text: '12.5', exact: true })
+    expect(reading(6.25).text).toBe('6.25')
+    expect(reading(565.685)).toEqual({ text: '570', exact: false })
+    expect(reading(28.28)).toEqual({ text: '28', exact: false })
+    expect(written(1600)).toBe('1,600')
+    expect(clock(390)).toBe('6:30')
+    expect(clock(600)).toBe('10:00')
+  })
+})
+
+describe('the rounds (§9)', () => {
+  it('CR-33: each level’s first round is the spec’s, and so is what is right', () => {
+    const what = (level: Level) => {
+      const n = first(level)
+      const set = answer(n)
+      return n.ladder ? amount(n, 0, set) : set.at.map((k) => clock(timeAt(n, k)))
+    }
+    expect(LEVELS.map(what)).toEqual([['6:00'], 12.5, ['5:00'], ['6:00', '5:00'], ['5:00']])
+    for (const level of LEVELS) {
+      const n = first(level)
+      expect([n.need, n.crew, n.notch]).toEqual([800, 480, 30])
+    }
+    const minutes = (level: Level) =>
+      first(level).cultures.map((c) => [800 / 2 ** c.halvings, c.double * 30, c.wait * 30])
+    expect(minutes(1)).toEqual([[50, 30, 0]])
+    expect(minutes(3)).toEqual([[100, 60, 0]])
+    expect(minutes(4)).toEqual([
+      [50, 30, 0],
+      [100, 60, 0],
+    ])
+    expect(minutes(5)).toEqual([[50, 30, 60]])
+    expect(first(3).yesterday?.readings).toEqual([60, 85, 120, 170, 240])
+    expect(clock(timeAt(first(2), 0))).toBe('5:00')
+    expect(fresh(first(1)).marks).toEqual([
+      [
+        { notch: 6, value: 200 },
+        { notch: 7, value: 400 },
+      ],
+    ])
+  })
+
+  it('CR-21, CR-30 to CR-32: every round has one right answer, where it can be set, and no near miss', () => {
+    expect(all.length).toBeGreaterThan(900)
+    for (const n of all) {
+      const every = settings(n)
+      const right = every.filter((s) => isRight(n, s))
+      expect(right, n.id).toEqual([answer(n)])
+      const set = answer(n)
+      const [low, high] = bracket(n.need)
+      const bad: string[] = []
+      n.cultures.forEach((c, i) => {
+        // What the bracket says and what the notches say are the same, however it is set.
+        for (const s of every) {
+          const v = cells(n, i, s, n.crewAt)
+          const said = judge(n, i, s)
+          const seen = v < low ? 'less' : v > high ? 'more' : 'right'
+          if (said !== seen || !Number.isInteger(spare(n, i, s)) || v >= 2 * n.need)
+            bad.push(JSON.stringify(s))
+        }
+        expect(c.wait > 0).toBe(n.level === 5)
+        if (n.ladder) return
+        const at = set.at[i] ?? 0
+        expect(at, n.id).toBeGreaterThan(0)
+        expect(at, n.id).toBeLessThan(n.crewAt - 1)
+      })
+      expect(bad, n.id).toEqual([])
+      if (n.ladder) {
+        // CR-35: at least one on either side of it.
+        expect(n.ladder.rungs).toBe(5)
+        expect(set.rung, n.id).toBeGreaterThan(0)
+        expect(set.rung, n.id).toBeLessThan(n.ladder.rungs - 1)
+      }
+    }
+  })
+
+  it('CR-30, CR-32: its numbers are friendly ones', () => {
+    for (const n of all) {
+      expect([320, 400, 480, 640, 800, 960, 1200, 1600]).toContain(n.need)
+      expect([15, 20, 30]).toContain(n.notch)
+      expect(n.crew % 60).toBe(0)
+      expect(n.notches).toBeGreaterThanOrEqual(9)
+      expect(n.notches).toBeLessThanOrEqual(11)
+      expect(n.crewAt).toBeLessThan(n.notches - 1)
+      expect(n.crewAt, n.id).toBeGreaterThanOrEqual(n.notches - 3)
+      expect(timeAt(n, 0)).toBeGreaterThanOrEqual(60)
+      n.cultures.forEach((c, i) => {
+        expect([1, 2, 3]).toContain(c.double)
+        // Two decimals at most, wherever the ladder stands.
+        for (let rung = 0; rung < (n.ladder?.rungs ?? 1); rung++)
+          expect(Number.isInteger(amount(n, i, { at: [0, 0], rung }) * 4), n.id).toBe(true)
+      })
+      expect(n.cultures.length).toBe(n.level === 4 ? 2 : 1)
+      if (n.level === 4) expect(n.cultures[0]?.double).not.toBe(n.cultures[1]?.double)
+    }
+  })
+
+  it('CR-31: thinking in a straight line never gets there', () => {
+    for (const n of all)
+      n.cultures.forEach((c, i) => {
+        const start = n.need / 2 ** c.halvings
+        // The same number off for each doubling: what the first halving takes, or what the flask holds.
+        for (const off of [n.need / 2, start]) {
+          const doublings = (n.need - start) / off
+          expect(doublings, n.id).not.toBe(c.halvings)
+          const at = n.crewAt - doublings * c.double - c.wait
+          if (!n.ladder && Number.isInteger(at) && at >= 0)
+            expect(judge(n, i, { at: n.cultures.map(() => at), rung: 0 }), n.id).not.toBe('right')
+        }
+        // As many times less as there are halvings, or twice that many, or as there are notches.
+        if (n.ladder)
+          for (const less of [c.halvings, 2 * c.halvings, n.crewAt])
+            expect(n.need / less, n.id).not.toBe(start)
+        // The wait forgotten.
+        if (c.wait)
+          expect(judge(n, i, { at: [n.crewAt - c.halvings * c.double], rung: 0 })).toBe('less')
+      })
+  })
+
+  it('CR-36: yesterday’s curve gives the doubling time away, once it is read, and nothing else', () => {
+    expect(curveOf(60, 2)).toEqual([60, 85, 120, 170, 240])
+    for (const n of ROUNDS.pool(3)) {
+      const y = n.yesterday
+      if (!y) throw new Error(n.id)
+      const { readings } = y
+      expect(y.from + readings.length).toBeLessThanOrEqual(n.crewAt)
+      expect(Math.max(...readings)).toBeLessThan(bracket(n.need)[0])
+      expect(readings).not.toContain(amount(n, 0, answer(n)))
+      expect(new Set(readings).size).toBe(readings.length)
+      // Exactly twice as much is always that many notches on, and never any other number of them.
+      const twice = readings.flatMap((a, i) =>
+        readings.flatMap((b, j) => (b === 2 * a ? [j - i] : [])),
+      )
+      expect(new Set(twice), n.id).toEqual(new Set([n.cultures[0]?.double]))
+    }
+    for (const level of [1, 2, 4, 5] as const)
+      expect(ROUNDS.pool(level).every((n) => n.yesterday === null)).toBe(true)
+  })
+
+  it('CR-34: gets harder with each one right, and easier again after a miss', () => {
+    for (const level of LEVELS) {
+      const [easy = [], more = [], most = [], still] = [0, 1, 2, 7].map((climb) =>
+        ROUNDS.among(level, climb),
+      )
+      for (const some of [easy, more, most]) {
+        expect(some.length).toBeGreaterThan(30)
+        expect(some.every((n) => ROUNDS.pool(level).includes(n))).toBe(true)
+      }
+      const long = (ns: typeof easy): number =>
+        ns.reduce(
+          (s, n) => s + n.cultures.reduce((q, c) => q + c.halvings * c.double + c.wait, 0),
+          0,
+        ) / ns.length
+      expect(long(more)).toBeGreaterThan(long(easy))
+      expect(long(most)).toBeGreaterThan(long(easy))
+      expect(still).toBe(most)
+      expect(easy.every((n) => n.notch === 30)).toBe(true)
+      expect(most.every((n) => n.notch < 30)).toBe(true)
+    }
+    // As a player meets them, over thousands of rounds.
+    const random = seededRandom(11)
+    let s: ShopState = freshShop()
+    const seen = new Set<string>()
+    for (let i = 0; i < 6000; i++) {
+      const play = nextPlay(s, ROUNDS, random)
+      const n = roundOf(ROUNDS, play)
+      if (!n) throw new Error(play.id)
+      if (!play.fixed) expect(ROUNDS.among(s.level, s.climb).includes(n)).toBe(true)
+      expect(play.id).not.toBe(s.lastId)
+      seen.add(play.id)
+      s = finish(s, play, random() < 0.62, true).state
+    }
+    expect(seen.size).toBeGreaterThan(600)
+  })
+
+  it('CR-49: no lesson’s number is a round’s', () => {
+    // 20 and 40 are only ever read off the lesson's curve together with 14 and 28.
+    for (const n of all) {
+      n.cultures.forEach((_, i) => {
+        for (let rung = 0; rung < (n.ladder?.rungs ?? 1); rung++)
+          expect([3, 6, 12, 24, 14, 28]).not.toContain(amount(n, i, { at: [0, 0], rung }))
+      })
+      expect(n.notch).not.toBe(60)
+      for (const v of [14, 28]) expect(n.yesterday?.readings ?? []).not.toContain(v)
+    }
+  })
+})
+
+describe('marks (CR-03, CR-40)', () => {
+  it('snap to a halving that is near, and to a sixteenth otherwise', () => {
+    const n = first(2)
+    const u = 224 / 1660
+    expect([800, 400, 200, 100].map((v) => snap(n, u, v * u))).toEqual([800, 400, 200, 100])
+    expect(snap(n, u, 780 * u)).toBe(800)
+    expect(snap(n, u, 610 * u)).toBe(600)
+    expect(snap(n, u, 1e4)).toBe(1600)
+    for (const v of heights(n).filter((h) => isHalving(n, h)))
+      expect(snap(n, u, reach(n, u, v)), String(v)).toBe(v)
+    // Low down each halving is as far from the next as a finger can tell, on under the bottom line.
+    const lows = [100, 50, 25, 12.5, 6.25].map((v) => reach(n, u, v))
+    lows.slice(1).forEach((y, i) => {
+      expect((lows[i] ?? 0) - y).toBeGreaterThanOrEqual(10.9)
+    })
+    expect(snap(n, u, 1)).toBe(50)
+    expect(snap(n, u, -200)).toBe(6.25)
+  })
+
+  it('go up and down by keys, by halvings too, and stop at either end', () => {
+    const n = first(1)
+    expect(step(n, null, 1)).toBe(800)
+    expect(step(n, 800, -1)).toBe(750)
+    expect(step(n, 750, 1)).toBe(800)
+    expect(step(n, 800, -1, true)).toBe(400)
+    expect(step(n, 750, -1, true)).toBe(400)
+    expect(step(n, 1600, 1)).toBe(1600)
+    expect(step(n, 12.5, -1)).toBe(12.5)
+    for (const m of all) expect(heights(m).every((v) => Number.isInteger(v * 4))).toBe(true)
+  })
+
+  it('are one to a notch, in order', () => {
+    let lot = withMark([], 5, 100)
+    lot = withMark(lot, 3, 50)
+    lot = withMark(lot, 5, 200)
+    expect(lot).toEqual([
+      { notch: 3, value: 50 },
+      { notch: 5, value: 200 },
+    ])
+    expect(markAt(withMark(lot, 5, null), 5)).toBeNull()
+  })
+})
+
+describe('what is kept (CR-60)', () => {
+  it('comes back as it was, for every round', () => {
+    for (const n of all) {
+      const some = settings(n)
+      for (const set of [some[0], some.at(-1), answer(n)]) {
+        if (!set) continue
+        const work: Work = {
+          ...set,
+          marks: n.cultures.map((_, i) => [{ notch: i + 1, value: n.need / 4 }]),
+          last: null,
+        }
+        expect(restore(n, JSON.parse(JSON.stringify(work)))).toEqual(work)
+      }
+    }
+  })
+
+  it('takes anything at all, and leaves out what doesn’t fit', () => {
+    const n = first(1)
+    const start = fresh(n)
+    for (const x of [null, 0, 'x', [], {}, { at: 'x' }, { at: [99], rung: 0 }, { at: [1.5] }])
+      expect(restore(n, x)).toEqual(start)
+    const odd = restore(n, {
+      at: [3],
+      rung: 0,
+      marks: [
+        [{ notch: 8, value: 400 }, { notch: 2, value: 401 }, { notch: 2, value: 100 }, 7],
+        [{ notch: 1, value: 100 }],
+      ],
+      last: { at: [4], rung: 0 },
+    })
+    // Not on the crew's notch, not at a height a mark can't have; and what was right was never a miss.
+    expect(odd).toEqual({ at: [3], rung: 0, marks: [[{ notch: 2, value: 100 }]], last: null })
+    expect(restore(first(2), { at: [3], rung: 1 })).toEqual(fresh(first(2)))
+    expect(restore(first(2), { at: [0], rung: 5 })).toEqual(fresh(first(2)))
+  })
+
+  it('CR-39: Again after a miss has the flask where it was left, and the miss beside it', () => {
+    const n = first(1)
+    const miss: Work = { at: [6], rung: 0, marks: [[{ notch: 6, value: 200 }]], last: null }
+    expect(again(n, miss)).toEqual({ ...miss, last: { at: [6], rung: 0 } })
+    expect(again(n, { ...miss, at: [4] })).toBeNull()
+  })
+})
+
+it('CR-46: says in the words of the spec what comes of every way to set every round', () => {
+  const lines = new Set<string>(Object.values(words.RESULT))
+  const bad: string[] = []
+  for (const n of all)
+    for (const s of settings(n)) {
+      const line = words.lineFor(n, s)
+      if (!lines.has(line) || line.startsWith('Yes') !== isRight(n, s) || halvings(n, 0, s) < 1)
+        bad.push(`${n.id} ${JSON.stringify(s)}`)
+    }
+  expect(bad).toEqual([])
+})

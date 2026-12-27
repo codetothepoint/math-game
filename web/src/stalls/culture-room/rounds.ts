@@ -226,7 +226,7 @@ function draw(level: Level, step: Step, random: RandomSource): Night | null {
     const right = cultures[0]?.halvings ?? 0
     const ladder = { first: right - between(random, 1, 3), rungs: RUNGS }
     if (ladder.first < 1 || !neat(need / 2 ** (ladder.first + RUNGS - 1))) return null
-    const notches = Math.max(9, crewAt + between(random, 1, 2))
+    const notches = Math.min(11, Math.max(9, crewAt + between(random, 2, 3)))
     return made({ level, need, crew, notch, notches, crewAt, cultures, ladder, yesterday: null })
   }
   // CR-32: never the first notch, nor the last before the crew.

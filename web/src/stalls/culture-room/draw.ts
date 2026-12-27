@@ -82,7 +82,7 @@ export function flask(thick: number, id: string, letter = '', tint = PAPER): str
     path('M16 -20h7M13 -28h7', { ink: INK, w: 1.4 }) +
     path('M-12 -92q12 -7 24 0l2 16q-14 5 -28 0z', { fill: '#d5dbe4', ink: INK, w: 2.4 }) +
     path('M-6 -90l-1 13M1 -92v15M7 -90l1 13', { ink: C.steel, w: 1.4 }) +
-    (letter ? dot(0, -15, 14.5, { fill: tint, ink: INK, w: 2.4 }) + text(0, -14.6, 21, letter) : '')
+    (letter ? dot(0, -17, 21, { fill: tint, ink: INK, w: 3 }) + text(0, -16.5, 35, letter) : '')
   )
 }
 
@@ -143,9 +143,11 @@ export function glass(
     text(l + 6, g.y(g.max) + 13, 14, words, { fill: '#e9a98a', at: 'start' }) +
     path(`M${f(l)} ${f(g.y(g.max) - 4)}V${f(g.axis)}H${f(r + 8)}`, { ink: PALE, w: 2.2 }) +
     names +
-    (g.along
+    (g.unit === 'along'
       ? `<g transform="translate(${f(x + 17)} ${f((g.axis + g.top) / 2)}) rotate(-90)">${text(0, 0, 14.5, 'million cells per mL', { fill: '#c9d5d2' })}</g>`
-      : text(x + 12, y + 14, 14, 'million cells per mL', { fill: '#c9d5d2', at: 'start' })) +
+      : g.unit === 'over'
+        ? text(x + 12, y + 14, 14, 'million cells per mL', { fill: '#c9d5d2', at: 'start' })
+        : '') +
     path(`M${f(gx)} ${f(g.y(g.max))}V${f(g.axis)}`, { ink: 'rgba(244,199,94,.35)', w: 1.8 }) +
     box(gx - arm, high, arm * 2, low - high, 4, { fill: 'rgba(244,199,94,.2)' }) +
     path(side(-1) + side(1), { ink: GOLD, w: 4.2 })
@@ -429,10 +431,12 @@ export function book(r: Rect, rule: Rule): string {
   const most = Math.min(38, h * 0.39)
   const room = inner.r - inner.l
   const withWords = measure(24).all + words <= room
-  let size = most
+  // Without room beside it, what the food did goes under the rule, which makes way for it.
+  const under = !withWords && rule.but !== null && sum !== null && sum.seen > 0
+  let size = under ? Math.max(21, Math.min(most, h * 0.31)) : most
   while (size > 21 && measure(size).all + (withWords ? words : 0) > room) size -= 0.5
   const m = measure(size)
-  const by = y + h * 0.56
+  const by = y + h * (under ? 0.45 : 0.56)
   let at = inner.l + Math.max(0, (room - m.all - (withWords ? words : 0)) * (roomy ? 0.12 : 0.5))
   const hand = (t: string, dx: number, dy: number, sz: number, fill: string, left = true): string =>
     text(at + dx, by + dy, sz, t, { fill, hand: true, at: left ? 'start' : 'middle' })
@@ -477,11 +481,10 @@ export function book(r: Rect, rule: Rule): string {
     )
   }
   at += m.slot
-  // Without room beside it, what the food did goes under the rule.
-  if (!withWords && rule.but && sum && sum.seen > 0)
+  if (under)
     s += see(
       sum.seen,
-      text(inner.r, y + h - 17, 14.5, `food ran low: ${rule.but}`, {
+      text(inner.r, y + h - 15.5, 14, `food ran low: ${rule.but ?? ''}`, {
         fill: MADE,
         hand: true,
         at: 'end',
@@ -574,7 +577,7 @@ export function shaker({ x, y, w, h }: Rect, time: string, rock: number, warm: b
     text(
       x + w * 0.08 + clock / 2,
       cy + ch / 2 + 0.5,
-      fitted([time], ch * 0.7, 12, clock - 10),
+      fitted([time], ch * 0.72, 14, clock - 8),
       time,
       {
         fill: GOLD,

@@ -15,9 +15,9 @@ The lab grows bacteria that make limestone and seal cracks in old walls. The cre
 
 ## 2. One round
 - CR-01: **The glass.** A glass wall has a graph on it: the night's hours along the bottom, millions of cells per milliliter up the side. A gold bracket stands at 8:00, from 700 to 900, with a gold dot at the 800 that the order asks for. Above 900 the glass is hatched: "food runs low up here".
-- CR-02: **The flask.** Under the glass is a brass rail with a notch every half hour. The player slides the flask along it, or taps a notch. Where the flask stands is when the shaker switches on, and the shaker's clock shows that time.
-- CR-03: **Marks.** Tapping the glass puts a mark there, with its number, so the player can plot the night backwards from the bracket: 800, 400, 200. Marks are notes. A dotted line joins them, and the bracket's dot is its last point. They can be moved or rubbed out, there can be any number of them or none, and nothing judges them.
-- CR-04: **The writing.** The lab book writes the rule as it stands while the flask moves: `50 × 2^(60/30)`, written as people write it, with the fraction raised. "Minutes growing" is in the player's ink and "minutes to double" in the book's. What it comes to at 8:00 is left blank, since that is the player's to work out.
+- CR-02: **The flask.** Under the glass is a brass rail with a notch every half hour. The player slides the flask along it, or taps a notch. Where the flask stands is when the shaker switches on, and the shaker's clock shows that time. So does a small sign under the flask, and while a finger holds the flask, a sign at the top of its line on the graph.
+- CR-03: **Marks.** Tapping the glass puts a mark there, with its number, so the player can plot the night backwards from the bracket: 800, 400, 200. Marks are notes. A dotted line joins them, and the bracket's dot is its last point. They can be moved or rubbed out, there can be any number of them or none, and nothing judges them. While the night runs they stay, faint, so the player sees whether the curve goes through them.
+- CR-04: **The writing.** The lab book writes the rule as it stands while the flask moves: `50 × 2^(60/30)`, written as people write it, with the fraction raised. "Minutes growing" is in the player's ink and "minutes to double" in the book's. What it comes to at 8:00 is left blank, since that is the player's to work out. After a flask that started too early it says both what the rule comes to and what the flask came to, because past the bracket they are no longer the same: "= 1,600", and beside it "food ran low: 1,280".
 - CR-05: Everything can change until **Submit**, which is live from the start, because the flask always stands somewhere.
 - CR-06: The first round is worked out as: each half hour back is half as many, so 800, 400, 200, 100, 50. That is four doublings, two hours, so the shaker starts at 6:00. Going further back, the curve comes closer and closer to zero and never arrives.
 
@@ -48,13 +48,13 @@ The night runs. A reading lands on the glass every half hour, up to 8:00. Then t
 - CR-20: Level 1 needs only doubling and halving, so anyone who comes to World 9 can play it at once (TS-53), though the curriculum puts Savings Office and Coaster Yard before this stall. Level 2 turns on the curve's intercept and level 3 on reading a curve. Levels 4 and 5 can still be done by halving alone, and at no level does the decision turn on the curve's low end, which the skill also names. That is open (§12).
 - CR-21: Every round's numbers come out exactly, in halvings. Where the answer is a time it is on a notch, and where it is an amount it is one the flask can be set to.
 - CR-22: Levels, first rounds, climbing and falling are as TS-11 to TS-13, TS-28 and TS-29 say.
-- CR-23: **Setting the amount (level 2).** The glass begins at 5:00, so that its upright edge is the moment the shaker starts, and the flask is fixed there. The player slides the flask's own dot up and down that edge, between amounts that are each half the one above: 100, 50, 25, 12.5, 6.25. The lab book's first number follows it. The lens is drawn at a scale that shows the smallest of them as one cell. **(proposal)**
+- CR-23: **Setting the amount (level 2).** The glass begins at 5:00, so that its upright edge is the moment the shaker starts, and the flask stands there and doesn't move. Beside the glass is a second brass rail, upright, with a notch for each amount, and each is half the one above: 100, 50, 25, 12.5, 6.25. The player slides a drop along it. The notches are the same way apart, because on the graph itself the lowest amounts are too close together to tell apart with a finger. The flask's dot on the graph and the lab book's first number follow it. **(proposal)**
 
 ## 5. On the screen
 Wide first (GF-30), as the picture shows it:
 - The glass takes the left two thirds, with the rail under it. To its right are an arched window with dawn over the Hollow, the order pinned to the wall, Ynés behind the bench, and the shaker with its clock.
 - Along the bench: the lens with what the flask holds now and how fast it doubles, the lab book, the cracked stone, and Submit at the right end.
-- At level 1 a cell under the lens stands for 50 million, so 50, 200 and 800 can be compared by eye.
+- A cell under the lens stands for what the flask holds at the start, which is 50 million in the first round, so 50, 200 and 800 can be compared by eye. At level 2 it stands for the smallest amount the flask can be set to.
 - Upright, the glass is on top and the book and Submit are under it (CR-56).
 - Whatever can be done by a drag can be done by taps and from a keyboard (GF-31).
 
@@ -74,9 +74,9 @@ The dishes over the door double from 1 to 16. Going backwards the curve never re
 ## 9. Rounds and levels in full
 Everything here is a **(proposal)** made for the first build, for the owner to change once he has played it.
 
-- CR-30: **What varies.** What the order needs, N, is one of 320, 400, 480, 640, 800, 960, 1,200 and 1,600 million, and it is also where full-speed growth ends (CR-10 with N for 800 and 2N for 1,600). The bracket is an eighth of N either way, so 700 to 900 for 800. The flask holds N halved a whole number of times. The rail's notches are 15, 20 or 30 minutes apart, and a culture doubles in one, two or three of them. The crew comes at a different hour each morning.
+- CR-30: **What varies.** What the order needs, N, is one of 320, 400, 480, 640, 800, 960, 1,200 and 1,600 million, and it is also where full-speed growth ends (CR-10 with N for 800 and 2N for 1,600). The bracket is an eighth of N either way, so 700 to 900 for 800. The flask holds N halved a whole number of times. The rail's notches are 15, 20 or 30 minutes apart, and a culture doubles in one, two or three of them. The crew comes at a different hour each morning, from 6:00 to 10:00.
 - CR-31: **One right answer.** One notch or one halving off always misses the bracket. Neither does another way of thinking get there: taking the same number off each time never lands on the right notch or amount.
-- CR-32: The rail has nine to eleven notches, the crew's time near its right end. The answer is never on its first notch, nor on the last before the crew.
+- CR-32: The rail has nine to eleven notches, the crew's time second or third from its right end. The answer is never on its first notch, nor on the last before the crew. At level 2 the rail begins when the shaker is free, so there it is the flask's notch that is the first.
 - CR-33: **Fixed first rounds** (TS-29). In all of them the crew comes at 8:00, the order is for 800 million, and a notch is 30 minutes.
 
 | Level | The round | Right |
@@ -87,13 +87,13 @@ Everything here is a **(proposal)** made for the first build, for the owner to c
 | 4 | A: 50 million, doubles every 30 minutes. B: 100 million, every 60 | A at 6:00, B at 5:00 |
 | 5 | 50 million, doubles every 30 minutes, after 60 minutes to wake up | Start at 5:00 |
 
-- CR-34: **Harder as it goes** within a level: more halvings (two, then three, then four), then a culture that takes two or three notches to double, then notches of 15 or 20 minutes.
+- CR-34: **Harder as it goes** within a level: more halvings (two, then three, then four), then a culture that takes two or three notches to double, then notches of 15 or 20 minutes. The first round of a level is followed by easier ones, and each right one in a row brings the next step of these; a miss goes back to the easier ones.
 - CR-35: **Level 2** (CR-23). Five amounts to choose from, each half the one above, with at least one on either side of the right one.
-- CR-36: **Level 3.** Yesterday's readings are on the glass from the start, in pale blue, each with its number, joined by a thin line and called "Yesterday". They begin with another amount than today's and end below the bracket. The book writes the rule with a `?` for the minutes to double, `100 × 2^(180/?)`, until the result, which fills it in.
-- CR-37: **Level 4.** Two flasks, each with its own letter, color and line pattern, on a rail each. Both grow on the one glass, and each has a crack of its own with its own tick. The round is right when both are. The book writes the rule of the one last touched.
+- CR-36: **Level 3.** Yesterday's readings are on the glass from the start, in pale blue, each with its number, joined by a thin line and called "Yesterday". They are to the nearest 5, two doublings of them (three where it doubles in one notch), none is today's amount, and they end below the bracket. When the night runs they go faint and lose their numbers. The book writes the rule with a `?` for the minutes to double, `100 × 2^(180/?)`, until the result, which fills it in.
+- CR-37: **Level 4.** Two flasks, each with its own letter, color and line pattern, on a rail each, with its time beside it. Both grow on the one glass, and each has a crack of its own with its own tick. The round is right when both are. The book, the lens and the shaker's clock are about the one last touched, and a mark belongs to it too, in its color. When only one of the two was right, the book writes the other's rule after the result.
 - CR-38: **Level 5.** The flask's label says how long it takes to wake up. The curve stays level for that long and then grows, and the book takes the wait off: `50 × 2^((180 − 60)/30)`.
 - CR-39: **After a miss**, Again brings the same round back with the last try faint on the glass and the flask where it was left. It counts for nothing (CR-11). A new round starts with the flask at the crew's time, where nothing has grown yet; at level 2, with the largest amount.
-- CR-40: **Marks.** A mark stands on a notch's line, one to a notch, at a height that snaps to N halved a whole number of times when it is near one and to a sixteenth of N otherwise. A tap on the glass sets it or moves it there, a tap on the mark rubs it out, and a drag moves it. Its number is beside it.
+- CR-40: **Marks.** A mark stands on a notch's line before the crew's, one to a notch for each flask, at a height that snaps to N halved a whole number of times when it is near one and to a sixteenth of N otherwise. Low down, where one halving is too close to the next for a finger, each is a fixed way further down for the finger, on past the bottom line, so 25 and 12.5 can be reached by dragging on down. A tap on the glass sets it or moves it there, a tap on the mark rubs it out, and a drag moves it. Its number is beside it, and over the finger while it is held.
 
 ## 10. Words
 - CR-45: Opening line: **"When should this flask start to grow?"** At level 2: **"How much should go in the flask?"** At level 4: **"When should each flask start to grow?"** It is up until the player starts.
@@ -104,9 +104,13 @@ Everything here is a **(proposal)** made for the first build, for the owner to c
 | On time | "Yes. Ready on time, and the crack is sealed." |
 | Too late, or too little | "Not yet. Too thin: it needed longer to grow." At level 2: "Not yet. Too thin: it needed more to start with." |
 | Too early, or too much | "Not yet. Overgrown: it had too long, and the food ran short." At level 2: "Not yet. Overgrown: it had too much to start with." |
-| Level 4, one of the two | "Not yet. A is ready. B needed longer to grow.", and so on |
+| Level 4, both on time | "Yes. Both are ready on time, and the cracks are sealed." |
+| Level 4, B late or early | "Not yet. A is ready. B needed longer to grow." "Not yet. A is ready. B had too long, and its food ran short." |
+| Level 4, A late or early | "Not yet. B is ready. A needed longer to grow." "Not yet. B is ready. A had too long, and its food ran short." |
+| Level 4, both the same way | "Not yet. Both needed longer to grow." "Not yet. Both had too long, and their food ran short." |
+| Level 4, one each way | "Not yet. A needed longer to grow, and B had too long." "Not yet. A had too long, and B needed longer to grow." |
 
-- CR-47: **Why.** When it is right, arcs marked ×2 run along the curve from the start to the bracket, and the book fills in what it comes to. After a miss the last reading shows its number, and the book fills that number in. A miss never shows where the flask should have gone.
+- CR-47: **Why.** Every reading that is a whole number of doublings from the start shows its number, up to the bracket, and the last one shows it whatever it is. When it is right, arcs marked ×2 run over the curve from the start to the bracket, or only the ×2 beside it where the notches are too close together for arcs. At level 4 the numbers, in each curve's color, do this without arcs. The book fills in what the rule comes to (CR-04). A number that doesn't come out in two decimals is written to the nearest 10, or to the nearest 1 under 100, and the book writes ≈ before it. A miss never shows where the flask should have gone.
 - CR-48: **Learn how** uses a spot of mold on bread:
 
 | Step | Heading | Drawn | Words |
@@ -120,18 +124,18 @@ Everything here is a **(proposal)** made for the first build, for the owner to c
 
 | Step | Heading | Drawn | Words |
 |------|---------|-------|-------|
-| 1 | Its name | The curve, `3 × 2^t` | "This is exponential growth. Every step multiplies by the same number." |
-| 2 | Where it starts | The point on the upright axis | "Where the curve meets the upright axis is the y-intercept. It is how much there was at the start: 3." |
-| 3 | The low end | The curve going left, close to the axis | "Go back and it halves and halves, but it never gets to zero. The line it comes close to is an asymptote." |
+| 1 | Its name | The curve, `3 × 2^t` | "This is *exponential* *growth*. Every step multiplies by the same number." |
+| 2 | Where it starts | The point on the upright axis | "Where the curve meets the upright axis is the *y-intercept*. It is how much there was at the start: 3." |
+| 3 | The low end | The curve going left, close to the axis | "Go back and it halves and halves, but it never gets to zero. The line it comes close to is an *asymptote*." |
 
   No round has a culture of 3, 14, 24 or 28 million, or notches an hour apart (TS-35).
 
 ## 11. How it lies in the window, and who can play it
-- CR-55: **Wide** is §5. The glass is the last thing to get smaller. In a low window the lens goes first, and then the window with the dawn.
-- CR-56: **Square and upright:** the glass over the whole width with the rail under it, then the order and the book, then Ynés, the stone and Submit. The lens and its words go in where there is room.
+- CR-55: **Wide** is §5. The glass is the last thing to get smaller. In a low window the dawn and the lens go first, then the words beside the lens, since the book has their numbers too.
+- CR-56: **Square and upright:** the glass over the whole width with the rail under it, then the order and the book, then Ynés, the stone and Submit. The lens, the shaker and the flask's own words, on a card beside the order, go in where there is room.
 - CR-57: Everything the player reads is at least 14 dp tall, and everything they take hold of at least 44 dp across, a mark's reach included.
-- CR-58: **By keys and by ear.** The flask is a slider: left and right go to the next notch, and it says its time and how long it grows ("6:30, 90 minutes to grow"). At level 2 up and down change the amount. Each notch's mark is a slider too, that up and down change and Delete rubs out. The result is read out with what came of it at the crew's time, before the words of CR-46.
-- CR-59: **Sounds** are the ones the shops share: a tick as the flask passes a notch, a soft note for each reading as it lands, higher as the curve climbs, and the shared sounds for right and not yet.
+- CR-58: **By keys and by ear.** The flask is a slider: left and right go to the next notch, and it says its time and how long it grows ("6:30, 90 minutes to grow"). At level 2 up and down change the amount. Each notch's mark is a slider too, that up and down change, Page Up and Page Down by halvings, and Delete rubs out. Pressing one does something as well, for a screen reader that can only press: the flask goes a notch earlier, the amount to the next one down, and a mark is halved, until after the lowest it is gone. The result is read out with what came of it at the crew's time, before the words of CR-46.
+- CR-59: **Sounds** are the ones the shops share: a tick as the flask passes a notch, a soft note for each reading as it lands, higher as the curve climbs, and the shared sounds for right and not yet. A mark is a touch of chalk.
 - CR-60: **Saved**, as in the other shops: the level and how the player stands in it, and the round under way with its flasks, marks and last try. In Explore, nothing.
 
 ## 12. What is still open

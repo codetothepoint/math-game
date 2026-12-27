@@ -544,6 +544,10 @@ function make(shop: Shop): ShopGame<Night> {
     const many = halvings(r, i, set)
     const from = (set.at[i] ?? 0) + wait
     const ink = '#fbe3a6'
+    // Where the notches are close together it goes under the curve, as far as that is high enough over the bottom line.
+    const close = a.x(double) - a.x(0) < 46
+    const high = (j: number): boolean => a.axis - a.y(cells(r, i, set, from + j * double)) >= 24
+    if (close && !high(many - 2)) return ''
     let s = ''
     for (let j = 0; j < many; j++) {
       const seen = clamp(k * many - j, 0, 1)
@@ -551,9 +555,8 @@ function make(shop: Shop): ShopGame<Night> {
       const [n0, n1] = [from + j * double, from + (j + 1) * double]
       const [x0, x1] = [a.x(n0), a.x(n1)]
       const [y0, y1] = [a.y(cells(r, i, set, n0)), a.y(cells(r, i, set, n1))]
-      if (x1 - x0 < 46) {
-        // Under the curve, where it is high enough over the bottom line.
-        if (a.axis - y0 < 24) continue
+      if (close) {
+        if (!high(j)) continue
         const y = (y0 + y1) / 2 + 9
         s += see(seen, text((x0 + x1) / 2 + 15, y, a.size, '×2', { fill: ink, halo: HALO }))
         continue
@@ -805,8 +808,9 @@ function make(shop: Shop): ShopGame<Night> {
       const a = g()
       const { dp } = shop.at().view
       if (a.ladder && q.x < a.box.x + 2 && q.y > a.box.y - 10 && q.y < a.axis + 40) {
-        const on1 = Math.abs(q.y - rungY(a, rung)) < 24 * dp
-        held = { what: 'rung', off: on1 ? rungY(a, rung) - q.y : 0, to: rung }
+        const y = rungY(a, w().rung)
+        const on1 = Math.abs(q.y - y) < 24 * dp
+        held = { what: 'rung', off: on1 ? y - q.y : 0, to: rung }
         shop.play('lift')
       } else if (
         q.y > a.axis + 7 &&
@@ -817,7 +821,8 @@ function make(shop: Shop): ShopGame<Night> {
         if (a.ladder) return
         const [r0 = 0] = a.rails
         const i = a.rails.length > 1 && q.y > r0 + RAIL + 5 ? 1 : 0
-        const x = a.x(shown[i] ?? 0)
+        // Where it is set, though it may still be on its way there.
+        const x = a.x(w().at[i] ?? 0)
         const on1 = Math.abs(q.x - x) < GRAB * dp
         held = { what: 'flask', i, off: on1 ? x - q.x : 0, to: shown[i] ?? 0 }
         active = i
@@ -872,12 +877,12 @@ function make(shop: Shop): ShopGame<Night> {
       stale = true
       if (!h) return
       if (h.what === 'flask') {
-        // A tap on a notch brings the flask there; one on the flask itself is only a touch.
-        if (!far && h.off === 0) setAt(h.i, notchAt(q.x))
+        // A tap brings the flask to its notch, wherever the flask is on its way to.
+        if (!far) setAt(h.i, notchAt(q.x))
         return
       }
       if (h.what === 'rung') {
-        if (!far && h.off === 0) setRung(rungAt(q.y))
+        if (!far) setRung(rungAt(q.y))
         return
       }
       if (h.from && !far) {
