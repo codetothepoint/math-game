@@ -26,7 +26,6 @@ import { WHEEL } from './icons.ts'
 import { NIGHT, playIntro } from './intro.ts'
 import {
   createSession,
-  exploreSave,
   newSave,
   onMap,
   worldOf,
@@ -123,7 +122,6 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
 
   let at: At = 'intro'
   let busy = false
-  let trip = false // New's trip to the world, all in one (GF-04)
   let heading = 0 // how deep the move under way goes, from before it gets there
   let sky: StarChart | null = null
   let valley: WorldMap | null = null
@@ -158,8 +156,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
 
   // ── saving (GF-11) ──
   function note(): void {
-    // The trip is not where the player is yet, so nothing on the way is written down.
-    if (!session || trip || !town || at !== 'town') return
+    if (!session || !town || at !== 'town') return
     const { stall, x, z, dir } = town.where()
     session.update({
       where: { place: 'town', town: here, stall },
@@ -167,7 +164,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     })
   }
   const arrive = (where: Save['where']): void => {
-    if (!trip) playing().update({ where })
+    playing().update({ where })
   }
   const townName = (id: TownId): string => {
     const its = findWorld(data, WORLD_OF[id])
@@ -379,7 +376,6 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   }
   function settle(): void {
     busy = false
-    trip = false
     heading = 0
     hurrying(null)
     chrome()
@@ -389,7 +385,6 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   let giveUp: (() => void) | null = null
   function trouble(again: () => void, out: (() => void) | null, where = 'Back to the menu'): void {
     busy = false
-    trip = false
     heading = 0
     shut = false
     iris.hidden = true
@@ -689,7 +684,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     world = worldOf(where)
     head(DEPTH[where.place] + (where.place === 'town' && where.stall !== null ? 1 : 0))
     if (where.place === 'stars' && sky && at === 'menu') {
-      await sky.toStars()
+      await sky.toStars(world)
       at = 'stars'
       return
     }
@@ -798,11 +793,8 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     ahead: () => heading,
     back,
     busy: () => busy || !!town?.busy(),
-    // On New's trip, a step back hurries it like a tap (GF-04). Going aboard is a step back already (TS-55).
-    hurry: () => {
-      if (trip) skip?.()
-      return trip || !!town?.boarding()
-    },
+    // Going aboard is a step back already (TS-55).
+    hurry: () => !!town?.boarding(),
     playing: () => session?.kind === 'game',
   })
   scope.addEventListener('keydown', (e: KeyboardEvent) => {
@@ -823,22 +815,13 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   const quiet = (on: boolean): void => {
     for (const id of ['title', 'menu', 'layers']) $(id).inert = on
   }
+  /** To the star chart, where the player says which world to go to, and when. */
   function startNew(): void {
     towns = env.towns
-    // Saved as it starts, already on the map: closing the game on the way there loses nothing.
-    session = createSession('game', newSave(), store)
-    store.save(session.save)
-    move(async () => {
-      trip = true
-      head(DEPTH.valley)
-      hurrying(() => {
-        sky?.skip()
-      })
-      if (at === 'menu') await sky?.toStars()
-      at = 'stars'
-      await land(FIRST_WORLD)
-      whereTo()
-    })
+    const save = newSave()
+    session = createSession('game', save, store)
+    store.save(save) // as it starts, so closing the game before the first landing loses nothing
+    move(() => enter(save))
   }
   $('new').addEventListener('click', () => {
     play('press')
@@ -880,7 +863,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   })
   $('explore').addEventListener('click', () => {
     play('press')
-    const save = exploreSave()
+    const save = newSave()
     session = createSession('explore', save, store)
     towns = createTownStore(null) // its own, and gone with it (GF-06)
     move(() => enter(save))
@@ -936,8 +919,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
       // what a saved game goes back into comes first (GF-26)
       const save = store.load()
       if (session === null && save) world = worldOf(save.where)
-      const start = world === FIRST_WORLD ? [] : [() => loadMap(FIRST_WORLD)] // where New goes
-      soon(LOAD.valley, ...townParts(), ...stallParts(), ...start)
+      soon(LOAD.valley, ...townParts(), ...stallParts())
     })
 
   return () => {

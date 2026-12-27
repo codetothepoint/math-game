@@ -160,12 +160,21 @@ eachFold(
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('AST-3R')
     await expect(button(page, 'Resume')).toBeDisabled()
 
-    // GF-04: with nothing saved New asks nothing, and the game is saved as it starts, at the spaceport.
-    const port = { where: { place: 'valley', spot: 'spaceport' } }
+    // GF-04: with nothing saved New asks nothing, and the game is saved as it starts, at the star chart. Nothing goes on
+    // from there until a world is picked.
+    const [chart, port] = [
+      { where: { place: 'stars' } },
+      { where: { place: 'valley', spot: 'spaceport' } },
+    ]
     await button(page, 'New').tap()
-    await expect.poll(() => saved(page)).toMatchObject(port)
-    await expect(page.locator('#up')).toBeHidden()
-    await page.goBack() // hurries, and goes nowhere
+    await expect.poll(() => saved(page)).toMatchObject(chart)
+    await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 30_000 })
+    await page.waitForTimeout(1500)
+    await expect(chevron(page, 'Back to the start menu')).toBeVisible()
+    await expect(page.locator('#card')).toBeHidden()
+    expect(await saved(page)).toMatchObject(chart)
+    await press(button(page, `World 4, ${world(4).name}, grade 4`))
+    await button(page, 'Land here').tap()
     await hurryUntil(page, chevron(page, 'Back to the star chart'))
     // There the player takes over: nothing goes anywhere by itself.
     await expect(page.getByText('Where to first? Tap a town')).toBeVisible()
@@ -1196,11 +1205,13 @@ test('GF-04, GF-21: no number of quick steps back closes the game in the middle 
     await expect(chevron(page, to)).toBeVisible({ timeout: 60_000 })
   }
   await page.goBack()
-  // New's trip, over a saved game: each one hurries it.
+  // New, over a saved game: the steps come to one, and the new game is there to go back to.
   await button(page, 'New').tap()
   await button(page, 'Start new').tap()
-  await quickly(6)
-  await hurryUntil(page, chevron(page, 'Back to the star chart'))
+  await quickly(1)
+  await expect(button(page, 'Resume')).toContainText('Star chart', { timeout: 30_000 })
+  await button(page, 'Resume').tap()
+  await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 30_000 })
   noErrors(page)
 })
 
@@ -1213,9 +1224,7 @@ test('GF-04: New over a saved game replaces it only on Start new', async ({ page
   expect((await saved(page))?.stalls).toEqual({ bakery: 'whatever was there' })
   await button(page, 'New').tap()
   await button(page, 'Start new').tap()
-  await expect
-    .poll(() => saved(page))
-    .toMatchObject({ where: { place: 'valley', spot: 'spaceport' }, stalls: {} })
+  await expect.poll(() => saved(page)).toMatchObject({ where: { place: 'stars' }, stalls: {} })
 })
 
 /** How far the view of a town is turned from the usual one, in degrees, and where in the town it looks. */

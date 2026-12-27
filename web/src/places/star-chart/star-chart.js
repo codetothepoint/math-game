@@ -1571,7 +1571,8 @@ export function makeStarChart(
       carry = { x: sh.x, y: sh.y, s: sh.s }
       await go(calm ? 1 : 1150)
     },
-    async toStars() {
+    async toStars(n) {
+      at = n
       fly = hold = null
       sh.z = undefined
       view = 'stars'

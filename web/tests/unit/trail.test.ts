@@ -120,7 +120,7 @@ describe('the back gesture in the game', () => {
     expect([g.places, g.outside()]).toEqual([[], false])
   })
 
-  it('GF-04: on the trip a step back hurries it, and does nothing more, however many there are', () => {
+  it('TS-55: where a move is a step back already, one more does nothing, however many there are', () => {
     const g = setup()
     // The question New asks was open, and its step is still there.
     g.go('ask')
