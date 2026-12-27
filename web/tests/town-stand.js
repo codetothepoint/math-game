@@ -379,6 +379,76 @@ export const atPlay = (
       expect(apart(lies(town.probe), now)).toBeLessThan(0.05)
     }, 20_000)
 
+    it('TS-54: on a slow screen, with a picture between one finger and the other, a swipe only moves the view, and a twist and a pinch still count', async () => {
+      const root = await open(make)
+      const { V } = town.probe
+      await run(4)
+      const picture = 0.1
+      /** Two fingers through these places, seen between the one and the other. */
+      const slowly = async (places) => {
+        places[0].forEach(([x, y], i) => finger(root, 'pointerdown', i + 1, x, y))
+        await run(picture)
+        for (const place of places.slice(1))
+          for (const [i, [x, y]] of place.entries()) {
+            finger(root, 'pointermove', i + 1, x, y)
+            await run(picture)
+          }
+        places.at(-1).forEach(([x, y], i) => finger(root, 'pointerup', i + 1, x, y))
+      }
+      const from = lies(town.probe)
+      // as far at a time as on a folded phone held upright
+      await slowly(
+        Array.from({ length: 9 }, (_, k) => [
+          [500 - 17.5 * k, 500 - 29 * k],
+          [580 - 17.5 * k, 510 - 29 * k],
+        ]),
+      )
+      expect(apart(lies(town.probe), from)).toBeGreaterThan(2)
+      expect([V.yaw, V.zoom]).toEqual([0, 1])
+      // done in one go and let go at once, a twist and a pinch are as much as they ever were
+      await slowly([
+        [
+          [400, 400],
+          [500, 400],
+        ],
+        [
+          [400, 400],
+          [400, 500],
+        ],
+      ])
+      expect(V.yaw).toBeCloseTo(Math.PI / 2 - 0.1, 5)
+      expect(V.zoom).toBe(1)
+      for (const [i, x] of [400, 500].entries()) finger(root, 'pointerdown', i + 1, x, 400)
+      finger(root, 'pointermove', 1, 350, 400)
+      finger(root, 'pointermove', 2, 550, 400)
+      for (const [i, x] of [350, 550].entries()) finger(root, 'pointerup', i + 1, x, 400)
+      const zoomed = 2 * Math.exp(-0.1)
+      expect(V.zoom).toBeCloseTo(zoomed, 5)
+      // seen once, and then a third finger comes down
+      V.zoom = 1
+      for (const [i, x] of [400, 500].entries()) finger(root, 'pointerdown', i + 1, x, 400)
+      finger(root, 'pointermove', 1, 350, 400)
+      finger(root, 'pointermove', 2, 550, 400)
+      await run(picture)
+      finger(root, 'pointerdown', 3, 450, 600)
+      expect(V.zoom).toBeCloseTo(zoomed, 5)
+      for (const [i, x] of [350, 550, 450].entries()) finger(root, 'pointerup', i + 1, x, 400)
+      // one a step behind the other all the way
+      V.zoom = 1
+      const turned = V.yaw
+      finger(root, 'pointerdown', 1, 500, 500)
+      finger(root, 'pointerdown', 2, 580, 510)
+      for (let k = 1; k <= 8; k++) {
+        if (k > 1) finger(root, 'pointermove', 2, 580 - 17.5 * (k - 1), 510 - 29 * (k - 1))
+        finger(root, 'pointermove', 1, 500 - 17.5 * k, 500 - 29 * k)
+        await run(picture)
+      }
+      finger(root, 'pointermove', 2, 440, 278)
+      await run(picture)
+      expect([V.yaw, V.zoom]).toEqual([turned, 1])
+      for (const [i, x] of [360, 440].entries()) finger(root, 'pointerup', i + 1, x, 270)
+    }, 20_000)
+
     it('TS-54: moved however far, the view stays in the town; a small slip goes back by itself', async () => {
       const root = await open(make)
       const { V, G } = town.probe

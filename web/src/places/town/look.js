@@ -58,11 +58,17 @@ export function makeLimits({ x0, z0, nx, nz, s }, b, spare) {
 // Once they swipe it takes more, so that the view doesn't sway on the way.
 const SWIPE = 10, // each finger, the same way, in dp
   TWIST = [0.1, 0.25], // in radians: about 6 degrees, and 14
-  PINCH = [0.1, 0.2] // about a tenth further apart or closer, and a fifth
+  PINCH = [0.1, 0.2], // about a tenth further apart or closer, and a fifth
+  HELD = 100 // in ms: with no more news from either finger, how long before it counts
 
 /**
- * Two fingers from where they are now. Each time they move it gives what to do since the last time: move the view by dx, dy on
+ * Two fingers from where they are now. `look`, once a picture, gives what to do since the last look: move the view by dx, dy on
  * the screen, turn it, and zoom it by so many times. Both fingers going the same way move it; a thumb held still never does.
+ *
+ * On a slow screen a picture can fall between one finger's news and the other's, and for that long a level swipe looks like a
+ * twist and a pinch. So one that is seen counts only if it is still there at the next look, was there at all the `news` between
+ * the two, and there was some or it has been a while. Until then it is `unsure`, which asks for that look even with no news.
+ * When where they are is certain, as when one is lifted, a look at t = Infinity counts it at once.
  */
 export function twoFingers(a, b) {
   const from = [{ ...a }, { ...b }],
@@ -75,36 +81,61 @@ export function twoFingers(a, b) {
   let last = read(a, b),
     swiping = false,
     twist = 0,
-    twisting = false,
-    pinch = 0,
-    pinching = false
+    pinch = 0
+  const twisting = { on: false, seen: 0, t: 0, news: false },
+    pinching = { on: false, seen: 0, t: 0, news: false }
   /** What there is so far, less what it took to count. */
   const past = (v, least) => v - Math.sign(v) * least
-  return (a, b) => {
+  /** Which way it is more than what counts, or 0. */
+  const over = (v, least) => (Math.abs(v) > least ? Math.sign(v) : 0)
+  /** Both have gone the same way, far enough to mean it. */
+  const level = (a, b) => {
+    const [p, q] = [a, b].map((f, i) => [f.x - from[i].x, f.y - from[i].y]),
+      [m, n] = [Math.hypot(...p), Math.hypot(...q)]
+    return Math.min(m, n) > SWIPE && p[0] * q[0] + p[1] * q[1] > 0.5 * m * n
+  }
+  /** Whether it counts from here on, seen this way at time t. */
+  const counts = (it, way, t) => {
+    it.on = way !== 0 && (t === Infinity || (way === it.seen && (it.news || t - it.t > HELD)))
+    if (way !== it.seen) Object.assign(it, { seen: way, t, news: false })
+    return it.on
+  }
+  /** One finger has moved: what was seen is still there, or it was nothing. */
+  const news = (a, b) => {
     const now = read(a, b),
-      did = { dx: 0, dy: 0, turn: 0, zoom: 1 },
+      least = swiping || level(a, b) ? 1 : 0
+    for (const [it, v, enough] of [
+      [twisting, twist + near0(now.way - last.way), TWIST],
+      [pinching, pinch + now.far - last.far, PINCH],
+    ]) {
+      it.news = true
+      if (over(v, enough[least]) !== it.seen) it.seen = 0
+    }
+  }
+  const look = (a, b, t) => {
+    const now = read(a, b),
+      did = { dx: 0, dy: 0, turn: 0, zoom: 1, unsure: false },
       turned = near0(now.way - last.way),
       apart = now.far - last.far
     if (swiping) {
       did.dx = now.x - last.x
       did.dy = now.y - last.y
-    } else {
-      const [p, q] = [a, b].map((f, i) => [f.x - from[i].x, f.y - from[i].y]),
-        [m, n] = [Math.hypot(...p), Math.hypot(...q)]
-      swiping = Math.min(m, n) > SWIPE && p[0] * q[0] + p[1] * q[1] > 0.5 * m * n
-    }
+    } else swiping = level(a, b)
     const least = swiping ? 1 : 0
-    if (twisting) did.turn = turned
-    else if (Math.abs((twist += turned)) > TWIST[least]) {
-      twisting = true
-      did.turn = past(twist, TWIST[least])
+    if (twisting.on) did.turn = turned
+    else {
+      const way = over((twist += turned), TWIST[least])
+      if (counts(twisting, way, t)) did.turn = past(twist, TWIST[least])
+      else if (way) did.unsure = true
     }
-    if (pinching) did.zoom = Math.exp(apart)
-    else if (Math.abs((pinch += apart)) > PINCH[least]) {
-      pinching = true
-      did.zoom = Math.exp(past(pinch, PINCH[least]))
+    if (pinching.on) did.zoom = Math.exp(apart)
+    else {
+      const way = over((pinch += apart), PINCH[least])
+      if (counts(pinching, way, t)) did.zoom = Math.exp(past(pinch, PINCH[least]))
+      else if (way) did.unsure = true
     }
     last = now
     return did
   }
+  return { news, look }
 }

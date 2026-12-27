@@ -1506,13 +1506,13 @@ export const makeTown = (place) => (host, env) => {
   }
   /** Both fingers are read at once, a picture at a time: a screen tells of one and then the other, which looks like a twist. */
   let moved = null
-  const pinchStep = () => {
+  const pinchStep = (t) => {
     if (moved == null || !pinch) return
-    const { dx, dy, turn, zoom } = pinch(...ptr.values())
+    const { dx, dy, turn, zoom, unsure } = pinch.look(...ptr.values(), t)
     V.zoom = clamp(V.zoom * zoom, 0.5, 1.9)
     V.yaw += turn
     if (dx || dy) push(dx, dy, moved)
-    moved = null
+    if (!unsure) moved = null // or it looks again in the next picture
     found()
   }
   /** Let go: it runs on, unless the fingers had stopped. */
@@ -1528,6 +1528,7 @@ export const makeTown = (place) => (host, env) => {
   const pull = () => 2.9 / clamp(V.W, 360, 900)
   view.addEventListener('pointerdown', (e) => {
     view.setPointerCapture?.(e.pointerId)
+    pinchStep(Infinity) // a third finger: what two had done so far still counts
     ptr.set(e.pointerId, { x: e.clientX, y: e.clientY })
     e.preventDefault()
     if (going) return
@@ -1555,6 +1556,7 @@ export const makeTown = (place) => (host, env) => {
     if (going) return
     if (ptr.size === 2 && pinch) {
       moved = e.timeStamp
+      pinch.news(...ptr.values())
       return
     }
     if (!drag) return
@@ -1585,7 +1587,7 @@ export const makeTown = (place) => (host, env) => {
     }
   })
   const up = (e) => {
-    pinchStep()
+    pinchStep(Infinity)
     const had = ptr.delete(e.pointerId)
     if (had && drag && !drag.far && e.type === 'pointerup') tap(e.clientX, e.clientY)
     letGo(e)
@@ -1671,7 +1673,6 @@ export const makeTown = (place) => (host, env) => {
   tags.append(pin)
   function stepAll(dt) {
     now += dt
-    pinchStep()
     turnStep(dt)
     slideStep(dt)
     if (keys.size && !busy) {
@@ -1914,6 +1915,7 @@ export const makeTown = (place) => (host, env) => {
       } else slow = Math.max(0, slow - 0.5)
     }
     last = t
+    pinchStep(t)
     // A slow phone draws fewer pictures of the same movement: it is stepped in small pieces, never slowed down.
     for (let left = dt; left > 1e-6; left -= 0.05) stepAll(Math.min(0.05, left))
     aim()
