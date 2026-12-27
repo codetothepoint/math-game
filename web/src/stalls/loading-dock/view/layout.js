@@ -131,7 +131,7 @@ export function measure(window, { level, load }) {
     // On a small window without that they go beside her head, over the crates, in one line or in two.
     wordsY = bar + 2,
     wordsW = s.x + s.w - 6 - (M.who.x + 34 * whoK),
-    under1 = wordsY + (wordsW > 285 || (wordsW > 240 && edge - low > 34) ? 42 : 59),
+    under1 = wordsY + (wordsW > 285 ? 42 : 59),
     crowded = small && !M.high && back - bar < 48,
     high = crowded && low - under1 >= 26 ? Math.max(back + 6, under1) : back + (small ? 6 : 14)
   M.wordsY = wordsY

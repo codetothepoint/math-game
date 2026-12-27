@@ -159,7 +159,7 @@ export function drawRoom(c, M) {
  * 0 to 1. While there is nothing to lift all of it is grey. `woke`: how far the ring is that goes round it as it comes alive, 0
  * to 1. `glow`: LD-22.
  */
-export function drawLever(c, M, { k, live, held, woke = 1, glow = 0 }) {
+function drawLever(c, M, { k, live, held, woke = 1, glow = 0 }) {
   const { x, y, w, h } = M.lever,
     on = live || k > 0,
     mx = x + w / 2,
@@ -469,7 +469,7 @@ const poseOf = (S) => {
   return S.phase === 'lift' ? { phi: 0.8 } : {}
 }
 /** LD-16: the small hand, showing the lever or a wheel, over and over. `t`: how long it has been there. */
-export const HAND_MS = 2400
+const HAND_MS = 2400
 function showHow(c, M, { move, wheel, t }, calm) {
   const u = calm ? 0.55 : (t % HAND_MS) / HAND_MS,
     fade = calm ? 1 : Math.min(1, u * 9, (1 - u) * 6),

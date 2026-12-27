@@ -34,24 +34,11 @@ import {
   withUnfinished,
   WRITE,
 } from '../logic/index.ts'
-import {
-  bumped,
-  BREATH,
-  BUMP,
-  END,
-  HANG,
-  JOY,
-  over,
-  PULSE,
-  pulsing,
-  SLOW,
-  SPLIT,
-  TOOT,
-} from './beats.js'
+import { bumped, BREATH, BUMP, END, HANG, JOY, over, PULSE, pulsing, SLOW, SPLIT } from './beats.js'
 import { rig } from './crane.js'
 import { measure, pulled } from './layout.js'
 import { drawLesson } from './lesson.js'
-import { drawBench, drawDock, drawRoom, HAND_MS, handPull } from './paint.js'
+import { drawBench, drawDock, drawRoom, handPull } from './paint.js'
 
 /** The lever goes off when it is this far down, and then swings back up by itself. */
 const FIRES = 0.8
