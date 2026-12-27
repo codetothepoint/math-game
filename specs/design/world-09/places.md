@@ -1,39 +1,59 @@
 # World 9's places: its map, and the shapes of its towns (plan)
 
-Status: **design accepted as a whole (owner, Dec 27, 2026)**, as `look.md` says. The map and Halflife Hollow are to be built first (`specs/build-plan.md` W7); the other four towns' shapes are planned and not built. The numbers are a plan to build from and may move as long as the rules hold (`specs/towns-and-stalls.md` §3, `specs/art-direction.md`). Picture: `reference/world-map.png`.
+Status: **design accepted as a whole (owner, Dec 27, 2026)**, as `look.md` says. The map (§1, §2) is as built (`specs/build-plan.md` W7), and Halflife Hollow is built with it; the other four towns' shapes (§3) are planned and not built. The numbers may move as long as the rules hold (`specs/towns-and-stalls.md` §3, `specs/art-direction.md`). Picture: `reference/world-map.png`, the design the owner accepted. As built, the spaceport is by the lake's west shore, every stop has a platform, and the four towns that are not built are paper models.
 
 ## 1. The map
-Seen from the south, from above, with a wide window in mind (TS-23, GF-30). x runs east and z runs south; the middle of the lake is about (0, 1). It is about 45 across.
+Seen from the south, from above, with a wide window in mind (TS-23, GF-30). x runs east and z runs south; the middle of the lake is about (0, 1). The towns and their names are about 45 across.
 
 | Place | Where (x, z) | Its land | Its line on the map |
 |-------|--------------|----------|---------------------|
 | The lake | (0.2, 1.2), 17 by 11 | A basin with three old waterlines round it, stepping down to where the water stands today | |
-| The court | (0.2, 0.9), in the lake | 8 by 8 with a corner missing (`look.md` §5) | |
-| Spaceport | (-5.2, 11.6), south of the lake | A round stone floor on the plain | |
-| **Balance Bluff** | (-15.6, -5.4), in the north-west | A flat headland, 2.4 high | Equations |
-| **Vertex Falls** | (0.5, -9), in the north, under the falls | Green ground at the foot of the northern cliff, which is 3.5 high | Quadratics |
-| **Domain Mesa** | (15.8, -5), in the north-east | A flat-topped table of rock, 2 high | Functions |
-| **Halflife Hollow** | (9.4, 10.6), in the south-east | A round hollow, 10 across and 2 deep | Growth and decay |
-| **Outlier Butte** | (-20.6, 11.4), far in the south-west | A lone rock, 3 high, the highest of the towns | Data and evidence |
+| The court | (0.2, 0.7), in the lake | 8 by 8 with a corner missing (`look.md` §5) | |
+| Spaceport | (-12.1, 7.1), on the plain by the lake's west shore | A round stone floor with small lights let into it. The ship's ramp points east, to the way up to its stop | |
+| **Balance Bluff** | (-15.6, -5.4), in the north-west | A flat headland, 1.9 high | Equations |
+| **Vertex Falls** | (0.6, -8.6), in the north, under the falls | Green ground at the foot of the northern cliff, which is 3.5 high | Quadratics |
+| **Domain Mesa** | (15.9, -5), in the north-east | A flat-topped table of rock, 1.7 high | Functions |
+| **Halflife Hollow** | (9.7, 10.7), in the south-east | A round hollow, about 10 across and 1.85 deep | Growth and decay |
+| **Outlier Butte** | (-20.6, 11.6), far in the south-west | A lone rock, 2.95 high, the highest of the towns | Data and evidence |
 
 Each town stands in the land its name says (TS-23).
 
-**The channels.** One from each town to the lake, on arches, its far end over the water. In the picture Vertex Falls' and Halflife Hollow's run, with their mended bays in gold. Balance Bluff's lacks one bay, Domain Mesa's two and Outlier Butte's three. The Hollow's starts at a spring on a mesa further east and drops part of its water into the Hollow as it passes.
+**A town that can be gone into** stands in full color with a pin over it: today that is Halflife Hollow. In small it has the town's own road, wound the same way and closing in by the same share, with the eight stalls at their places along it and what each one has built into it (`growth/halflife-hollow.md` §2, §3), the glasshouse, the pond, the seed beds and the round flower bed. It is drawn deeper for its size than the town is, so that its walls show. **The other four** are pale paper models of what `look.md` §4 says, on land in full color. Tapping one opens its card, which says it isn't built yet (GF-07).
 
-**Beyond the towns** is wilderness, past every edge of the screen: low mesas, balancing rocks, a dry river bed, scrub.
+**The channels.** One from each town to the lake, on arches, its far end over the water. Vertex Falls' and Halflife Hollow's run, with their mended bays in gold. Balance Bluff's lacks one bay, Domain Mesa's two and Outlier Butte's three; scaffolding and cut stones wait beside each. A pier between two missing bays stands on its own leg (AD-13). The Hollow's starts at a spring on a mesa further east and drops part of its water into the Hollow as it passes. The two that run stand higher than the others, so that the road goes through under them.
 
-**Roads** go round the lake and out to every town, with a ramp up to Balance Bluff and to Domain Mesa and the Hollow's own road down. They are the ground the towns stand on, and not the roads of TS-05, which come from the curriculum: nine of them, from `specs/worlds/world-09.yaml`.
+**Beyond the towns** is wilderness, past every edge of the screen: low mesas, balancing rocks, a dry stream bed, scrub, and to the north the upland that the river comes down. Trees are thick by running water and few elsewhere.
+
+**Roads** go round the lake and out to every town, and join the spaceport and every stop. They pass through the channels by a gap or under a whole arch, and under the ropes only where a car goes by high enough for AST-3R. **No way up is steeper than 1 in 12** (TS-43), so a ramp goes round a town's rock and not straight up it:
+- Balance Bluff's begins in front at the east, rises along the front and round the west end, and comes in at the back.
+- Domain Mesa's begins in front, goes round the east end and comes in at the back.
+- Both are ledges on banks cut through the same layers as the rock.
+- The Hollow's own road winds down, with one slope all the way.
+- Outlier Butte is too small and too steep for a ramp. It has a glass lift at its east side, with a gold weight that comes down as the cabin goes up.
+
+They are the ground the towns stand on, and not the roads of TS-05, which come from the curriculum: nine of them, from `specs/worlds/world-09.yaml`.
+
+**How much of it shows.** In a wide window all of it does. In a phone held upright it opens on the part round AST-3R and is moved about, as Tessera's is (`specs/design/world-04/places.md` §1).
 
 ## 2. The ride
-**(proposal)** Cable cars. The line goes round the lake, with a stop at Balance Bluff, at Vertex Falls, at Domain Mesa, by the Hollow and on the west shore, and a branch from there to Outlier Butte. On the stretch over the water two cars balance each other. AST-3R can board at any town and get off at any other, and the car waits at the stop where AST-3R is (TS-55). A car stops with its floor level with the platform, so that nobody needs a step (TS-43).
+Cable cars. **(proposal)** One rope goes round the lake, with a stop at the spaceport, by the Hollow, at Domain Mesa, at Vertex Falls and at Balance Bluff. It runs either way, and a ride goes the shorter way round. A second rope goes from the other end of the spaceport's platform out to Outlier Butte. Going there from any other town, AST-3R changes cars at the spaceport.
 
-**Still to put right in the drawing before anything is built** (TS-43):
-- The stops are masts without platforms. Each needs one, level with the car, with a level way or a ramp to it.
-- The stop by the Hollow stands about nine units from its middle, nearer Domain Mesa, and no road reaches it. It should be at the Hollow's rim.
-- The west shore's stop is about seven units from the spaceport. It needs a way from there, or the spaceport a stop of its own.
-- Outlier Butte has a road to its foot and only the cable up. It needs a ramp or a lift as well.
+- **A car** is a clay or slate cabin, open above a low wall, so AST-3R can be seen in it. The one to Outlier Butte is plum. It hangs from the rope, turns where the rope turns, swings a little as it sets off and slows down, and hangs still while AST-3R gets in or out.
+- **A stop** is a stone platform with a gold line along the edge where the car stands. The car's floor is level with it and close beside it, so nobody needs a step (TS-43). On the plain a platform is 0.1 high, with a ramp of 1 in 12 or less onto it. At Balance Bluff, Domain Mesa and Outlier Butte it is level with the top of the rock.
+- **Between stops** the rope rises to tall masts, which stand beside it with an arm over it, so a car goes by them and through nothing: no land, arch, building or tree.
 
-And one for AD-13: where two bays next to each other are missing, at Domain Mesa's channel and Outlier Butte's, the top of the pier between them hangs in the air. It needs its leg, or to lie on the ground.
+| Stop | Where the car stands (x, z) | How it is reached |
+|------|-----------------------------|-------------------|
+| Spaceport | (-10, 2.3); for Outlier Butte about (-12.2, 2.2), at the end of the same platform | A ramp from the way off the ship, about 4 from its floor |
+| Halflife Hollow | (5.7, 5.9), on the Hollow's north-west rim | Two ramps. The one at the west end comes down where the Hollow's own road begins |
+| Domain Mesa | (9.6, -4), at the mesa's west end | Level with the top |
+| Vertex Falls | (-4.2, -7.2), west of the channel | A ramp from the road by the lake. Its platform is on the lake's side, where a car doesn't hide it |
+| Balance Bluff | (-10.1, -4.2), at the bluff's east end | Level with the top |
+| Outlier Butte | (-17.5, 10.1), at the butte's north-east side | Level with the top, beside the lift |
+
+**Over the water two cars balance each other.** The rope hangs lowest in the middle of the lake. The next car on either side of AST-3R's is half that stretch away, so all the way across, one goes down as another comes up. Six cars are on the round rope, the rest of them far apart.
+
+A car waits at the stop where AST-3R is (TS-55). From the spaceport to the Hollow takes about six seconds, less with a tap (GF-25). When AST-3R comes back from a town, the map opens with AST-3R on that town's platform and its car beside it.
 
 ## 3. The shapes of its towns
 Each is a shape worth knowing (TS-50), and no two are the same. **(proposal, all of them, the Hollow's aside, which is drawn.)** Every path between two stalls of a town (TS-03) lies along one of its lanes. Where it says that a path passes a stall, that stall stands on the same street or side, between the two.
