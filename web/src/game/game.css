@@ -146,6 +146,15 @@ input:focus-visible {
   background: #fff;
   color: var(--line);
 }
+/* its town is off that edge of the window */
+.tag.east::after {
+  content: ' ›';
+}
+.tag.west::after {
+  content: '‹ ';
+  float: left;
+  white-space: pre;
+}
 /* a name is thinner than a finger: its touch area isn't */
 .tag::before {
   content: '';

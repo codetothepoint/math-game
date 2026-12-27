@@ -5,22 +5,30 @@ Status: **proposal** — Dec 25, 2026. Where things stand on World 4's map and i
 Reference pictures, in `hearthbake/reference/`: `town.png` and `ramp.png` (Octus Valley), `ast-3r.png` (AST-3R curious, puzzled and delighted), `bakery-room.png` (the Bakery's room and Ada; its top bar is an older one, replaced by GF-20).
 
 ## 1. World 4's map
-Seen from above at the fixed angle, all on one screen or a short drag. The river winds down the middle from north to south, and the land between and beyond the towns is **wilderness**, out past every edge of the screen: woods, flower meadows, rocky hills and ponds with reeds. (Owner, Dec 25, on the striped fields it had: "The fields also look a bit silly. Because this is beyond the towns, perhaps these areas could be wilderness zones.")
+Seen from above at the fixed angle. The owner on the first map, where all five towns stood close along one river: "very cramped and the towns are all just off the river. We should give that map some breathing room and ensure Aster has room to travel to the destination"; "It should use the space better." **(owner, Dec 26)** So the land is laid out for a wide window (GF-30), about 38 across and 27 deep, with the towns spread round it at least 9 apart and wilderness between them. **(proposal, the rest)**
 
-**The roads** make one ring through the towns and over two bridges, north and south, with a short way in to each town. A road is one unbroken shape: it bends in curves, rises to a bridge or a landing stage in one easy slope of the same width, and joins another road in rounded corners. (Owner, Dec 25: "the roads don't connect smoothly from the raised roads down to the curved roads.")
+**The lie of the land.** Two rivers come down from snowy mountains in the north. The **great river** runs down the middle and opens into the sea. The **steamer's river** is smaller: it comes down through Octus Valley in the west, passes the spaceport, turns east and joins the great river just above its mouth, across from Port Myriad. The sea lies along the south and the east.
 
-| Place | Where | Its line on the map |
+**Octus Valley is in a valley** ("which should actually be in a valley when seen from the world map", owner, Dec 26): a wall of hills on each side, higher than its clock tower, bare rock on top, and mountains at its head. It is open to the south, toward the viewer, so nothing hides the town, and its floor is a lighter green than its walls. High ground is drawn as a map draws it: a line along every level, and a darker green for each step up, then rock, then snow.
+
+Everything beyond the towns is **wilderness**, out past every edge of the screen: woods, flower meadows, rocky hills and ponds with reeds. (Owner, Dec 25, on the striped fields it had: "The fields also look a bit silly. Because this is beyond the towns, perhaps these areas could be wilderness zones.") Out at sea there are boats under sail, and a row of islands, each half as wide as the one before it.
+
+**The roads** make one long road round the land, from the spaceport through every town to Port Myriad, over two bridges; the steamer's trip closes the ring. No bridge crosses the water that the steamer uses. A road is one unbroken shape: it bends in curves, rises to a bridge or a landing stage in one easy slope of the same width, and joins another road in rounded corners. (Owner, Dec 25: "the roads don't connect smoothly from the raised roads down to the curved roads.")
+
+| Place | Where (x, z) | Its line on the map |
 |-------|-------|---------------------|
-| Spaceport | South-west, on the west bank | |
-| Octus Valley | The middle of the west bank, upriver of the spaceport, with its landing stage on its east side, as in §2 | Fractions and decimals |
-| Port Myriad | South-east, on the east bank. Its stone quay runs along the river, with its landing stage on the west side (`port-ledger/port-myriad.md` §3) | Big numbers |
-| Eulerwick | The middle of the east bank | Geometry and angles |
-| Evenwheel | North-west, on the west bank | Operations and patterns |
-| Fourfair | North-east, on the east bank | Measurement |
+| Spaceport | (-15.4, 6), in the south-west, at the open end of the valley. Its landing stage is on the west bank | |
+| Octus Valley | (-14.6, -5.2), in the west, up the valley from the spaceport, with its landing stage on its east side, as in §2 | Fractions and decimals |
+| Port Myriad | (10.5, 7.8), in the south-east, on the east bank of the great river's mouth. Its stone quay runs along the water, with its landing stage on the west side (`port-ledger/port-myriad.md` §3) | Big numbers |
+| Eulerwick | (17.2, -0.9), far in the east, on its hill above the sea | Geometry and angles |
+| Evenwheel | (-1.8, -9.6), in the north, among woods between the two rivers | Operations and patterns |
+| Fourfair | (10.6, -9.6), in the north-east, across the great river, where the road turns south | Measurement |
+
+**How much of it shows.** In a wide window all of it does, towns, names and valley walls. In a window where the towns would be too small to make out, such as a phone held upright, the map opens closer, on the part round AST-3R. One finger moves it about and two bring it closer, everywhere; neither is needed, because the name of a town that is off the window waits at that edge with an arrow, and can be tapped there.
 
 **A town that can be gone into** stands in full color, with a yellow pin over it and its name in dark letters: small versions of its own buildings, floor and landmarks. The others are still paper models. Port Myriad has Warehouse Floor's long tiled roof, Loading Dock's four colored saw-teeth, the harbor crane, the square floor and the cargo.
 
-**The ride** is a paddle steamer: AST-3R rolls down the ship's ramp and up the road to a landing stage, straight aboard, and off again at the town's own landing stage. The stages are level with the steamer's deck, which reaches out to them just ahead of the paddle wheels, so nobody needs a step (TS-43). There is one at the spaceport and at each town that can be gone into, and the steamer goes between any two of them, either way: the spaceport's and Octus Valley's are on the west bank, and Port Myriad's, the furthest south, is on the east. The river is too narrow to turn in, so the steamer goes down it stern first. It lies at the stage where AST-3R is. From four to eight seconds, less with a tap (GF-25).
+**The ride** is a paddle steamer: AST-3R rolls down the ship's ramp and up the road to a landing stage, straight aboard, and off again at the town's own landing stage. The stages are level with the steamer's deck, which reaches out to them past the paddle wheels, so nobody needs a step (TS-43). There is one at the spaceport and at each town that can be gone into, and the steamer goes between any two of them, either way: the spaceport's and Octus Valley's are on the west bank, and Port Myriad's, the furthest down the river, is on the east. The steamer has a bow at each end, like a ferry, so it never turns round. It lies at the stage where AST-3R is. From four to eight seconds, less with a tap (GF-25), the view following it.
 
 ## 2. Octus Valley
 One unit is a little over a metre. x runs east, z runs south, and (0, 0) is just north of the middle of the square. The usual view looks north-west from above, so north is up and to the right on the screen; the player can turn it all the way round (TS-52).
