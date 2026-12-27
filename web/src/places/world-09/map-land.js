@@ -321,11 +321,11 @@ export const ROADS = [
     [-13.7, 7.6],
     [-15.2, 8.9],
     [-16.4, 10.4],
-    [-16.95, 12],
+    [-16.95, 11.65],
   ],
 ].map((r) => (r === WALK ? r : smooth(r, 8)))
 /** The lift up Outlier Butte: its shaft's foot, beside the rock. */
-export const LIFT = { x: -17.68, z: 12.02 }
+export const LIFT = { x: -17.65, z: 11.8 }
 
 // ── the channels: from each town's own ground down to the lake ──
 export const CHANNELS = {
@@ -339,5 +339,5 @@ export const CHANNELS = {
     ],
     wet: 1,
   },
-  data: { runs: [[[-18.5, 1.35, 13], [-2.7, 0.95, 4.75], { bay: 1.36, gap: [3, 8, 9] }]] },
+  data: { runs: [[[-18.5, 1.35, 13.4], [-2.7, 0.95, 4.75], { bay: 1.36, gap: [3, 8, 9] }]] },
 }

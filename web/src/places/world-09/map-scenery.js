@@ -639,7 +639,7 @@ function ropes(k) {
 const WORKS = [
   [-9.4, -1.95, 0.35],
   [11.4, -0.15, 0.05],
-  [-15.3, 12, -0.45],
+  [-15.3, 12.6, -0.45],
 ]
 function works(k) {
   for (const [x, z, turn] of WORKS) {

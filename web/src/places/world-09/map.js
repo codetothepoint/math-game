@@ -26,7 +26,7 @@ import { scenery } from './map-scenery.js'
 const PI = Math.PI
 /** Where each town's middle is, how high, where its name stands [x, y, z], and how close the view comes to it. */
 const PLACES = {
-  equations: { ...ROCKS.equations, name: [-18.3, 0, -0.75] },
+  equations: { ...ROCKS.equations, name: [-18.9, 0, -0.75] },
   quadratics: { x: 0.6, z: -8.6, y: 0, name: [3.95, 0, -4.7] },
   functions: { ...ROCKS.functions, name: [16.2, 0, 0.2] },
   growth: { x: HOLLOW.x, z: HOLLOW.z, y: 0, name: [17.5, 0, 12.9], built: true },
@@ -84,7 +84,7 @@ export const makeWorld9Map = (host, env) =>
     light: lightUp,
     sun: SUN,
     wash: DUSK,
-    shadow: { left: -36, right: 36, top: 34, bottom: -28 },
+    shadow: { left: -48, right: 44, top: 39, bottom: -30 },
     pitch: 0.66,
     high: true,
     open: 19.4,
