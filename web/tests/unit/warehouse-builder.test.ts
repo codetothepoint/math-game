@@ -4,7 +4,7 @@ import { warehouseBuilder } from '../../src/stalls/warehouse-floor/builder.ts'
 import { readState } from '../../src/stalls/warehouse-floor/logic/index.ts'
 
 describe("Warehouse Floor's builder controls", () => {
-  it('start at levels 1 to 3, start over on a second tap, and keep a newer state aside', () => {
+  it('start at any level, start over on a second tap, and keep a newer state aside', () => {
     const newer = '{"v":99}'
     const kept = { text: newer as string | null, aside: null as string | null }
     const node = warehouseBuilder({
@@ -23,6 +23,8 @@ describe("Warehouse Floor's builder controls", () => {
       '1',
       '2',
       '3',
+      '4',
+      '5',
       'Start over',
     ])
     expect(kept.text).toBe(newer)

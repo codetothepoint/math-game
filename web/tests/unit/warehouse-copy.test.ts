@@ -4,6 +4,9 @@ import {
   ALL_COPY,
   LESSON,
   LESSON_BAYS,
+  NAME,
+  num,
+  openingOf,
   POOL,
   RESULT,
   rowsLine,
@@ -20,7 +23,7 @@ describe('the copy', () => {
   })
 
   it('every miss starts with "Not yet." (WF-21)', () => {
-    for (const line of [RESULT.short, RESULT.both, spare(1), spare(20), spare(200)])
+    for (const line of [RESULT.short, RESULT.both, RESULT.total, spare(1), spare(20), spare(200)])
       expect(line).toMatch(/^Not yet\. /)
   })
 
@@ -38,6 +41,17 @@ describe('the copy', () => {
   it('WF-13: rows are said one way', () => {
     expect(rowsLine({ x: 0, y: 10, w: 20, h: 4 })).toBe('4 rows of 20')
     expect(rowsLine({ x: 0, y: 10, w: 20, h: 1 })).toBe('1 row of 20')
+    expect(rowsLine({ x: 0, y: 0, w: 7000, h: 4 })).toBe('4 rows of 7,000')
+  })
+
+  it('WF-18: numbers have a comma from a thousand on', () => {
+    expect([1, 999, 1000, 28000, 99999].map(num)).toEqual(['1', '999', '1,000', '28,000', '99,999'])
+    expect(NAME.part({ x: 0, y: 0, w: 7000, h: 4 }, 28000)).toBe('Part 7,000 × 4: 28,000 tiles')
+  })
+
+  it('WF-30: the opening line says what is to be tiled', () => {
+    expect(openingOf({ across: 99, down: 99 })).toBe('Help Shakuntala order tiles for this floor')
+    expect(openingOf({ across: 101, down: 3 })).toBe('Help Shakuntala order tiles for this quay')
   })
 
   it('WF-31: four steps, whose sums are true and whose sheets are never a round', () => {

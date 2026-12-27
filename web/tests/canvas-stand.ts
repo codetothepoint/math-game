@@ -9,11 +9,21 @@ const Path = function (): object {
 }
 /** Every word drawn since the test began. */
 export const drawn: string[] = []
+/** Each word with its own color and that of the shape it was drawn on, where one was filled just before it. */
+export const written: { text: string; ink: unknown; on: unknown }[] = []
+/** Every color a line was drawn in. */
+export const inks = new Set<unknown>()
 function pen(): CanvasRenderingContext2D {
   let size = 10
+  let on: unknown = null
   const all: Record<string, unknown> = {
+    fill: () => {
+      on = all['fillStyle']
+    },
     fillText: (t: string) => {
       drawn.push(t)
+      written.push({ text: t, ink: all['fillStyle'], on })
+      on = null
     },
     measureText: (t: string) => ({ width: t.length * size * 0.55 }),
     createLinearGradient: () => ({ addColorStop: () => undefined }),
@@ -22,6 +32,7 @@ function pen(): CanvasRenderingContext2D {
   return new Proxy(all, {
     get: (o, k: string) => (k in o ? o[k] : () => undefined),
     set: (o, k: string, v: unknown) => {
+      if (k === 'strokeStyle') inks.add(v)
       if (k === 'font') size = Number(/ ([\d.]+)px/.exec(String(v))?.[1] ?? size)
       o[k] = v
       return true
@@ -154,7 +165,8 @@ export function onStand(): void {
     vi.stubGlobal('Path2D', Path)
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => pen() as never)
     Object.assign(size, { W: 850, H: 880 })
-    drawn.length = 0
+    drawn.length = written.length = 0
+    inks.clear()
     // happy-dom trips over a focused element that has been taken away; a browser says that nothing has the focus.
     const focused = Object.getOwnPropertyDescriptor(ShadowRoot.prototype, 'activeElement')!.get!
     vi.spyOn(ShadowRoot.prototype, 'activeElement', 'get').mockImplementation(function (

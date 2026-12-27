@@ -1,11 +1,18 @@
-import type { Bay, Part, Side } from '../logic/index.ts'
+import type { Bay, Lines, Part, Piece, Side, Stretch } from '../logic/index.ts'
 import type { Bench, Box, Window } from '../../shared/bench.js'
 
 export { FINGER, inside } from '../../shared/bench.js'
 export type { Box, Window }
 export interface Measured extends Bench {
-  /** One tile, in dp. */
+  /** One tile, in dp; on a quay, how deep a row is. */
   readonly U: number
+  /** WF-18: only on a quay: its stretches, and every mark along it as [tiles, px]. */
+  readonly stretches?: readonly (Stretch & {
+    readonly count: number
+    readonly x: number
+    readonly w: number
+  })[]
+  readonly marks?: readonly (readonly [number, number])[]
   /** How wide the bay's frame is. */
   readonly rail: number
   /** How far outside the frame its two tags are (WF-01). */
@@ -21,6 +28,11 @@ export interface Measured extends Bench {
   readonly whoScale: number
 }
 export function measure(window: Window, bay: Bay, wheels: number, after?: boolean): Measured
+export function withLines(M: Measured, lines: Lines): Measured
+export function pxOf(M: Measured, side: Side, at: number): number
+export function tileOf(M: Measured, side: Side, px: number): number
+export function looks(M: Measured, side: Side): ((at: number) => number) | undefined
+export function rowBox(M: Measured, row: Pick<Piece, 'x' | 'y' | 'w' | 'end'>): Box
 export function partBox(M: Measured, part: Part): Box
 export function touchBox(b: Box, least?: number): Box
 export function partAt(
@@ -47,7 +59,6 @@ export function aprons(M: Measured): (Box & { readonly side: Side })[]
 export function standClear(
   M: Measured,
   spot: { x: number; y: number },
-  gap?: Box | null,
 ): { readonly x: number; readonly y: number }
 export const HIDES: number
 export interface StringTag {
@@ -66,12 +77,6 @@ export function stringTag(
   finger?: number | null,
   was?: StringTag['place'] | null,
 ): StringTag
-export function labelAt(
-  M: Measured,
-  b: Box,
-  size: { w: number; h: number },
-  keep: readonly { b: Box; w: number }[],
-): Box
 export function besides(b: Box, q: Box): Box
 export function partWriting(
   M: Measured,
@@ -85,4 +90,15 @@ export function partWriting(
   readonly label: number
   readonly size: number
 }
-export function beside(M: Measured, parts: readonly Part[]): (Box & { readonly part: Part })[]
+export interface Writing extends Box {
+  readonly how: 'stacked' | 'inline'
+}
+export function writingsOf(
+  M: Measured,
+  parts: readonly Part[],
+  texts: readonly string[],
+  width: (text: string, size: number, own: boolean) => number,
+): {
+  readonly tags: readonly (Box & { readonly part: Part; readonly i: number })[]
+  readonly writing: readonly (Writing | null)[]
+}

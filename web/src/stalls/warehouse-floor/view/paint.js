@@ -4,7 +4,7 @@
 import { People } from '../../../places/hearthbake/people.js'
 import { CAST } from '../../../places/port-ledger/cast.js'
 import { over } from '../../shared/bench.js'
-import { drawActions, drawDesk, drawSpeech, WOOD } from '../../shared/desk.js'
+import { drawActions, drawDesk, drawSpeech, drawWords, WOOD } from '../../shared/desk.js'
 import { drawDocket, OWN_INK, setDocket, JOB_INK } from '../../shared/docket.js'
 import {
   at,
@@ -27,20 +27,25 @@ import {
   word,
 } from '../../shared/pen.js'
 import { drawCounter } from '../../shared/wheels.js'
-import { gap, kindOf, LABEL, rowsLine } from '../logic/index.ts'
-import { counting, FALL, laying, rowsShown, SHOW, spareShown } from './beats.js'
+import { kindOf, LABEL, num, rowsLine, TOTAL } from '../logic/index.ts'
+import { counting, FALL, laying, rowsShown, SHOW, spareShown, turns } from './beats.js'
 import {
-  beside,
   besides,
-  labelAt,
   lineAt,
+  lineOn,
   lineTools,
   partBox,
-  partWriting,
+  pxOf,
+  rowBox,
   standClear,
   totalsOf,
+  withLines,
+  writingIn,
+  writingsOf,
 } from './layout.js'
-import { drawPiece, drawSpare, drawStore, ICONS, TINT } from './tiles.js'
+import { drawHarbor } from './harbor.js'
+import { afterMiss, gapsOf, read } from './missed.js'
+import { drawPiece, drawRow, drawSpare, drawStore, ICONS, TINT } from './tiles.js'
 
 const CHALK = '#3f7fd0',
   FLAG = '#d9562f'
@@ -105,19 +110,9 @@ function wall(c, M) {
   c.restore()
 }
 export function drawRoom(c, M) {
-  const { W, H, bay, frame, U, bayTiles, rail } = M
-  wall(c, M)
-  shape(c, box(0, M.wall, W, H - M.wall, 0), '#dcc6a2')
-  stroke(c, `M0 ${M.wall}H${W}`, '#8a6a45', 4)
-  c.fillStyle = 'rgba(90,45,25,.14)'
-  c.fillRect(0, M.wall + 2, W, 8)
-  const g = seeded(9)
-  for (let i = 0; i < 80; i++)
-    shape(
-      c,
-      oval(g() * W, M.wall + 12 + g() * (H - M.wall), 2 + g() * 5, 1.2 + g() * 1.6),
-      'rgba(140,100,60,.16)',
-    )
+  const { bay, frame, U, bayTiles, rail } = M
+  if (M.marks) drawHarbor(c, M)
+  else inside(c, M)
   // the bay: bare floor, a step of a tile below the boards round it
   shape(c, box(frame.x, frame.y, frame.w, frame.h, 8), '#b98d5a', WOOD, 4)
   shape(c, box(bay.x - 2, bay.y - 2, bay.w + 4, bay.h + 4, 2), '#efe3cb', WOOD, 3)
@@ -130,14 +125,84 @@ export function drawRoom(c, M) {
     if (!ten && n > 40) return
     stroke(c, d(ten ? rail * 0.72 : rail * 0.34), ten ? '#fff6e0' : WOOD, ten ? 3.2 : 1.7)
   }
-  for (let i = 0; i <= bayTiles.across; i++)
-    mark(bayTiles.across, i, (l) => `M${bay.x + i * U} ${bay.y - 3}v${-l}`)
+  if (M.marks) quayMarks(c, M)
+  else
+    for (let i = 0; i <= bayTiles.across; i++)
+      mark(bayTiles.across, i, (l) => `M${bay.x + i * U} ${bay.y - 3}v${-l}`)
   for (let i = 0; i <= bayTiles.down; i++)
     mark(bayTiles.down, i, (l) => `M${bay.x - 3} ${bay.y + i * U}h${-l}`)
   drawDesk(c, M)
 }
+/** The warehouse, for a bay in its floor. */
+function inside(c, M) {
+  const { W, H } = M
+  wall(c, M)
+  shape(c, box(0, M.wall, W, H - M.wall, 0), '#dcc6a2')
+  stroke(c, `M0 ${M.wall}H${W}`, '#8a6a45', 4)
+  c.fillStyle = 'rgba(90,45,25,.14)'
+  c.fillRect(0, M.wall + 2, W, 8)
+  const g = seeded(9)
+  for (let i = 0; i < 80; i++)
+    shape(
+      c,
+      oval(g() * W, M.wall + 12 + g() * (H - M.wall), 2 + g() * 5, 1.2 + g() * 1.6),
+      'rgba(140,100,60,.16)',
+    )
+}
+/** WF-18: a mark at every one of what each stretch counts, and a longer one at its ends. */
+function quayMarks(c, { bay, rail, marks, stretches }) {
+  const ends = new Set([0, ...stretches.map((s) => s.at + s.size)])
+  for (const [n, x] of marks) {
+    const end = ends.has(n)
+    stroke(
+      c,
+      `M${x} ${bay.y - 3}v${-rail * (end ? 0.76 : 0.42)}`,
+      end ? '#fff6e0' : WOOD,
+      end ? 3.4 : 1.9,
+    )
+  }
+}
 
 /* ───────── the work ───────── */
+/**
+ * WF-18: a break in every stretch but that of the single tiles: two wavy lines and nothing between them, for the tiles that are
+ * left out. It is in the last gap between two marks, or past the middle, where little is written over it, and it stops short of
+ * what is (`words`).
+ */
+function breaks(c, { frame, stretches }, words = []) {
+  for (const { unit, count, x, w } of stretches) {
+    if (unit === 1) continue
+    const one = w / count,
+      X = x + (count > 2 ? w - one / 2 : w * 0.8),
+      gap = clamp(one * 0.2, 1.6, 4),
+      deep = clamp(one * 0.16, 1.2, 3.6),
+      top = frame.y - 4,
+      long = frame.h + 8,
+      n = Math.max(4, Math.round(long / 22)),
+      wave = (from) => {
+        let d = `M${from} ${top}`
+        for (let i = 0; i < n; i++)
+          d += `q${i % 2 ? -deep * 2 : deep * 2} ${long / n / 2} 0 ${long / n}`
+        return d
+      },
+      reach = gap + deep + 3
+    c.save()
+    c.beginPath()
+    let from = top
+    for (const b of words
+      .filter((b) => b.x < X + reach && b.x + b.w > X - reach)
+      .sort((p, q) => p.y - q.y)) {
+      c.rect(x, from, w, Math.max(0, b.y - from))
+      from = Math.max(from, b.y + b.h)
+    }
+    c.rect(x, from, w, top + long - from)
+    c.clip()
+    stroke(c, wave(X), '#e4d8c2', gap * 2 + 1)
+    stroke(c, wave(X - gap), WOOD, 1.9)
+    stroke(c, wave(X + gap), WOOD, 1.9)
+    c.restore()
+  }
+}
 /** A snapped line: blue, with a little of the chalk round it. */
 function chalk(c, M, side, n) {
   const { x0, y0, x1, y1 } = lineAt(M, side, n),
@@ -170,17 +235,6 @@ function numberOn(c, text, x, y, size, given) {
 /** Where a number is still to be written, the docket's own blank. */
 const blankOn = (c, x, y, size) =>
   stroke(c, `M${x - size * 0.5} ${y}h${size}`, 'rgba(209,73,31,.5)', Math.max(2.4, size / 13))
-/** Where a part's sides and its number go in `b`, and the box round them. */
-function writingIn(c, M, part, text, b) {
-  const put = partWriting(M, part, text, measured(c), b)
-  if (put.how === 'tag') return put
-  const stacked = put.how === 'stacked',
-    w = stacked
-      ? Math.max(widthOf(c, put.sides, put.label), widthOf(c, text || '88', put.size, HAND))
-      : put.lw + put.nw + put.size * 0.5,
-    h = stacked ? put.label * 1.05 + put.size * 1.08 : put.size * 1.05
-  return { ...put, x: b.x + (b.w - w) / 2, y: b.y + (b.h - h) / 2, w, h }
-}
 /** WF-07: a part's own sides, across × down, and its number, or the blank it goes in. */
 function writePart(c, put, text, given, halo = null) {
   const x = put.x + put.w / 2,
@@ -195,63 +249,92 @@ function writePart(c, put, text, given, halo = null) {
     else blankOn(c, put.x + put.w - put.nw / 2, y + put.size * 0.26, put.size)
   }
 }
-/** WF-41: the parts too small to be written in, each with its text and its tag beside the bay. */
-function tagged(c, M, { parts, numbers }) {
-  const texts = numbers.map((n) => (n ? String(n) : '')),
-    small = parts.filter((part, i) => partWriting(M, part, texts[i], measured(c)).how === 'tag')
-  return beside(M, small).map((at) => {
-    const i = parts.indexOf(at.part)
-    return { ...at, i, text: texts[i] }
-  })
+const written = (n) => (n ? num(n) : '')
+/** WF-41: where each part is written, in the bay or on a tag beside it, each tag with its text. */
+function writings(c, M, { parts, numbers }) {
+  const texts = numbers.map(written),
+    { tags, writing } = writingsOf(M, parts, texts, measured(c))
+  return { writing, tags: tags.map((t) => ({ ...t, text: texts[t.i] })) }
 }
 /** Those tags, each with a line to its part. */
-function partTags(c, tags, { chosen = null, given }) {
+function partTags(c, tags, how) {
+  tagLines(c, tags)
+  tagsOn(c, tags, how)
+}
+function tagLines(c, tags) {
   for (const p of tags) {
     const to = { x: clamp(p.cx, p.x, p.x + p.w), y: clamp(p.cy, p.y, p.y + p.h) }
     stroke(c, `M${p.cx} ${p.cy}L${to.x} ${to.y}`, '#fff6e0', 5)
     stroke(c, `M${p.cx} ${p.cy}L${to.x} ${to.y}`, INK, 2)
     shape(c, oval(p.cx, p.cy, 3), INK)
   }
+}
+function tagsOn(c, tags, { chosen = null, given }) {
   for (const p of tags) {
     const on = p.i === chosen
     shape(c, box(p.x, p.y, p.w, p.h, 8), '#fffaf0', on ? FLAG : WOOD, on ? 3.6 : 2.4)
-    word(c, `${p.part.w}×${p.part.h}`, p.x + p.w * 0.3, p.y + p.h / 2 + 1, 15)
+    const sides = `${num(p.part.w)}×${num(p.part.h)}`,
+      fill = given[p.i] ? JOB_INK : OWN_INK,
+      mid = p.x + p.w / 2
+    if (p.h > 30) {
+      // A quay's: the sides over the number.
+      word(c, sides, mid, p.y + p.h * 0.29, 14)
+      if (p.text) word(c, p.text, mid, p.y + p.h * 0.74, 16, { fill, font: HAND })
+      else stroke(c, `M${mid - 11} ${p.y + p.h * 0.84}h22`, OWN_INK, 2.4)
+      continue
+    }
+    const long = p.text.length > 3,
+      x = p.x + p.w * (long ? 0.29 : 0.3)
+    word(c, sides, x, p.y + p.h / 2 + 1, 15)
     if (p.text)
       word(c, p.text, p.x + p.w * 0.73, p.y + p.h / 2 + 1, p.text.length > 2 ? 17 : 19, {
-        fill: given[p.i] ? JOB_INK : OWN_INK,
+        fill,
         font: HAND,
       })
     else stroke(c, `M${p.x + p.w * 0.58} ${p.y + p.h * 0.76}h${p.w * 0.3}`, OWN_INK, 2.4)
   }
 }
+/** The part the wheels are set on. */
+function ringRound(c, b) {
+  const m = Math.min(4, b.w * 0.07, b.h * 0.07),
+    ring = box(b.x + m, b.y + m, b.w - m * 2, b.h - m * 2, 8)
+  shape(c, ring, null, '#fff', Math.min(9, m * 2.2))
+  shape(c, ring, null, FLAG, Math.min(4.5, 1.6 + m * 0.7))
+}
 function parts(c, M, S) {
-  const { board, chosen } = S
-  board.parts.forEach((part) => {
-    const b = partBox(M, part)
+  const { board, chosen } = S,
+    { tags, writing } = writings(c, M, board),
+    all = board.parts.map((part, i) => {
+      const b = partBox(M, part),
+        text = written(board.numbers[i]),
+        tag = S.numbers?.box
+      let put = writing[i]
+      // What the string's own numbers would cover moves over, or waits where there is no room.
+      if (put && tag && over(put, tag)) {
+        put = writingIn(M, part, text, measured(c), besides(b, tag))
+        if (put.how === 'tag' || tags.some((t) => over(put, t))) put = null
+      }
+      return { part, b, text, put }
+    })
+  for (const { part, b } of all) {
     c.fillStyle = TINT[kindOf(part)]
     c.fillRect(b.x, b.y, b.w, b.h)
-  })
+  }
+  if (M.marks)
+    breaks(
+      c,
+      M,
+      all.flatMap(({ put }) => put ?? []),
+    )
   for (const side of ['across', 'down'])
     for (const n of board.lines[side])
       if (!(S.pull && !S.pull.gone && S.pull.side === side && S.pull.at === n)) chalk(c, M, side, n)
-  board.parts.forEach((part, i) => {
-    const b = partBox(M, part),
-      n = board.numbers[i],
-      text = n ? String(n) : ''
-    if (i === chosen) {
-      const m = Math.min(4, b.w * 0.07, b.h * 0.07),
-        ring = box(b.x + m, b.y + m, b.w - m * 2, b.h - m * 2, 8)
-      shape(c, ring, null, '#fff', Math.min(9, m * 2.2))
-      shape(c, ring, null, FLAG, Math.min(4.5, 1.6 + m * 0.7))
-    }
-    let put = writingIn(c, M, part, text, b)
-    if (put.how === 'tag') return
-    // What the string's own numbers would cover moves over, or waits where there is no room.
-    const tag = S.numbers?.box
-    if (tag && over(put, tag)) put = writingIn(c, M, part, text, besides(b, tag))
-    if (put.how !== 'tag') writePart(c, put, text, board.given[i])
+  tagLines(c, tags)
+  all.forEach(({ b, text, put }, i) => {
+    if (i === chosen) ringRound(c, b)
+    if (put) writePart(c, put, text, board.given[i])
   })
-  partTags(c, tagged(c, M, board), { chosen, given: board.given })
+  tagsOn(c, tags, { chosen, given: board.given })
 }
 /** WF-01: the whole width and the whole depth, each on a line as long as its side, as on a plan. */
 function totals(c, M) {
@@ -266,37 +349,65 @@ function totals(c, M) {
     stroke(c, d, 'rgba(255,246,224,.7)', 6)
     stroke(c, d, WOOD, 2.8)
     shape(c, box(b.x, b.y, b.w, b.h, b.h * 0.3), '#fff6e0', WOOD, 3)
-    word(c, String(n), b.x + b.w / 2, b.y + b.h / 2 + size * 0.06, size)
+    word(c, num(n), b.x + b.w / 2, b.y + b.h / 2 + size * 0.06, size)
   }
 }
+/** The last docket set out for a window: it is asked for in every frame while something on it moves. */
+const dockets = new WeakMap()
 export function docketOf(c, M, S) {
+  const { bay, numbers, given, total } = S.board,
+    key = JSON.stringify([bay, numbers, given, total, S.sum]),
+    was = dockets.get(M.docket)
+  if (was?.key === key) return was.docket
+  const docket = setOut(c, M, S)
+  dockets.set(M.docket, { key, docket })
+  return docket
+}
+function setOut(c, M, S) {
   const { board, sum } = S,
     { across, down } = board.bay
-  const terms = [[{ text: `${across} × ${down}`, ink: 'job' }]]
+  const terms = [[{ text: `${num(across)} × ${num(down)}`, ink: 'job' }]],
+    how = {
+      most: M.wide || M.narrow ? 27 : 34 * M.k,
+      least: board.total === null ? 13 : 10,
+      tight: M.tight,
+    }
   board.numbers.forEach((n, i) =>
     terms.push([
       { text: i ? '+' : '=', ink: 'job' },
-      { text: n ? String(n) : null, ink: board.given[i] ? 'job' : 'own', place: i },
+      { text: n ? num(n) : null, ink: board.given[i] ? 'job' : 'own', place: i },
     ]),
   )
-  const total = (n) => [
+  const total = (text, more = { ink: 'job' }) => [
     { text: '=', ink: 'job' },
-    { text: String(n), ink: 'job' },
+    { text, ...more },
   ]
-  return setDocket(c, M.docket, sum ? [...terms, total(sum)] : terms, {
-    most: M.wide || M.narrow ? 27 : 34 * M.k,
-    later: sum ? [] : [total(888)],
-  })
+  // WF-12: the docket's own total is written once it is known, and only its room is kept till then.
+  if (board.total === null)
+    return setDocket(c, M.docket, sum ? [...terms, total(num(sum))] : terms, {
+      ...how,
+      later: sum ? [] : [total('888')],
+    })
+  const own = total(board.total ? num(board.total) : null, { ink: 'own', place: TOTAL }),
+    all = setDocket(c, M.docket, [...terms, own], how)
+  if (!sum) return all
+  // WF-13: it counts up in the total's place, which stays as it was.
+  return {
+    ...all,
+    pieces: all.pieces.map((p) => (p.place === TOTAL ? { ...p, text: num(sum), ink: 'job' } : p)),
+  }
 }
-export function drawWork(c, M, S) {
+export function drawWork(c, window, S) {
   const { phase, result } = S,
-    after = phase === 'show'
-  if (M.store && !(after && result.spare)) drawStore(c, M.store)
+    after = phase === 'show',
+    M = withLines(window, S.board.lines)
+  if (M.store && !(after && result.spare)) drawStore(c, M.store, !M.marks)
   if (phase === 'cut') parts(c, M, S)
   else {
     S.pieces.slice(0, after ? undefined : S.down).forEach((list) => {
-      for (const p of list) drawPiece(c, p, M.bay.x + p.x * M.U, M.bay.y + p.y * M.U, M.U)
+      for (const p of list) drawDown(c, M, p)
     })
+    if (M.marks) breaks(c, M)
   }
   totals(c, M)
   drawDocket(c, docketOf(c, M, S), {
@@ -307,11 +418,17 @@ export function drawWork(c, M, S) {
     c,
     M.counter,
     S.counter.at,
-    [ICONS.slab, ICONS.strip, ICONS.tile].slice(-M.counter.wheels.length),
+    [ICONS.wagon, ICONS.stack, ICONS.slab, ICONS.strip, ICONS.tile].slice(-M.counter.wheels.length),
     { lit: S.counter.held, off: phase !== 'cut' },
   )
   drawActions(c, M, LABEL, { after, ready: S.ready, pressed: S.pressed })
   learnButton(c, M.learn, LABEL.learnHow)
+}
+
+/** A piece where it lies, or `up` over it. */
+function drawDown(c, M, p, { up = 0, ...how } = {}) {
+  if (p.kind === 'row') return drawRow(c, rowBox(M, p), M, { up, ...how })
+  drawPiece(c, p, pxOf(M, 'across', p.x), pxOf(M, 'down', p.y) - up, M.U, how)
 }
 
 /* ───────── what moves ───────── */
@@ -325,75 +442,47 @@ function falling(c, M, S) {
       if (t <= 0) return
       const k = Math.min(1, t),
         up = (1 - k * k) * Math.min(90, 40 + M.U),
-        x = M.bay.x + p.x * M.U,
-        y = M.bay.y + p.y * M.U
+        b = p.kind === 'row' ? rowBox(M, p) : partBox(M, p)
       if (k < 1) {
         c.fillStyle = `rgba(74,35,24,${0.12 + 0.16 * k})`
-        c.fillRect(x + 2, y + 2, p.w * M.U - 4, p.h * M.U - 4)
+        c.fillRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4)
       }
       c.save()
       c.globalAlpha = Math.min(1, k * 3)
-      drawPiece(c, p, x, y - up, M.U)
+      drawDown(c, M, p, { up })
       c.restore()
     })
   })
 }
-/** The bounds of the bare patch in each part that is short. */
-export function gapsOf(M, result) {
-  return result.parts
-    .filter((r) => r.missing)
-    .map((r) => {
-      const cells = gap(r.part, r.written),
-        x0 = Math.min(...cells.map((p) => p.x)),
-        y0 = Math.min(...cells.map((p) => p.y)),
-        x1 = Math.max(...cells.map((p) => p.x)) + 1,
-        y1 = Math.max(...cells.map((p) => p.y)) + 1
-      return { part: r.part, cells, box: partBox(M, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }) }
-    })
-}
-/** Every edge of the patch, whatever its shape. */
-function patchLine(M, cells) {
-  const has = new Set(cells.map((p) => `${p.x},${p.y}`)),
-    X = (x) => M.bay.x + x * M.U,
-    Y = (y) => M.bay.y + y * M.U
-  return cells
-    .flatMap(({ x, y }) => [
-      has.has(`${x},${y - 1}`) ? '' : `M${X(x)} ${Y(y)}H${X(x + 1)}`,
-      has.has(`${x},${y + 1}`) ? '' : `M${X(x)} ${Y(y + 1)}H${X(x + 1)}`,
-      has.has(`${x - 1},${y}`) ? '' : `M${X(x)} ${Y(y)}V${Y(y + 1)}`,
-      has.has(`${x + 1},${y}`) ? '' : `M${X(x + 1)} ${Y(y)}V${Y(y + 1)}`,
-    ])
-    .join('')
-}
-/** A few words on a yellow label along the top of a part, where it hides least of `keep`. */
-function pill(c, text, b, size, M, keep) {
-  const w = widthOf(c, text, size) + size * 1.1,
-    at = labelAt(M, b, { w, h: size * 1.6 }, keep),
-    { x, y, h } = at
+/** WF-13: a missed part's rows, on a yellow label where ./missed.js puts it. */
+function pill(c, text, { x, y, w, h, size }) {
   shape(c, box(x, y + 3, w, h, h / 2), 'rgba(60,30,15,.25)')
   shape(c, box(x, y, w, h, h / 2), '#ffe07a', INK, 2.6)
   word(c, text, x + w / 2, y + h / 2 + 1, size)
 }
 
+const HOLDS = { phi: 0.35, wave: 1, t: 0 }
 /** Where Shakuntala is at this moment and how she stands. */
-export function whereSheIs(M, S) {
+function whereSheIs(c, M, S) {
   const home = M.who,
     k = M.whoScale,
     idle = { phi: 0.45 }
   if (S.phase !== 'show')
     return { x: home.x, y: home.y, k, pose: S.phase === 'lay' ? { phi: 0.8 } : idle }
-  const { t, calm, result } = S,
-    walk = (from, to, u, then) => {
-      if (u >= 1 || calm) return { x: to.x, y: to.y, k, pose: then }
-      const e = ease(clamp(u, 0, 1)),
-        far = Math.hypot(to.x - from.x, to.y - from.y)
-      return {
-        x: lerp(from.x, to.x, e),
-        y: lerp(from.y, to.y, e),
-        k,
-        pose: { phi: to.x < from.x ? -1.2 : 1.2, step: (e * far) / (62 * k) },
-      }
+  const { t, calm, result } = S
+  // §4: the floor is full, so she stays where she is and holds up the docket's slip.
+  if (result.outcome === 'total') return { x: home.x, y: home.y, k, slip: true, pose: HOLDS }
+  const walk = (from, to, u, then) => {
+    if (u >= 1 || calm) return { x: to.x, y: to.y, k, pose: then }
+    const e = ease(clamp(u, 0, 1)),
+      far = Math.hypot(to.x - from.x, to.y - from.y)
+    return {
+      x: lerp(from.x, to.x, e),
+      y: lerp(from.y, to.y, e),
+      k,
+      pose: { phi: to.x < from.x ? -1.2 : 1.2, step: (e * far) / (62 * k) },
     }
+  }
   if (result.outcome === 'right') {
     const b = M.bay,
       y = b.h < 60 ? b.y + b.h - 2 : b.y + b.h * 0.86,
@@ -418,30 +507,9 @@ export function whereSheIs(M, S) {
       pose: { phi: 0.7, mood: 'glad', wave: 1, t: 1.2 + u * 3 },
     }
   }
-  const [first] = gapsOf(M, result)
-  if (!first) return { x: home.x, y: home.y, k, pose: { phi: M.spare.x > home.x ? 0.8 : 0.2 } }
-  // At the edge of the patch, and never on it: in front of the bay where it comes to that edge, else above it, else below, else
-  // beside it.
-  const g = first.box,
-    tall = 122 * k,
-    half = 32 * k,
-    s = M.scene,
-    x = clamp(g.x + g.w / 2, s.x + half + 4, s.x + s.w - half - 4)
-  let to = { x, y: g.y + 1 }
-  const front = M.frame.y + M.frame.h + tall
-  if (g.y + g.h > M.bay.y + M.bay.h - 2 && front < M.floor - 4) to = { x, y: front }
-  else if (g.y - tall < M.top + 58) {
-    if (g.y + g.h + tall < M.floor - 4) to = { x, y: g.y + g.h + tall }
-    else {
-      const left = g.x - half - 4,
-        y = clamp(g.y + g.h * 0.7, M.top + 58 + tall, M.floor - 8)
-      to =
-        left > s.x + half
-          ? { x: left, y }
-          : { x: Math.min(s.x + s.w - half - 4, g.x + g.w + half + 4), y }
-    }
-  }
-  return walk(home, standClear(M, to, g), t / SHOW.walkEnd, { phi: 0.2 })
+  if (!result.parts.some((r) => r.missing))
+    return { x: home.x, y: home.y, k, pose: { phi: M.spare.x > home.x ? 0.8 : 0.2 } }
+  return walk(home, afterMiss(c, M, result).her, t / SHOW.walkEnd, { phi: 0.2 })
 }
 function person(c, M, S, her) {
   const { x, y, k } = her
@@ -468,27 +536,45 @@ function person(c, M, S, her) {
       }),
     her.lean ?? 0,
   )
+  if (her.slip) at(c, x, y, k, slip)
 }
-/** A place that has to be read past, with a little room round it. */
-const read = ({ x, y, w, h }) => ({ b: { x: x - 4, y: y - 4, w: w + 8, h: h + 8 }, w: 60 })
-/** What her words stay off: what is short or to spare, and the bay. */
-const keepClear = (c, M, S) => [
-  ...(S.result?.spare ? [{ b: M.spare, w: 3 }] : []),
-  ...(S.result ? gapsOf(M, S.result).map((g) => ({ b: g.box, w: 6 })) : []),
-  ...(S.result?.parts ?? [])
-    .filter((r) => r.missing || r.spare)
-    .map((r) => ({ b: { ...partBox(M, r.part), y: partBox(M, r.part).y - 20 }, w: 2 })),
+/** The docket's slip in her raised hand: parts added up, and a ring round what they came to. */
+function slip(c) {
+  c.save()
+  c.translate(31, -78)
+  c.rotate(0.1)
+  shape(c, box(-13, -17, 27, 34, 2.4), '#fffaf0', INK, 2.4)
+  for (const [y, w] of [
+    [-10, 15],
+    [-4.5, 11],
+    [1, 13],
+  ])
+    stroke(c, `M${8 - w} ${y}h${w}`, JOB_INK, 2)
+  stroke(c, 'M-8 5.4h17', INK, 1.4)
+  stroke(c, 'M-3 10.8h8', OWN_INK, 2.4)
+  shape(c, oval(1, 10.8, 8.6, 4.6), null, FLAG, 1.9)
+  c.restore()
+}
+/** What her words stay off once every part is right: the bay, and what is written on it. After a miss it is ./missed.js's. */
+const keepClear = (c, M, S, her) => [
+  // where she has little room of her own
+  ...(M.marks
+    ? [
+        {
+          b: { x: her.x - 24 * her.k, y: her.y - 116 * her.k, w: 48 * her.k, h: 116 * her.k },
+          w: 40,
+        },
+      ]
+    : []),
   { b: M.bay, w: 0.6 },
-  ...(S.result?.outcome === 'right' ? litPlaces(c, M, S.board) : []).map(read),
+  ...litPlaces(c, M, S.board).map(read),
   ...totalsOf(M).map((t) => read(t.box)),
 ]
 /** WF-13: where each part's sides and number are when it lights up in turn. */
-const litPlaces = (c, M, board) => [
-  ...board.parts
-    .map((part, i) => writingIn(c, M, part, String(board.numbers[i]), partBox(M, part)))
-    .filter((put) => put.how !== 'tag'),
-  ...tagged(c, M, board),
-]
+const litPlaces = (c, M, board) => {
+  const { tags, writing } = writings(c, M, board)
+  return [...writing.filter((put) => put), ...tags]
+}
 
 /**
  * TS-31: where the opening line goes: under the top bar or beside its button, over the width's tag (WF-01), in smaller words where
@@ -520,10 +606,10 @@ export function openingAt(c, M, text) {
 /** The string in the player's hand, held taut at both rails and pulled at the finger. */
 function string(c, M, p) {
   const across = p.side === 'across',
-    { x0, y0, x1, y1 } = lineAt(M, p.side, p.anchor)
+    { x0, y0, x1, y1 } = lineOn(M, p.side, p.anchor)
   const [fx, fy] = across
-    ? [M.bay.x + p.finger * M.U, clamp(p.along, y0 + 12, y1 - 12)]
-    : [clamp(p.along, x0 + 12, x1 - 12), M.bay.y + p.finger * M.U]
+    ? [p.finger, clamp(p.along, y0 + 12, y1 - 12)]
+    : [clamp(p.along, x0 + 12, x1 - 12), p.finger]
   const near = (a, b, t) => lerp(a, b, t),
     d =
       `M${x0} ${y0}L${near(x0, fx, 0.8)} ${near(y0, fy, 0.8)}` +
@@ -544,8 +630,8 @@ function string(c, M, p) {
 /** WF-02: the lengths the string makes, one on each side of it. */
 function stringNumbers(c, M, { side, at: n, place, size, box: b, halves }) {
   const across = side === 'across',
-    X = M.bay.x + n * M.U,
-    Y = M.bay.y + n * M.U,
+    X = pxOf(M, 'across', n),
+    Y = pxOf(M, 'down', n),
     r = size * 0.3
   if (place === 'out') {
     // The string runs on to it: behind the bay's own tag, or aside to where it is beside that one.
@@ -563,7 +649,7 @@ function stringNumbers(c, M, { side, at: n, place, size, box: b, halves }) {
   shape(c, box(b.x, b.y, b.w, b.h, r), '#e3f0ff', CHALK, 3)
   const next = halves[1]
   stroke(c, across ? `M${next.x} ${b.y}v${b.h}` : `M${b.x} ${next.y}h${b.w}`, CHALK, 3.4)
-  for (const h of halves) word(c, String(h.n), h.x + h.w / 2, h.y + h.h / 2 + size * 0.06, size)
+  for (const h of halves) word(c, num(h.n), h.x + h.w / 2, h.y + h.h / 2 + size * 0.06, size)
 }
 /** The string let go: it swings either way and dies down, and the chalk flies off it. */
 export const SWING = 520
@@ -639,7 +725,7 @@ function tools(c, M, { side, at: n }, can) {
   }
 }
 /** WF-16: the small hand, showing a first move over and over. */
-function showHow(c, M, { move, t }, calm) {
+function showHow(c, M, { move, t }, calm, docket) {
   const k = M.wide || M.narrow ? 0.9 : 1.1 * M.k,
     u = calm ? 0.55 : (t % 2800) / 2800,
     fade = calm ? 1 : Math.min(1, u * 9, (1 - u) * 6)
@@ -660,11 +746,19 @@ function showHow(c, M, { move, t }, calm) {
     hand(c, x, y, k, fade)
     return
   }
+  if (move === 'total') {
+    // It comes to the total's place, and taps it twice.
+    const p = docket.pieces.find((q) => q.place === TOTAL),
+      far = 1 - ease(clamp(u / 0.3, 0, 1)),
+      tap = calm ? 0 : Math.max(0, Math.sin((clamp((u - 0.36) / 0.4, 0, 1) * 4 - 0.5) * Math.PI))
+    hand(c, p.x + p.w * 0.6 + far * 26, p.y + 2 + far * 34 + tap * 9, k, fade)
+    return
+  }
   const go = ease(clamp((u - 0.12) / 0.6, 0, 1)),
     n = 20,
     y0 = M.bay.y - M.rail / 2,
     y = lerp(y0, M.bay.y + M.bay.h + M.rail / 2, go),
-    x = M.bay.x + n * M.U
+    x = pxOf(M, 'across', n)
   c.save()
   c.globalAlpha *= fade * 0.9
   stroke(c, `M${x} ${M.bay.y - M.rail - 5}L${x} ${y}`, 'rgba(255,255,255,.8)', 8)
@@ -674,7 +768,7 @@ function showHow(c, M, { move, t }, calm) {
   hand(c, x, y, k, fade)
 }
 
-/** WF-13, after a miss: a missed part's rows come in one by one. Gives back the part, for its label. */
+/** WF-13, after a miss: a missed part's rows come in one by one. Gives back the part, and its turn, for its label. */
 function missedRows(c, M, S) {
   const missed = S.result.parts.filter((r) => r.missing || r.spare),
     now = rowsShown(S.t, missed.length, S.calm)
@@ -690,11 +784,70 @@ function missedRows(c, M, S) {
       clamp(M.U * 0.13, 1, 3),
     )
   shape(c, box(b.x, b.y, b.w, b.h, 4), null, '#f0a91c', 4)
-  return { part, b }
+  return { part, index: now.index }
 }
 
-export function drawLive(c, M, S) {
-  const { phase, t, calm, result } = S
+/** A soft light on a place of the docket, `k` from none to all of it. */
+function lightOn(c, { size, lh, pieces }, place, k) {
+  const p = pieces.find((q) => q.place === place)
+  if (!p || k <= 0) return
+  const b = box(p.x - size * 0.24, p.y - lh * 0.47, p.w + size * 0.48, lh * 0.94, 8)
+  c.save()
+  c.globalAlpha *= k
+  shape(c, b, 'rgba(255,214,84,.5)', 'rgba(255,190,40,.45)', 9)
+  shape(c, b, null, '#e8930c', 3.4)
+  c.restore()
+}
+/** WF-09: the first place still to be written, on the docket and on the floor. */
+function showMissing(c, M, S) {
+  const { place, t } = S.nudge,
+    k = S.calm ? 1 : Math.sin(clamp(t / NUDGE, 0, 1) * Math.PI) ** 0.6
+  lightOn(c, docketOf(c, M, S), place, k)
+  if (place === TOTAL) return
+  const tag = writings(c, M, S.board).tags.find((p) => p.i === place),
+    b = tag ?? partBox(M, S.board.parts[place])
+  c.save()
+  c.globalAlpha *= k
+  shape(c, box(b.x + 2, b.y + 2, b.w - 4, b.h - 4, 8), 'rgba(255,214,84,.45)', '#fff', 8)
+  shape(c, box(b.x + 2, b.y + 2, b.w - 4, b.h - 4, 8), null, '#e8930c', 4.4)
+  c.restore()
+}
+export const NUDGE = 1100
+/** WF-13: the ring round a total that was off, drawn by hand. */
+function ringTotal(c, { size, lh, pieces }) {
+  const p = pieces.find((q) => q.place === TOTAL),
+    x = p.x + p.w / 2,
+    a = p.w / 2 + size * 0.42,
+    b = lh * 0.52
+  for (const [line, w] of [
+    ['#fff', 6.5],
+    [FLAG, 3.6],
+  ]) {
+    c.beginPath()
+    c.ellipse(x, p.y, a, b, -0.03, -2.2, Math.PI * 2 - 1.9)
+    c.strokeStyle = line
+    c.lineWidth = w
+    c.lineCap = 'round'
+    c.stroke()
+  }
+}
+
+/** WF-13: the part that is lit with its own sides and number after the result, or null. */
+function litNow({ phase, result, board, t, calm }) {
+  if (phase !== 'show') return null
+  if (result.outcome === 'total') return turns(t, board.parts.length).lit
+  if (result.outcome !== 'right' || calm) return null
+  return counting(t, board.numbers)?.lit ?? null
+}
+function lightPart(c, b) {
+  shape(c, box(b.x, b.y, b.w, b.h, 4), 'rgba(255,240,170,.55)', '#fff', 7)
+  shape(c, box(b.x, b.y, b.w, b.h, 4), null, '#f0a91c', 4)
+}
+
+export function drawLive(c, window, S) {
+  const { phase, t, calm, result } = S,
+    M = withLines(window, S.board.lines)
+  const missedHere = phase === 'show' && !['right', 'total'].includes(result.outcome)
   let rows = null
   if (phase === 'lay') falling(c, M, S)
   if (phase === 'show') {
@@ -702,34 +855,32 @@ export function drawLive(c, M, S) {
     if (right) {
       const show = calm ? 1 : clamp(t / SHOW.reveal, 0, 1)
       let slab = 0
-      S.pieces.forEach((list, i) => {
+      S.pieces.forEach((list) => {
         for (const p of list) {
           if (p.kind === 'tile') continue
           const own = p.kind === 'slab' ? S.pictures[slab++ % S.pictures.length] : S.pictures[0],
             wait = clamp(show * 1.6 - (p.x / M.bayTiles.across) * 0.6, 0, 1)
-          if (wait > 0)
-            drawPiece(c, p, M.bay.x + p.x * M.U, M.bay.y + p.y * M.U, M.U, {
-              picture: own,
-              show: wait,
-            })
-        }
-        const now = counting(calm ? Infinity : t, S.board.numbers)
-        if (now && now.lit === i) {
-          const b = partBox(M, S.board.parts[i])
-          shape(c, box(b.x, b.y, b.w, b.h, 4), 'rgba(255,240,170,.55)', '#fff', 7)
-          shape(c, box(b.x, b.y, b.w, b.h, 4), null, '#f0a91c', 4)
+          if (wait > 0) drawDown(c, M, p, { picture: own, show: wait })
         }
       })
+      if (M.marks) breaks(c, M)
+      const now = counting(calm ? Infinity : t, S.board.numbers)
+      if (now && now.lit !== null) lightPart(c, partBox(M, S.board.parts[now.lit]))
+    } else if (result.outcome === 'total') {
+      const lit = litNow(S)
+      if (lit !== null) lightPart(c, partBox(M, S.board.parts[lit]))
+      ringTotal(c, docketOf(c, M, S))
     } else {
       rows = missedRows(c, M, S)
       const beat = calm ? 1 : 0.65 + 0.35 * Math.sin(Math.min(t, 2400) / 190)
       for (const g of gapsOf(M, result)) {
         // its tiles can be counted
-        for (const p of g.cells) {
-          const b = partBox(M, p)
-          shape(c, box(b.x + 1, b.y + 1, b.w - 2, b.h - 2, 2), null, 'rgba(74,35,24,.2)', 1)
-        }
-        const d = patchLine(M, g.cells)
+        if (M.U >= 5)
+          for (const p of g.cells) {
+            const b = partBox(M, p)
+            shape(c, box(b.x + 1, b.y + 1, b.w - 2, b.h - 2, 2), null, 'rgba(74,35,24,.2)', 1)
+          }
+        const d = g.line
         stroke(c, d, '#fff', Math.min(8, 3 + M.U * 0.25))
         c.save()
         c.globalAlpha = beat
@@ -738,7 +889,7 @@ export function drawLive(c, M, S) {
       }
     }
   }
-  const her = whereSheIs(M, S)
+  const her = whereSheIs(c, M, S)
   if (phase === 'show' && result.spare)
     drawSpare(c, result.spare, M.spare, spareShown(t, Math.min(60, result.spare), calm))
   if (S.pull) string(c, M, S.pull)
@@ -746,33 +897,31 @@ export function drawLive(c, M, S) {
   if (S.numbers) stringNumbers(c, M, S.numbers)
   person(c, M, S, her)
   if (S.snap) twang(c, M, S.snap)
-  const now = phase === 'show' && result.outcome === 'right' ? counting(t, S.board.numbers) : null
-  if (now && now.lit !== null && !calm) {
-    // over her, wherever she has slid to
-    const part = S.board.parts[now.lit],
-      text = String(S.board.numbers[now.lit]),
-      put = writingIn(c, M, part, text, partBox(M, part))
-    if (put.how === 'tag') {
-      const tags = tagged(c, M, S.board).filter((t) => t.i === now.lit)
-      partTags(c, tags, { chosen: now.lit, given: S.board.parts.map(() => true) })
-    } else writePart(c, put, text, true, '#fffaf0')
+  const lit = litNow(S)
+  if (lit !== null) {
+    // Over her, wherever she has slid to. CW-21: after a missed total it is still the player's own number.
+    const given = S.board.given.map((g) => g || result.outcome === 'right'),
+      text = num(S.board.numbers[lit]),
+      { tags, writing } = writings(c, M, S.board)
+    if (writing[lit]) writePart(c, writing[lit], text, given[lit], '#fffaf0')
+    else
+      partTags(
+        c,
+        tags.filter((t) => t.i === lit),
+        { chosen: lit, given },
+      )
   }
-  if (rows)
-    pill(c, rowsLine(rows.part), rows.b, M.wide || M.narrow ? 16 : 21 * M.k, M, [
-      ...gapsOf(M, result).map((g) => ({ b: g.box, w: 1 })),
-      {
-        b: { x: her.x - 30 * her.k, y: her.y - 122 * her.k, w: 60 * her.k, h: 122 * her.k },
-        w: 1,
-      },
-      ...(result.spare ? [{ b: M.spare, w: 1 }] : []),
-      ...totalsOf(M).map((t) => read(t.box)),
-    ])
+  if (S.glow !== null && S.glow !== undefined)
+    lightOn(c, docketOf(c, M, S), TOTAL, calm ? 0.85 : 0.5 - 0.5 * Math.cos(S.glow / 330))
+  if (S.nudge) showMissing(c, M, S)
+  const plan = missedHere ? afterMiss(c, M, result) : null
   if (S.said) {
     c.save()
     c.globalAlpha *= S.fade ?? 1
     if (S.said.plain) bubble(c, openingAt(c, M, S.said.text), null)
+    else if (plan) drawWords(c, plan.words, her)
     else
-      drawSpeech(c, M, S.said.text, her, keepClear(c, M, S), M.floor, {
+      drawSpeech(c, M, S.said.text, her, keepClear(c, M, S, her), M.floor, {
         // Only where nearer to her they would cover what is to be read: at her feet, along the wall, or low down.
         spots: (b) => [
           [her.x - b.w / 2, her.y + 24, 8],
@@ -784,5 +933,7 @@ export function drawLive(c, M, S) {
       })
     c.restore()
   }
-  if (S.how && !S.pull) showHow(c, M, S.how, calm)
+  // Over the tail of her words, where that comes down on it.
+  if (rows) pill(c, rowsLine(rows.part), plan.labels[rows.index])
+  if (S.how && !S.pull) showHow(c, M, S.how, calm, docketOf(c, M, S))
 }
