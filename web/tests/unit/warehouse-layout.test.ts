@@ -13,6 +13,7 @@ import {
   type Bay,
   type Level,
   type Lines,
+  type Part,
   type Side,
 } from '../../src/stalls/warehouse-floor/logic/index.ts'
 import { baysOf, QUAYS } from '../warehouse-bays.ts'
@@ -27,7 +28,6 @@ import {
   spareShown,
 } from '../../src/stalls/warehouse-floor/view/beats.js'
 import {
-  beside,
   besides,
   HIDES,
   inside,
@@ -46,7 +46,9 @@ import {
   tileOf,
   touchBox,
   withLines,
+  writingsOf,
   type Box,
+  type Measured,
 } from '../../src/stalls/warehouse-floor/view/layout.js'
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 }
@@ -88,6 +90,13 @@ const BAYS: readonly (readonly [Level, Bay])[] = LEVELS.flatMap((level) => {
 /** About as wide as the faces are. */
 const width = (text: string, size: number, own: boolean): number =>
   text.length * size * (own ? 0.52 : 0.56)
+const tagsOf = (M: Measured, parts: readonly Part[], text = '') =>
+  writingsOf(
+    M,
+    parts,
+    parts.map(() => text),
+    width,
+  ).tags
 const linesFor = ({ across, down }: Bay): Lines[] => [
   { across: [], down: [] },
   { across: [across > 20 ? 20 : 10], down: down > 10 ? [10] : [] },
@@ -299,8 +308,7 @@ describe.each(Object.entries(WINDOWS))("Warehouse Floor's layout, %s", (_, windo
               put.every((p) => p.label < across.box.h / 1.36 - 2),
               `bigger ${where}`,
             )
-            const small = parts.filter((_, i) => put[i]!.how === 'tag')
-            for (const t of beside(N, small))
+            for (const t of tagsOf(N, parts))
               for (const { box } of totals)
                 check(apart(t, box), `${show(lines)} ${show(t)} ${where}`)
           }
@@ -371,10 +379,8 @@ describe.each(Object.entries(WINDOWS))("Warehouse Floor's layout, %s", (_, windo
         const her = { x: M.who.x - 28 * k, y: M.who.y - 112 * k, w: 56 * k, h: 112 * k }
         for (const lines of cutsFor(bay)) {
           const N = withLines(M, lines)
-          const small = partsOf(bay, lines).filter(
-            (p) => partWriting(N, p, '888', width).how === 'tag',
-          )
-          for (const t of beside(N, small)) check(apart(t, her), `${show(bay)} ${show(lines)}`)
+          for (const t of tagsOf(N, partsOf(bay, lines), '888'))
+            check(apart(t, her), `${show(bay)} ${show(lines)}`)
         }
       }
     })
@@ -397,8 +403,8 @@ describe.each(Object.entries(WINDOWS))("Warehouse Floor's layout, %s", (_, windo
           expect(put.label).toBeGreaterThanOrEqual(12)
         })
         const small = parts.filter((p) => partWriting(M, p, '888', width).how === 'tag')
-        const tags = beside(M, small)
-        expect(tags).toHaveLength(small.length)
+        const tags = tagsOf(M, parts, '888')
+        expect(tags.map((t) => t.part)).toEqual(expect.arrayContaining(small))
         tags.forEach((a, i) => {
           expect(whole(a), show(a)).toBe(true)
           for (const b of tags.slice(i + 1)) expect(apart(a, b), `${show(a)} ${show(b)}`).toBe(true)

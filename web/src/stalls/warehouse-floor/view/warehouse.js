@@ -8,6 +8,7 @@ import { makePage } from '../../shared/page.js'
 import { clamp } from '../../shared/pen.js'
 import { letWheelGo, wheelKeys } from '../../shared/wheel-keys.js'
 import {
+  ADD_AGAIN,
   boardFor,
   boardOf,
   choose,
@@ -24,6 +25,7 @@ import {
   NAME,
   nextJob,
   openingOf,
+  openStops,
   PICTURES,
   places,
   plain,
@@ -44,7 +46,7 @@ import {
   write,
   writtenIn,
 } from '../logic/index.ts'
-import { counting, FALL, laying, rowsRest, SHOW, turns } from './beats.js'
+import { counting, FALL, laying, rowsRest, rowsShown, SHOW, turns } from './beats.js'
 import {
   distance,
   FINGER,
@@ -116,6 +118,7 @@ export function makeWarehouse(host, env) {
     howFrom = 0,
     acted = 0, // when anything was last done
     nudge = null, // WF-09: the place that lights up once
+    asked = false, // WF-12: the round opened on the total, and no wheel has been turned for it yet
     waiting = null
   // M: the window measured. D: the finger.
   let M,
@@ -138,10 +141,18 @@ export function makeWarehouse(host, env) {
     touched = started(job, board)
     faded = 0
     howFrom = acted = clock()
-    if (!touched) tell(`${openingOf(board.bay)}. ${NAME.bay(board.bay)}`)
+    asked = board.chosen === TOTAL && !board.total
+    if (!touched)
+      tell(
+        job.kept
+          ? `${opening()} ${NAME.total(board.total)}`
+          : `${opening()}. ${NAME.bay(board.bay)}`,
+      )
     page.relayout()
     keep()
   }
+  /** The line nobody says, that a round opens with: WF-30, or after a missed total what is left to do (WF-12). */
+  const opening = () => (job.kept ? ADD_AGAIN : openingOf(board.bay))
   const openNext = () => open(nextJob(st, env.random))
   /** BK-81: the game came back to the front on a later day than this visit's. */
   function newDay() {
@@ -185,6 +196,9 @@ export function makeWarehouse(host, env) {
         ? counting(calm ? Infinity : time, board.numbers)
         : null
     const missed = phase === 'show' && end.result.outcome === 'total',
+      // WF-13: the number whose rows show is lit with them.
+      wrong = phase === 'show' ? missedPlaces() : [],
+      rows = rowsShown(time, wrong.length, calm),
       // WF-12: once it has counted up to it, the total is the player's own again, and lit.
       added = count?.done && board.total !== null,
       glow = glowing()
@@ -217,7 +231,9 @@ export function makeWarehouse(host, env) {
             ? turns(time, board.parts.length).lit
             : added
               ? TOTAL
-              : (count?.lit ?? null),
+              : rows
+                ? wrong[rows.index]
+                : (count?.lit ?? null),
       sum: added ? null : (count?.sum ?? null),
       glow: glow !== null && glow >= 0 ? glow : null,
       nudge: nudge && { place: nudge.place, t: clock() - nudge.t0 },
@@ -225,18 +241,21 @@ export function makeWarehouse(host, env) {
         phase === 'show'
           ? { text: end.result.line }
           : phase === 'cut' && (!touched || faded > 0)
-            ? { text: openingOf(board.bay), plain: true }
+            ? { text: opening(), plain: true }
             : null,
       fade: touched && phase === 'cut' ? faded : 1,
-      how: phase === 'cut' && !D ? showing(glow) : null,
+      how: phase === 'cut' && !busy() ? showing(glow) : null,
       blink: page.blink,
     }
   }
+  /** The places of the parts that were short or over. */
+  const missedPlaces = () => end.result.parts.flatMap((r, i) => (r.missing || r.spare ? [i] : []))
+  /** Whether a finger is on something, and not only resting. */
+  const busy = () => !!D && !resting(D.hit)
   /** WF-12: how long the total's place has glowed, less than 0 while it is still to come, and null where its turn hasn't come. */
   function glowing() {
-    const busy = D && !resting(D.hit)
-    if (phase !== 'cut' || busy || board.chosen === TOTAL || firstBlank(board) !== TOTAL)
-      return null
+    if (phase !== 'cut' || busy() || firstBlank(board) !== TOTAL) return null
+    if (board.chosen === TOTAL && !asked) return null
     return clock() - acted - WAIT
   }
   /** WF-16: the small hand, on the first round ever and on level 2's first, until the player starts, and at the total on level
@@ -267,10 +286,10 @@ export function makeWarehouse(host, env) {
 
   /** Moves what moves. True while there is more. */
   function step(ms) {
-    let busy = false
+    let more = false
     const moving = (what) => {
       again(what)
-      busy = true
+      more = true
     }
     if (counter.step(ms)) moving('work')
     if (touched && faded > 0) {
@@ -295,9 +314,9 @@ export function makeWarehouse(host, env) {
     }
     const glow = glowing()
     if (glow !== null && glow < 0) later(-glow)
-    else if (phase === 'cut' && !D && !calm && (glow !== null || showing(glow))) moving('live')
-    if (phase !== 'cut') busy = play_out() || busy
-    return busy
+    else if (phase === 'cut' && !busy() && !calm && (glow !== null || showing(glow))) moving('live')
+    if (phase !== 'cut') more = play_out() || more
+    return more
   }
   /** Nothing moves till then, so nothing is drawn. */
   function later(ms) {
@@ -316,7 +335,7 @@ export function makeWarehouse(host, env) {
     if (end.result.outcome === 'right')
       return !calm && t < SHOW.countAt + SHOW.countEach * (board.parts.length + 1)
     // WF-13: between one part's rows and the next nothing moves, so nothing is drawn.
-    const missed = end.result.parts.filter((r) => r.missing || r.spare).length,
+    const missed = missedPlaces().length,
       rest = missed ? rowsRest(t, missed, calm) : turns(t, board.parts.length).rest
     if (rest && rest < Infinity) later(rest)
     return !rest
@@ -327,7 +346,9 @@ export function makeWarehouse(host, env) {
     if (phase !== 'cut') return
     // WF-09: not yet, and this is where to go on.
     if (!ready(board)) {
-      nudge = { place: firstBlank(board), t0: clock() }
+      const place = firstBlank(board)
+      nudge = { place, t0: clock() }
+      tell(nameOf(place))
       play('back')
       again('live')
       return
@@ -469,9 +490,13 @@ export function makeWarehouse(host, env) {
     const next = choose(board, place)
     if (next !== board) play('lift')
     changed(next)
-    const { chosen, parts } = board
-    tell(chosen === TOTAL ? NAME.total(board.total) : NAME.part(parts[chosen], writtenIn(board)))
+    tell(nameOf(board.chosen))
   }
+  /** What a screen reader calls a place, with what is written in it. */
+  const nameOf = (place) =>
+    place === TOTAL
+      ? NAME.total(board.total)
+      : NAME.part(board.parts[place], writtenIn(board, place))
   /** The chosen line is let go, with its three buttons and its numbers. */
   function dropTool() {
     if (!tool) return
@@ -484,6 +509,7 @@ export function makeWarehouse(host, env) {
     dropTool()
     acted = clock()
     nudge = null
+    asked = false
     const next = write(board, counter.number)
     if (next !== board) {
       play('peg')
@@ -541,7 +567,7 @@ export function makeWarehouse(host, env) {
     !hit.floor?.line
 
   function down(e) {
-    if ((D && !resting(D.hit)) || e.button > 0) return
+    if (busy() || e.button > 0) return
     acted = clock()
     const p = { x: e.clientX, y: e.clientY }
     D = { id: e.pointerId, start: p, p, hit: target(p), far: false, most: 0, pull: null }
@@ -601,10 +627,11 @@ export function makeWarehouse(host, env) {
     play('lift')
     pullOn()
   }
-  /** How far it is from a stop to the next one that way, on the screen. */
-  function toNext(side, at, way) {
-    const { bay } = board,
-      beyond = [0, ...stopsOf(bay, side), bay[side]].filter((n) => (n - at) * way > 0)
+  /** How far it is from a stop to the next one that way, on the screen; `from` is where the line in hand was. */
+  function toNext(side, at, way, from) {
+    const { bay, lines } = board,
+      stops = [...stopsOf(bay, side), ...openStops(bay, lines, side, from ?? undefined)],
+      beyond = [0, ...stops, bay[side]].filter((n) => (n - at) * way > 0)
     return beyond.length
       ? Math.abs(
           pxOf(M, side, way > 0 ? Math.min(...beyond) : Math.max(...beyond)) - pxOf(M, side, at),
@@ -634,7 +661,9 @@ export function makeWarehouse(host, env) {
       // A line a tile off a mark of a quay is held where it stands from the start, and goes when it is pulled to another.
       begun = pull.key || (M.marks && from !== null),
       still =
-        begun && !pull.full && Math.abs(off) < toNext(side, pull.at, Math.sign(off)) / 2 + HOLD,
+        begun &&
+        !pull.full &&
+        Math.abs(off) < toNext(side, pull.at, Math.sign(off), from) / 2 + HOLD,
       to = tileOf(M, side, px),
       free = still
         ? pull.at
@@ -832,7 +861,11 @@ export function makeWarehouse(host, env) {
         },
       })
     }
-    put('go', LABEL.submit, M.go, submit, { off: phase !== 'cut' || !ready(board) })
+    // WF-09: grey, it can still be pressed, and says where to go on.
+    put('go', LABEL.submit, M.go, submit, {
+      off: phase !== 'cut',
+      waits: phase === 'cut' && !ready(board),
+    })
   }
 
   // The numbers on a line come and go with the keyboard.

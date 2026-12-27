@@ -1,5 +1,5 @@
 // specs/stalls/w04-warehouse-floor.md WF-51: a round by taps alone, by drags and by keyboard alone, on the stall as it opens.
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { measure, pxOf, totalsOf } from '../../src/stalls/warehouse-floor/view/layout.js'
 import {
   FIXED,
@@ -10,7 +10,17 @@ import {
 } from '../../src/stalls/warehouse-floor/logic/index.ts'
 import type { FloorState, Level } from '../../src/stalls/warehouse-floor/logic/index.ts'
 import { open } from '../../src/stalls/warehouse-floor/open.ts'
-import { drawn, inks, middle, more, onStand, openOn, size, type Stand } from '../canvas-stand.ts'
+import {
+  drawn,
+  inks,
+  middle,
+  more,
+  onStand,
+  openOn,
+  size,
+  written,
+  type Stand,
+} from '../canvas-stand.ts'
 
 const DAY = '2000-01-01'
 interface Setup extends Stand {
@@ -25,6 +35,16 @@ function setup(level: Level | null = null, text: string | null = null, calm = fa
   return { ...s, state: () => readState(s.text()!)! }
 }
 onStand()
+/** Every time the small hand was drawn, by its outline. */
+const hands: string[] = []
+beforeEach(() => {
+  hands.length = 0
+  const Path = Path2D
+  vi.stubGlobal('Path2D', function (d?: string) {
+    if (typeof d === 'string' && d.startsWith('M2 0q8 -8 14 0')) hands.push(d)
+    return new Path()
+  })
+})
 
 describe('Warehouse Floor, played', () => {
   it('WF-16: the first round ever, by taps: ten and two on the wheels, Submit, and the next floor', () => {
@@ -38,7 +58,7 @@ describe('Warehouse Floor, played', () => {
       'ones, single tiles: 0',
       'Submit',
     ])
-    expect(s.key('Submit').disabled).toBe(true)
+    expect(s.key('Submit').getAttribute('aria-disabled')).toBe('true')
     s.tap(...more(s.box(/^tens/)))
     const ones = more(s.box(/^ones/))
     s.tap(...ones)
@@ -628,7 +648,7 @@ describe('Warehouse Floor, played', () => {
       'thousands, stacks of ten slabs: 0',
     ])
     count(s, PARTS)
-    expect(s.key('Submit').disabled).toBe(true)
+    expect(s.key('Submit').getAttribute('aria-disabled')).toBe('true')
     // Anywhere on its place is it, and so is just beside it.
     const at = s.box('The total: blank')
     s.tap(at.x + at.w / 2, at.y + at.h / 2)
@@ -758,6 +778,158 @@ describe('Warehouse Floor, played', () => {
     s.click('Submit')
     vi.advanceTimersByTime(4000)
     expect(s.said()).toContain("That's a floor.")
+  })
+
+  it('WF-12: Lay it again after a missed total says what is left to do, and its place glows until a wheel is turned', () => {
+    for (const calm of [false, true]) {
+      const s = cutFour(calm)
+      count(s, PARTS)
+      s.click('The total: blank')
+      dial(s, 890)
+      s.click('Submit')
+      vi.advanceTimersByTime(3500)
+      drawn.length = 0
+      s.click('Lay it again')
+      expect(s.said()).toBe('Add the parts again. The total: blank')
+      expect(glows(1300), 'too soon').toBe(false)
+      // Drawn once, on as many lines as it takes, and nobody says it.
+      const all = drawn.join(' ')
+      expect(all).toContain('Add the parts again.')
+      expect(all).not.toContain('Help')
+      expect(all).not.toContain('Not yet')
+      expect(glows(400), 'its turn').toBe(true)
+      if (!calm) expect(glows(3000), 'on and on').toBe(true)
+      s.tap(...more(s.box(/^hundreds/)))
+      vi.advanceTimersByTime(400)
+      drawn.length = 0
+      expect(glows(5000), 'a wheel was turned').toBe(false)
+      expect(drawn.join(' ')).not.toContain('Add the parts')
+      s.game.stop()
+    }
+  })
+
+  it('WF-12, WF-16: the glow and the small hand show while a thumb only rests on the screen', () => {
+    const s = cutFour()
+    count(s, { ...PARTS, 'Part 6 × 5': 0 })
+    s.send('pointerdown', 2, size.H - 4, 7)
+    count(s, { 'Part 6 × 5': 30 })
+    const hand = (ms: number): boolean => {
+      hands.length = 0
+      vi.advanceTimersByTime(ms)
+      return hands.length > 0
+    }
+    expect(glows(1200), 'too soon').toBe(false)
+    expect(hand(100)).toBe(false)
+    vi.advanceTimersByTime(400)
+    expect(glows(1000)).toBe(true)
+    expect(hand(200)).toBe(true)
+    // A finger that is on something is doing something.
+    s.send('pointerdown', ...middle(s.box(/^ones/)), 8)
+    expect(glows(5000)).toBe(false)
+    expect(hand(200)).toBe(false)
+  })
+
+  it('WF-16: level 2’s small hand moves while a thumb rests, too', () => {
+    const s = setup(2)
+    s.send('pointerdown', 2, size.H - 4, 7)
+    vi.advanceTimersByTime(100)
+    hands.length = 0
+    vi.advanceTimersByTime(300)
+    expect(hands.length).toBeGreaterThan(5)
+  })
+
+  it('WF-13: the docket lights the number of each missed part in turn, with its rows', () => {
+    for (const [W, H] of [
+      [850, 880],
+      [360, 640],
+    ] as const) {
+      Object.assign(size, { W, H })
+      const s = cutFour()
+      count(s, { ...PARTS, 'Part 6 × 20': 110, 'Part 30 × 5': 160 })
+      s.click(/^The total/)
+      dial(s, 900)
+      s.click('Submit')
+      while (!s.names().includes('Next floor')) vi.advanceTimersByTime(16)
+      const lit = (ms: number): string[] => {
+        written.length = drawn.length = 0
+        vi.advanceTimersByTime(ms)
+        const on = written.filter((w) => w.on === '#ffe07a').map((w) => w.text)
+        return [...new Set(on)].filter((t) => /^\d+$/.test(t))
+      }
+      expect(lit(1400)).toEqual([])
+      expect(lit(2500)).toEqual(['110'])
+      expect(drawn).toContain('20 rows of 6')
+      expect(lit(2500)).toEqual(['160'])
+      expect(drawn).toContain('5 rows of 30')
+      expect(lit(2500)).toEqual(['110'])
+      s.game.stop()
+    }
+  })
+
+  it('WF-09: grey Submit can be reached and pressed from the keyboard, and names the first place still to be written', () => {
+    const s = cutFour()
+    const go = s.key('Submit')
+    expect([go.disabled, go.getAttribute('aria-disabled')]).toEqual([false, 'true'])
+    go.focus()
+    s.click('Submit')
+    expect(s.said()).toBe('Part 30 × 20: blank')
+    expect(glows()).toBe(true)
+    expect(s.focused()).toBe('Submit')
+    count(s, PARTS)
+    s.click('Submit')
+    expect(s.said()).toBe('The total: blank')
+    s.click('The total: blank')
+    dial(s, 900)
+    expect(s.key('Submit').hasAttribute('aria-disabled')).toBe(false)
+    s.click('Submit')
+    // While the crew works it is not a button.
+    expect(s.key('Submit').disabled).toBe(true)
+  })
+
+  it('WF-18: on a short quay, once its marks are taken, Enter, a tap and a pull each add a line at the nearest free tile', () => {
+    for (const [across, down] of [
+      [101, 3],
+      [110, 9],
+      [1010, 4],
+    ] as const) {
+      const bay = `${String(across)}x${String(down)}`
+      const none = { top: 0, right: 0, bottom: 0, left: 0 }
+      const M = measure({ W: 850, H: 880, safe: none }, { across, down }, 5)
+      const y = M.bay.y - 6
+      const x = M.bay.x + M.bay.w * 0.3
+      const ways: ((s: Setup) => void)[] = [
+        (s) => {
+          s.click(/^Add a chalk line: .* across$/)
+        },
+        (s) => {
+          s.tap(x, y)
+        },
+        (s) => {
+          s.drag([x - 30, y], [x, M.bay.y + M.bay.h * 0.8])
+        },
+      ]
+      for (const way of ways) {
+        const s = onBay(5, bay)
+        // The one mark there is.
+        s.click(/^Add a chalk line: .* across$/)
+        const before = lines(s)!.across
+        expect(s.key(/^Add a chalk line: .* across$/).disabled).toBe(false)
+        way(s)
+        const added = lines(s)!.across.filter((n) => !before.includes(n))
+        expect(added, `${bay} ${String(ways.indexOf(way))}`).toHaveLength(1)
+        // The nearest to the finger, or from the keyboard the largest.
+        if (way === ways[0])
+          expect(added[0]).toBe(before.includes(across - 1) ? across - 2 : across - 1)
+        else expect(Math.abs(pxOf(M, 'across', added[0]!) - x)).toBeLessThan(7)
+        way(s)
+        // Three in all, and then no more.
+        if (way === ways[0]) {
+          expect(lines(s)!.across).toHaveLength(3)
+          expect(s.key(/^Add a chalk line: .* across$/).disabled).toBe(true)
+        }
+        s.game.stop()
+      }
+    }
   })
 
   it('WF-12: a line moved after the total is written clears it', () => {

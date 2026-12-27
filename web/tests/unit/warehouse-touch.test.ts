@@ -1,10 +1,13 @@
 // specs/stalls/w04-warehouse-floor.md WF-02, WF-05, WF-41: what a finger on the floor means, over every bay a level can draw.
 import { describe, expect, it } from 'vitest'
+import { over } from '../../src/stalls/shared/bench.js'
 import {
+  areaOf,
   cut,
   FIXED,
   LEVELS,
   newBoard,
+  num,
   quayOf,
   roundFor,
   WHEELS,
@@ -15,14 +18,13 @@ import {
 } from '../../src/stalls/warehouse-floor/logic/index.ts'
 import { baysOf, QUAYS } from '../warehouse-bays.ts'
 import {
-  beside,
   inside,
   lineEnd,
   measure,
   partBox,
-  partWriting,
   pxOf,
   withLines,
+  writingsOf,
   type Measured,
 } from '../../src/stalls/warehouse-floor/view/layout.js'
 import {
@@ -130,8 +132,8 @@ describe.each(WINDOWS)('a finger on the floor, %i by %i', (W, H) => {
       ] as const) {
         const board = boardFor(level, bay, [...across], [...down])
         const M = withLines(start, board.lines)
-        const small = board.parts.filter((p) => partWriting(M, p, '', width).how === 'tag')
-        for (const t of beside(M, small)) {
+        const texts = board.parts.map(() => '')
+        for (const t of writingsOf(M, board.parts, texts, width).tags) {
           tags++
           for (const p of [middle(t), { x: t.x + 1, y: t.y + 1 }]) {
             const hit = touch(M, board, p)
@@ -167,6 +169,50 @@ describe.each(WINDOWS)('a finger on the floor, %i by %i', (W, H) => {
     }
   })
 })
+
+describe.each([[360, 640], [740, 360], ...WINDOWS] as const)(
+  'WF-41: what a part has written, %i by %i',
+  (W, H) => {
+    it('is in the part and off every tag, or on a tag of its own, and a tap there chooses the part', () => {
+      const bad: string[] = []
+      for (const [level, bay] of [
+        ...BAYS,
+        [4, { across: 64, down: 29 }],
+        [4, { across: 29, down: 35 }],
+      ] as const) {
+        const { across: a, down: d } = bay
+        const cuts = [
+          [[], []],
+          [[a > 20 ? a - (a % 10) || 20 : 10], d > 10 ? [10] : [1]],
+          [[Math.floor(a * 0.65)], [1, Math.min(6, d - 1)]],
+          [[10, 20].filter((n) => n < a), [10, 30].filter((n) => n < d)],
+          [[1, a - 1], [d - 1]],
+        ]
+        for (const [across, down] of level > 1 ? cuts : cuts.slice(0, 1))
+          for (const right of [false, true]) {
+            const blank = boardFor(level, bay, across, down)
+            const board = { ...blank, numbers: blank.parts.map((p) => (right ? areaOf(p) : 0)) }
+            const M = withLines(measure({ W, H, safe: NONE }, bay, WHEELS[level]), board.lines)
+            const texts = board.numbers.map((n) => (n ? num(n) : ''))
+            const { tags, writing } = writingsOf(M, board.parts, texts, width)
+            board.parts.forEach((part, i) => {
+              const put = writing[i]
+              const own = tags.find((t) => t.i === i)
+              const spot = put ?? own
+              const where = `${String(a)}x${String(d)} ${String(across)}/${String(down)} ${String(i)}`
+              if (!spot || (put && own)) return void bad.push(`one of the two ${where}`)
+              const b = partBox(M, part)
+              if (put && tags.some((t) => over(put, t))) bad.push(`covered ${where}`)
+              if (put && !(over(put, b) > put.w * put.h * 0.99)) bad.push(`outside ${where}`)
+              const p = middle(spot)
+              if (tapOn(M, board, touch(M, board, p), p)?.part !== i) bad.push(`tap ${where}`)
+            })
+          }
+      }
+      expect(bad).toEqual([])
+    })
+  },
+)
 
 describe.each(WINDOWS)('WF-18: a finger on a quay, %i by %i', (W, H) => {
   it('a tap on the frame puts a line at the end of a stretch that looks nearest, and every end can be tapped', () => {

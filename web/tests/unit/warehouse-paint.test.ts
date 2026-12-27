@@ -26,13 +26,10 @@ import {
   type Box,
   type Measured,
 } from '../../src/stalls/warehouse-floor/view/layout.js'
-import {
-  docketOf,
-  drawLive,
-  gapsOf,
-  openingAt,
-} from '../../src/stalls/warehouse-floor/view/paint.js'
+import { gapsOf } from '../../src/stalls/warehouse-floor/view/missed.js'
+import { docketOf, drawLive, openingAt } from '../../src/stalls/warehouse-floor/view/paint.js'
 import { over } from '../../src/stalls/shared/bench.js'
+import { round, wordPen, type Word } from '../word-pen.ts'
 
 const WINDOWS = [
   [320, 568],
@@ -44,35 +41,6 @@ const WINDOWS = [
   [1280, 800],
   [1920, 1080],
 ] as const
-/** About as wide as the faces are: figures and signs are wider than letters, and a comma is narrow. */
-const wide = (t: string): number =>
-  [...t].reduce((sum, ch) => sum + (/[\d×+=]/.test(ch) ? 0.59 : ch === ',' ? 0.27 : 0.45), 0)
-interface Word extends Box {
-  readonly text: string
-  readonly size: number
-}
-/** A pen that keeps every word with its place. */
-function pen(): { c: CanvasRenderingContext2D; words: Word[] } {
-  const words: Word[] = []
-  let size = 10
-  const own: Record<string, unknown> = {
-    globalAlpha: 1,
-    measureText: (t: string) => ({ width: wide(t) * size }),
-    fillText: (text: string, x: number, y: number) => {
-      const w = wide(text) * size
-      words.push({ text, size, x: x - w / 2, y: y - size * 0.4, w, h: size * 0.8 })
-    },
-  }
-  const c = new Proxy(own, {
-    get: (o, k: string) => (k in o ? o[k] : () => undefined),
-    set: (o, k: string, v) => {
-      if (k === 'font') size = Number(/ ([\d.]+)px/.exec(String(v))?.[1] ?? size)
-      o[k] = v
-      return true
-    },
-  }) as unknown as CanvasRenderingContext2D
-  return { c, words }
-}
 const nothing = (): void => undefined
 beforeAll(() => {
   vi.stubGlobal('Path2D', function (): object {
@@ -112,18 +80,8 @@ const shown = (board: Board, t: number) => {
     said: { text: result.line },
   }
 }
-/** The yellow label or the bubble round some words. */
-const round = (ws: readonly Word[], dx: number, dy: number): Box => {
-  const x = Math.min(...ws.map((w) => w.x)) - dx
-  const y = Math.min(...ws.map((w) => w.y)) - dy
-  return {
-    x,
-    y,
-    w: Math.max(...ws.map((w) => w.x + w.w)) + dx - x,
-    h: Math.max(...ws.map((w) => w.y + w.h)) + dy - y,
-  }
-}
-
+/** CW-21: what the player wrote. */
+const OWN_INK = '#d1491f'
 describe.each(WINDOWS)('Warehouse Floor as it is drawn, %i by %i', (...window) => {
   it('WF-13: after a miss the label of a part’s rows hides neither of the bay’s own tags', () => {
     const bad: string[] = []
@@ -134,7 +92,7 @@ describe.each(WINDOWS)('Warehouse Floor as it is drawn, %i by %i', (...window) =
           if (less >= areas[missed]!) continue
           const board = { ...right, numbers: areas.map((n, i) => (i === missed ? n - less : n)) }
           const M = at(window, level, board.bay, true)
-          const { c, words } = pen()
+          const { c, words } = wordPen()
           drawLive(c, M, shown(board, SHOW['rowsAt']! + 1500))
           const label = words.filter((w) => / rows? of /.test(w.text))
           expect(label).toHaveLength(1)
@@ -157,7 +115,7 @@ describe.each(WINDOWS)('Warehouse Floor as it is drawn, %i by %i', (...window) =
       const board = { ...blank, numbers, total }
       const M = at(window, level, board.bay, true)
       board.parts.forEach((part, i) => {
-        const { c, words } = pen()
+        const { c, words } = wordPen()
         drawLive(c, M, shown(board, SHOW['countAt']! + SHOW['countEach']! * i + 100))
         const where = `${JSON.stringify(board.bay)} ${String(i)}`
         const sides = words.find(
@@ -184,7 +142,7 @@ describe.each(WINDOWS)('Warehouse Floor as it is drawn, %i by %i', (...window) =
       const board = { ...blank, numbers: blank.parts.map(areaOf), total: 7 }
       const M = at(window, level, board.bay, true)
       const drawn = (t: number): Word[] => {
-        const { c, words } = pen()
+        const { c, words } = wordPen()
         drawLive(c, M, shown(board, t))
         return words
       }
@@ -200,9 +158,11 @@ describe.each(WINDOWS)('Warehouse Floor as it is drawn, %i by %i', (...window) =
         const number = words.find((w) => w.text === num(areaOf(part)))
         const said = words.filter((w) => /[a-z]/i.test(w.text))
         expect(said.map((w) => w.text).join(' ')).toBe('Not yet. Add the parts again.')
-        if (!number) bad.push(`no number ${JSON.stringify(board.bay)} ${String(i)}`)
+        // CW-21: in the player's own ink.
+        if (number?.fill !== OWN_INK)
+          bad.push(`no number ${JSON.stringify(board.bay)} ${String(i)}`)
         else
-          for (const b of [number, ...totalsOf(M).map((t) => t.box)])
+          for (const b of [number!, ...totalsOf(M).map((t) => t.box)])
             if (over(round(said, 15, 10), b) > b.w * b.h * 0.06)
               bad.push(`${JSON.stringify(b)} ${JSON.stringify(board.bay)} ${String(i)}`)
       }
@@ -223,7 +183,7 @@ describe.each(WINDOWS)('Warehouse Floor as it is drawn, %i by %i', (...window) =
     const quay = full(5, { across: 9999, down: 9 }, [9000, 9900, 9990], [3, 6], 0)
     const right = { ...quay, numbers: quay.parts.map(areaOf), total: 89_991 }
     expect(
-      docketOf(pen().c, at(window, 5, quay.bay, false), { board: right, sum: null }).size,
+      docketOf(wordPen().c, at(window, 5, quay.bay, false), { board: right, sum: null }).size,
     ).toBeGreaterThanOrEqual(13)
     for (const [level, board] of [
       [3, full(3, { across: 23, down: 14 }, [10, 20], [5, 10], 999)],
@@ -232,7 +192,7 @@ describe.each(WINDOWS)('Warehouse Floor as it is drawn, %i by %i', (...window) =
       [5, full(5, { across: 99, down: 98 }, [30, 60], [30, 60], 99_999)],
     ] as const) {
       const M = at(window, level, board.bay, false)
-      const { size, pieces } = docketOf(pen().c, M, { board, sum: null })
+      const { size, pieces } = docketOf(wordPen().c, M, { board, sum: null })
       const where = `${String(level)} ${String(size)}`
       // The narrowest phone has less room than twelve numbers of five digits each would need.
       if (level > 3)
@@ -267,7 +227,7 @@ describe.each(WINDOWS)('Warehouse Floor as it is drawn, %i by %i', (...window) =
 
   it('WF-30: the opening line is on the screen, off the width’s tag and the top bar', () => {
     const [W] = window
-    const { c } = pen()
+    const { c } = wordPen()
     for (const [level, { bay }] of BOARDS) {
       const M = at(window, level, bay, false)
       const b = openingAt(c, M, openingOf(bay))

@@ -4,17 +4,16 @@ import { SLIP, TAP } from '../../shared/bench.js'
 import { num, stretches, tapTo } from '../logic/index.ts'
 import {
   aprons,
-  beside,
   distance,
   FINGER,
   inside,
   lineAt,
   looks,
   partAt,
-  partWriting,
   pxOf,
   tileOf,
   touchBox,
+  writingsOf,
 } from './layout.js'
 
 // Where going further would add a line a finger may slip as far as SLIP: a tap that slides a little must not cut the part it is
@@ -60,17 +59,14 @@ function lineNear(M, lines, p, sides = ['across', 'down']) {
 
 /** The part whose tag beside the bay is under a finger. `on`: on the tag as it is drawn, not only near it. */
 function tagAt(M, board, width, p) {
-  const small = board.parts.filter(
-    (part, i) =>
-      partWriting(M, part, board.numbers[i] ? num(board.numbers[i]) : '', width).how === 'tag',
-  )
+  const texts = board.numbers.map((n) => (n ? num(n) : ''))
   let best = null
-  for (const b of beside(M, small)) {
+  for (const b of writingsOf(M, board.parts, texts, width).tags) {
     const on = inside(p, b, 3),
       far = distance(p, b)
     // Near a tag is as good as on it (WF-41), but not on the frame.
     if (!on && (!inside(p, touchBox(b)) || inside(p, M.frame))) continue
-    if (!best || far < best.far) best = { part: board.parts.indexOf(b.part), on, far }
+    if (!best || far < best.far) best = { part: b.i, on, far }
   }
   return best
 }

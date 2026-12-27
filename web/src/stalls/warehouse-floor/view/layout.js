@@ -437,9 +437,9 @@ export function stringTag(M, side, at, run, finger = null, was = null) {
 
 /**
  * Where Shakuntala stops at a spot so that the bay's two sides can still be read past her (WF-01): there, or a little to one
- * side, and off `gap`, the bare patch she looks at.
+ * side.
  */
-export function standClear(M, { x, y }, gap = null) {
+export function standClear(M, { x, y }) {
   const k = M.whoScale,
     half = 38 * k,
     s = M.scene,
@@ -447,7 +447,7 @@ export function standClear(M, { x, y }, gap = null) {
   const cost = (at) => {
     const her = { x: at - half, y: y - 124 * k, w: half * 2, h: 124 * k },
       on = tags.reduce((sum, t) => sum + over(her, t), 0)
-    return Math.abs(at - x) + on * 10 + (gap ? over(her, gap) : 0)
+    return Math.abs(at - x) + on * 10
   }
   const spots = tags
     .flatMap((t) => [t.x - half - 2, t.x + t.w + half + 2])
@@ -455,33 +455,6 @@ export function standClear(M, { x, y }, gap = null) {
   // Beside the bay, where she waits, she is left of its depth's tag.
   if (M.side) spots.push(M.who.x)
   return { x: [x, ...spots].reduce((a, b) => (cost(b) < cost(a) ? b : a)), y }
-}
-
-/**
- * WF-13: where a label of size `w` by `h` goes along the top of `b`, or beside or under it, where it hides least of `keep`: boxes,
- * each with how much it matters.
- */
-export function labelAt(M, b, { w, h }, keep) {
-  const s = M.scene
-  let best = null
-  for (const [far, x, y] of [
-    [0, b.x + b.w / 2, b.y],
-    [1, b.x + w / 2 + 8, b.y],
-    [1, b.x + b.w - w / 2 - 8, b.y],
-    [2, b.x + b.w / 2, b.y + b.h],
-    [3, b.x - w / 2 - 6, b.y + b.h / 2],
-    [3, b.x + b.w + w / 2 + 6, b.y + b.h / 2],
-  ]) {
-    const at = {
-      x: clamp(x - w / 2, s.x + 4, s.x + s.w - w - 4),
-      y: clamp(y - h / 2, M.top + 60, M.floor - h - 2),
-      w,
-      h,
-    }
-    const cost = keep.reduce((sum, k) => sum + k.w * over(at, k.b), far * 40 + over(at, b) * 0.4)
-    if (!best || cost < best.cost) best = { ...at, cost }
-  }
-  return best
 }
 
 /** The largest piece of `b` that `q` leaves free, all along one side of it. */
@@ -536,54 +509,136 @@ export function partWriting(M, part, text, width, b = partBox(M, part)) {
   return { how: 'tag', sides: plain, label: 13, size: 18 }
 }
 
+/** Where a part's sides and its number go in `b`, and the box round them. */
+export function writingIn(M, part, text, width, b = partBox(M, part)) {
+  const put = partWriting(M, part, text, width, b)
+  if (put.how === 'tag') return put
+  const stacked = put.how === 'stacked',
+    w = stacked
+      ? Math.max(width(put.sides, put.label, false), width(text || '88', put.size, true))
+      : put.lw + put.nw + put.size * 0.5,
+    h = stacked ? put.label * 1.05 + put.size * 1.08 : put.size * 1.05
+  return { ...put, x: b.x + (b.w - w) / 2, y: b.y + (b.h - h) / 2, w, h }
+}
+
+const GAP = 5 // between two tags
 /** WF-41: places for the parts that are written beside the bay: in rows under it, or down its right side. */
-export function beside(M, parts) {
+function beside(M, parts) {
   if (!parts.length) return []
-  const { w, h } = M.beside,
-    gap = 5,
-    s = M.scene,
-    f = M.frame,
-    below = M.floor - (f.y + f.h) - 6,
-    x1 = s.x + s.w - 6,
-    rowsFrom = (x) => Math.ceil(parts.length / Math.max(1, Math.floor((x1 - x + gap) / (w + gap)))),
-    past = M.who.x + 32 * M.whoScale, // past Shakuntala, but where they wouldn't all go there
-    x0 = rowsFrom(past) * (h + gap) <= below ? past : Math.min(past, f.x),
-    rows = rowsFrom(x0),
-    under = rows * (h + gap) <= below
-  const all = parts.map((part) => {
+  const all = middles(M, parts),
+    { x0, rows, most } = roomUnder(M, parts.length)
+  return rows <= most ? rowsUnder(M, all, x0, rows) : downRight(M, all, M.floor)
+}
+/** The same with as many of the lowest as there is room for in rows under it, and the others down its right side; null for none. */
+function split(M, parts) {
+  const { x, w } = { x: M.who.x + 32 * M.whoScale, ...M.beside },
+    across = Math.floor((M.scene.x + M.scene.w - 6 - x + GAP) / (w + GAP)),
+    { most } = roomUnder(M, 1),
+    n = across * most
+  if (n < 1 || n >= parts.length) return null
+  const all = middles(M, parts).sort((a, b) => b.cy - a.cy || a.cx - b.cx)
+  return [
+    ...rowsUnder(M, all.slice(0, n), x, most),
+    ...downRight(M, all.slice(n), M.frame.y + M.frame.h + 8),
+  ]
+}
+const middles = (M, parts) =>
+  parts.map((part) => {
     const b = partBox(M, part)
     return { part, cx: b.x + b.w / 2, cy: b.y + b.h / 2 }
   })
-  if (under) {
-    all.sort((a, b) => a.cx - b.cx || a.cy - b.cy)
-    const out = all.map((t, i) => ({ ...t, x: 0, y: f.y + f.h + 8 + (i % rows) * (h + gap), w, h }))
-    for (let row = 0; row < rows; row++) {
-      // under their parts where they can be, side by side where they can't
-      const line = out.filter((_, i) => i % rows === row)
-      let from = x0
-      for (const t of line) {
-        t.x = Math.max(from, t.cx - w / 2)
-        from = t.x + w + gap
-      }
-      let to = x1
-      for (const t of line.toReversed()) {
-        t.x = Math.min(t.x, to - w)
-        to = t.x - gap
-      }
+/** From where along it rows under the bay start for `n` tags, how many rows that takes, and how many there is room for. */
+function roomUnder(M, n) {
+  const { w, h } = M.beside,
+    f = M.frame,
+    x1 = M.scene.x + M.scene.w - 6,
+    most = Math.floor((M.floor - (f.y + f.h) - 6) / (h + GAP)),
+    rowsFrom = (x) => Math.ceil(n / Math.max(1, Math.floor((x1 - x + GAP) / (w + GAP)))),
+    past = M.who.x + 32 * M.whoScale, // past Shakuntala, but where they wouldn't all go there
+    x0 = rowsFrom(past) <= most ? past : Math.min(past, f.x)
+  return { x0, rows: rowsFrom(x0), most }
+}
+function rowsUnder(M, all, x0, rows) {
+  const { w, h } = M.beside,
+    f = M.frame
+  all.sort((a, b) => a.cx - b.cx || a.cy - b.cy)
+  const out = all.map((t, i) => ({ ...t, x: 0, y: f.y + f.h + 8 + (i % rows) * (h + GAP), w, h }))
+  for (let row = 0; row < rows; row++) {
+    // under their parts where they can be, side by side where they can't
+    const line = out.filter((_, i) => i % rows === row)
+    let from = x0
+    for (const t of line) {
+      t.x = Math.max(from, t.cx - w / 2)
+      from = t.x + w + GAP
     }
-    return out
+    let to = M.scene.x + M.scene.w - 6
+    for (const t of line.toReversed()) {
+      t.x = Math.min(t.x, to - w)
+      to = t.x - GAP
+    }
   }
-  // Down the right side, in more than one column where that is what it takes.
+  return out
+}
+/** Down the right side, as low as `low`, in more than one column where that is what it takes. */
+function downRight(M, all, low) {
+  const { w, h } = M.beside,
+    f = M.frame
   all.sort((a, b) => a.cy - b.cy || a.cx - b.cx)
-  const most = Math.max(1, Math.floor((M.floor - M.wall - 4) / (h + gap))),
-    x = Math.min(f.x + f.w + 6, x1 - w)
+  const most = Math.max(1, Math.floor((low - M.wall - 4) / (h + GAP))),
+    x = Math.min(f.x + f.w, M.scene.x + M.scene.w - 12 - w) + 6
   let y = 0
   return all.map((t, i) => {
     const n = i % most,
-      rest = (Math.min(most, all.length - i + n) - n) * (h + gap)
-    y = Math.max(n ? y : M.wall + 4, Math.min(t.cy - h / 2, M.floor - rest))
-    const at = { ...t, x: x - Math.floor(i / most) * (w + gap), y, w, h }
-    y += h + gap
+      rest = (Math.min(most, all.length - i + n) - n) * (h + GAP)
+    y = Math.max(n ? y : M.wall + 4, Math.min(t.cy - h / 2, low - rest))
+    const at = { ...t, x: x - Math.floor(i / most) * (w + GAP), y, w, h }
+    y += h + GAP
     return at
   })
+}
+
+const boundsOf = (all) => {
+  const x = Math.min(...all.map((b) => b.x)),
+    y = Math.min(...all.map((b) => b.y))
+  return {
+    x,
+    y,
+    w: Math.max(...all.map((b) => b.x + b.w)) - x,
+    h: Math.max(...all.map((b) => b.y + b.h)) - y,
+  }
+}
+/**
+ * WF-41: how every part is written, `texts` being the numbers: `tags` beside the bay for those too small for it, each with the part
+ * it is for, `i`, and `writing`, where each of the others is written, null for a part with a tag. Where the tags stand over the
+ * bay, what they would cover moves over, and a part that has no room left has a tag as well.
+ */
+export function writingsOf(M, parts, texts, width) {
+  const own = parts.map((part, i) => writingIn(M, part, texts[i], width)),
+    small = own.map((put) => put.how === 'tag')
+  const clearOf = (tags) =>
+    parts.map((part, i) => {
+      if (small[i]) return null
+      const free = (put) => put.how !== 'tag' && !tags.some((t) => over(put, t))
+      if (free(own[i])) return own[i]
+      const b = partBox(M, part),
+        aside = writingIn(
+          M,
+          part,
+          texts[i],
+          width,
+          besides(b, boundsOf(tags.filter((t) => over(b, t)))),
+        )
+      return free(aside) ? aside : null
+    })
+  const lost = ({ writing }) => writing.filter((put, i) => !put && !small[i]).length
+  for (;;) {
+    const mine = parts.filter((_, i) => small[i])
+    const [first, other] = [beside, split].map((place) => {
+      const tags = place(M, mine)?.map((t) => ({ ...t, i: parts.indexOf(t.part) }))
+      return tags && { tags, writing: clearOf(tags) }
+    })
+    const best = other && lost(first) > lost(other) ? other : first
+    if (!lost(best)) return best
+    best.writing.forEach((put, i) => (small[i] ||= !put))
+  }
 }

@@ -59,7 +59,6 @@ export function aprons(M: Measured): (Box & { readonly side: Side })[]
 export function standClear(
   M: Measured,
   spot: { x: number; y: number },
-  gap?: Box | null,
 ): { readonly x: number; readonly y: number }
 export const HIDES: number
 export interface StringTag {
@@ -78,12 +77,6 @@ export function stringTag(
   finger?: number | null,
   was?: StringTag['place'] | null,
 ): StringTag
-export function labelAt(
-  M: Measured,
-  b: Box,
-  size: { w: number; h: number },
-  keep: readonly { b: Box; w: number }[],
-): Box
 export function besides(b: Box, q: Box): Box
 export function partWriting(
   M: Measured,
@@ -97,4 +90,15 @@ export function partWriting(
   readonly label: number
   readonly size: number
 }
-export function beside(M: Measured, parts: readonly Part[]): (Box & { readonly part: Part })[]
+export interface Writing extends Box {
+  readonly how: 'stacked' | 'inline'
+}
+export function writingsOf(
+  M: Measured,
+  parts: readonly Part[],
+  texts: readonly string[],
+  width: (text: string, size: number, own: boolean) => number,
+): {
+  readonly tags: readonly (Box & { readonly part: Part; readonly i: number })[]
+  readonly writing: readonly (Writing | null)[]
+}

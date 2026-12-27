@@ -101,11 +101,15 @@ const nearest = (all: readonly number[], at: number, looks: Looks = (n) => n): n
     null,
   )
 }
-/** The stops where one more line can stand, or this one can be pulled to. */
-function free(bay: Bay, lines: Lines, side: Side, moving?: number): number[] {
-  const taken = lines[side].filter((n) => n !== moving)
-  if (taken.length >= mostLines(bay, side)) return []
-  return stopsOf(bay, side).filter((n) => !taken.includes(n))
+/**
+ * The stops where one more line can stand, or this one can be pulled to. WF-18: a short quay may have a single mark, so once every
+ * mark is taken it is any tile that is free.
+ */
+export function openStops(bay: Bay, lines: Lines, side: Side, moving?: number): number[] {
+  const open = places(bay, lines, side, moving)
+  const marks = new Set(stopsOf(bay, side))
+  const stops = open.filter((n) => marks.has(n))
+  return stops.length ? stops : open
 }
 
 /** WF-02: the stop nearest a finger that is `at` tiles along, or null where no line can go. */
@@ -117,12 +121,12 @@ export function pullTo(
   moving?: number,
   looks?: Looks,
 ): number | null {
-  return nearest(free(bay, lines, side, moving), at, looks)
+  return nearest(openStops(bay, lines, side, moving), at, looks)
 }
 
 /**
  * WF-05: where a tap on the frame puts a line: the nearest ten, or the nearest tile where there is no ten left inside. WF-18:
- * along a quay, the nearest end of a stretch, or the nearest mark where no end is left.
+ * along a quay, the nearest end of a stretch, or the nearest mark where no end is left, or tile where no mark is.
  */
 export function tapTo(
   bay: Bay,
@@ -131,7 +135,7 @@ export function tapTo(
   at: number,
   looks?: Looks,
 ): number | null {
-  const all = free(bay, lines, side)
+  const all = openStops(bay, lines, side)
   const quay = side === 'across' && isQuay(bay)
   const ends = quay ? quayOf(bay.across).map((s) => s.at) : []
   const best = all.filter((n) => (quay ? ends.includes(n) : n % 10 === 0))

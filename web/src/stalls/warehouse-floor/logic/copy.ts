@@ -9,11 +9,14 @@ export const OPENING = 'Help Shakuntala order tiles for this floor'
 export const OPENING_QUAY = 'Help Shakuntala order tiles for this quay'
 export const openingOf = (bay: Bay): string => (isQuay(bay) ? OPENING_QUAY : OPENING)
 
+/** WF-12: a round laid again after a missed total opens with this instead. */
+export const ADD_AGAIN = 'Add the parts again.'
+
 export const RESULT = {
   right: "That's a floor.",
   short: "Not yet. There's a gap.",
   both: 'Not yet. Spare here, a gap there.',
-  total: 'Not yet. Add the parts again.',
+  total: `Not yet. ${ADD_AGAIN}`,
 } as const
 
 const WORDS = [
@@ -97,6 +100,7 @@ const some: Part = { x: 0, y: 0, w: 20, h: 1 }
 export const ALL_COPY: readonly string[] = [
   OPENING,
   OPENING_QUAY,
+  ADD_AGAIN,
   ...Object.values(RESULT),
   ...Array.from({ length: 30 }, (_, i) => spare(i + 1)),
   ...Object.values(LABEL),
