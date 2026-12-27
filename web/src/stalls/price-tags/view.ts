@@ -405,8 +405,9 @@ function make(shop: Shop): ShopGame<Shelf> {
         )
       } else if (cheer > 0)
         front += move(
-          x + (at.tall ? 30 : 0),
-          y,
+          x + (at.tall ? 20 : 0),
+          // On top of the tag where there is no room under it.
+          at.tall ? sleeper.tag.y - (TAG.h / 2) * sleeper.tag.k : y,
           sitting(cheer * 2, true),
           ` scale(${(k * ease(Math.min(1, cheer * 6))).toFixed(3)})`,
         )
@@ -419,7 +420,7 @@ function make(shop: Shop): ShopGame<Shelf> {
         : looker.card.x + looker.card.w
       const y = squares ? looker.edge - looker.side - 2 : looker.card.y
       // At a square's corner, clear of its name.
-      const x = right - (squares ? 8 : 25)
+      const x = right + (squares ? 3 : -25)
       behind = move(x, y, looksOut(mice.out, mice.look, held ? 0.6 : 0.2))
       front += move(x, y, paws(mice.out))
     }

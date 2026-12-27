@@ -223,7 +223,9 @@ export function pounds(
     const part = Math.max(0, Math.min(100, worth * t - p * 100))
     s += box(px, r.y, one, r.h, 5, { fill: '#fffdf6', w: 0 })
     // Inside its frame, with a little of the color, and of the white, wherever there is any: 0.99 isn't a pound, and 1.01 is more.
-    const ink = part <= 0 ? 0 : part >= 100 ? one : 2 + EDGE + ((one - 2 * (2 + EDGE)) * part) / 100
+    const least = 2 + EDGE
+    const ink =
+      part <= 0 ? 0 : part >= 100 ? one : Math.min(one - least, Math.max(least, (part / 100) * one))
     if (ink > 0) s += box(px, r.y, ink, r.h, 4, { fill: colour, w: 0 })
     let tenths = ''
     for (let i = 1; i < 10; i++) tenths += `M${f(px + i * u)} ${f(r.y)}v${f(r.h)}`
@@ -237,6 +239,8 @@ export function pounds(
       marks += `M${f(from + (i * u) / 10)} ${f(r.y + r.h * 0.6)}v${f(r.h * 0.38)}`
     s += path(marks, { ink: 'rgba(43,34,48,.85)', w: Math.min(1.8, u * 0.05) })
   }
+  // Where it ends stands out over and under it, so that ends a hundredth apart can be told from each other.
+  if (t >= 1) s += path(`M${f(x(worth))} ${f(r.y - 7)}v${f(r.h + 14)}`, { ink: INK, w: 4 })
   return s
 }
 /** A chain of numbers from the bottom crate up, in one line or more, with the sign that is so between each two. */
