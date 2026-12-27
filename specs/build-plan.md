@@ -200,7 +200,7 @@ The owner, Dec 26: "Let's kick off a build of all of these as tonight's long bui
 - [ ] Counting House
 - [ ] Ledger Office
 - [ ] Weigh Station
-- [ ] Harbor Board
+- [x] Harbor Board
 
 **Gate**, for each stall: as for W5.
 

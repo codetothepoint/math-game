@@ -47,6 +47,12 @@ For each one that is open: is it clear what to do from the first round alone? Is
 6. **Produce Scale:** stack Emmy's crates on the cart, heaviest at the bottom, going by the numbers on them. Drag a crate up or down and the others make room, or tap it and then tap the one whose place it should take. A crate with a heavier one on it goes flat: is that funny every time, and is it plain which one it was and why? From level 2 there are hundredths, from level 3 a longer number may be less, at level 5 there are five crates either side of a pound. Can five be picked up easily with the phone sideways?
 7. **Bulk Bins:** drag the gate along the trough to where everybody's oats come to, or tap the trough there. Everybody takes theirs in turn. Too few and the last ones go without, too many and the mice have a party. Can the gate be put on the mark you want with a finger?
 
+## Port Myriad's other stalls (`specs/stalls/w04-port-shops.md`)
+
+Turn the phone sideways or unfold it first: that is how these are meant to be played. Is it clear what to do from the first round alone, whether it went right, and what to press next? Harness › the stall › Builder starts at any of its five levels.
+
+1. **Harbor Board:** the ships leave past the lighthouse, smallest number first, and one of them has no number yet. Drag a can of paint to a square on it, or tap the can and then the square. Is it plain that the smallest goes first, and that yours has to fit where it stands in the line? Try one that is too big and one too small: is it plain which two ships bumped, and why? Is the bump funny the third time? From level 3 a ship may have fewer digits than the others, at level 4 two of the numbers are in words on flags, and at level 5 there are two ships to paint from the same six cans. Can a finger still hit the square it means there? With the phone upright the line comes down the screen like steps: does it still read as a line?
+
 ## The harness (`specs/harness.md` §7)
 
 1. **In and out:** start menu › menu button › About › **Build harness**; **Back to the game** returns.
