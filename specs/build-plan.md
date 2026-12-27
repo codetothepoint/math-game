@@ -215,7 +215,7 @@ The owner, Dec 27, on World 9's design: "Let's definitely stick with this design
 - [ ] World 9 on the star chart, to land on
 - [ ] Its map, with the five towns, Halflife Hollow the one to ride to
 - [ ] Halflife Hollow, with its people and all eight buildings; stalls that aren't built say so (GF-07)
-- [ ] The Culture Room, after what its §9 lacks is designed in its spec
+- [ ] The Culture Room, with its five levels
 
 **Gate:** CI green, with a browser test of the trip to Halflife Hollow, a round in the Culture Room, and back out. World 4 plays as before. Then the owner plays it on his phone. Review gate as for every milestone.
 
