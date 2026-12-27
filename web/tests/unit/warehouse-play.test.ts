@@ -1,6 +1,8 @@
 // specs/stalls/w04-warehouse-floor.md WF-51: a round by taps alone, by drags and by keyboard alone, on the stall as it opens.
 import { describe, expect, it, vi } from 'vitest'
+import { measure, totalsOf } from '../../src/stalls/warehouse-floor/view/layout.js'
 import {
+  FIXED,
   readState,
   serializeState,
   startAtLevel,
@@ -181,6 +183,65 @@ describe('Warehouse Floor, played', () => {
     vi.advanceTimersByTime(50)
     expect(drawn).toContain('23')
     expect(drawn).not.toContain('21')
+  })
+
+  it('WF-02, WF-05: with one line chosen, another moved by the arrow keys has the numbers', () => {
+    const s = setup(3)
+    s.click(/across$/)
+    s.click(/down$/)
+    s.click(/^Chalk line at 20 across/)
+    const pair = (): string[] =>
+      now()
+        .filter((w) => /^\d+$/.test(w))
+        .slice(-2)
+    expect(pair()).toEqual(['20', '3'])
+    s.press(/^Chalk line at 10 down/, 'ArrowDown')
+    expect(pair()).toEqual(['11', '3'])
+    expect(s.names()).not.toContain('Wipe the line off')
+  })
+
+  it('WF-05: a chosen line is let go when a wheel or a part is touched, or a wheel turned from the keyboard', () => {
+    const s = setup(3)
+    s.click(/across$/)
+    const choose = (): void => {
+      s.click(/^Chalk line at 20/)
+      expect(s.names()).toContain('Wipe the line off')
+    }
+    for (const spot of [
+      more(s.box(/^tens/)),
+      middle(s.box(/^Part 3 × 14/)),
+      middle(s.box(/^Part 20 × 14/)),
+    ]) {
+      choose()
+      s.send('pointerdown', ...spot)
+      expect(s.names()).not.toContain('Wipe the line off')
+      s.send('pointerup', ...spot)
+    }
+    choose()
+    s.press(/^ones/, '4')
+    expect(s.names()).not.toContain('Wipe the line off')
+    // A tap on the line itself still lets it go, and doesn't choose it again.
+    choose()
+    s.tap(...middle(s.box(/^Chalk line at 20/)))
+    expect(s.names()).not.toContain('Wipe the line off')
+  })
+
+  it('WF-41: a tap or a pull on the bay’s own tags adds a line, where they stand furthest off too', () => {
+    for (const [W, H] of [
+      [850, 880],
+      [1920, 1080],
+      [667, 375],
+    ] as const) {
+      Object.assign(size, { W, H })
+      const s = setup(3)
+      const M = measure({ W, H, safe: { top: 0, right: 0, bottom: 0, left: 0 } }, FIXED[3].bay, 3)
+      const [over, before] = totalsOf(M).map((t) => middle(t.box))
+      s.tap(...over!)
+      expect(lines(s)).toEqual({ across: [10], down: [] })
+      const [x, y] = [before![0] - 12, before![1]]
+      s.drag([x, y], [M.bay.x + M.bay.w / 2, y + M.U * 2])
+      expect(lines(s)?.down).toHaveLength(1)
+    }
   })
 
   it('a swipe across the bay itself pulls a string its own way', () => {

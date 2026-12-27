@@ -12,6 +12,8 @@ export interface Measured extends Bench {
   readonly clear: number
   readonly bay: Box
   readonly frame: Box
+  /** As low as anything on the floor may stand. */
+  readonly floor: number
   readonly spare: Box
   readonly store: Box | null
   /** Shakuntala's feet, and her size: she is about 118 of her own units tall and 60 wide. */
@@ -41,6 +43,7 @@ export interface Total {
   }
 }
 export function totalsOf(M: Measured): Total[]
+export function aprons(M: Measured): (Box & { readonly side: Side })[]
 export function standClear(
   M: Measured,
   spot: { x: number; y: number },
@@ -63,6 +66,12 @@ export function stringTag(
   finger?: number | null,
   was?: StringTag['place'] | null,
 ): StringTag
+export function labelAt(
+  M: Measured,
+  b: Box,
+  size: { w: number; h: number },
+  keep: readonly { b: Box; w: number }[],
+): Box
 export function besides(b: Box, q: Box): Box
 export function partWriting(
   M: Measured,

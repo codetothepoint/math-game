@@ -14,7 +14,8 @@ export const HIDES = 26
 const numbersOf = ({ wide, narrow, k }) => (wide || narrow ? 20 : 26 * k)
 const TALL = 1.3,
   IN = 4,
-  OUT = 9
+  OUT = 9,
+  BAR = 56 // the top bar's buttons end above this
 /** Whether a string this long has room for a tag `own` long at either end, and a finger. */
 const roomOn = (long, own) => long >= (own + IN + HIDES) * 2
 
@@ -45,45 +46,48 @@ export function measure(window, bay, wheels, after = false) {
   M.tag = wide || narrow ? 22 : 28 * k
   const tagH = M.tag * 1.36,
     tagW = wideOf(bay.down, M.tag),
-    // To the tags on the bay's sides, past the pegs a string is held by.
-    clear = wide || narrow ? 12 : 14,
+    // To the tags over the bay and to its left, past the pegs a string is held by, and to what stands at its other two sides.
+    clear = wide ? 9 : narrow ? 12 : 14,
     edge = M.rail + clear,
+    side = M.rail + 5,
+    // The width's tag may stand a little up the wall, but not under the top bar.
+    sky = Math.max(top + 58, M.wall - 16),
     ww = 62 * head + 14, // Shakuntala, side to side
     wh = 122 * head,
     store = narrow ? 0 : (wide ? 92 : 108) * k // the tiles waiting to be laid
-  const strung = numbersOf(M) * TALL,
-    // Under the top bar, a bay too shallow for the numbers on a string has them over it.
-    raised = Math.max(M.wall - 4, top + 58 + strung + OUT)
-  const fit = (side, sky = M.wall - 4) => {
-    const x0 = scene.x + 8 + (side ? ww : 0) + tagW + edge,
-      x1 = scene.x + scene.w - 8 - edge - (side ? store : 0),
+  const fit = (by) => {
+    const x0 = scene.x + 4 + (by ? ww : 0) + tagW + edge,
+      x1 = scene.x + scene.w - 8 - side - (by ? store : 0),
       y0 = sky + tagH + edge,
-      y1 = floor - 10 - edge - (side ? 0 : wh + 2),
-      U = Math.min((x1 - x0) / bay.across, (y1 - y0) / bay.down, MOST * Math.max(1, k))
-    if (sky < raised && !roomOn(U * bay.down, strung)) return fit(side, raised)
+      y1 = floor - (wide ? 7 : 10) - side - (by ? 0 : wh + 2)
     return {
-      side,
+      side: by,
       x0,
       x1,
       y0,
       y1,
-      U,
+      U: Math.min((x1 - x0) / bay.across, (y1 - y0) / bay.down, MOST * Math.max(1, k)),
     }
   }
   const sideways = fit(true),
     under = fit(false),
-    f = sideways.U >= under.U * 0.92 ? sideways : under
+    f = sideways.U >= under.U * 0.97 ? sideways : under
   const U = f.U,
     w = U * bay.across,
     h = U * bay.down,
-    spare = f.y1 - f.y0 - h
+    spare = f.y1 - f.y0 - h,
+    // What is left under it for what is written beside it (WF-41).
+    free = Math.max(0, spare - (f.side ? BESIDE.h * 2 : 0)),
+    // WF-02: how much lower a bay too shallow for a string's numbers stands, where it can, so that they go over its width's tag.
+    strung = numbersOf(M) * TALL,
+    lower = roomOn(h, strung) ? 0 : top + BAR + strung + OUT - sky
   M.U = U
   M.clear = clear
   M.side = f.side
   M.bay = {
     x: f.x0 + (f.x1 - f.x0 - w) / 2,
-    // In the middle, or higher where that leaves room under it for what is written beside it (WF-41).
-    y: f.y0 + Math.min(spare / 2, Math.max(0, spare - (f.side ? BESIDE.h * 2 : 0)), 80 * k),
+    // In the middle, or higher where that leaves the room under it.
+    y: f.y0 + Math.max(Math.min(spare / 2, free, 80 * k), lower <= free ? lower : 0),
     w,
     h,
   }
@@ -249,11 +253,20 @@ export function totalsOf(M) {
   ]
 }
 
+/** WF-41: the ground from each of those tags to the bay, which is the frame's edge to a finger. */
+export const aprons = (M) =>
+  totalsOf(M).map(({ side, box: t }) =>
+    side === 'across'
+      ? { side, x: t.x, y: t.y, w: t.w, h: M.bay.y - t.y }
+      : { side, x: t.x, y: t.y, w: M.bay.x - t.x, h: t.h },
+  )
+
 /**
  * WF-02: the lengths a string makes, `run`, on one tag in two halves that rides on it: one half on each side of it. `finger` is
  * how far along the string a finger is, and null where none is on it; `was` is the place the tag had. Its place is 'near', in the
  * bay at the top or the left, where the hand is not; 'far', at the other end while the finger is near; or 'out', past the edge of
- * a bay too small for a finger and a tag. Close to an edge of the bay the tag stops there, and the string runs on under it.
+ * a bay too small for a finger and a tag: over the width's tag, or where the top bar is in the way beside it, on its line. Close to
+ * an edge of the bay the tag stops there, and the string runs on under it.
  */
 export function stringTag(M, side, at, run, finger = null, was = null) {
   const { x, y, w, h } = M.bay,
@@ -270,18 +283,28 @@ export function stringTag(M, side, at, run, finger = null, was = null) {
     far = from + long - IN - own,
     room = roomOn(long, own)
   let place = 'near'
-  if (!room && (across || finger !== null)) place = 'out'
   // A little further off before it comes back, so that it doesn't flicker.
-  else if (finger !== null && finger < near + own + HIDES + (was === 'far' ? 12 : 0)) place = 'far'
-  const [top] = totalsOf(M),
-    out = across ? top.box.y - OUT - H : f.x + f.w + M.clear + 4,
-    along = { near, far, out }[place],
-    // Across it, where its two halves meet on the string, or as near as the bay lets them.
-    keep = (v, own, from, long) =>
-      long < own + 2 ? from + (long - own) / 2 : clamp(v, from + 1, from + long - own - 1),
-    box = across
-      ? { x: keep(x + at * M.U - wide[0], W, x, w), y: along, w: W, h: H }
-      : { x: along, y: keep(y + at * M.U - tall, H, y, h), w: W, h: H }
+  const under = finger !== null && finger < near + own + HIDES + (was && was !== 'near' ? 12 : 0)
+  if (!room && (across || under)) place = 'out'
+  else if (under) place = 'far'
+  // Across it, where its two halves meet on the string, or as near as the bay lets them.
+  const keep = (v, own, from, long) =>
+    long < own + 2 ? from + (long - own) / 2 : clamp(v, from + 1, from + long - own - 1)
+  const box = across
+    ? { x: keep(x + at * M.U - wide[0], W, x, w), y: near, w: W, h: H }
+    : { x: near, y: keep(y + at * M.U - tall, H, y, h), w: W, h: H }
+  if (place === 'far') box[across ? 'y' : 'x'] = far
+  else if (place === 'out' && !across)
+    box.x = Math.min(f.x + f.w + M.clear + 4, M.scene.x + M.scene.w - W - 3)
+  else if (place === 'out') {
+    const [{ box: top }] = totalsOf(M)
+    box.y = top.y - OUT - H
+    if (box.y < M.top + BAR) {
+      box.y = top.y + (top.h - H) / 2
+      if (over(box, { ...top, x: top.x - 5, w: top.w + 10 }))
+        box.x = x + at * M.U < top.x + top.w / 2 ? top.x - 5 - W : top.x + top.w + 5
+    }
+  }
   return {
     side,
     at,
@@ -313,7 +336,36 @@ export function standClear(M, { x, y }, gap = null) {
   const spots = tags
     .flatMap((t) => [t.x - half - 2, t.x + t.w + half + 2])
     .filter((at) => at > s.x + half && at < s.x + s.w - half)
+  // Beside the bay, where she waits, she is left of its depth's tag.
+  if (M.side) spots.push(M.who.x)
   return { x: [x, ...spots].reduce((a, b) => (cost(b) < cost(a) ? b : a)), y }
+}
+
+/**
+ * WF-13: where a label of size `w` by `h` goes along the top of `b`, or beside or under it, where it hides least of `keep`: boxes,
+ * each with how much it matters.
+ */
+export function labelAt(M, b, { w, h }, keep) {
+  const s = M.scene
+  let best = null
+  for (const [far, x, y] of [
+    [0, b.x + b.w / 2, b.y],
+    [1, b.x + w / 2 + 8, b.y],
+    [1, b.x + b.w - w / 2 - 8, b.y],
+    [2, b.x + b.w / 2, b.y + b.h],
+    [3, b.x - w / 2 - 6, b.y + b.h / 2],
+    [3, b.x + b.w + w / 2 + 6, b.y + b.h / 2],
+  ]) {
+    const at = {
+      x: clamp(x - w / 2, s.x + 4, s.x + s.w - w - 4),
+      y: clamp(y - h / 2, M.top + 60, M.floor - h - 2),
+      w,
+      h,
+    }
+    const cost = keep.reduce((sum, k) => sum + k.w * over(at, k.b), far * 40 + over(at, b) * 0.4)
+    if (!best || cost < best.cost) best = { ...at, cost }
+  }
+  return best
 }
 
 /** The largest piece of `b` that `q` leaves free, all along one side of it. */
@@ -374,9 +426,11 @@ export function beside(M, parts) {
     s = M.scene,
     f = M.frame,
     below = M.floor - (f.y + f.h) - 6,
-    x0 = M.side ? s.x + 6 : Math.min(M.who.x + 40 * M.whoScale, f.x),
     x1 = s.x + s.w - 6,
-    rows = Math.ceil((parts.length * (w + gap)) / (x1 - x0 + gap)),
+    rowsFrom = (x) => Math.ceil(parts.length / Math.max(1, Math.floor((x1 - x + gap) / (w + gap)))),
+    past = M.who.x + 32 * M.whoScale, // past Shakuntala, but where they wouldn't all go there
+    x0 = rowsFrom(past) * (h + gap) <= below ? past : Math.min(past, f.x),
+    rows = rowsFrom(x0),
     under = rows * (h + gap) <= below
   const all = parts.map((part) => {
     const b = partBox(M, part)
