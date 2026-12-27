@@ -62,6 +62,23 @@ describe('TS-54: two fingers', () => {
       })
     }
   })
+  it('one going a little less far, and seen only after the other, move the view and nothing else', () => {
+    // side by side, so that it looks like a twist, and one behind the other, so that it looks like a pinch
+    for (const [bx, by] of [
+      [80, 0],
+      [0, 80],
+    ]) {
+      const a = (k) => at(200, 600 - 34 * k),
+        b = (k) => at(200 + bx, 600 + by - 34 * k + (k && 10))
+      const two = twoFingers(a(0), b(0))
+      for (let k = 1; k <= 8; k++) {
+        two.news(a(k), b(k - 1))
+        expect(two.look(a(k), b(k - 1), k * 16)).toMatchObject({ turn: 0, zoom: 1 })
+        two.news(a(k), b(k))
+      }
+      expect(two.look(a(8), b(8), Infinity)).toMatchObject({ turn: 0, zoom: 1 })
+    }
+  })
   it('twisted and then held still, with no more news, turn it a moment later, and once', () => {
     const two = twoFingers(at(100, 300), at(200, 300)),
       to = [at(100, 300), at(100, 400)]

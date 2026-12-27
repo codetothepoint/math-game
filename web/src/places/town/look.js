@@ -88,6 +88,12 @@ export function twoFingers(a, b) {
   const past = (v, least) => v - Math.sign(v) * least
   /** Which way it is more than what counts, or 0. */
   const over = (v, least) => (Math.abs(v) > least ? Math.sign(v) : 0)
+  /** Both have gone the same way, far enough to mean it. */
+  const level = (a, b) => {
+    const [p, q] = [a, b].map((f, i) => [f.x - from[i].x, f.y - from[i].y]),
+      [m, n] = [Math.hypot(...p), Math.hypot(...q)]
+    return Math.min(m, n) > SWIPE && p[0] * q[0] + p[1] * q[1] > 0.5 * m * n
+  }
   /** Whether it counts from here on, seen this way at time t. */
   const counts = (it, way, t) => {
     it.on = way !== 0 && (t === Infinity || (way === it.seen && (it.news || t - it.t > HELD)))
@@ -97,7 +103,7 @@ export function twoFingers(a, b) {
   /** One finger has moved: what was seen is still there, or it was nothing. */
   const news = (a, b) => {
     const now = read(a, b),
-      least = swiping ? 1 : 0
+      least = swiping || level(a, b) ? 1 : 0
     for (const [it, v, enough] of [
       [twisting, twist + near0(now.way - last.way), TWIST],
       [pinching, pinch + now.far - last.far, PINCH],
@@ -114,11 +120,7 @@ export function twoFingers(a, b) {
     if (swiping) {
       did.dx = now.x - last.x
       did.dy = now.y - last.y
-    } else {
-      const [p, q] = [a, b].map((f, i) => [f.x - from[i].x, f.y - from[i].y]),
-        [m, n] = [Math.hypot(...p), Math.hypot(...q)]
-      swiping = Math.min(m, n) > SWIPE && p[0] * q[0] + p[1] * q[1] > 0.5 * m * n
-    }
+    } else swiping = level(a, b)
     const least = swiping ? 1 : 0
     if (twisting.on) did.turn = turned
     else {
