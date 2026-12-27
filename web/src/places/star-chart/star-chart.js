@@ -1070,9 +1070,20 @@ export function makeStarChart(
     const [rx, ry] = reach()
     return [clamp(x, L.x - rx, L.x + rx), clamp(y, L.y - ry, L.y + ry)]
   }
-  const centre = (s) => {
-    ;[at0.x, at0.y] = held(s.g.position.x, s.g.position.y)
+  // what the view was last set to, a world and how far off it, and where that put it
+  let place0 = null
+  const centre = (s, dx = 0, dy = 0) => {
+    ;[at0.x, at0.y] = held(s.g.position.x + dx, s.g.position.y + dy)
     vel = goal = null
+    place0 = { s, dx, dy, x: at0.x, y: at0.y }
+  }
+  /** What to keep in view when the window changes: somewhere else only once the player has moved there. */
+  const keeping = () => {
+    const { x, y } = at0
+    if (Math.hypot(x - place0.x, y - place0.y) < 0.05) return [place0.s, place0.dx, place0.dy]
+    const off = (s) => [x - s.g.position.x, y - s.g.position.y],
+      s = spots.reduce((a, b) => (Math.hypot(...off(b)) < Math.hypot(...off(a)) ? b : a))
+    return [s, ...off(s)]
   }
   const menuShot = () => {
     const wide = W > H * 1.35,
@@ -1490,12 +1501,10 @@ export function makeStarChart(
     W = Math.max(1, innerWidth)
     H = Math.max(1, innerHeight)
     sharpen()
-    // the world nearest the middle of the view stays there
-    const [x, y] = [at0.x, at0.y],
-      far = (s) => Math.hypot(s.g.position.x - x, s.g.position.y - y),
-      mid = spots.reduce((a, b) => (far(b) < far(a) ? b : a))
+    // the same part of the galaxy stays in view, also after a turn that showed all of it (GF-30)
+    const kept = place0 ? keeping() : [spots[at - 1]]
     place()
-    centre(mid)
+    centre(...kept)
     if (!move && !hold) look(shot())
   }
   addEventListener('resize', size)

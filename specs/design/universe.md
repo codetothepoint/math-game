@@ -14,7 +14,7 @@ World 1 is nearest the bright middle and World 12 is the farthest out, always tu
 ## 2. How it fits a window
 - The galaxy is a disc seen aslant, and it lies wide in every window: from one and a half times as wide as it is tall to nearly two and a half. "The portrait view of the galaxy looks odd. I think it should always be in landscape view." **(owner, Dec 26)** It is never squeezed to fit an upright window.
 - It is turned to whichever angle lets the worlds be biggest while every globe and every name stays whole and clear of all the others, the chevron and the menu button. In a wide window and a square one, such as the owner's phone unfolded or held sideways, all twelve show at once.
-- An upright phone shows a part of the same wide galaxy, opened on the world AST-3R is at, with the route leading off to both sides. A finger slides along it. A window too small in another way gets a galaxy bigger than itself, to be moved about in.
+- An upright phone shows a part of the same wide galaxy, opened on the world AST-3R is at, with the route leading off to both sides. A finger slides along it, and turning the phone and back keeps the place. A window too small in another way gets a galaxy bigger than itself, to be moved about in.
 - Where there is room to spare, some of it is left as sky instead of making the globes bigger.
 
 ## 3. What it looks like

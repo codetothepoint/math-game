@@ -39,6 +39,8 @@ describe('the galaxy', () => {
     ['unfolded, upright', 891, 924],
     ['unfolded, sideways', 924, 891],
     ['a wide window', 1600, 900],
+    ['a small, nearly square window', 620, 700],
+    ['a nearly square window', 700, 800],
   ])('TS-48, GF-30: %s: every world and name shows whole, clear of the others', (_, W, H) => {
     const corners = [
       [0, 0, 62, 62],
@@ -63,12 +65,19 @@ describe('the galaxy', () => {
     [891, 924],
     [927, 400],
     [1600, 900],
-  ])('is the same wide galaxy in every window, never squeezed: %i by %i', (W, H) => {
+  ])('TS-48: lies wide in every window, never squeezed: %i by %i', (W, H) => {
     const g = arrange({ W, H, names, sizes })
     expect(g.ax / g.ay).toBeGreaterThanOrEqual(1.5 - 1e-9)
     expect(g.ax / g.ay).toBeLessThanOrEqual(2.4 + 1e-9)
     expect(g.h).toBe(H) // so it is moved along one way only
     expect(apart(g.at, g.globe, names, sizes)).toBe(true)
+    // the whole of it can be slid into view: nothing hangs over an end
+    g.at.forEach(([x, y], i) => {
+      const r = sizes[i] * g.globe
+      expect(Math.min(x - r, x - names[i].w / 2, y - r)).toBeGreaterThan(0)
+      expect(Math.max(x + r, x + names[i].w / 2)).toBeLessThan(g.w)
+      expect(y + 1.1 * r + names[i].h).toBeLessThan(H)
+    })
     // an upright phone shows a good part of it at once, with worlds big enough to know
     expect(g.w).toBeLessThanOrEqual(W * 2.7)
     expect(g.globe).toBeGreaterThan(29)

@@ -52,6 +52,7 @@ export const ARM = (() => {
 
 const WIDE = 1.5, // the galaxy is a disc seen aslant, always wider than it is tall: at least by this much,
   SEEN = 2.4, // and at most by this
+  UPRIGHT = 0.8, // a window narrower than this, for its height, is an upright one
   ROOMY = 38, // a globe this big shows what stands on it
   REACH = 1.2 // a globe with what stands on it
 /** Where a name starts, under its globe. */
@@ -60,8 +61,8 @@ export const UNDER = 1.1
 /**
  * Lays the galaxy out in a window so that every world and every name is clear of the others, as big as that allows.
  * All in pixels, y down. names: [{ w, h }], sizes: how big each globe is, corners: boxes [x0, y0, x1, y1] to keep clear.
- * Where even the best is smaller than `least`, the galaxy is laid out wider than the window, to be moved along: in an upright one it is
- * the same wide galaxy as in any other, never one squeezed to fit.
+ * Where even the best is smaller than `least`, the galaxy is laid out bigger than the window, to be moved along. An upright
+ * window asks for bigger globes, and only the width grows: it shows a part of a wide galaxy, never one squeezed to fit.
  */
 export function arrange({
   W,
@@ -70,15 +71,15 @@ export function arrange({
   sizes,
   corners = [],
   edge = [10, 8, 12, 8],
-  least = max(30, min(46, H / 19)),
+  least = W < H * UPRIGHT ? max(30, min(46, H / 19)) : 30,
   most = 112,
 }) {
   let best = null
   W = max(W, 240)
   H = max(H, 240)
-  for (let more = 1; more < 4 || !best; more += W < H * 0.8 ? 0.2 : 0.08) {
-    const upright = W < H * 0.8,
-      w = W * more,
+  const upright = W < H * UPRIGHT
+  for (let more = 1; more < 4 || !best; more += upright ? 0.2 : 0.08) {
+    const w = W * more,
       h = H * (upright ? 1 : 1 + (more - 1) * 0.35)
     best = fit(w, h, names, sizes, more > 1 ? [] : corners, edge, most)
     if (best && best.globe >= least) break

@@ -492,18 +492,18 @@ async function everyName(page: Page): Promise<void> {
   const all = width > height * 0.8
   if (all) await expect(tags).toHaveText(names)
   else await expect(tags.filter({ hasText: world(4).name })).toBeInViewport({ ratio: 1 })
-  const boxes = await tags.evaluateAll((all) =>
-    all.map((b) => {
-      const { left, top, right, bottom } = b.getBoundingClientRect()
-      return [left, top, right, bottom] as const
+  const boxes = await tags.evaluateAll((shown) =>
+    shown.map((tag) => {
+      const { left: l, top: t, right: r, bottom: b } = tag.getBoundingClientRect()
+      return { l, t, r, b, name: tag.textContent }
     }),
   )
-  for (const [i, [l, t, r, b]] of boxes.entries()) {
-    expect(all ? Math.min(l, t) : t, `name ${String(i)}`).toBeGreaterThanOrEqual(0)
-    if (all) expect(r, names[i]).toBeLessThanOrEqual(width)
-    expect(b, names[i]).toBeLessThanOrEqual(height)
-    for (const [L, T, R, B] of boxes.slice(i + 1))
-      expect(l < R && L < r && t < B && T < b, `${String(names[i])} is clear`).toBe(false)
+  for (const [i, { l, t, r, b, name }] of boxes.entries()) {
+    expect(all ? Math.min(l, t) : t, name).toBeGreaterThanOrEqual(0)
+    if (all) expect(r, name).toBeLessThanOrEqual(width)
+    expect(b, name).toBeLessThanOrEqual(height)
+    for (const o of boxes.slice(i + 1))
+      expect(l < o.r && o.l < r && t < o.b && o.t < b, `${name} is clear`).toBe(false)
   }
 }
 
@@ -564,6 +564,49 @@ test('TS-48: two fingers bring the star chart closer, one moves it, from a name 
   expect(await page.locator('.chart').evaluate((t) => [t.scrollLeft, t.scrollTop])).toEqual([0, 0])
   await page.touchscreen.tap(...(await name(8)))
   await expect(page.locator('#card')).toContainText(world(8).name)
+  noErrors(page)
+})
+
+test('TS-48, GF-30: held upright, a finger slides along the galaxy to both ends, and turning the phone and back keeps the place', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize(FOLDS['folded, upright'])
+  await page.goto('./')
+  await button(page, 'Explore').tap()
+  await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 30_000 })
+  const globe = (n: number) => button(page, new RegExp(`^World ${String(n)},`))
+  const inView = async (...all: number[]) => {
+    for (const n of all) await expect(globe(n)).toBeInViewport({ ratio: 1 })
+  }
+  const turned = async () => {
+    await page.setViewportSize(FOLDS['folded, sideways'])
+    await inView(...Array.from({ length: 12 }, (_, i) => i + 1))
+    await page.setViewportSize(FOLDS['folded, upright'])
+  }
+  const slide = async (by: number) => {
+    await page.mouse.move(200 - by / 2, 760)
+    await page.mouse.down()
+    await page.mouse.move(200 + by / 2, 760, { steps: 8 })
+    await page.mouse.up()
+  }
+  // it opens on the world AST-3R is at, and is there again after a turn
+  await inView(4)
+  await turned()
+  await inView(4)
+  // each end, with the worlds farthest out that way
+  const ends = [
+    { by: 340, worlds: [6, 7] },
+    { by: -340, worlds: [10, 11] },
+  ]
+  for (const { by, worlds } of ends) {
+    await slide(by)
+    await slide(by)
+    await inView(...worlds)
+    await turned()
+    await inView(...worlds)
+  }
+  await expect(page.locator('#card')).toBeHidden()
   noErrors(page)
 })
 
