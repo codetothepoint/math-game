@@ -13,7 +13,7 @@ Each shop has one thing to do with a finger that no other stall has, and one dec
 | Fabric Shop | Ramanujan | snips a strip of cloth | how to break it up a way nobody has yet | `w04-fabric-shop.md` |
 | Juice Stand | Zhenyi | holds a jug to pour, and lets go | when to stop | `w04-juice-stand.md` |
 | Coin Counter | Marjorie | drops dimes and pennies into a prize machine | which coins make the price | `w04-coin-counter.md` |
-| Price Tags | Jamshid | stamps numbers on tags, then opens the shop | which digit goes in which place | `w04-price-tags.md` |
+| Price Tags | Jamshid | puts mixed-up and chewed price tags right, then opens the shop | which decimal says the same as the picture or the fraction | `w04-price-tags.md` |
 | Produce Scale | Emmy | tries weights against a melon | which weight to try next | `w04-produce-scale.md` |
 | Bulk Bins | David | slides a gate along a trough | how far the oats have to reach | `w04-bulk-bins.md` |
 
