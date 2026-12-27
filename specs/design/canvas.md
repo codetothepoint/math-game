@@ -34,7 +34,8 @@ Let W × H be the app's window in device pixels after the top system bar and the
 4. The tray and interface (§3).
 
 ## 6. Open choices (the owner's)
-1. Landscape only, with the unfolded folding phone either way? This replaces `specs/mechanics/tier-adventure.md` §3.3's "landscape or portrait on tablets".
-2. The tray along the bottom on every screen, with no left-handed mirror yet? §3.3 puts it on the left edge on tablets and offers a mirror; its target strip along the top becomes the recipe card in the scene.
-3. Bars, or a tiled edge, where a plate doesn't fill the view?
-4. On one-row windows (the folded phone), the commit button in the top right corner (CV-06)? §3.3 puts "Lock it in" bottom right, in the right thumb's reach; a one-row tray has no room for it there.
+The canvas is made for landscape, with the unfolded folding phone either way (GF-30). What a stall drawn on it does in an upright window is for that stall's spec to say.
+
+1. The tray along the bottom on every screen, with no left-handed mirror yet? §3.3 puts it on the left edge on tablets and offers a mirror; its target strip along the top becomes the recipe card in the scene.
+2. Bars, or a tiled edge, where a plate doesn't fill the view?
+3. On one-row windows (the folded phone), the commit button in the top right corner (CV-06)? §3.3 puts "Lock it in" bottom right, in the right thumb's reach; a one-row tray has no room for it there.

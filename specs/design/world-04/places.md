@@ -45,9 +45,9 @@ How it grew: a farm road from the south-west met the river at its one good cross
 | Bulk Bins | building (-28.2, -4.7), door (-28.5, -1.9) | Behind the Fabric Shop, facing it, with its back to the pasture lane. Two steel bins of oats beside it, one marked up its side |
 | The green | south of the square, to the riverside lane | A flower bed edged with stones, and a playground: a patch of sand with a seesaw and swings |
 | Garden shed | (11.5, 25) | Beside the vegetable beds; its rain pipe fills a barrel |
-| River | runs north to south, its west bank about x = 26 at the bridge and x = 20 up by the watermill, about 4.6 wide | A steamer, a landing stage, reeds, a ducks' house on the bank |
+| River | runs north to south, its west bank about x = 26 at the bridge and x = 20 up by the watermill, about 4.6 wide | The landing stage, reeds, a ducks' house on the bank |
 | Bridge | crosses at z = 3.9 | Rises 0.36 over about 4 units at each end |
-| The quay | (23, 21), at the landing stage | Crates and barrels; a lane leads to it |
+| The landing stage | from the bank at (26.9, 21.7) out to (28.8, 21.7), 2.6 across | Level with the lane that leads to it and with the steamer's deck. A crate and barrels beside it |
 | Cottages | four, on the lanes around the edge | Not stalls |
 | Watermill | on the river's west bank behind the Bakery, about (17, -23) | Set along the river, its wall at the water's edge, so that the whole wheel hangs over the river, clear of the bank. Its lane ends at (12, -21), in a yard |
 | Windmill | beyond the mill lane, to the north | |
@@ -55,7 +55,7 @@ How it grew: a farm road from the south-west met the river at its one good cross
 **Roads out** (TS-26): the farm road south-west, the pasture lane west, the mill lane north, and the river road east over the bridge.
 **The paths** are drawn as one shape with the square: curved, with round ends and rounded corners where they meet.
 **The outskirts** (TS-46): wheat and vegetable fields, orchards, hedged pasture with sheep, a pond, woods, barns and low hills, out to about 80 units.
-**A new game** puts AST-3R in the square at about (2.7, 3.4), facing the ramp and the Bakery.
+**The steamer** waits at the landing stage, its bow downriver, with a plank down to the stage (TS-55). The far bank in front of it is open, so nothing hides it from the usual view. A ride lets AST-3R off at (27.8, 21.7), facing up the quay lane to the Juice Stand.
 
 ### 2.1 Where the town games stand
 The games are `specs/games/w04-hearthbake.md`. Each is part of something the town has (TG-17). A toy or a puzzle also has the spot where AST-3R stops. Each keeps clear of today's lanes and solid things (TG-12), and so do the lanes planned in §3.
@@ -139,7 +139,7 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 | The east bank | Warehouse Floor, Loading Dock | two to the island, one to the point |
 | The point | Ledger Office | one to each of the other three |
 
-- **To play:** cross every bridge exactly once. Nobody can, because an odd number of bridges meets each piece of land. When the steamer comes and one bridge lifts, whichever one it is, it can be done.
+- **To play:** cross every bridge exactly once. Nobody can, because an odd number of bridges meets each piece of land. When a tall boat comes by and one bridge lifts, whichever one it is, it can be done.
 - **The catch:** seven bridges without a step need long ramps, so the water has to be wide.
 - **What opens first** is the east bank, with Napier's Landing and its two stalls, and no bridges yet (`port-ledger/port-myriad.md` §3). The other land and all the bridges lie downriver of it, so the steamer comes in without passing one.
 

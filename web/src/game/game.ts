@@ -38,22 +38,24 @@ import { createTrail } from './trail.ts'
 
 /** The one world built so far. */
 const WORLD = 4
-/** Each town: how it is loaded, where AST-3R gets off the boat, and the square that leads to (TS-26). */
+/** Each town: how it is loaded, where AST-3R gets off the boat, and its square, for a game the build harness starts (H-24). */
 const TOWNS: Readonly<
   Record<TownId, { load: () => Promise<MakeTown>; quay: Stand; square: Stand }>
 > = {
   hearthbake: {
     load: async () => (await import('../places/hearthbake/hearthbake.js')).makeHearthbake,
-    quay: { x: 19.6, z: 19.2, dir: -2.2 },
+    quay: { x: 27.8, z: 21.7, dir: -Math.PI / 2 },
     square: { x: 2.7, z: 3.4, dir: 2.6 },
   },
   'port-ledger': {
     load: async () => (await import('../places/port-ledger/port-ledger.js')).makePortLedger,
-    quay: { x: -1.6, z: 0.8, dir: Math.PI / 2 },
+    quay: { x: -3.5, z: 0, dir: Math.PI / 2 },
     square: { x: 5.7, z: 2.6, dir: -Math.PI / 2 },
   },
 }
 const BROWN = '#3a2118'
+/** What a new game's map says until a town is tapped (GF-04). */
+const MAP = { id: 'map', opening: 'Where to first? Tap a town' }
 
 export interface GameEnv {
   readonly store: SaveStore
@@ -135,7 +137,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
 
   let at: At = 'intro'
   let busy = false
-  let trip = false // New's trip to the town, all in one (GF-04)
+  let trip = false // New's trip to the world, all in one (GF-04)
   let heading = 0 // how deep the move under way goes, from before it gets there
   let sky: StarChart | null = null
   let valley: RiverValley | null = null
@@ -278,9 +280,10 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
       about: at === 'menu',
     })
     $('card').hidden = busy || !card
-    if (opening !== null && town?.where().game !== opening) sayOpening(null)
+    if (opening !== null && (opening === MAP.id ? at !== 'valley' : town?.where().game !== opening))
+      sayOpening(null)
   }
-  let opening: string | null = null // the town game whose opening line shows
+  let opening: string | null = null // the town game whose opening line shows, or the map
   /** A town game's opening line, between the corners until the player starts (TG-27). */
   function sayOpening(game: { readonly id: string; readonly opening: string } | null): void {
     opening = game?.id ?? null
@@ -508,6 +511,10 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
           play,
         },
         openGame: (game, box) => openGame(id, game, box),
+        onBoard: () => {
+          play('back')
+          toMap()
+        },
         onRoom: () => {
           // The town is still in the middle of its own door just now.
           scope.setTimeout(() => {
@@ -610,6 +617,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     })
   }
   function pickTown(to: MapTown | null, again = false): void {
+    if (opening === MAP.id) sayOpening(null)
     if (!to) {
       showCard(null)
       return
@@ -658,7 +666,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     }
     const stand = playing().save.stands[to]
     await cover(middle(0.45))
-    // Off the boat at the quay and on to the square, or where AST-3R last stood.
+    // Off the boat onto the landing stage, or where AST-3R last stood.
     if (rode || !stand) (await openTown(to, TOWNS[to].quay, null)).arrive()
     else await openTown(to, stand, null)
     await uncover()
@@ -695,6 +703,15 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   }
 
   // ── and back out, one place at a time (GF-21, GF-22) ──
+  /** Out of the town, where its ride waits: by the chevron, or aboard it (TS-55). */
+  function toMap(): void {
+    const from = here
+    move(async () => {
+      await cover()
+      await openValley(from, true)
+      await uncover(middle(0.45))
+    })
+  }
   let waiting = false
   function back(): void {
     waiting = false
@@ -732,12 +749,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
         return
       }
       play('back')
-      const from = here
-      move(async () => {
-        await cover()
-        await openValley(from, true)
-        await uncover(middle(0.45))
-      })
+      toMap()
     } else if (at === 'valley' && valley) {
       play('back')
       if (valley.unpick()) return
@@ -783,7 +795,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     ahead: () => heading,
     back,
     busy: () => busy || !!town?.busy(),
-    // On the trip to the town, a step back hurries it like a tap (GF-04).
+    // On New's trip, a step back hurries it like a tap (GF-04).
     hurry: () => {
       if (trip) skip?.()
       return trip
@@ -810,19 +822,19 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   }
   function startNew(): void {
     towns = env.towns
-    // Saved as it starts, already in the square: closing the game on the way there loses nothing.
+    // Saved as it starts, already on the map: closing the game on the way there loses nothing.
     session = createSession('game', newSave(), store)
     store.save(session.save)
     move(async () => {
       trip = true
-      head(DEPTH.town)
+      head(DEPTH.valley)
       hurrying(() => {
         sky?.skip()
       })
       if (at === 'menu') await sky?.toStars()
       at = 'stars'
       await land()
-      await ride(FIRST_TOWN, true)
+      sayOpening(MAP)
     })
   }
   $('new').addEventListener('click', () => {

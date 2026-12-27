@@ -23,7 +23,7 @@ export type Where =
 
 export interface Save {
   readonly where: Where
-  /** Where AST-3R last stood in each town. A town that isn't here hasn't been visited: its square is where to start (GF-04). */
+  /** Where AST-3R last stood in each town. A town that isn't here hasn't been visited. */
   readonly stands: Readonly<Partial<Record<TownId, Stand>>>
   /** Each stall's own state, by stall id. */
   readonly stalls: Readonly<Record<string, string>>
@@ -31,8 +31,13 @@ export interface Save {
   readonly aside: Readonly<Record<string, string>>
 }
 
-/** GF-04: a new game is in Octus Valley's square. One the harness makes is in the played stall's town (H-24). */
-export function newSave(stalls: Save['stalls'] = {}, town: TownId = FIRST_TOWN): Save {
+/** GF-04: a new game is at the spaceport, on the world's map, and the player goes on from there. */
+export function newSave(): Save {
+  return { where: { place: 'valley', spot: 'spaceport' }, stands: {}, stalls: {}, aside: {} }
+}
+
+/** One that begins with a stall already played is in the square of its town (GF-13, H-24). */
+export function saveIn(town: TownId, stalls: Save['stalls'] = {}): Save {
   return { where: { place: 'town', town, stall: null }, stands: {}, stalls, aside: {} }
 }
 
@@ -164,7 +169,7 @@ export function createSaveStore(storage: Storage | null): SaveStore {
   }
   if (get(SAVE_KEY) === null && get(BACKUP_KEY) === null) {
     const bakery = get(V1_BAKERY_KEY)
-    if (bakery !== null) store.save(newSave({ bakery }))
+    if (bakery !== null) store.save(saveIn(FIRST_TOWN, { bakery }))
   }
   return store
 }
@@ -212,5 +217,5 @@ export function createSession(kind: Session['kind'], from: Save, store: SaveStor
  */
 export function harnessSession(store: SaveStore, town?: string): Session {
   const at = isBuiltTown(town) ? town : FIRST_TOWN
-  return createSession('game', store.load() ?? newSave({}, at), store)
+  return createSession('game', store.load() ?? saveIn(at), store)
 }

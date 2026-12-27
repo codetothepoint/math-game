@@ -156,21 +156,48 @@ const PORT: Save = {
 }
 
 describe('the game with two towns', () => {
-  it('GF-04: New goes to Octus Valley', async () => {
+  it('GF-04: New stops at the spaceport, says to tap a town, and goes nowhere until one is', async () => {
     start()
     await atMenu()
     $('new').click()
+    expect(store.load()?.where).toEqual({ place: 'valley', spot: 'spaceport' })
+    await at('Back to the star chart')
+    expect(map().spot).toBe('spaceport')
+    expect([seen.rides, seen.made]).toEqual([[], []])
+    const line = $('opening')
+    expect([line.textContent, line.classList.contains('gone')]).toEqual([
+      'Where to first? Tap a town',
+      false,
+    ])
+    pick('hearthbake')
+    expect(line.classList.contains('gone')).toBe(true)
+    go().click()
     await at('Back to the map')
     expect(seen.rides).toEqual(['spaceport to hearthbake'])
-    expect(seen.made).toEqual(['hearthbake'])
     expect(town()).toMatchObject({ name: 'Octus Valley', newcomer: true, stall: null })
+    expect([seen.arrived, seen.made]).toEqual([1, ['hearthbake']])
     expect(store.load()?.where).toEqual({ place: 'town', town: 'hearthbake', stall: null })
+  })
+
+  it('TS-55: going aboard in a town opens the map there, and Resume still goes back to the town', async () => {
+    start(PORT)
+    await atMenu()
+    $('resume').click()
+    await at('Back to the map')
+    expect($('opening').classList.contains('gone')).toBe(true)
+    town().onBoard()
+    await at('Back to the star chart')
+    expect(map().spot).toBe('port-ledger')
+    expect($('opening').classList.contains('gone')).toBe(true) // only a new game's map says what to do
+    expect(store.load()?.where).toEqual(PORT.where)
+    pick('hearthbake')
+    expect(go().textContent).toBe('Ride there')
   })
 
   it('TS-24: either town can be ridden to from the other, and each remembers where AST-3R stood', async () => {
     start({
       ...PORT,
-      where: { ...newSave().where },
+      where: { place: 'town', town: 'hearthbake', stall: null },
       stands: { hearthbake: PORT.stands.hearthbake! },
     })
     await atMenu()
@@ -198,8 +225,8 @@ describe('the game with two towns', () => {
     await at('Back to the map')
     expect(seen.rides).toEqual(['hearthbake to port-ledger'])
     expect(seen.made).toEqual(['hearthbake', 'port-ledger'])
-    // off the boat at its own quay, and on to the square
-    expect(town()).toMatchObject({ name: 'Port Myriad', at: [-1.6, 0.8, Math.PI / 2] })
+    // off the boat at its own landing stage
+    expect(town()).toMatchObject({ name: 'Port Myriad', at: [-3.5, 0, Math.PI / 2] })
     expect(town().newcomer).toBe(true)
     expect(seen.arrived).toBe(1)
     expect(town().games.list).toEqual([]) // none of its own yet, and none of Octus Valley's
@@ -208,7 +235,7 @@ describe('the game with two towns', () => {
       where: { place: 'town', town: 'port-ledger', stall: null },
       stands: {
         hearthbake: { x: 1, z: 2, dir: 0.5 },
-        'port-ledger': { x: 0, z: 1.8 },
+        'port-ledger': { x: -1.9, z: 1 },
       },
     })
 
@@ -222,7 +249,7 @@ describe('the game with two towns', () => {
     await at('Back to the map')
     expect(seen.rides).toHaveLength(1)
     expect(seen.arrived).toBe(1)
-    expect(town().at?.slice(0, 2)).toEqual([0, 1.8])
+    expect(town().at?.slice(0, 2)).toEqual([-1.9, 1])
   })
 
   it('GF-05, GF-11: Resume goes back to the town the game was left in, and on the way out nothing changes that', async () => {

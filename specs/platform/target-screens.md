@@ -4,6 +4,8 @@
 
 Status: **proposal** — Dec 20, 2026. The devices the scene canvas (`specs/design/canvas.md`) is checked against. The owner's own device is a Pixel 10 Pro Fold. Platform detail lives here so the design specs stay platform-neutral (constitution §11).
 
+Which comes first is GF-30's rule (`specs/game-flow.md`): design for a wide window on a bigger screen (the open Fold held wide, a tablet held sideways), then the folded phone held sideways, then every upright one.
+
 ## Devices
 | Device | Pixels (landscape where it applies) | Shape | Physical density |
 |--------|-------------------------------------|-------|------------------|
