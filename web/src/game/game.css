@@ -70,6 +70,7 @@ input:focus-visible {
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.25s;
+  padding: var(--st) var(--sr) var(--sb) var(--sl); /* names keep to the part of the screen that is all there */
 }
 .tags.on {
   opacity: 1;
@@ -93,9 +94,6 @@ input:focus-visible {
   color: #d5def2;
 }
 /* the star chart's names are written straight on the sky */
-.tags.chart {
-  padding: var(--st) var(--sr) var(--sb) var(--sl);
-}
 .chart .tag {
   touch-action: none;
   width: min-content;
@@ -145,6 +143,31 @@ input:focus-visible {
 .tag.day.built {
   background: #fff;
   color: var(--line);
+}
+.tag.day {
+  touch-action: none;
+}
+/* its town is off that edge of the window */
+.tag:is(.east, .west, .north, .south)::after {
+  content: '';
+  display: inline-block;
+  width: 0.42em;
+  height: 0.42em;
+  margin-left: 0.45em;
+  border: solid currentcolor;
+  border-width: 0.15em 0.15em 0 0;
+  transform: translateY(-0.12em) rotate(45deg);
+}
+.tag.west::after {
+  float: left;
+  margin: 0.5em 0.45em 0 0.1em;
+  transform: rotate(-135deg);
+}
+.tag.north::after {
+  transform: translateY(0.05em) rotate(-45deg);
+}
+.tag.south::after {
+  transform: translateY(-0.2em) rotate(135deg);
 }
 /* a name is thinner than a finger: its touch area isn't */
 .tag::before {
