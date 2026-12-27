@@ -50,7 +50,9 @@ export const ARM = (() => {
   return { bend, from: (sy - bend * sx) / n }
 })()
 
-const SEEN = 2.4, // the galaxy is a disc seen aslant: at most this much longer one way than the other
+const WIDE = 1.5, // the galaxy is a disc seen aslant, always wider than it is tall: at least by this much,
+  SEEN = 2.4, // and at most by this
+  UPRIGHT = 0.8, // a window narrower than this, for its height, is an upright one
   ROOMY = 38, // a globe this big shows what stands on it
   REACH = 1.2 // a globe with what stands on it
 /** Where a name starts, under its globe. */
@@ -59,7 +61,8 @@ export const UNDER = 1.1
 /**
  * Lays the galaxy out in a window so that every world and every name is clear of the others, as big as that allows.
  * All in pixels, y down. names: [{ w, h }], sizes: how big each globe is, corners: boxes [x0, y0, x1, y1] to keep clear.
- * Where even the best is smaller than `least`, the galaxy is laid out bigger than the window, to be moved about in.
+ * Where even the best is smaller than `least`, the galaxy is laid out bigger than the window, to be moved along. An upright
+ * window asks for bigger globes, and only the width grows: it shows a part of a wide galaxy, never one squeezed to fit.
  */
 export function arrange({
   W,
@@ -68,16 +71,16 @@ export function arrange({
   sizes,
   corners = [],
   edge = [10, 8, 12, 8],
-  least = 30,
+  least = W < H * UPRIGHT ? max(30, min(46, H / 19)) : 30,
   most = 112,
 }) {
   let best = null
   W = max(W, 240)
   H = max(H, 240)
-  for (let more = 1; more < 2.4 || !best; more += 0.08) {
-    const wide = W > H,
-      w = W * (wide ? more : 1 + (more - 1) * 0.35),
-      h = H * (wide ? 1 + (more - 1) * 0.35 : more)
+  const upright = W < H * UPRIGHT
+  for (let more = 1; more < 4 || !best; more += upright ? 0.2 : 0.08) {
+    const w = W * more,
+      h = H * (upright ? 1 : 1 + (more - 1) * 0.35)
     best = fit(w, h, names, sizes, more > 1 ? [] : corners, edge, most)
     if (best && best.globe >= least) break
   }
@@ -119,7 +122,7 @@ function fit(w, h, names, sizes, corners, [top, right, bottom, left], most) {
         }
       if (ax <= 0 || ay <= 0) return null
       ax = min(ax, ay * SEEN)
-      ay = min(ay, ax * SEEN)
+      ay = min(ay, ax / WIDE)
       const middle = (k, a, from, to, before, after) => {
           let lo = -Infinity,
             hi = Infinity
