@@ -19,6 +19,15 @@ export const ccw = (p) => {
   })
   return a < 0 ? p.slice().reverse() : p
 }
+/** The two triangles of an ink line: which end each corner is at, and on which side. */
+const ENDS = [
+  [0, -1],
+  [0, 1],
+  [1, 1],
+  [0, -1],
+  [1, 1],
+  [1, -1],
+]
 export class Kit {
   /** line: how wide an outline of width 1 is. ink: its color where a shape names none. */
   constructor({ line = LINE_W, ink = INK } = {}) {
@@ -125,24 +134,36 @@ export class Kit {
       })
       return this
     }
+    // points in the same place are one: ky says which. A town is some ten thousand shapes, so all of this goes by number
     const key = (q) =>
         Math.round(q[0] * 500) + ',' + Math.round(q[1] * 500) + ',' + Math.round(q[2] * 500),
-      acc = {},
-      ky = Q.map(key)
+      ids = new Map(),
+      acc = [],
+      ky = Q.map((q) => {
+        const k = key(q)
+        let id = ids.get(k)
+        if (id === undefined) {
+          ids.set(k, (id = acc.length))
+          acc.push([])
+        }
+        return id
+      })
     for (const f of faces) {
-      let n = [0, 0, 0]
+      let x = 0,
+        y = 0,
+        z = 0
       for (let i = 0; i < f.length; i++) {
         const a = Q[f[i]],
           b = Q[f[(i + 1) % f.length]]
-        n[0] += (a[1] - b[1]) * (a[2] + b[2])
-        n[1] += (a[2] - b[2]) * (a[0] + b[0])
-        n[2] += (a[0] - b[0]) * (a[1] + b[1])
+        x += (a[1] - b[1]) * (a[2] + b[2])
+        y += (a[2] - b[2]) * (a[0] + b[0])
+        z += (a[0] - b[0]) * (a[1] + b[1])
       }
-      const l = Math.hypot(...n) || 1
-      n = n.map((v) => v / l)
+      const l = Math.hypot(x, y, z) || 1,
+        n = [x / l, y / l, z / l]
       N.push(n)
       for (const i of f) {
-        const a = (acc[ky[i]] ??= [])
+        const a = acc[ky[i]]
         if (!a.some((m) => m[0] * n[0] + m[1] * n[1] + m[2] * n[2] > 0.995)) a.push(n)
       }
     }
@@ -158,12 +179,12 @@ export class Kit {
           l = Math.hypot(...r) || 1
         return r.map((t) => t / l)
       })
-    const mit = {}
-    for (const k in acc) {
+    const mit = acc.map((a) => {
+      if (!a.length) return undefined
       // the point where all the faces' outlines meet once each moves out by the same width
-      const a = acc[k],
-        s = [0, 1, 2].map((i) => a.reduce((t, n) => t + n[i], 0)),
-        l = Math.hypot(...s) || 1,
+      const s = [0, 0, 0]
+      for (const n of a) for (let i = 0; i < 3; i++) s[i] += n[i]
+      const l = Math.hypot(s[0], s[1], s[2]) || 1,
         A = [0.02, 0, 0, 0, 0.02, 0, 0, 0, 0.02]
       for (const n of a) for (let i = 0; i < 9; i++) A[i] += n[(i / 3) | 0] * n[i % 3]
       const b = s.map((v) => v + (0.02 * v) / l),
@@ -176,10 +197,10 @@ export class Kit {
         Z = [A[2], A[5], A[8]],
         d = D(X, Y, Z) || 1
       let v = [D(b, Y, Z) / d, D(X, b, Z) / d, D(X, Y, b) / d]
-      const L = Math.hypot(...v)
+      const L = Math.hypot(v[0], v[1], v[2])
       if (L > 1.9) v = v.map((t) => (t * 1.9) / L)
-      mit[k] = [s.map((t) => t / l), v]
-    }
+      return [s.map((t) => t / l), v]
+    })
     // where a shape stands on the ground, its outline lies on the ground round it
     if (this.ground)
       for (let i = 0; i < Q.length; i++) {
@@ -188,39 +209,43 @@ export class Kit {
         if (m && m[1][1] < 0 && Math.abs(q[1] - this.ground(q[0], q[2])) < 0.03)
           m[1] = [m[1][0], 0.034 / w, m[1][2]]
       }
+    const { t: T, h: H } = this
     faces.forEach((f, fi) => {
       const n = N[fi],
         c = hex(col(fi, n))
-      for (let i = 1; i < f.length - 1; i++)
-        for (const j of [f[0], f[i], f[i + 1]]) {
-          const q = Q[j],
-            m = mit[ky[j]]
-          if (o.shell) break
-          this.t.p.push(...q)
-          this.t.n.push(...(NN ? NN[j] : o.smooth ? m[0] : n))
-          this.t.c.push(...c)
-        }
+      if (!o.shell)
+        for (let i = 1; i < f.length - 1; i++)
+          for (let k = 0; k < 3; k++) {
+            const j = f[k ? i + k - 1 : 0],
+              q = Q[j],
+              m = NN ? NN[j] : o.smooth ? mit[ky[j]][0] : n
+            T.p.push(q[0], q[1], q[2])
+            T.n.push(m[0], m[1], m[2])
+            T.c.push(c[0], c[1], c[2])
+          }
       if (!o.flat)
         for (let i = 1; i < f.length - 1; i++)
-          for (const j of [f[0], f[i + 1], f[i]]) {
-            const q = Q[j],
-              m = mit[ky[j]]
-            this.h.p.push(...q)
-            this.h.m.push(...m[1].map((v) => v * w))
-            this.h.c.push(...ink)
+          for (let k = 0; k < 3; k++) {
+            const j = f[k ? i + 2 - k : 0],
+              q = Q[j],
+              m = mit[ky[j]][1]
+            H.p.push(q[0], q[1], q[2])
+            H.m.push(m[0] * w, m[1] * w, m[2] * w)
+            H.c.push(ink[0], ink[1], ink[2])
           }
     })
     if (o.edge) {
-      const E = {}
+      const E = new Map()
       faces.forEach((f, fi) =>
         f.forEach((a, i) => {
           const b = f[(i + 1) % f.length],
-            k = ky[a] < ky[b] ? ky[a] + '|' + ky[b] : ky[b] + '|' + ky[a]
-          ;(E[k] ??= []).push([fi, a, b])
+            k = Math.min(ky[a], ky[b]) * acc.length + Math.max(ky[a], ky[b]),
+            e = E.get(k)
+          if (e) e.push([fi, a, b])
+          else E.set(k, [[fi, a, b]])
         }),
       )
-      for (const k in E) {
-        const e = E[k]
+      for (const e of E.values()) {
         if (e.length < 2) continue
         const [x, y] = [N[e[0][0]], N[e[1][0]]]
         if (x[0] * y[0] + x[1] * y[1] + x[2] * y[2] < (o.crease ?? 0.8))
@@ -235,20 +260,15 @@ export class Kit {
       b = this.P(b)
     }
     const L = this.l,
-      k = hex(c)
-    for (const [e, s] of [
-      [0, -1],
-      [0, 1],
-      [1, 1],
-      [0, -1],
-      [1, 1],
-      [1, -1],
-    ]) {
-      L.a.push(...(e ? b : a))
-      L.b.push(...(e ? a : b))
+      k = hex(c),
+      wide = w * this.line
+    for (const [e, s] of ENDS) {
+      const [p, q] = e ? [b, a] : [a, b]
+      L.a.push(p[0], p[1], p[2])
+      L.b.push(q[0], q[1], q[2])
       L.s.push(e ? -s : s)
-      L.c.push(...k)
-      L.w.push(w * this.line)
+      L.c.push(k[0], k[1], k[2])
+      L.w.push(wide)
     }
     return this
   }

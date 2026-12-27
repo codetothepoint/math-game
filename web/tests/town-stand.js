@@ -246,29 +246,36 @@ export const atPlay = (
       expect(said).toContain('aboard')
       expect(away(ride.deck)).toBeLessThan(0.1)
       expect(town.where().stall).toBe(null)
-      town.stop()
+    }, 20_000)
 
-      // and by a tap on the boat, or on the pin over it
+    it('TS-55: a tap on the ride, or anywhere on the pin over it, takes AST-3R back aboard, each time it comes', async () => {
+      await open(make)
+      const { ride } = town.probe.town
+      town.stop()
+      document.body.innerHTML = '<div id="host"></div>'
+      await open(make, { at: [...ride.stand, 0] })
+      const { me, V: v, onScreen: on, tap: press } = town.probe
       const [x, y, z] = ride.pin
+      v.k = 1
+      let times = 0
       for (const [px, py] of [
         [ride.deck, [0, 0]],
         [ride.pin, [0, -8]],
         [ride.pin, [-45, -68]], // on the words
         [ride.pin, [45, -68]],
       ].map(([at, by]) => [at === ride.pin ? [x, y, z] : [at[0], 0.4, at[1]], by])) {
-        document.body.innerHTML = '<div id="host"></div>'
-        await open(make, { at: [...ride.stand, 0] })
+        for (let i = 0; i < 80 && town.busy(); i++) await run(0.1)
         await run(1)
-        const { V: v, onScreen: on, tap: press } = town.probe
-        v.k = 1
-        await run(1)
-        const p = on(...px)
+        expect([town.busy(), me.path]).toEqual([false, []])
         // the pin is there once AST-3R has lingered
         await run(py[1] ? 8 : 0)
+        const p = on(...px)
         press(p.x + py[0], p.y + py[1])
         await run(4)
-        expect(said).toContain('aboard')
-        town.stop()
+        expect(said.filter((s) => s === 'aboard')).toHaveLength(++times)
+        expect(Math.hypot(me.x - ride.deck[0], me.z - ride.deck[1])).toBeLessThan(0.1)
+        // it comes here again, and gets off
+        town.arrive()
       }
     }, 20_000)
 
