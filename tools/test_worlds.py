@@ -70,7 +70,7 @@ def main() -> None:
     expect_error(".yml file", {"world-04.yml": REAL}, "expected world-NN.yaml")
     expect_error("stray file", {"notes.txt": "x"}, "expected world-NN.yaml")
     expect_error("bad yaml", {"world-04.yaml": "world: 4\nname: [\n"}, "world-04.yaml:")
-    expect_error("duplicate key", real("        job: Pack a shipment.", "        job: x\n        job: Pack a shipment."), "duplicate key 'job'")
+    expect_error("duplicate key", real("        job: Load a ship", "        job: x\n        job: Load a ship"), "duplicate key 'job'")
     expect_error("unhashable key", {"world-04.yaml": "world: 4\n? [a, b]\n: 1\n"}, "a key must be a plain value")
     expect_error("not UTF-8", {"world-04.yaml": b"world: 4\nname: \xff\xfe\n"}, "not UTF-8 text")
     expect_error("nested too deeply", {"world-04.yaml": "world: 4\nname: " + "[" * 5000 + "]" * 5000 + "\n"}, "nested too deeply")
