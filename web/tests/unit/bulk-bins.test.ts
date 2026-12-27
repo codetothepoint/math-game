@@ -148,6 +148,26 @@ describe('the trough', () => {
     expect(before - now()).toBeGreaterThan(24)
   })
 
+  it('BB-03: turns when the finger does, though it went out slowly and came back quickly', () => {
+    const g = open(part, { window: WINDOWS.small, kept: kept(5, '8*4/10', { work: { at: 0 } }) })
+    const [x, y] = mark(g, 0, 80)
+    const go = (from: number, to: number, speed: number): void => {
+      const steps = Math.ceil(Math.abs(to - from) / speed / 0.02)
+      for (let i = 1; i <= steps; i++) {
+        g.send('move', [x + from + ((to - from) * i) / steps, y - 60])
+        run(0.02)
+      }
+    }
+    g.send('down', [x, y - 60])
+    go(0, 90, 60)
+    go(90, 0, 600)
+    expect(g.work()).toEqual({ at: 0 })
+    run(0.3)
+    go(0, 30, 60)
+    g.send('up', [x + 30, y - 60])
+    expect(g.work<{ at: number }>()!.at).toBeGreaterThan(1)
+  })
+
   it('SH-33: goes by marks and by pounds from the keys, and stops at both ends', () => {
     const g = open(part, { kept: at(0) })
     expect(g.key(NAME.back).node.disabled).toBe(true)

@@ -591,12 +591,17 @@ function make(shop: Shop): ShopGame<Order> {
     const fine = Math.min(1, r.w / marks / dp / APART)
     const quick = Math.min(1, Math.max(0, (held.speed - SLOW[0]) / (SLOW[1] - SLOW[0])))
     held.to += (by / r.w) * marks * lerp(fine, 1, quick)
+    // Past an end it follows the finger, and never further, so that it turns back when the finger does.
+    held.to = Math.max(Math.min(0, markAt(x)), Math.min(Math.max(marks, markAt(x)), held.to))
     held.gone += Math.abs(by) / dp
     const from = held.x
     held.x = x
-    if (!put(held.to, false)) return
-    if (held.still > RESTED) held.rest = { at: was, x: from }
-    held.still = 0
+    if (put(held.to, false)) {
+      if (held.still > RESTED) held.rest = { at: was, x: from }
+      held.still = 0
+    }
+    // Further than a slip, it is on its way somewhere else.
+    if (held.rest && Math.abs(x - held.rest.x) >= ROLL * dp) held.rest = null
   }
   const finger: Finger = {
     down(q) {
@@ -620,18 +625,13 @@ function make(shop: Shop): ShopGame<Order> {
     move(q) {
       if (round) drag(q.x)
     },
-    up(q, far) {
+    up(_, far) {
       const was = held
       held = null
       if (was && round) {
         if (was.tap !== null && !far) put(was.tap, false)
         // A finger rolls a little as it lifts: the gate stays on the mark it had rested on.
-        else if (
-          was.rest &&
-          was.still < SLIP &&
-          Math.abs(q.x - was.rest.x) < ROLL * shop.at().view.dp
-        )
-          put(was.rest.at, false)
+        else if (was.rest && was.still < SLIP) put(was.rest.at, false)
         drawGate()
         if (at !== was.last) shop.say(NAME.gate(at, round.d))
       }

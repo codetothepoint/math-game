@@ -71,8 +71,8 @@ function plan(at: Layout, many: number) {
   let price: Rect = { x: m.x, y: m.y, w: m.w, h: priceH }
   let strip: Rect = { x: m.x, y: m.y + m.h - stripH, w: m.w, h: stripH }
   if (wide) {
-    price = { ...price, w: m.w * 0.47 }
-    strip = { x: m.x + m.w * 0.47 + 12, y: m.y + 5, w: m.w * 0.53 - 12, h: 68 }
+    price = { ...price, w: m.w * 0.46 }
+    strip = { x: m.x + m.w * 0.46 + 10, y: m.y + 5, w: m.w * 0.54 - 10, h: 68 }
   }
   let tray: Rect
   let works: Rect
@@ -301,24 +301,14 @@ function make(shop: Shop): ShopGame<Price> {
     const d = at.out
     const k = at.crank
     const stacked = c.h > 100
-    // The price, as big as its board lets it be, with what it is a part of.
+    // The price, with what it is a part of: as big as the board lets it be, and never too small to read (SH-31).
+    const said = Math.max(13.2 * shop.at().view.dp, Math.min(29, (c.w - 100) / 5.4))
+    const from = c.x + Math.max(6, (c.w - 80 - said * 5.4) / 2)
     const price = stacked
       ? frac(c.x + c.w / 2, c.y + 47, [round.price, 100], 38, '#fff3c4') +
         sign(c.x + c.w / 2, c.y + 105, 'of a dollar', 26, '#fff3c4')
-      : frac(
-          c.x + c.w / 2 - Math.min(92, c.w * 0.27),
-          c.y + c.h / 2,
-          [round.price, 100],
-          34,
-          '#fff3c4',
-        ) +
-        sign(
-          c.x + c.w / 2 + Math.min(48, c.w * 0.17),
-          c.y + c.h / 2,
-          'of a dollar',
-          Math.min(29, c.w / 11),
-          '#fff3c4',
-        )
+      : frac(from + 34, c.y + c.h / 2, [round.price, 100], 34, '#fff3c4') +
+        sign(from + 80 + said * 2.7, c.y + c.h / 2, 'of a dollar', said, '#fff3c4')
     const arm = at.flat ? 44 : 56
     machineG.innerHTML = `<g transform="translate(${dx.toFixed(1)} 0)">${
       box(m.x + 14, m.y + m.h - 6, 44, 22, 6, { fill: '#8a5a12', ink: '#4f3208' }) +
@@ -625,9 +615,8 @@ function make(shop: Shop): ShopGame<Price> {
     const all = at.column(paid.dimes + Math.ceil(paid.pennies / 10) - 1)
     if (q.x < at.tray.x - reach || q.x > all.x + all.w + reach) return null
     if (!paid.dimes || !paid.pennies) return paid.dimes ? 'dimes' : 'pennies'
-    // One dime by itself still has room for a finger (SH-31).
     const last = at.column(paid.dimes - 1)
-    return q.x < Math.max(last.x + last.w, at.tray.x + reach) ? 'dimes' : 'pennies'
+    return q.x < last.x + last.w ? 'dimes' : 'pennies'
   }
   function back(s: Sort): void {
     if (!shop.live() || paid[s] < 1) return
