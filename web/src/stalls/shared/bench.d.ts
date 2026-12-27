@@ -24,7 +24,6 @@ export interface Bench {
   readonly desk: Box
   readonly docket: Box
   readonly counter: Box & { readonly wheels: readonly Box[] }
-  readonly lever: Box | null
   readonly go: Box
   readonly again: Box
   readonly learn: Box
@@ -41,13 +40,9 @@ export function over(a: Box, b: Box): number
 export function benchAt(
   window: Window,
   wheels: number,
-  options?: {
-    readonly after?: boolean
-    readonly lever?: number
-    readonly sheet?: number
-    readonly beside?: boolean
-  },
+  options?: { readonly after?: boolean },
 ): Bench
+export function topBarAt<M extends object>(M: M): M & Bench
 export function wheelAt(
   counter: Bench['counter'],
   p: Point,

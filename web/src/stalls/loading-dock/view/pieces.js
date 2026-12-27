@@ -117,6 +117,22 @@ export function bounds(pieces) {
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
 }
 
+/**
+ * LD-02: a tidy pile. There is room beside the stacks, or under them, for as many as the round began with. Where fewer are left
+ * the rows and the single ones come up close to them.
+ */
+export function closeUp(pieces) {
+  const stacks = pieces.filter((p) => p.kind === 'stack'),
+    rest = pieces.filter((p) => p.kind !== 'stack')
+  if (!stacks.length || !rest.length) return pieces
+  const a = bounds(stacks),
+    b = bounds(rest),
+    room = gapOf(stacks[0].u) * 3 + 1,
+    dx = Math.max(0, b.x - (a.x + a.w) - room),
+    dy = dx || b.x >= a.x + a.w ? 0 : Math.max(0, b.y - (a.y + a.h) - room)
+  return pieces.map((p) => (p.kind === 'stack' ? p : { ...p, x: p.x - dx, y: p.y - dy }))
+}
+
 /** LD-02: a stack opened into its ten rows, or a row into its ten crates, each where it was. */
 function opened(p) {
   const kind = p.kind === 'stack' ? 'row' : 'one'

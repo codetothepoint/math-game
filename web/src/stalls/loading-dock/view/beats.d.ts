@@ -1,35 +1,43 @@
 export const FLY: number
 export const RETURN: number
 export const HANG: number
+export const BACK: number
+export const BREATH: number
+export const TOOT: number
+export const BUMP: number
+export const SLOW: number
+export const JOY: number
+export const SPLIT: Readonly<Record<'room' | 'part' | 'hold' | 'settle' | 'done', number>>
+export const END: Readonly<
+  Record<'toot' | 'note' | 'sum' | 'answer' | 'roll' | 'each' | 'away', number>
+>
+export const PULSE: Readonly<Record<'every' | 'long', number>>
 export interface Beat {
   readonly opens: number
   readonly full: number
   readonly total: number
   readonly free: number
-  readonly through: boolean
+  readonly good: boolean
+  readonly down?: number
   readonly land?: number
+  readonly jerk?: number
   readonly back?: number
   fill(truck: number): number
 }
 export function lifting(lift: {
   readonly trucks: number
   readonly opens: boolean
-  readonly through: boolean
+  readonly good: boolean
 }): Beat
-interface Reasons {
-  readonly why: number
-  readonly line: number
-  readonly lines: number
-}
-export const RIGHT: Reasons & Readonly<Record<'toot' | 'note' | 'roll' | 'each' | 'away', number>>
-export const SHORT: Reasons & Readonly<Record<'hop' | 'hops', number>>
-export function reasons(
+export function part(t: number, from: number, to: number): number
+export function splitting(
   t: number,
-  when: Reasons,
-  calm?: boolean,
-): { written: number; lit: number | null; into: number }
+  whole?: boolean,
+): Readonly<Record<'room' | 'gone' | 'part' | 'settle' | 'done' | 'next', number>>
+export function bumped(since: number): number
 export function notesOf(truck: number, trucks: number): number[]
 export function tooting(t: number, truck: number, trucks: number): number | null
 export function rolling(t: number, truck: number, calm?: boolean): number
-export function over(outcome: 'right' | 'short', trucks: number): number
-export function hopping(t: number, crate: number): number
+export function over(trucks: number): number
+export function jumping(t: number): number
+export function pulsing(t: number): number

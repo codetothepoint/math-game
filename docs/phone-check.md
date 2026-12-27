@@ -47,6 +47,18 @@ For each one that is open: is it clear what to do from the first round alone? Is
 6. **Produce Scale:** stack Emmy's crates on the cart, heaviest at the bottom, going by the numbers on them. Drag a crate up or down and the others make room, or tap it and then tap the one whose place it should take. A crate with a heavier one on it goes flat: is that funny every time, and is it plain which one it was and why? From level 2 there are hundredths, from level 3 a longer number may be less, at level 5 there are five crates either side of a pound. Can five be picked up easily with the phone sideways?
 7. **Bulk Bins:** drag the gate along the trough to where everybody's oats come to, or tap the trough there. Everybody takes theirs in turn. Too few and the last ones go without, too many and the mice have a party. Can the gate be put on the mark you want with a finger?
 
+## Port Myriad's Loading Dock (`specs/stalls/w04-loading-dock.md` §9)
+
+Sideways first, then upright.
+
+1. **One idea:** give 30 each of 137 for 4 trucks. Is it plain that 137 has become 120, done, and 17, a smaller problem of its own? On the docket, on the platform, and in what Mary says?
+2. **What next:** is there always one thing that asks to be touched: a wheel, the big lever, or Next load? Leave it alone for a while: the next thing glows, and in the very first round a small hand shows it.
+3. **The shutters:** wheels too big for the problem close by themselves. Does that help, or does it give too much away?
+4. **Too many:** set 40 and pull. Does it feel like "try a smaller number", and not like a mistake? The wheels stay at 40.
+5. **The end:** it comes by itself. Is it plain why the last crate stays, and does the docket show how 30 and 4 make 34?
+6. **Level 1** opens with the crates already in two piles. Is that a good way in? Then level 2, where the first split is the player's own and plays slower.
+7. **Flow:** set the next number and pull as soon as you know it, even while the crane works: every tap counts. Can all nine plates be read, folded and unfolded?
+
 ## The harness (`specs/harness.md` §7)
 
 1. **In and out:** start menu › menu button › About › **Build harness**; **Back to the game** returns.

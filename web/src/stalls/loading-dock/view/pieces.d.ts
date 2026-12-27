@@ -29,6 +29,8 @@ export const tryIn: FitIn<Fit | null>
 export const fitIn: FitIn<Fit>
 export function setOut(n: number, fit: Fit): Piece[]
 export function bounds(pieces: readonly Piece[]): { x: number; y: number; w: number; h: number }
+/** The rows and single crates close to the stacks. */
+export function closeUp(pieces: Piece[]): Piece[]
 export function deal(
   pieces: readonly Piece[],
   amounts: readonly number[],
