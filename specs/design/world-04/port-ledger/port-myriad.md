@@ -33,7 +33,7 @@ One unit is a little over a metre. x runs east, z runs south, and (0, 0) is on t
 
 | Thing | Where (x, z) | Notes |
 |-------|--------------|-------|
-| The harbor | west of x = 0 | The river, about 29 wide here. The steamer comes from the north, lies at the Landing for most of a minute with a plank down, and steams on to the south. The other bank is green country |
+| The harbor | west of x = 0 | The river, about 29 wide here. The steamer waits at the Landing in line with the gate, its foredeck at the stage and a plank down (TS-55). The other bank is green country |
 | The quay | x 0 to 12.4, z -20 to 20 | Pale stone in big squares, straight along the water |
 | **Napier's Landing** | the landing stage, x -4.6 to 0, z -4.3 to 4.3 | Level with the steamer's deck and with the quay, so nobody needs a step (TS-43). A gate with its name stands at x = 0.75, and what comes through it is the floor |
 | The floor | x 1.7 to 9.7, z -4 to 4 | The town's square. Ten slabs by ten (§4) |
@@ -52,7 +52,7 @@ One unit is a little over a metre. x runs east, z runs south, and (0, 0) is on t
 
 **Around it** (TS-46): river banks with reeds, woods and wild meadow. No striped fields.
 
-**As it grows.** The town's shape, if the owner accepts it, is the seven bridges of Königsberg (`../places.md` §4). What opens first is that shape's east bank, whole and finished. The island, the west bank and the point lie downriver, to the south, with all seven bridges on that side, so that the harbor in front of the Landing stays open and the steamer reaches it without waiting for a bridge. A bridge lifts only when it steams on past the town. Until a piece of land has a stall there is no bridge to it, and it is only green country across the water. If he prefers another shape, the opening town stands as it is.
+**As it grows.** The town's shape, if the owner accepts it, is the seven bridges of Königsberg (`../places.md` §4). What opens first is that shape's east bank, whole and finished. The island, the west bank and the point lie downriver, to the south, with all seven bridges on that side, so that the harbor in front of the Landing stays open and the steamer reaches it without waiting for a bridge. A bridge lifts only when a tall boat goes on past the town. Until a piece of land has a stall there is no bridge to it, and it is only green country across the water. If he prefers another shape, the opening town stands as it is.
 
 ## 4. What is hidden in it (AD-12)
 The town never says any of this (AD-12).

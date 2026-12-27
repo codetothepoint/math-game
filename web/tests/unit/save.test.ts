@@ -7,6 +7,7 @@ import {
   exploreSave,
   harnessSession,
   newSave,
+  saveIn,
   readSave,
   SAVE_KEY,
   V1_BAKERY_KEY,
@@ -147,7 +148,7 @@ describe('GF-13: play from before the start menu', () => {
   it('becomes a saved game in the square, and is left where it was', () => {
     localStorage.setItem(V1_BAKERY_KEY, 'from before')
     const store = createSaveStore(localStorage)
-    expect(store.load()).toEqual(newSave({ bakery: 'from before' }))
+    expect(store.load()).toEqual(saveIn('hearthbake', { bakery: 'from before' }))
     expect(at(V1_BAKERY_KEY)).toBe('from before')
   })
 
@@ -206,7 +207,7 @@ describe('sessions', () => {
   it('H-24: with no saved game the harness makes one, in the square', () => {
     const store = createSaveStore(localStorage)
     harnessSession(store).stall('bakery').write('first')
-    expect(store.load()).toEqual(newSave({ bakery: 'first' }))
+    expect(store.load()).toEqual(saveIn('hearthbake', { bakery: 'first' }))
   })
 
   it('H-24: it makes it in the stall’s own town, and moves nobody who has a saved game', () => {

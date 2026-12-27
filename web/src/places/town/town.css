@@ -124,6 +124,30 @@
   box-shadow: 0 3px 0 rgba(74, 35, 24, 0.28);
   white-space: nowrap;
 }
+#board {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  transition: opacity 0.35s;
+}
+#board.gone {
+  opacity: 0;
+}
+#board b {
+  background: #fff;
+  border: 3px solid var(--line);
+  border-radius: 14px;
+  padding: 3px 13px 4px;
+  font-size: 18px;
+  box-shadow: 0 3px 0 rgba(74, 35, 24, 0.28);
+  white-space: nowrap;
+}
+#board svg {
+  width: 34px;
+}
 #hint {
   position: fixed;
   left: 50%;

@@ -14,7 +14,7 @@ The owner (Dec 25, 2026): "I'd like to see the all layers come together starting
 | **Intro** (GF-02) | The game is opened from its icon | (no chevron; a tap skips it) |
 | **Start menu** (GF-03) | The intro ends | (no chevron) |
 | **Star chart** (TS-20 to TS-22, TS-48) | **Explore**, or the chevron from a world map | The start menu |
-| **World map** (TS-23, TS-24) | Landing on a world picked on the star chart | The star chart |
+| **World map** (TS-23, TS-24) | Landing on a world picked on the star chart, or going aboard a town's ride (TS-55) | The star chart |
 | **Town** (TS-25, TS-43 to TS-47) | The ride to a town picked on the world map | The world map |
 | **Stall** (`specs/towns-and-stalls.md` §5) | AST-3R goes in at its door | The town, outside the same door |
 | **Town game**, a toy or a puzzle (`specs/town-games.md`) | AST-3R stops beside it and the view leans in | The town, beside the game |
@@ -25,7 +25,7 @@ The owner (Dec 25, 2026): "I'd like to see the all layers come together starting
 - GF-03: **The start menu** is simple: **New**, **Resume** and **Explore**. **(owner, Dec 25)** Above them is the game's name, and the menu button (GF-23) is in its corner. Nothing else is on it. The name shown is **AST-3R**, a working title **(proposal)**.
 
 ## 3. New, Resume and Explore
-- GF-04: **New** starts a new saved game. **(owner, Dec 25)** **(proposal, the rest)** It starts in Octus Valley (World 4) until a parent or teacher can set the starting world (constitution §6, `specs/parent-portal.md`). The player sees the trip once, without choosing anything: the star chart, the landing, the ride, and AST-3R in Octus Valley's square; a tap hurries it (GF-25). The new game is saved as it starts, with AST-3R already in the square, so closing the game during the trip resumes there. The trip has no chevron, and the back gesture hurries it like a tap.
+- GF-04: **New** starts a new saved game. **(owner, Dec 25)** "Don't auto navigate the character. Let the player go where they want." **(owner, Dec 26)** **(proposal, the rest)** The player sees one short trip without choosing anything: the star chart, and AST-3R's ship landing at Tessera's spaceport (World 4, until a parent or teacher can set the starting world: constitution §6, `specs/parent-portal.md`). A tap hurries it (GF-25). There the player takes over: the world map is open, with one line at the top, "Where to first? Tap a town", until a town is tapped. The new game is saved as it starts, with AST-3R at the spaceport, so closing the game before the first ride resumes there, with the same line. The trip has no chevron, and the back gesture hurries it like a tap.
   - If there is already a saved game, New asks first: "Start a new game?", "Your saved game will be gone.", with **Keep my game** (first, and the one the back gesture picks) and **Start new**. The old game is replaced only on Start new. With no saved game, New asks nothing.
   - Starting new doesn't clear what was found and left half done in a town's games (`specs/town-games.md` TG-31).
 - GF-05: **Resume** goes back to the saved game, where the player left it. **(owner, Dec 25)** **(proposal, the rest)** No intro trip: inside a stall, the stall opens with its round as it was (GF-10) and its town outside the door. The button names the place under it ("Octus Valley, Bakery"). With no saved game it is shown greyed and does nothing.
@@ -41,7 +41,7 @@ All of this is a **(proposal)**; the owner asked for New and Resume (GF-04, GF-0
 - GF-09: **What it holds:**
   - a version number;
   - where the player is: the star chart; or a world map and the spot on it (the spaceport or a town); or a town, and the stall AST-3R is inside there, if any;
-  - for each town visited, where AST-3R last stood and faced, so that going in again from its own landing stage finds it there. A ride to a town ends at its quay instead;
+  - for each town visited, where AST-3R last stood and faced, so that going in again from its own landing stage finds it there. A ride to a town ends at its landing stage instead;
   - each stall's own state, as that stall's spec lists it (the Bakery: BK-90), its unfinished round included (GF-10).
 
   A game saved when Octus Valley was the only town says no town: it is there.
@@ -73,13 +73,16 @@ All of this is a **(proposal)**; the owner asked for New and Resume (GF-04, GF-0
   - Nothing else passes between them. So a stall opens the same way from the town, from Explore and from the build harness (H-24), and a new stall needs only its registry entry (H-20) to stand behind its own door.
 
 ## 7. Every screen
-- GF-30: The start menu, star chart, world map, town, town games and stalls work in every window shape: folded and unfolded, upright and sideways. No screen asks the player to turn the device. **(proposal; the Bakery's own layouts are BK-74 and BK-76)**
+- GF-30: **Landscape first.** "In general, I think we should favor landscape view. The game should work on portrait view, but should really be designed for landscape on a bigger screen." **(owner, Dec 26)** **(proposal, the rest)**
+  - Every screen is designed for a wide window on a bigger screen: an open folding phone or a tablet held sideways (`specs/platform/target-screens.md`). A folded phone held sideways comes next. Where shapes want different things, the wide one decides.
+  - It then works in every other window shape, upright included: everything can be read, reached and touched, nothing is cut off, and a window that turns or unfolds in the middle of something goes on where it was. An upright window may show less at once, such as part of a map that a finger moves. The Bakery's own layouts are BK-74 and BK-76.
+  - No screen asks the player to turn the device.
 - GF-31: Touch targets are at least 48 × 48 dp and keep clear of camera cutouts and the gesture bar (H-31, H-34). Everything that can be tapped on a map can also be reached by keyboard and screen reader, by name. Townspeople, whose tap only shows their name (TS-47), are read out together instead of one by one.
 - GF-32: Everything works offline after the first load (H-41), except a tune that hasn't been fetched yet, which stays silent until it has.
 
 ## 8. Acceptance (the owner, on his phone)
 1. Tapping the icon plays the intro and lands on the start menu, with New, Resume and Explore. A tap skips the intro.
-2. With no saved game, Resume is greyed. New goes through the stars to Octus Valley's square with AST-3R in it.
+2. With no saved game, Resume is greyed. New goes through the stars to Tessera's spaceport and stops there. Tapping Octus Valley and **Ride there** takes the steamer to its landing stage, and AST-3R stops there too.
 3. Tapping the Bakery sends AST-3R to its door by the ramp, and in. The music is already playing.
 4. In the Bakery the top bar has the chevron, a big Learn how, and the menu button, and no numbers. Rounds keep coming for as long as you play.
 5. The chevron comes back out at the Bakery's door; from there it goes to the world map, the star chart and the start menu, one at a time. The phone's back gesture does the same.
@@ -89,11 +92,11 @@ All of this is a **(proposal)**; the owner asked for New and Resume (GF-04, GF-0
 9. The menu has Sound in every place, with five tunes and Off. A change made in the Bakery holds in the town and after closing the game.
 10. On the start menu, the menu's About section shows the version and opens the build harness.
 11. All of it works folded and unfolded, upright and sideways, and in airplane mode once it has been opened online.
-12. On World 4's map, Port Myriad stands in color like Octus Valley. Tapping it and **Ride there** takes the steamer to its landing stage; its Warehouse Floor opens, and the chevron comes back out to the map, where the steamer now lies at Port Myriad. From there it rides back to Octus Valley. Resume goes to whichever town was played last.
+12. On World 4's map, Port Myriad stands in color like Octus Valley. Tapping it and **Ride there** takes the steamer to its landing stage; its Warehouse Floor opens, and the chevron comes back out to the map, where the steamer now lies at Port Myriad. From there it rides back to Octus Valley. In either town, rolling back to the landing stage and tapping the steamer goes aboard and out to the map (TS-55). Resume goes to whichever town was played last.
 
 ## 9. Open questions
 - The game's name. AST-3R is the player's name and only a working title for the game (GF-03).
 - Whether New should leave what was found in a town's games (GF-04).
-- Whether New should begin in the world that fits the player once more than one world is built (GF-04).
+- Whether New should begin at the world that fits the player once more than one is built (GF-04).
 - What the menu's other sections are (GF-23).
 - Whether a new player's very first trip should say anything about who AST-3R is and why it has come.
