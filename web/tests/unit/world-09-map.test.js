@@ -438,6 +438,42 @@ describe('the names on the map', () => {
     }
   })
 
+  it.each([
+    [320, 568],
+    [568, 320],
+  ])('lie clear of the pin wherever the map is moved to, at %i by %i', async (w, h) => {
+    size(w, h)
+    for (const [i, side] of ['offsetWidth', 'offsetHeight'].entries())
+      vi.spyOn(HTMLElement.prototype, side, 'get').mockImplementation(function () {
+        return measure(this)[i]
+      })
+    await open('spaceport', true)
+    const canvas = document.querySelector('canvas'),
+      send = (Kind, type, x, y, more) => {
+        const e = new Kind(type, more)
+        const has = { clientX: x, clientY: y, button: 0, pointerId: 1 }
+        for (const [k, value] of Object.entries(has)) Object.defineProperty(e, k, { value })
+        canvas.dispatchEvent(e)
+      }
+    for (const across of [-1, -0.5, 0, 0.5, 1])
+      for (const down of [-0.5, 0, 0.5]) {
+        send(WheelEvent, 'wheel', w / 2, h / 2, { deltaY: 9000 }) // as far out as it goes
+        send(PointerEvent, 'pointerdown', w / 2, h / 2)
+        send(PointerEvent, 'pointermove', w / 2 + across * w + 10, h / 2 + down * h + 10)
+        send(PointerEvent, 'pointerup', 0, 0)
+        await run(0.08)
+        const pin = document.querySelector('.pin')
+        const [x, y] = place(pin)
+        for (const tag of document.querySelectorAll('.tag')) {
+          const [[u, v], [wide, high]] = [place(tag), measure(tag)]
+          expect(
+            Math.abs(u - x) < wide / 2 + 16 && v < y && v + high > y - 39,
+            `${tag.textContent} over the pin, moved by ${across}, ${down}`,
+          ).toBe(false)
+        }
+      }
+  })
+
   it('pick a town, built or not, and say which are not built', async () => {
     await open('spaceport')
     const tag = (id) =>
@@ -526,10 +562,38 @@ it('draws no more than Tessera’s towns do', async () => {
 })
 
 it('GF-27: leaves nothing behind when it is closed', async () => {
+  const gone = new Set()
+  for (const kind of [THREE.BufferGeometry, THREE.Material, THREE.Texture]) {
+    const end = kind.prototype.dispose
+    vi.spyOn(kind.prototype, 'dispose').mockImplementation(function () {
+      gone.add(this)
+      return end.call(this)
+    })
+  }
+  const [heard, unheard] = [
+    vi.spyOn(window, 'addEventListener'),
+    vi.spyOn(window, 'removeEventListener'),
+  ]
   await open('spaceport')
   const host = document.getElementById('host')
   expect(host.children).toHaveLength(3) // the picture, the evening light over it, and the names
+  const kept = new Set()
+  drawn.traverse((q) => {
+    if (q.geometry) kept.add(q.geometry)
+    for (const m of [q.material].flat()) {
+      if (!m) continue
+      kept.add(m)
+      for (const { value } of Object.values(m.uniforms ?? {})) if (value?.isTexture) kept.add(value)
+    }
+  })
+  expect(kept.size).toBeGreaterThan(20)
   map.dispose()
+  expect([...kept].filter((x) => !gone.has(x))).toEqual([])
+  for (const [type, f, options] of heard.mock.calls)
+    expect(
+      options?.signal?.aborted || unheard.mock.calls.some(([t, g]) => t === type && g === f),
+      type,
+    ).toBe(true)
   expect(host.children).toHaveLength(0)
   await run(0.2)
   expect(frames).toHaveLength(0)

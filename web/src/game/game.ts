@@ -539,7 +539,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     if (!town) throw new Error('the town is gone')
     at = 'town'
     note()
-    soon(...gameParts)
+    soon(LOAD.valley, ...stallParts(), ...gameParts)
     return town
   }
   const doorbell = (): void => {
@@ -670,9 +670,10 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     await uncover()
   }
   const toValley = (on: number): void => {
-    move(() => {
+    move(async () => {
       head(DEPTH.valley)
-      return land(on)
+      await land(on)
+      whereTo()
     })
   }
   const toTown = (to: TownId): void => {
@@ -932,7 +933,11 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
         }
         at = 'menu'
       } else await openMenu()
-      soon(LOAD.valley, ...townParts(), ...stallParts())
+      // what a saved game goes back into comes first (GF-26)
+      const save = store.load()
+      if (session === null && save) world = worldOf(save.where)
+      const start = world === FIRST_WORLD ? [] : [() => loadMap(FIRST_WORLD)] // where New goes
+      soon(LOAD.valley, ...townParts(), ...stallParts(), ...start)
     })
 
   return () => {

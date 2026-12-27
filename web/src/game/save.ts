@@ -63,12 +63,18 @@ export function exploreSave(): Save {
  * a `where` without a town is there. The other towns are beside that, where a build from before them doesn't look: it finds
  * every stall's state, and the player in Octus Valley.
  *
- * There was one world, too. On another world's map the spot stands in `stop`, so that a build from before it, which would give up
+ * There was one world, too, so another one is named. On its map the spot stands in `stop`, so that a build from before it, which would give up
  * on a spot it doesn't know, finds the player at the first world's spaceport.
  */
 export function writeSave({ stands, where: at, ...save }: Save): string {
   const { [FIRST_TOWN]: stand = null, ...others } = stands,
-    where = at.place === 'valley' && at.world ? { ...at, spot: 'spaceport', stop: at.spot } : at
+    world = worldOf(at),
+    where =
+      world === FIRST_WORLD
+        ? at
+        : at.place === 'valley'
+          ? { ...at, spot: 'spaceport', stop: at.spot }
+          : { ...at, world }
   return JSON.stringify({ v: VERSION, where, ...save, stand, stands: others })
 }
 
@@ -95,17 +101,22 @@ function where(x: unknown): Where {
     case 'valley': {
       const { world = FIRST_WORLD } = o,
         spot = o['stop'] ?? o['spot']
-      if (typeof world !== 'number' || typeof spot !== 'string') throw new Error('no such spot')
+      if (typeof spot !== 'string') throw new Error('no such spot')
       // a world or a town of a later build, which this one hasn't got
-      if (!isBuiltWorld(world)) return onMap(FIRST_WORLD, 'spaceport')
+      if (typeof world !== 'number' || !isBuiltWorld(world)) return onMap(FIRST_WORLD, 'spaceport')
       return onMap(world, isBuiltTown(spot) && WORLD_OF[spot] === world ? spot : 'spaceport')
     }
     case 'town': {
       const { stall, town = FIRST_TOWN } = o
       if (typeof town !== 'string') throw new Error('no such town')
       if (stall !== null && typeof stall !== 'string') throw new Error('no such stall')
-      // a town of a later build, which this one hasn't got
-      if (!isBuiltTown(town)) return { place: 'town', town: FIRST_TOWN, stall: null }
+      // a town of a later build, which this one hasn't got: its world's spaceport, or the first town
+      if (!isBuiltTown(town)) {
+        const world = o['world']
+        return typeof world === 'number' && isBuiltWorld(world)
+          ? onMap(world, 'spaceport')
+          : { place: 'town', town: FIRST_TOWN, stall: null }
+      }
       return { place: 'town', town, stall }
     }
     default:

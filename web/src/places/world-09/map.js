@@ -28,7 +28,7 @@ const PI = Math.PI
 const PLACES = {
   equations: { ...ROCKS.equations, name: [-19.6, 0, -0.75] },
   quadratics: { x: 0.6, z: -8.6, y: 0, name: [3.95, 0, -4.7] },
-  functions: { ...ROCKS.functions, name: [16.2, 0, 0.2] },
+  functions: { ...ROCKS.functions, name: [16.9, 0, 0.2] },
   growth: { x: HOLLOW.x, z: HOLLOW.z, y: 0, name: [17.5, 0, 12.9], built: true },
   data: { ...ROCKS.data, name: [-19.9, 0, 14.6] },
 }

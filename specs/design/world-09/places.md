@@ -53,7 +53,7 @@ Cable cars. **(proposal)** One rope goes round the lake, with a stop at the spac
 
 **Over the water two cars balance each other.** The rope hangs lowest in the middle of the lake. The next car on either side of AST-3R's is half that stretch away, so all the way across, one goes down as another comes up. Six cars are on the round rope, the rest of them far apart.
 
-A car waits at the stop where AST-3R is (TS-55). From the spaceport to the Hollow takes about six seconds, less with a tap (GF-25). When AST-3R comes back from a town, the map opens with AST-3R on that town's platform and its car beside it.
+A car waits at the stop where AST-3R is (TS-55). From the spaceport to the Hollow takes about six seconds, less with a tap (GF-25), and a tap brings any way under four. The longest, to Outlier Butte with a change of cars at the spaceport, takes about eleven without one. When AST-3R comes back from a town, the map opens with AST-3R on that town's platform and its car beside it.
 
 ## 3. The shapes of its towns
 Each is a shape worth knowing (TS-50), and no two are the same. **(proposal, all of them, the Hollow's aside, which is drawn.)** Every path between two stalls of a town (TS-03) lies along one of its lanes. Where it says that a path passes a stall, that stall stands on the same street or side, between the two.

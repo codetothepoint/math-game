@@ -115,6 +115,12 @@ describe('the saved game', () => {
     })
   })
 
+  it('GF-09: a town of another world says which world it is in, for a build that hasn’t got the town', () => {
+    const save: Save = { ...SAVE, where: { place: 'town', town: 'growth', stall: null } }
+    expect(JSON.parse(writeSave(save))).toMatchObject({ where: { ...save.where, world: 9 } })
+    expect(JSON.parse(writeSave(SAVE))).toMatchObject({ where: SAVE.where })
+  })
+
   it('GF-09: a world or a spot of a later build is the nearest spaceport, with nothing lost', () => {
     const on = (where: object) => readSave(JSON.stringify({ ...SAVE, v: 1, where, stand: null }))
     const first = { place: 'valley', spot: 'spaceport' }
@@ -123,6 +129,14 @@ describe('the saved game', () => {
       stalls: SAVE.stalls,
     })
     expect(on({ place: 'valley', spot: 'cogsworth' })?.where).toEqual(first)
+    for (const world of [null, '9', {}]) expect(on({ ...first, world })?.where).toEqual(first)
+    // a town: its world's spaceport, where it says a world this build has
+    const town = { place: 'town', town: 'functions', stall: 'drum-machine' }
+    expect(on({ ...town, world: 9 })).toMatchObject({
+      where: { ...first, world: 9 },
+      stalls: SAVE.stalls,
+    })
+    expect(on({ ...town, world: 12 })?.where).toMatchObject({ town: 'hearthbake', stall: null })
     expect(on({ ...first, world: 9, stop: 'data' })?.where).toEqual({ ...first, world: 9 })
     expect(on({ ...first, world: 9, stop: 'hearthbake' })?.where).toEqual({ ...first, world: 9 })
   })

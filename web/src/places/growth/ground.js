@@ -372,7 +372,9 @@ export function buildGround(town) {
         c: C.warm,
       })
       for (const u of [a + e, b - e]) paving.seg(H(u, p), H(u, q), C.stoneI, 0.7)
-      if (i % 2) paving.seg(H(a + e, p), H(b - e, p), C.stone3, 0.4)
+      // its joints run up it: lines across would look like steps (TS-43)
+      for (const u of [1, 2])
+        paving.seg(H(lerp(a, b, u / 3), p), H(lerp(a, b, u / 3), q), C.stone3, 0.4)
     }
     // its edge: a low wall in front and at the west end, open at the ramp and at the east end, where the road is as high
     const edge = (p, q, h = 0.3) => {

@@ -125,7 +125,7 @@ let store: SaveStore
 let stop: () => void
 const root = (): ShadowRoot => document.querySelector('.game')!.shadowRoot!
 const $ = (id: string): HTMLElement => root().getElementById(id)!
-const start = (save?: Save): void => {
+const start = (save?: Save, registry = BUILT_STALLS): void => {
   store = createSaveStore(localStorage)
   if (save) store.save(save)
   document.body.innerHTML = '<div id="app"></div>'
@@ -133,7 +133,7 @@ const start = (save?: Save): void => {
     store,
     towns: createTownStore(localStorage),
     sound,
-    registry: BUILT_STALLS,
+    registry,
     games: BUILT_GAMES,
     data: WORLDS,
     opening: 'menu',
@@ -441,5 +441,48 @@ describe('the game with two worlds', () => {
     await at('Back to the star chart')
     expect([seen.landed, seen.maps]).toEqual([[4], [9, 4]])
     expect(store.load()?.where).toEqual({ place: 'valley', spot: 'spaceport' })
+  })
+
+  it('GF-26: what a saved game goes back into is loaded while the menu is open, and a town’s way out while it is played', async () => {
+    const asked: string[] = []
+    const watch = BUILT_STALLS.map((b) => ({
+      ...b,
+      load: () => {
+        asked.push(b.stall)
+        return b.load()
+      },
+    }))
+    for (const [save, stall, other] of [
+      [HOLLOW, 'culture-room', 'bakery'],
+      [PORT, 'bakery', 'culture-room'],
+    ] as const) {
+      asked.length = 0
+      start(save, watch)
+      await atMenu()
+      await vi.waitFor(() => {
+        expect(asked).toContain(stall)
+      }, 3000)
+      expect(asked).not.toContain(other)
+      asked.length = 0
+      $('resume').click()
+      await at('Back to the map')
+      await vi.waitFor(() => {
+        expect(asked).toContain(stall)
+      }, 3000)
+      stop()
+    }
+  })
+
+  it('GF-04: someone who has been in no town yet is told where to go on the second world too', async () => {
+    start(newSave())
+    await atMenu()
+    $('resume').click()
+    await at('Back to the star chart')
+    $('up').click()
+    await at('Back to the start menu')
+    fly(9)
+    go().click()
+    await at('Back to the star chart')
+    expect($('opening').classList.contains('gone')).toBe(false)
   })
 })
