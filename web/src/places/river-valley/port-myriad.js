@@ -1,7 +1,8 @@
 // Port Myriad as World 4's map shows it (specs/design/world-04/places.md §1): the town of
 // specs/design/world-04/port-ledger/port-myriad.md in small, on the same stone quay. The numbers of its floor and its roof are the
 // town's own (its §4).
-import { QUAYSIDE, half, rx } from './land.js'
+
+import { TOWNS } from './land.js'
 
 const PI = Math.PI,
   P = (c, ink, m = {}) => ({ c, ink, edge: 0.5, ...m, w: (m.w ?? 1) * 1.25 }),
@@ -24,6 +25,9 @@ const BRICK = '#5d2114',
     ['#4fb0a6', '#174b48'],
     ['#5b86c9', '#1c3259'],
   ]
+/** Its quay, in the town's own numbers: west, along the water, north, east, south. The map puts it where the town is (land.js). */
+const QUAY = [0.55, 6.3, 6.3, 10.35],
+  HERE = [4.1, 8.2]
 export const PAVING = '#f3e6cb'
 /** The middle of the floor, and how far it is across: ten slabs by ten. */
 const FLOOR = { x: 3.52, z: 8.2, s: 1.4 }
@@ -35,37 +39,22 @@ export function portMyriad(k) {
     f()
     k.pop()
   }
+  const town = TOWNS.find((t) => t.id === 'port-ledger')
+  k.push().move(town.x - HERE[0], 0.03, town.z - HERE[1])
   // the quay, pale stone in big squares, right to the water's edge
-  const [x0, z0, x1, z1] = QUAYSIDE,
-    water = (z) => rx(z) + half(z),
-    /** Paved from so far in from the water to x, a little way at a time, because the bank curves. */
-    pave = (inland, x, z0, z1, y, c) => {
-      for (let i = 0; i < 16; i++) {
-        const [a, b] = [i, i + 1].map((j) => z0 + ((z1 - z0) * j) / 16)
-        k.floor(
-          [
-            [water(a) + inland, a],
-            [x ?? water(a) + inland + 0.1, a],
-            [x ?? water(b) + inland + 0.1, b],
-            [water(b) + inland, b],
-          ],
-          y,
-          c,
-        )
-      }
-    }
-  pave(0, x1 + 0.05, z0 - 0.05, z1 + 0.05, 0.0605, '#cdb68a')
-  pave(0, x1, z0, z1, 0.0615, PAVING)
+  const [x0, z0, x1, z1] = QUAY
+  k.floor(rect(x0, z0 - 0.05, x1 + 0.05, z1 + 0.05), 0.0605, '#cdb68a')
+  k.floor(rect(x0, z0, x1, z1), 0.0615, PAVING)
   for (let i = 1; i < 12; i++) {
     const x = x0 + ((x1 - x0) * i) / 12
     k.floor(rect(x - 0.012, z0, x + 0.012, z1), 0.0622, '#dcc9a0')
   }
   for (let i = 1; i < 8; i++) {
     const z = z0 + ((z1 - z0) * i) / 8
-    k.floor(rect(water(z), z - 0.012, x1, z + 0.012), 0.0622, '#dcc9a0')
+    k.floor(rect(x0, z - 0.012, x1, z + 0.012), 0.0622, '#dcc9a0')
   }
   // coping stones along the edge
-  pave(0, null, z0, z1, 0.063, '#fffaf0')
+  k.floor(rect(x0, z0, x0 + 0.1, z1), 0.063, '#fffaf0')
 
   // the floor: a slab's colour goes by the last digit of its column times its row, and the four-colour tile band runs round it
   {
@@ -292,10 +281,11 @@ export function portMyriad(k) {
 
   // red bollards by the water, and a little green where the stone ends
   for (const z of [6.5, 7.55, 9.85])
-    k.cyl(water(z) + 0.2, 0.02, z, 0.055, 0.065, 0.13, 8, P('#d95b45', BRICK, { w: 0.7 }))
+    k.cyl(x0 + 0.2, 0.02, z, 0.055, 0.065, 0.13, 8, P('#d95b45', BRICK, { w: 0.7 }))
   for (const [x, z, r, c] of [
     [6.55, 7.5, 0.19, '#6fbb63'],
     [6.53, 7.92, 0.15, '#4f9f57'],
   ])
     k.ball(x, r + 0.06, z, r, P(c, '#23582d', { n: 9, m: 6 }))
+  k.pop()
 }

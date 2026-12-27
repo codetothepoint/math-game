@@ -52,6 +52,7 @@ const open = async (make, { built = [], at = null, ...env } = {}) => {
     onReady: () => said.push('ready'),
     onLost() {},
     onStallFailed() {},
+    onBoard: () => said.push('aboard'),
     isBusy: () => false,
     ...env,
   })
@@ -185,6 +186,69 @@ export const atPlay = (name, { make, behindADoor, inTheOpen }) =>
       ;[...root.getElementById('doors').children].find((b) => b.textContent === second).click()
       await run(25)
       expect(town.where().stall).toBe(second)
+    }, 20_000)
+
+    it('TS-55: the ride waits at its stop: AST-3R gets off there and no further, and back on by a tap or by name', async () => {
+      const root = await open(make)
+      const { me, town: t, G, cell } = town.probe
+      const { ride } = t
+      const pin = root.getElementById('board')
+      const away = (p) => Math.hypot(me.x - p[0], me.z - p[1])
+      // on wheels it can stand there, level with the deck, and get into town
+      expect(G.w[cell(...ride.stand)]).toBe(0)
+      expect(t.height(...ride.stand)).toBe(0)
+      expect(t.height(...ride.deck)).toBe(0)
+      town.arrive()
+      expect(away(ride.deck)).toBeLessThan(0.1)
+      await run(3)
+      expect([town.busy(), me.path]).toEqual([false, []])
+      expect(away(ride.stand)).toBeLessThan(0.05)
+      await run(3)
+      expect(away(ride.stand)).toBeLessThan(0.05)
+      expect(pin.className).toBe('gone')
+      await run(5)
+      expect(pin.className).toBe('') // it lingers
+      // off into town: the pin goes, and is back when AST-3R is
+      me.go(t.start)
+      await run(20)
+      expect(away(ride.stand)).toBeGreaterThan(7)
+      expect(pin.className).toBe('gone')
+      const name = [...root.getElementById('doors').children].find((b) =>
+        /^Steamer/.test(b.textContent),
+      )
+      name.click()
+      for (let i = 0; i < 400 && !town.busy(); i++) {
+        await run(0.1)
+        if (away(ride.stand) < 5 && !town.busy()) expect(pin.className).toBe('')
+      }
+      await run(3)
+      expect(said).toContain('aboard')
+      expect(away(ride.deck)).toBeLessThan(0.1)
+      expect(town.where().stall).toBe(null)
+      town.stop()
+
+      // and by a tap on the boat, or on the pin over it
+      const [x, y, z] = ride.pin
+      for (const [px, py] of [
+        [ride.deck, [0, 0]],
+        [ride.pin, [0, -8]],
+        [ride.pin, [-45, -68]], // on the words
+        [ride.pin, [45, -68]],
+      ].map(([at, by]) => [at === ride.pin ? [x, y, z] : [at[0], 0.4, at[1]], by])) {
+        document.body.innerHTML = '<div id="host"></div>'
+        await open(make, { at: [...ride.stand, 0] })
+        await run(1)
+        const { V: v, onScreen: on, tap: press } = town.probe
+        v.k = 1
+        await run(1)
+        const p = on(...px)
+        // the pin is there once AST-3R has lingered
+        await run(py[1] ? 8 : 0)
+        press(p.x + py[0], p.y + py[1])
+        await run(4)
+        expect(said).toContain('aboard')
+        town.stop()
+      }
     }, 20_000)
 
     it('GF-10: starts again where AST-3R stood, or in the stall it was in', async () => {

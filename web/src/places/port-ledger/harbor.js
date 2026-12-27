@@ -1,38 +1,12 @@
 import * as THREE from 'three'
 import { rrect } from '../../drawing/kit.js'
 import { C } from '../town/parts.js'
-import { BARGE, CRANE, STAGE, bank, farBank } from './land.js'
-// The water in front of Port Myriad and what is on it: the harbor crane at work over a barge, and the steamer, which comes from
-// the north, lies at Napier's Landing a while, and steams on down the river (specs/design/world-04/port-ledger/port-myriad.md §3).
+import { BARGE, CRANE, STAGE, bank } from './land.js'
+// The water in front of Port Myriad and what is on it: the harbor crane at work over a barge, and the steamer, which waits at
+// Napier's Landing for AST-3R (TS-55; specs/design/world-04/port-ledger/port-myriad.md §3).
 export const WATER = -0.78
-const smooth = (a, b, x) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
-  return t * t * (3 - 2 * t)
-}
-/** Where the steamer's middle runs: out in the harbor, clear of the barge, and in to the stage. */
-const BERTH = { x: -6.62, z: 0.2 }
-export const lane = (z) => {
-  const near = smooth(-16, -3.5, z) * (1 - smooth(8, 30, z)),
-    mid = (bank(z) + farBank(z)) / 2
-  return (
-    (Math.abs(z) < 26 ? -11.5 : -11.5 + (mid + 11.5) * smooth(26, 60, Math.abs(z))) * (1 - near) +
-    BERTH.x * near
-  )
-}
-const ROUND = 150, // seconds from one call at the landing to the next
-  FAR = 120
-/** Where the steamer is, t seconds after it tied up: how far down the river, and whether it lies at the stage. */
-export const steaming = (t) => {
-  const a = ((t % ROUND) + ROUND) % ROUND,
-    // it gathers way slowly, and slows down as gently
-    go = (s) => (s < 12 ? (s * s) / 24 : s - 6) * 3.4
-  if (a < 55) return { z: BERTH.z, tied: true }
-  if (a < 100) return { z: BERTH.z + go(a - 55), tied: false }
-  return { z: BERTH.z - go(ROUND - a), tied: false }
-}
-
 export function buildHarbor(town) {
-  const { out, zone, put, solid, vol, spotFrame, add, steamer, pigeons, q, PORT } = town
+  const { out, zone, put, solid, vol, spotFrame, add, moor, pigeons, q, PORT } = town
   const k = zone(),
     crate = { c: PORT.crate, tc: PORT.crateT, ink: C.woodI },
     yellow = { c: PORT.yellow, ink: C.yellowI },
@@ -195,46 +169,8 @@ export function buildHarbor(town) {
     })
   }
 
-  /* ---- the steamer, and the plank between it and the stage ---- */
-  {
-    const { boat, wheel } = steamer(),
-      // it lies on the deck, short of the cabin, and a wedge brings it down to the stage
-      plank = add((k) => {
-        k.box(-0.42, 0, 0, 1.12, 0.05, 1.7, { c: '#e6bd84', ink: C.woodI })
-        k.push().move(0, 0, 0.85).ry(Math.PI)
-        k.slab(
-          [
-            [-0.14, 0],
-            [-0.62, 0],
-            [-0.14, 0.05],
-          ],
-          0,
-          1.7,
-          { c: '#e6bd84', ink: C.woodI },
-        )
-        k.pop()
-        for (const x of [-0.8, -0.5, -0.2])
-          k.seg([x, 0.052, -0.83], [x, 0.052, 0.83], '#a5743f', 0.5)
-      })
-    boat.scale.setScalar(1.62)
-    boat.rotation.order = 'YXZ'
-    plank.position.set(STAGE.x, 0.045, BERTH.z)
-    out.boat = boat
-    let up = 0
-    out.moving.push((t, dt) => {
-      const { z, tied } = steaming(t + 2),
-        x = lane(z)
-      boat.visible = Math.abs(z) < FAR
-      boat.position.set(x, WATER + Math.sin(t * 1.5) * (tied ? 0.012 : 0.03), z)
-      boat.rotation.y = tied ? 0 : Math.atan2(lane(z + 0.8) - lane(z - 0.8), 1.6)
-      if (!tied) wheel.rotation.x = t * 2
-      // the plank goes up before it leaves, and comes down once it lies still
-      const { tied: soon } = steaming(t + 4),
-        { tied: long } = steaming(t)
-      up += ((soon && long && tied ? 0 : 1) - up) * (1 - Math.exp(-(dt ?? 1) * 3))
-      plank.rotation.z = -up * 1.35
-    })
-  }
+  /* ---- the steamer at the landing, in line with the gate ---- */
+  moor({ edge: [STAGE.x, 0], face: -Math.PI / 2, lie: 0, stand: [STAGE.x + 1.15, 0] })
 
   pigeons(
     [

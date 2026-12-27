@@ -43,8 +43,13 @@ The owner (Dec 19, 2026): "the mechanics of Navigating between the towns of a wo
   - Tapping a globe or its name shows its name again and one line on what the world is about (`specs/worlds/worlds.yaml`), with a button to land there if the player can.
 
 ### 3.2 World: spaceport, world map, rides
-- TS-23: Landing on a world puts the player at its **spaceport**, where they are shown the **world map**. The map is a real 3D place seen from above, with its towns and the roads between them on it (AD-10).
+- TS-23: Landing on a world puts the player at its **spaceport**, where they are shown the **world map**. The map is a real 3D place seen from above, with its towns and the roads between them on it (AD-10). It is laid out for a wide window (GF-30) and uses all of it, with room between the towns: "We should give that map some breathing room and ensure Aster has room to travel to the destination." **(owner, Dec 26)** A town whose name says what land it is in stands in that land on the map: Octus Valley is in a valley **(owner, Dec 26)**.
 - TS-24: The player chooses a town on the world map and **rides** there by some mode of transportation (a train, a boat, a wagon: whatever fits). A ride goes from wherever AST-3R is on the map: from the spaceport to a town, or from one town to another.
+- TS-55: **The ride waits, and AST-3R can board it again.** "When Aster rolls back to the dock where the boat dropped them off, they should be able to get back onto the boat and enter world view again. This will let them navigate to another town. This should be a general rule for all the worlds - that Aster can get back on to the main world transport and navigate between towns/cities." **(owner, Dec 26)** **(proposal, the rest)**
+  - A ride lets AST-3R off at the town's stop (a landing stage, a platform, a yard) and the player takes over there: nothing walks AST-3R on into town.
+  - The ride stays at that stop for as long as AST-3R is in the town, ready to board. Tapping it sends AST-3R to the stop and aboard, and the world map opens with AST-3R at that town. It has a name in the list for keyboards and screen readers like any door (GF-31).
+  - When AST-3R comes back to the stop, or lingers there, a pin hops over the ride with "All aboard!".
+  - The way aboard is level or a ramp, never a step (TS-43).
 
 ### 3.3 Town: walking
 - TS-25: Inside a town the player **walks** between its stalls (AST-3R rolls, on wheels). Tapping a place sends AST-3R there by itself; tapping a stall sends it to the stall's door and in **(proposal)**. What is tapped while AST-3R is still coming out of a stall is where it goes once it is out. The way back to the world map is the chevron (GF-21).

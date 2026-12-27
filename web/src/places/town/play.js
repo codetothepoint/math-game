@@ -44,7 +44,7 @@ const NO_GAMES = {
  *   ground, room   the color past the edge of the land, and how much of the world a screen may show at most: [down, across]
  *   first     where the view starts for someone new: [x, z]
  *   dir       which way someone new faces
- *   build(render)    the town, as ./parts.js makes it, with height, start, standing and grid (./floors.js)
+ *   build(render)    the town, as ./parts.js makes it, with its ride (moor), height, start, standing and grid (./floors.js)
  *   country(render, town)   what is round it
  *   games(env)       its small games set out in it, if it has any (specs/town-games.md)
  *   cast, people(person, town)   who is here
@@ -93,7 +93,7 @@ export const makeTown = (place) => (host, env) => {
     F = makeFigures()
   R.sun.value.set(...SUN)
   const town = place.build(R),
-    { height } = town
+    { height, ride } = town
   scene.add(town.root)
   // the town's own games (specs/town-games.md): in place before anyone looks for a way to walk
   const games =
@@ -110,7 +110,7 @@ export const makeTown = (place) => (host, env) => {
           lampUntil = now + secs
         },
       }) ?? NO_GAMES,
-    placeOf = (id) => town.stalls[id] ?? games.get(id)
+    placeOf = (id) => (id === ride.id ? ride : (town.stalls[id] ?? games.get(id)))
   const country = place.country(R, town)
   scene.add(country.root)
   const sun = new THREE.DirectionalLight(0xffffff, 1)
@@ -991,8 +991,50 @@ export const makeTown = (place) => (host, env) => {
       if (target === id) enter(id)
     })
   }
+  /* ───────── the ride: TS-55 ───────── */
+  // The pin over the boat says that AST-3R can board. It is there when AST-3R comes back, or stays, and not while it gets off.
+  let near = true,
+    since = 0,
+    pinned = null, // where on the screen the pin points, while it shows
+    aboard = false
+  const pin = page.createElement('div')
+  pin.id = 'board'
+  pin.className = 'gone'
+  pin.innerHTML =
+    '<b>All aboard!</b><svg viewBox="0 0 40 48" aria-hidden="true"><path d="M20 45C8 30 3 24 3 17a17 17 0 0 1 34 0c0 7-5 13-17 28z" fill="#fbc84a" stroke="#4a2318" stroke-width="3.4" stroke-linejoin="round"/><circle cx="20" cy="17.500" r="6.500" fill="#fff" stroke="#4a2318" stroke-width="3"/></svg>'
+  function boatStep(dt) {
+    const d = Math.hypot(me.x - ride.stand[0], me.z - ride.stand[1])
+    if (d > 7) near = false
+    since = d > 7 ? 0 : near ? since + dt : 9
+    const on = since >= 9 && d <= 5.5 && !busy,
+      p = onScreen(...ride.pin),
+      hop = calm ? 0 : Math.abs(Math.sin(now * 2.6)) * 7
+    pin.classList.toggle('gone', !on)
+    pinned = on && p
+    pin.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y - hop).toFixed(1)}px) translate(-50%,-100%)`
+  }
+  /** Up the plank and onto the deck, and then the game shows the map. */
+  function board() {
+    busy = aboard = true
+    rejoin(calm)
+    feel('glad', 3)
+    me.line([[...ride.deck]], () => later(() => env.onBoard(), 0.25))
+  }
+  /** Down the plank to the stage. What the player asks for meanwhile is done once it is there. */
+  function ashore() {
+    busy = coming = near = true
+    since = 0
+    ;[me.x, me.z] = ride.deck
+    ;[V.x, V.z] = ride.deck
+    me.dir = me.want = ride.face + Math.PI
+    me.line([[...ride.stand]], () => {
+      feel('glad', 1.8)
+      isOut()
+    })
+  }
   async function enter(id) {
     if (busy) return
+    if (id === ride.id) return board()
     const dr = town.doors[id]
     if (dr?.user && dr.user !== me) {
       // someone is coming out: roll back off the step, and go in once they're through
@@ -1209,6 +1251,18 @@ export const makeTown = (place) => (host, env) => {
     }
     $('doors').append(b)
   }
+  {
+    const b = page.createElement('button')
+    b.type = 'button'
+    b.textContent = 'Steamer, to the map'
+    b.onclick = () => {
+      if ((busy && !coming) || room || env.isBusy()) return
+      touchFirst()
+      rejoin(calm)
+      visit(ride.id)
+    }
+    $('doors').append(b)
+  }
   // A tap on someone only shows their name (TS-47), so a screen reader is told the names all at once.
   $('people').textContent = `People here: ${folk.map((f) => f.spec.name).join(', ')}.`
 
@@ -1239,6 +1293,11 @@ export const makeTown = (place) => (host, env) => {
   function tap(sx, sy) {
     if ((busy && !coming) || room) return
     touchFirst()
+    if (pinned) {
+      const [w, h] = [pin.offsetWidth || 120, pin.offsetHeight || 84]
+      if (Math.abs(sx - pinned.x) < w / 2 + 4 && sy < pinned.y + 4 && sy > pinned.y - h - 12)
+        return visit(ride.id)
+    }
     // someone standing there?
     let best = null,
       bw = null,
@@ -1321,6 +1380,7 @@ export const makeTown = (place) => (host, env) => {
     )
     for (const s of Object.values(town.stalls)) for (const b of [s.box, ...s.over]) at(s.id, b)
     for (const [id, b] of boxes) at(id, b)
+    for (const b of ride.boxes) at(ride.id, b)
     // Nothing right under the finger: then a game near enough to it, so that a small one is as big to touch as a finger
     // needs it (GF-31).
     if (!hit && !best) {
@@ -1553,7 +1613,7 @@ export const makeTown = (place) => (host, env) => {
       !env.isBusy() &&
       (from(e) === page.body || from(e) === host || from(e) === view)
     ) {
-      const n = [...Object.values(town.stalls), ...games.list].find(
+      const n = [...Object.values(town.stalls), ...games.list, ride].find(
         (s) => s.stand && Math.hypot(s.stand[0] - me.x, s.stand[1] - me.z) < 1.6,
       )
       if (n) visit(n.id)
@@ -1566,6 +1626,7 @@ export const makeTown = (place) => (host, env) => {
   /* ───────── each frame ───────── */
   const tags = $('tags'),
     tagOf = new Map()
+  tags.append(pin)
   function stepAll(dt) {
     now += dt
     pinchStep()
@@ -1723,6 +1784,7 @@ export const makeTown = (place) => (host, env) => {
     }
     for (const f of town.moving) f(now, dt, agents)
     games.step(now, dt, me)
+    boatStep(dt)
     if (ringT < 9) {
       ringT += dt
       ring.material.uniforms.k.value = (ringT % 0.75) / 0.75
@@ -1857,11 +1919,10 @@ export const makeTown = (place) => (host, env) => {
       game: room && isGame(room) ? room : null,
     }),
     busy: () => busy,
+    boarding: () => aboard,
     stall: () => stall,
     leaveStall: leave,
-    arrive() {
-      me.go(town.start)
-    },
+    arrive: ashore,
     stop() {
       stall?.stop()
       stall = null

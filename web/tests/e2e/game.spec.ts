@@ -159,13 +159,22 @@ eachFold(
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('AST-3R')
     await expect(button(page, 'Resume')).toBeDisabled()
 
-    // GF-04: with nothing saved New asks nothing, and the game is saved as it starts, in the square.
+    // GF-04: with nothing saved New asks nothing, and the game is saved as it starts, at the spaceport.
+    const port = { where: { place: 'valley', spot: 'spaceport' } }
     await button(page, 'New').tap()
-    await expect.poll(() => saved(page)).toMatchObject({ where: { place: 'town', stall: null } })
+    await expect.poll(() => saved(page)).toMatchObject(port)
     await expect(page.locator('#up')).toBeHidden()
     await page.goBack() // hurries, and goes nowhere
+    await hurryUntil(page, chevron(page, 'Back to the star chart'))
+    // There the player takes over: nothing goes anywhere by itself.
+    await expect(page.getByText('Where to first? Tap a town')).toBeVisible()
+    await page.waitForTimeout(1500)
+    await expect(chevron(page, 'Back to the star chart')).toBeVisible()
+    expect(await saved(page)).toMatchObject(port)
+    await button(page, TOWN).tap()
+    await button(page, 'Ride there').tap()
     await hurryUntil(page, chevron(page, 'Back to the map'))
-    expect(await saved(page)).toMatchObject({ where: { place: 'town', stall: null } })
+    await expect.poll(() => saved(page)).toMatchObject({ where: { place: 'town', stall: null } })
 
     await press(button(page, 'Bakery'))
     await expect(chevron(page, 'Back to town')).toBeVisible({ timeout: 60_000 })
@@ -177,6 +186,7 @@ eachFold(
     await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
     await chevron(page, 'Back to the map').tap()
     await expect(chevron(page, 'Back to the star chart')).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByText('Where to first? Tap a town')).toBeHidden()
     await page.goBack()
     await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 60_000 })
     await chevron(page, 'Back to the start menu').tap()
@@ -606,7 +616,8 @@ eachFold(
     const toMap = chevron(page, 'Back to the map')
     const toChart = chevron(page, 'Back to the star chart')
     await expect(toMap).toBeVisible({ timeout: 60_000 })
-    await toMap.tap()
+    // TS-55: back at the landing stage, aboard the steamer, and the map is there.
+    await press(page.locator('#doors').getByRole('button', { name: 'Steamer, to the map' }))
     await expect(toChart).toBeVisible({ timeout: 60_000 })
 
     const card = page.locator('#card')
@@ -952,7 +963,7 @@ test('GF-04, GF-21: no number of quick steps back closes the game in the middle 
   await button(page, 'New').tap()
   await button(page, 'Start new').tap()
   await quickly(6)
-  await hurryUntil(page, chevron(page, 'Back to the map'))
+  await hurryUntil(page, chevron(page, 'Back to the star chart'))
   noErrors(page)
 })
 
@@ -967,7 +978,7 @@ test('GF-04: New over a saved game replaces it only on Start new', async ({ page
   await button(page, 'Start new').tap()
   await expect
     .poll(() => saved(page))
-    .toMatchObject({ where: { place: 'town', stall: null }, stalls: {} })
+    .toMatchObject({ where: { place: 'valley', spot: 'spaceport' }, stalls: {} })
 })
 
 /** How far the view of a town is turned from the usual one, in degrees, and where in the town it looks. */

@@ -23,7 +23,7 @@ Landscape width ÷ height of the target screens: **2.19** (a folding phone, fold
 Let W × H be the app's window in device pixels after the top system bar and the side insets, and T the tray height in device pixels (dp × the device pixel ratio, read at run time). The bottom inset is counted once, inside T (CV-06), not taken off H.
 - CV-09: **s = min(W ÷ 216, (H − T) ÷ 152)**: the core's width and the whole stage always fit, with the stage above the tray.
 - CV-10: The view is W ÷ s by H ÷ s world pixels. Horizontally it is centred on the core. Vertically the stage's bottom row sits on the tray's top edge. Then the view slides back inside the plate where it would run off an edge.
-- CV-11: Where the view is wider or taller than the plate, bars in the scene's darkest colour fill the rest. On the targets that never happens. It would with a tablet held upright (about 0.63), which the canvas doesn't support; that conflicts with tier-adventure §3.3 (§6).
+- CV-11: Where the view is wider or taller than the plate, bars in the scene's darkest colour fill the rest. On the targets that never happens. It would with a tablet held upright (about 0.63), which the canvas isn't laid out for: there the stall's own spec says what shows (§6).
 - CV-12: The scene's content keeps clear of the top 56 dp of the window at the left and right 120 dp, where the menu and captions sit; on one-row windows the right corner's keep-out runs down to 112 dp, for the commit button under the captions. Checked at run time against s. On the targets that is the top 28 rows or fewer (55 rows or fewer for the right corner of the folded phone), and corners 59 world pixels wide or fewer (59 folded, 28 to 31 elsewhere).
 - CV-13: Pixels stay crisp: the visible part of the plate (not the whole plate) is enlarged by whole numbers with nearest neighbour to the first whole multiple at or above s, then smoothly reduced to s. At a whole-number s the first step alone is used.
 
@@ -34,7 +34,8 @@ Let W × H be the app's window in device pixels after the top system bar and the
 4. The tray and interface (§3).
 
 ## 6. Open choices (the owner's)
-1. Landscape only, with the unfolded folding phone either way? This replaces `specs/mechanics/tier-adventure.md` §3.3's "landscape or portrait on tablets".
-2. The tray along the bottom on every screen, with no left-handed mirror yet? §3.3 puts it on the left edge on tablets and offers a mirror; its target strip along the top becomes the recipe card in the scene.
-3. Bars, or a tiled edge, where a plate doesn't fill the view?
-4. On one-row windows (the folded phone), the commit button in the top right corner (CV-06)? §3.3 puts "Lock it in" bottom right, in the right thumb's reach; a one-row tray has no room for it there.
+The canvas is made for landscape, with the unfolded folding phone either way (GF-30). What a stall drawn on it does in an upright window is for that stall's spec to say.
+
+1. The tray along the bottom on every screen, with no left-handed mirror yet? §3.3 puts it on the left edge on tablets and offers a mirror; its target strip along the top becomes the recipe card in the scene.
+2. Bars, or a tiled edge, where a plate doesn't fill the view?
+3. On one-row windows (the folded phone), the commit button in the top right corner (CV-06)? §3.3 puts "Lock it in" bottom right, in the right thumb's reach; a one-row tray has no room for it there.

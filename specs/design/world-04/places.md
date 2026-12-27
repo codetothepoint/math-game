@@ -5,22 +5,30 @@ Status: **proposal** — Dec 25, 2026. Where things stand on World 4's map and i
 Reference pictures, in `hearthbake/reference/`: `town.png` and `ramp.png` (Octus Valley), `ast-3r.png` (AST-3R curious, puzzled and delighted), `bakery-room.png` (the Bakery's room and Ada; its top bar is an older one, replaced by GF-20).
 
 ## 1. World 4's map
-Seen from above at the fixed angle, all on one screen or a short drag. The river winds down the middle from north to south, and the land between and beyond the towns is **wilderness**, out past every edge of the screen: woods, flower meadows, rocky hills and ponds with reeds. (Owner, Dec 25, on the striped fields it had: "The fields also look a bit silly. Because this is beyond the towns, perhaps these areas could be wilderness zones.")
+Seen from above at the fixed angle. The owner on the first map, where all five towns stood close along one river: "very cramped and the towns are all just off the river. We should give that map some breathing room and ensure Aster has room to travel to the destination"; "It should use the space better." **(owner, Dec 26)** So the land is laid out for a wide window (GF-30), about 38 across and 27 deep, with the towns spread round it at least 9 apart and wilderness between them. **(proposal, the rest)**
 
-**The roads** make one ring through the towns and over two bridges, north and south, with a short way in to each town. A road is one unbroken shape: it bends in curves, rises to a bridge or a landing stage in one easy slope of the same width, and joins another road in rounded corners. (Owner, Dec 25: "the roads don't connect smoothly from the raised roads down to the curved roads.")
+**The lie of the land.** Two rivers come down from snowy mountains in the north. The **great river** runs down the middle and opens into the sea. The **steamer's river** is smaller: it comes down through Octus Valley in the west, passes the spaceport, turns east and joins the great river just above its mouth, across from Port Myriad. The sea lies along the south and the east.
 
-| Place | Where | Its line on the map |
+**Octus Valley is in a valley** ("which should actually be in a valley when seen from the world map", owner, Dec 26): a wall of hills on each side, higher than its clock tower, bare rock on top, and mountains at its head. It is open to the south, toward the viewer, so nothing hides the town, and its floor is a lighter green than its walls. High ground is drawn as a map draws it: a line along every level, and a darker green for each step up, then rock, then snow.
+
+Everything beyond the towns is **wilderness**, out past every edge of the screen: woods, flower meadows, rocky hills and ponds with reeds. (Owner, Dec 25, on the striped fields it had: "The fields also look a bit silly. Because this is beyond the towns, perhaps these areas could be wilderness zones.") Out at sea there are boats under sail, and a row of islands, each half as wide as the one before it.
+
+**The ring road** goes round the land, from the spaceport through every town to Port Myriad, over two bridges; the steamer's trip closes the ring. No bridge crosses the water that the steamer uses. A road is one unbroken shape: it bends in curves, rises to a bridge or a landing stage in one easy slope of the same width, and joins another road in rounded corners. (Owner, Dec 25: "the roads don't connect smoothly from the raised roads down to the curved roads.")
+
+| Place | Where (x, z) | Its line on the map |
 |-------|-------|---------------------|
-| Spaceport | South-west, on the west bank | |
-| Octus Valley | The middle of the west bank, upriver of the spaceport, with its landing stage on its east side, as in §2 | Fractions and decimals |
-| Port Myriad | South-east, on the east bank. Its stone quay runs along the river, with its landing stage on the west side (`port-ledger/port-myriad.md` §3) | Big numbers |
-| Eulerwick | The middle of the east bank | Geometry and angles |
-| Evenwheel | North-west, on the west bank | Operations and patterns |
-| Fourfair | North-east, on the east bank | Measurement |
+| Spaceport | (-15.4, 6), in the south-west, at the open end of the valley. Its landing stage is on the west bank | |
+| Octus Valley | (-14.6, -5.2), in the west, up the valley from the spaceport, with its landing stage on its east side, as in §2 | Fractions and decimals |
+| Port Myriad | (10.5, 7.8), in the south-east, on the east bank of the great river's mouth. Its stone quay runs along the water, with its landing stage on the west side (`port-ledger/port-myriad.md` §3) | Big numbers |
+| Eulerwick | (17.2, -0.9), far in the east, on its hill above the sea | Geometry and angles |
+| Evenwheel | (-1.8, -9.6), in the north, among woods between the two rivers | Operations and patterns |
+| Fourfair | (10.6, -9.6), in the north-east, across the great river, where the road turns south | Measurement |
+
+**How much of it shows.** In a wide window all of it does, towns, names and valley walls. In a window where the towns would be too small to make out, such as a phone held upright, the map opens closer, on the part round AST-3R. One finger moves it about and two bring it closer, everywhere; neither is needed, because the name of a town that is off the window waits at that edge with an arrow, and can be tapped there.
 
 **A town that can be gone into** stands in full color, with a yellow pin over it and its name in dark letters: small versions of its own buildings, floor and landmarks. The others are still paper models. Port Myriad has Warehouse Floor's long tiled roof, Loading Dock's four colored saw-teeth, the harbor crane, the square floor and the cargo.
 
-**The ride** is a paddle steamer: AST-3R rolls down the ship's ramp and up the road to a landing stage, straight aboard, and off again at the town's own landing stage. The stages are level with the steamer's deck, which reaches out to them just ahead of the paddle wheels, so nobody needs a step (TS-43). There is one at the spaceport and at each town that can be gone into, and the steamer goes between any two of them, either way: the spaceport's and Octus Valley's are on the west bank, and Port Myriad's, the furthest south, is on the east. The river is too narrow to turn in, so the steamer goes down it stern first. It lies at the stage where AST-3R is. From four to eight seconds, less with a tap (GF-25).
+**The ride** is a paddle steamer: AST-3R rolls down the ship's ramp and up the road to a landing stage, straight aboard, and off again at the town's own landing stage. The stages are level with the steamer's deck, which reaches out to them past the paddle wheels, so nobody needs a step (TS-43). There is one at the spaceport and at each town that can be gone into, and the steamer goes between any two of them, either way: the spaceport's and Octus Valley's are on the west bank, and Port Myriad's, the furthest down the river, is on the east. The steamer has a bow at each end, like a ferry, so it never turns round. It lies at the stage where AST-3R is. From four to eight seconds, less with a tap (GF-25), the view following it.
 
 ## 2. Octus Valley
 One unit is a little over a metre. x runs east, z runs south, and (0, 0) is just north of the middle of the square. The usual view looks north-west from above, so north is up and to the right on the screen; the player can turn it all the way round (TS-52).
@@ -45,9 +53,9 @@ How it grew: a farm road from the south-west met the river at its one good cross
 | Bulk Bins | building (-28.2, -4.7), door (-28.5, -1.9) | Behind the Fabric Shop, facing it, with its back to the pasture lane. Two steel bins of oats beside it, one marked up its side |
 | The green | south of the square, to the riverside lane | A flower bed edged with stones, and a playground: a patch of sand with a seesaw and swings |
 | Garden shed | (11.5, 25) | Beside the vegetable beds; its rain pipe fills a barrel |
-| River | runs north to south, its west bank about x = 26 at the bridge and x = 20 up by the watermill, about 4.6 wide | A steamer, a landing stage, reeds, a ducks' house on the bank |
+| River | runs north to south, its west bank about x = 26 at the bridge and x = 20 up by the watermill, about 4.6 wide | The landing stage, reeds, a ducks' house on the bank |
 | Bridge | crosses at z = 3.9 | Rises 0.36 over about 4 units at each end |
-| The quay | (23, 21), at the landing stage | Crates and barrels; a lane leads to it |
+| The landing stage | from the bank at (26.9, 21.7) out to (28.8, 21.7), 2.6 across | Level with the lane that leads to it and with the steamer's deck. A crate and barrels beside it |
 | Cottages | four, on the lanes around the edge | Not stalls |
 | Watermill | on the river's west bank behind the Bakery, about (17, -23) | Set along the river, its wall at the water's edge, so that the whole wheel hangs over the river, clear of the bank. Its lane ends at (12, -21), in a yard |
 | Windmill | beyond the mill lane, to the north | |
@@ -55,7 +63,7 @@ How it grew: a farm road from the south-west met the river at its one good cross
 **Roads out** (TS-26): the farm road south-west, the pasture lane west, the mill lane north, and the river road east over the bridge.
 **The paths** are drawn as one shape with the square: curved, with round ends and rounded corners where they meet.
 **The outskirts** (TS-46): wheat and vegetable fields, orchards, hedged pasture with sheep, a pond, woods, barns and low hills, out to about 80 units.
-**A new game** puts AST-3R in the square at about (2.7, 3.4), facing the ramp and the Bakery.
+**The steamer** waits at the landing stage, its bow downriver, with a plank down to the stage (TS-55). The far bank in front of it is open, so nothing hides it from the usual view. A ride lets AST-3R off at (27.8, 21.7), facing up the quay lane to the Juice Stand.
 
 ### 2.1 Where the town games stand
 The games are `specs/games/w04-hearthbake.md`. Each is part of something the town has (TG-17). A toy or a puzzle also has the spot where AST-3R stops. Each keeps clear of today's lanes and solid things (TG-12), and so do the lanes planned in §3.
@@ -101,7 +109,7 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 | Pizza Counter, Bulk Bins | (-11.2, -16.7), (-18.2, -17.2), (-24.2, -13.3), (-23.6, -7.4), (-23.8, -2.6), beside the lane from the Fabric Shop for the last few steps | 35 |
 | Produce Scale, Bulk Bins | (-6.2, 22.4), (-13, 22.6), (-22, 19.6), (-28, 11.4), (-28, 3) | 43 |
 | Pizza Counter, Price Tags | round the back of the Pizza Counter, between the Bakery and the mill, and over the river: (-3.9, -19.5), (1.3, -19), (6.5, -20.4), (10, -19.6), (13.2, -17.2), (17.6, -17.4), (23.4, -16.7), (29.3, -12.7), (34.2, -6.8), (34.9, -2.4), (36.6, 0.2) | 62 |
-| Price Tags, Produce Scale | over the river by the steamer's landing and round behind the garden shed: (42, 4.9), (39.4, 16.6), (33.3, 23.9), (26, 25.2), (19, 27.4), (12, 29.6), (4, 29.4), (-3, 25), (-4.6, 21.4) | 73 |
+| Price Tags, Produce Scale | over the river below the steamer's landing and round behind the garden shed: (42, 4.9), (39.4, 16.6), (33.3, 26.6), (26, 27.6), (19, 28.4), (12, 29.6), (4, 29.4), (-3, 25), (-4.6, 21.4) | 73 |
 
 **What is true of it:**
 - One loop passes every stall once and comes home: Pizza Counter, Bakery, Coin Counter, Price Tags, Produce Scale, Juice Stand, Fabric Shop, Bulk Bins. All six paths between Octus Valley's stalls (TS-03) lie along that loop.
@@ -124,7 +132,7 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 **Where the shape gives way:**
 - The square stays open to cross, though a pure cube has no lanes meeting there. The straight lane from the square to the Produce Scale becomes a grass track, and the cube's own lanes have an edging the others don't.
 - Two lanes take longer to roll than TS-45's ten seconds or so: Price Tags to the Produce Scale about 17, and the Pizza Counter to Price Tags about 14. They are part of the town's outer square, where the walk is the point.
-- The river is crossed twice more, by a bridge below the mill and by the steamer's landing. By the steamer's landing that is a flat raft AST-3R rolls onto, because a bridge high enough for the steamer would need very long ramps. A lane that uses the raft is a lane like any other: it is always there and never waits long.
+- The river is crossed twice more, by a bridge below the mill and just below the steamer's landing, clear of where the steamer lies. There that is a flat raft AST-3R rolls onto, because a bridge high enough for the steamer would need very long ramps. A lane that uses the raft is a lane like any other: it is always there and never waits long.
 - Everything on it keeps to TS-43: no steps, and ramps no steeper than today's.
 
 ## 4. The other four towns' shapes (planned, not built)
@@ -139,7 +147,7 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 | The east bank | Warehouse Floor, Loading Dock | two to the island, one to the point |
 | The point | Ledger Office | one to each of the other three |
 
-- **To play:** cross every bridge exactly once. Nobody can, because an odd number of bridges meets each piece of land. When the steamer comes and one bridge lifts, whichever one it is, it can be done.
+- **To play:** cross every bridge exactly once. Nobody can, because an odd number of bridges meets each piece of land. When a tall boat comes by and one bridge lifts, whichever one it is, it can be done.
 - **The catch:** seven bridges without a step need long ramps, so the water has to be wide.
 - **What opens first** is the east bank, with Napier's Landing and its two stalls, and no bridges yet (`port-ledger/port-myriad.md` §3). The other land and all the bridges lie downriver of it, so the steamer comes in without passing one.
 

@@ -19,6 +19,8 @@ vi.mock('three', async (real) => ({
   },
 }))
 
+vi.setConfig({ testTimeout: 20_000 }) // each opens the whole map, some of them three times
+
 const SPOTS = Object.keys(land.STOPS)
 let frames, clock, map, picked
 /** Goes on for so many seconds, calling f after each picture. */
@@ -68,14 +70,14 @@ describe('the ride between any two landing stages', () => {
     let last = [S.hx, S.hz, S.hy]
     let sailed = 0
     void map.ride(to).then(() => (done = true))
-    await run(9, () => {
+    await run(12, () => {
       const [x, z, y] = [S.hx, S.hz, S.hy]
       // never lifted, dropped or thrown from one place to another
-      expect(Math.hypot(x - last[0], z - last[1])).toBeLessThan(0.25)
+      expect(Math.hypot(x - last[0], z - last[1])).toBeLessThan(0.32)
       expect(Math.abs(y - 0.06 - land.PIER)).toBeLessThan(0.03)
       last = [x, z, y]
-      expect(S.boat).toBeGreaterThanOrEqual(land.REACH[0])
-      expect(S.boat).toBeLessThanOrEqual(land.REACH[1])
+      expect(S.boat).toBeGreaterThan(land.REACH[0] - 1e-9)
+      expect(S.boat).toBeLessThan(land.REACH[1] + 1e-9)
       if (S.on === 'boat') {
         const seat = land.aboard(S.boat, 0, land.BOAT.seat)
         expect(Math.hypot(x - seat[0], z - seat[1])).toBeLessThan(1e-6)
@@ -97,13 +99,13 @@ describe('the ride between any two landing stages', () => {
       await open(from)
       const before = map.S.paddleA
       void map.ride(to)
-      await run(9)
+      await run(12)
       const by = map.S.paddleA - before
       map.dispose()
       return Math.sign(by)
     }
-    expect(await turned('port-ledger', 'hearthbake')).toBe(-1)
-    expect(await turned('hearthbake', 'port-ledger')).toBe(1)
+    expect(await turned('port-ledger', 'hearthbake')).toBe(1)
+    expect(await turned('hearthbake', 'port-ledger')).toBe(-1)
   })
 
   it('goes nowhere to where AST-3R is, or to a town with no stage, and there and back again', async () => {
@@ -113,7 +115,7 @@ describe('the ride between any two landing stages', () => {
     expect([map.where, map.busy]).toEqual(['port-ledger', false])
     for (const to of ['hearthbake', 'port-ledger', 'spaceport']) {
       void map.ride(to)
-      await run(9)
+      await run(12)
       expect(map.where).toBe(to)
     }
   })
@@ -152,6 +154,17 @@ describe('the names on the map', () => {
   ])('and the pins over the open towns lie clear of each other at %i by %i', async (w, h) => {
     vi.stubGlobal('innerWidth', w)
     vi.stubGlobal('innerHeight', h)
+    // a name off the window's edge is kept in it by its size
+    const size = (el) => {
+      const built = el.className.includes('built')
+      return [el.textContent.length * (built ? 10 : 8.6) + 26, built ? 38 : 29]
+    }
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function () {
+      return size(this)[0]
+    })
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function () {
+      return size(this)[1]
+    })
     await open('spaceport')
     const tags = [...document.querySelectorAll('.tag')]
     const pins = [...document.querySelectorAll('.pin')]
@@ -163,7 +176,10 @@ describe('the names on the map', () => {
     await run(1.5, () => {
       const all = [
         ...tags.map((t) => [t.textContent, box(t)]),
-        ...pins.map((p, i) => [`pin ${i}`, pinBox(p)]),
+        // a pin goes off the window with its town
+        ...pins
+          .map((p, i) => [`pin ${i}`, pinBox(p)])
+          .filter(([, b]) => b[0] < w && b[2] > 0 && b[1] < h && b[3] > 0),
       ]
       for (const [i, [name, a]] of all.entries()) {
         expect(a[0], name).toBeGreaterThanOrEqual(-30)
@@ -191,5 +207,178 @@ describe('the names on the map', () => {
       [null, false],
       ['hearthbake', false],
     ])
+  })
+})
+
+// places.md §1, "How much of it shows"
+describe('the view of the map', () => {
+  const canvas = () => document.querySelector('canvas.space')
+  const finger = (type, x, y, id = 1) =>
+    canvas().dispatchEvent(
+      new PointerEvent(type, { clientX: x, clientY: y, pointerId: id, bubbles: true }),
+    )
+  const size = (w, h) => {
+    vi.stubGlobal('innerWidth', w)
+    vi.stubGlobal('innerHeight', h)
+  }
+  /** How far it shows from the middle, across and down. */
+  const shows = () => [innerWidth / map.V.ppu / 2, innerHeight / map.V.ppu / Math.sin(0.8) / 2]
+
+  it.each([
+    [780, 360],
+    [927, 400],
+    [1366, 768],
+    [924, 891],
+    [891, 924],
+  ])('has every town in it at %i by %i, wherever AST-3R is', async (w, h) => {
+    size(w, h)
+    for (const spot of SPOTS) {
+      await open(spot)
+      const [a, b] = shows()
+      for (const t of [...land.TOWNS, land.PORT]) {
+        expect(Math.abs(t.x - map.V.x)).toBeLessThan(a - 1.5)
+        expect(Math.abs(t.z - map.V.z)).toBeLessThan(b - 1.5)
+      }
+      map.dispose()
+    }
+  })
+
+  it('opens on AST-3R in an upright window, and goes back to it after a ride', async () => {
+    size(400, 927)
+    await open('spaceport')
+    const on = () => {
+      expect(Math.abs(map.S.hx - map.V.x)).toBeLessThan(shows()[0] - 1)
+      expect(Math.abs(map.S.hz - map.V.z)).toBeLessThan(shows()[1] - 1)
+    }
+    on()
+    finger('pointerdown', 300, 500)
+    finger('pointermove', 100, 500)
+    finger('pointerup', 100, 500)
+    await run(0.1)
+    expect(map.S.hx).toBeLessThan(map.V.x - 8) // moved off it
+    void map.ride('port-ledger')
+    await run(12)
+    on()
+  })
+
+  it('moves with one finger, comes closer with two, and stops at the edges of the land', async () => {
+    size(400, 927)
+    await open('spaceport')
+    const { x, ppu } = map.V
+    finger('pointerdown', 300, 500)
+    finger('pointermove', 200, 500)
+    await run(0.1)
+    expect(map.V.x).toBeCloseTo(x + 100 / ppu, 3)
+    finger('pointerup', 200, 500)
+    expect(picked).toEqual([]) // that was no tap
+    for (let i = 0; i < 9; i++) {
+      finger('pointerdown', 390, 500)
+      finger('pointermove', 5, 500)
+      finger('pointerup', 5, 500)
+    }
+    await run(0.1)
+    expect(map.V.x).toBeLessThan(25)
+    finger('pointerdown', 150, 400, 1)
+    finger('pointerdown', 250, 400, 2)
+    finger('pointermove', 350, 400, 2)
+    await run(0.1)
+    expect(map.V.ppu).toBeCloseTo(ppu * 2, 3)
+    finger('pointerup', 150, 400, 1)
+    finger('pointerup', 350, 400, 2)
+    expect(picked).toEqual([])
+  })
+
+  it('says which way a town is that is off the window, and only then', async () => {
+    size(500, 700)
+    await open('spaceport')
+    const check = async () => {
+      await run(0.1)
+      const [a, b] = shows()
+      for (const t of land.TOWNS) {
+        const tag = [...document.querySelectorAll('.tag')].find((e) => e.textContent === t.name)
+        const said = ['east', 'west', 'north', 'south'].filter((w) => tag.classList.contains(w))
+        const [dx, dz] = [t.x - map.V.x, t.z - map.V.z]
+        const over = { east: dx - a, west: -dx - a, south: dz - b, north: -dz - b }
+        // the way it is furthest off, measured as the screen shows it
+        for (const w of ['south', 'north']) over[w] *= Math.sin(0.8)
+        const most = Object.keys(over).sort((p, q) => over[q] - over[p])[0]
+        expect(said, t.name).toEqual(over[most] > 0 ? [most] : [])
+      }
+    }
+    await check()
+    // closer, so that towns are off every side
+    finger('pointerdown', 200, 300, 1)
+    finger('pointerdown', 260, 300, 2)
+    finger('pointermove', 330, 300, 2)
+    finger('pointerup', 200, 300, 1)
+    finger('pointerup', 330, 300, 2)
+    for (const [dx, dy] of [
+      [0, 0],
+      [-400, 0],
+      [-400, 0],
+      [0, 300],
+      [0, 300],
+      [300, 0],
+    ]) {
+      finger('pointerdown', 250, 350)
+      finger('pointermove', 250 + dx, 350 + dy)
+      finger('pointerup', 250 + dx, 350 + dy)
+      await check()
+    }
+  })
+
+  it.each([
+    [320, 640],
+    [400, 927],
+    [1400, 1400],
+    [2200, 900],
+  ])('never goes so far out at %i by %i that the land or the sea ends', async (w, h) => {
+    size(w, h)
+    await open('spaceport')
+    const wheel = new WheelEvent('wheel', { deltaY: 9000 })
+    Object.defineProperties(wheel, { clientX: { value: w / 2 }, clientY: { value: h / 2 } }) // it has none here
+    canvas().dispatchEvent(wheel)
+    await run(0.1)
+    const [a, b] = shows()
+    expect(a).toBeLessThan(34)
+    expect(map.V.z - b).toBeGreaterThan(-34)
+    expect(map.V.z + b).toBeLessThan(26)
+  })
+
+  it('moves by a finger that comes down on a name too, and a tap there still picks', async () => {
+    size(400, 927)
+    await open('spaceport')
+    const tag = [...document.querySelectorAll('.tag')].find((e) => e.textContent === 'Octus Valley')
+    const on = (type, x) =>
+      tag.dispatchEvent(
+        new PointerEvent(type, { clientX: x, clientY: 400, pointerId: 1, bubbles: true }),
+      )
+    const { x } = map.V
+    on('pointerdown', 200)
+    on('pointermove', 203)
+    on('pointerup', 203)
+    expect(map.V.x).toBe(x)
+    expect(picked).toEqual([]) // that is the click's to do, so that it is done once
+    tag.click()
+    expect(picked).toEqual([['hearthbake', false]])
+    map.unpick()
+    await run(1)
+    on('pointerdown', 200)
+    on('pointermove', 100)
+    on('pointerup', 100)
+    await run(0.1)
+    expect(map.V.x).toBeGreaterThan(x + 3)
+  })
+
+  it('still takes a tap on a town for what it is', async () => {
+    size(927, 400)
+    await open('spaceport')
+    const at = land.TOWNS.find((t) => t.id === 'port-ledger')
+    const x = 463.5 + (at.x - map.V.x) * map.V.ppu
+    const y = 200 + (at.z - map.V.z) * map.V.ppu * Math.sin(0.8)
+    finger('pointerdown', x, y)
+    finger('pointermove', x + 4, y + 3) // a thumb is never quite still
+    finger('pointerup', x + 4, y + 3)
+    expect(picked).toEqual([['port-ledger', false]])
   })
 })
