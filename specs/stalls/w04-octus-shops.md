@@ -10,7 +10,7 @@ Each shop has one thing to do with a finger that no other stall has, and one dec
 | Shop | Keeper | The player | The decision | Spec |
 |------|--------|-----------|--------------|------|
 | Pizza Counter | Hypatia | hands pizzas to hungry customers, and can cut the slices smaller to compare them | which pizza is more | `w04-pizza-counter.md` |
-| Fabric Shop | Ramanujan | snips a strip of cloth | how to break it up a way nobody has yet | `w04-fabric-shop.md` |
+| Fabric Shop | Ramanujan | sews scraps into a scarf of an exact length | which scraps add up to it | `w04-fabric-shop.md` |
 | Juice Stand | Zhenyi | holds a jug to pour, and lets go | when to stop | `w04-juice-stand.md` |
 | Coin Counter | Marjorie | drops dimes and pennies into a prize machine | which coins make the price | `w04-coin-counter.md` |
 | Price Tags | Jamshid | stamps numbers on tags, then opens the shop | which digit goes in which place | `w04-price-tags.md` |

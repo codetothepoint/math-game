@@ -1,44 +1,49 @@
 # Stall build spec: Fabric Shop (World 4, Octus Valley)
 
-Status: **draft v1** — Dec 26, 2026. Teaches `w04.nf.decompose-fractions` (4.NF.B.3.a and b). What it shares with the other shops is `w04-octus-shops.md` (**SH-nn**).
+Status: **draft v2** — Dec 26, 2026. Teaches `w04.nf.decompose-fractions` (4.NF.B.3.a and b). What it shares with the other shops is `w04-octus-shops.md` (**SH-nn**). The owner found the first game, banners cut from a strip, "really unclear", with thirds that were called sixths, and said yes to sewing scraps into a scarf of an exact length, the whole yard always in view (owner, Dec 26). How that plays is a proposal.
 
 ## 1. The job
-Ramanujan is making banners for the town. Each one is a strip of cloth cut into flags, and he never makes the same one twice. On the table is 5/6 of a yard, chalked into sixths. On the wall hang the banners he has already made from strips just like it.
+Winter is coming and Ramanujan makes scarves for long necks: giraffes, ostriches, llamas, a snake. Each one's tag says how long: 5/6 of a yard. The basket beside him is full of scraps, each with its length on it. Sew some of them together until the scarf is just that long.
 
-**The decision** (TS-10) is how to break the strip up in a way that isn't on the wall yet: `5/6 = 2/6 + 3/6` is up, so what about `1/6 + 4/6`?
+**The decision** (TS-10) is which scraps add up to the length: `2/6 + 3/6` makes 5/6, and `4/6 + 2/6` is too much.
 
 ## 2. One round
-- FB-01: The strip lies on the table with a chalk line at every part, and a tag with its length (`5/6`). The wall shows the banners already made from this length, each with its sum.
-- FB-02: Tapping a chalk line, or swiping across it, snips the cloth there and the two sides come apart. Tapping a cut pins it back together. Each piece shows its own length.
-- FB-03: The sum is written under the strip as it is cut: `5/6 = 2/6 + 3/6`. All the cloth is always in it, so nothing is ever wasted.
-- FB-04: From level 3 an **order card** is pinned to the table: "3 flags", "No flag longer than 2/6" or "One flag is a whole yard".
-- FB-05: Submit is live after the first snip.
+- FB-01: **The customer** stands behind the table with a bare neck, and a tag on a string says how long the scarf has to be: `5/6 yard`. The neck is as long as the scarf it needs.
+- FB-02: **The yard board** lies on the table: one whole yard from 0 to 1, marked in the parts this round counts in (SH-09). Where a scarf is longer than a yard it is two yards, 0 to 2. The scarf lies on it and starts at 0.
+- FB-03: **The scraps** are in a basket below the board, at the same scale as the board: a scrap of 2/6 covers two of its six parts, in the basket and on the board alike. Each has its length written on it, always in the round's own parts (`2/6`, never 1/3; a whole yard is `6/6`), and its own cloth.
+- FB-04: Tapping a scrap sews it to the end of the scarf; dragging it onto the board does the same, and dragged between two pieces it goes in there. Tapping a piece of the scarf, or dragging it off, puts it back in the basket. A scrap that would run off the end of the board goes back by itself (SH-02).
+- FB-05: The sum is written under the board as the scarf grows: `2/6 + 3/6`. The total is left for the player.
+- FB-06: Submit is live once the scarf has two pieces.
+- FB-07: At level 1 the board has a chalk line at the length wanted. From level 2 it hasn't.
+- FB-08: **The twin** (levels 3 and 5). A second customer, just like the first and wanting the same length, already has a scarf on with its sum under it: `4/8 + 1/8`. The player's scarf must be made of other lengths. The same lengths in another order are the same scarf.
 
 ## 3. What happens
-Which flag comes first doesn't matter: a banner turned round is the same banner.
+The scarf winds itself round the neck from the shoulders up, piece by piece, one turn for each part.
 
 | Result | What the player sees | Ramanujan says |
 |--------|----------------------|----------------|
-| **A new way** | The flags are strung up and join the wall, and the whole row waves | "That's a new one." |
-| **Not yet, it's on the wall** | The new banner flies up beside its twin, and its flags change places until the two match | "Not yet. We have that one." |
-| **Not yet, not what the card says** | The card swings, and the flags that don't fit it hop | "Not yet. Look at the card." |
+| **Just right** | It ends under the chin. The customer beams and sways | "A perfect fit." |
+| **Too short** | The top of the neck stays bare, and the customer shivers: "brrr" | "Not yet. That's a chilly neck." |
+| **Too long** | It goes on up over the chin and the eyes, and the customer bumps into the table | "Not yet. Who turned off the lights?" |
+| **The right length, but the twin's** | The two look at each other, and then at the player | "Not yet. Which one is which?" |
 
-- FB-10: **Why.** The flags slide back together into one strip, and the sum counts up part by part to the length it came from. When it is the card that turned it away, the flags it turned away stay up with a ring around them, and so does the card.
+- FB-10: **Why.** The chalk line comes down on the board at the length wanted, and the sum gets its total: `2/6 + 2/6 = 4/6`. What is missing is a dashed gap up to the line; what is too much has a ring round it. After a twin's scarf the two sums stand one above the other with the same pieces lined up.
 
 ## 4. Levels
-| Level | Strip | Card | On the wall | What is new | First round |
-|-------|-------|------|-------------|-------------|-------------|
-| 1 | 3 or 4 parts | none | 0 or 1 | Snipping | 3/4, nothing on the wall |
-| 2 | 4 or 5 parts | none | 2 or 3 | Some ways are taken | 4/6, with 2/6 + 2/6 and 1/6 + 3/6 up |
-| 3 | 5 to 7 parts | how many flags | 1 or 2 | A card | 5/8, "3 flags", 1/8 + 1/8 + 3/8 up |
-| 4 | Longer than a yard (1 2/4, 1 2/5), 7 parts at most | "One flag is a whole yard" or none longer than something | 0 to 2 | A whole yard is 4/4 | 1 2/4, "One flag is a whole yard", nothing up |
-| 5 | 5 parts, or 6 or 7 with a card | none, or either kind | every way that fits the card but one | Find the last way there is | 5/6, five of the six ways up |
+| Level | Scarf | Basket | What is new | First round |
+|-------|-------|--------|-------------|-------------|
+| 1 | 2 to 4 parts of 3, 4, 5 or 6 | 3 or 4 scraps | Sewing, with the chalk line there | 3/4: 1/4, 2/4, 1/4 |
+| 2 | 4 to 7 parts of 5, 6 or 8 | 4 or 5 | No chalk line. The longest scrap can be a trap | 5/6: 4/6, 2/6, 3/6, 2/6 |
+| 3 | 4 to 7 parts of 5, 6 or 8 | 4 to 6 | The twin | 5/8, twin 4/8 + 1/8: 2/8, 4/8, 3/8, 1/8 |
+| 4 | Longer than a yard: 1 and some parts of 3 or 4 | 4 or 5, one of them a whole yard | A whole yard is 4/4 | 1 2/4: 1/4, 4/4, 3/4, 1/4 |
+| 5 | Longer than a yard | 4 to 6 | The twin, and a scarf without its easy whole yard | 1 1/4, twin 4/4 + 1/4: 3/4, 1/4, 4/4, 2/4 |
 
-- FB-15: There is always at least one way left, and never more than six banners on the wall. A strip left in one piece is not a way. The sums on the wall are short enough to read on a phone. On one narrower than 400 dp the chalk lines of a strip of 7 can be less than a finger apart (44 dp), and the nearest to the finger is the one cut.
+- FB-15: Every basket can make the scarf, and has something left over when it has. No scrap is the whole scarf by itself. At level 2, taking the longest scrap that still fits, again and again, doesn't make the scarf; with a twin it makes no scarf or the twin's. A round with a twin can make the twin's scarf too, and at least one other.
+- FB-16: A scarf longer than a yard is written `1 2/4` on the tag and has scraps of a whole yard written `4/4`, so that the player has to know they are the same.
 
 ## 5. Words
-- FB-20: Opening line: **"Cut the cloth a brand new way"**.
-- FB-21: **Learn how** uses a paper chain of ninths, never a strip in this shop:
+- FB-20: Opening line: **"Sew each scarf to just the right length"**. With a twin: **"Same length, but not the twin's scarf"**.
+- FB-21: **Learn how** uses a paper chain of ninths, never a scarf:
 
 | Step | Heading | Drawn | Words |
 |------|---------|-------|-------|
@@ -57,4 +62,4 @@ Which flag comes first doesn't matter: a banner turned round is the same banner.
 - FB-23: Ninths are only in the lessons.
 
 ## 6. Hidden in it (AD-12)
-The ways to break up a strip are the *partitions* of its number of parts, and the real Srinivasa Ramanujan is known for them. A strip of 5 can be cut 6 ways, one of 6 can be cut 10 ways. (Leaving it whole is the way the shop doesn't count.)
+The ways to make one length out of parts are the *partitions* of a number, and the real Srinivasa Ramanujan is known for them.
