@@ -141,7 +141,7 @@ function night(c, M, X) {
     if (v <= 0 || v >= 1) continue
     c.save()
     c.globalAlpha *= Math.sin(Math.PI * v)
-    word(c, 'z', big.x + big.w * 0.6 + v * 22 + i * 5, big.y - 4 - v * 16 - i * 5, 12 + i * 4, {
+    word(c, 'z', big.x + big.w * 0.6 + v * 18 + i * 12, big.y - 4 - v * 10 - i * 9, 12 + i * 4, {
       fill: '#fff',
     })
     c.restore()
