@@ -118,7 +118,7 @@ export function plan(at: Layout, { shelves, ship, boat, sum, title }: Needs): Pl
     post,
     loads: { x, w: rack.x + rack.w - post - 8 * dp - x },
     breaks: ship,
-    gap: ship ? 32 * dp : 0,
+    gap: ship ? (rack.w > 720 * dp ? 54 : rack.w > 420 * dp ? 42 : 34) * dp : 0,
     slip: ship || boat ? slip : null,
     why: after ?? rack,
     beside: shape !== 'tall' && H < 470,

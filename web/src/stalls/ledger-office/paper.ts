@@ -160,13 +160,13 @@ export function pageAt(
   }
   const one = inner >= wide(title, head) + (ship ? head * 1.9 : 0) + 14 * dp + wide(text, head)
   const size = one
-    ? Math.min(20 * dp, (inner - wide(title, head) - head * 1.9 - 14 * dp) / (wide(text, 10) / 10))
-    : Math.min(20 * dp, inner / (wide(text, 10) / 10))
+    ? Math.min(26 * dp, (inner - wide(title, head) - head * 1.9 - 14 * dp) / (wide(text, 10) / 10))
+    : Math.min((r.h < 150 * dp ? 21 : 25) * dp, inner / (wide(text, 10) / 10))
   const sumY = one ? headAt.y : headAt.y + 5 * dp + size
   // On a low card the wheels need the room more than the pictures over them do.
   const icons = r.h < 150 * dp ? 0 : Math.min(20 * dp, r.h * 0.12)
   const w = Math.min(most, (inner - edge * 2 - (many - 1) * gap - comma4) / many)
-  const top = sumY + (icons ? 7 : 5) * dp + icons + edge
+  const top = sumY + (icons ? 9 : 6) * dp + icons + edge
   const h = r.y + r.h - (icons ? 7 : 5) * dp - edge - top
   return {
     r,

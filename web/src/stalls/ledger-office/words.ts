@@ -59,6 +59,7 @@ export const NAME = {
   shelf: (n: number, size: number) => `The shelf has ${things(n, size)}.`,
   empty: 'There are no more here. A bigger one can be broken open.',
   last: 'There are no more here.',
+  full: (size: number) => `There is no more room with the ${SHELF[size] ?? ''}.`,
   broke: (size: number) =>
     `A ${THING[size]?.[0] ?? ''} breaks into ten ${THING[size - 1]?.[1] ?? ''}.`,
   tied: (size: number) => `Ten ${THING[size]?.[1] ?? ''} make a ${THING[size + 1]?.[0] ?? ''}.`,
@@ -81,6 +82,10 @@ export const NAME = {
     page === stay
       ? `${comma(stay)} are on the shelves, and the page says so.`
       : `${comma(stay)} are on the shelves, and the page says ${comma(page)}.`,
+  sum: (page: number, sum: number) =>
+    page === sum
+      ? 'The sum on the page is right.'
+      : `The sum on the page comes to ${comma(sum)}, and the page says ${comma(page)}.`,
 } as const
 
 export const LESSONS: readonly (readonly LessonPage[])[] = [

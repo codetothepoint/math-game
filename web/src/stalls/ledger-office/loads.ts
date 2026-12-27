@@ -2,6 +2,7 @@
 // layer of a hundred on its edge, and a block of a thousand. They are the same things as shop/tens.ts draws lying down, stood up
 // so that nineteen of them fit side by side on one shelf and can be counted.
 import { line, oval, path } from '../../town-games/draw.ts'
+import { sign } from '../shop/look.ts'
 import type { Size } from '../shop/tens.ts'
 
 /** How many crates wide, high and deep each stands. */
@@ -64,7 +65,7 @@ export function band(w: number, h: number, t: number): string {
   const r = `M${n(x)} ${n(-h * 0.5)}V${n(y + 12)}q0 -12 12 -12H${n(-x - 12)}q12 0 12 12V${n(out - 12)}q0 12 -12 12H${n(x + 12)}q-12 0 -12 -12Z`
   return path(r, { ink: '#22343f', w: 9 }) + path(r, { ink: '#7fd0c6', w: 4 })
 }
-/** The bang as one bursts, r across, with bits of board flying: `t` from 0 to 1. */
+/** The bang as one bursts, r across, with bits of board flying and how many come of it (LO-03): `t` from 0 to 1. */
 export function burst(r: number, t: number): string {
   if (t <= 0 || t >= 1) return ''
   const open = 1 - (1 - t) ** 3
@@ -84,7 +85,12 @@ export function burst(r: number, t: number): string {
     const turn = i * 40 + t * 420
     bits += `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(turn)})">${path('M-8 -3h16v6h-16Z', { fill: COLOR.top, ink: COLOR.ink, w: 2.5 })}</g>`
   }
-  const flash = t < 0.55 ? star(1, '#fff3c4', '#e8973a') + star(0.6, '#fffdf4', '#f6c445') : ''
+  const flash =
+    t < 0.72
+      ? star(1, '#fff3c4', '#e8973a') +
+        star(0.72, '#fffdf4', '#f6c445') +
+        sign(0, 0, '10', r * (0.36 + open * 0.3), '#c23b14')
+      : ''
   const dust = [0, 1, 2, 3]
     .map((i) =>
       oval((i - 1.5) * r * 0.6 * (0.6 + open), r * 0.35, r * 0.2 * (0.6 + t), r * 0.16, {

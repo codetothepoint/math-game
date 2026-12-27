@@ -14,6 +14,7 @@ import {
   sent,
   stays,
   strap,
+  tied,
   turn,
   write,
   worth,
@@ -110,7 +111,7 @@ describe('the rounds (LO §4)', () => {
           level !== 4 && String(j.want).length !== many,
           level === 1 && borrows !== 1,
           level === 2 && (borrows < 2 || borrows > 3),
-          level < 3 && /0/.test(`${String(j.start)}${String(j.want)}`),
+          level < 3 && /0/.test(`${String(j.start)}${String(j.want)}${String(answer(j))}`),
           // An empty shelf where a stack is needed: it lends, and has nothing to lend.
           level === 3 && !start.some((d, i) => d === 0 && i < many - 1 && down.small[i] === 9),
           level === 5 && (carries < 1 || borrows < 1),
@@ -195,6 +196,23 @@ describe('the rack (LO §2)', () => {
     expect(helper(rack([3, 2, 5], [0, 2, 0]), 2)).toBe(0)
     expect(helper(rack([2, 5, 3]), 0)).toBeNull()
   })
+  it('LO-15: ties what is loose from the ones up, and it is still as many', () => {
+    const r = rack([3, 8, 19, 15], [0, 0, 1, 0])
+    const { racks, from } = tied(r)
+    expect(racks.map((k) => k.n)).toEqual([
+      [3, 8, 18, 15],
+      [3, 8, 19, 5],
+      [3, 9, 9, 5],
+    ])
+    expect(from).toEqual([3, 2])
+    expect(racks.map(left)).toEqual([3995, 3995, 3995])
+    // One ten can make the next: nineteen and one is twenty, and that is two.
+    expect(tied(rack([1, 0, 19, 10])).racks.at(-1)?.n).toEqual([1, 2, 0, 0])
+    expect(tied(rack([2, 5, 3])).from).toEqual([])
+    for (const level of LEVELS)
+      for (const j of ROUNDS.pool(level))
+        expect(tied(freshRack(j)).racks.at(-1)?.n).toEqual(digits(all(j), shelves(j)))
+  })
   it('judges the ship first and then the page, one either side', () => {
     const j = jobOf(1, FIRST)
     const page = (v: number): number[] => digits(v, 3)
@@ -205,6 +223,8 @@ describe('the rack (LO §2)', () => {
     expect(go([2, 4, 13], [1, 2, 6], 126)).toBe('short')
     expect(go([2, 4, 13], [1, 2, 6], 127)).toBe('short')
     expect(go([2, 4, 13], [1, 2, 8], 126)).toBe('over')
+    // LO-12: the page is held to its sum, and never to what a wrong ship left behind.
+    expect(go([2, 4, 13], [1, 2, 6], 126)).toBe('short')
     // The same crates another way are the same crates.
     expect(go([1, 14, 13], [0, 12, 7], 126)).toBe('right')
     expect(sent({ n: [], goes: [0, 12, 7], page: [] })).toBe(127)
@@ -320,7 +340,14 @@ describe('a round', () => {
       if (goes[1] !== 5) expect(label()).toContain('#fbc84a"') // the wiggling one has a bright edge
       expect(g.wrote.length).toBe(was) // nothing was made
       run(2)
-      expect(label()).toBe(calm)
+      expect(label()).not.toContain('#fbc84a"')
+      // What helps stays red until something on the rack changes.
+      expect(label() === calm).toBe(goes[1] === 5)
+      if (goes[1] !== 5) {
+        expect(label()).toContain('fill="#d9562f"')
+        g.press(/^Rope one fewer of the ones/)
+        expect(label()).not.toContain('fill="#d9562f"')
+      }
       g.game.stop()
     }
     // By a finger: on past the first one.
@@ -338,6 +365,41 @@ describe('a round', () => {
     const g = open(part, { kept: at(1, FIRST, [2, 4, 13], [2, 0, 0], [null, null, null]) })
     expect(g.key('Break a row of ten into ten crates').node.disabled).toBe(true)
     expect(g.key('Break a layer of a hundred into ten rows of ten').node.disabled).toBe(true)
+  })
+
+  it('LO-05: asked for what there is no room for, a shelf rattles and nothing moves', () => {
+    const j = ROUNDS.pool(4).find((q) => Math.floor(all(q) / 10) % 10 === 0 && all(q) % 1000 > 199)
+    if (!j) throw new Error('no such round')
+    const [a = 0, b = 0, , d = 0] = digits(all(j), 4)
+    const n = [a, b - 2, 19, 10 + d]
+    const blank = [null, null, null, null]
+    const g = open(part, { window: WINDOWS.wide, kept: at(4, j.id, n, [0, 0, 0, 0], blank) })
+    const ones = g.key('Strap ten crates into a row of ten')
+    expect(ones.node.disabled).toBe(true)
+    g.tap(ones.middle)
+    expect(g.work<Rack>()?.n).toEqual(n)
+    expect(g.said()).toBe(NAME.full(1))
+    // With the tens tied there is room.
+    run(1)
+    g.tap(g.key('Strap ten rows of ten into a layer of a hundred').middle)
+    run(1)
+    g.tap(g.key('Strap ten crates into a row of ten').middle)
+    expect(g.work<Rack>()?.n).toEqual([a, b - 1, 10, d])
+  })
+
+  it('a window that turns in the middle of a lift puts the stack back', () => {
+    const g = open(part, { window: WINDOWS.wide })
+    const { x, middle } = more(g, 'tens')
+    g.send('down', [x + 5, middle[1]])
+    g.send('move', [x + 8, middle[1] + 20])
+    g.send('move', [x + 20, middle[1] + 60])
+    const html = (): string => g.root.getElementById('art')?.innerHTML ?? ''
+    expect(html()).toContain('opacity=".25"')
+    window.dispatchEvent(new Event('resize'))
+    run(0.2)
+    expect(html()).not.toContain('opacity=".25"')
+    g.send('up', [x + 20, middle[1] + 60])
+    expect(g.work<Rack>()?.n).toEqual([2, 5, 3])
   })
 
   it('LO-03, LO-15: where crates only come in there is no ship, no rope and no crowbar', () => {
@@ -393,7 +455,8 @@ describe('the result (LO §3)', () => {
         g.press('Submit')
         run(3)
         expect(g.root.getElementById('art')?.innerHTML).not.toMatch(/NaN|undefined/)
-        run(9)
+        g.tap([200, 200])
+        run(0.5)
         expect(g.line()).toBe(line)
         expect(art(g)).toMatch(/hundreds|100/)
         if (why) expect(art(g)).toMatch(why)
@@ -402,13 +465,47 @@ describe('the result (LO §3)', () => {
       }
     }, 20_000)
 
-  it('says the ship was short though the page is what’s really left (PT-04)', () => {
-    const g = open(part, { kept: at(1, FIRST, N, [1, 2, 3], [1, 3, 0]) })
-    g.press('Submit')
-    run(12)
-    expect(g.said()).toBe(
-      `The ship wanted 127 and got 123. 130 are on the shelves, and the page says so. ${RESULT.short}`,
-    )
+  it('LO-12: when the ship is wrong the page is ticked by its sum, and no shelf is counted', () => {
+    // 123 went, so 130 are really there. The page says 253 − 127 =.
+    for (const [wrote, ticks, told] of [
+      [[1, 2, 6], 3, 'The sum on the page is right.'],
+      [[1, 3, 0], 1, 'The sum on the page comes to 126, and the page says 130.'],
+    ] as const) {
+      const g = open(part, {
+        window: WINDOWS.wide,
+        kept: at(1, FIRST, N, [1, 2, 3], [...wrote]),
+      })
+      g.press('Submit')
+      const html = (): string => g.root.getElementById('art')?.innerHTML ?? ''
+      for (let t = 0; t < 8; t += 0.25) {
+        run(0.25)
+        // Each count stands on a disc of its own.
+        expect(html()).not.toMatch(/<ellipse[^>]*fill="#fffaf0"[^>]*stroke="#6e4a1c"/)
+      }
+      expect(html().match(/fill="#2f9e44"/g)).toHaveLength(ticks)
+      expect(g.said()).toBe(`The ship wanted 127 and got 123. ${told} ${RESULT.short}`)
+      g.game.stop()
+    }
+  })
+
+  it('LO-15: a page that is right without strapping is right, and what is loose is strapped first', () => {
+    for (const [level, id, n, goes, wrote, line] of [
+      [4, '2467+1358', [3, 7, 11, 15], [0, 0, 0, 0], [3, 8, 2, 5], RESULT.all],
+      [5, '2346+1875-2650', [3, 11, 11, 11], [2, 6, 5, 0], [1, 5, 7, 1], RESULT.right],
+    ] as const) {
+      const g = open(part, { kept: at(level, id, [...n], [...goes], [...wrote]) })
+      g.press('Submit')
+      let banded = 0
+      for (let t = 0; t < 7; t += 0.1) {
+        run(0.1)
+        banded += g.root.getElementById('art')?.innerHTML.includes('stroke="#7fd0c6"') ? 1 : 0
+      }
+      expect(banded).toBeGreaterThan(2)
+      g.tap([200, 200])
+      run(0.5)
+      expect(g.line()).toBe(line)
+      g.game.stop()
+    }
   })
 
   it('SH-04, SH-34: comes to the same end hurried, or with reduce motion on', () => {
@@ -426,7 +523,7 @@ describe('the result (LO §3)', () => {
           run(0.8)
           g.tap([200, 300])
         }
-        run(12)
+        run(calm || hurried ? 1 : 12)
         const html = g.root.getElementById('art')?.innerHTML ?? ''
         g.game.stop()
         return html

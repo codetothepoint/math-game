@@ -1,7 +1,7 @@
 // What stands on Dorothy's rack, what is roped off for the ship and what is written on the page (specs/stalls/w04-ledger-office.md
 // §2), with everything a player can do to it. Shelves are counted from the top, the biggest first. Each move gives a new rack, or
 // null where it can't be made.
-import { all, digits, shelves, type Job } from './rounds.ts'
+import { all, digits, left, shelves, type Job } from './rounds.ts'
 
 export interface Rack {
   /** How many stand on each shelf, those that go included. */
@@ -74,11 +74,31 @@ export function helper(r: Rack, shelf: number): number | null {
 }
 
 export type Verdict = 'right' | 'short' | 'over' | 'more' | 'fewer'
-/** §3: first the ship, then the page, against what is really on the shelves. */
+/** §3: first the ship, against its slip, then the page, against the sum that is written on it (LO-12). */
 export function judge(j: Job, r: Rack): Verdict {
-  const [went, page, stay] = [sent(r), written(r) ?? 0, kept(r)]
+  const [went, page, sum] = [sent(r), written(r) ?? 0, left(j)]
   if (went !== j.want) return went < j.want ? 'short' : 'over'
-  return page === stay ? 'right' : page > stay ? 'more' : 'fewer'
+  return page === sum ? 'right' : page > sum ? 'more' : 'fewer'
+}
+
+/** What stays, and then again after each ten of it that is tied, from the ones up, until no shelf has ten (LO-15). */
+export function tied(r: Rack): {
+  readonly racks: readonly Rack[]
+  readonly from: readonly number[]
+} {
+  let now: Rack = { ...r, n: stays(r), goes: r.n.map(() => 0) }
+  const racks = [now]
+  const from: number[] = []
+  for (let i = r.n.length - 1; i > 0; i--)
+    while ((now.n[i] ?? 0) > 9) {
+      now = {
+        ...now,
+        n: now.n.map((n, k) => (k === i ? n - 10 : k === i - 1 ? n + 1 : n)),
+      }
+      racks.push(now)
+      from.push(i)
+    }
+  return { racks, from }
 }
 
 /** What was kept of a round, or null where nobody can have made it. */
