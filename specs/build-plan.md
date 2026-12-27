@@ -198,7 +198,7 @@ The owner, Dec 26: "Let's kick off a build of all of these as tonight's long bui
 **Scope**, one branch to a stall, each live once it is reviewed and its checks are green:
 - [ ] The four buildings in the town, with their keepers and front rooms
 - [ ] Counting House
-- [ ] Ledger Office
+- [x] Ledger Office
 - [ ] Weigh Station
 - [ ] Harbor Board
 

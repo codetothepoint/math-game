@@ -47,6 +47,12 @@ For each one that is open: is it clear what to do from the first round alone? Is
 6. **Produce Scale:** stack Emmy's crates on the cart, heaviest at the bottom, going by the numbers on them. Drag a crate up or down and the others make room, or tap it and then tap the one whose place it should take. A crate with a heavier one on it goes flat: is that funny every time, and is it plain which one it was and why? From level 2 there are hundredths, from level 3 a longer number may be less, at level 5 there are five crates either side of a pound. Can five be picked up easily with the phone sideways?
 7. **Bulk Bins:** drag the gate along the trough to where everybody's oats come to, or tap the trough there. Everybody takes theirs in turn. Too few and the last ones go without, too many and the mice have a party. Can the gate be put on the mark you want with a finger?
 
+## Port Myriad's other stalls (`specs/stalls/w04-port-shops.md`)
+
+For each one that is open: is it plain from the first round alone what to do first, and what comes next? They are drawn for the phone unfolded or held sideways. Harness › the stall › Builder starts at any of its five levels.
+
+1. **Ledger Office:** a ship wants some of Dorothy's crates. **1:** pull the blue knob on a shelf to the left, or tap a crate, and what turns blue goes. **2:** turn the wheels to write what stays. A shelf may not have enough: pull the knob past the last crate and it rattles, and **Break** over it wiggles. Break one open and ten smaller ones tumble down. Did you, or she, find that out without being told? Is the break fun every time? You can also drag a stack down a shelf to break it, and **Strap** ties ten together again. Can crates be counted at a glance up to 19, and the knob put where you want it, in each way of holding the phone? Afterwards the captain counts first and then the page is counted: is it plain which of the two was right? From level 3 a shelf is empty, at level 4 crates only come in and there is no ship, at level 5 there are both. Do the small red numbers over the sum at the end look like what she did?
+
 ## The harness (`specs/harness.md` §7)
 
 1. **In and out:** start menu › menu button › About › **Build harness**; **Back to the game** returns.
