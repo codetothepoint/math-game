@@ -1,10 +1,25 @@
 // Where everything at Warehouse Floor goes, in CSS pixels, for any window (specs/stalls/w04-warehouse-floor.md WF-40, WF-41).
 // Pure: no drawing, no document.
-import { stretches } from '../logic/index.ts'
-import { benchAt, FINGER, inside } from '../../shared/bench.js'
+import { benchAt, FINGER, inside, over } from '../../shared/bench.js'
 import { clamp } from '../../shared/pen.js'
 
 export { FINGER, inside }
+
+/** WF-01: how wide a tag is that holds `n` in figures of `size`. */
+const wideOf = (n, size) => Math.max(1.36, 0.6 * String(n).length + 0.7) * size
+
+/** How far from its middle a finger hides what is under it. */
+export const HIDES = 26
+/** WF-02: how big the numbers on a string are, how tall their tag is, and how far it stays from the bay's edge or its tags. */
+const numbersOf = ({ wide, narrow, k }) => (wide || narrow ? 20 : 26 * k)
+const TALL = 1.3,
+  IN = 4,
+  OUT = 9
+/** Whether a string this long has room for a tag `own` long at either end, and a finger. */
+const roomOn = (long, own) => long >= (own + IN + HIDES) * 2
+
+/** WF-41: a tag beside the bay, for a part that can't be written in. */
+const BESIDE = { w: 88, h: 26 }
 
 /** The most a tile is ever drawn, so a small bay leaves room for Shakuntala. */
 const MOST = 44
@@ -27,25 +42,32 @@ export function measure(window, bay, wheels, after = false) {
     )
   M.whoScale = head
   M.rail = Math.round(clamp(15 * k, 12, 20))
-  M.tag = wide || narrow ? 20 : 25 * k
+  M.tag = wide || narrow ? 22 : 28 * k
   const tagH = M.tag * 1.36,
-    tagW = M.tag * 1.72,
-    edge = M.rail + 5,
+    tagW = wideOf(bay.down, M.tag),
+    // To the tags on the bay's sides, past the pegs a string is held by.
+    clear = wide || narrow ? 12 : 14,
+    edge = M.rail + clear,
     ww = 62 * head + 14, // Shakuntala, side to side
     wh = 122 * head,
     store = narrow ? 0 : (wide ? 92 : 108) * k // the tiles waiting to be laid
-  const fit = (side) => {
+  const strung = numbersOf(M) * TALL,
+    // Under the top bar, a bay too shallow for the numbers on a string has them over it.
+    raised = Math.max(M.wall - 4, top + 58 + strung + OUT)
+  const fit = (side, sky = M.wall - 4) => {
     const x0 = scene.x + 8 + (side ? ww : 0) + tagW + edge,
       x1 = scene.x + scene.w - 8 - edge - (side ? store : 0),
-      y0 = M.wall - 4 + tagH + edge,
-      y1 = floor - 10 - edge - (side ? 0 : wh + 2)
+      y0 = sky + tagH + edge,
+      y1 = floor - 10 - edge - (side ? 0 : wh + 2),
+      U = Math.min((x1 - x0) / bay.across, (y1 - y0) / bay.down, MOST * Math.max(1, k))
+    if (sky < raised && !roomOn(U * bay.down, strung)) return fit(side, raised)
     return {
       side,
       x0,
       x1,
       y0,
       y1,
-      U: Math.min((x1 - x0) / bay.across, (y1 - y0) / bay.down, MOST * Math.max(1, k)),
+      U,
     }
   }
   const sideways = fit(true),
@@ -53,12 +75,15 @@ export function measure(window, bay, wheels, after = false) {
     f = sideways.U >= under.U * 0.92 ? sideways : under
   const U = f.U,
     w = U * bay.across,
-    h = U * bay.down
+    h = U * bay.down,
+    spare = f.y1 - f.y0 - h
   M.U = U
+  M.clear = clear
   M.side = f.side
   M.bay = {
     x: f.x0 + (f.x1 - f.x0 - w) / 2,
-    y: f.y0 + Math.min((f.y1 - f.y0 - h) / 2, 80 * k),
+    // In the middle, or higher where that leaves room under it for what is written beside it (WF-41).
+    y: f.y0 + Math.min(spare / 2, Math.max(0, spare - (f.side ? BESIDE.h * 2 : 0)), 80 * k),
     w,
     h,
   }
@@ -197,61 +222,127 @@ export function lineTools(M, side, at) {
   return ['less', 'more', 'wipe'].map((act, i) => ({ act, x, y: y + i * (n + 4), w: n, h: n }))
 }
 
-/** The tags on the bay's two sides: how long each stretch is. */
-export function tagsOf(M, lines) {
-  const { x, y } = M.bay,
-    bay = M.bayTiles,
-    off = M.rail + 5 + M.tag * 0.68
+/**
+ * WF-01: how long the whole of each side is, whatever the cuts: a tag in the middle of a line that runs the length of the side,
+ * the width over the bay and the depth to its left.
+ */
+export function totalsOf(M) {
+  const { x, y, w, h } = M.bay,
+    { across, down } = M.bayTiles,
+    tall = M.tag * 1.36,
+    wide = [across, down].map((n) => wideOf(n, M.tag)),
+    Y = M.frame.y - M.clear - tall / 2,
+    X = M.frame.x - M.clear - wide[1] / 2
   return [
-    ...stretches(bay.across, lines.across).map((s) => ({
+    {
       side: 'across',
-      n: s.size,
-      x: x + (s.at + s.size / 2) * M.U,
-      y: y - off,
-    })),
-    ...stretches(bay.down, lines.down).map((s) => ({
+      n: across,
+      box: { x: x + w / 2 - wide[0] / 2, y: Y - tall / 2, w: wide[0], h: tall },
+      line: { x0: x, y0: Y, x1: x + w, y1: Y },
+    },
+    {
       side: 'down',
-      n: s.size,
-      x: x - M.rail - 5 - M.tag * 0.86,
-      y: y + (s.at + s.size / 2) * M.U,
-    })),
+      n: down,
+      box: { x: X - wide[1] / 2, y: y + h / 2 - tall / 2, w: wide[1], h: tall },
+      line: { x0: X, y0: y, x1: X, y1: y + h },
+    },
   ]
 }
-/** Tags that would stand on each other move apart along their side. */
-export function spread(tags, room) {
-  const out = tags.map((t) => ({ ...t }))
-  for (const [axis, size, side] of [
-    ['x', room.w, 'across'],
-    ['y', room.h, 'down'],
-  ]) {
-    const row = out.filter((t) => t.side === side)
-    for (let turn = 0; turn < 12; turn++)
-      row.forEach((t, i) => {
-        const next = row[i + 1]
-        if (!next) return
-        const short = size - (next[axis] - t[axis])
-        if (short > 0.1) {
-          t[axis] -= short / 2
-          next[axis] += short / 2
-        }
-      })
+
+/**
+ * WF-02: the lengths a string makes, `run`, on one tag in two halves that rides on it: one half on each side of it. `finger` is
+ * how far along the string a finger is, and null where none is on it; `was` is the place the tag had. Its place is 'near', in the
+ * bay at the top or the left, where the hand is not; 'far', at the other end while the finger is near; or 'out', past the edge of
+ * a bay too small for a finger and a tag. Close to an edge of the bay the tag stops there, and the string runs on under it.
+ */
+export function stringTag(M, side, at, run, finger = null, was = null) {
+  const { x, y, w, h } = M.bay,
+    f = M.frame,
+    size = numbersOf(M),
+    tall = size * TALL,
+    wide = run.map((n) => (0.6 * String(n).length + 0.5) * size),
+    across = side === 'across',
+    W = across ? wide[0] + wide[1] : Math.max(...wide),
+    H = across ? tall : tall * 2,
+    // along the string
+    [from, long, own] = across ? [y, h, H] : [x, w, W],
+    near = from + IN,
+    far = from + long - IN - own,
+    room = roomOn(long, own)
+  let place = 'near'
+  if (!room && (across || finger !== null)) place = 'out'
+  // A little further off before it comes back, so that it doesn't flicker.
+  else if (finger !== null && finger < near + own + HIDES + (was === 'far' ? 12 : 0)) place = 'far'
+  const [top] = totalsOf(M),
+    out = across ? top.box.y - OUT - H : f.x + f.w + M.clear + 4,
+    along = { near, far, out }[place],
+    // Across it, where its two halves meet on the string, or as near as the bay lets them.
+    keep = (v, own, from, long) =>
+      long < own + 2 ? from + (long - own) / 2 : clamp(v, from + 1, from + long - own - 1),
+    box = across
+      ? { x: keep(x + at * M.U - wide[0], W, x, w), y: along, w: W, h: H }
+      : { x: along, y: keep(y + at * M.U - tall, H, y, h), w: W, h: H }
+  return {
+    side,
+    at,
+    place,
+    size,
+    box,
+    halves: run.map((n, i) =>
+      across
+        ? { n, x: box.x + (i ? wide[0] : 0), y: box.y, w: wide[i], h: H }
+        : { n, x: box.x, y: box.y + i * tall, w: W, h: tall },
+    ),
   }
-  return out
+}
+
+/**
+ * Where Shakuntala stops at a spot so that the bay's two sides can still be read past her (WF-01): there, or a little to one
+ * side, and off `gap`, the bare patch she looks at.
+ */
+export function standClear(M, { x, y }, gap = null) {
+  const k = M.whoScale,
+    half = 38 * k,
+    s = M.scene,
+    tags = totalsOf(M).map((t) => t.box)
+  const cost = (at) => {
+    const her = { x: at - half, y: y - 124 * k, w: half * 2, h: 124 * k },
+      on = tags.reduce((sum, t) => sum + over(her, t), 0)
+    return Math.abs(at - x) + on * 10 + (gap ? over(her, gap) : 0)
+  }
+  const spots = tags
+    .flatMap((t) => [t.x - half - 2, t.x + t.w + half + 2])
+    .filter((at) => at > s.x + half && at < s.x + s.w - half)
+  return { x: [x, ...spots].reduce((a, b) => (cost(b) < cost(a) ? b : a)), y }
+}
+
+/** The largest piece of `b` that `q` leaves free, all along one side of it. */
+export function besides(b, q) {
+  if (!over(b, q)) return b
+  const right = q.x + q.w,
+    low = q.y + q.h
+  return [
+    { ...b, h: Math.max(0, q.y - b.y) },
+    { ...b, y: low, h: Math.max(0, b.y + b.h - low) },
+    { ...b, w: Math.max(0, q.x - b.x) },
+    { ...b, x: right, w: Math.max(0, b.x + b.w - right) },
+  ].reduce((best, p) => (p.w * p.h > best.w * best.h ? p : best))
 }
 
 /**
  * WF-41: how a part shows its sides and its number: one over the other, side by side, or, where neither fits at 13 dp, on a
- * tag beside the bay. `width(text, size, hand)` measures words.
+ * tag beside the bay. The sides are across × down, as in the docket's equation, and never as big as the bay's own two
+ * (WF-01). `width(text, size, hand)` measures words; `b` is the part's place, or what is free of it.
  */
-export function partWriting(M, part, text, width) {
-  const b = partBox(M, part),
-    n = '8'.repeat(Math.max(2, text.length)),
-    room = { w: b.w - 13, h: b.h - 11 },
+export function partWriting(M, part, text, width, b = partBox(M, part)) {
+  const n = '8'.repeat(Math.max(2, text.length)),
+    room = { w: b.w - 10, h: b.h - 11 },
+    least = 13,
     most = 56 * M.k * (M.wide || M.narrow ? 0.8 : 1)
   // The sides stay about half as big as the number, first over it, then beside it. Only where neither goes do they shrink and
   // close up.
   const stacked = (size, sides, label) =>
-    label >= 12 &&
+    label >= least &&
     Math.max(width(sides, label, false), width(n, size, true)) <= room.w + 0.01 &&
     label * 1.05 + size * 1.08 <= room.h
       ? { how: 'stacked', sides, label, size }
@@ -260,12 +351,12 @@ export function partWriting(M, part, text, width) {
     tight = `${part.w}×${part.h}`
   for (const squeeze of [false, true])
     for (let size = most; size >= 14; size -= 1) {
-      const label = clamp(size * 0.54, 12, 30 * M.k),
+      const label = clamp(size * 0.54, least, M.tag * 0.84),
         lw = width(plain, label, false),
         nw = width(n, size, true),
-        fits = Math.min(label, (label * room.w) / lw)
+        fits = Math.min(label, (label * (room.w - 4)) / lw)
       const found = squeeze
-        ? (stacked(size, plain, fits) ?? stacked(size, tight, 12))
+        ? (stacked(size, plain, fits) ?? stacked(size, tight, least))
         : (stacked(size, plain, Math.max(fits, label * 0.75)) ??
           (lw + nw + size * 0.5 <= room.w && size * 1.05 <= b.h - 4
             ? { how: 'inline', sides: plain, label, size, lw, nw }
@@ -278,8 +369,7 @@ export function partWriting(M, part, text, width) {
 /** WF-41: places for the parts that are written beside the bay: in rows under it, or down its right side. */
 export function beside(M, parts) {
   if (!parts.length) return []
-  const w = 88,
-    h = 26,
+  const { w, h } = BESIDE,
     gap = 5,
     s = M.scene,
     f = M.frame,

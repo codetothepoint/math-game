@@ -25,6 +25,8 @@ import {
 } from '../../src/stalls/warehouse-floor/view/beats.js'
 import {
   beside,
+  besides,
+  HIDES,
   inside,
   lineEnd,
   lineTools,
@@ -33,8 +35,9 @@ import {
   partBox,
   partWriting,
   rails,
-  spread,
-  tagsOf,
+  standClear,
+  stringTag,
+  totalsOf,
   touchBox,
   type Box,
 } from '../../src/stalls/warehouse-floor/view/layout.js'
@@ -78,6 +81,28 @@ const linesFor = ({ across, down }: Bay): Lines[] => [
   { across: [1, across - 1], down: [1, down - 1] },
   { across: [across - 2, across - 1], down: [Math.floor(down / 2)] },
 ]
+
+/** Every bay there is, and every kind of cut: none, one and two lines each way, in the middle and close to an edge. */
+const EVERY = LEVELS.flatMap((level) =>
+  [FIXED[level].bay, ...POOL[level]].map((bay) => [level, bay] as const),
+)
+const cutsFor = ({ across, down }: Bay): Lines[] => {
+  const ten = across > 20 ? across - (across % 10) : 10
+  return [
+    [[], []],
+    [[ten], []],
+    [[], [down - 1]],
+    [[ten], [down > 10 ? 10 : 1]],
+    [
+      [1, across - 1],
+      [1, down - 1],
+    ],
+    [
+      [across - 2, across - 1],
+      [down - 2, down - 1],
+    ],
+  ].map(([a, d]) => ({ across: a!, down: d! }))
+}
 
 describe.each(Object.entries(WINDOWS))("Warehouse Floor's layout, %s", (_, window) => {
   const { W, H, safe } = window
@@ -138,12 +163,147 @@ describe.each(Object.entries(WINDOWS))("Warehouse Floor's layout, %s", (_, windo
         expect(apart(b, M.desk), `${show(bay)} ${show(b)}`).toBe(true)
       }
       expect(Math.min(M.spare.w, M.spare.h)).toBeGreaterThanOrEqual(56)
-      for (const lines of linesFor(bay)) {
-        const tags = spread(tagsOf(M, lines), { w: 33 * M.k, h: 28 * M.k })
-        for (const t of tags)
-          expect(whole({ x: t.x - 14, y: t.y - 13, w: 28, h: 26 }), show(t)).toBe(true)
-      }
     }
+  })
+
+  /** What goes wrong, bay by bay: every bay is looked at, so one `expect` holds for all of them. */
+  const faults = (look: (check: (ok: boolean, what: string) => void) => void): string[] => {
+    const bad: string[] = []
+    look((ok, what) => {
+      if (!ok && bad.length < 9) bad.push(what)
+    })
+    return bad
+  }
+  const chevron = { x: safe.left + 4, y: safe.top + 4, w: 50, h: 50 }
+  const near = (a: number, b: number): boolean => Math.abs(a - b) < 0.01
+
+  it('WF-01: the whole width and the whole depth are always on their tags, each on a line as long as its side, clear of all else', () => {
+    const bad = faults((check) => {
+      for (const [level, bay] of EVERY)
+        for (const after of [false, true]) {
+          const M = measure(window, bay, WHEELS[level], after)
+          const totals = totalsOf(M)
+          const [across, down] = [totals[0]!, totals[1]!]
+          const where = `${show(bay)} ${show(totals)} ${show(M.bay)}`
+          const middle = ({ x, y, w, h }: Box) => ({ x: x + w / 2, y: y + h / 2 })
+          check(totals.length === 2 && across.n === bay.across && down.n === bay.down, where)
+          check(near(across.line.x0, M.bay.x) && near(across.line.x1, M.bay.x + M.bay.w), where)
+          check(near(down.line.y0, M.bay.y) && near(down.line.y1, M.bay.y + M.bay.h), where)
+          check(across.line.y0 === across.line.y1 && down.line.x0 === down.line.x1, where)
+          check(near(middle(across.box).x, middle(M.bay).x), `middle ${where}`)
+          check(near(middle(down.box).y, middle(M.bay).y), `middle ${where}`)
+          check(near(middle(across.box).y, across.line.y0), `on its line ${where}`)
+          check(near(middle(down.box).x, down.line.x0), `on its line ${where}`)
+          const k = M.whoScale
+          const others = {
+            frame: M.frame,
+            docket: M.docket,
+            desk: M.desk,
+            learn: M.learn,
+            chevron,
+            menu: { x: W - safe.right - M.menuRight - 50, y: safe.top + 4, w: 50, h: 50 },
+            her: { x: M.who.x - 30 * k, y: M.who.y - 118 * k, w: 60 * k, h: 118 * k },
+            spare: M.spare,
+            store: M.store,
+          }
+          for (const { box } of totals) {
+            check(whole(box), `whole ${where}`)
+            for (const [name, b] of Object.entries(others))
+              if (b) check(apart(box, b), `${name} ${show(b)} ${where}`)
+          }
+          check(apart(across.box, down.box), where)
+          if (after) continue
+          // Whatever the cuts, what is written in the bay or beside it is smaller, and off them.
+          for (const lines of cutsFor(bay)) {
+            const parts = partsOf(bay, lines)
+            const put = parts.map((p) => partWriting(M, p, '', width))
+            check(
+              put.every((p) => p.label < across.box.h / 1.36 - 2),
+              `bigger ${where}`,
+            )
+            const small = parts.filter((_, i) => put[i]!.how === 'tag')
+            for (const t of beside(M, small))
+              for (const { box } of totals)
+                check(apart(t, box), `${show(lines)} ${show(t)} ${where}`)
+          }
+        }
+    })
+    expect(bad).toEqual([])
+  })
+
+  it('WF-01: after the result Shakuntala stands where both can be read past her', () => {
+    const bad = faults((check) => {
+      for (const [level, bay] of EVERY) {
+        const M = measure(window, bay, WHEELS[level], true)
+        const { x, y, w, h } = M.bay
+        const k = M.whoScale
+        for (const across of [0, 0.25, 0.5, 0.62, 0.75, 1])
+          for (const down of [0, 0.5, 0.86, 1]) {
+            const spot = {
+              x: Math.min(
+                Math.max(x + w * across, safe.left + 34 * k),
+                M.scene.x + M.scene.w - 34 * k,
+              ),
+              y: y + h * down,
+            }
+            const at = standClear(M, spot)
+            // less a dot at her feet, which is worth no step aside
+            const her = { x: at.x - 30 * k, y: at.y - 118 * k, w: 60 * k, h: 118 * k - 1 }
+            const where = `${show(bay)} ${show(spot)} ${show(her)}`
+            check(
+              at.y === spot.y && her.x >= safe.left && her.x + her.w <= M.scene.x + M.scene.w,
+              where,
+            )
+            for (const { box } of totalsOf(M)) check(apart(her, box), `${show(box)} ${where}`)
+          }
+      }
+    })
+    expect(bad).toEqual([])
+  })
+
+  it('WF-02: the numbers on a string are the lengths it makes, whole, and off the finger and the totals', () => {
+    const bad = faults((check) => {
+      for (const [level, bay] of EVERY.filter(([l]) => l > 1)) {
+        const M = measure(window, bay, WHEELS[level])
+        const totals = totalsOf(M).map((t) => t.box)
+        for (const side of ['across', 'down'] as Side[]) {
+          const across = side === 'across'
+          const [from, long] = across ? [M.bay.y, M.bay.h] : [M.bay.x, M.bay.w]
+          const last = bay[side] - 1
+          const ats = [1, 2, 3, 9, 10, Math.floor(last / 2), last - 1, last]
+          for (const at of new Set(ats.filter((n) => n >= 1 && n <= last)))
+            for (const finger of [null, 0, 0.1, 0.3, 0.5, 0.8, 1])
+              // alone, and with another line the same way
+              for (const run of [
+                [at, bay[side] - at],
+                [Math.min(at, 9), 1],
+              ] as const) {
+                const along = finger === null ? null : from + finger * long
+                const { box, halves, place, size } = stringTag(M, side, at, run, along)
+                const where = `${show(bay)} ${side} ${String(at)} ${place} ${String(along)} ${show(box)} ${show(M.bay)}`
+                check(halves[0]!.n === run[0] && halves[1]!.n === run[1], `n ${where}`)
+                check(size >= 16, `size ${where}`)
+                check(
+                  halves.every((h) => whole(h) && width(String(h.n), size, false) < h.w),
+                  `whole ${where}`,
+                )
+                check(apart(halves[0]!, halves[1]!), `halves ${where}`)
+                for (const b of [...totals, M.learn, M.desk, chevron])
+                  check(apart(box, b), `${show(b)} ${where}`)
+                // on the string, wherever it is
+                const [a, b] = across ? [box.x, box.w] : [box.y, box.h]
+                const string = across ? M.bay.x + at * M.U : M.bay.y + at * M.U
+                check(string > a - 0.01 && string < a + b + 0.01, `string ${where}`)
+                const [start, own] = across ? [box.y, box.h] : [box.x, box.w]
+                if (along !== null)
+                  check(Math.max(start - along, along - start - own) >= 24, `finger ${where}`)
+                if (place === 'out') check(apart(box, M.frame), `out ${where}`)
+                else check(start >= from && start + own <= from + long, `in ${where}`)
+              }
+        }
+      }
+    })
+    expect(bad).toEqual([])
   })
 
   it('WF-41: every part can be tapped over 48 dp, and is written in or has a tag of its own', () => {
@@ -220,6 +380,38 @@ describe('WF-40: the three shapes', () => {
     expect(partAt(M, board.parts, { x: thin!.x - 8, y: thin!.y + 60 })).toBe(1)
     expect(partAt(M, board.parts, { x: big!.x + big!.w - 12, y: big!.y + 60 })).toBe(0)
     expect(inside({ x: last.x + 1, y: last.y + 1 }, last)).toBe(true)
+  })
+})
+
+describe('WF-02: the numbers on a string under a finger', () => {
+  const M = measure(WINDOWS['folded, sideways'], FIXED[3].bay, 3)
+  it('are at the top while the finger is below, at the bottom while it is near, and don’t flicker between', () => {
+    const at = (finger: number | null, was: 'near' | 'far' | null = null) =>
+      stringTag(M, 'across', 20, [20, 3], finger, was).place
+    const { y, h } = M.bay
+    expect([at(null), at(y), at(y + h / 2), at(y + h)]).toEqual(['near', 'far', 'near', 'near'])
+    const edge = y + 4 + 26 + HIDES
+    expect([at(edge + 1), at(edge + 1, 'near'), at(edge + 1, 'far')]).toEqual([
+      'near',
+      'near',
+      'far',
+    ])
+    expect(at(edge - 1, 'near')).toBe('far')
+  })
+
+  it('stop at the bay’s edge, where a stretch is narrower than its number', () => {
+    const { x, w } = M.bay
+    const { box, halves } = stringTag(M, 'across', 22, [22, 1])
+    expect(box.x + box.w).toBeCloseTo(x + w - 1)
+    expect(halves[1]!.w).toBeGreaterThan(M.U)
+    expect(stringTag(M, 'across', 1, [1, 22]).box.x).toBeCloseTo(x + 1)
+  })
+
+  it('leave what a part has written the room beside them', () => {
+    const part = { x: 100, y: 100, w: 200, h: 80 }
+    expect(besides(part, { x: 0, y: 0, w: 50, h: 50 })).toEqual(part)
+    expect(besides(part, { x: 280, y: 90, w: 60, h: 40 })).toEqual({ ...part, w: 180 })
+    expect(besides(part, { x: 100, y: 100, w: 200, h: 30 })).toEqual({ ...part, y: 130, h: 50 })
   })
 })
 
