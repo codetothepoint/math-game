@@ -146,7 +146,7 @@ Marks, here and in the rest of this file: **(owner, *date*)** is his decision; *
 - `specs/worlds/worlds.yaml` holds the name of each of the twelve worlds and the line the star chart shows for it (TS-48).
 - `specs/worlds/world-NN.yaml` holds one world's map: its towns (id, name, subject, blurb) and each town's stalls (id, name, skill id, job, decision) and town games (id, name, kind, a toy's or a puzzle's opening line, echoes). See `specs/worlds/README.md`.
 - `tools/worlds.py` validates every map against the curriculum (every skill of the world is exactly one stall) and writes `specs/worlds/generated/worlds.json`, which adds the derived `needs`, `leads_to`, `earlier_needs`, `open_on_arrival` and the roads, and lists every world's skills even where no map is drafted yet.
-- Only world 4 has a map so far. `specs/worlds/world-04.yaml` holds what the owner's "Math game: World 4 map" design doc (Dec 19, 2026) says about each town and stall: names, blurbs, jobs and decisions (five decision lines reworded for the copy rule, six stalls' lines rewritten with their designs, and the towns renamed since). The roads and the stalls open on arrival that the doc lists match what `tools/worlds.py` derives. The repo copy is now the source; the doc is a record of the conversation.
+- Worlds 4 and 9 have a map so far, and only world 4 is built. `specs/worlds/world-09.yaml` belongs to World 9's design (`specs/design/world-09/`). `specs/worlds/world-04.yaml` holds what the owner's "Math game: World 4 map" design doc (Dec 19, 2026) says about each town and stall: names, blurbs, jobs and decisions (five decision lines reworded for the copy rule, six stalls' lines rewritten with their designs, and the towns renamed since). The roads and the stalls open on arrival that the doc lists match what `tools/worlds.py` derives. The repo copy is now the source; the doc is a record of the conversation.
 - Spaceports, spaceships, transport, keepers, thresholds, stars and each world's and town's look have no data yet. They get fields when they are designed. Which stalls and town games are built is not map data: it is the stall registry (`specs/harness.md` H-20) and the town game registry (`specs/town-games.md` TG-61).
 
 ## 9. What this replaces
@@ -164,7 +164,7 @@ Travel (§3), left open on purpose:
 - Whether worlds before the starting world can be landed on before the player has visited them (the mastery model treats them as assumed and playable, `specs/mastery.md` §6.3).
 - Which towns the player can ride to from the spaceport (any town with an open stall, or only along open roads), and whether locked roads and towns show on the map.
 - Whether a ride between two towns goes through the world map, along the road from a town's outskirts, or both.
-- The mode of transportation in each world. World 4's is a paddle steamer, as a proposal (`specs/design/world-04/places.md`).
+- The mode of transportation in each world. World 4's is a paddle steamer (`specs/design/world-04/places.md`) and World 9's would be cable cars (`specs/design/world-09/places.md` §2), both as proposals.
 - Whether every stall has a keeper.
 - Whether AST-3R is seen inside a stall, and doing what (TS-41).
 - Whether the planned layouts of World 4's towns (`specs/design/world-04/places.md` §3, §4) are the ones to build. The owner asked for them in the specs and is still reading their design (Dec 25), so no lane is built from them yet.
@@ -179,4 +179,4 @@ Stalls and progress:
 - What "avoid flash cards" (TS-19) means for the older specs' `fluency` engine (fast recall) and the fluency gate on ★★★ (`specs/mastery.md` §5).
 
 Look (`specs/art-direction.md`):
-- World and town settings, and the themes that hold each together. The names of worlds and towns are working names, except Tessera (`specs/worlds/README.md`); older specs use others.
+- World and town settings, and the themes that hold each together. The names of worlds and towns are working names, except Tessera, and Equilibria and its towns (`specs/worlds/README.md`); older specs use others.

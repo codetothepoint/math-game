@@ -211,4 +211,6 @@ Each new stall or town is its own milestone, and its design comes first. The own
 - **Port Myriad**, small: W4, with a rough version of both its stalls built. The owner has played both. What comes next in each follows from how they play now (`stalls/w04-warehouse-floor.md` §9, `stalls/w04-loading-dock.md` §9).
 - **Octus Valley's other stalls**: W5. **Port Myriad's**: W6.
 
+**Designed ahead, and not a milestone yet:** World 9, Equilibria (`design/world-09/`, `stalls/w09-culture-room.md`). The owner accepted its design (Dec 27). It is built when he says so; what is missing first is in those files.
+
 In no fixed order beside them: the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); Octus Valley's planned lanes; what opens stalls, roads and worlds (`towns-and-stalls.md` §11).

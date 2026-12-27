@@ -20,7 +20,8 @@ This repository is spec-driven. `specs/` is the source of truth; code implements
 - `specs/town-games.md` — the small games, toys and surprises around a town, outside its stalls: never a lesson, counting for nothing, never failed. `specs/games/` has one file per town (Octus Valley's sixteen: `w04-hearthbake.md`).
 - `specs/equation-building.md` — the equation board: how a player answers by dropping scalar and operator cards into a written equation, and how that system grows in later worlds. Stall specs refer to it rather than restate it.
 - `specs/counter-wheels.md` — how a player sets a whole number too big for cards.
-- `specs/stalls/` — one build spec per stall (the Bakery: `w04-bakery.md`; Octus Valley's other seven: what they share is `w04-octus-shops.md`, and each has its own beside it; for Port Myriad `w04-warehouse-floor.md` and `w04-loading-dock.md`, a rough version of each of which is built).
+- `specs/stalls/` — one build spec per stall (the Bakery: `w04-bakery.md`; Octus Valley's other seven: what they share is `w04-octus-shops.md`, and each has its own beside it; for Port Myriad `w04-warehouse-floor.md` and `w04-loading-dock.md`, a rough version of each of which is built). World 9's `w09-culture-room.md` is a design, not yet a build spec.
+- `specs/design/` — how each world and town looks and where things stand. World 9, Equilibria (`specs/design/world-09/`), is designed and not planned to be built yet: don't build from it until `specs/build-plan.md` has a milestone for it.
 - `specs/worlds/` — town maps as data; `tools/worlds.py` checks them against the curriculum and writes `generated/worlds.json`. Edit the YAML, never `generated/`.
 - `specs/harness.md` — the build harness behind the game (screens, install, offline); `specs/platform/web/` — web specifics; the app is in `web/`.
 - `specs/curriculum/` — the skill graph as data (344 nodes, worlds 1–12). Edit the YAML, never `generated/`.
