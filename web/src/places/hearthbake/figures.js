@@ -4,7 +4,8 @@ import { People } from './people.js'
 export const PITCH = 0.56,
   CAM_FAR = 260
 const UNIT = 0.0186 // camera pitch in radians; one drawing unit in town units
-export function makeFigures() {
+/** people: whose drawing they are. Each world's people have a look of their own (AD-07). */
+export function makeFigures(people = People) {
   const CW = 132,
     CH = 152,
     FOOT = 13
@@ -83,7 +84,7 @@ export function makeFigures() {
       c.setTransform(1, 0, 0, 1, 0, 0)
       c.clearRect(0, 0, cv.width, cv.height)
       c.setTransform(res, 0, 0, res, (CW / 2) * res, (CH - FOOT) * res)
-      People.draw(c, spec, st)
+      people.draw(c, spec, st)
       tex.needsUpdate = true
       return true
     }

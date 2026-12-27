@@ -10,7 +10,7 @@ export const SUN = ((v) => {
   return v.map((x) => x / l)
 })([-0.42, 1.15, 0.8])
 const INK = '#4a2318',
-  LINE_W = 0.042
+  LINE_W = 0.042 // Tessera's outline. Another world's may be finer (specs/design/world-09/look.md §3)
 export const ccw = (p) => {
   let a = 0
   p.forEach((q, i) => {
@@ -20,7 +20,10 @@ export const ccw = (p) => {
   return a < 0 ? p.slice().reverse() : p
 }
 export class Kit {
-  constructor() {
+  /** line: how wide an outline of width 1 is. ink: its color where a shape names none. */
+  constructor({ line = LINE_W, ink = INK } = {}) {
+    this.line = line
+    this.ink = ink
     this.t = { p: [], n: [], c: [] }
     this.h = { p: [], m: [], c: [] }
     this.l = { a: [], b: [], s: [], c: [], w: [] }
@@ -88,8 +91,8 @@ export class Kit {
     const Q = pts.map((p) => this.P(p)),
       N = [],
       col = typeof o.c === 'function' ? o.c : () => o.c,
-      ink = hex(o.ink || INK),
-      w = (o.w ?? 1) * LINE_W,
+      ink = hex(o.ink || this.ink),
+      w = (o.w ?? 1) * this.line,
       inv =
         this.M[0] * (this.M[4] * this.M[8] - this.M[5] * this.M[7]) -
           this.M[1] * (this.M[3] * this.M[8] - this.M[5] * this.M[6]) +
@@ -221,12 +224,12 @@ export class Kit {
         if (e.length < 2) continue
         const [x, y] = [N[e[0][0]], N[e[1][0]]]
         if (x[0] * y[0] + x[1] * y[1] + x[2] * y[2] < (o.crease ?? 0.8))
-          this.seg(Q[e[0][1]], Q[e[0][2]], o.edgeInk || o.ink || INK, o.edge, true)
+          this.seg(Q[e[0][1]], Q[e[0][2]], o.edgeInk || o.ink || this.ink, o.edge, true)
       }
     }
     return this
   }
-  seg(a, b, c = INK, w = 0.6, raw) {
+  seg(a, b, c = this.ink, w = 0.6, raw) {
     if (!raw) {
       a = this.P(a)
       b = this.P(b)
@@ -245,7 +248,7 @@ export class Kit {
       L.b.push(...(e ? a : b))
       L.s.push(e ? -s : s)
       L.c.push(...k)
-      L.w.push(w * LINE_W)
+      L.w.push(w * this.line)
     }
     return this
   }
@@ -362,7 +365,7 @@ export class Kit {
       if (!o.flat) this.solid(Q, f, { ...o, edge: 0, c: o.c, shell: 1 })
       if (!o.flat && r1 > 0.001 && o.rim !== 0) {
         for (let i = 0; i < n; i++)
-          this.seg(q[i * 2 + 1], q[((i + 1) % n) * 2 + 1], o.ink || INK, 0.62)
+          this.seg(q[i * 2 + 1], q[((i + 1) % n) * 2 + 1], o.ink || this.ink, 0.62)
       }
       return this
     }
@@ -713,5 +716,5 @@ export function makeRender() {
       dispose: () => picture?.dispose(),
     }
   }
-  return { build, parts, mat, shell, lines, shade, sun }
+  return { build, parts, mat, shell, lines, shade, form, sun }
 }
