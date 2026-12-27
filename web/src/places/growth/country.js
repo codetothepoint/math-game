@@ -65,7 +65,7 @@ export function buildCountry(R, town) {
       v = (x - f.x) * Math.sin(f.a) + (z - f.z) * Math.cos(f.a)
     return !(
       Math.abs(v + 3.8) < 2.2 + m &&
-      Math.abs((x - f.x) * Math.cos(f.a) - (z - f.z) * Math.sin(f.a)) < 72
+      Math.abs((x - f.x) * Math.cos(f.a) - (z - f.z) * Math.sin(f.a)) < 136
     )
   }
 

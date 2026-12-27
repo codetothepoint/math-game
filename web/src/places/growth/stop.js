@@ -5,12 +5,21 @@ import { START, STOP, beside } from './land.js'
 // is level with the platform and the platform with the road, so nobody needs a step (TS-43).
 
 const STEEL = { c: C.steel, ink: C.steelI }
-/** How high the cable is at the stop, and the masts it goes on to, up the line and down it: [how far, how high]. */
-const ROPE = 5.6,
-  MASTS = [
+/**
+ * How high the cable is at the stop, and the masts it goes on to, up the line and down it: [how far, how high]. The second ones are
+ * further off than the view goes from anywhere in town, in any window, so the cable is never seen to end.
+ */
+const ROPE = 5.6
+export const MASTS = [
+  [
     [62, 9],
+    [126, 10],
+  ],
+  [
     [-66, 8],
-  ]
+    [-132, 9],
+  ],
+]
 
 /** The posts of the board that says where this is. */
 const SIGN = [1.3, 4.6]
@@ -69,11 +78,11 @@ export function buildStop(town) {
     k.pop()
   })
   slim.pop()
-  // the cable itself, sagging to the next mast each way
-  const rope = (far, tall) => {
+  // the cable itself, sagging from mast to mast each way
+  const rope = ([from, low], [far, tall]) => {
     const P = (t) => {
-      const [x, z] = f.w(far * t, line)
-      return [x, ROPE + 0.46 + (tall - ROPE - 0.46) * t - 2.6 * Math.sin(Math.PI * t), z]
+      const [x, z] = f.w(from + (far - from) * t, line)
+      return [x, low + (tall - low) * t - 2.6 * Math.sin(Math.PI * t), z]
     }
     slim.path(
       Array.from({ length: 25 }, (_, i) => P(i / 24)),
@@ -87,7 +96,7 @@ export function buildStop(town) {
     k.box(0, y - 0.05, -0.45, 0.34, 0.3, 1.5, { c: C.slate, ink: C.slateI })
     k.pop()
   }
-  for (const m of MASTS) rope(...m)
+  for (const way of MASTS) way.forEach((m, i) => rope(i ? way[i - 1] : [0, ROPE + 0.46], m))
 
   // the car: a round-cornered cabin with windows all round and its door toward the platform
   const deck = f.w(0, line + 0.15),
