@@ -1,15 +1,15 @@
 // The Pizza Counter up close (specs/stalls/w04-pizza-counter.md): customers in line by how loud their tummies growl, parts of
 // pizzas to hand them, and a cutter that makes the slices smaller.
-import { frac as fraction, type Fraction } from '../bakery/logic/fraction.ts'
+import type { Fraction } from '../bakery/logic/fraction.ts'
 import { box, oval, path, word } from '../../town-games/draw.ts'
 import { ease, lerp, type Finger, type Key, type Point, type Step } from '../../town-games/stage.ts'
 import { People } from '../../places/hearthbake/people.js'
 import type { Judged, Kind, Layout, Person, Rect, Shop, ShopGame } from '../shop/kind.ts'
-import { cap, frac, GIVEN, MADE, move, sign, table, wall } from '../shop/look.ts'
+import { cap, frac, GIVEN, MADE, move, plaque, sign, table, wall } from '../shop/look.ts'
 import { said, shuffled } from '../shop/say.ts'
 import { art } from './lessons.ts'
 import { common, cuts, cutTo, judge, ROUNDS, trueSign, type Pizzas } from './rounds.ts'
-import { GROWLS, LESSONS, NAME, OPENING, RESULT, STUFFED } from './words.ts'
+import { GROWLS, LESSONS, MATCHED, NAME, OPENING, RESULT, STUFFED } from './words.ts'
 
 const FOLK = ['walker1', 'walker2', 'juice', 'walker4', 'walker5', 'produce', 'walker3', 'fabric']
 const TURN = Math.PI * 2
@@ -108,8 +108,27 @@ function room(at: Layout): string {
   )
 }
 
-/** One slice of a pizza, its tip at the middle and turned to `a`, `share` of a whole one. */
-function slice(R: number, a: number, share: number, k: number, spots: number): string {
+/** How far the cutter has come in a pizza: the cuts it is making, and how much of the pizza it has been round. */
+interface Roll {
+  readonly to: number
+  t: number
+}
+/** How long the cutter takes to go round a pizza, in seconds (PZ-04). */
+const ROLL = 0.8
+
+/**
+ * One slice of a pizza, its tip at the middle and turned to `a`, `share` of a whole one. It is cut into `k`, and as far as the
+ * cutter has been (`done` of the way round it) into `to`.
+ */
+function slice(
+  R: number,
+  a: number,
+  share: number,
+  k: number,
+  spots: number,
+  to = k,
+  done = 1,
+): string {
   const wide = share * TURN
   const at = (t: number, r: number): string =>
     `${(Math.sin(a + t) * r).toFixed(1)} ${(-Math.cos(a + t) * r).toFixed(1)}`
@@ -132,24 +151,31 @@ function slice(R: number, a: number, share: number, k: number, spots: number): s
         : oval(x, y, 7.5, 7.5, { fill: '#d9483b', ink: '#8d241b', w: 2.4 })
   }
   let lines = ''
-  for (let i = 1; i < k; i++) lines += `M0 0L${at((wide * i) / k, R + 1)}`
+  for (let i = 1; i < to; i++) if (i / to <= done) lines += `M0 0L${at((wide * i) / to, R + 1)}`
+  for (let i = 1; i < k; i++) if (i / k > done) lines += `M0 0L${at((wide * i) / k, R + 1)}`
+  const finest = Math.max(k, to)
   return (
     path(edge(R), { fill: '#d98b3a', ink: '#6d340f', w: 4 }) +
     path(edge(R - 9, 5), { fill: '#ffd15f', w: 0 }) +
     toppings +
-    path(lines, { ink: '#fff7e4', w: share / k < 0.06 ? 4 : 7 }) +
-    path(lines, { ink: '#a8682c', w: share / k < 0.06 ? 1.5 : 2 })
+    path(lines, { ink: '#fff7e4', w: share / finest < 0.06 ? 4 : 7 }) +
+    path(lines, { ink: '#a8682c', w: share / finest < 0.06 ? 1.5 : 2 })
   )
 }
 const tin = (R: number): string =>
   oval(0, 4, R + 8, R + 8, { fill: '#8d9aa5', w: 0 }) +
   oval(0, 0, R + 8, R + 8, { fill: '#c9d3da', ink: '#44525e', w: 4 }) +
   oval(0, 0, R + 1, R + 1, { fill: '#dfe7ec', ink: '#aab8c2', w: 2.5 })
+/** A pizza wheel: a steel blade with a sharp rim, held at its middle by a fork on a fat wooden handle. */
 const WHEEL =
-  path('M0 0L19 19', { ink: '#5e3112', w: 11 }) +
-  path('M0 0L19 19', { ink: '#d9924e', w: 6 }) +
-  oval(-7, -7, 17, 17, { fill: '#eef3f6', ink: '#3b4a57', w: 4 }) +
-  oval(-7, -7, 5, 5, { fill: '#3b4a57', w: 0 })
+  oval(-7, -7, 19, 19, { fill: '#aebbc6', ink: '#33424f', w: 3.5 }) +
+  oval(-7, -7, 13.5, 13.5, { fill: '#e6edf2', ink: '#8496a5', w: 2 }) +
+  path('M-15 -13q3 -5 8 -5', { ink: '#ffffff', w: 3 }) +
+  path('M-7 -7L9 9', { ink: '#33424f', w: 10 }) +
+  path('M-7 -7L9 9', { ink: '#73869a', w: 5 }) +
+  path('M10 10L24 24', { ink: '#4f2509', w: 15 }) +
+  path('M10 10L24 24', { ink: '#d2653a', w: 9 }) +
+  oval(-7, -7, 3.4, 3.4, { fill: '#33424f', w: 0 })
 
 /** One of the pizzas, wherever it is. */
 interface Pie {
@@ -166,10 +192,11 @@ interface Pie {
   readonly node: SVGGElement
   readonly key: Key
   readonly cutter: Key
-  /** What it is showing: how far together the slices have slid, how much is eaten, and into how many each is cut. */
+  /** What it is showing: how far together the slices have slid, how much is eaten, into how many each is cut, and the cutter. */
   gather: number
   eaten: number
   shown: number
+  roll: Roll | null
 }
 
 interface Work {
@@ -202,9 +229,13 @@ function make(shop: Shop): ShopGame<Pizzas> {
   let end: ReturnType<typeof judge> | null = null
   let loud = 0 // how much louder the hungry ones growl
   let why: number | null = null // the slices everybody's pizza is cut into at the end
-  let wheel: { pie: Pie; t: number } | null = null
   const p = () => plan(shop.at(), round?.right.length ?? 3)
   const cutOf = (pie: Pie): Fraction => cutTo(pie.f, pie.k)
+  /** The cutter has been all the way round. */
+  function rolled(pie: Pie): void {
+    if (pie.roll) pie.shown = pie.roll.to
+    pie.roll = null
+  }
   const onPlace = (i: number): Pie | undefined => pies.find((q) => q.on === i)
   const nameOf = (i: number): string => {
     const name = People.CAST[who[i] ?? '']?.name ?? ''
@@ -219,21 +250,37 @@ function make(shop: Shop): ShopGame<Pizzas> {
     const at = p()
     const { R } = at
     const lifted = held?.pie === pie && held.far
-    const f = why ? fraction((pie.f.n * why) / pie.f.d, why) : cutOf(pie)
-    const shown = why ? why / pie.f.d : pie.shown
+    // The number is what the slices are: it follows when the cutter has been round (PZ-04).
+    const f = cutTo(pie.f, pie.shown)
     const share = 1 / pie.f.d
     const left = Math.ceil(pie.spots.length * (1 - pie.eaten))
+    const been = pie.roll ? ease(pie.roll.t) * pie.spots.length : 0
+    let wheel = ''
     const slices = pie.spots
       .slice(0, left)
       .map((spot, i) => {
         const [a, b] = [spot * share * TURN + pie.turn, i * share * TURN]
         const by = (((b - a + Math.PI) % TURN) + TURN) % TURN
-        return slice(R, a + (by - Math.PI) * pie.gather, share, shown, i + pie.home)
+        const turned = a + (by - Math.PI) * pie.gather
+        if (!pie.roll) return slice(R, turned, share, pie.shown, i + pie.home)
+        const done = been - i
+        if (done >= 0 && done < 1) {
+          const now = turned + share * TURN * done
+          wheel = move(
+            Math.sin(now) * R * 0.62,
+            -Math.cos(now) * R * 0.62,
+            WHEEL,
+            ` rotate(${(pie.roll.t * 720).toFixed(0)} -7 -7) scale(1.25)`,
+          )
+        }
+        return slice(R, turned, share, pie.shown, i + pie.home, pie.roll.to, done)
       })
       .join('')
     const glow = chosen === pie ? oval(0, 0, R + 15, R + 15, { ink: '#2f8fd6', w: 7 }) : ''
     const c = at.cutter
     const live = shop.live()
+    // Under a pizza with no cutter the number has the middle.
+    const nameX = at.under && !live ? 0 : at.name.x
     pie.node.innerHTML =
       move(
         at.disc.x,
@@ -241,11 +288,18 @@ function make(shop: Shop): ShopGame<Pizzas> {
         (lifted ? oval(6, 14, R + 8, R + 8, { fill: 'rgba(80,40,20,.25)', w: 0 }) : '') +
           tin(R) +
           glow +
-          slices,
+          slices +
+          wheel,
       ) +
-      frac(at.name.x, at.name.y, [f.n, f.d], at.under ? 34 : 35, pie.k > 1 && !why ? MADE : GIVEN) +
+      frac(
+        nameX,
+        at.name.y,
+        [f.n, f.d],
+        at.under ? 34 : 35,
+        pie.shown > 1 && why === null ? MADE : GIVEN,
+      ) +
       (live && cuts(pie.f).length > 1
-        ? cap(c, '#f3b94b', '#b97a16', move(c.x + c.w / 2, c.y + c.h / 2, WHEEL))
+        ? cap(c, '#f3b94b', '#b97a16', move(c.x + c.w / 2 - 2, c.y + c.h / 2 - 2, WHEEL))
         : '')
     pie.node.setAttribute(
       'transform',
@@ -305,6 +359,7 @@ function make(shop: Shop): ShopGame<Pizzas> {
         return sign(x, y, text, at.under ? 40 : 46, off ? '#c23b14' : why ? '#1f7030' : GIVEN)
       })
       .join('')
+    if (why) writingG.innerHTML += matched(at)
     places.forEach((key, i) => {
       const c = at.places[i]
       if (!c) return
@@ -322,6 +377,14 @@ function make(shop: Shop): ShopGame<Pizzas> {
       )
       key.on(shop.live())
     })
+  }
+  /** PZ-11: where the pizzas waited it says what the cutter has done. */
+  function matched(at: ReturnType<typeof plan>): string {
+    const [a, b] = [at.homes[0], at.homes.at(-1)]
+    if (!a || !b) return ''
+    const w = Math.max(22, 14.8 * shop.at().view.dp) * 16
+    const [x, y] = [(a.x + b.x) / 2, a.y + (at.under ? -20 : 0)]
+    return plaque(x - w / 2, y - 32, w, 64) + sign(x, y, MATCHED, w / 16)
   }
   /** Twins growl the same (PZ-01). */
   function growl(i: number): string {
@@ -433,11 +496,13 @@ function make(shop: Shop): ShopGame<Pizzas> {
   function cut(pie: Pie): void {
     if (!shop.live()) return
     const all = cuts(pie.f)
+    // Pressed again while the cutter is still going round, it starts on the next cut.
+    rolled(pie)
     pie.k = all[(all.indexOf(pie.k) + 1) % all.length] ?? 1
     // The cheese runs together again when it goes back to how it was.
     shop.play(pie.k === 1 ? 'sponge' : 'slice')
-    pie.shown = pie.k
-    wheel = shop.calm || pie.k === 1 ? null : { pie, t: 0 }
+    pie.roll = { to: pie.k, t: 0 }
+    if (shop.calm) rolled(pie)
     drawPie(pie)
     drawPlaces()
     shop.changed()
@@ -552,7 +617,7 @@ function make(shop: Shop): ShopGame<Pizzas> {
       }
       for (const key of places) key.node.remove()
       aims.clear()
-      chosen = held = pressed = end = over = wheel = why = null
+      chosen = held = pressed = end = over = why = null
       loud = 0
       const n = now.right.length
       // Somebody new each time, and twins are two of the same (PZ-01).
@@ -596,6 +661,7 @@ function make(shop: Shop): ShopGame<Pizzas> {
           gather: 0,
           eaten: 0,
           shown: kept?.cut[i] ?? 1,
+          roll: null,
         }
         return pie
       })
@@ -612,8 +678,10 @@ function make(shop: Shop): ShopGame<Pizzas> {
       )
       const slices = common(now.right)
       chosen = null
-      wheel = null
-      for (const pie of pies) place(pie, false)
+      for (const pie of pies) {
+        rolled(pie)
+        place(pie, false)
+      }
       const all = (f: (pie: Pie) => void): void => {
         for (const pie of pies) {
           f(pie)
@@ -621,6 +689,10 @@ function make(shop: Shop): ShopGame<Pizzas> {
         }
       }
       const munch = 1.5
+      const eaten = 1.25 + munch
+      // PZ-11: the cutter goes over whatever isn't yet in slices of that size.
+      const uncut = pies.filter((pie) => pie.k * pie.f.d !== slices)
+      const cutting = uncut.length ? 0.35 + ROLL : 0
       const steps: Step[] = [
         {
           at: 0.1,
@@ -650,8 +722,26 @@ function make(shop: Shop): ShopGame<Pizzas> {
             drawPeople(t < 1 ? t * munch : 0)
           },
         },
+        ...(uncut.length
+          ? [
+              {
+                at: eaten + 0.25,
+                for: ROLL,
+                sound: () => {
+                  shop.play('slice')
+                },
+                show: (t: number) => {
+                  for (const pie of uncut) {
+                    pie.roll = { to: slices / pie.f.d, t }
+                    if (t >= 1) rolled(pie)
+                    drawPie(pie)
+                  }
+                },
+              },
+            ]
+          : []),
         {
-          at: 1.25 + munch + 0.05,
+          at: eaten + cutting + 0.05,
           sound: () => {
             shop.play(found.verdict === 'right' ? 'star' : 'wobble')
           },
@@ -664,7 +754,7 @@ function make(shop: Shop): ShopGame<Pizzas> {
           },
         },
         {
-          at: 1.35 + munch,
+          at: eaten + cutting + 0.1,
           for: 0.5,
           show: (t) => {
             loud = shop.calm ? 1 : Math.sin((t * Math.PI) / 2)
@@ -698,28 +788,13 @@ function make(shop: Shop): ShopGame<Pizzas> {
         }
         drawPie(pie)
       }
-      if (wheel) {
-        wheel.t += dt * 2.6
-        const { pie, t } = wheel
-        const at = p()
-        if (t >= 1) {
-          wheel = null
-          drawPie(pie)
-        } else {
-          drawPie(pie)
-          const x = lerp(-at.R * 0.8, at.R * 0.8, ease(t))
-          pie.node.insertAdjacentHTML(
-            'beforeend',
-            move(
-              at.disc.x + x,
-              at.disc.y + x * 0.35,
-              WHEEL,
-              ` rotate(${(t * 300).toFixed(0)} -7 -7)`,
-            ),
-          )
-        }
+      const rolling = shop.live() ? pies.filter((pie) => pie.roll) : []
+      for (const pie of rolling) {
+        if (pie.roll) pie.roll.t += dt / ROLL
+        if (pie.roll && pie.roll.t >= 1) rolled(pie)
+        drawPie(pie)
       }
-      return aims.size > 0 || wheel !== null
+      return aims.size > 0 || rolling.length > 0
     },
     hint() {
       const at = p()

@@ -62,7 +62,7 @@ describe('the trough', () => {
   }
 
   for (const [shape, window] of Object.entries(WINDOWS))
-    it(`BB-02, BB-03: the gate is dragged, called and nudged, from mark to mark (${shape})`, () => {
+    it(`BB-02, BB-03: the gate is dragged and called from mark to mark (${shape})`, () => {
       const g = open(part, { window, kept: at(0) })
       expect(g.key('Submit').node.disabled).toBe(true)
       g.drag(mark(g, 0), mark(g, 10))
@@ -76,19 +76,38 @@ describe('the trough', () => {
       g.send('move', mark(g, 25.2))
       g.send('up', mark(g, 25.2))
       expect(g.work()).toEqual({ at: 25 })
-      g.tap(g.key(NAME.back).middle)
-      expect(g.work()).toEqual({ at: 24 })
-      g.tap(g.key(NAME.on).middle)
-      g.tap(g.key(NAME.on).middle)
-      expect(g.work()).toEqual({ at: 26 })
-      g.send('down', g.key(NAME.back).middle) // held, it goes on
-      run(1)
-      g.send('up', g.key(NAME.back).middle)
-      const { at: now } = g.work<{ at: number }>()!
-      expect(now).toBeLessThan(23)
-      run(1)
-      expect(g.work()).toEqual({ at: now })
     })
+
+  it('BB-03: has no buttons to count the answer out with: nothing outside the trough moves the gate', () => {
+    for (const window of Object.values(WINDOWS)) {
+      const g = open(part, { window, kept: at(20) })
+      const trough = g.key(NAME.backPound)
+      for (let y = trough.y + trough.h + 58; y < window[1] - 80; y += 12)
+        for (let x = 10; x < window[0]; x += 24) g.tap([x, y])
+      expect(g.work()).toEqual({ at: 20 })
+      expect(g.root.getElementById('ui')?.textContent).not.toMatch(/Gate/)
+      g.game.stop()
+    }
+  })
+
+  it('BB-03: a gate that rested on a mark stays there when the finger slips as it lifts, and only then', () => {
+    const g = open(part, { kept: at(0) })
+    const slide = (rest: number, then: number, wait: number): number => {
+      const now = g.work<{ at: number }>()!.at
+      g.send('down', mark(g, now))
+      g.send('move', mark(g, rest))
+      run(0.5)
+      g.send('move', mark(g, then))
+      run(wait)
+      g.send('up', mark(g, then))
+      return g.work<{ at: number }>()!.at
+    }
+    expect(slide(18, 19, 0.04)).toBe(18)
+    expect(slide(18, 17, 0.04)).toBe(18)
+    expect(slide(18, 19, 0.4)).toBe(19) // meant
+    expect(slide(19, 23, 0.04)).toBe(23) // meant too
+    expect(g.said()).toBe('The gate is at 5 pounds and 3 quarters.')
+  })
 
   it('SH-33: goes by marks and by pounds from the keys, and stops at both ends', () => {
     const g = open(part, { kept: at(0) })

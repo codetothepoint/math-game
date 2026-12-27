@@ -3,7 +3,7 @@
 import { box, oval, path } from '../../town-games/draw.ts'
 import { ease, type Finger, type Point, type Step } from '../../town-games/stage.ts'
 import type { Judged, Kind as ShopKind, Layout, Rect, Shop, ShopGame } from '../shop/kind.ts'
-import { cap, frac, fracWide, GIVEN, MADE, mixed, move, plaque, sign, wall } from '../shop/look.ts'
+import { frac, fracWide, GIVEN, MADE, mixed, move, plaque, sign, wall } from '../shop/look.ts'
 import { shuffled } from '../shop/say.ts'
 import { ANIMALS, confetti, mouse, sack, type Animal } from './animals.ts'
 import { art } from './lessons.ts'
@@ -22,8 +22,9 @@ const COLOURS = [
   '#d9c12f',
   '#c98ad6',
 ] as const
-const HOLD = 0.4
-const NEXT = 0.09
+/** BB-03: a finger that has rested on a mark this long meant it, and one that slips off it this soon before it lifts didn't. */
+const RESTED = 0.22
+const SLIP = 0.12
 const s1 = (v: number): string => v.toFixed(1)
 
 function plan(at: Layout, round: Order) {
@@ -38,14 +39,12 @@ function plan(at: Layout, round: Order) {
     w: play.w * (tall ? 0.96 : 0.76),
     h: tall ? 108 : 84,
   }
-  // From the bottom: the gate's two buttons, the pounds' numbers, the trough, and room over it for the flag.
-  const keyH = Math.max(66, finger)
-  const keyW = Math.max(92, finger * 1.35)
-  const keysY = play.y + play.h - keyH - (wide ? 12 : 18)
-  const troughH = tall ? 92 : 66
+  // From the bottom: the pounds' numbers, the trough, and room over it for the flag.
+  const troughH = Math.max(tall ? 100 : 76, finger)
+  const foot = wide ? Math.min(play.y + play.h - 12, corner.y - 2) : play.y + play.h - 40
   const trough: Rect = {
     x: play.x + (tall ? 30 : 46),
-    y: (wide ? Math.min(keysY, corner.y - 2) : keysY) - 46 - troughH,
+    y: foot - 46 - troughH,
     w: play.w - (tall ? 60 : 92),
     h: troughH,
   }
@@ -74,12 +73,9 @@ function plan(at: Layout, round: Order) {
       y: crowd.y + crowd.h - 6 - (rows - 1 - row) * (crowd.h / rows),
     }
   }
-  const middle = wide ? (play.x + corner.x) / 2 : play.x + play.w / 2
-  const back: Rect = { x: middle - keyW - 60, y: keysY, w: keyW, h: keyH }
-  const on: Rect = { x: middle + 60, y: keysY, w: keyW, h: keyH }
   const marks = round.pounds * round.d
   const to = (p: number): number => trough.x + (trough.w * p) / marks
-  return { note, flag, board, trough, crowd, spot, k, back, on, marks, to, strip, tall, wide }
+  return { note, flag, board, trough, crowd, spot, k, marks, to, strip, tall, wide }
 }
 
 function room(at: Layout): string {
@@ -95,9 +91,9 @@ function room(at: Layout): string {
 
 function make(shop: Shop): ShopGame<Order> {
   const { stage } = shop
-  const [boardG, crowdG, troughG, partyG, gateG, keysG] = Array.from({ length: 6 }, () =>
+  const [boardG, crowdG, troughG, partyG, gateG] = Array.from({ length: 5 }, () =>
     stage.group(),
-  ) as [SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement]
+  ) as [SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement]
   // What changes from one moment to the next is drawn apart from what doesn't, and nothing is drawn again as it was.
   const part = (into: SVGGElement): SVGGElement => {
     const g = stage.group()
@@ -122,8 +118,15 @@ function make(shop: Shop): ShopGame<Order> {
   /** Where the gate is, in marks from the start. */
   let at = 0
   let who: Animal[] = []
-  let held: { x: number; from: number; last: number; near: boolean } | null = null
-  let press: { by: number; wait: number; ran: boolean } | null = null
+  /** The finger on the gate: how long it has been on this mark, and the mark it last rested on. */
+  let held: {
+    x: number
+    from: number
+    last: number
+    near: boolean
+    still: number
+    rest: number | null
+  } | null = null
   let end: Verdict | null = null
   // What the result shows: the oats running in, how many are served, the gate lifting, and why.
   let run = 0
@@ -358,12 +361,6 @@ function make(shop: Shop): ShopGame<Order> {
             { fill: '#a9b8c6', ink: '#40505f' },
           ) + path(`M${s1(mouth - 15)} ${s1(c - 19)}h48`, { ink: '#dfe7ee', w: 5 }),
     )
-    const half = r.w / 2
-    keyBackPound.at(r.x, r.y, half, r.h)
-    keyOnPound.at(r.x + half, r.y, half, r.h)
-    const live = shop.live()
-    keyBackPound.on(live && at > 0)
-    keyOnPound.on(live && at < marks)
   }
   /** Where the gate's flag hangs. */
   function flagAt(): Rect {
@@ -481,25 +478,20 @@ function make(shop: Shop): ShopGame<Order> {
             },
           ))
   }
-  function drawKeys(): void {
-    const { back, on, marks } = p()
+  /**
+   * SH-33: a keyboard and a screen reader move the gate with four keys that nobody sees, because a button that goes one mark at a
+   * time would count the answer out (BB-03). They are along the trough and over it.
+   */
+  function placeKeys(): void {
+    const { trough: r, marks, strip } = p()
+    const half = r.w / 2
+    keyBack.at(r.x, r.y - strip, half, strip - 6)
+    keyOn.at(r.x + half, r.y - strip, half, strip - 6)
+    keyBackPound.at(r.x, r.y, half, r.h)
+    keyOnPound.at(r.x + half, r.y, half, r.h)
     const live = shop.live()
-    const arrow = (r: Rect, way: number): string => {
-      const [x, y] = [r.x + r.w / 2, r.y + r.h / 2]
-      return path(`M${s1(x + way * 12)} ${s1(y)}L${s1(x - way * 9)} ${s1(y - 16)}V${s1(y + 16)}Z`, {
-        fill: '#fff',
-        ink: '#fff',
-        w: 5,
-      })
-    }
-    keysG.innerHTML = end
-      ? ''
-      : cap(back, '#e8862f', '#a3551a', arrow(back, -1), live && at > 0) +
-        cap(on, '#e8862f', '#a3551a', arrow(on, 1), live && at < marks)
-    keyBack.at(back.x, back.y, back.w, back.h)
-    keyOn.at(on.x, on.y, on.w, on.h)
-    keyBack.on(live && at > 0)
-    keyOn.on(live && at < marks)
+    for (const k of [keyBack, keyBackPound]) k.on(live && at > 0)
+    for (const k of [keyOn, keyOnPound]) k.on(live && at < marks)
     for (const k of [keyBack, keyOn, keyBackPound, keyOnPound]) k.node.hidden = end !== null
   }
   function drawParty(): void {
@@ -549,7 +541,7 @@ function make(shop: Shop): ShopGame<Order> {
     drawCrowd()
     drawTrough()
     drawGate()
-    drawKeys()
+    placeKeys()
     drawParty()
     shop.people([])
   }
@@ -563,71 +555,70 @@ function make(shop: Shop): ShopGame<Order> {
     shop.play('tick')
     drawBoard()
     drawGate()
-    drawKeys()
+    placeKeys()
     drawTrough()
     shop.changed()
     if (tell) shop.say(NAME.gate(at, round.d))
     return true
   }
-  const nudge = (by: number, tell = true): boolean => put(at + by, tell)
+  const nudge = (by: number): boolean => put(at + by)
   const within = (r: Rect, q: Point, by = 0): boolean =>
     q.x > r.x - by && q.x < r.x + r.w + by && q.y > r.y - by && q.y < r.y + r.h + by
   const markAt = (x: number): number => {
     const { trough: r, marks } = p()
     return ((x - r.x) / r.w) * marks
   }
-  /** A held button stops, and says where the gate has come to. */
-  function letGo(): void {
-    if (press?.ran && round) shop.say(NAME.gate(at, round.d))
-    press = null
+  /** The gate under a finger comes to a mark, and what it left is kept if the finger had rested there (BB-03). */
+  function drag(next: number): void {
+    const was = at
+    if (!held || !put(next, false)) return
+    if (held.still > RESTED) held.rest = was
+    if (held.rest !== null && Math.abs(at - held.rest) > 1) held.rest = null
+    held.still = 0
   }
   const finger: Finger = {
     down(q) {
-      held = press = null
+      held = null
       if (!shop.live() || !round) return
-      const { trough: r, back, on, to, strip } = p()
-      if (within(back, q, 4)) press = { by: -1, wait: HOLD, ran: false }
-      else if (within(on, q, 4)) press = { by: 1, wait: HOLD, ran: false }
-      if (press) {
-        stage.wake()
-        return
-      }
+      const { trough: r, to, strip } = p()
       // The gate and its flag are taken where they are; elsewhere on the trough it comes to the finger.
       const x = to(at)
       const flag = q.y > r.y - strip - 8 && q.y < r.y + r.h + 40 && Math.abs(q.x - x) < 50
       if (flag)
         // A tap beside it on the trough still brings it there (BB-03).
-        held = { x: q.x, from: at, last: at, near: q.y > r.y - 4 && Math.abs(q.x - x) > 13 }
+        held = {
+          x: q.x,
+          from: at,
+          last: at,
+          near: q.y > r.y - 4 && Math.abs(q.x - x) > 13,
+          still: 0,
+          rest: null,
+        }
       else if (within({ ...r, h: r.h + 40 }, q, 14)) {
-        held = { x: q.x, from: markAt(q.x), last: at, near: false }
+        held = { x: q.x, from: markAt(q.x), last: at, near: false, still: 0, rest: null }
         put(markAt(q.x), false)
       } else return
       drawGate()
+      stage.wake()
     },
     move(q) {
-      // A finger that slides off a button lets it go.
-      if (press) {
-        const { back, on } = p()
-        if (!within(press.by < 0 ? back : on, q, 24)) letGo()
-      }
       if (!held || !round) return
       const { trough: r, marks } = p()
-      put(held.from + ((q.x - held.x) / r.w) * marks, false)
+      drag(held.from + ((q.x - held.x) / r.w) * marks)
     },
     up(q, far) {
       const was = held
-      const key = press
-      letGo()
       held = null
-      if (key && !key.ran) nudge(key.by)
       if (was && round) {
         if (was.near && !far) put(markAt(q.x), false)
+        // A finger rolls a little as it lifts: the gate stays on the mark it had rested on.
+        else if (was.rest !== null && was.still < SLIP) put(was.rest, false)
         drawGate()
         if (at !== was.last) shop.say(NAME.gate(at, round.d))
       }
     },
     cancel() {
-      held = press = null
+      held = null
       if (round) drawGate()
     },
   }
@@ -641,7 +632,7 @@ function make(shop: Shop): ShopGame<Order> {
           ? was
           : 0
       who = shuffled(ANIMALS, shop.looks()).slice(0, next.kinds.length)
-      held = press = end = null
+      held = end = null
       run = done = why = party = cheer = 0
     },
     told: () =>
@@ -658,8 +649,8 @@ function make(shop: Shop): ShopGame<Order> {
       if (!now) throw new Error('no round')
       const verdict = judge(now, at)
       end = verdict
-      held = press = null
-      drawKeys()
+      held = null
+      placeKeys()
       const list = helpings(now)
       const got = served(now, at)
       const steps: Step[] = [
@@ -749,18 +740,12 @@ function make(shop: Shop): ShopGame<Order> {
     },
     finger,
     layout() {
-      held = press = null
+      held = null
       draw()
     },
     frame(dt) {
-      if (!press) return false
-      press.wait -= dt
-      while (press && press.wait <= 0) {
-        press.wait += NEXT
-        press.ran = true
-        if (!nudge(press.by, false)) letGo()
-      }
-      return press !== null
+      if (held) held.still += dt
+      return held !== null
     },
     hint() {
       const now = round

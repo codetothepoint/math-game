@@ -63,7 +63,11 @@ function rounds(level: Level): Price[] {
           .map((pennies) => ({ dimes: d, pennies }))
           .filter((s) => n - worth(s) >= 11 && n - worth(s) <= 45)
           // Enough to go on with, but one dime short of doing it all with dimes when the pennies in make that no use.
-          .map((s) => priced(n, { dimes: Math.max(s.dimes + 1, tens - 1), pennies: 30 }, s)),
+          .map((s) => {
+            const dimes = Math.max(s.dimes + 1, tens - 1)
+            // All of it together is never more than the one dollar tray holds.
+            return priced(n, { dimes, pennies: Math.min(30, 100 - 10 * dimes) }, s)
+          }),
       )
     })
   return range(101, 149)
