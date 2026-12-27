@@ -1208,8 +1208,14 @@ test('GF-04, GF-21: no number of quick steps back closes the game in the middle 
   // New, over a saved game: the steps come to one, and the new game is there to go back to.
   await button(page, 'New').tap()
   await button(page, 'Start new').tap()
-  await quickly(1)
+  await page.evaluate(async () => {
+    for (let i = 0; i < 3; i++) {
+      history.back()
+      await new Promise((ok) => setTimeout(ok, 60))
+    }
+  })
   await expect(button(page, 'Resume')).toContainText('Star chart', { timeout: 30_000 })
+  expect(page.url()).toContain('/math-game/')
   await button(page, 'Resume').tap()
   await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 30_000 })
   noErrors(page)
@@ -1225,6 +1231,12 @@ test('GF-04: New over a saved game replaces it only on Start new', async ({ page
   await button(page, 'New').tap()
   await button(page, 'Start new').tap()
   await expect.poll(() => saved(page)).toMatchObject({ where: { place: 'stars' }, stalls: {} })
+  // GF-02: the phone puts the page away and brings it back, and the player is still there.
+  const out = chevron(page, 'Back to the start menu')
+  await expect(out).toBeVisible({ timeout: 30_000 })
+  await page.reload()
+  await expect(out).toBeVisible({ timeout: 30_000 })
+  await expect(button(page, 'New')).toBeHidden()
 })
 
 /** How far the view of a town is turned from the usual one, in degrees, and where in the town it looks. */

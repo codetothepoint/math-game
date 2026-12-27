@@ -684,6 +684,9 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     world = worldOf(where)
     head(DEPTH[where.place] + (where.place === 'town' && where.stall !== null ? 1 : 0))
     if (where.place === 'stars' && sky && at === 'menu') {
+      hurrying(() => {
+        sky?.skip()
+      })
       await sky.toStars(world)
       at = 'stars'
       return
@@ -794,7 +797,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     back,
     busy: () => busy || !!town?.busy(),
     // Going aboard is a step back already (TS-55).
-    hurry: () => !!town?.boarding(),
+    spent: () => !!town?.boarding(),
     playing: () => session?.kind === 'game',
   })
   scope.addEventListener('keydown', (e: KeyboardEvent) => {
