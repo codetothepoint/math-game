@@ -63,6 +63,9 @@ const SWIPE = 10, // each finger, the same way, in dp
 /**
  * Two fingers from where they are now. Each time they move it gives what to do since the last time: move the view by dx, dy on
  * the screen, turn it, and zoom it by so many times. Both fingers going the same way move it; a thumb held still never does.
+ *
+ * On a slow screen one finger's news can come a picture before the other's, and for that long a level swipe looks like a twist
+ * and a pinch. So neither counts until a second look finds it still there: `unsure` asks for that look, moved again or not.
  */
 export function twoFingers(a, b) {
   const from = [{ ...a }, { ...b }],
@@ -76,13 +79,17 @@ export function twoFingers(a, b) {
     swiping = false,
     twist = 0,
     twisting = false,
+    twistSeen = 0,
     pinch = 0,
-    pinching = false
+    pinching = false,
+    pinchSeen = 0
   /** What there is so far, less what it took to count. */
   const past = (v, least) => v - Math.sign(v) * least
+  /** Which way it is more than what counts, or 0. */
+  const over = (v, least) => (Math.abs(v) > least ? Math.sign(v) : 0)
   return (a, b) => {
     const now = read(a, b),
-      did = { dx: 0, dy: 0, turn: 0, zoom: 1 },
+      did = { dx: 0, dy: 0, turn: 0, zoom: 1, unsure: false },
       turned = near0(now.way - last.way),
       apart = now.far - last.far
     if (swiping) {
@@ -95,14 +102,20 @@ export function twoFingers(a, b) {
     }
     const least = swiping ? 1 : 0
     if (twisting) did.turn = turned
-    else if (Math.abs((twist += turned)) > TWIST[least]) {
-      twisting = true
-      did.turn = past(twist, TWIST[least])
+    else {
+      const seen = over((twist += turned), TWIST[least])
+      twisting = seen !== 0 && seen === twistSeen
+      if (twisting) did.turn = past(twist, TWIST[least])
+      else if (seen) did.unsure = true
+      twistSeen = seen
     }
     if (pinching) did.zoom = Math.exp(apart)
-    else if (Math.abs((pinch += apart)) > PINCH[least]) {
-      pinching = true
-      did.zoom = Math.exp(past(pinch, PINCH[least]))
+    else {
+      const seen = over((pinch += apart), PINCH[least])
+      pinching = seen !== 0 && seen === pinchSeen
+      if (pinching) did.zoom = Math.exp(past(pinch, PINCH[least]))
+      else if (seen) did.unsure = true
+      pinchSeen = seen
     }
     last = now
     return did

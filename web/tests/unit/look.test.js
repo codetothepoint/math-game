@@ -34,6 +34,13 @@ describe('TS-54: two fingers', () => {
     expect(did.dy).toBeGreaterThan(60)
     expect(did).toMatchObject({ turn: 0, zoom: 1 })
   })
+  it('going the same way in a few long steps, one told of before the other, move the view and nothing else', () => {
+    for (const steps of [3, 5, 8]) {
+      const did = go([at(180, 463), at(260, 473)], [at(40, 231), at(120, 241)], steps)
+      expect(Math.hypot(did.dx, did.dy)).toBeGreaterThan(150)
+      expect(did).toMatchObject({ turn: 0, zoom: 1 })
+    }
+  })
   it('pinching, zoom, and never move it, also with the thumb held still', () => {
     for (const to of [
       [at(60, 300), at(340, 300)],

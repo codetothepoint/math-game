@@ -1466,11 +1466,11 @@ export const makeTown = (place) => (host, env) => {
   let moved = null
   const pinchStep = () => {
     if (moved == null || !pinch) return
-    const { dx, dy, turn, zoom } = pinch(...ptr.values())
+    const { dx, dy, turn, zoom, unsure } = pinch(...ptr.values())
     V.zoom = clamp(V.zoom * zoom, 0.5, 1.9)
     V.yaw += turn
     if (dx || dy) push(dx, dy, moved)
-    moved = null
+    if (!unsure) moved = null // or it looks again in the next picture
     found()
   }
   /** Let go: it runs on, unless the fingers had stopped. */
@@ -1544,6 +1544,7 @@ export const makeTown = (place) => (host, env) => {
   })
   const up = (e) => {
     pinchStep()
+    pinchStep() // where they are is certain now, so what it was unsure of counts
     const had = ptr.delete(e.pointerId)
     if (had && drag && !drag.far && e.type === 'pointerup') tap(e.clientX, e.clientY)
     letGo(e)
@@ -1629,7 +1630,6 @@ export const makeTown = (place) => (host, env) => {
   tags.append(pin)
   function stepAll(dt) {
     now += dt
-    pinchStep()
     turnStep(dt)
     slideStep(dt)
     if (keys.size && !busy) {
@@ -1872,6 +1872,7 @@ export const makeTown = (place) => (host, env) => {
       } else slow = Math.max(0, slow - 0.5)
     }
     last = t
+    pinchStep() // once a picture: a second look in the same one would see nothing new
     // A slow phone draws fewer pictures of the same movement: it is stepped in small pieces, never slowed down.
     for (let left = dt; left > 1e-6; left -= 0.05) stepAll(Math.min(0.05, left))
     aim()
