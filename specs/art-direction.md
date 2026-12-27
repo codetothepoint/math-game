@@ -54,7 +54,7 @@ Dec 20, 2026, on casting the Bakery's keeper: "I really want to ensure there is 
 
 ## 4. Open questions
 - Whether the rest of World 4 takes Octus Valley's look (AD-09).
-- The style ladder: how the look matures from world to world so a 12th-grade player doesn't feel they're in a kid's game (AD-09). Not started, on the owner's word.
+- The style ladder: how the look matures from world to world so a 12th-grade player doesn't feel they're in a kid's game (AD-09). Not started, on the owner's word. World 9's look is the first one drawn for an older player, and he accepted it for that world (Dec 27, `specs/design/world-09/look.md` §3); it sets nothing for the others.
 - The themes that hold each world and each town together, starting with world 4 and Octus Valley.
 - How spaceships and spaceports look when every world's style is different (they appear in every world).
 - Whether a tier still shares anything across its worlds (type, motion rules, sounds), or each world sets all of it. The top bar and the menu are the same in every world (`specs/game-flow.md` GF-20).
