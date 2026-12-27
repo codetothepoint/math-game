@@ -3,10 +3,10 @@
 import { box, INK, oval, path } from '../../town-games/draw.ts'
 import type { Rect } from '../shop/kind.ts'
 import { GIVEN, move, sign } from '../shop/look.ts'
-import { comma, load, SIZES, type Size } from '../shop/tens.ts'
+import { comma, SIZES, type Size } from '../shop/tens.ts'
 import type { Plan } from './plan.ts'
 import { SEA } from './port.ts'
-import { planks } from './piles.ts'
+import { fine, planks } from './piles.ts'
 import type { Loads } from './rounds.ts'
 
 const n = (v: number): string => v.toFixed(1)
@@ -66,7 +66,8 @@ export function hull(p: Plan, broken: Size | null, down = 0): string {
   const holds = SIZES.map((s) => {
     const r = hold(s)
     const open =
-      box(r.x, top - 2, r.w, floor - top + 2, 0, { fill: '#4c5d78', w: 0 }) +
+      box(r.x, top - 2, r.w, floor - top + 2, 0, { fill: '#cbdce6', w: 0 }) +
+      box(r.x, top - 2, r.w, 12, 0, { fill: '#a9c0cf', w: 0 }) +
       planks(p, s) +
       path(`M${n(r.x)} ${n(top - 2)}V${n(floor)}H${n(r.x + r.w)}V${n(top - 2)}`, {
         ink: DEEP,
@@ -110,9 +111,10 @@ export function hull(p: Plan, broken: Size | null, down = 0): string {
 }
 
 /** The water in front of a hull, so that it stands in it. */
-export function wash(p: Plan, low = 0): string {
-  const { left, right, water, keel } = p
+export function wash(p: Plan, sunk = false): string {
+  const { left, right, water, keel, rail } = p
   const [l, r] = [left - 34, right + 26]
+  const low = sunk ? water - rail : 0
   let top = `M${n(l)} ${n(water + 8)}`
   const step = (r - l) / 16
   for (let i = 0; i < 16; i++) top += `q${n(step / 2)} ${i % 2 ? 9 : -9} ${n(step)} 0`
@@ -120,7 +122,8 @@ export function wash(p: Plan, low = 0): string {
     path(`${top}L${n(r - 20)} ${n(keel + 26 + low)}H${n(l + 20)}Z`, {
       fill: SEA,
       w: 0,
-      more: 'opacity=".86"',
+      // What went down with a ship can still be made out.
+      more: `opacity="${sunk ? '.62' : '.86'}"`,
     }) + path(top, { ink: '#e2f6fd', w: 5 })
   )
 }
@@ -156,9 +159,9 @@ export function boat(p: Plan, small: number): string {
   let piles = ''
   const put = (s: Size, i: number, u: number): void => {
     const x = r.x + 20 + (2 - s) * each + (each - (s === 0 ? 9.3 : 13.4) * u) / 2
-    if (s === 2) piles += load(2, x, deck - i * u, u)
-    if (s === 1) piles += load(1, x + (9 - i) * 0.34 * u, deck - (9 - i) * 0.3 * u, u)
-    if (s === 0) piles += load(0, x + i * u, deck, u)
+    if (s === 2) piles += fine(2, x, deck - i * u, u)
+    if (s === 1) piles = fine(1, x + i * 0.34 * u, deck - i * 0.3 * u, u) + piles
+    if (s === 0) piles += fine(0, x + i * u, deck, u)
   }
   const sides = [each / 9.8, Math.min(each / 14, high / 4), Math.min(each / 14, high / 12)] as const
   for (const s of [2, 1, 0] as const) for (let i = 0; i < digits[s]; i++) put(s, i, sides[s])

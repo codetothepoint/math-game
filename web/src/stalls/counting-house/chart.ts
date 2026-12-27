@@ -4,6 +4,7 @@ import { box, path } from '../../town-games/draw.ts'
 import { arrow, GIVEN, MADE, move, plaque, sign, TERM } from '../shop/look.ts'
 import { comma, load, SIZES, WORTH, type Size } from '../shop/tens.ts'
 import type { Plan } from './plan.ts'
+import { fine } from './piles.ts'
 import { fewest, lifts, total, tradable, type Loads, type Order, type Verdict } from './rounds.ts'
 import { tick } from './ship.ts'
 import { LABEL, liftsOf, WHY } from './words.ts'
@@ -24,20 +25,27 @@ export const terms = (l: Loads): string[] =>
 
 /** Drawn big and made small, so that its lines are fine ones. */
 const put = (s: Size, x: number, y: number, u: number): string =>
-  move(x, y, load(s, 0, 0, 12), ` scale(${(u / 12).toFixed(3)})`)
+  s > 1 ? move(x, y, load(s, 0, 0, 12), ` scale(${(u / 12).toFixed(3)})`) : fine(s, x, y, u)
 
+/** How far apart the ten of a size are drawn, and how much room they or one of them take, in crates. */
+const apart = (s: Size, ten: boolean): number => (ten ? (s === 1 ? 1.3 : 0.45) : 0)
+function room(s: Size, ten: boolean): readonly [wide: number, high: number] {
+  const all = 9 * (1 + apart(s, ten)) + 1
+  const each: readonly (readonly [number, number])[] = [
+    ten ? [all + 0.4, 1.3] : [1.34, 1.3],
+    ten ? [10 + all * 0.34, 1 + all * 0.3] : [10.34, 1.3],
+    ten ? [13.4, 3 + all] : [13.4, 4],
+    [13.4, 13],
+  ]
+  return each[s] ?? [1, 1]
+}
+/** The most a crate's side is on the card. */
+const CRATE = 13
 /** Ten of a size a little apart, or one, with its middle at x, y in a box w by h. */
 function group(s: Size, ten: boolean, x: number, y: number, w: number, h: number): string {
-  const gap = ten ? (s === 1 ? 1.3 : 0.45) : 0
-  const [wide, high] = (
-    [
-      ten ? [10 + 9 * gap + 0.4, 1.3] : [1.34, 1.3],
-      ten ? [10 + (1 + 9 * (1 + gap)) * 0.34, 1 + (1 + 9 * (1 + gap)) * 0.3] : [10.34, 1.3],
-      ten ? [13.4, 4 + 9 * (1 + gap)] : [13.4, 4],
-      [13.4, 13],
-    ] as const
-  )[s]
-  const u = Math.min(w / wide, h / high, 13)
+  const gap = apart(s, ten)
+  const [wide, high] = room(s, ten)
+  const u = Math.min(w / wide, h / high, CRATE)
   const [x0, y0] = [x - (wide * u) / 2, y + (high * u) / 2]
   if (!ten) return put(s, x0, y0, u)
   let html = ''
@@ -50,11 +58,10 @@ function group(s: Size, ten: boolean, x: number, y: number, w: number, h: number
   }
   return html
 }
-const sizeOf = (s: Size, ten: boolean, h: number): number =>
-  [ten ? h * 5 : h * 0.6, ten ? h * 2.1 : h * 3.4, ten ? h * 0.8 : h * 1.9, h][s] ?? h
-
 interface Why {
   readonly pic: readonly [from: Size, to: Size] | null
+  /** How many of the lines stand over the picture. */
+  readonly over: number
   readonly lines: readonly (readonly [text: string, ink: string])[]
 }
 /** What there is to say about it, besides the numbers. */
@@ -65,10 +72,12 @@ export function reason(o: Order, got: Loads, end: Verdict): Why {
   if (end === 'tide') {
     const s = tradable(o, got).toSorted((a, b) => got[b] - got[a])[0] ?? 0
     return {
+      // First what went amiss, then what to do about it.
       pic: [s, (s + 1) as Size],
+      over: 1,
       lines: [
-        [WHY.trade(s), TERM],
-        [WHY.enough(lifts(got), lifts(best)), GIVEN],
+        [WHY.enough(lifts(got), lifts(best)), TERM],
+        [WHY.trade(s), GIVEN],
       ],
     }
   }
@@ -93,7 +102,7 @@ export function reason(o: Order, got: Loads, end: Verdict): Why {
       GREEN,
     ])
   }
-  return { pic, lines }
+  return { pic, over: 0, lines }
 }
 
 export function chart(p: Plan, o: Order, got: Loads, end: Verdict): string {
@@ -117,16 +126,10 @@ export function chart(p: Plan, o: Order, got: Loads, end: Verdict): string {
     [LABEL.got, sum],
   ]
   const heads: (Size | null)[] = [...(sum >= 10_000 ? [null] : []), ...SIZES]
-  const label = Math.min(note * 1.05, 24)
+  const label = Math.max(note, Math.min(note * 1.05, 24))
   const names = wideOf(LABEL.small, label) + 8
   const mark = label * 2
   const col = (w1 - names - mark) / heads.length
-  const share = side ? all : all * (pic ? 0.53 : o.small === undefined ? 0.63 : 0.57)
-  const headH = Math.min(share * 0.44, col * 0.95 + note * 1.3, 150)
-  const rowH = Math.min((share - headH) / rows.length, 74)
-  const size = Math.min(rowH * 0.76, col * 0.66)
-  const tableH = headH + rowH * rows.length
-
   const parts = terms(got)
   const whole = `${parts.join(' + ')} = ${comma(sum)}`
   const cut = Math.ceil(parts.length / 2)
@@ -134,20 +137,40 @@ export function chart(p: Plan, o: Order, got: Loads, end: Verdict): string {
     fit([whole], w2 - 6, 40) >= note * 1.02 || parts.length < 3
       ? [whole]
       : [`${parts.slice(0, cut).join(' + ')} +`, `${parts.slice(cut).join(' + ')} = ${comma(sum)}`]
-  const left = side ? all : all - tableH
   const texts = why.lines.map(([t]) => t)
-  const mathCap = Math.min(42, (left * (pic ? 0.2 : 0.3)) / (lines.length > 1 ? 1.2 : 1))
-  const wordsCap = Math.min(
-    pic ? 34 : 40,
-    (left * (pic ? 0.34 : 0.5)) / Math.max(1.7, texts.length),
-  )
-  const tight = (m: number, w: number): number => m * 1.45 * lines.length + w * 1.42 * texts.length
-  let [math, words] = [fit(lines, w2 - 6, mathCap), fit(texts, w2 - 6, wordsCap)]
-  const squeeze = Math.min(1, (left - 6) / tight(math, words))
-  ;[math, words] = [math * squeeze, words * squeeze]
+  /** What the words need where they are as small as they may be (SH-31). */
+  const least = note * 1.02 * (1.45 * lines.length + 1.42 * texts.length)
+  function sizes(drawn: boolean) {
+    const share = side ? all : all * (pic ? 0.53 : o.small === undefined ? 0.63 : 0.57)
+    const headH = drawn ? Math.min(share * 0.44, col * 0.95 + note * 1.3, 150) : note * 1.35
+    const rowH = drawn
+      ? Math.min((share - headH) / rows.length, 74)
+      : Math.min((all - least - headH - 6) / rows.length, note * 1.6)
+    const tableH = headH + rowH * rows.length
+    const left = side ? all : all - tableH
+    const mathCap = Math.min(42, (left * (pic ? 0.2 : 0.3)) / (lines.length > 1 ? 1.2 : 1))
+    const wordsCap = Math.min(
+      pic ? 34 : 40,
+      (left * (pic ? 0.34 : 0.5)) / Math.max(1.7, texts.length),
+    )
+    const [m, w] = [
+      fit(lines, w2 - 6, Math.max(note * 1.02, mathCap)),
+      fit(texts, w2 - 6, Math.max(note * 1.02, wordsCap)),
+    ]
+    const squeeze = Math.min(1, (left - 6) / (m * 1.45 * lines.length + w * 1.42 * texts.length))
+    return { drawn, headH, rowH, tableH, left, math: m * squeeze, words: w * squeeze }
+  }
+  // Where the words would be too small to read, the loads over the columns make room for them.
+  const full = sizes(true)
+  const { drawn, headH, rowH, tableH, left, math, words } =
+    Math.min(full.math, full.words) >= note * 0.99 && full.rowH >= note * 1.1 ? full : sizes(false)
+  const size = Math.min(rowH * 0.76, col * 0.66)
   const mathH = math * 1.45 * lines.length
   const wordsH = words * 1.42 * texts.length
-  const picH = pic ? Math.min(left - wordsH - mathH - 12, 190) : 0
+  const tallest = pic
+    ? Math.max(room(pic[0], pic[0] < pic[1])[1], room(pic[1], pic[1] < pic[0])[1])
+    : 0
+  const picH = pic ? Math.min(left - wordsH - mathH - 12, 190, tallest * CRATE + 40) : 0
   const restH = mathH + wordsH + picH
   /** What is left over goes evenly over, between and under them. */
   const air = side ? 0 : Math.max(0, (all - tableH - restH) / 3)
@@ -170,7 +193,7 @@ export function chart(p: Plan, o: Order, got: Loads, end: Verdict): string {
         fill: '#f6ead0',
         w: 0,
       })
-    if (s !== null)
+    if (s !== null && drawn)
       html += group(
         s,
         false,
@@ -183,7 +206,7 @@ export function chart(p: Plan, o: Order, got: Loads, end: Verdict): string {
       x,
       top + headH - note * 0.55,
       comma(s === null ? 10_000 : (WORTH[s] ?? 1)),
-      Math.min(note, col * 0.36),
+      Math.min(note, (col - 2) / wideOf(comma(s === null ? 10_000 : 1000), 1)),
       '#8a5426',
     )
   })
@@ -216,22 +239,26 @@ export function chart(p: Plan, o: Order, got: Loads, end: Verdict): string {
     html += sign(mid, y + math * 0.78, l, math, MADE)
     y += math * 1.45
   }
-  if (pic && picH > 24) {
+  function drawPic(): void {
+    if (!pic || picH <= 24) return
     const [a, b] = pic
     const h = picH - 18
     const [tenA, tenB] = [a < b, b < a]
-    const reach = h * 0.9 + 34
-    const k = Math.min(1, (two.w - 20) / (sizeOf(a, tenA, h) + sizeOf(b, tenB, h) + reach))
-    const [wa, wb, g] = [sizeOf(a, tenA, h) * k, sizeOf(b, tenB, h) * k, Math.max(54, reach * k)]
+    const g = Math.min(110, two.w * 0.2)
+    // Crates as big on one side of the arrow as on the other.
+    const [ra, rb] = [room(a, tenA), room(b, tenB)]
+    const u = Math.min(CRATE, h / Math.max(ra[1], rb[1]), (two.w - 20 - g) / (ra[0] + rb[0]))
+    const [wa, wb] = [ra[0] * u, rb[0] * u]
     const x0 = mid - (wa + wb + g) / 2
     const cy = y + picH / 2
     html += group(a, tenA, x0 + wa / 2, cy, wa, h) + group(b, tenB, x0 + wa + g + wb / 2, cy, wb, h)
     html += arrow(x0 + wa + 18, cy, x0 + wa + g - 16, cy, TERM, 6)
     y += picH
   }
-  for (const [t, ink] of why.lines) {
+  why.lines.forEach(([t, ink], i) => {
+    if (i === why.over) drawPic()
     html += sign(mid, y + words * 0.72, t, words, ink)
     y += words * 1.42
-  }
+  })
   return html
 }
