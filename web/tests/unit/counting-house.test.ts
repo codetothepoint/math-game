@@ -86,6 +86,10 @@ describe('the rounds (CH §4)', () => {
         ]
         expect(bad.indexOf(true), `${String(level)}: ${o.id}`).toBe(-1)
       }
+    // CH-15: a hold of more than thirty is for fewer than one in three.
+    const long = ROUNDS.pool(3).filter((o) => Math.max(...fewest(o.target, o.broken)) > 30)
+    expect(long.length).toBeLessThan(ROUNDS.pool(3).length / 3)
+    expect(long.length).toBeGreaterThan(5)
     // Every hook breaks sometimes, and some lists don't go from the biggest down.
     for (const level of [3, 5] as const)
       expect(new Set(ROUNDS.pool(level).map((o) => o.broken)).size).toBe(level === 3 ? 3 : 4)
@@ -150,7 +154,8 @@ describe('the rounds (CH §4)', () => {
             if (ones < 0 || ones > ROOM[0]) continue
             const loads: Loads = [ones, d, h, t]
             if (o.broken !== null && loads[o.broken] > 0) continue
-            expect(tradable(o, loads).length > 0, String(loads)).toBe(judge(o, loads) === 'tide')
+            if (tradable(o, loads).length > 0 !== (judge(o, loads) === 'tide'))
+              expect.fail(`${o.id}: ${String(loads)}`)
           }
   })
 })
@@ -163,14 +168,14 @@ describe('the crane (CH-02)', () => {
       when.push(t)
       t += pause(n, n)
     }
-    expect(when[41]).toBeLessThan(6.5)
+    expect(when[41]).toBeLessThan(6.8)
     expect(when[9]).toBeLessThan(2)
     for (const ten of [10, 20, 30, 40]) {
-      expect(when[ten]! - when[ten - 1]!).toBeGreaterThan(0.29)
+      expect(when[ten]! - when[ten - 1]!).toBeGreaterThan(0.44)
       expect(when[ten + 1]! - when[ten]!).toBeGreaterThan(0.15)
     }
     // The same on the way back.
-    expect(pause(40, 12, true)).toBeGreaterThanOrEqual(0.3)
+    expect(pause(40, 12, true)).toBeGreaterThanOrEqual(0.45)
     expect(pause(39, 12, true)).toBeGreaterThan(0.15)
     expect(pause(35, 12, true)).toBeLessThan(0.1)
   })
@@ -236,12 +241,26 @@ describe('the crane (CH-02)', () => {
   it('the wall of the sky, the water and a broken hook’s load lift nothing', () => {
     const g = open(part, { window: WINDOWS.wide, kept: at(3, L3, [0, 0, 0, 0]) })
     expect(g.key(NAME.lift(2)).node.disabled).toBe(true)
-    g.tap(quay(g, 2))
-    g.tap([460, 30])
-    g.tap([880, 200])
-    expect(aboard(g)).toEqual([0, 0, 0, 0])
     expect(g.said()).toContain(NAME.broken(2))
     expect(g.said()).toContain('The ship wants 1,230 crates.')
+    const still = art(g) + (g.root.getElementById('art')?.innerHTML ?? '')
+    const shown = (): string => art(g) + (g.root.getElementById('art')?.innerHTML ?? '')
+    g.tap([460, 30])
+    g.tap([880, 200])
+    run(1)
+    expect(shown()).toBe(still)
+    // CH-05: whoever tries the broken one is answered, and it comes to rest.
+    for (const on of [quay(g, 2), hold(g, 2)]) {
+      g.played.length = 0
+      g.tap(on)
+      run(0.1)
+      expect(g.said().trim()).toBe(NAME.broken(2))
+      expect(g.played).toEqual(['back'])
+      expect(shown()).not.toBe(still)
+      run(1.5)
+      expect(shown()).toBe(still)
+    }
+    expect(aboard(g)).toEqual([0, 0, 0, 0])
   })
 
   it('CH-06: has room for so many and no more', () => {
@@ -267,6 +286,65 @@ describe('the crane (CH-02)', () => {
     g.send('up', quay(g, 1))
     for (let i = 0; i < 5; i++) g.tap(quay(g, 0))
     expect(art(g)).not.toContain(LABEL.hold)
+  })
+
+  it('CH-02: a red −1 says which hold can be taken from, and works where it is', () => {
+    for (const window of Object.values(WINDOWS)) {
+      const g = open(part, { window, kept: at(1, '243', [2, 0, 1, 0]) })
+      const signs = [...g.root.querySelectorAll('#art text')].filter(
+        (t) => t.textContent === LABEL.off,
+      )
+      // Biggest first, as the holds are.
+      expect(signs.map((t) => t.getAttribute('fill') === '#fff')).toEqual([
+        false,
+        true,
+        false,
+        true,
+      ])
+      // A finger on the button itself.
+      const { x, y, w } = g.key(NAME.back(2))
+      g.tap([x + w * 0.25, y + g.key(NAME.back(2)).h - 14])
+      expect(aboard(g), String(window)).toEqual([2, 0, 0, 0])
+      g.game.stop()
+    }
+  })
+
+  it('SH-34: with reduce motion on a lift is there at once, and nothing hops', () => {
+    const g = open(part, { calm: true, kept: at(1, '243', [0, 0, 0, 0]) })
+    g.tap(quay(g, 2))
+    const html = g.root.getElementById('art')?.innerHTML
+    run(1)
+    expect(g.root.getElementById('art')?.innerHTML).toBe(html)
+  })
+
+  it('a second finger, a drag out of the window and a window that turns leave nothing half done', () => {
+    const g = open(part, { window: WINDOWS.wide, kept: at(1, '243', [0, 0, 0, 0]) })
+    const second = { pointerId: 2, isPrimary: false }
+    g.send('down', quay(g, 1))
+    g.send('down', quay(g, 2), 'art', second)
+    g.send('up', quay(g, 2), 'art', second)
+    g.send('up', quay(g, 1))
+    run(1)
+    expect(aboard(g)).toEqual([0, 1, 0, 0])
+    g.send('down', quay(g, 2))
+    g.send('move', [-40, -60])
+    g.send('up', [-40, -60])
+    run(1)
+    expect(aboard(g)).toEqual([0, 1, 0, 0])
+    g.send('down', quay(g, 2))
+    g.send('move', hold(g, 2))
+    globalThis.dispatchEvent(new Event('resize'))
+    g.send('move', hold(g, 1))
+    g.send('up', hold(g, 1))
+    run(2)
+    expect(aboard(g)).toEqual([0, 1, 0, 0])
+    for (let i = 0; i < 12; i++) {
+      g.send('down', quay(g, 0))
+      g.send('up', quay(g, 0))
+    }
+    run(1)
+    expect(aboard(g)).toEqual([12, 1, 0, 0])
+    expect(art(g)).toContain('1 × 10 + 12 × 1')
   })
 
   it('SH-33: every lift can be made with keys, one or ten at a time', () => {
@@ -305,9 +383,9 @@ describe('the crane (CH-02)', () => {
 
   it('CH-20: says at level 5 that it wants ten times as many', () => {
     const g = open(part, { kept: at(5, L5, [0, 0, 0, 0]) })
-    expect(g.line()).toBe('Load ten times as many, in few lifts')
+    expect(g.line()).toBe('Ten times as many, in the fewest lifts')
     expect(g.said()).toBe(
-      'Load ten times as many, in few lifts. The small ship took 132. The big one wants 10 times as many.',
+      'Ten times as many, in the fewest lifts. The small ship took 132. The big one wants 10 times as many.',
     )
     expect(art(g)).toContain('132')
     const four = open(part, { kept: at(4, L4, [0, 0, 0, 0]) })
@@ -367,6 +445,40 @@ describe('where things are', () => {
     }
   })
 
+  it('SH-31: every letter is at least 13 dp, at play and on the card', () => {
+    const works: [number, string, number[]][] = [
+      [2, '2034', [99, 99, 99, 9]],
+      [3, L3, [10, 22, 0, 1]],
+      [4, L4, [5, 4, 4, 0]],
+      [5, L5, [0, 2, 3, 1]],
+      [5, L5, [10, 1, 3, 1]],
+    ]
+    for (const window of [
+      WINDOWS.wide,
+      WINDOWS.square,
+      WINDOWS.tall,
+      [568, 320],
+      [360, 640],
+    ] as const)
+      for (const [level, id, loads] of works) {
+        const g = open(part, { window, calm: true, kept: at(level, id, loads) })
+        const all = g.root.getElementById('art')
+        const dp = Number(all?.getAttribute('viewBox')?.split(' ')[2]) / window[0]
+        const small = (out: boolean): string[] =>
+          [...(all?.querySelectorAll('text') ?? [])]
+            // The ship itself is further out when it is over. Its number is on the card.
+            .filter((t) => !(out && all?.children[1]?.contains(t)))
+            .filter((t) => !t.closest('[opacity="0.00"]'))
+            .filter((t) => Number(t.getAttribute('font-size')) / dp < 12.9)
+            .map((t) => `${window.join('x')} ${id}: ${t.textContent}`)
+        expect(small(false)).toEqual([])
+        g.press('Submit')
+        run(0.5)
+        expect(small(true)).toEqual([])
+        g.game.stop()
+      }
+  })
+
   it('CH-03: a full ten is drawn as one of the next size', () => {
     const [, l] = layouts()[0]!
     const p = plan(l)
@@ -378,6 +490,9 @@ describe('where things are', () => {
     expect(count(1, 42)).toBe(6)
     expect(count(2, 10)).toBe(1)
     expect(count(2, 9)).toBe(9)
+    // They fill the floor from the front: the first of them stands on it.
+    expect(slot(p, 1, 0).y).toBeCloseTo(p.floor - 5)
+    expect(slot(p, 1, 9).y).toBeLessThan(slot(p, 1, 0).y)
   })
 })
 
@@ -408,9 +523,11 @@ describe('the result (CH §3)', () => {
   for (const window of [WINDOWS.wide, WINDOWS.square, WINDOWS.tall])
     for (const [level, id, loads, end, lines] of ends)
       it(`${id} with ${loads.join()}: ${end} (${window.join('x')})`, () => {
-        const g = open(part, { window, kept: at(level, id, loads) })
+        // All of it in one window. In the others only its end, which is the same (SH-34).
+        const calm = window !== WINDOWS.wide
+        const g = open(part, { window, calm, kept: at(level, id, loads) })
         g.press('Submit')
-        run(12)
+        run(calm ? 6 : 8)
         expect(g.line()).toBe(RESULT[end])
         for (const l of lines) expect(art(g)).toContain(l)
         // PT-04: the number has its tick wherever it is right, and only there.
@@ -428,9 +545,10 @@ describe('the result (CH §3)', () => {
     const o = round(3, L3)
     expect(reason(o, [10, 22, 0, 1], 'tide')).toMatchObject({ pic: [0, 1] })
     expect(tradable(o, [0, 23, 0, 1])).toEqual([])
-    expect(reason(round(1, '243'), [13, 23, 0, 0], 'tide').lines[0]?.[0]).toBe(
+    expect(reason(round(1, '243'), [13, 23, 0, 0], 'tide').lines.map(([t]) => t)).toEqual([
+      '36 lifts. 9 would do.',
       '10 tens = 1 hundred',
-    )
+    ])
   })
 
   it('SH-04, SH-34: comes to the same end hurried, or with reduce motion on', () => {

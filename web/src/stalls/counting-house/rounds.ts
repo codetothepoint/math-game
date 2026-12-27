@@ -147,9 +147,13 @@ function orders(level: Level): Order[] {
   if (level === 3)
     return hooks.flatMap((b) =>
       range(1001, 9999)
-        .filter((n) => digitOf(n, b) > 0 && (n === 1230 || (n * 3 + b) % 7 === 0))
+        .filter((n) => digitOf(n, b) > 0)
         .map((n) => plain(n, b))
-        .filter((o) => fair(o) && Math.max(...fewest(o.target, o.broken)) >= 10),
+        .filter((o) => {
+          const most = Math.max(...fewest(o.target, o.broken))
+          const rare = most > 30 ? 28 : 7
+          return fair(o) && most >= 10 && (o.target === 1230 || (o.target * 3 + b) % rare === 0)
+        }),
     )
   if (level === 4) return lists()
   const small = range(101, 999).filter((n) => sum(n) <= 16)

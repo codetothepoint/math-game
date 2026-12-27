@@ -1,5 +1,6 @@
 // CH-03: how what is aboard lies in its hold, ten by ten: ten crates are a row, ten rows are a layer, ten layers are a block.
 import { path } from '../../town-games/draw.ts'
+import { move } from '../shop/look.ts'
 import { load, type Size } from '../shop/tens.ts'
 import type { Plan } from './plan.ts'
 
@@ -43,11 +44,10 @@ export function slot(p: Plan, s: Size, i: number, many = stepOf(1)): Slot {
     const u = Math.min((col * 0.9) / 10.34, same * 1.5, (h - 8) / (many > 1 ? 10.4 : 7.4))
     return { x: cx(0) - 5.17 * u + one * u, y: y - tens * u, u }
   }
-  // From the back, so that each one that comes is seen whole.
+  // The first at the front and each next one behind it, so that however many there are, they stand on the floor together.
   if (s === 1) {
     const u = Math.min((col * 0.92) / 13.4, (h - 6) / (many > 1 ? 13 : 9.2))
-    const back = 9 - one
-    return { x: cx(1) - 6.7 * u + back * 0.34 * u, y: y - tens * u - back * 0.3 * u, u }
+    return { x: cx(1) - 6.7 * u + one * 0.34 * u, y: y - tens * u - one * 0.3 * u, u }
   }
   if (s === 3) return block(p, 3, i, many)
   const at = block(p, 2, tens, many)
@@ -73,38 +73,37 @@ export const at = (p: Plan, s: Size, i: number, r: Room): Slot =>
     ? slot(p, s, i, r.to)
     : mix(slot(p, s, i, r.from), slot(p, s, i, r.to), r.t)
 
-/** All of a hold's loads. A full ten is drawn as the bigger load it makes. */
-export function pile(p: Plan, s: Size, n: number, r: Room): string {
+/** Drawn big and made small, so that the lines of small ones are fine enough to count by. */
+const DRAWN = 28
+export const fine = (s: Size, x: number, y: number, u: number): string =>
+  s > 1 ? load(s, x, y, u) : move(x, y, load(s, 0, 0, DRAWN), ` scale(${(u / DRAWN).toFixed(4)})`)
+
+/** All of a hold's loads. A full ten is drawn as the bigger load it makes. The last one is `hop` over its place. */
+export function pile(p: Plan, s: Size, n: number, r: Room, hop = 0): string {
   let html = ''
   const put = (size: Size, i: number): void => {
     const q = at(p, s, i, r)
-    html += load(size, q.x, q.y, q.u)
+    html += fine(size, q.x, i === n - 1 ? q.y - hop : q.y, q.u)
   }
   if (s === 3) {
     for (let i = 0; i < n; i++) put(3, i)
     return html
   }
-  const tens = Math.floor(n / 10)
-  for (let t = 0; t < tens; t++) {
-    if (s === 1) {
-      // Its front is where the last of them lies.
-      put(2, t * 10 + 9)
-    } else put((s + 1) as Size, t * 10)
-  }
-  for (let i = tens * 10; i < n; i++) put(s, i)
+  // The tenth crate is seen to land before the ten are a row.
+  const tens = Math.floor((s === 0 && hop > 0 ? n - 1 : n) / 10)
+  for (let t = 0; t < tens; t++) put((s + 1) as Size, t * 10)
+  const loose = Array.from({ length: n - tens * 10 }, (_, i) => tens * 10 + i)
+  for (const i of s === 1 ? loose.toReversed() : loose) put(s, i)
   return html
 }
 /** The hold's floor, as deep as a layer is. */
 export function planks(p: Plan, s: Size): string {
   const r = p.hold(s)
-  const back = 3 * p.u
+  const back = 3 * p.u + 8
   const y = r.y + r.h
   const f = (v: number): string => v.toFixed(1)
   return path(
-    `M${f(r.x)} ${f(y)}L${f(r.x + 10)} ${f(y - back - 4)}H${f(r.x + r.w - 10)}L${f(r.x + r.w)} ${f(y)}Z`,
-    {
-      fill: '#6f7f98',
-      w: 0,
-    },
+    `M${f(r.x)} ${f(y)}L${f(r.x + 9)} ${f(y - back)}H${f(r.x + r.w - 9)}L${f(r.x + r.w)} ${f(y)}Z`,
+    { fill: '#93adbf', w: 0 },
   )
 }

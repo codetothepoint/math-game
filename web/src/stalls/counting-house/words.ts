@@ -4,11 +4,11 @@ import { listed } from '../shop/say.ts'
 import { comma, SIZES, type Size } from '../shop/tens.ts'
 import { lifts, total, type Loads, type Order, type Part, type Verdict } from './rounds.ts'
 
-export const OPENING = 'Load the ship in the fewest lifts'
-export const OPENING_TEN = 'Load ten times as many, in few lifts'
+export const OPENING = 'Load the exact number in the fewest lifts'
+export const OPENING_TEN = 'Ten times as many, in the fewest lifts'
 export const RESULT: Readonly<Record<Verdict, string>> = {
   right: 'Yes. All aboard, in the fewest lifts.',
-  tide: 'Not yet. It’s all aboard, but the tide went out.',
+  tide: 'Not yet. Too many lifts, so the tide went out.',
   few: 'Not yet. The ship wants more crates.',
   many: 'Not yet. That’s too many crates.',
 }
@@ -35,6 +35,7 @@ export const liftsOf = (n: number): string => `${String(n)} ${n === 1 ? 'lift' :
 /** What is written in the room. */
 export const LABEL = {
   hold: 'Hold to keep lifting',
+  off: '−1',
   crates: 'crates',
   times: ['10 times', 'as many'],
   wants: 'Ship wants',

@@ -17,7 +17,9 @@ export function plan(at: Layout) {
   // The ship's bow with its cabin. In a wide window the big buttons are under it.
   const fore = wide ? right - corner.x + 12 : tall ? 100 : 204
   const col = (right - left - stern - fore) / 4
-  const boardH = note * (tall ? 2.5 : 1.4) + 14
+  // In a small window all four loads as math take two lines.
+  const twoLines = tall || (col * 4 + stern) / note < 30
+  const boardH = note * (twoLines ? 2.5 : 1.4) + 14
   const flagH = tall ? note * 3.8 + 14 : 0
   const tag = note * 1.45
   /** The ship's side under the holds, where each hold's number is. */
@@ -29,9 +31,13 @@ export function plan(at: Layout) {
   const u = Math.min((room - tag) / 26.6, (col * 0.95) / 13.4)
   // What the quay needs, and what is left over then.
   const cellW = (tall ? (right - left) / 2 : wide ? col : (right - left) / 4) - (tall ? 6 : 0)
-  const most = (cellW * (tall ? 0.86 : 0.95)) / 13.4
+  const most = (cellW * (tall ? 0.92 : 0.95)) / 13.4
   const need = tall ? most * 15.5 + 2 * tag + 66 : most * 13.2 + tag
-  const spare = Math.max(0, room - 13.5 * u - need)
+  const extra = Math.max(0, room - 13.5 * u - need)
+  /** Where there is height to spare the ship is taller, until two blocks fit on each other at their full size. */
+  const more = Math.min(extra * 0.62, 10 * u)
+  const high = 13.5 * u + more
+  const spare = extra - more
   const board: Rect = {
     x: left + (tall ? 0 : 20),
     y: play.y + 4 + (tall ? flagH + 12 : 0),
@@ -40,7 +46,7 @@ export function plan(at: Layout) {
   }
   const beam = board.y + board.h
   const rail = beam + 14 + HOOK + spare * 0.24 + 4
-  const floor = rail + 13.5 * u
+  const floor = rail + high
   const water = floor + lip
   /** The quay's edge while the ship is loaded. */
   const edge = water + 12 + spare * 0.2
@@ -62,8 +68,8 @@ export function plan(at: Layout) {
   const back = tag + 34 + 2.5 * big
   const spot = (s: Size): { x: number; y: number; u: number; cell: Rect } => {
     const side = [
-      Math.min(big * 1.9, 34),
-      Math.min((cellW * 0.86) / 10.34, big * 1.35),
+      Math.min(big * 2.9, 46),
+      Math.min((cellW * 0.9) / 10.34, big * 1.6),
       Math.min(most, big * 1.25),
       big,
     ][s]
@@ -91,7 +97,7 @@ export function plan(at: Layout) {
   const flag: Rect = tall
     ? { x: right - flagW, y: play.y + 2, w: flagW, h: flagH }
     : { x: end + 14, y: play.y + 4, w: flagW, h: Math.max(note * 3.9 + 12, beam - play.y + 10) }
-  const deck = tall ? rail + 6 * u : Math.max(rail + 6.4 * u, flag.y + flag.h + 66)
+  const deck = tall ? rail + high * 0.44 : Math.max(rail + high * 0.47, flag.y + flag.h + 66)
   /** How far the flag comes down its mast when it is over. */
   const low = Math.max(0, deck - (tall ? 62 : 66) - 34 - flag.h - flag.y)
   const boatH = Math.min(170, edge - 12 - flag.y - flag.h)

@@ -8,7 +8,7 @@ import { confetti, GIVEN, MADE, move, sign, TERM } from '../shop/look.ts'
 import { load, SIZES, span, WORTH, comma, type Size } from '../shop/tens.ts'
 import { chart, terms, wideOf } from './chart.ts'
 import { art } from './lessons.ts'
-import { at as placeOf, pile, slot, stacksOf, stepOf, type Room } from './piles.ts'
+import { at as placeOf, fine, pile, slot, stacksOf, stepOf, type Room } from './piles.ts'
 import { plan, type Plan } from './plan.ts'
 import { bent, crane, hook, mud, quay, room, rope, sheet, stand, trolley } from './port.ts'
 import {
@@ -47,7 +47,7 @@ const HOLD = 0.34
 const PACE = [0.3, 0.07] as const
 const QUICKER = 0.8
 /** After every full ten it takes a breath, and starts again gently, so that a hand can stop at 40, 41 or 42. */
-const BREATH = 0.3
+const BREATH = 0.45
 const GENTLE = 0.19
 export function pause(aboard: number, run: number, off = false): number {
   const past = off ? (10 - (aboard % 10)) % 10 : aboard % 10
@@ -106,6 +106,8 @@ interface Show {
   open: number
   number: number
   few: number
+  /** Too many lifts: their tag says so before the water goes. */
+  much: number
   act: number
   more: number
   extra: number
@@ -118,6 +120,7 @@ const still = (): Show => ({
   open: 0,
   number: 0,
   few: 0,
+  much: 0,
   act: 0,
   more: 0,
   extra: 0,
@@ -172,9 +175,15 @@ function make(shop: Shop): ShopGame<Order> {
   let held = false
   let end: Verdict | null = null
   let show = still()
+  /** Some of it has moved: however many of its steps did, it is drawn once a frame. */
+  let stale = false
   /** How long ago each size last landed, was counted, made a ten, or was refused, in seconds. */
   const long = (): Each => [9, 9, 9, 9]
   const since = { land: long(), count: long(), ten: long(), full: long() }
+  /** With reduce motion on nothing hops or shakes (SH-34). */
+  const stir = (what: keyof typeof since, s: Size): void => {
+    if (!shop.calm) since[what][s] = 0
+  }
   let rooms: Room[] = []
 
   let made: { layout: unknown; plan: Plan } | null = null
@@ -205,22 +214,30 @@ function make(shop: Shop): ShopGame<Order> {
     const q = p()
     paint(hullG, hull(q, now.broken) + propeller(q, 0.3) + drawFlag(q, now))
     paint(boatG, now.small === undefined ? '' : boat(q, now.small))
+    drawCrane()
+    for (const s of SIZES) drawPile(s)
+    drawStands()
+    drawPlates()
+    drawBoard()
+  }
+  function drawCrane(): void {
+    const q = p()
     let html = crane(q)
     for (const s of SIZES) {
       const x = q.cx(s)
       const y = q.beam + 15
       const k = 0.8
+      const big = 1.05
+      // CH-05: somebody who tries it anyway sees it swing, and the bird holds on.
+      const swing =
+        since.full[s] < 0.7 ? Math.sin(since.full[s] * 24) * 26 * (1 - since.full[s] / 0.7) : 0
       html +=
         trolley(x, q.beam) +
         (works(s)
           ? rope(x, y + 5, x, y + 14) + move(x, y + 14, hook(k * 0.95))
-          : rope(x, y + 5, x, y + 8) + move(x, y + 36, bent(k)))
+          : `<g transform="rotate(${s1(swing)} ${s1(x)} ${s1(y + 4)})">${rope(x, y + 5, x, y + 8)}${move(x, y + 8 + 34 * big, bent(big))}</g>`)
     }
     paint(craneG, html)
-    for (const s of SIZES) drawPile(s)
-    drawStands()
-    drawPlates()
-    drawBoard()
   }
   function drawFlag(q: Plan, now: Order, down = 0): string {
     const { note } = q
@@ -229,7 +246,7 @@ function make(shop: Shop): ShopGame<Order> {
     const fit = (text: string, most: number): number => Math.min(most, room / wideOf(text, 1))
     if (now.list) {
       const lines = now.list.map(([n, s]) => places(n, s))
-      const size = Math.max(note, Math.min(r.h / 4, ...lines.map((l) => fit(l, 34))))
+      const size = Math.max(note, Math.min(r.h / 3.7, ...lines.map((l) => fit(l, 34))))
       return flag(
         r,
         lines.map((l) => [l, size] as const),
@@ -259,7 +276,7 @@ function make(shop: Shop): ShopGame<Order> {
       const shake =
         since.full[s] < 0.4 ? Math.sin(since.full[s] * 60) * 6 * (1 - since.full[s] / 0.4) : 0
       html += stand(q, s, comma(WORTH[s] ?? 1), on, !can)
-      if (!can) html += sheet(q, s)
+      if (!can) html += move(shake, 0, sheet(q, s))
       else {
         // Under a finger it leaves the ground a little: the crane has it.
         const up = on ? 9 : 0
@@ -284,22 +301,15 @@ function make(shop: Shop): ShopGame<Order> {
     const live = t < 1 && n > 0
     const hop = live ? Math.abs(Math.sin(t * Math.PI * 1.6)) * (1 - t) * 0.75 * q.u : 0
     const give = live ? 1 - 0.045 * Math.sin(Math.min(1, t * 1.6) * Math.PI) * (1 - t) : 1
-    const last = live && (s === 0 || n % 10 !== 0 || s === 3)
     const foot = q.floor - 5
-    let html = pile(q, s, last ? n - 1 : n, r)
+    let html = pile(q, s, n, r, hop)
     if (live && give !== 1)
       html = `<g transform="translate(0 ${s1(foot * (1 - give))}) scale(1 ${give.toFixed(3)})">${html}</g>`
-    if (last) {
-      const o = placeOf(q, s, n - 1, r)
-      html += load(s, o.x, o.y - hop, o.u)
-    }
     // A full ten has just become one of the next size.
     const lit = since.ten[s] / 0.5
     if (lit < 1 && s < 3 && n >= 10) {
-      const i = Math.floor(n / 10) * 10 - 1
-      const o = placeOf(q, s, i, r)
-      const { w, h } = span((s + 1) as Size, o.u)
-      const [x, y] = s === 0 ? [o.x - 9 * o.u, o.y] : s === 1 ? [o.x, o.y] : [o.x, o.y + 9 * o.u]
+      const { x, y, u } = placeOf(q, s, Math.floor(n / 10) * 10 - 10, r)
+      const { w, h } = span((s + 1) as Size, u)
       const by = 3 + lit * 9
       html += box(x - by, y - h - by, w + by * 2, h + by * 2, 8, {
         ink: '#fff3b0',
@@ -319,32 +329,35 @@ function make(shop: Shop): ShopGame<Order> {
       const r = q.hold(s)
       const y = floor + lip / 2 - 1
       const h = lip - 12
-      const w = Math.min(r.w - 2, Math.max(94, note * 4.4))
-      const x = q.cx(s)
       const pop = since.count[s] < 0.16 ? 1 + 0.22 * Math.sin((since.count[s] / 0.16) * Math.PI) : 1
       const size = Math.min(h * 0.86, note * 1.5)
-      const on = press !== null && press.off && press.s === s
-      html += box(x - w / 2, y - h / 2, w, h, h / 2, {
-        fill: on ? '#ffe9a8' : '#fffaf0',
-        ink: '#0f4f4a',
-        w: 4,
-      })
-      if (n > 0 && !end) {
-        const b = h / 2 - 3
-        html +=
-          `<circle cx="${s1(x - w / 2 + h / 2)}" cy="${s1(y)}" r="${s1(b)}" fill="#e4572e"/>` +
-          path(`M${s1(x - w / 2 + h / 2 - b * 0.5)} ${s1(y)}h${s1(b)}`, {
-            ink: '#fff',
-            w: Math.max(4, b * 0.28),
-          })
-      }
-      const tx = n > 0 && !end ? x + h * 0.36 : x
-      html += move(
-        tx,
-        y,
-        sign(0, 0, String(n), size, n > 0 ? MADE : '#b9a993'),
-        ` scale(${pop.toFixed(2)})`,
-      )
+      // CH-02: a button that takes one off, and beside it how many there are. The number stays where it is when the button comes.
+      const [bw, gap] = [Math.max(h * 1.3, wideOf(LABEL.off, note) + 16), 7]
+      const w = Math.min(r.w - 2 - bw - gap, Math.max(70, note * 3.2))
+      const x = q.cx(s) + (end ? 0 : (bw + gap) / 2)
+      html +=
+        box(x - w / 2, y - h / 2, w, h, h / 2, { fill: '#fffaf0', ink: '#0f4f4a', w: 4 }) +
+        move(
+          x,
+          y,
+          sign(0, 0, String(n), size, n > 0 ? MADE : '#b9a993'),
+          ` scale(${pop.toFixed(2)})`,
+        )
+      if (end) continue
+      const bx = x - w / 2 - gap - bw
+      const down = press !== null && press.off && press.s === s ? 4 : 0
+      const [fill, edge, ink] =
+        n > 0 ? ['#e4572e', '#a83a18', '#64170f'] : ['#8fb5b2', '#6f9c98', '#3f7f7a']
+      html +=
+        box(bx, y - h / 2 + 3, bw, h, 9, { fill: edge, ink, w: 4 }) +
+        box(bx, y - h / 2 - 2 + down, bw, h - 1, 9, { fill, ink, w: 4 }) +
+        sign(
+          bx + bw / 2,
+          y - 2 + down,
+          LABEL.off,
+          Math.max(note, h * 0.66),
+          n > 0 ? '#fff' : '#d5e6e4',
+        )
     }
     paint(platesG, html)
   }
@@ -355,11 +368,24 @@ function make(shop: Shop): ShopGame<Order> {
     const small = Math.max(note, Math.min(28, b.h * 0.5))
     const w = wideOf(liftsOf(88), small) + 22
     const tag = { x: b.x + b.w - w - 7, y: b.y + (b.h - 3 - small * 1.45) / 2, w, h: small * 1.45 }
+    const much = show.much
+    const [tx, ty] = [tag.x + tag.w / 2, tag.y + tag.h / 2]
     paint(
       liftsG,
-      box(tag.x, tag.y, tag.w, tag.h, 9, { fill: '#ffe9a8', ink: '#8a5426', w: 3.5 }) +
-        sign(tag.x + tag.w / 2, tag.y + tag.h / 2, many, small, GIVEN) +
-        (end ? tick(tag.x + 4, tag.y + 2, show.few, 19) : ''),
+      move(
+        tx - much * tag.w * 0.3,
+        ty + much * tag.h * 0.3,
+        box(-tag.w / 2, -tag.h / 2, tag.w, tag.h, 9, {
+          fill: much ? '#ffd9cc' : '#ffe9a8',
+          ink: much ? TERM : '#8a5426',
+          w: 3.5,
+        }) +
+          sign(0, 0, many, small, much ? TERM : GIVEN) +
+          (end ? tick(4 - tag.w / 2, 2 - tag.h / 2, show.few, 19) : ''),
+        much
+          ? ` scale(${(1 + 0.4 * ease(much)).toFixed(2)}) rotate(${s1(Math.sin(much * Math.PI * 4) * 5 * (1 - much))})`
+          : '',
+      ),
     )
     let html = ''
     const left = b.x + 16
@@ -454,13 +480,13 @@ function make(shop: Shop): ShopGame<Order> {
           ) +
           move(mid, top - 12, hook(0.62))
       } else html += line(mid, y - h - 30 - fall * 60)
-      html += `<g transform="rotate(${s1(swing)} ${s1(mid)} ${s1(y - h)})">${load(s, x, y, size)}</g>`
+      html += `<g transform="rotate(${s1(swing)} ${s1(mid)} ${s1(y - h)})">${fine(s, x, y, size)}</g>`
     }
     if (press?.dragging) {
       const { u } = q.spot(press.s)
       const { w, h } = span(press.s, u)
       const [x, y] = [press.at.x - w / 2, press.at.y + h / 2]
-      html += line(press.at.x, y - h - 14) + trolley(press.at.x, q.beam) + load(press.s, x, y, u)
+      html += line(press.at.x, y - h - 14) + trolley(press.at.x, q.beam) + fine(press.s, x, y, u)
     }
     paint(airG, html)
   }
@@ -476,7 +502,7 @@ function make(shop: Shop): ShopGame<Order> {
   const THUD = ['peg', 'clack', 'blocks', 'thump'] as const
   function count(s: Size, by: number): void {
     aboard = aboard.map((v, i) => (i === s ? v + by : v)) as unknown as Loads
-    since.count[s] = 0
+    stir('count', s)
   }
   function makeRoom(s: Size): void {
     const to = stepOf(Math.max(1, stacksOf(s, aboard[s])))
@@ -485,9 +511,9 @@ function make(shop: Shop): ShopGame<Order> {
   }
   function touchDown(s: Size): void {
     landed[s]++
-    since.land[s] = 0
+    stir('land', s)
     if (landed[s] % 10 === 0 && s < 3) {
-      since.ten[s] = 0
+      stir('ten', s)
       // Every ten is a note higher than the one before.
       shop.play('stone', Math.min(9, landed[s] / 10 - 1))
     } else sound(THUD[s])
@@ -497,7 +523,7 @@ function make(shop: Shop): ShopGame<Order> {
     if (!shop.live() || !works(s)) return false
     if (off ? aboard[s] === 0 : aboard[s] >= ROOM[s]) {
       if (!off) {
-        since.full[s] = 0
+        stir('full', s)
         shop.play('back')
         shop.say(NAME.full(s))
       }
@@ -560,11 +586,11 @@ function make(shop: Shop): ShopGame<Order> {
       const s = onBlock
         ? 3
         : SIZES.reduce((a, b) => (away(spot(b).cell) < away(spot(a).cell) ? b : a))
-      return works(s) ? { s, off: false } : null
+      return { s, off: false }
     }
     if (q.x > e + 12 * dp) return null
     const s = SIZES.reduce((a, b) => (Math.abs(cx(b) - q.x) < Math.abs(cx(a) - q.x) ? b : a))
-    return works(s) ? { s, off: true } : null
+    return { s, off: true }
   }
   /** Carried by a finger as far as the ship, or off it. */
   function carried(now: Press): boolean {
@@ -578,7 +604,15 @@ function make(shop: Shop): ShopGame<Order> {
       press = null
       if (!shop.live() || !round) return
       const on = under(q)
-      if (!on || (on.off && aboard[on.s] === 0)) return
+      if (!on) return
+      if (!works(on.s)) {
+        stir('full', on.s)
+        shop.play('back')
+        shop.say(NAME.broken(on.s))
+        stage.wake()
+        return
+      }
+      if (on.off && aboard[on.s] === 0) return
       press = { ...on, start: q, at: q, t: 0, run: 0, wait: HOLD, dragging: false }
       shop.play('hover')
       after()
@@ -623,7 +657,10 @@ function make(shop: Shop): ShopGame<Order> {
     },
   }
 
+  /** What the keys were last placed for: while the crane runs nothing else changes them. */
+  let keyed: Loads | null = null
   function placeKeys(): void {
+    keyed = aboard
     const q = p()
     const live = shop.live() && !end
     for (const { s, many, key } of ups) {
@@ -647,11 +684,14 @@ function make(shop: Shop): ShopGame<Order> {
     const now = round
     if (!now || !end) return
     const q = p()
-    const { view, edge, keel, water, left, right, away, wide } = q
+    const { view, edge, keel, water, left, right, away, wide, bottom } = q
     const out = ease(show.why)
     const gone = ease(show.crane)
     // The quay goes down out of the way, so that the ship is seen to its keel.
-    const low = Math.max(edge, wide ? Math.min(view.bottom - 70, keel + 64) : keel + 74)
+    const low = Math.max(
+      edge,
+      wide ? Math.min(view.bottom - 70, keel + 64) : Math.max(bottom, keel + 74),
+    )
     const y = lerp(edge, low, ease(show.open))
     paint(quayG, quay(q, y, now.small === undefined))
     paint(craneG, '')
@@ -662,10 +702,7 @@ function make(shop: Shop): ShopGame<Order> {
     for (const g of counts ? [craneG, boardG] : [craneG, boardG, liftsG])
       g.setAttribute('transform', off)
     paint(craneG, crane(q))
-    liftsG.setAttribute(
-      'opacity',
-      Math.max(0, 1 - Math.max(show.leave, end === 'tide' ? show.act : 0, out) * 2).toFixed(2),
-    )
+    liftsG.setAttribute('opacity', Math.max(0, 1 - Math.max(show.leave, out) * 2).toFixed(2))
     boatG.setAttribute('opacity', Math.max(0, 1 - gone * 1.5).toFixed(2))
     paint(tipG, '')
     // Further out it is smaller: it stands on the water where `away` has room for it.
@@ -673,7 +710,7 @@ function make(shop: Shop): ShopGame<Order> {
       right: [22, 44],
       tide: [26, keel - water + 74],
       few: [keel - water + 44, 22],
-      many: [-(water - q.rail) + 40, 84],
+      many: [-(water - q.rail) + 40, keel - q.rail + 16],
     }
     const [over, under] = room[end]
     const high = water - q.flag.y - q.low + over
@@ -729,7 +766,7 @@ function make(shop: Shop): ShopGame<Order> {
       `translate(${s1(dx)} ${s1(dy)}) rotate(${turn.toFixed(2)} ${s1((left + right) / 2)} ${s1(keel)})`,
     )
     washG.setAttribute('opacity', end === 'tide' ? Math.max(0, 1 - show.act * 1.4).toFixed(2) : '1')
-    paint(washG, wash(q, end === 'many' ? water - q.rail : 0))
+    paint(washG, wash(q, end === 'many'))
     const now = order()
     const down = q.low * ease(show.open)
     paint(
@@ -737,14 +774,14 @@ function make(shop: Shop): ShopGame<Order> {
       hull(q, now.broken, down) +
         propeller(q, end === 'few' ? 0.3 + show.more * 40 : 0.3 + show.leave * 24) +
         drawFlag(q, now, down) +
-        tick(q.flag.x + 6, q.flag.y + down + 6, show.number, tall ? 24 : 27),
+        tick(q.flag.x - 10, q.flag.y + down + 2, show.number, tall ? 24 : 27),
     )
     // CH-10: which tens one bigger load could have carried.
     let rings = ''
     if (end === 'tide' && show.why > 0)
       for (const s of tradable(now, aboard)) {
         const many = Math.floor(aboard[s] / 10)
-        const first = placeOf(q, s, s === 1 ? 9 : 0, rooms[s] ?? { from: 1, to: 1, t: 1 })
+        const first = placeOf(q, s, 0, rooms[s] ?? { from: 1, to: 1, t: 1 })
         const { w, h } = span((s + 1) as Size, first.u)
         const tallest = s === 2 ? h : h + (many - 1) * first.u
         const across = s === 2 ? q.hold(2).w - 4 : w + 12
@@ -949,7 +986,7 @@ function make(shop: Shop): ShopGame<Order> {
           for: lasts,
           show: (k) => {
             show[part] = k
-            drawEnd()
+            stale = true
           },
           sound: () => {
             for (const s of sounds) shop.play(s)
@@ -972,9 +1009,11 @@ function make(shop: Shop): ShopGame<Order> {
         step(t, 1.7, 'cheer', 'shine')
         step(t + 0.35, 0.8, 'why')
       } else if (end === 'tide') {
+        step(t, 0.5, 'much', 'creak')
+        t += 0.55
         step(t, 1.1, 'act', 'glug')
         t += 0.9
-        step(t, 0.9, 'more', 'creak', 'thump')
+        step(t, 0.9, 'more', 'thump')
         t += 0.6
         step(t, 1.3, 'extra', 'pop')
         t += 1.5
@@ -1003,6 +1042,10 @@ function make(shop: Shop): ShopGame<Order> {
     },
     frame(dt) {
       quiet.t += dt
+      if (end && stale) {
+        stale = false
+        drawEnd()
+      }
       if (end || !round) return false
       // A finger that holds.
       if (press && !press.dragging && shop.live()) {
@@ -1042,13 +1085,14 @@ function make(shop: Shop): ShopGame<Order> {
         if (busy) {
           going = true
           drawPile(s)
+          if (!works(s)) drawCrane()
         }
       }
       if (going) {
         drawPlates()
         drawBoard()
         drawStands()
-        placeKeys()
+        if (keyed !== aboard) placeKeys()
       }
       return going
     },
