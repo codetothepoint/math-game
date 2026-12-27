@@ -465,6 +465,8 @@ const poseOf = (S) => {
     return { mood: 'glad', thumb: 1 }
   }
   if (says === 'many') return { phi: 0.45, shrug: 1, mood: 'sigh' }
+  // LD-13: no mistake, so she only turns to the pile.
+  if (says === 'first') return { phi: 0.8 }
   if (says === 'good') return { mood: 'glad', thumb: 1 }
   return S.phase === 'lift' ? { phi: 0.8 } : {}
 }
@@ -639,7 +641,8 @@ export function drawDock(c, M, S) {
   const signs = held
     ? lift.rig.signs(lift.t)
     : stood.map((q, i) => ({ n: q.n, x: q.x, live: !i, dim: i ? 1 : 0 }))
-  for (const q of signs) sign(c, M, { ...q, over, flip: q.live ? S.flip : 1 })
+  // LD-07: with nothing left there is nothing to count.
+  for (const q of signs) if (q.n) sign(c, M, { ...q, over, flip: q.live ? S.flip : 1 })
   posts(c, M)
   for (let i = 0; i < n; i++) {
     const gone = over ? rolling(t, i, calm) : 0
@@ -686,7 +689,13 @@ export function drawDock(c, M, S) {
       speech(
         c,
         M,
-        wordsAt(c, M, S.words.text, S.words.piles ?? board.piles, S.words.kind === 'many'),
+        wordsAt(
+          c,
+          M,
+          S.words.text,
+          S.words.piles ?? board.piles,
+          ['many', 'first'].includes(S.words.kind),
+        ),
       )
     c.restore()
   }

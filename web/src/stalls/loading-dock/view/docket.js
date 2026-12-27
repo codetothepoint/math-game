@@ -9,7 +9,10 @@ import { END, part, SPLIT, splitting } from './beats.js'
 const SPACE = 0.3,
   /** How far the small problems stand in from the job, in the writing's size. */
   IN = 0.75,
-  FRAME = '#d9562f'
+  FRAME = '#d9562f',
+  /** How close its lines may stand, and how small it may get for a line more. */
+  CLOSE = 1.24,
+  READABLE = 16
 /** How much of a line that is done, or that waits, still shows. */
 const BACK = 0.62,
   WAITS = 0.45
@@ -29,9 +32,11 @@ export function sheetOf(c, M, load) {
     // The one to solve: how many each truck gets stands where a done one has its = sign.
     asks = to - em('=') - SPACE + em(most) + 0.4 + SPACE + em(EACH) + 0.35,
     wide = Math.max(to + Math.max(em(most) + 1.15, em(`${most} R 8`) - IN + 0.1), asks),
-    size = Math.min(room.w / wide, (room.h / 4) * 0.8, 58),
-    // One line more where there is height for it, so that three digits can each have their own.
-    lines = room.h / 5 >= size * 1.42 ? 5 : 4,
+    // One line more, so that three digits can each have their own, wherever that leaves it easy to read.
+    room4 = Math.min(room.w / wide, (room.h / 4) * 0.8, 58),
+    room5 = Math.min(room4, room.h / 5 / CLOSE),
+    lines = room5 >= room4 || (M.counter.wheels.length > 2 && room5 >= READABLE) ? 5 : 4,
+    size = lines > 4 ? room5 : room4,
     lh = Math.min(room.h / lines, size * 1.95),
     top = b.y + 15 + (room.h - lh * lines) / 2
   return {
@@ -214,10 +219,9 @@ export function docketOf(
             w: Math.max(2.4, size / 9),
             alpha: 1 - s.settle,
           })
+        // Once they are there, they are written with their lines.
         const gone = s.settle
-        if (!i && gone >= 1) return
-        // What can't go round has its word beside it.
-        if (i && gone >= 1 && page.live === null) return
+        if (gone >= 1) return
         items.push({
           text: WRITE.number(v),
           x: lerp(lerp(x0, x, s.part), home, gone) - width(WRITE.number(v)) / 2,

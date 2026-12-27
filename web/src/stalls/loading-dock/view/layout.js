@@ -4,7 +4,7 @@ import { topBarAt } from '../../shared/bench.js'
 import { clamp } from '../../shared/pen.js'
 import { counterAt, counterSize } from '../../shared/wheels.js'
 import { mostEach, pilesOf, WHEELS } from '../logic/index.ts'
-import { bounds, fitIn, roomFor, setOut } from './pieces.js'
+import { bounds, closeUp, fitIn, roomFor, setOut } from './pieces.js'
 
 /**
  * The bench: the docket, the wheels and the big lever, and what is left for the dock. On a window wider than it is tall it is a
@@ -220,7 +220,7 @@ export function measure(window, { level, load }) {
 export function stand(M, piles) {
   const { pile: p, sign: s } = M,
     sets = piles.map((n) => {
-      const pieces = n ? setOut(n, n < 100 ? p.loose : p.stacked) : []
+      const pieces = n ? closeUp(setOut(n, n < 100 ? p.loose : p.stacked)) : []
       return { n, pieces, b: bounds(pieces) }
     }),
     widthOf = ({ b }) => s.w + (b.w ? s.gap + b.w : 0),

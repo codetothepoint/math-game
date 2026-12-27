@@ -436,6 +436,22 @@ describe('LD-11: what the docket says', () => {
       ])
   })
 
+  it('LD-11: at three digits each of them keeps a line of its own, wherever that can be read', () => {
+    const round = roundFor(3, { crates: 869, trucks: 7 })
+    let board = newBoard(round)
+    for (const n of [100, 20, 4]) board = lift(board, n)
+    for (const [name, window] of Object.entries(WINDOWS)) {
+      const { page, size, lines } = docketOf(pen, measure(window, round), { board, end: 9000 })
+      expect(size, name).toBeGreaterThanOrEqual(lines > 4 ? 16 : 12)
+      // On the smallest screens four lines are all that can be read.
+      if (window.W < 420 && window.H < 600) continue
+      expect(
+        page.done.map((d) => d.each),
+        name,
+      ).toEqual([100, 20, 4])
+    }
+  })
+
   it('LD-12: at the end the parts are put together, and the job gets its answer', () => {
     const at = (end: number) => read({ board: two, end })
     const done = ['120 ÷ 4 = 30', '16 ÷ 4 = 4']

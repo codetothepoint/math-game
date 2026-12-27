@@ -12,6 +12,8 @@ export const OPENING = 'Help Mary load every truck the same'
 export const GOOD = (next: number): string => `Good. Now share ${s(next)}.`
 /** LD-03: a lift there aren't enough crates for. */
 export const TOO_MANY = 'Not enough for that.'
+/** LD-13: the number fits the whole load, and the first pile comes first. */
+export const FIRST = (n: number): string => `First share ${s(n)}.`
 /** LD-07: loading is finished. */
 export const THE_END = (left: number): string =>
   left ? `Only ${s(left)} left. That can't go round.` : 'Fair and square.'
@@ -71,6 +73,8 @@ export const NAME = {
     `Good. ${s(gave)} each. Now share ${s(live)} between ${s(trucks)} trucks.`,
   tooMany: ({ trucks }: Load, n: number, live: number) =>
     `${TOO_MANY} ${s(trucks)} × ${s(n)} is ${s(trucks * n)}, and there are ${s(live)}.`,
+  /** LD-13. */
+  tooSoon: ({ trucks }: Load, live: number) => `${FIRST(live)} Between ${s(trucks)} trucks.`,
 } as const
 
 export interface LessonPage {
@@ -94,6 +98,7 @@ export const ALL_COPY: readonly string[] = [
   OPENING,
   GOOD(17),
   TOO_MANY,
+  FIRST(40),
   THE_END(0),
   THE_END(1),
   THE_END(8),
@@ -112,6 +117,7 @@ export const ALL_COPY: readonly string[] = [
   NAME.now(some, 30, 17),
   NAME.lifted(some, 30, 17),
   NAME.tooMany(some, 40, 137),
+  NAME.tooSoon({ crates: 52, trucks: 4 }, 40),
   ...WHEEL.flatMap((w) => [
     NAME.wheel(w.place, w.counts, 3),
     NAME.wheel(w.place, w.counts, 0, true),

@@ -12,6 +12,8 @@ import {
   canPull,
   finished,
   finishJob,
+  FIRST,
+  fitsAll,
   GOOD,
   LABEL,
   LESSON,
@@ -20,6 +22,7 @@ import {
   newBoard,
   nextJob,
   openWheels,
+  pageOf,
   OPENING,
   plain,
   pull,
@@ -34,6 +37,7 @@ import {
   withUnfinished,
   WRITE,
 } from '../logic/index.ts'
+import { sheetOf } from './docket.js'
 import { bumped, BREATH, BUMP, END, HANG, JOY, over, PULSE, pulsing, SLOW, SPLIT } from './beats.js'
 import { rig } from './crane.js'
 import { measure, pulled } from './layout.js'
@@ -57,7 +61,7 @@ const WAKE = 500
  * LD-16: on the first round ever the small hand shows each thing once, this long after it is time for it: the lever as the round
  * opens, a wheel, and the lever again once a number is set. After that it comes back when nothing has been done for a while.
  */
-const FIRST = { open: 700, wheel: 700, lever: 1700 }
+const SHOWS = { open: 700, wheel: 700, lever: 1700 }
 const IDLE = 6000
 /** LD-22: on every other round, how long nothing is done before the next thing to touch glows. */
 const PATIENCE = 8000
@@ -96,13 +100,14 @@ export function makeDock(host, env) {
     // are free again. It is still here while the empty hooks go home, which holds nothing up.
     crane = null,
     told = null, // LD-02: the last good lift as the docket tells it: the board before it, and when its crates came down
-    soon = [], // LD-19: what was tapped while the crane worked, { at, turn, wheel }: a turn of a wheel, or none for the lever
+    soon = [], // LD-19: what was tapped while the crane worked, { turn, wheel }: a turn of a wheel, or none for the lever
     ending = null, // LD-50: when a round that came back with nothing more to share ends
     events = [],
     landed = -Infinity, // when the numbers last changed
     line = null, // what Mary says while the round goes on: { kind, text, from, to }
     shut = [], // LD-05: how far down each wheel's shutter is, 0 to 1
-    seen = '' // what of the bench is drawn
+    seen = '', // what of the bench is drawn
+    rows = 3 // LD-11: how many lines the docket has under the job
   let touched = false,
     faded = 0,
     arrived = 0, // when the trucks began to back in
@@ -184,7 +189,7 @@ export function makeDock(host, env) {
     const next = nextMove(),
       first = teaches(job)
     let wait = PATIENCE
-    if (first) wait = shown.has(nameOfMove(next.move)) ? IDLE : FIRST[touched ? next.move : 'open']
+    if (first) wait = shown.has(nameOfMove(next.move)) ? IDLE : SHOWS[touched ? next.move : 'open']
     return { ...next, hand: first, t: clock() - moved - wait }
   }
   /** Looks again in a while, without a frame in between. */
@@ -284,7 +289,10 @@ export function makeDock(host, env) {
       seen = is
       old.work = true
     }
-    if (old.room) drawRoom(room, M)
+    if (old.room) {
+      drawRoom(room, M)
+      rows = sheetOf(work, M, board.load).lines - 1
+    }
     if (old.work) {
       work.clearRect(0, 0, M.W, M.H)
       drawBench(work, M, S)
@@ -367,7 +375,8 @@ export function makeDock(host, env) {
       low = crane ? crane.rig.hookAt(0, clock() - crane.t0).y - M.rest : 0
     begin()
     board = pull(board)
-    const good = board.lifts.length > before.lifts.length
+    const good = board.lifts.length > before.lifts.length,
+      early = !good && fitsAll(before)
     sprung = { from: 1, t0: clock() - (tap ? 0 : SPRING / 4), tap }
     arrived = -Infinity
     phase = 'lift'
@@ -389,7 +398,10 @@ export function makeDock(host, env) {
         slow: job.first && job.round.level === 2 && !before.lifts.length ? SLOW : 1,
       }
       if (!done) line = { kind: 'good', text: GOOD(live(board)), from: at, to: Infinity }
-    } else line = { kind: 'many', text: TOO_MANY, from: at, to: Infinity }
+    } else
+      line = early
+        ? { kind: 'first', text: FIRST(live(before)), from: at, to: Infinity }
+        : { kind: 'many', text: TOO_MANY, from: at, to: Infinity }
     play('button')
     events = []
     if (!calm) {
@@ -413,7 +425,9 @@ export function makeDock(host, env) {
     const { load } = board
     tell(
       !good
-        ? NAME.tooMany(load, before.set, live(before))
+        ? early
+          ? NAME.tooSoon(load, live(before))
+          : NAME.tooMany(load, before.set, live(before))
         : done
           ? NAME.number(before.set)
           : NAME.lifted(load, before.set, live(board)),
@@ -424,10 +438,7 @@ export function makeDock(host, env) {
   /** The crates are down, or back, and what was tapped meanwhile is done, in turn. Or loading is finished (LD-07). */
   function setFree() {
     const at = focused(),
-      { good } = crane,
-      { jerk } = crane.rig.beat
-    // LD-19: what was tapped before anyone could see that it ran short was meant for a lift that went through.
-    if (!good) soon = soon.filter((tap) => tap.at >= crane.t0 + jerk)
+      { good } = crane
     // Only hooks that are down have a way to go.
     if (calm || !good) crane = null
     phase = 'set'
@@ -456,7 +467,9 @@ export function makeDock(host, env) {
   }
   /** LD-19: a tap while the crane works is done as soon as it is free, in its turn. No `turn`: the lever's. */
   function later(turn = null, wheel = null) {
-    soon.push({ at: clock(), turn, wheel })
+    // What is tapped before anyone can see that it runs short is meant for a lift that goes through.
+    if (!crane.good && clock() < crane.t0 + crane.rig.beat.jerk) return
+    soon.push({ turn, wheel })
     given = { wheel, t0: clock() }
     play('tick')
     again('work')
@@ -476,7 +489,9 @@ export function makeDock(host, env) {
     phase = 'show'
     began = clock()
     const { result } = end,
-      { load, lifts } = board
+      { load, lifts } = board,
+      // As the docket adds it up.
+      done = pageOf(board, rows).done.map((d) => d.each)
     if (calm) events = [{ at: 0, effect: 'proper' }]
     else {
       events = TUNE.map((note, i) => ({ at: END.toot + i * END.note, effect: 'jug', step: note }))
@@ -488,7 +503,7 @@ export function makeDock(host, env) {
     tell(
       [
         THE_END(board.left),
-        ...(lifts.length > 1 ? [`${WRITE.sum(lifts, board.each)}.`] : []),
+        ...(done.length > 1 ? [`${WRITE.sum(done, board.each)}.`] : []),
         `${WRITE.answer(load, board.each, board.left)}.`,
       ].join(' '),
     )
@@ -613,7 +628,7 @@ export function makeDock(host, env) {
     if (!D || e.pointerId !== D.id) return
     const p = { x: e.clientX, y: e.clientY }
     if (D.most <= SLIP) ripe(p)
-    const { hit, far, most, k } = D
+    const { hit, far, most, k, start } = D
     if (hit.wheel !== undefined) {
       letWheelGo(counter, D)
       D = null
@@ -623,9 +638,15 @@ export function makeDock(host, env) {
     D = null
     again('work', 'live')
     if (hit.later) {
-      if (most > SLIP) return
-      const { wheel, by } = hit.later
-      return hit.later === 'lever' ? later() : later(() => counter.turn(wheel, by), wheel)
+      const slid = p.y - start.y,
+        { wheel, by } = hit.later
+      if (hit.later === 'lever') return most > SLIP ? undefined : later()
+      // A swipe turns it as far as it would have, and by one at least.
+      const turns =
+        most <= SLIP
+          ? by
+          : Math.sign(slid) * Math.max(1, Math.round(Math.abs(slid) / M.counter.pitch))
+      return turns ? later(() => counter.turn(wheel, turns), wheel) : undefined
     }
     if (hit.lever) {
       // A tap pulls it, one that slid a little too. Let go halfway, it swings back and nothing is lifted.

@@ -1,4 +1,4 @@
-import type { Board, Page } from '../logic/index.ts'
+import type { Board, Load, Page } from '../logic/index.ts'
 import type { Measured } from './layout.js'
 import type { Box } from '../../shared/bench.js'
 
@@ -34,3 +34,9 @@ export function docketOf(
     readonly calm?: boolean
   },
 ): Docket
+/** The page's writing for a round: how big, and how many lines. */
+export function sheetOf(
+  c: CanvasRenderingContext2D,
+  M: Measured,
+  load: Load,
+): { readonly size: number; readonly lines: number }

@@ -79,9 +79,9 @@ function watch(trucks: number): { read(): { signs: number[]; plates: number[] } 
   })
   return {
     read() {
-      // The signs are drawn first, and then the trucks.
+      // The signs are drawn first, and then the trucks. With nothing left there is no sign.
       const all = now.filter((t) => /^\d+$/.test(t)).map(Number)
-      const plates = all.length > trucks ? all.slice(-trucks) : []
+      const plates = all.length >= trucks ? all.slice(-trucks) : []
       return { signs: all.slice(0, all.length - plates.length), plates }
     },
   }
@@ -209,6 +209,22 @@ describe('Loading Dock, played', () => {
     expect(s.state()).toMatchObject({ climb: 1, fall: 0 })
   })
 
+  it('LD-13: at level 1 the whole answer at once is no mistake: the pile that comes first is named', () => {
+    const s = setup()
+    s.press(/^ones/, '3')
+    s.click('Lift 13 each')
+    expect(s.said()).toBe('First share 40. Between 4 trucks.')
+    expect(board(s)).toEqual({ lifts: [], set: 13, over: 0 })
+    vi.advanceTimersByTime(1900)
+    expect(drawn).toContain('First share 40.')
+    expect(drawn).not.toContain('Not enough for that.')
+    s.press(/^ones/, '0')
+    s.click('Lift 10 each')
+    vi.advanceTimersByTime(1100)
+    lift(s, 3)
+    expect(over(s)).toBe(true)
+  })
+
   it('LD-03: from the lever the keys go to the wheel that made it too many', () => {
     const s = setup(3)
     s.press(/^ones/, '9')
@@ -315,6 +331,35 @@ describe('Loading Dock, played', () => {
     s.send('pointermove', x, y - 20 + wheel.h * 0.6 * 2)
     s.send('pointerup', x, y - 20 + wheel.h * 0.6 * 2)
     expect(board(s)).toEqual({ lifts: [30], set: 2, over: 0 })
+  })
+
+  it('LD-19: a swipe on a wheel while the crane works is kept like a tap, once a lift is seen to run short too', () => {
+    const s = setup(3)
+    const swipe = (name: RegExp, by: number) => {
+      const wheel = s.box(name),
+        [x, y] = middle(wheel)
+      s.drag([x, y], [x, y + by])
+    }
+    s.press(/^tens/, '3')
+    s.click(/^Lift/)
+    vi.advanceTimersByTime(150)
+    swipe(/^ones/, s.box(/^ones/).h * 0.4)
+    swipe(/^tens/, s.box(/^tens/).h * 0.4)
+    expect(s.sounds.slice(-2)).toEqual(['tick', 'tick'])
+    vi.advanceTimersByTime(timing().free)
+    const once = board(s)?.set ?? 0
+    expect(once).toBeGreaterThan(0)
+    s.press(/^ones/, '9')
+    s.click('Lift 9 each')
+    const { jerk, free } = timing(false)
+    // Too soon to have seen it: not taken, and no click.
+    s.sounds.length = 0
+    swipe(/^ones/, -s.box(/^ones/).h * 0.4)
+    expect(s.sounds).toEqual([])
+    vi.advanceTimersByTime(jerk! + 60)
+    swipe(/^ones/, -s.box(/^ones/).h * 0.4)
+    vi.advanceTimersByTime(free - jerk!)
+    expect(board(s)).toEqual({ lifts: [30], set: 9 - once, over: 1 })
   })
 
   it('LD-05: a finger on a wheel as it is shut turns nothing', () => {

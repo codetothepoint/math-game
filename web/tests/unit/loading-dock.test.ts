@@ -172,7 +172,9 @@ describe('§2: a good lift breaks the problem in two', () => {
     const b = newBoard(FIXED[1])
     expect([b.piles, live(b)]).toEqual([[40, 12], 40])
     expect(enough(b, 11)).toBe(false)
-    expect(lift(b, 13)).toMatchObject({ each: 0, over: 1, piles: [40, 12] })
+    expect(lift(b, 13)).toMatchObject({ each: 0, over: 0, stuck: 13, piles: [40, 12] })
+    // The whole load has enough for 13 each, so it is no mistake. For 14 it has not.
+    expect(lift(b, 14)).toMatchObject({ each: 0, over: 1, stuck: 14 })
     const half = lift(b, 5)
     expect(half.piles).toEqual([20, 12])
     expect(pageOf(half, 3)).toMatchObject({ live: 20, waiting: [12] })
@@ -247,7 +249,9 @@ describe('§2: a good lift breaks the problem in two', () => {
         isTrue(b)
         const good = set * b.load.trucks <= live(was)
         expect(b.lifts.length).toBe(was.lifts.length + (good ? 1 : 0))
-        if (!good && set !== was.stuck) expect(b.over).toBe(was.over + 1)
+        // LD-13: a number the whole load has enough for doesn't count.
+        const counts = set * b.load.trucks > was.left
+        if (!good && set !== was.stuck) expect(b.over).toBe(was.over + (counts ? 1 : 0))
       }
       expect({ each: b.each, left: b.left }).toEqual(share(b.load))
     }

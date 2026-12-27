@@ -12,7 +12,7 @@ export interface Board {
   readonly lifts: readonly number[]
   /** What the wheels are set to, for the next lift. */
   readonly set: number
-  /** How many pulls ran short (LD-03). */
+  /** How many pulls ran short, because the number was too many for the load (LD-03). */
   readonly over: number
   /** The number that ran short for this very problem. The lever waits until it is another one. */
   readonly stuck: number | null
@@ -63,6 +63,13 @@ export const canPull = (board: Board): boolean =>
 export const enough = (board: Board, each = board.set): boolean =>
   each * board.load.trucks <= live(board)
 
+/**
+ * LD-13: a number that fits the whole load, and is only too many for the pile that comes first. It can be the answer itself: 13
+ * each for 52, where the 40 comes first. So it is nothing to count against the player, and Mary says which pile it is.
+ */
+export const fitsAll = (board: Board, each = board.set): boolean =>
+  each * board.load.trucks <= board.left
+
 /** What is left of the piles after `takes` crates, the first pile first. */
 function taken(piles: readonly number[], takes: number): readonly number[] {
   let rest = takes
@@ -90,7 +97,7 @@ export function pull(board: Board): Board {
   if (!canPull(board)) return board
   return enough(board)
     ? gave(board, board.set)
-    : Object.freeze({ ...board, over: board.over + 1, stuck: board.set })
+    : Object.freeze({ ...board, over: board.over + (fitsAll(board) ? 0 : 1), stuck: board.set })
 }
 
 /** LD-03: what each hook gets of `there` crates when there isn't enough for all: they fill one after another. */
