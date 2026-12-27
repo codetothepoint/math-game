@@ -11,6 +11,7 @@ import {
   halvings,
   judge,
   reading,
+  ruleOf,
   spare,
   timeAt,
   written,
@@ -73,6 +74,27 @@ describe('how it grows (CR-10)', () => {
     expect([2, 3, 4, 5, 8].map((k) => cells(n, 0, set, k))).toEqual([50, 50, 50, 100, 800])
     expect(growing(n, 0, set)).toBe(4)
     expect(growing(n, 0, { at: [7], rung: 0 })).toBe(0)
+  })
+
+  it('CR-04, CR-38: the rule in the book is true, however every flask of every round is set', () => {
+    const bad: string[] = []
+    for (const n of all)
+      for (const set of settings(n))
+        n.cultures.forEach((_, i) => {
+          const { start, minutes, wait, double, sum } = ruleOf(n, i, set)
+          const v = cells(n, i, set, n.crewAt)
+          const over = minutes - (wait ?? 0)
+          const says = start * 2 ** (over / double)
+          // Up to what is needed it is what the flask came to, and past that more than the flask came to (CR-10).
+          const real = sum <= n.need ? Math.abs(v / sum - 1) < 1e-9 : v < sum
+          if (Math.abs(says / sum - 1) > 1e-9 || !real || over < 0 || wait === 0)
+            bad.push(`${n.id} ${JSON.stringify(set)}`)
+        })
+    expect(bad).toEqual([])
+    const five = (at: number) => ruleOf(first(5), 0, { at: [at], rung: 0 })
+    expect(five(7)).toEqual({ start: 50, minutes: 0, wait: null, double: 30, sum: 50 })
+    expect(five(6)).toMatchObject({ minutes: 60, wait: 60, sum: 50 })
+    expect(five(2)).toMatchObject({ minutes: 180, wait: 60, sum: 800 })
   })
 
   it('writes what it comes to as people do', () => {
@@ -217,9 +239,14 @@ describe('the rounds (§9)', () => {
 
   it('CR-34: gets harder with each one right, and easier again after a miss', () => {
     for (const level of LEVELS) {
-      const [easy = [], more = [], most = [], still] = [0, 1, 2, 7].map((climb) =>
-        ROUNDS.among(level, climb),
-      )
+      // The round before says how far it has come: a step on from there, once that was right.
+      const easy = ROUNDS.among(level, 0, null)
+      const after = (from: typeof easy, climb = 3) => ROUNDS.among(level, climb, from[0]?.id ?? '')
+      const more = after(easy)
+      const most = after(more)
+      const still = after(most)
+      expect(after(most, 0)).toBe(easy)
+      expect(ROUNDS.among(level, 1, ROUNDS.fixed[level])).toBe(easy)
       for (const some of [easy, more, most]) {
         expect(some.length).toBeGreaterThan(30)
         expect(some.every((n) => ROUNDS.pool(level).includes(n))).toBe(true)
@@ -235,7 +262,26 @@ describe('the rounds (§9)', () => {
       expect(easy.every((n) => n.notch === 30)).toBe(true)
       expect(most.every((n) => n.notch < 30)).toBe(true)
     }
-    // As a player meets them, over thousands of rounds.
+    // As a player meets them: a level's first round, whatever came of it, and then an easy one.
+    const met: string[] = []
+    for (const level of LEVELS)
+      for (const right of [true, false]) {
+        const random = seededRandom(level)
+        const was = { ...freshShop(), level, met: LEVELS.filter((l) => l < level) }
+        const opened = nextPlay(was, ROUNDS, random)
+        expect(opened.fixed).toBe(true)
+        let s: ShopState = finish(was, opened, right, true).state
+        for (let i = 0; i < 3 && s.level === level; i++) {
+          const play = nextPlay(s, ROUNDS, random)
+          const easy = ROUNDS.among(level, 0, null)
+          const more = ROUNDS.among(level, 1, easy[0]?.id ?? null)
+          const step = [easy, more].findIndex((ns) => ns.some((n) => n.id === play.id))
+          if (step !== [0, 1, -1][i]) met.push(`${String(level)} ${String(right)} ${String(i)}`)
+          s = finish(s, play, true, true).state
+        }
+      }
+    expect(met).toEqual([])
+    // And over thousands of rounds.
     const random = seededRandom(11)
     let s: ShopState = freshShop()
     const seen = new Set<string>()
@@ -243,7 +289,7 @@ describe('the rounds (§9)', () => {
       const play = nextPlay(s, ROUNDS, random)
       const n = roundOf(ROUNDS, play)
       if (!n) throw new Error(play.id)
-      if (!play.fixed) expect(ROUNDS.among(s.level, s.climb).includes(n)).toBe(true)
+      if (!play.fixed) expect(ROUNDS.among(s.level, s.climb, s.lastId).includes(n)).toBe(true)
       expect(play.id).not.toBe(s.lastId)
       seen.add(play.id)
       s = finish(s, play, random() < 0.62, true).state

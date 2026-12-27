@@ -26,8 +26,11 @@ export interface Rounds<R extends Round> {
   readonly fixed: Readonly<Record<Level, string>>
   /** Every round a level can draw. */
   pool(level: Level): readonly R[]
-  /** Those of a level's rounds that suit a player with so many right in a row there, where a level gets harder as it goes. */
-  among?(level: Level, climb: number): readonly R[]
+  /**
+   * Those of a level's rounds that suit a player with so many right in a row there, where a level gets harder as it goes.
+   * `lastId` is the round before, whatever came of it.
+   */
+  among?(level: Level, climb: number, lastId: string | null): readonly R[]
   /** What this game's ids look like, where the shop had another game before it (SH-51). */
   readonly ours?: RegExp
 }
@@ -86,7 +89,7 @@ export function nextPlay<R extends Round>(
       fixed: true,
       counts: level === 1 ? 'nothing' : 'all',
     }
-  const pool = rounds.among?.(level, state.climb) ?? rounds.pool(level)
+  const pool = rounds.among?.(level, state.climb, state.lastId) ?? rounds.pool(level)
   const others = pool.filter((r) => r.id !== state.lastId)
   return {
     level,

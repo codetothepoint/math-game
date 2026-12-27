@@ -289,7 +289,11 @@ export const ROUNDS: Rounds<Night> & Required<Pick<Rounds<Night>, 'among'>> = {
     5: FIRST[5].id,
   },
   pool: (level) => poolOf(level).all,
-  // CR-34: harder with each one right.
-  among: (level, climb) => poolOf(level).steps[climb <= 0 ? 0 : climb === 1 ? 1 : 2],
+  // CR-34: a step on from the last one when that was right, and from a level's first round, or a miss, to the easiest.
+  among(level, climb, lastId) {
+    const { steps } = poolOf(level)
+    const was = STEPS.find((s) => steps[s].some((n) => n.id === lastId))
+    return steps[climb <= 0 || was === undefined ? 0 : was === 0 ? 1 : 2]
+  },
 }
 export const isFirstEver = (night: Night): boolean => night === FIRST[1]
