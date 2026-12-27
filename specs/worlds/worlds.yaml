@@ -1,5 +1,5 @@
 # The twelve worlds: their names, and the line the star chart shows for each (specs/towns-and-stalls.md TS-48).
-# Working names, except world 4's: see specs/worlds/README.md, "The names". Ids elsewhere never change with a name.
+# Working names, except worlds 4's and 9's: see specs/worlds/README.md, "The names". Ids elsewhere never change with a name.
 # Every `about` is a proposal, written from the world's skills in specs/curriculum/.
 - world: 1
   name: Tally
@@ -26,7 +26,7 @@
   name: Hypotenuse Heights
   about: Slopes, right triangles and scatter plots
 - world: 9
-  name: Aljabra
+  name: Equilibria
   about: Equations, parabolas and functions
 - world: 10
   name: Elementa

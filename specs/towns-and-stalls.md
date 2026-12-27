@@ -38,8 +38,8 @@ The owner (Dec 19, 2026): "the mechanics of Navigating between the towns of a wo
 - TS-21: Reaching a spaceship expands the player's **star chart**, and the player chooses where to go next: any world they have been to before, or the new world they just unlocked. The chart shows all twelve worlds; the others are there to see, not to land on **(proposal)**. The chevron on a world map takes the player up to the chart the same way (GF-21). (In Explore, any built world can be visited: GF-06.)
 - TS-22: From the star chart the player can go back to any world they have been to (TS-21). The world a parent or teacher sets as the starting world is where the player begins (constitution §6).
 - TS-48: On the star chart each world is a small **globe** **(owner, Dec 24, with AD-10)**, labelled with its name. The worlds are spread through a galaxy, and one dashed line joins them all in order **(owner, Dec 25)**. **(proposal, the rest)** How they are laid out and drawn is `specs/design/universe.md`.
-  - Every name can be read as soon as the chart opens, on a phone folded or unfolded, upright or sideways (GF-30). Only in a window too small for twelve readable names is the chart bigger than the window. A world the player can land on stands out from the rest without being tapped.
-  - Two fingers bring the chart closer, and one moves it about. Neither is needed.
+  - The chart is laid out wide, whichever way the window is held **(owner, Dec 26)**. In a wide or square window every name can be read as soon as it opens. An upright phone, or a window too small for twelve readable names, shows a part of it, and a finger moves it along (GF-30). A world the player can land on stands out from the rest without being tapped.
+  - Two fingers bring the chart closer, and one moves it about. In a wide window neither is needed.
   - Tapping a globe or its name shows its name again and one line on what the world is about (`specs/worlds/worlds.yaml`), with a button to land there if the player can.
 
 ### 3.2 World: spaceport, world map, rides
@@ -146,7 +146,7 @@ Marks, here and in the rest of this file: **(owner, *date*)** is his decision; *
 - `specs/worlds/worlds.yaml` holds the name of each of the twelve worlds and the line the star chart shows for it (TS-48).
 - `specs/worlds/world-NN.yaml` holds one world's map: its towns (id, name, subject, blurb) and each town's stalls (id, name, skill id, job, decision) and town games (id, name, kind, a toy's or a puzzle's opening line, echoes). See `specs/worlds/README.md`.
 - `tools/worlds.py` validates every map against the curriculum (every skill of the world is exactly one stall) and writes `specs/worlds/generated/worlds.json`, which adds the derived `needs`, `leads_to`, `earlier_needs`, `open_on_arrival` and the roads, and lists every world's skills even where no map is drafted yet.
-- Only world 4 has a map so far. `specs/worlds/world-04.yaml` holds what the owner's "Math game: World 4 map" design doc (Dec 19, 2026) says about each town and stall: names, blurbs, jobs and decisions (five decision lines reworded for the copy rule, six stalls' lines rewritten with their designs, and the towns renamed since). The roads and the stalls open on arrival that the doc lists match what `tools/worlds.py` derives. The repo copy is now the source; the doc is a record of the conversation.
+- Worlds 4 and 9 have a map so far, and only world 4 is built. `specs/worlds/world-09.yaml` belongs to World 9's design (`specs/design/world-09/`). `specs/worlds/world-04.yaml` holds what the owner's "Math game: World 4 map" design doc (Dec 19, 2026) says about each town and stall: names, blurbs, jobs and decisions (five decision lines reworded for the copy rule, six stalls' lines rewritten with their designs, and the towns renamed since). The roads and the stalls open on arrival that the doc lists match what `tools/worlds.py` derives. The repo copy is now the source; the doc is a record of the conversation.
 - Spaceports, spaceships, transport, keepers, thresholds, stars and each world's and town's look have no data yet. They get fields when they are designed. Which stalls and town games are built is not map data: it is the stall registry (`specs/harness.md` H-20) and the town game registry (`specs/town-games.md` TG-61).
 
 ## 9. What this replaces
@@ -164,7 +164,7 @@ Travel (§3), left open on purpose:
 - Whether worlds before the starting world can be landed on before the player has visited them (the mastery model treats them as assumed and playable, `specs/mastery.md` §6.3).
 - Which towns the player can ride to from the spaceport (any town with an open stall, or only along open roads), and whether locked roads and towns show on the map.
 - Whether a ride between two towns goes through the world map, along the road from a town's outskirts, or both.
-- The mode of transportation in each world. World 4's is a paddle steamer, as a proposal (`specs/design/world-04/places.md`).
+- The mode of transportation in each world. World 4's is a paddle steamer (`specs/design/world-04/places.md`) and World 9's would be cable cars (`specs/design/world-09/places.md` §2), both as proposals.
 - Whether every stall has a keeper.
 - Whether AST-3R is seen inside a stall, and doing what (TS-41).
 - Whether the planned layouts of World 4's towns (`specs/design/world-04/places.md` §3, §4) are the ones to build. The owner asked for them in the specs and is still reading their design (Dec 25), so no lane is built from them yet.
@@ -179,4 +179,4 @@ Stalls and progress:
 - What "avoid flash cards" (TS-19) means for the older specs' `fluency` engine (fast recall) and the fluency gate on ★★★ (`specs/mastery.md` §5).
 
 Look (`specs/art-direction.md`):
-- World and town settings, and the themes that hold each together. The names of worlds and towns are working names, except Tessera (`specs/worlds/README.md`); older specs use others.
+- World and town settings, and the themes that hold each together. The names of worlds and towns are working names, except Tessera, and Equilibria and its towns (`specs/worlds/README.md`); older specs use others.

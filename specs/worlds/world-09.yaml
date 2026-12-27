@@ -1,0 +1,235 @@
+# World 9 town map: Equilibria. Specs: specs/towns-and-stalls.md §2, §4; its design: specs/design/world-09/.
+# The world's and the towns' names are the owner's (Dec 26 2026), and he accepted the design as a whole (Dec 27 2026).
+# What each stall is called, its job and its decision are proposals until that stall is designed; only the Culture
+# Room is so far (specs/stalls/w09-culture-room.md). Ids never change with a name (specs/worlds/README.md).
+# A few skills are in a town that suits how they play better than their Common Core domain does (TS-02): Fine Print
+# and Luthier in Halflife Hollow, Gauge Room in Outlier Butte, Meeting Point in Domain Mesa.
+# Every world-9 skill in specs/curriculum/worlds/world-09.yaml is exactly one stall here. Roads and "open on
+# arrival" are NOT written here: tools/worlds.py derives them from the curriculum prerequisites.
+world: 9
+towns:
+  - id: equations
+    name: Balance Bluff
+    subject: Equations
+    blurb: A windy headland where everything that crosses the world is weighed and priced. Both sides have to stay level.
+    stalls:
+      - id: weigh-house
+        name: Weigh House
+        skill: w09.a.justify-solving-steps
+        job: A sealed crate sits on the big balance with loose weights. Find what it weighs without opening it.
+        decision: Which move is fair to both sides, and why the beam stays level.
+      - id: repair-office
+        name: Repair Office
+        skill: w09.a.create-equations-one-variable
+        job: People come in and say what broke, what they can pay and when they need it. Write the job up so a crew can price it.
+        decision: What the unknown is, and which two amounts are equal.
+      - id: toll-gate
+        name: Toll Gate
+        skill: w09.a.linear-equations-inequalities
+        job: Set the gate so it lets through every load the bridge can carry, today and when the limit changes.
+        decision: What to undo first, and which way the limit points afterwards.
+      - id: tool-room
+        name: Tool Room
+        skill: w09.a.rearrange-formulas
+        job: The gauge gives flow and the crew needs pressure. Same formula, so cut a new dial for the other letter.
+        decision: Which letter to get alone, and what undoes the rest.
+      - id: ferry-office
+        name: Ferry Office
+        skill: w09.a.create-equations-two-variables
+        job: Two kinds of ticket, one till. Write the rule that ties them together and draw it on the wall chart.
+        decision: What each letter counts, and how a full till ties them.
+      - id: rope-walk
+        name: Rope Walk
+        skill: w09.a.graphs-of-equations
+        job: Stake a rope across the field so that every stake fits the rule.
+        decision: Whether a spot fits the rule, and what the spots in between do.
+      - id: corner-cafe
+        name: Corner Cafe
+        skill: w09.a.systems-algebraically
+        job: The price list blew away. Two receipts are left, with the same two things on each. Find both prices.
+        decision: What to swap in, or what to add and take away, so that one unknown drops out.
+      - id: band-van
+        name: Band Van
+        skill: w09.a.constraints-and-systems
+        job: Pack a band's van. Weight, seats and hours all run out at different times.
+        decision: Which limits matter, and whether the answer makes sense (nobody brings half an amp).
+      - id: drone-field
+        name: Drone Field
+        skill: w09.a.graph-inequalities-two-variables
+        job: Mark where it is safe to fly, far enough from the bridge and near enough for the signal.
+        decision: Which side of each line is safe, and where the safe sides overlap.
+  - id: quadratics
+    name: Vertex Falls
+    subject: Quadratics
+    blurb: Arches, fountains and one great waterfall. Everything here goes up, turns over and comes down.
+    stalls:
+      - id: tile-yard
+        name: Tile Yard
+        skill: w09.a.polynomial-arithmetic
+        job: A court is getting longer one way and wider the other. Order the tiles for the new one.
+        decision: Which parts the new court is made of, and which of them can be added together.
+      - id: offcuts
+        name: Offcuts
+        skill: w09.a.structure-of-expressions
+        job: A square sheet of copper has a small square cut out of it. Recut what is left into one rectangle, with no waste.
+        decision: What simpler shape is hiding in it.
+      - id: paving-crew
+        name: Paving Crew
+        skill: w09.a.factor-quadratics
+        job: One big slab, seven strips and twelve small tiles. Lay them all as one full rectangle.
+        decision: How long the two sides are, and what would make either of them nothing.
+      - id: missing-corner
+        name: Missing Corner
+        skill: w09.a.complete-the-square
+        job: An old square court has lost its corner. Cut the one piece that makes it whole.
+        decision: How much fills the corner, what the whole court then measures, and what is the least it could be.
+      - id: fireworks-barge
+        name: Fireworks Barge
+        skill: w09.a.solve-quadratics
+        job: Cut each fuse so the shell bursts at the right height.
+        decision: Which way of solving is quickest here, and which of two answers is the one you want.
+      - id: arch-works
+        name: Arch Works
+        skill: w09.f.graph-linear-quadratic
+        job: Set out the wooden frame for an arch from its rule, so the last stone fits.
+        decision: Where the feet stand and where the top is.
+      - id: fountain
+        name: Fountain Works
+        skill: w09.f.quadratic-forms
+        job: The jet's rule is on the plate. Set the bowl where the water lands and hang the bell where it turns over.
+        decision: Which way of writing the rule shows the landing, and which shows the top.
+      - id: lamp-line
+        name: Lamp Line
+        skill: w09.a.linear-quadratic-systems
+        job: A straight cable runs past a curved arch. Hang a lamp everywhere they touch.
+        decision: Where the line and the curve agree, and whether that is twice, once or never.
+  - id: functions
+    name: Domain Mesa
+    subject: Functions
+    blurb: The rail town on the flat-topped mountain. What goes into a shed comes out changed, the same way every time.
+    stalls:
+      - id: signal-box
+        name: Signal Box
+        skill: w09.f.function-notation
+        job: Every track runs what comes in through one rule. Send in the wagon that comes out as the one on the order.
+        decision: What to put in, and what the rule makes of it.
+      - id: drum-machine
+        name: Drum Machine
+        skill: w09.f.sequences-as-functions
+        job: Program a beat where each bar is built from the one before.
+        decision: The step from one bar to the next, or the jump straight to any bar.
+      - id: coaster-yard
+        name: Coaster Yard
+        skill: w09.f.key-features
+        job: Read the drawing of a roller coaster and put the camera, the brakes and the scream where they belong.
+        decision: Where it climbs, drops, peaks and levels out.
+      - id: ticket-gate
+        name: Ticket Gate
+        skill: w09.f.domain-in-context
+        job: Tell a ticket machine what it may accept, so nobody buys half a seat for minus three minutes.
+        decision: Which inputs make sense for this ride.
+      - id: arcade-works
+        name: Arcade Works
+        skill: w09.f.build-functions
+        job: A cabinet maker says how a game should feel. Write the rule for its points.
+        decision: Which simple rules to join, and how.
+      - id: reverse-gear
+        name: Reverse Gear
+        skill: w09.f.inverse-functions-intro
+        job: A machine has already run. Work out what went in, then build the machine that undoes it.
+        decision: What to undo, and in which order.
+      - id: sound-desk
+        name: Sound Desk
+        skill: w09.f.transformations-of-functions
+        job: Match a recording by sliding, stretching and flipping one curve on the screen.
+        decision: Which change moves the curve that way, and by how much.
+      - id: taxi-meter
+        name: Taxi Meter
+        skill: w09.f.graph-piecewise-absolute
+        job: Draw what the meter shows for a trip with a starting charge, a waiting charge and a night rate.
+        decision: Where the rule changes, and whether the line bends or jumps there.
+      - id: meeting-point
+        name: Meeting Point
+        skill: w09.a.solve-graphically
+        job: Two trains leave at different times and speeds. Say where they will be level.
+        decision: Where two graphs give the same value, and what that says about the trains.
+  - id: growth
+    name: Halflife Hollow
+    subject: Growth and decay
+    blurb: The lab town, on a ramp that winds down into a sheltered hollow. It grows what the rest of the world is mended with.
+    stalls:
+      - id: fine-print
+        name: Fine Print
+        skill: w09.a.interpret-expressions
+        job: Phone plans, pay slips and repair bills. Say what each part of the price is really charging for.
+        decision: Which piece is paid once, which is paid each time, and what happens to it if you use twice as much.
+      - id: savings-office
+        name: Savings Office
+        skill: w09.a.exponential-expression-forms
+        job: One bank quotes a yearly rate and another a monthly one. Find out who really pays more.
+        decision: How to rewrite a year's growth as a month's.
+      - id: culture-room
+        name: Culture Room
+        skill: w09.f.graph-exponential
+        job: The stone crew comes at eight in the morning. Have the culture ready for them, not too thin and not overgrown.
+        decision: Where the curve has to start so that it passes through what is needed, on time.
+      - id: timber-lab
+        name: Timber Lab
+        skill: w09.f.exponential-forms
+        job: Four samples came in with a rule each and no labels, the carbon in an old beam among them. Sort the ones that grow from the ones that fade.
+        decision: Whether a rule grows or shrinks, and by what share each time.
+      - id: rumor-mill
+        name: Rumor Mill
+        skill: w09.f.linear-vs-exponential-growth
+        job: A print shop makes the same number of flyers every hour. A post is shared by everyone who sees it. Call when the post passes the flyers.
+        decision: Which one adds and which one multiplies, and where they cross.
+      - id: seed-bank
+        name: Seed Bank
+        skill: w09.f.interpret-parameters
+        job: Old growth records have rules but no labels. Match each rule to its plant.
+        decision: Which number is the start and which is the growth.
+      - id: vine-wall
+        name: Vine Wall
+        skill: w09.f.average-rate-of-change
+        job: A camera took a picture of the vine now and then. Say how fast it grew between any two.
+        decision: Which two readings to compare, and over how long.
+      - id: luthier
+        name: Luthier
+        skill: w09.n.rational-irrational-closure
+        job: Inlay a guitar neck. Some lengths are exact fractions of the string, and some, like most of the frets, never can be. Join pieces end to end, or cut one to a share of another, and say which results a ruler could ever mark exactly.
+        decision: Whether adding or multiplying two lengths gives an exact fraction, and how you know without measuring.
+  - id: data
+    name: Outlier Butte
+    subject: Data and evidence
+    blurb: A field station on a rock that stands alone. People come here to find out whether what they believe is so.
+    stalls:
+      - id: gauge-room
+        name: Gauge Room
+        skill: w09.n.quantities-and-units
+        job: The readings came in from three old gauges in three different units. Get them onto one chart.
+        decision: Which units to turn into which, what scale to draw, and how finely it is worth measuring.
+      - id: relay-picks
+        name: Relay Picks
+        skill: w09.s.single-variable-data
+        job: Two runners, thirty lap times each, one place in the relay. Pick, and show why.
+        decision: Whether the middle, the spread or one odd lap matters most.
+      - id: newsroom
+        name: Newsroom
+        skill: w09.s.two-way-frequency-tables
+        job: A headline is about to be printed. Check it against the survey's table.
+        decision: Out of whom. The same number can be a big share of one group and a small share of another.
+      - id: pitch-room
+        name: Pitch Room
+        skill: w09.f.compare-representations
+        job: Two plans for the same job. One is a graph and the other is a formula. Pick the better one.
+        decision: What to compare, and how to read it from each.
+      - id: weather-station
+        name: Weather Station
+        skill: w09.s.fit-functions-to-data
+        job: Fit a curve through the week's readings and use it for tomorrow.
+        decision: Which kind of curve, and what the leftovers say about it.
+      - id: hidden-cause
+        name: Hidden Cause
+        skill: w09.s.correlation
+        job: Two things keep rising together. Say what the fitted line claims, how strong the link is, and whether one really causes the other.
+        decision: What the slope and the start mean here, how close the correlation is to 1, and what else could be behind it.

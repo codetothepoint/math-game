@@ -61,7 +61,12 @@ def main() -> None:
     results.append(("real map: 16 games in Octus Valley", len(kinds) == 16, ""))
     results.append(("real map: 6 touches, 5 toys, 5 puzzles", [kinds.count(k) for k in worlds.GAME_KINDS] == [6, 5, 5], ""))
     results.append(("real map: no other town has games", sum(map(len, games.values())) == 16, ""))
-    results.append(("only world 4 has a map", [w["world"] for w in out["worlds"] if w["map"]] == [4], ""))
+    results.append(("worlds 4 and 9 have a map", [w["world"] for w in out["worlds"] if w["map"]] == [4, 9], ""))
+    w9 = out["worlds"][8]["map"]
+    counts = {t["id"]: (len(t["stalls"]), sum(s["open_on_arrival"] for s in t["stalls"])) for t in w9["towns"]}
+    results.append(("world 9: each town's stalls, and at least one open on arrival in each",
+                    counts == {"equations": (9, 2), "quadratics": (8, 1), "functions": (9, 1), "growth": (8, 2), "data": (6, 3)}, str(counts)))
+    results.append(("world 9: 9 roads", len(w9["roads"]) == 9, ""))
 
     expect_error("empty file", {"world-04.yaml": ""}, "`world` must be the integer 4")
     expect_error("list at top", {"world-04.yaml": "- 1\n"}, "`world` must be the integer 4")

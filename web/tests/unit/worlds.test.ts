@@ -49,7 +49,7 @@ describe('world data', () => {
     for (const g of said) expect(g.opening).toMatch(/^[A-Z][a-z]+(,? [a-z]+){2,7}$/)
   })
 
-  it('only world 4 has a map so far', () => {
-    expect(WORLDS.worlds.filter((w) => w.map).map((w) => w.world)).toEqual([4])
+  it('worlds 4 and 9 have a map so far', () => {
+    expect(WORLDS.worlds.filter((w) => w.map).map((w) => w.world)).toEqual([4, 9])
   })
 })

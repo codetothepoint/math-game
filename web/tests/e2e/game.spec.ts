@@ -526,20 +526,23 @@ test('LD-03, LD-05, LD-07: a level 3 round at Loading Dock by keyboard alone, wi
 async function everyName(page: Page): Promise<void> {
   const names = Array.from({ length: 12 }, (_, i) => world(i + 1).name)
   const tags = page.locator('.chart .tag:not(.off)')
-  await expect(tags).toHaveText(names)
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 }
-  const boxes = await tags.evaluateAll((all) =>
-    all.map((b) => {
-      const { left, top, right, bottom } = b.getBoundingClientRect()
-      return [left, top, right, bottom] as const
+  // An upright window shows a part of the galaxy at a time, and the rest is to either side.
+  const all = width > height * 0.8
+  if (all) await expect(tags).toHaveText(names)
+  else await expect(tags.filter({ hasText: world(4).name })).toBeInViewport({ ratio: 1 })
+  const boxes = await tags.evaluateAll((shown) =>
+    shown.map((tag) => {
+      const { left: l, top: t, right: r, bottom: b } = tag.getBoundingClientRect()
+      return { l, t, r, b, name: tag.textContent }
     }),
   )
-  for (const [i, [l, t, r, b]] of boxes.entries()) {
-    expect(Math.min(l, t), names[i]).toBeGreaterThanOrEqual(0)
-    expect(r, names[i]).toBeLessThanOrEqual(width)
-    expect(b, names[i]).toBeLessThanOrEqual(height)
-    for (const [L, T, R, B] of boxes.slice(i + 1))
-      expect(l < R && L < r && t < B && T < b, `${String(names[i])} is clear`).toBe(false)
+  for (const [i, { l, t, r, b, name }] of boxes.entries()) {
+    expect(all ? Math.min(l, t) : t, name).toBeGreaterThanOrEqual(0)
+    if (all) expect(r, name).toBeLessThanOrEqual(width)
+    expect(b, name).toBeLessThanOrEqual(height)
+    for (const o of boxes.slice(i + 1))
+      expect(l < o.r && o.l < r && t < o.b && o.t < b, `${name} is clear`).toBe(false)
   }
 }
 
@@ -560,13 +563,14 @@ test('TS-48: two fingers bring the star chart closer, one moves it, from a name 
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)))
   }
   const name = (n: number) => middle(button(page, new RegExp(`^World ${String(n)},`)))
+  // two that are in view as it opens, in every window
   const apart = async () => {
-    const [a, b] = [await name(1), await name(2)]
+    const [a, b] = [await name(3), await name(4)]
     return Math.hypot(a[0] - b[0], a[1] - b[1])
   }
   const before = await apart()
   // both start on a name
-  const [a, b] = [await name(1), await name(2)]
+  const [a, b] = [await name(3), await name(4)]
   await fingers('touchStart', [a])
   await fingers('touchStart', [a, b])
   for (let i = 1; i <= 5; i++) {
@@ -580,10 +584,10 @@ test('TS-48: two fingers bring the star chart closer, one moves it, from a name 
   await expect.poll(apart).toBeGreaterThan(before * 1.4)
   await expect(page.locator('#card')).toBeHidden()
   // closer now, so one finger moves it, and the world it started on isn't picked
-  const at = await name(1)
+  const at = await name(3)
   await fingers('touchStart', [at])
   for (let i = 1; i <= 5; i++) await fingers('touchMove', [[at[0] + 12 * i, at[1] + 12 * i]])
-  const moved = await name(1)
+  const moved = await name(3)
   expect(moved[0] - at[0] + moved[1] - at[1]).toBeGreaterThan(30)
   await fingers('touchEnd', [])
   await expect(page.locator('#card')).toBeHidden()
@@ -599,6 +603,49 @@ test('TS-48: two fingers bring the star chart closer, one moves it, from a name 
   expect(await page.locator('.chart').evaluate((t) => [t.scrollLeft, t.scrollTop])).toEqual([0, 0])
   await page.touchscreen.tap(...(await name(8)))
   await expect(page.locator('#card')).toContainText(world(8).name)
+  noErrors(page)
+})
+
+test('TS-48, GF-30: held upright, a finger slides along the galaxy to both ends, and turning the phone and back keeps the place', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize(FOLDS['folded, upright'])
+  await page.goto('./')
+  await button(page, 'Explore').tap()
+  await expect(chevron(page, 'Back to the start menu')).toBeVisible({ timeout: 30_000 })
+  const globe = (n: number) => button(page, new RegExp(`^World ${String(n)},`))
+  const inView = async (...all: number[]) => {
+    for (const n of all) await expect(globe(n)).toBeInViewport({ ratio: 1 })
+  }
+  const turned = async () => {
+    await page.setViewportSize(FOLDS['folded, sideways'])
+    await inView(...Array.from({ length: 12 }, (_, i) => i + 1))
+    await page.setViewportSize(FOLDS['folded, upright'])
+  }
+  const slide = async (by: number) => {
+    await page.mouse.move(200 - by / 2, 760)
+    await page.mouse.down()
+    await page.mouse.move(200 + by / 2, 760, { steps: 8 })
+    await page.mouse.up()
+  }
+  // it opens on the world AST-3R is at, and is there again after a turn
+  await inView(4)
+  await turned()
+  await inView(4)
+  // each end, with the worlds farthest out that way
+  const ends = [
+    { by: 340, worlds: [6, 7] },
+    { by: -340, worlds: [10, 11] },
+  ]
+  for (const { by, worlds } of ends) {
+    await slide(by)
+    await slide(by)
+    await inView(...worlds)
+    await turned()
+    await inView(...worlds)
+  }
+  await expect(page.locator('#card')).toBeHidden()
   noErrors(page)
 })
 

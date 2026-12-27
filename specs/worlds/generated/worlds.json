@@ -1790,7 +1790,7 @@
   },
   {
    "world": 9,
-   "name": "Aljabra",
+   "name": "Equilibria",
    "about": "Equations, parabolas and functions",
    "grade_name": "Algebra I",
    "tier": "studio",
@@ -1996,7 +1996,825 @@
      "domain": "Statistics & Probability"
     }
    ],
-   "map": null
+   "map": {
+    "towns": [
+     {
+      "id": "equations",
+      "name": "Balance Bluff",
+      "subject": "Equations",
+      "blurb": "A windy headland where everything that crosses the world is weighed and priced. Both sides have to stay level.",
+      "stalls": [
+       {
+        "id": "weigh-house",
+        "name": "Weigh House",
+        "skill": "w09.a.justify-solving-steps",
+        "skill_title": "Why each step is legal",
+        "job": "A sealed crate sits on the big balance with loose weights. Find what it weighs without opening it.",
+        "decision": "Which move is fair to both sides, and why the beam stays level.",
+        "needs": [],
+        "leads_to": [
+         "toll-gate"
+        ],
+        "earlier_needs": [
+         "w08.ee.linear-equations-one-variable"
+        ],
+        "open_on_arrival": true
+       },
+       {
+        "id": "repair-office",
+        "name": "Repair Office",
+        "skill": "w09.a.create-equations-one-variable",
+        "skill_title": "Write the equation",
+        "job": "People come in and say what broke, what they can pay and when they need it. Write the job up so a crew can price it.",
+        "decision": "What the unknown is, and which two amounts are equal.",
+        "needs": [],
+        "leads_to": [
+         "ferry-office",
+         "tool-room"
+        ],
+        "earlier_needs": [
+         "w08.ee.linear-equations-one-variable"
+        ],
+        "open_on_arrival": true
+       },
+       {
+        "id": "toll-gate",
+        "name": "Toll Gate",
+        "skill": "w09.a.linear-equations-inequalities",
+        "skill_title": "Linear with letters",
+        "job": "Set the gate so it lets through every load the bridge can carry, today and when the limit changes.",
+        "decision": "What to undo first, and which way the limit points afterwards.",
+        "needs": [
+         "weigh-house"
+        ],
+        "leads_to": [
+         "drone-field",
+         "corner-cafe"
+        ],
+        "earlier_needs": [
+         "w07.ee.two-step-inequalities"
+        ],
+        "open_on_arrival": false
+       },
+       {
+        "id": "tool-room",
+        "name": "Tool Room",
+        "skill": "w09.a.rearrange-formulas",
+        "skill_title": "Rearrange a formula",
+        "job": "The gauge gives flow and the crew needs pressure. Same formula, so cut a new dial for the other letter.",
+        "decision": "Which letter to get alone, and what undoes the rest.",
+        "needs": [
+         "repair-office"
+        ],
+        "leads_to": [
+         "reverse-gear"
+        ],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "ferry-office",
+        "name": "Ferry Office",
+        "skill": "w09.a.create-equations-two-variables",
+        "skill_title": "Equations in two variables",
+        "job": "Two kinds of ticket, one till. Write the rule that ties them together and draw it on the wall chart.",
+        "decision": "What each letter counts, and how a full till ties them.",
+        "needs": [
+         "repair-office"
+        ],
+        "leads_to": [
+         "band-van",
+         "rope-walk",
+         "arcade-works"
+        ],
+        "earlier_needs": [
+         "w08.f.construct-linear-functions"
+        ],
+        "open_on_arrival": false
+       },
+       {
+        "id": "rope-walk",
+        "name": "Rope Walk",
+        "skill": "w09.a.graphs-of-equations",
+        "skill_title": "The graph is the solution set",
+        "job": "Stake a rope across the field so that every stake fits the rule.",
+        "decision": "Whether a spot fits the rule, and what the spots in between do.",
+        "needs": [
+         "ferry-office"
+        ],
+        "leads_to": [
+         "drone-field",
+         "meeting-point"
+        ],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "corner-cafe",
+        "name": "Corner Cafe",
+        "skill": "w09.a.systems-algebraically",
+        "skill_title": "Systems by algebra",
+        "job": "The price list blew away. Two receipts are left, with the same two things on each. Find both prices.",
+        "decision": "What to swap in, or what to add and take away, so that one unknown drops out.",
+        "needs": [
+         "toll-gate"
+        ],
+        "leads_to": [
+         "lamp-line"
+        ],
+        "earlier_needs": [
+         "w08.ee.systems-of-linear-equations"
+        ],
+        "open_on_arrival": false
+       },
+       {
+        "id": "band-van",
+        "name": "Band Van",
+        "skill": "w09.a.constraints-and-systems",
+        "skill_title": "Constraints",
+        "job": "Pack a band's van. Weight, seats and hours all run out at different times.",
+        "decision": "Which limits matter, and whether the answer makes sense (nobody brings half an amp).",
+        "needs": [
+         "ferry-office"
+        ],
+        "leads_to": [],
+        "earlier_needs": [
+         "w08.ee.systems-of-linear-equations"
+        ],
+        "open_on_arrival": false
+       },
+       {
+        "id": "drone-field",
+        "name": "Drone Field",
+        "skill": "w09.a.graph-inequalities-two-variables",
+        "skill_title": "Shade the half-plane",
+        "job": "Mark where it is safe to fly, far enough from the bridge and near enough for the signal.",
+        "decision": "Which side of each line is safe, and where the safe sides overlap.",
+        "needs": [
+         "rope-walk",
+         "toll-gate"
+        ],
+        "leads_to": [],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       }
+      ],
+      "games": []
+     },
+     {
+      "id": "quadratics",
+      "name": "Vertex Falls",
+      "subject": "Quadratics",
+      "blurb": "Arches, fountains and one great waterfall. Everything here goes up, turns over and comes down.",
+      "stalls": [
+       {
+        "id": "tile-yard",
+        "name": "Tile Yard",
+        "skill": "w09.a.polynomial-arithmetic",
+        "skill_title": "Polynomial arithmetic",
+        "job": "A court is getting longer one way and wider the other. Order the tiles for the new one.",
+        "decision": "Which parts the new court is made of, and which of them can be added together.",
+        "needs": [],
+        "leads_to": [
+         "offcuts"
+        ],
+        "earlier_needs": [
+         "w07.ee.linear-expressions",
+         "w08.ee.integer-exponents"
+        ],
+        "open_on_arrival": true
+       },
+       {
+        "id": "offcuts",
+        "name": "Offcuts",
+        "skill": "w09.a.structure-of-expressions",
+        "skill_title": "See the structure",
+        "job": "A square sheet of copper has a small square cut out of it. Recut what is left into one rectangle, with no waste.",
+        "decision": "What simpler shape is hiding in it.",
+        "needs": [
+         "fine-print",
+         "tile-yard"
+        ],
+        "leads_to": [
+         "paving-crew"
+        ],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "paving-crew",
+        "name": "Paving Crew",
+        "skill": "w09.a.factor-quadratics",
+        "skill_title": "Factor quadratics",
+        "job": "One big slab, seven strips and twelve small tiles. Lay them all as one full rectangle.",
+        "decision": "How long the two sides are, and what would make either of them nothing.",
+        "needs": [
+         "offcuts"
+        ],
+        "leads_to": [
+         "missing-corner",
+         "fireworks-barge"
+        ],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "missing-corner",
+        "name": "Missing Corner",
+        "skill": "w09.a.complete-the-square",
+        "skill_title": "Complete the square",
+        "job": "An old square court has lost its corner. Cut the one piece that makes it whole.",
+        "decision": "How much fills the corner, what the whole court then measures, and what is the least it could be.",
+        "needs": [
+         "paving-crew"
+        ],
+        "leads_to": [
+         "fireworks-barge",
+         "fountain"
+        ],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "fireworks-barge",
+        "name": "Fireworks Barge",
+        "skill": "w09.a.solve-quadratics",
+        "skill_title": "Solve quadratics",
+        "job": "Cut each fuse so the shell bursts at the right height.",
+        "decision": "Which way of solving is quickest here, and which of two answers is the one you want.",
+        "needs": [
+         "paving-crew",
+         "missing-corner"
+        ],
+        "leads_to": [
+         "lamp-line",
+         "arch-works"
+        ],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "arch-works",
+        "name": "Arch Works",
+        "skill": "w09.f.graph-linear-quadratic",
+        "skill_title": "Graph lines and parabolas",
+        "job": "Set out the wooden frame for an arch from its rule, so the last stone fits.",
+        "decision": "Where the feet stand and where the top is.",
+        "needs": [
+         "coaster-yard",
+         "fireworks-barge"
+        ],
+        "leads_to": [
+         "taxi-meter",
+         "fountain",
+         "sound-desk"
+        ],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "fountain",
+        "name": "Fountain Works",
+        "skill": "w09.f.quadratic-forms",
+        "skill_title": "Forms of a quadratic",
+        "job": "The jet's rule is on the plate. Set the bowl where the water lands and hang the bell where it turns over.",
+        "decision": "Which way of writing the rule shows the landing, and which shows the top.",
+        "needs": [
+         "arch-works",
+         "missing-corner"
+        ],
+        "leads_to": [
+         "pitch-room"
+        ],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "lamp-line",
+        "name": "Lamp Line",
+        "skill": "w09.a.linear-quadratic-systems",
+        "skill_title": "Line meets parabola",
+        "job": "A straight cable runs past a curved arch. Hang a lamp everywhere they touch.",
+        "decision": "Where the line and the curve agree, and whether that is twice, once or never.",
+        "needs": [
+         "corner-cafe",
+         "fireworks-barge"
+        ],
+        "leads_to": [],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       }
+      ],
+      "games": []
+     },
+     {
+      "id": "functions",
+      "name": "Domain Mesa",
+      "subject": "Functions",
+      "blurb": "The rail town on the flat-topped mountain. What goes into a shed comes out changed, the same way every time.",
+      "stalls": [
+       {
+        "id": "signal-box",
+        "name": "Signal Box",
+        "skill": "w09.f.function-notation",
+        "skill_title": "f(x)",
+        "job": "Every track runs what comes in through one rule. Send in the wagon that comes out as the one on the order.",
+        "decision": "What to put in, and what the rule makes of it.",
+        "needs": [],
+        "leads_to": [
+         "meeting-point",
+         "ticket-gate",
+         "reverse-gear",
+         "coaster-yard",
+         "drum-machine"
+        ],
+        "earlier_needs": [
+         "w08.f.function-concept"
+        ],
+        "open_on_arrival": true
+       },
+       {
+        "id": "drum-machine",
+        "name": "Drum Machine",
+        "skill": "w09.f.sequences-as-functions",
+        "skill_title": "Sequences are functions",
+        "job": "Program a beat where each bar is built from the one before.",
+        "decision": "The step from one bar to the next, or the jump straight to any bar.",
+        "needs": [
+         "signal-box"
+        ],
+        "leads_to": [
+         "arcade-works"
+        ],
+        "earlier_needs": [
+         "w04.oa.patterns-and-rules"
+        ],
+        "open_on_arrival": false
+       },
+       {
+        "id": "coaster-yard",
+        "name": "Coaster Yard",
+        "skill": "w09.f.key-features",
+        "skill_title": "Key features of graphs",
+        "job": "Read the drawing of a roller coaster and put the camera, the brakes and the scream where they belong.",
+        "decision": "Where it climbs, drops, peaks and levels out.",
+        "needs": [
+         "signal-box"
+        ],
+        "leads_to": [
+         "vine-wall",
+         "culture-room",
+         "arch-works"
+        ],
+        "earlier_needs": [
+         "w08.f.qualitative-graphs"
+        ],
+        "open_on_arrival": false
+       },
+       {
+        "id": "ticket-gate",
+        "name": "Ticket Gate",
+        "skill": "w09.f.domain-in-context",
+        "skill_title": "Domain in context",
+        "job": "Tell a ticket machine what it may accept, so nobody buys half a seat for minus three minutes.",
+        "decision": "Which inputs make sense for this ride.",
+        "needs": [
+         "signal-box"
+        ],
+        "leads_to": [],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "arcade-works",
+        "name": "Arcade Works",
+        "skill": "w09.f.build-functions",
+        "skill_title": "Build a function",
+        "job": "A cabinet maker says how a game should feel. Write the rule for its points.",
+        "decision": "Which simple rules to join, and how.",
+        "needs": [
+         "drum-machine",
+         "ferry-office"
+        ],
+        "leads_to": [],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "reverse-gear",
+        "name": "Reverse Gear",
+        "skill": "w09.f.inverse-functions-intro",
+        "skill_title": "Undo a function",
+        "job": "A machine has already run. Work out what went in, then build the machine that undoes it.",
+        "decision": "What to undo, and in which order.",
+        "needs": [
+         "tool-room",
+         "signal-box"
+        ],
+        "leads_to": [],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "sound-desk",
+        "name": "Sound Desk",
+        "skill": "w09.f.transformations-of-functions",
+        "skill_title": "Shift, stretch, flip",
+        "job": "Match a recording by sliding, stretching and flipping one curve on the screen.",
+        "decision": "Which change moves the curve that way, and by how much.",
+        "needs": [
+         "arch-works",
+         "culture-room"
+        ],
+        "leads_to": [],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "taxi-meter",
+        "name": "Taxi Meter",
+        "skill": "w09.f.graph-piecewise-absolute",
+        "skill_title": "Graph the odd ones",
+        "job": "Draw what the meter shows for a trip with a starting charge, a waiting charge and a night rate.",
+        "decision": "Where the rule changes, and whether the line bends or jumps there.",
+        "needs": [
+         "arch-works"
+        ],
+        "leads_to": [],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "meeting-point",
+        "name": "Meeting Point",
+        "skill": "w09.a.solve-graphically",
+        "skill_title": "Where graphs cross",
+        "job": "Two trains leave at different times and speeds. Say where they will be level.",
+        "decision": "Where two graphs give the same value, and what that says about the trains.",
+        "needs": [
+         "rope-walk",
+         "signal-box"
+        ],
+        "leads_to": [],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       }
+      ],
+      "games": []
+     },
+     {
+      "id": "growth",
+      "name": "Halflife Hollow",
+      "subject": "Growth and decay",
+      "blurb": "The lab town, on a ramp that winds down into a sheltered hollow. It grows what the rest of the world is mended with.",
+      "stalls": [
+       {
+        "id": "fine-print",
+        "name": "Fine Print",
+        "skill": "w09.a.interpret-expressions",
+        "skill_title": "Read an expression",
+        "job": "Phone plans, pay slips and repair bills. Say what each part of the price is really charging for.",
+        "decision": "Which piece is paid once, which is paid each time, and what happens to it if you use twice as much.",
+        "needs": [],
+        "leads_to": [
+         "savings-office",
+         "offcuts"
+        ],
+        "earlier_needs": [
+         "w07.ee.rewrite-for-insight"
+        ],
+        "open_on_arrival": true
+       },
+       {
+        "id": "savings-office",
+        "name": "Savings Office",
+        "skill": "w09.a.exponential-expression-forms",
+        "skill_title": "Rewrite exponentials",
+        "job": "One bank quotes a yearly rate and another a monthly one. Find out who really pays more.",
+        "decision": "How to rewrite a year's growth as a month's.",
+        "needs": [
+         "fine-print"
+        ],
+        "leads_to": [
+         "culture-room"
+        ],
+        "earlier_needs": [
+         "w08.ee.integer-exponents"
+        ],
+        "open_on_arrival": false
+       },
+       {
+        "id": "culture-room",
+        "name": "Culture Room",
+        "skill": "w09.f.graph-exponential",
+        "skill_title": "Graph exponentials",
+        "job": "The stone crew comes at eight in the morning. Have the culture ready for them, not too thin and not overgrown.",
+        "decision": "Where the curve has to start so that it passes through what is needed, on time.",
+        "needs": [
+         "savings-office",
+         "coaster-yard"
+        ],
+        "leads_to": [
+         "timber-lab",
+         "sound-desk"
+        ],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "timber-lab",
+        "name": "Timber Lab",
+        "skill": "w09.f.exponential-forms",
+        "skill_title": "Growth and decay",
+        "job": "Four samples came in with a rule each and no labels, the carbon in an old beam among them. Sort the ones that grow from the ones that fade.",
+        "decision": "Whether a rule grows or shrinks, and by what share each time.",
+        "needs": [
+         "culture-room"
+        ],
+        "leads_to": [
+         "pitch-room",
+         "rumor-mill"
+        ],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "rumor-mill",
+        "name": "Rumor Mill",
+        "skill": "w09.f.linear-vs-exponential-growth",
+        "skill_title": "Linear vs exponential",
+        "job": "A print shop makes the same number of flyers every hour. A post is shared by everyone who sees it. Call when the post passes the flyers.",
+        "decision": "Which one adds and which one multiplies, and where they cross.",
+        "needs": [
+         "vine-wall",
+         "timber-lab"
+        ],
+        "leads_to": [
+         "seed-bank"
+        ],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "seed-bank",
+        "name": "Seed Bank",
+        "skill": "w09.f.interpret-parameters",
+        "skill_title": "What the parameters mean",
+        "job": "Old growth records have rules but no labels. Match each rule to its plant.",
+        "decision": "Which number is the start and which is the growth.",
+        "needs": [
+         "rumor-mill"
+        ],
+        "leads_to": [],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "vine-wall",
+        "name": "Vine Wall",
+        "skill": "w09.f.average-rate-of-change",
+        "skill_title": "Average rate of change",
+        "job": "A camera took a picture of the vine now and then. Say how fast it grew between any two.",
+        "decision": "Which two readings to compare, and over how long.",
+        "needs": [
+         "coaster-yard"
+        ],
+        "leads_to": [
+         "rumor-mill"
+        ],
+        "earlier_needs": [
+         "w08.f.construct-linear-functions"
+        ],
+        "open_on_arrival": false
+       },
+       {
+        "id": "luthier",
+        "name": "Luthier",
+        "skill": "w09.n.rational-irrational-closure",
+        "skill_title": "Closed or not",
+        "job": "Inlay a guitar neck. Some lengths are exact fractions of the string, and some, like most of the frets, never can be. Join pieces end to end, or cut one to a share of another, and say which results a ruler could ever mark exactly.",
+        "decision": "Whether adding or multiplying two lengths gives an exact fraction, and how you know without measuring.",
+        "needs": [],
+        "leads_to": [],
+        "earlier_needs": [
+         "w08.ns.irrational-numbers"
+        ],
+        "open_on_arrival": true
+       }
+      ],
+      "games": []
+     },
+     {
+      "id": "data",
+      "name": "Outlier Butte",
+      "subject": "Data and evidence",
+      "blurb": "A field station on a rock that stands alone. People come here to find out whether what they believe is so.",
+      "stalls": [
+       {
+        "id": "gauge-room",
+        "name": "Gauge Room",
+        "skill": "w09.n.quantities-and-units",
+        "skill_title": "Units as a tool",
+        "job": "The readings came in from three old gauges in three different units. Get them onto one chart.",
+        "decision": "Which units to turn into which, what scale to draw, and how finely it is worth measuring.",
+        "needs": [],
+        "leads_to": [],
+        "earlier_needs": [
+         "w06.rp.convert-units-with-ratios",
+         "w08.ee.scientific-notation"
+        ],
+        "open_on_arrival": true
+       },
+       {
+        "id": "relay-picks",
+        "name": "Relay Picks",
+        "skill": "w09.s.single-variable-data",
+        "skill_title": "Shape, center, spread",
+        "job": "Two runners, thirty lap times each, one place in the relay. Pick, and show why.",
+        "decision": "Whether the middle, the spread or one odd lap matters most.",
+        "needs": [],
+        "leads_to": [],
+        "earlier_needs": [
+         "w06.sp.summarize-distributions"
+        ],
+        "open_on_arrival": true
+       },
+       {
+        "id": "newsroom",
+        "name": "Newsroom",
+        "skill": "w09.s.two-way-frequency-tables",
+        "skill_title": "Joint and conditional frequencies",
+        "job": "A headline is about to be printed. Check it against the survey's table.",
+        "decision": "Out of whom. The same number can be a big share of one group and a small share of another.",
+        "needs": [],
+        "leads_to": [],
+        "earlier_needs": [
+         "w08.sp.two-way-tables"
+        ],
+        "open_on_arrival": true
+       },
+       {
+        "id": "pitch-room",
+        "name": "Pitch Room",
+        "skill": "w09.f.compare-representations",
+        "skill_title": "Compare across representations",
+        "job": "Two plans for the same job. One is a graph and the other is a formula. Pick the better one.",
+        "decision": "What to compare, and how to read it from each.",
+        "needs": [
+         "fountain",
+         "timber-lab"
+        ],
+        "leads_to": [
+         "weather-station"
+        ],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       },
+       {
+        "id": "weather-station",
+        "name": "Weather Station",
+        "skill": "w09.s.fit-functions-to-data",
+        "skill_title": "Fit a model",
+        "job": "Fit a curve through the week's readings and use it for tomorrow.",
+        "decision": "Which kind of curve, and what the leftovers say about it.",
+        "needs": [
+         "pitch-room"
+        ],
+        "leads_to": [
+         "hidden-cause"
+        ],
+        "earlier_needs": [
+         "w08.sp.line-of-best-fit"
+        ],
+        "open_on_arrival": false
+       },
+       {
+        "id": "hidden-cause",
+        "name": "Hidden Cause",
+        "skill": "w09.s.correlation",
+        "skill_title": "Correlation and causation",
+        "job": "Two things keep rising together. Say what the fitted line claims, how strong the link is, and whether one really causes the other.",
+        "decision": "What the slope and the start mean here, how close the correlation is to 1, and what else could be behind it.",
+        "needs": [
+         "weather-station"
+        ],
+        "leads_to": [],
+        "earlier_needs": [],
+        "open_on_arrival": false
+       }
+      ],
+      "games": []
+     }
+    ],
+    "roads": [
+     {
+      "from_town": "equations",
+      "to_town": "functions",
+      "via": [
+       {
+        "from_stall": "ferry-office",
+        "to_stall": "arcade-works"
+       },
+       {
+        "from_stall": "tool-room",
+        "to_stall": "reverse-gear"
+       },
+       {
+        "from_stall": "rope-walk",
+        "to_stall": "meeting-point"
+       }
+      ]
+     },
+     {
+      "from_town": "equations",
+      "to_town": "quadratics",
+      "via": [
+       {
+        "from_stall": "corner-cafe",
+        "to_stall": "lamp-line"
+       }
+      ]
+     },
+     {
+      "from_town": "functions",
+      "to_town": "growth",
+      "via": [
+       {
+        "from_stall": "coaster-yard",
+        "to_stall": "culture-room"
+       },
+       {
+        "from_stall": "coaster-yard",
+        "to_stall": "vine-wall"
+       }
+      ]
+     },
+     {
+      "from_town": "functions",
+      "to_town": "quadratics",
+      "via": [
+       {
+        "from_stall": "coaster-yard",
+        "to_stall": "arch-works"
+       }
+      ]
+     },
+     {
+      "from_town": "growth",
+      "to_town": "data",
+      "via": [
+       {
+        "from_stall": "timber-lab",
+        "to_stall": "pitch-room"
+       }
+      ]
+     },
+     {
+      "from_town": "growth",
+      "to_town": "functions",
+      "via": [
+       {
+        "from_stall": "culture-room",
+        "to_stall": "sound-desk"
+       }
+      ]
+     },
+     {
+      "from_town": "growth",
+      "to_town": "quadratics",
+      "via": [
+       {
+        "from_stall": "fine-print",
+        "to_stall": "offcuts"
+       }
+      ]
+     },
+     {
+      "from_town": "quadratics",
+      "to_town": "data",
+      "via": [
+       {
+        "from_stall": "fountain",
+        "to_stall": "pitch-room"
+       }
+      ]
+     },
+     {
+      "from_town": "quadratics",
+      "to_town": "functions",
+      "via": [
+       {
+        "from_stall": "arch-works",
+        "to_stall": "sound-desk"
+       },
+       {
+        "from_stall": "arch-works",
+        "to_stall": "taxi-meter"
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "world": 10,
