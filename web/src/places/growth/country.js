@@ -51,7 +51,7 @@ export function buildCountry(R, town) {
       (s) => () =>
         (s = (s * 16807) % 2147483647) / 2147483647
     )(4801),
-    wild = makeWild(R, q, newKit),
+    wild = makeWild(R, q, { kit: newKit, cell: 38 }),
     { at, make, stamp, taken, pick, done } = wild
   const free = (x, z, m) => {
     if (taken.some((t) => Math.hypot((x - t[0]) / (t[2] + m), (z - t[1]) / (t[3] + m)) < 1))

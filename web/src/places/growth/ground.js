@@ -332,12 +332,17 @@ export function buildGround(town) {
     // back to the rock behind it
     const back = (u) => {
       let v = z1
-      while (height(...f.w(u, v - 0.1)) === y && v > -14) v -= 0.1
+      while (height(...f.w(Math.min(u, x1 - TERRACE.fade), v - 0.1)) === y && v > -14) v -= 0.1
       return v
     }
     const N = 24,
       us = Array.from({ length: N + 1 }, (_, i) => lerp(x0, x1, i / N)),
-      P = (u, v, h = y + up) => {
+      P = (
+        u,
+        v,
+        h = Math.min(y + 0.05, height(...f.w(Math.min(u, x1 - 0.01), v > 0 ? v - 0.01 : v + 0.5))) +
+          up,
+      ) => {
         const [x, z] = f.w(u, v)
         return [x, h, z]
       }
@@ -349,8 +354,9 @@ export function buildGround(town) {
         { flat: 1, c: C.warm },
       )
     })
+    const over = (u, v) => P(u, v).map((c, i) => (i === 1 ? c + 0.006 : c))
     for (let u = x0 + 1.6; u < x1; u += 1.6)
-      paving.seg(P(u, z1, y + up + 0.006), P(u, back(u), y + up + 0.006), C.stone3, 0.4)
+      paving.seg(over(u, z1), over(u, back(u)), C.stone3, 0.4)
     // the ramp to the door, from the road
     const { x0: a, x1: b, z0, z1: z2 } = RAMP,
       n = 8

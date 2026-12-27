@@ -9,7 +9,7 @@ const STONE = { ink: C.stoneI }
 export const DISHES = [1, 2, 4, 8, 16]
 /** The turn from one to the next that packs them best (as the seeds of a sunflower are): in radians, about 137.5 degrees. */
 export const GOLDEN = Math.PI * (3 - Math.sqrt(5))
-export const HOUSE = { w: 11.4, d: 4.6, h: 3.4, door: 2.6 }
+export const HOUSE = { w: 11.4, d: 4.3, h: 3.25, door: 2.6 }
 
 export function buildCultureRoom(town) {
   const { zone, put, solid, vol, stall, left, side, rear, out } = town,
@@ -19,7 +19,7 @@ export function buildCultureRoom(town) {
     f = { ...STALLS.culture.f, y: TERRACE.y }
   put(f, () => {
     walls(k, w, d, h, C.warm)
-    const top = lean(k, w, d, h, 1.1, C.slate, { wall: C.warm })
+    const top = lean(k, w, d, h, 1, C.slate, { wall: C.warm })
     // the old arcade, and new glass set into it
     for (const [n, x] of [-4.35, -2.15, 0.05].entries()) {
       k.slab(arch(1.98, 2.66, 12, x, 0.3), -0.02, 0.1, { c: C.stone, ...STONE })
@@ -89,9 +89,9 @@ export function buildCultureRoom(town) {
       1.1,
     )
     k.seg([4.05, 0.72, 0.37], [5.15, 0.72, 0.37], C.steelI, 0.6)
-    sign(k, -2.15, 2.98, 0.42, 4.4, 0.7, 'Culture Room', { c: C.slateI, t: '#fbf6ec', ink: C.ink })
+    sign(k, -2.15, 2.86, 0.42, 4.4, 0.7, 'Culture Room', { c: C.slateI, t: '#fbf6ec', ink: C.ink })
     for (const x of [-3.9, -0.4])
-      k.box(x, 3.28, 0.22, 0.1, 0.1, 0.36, { c: C.steel, ink: C.steelI, w: 0.7 })
+      k.box(x, 3.14, 0.22, 0.1, 0.1, 0.36, { c: C.steel, ink: C.steelI, w: 0.7 })
     // the dishes
     for (const [n, N] of DISHES.entries()) {
       const r = 0.82
@@ -127,7 +127,7 @@ export function buildCultureRoom(town) {
       win(k, 3.3, 0.95, 1.2, 1.7, { arch: 1 })
       mend(k, [
         [0.45, 2.7, 0.44, 0.3],
-        [2.4, 3.2, 0.6, 0.3],
+        [2.4, 3.05, 0.6, 0.3],
       ])
     })
     left(k, w / 2, (k) => {
@@ -135,7 +135,7 @@ export function buildCultureRoom(town) {
       win(k, -3.3, 0.95, 1.2, 1.7, { arch: 1 })
     })
     rear(k, d, (k) => {
-      sign(k, 0, 3.05, 0.1, 4, 0.66, 'Culture Room', { c: C.slateI, t: '#fbf6ec', ink: C.ink })
+      sign(k, 0, 2.95, 0.1, 4, 0.66, 'Culture Room', { c: C.slateI, t: '#fbf6ec', ink: C.ink })
       for (const x of [-4.4, -2.6, 0, 1.9]) win(k, x, 0.95, 1.2, 1.7, { arch: 1 })
       backDoor(k, 3.7, 1, 2.05, C.slate2, C.slateI)
       mend(k, [
@@ -174,8 +174,8 @@ export function buildCultureRoom(town) {
   })
   solid(f, -7.9, -7.3, -2.4, -0.4)
   solid(f, 5.5, 6.32, 1.08, 1.76)
-  out.keepers.culture = f.w(0.4, 1.25)
-  out.serve.culture = f.w(-0.6, 1.9)
+  out.keepers.culture = f.w(0.45, 0.95)
+  out.serve.culture = f.w(-0.4, 2.3)
 }
 /** Where n colonies sit in a dish of radius r, and how big each is: [x, y, size]. */
 export const colonies = (n, r) =>

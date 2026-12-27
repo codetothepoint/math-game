@@ -1,6 +1,6 @@
 import { disc } from '../../drawing/kit.js'
 import { S } from '../world-09/land.js'
-import { C, aqueduct, cypress, olive, ribbon, rnd, shrub, smooth } from '../world-09/look.js'
+import { C, aqueduct, cypress, olive, rnd, shrub, smooth } from '../world-09/look.js'
 import { gap } from '../town/parts.js'
 import { GOLDEN } from './culture.js'
 import {
@@ -64,9 +64,10 @@ export function ways() {
     ['vine', -0.2],
   ]) {
     const { f } = STALLS[id],
-      p = f.w(u, id === 'vine' ? 0.6 : 0.4),
-      q = f.w(u, 1.8)
-    all.push({ line: [p, q, nearest(f.w(u, 2.6))], w: 0.75 })
+      p = f.w(u, 0.3),
+      q = nearest(f.w(u, 1.3)),
+      l = Math.hypot(q[0] - p[0], q[1] - p[1])
+    all.push({ line: [p, f.w(u, 0.3 + l * 0.45), q], w: 0.75 })
   }
   // from the cable car to the top of the walk along the rim
   const spot = (i, r) => beside(i, r - reach(i))
@@ -96,20 +97,44 @@ export const CROSS = [
 export function buildGarden(town) {
   const { zone, slim, solid, out, spotFrame } = town,
     q = rnd(91)
-  const lies = (p, y = 0.012) => p.map(([x, z]) => [x, z, height(x, z) + y])
+  /** A way on the ground, whichever way that slopes. */
+  const lay = (k, line, w) => {
+    const sides = [[], []]
+    line.forEach(([x, z], i) => {
+      const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]],
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+        [nx, nz] = [(-(b[1] - a[1]) / l) * w, ((b[0] - a[0]) / l) * w]
+      for (const [n, s] of [1, -1].entries()) {
+        const [u, v] = [x + nx * s, z + nz * s]
+        // over a wall's edge it stays with its middle
+        const [y, mid] = [height(u, v), height(x, z)]
+        sides[n].push([u, (Math.abs(y - mid) < 0.2 ? y : mid) + 0.02, v])
+      }
+    })
+    const [p, r] = sides
+    for (let i = 0; i < line.length - 1; i++)
+      k.solid(
+        [p[i], p[i + 1], r[i + 1], r[i]],
+        [
+          [0, 1, 2, 3],
+          [3, 2, 1, 0],
+        ],
+        { flat: 1, c: WAY },
+      )
+    for (const side of sides)
+      k.path(
+        side.map(([x, y, z]) => [x, y + 0.008, z]),
+        WAY_L,
+        0.55,
+      )
+  }
 
   /* ---- ways ---- */
   const paths = ways()
   {
     const k = zone()
-    for (const { line, w } of paths) ribbon(k, lies(line), w, 0, WAY, WAY_L, 0.55)
-    k.floor(disc(1.45, 24, TOP[0], TOP[1]), 0.03, WAY)
-    k.path(
-      disc(1.45, 24, TOP[0], TOP[1]).map(([x, z]) => [x, 0.035, z]),
-      WAY_L,
-      0.55,
-      true,
-    )
+    for (const { line, w } of paths) lay(k, line, w)
+    k.floor(disc(1.45, 24, TOP[0], TOP[1]), 0.04, WAY)
   }
 
   /* ---- the pond: half weed, half open water ---- */
@@ -297,8 +322,14 @@ export function buildGarden(town) {
       [c, s] = [Math.cos(f.a), Math.sin(f.a)],
       [u, v] = [(x - f.x) * c - (z - f.z) * s, (x - f.x) * s + (z - f.z) * c]
     // the way up, the terrace, and room in front of its low wall
-    return u > -9.8 - m && u < RAMP.x1 + 3 + m && v < RAMP.z1 - 1.6 + m && v > -7
+    if (u > RAMP.x0 - m && u < RAMP.x1 + m && v > 0 && v < RAMP.z1 + m) return true
+    return u > -9.8 - m && u < RAMP.x1 + 3 + m && v < RAMP.z0 + 0.6 + m && v > -7
   }
+  // right in front of a stall, as the usual view sees it: nothing tall stands there (TS-52)
+  const fronts = Object.values(out.stalls)
+      .flatMap((s) => [s.stand, s.f.w(0, 1)])
+      .concat([-5, -2.5, 0].map((u) => STALLS.culture.f.w(u, 3))),
+    inFront = (x, z, m) => fronts.some(([u, v]) => Math.abs(x - u) < m && z > v - 1 && z < v + 6)
   const lamp = (x, z) => {
     slim.push().move(x, height(x, z), z)
     slim.cyl(0, 0, 0, 0.14, 0.1, 0.2, 8, { c: C.slateI, ink: C.ink })
@@ -315,7 +346,7 @@ export function buildGarden(town) {
       [0, -s],
     ]) {
       const [x, z] = beside(i + n, side * (half(i + n) + 0.42))
-      if (near(x, z, 0.5)) continue
+      if (near(x, z, 0.5) || inFront(x, z, 1.1)) continue
       lamp(x, z)
       s = -side
       break
@@ -372,7 +403,6 @@ export function buildGarden(town) {
           : { x, z, w: 0.36 * s, d: 0.36 * s, a: 0, y0: y, y1: y + 2.8 * s },
       )
   }
-  const fronts = Object.values(out.stalls).flatMap((s) => [s.stand, s.f.w(0, 1)])
   const grow = (n, where, kinds) => {
     for (let t = 0, done = 0; t < n * 14 && done < n; t++) {
       const [x, z] = where(),
@@ -380,11 +410,7 @@ export function buildGarden(town) {
         u = q(),
         kind = u < kinds[0] ? 'cypress' : u < kinds[1] ? 'olive' : 'shrub'
       // nothing tall right in front of a stall, as the usual view sees it (TS-52)
-      if (
-        kind !== 'shrub' &&
-        fronts.some(([u, v]) => Math.abs(x - u) < 1.6 && z > v - 1 && z < v + 6)
-      )
-        continue
+      if (kind !== 'shrub' && inFront(x, z, 1.6)) continue
       if (!clear(x, z, { cypress: 0.75, olive: 1.1, shrub: 0.75 }[kind] * s)) continue
       plant(kind, x, z, s)
       done++

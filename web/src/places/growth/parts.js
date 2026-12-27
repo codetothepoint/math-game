@@ -1,6 +1,5 @@
 // What the buildings of Halflife Hollow are made of: old stone, new glass in it, and gold wherever something has been mended
 // (specs/design/world-09/growth/halflife-hollow.md §2, specs/design/world-09/look.md §2).
-import * as THREE from 'three'
 import { arch, disc, rrect } from '../../drawing/kit.js'
 import { C, cut, newKit } from '../world-09/look.js'
 

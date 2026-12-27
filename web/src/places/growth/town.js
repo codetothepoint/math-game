@@ -7,7 +7,7 @@ import { buildGround } from './ground.js'
 import {
   AT_GLASS,
   GRID,
-  STOP,
+  SQUARE,
   WALK,
   beside,
   blocked,
@@ -45,8 +45,8 @@ export function buildTown(R) {
     blocked,
     steps: () => false, // there are none
     grid: GRID,
-    /** Where someone new to the town starts, and where those off the cable car go. */
-    start: STOP.f.w(-3.2, 0.3),
+    /** On the road in front of the Culture Room. */
+    start: SQUARE,
     standing: ['luthier', 'print', 'savings', 'timber', 'rumor', 'seeds', 'vine', 'culture'],
     /** Where people stop on the way somewhere: along the road, on the terrace, on the walk, by the glasshouse. */
     spots: [
@@ -56,11 +56,11 @@ export function buildTown(R) {
       ].map((i, n) => beside(i, (n % 2 ? 1 : -1) * (half(i) - 0.55))),
       ...[7.6, 8.2, 8.9].map((i) => beside(i)),
       ...[
-        [-6, 0.9],
-        [-3.4, 1.4],
-        [5, 1.5],
+        [-6, 1.4],
+        [-4.6, 2.3],
+        [5, 2.3],
       ].map((p) => terrace(...p)),
-      spot(WALK.i1 - 0.3, (rim(WALK.i1 - 0.3) + wall(WALK.i1 - 0.3)) / 2 + 0.5),
+      spot(WALK.i1 - 0.3, (rim(WALK.i1 - 0.3) + wall(WALK.i1 - 0.3)) / 2),
       [AT_GLASS[0] - 0.9, AT_GLASS[1]],
     ],
   })

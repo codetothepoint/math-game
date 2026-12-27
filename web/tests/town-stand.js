@@ -96,9 +96,9 @@ afterEach(() => {
 
 /**
  * What holds in every town. behindADoor, inTheOpen: one stall of each sort, by its door and by its id. others: more with doors,
- * to go in at each of them too.
+ * to go in at each of them too. ride: what the world's ride is called.
  */
-export const atPlay = (name, { make, behindADoor, inTheOpen, others = [] }) =>
+export const atPlay = (name, { make, behindADoor, inTheOpen, others = [], ride: called = 'Steamer' }) =>
   describe(name, () => {
     it('TS-43 to TS-46: everyone goes about for a few minutes, nobody walks through anything, and nobody gets stuck', async () => {
       await open(make)
@@ -229,7 +229,7 @@ export const atPlay = (name, { make, behindADoor, inTheOpen, others = [] }) =>
       expect(away(ride.stand)).toBeGreaterThan(7)
       expect(pin.className).toBe('gone')
       const name = [...root.getElementById('doors').children].find((b) =>
-        /^Steamer/.test(b.textContent),
+        b.textContent.startsWith(`${called}, `),
       )
       name.click()
       for (let i = 0; i < 400 && !town.busy(); i++) {
@@ -422,7 +422,7 @@ export const atPlay = (name, { make, behindADoor, inTheOpen, others = [] }) =>
       const look = async () => {
         for (let i = 0; i < 6 && Math.hypot(V.x - x, V.z - z) > 1; i++) {
           cam.updateMatrixWorld()
-          const p = onScreen(x, 0, z)
+          const p = onScreen(x, t.height(x, z), z)
           await swipe(root, V.W / 2 - p.x, V.H / 2 - p.y)
         }
       }
@@ -430,7 +430,7 @@ export const atPlay = (name, { make, behindADoor, inTheOpen, others = [] }) =>
       const there = lies(town.probe)
       expect(apart(there, [x, z])).toBeLessThan(2)
       expect(back.hidden).toBe(false)
-      const p = onScreen(x, 0.1, z)
+      const p = onScreen(x, t.height(x, z) + 0.1, z)
       expect(Math.hypot(me.x - x, me.z - z)).toBeGreaterThan(4)
       // someone who happens to stand there has the tap first (TS-47)
       for (let i = 0; i < 30 && !V.meet; i++) {
@@ -494,7 +494,7 @@ export const atPlay = (name, { make, behindADoor, inTheOpen, others = [] }) =>
       finger(root, 'pointerdown', 1, 400, 400, { shiftKey: true })
       finger(root, 'pointermove', 1, 420, 400)
       for (let i = 0; i < 20; i++) {
-        const p = onScreen(x, 0, z)
+        const p = onScreen(x, town.probe.town.height(x, z), z)
         if (Math.hypot(p.x - V.W / 2, p.y - V.H / 2) < 4) break
         const at = [420 + V.W / 2 - p.x, 400 + V.H / 2 - p.y]
         finger(root, 'pointermove', 1, ...at)

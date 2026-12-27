@@ -490,8 +490,8 @@ function seeds(town) {
     dw: 1.7,
     dh: 2.05,
   })
-  out.keepers.seeds = f.w(2.75, -0.55)
-  out.serve.seeds = f.w(2.6, 1.1)
+  out.keepers.seeds = f.w(2.75, -1.2)
+  out.serve.seeds = f.w(3.1, 0.4)
 }
 
 /* ---- Vine Wall: out in the open. The vine doubles its height for every step along the trellis, and the rule says how high ---- */

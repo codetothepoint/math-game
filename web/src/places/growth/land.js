@@ -109,10 +109,10 @@ export const STALLS = {
   seeds: { i: 6.02, f: front(6.06, -1.6, 0.85) },
   vine: { i: 7, f: front(7, 3, 0.45) },
 }
-/** Its terrace: level with the road at its east end, and so only a hand higher than it at its door. */
-export const TERRACE = { y: -1.75, x0: -9.2, x1: 6.9, z1: 2.5 }
+/** Its terrace: level with the green at its east end, where it runs out into it, and so only a hand higher than the road at its door. */
+export const TERRACE = { y: -1.75, x0: -9.2, x1: 6.9, z1: 3.5, fade: 2.4 }
 /** The way up to it, in front of the door. */
-export const RAMP = { x0: 0.7, x1: 4.5, z0: TERRACE.z1, z1: 5.8 }
+export const RAMP = { x0: 0.7, x1: 4.5, z0: TERRACE.z1, z1: 6 }
 /** The walk down from the rim to the terrace, along the wall: a second way, for whoever has come by cable car. */
 export const WALK = { i0: 3, down: 3.27, i1: 3.85 }
 const walk = (i) => TERRACE.y * (1 - clamp((i - WALK.down) / (WALK.i1 - WALK.down), 0, 1))
@@ -140,7 +140,8 @@ export function height(x, z) {
   if (r > 19 && r < 36 && i > 2.4 && i < 3.6) {
     const [dx, dz] = [x - culture.f.x, z - culture.f.z],
       [u, v] = [dx * cc - dz * cs, dx * cs + dz * cc]
-    if (u > TERRACE.x0 && u < TERRACE.x1 && v < TERRACE.z1 && r < rim(i)) return TERRACE.y
+    if (u > TERRACE.x0 && u < TERRACE.x1 && v < TERRACE.z1 && r < rim(i))
+      return lerp(TERRACE.y, ground(r, i), clamp((u - TERRACE.x1) / TERRACE.fade + 1, 0, 1))
     if (u > RAMP.x0 && u < RAMP.x1 && v >= RAMP.z0 && v < RAMP.z1)
       return lerp(TERRACE.y, ground(r, i), (v - RAMP.z0) / (RAMP.z1 - RAMP.z0))
   }
@@ -209,3 +210,5 @@ export const blocked = (x, z, m) => {
 export const GLASS = { x: -0.2, z: -2.5, r: 4 }
 /** Where one stands at its door. */
 export const AT_GLASS = [GLASS.x, GLASS.z + GLASS.r + 2]
+/** A good open spot, on the road at the foot of the Culture Room's ramp. */
+export const SQUARE = beside(2.95).map((v) => Math.round(v * 100) / 100)
