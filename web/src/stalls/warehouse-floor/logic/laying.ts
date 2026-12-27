@@ -5,7 +5,10 @@ import { areaOf, type Part } from './bay.ts'
 /** A slab of a hundred, a strip of ten lying across the bay or down it, or a single tile. */
 export type Kind = 'slab' | 'across' | 'down' | 'tile'
 export interface Piece extends Part {
-  readonly kind: Kind
+  /** WF-18: on a quay the pieces are rows, each as long as its tiles go. */
+  readonly kind: Kind | 'row'
+  /** Where the row's part ends. */
+  readonly end?: number
 }
 
 const SIZE: Readonly<Record<Kind, readonly [w: number, h: number]>> = {
@@ -58,6 +61,28 @@ export function lay(part: Part, n: number): Piece[] {
   }
   spots(part).forEach(fill)
   return out
+}
+
+/** WF-18: the same on a quay, row by row, the last one as long as its tiles go. */
+export function layRows({ x, y, w, h }: Part, n: number): Piece[] {
+  const most = Math.min(n, w * h)
+  return Array.from({ length: Math.ceil(most / w) }, (_, i) => ({
+    kind: 'row',
+    x,
+    y: y + i,
+    w: Math.min(w, most - i * w),
+    h: 1,
+    end: x + w,
+  }))
+}
+/** What it leaves bare: the rest of a row begun, and the rows that are not. */
+export function bareRows({ x, y, w, h }: Part, n: number): Part[] {
+  const full = Math.floor(Math.min(n, w * h) / w)
+  const rest = Math.min(n, w * h) - full * w
+  return Array.from({ length: h - full }, (_, i) => {
+    const off = i ? 0 : rest
+    return { x: x + off, y: y + full + i, w: w - off, h: 1 }
+  })
 }
 
 /** The bare patch: the pieces that would still go in, for a part with too few. */

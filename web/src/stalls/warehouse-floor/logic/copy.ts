@@ -1,15 +1,22 @@
 // specs/stalls/w04-warehouse-floor.md §4, §5: every line and label the stall shows, and every name a screen reader reads.
 // Nothing is spoken. Never "wrong", never an exclamation mark (tier-adventure §3.6); a test reads them all through `ALL_COPY`.
-import type { Bay, Part, Side } from './bay.ts'
+import { isQuay, type Bay, type Part, type Side } from './bay.ts'
+import { num } from './num.ts'
 import { POOL } from './rounds.ts'
 
 /** WF-30: the only instruction a round gives. */
 export const OPENING = 'Help Shakuntala order tiles for this floor'
+export const OPENING_QUAY = 'Help Shakuntala order tiles for this quay'
+export const openingOf = (bay: Bay): string => (isQuay(bay) ? OPENING_QUAY : OPENING)
+
+/** WF-12: a round laid again after a missed total opens with this instead. */
+export const ADD_AGAIN = 'Add the parts again.'
 
 export const RESULT = {
   right: "That's a floor.",
   short: "Not yet. There's a gap.",
   both: 'Not yet. Spare here, a gap there.',
+  total: `Not yet. ${ADD_AGAIN}`,
 } as const
 
 const WORDS = [
@@ -34,6 +41,8 @@ export const LABEL = {
 
 /** CW-02, CW-09: what one click of each wheel counts, the largest first. */
 export const WHEEL = [
+  { place: 'ten thousands', counts: 'wagons of ten stacks' },
+  { place: 'thousands', counts: 'stacks of ten slabs' },
   { place: 'hundreds', counts: 'slabs' },
   { place: 'tens', counts: 'strips' },
   { place: 'ones', counts: 'single tiles' },
@@ -41,27 +50,28 @@ export const WHEEL = [
 
 /** WF-13: a part's rows, shown after a miss. */
 export const rowsLine = ({ w, h }: Part): string =>
-  `${String(h)} ${h === 1 ? 'row' : 'rows'} of ${String(w)}`
+  `${num(h)} ${h === 1 ? 'row' : 'rows'} of ${num(w)}`
 
-const tiles = (n: number): string => `${String(n)} ${n === 1 ? 'tile' : 'tiles'}`
+const tiles = (n: number): string => `${num(n)} ${n === 1 ? 'tile' : 'tiles'}`
 /** WF-43: names for a screen reader. */
 export const NAME = {
-  bay: ({ across, down }: Bay) => `The bay: ${String(across)} across, ${String(down)} down`,
+  bay: ({ across, down }: Bay) =>
+    `${isQuay({ across, down }) ? 'The quay' : 'The bay'}: ${num(across)} across, ${num(down)} down`,
   frame: (side: Side, { across, down }: Bay) =>
     side === 'across'
-      ? `Add a chalk line: ${String(across)} across`
-      : `Add a chalk line: ${String(down)} down`,
+      ? `Add a chalk line: ${num(across)} across`
+      : `Add a chalk line: ${num(down)} down`,
   line: (side: Side, at: number, before: number, after: number) =>
-    `Chalk line at ${String(at)} ${side}, between ${String(before)} and ${String(after)}`,
+    `Chalk line at ${num(at)} ${side}, between ${num(before)} and ${num(after)}`,
   less: 'Move the line one tile back',
   more: 'Move the line one tile on',
   wipe: 'Wipe the line off',
-  part: ({ w, h }: Part, n: number) =>
-    `Part ${String(w)} × ${String(h)}: ${n ? tiles(n) : 'blank'}`,
+  part: ({ w, h }: Part, n: number) => `Part ${num(w)} × ${num(h)}: ${n ? tiles(n) : 'blank'}`,
+  total: (n: number) => `The total: ${n ? tiles(n) : 'blank'}`,
   wheel: (place: string, counts: string, digit: number) => `${place}, ${counts}: ${String(digit)}`,
   number: tiles,
   laid: ({ w, h }: Part, missing: number, over: number) =>
-    `${String(w)} × ${String(h)}: ${missing ? `${tiles(missing)} missing` : over ? `${tiles(over)} to spare` : 'full'}`,
+    `${num(w)} × ${num(h)}: ${missing ? `${tiles(missing)} missing` : over ? `${tiles(over)} to spare` : 'full'}`,
 } as const
 
 export interface LessonPage {
@@ -89,20 +99,26 @@ export const plain = (page: LessonPage): string => `${page.head}. ${page.text}`
 const some: Part = { x: 0, y: 0, w: 20, h: 1 }
 export const ALL_COPY: readonly string[] = [
   OPENING,
+  OPENING_QUAY,
+  ADD_AGAIN,
   ...Object.values(RESULT),
   ...Array.from({ length: 30 }, (_, i) => spare(i + 1)),
   ...Object.values(LABEL),
   ...LESSON.map(plain),
   rowsLine(some),
   rowsLine({ ...some, h: 4 }),
+  rowsLine({ ...some, w: 7000, h: 4 }),
   ...POOL[1].flatMap((b) => [NAME.bay(b), NAME.frame('across', b), NAME.frame('down', b)]),
+  NAME.bay({ across: 7346, down: 4 }),
   NAME.line('across', 20, 20, 3),
+  NAME.line('across', 7000, 7000, 346),
   NAME.less,
   NAME.more,
   NAME.wipe,
   ...WHEEL.map((w) => NAME.wheel(w.place, w.counts, 3)),
   ...[0, 1, 80].map((n) => NAME.part({ ...some, h: 4 }, n)),
-  ...[1, 12].map(NAME.number),
+  ...[1, 12, 1200].map(NAME.number),
+  ...[0, 1, 900].map(NAME.total),
   NAME.laid(some, 1, 0),
   NAME.laid(some, 0, 2),
   NAME.laid(some, 0, 0),

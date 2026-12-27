@@ -10,18 +10,22 @@ export interface PartResult {
   readonly missing: number
   readonly spare: number
 }
-export type Outcome = 'right' | 'short' | 'over' | 'both'
+export type Outcome = 'right' | 'short' | 'over' | 'both' | 'total'
 export interface Result {
   readonly outcome: Outcome
   readonly parts: readonly PartResult[]
   readonly spare: number
-  /** WF-12: the whole floor, only where every part is right. */
+  /** WF-12: the whole floor, only where all of it is right. */
   readonly total: number | null
   /** What Shakuntala says. */
   readonly line: string
 }
 
-export function judge({ parts, numbers }: Pick<Board, 'parts' | 'numbers'>): Result {
+export function judge({
+  parts,
+  numbers,
+  total,
+}: Pick<Board, 'parts' | 'numbers' | 'total'>): Result {
   const results = parts.map((part, i) => {
     const written = numbers[i] ?? 0
     const off = written - areaOf(part)
@@ -29,12 +33,15 @@ export function judge({ parts, numbers }: Pick<Board, 'parts' | 'numbers'>): Res
   })
   const short = results.some((r) => r.missing > 0)
   const spare = results.reduce((sum, r) => sum + r.spare, 0)
-  const outcome = short ? (spare ? 'both' : 'short') : spare ? 'over' : 'right'
+  // WF-12: the player's own total against the player's own parts, and only where each of those is right.
+  const sum = results.reduce((all, r) => all + r.written, 0)
+  const full = total === null || total === sum ? 'right' : 'total'
+  const outcome = short ? (spare ? 'both' : 'short') : spare ? 'over' : full
   return {
     outcome,
     parts: results,
     spare,
-    total: outcome === 'right' ? results.reduce((sum, r) => sum + r.written, 0) : null,
+    total: outcome === 'right' ? sum : null,
     line: outcome === 'over' ? spareLine(spare) : RESULT[outcome],
   }
 }

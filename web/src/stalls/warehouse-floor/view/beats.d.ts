@@ -10,6 +10,7 @@ export function counting(
   t: number,
   numbers: readonly number[],
 ): { lit: number | null; index: number; sum: number; done: boolean } | null
+export function turns(t: number, count: number): { lit: number | null; rest: number }
 export function rowsShown(
   t: number,
   count: number,
