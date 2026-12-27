@@ -1,7 +1,7 @@
 // Bulk Bins up close (specs/stalls/w04-bulk-bins.md): a long trough marked in pounds with a gate in it, a chute full of oats, and
 // everybody who is waiting for theirs.
 import { box, oval, path } from '../../town-games/draw.ts'
-import { ease, type Finger, type Point, type Step } from '../../town-games/stage.ts'
+import { ease, lerp, type Finger, type Point, type Step } from '../../town-games/stage.ts'
 import type { Judged, Kind as ShopKind, Layout, Rect, Shop, ShopGame } from '../shop/kind.ts'
 import { frac, fracWide, GIVEN, MADE, mixed, move, plaque, sign, wall } from '../shop/look.ts'
 import { shuffled } from '../shop/say.ts'
@@ -22,9 +22,17 @@ const COLOURS = [
   '#d9c12f',
   '#c98ad6',
 ] as const
-/** BB-03: a finger that has rested on a mark this long meant it, and one that slips off it this soon before it lifts didn't. */
+/**
+ * BB-03: a finger that has rested on a mark this long meant it. One that leaves it this soon before it lifts, and by no more than
+ * this many dp, only slipped.
+ */
 const RESTED = 0.22
 const SLIP = 0.12
+const ROLL = 8
+/** Where the marks are closer than this many dp, a slow finger moves the gate slower than itself, as if they were this far apart. */
+const APART = 9
+/** A finger is slow up to the first of these speeds, in dp a second, and quick from the second. */
+const SLOW = [90, 260] as const
 const s1 = (v: number): string => v.toFixed(1)
 
 function plan(at: Layout, round: Order) {
@@ -118,14 +126,20 @@ function make(shop: Shop): ShopGame<Order> {
   /** Where the gate is, in marks from the start. */
   let at = 0
   let who: Animal[] = []
-  /** The finger on the gate: how long it has been on this mark, and the mark it last rested on. */
+  /**
+   * The finger on the gate: where it is and how far along the marks that has brought the gate, how fast it goes, how long it has
+   * been on this mark, and the mark it last rested on.
+   */
   let held: {
     x: number
-    from: number
+    to: number
     last: number
-    near: boolean
+    /** Where on the trough it came down: a tap brings the gate there. */
+    tap: number | null
+    speed: number
+    gone: number
     still: number
-    rest: number | null
+    rest: { at: number; x: number } | null
   } | null = null
   let end: Verdict | null = null
   // What the result shows: the oats running in, how many are served, the gate lifting, and why.
@@ -568,12 +582,20 @@ function make(shop: Shop): ShopGame<Order> {
     const { trough: r, marks } = p()
     return ((x - r.x) / r.w) * marks
   }
-  /** The gate under a finger comes to a mark, and what it left is kept if the finger had rested there (BB-03). */
-  function drag(next: number): void {
-    const was = at
-    if (!held || !put(next, false)) return
-    if (held.still > RESTED) held.rest = was
-    if (held.rest !== null && Math.abs(at - held.rest) > 1) held.rest = null
+  /** The gate goes along with a finger, and the mark it leaves is kept if the finger had rested there (BB-03). */
+  function drag(x: number): void {
+    if (!held) return
+    const { trough: r, marks } = p()
+    const { dp } = shop.at().view
+    const [was, by] = [at, x - held.x]
+    const fine = Math.min(1, r.w / marks / dp / APART)
+    const quick = Math.min(1, Math.max(0, (held.speed - SLOW[0]) / (SLOW[1] - SLOW[0])))
+    held.to += (by / r.w) * marks * lerp(fine, 1, quick)
+    held.gone += Math.abs(by) / dp
+    const from = held.x
+    held.x = x
+    if (!put(held.to, false)) return
+    if (held.still > RESTED) held.rest = { at: was, x: from }
     held.still = 0
   }
   const finger: Finger = {
@@ -581,38 +603,35 @@ function make(shop: Shop): ShopGame<Order> {
       held = null
       if (!shop.live() || !round) return
       const { trough: r, to, strip } = p()
+      const hold = { x: q.x, last: at, speed: 0, gone: 0, still: 0, rest: null }
       // The gate and its flag are taken where they are; elsewhere on the trough it comes to the finger.
       const x = to(at)
       const flag = q.y > r.y - strip - 8 && q.y < r.y + r.h + 40 && Math.abs(q.x - x) < 50
       if (flag)
         // A tap beside it on the trough still brings it there (BB-03).
-        held = {
-          x: q.x,
-          from: at,
-          last: at,
-          near: q.y > r.y - 4 && Math.abs(q.x - x) > 13,
-          still: 0,
-          rest: null,
-        }
+        held = { ...hold, to: at, tap: q.y > r.y - 4 ? markAt(q.x) : null }
       else if (within({ ...r, h: r.h + 40 }, q, 14)) {
-        held = { x: q.x, from: markAt(q.x), last: at, near: false, still: 0, rest: null }
+        held = { ...hold, to: markAt(q.x), tap: null }
         put(markAt(q.x), false)
       } else return
       drawGate()
       stage.wake()
     },
     move(q) {
-      if (!held || !round) return
-      const { trough: r, marks } = p()
-      drag(held.from + ((q.x - held.x) / r.w) * marks)
+      if (round) drag(q.x)
     },
     up(q, far) {
       const was = held
       held = null
       if (was && round) {
-        if (was.near && !far) put(markAt(q.x), false)
+        if (was.tap !== null && !far) put(was.tap, false)
         // A finger rolls a little as it lifts: the gate stays on the mark it had rested on.
-        else if (was.rest !== null && was.still < SLIP) put(was.rest, false)
+        else if (
+          was.rest &&
+          was.still < SLIP &&
+          Math.abs(q.x - was.rest.x) < ROLL * shop.at().view.dp
+        )
+          put(was.rest.at, false)
         drawGate()
         if (at !== was.last) shop.say(NAME.gate(at, round.d))
       }
@@ -744,7 +763,11 @@ function make(shop: Shop): ShopGame<Order> {
       draw()
     },
     frame(dt) {
-      if (held) held.still += dt
+      if (held) {
+        held.still += dt
+        held.speed = lerp(held.speed, held.gone / Math.max(dt, 0.004), 0.5)
+        held.gone = 0
+      }
       return held !== null
     },
     hint() {

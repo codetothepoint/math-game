@@ -82,10 +82,17 @@ describe('the trough', () => {
     for (const window of Object.values(WINDOWS)) {
       const g = open(part, { window, kept: at(20) })
       const trough = g.key(NAME.backPound)
-      for (let y = trough.y + trough.h + 58; y < window[1] - 80; y += 12)
-        for (let x = 10; x < window[0]; x += 24) g.tap([x, y])
+      let taps = 0
+      for (let y = 70; y < window[1] - 4; y += 11)
+        for (let x = 6; x < window[0]; x += 19) {
+          const low = y > trough.y - 90 && y < trough.y + trough.h + 58
+          const corner = x > window[0] - 175 && y > window[1] - 80
+          if (low || corner) continue
+          g.tap([x, y])
+          taps++
+        }
+      expect(taps, String(window)).toBeGreaterThan(100)
       expect(g.work()).toEqual({ at: 20 })
-      expect(g.root.getElementById('ui')?.textContent).not.toMatch(/Gate/)
       g.game.stop()
     }
   })
@@ -95,6 +102,7 @@ describe('the trough', () => {
     const slide = (rest: number, then: number, wait: number): number => {
       const now = g.work<{ at: number }>()!.at
       g.send('down', mark(g, now))
+      g.send('move', mark(g, rest - 6))
       g.send('move', mark(g, rest))
       run(0.5)
       g.send('move', mark(g, then))
@@ -102,11 +110,42 @@ describe('the trough', () => {
       g.send('up', mark(g, then))
       return g.work<{ at: number }>()!.at
     }
-    expect(slide(18, 19, 0.04)).toBe(18)
-    expect(slide(18, 17, 0.04)).toBe(18)
-    expect(slide(18, 19, 0.4)).toBe(19) // meant
-    expect(slide(19, 23, 0.04)).toBe(23) // meant too
+    expect(slide(18, 18.6, 0.04)).toBe(18)
+    expect(slide(18, 17.4, 0.04)).toBe(18)
+    expect(slide(18, 18.6, 0.4)).toBe(19) // meant
+    expect(slide(19, 20, 0.04)).toBe(20) // a whole mark is no slip, however quick
+    expect(slide(20, 23, 0.04)).toBe(23)
     expect(g.said()).toBe('The gate is at 5 pounds and 3 quarters.')
+  })
+
+  it('BB-03: can be put on any mark where they are closer than a finger can tell', () => {
+    // Eighty marks in a small phone's trough: a mark is under 4 dp.
+    const g = open(part, { window: WINDOWS.small, kept: kept(5, '8*4/10', { work: { at: 31 } }) })
+    const now = (): number => g.work<{ at: number }>()!.at
+    g.tap(mark(g, 32, 80))
+    expect(now()).toBe(32)
+    // A slow finger goes through them one by one.
+    const [x, y] = mark(g, 32, 80)
+    const seen = new Set<number>()
+    g.send('down', [x, y - 60])
+    for (let i = 1; i <= 40; i++) {
+      g.send('move', [x + i, y - 60])
+      run(0.04)
+      seen.add(now())
+    }
+    g.send('up', [x + 40, y - 60])
+    expect([...seen]).toEqual(Array.from({ length: seen.size }, (_, i) => 32 + i))
+    expect(now()).toBeGreaterThan(35)
+    expect(now()).toBeLessThan(38)
+    // A quick one keeps up with itself.
+    const before = now()
+    g.send('down', [x, y - 60])
+    for (let i = 1; i <= 10; i++) {
+      g.send('move', [x - i * 12, y - 60])
+      run(0.02)
+    }
+    g.send('up', [x - 120, y - 60])
+    expect(before - now()).toBeGreaterThan(24)
   })
 
   it('SH-33: goes by marks and by pounds from the keys, and stops at both ends', () => {

@@ -187,6 +187,13 @@ describe('the prize machine', () => {
       expect(g.work()).toEqual({ dimes: 2, pennies: 12 })
       g.tap(g.key(NAME.dimeBack).middle)
       expect(g.work()).toEqual({ dimes: 1, pennies: 12 })
+      run(1)
+      // A dime by itself beside pennies takes a finger too (SH-31), and an empty square gives nothing back.
+      const [d, n] = [g.key(NAME.dimeBack), g.key(NAME.pennyBack)]
+      const column = (n.w * 1.0) / 2
+      g.tap([n.x + n.w + 24 + column, d.middle[1]])
+      g.tap([n.x + n.w + 24 + column * 4, d.middle[1]])
+      expect(g.work()).toEqual({ dimes: 1, pennies: 12 })
       g.game.stop()
     }
   })

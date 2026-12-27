@@ -56,18 +56,14 @@ function rounds(level: Level): Price[] {
           .map((dimes) => priced(n, { dimes, pennies: 30 }))
       })
   if (level === 4)
-    return range(31, 99).flatMap((n) => {
+    return range(31, 88).flatMap((n) => {
       const tens = Math.floor(n / 10)
       return [1, 2, 3].flatMap((d) =>
         [2, 5, 8, 13]
           .map((pennies) => ({ dimes: d, pennies }))
           .filter((s) => n - worth(s) >= 11 && n - worth(s) <= 45)
           // Enough to go on with, but one dime short of doing it all with dimes when the pennies in make that no use.
-          .map((s) => {
-            const dimes = Math.max(s.dimes + 1, tens - 1)
-            // All of it together is never more than the one dollar tray holds.
-            return priced(n, { dimes, pennies: Math.min(30, 100 - 10 * dimes) }, s)
-          }),
+          .map((s) => priced(n, { dimes: Math.max(s.dimes + 1, tens - 1), pennies: 30 }, s)),
       )
     })
   return range(101, 149)

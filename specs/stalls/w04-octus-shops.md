@@ -28,7 +28,7 @@ None of them uses the equation board (`specs/equation-building.md`): the player'
 - SH-06: **Then why.** The scene settles into a picture of why it came out so, with the math written beside it. It stays until the player goes on.
 - SH-07: **Next** starts another round, and **Again** beside it plays the same one from the start, as BK-36 and BK-141 have it. Both are there once the result has played.
 - SH-08: The chevron leaves from any step, and an unfinished round comes back as it was (GF-10). On a later day it is put away (BK-140).
-- SH-09: **The whole is in sight.** Wherever a shop shows a part of something, the whole it is a part of is drawn with it, marked in the same parts: the trough to its last pound, the dollar to its last penny. A part drawn as if it were a whole says something that isn't so.
+- SH-09: **The whole is in sight.** Wherever a shop shows a part of something, the whole it is a part of is drawn with it, marked in the same parts: the trough to its last pound, the dollar to its last penny, the glass jug of the Juice Stand, which is one whole. A part shown by itself looks like a whole, and says something that isn't so.
 
 ## 3. Levels
 - SH-10: Every shop has five challenge levels, never shown (TS-28). A level's first round is fixed and shows what is new in it (TS-29); after that, rounds are drawn at random, never the same one twice running, and never run out (TS-13).
@@ -62,4 +62,4 @@ None of them uses the equation board (`specs/equation-building.md`): the player'
 At least, for every shop: every round its levels can draw can be solved, with the pieces it gives; every fixed first round is one of its level's; the judge agrees with exact arithmetic one step either side of the answer; no lesson uses a round's numbers; every line passes the copy rules (BK-63); a round plays through by drags, by taps and by keyboard, on the three arrangements; leaving in the middle and coming back finds the same work; text that can't be read is set aside.
 
 ## 10. Not in this build
-Hints (BK-87); the star meter on screen; sounds made for these shops; a small game or a secret goal in any of them.
+Hints (BK-87); the star meter on screen; sounds made for these shops; a small game or a secret goal in any of them; SH-09 in the Fabric Shop, which the owner found makes "almost no sense" (Dec 26) and which is being designed again, as are the Produce Scale and Price Tags.

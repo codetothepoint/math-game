@@ -10,7 +10,7 @@ Marjorie looks after a big brass prize machine. It wants its price exactly, `34/
 ## 2. One round
 - CC-01: The price is on the machine, in hundredths of a dollar. The purse is open on the counter with its dimes and its pennies in two heaps, one marked `1/10` and the other `1/100`.
 - CC-02: Dragging or tapping a coin lays it in the dollar tray. Holding the pennies lays them one after another. Every coin is round and looks like the coin it is. A penny fills one square. A dime lands in the middle of a column and spreads silver over all ten of its squares. The dimes are at the left and the pennies come after them, up each column from the bottom, and slide along when a dime goes in or out. So ten pennies cover exactly what one dime does, and what is paid is always seen as a part of the dollar (SH-09). A price over a dollar has two trays.
-- CC-03: Tapping a coin in the tray gives back the last one of its sort.
+- CC-03: Tapping a coin in the tray gives back the last one of its sort. An empty square gives nothing back.
 - CC-04: The machine's paper strip writes what is in it: `2/10 + 14/100`. It never adds them up, and where some coins were in already it counts them with the player's.
 - CC-05: Submit pulls the crank. It is live while what is in the machine isn't what was in it at the start.
 
@@ -30,7 +30,7 @@ Marjorie looks after a big brass prize machine. It wants its price exactly, `34/
 | 1 | Whole tenths, twenty to ninety hundredths | Nine dimes and nine pennies | 30/100 is 3 dimes | 30/100 |
 | 2 | 11 to 99 hundredths | Enough of both | Tenths and hundredths | 24/100 |
 | 3 | 21 to 79 hundredths | Too few dimes, plenty of pennies | Ten pennies for a dime | 35/100, with 2 dimes |
-| 4 | 31 to 99 hundredths | Some coins are in the machine already | Finishing what is started | 47/100, with 2/10 + 5/100 in |
+| 4 | 31 to 88 hundredths | Some coins are in the machine already | Finishing what is started | 47/100, with 2/10 + 5/100 in |
 | 5 | 101 to 149 hundredths | At most 12 dimes, sometimes too few | More than a dollar | 112/100 |
 
 - CC-15: The purse can always make the price, and from level 3 always in at least one way that isn't "as many dimes as there are tens". All the coins there are always fit the trays.

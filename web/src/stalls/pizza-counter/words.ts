@@ -11,8 +11,8 @@ export const RESULT: Readonly<Record<Verdict, string>> = {
 /** PZ-01: how a tummy growls, from the least hungry to the hungriest. */
 export const GROWLS = ['grr', 'Grrr', 'GRRRR'] as const
 export const STUFFED = 'oof'
-/** PZ-11. */
-export const MATCHED = 'Now every slice is the same size'
+/** PZ-11: on one line, or on two where there isn't the room. */
+export const MATCHED = ['Now every slice', 'is the same size'] as const
 
 export const NAME = {
   pizza: (f: string, where: string) => `Pizza, ${f}, ${where}`,

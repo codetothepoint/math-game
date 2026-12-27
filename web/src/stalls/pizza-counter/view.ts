@@ -382,9 +382,22 @@ function make(shop: Shop): ShopGame<Pizzas> {
   function matched(at: ReturnType<typeof plan>): string {
     const [a, b] = [at.homes[0], at.homes.at(-1)]
     if (!a || !b) return ''
-    const w = Math.max(22, 14.8 * shop.at().view.dp) * 16
-    const [x, y] = [(a.x + b.x) / 2, a.y + (at.under ? -20 : 0)]
-    return plaque(x - w / 2, y - 32, w, 64) + sign(x, y, MATCHED, w / 16)
+    const { play, corner, view } = shop.at()
+    const size = Math.max(22, 14.8 * view.dp)
+    // Clear of Again and Next, which take more of the corner than Submit does.
+    const right =
+      at.under || corner.y > a.y + 50 ? play.x + play.w : corner.x + corner.w - 300 * view.dp
+    const rows = size * 16 < right - play.x ? [MATCHED.join(' ')] : MATCHED
+    const w = size * (rows.length > 1 ? 9 : 16)
+    const h = size * 1.3 * rows.length + 28
+    const x = Math.max(play.x + w / 2, Math.min(right - w / 2, (a.x + b.x) / 2))
+    const y = a.y + (at.under ? -20 : 0)
+    return (
+      plaque(x - w / 2, y - h / 2, w, h) +
+      rows
+        .map((row, i) => sign(x, y + (i - (rows.length - 1) / 2) * size * 1.3, row, size))
+        .join('')
+    )
   }
   /** Twins growl the same (PZ-01). */
   function growl(i: number): string {
@@ -676,7 +689,8 @@ function make(shop: Shop): ShopGame<Pizzas> {
         now,
         line.map((q) => q.f),
       )
-      const slices = common(now.right)
+      // PZ-11: the biggest slices that all of them can be cut to from how they are now, so that no cut of the player's is lost.
+      const slices = common(pies.map(cutOf))
       chosen = null
       for (const pie of pies) {
         rolled(pie)

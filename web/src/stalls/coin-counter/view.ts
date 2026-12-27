@@ -54,10 +54,13 @@ function plan(at: Layout, many: number) {
     w: machine.w - 44,
     h: machine.h - 40,
   }
-  const [priceH, stripH, name] = [78, 62, 26]
+  /** The letters over a tray, and the room they take. */
+  const label = Math.max(21, 13.2 * view.dp)
+  const [priceH, stripH, name] = [78, 62, label + 6]
   const col = 128
   const across = (w: number): number => (w - GAP * (many - 1)) / many
-  const mid = m.h - priceH - stripH - 24
+  // Sideways the strip is beside the price, not at the bottom, where Again would cover it.
+  const mid = wide ? Math.min(m.h, corner.y - m.y) - priceH - 12 : m.h - priceH - stripH - 24
   const [beside, over, column] = [
     Math.min(across(m.w - col - 16), mid - name),
     Math.min(across(m.w), mid - name - 84),
@@ -67,6 +70,10 @@ function plan(at: Layout, many: number) {
   const trays = side * many + GAP * (many - 1)
   let price: Rect = { x: m.x, y: m.y, w: m.w, h: priceH }
   let strip: Rect = { x: m.x, y: m.y + m.h - stripH, w: m.w, h: stripH }
+  if (wide) {
+    price = { ...price, w: m.w * 0.47 }
+    strip = { x: m.x + m.w * 0.47 + 12, y: m.y + 5, w: m.w * 0.53 - 12, h: 68 }
+  }
   let tray: Rect
   let works: Rect
   if (side === column) {
@@ -145,7 +152,7 @@ function plan(at: Layout, many: number) {
     tray,
     side,
     u,
-    name,
+    label,
     column: column10,
     square,
     purse,
@@ -298,8 +305,20 @@ function make(shop: Shop): ShopGame<Price> {
     const price = stacked
       ? frac(c.x + c.w / 2, c.y + 47, [round.price, 100], 38, '#fff3c4') +
         sign(c.x + c.w / 2, c.y + 105, 'of a dollar', 26, '#fff3c4')
-      : frac(c.x + c.w / 2 - 92, c.y + c.h / 2, [round.price, 100], 34, '#fff3c4') +
-        sign(c.x + c.w / 2 + 48, c.y + c.h / 2, 'of a dollar', 29, '#fff3c4')
+      : frac(
+          c.x + c.w / 2 - Math.min(92, c.w * 0.27),
+          c.y + c.h / 2,
+          [round.price, 100],
+          34,
+          '#fff3c4',
+        ) +
+        sign(
+          c.x + c.w / 2 + Math.min(48, c.w * 0.17),
+          c.y + c.h / 2,
+          'of a dollar',
+          Math.min(29, c.w / 11),
+          '#fff3c4',
+        )
     const arm = at.flat ? 44 : 56
     machineG.innerHTML = `<g transform="translate(${dx.toFixed(1)} 0)">${
       box(m.x + 14, m.y + m.h - 6, 44, 22, 6, { fill: '#8a5a12', ink: '#4f3208' }) +
@@ -334,7 +353,7 @@ function make(shop: Shop): ShopGame<Price> {
     for (let t = 0; t < many; t++) {
       const x = at.column(t * 10).x
       html +=
-        sign(x + side / 2, at.tray.y - 15, NAME.dollar, 21, '#6b4409') +
+        sign(x + side / 2, at.tray.y - 5 - at.label * 0.48, NAME.dollar, at.label, '#6b4409') +
         box(x - 3, at.tray.y - 3, side + 6, side + 6, 8, { fill: '#fffdf6', ink: '#6b4409', w: 5 })
       let [thin, thick] = ['', '']
       for (let i = 1; i < 10; i++) {
@@ -597,13 +616,18 @@ function make(shop: Shop): ShopGame<Price> {
     if (shop.calm || paid.pennies === 0) edge = paid.dimes
     else stage.wake()
   }
-  /** CC-03: which sort lies there: dimes up to where they end, and pennies from there on. */
+  /** CC-03: which sort lies there: dimes up to where they end, pennies after them, and then nothing. */
   function lies(q: Point): Sort | null {
     const at = p()
-    if (!within({ ...at.tray, h: at.side }, q, 12)) return null
-    if (!paid.dimes || !paid.pennies) return paid.dimes ? 'dimes' : paid.pennies ? 'pennies' : null
+    const reach = 24 * shop.at().view.dp
+    if (q.y < at.tray.y - 12 || q.y > at.tray.y + at.side + 12 || worth(paid) === 0) return null
+    // An empty square has nothing to give back.
+    const all = at.column(paid.dimes + Math.ceil(paid.pennies / 10) - 1)
+    if (q.x < at.tray.x - reach || q.x > all.x + all.w + reach) return null
+    if (!paid.dimes || !paid.pennies) return paid.dimes ? 'dimes' : 'pennies'
+    // One dime by itself still has room for a finger (SH-31).
     const last = at.column(paid.dimes - 1)
-    return q.x < last.x + last.w ? 'dimes' : 'pennies'
+    return q.x < Math.max(last.x + last.w, at.tray.x + reach) ? 'dimes' : 'pennies'
   }
   function back(s: Sort): void {
     if (!shop.live() || paid[s] < 1) return
