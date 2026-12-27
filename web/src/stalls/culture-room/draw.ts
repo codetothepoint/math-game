@@ -606,7 +606,7 @@ export function label(
   const [soft, strong] = r.card ? ['#6b5a78', INK] : ['#f1dccb', PAPER]
   // A letter takes room: the edge gives some of it.
   const pad = r.card ? (lines.some((l) => l.letter) ? 10 : 12) : 0
-  const w = r.w - pad * 2 - (lines.some((l) => l.letter) ? 26 : 4)
+  const w = r.w - pad * 2 - (lines.some((l) => l.letter) ? (r.card ? 26 : 34) : 4)
   const sizes = lines.map((l) => fitted([l.text], l.big ? 19 : 16, 14, w))
   const small = Math.min(...sizes.filter((_, i) => !lines[i]?.big), 16)
   const heights = lines.map((l, i) => (l.big ? (sizes[i] ?? 19) : small) * 1.24)
