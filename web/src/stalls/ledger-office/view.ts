@@ -9,7 +9,7 @@ import { comma, type Size } from '../shop/tens.ts'
 import { at as put, catAsleep, catLooking, ghost, gull, lantern } from './harbor.ts'
 import { art } from './lessons.ts'
 import { aside, loading } from './loading.ts'
-import { band, burst, stand } from './loads.ts'
+import { band, burst, stand, standing } from './loads.ts'
 import { page, SHIP, slip, stamp, tick, wheel, why, wide, type Why } from './paper.ts'
 import { buttons, plan, spots, type Needs, type Plan, type Spots } from './plan.ts'
 import {
@@ -17,13 +17,13 @@ import {
   freshRack,
   helper,
   judge,
-  kept,
   readRack,
   ready,
   rope,
   sent,
   stays,
   strap,
+  tied,
   turn,
   write,
   written,
@@ -135,6 +135,7 @@ interface Show {
   act: number
   sent: number
   away: number
+  tie: number
   count: number
   stamp: number
   turn: number
@@ -149,6 +150,7 @@ const still = (): Show => ({
   act: 0,
   sent: 0,
   away: 0,
+  tie: 0,
   count: 0,
   stamp: 0,
   turn: 0,
@@ -211,12 +213,18 @@ function make(shop: Shop): ShopGame<Job> {
   let ropeX: number[] = []
   let rattle: number[] = []
   let wiggle: number[] = []
+  /** The shelf whose Break has been pointed out, until something on the rack changes (LO-09). */
+  let called: number | null = null
   let held: Held | null = null
   /** The boat's crates have still to come in (LO-15). */
   let arriving = false
   let ended: Verdict | null = null
-  let final: Rack | null = null
+  /** What stays once it is over, as it is and after each ten that is tied, and which of those stands on the rack now. */
+  let ties: ReturnType<typeof tied> = { racks: [], from: [] }
+  let shown: number | null = null
   let show = still()
+  /** Whether the ship has got what its slip says. */
+  const served = (): boolean => sent(rack) === now().want
 
   const now = (): Job => {
     if (!round) throw new Error('no round')
@@ -366,13 +374,19 @@ function make(shop: Shop): ShopGame<Job> {
     let s = ''
     if (!ended)
       rack.n.forEach((_, i) => {
-        const two = buttons(at, i, strapped(i))
+        const two = tools(at, i)
         const at0 = { dp: at.dp, calm: shop.calm }
+        // Breaking stands back until it is needed: the ropes are what to do first.
         if (two.break)
-          s += tool('break', two.break, breakOpen(rack, i) ? 'on' : 'off', {
-            ...at0,
-            w: wiggle[i] ?? 0,
-          })
+          s += tool(
+            'break',
+            two.break,
+            !breakOpen(rack, i) ? 'off' : called === i ? 'on' : 'quiet',
+            {
+              ...at0,
+              w: wiggle[i] ?? 0,
+            },
+          )
         // Where nothing came in, tying is only the way back from a break, so it stands back.
         if (two.strap)
           s += tool('strap', two.strap, !strap(rack, i) ? 'off' : now().came ? 'on' : 'quiet', {
@@ -382,7 +396,30 @@ function make(shop: Shop): ShopGame<Job> {
       })
     paint(buttonG, s)
   }
+  /** What the knob says: pull me that way, and once some go, how many. */
+  function knob(x: number, y: number, w: number, h: number, goes: number, dp: number): string {
+    const chevron = (cx: number, cy: number, r: number, way: 1 | -1): string =>
+      `M${s1(cx - (way * r) / 2)} ${s1(cy - r)}l${s1(way * r)} ${s1(r)}l${s1(-way * r)} ${s1(r)}`
+    if (goes === 0) {
+      const r = w * 0.2
+      return path(chevron(x - w * 0.17, y, r, -1) + chevron(x + w * 0.17, y, r, -1), {
+        ink: '#fff',
+        w: 4 * dp,
+      })
+    }
+    const r = Math.min(4.5 * dp, h * 0.1)
+    const [low, side] = [y + h * 0.29, w * 0.2]
+    return (
+      sign(x, y - h * 0.13, String(goes), Math.min(24 * dp, h * 0.5), '#fff') +
+      path(chevron(x - side, low, r, -1) + chevron(x + side, low, r, 1), {
+        ink: '#cfe7f8',
+        w: 2.8 * dp,
+      })
+    )
+  }
   const strapped = (i: number): boolean => i > 0 && (stays(rack)[i] ?? 0) >= 10
+  const tools = (at: Plan, i: number): ReturnType<typeof buttons> =>
+    buttons(at, i, strapped(i), breakOpen(rack, i) !== null)
   /** LO-02: the part of a shelf that goes is blue, from the rope on, and the rope says how many. */
   function drawRopes(at: Plan): void {
     const { dp, rows } = at
@@ -410,8 +447,8 @@ function make(shop: Shop): ShopGame<Job> {
           )
         }
         const lit = held?.what === 'shelf' && held.shelf === i && held.doing === 'rope'
-        const h = Math.min(row.h * 0.74, 52 * dp)
-        const w = 27 * dp
+        const w = at.gap - 5 * dp
+        const h = Math.min(row.h * 0.8, w * 1.75)
         const y = row.base - row.h * 0.5
         ropes +=
           path(`M${s1(x + dx)} ${s1(top)}V${s1(row.base)}`, { ink: '#6b4a1c', w: 6 * dp }) +
@@ -421,11 +458,7 @@ function make(shop: Shop): ShopGame<Job> {
             ink: SHIP.edge,
             w: 3 * dp,
           }) +
-          path(
-            `M${s1(x + dx + 3 * dp)} ${s1(y + h * 0.16)}l${s1(-6 * dp)} ${s1(5.5 * dp)}l${s1(6 * dp)} ${s1(5.5 * dp)}`,
-            { ink: '#cfe7f8', w: 3 * dp },
-          ) +
-          sign(x + dx, y - h * 0.15, String(goes), Math.min(18 * dp, h * 0.46), '#fff')
+          knob(x + dx, y, w, h, goes, dp)
       })
     paint(zoneG, zones)
     paint(ropeG, ropes)
@@ -446,14 +479,14 @@ function make(shop: Shop): ShopGame<Job> {
     const { sum, title, ship } = needs(j)
     paint(
       cardG,
-      (at.slip
-        ? slip(at.slip, j, dp, ended && sent(rack) === j.want && j.want ? show.sent : 0)
-        : '') + page(at.page, sum, title, ship),
+      (at.slip ? slip(at.slip, j, dp, ended && j.want && served() ? show.sent : 0) : '') +
+        page(at.page, sum, title, ship),
     )
   }
   function drawWheels(at: Plan): void {
     const { dp } = at
-    const right = final ? digits(kept(final), many()) : []
+    // LO-12: against the sum that is written over them.
+    const right = ended ? digits(left(now()), many()) : []
     paint(
       wheelG,
       at.page.wheels
@@ -489,7 +522,7 @@ function make(shop: Shop): ShopGame<Job> {
     )
   }
   function stampAt(at: Plan): string {
-    const { r, head, dp, wheels: w } = at.page
+    const { r, sum, head, dp, wheels: w } = at.page
     const [a, z] = [w[0], w.at(-1)]
     if (!a || !z) return ''
     const [before, after] = [a.x - r.x, r.x + r.w - z.x - z.w]
@@ -503,7 +536,9 @@ function make(shop: Shop): ShopGame<Job> {
         Math.min(26 * dp, after * 0.38),
         show.stamp,
       )
-    return stamp(r.x + r.w - 16 * dp, head.y - 3 * dp, Math.min(20, r.w / dp / 9) * dp, show.stamp)
+    return sum.y > head.y
+      ? stamp(r.x + r.w - 15 * dp, r.y + 8 * dp, Math.min(20, r.w / dp / 9) * dp, show.stamp)
+      : stamp(r.x + r.w - 13 * dp, r.y + r.h - 9 * dp, 17 * dp, show.stamp)
   }
   function drawBangs(): void {
     paint(
@@ -571,9 +606,11 @@ function make(shop: Shop): ShopGame<Job> {
       pull(i, -1)
     }),
     break: stage.key('', () => {
+      letGo()
       doBreak(i)
     }),
     strap: stage.key('', () => {
+      letGo()
       doStrap(i)
     }),
   }))
@@ -605,7 +642,7 @@ function make(shop: Shop): ShopGame<Job> {
       const [n, goes] = [rack.n[i] ?? 0, rack.goes[i] ?? 0]
       const ropes = here && now().want > 0
       for (const key of [k.more, k.fewer]) key.node.hidden = !ropes
-      const two = here ? buttons(at, i, strapped(i)) : { break: null, strap: null }
+      const two = here ? tools(at, i) : { break: null, strap: null }
       k.break.node.hidden = !two.break
       k.strap.node.hidden = !two.strap
       k.strap.on(live && two.strap !== null && strap(rack, i) !== null)
@@ -655,6 +692,7 @@ function make(shop: Shop): ShopGame<Job> {
   function stuck(i: number): void {
     const by = helper(rack, i)
     rattle[i] = shop.calm ? 0 : 1
+    called = by
     if (by !== null) wiggle[by] = 1
     shop.play('wobble')
     shop.begun()
@@ -666,6 +704,7 @@ function make(shop: Shop): ShopGame<Job> {
     const next = rope(rack, i, goes)
     if (!next) return false
     rack = next
+    called = null
     shop.play('tick')
     arrange()
     if (say) made(NAME.goes(goes, size(i)))
@@ -691,6 +730,7 @@ function make(shop: Shop): ShopGame<Job> {
     const k = which ?? (stays(rack)[i] ?? 1) - 1
     const [it] = list.splice(k, 1)
     rack = next
+    called = null
     wiggle[i] = 0
     if (it) {
       const { h } = rowOf(at, i)
@@ -732,6 +772,7 @@ function make(shop: Shop): ShopGame<Job> {
     const ten = items[i]?.splice(0, 10) ?? []
     const [a, z] = [ten[0], ten.at(-1)]
     rack = next
+    called = null
     if (a && z) {
       const { base, h } = rowOf(at, i)
       const mid = (a.now.x + z.now.x) / 2
@@ -792,13 +833,19 @@ function make(shop: Shop): ShopGame<Job> {
     made(NAME.page(rack.page))
   }
 
+  /** What a finger has is put down where it was, before anything else moves the crates or the window. */
+  function letGo(): void {
+    if (held?.what === 'shelf') items[held.shelf]?.[held.load]?.g.removeAttribute('opacity')
+    held = null
+  }
+
   // ── the finger ──
   const within = (r: Rect, q: Point, by = 0): boolean =>
     q.x > r.x - by && q.x < r.x + r.w + by && q.y > r.y - by && q.y < r.y + r.h + by
   function buttonAt(at: Plan, q: Point): Held | null {
     let best: { held: Held; d: number } | null = null
     for (let i = 0; i < many(); i++) {
-      const two = buttons(at, i, strapped(i))
+      const two = tools(at, i)
       for (const press of ['break', 'strap'] as const) {
         const r = two[press]
         if (!r || !within(r, q, 9 * at.dp)) continue
@@ -941,7 +988,7 @@ function make(shop: Shop): ShopGame<Job> {
       if (h.what === 'button') {
         const again = buttonAt(at, q)
         if (again?.what === 'button' && again.press === h.press && again.shelf === h.shelf)
-          (h.press === 'break' ? pressBreak : doStrap)(h.shelf)
+          (h.press === 'break' ? pressBreak : pressStrap)(h.shelf)
         return
       }
       if (h.what === 'wheel') {
@@ -978,9 +1025,8 @@ function make(shop: Shop): ShopGame<Job> {
     },
     cancel() {
       const h = held
-      held = null
+      letGo()
       if (!h || !round) return
-      if (h.what === 'shelf') items[h.shelf]?.[h.load]?.g.removeAttribute('opacity')
       if (!ended) {
         rolls.forEach((r, i) => {
           const d = rack.page[i] ?? null
@@ -997,28 +1043,71 @@ function make(shop: Shop): ShopGame<Job> {
       doBreak(i)
       return
     }
-    const full = (rack.n[i + 1] ?? 0) > 9
-    if ((stays(rack)[i] ?? 0) > 0 && full) {
-      rattle[i + 1] = shop.calm ? 0 : 1
-      shop.play('wobble')
-      stage.wake()
+    if ((stays(rack)[i] ?? 0) > 0 && (rack.n[i + 1] ?? 0) > 9) {
+      full(i + 1)
     } else stuck(i)
+  }
+  function pressStrap(i: number): void {
+    if (strap(rack, i)) doStrap(i)
+    else full(i - 1)
+  }
+  /** LO-05: this shelf has no room. */
+  function full(i: number): void {
+    rattle[i] = shop.calm ? 0 : 1
+    shop.play('wobble')
+    shop.say(NAME.full(size(i)))
+    stage.wake()
   }
 
   // ── what happens (LO §3) ──
-  /** Once the crates are off: everything on the rack is what stays, tied up as far as it goes. */
-  function tidy(): void {
-    if (final) return
-    const n = digits(kept(rack), many())
-    final = { ...rack, n, goes: n.map(() => 0) }
+  /** Once the crates are off, the rack has what stays, and then what that comes to with every ten tied (LO-15). */
+  function restack(k: number): void {
+    const to = ties.racks[k]
+    if (shown === k || !to) return
+    shown = k
     const own = rack
-    rack = final
+    rack = to
     build()
     arrange(true)
-    rack = { ...own, n: final.n, goes: own.goes }
+    rack = own
   }
+  const final = (): Rack | null => (shown === null ? null : (ties.racks.at(-1) ?? null))
+  /** The tens are tied one after another, the ones first: the band closes on ten, and one of the next size is up a shelf. */
+  function drawTies(at: Plan): string {
+    const many = ties.from.length
+    const run = Math.min(show.tie, 1) * many
+    const k = Math.min(Math.floor(run), many)
+    const f = run - k
+    const snapped = k < many && f >= 0.6
+    restack(snapped ? k + 1 : k)
+    const i = ties.from[k]
+    // The last that grew is as big as the others now.
+    if (!snapped)
+      for (const it of items.flat())
+        if (it.now.k !== 1) {
+          it.now = it.to
+          pose(it)
+        }
+    if (i === undefined || show.tie <= 0) return ''
+    if (snapped) {
+      const one = items[i - 1]?.at(-1)
+      const grown = (f - 0.6) / 0.4
+      if (one) {
+        one.now = { ...one.to, k: 0.5 + 0.5 * grown + Math.sin(grown * Math.PI) * 0.25 }
+        pose(one)
+      }
+      return ''
+    }
+    const row = rowOf(at, i)
+    const on = spots(at, row, ties.racks[k]?.n[i] ?? 0)
+    const [a, z] = [on.x(0, 99) - on.slot / 2, on.x(9, 99) + on.slot / 2]
+    return put((a + z) / 2, row.base, band(z - a, high(row, on), Math.min(1, f / 0.4)))
+  }
+  /** A band goes over what it ties, however low that is. */
+  const high = (row: Plan['rows'][number], on: Spots): number =>
+    Math.min(row.h * 0.92, standing(row.size, on.u).h + 7)
   const missShelf = (): number => {
-    const f = final
+    const f = final()
     if (!f) return -1
     return f.n.findIndex((n, i) =>
       ended === 'more' ? (rack.page[i] ?? 0) > n : n > (rack.page[i] ?? 0),
@@ -1027,14 +1116,15 @@ function make(shop: Shop): ShopGame<Job> {
   function drawEnd(): void {
     const at = p()
     const j = now()
-    if (show.door >= 1 || !j.want) tidy()
+    // A ship that got the wrong number leaves the wrong number behind, so that is never counted (LO-12).
+    const tying = served() && (show.door >= 1 || !j.want) ? drawTies(at) : ''
     drawRack(at)
     paint(zoneG, '')
     paint(ropeG, '')
     paint(buttonG, '')
     drawCards(at)
     drawWheels(at)
-    if (!final) {
+    if (shown === null) {
       const off = ease(show.slide) * at.rack.w
       items.forEach((list, i) => {
         const rest = (rack.n[i] ?? 0) - (rack.goes[i] ?? 0)
@@ -1049,7 +1139,7 @@ function make(shop: Shop): ShopGame<Job> {
       })
     }
     drawScene(at)
-    drawCount(at)
+    drawCount(at, tying)
     drawWhy(at)
     drawTop(at)
     // Where the sum goes over everything, nothing sticks out from under it.
@@ -1082,10 +1172,10 @@ function make(shop: Shop): ShopGame<Job> {
     })
   }
   /** Dorothy counts what is left, from the top shelf down, and each digit that says so gets its tick. */
-  function drawCount(at: Plan): void {
-    const f = final
+  function drawCount(at: Plan, tying: string): void {
+    const f = final()
     if (!f || show.count <= 0 || show.why >= 1) {
-      paint(critterG, '')
+      paint(critterG, tying)
       return
     }
     const { rows, rack: r, dp, post, pitch, lip } = at
@@ -1123,7 +1213,7 @@ function make(shop: Shop): ShopGame<Job> {
   }
   function critters(at: Plan, i: number): string {
     const row = rowOf(at, i)
-    const f = final
+    const f = final()
     if (!f) return ''
     const n = f.n[i] ?? 0
     const on = spots(at, row, n)
@@ -1180,7 +1270,7 @@ function make(shop: Shop): ShopGame<Job> {
   }
   /** The office cat, asleep on the last crate, and then on the sum. */
   function sleeper(at: Plan): string {
-    const f = final
+    const f = final()
     if (!f) return ''
     let i = f.n.length - 1
     while (i > 0 && !f.n[i]) i--
@@ -1247,7 +1337,7 @@ function make(shop: Shop): ShopGame<Job> {
     if (ended === 'right' && show.why > 0.2) {
       const [w, z] = [at.page.wheels[0], at.page.r]
       // On the sum's top edge where nothing is over it, in its empty corner, or on the page beside the wheels.
-      if (r.x > shop.at().view.left + 70 * dp && at.beside)
+      if (r.x > shop.at().view.left + 70 * dp)
         s += put(r.x + 38 * dp, r.y + 3 * dp, catAsleep(0.2), 0.95 * dp)
       else if (r.w > 560 * dp)
         s += put(r.x + 58 * dp, r.y + r.h - 12 * dp, catAsleep(0.2), 1.3 * dp)
@@ -1279,6 +1369,8 @@ function make(shop: Shop): ShopGame<Job> {
     const verdict = judge(j, rack)
     ended = verdict
     show = still()
+    ties = tied(rack)
+    shown = null
     bangs = []
     for (const it of leaving) it.g.remove()
     leaving = []
@@ -1335,9 +1427,20 @@ function make(shop: Shop): ShopGame<Job> {
         step(t + 0.05, 0.4, 'sent', 'bell')
       }
       t += verdict === 'short' ? 1.85 : verdict === 'over' ? 1.65 : 1.15
-      step(t, 0.35, 'away')
-      t += 0.35
+      if (served()) {
+        step(t, 0.35, 'away')
+        t += 0.35
+      }
     }
+    if (served() && ties.from.length) {
+      const each = 0.75
+      step(t, each * ties.from.length, 'tie')
+      ties.from.forEach((_, i) => {
+        ring(t + each * (i + 0.4), 'snap')
+      })
+      t += each * ties.from.length + 0.15
+    }
+    // The shelves are counted, or the page alone while the ship is still there.
     const lasts = 0.32 * many()
     step(t, lasts, 'count')
     for (let i = 0; i < many(); i++) ring(t + 0.32 * i + 0.1, 'peg')
@@ -1351,14 +1454,20 @@ function make(shop: Shop): ShopGame<Job> {
     } else if (verdict === 'more' || verdict === 'fewer') {
       step(t, 1.9, 'turn', verdict === 'more' ? 'creak' : 'flap')
       t += 2.05
-    } else t += 0.25
+    } else {
+      t += 0.25
+      step(t, 0.35, 'away')
+    }
     step(t, 1.5, 'why', 'card')
-    const [went, page, stay] = [sent(rack), written(rack) ?? 0, kept(rack)]
+    const [went, page, sum] = [sent(rack), written(rack) ?? 0, left(j)]
     return {
       right: verdict === 'right',
       line: RESULT[verdict === 'right' && !j.want ? 'all' : verdict],
       steps,
-      told: [...(j.want ? [NAME.sent(went, j.want)] : []), NAME.counted(page, stay)].join(' '),
+      told: [
+        ...(j.want ? [NAME.sent(went, j.want)] : []),
+        (went === j.want ? NAME.counted : NAME.sum)(page, sum),
+      ].join(' '),
     }
   }
 
@@ -1370,7 +1479,7 @@ function make(shop: Shop): ShopGame<Job> {
       rack = was ?? freshRack(next)
       // LO-15: they come in as the round opens, and not again when it comes back.
       arriving = !was && next.came > 0
-      held = ended = final = null
+      held = ended = shown = called = null
       show = still()
       for (const g of [rackG, loadsG, cardG, wheelG, critterG]) g.setAttribute('opacity', '1')
       bangs = []
@@ -1387,16 +1496,18 @@ function make(shop: Shop): ShopGame<Job> {
     submit,
     finger,
     layout() {
-      held = null
+      letGo()
       planned = null
       sceneG.replaceChildren()
       if (!round) return
       const at = p()
       if (ended) {
-        if (final) {
-          final = null
-          tidy()
-        } else arrange(true)
+        if (shown === null) arrange(true)
+        else {
+          const k = shown
+          shown = null
+          restack(k)
+        }
         placeKeys()
         drawEnd()
       } else {

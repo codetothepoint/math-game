@@ -61,7 +61,11 @@ export function slip(r: Rect, { came, want }: Slip, dp: number, on: number): str
   if (came) {
     const y = r.y + 4 * dp + (lines === 2 ? row * 0.55 : row / 2)
     const small = Math.min(16 * dp, row * 0.7)
-    const big = lines === 2 ? small * 1.1 : Math.min(26 * dp, row * 0.62)
+    const room = r.x + r.w - pad - x0 - 36 * dp - wide(LABEL.came, small)
+    const big =
+      lines === 2
+        ? small * 1.1
+        : Math.min(26 * dp, row * 0.62, room / (wide(`+${comma(came)}`, 10) / 10))
     s +=
       boat(x0 + 11 * dp, y, 11 * dp) +
       words(x0 + 28 * dp, y + small * 0.35, small, LABEL.came, GIVEN)
@@ -160,13 +164,13 @@ export function pageAt(
   }
   const one = inner >= wide(title, head) + (ship ? head * 1.9 : 0) + 14 * dp + wide(text, head)
   const size = one
-    ? Math.min(20 * dp, (inner - wide(title, head) - head * 1.9 - 14 * dp) / (wide(text, 10) / 10))
-    : Math.min(20 * dp, inner / (wide(text, 10) / 10))
+    ? Math.min(26 * dp, (inner - wide(title, head) - head * 1.9 - 14 * dp) / (wide(text, 10) / 10))
+    : Math.min((r.h < 150 * dp ? 21 : 25) * dp, inner / (wide(text, 10) / 10))
   const sumY = one ? headAt.y : headAt.y + 5 * dp + size
   // On a low card the wheels need the room more than the pictures over them do.
-  const icons = r.h < 150 * dp ? 0 : Math.min(20 * dp, r.h * 0.12)
+  const icons = r.h < 175 * dp ? 0 : Math.min(20 * dp, r.h * 0.12)
   const w = Math.min(most, (inner - edge * 2 - (many - 1) * gap - comma4) / many)
-  const top = sumY + (icons ? 7 : 5) * dp + icons + edge
+  const top = sumY + (icons ? 9 : 6) * dp + icons + edge
   const h = r.y + r.h - (icons ? 7 : 5) * dp - edge - top
   return {
     r,
@@ -319,7 +323,7 @@ export function why(r: Rect, w: Why, dp: number, t: number): string {
       ink: '#f0dcb4',
       w: 4 * dp,
     })
-  const label = 14 * dp
+  const label = Math.min(20 * dp, Math.max(14 * dp, r.h * 0.038))
   const names = [LABEL.sent, LABEL.wrote].map((l) => wide(l, label))
   const two = w.sums.length === 2
   const size0 = Math.min(34 * dp, r.h * 0.11)
@@ -378,7 +382,7 @@ export function why(r: Rect, w: Why, dp: number, t: number): string {
           [1, add ? GIVEN : SHIP.ink],
           [2, LIT],
         ] as const)
-          s += sign(x + fs * 0.42, y(row) + fs * 0.12, ',', fs, ink)
+          if (row < 2 || k > 0) s += sign(x + fs * 0.42, y(row) + fs * 0.12, ',', fs, ink)
     })
   }
   if (two) {

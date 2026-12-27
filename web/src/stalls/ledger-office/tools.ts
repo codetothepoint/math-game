@@ -25,7 +25,7 @@ const buckle = (x: number, y: number, k: number): string =>
     k,
   )
 const LOOK = {
-  break: { text: LABEL.break, icon: crowbar, fill: '#d9562f', edge: '#8f2f12', ink: '#1b6a62' },
+  break: { text: LABEL.break, icon: crowbar, fill: '#d9562f', edge: '#a8401f', ink: '#b23a16' },
   strap: { text: LABEL.strap, icon: buckle, fill: '#23877e', edge: '#0f4a45', ink: '#1b6a62' },
 } as const
 /**
@@ -53,7 +53,11 @@ export function tool(
     box(r.x, r.y + 3 * dp, r.w, r.h, 9 * dp, { fill: edge, w: 0 }) +
     box(r.x, r.y, r.w, r.h, 9 * dp, {
       fill,
-      ...(w > 0 ? { ink: '#fbc84a', w: 4 * dp } : { w: 0 }),
+      ...(w > 0
+        ? { ink: '#fbc84a', w: 4 * dp }
+        : as === 'quiet'
+          ? { ink: own.fill, w: 2.5 * dp }
+          : { w: 0 }),
     }) +
     path(`M${s1(r.x + 9 * dp)} ${s1(r.y + 4 * dp)}h${s1(r.w - 18 * dp)}`, {
       ink: 'rgba(255,255,255,.4)',

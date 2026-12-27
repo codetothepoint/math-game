@@ -87,11 +87,13 @@ function fits(level: Level, j: Job): boolean {
     const { trades } = adding(j.start, j.came, many)
     return noughts === 0 && trades >= 1 && trades <= 3
   }
-  const { trades, top, bottom, small } = taking(all(j), j.want, many)
+  const { trades, top, bottom, result, small } = taking(all(j), j.want, many)
   if (level === 5) return noughts === 0 && trades >= 1 && adding(j.start, j.came, many).trades >= 1
   if (bottom.includes(0)) return false
-  if (level === 1) return noughts === 0 && trades === 1
-  if (level === 2) return noughts === 0 && trades >= 2
+  if (level < 3) {
+    if (noughts > 0 || result.includes(0)) return false
+    return level === 1 ? trades === 1 : trades >= 2
+  }
   // LO §4: an empty shelf where a stack is needed, so that a bigger one has to be broken open to fill it.
   return noughts <= 2 && top.some((d, i) => d === 0 && i < many - 1 && (small[i] ?? 0) === 9)
 }
