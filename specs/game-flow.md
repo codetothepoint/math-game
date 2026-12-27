@@ -44,7 +44,7 @@ All of this is a **(proposal)**; the owner asked for New and Resume (GF-04, GF-0
   - for each town visited, where AST-3R last stood and faced, so that going in again from its own landing stage finds it there. A ride to a town ends at its landing stage instead;
   - each stall's own state, as that stall's spec lists it (the Bakery: BK-90), its unfinished round included (GF-10).
 
-  A game saved when Octus Valley was the only town says no town: it is there.
+  A game saved when Octus Valley was the only town says no town: it is there. One that names no world on a map is on World 4's. A world, a town or a spot that this version of the game hasn't got is never a reason to set a saved game aside: the player starts at the nearest place there is, with everything else kept.
 
   It does not hold the sound settings, a town's games (TG-31), or whether a menu, a lesson or a town game was open. A player who closes the game inside a town game resumes beside it.
 - GF-10: **An unfinished round comes back as it was**: the same round, with what the player had written on the board. This holds for Resume and for going back into a stall. A stall may say when an unfinished round is put away instead (the Bakery: on a later day, BK-140). A round already submitted is finished: its result was saved at Submit, and the player comes back to the next round.
@@ -88,15 +88,16 @@ All of this is a **(proposal)**; the owner asked for New and Resume (GF-04, GF-0
 5. The chevron comes back out at the Bakery's door; from there it goes to the world map, the star chart and the start menu, one at a time. The phone's back gesture does the same.
 6. Half-write an equation, close the game from the phone's app switcher, open it again and press Resume: the same round is there with what you wrote.
 7. New, with a saved game, asks first, and Keep my game changes nothing.
-8. Explore shows all twelve worlds, opens World 4 and its Bakery, and says "Not built yet" for the rest. After playing there, in the Bakery and with the town's games, Resume still has the saved game and those games as they were.
+8. Explore shows all twelve worlds, opens World 4 and World 9, and says "Not built yet" for the rest. After playing there, in the Bakery and with the town's games, Resume still has the saved game and those games as they were.
 9. The menu has Sound in every place, with five tunes and Off. A change made in the Bakery holds in the town and after closing the game.
 10. On the start menu, the menu's About section shows the version and opens the build harness.
 11. All of it works folded and unfolded, upright and sideways, and in airplane mode once it has been opened online.
 12. On World 4's map, Port Myriad stands in color like Octus Valley. Tapping it and **Ride there** takes the steamer to its landing stage; its Warehouse Floor opens, and the chevron comes back out to the map, where the steamer now lies at Port Myriad. From there it rides back to Octus Valley. In either town, rolling back to the landing stage and tapping the steamer goes aboard and out to the map (TS-55). Resume goes to whichever town was played last.
+13. On the star chart Equilibria is in full color. **Land here** lands AST-3R at its spaceport, where a tap on Halflife Hollow and **Ride there** takes a cable car over the lake to the town's rim. AST-3R rolls down the road, or along the rim, to the Culture Room and in, and a round plays. The chevron, or the cable car, goes back out to the map, and from there the ship flies back to Tessera. New still begins in Tessera.
 
 ## 9. Open questions
 - The game's name. AST-3R is the player's name and only a working title for the game (GF-03).
 - Whether New should leave what was found in a town's games (GF-04).
-- Whether New should begin at the world that fits the player once more than one is built (GF-04).
+- Whether New should begin at the world that fits the player, now that two are built (GF-04).
 - What the menu's other sections are (GF-23).
 - Whether a new player's very first trip should say anything about who AST-3R is and why it has come.

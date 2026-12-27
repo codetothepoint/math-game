@@ -1,6 +1,6 @@
 # World maps
 
-The names of the twelve worlds, and one file per world that has a drafted town map (`specs/towns-and-stalls.md`). Worlds 4 and 9 so far; only world 4 is built.
+The names of the twelve worlds, and one file per world that has a drafted town map (`specs/towns-and-stalls.md`). Worlds 4 and 9 so far, and both are built, world 9 with one of its towns.
 
 ```
 specs/worlds/

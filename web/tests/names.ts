@@ -28,9 +28,9 @@ export function world(n: number): World {
   if (!found) throw new Error(`no world ${String(n)}`)
   return found
 }
-/** A town of World 4. */
-export function town(id: string): string {
-  const found = world(4).map?.towns.find((t) => t.id === id)
+/** A town, of World 4 where no other is said. */
+export function town(id: string, n = 4): string {
+  const found = world(n).map?.towns.find((t) => t.id === id)
   if (!found) throw new Error(`no town ${id}`)
   return found.name
 }

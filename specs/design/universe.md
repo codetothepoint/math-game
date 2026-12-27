@@ -18,7 +18,7 @@ World 1 is nearest the bright middle and World 12 is the farthest out, always tu
 - Where there is room to spare, some of it is left as sky instead of making the globes bigger.
 
 ## 3. What it looks like
-- **The globes** stay as they are: small round worlds with big simple things standing on them, from their own mathematics. A world that can be landed on is in full colour with clouds and a glow, and its name is on a white label. The others are plans in chalk, each in its own colour, with their names in white on the sky.
+- **The globes** stay as they are: small round worlds with big simple things standing on them, from their own mathematics. A world that can be landed on is in full colour with clouds and a glow of its own, a little bigger, and its name is on a white label. Tessera is green with a river round it; Equilibria is sand-colored with its canyons' layers all the way round, a golden arch and a level balance on top. **(proposal)** The others are plans in chalk, each in its own colour, with their names in white on the sky.
 - **The route** is one dashed line from World 1 to World 12. Its dashes move slowly the way it goes, and stand still under reduce motion.
 - **The sky** is flat bands of night, like the rest of the game's drawing: two arms in deep violet, a warm bright middle, and small sharp stars that are thickest in the arms. It stays darker than the names and the globes everywhere they stand.
 - The start menu and the intro are a dark, empty part of the same sky, far below the galaxy. The way to the chart is up and out.

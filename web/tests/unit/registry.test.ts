@@ -36,6 +36,12 @@ describe('stall registry', () => {
     }
   })
 
+  it('GF-09: no two towns and no two stalls of any worlds share an id, since the saved game keeps them by that alone', () => {
+    const towns = WORLDS.worlds.flatMap((w) => w.map?.towns ?? [])
+    for (const ids of [towns.map((t) => t.id), towns.flatMap((t) => t.stalls.map((s) => s.id))])
+      expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([])
+  })
+
   it('H-21: the shipped registry names only real stalls', () => {
     expect(registryProblems(BUILT_STALLS, WORLDS)).toEqual([])
   })
