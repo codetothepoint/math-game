@@ -1393,7 +1393,12 @@ test('H-01, H-24: into the harness from the start menu, a stall played from it, 
 
 // Every shop but the Bakery stands on one frame (specs/stalls/w04-octus-shops.md §9). Its own play is in the unit tests; here
 // a round goes through on a real screen, with room for a finger in each shape.
-const SHOPS: readonly { id: string; made: (page: Page) => Promise<void> }[] = [
+const SHOPS: readonly {
+  id: string
+  /** Its town, where that isn't Octus Valley. */
+  town?: string
+  made: (page: Page) => Promise<void>
+}[] = [
   {
     id: 'pizza-counter',
     made: async (page) => {
@@ -1439,10 +1444,19 @@ const SHOPS: readonly { id: string; made: (page: Page) => Promise<void> }[] = [
     id: 'bulk-bins',
     made: (page) => press(button(page, 'Gate on one mark')),
   },
+  {
+    id: 'ledger-office',
+    town: 'port-ledger',
+    made: async (page) => {
+      await press(button(page, /^Rope one more of the hundreds/))
+      for (const wheel of ['hundreds', 'tens', 'ones'])
+        await press(button(page, new RegExp(`^The page’s ${wheel}, one up`)))
+    },
+  },
 ]
-for (const { id, made } of SHOPS)
+for (const { id, town = 'hearthbake', made } of SHOPS)
   eachFold(`SH §9: a round of the ${id}, played, and the next one`, async ({ page }) => {
-    await page.goto(`./#/worlds/4/towns/hearthbake/stalls/${id}/play`)
+    await page.goto(`./#/worlds/4/towns/${town}/stalls/${id}/play`)
     const submit = button(page, 'Submit')
     // By its whole name: a place in a tag can be the next to stamp.
     const next = page.getByRole('button', { name: 'Next', exact: true })
