@@ -25,14 +25,17 @@ import {
   widthOf,
   word,
 } from '../../shared/pen.js'
+import { OWN_INK } from '../../shared/docket.js'
 import { drawCounter } from '../../shared/wheels.js'
-import { LABEL, OPENING, WRITE } from '../logic/index.ts'
-import { END, JOY, jumping, rolling, TOOT, tooting } from './beats.js'
-import { inTruck } from './crane.js'
+import { LABEL, OPENING, WRITE, writes } from '../logic/index.ts'
+import { COUNT, counting, END, JOY, jumping, rolling, SOON, TOOT, tooting } from './beats.js'
+import { countOut, inTruck } from './crane.js'
 import { drawPiece, ICONS } from './crates.js'
 import { docketOf, drawDocket } from './docket.js'
 import { stand } from './layout.js'
-import { bounds } from './pieces.js'
+import { drawLeft, drawYard, goingBack, keepOff } from './leftovers.js'
+import { crateOf, sideTruck } from './pictures.js'
+import { bounds, KINDS } from './pieces.js'
 
 /** LD-43: each truck's color and the shape of its badge. The first four are the four teeth of the roof. */
 const TRUCKS = [
@@ -155,15 +158,11 @@ export function drawRoom(c, M) {
 
 /* ───────── the bench ───────── */
 /**
- * LD-06: the lever: a big green handle-box, a ball on an arm that comes down toward the player, and its word. `k`: how far down,
- * 0 to 1. While there is nothing to lift all of it is grey. `woke`: how far the ring is that goes round it as it comes alive, 0
- * to 1. `glow`: LD-22.
+ * The one big thing to press: a green box that is grey while there is nothing for it to do. `woke`: how far the ring is that goes
+ * round it as it comes alive, 0 to 1. `glow`: LD-22.
  */
-function drawLever(c, M, { k, live, held, woke = 1, glow = 0 }) {
-  const { x, y, w, h } = M.lever,
-    on = live || k > 0,
-    mx = x + w / 2,
-    r = Math.min(20, h * 0.1),
+function housing(c, { x, y, w, h }, { live, on = live, held, woke = 1, glow = 0, down = 0 }) {
+  const r = Math.min(20, h * 0.1),
     [face, edge, line] = on ? ['#3fa45a', '#1f6a34', '#17512a'] : ['#c9c3b4', '#8b867a', '#8b867a']
   if (live && !held) {
     const g = 5 + glow * 5
@@ -181,8 +180,45 @@ function drawLever(c, M, { k, live, held, woke = 1, glow = 0 }) {
     }
   }
   shape(c, box(x, y + 6, w, h - 6, r), edge)
-  shape(c, box(x + 1.5, y + 1.5, w - 3, h - 9, r), face, line, 3)
-  shape(c, box(x + 10, y + 6, w - 20, 6, 3), 'rgba(255,255,255,.35)')
+  shape(c, box(x + 1.5, y + down + 1.5, w - 3, h - 9, r), face, line, 3)
+  shape(c, box(x + 10, y + down + 6, w - 20, 6, 3), 'rgba(255,255,255,.35)')
+  return line
+}
+/** LD-20: **Send** stands where the lever was: a truck on the same green box, and its word. */
+function drawSend(c, M, S) {
+  const { x, y, w, h } = M.lever,
+    down = S.held && S.live ? 4 : 0,
+    size = Math.min(h * 0.19, w * 0.33, 44),
+    wy = y + h - 9 - size * 0.62,
+    k = Math.min((w - 20) / 104, (h - size * 1.5 - 24) / 62),
+    my = y + down + 12 + (wy - size * 0.6 - y - 12) / 2,
+    grey = ['#b5afa1', '#8b867a', '#6f695b']
+  housing(c, M.lever, { ...S, down })
+  c.save()
+  // It can't wait to go.
+  const go = S.live ? S.glow * 3 : 0
+  sideTruck(c, x + w / 2 + go, my + 27 * k, k, {
+    look: S.live ? undefined : grey,
+    dull: !S.live,
+    load: (c) => {
+      for (const dx of [-17, 2, 21])
+        if (S.live) crateOf(c, dx, -19, 17, 'letters', { lid: 0 })
+        else shape(c, box(dx - 8.5, -27.5, 17, 17, 1.5), '#bdb7a9', '#8b867a', 2)
+    },
+  })
+  c.restore()
+  word(c, LABEL.send, x + w / 2, wy + down, size, { fill: S.live ? '#fff' : '#6f695b' })
+}
+/**
+ * LD-06: the lever: a handle-box, a ball on an arm that comes down toward the player, and its word. `k`: how far down, 0 to 1.
+ * While there is nothing to lift all of it is grey.
+ */
+function drawLever(c, M, S) {
+  const { x, y, w, h } = M.lever,
+    { k, live } = S,
+    on = live || k > 0,
+    mx = x + w / 2,
+    line = housing(c, M.lever, { ...S, on })
   // its word, along the foot
   const size = Math.min(h * 0.19, w * 0.36, 44),
     wy = y + h - 9 - size * 0.62
@@ -232,12 +268,20 @@ export function drawBench(c, M, S) {
   drawDocket(c, docketOf(c, M, S.docket))
   learnButton(c, M.learn, LABEL.learnHow)
   if (S.phase === 'show') {
+    // LD-22: once there is nothing else to see to, it is the one next thing.
+    if (S.next > 0) {
+      const { x, y, w, h } = M.go,
+        g = 4 + S.next * 5
+      shape(c, box(x - g, y - g, w + g * 2, h + g * 2, 18 + g), `rgba(255,224,122,${S.next})`)
+    }
     button(c, M.go, LABEL.next, { down: S.pressed === 'go' })
     button(c, M.again, LABEL.again, { look: PLAIN, down: S.pressed === 'again' })
     return
   }
   const wheels = M.counter.wheels,
-    icons = [ICONS.stack, ICONS.row, ICONS.one].slice(-wheels.length)
+    icons = KINDS.map((kind) => ICONS[kind]).slice(-wheels.length),
+    // LD-20: the wheel that counts what lights on the first truck.
+    counted = S.count === null || S.calm ? null : counting(S.count, wheels.length)
   drawCounter(
     c,
     M.counter,
@@ -247,6 +291,7 @@ export function drawBench(c, M, S) {
       // What a shut wheel counts steps back.
       c.save()
       c.globalAlpha *= 1 - 0.6 * S.shut[i]
+      if (counted === i) shape(c, box(x - 26, y - 16, 52, 31, 9), '#ffe07a', '#d9562f', 2.6)
       draw(c, x, y)
       c.restore()
     }),
@@ -254,28 +299,44 @@ export function drawBench(c, M, S) {
   )
   wheels.forEach((b, i) => {
     drawShutter(c, b, S.shut[i])
-    if (S.glow?.wheel === i && S.glow.k > 0) {
+    const glow = counted === i ? 1 : S.glow?.wheel === i ? S.glow.k : 0
+    if (glow > 0) {
       c.save()
-      c.globalAlpha *= S.glow.k
+      c.globalAlpha *= glow
       shape(c, box(b.x - 1, b.y - 1, b.w + 2, b.h + 2, 10), null, '#fff', 11)
       shape(c, box(b.x - 1, b.y - 1, b.w + 2, b.h + 2, 10), null, '#e2583a', 5.5)
       c.restore()
     }
   })
-  drawLever(c, M, S.lever)
+  if (S.lever.send) drawSend(c, M, S.lever)
+  else drawLever(c, M, S.lever)
 }
 
 /* ───────── the dock ───────── */
-/** LD-42: a truck's plate, over its windscreen and clear of its badge: its box, and how big the number is. */
+/**
+ * LD-42: a truck's plate, over its windscreen and clear of its badge: its box, how big the number is, and how far its figures are
+ * drawn in where four of them have to go on a narrow truck. With no number yet it is as wide as three figures, whatever the
+ * answer has (LD-20).
+ */
 export function plateOn(c, M, i, text) {
   const { cab, w, mid } = M.trucks[i],
-    most = w + M.gap - 3
+    most = w + M.gap - 3,
+    figures = text || '000',
+    least = figures.length > 4 && M.W < 600 ? 9 : 11
   let size = clamp(Math.min(w * 0.36, cab.h * 0.4), 12, 28)
-  const wide = () => Math.max(size * 1.7, widthOf(c, text, size) + size * 0.6)
-  while (size > 11 && wide() > most) size -= 0.5
+  const wide = () => Math.max(size * 1.7, widthOf(c, figures, size) + size * 0.6)
+  while (size > least && wide() > most) size -= 0.5
   const pw = Math.min(most, wide()),
-    h = size * 1.24
-  return { x: mid - pw / 2, y: cab.y + cab.h * 0.5 - h, w: pw, h, size }
+    h = size * 1.24,
+    room = pw - Math.min(size * 0.4, 5)
+  return {
+    x: mid - pw / 2,
+    y: cab.y + cab.h * 0.5 - h,
+    w: pw,
+    h,
+    size,
+    squeeze: Math.min(1, room / widthOf(c, figures, size)),
+  }
 }
 /**
  * LD-45: the sign of a pile, on its stake. The live one is framed as its line on the docket is. `flip`: how far it has turned
@@ -315,7 +376,7 @@ function truck(
   M,
   i,
   crates,
-  { down = 0, squash = 0, lit = false, plate = null, bump = 0, toot = null },
+  { down = 0, squash = 0, lit = false, plate = null, bump = 0, toot = null, shake = 0 },
 ) {
   const t = M.trucks[i],
     { x, y, w, h, bed, cab, mid } = t,
@@ -364,17 +425,32 @@ function truck(
   at(c, mid, by, r / 11, (c) => shape(c, BADGE[i % BADGE.length], '#fffaf0', line, 26 / (r + 4)))
   shape(c, box(mid - cab.w * 0.2, cab.y + cab.h - 6, cab.w * 0.4, 3, 1.5), dark)
   for (const p of crates) drawPiece(c, p, { lit })
-  if (plate !== null) {
-    const p = plateOn(c, M, i, plate)
-    at(c, mid, p.y + p.h / 2, 1 + 0.28 * bump, (c) => {
+  if (plate) {
+    // LD-20: while the player writes it, it is framed as the sum on the docket is, and what is on it is in the player's ink.
+    const { text, own, framed } = plate,
+      p = plateOn(c, M, i, text)
+    at(c, mid + shake, p.y + p.h / 2, 1 + 0.28 * bump, (c) => {
+      if (framed) shape(c, box(-p.w / 2 - 2, -p.h / 2 - 2, p.w + 4, p.h + 4, p.h * 0.32), '#fff')
       shape(
         c,
         box(-p.w / 2, -p.h / 2, p.w, p.h, p.h * 0.28),
-        '#fffaf0',
-        line,
+        framed ? '#fff3e6' : '#fffaf0',
+        framed ? '#d9562f' : line,
         Math.max(2, lw * 0.8),
       )
-      word(c, plate, 0, p.size * 0.05, p.size)
+      if (!text) {
+        // a blank, to be written on
+        const u = Math.min(p.w * 0.3, p.size)
+        stroke(
+          c,
+          `M${-u} ${p.h * 0.24}H${u}`,
+          framed ? OWN_INK : '#a99c86',
+          Math.max(1.8, p.size / 8),
+        )
+        return
+      }
+      c.scale(p.squeeze, 1)
+      word(c, text, 0, p.size * 0.05, p.size, { fill: own ? OWN_INK : INK })
     })
   }
   if (toot !== null) {
@@ -459,6 +535,9 @@ function mary(c, M, { jump = 0, ...pose }) {
 }
 const poseOf = (S) => {
   const says = S.words?.kind
+  if (says === 'silly') return { phi: 0.45, shrug: 1, mood: 'sigh' }
+  // LD-15: until it has played out she only looks on.
+  if (says === 'asks' || (S.left?.play && !says)) return { phi: 0.7 }
   if (S.phase === 'show') {
     if (S.best && S.t < JOY)
       return { mood: 'glad', wave: 1, t: S.t / 700, jump: S.calm ? 0 : jumping(S.t) }
@@ -468,11 +547,33 @@ const poseOf = (S) => {
   // LD-13: no mistake, so she only turns to the pile.
   if (says === 'first') return { phi: 0.8 }
   if (says === 'good') return { mood: 'glad', thumb: 1 }
+  // LD-20: she turns to the trucks, and to the first of them.
+  if (says === 'write') return { phi: 0.35, point: 1 }
+  if (says === 'count') return { phi: 0.2, point: 1 }
   return S.phase === 'lift' ? { phi: 0.8 } : {}
 }
 /** LD-16: the small hand, showing the lever or a wheel, over and over. `t`: how long it has been there. */
 const HAND_MS = 2400
+/** LD-20: at **Send** it comes, presses once, and goes. */
+function showSend(c, M, t, calm) {
+  const u = calm ? 0.5 : (t % HAND_MS) / HAND_MS,
+    fade = calm ? 1 : Math.min(1, u * 9, (1 - u) * 6),
+    { x, y, w, h } = M.lever,
+    k = M.small ? 1 : 1.25 * M.k,
+    near = ease(clamp(u / 0.32, 0, 1)),
+    press = calm ? 0 : Math.sin(Math.PI * clamp((u - 0.36) / 0.2, 0, 1)),
+    px = Math.min(x + w * 0.52, M.right - 46 * k),
+    py = y + h * 0.5
+  if (press > 0) {
+    c.save()
+    c.globalAlpha *= 1 - (u - 0.36) / 0.2
+    shape(c, oval(px, py, 12 + 26 * ((u - 0.36) / 0.2)), null, '#fff', 4)
+    c.restore()
+  }
+  hand(c, px + (1 - near) * 16, py + (1 - near) * 26 - press * 5, k * (1 - 0.08 * press), fade)
+}
 function showHow(c, M, { move, wheel, t }, calm) {
+  if (move === 'send') return showSend(c, M, t, calm)
   const u = calm ? 0.55 : (t % HAND_MS) / HAND_MS,
     fade = calm ? 1 : Math.min(1, u * 9, (1 - u) * 6),
     go = ease(clamp((u - 0.2) / 0.4, 0, 1)),
@@ -519,26 +620,31 @@ export function captionAt(c, M) {
 /**
  * Where Mary's words go, and what they stay off: the crates and their signs, and all that hangs or stands in the yard. On a wide,
  * short window they go up between the chevron and Learn how, else beside her head, over the platform. Where there is no room for
- * them they go over the empty hooks. `hooked`: there are crates on the hooks.
+ * them they go over the empty hooks. `hooked`: there are crates on the hooks. `keep`: boxes to stay off in place of the piles.
  */
-export function wordsAt(c, M, text, piles, hooked = false) {
+export function wordsAt(c, M, text, piles, hooked = false, keep = null) {
   const { who, small, high, platform, scene } = M,
     beside = who.x + 34 * who.k + 6,
     { bed } = M.trucks[0],
     size = wordsOf(M),
     yard = { ...scene, y: bed.y, h: M.floor - bed.y },
-    stood = stand(M, piles).flatMap(({ x, pieces }) => {
-      const pile = bounds(pieces)
-      return [
-        ...(pieces.length ? [{ b: pile, w: Math.max(60, 25000 / (pile.w * pile.h || 1)) }] : []),
-        { b: { ...M.sign, x, h: M.sign.foot - M.sign.y }, w: 60 },
-      ]
-    }),
+    stood = keep
+      ? keep.map((b) => ({ b, w: 60 }))
+      : stand(M, piles).flatMap(({ x, pieces }) => {
+          const pile = bounds(pieces)
+          return [
+            ...(pieces.length
+              ? [{ b: pile, w: Math.max(60, 25000 / (pile.w * pile.h || 1)) }]
+              : []),
+            { b: { ...M.sign, x, h: M.sign.foot - M.sign.y }, w: 60 },
+          ]
+        }),
     tries = small
       ? [
           ...(high ? [[M.caption.w + 6, 20]] : []),
-          [high ? M.caption.w + 6 : 330, 17],
-          [high ? M.caption.w + 6 : 330, 15],
+          // Never wider than the dock is.
+          [high ? M.caption.w + 6 : Math.min(330, scene.w - 12), 17],
+          [high ? M.caption.w + 6 : Math.min(330, scene.w - 12), 15],
           [200, 17],
           [200, 15],
           [180, 15],
@@ -581,6 +687,12 @@ function speech(c, M, b) {
     above = b.y + b.h <= head + 4
   bubble(c, b, { x: above ? clamp(x, b.x + 1, b.x + b.w - 1) : x, y: head + 24 * k })
 }
+/** LD-20: the crates of the first truck that come forward to be counted, framed as the wheel that counts them is. */
+function forward(c, { box: b, pieces }) {
+  shape(c, box(b.x, b.y, b.w, b.h, 5), null, '#fff', 6)
+  shape(c, box(b.x, b.y, b.w, b.h, 5), '#fff3e6', '#d9562f', 3)
+  for (const p of pieces) drawPiece(c, p, { lit: true })
+}
 /** LD-23: bits of paper from the crane's beam. */
 function confetti(c, M, t) {
   if (t < 150 || t > JOY) return
@@ -616,7 +728,13 @@ function confetti(c, M, t) {
 export function drawDock(c, M, S) {
   const { board, phase, lift, t, calm } = S,
     n = board.load.trucks,
-    over = phase === 'show'
+    over = phase === 'show',
+    X = S.left,
+    E = writes(M.level) ? SOON : END,
+    // LD-20: which crates of the first truck light now, that shows how a truck is counted.
+    kind =
+      S.count === null || calm ? null : KINDS.slice(-board.wheels)[counting(S.count, board.wheels)],
+    counted = kind && countOut(M, board.each, kind, ease(clamp((S.count % COUNT.kind) / 160, 0, 1)))
   c.save()
   c.beginPath()
   c.rect(0, 0, M.wide ? M.desk.x : M.W, M.wide ? M.H : M.desk.y - 2)
@@ -624,9 +742,29 @@ export function drawDock(c, M, S) {
 
   const held = lift?.working ? lift.rig.crates(lift.t) : null,
     // While the docket says how many are left at the end, they light.
-    lit = over && !calm && t >= END.answer && t < END.answer + 1300
+    lit = over && !calm && t >= E.answer && t < E.answer + 1300
   mary(c, M, { blink: S.blink, ...poseOf(S) })
-  const stood = held ? null : stand(M, board.piles),
+  // LD-15: what is left has grown, and has a sign of its own. As it all goes back, both show.
+  const back = X ? goingBack(X) : 0
+  if (X) {
+    const lone = (q) => {
+      c.save()
+      c.globalAlpha *= 1 - q.gone
+      sign(c, M, { n: q.n, x: q.x, live: true, dim: 0, over: true })
+      c.restore()
+    }
+    c.save()
+    c.globalAlpha *= 1 - back
+    drawLeft(c, M, X, lone)
+    c.restore()
+    if (back > 0) {
+      c.save()
+      c.globalAlpha *= back
+      drawLeft(c, M, { ...X, play: null, again: true }, lone)
+      c.restore()
+    }
+  }
+  const stood = held ? null : X ? [] : stand(M, board.piles),
     pieces =
       held?.platform ?? stood.flatMap((q, i) => q.pieces.map((p) => ({ ...p, dim: i ? 1 : 0 })))
   pieces.forEach((p, i) => {
@@ -641,11 +779,12 @@ export function drawDock(c, M, S) {
   const signs = held
     ? lift.rig.signs(lift.t)
     : stood.map((q, i) => ({ n: q.n, x: q.x, live: !i, dim: i ? 1 : 0 }))
-  // LD-07: with nothing left there is nothing to count.
-  for (const q of signs) if (q.n) sign(c, M, { ...q, over, flip: q.live ? S.flip : 1 })
+  // LD-07: with nothing left there is nothing to count. At the plates it says already that no more can go round.
+  for (const q of signs)
+    if (q.n) sign(c, M, { ...q, over: over || S.write, flip: q.live ? S.flip : 1 })
   posts(c, M)
   for (let i = 0; i < n; i++) {
-    const gone = over ? rolling(t, i, calm) : 0
+    const gone = over ? rolling(t, i, calm, E) : 0
     if (gone >= 1) continue
     // LD-04: one short toot together after a good lift, and the tune at the end.
     const toot = calm
@@ -656,17 +795,23 @@ export function drawDock(c, M, S) {
             ? S.since / TOOT
             : null,
       back = 1 - (1 - clamp(S.arrive * 1.4 - (i / n) * 0.4, 0, 1)) ** 3
-    truck(c, M, i, held ? held.trucks[i] : inTruck(M, i, board.each), {
+    c.save()
+    if (S.count !== null && i) c.globalAlpha *= 0.5
+    const on = held ? held.trucks[i] : inTruck(M, i, board.each)
+    truck(c, M, i, counted && !i ? on.filter((p) => p.kind !== kind) : on, {
+      lit: !i && calm && S.count !== null,
       down: gone ** 1.8 * (M.floor - M.yard.y + 30) + (1 - back) * (M.yard.h + 20),
       squash:
         (S.since < 0 || S.since > 700
           ? 0
           : Math.sin(S.since / 45) * Math.exp(-S.since / 150) * (M.small ? 4 : 8)) -
         (over && toot !== null ? Math.sin(Math.PI * toot) * (M.small ? 4 : 7) : 0),
-      plate: board.each ? WRITE.number(board.each) : null,
+      plate: board.each ? S.plate : null,
       bump: S.bump,
+      shake: S.shake * M.trucks[i].w * 0.06,
       toot,
     })
+    c.restore()
   }
   for (let i = 0; i < n; i++)
     hook(
@@ -677,6 +822,14 @@ export function drawDock(c, M, S) {
       lift?.rig.hung[i],
     )
   beam(c, M)
+  // Where the first truck is too small for them they are over the others, which have stepped back.
+  if (counted) forward(c, counted)
+  if (X) {
+    c.save()
+    c.globalAlpha *= 1 - back
+    drawYard(c, M, X, (i) => TRUCKS[i % TRUCKS.length])
+    c.restore()
+  }
   if (held) for (const p of held.air) drawPiece(c, p, { up: 3 })
   if (over && S.best && !calm) confetti(c, M, t)
   c.restore()
@@ -695,6 +848,7 @@ export function drawDock(c, M, S) {
           S.words.text,
           S.words.piles ?? board.piles,
           ['many', 'first'].includes(S.words.kind),
+          X ? keepOff(M, X.left) : null,
         ),
       )
     c.restore()

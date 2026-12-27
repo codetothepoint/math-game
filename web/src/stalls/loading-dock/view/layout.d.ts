@@ -1,5 +1,5 @@
 import type { Bench, Box, Window } from '../../shared/bench.js'
-import type { Round } from '../logic/index.ts'
+import type { Level, Round } from '../logic/index.ts'
 import type { Fit, Piece } from './pieces.js'
 
 export interface Truck extends Box {
@@ -9,6 +9,8 @@ export interface Truck extends Box {
   readonly cab: Box
 }
 export interface Measured extends Bench {
+  readonly level: Level
+  /** And of **Send**, that stands there for the plates (LD-20). */
   readonly lever: Box
   readonly short: boolean
   readonly small: boolean
@@ -17,6 +19,8 @@ export interface Measured extends Bench {
   readonly edge: Box
   readonly yard: Box
   readonly beam: Box
+  /** How wide the crane's posts are, at both sides of the dock. */
+  readonly post: number
   /** Mary's feet and her size: she is about 118 of her own units tall and 60 wide. */
   readonly who: { readonly x: number; readonly y: number; readonly k: number }
   /** Whether her words go up between the chevron and Learn how. */
@@ -26,8 +30,12 @@ export interface Measured extends Bench {
     readonly loose: Fit
     readonly stacked: Fit | null
   }
-  /** LD-45: a sign's board, but for where it stands along the platform, how big its number is, and where its stake ends. */
-  readonly sign: Omit<Box, 'x'> & { readonly figure: number; readonly foot: number }
+  /** LD-45: a sign's board, but for where it stands along the platform, how big its number is, where its stake ends, and how far from it its pile stands. */
+  readonly sign: Omit<Box, 'x'> & {
+    readonly figure: number
+    readonly foot: number
+    readonly gap: number
+  }
   readonly trucks: readonly Truck[]
   /** How crates are set out on a truck: under a hundred, and from a hundred on where a level goes that far. */
   readonly loose: Fit
@@ -41,4 +49,16 @@ export function stand(
   M: Measured,
   piles: readonly number[],
 ): { readonly n: number; readonly x: number; readonly pieces: readonly Piece[] }[]
+/** LD-15: the crates that are left, bigger: how big, where each one's middle is, and where their sign stands. */
+export function grown(
+  M: Measured,
+  n: number,
+): {
+  readonly size: number
+  readonly sign: number
+  readonly box: Box
+  readonly at: readonly { readonly x: number; readonly y: number }[]
+}
+/** The three signs for them. */
+export function signsAt(M: Measured): readonly Box[]
 export function pulled(M: Measured, dy: number): number

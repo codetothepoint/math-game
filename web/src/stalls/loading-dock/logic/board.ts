@@ -1,7 +1,7 @@
 // specs/stalls/w04-loading-dock.md §2: the round as the player has it: what is still to share, what is done, and what is on the
 // wheels. Every good lift breaks the problem into a done part and a smaller new one (LD-02). Each move gives back a new board, or
 // the same one where the move can't be made.
-import { pilesOf, WHEELS, type Load, type Round } from './rounds.ts'
+import { pilesOf, WHEELS, writes, type Load, type Round } from './rounds.ts'
 
 export interface Board {
   readonly load: Load
@@ -19,6 +19,11 @@ export interface Board {
   /** On each truck, and still on the platform. */
   readonly each: number
   readonly left: number
+  /** LD-20: whether the plates say what every truck got. Below level 4 they always do; from there on the player writes them. */
+  readonly written: boolean
+  /** How many numbers for the plates were off, and the last of them. **Send** waits until it is another one. */
+  readonly off: number
+  readonly last: number | null
 }
 
 export function newBoard({ level, load, set }: Round): Board {
@@ -32,6 +37,9 @@ export function newBoard({ level, load, set }: Round): Board {
     stuck: null,
     each: 0,
     left: load.crates,
+    written: !writes(level),
+    off: 0,
+    last: null,
   })
 }
 
@@ -42,18 +50,28 @@ export const live = ({ piles }: Pick<Board, 'piles'>): number => piles[0] ?? 0
 export const finished = ({ left, load }: Pick<Board, 'left' | 'load'>): boolean =>
   left < load.trucks
 
+/** LD-20: no more can go round, and the player is still to write what every truck got. */
+export const writing = (board: Pick<Board, 'left' | 'load' | 'written'>): boolean =>
+  finished(board) && !board.written
+
+/** LD-07: there is nothing more to do on the dock, and the end begins. */
+export const complete = (board: Pick<Board, 'left' | 'load' | 'written'>): boolean =>
+  finished(board) && board.written
+
 /**
  * LD-05: which wheels are open, the largest place first: those where at least one of what they count goes round. 17 for 4 trucks
- * leaves only the ones, because giving ten each would take 40.
+ * leaves only the ones, because giving ten each would take 40. For the plates all of them are (LD-20).
  */
-export const openWheels = (board: Pick<Board, 'piles' | 'load' | 'wheels'>): boolean[] =>
+export const openWheels = (
+  board: Pick<Board, 'piles' | 'load' | 'wheels' | 'left' | 'written'>,
+): boolean[] =>
   Array.from(
     { length: board.wheels },
-    (_, i) => 10 ** (board.wheels - 1 - i) * board.load.trucks <= live(board),
+    (_, i) => writing(board) || 10 ** (board.wheels - 1 - i) * board.load.trucks <= live(board),
   )
 
 export const turnTo = (board: Board, n: number): Board =>
-  board.set === n || finished(board) ? board : Object.freeze({ ...board, set: n })
+  board.set === n || complete(board) ? board : Object.freeze({ ...board, set: n })
 
 /** LD-06. */
 export const canPull = (board: Board): boolean =>
@@ -81,16 +99,20 @@ function taken(piles: readonly number[], takes: number): readonly number[] {
   const still = after.filter(Boolean)
   return Object.freeze(still.length ? still : [0])
 }
-const gave = (board: Board, each: number): Board =>
-  Object.freeze({
+function gave(board: Board, each: number): Board {
+  const left = board.left - each * board.load.trucks
+  return Object.freeze({
     ...board,
     piles: taken(board.piles, each * board.load.trucks),
     lifts: Object.freeze([...board.lifts, each]),
     set: 0,
     stuck: null,
     each: board.each + each,
-    left: board.left - each * board.load.trucks,
+    left,
+    // LD-20: where one lift gave every truck all it got there is nothing to add, and the plates are written with it.
+    written: board.written || (!board.lifts.length && left < board.load.trucks),
   })
+}
 
 /** LD-02, LD-03: one pull of the lever. Where there isn't enough nothing changes, and the wheels stay as they are. */
 export function pull(board: Board): Board {
@@ -98,6 +120,20 @@ export function pull(board: Board): Board {
   return enough(board)
     ? gave(board, board.set)
     : Object.freeze({ ...board, over: board.over + (fitsAll(board) ? 0 : 1), stuck: board.set })
+}
+
+/** LD-20: **Send** can be pressed: there is a number for the plates, and not the one that was just off. */
+export const canSend = (board: Board): boolean =>
+  writing(board) && board.set > 0 && board.set !== board.last
+
+/** LD-20: the number on the wheels is what every truck got, or it isn't, and then nothing leaves and nothing is taken away. */
+export function send(board: Board): Board {
+  if (!canSend(board)) return board
+  return Object.freeze(
+    board.set === board.each
+      ? { ...board, written: true }
+      : { ...board, off: board.off + 1, last: board.set },
+  )
 }
 
 /** LD-03: what each hook gets of `there` crates when there isn't enough for all: they fill one after another. */
@@ -141,12 +177,17 @@ export interface Written {
   readonly set: number
   readonly over: number
   readonly stuck: number | null
+  /** LD-20: the numbers for the plates that were off. */
+  readonly off: number
+  readonly last: number | null
 }
-export const written = ({ lifts, set, over, stuck }: Board): Written => ({
+export const written = ({ lifts, set, over, stuck, off, last }: Board): Written => ({
   lifts,
   set,
   over,
   stuck,
+  off,
+  last,
 })
 
 /**
@@ -156,10 +197,15 @@ export const written = ({ lifts, set, over, stuck }: Board): Written => ({
 export function boardFrom(round: Round, w: Written): Board | null {
   const most = 10 ** WHEELS[round.level] - 1
   const fits = (n: number): boolean => Number.isInteger(n) && n >= 0 && n <= most
-  if (![w.set, w.stuck ?? 0, ...w.lifts].every(fits) || w.lifts.includes(0)) return null
+  if (![w.set, w.stuck ?? 0, w.last ?? 0, ...w.lifts].every(fits) || w.lifts.includes(0))
+    return null
   let board = newBoard(round)
   for (const n of w.lifts) if (n * round.load.trucks <= board.left) board = gave(board, n)
-  if (finished(board)) return Object.freeze({ ...board, set: 0, over: w.over })
+  if (complete(board)) return Object.freeze({ ...board, set: 0, over: w.over })
+  if (writing(board)) {
+    const last = w.off && w.last !== board.each ? w.last : null
+    return Object.freeze({ ...board, set: w.set, over: w.over, off: w.off, last })
+  }
   const open = openWheels(board)
   const set = open.reduce((sum, is, i) => {
     const place = 10 ** (open.length - 1 - i)

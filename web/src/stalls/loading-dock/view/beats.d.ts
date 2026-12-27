@@ -11,6 +11,13 @@ export const SPLIT: Readonly<Record<'room' | 'part' | 'hold' | 'settle' | 'done'
 export const END: Readonly<
   Record<'toot' | 'note' | 'sum' | 'answer' | 'roll' | 'each' | 'away', number>
 >
+export const SOON: typeof END
+export const ADD: Readonly<Record<'from' | 'to', number>>
+export const COUNT: Readonly<Record<'kind' | 'lit' | 'rest', number>>
+export const LEFT: Readonly<
+  Record<'grow' | 'up' | 'rise' | 'play' | 'says' | 'back' | 'hold', number>
+>
+export function counting(t: number, kinds: number): number | null
 export const PULSE: Readonly<Record<'every' | 'long', number>>
 export interface Beat {
   readonly opens: number
@@ -37,7 +44,7 @@ export function splitting(
 export function bumped(since: number): number
 export function notesOf(truck: number, trucks: number): number[]
 export function tooting(t: number, truck: number, trucks: number): number | null
-export function rolling(t: number, truck: number, calm?: boolean): number
-export function over(trucks: number): number
+export function rolling(t: number, truck: number, calm?: boolean, end?: typeof END): number
+export function over(trucks: number, end?: typeof END): number
 export function jumping(t: number): number
 export function pulsing(t: number): number

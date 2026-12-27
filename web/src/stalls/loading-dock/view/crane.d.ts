@@ -1,9 +1,17 @@
+import type { Box } from '../../shared/bench.js'
 import type { Board } from '../logic/index.ts'
 import type { Beat } from './beats.js'
 import type { Measured } from './layout.js'
-import type { Piece } from './pieces.js'
+import type { Kind, Piece } from './pieces.js'
 
 export function inTruck(M: Measured, truck: number, n: number): Piece[]
+/** The crates of one kind on the first truck, as they come forward to be counted. */
+export function countOut(
+  M: Measured,
+  each: number,
+  kind: Kind,
+  k?: number,
+): { readonly box: Box; readonly pieces: readonly Piece[] } | null
 export function rig(
   M: Measured,
   before: Board,

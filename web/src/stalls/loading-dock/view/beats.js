@@ -82,6 +82,11 @@ export const END = {
   each: 130,
   away: 850,
 }
+/**
+ * LD-12: from level 4 the player has written the sum already, or there was none, so the job gets its answer soon, and the trucks
+ * go as long after it as ever.
+ */
+export const SOON = { ...END, sum: -1000, answer: 1000, roll: 2650 }
 /** How long the joy of a load done in the fewest lifts lasts (LD-23). */
 export const JOY = 2600
 /** From the opening of a round that was left with nothing more to do, to its end (LD-50). */
@@ -101,12 +106,29 @@ export function tooting(t, truck, trucks) {
   return null
 }
 /** How far a truck has rolled off, 0 to 1. Under reduce motion it is there, and then it isn't. */
-export function rolling(t, truck, calm = false) {
-  if (calm) return t >= END.roll ? 1 : 0
-  return clamp((t - END.roll - truck * END.each) / END.away, 0, 1)
+export function rolling(t, truck, calm = false, end = END) {
+  if (calm) return t >= end.roll ? 1 : 0
+  return clamp((t - end.roll - truck * end.each) / end.away, 0, 1)
 }
 /** When the last thing at the end has moved. */
-export const over = (trucks) => END.roll + END.each * (trucks - 1) + END.away
+export const over = (trucks, end = END) => end.roll + end.each * (trucks - 1) + end.away
+
+/** LD-20: on the docket the answers of the done lines come down to be added up once the last split has been told. */
+export const ADD = { from: SPLIT.done - 60, to: SPLIT.done + 360 }
+/** LD-20: how a truck is counted: each kind lights for a while, the largest first, and after the last it starts over. */
+export const COUNT = { kind: 1000, lit: 860, rest: 900 }
+/** Which kind lights `t` ms after the count began, 0 the largest of the `kinds` there are wheels for, or null in between. */
+export function counting(t, kinds) {
+  const u = t % (COUNT.kind * kinds + COUNT.rest),
+    i = Math.floor(u / COUNT.kind)
+  return t >= 0 && i < kinds && u - i * COUNT.kind < COUNT.lit ? i : null
+}
+
+/**
+ * LD-15: the leftovers. The crates grow and the signs come up; a sign's scene plays, and Mary says what came of it; and where it
+ * was silly it all goes back.
+ */
+export const LEFT = { grow: 450, up: 300, rise: 420, play: 2050, says: 900, back: 380, hold: 1700 }
 /** LD-23: how high Mary is in her jump, 0 to 1. */
 export const jumping = (t) =>
   t < 100 || t > 1660 ? 0 : Math.abs(Math.sin((Math.PI * (t - 100)) / 520))

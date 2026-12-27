@@ -624,7 +624,7 @@ export const People = (() => {
     c.restore()
   }
 
-  // Draws one person. a: {phi: way they face (0 to us, + to the right), step: 0..1 or null, blink, mood, wave, thumb, shrug, t}
+  // Draws one person. a: {phi: way they face (0 to us, + to the right), step: 0..1 or null, blink, mood, wave, thumb, shrug, point, t}
   function draw(c, s, a = {}) {
     fine = a.fine || 1
     let phi = a.phi || 0
@@ -1115,9 +1115,15 @@ export const People = (() => {
         ex = X(u * W * 1.5, 0)
         ey = neck + 26
       }
+      if (a.point && u > 0) {
+        hx = X(u * W * 2.2, 8)
+        hy = neck + 16
+        ex = X(u * W * 1.6, 4)
+        ey = neck + 9
+      }
       const d = D(u * W, sw) + (carry ? 6 : 0),
         sl = s.sleeve || shirt
-      ;((a.wave || a.thumb) && u > 0 ? over : parts).push({
+      ;((a.wave || a.thumb || a.point) && u > 0 ? over : parts).push({
         d: Math.abs(d) < 3 ? 1.5 : d,
         f() {
           const cut = s.short ? 0.42 : 0.8,
@@ -1150,6 +1156,11 @@ export const People = (() => {
             c.roundRect(hx - 2.9, hy - 13, 5.8, 14, 2.9)
             fill(c, 0, sk[0])
             ink(c, sk[2], 2.2)
+          }
+          if (a.point && u > 0) {
+            // one finger, out and down toward what is in front of them
+            line(c, `M${hx} ${hy}l9.5 6`, sk[2], 6.6)
+            line(c, `M${hx} ${hy}l9.5 6`, sk[0], 3.4)
           }
           c.beginPath()
           c.arc(hx, hy, a.thumb && u > 0 ? 5.8 : 4.6, 0, TAU)
