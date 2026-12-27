@@ -10,20 +10,20 @@ Each shop has one thing to do with a finger that no other stall has, and one dec
 | Shop | Keeper | The player | The decision | Spec |
 |------|--------|-----------|--------------|------|
 | Pizza Counter | Hypatia | hands pizzas to hungry customers, and can cut the slices smaller to compare them | which pizza is more | `w04-pizza-counter.md` |
-| Fabric Shop | Ramanujan | snips a strip of cloth | how to break it up a way nobody has yet | `w04-fabric-shop.md` |
+| Fabric Shop | Ramanujan | sews scraps into a scarf of an exact length | which scraps add up to it | `w04-fabric-shop.md` |
 | Juice Stand | Zhenyi | holds a jug to pour, and lets go | when to stop | `w04-juice-stand.md` |
 | Coin Counter | Marjorie | drops dimes and pennies into a prize machine | which coins make the price | `w04-coin-counter.md` |
-| Price Tags | Jamshid | stamps numbers on tags, then opens the shop | which digit goes in which place | `w04-price-tags.md` |
-| Produce Scale | Emmy | tries weights against a melon | which weight to try next | `w04-produce-scale.md` |
+| Price Tags | Jamshid | puts mixed-up and chewed price tags right, then opens the shop | which decimal says the same as the picture or the fraction | `w04-price-tags.md` |
+| Produce Scale | Emmy | stacks crates, heaviest at the bottom | which decimal is more | `w04-produce-scale.md` |
 | Bulk Bins | David | slides a gate along a trough | how far the oats have to reach | `w04-bulk-bins.md` |
 
-None of them uses the equation board (`specs/equation-building.md`): the player's answer is the pizza, the cloth or the coins, and each shop **writes it in real notation as it is made** (SH-03). None of them has big multiplication or division: that is Port Myriad's work.
+None of them uses the equation board (`specs/equation-building.md`): the player's answer is the pizza, the cloth or the coins, and each shop **writes it in real notation** (SH-03). None of them has big multiplication or division: that is Port Myriad's work.
 
 ## 2. One round
 - SH-01: **Play at once.** One line says what to do, in at most eight words. It fades when the player first moves something (TS-31), and everything is live from the start. In the first round ever a hand shows a first move that is right, until the player makes one. That round counts toward nothing (SH-11).
 - SH-02: **Any order, and change your mind.** Whatever is put down can be picked up again until Submit. A thing dropped where it doesn't fit goes back, with no word.
-- SH-03: **The writing.** Somewhere in view the shop writes the player's work as math, as it stands: `3/8 < 1/2`, `5/6 = 2/6 + 3/6`. What the job gave is in one ink and what the player made in another (as EQ-27). It never says whether it is true and never gives a total the player should work out (EQ-13).
-- SH-04: **Submit** is the green button at the bottom right, live when the work is complete enough to play out. Pressing it settles the round at once, and what is saved is the settled round. What follows only shows it (as TG-26), and a tap hurries it.
+- SH-03: **The writing.** Somewhere in view the shop writes the player's work as math, as it stands: `3/8 < 1/2`, `2/6 + 3/6`. What the job gave is in one ink and what the player made in another (as EQ-27). It never says whether it is true and never gives a total the player should work out (EQ-13). Where the writing itself would give the answer away it waits for the result: the crates of the Produce Scale have only their own numbers until then.
+- SH-04: **Submit** is the green button at the bottom right, live when the work is complete enough to play out. Pressing it settles the round at once, and what is saved is the settled round. What follows only shows it (as TG-26), and after its first half second or so a tap hurries it.
 - SH-05: **The result is what happens** in the shop, from exactly what the player made (EQ-19). A miss is shown by the thing itself (a short glass, a crowd, a half-full bag) and by a few words that begin "Not yet" (TS-32). Never "wrong", never a red cross.
 - SH-06: **Then why.** The scene settles into a picture of why it came out so, with the math written beside it. It stays until the player goes on.
 - SH-07: **Next** starts another round, and **Again** beside it plays the same one from the start, as BK-36 and BK-141 have it. Both are there once the result has played.
@@ -53,6 +53,7 @@ None of them uses the equation board (`specs/equation-building.md`): the player'
 
 ## 7. What is kept
 - SH-50: Each shop keeps: its level and counts, the stars, the last visit's day, which first rounds have been played, the last round, and the unfinished round with what the player has made. It is part of the saved game under the stall's id, with a version number. What can't be read is kept aside and the shop starts fresh (BK-91). Explore stores nothing (GF-06).
+- SH-51: Where a shop has a new game in place of an old one, the new one starts from its first round at level 1 for everybody, whatever they had reached in the old one. The stars stay.
 
 ## 8. In the town
 - SH-60: A shop's building shows only once the shop is built (GF-07). Coin Counter, Price Tags and Bulk Bins each get theirs with their shop: the first on open grass, the other two where a cottage stood, all on level ground a short roll from a lane. The lanes and bridges planned in `specs/design/world-04/places.md` §3 are not built, because the owner is still reading them.
@@ -62,4 +63,4 @@ None of them uses the equation board (`specs/equation-building.md`): the player'
 At least, for every shop: every round its levels can draw can be solved, with the pieces it gives; every fixed first round is one of its level's; the judge agrees with exact arithmetic one step either side of the answer; no lesson uses a round's numbers; every line passes the copy rules (BK-63); a round plays through by drags, by taps and by keyboard, on the three arrangements; leaving in the middle and coming back finds the same work; text that can't be read is set aside.
 
 ## 10. Not in this build
-Hints (BK-87); the star meter on screen; sounds made for these shops; a small game or a secret goal in any of them; SH-09 in the Fabric Shop, which the owner found makes "almost no sense" (Dec 26) and which is being designed again, as are the Produce Scale and Price Tags.
+Hints (BK-87); the star meter on screen; sounds made for these shops; a small game or a secret goal in any of them.

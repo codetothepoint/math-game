@@ -1,42 +1,46 @@
 # Stall build spec: Price Tags (World 4, Octus Valley)
 
-Status: **draft v1** — Dec 26, 2026. Teaches `w04.nf.decimal-notation` (4.NF.C.6). What it shares with the other shops is `w04-octus-shops.md` (**SH-nn**).
+Status: **draft v2** — Dec 26, 2026. Teaches `w04.nf.decimal-notation` (4.NF.C.6). What it shares with the other shops is `w04-octus-shops.md` (**SH-nn**). The owner found the first game, stamping blank tags, "a bit basic", and said yes to tags the mice mixed up overnight, and later chewed (owner, Dec 26), and to pictures of it played, right and not yet. The levels, the words and the finer rules are a proposal.
 
 ## 1. The job
-Jamshid sells a little of everything, and nothing has a price on it yet. Beside each thing is what it is worth: a pile of coins, or a fraction of a dollar. The player stamps each tag, `$0.47`, then opens the shop and sees who comes.
+Jamshid sells a little of everything. In the night the mice played with the price tags, and now $0.70 hangs on the cactus and $0.07 on the goldfish. Beside each thing is what it is worth: a dollar with so many of its hundred parts colored in, or a fraction of a dollar. Put every tag back where it belongs, then open the shop and see who comes.
 
-**The decision** (TS-10) is which digit goes in which place. Seven pennies is 0.07. Stamp 0.7 and it costs ten times too much.
+**The decision** (TS-10) is which decimal says the same as the picture or the fraction. Seven hundredths is 0.07. Seven tenths is 0.7, ten times as much.
 
 ## 2. One round
-- PT-01: Two or three things stand on the shelf, each with a blank tag. The dollar sign and the point are printed on it. The player stamps the digits.
-- PT-02: The stamps stand in a row, 0 to 9. Drag one onto a place, or tap it to stamp the place that is framed; then the frame moves on to the next empty one. Tapping a place frames it, and tapping it again rubs its digit out. Stamping over a digit replaces it. A digit can also be dragged to another place, or off the tag. In the shortest wide window two places of a tag stand closer than a finger is wide; the one nearest the finger is taken.
-- PT-03: Submit is live when every tag has all its places, except that the second place after the point may be left blank: `$0.3` and `$0.30` are the same price.
+- PT-01: Three things for sale, each with its worth by it and a tag hanging from a string. In a tall window they stand on three shelves, one over the other. In a wide one they stand side by side on the counter with the tags hanging down its front, and in a square one or on a tablet the things are on a shelf over what they are worth. Over every square stands "one dollar", or "$1" where that has no room.
+- PT-02: Dragging a tag onto another, or onto the other's thing, makes the two change places. By taps: tap a tag and it stands out, then tap the one it should change with. Tapping it again puts it back.
+- PT-02a: Where the mice only chewed the tags (level 3) every tag is where it belongs, and stays there: its string holds it, and tapping another tag chooses that one instead. Nobody loses a round there by moving a tag they only meant to stamp.
+- PT-03: **Chewed tags** (from level 3). A mouse has eaten one digit out of a tag, and the hole shows where it was: `$0._5`. The stamps from 0 to 9 stand under the shelves, in one row or two. Tap a tag and then a stamp, or a stamp and then a tag, or drag a stamp onto the tag, and it fills the hole; another stamp replaces it, and the same stamp again takes it out. When only one tag still has a hole, a tapped stamp goes there without choosing the tag first.
+- PT-04: A tag has one hole at most. A stamped digit stays on its tag when the tag moves.
+- PT-05: Submit is live once the tags are not as the mice left them, moved or stamped, and no hole is left. A hole at the very end wants its digit too, though 0 there changes nothing.
+- PT-06: The mice are still there: one asleep on a shelf with a crumb of tag beside it, one that peeks out and goes in again. The one who looks out follows what the finger carries, a thump of a stamp wakes one ear of the one who sleeps, and the bell sends it running with its crumb. When everything is sold it comes back to dance. They are never in the way of a finger, and they stand where no number is.
 
 ## 3. What happens
-Submit turns the sign to Open. (In a short upright window with three things there is no room for the sign.) The things are tried one after another, left to right.
+A sign comes down, turns from "Closed" to "Open" and goes up again. The stamps are put away and the shelves take their room. Then the things are tried one after another, in order.
 
 | A price | What the player sees |
 |---------|----------------------|
-| **Right** | A customer comes up to the counter, pays exactly what it is worth in dollar notes, dimes and pennies, and takes it |
-| **Too low** | A stampede. A cloud of dust goes past, and the thing is gone. Somebody has lost a shoe |
+| **Right** | A customer comes up behind the thing, glad, and stays there with it. Exactly its worth lands on the shelf in front of it, in dollar notes, dimes and pennies, and a green tick on the tag |
+| **Too low** | A stampede. A cloud of dust goes past with feet and eyes in it, and the thing is "gone": the dust that settles says so. Somebody has lost a shoe |
 | **Too high** | Nobody. A spider spins a web on it |
 
 Jamshid says "Sold, sold, sold." when all are right, "Not yet. That went too fast." after a stampede, "Not yet. Nobody wants it." after a web, and "Not yet. Too low, and too high." after both.
-- PT-10: **Why.** A brass rail takes the stamps' place. It runs from 0 to 1 dollar with its tenths marked, or from 0 to 3 dollars where the prices go over one. Each thing stands on it at what it is worth, written as a fraction, and the player's tag hangs under it at what it says. After a right round they are together; after a miss an arrow runs from the tag to where it belongs. A price past the end hangs at the end.
+- PT-10: **Why.** Every thing now has its dollar beside it, a square of a hundred parts in ten columns, with its worth colored in (SH-09); where prices go over a dollar there are two. Under each its worth is written as it was given and as a decimal: `7/100 = 0.07`, `5/10 + 6/100 = 0.56`. The decimal has two places, as the tags have. On a thing whose tag was off, a red line runs round as many parts as the tag said, and "too low" or "too high" stands under the tag. A tag that says 0 has no line, and the line of one that says more than there is runs off the end.
 
 ## 4. Levels
-| Level | Things | What they are worth | Tag | What is new | First round |
-|-------|--------|--------------------|-----|-------------|-------------|
-| 1 | 2 | Dimes only | `$0._` | A dime is the first place | 3 dimes; 6 dimes |
-| 2 | 2 | Dimes and pennies. One of them has only pennies | `$0.__` | The second place, and a 0 to hold a place | 4 dimes 7 pennies; 5 pennies |
-| 3 | 3 | Fractions: 45/100, 7/100, 3/10 | `$0.__` | From fractions | 45/100; 7/100; 3/10 |
-| 4 | 3 | Over a dollar: 1 5/100, 2 3/10 | `$_.__` | The whole dollars | 1 25/100; 1 5/100; 2 3/10 |
-| 5 | 3 | Mixed up: 13 pennies and 2 dimes, 12/10, 6/100 + 5/10 | `$_.__` | Sort it out first | 2 dimes 13 pennies; 12/10; 5/10 + 6/100 |
+| Level | What they are worth | Tags | What is new | First round: worth, and the tag it comes with |
+|-------|--------------------|------|-------------|-------------|
+| 1 | Dollar squares | Mixed up | Tenths are columns, hundredths are small squares | 7/100 with $0.70; 37/100 with $0.37; 70/100 with $0.07 |
+| 2 | Fractions: 45/100, 7/100, 3/10 | Mixed up | From fractions | 6/10 with $0.06; 16/100 with $0.60; 6/100 with $0.16 |
+| 3 | Fractions | Each where it belongs, two or three of them chewed | The stamps | 45/100 with $0._5; 6/100 with $0._6; 3/10 with $0.3_ |
+| 4 | Fractions | Mixed up, and two of them chewed | Both at once | 6/100 with $0.5_; 60/100 with $0._6; 56/100 with $0.60 |
+| 5 | Over a dollar, and sums: 1 5/100, 15/10, 5/10 + 6/100 | Mixed up, and two of them chewed | The whole dollars | 1 5/100 with $_.50; 15/10 with $0.5_; 5/10 + 6/100 with $1.05 |
 
-- PT-15: In every round from level 2 at least one tag needs a 0, or a digit that is easy to put in the next place over. No two things in a round are worth the same.
+- PT-15: No two things in a round are worth the same, and all are worth less than 2 dollars. Every mixed-up round has two that are easy to take for each other: the same digits the other way round, as 7/100 and 7/10 or 36/100 and 63/100, or the last digit of one as the only digit of the other, as 16/100 and 60/100. A mixed-up round never starts right, nor could stamps alone put it right; one tag may be right from the start. At level 3 at least one hole is right after the point. The tags can always be put right, and any way that gives every thing its worth is right.
 
 ## 5. Words
-- PT-20: Opening line: **"Stamp the right price on every tag"**.
+- PT-20: Opening line: **"The mice mixed up the tags. Fix them"**. At level 3: **"The mice chewed the tags. Fix them"**.
 - PT-21: **Learn how** uses a walk along a road one mile long, no money:
 
 | Step | Heading | Drawn | Words |
@@ -53,7 +57,7 @@ Jamshid says "Sold, sold, sold." when all are right, "Not yet. That went too fas
 | 2 | A zero at the end | 0.4 and 0.40 on the same post | "0.4 and 0.40 are the same. A zero at the end adds nothing." |
 | 3 | A very old idea | A tile with 3.14 | "Jamshid al-Kashi wrote numbers this way 600 years ago, and used them to work out pi." |
 
-- PT-23: Nothing on the shelf is ever worth 49/100, 4/10, 2/100 or 1 49/100. Everything is worth less than 3 dollars.
+- PT-23: Nothing on the shelves is ever worth 49/100, 4/10, 2/100 or 1 49/100.
 
 ## 6. Hidden in it (AD-12)
 The keeper is named for Jamshid al-Kashi, who wrote about decimal fractions in 1427, and to whom the tiled wall on the square is a monument.

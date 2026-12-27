@@ -1,778 +1,743 @@
-// The Produce Scale up close (specs/stalls/w04-produce-scale.md): a balance with something on one pan, a rack of brass weights that
-// all look alike, and a slate that writes down what the balance showed.
-import { box, oval, path } from '../../town-games/draw.ts'
-import { ease, lerp, type Finger, type Point, type Step } from '../../town-games/stage.ts'
+// The Produce Scale up close (specs/stalls/w04-produce-scale.md): Emmy's crates in one stack on a cart, each with its weight on it,
+// to be put in order with the heaviest at the bottom.
+import { box } from '../../town-games/draw.ts'
+import { ease, lerp, near, type Finger, type Point, type Step } from '../../town-games/stage.ts'
 import type { Judged, Kind, Layout, Rect, Shop, ShopGame } from '../shop/kind.ts'
-import { GIVEN, move, sign, wall } from '../shop/look.ts'
+import { confetti, LIT, move, plaque, sign, wall, WARM } from '../shop/look.ts'
+import {
+  butterfly,
+  cart,
+  cartHigh,
+  chain,
+  crate,
+  pounds,
+  splats,
+  spray,
+  type Build,
+} from './crates.ts'
+import { goodsFor, type Good } from './goods.ts'
 import { art } from './lessons.ts'
-import { THINGS, type Thing } from './produce.ts'
-import { inOrder, judge, ROUNDS, worth, type Rack, type Verdict } from './rounds.ts'
-import { LESSONS, NAME, OPENING, RESULT } from './words.ts'
+import { inOrder, ROUNDS, squashed, worth, type Stack } from './rounds.ts'
+import { LABEL, LESSONS, NAME, OPENING, RESULT } from './words.ts'
 
-const CHALK = '#f6f2e6'
-const ANSWER = '#ffe08a'
-/** How long a weight is in the air, and when the slate writes after it lands, in seconds. */
-const AIR = 0.32
-const WRITES = 1
-const SETTLED = 2.6
+/** How much of its height a crate loses under a heavier one. */
+const DEEP = 0.46
+/** How far the crates over a flat one lean, in degrees, from the first up: the higher ones lean back again, or they would fall. */
+const LEAN = [5, 7, 2, -3] as const
+/** What only says which is which. */
+const SOFT = '#8a6a4a'
 const s1 = (v: number): string => v.toFixed(1)
 
-function plan(at: Layout, round: Rack) {
+function plan(at: Layout, n: number) {
   const { play, corner, shape, view } = at
-  const n = round.weights.length
-  const finger = 49 * view.dp
-  const wide = shape === 'wide'
-  const tall = shape === 'tall'
-  const across = (wide ? corner.x - 14 : play.x + play.w - 10) - play.x - 10
-  const rows = across / n - 8 >= finger ? 1 : 2
-  const most = Math.ceil(n / rows)
-  const deep = rows === 2 ? 2 * (finger + 14) + 34 : 136
-  const zone: Rect = { x: play.x + 10, y: play.y + play.h - deep, w: across, h: deep }
-  const edge = zone.y - 20
-  const high = edge - play.y
-  const slateH = tall ? Math.min(round.tries === 1 ? 190 : 250, high * 0.44) : high - 26
-  const slate: Rect = tall
-    ? { x: play.x + play.w * 0.12, y: play.y + 16, w: play.w * 0.76, h: slateH }
-    : {
-        x: play.x + play.w * 0.62,
-        y: play.y + 8,
-        w: play.w * 0.38 - 6,
-        h: Math.min(slateH, round.tries === 1 ? 240 : 330),
-      }
-  const b: Rect = tall
-    ? { x: play.x, y: slate.y + slate.h + 14, w: play.w, h: edge - slate.y - slate.h - 14 }
-    : { x: play.x, y: play.y + 4, w: play.w * 0.6, h: high - 4 }
-  const lines = round.tries + 1
-  const each = (slate.h - 26) / lines
-  const line = (i: number): Rect => ({
-    x: slate.x + 12,
-    y: slate.y + 13 + i * each,
-    w: slate.w - 24,
-    h: each,
-  })
-  // The balance: a beam on a post, and two pans on chains.
-  const pivot: Point = { x: b.x + b.w / 2, y: b.y + 34 + b.h * 0.08 }
-  const arm = Math.min(b.w * 0.29, b.h * 0.62)
-  const drop = Math.max(60, b.h * 0.62 - arm * 0.1)
-  const pan = Math.min(arm * 0.68, 96)
-  /** How far the beam can lean before a pan is on the counter. */
-  const tilt = Math.asin(Math.max(0.12, Math.min(0.9, (edge - 24 - pivot.y - drop) / arm)))
-  const pitch = Math.min(across / most, 134)
-  const w = Math.min(pitch - 8, 112)
-  const h = Math.min(rows === 2 ? finger + 6 : 92, w * 1.02)
-  /** Where the weight in this place of the rack stands: the middle of its foot. `room` is how much of the rack's length there is. */
-  const spot = (k: number, room = 1): Rect => {
-    const row = Math.floor(k / most)
-    const count = row === rows - 1 ? n - most * row : most
-    const step = pitch * room
-    const mid = zone.x + (zone.w * room) / 2
-    return {
-      x: mid + ((k % most) - (count - 1) / 2) * step - (w * room) / 2,
-      y: zone.y + zone.h - 16 - h - (rows - 1 - row) * (h + 14),
-      w: w * room,
-      h,
-    }
+  const { dp } = view
+  const right = play.x + play.w
+  // In a low window the math is beside the stack, and not over it, so that the crates stay as high as they can (PS-05).
+  const beside = shape === 'wide' ? play.h < 660 : shape === 'square' && play.h < 400 * dp
+  const wheel = beside ? 15 : 22
+  const low = play.y + play.h - cartHigh(wheel) - (beside ? 6 : 18)
+  // In a big wide window the bars go on over the buttons, so the cart stands a little higher.
+  const base = shape === 'wide' && !beside ? Math.min(low, corner.y - 24) : low
+  /** The math's own letters, and the small ones under it. */
+  const small = Math.max(beside ? 18 : 20, 13.2 * dp)
+  const head = beside ? 0 : 62 + small + 56
+  // What is in the top one stands higher than what is pressed under another.
+  const pitch = Math.min(beside ? 150 : 172, (base - play.y - head) / (n + 0.34))
+  const build: Build = {
+    w: shape === 'tall' ? 244 : Math.max(228, Math.min(300, play.w * 0.27)),
+    h: pitch * 0.78,
+    peek: pitch * 0.22,
+    least: 13.2 * dp,
   }
-  /** What of the rack Again leaves free, beside Next. */
-  const free = wide ? Math.min(1, (zone.w - 128 * view.dp) / zone.w) : 1
-  /** A weight on the pan is the same size however many are on the rack. */
-  const big = Math.min(104, pan * 1.4)
-  /** The answer line, never lower than a finger. */
-  const reach = Math.max(6, (finger - each) / 2)
+  const { w } = build
+  /** Where the middle of the stack is while it is played with, and where the cart rolls to, to make room for the reason. */
+  const mid = play.x + play.w * (shape === 'tall' ? 0.54 : beside ? 0.42 : 0.5)
+  const end = play.x + (shape === 'tall' ? 18 : 30) + w / 2
+  const slot = (k: number): number => base - k * pitch
+  const x = end + w / 2 + (shape === 'tall' ? 62 : 70)
+  const left = right - 8 - x
+  // In a wide window the last crate's bar ends before Again. Where that leaves it too short, and in a low square window, the bars
+  // stand closer together on a card with the math, each with its number (PS-10).
+  const again = view.right - view.safe.right * dp - 306 * dp
+  const close = beside && (shape === 'square' || again - x < 130 * dp)
+  const bars = beside && !close ? again - x : left
+  const math: Rect = close
+    ? {
+        x: x - 26,
+        y: play.y + 4,
+        w: right - 4 - x + 26,
+        h: Math.min(corner.y, play.y + play.h) - play.y - 10,
+      }
+    : beside
+      ? { x: again + 22, y: 0, w: right - 4 - again - 22, h: 0 }
+      : { x: play.x + 10, y: play.y + 4, w: play.w - 20, h: 0 }
   return {
-    most: tilt,
-    reach,
-    big,
-    zone,
-    edge,
-    slate,
-    line,
-    b,
-    pivot,
-    arm,
-    drop,
-    pan,
-    spot,
-    free,
-    w,
-    h,
-    tall,
+    play,
+    corner,
+    beside,
+    close,
+    wheel,
+    base,
+    small,
+    pitch,
+    build,
+    mid,
+    end,
+    slot,
+    x,
+    bars,
+    math,
+    dp,
   }
 }
 
 function room(at: Layout): string {
-  const { view } = at
-  return wall(view, view.bottom - (at.shape === 'wide' ? 40 : 60), {
-    wall: '#bfe0a8',
-    stripe: '#cfeabb',
-    panel: '#8a6a4a',
-    groove: '#6e5238',
+  const { base, wheel } = plan(at, 3)
+  return wall(at.view, base + cartHigh(wheel) - 12, {
+    wall: '#bfe3b4',
+    stripe: '#cdebc3',
+    panel: '#f0d3a2',
+    groove: '#d5ae72',
     floor: '#a9714a',
   })
 }
 
-/** A brass weight with its number. They are all the same size, so only the number tells them apart (PS-01). */
-function weight(r: Rect, name: string, ink = GIVEN, glow = false): string {
-  const { x, y, w, h } = r
-  const top = y + h * 0.26
-  return (
-    path(
-      `M${s1(x + w * 0.5)} ${s1(y)}m${s1(-w * 0.13)} 0h${s1(w * 0.26)}q${s1(w * 0.07)} ${s1(h * 0.08)} ${s1(-w * 0.05)} ${s1(h * 0.16)}L${s1(x + w * 0.58)} ${s1(top)}H${s1(x + w * 0.42)}L${s1(x + w * 0.42)} ${s1(y + h * 0.16)}q${s1(-w * 0.12)} ${s1(-h * 0.08)} ${s1(-w * 0.05)} ${s1(-h * 0.16)}Z`,
-      { fill: '#f0c04a', ink: '#6b4409', w: 4 },
-    ) +
-    path(
-      `M${s1(x + w * 0.16)} ${s1(top)}H${s1(x + w * 0.84)}Q${s1(x + w)} ${s1(y + h * 0.5)} ${s1(x + w)} ${s1(y + h)}H${s1(x)}Q${s1(x)} ${s1(y + h * 0.5)} ${s1(x + w * 0.16)} ${s1(top)}Z`,
-      { fill: glow ? '#ffe27a' : '#e8b64c', ink: glow ? '#c23b14' : '#6b4409', w: glow ? 6 : 4.5 },
-    ) +
-    path(`M${s1(x + w * 0.12)} ${s1(y + h * 0.86)}V${s1(y + h * 0.6)}`, {
-      ink: 'rgba(255,255,255,.6)',
-      w: 5,
-    }) +
-    sign(x + w / 2, y + h * 0.66, name, Math.min(40, h * 0.42, w * 0.37), ink)
-  )
-}
-/** The beam's swing, so many seconds after a weight lands: it dips, goes past, comes back, and settles. */
-const sway = (from: number, to: number, s: number): number =>
-  s <= 0
-    ? from
-    : s >= SETTLED
-      ? to
-      : to +
-        ((from - to) * Math.cos(6.4 * s) - 0.12 * Math.sin(6.4 * s)) *
-          Math.exp(-2.1 * s) *
-          (1 - (s / SETTLED) ** 4)
-
 interface Work {
-  readonly tries: readonly number[]
-  readonly answer: number | null
-  /** Which weight stands in each place of the rack (PS-05). */
+  /** Which of the round's crates stands in each place, from the bottom up. */
   readonly order: readonly number[]
+  readonly moved: boolean
 }
-function read(work: unknown, r: Rack): Work | null {
+const asTheyCame = (n: number): number[] => Array.from({ length: n }, (_, i) => i)
+function read(work: unknown, n: number): Work | null {
   if (typeof work !== 'object' || work === null) return null
-  const { tries, answer, order } = work as Record<keyof Work, unknown>
-  const n = r.weights.length
-  const is = (i: unknown): i is number =>
-    typeof i === 'number' && Number.isInteger(i) && i >= 0 && i < n
-  const some = (list: unknown): list is number[] =>
-    Array.isArray(list) && list.every(is) && new Set(list).size === list.length
-  if (!some(tries) || !some(order) || order.length !== n || tries.length > r.tries) return null
-  if (answer !== null && !is(answer)) return null
-  const found = tries.indexOf(r.answer)
-  if (found >= 0 && (found !== tries.length - 1 || answer !== r.answer)) return null
-  return { tries, answer, order }
+  const { order, moved } = work as Record<keyof Work, unknown>
+  if (!Array.isArray(order) || order.length !== n || typeof moved !== 'boolean') return null
+  const all = order as unknown[]
+  if (!asTheyCame(n).every((i) => all.includes(i))) return null
+  // Crates that stand elsewhere have been moved, whatever it says.
+  return { order: all as number[], moved: moved || all.some((v, i) => v !== i) }
 }
 
-function make(shop: Shop): ShopGame<Rack> {
+/** Down in no time, a little too far, and back up to where it stays: from 0 to 1. */
+const slam = (t: number): number =>
+  t <= 0
+    ? 0
+    : t >= 1
+      ? 1
+      : t < 0.16
+        ? ease(t / 0.16) * 1.3
+        : 1 + 0.3 * Math.cos((t - 0.16) * 13) * Math.exp(-(t - 0.16) * 5)
+/** Over to one side, and swinging until it stays there: from 0 to 1. */
+const topple = (t: number): number =>
+  t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.cos(t * 15) * Math.exp(-t * 3.2) * (1 - t)
+
+/** What the result shows, each from 0 to 1 but for those that every place in the stack has. */
+interface Show {
+  jolt: number
+  press: number[]
+  fear: number[]
+  flat: number[]
+  bounce: number
+  roll: number
+  fly: number
+  cheer: number
+  why: number
+}
+const still = (): Show => ({
+  jolt: 0,
+  press: [],
+  fear: [],
+  flat: [],
+  bounce: 0,
+  roll: 0,
+  fly: 0,
+  cheer: 0,
+  why: 0,
+})
+
+function make(shop: Shop): ShopGame<Stack> {
   const { stage } = shop
-  const [counterG, slateG, scaleG, rackG, flyG] = Array.from({ length: 5 }, () =>
+  const [splatG, cartG, slotG, stackG, juiceG, whyG, topG] = Array.from({ length: 7 }, () =>
     stage.group(),
-  ) as [SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement]
-  let round: Rack | null = null
-  let work: Work = { tries: [], answer: null, order: [] }
-  let thing: Thing | null = null
-  /** The answer line is asked for before the tries are used up (PS-03). */
-  let asking = false
-  /** The weight on its way to the pan, and what the balance does when it lands. */
-  let act: { i: number; from: Point; angle: number; t: number } | null = null
-  let held: { i: number; at: Point; moved: boolean } | null = null
-  let end: Verdict | null = null
-  // What the result shows.
-  let final: { t: number; from: Point; angle: number } | null = null
-  let toss = 0
-  let ribbon = 0
-  let sorted = 0
+  ) as [SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement]
+  let round: Stack | null = null
+  let goods: Good[] = []
+  let work: Work = { order: [], moved: false }
+  /** A crate taken by a tap, waiting for the one whose place it gets (PS-02). */
+  let picked: number | null = null
+  /** The crate under the finger: where on it the finger is, and the place it would go. */
+  let held: { i: number; from: Point; at: Point; moved: boolean; to: number } | null = null
+  /** Each crate: where its foot is, how far out it stands, and how long ago it landed, in seconds. */
+  let crates: { g: SVGGElement; y: number; out: number; land: number; drawn: string }[] = []
+  let ended = false
+  let flat: readonly number[] = []
+  let show = still()
 
-  const p = () => {
-    if (!round) throw new Error('no round')
-    return plan(shop.at(), round)
+  const p = () => plan(shop.at(), round?.weights.length ?? 3)
+  const weight = (i: number): string => round?.weights[i] ?? ''
+  const good = (i: number): Good => {
+    const g = goods[i]
+    if (!g) throw new Error('no such crate')
+    return g
   }
-  const name = (i: number): string => round?.weights[i] ?? ''
-  const found = (): boolean => !!round && work.tries.includes(round.answer)
-  const full = (): boolean => !!round && (work.tries.length >= round.tries || found())
-  /** PS-03: a tap puts a weight on the answer line, and not on the pan. */
-  const answering = (): boolean => full() || asking || work.answer !== null
-  const onPan = (): number | null =>
-    final ? work.answer : work.answer === work.tries.at(-1) ? null : (work.tries.at(-1) ?? null)
-  /** Which weight the pan shows: a found answer stays on it as well. */
-  const shown = (): number | null => (final ? work.answer : (work.tries.at(-1) ?? null))
-  /** How far the beam leans: more for a bigger difference. Over 0, the thing's side is down. */
-  function lean(i: number | null): number {
-    if (!round) return 0
-    // An empty pan is higher than any weight leaves it, and a swing past it has some room.
-    const all = Math.min(0.31, p().most * 0.86)
-    if (i === null) return all
-    const off = worth(name(round.answer)) - worth(name(i))
-    return off === 0
-      ? 0
-      : Math.sign(off) * all * (0.23 + 0.55 * Math.sqrt(Math.min(1, Math.abs(off) / 150)))
-  }
-  const angle = (): number => {
-    const { most } = p()
-    const now = final
-      ? sway(final.angle, lean(work.answer), final.t - AIR)
-      : act
-        ? sway(act.angle, lean(act.i), act.t - AIR)
-        : lean(shown())
-    return Math.max(-most, Math.min(most, now))
-  }
-  const ends = (a: number) => {
-    const { pivot, arm } = p()
-    const [dx, dy] = [Math.cos(a) * arm, Math.sin(a) * arm]
-    return {
-      left: { x: pivot.x - dx, y: pivot.y + dy },
-      right: { x: pivot.x + dx, y: pivot.y - dy },
-    }
-  }
-  const panAt = (): Point => {
-    const { right } = ends(angle())
-    return { x: right.x, y: right.y + p().drop }
-  }
-
-  const keys = Array.from({ length: 7 }, (_, k) =>
-    stage.key('', () => {
+  const stacked = (): string[] => work.order.map(weight)
+  // From the top down, as they are seen and read; `k` counts from the bottom.
+  const keys = [4, 3, 2, 1, 0].map((k) => ({
+    k,
+    key: stage.key('', () => {
       const i = work.order[k]
-      if (i !== undefined) choose(i)
+      if (i !== undefined) tap(i)
     }),
-  )
-  const slateKey = stage.key(NAME.slate, () => tapSlate())
+  }))
 
-  function drawCounter(): void {
-    const { play, view, shape } = shop.at()
-    const { edge, zone } = p()
-    const x = play.x - (shape === 'wide' ? 6 : 24)
-    const w = view.right - x + 20
-    let grooves = ''
-    for (let gx = x + 70; gx < x + w; gx += 118)
-      grooves += `M${s1(gx)} ${s1(edge + 20)}V${s1(view.bottom)}`
-    const { spot } = p()
-    const one = spot(0)
-    counterG.innerHTML =
-      box(x, edge, w, view.bottom - edge + 20, 6, { fill: '#b9783f', ink: '#5a2f14' }) +
-      path(grooves, { ink: 'rgba(70,35,10,.3)', w: 5 }) +
-      box(x - 8, edge - 8, w + 16, 20, 9, { fill: '#f3cf98', ink: '#5a2f14' }) +
-      box(zone.x, zone.y, zone.w, zone.h - 2, 16, { fill: '#7a4a26', ink: '#4a2810' }) +
-      (one.y + one.h < zone.y + zone.h - 40
-        ? path(`M${s1(zone.x + 6)} ${s1(one.y + one.h + 5)}h${s1(zone.w - 12)}`, {
-            ink: '#c98d52',
-            w: 9,
+  /** Where each place's crate would be, with the one in hand taken out and put where it would go. */
+  function order(): readonly number[] {
+    if (!held?.moved) return work.order
+    const rest = work.order.filter((i) => i !== held?.i)
+    rest.splice(held.to, 0, held.i)
+    return rest
+  }
+  /** The stack while it is played with: every crate over its place, but for the one in hand. */
+  function drawPlay(): void {
+    const { build, mid, slot, base, wheel } = p()
+    cartG.innerHTML = move(mid, base, cart(build.w, wheel, 0))
+    splatG.innerHTML = juiceG.innerHTML = whyG.innerHTML = topG.innerHTML = ''
+    crates.forEach((c, i) => {
+      const inHand = held?.moved === true && held.i === i
+      paint(i, 1, inHand || picked === i)
+      const dip = Math.max(0, 1 - c.land / 0.32)
+      const squish = 1 - 0.13 * Math.sin(dip * Math.PI) * dip
+      if (inHand && held) {
+        const [x, y] = [held.at.x - held.from.x, held.at.y - held.from.y]
+        place(c.g, x, y, 3)
+      } else place(c.g, mid + c.out, c.y, 0, 2 - squish, squish)
+    })
+    slotG.innerHTML =
+      held?.moved === true
+        ? box(mid - build.w / 2, slot(held.to) - build.h, build.w, build.h, 9, {
+            fill: 'rgba(255,255,255,.45)',
+            ink: '#2f8fd6',
+            w: 5,
+            more: 'stroke-dasharray="12 10"',
           })
-        : '') +
-      path(`M${s1(zone.x + 6)} ${s1(zone.y + zone.h - 11)}h${s1(zone.w - 12)}`, {
-        ink: '#c98d52',
-        w: 9,
-      })
+        : ''
+  }
+  const place = (g: SVGGElement, x: number, y: number, turn: number, sx = 1, sy = 1): void => {
+    g.setAttribute(
+      'transform',
+      `translate(${s1(x)} ${s1(y)}) rotate(${turn.toFixed(2)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)})`,
+    )
+  }
+  /** A crate is only drawn again when something about it has changed. */
+  function paint(i: number, high: number, lit: boolean): void {
+    const c = crates[i]
+    if (!c) return
+    const { build } = p()
+    const as = [high.toFixed(3), lit, build.w, build.h].join()
+    if (c.drawn === as) return
+    c.drawn = as
+    c.g.innerHTML = crate(build, weight(i), good(i), high, lit)
+  }
+  /** Each crate lies over the one under it, and the one in hand over all of them. */
+  function overlay(): void {
+    const last = picked ?? (held?.moved ? held.i : null)
+    const all = order().filter((i) => i !== last)
+    for (const i of last === null ? all : [...all, last]) {
+      const g = crates[i]?.g
+      if (g) stackG.append(g)
+    }
   }
 
-  /** What was tried, the answer, and at the end where it belongs. */
-  function drawSlate(): void {
-    const at = p()
-    const { slate: s } = at
-    const now = round
-    const good = thing
-    if (!now || !good) return
-    let html =
-      box(s.x - 9, s.y - 9, s.w + 18, s.h + 18, 14, { fill: '#c98d52', ink: '#5a2f14' }) +
-      box(s.x, s.y, s.w, s.h, 8, { fill: '#33544c', ink: '#1d332e', w: 4 })
-    const row = (r: Rect) => {
-      const size = Math.min(46, r.h * 0.6, r.w * 0.125)
-      const y = r.y + r.h / 2
-      const mid = r.x + r.w / 2
-      return { size, y, mid, icon: Math.min(0.86, (r.h - 10) / 100, size / 46) }
-    }
-    const small = (x: number, y: number, k: number): string =>
-      oval(x, y, 47 * k, 45 * k, { fill: '#e9efe2', w: 0 }) +
-      move(x, y + 1, good.art, ` scale(${(k * 0.78).toFixed(3)})`)
-    const slot = (x: number, y: number, size: number, on: boolean): string =>
-      box(x - size * 1.15, y - size * 0.68, size * 2.3, size * 1.36, 10, {
-        ink: on ? '#ff9dbb' : 'rgba(246,242,230,.55)',
-        w: on ? 6 : 3,
-        more: on ? '' : 'stroke-dasharray="7 8"',
-      })
-    for (let i = 0; i < now.tries; i++) {
-      const { size, y, mid, icon } = row(at.line(i))
-      const tried = work.tries[i]
-      const writing = act !== null && i === work.tries.length - 1 && act.t < AIR + WRITES
-      if (tried !== undefined && !writing) {
-        const v = judge(now, tried)
-        html +=
-          sign(mid - size * 2.1, y, name(tried), size, CHALK) +
-          sign(mid, y, v === 'right' ? '=' : v === 'light' ? '<' : '>', size, CHALK) +
-          small(mid + size * 1.9, y, icon)
-      } else
-        html +=
-          slot(mid - size * 2.1, y, size, shop.live() && !answering() && i === work.tries.length) +
-          sign(mid, y, '?', size, 'rgba(246,242,230,.55)') +
-          small(mid + size * 1.9, y, icon)
-    }
-    const last = at.line(now.tries)
-    html += path(`M${s1(last.x + 4)} ${s1(last.y)}h${s1(last.w - 8)}`, {
-      ink: 'rgba(246,242,230,.6)',
-      w: 4,
+  /** Where the crate in every place stands as the result goes by: its foot, its lean, and what is left of its height. */
+  function pose(now = show) {
+    const { build, mid, end, base, pitch } = p()
+    const n = work.order.length
+    const lowest = flat[0] ?? n
+    const roll = ease(now.roll)
+    // The whole cart starts with a jolt, and an uncertain stack sways as it rolls.
+    const shake = now.jolt > 0 && now.jolt < 1 ? Math.sin(now.jolt * 26) * 9 * (1 - now.jolt) : 0
+    const x0 = lerp(mid, end, roll) + shake
+    const over = topple(now.flat[lowest] ?? 0)
+    const sway = flat.length > 0 ? Math.sin(now.roll * Math.PI * 5) * (1 - now.roll) * 2.2 : 0
+    const few = n > 4 ? 0.8 : 1
+    let [x, y] = [x0, base]
+    return work.order.map((i, j) => {
+      const fear = now.fear[j] ?? 0
+      const scared = fear > 0 && fear < 1
+      const high =
+        1 -
+        DEEP * slam(now.flat[j] ?? 0) -
+        (scared ? 0.1 * ease(fear) : 0) -
+        // Each one gives a little as the next settles on it.
+        0.07 * Math.sin(Math.PI * (now.press[j + 1] ?? 0))
+      const above = j - lowest - 1
+      const lean = above >= 0 ? (LEAN[above] ?? 0) * few * over + sway * (above + 1) : 0
+      // Things that have just been thrown up come down again.
+      const hop =
+        Math.abs(Math.sin(Math.PI * 2 * now.bounce)) * (1 - now.bounce) * (j + 1) * pitch * 0.045 +
+        Math.max(0, Math.sin(now.jolt * Math.PI)) * j * pitch * 0.02
+      const at = {
+        i,
+        x: x + (scared ? Math.sin(fear * 60) * 3.5 : 0) + (above >= 0 ? over * 7 : 0),
+        y: y - hop,
+        turn: lean,
+        high,
+      }
+      const up =
+        build.h * high + build.peek * (flat.includes(j) ? 1 - 0.45 * slam(now.flat[j] ?? 0) : 1)
+      const a = (lean * Math.PI) / 180
+      ;[x, y] = [
+        at.x - (scared ? Math.sin(fear * 60) * 3.5 : 0) + Math.sin(a) * up,
+        y - Math.cos(a) * up,
+      ]
+      return at
     })
-    const { size, y, mid, icon } = row(last)
-    if (sorted > 0) {
-      // PS-10: the thing between its neighbors on the rack.
-      const list = inOrder(now)
-      const k = list.indexOf(now.answer)
-      const near = [list[k - 1], now.answer, list[k + 1]].filter((i) => i !== undefined)
-      const s2 = Math.min(size, last.w / (near.length * 3.1))
-      near.forEach((i, j) => {
-        const x = mid + (j - (near.length - 1) / 2) * s2 * 3.05
-        if (j) html += sign(x - s2 * 1.52, y, '<', s2, CHALK)
-        html += sign(x, y, name(i), s2, i === now.answer ? ANSWER : CHALK)
+  }
+  function drawEnd(): void {
+    const { build, mid, end, base, wheel } = p()
+    const all = pose()
+    const roll = ease(show.roll)
+    const x = lerp(mid, end, roll)
+    const shake =
+      show.jolt > 0 && show.jolt < 1 ? Math.sin(show.jolt * 26) * 9 * (1 - show.jolt) : 0
+    slotG.innerHTML = ''
+    cartG.innerHTML = move(x + shake, base, cart(build.w, wheel, ((x - mid) / wheel) * 57.3))
+    for (const { i, x: cx, y, turn, high } of all) {
+      paint(i, high, false)
+      const g = crates[i]?.g
+      if (g) place(g, cx, y, turn)
+    }
+    // The juice: out of the sides, onto the wall, and gone again when the reason comes.
+    let [drops, stains] = ['', '']
+    for (const j of flat) {
+      const t = show.flat[j] ?? 0
+      const i = work.order[j]
+      if (t <= 0 || i === undefined) continue
+      // On the wall behind where it happened, while the cart rolls on.
+      const y = base - j * p().pitch - build.h * 0.4
+      if (t < 1)
+        drops += move(
+          mid,
+          y,
+          spray(t * 1.1, build.w, build.w * 0.85, Math.max(0.5, build.peek / 45), good(i)),
+        )
+      if (t > 0.3) stains += move(mid, y, splats(build.w, build.w * 0.5, good(i)))
+    }
+    splatG.innerHTML = stains
+    splatG.setAttribute('opacity', (1 - show.why).toFixed(2))
+    juiceG.innerHTML = drops
+    drawTop(all.at(-1))
+    drawWhy()
+  }
+  /** On a stack that stands: a butterfly, which comes along while the cart rolls, and the confetti. */
+  function drawTop(top: { x: number; y: number } | undefined): void {
+    const { build, play } = p()
+    let s = ''
+    if (show.fly > 0 && top) {
+      const t = ease(show.fly)
+      const away = 1 - t
+      const y = top.y - build.h - build.peek * 1.25
+      const x = top.x + away * (play.w * 0.4) + Math.sin(show.fly * 11) * 46 * away
+      const flap = show.fly < 1 ? Math.abs(Math.sin(show.fly * 34)) : 0.8
+      s += move(
+        x,
+        Math.max(play.y + 40, y - away * 90 - Math.abs(Math.sin(show.fly * 9)) * 40 * away),
+        butterfly(flap),
+        ` rotate(${s1(away * 24)}) scale(${Math.max(0.8, Math.min(1.15, build.h / 105)).toFixed(2)})`,
+      )
+    }
+    if (show.cheer > 0 && show.cheer < 1)
+      s += move(
+        play.x + play.w / 2,
+        p().base,
+        [0, 0.37]
+          .map((later) => confetti(show.cheer * 1.4 + later, play.w * 0.94, play.h * 0.94))
+          .join(''),
+      )
+    topG.innerHTML = s
+  }
+  /** PS-10: every crate's weight beside it as a part of a pound, and the stack as math. */
+  function drawWhy(): void {
+    if (show.why <= 0) {
+      whyG.innerHTML = ''
+      return
+    }
+    const { build, x, bars, small, math, beside, close, corner, play, dp } = p()
+    const all = stacked()
+    const of = all.some((w) => worth(w) > 100) ? 2 : 1
+    const compare = (at: number): '>' | '<' | '=' => {
+      const [a, b] = [worth(all[at] ?? '0'), worth(all[at + 1] ?? '0')]
+      return a > b ? '>' : a < b ? '<' : '='
+    }
+    // Beside where each of them ends up, not where it is while it still moves.
+    const rest = pose({ ...show, jolt: 1, press: [], fear: [], bounce: 0, roll: 1 })
+    const top = rest.at(-1)
+    let s = ''
+    let rows = rest.map(({ y, high }) => {
+      const h = Math.max(20, Math.min(50, build.h * high * 0.62))
+      return { x, y: y - (build.h * high) / 2 - h / 2, w: bars, h }
+    })
+    if (close) {
+      // One card for all of it.
+      const line = 30 * dp
+      const inner = { x: math.x + 16, y: math.y + 4, w: math.w - 32, h: line }
+      s += plaque(math.x, math.y, math.w, math.h) + chain(inner, all, compare, 1, 21 * dp).svg
+      const size = 14.5 * dp
+      const names = size * 2.45
+      const from = inner.y + line + 2 * dp
+      const each = (math.y + math.h - small * 1.3 - 4 - from) / all.length
+      rows = rows.map((_, j) => ({
+        x: inner.x + names,
+        y: from + (all.length - 1 - j) * each + each * 0.14,
+        w: inner.w - names,
+        h: each * 0.72,
+      }))
+      rows.forEach((r, j) => {
+        s += sign(inner.x + names / 2 - 6, r.y + r.h / 2, all[j] ?? '', size)
       })
     } else {
-      html += small(mid - size * 1.9, y, icon) + sign(mid, y, '=', size, CHALK)
-      const coming = act !== null && found() && act.t < AIR + WRITES
-      html +=
-        work.answer === null || coming
-          ? slot(mid + size * 2.1, y, size, shop.live() && answering())
-          : sign(mid + size * 2.1, y, name(work.answer), size, ANSWER)
+      // In one line where that is big enough to read with ease, or in two.
+      const pad = 20
+      const most = beside ? 34 : 38
+      const inner = { x: math.x + pad, y: 0, w: math.w - pad * 2, h: 58 }
+      const lines = chain(inner, all, compare, 1, most).size / dp < 15.5 ? 2 : 1
+      const high = lines * 56 + small * (lines === 2 ? 2.6 : 1.3) + 12
+      const y = beside
+        ? play.y + Math.max(8, (corner.y - play.y - high) / 2)
+        : Math.max(play.y + 4, (top?.y ?? 0) - build.h - build.peek * 1.6 - high - 64)
+      const from = y + 8 + (lines === 2 ? small * 1.2 : 0)
+      const sum = chain({ ...inner, y: from, h: lines * 56 }, all, compare, lines, most)
+      const foot = y + high - small * 0.85
+      s +=
+        plaque(math.x, y, math.w, high) +
+        sum.svg +
+        sign(
+          Math.max(math.x + small * 2, sum.first),
+          lines === 2 ? y + small * 0.9 : foot,
+          LABEL.bottom,
+          small,
+          SOFT,
+        ) +
+        sign(sum.last, foot, LABEL.top, small, SOFT)
     }
-    slateG.innerHTML = html
-    slateKey.at(last.x, last.y, last.w, last.h)
-    slateKey.on(shop.live() && !found())
-    slateKey.name(
-      work.answer !== null
-        ? NAME.slateHas(name(work.answer))
-        : answering()
-          ? NAME.slateNext
-          : NAME.slate,
-    )
-  }
-
-  function drawScale(): void {
-    const at = p()
-    const { pivot, arm, drop, pan, edge } = at
-    const a = angle()
-    const { left, right } = ends(a)
-    const good = thing
-    if (!good) return
-    const foot = edge - 6
-    const post =
-      path(
-        `M${s1(pivot.x - 74)} ${s1(foot)}Q${s1(pivot.x - 60)} ${s1(foot - 26)} ${s1(pivot.x - 14)} ${s1(foot - 30)}L${s1(pivot.x - 8)} ${s1(pivot.y)}H${s1(pivot.x + 8)}L${s1(pivot.x + 14)} ${s1(foot - 30)}Q${s1(pivot.x + 60)} ${s1(foot - 26)} ${s1(pivot.x + 74)} ${s1(foot)}Z`,
-        { fill: '#c78f2a', ink: '#5a3608' },
-      ) +
-      path(`M${s1(pivot.x - 3)} ${s1(pivot.y + 24)}L${s1(pivot.x - 7)} ${s1(foot - 36)}`, {
-        ink: '#f3d07a',
-        w: 5,
-      })
-    // The needle shows level against a mark on the post.
-    const needle =
-      box(pivot.x - 24, pivot.y + 30, 48, 9, 4, { fill: '#fffaf0', ink: '#5a3608', w: 3 }) +
-      path(`M${s1(pivot.x)} ${s1(pivot.y + 28)}v12`, { ink: '#2f8f55', w: 5 }) +
-      `<g transform="rotate(${s1((-a * 180) / Math.PI)} ${s1(pivot.x)} ${s1(pivot.y)})">${path(`M${s1(pivot.x)} ${s1(pivot.y)}v38`, { ink: '#c23b14', w: 5 })}</g>`
-    const beam =
-      `<g transform="rotate(${s1((-a * 180) / Math.PI)} ${s1(pivot.x)} ${s1(pivot.y)})">` +
-      path(
-        `M${s1(pivot.x - arm)} ${s1(pivot.y - 5)}Q${s1(pivot.x)} ${s1(pivot.y - 34)} ${s1(pivot.x + arm)} ${s1(pivot.y - 5)}V${s1(pivot.y + 6)}Q${s1(pivot.x)} ${s1(pivot.y - 6)} ${s1(pivot.x - arm)} ${s1(pivot.y + 6)}Z`,
-        { fill: '#e8b64c', ink: '#5a3608' },
-      ) +
-      '</g>' +
-      oval(pivot.x, pivot.y - 8, 13, 13, { fill: '#f3d07a', ink: '#5a3608', w: 4.5 })
-    const dish = (q: Point): string => {
-      const y = q.y + drop
-      return (
-        path(
-          `M${s1(q.x)} ${s1(q.y)}L${s1(q.x - pan * 0.92)} ${s1(y)}M${s1(q.x)} ${s1(q.y)}L${s1(q.x + pan * 0.92)} ${s1(y)}`,
-          { ink: '#7a5a2a', w: 3.5, more: 'stroke-dasharray="2 6"' },
-        ) +
-        path(
-          `M${s1(q.x - pan)} ${s1(y)}H${s1(q.x + pan)}Q${s1(q.x + pan * 0.7)} ${s1(y + 25)} ${s1(q.x)} ${s1(y + 25)}T${s1(q.x - pan)} ${s1(y)}Z`,
-          { fill: '#e8b64c', ink: '#5a3608' },
-        ) +
-        path(`M${s1(q.x - pan * 0.6)} ${s1(y + 10)}h${s1(pan * 0.5)}`, { ink: '#f8dc93', w: 5 }) +
-        oval(q.x, q.y, 5, 5, { fill: '#f3d07a', ink: '#5a3608', w: 3 })
+    rows.forEach((r, j) => {
+      const fine = r.w / of / 100 / dp > 2.5
+      s += pounds(r, worth(all[j] ?? '0'), of, ease(show.why), flat.includes(j) ? WARM : LIT, fine)
+      if (j > 0) return
+      const under = r.y + r.h + small * 0.72
+      s += sign(r.x + small * 0.3, under, '0', small)
+      if (of === 2) s += sign(r.x + r.w / 2, under, '1', small)
+      s += sign(
+        r.x + r.w - small * (of === 2 ? 1.9 : 1.75),
+        under,
+        of === 2 ? LABEL.pounds : LABEL.pound,
+        small,
       )
-    }
-    const k = Math.min(1.35, (pan * 1.5) / 100, (drop - 14) / 100)
-    const up = Math.sin(toss * Math.PI)
-    const thingAt: Point = { x: left.x, y: left.y + drop - 40 * k - 1 - up * drop * 0.8 }
-    let html = post + needle + beam + dish(left) + dish(right)
-    html += move(
-      thingAt.x,
-      thingAt.y,
-      good.art + (ribbon > 0 ? bow(ribbon) : ''),
-      ` rotate(${s1(up * 24)}) scale(${k.toFixed(3)})`,
-    )
-    const i = shown()
-    const flying = final ? final.t < AIR : act !== null && act.t < AIR
-    if (i !== null && !flying) {
-      const q = panAt()
-      const [w, h] = [at.big, at.big * 0.9]
-      html += weight({ x: q.x - w / 2, y: q.y - h - 1, w, h }, name(i))
-    }
-    scaleG.innerHTML = html
+    })
+    whyG.innerHTML = s
+    whyG.setAttribute('opacity', Math.min(1, show.why * 2.5).toFixed(2))
   }
-  const bow = (t: number): string =>
-    `<g transform="translate(0 -30) scale(${s1(ease(t))})">` +
-    path('M0 0Q-34 -26 -36 0Q-34 24 0 0Q34 -26 36 0Q34 24 0 0Z', { fill: '#e8628f', w: 4.5 }) +
-    path('M-3 4L-16 34M3 4L16 34', { w: 11 }) +
-    path('M-3 4L-16 34M3 4L16 34', { ink: '#e8628f', w: 5 }) +
-    oval(0, 0, 9, 9, { fill: '#ff9dbb', w: 4 }) +
-    '</g>'
 
-  function drawRack(): void {
-    const at = p()
-    const now = round
-    const good = thing
-    if (!now || !good) return
-    let html = ''
-    const list = sorted > 0 ? inOrder(now) : []
-    const g = ease(sorted)
-    const mix = (a: Rect, b: Rect): Rect => ({
-      x: lerp(a.x, b.x, g),
-      y: lerp(a.y, b.y, g) - Math.sin(g * Math.PI) * 16,
-      w: lerp(a.w, b.w, g),
-      h: a.h,
-    })
-    work.order.forEach((i, k) => {
-      const from = at.spot(k)
-      const away =
-        sorted === 0 &&
-        (i === onPan() ||
-          i === work.answer ||
-          (act !== null && act.i === i) ||
-          (held?.moved && held.i === i))
-      if (away) {
-        html += box(from.x + 6, from.y + from.h * 0.3, from.w - 12, from.h * 0.7, 10, {
-          ink: 'rgba(255,240,210,.35)',
-          w: 3,
-          more: 'stroke-dasharray="7 8"',
-        })
-        return
-      }
-      const r = sorted > 0 ? mix(from, at.spot(list.indexOf(i), at.free)) : from
-      const it = sorted > 0 && i === now.answer
-      if (it) {
-        const s = Math.min(0.5, (r.w / 100) * 0.62)
-        html +=
-          `<g opacity="${s1(g)}">` +
-          oval(r.x + r.w / 2, r.y - 40 * s - 1, 50 * s, 48 * s, {
-            fill: '#e9efe2',
-            ink: '#c23b14',
-            w: 4,
-          }) +
-          move(r.x + r.w / 2, r.y - 40 * s, good.art, ` scale(${(s * 0.76).toFixed(3)})`) +
-          '</g>'
-      }
-      html += weight(r, name(i), GIVEN, it)
-    })
-    rackG.innerHTML = html
-    keys.forEach((key, k) => {
+  function placeKeys(): void {
+    const { build, mid, slot, pitch } = p()
+    const live = shop.live() && !ended
+    const n = work.order.length
+    for (const { k, key } of keys) {
       const i = work.order[k]
-      key.node.hidden = i === undefined
-      if (i === undefined) return
-      const r = at.spot(k)
-      key.at(r.x, r.y, r.w, r.h)
-      const used = i === onPan() || i === work.answer
-      key.on(shop.live() && !used && !found())
-      key.name(used ? NAME.used(name(i)) : answering() ? NAME.answer(name(i)) : NAME.try(name(i)))
-    })
-  }
-  function drawFly(): void {
-    const at = p()
-    let html = ''
-    const air = (i: number, from: Point, t: number): void => {
-      const q = panAt()
-      const k = ease(Math.min(1, t / AIR))
-      const y = lerp(from.y, q.y, k) - Math.sin(k * Math.PI) * 40
-      const [w, h] = [lerp(at.w, at.big, k), lerp(at.h, at.big * 0.9, k)]
-      html += weight({ x: lerp(from.x, q.x, k) - w / 2, y: y - h, w, h }, name(i))
-    }
-    if (act && act.t < AIR) air(act.i, act.from, act.t)
-    if (final && final.t < AIR && work.answer !== null) air(work.answer, final.from, final.t)
-    if (held?.moved)
-      html += weight(
-        { x: held.at.x - at.w / 2, y: held.at.y - at.h * 0.8, w: at.w, h: at.h },
-        name(held.i),
+      key.node.hidden = i === undefined || ended
+      if (i === undefined) continue
+      key.at(mid - build.w / 2, slot(k) - pitch, build.w, pitch)
+      key.on(live)
+      key.name(
+        picked === null
+          ? NAME.take(weight(i), good(i).name, k, n)
+          : picked === i
+            ? NAME.back(weight(i))
+            : NAME.put(weight(picked), weight(i), k, n),
       )
-    flyG.innerHTML = html
+    }
   }
   function draw(): void {
-    drawCounter()
-    drawSlate()
-    drawScale()
-    drawRack()
-    drawFly()
+    overlay()
+    placeKeys()
+    if (ended) drawEnd()
+    else drawPlay()
     shop.people([])
   }
 
-  const foot = (i: number): Point => {
-    const r = p().spot(work.order.indexOf(i))
-    return { x: r.x + r.w / 2, y: r.y + r.h }
-  }
-  function choose(i: number, from = foot(i)): void {
-    if (!shop.live() || !round || found() || i === onPan() || i === work.answer) return
-    if (answering()) answer(i)
-    else tryIt(i, from)
-  }
-  function tryIt(i: number, from: Point): void {
-    const now = round
-    if (!now || full()) return
-    const before = angle()
-    const v = judge(now, i)
-    const had = work.answer
-    work = {
-      ...work,
-      tries: [...work.tries, i],
-      answer: v === 'right' ? i : null,
-    }
-    act = shop.calm ? null : { i, from, angle: before, t: 0 }
-    const gone = had !== null && v !== 'right' ? ` ${NAME.slate}` : ''
-    shop.play('clack')
-    if (!shop.calm) shop.play('creak')
-    done(NAME[v](name(i), thing?.name ?? '') + (v === 'right' ? ` ${NAME.is(name(i))}` : gone))
-  }
-  function answer(i: number): void {
-    work = { ...work, answer: i }
-    asking = false
-    shop.play('chalk')
-    done(NAME.is(name(i)))
-  }
-  function done(said: string): void {
-    drawSlate()
-    drawScale()
-    drawRack()
-    drawFly()
-    shop.changed()
-    shop.say(said)
+  /** The crates' places have changed: they go there, or are there at once. */
+  function settle(): void {
+    const { slot } = p()
+    if (shop.calm)
+      order().forEach((i, k) => {
+        const c = crates[i]
+        if (c) [c.y, c.out, c.land] = [slot(k), i === picked ? out() : 0, 1]
+      })
     stage.wake()
   }
-  /** The answer line: taps ask for it, or give the answer back. */
-  function tapSlate(): void {
-    if (!shop.live() || found()) return
-    if (work.answer !== null) {
-      work = { ...work, answer: null }
-      shop.play('cloth')
-      done(NAME.slate)
+  const out = (): number => p().build.w * 0.2
+  /** PS-02: a crate goes to a place, and those between make room for it. */
+  function put(i: number, to: number): boolean {
+    const from = work.order.indexOf(i)
+    picked = null
+    if (from === to) {
+      settle()
+      draw()
+      return false
+    }
+    const rest = work.order.filter((other) => other !== i)
+    rest.splice(to, 0, i)
+    work = { order: rest, moved: true }
+    const c = crates[i]
+    if (c) c.land = -0.12
+    shop.play('dig')
+    settle()
+    draw()
+    shop.changed()
+    shop.say(NAME.stack(stacked()))
+    return true
+  }
+  /** By taps: one is taken, and then goes where the next one tapped is. */
+  function tap(i: number): void {
+    if (!shop.live() || !round) return
+    if (picked === null) {
+      picked = i
+      shop.play('lift')
+      shop.begun()
+      shop.say(NAME.held(weight(i)))
+    } else if (picked === i) {
+      picked = null
+      shop.play('back')
+      shop.say(NAME.left(weight(i)))
+    } else {
+      put(picked, work.order.indexOf(i))
       return
     }
-    if (full()) return
-    asking = !asking
-    shop.play('tick')
-    drawSlate()
-    drawRack()
-    shop.say(asking ? NAME.slateNext : NAME.slate)
+    settle()
+    draw()
   }
-  const within = (r: Rect, q: Point, by = 0): boolean =>
-    q.x > r.x - by && q.x < r.x + r.w + by && q.y > r.y - by && q.y < r.y + r.h + by
-  /** The place in the rack under the finger. */
-  const placeAt = (q: Point, by = 4): number =>
-    work.order.findIndex((_, k) => within(p().spot(k), q, by))
-  let slateDown = false
+  /** The crate at a point: what shows over its edge is part of it, and a finger beside the stack takes the nearest. */
+  function at(q: Point): number | null {
+    const { build, mid, base, pitch, dp } = p()
+    const reach = build.w / 2 + 22 * dp + (picked === null ? 0 : out())
+    if (Math.abs(q.x - mid) > reach) return null
+    const k = Math.floor((base - q.y) / pitch)
+    const n = work.order.length
+    if (q.y > base + 14 * dp || q.y < base - (n + 0.4) * pitch) return null
+    return work.order[Math.max(0, Math.min(n - 1, k))] ?? null
+  }
   const finger: Finger = {
     down(q) {
       held = null
-      slateDown = false
       if (!shop.live() || !round) return
-      const i = work.order[placeAt(q)]
-      if (i !== undefined && i !== onPan() && i !== work.answer && !found())
-        held = { i, at: q, moved: false }
-      else slateDown = within(p().line(round.tries), q, p().reach)
+      const i = at(q)
+      const c = i === null ? null : crates[i]
+      if (i === null || !c) return
+      const { mid } = p()
+      held = {
+        i,
+        from: { x: q.x - mid - c.out, y: q.y - c.y },
+        at: q,
+        moved: false,
+        to: work.order.indexOf(i),
+      }
     },
-    move(q, start) {
+    move(q) {
       if (!held) return
-      held.at = q
-      if (!held.moved && Math.hypot(q.x - start.x, q.y - start.y) > 14) {
+      const { base, pitch } = p()
+      if (!held.moved) {
         held.moved = true
+        picked = null
         shop.play('lift')
         shop.begun()
-        drawRack()
       }
-      if (held.moved) drawFly()
+      held.at = q
+      // The place whose middle its own middle is nearest to.
+      const foot = q.y - held.from.y
+      const to = Math.round((base - foot) / pitch)
+      const next = Math.max(0, Math.min(work.order.length - 1, to))
+      const room = Math.abs((base - foot) / pitch - held.to)
+      // It takes a little more than half a crate, so that a finger on the edge between two doesn't make them jump.
+      if (next !== held.to && room > 0.56) {
+        held.to = next
+        shop.play('tick')
+        settle()
+      }
+      overlay()
+      drawPlay()
     },
     up(q, far) {
       const h = held
       held = null
-      if (!h) {
-        if (slateDown && !far) tapSlate()
-        slateDown = false
+      if (!h) return
+      if (!h.moved || !far) {
+        tap(h.i)
         return
       }
-      if (!h.moved) {
-        choose(h.i)
-        return
+      const c = crates[h.i]
+      const { mid } = p()
+      if (c) {
+        c.y = q.y - h.from.y
+        c.out = q.x - h.from.x - mid
       }
-      const at = p()
-      const over = placeAt(q)
-      const from: Point = { x: q.x, y: q.y + at.h * 0.2 }
-      const { y } = at.line(round?.tries ?? 1)
-      const free = !full()
-      // A line for a try is a try; the line under them is the answer.
-      if (within(at.slate, q, 12) && (q.y > y - 4 || !free)) answer(h.i)
-      else if (within(at.slate, q, 12)) tryIt(h.i, from)
-      else if (within({ ...at.b, x: at.pivot.x - 20, w: at.b.w / 2 + 40 }, q) && free)
-        tryIt(h.i, from)
-      else if (over >= 0 && work.order[over] !== h.i) {
-        const order = [...work.order]
-        const mine = order.indexOf(h.i)
-        order[mine] = order[over] ?? h.i
-        order[over] = h.i
-        work = { ...work, order }
-        shop.play('slide')
-        drawRack()
-        drawFly()
-        shop.changed()
-      } else {
-        shop.play('back')
-        drawRack()
-        drawFly()
-      }
+      if (!put(h.i, h.to)) shop.play('back')
     },
     cancel() {
+      const was = held
       held = null
-      slateDown = false
-      if (round) draw()
+      if (picked === null && !was) return
+      picked = null
+      if (round && !ended) {
+        settle()
+        draw()
+      }
     },
   }
 
   return {
     begin(next, was) {
       round = next
-      const random = shop.looks()
-      const weighs = worth(next.weights[next.answer] ?? '0')
-      const fit = THINGS.filter((it) => it.from <= weighs && weighs <= it.to)
-      thing = fit[Math.floor(random() * fit.length)] ?? null
-      work = read(was, next) ?? {
-        tries: [],
-        answer: null,
-        order: next.weights.map((_, i) => i),
-      }
-      asking = false
-      act = held = final = end = null
-      toss = ribbon = sorted = 0
+      const n = next.weights.length
+      work = read(was, n) ?? { order: asTheyCame(n), moved: false }
+      goods = goodsFor(next.weights, shop.looks())
+      held = picked = null
+      ended = false
+      flat = []
+      show = still()
+      splatG.setAttribute('opacity', '1')
+      stackG.replaceChildren()
+      crates = next.weights.map(() => ({
+        g: stage.group(stackG),
+        y: 0,
+        out: 0,
+        land: 1,
+        drawn: '',
+      }))
     },
     told: () => {
-      const now = round
-      if (!now) return ''
-      const it = thing?.name ?? ''
-      return [
-        NAME.on(it),
-        NAME.rack(work.order.map(name), now.tries - work.tries.length),
-        ...work.tries.map((i) => NAME[judge(now, i)](name(i), it)),
-        ...(work.answer === null ? [] : [NAME.is(name(work.answer))]),
-      ].join(' ')
+      const n = round
+      if (!n) return ''
+      return NAME.stack(work.order.map((i) => NAME.crate(weight(i), good(i).name)))
     },
     work: () => work,
-    ready: () => work.answer !== null,
+    ready: () => work.moved,
     submit(): Judged {
       const now = round
-      const i = work.answer
-      if (!now || i === null) throw new Error('no answer')
-      const verdict = judge(now, i)
-      end = verdict
-      held = null
-      const there = work.tries.at(-1) === i
-      const line = p().line(now.tries)
-      const start = act ? lean(act.i) : angle()
-      act = null
-      final = {
-        // Under reduce motion it is there, and still (SH-34).
-        t: shop.calm ? AIR + SETTLED : there ? AIR : 0,
-        from: { x: line.x + line.w * 0.68, y: line.y + line.h * 0.9 },
-        angle: there ? 0.07 : start,
-      }
-      const first = final.t
-      drawSlate()
-      drawRack()
-      drawFly()
-      const steps: Step[] = [
-        {
-          at: 0,
-          for: Math.max(0.1, SETTLED + AIR - first),
-          show: (t) => {
-            if (final) final = { ...final, t: first + t * (SETTLED + AIR - first) }
-            drawScale()
-            drawFly()
-          },
-        },
-        {
-          at: AIR,
-          sound: () => {
-            shop.play(verdict === 'right' ? 'clack' : verdict === 'light' ? 'boing' : 'thump')
-          },
-        },
-      ]
-      let at = SETTLED - 0.6
-      if (verdict === 'heavy')
+      if (!now) throw new Error('no round')
+      const all = stacked()
+      const n = all.length
+      held = picked = null
+      flat = squashed(all)
+      const right = flat.length === 0
+      ended = true
+      show = still()
+      overlay()
+      placeKeys()
+      const steps: Step[] = []
+      let t = 0.05
+      /** One movement of the result, and what it is heard as. */
+      const step = (
+        at: number,
+        lasts: number,
+        set: (t: number) => void,
+        ...sounds: readonly Parameters<Shop['play']>[0][]
+      ): void => {
         steps.push({
-          at: AIR + 0.05,
-          for: 0.8,
-          show: (t) => {
-            toss = t < 1 ? t : 0
-            drawScale()
+          at,
+          for: lasts,
+          show: (k) => {
+            set(k)
+            drawEnd()
+          },
+          sound: () => {
+            for (const s of sounds) shop.play(s)
           },
         })
-      if (verdict === 'right') {
-        steps.push(
-          {
-            at,
-            sound: () => {
-              shop.play('bell')
-            },
-          },
-          {
-            at: at + 0.15,
-            for: 0.5,
-            show: (t) => {
-              ribbon = Math.max(0.01, t)
-              drawScale()
-            },
-          },
-        )
-        at += 0.6
       }
-      steps.push({
-        at,
-        for: 1,
-        sound: () => {
-          shop.play('slide')
-        },
-        show: (t) => {
-          sorted = Math.max(0.01, t)
-          drawRack()
-          drawSlate()
-        },
-      })
-      const it = thing?.name ?? ''
+      step(t, 0.45, (k) => (show.jolt = k), 'clack')
+      t += 0.4
+      // From the bottom up, each presses on the one under it.
+      for (let j = 0; j < n - 1; j++) {
+        if (!flat.includes(j)) {
+          step(t, 0.3, (k) => (show.press[j + 1] = k), 'thump')
+          t += 0.24
+          continue
+        }
+        const wait = j === flat[0] ? 0.62 : 0.34
+        step(t, wait, (k) => (show.fear[j] = k), 'creak')
+        t += wait
+        step(t, 1, (k) => (show.flat[j] = k), 'pancake', 'splash')
+        t += 0.85
+      }
+      if (right) {
+        step(t + 0.05, 0.6, (k) => (show.bounce = k), 'boing')
+        t += 0.7
+        step(t, 1.1, (k) => (show.roll = k), 'slide')
+        step(t + 0.15, 1.5, (k) => (show.fly = k), 'flap')
+        t += 1.65
+        step(t, 1.7, (k) => (show.cheer = k), 'bell')
+        step(t + 0.1, 0.8, (k) => (show.why = k))
+      } else {
+        t += 0.5
+        step(t, 1, (k) => (show.roll = k), 'slide')
+        t += 1.05
+        step(t, 0.8, (k) => (show.why = k), 'clack')
+      }
       return {
-        right: verdict === 'right',
-        line: RESULT[end],
+        right,
+        line: right ? RESULT.right : RESULT.squash,
         steps,
-        told: `${NAME[verdict](name(i), it)}${verdict === 'right' ? '' : ` ${NAME.why(it, name(now.answer))}`}`,
+        told: right
+          ? NAME.stands(all)
+          : flat.map((j) => NAME.squashed(all[j] ?? '', all[j + 1] ?? '')).join(' '),
       }
     },
     finger,
-    layout: draw,
+    layout() {
+      held = null
+      const { slot } = p()
+      work.order.forEach((i, k) => {
+        const c = crates[i]
+        if (c) [c.y, c.out, c.land] = [slot(k), i === picked ? out() : 0, 1]
+      })
+      draw()
+    },
     frame(dt) {
-      if (!act) return false
-      const was = act.t
-      act.t += dt
-      if (was < AIR + WRITES && act.t >= AIR + WRITES) {
-        shop.play('chalk')
-        drawSlate()
-      }
-      if (act.t >= AIR + SETTLED) act = null
-      drawScale()
-      if (was < AIR) {
-        drawFly()
-        drawRack()
-      }
-      return act !== null
+      if (ended || !round) return false
+      const { slot } = p()
+      let going = false
+      order().forEach((i, k) => {
+        const c = crates[i]
+        if (!c || (held?.moved && held.i === i)) return
+        const [y, x] = [slot(k), i === picked ? out() : 0]
+        if (Math.abs(c.y - y) > 0.4 || Math.abs(c.out - x) > 0.4) {
+          c.y = near(c.y, y, dt, 17)
+          c.out = near(c.out, x, dt, 17)
+          going = true
+        } else {
+          c.y = y
+          c.out = x
+        }
+        if (c.land < 0.32) {
+          c.land += dt
+          going = true
+        }
+      })
+      if (going) drawPlay()
+      return going
     },
     hint() {
-      const now = round
-      if (!now || held || work.tries.length > 0 || work.answer !== null) return null
-      // PS-15: the middle one is the one to try.
-      const list = inOrder(now)
-      const r = p().spot(work.order.indexOf(list[Math.floor(list.length / 2)] ?? 0))
-      const q = panAt()
+      if (!round || work.moved || held || picked !== null) return null
+      // The heaviest that isn't in its place yet, from the bottom.
+      const now = stacked()
+      const to = inOrder(now).findIndex((w, k) => worth(w) !== worth(now[k] ?? '0'))
+      const from = now.findIndex((w, k) => k > to && worth(w) === worth(inOrder(now)[to] ?? '0'))
+      const { mid, slot, build } = p()
+      const y = (k: number): number => slot(k) - build.h * 0.45
+      const x = mid + build.w * 0.36
       return [
-        { x: r.x + r.w / 2, y: r.y + r.h / 2 },
-        { x: q.x, y: q.y - 20 },
+        { x, y: y(from) },
+        { x, y: y(to) - build.h * 0.1 },
       ]
     },
     rest() {
@@ -781,7 +746,7 @@ function make(shop: Shop): ShopGame<Rack> {
   }
 }
 
-export const SCALE: Kind<Rack> = {
+export const SCALE: Kind<Stack> = {
   name: 'Produce Scale',
   keeper: ['produce', 'Emmy'],
   opening: OPENING,

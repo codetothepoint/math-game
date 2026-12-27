@@ -144,6 +144,7 @@ export function keepsTheRules<R extends Round>(
           expect(g.state()['unfinished']).toMatchObject({ id: kind.rounds.fixed[level] })
           play(g)
           g.press('Submit')
+          run(0.7)
           g.tap([window[0] / 2, window[1] / 2]) // a tap hurries it
           g.press('Next')
           expect(g.key('Submit').node.disabled).toBe(true)

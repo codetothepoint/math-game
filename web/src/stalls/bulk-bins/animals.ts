@@ -1,6 +1,6 @@
 // Who comes to David's shop for oats (specs/stalls/w04-bulk-bins.md BB-01), and the mice who come for what is left. Each stands on
 // y = 0, about 100 tall and 90 wide, facing us.
-import { box, INK, oval, path } from '../../town-games/draw.ts'
+import { INK, oval, path } from '../../town-games/draw.ts'
 
 /** calm: waiting. glad: their sack is full. sad: it isn't. */
 export type Mood = 'calm' | 'glad' | 'sad'
@@ -120,13 +120,3 @@ export function mouse(t: number, i: number): string {
     '</g>'
   )
 }
-export const confetti = (t: number, w: number, h: number): string =>
-  Array.from({ length: 22 }, (_, i) => {
-    const x = ((i * 67) % 100) / 100
-    const y = (((i * 41) % 100) / 100 + t * 0.6) % 1
-    return box(x * w - w / 2, -h + y * h, 7, 5, 1, {
-      fill: ['#e8628f', '#ffd23f', '#5b9bd5', '#1fa08f', '#8d63c9'][i % 5] ?? '',
-      w: 0,
-      more: `transform="rotate(${String((i * 47 + Math.round(t * 200)) % 360)} ${(x * w - w / 2).toFixed(1)} ${(-h + y * h).toFixed(1)})"`,
-    })
-  }).join('')

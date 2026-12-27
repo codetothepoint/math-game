@@ -229,3 +229,14 @@ export function sum(
 }
 export const sumWide = (parts: readonly number[], d: number, size: number): number =>
   parts.reduce((w, p) => w + fracWide(p, d, size), 0) + (parts.length - 1) * size * 0.8
+/** Bits of paper falling through a box w wide and h high, its foot in the middle at 0, 0. */
+export const confetti = (t: number, w: number, h: number): string =>
+  Array.from({ length: 22 }, (_, i) => {
+    const x = ((i * 67) % 100) / 100
+    const y = (((i * 41) % 100) / 100 + t * 0.6) % 1
+    return box(x * w - w / 2, -h + y * h, 7, 5, 1, {
+      fill: ['#e8628f', '#ffd23f', '#5b9bd5', '#1fa08f', '#8d63c9'][i % 5] ?? '',
+      w: 0,
+      more: `transform="rotate(${String((i * 47 + Math.round(t * 200)) % 360)} ${(x * w - w / 2).toFixed(1)} ${(-h + y * h).toFixed(1)})"`,
+    })
+  }).join('')

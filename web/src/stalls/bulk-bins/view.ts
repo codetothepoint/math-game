@@ -3,9 +3,20 @@
 import { box, oval, path } from '../../town-games/draw.ts'
 import { ease, lerp, type Finger, type Point, type Step } from '../../town-games/stage.ts'
 import type { Judged, Kind as ShopKind, Layout, Rect, Shop, ShopGame } from '../shop/kind.ts'
-import { frac, fracWide, GIVEN, MADE, mixed, move, plaque, sign, wall } from '../shop/look.ts'
+import {
+  confetti,
+  frac,
+  fracWide,
+  GIVEN,
+  MADE,
+  mixed,
+  move,
+  plaque,
+  sign,
+  wall,
+} from '../shop/look.ts'
 import { shuffled } from '../shop/say.ts'
-import { ANIMALS, confetti, mouse, sack, type Animal } from './animals.ts'
+import { ANIMALS, mouse, sack, type Animal } from './animals.ts'
 import { art } from './lessons.ts'
 import { helpings, judge, ROUNDS, served, total, type Order, type Verdict } from './rounds.ts'
 import { LESSONS, NAME, OPENING, RESULT } from './words.ts'

@@ -1,142 +1,53 @@
-// Price Tags up close (specs/stalls/w04-price-tags.md): a counter with things on it, a blank tag under each, and ten stamps.
-import { box, INK, oval, path } from '../../town-games/draw.ts'
-import { ease, lerp, type Finger, type Point, type Step } from '../../town-games/stage.ts'
+// Price Tags up close (specs/stalls/w04-price-tags.md): three things, what each is worth, and the tags the mice mixed up and chewed.
+import { box, path, word } from '../../town-games/draw.ts'
+import { ease, lerp, type Finger, type Key, type Point, type Step } from '../../town-games/stage.ts'
 import type { Judged, Kind, Layout, Person, Rect, Shop, ShopGame } from '../shop/kind.ts'
-import {
-  arrow,
-  coin,
-  frac,
-  GIVEN,
-  MADE,
-  mixed,
-  move,
-  plaque,
-  sign,
-  sum,
-  sumWide,
-  TERM,
-  wall,
-} from '../shop/look.ts'
+import { confetti, move, wall } from '../shop/look.ts'
 import { shuffled } from '../shop/say.ts'
 import { GOODS, type Thing } from './goods.ts'
 import { art } from './lessons.ts'
+import { asleep, looksOut, paws, running, sitting } from './mice.ts'
+import { BETWEEN, BOARD, plan, type Plan, type Spot } from './plan.ts'
 import {
-  BLANK,
   cents,
-  filled,
   judge,
+  reads,
   ROUNDS,
-  says,
+  stampsFor,
   type Shelf,
+  type Stamped,
   type Tag,
   type Verdict,
-  type Worth,
 } from './rounds.ts'
-import { LESSONS, NAME, OPENING, RESULT, written } from './words.ts'
+import {
+  block,
+  card,
+  dollar,
+  empty,
+  EYE,
+  halo,
+  holeAt,
+  round100,
+  slip,
+  slipWide,
+  TAG,
+  tagArt,
+  tick,
+  verdict,
+} from './tags.ts'
+import { dust, gone, money, shopSign, web } from './tales.ts'
+import { CHEWED, LESSONS, NAME, OPENING, RESULT, SHOWN, spoken } from './words.ts'
 
 const FOLK = ['walker1', 'walker2', 'juice', 'walker4', 'walker5', 'produce', 'walker3', 'fabric']
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const
-const SLOTS = [0, 1, 2] as const
+const THREE = [0, 1, 2] as const
+/** How each tag hangs when nothing moves it. */
+const TILT = [-2.5, 2, -1.5] as const
 const s1 = (v: number): string => v.toFixed(1)
-
-/** Where everything goes: a counter for all the things, or in a tall window one for each. */
-function plan(at: Layout, round: Shelf) {
-  const { play, corner, shape, view } = at
-  const n = round.things.length
-  const tall = shape === 'tall'
-  const finger = 49 * view.dp
-  // Two rows of stamps where one would have them smaller than a finger.
-  const across = (shape === 'wide' ? corner.x - 14 : play.x + play.w - 14) - play.x - 14
-  const rows = across / 10 - 4 >= finger ? 1 : 2
-  const deep = rows === 2 ? finger * 2 + 40 : shape === 'wide' ? 140 : 158
-  const zone: Rect = {
-    x: play.x + 14,
-    y: play.y + play.h - deep,
-    w: across,
-    h: deep,
-  }
-  const gap = tall ? 14 : 0
-  const most = tall ? 330 : 470
-  const room = zone.y - 14 - play.y - gap * (n - 1)
-  const high = tall ? Math.min(most, room / n) : Math.min(most, room)
-  const top = play.y + (tall ? (room - high * n) / 2 : room - high)
-  const cells: Rect[] = round.things.map((_, i) =>
-    tall
-      ? { x: play.x + 4, y: top + i * (high + gap), w: play.w - 8, h: high }
-      : { x: play.x + (i * play.w) / n, y: top, w: play.w / n, h: high },
-  )
-  const tagH = Math.max(104, finger + 24)
-  // In a short tall window the tag stands on the counter beside the card, so that both stay big enough to read.
-  const flat = tall && high - tagH - 26 < 118
-  const up = flat ? high - 34 : Math.min(high - tagH - 26, 250)
-  const places = round.places + (round.dollars ? 1 : 0)
-  const wide = Math.min(finger + 8, ((cells[0]?.w ?? 300) - 90) / places)
-  const tagW = 58 + places * wide + (round.dollars ? 20 : 34)
-  const spot = (i: number) => {
-    const c = cells[i] ?? { x: 0, y: 0, w: 300, h: 300 }
-    const edge = c.y + c.h - (flat ? 30 : tagH + 26)
-    const half = flat ? Math.min(c.w - tagW - 6, 330) : Math.min(c.w, 460)
-    const x = flat ? c.x + 2 : c.x + (c.w - half) / 2
-    const big = Math.min(1.5, (up - 14) / 108, (half * (flat ? 0.38 : 0.44)) / 104)
-    const cardH = Math.min(up - (flat ? 4 : 16), 172)
-    const card: Rect = {
-      x: x + half * (flat ? 0.4 : 0.46),
-      y: edge - cardH - 6,
-      w: half * (flat ? 0.6 : 0.52),
-      h: cardH,
-    }
-    // The tag, and its places from the left. What isn't there has no room.
-    const tag: Rect = {
-      x: flat ? c.x + c.w - tagW - 2 : c.x + (c.w - tagW) / 2,
-      y: flat ? edge - tagH - 7 : edge + 18,
-      w: tagW,
-      h: tagH,
-    }
-    const point = tag.x + 52 + (round.dollars ? wide : 22)
-    const slot = (p: number): Rect => ({
-      x: p === 0 ? tag.x + 50 : point + 16 + (p - 1) * wide,
-      y: tag.y + 11,
-      w: wide - 9,
-      h: tagH - 22,
-    })
-    return {
-      cell: c,
-      edge,
-      thing: { x: x + half * 0.23, y: edge - 48 * big - 1, k: big },
-      card,
-      tag,
-      point,
-      slot,
-    }
-  }
-  const [each, tallest] = [zone.w / (10 / rows), (zone.h - 16) / rows]
-  const size = Math.min(each - 4, tallest - 6, 104)
-  const pitch = Math.min(each, size + 22)
-  const stamp = (d: number): Rect => ({
-    x: zone.x + (zone.w - pitch * (10 / rows)) / 2 + (d % (10 / rows)) * pitch + (pitch - size) / 2,
-    y:
-      zone.y +
-      (zone.h - rows * (size + 8)) / 2 +
-      Math.floor(d / (10 / rows)) * (size + 8) +
-      (rows === 1 ? 6 : 0),
-    w: size,
-    h: size,
-  })
-  // The rail lies where the stamps were, with room for Again beside Next.
-  const rail: Rect = { ...zone, w: shape === 'wide' ? zone.w - 132 * view.dp : zone.w }
-  const [one, last] = [stamp(0), stamp(9)]
-  const tray: Rect = {
-    x: one.x - 12,
-    y: one.y - 12,
-    w: last.x + last.w - one.x + 24,
-    h: last.y + last.h - one.y + 26,
-  }
-  return { zone, tray, spot, stamp, rail, tall, flat, up }
-}
 
 function room(at: Layout): string {
   const { view, shape, play } = at
-  const floor = view.bottom - (shape === 'wide' ? 56 : at.view.bottom - play.y - play.h + 30)
+  const floor = shape === 'wide' ? view.bottom - 40 : play.y + play.h - 6
   return wall(view, floor, {
     wall: '#f7d7b0',
     stripe: '#fbe3c4',
@@ -146,886 +57,988 @@ function room(at: Layout): string {
   })
 }
 
-/** What a thing is worth, on its card: coins to count, or a fraction of a dollar. */
-function worthArt(w: Worth, r: Rect): string {
-  const [x, y] = [r.x + r.w / 2, r.y + r.h / 2]
-  if (w.as === 'coins') {
-    // Dimes in rows over pennies in rows, as big as they fit.
-    const rows = (n: number, row: number): number[] => {
-      const lines = Math.ceil(n / row)
-      return Array.from({ length: lines }, (_, i) =>
-        Math.floor(n / lines + (i < n % lines ? 1 : 0)),
-      )
-    }
-    const [pd, pp] = [1, 0.82]
-    // One mark for each sort, beside it, big enough to read however small the coins are.
-    const mark = 24
-    const room = r.w - mark * 2.3
-    /** In rows of so many, how big the coins can be. */
-    const fit = (a: number, b: number) => {
-      const [dimes, pennies] = [rows(w.dimes, a), rows(w.pennies, b)]
-      const widest = Math.max(...dimes.map((n) => n * pd), ...pennies.map((n) => n * pp))
-      const high = dimes.length * pd + pennies.length * pp
-      const u = Math.min((room - 10) / widest / 2.08, (r.h - 12) / high / 2.04, 27)
-      return { dimes, pennies, high, u }
-    }
-    const { dimes, pennies, high, u } = [3, 4, 5]
-      .flatMap((a) => [3, 4, 5, 6, 7].map((b) => fit(a, b)))
-      .reduce((best, f) => (f.u > best.u + 0.01 ? f : best))
-    const mid = r.x + mark * 2.3 + room / 2 - 4
-    let at = y - high * u * 1.02
-    let s = ''
-    for (const [lines, k, kind] of [
-      [dimes, pd, 'dime'],
-      [pennies, pp, 'penny'],
-    ] as const) {
-      if (lines.length > 0)
-        s += sign(
-          r.x + mark * 1.25,
-          at + lines.length * k * u * 1.02,
-          kind === 'dime' ? '10¢' : '1¢',
-          mark,
-          kind === 'dime' ? '#40505f' : '#8a4a22',
-        )
-      for (const n of lines) {
-        at += k * u * 1.02
-        for (let i = 0; i < n; i++)
-          s += coin(mid + (i - (n - 1) / 2) * k * u * 2.08, at - 1, k * u * 0.96, kind, false)
-        at += k * u * 1.02
-      }
-    }
-    return s
-  }
-  const size = Math.min(
-    44,
-    r.h * 0.33,
-    r.w * 0.2,
-    w.as === 'sum'
-      ? (r.w - 18) / (sumWide([w.tenths], 10, 1) + sumWide([w.hundredths], 100, 1) + 0.8)
-      : 44,
-  )
-  if (w.as === 'part')
-    return w.whole ? mixed(x, y, w.whole * w.d + w.n, w.d, size) : frac(x, y, [w.n, w.d], size)
-  const wide = sumWide([w.tenths], 10, size) + size * 0.8 + sumWide([w.hundredths], 100, size)
-  const a = sum(x - wide / 2, y, [w.tenths], 10, size, GIVEN)
-  return (
-    a.svg +
-    sign(a.end + size * 0.4, y, '+', size * 0.95) +
-    sum(a.end + size * 0.8, y, [w.hundredths], 100, size, GIVEN).svg
-  )
+/** What the player has made: which tag hangs on each thing, and what is stamped in each tag. */
+interface Work {
+  readonly order: readonly number[]
+  readonly stamps: readonly Stamped[]
 }
-/** The same worth as one fraction, for the rail. */
-const asPart = (w: Worth): readonly [number, number] =>
-  w.as === 'part'
-    ? [w.whole * w.d + w.n, w.d]
-    : w.as === 'coins' && w.pennies === 0
-      ? [w.dimes, 10]
-      : [cents(w), 100]
-
-function read(work: unknown, round: Shelf): Tag[] | null {
-  if (!Array.isArray(work) || work.length !== round.things.length) return null
-  const digit = (d: unknown): d is number | null =>
-    d === null || (typeof d === 'number' && Number.isInteger(d) && d >= 0 && d <= 9)
-  const tags = work.map((t: unknown) => {
-    if (!Array.isArray(t) || t.length !== 3) return null
-    const [a, b, c] = t as unknown[]
-    if (!digit(a) || !digit(b) || !digit(c)) return null
-    return (a !== null && !round.dollars) || (c !== null && round.places < 2)
-      ? null
-      : ([a, b, c] as const)
-  })
-  return tags.every((t) => t !== null) ? tags : null
+function read(work: unknown, round: Shelf): Work | null {
+  if (typeof work !== 'object' || work === null) return null
+  const { order, stamps } = work as { order?: unknown; stamps?: unknown }
+  if (!Array.isArray(order) || !Array.isArray(stamps)) return null
+  const n = round.tags.length
+  if (order.length !== n || stamps.length !== n) return null
+  if (!round.tags.every((_, i) => order.includes(i))) return null
+  if (!round.mixed && order.some((t, i) => t !== i)) return null
+  const fine = (d: unknown, i: number): boolean =>
+    d === null || (DIGITS.some((x) => x === d) && round.tags[i]?.hole !== null)
+  return stamps.every(fine) ? { order: order as number[], stamps: stamps as Stamped[] } : null
 }
 
-/** A manila tag on a string, with its dollar sign and its point printed on. */
-const tagShape = (r: Rect): string =>
-  path(
-    `M${s1(r.x + 26)} ${s1(r.y)}H${s1(r.x + r.w - 12)}q12 0 12 12V${s1(r.y + r.h - 12)}q0 12 -12 12H${s1(r.x + 26)}L${s1(r.x)} ${s1(r.y + r.h - 26)}V${s1(r.y + 26)}Z`,
-    { fill: '#ffe9b8', ink: '#7a4d1c' },
-  ) + oval(r.x + 17, r.y + r.h / 2, 6.5, 6.5, { fill: '#8a5426', ink: '#7a4d1c', w: 3 })
-
-/** The dust of a crowd in a hurry: feet, hats and eyes going by in a cloud (§3). */
-function dust(w: number, h: number, t: number): string {
-  let s = ''
-  for (let i = 0; i < 7; i++) {
-    const a = t * 34 + i * 0.9
-    s +=
-      `<g transform="translate(${s1(-w * 0.36 + (i * w) / 8)} ${s1(h * 0.3)}) rotate(${s1(Math.sin(a) * 42)})">` +
-      path('M0 0V20', { w: 13 }) +
-      path('M0 0V20', { ink: ['#3f7f94', '#b2563f', '#6d5aa8'][i % 3] ?? '', w: 6 }) +
-      path('M-8 18h18q6 0 6 8H-8Z', {
-        fill: ['#e0564a', '#fbc84a', '#5b9bd5'][i % 3] ?? '',
-        w: 3.5,
-      }) +
-      '</g>'
-  }
-  const puffs = [
-    [-0.4, 0.02, 0.2],
-    [-0.22, -0.2, 0.22],
-    [0.02, -0.3, 0.24],
-    [0.26, -0.16, 0.22],
-    [0.42, 0.04, 0.19],
-    [0.2, 0.16, 0.2],
-    [-0.1, 0.18, 0.22],
-  ] as const
-  const blob = (grow: number, look: Parameters<typeof oval>[4]): string =>
-    puffs
-      .map(([x, y, r], i) => {
-        const by = 1 + Math.sin(t * 20 + i * 2) * 0.07
-        return oval(x * w, y * h, r * w * by + grow, r * h * 1.25 * by + grow, look)
-      })
-      .join('')
-  s += blob(2.5, { fill: '#8a6a4a', w: 0 }) + blob(-2.5, { fill: '#ead2ae', w: 0 })
-  for (const [x, y, k] of [
-    [-0.2, -0.16, 1],
-    [0.08, -0.24, 1.2],
-    [0.3, -0.06, 0.9],
-  ] as const)
-    s += move(
-      x * w,
-      y * h + Math.sin(t * 26 + x * 9) * 5,
-      oval(-9, 0, 9, 11, { fill: '#fff', w: 3.5 }) +
-        oval(9, 0, 9, 11, { fill: '#fff', w: 3.5 }) +
-        oval(-5, 1, 3.5, 4.5, { fill: INK, w: 0 }) +
-        oval(13, 1, 3.5, 4.5, { fill: INK, w: 0 }),
-      ` scale(${String(k)})`,
-    )
-  return s
-}
-/** A web over a thing, and the spider that spun it, hanging from the `drop` above. Round 0, 0; about 130 across. */
-function web(t: number, drop: number): string {
-  const spun = Math.min(1, t * 1.25)
-  const spokes = 9
-  const at = (i: number, r: number): string => {
-    const a = (i / spokes) * Math.PI * 2 - Math.PI / 2
-    const by = r * (i % 2 ? 1.05 : 0.95)
-    return `${s1(Math.cos(a) * by * 1.08)} ${s1(Math.sin(a) * by * 0.92)}`
-  }
-  let d = ''
-  for (let i = 0; i < spokes; i++) d += `M0 0L${at(i, 66 * Math.min(1, spun * 3))}`
-  const total = spokes * 4
-  for (let i = 0; i < Math.floor(total * spun); i++) {
-    const r = 15 + Math.floor(i / spokes) * 15
-    const j = i % spokes
-    d += `M${at(j, r)}Q${at(j + 0.5, r * 0.78)} ${at(j + 1, r)}`
-  }
-  const sway = Math.sin(t * 9) * 5 * (1 - t)
-  const [x, y] = [44 + sway, lerp(-drop, 6, ease(Math.min(1, t * 1.6)))]
-  const legs = [-1, 1]
-    .map((side) =>
-      [0, 1, 2, 3]
-        .map(
-          (i) => `M0 0L${String(side * (17 + i * 2))} ${String(-13 + i * 7)}l${String(side * 5)} 9`,
-        )
-        .join(''),
-    )
-    .join('')
-  return (
-    path(d, { ink: 'rgba(70,70,95,.4)', w: 5 }) +
-    path(d, { ink: '#ffffff', w: 2.6 }) +
-    path(`M${s1(x)} ${s1(y)}V${s1(-drop)}`, { ink: '#ffffff', w: 3 }) +
-    move(
-      x,
-      y,
-      path(legs, { w: 4 }) +
-        oval(0, 0, 14, 13, { fill: '#6d5aa8', w: 4 }) +
-        oval(-5, -2, 4.5, 5.5, { fill: '#fff', w: 2 }) +
-        oval(5, -2, 4.5, 5.5, { fill: '#fff', w: 2 }) +
-        oval(-4, -1, 2, 2.6, { fill: INK, w: 0 }) +
-        oval(4, -1, 2, 2.6, { fill: INK, w: 0 }) +
-        path('M-4 6q4 3 8 0', { w: 2.4 }),
-    )
-  )
-}
-/** What a customer leaves on the counter: whole dollars in notes, the rest in dimes and pennies. */
-function paidArt(n: number, x: number, y: number, w: number): string {
-  const [notes, dimes, pennies] = [Math.floor(n / 100), Math.floor((n % 100) / 10), n % 10]
-  let s = ''
-  for (let i = 0; i < notes; i++)
-    s += move(
-      x - w * 0.36 + i * 9,
-      y - 12 - i * 7,
-      box(-28, -13, 56, 26, 4, { fill: '#a9d3a0', ink: '#2f6d36', w: 3.5 }) +
-        oval(0, 0, 8, 8, { fill: '#e4f3da', ink: '#2f6d36', w: 2.5 }),
-    )
-  // Coins lie in short stacks of five.
-  const stacks = [
-    ...Array.from({ length: Math.ceil(dimes / 5) }, (_, i) => ['dime', Math.min(5, dimes - i * 5)]),
-    ...Array.from({ length: Math.ceil(pennies / 5) }, (_, i) => [
-      'penny',
-      Math.min(5, pennies - i * 5),
-    ]),
-  ] as ['dime' | 'penny', number][]
-  stacks.forEach(([kind, many], i) => {
-    const sx = x - w * 0.08 + i * 36
-    for (let j = 0; j < many; j++)
-      s += oval(sx, y - 8 - j * 7, 15, 6.5, {
-        fill: kind === 'dime' ? '#dfe7ee' : '#e09a63',
-        ink: kind === 'dime' ? '#40505f' : '#6b3112',
-        w: 3,
-      })
-  })
-  return s
-}
-type From = 'stamps' | readonly [thing: number, place: number]
+type Held =
+  | {
+      readonly what: 'tag'
+      readonly place: number
+      /** Where on the tag the finger is. */
+      readonly by: Point
+      at: Point
+      moved: boolean
+      over: number | null
+    }
+  | { readonly what: 'stamp'; readonly d: number; at: Point; moved: boolean; over: number | null }
 
 function make(shop: Shop): ShopGame<Shelf> {
   const { stage } = shop
-  const [counterG, thingsG, tagsG, zoneG, showG, flyG] = Array.from({ length: 6 }, () =>
-    stage.group(),
-  ) as [SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement]
+  const [shelfG, peekG, worthG, thingG, mouseG, tagG, trayG, showG, flyG] = Array.from(
+    { length: 9 },
+    () => stage.group(),
+  ) as [
+    SVGGElement,
+    SVGGElement,
+    SVGGElement,
+    SVGGElement,
+    SVGGElement,
+    SVGGElement,
+    SVGGElement,
+    SVGGElement,
+    SVGGElement,
+  ]
+  // Nothing is drawn again as it was: a stampede on one shelf leaves the squares on the others alone.
+  const drawn = new Map<SVGGElement, string>()
+  function paint(g: SVGGElement, html: string): void {
+    if (drawn.get(g) === html) return
+    drawn.set(g, html)
+    g.innerHTML = html
+  }
   let round: Shelf | null = null
-  let tags: Tag[] = []
+  let order: number[] = []
+  let stamps: Stamped[] = []
   let goods: Thing[] = []
   let folk: string[] = []
-  /** PT-02: the place that is framed. */
-  let frame: readonly [thing: number, place: number] | null = null
+  /** PT-02, PT-03: a tag, by the thing it hangs beside, or a stamp, waiting for what it goes with. */
+  let chosen: { readonly tag: number } | { readonly stamp: number } | null = null
+  let held: Held | null = null
   let end: Verdict[] | null = null
-  let held: { d: number; from: From; at: Point; moved: boolean } | null = null
-  let stamps: { d: number; thing: number; place: number; t: number }[] = []
-  // What the result shows: how far each thing's own story is, and then the rail.
+  /** On their way: tags to their new hooks, and stamps to a hole. */
+  let flights: { tag: number; from: Point; t: number }[] = []
+  let prints: { d: number; tag: number; from: Point; t: number }[] = []
+  /** Tags that swing, by how long they have. */
+  const swings = new Map<number, number>()
+  // What the result shows.
+  let sign = { turn: 0, down: 0 }
   let open = 0
   let story: number[] = []
-  let rail = 0
-  let railTags = 0
+  let why = 0
+  let cheer = 0
+  let run = 0
+  // PT-06.
+  let beds: { sleeper: number; looker: number } = { sleeper: 1, looker: 0 }
+  let mice: { breath: number; stir: number; out: number; look: number } = {
+    breath: 0,
+    stir: 0,
+    out: 0,
+    look: 0,
+  }
 
-  const p = () => {
+  const now = (): Shelf => {
     if (!round) throw new Error('no round')
-    return plan(shop.at(), round)
+    return round
   }
-  /** The places a tag has. */
-  const slots = (): number[] =>
-    SLOTS.filter((i) => (i > 0 || round?.dollars) && (i < 2 || round?.places === 2))
-  const all = (): (readonly [number, number])[] =>
-    tags.flatMap((_, i) => slots().map((k) => [i, k] as const))
-  const same = (a: readonly [number, number] | null, b: readonly [number, number]): boolean =>
-    a?.[0] === b[0] && a[1] === b[1]
-  const place = SLOTS.flatMap((i) =>
-    SLOTS.map((k) => ({ i, k, key: stage.key('', () => touch(i, k)) })),
-  )
-  const stampKeys = DIGITS.map((d) => stage.key(NAME.stamp(d), () => put(d)))
+  const p = (): Plan => plan(shop.at(), now(), open)
+  const chewed = (): boolean => now().tags.some((t) => t.hole !== null)
+  /** The tag on a thing, and what is stamped in it. */
+  const on = (place: number): { t: number; tag: Tag; stamp: Stamped } | null => {
+    const t = order[place]
+    const tag = t === undefined ? undefined : now().tags[t]
+    return t === undefined || !tag ? null : { t, tag, stamp: stamps[t] ?? null }
+  }
+  const openHoles = (): number[] =>
+    order.flatMap((_, i) => {
+      const o = on(i)
+      return o && o.tag.hole !== null && o.stamp === null ? [i] : []
+    })
+  const price = (place: number): string => {
+    const o = on(place)
+    return o ? spoken(o.tag, o.stamp) : ''
+  }
 
-  function drawCounter(): void {
+  const tagKeys: readonly Key[] = THREE.map((i) => stage.key('', () => touch(i)))
+  const stampKeys: readonly Key[] = DIGITS.map((d) => stage.key(NAME.stamp(d), () => take(d)))
+
+  // ── the shelves and what is on them ──
+  function drawShelves(): void {
     const { play, view, shape } = shop.at()
-    const at = p()
-    const front = (x: number, y: number, w: number, b: number): string => {
-      let lines = ''
-      for (let gx = x + 70; gx < x + w - 20; gx += 118)
-        lines += `M${s1(gx)} ${s1(y + 22)}V${s1(b - 5)}`
-      return (
-        box(x, y, w, b - y, 6, { fill: '#d08a4c', ink: '#6e3c17' }) +
-        path(lines, { ink: 'rgba(90,45,15,.3)', w: 5 }) +
-        box(x - 8, y - 6, w + 16, 20, 9, { fill: '#fbd9a4', ink: '#6e3c17' })
-      )
-    }
+    const { tall, high, spots } = p()
     let s = ''
-    if (at.tall) {
-      for (const i of tags.keys()) {
-        const { cell, edge } = at.spot(i)
-        s += front(cell.x + 4, edge, cell.w - 8, cell.y + cell.h)
+    if (tall)
+      for (const { edge } of spots) {
+        s +=
+          path(
+            `M${s1(play.x + 34)} ${s1(edge + BOARD)}v13M${s1(play.x + play.w - 34)} ${s1(edge + BOARD)}v13`,
+            { ink: '#7a4518', w: 9 },
+          ) +
+          box(play.x - 6, edge, play.w + 12, BOARD, 8, { fill: '#e6ab6a', ink: '#7a4518' }) +
+          path(`M${s1(play.x + 6)} ${s1(edge + 7)}h${s1(play.w - 12)}`, { ink: '#f6cd97', w: 4 })
       }
-    } else {
-      const x = play.x - (shape === 'wide' ? 6 : 0)
-      s += front(x, at.spot(0).edge, view.right - x + 20, view.bottom + 20)
+    else {
+      const { edge, stand } = spots[0] ?? { edge: 0, stand: 0 }
+      const x = play.x - 8
+      const w = view.right - x + 20
+      const foot = shape === 'wide' ? view.bottom + 20 : play.y + play.h + 4
+      let lines = ''
+      for (let gx = x + 74; gx < x + w - 20; gx += 122)
+        lines += `M${s1(gx)} ${s1(edge + BOARD + 4)}V${s1(foot - 5)}`
+      s +=
+        box(x + 6, edge + 8, w - 12, foot - edge - 8, 6, { fill: '#c27a40', ink: '#6e3c17' }) +
+        path(lines, { ink: 'rgba(90,45,15,.3)', w: 5 }) +
+        box(x, edge, w, BOARD, 8, { fill: '#f0c083', ink: '#6e3c17' }) +
+        path(`M${s1(x + 12)} ${s1(edge + 7)}h${s1(w - 24)}`, { ink: '#ffe0b0', w: 4 })
+      if (high) {
+        // The shelf over the counter, on its posts.
+        let posts = ''
+        for (let i = 0; i <= spots.length; i++)
+          posts += box(
+            play.x + (play.w * i) / spots.length - 7,
+            stand + 6,
+            14,
+            edge - stand - 4,
+            3,
+            {
+              fill: '#d99a58',
+              ink: '#6e3c17',
+              w: 4,
+            },
+          )
+        s =
+          box(play.x, stand + 10, play.w, edge - stand - 8, 0, { fill: '#f0c998', w: 0 }) +
+          posts +
+          box(x, stand, play.w + 16, BOARD, 8, { fill: '#f0c083', ink: '#6e3c17' }) +
+          path(`M${s1(x + 12)} ${s1(stand + 7)}h${s1(play.w - 8)}`, { ink: '#ffe0b0', w: 4 }) +
+          s
+      }
     }
-    counterG.innerHTML = s
+    paint(shelfG, s)
   }
-  /** The sign on its string: it turns when the shop opens. */
-  function signArt(): string {
-    const { view, shape } = shop.at()
-    const first = p().spot(0)
-    // On the wall between the way back and Learn how; in a tall window, on the first counter's front.
-    const tall = shape === 'tall'
-    const mid = (54 + (view.right - view.left) / view.dp / 2 - 82) / 2
-    const { flat } = p()
-    const x = flat
-      ? first.tag.x + first.tag.w / 2
-      : tall
-        ? (first.cell.x + first.tag.x) / 2 + 2
-        : view.left + mid * view.dp
-    const y = flat
-      ? first.tag.y - 26
-      : tall
-        ? first.tag.y + first.tag.h / 2
-        : view.top + (view.safe.top + 32) * view.dp
-    if (flat && y < first.cell.y + 20) return ''
-    const k = Math.cos(open * Math.PI)
-    const on = open > 0.5
-    return (
-      path(`M${s1(x - 34)} ${s1(y - 14)}L${s1(x)} ${s1(y - 34)}L${s1(x + 34)} ${s1(y - 14)}`, {
-        ink: '#6e3c17',
-        w: 3.5,
-      }) +
-      oval(x, y - 35, 4, 4, { fill: '#fbc84a', ink: '#6e3c17', w: 2.5 }) +
-      `<g transform="translate(${s1(x)} ${s1(y)}) scale(${Math.max(0.04, Math.abs(k)).toFixed(3)} 1)">` +
-      box(-52, -16, 104, 38, 10, { fill: on ? '#3fae6b' : '#fffaf0', ink: '#6e3c17', w: 4 }) +
-      sign(0, 3, on ? 'Open' : 'Closed', 25, on ? '#ffffff' : '#a3552b') +
-      '</g>'
-    )
-  }
+  /** A thing's story, in the parts of it (§3). */
+  const part = (t: number, from: number, to: number): number =>
+    Math.min(1, Math.max(0, (t - from) / (to - from)))
   function drawThings(): void {
     const at = p()
-    if (!round) return
-    let s = signArt()
-    round.things.forEach((w, i) => {
-      const { thing, card, edge } = at.spot(i)
+    const { things, over } = now()
+    const { dp } = shop.at().view
+    let s = ''
+    let beside = ''
+    things.forEach((w, i) => {
+      const spot = at.spots[i]
+      const good = goods[i]
+      if (!spot || !good) return
+      const { thing, stand } = spot
       const t = story[i] ?? 0
       const v = t > 0 ? end?.[i] : undefined
-      const good = goods[i]
-      if (!good) return
-      // The card falls flat as somebody comes; the thing goes with whoever takes it.
-      const flat =
-        v === 'right' ? Math.min(1, t * 6) : v === 'low' ? Math.min(1, Math.max(0, t * 5 - 2)) : 0
-      if (flat < 1)
-        s +=
-          `<g transform="translate(0 ${s1(edge)}) scale(1 ${(1 - flat).toFixed(3)}) translate(0 ${s1(-edge)})">` +
-          path(
-            `M${s1(card.x + card.w / 2)} ${s1(card.y + 20)}L${s1(card.x + card.w * 0.8)} ${s1(edge - 1)}`,
-            { ink: '#8a5426', w: 7 },
-          ) +
-          plaque(card.x, card.y, card.w, card.h) +
-          worthArt(w, card) +
-          '</g>'
-      const [tx, ty] = [thing.x, thing.y]
-      if (v === 'right') {
-        const hand: Point = { x: card.x + card.w / 2, y: edge - 34 }
-        const lift = ease(Math.min(1, Math.max(0, (t - 0.42) / 0.16)))
-        const go = Math.max(0, (t - 0.72) / 0.28)
-        const k = thing.k * lerp(1, 0.62, lift) * (1 - go)
-        if (go < 1)
-          s += move(
-            lerp(tx, hand.x, lift),
-            lerp(ty, hand.y, lift) - Math.sin(lift * Math.PI) * 40 + go * 46,
-            good.art,
-            ` scale(${k.toFixed(3)})`,
-          )
-        if (t > 0.3) s += paidArt(cents(w), card.x - 6, edge - 2, card.w * 0.8)
-      } else if (v === 'low') {
-        if (t < 0.5) s += move(tx, ty, good.art, ` scale(${thing.k.toFixed(3)})`)
-        else
-          s += move(
-            tx,
-            edge - 12,
-            // One shoe is left behind.
-            path('M-22 -14q2 12 16 12h22q12 0 12 10h-52q-6 -10 2 -22Z', { fill: '#e0564a', w: 4 }) +
-              path('M-6 -3l4 -6M2 -1l4 -6', { ink: '#fff', w: 3 }),
-          )
-      } else s += move(tx, ty, good.art, ` scale(${thing.k.toFixed(3)})`)
+      // What it is worth: the card turns round, and there are its squares (PT-10).
+      const squares = w.as === 'square'
+      const turn = squares ? 1 : why
+      const flat = Math.abs(Math.cos(Math.min(1, turn * 2) * Math.PI))
+      const face =
+        squares || turn > 0.25
+          ? dollars(spot, over ? 2 : 1, cents(w), at.label)
+          : card(w, spot.card)
+      beside +=
+        flat > 0.999
+          ? face
+          : `<g transform="translate(${s1(spot.mid)} 0) scale(${Math.max(0.03, flat).toFixed(3)} 1) translate(${s1(-spot.mid)} 0)">${face}</g>`
+      // The thing: it hops when it is sold, and is gone after a stampede.
+      if (v === 'low' && t > 0.42) {
+        s += move(
+          thing.x,
+          stand - 1,
+          gone(part(t, 0.5, 1), Math.max(25, (13.2 * dp) / Math.min(1.15, thing.k))),
+          ` scale(${Math.min(1.15, thing.k).toFixed(3)})`,
+        )
+        return
+      }
+      const hop = v === 'right' ? Math.abs(Math.sin(part(t, 0.12, 0.62) * Math.PI * 2)) * 13 : 0
+      const dread = v === 'low' ? Math.sin(t * 90) * 3 : 0
+      const squash = v === 'right' ? 1 + Math.sin(part(t, 0.62, 0.8) * Math.PI) * -0.1 : 1
+      s += `<g transform="translate(${s1(thing.x + dread)} ${s1(stand - 1 - hop)}) scale(${(thing.k * (2 - squash)).toFixed(3)} ${(thing.k * squash).toFixed(3)}) translate(0 -48)">${good.art}</g>`
+      if (v === 'right')
+        s += move(
+          thing.x,
+          stand - 1,
+          money(cents(w), part(t, 0.3, 0.8)),
+          ` scale(${Math.min(1.1, thing.k).toFixed(3)})`,
+        )
     })
-    thingsG.innerHTML = s
+    paint(worthG, beside)
+    paint(thingG, s)
   }
-  function drawShow(): void {
-    const at = p()
+  /** One dollar in a hundred parts, or two of them, with its name over each. */
+  function dollars(spot: Spot, many: number, n: number, label: number): string {
+    const { mid, side, edge } = spot
+    const x0 = mid - (side * many + BETWEEN * (many - 1)) / 2
+    const y = edge - side - 2
+    // One by itself may have its name stand out a little on both sides.
+    const name = side > label * (many > 1 ? 4.9 : 4) ? SHOWN.dollar : SHOWN.small
     let s = ''
+    for (let i = 0; i < many; i++) {
+      const x = x0 + i * (side + BETWEEN)
+      s +=
+        word(x + side / 2, y - 7, label, name, '#7a4518') +
+        dollar(x, y, side, Math.min(100, Math.max(0, n - i * 100)))
+    }
+    return s
+  }
+  /** PT-10: under each its number both ways, and round the squares what the tag said. */
+  function drawWhy(): void {
+    const at = p()
+    const { things, over } = now()
+    let s = ''
+    const [slide, line] = [part(why, 0.45, 0.75), part(why, 0.7, 1)]
+    if (slide > 0)
+      things.forEach((w, i) => {
+        const spot = at.spots[i]
+        if (!spot) return
+        const { mid, side, edge, cell, tag } = spot
+        const size = at.write
+        const wide = slipWide(w, size)
+        // Under its square, and never out of its own part of the counter, nor under a tag.
+        const [low, high] = at.tall
+          ? [shop.at().play.x + 2, tag.x - (TAG.w / 2) * tag.k - 2]
+          : [cell.x + 2, cell.x + cell.w - (i === 2 && !at.high ? 68 : 0) - 2]
+        const x = Math.max(low + wide / 2, Math.min(high - wide / 2, mid))
+        s += `<g opacity="${slide.toFixed(2)}">${slip(w, x, edge + 3 - (1 - slide) * 16, size, at.slip)}</g>`
+        const v = end?.[i]
+        const o = on(i)
+        if (v === undefined || v === 'right' || !o || line <= 0) return
+        const many = over ? 2 : 1
+        const x0 = mid - (side * many + BETWEEN * (many - 1)) / 2
+        s +=
+          `<g opacity="${line.toFixed(2)}">` +
+          round100(x0, edge - side - 2, side, BETWEEN, many, reads(o.tag, o.stamp) ?? 0) +
+          verdict(v, tag.x, tag.y + (TAG.h / 2) * tag.k + at.label * 0.85 + 3, at.label * 1.08) +
+          '</g>'
+      })
+    // The dust and the webs, and at the end the confetti.
     for (const [i, t] of story.entries()) {
-      const { thing, cell, edge } = at.spot(i)
-      if (t <= 0) continue
-      if (end?.[i] === 'low' && t < 1) {
-        const w = Math.min(cell.w * 0.8, 360)
-        const h = Math.min(at.up * 0.95, 190)
-        const x = lerp(cell.x - w * 0.6, cell.x + cell.w + w * 0.6, t)
-        const seen = Math.min(1, t * 6, (1 - t) * 6)
-        s += `<g opacity="${seen.toFixed(2)}">${move(x, edge - h * 0.44, dust(w, h, t))}</g>`
+      const spot = at.spots[i]
+      if (!spot || t <= 0) continue
+      const { cell, stand, thing } = spot
+      if (end?.[i] === 'low' && t < 0.86) {
+        const k = t / 0.86
+        const w = Math.min(cell.w * 0.72, 330)
+        const h = Math.min(stand - cell.y, 108 * thing.k + 60, 200)
+        const x = lerp(cell.x - w * 0.55, cell.x + cell.w + w * 0.55, k)
+        const seen = Math.min(1, k * 6, (1 - k) * 6)
+        s += `<g opacity="${seen.toFixed(2)}">${move(x, stand - h * 0.44, dust(w, h, t))}</g>`
       }
       if (end?.[i] === 'high')
         s += move(
           thing.x,
-          thing.y,
-          web(t, (thing.y - cell.y) / thing.k + 30),
-          ` scale(${(thing.k * 0.94).toFixed(3)})`,
+          stand - 50 * thing.k,
+          web(t, (stand - 50 * thing.k - cell.y) / thing.k + 30),
+          ` scale(${(thing.k * 0.88).toFixed(3)})`,
         )
     }
-    showG.innerHTML = s
+    const { play } = shop.at()
+    if (cheer > 0 && cheer < 1)
+      s += move(
+        play.x + play.w / 2,
+        play.y + play.h * 0.8,
+        confetti(cheer * 2, play.w * 0.96, play.h * 0.85) +
+          confetti(cheer * 2 + 0.5, play.w * 0.8, play.h * 0.7),
+      )
+    if (sign.down > 0)
+      s += move(
+        play.x + play.w / 2,
+        shop.at().view.top - 30 + sign.down * (play.y - shop.at().view.top + 34),
+        shopSign(sign.turn, Math.sin(sign.turn * Math.PI * 2) * 5),
+      )
+    paint(showG, s)
   }
+  /** A customer comes up behind what they buy, and stays: it is theirs (§3). */
   function drawFolk(): void {
     const at = p()
     const seen: Person[] = []
     for (const [i, t] of story.entries()) {
-      if (end?.[i] !== 'right' || t <= 0 || t >= 1) continue
-      const { card, edge } = at.spot(i)
-      // Behind a counter they come up from under it; on a shelf with nothing to hide behind they are all there.
-      const K = at.flat ? at.up / 118 : Math.min(2.3, at.up / 88)
-      const rise = ease(Math.min(1, t / 0.2, (1 - t) / 0.2))
-      const k = at.flat ? K * Math.max(0.02, rise) : K * (0.35 + 0.65 * rise)
+      const spot = at.spots[i]
+      if (end?.[i] !== 'right' || t <= 0 || !spot) continue
+      const { thing, stand, cell } = spot
+      const k = Math.min((108 * thing.k + 62) / 106, (stand - cell.y - 2) / 112)
+      const rise = part(t, 0, 0.2)
+      const grow = shop.calm || rise >= 1 ? 1 : ease(rise) * (1 + Math.sin(rise * Math.PI) * 0.16)
       seen.push({
         who: folk[i] ?? 'walker1',
-        x: card.x + card.w / 2,
-        y:
-          (at.flat ? edge - 1 : edge - 78 * K * rise + 106 * k) +
-          Math.abs(Math.sin(Math.max(0, t - 0.22) * 40)) * (t < 0.38 ? 9 : 0),
-        k,
-        mood: t > 0.4 ? 'glad' : 'calm',
+        x: thing.x,
+        y: stand - Math.abs(Math.sin(part(t, 0.2, 0.7) * Math.PI * 3)) * 9,
+        k: k * Math.max(0.02, grow),
+        mood: 'glad',
       })
     }
     shop.people(seen)
   }
+
+  // ── the mice (PT-06) ──
+  function drawMice(): void {
+    const at = p()
+    const sleeper = at.spots[beds.sleeper]
+    const looker = at.spots[beds.looker]
+    const { play, view } = shop.at()
+    let [behind, front] = ['', '']
+    if (sleeper) {
+      // On the shelf under a tag, beside a thing, or at the end of the counter.
+      const x = at.tall
+        ? sleeper.tag.x + 14
+        : at.high
+          ? sleeper.thing.x + 57 * sleeper.thing.k + 42
+          : play.x + play.w - 38
+      const y = sleeper.stand
+      const k = at.tall ? 0.86 : at.high ? 0.8 : 0.66
+      if (run === 0) front += move(x, y, asleep(mice.breath, mice.stir > 0), ` scale(${String(k)})`)
+      else if (run < 1) {
+        // The bell wakes it: up it goes, and off.
+        const t = part(run, 0.25, 1)
+        front += move(
+          lerp(x, view.right + 60, t * t),
+          y - Math.sin(part(run, 0, 0.25) * Math.PI) * 26,
+          running(run),
+          ` scale(${String(k)})`,
+        )
+      } else if (cheer > 0)
+        front += move(
+          x + (at.tall ? 20 : 0),
+          // On top of the tag where there is no room under it.
+          at.tall ? sleeper.tag.y - (TAG.h / 2) * sleeper.tag.k : y,
+          sitting(cheer * 2, true),
+          ` scale(${(k * ease(Math.min(1, cheer * 6))).toFixed(3)})`,
+        )
+    }
+    if (looker && mice.out > 0 && end === null) {
+      const squares = now().things[beds.looker]?.as === 'square'
+      const many = now().over ? 2 : 1
+      const right = squares
+        ? looker.mid + (looker.side * many + BETWEEN * (many - 1)) / 2
+        : looker.card.x + looker.card.w
+      const y = squares ? looker.edge - looker.side - 2 : looker.card.y
+      // At a square's corner, clear of its name.
+      const x = right + (squares ? 3 : -25)
+      behind = move(x, y, looksOut(mice.out, mice.look, held ? 0.6 : 0.2))
+      front += move(x, y, paws(mice.out))
+    }
+    paint(peekG, behind)
+    paint(mouseG, front)
+  }
+  let doing: { what: 'breathe' | 'look' | 'stir'; t: number } | null = null
+  /** They never move all the time: now and then one breathes deep, or looks out. */
+  function mouseTime(): void {
+    if (shop.calm) return
+    stage.scope.setTimeout(
+      () => {
+        if (round && end === null && !doing) {
+          doing = { what: Math.random() < 0.5 ? 'breathe' : 'look', t: 0 }
+          stage.wake()
+        }
+        mouseTime()
+      },
+      1600 + Math.random() * 1800,
+    )
+  }
+  function stir(): void {
+    if (shop.calm || end !== null) return
+    doing = { what: 'stir', t: 0 }
+    mice = { ...mice, out: 0 }
+    stage.wake()
+  }
+  function moveMice(dt: number): boolean {
+    if (!doing) return false
+    doing.t += dt / { breathe: 1.9, look: 2.4, stir: 0.9 }[doing.what]
+    const { t } = doing
+    if (doing.what === 'breathe') mice.breath = Math.sin(Math.min(1, t) * Math.PI)
+    if (doing.what === 'stir') mice.stir = t < 1 ? 1 : 0
+    if (doing.what === 'look') {
+      mice.out = ease(Math.min(1, t * 6, Math.max(0, (1 - t) * 6)))
+      // It follows what a finger carries, or looks both ways.
+      const x = p().spots[beds.looker]?.mid ?? 0
+      mice.look = held?.moved ? Math.sign(held.at.x - x) : Math.sin(t * Math.PI * 2)
+    }
+    if (t >= 1) {
+      doing = null
+      mice = { breath: 0, stir: 0, out: 0, look: 0 }
+    }
+    drawMice()
+    return doing !== null
+  }
+
+  // ── the tags ──
+  const home = (place: number): Point => {
+    const s = p().spots[place]
+    return s ? { x: s.tag.x, y: s.tag.y } : { x: 0, y: 0 }
+  }
+  /** Where the tag in hand is: a little over the finger, or as far as its string lets it (PT-02a). */
+  function inHand(h: Extract<Held, { what: 'tag' }>): Point {
+    const at = { x: h.at.x - h.by.x, y: h.at.y - h.by.y - 12 }
+    if (now().mixed) return at
+    const from = home(h.place)
+    const [dx, dy] = [at.x - from.x, at.y - from.y]
+    const far = Math.hypot(dx, dy)
+    const by = far > 0 ? (24 * (1 - Math.exp(-far / 60))) / far : 0
+    return { x: from.x + dx * by, y: from.y + dy * by }
+  }
+  const string = (hook: Point, x: number, y: number, k: number): string => {
+    const [ex, ey] = [x + EYE * k, y]
+    return path(
+      `M${s1(ex)} ${s1(ey)}Q${s1(Math.min(ex, hook.x) - 8)} ${s1((ey + hook.y) / 2)} ${s1(hook.x)} ${s1(hook.y)}`,
+      { ink: '#8a5426', w: 4 },
+    )
+  }
+  const nail = (h: Point): string =>
+    `<circle cx="${s1(h.x)}" cy="${s1(h.y)}" r="5.5" fill="#fbc84a" stroke="#6e3c17" stroke-width="3"/>`
   function drawTags(): void {
     const at = p()
-    if (!round) return
+    const live = shop.live()
     let s = ''
-    tags.forEach((tag, i) => {
-      const { tag: r, slot, point } = at.spot(i)
-      s += path(
-        `M${s1(r.x + 17)} ${s1(r.y + r.h / 2)}Q${s1(r.x + 4)} ${s1(r.y)} ${s1(r.x + 34)} ${s1(r.y - 12)}`,
-        { ink: '#7a4d1c', w: 4 },
-      )
-      s += tagShape(r)
-      const base = r.y + r.h / 2
-      s += sign(r.x + 38, base, '$', 46)
-      if (!round?.dollars) s += sign(r.x + 62, base, '0', 56)
-      s += oval(point + 5, base + 17, 5.5, 5.5, { fill: GIVEN, w: 0 })
-      for (const k of slots()) {
-        const q = slot(k)
-        const framed = shop.live() && same(frame, [i, k])
-        const d = held?.moved && held.from !== 'stamps' && same(held.from, [i, k]) ? null : tag[k]
-        const coming = stamps.some((f) => f.thing === i && f.place === k && f.t < 0.5)
-        if (shop.live() || d === null)
-          s += box(q.x, q.y, q.w, q.h, 12, {
-            fill: framed ? '#fffdf2' : d === null || d === undefined ? '#fff5da' : 'none',
-            ink: framed ? '#e8628f' : '#cfa668',
-            w: framed ? 6 : 3,
-            more: framed ? '' : 'stroke-dasharray="7 8"',
-          })
-        if (d !== null && d !== undefined && !coming)
-          s += `<g transform="rotate(${String(((i * 3 + k * 5 + d) % 5) - 2)} ${s1(q.x + q.w / 2)} ${s1(q.y + q.h / 2)})">${sign(q.x + q.w / 2, base, String(d), Math.min(64, q.w * 0.86), MADE)}</g>`
+    let above = ''
+    order.forEach((t, i) => {
+      const spot = at.spots[i]
+      const o = on(i)
+      if (!spot || !o) return
+      const { tag: q, hook } = spot
+      const taken = held?.what === 'tag' && held.moved && held.place === i
+      const flying = flights.find((f) => f.tag === t)
+      const picked = live && chosen !== null && 'tag' in chosen && chosen.tag === i
+      const target = held?.moved === true && held.over === i
+      const ask =
+        live &&
+        o.tag.hole !== null &&
+        o.stamp === null &&
+        (picked || (chosen !== null && 'stamp' in chosen) || held?.what === 'stamp' || !held)
+      const bare = prints.some((f) => f.tag === t && f.t < 0.55)
+      const body = tagArt(o.tag, o.stamp, { ask, bare })
+      if (taken || flying) {
+        if (now().mixed || flying) s += move(q.x, q.y, empty(), ` scale(${q.k.toFixed(3)})`)
+        s += nail(hook)
+        if (taken && held?.what === 'tag') {
+          const h = inHand(held)
+          if (!now().mixed) above += string(hook, h.x, h.y, q.k)
+          above += held1(h, q.k, body, now().mixed ? -6 : 0)
+        } else if (flying) {
+          const e = ease(Math.min(1, flying.t))
+          above += move(
+            lerp(flying.from.x, q.x, e),
+            lerp(flying.from.y, q.y, e) - Math.sin(e * Math.PI) * 22,
+            body,
+            ` rotate(${s1(Math.sin(e * Math.PI) * 7)}) scale(${q.k.toFixed(3)})`,
+          )
+        }
+        return
       }
+      // It swings about its hook, less and less.
+      const since = swings.get(t)
+      const swing = since === undefined ? 0 : Math.sin(since * 15) * 7 * Math.exp(-since * 3.4)
+      const lift = picked ? -7 : 0
+      const [x, y] = [q.x, q.y + lift]
+      const k = q.k * (picked ? 1.05 : 1)
+      s +=
+        `<g transform="rotate(${s1(swing)} ${s1(hook.x)} ${s1(hook.y)})">` +
+        string(hook, x, y, k) +
+        (picked ? move(x + 6, y + 14, tagShadow(), ` scale(${k.toFixed(3)})`) : '') +
+        move(
+          x,
+          y,
+          body + (picked || target ? halo() : ''),
+          ` rotate(${s1(picked ? 0 : (TILT[i] ?? 0))}) scale(${k.toFixed(3)})`,
+        ) +
+        '</g>' +
+        nail(hook)
+      const done = story[i] ?? 0
+      if (end?.[i] === 'right' && done > 0.55)
+        s += tick(
+          x + (TAG.w / 2 - 22) * k,
+          y + (TAG.h / 2 - 2) * k,
+          k *
+            (0.4 +
+              0.6 * ease(part(done, 0.55, 0.7)) +
+              Math.sin(part(done, 0.55, 0.85) * Math.PI) * 0.35),
+        )
     })
-    tagsG.innerHTML = s
-    for (const { i, k, key } of place) {
-      const here = i < tags.length && slots().includes(k)
-      key.node.hidden = !here
-      key.on(here && shop.live())
-      const w = round.things[i]
-      if (!here || !w) continue
-      const q = at.spot(i).slot(k)
-      key.at(q.x, q.y, q.w, q.h)
-      key.name(NAME.place(goods[i]?.name ?? '', w, k, tags[i]?.[k] ?? null, same(frame, [i, k])))
-    }
+    paint(tagG, s)
+    drawFly(above)
+    order.forEach((_, i) => {
+      const key = tagKeys[i]
+      const spot = at.spots[i]
+      const w = now().things[i]
+      if (!key || !spot || !w) return
+      const { x, y, k } = spot.tag
+      key.at(x - (TAG.w / 2) * k, y - (TAG.h / 2) * k, TAG.w * k, TAG.h * k)
+      key.name(NAME.tag(goods[i]?.name ?? '', w, price(i)))
+      key.pressed(chosen !== null && 'tag' in chosen && chosen.tag === i)
+      key.on(live)
+    })
   }
-  const block = (r: Rect, d: number): string =>
-    box(r.x, r.y + 7, r.w, r.h - 4, 13, { fill: '#7a4320', w: 0 }) +
-    box(r.x, r.y, r.w, r.h - 5, 13, { fill: '#f0b26a', ink: '#5a2f14', w: 4 }) +
-    box(r.x + 8, r.y + 8, r.w - 16, r.h - 21, 8, { fill: '#fffaf0', w: 0 }) +
-    sign(r.x + r.w / 2, r.y + r.h / 2 - 2, String(d), r.h * 0.6, MADE)
-  function drawZone(): void {
+  const tagShadow = (): string =>
+    box(-TAG.w / 2 + 6, -TAG.h / 2, TAG.w - 6, TAG.h, 16, { fill: 'rgba(80,40,30,.22)', w: 0 })
+  const held1 = (h: Point, k: number, body: string, tilt: number): string =>
+    move(
+      h.x + 7,
+      h.y + 20,
+      tagShadow(),
+      ` rotate(${String(tilt)}) scale(${(k * 1.06).toFixed(3)})`,
+    ) + move(h.x, h.y, body, ` rotate(${String(tilt)}) scale(${(k * 1.06).toFixed(3)})`)
+  /** What is in the air: over everything else. */
+  function drawFly(tags = ''): void {
     const at = p()
-    const showing = rail > 0
+    let s = tags
+    for (const f of prints) {
+      const place = order.indexOf(f.tag)
+      const spot = at.spots[place]
+      const tag = now().tags[f.tag]
+      if (!spot || !tag) continue
+      const r = at.stamp(f.d)
+      const [w, h] = [Math.min(r.w, 84), Math.min(r.h, 84)]
+      const to: Point = { x: spot.tag.x + holeAt(tag) * spot.tag.k, y: spot.tag.y }
+      // Down on the hole, a thump, and up out of the way.
+      const down = ease(Math.min(1, f.t / 0.55))
+      const back = part(f.t, 0.68, 1)
+      const x = lerp(f.from.x, to.x, down)
+      const y = lerp(f.from.y, to.y, down) - Math.sin(down * Math.PI) * 26 - back * 40
+      const k = 1 - Math.sin(part(f.t, 0.5, 0.72) * Math.PI) * 0.14
+      s += `<g opacity="${(1 - back).toFixed(2)}">${move(x, y, block({ x: -w / 2, y: -h / 2, w, h }, f.d), ` scale(${k.toFixed(3)})`)}</g>`
+    }
+    if (held?.what === 'stamp' && held.moved) {
+      const r = at.stamp(held.d)
+      const [w, h] = [Math.min(r.w, 88), Math.min(r.h, 88)]
+      s += move(
+        held.at.x,
+        held.at.y - h * 0.55,
+        block({ x: -w / 2, y: -h / 2, w, h }, held.d),
+        ' rotate(-5) scale(1.06)',
+      )
+    }
+    paint(flyG, s)
+  }
+
+  // ── the stamps (PT-03) ──
+  function drawTray(): void {
+    const at = p()
+    const has = chewed()
+    const here = has && open === 0 && end === null
     for (const [d, key] of stampKeys.entries()) {
       const r = at.stamp(d)
       key.at(r.x, r.y, r.w, r.h)
-      key.on(shop.live() && frame !== null)
-      key.node.hidden = showing
+      key.node.hidden = !here
+      key.on(here && shop.live())
+      key.pressed(chosen !== null && 'stamp' in chosen && chosen.stamp === d)
     }
-    if (showing) {
-      zoneG.innerHTML = railArt()
+    if (!has || open >= 1) {
+      paint(trayG, '')
       return
     }
     const { tray } = at
-    zoneG.innerHTML =
-      box(tray.x, tray.y, tray.w, tray.h, 20, { fill: '#a9643a', ink: '#6e3c17' }) +
-      `<g opacity="${shop.live() ? '1' : '.5'}">` +
-      DIGITS.map((d) =>
-        stamps.some((f) => f.d === d && f.t < 0.9) ||
-        (held?.moved && held.from === 'stamps' && held.d === d)
-          ? ''
-          : block(at.stamp(d), d),
-      ).join('') +
-      '</g>'
-  }
-  /** PT-10: everything where it is worth, over the rail, and every tag where it says, under it. */
-  function railArt(): string {
-    const now = round
-    if (!now || !end) return ''
-    const r = p().rail
-    const k = Math.min(1.35, r.h / 140, r.w / (now.things.length * 98 + 14))
-    const most = now.dollars ? 3 : 1
-    const y = r.y + r.h / 2 + 6 * k
-    const [x0, x1] = [r.x + 60, r.x + r.w - 60]
-    const to = (n: number): number => lerp(x0, x1, Math.min(1.03, n / (most * 100)))
-    let s = plaque(r.x + 4, r.y + 4, r.w - 8, r.h - 10)
-    let ticks = ''
-    for (let i = 0; i <= most * 10; i++) {
-      const long = i % 10 === 0 ? 13 : i % 5 === 0 ? 9 : 6
-      ticks += `M${s1(to(i * 10))} ${s1(y - long)}v${s1(long * 2)}`
-    }
-    s +=
-      path(`M${s1(x0 - 14)} ${s1(y)}H${s1(x1 + 14)}`, { ink: '#8a5a12', w: 11 }) +
-      path(`M${s1(x0 - 14)} ${s1(y)}H${s1(x1 + 14)}`, { ink: '#f0c04a', w: 5 }) +
-      path(ticks, { ink: '#6b4409', w: 3 }) +
-      sign(x0 - 34, y, '$0', 25) +
-      sign(x1 + 35, y, `$${String(most)}`, 25)
-    // Side by side where there is no room to hang right over their places.
-    const spread = (xs: readonly number[], gap: number): number[] => {
-      const by = xs.map((x, i) => ({ x, i })).sort((a, b) => a.x - b.x)
-      const [low, high] = [r.x + gap / 2 + 6, r.x + r.w - gap / 2 - 6]
-      const put = by.map((b) => Math.min(high, Math.max(low, b.x)))
-      for (let n = 0; n < 40; n++)
-        for (let j = 1; j < put.length; j++) {
-          const [a, b] = [put[j - 1] ?? 0, put[j] ?? 0]
-          if (b - a < gap) {
-            const off = (gap - (b - a)) / 2
-            put[j - 1] = Math.max(low, a - off)
-            put[j] = Math.min(high, b + off)
-          }
-        }
-      const out: number[] = []
-      by.forEach((b, j) => (out[b.i] = put[j] ?? b.x))
-      return out
-    }
-    const [up, low] = [Math.min(1, rail), Math.min(1, railTags)]
-    const above = now.things.map((w) => to(cents(w)))
-    const under = tags.map((t) => to(says(t)))
-    const over = spread(above, 98 * k)
-    const below = spread(under, 84 * k)
-    now.things.forEach((w, i) => {
-      const x = above[i] ?? 0
-      const at = over[i] ?? 0
-      const top = y - 34 * k - (1 - up) * 60
-      s +=
-        `<g opacity="${up.toFixed(2)}">` +
-        path(`M${s1(x)} ${s1(y)}L${s1(at)} ${s1(top + 12 * k)}`, { ink: GIVEN, w: 3 }) +
-        oval(x, y, 5.5 * k, 5.5 * k, { fill: '#fffaf0', ink: GIVEN, w: 3 }) +
-        move(at - 23 * k, top - 4 * k, goods[i]?.art ?? '', ` scale(${(0.42 * k).toFixed(3)})`) +
-        railWorth(w, at + 21 * k, top - 6 * k, 20 * k) +
-        '</g>'
-    })
-    if (low > 0)
-      tags.forEach((t, i) => {
-        const [x, at] = [under[i] ?? 0, below[i] ?? 0]
-        const top = y + 21 * k + (1 - low) * 30
-        const right = end?.[i] === 'right'
-        const off = (above[i] ?? 0) - x
-        s +=
-          `<g opacity="${low.toFixed(2)}">` +
-          path(`M${s1(x)} ${s1(y)}L${s1(at)} ${s1(top + 4)}`, { ink: MADE, w: 3 }) +
-          oval(x, y, 5.5 * k, 5.5 * k, {
-            fill: right ? '#ffd23f' : MADE,
-            ink: right ? '#8a5a12' : MADE,
-            w: 3,
-          }) +
-          box(at - 38 * k, top, 76 * k, 29 * k, 9 * k, {
-            fill: '#ffe9b8',
-            ink: right ? '#2f8f55' : '#7a4d1c',
-            w: right ? 4.5 : 3.5,
-          }) +
-          sign(at, top + 14.5 * k, written(t, now.places, now.dollars), 21 * k, MADE) +
-          '</g>'
-        if (!right) {
-          // Too short to see between the two, it lies a little under the rail and longer than it is.
-          const short = Math.abs(off) < 34
-          const half = short ? 17 : Math.abs(off) / 2 - 7
-          const mid = x + off / 2
-          const way = Math.sign(off)
-          const ay = y + (short ? 13 * k : 0)
-          s += `<g opacity="${low.toFixed(2)}">${arrow(mid - way * half, ay, mid + way * half, ay, TERM, 4)}</g>`
-        }
-      })
-    return s
-  }
-  function railWorth(w: Worth, x: number, y: number, size: number): string {
-    const [n, d] = asPart(w)
-    return w.as === 'part' && w.whole ? mixed(x, y, n, d, size) : frac(x, y, [n, d], size)
-  }
-  function drawFly(): void {
-    const at = p()
-    let s = stamps
-      .map((f) => {
-        const from = at.stamp(f.d)
-        const q = at.spot(f.thing).slot(f.place)
-        const k = f.t < 0.5 ? ease(f.t * 2) : 1 - ease((f.t - 0.5) * 2)
-        const x = lerp(from.x, q.x + q.w / 2 - from.w / 2, k)
-        const y = lerp(from.y, q.y + q.h / 2 - from.h / 2, k) - Math.sin(k * Math.PI) * 24
-        return block({ ...from, x, y }, f.d)
-      })
-      .join('')
-    if (held?.moved) {
-      const size = at.stamp(0).w
-      const r = { x: held.at.x - size / 2, y: held.at.y - size * 0.9, w: size, h: size }
-      s += block(r, held.d)
-    }
-    flyG.innerHTML = s
+    const up = chosen !== null && 'stamp' in chosen ? chosen.stamp : null
+    const away = held?.what === 'stamp' && held.moved ? held.d : null
+    paint(
+      trayG,
+      `<g transform="translate(0 ${s1(open * (tray.h + 40))})" opacity="${(1 - open).toFixed(2)}">` +
+        box(tray.x, tray.y, tray.w, tray.h, 14, { fill: '#a8623a', ink: '#5d2f14' }) +
+        DIGITS.map((d) => {
+          const r = at.stamp(d)
+          return d === away
+            ? box(r.x, r.y + 3, r.w, r.h - 4, 12, { fill: '#7e4425', w: 0 })
+            : block(up === d ? { ...r, y: r.y - 6 } : r, d, up === d)
+        }).join('') +
+        '</g>',
+    )
   }
   function draw(): void {
-    drawCounter()
+    drawShelves()
     drawThings()
+    drawMice()
     drawTags()
-    drawZone()
-    drawShow()
-    drawFly()
+    drawTray()
+    drawWhy()
     drawFolk()
   }
 
-  /** The next empty place after this one, going round; or none. */
-  function onward(from: readonly [number, number] | null): typeof frame {
-    const list = all()
-    const at = from ? list.findIndex((q) => same(from, q)) : -1
-    const next = [...list.slice(at + 1), ...list.slice(0, at + 1)].find(
-      ([i, k]) => tags[i]?.[k] === null,
-    )
-    return next ?? from
+  // ── what the player does ──
+  /** PT-02: two tags change places. `from`: where the one in hand was let go. */
+  function swap(a: number, b: number, from?: Point): void {
+    const [ta, tb] = [order[a], order[b]]
+    if (ta === undefined || tb === undefined || a === b) return
+    const [pa, pb] = [home(a), home(b)]
+    order = order.map((t, i) => (i === a ? tb : i === b ? ta : t))
+    chosen = null
+    flights = []
+    if (!shop.calm)
+      flights = [
+        { tag: ta, from: from ?? pa, t: from ? 0.35 : 0 },
+        { tag: tb, from: pb, t: 0 },
+      ]
+    shop.play('peg')
+    changed([a, b])
   }
-  const withDigit = (i: number, k: number, d: number | null): void => {
-    tags = tags.map((t, j) =>
-      j === i ? [k === 0 ? d : t[0], k === 1 ? d : t[1], k === 2 ? d : t[2]] : t,
-    )
-  }
-  function tell(i: number): void {
-    const t = tags[i]
-    if (t && round)
-      shop.say(NAME.tag(goods[i]?.name ?? '', written(t, round.places, round.dollars)))
-  }
-  function put(d: number, to = frame, quick = false): void {
-    if (!shop.live() || !to) return
-    const [i, k] = to
-    withDigit(i, k, d)
-    frame = onward(to)
-    if (!shop.calm) stamps.push({ d, thing: i, place: k, t: quick ? 0.4 : 0 })
-    shop.play('peck')
-    after(i)
-  }
-  /** Tapping a place frames it; tapping it again, framed, rubs its digit out. */
-  function touch(i: number, k: number): void {
-    if (!shop.live()) return
-    if (same(frame, [i, k]) && tags[i]?.[k] !== null) {
-      withDigit(i, k, null)
-      shop.play('cloth')
-      after(i)
-      return
+  function stampOn(place: number, d: number, from?: Point): void {
+    const o = on(place)
+    if (!o || o.tag.hole === null) return
+    stamps = stamps.map((s, t) => (t === o.t ? d : s))
+    chosen = null
+    if (!shop.calm) {
+      const r = p().stamp(d)
+      prints = [
+        ...prints.filter((f) => f.tag !== o.t),
+        {
+          d,
+          tag: o.t,
+          from: from ?? { x: r.x + r.w / 2, y: r.y + r.h / 2 },
+          t: from ? 0.3 : 0,
+        },
+      ]
     }
-    frame = [i, k]
-    shop.play('tick')
-    drawTags()
-    drawZone()
+    shop.play('peck')
+    stir()
+    changed([place])
   }
-  function after(i: number): void {
-    stage.wake()
+  /** The hole is a hole again. */
+  function rub(place: number): void {
+    const o = on(place)
+    if (!o) return
+    stamps = stamps.map((s, t) => (t === o.t ? null : s))
+    prints = prints.filter((f) => f.tag !== o.t)
+    shop.play('back')
+    changed([place])
+  }
+  function changed(places: readonly number[]): void {
     drawTags()
-    drawZone()
-    drawFly()
+    drawTray()
     shop.changed()
-    tell(i)
+    shop.say(places.map((i) => NAME.hangs(goods[i]?.name ?? '', price(i))).join(' '))
+    stage.wake()
   }
+  function choose(next: typeof chosen): void {
+    chosen = next
+    shop.play(next ? 'lift' : 'back')
+    if (next) shop.begun()
+    drawTags()
+    drawTray()
+    stage.wake()
+  }
+  /** A tap on a tag. */
+  function touch(place: number): void {
+    const o = on(place)
+    if (!shop.live() || !o) return
+    if (chosen && 'stamp' in chosen && o.tag.hole !== null) stampOn(place, chosen.stamp)
+    else if (chosen && 'tag' in chosen && chosen.tag === place) choose(null)
+    // PT-02a: where nothing is mixed up, another tag is only another choice.
+    else if (chosen && 'tag' in chosen && now().mixed) swap(chosen.tag, place)
+    else choose({ tag: place })
+  }
+  /** A tap on a stamp. */
+  function take(d: number): void {
+    if (!shop.live() || !chewed()) return
+    const [only, more] = openHoles()
+    const o = chosen && 'tag' in chosen ? on(chosen.tag) : null
+    // PT-03: the same stamp again takes it out.
+    if (chosen && 'tag' in chosen && o?.stamp === d) rub(chosen.tag)
+    else if (chosen && 'tag' in chosen && o?.tag.hole != null) stampOn(chosen.tag, d)
+    else if (chosen && 'stamp' in chosen && chosen.stamp === d) choose(null)
+    else if (only !== undefined && more === undefined) stampOn(only, d)
+    else choose({ stamp: d })
+  }
+
   const within = (r: Rect, q: Point, by = 0): boolean =>
     q.x > r.x - by && q.x < r.x + r.w + by && q.y > r.y - by && q.y < r.y + r.h + by
-  /** The place under the finger, or the nearest one to it. */
-  function under(q: Point, by = 6): readonly [number, number] | null {
-    const at = p()
-    const far = ([i, k]: readonly [number, number]): number => {
-      const r = at.spot(i).slot(k)
-      return Math.abs(q.x - r.x - r.w / 2)
-    }
-    const near = all().filter(([i, k]) => within(at.spot(i).slot(k), q, by))
-    return near.sort((a, b) => far(a) - far(b))[0] ?? null
+  /** The tag under a finger, or the one nearest to it. */
+  function tagUnder(q: Point): number | null {
+    const least = 26 * shop.at().view.dp
+    const near = p().spots.flatMap(({ tag }, i) => {
+      const [w, h] = [
+        Math.max(least, (TAG.w / 2) * tag.k + 6),
+        Math.max(least, (TAG.h / 2) * tag.k + 6),
+      ]
+      const [dx, dy] = [Math.abs(q.x - tag.x), Math.abs(q.y - tag.y)]
+      return i < order.length && dx < w && dy < h ? [{ i, far: dx / w + dy / h }] : []
+    })
+    return near.sort((a, b) => a.far - b.far)[0]?.i ?? null
   }
-  let tapped: readonly [number, number] | null = null
+  /** Whose part of the shop a thing in hand is in: it goes to the tag there. */
+  const cellAt = (q: Point): number | null => {
+    const i = p().spots.findIndex((s) => within(s.cell, q))
+    return i < 0 || i >= order.length ? null : i
+  }
   const finger: Finger = {
     down(q) {
-      held = tapped = null
-      if (!shop.live()) return
-      const at = p()
-      const d = DIGITS.find((n) => within(at.stamp(n), q, 3))
-      if (d !== undefined) held = { d, from: 'stamps', at: q, moved: false }
-      else {
-        tapped = under(q)
-        const digit = tapped ? tags[tapped[0]]?.[tapped[1]] : null
-        if (tapped && digit !== null && digit !== undefined)
-          held = { d: digit, from: tapped, at: q, moved: false }
+      held = null
+      if (!shop.live() || !round) return
+      if (chewed()) {
+        const at = p()
+        const d = DIGITS.find((n) => within(at.stamp(n), q, 4))
+        if (d !== undefined) {
+          held = { what: 'stamp', d, at: q, moved: false, over: null }
+          return
+        }
       }
+      const place = tagUnder(q)
+      if (place === null) return
+      const from = home(place)
+      const by = { x: q.x - from.x, y: q.y - from.y }
+      held = { what: 'tag', place, by, at: q, moved: false, over: null }
     },
     move(q, start) {
       if (!held) return
       held.at = q
-      if (!held.moved && Math.hypot(q.x - start.x, q.y - start.y) > 14) {
+      if (!held.moved && Math.hypot(q.x - start.x, q.y - start.y) > 12) {
         held.moved = true
+        chosen = null
         shop.play('lift')
         shop.begun()
-        drawTags()
-        drawZone()
+        drawTray()
       }
-      if (held.moved) drawFly()
+      if (!held.moved) return
+      if (held.what === 'tag') {
+        const over = now().mixed ? cellAt(inHand(held)) : null
+        held.over = over === held.place ? null : over
+      } else {
+        // Where it is drawn, over the finger.
+        const c = { x: q.x, y: q.y - Math.min(p().stamp(held.d).h, 88) * 0.55 }
+        const over = cellAt(c)
+        const inTray = within(p().tray, c)
+        held.over = over !== null && !inTray && on(over)?.tag.hole != null ? over : null
+      }
+      drawTags()
     },
-    up(q, far) {
+    up() {
       const h = held
-      const tap = tapped
-      held = tapped = null
-      if (h?.moved) {
-        const to = under(q, 12)
-        if (h.from !== 'stamps') {
-          const [i, k] = h.from
-          if (to && same(to, h.from)) {
-            draw()
-            return
-          }
-          withDigit(i, k, null)
-          if (to) put(h.d, to, true)
-          else {
-            frame = [i, k]
-            shop.play('cloth')
-            after(i)
-          }
-          drawFly()
-        } else if (to) put(h.d, to, true)
-        else {
-          shop.play('back')
-          drawZone()
-          drawFly()
+      held = null
+      if (!h || !round) return
+      if (!h.moved) {
+        if (h.what === 'tag') touch(h.place)
+        else take(h.d)
+        return
+      }
+      if (h.what === 'tag') {
+        const from = inHand(h)
+        if (h.over !== null) {
+          swap(h.place, h.over, from)
+          return
         }
-      } else if (h?.from === 'stamps') put(h.d)
-      else if (tap && !far) touch(...tap)
+        const t = order[h.place]
+        if (t !== undefined && !shop.calm) flights = [{ tag: t, from, t: 0.2 }]
+      } else if (h.over !== null) {
+        stampOn(h.over, h.d, { x: h.at.x, y: h.at.y - 30 })
+        return
+      }
+      shop.play('back')
+      drawTags()
+      drawTray()
+      stage.wake()
     },
     cancel() {
-      held = tapped = null
-      if (round) draw()
+      held = null
+      if (round) {
+        drawTags()
+        drawTray()
+      }
     },
   }
 
+  mouseTime()
   return {
     begin(next, work) {
       round = next
       const random = shop.looks()
       goods = shuffled(GOODS, random).slice(0, next.things.length)
       folk = shuffled(FOLK, random)
-      end = held = tapped = null
-      stamps = []
-      open = rail = railTags = 0
+      const [sleeper = 1, looker = 0] = shuffled(THREE, random)
+      beds = { sleeper, looker }
+      const made = read(work, next)
+      order = [...(made?.order ?? next.tags.keys())]
+      stamps = [...(made?.stamps ?? next.tags.map(() => null))]
+      chosen = held = end = null
+      flights = []
+      prints = []
+      swings.clear()
+      sign = { turn: 0, down: 0 }
+      open = why = cheer = run = 0
       story = next.things.map(() => 0)
-      tags = read(work, next) ?? next.things.map(() => BLANK)
-      frame = null
-      frame = onward(null)
+      doing = null
+      // Where nothing moves, the one who looks out is looking out.
+      mice = { breath: 0, stir: 0, out: shop.calm ? 1 : 0, look: 1 }
     },
+    opening: () => (round && !round.mixed ? CHEWED : OPENING),
     told: () =>
       round
         ? [
             ...round.things.map((w, i) => NAME.worth(goods[i]?.name ?? '', w)),
-            ...tags.flatMap((t, i) =>
-              t.some((d) => d !== null)
-                ? [NAME.tag(goods[i]?.name ?? '', written(t, round?.places ?? 2, round?.dollars))]
-                : [],
-            ),
-          ]
-            .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
-            .join(' ')
+            ...round.things.map((_, i) => NAME.hangs(goods[i]?.name ?? '', price(i))),
+          ].join(' ')
         : '',
-    work: () => tags,
-    ready: () => {
-      const now = round
-      return !!now && tags.every((t) => filled(now, t))
-    },
+    work: (): Work => ({ order, stamps }),
+    // PT-05.
+    ready: () =>
+      !!round &&
+      (order.some((t, i) => t !== i) || stamps.some((s) => s !== null)) &&
+      round.tags.every((t, i) => reads(t, stamps[i] ?? null) !== null),
     submit(): Judged {
-      const now = round
-      if (!now) throw new Error('no round')
-      const verdicts = now.things.map((w, i) => judge(w, tags[i] ?? BLANK))
+      const { things } = now()
+      const verdicts = things.map((w, i) => {
+        const o = on(i)
+        return o ? judge(w, o.tag, o.stamp) : 'high'
+      })
       end = verdicts
-      held = null
-      stamps = []
+      chosen = held = doing = null
+      flights = []
+      prints = []
+      swings.clear()
+      mice = { breath: 0, stir: 0, out: 0, look: 0 }
       drawTags()
-      drawZone()
-      drawFly()
+      drawTray()
+      const [low, high] = [verdicts.includes('low'), verdicts.includes('high')]
+      const right = !low && !high
       const steps: Step[] = [
         {
-          at: 0,
-          for: 0.5,
+          at: 0.02,
+          for: 0.6,
           sound: () => {
             shop.play('bell')
           },
           show: (t) => {
+            sign = {
+              turn: ease(part(t, 0.42, 0.9)),
+              down: Math.min(1, ease(part(t, 0, 0.4)) * 1.02),
+            }
+            drawWhy()
+          },
+        },
+        {
+          at: 0.1,
+          for: 0.7,
+          show: (t) => {
             open = ease(t)
+            drawShelves()
             drawThings()
+            drawTags()
+            drawTray()
+            drawMice()
+          },
+        },
+        {
+          at: 0.12,
+          for: 0.9,
+          show: (t) => {
+            run = Math.max(0.01, t)
+            drawMice()
+          },
+        },
+        {
+          at: 1,
+          for: 0.25,
+          show: (t) => {
+            sign = { turn: 1, down: 1 - ease(t) }
+            drawWhy()
           },
         },
       ]
-      const LONG: Readonly<Record<Verdict, number>> = { right: 2.4, low: 1.7, high: 1.9 }
-      let at = 0.6
+      const LONG: Readonly<Record<Verdict, number>> = { right: 1.5, low: 1.45, high: 1.5 }
+      let at = 1.15
       verdicts.forEach((v, i) => {
         steps.push({
           at,
           for: LONG[v],
           sound: () => {
-            shop.play(v === 'right' ? 'bounce' : v === 'low' ? 'tumble' : 'creak')
+            shop.play(v === 'right' ? 'bounce' : v === 'low' ? 'patter' : 'creak')
           },
           show: (t) => {
             story[i] = Math.max(0.001, t)
             drawThings()
-            drawShow()
+            drawTags()
+            drawWhy()
             drawFolk()
           },
         })
-        if (v === 'right')
+        if (v !== 'high')
           steps.push({
-            at: at + LONG[v] * 0.32,
+            at: at + LONG[v] * (v === 'right' ? 0.42 : 0.45),
             sound: () => {
-              shop.play('dime')
+              shop.play(v === 'right' ? 'dime' : 'tumble')
             },
           })
-        if (v === 'low')
-          steps.push({
-            at: at + 0.4,
-            sound: () => {
-              shop.play('patter')
-            },
-          })
-        at += LONG[v] + 0.05
+        at += LONG[v] - 0.1
       })
-      const slides = (t: number): void => {
-        rail = Math.max(0.01, Math.min(1, t * 2))
-        railTags = Math.max(0, t * 2 - 1)
-        drawZone()
-      }
-      steps.push(
-        {
-          at,
-          for: 1.1,
-          sound: () => {
-            shop.play('slide')
-          },
-          show: slides,
+      steps.push({
+        at: at + 0.15,
+        for: 1,
+        sound: () => {
+          shop.play(right ? 'star' : 'slide')
         },
-        {
-          at: at + 0.6,
-          sound: () => {
-            shop.play(verdicts.every((v) => v === 'right') ? 'star' : 'clack')
-          },
+        show: (t) => {
+          why = Math.max(0.01, t)
+          drawThings()
+          drawWhy()
         },
-      )
-      const [low, high] = [verdicts.includes('low'), verdicts.includes('high')]
+      })
+      if (right)
+        steps.push({
+          at: at + 0.5,
+          for: 2,
+          sound: () => {
+            shop.play('dance')
+          },
+          show: (t) => {
+            cheer = Math.max(0.01, t)
+            drawMice()
+            drawWhy()
+          },
+        })
       return {
-        right: !low && !high,
+        right,
         line: RESULT[low && high ? 'both' : low ? 'low' : high ? 'high' : 'right'],
         steps,
-        told: verdicts
-          .map((v, i) => {
-            const name = goods[i]?.name ?? ''
-            const said = NAME.tag(name, written(tags[i] ?? BLANK, now.places, now.dollars))
-            return `${said.charAt(0).toUpperCase()}${said.slice(1)} ${NAME[v](name)}`
-          })
+        told: things
+          .map((w, i) => NAME.happened(goods[i]?.name ?? '', price(i), verdicts[i] ?? 'right', w))
           .join(' '),
       }
     },
     finger,
-    layout: draw,
+    layout() {
+      held = null
+      flights = []
+      prints = []
+      draw()
+    },
     frame(dt) {
-      if (stamps.length === 0) return false
-      const before = stamps.map((f) => f.t)
-      for (const f of stamps) f.t += dt * 3.4
-      const landed = stamps.some((f, i) => (before[i] ?? 0) < 0.5 && f.t >= 0.5)
-      const home = stamps.some((f) => f.t >= 0.9)
-      stamps = stamps.filter((f) => f.t < 1)
-      if (landed) drawTags()
-      if (home || landed) drawZone()
-      drawFly()
-      return stamps.length > 0
+      let more = false
+      if (flights.length > 0 || swings.size > 0) {
+        for (const f of flights) f.t += dt * 3.4
+        for (const [t, since] of swings) {
+          if (since > 1.2) swings.delete(t)
+          else swings.set(t, since + dt)
+        }
+        for (const f of flights) if (f.t >= 1) swings.set(f.tag, 0)
+        flights = flights.filter((f) => f.t < 1)
+        drawTags()
+        more = true
+      }
+      if (prints.length > 0) {
+        const before = prints.map((f) => f.t)
+        for (const f of prints) f.t += dt * 2.6
+        prints.forEach((f, i) => {
+          if ((before[i] ?? 0) < 0.55 && f.t >= 0.55) swings.set(f.tag, 0)
+        })
+        prints = prints.filter((f) => f.t < 1)
+        drawTags()
+        more = true
+      }
+      return moveMice(dt) || more
     },
     hint() {
-      const first = round?.things[0]
-      if (!first || held || !frame || tags.some((t) => t.some((d) => d !== null))) return null
-      const at = p()
-      const n = cents(first)
-      const d = frame[1] === 0 ? Math.floor(n / 100) : Math.floor((n % 100) / 10)
-      const [a, b] = [at.stamp(d), at.spot(frame[0]).slot(frame[1])]
-      return [
-        { x: a.x + a.w / 2, y: a.y + a.h / 2 },
-        { x: b.x + b.w / 2, y: b.y + b.h / 2 },
-      ]
+      const r = round
+      if (!r || held || chosen || order.some((t, i) => t !== i)) return null
+      if (stamps.some((s) => s !== null)) return null
+      // SH-01: a tag that is on the wrong thing, to the thing it belongs to.
+      for (const [i] of order.entries()) {
+        const o = on(i)
+        const to = r.things.findIndex((w) => !!o && stampsFor(o.tag, cents(w)).length > 0)
+        if (to >= 0 && to !== i) return [home(i), home(to)]
+      }
+      return null
     },
     rest() {
       finger.cancel?.()

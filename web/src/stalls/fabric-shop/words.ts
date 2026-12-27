@@ -1,28 +1,45 @@
 // specs/stalls/w04-fabric-shop.md §3 and §5: every word the Fabric Shop shows or a screen reader reads.
 import type { LessonPage } from '../bakery/logic/copy.ts'
-import type { Card, Verdict } from './rounds.ts'
+import { listed, said, saidMixed } from '../shop/say.ts'
+import type { Verdict } from './rounds.ts'
 
-export const OPENING = 'Cut the cloth a brand new way'
+export const OPENING = 'Sew each scarf to just the right length'
+/** FB-20: where somebody has the same length on already. */
+export const TWIN = 'Same length, but not the twin’s scarf'
 export const RESULT: Readonly<Record<Verdict, string>> = {
-  right: 'That’s a new one.',
-  taken: 'Not yet. We have that one.',
-  card: 'Not yet. Look at the card.',
+  right: 'A perfect fit.',
+  short: 'Not yet. That’s a chilly neck.',
+  long: 'Not yet. Who turned off the lights?',
+  twin: 'Not yet. Which one is which?',
 }
-/** FB-04: what an order card says; `{2/6}` is a stacked fraction. */
-export function cardWords(card: Card, yard: number): string {
-  if (card.kind === 'flags') return `${String(card.many)} flags`
-  if (card.kind === 'longest') return `No flag longer than {${String(card.most)}/${String(yard)}}`
-  return 'One flag is a whole yard'
-}
+const all = (pieces: readonly number[], d: number): string => listed(pieces.map((n) => said(n, d)))
+/** "5 sixths of a yard", "1 and 2 quarters of a yard". */
+const long = (n: number, d: number): string => `${saidMixed(n, d)} of a yard`
 export const NAME = {
-  snip: (after: string) => `Snip after ${after}`,
-  pin: (after: string) => `Pin it back after ${after}`,
-  strip: (length: string) => `A strip ${length} of a yard long`,
-  card: (words: string) => `The card says: ${words}`,
-  wall: (ways: string) => `On the wall: ${ways}`,
-  bare: 'Nothing on the wall yet',
-  pieces: (all: string) => `Now it is ${all}.`,
-  whole: 'It is all in one piece again.',
+  /** Drawn on the board and the tag. */
+  wanted: { one: 'yard', more: 'yards' },
+  yards: (n: number) => (n === 1 ? '1 yard' : `${String(n)} yards`),
+  brr: 'brrr',
+  /** Read by a screen reader. */
+  sew: (n: number, d: number) => `Sew on ${said(n, d)}`,
+  off: (n: number, d: number) => `Take off ${said(n, d)}`,
+  now: (pieces: readonly number[], d: number) =>
+    pieces.length > 0 ? `The scarf is ${all(pieces, d)}.` : 'The scarf has nothing on it.',
+  full: 'It runs off the end of the board, and goes back.',
+  job: (who: string, n: number, d: number) => `The ${who} needs a scarf ${long(n, d)} long.`,
+  twin: (who: string, pieces: readonly number[], d: number) =>
+    `The other ${who} has one on made of ${all(pieces, d)}.`,
+  board: (yards: number, d: number) =>
+    `The board is ${yards === 1 ? '1 yard' : '2 yards'} long, marked in ${said(2, d).slice(2)}.`,
+  line: (n: number, d: number) => `A line is drawn at ${saidMixed(n, d)}.`,
+  basket: (pieces: readonly number[], d: number) => `In the basket: ${all(pieces, d)}.`,
+  fits: (n: number, d: number) => `The scarf is ${long(n, d)}, right up to the chin.`,
+  short: (n: number, d: number, by: number) =>
+    `The scarf is ${long(n, d)}. That is ${said(by, d)} short, and the top of the neck is bare.`,
+  long: (n: number, d: number, by: number) =>
+    `The scarf is ${long(n, d)}. That is ${said(by, d)} too long, and goes over the eyes.`,
+  same: (n: number, d: number) =>
+    `The scarf is ${long(n, d)}, made of the same lengths as the twin’s.`,
 } as const
 
 export const LESSONS: readonly (readonly LessonPage[])[] = [

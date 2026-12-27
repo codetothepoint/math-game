@@ -1407,7 +1407,10 @@ const SHOPS: readonly { id: string; made: (page: Page) => Promise<void> }[] = [
   },
   {
     id: 'fabric-shop',
-    made: (page) => press(button(page, 'Snip after 1 quarter')),
+    made: async (page) => {
+      await press(button(page, 'Sew on 2 quarters'))
+      await press(button(page, 'Sew on 1 quarter').first())
+    },
   },
   {
     id: 'juice-stand',
@@ -1420,18 +1423,16 @@ const SHOPS: readonly { id: string; made: (page: Page) => Promise<void> }[] = [
   {
     id: 'price-tags',
     made: async (page) => {
-      const blank = button(page, /: blank/)
-      for (let left = await blank.count(); left > 0; left--) {
-        await press(button(page, 'Stamp 3'))
-        await expect(blank).toHaveCount(left - 1)
-      }
+      const tags = button(page, /^Tag on/)
+      await press(tags.first())
+      await press(tags.last())
     },
   },
   {
     id: 'produce-scale',
     made: async (page) => {
-      await press(button(page, 'The answer: blank'))
-      await press(button(page, 'Answer 0.5 pounds'))
+      await press(button(page, /^Take the 0\.8 pound crate/))
+      await press(button(page, /^Put the 0\.8 pound crate at the bottom/))
     },
   },
   {

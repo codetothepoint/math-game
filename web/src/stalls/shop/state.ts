@@ -26,6 +26,8 @@ export interface Rounds<R extends Round> {
   readonly fixed: Readonly<Record<Level, string>>
   /** Every round a level can draw. */
   pool(level: Level): readonly R[]
+  /** What this game's ids look like, where the shop had another game before it (SH-51). */
+  readonly ours?: RegExp
 }
 /** A round being played. `seed` settles what is only looks: which thing lies where. */
 export interface Play {
@@ -122,6 +124,7 @@ export function startAtLevel(state: ShopState, level: Level, day: string): ShopS
   return Object.freeze({
     ...toLevel<Level, ShopState>(state, level, day),
     met: metBelow(LEVELS, state.met, level),
+    lastId: null,
     unfinished: null,
   })
 }
@@ -171,6 +174,20 @@ function unfinished<R extends Round>(x: unknown, rounds: Rounds<R> | null): Unfi
   }
 }
 
+/** Whether the last round of a save, or the one left in the middle, is from the game this shop had before. */
+const another = (o: Obj, ours: RegExp): boolean => {
+  const left = o['unfinished']
+  const id = left === null || left === undefined ? null : obj(left)['id']
+  return [o['lastId'], id].some((x) => typeof x === 'string' && !ours.test(x))
+}
+/** SH-51: a new game is new to everybody: its first rounds, from the start. The stars stay. */
+const anew = (s: ShopState): ShopState => ({
+  ...freshShop(),
+  stars: s.stars,
+  reachedLevel4: s.reachedLevel4,
+  lastVisitDay: s.lastVisitDay,
+})
+
 /**
  * SH-50: the stored text back to a state, or null when this build can't read it. The builder controls read it without the
  * shop's rounds: whatever they do puts the unfinished one away.
@@ -187,7 +204,7 @@ export function readShop<R extends Round>(
     if (lastId !== null && typeof lastId !== 'string') return null
     if (!Array.isArray(met)) return null
     const levels = met.map((l) => oneOf(l, LEVELS))
-    return Object.freeze({
+    const state: ShopState = {
       level: oneOf(o['level'], LEVELS),
       climb: count(o['climb']),
       fall: count(o['fall']),
@@ -199,7 +216,8 @@ export function readShop<R extends Round>(
       met: Object.freeze(LEVELS.filter((l) => levels.includes(l))),
       lastId,
       unfinished: unfinished(o['unfinished'], rounds),
-    })
+    }
+    return Object.freeze(rounds?.ours && another(o, rounds.ours) ? anew(state) : state)
   } catch {
     return null
   }

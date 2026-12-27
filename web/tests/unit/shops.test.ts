@@ -58,6 +58,14 @@ describe('a shop’s state (SH-10 to SH-12, SH-50)', () => {
       true,
     )
     expect(readShop(writeShop(s), rounds)).toEqual(s)
+    // SH-51: the same save, where this shop has had a new game since: only what it had won stays.
+    const other = readShop(writeShop({ ...s, stars: 2 }), { ...rounds, ours: /^new/ })
+    expect(other).toEqual({ ...freshShop(), stars: 2, lastVisitDay: '2027-01-02' })
+    const lastly = readShop(writeShop({ ...s, unfinished: null, lastId: 'new 1' }), {
+      ...rounds,
+      ours: /^new/,
+    })
+    expect(lastly).toMatchObject({ level: 3, met: [1, 2] })
     const lost = JSON.stringify({ ...JSON.parse(writeShop(s)), unfinished: { id: 'what' } })
     expect(readShop(lost, rounds)).toEqual({ ...s, unfinished: null })
     for (const text of ['', '{}', '[]', 'null', writeShop(s).replace('"v":1', '"v":2')])
