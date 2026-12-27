@@ -172,11 +172,13 @@ export function buttons(
   p: Plan,
   i: number,
   strap: boolean,
+  breaks: boolean,
 ): { readonly break: Rect | null; readonly strap: Rect | null } {
   const row = p.rows[i]
   if (!row) return { break: null, strap: null }
   const { dp } = p
-  const last = !p.breaks || i === p.rows.length - 1
+  // Where nothing can be broken but ten can be tied, only that is offered (LO-04).
+  const last = !p.breaks || i === p.rows.length - 1 || (strap && !breaks)
   if (p.low) {
     const at = (k: number): Rect => ({
       x: p.rack.x + p.post + (4 + k * 92) * dp,

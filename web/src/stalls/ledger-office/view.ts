@@ -374,7 +374,7 @@ function make(shop: Shop): ShopGame<Job> {
     let s = ''
     if (!ended)
       rack.n.forEach((_, i) => {
-        const two = buttons(at, i, strapped(i))
+        const two = tools(at, i)
         const at0 = { dp: at.dp, calm: shop.calm }
         // Breaking stands back until it is needed: the ropes are what to do first.
         if (two.break)
@@ -418,6 +418,8 @@ function make(shop: Shop): ShopGame<Job> {
     )
   }
   const strapped = (i: number): boolean => i > 0 && (stays(rack)[i] ?? 0) >= 10
+  const tools = (at: Plan, i: number): ReturnType<typeof buttons> =>
+    buttons(at, i, strapped(i), breakOpen(rack, i) !== null)
   /** LO-02: the part of a shelf that goes is blue, from the rope on, and the rope says how many. */
   function drawRopes(at: Plan): void {
     const { dp, rows } = at
@@ -520,7 +522,7 @@ function make(shop: Shop): ShopGame<Job> {
     )
   }
   function stampAt(at: Plan): string {
-    const { r, head, dp, wheels: w } = at.page
+    const { r, sum, head, dp, wheels: w } = at.page
     const [a, z] = [w[0], w.at(-1)]
     if (!a || !z) return ''
     const [before, after] = [a.x - r.x, r.x + r.w - z.x - z.w]
@@ -534,7 +536,9 @@ function make(shop: Shop): ShopGame<Job> {
         Math.min(26 * dp, after * 0.38),
         show.stamp,
       )
-    return stamp(r.x + r.w - 16 * dp, head.y - 3 * dp, Math.min(20, r.w / dp / 9) * dp, show.stamp)
+    return sum.y > head.y
+      ? stamp(r.x + r.w - 15 * dp, r.y + 8 * dp, Math.min(20, r.w / dp / 9) * dp, show.stamp)
+      : stamp(r.x + r.w - 13 * dp, r.y + r.h - 9 * dp, 17 * dp, show.stamp)
   }
   function drawBangs(): void {
     paint(
@@ -638,7 +642,7 @@ function make(shop: Shop): ShopGame<Job> {
       const [n, goes] = [rack.n[i] ?? 0, rack.goes[i] ?? 0]
       const ropes = here && now().want > 0
       for (const key of [k.more, k.fewer]) key.node.hidden = !ropes
-      const two = here ? buttons(at, i, strapped(i)) : { break: null, strap: null }
+      const two = here ? tools(at, i) : { break: null, strap: null }
       k.break.node.hidden = !two.break
       k.strap.node.hidden = !two.strap
       k.strap.on(live && two.strap !== null && strap(rack, i) !== null)
@@ -841,7 +845,7 @@ function make(shop: Shop): ShopGame<Job> {
   function buttonAt(at: Plan, q: Point): Held | null {
     let best: { held: Held; d: number } | null = null
     for (let i = 0; i < many(); i++) {
-      const two = buttons(at, i, strapped(i))
+      const two = tools(at, i)
       for (const press of ['break', 'strap'] as const) {
         const r = two[press]
         if (!r || !within(r, q, 9 * at.dp)) continue
@@ -1333,7 +1337,7 @@ function make(shop: Shop): ShopGame<Job> {
     if (ended === 'right' && show.why > 0.2) {
       const [w, z] = [at.page.wheels[0], at.page.r]
       // On the sum's top edge where nothing is over it, in its empty corner, or on the page beside the wheels.
-      if (r.x > shop.at().view.left + 70 * dp && at.beside)
+      if (r.x > shop.at().view.left + 70 * dp)
         s += put(r.x + 38 * dp, r.y + 3 * dp, catAsleep(0.2), 0.95 * dp)
       else if (r.w > 560 * dp)
         s += put(r.x + 58 * dp, r.y + r.h - 12 * dp, catAsleep(0.2), 1.3 * dp)

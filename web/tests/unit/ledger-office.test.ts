@@ -365,6 +365,10 @@ describe('a round', () => {
     const g = open(part, { kept: at(1, FIRST, [2, 4, 13], [2, 0, 0], [null, null, null]) })
     expect(g.key('Break a row of ten into ten crates').node.disabled).toBe(true)
     expect(g.key('Break a layer of a hundred into ten rows of ten').node.disabled).toBe(true)
+    // LO-04: with ten to tie on it as well, the shelf has only the strap.
+    const both = open(part, { kept: at(1, FIRST, [1, 14, 13], [0, 0, 0], [null, null, null]) })
+    expect(both.all('Break a row of ten into ten crates')).toHaveLength(0)
+    expect(both.key('Strap ten rows of ten into a layer of a hundred').node.disabled).toBe(false)
   })
 
   it('LO-05: asked for what there is no room for, a shelf rattles and nothing moves', () => {
@@ -523,7 +527,7 @@ describe('the result (LO §3)', () => {
           run(0.8)
           g.tap([200, 300])
         }
-        run(calm || hurried ? 1 : 12)
+        run(hurried ? 1 : 12)
         const html = g.root.getElementById('art')?.innerHTML ?? ''
         g.game.stop()
         return html
