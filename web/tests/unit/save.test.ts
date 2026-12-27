@@ -115,10 +115,10 @@ describe('the saved game', () => {
     })
   })
 
-  it('GF-09: a town of another world says which world it is in, for a build that hasn’t got the town', () => {
+  it('GF-09: a town says which world it is in, for a build that hasn’t got the town', () => {
     const save: Save = { ...SAVE, where: { place: 'town', town: 'growth', stall: null } }
     expect(JSON.parse(writeSave(save))).toMatchObject({ where: { ...save.where, world: 9 } })
-    expect(JSON.parse(writeSave(SAVE))).toMatchObject({ where: SAVE.where })
+    expect(JSON.parse(writeSave(SAVE))).toMatchObject({ where: { ...SAVE.where, world: 4 } })
   })
 
   it('GF-09: a world or a spot of a later build is the nearest spaceport, with nothing lost', () => {
@@ -136,6 +136,7 @@ describe('the saved game', () => {
       where: { ...first, world: 9 },
       stalls: SAVE.stalls,
     })
+    expect(on({ ...town, town: 'evenwheel', world: 4 })?.where).toEqual(first)
     expect(on({ ...town, world: 12 })?.where).toMatchObject({ town: 'hearthbake', stall: null })
     expect(on({ ...first, world: 9, stop: 'data' })?.where).toEqual({ ...first, world: 9 })
     expect(on({ ...first, world: 9, stop: 'hearthbake' })?.where).toEqual({ ...first, world: 9 })

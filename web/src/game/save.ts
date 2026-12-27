@@ -63,18 +63,18 @@ export function exploreSave(): Save {
  * a `where` without a town is there. The other towns are beside that, where a build from before them doesn't look: it finds
  * every stall's state, and the player in Octus Valley.
  *
- * There was one world, too, so another one is named. On its map the spot stands in `stop`, so that a build from before it, which would give up
+ * There was one world, too, so a town says which it is in, and a map does where it isn't the first. There the spot stands in `stop`, so that a build from before it, which would give up
  * on a spot it doesn't know, finds the player at the first world's spaceport.
  */
 export function writeSave({ stands, where: at, ...save }: Save): string {
   const { [FIRST_TOWN]: stand = null, ...others } = stands,
     world = worldOf(at),
     where =
-      world === FIRST_WORLD
-        ? at
-        : at.place === 'valley'
+      at.place === 'town'
+        ? { ...at, world }
+        : at.place === 'valley' && world !== FIRST_WORLD
           ? { ...at, spot: 'spaceport', stop: at.spot }
-          : { ...at, world }
+          : at
   return JSON.stringify({ v: VERSION, where, ...save, stand, stands: others })
 }
 
