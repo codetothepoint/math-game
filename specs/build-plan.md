@@ -167,10 +167,11 @@ The owner, Dec 25, on the pictures of the town and its two stalls: "Go ahead and
 
 **Specs, in order:** `design/world-04/port-ledger/port-myriad.md` → `design/world-04/look.md` §2.1 → `towns-and-stalls.md` §3, §5, TS-53 → `counter-wheels.md` → `stalls/w04-warehouse-floor.md` (§10 for how much of it) → `game-flow.md` → `platform/web/README.md`.
 
-**Scope**, in three branches, each with its own review:
+**Scope**, each in a branch with its own review:
 - [x] The rough playable Warehouse Floor (`w04-warehouse-floor.md` §10), from the harness first
 - [x] The town: the ride to it from World 4's map, Napier's Landing, the floor and the rods, both stalls' buildings, its people, the ramp, and Warehouse Floor behind its door. Until Loading Dock was built its keeper greeted and said "Not built yet" (GF-07). What the two towns share (walking, the camera, doors, people, the parts buildings are made of) is one piece of code, not two
 - [x] The rough playable Loading Dock (`w04-loading-dock.md` §10), added after those two, on the page, bench and wheels it shares with Warehouse Floor
+- [x] After the owner played Warehouse Floor (Dec 26): the whole width and depth on the outside of the floor, the parts' sides inside, and a string's own numbers on it (WF-01, WF-02, WF-07)
 
 **Gate:** CI green, with a browser test of the trip to Port Myriad, into Warehouse Floor, a round, and back out, and of Resume in it, and one of a round at Loading Dock by touch and by keyboard. Octus Valley plays as before. Then the owner plays both on his phone, the town moving as smoothly as Octus Valley. Review gate as for every milestone.
 
@@ -192,7 +193,7 @@ The owner, Dec 25: "Could you build out the remaining games of the Octus Valley?
 
 ## After these
 Each new stall or town is its own milestone, and its design comes first. The owner wants to finish Octus Valley, and also sees "a risk of doing too much in one town up front without exploring the build of another town" (Dec 25). So both go on:
-- **Port Myriad**, small: W4, with a rough version of both its stalls built. What comes next in each waits for the owner to play it (`stalls/w04-warehouse-floor.md` §9, `stalls/w04-loading-dock.md` §9).
+- **Port Myriad**, small: W4, with a rough version of both its stalls built. The owner has played Warehouse Floor (Dec 26). What comes next in each is his to choose (`stalls/w04-warehouse-floor.md` §9, `stalls/w04-loading-dock.md` §9).
 - **Octus Valley's other stalls**: W5.
 
 In no fixed order beside them: the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); Octus Valley's planned lanes; what opens stalls, roads and worlds (`towns-and-stalls.md` §11).

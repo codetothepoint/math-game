@@ -1,4 +1,4 @@
-import type { Bay, Lines, Part, Side } from '../logic/index.ts'
+import type { Bay, Part, Side } from '../logic/index.ts'
 import type { Bench, Box, Window } from '../../shared/bench.js'
 
 export { FINGER, inside } from '../../shared/bench.js'
@@ -8,8 +8,12 @@ export interface Measured extends Bench {
   readonly U: number
   /** How wide the bay's frame is. */
   readonly rail: number
+  /** How far outside the frame its two tags are (WF-01). */
+  readonly clear: number
   readonly bay: Box
   readonly frame: Box
+  /** As low as anything on the floor may stand. */
+  readonly floor: number
   readonly spare: Box
   readonly store: Box | null
   /** Shakuntala's feet, and her size: she is about 118 of her own units tall and 60 wide. */
@@ -27,19 +31,54 @@ export function partAt(
 export function rails(M: Measured): (Box & { readonly side: Side })[]
 export function lineEnd(M: Measured, side: Side, at: number): Box
 export function lineTools(M: Measured, side: Side, at: number): (Box & { readonly act: string })[]
-export interface Tag {
+export interface Total {
   readonly side: Side
   readonly n: number
-  readonly x: number
-  readonly y: number
+  readonly box: Box
+  readonly line: {
+    readonly x0: number
+    readonly y0: number
+    readonly x1: number
+    readonly y1: number
+  }
 }
-export function tagsOf(M: Measured, lines: Lines): Tag[]
-export function spread(tags: readonly Tag[], room: { w: number; h: number }): Tag[]
+export function totalsOf(M: Measured): Total[]
+export function aprons(M: Measured): (Box & { readonly side: Side })[]
+export function standClear(
+  M: Measured,
+  spot: { x: number; y: number },
+  gap?: Box | null,
+): { readonly x: number; readonly y: number }
+export const HIDES: number
+export interface StringTag {
+  readonly side: Side
+  readonly at: number
+  readonly place: 'near' | 'far' | 'out'
+  readonly size: number
+  readonly box: Box
+  readonly halves: readonly (Box & { readonly n: number })[]
+}
+export function stringTag(
+  M: Measured,
+  side: Side,
+  at: number,
+  run: readonly [number, number],
+  finger?: number | null,
+  was?: StringTag['place'] | null,
+): StringTag
+export function labelAt(
+  M: Measured,
+  b: Box,
+  size: { w: number; h: number },
+  keep: readonly { b: Box; w: number }[],
+): Box
+export function besides(b: Box, q: Box): Box
 export function partWriting(
   M: Measured,
   part: Part,
   text: string,
   width: (text: string, size: number, own: boolean) => number,
+  b?: Box,
 ): {
   readonly how: 'stacked' | 'inline' | 'tag'
   readonly sides: string
