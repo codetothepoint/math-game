@@ -8,28 +8,29 @@ Dorothy keeps the harbor's crates on a rack and its numbers in a ledger. A capta
 **The decision** (TS-10) is where to get what a shelf hasn't got. There are 2 single crates and 5 are wanted, so a row of ten has to be broken open. That is what borrowing is.
 
 ## 2. One round
-- LO-01: The rack has a shelf for each size, the biggest at the top: blocks of a thousand, layers of a hundred, rows of ten, single crates. Everything on a shelf stands in one row and can be counted. The captain's slip has the number wanted.
-- LO-02: **The rope.** At the right end of each shelf hangs a rope with a knob. Pulled to the left along the shelf, it takes in as many as you like: what is on its right goes to the ship, what is on its left stays. A tag on the rope says how many go. By taps: tap a load, and that one and all to its right go; tap the knob and none do.
-- LO-03: **Break one open.** Drag a load that stays down to the shelf below, or press the crowbar beside it, and it bursts into ten of the next size, which tumble onto that shelf. Any size but the single crate can be broken, one at a time.
-- LO-04: **Strap ten together.** A shelf with ten or more that stay has a strap beside it. Press it, and ten of them are tied into one of the next size and go up a shelf. So nothing broken open can't be put back. The top shelf has no strap.
+- LO-01: The rack has a shelf for each size, the biggest at the top: blocks of a thousand, layers of a hundred, rows of ten, single crates. Each shelf has its name on its edge. Everything on a shelf stands in one row, layers on their edge and rows on end, with a little more room after every five and more again after ten, so that what stays can be counted. The captain's slip has the number wanted. The job's two parts are numbered: **1** on the slip and **2** on the page.
+- LO-02: **The rope.** Right behind the last crate of each shelf hangs a rope with a knob. Pulled to the left along the shelf, from the knob or from anywhere on the shelf, it takes in as many as you like: what is on its right goes to the ship and turns blue, what is on its left stays. The knob says how many go. By taps: tap a load, and that one and all to its right go; tap the knob and none do. Where no ship wants any there are no ropes.
+- LO-03: **Break one open.** Drag a load that stays down to the shelf below, or press the crowbar beside it, and it bursts into ten of the next size, which tumble onto that shelf. Any size but the single crate can be broken, one at a time. The crowbar is a button that says **Break**, and stands gray where nothing can be broken. Where no ship wants any there is no crowbar, because nothing needs breaking.
+- LO-04: **Strap ten together.** A shelf with ten or more that stay has a strap beside it. It is a button that says **Strap**. Press it, and ten of them are tied into one of the next size and go up a shelf. So whatever is broken open can be put back. Where nothing came in, putting back is all it is for, and it is drawn paler. The top shelf has no strap.
 - LO-05: A shelf has room for 19. Nothing is broken open onto one that has ten or more.
-- LO-06: **The ledger** lies under the rack with the sum on it, `4,312 − 2,875 =`, and a wheel for each digit of what stays. A tap above or below a digit turns it, and so does a drag. The wheels start blank.
+- LO-06: **The ledger** lies open beside the rack, or under it (LO-25), with the sum on it, `4,312 − 2,875 =`, and a wheel for each digit of what stays. The wheels turn as the port's others do (`specs/counter-wheels.md` CW-03): a tap above the middle is one more, a tap below it one less, and a drag turns it with the finger. They start blank. From blank, one more is 0 and one less is 9.
 - LO-07: Submit is live once every wheel has a digit and, if a ship is waiting, something is roped.
-- LO-08: Nothing on the way counts what stays. The rope's tag counts only what goes.
+- LO-08: Nothing on the way counts what stays. The rope's knob counts only what goes.
+- LO-09: **No more here.** Pulling the rope past the last crate, or asking an empty shelf for one, makes the shelf rattle, and **Break** on the nearest shelf over it that has something to break wiggles once. That says nothing about the sum: it does so whether or not more are wanted.
 
 ## 3. What happens
-First the ship, then the page (PT-04). The roped crates slide off their shelves down a chute to the ship, and the captain counts them against the slip: a green tick if it is right. Then Dorothy counts the shelves from the top and puts a green tick beside each digit of the ledger that is right.
+First the ship, then the page (PT-04). The roped crates slide off their shelves, and the harbor comes into view in front of the rack: they come down a chute onto the deck, and a board counts what is **On board** under what was **Wanted**. If it is right, the board and the slip get a green tick. Then the rack is back with what stayed, tied up as far as it goes. It is counted shelf by shelf from the top, and each digit of the ledger that says so gets a green tick. The page is held against what is really there, so it can be right when the ship isn't.
 
 | Result | What the player sees | Dorothy says |
 |--------|----------------------|-----------|
 | **Right** | The stamp comes down on the page with a thump, the ship toots, and the office cat curls up on the last crate | "Yes. The ship is full and the page is right." |
 | **Too few went** | A gap on the deck, with the ship's parrot sitting in it looking about | "Not yet. The ship is short of crates." |
 | **Too many went** | The ship tips up at one end and the captain slides down the deck | "Not yet. The ship got too many crates." |
-| **The page says more than are there** | The slip has its tick. Dorothy crawls under the rack with a lantern, looking for crates that never were | "Not yet. The page says more than what's left." |
+| **The page says more than are there** | The slip has its tick. The office cat comes along the shelf with a lantern, and finds only the outlines of crates that never were | "Not yet. The page says more than what's left." |
 | **The page says fewer than are there** | The slip has its tick. Gulls fly in and carry off the crates nobody wrote down | "Not yet. There are more left than the page says." |
 
-- LO-10: At level 4 there is no ship to fill, and the right line is **"Yes. Every crate is on the page."**
-- LO-11: **Why.** The sum is written out in columns as it is on paper, with the small numbers over it for each stack that has to be broken open or strapped, and beside each column its shelf, with what went and what stayed. The columns light up from the ones to the thousands. For a miss the column where it differs is ringed.
+- LO-10: At level 4 there is no ship to fill. The page is counted at once, and the right line is **"Yes. Every crate is on the page."**
+- LO-11: **Why.** The sum is written out in columns as it is on paper, with the small numbers over it for each stack that has to be broken open or carried, and under each column its shelf, with what stays and, on blue, what goes. Where some came and some went there are two sums, one after the other. The columns light up from the ones to the thousands. After a miss the player's own number stands under the sum as **You sent** or **You wrote**, what it should have been is marked **Wanted** or **Left** where there is room, and each digit that differs is ringed. The paper is clear of Again and Next.
 
 ## 4. Levels
 | Level | The work | What is new | First round |
@@ -40,8 +41,8 @@ First the ship, then the page (PT-04). The roped crates slide off their shelves 
 | 4 | Crates come in: two numbers together, with one to three shelves over nine | Strapping ten together. That is carrying | 2,467 + 1,358 |
 | 5 | A boat brings some and a ship takes some | Both in one round | 2,346 + 1,875 − 2,650 |
 
-- LO-15: At levels 4 and 5 the boat's crates slide in and join the rack as the round opens, and the slip says how many came. A shelf that has ten or more has no digit of its own, so the page can't be written until it is strapped.
-- LO-16: What stays is never 0 and never has more digits than the rack has shelves. No shelf ever has to hold more than 19.
+- LO-15: At levels 4 and 5 the boat's crates slide in and join the rack as the round opens, and the slip says how many came. A shelf that has ten or more has no digit of its own, so the page can't be read straight off the rack until it is strapped. A player who works it out without strapping is as right.
+- LO-16: What stays has as many digits as the rack has shelves, so no number starts with a 0. No shelf ever has to hold more than 19. At levels 1 and 2 no number has a 0 in it; the zeros are level 3's.
 - LO-17: No order is asked for: the shelves can be done from the top, from the bottom or as they come.
 
 ## 5. Words
@@ -62,5 +63,11 @@ First the ship, then the page (PT-04). The roped crates slide off their shelves 
 | 2 | Adding trades the other way | 38 + 26 with its 14 ones | "8 ones and 6 ones make 14. Trade ten of them for 1 ten. So 38 + 26 is 64." |
 | 3 | Check it | $25 and $27 back together | "Put back what went. 25 + 27 = 52, so nothing got lost." |
 
-## 6. Hidden in it (AD-12)
+- LO-23: On the slip and the page: **Send**, **Came in**, **Write what stays**, and at level 4 **Write how many**. On the shelves: **thousands**, **hundreds**, **tens**, **ones**, or 1,000 and so on under a sum whose columns are too narrow for the word.
+
+## 6. On the screen
+- LO-25: **Low and wide** (a folded phone held sideways): the rack fills the middle, and the slip, the page and Submit stand in one column at the right, to be done from the top. **Bigger** (a tablet, the unfolded phone): the rack has the whole width, with the slip and the page side by side under it. **Upright:** the slip, the rack and the page one under another, with Break and Strap on the shelf's edge where there is height for it.
+- LO-26: A shelf's crates are as big as its row allows, and a single crate is never drawn nearly as big as a block. A shelf anywhere takes a finger: the nearest crate, or the rope, has it.
+
+## 7. Hidden in it (AD-12)
 Whatever is broken open or strapped, the rack still holds the same number: a trade changes how a number looks and never how much it is. Mathematicians call that an *invariant*. The roof of the office is an open book whose two pages always add up to the same, which is how bookkeepers have checked their work for five hundred years. Dorothy is named after Dorothy Vaughan, who ran the computing office at Langley when the computers were people.
