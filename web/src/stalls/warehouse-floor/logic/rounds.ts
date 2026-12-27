@@ -1,10 +1,9 @@
-// specs/stalls/w04-warehouse-floor.md §3: the levels, their fixed first rounds (TS-29) and the draw (WF-15). Levels 4 and 5 wait
-// (§10): a climb from level 3 stays there.
+// specs/stalls/w04-warehouse-floor.md §3: the levels, their fixed first rounds (TS-29) and the draw (WF-15).
 import { pick, type RandomSource } from '../../shared/random.ts'
 import { NO_LINES, type Bay, type Lines } from './bay.ts'
 
-export type Level = 1 | 2 | 3
-export const LEVELS: readonly Level[] = [1, 2, 3]
+export type Level = 1 | 2 | 3 | 4
+export const LEVELS: readonly Level[] = [1, 2, 3, 4]
 
 export interface Round {
   readonly level: Level
@@ -21,9 +20,12 @@ export const RANGE: Readonly<Record<Level, { readonly across: Range; readonly do
   1: { across: [11, 19], down: [3, 9] },
   2: { across: [21, 99], down: [3, 9] },
   3: { across: [12, 29], down: [11, 19] },
+  4: { across: [21, 99], down: [21, 99] },
 }
 /** CW-05: fixed by the level, never by the round. */
-export const WHEELS: Readonly<Record<Level, number>> = { 1: 2, 2: 3, 3: 3 }
+export const WHEELS: Readonly<Record<Level, number>> = { 1: 2, 2: 3, 3: 3, 4: 4 }
+/** WF-12: from level 4 the player adds the parts up. */
+export const hasTotal = (level: Level): boolean => level >= 4
 
 /** WF-32: the lessons' sheets of stamps, never a round, either way round. */
 export const LESSON_BAYS: readonly Bay[] = [
@@ -50,22 +52,30 @@ export const FIXED: Readonly<Record<Level, Round>> = {
   1: roundFor(1, { across: 13, down: 4 }, true),
   2: roundFor(2, { across: 24, down: 6 }),
   3: roundFor(3, { across: 23, down: 14 }),
+  4: roundFor(4, { across: 36, down: 25 }),
 }
 
 const run = ([from, to]: Range): number[] =>
   Array.from({ length: to - from + 1 }, (_, i) => from + i)
 
-/** Every bay a level can draw. WF-15: no side ends in 0 below level 4, and no lesson's size is one. */
+/**
+ * Every bay a level can draw. WF-15: no side ends in 0 below level 4, and never both, where nothing would be worth cutting. No
+ * lesson's size is one (WF-32).
+ */
 export const POOL: Readonly<Record<Level, readonly Bay[]>> = {
   1: poolOf(1),
   2: poolOf(2),
   3: poolOf(3),
+  4: poolOf(4),
 }
 function poolOf(level: Level): Bay[] {
   const { across, down } = RANGE[level]
   return run(across)
     .flatMap((a) => run(down).map((d) => ({ across: a, down: d })))
-    .filter((b) => b.across % 10 !== 0 && b.down % 10 !== 0)
+    .filter((b) => {
+      const round = [b.across, b.down].filter((n) => n % 10 === 0).length
+      return round === 0 || (level >= 4 && round === 1)
+    })
     .filter((b) => !LESSON_BAYS.some((l) => sameEitherWay(b, nameOf(l))))
 }
 

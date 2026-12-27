@@ -10,7 +10,7 @@ import {
   type Counts,
 } from '../../shared/ladder.ts'
 import { pick, type RandomSource } from '../../shared/random.ts'
-import { boardFrom, newBoard, written, type Board, type Written } from './board.ts'
+import { boardFrom, newBoard, written, type Board, type Kept, type Written } from './board.ts'
 import { judge, type Result } from './result.ts'
 import { drawRound, FIXED, LEVELS, nameOf, WHEELS, type Level, type Round } from './rounds.ts'
 
@@ -24,7 +24,12 @@ export interface Job {
   /** TS-29: a level's fixed first round; submitting it marks the level as met. */
   readonly first: boolean
   readonly counts: Counts
+  /** WF-12: a round laid again after a missed total alone keeps its lines and its parts. */
+  readonly kept?: Kept
 }
+/** The floor as a job opens. */
+export const boardFor = ({ round, kept }: Job): Board => newBoard(round, kept)
+
 export interface Unfinished extends Job {
   readonly written: Written
 }
@@ -54,6 +59,8 @@ export const startVisit = (state: FloorState, day: string): { state: FloorState;
 
 /** WF-16: the levels whose first round shows a small hand making the first move. */
 export const handShows = (level: Level): boolean => level <= 2
+/** WF-16: the one whose first round has it tap the total's place, once that is what is left. */
+export const handOnTotal = ({ round, first }: Job): boolean => first && round.level === 4
 
 /** TS-29, WF-15, WF-16: the level's fixed round the first time, then random ones without end. */
 export function nextJob(state: FloorState, random: RandomSource): Job {
@@ -97,13 +104,24 @@ export function finishJob(state: FloorState, job: Job, board: Board, random: Ran
     result,
     picture,
     // A teaching round still counts toward nothing when it is laid again (WF-16).
-    again: { round, first: false, counts: countsAgain(counts, right, level < state.level) },
+    again: {
+      round,
+      first: false,
+      counts: countsAgain(counts, right, level < state.level),
+      ...(result.outcome === 'total'
+        ? { kept: { lines: board.lines, numbers: board.numbers } }
+        : {}),
+    },
   }
 }
 
 /** GF-10: the state with the round on the floor kept in it. */
 export function withUnfinished(state: FloorState, job: Job, board: Board): FloorState {
-  return Object.freeze({ ...state, unfinished: Object.freeze({ ...job, written: written(board) }) })
+  const { round, first, counts } = job
+  return Object.freeze({
+    ...state,
+    unfinished: Object.freeze({ round, first, counts, written: written(board) }),
+  })
 }
 
 /** The most the wheels of a level can show. */
@@ -115,7 +133,7 @@ export function boardOf(u: Unfinished): Board | null {
 
 /** Whether the player has done anything yet: until then the opening line and the small hand show (WF-16, WF-30). */
 export function started(job: Job, board: Board): boolean {
-  return JSON.stringify(written(board)) !== JSON.stringify(written(newBoard(job.round)))
+  return JSON.stringify(written(board)) !== JSON.stringify(written(boardFor(job)))
 }
 
 /** H-25. */

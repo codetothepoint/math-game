@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { seededRandom } from '../../src/stalls/shared/random.ts'
 import {
   areaOf,
+  boardFor,
   boardOf,
   choose,
   cut,
   drawRound,
   finishJob,
+  firstBlank,
   FIXED,
   freshState,
   gap,
@@ -36,12 +38,15 @@ import {
   startVisit,
   stepTo,
   tapTo,
+  TOTAL,
   wipe,
   withUnfinished,
   write,
+  writtenIn,
   type Bay,
   type Board,
   type FloorState,
+  type Job,
   type Level,
   type Lines,
   type Part,
@@ -49,12 +54,15 @@ import {
 
 const bay = (across: number, down: number): Bay => ({ across, down })
 const sides = (b: Board): string[] => b.parts.map((p) => `${String(p.w)}x${String(p.h)}`)
-/** Every part's number set, the right one unless `off` changes it. */
-const filled = (b: Board, off: readonly number[] = []): Board =>
-  b.parts.reduce(
+/** Every part's number set, the right one unless `off` changes it, and the total of them where there is one, `total` off. */
+const filled = (b: Board, off: readonly number[] = [], total = 0): Board => {
+  const all = b.parts.reduce(
     (now, p, i) => (now.given[i] ? now : write(choose(now, i), areaOf(p) + (off[i] ?? 0))),
     b,
   )
+  if (all.total === null) return all
+  return write(choose(all, TOTAL), all.numbers.reduce((sum, n) => sum + n, 0) + total)
+}
 const cells = ({ x, y, w, h }: Part): string[] =>
   Array.from({ length: w * h }, (_, i) => `${String(x + (i % w))},${String(y + Math.floor(i / w))}`)
 const upTo = (n: number): number[] => Array.from({ length: n - 1 }, (_, i) => i + 1)
@@ -90,9 +98,11 @@ describe('§3: the rounds', () => {
       }
   })
 
-  it('WF-15, WF-32: no side ends in 0, and no lesson size is ever a round, either way round', () => {
+  it('WF-15, WF-32: a side ends in 0 only from level 4, and never both; no lesson size is ever a round, either way round', () => {
     const all = LEVELS.flatMap((l) => [...POOL[l], FIXED[l].bay])
-    for (const b of all) expect([b.across % 10, b.down % 10]).not.toContain(0)
+    const tens = (b: Bay): number => [b.across, b.down].filter((n) => n % 10 === 0).length
+    for (const level of LEVELS)
+      expect(Math.max(...POOL[level].map(tens)), String(level)).toBe(level < 4 ? 0 : 1)
     for (const { across, down } of LESSON_BAYS)
       for (const b of all)
         expect([nameOf(bay(across, down)), nameOf(bay(down, across))]).not.toContain(nameOf(b))
@@ -109,7 +119,8 @@ describe('§3: the rounds', () => {
         last = nameOf(b)
         seen.add(last)
       }
-      expect(seen.size).toBe(POOL[level].length)
+      if (level < 4) expect(seen.size).toBe(POOL[level].length)
+      else expect(seen.size).toBeGreaterThan(3000)
     }
     // 17 across and 12 down is the last floor turned round.
     const turned = drawRound(3, '12x17', () => 0.5)
@@ -197,10 +208,10 @@ describe('§2: chalk lines', () => {
     expect(b.chosen).toBe(0)
     const last = choose(b, 3) // 3 by 4
     const elsewhere = cut(last, 'down', 5)
-    expect(sides(elsewhere)[elsewhere.chosen]).toBe('3x4')
+    expect(sides(elsewhere)[elsewhere.chosen as number]).toBe('3x4')
     const itself = cut(choose(b, 1), 'across', 21)
-    expect(sides(itself)[itself.chosen]).toBe('1x10')
-    expect(itself.numbers[itself.chosen]).toBe(0)
+    expect(sides(itself)[itself.chosen as number]).toBe('1x10')
+    expect(writtenIn(itself)).toBe(0)
   })
 
   it('WF-06, WF-09: any cut is allowed and so is none; Submit waits for every number', () => {
@@ -316,6 +327,105 @@ describe('§4: the results', () => {
   })
 })
 
+describe('WF-12: the total', () => {
+  const start = cut(cut(newBoard(FIXED[4]), 'across', 30), 'down', 20)
+  const right = filled(start)
+
+  it('is written by the player from level 4, in a place of its own, and Submit waits for it', () => {
+    for (const level of LEVELS) expect(newBoard(FIXED[level]).total).toBe(level < 4 ? null : 0)
+    const three = newBoard(FIXED[3])
+    expect(choose(three, TOTAL)).toBe(three)
+    expect(right.numbers).toEqual([600, 120, 150, 30])
+    expect([right.total, right.chosen]).toEqual([900, TOTAL])
+    const without = write(right, 0)
+    expect([ready(without), ready(right)]).toEqual([false, true])
+    expect(without.numbers).toEqual(right.numbers) // the wheels set only the one place
+    expect(writtenIn(right)).toBe(900)
+    expect(writtenIn(right, 1)).toBe(120)
+  })
+
+  it('WF-09: is the last place still to be written, after every part', () => {
+    expect(firstBlank(start)).toBe(0)
+    expect(firstBlank(write(choose(start, 0), 600))).toBe(1)
+    expect(firstBlank(write(choose(start, TOTAL), 9))).toBe(0)
+    expect(firstBlank(write(right, 0))).toBe(TOTAL)
+    expect(firstBlank(right)).toBeNull()
+    expect(firstBlank(filled(newBoard(FIXED[3])))).toBeNull()
+  })
+
+  it('too small, too big and right, over right parts and over missed ones', () => {
+    const line = 'Not yet. Add the parts again.'
+    for (const off of [-1, 1, -100])
+      expect(judge(filled(start, [], off))).toMatchObject({ outcome: 'total', total: null, line })
+    expect(judge(right)).toMatchObject({ outcome: 'right', total: 900 })
+    // A missed part shows first, by itself, whatever the total is.
+    for (const off of [-1, 0, 1]) {
+      expect(judge(filled(start, [-1], off)).outcome).toBe('short')
+      expect(judge(filled(start, [0, 1], off)).outcome).toBe('over')
+      expect(judge(filled(start, [1, -1], off)).outcome).toBe('both')
+    }
+    // It is never judged against the bay: 900 over parts that come to 899 is a missed part.
+    expect(judge(filled(start, [-1], 1)).outcome).toBe('short')
+  })
+
+  it('is cleared by adding, moving and wiping a line, and by nothing else', () => {
+    for (const next of [
+      cut(right, 'across', 10),
+      move(right, 'across', 30, 29),
+      wipe(right, 'down', 20),
+    ]) {
+      expect(next.total).toBe(0)
+      // The wheels were on it: they go on to the first of the new parts, at 0.
+      expect(next.chosen).toBe(next.numbers.indexOf(0))
+    }
+    expect(write(choose(right, 1), 7).total).toBe(900)
+    expect(cut(right, 'across', 30)).toBe(right)
+    expect(cut(filled(newBoard(FIXED[3])), 'across', 10).total).toBeNull()
+  })
+
+  it('missed alone, Lay it again keeps the lines and the parts, and only the total is to be written', () => {
+    const s = startAtLevel(freshState(), 4, '2026-01-05')
+    const job = nextJob(s, seededRandom(1))
+    const again = (b: Board): Job => finishJob(s, job, b, seededRandom(1)).again
+    const kept = boardFor(again(filled(start, [], 10)))
+    expect(kept).toMatchObject({
+      lines: { across: [30], down: [20] },
+      numbers: [600, 120, 150, 30],
+      total: 0,
+      chosen: TOTAL,
+    })
+    expect(started(again(filled(start, [], 10)), kept)).toBe(false)
+    for (const b of [right, filled(start, [1]), filled(start, [1], 5)])
+      expect(boardFor(again(b))).toEqual(newBoard(FIXED[4]))
+    // BK-141: it counts as any round laid again after a miss.
+    expect(again(filled(start, [], 10)).counts).toBe('all')
+    const { state } = finishJob(s, job, filled(start, [], 10), seededRandom(1))
+    expect(state).toMatchObject({ fall: 1, climb: 0 })
+  })
+
+  it('WF-50: is stored with the round and comes back, on its own place too; a round stored before there was one reads as before', () => {
+    const s = startAtLevel(freshState(), 4, '2026-01-05')
+    const job = nextJob(s, seededRandom(1))
+    for (const b of [right, write(right, 0), choose(right, 2)]) {
+      const back = readState(serializeState(withUnfinished(s, job, b)))!
+      expect(boardOf(back.unfinished!)).toEqual(b)
+    }
+    const old =
+      '{"v":1,"level":3,"climb":7,"fall":0,"lastVisitDay":"2026-01-05","met":[1,2,3],"lastBay":"17x12","lastPicture":"crab","unfinished":{"level":3,"bay":"23x14","given":0,"first":false,"counts":"all","lines":{"across":[20],"down":[]},"numbers":[280,0],"chosen":1}}'
+    const read = readState(old)!
+    expect(boardOf(read.unfinished!)).toMatchObject({ numbers: [280, 0], total: null, chosen: 1 })
+    expect(serializeState(read)).toBe(old)
+    // Where there is one it has to be there, a number the wheels can show, and nowhere else.
+    const bent = (text: string, a: string, b: string) => readState(text.replace(a, b))!.unfinished
+    const text = serializeState(withUnfinished(s, job, right))
+    expect(bent(text, '"total":900', '"total":900')).not.toBeNull()
+    expect(bent(text, ',"total":900', '')).toBeNull()
+    expect(bent(text, '"total":900', '"total":10000')).toBeNull()
+    expect(bent(old, '"chosen":1', '"chosen":1,"total":5')).toBeNull()
+    expect(bent(old, '"chosen":1', '"chosen":"total"')).toBeNull()
+  })
+})
+
 describe('§3: what comes next, and the level', () => {
   const DAY = '2026-01-05'
   const play = (s: FloorState, right: boolean, random = seededRandom(3)) => {
@@ -363,14 +473,15 @@ describe('§3: what comes next, and the level', () => {
     expect(nameOf(nextJob(startAtLevel(s, 3, DAY), seededRandom(1)).round.bay)).toBe('23x14')
   })
 
-  it('BK-80: three right in a row climb one, three misses fall one, and level 3 is the top for now', () => {
+  it('BK-80: three right in a row climb one, three misses fall one, and the last level is the top', () => {
     const one = run(freshState(), '+')
     expect(run(one, '++').level).toBe(1)
     expect(run(one, '++-++').level).toBe(1)
     expect(run(one, '+++')).toMatchObject({ level: 2, climb: 0 })
     expect(run(one, '++++++').level).toBe(2) // level 2's first round was a teaching round
     expect(run(one, '+++++++').level).toBe(3)
-    expect(run(one, '+++++++++++').level).toBe(3)
+    expect(run(one, '++++++++++').level).toBe(4) // level 3's and level 4's first rounds count
+    expect(run(one, '+'.repeat(20)).level).toBe(LEVELS.at(-1))
     expect(run(startAtLevel(one, 3, DAY), '---').level).toBe(2)
     expect(run(one, '-----').level).toBe(1)
   })
@@ -438,7 +549,7 @@ describe('§3: what comes next, and the level', () => {
       (u: Record<string, unknown>) => (u['given'] = 1),
     ])
       expect(bent(change)).toEqual(s)
-    for (const bad of ['', 'null', '{}', '{"v":99}', text.replace('"level":3', '"level":4')])
+    for (const bad of ['', 'null', '{}', '{"v":99}', text.replace('"level":3', '"level":9')])
       expect(readState(bad)).toBeNull()
   })
   const four = (): Board => cut(cut(newBoard(FIXED[3]), 'across', 20), 'down', 10)

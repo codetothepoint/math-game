@@ -1,7 +1,7 @@
 // specs/stalls/w04-warehouse-floor.md WF-50: the stall's state as text, for the saved game to keep under its stall id.
 // Anything that can't be read gives null, and whoever holds the text keeps it aside before starting fresh (BK-91).
 import { count, counts, obj, oneOf, readClimb, readJob } from '../../shared/reading.ts'
-import type { Written } from './board.ts'
+import { TOTAL, type Written } from './board.ts'
 import { boardOf, PICTURES, type FloorState, type Unfinished } from './progress.ts'
 import { FIXED, LEVELS, nameOf, POOL, roundFor } from './rounds.ts'
 
@@ -35,7 +35,8 @@ function unfinished(x: unknown): Unfinished | null {
     const w: Written = {
       lines: { across: counts(lines['across']), down: counts(lines['down']) },
       numbers: counts(o['numbers']),
-      chosen: count(o['chosen']),
+      chosen: o['chosen'] === TOTAL ? TOTAL : count(o['chosen']),
+      ...(o['total'] === undefined ? {} : { total: count(o['total']) }),
     }
     const u: Unfinished = {
       round: roundFor(level, bay, given === 1),

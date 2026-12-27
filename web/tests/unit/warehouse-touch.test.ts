@@ -43,7 +43,10 @@ const WINDOWS = [
 const width = (text: string, size: number, own: boolean): number =>
   text.length * size * (own ? 0.52 : 0.56)
 const BAYS = LEVELS.flatMap((level) =>
-  [FIXED[level].bay, ...POOL[level]].map((bay) => [level, bay] as const),
+  // Of level 4's thousands, one here and there.
+  [FIXED[level].bay, ...POOL[level].filter((_, i) => level < 4 || i % 127 === 0)].map(
+    (bay) => [level, bay] as const,
+  ),
 )
 const middle = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }) => ({
   x: x + w / 2,

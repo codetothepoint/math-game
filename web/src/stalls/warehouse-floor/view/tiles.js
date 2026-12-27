@@ -1,7 +1,7 @@
 // The tiles at Warehouse Floor: slabs, strips and single tiles, what a slab turns out to carry, and the small pictures of them
 // over the wheels (specs/stalls/w04-warehouse-floor.md WF-08, WF-20, WF-42). Each kind has a pattern of its own, so none
 // depends on its color.
-import { at, box, oval, shape, stroke } from '../../shared/pen.js'
+import { at, box, clamp, oval, shape, stroke } from '../../shared/pen.js'
 
 /** Face, second face, line. */
 const COLOR = {
@@ -14,6 +14,35 @@ const COLOR = {
 export const TINT = { slab: '#b9e2d9', down: '#fde6a4', across: '#f9cdb4', tile: '#fffaf0' }
 
 export const ICONS = {
+  /** Ten stacks on a wagon. */
+  wagon: (c, x, y) =>
+    at(c, x, y, 1, (c) => {
+      for (let i = 0; i < 5; i++)
+        for (const j of [1, 0])
+          shape(
+            c,
+            box(-22.5 + i * 9 + j * 1.6, -13 + (1 - j) * 9, 8, 9, 1.4),
+            COLOR.slab[(i + j) % 2],
+            COLOR.slab[2],
+            1.5,
+          )
+      shape(c, box(-26, 5, 50, 5, 1.6), '#d39351', '#5e3112', 1.8)
+      stroke(c, 'M24 7.5l5 -5', '#5e3112', 2.4)
+      for (const x of [-16, 14]) {
+        shape(c, oval(x, 11.5, 4.6), '#8a97a3', '#2b3640', 2)
+        shape(c, oval(x, 11.5, 1.2), '#2b3640')
+      }
+    }),
+  /** Ten slabs, one on another. */
+  stack: (c, x, y) =>
+    at(c, x, y, 1, (c) => {
+      for (let i = 0; i < 10; i++)
+        shape(c, box(-16, 11.6 - i * 2.35, 32, 3, 0.8), COLOR.slab[i % 2], COLOR.slab[2], 0.8)
+      shape(c, 'M-16 -9.4L-8.5 -15H23L16 -9.4z', COLOR.slab[0], COLOR.slab[2], 1.7)
+      shape(c, 'M16 -9.4L23 -15V9L16 14.6z', '#2f8d82', COLOR.slab[2], 1.7)
+      shape(c, 'M-16 -9.4H16V14.6H-16z', null, COLOR.slab[2], 1.9)
+      stroke(c, 'M-5.5 -9.4L2 -15M5.2 -9.4L12.5 -15M-12 -12.4H19.4', 'rgba(23,75,72,.45)', 0.9)
+    }),
   slab: (c, x, y) =>
     at(c, x, y, 1, (c) => {
       shape(c, box(-13, -13, 26, 26, 3), COLOR.slab[0], COLOR.slab[2], 2.2)
@@ -252,6 +281,71 @@ export function drawPiece(c, piece, x, y, u, { picture = null, show = 0 } = {}) 
     null,
     line,
     clamp2(u * 0.12, kind === 'slab' ? 3 : 2.2),
+  )
+}
+/**
+ * WF-18: a row of tiles on a quay, in the place `b`. Between two marks it is one shade and then the other, as a strip is from tile
+ * to tile; where the quay is drawn tile by tile, so is it. `show` as in drawPiece: its waves turn into pictures (WF-20).
+ */
+export function drawRow(c, b, { marks }, { up = 0, picture = null, show = 0 } = {}) {
+  const y = b.y - up,
+    end = b.x + b.w,
+    r = Math.min(3, b.h * 0.14),
+    seam = Math.min(1, b.h * 0.05),
+    row = Math.round(b.y / b.h)
+  let ones = end, // where its single tiles begin
+    waves = ''
+  c.save()
+  c.clip(box(b.x + seam, y + seam, b.w - seam * 2, b.h - seam * 2, r))
+  c.fillStyle = COLOR.across[0]
+  c.fillRect(b.x, y, b.w, b.h)
+  for (let i = 1; i < marks.length; i++) {
+    const [n0, x0] = marks[i - 1],
+      [n1, x1] = marks[i]
+    if (x1 <= b.x + 0.5 || x0 >= end - 0.5) continue
+    const odd = (i + row) % 2,
+      w = x1 - x0
+    if (n1 - n0 === 1) {
+      ones = Math.min(ones, x0)
+      shape(c, box(x0, y, w, b.h, 0), odd ? COLOR.tile[1] : COLOR.tile[0], COLOR.tile[2], 1.4)
+      if (!odd) shape(c, oval(x0 + w / 2, y + b.h / 2, Math.min(w, b.h) * 0.16), '#d95b45')
+      continue
+    }
+    if (odd) {
+      c.fillStyle = COLOR.across[1]
+      c.fillRect(x0, y, w, b.h)
+    }
+  }
+  const step = clamp(b.h * 1.5, 16, 34),
+    n = Math.floor((ones - b.x - 6) / step),
+    from = b.x + (ones - b.x - n * step) / 2
+  if (show < 1) {
+    for (let i = 0; i < n; i++)
+      waves += `M${from + (i + 0.22) * step} ${y + b.h * 0.56}q${step * 0.14} ${-b.h * 0.26} ${step * 0.28} 0t${step * 0.28} 0`
+    c.save()
+    c.globalAlpha *= 1 - show
+    stroke(c, waves, 'rgba(255,255,255,.65)', clamp2(b.h * 0.09, 2.4))
+    c.restore()
+  }
+  if (show > 0)
+    for (let i = 0; i < n; i++) {
+      const k = clamp(show * 2.4 - (i / n) * 1.4, 0, 1)
+      if (k)
+        at(
+          c,
+          from + (i + 0.5) * step,
+          y + b.h / 2,
+          (Math.min(b.h, 26) / 15) * (k < 1 ? k * 1.15 : 1),
+          MOTIF[(MOTIFS[picture] + row) % MOTIF.length],
+        )
+    }
+  c.restore()
+  shape(
+    c,
+    box(b.x + seam, y + seam, b.w - seam * 2, b.h - seam * 2, r),
+    null,
+    ones > b.x + 1 ? COLOR.across[2] : COLOR.tile[2],
+    clamp2(b.h * 0.1, 2.2),
   )
 }
 const clamp2 = (v, most) => Math.max(0.7, Math.min(most, v))

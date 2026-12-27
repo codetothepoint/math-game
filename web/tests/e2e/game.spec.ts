@@ -380,6 +380,45 @@ test('WF-05, CW-03: a level 2 round at Warehouse Floor by keyboard alone', async
   noErrors(page)
 })
 
+test('WF-12: a level 4 round at Warehouse Floor: the parts by keyboard, then the total by touch', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  await page.goto('./#/worlds/4/towns/port-ledger/stalls/warehouse-floor')
+  await page.getByTestId('builder-level-4').tap()
+  await page.getByRole('link', { name: 'Play', exact: true }).tap()
+  await expect(button(page, 'Part 36 × 25: blank')).toBeVisible({ timeout: 30_000 })
+  await press(button(page, 'Add a chalk line: 36 across'))
+  await press(button(page, 'Add a chalk line: 25 down'))
+  const dial = async (hundreds: string, tens: string): Promise<void> => {
+    await button(page, /^hundreds, slabs/).press(hundreds)
+    await button(page, /^tens, strips/).press(tens)
+  }
+  for (const [part, hundreds, tens] of [
+    ['30 × 20', '6', '0'],
+    ['6 × 20', '1', '2'],
+    ['30 × 5', '1', '5'],
+    ['6 × 5', '0', '3'],
+  ] as const) {
+    await press(button(page, `Part ${part}: blank`))
+    await dial(hundreds, tens)
+  }
+  await expect.poll(() => written(page)).toEqual([600, 120, 150, 30])
+  // Every part has its number, and Submit still waits for the total.
+  await expect(button(page, 'Submit')).toBeDisabled()
+  await page.touchscreen.tap(...(await middle(button(page, 'The total: blank'))))
+  await expect(button(page, 'The total: blank')).toHaveAttribute('aria-pressed', 'true')
+  await dial('9', '0')
+  await expect(button(page, 'The total: 900 tiles')).toBeVisible()
+  await expect.poll(() => written(page)).toEqual([600, 120, 150, 30])
+  await page.touchscreen.tap(...(await middle(button(page, 'Submit'))))
+  await expect(button(page, 'Next floor')).toBeVisible({ timeout: 60_000 })
+  await page.waitForTimeout(500) // WF-11
+  await page.touchscreen.tap(...(await middle(button(page, 'Next floor'))))
+  await expect(button(page, 'The total: blank')).toBeVisible()
+  noErrors(page)
+})
+
 /** The good lifts, the wheels and the pulls that ran short at Loading Dock in the saved game. */
 async function lifted(
   page: Page,

@@ -27,10 +27,22 @@ export function benchAt({ W, H, safe }, wheels, { after = false } = {}) {
     top = safe.top,
     foot = H - safe.bottom
   const wide = H < 480 && W > H * 1.2,
-    narrow = !wide && right - left < 600,
-    k = wide || narrow ? 1 : clamp(Math.min(W / 800, H / 832), 0.92, 1.35)
-  const M = { W, H, safe, left, right, top, foot, wide, narrow, k },
-    size = counterSize(wheels, k)
+    big = clamp(Math.min(W / 800, H / 832), 0.92, 1.35),
+    // Beside the bench's wheels and its button, the docket has at least this.
+    group = Math.min(right - left - 24, 940 * big),
+    spare = group - (122 + 14 + 18) * big - 200,
+    narrow = !wide && (right - left < 600 || counterSize(wheels, big, 0).w > spare),
+    k = wide || narrow ? 1 : big,
+    // CW-08: the wheels are narrower before the job is.
+    size = counterSize(
+      wheels,
+      k,
+      wide ? Math.max(W * 0.3, 252) : narrow ? right - left - 4 : spare,
+    ),
+    many = wheels > 3,
+    small = right - left < 400
+  // The docket's writing goes close to its edges where more is written on a small one.
+  const M = { W, H, safe, left, right, top, foot, wide, narrow, k, tight: many && (wide || narrow) }
   if (wide) {
     const w = Math.max(252, size.w),
       x = right - w - 8
@@ -38,7 +50,7 @@ export function benchAt({ W, H, safe }, wheels, { after = false } = {}) {
     M.go = { x: x + (after ? w / 2 + 4 : 0), y: foot - 64, w: after ? w / 2 - 4 : w, h: 56 }
     M.again = { x, y: foot - 64, w: w / 2 - 4, h: 56 }
     const cy = foot - 72 - size.h
-    M.counter = counterAt(x + (w - size.w) / 2, cy, wheels, k)
+    M.counter = counterAt(x + (w - size.w) / 2, cy, wheels, k, size.w)
     // Under the menu button where there is height for it, beside it where there isn't.
     const under = cy - 14 - (top + 66) >= 100
     M.docket = under
@@ -46,11 +58,11 @@ export function benchAt({ W, H, safe }, wheels, { after = false } = {}) {
       : { x, y: top + 12, w: w - 56, h: cy - 14 - (top + 12) }
     M.scene = { x: left, y: top, w: x - 10 - left, h: foot - top }
   } else if (narrow) {
-    const sheet = 116,
-      [head, gap] = [16, 14],
+    const sheet = wheels > 4 && small ? 126 : 116,
+      [head, gap] = many && H < 700 ? [14, 9] : [16, 14],
       h = head + sheet + gap + size.h + gap,
       y = foot - h,
-      bw = 116,
+      bw = many && small ? 100 : 116,
       [nh, ah, between] = [60, 50, 8],
       both = nh + between + ah
     M.desk = { x: 0, y, w: W, h: H - y }
@@ -59,12 +71,11 @@ export function benchAt({ W, H, safe }, wheels, { after = false } = {}) {
       by = y + head - 2 + (sheet - both) / 2 + 1
     M.go = { x: bx, y: after ? by : by + (both - 64) / 2, w: bw, h: after ? nh : 62 }
     M.again = { x: bx, y: by + nh + between, w: bw, h: ah }
-    M.counter = counterAt((left + right - size.w) / 2, y + head + sheet + gap, wheels, k)
+    M.counter = counterAt((left + right - size.w) / 2, y + head + sheet + gap, wheels, k, size.w)
     M.scene = { x: left, y: top, w: right - left, h: y - top }
   } else {
     const h = size.h + 34 * k,
       y = foot - h,
-      group = Math.min(right - left - 24, 940 * k),
       x0 = (left + right - group) / 2,
       bw = 122 * k
     M.desk = { x: 0, y, w: W, h: H - y }
@@ -74,7 +85,7 @@ export function benchAt({ W, H, safe }, wheels, { after = false } = {}) {
       cy = y + 20 * k
     M.go = { x: bx, y: after ? cy + 4 : cy + (size.h - gh) / 2, w: bw, h: gh }
     M.again = { x: bx, y: cy + 4 + gh + 12, w: bw, h: ah }
-    M.counter = counterAt(bx - 14 * k - size.w, cy, wheels, k)
+    M.counter = counterAt(bx - 14 * k - size.w, cy, wheels, k, size.w)
     M.docket = { x: x0, y: cy, w: M.counter.x - 18 * k - x0, h: size.h }
     M.scene = { x: left, y: top, w: right - left, h: y - top }
   }

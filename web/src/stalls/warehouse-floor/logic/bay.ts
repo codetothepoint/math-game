@@ -18,8 +18,12 @@ export interface Part {
   readonly h: number
 }
 
-/** WF-03: lines each way. */
-export const MOST_LINES = 2
+/** WF-18: a bay too long to be a floor is the quay outside, drawn in stretches. */
+export const isQuay = ({ across }: Bay): boolean => across > 99
+
+/** WF-03: lines each way: one more along a quay. */
+export const mostLines = (bay: Bay, side: Side): number =>
+  side === 'across' && isQuay(bay) ? 3 : 2
 export const NO_LINES: Lines = Object.freeze({ across: [], down: [] })
 
 export const areaOf = ({ w, h }: Part): number => w * h
@@ -34,6 +38,34 @@ export function stretches(
   return edges.slice(1).map((end, i) => ({ at: edges[i] ?? 0, size: end - (edges[i] ?? 0) }))
 }
 
+/** WF-18: one stretch of a quay: `size` tiles from `at` on, counted in units of a thousand, a hundred, ten or one. */
+export interface Stretch {
+  readonly at: number
+  readonly size: number
+  readonly unit: number
+}
+/** WF-18: the stretches of a quay, one for each place of its length that isn't 0. */
+export function quayOf(length: number): Stretch[] {
+  const out: Stretch[] = []
+  let at = 0
+  for (const unit of [1000, 100, 10, 1]) {
+    const size = Math.floor((length - at) / unit) * unit
+    if (size) out.push({ at, size, unit })
+    at += size
+  }
+  return out
+}
+/** WF-02, WF-18: where a string stops on a side: on every tile inside, or along a quay on every mark inside. */
+export function stopsOf(bay: Bay, side: Side): number[] {
+  if (side === 'across' && isQuay(bay))
+    return quayOf(bay.across)
+      .flatMap(({ at, size, unit }) =>
+        Array.from({ length: size / unit }, (_, i) => at + (i + 1) * unit),
+      )
+      .filter((n) => n < bay.across)
+  return Array.from({ length: bay[side] - 1 }, (_, i) => i + 1)
+}
+
 /** The parts, row by row from the top left: the order they are written in (WF-07). */
 export function partsOf(bay: Bay, lines: Lines): Part[] {
   const across = stretches(bay.across, lines.across)
@@ -45,42 +77,65 @@ export function partsOf(bay: Bay, lines: Lines): Part[] {
 export function legalLines(bay: Bay, lines: Lines): boolean {
   return (['across', 'down'] as const).every(
     (side) =>
-      lines[side].length <= MOST_LINES &&
+      lines[side].length <= mostLines(bay, side) &&
       lines[side].every(
         (n, i, all) => Number.isInteger(n) && n > (i ? (all[i - 1] ?? 0) : 0) && n < bay[side],
       ),
   )
 }
 
-/** Every place on a side where one more line can stand, or this one can move to. */
+/** Every tile on a side where one more line can stand, or this one can be moved to, one tile at a time. */
 export function places(bay: Bay, lines: Lines, side: Side, moving?: number): number[] {
   const taken = lines[side].filter((n) => n !== moving)
-  if (taken.length >= MOST_LINES) return []
+  if (taken.length >= mostLines(bay, side)) return []
   return Array.from({ length: bay[side] - 1 }, (_, i) => i + 1).filter((n) => !taken.includes(n))
 }
 
-const nearest = (all: readonly number[], at: number): number | null =>
-  all.reduce<number | null>(
-    (best, n) => (best === null || Math.abs(n - at) < Math.abs(best - at) ? n : best),
+/** Where `at` tiles along a side looks to be: a quay is not drawn to scale, so what is nearest a finger there goes by this. */
+export type Looks = (at: number) => number
+const nearest = (all: readonly number[], at: number, looks: Looks = (n) => n): number | null => {
+  const from = looks(at)
+  return all.reduce<number | null>(
+    (best, n) =>
+      best === null || Math.abs(looks(n) - from) < Math.abs(looks(best) - from) ? n : best,
     null,
   )
+}
+/** The stops where one more line can stand, or this one can be pulled to. */
+function free(bay: Bay, lines: Lines, side: Side, moving?: number): number[] {
+  const taken = lines[side].filter((n) => n !== moving)
+  if (taken.length >= mostLines(bay, side)) return []
+  return stopsOf(bay, side).filter((n) => !taken.includes(n))
+}
 
-/** WF-02: the whole tile nearest a finger that is `at` tiles along, or null where no line can go. */
+/** WF-02: the stop nearest a finger that is `at` tiles along, or null where no line can go. */
 export function pullTo(
   bay: Bay,
   lines: Lines,
   side: Side,
   at: number,
   moving?: number,
+  looks?: Looks,
 ): number | null {
-  return nearest(places(bay, lines, side, moving), at)
+  return nearest(free(bay, lines, side, moving), at, looks)
 }
 
-/** WF-05: where a tap on the frame puts a line: the nearest ten, or the nearest tile where there is no ten left inside. */
-export function tapTo(bay: Bay, lines: Lines, side: Side, at: number): number | null {
-  const free = places(bay, lines, side)
-  const tens = free.filter((n) => n % 10 === 0)
-  return nearest(tens.length ? tens : free, at)
+/**
+ * WF-05: where a tap on the frame puts a line: the nearest ten, or the nearest tile where there is no ten left inside. WF-18:
+ * along a quay, the nearest end of a stretch, or the nearest mark where no end is left.
+ */
+export function tapTo(
+  bay: Bay,
+  lines: Lines,
+  side: Side,
+  at: number,
+  looks?: Looks,
+): number | null {
+  const all = free(bay, lines, side)
+  const quay = side === 'across' && isQuay(bay)
+  const ends = quay ? quayOf(bay.across).map((s) => s.at) : []
+  const best = all.filter((n) => (quay ? ends.includes(n) : n % 10 === 0))
+  return nearest(best.length ? best : all, at, looks)
 }
 
 /** WF-05: one tile (or ten) back or on, over a line that is in the way; null where it would leave the bay. */

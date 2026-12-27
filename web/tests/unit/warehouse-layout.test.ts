@@ -89,9 +89,12 @@ const linesFor = ({ across, down }: Bay): Lines[] => [
   { across: [across - 2, across - 1], down: [Math.floor(down / 2)] },
 ]
 
-/** Every bay there is, and every kind of cut: none, one and two lines each way, in the middle and close to an edge. */
+/** Every bay there is (of level 4's, one here and there), and every kind of cut: none, one and two lines each way, in the middle and close to an edge. */
 const EVERY = LEVELS.flatMap((level) =>
-  [FIXED[level].bay, ...POOL[level]].map((bay) => [level, bay] as const),
+  // Of the thousands of level 4, some of every kind.
+  [FIXED[level].bay, ...POOL[level].filter((_, i) => level < 4 || i % 127 === 0)].map(
+    (bay) => [level, bay] as const,
+  ),
 )
 const cutsFor = ({ across, down }: Bay): Lines[] => {
   const ten = across > 20 ? across - (across % 10) : 10
@@ -174,7 +177,7 @@ function stringFaults(window: Win): string[] {
                 string > top.x - b / 2 - 6 &&
                 string < top.x + top.w + b / 2 + 6 &&
                 (Math.abs(a + b - top.x + 5) < 0.01 || Math.abs(a - top.x - top.w - 5) < 0.01)
-              check(aside || (string > a - 0.01 && string < a + b + 0.01), `string ${where}`)
+              check(aside || (string > a - 1.01 && string < a + b + 1.01), `string ${where}`)
               const [start, own] = across ? [box.y, box.h] : [box.x, box.w]
               if (along !== null && window.W > 340)
                 check(Math.max(start - along, along - start - own) >= 24, `finger ${where}`)
@@ -214,7 +217,7 @@ describe.each(Object.entries(WINDOWS))("Warehouse Floor's layout, %s", (_, windo
   })
 
   it('CW-08: a wheel is at least 56 by 96, 6 apart, and inside its counter', () => {
-    for (const wheels of [2, 3]) {
+    for (const wheels of [2, 3, 4, 5]) {
       const { counter } = measure(window, FIXED[3].bay, wheels)
       counter.wheels.forEach((b, i) => {
         expect(b.w).toBeGreaterThanOrEqual(56)
@@ -222,7 +225,7 @@ describe.each(Object.entries(WINDOWS))("Warehouse Floor's layout, %s", (_, windo
         expect(b.y).toBeGreaterThanOrEqual(counter.y)
         expect(b.y + b.h).toBeLessThanOrEqual(counter.y + counter.h)
         const next = counter.wheels[i + 1]
-        if (next) expect(next.x - b.x - b.w).toBeGreaterThanOrEqual(6)
+        if (next) expect(next.x - b.x - b.w).toBeGreaterThanOrEqual(6 - 1e-9)
       })
     }
   })

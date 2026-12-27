@@ -8,18 +8,22 @@ import { makePage } from '../../shared/page.js'
 import { clamp } from '../../shared/pen.js'
 import { letWheelGo, wheelKeys } from '../../shared/wheel-keys.js'
 import {
+  boardFor,
   boardOf,
   choose,
   cut,
   finishJob,
+  firstBlank,
+  handOnTotal,
+  isQuay,
   LABEL,
   lay,
+  layRows,
   LESSON,
   move,
   NAME,
-  newBoard,
   nextJob,
-  OPENING,
+  openingOf,
   PICTURES,
   places,
   plain,
@@ -30,38 +34,52 @@ import {
   started,
   stepTo,
   stretches,
+  stopsOf,
   tapTo,
+  TOTAL,
   WHEEL,
   WHEELS,
   wipe,
   withUnfinished,
   write,
+  writtenIn,
 } from '../logic/index.ts'
-import { counting, FALL, laying, rowsRest, SHOW } from './beats.js'
+import { counting, FALL, laying, rowsRest, SHOW, turns } from './beats.js'
 import {
+  distance,
+  FINGER,
   inside,
   lineEnd,
   lineTools,
+  looks,
   measure,
   partBox,
+  pxOf,
   rails,
+  tileOf,
   stringTag,
   totalsOf,
   touchBox,
+  withLines,
 } from './layout.js'
 import { drawLesson } from './lesson.js'
-import { docketOf, drawLive, drawRoom, drawWork, SWING } from './paint.js'
+import { docketOf, drawLive, drawRoom, drawWork, NUDGE, SWING } from './paint.js'
 import { along, pullFrom, slackOf, TAP, tapOn, touchAt } from './touch.js'
 
 /** The string stays on its tile until the finger is this far past halfway to the next, so that it doesn't jump as it lifts. */
 const HOLD = 3
+/** WF-12: how long nothing is done before the total's place glows. */
+const WAIT = 1500
 
 export function makeWarehouse(host, env) {
   const { calm } = env
   const play = (k, x) => env.play(k, x)
   const page = makePage(host, env, {
     measure: (window) =>
-      (M = measure(window, board.bay, WHEELS[job.round.level], phase === 'show')),
+      (M = withLines(
+        measure(window, board.bay, WHEELS[job.round.level], phase === 'show'),
+        board.lines,
+      )),
     paint,
     step,
     keys: keyList,
@@ -95,7 +113,10 @@ export function makeWarehouse(host, env) {
     faded = 0,
     tool = null, // the line whose three buttons show
     snap = null,
-    howFrom = 0
+    howFrom = 0,
+    acted = 0, // when anything was last done
+    nudge = null, // WF-09: the place that lights up once
+    waiting = null
   // M: the window measured. D: the finger.
   let M,
     D = null
@@ -106,18 +127,18 @@ export function makeWarehouse(host, env) {
   }
   function open(next, left = null) {
     job = next
-    board = left ?? newBoard(next.round)
-    counter = new Counter(WHEELS[next.round.level], board.numbers[board.chosen], calm)
+    board = left ?? boardFor(next)
+    counter = new Counter(WHEELS[next.round.level], writtenIn(board), calm)
     end = null
     phase = 'cut'
     began = clock()
     pieces = []
     events = []
-    tool = snap = D = null
+    tool = snap = D = nudge = null
     touched = started(job, board)
     faded = 0
-    howFrom = clock()
-    if (!touched) tell(`${OPENING}. ${NAME.bay(board.bay)}`)
+    howFrom = acted = clock()
+    if (!touched) tell(`${openingOf(board.bay)}. ${NAME.bay(board.bay)}`)
     page.relayout()
     keep()
   }
@@ -163,6 +184,10 @@ export function makeWarehouse(host, env) {
       phase === 'show' && end.result.outcome === 'right'
         ? counting(calm ? Infinity : time, board.numbers)
         : null
+    const missed = phase === 'show' && end.result.outcome === 'total',
+      // WF-12: once it has counted up to it, the total is the player's own again, and lit.
+      added = count?.done && board.total !== null,
+      glow = glowing()
     const line = tool && board.lines[tool.side].includes(tool.at) ? tool : null
     return {
       phase,
@@ -185,23 +210,41 @@ export function makeWarehouse(host, env) {
       down: phase === 'lay' ? beat.down(time) : 0,
       result: end?.result ?? null,
       pictures,
-      lit: phase === 'lay' ? beat.lit(time) : (count?.lit ?? null),
-      sum: count?.sum ?? null,
+      lit:
+        phase === 'lay'
+          ? beat.lit(time)
+          : missed
+            ? turns(time, board.parts.length).lit
+            : added
+              ? TOTAL
+              : (count?.lit ?? null),
+      sum: added ? null : (count?.sum ?? null),
+      glow: glow !== null && glow >= 0 ? glow : null,
+      nudge: nudge && { place: nudge.place, t: clock() - nudge.t0 },
       said:
         phase === 'show'
           ? { text: end.result.line }
           : phase === 'cut' && (!touched || faded > 0)
-            ? { text: OPENING, plain: true }
+            ? { text: openingOf(board.bay), plain: true }
             : null,
       fade: touched && phase === 'cut' ? faded : 1,
-      how: phase === 'cut' && !touched && !D ? showing() : null,
+      how: phase === 'cut' && !D ? showing(glow) : null,
       blink: page.blink,
     }
   }
-  /** WF-16: the small hand, on the first round ever and on level 2's first, until the player starts. */
-  function showing() {
+  /** WF-12: how long the total's place has glowed, less than 0 while it is still to come, and null where its turn hasn't come. */
+  function glowing() {
+    const busy = D && !resting(D.hit)
+    if (phase !== 'cut' || busy || board.chosen === TOTAL || firstBlank(board) !== TOTAL)
+      return null
+    return clock() - acted - WAIT
+  }
+  /** WF-16: the small hand, on the first round ever and on level 2's first, until the player starts, and at the total on level
+   * 4's while its place glows. */
+  function showing(glow = glowing()) {
     const { level } = job.round
-    if (!job.first || !handShows(level)) return null
+    if (handOnTotal(job)) return glow !== null && glow >= 0 ? { move: 'total', t: glow } : null
+    if (touched || !job.first || !handShows(level)) return null
     return { move: level === 1 ? 'wheel' : 'string', t: clock() - howFrom }
   }
   function paint(old, { room, work, live }) {
@@ -235,9 +278,9 @@ export function makeWarehouse(host, env) {
       moving('live')
     }
     const p = D?.pull
-    if (p && Math.abs(p.at - p.anchor) > 0.004) {
+    if (p && Math.abs(p.to - p.anchor) > 0.05) {
       // the string's ends catch up with the tile it is over
-      p.anchor = calm ? p.at : p.at + (p.anchor - p.at) * Math.exp(-ms * 0.026)
+      p.anchor = calm ? p.to : p.to + (p.anchor - p.to) * Math.exp(-ms * 0.026)
       moving('live')
     }
     if (snap) {
@@ -246,9 +289,20 @@ export function makeWarehouse(host, env) {
         again('live')
       } else moving('live')
     }
-    if (!touched && phase === 'cut' && !D && !calm && showing()) moving('live')
+    if (nudge) {
+      if (clock() - nudge.t0 > NUDGE) nudge = null
+      moving('live')
+    }
+    const glow = glowing()
+    if (glow !== null && glow < 0) later(-glow)
+    else if (phase === 'cut' && !D && !calm && (glow !== null || showing(glow))) moving('live')
     if (phase !== 'cut') busy = play_out() || busy
     return busy
+  }
+  /** Nothing moves till then, so nothing is drawn. */
+  function later(ms) {
+    page.scope.clearTimeout(waiting)
+    waiting = page.scope.setTimeout(() => again('live'), ms + 10)
   }
   /** After Submit: the sounds as their moments come, and on to the result. True while there is more to move. */
   function play_out() {
@@ -262,24 +316,34 @@ export function makeWarehouse(host, env) {
     if (end.result.outcome === 'right')
       return !calm && t < SHOW.countAt + SHOW.countEach * (board.parts.length + 1)
     // WF-13: between one part's rows and the next nothing moves, so nothing is drawn.
-    const rest = rowsRest(t, end.result.parts.filter((r) => r.missing || r.spare).length, calm)
-    if (rest && rest < Infinity) page.scope.setTimeout(() => again('live'), rest + 10)
+    const missed = end.result.parts.filter((r) => r.missing || r.spare).length,
+      rest = missed ? rowsRest(t, missed, calm) : turns(t, board.parts.length).rest
+    if (rest && rest < Infinity) later(rest)
     return !rest
   }
 
   /* ───────── Submit: the crew lays what was written (EQ-19) ───────── */
   function submit() {
-    if (phase !== 'cut' || !ready(board)) return
+    if (phase !== 'cut') return
+    // WF-09: not yet, and this is where to go on.
+    if (!ready(board)) {
+      nudge = { place: firstBlank(board), t0: clock() }
+      play('back')
+      again('live')
+      return
+    }
     play('press')
     end = finishJob(st, job, board, env.random)
     st = end.state
-    tool = null
+    tool = nudge = null
     keyed = focused() === 'go'
     begin()
     phase = 'lay'
     faded = 0
     began = clock()
-    pieces = board.parts.map((part, i) => lay(part, board.numbers[i]))
+    pieces = board.parts.map((part, i) =>
+      (isQuay(board.bay) ? layRows : lay)(part, board.numbers[i]),
+    )
     beat = laying(pieces.map((l) => l.length))
     const first = PICTURES.indexOf(end.picture)
     pictures = PICTURES.map((_, i) => PICTURES[(first + i) % PICTURES.length])
@@ -304,7 +368,12 @@ export function makeWarehouse(host, env) {
     phase = 'show'
     began = clock()
     events = [
-      { at: 0, effect: { right: 'proper', short: 'flat', over: 'tight', both: 'flat' }[outcome] },
+      {
+        at: 0,
+        effect: { right: 'proper', short: 'flat', over: 'tight', both: 'flat', total: 'flat' }[
+          outcome
+        ],
+      },
     ]
     if (outcome === 'right' && !calm) {
       events.push({ at: SHOW.slideAt, effect: 'fling' })
@@ -323,6 +392,7 @@ export function makeWarehouse(host, env) {
         result.line,
         ...result.parts.map((r) => NAME.laid(r.part, r.missing, r.spare)),
         ...(result.total === null ? [] : [NAME.number(result.total)]),
+        ...(outcome === 'total' ? [NAME.total(board.total)] : []),
       ].join(' '),
     )
     // WF-11: a finger that is still on Submit has not seen the result.
@@ -338,7 +408,7 @@ export function makeWarehouse(host, env) {
     dayTurned = false
     open(next)
     // The next thing to do, where the keys were on a button that is greyed now.
-    if (byKey) focusOn(board.fixed ? 'wheel-0' : 'add-across')
+    if (byKey) focusOn(board.fixed || board.chosen === TOTAL ? 'wheel-0' : 'add-across')
   }
 
   /** WF-11: one more tap on Submit, just as it turns into something else. */
@@ -354,9 +424,11 @@ export function makeWarehouse(host, env) {
   function changed(next, { keepTool = false } = {}) {
     const same = next.chosen === board.chosen && next.parts === board.parts
     board = next
+    M = withLines(M, board.lines)
+    acted = clock()
+    nudge = null
     if (!keepTool) tool = null
-    if (!same || counter.number !== board.numbers[board.chosen])
-      counter.show(board.numbers[board.chosen])
+    if (!same || counter.number !== writtenIn(board)) counter.show(writtenIn(board))
     begin()
     keep()
     drawKeys()
@@ -392,11 +464,13 @@ export function makeWarehouse(host, env) {
     changed(wipe(board, side, at))
     snapDown(side, at, 0, true)
   }
-  function pick(i) {
-    const next = choose(board, i)
+  /** A place to write in: a part, or the total. */
+  function pick(place) {
+    const next = choose(board, place)
     if (next !== board) play('lift')
     changed(next)
-    tell(NAME.part(board.parts[board.chosen], board.numbers[board.chosen]))
+    const { chosen, parts } = board
+    tell(chosen === TOTAL ? NAME.total(board.total) : NAME.part(parts[chosen], writtenIn(board)))
   }
   /** The chosen line is let go, with its three buttons and its numbers. */
   function dropTool() {
@@ -408,6 +482,8 @@ export function makeWarehouse(host, env) {
   /** WF-07: what is on the wheels is written as they turn. */
   function set() {
     dropTool()
+    acted = clock()
+    nudge = null
     const next = write(board, counter.number)
     if (next !== board) {
       play('peg')
@@ -421,13 +497,20 @@ export function makeWarehouse(host, env) {
   const sayNumber = () => tell(NAME.number(counter.number))
 
   /* ───────── a finger ───────── */
-  /** The part whose place on the docket is nearest a finger there. */
+  const onDocket = () =>
+    docketOf(page.pen, M, { board, sum: null }).pieces.filter((w) => w.place !== undefined)
+  /** Where a place is written on the docket. */
+  const spotOf = ({ x, y, w, h }) => ({ x, y: y - h / 2, w, h })
+  /** The part, or the total, whose place on the docket is nearest a finger there. */
   function writtenAt(p) {
     let best = null
-    for (const w of docketOf(page.pen, M, { board, sum: null }).pieces) {
-      if (w.place === undefined) continue
-      const far = Math.hypot(p.x - w.x - w.w / 2, (p.y - w.y) * 1.4)
-      if (far < 44 && (!best || far < best.far)) best = { i: w.place, far }
+    for (const w of onDocket()) {
+      // WF-12: the total's is the whole of its place and a finger's width round it, less what is another's.
+      const total = w.place === TOTAL,
+        on = inside(p, spotOf(w), 3),
+        far = total ? distance(p, spotOf(w)) : Math.hypot(p.x - w.x - w.w / 2, (p.y - w.y) * 1.4)
+      if (on) return w.place
+      if (far < (total ? FINGER : 44) && (!best || far < best.far)) best = { i: w.place, far }
     }
     return best?.i ?? null
   }
@@ -443,6 +526,8 @@ export function makeWarehouse(host, env) {
     const wheel = wheelAt(M.counter, p)
     if (wheel) return wheel
     if (inside(p, M.docket)) return { part: writtenAt(p) }
+    // The bench round the docket is the total's as far as a finger is wide.
+    if (board.total !== null && inside(p, M.desk) && writtenAt(p) === TOTAL) return { part: TOTAL }
     return { floor: touchAt(M, board, page.width, p) }
   }
   const partOf = ({ part, floor }) => part ?? floor?.part ?? null
@@ -457,6 +542,7 @@ export function makeWarehouse(host, env) {
 
   function down(e) {
     if ((D && !resting(D.hit)) || e.button > 0) return
+    acted = clock()
     const p = { x: e.clientX, y: e.clientY }
     D = { id: e.pointerId, start: p, p, hit: target(p), far: false, most: 0, pull: null }
     if (['go', 'again'].includes(D.hit.press) && tooSoon()) D.hit = {}
@@ -491,17 +577,21 @@ export function makeWarehouse(host, env) {
     if (!hit.floor || phase !== 'cut') return
     const taken = pullFrom(M, board, hit.floor, start, dx, dy)
     if (!taken) return
-    const { side, from: at } = taken
+    const { side, from: at } = taken,
+      px = side === 'across' ? start.x : start.y,
+      stands = at === null ? px : pxOf(M, side, at)
     begin()
     dropTool()
     D.pull = {
       side,
       from: at,
       at: at ?? clamp(Math.round(along(M, start, side)), 1, board.bay[side] - 1),
-      anchor: at ?? along(M, start, side),
+      /** On the screen, along the side: where the string's ends are, where they are going, and where the finger is. */
+      anchor: stands,
+      to: stands,
+      finger: px,
       // How far off the line the finger took it, so that it doesn't jump there.
-      grip: at === null ? 0 : along(M, start, side) - at,
-      finger: 0,
+      grip: px - stands,
       along: 0,
       gone: false,
       board,
@@ -511,7 +601,17 @@ export function makeWarehouse(host, env) {
     play('lift')
     pullOn()
   }
-  /** WF-02: the string follows the finger, over whole tiles only, and off the frame it lets go. */
+  /** How far it is from a stop to the next one that way, on the screen. */
+  function toNext(side, at, way) {
+    const { bay } = board,
+      beyond = [0, ...stopsOf(bay, side), bay[side]].filter((n) => (n - at) * way > 0)
+    return beyond.length
+      ? Math.abs(
+          pxOf(M, side, way > 0 ? Math.min(...beyond) : Math.max(...beyond)) - pxOf(M, side, at),
+        )
+      : 0
+  }
+  /** WF-02: the string follows the finger, over whole tiles only (WF-18: over the marks), and off the frame it lets go. */
   function pullOn() {
     const { pull, p } = D,
       { side, from } = pull,
@@ -528,12 +628,17 @@ export function makeWarehouse(host, env) {
       p.x > f.x + f.w + (across ? past(s.x + s.w - f.x - f.w) : 64) ||
       p.y < f.y - (across ? high : past(f.y - s.y)) ||
       p.y > f.y + f.h + (across ? 64 : past(s.y + s.h - f.y - f.h))
-    const to = along(M, p, side) - pull.grip,
-      still = pull.key && !pull.full && Math.abs(to - pull.at) * M.U < M.U / 2 + HOLD,
-      free = still ? pull.at : pullTo(board.bay, board.lines, side, to, from ?? undefined)
+    pull.finger = across ? p.x : p.y
+    const px = pull.finger - pull.grip,
+      off = px - pxOf(M, side, pull.at),
+      still =
+        pull.key && !pull.full && Math.abs(off) < toNext(side, pull.at, Math.sign(off)) / 2 + HOLD,
+      to = tileOf(M, side, px),
+      free = still
+        ? pull.at
+        : pullTo(board.bay, board.lines, side, to, from ?? undefined, looks(M, side))
     pull.full = free === null
     pull.at = free ?? clamp(Math.round(to), 1, board.bay[side] - 1)
-    pull.finger = along(M, p, side)
     pull.along = across ? p.y : p.x
     const key = `${pull.at}${pull.gone}`
     if (key !== pull.key) {
@@ -548,17 +653,20 @@ export function makeWarehouse(host, env) {
           : move(board, side, from, pull.at)
       again('work')
     }
+    const strung = withLines(M, pull.board.lines)
+    pull.to = pxOf(strung, side, pull.at)
     // Off the frame, or where no more lines can go, it makes nothing.
     const was = pull.numbers?.place
     pull.numbers =
       pull.gone || pull.full
         ? null
-        : stringTag(M, side, pull.at, besideLine(pull.board, side, pull.at), pull.along, was)
+        : stringTag(strung, side, pull.at, besideLine(pull.board, side, pull.at), pull.along, was)
     if (pull.numbers?.place !== was) again('work')
     again('live')
   }
   function up(e) {
     if (!D || e.pointerId !== D.id) return
+    acted = clock()
     const { hit, far, pull } = D
     const p = { x: e.clientX, y: e.clientY }
     if (hit.wheel !== undefined) {
@@ -591,7 +699,7 @@ export function makeWarehouse(host, env) {
       return play('back')
     }
     if (next !== board) changed(next)
-    const off = (finger - at) * M.U
+    const off = finger - pxOf(M, side, at)
     snapDown(side, at, (off < 0 ? -1 : 1) * clamp(Math.abs(off) * 1.6, 15, 34))
     tellLine(side, at)
   }
@@ -639,6 +747,11 @@ export function makeWarehouse(host, env) {
       w,
       h,
     }
+  }
+  /** The total's place on the docket, for a keyboard. */
+  const totalBox = () => {
+    const w = onDocket().find((w) => w.place === TOTAL)
+    return within(touchBox(spotOf(w)))
   }
   const lineKey = (side, at) => `line-${side}-${String(at)}`
   const ARROW = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }
@@ -704,6 +817,10 @@ export function makeWarehouse(host, env) {
           { pressed: i === board.chosen, off: board.given[i] },
         ),
       )
+      if (board.total !== null)
+        put('total', NAME.total(board.total), totalBox(), () => pick(TOTAL), {
+          pressed: board.chosen === TOTAL,
+        })
       wheelKeys(put, page, counter, {
         names: WHEEL,
         name: NAME.wheel,
