@@ -8,11 +8,12 @@ The ships leave the harbor one at a time, smallest number first. They wait in li
 **The decision** (TS-10) is which digit goes in which place, so that the number is more than the one in front and less than the one behind. With 4,318 in front and 4,902 behind, and the digits 0, 2, 4 and 7, it has to be 4,702 or 4,720.
 
 ## 2. One round
-- HB-01: The way out is at the left, and the numbers go up from left to right, as on a number line. So the ship at the left goes first.
-- HB-02: The new ship has an empty square for each digit, and there are just as many cans as squares. Drag a can to a square and its digit is painted there, or tap the can and then the square. A digit can be dragged to another square, where the two change places, or back to the cans.
+- HB-01: The way out is at the left, and the numbers go up from left to right, as on a number line. So the ship at the left goes first. A yellow arrow on the lighthouse points the way out and says "smallest first". In a tall window the ships are one under another like steps, the smallest at the top and nearest the way out.
+- HB-02: The new ship has an empty square for each digit, and there are just as many cans as squares. Drag a can to a square and its digit is painted there, or tap the two of them, in either order. A digit can be dragged to another square, where the two change places, or back to the cans, and a tap on its empty can brings it back as well. Each digit has a paint of its own color. What was in a square goes back to its can when another is painted there.
 - HB-03: The comma is on the ship from the start (PT-06).
 - HB-04: Any order can be painted. A number that starts with 0 is read as what it is: 0,472 is four hundred seventy-two.
 - HB-05: Submit is live once every square is painted.
+- HB-06: The new ship is bare wood with a white flag. The others are painted, each another kind of ship in another color, with an animal for a captain. Which ship it is says nothing about its number.
 
 ## 3. What happens
 Grace puts up her megaphone and calls the numbers from the smallest, in words: "four thousand, three hundred eighteen". Each ship toots when it hears its own and sails out to the left, past the lighthouse.
@@ -23,8 +24,10 @@ Grace puts up her megaphone and calls the numbers from the smallest, in words: "
 | **Too big**: a ship behind is called first | That one starts up, bumps the new ship from behind, and pushes it out of the line onto the sandbank. It lies on its side, and a pelican sits down on it | "Not yet. The ship behind was smaller." |
 | **Too small**: the new ship is called before one in front of it | It starts up, bumps the one in front, swings round and runs onto the sandbank. A crab walks up the anchor chain | "Not yet. The ship in front was bigger." |
 
-- HB-10: The ships that are called in their turn before that get out, and each has a green tick on Grace's board (PT-04).
-- HB-11: **Why.** The new number is written between its two neighbors, one under another with the places lined up. From the left, the places that match are gray, and the first that differs is ringed. Beside it: `4,318 < 4,702 < 4,902`. After a miss the sign that doesn't hold is turned round and in a ring.
+- HB-10: The ships that are called in their turn before that get out, and each has a green tick in the sky as it goes, with its number (PT-04).
+- HB-11: **Why.** The new number is written between its two neighbors, one under another with the places lined up. Beside each number is a little ship in its colors. From the left, the places that match are gray, and the first that differs is ringed. Under it: `4,318 < 4,702 < 4,902`. After a miss only the two numbers that don't go in that order have a ring round their places, and their sign is turned round and in a ring too. A zero painted in front keeps its place in the columns, and is left out of the line under them. Where a flag had the number in words, the words are beside its digits. With two new ships the whole line is written.
+- HB-12: Where two ships meet, their two numbers are written over them with the sign between them in a ring, `7,024 > 4,902`, for long enough to read. Then the new ship goes to the sandbank, and the others get out past it, so that it is alone in the harbor with the reason beside it.
+- HB-13: The one called too early always bumps the ship right in front of it. Where both are new ships, the one that was called ends on the sand.
 
 ## 4. Levels
 | Level | The line | What is new | First round |
@@ -32,10 +35,10 @@ Grace puts up her megaphone and calls the numbers from the smallest, in words: "
 | 1 | 3 ships, three digits | Which digit goes first | 415, ?, 760 with 2, 5, 8 |
 | 2 | 4 ships, four digits. The new number shares its thousands with both neighbors | The next place decides | 3,150, 4,318, ?, 4,902 with 0, 2, 4, 7 |
 | 3 | 4 ships, and one near the new one has fewer digits. There is a 0 among the cans | How many digits, and where the 0 goes | 987, ?, 1,204, 1,240 with 0, 1, 1, 9 |
-| 4 | 4 ships. The neighbors' numbers are on their flags in words | Reading a number | "six thousand, fifty", ?, "six thousand, five hundred", 7,210 with 0, 1, 4, 6 |
+| 4 | 4 ships. The neighbors' numbers are on their flags in words | Reading a number | "six thousand, fifty", ?, "six thousand, five hundred", 7,210 with 0, 1, 6, 7 |
 | 5 | 4 ships of five or six digits. Two in a row are new, with their thousands painted already, and share the cans | Two numbers at once | 52,180, 52,???, 52,???, 52,900 with 0, 2, 3, 5, 6, 8 |
 
-- HB-15: Every round has an answer, and most have more than one: any that fits is right. At levels 1 to 4 at least one order of the cans is too small and at least one is too big, and at most half of them fit. No order of the cans makes a number that is already in the line.
+- HB-15: Every round has an answer, and most have more than one: any that fits is right. At levels 1 to 4 at least one order of the cans is too small and at least one is too big. At most half of them fit, and none that fits starts with a 0. At level 5 at least twelve fit. No order of the cans makes a number that is already in the line.
 - HB-16: At level 5 the two new ships must be in order with each other too.
 - HB-17: Numbers in words are written "four thousand, seven hundred two", with no "and".
 
