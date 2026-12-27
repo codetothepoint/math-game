@@ -552,7 +552,8 @@ function mary(c, M, { jump = 0, ...pose }) {
 const poseOf = (S) => {
   const says = S.words?.kind
   if (says === 'silly') return { phi: 0.45, shrug: 1, mood: 'sigh' }
-  if (says === 'asks') return { phi: 0.7 }
+  // LD-15: until it has played out she only looks on.
+  if (says === 'asks' || (S.left?.play && !says)) return { phi: 0.7 }
   if (S.phase === 'show') {
     if (S.best && S.t < JOY)
       return { mood: 'glad', wave: 1, t: S.t / 700, jump: S.calm ? 0 : jumping(S.t) }
@@ -823,12 +824,6 @@ export function drawDock(c, M, S) {
     })
     c.restore()
   }
-  if (X) {
-    c.save()
-    c.globalAlpha *= 1 - back
-    drawYard(c, M, X, (i) => TRUCKS[i % TRUCKS.length])
-    c.restore()
-  }
   for (let i = 0; i < n; i++)
     hook(
       c,
@@ -838,6 +833,12 @@ export function drawDock(c, M, S) {
       lift?.rig.hung[i],
     )
   beam(c, M)
+  if (X) {
+    c.save()
+    c.globalAlpha *= 1 - back
+    drawYard(c, M, X, (i) => TRUCKS[i % TRUCKS.length])
+    c.restore()
+  }
   if (held) for (const p of held.air) drawPiece(c, p, { up: 3 })
   if (over && S.best && !calm) confetti(c, M, t)
   c.restore()
