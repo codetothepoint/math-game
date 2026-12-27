@@ -376,16 +376,7 @@ function truck(
   M,
   i,
   crates,
-  {
-    down = 0,
-    squash = 0,
-    lit = false,
-    counted = null,
-    plate = null,
-    bump = 0,
-    toot = null,
-    shake = 0,
-  },
+  { down = 0, squash = 0, lit = false, plate = null, bump = 0, toot = null, shake = 0 },
 ) {
   const t = M.trucks[i],
     { x, y, w, h, bed, cab, mid } = t,
@@ -434,13 +425,6 @@ function truck(
   at(c, mid, by, r / 11, (c) => shape(c, BADGE[i % BADGE.length], '#fffaf0', line, 26 / (r + 4)))
   shape(c, box(mid - cab.w * 0.2, cab.y + cab.h - 6, cab.w * 0.4, 3, 1.5), dark)
   for (const p of crates) drawPiece(c, p, { lit })
-  if (counted) {
-    // They come forward, framed as the wheel that counts them is.
-    const { x, y, w, h } = counted.box
-    shape(c, box(x, y, w, h, 5), null, '#fff', 6)
-    shape(c, box(x, y, w, h, 5), '#fff3e6', '#d9562f', 3)
-    for (const p of counted.pieces) drawPiece(c, p, { lit: true })
-  }
   if (plate) {
     // LD-20: while the player writes it, it is framed as the sum on the docket is, and what is on it is in the player's ink.
     const { text, own, framed } = plate,
@@ -703,6 +687,12 @@ function speech(c, M, b) {
     above = b.y + b.h <= head + 4
   bubble(c, b, { x: above ? clamp(x, b.x + 1, b.x + b.w - 1) : x, y: head + 24 * k })
 }
+/** LD-20: the crates of the first truck that come forward to be counted, framed as the wheel that counts them is. */
+function forward(c, { box: b, pieces }) {
+  shape(c, box(b.x, b.y, b.w, b.h, 5), null, '#fff', 6)
+  shape(c, box(b.x, b.y, b.w, b.h, 5), '#fff3e6', '#d9562f', 3)
+  for (const p of pieces) drawPiece(c, p, { lit: true })
+}
 /** LD-23: bits of paper from the crane's beam. */
 function confetti(c, M, t) {
   if (t < 150 || t > JOY) return
@@ -742,7 +732,9 @@ export function drawDock(c, M, S) {
     X = S.left,
     E = writes(M.level) ? SOON : END,
     // LD-20: which crates of the first truck light now, that shows how a truck is counted.
-    kind = S.count === null ? null : KINDS.slice(-board.wheels)[counting(S.count, board.wheels)]
+    kind =
+      S.count === null || calm ? null : KINDS.slice(-board.wheels)[counting(S.count, board.wheels)],
+    counted = kind && countOut(M, board.each, kind, ease(clamp((S.count % COUNT.kind) / 160, 0, 1)))
   c.save()
   c.beginPath()
   c.rect(0, 0, M.wide ? M.desk.x : M.W, M.wide ? M.H : M.desk.y - 2)
@@ -805,12 +797,9 @@ export function drawDock(c, M, S) {
       back = 1 - (1 - clamp(S.arrive * 1.4 - (i / n) * 0.4, 0, 1)) ** 3
     c.save()
     if (S.count !== null && i) c.globalAlpha *= 0.5
-    truck(c, M, i, held ? held.trucks[i] : inTruck(M, i, board.each), {
+    const on = held ? held.trucks[i] : inTruck(M, i, board.each)
+    truck(c, M, i, counted && !i ? on.filter((p) => p.kind !== kind) : on, {
       lit: !i && calm && S.count !== null,
-      counted:
-        !i && kind && !calm
-          ? countOut(M, board.each, kind, ease(clamp((S.count % COUNT.kind) / 160, 0, 1)))
-          : null,
       down: gone ** 1.8 * (M.floor - M.yard.y + 30) + (1 - back) * (M.yard.h + 20),
       squash:
         (S.since < 0 || S.since > 700
@@ -833,6 +822,8 @@ export function drawDock(c, M, S) {
       lift?.rig.hung[i],
     )
   beam(c, M)
+  // Where the first truck is too small for them they are over the others, which have stepped back.
+  if (counted) forward(c, counted)
   if (X) {
     c.save()
     c.globalAlpha *= 1 - back

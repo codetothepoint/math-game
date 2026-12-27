@@ -4,7 +4,18 @@ import { clamp, ease, lerp } from '../../shared/pen.js'
 import { hooks } from '../logic/index.ts'
 import { BACK, FLY, lifting, RETURN } from './beats.js'
 import { stand } from './layout.js'
-import { bounds, closeUp, deal, farIn, fitIn, KINDS, setOf, setOut, tryIn } from './pieces.js'
+import {
+  BLOCK,
+  bounds,
+  closeUp,
+  deal,
+  farIn,
+  fitIn,
+  KINDS,
+  setOf,
+  setOut,
+  tryIn,
+} from './pieces.js'
 
 /** Pieces set out in a truck, where they are on the screen. */
 export const inTruck = (M, truck, n, fit = n < 100 ? M.loose : M.stacked) => {
@@ -12,9 +23,58 @@ export const inTruck = (M, truck, n, fit = n < 100 ? M.loose : M.stacked) => {
   return setOut(n, fit).map((p) => ({ ...p, x: p.x + bed.x, y: p.y + bed.y }))
 }
 
+/** A piece on its way from one place to another. */
+const between = (p, q, k, arc = 0) => ({
+  kind: p.kind,
+  x: lerp(p.x, q.x, k),
+  y: lerp(p.y, q.y, k) - Math.sin(Math.PI * k) * arc,
+  u: lerp(p.u, q.u, k),
+  a: lerp(p.a, q.a, k),
+})
+/** How wide a crate of each kind is when it is easily counted, and the least it can be counted at. */
+const EASY = { block: 5, stack: 5, row: 9, one: 14 }
+const LEAST = { block: 2.4, stack: 2.4, row: 5, one: 8 }
+/** How wide and how high a piece is when a crate is 1 wide, and the space round it: `[a, b]` is `a + b` times a crate. */
+const SHAPE = {
+  block: { w: BLOCK.w, h: BLOCK.h, beside: [1.4, 0.55], under: [1.4, 0.55] },
+  stack: { w: 10, h: 10, beside: [1.4, 0.55], under: [1.4, 0.55] },
+  row: { w: 10, h: 1, beside: [3, 0.6], under: [1.2, 0.2] },
+  one: { w: 1, h: 1, beside: [1, 0.3], under: [1, 0.3] },
+}
 /**
- * LD-20: the crates of one kind on the first truck, as they come forward to be counted: big enough to be told apart where the
- * truck is small, and never out of its bed. `k`: how far they have come, 0 to 1. Null where the truck has none of that kind.
+ * `n` pieces of a kind laid out to be counted in a room of its own, as big as goes up to where they are easily counted: rows one
+ * under another, and the others side by side, in as few lines as leave them big.
+ */
+function laidOut(kind, n, w, h) {
+  const { w: pw, h: ph, beside, under } = SHAPE[kind],
+    most = (room, m, one, [a, b]) => (room - a * (m - 1)) / (one * m + b * (m - 1))
+  let best = null
+  for (let per = 1; per <= n; per++) {
+    const lines = Math.ceil(n / per),
+      u = Math.min(EASY[kind], most(w, per, pw, beside), most(h, lines, ph, under)),
+      score = u * 0.94 ** (kind === 'row' ? per : lines)
+    if (u > 0 && (!best || score > best.score)) best = { u, per, lines, score }
+  }
+  if (!best) return null
+  const { u, per, lines } = best,
+    [dx, dy] = [pw * u + beside[0] + beside[1] * u, ph * u + under[0] + under[1] * u]
+  return {
+    u,
+    w: dx * per - beside[0] - beside[1] * u,
+    h: dy * lines - under[0] - under[1] * u,
+    // Rows go down, and then start again beside; the others go across.
+    at: Array.from({ length: n }, (_, i) => {
+      const [col, line] =
+        kind === 'row' ? [Math.floor(i / lines), i % lines] : [i % per, Math.floor(i / per)]
+      return { x: col * dx + (pw * u) / 2, y: line * dy + (ph * u) / 2 }
+    }),
+  }
+}
+/**
+ * LD-20: the crates of one kind on the first truck, as they come forward to be counted. Where its bed has room for them to be
+ * told apart they stay in it. Where it is too narrow they are laid out anew over the trucks beside it, which have stepped back,
+ * and where the beds are too short as well, down to the ground. `k`: how far they have come, 0 to 1. Null where the truck has
+ * none of that kind.
  */
 export function countOut(M, each, kind, k = 1) {
   const { bed } = M.trucks[0],
@@ -26,37 +86,58 @@ export function countOut(M, each, kind, k = 1) {
       Math.min((bed.w - pad * 2) / b.w, (bed.h - pad * 2) / b.h, EASY[kind] / all[0].u),
       1,
       4,
-    ),
-    grow = lerp(1, z, k),
-    [w, h] = [b.w * grow, b.h * grow],
-    // In the middle of where it was, as far as the bed has room.
-    along = (from, size, start, room) => {
-      const edge = Math.min(pad, (room - size) / 2)
-      return clamp(from - size / 2, start + edge, start + room - edge - size)
-    },
-    x = along(b.x + b.w / 2, w, bed.x, bed.w),
-    y = along(b.y + b.h / 2, h, bed.y, bed.h)
-  return {
-    box: { x: x - pad * 0.8, y: y - pad * 0.8, w: w + pad * 1.6, h: h + pad * 1.6 },
-    pieces: all.map((p) => ({
+    )
+  /** A box round pieces that are `w` by `h`: in the middle of where they were, as far as `room` lets it. */
+  const placed = (w, h, room, edge) => {
+    const along = (from, size, start, long) => {
+      const e = Math.min(edge, (long - size) / 2)
+      return clamp(from - size / 2, start + e, start + long - e - size)
+    }
+    return {
+      x: along(b.x + b.w / 2, w, room.x, room.w),
+      y: along(b.y + b.h / 2, h, room.y, room.h),
+      w,
+      h,
+    }
+  }
+  let to = placed(b.w * z, b.h * z, bed, pad),
+    rim = pad * 0.8,
+    pieces = all.map((p) => ({
       ...p,
-      x: x + (p.x - b.x) * grow,
-      y: y + (p.y - b.y) * grow,
-      u: p.u * grow,
-    })),
+      x: to.x + (p.x - b.x) * z,
+      y: to.y + (p.y - b.y) * z,
+      u: p.u * z,
+    }))
+  if (all[0].u * z < LEAST[kind]) {
+    const { scene: s, post, floor } = M,
+      edge = 6,
+      wide = { x: s.x + post + 2, y: bed.y, w: s.w - post * 2 - 4 },
+      // Clear of the plates, unless the beds are too short.
+      tries = [bed.h, floor - 2 - bed.y].map((h) => ({
+        room: { ...wide, h },
+        set: laidOut(kind, all.length, wide.w - edge * 2, h - edge * 2),
+      })),
+      best = tries[0].set?.u >= LEAST[kind] ? tries[0] : tries[1]
+    if (best.set && best.set.u > all[0].u * z) {
+      const { set, room } = best
+      to = placed(set.w, set.h, room, edge)
+      rim = 5
+      pieces = all.map((p, i) => ({
+        ...p,
+        x: to.x + set.at[i].x,
+        y: to.y + set.at[i].y,
+        u: set.u,
+        a: 0,
+      }))
+    }
+  }
+  const [x, y, w, h] = ['x', 'y', 'w', 'h'].map((q) => lerp(b[q], to[q], k))
+  return {
+    box: { x: x - rim, y: y - rim, w: w + rim * 2, h: h + rim * 2 },
+    pieces: pieces.map((p, i) => between(all[i], p, k)),
   }
 }
-/** How wide a crate of each kind is when it is easily counted. */
-const EASY = { block: 5, stack: 5, row: 9, one: 14 }
 
-/** A piece on its way from one place to another. */
-const between = (p, q, k, arc = 0) => ({
-  kind: p.kind,
-  x: lerp(p.x, q.x, k),
-  y: lerp(p.y, q.y, k) - Math.sin(Math.PI * k) * arc,
-  u: lerp(p.u, q.u, k),
-  a: lerp(p.a, q.a, k),
-})
 /** `n` crates as they hang over a truck with `on`: x from the middle of the hook, y from the top of the load. */
 function hanging(M, n, on) {
   const { bed } = M.trucks[0],

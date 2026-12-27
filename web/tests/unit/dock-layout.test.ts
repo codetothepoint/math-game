@@ -415,9 +415,9 @@ describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) 
     }
   })
 
-  it('LD-20: a truck is counted kind by kind, all of it, against its wheels, and what lights stays in its bed', () => {
+  it('LD-20: a truck is counted kind by kind, all of it, against its wheels, big enough to count, over the beds and in the yard', () => {
     for (const round of ROUNDS.filter((r) => writes(r.level))) {
-      const { each } = share(round.load)
+      const { each, left } = share(round.load)
       const wheels = WHEELS[round.level]
       const M = measure(window, round)
       const kinds = KINDS.slice(-wheels)
@@ -428,12 +428,25 @@ describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) 
         // One it has none of lights only its wheel.
         expect(out?.pieces.length ?? 0, name).toBe(Number(digits[i]))
         if (!out) return 0
-        const { bed } = M.trucks[0]!
-        expect(within(bounds(out.pieces), bed), name).toBe(true)
-        // Its frame may go over the edge of the bed, and no further.
-        expect(within(out.box, bed, 5), name).toBe(true)
-        const was = inTruck(M, 0, each).find((p) => p.kind === kind)!
-        expect(out.pieces[0]!.u).toBeGreaterThanOrEqual(was.u - 0.01)
+        const all = inTruck(M, 0, each).filter((p) => p.kind === kind)
+        const { u } = out.pieces[0]!
+        expect(u).toBeGreaterThanOrEqual(all[0]!.u - 0.01)
+        // However narrow its bed is: a stack is 22 wide at least, a row 5 high and a single crate 8 wide.
+        expect(u, name).toBeGreaterThanOrEqual({ block: 2.2, stack: 2.2, row: 5, one: 8 }[kind])
+        out.pieces.forEach((p, j) => {
+          expect(within(bounds([p]), out.box), name).toBe(true)
+          for (const q of out.pieces.slice(j + 1))
+            expect(over(bounds([p]), bounds([q])), name).toBeLessThan(0.01)
+        })
+        // It stays between the crane's posts, over the beds or down to the ground, and Mary's words off it.
+        const { scene, post, yard, floor } = M
+        const room = { x: scene.x + post, y: yard.y, w: scene.w - post * 2, h: floor - yard.y }
+        expect(within(out.box, room), name).toBe(true)
+        if (!tiny) expect(over(wordsAt(pen, M, NOT_YET, [left]), out.box), name).toBeLessThan(1)
+        // It sets out from where it is on the truck.
+        expect(countOut(M, each, kind, 0)!.pieces.map(({ x, y }) => [x, y])).toEqual(
+          all.map(({ x, y }) => [x, y]),
+        )
         return worth(out.pieces)
       })
       expect(lit.reduce((a, b) => a + b, 0)).toBe(each)

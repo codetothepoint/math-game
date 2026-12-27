@@ -19,6 +19,8 @@ export interface Measured extends Bench {
   readonly edge: Box
   readonly yard: Box
   readonly beam: Box
+  /** How wide the crane's posts are, at both sides of the dock. */
+  readonly post: number
   /** Mary's feet and her size: she is about 118 of her own units tall and 60 wide. */
   readonly who: { readonly x: number; readonly y: number; readonly k: number }
   /** Whether her words go up between the chevron and Learn how. */
