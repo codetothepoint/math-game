@@ -47,7 +47,7 @@ function button({ x, y, w, h }: Rect, name: Name, label: string, on: boolean): s
     `<text x="${n(middle)}" y="${n(y + h / 2 + size * 0.36)}" text-anchor="middle" font-size="${n(size)}" font-weight="700" fill="#fff">${label}</text>`
   )
 }
-export const SKIN: Skin = { ink: INK, paper: PAPER, button }
+export const SKIN: Skin = { ink: INK, paper: PAPER, focus: [GOLD, INK], button }
 
 export const LESSON_LOOK: LessonLook = {
   frame: C.slate2,

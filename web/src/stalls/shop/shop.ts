@@ -120,6 +120,11 @@ export function openShop<R extends Round>(
   turns.id = 'turns'
   root.append(panel, turns)
   const keysBox = root.getElementById('keys')
+  if (kind.skin)
+    for (const box of [keysBox, turns]) {
+      box?.style.setProperty('--focus', kind.skin.focus[0])
+      box?.style.setProperty('--focus-edge', kind.skin.focus[1])
+    }
   const [lineG, buttonsG, ghostG] = [stage.group(ui), stage.group(ui), stage.group(ui)]
   lineG.id = 'line'
   ghostG.id = 'ghost'

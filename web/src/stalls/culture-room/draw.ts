@@ -394,7 +394,7 @@ export function book(r: Rect, rule: Rule): string {
   for (let i = y + 30; i < y + h - 12; i += 24) lines += `M${f(x + 12)} ${f(i)}H${f(x + w - 12)}`
   s += path(lines, { ink: '#d5e3e6', w: 1.4 })
   // A narrow page has no margin with holes in it.
-  const roomy = w > 392
+  const roomy = w > 420
   const margin = roomy ? 34 : rule.letter ? 32 : 10
   if (roomy) {
     s += path(`M${f(x + margin)} ${f(y + 8)}V${f(y + h - 8)}`, { ink: '#edb7a6', w: 1.6 })
@@ -428,7 +428,7 @@ export function book(r: Rect, rule: Rule): string {
   const words = Math.max(...legend.map((t) => wide(t, 15.5, true))) + 24
   const most = Math.min(38, h * 0.39)
   const room = inner.r - inner.l
-  const withWords = measure(24.5).all + words <= room
+  const withWords = measure(24).all + words <= room
   let size = most
   while (size > 21 && measure(size).all + (withWords ? words : 0) > room) size -= 0.5
   const m = measure(size)
@@ -519,7 +519,7 @@ export function label(
 ): string {
   const [soft, strong] = r.card ? ['#6b5a78', INK] : ['#f1dccb', PAPER]
   const pad = r.card ? 12 : 0
-  const w = r.w - pad * 2 - (lines.some((l) => l.letter) ? 26 : 0)
+  const w = r.w - pad * 2 - (lines.some((l) => l.letter) ? 30 : 4)
   const sizes = lines.map((l) => fitted([l.text], l.big ? 19 : 16, 14, w))
   const small = Math.min(...sizes.filter((_, i) => !lines[i]?.big), 16)
   const heights = lines.map((l, i) => (l.big ? (sizes[i] ?? 19) : small) * 1.24)

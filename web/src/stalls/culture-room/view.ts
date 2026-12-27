@@ -170,7 +170,6 @@ function make(shop: Shop): ShopGame<Night> {
 
   // ── the glass and what hangs on the wall ──
   function drawStill(): void {
-    const q = p()
     const a = g()
     const r = n()
     const hour = hourOf(r)
@@ -178,7 +177,6 @@ function make(shop: Shop): ShopGame<Night> {
     let under = rails(a, r.crewAt, r.notches, hour)
     if (a.ladder) under += ladder(a)
     paint(on.rails, under)
-    paint(on.papers, order(q.order, clock(r.crew), written(r.need), two()) + facts())
   }
   /** CR-23: the amounts, each half the one above, on a brass rail of their own. */
   const rungY = (a: Glass, k: number): number => {
@@ -327,6 +325,18 @@ function make(shop: Shop): ShopGame<Night> {
       const x = clamp(a.x(held.notch), a.box.x + 40, a.box.x + a.box.w - 40)
       const y = Math.max(a.box.y + 18, Math.min(a.y(held.value), held.y) - 48)
       top = pill(x, y, written(held.value), 20, PAPER)
+    }
+    // A finger hides the time under its flask, so it is at the top of its line on the graph too.
+    if (held?.what === 'flask') {
+      const at = w().at[held.i] ?? 0
+      const x = a.x(at)
+      const y = a.y(a.max) + 6
+      top =
+        path(`M${f(x)} ${f(a.axis)}V${f(y)}`, {
+          ink: 'rgba(244,199,94,.75)',
+          w: 2.4,
+          more: 'stroke-dasharray="2 7"',
+        }) + pill(x, y, clock(timeAt(r, at)), 18)
     }
     paint(on.top, top)
   }
@@ -516,8 +526,11 @@ function make(shop: Shop): ShopGame<Night> {
   function number(i: number, x: number, y: number, words: string): string {
     const a = g()
     const under = two() && cultureOf(n(), i).double < Math.max(...n().cultures.map((c) => c.double))
-    if (!under)
-      return text(x - 4, y - 17, a.size, words, { fill: two() ? tint(i) : PALE, halo: HALO })
+    if (!under) {
+      // One on the upright line keeps clear of it.
+      const mid = Math.max(x - 4, a.left + 5 + wide(words, a.size) / 2)
+      return text(mid, y - 17, a.size, words, { fill: two() ? tint(i) : PALE, halo: HALO })
+    }
     return y + 16 > a.axis
       ? ''
       : text(x + 9, y + 9, a.size, words, { fill: tint(i), at: 'start', halo: HALO })
@@ -539,7 +552,9 @@ function make(shop: Shop): ShopGame<Night> {
       const [x0, x1] = [a.x(n0), a.x(n1)]
       const [y0, y1] = [a.y(cells(r, i, set, n0)), a.y(cells(r, i, set, n1))]
       if (x1 - x0 < 46) {
-        const y = Math.min(a.axis - 10, (y0 + y1) / 2 + 9)
+        // Under the curve, where it is high enough over the bottom line.
+        if (a.axis - y0 < 24) continue
+        const y = (y0 + y1) / 2 + 9
         s += see(seen, text((x0 + x1) / 2 + 15, y, a.size, '×2', { fill: ink, halo: HALO }))
         continue
       }
@@ -725,7 +740,7 @@ function make(shop: Shop): ShopGame<Night> {
     drawCurve()
     drawFlasks()
     drawBench()
-    if (n().yesterday || n().ladder) drawStill()
+    paint(on.papers, order(p().order, clock(n().crew), written(n().need), two()) + facts())
   }
 
   // ── what the player does ──
@@ -775,7 +790,10 @@ function make(shop: Shop): ShopGame<Night> {
     let best: { i: number; mark: Mark; d: number } | null = null
     w().marks.forEach((lot, i) => {
       for (const mark of lot) {
-        const d = Math.hypot(a.x(mark.notch) - q.x, a.y(mark.value) - q.y) - (i === active ? 4 : 0)
+        // One in the next column has to be meant: the columns are narrow on a phone held upright.
+        const next = Math.round(notchAt(q.x)) === mark.notch ? 0 : 12 * shop.at().view.dp
+        const d =
+          Math.hypot(a.x(mark.notch) - q.x, a.y(mark.value) - q.y) + next - (i === active ? 4 : 0)
         if (d <= far && (!best || d < best.d)) best = { i, mark, d }
       }
     })

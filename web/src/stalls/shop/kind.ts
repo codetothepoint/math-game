@@ -70,6 +70,8 @@ export interface Place {
 export interface Skin {
   readonly ink: string
   readonly paper: string
+  /** The ring round what the keyboard is on, and its edge. */
+  readonly focus: readonly [ring: string, edge: string]
   /** A big button in the window's own pixels. */
   button(b: Rect, name: Name, label: string, on: boolean): string
 }
