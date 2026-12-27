@@ -7,4 +7,10 @@ atPlay('Port Myriad at play', {
   make: makePortLedger,
   behindADoor: ['warehouse', 'warehouse-floor'],
   inTheOpen: ['dock', 'loading-dock'],
+  others: [
+    ['counting', 'counting-house'],
+    ['harbor', 'harbor-board'],
+    ['weigh', 'weigh-station'],
+    ['ledger', 'ledger-office'],
+  ],
 })

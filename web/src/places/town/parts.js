@@ -797,13 +797,9 @@ export function makeParts(R, height) {
       out.root.add(g)
     }
   }
-  /** Every sign's lettering, all on one sheet. */
+  /** Every sign's lettering, all on one sheet, as tall as there is writing for. */
   const signs = () => {
     const S = 2048,
-      cv = document.createElement('canvas')
-    cv.width = S
-    cv.height = 1024
-    const c = cv.getContext('2d'),
       pos = [],
       uv = [],
       cells = []
@@ -821,8 +817,16 @@ export function makeParts(R, height) {
       }
       row = Math.max(row, h)
       cells.push([t, x, y, w, h])
+      x += w + 6
+    }
+    const tall = Math.max(1024, Math.ceil((y + row + 4) / 256) * 256),
+      cv = document.createElement('canvas')
+    cv.width = S
+    cv.height = tall
+    const c = cv.getContext('2d')
+    for (const [t, x, y, w, h] of cells) {
       const U = (v) => v / S,
-        V = (v) => 1 - v / 1024,
+        V = (v) => 1 - v / tall,
         a = [
           [x, y + h],
           [x + w, y + h],
@@ -833,7 +837,6 @@ export function makeParts(R, height) {
         pos.push(...t.c[i])
         uv.push(U(a[i][0]), V(a[i][1]))
       }
-      x += w + 6
     }
     const tex = new THREE.CanvasTexture(cv)
     tex.colorSpace = THREE.NoColorSpace
@@ -842,7 +845,7 @@ export function makeParts(R, height) {
     tex.minFilter = THREE.LinearMipmapLinearFilter
     tex.anisotropy = 4
     out.paintSigns = () => {
-      c.clearRect(0, 0, S, 1024)
+      c.clearRect(0, 0, S, tall)
       for (const [t, x, y, w, h] of cells) {
         c.save()
         c.translate(x, y)

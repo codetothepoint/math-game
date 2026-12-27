@@ -23,10 +23,8 @@ export const RANGE: Readonly<Record<Level, { readonly crates: Range; readonly tr
   2: { crates: [40, 99], trucks: [3, 9] },
   3: { crates: [100, 999], trucks: [2, 9] },
 }
-/** CW-05: fixed by the level, never by the round. */
+/** CW-05: how many there are goes by the level, never by the round. Which of them are open goes by the problem (LD-05). */
 export const WHEELS: Readonly<Record<Level, number>> = { 1: 2, 2: 2, 3: 3 }
-/** LD-04: lumps in the bin, the same for every round of a level. */
-export const COAL: Readonly<Record<Level, number>> = { 1: 5, 2: 4, 3: 4 }
 /** LD-14: about this many rounds leave something over, from level 2 on. */
 const LEFT_OVER = 2 / 3
 
@@ -42,6 +40,14 @@ export const share = ({ crates, trucks }: Load): { each: number; left: number } 
   each: Math.floor(crates / trucks),
   left: crates % trucks,
 })
+/**
+ * LD-13: the crates as they stand when the round opens. At level 1 the big problem is already broken in two, the tens of the
+ * answer and its ones: 52 for 4 trucks stands as 40 and 12.
+ */
+export function pilesOf(level: Level, load: Load): readonly number[] {
+  const ones = (share(load).each % 10) * load.trucks
+  return level === 1 && ones && ones < load.crates ? [load.crates - ones, ones] : [load.crates]
+}
 /** The most a truck can end up with at a level, whatever the boat brought: trucks are drawn with room for it. */
 export const mostEach = (level: Level, trucks: number): number =>
   Math.floor(RANGE[level].crates[1] / trucks)

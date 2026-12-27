@@ -572,6 +572,37 @@ export const People = (() => {
       fill(c, 0, k[1])
       ink(c, k[2], 1.8)
     }
+    if (s.hat === 'officer') {
+      // a flat white top over a dark band, with a gold badge and a black peak
+      const top = P('M-31 -31C-33 -44 -16 -47 0 -47S33 -44 31 -31Q0 -22 -31 -31z'),
+        band = P('M-25 -31Q0 -23 25 -31V-17Q0 -9 -25 -17z')
+      fill(c, band, '#2c3f66')
+      line(c, band, '#14203a', 2.4)
+      line(c, 'M-24 -21Q0 -13 24 -21', '#f1c34a', 2)
+      fill(c, top, '#fffdf6')
+      c.save()
+      c.clip(top)
+      c.fillStyle = '#dfe3ea'
+      c.fill(P('M12 -48C24 -40 26 -34 20 -26H40V-48z'))
+      c.restore()
+      line(c, top, '#14203a', 2.4)
+      if (view < 4) {
+        const peak = P(
+          [
+            'M-22 -18C-17 -8 17 -8 22 -18C14 -22 -14 -22 -22 -18z',
+            'M-6 -16C2 -7 30 -9 35 -16C28 -22 4 -22 -6 -16z',
+            'M12 -17C18 -9 36 -10 41 -15C36 -20 18 -22 12 -17z',
+            'M23 -18C30 -14 38 -15 39 -17C34 -21 26 -21 23 -18z',
+          ][view],
+        )
+        fill(c, peak, '#2b2f3c')
+        line(c, peak, '#12141c', 2.2)
+        c.beginPath()
+        c.arc([0, 13, 22, 25][view], -25, 3.6, 0, TAU)
+        fill(c, 0, '#f1c34a')
+        ink(c, '#7a4b04', 1.6)
+      }
+    }
     if (s.hat === 'visor') {
       const k = s.capCol,
         cr = P('M-26 -12Q0 -24 26 -12V-19Q0 -31 -26 -19z')
@@ -593,7 +624,7 @@ export const People = (() => {
     c.restore()
   }
 
-  // Draws one person. a: {phi: way they face (0 to us, + to the right), step: 0..1 or null, blink, mood, wave, t}
+  // Draws one person. a: {phi: way they face (0 to us, + to the right), step: 0..1 or null, blink, mood, wave, thumb, shrug, t}
   function draw(c, s, a = {}) {
     fine = a.fine || 1
     let phi = a.phi || 0
@@ -1072,9 +1103,21 @@ export const People = (() => {
         ex = X(u * W * 1.9, 2)
         ey = neck + 13
       }
+      if (a.thumb && u > 0) {
+        hx = X(u * W * 1.9, 7)
+        hy = neck + 3
+        ex = X(u * W * 1.75, 3)
+        ey = neck + 20
+      }
+      if (a.shrug) {
+        hx = X(u * W * 2.05, 5)
+        hy = neck + 9
+        ex = X(u * W * 1.5, 0)
+        ey = neck + 26
+      }
       const d = D(u * W, sw) + (carry ? 6 : 0),
         sl = s.sleeve || shirt
-      ;(a.wave && u > 0 ? over : parts).push({
+      ;((a.wave || a.thumb) && u > 0 ? over : parts).push({
         d: Math.abs(d) < 3 ? 1.5 : d,
         f() {
           const cut = s.short ? 0.42 : 0.8,
@@ -1101,8 +1144,15 @@ export const People = (() => {
               s.cuff,
               8.4,
             )
+          if (a.thumb && u > 0) {
+            // up, and so big that it can be seen from far off
+            c.beginPath()
+            c.roundRect(hx - 2.9, hy - 13, 5.8, 14, 2.9)
+            fill(c, 0, sk[0])
+            ink(c, sk[2], 2.2)
+          }
           c.beginPath()
-          c.arc(hx, hy, 4.6, 0, TAU)
+          c.arc(hx, hy, a.thumb && u > 0 ? 5.8 : 4.6, 0, TAU)
           fill(c, 0, sk[0])
           ink(c, sk[2], 2.2)
         },

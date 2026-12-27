@@ -380,60 +380,63 @@ test('WF-05, CW-03: a level 2 round at Warehouse Floor by keyboard alone', async
   noErrors(page)
 })
 
-/** The lifts and the wheels at Loading Dock in the saved game. */
-async function lifted(page: Page): Promise<{ lifts: number[]; set: number } | undefined> {
+/** The good lifts, the wheels and the pulls that ran short at Loading Dock in the saved game. */
+async function lifted(
+  page: Page,
+): Promise<{ lifts: number[]; set: number; over: number } | undefined> {
   const text = (await saved(page))?.stalls['loading-dock']
   if (text === undefined) return undefined
-  const { unfinished } = JSON.parse(text) as {
-    unfinished: { lifts: number[]; set: number } | null
+  const { unfinished: kept } = JSON.parse(text) as {
+    unfinished: { lifts: number[]; set: number; over: number } | null
   }
-  return unfinished ? { lifts: unfinished.lifts, set: unfinished.set } : undefined
+  return kept ? { lifts: kept.lifts, set: kept.set, over: kept.over } : undefined
 }
 
-test('LD-51: the first round at Loading Dock by touch: the lever, the wheels, Submit, and the next load', async ({
+test('LD-51: the first round at Loading Dock by touch: the lever, the wheel that is open, the lever, and the next load', async ({
   page,
   context,
 }) => {
   test.setTimeout(120_000)
   await page.goto('./#/worlds/4/towns/port-ledger/stalls/loading-dock/play')
-  await expect(button(page, 'Lift 10 each')).toBeVisible({ timeout: 30_000 })
-  await expect(button(page, 'Submit')).toBeDisabled()
-  await page.waitForTimeout(500)
+  await expect(button(page, 'Lift 10 each')).toBeEnabled({ timeout: 30_000 })
   await page.touchscreen.tap(...(await middle(button(page, 'Lift 10 each'))))
-  await expect.poll(() => lifted(page)).toEqual({ lifts: [10], set: 0 })
-  // The wheels are free again once the crates are down, and Submit waits here until there is no more to share (LD-16).
+  await expect.poll(() => lifted(page)).toEqual({ lifts: [10], set: 0, over: 0 })
+  // LD-05: the crates are down, and 12 is a problem for the ones alone.
+  await expect(button(page, 'tens, rows: shut')).toBeDisabled({ timeout: 30_000 })
   const ones = button(page, /^ones, single crates/)
   await expect(ones).toBeEnabled({ timeout: 30_000 })
-  await expect(button(page, 'Submit')).toBeDisabled()
+  await expect(button(page, 'Lift')).toBeDisabled()
   // Above a wheel's middle is one more.
   const box = await ones.boundingBox()
   if (!box) throw new Error('not on the screen')
   for (let n = 1; n <= 3; n++) {
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 4)
-    await expect.poll(() => lifted(page)).toEqual({ lifts: [10], set: n })
+    await expect.poll(() => lifted(page)).toEqual({ lifts: [10], set: n, over: 0 })
   }
-  await expect(button(page, 'Submit')).toBeDisabled() // LD-07: a number waits on the wheels
   // This time the lever is pulled down, not tapped.
   await expect(button(page, 'Lift 3 each')).toBeEnabled({ timeout: 30_000 })
-  const [x, y] = await middle(button(page, 'Lift 3 each'))
+  const lever = await button(page, 'Lift 3 each').boundingBox()
+  if (!lever) throw new Error('not on the screen')
+  const [x, y] = [lever.x + lever.width / 2, lever.y + lever.height * 0.2]
   const cdp = await context.newCDPSession(page)
-  await touch(cdp, 'Start', x, y - 40)
-  for (let i = 1; i <= 8; i++) await touch(cdp, 'Move', x, y - 40 + i * 11)
+  await touch(cdp, 'Start', x, y)
+  for (let i = 1; i <= 8; i++) await touch(cdp, 'Move', x, y + (i * lever.height * 0.55) / 8)
   await touch(cdp, 'End')
-  await expect.poll(() => lifted(page)).toEqual({ lifts: [10, 3], set: 0 })
-  await expect(button(page, 'Submit')).toBeEnabled({ timeout: 30_000 })
-  await page.touchscreen.tap(...(await middle(button(page, 'Submit'))))
-  await expect.poll(() => lifted(page)).toBeUndefined() // submitted, and saved as finished
+  // LD-07: nothing is left to share, so it ends by itself, and is saved as finished.
   const next = button(page, 'Next load')
-  await expect(next).toBeVisible()
+  await expect(next).toBeVisible({ timeout: 30_000 })
   await expect(button(page, 'Load it again')).toBeVisible()
-  await page.waitForTimeout(500) // a tap in the result's first moment was meant for Submit
-  await page.touchscreen.tap(...(await middle(next)))
-  await expect.poll(() => lifted(page)).toEqual({ lifts: [], set: 0 })
+  await expect.poll(() => lifted(page)).toBeUndefined()
+  // WF-11: a tap in the end's first moment was meant for the lever, and does nothing. So it is tapped until it counts.
+  await expect(async () => {
+    if (await next.isVisible()) await page.touchscreen.tap(...(await middle(next)))
+    await expect(next).toHaveCount(0, { timeout: 1000 })
+  }).toPass({ timeout: 30_000 })
+  await expect.poll(() => lifted(page)).toEqual({ lifts: [], set: 0, over: 0 })
   noErrors(page)
 })
 
-test('LD-03, LD-05: a level 3 round at Loading Dock by keyboard alone, one lift too many in it', async ({
+test('LD-03, LD-05, LD-07: a level 3 round at Loading Dock by keyboard alone, with a lift too many', async ({
   page,
 }) => {
   test.setTimeout(120_000)
@@ -441,35 +444,42 @@ test('LD-03, LD-05: a level 3 round at Loading Dock by keyboard alone, one lift 
   await page.getByTestId('builder-level-3').tap()
   await page.getByRole('link', { name: 'Play', exact: true }).tap()
   const tens = button(page, /^tens, rows/)
-  await expect(tens).toBeVisible({ timeout: 30_000 })
+  await expect(tens).toBeEnabled({ timeout: 30_000 })
+  await expect(button(page, 'hundreds, stacks: shut')).toBeDisabled()
   await tens.press('4')
   await expect(button(page, 'Lift 40 each')).toBeEnabled()
   await tens.press('Space')
-  await expect.poll(() => lifted(page)).toEqual({ lifts: [40], set: 0 })
-  await expect(tens).toHaveAccessibleName('tens, rows: 0', { timeout: 30_000 })
+  // Too many: nothing is lifted, the wheels stay, and the lever waits for another number.
+  await expect.poll(() => lifted(page)).toEqual({ lifts: [], set: 40, over: 1 })
+  await expect(tens).not.toHaveAttribute('aria-disabled', 'true', { timeout: 30_000 })
+  await expect(button(page, 'Lift 40 each')).toBeDisabled()
   await expect(tens).toBeFocused()
-  await expect(button(page, 'Submit')).toBeDisabled()
-  await tens.press('3')
+  await tens.press('ArrowDown')
+  await expect.poll(() => lifted(page)).toEqual({ lifts: [], set: 30, over: 1 })
   // The lesson opens over it and leaves it as it was (TS-34), and the focus goes in with it and comes back.
   await press(button(page, 'Learn how'))
   await expect(button(page, 'Next')).toBeFocused()
   await press(button(page, 'Close the lesson'))
   await expect(button(page, 'Learn how')).toBeFocused()
-  await expect.poll(() => lifted(page)).toEqual({ lifts: [40], set: 30 })
+  await expect.poll(() => lifted(page)).toEqual({ lifts: [], set: 30, over: 1 })
   await press(button(page, 'Lift 30 each'))
-  await expect(button(page, 'Submit')).toBeEnabled({ timeout: 30_000 })
-  await button(page, /^ones, single crates/).press('4')
-  await expect(button(page, 'Submit')).toBeDisabled() // it waits, and says to lift first (LD-07)
-  await press(button(page, 'Lift 4 each'))
-  await expect.poll(() => lifted(page)).toEqual({ lifts: [40, 30, 4], set: 0 })
-  await expect(button(page, 'Submit')).toBeEnabled({ timeout: 30_000 })
-  await press(button(page, 'Submit'))
+  await expect.poll(() => lifted(page)).toEqual({ lifts: [30], set: 0, over: 1 })
+  // 17 are left: only the ones are open, and the focus goes there.
+  await expect(button(page, 'tens, rows: shut')).toBeDisabled({ timeout: 30_000 })
+  const ones = button(page, /^ones, single crates/)
+  await expect(ones).toBeFocused()
+  await ones.press('4')
+  await expect.poll(() => lifted(page)).toEqual({ lifts: [30], set: 4, over: 1 })
+  await ones.press('Space')
   const next = button(page, 'Next load')
-  await expect(next).toBeFocused()
-  await page.waitForTimeout(500)
-  await next.press('Enter')
-  await expect.poll(() => lifted(page)).toEqual({ lifts: [], set: 0 })
-  await expect(button(page, /^hundreds, stacks/)).toBeFocused()
+  await expect(next).toBeFocused({ timeout: 30_000 })
+  await expect.poll(() => lifted(page)).toBeUndefined()
+  await expect(async () => {
+    if (await next.isVisible()) await next.press('Enter')
+    await expect(next).toHaveCount(0, { timeout: 1000 })
+  }).toPass({ timeout: 30_000 })
+  await expect.poll(() => lifted(page)).toEqual({ lifts: [], set: 0, over: 0 })
+  await expect(button(page, /^(hundreds, stacks|tens, rows): 0/).first()).toBeFocused()
   noErrors(page)
 })
 
@@ -1408,7 +1418,8 @@ test('H-01, H-24: into the harness from the start menu, a stall played from it, 
 
 // Every shop but the Bakery stands on one frame (specs/stalls/w04-octus-shops.md §9). Its own play is in the unit tests; here
 // a round goes through on a real screen, with room for a finger in each shape.
-const SHOPS: readonly { id: string; made: (page: Page) => Promise<void> }[] = [
+/** `town` is Octus Valley where it isn't said. */
+const SHOPS: readonly { id: string; town?: string; made: (page: Page) => Promise<void> }[] = [
   {
     id: 'pizza-counter',
     made: async (page) => {
@@ -1454,10 +1465,51 @@ const SHOPS: readonly { id: string; made: (page: Page) => Promise<void> }[] = [
     id: 'bulk-bins',
     made: (page) => press(button(page, 'Gate on one mark')),
   },
+  {
+    id: 'counting-house',
+    town: 'port-ledger',
+    made: async (page) => {
+      await press(button(page, 'Lift a layer of 100'))
+      await press(button(page, 'Lift a row of 10'))
+    },
+  },
+  {
+    id: 'ledger-office',
+    town: 'port-ledger',
+    made: async (page) => {
+      await press(button(page, /^Rope one more of the hundreds/))
+      for (const wheel of ['hundreds', 'tens', 'ones'])
+        await press(button(page, new RegExp(`^The page’s ${wheel}, one up`)))
+    },
+  },
+  {
+    id: 'weigh-station',
+    town: 'port-ledger',
+    made: async (page) => {
+      const waiting = button(page, /^Tow truck for .* not sent yet$/)
+      for (let left = await waiting.count(); left > 0; left--) {
+        await press(waiting.first())
+        await press(button(page, /^Send it to/).first())
+        await expect(waiting).toHaveCount(left - 1)
+      }
+    },
+  },
+  {
+    id: 'harbor-board',
+    town: 'port-ledger',
+    made: async (page) => {
+      const cans = button(page, /^Can of paint, /)
+      for (let left = await cans.count(); left > 0; left--) {
+        await press(cans.first())
+        await press(button(page, /^Paint \d in the (hundreds|tens|ones)/).nth(3 - left))
+        await expect(cans).toHaveCount(left - 1)
+      }
+    },
+  },
 ]
-for (const { id, made } of SHOPS)
+for (const { id, town = 'hearthbake', made } of SHOPS)
   eachFold(`SH §9: a round of the ${id}, played, and the next one`, async ({ page }) => {
-    await page.goto(`./#/worlds/4/towns/hearthbake/stalls/${id}/play`)
+    await page.goto(`./#/worlds/4/towns/${town}/stalls/${id}/play`)
     const submit = button(page, 'Submit')
     // By its whole name: a place in a tag can be the next to stamp.
     const next = page.getByRole('button', { name: 'Next', exact: true })

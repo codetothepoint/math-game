@@ -587,8 +587,8 @@
         "name": "Counting House",
         "skill": "w04.nbt.place-value-ten-times",
         "skill_title": "Ten times bigger",
-        "job": "Pack a shipment. The crane only lifts full pallets of 10 crates and full containers of 10 pallets.",
-        "decision": "How to bundle. Loose crates cost an extra crane trip.",
+        "job": "Load a ship with an exact number of crates, in as few crane lifts as you can. A hook lifts 1, 10, 100 or 1,000.",
+        "decision": "Which loads make the number. When a hook is broken, ten smaller loads stand in for each big one.",
         "needs": [],
         "leads_to": [
          "warehouse-floor",
@@ -604,8 +604,8 @@
         "name": "Harbor Board",
         "skill": "w04.nbt.read-write-compare-multidigit",
         "skill_title": "Big numbers",
-        "job": "Ships arrive with cargo weights. Assign berths; the biggest ship needs the deep berth.",
-        "decision": "Which number is bigger. Call it the other way and a ship runs aground.",
+        "job": "Ships leave the harbor smallest number first. Paint a number on the new one that fits its place in the line.",
+        "decision": "Which digit goes in which place. Too big or too small, and the ship runs aground.",
         "needs": [
          "counting-house"
         ],
@@ -623,8 +623,8 @@
         "name": "Weigh Station",
         "skill": "w04.nbt.round-multidigit",
         "skill_title": "Round big numbers",
-        "job": "Trucks roll up with loads. Each bridge has a weight limit.",
-        "decision": "Round to send trucks fast; check exactly when it's close.",
+        "job": "Trucks stall on a hilly road in the fog. Park a tow truck in the dip each one will roll to.",
+        "decision": "Which dip is nearest. The top of each hill is exactly halfway.",
         "needs": [
          "harbor-board"
         ],
@@ -639,8 +639,8 @@
         "name": "Ledger Office",
         "skill": "w04.nbt.add-sub-multidigit-fluent",
         "skill_title": "Column adding and subtracting",
-        "job": "Cargo in and out all day. Find the missing crates before the ship sails.",
-        "decision": "Balance the ledger. If the total is off, a ship leaves short.",
+        "job": "Send a ship the crates it wants, and write in the ledger how many stay.",
+        "decision": "Which stack to break open when a shelf hasn't enough, and when to strap ten together.",
         "needs": [
          "harbor-board"
         ],
