@@ -395,7 +395,11 @@ function setOut(c, M, S) {
   const { board, sum } = S,
     { across, down } = board.bay
   const terms = [[{ text: `${num(across)} × ${num(down)}`, ink: 'job' }]],
-    how = { most: M.wide || M.narrow ? 27 : 34 * M.k, least: 10, tight: M.tight }
+    how = {
+      most: M.wide || M.narrow ? 27 : 34 * M.k,
+      least: board.total === null ? 13 : 10,
+      tight: M.tight,
+    }
   board.numbers.forEach((n, i) =>
     terms.push([
       { text: i ? '+' : '=', ink: 'job' },

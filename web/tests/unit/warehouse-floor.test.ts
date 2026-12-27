@@ -16,6 +16,7 @@ import {
   FIXED,
   freshState,
   gap,
+  handOnTotal,
   isQuay,
   judge,
   keyOf,
@@ -505,6 +506,16 @@ describe('WF-12: the total', () => {
     }
     // It is never judged against the bay: 900 over parts that come to 899 is a missed part.
     expect(judge(filled(start, [-1], 1)).outcome).toBe('short')
+  })
+
+  it('WF-16: the small hand taps its place in level 4’s first round, and in no other', () => {
+    for (const level of LEVELS) {
+      const s = startAtLevel(freshState(), level, '2026-01-05')
+      const job = nextJob(s, seededRandom(1))
+      expect(handOnTotal(job), String(level)).toBe(level === 4)
+      expect(handOnTotal({ ...job, first: false })).toBe(false)
+      if (level > 2) expect(job.counts).toBe('all')
+    }
   })
 
   it('is cleared by adding, moving and wiping a line, and by nothing else', () => {
