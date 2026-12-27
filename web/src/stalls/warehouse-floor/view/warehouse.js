@@ -38,7 +38,17 @@ import {
   write,
 } from '../logic/index.ts'
 import { counting, FALL, laying, rowsRest, SHOW } from './beats.js'
-import { inside, lineEnd, lineTools, measure, partBox, rails, touchBox } from './layout.js'
+import {
+  inside,
+  lineEnd,
+  lineTools,
+  measure,
+  partBox,
+  rails,
+  stringTag,
+  totalsOf,
+  touchBox,
+} from './layout.js'
 import { drawLesson } from './lesson.js'
 import { docketOf, drawLive, drawRoom, drawWork, SWING } from './paint.js'
 import { along, pullFrom, slackOf, TAP, tapOn, touchAt } from './touch.js'
@@ -128,6 +138,22 @@ export function makeWarehouse(host, env) {
   }
 
   /* ───────── drawing ───────── */
+  /** The stretches on either side of a line. */
+  function besideLine({ bay, lines }, side, at) {
+    const run = stretches(bay[side], lines[side]),
+      i = lines[side].indexOf(at)
+    return [run[i].size, run[i + 1].size]
+  }
+  /** WF-02: the numbers on the string in hand, or on the line that is chosen or that the keyboard is on. */
+  function numbers(line) {
+    if (D?.pull) return D.pull.numbers
+    const [, side, at] = /^line-(across|down)-(\d+)$/.exec(focused() ?? '') ?? [],
+      on =
+        line ?? (side && board.lines[side].includes(Number(at)) ? { side, at: Number(at) } : null)
+    return phase === 'cut' && on
+      ? stringTag(M, on.side, on.at, besideLine(board, on.side, on.at))
+      : null
+  }
   /** Everything a picture is drawn from (./paint.js). */
   function scene() {
     const t = clock() - began,
@@ -149,6 +175,7 @@ export function makeWarehouse(host, env) {
       pressed: D?.hit?.press ?? null,
       pull: D?.pull ?? null,
       tool: D?.pull ? null : line,
+      numbers: numbers(line),
       can: line && {
         less: stepTo(board.bay, board.lines, line.side, line.at, -1) !== null,
         more: stepTo(board.bay, board.lines, line.side, line.at, 1) !== null,
@@ -336,9 +363,7 @@ export function makeWarehouse(host, env) {
     again('work', 'live')
   }
   const tellLine = (side, at) => {
-    const run = stretches(board.bay[side], board.lines[side]),
-      i = board.lines[side].indexOf(at)
-    tell(NAME.line(side, at, run[i].size, run[i + 1].size))
+    tell(NAME.line(side, at, ...besideLine(board, side, at)))
   }
   function snapDown(side, at, from = 16, wiped = false) {
     snap = { side, at, from, wiped, t0: clock() }
@@ -355,8 +380,9 @@ export function makeWarehouse(host, env) {
   function shift(side, from, by) {
     const to = stepTo(board.bay, board.lines, side, from, by)
     if (to === null) return
-    // The chosen line is still the chosen one where it stands now, before anything is drawn from it.
-    if (tool?.side === side && tool.at === from) tool = { side, at: to }
+    // The chosen line is still the chosen one where it stands now, before anything is drawn from it. Another, moved from the
+    // keyboard, has the numbers from here on.
+    if (tool) tool = tool.side === side && tool.at === from ? { side, at: to } : null
     changed(move(board, side, from, to), { keepTool: true })
     play('tick')
     tellLine(side, to)
@@ -372,8 +398,16 @@ export function makeWarehouse(host, env) {
     changed(next)
     tell(NAME.part(board.parts[board.chosen], board.numbers[board.chosen]))
   }
+  /** The chosen line is let go, with its three buttons and its numbers. */
+  function dropTool() {
+    if (!tool) return
+    tool = null
+    drawKeys()
+    again('work', 'live')
+  }
   /** WF-07: what is on the wheels is written as they turn. */
   function set() {
+    dropTool()
     const next = write(board, counter.number)
     if (next !== board) {
       play('peg')
@@ -427,6 +461,8 @@ export function makeWarehouse(host, env) {
     D = { id: e.pointerId, start: p, p, hit: target(p), far: false, most: 0, pull: null }
     if (['go', 'again'].includes(D.hit.press) && tooSoon()) D.hit = {}
     page.hold(e)
+    // On to something else: its buttons would be in the way of what is counted next. A line's own end may be meant for it.
+    if (D.hit.wheel !== undefined || (partOf(D.hit) !== null && !D.hit.floor?.line)) dropTool()
     if (D.hit.wheel !== undefined) {
       counter.grab(D.hit.wheel)
       again('work')
@@ -457,10 +493,7 @@ export function makeWarehouse(host, env) {
     if (!taken) return
     const { side, from: at } = taken
     begin()
-    if (tool) {
-      tool = null
-      drawKeys()
-    }
+    dropTool()
     D.pull = {
       side,
       from: at,
@@ -472,6 +505,7 @@ export function makeWarehouse(host, env) {
       along: 0,
       gone: false,
       board,
+      numbers: null,
       key: '',
     }
     play('lift')
@@ -485,10 +519,14 @@ export function makeWarehouse(host, env) {
       s = M.scene
     const past = (room) => Math.min(26, Math.max(4, room * 0.5)),
       across = side === 'across'
+    // As far as a string can be pulled from (WF-41): out to the bay's own tag on that side.
+    const [over, before] = totalsOf(M),
+      high = Math.max(64, f.y - over.box.y + 4),
+      left = Math.max(64, f.x - before.box.x + 4)
     pull.gone =
-      p.x < f.x - (across ? past(f.x - s.x) : 64) ||
+      p.x < f.x - (across ? past(f.x - s.x) : left) ||
       p.x > f.x + f.w + (across ? past(s.x + s.w - f.x - f.w) : 64) ||
-      p.y < f.y - (across ? 64 : past(f.y - s.y)) ||
+      p.y < f.y - (across ? high : past(f.y - s.y)) ||
       p.y > f.y + f.h + (across ? 64 : past(s.y + s.h - f.y - f.h))
     const to = along(M, p, side) - pull.grip,
       still = pull.key && !pull.full && Math.abs(to - pull.at) * M.U < M.U / 2 + HOLD,
@@ -510,6 +548,13 @@ export function makeWarehouse(host, env) {
           : move(board, side, from, pull.at)
       again('work')
     }
+    // Off the frame, or where no more lines can go, it makes nothing.
+    const was = pull.numbers?.place
+    pull.numbers =
+      pull.gone || pull.full
+        ? null
+        : stringTag(M, side, pull.at, besideLine(pull.board, side, pull.at), pull.along, was)
+    if (pull.numbers?.place !== was) again('work')
     again('live')
   }
   function up(e) {
@@ -563,11 +608,7 @@ export function makeWarehouse(host, env) {
     if (on?.line) return chooseLine(on.line)
     if (on?.add) return add(on.add, on.at)
     if ((on?.part ?? null) !== null) return pick(on.part)
-    if (tool) {
-      tool = null
-      drawKeys()
-      again('work', 'live')
-    }
+    dropTool()
   }
   function chooseLine({ side, at }) {
     tool = tool && tool.side === side && tool.at === at ? null : { side, at }
@@ -628,11 +669,10 @@ export function makeWarehouse(host, env) {
             { off: !places(board.bay, board.lines, side).length },
           )
         for (const side of ['across', 'down'])
-          board.lines[side].forEach((at, i) => {
-            const run = stretches(board.bay[side], board.lines[side])
+          board.lines[side].forEach((at) => {
             put(
               lineKey(side, at),
-              NAME.line(side, at, run[i].size, run[i + 1].size),
+              NAME.line(side, at, ...besideLine(board, side, at)),
               within(lineEnd(M, side, at)),
               () => chooseLine({ side, at }),
               {
@@ -675,6 +715,12 @@ export function makeWarehouse(host, env) {
     }
     put('go', LABEL.submit, M.go, submit, { off: phase !== 'cut' || !ready(board) })
   }
+
+  // The numbers on a line come and go with the keyboard.
+  for (const type of ['focusin', 'focusout'])
+    page.scope.root.addEventListener(type, () => again('work', 'live'), {
+      signal: page.scope.signal,
+    })
 
   const left = st.unfinished,
     was = left && boardOf(left)

@@ -3,6 +3,7 @@
 import { SLIP, TAP } from '../../shared/bench.js'
 import { stretches, tapTo } from '../logic/index.ts'
 import {
+  aprons,
   beside,
   distance,
   FINGER,
@@ -33,7 +34,12 @@ export function railAt(M, p) {
     long = (side) => Math.max(M.rail, (FINGER - side) / 2),
     across = dy > 0 && dy <= FINGER && dx <= long(w),
     down = dx > 0 && dx <= FINGER && dy <= long(h)
-  if (!(across || down) || !inside(p, M.scene)) return null
+  if (!inside(p, M.scene)) return null
+  // WF-41: and out to the bay's own two tags, where they stand further off than that.
+  if (!across && !down) {
+    const tag = aprons(M).find((b) => inside(p, b))
+    return tag ? { side: tag.side, corner: false } : null
+  }
   return { side: across && (!down || dy >= dx) ? 'across' : 'down', corner: across && down }
 }
 

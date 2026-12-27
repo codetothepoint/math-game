@@ -47,15 +47,36 @@ function sheet(c, x, y, cols, rows, u, from = [0, 0]) {
   stroke(c, holes, 'rgba(110,75,140,.55)', Math.max(1.4, u * 0.07))
   c.restore()
 }
-const count = (c, n, x, y, w, h, tint, alpha, most = 64) => {
+/** What a torn piece has in it: its own sides, across × down, and how many stamps that is, as in a part of the floor (WF-07). */
+function count(c, { n, sides, x, y, w, h }, tint, alpha) {
   if (alpha <= 0) return
-  const size = clamp(Math.min(h * 0.6, w * 0.5), 15, most)
+  const over = h >= 54,
+    cx = x + w / 2,
+    cy = y + h / 2,
+    halo = '#fff',
+    label = clamp(Math.min(h, w) * 0.16, 13, 22),
+    size = over ? clamp(Math.min(h * 0.42, w * 0.5), 15, 56) : clamp(h * 0.6, 15, 30),
+    text = sides.join(widthOf(c, sides.join(' × '), label) < w - 6 ? ' × ' : '×')
   c.save()
   c.globalAlpha *= alpha
-  word(c, String(n), x + w / 2, y + h / 2 + 1, size, { fill: tint, halo: '#fff', hw: size * 0.26 })
+  if (over) {
+    const all = label * 1.1 + size
+    word(c, text, cx, cy - all / 2 + label * 0.55, label, { halo, hw: label * 0.4 })
+    word(c, String(n), cx, cy + all / 2 - size * 0.45, size, { fill: tint, halo, hw: size * 0.26 })
+  } else {
+    const a = widthOf(c, text, label),
+      b = widthOf(c, String(n), size),
+      x0 = cx - (a + b + size * 0.5) / 2
+    word(c, text, x0 + a / 2, cy + 1, label, { halo, hw: label * 0.4 })
+    word(c, String(n), x0 + a + size * 0.5 + b / 2, cy + 1, size, {
+      fill: tint,
+      halo,
+      hw: size * 0.26,
+    })
+  }
   c.restore()
 }
-/** How long a side is, on a bracket along it. */
+/** How long a whole side is, on a line along it with a mark at each end, as on the floor (WF-01). */
 function side(c, n, x0, y0, x1, y1, size) {
   const flat = y0 === y1,
     mx = (x0 + x1) / 2,
@@ -63,7 +84,9 @@ function side(c, n, x0, y0, x1, y1, size) {
     e = 6
   stroke(
     c,
-    flat ? `M${x0} ${y0 + e}v${-e}H${x1}v${e}` : `M${x0 + e} ${y0}h${-e}V${y1}h${e}`,
+    flat
+      ? `M${x0} ${y0 - e}v${e * 2}M${x0} ${y0}H${x1}M${x1} ${y0 - e}v${e * 2}`
+      : `M${x0 - e} ${y0}h${e * 2}M${x0} ${y0}V${y1}M${x0 - e} ${y1}h${e * 2}`,
     INK,
     2.6,
   )
@@ -110,24 +133,18 @@ function art(c, page, a, step) {
       fx = 0
     cuts.forEach((w) => {
       sheet(c, x, y, w, h, u, [fx, fy])
-      parts.push({ n: w * h, x, y, w: w * u, h: h * u })
+      parts.push({ n: w * h, sides: [w, h], x, y, w: w * u, h: h * u })
       x += w * u + gx
       fx += w
     })
     y += h * u + gy
     fy += h
   })
-  let x = x0
-  cuts.forEach((w) => {
-    side(c, w, x, y0 - tag * 0.55, x + w * u, y0 - tag * 0.55, words)
-    x += w * u + gx
-  })
-  y = y0
-  rows.forEach((h) => {
-    side(c, h, x0 - tag * 0.55, y, x0 - tag * 0.55, y + h * u, words)
-    y += h * u + gy
-  })
-  parts.forEach((p) => count(c, p.n, p.x, p.y, p.w, p.h, TINTS[k], step(2 + k++ * 0.4, 300)))
+  const across = W * u + gx * (cuts.length - 1),
+    deep = H * u + gy * (rows.length - 1)
+  side(c, W, x0, y0 - tag * 0.55, x0 + across, y0 - tag * 0.55, words)
+  side(c, H, x0 - tag * 0.55, y0, x0 - tag * 0.55, y0 + deep, words)
+  parts.forEach((p) => count(c, p, TINTS[k], step(2 + k++ * 0.4, 300)))
   // and the sum under it
   const sum = parts.map((p) => p.n),
     total = String(sum.reduce((p, q) => p + q)),

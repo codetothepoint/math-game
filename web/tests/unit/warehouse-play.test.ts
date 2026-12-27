@@ -1,6 +1,8 @@
 // specs/stalls/w04-warehouse-floor.md WF-51: a round by taps alone, by drags and by keyboard alone, on the stall as it opens.
 import { describe, expect, it, vi } from 'vitest'
+import { measure, totalsOf } from '../../src/stalls/warehouse-floor/view/layout.js'
 import {
+  FIXED,
   readState,
   serializeState,
   startAtLevel,
@@ -99,6 +101,147 @@ describe('Warehouse Floor, played', () => {
     s.drag(middle(s.box(/^Chalk line at 18/)), [2, top.y + 120])
     expect(s.state().unfinished?.written.lines).toEqual({ across: [], down: [10] })
     expect(s.sounds).toEqual(expect.arrayContaining(['boing', 'sponge', 'tick']))
+  })
+
+  /** The words drawn in the next two frames. */
+  const now = (): string[] => {
+    drawn.length = 0
+    vi.advanceTimersByTime(40)
+    return [...drawn]
+  }
+
+  it('WF-01, WF-02: the numbers on the string follow a pull, and the whole width stays', () => {
+    const s = setup(3)
+    /** The two numbers on the string's own tag are drawn over everything else. */
+    const pair = (words: string[]): string[] => words.filter((w) => /^\d+$/.test(w)).slice(-2)
+    vi.advanceTimersByTime(400)
+    const top = s.box(/across$/)
+    const left = s.box(/down$/)
+    const tile = top.w / 23
+    const at = (n: number, y: number) => [top.x + tile * n, left.y + y] as const
+    s.send('pointerdown', ...at(17, -8))
+    s.send('pointermove', ...at(17, 90))
+    let words = now()
+    expect(pair(words)).toEqual(['17', '6'])
+    expect(words).toEqual(expect.arrayContaining(['23', '14', '17 × 14', '6 × 14']))
+    s.send('pointermove', ...at(20, 90))
+    words = now()
+    expect(pair(words)).toEqual(['20', '3'])
+    expect(words).toEqual(expect.arrayContaining(['23', '14']))
+    s.send('pointermove', ...at(22, 90))
+    expect(pair(now())).toEqual(['22', '1'])
+    s.send('pointermove', ...at(20, 90))
+    s.send('pointerup', ...at(20, 90))
+    vi.advanceTimersByTime(900)
+    // Let go, the parts say it and the string is still; chosen, it says it again.
+    s.tap(...middle(s.box(/^Part 20/)))
+    words = now()
+    expect(words).not.toContain('20')
+    expect(words).toEqual(expect.arrayContaining(['23', '14', '20 × 14']))
+    s.tap(...middle(s.box(/^Chalk line at 20/)))
+    words = now()
+    expect(pair(words)).toEqual(['20', '3'])
+    s.click('Move the line one tile on')
+    words = now()
+    expect(pair(words)).toEqual(['21', '2'])
+    expect(words).toEqual(expect.arrayContaining(['23', '14']))
+  })
+
+  it('WF-02: off the frame, or where no more lines can go, a string has no numbers', () => {
+    const s = setup(3)
+    const top = s.box(/across$/)
+    const tile = top.w / 23
+    const y = s.box(/down$/).y
+    s.drag([top.x + tile * 20, y - 8], [top.x + tile * 20, y + 90])
+    s.drag([top.x + tile * 10, y - 8], [top.x + tile * 10, y + 90])
+    expect(lines(s)?.across).toEqual([10, 20])
+    vi.advanceTimersByTime(900)
+    s.drag([top.x + tile * 5, y - 8], [top.x + tile * 5, y + 90], false)
+    expect(now()).not.toContain('5')
+    s.send('pointerup', top.x + tile * 5, y + 90)
+    s.drag([top.x + tile * 10, y - 8], [top.x + tile * 7, y - 8], false)
+    // The stretch on its other side ends at the line at 20.
+    expect(now()).toEqual(expect.arrayContaining(['7', '13', '23']))
+    s.send('pointermove', 2, y - 8)
+    const words = now()
+    expect(words).not.toContain('13')
+    expect(words).toEqual(expect.arrayContaining(['23', '14']))
+  })
+
+  it('WF-02, WF-43: a line that the keyboard is on has its numbers too', () => {
+    const s = setup(3)
+    s.click(/across$/)
+    drawn.length = 0
+    s.press(/^Chalk line at 20/, 'ArrowRight')
+    vi.advanceTimersByTime(900)
+    expect(drawn).toEqual(expect.arrayContaining(['21', '2']))
+    s.key('Submit').blur()
+    ;(s.key(/^Chalk line at 21/) as HTMLElement).blur()
+    vi.advanceTimersByTime(50)
+    drawn.length = 0
+    s.click(/^Part 21/)
+    vi.advanceTimersByTime(50)
+    expect(drawn).toContain('23')
+    expect(drawn).not.toContain('21')
+  })
+
+  it('WF-02, WF-05: with one line chosen, another moved by the arrow keys has the numbers', () => {
+    const s = setup(3)
+    s.click(/across$/)
+    s.click(/down$/)
+    s.click(/^Chalk line at 20 across/)
+    const pair = (): string[] =>
+      now()
+        .filter((w) => /^\d+$/.test(w))
+        .slice(-2)
+    expect(pair()).toEqual(['20', '3'])
+    s.press(/^Chalk line at 10 down/, 'ArrowDown')
+    expect(pair()).toEqual(['11', '3'])
+    expect(s.names()).not.toContain('Wipe the line off')
+  })
+
+  it('WF-05: a chosen line is let go when a wheel or a part is touched, or a wheel turned from the keyboard', () => {
+    const s = setup(3)
+    s.click(/across$/)
+    const choose = (): void => {
+      s.click(/^Chalk line at 20/)
+      expect(s.names()).toContain('Wipe the line off')
+    }
+    for (const spot of [
+      more(s.box(/^tens/)),
+      middle(s.box(/^Part 3 × 14/)),
+      middle(s.box(/^Part 20 × 14/)),
+    ]) {
+      choose()
+      s.send('pointerdown', ...spot)
+      expect(s.names()).not.toContain('Wipe the line off')
+      s.send('pointerup', ...spot)
+    }
+    choose()
+    s.press(/^ones/, '4')
+    expect(s.names()).not.toContain('Wipe the line off')
+    // A tap on the line itself still lets it go, and doesn't choose it again.
+    choose()
+    s.tap(...middle(s.box(/^Chalk line at 20/)))
+    expect(s.names()).not.toContain('Wipe the line off')
+  })
+
+  it('WF-41: a tap or a pull on the bay’s own tags adds a line, where they stand furthest off too', () => {
+    for (const [W, H] of [
+      [850, 880],
+      [1920, 1080],
+      [667, 375],
+    ] as const) {
+      Object.assign(size, { W, H })
+      const s = setup(3)
+      const M = measure({ W, H, safe: { top: 0, right: 0, bottom: 0, left: 0 } }, FIXED[3].bay, 3)
+      const [over, before] = totalsOf(M).map((t) => middle(t.box))
+      s.tap(...over!)
+      expect(lines(s)).toEqual({ across: [10], down: [] })
+      const [x, y] = [before![0] - 12, before![1]]
+      s.drag([x, y], [M.bay.x + M.bay.w / 2, y + M.U * 2])
+      expect(lines(s)?.down).toHaveLength(1)
+    }
   })
 
   it('a swipe across the bay itself pulls a string its own way', () => {
