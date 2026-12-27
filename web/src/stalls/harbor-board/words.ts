@@ -6,8 +6,8 @@ import { comma } from '../shop/tens.ts'
 export const OPENING = 'Smallest goes first. Paint a number that fits'
 export const RESULT = {
   right: 'Yes. Out they go, smallest first.',
-  big: 'Not yet. The ship behind was smaller.',
-  small: 'Not yet. The ship in front was bigger.',
+  big: 'Not yet. The number behind is smaller.',
+  small: 'Not yet. The number in front is bigger.',
 } as const
 /** HB-01: the sign at the way out. */
 export const SIGN = 'smallest first'

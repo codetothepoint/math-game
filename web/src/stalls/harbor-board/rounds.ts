@@ -88,7 +88,7 @@ export const answer = (l: Line): number[] =>
   orders(l.cans).find((o) => call(l, numbers(l, o)).miss === null) ?? []
 
 /** HB-23: what the lessons talk about, which no ship can be called. */
-const LESSON = new Set([4635, 4652, 4006, 1000])
+const LESSON = new Set([4635, 4652, 4006, 999, 1000])
 
 /** HB-15: what every line has to be. */
 export function fits(level: Level, l: Line): boolean {
@@ -111,7 +111,10 @@ export function fits(level: Level, l: Line): boolean {
     count[r] += 1
   }
   const ways = count.right + count.big + count.small
-  if (count.right === 0 || count.right * 2 > ways) return false
+  // Painting without looking has to miss more often than not.
+  if (count.right === 0 || count.right * 3 > ways) return false
+  // Two new ships can never be called the same.
+  if (level === 5 && new Set(l.cans).size !== l.cans.length) return false
   // Two at once are harder to place, so there is always more than a handful of ways.
   return level === 5 ? count.right >= 12 : count.big > 0 && count.small > 0
 }
