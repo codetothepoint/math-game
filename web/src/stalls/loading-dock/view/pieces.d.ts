@@ -1,4 +1,5 @@
-export type Kind = 'stack' | 'row' | 'one'
+export type Kind = 'block' | 'stack' | 'row' | 'one'
+export const KINDS: readonly Kind[]
 export interface Piece {
   readonly kind: Kind
   readonly x: number
@@ -15,9 +16,11 @@ export interface Room {
 export interface Fit {
   readonly u: number
   readonly up: boolean
+  /** LD-42: a boat of a thousand or more: how wide a crate is in its blocks and stacks. */
+  readonly v?: number
 }
 export function worth(pieces: readonly Piece[]): number
-export function setOf(n: number): { stack: number; row: number; one: number }
+export function setOf(n: number): { block: number; stack: number; row: number; one: number }
 export function roomFor(n: number): Room
 type FitIn<F> = (
   box: { readonly w: number; readonly h: number },
@@ -27,6 +30,7 @@ type FitIn<F> = (
 ) => F
 export const tryIn: FitIn<Fit | null>
 export const fitIn: FitIn<Fit>
+export function farIn(box: { readonly w: number; readonly h: number }, n: number, most: number): Fit
 export function setOut(n: number, fit: Fit): Piece[]
 export function bounds(pieces: readonly Piece[]): { x: number; y: number; w: number; h: number }
 /** The rows and single crates close to the stacks. */

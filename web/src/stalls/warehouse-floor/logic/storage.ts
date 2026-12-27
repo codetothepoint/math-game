@@ -1,9 +1,9 @@
 // specs/stalls/w04-warehouse-floor.md WF-50: the stall's state as text, for the saved game to keep under its stall id.
 // Anything that can't be read gives null, and whoever holds the text keeps it aside before starting fresh (BK-91).
 import { count, counts, obj, oneOf, readClimb, readJob } from '../../shared/reading.ts'
-import type { Written } from './board.ts'
+import { TOTAL, type Written } from './board.ts'
 import { boardOf, PICTURES, type FloorState, type Unfinished } from './progress.ts'
-import { FIXED, LEVELS, nameOf, POOL, roundFor } from './rounds.ts'
+import { canDraw, LEVELS, nameOf, roundFor } from './rounds.ts'
 
 const VERSION = 1
 
@@ -29,13 +29,15 @@ function unfinished(x: unknown): Unfinished | null {
     const o = obj(x)
     const level = oneOf(o['level'], LEVELS)
     const given = oneOf(o['given'], [0, 1] as const)
-    const bay = [...POOL[level], FIXED[level].bay].find((b) => nameOf(b) === o['bay'])
-    if (!bay) return null
+    const [across = 0, down = 0] = String(o['bay']).split('x').map(Number)
+    const bay = { across, down }
+    if (nameOf(bay) !== o['bay'] || !canDraw(level, bay)) return null
     const lines = obj(o['lines'])
     const w: Written = {
       lines: { across: counts(lines['across']), down: counts(lines['down']) },
       numbers: counts(o['numbers']),
-      chosen: count(o['chosen']),
+      chosen: o['chosen'] === TOTAL ? TOTAL : count(o['chosen']),
+      ...(o['total'] === undefined ? {} : { total: count(o['total']) }),
     }
     const u: Unfinished = {
       round: roundFor(level, bay, given === 1),

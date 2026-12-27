@@ -1,28 +1,42 @@
 // The counter wheels as they are drawn (specs/counter-wheels.md §2): a brass counter, one wheel for each place, and over each
 // a picture of what one click of it counts. What the wheels do is in counter.ts.
-import { box, INK, oval, shape, stroke, word } from './pen.js'
+import { box, clamp, INK, oval, shape, stroke, word } from './pen.js'
 
 const PAD = 16,
   GAP = 7,
+  /** The same where there is no room for more. */
+  THIN = 6,
+  NEAR = 6,
   ICONS = 34,
   FOOT = 14
 /** CW-08: at least 56 by 96 dp, and 6 dp apart. */
 const WIDE = 62,
+  LEAST = 56,
   TALL = 96
 /** How far apart two digits are on a wheel, against its height: a little of the ones before and after shows (CW-01). */
 const PITCH = 0.6
 
-/** How big the counter is with `n` wheels at a scale of `k`. */
-export function counterSize(n, k = 1) {
-  const w = Math.max(56, WIDE * k),
-    h = Math.max(96, TALL * k)
-  return { w: n * w + (n - 1) * GAP + PAD * 2, h: ICONS + h + FOOT }
+/** CW-08: the wheels' width, the space between them and the frame round them, for `n` of them in `room`. */
+function sizes(n, k, room) {
+  const full = Math.max(LEAST, WIDE * k),
+    total = (w, gap, pad) => n * w + (n - 1) * gap + pad * 2
+  if (total(full, GAP, PAD) <= room) return { ww: full, gap: GAP, pad: PAD }
+  // The wheels give way first, and then what is round them.
+  const ww = clamp((room - (n - 1) * GAP - PAD * 2) / n, LEAST, full)
+  if (total(ww, GAP, PAD) <= room + 0.01) return { ww, gap: GAP, pad: PAD }
+  return { ww, gap: NEAR, pad: clamp((room - n * ww - (n - 1) * NEAR) / 2, THIN, PAD) }
+}
+/** How big the counter is with `n` wheels at a scale of `k`, no wider than `room` unless its wheels would be too small to touch. */
+export function counterSize(n, k = 1, room = Infinity) {
+  const { ww, gap, pad } = sizes(n, k, room),
+    h = Math.max(TALL, TALL * k)
+  return { w: n * ww + (n - 1) * gap + pad * 2, h: ICONS + h + FOOT }
 }
 /** Its wheels' windows, for a counter with its corner at (x, y). */
-export function counterAt(x, y, n, k = 1) {
-  const { w, h } = counterSize(n, k),
-    ww = Math.max(56, WIDE * k),
-    wh = Math.max(96, TALL * k)
+export function counterAt(x, y, n, k = 1, room = Infinity) {
+  const { w, h } = counterSize(n, k, room),
+    { ww, gap, pad } = sizes(n, k, room),
+    wh = Math.max(TALL, TALL * k)
   return {
     x,
     y,
@@ -30,7 +44,7 @@ export function counterAt(x, y, n, k = 1) {
     h,
     pitch: wh * PITCH,
     wheels: Array.from({ length: n }, (_, i) => ({
-      x: x + PAD + i * (ww + GAP),
+      x: x + pad + i * (ww + gap),
       y: y + ICONS,
       w: ww,
       h: wh,

@@ -85,14 +85,16 @@ export function placeSpeech(c, M, text, who, keep, floor, { spots = () => [], tr
   return best
 }
 /** Draws them there. */
-export function drawSpeech(c, M, text, who, ...where) {
+export const drawSpeech = (c, M, text, who, ...where) =>
+  drawWords(c, placeSpeech(c, M, text, who, ...where), who)
+/** The keeper's words where they were put, with their tail to where the keeper is now. */
+export function drawWords(c, at, who) {
   const k = who.k,
     head = who.y - 118 * k,
-    best = placeSpeech(c, M, text, who, ...where)
-  // From above, its tail comes down even where the keeper is a little to one side.
-  const above = best.y + best.h <= head + 4
-  bubble(c, best, {
-    x: above ? clamp(who.x, best.x + 1, best.x + best.w - 1) : who.x,
+    // From above, its tail comes down even where the keeper is a little to one side.
+    above = at.y + at.h <= head + 4
+  bubble(c, at, {
+    x: above ? clamp(who.x, at.x + 1, at.x + at.w - 1) : who.x,
     y: head + 24 * k,
   })
 }

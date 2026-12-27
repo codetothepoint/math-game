@@ -32,6 +32,8 @@ export const SHOW = {
   spareEach: 55,
   rowsAt: 1500,
   rowsEach: 2600,
+  turnsAt: 900,
+  turnEach: 900,
 }
 
 /** WF-13, right: the part that is lit and what the docket has counted up to, or null before it begins. */
@@ -46,6 +48,16 @@ export function counting(t, numbers) {
     sum: numbers.slice(0, i + 1).reduce((a, b) => a + b, 0),
     done: n > last,
   }
+}
+/**
+ * WF-13, after a missed total: which of the `count` parts is lit with its own number, one after another, over and over, with a
+ * rest between two times round; null for none. `rest`: how long that stays so.
+ */
+export function turns(t, count) {
+  const on = t - SHOW.turnsAt
+  if (on < 0) return { lit: null, rest: -on }
+  const turn = Math.floor(on / SHOW.turnEach) % (count + 1)
+  return { lit: turn < count ? turn : null, rest: SHOW.turnEach - (on % SHOW.turnEach) }
 }
 /**
  * WF-13, after a miss: which of the `count` missed parts shows its rows, and how far they have come in. They take turns, and a

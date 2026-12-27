@@ -7,6 +7,7 @@ export function wordsAt(
   text: string,
   piles: readonly number[],
   hooked?: boolean,
+  keep?: readonly Box[] | null,
 ): Box
 export function captionAt(c: CanvasRenderingContext2D, M: Measured): Box
 export function plateOn(
@@ -14,4 +15,4 @@ export function plateOn(
   M: Measured,
   truck: number,
   text: string,
-): Box & { readonly size: number }
+): Box & { readonly size: number; readonly squeeze: number }

@@ -4,7 +4,7 @@ import { dockBuilder } from '../../src/stalls/loading-dock/builder.ts'
 import { readState } from '../../src/stalls/loading-dock/logic/index.ts'
 
 describe("Loading Dock's builder controls", () => {
-  it('start at levels 1 to 3, and start over on a second tap', () => {
+  it('start at levels 1 to 5, and start over on a second tap', () => {
     const kept = { text: null as string | null }
     const node = dockBuilder({
       read: () => kept.text,
@@ -20,6 +20,8 @@ describe("Loading Dock's builder controls", () => {
       '1',
       '2',
       '3',
+      '4',
+      '5',
       'Start over',
     ])
     press('builder-level-3')

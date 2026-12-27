@@ -3,8 +3,8 @@
 // that a test can read it; `drawDocket` draws it on the port's ledger paper.
 import { drawDocket as drawPaper, JOB_INK, OWN_INK } from '../../shared/docket.js'
 import { box, clamp, HAND, lerp, shape, stroke, widthOf, word } from '../../shared/pen.js'
-import { EACH, pageOf, WRITE } from '../logic/index.ts'
-import { END, part, SPLIT, splitting } from './beats.js'
+import { EACH, pageOf, WRITE, writes, writing } from '../logic/index.ts'
+import { ADD, END, part, SOON, SPLIT, splitting } from './beats.js'
 
 const SPACE = 0.3,
   /** How far the small problems stand in from the job, in the writing's size. */
@@ -27,7 +27,7 @@ export function sheetOf(c, M, load) {
     room = { w: b.x + b.w - 15 - left, h: b.h - 26 },
     trucks = em(String(load.trucks)),
     num = Math.max(em(WRITE.number(load.crates)), 1.1),
-    most = '8'.repeat(M.counter.wheels.length),
+    most = WRITE.number(Number('8'.repeat(M.counter.wheels.length))),
     to = IN + num + SPACE + em('÷') + SPACE + trucks + SPACE + em('=') + SPACE,
     // The one to solve: how many each truck gets stands where a done one has its = sign.
     asks = to - em('=') - SPACE + em(most) + 0.4 + SPACE + em(EACH) + 0.35,
@@ -64,6 +64,8 @@ export function sheetOf(c, M, load) {
         each: is + (em(most) + 0.4 + SPACE) * size,
       }
     },
+    /** The box for a number on the wheels. */
+    box: (em(most) + 0.4) * size,
     width: (t, k = 1) => em(t) * size * k,
   }
 }
@@ -71,7 +73,7 @@ export function sheetOf(c, M, load) {
 /**
  * Everything written at this moment. `S`: the `board` as it is known, and the one `before` the last good lift where that is still
  * being told; `since`: how long ago its crates came down, in the writing's own time; `set`: what is on the wheels; `end`: how
- * long loading has been finished, or null.
+ * long the end has lasted, or null. In between, from level 4, the player writes what every truck got (LD-20).
  */
 export function docketOf(
   c,
@@ -79,6 +81,8 @@ export function docketOf(
   { board, before = null, since = Infinity, set = 0, end = null, calm },
 ) {
   const { load, lifts } = board,
+    plates = end === null && writing(board),
+    E = writes(M.level) ? SOON : END,
     sheet = sheetOf(c, M, load),
     { size, lh, y, width } = sheet,
     page = pageOf(board, sheet.lines - 1),
@@ -142,8 +146,8 @@ export function docketOf(
 
   /* the job */
   const first = sheet.at(false),
-    answered = end !== null && (calm || end >= END.answer),
-    a = answered && !calm ? part(end, END.answer, END.answer + 380) : 1
+    answered = end !== null && (calm || end >= E.answer),
+    a = answered && !calm ? part(end, E.answer, E.answer + 380) : 1
   const crates = WRITE.number(load.crates)
   put(crates, first.end - width(crates), 0)
   put('÷', first.over, 0)
@@ -162,7 +166,8 @@ export function docketOf(
   page.done.forEach((d, i) => {
     const fresh = s && i === n - 1,
       dy = i || n === 1 ? up : up / 2,
-      full = end !== null && !calm && end >= END.sum - 200 && end < END.answer
+      // What is to be added up comes forward again.
+      full = plates || (end !== null && !calm && end >= E.sum - 200 && end < E.answer)
     if (!fresh) {
       problem(i + 1, d.crates, d.each, { alpha: full ? 1 : BACK, dy })
       checks.push({ line: i + 1, dy, k: 1, alpha: full ? 1 : BACK })
@@ -252,15 +257,33 @@ export function docketOf(
 
   /* the end: what couldn't go round, and then the answers of the parts, put together */
   const adds = n > 1,
-    sums = end !== null && adds && (calm || end >= END.sum)
-  if (page.left && !sums && (!s || s.settle >= 1))
-    put(WRITE.left(page.left), sheet.at(true).end - width(WRITE.number(page.left)), line)
+    sums = plates ? calm || since >= ADD.from : end !== null && adds && (calm || end >= E.sum),
+    fly = !sums || calm ? 1 : plates ? part(since, ADD.from, ADD.to) : part(end, E.sum, E.sum + 420)
+  if (page.left && (!sums || (plates && fly < 1)) && (!s || s.settle >= 1))
+    put(WRITE.left(page.left), sheet.at(true).end - width(WRITE.number(page.left)), line, {
+      alpha: sums ? 1 - fly : 1,
+    })
   if (sums) {
     const parts = page.done.map((d) => d.each),
-      whole = WRITE.sum(parts, board.each),
-      k = Math.min(1, (sheet.left + sheet.wide - sheet.at(true).x) / width(whole)),
-      fly = calm ? 1 : part(end, END.sum, END.sum + 420),
-      told = calm ? 1 : part(end, END.sum + 420, END.sum + 640)
+      // LD-20: the answer is a box still, for the number on the wheels.
+      whole = plates
+        ? sheet.box +
+          parts.reduce((w, v) => w + width(WRITE.number(v)) + width('+') + SPACE * 2 * size, 0)
+        : width(WRITE.sum(parts, board.each)),
+      room = sheet.left + sheet.wide - sheet.at(true).x,
+      k = Math.min(1, (plates ? room - size * 0.36 : room) / whole),
+      told = calm || plates ? 1 : part(end, E.sum + 420, E.sum + 640)
+    if (plates) {
+      const x = sheet.at(true).x - size * 0.24,
+        h = Math.min(lh * 0.94, size * 1.5)
+      frames.push({
+        x,
+        y: y(line) - h / 2,
+        w: whole * k + size * 0.56,
+        h,
+        alpha: fly,
+      })
+    }
     let x = sheet.at(true).x
     parts.forEach((v, i) => {
       const text = WRITE.number(v)
@@ -278,7 +301,12 @@ export function docketOf(
       put(sign, x, line, { k, alpha: fly })
       x += width(sign, k) + SPACE * size * k
     })
-    if (told > 0) {
+    if (plates) {
+      const w = sheet.box * k,
+        h = Math.min(size * k * 1.16, lh * 0.8)
+      slots.push({ x, y: y(line) - h / 2, w, h, alpha: fly })
+      if (set) put(WRITE.number(set), x + w / 2, line, { k, ink: 'own', center: true })
+    } else if (told > 0) {
       put(WRITE.number(board.each), x, line, { k, alpha: told, ink: 'own' })
       // Up it goes, and answers the job.
       if (answered && a < 1)

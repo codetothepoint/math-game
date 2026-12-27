@@ -11,12 +11,12 @@ const LINE = 1.42,
 
 /**
  * `terms`: pieces that stay together on a line, an operator with what follows it. `later`: terms that may still come, which
- * only keep their room, so the writing doesn't change size when they do.
+ * only keep their room, so the writing doesn't change size when they do. `tight`: close to the paper's edges.
  */
-export function setDocket(c, b, terms, { most = 34, least = 13, later = [] } = {}) {
-  const left = b.x + Math.min(44, b.w * 0.14),
-    top = b.y + 16,
-    room = { w: b.x + b.w - 18 - left, h: b.y + b.h - 13 - top }
+export function setDocket(c, b, terms, { most = 34, least = 13, later = [], tight = false } = {}) {
+  const left = b.x + (tight ? Math.min(38, b.w * 0.12) : Math.min(44, b.w * 0.14)),
+    top = b.y + (tight ? 14 : 16),
+    room = { w: b.x + b.w - (tight ? 11 : 18) - left, h: b.y + b.h - (tight ? 10 : 13) - top }
   const wide = (p, size) => (p.text ? widthOf(c, p.text, size, HAND) : size * BLANK)
   const flow = (all, size) => {
     const lines = [[]]

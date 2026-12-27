@@ -21,6 +21,8 @@ export interface Bench {
   readonly wide: boolean
   readonly narrow: boolean
   readonly k: number
+  /** Whether the docket's writing goes close to its edges. */
+  readonly tight: boolean
   readonly desk: Box
   readonly docket: Box
   readonly counter: Box & { readonly wheels: readonly Box[] }
