@@ -1,16 +1,14 @@
 import { disc } from '../../drawing/kit.js'
 import { S } from '../world-09/land.js'
-import { C, aqueduct, cypress, olive, rnd, shrub, smooth } from '../world-09/look.js'
+import { C, aqueduct, cypress, olive, rnd, shrub } from '../world-09/look.js'
 import { gap } from '../town/parts.js'
 import { GOLDEN } from './culture.js'
 import {
   AT_GLASS,
   END,
   EDGE,
-  GLASS,
   RAMP,
   STALLS,
-  START,
   STOP,
   TURN,
   WALK,
@@ -22,6 +20,7 @@ import {
   rim,
   wall,
 } from './land.js'
+import { WAYS } from './ways.js'
 // What lies between the buildings of Halflife Hollow: the ways to each door, the channel and its basin, the pond, the beds, and all
 // that grows (specs/design/world-09/growth/halflife-hollow.md §3, §4).
 
@@ -44,148 +43,28 @@ export const CHANNEL = { from: [58, 4.4, -52.5], to: [18, 1.7, -19.7] },
   /** The bay on the rim that is high and wide enough to go through under it, for whoever goes all the way round. */
   UNDER = 5
 
-/** The ways that leave the road, each a line of [x, z]. */
-export function ways() {
-  const all = []
-  const nearest = ([x, z]) => {
-    let [best, far] = [null, 1e9]
-    for (let i = START; i < 7.2; i += 0.01)
-      for (const s of [-1, 1]) {
-        const p = beside(i, s * (half(i) - 0.1)),
-          d = Math.hypot(p[0] - x, p[1] - z)
-        if (d < far) [best, far] = [p, d]
-      }
-    return best
-  }
-  for (const [id, u] of [
-    ['luthier', -1.25],
-    ['print', 1.45],
-    ['savings', 0],
-    ['timber', -1.35],
-    ['rumor', -1.2],
-    ['vine', -0.2],
-  ]) {
-    const { f } = STALLS[id],
-      p = f.w(u, 0.3),
-      q = nearest(f.w(u, 1.3)),
-      l = Math.hypot(q[0] - p[0], q[1] - p[1])
-    all.push({ line: [p, f.w(u, 0.3 + l * 0.45), q], w: 0.75 })
-  }
-  // from the cable car to the top of the walk along the rim
-  const spot = (i, r) => beside(i, r - reach(i))
-  all.push({
-    line: [beside(START + 0.06, -1.86), spot(3.83, 34), spot(3.9, 31.8), TOP.at],
-    w: 1.05,
-  })
-  // and from the round floor there on to the walk itself
-  all.push({ line: [TOP.at, spot(WALK.i1 + 0.02, TOP_R), spot(WALK.i1 - 0.01, TOP_R)], w: 1.05 })
-  // straight across, behind the Seed Bank: from the Rumor Mill to the Vine Wall
-  all.push({ line: CROSS.map(([i, r]) => spot(i, r)), w: 0.72 })
-  // and from the last of the road to the glasshouse
-  all.push({
-    line: [beside(END - 0.12), beside(END + 0.1, 0.02), [AT_GLASS[0], GLASS.z + GLASS.r + 1.4]],
-    w: 0.74,
-  })
-  return all.map(({ line, w }) => ({ line: smooth(line, 9), w }))
-}
-/** The middle of the walk along the rim, at its top. */
-const TOP_R = (rim(WALK.i1) + wall(WALK.i1)) / 2
-/** The round floor where one turns onto it: all of it on the rim, before the walk goes down and clear of the wall. */
-export const TOP = (() => {
-  const [i, r] = [WALK.i1 + 0.065, 1.45]
-  return { at: beside(i, wall(i) + r + 0.35 - reach(i)), r }
-})()
-/** The two sides of a way w to each side of a line. Inside a tight bend a side waits, so that it never runs back over itself. */
-export const sidesOf = (line, w) => {
-  const sides = [[], []]
-  line.forEach(([x, z], i) => {
-    const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]],
-      l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
-      [u, v] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
-    for (const [n, s] of [w, -w].entries()) {
-      const p = [x - v * s, z + u * s],
-        was = sides[n].at(-1)
-      sides[n].push(was && (p[0] - was[0]) * u + (p[1] - was[1]) * v < 0 ? was : p)
-    }
-  })
-  return sides
-}
-/** Its bends: [place, how far from the middle]. No nearer than 6, so that it is no steeper than 1 in 12. */
-export const CROSS = [
-  [5.42, reach(5.42) - 1.1],
-  [5.55, 9],
-  [5.75, 6.9],
-  [6, 6.05],
-  [6.25, 6.05],
-  [6.5, 6.7],
-  [6.68, reach(6.68) - 1.1],
-]
-
 export function buildGarden(town) {
   const { zone, slim, solid, out, spotFrame } = town,
     q = rnd(91)
-  const paths = ways(),
-    fromTop = ([x, z]) => Math.hypot(x - TOP.at[0], z - TOP.at[1]),
-    meet = paths.filter(({ line }) => [line[0], line.at(-1)].some((p) => fromTop(p) < 0.01))
-  /** Well inside one of the ways that meet at the round floor, or on that floor. */
-  const inside = (x, z) =>
-    fromTop([x, z]) < TOP.r - 0.02 ||
-    meet.some(({ line, w }) =>
-      line.slice(1).some(([u, v], i) => {
-        const [a, b] = line[i],
-          [dx, dz] = [u - a, v - b],
-          t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1)))
-        return Math.hypot(a + dx * t - x, b + dz * t - z) < w - 0.02
-      }),
-    )
-  /** The line along the edge of a way: none where it would run across another. */
-  const edge = (k, a, b) => {
-    const n = fromTop([a[0], a[2]]) < 5 ? 5 : 1,
-      at = (t) => a.map((v, i) => v + (b[i] - v) * t)
-    for (let i = 0; i < n; i++) {
-      const [x, , z] = at((i + 0.5) / n)
-      if (!inside(x, z)) k.seg(at(i / n), at((i + 1) / n), WAY_L, 0.55)
-    }
-  }
-  /** A way on the ground, whichever way that slopes. */
-  const lay = (k, line, w) => {
-    const sides = sidesOf(line, w).map((side) =>
-        side.map(([u, v], i) => {
-          // over a wall's edge it stays with its middle
-          const [y, mid] = [height(u, v), height(...line[i])]
-          return [u, (Math.abs(y - mid) < 0.2 ? y : mid) + 0.02, v]
-        }),
-      ),
-      [p, r] = sides
-    for (let i = 0; i < line.length - 1; i++)
-      k.solid(
-        [p[i], p[i + 1], r[i + 1], r[i]],
-        [
-          [0, 1, 2, 3],
-          [3, 2, 1, 0],
-        ],
-        { flat: 1, c: WAY },
-      )
-    for (const side of sides)
-      side.slice(1).forEach((b, i) =>
-        edge(
-          k,
-          side[i].map((v, n) => v + 0.008 * (n % 2)),
-          b.map((v, n) => v + 0.008 * (n % 2)),
-        ),
-      )
-  }
-
-  /* ---- ways ---- */
+  /* ---- ways: each lies on the ground, whichever way that slopes, and has a line along both sides (./ways.js) ---- */
   {
     const k = zone()
-    for (const { line, w } of paths) lay(k, line, w)
-    const round = disc(TOP.r, 36, ...TOP.at)
-    k.floor(round, 0.022, WAY)
-    round.forEach(([x, z], i) => {
-      const [u, v] = round[(i + 1) % round.length]
-      edge(k, [x, 0.03, z], [u, 0.03, v])
-    })
+    for (const { id, road, paving, sides } of WAYS) {
+      if (road) continue // ./ground.js
+      const [c, line, up] = id === 'ramp' ? [C.warm, C.stoneI, 0.012] : [WAY, WAY_L, 0.02],
+        P = ([x, z], dy = 0) => [x, height(x, z) + up + dy, z]
+      paving.slice(1).forEach((b, i) => {
+        const a = paving[i]
+        for (let n = 0; n < a.length - 1; n++)
+          k.solid([P(a[n]), P(a[n + 1]), P(b[n + 1]), P(b[n])], [[0, 1, 2, 3]], { flat: 1, c })
+      })
+      for (const side of sides)
+        k.path(
+          side.map((p) => P(p, 0.008)),
+          line,
+          0.55,
+        )
+    }
   }
 
   /* ---- the pond: half weed, half open water ---- */
@@ -367,7 +246,11 @@ export function buildGarden(town) {
   const k = zone()
   const near = (x, z, m) =>
     out.solids.some((s) => gap(s, x, z) < m) ||
-    paths.some(({ line, w }) => line.some((p) => Math.hypot(p[0] - x, p[1] - z) < w + m)) ||
+    WAYS.some(
+      ({ line, w, sides }) =>
+        line.some((p) => Math.hypot(p[0] - x, p[1] - z) < w + m) ||
+        sides.some((s) => s.some((p) => Math.hypot(p[0] - x, p[1] - z) < m)),
+    ) ||
     Object.values(out.stalls).some((s) => Math.hypot(s.stand[0] - x, s.stand[1] - z) < 1.7 + m) ||
     Object.values(out.serve).some((s) => Math.hypot(s[0] - x, s[1] - z) < 0.8 + m) ||
     Object.values(out.keepers).some((s) => Math.hypot(s[0] - x, s[1] - z) < 1 + m)

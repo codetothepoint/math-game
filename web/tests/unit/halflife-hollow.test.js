@@ -14,14 +14,10 @@ import {
   BASIN,
   BEDS,
   CHANNEL,
-  CROSS,
   FLOWERS,
   POND,
-  TOP,
   UNDER,
   bedAt,
-  sidesOf,
-  ways,
 } from '../../src/places/growth/garden.js'
 import {
   AT_GLASS,
@@ -31,11 +27,14 @@ import {
   END,
   FLOOR,
   GLASS,
+  JOIN,
+  LAST,
   R0,
   RAMP,
   SQUARE,
   STALLS,
   START,
+  STOP,
   TERRACE,
   TURN,
   WALK,
@@ -62,6 +61,7 @@ import {
   vine,
 } from '../../src/places/growth/shops.js'
 import { buildTown } from '../../src/places/growth/town.js'
+import { CURB, MOUTHS, WAYS, edge } from '../../src/places/growth/ways.js'
 import { SIZE, makeFloors } from '../../src/places/town/floors.js'
 import { gap } from '../../src/places/town/parts.js'
 import { People9 } from '../../src/places/world-09/people.js'
@@ -155,18 +155,12 @@ describe('where people go', () => {
     expect(RAMP.x1 - RAMP.x0).toBeGreaterThan(4 * SIZE.wheels.r + 0.4)
     const walk = range(WALK.i0 + 0.27, WALK.i1, 0.01).map((i) => spot(i, (rim(i) + wall(i)) / 2))
     expect(steepest(walk)).toBeLessThan(1 / 12)
-    expect(
-      steepest(range(CROSS[1][0], CROSS.at(-1)[0], 0.02).map((i) => spot(i, crossAt(i)))),
-    ).toBeLessThan(1 / 11.9)
+    for (const { id, line } of WAYS)
+      if (id !== 'ramp') expect(steepest(line), id).toBeLessThan(1 / 11.9)
+    // it keeps this far from the middle for that
+    const across = WAYS.find((w) => w.id === 'across').line
+    expect(Math.min(...across.map((p) => Math.hypot(...p)))).toBeGreaterThan(6)
   })
-  /** How far out the way across is at a place. */
-  const crossAt = (i) => {
-    const line = ways().at(-2).line
-    return line
-      .reduce((best, p) => (Math.abs(placeOf(p) - i) < Math.abs(placeOf(best) - i) ? p : best))
-      .reduce((a, b) => Math.hypot(a, b))
-  }
-  const placeOf = ([x, z]) => placeAt(x, z) + TURN
 
   it('the way across is a short cut, and so is the walk from the cable car to the Culture Room', () => {
     const { rumor, vine: v, culture } = town.stalls
@@ -314,7 +308,7 @@ describe('nothing cuts through anything', () => {
           if (j < END)
             expect(Math.abs(r - reach(j)), `${s.x}, ${s.z}`).toBeGreaterThan(half(j) - 0.02)
       }
-      for (const { line } of ways())
+      for (const { line } of WAYS)
         for (const p of line.filter((p) =>
           doors.every((d) => Math.hypot(p[0] - d[0], p[1] - d[1]) > 1.8),
         ))
@@ -375,21 +369,108 @@ describe('the ways', () => {
     expect(points).toBeGreaterThan(2000)
   })
 
-  it('AD-13: no way folds over itself in a bend, and the round floor at the top of the walk is all on the rim', () => {
-    for (const { line, w } of ways()) {
-      const [p, r] = sidesOf(line, w)
+  /** How far a line turns at each of its points, in degrees. */
+  const turns = (line) =>
+    line.slice(1, -1).map((p, i) => {
+      const [a, b] = [line[i], line[i + 2]],
+        t = Math.atan2(b[1] - p[1], b[0] - p[0]) - Math.atan2(p[1] - a[1], p[0] - a[0])
+      return Math.abs((((t * 180) / Math.PI + 540) % 360) - 180)
+    })
+  const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
+  /** The road's edge on one side, from one place to another. */
+  const kerb = (side, i0, i1) =>
+    Array.from({ length: 13 }, (_, n) => edge(i0 + ((i1 - i0) * n) / 12, side))
+
+  it('TS-45: every way is one smooth curve, with no corner in it and no fold', () => {
+    for (const { id, line, sides } of WAYS) {
+      for (const one of [line, ...sides]) expect(Math.max(...turns(one)), id).toBeLessThan(45)
       line.slice(1).forEach((b, i) => {
         const a = line[i],
           d = [b[0] - a[0], b[1] - a[1]]
-        for (const side of [p, r]) {
+        for (const side of sides) {
           const [q, s] = [side[i], side[i + 1]]
-          expect((s[0] - q[0]) * d[0] + (s[1] - q[1]) * d[1]).toBeGreaterThan(-1e-3)
+          // where it opens out into the road a side may run straight across, never back
+          expect((s[0] - q[0]) * d[0] + (s[1] - q[1]) * d[1], id).toBeGreaterThan(-0.02)
         }
       })
     }
-    for (let t = 0; t < 6.3; t += 0.1)
-      for (const r of [TOP.r / 2, TOP.r + 0.05])
-        expect(height(TOP.at[0] + Math.cos(t) * r, TOP.at[1] + Math.sin(t) * r)).toBeCloseTo(0, 6)
+  })
+
+  it('TS-50: every way opens into the road: its end is the edge of the road, and its sides run on in that edge', () => {
+    const ends = Object.fromEntries(WAYS.map((w) => [w.id, w.mouths.length]))
+    expect(ends).toEqual({
+      ...{ luthier: 1, print: 1, savings: 1, timber: 1, rumor: 1, seeds: 1, vine: 1 },
+      ...{ ramp: 1, walk: 1, across: 2, first: 0, last: 0 },
+    })
+    for (const { id, rows, mouths } of WAYS)
+      for (const { side, i0, i1 } of mouths) {
+        expect(i1 - i0, id).toBeGreaterThan(0)
+        const [far] = [rows, [...rows].reverse()]
+            .filter((r) => r[0].every((p) => kerb(side, i0, i1).some((q) => apart(p, q) < 0.3)))
+            .map((r) => r.slice(0, 2)),
+          [last, before] = far
+        // along all of its end
+        for (const p of last) {
+          const r = Math.hypot(...p),
+            j = placeAt(...p),
+            k = j + TURN * Math.round(((i0 + i1) / 2 - j) / TURN)
+          expect(Math.abs(r - Math.hypot(...edge(k, side))), id).toBeLessThan(0.01)
+        }
+        // and at both corners its side goes the way the edge does
+        for (const n of [0, last.length - 1]) {
+          const i = apart(last[n], edge(i0, side)) < apart(last[n], edge(i1, side)) ? i0 : i1,
+            on = edge(i + (i === i0 ? -0.01 : 0.01), side)
+          expect(apart(last[n], edge(i, side)), id).toBeLessThan(1e-6)
+          expect(turns([before[n], last[n], on])[0], id).toBeLessThan(15)
+        }
+      }
+    // no two of them where the other is
+    for (const side of [-1, 1]) {
+      const all = MOUTHS.filter((m) => m.side === side).sort((a, b) => a.i0 - b.i0)
+      all.slice(1).forEach((m, n) => expect(m.i0).toBeGreaterThan(all[n].i1))
+    }
+  })
+
+  it('the road comes from the end of the platform, and at its last to the glasshouse’s doorstep', () => {
+    const [first, last] = ['first', 'last'].map((id) => WAYS.find((w) => w.id === id))
+    // it starts under the platform's end, clear of its corners
+    for (const { [0]: p } of first.sides) {
+      const { f } = STOP,
+        [dx, dz] = [p[0] - f.x, p[1] - f.z],
+        [u, v] = [dx * Math.cos(f.a) - dz * Math.sin(f.a), dx * Math.sin(f.a) + dz * Math.cos(f.a)]
+      expect(u).toBeCloseTo(-4.65, 6)
+      expect(v).toBeGreaterThan(-2.03)
+      expect(v).toBeLessThan(2.27)
+    }
+    // where it and the spiral meet, both edges run on
+    for (const [n, side] of [
+      [0, -1],
+      [1, 1],
+    ]) {
+      const [a, b] = first.sides[n].slice(-2),
+        [c, d] = last.sides[n]
+      expect(apart(b, edge(JOIN, side))).toBeLessThan(1e-9)
+      expect(turns([a, b, edge(JOIN + 0.01, side)])[0]).toBeLessThan(4)
+      expect(apart(c, edge(LAST, side))).toBeLessThan(1e-9)
+      expect(turns([edge(LAST - 0.01, side), c, d])[0]).toBeLessThan(8)
+      const [x, z] = last.sides[n].at(-1)
+      expect(Math.abs(x - GLASS.x)).toBeLessThan(0.95)
+      expect(z).toBeCloseTo(GLASS.z + GLASS.r + 1.8, 6)
+    }
+    // and nowhere near the wall round the glasshouse
+    for (const p of last.sides[1]) {
+      const i = placeAt(...p) + 2 * TURN
+      if (i > 9.8 && i < 11.3) expect(wall(i) - Math.hypot(...p)).toBeGreaterThan(0.3)
+    }
+  })
+
+  it('the way to the walk along the rim ends just where the walk starts, between the wall and the curb', () => {
+    const { sides } = WAYS.find((w) => w.id === 'walk'),
+      i = WALK.i1
+    expect(sides.map((s) => Math.hypot(...s.at(-1))).sort((a, b) => a - b)).toEqual(
+      [wall(i) + CURB, rim(i)].map((r) => expect.closeTo(r, 9)),
+    )
+    for (const p of sides.flat()) expect(height(...p)).toBeCloseTo(0, 1)
   })
 })
 

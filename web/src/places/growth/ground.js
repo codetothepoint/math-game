@@ -6,6 +6,8 @@ import {
   DOWN,
   END,
   FLOOR,
+  JOIN,
+  LAST,
   RAMP,
   STALLS,
   START,
@@ -21,11 +23,14 @@ import {
   rim,
   wall,
 } from './land.js'
+import { CURB, MOUTHS, WAYS } from './ways.js'
 
 const PAVE = '#f0dfbf',
   EDGING = '#d3bb93',
   WALKWAY = '#f3e6cb',
   LINE = '#a98a6c'
+/** So short are the pieces that a curve is drawn in, in places: too short for a corner to show between two of them. */
+const FINE = 0.02
 /** How far the land goes: past every edge of every screen (TS-46). */
 const FAR = 230
 const mix = (a, b, t) =>
@@ -77,12 +82,15 @@ export function buildGround(town) {
   // where the cable car hangs there is a hole in the rim for it
   const pit = {
     i: STOP.i + TURN,
-    r0: reach(STOP.i) - STOP.back + 0.02,
-    r1: reach(STOP.i) - STOP.back + 2.5,
+    r0: STOP.r - STOP.back + 0.02,
+    r1: STOP.r - STOP.back + 2.5,
     a: 0.043,
   }
+  // the road's own paving starts just under the end of its first yards
+  const PAVED = JOIN - 0.01
   const cuts = [
     0,
+    PAVED,
     WALK.i0,
     WALK.down,
     WALK.i1 - TURN,
@@ -91,7 +99,7 @@ export function buildGround(town) {
     pit.i + pit.a,
     END - 2 * TURN,
   ]
-  const js = places(START, START + TURN, 0.045, ...cuts)
+  const js = places(START, START + TURN, FINE, ...cuts)
   js.slice(1).forEach((b, n) => {
     const a = js[n],
       i = (a + b) / 2,
@@ -138,7 +146,7 @@ export function buildGround(town) {
     // this turn of the road and the green outside it
     const turn = (i, a, b, edgeOut, edgeIn, ya, yb) => {
       if (edgeOut) flat(a, b, outer, edgeOut, ya, yb, green(i))
-      flat(a, b, inner, outer, ya, yb, PAVE)
+      flat(a, b, inner, outer, ya, yb, i < PAVED ? S.top : PAVE)
       flat(a, b, edgeIn, inner, ya, yb, green(i))
     }
     if (i > 0) {
@@ -171,8 +179,8 @@ export function buildGround(town) {
 
   /* ---- the road's edging, which no other way has (TS-50), and the path that goes on in the same curve on the floor ---- */
   const ways = zone()
-  const strip = (i0, i1, from, to, up, c, line) => {
-    const is = places(i0, i1, 0.05)
+  const strip = (i0, i1, from, to, up, c, line, more = []) => {
+    const is = places(i0, i1, FINE, ...more)
     is.slice(1).forEach((b, n) => {
       const a = is[n]
       ways.solid(
@@ -194,22 +202,77 @@ export function buildGround(town) {
           0.7,
         )
   }
-  strip(DOWN, END, inner, outer, 0.008, PAVE)
-  strip(
-    START,
-    END,
-    (i) => inner(i),
-    (i) => inner(i) + 0.16,
-    0.014,
-    EDGING,
-    [inner, (i) => inner(i) + 0.16],
-  )
-  strip(START, END, (i) => outer(i) - 0.16, outer, 0.014, EDGING, [outer, (i) => outer(i) - 0.16])
+  strip(DOWN - 0.01, LAST, inner, outer, 0.008, PAVE)
+  // the edging is open wherever a way goes through (./ways.js). On both sides of it the edging runs out to a point, where the line
+  // along the way goes on
+  const WIDE = 0.16,
+    RUNS_OUT = 0.8
+  for (const [side, at] of [
+    [-1, inner],
+    [1, outer],
+  ]) {
+    const open = MOUTHS.filter((m) => m.side === side).sort((a, b) => a.i0 - b.i0)
+    let i = JOIN
+    for (const { i0, i1 } of [...open, { i0: LAST }]) {
+      const ends = [i, i0].filter((v) => v !== JOIN && v !== LAST),
+        // the bend there takes more pieces
+        more = ends.flatMap((e) =>
+          [0.2, 0.4, 0.6, 0.8, 1].map(
+            (t) => e + ((e === i ? 1 : -1) * t * RUNS_OUT) / (reach(e) * 1.32),
+          ),
+        ),
+        within = (v) => {
+          const off = Math.min(
+            1,
+            ...ends.map((e) => (Math.abs(v - e) * reach(v) * 1.32) / RUNS_OUT),
+          )
+          return at(v) - side * WIDE * off * (2 - off)
+        }
+      strip(i, i0, ...(side > 0 ? [within, at] : [at, within]), 0.014, EDGING, [at, within], more)
+      i = i1
+    }
+  }
+  // its first yards and its last, which are no spiral, with the same edging
+  for (const { rows } of WAYS.filter((w) => w.road)) {
+    const lay = (pick, up, c) =>
+        rows.slice(1).forEach((b, i) => {
+          const [p, q] = [pick(rows[i]), pick(b)]
+          p.slice(1).forEach((_, n) =>
+            ways.solid(
+              [p[n], p[n + 1], q[n + 1], q[n]].map(([x, z]) => [x, height(x, z) + up, z]),
+              [[0, 1, 2, 3]],
+              { flat: 1, c },
+            ),
+          )
+        }),
+      toward = (a, b, l) => {
+        const t = l / Math.hypot(b[0] - a[0], b[1] - a[1])
+        return a.map((v, c) => v + (b[c] - v) * t)
+      }
+    lay((row) => row, 0.008, PAVE)
+    for (const k of [0, -1]) {
+      const pair = (row) => {
+        const [a, b] = [row.at(k), row.at(-1 - k)],
+          c = toward(a, b, WIDE)
+        return k ? [c, a] : [a, c]
+      }
+      lay(pair, 0.014, EDGING)
+      for (const n of [0, 1])
+        ways.path(
+          rows.map((row) => {
+            const [x, z] = pair(row)[n]
+            return [x, height(x, z) + 0.02, z]
+          }),
+          LINE,
+          0.7,
+        )
+    }
+  }
 
   /* ---- the walls, cut through the layers that all of Equilibria has ---- */
   const rock = zone()
   const cliff = (f, from, to, curb = () => 0) => {
-    const js = places(from, to, 0.05, WALK.i0, WALK.down, DOWN)
+    const js = places(from, to, FINE, WALK.i0, WALK.down, DOWN)
     let run = []
     const done = () => {
       if (run.length > 1) solids(run)
@@ -279,8 +342,8 @@ export function buildGround(town) {
         rock.solid(
           [p, q].flatMap((e) => [
             point(e.i, e.r, e.hi),
-            point(e.i, e.r + 0.26, e.hi),
-            point(e.i, e.r + 0.26, e.hi + h),
+            point(e.i, e.r + CURB, e.hi),
+            point(e.i, e.r + CURB, e.hi + h),
             point(e.i, e.r, e.hi + h),
           ]),
           [
@@ -360,21 +423,17 @@ export function buildGround(town) {
     const over = (u, v) => P(u, v).map((c, i) => (i === 1 ? c + 0.006 : c))
     for (let u = x0 + 1.6; u < x1; u += 1.6)
       paving.seg(over(u, z1), over(u, back(u)), C.stone3, 0.4)
-    // the ramp to the door, from the road
-    const { x0: a, x1: b, z0, z1: z2 } = RAMP,
-      n = 8
-    for (let i = 0; i < n; i++) {
-      const [p, q] = [i, i + 1].map((t) => lerp(z0, z2, t / n) + (t === n ? -0.001 : 0)),
-        H = (u, v) => P(u, v, height(...f.w(u, v)) + up)
-      const e = 0.001
-      paving.solid([H(a + e, q), H(b - e, q), H(b - e, p), H(a + e, p)], [[0, 1, 2, 3]], {
-        flat: 1,
-        c: C.warm,
-      })
-      for (const u of [a + e, b - e]) paving.seg(H(u, p), H(u, q), C.stoneI, 0.7)
-      // its joints run up it: lines across would look like steps (TS-43)
-      for (const u of [1, 2])
-        paving.seg(H(lerp(a, b, u / 3), p), H(lerp(a, b, u / 3), q), C.stone3, 0.4)
+    // the ramp to the door, from the road: its paving is one of the ways (./garden.js). Its joints run up it: lines across would look
+    // like steps (TS-43)
+    const { x0: a, x1: b } = RAMP
+    for (const u of [2 / 3, 1 / 3].map((t) => lerp(a, b, t))) {
+      const joint = []
+      for (let v = RAMP.z0; v < RAMP.z1 + 1; v += 0.1) {
+        const [x, z] = f.w(u, v)
+        if (Math.hypot(x, z) < outer(STALLS.culture.i - 0.1)) break
+        joint.push([x, height(x, z) + 0.018, z])
+      }
+      paving.path(joint, C.stone3, 0.4)
     }
     // its edge: a low wall in front and at the west end, open at the ramp and at the east end, where the road is as high
     const edge = (p, q, h = 0.3) => {
