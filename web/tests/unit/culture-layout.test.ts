@@ -669,6 +669,18 @@ describe('the last try and the words on the hatching', () => {
             if (judge(n, i, set) !== 'right' && !whose) bad.push(`${window.join(' by ')}: ${n.id}`)
           })
           if (there.some((e) => clash(e.spot, bracketSpot(g, n), 3))) bad.push(`${n.id}: bracket`)
+          // The flasks still stand where they were, each with a dot for what it holds.
+          const held = n.cultures.map((_, i) => {
+            const at = set.at[i] ?? 0
+            return spotted(g, i, at, cells(n, i, set, at))
+          })
+          for (const e of there) {
+            const own =
+              e.tie?.[1] ?? spotted(g, e.i ?? 0, n.crewAt, cells(n, e.i ?? 0, set, n.crewAt))
+            const others = held.filter((d) => Math.hypot(d.x - own.x, d.y - own.y) > 0.5)
+            if (!e.tie && !nearest(e.spot, own, others))
+              bad.push(`${e.words} on a flask’s dot: ${n.id}`)
+          }
         })
       })
     expect(bad.slice(0, 9)).toEqual([])

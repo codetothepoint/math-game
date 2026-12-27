@@ -459,9 +459,14 @@ function lastsOf(g: Glass, n: Night, set: Setting): Last[] {
  */
 export function lastOf(g: Glass, n: Night, last: Setting): readonly End[] {
   const lasts = lastsOf(g, n, last)
+  // Again leaves each flask where it was, with what it holds as a dot over it.
+  const starts = n.cultures.map((_, i) => {
+    const at = last.at[i] ?? 0
+    return { x: g.x(at), y: g.y(cells(n, i, last, at)) }
+  })
   return endsOf(g, n, lasts, {
     lines: n.cultures.flatMap((_, i) => along(curveOf(g, n, i, last, cells))),
-    dots: [...lasts, goldOf(g, n)],
+    dots: [...lasts, goldOf(g, n), ...starts],
     taken: yesterdayOf(g, n)?.spots ?? [],
     sizes: [g.size + 1, 14],
   })
