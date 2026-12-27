@@ -5,7 +5,8 @@ import { makeLimits, twoFingers } from '../../src/places/town/look.js'
 const at = (x, y) => ({ x, y })
 /** Two fingers from one pair of places to another, in so many steps. Gives all that they did. */
 const go = (from, to, steps = 20) => {
-  const move = twoFingers(...from),
+  const two = twoFingers(...from),
+    move = (a, b, t) => (two.news(a, b), two.look(a, b, t)),
     all = { dx: 0, dy: 0, turn: 0, zoom: 1 }
   for (let i = 1; i <= steps; i++) {
     const [a, b] = from.map((p, k) => {
@@ -15,7 +16,7 @@ const go = (from, to, steps = 20) => {
         : at(p.x + (to[k].x - p.x) * t, p.y + (to[k].y - p.y) * t)
     })
     // one finger at a time, as a screen reports them
-    for (const did of [move(a, i > 1 ? go.b : from[1]), move(a, b)]) {
+    for (const did of [move(a, i > 1 ? go.b : from[1], i * 32), move(a, b, i * 32 + 16)]) {
       all.dx += did.dx
       all.dy += did.dy
       all.turn += did.turn
@@ -40,6 +41,35 @@ describe('TS-54: two fingers', () => {
       expect(Math.hypot(did.dx, did.dy)).toBeGreaterThan(150)
       expect(did).toMatchObject({ turn: 0, zoom: 1 })
     }
+  })
+  it('one always a step behind the other, or behind for two pictures, move the view and nothing else', () => {
+    const step = (k) => at(180 - 17.5 * k, 463 - 29 * k),
+      beside = (k) => at(260 - 17.5 * k, 473 - 29 * k)
+    for (const pictures of [1, 2]) {
+      const two = twoFingers(step(0), beside(0))
+      let t = 0
+      for (let k = 1; k <= 8; k++) {
+        two.news(step(k - 1), beside(k - 1))
+        two.news(step(k), beside(k - 1))
+        for (let i = 0; i < pictures; i++)
+          expect(two.look(step(k), beside(k - 1), (t += 16))).toMatchObject({ turn: 0, zoom: 1 })
+      }
+      two.news(step(8), beside(8))
+      expect(two.look(step(8), beside(8), t + 16)).toMatchObject({
+        turn: 0,
+        zoom: 1,
+        unsure: false,
+      })
+    }
+  })
+  it('twisted and then held still, with no more news, turn it a moment later, and once', () => {
+    const two = twoFingers(at(100, 300), at(200, 300)),
+      to = [at(100, 300), at(100, 400)]
+    two.news(...to)
+    expect(two.look(...to, 16)).toMatchObject({ turn: 0, unsure: true })
+    expect(two.look(...to, 32)).toMatchObject({ turn: 0, unsure: true })
+    expect(two.look(...to, 132)).toMatchObject({ turn: Math.PI / 2 - 0.1, unsure: false })
+    expect(two.look(...to, 148)).toMatchObject({ turn: 0, unsure: false })
   })
   it('pinching, zoom, and never move it, also with the thumb held still', () => {
     for (const to of [

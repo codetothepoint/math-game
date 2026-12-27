@@ -1464,9 +1464,9 @@ export const makeTown = (place) => (host, env) => {
   }
   /** Both fingers are read at once, a picture at a time: a screen tells of one and then the other, which looks like a twist. */
   let moved = null
-  const pinchStep = () => {
+  const pinchStep = (t) => {
     if (moved == null || !pinch) return
-    const { dx, dy, turn, zoom, unsure } = pinch(...ptr.values())
+    const { dx, dy, turn, zoom, unsure } = pinch.look(...ptr.values(), t)
     V.zoom = clamp(V.zoom * zoom, 0.5, 1.9)
     V.yaw += turn
     if (dx || dy) push(dx, dy, moved)
@@ -1486,6 +1486,7 @@ export const makeTown = (place) => (host, env) => {
   const pull = () => 2.9 / clamp(V.W, 360, 900)
   view.addEventListener('pointerdown', (e) => {
     view.setPointerCapture?.(e.pointerId)
+    pinchStep(Infinity) // a third finger: what two had done so far still counts
     ptr.set(e.pointerId, { x: e.clientX, y: e.clientY })
     e.preventDefault()
     if (going) return
@@ -1513,6 +1514,7 @@ export const makeTown = (place) => (host, env) => {
     if (going) return
     if (ptr.size === 2 && pinch) {
       moved = e.timeStamp
+      pinch.news(...ptr.values())
       return
     }
     if (!drag) return
@@ -1543,8 +1545,7 @@ export const makeTown = (place) => (host, env) => {
     }
   })
   const up = (e) => {
-    pinchStep()
-    pinchStep() // where they are is certain now, so what it was unsure of counts
+    pinchStep(Infinity)
     const had = ptr.delete(e.pointerId)
     if (had && drag && !drag.far && e.type === 'pointerup') tap(e.clientX, e.clientY)
     letGo(e)
@@ -1872,7 +1873,7 @@ export const makeTown = (place) => (host, env) => {
       } else slow = Math.max(0, slow - 0.5)
     }
     last = t
-    pinchStep() // once a picture: a second look in the same one would see nothing new
+    pinchStep(t)
     // A slow phone draws fewer pictures of the same movement: it is stepped in small pieces, never slowed down.
     for (let left = dt; left > 1e-6; left -= 0.05) stepAll(Math.min(0.05, left))
     aim()
