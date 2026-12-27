@@ -1180,7 +1180,45 @@ describe('LD-15: the leftovers, played', () => {
     expect(s.focused()).toBe('Next load')
   })
 
-  it('a different cargo comes each time', () => {
+  it('LD-22: where no sign is chosen for a while, all that stand glow, together', () => {
+    for (const calm of [false, true]) {
+      const glows: number[] = []
+      const spy = vi.mocked(HTMLCanvasElement.prototype.getContext)
+      const make = spy.getMockImplementation()!
+      spy.mockImplementation(function (this: HTMLCanvasElement) {
+        const pen = make.call(this, '2d') as unknown as object
+        if (this.id !== 'live') return pen as never
+        return new Proxy(pen, {
+          get(o, k, r) {
+            if (k === 'clearRect') return () => void glows.push(0)
+            return Reflect.get(o, k, r) as unknown
+          },
+          set(o, k, v) {
+            if (k === 'fillStyle' && String(v).startsWith('rgba(255,214,84,'))
+              glows.push(glows.pop()! + 1)
+            return Reflect.set(o, k, v)
+          },
+        }) as never
+      })
+      const s = withCargo('bricks', calm)
+      vi.advanceTimersByTime(4000)
+      expect(Math.max(...glows)).toBe(0)
+      vi.advanceTimersByTime(6000)
+      expect(new Set(glows)).toEqual(new Set([0, 3]))
+      // One that was silly is gone, and after a while the two that stand glow.
+      s.click(SIGN.trip)
+      vi.advanceTimersByTime(2600)
+      glows.length = 0
+      vi.advanceTimersByTime(7000)
+      expect(Math.max(0, ...glows)).toBe(0)
+      vi.advanceTimersByTime(3000)
+      expect(Math.max(...glows)).toBe(2)
+      s.game.stop()
+      spy.mockImplementation(make)
+    }
+  })
+
+  it('within a visit a different cargo comes each time', () => {
     const s = atPlates([103])
     let last = ''
     for (let i = 0; i < 6; i++) {

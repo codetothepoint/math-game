@@ -50,19 +50,25 @@ export function keepOff(M, n) {
   const { box: b, sign } = grown(M, n)
   return [b, { ...M.sign, x: sign, h: M.sign.foot - M.sign.y }]
 }
-/** How much of the crates is still on the platform: gone with the truck, or opened. */
+/** Whether the crates are still on the platform, or gone with the truck, and how far they are open. */
 function stay(X) {
   const p = X.play
-  if (!p || p.way === 'wait') return { here: 1, open: 0, full: 1 }
-  if (p.way === 'trip') return { here: 0, open: 0, full: 1 }
-  return { here: 1, open: step(p.t, 60, 160), full: 1 - step(p.t, 250, 800) }
+  if (!p || p.way === 'wait') return { here: true, open: 0 }
+  if (p.way === 'trip') return { here: false, open: 0 }
+  return { here: true, open: step(p.t, 60, 160) }
 }
+/** When the `i`-th of `all` things leaves its crate to be dealt out, and how many have by `t`. */
+const leaves = (i, all) => 260 + (i * 620) / all
+const outBy = (t, all) => clamp(Math.ceil(((t - 260) * all) / 620), 0, all)
 export function drawLeft(c, M, X, sign) {
   const n = X.left,
     k = X.calm ? 1 : step(X.t, 0, LEFT.grow),
     { size, at: spots, sign: sx, big } = places(M, n, X.again ? 1 : k),
     p = X.play,
-    { here, open, full } = stay(X),
+    { here, open } = stay(X),
+    // A crate holds one for each truck there was, and never shows more than are still in it.
+    inside = dealt(X.load).inside,
+    out = p?.way === 'share' ? outBy(p.t, n * inside) : 0,
     morning = p?.way === 'wait' ? p.t - 950 : -1,
     soft = X.cargo === 'oranges' && morning > 0 ? step(morning, 0, 350) : 0,
     lid = X.again ? 1 : clamp((k - 0.35) / 0.4, 0, 1)
@@ -76,8 +82,9 @@ export function drawLeft(c, M, X, sign) {
       X.calm || X.again
         ? 0
         : Math.sin(Math.PI * clamp((X.t - 200 - i * 45) / 260, 0, 1)) * size * 0.14
-    if (open > 0.5) openCrate(c, x, y, size, X.cargo, full)
-    else if (soft > 0.5) openCrate(c, x, y, size, 'oranges', 1, { soft })
+    if (open > 0.5)
+      openCrate(c, x, y, size, X.cargo, clamp((i + 1) * inside - out, 0, inside), inside)
+    else if (soft > 0.5) openCrate(c, x, y, size, 'oranges', inside, inside, { soft })
     else {
       const glad = p?.fits && morning > 0 ? step(morning, 0, 300) : 0
       crateOf(c, x, y - hop, size, X.cargo, { lid, lit: glad })
@@ -179,6 +186,24 @@ const onBed = (n, i) => {
     s: q - 1,
   }
 }
+/**
+ * A heap of `n` things on that bed, from the bottom up, each lying between two of the row under it: where each is, and how big.
+ * As many as there is room for, and never more than there are. A few are drawn bigger.
+ */
+export function heap(n) {
+  let base = 1
+  while (base < 6 && (base * (base + 1)) / 2 < n) base++
+  const z = clamp(5.6 / base, 1, 1.7),
+    at = []
+  for (let row = 0; row < base && at.length < n; row++) {
+    const room = base - row,
+      here = Math.min(room, n - at.length),
+      from = Math.floor((room - here) / 2)
+    for (let i = 0; i < here; i++)
+      at.push({ x: (from + i - (room - 1) / 2) * 10.4 * z + 1, y: -4.6 - 8.4 * z - row * 8.6 * z })
+  }
+  return { at, k: 0.62 * z }
+}
 const TRIP = { in: 380, hop: 60, load: 330, off: 900 }
 /** One truck comes back for them. */
 function trip(c, M, X, look) {
@@ -206,41 +231,26 @@ function trip(c, M, X, look) {
   if (X.cargo === 'oranges') {
     // One driver has a heap of them, and the others have clean plates.
     const u = step(t, TRIP.off - 60, 340),
-      others = Math.max(1, Math.min(3, Math.floor((s.w / 2 - 60 * k) / (34 * k)))),
-      pw = 29 * k
-    for (const side of [-1, 1])
-      for (let i = 0; i < others; i++) {
-        c.save()
-        c.globalAlpha *= u
-        plateFor(
-          c,
-          mid + side * (72 * k + i * 34 * k),
-          y - 14 * k,
-          pw,
-          pw,
-          look(i * 2 + (side > 0 ? 1 : 2)),
-        )
-        c.restore()
-      }
+      { trucks } = X.load,
+      beside = Math.max(1, Math.min(3, Math.floor((s.w / 2 - 60 * k) / (34 * k)))),
+      pw = 29 * k,
+      pile = heap(n * trucks)
+    // One plate for each of the others, as far as there is room, first on the one side and then on the other.
+    for (let i = 0; i < Math.min(trucks - 1, beside * 2); i++) {
+      const side = i % 2 ? -1 : 1
+      c.save()
+      c.globalAlpha *= u
+      plateFor(c, mid + side * (72 + Math.floor(i / 2) * 34) * k, y - 14 * k, pw, pw, look(i + 1))
+      c.restore()
+    }
     sideTruck(c, inn, y, k, {
       look: look(0),
       roll: (inn - mid) / (9 * k),
       load: (c) => {
         if (!u) return stacked(loaded, X.cargo)(c)
-        // as high as it goes
-        const rows = [6, 5, 4, 3, 2, 1]
-        let q = 0
-        rows.forEach((m, r) => {
-          for (let i = 0; i < m; i++) {
-            const v = clamp(u * 1.7 - q++ * 0.035, 0, 1)
-            if (v > 0)
-              THING.oranges(
-                c,
-                (i - (m - 1) / 2) * 10.4 + 1,
-                -13 - r * 8.6 - (1 - v) * 26,
-                0.62 * Math.min(1, v * 2),
-              )
-          }
+        pile.at.forEach(({ x, y }, i) => {
+          const v = clamp(u * 1.7 - i * 0.035, 0, 1)
+          if (v > 0) THING.oranges(c, x, y - (1 - v) * 26, pile.k * Math.min(1, v * 2), { i })
         })
       },
     })
@@ -364,7 +374,7 @@ function share(c, M, X, look) {
       j = Math.floor(i / trucks),
       from = big.at[Math.floor((i * X.left) / total)],
       to = all[place].things[j],
-      v = clamp((t - 260 - (i * 620) / total) / 300, 0, 1),
+      v = clamp((t - leaves(i, total)) / 300, 0, 1),
       size = all[place].size / 22,
       // Letters are for somebody, and now they lie anywhere.
       mess = letters ? step(t, 1050, 320) : 0,
@@ -441,6 +451,13 @@ function signBoard(c, M, way, b, up, down) {
 /** All that isn't on the platform. `look(i)`: a truck's colors. */
 export function drawYard(c, M, X, look) {
   const p = X.play
+  // LD-22: all that stand glow together, so that nothing is said of which one fits.
+  if (X.glow > 0)
+    signsAt(M).forEach(({ x, y, w, h }, i) => {
+      if (!X.signs.includes(WAYS[i])) return
+      const g = 3 + X.glow * (M.small ? 4 : 7)
+      shape(c, box(x - g, y - g, w + g * 2, h + g * 2, 12 + g), `rgba(255,214,84,${X.glow})`)
+    })
   signsAt(M).forEach((b, i) => {
     const way = WAYS[i],
       up = X.signs.includes(way) || p?.way === way ? risen(X, i) : 0

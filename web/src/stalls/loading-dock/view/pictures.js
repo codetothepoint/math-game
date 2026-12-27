@@ -128,8 +128,30 @@ export function crateOf(c, x, y, s, cargo, { lit = 0, lid = 1 } = {}) {
     }
   })
 }
-/** The same, with its lid off and leaning beside it, and `full` of what was in it, 0 to 1. */
-export function openCrate(c, x, y, s, cargo, full, more = {}) {
+/** Where up to four things lie in an open crate, from its middle, and how big: a crate wide. Fewer lie closer, and are bigger. */
+const LIE = [
+  [],
+  [[0, 0]],
+  [
+    [-0.165, 0.03],
+    [0.165, -0.03],
+  ],
+  [
+    [-0.165, 0.14],
+    [0.165, 0.14],
+    [0, -0.16],
+  ],
+  [
+    [-0.17, -0.16],
+    [0.17, -0.16],
+    [-0.17, 0.16],
+    [0.17, 0.16],
+  ],
+]
+/** How many of the things in a crate can be seen from above. */
+const SEEN = LIE.length - 1
+/** The same, with its lid off and leaning beside it, and `n` of the `all` things it held. More than can be seen lie under them. */
+export function openCrate(c, x, y, s, cargo, n, all, more = {}) {
   const lw = clamp(s * 0.055, 1.3, 3)
   at(c, x, y, 1, (c) => {
     at(
@@ -148,10 +170,9 @@ export function openCrate(c, x, y, s, cargo, full, more = {}) {
       WOOD.line,
       lw * 0.8,
     )
-    const k = (s / 20) * 0.42,
-      n = Math.round(4 * full)
-    for (let i = 0; i < n; i++)
-      THING[cargo](c, (i % 2 ? 1 : -1) * s * 0.17, (i > 1 ? 1 : -1) * s * 0.16, k, { i, ...more })
+    const lie = LIE[Math.min(SEEN, all)],
+      k = (s / 20) * (lie.length < 3 ? 0.5 : 0.42)
+    lie.slice(0, n).forEach(([dx, dy], i) => THING[cargo](c, dx * s, dy * s, k, { i, ...more }))
   })
 }
 

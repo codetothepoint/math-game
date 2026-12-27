@@ -1,9 +1,12 @@
 // specs/stalls/w04-loading-dock.md LD-40 to LD-45, LD-11, LD-12; specs/counter-wheels.md CW-08; GF-31. Sizes in dp. And the
 // crane, crate by crate, and the docket, line by line, in each window.
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   CARGO,
+  CARGOES,
+  dealt,
   finished,
+  FITS,
   FIXED,
   GOOD,
   LEVELS,
@@ -18,6 +21,7 @@ import {
   THE_END,
   TOO_MANY,
   turnTo,
+  WAYS,
   WHEELS,
   WRITE,
   WRITE_IT,
@@ -56,7 +60,13 @@ import {
   signsAt,
   stand,
 } from '../../src/stalls/loading-dock/view/layout.js'
-import { dealing, keepOff } from '../../src/stalls/loading-dock/view/leftovers.js'
+import {
+  dealing,
+  drawLeft,
+  drawYard,
+  keepOff,
+} from '../../src/stalls/loading-dock/view/leftovers.js'
+import { THING } from '../../src/stalls/loading-dock/view/pictures.js'
 import {
   bounds,
   fitIn,
@@ -754,6 +764,83 @@ describe('LD-11: what the docket says', () => {
       for (let end = 0; end < 4000; end += 40) check(read({ board, end }), round.load)
     }
   })
+})
+
+describe('LD-15: what the leftovers’ scenes show', () => {
+  /** Takes whatever is drawn. `fills`: with what. */
+  const canvas = () => {
+    const fills: string[] = []
+    const c = new Proxy({ globalAlpha: 1 } as Record<string, unknown>, {
+      get: (o, k: string) =>
+        k in o ? o[k] : k === 'measureText' ? (t: string) => ({ width: t.length * 6 }) : () => {},
+      set(o, k: string, v: unknown) {
+        if (k === 'fillStyle') fills.push(String(v))
+        o[k] = v
+        return true
+      },
+    }) as unknown as CanvasRenderingContext2D
+    return { c, fills }
+  }
+  const scene = (load: Load, cargo: (typeof CARGOES)[number]) => ({
+    ...{ cargo, signs: WAYS, settled: false, left: share(load).left, load, calm: false, t: 5000 },
+    ...{ again: false, play: null, pressed: null, glow: 0 },
+  })
+  const stub = () => {
+    vi.stubGlobal(
+      'Path2D',
+      class {
+        roundRect() {}
+        ellipse() {}
+      },
+    )
+  }
+
+  it.each(CARGOES)(
+    '%s: never more of them than there were trucks for each crate, and one plate for each of the others',
+    (cargo) => {
+      stub()
+      const thing = vi.spyOn(THING, cargo).mockImplementation(() => undefined)
+      for (let trucks = 2; trucks <= 9; trucks++)
+        for (let left = 1; left < trucks; left++) {
+          const load = { crates: 103 * trucks + left, trucks }
+          const { inside, each } = dealt(load)
+          const all = inside * left
+          for (const { W, H } of [
+            { W: 915, H: 412 },
+            { W: 1920, H: 1080 },
+          ]) {
+            const M = measure({ W, H, safe: NONE }, roundFor(4, load))
+            for (const way of WAYS)
+              for (let t = 0; t <= LEFT.play; t += 41) {
+                const { c } = canvas()
+                const X = { ...scene(load, cargo), play: { way, t, fits: FITS[cargo] === way } }
+                const looks: number[] = []
+                thing.mockClear()
+                drawLeft(c, M, X, () => undefined)
+                drawYard(c, M, X, (i) => {
+                  looks.push(i)
+                  return ['#000', '#000', '#000']
+                })
+                // The pictures on the lids have no number.
+                const seen = thing.mock.calls.filter((call) => call[4]).length
+                const name = `${show(load)} ${way} ${String(t)}`
+                expect(seen, name).toBeLessThanOrEqual(all)
+                expect(looks.length, name).toBeLessThanOrEqual(trucks)
+                // Of the bricks' truck there are two for a moment, as the one becomes the other.
+                if (cargo !== 'bricks') expect(new Set(looks).size, name).toBe(looks.length)
+                if (t + 41 <= LEFT.play) continue
+                if (way === 'share') expect(seen, name).toBe(each * trucks)
+                if (way === 'trip' && cargo === 'oranges')
+                  expect(seen, name).toBe(Math.min(21, all))
+                if (way === 'wait' && cargo === 'oranges')
+                  expect(seen, name).toBe(left * Math.min(4, inside))
+              }
+          }
+        }
+      vi.restoreAllMocks()
+      vi.unstubAllGlobals()
+    },
+  )
 })
 
 describe('LD-42: how crates are set out', () => {

@@ -241,7 +241,10 @@ export function makeDock(host, env) {
   /** What points at it, and for how long: the small hand on the first round ever, and a glow on any other. */
   function pointer() {
     if (D && !resting(D.hit)) return null
-    // LD-22: from level 4 the next load too, once nothing else is left to see to.
+    // LD-22: the leftovers' signs, all that stand. None of them gives away which one fits.
+    if (left && choosing({ ...left.at, play: left.play }))
+      return { move: 'signs', wheel: null, hand: false, t: clock() - moved - PATIENCE }
+    // And from level 4 the next load too, once nothing else is left to see to.
     if (
       phase === 'show' &&
       writes(job.round.level) &&
@@ -279,7 +282,8 @@ export function makeDock(host, env) {
       live: is,
       held: !!D?.hit.lever || D?.hit.press === 'send',
       woke: calm ? 1 : Math.min(1, (t - woke) / WAKE),
-      glow: how && !how.hand && how.move !== 'wheel' ? (calm ? 1 : pulsing(how.t)) : 0,
+      glow:
+        how && !how.hand && ['lever', 'send'].includes(how.move) ? (calm ? 1 : pulsing(how.t)) : 0,
     }
   }
   /** LD-20, LD-42: what is on every truck's plate: its count, or a blank and what the player writes there. */
@@ -289,7 +293,7 @@ export function makeDock(host, env) {
     return { text: now && at.set ? WRITE.number(at.set) : '', own: true, framed: now }
   }
   /** LD-15: the leftovers at this moment (./leftovers.js). */
-  function leftNow() {
+  function leftNow(how) {
     const { at, from, again: back, play: p } = left,
       t = p && (calm ? LEFT.play - 1 : clock() - p.t0)
     return {
@@ -301,6 +305,7 @@ export function makeDock(host, env) {
       again: back,
       play: p && { way: p.way, fits: p.fits, t },
       pressed: WAYS.includes(D?.hit.press) ? D.hit.press : null,
+      glow: how?.move === 'signs' ? (calm ? 1 : pulsing(how.t)) : 0,
     }
   }
   /** Everything a picture is drawn from (./paint.js). */
@@ -342,7 +347,7 @@ export function makeDock(host, env) {
         calm || clock() - off >= SHAKE
           ? 0
           : Math.sin((clock() - off) / 28) * (1 - (clock() - off) / SHAKE),
-      left: left && leftNow(),
+      left: left && leftNow(how),
       lever: lever(how),
       lift: crane && { rig: crane.rig, t: clock() - crane.t0, working },
       docket: {
@@ -447,7 +452,7 @@ export function makeDock(host, env) {
     if (p && p.t < 0) lookIn(-p.t)
     else if (p && !calm) {
       if (p.hand) moving('work', 'live')
-      else if (p.t % PULSE.every < PULSE.long + 40) moving('work')
+      else if (p.t % PULSE.every < PULSE.long + 40) moving(p.move === 'signs' ? 'live' : 'work')
       else lookIn(PULSE.every - (p.t % PULSE.every))
     }
     return playOut() || busy

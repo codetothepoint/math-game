@@ -23,7 +23,7 @@ export interface Leftovers {
   /** The one that fits was chosen: there is nothing more to see to. */
   readonly settled: boolean
 }
-/** A different cargo comes each time. */
+/** Within a visit a different cargo comes each time. `last`: the one before, or none yet. */
 export const newLeftovers = (last: Cargo | null, random: RandomSource): Leftovers =>
   Object.freeze({
     cargo: pick(
