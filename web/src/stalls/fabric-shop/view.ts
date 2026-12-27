@@ -2,9 +2,9 @@
 // a basket of scraps to sew into a scarf on it.
 import { box, path } from '../../town-games/draw.ts'
 import { ease, near, type Finger, type Key, type Point, type Step } from '../../town-games/stage.ts'
-import { confetti } from '../bulk-bins/animals.ts'
 import type { Judged, Kind, Layout, Rect, Shop, ShopGame } from '../shop/kind.ts'
 import {
+  confetti,
   frac,
   fracWide,
   GIVEN,

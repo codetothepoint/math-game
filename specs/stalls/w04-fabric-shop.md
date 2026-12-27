@@ -1,6 +1,6 @@
 # Stall build spec: Fabric Shop (World 4, Octus Valley)
 
-Status: **draft v2** — Dec 26, 2026. Teaches `w04.nf.decompose-fractions` (4.NF.B.3.a and b). What it shares with the other shops is `w04-octus-shops.md` (**SH-nn**). The owner found the first game, banners cut from a strip, "really unclear", with thirds that were called sixths, and said yes to sewing scraps into a scarf of an exact length, the whole yard always in view (owner, Dec 26). How that plays is a proposal.
+Status: **draft v2** — Dec 26, 2026. Teaches `w04.nf.decompose-fractions` (4.NF.B.3.a and b). What it shares with the other shops is `w04-octus-shops.md` (**SH-nn**). The owner found the first game, banners cut from a strip, "really unclear", with thirds that were called sixths, and said yes to sewing scraps into a scarf of an exact length, the whole yard always in view (owner, Dec 26), and to pictures of it played, right and not yet. The levels, the words and the finer rules are a proposal.
 
 ## 1. The job
 Winter is coming and Ramanujan makes scarves for long necks: giraffes, ostriches, llamas, a snake. Each one's tag says how long: 5/6 of a yard. The basket beside him is full of scraps, each with its length on it. Sew some of them together until the scarf is just that long.

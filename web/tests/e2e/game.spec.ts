@@ -1423,11 +1423,9 @@ const SHOPS: readonly { id: string; made: (page: Page) => Promise<void> }[] = [
   {
     id: 'price-tags',
     made: async (page) => {
-      const blank = button(page, /: blank/)
-      for (let left = await blank.count(); left > 0; left--) {
-        await press(button(page, 'Stamp 3'))
-        await expect(blank).toHaveCount(left - 1)
-      }
+      const tags = button(page, /^Tag on/)
+      await press(tags.first())
+      await press(tags.last())
     },
   },
   {

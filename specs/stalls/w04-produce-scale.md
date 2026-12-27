@@ -1,6 +1,6 @@
 # Stall build spec: Produce Scale (World 4, Octus Valley)
 
-Status: **draft v2** — Dec 26, 2026. Teaches `w04.nf.compare-decimals` (4.NF.C.7). What it shares with the other shops is `w04-octus-shops.md` (**SH-nn**). The owner found the first game, one weighing against brass weights, "odd" and its lesson on halving unclear, and said yes to stacking crates with the heaviest at the bottom (owner, Dec 26). How that plays is a proposal.
+Status: **draft v2** — Dec 26, 2026. Teaches `w04.nf.compare-decimals` (4.NF.C.7). What it shares with the other shops is `w04-octus-shops.md` (**SH-nn**). The owner found the first game, one weighing against brass weights, "odd" and its lesson on halving unclear, and said yes to stacking crates with the heaviest at the bottom (owner, Dec 26), and to pictures of it played, right and not yet. The levels, the words and the finer rules are a proposal.
 
 ## 1. The job
 Emmy has weighed the morning's little crates and written on each what the scale said, in pounds: 0.8, 0.75, 0.5, 0.08. Now they go on the cart in one stack. A heavy crate on a light one squashes it, so the heaviest has to be at the bottom.

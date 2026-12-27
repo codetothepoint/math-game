@@ -1,43 +1,68 @@
 // specs/stalls/w04-price-tags.md §3 and §5: every word Price Tags shows or a screen reader reads.
 import type { LessonPage } from '../bakery/logic/copy.ts'
 import { listed, said } from '../shop/say.ts'
-import { type Tag, type Worth } from './rounds.ts'
+import { cents, type Stamped, type Tag, type Verdict, type Worth } from './rounds.ts'
 
-export const OPENING = 'Stamp the right price on every tag'
+export const OPENING = 'The mice mixed up the tags. Fix them'
+/** PT-20: where every tag is where it belongs, and only its digits are gone. */
+export const CHEWED = 'The mice chewed the tags. Fix them'
 export const RESULT = {
   right: 'Sold, sold, sold.',
   low: 'Not yet. That went too fast.',
   high: 'Not yet. Nobody wants it.',
   both: 'Not yet. Too low, and too high.',
 } as const
+/** What stands on the shelf: what each square is, and by a thing that was priced wrong, how. */
+export const SHOWN = {
+  dollar: 'one dollar',
+  /** Where two of them have no room for that. */
+  small: '$1',
+  low: 'too low',
+  high: 'too high',
+  gone: 'gone',
+  closed: 'Closed',
+  open: 'Open',
+} as const
+
 const many = (n: number, one: string, more: string): string =>
   `${String(n)} ${n === 1 ? one : more}`
-const PLACE = ['dollars', 'first place after the point', 'second place after the point'] as const
-export const written = (t: Tag, places: number, dollars = false): string =>
-  `$${String(t[0] ?? (dollars ? '_' : 0))}.${String(t[1] ?? '_')}${places === 2 && t[2] !== null ? String(t[2]) : ''}`
-/** What a thing is worth, in words. */
+/** What a thing is worth, in words. For a colored dollar only what can be seen on it (SH-33). */
 function amount(w: Worth): string {
-  if (w.as === 'coins')
-    return listed(
+  if (w.as === 'square') {
+    const [columns, squares] = [Math.floor(w.n / 10), w.n % 10]
+    return `${listed(
       [
-        w.dimes ? many(w.dimes, 'dime', 'dimes') : '',
-        w.pennies ? many(w.pennies, 'penny', 'pennies') : '',
+        columns ? many(columns, 'full column', 'full columns') : '',
+        squares ? many(squares, 'small square', 'small squares') : '',
       ].filter(Boolean),
-    )
+    )} of a dollar`
+  }
   if (w.as === 'sum') return `${said(w.tenths, 10)} and ${said(w.hundredths, 100)} of a dollar`
-  return w.whole
-    ? `${many(w.whole, 'dollar', 'dollars')} and ${said(w.n, w.d)}`
-    : `${said(w.n, w.d)} of a dollar`
+  return w.whole ? `1 dollar and ${said(w.n, w.d)}` : `${said(w.n, w.d)} of a dollar`
+}
+/** A tag as it is heard: a hole has no sound of its own. */
+export function spoken(t: Tag, stamp: Stamped): string {
+  if (t.hole === null || stamp !== null) {
+    const [a, b, c] = t.digits.map((d, i) => String(i === t.hole ? (stamp ?? d) : d))
+    return `$${a ?? ''}.${b ?? ''}${c ?? ''}`
+  }
+  const [a, b, c] = t.digits.map((d, i) => (i === t.hole ? 'a hole' : String(d)))
+  return `${a ?? ''} point ${b ?? ''}, ${c ?? ''}`
+}
+const up = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
+const HAPPENED: Readonly<Record<Verdict, (thing: string) => string>> = {
+  right: (thing) => `Somebody buys ${thing}.`,
+  low: (thing) => `Too low: a crowd runs off with ${thing}.`,
+  high: (thing) => `Too high: a spider spins a web on ${thing}.`,
 }
 export const NAME = {
   stamp: (n: number) => `Stamp ${String(n)}`,
-  place: (thing: string, w: Worth, i: number, digit: number | null, framed: boolean) =>
-    `Price of ${thing}, worth ${amount(w)}, ${PLACE[i] ?? ''}: ${digit === null ? 'blank' : String(digit)}${framed ? ', next to stamp' : ''}`,
-  worth: (thing: string, w: Worth) => `${thing} is worth ${amount(w)}.`,
-  tag: (thing: string, price: string) => `${thing}: ${price}.`,
-  right: (thing: string) => `Somebody buys ${thing}.`,
-  low: (thing: string) => `A crowd runs off with ${thing}.`,
-  high: (thing: string) => `A spider spins a web on ${thing}.`,
+  /** A tag, by the thing it hangs beside. */
+  tag: (thing: string, w: Worth, price: string) => `Tag on ${thing}, worth ${amount(w)}: ${price}`,
+  worth: (thing: string, w: Worth) => `${up(thing)} is worth ${amount(w)}.`,
+  hangs: (thing: string, price: string) => `${up(thing)}: ${price}.`,
+  happened: (thing: string, price: string, v: Verdict, w: Worth) =>
+    `${up(thing)}: ${price}. ${HAPPENED[v](thing)}${v === 'right' ? '' : ` It is worth ${said(cents(w), 100)}.`}`,
 } as const
 
 export const LESSONS: readonly (readonly LessonPage[])[] = [

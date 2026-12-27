@@ -2,9 +2,8 @@
 // to be put in order with the heaviest at the bottom.
 import { box } from '../../town-games/draw.ts'
 import { ease, lerp, near, type Finger, type Point, type Step } from '../../town-games/stage.ts'
-import { confetti } from '../bulk-bins/animals.ts'
 import type { Judged, Kind, Layout, Rect, Shop, ShopGame } from '../shop/kind.ts'
-import { LIT, move, plaque, sign, wall, WARM } from '../shop/look.ts'
+import { confetti, LIT, move, plaque, sign, wall, WARM } from '../shop/look.ts'
 import {
   butterfly,
   cart,
