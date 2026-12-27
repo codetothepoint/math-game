@@ -47,6 +47,12 @@ For each one that is open: is it clear what to do from the first round alone? Is
 6. **Produce Scale:** stack Emmy's crates on the cart, heaviest at the bottom, going by the numbers on them. Drag a crate up or down and the others make room, or tap it and then tap the one whose place it should take. A crate with a heavier one on it goes flat: is that funny every time, and is it plain which one it was and why? From level 2 there are hundredths, from level 3 a longer number may be less, at level 5 there are five crates either side of a pound. Can five be picked up easily with the phone sideways?
 7. **Bulk Bins:** drag the gate along the trough to where everybody's oats come to, or tap the trough there. Everybody takes theirs in turn. Too few and the last ones go without, too many and the mice have a party. Can the gate be put on the mark you want with a finger?
 
+## Port Myriad's other stalls (`specs/stalls/w04-port-shops.md`)
+
+For each one that is open, the same questions as for Octus Valley's shops, and first with the phone unfolded or sideways, which is what they are made for (PT-01). Is it always plain whether it went right, and what to press next?
+
+1. **Weigh Station:** trucks are stuck in the fog on a hilly road, and each will roll to the bottom of the nearest dip. Drag each tow truck to the dip where its truck will roll, or tap it and then the dip. Is it plain from the first round that the numbers say where on the road the trucks are, without seeing them? When the fog lifts, do they stand where you thought? Is it fun to watch them roll, caught or not, and does the big picture at the end show which side of the top the truck was on? At level 4 one stops exactly on a top: does the yellow sign under every top tell you which way it goes? At level 5 there are three roads for one number.
+
 ## The harness (`specs/harness.md` §7)
 
 1. **In and out:** start menu › menu button › About › **Build harness**; **Back to the game** returns.

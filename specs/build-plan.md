@@ -199,7 +199,7 @@ The owner, Dec 26: "Let's kick off a build of all of these as tonight's long bui
 - [ ] The four buildings in the town, with their keepers and front rooms
 - [ ] Counting House
 - [ ] Ledger Office
-- [ ] Weigh Station
+- [x] Weigh Station
 - [ ] Harbor Board
 
 **Gate**, for each stall: as for W5.
