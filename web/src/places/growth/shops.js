@@ -2,6 +2,7 @@ import { arch, disc, rrect } from '../../drawing/kit.js'
 import { S } from '../world-09/land.js'
 import { C } from '../world-09/look.js'
 import { STALLS, height } from './land.js'
+import { overGable, overLean } from './parts.js'
 // The seven stalls that stand along the road beside the Culture Room (specs/design/world-09/growth/halflife-hollow.md §2, §4). Each has
 // one true thing about its trade built into it, and is finished on every side (AD-10).
 
@@ -104,11 +105,7 @@ function luthier(town) {
   vol(f, -w / 2 + 0.8, w / 2 - 0.8, -d, 0, h, h + 1.2)
   vol(f, 3.05, 3.75, -0.1, 0.2, 0, STRING + 1.2)
   stall('luthier', 'Luthier', f, [-1.25, 0.1], [-1.25, 1.8], [-w / 2, w / 2, -d, 0.2, h], {
-    over: [
-      [-w / 2 - 0.3, w / 2 + 0.3, -d - 0.3, 0.3, h + 0.8, h],
-      [-1.4, 1.4, -d - 0.3, 0.3, h + 1.7, h + 0.8],
-      [3, 3.8, -0.2, 0.3, STRING + 1.5, 0],
-    ],
+    over: [...overGable(w, d, h, 1.6), [3, 3.8, -0.2, 0.3, STRING + 1.5, 0]],
     ...{ dw: 1.3, dh: 2.25 },
   })
   out.keepers.luthier = f.w(0.75, 1.15)
@@ -116,6 +113,14 @@ function luthier(town) {
 }
 
 /* ---- Fine Print: its last bill hangs from the roof down to the street, with the small print at the end ---- */
+/** Each line of its last bill is shorter than the one before, and closer to it, by the same share: [how far down, how long]. */
+export const BILL = { share: 0.93, line: 0.42, gap: 0.16, top: 2.38, end: 0.36 }
+export const billLines = () => {
+  const { share, line, gap, top, end } = BILL,
+    all = []
+  for (let y = top, s = 1; y > end; y -= gap * s, s *= share) all.push([y, line * s])
+  return all
+}
 function print(town) {
   const { zone, put, solid, vol, stall, left, side, rear, out } = town,
     { sign, win, doorway, backDoor, walls, lean, mend, pipe, bin } = town
@@ -168,16 +173,11 @@ function print(town) {
       )
     k.seg([-0.42, p[0][1], p[0][0]], [0.42, p[0][1], p[0][0]], C.stoneI, 0.6)
     // each line shorter and closer than the one before
-    for (let i = 0, y = 2.38; y > 0.36 && i < 40; i++) {
-      const s = 0.93 ** i
-      k.seg(
-        [-0.33, y, 0.615],
-        [-0.33 + 0.1 + 0.3 * s * (0.7 + ((i * 7) % 4) * 0.1), y, 0.615],
-        '#8c8299',
-        0.25 + 0.35 * s,
-      )
-      k.seg([0.32 - 0.17 * s, y, 0.615], [0.32, y, 0.615], '#8c8299', 0.25 + 0.35 * s)
-      y -= 0.04 + 0.12 * s
+    for (const [y, long] of billLines()) {
+      const s = long / BILL.line,
+        ink = ['#8c8299', 0.2 + 0.4 * s]
+      k.seg([-0.33, y, 0.615], [-0.33 + long, y, 0.615], ...ink)
+      k.seg([0.32 - 0.17 * s, y, 0.615], [0.32, y, 0.615], ...ink)
     }
     k.pop()
     side(k, w / 2, (k) => {
@@ -204,9 +204,9 @@ function print(town) {
   vol(f, -w / 2, w / 2, -d, -1.6, h + 0.2, h + 0.9)
   stall('print', 'Fine Print', f, [1.45, 0.1], [1.45, 1.8], [-w / 2, w / 2, -d, 0.2, h], {
     over: [
-      [-w / 2 - 0.3, w / 2 + 0.3, -d - 0.3, 0.3, h + 0.5, h],
-      [-w / 2 - 0.3, w / 2 + 0.3, -d - 0.3, -1.5, h + 1.2, h + 0.5],
-      [-1.24, -0.32, 0, 1.2, 2.9, 0],
+      ...overLean(w, d, h, 1.1),
+      [-1.22, -0.34, 0.3, 0.7, 3, 0], // the bill, and the end of it on the ground
+      [-1.22, -0.34, 0.7, 1.2, 0.1, 0],
     ],
     ...{ dw: 1.3, dh: 2.25 },
   })
@@ -261,10 +261,7 @@ function savings(town) {
   vol(f, -w / 2, w / 2, -d, 0, 2.7, h + 0.4)
   vol(f, -1.4, 1.4, -d, 0, h + 0.4, h + 1)
   stall('savings', 'Savings Office', f, [0, -porch + 0.1], [0, 1.5], [-w / 2, w / 2, -d, 0.2, h], {
-    over: [
-      [-w / 2 - 0.3, w / 2 + 0.3, -d - 0.2, 0.3, h + 0.6, h],
-      [-1.4, 1.4, -d - 0.2, 0.3, h + 1.3, h + 0.6],
-    ],
+    over: [...overGable(w + 0.1, d - 0.2, h, 1.15)],
     ...{ dw: 1.3, dh: 2.25 },
   })
   out.keepers.savings = f.w(1.55, 1.15)
@@ -350,10 +347,7 @@ function timber(town) {
   vol(f, -w / 2 + 0.7, w / 2 - 0.7, -d, 0, h, h + 1.3)
   vol(f, 2.85, 4.85, -1.6, -0.2, 0, 1)
   stall('timber', 'Timber Lab', f, [-1.35, 0.1], [-1.35, 1.8], [-w / 2, w / 2, -d, 0.2, h], {
-    over: [
-      [-w / 2 - 0.3, w / 2 + 0.3, -d - 0.3, 0.3, h + 1, h],
-      [-1.5, 1.5, -d - 0.3, 0.3, h + 2.1, h + 1],
-    ],
+    over: [...overGable(w, d, h, 2)],
     ...{ dw: 1.35, dh: 2.25 },
   })
   out.keepers.timber = f.w(1, 1.15)
@@ -363,6 +357,10 @@ function timber(town) {
 /* ---- Rumor Mill: on its roof one row of blocks grows by the same amount each time, and the other doubles ---- */
 export const FLYERS = [1, 2, 3, 4],
   SHARES = [1, 2, 4, 8]
+const ROWS = [
+  { x: -1.9, tall: FLYERS, unit: 0.24, c: C.gold2, ink: C.goldI },
+  { x: 0.35, tall: SHARES, unit: 0.15, c: C.water2, ink: C.waterI },
+]
 function rumor(town) {
   const { zone, put, solid, vol, stall, left, side, rear, out } = town,
     { sign, win, doorway, backDoor, walls, lean, mend, pipe } = town
@@ -377,10 +375,7 @@ function rumor(town) {
     win(k, 1, 0.95, 1.5, 1.05)
     sign(k, 0.75, 2.3, 0.42, 2.6, 0.54, 'Rumor Mill')
     // each row on a level shelf of its own
-    for (const [x, tall, unit, c, ink] of [
-      [-1.9, FLYERS, 0.24, C.gold2, C.goldI],
-      [0.35, SHARES, 0.15, C.water2, C.waterI],
-    ]) {
+    for (const { x, tall, unit, c, ink } of ROWS) {
       const y = top(-1.52) + 0.2
       k.box(x + 0.63, top(-1.12) + 0.16, -1.3, 1.7, y - top(-1.12) - 0.16, 0.42, {
         c: C.stone,
@@ -408,8 +403,13 @@ function rumor(town) {
   vol(f, -w / 2, w / 2, -d, -1.2, h + 0.3, h + 0.8)
   stall('rumor', 'Rumor Mill', f, [-1.2, 0.1], [-1.2, 1.7], [-w / 2, w / 2, -d, 0.2, h], {
     over: [
-      [-w / 2 - 0.3, w / 2 + 0.3, -d - 0.3, 0.3, h + 0.6, h],
-      [-2.1, 1.9, -1.5, -1.1, h + 1.8, h + 0.6],
+      ...overLean(w, d, h, 0.8),
+      ...ROWS.flatMap(({ x, tall, unit }) =>
+        tall.map((n, i) => {
+          const at = x + i * 0.42
+          return [at - 0.2, at + 0.2, -1.5, -1.1, h + 0.68 + unit * n, h + 0.4]
+        }),
+      ),
     ],
     ...{ dw: 1.25, dh: 2.2 },
   })
@@ -486,9 +486,14 @@ function seeds(town) {
   })
   solid(f, -2.05, 2.05, -2.3, 0.16)
   vol(f, -1.8, 1.8, -2.1, -0.2, 0, 2.2)
-  stall('seeds', 'Seed Bank', f, [0, 0.2], [0, 1.75], [-1.9, 1.9, -2.1, 0.3, 2.9], {
-    dw: 1.7,
-    dh: 2.05,
+  stall('seeds', 'Seed Bank', f, [0, 0.2], [0, 1.75], [-1.8, 1.8, -2.1, 0.2, 1.6], {
+    // a mound is narrower the higher you go
+    over: [
+      [-1.45, 1.45, -2, 0.2, 2.4, 1.6],
+      [-0.9, 0.9, -1.6, 0, 2.6, 2.4],
+      [-1.2, 1.2, 0, 0.2, 3, 2.4], // its name
+    ],
+    ...{ dw: 1.7, dh: 2.05 },
   })
   out.keepers.seeds = f.w(2.75, -1.2)
   out.serve.seeds = f.w(3.1, 0.4)
@@ -497,6 +502,9 @@ function seeds(town) {
 /* ---- Vine Wall: out in the open. The vine doubles its height for every step along the trellis, and the rule says how high ---- */
 export const VINE = { w: 3.6, top: 3.2, doublings: 4 }
 export const vine = (t) => VINE.top * 2 ** ((t - 1) * VINE.doublings)
+/** How high the soil is, and the marks of the rule: from there up, so that the vine is 1, 2, 4, 8 and 16 of them high. */
+export const SOIL = 0.12
+export const mark = (n) => SOIL + n * vine(0)
 function vineWall(town) {
   const { zone, put, solid, vol, stall, out } = town,
     { sign } = town
@@ -519,7 +527,7 @@ function vineWall(town) {
       })
     const v = Array.from({ length: 27 }, (_, i) => {
       const t = i / 26
-      return [-w / 2 + 0.3 + t * (w - 0.6), 0.12 + vine(t), 0]
+      return [-w / 2 + 0.3 + t * (w - 0.6), SOIL + vine(t), 0]
     })
     // on both sides, so that it is as green from behind
     for (const z of [0.12, -0.12])
@@ -544,7 +552,7 @@ function vineWall(town) {
     for (const s of [-1, 1])
       for (let i = 0; i < 17; i++) {
         const x = w / 2 + 0.45 - s * 0.16,
-          y = 0.2 + i * 0.2
+          y = mark(i)
         k.seg([x, y, s * 0.056], [x + s * (i % 4 ? 0.12 : 0.24), y, s * 0.056], C.ink, 0.7)
       }
     // buckets for the watering

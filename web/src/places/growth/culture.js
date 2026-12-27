@@ -1,6 +1,7 @@
 import { arch, disc, rrect } from '../../drawing/kit.js'
 import { C } from '../world-09/look.js'
 import { STALLS, TERRACE } from './land.js'
+import { overLean } from './parts.js'
 // The Culture Room (specs/design/world-09/growth/halflife-hollow.md §2, §4): an old arcade with clear glass set into its arches, lab
 // benches behind, and five round dishes along the edge of its roof.
 
@@ -9,17 +10,18 @@ const STONE = { ink: C.stoneI }
 export const DISHES = [1, 2, 4, 8, 16]
 /** The turn from one to the next that packs them best (as the seeds of a sunflower are): in radians, about 137.5 degrees. */
 export const GOLDEN = Math.PI * (3 - Math.sqrt(5))
-export const HOUSE = { w: 11.4, d: 4.3, h: 3.25, door: 2.6 }
+/** rise: how much higher its roof is at the back. All of it shows on a phone held sideways, with AST-3R at the door. */
+export const HOUSE = { w: 11.4, d: 4, h: 3.2, rise: 0.65, door: 2.6 }
 
 export function buildCultureRoom(town) {
   const { zone, put, solid, vol, stall, left, side, rear, out } = town,
     { sign, win, doorway, backDoor, walls, lean, mend, pipe, bin } = town
   const k = zone(),
-    { w, d, h, door } = HOUSE,
+    { w, d, h, rise, door } = HOUSE,
     f = { ...STALLS.culture.f, y: TERRACE.y }
   put(f, () => {
     walls(k, w, d, h, C.warm)
-    const top = lean(k, w, d, h, 1, C.slate, { wall: C.warm })
+    const top = lean(k, w, d, h, rise, C.slate, { wall: C.warm })
     // the old arcade, and new glass set into it
     for (const [n, x] of [-4.35, -2.15, 0.05].entries()) {
       k.slab(arch(1.98, 2.66, 12, x, 0.3), -0.02, 0.1, { c: C.stone, ...STONE })
@@ -142,8 +144,8 @@ export function buildCultureRoom(town) {
         [4.75, 2.6, 0.5, 0.3],
         [-3.5, 0.65, 0.4, 0.28],
       ])
-      pipe(k, 5.35, h + 0.95)
-      pipe(k, -5.35, h + 0.95)
+      pipe(k, 5.35, h + rise - 0.05)
+      pipe(k, -5.35, h + rise - 0.05)
       // what a lab puts out at the back
       bin(k, 2.75, 0.45, C.slate)
       bin(k, -1.3, 0.45, C.oli)
@@ -152,14 +154,10 @@ export function buildCultureRoom(town) {
   solid(f, -w / 2 - 0.1, w / 2 + 0.1, -d - 0.85, 0.12)
   solid(f, 3.84, 5.36, 0, 0.38)
   vol(f, -w / 2, w / 2, -d, 0, 0, h + 0.2)
-  vol(f, -w / 2, w / 2, -d, -1.6, h + 0.2, h + 1)
+  vol(f, -w / 2, w / 2, -d, -1.6, h + 0.2, h + rise)
   vol(f, -5.2, 5.2, -0.2, 0.1, h + 0.3, h + 2)
   stall('culture', 'Culture Room', f, [door, 0.1], [door, 1.75], [-w / 2, w / 2, -d, 0.3, h], {
-    over: [
-      [-w / 2 - 0.3, w / 2 + 0.3, -d - 0.3, 0.3, h + 0.6, h],
-      [-w / 2 - 0.3, w / 2 + 0.3, -d - 0.3, -1.6, h + 1.3, h + 0.6],
-      [-5.3, 5.3, -0.2, 0.2, h + 2.1, h + 0.4],
-    ],
+    over: [...overLean(w, d, h, rise), [-5.3, 5.3, -0.2, 0.2, h + 2.1, h + 0.4]],
     ...{ dw: 1.7, dh: 2.45 },
   })
   // a bench on the terrace, and a crate of cut stone that has been sent to be mended

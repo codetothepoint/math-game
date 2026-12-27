@@ -17,7 +17,10 @@ import {
   CROSS,
   FLOWERS,
   POND,
+  TOP,
+  UNDER,
   bedAt,
+  sidesOf,
   ways,
 } from '../../src/places/growth/garden.js'
 import {
@@ -46,7 +49,18 @@ import {
   rim,
   wall,
 } from '../../src/places/growth/land.js'
-import { FLYERS, FRETS, SHARES, STRING, VINE, fret, vine } from '../../src/places/growth/shops.js'
+import {
+  FLYERS,
+  FRETS,
+  SHARES,
+  SOIL,
+  STRING,
+  VINE,
+  billLines,
+  fret,
+  mark,
+  vine,
+} from '../../src/places/growth/shops.js'
 import { buildTown } from '../../src/places/growth/town.js'
 import { SIZE, makeFloors } from '../../src/places/town/floors.js'
 import { gap } from '../../src/places/town/parts.js'
@@ -163,6 +177,23 @@ describe('where people go', () => {
     // counted square by square, a way is up to 1.4 times as long as it is
     expect(from(rumor.stand)(v.stand) * 0.25).toBeLessThan(along(5.1, 7) * 1.25)
     expect(from(town.ride.stand)(culture.stand) * 0.25).toBeLessThan(along(START, 3) * 0.5)
+  })
+
+  it('TS-43: the channel is no wall: whoever goes round the rim gets under one of its bays', () => {
+    const [a, b] = [CHANNEL.from, CHANNEL.to].map(([x, , z]) => [x, z]),
+      l = Math.hypot(a[0] - b[0], a[1] - b[1]),
+      n = Math.round(l / 2.6),
+      t = (UNDER + 0.5) / n,
+      side = (d) => [
+        b[0] + (a[0] - b[0]) * t - ((a[1] - b[1]) / l) * d,
+        b[1] + (a[1] - b[1]) * t + ((a[0] - b[0]) / l) * d,
+      ]
+    for (const d of [-3, 0, 3]) expect(height(...side(d))).toBe(0)
+    expect(from(side(-3))(side(3))).toBeGreaterThan(0)
+    expect(from(side(-3))(side(3)) * 0.25).toBeLessThan(10)
+    // and with their head clear of it: the arch's crown is 0.38 under the water
+    const water = CHANNEL.to[1] + ((CHANNEL.from[1] - CHANNEL.to[1]) * UNDER) / n
+    expect(water - 0.38).toBeGreaterThan(1.95)
   })
 
   it('TS-43: there is level ground in front of every door, with room to turn', () => {
@@ -313,6 +344,55 @@ describe('nothing cuts through anything', () => {
   })
 })
 
+describe('the ways', () => {
+  it('AD-13: every way lies on the ground, whole, and hangs over no wall', () => {
+    // all that is drawn in the ways' color: a point of it is no higher over what is right under it than the paving is thick
+    let points = 0
+    const off = []
+    town.root.traverse((o) => {
+      if (!o.kit || !o.body) return
+      const { position: p, col } = o.body.geometry.attributes
+      for (let i = 0; i < p.count; i += 3) {
+        const c = new THREE.Color(col.getX(i), col.getY(i), col.getZ(i))
+        if (c.getHexString(THREE.LinearSRGBColorSpace) !== 'f3e6cb') continue
+        const T = [0, 1, 2].map((k) => [p.getX(i + k), p.getY(i + k), p.getZ(i + k)])
+        for (const [u, v] of [
+          [0.02, 0.02],
+          [0.96, 0.02],
+          [0.02, 0.96],
+          [0.5, 0.01],
+          [0.01, 0.5],
+          [0.49, 0.49],
+          [0.33, 0.33],
+        ]) {
+          const [x, y, z] = [0, 1, 2].map((k) => T[0][k] * (1 - u - v) + T[1][k] * u + T[2][k] * v)
+          points++
+          if (Math.abs(y - height(x, z)) > 0.05) off.push([x, y, z].map((q) => q.toFixed(2)).join())
+        }
+      }
+    })
+    expect(off).toEqual([])
+    expect(points).toBeGreaterThan(2000)
+  })
+
+  it('AD-13: no way folds over itself in a bend, and the round floor at the top of the walk is all on the rim', () => {
+    for (const { line, w } of ways()) {
+      const [p, r] = sidesOf(line, w)
+      line.slice(1).forEach((b, i) => {
+        const a = line[i],
+          d = [b[0] - a[0], b[1] - a[1]]
+        for (const side of [p, r]) {
+          const [q, s] = [side[i], side[i + 1]]
+          expect((s[0] - q[0]) * d[0] + (s[1] - q[1]) * d[1]).toBeGreaterThan(-1e-3)
+        }
+      })
+    }
+    for (let t = 0; t < 6.3; t += 0.1)
+      for (const r of [TOP.r / 2, TOP.r + 0.05])
+        expect(height(TOP.at[0] + Math.cos(t) * r, TOP.at[1] + Math.sin(t) * r)).toBeCloseTo(0, 6)
+  })
+})
+
 describe('what is written in it', () => {
   it('AD-10: every name is there, whole, from in front of it and from behind', () => {
     town.root.updateMatrixWorld(true)
@@ -447,6 +527,23 @@ describe('what is hidden in it', () => {
     for (let i = 0; i < VINE.doublings; i++)
       expect(vine((i + 1) / VINE.doublings) / vine(i / VINE.doublings)).toBeCloseTo(2, 12)
     expect(vine(1)).toBe(VINE.top)
+  })
+
+  it('AD-12: the rule beside the vine is marked from the soil, so it reads 1, 2, 4, 8 and 16 at the posts', () => {
+    expect([1, 2, 4, 8, 16].map(mark)).toEqual(
+      [0, 1, 2, 3, 4].map((i) => expect.closeTo(SOIL + vine(i / VINE.doublings), 10)),
+    )
+  })
+
+  it('AD-12: each line of Fine Print’s bill is shorter than the one before, and closer to it, by one and the same share', () => {
+    const lines = billLines(),
+      share = lines[1][1] / lines[0][1]
+    expect(lines.length).toBeGreaterThan(20)
+    expect(share).toBeLessThan(0.96)
+    lines.slice(1).forEach(([y, long], i) => {
+      expect(long / lines[i][1]).toBeCloseTo(share, 10)
+      if (i) expect((lines[i][0] - y) / (lines[i - 1][0] - lines[i][0])).toBeCloseTo(share, 10)
+    })
   })
 
   it('AD-12: each plant of the round bed is turned about 137.5 degrees from the one before', () => {

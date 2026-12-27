@@ -6,6 +6,27 @@ import { C, cut, newKit } from '../world-09/look.js'
 const PI = Math.PI
 const STONE = { ink: C.stoneI }
 
+/**
+ * Where a tap on a roof lands, for stall() (../town/parts.js): a slice at a time, so that it keeps to the slope and what can be
+ * seen past a corner of the roof is not the roof. gable: its ridge runs from front to back. lean: it is higher at the back.
+ */
+const SLICES = 4
+const slices = (h, up, f) =>
+  Array.from({ length: SLICES }, (_, i) => {
+    const at = (n) => h + (up * n) / SLICES
+    return [...f(at(i + 0.5)), at(i + 1), i ? at(i) : h - 0.15]
+  })
+export const overGable = (w, d, h, rise) =>
+  slices(h, rise + 0.25, (y) => {
+    const half = Math.max(0.2, (w / 2) * (1 - (y - h) / rise) + 0.3)
+    return [-half, half, -d - 0.35, 0.35]
+  })
+export const overLean = (w, d, h, rise) =>
+  slices(h, rise + 0.2, (y) => {
+    const front = 0.32 - ((y - h - 0.18) * (d + 0.64)) / rise
+    return [-w / 2 - 0.32, w / 2 + 0.32, -d - 0.32, Math.min(0.32, front)]
+  })
+
 /** The Hollow's own parts, on top of those every town is made of (../town/parts.js). */
 export function makeStoneAndGlass(town) {
   const { R, out, paint, word } = town

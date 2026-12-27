@@ -1452,11 +1452,14 @@ export const makeTown = (place) => (host, env) => {
         const X = o.x + d.x * t,
           Y = o.y + d.y * t,
           Z = o.z + d.z * t,
-          b = town.shades.find((s) => s.r == null && s.y1 - s.y0 > 1.5 && inShape(s, X, Y, Z))
+          b = town.shades.find(
+            (s) => (s.foot || (s.r == null && s.y1 - s.y0 > 1.5)) && inShape(s, X, Y, Z),
+          )
         if (b) {
-          const m = Math.min(b.w, b.d)
-          x = b.x + Math.sin(YAW + V.yaw) * m * 1.27
-          z = b.z + Math.cos(YAW + V.yaw) * m * 1.27
+          // foot: how far from its middle to stand, for a round building
+          const m = b.foot ?? Math.min(b.w, b.d) * 1.27
+          x = b.x + Math.sin(YAW + V.yaw) * m
+          z = b.z + Math.cos(YAW + V.yaw) * m
           break
         }
       }

@@ -120,8 +120,10 @@ export function buildGlasshouse(town) {
   k.pop()
   k.pop()
   out.solids.push({ x, z, r: r + 0.24 })
-  out.shades.push(
-    { x, z, w: 3.3, d: 3.3, a: 0, y0: FLOOR, y1: FLOOR + 3 },
-    { x, z, w: 2.2, d: 2.2, a: PI / 4, y0: FLOOR + 3, y1: FLOOR + 5 },
-  )
+  // as round as the glass and just inside it, so that what can be seen past it is not taken for it. A tap on it is a tap at its foot
+  for (const [y, R] of [
+    [base, r - 0.06],
+    [base + tall - 3.46, 3.4],
+  ])
+    out.shades.push({ x, y: FLOOR + y, z, r: R, foot: r + 1 })
 }
