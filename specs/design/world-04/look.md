@@ -43,7 +43,7 @@ Checked pairs (contrast ratio): soot on paper 11.5, soot on dust 7.3, paper on t
 **Motifs shared by every World 4 town**
 - **Shapes:** round arches (doorways, bridges, windows); chimneys with plumes of steam; rivets and spoked wheels.
 - **Materials:** red brick, timber, cast iron, canvas, rope, brass.
-- **The river:** visible from every town, through a window or on the horizon. It is the spine of the world map.
+- **The river:** visible from every town, through a window or on the horizon. On the world map its two branches meet below the spaceport and run to the sea (`places.md` §1).
 - **Signage:** hand-painted wooden boards, dark lettering on paper-coloured panels. In-world lettering may be decorative; numbers the player must read are always in the game's numeral face.
 - **Travel (the ride between towns):** a paddle steamer on the river, with the railway as a second route where the map needs one.
 - **Sound:** a distant steam whistle, water lapping on pilings, cart wheels on cobbles, the town clock on the hour.

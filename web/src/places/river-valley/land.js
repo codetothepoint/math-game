@@ -3,56 +3,206 @@
 import { findTown, findWorld, WORLDS } from '../../data/worlds.ts'
 
 const lerp = (a, b, t) => a + (b - a) * t,
-  ease = (t) => t * t * (3 - 2 * t)
+  ease = (t) => t * t * (3 - 2 * t),
+  clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const AT = [
-  { id: 'hearthbake', x: -4.5, z: 1.9, built: true },
-  { id: 'port-ledger', x: 4.1, z: 8.2, built: true },
-  { id: 'cogsworth', x: -4.3, z: -7.6 },
-  { id: 'fairgrounds', x: 4.2, z: -10.3 },
-  { id: 'compass-point', x: 4.1, z: -1.0 },
+  { id: 'hearthbake', x: -14.6, z: -5.2, built: true },
+  { id: 'port-ledger', x: 10.5, z: 7.8, built: true },
+  { id: 'cogsworth', x: -1.8, z: -9.6 },
+  { id: 'fairgrounds', x: 10.6, z: -9.6 },
+  { id: 'compass-point', x: 17.2, z: -0.9 },
 ]
 // Names and subjects are data (specs/worlds/world-04.yaml).
 export const TOWNS = AT.map((t) => {
   const { name, subject } = findTown(findWorld(WORLDS, 4), t.id)
   return { ...t, name, line: subject }
 })
-export const PORT = { x: -4.9, z: 8.4 }
+/** The middle of the landing pad, and the way that the ship's ramp points. */
+export const PORT = { x: -15.4, z: 6, turn: 1.2 }
 
-/** The middle of the river, and half its width. */
-const rx = (z) => 1.15 * Math.sin(z * 0.36 + 0.9) + 0.35 * Math.sin(z * 0.8) - 0.1,
-  half = (z) =>
-    0.95 +
-    (z > 9 ? (z - 9) ** 1.7 * 0.16 : 0) +
-    (z > 13 ? (z - 13) ** 2 * 0.42 : 0) +
-    (z < -12 ? -0.012 * Math.min(20, -12 - z) : 0)
+/** A smooth line through some points, each `step` or less apart. Anything after x and z is carried along. */
+const smooth = (pts, step) => {
+  const o = [],
+    end = pts.length - 1
+  for (let i = 0; i < end; i++) {
+    const P = [pts[Math.max(0, i - 1)], pts[i], pts[i + 1], pts[Math.min(end, i + 2)]],
+      // spaced by the root of the distance, so that it never loops or overshoots
+      gap = (a, b) => Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])) || 1e-3,
+      t1 = gap(P[0], P[1]),
+      t2 = t1 + gap(P[1], P[2]),
+      t3 = t2 + gap(P[2], P[3]),
+      n = Math.ceil(Math.hypot(P[2][0] - P[1][0], P[2][1] - P[1][1]) / step)
+    for (let j = 0; j < n; j++) {
+      const t = lerp(t1, t2, j / n),
+        mix = (a, b, u, v) => a.map((x, k) => lerp(x, b[k], (t - u) / (v - u))),
+        [a, b, c] = [mix(P[0], P[1], 0, t1), mix(P[1], P[2], t1, t2), mix(P[2], P[3], t2, t3)]
+      o.push(mix(mix(a, b, 0, t2), mix(b, c, t1, t3), t1, t2))
+    }
+  }
+  o.push(pts[end].slice())
+  return o
+}
+/** The nearest point of a line: [how far, which]. */
+const nearest = (line, x, z) => {
+  let [d, i] = [1e9, 0]
+  for (let k = 0; k < line.length; k++) {
+    const e = (line[k][0] - x) ** 2 + (line[k][1] - z) ** 2
+    if (e < d) [d, i] = [e, k]
+  }
+  return [Math.sqrt(d), i]
+}
+
+/**
+ * How far a place is from the nearest of many rounds, [x, z, how far across from the middle]. Past 4 it only says that it is far:
+ * the woods and the hills ask this thousands of times as the map opens, so only what is near is looked at.
+ */
+const around = (rounds) => {
+  const squares = new Map(),
+    of = (v) => Math.floor(v / 4)
+  for (const c of rounds) {
+    const [x, z, r = 0] = c
+    for (let i = of(x - r) - 1; i <= of(x + r) + 1; i++)
+      for (let j = of(z - r) - 1; j <= of(z + r) + 1; j++) {
+        const k = i * 1000 + j
+        if (!squares.has(k)) squares.set(k, [])
+        squares.get(k).push(c)
+      }
+  }
+  return (x, z) => {
+    let far = 4
+    for (const [a, b, r = 0] of squares.get(of(x) * 1000 + of(z)) ?? [])
+      far = Math.min(far, Math.sqrt((a - x) ** 2 + (b - z) ** 2) - r)
+    return far
+  }
+}
+
+// The water, as lines of [x, z, half its width]. The steamer's own river comes down out of Octus Valley, past the spaceport and
+// east to Port Myriad; the great river comes down the middle of the land and takes it to the sea.
+const CHANNEL = smooth(
+    [
+      [-11, -44, 0.6],
+      [-11.4, -27, 0.7],
+      [-9.8, -19.5, 0.8],
+      [-10.3, -14.6, 0.85],
+      [-9.6, -10.6, 0.9],
+      [-9, -7.6, 0.95],
+      [-9.15, -5.2, 1],
+      [-9.1, -2.4, 1],
+      [-9.7, 0.6, 1.02],
+      [-9.8, 3.2, 1],
+      [-9.1, 5.9, 1.15],
+      [-6.2, 7.5, 1.25],
+      [-2.6, 6.9, 1.25],
+      [0.8, 5.3, 1.3],
+      [3.8, 4.7, 1.4],
+      [5.6, 5.9, 1.2],
+      [5.95, 7.8, 1],
+      [5.98, 10, 1],
+      [6.2, 13, 1],
+    ],
+    0.2,
+  ),
+  GREAT = smooth(
+    [
+      [5, -44, 1],
+      [3.4, -28, 1.05],
+      [5.2, -19, 1.1],
+      [3.6, -13, 1.15],
+      [4, -9.2, 1.2],
+      [5.3, -5.4, 1.25],
+      [3.2, -1.2, 1.35],
+      [2.3, 2.4, 1.6],
+      [3.4, 6, 2.6],
+      [4.1, 9.2, 2.95],
+      [4.3, 10.4, 3.3],
+      [4.7, 12, 3.9],
+      [5, 14, 4.8],
+      [5.2, 16.5, 6.4],
+    ],
+    0.2,
+  ),
+  RIVERS = [CHANNEL, GREAT]
+/** The shore, from the south-west round to the north-east: the sea is to the south and the east of it. */
+const SHORE = smooth(
+    [
+      [-70, 17],
+      [-42, 15.6],
+      [-28, 14.2],
+      [-19, 14.6],
+      [-9, 13.3],
+      [-1, 13.8],
+      [6, 14.6],
+      [12, 13.9],
+      [16.4, 12],
+      [19.2, 8.4],
+      [21, 4],
+      [21.7, -1.5],
+      [22.6, -6],
+      [26, -10.4],
+      [33, -14],
+      [46, -17],
+      [70, -18],
+    ],
+    0.4,
+  ),
+  SEA = [...SHORE, [70, 70], [-70, 70]]
+const inSea = (x, z) => {
+  let y = false
+  for (let i = 0, j = SEA.length - 1; i < SEA.length; j = i++) {
+    const [a, b] = [SEA[i], SEA[j]]
+    if (a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]) y = !y
+  }
+  return y
+}
+/** How far from a river's water, or how far into it where that is less than nothing. */
+const offRiver = (river, x, z) => {
+  const [d, i] = nearest(river, x, z)
+  return d - river[i][2]
+}
+const offWater = (x, z) =>
+  Math.min(
+    ...RIVERS.map((r) => offRiver(r, x, z)),
+    nearest(SHORE, x, z)[0] * (inSea(x, z) ? -1 : 1),
+  )
 
 /** Half a road's width: with its edge line, and of the way itself. */
 const ROAD = 0.34,
   WAY = 0.29
 
+/** Where the steamer's river is at z, along the part of it that the steamer goes. */
+const channelAt = (z) => {
+  const i = CHANNEL.findIndex((p, k) => p[1] >= -8 && p[1] <= z && CHANNEL[k + 1][1] > z),
+    [a, b] = [CHANNEL[i], CHANNEL[i + 1]]
+  return a.map((v, k) => lerp(v, b[k], (z - a[1]) / (b[1] - a[1])))
+}
 // Where the steamer stops: the end of a level stage on the west bank (side -1) or the east one (side 1), and the corners of the
 // way that leads to it. Each is where the river runs almost straight, so that the steamer lies along the stage.
-const stop = (z, side, way) => {
-  const at = [rx(z) + side * (half(z) + 0.05), z]
+const stop = ([x, z, wide], side, way) => {
+  const at = [x + side * (wide + 0.05), z]
   return { at, side, way: [...way, [at[0] + side * 0.7, z]] }
 }
+/** The foot of the ship's ramp. */
+const fromPad = (d) => [PORT.x + Math.sin(PORT.turn) * d, PORT.z + Math.cos(PORT.turn) * d],
+  FOOT = fromPad(2.58)
 const STOPS = {
-  // from the foot of the ship's ramp
-  spaceport: stop(6.6, -1, [
-    [-3.14, 10.28],
-    [-2.7, 8.6, 2],
-    [-2.88, 6.6, 0.55],
-  ]),
+  // from the pad, by the foot of the ship's ramp
+  spaceport: stop(channelAt(3.2), -1, [fromPad(1.7), [...fromPad(3.65), 0.85], [-12.6, 3.2, 0.85]]),
   // from Octus Valley's square
-  hearthbake: stop(1.45, -1, [[-3.4, 1.5]]),
+  hearthbake: stop(channelAt(-5.2), -1, [[-13.4, -5.2]]),
   // from the stone of Port Myriad's quay
-  'port-ledger': stop(8.2, 1, [[3, 8.2]]),
+  'port-ledger': stop([5.95, 7.8, 1], 1, [[9.4, 7.8]]),
 }
 const each = (f) => Object.fromEntries(Object.entries(STOPS).map(([id, s]) => [id, f(s, id)]))
 // Raised ways: two bridges and the stages. Each has a level deck, and the road rises to it in one easy slope.
 const DECK = 0.23, // how far a bridge's deck is above the roads
   PIER = 0.246, // level with the steamer's deck
-  BRIDGES = [-4.3, 11.3].map((z) => ({ x: rx(z), z, w: half(z) + 0.5 })),
+  BRIDGES = [
+    [CHANNEL, -10.6],
+    [GREAT, -9.2],
+  ].map(([river, z]) => {
+    const [x, , wide] = river.reduce((a, b) => (Math.abs(b[1] - z) < Math.abs(a[1] - z) ? b : a))
+    return { x, z, w: wide + 0.5 }
+  }),
   SLOPE = 1.7,
   STAGE = 1.65, // how much road rises to a stage
   rise = (d, len) => (d <= 0 ? 1 : d >= len ? 0 : ease(1 - d / len))
@@ -90,71 +240,64 @@ const way = (pts) => {
   o.push(pts[pts.length - 1].slice(0, 2))
   return o
 }
-// The roads: a ring through every town over the two bridges, with a short way in to each. Where two meet, both curves are drawn.
+// The roads: one long road round the land, from the spaceport through every town to Port Myriad, over the two bridges. It crosses the
+// steamer's river above the highest place that the steamer goes to.
 const ROADS = [
-  // Evenwheel, the north bridge, Fourfair
-  [
-    [-5.3, -6.6],
-    [-5.3, -4.3, 1],
-    [3.9, -4.3, 1],
-    [4.3, -8.9],
-  ],
-  // Octus Valley, the north bridge, down the east side, the south bridge and home up the west side
-  [
-    [-5, 0.6],
-    [-5.5, -1.6, 2.5],
-    [-5.2, -4.3, 1],
-    [7.3, -4.3, 1],
-    [7.3, 0.9, 3],
-    [7.9, 4, 3],
-    [7.1, 7.8, 3],
-    [7.4, 11.3, 2],
-    [-7.7, 11.3, 2.2],
-    [-7.4, 7.4, 4],
-    [-7.8, 4.2, 2.6],
-    [-7.1, 1.9, 1.5],
-    [-5, 1.9],
-  ],
-  // Fourfair to the east side
-  [
-    [5.6, -9.9],
-    [7.2, -9.9, 1.2],
-    [7.8, -6.9, 2.4],
-    [7.3, -4, 3],
-    [7.3, 0.2],
-  ],
-  // straight on past the north bridge, from Octus Valley to Evenwheel
-  [
-    [-5.3, -6.6],
-    [-5.3, -4.3, 8],
-    [-5.4, -2.2],
-  ],
-  // Fourfair and the east side, from the north bridge and past it
-  [
-    [4.3, -8.9],
-    [3.9, -4.3, 0.9],
-    [6.4, -4.3],
-  ],
-  [
-    [5, -4.3],
-    [7.33, -4.3, 1],
-    [7.6, -5.8],
-  ],
-  // in to Eulerwick, from both ways along the road
-  ...[-2.4, 0.6].map((z) => [
-    [6, -1],
-    [7.3, -1, 0.7],
-    [7.3, z],
-  ]),
-  // in to Port Myriad
-  ...[2.7, 5.4].map((x) => [
-    [4.1, 9.6],
-    [4.1, 11.3, 0.7],
-    [x, 11.3],
-  ]),
+  ...[
+    // up the valley to Octus Valley
+    [
+      [-15.3, 4.4],
+      [-15.4, 2.6],
+      [-16.2, -0.2],
+      [-15.6, -2.6],
+      [-14.8, -4],
+    ],
+    // on up it, over the river, and through a gap in the hills to Evenwheel
+    [
+      [-14.4, -6.4],
+      [-14.2, -8.4],
+      [-13.1, -10.1],
+      [-11.8, -10.6],
+      [-9.6, -10.6],
+      [-7.4, -10.6],
+      [-5.6, -10.2],
+      [-3.4, -9.6],
+      [-2.6, -9.6],
+    ],
+    // over the great river to Fourfair
+    [
+      [-1, -9.4],
+      [0.6, -9.5],
+      [1.8, -9.2],
+      [4, -9.2],
+      [6.4, -9.2],
+      [7.8, -9],
+      [9.6, -9.4],
+    ],
+    // to Eulerwick, out on its bluff
+    [
+      [11.4, -8.8],
+      [13, -7],
+      [13.4, -4.6],
+      [15, -3],
+      [16.4, -2],
+    ],
+    // and round to Port Myriad
+    [
+      [16.8, 0],
+      [16.6, 2.4],
+      [15, 4.6],
+      [14.8, 7],
+      [14.2, 9.6],
+      [12.5, 11.3],
+      [11.2, 11],
+      [10.6, 10.1],
+      [10.5, 9.2],
+    ],
+  ].map((r) => smooth(r, 0.12)),
   // to the landing stages
-  ...Object.values(STOPS).map((s) => s.way),
-].map(way)
+  ...Object.values(STOPS).map((s) => way(s.way)),
+]
 // Each stage's road, and how far each point of it still has to go to the stage
 const STAGES = Object.values(STOPS).map((stop) => {
   const { side } = stop,
@@ -165,39 +308,59 @@ const STAGES = Object.values(STOPS).map((stop) => {
   return { road, left, side, end: road[road.length - 1] }
 })
 /**
- * The steamer, in its own terms: u across, v along it with the bow at the far end. Its deck is level with the stages. AST-3R rolls
- * aboard over a guard rail deck that reaches as far out as the paddle wheels do, and rides on the open foredeck behind the bow.
+ * The steamer, in its own terms: u across, v along it. Both its ends are bows, like a ferry's, so it goes either way and never
+ * turns round. Its deck is level with the stages. AST-3R rolls aboard over a guard rail deck that reaches as far out as the paddle
+ * wheels do, and rides on the open deck at the end that is downriver.
  */
 const BOAT = {
   y: 0.06,
   deck: 0.24,
   hull: [
-    [-0.42, -1.0],
-    [-0.46, 0.55],
-    [-0.3, 1.05],
-    [0, 1.3],
-    [0.3, 1.05],
-    [0.46, 0.55],
-    [0.42, -1.0],
+    [0, -1.5],
+    [-0.3, -1.24],
+    [-0.46, -0.72],
+    [-0.46, 0.72],
+    [-0.3, 1.24],
+    [0, 1.5],
+    [0.3, 1.24],
+    [0.46, 0.72],
+    [0.46, -0.72],
+    [0.3, -1.24],
   ],
-  wheels: { u: 0.54, v: -0.2, r: 0.4, w: 0.08 },
-  guard: { u: 0.64, v0: 0.24, v1: 0.88 },
-  seat: 0.56,
+  wheels: { u: 0.54, v: 0, r: 0.38, w: 0.08 },
+  guard: { u: 0.64, v0: 0.42, v1: 1.06 },
+  seat: 0.74,
 }
-/** Where the steamer is, and the way it points, when its middle is at z. */
-const boatAt = (z) => [rx(z), Math.atan2(rx(z - 0.3) - rx(z), -0.3)]
+// The way the steamer goes: down the middle of its river, from above Octus Valley's stage to past Port Myriad's, and how far along.
+const TRACK = CHANNEL.filter((p) => p[1] > -9 && p[1] < 12.5),
+  FAR = [0]
+for (let i = 1; i < TRACK.length; i++)
+  FAR.push(FAR[i - 1] + Math.hypot(TRACK[i][0] - TRACK[i - 1][0], TRACK[i][1] - TRACK[i - 1][1]))
+const LONG = FAR[FAR.length - 1],
+  track = (s) => {
+    let i = clamp(Math.floor((s / LONG) * (FAR.length - 1)), 0, FAR.length - 2)
+    while (i > 0 && FAR[i] > s) i--
+    while (i < FAR.length - 2 && FAR[i + 1] < s) i++
+    const f = (s - FAR[i]) / (FAR[i + 1] - FAR[i])
+    return [0, 1].map((k) => lerp(TRACK[i][k], TRACK[i + 1][k], f))
+  }
+/** Where the steamer is, and the way it points, when it has come so far down its river. Both its ends keep to the river's middle. */
+const boatAt = (s) => {
+  const [a, b] = [track(s - 0.9), track(s + 0.9)]
+  return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.atan2(b[0] - a[0], b[1] - a[1])]
+}
 /** A place on the steamer, on the map. */
-const aboard = (z, u, v) => {
-  const [x, a] = boatAt(z)
+const aboard = (s, u, v) => {
+  const [x, z, a] = boatAt(s)
   return [x + u * Math.cos(a) + v * Math.sin(a), z - u * Math.sin(a) + v * Math.cos(a)]
 }
-/** Where the steamer's middle is when its foredeck lies beside a stage. */
-const berth = (z) => {
-  let b = z
-  for (let i = 0; i < 20; i++) b += z - aboard(b, 0, BOAT.seat)[1]
-  return b
+/** How far along the steamer is when its deck lies beside a stage. */
+const berth = ({ at }) => {
+  let s = FAR[nearest(TRACK, ...at)[1]]
+  for (let i = 0; i < 20; i++) s += at[1] - aboard(s, 0, BOAT.seat)[1]
+  return s
 }
-const BERTHS = each((s) => berth(s.at[1])),
+const BERTHS = each(berth),
   /** The steamer never goes past the first or the last of them. */
   REACH = [Math.min(...Object.values(BERTHS)), Math.max(...Object.values(BERTHS))]
 /** The steamer's outline, wheels and guards included, as points close together. */
@@ -213,12 +376,12 @@ const SIDES = [
         [out, w.v + w.r],
         [0, w.v + w.r],
       ],
-      [
-        [0, g.v0],
-        [s * g.u, g.v0],
-        [s * g.u, g.v1],
-        [0, g.v1],
-      ],
+      ...[-1, 1].map((e) => [
+        [0, e * g.v0],
+        [s * g.u, e * g.v0],
+        [s * g.u, e * g.v1],
+        [0, e * g.v1],
+      ]),
     ]
   }),
 ].flatMap((line) =>
@@ -233,11 +396,15 @@ const SIDES = [
 )
 const DEEP = 0.4 // half a stage's width
 /** A stage's river end, from north to south: it follows the steamer's side, as near as it can be and clear of it the whole way past. */
-const quay = ({ at, side }) => {
+const quay = ({ at, side }, id) => {
   // how near its side comes, in thin slices of the stage: how far out, and where
   const n = 8,
     near = new Map()
-  for (let b = REACH[1]; b >= REACH[0] - 0.01; b -= 0.02)
+  for (
+    let b = Math.max(REACH[0], BERTHS[id] - 4);
+    b < Math.min(REACH[1], BERTHS[id] + 4) + 0.01;
+    b += 0.02
+  )
     for (const c of SIDES) {
       const [px, pz] = aboard(b, ...c),
         [out, z] = [-side * px, pz - at[1]],
@@ -245,7 +412,7 @@ const quay = ({ at, side }) => {
       if (Math.abs(z) <= DEEP + 0.01 && out < (near.get(slice)?.[0] ?? 9)) near.set(slice, [out, z])
     }
   // a straight cut, at the slant that brings its middle nearest
-  let best = [-9, 0]
+  let best = [-99, 0]
   for (let m = -1; m <= 1; m += 0.02) {
     let c = 9
     for (const [out, z] of near.values()) c = Math.min(c, out - m * z)
@@ -284,54 +451,126 @@ const lift = (x, z) => {
 /** Where wheels touch: the ground, or the slope or deck there. */
 const floorAt = (x, z) => 0.06 + lift(x, z)
 const onDeck = (x, z) => BRIDGES.some((b) => Math.abs(z - b.z) < 0.7 && Math.abs(x - b.x) < b.w)
-const offRoad = (x, z) => {
-  let d = 99
-  for (const r of ROADS) for (const p of r) d = Math.min(d, Math.hypot(p[0] - x, p[1] - z))
-  return d
-}
+const offRoad = around(ROADS.flat())
+/** Port Myriad's quay, along the water: west, north, east, south. */
+const QUAYSIDE = [6.95, 5.9, 12.7, 9.95]
 // Beyond the towns the land is wild: ponds with reeds, flower meadows, rocky hills and woods, out past every edge
 const PONDS = [
-    [-11.6, 5.2, 1.7, 1.05],
-    [12.2, -6.6, 1.5, 1],
-    [11.4, 6.6, 1.3, 0.8],
-    [13.7, 8.1, 1.7, 0.9],
-    [10.6, 9.1, 0.8, 0.5],
-    [-17.6, -5.4, 1.8, 1.1],
-    [22, 2.4, 2, 1.2],
-    [-24, 7, 2, 1.2],
+    [-2.6, 1, 1.4, 0.85],
+    [-1.2, 2.4, 0.8, 0.5],
+    [9.4, -3.2, 1.7, 1],
+    [-20.4, 8.4, 1.6, 1],
+    [14.6, -13.6, 1.5, 0.9],
+    [-7.4, 10.8, 1.3, 0.7],
+    [-29, 4, 2, 1.2],
+    [17, -17.5, 1.8, 1],
   ],
   MEADOWS = [
-    [-10.4, 0.6, 2.3, 1.5, 0],
-    [10.4, 2.6, 2, 1.7, 1],
-    [-10.2, -9.6, 2.2, 1.5, 2],
-    [10.6, -2.2, 1.7, 1.3, 2],
-    [-3.7, -12.6, 1.9, 1.2, 1],
-    [-15.6, 1.4, 2.4, 1.4, 1],
-    [16.2, -1.8, 2.2, 1.6, 0],
-    [-13.8, 9.4, 2.2, 1.3, 2],
-    [20, -7, 2.6, 1.6, 1],
-    [-21, -1.5, 2.6, 1.5, 0],
-    [26, 7, 3, 1.6, 2],
-    [-28, -7, 3, 1.8, 1],
-    [-8.6, -17.6, 2.2, 1.4, 0],
-    [8.4, -17.4, 2.2, 1.4, 1],
-    [6, -24, 2, 1.2, 2],
+    [-12, -1.4, 1.5, 1.2, 0],
+    [-0.4, -2.6, 2.2, 1.5, 1],
+    [9.2, 1.2, 2.4, 1.5, 0],
+    [6.9, -13, 1.9, 1.2, 2],
+    [14, -10.6, 1.5, 1.1, 1],
+    [-3, 10.4, 1.9, 1.1, 0],
+    [-17.6, 11.2, 2.2, 1.3, 1],
+    [19, 3.2, 1.2, 1.1, 2],
+    [-25, 9.6, 3, 1.6, 2],
+    [-4.6, 4.3, 1.5, 0.9, 2],
+    [18.4, -8.6, 2.2, 1.6, 0],
+    [-33, -4, 3, 1.8, 0],
+    [24, -15, 2.6, 1.4, 1],
+    [-0.6, -14.8, 1.7, 1, 0],
+    [9.6, -17, 2.2, 1.2, 2],
   ],
+  /** Islands off the shore, each half as wide as the one before it. */
+  ISLES = [1.7, 0.85, 0.425, 0.2125].map((r, i, all) => [
+    -13 + all.slice(0, i).reduce((x, a, j) => x + a * 1.35 + all[j + 1] * 1.35, 0),
+    18.6 + i * 0.12,
+    r,
+  ]),
   HILLS = [
-    [-12.6, -3.2, 1.9, 1.15],
-    [-10.6, -3.9, 1.3, 0.75],
-    [13.2, -11.2, 2.1, 1.3],
-    [15.2, -10.6, 1.5, 0.9],
-    [15.8, 4.6, 1.7, 1],
-    [-17.6, 6, 1.9, 1.1],
-    [-19.8, -9.5, 2.4, 1.5],
-    [21, -2.2, 2, 1.2],
-    [-25, 2, 2.4, 1.4],
-    [27, -5, 2.6, 1.6],
-    [-8.6, -26, 2.6, 1.6],
-    [14.6, -26.6, 2.6, 1.5],
-    [-15, -16, 2, 1.2],
+    [12.6, 0.4, 1.3, 0.8],
+    [8.2, -5.9, 1.3, 0.8],
+    [18.6, -12.8, 1.9, 1.2],
+    [17.2, -11.5, 1.2, 0.75],
+    [-23.6, 6.6, 1.6, 0.95],
+    [-13.4, 11.2, 1.5, 0.8],
+    [-26.6, 12, 2, 1.1],
   ]
+/**
+ * The high ground, as lines of [x, z, how high, how wide]: two walls of hills with Octus Valley between them, open to the south, and
+ * the mountains that the rivers come down from.
+ */
+const RIDGES = [
+  [
+    [-22.6, 3.4, 0.7, 2],
+    [-20.6, 0.4, 2.2, 1.9],
+    [-19.7, -3, 3.2, 1.9],
+    [-19.5, -6.4, 3.5, 1.9],
+    [-19.6, -10, 3.3, 2],
+    [-19, -14, 3.7, 2.4],
+    [-17, -18, 4.2, 2.8],
+  ],
+  [
+    [-18.2, -16.2, 3.6, 2.6],
+    [-14.2, -14.6, 3.7, 1.9],
+    [-13.6, -19, 4, 2.4],
+  ],
+  [
+    [-5.5, 1.4, 1, 1.1],
+    [-5.8, -1.4, 2.7, 1.35],
+    [-5.9, -4.6, 3.4, 1.45],
+    [-5.9, -7.8, 3, 1.3],
+  ],
+  [
+    [-6.1, -13.2, 3, 1.5],
+    [-5.6, -17, 3.8, 2.1],
+    [-3.6, -20.4, 3.8, 2.5],
+  ],
+  [
+    [-30, -14, 3.6, 3.2],
+    [-27, -21, 5, 3.4],
+    [-19.4, -24.6, 6, 3.2],
+    [-15, -27, 5.6, 3],
+  ],
+  [
+    [-6.4, -25.6, 5.8, 2.9],
+    [-1.4, -26.2, 6.4, 3],
+  ],
+  [
+    [10.2, -24.6, 5.4, 3.2],
+    [16.6, -25.2, 6.5, 3.2],
+    [24, -23.6, 5, 3.4],
+    [32, -22.6, 3.8, 3.2],
+  ],
+].map((r) => smooth(r, 0.5))
+const raw = (x, z) => {
+  let h = 0
+  for (const r of RIDGES) {
+    let one = 0
+    for (const [a, b, high, wide] of r) {
+      const d = ((a - x) ** 2 + (b - z) ** 2) / (wide * wide)
+      if (d < 6) one = Math.max(one, high * Math.exp(-d) * (1 + 0.06 * Math.sin(a * 1.3 + b * 0.9)))
+    }
+    h = Math.hypot(h, one)
+  }
+  return h
+}
+/** How far from anything that needs level ground: water, roads, towns, the spaceport, meadows and hills that stand alone. */
+const level = around([
+  ...RIVERS.flat().map(([x, z, w]) => [x, z, w + 0.25]),
+  ...SHORE.map(([x, z]) => [x, z, 0.25]),
+  ...ROADS.flat().map(([x, z]) => [x, z, ROAD + 0.1]),
+  ...TOWNS.map((t) => [t.x, t.z, 2.7]),
+  [PORT.x, PORT.z, 2.6],
+  ...[...PONDS, ...MEADOWS, ...HILLS].map(([x, z, r]) => [x, z, r + 0.2]),
+])
+/** How high the ground is: nothing by the water, the roads and the towns, rising to the hills beyond them. */
+const ground = (x, z) => {
+  const h = raw(x, z)
+  if (h < 0.05) return 0
+  return h * ease(clamp(level(x, z) / (1 + h * 0.42), 0, 1)) * ease(clamp((h - 0.05) / 0.4, 0, 1))
+}
 const inRound = (l, m) => (x, z) =>
     l.some((f) => Math.hypot((f[0] - x) / (f[2] + m), (f[1] - z) / ((f[3] ?? f[2]) + m)) < 1),
   inPond = inRound(PONDS, 0.35),
@@ -340,20 +579,16 @@ const inRound = (l, m) => (x, z) =>
     0.2,
   ),
   inMeadow = inRound(MEADOWS, 0)
-/** Port Myriad's quay, along the water: west, north, east, south. */
-const QUAYSIDE = [0.72, 6.3, 6.3, 10.35]
 const busy = (x, z, m) =>
   (x > QUAYSIDE[0] - m && x < QUAYSIDE[2] + m && z > QUAYSIDE[1] - m && z < QUAYSIDE[3] + m) ||
-  Math.abs(x - rx(z)) < half(z) + 0.35 + m ||
-  z > 14.2 ||
+  offWater(x, z) < 0.35 + m ||
   TOWNS.some((t) => Math.hypot(t.x - x, t.z - z) < 2.35 + m) ||
   Math.hypot(PORT.x - x, PORT.z - z) < 2.3 + m
 
 /** The way from the ship's ramp to its stage. */
-const WALK = STOPS.spaceport.road.slice(1)
-/** The foot of the ship's ramp, and where AST-3R waits on each stage. */
-const FOOT = [PORT.x + Math.sin(0.75) * 2.58, PORT.z + Math.cos(0.75) * 2.58],
-  HOME = each(({ at, side }, id) => [QUAYS[id][4][0] + side * 0.52, at[1]])
+const WALK = STOPS.spaceport.road.slice(nearest(STOPS.spaceport.road, ...FOOT)[1] + 1)
+/** Where AST-3R waits on each stage. */
+const HOME = each(({ at, side }, id) => [QUAYS[id][4][0] + side * 0.52, at[1]])
 
 export {
   STOPS,
@@ -370,8 +605,14 @@ export {
   boatAt,
   ROAD,
   WAY,
-  rx,
-  half,
+  RIVERS,
+  SHORE,
+  SEA,
+  TRACK,
+  inSea,
+  offRiver,
+  offWater,
+  ground,
   BRIDGES,
   PIER,
   lift,
@@ -379,6 +620,7 @@ export {
   onDeck,
   ROADS,
   offRoad,
+  ISLES,
   PONDS,
   MEADOWS,
   HILLS,
