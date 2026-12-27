@@ -599,8 +599,19 @@ export function makeDock(host, env) {
   }
 
   /* ───────── the plates (LD-20) ───────── */
+  /** The wheels stand at the number that was off, and no finger is on one. */
+  const stillOff = () =>
+    atPlates() && board.last !== null && board.set === board.last && D?.hit.wheel === undefined
+  /** Mary says so, and the first truck shows how to count it. */
+  function countTruck() {
+    count = moved = clock()
+    line = { kind: 'count', text: NOT_YET, from: clock(), to: Infinity }
+    tell(NAME.count(board.each, board.wheels))
+    again('work', 'live')
+  }
   /** What a screen reader hears: the sum to do, and never its answer. */
   function askPlates() {
+    if (stillOff()) return countTruck()
     line ??= { kind: 'write', text: WRITE_IT, from: clock(), to: Infinity }
     tell(NAME.write(sumOf(board), board.left))
   }
@@ -608,6 +619,12 @@ export function makeDock(host, env) {
   const sumOf = (b) => pageOf(b, rows).done.map((d) => d.each)
   /** The trucks go if the number is what is on them. If it isn't, nothing leaves, and the first of them shows how to count it. */
   function sendOff() {
+    if (stillOff()) {
+      // The same number again: so that nobody presses it and nothing happens, it is all said once more.
+      off = clock()
+      play('wobble')
+      return countTruck()
+    }
     if (!turns() || !canSend(board)) return
     const at = focused()
     begin()
@@ -617,13 +634,11 @@ export function makeDock(host, env) {
     play('button')
     landed = clock()
     if (complete(board)) return finish()
-    count = off = moved = clock()
-    line = { kind: 'count', text: NOT_YET, from: clock(), to: Infinity }
+    off = clock()
     play('wobble')
     keep()
-    tell(NAME.count(board.each, board.wheels))
+    countTruck()
     drawKeys()
-    again('work', 'live')
     if (at === 'lever') focusOn(`wheel-${String(nextWheel())}`)
   }
 
@@ -775,9 +790,12 @@ export function makeDock(host, env) {
       keep()
       drawKeys()
     }
+    if (stillOff()) countTruck()
     again('work', 'live')
   }
-  const sayNumber = () => tell((atPlates() ? NAME.plates : NAME.number)(counter.number))
+  /** While a truck is counted that has been said instead. */
+  const sayNumber = () =>
+    count === null && tell((atPlates() ? NAME.plates : NAME.number)(counter.number))
 
   /* ───────── a finger ───────── */
   function target(p) {
@@ -789,7 +807,7 @@ export function makeDock(host, env) {
       return left?.at.signs.includes(WAYS[i]) ? { press: WAYS[i] } : {}
     }
     if (atPlates() && inside(p, M.lever, 4))
-      return turns() && canSend(board) ? { press: 'send' } : {}
+      return turns() && (canSend(board) || stillOff()) ? { press: 'send' } : {}
     if (inside(p, M.lever, 4))
       return phase === 'lift'
         ? { later: 'lever' }
@@ -814,7 +832,8 @@ export function makeDock(host, env) {
     moved = clock()
     D = { id: e.pointerId, start: p, hit, far: false, most: 0, k: 0 }
     page.hold(e)
-    hush()
+    // What Mary says of a number that was off stays as long as it stands there.
+    if (!stillOff()) hush()
     take()
     again('work', 'live')
   }
@@ -904,6 +923,7 @@ export function makeDock(host, env) {
     }
     if (D.hit.lever && D.k) sprung = { from: D.k, t0: clock() - SPRING / 4, tap: false }
     D = null
+    if (count === null && stillOff()) countTruck()
     again('work', 'live')
   }
 

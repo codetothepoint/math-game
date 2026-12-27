@@ -804,6 +804,88 @@ describe('LD-20: the plates, played', () => {
     expect(s.said()).toMatch(/^Only 3 left/)
   })
 
+  const REASON = 'Not yet. Count a truck. 1 stack, no rows, 3 single crates.'
+  /** Whether Mary says it now, and the truck is being counted. */
+  const counted = (s: Setup): boolean => {
+    // Words that go take a moment to.
+    vi.advanceTimersByTime(200)
+    drawn.length = 0
+    const frames = vi.spyOn(globalThis, 'requestAnimationFrame')
+    vi.advanceTimersByTime(1500)
+    const many = frames.mock.calls.length > 80
+    frames.mockRestore()
+    expect(drawn.includes('Not yet. Count a truck.')).toBe(many)
+    if (many) expect(s.said()).toBe(REASON)
+    return many
+  }
+
+  it('a round opened again after a number that was off opens as it was left: it says so, and a truck is counted', () => {
+    const s = atPlates([100, 3])
+    write(s, 13)
+    s.click(/^Send/)
+    const again = setup(null, s.text())
+    s.game.stop()
+    expect(again.said()).toBe(REASON)
+    expect(counted(again)).toBe(true)
+    expect(drawn).not.toContain('Now write what each truck got.')
+    again.press(/^tens/, '0')
+    again.press(/^hundreds/, '1')
+    expect(again.said()).toBe('103 on every plate')
+    // Left with another number on the wheels, it is the sum that is to be written.
+    expect(setup(null, again.text()).said()).toBe('3 left. Now write what each truck got. 100 + 3.')
+    again.click(/^Send/)
+    expect(over(again)).toBe(true)
+    // Under reduce motion nothing moves, and it is said all the same.
+    const calm = setup(null, s.text(), true)
+    vi.advanceTimersByTime(500)
+    expect(calm.said()).toBe(REASON)
+    expect(drawn).toContain('Not yet. Count a truck.')
+  })
+
+  it('whenever the number that was off stands there again, so does the reason, and a press on the grey Send brings it back', () => {
+    const s = atPlates([100, 3])
+    write(s, 13)
+    s.click(/^Send/)
+    expect(counted(s)).toBe(true)
+    // Turned away and back, by keys and by taps.
+    s.press(/^tens/, 'ArrowUp')
+    expect(counted(s)).toBe(false)
+    s.press(/^tens/, 'ArrowDown')
+    expect(counted(s)).toBe(true)
+    const { x, y, w, h } = s.box(/^tens/)
+    s.tap(...more(s.box(/^tens/)))
+    expect(s.said()).toBe('23 on every plate')
+    expect(counted(s)).toBe(false)
+    s.tap(x + w / 2, y + h * 0.75)
+    expect(counted(s)).toBe(true)
+    // A finger on a wheel has it to itself. Let go where it was, it is as before.
+    const [from, to] = [y + h * 0.3, y + h * 0.95]
+    s.send('pointerdown', x + w / 2, from)
+    expect(counted(s)).toBe(false)
+    s.send('pointermove', x + w / 2, to)
+    s.send('pointermove', x + w / 2, from)
+    expect(counted(s)).toBe(false)
+    s.send('pointerup', x + w / 2, from)
+    expect(s.names()).toContain('Send the trucks with 13 each')
+    expect(counted(s)).toBe(true)
+    // So it is where the finger is taken away.
+    s.send('pointerdown', x + w / 2, from)
+    window.dispatchEvent(new Event('blur'))
+    expect(counted(s)).toBe(true)
+    // A touch anywhere else takes nothing away, and a press on Send answers.
+    s.tap(...(middle(s.box('Learn how')).map((v, i) => v + (i ? 60 : 0)) as [number, number]))
+    expect(counted(s)).toBe(true)
+    s.sounds.length = 0
+    s.tap(...middle(s.box(/^Send/)))
+    expect(s.sounds).toEqual(['wobble'])
+    expect(counted(s)).toBe(true)
+    s.press(/^ones/, ' ')
+    expect(s.sounds).toEqual(['wobble', 'wobble'])
+    expect(counted(s)).toBe(true)
+    // It is the same number still, and counts once (LD-08).
+    expect(s.state().unfinished?.written).toMatchObject({ set: 13, off: 1, last: 13 })
+  })
+
   it('LD-08, LD-23: written at once it is right at first try, with paper bits where no pull was too many', () => {
     const s = atPlates([100, 3])
     write(s, 103)
