@@ -6,9 +6,11 @@ import type { Rect } from '../shop/kind.ts'
 import { seededRandom } from '../shared/random.ts'
 import type { Glass } from './plan.ts'
 import { RAIL } from './plan.ts'
+import { written } from './growth.ts'
 import { SIGN } from './words.ts'
 import { BLUE, GIVEN, GOLD, INK, MADE, PALE, PAPER, ROSE } from './skin.ts'
 
+const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
 const f = (v: number): string => String(Math.round(v * 10) / 10)
 const f2 = (v: number): string => String(Math.round(v * 100) / 100)
 
@@ -96,15 +98,22 @@ export interface Axis {
   readonly unit: number
   readonly name: (v: number) => string
 }
-/** The dark glass with its graph: the hours along the bottom are under the rail (`rail`). */
-export function glass(
+/** The numbers up the side: every other one, where they would touch. */
+export const sideOf = (
   g: Glass,
-  need: number,
-  crewAt: number,
-  notches: number,
-  hour: number,
-  name: (v: number) => string,
-): string {
+): { words: string; spot: readonly [number, number, number, number] }[] =>
+  [0, 0.5, 1, 1.5, 2]
+    .filter((k) => k % 1 === 0 || (g.need / 2) * g.u > g.size)
+    .map((k) => {
+      const words = written(g.need * k)
+      const [w, h] = [wide(words, g.size), g.size * 0.76]
+      return { words, spot: [g.left - 10 - w, g.y(g.need * k) - h / 2, w, h] }
+    })
+/** How far the bracket reaches to either side. */
+export const armOf = (g: Glass): number => Math.max(10, Math.min(15, g.box.h / 18))
+/** The dark glass with its graph: the hours along the bottom are under the rail (`rail`). */
+export function glass(g: Glass, crewAt: number, notches: number, hour: number): string {
+  const { need } = g
   const { x, y, w, h } = g.box
   const [l, r] = [g.left, g.right]
   let faint = ''
@@ -115,11 +124,10 @@ export function glass(
     if (i % 2) faint += `M${f(l)} ${f(g.y(v))}H${f(r)}`
     else {
       clear += `M${f(l)} ${f(g.y(v))}H${f(r)}`
-      // Every other one, where they would touch.
-      if (i % 4 === 0 || (need / 2) * g.u > g.size)
-        names += text(l - 10, g.y(v) + 1, g.size, name(v), { fill: PALE, at: 'end' })
     }
   }
+  for (const { words, spot } of sideOf(g))
+    names += text(l - 10, spot[1] + spot[3] / 2 + 1, g.size, words, { fill: PALE, at: 'end' })
   for (let k = 0; k < notches; k++) {
     const up = `M${f(g.x(k))} ${f(g.axis)}V${f(g.y(g.max))}`
     if ((crewAt - k) % hour) faint += up
@@ -129,7 +137,7 @@ export function glass(
   let hatch = ''
   for (let i = -20; i < (r - l) / 22 + 4; i++) hatch += `M${f(l + i * 22)} ${f(high)}l200 -200`
   const gx = g.x(crewAt)
-  const arm = Math.max(10, Math.min(15, g.box.h / 18))
+  const arm = armOf(g)
   const side = (s: -1 | 1): string =>
     `M${f(gx + s * arm * 0.5)} ${f(high)}h${f(s * arm * 0.55)}V${f(low)}h${f(-s * arm * 0.55)}`
   return (
@@ -348,69 +356,79 @@ export const card = ({ x, y, w, h }: Rect, r = 8): string =>
   box(x, y, w, h, r, { fill: PAPER, ink: C.stoneI })
 const pin = (x: number, y: number): string => dot(x, y, 5, { fill: C.clay, ink: C.clayI, w: 1.6 })
 
+const CREW = ['Stone crew at', 'Crew at'] as const
 /** What there is to know about a flask, in a line. */
 export interface Fact {
   readonly text: string
+  /** The same, saying that it is the flask's, where the card is wide enough. */
+  readonly full?: string
   readonly letter?: string
   readonly tint?: string
 }
 /** CR-56: the order with the flask's facts under it, where there is no room for a label: nothing in it is under 14 dp. */
-function orderAnd(r: Rect, time: string, amount: string, facts: readonly Fact[]): string {
-  const [cx, w] = [r.x + r.w / 2, r.w - 12]
-  const crew = 'Stone crew at'
-  const headWide = (size: number): number => wide(crew, size) + 5 + wide(time, size + 2)
-  const row = headWide(14) + 12 + wide(amount, 14) <= w
-  const rows = (row ? 1 : 2) + facts.length
+function orderAnd(r: Rect, time: string, needs: string, facts: readonly Fact[]): string {
+  const [cx, w] = [r.x + r.w / 2, r.w - 10]
+  const [long] = CREW
+  const headWide = (crew: string, size: number): number =>
+    wide(crew, size) + 5 + wide(time, size + 2)
+  const rowWide = (crew: string, size: number): number =>
+    headWide(crew, size) + size * 0.4 + wide(needs, size)
+  // When and how much on one line, in fewer words where it is narrow, and else on two.
+  const crew = CREW.find((c) => rowWide(c, 14) <= w)
+  const rows = (crew ? 1 : 2) + facts.length
   const pitch = (r.h - 12) / rows
   const least = (all: (size: number) => number): number => {
     let size = Math.min(17, pitch - 2)
     while (size > 14 && all(size) > w) size -= 0.5
     return Math.max(14, size)
   }
-  const size = least((s) =>
-    row ? headWide(s) + 14 + wide(amount, s) : Math.max(headWide(s), wide(amount, s)),
-  )
+  const when = crew ?? long
+  const size = least((s) => (crew ? rowWide(crew, s) : Math.max(headWide(long, s), wide(needs, s))))
   const soft = { fill: '#6b5a78', at: 'start' } as const
-  const [head, need] = [headWide(size), wide(amount, size)]
-  const x = cx - (row ? head + 14 + need : head) / 2
+  const head = headWide(when, size)
+  const gap = Math.min(14, w - head - wide(needs, size))
+  const x = cx - (crew ? head + gap + wide(needs, size) : head) / 2
   let y = r.y + 4 + pitch / 2
   let s =
     card(r) +
-    text(x, y, size, crew, soft) +
+    text(x, y, size, when, soft) +
     text(x + head, y - 0.4, size + 2, time, { at: 'end' }) +
-    (row
-      ? text(x + head + 14, y, size, amount, { fill: C.goldI, at: 'start' })
-      : text(cx, (y += pitch), size, amount, { fill: C.goldI }))
+    (crew
+      ? text(x + head + gap, y, size, needs, { fill: C.goldI, at: 'start' })
+      : text(cx, (y += pitch), size, needs, { fill: C.goldI }))
   y += pitch / 2 + 2
   s += path(`M${f(r.x + 14)} ${f(y)}h${f(r.w - 28)}`, { ink: '#d8cbb8', w: 1.4 })
   y += 2 - pitch / 2
   const lead = facts.some((q) => q.letter) ? 21 : 0
-  const small = least((s1) => lead + Math.max(...facts.map((q) => wide(q.text, s1))))
-  const most = lead + Math.max(...facts.map((q) => wide(q.text, small)))
-  for (const q of facts) {
+  const roomy = facts.every((q) => lead + wide(q.full ?? q.text, 14) <= w)
+  const says = facts.map((q) => (roomy ? (q.full ?? q.text) : q.text))
+  const small = least((s1) => lead + Math.max(...says.map((t) => wide(t, s1))))
+  const most = lead + Math.max(...says.map((t) => wide(t, small)))
+  facts.forEach((q, i) => {
     y += pitch
     if (q.letter)
       s +=
         dot(cx - most / 2 + 8, y, 8, { fill: q.tint ?? PAPER, ink: INK, w: 1.6 }) +
         text(cx - most / 2 + 8, y + 0.3, 14, q.letter)
     s += lead
-      ? text(cx - most / 2 + lead, y, small, q.text, { at: 'start' })
-      : text(cx, y, small, q.text)
-  }
+      ? text(cx - most / 2 + lead, y, small, says[i] ?? '', { at: 'start' })
+      : text(cx, y, small, says[i] ?? '')
+  })
   return s
 }
 /** The crew's order, as roomy as its card. `facts`: what the flask's label says, where that has no room of its own. */
 export function order(
   r: Rect,
   time: string,
-  need: string,
+  need: number,
   each: boolean,
   facts: readonly Fact[] = [],
 ): string {
-  const amount = `${need} million per mL${each ? ' each' : ''}`
-  if (facts.length > 0) return orderAnd(r, time, amount, facts)
+  const needs = SIGN.needs(need, each)
+  if (facts.length > 0) return orderAnd(r, time, needs, facts)
   const [cx, w] = [r.x + r.w / 2, r.w - 18]
   if (r.h >= 100) {
+    const amount = needs.replace('needs ', '')
     const s = r.h / 124
     const soft = { fill: '#6b5a78' }
     const small = fitted(['The stone crew comes at'], 15, 14, w)
@@ -424,17 +442,21 @@ export function order(
       pin(cx, r.y)
     )
   }
-  // Two lines: when, and how much.
-  const [a, b] = ['Stone crew at', amount]
-  const size = fitted([`${a} ${time}`], 17, 14, w - 6)
+  // When, and how much, which goes on in a line of its own where the card is narrow.
+  const [crew] = CREW
+  const size = fitted([`${crew} ${time}`], 17, 14, w - 6)
   const big = size * 1.2
-  const all = wide(a, size) + size * 0.4 + wide(time, big)
-  const [y1, y2] = [r.y + r.h * 0.32, r.y + r.h * 0.7]
+  const all = wide(crew, size) + size * 0.4 + wide(time, big)
+  const [amount, per] = needs.split(' per ')
+  const lines = wide(needs, 14) <= w ? [needs] : [amount ?? '', `per ${per ?? ''}`]
+  const least = fitted(lines, lines.length > 1 ? 16 : 18, 14, w)
+  const row = r.h * (lines.length > 1 ? 0.27 : 0.38)
+  const y1 = r.y + r.h * (lines.length > 1 ? 0.24 : 0.32)
   return (
     card(r) +
-    text(cx - all / 2, y1, size, a, { fill: '#6b5a78', at: 'start' }) +
+    text(cx - all / 2, y1, size, crew, { fill: '#6b5a78', at: 'start' }) +
     text(cx + all / 2, y1 - 0.5, big, time, { at: 'end' }) +
-    text(cx, y2, fitted([b], 18, 14, w), b, { fill: C.goldI })
+    lines.map((t, i) => text(cx, y1 + row * (i + 1), least, t, { fill: C.goldI })).join('')
   )
 }
 
@@ -464,8 +486,63 @@ const wavy = (x: number, y: number, size: number): string => {
     `M${f(x - w)} ${f(y + dy + size * 0.05)}q${f(w * 0.5)} ${f(-size * 0.2)} ${f(w)} ${f(-size * 0.03)}t${f(w)} ${f(-size * 0.03)}`
   return path(one(-size * 0.09) + one(size * 0.12), { ink: GIVEN, w: size * 0.085 })
 }
+/** As much of a page as says how wide its rule is. */
+export type Wide = Pick<Page, 'start' | 'minutes' | 'wait' | 'double'>
+/** How a round's rules are written: how big, how much room the widest takes, and whether the words beside it have any. */
+export interface Type {
+  readonly size: number
+  readonly all: number
+  readonly words: number
+}
+/** A rule is never written smaller than this. */
+const LEAST = 20
+/** Where writing starts and ends on a page: a narrow one has no margin with holes in it. */
+const marginOf = (
+  { w }: Rect,
+  letter: string,
+): { roomy: boolean; margin: number; room: number } => {
+  const roomy = w > 420
+  const margin = roomy ? 34 : letter ? 32 : 10
+  return { roomy, margin, room: w - margin - (roomy ? 14 : 4) - 14 }
+}
+const topOf = ({ minutes, wait }: Wide): string =>
+  wait === null ? minutes : `${minutes} − ${wait}`
+function measure(size: number, of: readonly Wide[], at: string) {
+  const most = (words: (one: Wide) => string, sz: number): number =>
+    Math.max(...of.map((one) => wide(words(one), sz, true)))
+  const small = Math.max(14, size * 0.56)
+  const frac =
+    Math.max(
+      most(topOf, small),
+      most((o) => o.double, small),
+    ) + 6
+  const head = most((o) => o.start, size) + size * 0.26 + size * 0.6 + size * 0.26
+  const two = wide('2', size, true) + 3
+  const eq = size * 0.28 + size * 0.55 + size * 0.28
+  const slot = Math.max(66, wide(`at ${at}`, 16, true))
+  return { small, frac, two, all: head + two + frac + eq + slot }
+}
+/**
+ * CR-04: settled once for the widest of all the rules a round can come to, so that nothing jumps while the flask moves, nor
+ * when the result comes in.
+ */
+export function typeOf(
+  r: Rect,
+  { letter, at }: Pick<Page, 'letter' | 'at'>,
+  all: readonly Wide[],
+): Type {
+  const { room } = marginOf(r, letter)
+  const words =
+    Math.max(...[SIGN.growing, SIGN.warm, SIGN.toDouble].map((t) => wide(t, 15.5, true))) + 24
+  const beside = measure(LEAST, all, at).all + words <= room ? words : 0
+  const most = Math.min(38, r.h * 0.39)
+  // Without them there is a line under the rule, for what the food did.
+  let size = beside ? most : clamp((r.h - 32) / 1.61, LEAST, most)
+  while (size > LEAST && measure(size, all, at).all + beside > room) size -= 0.5
+  return { size, all: measure(size, all, at).all, words: beside }
+}
 /** The lab book, with the rule as people write it (CR-04). */
-export function book(r: Rect, rule: Page): string {
+export function book(r: Rect, rule: Page, type: Type = typeOf(r, rule, [rule])): string {
   const { x, y, w, h } = r
   let s =
     box(x + 4, y + 6, w, h, 8, { fill: 'rgba(40,25,50,.3)' }) +
@@ -474,9 +551,7 @@ export function book(r: Rect, rule: Page): string {
   let lines = ''
   for (let i = y + 30; i < y + h - 12; i += 24) lines += `M${f(x + 12)} ${f(i)}H${f(x + w - 12)}`
   s += path(lines, { ink: '#d5e3e6', w: 1.4 })
-  // A narrow page has no margin with holes in it.
-  const roomy = w > 420
-  const margin = roomy ? 34 : rule.letter ? 32 : 10
+  const { roomy, margin, room } = marginOf(r, rule.letter)
   if (roomy) {
     s += path(`M${f(x + margin)} ${f(y + 8)}V${f(y + h - 8)}`, { ink: '#edb7a6', w: 1.6 })
     for (let i = 0; i < 4; i++)
@@ -491,33 +566,16 @@ export function book(r: Rect, rule: Page): string {
   const sum = rule.sum
   const { legend } = rule
   const inner = { l: x + margin + (roomy ? 14 : 4), r: x + w - 14 }
-  // As big as fits, with the words beside it where there is room for them.
-  const measure = (size: number) => {
-    const small = Math.max(14, size * 0.56)
-    const top = rule.wait === null ? rule.minutes : `${rule.minutes} − ${rule.wait}`
-    const frac = Math.max(wide(top, small, true), wide(rule.double, small, true)) + 6
-    const head = wide(rule.start, size, true) + size * 0.26 + size * 0.6 + size * 0.26
-    const two = wide('2', size, true) + 3
-    const eq = size * 0.28 + size * 0.55 + size * 0.28
-    const slot = Math.max(
-      66,
-      wide(sum?.text ?? '', size * 1.04, true),
-      wide(`at ${rule.at}`, 16, true),
-    )
-    return { small, top, frac, head, two, eq, slot, all: head + two + frac + eq + slot }
-  }
-  const words = Math.max(...legend.map((t) => wide(t, 15.5, true))) + 24
-  const most = Math.min(38, h * 0.39)
-  const room = inner.r - inner.l
-  const withWords = measure(24).all + words <= room
-  // Without room beside it, what the food did goes under the rule, which makes way for it.
-  const under = !withWords && rule.but !== null && sum !== null && sum.seen > 0
-  let size = under ? Math.max(21, Math.min(most, h * 0.31)) : most
-  while (size > 21 && measure(size).all + (withWords ? words : 0) > room) size -= 0.5
-  const m = measure(size)
+  const { size, words } = type
+  const withWords = words > 0
+  const m = measure(size, [rule], rule.at)
   // Never so high that the minutes, on top of it all, leave the page.
-  const by = Math.max(y + h * (under ? 0.45 : 0.56), y + 9 + m.small * 1.05 + size * 0.52)
-  let at = inner.l + Math.max(0, (room - m.all - (withWords ? words : 0)) * (roomy ? 0.12 : 0.5))
+  const by = Math.max(
+    withWords ? y + h * 0.56 : Math.min(y + h * 0.56, y + h - 22 - size * 0.5),
+    y + 9 + m.small * 1.05 + size * 0.52,
+  )
+  const spare = room - type.all - words
+  let at = inner.l + Math.max(0, spare * (roomy ? 0.12 : 0.5))
   const hand = (t: string, dx: number, dy: number, sz: number, fill: string, left = true): string =>
     text(at + dx, by + dy, sz, t, { fill, hand: true, at: left ? 'start' : 'middle' })
   s += hand(rule.start, 0, 0, size, start)
@@ -530,10 +588,14 @@ export function book(r: Rect, rule: Page): string {
   const up = bar - m.small * 0.63
   if (rule.wait === null) s += hand(rule.minutes, mid, up - by, m.small, mins, false)
   else {
-    const all = wide(m.top, m.small, true)
+    const all1 = wide(topOf(rule), m.small, true)
     s +=
-      text(at + mid - all / 2, up, m.small, rule.minutes, { fill: mins, hand: true, at: 'start' }) +
-      text(at + mid + all / 2, up, m.small, `− ${rule.wait}`, {
+      text(at + mid - all1 / 2, up, m.small, rule.minutes, {
+        fill: mins,
+        hand: true,
+        at: 'start',
+      }) +
+      text(at + mid + all1 / 2, up, m.small, `− ${rule.wait}`, {
         fill: GIVEN,
         hand: true,
         at: 'end',
@@ -548,11 +610,15 @@ export function book(r: Rect, rule: Page): string {
     ? wavy(at + size * 0.27, by, size)
     : hand('=', size * 0.27, 0, size * 0.85, GIVEN, false)
   at += size * 0.55 + size * 0.28
-  if (sum && sum.seen > 0)
-    s += see(
-      sum.seen,
-      text(at, by, size * 1.04, sum.text, { fill: GIVEN, hand: true, at: 'start' }),
+  if (sum && sum.seen > 0) {
+    // One far too big is written a little smaller.
+    const end = inner.r - (withWords ? words - 8 : 0)
+    const its = Math.min(
+      size * 1.04,
+      (size * 1.04 * (end - at)) / wide(sum.text, size * 1.04, true),
     )
+    s += see(sum.seen, text(at, by, its, sum.text, { fill: GIVEN, hand: true, at: 'start' }))
+  }
   if (!sum || sum.seen < 1) {
     let dashes = ''
     for (let i = 0; i < 4; i++) dashes += `M${f(at + 2 + i * 16)} ${f(by + 12)}h9.500`
@@ -562,11 +628,10 @@ export function book(r: Rect, rule: Page): string {
         text(at + 31, by - 11, 16, `at ${rule.at}`, { fill: MADE, hand: true }),
     )
   }
-  at += m.slot
-  if (under)
+  if (!withWords && rule.but !== null && sum && sum.seen > 0)
     s += see(
       sum.seen,
-      text(inner.r, y + h - 14.5, 14, `food ran low: ${rule.but ?? ''}`, {
+      text(inner.r, y + h - 13.5, 14, `food ran low: ${rule.but}`, {
         fill: MADE,
         hand: true,
         at: 'end',

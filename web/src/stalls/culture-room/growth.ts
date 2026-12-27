@@ -74,6 +74,18 @@ export function ruleOf(night: Night, i: number, set: Setting): Rule {
   }
 }
 
+/** Every rule a round's book can come to write, so that it can be laid out for all of them at once (CR-04). */
+export function rulesOf(night: Night): Rule[] {
+  const [notches, rungs] = night.ladder
+    ? [[0], Array.from({ length: night.ladder.rungs }, (_, k) => k)]
+    : [Array.from({ length: night.crewAt + 1 }, (_, k) => k), [0]]
+  return night.cultures.flatMap((_, i) =>
+    notches.flatMap((at) =>
+      rungs.map((rung) => ruleOf(night, i, { at: night.cultures.map(() => at), rung })),
+    ),
+  )
+}
+
 /** CR-01, CR-30: the bracket reaches an eighth either way. */
 export const bracket = (need: number): readonly [low: number, high: number] => [
   (need * 7) / 8,

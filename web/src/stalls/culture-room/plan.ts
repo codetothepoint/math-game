@@ -329,7 +329,8 @@ export interface Glass {
   readonly right: number
   readonly axis: number
   readonly top: number
-  /** The top of the graph in millions. */
+  /** What is needed, and the top of the graph, in millions. */
+  readonly need: number
   readonly max: number
   /** Where the words for the upright edge are: along it, over it where there is less room, or nowhere. */
   readonly unit: 'along' | 'over' | null
@@ -374,6 +375,7 @@ export function glassOf({ wall: w, shape }: Plan, n: Night): Glass {
     right,
     axis,
     top,
+    need: n.need,
     max,
     unit: along ? 'along' : tight || box.w < 200 ? null : 'over',
     size,

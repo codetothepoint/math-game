@@ -7,13 +7,19 @@ import {
   cells,
   clock,
   cultureOf,
+  judge,
   timeAt,
   written,
 } from '../../src/stalls/culture-room/growth.ts'
 import {
+  bracketSpot,
   clash,
+  lastOf,
+  makesWay,
   marksOf,
   readingsOf,
+  richSpot,
+  twicesOf,
   yesterdayOf,
   type Named,
   type Spot,
@@ -194,7 +200,7 @@ describe('what the player has to know is there to read (CR-55, CR-56)', () => {
           })
           if (n.ladder) expect(said).toContain(`Shaker free from ${clock(timeAt(n, 0))}`)
           // None of it runs over the edge of what it is on, or is too small to read (CR-57).
-          const mine = ink(g).filter((t) => /million|double|akes|Shaker|crew/.test(t.words))
+          const mine = ink(g).filter((t) => /million|double|akes|Shaker|[Cc]rew/.test(t.words))
           expect(mine.length).toBeGreaterThan(3)
           for (const t of mine) {
             const on = [p.order, home, p.wall, p.book].some((r) => within(t.spot, r))
@@ -422,4 +428,315 @@ it('CR-02: the time under the flask covers no part of another', () => {
       }
       g.game.stop()
     }
+})
+
+// ── in every window that is looked at one by one ──
+const SEEN: readonly Size[] = [
+  [2100, 980],
+  [927, 400],
+  [667, 375],
+  [891, 924],
+  [400, 860],
+  [412, 915],
+  [360, 640],
+]
+interface Dot {
+  readonly x: number
+  readonly y: number
+}
+/** From a number's edge to a dot, and from its middle. */
+const edge = ([x, y, w, h]: Spot, p: Dot): number =>
+  Math.hypot(Math.max(x - p.x, 0, p.x - x - w), Math.max(y - p.y, 0, p.y - y - h))
+const middle = ([x, y, w, h]: Spot, p: Dot): number => Math.hypot(x + w / 2 - p.x, y + h / 2 - p.y)
+const nearest = (it: Spot, own: Dot, others: readonly Dot[]): boolean =>
+  others.every((d) => edge(it, d) > edge(it, own) && middle(it, d) > middle(it, own))
+const spotted = (g: Glass, i: number, at: number, v: number): Dot & { i: number } => ({
+  i,
+  x: g.x(at),
+  y: g.y(v),
+})
+/** What somebody plots who halves back from the bracket all the way. */
+const plotted = (g: Glass, n: Night) =>
+  n.cultures.flatMap((c, i) =>
+    Array.from({ length: Math.floor(n.crewAt / c.double) }, (_, k) => ({
+      ...spotted(g, i, n.crewAt - (k + 1) * c.double, n.need / 2 ** (k + 1)),
+      words: written(n.need / 2 ** (k + 1)),
+      held: false,
+    })),
+  )
+
+describe('CR-47: no number is nearer another dot than its own, nor on the bracket', () => {
+  for (const window of SEEN)
+    it(`in a window of ${window.join(' by ')}`, () => {
+      const bad: string[] = []
+      let shown = 0
+      for (const level of LEVELS)
+        ROUNDS.pool(level).forEach((n, k) => {
+          const g = glassIn(window, n)
+          // The bracket as it is drawn: its arms, and half the thickness of its line.
+          const arm = Math.max(10, Math.min(15, g.box.h / 18)) * 1.05 + 2.1
+          const [left, top] = [g.x(n.crewAt) - arm, g.y((n.need * 9) / 8) - 2]
+          const bracket: Spot = [left, top, 2 * arm, (n.need / 4) * g.u + 4]
+          settings(n).forEach((set, j) => {
+            // At level 4 there are a hundred ways to set each.
+            if (level === 4 && (j + k) % 29) return
+            const dots = n.cultures.map((_, i) =>
+              Array.from({ length: n.crewAt + 1 }, (_1, t) => t)
+                .filter((t) => t >= (set.at[i] ?? 0))
+                .map((t) => ({ t, ...spotted(g, i, t, cells(n, i, set, t)) })),
+            )
+            const id = `${n.id} at ${set.at.join()}, ${String(set.rung)}`
+            const { numbers, ends } = readingsOf(g, n, set)
+            numbers.forEach((mine, i) => {
+              for (const [t, it] of mine) {
+                shown++
+                const own = dots[i]?.find((d) => d.t === t)
+                if (
+                  !own ||
+                  !nearest(
+                    it.spot,
+                    own,
+                    dots.flat().filter((d) => d !== own),
+                  )
+                )
+                  bad.push(`${it.words}: ${id}`)
+              }
+            })
+            // What a flask came to is always there, so it is the nearest, or a line leads from it to its dot.
+            for (const e of ends) {
+              const own = dots[e.i ?? 0]?.at(-1)
+              if (!own) throw new Error(id)
+              const others = dots.flat().filter((d) => Math.hypot(d.x - own.x, d.y - own.y) > 0.5)
+              if (clash(e.spot, bracket, 3)) bad.push(`${e.words} by the bracket: ${id}`)
+              const to = e.tie?.[1]
+              if (to ? to.x !== own.x || to.y !== own.y : !nearest(e.spot, own, others))
+                bad.push(`${e.words}: ${id}`)
+            }
+          })
+          // Yesterday's, and the player's own, but for a dot that a mark lies on.
+          const y = yesterdayOf(g, n)
+          y?.numbers.forEach((it, i) => {
+            const own = y.dots[i]
+            if (
+              it &&
+              own &&
+              !nearest(
+                it.spot,
+                own,
+                y.dots.filter((d) => d !== own),
+              )
+            )
+              bad.push(`${it.words} of yesterday: ${n.id}`)
+          })
+          const marks = plotted(g, n)
+          const lines = n.cultures.map((_, i) => marks.filter((m) => m.i === i))
+          marksOf(g, n, marks, lines).forEach((it, q) => {
+            const own = marks[q]
+            if (!it || !own) return
+            const old = (y?.dots ?? []).filter((d) => Math.hypot(d.x - own.x, d.y - own.y) > 12)
+            if (!nearest(it.spot, own, [...marks.filter((m) => m !== own), ...old]))
+              bad.push(`${it.words} plotted: ${n.id}`)
+          })
+        })
+      expect(shown).toBeGreaterThan(9000)
+      expect(bad.slice(0, 9)).toEqual([])
+    })
+})
+
+describe('CR-36: yesterday’s numbers can be read whatever is plotted', () => {
+  it('stand on top of every mark, line and flask', () => {
+    for (const window of SEEN)
+      for (const n of some(3, 3)) {
+        const { double } = cultureOf(n, 0)
+        const marks = [1, 2, 3, 4]
+          .map((k) => ({ notch: n.crewAt - k * double, value: n.need / 2 ** k }))
+          .filter((m) => m.notch >= 0)
+        const g = start(n, { at: [n.crewAt - 1], marks: [marks] }, window)
+        const all = [...(g.root.getElementById('art')?.querySelectorAll('*') ?? [])]
+        const said = [...(n.yesterday?.readings.map(String) ?? []), 'Yesterday']
+        const pale = all.filter(
+          (el) => el.getAttribute('fill') === '#a9d3dc' && el.tagName.toLowerCase() === 'text',
+        )
+        expect(pale.map((el) => el.textContent).sort()).toEqual(said.sort())
+        const dash = all.findLastIndex((el) => el.getAttribute('stroke-dasharray') === '3 7')
+        const dot = all.findLastIndex(
+          (el) => el.tagName.toLowerCase() === 'ellipse' && el.getAttribute('rx') === '7',
+        )
+        expect(Math.min(dash, dot)).toBeGreaterThan(0)
+        const flask = all.findIndex((el) => el.id === 'flask0')
+        for (const el of pale) expect(all.indexOf(el)).toBeGreaterThan(Math.max(dash, dot, flask))
+        g.game.stop()
+      }
+  })
+
+  it('and in a wide or a square window no mark that halves back lies under one', () => {
+    const bad: string[] = []
+    for (const window of [SEEN[0], SEEN[1], SEEN[3]] as readonly Size[])
+      for (const n of ROUNDS.pool(3)) {
+        const g = glassIn(window, n)
+        const y = yesterdayOf(g, n)
+        for (const it of [...(y?.numbers ?? []), y?.title])
+          if (!it || plotted(g, n).some((m) => edge(it.spot, m) < 6.9)) bad.push(n.id)
+      }
+    expect(bad.slice(0, 9)).toEqual([])
+  })
+})
+
+describe('CR-50: each of the two amounts says whose it is', () => {
+  for (const window of SEEN)
+    it(`in a window of ${window.join(' by ')}`, () => {
+      const p = planOf(viewOf(window), shapeOf(...window))
+      for (const level of LEVELS)
+        for (const n of some(level, 3)) {
+          const g = start(n, {}, window)
+          const on = (r: Rect) => ink(g).filter((t) => within(t.spot, r))
+          const said = on(p.order)
+            .map((t) => t.words)
+            .join(' ')
+          expect(said).toContain(
+            `needs ${written(n.need)} million per mL${level === 4 ? ' each' : ''}`,
+          )
+          const its = on(p.label ?? p.order)
+            .map((t) => t.words)
+            .join(' ')
+          const v = `${written(amount(n, 0, fresh(n)))} million`
+          if (level === 1 || level === 3)
+            expect([
+              its.includes(`The flask: ${v} per mL`),
+              its.includes(`The flask, asleep: ${v} per mL`),
+              its.includes(`In the flask: ${v}`),
+            ]).toContain(true)
+          g.game.stop()
+        }
+    })
+})
+
+describe('CR-04: the page is laid out once for a round', () => {
+  for (const window of SEEN)
+    it(`in a window of ${window.join(' by ')}`, () => {
+      const { book: page } = planOf(viewOf(window), shapeOf(...window))
+      for (const level of LEVELS)
+        for (const n of some(level, 2)) {
+          const looks = new Set<string>()
+          const look = (g: Stand): readonly Ink[] => {
+            const all = ink(g).filter((t) => within(t.spot, page))
+            const times = all.find((t) => t.words === '×')
+            const beside = all.some((t) => t.words === 'minutes to double')
+            const ran = all.some((t) => t.words === 'food ran low:')
+            looks.add(`${times?.size.toFixed(1) ?? '?'} ${String(beside || ran)}`)
+            return all
+          }
+          // Every notch, or every amount, one after the other.
+          const g1 = start(n, n.ladder ? { rung: 0 } : {}, window)
+          n.cultures.forEach((c, i) => {
+            const name = n.ladder
+              ? /how much/
+              : n.cultures[1]
+                ? `Flask ${'AB'[i] ?? ''}: when it starts`
+                : /when it starts$/
+            const last = n.ladder ? n.ladder.rungs - 1 : n.crewAt
+            for (let k = 0; k <= last; k++) {
+              const all = look(g1)
+              // What it has been warm for is called that wherever the words are there at all.
+              const over = all.find((t) => /^minutes (growing|warm)$/.test(t.words))
+              if (over && c.wait) expect(over.words === 'minutes warm').toBe(k >= c.wait)
+              const key = n.ladder ? 'ArrowDown' : 'ArrowLeft'
+              g1.key(name).node.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+              run(0.04)
+            }
+          })
+          g1.game.stop()
+          const g = start(n, off(n, -2), window)
+          submit(g)
+          look(g)
+          g.game.stop()
+          expect([...looks], n.id).toHaveLength(1)
+        }
+    })
+})
+
+describe('the last try and the words on the hatching', () => {
+  it('CR-11: Again shows what every flask came to that missed, whatever is plotted', () => {
+    const bad: string[] = []
+    for (const window of SEEN)
+      ROUNDS.pool(4).forEach((n, k) => {
+        const g = glassIn(window, n)
+        settings(n).forEach((set, j) => {
+          if ((j + k) % 23) return
+          const there = lastOf(g, n, set)
+          n.cultures.forEach((_, i) => {
+            const whose = there.some((e) => e.i === i || e.i === null)
+            if (judge(n, i, set) !== 'right' && !whose) bad.push(`${window.join(' by ')}: ${n.id}`)
+          })
+          if (there.some((e) => clash(e.spot, bracketSpot(g, n), 3))) bad.push(`${n.id}: bracket`)
+        })
+      })
+    expect(bad.slice(0, 9)).toEqual([])
+    for (const window of SEEN) {
+      const n = first(4)
+      const marks = [[{ notch: 7, value: 400 }], [{ notch: 6, value: 400 }]]
+      const g = start(n, { at: [4, 4], marks }, window)
+      submit(g)
+      g.press('Again')
+      expect(
+        ink(g).filter((t) => t.words === '400' && t.fill === ROSE),
+        window.join(' by '),
+      ).toHaveLength(1)
+      g.game.stop()
+    }
+  })
+
+  it('CR-57: “food runs low up here” makes way for a curve, tonight’s or the last try’s', () => {
+    let away = 0
+    for (const window of SEEN)
+      for (const level of LEVELS)
+        for (const n of some(level, 9)) {
+          const g = glassIn(window, n)
+          const words = richSpot(g)
+          settings(n).forEach((set, j) => {
+            if (level === 4 && j % 11) return
+            const over = n.cultures.some((_, i) =>
+              Array.from({ length: 600 }, (_1, k) => (n.crewAt * k) / 600)
+                .filter((t) => t >= (set.at[i] ?? 0))
+                .some((t) => edge(words, spotted(g, i, t, cells(n, i, set, t))) === 0),
+            )
+            if (!over) return
+            away++
+            expect(makesWay(g, n, set, null, []), n.id).toBe(true)
+            expect(makesWay(g, n, null, set, []), n.id).toBe(true)
+          })
+          expect(makesWay(g, n, null, null, [])).toBe(false)
+        }
+    expect(away).toBeGreaterThan(20)
+    // As it is drawn: level 2's first round with the most in the flask, in a narrow window.
+    const g = start(first(2), { rung: 0 }, [360, 640])
+    const there = () => ink(g).some((t) => t.words === 'food runs low up here')
+    expect(there()).toBe(true)
+    submit(g)
+    expect(there()).toBe(false)
+    g.press('Again')
+    expect(there()).toBe(false)
+    g.game.stop()
+  })
+
+  it('CR-47: a round that is right shows ×2 at least once, but at level 4', () => {
+    const bad: string[] = []
+    for (const window of [...SEEN, [320, 568], [568, 320]] as readonly Size[])
+      for (const level of [1, 2, 3, 5] as const) {
+        for (const n of ROUNDS.pool(level)) {
+          const g = glassIn(window, n)
+          const set = answer(n)
+          const called = readingsOf(g, n, set)
+          const all = twicesOf(g, n, set, called).filter((t) => t !== null)
+          const near = [bracketSpot(g, n), ...called.ends.map((e) => e.spot)]
+          if (!all.length || all.some((t) => near.some((o) => clash(t, o))))
+            bad.push(`${window.join(' by ')}: ${n.id}`)
+        }
+        const g = start(first(level), answer(first(level)), window)
+        submit(g)
+        expect(ink(g).filter((t) => t.words === '×2').length).toBeGreaterThan(0)
+        g.game.stop()
+      }
+    expect(bad.slice(0, 9)).toEqual([])
+  })
 })
