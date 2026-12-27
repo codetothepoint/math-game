@@ -33,8 +33,8 @@ function plan(at: Layout, n: number) {
   const { play, corner, shape, view } = at
   const { dp } = view
   const right = play.x + play.w
-  // In a low window the math is beside the stack, and not over it, so that the crates stay as high as they can.
-  const beside = shape === 'wide' && play.h < 660
+  // In a low window the math is beside the stack, and not over it, so that the crates stay as high as they can (PS-05).
+  const beside = shape === 'wide' ? play.h < 660 : shape === 'square' && play.h < 400 * dp
   const wheel = beside ? 15 : 22
   const low = play.y + play.h - cartHigh(wheel) - (beside ? 6 : 18)
   // In a big wide window the bars go on over the buttons, so the cart stands a little higher.
@@ -57,13 +57,18 @@ function plan(at: Layout, n: number) {
   const slot = (k: number): number => base - k * pitch
   const x = end + w / 2 + (shape === 'tall' ? 62 : 70)
   const left = right - 8 - x
-  // The last crate's bar ends before Again, which is beside the stack in a low window. Where that leaves it too short, the bars
-  // stand closer together over the buttons, each with its number.
+  // In a wide window the last crate's bar ends before Again. Where that leaves it too short, and in a low square window, the bars
+  // stand closer together on a card with the math, each with its number (PS-10).
   const again = view.right - view.safe.right * dp - 306 * dp
-  const close = beside && again - x < 130 * dp
+  const close = beside && (shape === 'square' || again - x < 130 * dp)
   const bars = beside && !close ? again - x : left
   const math: Rect = close
-    ? { x: x - 26, y: play.y + 4, w: right - 4 - x + 26, h: corner.y - play.y - 10 }
+    ? {
+        x: x - 26,
+        y: play.y + 4,
+        w: right - 4 - x + 26,
+        h: Math.min(corner.y, play.y + play.h) - play.y - 10,
+      }
     : beside
       ? { x: again + 22, y: 0, w: right - 4 - again - 22, h: 0 }
       : { x: play.x + 10, y: play.y + 4, w: play.w - 20, h: 0 }
@@ -417,7 +422,7 @@ function make(shop: Shop): ShopGame<Stack> {
         sign(sum.last, foot, LABEL.top, small, SOFT)
     }
     rows.forEach((r, j) => {
-      const fine = r.w / of / 100 / dp > 1.15
+      const fine = r.w / of / 100 / dp > 1.5
       s += pounds(r, worth(all[j] ?? '0'), of, ease(show.why), flat.includes(j) ? WARM : LIT, fine)
       if (j > 0) return
       const under = r.y + r.h + small * 0.72

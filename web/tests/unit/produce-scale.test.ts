@@ -175,7 +175,14 @@ describe('the stack', () => {
   })
 
   it('PS-05: the nearest crate has the finger all the way up the stack, in the lowest window too', () => {
-    for (const window of [[568, 320], [640, 360], WINDOWS.wide, WINDOWS.small] as const) {
+    for (const window of [
+      [568, 320],
+      [640, 360],
+      [600, 500],
+      [320, 568],
+      WINDOWS.wide,
+      WINDOWS.small,
+    ] as const) {
       const g = open(part, { window, kept: at(4, ROUNDS.fixed[4], [0, 1, 2, 3, 4], false) })
       const all = g.all(/^Take/).map((k) => k.middle) // from the top down
       const each = (all[4]![1] - all[0]![1]) / 4
@@ -263,7 +270,7 @@ describe('the result (PS §3)', () => {
   })
 
   it('squashes every crate that has a heavier one on it, and no other', () => {
-    for (const window of [WINDOWS.tall, [568, 320], WINDOWS.wide] as const) {
+    for (const window of [WINDOWS.tall, [568, 320], [600, 500], WINDOWS.wide] as const) {
       const g = open(part, { window, kept: at(5, L5, [0, 1, 2, 3, 4]) })
       g.press('Submit')
       run(12)
