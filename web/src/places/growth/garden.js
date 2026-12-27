@@ -40,7 +40,9 @@ export const FLOWERS = { i: 1.38, dr: -4.9, n: 150, turn: GOLDEN, r: 1.7 }
 /** Where the channel's water comes down. */
 export const BASIN = { i: 2.58, dr: 4.4 }
 /** The channel: from the spring on its mesa in the north-east to where it lets some of its water go. */
-export const CHANNEL = { from: [58, 4.4, -52.5], to: [18, 1.45, -19.7] }
+export const CHANNEL = { from: [58, 4.4, -52.5], to: [18, 1.7, -19.7] },
+  /** The bay on the rim that is high and wide enough to go through under it, for whoever goes all the way round. */
+  UNDER = 5
 
 /** The ways that leave the road, each a line of [x, z]. */
 export function ways() {
@@ -71,18 +73,43 @@ export function ways() {
   }
   // from the cable car to the top of the walk along the rim
   const spot = (i, r) => beside(i, r - reach(i))
-  all.push({ line: [beside(START + 0.06, -1.86), spot(3.8, 34), spot(3.88, 31.6), TOP], w: 1.05 })
+  all.push({
+    line: [beside(START + 0.06, -1.86), spot(3.83, 34), spot(3.9, 31.8), TOP.at],
+    w: 1.05,
+  })
+  // and from the round floor there on to the walk itself
+  all.push({ line: [TOP.at, spot(WALK.i1 + 0.02, TOP_R), spot(WALK.i1 - 0.01, TOP_R)], w: 1.05 })
   // straight across, behind the Seed Bank: from the Rumor Mill to the Vine Wall
   all.push({ line: CROSS.map(([i, r]) => spot(i, r)), w: 0.72 })
   // and from the last of the road to the glasshouse
   all.push({
     line: [beside(END - 0.12), beside(END + 0.1, 0.02), [AT_GLASS[0], GLASS.z + GLASS.r + 1.4]],
-    w: 0.8,
+    w: 0.74,
   })
   return all.map(({ line, w }) => ({ line: smooth(line, 9), w }))
 }
-/** Where the walk along the rim starts: a round floor. */
-const TOP = beside(WALK.i1 + 0.02, (rim(WALK.i1) + wall(WALK.i1)) / 2 - reach(WALK.i1 + 0.02))
+/** The middle of the walk along the rim, at its top. */
+const TOP_R = (rim(WALK.i1) + wall(WALK.i1)) / 2
+/** The round floor where one turns onto it: all of it on the rim, before the walk goes down and clear of the wall. */
+export const TOP = (() => {
+  const [i, r] = [WALK.i1 + 0.065, 1.45]
+  return { at: beside(i, wall(i) + r + 0.35 - reach(i)), r }
+})()
+/** The two sides of a way w to each side of a line. Inside a tight bend a side waits, so that it never runs back over itself. */
+export const sidesOf = (line, w) => {
+  const sides = [[], []]
+  line.forEach(([x, z], i) => {
+    const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]],
+      l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+      [u, v] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+    for (const [n, s] of [w, -w].entries()) {
+      const p = [x - v * s, z + u * s],
+        was = sides[n].at(-1)
+      sides[n].push(was && (p[0] - was[0]) * u + (p[1] - was[1]) * v < 0 ? was : p)
+    }
+  })
+  return sides
+}
 /** Its bends: [place, how far from the middle]. No nearer than 6, so that it is no steeper than 1 in 12. */
 export const CROSS = [
   [5.42, reach(5.42) - 1.1],
@@ -97,21 +124,39 @@ export const CROSS = [
 export function buildGarden(town) {
   const { zone, slim, solid, out, spotFrame } = town,
     q = rnd(91)
+  const paths = ways(),
+    fromTop = ([x, z]) => Math.hypot(x - TOP.at[0], z - TOP.at[1]),
+    meet = paths.filter(({ line }) => [line[0], line.at(-1)].some((p) => fromTop(p) < 0.01))
+  /** Well inside one of the ways that meet at the round floor, or on that floor. */
+  const inside = (x, z) =>
+    fromTop([x, z]) < TOP.r - 0.02 ||
+    meet.some(({ line, w }) =>
+      line.slice(1).some(([u, v], i) => {
+        const [a, b] = line[i],
+          [dx, dz] = [u - a, v - b],
+          t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1)))
+        return Math.hypot(a + dx * t - x, b + dz * t - z) < w - 0.02
+      }),
+    )
+  /** The line along the edge of a way: none where it would run across another. */
+  const edge = (k, a, b) => {
+    const n = fromTop([a[0], a[2]]) < 5 ? 5 : 1,
+      at = (t) => a.map((v, i) => v + (b[i] - v) * t)
+    for (let i = 0; i < n; i++) {
+      const [x, , z] = at((i + 0.5) / n)
+      if (!inside(x, z)) k.seg(at(i / n), at((i + 1) / n), WAY_L, 0.55)
+    }
+  }
   /** A way on the ground, whichever way that slopes. */
   const lay = (k, line, w) => {
-    const sides = [[], []]
-    line.forEach(([x, z], i) => {
-      const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]],
-        l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
-        [nx, nz] = [(-(b[1] - a[1]) / l) * w, ((b[0] - a[0]) / l) * w]
-      for (const [n, s] of [1, -1].entries()) {
-        const [u, v] = [x + nx * s, z + nz * s]
-        // over a wall's edge it stays with its middle
-        const [y, mid] = [height(u, v), height(x, z)]
-        sides[n].push([u, (Math.abs(y - mid) < 0.2 ? y : mid) + 0.02, v])
-      }
-    })
-    const [p, r] = sides
+    const sides = sidesOf(line, w).map((side) =>
+        side.map(([u, v], i) => {
+          // over a wall's edge it stays with its middle
+          const [y, mid] = [height(u, v), height(...line[i])]
+          return [u, (Math.abs(y - mid) < 0.2 ? y : mid) + 0.02, v]
+        }),
+      ),
+      [p, r] = sides
     for (let i = 0; i < line.length - 1; i++)
       k.solid(
         [p[i], p[i + 1], r[i + 1], r[i]],
@@ -122,19 +167,25 @@ export function buildGarden(town) {
         { flat: 1, c: WAY },
       )
     for (const side of sides)
-      k.path(
-        side.map(([x, y, z]) => [x, y + 0.008, z]),
-        WAY_L,
-        0.55,
+      side.slice(1).forEach((b, i) =>
+        edge(
+          k,
+          side[i].map((v, n) => v + 0.008 * (n % 2)),
+          b.map((v, n) => v + 0.008 * (n % 2)),
+        ),
       )
   }
 
   /* ---- ways ---- */
-  const paths = ways()
   {
     const k = zone()
     for (const { line, w } of paths) lay(k, line, w)
-    k.floor(disc(1.45, 24, TOP[0], TOP[1]), 0.04, WAY)
+    const round = disc(TOP.r, 36, ...TOP.at)
+    k.floor(round, 0.022, WAY)
+    round.forEach(([x, z], i) => {
+      const [u, v] = round[(i + 1) % round.length]
+      edge(k, [x, 0.03, z], [u, 0.03, v])
+    })
   }
 
   /* ---- the pond: half weed, half open water ---- */
@@ -245,7 +296,7 @@ export function buildGarden(town) {
     const k = zone(),
       { from, to } = CHANNEL,
       [bx, bz] = beside(BASIN.i, BASIN.dr)
-    const { n } = aqueduct(k, to, from, height, {
+    const { n, B } = aqueduct(k, to, from, height, {
       bay: 2.6,
       w: 0.95,
       mended: [1, 3],
@@ -256,13 +307,20 @@ export function buildGarden(town) {
     const [dx, dz] = [from[0] - to[0], from[2] - to[2]],
       l = Math.hypot(dx, dz),
       a = Math.atan2(-dz, dx)
-    // its piers, and all of it on the rim, where it is too low to go under
+    // its piers, and all of it on the rim but for one bay, where it is too low to go under
     for (let i = 0; i <= n; i++) {
       const [x, z] = [to[0] + (dx * i) / n, to[2] + (dz * i) / n]
       if (Math.hypot(x, z) > EDGE + 3) break
-      if (height(x, z) < -0.5) out.solids.push({ x, z, w: 0.42, d: 0.57, a })
-      else out.solids.push({ x: x + (dx / l) * 1.3, z: z + (dz / l) * 1.3, w: 1.62, d: 0.57, a })
-      out.shades.push({ x, z, w: 1.3, d: 0.5, a, y0: 0.2, y1: 1.8 })
+      const pier = height(x, z) < -0.5 || i === UNDER,
+        mid = [x + (dx / l) * (B / 2), z + (dz / l) * (B / 2)]
+      if (pier) out.solids.push({ x, z, w: 0.42, d: 0.57, a })
+      else out.solids.push({ x: mid[0], z: mid[1], w: B / 2 + 0.32, d: 0.57, a })
+      // its piers, and what they carry: there is nothing under the arches
+      const top = from[1] * (i / n) + to[1] * (1 - i / n)
+      out.shades.push(
+        { x, z, w: 0.31, d: 0.47, a, y0: height(x, z), y1: top - 0.3 },
+        { x: mid[0], z: mid[1], w: B / 2, d: 0.47, a, y0: top - 0.38, y1: top + 0.1 },
+      )
     }
     // over the end, and down into the basin
     const y0 = height(bx, bz) + 0.12,

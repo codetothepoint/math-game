@@ -287,6 +287,9 @@ export function buildGround(town) {
             [0, 3, 7, 4],
             [3, 2, 6, 7],
             [2, 1, 5, 6],
+            // and its two ends
+            ...(n && curb((js[n - 1] + a) / 2) ? [] : [[0, 1, 2, 3]]),
+            ...(n + 2 < js.length && curb((b + js[n + 2]) / 2) ? [] : [[4, 7, 6, 5]]),
           ],
           { c: C.stone, ink: C.stoneI, edge: 0.5, w: 0.8 },
         )
