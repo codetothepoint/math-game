@@ -383,7 +383,11 @@ export function makeDock(host, env) {
       done = finished(board)
     if (good) {
       landed = at
-      told = { before, at, slow: job.first && job.round.level === 2 ? SLOW : 1 }
+      told = {
+        before,
+        at,
+        slow: job.first && job.round.level === 2 && !before.lifts.length ? SLOW : 1,
+      }
       if (!done) line = { kind: 'good', text: GOOD(live(board)), from: at, to: Infinity }
     } else line = { kind: 'many', text: TOO_MANY, from: at, to: Infinity }
     play('button')

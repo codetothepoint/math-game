@@ -18,7 +18,7 @@ Mary runs the dock. A boat has brought 137 crates, four trucks are backed up to 
 ## 2. One round
 - LD-01: **The boat.** The crates stand in the middle of the platform in stacks of a hundred, rows of ten and single ones, with a sign beside them that says how many. The trucks are empty. On the docket the job stands at the top, `137 ÷ 4`, and under it, framed, the problem to solve now: `137 ÷ 4 = __`. The round is live at once (TS-31).
 - LD-02: **A good lift.** The hooks go down together, each with the number on the wheels. The moment the crates are down, everything tells the same split:
-  - On the docket the number parts into 120 and 17 with two short strokes, as in a number bond. The 120 goes to its own line, `120 ÷ 4 = 30` with a check mark, and steps back. The new problem, `17 ÷ 4 = __`, comes up under it in the frame. It takes 1 second, and on level 2's first round 1.8, because there the player makes the first split of their own.
+  - On the docket the number parts into 120 and 17 with two short strokes, as in a number bond. The 120 goes to its own line, `120 ÷ 4 = 30` with a check mark, and steps back. The new problem, `17 ÷ 4 = __`, comes up under it in the frame. It takes 1 second. The first split of level 2's first round takes 1.8, because it is the first that is the player's own.
   - On the platform the crates that stay slide together into a tidy pile of their own in the middle, and the sign turns over to `17`. It is a fresh, smaller job, and not something forgotten.
   - Each truck's plate counts up to 30, and Mary says what is next (LD-04).
   - The wheels go back to 0, and the ones that are too big for the new problem are shut (LD-05).

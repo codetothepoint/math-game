@@ -47,7 +47,7 @@ export const part = (t, from, to) => ease(clamp((t - from) / (to - from), 0, 1))
  * are written out.
  */
 export const SPLIT = { room: 140, part: 380, hold: 640, settle: 850, done: 1000 }
-/** On level 2's first round it takes its time: there the player makes the first split of their own. */
+/** The first split of level 2's first round takes its time: it is the first that is the player's own. */
 export const SLOW = 1.8
 export function splitting(t, whole = false) {
   // Nothing is left of it: the line is done, and the one that waited is next.
