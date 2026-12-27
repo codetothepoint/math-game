@@ -34,6 +34,9 @@ describe('the saved game', () => {
       { place: 'valley', spot: 'spaceport' },
       { place: 'valley', spot: 'hearthbake' },
       { place: 'valley', spot: 'port-ledger' },
+      { place: 'valley', spot: 'spaceport', world: 9 },
+      { place: 'valley', spot: 'growth', world: 9 },
+      { place: 'town', town: 'growth', stall: 'culture-room' },
       { place: 'town', town: 'hearthbake', stall: null },
       { place: 'town', town: 'hearthbake', stall: 'bakery' },
       { place: 'town', town: 'port-ledger', stall: 'warehouse-floor' },
@@ -103,8 +106,33 @@ describe('the saved game', () => {
     })
   })
 
+  it('GF-09: another world’s map reads as World 4’s spaceport to a build from when there was one world', () => {
+    const text = writeSave({ ...SAVE, where: { place: 'valley', spot: 'growth', world: 9 } })
+    expect(JSON.parse(text)).toMatchObject({
+      v: 1,
+      where: { place: 'valley', spot: 'spaceport', world: 9, stop: 'growth' },
+      stalls: SAVE.stalls,
+    })
+  })
+
+  it('GF-09: a world or a spot of a later build is the nearest spaceport, with nothing lost', () => {
+    const on = (where: object) => readSave(JSON.stringify({ ...SAVE, v: 1, where, stand: null }))
+    const first = { place: 'valley', spot: 'spaceport' }
+    expect(on({ ...first, world: 12, stop: 'proof' })).toMatchObject({
+      where: first,
+      stalls: SAVE.stalls,
+    })
+    expect(on({ place: 'valley', spot: 'cogsworth' })?.where).toEqual(first)
+    expect(on({ ...first, world: 9, stop: 'data' })?.where).toEqual({ ...first, world: 9 })
+    expect(on({ ...first, world: 9, stop: 'hearthbake' })?.where).toEqual({ ...first, world: 9 })
+  })
+
   it.each([
     ['not json', '{'],
+    [
+      'a spot that is no name',
+      JSON.stringify({ ...SAVE, v: 1, where: { place: 'valley', spot: 3 } }),
+    ],
     ['another version', JSON.stringify({ ...SAVE, v: 99 })],
     ['no version', JSON.stringify(SAVE)],
     ['a town with no name', writeSave(SAVE).replace('"town":"hearthbake"', '"town":3')],

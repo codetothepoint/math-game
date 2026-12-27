@@ -25,7 +25,7 @@ describe('the galaxy', () => {
       expect(Math.abs(a - (2 * HOP * r + ARM.bend / r + ARM.from))).toBeLessThan(0.04)
     })
   })
-  const sizes = [0.86, 0.9, 0.94, 1.2, 0.95, 1, 0.92, 1.02, 0.96, 1.04, 0.98, 1.08]
+  const sizes = [0.86, 0.9, 0.94, 1.2, 0.95, 1, 0.92, 1.02, 1.1, 1.04, 0.98, 1.08]
   // a long name goes on two lines, but on one in a window much wider than it is tall
   const words = Array.from({ length: 12 }, (_, i) => findWorld(WORLDS, i + 1).name.split(' '))
   const sized = (long) =>

@@ -1,7 +1,8 @@
 // The saved game (specs/game-flow.md §4): one on the device, under `mg-game` (specs/platform/web/README.md "Hosting and
 // origin"). Each stall's state is text of its own, which only that stall reads.
 
-import { FIRST_TOWN, isBuiltTown, type TownId } from '../places/town.ts'
+import { FIRST_TOWN, FIRST_WORLD, isBuiltTown, WORLD_OF, type TownId } from '../places/town.ts'
+import { isBuiltWorld } from './worlds.ts'
 
 export const SAVE_KEY = 'mg-game'
 export const BACKUP_KEY = 'mg-game-backup'
@@ -18,7 +19,8 @@ export interface Stand {
 }
 export type Where =
   | { readonly place: 'stars' }
-  | { readonly place: 'valley'; readonly spot: 'spaceport' | TownId }
+  /** A world's map. The world is said only where it isn't the first one. */
+  | { readonly place: 'valley'; readonly spot: 'spaceport' | TownId; readonly world?: number }
   | { readonly place: 'town'; readonly town: TownId; readonly stall: string | null }
 
 export interface Save {
@@ -29,6 +31,16 @@ export interface Save {
   readonly stalls: Readonly<Record<string, string>>
   /** Stall state no stall could read, kept beside the new one (BK-91). */
   readonly aside: Readonly<Record<string, string>>
+}
+
+/** A world's map, and the spot on it. */
+export function onMap(world: number, spot: 'spaceport' | TownId): Where {
+  return { place: 'valley', spot, ...(world === FIRST_WORLD ? {} : { world }) }
+}
+/** The world a saved game is in. */
+export function worldOf(where: Where): number {
+  if (where.place === 'town') return WORLD_OF[where.town]
+  return (where.place === 'valley' && where.world) || FIRST_WORLD
 }
 
 /** GF-04: a new game is at the spaceport, on the world's map, and the player goes on from there. */
@@ -50,10 +62,14 @@ export function exploreSave(): Save {
  * There was one town when version 1 began, so its place in the text stays as it was: `stand` is where AST-3R stands in it, and
  * a `where` without a town is there. The other towns are beside that, where a build from before them doesn't look: it finds
  * every stall's state, and the player in Octus Valley.
+ *
+ * There was one world, too. On another world's map the spot stands in `stop`, so that a build from before it, which would give up
+ * on a spot it doesn't know, finds the player at the first world's spaceport.
  */
-export function writeSave({ stands, ...save }: Save): string {
-  const { [FIRST_TOWN]: stand = null, ...others } = stands
-  return JSON.stringify({ v: VERSION, ...save, stand, stands: others })
+export function writeSave({ stands, where: at, ...save }: Save): string {
+  const { [FIRST_TOWN]: stand = null, ...others } = stands,
+    where = at.place === 'valley' && at.world ? { ...at, spot: 'spaceport', stop: at.spot } : at
+  return JSON.stringify({ v: VERSION, where, ...save, stand, stands: others })
 }
 
 type Obj = Record<string, unknown>
@@ -77,9 +93,12 @@ function where(x: unknown): Where {
     case 'stars':
       return { place: 'stars' }
     case 'valley': {
-      const spot = o['spot']
-      if (spot !== 'spaceport' && !isBuiltTown(spot)) throw new Error('no such spot')
-      return { place: 'valley', spot }
+      const { world = FIRST_WORLD } = o,
+        spot = o['stop'] ?? o['spot']
+      if (typeof world !== 'number' || typeof spot !== 'string') throw new Error('no such spot')
+      // a world or a town of a later build, which this one hasn't got
+      if (!isBuiltWorld(world)) return onMap(FIRST_WORLD, 'spaceport')
+      return onMap(world, isBuiltTown(spot) && WORLD_OF[spot] === world ? spot : 'spaceport')
     }
     case 'town': {
       const { stall, town = FIRST_TOWN } = o

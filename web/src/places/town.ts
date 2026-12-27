@@ -3,17 +3,25 @@
 import type { Effect } from '../sound/clips.ts'
 import type { StallGame } from '../stalls/types.ts'
 
-/** The towns that are built, by id (specs/worlds/world-04.yaml): Octus Valley and Port Myriad. */
-export const BUILT_TOWNS = ['hearthbake', 'port-ledger'] as const
+/** The towns that are built, by id (specs/worlds/): Octus Valley, Port Myriad and Halflife Hollow. */
+export const BUILT_TOWNS = ['hearthbake', 'port-ledger', 'growth'] as const
 export type TownId = (typeof BUILT_TOWNS)[number]
 /** The first town there was: a saved game from before there were others is in it. */
 export const FIRST_TOWN: TownId = 'hearthbake'
+/** The world each of them is in. */
+export const WORLD_OF: Readonly<Record<TownId, number>> = {
+  hearthbake: 4,
+  'port-ledger': 4,
+  growth: 9,
+}
+/** The first world there was: a saved game that names none is in it, and a new one starts there (GF-04). */
+export const FIRST_WORLD = WORLD_OF[FIRST_TOWN]
 export const isBuiltTown = (id: unknown): id is TownId =>
   (BUILT_TOWNS as readonly unknown[]).includes(id)
 
 export interface TownEnv {
   readonly calm: boolean
-  /** What the town is called now (specs/worlds/world-04.yaml). */
+  /** What the town is called now (specs/worlds/). */
   readonly name: string
   readonly at: readonly [x: number, z: number, dir: number] | null
   /** Never been here before, so the town says once that its view turns and moves (TS-52, TS-54). */

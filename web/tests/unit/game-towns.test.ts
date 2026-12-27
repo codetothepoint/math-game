@@ -16,7 +16,15 @@ interface MapEnv {
   onReady(): void
   onPick(town: unknown, again?: boolean): void
 }
+interface ChartEnv {
+  at: number
+  onReady(): void
+  onPick(world: unknown, globe?: unknown, again?: boolean): void
+}
 const seen = vi.hoisted(() => ({
+  chart: null as unknown,
+  landed: [] as number[],
+  maps: [] as number[],
   map: null as unknown,
   rides: [] as string[],
   town: null as unknown,
@@ -24,11 +32,13 @@ const seen = vi.hoisted(() => ({
   arrived: 0,
   boarding: false,
 }))
+const chart = () => seen.chart as ChartEnv
 const map = () => seen.map as MapEnv
 const town = () => seen.town as TownEnv
 
 vi.mock('../../src/places/star-chart/star-chart.js', () => ({
-  makeStarChart: (_: unknown, env: { onReady(): void }) => {
+  makeStarChart: (_: unknown, env: ChartEnv) => {
+    seen.chart = env
     setTimeout(() => {
       env.onReady()
     }, 0)
@@ -36,7 +46,10 @@ vi.mock('../../src/places/star-chart/star-chart.js', () => ({
       hero: { setMood: () => undefined },
       toStars: () => Promise.resolve(),
       toMenu: () => Promise.resolve(),
-      land: () => Promise.resolve(),
+      land: (n: number) => {
+        seen.landed.push(n)
+        return Promise.resolve()
+      },
       unpick: () => false,
       skip: () => undefined,
       pause: () => undefined,
@@ -44,30 +57,31 @@ vi.mock('../../src/places/star-chart/star-chart.js', () => ({
     }
   },
 }))
-vi.mock('../../src/places/river-valley/river-valley.js', () => ({
-  makeRiverValley: (_: unknown, env: MapEnv) => {
-    seen.map = env
-    let where = env.spot
-    setTimeout(() => {
-      env.onReady()
-    }, 0)
-    return {
-      get where() {
-        return where
-      },
-      land: () => Promise.resolve(),
-      ride: (to: string) => {
-        seen.rides.push(`${where} to ${to}`)
-        where = to
-        return Promise.resolve()
-      },
-      leave: () => Promise.resolve(),
-      unpick: () => false,
-      skip: () => undefined,
-      dispose: () => undefined,
-    }
-  },
-}))
+const aMap = vi.hoisted(() => (world: number) => (_: unknown, env: MapEnv) => {
+  seen.map = env
+  seen.maps.push(world)
+  let where = env.spot
+  setTimeout(() => {
+    env.onReady()
+  }, 0)
+  return {
+    get where() {
+      return where
+    },
+    land: () => Promise.resolve(),
+    ride: (to: string) => {
+      seen.rides.push(`${where} to ${to}`)
+      where = to
+      return Promise.resolve()
+    },
+    leave: () => Promise.resolve(),
+    unpick: () => false,
+    skip: () => undefined,
+    dispose: () => undefined,
+  }
+})
+vi.mock('../../src/places/river-valley/river-valley.js', () => ({ makeRiverValley: aMap(4) }))
+vi.mock('../../src/places/world-09/map.js', () => ({ makeWorld9Map: aMap(9) }))
 const standIn = vi.hoisted(() => (id: string) => (_: unknown, env: TownEnv): TownPlace => {
   seen.town = env
   seen.made.push(id)
@@ -96,6 +110,7 @@ vi.mock('../../src/places/hearthbake/hearthbake.js', () => ({
 vi.mock('../../src/places/port-ledger/port-ledger.js', () => ({
   makePortLedger: standIn('port-ledger'),
 }))
+vi.mock('../../src/places/growth/growth.js', () => ({ makeGrowth: standIn('growth') }))
 
 const sound: Sound = {
   play: () => undefined,
@@ -137,13 +152,28 @@ const atMenu = (): Promise<void> =>
     expect($('title').hidden).toBe(false)
   })
 const go = (): HTMLElement => $('card').querySelector<HTMLElement>('.big')!
-const pick = (id: string, again?: boolean): void => {
-  map().onPick(findTown(findWorld(WORLDS, 4)!, id), again)
+const pick = (id: string, again?: boolean, world = 4): void => {
+  map().onPick(findTown(findWorld(WORLDS, world)!, id), again)
+}
+/** Picks a world on the star chart. */
+const fly = (n: number): void => {
+  const { name, about } = findWorld(WORLDS, n)!
+  chart().onPick({ n, name, line: about })
 }
 
 beforeEach(() => {
   localStorage.clear()
-  Object.assign(seen, { map: null, rides: [], town: null, made: [], arrived: 0, boarding: false })
+  Object.assign(seen, {
+    chart: null,
+    landed: [],
+    maps: [],
+    map: null,
+    rides: [],
+    town: null,
+    made: [],
+    arrived: 0,
+    boarding: false,
+  })
   vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList)
 })
 afterEach(() => {
@@ -308,5 +338,108 @@ describe('the game with two towns', () => {
     $('resume').click()
     await at('Back to the map')
     expect(town().at).toEqual([5.7, 2.6, -Math.PI / 2])
+  })
+})
+
+describe('the game with two worlds', () => {
+  const HOLLOW: Save = {
+    ...PORT,
+    where: { place: 'town', town: 'growth', stall: null },
+    stands: { ...PORT.stands, growth: { x: 3, z: 4, dir: 2 } },
+  }
+
+  it('TS-21, GF-06: from the chart in Explore, both built worlds can be landed on and the others say so', async () => {
+    start(PORT)
+    await atMenu()
+    $('explore').click()
+    await at('Back to the start menu')
+    for (const n of [1, 5, 12]) {
+      fly(n)
+      expect(go().hidden).toBe(true)
+    }
+    fly(9)
+    expect($('card').textContent).toContain('Equilibria')
+    expect([go().hidden, go().textContent]).toEqual([false, 'Land here'])
+    go().click()
+    await at('Back to the star chart')
+    expect([seen.landed, seen.maps, map().spot]).toEqual([[9], [9], 'spaceport'])
+    // its own towns, and only the one that is built
+    pick('data', false, 9)
+    expect(go().hidden).toBe(true)
+    pick('growth', false, 9)
+    expect([go().hidden, go().textContent]).toEqual([false, 'Ride there'])
+    go().click()
+    await at('Back to the map')
+    expect(seen.rides).toEqual(['spaceport to growth'])
+    expect(town()).toMatchObject({
+      name: 'Halflife Hollow',
+      newcomer: true,
+      at: [-20.4, -34.3, -0.72],
+    })
+    expect([town().isBuilt('culture-room'), town().isBuilt('bakery')]).toEqual([true, false])
+    expect(town().nameOf('culture-room')).toBe('Culture Room')
+    expect(town().games.list).toEqual([])
+    // and out again: its own map, then the chart with the ship at World 9, and from there to World 4
+    town().onBoard()
+    await at('Back to the star chart')
+    expect([seen.maps, map().spot]).toEqual([[9, 9], 'growth'])
+    $('up').click()
+    await at('Back to the start menu')
+    expect(chart().at).toBe(9)
+    fly(4)
+    go().click()
+    await at('Back to the star chart')
+    expect([seen.landed, seen.maps.at(-1), map().spot]).toEqual([[9, 4], 4, 'spaceport'])
+    expect(store.load()).toEqual(PORT)
+  })
+
+  it('GF-05: Resume goes back to a town of the second world, and out to that world’s map', async () => {
+    start(HOLLOW)
+    await atMenu()
+    expect($('resume').textContent).toContain('Halflife Hollow')
+    $('resume').click()
+    await at('Back to the map')
+    expect([seen.made, town().at]).toEqual([['growth'], [3, 4, 2]])
+    $('up').click()
+    await at('Back to the star chart')
+    expect([seen.maps, map().spot]).toEqual([[9], 'growth'])
+  })
+
+  it('GF-11: landing on a world is saved, and Resume names it', async () => {
+    start(HOLLOW)
+    await atMenu()
+    $('resume').click()
+    await at('Back to the map')
+    $('up').click()
+    await at('Back to the star chart')
+    $('up').click()
+    await at('Back to the start menu')
+    fly(9)
+    go().click()
+    await at('Back to the star chart')
+    const where = { place: 'valley', spot: 'spaceport', world: 9 }
+    expect(store.load()).toEqual({ ...HOLLOW, where })
+    $('up').click()
+    await at('Back to the start menu')
+    $('up').click()
+    await atMenu()
+    expect($('resume').textContent).toContain('Equilibria')
+  })
+
+  it('GF-04: a new game starts in Tessera, wherever the ship was', async () => {
+    start({ ...HOLLOW, where: { place: 'valley', spot: 'growth', world: 9 } })
+    await atMenu()
+    $('resume').click()
+    await at('Back to the star chart')
+    expect(map().spot).toBe('growth')
+    $('up').click()
+    await at('Back to the start menu')
+    $('up').click()
+    await atMenu()
+    $('new').click()
+    $('start').click()
+    await at('Back to the star chart')
+    expect([seen.landed, seen.maps]).toEqual([[4], [9, 4]])
+    expect(store.load()?.where).toEqual({ place: 'valley', spot: 'spaceport' })
   })
 })
