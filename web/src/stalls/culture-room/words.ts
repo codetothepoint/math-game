@@ -53,11 +53,15 @@ export const openingOf = (n: Night): string =>
 
 /** What is drawn on the things in the room. */
 export const SIGN = {
-  asleep: 'Asleep in the cold:',
+  asleep: 'The flask, asleep:',
   /** Once the night has begun it isn't asleep any more. */
   started: 'Started with:',
   free: (time: string) => `Shaker free from ${time}`,
   holds: (v: number) => `${written(v)} million per mL`,
+  /** Where no line over it says whose it is. */
+  within: (v: number) => `In the flask: ${written(v)} million`,
+  had: (v: number) => `Started with ${written(v)} million`,
+  needs: (v: number, each: boolean) => `needs ${written(v)} million per mL${each ? ' each' : ''}`,
   once: 'Once warm, doubles',
   every: (minutes: number | null) => `every ${minutes === null ? '?' : String(minutes)} minutes`,
   doubles: (minutes: number | null) =>
@@ -65,7 +69,7 @@ export const SIGN = {
   wakes: (minutes: number) => `Wakes up in ${String(minutes)} min,`,
   then: (minutes: number) => `then doubles every ${String(minutes)}`,
   /** The same in a line each, on the order's card (CR-56). */
-  flask: (v: number) => `The flask: ${written(v)} million`,
+  flask: (v: number) => `The flask: ${written(v)} million per mL`,
   both: (v: number, minutes: number) => `${written(v)} million, doubles in ${String(minutes)} min`,
   waking: (v: number, minutes: number) =>
     `${written(v)} million, wakes up in ${String(minutes)} min,`,

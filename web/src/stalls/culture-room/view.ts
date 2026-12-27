@@ -32,6 +32,10 @@ import {
   wide,
   box,
   type Fact,
+  type Page,
+  typeOf,
+  type Type,
+  type Wide,
 } from './draw.ts'
 import {
   amount,
@@ -43,6 +47,7 @@ import {
   judge,
   reading,
   ruleOf,
+  rulesOf,
   spare,
   timeAt,
   written,
@@ -60,11 +65,14 @@ import {
   type Marks,
 } from './marks.ts'
 import {
-  clash,
+  along,
+  lastOf,
+  makesWay,
   marksOf,
   readingsOf,
-  richSpot,
+  twicesOf,
   yesterdayOf,
+  type End,
   type Named,
   type Readings,
   type Spot,
@@ -81,6 +89,8 @@ const TAKE = 23
 const GRAB = 32
 /** The glass, round letters that stand on lines. */
 const HALO = '#2b4a5c'
+/** Yesterday's readings. */
+const BEFORE = '#a9d3dc'
 /** How far a notch draws in a flask that is held near it, as a part of the way to it. */
 const PULL = 0.55
 
@@ -140,6 +150,7 @@ function make(shop: Shop): ShopGame<Night> {
     rails: G(),
     ghosts: G(),
     flasks: G(),
+    said: G(),
     papers: G(),
     shaker: G(),
     lens: G(),
@@ -166,10 +177,14 @@ function make(shop: Shop): ShopGame<Night> {
   let show: Show | null = null
   /** What has been written high up on the glass. */
   let aloft: Spot[] = []
-  /** Where the player's marks and their numbers are. */
-  let marked: Spot[] = []
-  /** Where the night's numbers go. */
+  /** Where the night's numbers go, and those of the last try. */
   let called: Readings | null = null
+  let missed: readonly End[] | null = null
+  /** The numbers of the player's marks, which go over the flask as well. */
+  let noted = ''
+  /** Every rule the round's book can come to. */
+  let rules: readonly Wide[] = []
+  let type: Type | null = null
   let stale = true
   let clock1 = 0
 
@@ -193,7 +208,7 @@ function make(shop: Shop): ShopGame<Night> {
     const a = g()
     const r = n()
     const hour = hourOf(r)
-    paint(on.glass, glass(a, r.need, r.crewAt, r.notches, hour, written))
+    paint(on.glass, glass(a, r.crewAt, r.notches, hour))
     let under = rails(a, r.crewAt, r.notches, hour)
     if (a.ladder) under += ladder(a)
     paint(on.rails, under)
@@ -243,15 +258,23 @@ function make(shop: Shop): ShopGame<Night> {
           { text: SIGN.doubles(minutesOf(i)), big: false, letter: '' },
         ]),
       )
-    const holds = { text: SIGN.holds(amount(r, 0, w())), big: true }
+    const v = amount(r, 0, w())
     const small = (t: string) => ({ text: t, big: false })
+    // It always says that it is the flask's: in the line over the amount, or with it.
+    const holds = { text: SIGN.holds(v), big: true }
+    const within = { text: show ? SIGN.had(v) : SIGN.within(v), big: true }
     const { wait } = cultureOf(r, 0)
     if (wait)
-      return label(at, [holds, small(SIGN.wakes(wait * r.notch)), small(SIGN.then(minutesOf(0)))])
-    if (few && r.ladder) return label(at, [small(free()), holds, small(SIGN.doubles(minutesOf(0)))])
+      return label(at, [within, small(SIGN.wakes(wait * r.notch)), small(SIGN.then(minutesOf(0)))])
     const rest = [small(SIGN.once), small(SIGN.every(doubling()))]
-    const over = show ? SIGN.started : r.ladder ? free() : SIGN.asleep
-    return label(at, [...(few ? [] : [small(over)]), holds, ...rest])
+    if (r.ladder && (few || !show))
+      return label(at, [
+        small(free()),
+        within,
+        ...(few ? [small(SIGN.doubles(minutesOf(0)))] : rest),
+      ])
+    if (few) return label(at, [within, ...rest])
+    return label(at, [small(show ? SIGN.started : SIGN.asleep), holds, ...rest])
   }
   function facts(): Fact[] {
     if (p().label) return []
@@ -264,24 +287,29 @@ function make(shop: Shop): ShopGame<Night> {
         tint: tint(i),
       }))
     const { wait } = cultureOf(r, 0)
-    const lines = wait
-      ? [SIGN.waking(holds(0), wait * r.notch), SIGN.woken(minutesOf(0))]
+    const itsOwn = (t: string): Fact => ({ text: t, full: `The flask: ${t}` })
+    return wait
+      ? [itsOwn(SIGN.waking(holds(0), wait * r.notch)), { text: SIGN.woken(minutesOf(0)) }]
       : r.ladder
-        ? [free(), SIGN.both(holds(0), minutesOf(0))]
-        : [SIGN.flask(holds(0)), SIGN.doubles(doubling())]
-    return lines.map((t) => ({ text: t }))
+        ? [{ text: free() }, itsOwn(SIGN.both(holds(0), minutesOf(0)))]
+        : [{ text: SIGN.flask(holds(0)) }, { text: SIGN.doubles(doubling()) }]
   }
   /** CR-36: how fast it doubles is written down once the result has shown it. */
   const known = (): boolean => (show?.why ?? 0) > 0
 
-  const number = (it: Named | null | undefined, look: { fill: string }): string => {
+  const number = (it: Named | End | null | undefined, look: { fill: string }): string => {
     if (!it) return ''
+    const tie = 'tie' in it ? it.tie : null
     const [x, y, tw, th] = it.spot
     const { stem } = it
     return (
       (stem
         ? path(`M${f(stem[0] + 0.5)} ${f(stem[1])}v${f(stem[3])}`, { ink: look.fill, w: 1.4 })
-        : '') + text(x + tw / 2, y + th / 2, it.size, it.words, { ...look, halo: HALO })
+        : '') +
+      (tie
+        ? path(`M${tie.map((q) => `${f(q.x)} ${f(q.y)}`).join('L')}`, { ink: look.fill, w: 1.4 })
+        : '') +
+      text(x + tw / 2, y + th / 2, it.size, it.words, { ...look, halo: HALO })
     )
   }
 
@@ -340,15 +368,18 @@ function make(shop: Shop): ShopGame<Night> {
       const through = lots.map((lot) =>
         lot.length ? [...lot.map(at), { x: end[0], y: end[1] }] : [],
       )
-      for (const it of marksOf(a, r, all, through)) {
+      const theirs = lasts().map((e) => e.spot)
+      for (const it of marksOf(a, r, all, through, theirs)) {
         names += number(it, { fill: PAPER })
-        if (it) marked.push(it.spot)
+        if (it) aloft.push(it.spot)
       }
-      for (const m of all) marked.push([m.x - 6, m.y - 6, 12, 12])
+      for (const m of all) aloft.push([m.x - 7, m.y - 7, 14, 14])
+      aloft.push(...through.flatMap(along))
     }
     const gold = dot(...end, 7, { fill: GOLD, ink: INK, w: 2 })
     const k = show ? 0.42 : 1
-    paint(on.marks, see(k, lines) + (show ? '' : gold) + see(k, dots) + names)
+    paint(on.marks, see(k, lines) + (show ? '' : gold) + see(k, dots))
+    noted = names
     // Its number, over the finger that would hide it.
     let top = ''
     if (held?.what === 'mark') {
@@ -384,6 +415,26 @@ function make(shop: Shop): ShopGame<Night> {
     }
     return `M${points.join('L')}`
   }
+  const lasts = (): readonly End[] => {
+    const { last } = w()
+    return !last || show ? [] : (missed ??= lastOf(g(), n(), last))
+  }
+  /** CR-11, CR-36: what is known from before stands on top of everything the player puts on the glass. */
+  function drawSaid(): void {
+    const r = n()
+    const y = yesterdayOf(g(), r)
+    let s = ''
+    if (y && !(show && show.when > 0))
+      for (const it of [...y.numbers, y.title]) {
+        s += number(it, { fill: BEFORE })
+        if (it) aloft.push(it.spot)
+      }
+    for (const e of lasts()) {
+      s += number(e, { fill: two() && e.i !== null ? tint(e.i) : '#c3d2d4' })
+      aloft.push(e.spot)
+    }
+    paint(on.said, s + noted)
+  }
   /** CR-36. */
   function drawBefore(): void {
     const r = n()
@@ -392,15 +443,9 @@ function make(shop: Shop): ShopGame<Night> {
       paint(on.before, '')
       return
     }
-    const pale = '#a9d3dc'
     const quiet = show !== null && show.when > 0
-    let s = path(`M${y.dots.map((q) => `${f(q.x)} ${f(q.y)}`).join('L')}`, { ink: pale, w: 2 })
-    if (!quiet)
-      for (const it of [...y.numbers, y.title]) {
-        s += number(it, { fill: pale })
-        if (it) aloft.push(it.spot)
-      }
-    for (const q of y.dots) s += dot(q.x, q.y, 4.6, { fill: pale, ink: INK, w: 1.6 })
+    let s = path(`M${y.dots.map((q) => `${f(q.x)} ${f(q.y)}`).join('L')}`, { ink: BEFORE, w: 2 })
+    for (const q of y.dots) s += dot(q.x, q.y, 4.6, { fill: BEFORE, ink: INK, w: 1.6 })
     paint(on.before, see(quiet ? 0.35 : 1, s))
   }
   /** CR-11: what missed, faint, with its flask and what it came to. */
@@ -415,7 +460,6 @@ function make(shop: Shop): ShopGame<Night> {
     const r = n()
     let s = ''
     let ghosts = ''
-    const taken: Spot[] = [...(yesterdayOf(a, r)?.spots ?? []), ...marked]
     r.cultures.forEach((_, i) => {
       const v = cells(r, i, last, r.crewAt)
       const [x, y] = [a.x(r.crewAt), a.y(v)]
@@ -425,16 +469,6 @@ function make(shop: Shop): ShopGame<Night> {
         more: 'stroke-dasharray="2 7"',
       })
       s += dot(x, y, 5, { fill: HALO, ink: '#c3d2d4', w: 2 })
-      const { text: words } = reading(v)
-      const w1 = wide(words, a.size)
-      const right = x + 14 + w1 < a.box.x + a.box.w - 4
-      const spot: Spot = [right ? x + 14 : x - 14 - w1, y - 7, w1, 14]
-      if (!taken.some((t) => clash(t, spot, 3))) {
-        const fill = two() ? tint(i) : '#c3d2d4'
-        s += text(spot[0], y, a.size, words, { fill, at: 'start', halo: HALO })
-        taken.push(spot)
-        aloft.push(spot)
-      }
       if (r.ladder && a.ladder)
         ghosts += dot(a.ladder.x, rungY(a, last.rung), 9, {
           ink: '#7a4a18',
@@ -509,7 +543,7 @@ function make(shop: Shop): ShopGame<Night> {
         dots += dot(x, y, size, { fill: ink, ink: INK, w: 1.9 })
         if (!last) names += number(at.numbers[i]?.get(k), { fill: two() ? tint(i) : PALE })
       }
-      if (how === 'right' && s.why > 0 && !two()) lines += why(i, s.why)
+      if (how === 'right' && s.why > 0 && !two()) lines += why(i, s.why, at)
     }
     // What it came to, big, beside the last reading: the higher number over the lower one, each in its curve's color.
     if (s.when >= r.crewAt)
@@ -528,7 +562,7 @@ function make(shop: Shop): ShopGame<Night> {
     paint(on.curve, glow + lines + dots + names)
   }
   /** CR-47: each doubling, an arc from one reading to the next; where they are close together, only what it does. */
-  function why(i: number, k: number): string {
+  function why(i: number, k: number, at: Readings): string {
     const a = g()
     const r = n()
     const set = w()
@@ -537,9 +571,7 @@ function make(shop: Shop): ShopGame<Night> {
     const from = (set.at[i] ?? 0) + wait
     const ink = '#fbe3a6'
     // Where the notches are close together it goes under the curve, as far as that is high enough over the bottom line.
-    const close = a.x(double) - a.x(0) < 46
-    const high = (j: number): boolean => a.axis - a.y(cells(r, i, set, from + j * double)) >= 24
-    if (close && !high(many - 2)) return ''
+    const close = a.x(double) - a.x(0) < 46 ? twicesOf(a, r, set, at) : null
     let s = ''
     for (let j = 0; j < many; j++) {
       const seen = clamp(k * many - j, 0, 1)
@@ -548,9 +580,10 @@ function make(shop: Shop): ShopGame<Night> {
       const [x0, x1] = [a.x(n0), a.x(n1)]
       const [y0, y1] = [a.y(cells(r, i, set, n0)), a.y(cells(r, i, set, n1))]
       if (close) {
-        if (!high(j)) continue
-        const y = (y0 + y1) / 2 + 9
-        s += see(seen, text((x0 + x1) / 2 + 15, y, a.size, '×2', { fill: ink, halo: HALO }))
+        const spot = close[j]
+        if (!spot) continue
+        const [x, y] = [spot[0] + spot[2] / 2, spot[1] + spot[3] / 2]
+        s += see(seen, text(x, y, a.size, '×2', { fill: ink, halo: HALO }))
         continue
       }
       // Over the numbers, which stand on the readings; the last one comes down beside the bracket.
@@ -681,23 +714,21 @@ function make(shop: Shop): ShopGame<Night> {
     const rule = ruleOf(r, active, set)
     const sum = reading(rule.sum)
     const real = reading(cells(r, active, set, r.crewAt))
-    paint(
-      on.book,
-      book(q.book, {
-        start: written(rule.start),
-        minutes: String(rule.minutes),
-        wait: rule.wait === null ? null : String(rule.wait),
-        double: r.yesterday && !known() ? '?' : String(rule.double),
-        // What it has been warm for is only what it has grown for once the wait is off it.
-        legend: [rule.wait === null ? SIGN.growing : SIGN.warm, SIGN.toDouble],
-        mine: r.ladder ? 'start' : 'minutes',
-        at: clock(r.crew),
-        sum: s && s.why > 0 ? { text: sum.text, about: !sum.exact, seen: ease(s.why) } : null,
-        but: how === 'more' ? `${real.exact ? '' : 'about '}${real.text}` : null,
-        letter: letterOf(r, active),
-        tint: tint(active),
-      }),
-    )
+    const page: Page = {
+      start: written(rule.start),
+      minutes: String(rule.minutes),
+      wait: rule.wait === null ? null : String(rule.wait),
+      double: r.yesterday && !known() ? '?' : String(rule.double),
+      // What it has been warm for is only what it has grown for once the wait is off it.
+      legend: [rule.wait === null ? SIGN.growing : SIGN.warm, SIGN.toDouble],
+      mine: r.ladder ? 'start' : 'minutes',
+      at: clock(r.crew),
+      sum: s && s.why > 0 ? { text: sum.text, about: !sum.exact, seen: ease(s.why) } : null,
+      but: how === 'more' ? `${real.exact ? '' : 'about '}${real.text}` : null,
+      letter: letterOf(r, active),
+      tint: tint(active),
+    }
+    paint(on.book, book(q.book, page, (type ??= typeOf(q.book, page, rules))))
     // The stone, or one to each flask.
     const many = r.cultures.length
     const gap = 6
@@ -735,19 +766,17 @@ function make(shop: Shop): ShopGame<Night> {
     if (!round || !work) return
     stale = false
     aloft = []
-    marked = []
     drawBefore()
     drawMarks()
     drawLast()
     drawCurve()
-    // The words on the hatching make way for what a night came to.
-    paint(on.rich, aloft.some((it) => clash(it, richSpot(g()), 3)) ? '' : rich(g()))
+    drawSaid()
+    // CR-57: settled when a night begins, so that they don't go in the middle of it.
+    const night1 = show ? w() : null
+    paint(on.rich, makesWay(g(), n(), night1, show ? null : w().last, aloft) ? '' : rich(g()))
     drawFlasks()
     drawBench()
-    paint(
-      on.papers,
-      order(p().order, clock(n().crew), written(n().need), two(), facts()) + drawLabel(),
-    )
+    paint(on.papers, order(p().order, clock(n().crew), n().need, two(), facts()) + drawLabel())
   }
 
   // ── what the player does ──
@@ -1155,7 +1184,18 @@ function make(shop: Shop): ShopGame<Night> {
       fresh1 = null
       shown = [...work.at]
       rung = work.rung
-      plan = pane = called = null
+      plan = pane = called = missed = type = null
+      rules = rulesOf(next).flatMap((it) => {
+        const one = {
+          start: written(it.start),
+          minutes: String(it.minutes),
+          wait: it.wait === null ? null : String(it.wait),
+        }
+        return [String(it.double), ...(next.yesterday ? ['?'] : [])].map((double) => ({
+          ...one,
+          double,
+        }))
+      })
       stale = true
       nameKeys()
     },
@@ -1170,7 +1210,7 @@ function make(shop: Shop): ShopGame<Night> {
       shown = [...set.at]
       rung = set.rung
       active = two() && judge(r, 0, set) === 'right' && judge(r, 1, set) !== 'right' ? 1 : active
-      called = null
+      called = missed = null
       const steps = nightOf(r, set)
       return { right: isRight(r, set), line: lineFor(r, set), steps, told: NAME.end(r, set) }
     },
@@ -1178,7 +1218,7 @@ function make(shop: Shop): ShopGame<Night> {
     finger,
     layout() {
       held = null
-      plan = pane = called = null
+      plan = pane = called = missed = type = null
       if (!round) return
       drawStill()
       placeKeys()
