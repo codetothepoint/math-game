@@ -3,20 +3,23 @@
 import { clamp } from '../../shared/pen.js'
 
 /** How long a crate takes from the platform to its hook, and back. */
-export const FLY = 300
-export const RETURN = 420
-/** LD-03: how long what ran short hangs there, to be seen. */
-export const HANG = 900
+export const FLY = 260
+export const RETURN = 350
+/** LD-03: how long what ran short hangs there, to be seen, and how long Mary's words stay once it is all back. */
+export const HANG = 600
+export const LINGER = 500
+/** How long a hook that is still on its way home takes to turn back for the next lift. */
+export const BACK = 180
 
 /**
  * One pull of the crane for `trucks` hooks. `opens`: a stack or a row has to be opened first. `through`: there was enough. The
- * hooks fill one after another, and all go down together. From `free` on the wheels can be set for the next one: what this one came
- * to is there to be seen, and only the hooks are still on their way.
+ * hooks fill one after another, and all go down together. At `land` the crates are down and every number changes. From `free` on
+ * the wheels and the lever work again: only the empty hooks are still on their way.
  */
 export function lifting({ trucks, opens, through }) {
-  const fill = opens ? 300 : 90,
+  const fill = opens ? 130 : 60,
     // Where the last ones will run short, it takes its time.
-    each = through ? Math.min(90, 420 / trucks) : Math.min(210, 1050 / trucks),
+    each = through ? Math.min(50, 200 / trucks) : Math.min(110, 440 / trucks),
     full = fill + each * (trucks - 1) + FLY
   const common = {
     opens: opens ? fill : 0,
@@ -24,31 +27,39 @@ export function lifting({ trucks, opens, through }) {
     full,
   }
   if (through) {
-    const down = full + 90,
-      land = down + 400,
-      up = land + 170
-    return { ...common, through, down, land, free: land, up, total: up + 260 }
+    const down = full + 40,
+      land = down + 280,
+      free = land + 90
+    return { ...common, through, down, land, free, total: free + 240 }
   }
   // Short: the hooks give a jerk, hang there to be seen, and it all goes back.
-  const jerk = full + 40,
+  const jerk = full + 30,
     back = jerk + HANG,
     free = back + RETURN
-  return { ...common, through, jerk, back, free, total: free + 40 }
+  return { ...common, through, jerk, back, free, total: free }
 }
 
 /** §4, right: four notes from the trucks, why it is fair, and off they go. */
 export const RIGHT = {
-  toot: 200,
-  note: 230,
-  why: 1450,
-  line: 1050,
+  toot: 120,
+  note: 180,
+  why: 700,
+  line: 950,
   lines: 3,
-  roll: 4900,
+  roll: 3700,
   each: 130,
   away: 850,
 }
 /** §4, short: what is still there hops, and then what was shared. */
-export const SHORT = { hop: 250, hops: 2300, why: 1500, line: 1050, lines: 2 }
+export const SHORT = { hop: 150, hops: 1600, why: 900, line: 950, lines: 2 }
+/** LD-22: how long Mary's words stay where the round goes on. */
+export const HOLD = 2400
+/** LD-08: from the last lift to the end that nobody has to ask for. */
+export const BREATH = 700
+/** How long a new number is bigger than it was (LD-42, LD-45). */
+export const BUMP = 260
+export const bumped = (since) =>
+  since < 0 || since >= BUMP ? 0 : Math.sin((Math.PI * since) / BUMP)
 
 /** LD-12: how many of the docket's last lines are written, and which of them is being pointed out. */
 export function reasons(t, { why, line, lines }, calm = false) {

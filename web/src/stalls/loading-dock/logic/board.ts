@@ -56,12 +56,18 @@ export function pull(board: Board): Board {
   })
 }
 
+/** Fewer are left than there are trucks, so there is no more to share (LD-10). */
+export const shared = ({ left, load }: Pick<Board, 'left' | 'load'>): boolean => left < load.trucks
+
+/** LD-08: no coal, and still enough for every truck to get more. The round is over, and nobody has to say so. */
+export const spent = (board: Board): boolean => !board.coal && !shared(board)
+
 /**
- * LD-07, LD-08: once a lift has gone through and none is half set, or with the coal gone. `whole`: only once there is no more to
- * share, as in the teaching round (LD-16).
+ * LD-07: whether Submit has anything to do: a number on the wheels to lift, or loaded trucks to send. `whole`: only once there
+ * is no more to share, as in the teaching round (LD-16).
  */
-export const canSend = ({ lifts, set, coal, left, load }: Board, whole = false): boolean =>
-  !coal || (set === 0 && lifts.some((l) => l.through) && !(whole && left >= load.trucks))
+export const canSubmit = (board: Board, whole = false): boolean =>
+  !spent(board) && (whole ? shared(board) : canLift(board) || board.each > 0)
 
 /** LD-03: what each hook gets when there isn't enough for all: they fill one after another, and the last ones run short. */
 export function hooks({ trucks }: Load, each: number, left: number): number[] {

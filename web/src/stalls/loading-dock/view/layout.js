@@ -3,14 +3,15 @@
 import { benchAt } from '../../shared/bench.js'
 import { clamp } from '../../shared/pen.js'
 import { mostEach, WHEELS } from '../logic/index.ts'
-import { fitIn, roomFor } from './pieces.js'
+import { bounds, fitIn, roomFor, setOut } from './pieces.js'
 
 /** How far down the lever's knob goes, against its box. */
 export const THROW = 0.42
 
 /**
- * The window measured for a round. From the back: the shed's wall; the platform with Mary (`who`), the crates (`pile`) and the
- * coal (`bin`); the crane's `beam`; and the `trucks`, each with a `bed` for its crates, in the `yard`.
+ * The window measured for a round. From the back: the shed's wall; the platform with Mary (`who`), the `sign` that says how many
+ * crates are left, the crates (`pile`, from `heap` on) and the coal (`bin`); the crane's `beam`; and the `trucks`, each with a
+ * `bed` for its crates, in the `yard`.
  */
 export function measure(window, { level, load }, after = false) {
   const { H } = window,
@@ -57,7 +58,17 @@ export function measure(window, { level, load }, after = false) {
     wordsW = s.x + s.w - 6 - (M.who.x + 34 * whoK),
     under1 = wordsY + (wordsW > 285 || (wordsW > 240 && edge - low > 34) ? 42 : 59),
     high = small && low - under1 >= 26 ? Math.max(back + 6, under1) : back + 6,
-    pile = { x: px, y: high, w: M.bin.x - 10 * k - px, h: low - high }
+    // LD-45: the sign has room for the round's biggest number, whatever is left.
+    figure = small ? clamp((low - high) * 0.34, 14, 19) : 24 * k,
+    sign = {
+      w: String(load.crates).length * figure * 0.62 + figure * 0.8,
+      h: Math.min(figure * 1.95, feet - back - 3),
+      figure,
+      foot: feet,
+    },
+    column = sign.w + (small ? 7 : 14 * k),
+    space = M.bin.x - 10 * k - px,
+    pile = { x: px + column, y: high, w: space - column, h: low - high }
   M.wordsY = wordsY
   // Once there are no more stacks, the rest are drawn bigger.
   const fit = (n) => fitIn(pile, roomFor(n), small ? 13 : 17 * k, [false])
@@ -66,6 +77,19 @@ export function measure(window, { level, load }, after = false) {
     loose: fit(Math.min(99, load.crates)),
     stacked: load.crates > 99 ? fit(load.crates) : null,
   }
+  // The sign and the crates stand in the middle as the round opens, and the sign stays there. What is left stands beside it.
+  const widthOf = (n) => bounds(setOut(n, n < 100 ? M.pile.loose : M.pile.stacked)).w,
+    hundreds = Math.floor(load.crates / 100) * 100,
+    widest = Math.max(
+      ...[load.crates, Math.min(99, load.crates), hundreds - 1].filter((n) => n > 0).map(widthOf),
+    )
+  M.heap = clamp(
+    px + column + (space - column - widthOf(load.crates)) / 2,
+    pile.x,
+    Math.max(pile.x, pile.x + pile.w - widest),
+  )
+  const stake = clamp((low - high - sign.h) * 0.5, 2, small ? 8 : 20 * k)
+  M.sign = { ...sign, x: M.heap - column, y: feet - stake - sign.h }
   // On a small window the opening line goes beside her head too, or where the crates are too near for it, over the trucks, which
   // are still empty.
   const beside = { x: px - 6, y: top + 58, w: s.x + s.w - px, h: 27 }

@@ -17,6 +17,7 @@ export function serializeState(s: DockState): string {
       opens: u.round.set,
       first: u.first,
       counts: u.counts,
+      missed: u.missed,
       ...u.written,
     },
   })
@@ -32,6 +33,8 @@ function unfinished(x: unknown): Unfinished | null {
     const u: Unfinished = {
       round: roundFor(level, load, oneOf(o['opens'], [0, FIXED[level].set])),
       ...readJob(o),
+      // A round kept before there was such a thing has none.
+      missed: oneOf(o['missed'] ?? false, [true, false]),
       written: { lifts: counts(o['lifts']), set: count(o['set']) },
     }
     return boardOf(u) ? Object.freeze(u) : null

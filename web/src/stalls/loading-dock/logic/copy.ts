@@ -41,7 +41,9 @@ export const WRITE = {
   job: ({ crates, trucks }: Load) => `${s(crates)} ÷ ${s(trucks)}`,
   trucks: ({ trucks }: Load) => `${s(trucks)} ×`,
   takes: (n: number) => `= ${s(n)}`,
-  left: (n: number) => `${s(n)} left`,
+  /** LD-45: on the sign by the crates, how many are still to share, and from the first lift on the word under it. */
+  still: (n: number) => s(n),
+  left: 'left',
   each: 'each truck:',
   /** Its lifts added up: 30 + 4 = 34, or only 34 after one lift. */
   sum: (lifts: readonly number[], each: number) =>
@@ -63,8 +65,9 @@ export const NAME = {
   wheel: (place: string, counts: string, digit: number) => `${place}, ${counts}: ${s(digit)}`,
   number: (n: number) => `${s(n)} each`,
   lever: (n: number) => (n ? `Lift ${s(n)} each` : 'Lift'),
-  lifted: (n: number, left: number, coal: number) =>
-    `${s(n)} each, ${s(left)} left. ${lumps(coal)}`,
+  /** What is on each truck now, all its lifts together. `first`: it was Submit that lifted (LD-07). */
+  lifted: (each: number, left: number, coal: number, first = false) =>
+    `${first ? 'Lifted first. ' : ''}${s(each)} each, ${s(left)} left. ${lumps(coal)}`,
   tooMany: ({ trucks }: Load, n: number, left: number, coal: number) =>
     `${TOO_MANY} ${s(trucks)} × ${s(n)} is ${s(trucks * n)}, and there are ${s(left)}. ${lumps(coal)}`,
   sent: (each: number, left: number) => `${s(each)} on each truck, ${s(left)} left.`,
@@ -101,7 +104,8 @@ export const ALL_COPY: readonly string[] = [
   WRITE.trucks(some),
   WRITE.takes(120),
   WRITE.takes(1000),
-  WRITE.left(17),
+  WRITE.still(17),
+  WRITE.left,
   WRITE.each,
   WRITE.sum([30, 4], 34),
   WRITE.sum([34], 34),
@@ -113,6 +117,7 @@ export const ALL_COPY: readonly string[] = [
     NAME.job(some, coal),
     NAME.now(30, 17, coal),
     NAME.lifted(30, 17, coal),
+    NAME.lifted(34, 1, coal, true),
     NAME.tooMany(some, 40, 137, coal),
   ]),
   ...WHEEL.map((w) => NAME.wheel(w.place, w.counts, 3)),

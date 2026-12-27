@@ -16,7 +16,9 @@ import {
   type Round,
 } from '../../src/stalls/loading-dock/logic/index.ts'
 import {
+  bumped,
   hopping,
+  HANG,
   lifting,
   notesOf,
   reasons,
@@ -37,7 +39,7 @@ import {
   worth,
   type Piece,
 } from '../../src/stalls/loading-dock/view/pieces.js'
-import { docketOf, wordsAt } from '../../src/stalls/loading-dock/view/paint.js'
+import { docketOf, plateOn, wordsAt } from '../../src/stalls/loading-dock/view/paint.js'
 import { placeCaption } from '../../src/stalls/shared/desk.js'
 import { over, type Box } from '../../src/stalls/shared/bench.js'
 
@@ -261,6 +263,50 @@ describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) 
     }
   })
 
+  it('LD-45: the sign stands by the crates, whatever is left, and covers nothing and nobody', () => {
+    for (const round of ROUNDS) {
+      const { crates, trucks } = round.load
+      const M = measure(window, round)
+      const post = { ...M.sign, h: M.sign.foot - M.sign.y }
+      const name = `${show(round.load)} ${show(post)}`
+      expect(within(post, M.platform), name).toBe(true)
+      for (const b of [mary(M), M.bin, M.learn, placeCaption(pen, M, OPENING), M.beam])
+        expect(over(post, b), `${name} ${show(b)}`).toBeLessThan(1)
+      for (let left = crates; left >= 0; left -= Math.max(1, crates >> 5)) {
+        const pile = bounds(onPlatform(M, left))
+        if (left) expect(pile.x - post.x - post.w, name).toBeGreaterThanOrEqual(3)
+        expect(over(post, pile), `${name} ${String(left)}`).toBe(0)
+      }
+      // Its number has room, and so has the word.
+      const { figure } = M.sign
+      expect(figure).toBeGreaterThanOrEqual(14)
+      expect(String(crates).length * figure * 0.6 + 4, name).toBeLessThanOrEqual(M.sign.w)
+      for (const text of [TOO_MANY, NO_COAL, RESULT.short, RESULT.right])
+        for (const left of [crates, crates % (10 * trucks), crates % trucks])
+          expect(over(wordsAt(pen, M, text, left, text === TOO_MANY), post), name).toBeLessThan(1)
+    }
+  })
+
+  it('LD-42: every truck’s plate can be read, clear of the crates, the badge and the other plates', () => {
+    for (const round of ROUNDS) {
+      const { crates, trucks } = round.load
+      const each = Math.floor(crates / trucks)
+      const M = measure(window, round)
+      for (const n of new Set([1, 10, each])) {
+        const plates = M.trucks.map((_, i) => plateOn(pen, M, i, String(n)))
+        plates.forEach((p, i) => {
+          const { cab } = M.trucks[i]!
+          const name = `${show(round.load)} ${String(n)} ${show(p)}`
+          expect(p.size, name).toBeGreaterThanOrEqual(11)
+          expect(p.w - String(n).length * p.size * 0.6, name).toBeGreaterThan(1)
+          expect(p.y + p.h, name).toBeLessThanOrEqual(cab.y + cab.h * 0.5 + 0.01)
+          expect(over(p, bounds(inTruck(M, i, n))), name).toBeLessThan(tiny ? 60 : 1)
+          for (const q of plates.slice(i + 1)) expect(over(p, q), name).toBe(0)
+        })
+      }
+    }
+  })
+
   it('LD-30: the opening line covers no crate, nor anything of the top bar', () => {
     for (const round of ROUNDS) {
       const M = measure(window, round)
@@ -315,17 +361,20 @@ describe('the lever', () => {
 })
 
 describe('the beats', () => {
-  it('a lift that goes through is over in two seconds, and one that runs short is held to be seen', () => {
+  it('LD-02, LD-03: a lift frees the wheels in a second at most, and one that runs short is held to be seen', () => {
     for (let trucks = 2; trucks <= 9; trucks++) {
-      const good = lifting({ trucks, opens: true, through: true })
-      expect(good.total).toBeLessThanOrEqual(2050)
-      // The wheels turn again as the crates touch down, while the hooks go home.
-      expect(good.free).toBe(good.land)
-      expect(good.total - good.free).toBeGreaterThan(400)
-      const bad = lifting({ trucks, opens: true, through: false })
-      expect(bad.back! - bad.full).toBeGreaterThanOrEqual(900)
-      expect(bad.free).toBeGreaterThanOrEqual(bad.back! + RETURN)
-      expect(bad.total).toBeLessThanOrEqual(3350)
+      for (const opens of [false, true]) {
+        const good = lifting({ trucks, opens, through: true })
+        expect(good.free).toBeGreaterThanOrEqual(740)
+        expect(good.free).toBeLessThanOrEqual(1000)
+        // The hooks fill, go down together, and the crates are set down, each to be seen.
+        expect(good.land! - good.full).toBeGreaterThanOrEqual(300)
+        expect(good.total - good.free).toBeGreaterThan(200)
+        const bad = lifting({ trucks, opens, through: false })
+        expect(bad.back! - bad.jerk!).toBeCloseTo(HANG)
+        expect(bad.free).toBeCloseTo(bad.back! + RETURN)
+        expect(bad.free).toBeLessThanOrEqual(1800)
+      }
     }
   })
 
@@ -351,6 +400,10 @@ describe('the beats', () => {
     expect(reasons(1e6, SHORT)).toMatchObject({ written: 2, lit: null })
     expect(rolling(RIGHT.why + RIGHT.lines * RIGHT.line, 0)).toBe(0)
     expect(rolling(1e6, 8)).toBe(1)
+    // It begins while they still toot.
+    expect(tooting(RIGHT.why, 3, 4)).not.toBeNull()
+    expect([-1, 1e6].map(bumped)).toEqual([0, 0])
+    expect(bumped(130)).toBeCloseTo(1)
     expect(reasons(0, RIGHT, true).written).toBe(3)
     expect(hopping(SHORT['hop'] + 190, 0)).toBeGreaterThan(0.5)
     expect(hopping(1e6, 0)).toBe(0)

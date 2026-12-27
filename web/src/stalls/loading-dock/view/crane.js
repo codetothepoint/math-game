@@ -2,20 +2,20 @@
 // (specs/stalls/w04-loading-dock.md LD-02, LD-03). Pure: no drawing, so that a test can count every crate as it goes.
 import { clamp, ease, lerp } from '../../shared/pen.js'
 import { hooks } from '../logic/index.ts'
-import { FLY, lifting, RETURN } from './beats.js'
+import { BACK, FLY, lifting, RETURN } from './beats.js'
 import { bounds, deal, fitIn, setOf, setOut, tryIn } from './pieces.js'
 
 const KINDS = ['stack', 'row', 'one']
 /** Pieces set out in a box, where they are on the screen. */
 export const placed = (n, fit, box) =>
   setOut(n, fit).map((p) => ({ ...p, x: p.x + box.x, y: p.y + box.y }))
-/** They stand in the middle of what is between Mary and the coal. */
+/** They stand beside their sign, between Mary and the coal. */
 export function onPlatform(M, n) {
   const { pile } = M,
     fit = n < 100 ? pile.loose : pile.stacked,
-    { w, h } = bounds(setOut(n, fit))
+    { h } = bounds(setOut(n, fit))
   return placed(n, fit, {
-    x: pile.x + (pile.w - w) / 2,
+    x: M.heap,
     y: pile.y + (pile.h - h) * (M.small ? 1 : 0.7),
   })
 }
@@ -50,8 +50,11 @@ function hanging(M, n, on) {
   }
 }
 
-/** `before`: the board as the lever was pulled; `lift`: what came of it. */
-export function rig(M, { load, each, left }, lift) {
+/**
+ * `before`: the board as the lever was pulled; `lift`: what came of it. `low`: how far down the hooks still were then, on their
+ * way home from the lift before.
+ */
+export function rig(M, { load, each, left }, lift, low = 0) {
   const amounts = hooks(load, lift.each, left),
     { hooks: from, rest, open } = deal(onPlatform(M, left), amounts),
     beat = lifting({ trucks: load.trucks, opens: open > 0, through: lift.through }),
@@ -111,15 +114,16 @@ export function rig(M, { load, each, left }, lift) {
       n = amounts[i],
       // Its sling opens as the crates come to it.
       full = n > 0 && t >= beat.fill(i) + FLY * 0.55,
+      top = M.rest + low * (1 - ease(clamp(t / BACK, 0, 1))),
       swing = (since, by, slow = 420) =>
         t < since ? 0 : by * Math.sin((t - since) / 85) * Math.exp(-(t - since) / slow)
     if (lift.through) {
       const k =
           t < beat.land
             ? clamp((t - beat.down) / (beat.land - beat.down), 0, 1) ** 1.9
-            : 1 - ease(clamp((t - beat.up) / (beat.total - beat.up), 0, 1)),
+            : 1 - ease(clamp((t - beat.free) / (beat.total - beat.free), 0, 1)),
         x = mid + swing(beat.fill(i) + FLY, 2.4)
-      return { x: t < beat.land ? x : mid, y: M.rest + drop * k, on: full && t < beat.up }
+      return { x: t < beat.land ? x : mid, y: top + drop * k, on: full && t < beat.free }
     }
     // Not enough: the ones that ran short swing the most.
     const lack = n < lift.each,
@@ -129,7 +133,7 @@ export function rig(M, { load, each, left }, lift) {
         mid +
         swing(beat.fill(i) + FLY, 2.4) +
         swing(beat.jerk, lack ? clamp(M.trucks[i].w * 0.14, 5, 16) : 3, 520),
-      y: M.rest + dip,
+      y: top + dip,
       on: full && t < beat.back,
     }
   }
@@ -142,7 +146,7 @@ export function rig(M, { load, each, left }, lift) {
       if (!into || t < beat.land) list.push(...waiting(i, t))
       else {
         const { full, old, to } = into[i],
-          k = ease(clamp((t - beat.land) / (beat.up - beat.land), 0, 1))
+          k = ease(clamp((t - beat.land) / (beat.free - beat.land), 0, 1))
         // Ten loose ones turn into a row as they are set down.
         if (k >= 1 || to.some((q) => !q)) list.push(...full)
         else {

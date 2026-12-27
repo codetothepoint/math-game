@@ -189,8 +189,7 @@ export function docketOf(c, M, S) {
     terms.push([
       job(WRITE.trucks(load), { start: true, struck }),
       own(l.each, { struck }),
-      ...(at.done ? [job(WRITE.takes(l.takes) + (l.through ? ',' : ''), { struck })] : []),
-      ...(at.done && l.through ? [job(WRITE.left(l.left))] : []),
+      ...(at.done ? [job(WRITE.takes(l.takes), { struck })] : []),
     ])
   })
   const next = [job(WRITE.trucks(load), { start: true }), own(board.set, { place: 0 })]
@@ -198,29 +197,22 @@ export function docketOf(c, M, S) {
   return setDocket(c, M.docket, terms, { ...look, rows: 4 })
 }
 
-/** The lever's thick ring, a color of its own. */
-export const RING = '#ffd84f'
-/**
- * LD-05: the lever, a ball on an arm that comes down toward the player. `k`: how far, 0 to 1. `shake` and `ring`: it asks to be
- * pulled (LD-07), by a wiggle or, under reduce motion, by a thick ring that stays still.
- */
-export function drawLever(c, M, { k, live, held, shake = 0, ring = false }) {
+/** LD-05: the lever, a ball on an arm that comes down toward the player. `k`: how far, 0 to 1. */
+export function drawLever(c, M, { k, live, held }) {
   const { x, y, w, h } = M.lever,
     mx = x + w / 2,
     foot = y + h - 34,
     r = Math.min(17, w * 0.26),
     top = y + r + 3,
     ky = top + h * THROW * k,
-    kx = mx + shake * 5 + 5 * (1 - k)
+    kx = mx + 5 * (1 - k)
   shape(c, box(x + 4, foot - 12, w - 6, 27, 8), 'rgba(60,30,15,.28)')
   shape(c, box(x + 2, foot - 18, w - 4, 28, 8), '#8a97a3', '#2b3640', 3.4)
   shape(c, box(mx - 8, foot - 12, 16, 15, 7), '#3a434d')
   const arm = `M${mx} ${foot - 5}L${kx} ${ky}`
   stroke(c, arm, '#2b3640', 14)
   stroke(c, arm, '#dfe6ef', 8.4)
-  if (live && !held && k === 0)
-    shape(c, oval(kx, ky, r + (ring ? 9 : 5.5)), ring ? RING : 'rgba(255,224,122,.75)')
-  if (ring) stroke(c, oval(kx, ky, r + 9), '#d9562f', 4)
+  if (live && !held && k === 0) shape(c, oval(kx, ky, r + 5.5), 'rgba(255,224,122,.75)')
   const R = r * (1 + 0.14 * k)
   shape(
     c,
@@ -241,10 +233,12 @@ export function drawBench(c, M, S) {
   drawCounter(
     c,
     M.counter,
-    // One tapped before it is free gives a little, and springs back on the digit it shows.
-    S.counter.at.map((v, i) => (S.early?.wheel === i ? v + S.early.by : v)),
+    // One tapped before it is free gives a little, and so does the one the small hand shows (LD-16). It keeps its digit.
+    S.counter.at.map((v, i, all) =>
+      S.give && (S.give.wheel ?? all.length - 1) === i ? v + S.give.by : v,
+    ),
     [ICONS.stack, ICONS.row, ICONS.one].slice(-M.counter.wheels.length),
-    { lit: S.counter.held ?? S.early?.wheel ?? null, off: !S.open || !S.board.coal },
+    { lit: S.counter.held ?? S.give?.wheel ?? null, off: !S.open || !S.board.coal },
   )
   drawLever(c, M, S.lever)
   drawActions(c, M, LABEL, { after, ready: S.ready, pressed: S.pressed })
@@ -252,7 +246,44 @@ export function drawBench(c, M, S) {
 }
 
 /* ───────── the dock ───────── */
-function truck(c, M, i, crates, { down = 0, squash = 0, lit = false, plate = null, toot = null }) {
+/** LD-42: a truck's plate, over its windscreen and clear of its badge: its box, and how big the number is. */
+export function plateOn(c, M, i, text) {
+  const { cab, w, mid } = M.trucks[i],
+    most = w + M.gap - 3
+  let size = clamp(Math.min(w * 0.36, cab.h * 0.4), 12, 28)
+  const wide = () => Math.max(size * 1.7, widthOf(c, text, size) + size * 0.6)
+  while (size > 11 && wide() > most) size -= 0.5
+  const pw = Math.min(most, wide()),
+    h = size * 1.24
+  return { x: mid - pw / 2, y: cab.y + cab.h * 0.5 - h, w: pw, h, size }
+}
+/** LD-45: the sign by the crates, on its stake: how many are still to share. `lifted`: from the first lift on it says "left". */
+function sign(c, M, { left, lifted, bump }) {
+  const { x, y, w, h, figure: q, foot } = M.sign,
+    lw = M.small ? 2.2 : 3.2,
+    mx = x + w / 2,
+    stake = M.small ? 5 : 8
+  shade(c, mx, foot, w * 0.3, M.small ? 2.4 : 4, 0.25)
+  shape(
+    c,
+    box(mx - stake / 2, y + h - 4, stake, foot - y - h + 5, 1.5),
+    '#b87238',
+    '#5e3112',
+    lw * 0.8,
+  )
+  at(c, mx, y + h / 2, 1 + 0.16 * bump, (c) => {
+    shape(c, box(-w / 2, -h / 2, w, h, q * 0.24), '#fffaf0', '#5e3112', lw)
+    word(c, WRITE.still(left), 0, lifted ? -h * 0.15 : 1, q)
+    if (lifted) word(c, WRITE.left, 0, h * 0.27, q * 0.68)
+  })
+}
+function truck(
+  c,
+  M,
+  i,
+  crates,
+  { down = 0, squash = 0, lit = false, plate = null, bump = 0, toot = null },
+) {
   const t = M.trucks[i],
     { x, y, w, h, bed, cab, mid } = t,
     [face, dark, line] = TRUCKS[i % TRUCKS.length],
@@ -301,12 +332,17 @@ function truck(c, M, i, crates, { down = 0, squash = 0, lit = false, plate = nul
   shape(c, box(mid - cab.w * 0.2, cab.y + cab.h - 6, cab.w * 0.4, 3, 1.5), dark)
   for (const p of crates) drawPiece(c, p, { lit })
   if (plate !== null) {
-    const size = clamp(Math.min(w * 0.2, cab.h * 0.44), 12, 26),
-      pw = Math.max(size * 1.9, widthOf(c, plate, size) + size * 0.7),
-      ph = size * 1.36,
-      py = cab.y + cab.h * 0.28 - ph / 2
-    shape(c, box(mid - pw / 2, py, pw, ph, ph * 0.3), '#fffaf0', line, Math.max(2, lw * 0.8))
-    word(c, plate, mid, py + ph / 2 + 1, size)
+    const p = plateOn(c, M, i, plate)
+    at(c, mid, p.y + p.h / 2, 1 + 0.28 * bump, (c) => {
+      shape(
+        c,
+        box(-p.w / 2, -p.h / 2, p.w, p.h, p.h * 0.28),
+        '#fffaf0',
+        line,
+        Math.max(2, lw * 0.8),
+      )
+      word(c, plate, 0, p.size * 0.05, p.size)
+    })
   }
   if (toot !== null) {
     const a = clamp(w * 0.2, 7, 24),
@@ -444,9 +480,11 @@ function mary(c, M, pose) {
   )
 }
 const poseOf = (S) => {
-  if (S.phase === 'lift') return S.lift.short ? { phi: 0.45, mood: 'sigh' } : { phi: 0.8 }
-  if (S.phase !== 'show') return {}
-  const right = S.result.outcome === 'right'
+  const says = S.words?.kind
+  if (says === 'many') return { phi: 0.45, mood: 'sigh' }
+  if (S.phase === 'lift') return { phi: 0.8 }
+  if (says !== 'short' && says !== 'right') return {}
+  const right = says === 'right'
   // Short, she holds the trucks where they are.
   return {
     mood: right ? 'glad' : undefined,
@@ -454,13 +492,20 @@ const poseOf = (S) => {
     t: S.calm ? 1.2 : 1.2 + Math.min(S.t, 2400) / 700,
   }
 }
-/** LD-16: the small hand, showing the lever or a wheel, over and over. */
+/** LD-16: the small hand, showing the lever, a wheel or Submit, over and over. */
 function showHow(c, M, { move, t }, calm) {
   const u = calm ? 0.55 : (t % 2800) / 2800,
     fade = calm ? 1 : Math.min(1, u * 9, (1 - u) * 6),
     go = ease(clamp((u - 0.2) / 0.45, 0, 1)),
-    k = M.small ? 0.9 : 1.1 * M.k,
-    b = move === 'lever' ? M.lever : M.counter.wheels.at(-1),
+    k = M.small ? 0.9 : 1.1 * M.k
+  if (move === 'submit') {
+    // Beside its word, and up from the foot of the window, so that most of the hand shows.
+    const { x, y, w, h } = M.go,
+      tap = calm ? 1 : Math.sin(Math.PI * clamp((u - 0.25) / 0.35, 0, 1)),
+      tip = Math.min(y + h * 0.52, M.foot - 46 * k)
+    return hand(c, Math.min(x + w * 0.72, M.right - 48 * k), tip + 10 * (1 - tap), k, fade)
+  }
+  const b = move === 'lever' ? M.lever : M.counter.wheels.at(-1),
     span = move === 'lever' ? THROW * 0.94 : 0.5,
     x = move === 'lever' ? b.x + b.w * 0.62 : b.x + b.w * 0.8,
     y = b.y + b.h * (move === 'lever' ? 0.15 : 0.22),
@@ -478,7 +523,7 @@ export const handPull = (t) => ease(clamp(((t % 2800) / 2800 - 0.2) / 0.45, 0, 1
 /**
  * Where Mary's words may go, and what they stay off: the crates, however few, the coal, and all that hangs or stands in the yard.
  * They go beside her head, over the platform, or on a wide, short window up beside the chevron. Where there is no room for them
- * they go over the empty hooks, once the lifts are done, or over the wheels, which nobody can turn while she speaks.
+ * they go over the empty hooks, or over the wheels, where the first touch takes them away.
  */
 function speech(M, left, hooked) {
   const pile = bounds(onPlatform(M, left)),
@@ -489,6 +534,7 @@ function speech(M, left, hooked) {
     [
       { b: pile, w: Math.max(60, 25000 / (pile.w * pile.h || 1)) },
       { b: M.bin, w: 4 },
+      { b: { ...M.sign, h: M.sign.foot - M.sign.y }, w: 60 },
       { b: yard, w: 60 },
       { b: { ...M.scene, y: M.beam.y, h: bed.y - M.beam.y }, w: hooked ? 60 : 0.1 },
     ],
@@ -532,7 +578,8 @@ export function drawDock(c, M, S) {
   c.rect(0, 0, M.wide ? M.desk.x : M.W, M.wide ? M.H : M.desk.y - 2)
   c.clip()
 
-  const held = lift ? lift.rig.crates(lift.t) : null
+  const held = lift?.working ? lift.rig.crates(lift.t) : null,
+    lifted = board.each > 0
   // LD-12: the trucks light one after another, and then what is left.
   const litTruck = (i) =>
       why.lit === 0 || why.lit === 2 || (why.lit === 1 && why.into > (i * 380) / n),
@@ -541,7 +588,7 @@ export function drawDock(c, M, S) {
   coal(c, M, S.coal, S.coalAll, lift && !calm ? clamp(lift.t / 420, 0, 1) : null)
   const pile = held ? held.platform : onPlatform(M, board.left)
   pile.forEach((p, i) => {
-    const hop = phase === 'show' && !right && !calm ? hopping(t, i) : 0,
+    const hop = hopping(S.hop, i),
       fall = S.arrive < 1 ? clamp(S.arrive * 1.7 - (i / pile.length) * 0.7, 0, 1) : 1
     if (fall <= 0) return
     c.save()
@@ -550,9 +597,8 @@ export function drawDock(c, M, S) {
     drawPiece(c, { ...p, y: p.y - high }, { lit: litLeft, up: high * 0.25 })
     c.restore()
   })
+  sign(c, M, { left: board.left, lifted, bump: S.bump })
   posts(c, M)
-  const land = lift?.rig.beat.land,
-    bump = lift && land && lift.t > land && !calm ? lift.t - land : null
   for (let i = 0; i < n; i++) {
     const gone = right ? rolling(t, i, calm) : 0
     if (gone >= 1) continue
@@ -561,10 +607,13 @@ export function drawDock(c, M, S) {
     truck(c, M, i, held ? held.trucks[i] : inTruck(M, i, board.each), {
       down: gone ** 1.8 * (M.floor - M.yard.y + 30) + (1 - back) * (M.yard.h + 20),
       squash:
-        (bump === null ? 0 : Math.sin(bump / 40) * Math.exp(-bump / 110) * (M.small ? 3 : 5)) -
+        (S.since < 0 || S.since > 600
+          ? 0
+          : Math.sin(S.since / 40) * Math.exp(-S.since / 110) * (M.small ? 3 : 5)) -
         (toot === null ? 0 : Math.sin(Math.PI * toot) * (M.small ? 4 : 7)),
       lit: litTruck(i),
-      plate: right && (calm || t > RIGHT.toot) ? String(board.each) : null,
+      plate: lifted ? String(board.each) : null,
+      bump: S.bump,
       toot,
     })
   }
@@ -583,8 +632,8 @@ export function drawDock(c, M, S) {
   if (S.words) {
     c.save()
     c.globalAlpha *= S.fade ?? 1
-    if (S.words.plain) drawCaption(c, M, S.words.text)
-    else drawSpeech(c, M, S.words.text, M.who, ...speech(M, board.left, !!lift))
+    if (S.words.kind === 'opening') drawCaption(c, M, S.words.text)
+    else drawSpeech(c, M, S.words.text, M.who, ...speech(M, board.left, S.words.kind === 'many'))
     c.restore()
   }
   if (S.how) showHow(c, M, S.how, calm)

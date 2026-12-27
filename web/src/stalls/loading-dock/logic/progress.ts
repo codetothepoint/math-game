@@ -20,6 +20,8 @@ export interface Job {
   /** TS-29: a level's fixed first round; submitting it marks the level as met. */
   readonly first: boolean
   readonly counts: Counts
+  /** LD-22: the trucks were sent too soon and the round went on. It has been counted as a miss, and never is again. */
+  readonly missed: boolean
 }
 export interface Unfinished extends Job {
   readonly written: Written
@@ -53,23 +55,40 @@ export const teaches = ({ round, first }: Pick<Job, 'round' | 'first'>): boolean
 export function nextJob(state: DockState, random: RandomSource): Job {
   const { level } = state
   if (state.met.includes(level))
-    return { round: drawRound(level, state.lastLoad, random), first: false, counts: 'all' }
-  const job = { round: FIXED[level], first: true }
+    return {
+      round: drawRound(level, state.lastLoad, random),
+      first: false,
+      counts: 'all',
+      missed: false,
+    }
+  const job = { round: FIXED[level], first: true, missed: false }
   return { ...job, counts: teaches(job) ? 'nothing' : 'all' }
 }
 
 export interface JobEnd {
-  /** Stored the moment Submit is pressed, so leaving while the trucks toot keeps it. */
+  /** Stored the moment the result shows, so leaving while the trucks toot keeps it. */
   readonly state: DockState
   readonly result: Result
   /** The same load, for Load it again. */
   readonly again: Job
 }
 export function finishJob(state: DockState, job: Job, board: Board): JobEnd {
-  const { round, counts } = job
   const result = judge(board)
-  const right = result.outcome === 'right'
-  const { level, climb, fall } = counts === 'all' ? afterRound(LEVELS, state, right) : state
+  return { ...count(state, job, result.outcome === 'right'), result }
+}
+/**
+ * LD-22: the trucks sent too soon, with coal for more. It is the miss it would be at the end, once for the round, and what is
+ * left of the round counts as Load it again would (BK-141).
+ */
+export function sentEarly(state: DockState, job: Job): { state: DockState; job: Job } {
+  if (job.missed) return { state, job }
+  const { state: now, again } = count(state, job, false)
+  return { state: now, job: { ...again, missed: true } }
+}
+function count(state: DockState, job: Job, right: boolean): Omit<JobEnd, 'result'> {
+  const { round, counts } = job
+  const moves = counts === 'all' && (right || !job.missed)
+  const { level, climb, fall } = moves ? afterRound(LEVELS, state, right) : state
   return {
     state: Object.freeze({
       ...state,
@@ -80,9 +99,13 @@ export function finishJob(state: DockState, job: Job, board: Board): JobEnd {
       lastLoad: nameOf(round.load),
       unfinished: null,
     }),
-    result,
     // A teaching round still counts toward nothing when it is loaded again (LD-16).
-    again: { round, first: false, counts: countsAgain(counts, right, level < state.level) },
+    again: {
+      round,
+      first: false,
+      counts: countsAgain(counts, right, level < state.level),
+      missed: false,
+    },
   }
 }
 

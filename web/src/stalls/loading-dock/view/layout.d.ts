@@ -23,6 +23,10 @@ export interface Measured extends Bench {
     readonly loose: Fit
     readonly stacked: Fit | null
   }
+  /** Where the crates begin, beside their sign. */
+  readonly heap: number
+  /** LD-45: the board of the sign, how big its number is, and where its stake stands. */
+  readonly sign: Box & { readonly figure: number; readonly foot: number }
   readonly trucks: readonly Truck[]
   /** How crates are set out on a truck: under a hundred, and from a hundred on where a level goes that far. */
   readonly loose: Fit

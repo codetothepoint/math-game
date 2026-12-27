@@ -47,6 +47,12 @@ For each one that is open: is it clear what to do from the first round alone? Is
 6. **Produce Scale:** stack Emmy's crates on the cart, heaviest at the bottom, going by the numbers on them. Drag a crate up or down and the others make room, or tap it and then tap the one whose place it should take. A crate with a heavier one on it goes flat: is that funny every time, and is it plain which one it was and why? From level 2 there are hundredths, from level 3 a longer number may be less, at level 5 there are five crates either side of a pound. Can five be picked up easily with the phone sideways?
 7. **Bulk Bins:** drag the gate along the trough to where everybody's oats come to, or tap the trough there. Everybody takes theirs in turn. Too few and the last ones go without, too many and the mice have a party. Can the gate be put on the mark you want with a finger?
 
+## Port Myriad's Loading Dock (`specs/stalls/w04-loading-dock.md` §9)
+
+1. **Several lifts:** is it plain that one load takes more than one? Each truck's plate counts what is on it, and the sign beside the crates says how many are left. Can all nine plates be read folded, upright and sideways?
+2. **Flow:** set the next number and pull as soon as you know it, even while the crane works: every tap counts. Is there still weight in a lift, and is one that runs short held long enough to see?
+3. **Submit:** with a number on the wheels it lifts that first. Sent too soon, Mary says so and the round goes on from there. With the coal gone and more to share, it ends by itself.
+
 ## The harness (`specs/harness.md` §7)
 
 1. **In and out:** start menu › menu button › About › **Build harness**; **Back to the game** returns.

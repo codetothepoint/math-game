@@ -372,12 +372,19 @@ test('WF-05, CW-03: a level 2 round at Warehouse Floor by keyboard alone', async
 
 /** The lifts and the wheels at Loading Dock in the saved game. */
 async function lifted(page: Page): Promise<{ lifts: number[]; set: number } | undefined> {
+  const kept = await dockRound(page)
+  return kept ? { lifts: kept.lifts, set: kept.set } : undefined
+}
+async function dockRound(
+  page: Page,
+): Promise<{ lifts: number[]; set: number; missed: boolean } | null | undefined> {
   const text = (await saved(page))?.stalls['loading-dock']
   if (text === undefined) return undefined
-  const { unfinished } = JSON.parse(text) as {
-    unfinished: { lifts: number[]; set: number } | null
-  }
-  return unfinished ? { lifts: unfinished.lifts, set: unfinished.set } : undefined
+  return (
+    JSON.parse(text) as {
+      unfinished: { lifts: number[]; set: number; missed: boolean } | null
+    }
+  ).unfinished
 }
 
 test('LD-51: the first round at Loading Dock by touch: the lever, the wheels, Submit, and the next load', async ({
@@ -391,7 +398,7 @@ test('LD-51: the first round at Loading Dock by touch: the lever, the wheels, Su
   await page.waitForTimeout(500)
   await page.touchscreen.tap(...(await middle(button(page, 'Lift 10 each'))))
   await expect.poll(() => lifted(page)).toEqual({ lifts: [10], set: 0 })
-  // The wheels are free again once the crates are down, and Submit waits here until there is no more to share (LD-16).
+  // The wheels are free again once the crates are down. In this round Submit waits until there is no more to share (LD-16).
   const ones = button(page, /^ones, single crates/)
   await expect(ones).toBeEnabled({ timeout: 30_000 })
   await expect(button(page, 'Submit')).toBeDisabled()
@@ -402,7 +409,7 @@ test('LD-51: the first round at Loading Dock by touch: the lever, the wheels, Su
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 4)
     await expect.poll(() => lifted(page)).toEqual({ lifts: [10], set: n })
   }
-  await expect(button(page, 'Submit')).toBeDisabled() // LD-07: a number waits on the wheels
+  await expect(button(page, 'Submit')).toBeDisabled() // here, with a number on the wheels too
   // This time the lever is pulled down, not tapped.
   await expect(button(page, 'Lift 3 each')).toBeEnabled({ timeout: 30_000 })
   const [x, y] = await middle(button(page, 'Lift 3 each'))
@@ -423,7 +430,7 @@ test('LD-51: the first round at Loading Dock by touch: the lever, the wheels, Su
   noErrors(page)
 })
 
-test('LD-03, LD-05: a level 3 round at Loading Dock by keyboard alone, one lift too many in it', async ({
+test('LD-03, LD-07, LD-22: a level 3 round at Loading Dock by keyboard alone, with a lift too many and trucks sent too soon', async ({
   page,
 }) => {
   test.setTimeout(120_000)
@@ -447,13 +454,21 @@ test('LD-03, LD-05: a level 3 round at Loading Dock by keyboard alone, one lift 
   await expect(button(page, 'Learn how')).toBeFocused()
   await expect.poll(() => lifted(page)).toEqual({ lifts: [40], set: 30 })
   await press(button(page, 'Lift 30 each'))
-  await expect(button(page, 'Submit')).toBeEnabled({ timeout: 30_000 })
+  await expect.poll(() => lifted(page)).toEqual({ lifts: [40, 30], set: 0 })
+  // From the pull until the crates are down nothing can be sent.
+  const submit = button(page, 'Submit')
+  await expect(submit).toBeEnabled({ timeout: 30_000 })
+  // LD-22: 17 are left, so that is too soon, and the round goes on from there.
+  await press(submit)
+  await expect.poll(() => dockRound(page)).toMatchObject({ lifts: [40, 30], missed: true })
+  await expect(button(page, 'Next load')).toHaveCount(0)
   await button(page, /^ones, single crates/).press('4')
-  await expect(button(page, 'Submit')).toBeDisabled() // it waits, and says to lift first (LD-07)
-  await press(button(page, 'Lift 4 each'))
+  await expect.poll(() => lifted(page)).toEqual({ lifts: [40, 30], set: 4 })
+  // LD-07: with a number on the wheels Submit lifts it, and sends the trucks the next time.
+  await press(submit)
   await expect.poll(() => lifted(page)).toEqual({ lifts: [40, 30, 4], set: 0 })
-  await expect(button(page, 'Submit')).toBeEnabled({ timeout: 30_000 })
-  await press(button(page, 'Submit'))
+  await expect(submit).toBeEnabled({ timeout: 30_000 })
+  await press(submit)
   const next = button(page, 'Next load')
   await expect(next).toBeFocused()
   await page.waitForTimeout(500)

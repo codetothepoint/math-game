@@ -13,9 +13,9 @@ import {
   type Level,
 } from '../../src/stalls/loading-dock/logic/index.ts'
 import { open } from '../../src/stalls/loading-dock/open.ts'
-import { lifting } from '../../src/stalls/loading-dock/view/beats.js'
-import { RING } from '../../src/stalls/loading-dock/view/paint.js'
-import { drawn, filled, middle, more, onStand, openOn, size, type Stand } from '../canvas-stand.ts'
+import { BREATH, HOLD, lifting } from '../../src/stalls/loading-dock/view/beats.js'
+import { seededRandom } from '../../src/stalls/shared/random.ts'
+import { drawn, middle, more, onStand, openOn, size, type Stand } from '../canvas-stand.ts'
 
 const DAY = '2000-01-01'
 interface Setup extends Stand {
@@ -49,6 +49,39 @@ const lift = (s: Setup, n: number, ms = 4200): void => {
 const live = (s: Setup, name: string | RegExp): boolean => {
   const b = s.key(name)
   return !b.disabled && b.getAttribute('aria-disabled') !== 'true'
+}
+
+/** Every number that shows on the dock, frame by frame: on the sign, and on the trucks' plates. */
+function watch(): { read(): { left: number; plates: number[] } } {
+  const spy = vi.mocked(HTMLCanvasElement.prototype.getContext)
+  const make = spy.getMockImplementation()!
+  const now: string[] = []
+  spy.mockImplementation(function (this: HTMLCanvasElement) {
+    const pen = make.call(this, '2d') as unknown as object
+    if (this.id !== 'live') return pen as never
+    return new Proxy(pen, {
+      get(o, k, r) {
+        if (k === 'clearRect') return () => void (now.length = 0)
+        if (k === 'fillText') return (t: string) => void now.push(t)
+        return Reflect.get(o, k, r) as unknown
+      },
+      set: (o, k, v) => Reflect.set(o, k, v),
+    }) as never
+  })
+  return {
+    read() {
+      const [left = NaN, ...plates] = now.filter((t) => /^\d+$/.test(t)).map(Number)
+      return { left, plates }
+    },
+  }
+}
+const timing = (through = true, trucks = 4, opens = true) => lifting({ trucks, opens, through })
+/** A level 3 save with this load on the dock, that counts. */
+const withLoad = (crates: number, trucks: number): string => {
+  const round = roundFor(3, { crates, trucks })
+  const at3 = { ...startAtLevel(freshState(), 3, DAY), met: LEVELS }
+  const job = { round, first: false, counts: 'all' as const, missed: false }
+  return serializeState(withUnfinished(at3, job, newBoard(round)))
 }
 
 describe('Loading Dock, played', () => {
@@ -98,16 +131,16 @@ describe('Loading Dock, played', () => {
     expect(s.names()).toContain('Lift 30 each')
     s.press(/^tens/, ' ')
     expect(board(s)).toEqual({ lifts: [30], set: 0 })
-    // While the crane works, the keys do nothing and the focus stays.
-    s.press(/^tens/, '9')
-    expect(board(s)).toEqual({ lifts: [30], set: 0 })
-    vi.advanceTimersByTime(2200)
+    expect(s.said()).toBe('30 each, 17 left. 3 lumps of coal')
+    vi.advanceTimersByTime(1000)
+    // The focus stays where it was.
     expect(s.focused()).toBe('tens, rows: 0')
     s.press(/^ones/, 'ArrowUp')
     s.press(/^ones/, '4')
     s.key(/^Lift/).focus()
     s.click('Lift 4 each')
-    vi.advanceTimersByTime(2200)
+    expect(s.said()).toBe('34 each, 1 left. 2 lumps of coal')
+    vi.advanceTimersByTime(1000)
     // The lever has nothing to lift now, so the keys go back to the wheels.
     expect(s.focused()).toMatch(/^hundreds/)
     s.key('Submit').focus()
@@ -145,8 +178,7 @@ describe('Loading Dock, played', () => {
     expect(s.said()).toBe('Not enough for that. 4 × 40 is 160, and there are 137. 3 lumps of coal')
     vi.advanceTimersByTime(1500)
     expect(drawn).toEqual(expect.arrayContaining(['Not enough for that.', '= 160']))
-    expect(drawn).not.toContain('= 120,')
-    vi.advanceTimersByTime(2500)
+    vi.advanceTimersByTime(300)
     expect(live(s, 'Submit')).toBe(false)
     expect(s.names()).toContain('tens, rows: 0')
     lift(s, 34)
@@ -155,43 +187,228 @@ describe('Loading Dock, played', () => {
     expect(s.state()).toMatchObject({ climb: 1, fall: 0 })
   })
 
-  it('LD-08, §4: with the coal gone the trucks can go, short, and Load it again is the same load', () => {
+  it('LD-08, §4: with the coal gone and more to share, the end comes by itself, and Load it again is the same load', () => {
     const s = setup(3)
     for (const n of [40, 50, 60]) lift(s, n)
-    s.key(/^Lift/).focus()
-    lift(s, 70)
-    expect(s.key(/^tens/).disabled).toBe(true)
-    expect(live(s, 'Submit')).toBe(true)
-    expect(s.focused()).toBe('Submit')
-    s.click('Submit')
+    lift(s, 70, 1900)
+    // For a breath nothing can be set or sent, and the keys stay where they were.
+    expect(live(s, /^tens/)).toBe(false)
+    expect(live(s, 'Submit')).toBe(false)
+    expect(s.focused()).toBe('tens, rows: 0')
+    s.tap(...middle(s.box('Submit')))
+    expect(s.names()).toContain('Submit')
+    vi.advanceTimersByTime(BREATH)
+    expect(s.focused()).toBe('Next load')
     expect(s.said()).toBe(
       'Out of coal. There was more to share. 0 on each truck, 137 left. 4 × 0 + 137 = 137',
     )
+    // A tap meant for Submit doesn't skip what it turned into.
+    s.tap(...middle(s.box('Next load')))
+    expect(s.names()).toContain('Next load')
     vi.advanceTimersByTime(5000)
     expect(drawn.some((t) => t.startsWith('137 ÷ 4 = '))).toBe(false)
     s.click('Load it again')
     expect(s.state()).toMatchObject({
       fall: 1,
-      unfinished: { counts: 'all', written: { lifts: [] } },
+      unfinished: { counts: 'all', missed: false, written: { lifts: [] } },
     })
     expect(s.state().unfinished?.round.load).toEqual({ crates: 137, trucks: 4 })
   })
 
-  it('LD-07: Submit waits while a number is on the wheels, and pressing it then sends nothing', () => {
+  it('LD-08: with the coal gone and the load well shared, the player still sends the trucks', () => {
     const s = setup(3)
-    lift(s, 30)
-    s.key('Submit').focus()
-    s.tap(...more(s.box(/^ones/)))
-    expect(live(s, 'Submit')).toBe(false)
-    // It only waits, so whoever is on it with the keyboard stays there.
+    for (const n of [40, 30, 3]) lift(s, n)
+    s.key(/^Lift/).focus()
+    lift(s, 1, 1000)
     expect(s.focused()).toBe('Submit')
-    const go = middle(s.box('Submit'))
-    s.tap(...go)
+    expect(s.key(/^tens/).disabled).toBe(true)
+    vi.advanceTimersByTime(9000)
+    expect(board(s)).toEqual({ lifts: [40, 30, 3, 1], set: 0 })
+    s.click('Submit')
+    expect(s.said()).toContain('Fair and square.')
+  })
+
+  it('LD-07: with a number on the wheels Submit lifts it, by touch and by key, and sends the trucks the next time', () => {
+    for (const byKey of [false, true])
+      for (const calm of [false, true]) {
+        const s = setup(3, null, calm)
+        const submit = (): void => {
+          if (byKey) s.click('Submit')
+          else s.tap(...middle(s.box('Submit')))
+        }
+        expect(s.key('Submit').disabled).toBe(true)
+        s.press(/^tens/, '3')
+        expect(live(s, 'Submit')).toBe(true)
+        if (byKey) s.key('Submit').focus()
+        submit()
+        expect(board(s)).toEqual({ lifts: [30], set: 0 })
+        expect(s.said()).toBe('Lifted first. 30 each, 17 left. 3 lumps of coal')
+        // Tapped twice, it doesn't send them.
+        submit()
+        vi.advanceTimersByTime(1000)
+        expect(board(s)).toEqual({ lifts: [30], set: 0 })
+        if (byKey) expect(s.focused()).toBe('Submit')
+        s.press(/^ones/, '4')
+        if (byKey) s.key('Submit').focus()
+        submit()
+        vi.advanceTimersByTime(1000)
+        expect(s.names()).toContain('Submit')
+        submit()
+        expect(s.said()).toBe('Fair and square. 34 on each truck, 1 left. 137 ÷ 4 = 34 R 1')
+        expect(s.state()).toMatchObject({ climb: 1, fall: 0 })
+        s.game.stop()
+      }
+  })
+
+  it('LD-07: where nothing is loaded and nothing is on the wheels, Submit is grey, and the keys go to the wheels', () => {
+    const s = setup(3)
+    s.press(/^tens/, '4')
+    s.key('Submit').focus()
+    s.click('Submit')
+    vi.advanceTimersByTime(1900)
+    expect(s.key('Submit').disabled).toBe(true)
+    expect(s.focused()).toMatch(/^hundreds/)
+  })
+
+  it('LD-22: sent too soon, the round goes on from where it is, and it is one miss, whatever comes after', () => {
+    const s = setup(null, withLoad(137, 4))
+    lift(s, 30, 1000)
+    s.sounds.length = 0
+    s.tap(...middle(s.box('Submit')))
+    expect(s.said()).toBe('Not yet. There is more to share. 30 on each truck, 17 left.')
+    expect(s.state()).toMatchObject({ climb: 0, fall: 1, unfinished: { missed: true } })
+    expect(board(s)).toEqual({ lifts: [30], set: 0 })
+    expect(s.names()).toContain('Submit')
+    expect(s.names()).not.toContain('Next load')
+    vi.advanceTimersByTime(300)
+    expect(drawn).toContain('more to share.')
+    // The wheels turn at once, and the first touch takes her words away.
+    s.tap(...more(s.box(/^ones/)))
     expect(board(s)).toEqual({ lifts: [30], set: 1 })
-    expect(s.said()).toBe('Lift 1 each')
+    vi.advanceTimersByTime(300)
+    drawn.length = 0
+    vi.advanceTimersByTime(300)
+    expect(drawn).not.toContain('more to share.')
     s.press(/^ones/, '0')
-    s.tap(...go)
-    expect(s.names()).toContain('Next load')
+    s.click('Submit')
+    expect(s.state()).toMatchObject({ climb: 0, fall: 1 })
+    // Left alone they go by themselves.
+    vi.advanceTimersByTime(HOLD + 100)
+    drawn.length = 0
+    s.press(/^ones/, '4')
+    vi.advanceTimersByTime(100)
+    expect(drawn).not.toContain('more to share.')
+    // It comes back so, too.
+    const again = setup(null, s.text())
+    again.click('Lift 4 each')
+    vi.advanceTimersByTime(1000)
+    again.click('Submit')
+    expect(again.state()).toMatchObject({ climb: 1, fall: 0, unfinished: null })
+    vi.advanceTimersByTime(500)
+    again.click('Load it again')
+    expect(again.state().unfinished).toMatchObject({ counts: 'nothing', missed: false })
+  })
+
+  it.each([
+    [137, 4],
+    [899, 9],
+    [998, 2],
+    [100, 7],
+  ])(
+    'LD-42, LD-45: the sign and the plates say what is there at every moment of any game, and add up: %i for %i',
+    (crates, trucks) => {
+      const random = seededRandom(crates)
+      const dock = watch()
+      for (const calm of [false, true]) {
+        const s = setup(null, withLoad(crates, trucks), calm)
+        let was = { each: 0, left: crates }
+        const look = (ms: number): void => {
+          for (let t = 0; t < ms && s.names().includes('Submit'); t += 34) {
+            vi.advanceTimersByTime(34)
+            if (!s.names().includes('Submit')) return
+            const { left, plates } = dock.read()
+            const each = plates[0] ?? 0
+            expect(each * trucks + left).toBe(crates)
+            expect(plates).toEqual(each ? Array<number>(trucks).fill(each) : [])
+            expect(each).toBeGreaterThanOrEqual(was.each)
+            was = { each, left }
+          }
+        }
+        look(100)
+        while (s.names().includes('Submit') && was.left >= trucks) {
+          const n = 1 + Math.floor(random() * 1.25 * Math.min(999, was.left / trucks))
+          String(n)
+            .split('')
+            .reverse()
+            .forEach((d, i) => {
+              s.press([/^ones/, /^tens/, /^hundreds/][i]!, d)
+            })
+          s.click(random() < 0.5 ? /^Lift/ : 'Submit')
+          look(random() * 1000)
+          if (s.names().includes('Submit')) s.press(/^ones/, 'ArrowUp')
+          look(1900)
+          if (!s.names().includes('Submit')) break
+          s.press(/^ones/, '0')
+          if (random() < 0.3 && live(s, 'Submit') && was.left >= trucks) {
+            s.click('Submit')
+            look(300)
+          }
+        }
+        s.game.stop()
+      }
+    },
+  )
+
+  it('GF-10: a save made as the lever is pulled opens with every number as the lift leaves it', () => {
+    const s = setup(3)
+    s.press(/^tens/, '3')
+    s.click(/^Lift/)
+    const dock = watch()
+    setup(null, s.text())
+    vi.advanceTimersByTime(60)
+    expect(dock.read()).toEqual({ left: 17, plates: [30, 30, 30, 30] })
+  })
+
+  it('LD-50: what an older game kept still opens: a round goes on, and one with the coal gone ends by itself', () => {
+    const old = (unfinished: object | null, more = {}): string =>
+      JSON.stringify({
+        ...{ v: 1, level: 3, climb: 2, fall: 0, lastVisitDay: DAY, met: [1, 2, 3] },
+        ...{ lastLoad: '137/4', unfinished, ...more },
+      })
+    const round = { level: 3, load: '137/4', opens: 0, first: false, counts: 'all', set: 0 }
+    const s = setup(null, old({ ...round, lifts: [40, 30], set: 4 }))
+    expect(s.said()).toBe('30 on each truck, 17 left. 2 lumps of coal')
+    s.click('Lift 4 each')
+    vi.advanceTimersByTime(1000)
+    s.click('Submit')
+    expect(s.state()).toMatchObject({ climb: 3, level: 3, unfinished: null })
+    const spent = setup(null, old({ ...round, lifts: [40, 30, 50, 1] }))
+    expect(live(spent, 'Submit')).toBe(false)
+    vi.advanceTimersByTime(BREATH + 60)
+    expect(spent.said()).toContain('Out of coal.')
+    expect(spent.state()).toMatchObject({ climb: 0, fall: 1 })
+    // One that had ended short, with coal left, had nothing on the dock: the next load comes.
+    const ended = setup(null, old(null, { climb: 0, fall: 1 }))
+    expect(board(ended)).toEqual({ lifts: [], set: 0 })
+    expect(ended.state()).toMatchObject({ fall: 1 })
+  })
+
+  it('LD-16: on the first round the small hand shows the lever, a wheel, the lever, and Submit when it is time', () => {
+    const s = setup()
+    // The wheel it shows gives a little and keeps its digit.
+    vi.advanceTimersByTime(1500)
+    s.click(/^Lift/)
+    vi.advanceTimersByTime(3000)
+    expect(board(s)).toEqual({ lifts: [10], set: 0 })
+    expect(s.names()).toContain('ones, single crates: 0')
+    // In that round Submit waits, a number on the wheels or not.
+    s.press(/^ones/, '2')
+    expect(s.key('Submit').disabled).toBe(true)
+    s.press(/^ones/, '3')
+    vi.advanceTimersByTime(3000)
+    s.click(/^Lift/)
+    vi.advanceTimersByTime(3000)
+    expect(live(s, 'Submit')).toBe(true)
   })
 
   it('a press begun before the result shows, or in its first moment, does not skip it', () => {
@@ -200,12 +417,15 @@ describe('Loading Dock, played', () => {
     s.tap(...middle(s.box(/^Lift/)))
     const go = middle(s.box('Submit'))
     // Begun while the crane works, let go once Submit is live.
-    vi.advanceTimersByTime(500)
+    vi.advanceTimersByTime(400)
     s.send('pointerdown', ...go)
     vi.advanceTimersByTime(2500)
     expect(live(s, 'Submit')).toBe(true)
     s.send('pointerup', ...go)
     expect(s.names()).not.toContain('Next load')
+    s.press(/^ones/, '4')
+    s.click(/^Lift/)
+    vi.advanceTimersByTime(1000)
     // Submit tapped twice.
     s.tap(...go)
     s.tap(...go)
@@ -269,90 +489,83 @@ describe('Loading Dock, played', () => {
     expect(live(s, 'Submit')).toBe(true)
     s.press(/^ones/, '9')
     s.click(/^Lift/)
-    vi.advanceTimersByTime(700)
+    vi.advanceTimersByTime(500)
     expect(drawn).toContain('Not enough for that.')
     expect(live(s, 'Submit')).toBe(false)
-    vi.advanceTimersByTime(300)
+    vi.advanceTimersByTime(150)
     expect(live(s, 'Submit')).toBe(true)
   })
 
-  it('LD-07, LD-44: Submit with a number on the wheels points at the lever, in words too, and under reduce motion by its ring', () => {
-    for (const calm of [false, true]) {
-      const s = setup(3, null, calm)
-      lift(s, 30, 2200)
-      s.press(/^ones/, '4')
-      vi.advanceTimersByTime(300)
-      s.sounds.length = 0
-      filled.clear()
-      s.click('Submit')
-      vi.advanceTimersByTime(100)
-      expect(s.said()).toBe('Lift 4 each')
-      expect(s.sounds).toEqual(['tick'])
-      expect(filled.has(RING)).toBe(calm)
-      vi.advanceTimersByTime(600)
-      expect(board(s)).toEqual({ lifts: [30], set: 4 })
-    }
-  })
-
-  it('LD-02: the wheels are free as soon as the crates are down, and the lever once the hooks are home', () => {
+  it('LD-02, LD-05: the wheels, the lever and Submit are all free as soon as the crates are down, while the hooks go home', () => {
     const s = setup(3)
     s.press(/^tens/, '3')
     s.click(/^Lift/)
-    const { free, total } = lifting({ trucks: 4, opens: true, through: true })
-    vi.advanceTimersByTime(free - 40)
-    expect(live(s, /^ones/)).toBe(false)
-    vi.advanceTimersByTime(80)
+    const { free, total } = timing()
+    expect(total).toBeGreaterThan(free + 200)
+    vi.advanceTimersByTime(free - 30)
+    expect([/^ones/, /^Lift/, 'Submit'].map((n) => live(s, n))).toEqual([false, false, false])
+    vi.advanceTimersByTime(60)
     expect(live(s, /^ones/)).toBe(true)
-    expect(live(s, 'Submit')).toBe(false)
+    expect(live(s, 'Submit')).toBe(true)
     drawn.length = 0
     s.tap(...more(s.box(/^ones/)))
-    expect(s.names()).toContain('ones, single crates: 1')
-    expect(board(s)).toEqual({ lifts: [30], set: 1 })
-    // What this lift came to is written by now, and the next one under it.
-    vi.advanceTimersByTime(60)
-    expect(drawn).toEqual(expect.arrayContaining(['= 120,', '17 left', '1']))
-    // The lever still waits. Pulled now, it goes off by itself when the hooks are home.
-    expect(live(s, 'Lift 1 each')).toBe(false)
+    vi.advanceTimersByTime(40)
+    // What this lift took is written by now, and the next one under it. What is left is on the sign.
+    expect(drawn).toEqual(expect.arrayContaining(['= 120', '1', '17', 'left', '30']))
     s.tap(...middle(s.box('Lift 1 each')))
-    expect(board(s)).toEqual({ lifts: [30], set: 1 })
-    vi.advanceTimersByTime(total - free)
     expect(board(s)).toEqual({ lifts: [30, 1], set: 0 })
   })
 
-  it('LD-02: a tap on a wheel just before it is free counts then, and one long before only makes it give', () => {
-    for (const [each, through] of [
-      [30, true],
-      [40, false],
-    ] as const) {
-      const s = setup(3)
-      s.press(/^tens/, String(each / 10))
-      s.click(/^Lift/)
-      const ones = more(s.box(/^ones/))
-      const { free } = lifting({ trucks: 4, opens: true, through })
-      vi.advanceTimersByTime(200)
-      s.sounds.length = 0
-      s.tap(...ones)
-      s.press(/^tens/, '7')
-      expect(s.sounds).toEqual(['tick', 'tick'])
-      vi.advanceTimersByTime(free - 200 - 250)
-      s.tap(...ones)
-      s.press(/^ones/, 'ArrowUp')
-      s.tap(...middle(s.box('Submit')))
-      expect(board(s)).toEqual({ lifts: [each], set: 0 })
-      // Kept as it is now, it comes back without them.
-      expect(setup(null, s.text()).names()).toContain('ones, single crates: 0')
-      vi.advanceTimersByTime(300)
-      expect(board(s)).toEqual({ lifts: [each], set: 2 })
-      expect(s.names()).toContain('Lift 2 each')
-      expect(s.said()).toBe('2 each')
-    }
+  it('LD-19: what is tapped while the crane works is done as soon as it is free, all of it, in turn', () => {
+    const s = setup(3)
+    s.press(/^tens/, '3')
+    const pull = middle(s.box(/^Lift/))
+    s.tap(...pull)
+    vi.advanceTimersByTime(60)
+    s.sounds.length = 0
+    // The lever tapped twice lifts nothing more.
+    s.tap(...pull)
+    for (let i = 0; i < 3; i++) s.tap(...more(s.box(/^ones/)))
+    expect(s.sounds).toEqual(['tick', 'tick', 'tick', 'tick'])
+    expect(board(s)).toEqual({ lifts: [30], set: 0 })
+    // Kept as it is now, it comes back without them.
+    expect(setup(null, s.text()).names()).toContain('ones, single crates: 0')
+    vi.advanceTimersByTime(timing().free)
+    expect(board(s)).toEqual({ lifts: [30], set: 3 })
+    expect(s.said()).toBe('3 each')
+    // A whole lift, set and pulled while the one before is on its way.
+    s.tap(...pull)
+    s.press(/^ones/, '1')
+    s.tap(...middle(s.box('Submit'))) // but never the trucks
+    s.press(/^ones/, ' ')
+    expect(board(s)).toEqual({ lifts: [30, 3], set: 0 })
+    vi.advanceTimersByTime(timing().free + 60)
+    expect(board(s)).toEqual({ lifts: [30, 3, 1], set: 0 })
+    vi.advanceTimersByTime(1000)
+    expect(live(s, 'Submit')).toBe(true)
+  })
+
+  it('LD-19: a pull of the lever counts then too, and what was tapped before a lift was seen to run short doesn’t', () => {
+    const s = setup(3)
+    s.press(/^tens/, '4')
+    s.click(/^Lift/)
+    const { jerk, free } = timing(false)
+    vi.advanceTimersByTime(300)
+    s.tap(...more(s.box(/^ones/)))
+    s.press(/^ones/, ' ')
+    vi.advanceTimersByTime(jerk! - 300 + 60)
+    s.press(/^tens/, '3')
+    const [x, y] = middle(s.box(/^Lift/))
+    s.drag([x, y - 40], [x, y + 50])
+    vi.advanceTimersByTime(free - jerk!)
+    expect(board(s)).toEqual({ lifts: [40, 30], set: 0 })
   })
 
   it('CW-03: a finger that takes a wheel a moment too soon turns it from where it is once it is free', () => {
     const s = setup(3)
     s.press(/^tens/, '3')
     s.click(/^Lift/)
-    const { free } = lifting({ trucks: 4, opens: true, through: true })
+    const { free } = timing()
     const wheel = s.box(/^ones/)
     const [x, y] = middle(wheel)
     vi.advanceTimersByTime(free - 200)
@@ -386,6 +599,9 @@ describe('Loading Dock, played', () => {
     s.tap(...more(s.box(/^tens/)))
     s.tap(...middle(s.box('Lift 10 each')))
     vi.advanceTimersByTime(2200)
+    s.press(/^ones/, '4')
+    s.tap(...middle(s.box('Lift 4 each')))
+    vi.advanceTimersByTime(2200)
     s.tap(...middle(s.box('Submit')))
     expect(s.names()).toContain('Next load')
   })
@@ -397,21 +613,21 @@ describe('Loading Dock, played', () => {
     [412, 450],
     [568, 320],
   ])('opens and lifts in a small window, %i x %i, whatever the boat brought', (W, H) => {
-    for (const load of [
-      { crates: 999, trucks: 9 },
-      { crates: 991, trucks: 8 },
-      { crates: 999, trucks: 2 },
-    ]) {
+    for (const [crates, trucks] of [
+      [999, 9],
+      [991, 8],
+      [999, 2],
+    ] as const) {
       Object.assign(size, { W, H })
-      const round = roundFor(3, load)
-      const at3 = { ...startAtLevel(freshState(), 3, DAY), met: LEVELS }
-      const job = { round, first: false, counts: 'all' as const }
-      const s = setup(null, serializeState(withUnfinished(at3, job, newBoard(round))))
+      const s = setup(null, withLoad(crates, trucks))
       lift(s, 100, 3400)
       lift(s, 900, 3400)
       expect(live(s, 'Submit')).toBe(true)
       s.click('Submit')
       vi.advanceTimersByTime(3000)
+      expect(s.said()).toMatch(/^Not yet/)
+      lift(s, 1, 3400)
+      lift(s, 900, 3400)
       expect(s.names()).toContain('Load it again')
       s.game.stop()
     }
@@ -431,12 +647,12 @@ describe('Loading Dock, played', () => {
       Object.assign(size, { W, H })
       window.dispatchEvent(new Event('resize'))
       vi.advanceTimersByTime(2200)
-      const box = s.box(/^Lift/)
+      const box = s.box(/^Learn/)
       expect(box.x + box.w).toBeLessThanOrEqual(W)
     }
-    expect(board(s)).toEqual({ lifts: [1, 1, 1, 1], set: 0 })
-    s.tap(...middle(s.box('Submit')))
+    // Four lifts of one each, and the coal is gone.
     expect(s.names()).toContain('Next load')
+    expect(s.said()).toContain('4 on each truck, 121 left')
   })
 
   it('a thumb resting on the bench doesn’t stop another finger', () => {

@@ -9,6 +9,7 @@ export function rig(
   M: Measured,
   before: Pick<Board, 'load' | 'each' | 'left'>,
   lift: Lift,
+  low?: number,
 ): {
   readonly beat: Beat
   readonly amounts: readonly number[]

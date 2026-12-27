@@ -1,6 +1,12 @@
 export const FLY: number
 export const RETURN: number
 export const HANG: number
+export const LINGER: number
+export const BACK: number
+export const HOLD: number
+export const BREATH: number
+export const BUMP: number
+export function bumped(since: number): number
 export interface Beat {
   readonly opens: number
   readonly full: number
@@ -8,6 +14,7 @@ export interface Beat {
   readonly free: number
   readonly through: boolean
   readonly land?: number
+  readonly jerk?: number
   readonly back?: number
   fill(truck: number): number
 }

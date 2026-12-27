@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   boardOf,
   canLift,
-  canSend,
+  canSubmit,
   COAL,
   drawRound,
   finishJob,
@@ -23,8 +23,10 @@ import {
   readState,
   RESULT,
   roundFor,
+  sentEarly,
   serializeState,
   share,
+  spent,
   startAtLevel,
   started,
   startVisit,
@@ -143,24 +145,31 @@ describe('§2: lifts and coal', () => {
     expect(turnTo(out, 5)).toBe(out)
   })
 
-  it('LD-07, LD-08: Submit waits for a lift that went through, and for a number left on the wheels', () => {
+  it('LD-07, LD-08: Submit has something to do with a number to lift or a loaded truck, and the round is over with the coal gone', () => {
     const b = newBoard(round)
-    expect(canSend(b)).toBe(false)
-    expect(canSend(lift(b, 40))).toBe(false)
+    expect(canSubmit(b)).toBe(false)
+    expect(canSubmit(turnTo(b, 4))).toBe(true)
+    expect(canSubmit(lift(b, 40))).toBe(false)
     const one = lift(b, 10)
-    expect(canSend(one)).toBe(true)
-    expect(canSend(turnTo(one, 4))).toBe(false)
-    expect(canSend(turnTo(turnTo(one, 4), 0))).toBe(true)
-    // With the coal gone before any lift went through, there is nothing to do but send them.
+    expect(canSubmit(one)).toBe(true)
+    // With the coal gone and more to share it is over, loaded or not.
     const none = lifts(round, 99, 98, 97, 96)
-    expect([none.each, canSend(none), judge(none).outcome]).toEqual([0, true, 'short'])
-    // LD-16: in the teaching round, one that went through isn't enough while there is more to share.
-    expect(canSend(one, true)).toBe(false)
-    expect(canSend(lift(b, 34), true)).toBe(true)
-    expect(canSend(none, true)).toBe(true)
-    // And after one that did.
+    expect([none.each, spent(none), canSubmit(none), judge(none).outcome]).toEqual([
+      0,
+      true,
+      false,
+      'short',
+    ])
     const some = lifts(round, 30, 99, 98, 97)
-    expect([some.each, canSend(some), judge(some).outcome]).toEqual([30, true, 'short'])
+    expect([some.each, spent(some), judge(some).line]).toEqual([30, true, NO_COAL])
+    // With the coal gone and the load well shared, the player sends it.
+    const all = lifts(round, 40, 30, 3, 1)
+    expect([all.coal, spent(all), canSubmit(all)]).toEqual([0, false, true])
+    expect([spent(one), spent(b)]).toEqual([false, false])
+    // LD-16: in the teaching round it waits until there is no more to share, a number on the wheels or not.
+    expect(canSubmit(one, true)).toBe(false)
+    expect(canSubmit(turnTo(one, 4), true)).toBe(false)
+    expect(canSubmit(lift(b, 34), true)).toBe(true)
   })
 
   it('crates on the trucks and the platform always add up to the boat’s, whatever is lifted', () => {
@@ -249,7 +258,7 @@ describe('§3, LD-50: what is kept, and what a round moves', () => {
 
   it('LD-16: the first round ever opens with ten on the wheels and counts toward nothing, again or not', () => {
     const job = nextJob(freshState(), seededRandom(1))
-    expect(job).toEqual({ round: FIXED[1], first: true, counts: 'nothing' })
+    expect(job).toEqual({ round: FIXED[1], first: true, counts: 'nothing', missed: false })
     const b = newBoard(job.round)
     expect([b.set, started(job, b), canLift(b)]).toEqual([10, false, true])
     const end = finishJob(freshState(), job, lifts(job.round, 10, 3))
@@ -264,7 +273,7 @@ describe('§3, LD-50: what is kept, and what a round moves', () => {
     for (const level of [2, 3] as const) {
       const state = startAtLevel(freshState(), level, DAY)
       const job = nextJob(state, seededRandom(1))
-      expect(job).toEqual({ round: FIXED[level], first: true, counts: 'all' })
+      expect(job).toEqual({ round: FIXED[level], first: true, counts: 'all', missed: false })
       const { each } = share(job.round.load)
       expect(finishJob(state, job, lift(newBoard(job.round), each)).state.climb).toBe(1)
     }
@@ -277,12 +286,40 @@ describe('§3, LD-50: what is kept, and what a round moves', () => {
     expect([three(1, false), three(2, false), three(3, false)]).toEqual([1, 1, 2])
   })
 
+  it('LD-22: sent too soon, then finished, moves what a miss and Load it again do, from anywhere on the ladder', () => {
+    const load = { crates: 137, trucks: 4 }
+    for (const level of LEVELS)
+      for (const fall of [0, 1, 2])
+        for (const climb of [0, 1, 2])
+          for (const counts of ['all', 'no level', 'nothing'] as const) {
+            const state = at(level, { climb, fall })
+            const round = roundFor(level, level === 3 ? load : FIXED[level].load)
+            const job = { round, first: true, counts, missed: false }
+            const { each } = share(round.load)
+            const early = sentEarly(state, job)
+            const one = finishJob(state, job, lifts(round, 1))
+            expect(early.state).toEqual(one.state)
+            expect(early.job).toEqual({ ...one.again, missed: true })
+            // Sent too soon again, it is the same miss.
+            expect(sentEarly(early.state, early.job)).toEqual(early)
+            const right = finishJob(early.state, early.job, lifts(round, 1, each - 1))
+            const again = finishJob(one.state, one.again, lifts(round, each))
+            expect(right.state).toEqual(again.state)
+            expect(right.again).toEqual(again.again)
+            // And so it is where the coal runs out after it.
+            const out = finishJob(early.state, early.job, lifts(round, 1))
+            expect(out.state).toEqual(early.state)
+            expect(out.again).toEqual({ ...early.job, missed: false })
+          }
+  })
+
   it('a lift that was too many is no miss', () => {
     const state = at(3)
     const job = {
       round: roundFor(3, { crates: 137, trucks: 4 }),
       first: false,
       counts: 'all' as const,
+      missed: false,
     }
     expect(finishJob(state, job, lifts(job.round, 40, 30, 4)).state).toMatchObject({
       climb: 1,
@@ -329,6 +366,7 @@ describe('§3, LD-50: what is kept, and what a round moves', () => {
       ['"lifts":[]', '"lifts":[0]'],
       ['"lifts":[]', '"lifts":[9,9,9,9,9]'],
       ['"opens":0', '"opens":3'],
+      ['"missed":false', '"missed":2'],
       [`"load":"${nameOf(job.round.load)}"`, '"load":"92/8"'],
     ] as const) {
       expect(text).toContain(from)

@@ -27,4 +27,9 @@ export function wordsAt(
   left: number,
   hooked?: boolean,
 ): Box
-export const RING: string
+export function plateOn(
+  c: CanvasRenderingContext2D,
+  M: Measured,
+  truck: number,
+  text: string,
+): Box & { readonly size: number }
