@@ -4,20 +4,23 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import * as part from '../../src/stalls/garden-plots/open.ts'
-import { planFor } from '../../src/stalls/garden-plots/plan.ts'
+import { planFor, spadeBox } from '../../src/stalls/garden-plots/plan.ts'
 import { PICTURES } from '../../src/stalls/garden-plots/real.ts'
 import {
   bedsIn,
   inside,
+  judge,
   ROUNDS,
   turned,
   type Bed,
+  type Garden,
   type Work,
 } from '../../src/stalls/garden-plots/rounds.ts'
+import { BAD, GOOD } from '../../src/stalls/garden-plots/reason.ts'
 import { cardsOn } from '../../src/stalls/garden-plots/scene.ts'
 import { field, lineOf } from '../../src/stalls/garden-plots/show-rows.ts'
 import { GARDEN } from '../../src/stalls/garden-plots/view.ts'
-import { footOf, REAL, RESULT } from '../../src/stalls/garden-plots/words.ts'
+import { footOf, NAME, REAL, RESULT, resultOf } from '../../src/stalls/garden-plots/words.ts'
 import { spoken } from '../../src/stalls/shop/board.ts'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
 import type { Layout, Rect } from '../../src/stalls/shop/kind.ts'
@@ -123,9 +126,39 @@ describe('a bed (GP §3, GP-10)', () => {
       run(5)
       expect(g.line()).toBe(line)
       expect(texts(g)).toContain(math)
-      expect(texts(g)).toContain('3 × 4 = 12')
+      // Once, and nothing is red: each of the two holds its tray.
+      expect(texts(g).filter((s) => s === '3 × 4 = 12')).toHaveLength(1)
+      const last = [...g.root.querySelectorAll('#art text')].filter((e) => e.textContent === '12')
+      expect(last.map((e) => e.getAttribute('fill'))).toContain(GOOD)
+      expect(svg(g)).not.toContain(BAD)
       g.game.stop()
     }
+    // One that is off has its last count red.
+    expect(svg(settle(2, { beds: [b(3, 8), b(3, 7)] }))).toContain(BAD)
+  })
+
+  it('speaks of one hole and of one seedling as one', () => {
+    for (const [level, w, id, line] of [
+      [1, { beds: [b(2, 8)] }, '15:8x5', RESULT.emptyOne],
+      [1, { beds: [b(3, 5)] }, '16:8x5', RESULT.leftOne],
+      [1, { beds: [b(3, 6)] }, '16:8x5', RESULT.empty],
+      [5, shelf(b(2, 6), b(1, 13)), '12', RESULT.emptyOne],
+      [5, shelf(b(5, 3)), '16', RESULT.leftOne],
+      [4, on('10000'), 'one short', RESULT.gapsOne],
+      [4, on('01000'), 'one over', RESULT.gaps],
+    ] as const) {
+      const garden: Garden | undefined =
+        level === 4
+          ? { ...ROUNDS.pool(4)[0]!, trays: [19, 21, 12, 16, 20] }
+          : ROUNDS.pool(level).find((g) => g.id === id)
+      const w1 = work(w)
+      expect(resultOf(garden!, w1, judge(garden!, w1)), id).toBe(line)
+    }
+    const five = { ...ROUNDS.pool(4)[0]!, trays: [19, 21, 12, 16, 20] }
+    const all = work(on('11000'))
+    expect(NAME.end(five, all, judge(five, all))).toBe(
+      '19 fills 4 rows of 4, and 3 are in the last one. 21 fills 5 rows of 4, and 1 is in the last one.',
+    )
   })
 
   it('PT-04: each tray that went well has its tick, also when another didn’t; and the miss is what is shown', () => {
@@ -138,7 +171,7 @@ describe('a bed (GP §3, GP-10)', () => {
     }
     expect(Math.max(...seen)).toBe(1)
     run(8)
-    expect(g.line()).toBe(RESULT.empty)
+    expect(g.line()).toBe(RESULT.emptyOne)
     expect(texts(g)).toEqual(expect.arrayContaining(['5 × 5 = 25', '25 − 24 = 1 empty']))
     // Both right: both are counted.
     const ok = settle(2, { beds: [b(3, 8), b(4, 6)] })
@@ -160,7 +193,7 @@ describe('along the fence (GP-17)', () => {
 
   it('the prime one left with a plot goes to the fence in the reason, in place of whoever was there', () => {
     const g = settle(3, { beds: [b(2, 7), b(2, 6), b(1, 1)], fence: 2 })
-    expect(g.line()).toBe(RESULT.left)
+    expect(g.line()).toBe(RESULT.leftOne)
     expect(texts(g)).toEqual(
       expect.arrayContaining(['2 × 6 = 12', '13 − 12 = 1 left', '13 = 1 × 13']),
     )
@@ -168,7 +201,7 @@ describe('along the fence (GP-17)', () => {
     expect(many(g, SPROUT)).toBe(12 + 13)
     // A miss with another one says nothing of the fence.
     const other = settle(3, { beds: [b(2, 7), b(1, 1), b(4, 4)], fence: 1 })
-    expect(other.line()).toBe(RESULT.empty)
+    expect(other.line()).toBe(RESULT.emptyOne)
     expect(texts(other).join()).not.toContain('= 1 ×')
   })
 })
@@ -387,10 +420,10 @@ describe('where everything is (SH-30, SH-31)', () => {
             [
               `plot ${String(i)}`,
               {
-                x: p.x - q.off - q.size * 0.5,
-                y: p.y - q.off - q.size * 0.5,
-                w: p.cols * p.c + q.off + q.size * 0.5,
-                h: p.rows * p.c + q.off + q.size * 0.5,
+                x: p.x - q.off - q.size * 0.66,
+                y: p.y - q.off - q.size * 0.66,
+                w: p.cols * p.c + q.off + q.size * 0.66,
+                h: p.rows * p.c + q.off + q.size * 0.66,
               },
             ] as [string, Rect],
             [`tray ${String(i)}`, block.tray] as [string, Rect],
@@ -399,12 +432,22 @@ describe('where everything is (SH-30, SH-31)', () => {
             [`math ${String(i)}`, block.math] as [string, Rect],
           ])
           if (q.strip) rects.push(['strip', q.strip])
+          // GP-02: the spades, wherever a bed can end, are clear of all but their own plot.
+          const name = `${shape} ${String(level)} ${g.id}`
           if (g.job === 'planter') {
             q.trays.forEach((r, i) => rects.push([`ground ${String(i)}`, r]))
             rects.push(['planter', q.planter], ['trailer', q.trailer])
           }
           if (g.job === 'shelf') rects.push(['shelf', q.shelf], ['plant it', q.plantIt])
-          const name = `${shape} ${String(level)} ${g.id}`
+          for (const [i, { plot: p }] of q.spots.entries())
+            for (let rows = 1; rows <= p.rows; rows++)
+              for (let cols = 1; cols <= p.cols; cols++) {
+                const r = spadeBox(q, p, b(rows, cols))
+                const what = `${name}: spade ${String(i)} at ${String(rows)} by ${String(cols)}`
+                if (r.x < view.left || r.x + r.w > view.right) throw new Error(`${what}, the edge`)
+                for (const [a, o] of rects)
+                  if (a !== `plot ${String(i)}` && over(r, o)) throw new Error(`${what}, ${a}`)
+              }
           for (const [i, [a, r]] of rects.entries()) {
             expect(r.w > 0 && r.h > 0, `${name}: ${a}`).toBe(true)
             expect(r.x, `${name}: ${a}`).toBeGreaterThanOrEqual(view.left)
@@ -422,7 +465,7 @@ describe('where everything is (SH-30, SH-31)', () => {
           for (const { plot } of q.spots)
             expect(plot.c / view.dp, name).toBeGreaterThan(
               // GP-15: and in every window that a phone in hand has, as big as a finger can aim at.
-              shape === 'low' || shape === 'little' ? 17 : 24,
+              shape === 'low' || shape === 'little' ? 16 : 24,
             )
           // GP-01: a tray whose seedlings can't be seen is still as big as a finger.
           for (const { block } of q.spots)

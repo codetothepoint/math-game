@@ -273,6 +273,8 @@ export function showBeds(given: Given): Showing {
       grids
         .map((p, k) => {
           let s = ''
+          // GP-10: red is for a bed that is off, whatever else went wrong.
+          const ink = holes(p) === numberOf(heroes[k] ?? 0) ? GOOD : BAD
           for (let r = 0; r < Math.min(p.rows, Math.ceil(t.rows)); r++) {
             const [, y] = holeAt(p, r, 0)
             const size = Math.min(q.size * 1.12, p.c * 0.72)
@@ -281,7 +283,7 @@ export function showBeds(given: Given): Showing {
               p.x + p.cols * p.c + size * 1.15 + 6,
               y,
               clamp01(t.rows - r),
-              tag(0, 0, String((r + 1) * p.cols), size, last ? (end.right ? GOOD : BAD) : GIVEN),
+              tag(0, 0, String((r + 1) * p.cols), size, last ? ink : GIVEN),
             )
           }
           return k < heroes.length ? s : ''

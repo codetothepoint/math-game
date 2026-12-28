@@ -66,6 +66,12 @@ export const nothing = (g: Garden): Work => ({
   on: g.job === 'planter' ? g.trays.map(() => false) : [],
   shelf: [],
 })
+/** GP-19: what Submit judges. A bed that is dug but not planted yet goes on the shelf first, if it is a new one with room there. */
+export function gathered(g: Garden, w: Work, room: number): Work {
+  const b = w.beds[0]
+  if (g.job !== 'shelf' || !b || holes(b) < 2 || w.shelf.length >= room) return w
+  return w.shelf.some((s) => same(s, b)) ? w : { ...w, beds: [ONE], shelf: [...w.shelf, b] }
+}
 /** GP-04. */
 export const complete = (g: Garden, w: Work): boolean =>
   g.job === 'planter'
@@ -145,7 +151,7 @@ const LEVEL_1 = [
   ...['12:8x5', '14:8x5', '16:8x5', '9:7x5', '15:8x5', '18:8x5', '20:9x6', '21:8x5', '24:9x6'],
   ...['25:8x6', '27:10x6', '28:9x6', '30:10x7', '32:10x7', '35:9x7', '36:10x7'],
 ]
-/** GP-16: every number up to 48 with two beds that go in a plot. Two of them have a second round, in a plot of another shape. */
+/** GP-16: every number up to 48 with two beds or more that go in a plot. Two of them have a second round, in a plot of another shape. */
 const LEVEL_2 = [
   ...['12:8x5', '16:9x5', '18:9x5', '20:10x5', '24:9x6', '24:12x5', '30:10x6', '36:10x7'],
   ...['36:12x6', '40:10x6', '48:12x6'],
