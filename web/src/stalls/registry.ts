@@ -115,6 +115,48 @@ export const BUILT_STALLS: readonly BuiltStall[] = [
     load: () => import('./culture-room/open.ts'),
     builder: shopBuilder,
   },
+  {
+    world: 9,
+    stall: 'vine-wall',
+    load: () => import('./vine-wall/open.ts'),
+    builder: shopBuilder,
+  },
+  {
+    world: 9,
+    stall: 'fine-print',
+    load: () => import('./fine-print/open.ts'),
+    builder: shopBuilder,
+  },
+  {
+    world: 9,
+    stall: 'savings-office',
+    load: () => import('./savings-office/open.ts'),
+    builder: shopBuilder,
+  },
+  {
+    world: 9,
+    stall: 'timber-lab',
+    load: () => import('./timber-lab/open.ts'),
+    builder: shopBuilder,
+  },
+  {
+    world: 9,
+    stall: 'rumor-mill',
+    load: () => import('./rumor-mill/open.ts'),
+    builder: shopBuilder,
+  },
+  {
+    world: 9,
+    stall: 'seed-bank',
+    load: () => import('./seed-bank/open.ts'),
+    builder: shopBuilder,
+  },
+  {
+    world: 9,
+    stall: 'luthier',
+    load: () => import('./luthier/open.ts'),
+    builder: shopBuilder,
+  },
 ]
 
 export function isBuilt(registry: readonly BuiltStall[], world: number, stall: string): boolean {
