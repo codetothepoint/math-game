@@ -1,6 +1,7 @@
 import { disc } from '../../drawing/kit.js'
 import { S } from '../world-09/land.js'
-import { C, aqueduct, cypress, olive, rnd, shrub } from '../world-09/look.js'
+import { C, aqueduct, cypress, drawPour, olive, rnd, shrub } from '../world-09/look.js'
+import { apart } from '../town/curves.js'
 import { gap } from '../town/parts.js'
 import { GOLDEN } from './culture.js'
 import {
@@ -36,8 +37,8 @@ export const BEDS = [1, 2, 4, 8],
   bedAt = (n) => beside(1.28 + n * 0.12, 4.9)
 /** The round bed: how many plants, and how far each is turned from the one before. */
 export const FLOWERS = { i: 1.38, dr: -4.9, n: 150, turn: GOLDEN, r: 1.7 }
-/** Where the channel's water comes down. */
-export const BASIN = { i: 2.58, dr: 4.4 }
+/** Where the channel's water comes down: straight on from the channel's end, the way the water was going. */
+export const BASIN = { i: 2.6438, dr: 4.37 }
 /** The channel: from the spring on its mesa in the north-east to where it lets some of its water go. */
 export const CHANNEL = { from: [58, 4.4, -52.5], to: [18, 1.7, -19.7] },
   /** The bay on the rim that is high and wide enough to go through under it, for whoever goes all the way round. */
@@ -208,44 +209,21 @@ export function buildGarden(town) {
         { x: mid[0], z: mid[1], w: B / 2, d: 0.47, a, y0: top - 0.38, y1: top + 0.1 },
       )
     }
-    // over the end, and down into the basin
-    const y0 = height(bx, bz) + 0.12,
-      y1 = to[1] + 0.06,
-      side = [(dz / l) * 0.37, (-dx / l) * 0.37],
-      fall = (t) => [to[0] + (bx - to[0]) * t, y1 - (y1 - y0) * t * t, to[2] + (bz - to[2]) * t]
-    for (let i = 0; i < 8; i++) {
-      const [p, r] = [fall(i / 8), fall((i + 1) / 8)],
-        quad = [
-          [p[0] + side[0], p[1], p[2] + side[1]],
-          [p[0] - side[0], p[1], p[2] - side[1]],
-          [r[0] - side[0], r[1], r[2] - side[1]],
-          [r[0] + side[0], r[1], r[2] + side[1]],
-        ]
-      k.solid(
-        quad,
-        [
-          [0, 1, 2, 3],
-          [3, 2, 1, 0],
-        ],
-        { flat: 1, c: i % 3 === 2 ? C.water3 : C.water2 },
-      )
-      k.seg(quad[0], quad[3], C.waterI, 0.6)
-      k.seg(quad[1], quad[2], C.waterI, 0.6)
-    }
-    pool(bx, bz, 1.35, 1.05, 0, (w) => {
+    // over the end the way it was going, and down into the basin
+    const y0 = height(bx, bz) + 0.12
+    drawPour(k, {
+      from: [to[0], to[1] + 0.05, to[2]],
+      way: [-dx / l, -dz / l],
+      out: apart([to[0], to[2]], [bx, bz]),
+      to: y0,
+      wide: 0.375,
+    })
+    pool(bx, bz, 1.35, 1.05, a, (w) => {
       w.floor(
         disc(1, 26).map(([u, v]) => [u * 1.35, v * 1.05]),
         0.13,
         C.water2,
       )
-      for (let i = 0; i < 5; i++)
-        w.ball(-0.24 + i * 0.13, 0.16, (i % 2) * 0.14 - 0.07, 0.14, {
-          c: '#f4fbfa',
-          ink: '#7fb0bd',
-          n: 7,
-          m: 5,
-          w: 0.5,
-        })
     })
   }
 

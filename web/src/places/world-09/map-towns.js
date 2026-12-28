@@ -3,6 +3,7 @@
 import { arch, disc, rrect } from '../../drawing/kit.js'
 import { S, hoodoo, strata } from './land.js'
 import { C, aqueduct, cut, cypress, lerp, olive, ribbon, rnd } from './look.js'
+import { EDGING } from './map-roads.js'
 import { CHANNELS, TURN, HOLLOW, LIFT, PLAIN, ROCKS, along, ground } from './map-land.js'
 
 const PI = Math.PI,
@@ -303,7 +304,9 @@ function bowl(k) {
       [x, z] = along.at(i, far(i))
     return [x, z, Y(i)]
   })
-  ribbon(k, way, (t) => half(lerp(from, to, t)), 0.022, C.path, S.ink, 0.5)
+  const w = (t) => half(lerp(from, to, t))
+  ribbon(k, way, (t) => w(t) + EDGING, 0.015, C.pathL)
+  ribbon(k, way, w, 0.022, C.path)
 }
 /** The last turn of the road stands on a wall of its own round the middle. */
 function middle(k) {

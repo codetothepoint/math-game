@@ -1,6 +1,6 @@
 // The ways of Halflife Hollow, as plain numbers: how each leaves the road, runs in one smooth curve and comes to its door
 // (specs/design/world-09/growth/halflife-hollow.md §3).
-import { apart, curve, rounding, sides } from './curves.js'
+import { apart, curve, rounding, sides } from '../town/curves.js'
 import {
   GLASS,
   JOIN,

@@ -10,7 +10,7 @@ Seen from the south, from above, with a wide window in mind (TS-23, GF-30). x ru
 | The lake | (0.2, 1.2), 17 by 11 | A basin with three old waterlines round it, stepping down to where the water stands today | |
 | The court | (0.2, 0.7), in the lake | 8 by 8 with a corner missing (`look.md` §5) | |
 | Spaceport | (-12.1, 7.1), on the plain by the lake's west shore | A round stone floor with small lights let into it. The ship's ramp points east, to the way up to its stop | |
-| **Balance Bluff** | (-15.6, -5.4), in the north-west | A flat headland, 1.9 high | Equations |
+| **Balance Bluff** | (-15.6, -5.4), in the north-west | A flat headland, 1.84 high | Equations |
 | **Vertex Falls** | (0.6, -8.6), in the north, under the falls | Green ground at the foot of the northern cliff, which is 3.5 high | Quadratics |
 | **Domain Mesa** | (15.9, -5), in the north-east | A flat-topped table of rock, 1.7 high | Functions |
 | **Halflife Hollow** | (9.7, 10.7), in the south-east | A round hollow, about 10 across and 1.85 deep | Growth and decay |
@@ -24,11 +24,12 @@ Each town stands in the land its name says (TS-23).
 
 **Beyond the towns** is wilderness, past every edge of the screen: low mesas, balancing rocks, a dry stream bed, scrub, and to the north the upland that the river comes down. Trees are thick by running water and few elsewhere.
 
-**Roads** go round the lake and out to every town, and join the spaceport and every stop. They pass through the channels by a gap or under a whole arch, and under the ropes only where a car goes by high enough for AST-3R. **No way up is steeper than 1 in 12** (TS-43), so a ramp goes round a town's rock and not straight up it:
+**Roads** go round the lake and out to every town, and join the spaceport and every stop. They are drawn as TS-56 says: one road runs round the lake from the spaceport's floor to the Hollow's stop and another back along the south shore, and every other road leaves one of those two or that floor with rounded corners, paler than the sand and with an edging along both sides that is never drawn across a way. The dry stream bed is darker than the sand, so that nobody takes it for a road. They pass through the channels by a gap or under a whole arch, and under the ropes only where a car goes by high enough for AST-3R. **No way up is steeper than 1 in 12** (TS-43), so a ramp goes round a town's rock and not straight up it:
 - Balance Bluff's begins in front at the east, rises along the front and round the west end, and comes in at the back.
 - Domain Mesa's begins in front, goes round the east end and comes in at the back.
 - Both are ledges on banks cut through the same layers as the rock.
 - The Hollow's own road winds down, with one slope all the way.
+- At Vertex Falls a short road goes to the foot of the platform's ramp, and another to the fountain's court.
 - Outlier Butte is too small and too steep for a ramp. It has a glass lift at its east side, with a gold weight that comes down as the cabin goes up.
 
 They are the ground the towns stand on, and not the roads of TS-05, which come from the curriculum: nine of them, from `specs/worlds/world-09.yaml`.
@@ -47,7 +48,7 @@ Cable cars. **(proposal)** One rope goes round the lake, with a stop at the spac
 | Spaceport | (-10, 2.3); for Outlier Butte about (-12.2, 2.2), at the end of the same platform | A ramp from the way off the ship, about 4 from its floor |
 | Halflife Hollow | (5.7, 5.9), on the Hollow's north-west rim | Two ramps. The one at the west end comes down where the Hollow's own road begins |
 | Domain Mesa | (9.6, -4), at the mesa's west end | Level with the top |
-| Vertex Falls | (-4.2, -7.2), west of the channel | A ramp from the road by the lake. Its platform is on the lake's side, where a car doesn't hide it |
+| Vertex Falls | (-4.2, -7.2), west of the channel | A ramp at the platform's east end, from the road round the lake. The platform is on the lake's side, where a car doesn't hide it |
 | Balance Bluff | (-10.1, -4.2), at the bluff's east end | Level with the top |
 | Outlier Butte | (-17.5, 10.1), at the butte's north-east side | Level with the top, beside the lift |
 

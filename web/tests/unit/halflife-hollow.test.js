@@ -67,6 +67,7 @@ import { S } from '../../src/places/world-09/land.js'
 import { SIZE, makeFloors } from '../../src/places/town/floors.js'
 import { gap } from '../../src/places/town/parts.js'
 import { People9 } from '../../src/places/world-09/people.js'
+import { pour } from '../../src/places/world-09/look.js'
 
 let town, own, country, floors
 beforeAll(() => {
@@ -848,6 +849,25 @@ describe('what is hidden in it', () => {
     expect(Math.hypot(x - CHANNEL.to[0], z - CHANNEL.to[2])).toBeLessThan(3)
     expect(CHANNEL.to[1]).toBeGreaterThan(height(x, z) + 2)
     expect(CHANNEL.from[1]).toBeGreaterThan(CHANNEL.to[1])
+    // the basin is straight ahead of the channel, and so the water falls the way it was going
+    const [u, v] = [CHANNEL.to[0] - CHANNEL.from[0], CHANNEL.to[2] - CHANNEL.from[2]],
+      l = Math.hypot(u, v),
+      [dx, dz] = [x - CHANNEL.to[0], z - CHANNEL.to[2]]
+    expect(Math.abs(dx * v - dz * u) / l).toBeLessThan(0.02)
+    expect((dx * u + dz * v) / l).toBeGreaterThan(1.8)
+    // it is as wide at the lip as it ran in the channel, and level with it there
+    const fall = pour({
+      from: [CHANNEL.to[0], CHANNEL.to[1] + 0.05, CHANNEL.to[2]],
+      way: [u / l, v / l],
+      out: Math.hypot(dx, dz),
+      to: height(x, z) + 0.12,
+      wide: 0.375,
+    })
+    const [a, b] = [fall(-1, 0), fall(1, 0)]
+    expect(Math.hypot(a[0] - b[0], a[2] - b[2])).toBeCloseTo(0.75, 6)
+    expect((fall(0, 0)[1] - fall(0, 0.02)[1]) / (0.02 * Math.hypot(dx, dz))).toBeLessThan(0.05)
+    const end = fall(0, 1)
+    expect(Math.hypot(end[0] - x, end[2] - z)).toBeLessThan(0.02)
     expect(TERRACE.y).toBeGreaterThan(level(3))
   })
 })

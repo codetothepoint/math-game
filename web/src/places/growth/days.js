@@ -1,4 +1,5 @@
 // What the people of Halflife Hollow do all day, and where (specs/design/world-09/growth/halflife-hollow.md §5).
+import { BASIN } from './garden.js'
 import { AT_GLASS, STALLS, beside, half } from './land.js'
 
 /** Somewhere from this list that is free, and not where they are now. */
@@ -12,12 +13,14 @@ export const TRACK = [0, 0.4, 0.9, 1.4, 1.9, 2.4, 2.9, 3.4, 3.9, 4.4, 4.9, 5.4, 
 )
 export function train(w, { free }) {
   w.leg ??= { at: 3, by: 1 }
-  const { leg } = w,
-    next = leg.at + leg.by
+  const { leg } = w
+  let next = leg.at + leg.by
   if (next < 0 || next >= TRACK.length) {
     leg.by = -leg.by
     return void (w.rest = 6)
   }
+  // past whoever stands there, to the place after it
+  if (!free(TRACK[next], w, 0.6) && TRACK[next + leg.by]) next += leg.by
   if (!free(TRACK[next], w, 0.6)) return void (w.rest = 0.5)
   w.go([...TRACK[next]], () => {
     leg.at = next
@@ -29,7 +32,7 @@ const terrace = (u, v) => STALLS.culture.f.w(u, v)
 export const LAB = terrace(-3, 2.1),
   SAMPLES = [
     beside(3.55, 2.5),
-    beside(2.58, 2.4),
+    beside(BASIN.i, BASIN.dr - 2.3),
     beside(1.4, 2.6),
     [AT_GLASS[0] + 1.1, AT_GLASS[1] - 0.2],
     beside(3.1, 1.95),

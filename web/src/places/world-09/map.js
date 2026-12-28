@@ -4,22 +4,8 @@ import * as THREE from 'three'
 import { ease, lerp, makeWorldMap } from '../world-map/world-map.js'
 import { findTown, findWorld, WORLDS } from '../../data/worlds.ts'
 import { C, DUSK, SUN, lightUp, newKit } from './look.js'
-import {
-  CAR,
-  DECK,
-  FOOT,
-  HOLLOW,
-  PLAIN,
-  PORT,
-  RAMPS,
-  RISERS,
-  ROAD,
-  ROCKS,
-  STOPS,
-  WALK,
-  atStop,
-  ground,
-} from './map-land.js'
+import { CAR, DECK, FOOT, HOLLOW, PLAIN, PORT, ROCKS, STOPS, atStop, ground } from './map-land.js'
+import { RAMPS, RISER, RISERS, ROAD, WALK } from './map-roads.js'
 import { CARS, RING, RING_STOPS, SPUR, SPUR_STOPS } from './map-line.js'
 import { scenery } from './map-scenery.js'
 
@@ -56,7 +42,7 @@ export function floorAt(x, z) {
       l = Math.hypot(u, v),
       t = ((x - a[0]) * u + (z - a[1]) * v) / (l * l),
       off = Math.abs((x - a[0]) * v - (z - a[1]) * u) / l
-    if (t >= 0 && t <= 1 && off < 0.45) return lerp(a[2], b[2], t) + 0.01
+    if (t >= 0 && t <= 1 && off < RISER + 0.03) return lerp(a[2], b[2], t) + 0.01
   }
   for (const { up } of Object.values(RAMPS))
     for (const [a, b, y] of up) if (y && Math.hypot(a - x, b - z) < ROAD) return y + 0.02

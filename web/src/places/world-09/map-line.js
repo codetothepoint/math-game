@@ -104,7 +104,7 @@ const MASTS = {
     [-3.75, 4.9, 1],
   ],
   'quadratics-equations': [[3.1, 4.7, -1]],
-  'equations-spaceport': [[1.75, 4.5, 1]],
+  'equations-spaceport': [[1.67, 4.73, -1]],
 }
 export const ROUND = ['spaceport', 'growth', 'functions', 'quadratics', 'equations']
 const top = (id) => STOPS[id].level + CAR.hang
