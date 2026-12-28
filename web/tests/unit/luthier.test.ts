@@ -547,6 +547,9 @@ describe('by keys and by ear (LU-41)', () => {
   it('says the job when a round opens, with the rack', () => {
     expect(start(1).said()).toContain('The slot is 5 centimeters long.')
     expect(start(5).said()).toContain('Pick 2 jumps')
+    // The line before it ends as it is written: no full stop after a question, nor a second one.
+    expect(start(1).said()).toContain('What else do you need? The slot is')
+    expect(start(5).said()).toContain('shorter. Pick')
   })
   it('SH-34: with reduce motion on nothing glides or shakes', () => {
     const g = start(1, WINDOWS.wide, { calm: true })
