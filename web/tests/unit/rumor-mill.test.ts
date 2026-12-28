@@ -1,6 +1,7 @@
 // specs/stalls/w09-rumor-mill.md §2 to §6: the Rumor Mill as it is played.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { People9 } from '../../src/places/world-09/people.js'
+import { panelIn } from '../../src/stalls/calculator/calculator.ts'
 import { chartOf } from '../../src/stalls/rumor-mill/graph.ts'
 import { planOf, type Plan } from '../../src/stalls/rumor-mill/plan.ts'
 import type { Job } from '../../src/stalls/rumor-mill/rounds.ts'
@@ -150,12 +151,7 @@ describe('where everything is (RM-40, HS-06)', () => {
         g.press('Calculator')
         run(1)
         const p = planFor(window, level, true)
-        const panel = {
-          x: p.room.x + p.room.w - 276 / (1 / viewOf(window).dp),
-          y: p.room.y,
-          w: 276 * viewOf(window).dp,
-          h: 300 * viewOf(window).dp,
-        }
+        const panel = panelIn(p.room, viewOf(window).dp)
         for (const c of p.cards)
           expect(apart(c.box, panel), `${window.join()} ${String(level)}`).toBe(true)
         // And they are back when it is closed.
