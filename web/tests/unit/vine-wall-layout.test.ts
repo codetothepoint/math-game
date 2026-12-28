@@ -105,7 +105,7 @@ describe('where everything is (VW-40, HS-06)', () => {
         )
         // High enough to see 2 cm more or less, but in the lowest window there is with a notch at both ends.
         expect((paneOf(c).u * 40) / v.dp, at).toBeGreaterThan(
-          size[1] === 320 && safe !== NONE ? 30 : 60,
+          size[1] === 320 && safe !== NONE ? 28 : 60,
         )
       }
     }

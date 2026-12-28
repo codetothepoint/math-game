@@ -24,23 +24,25 @@ export interface Board {
 function hang(
   scene: Rect,
   ways: readonly (readonly number[])[],
-  [low, high]: readonly [low: number, high: number],
+  [least, high]: readonly [least: number, high: number],
   most: number,
 ): Board {
   const pad = clamp(scene.w * 0.016, 7, 12)
   // Over each row there is room for its pins.
-  const [over, gap] = [clamp(scene.h * 0.05, 11, 16), clamp(scene.w * 0.014, 6, 10)]
+  const [over, gap] = [clamp(scene.h * 0.062, 12, 20), clamp(scene.w * 0.014, 6, 10)]
+  // And under the last one for its frame, where it is lifted.
+  const low = clamp(scene.h * 0.045, 11, 16)
   const all = ways.map((rows) => {
     const many = Math.max(...rows)
     const w = Math.min(most, (scene.w - 2 * pad - (many - 1) * gap) / many)
-    const h = Math.min((scene.h - pad - rows.length * over) / rows.length, w * high)
-    const wide = Math.min(w, h / low)
+    const h = Math.min((scene.h - low - rows.length * over) / rows.length, w * high)
+    const wide = Math.min(w, h / least)
     return { rows, w: wide, h, size: Math.min(wide * 1.9, h) }
   })
   const best = all.reduce((a, b) => (b.size > a.size * 1.06 ? b : a))
   const { rows, w, h } = best
   const deep = rows.length * h + (rows.length - 1) * over
-  const y0 = scene.y + over + (scene.h - pad - over - deep) / 2
+  const y0 = scene.y + over + (scene.h - low - over - deep) / 2
   // Where a row has room to spare its photos are a little further apart.
   const cards = rows.flatMap((n, r) => {
     const apart = Math.min(gap * 2.2, (scene.w - 2 * pad - n * w) / Math.max(1, n - 1))
