@@ -254,8 +254,11 @@ describe('the rounds of one rate', () => {
     const near = (r: RateRound): number =>
       Math.round((even(r) - r.slider.from) / r.slider.gap) * r.slider.gap + r.slider.from
     const back = (r: RateRound, by: number): number => near(r) + (down(r) ? by : -by) * r.slider.gap
-    const to = (r: RateRound, whole: number): number =>
-      (down(r) ? Math.ceil(even(r) / whole) : Math.floor(even(r) / whole)) * whole
+    /** The next round number back from it that the slider has. */
+    const to = (r: RateRound, whole: number): number => {
+      const some = notches(r).filter((p) => p % whole === 0)
+      return (down(r) ? some.find((p) => p > even(r)) : some.findLast((p) => p < even(r))) ?? 0
+    }
     const naive: Readonly<Record<string, (r: RateRound) => number>> = {
       'the even share': near,
       'one notch back from it': (r) => back(r, 1),
@@ -280,7 +283,9 @@ describe('the rounds of one rate', () => {
     for (const level of SLIDING)
       for (const [name, guess] of Object.entries(naive)) {
         const wins = part(rates(level), (r) => guess(r) === r.percent)
-        if (wins >= 0.48) found.push(`${String(level)} ${name}: ${wins.toFixed(2)}`)
+        // The likeliest of them is given less.
+        const most = name === 'the five before it' ? 0.45 : 0.48
+        if (wins >= most) found.push(`${String(level)} ${name}: ${wins.toFixed(2)}`)
         for (const [i, step] of steps(level).entries()) {
           const w = part(rates(level, step), (r) => guess(r) === r.percent)
           if (w > 0.6) found.push(`${String(level)}.${String(i)} ${name}: ${w.toFixed(2)}`)

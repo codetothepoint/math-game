@@ -119,6 +119,19 @@ function slidersOf(q: Question): Slider[] {
 /** Whether a number as plain as the answer comes before it: 10% is always the first ten there is, so the others mostly aren't. */
 const hasBefore = ({ percent, slider: { from } }: RateRound): boolean =>
   Math.floor((percent - 1) / 10) * 10 >= from
+/**
+ * SO-20b: the plain number (a five, or a ten) on the slider that comes next where a player shares the gain out evenly and then
+ * goes back a little. Null where there is none.
+ */
+export function plainBack(r: Omit<RateRound, 'kind' | 'id'>, by: 5 | 10): number | null {
+  const { over, under } = evenShare(r)
+  const rates = Array.from({ length: r.slider.notches }, (_, i) => rateAt(r.slider, i))
+  const plain = rates.filter((v) => v % by === 0)
+  return r.level === 5
+    ? (plain.find((v) => v * under > over) ?? null)
+    : (plain.findLast((v) => v * under < over) ?? null)
+}
+const isHabit = (r: RateRound): boolean => plainBack(r, 5) === r.percent
 /** Low, in the middle or high on the slider. */
 export const thirdOf = (r: Pick<RateRound, 'percent' | 'slider'>): 0 | 1 | 2 => {
   const at = (r.percent - r.slider.from) / r.slider.gap
@@ -148,7 +161,7 @@ const comesOut = (q: Question, parts: number): boolean =>
 
 /** Rates to ask at each step. One that is in it twice is asked twice as often, so that no habit finds them (HS-15). */
 const RATES: Readonly<Record<1 | 2, Readonly<Record<Step, readonly number[]>>>> = {
-  1: { 0: [20, 30, 40, 50, 50], 1: [15, 25, 60, 50], 2: [15, 20, 25, 30, 40, 50, 50, 60, 60] },
+  1: { 0: [20, 30, 40, 50, 50], 1: [15, 25, 60, 50, 40], 2: [15, 20, 25, 30, 40, 50, 50, 60, 60] },
   2: { 0: [10, 20, 30, 40, 40, 50, 50], 1: [25, 25, 40, 50, 20], 2: [10, 20, 25, 30, 40, 50] },
 }
 /** SO-22: the rate for each part of the year, and how many parts. */
@@ -156,6 +169,7 @@ const PARTS: Readonly<Record<Step, readonly (readonly [percent: number, times: 2
   0: [
     [20, 2],
     [30, 2],
+    [40, 2],
     [50, 2],
     [60, 2],
   ],
@@ -164,6 +178,7 @@ const PARTS: Readonly<Record<Step, readonly (readonly [percent: number, times: 2
     [25, 2],
     [40, 2],
     [50, 2],
+    [60, 2],
     [60, 2],
     [20, 3],
   ],
@@ -245,12 +260,20 @@ function rateStep(
       .map((s) => rateRound(q, s))
       .filter((r) => !seen.has(r.id))
     const later = random() < 0.6 ? free.filter(hasBefore) : []
-    const left = later.length > 0 ? later : free
+    const some = later.length > 0 ? later : free
+    // SO-20b: with some rates sharing evenly and then going back to a five always finds the answer. So with the others it mostly
+    // doesn't, or that would be a rule.
+    const hidden = some.filter((r) => !isHabit(r))
+    const often = mine.filter(isHabit).length > 0.42 * mine.length
+    const left = often && hidden.length > 0 ? hidden : some
     // The answer lies low, in the middle and high about as often, as far as its even share leaves room.
     const count = (t: number): number => mine.filter((m) => thirdOf(m) === t).length
     const third = left.map(thirdOf).reduce((a, b) => (count(b) < count(a) ? b : a))
     const there = left.filter((x) => thirdOf(x) === third)
-    const gap = pick(random, [...new Set(there.map((x) => x.slider.gap))])
+    const gaps = [...new Set(there.map((x) => x.slider.gap))]
+    // Where it shrinks, two notches of 5 back from the even share is the answer so often that those are picked less.
+    const fine = gaps.filter((g) => g < 5)
+    const gap = pick(random, level === 5 && fine.length > 0 && random() < 0.4 ? fine : gaps)
     const r = pick(
       random,
       there.filter((x) => x.slider.gap === gap),
