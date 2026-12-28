@@ -3,7 +3,7 @@
 // is checked, and what doesn't fit the round is left out.
 import { judge, type Setting } from './growth.ts'
 import { heights, withMark, type Marks } from './marks.ts'
-import { isFirstEver, type Night } from './rounds.ts'
+import type { Night } from './rounds.ts'
 
 export interface Work extends Setting {
   /** One lot to each flask. */
@@ -12,21 +12,12 @@ export interface Work extends Setting {
   readonly last: Setting | null
 }
 
-/** CR-39: a new round has the flask at the crew's time, or at level 2 the most the flask can be set to. */
+/** CR-39: a new round has the flask on the first notch, and at level 2 holding the most it can be set to. */
 export function fresh(night: Night): Work {
-  const none = night.cultures.map((): Marks => [])
   return {
-    at: night.cultures.map(() => (night.ladder ? 0 : night.crewAt)),
+    at: night.cultures.map(() => 0),
     rung: 0,
-    // CR-33: the first round ever has two marks made already.
-    marks: isFirstEver(night)
-      ? [
-          [
-            { notch: night.crewAt - 2, value: night.need / 4 },
-            { notch: night.crewAt - 1, value: night.need / 2 },
-          ],
-        ]
-      : none,
+    marks: night.cultures.map((): Marks => []),
     last: null,
   }
 }
@@ -47,7 +38,7 @@ const whole = (x: unknown, most: number): number | null =>
 function setting(night: Night, x: unknown): Setting | null {
   const o = obj(x)
   if (!o) return null
-  const at = list(o['at']).map((v) => whole(v, night.crewAt))
+  const at = list(o['at']).map((v) => whole(v, night.dueAt))
   const rung = whole(o['rung'], night.ladder ? night.ladder.rungs - 1 : 0)
   if (rung === null || at.length !== night.cultures.length) return null
   if (at.some((v) => v === null || (night.ladder !== null && v !== 0))) return null
@@ -61,7 +52,7 @@ export function restore(night: Night, x: unknown): Work {
   const kept = list(o['marks'])
   const marks = night.cultures.map((_, i) =>
     list(kept[i]).reduce<Marks>((all, m) => {
-      const [notch, value] = [whole(obj(m)?.['notch'], night.crewAt - 1), obj(m)?.['value']]
+      const [notch, value] = [whole(obj(m)?.['notch'], night.dueAt - 1), obj(m)?.['value']]
       const height = can.find((v) => v === value)
       return notch === null || height === undefined ? all : withMark(all, notch, height)
     }, []),
