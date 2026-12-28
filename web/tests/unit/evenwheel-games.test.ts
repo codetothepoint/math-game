@@ -62,6 +62,23 @@ describe('proof 1: the cog bench', () => {
     }
   })
 
+  it('CG-103, CG-104: a ring that jams can be made on every bench but the fourth, and one that turns only on the last two', () => {
+    const [jams, turns] = [
+      all.map((list) => list.some((now) => bench.outcome(now) === 'stuck')),
+      all.map((list) =>
+        list.some((now) => {
+          if (bench.outcome(now) === 'stuck') return false
+          const { speed } = bench.works(now)
+          const on = bench.cogs(bench.benchOf(now.bench), now.on).filter((c) => speed.has(c.id))
+          const pairs = on.flatMap((a, i) => on.slice(i + 1).filter((b) => bench.mesh(a, b)))
+          return pairs.length >= on.length // more than a tree of them has
+        }),
+      ),
+    ]
+    expect(jams).toEqual([true, true, true, false, true, true])
+    expect(turns).toEqual([false, false, false, false, true, true])
+  })
+
   it('CG-101: any two cogs that could lie there are tooth in tooth, plainly clear of each other, or plainly in each other’s way', () => {
     for (const [n, b] of bench.BENCHES.entries()) {
       const could = [

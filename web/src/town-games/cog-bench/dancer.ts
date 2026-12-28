@@ -6,9 +6,10 @@ const SKIN = '#a8643c'
 const HAIR = '#3b2430'
 const f = (v: number): string => v.toFixed(1)
 
-/** Her feet at 0, about 150 high. turn: how far round she is from facing the player. step: 0 to 1 and round again, for her feet. */
+/** Her feet at 0, about 150 high. turn: how far round her cog is from where she faces the player, the way clocks go. step: 0 to 1 and round again, for her feet. */
 export function dancer(turn: number, pose: Pose, step = 0): string {
-  const [side, front] = [Math.sin(turn), Math.cos(turn)]
+  // seen from above, what faces the player and turns the way clocks go looks left next
+  const [side, front] = [-Math.sin(turn), Math.cos(turn)]
   const up = pose === 'dances' ? Math.abs(Math.sin(step * Math.PI * 2)) * 7 : 0
   const y = (v: number): string => f(v - up)
   // each arm goes out to her own side, so it shortens as she turns, and is behind her for half of the way round
@@ -46,7 +47,7 @@ export function dancer(turn: number, pose: Pose, step = 0): string {
   }
   // the frills of her skirt go round with her
   const frill = Array.from({ length: 8 }, (_, i) => {
-    const a = turn + (i * Math.PI) / 4
+    const a = (i * Math.PI) / 4 - turn
     return Math.cos(a) > 0.1
       ? path(
           `M${f(Math.sin(a) * 15)} ${y(-66)}L${f(Math.sin(a) * 38)} ${y(-41 + Math.cos(a) * 6)}`,

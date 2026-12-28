@@ -300,6 +300,16 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const mine = there.find((c) => c.id === peg)
     return there.filter((c) => mine && c !== mine && mesh(c, mine)).map(nameOf)
   }
+  /** What the peg is good for: for the cog that is picked, or for one of each size that is still in the tray. */
+  function offers(peg: number): string {
+    const free = LOOSE.map((_, i) => i).filter((i) => !now.on.includes(i))
+    const sizes = [free.find((i) => i < 2), free.find((i) => i >= 2)]
+    const which = (picked === null ? sizes : [picked]).filter((i) => i !== undefined)
+    const on = now.on[peg]
+    const there = on === null || on === undefined ? 'empty' : `a ${size(on)} cog on it that meets ${meets(peg).join(' and ') || 'nothing'}` // prettier-ignore
+    const more = which.filter((i) => i !== on).map((i) => would(peg, i))
+    return more.length ? `${there}: ${more.join('; ')}` : there
+  }
   function label(): void {
     const b = bench()
     crankKey.name('Turn the crank')
@@ -313,10 +323,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     pegKeys.forEach((k, i) => {
       k.node.hidden = i >= b.pegs.length
       if (i >= b.pegs.length) return
-      const on = now.on[i]
-      k.name(
-        `Peg ${String(i + 1)}, ${on === null || on === undefined ? 'empty' : `a ${size(on)} cog on it`}: ${would(i, 0)}; ${would(i, 2)}`,
-      )
+      k.name(`Peg ${String(i + 1)}, ${offers(i)}`)
     })
     trayKey.name(picked === null ? 'The tray' : 'Put it back in the tray')
     nextKey.node.hidden = !danced
@@ -550,6 +557,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     host.begun()
     played = true
     picked = null
+    drawPegs()
+    label()
     const how = outcome(now)
     if (how === 'stuck') return jam()
     const from = crankTurn
@@ -722,6 +731,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         air.append(c.node)
         host.play('peg')
         drawPegs()
+        label()
       }
       c.at = { x: p.x + held.dx, y: p.y + held.dy - 14 }
       held.peg = pegAt({ x: c.at.x, y: c.at.y - 26 }, 74)
@@ -823,6 +833,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       picked = null
       stage.hurry()
       drawPegs()
+      label()
     },
   })
 }

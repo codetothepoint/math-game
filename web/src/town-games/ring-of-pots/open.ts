@@ -184,7 +184,14 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     if (on) pots[0]?.key.node.focus()
   }
   function lay(): void {
-    // the keys go round the bed whatever stands where, so that a keyboard goes round with them
+    // the keys go round the bed whatever stands where, so that a keyboard goes round with them: the one in use stays where it is, and
+    // the others are put before and after it, or it would lose its place
+    const keys = shown.flatMap((n) => potOf(n)?.key.node ?? [])
+    const at = keys.findIndex((k) => k === stage.scope.root.activeElement)
+    keys.forEach((k, i) => {
+      if (i < at) k.parentNode?.insertBefore(k, keys[at] ?? null)
+      else if (i > at) k.parentNode?.append(k)
+    })
     for (const p of pots) {
       const { x, y } = p.to
       p.key.at(x - 46, y - 104, 92, 110)
