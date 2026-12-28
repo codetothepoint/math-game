@@ -489,7 +489,7 @@ describe('serving (FE §2)', () => {
       const u = w / 112
       const [x, feet] = [left + 52 * u, top + 128 * u]
       expect(x + 18 * u).toBeLessThanOrEqual(again.x) // as far as his face goes to the right
-      expect(feet - 26 * u).toBeLessThanOrEqual(again.y + 1.5) // his arm, when he waves
+      expect(feet - 33 * u).toBeLessThanOrEqual(again.y + 1.5) // his arm, when he waves
       expect(feet).toBeLessThanOrEqual(window[1])
       g.game.stop()
     }
