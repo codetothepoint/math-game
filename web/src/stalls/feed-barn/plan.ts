@@ -1,12 +1,12 @@
 // Where everything in Feed Barn goes in a window (specs/stalls/w04-feed-barn.md FE-01 to FE-03): one row for each animal, its half
 // door, what hangs over its trough and the trough, all of them starting on one line; and the piles in front.
+import { lerp } from '../../town-games/stage.ts'
 import type { Layout, Rect } from '../shop/kind.ts'
-import { widthOf } from '../bakery/view/writing.js'
 import { HIGH } from './animals.ts'
-import { boardSize, tagWide, type Lettering, type Says } from './barn.ts'
+import { ASK, boardSize, mathWide, slipWide, tagWide, type Lettering } from './barn.ts'
 import { BOARD, LEGS } from './hay.ts'
-import { shown, wanted, wayTo, type Dinner } from './rounds.ts'
-import { SAYS } from './words.ts'
+import { mathOf, shown, wanted, wayTo, type Dinner } from './rounds.ts'
+import { signSays, type Says } from './words.ts'
 
 export interface Hung {
   /** By its place among the round's signs. */
@@ -47,7 +47,14 @@ export interface Plan {
   readonly play: Rect
 }
 
-type Hanging = Hung & Rect
+/** `after`: it stands beside its trough's tag, and makes room as that gets wider. */
+type Hanging = Hung & Rect & { readonly after: boolean }
+/** What stands on a trough's tag, on its way from one thing to the next (`t` from 0 to 1). '' is nothing yet. */
+export interface Tag {
+  readonly from: string
+  readonly to: string
+  readonly t: number
+}
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
 /** Between what hangs over a trough and the hay in it, and under its legs. */
 const [GAP, LOW] = [7, 6]
@@ -60,11 +67,11 @@ interface Head {
 const says = (d: Dinner, i: number): Says => {
   const s = d.signs[i]
   if (!s) throw new Error('no such sign')
-  return SAYS(s, d.eaters[s.of]?.who ?? '')
+  return signSays(d, s)
 }
 /** The longest thing that may stand on the tag: a sum of the player's, or the reason. */
-const LONGEST = '60 ÷ 6 = 10'
-export const numSize = (how: Lettering): number => how.size * 1.36
+const LONGEST = ['24 + 16 =', '40'] as const
+const numSize = (how: Lettering): number => how.size * 1.36
 function hang(d: Dinner, i: number, wide: number, how: Lettering): Head {
   const num = numSize(how)
   const given = d.eaters[i]?.given === true
@@ -73,12 +80,12 @@ function hang(d: Dinner, i: number, wide: number, how: Lettering): Head {
     .map((s, k) => ({ ...boardSize(says(d, k), how), sign: k, on: s.on }))
     .filter((s) => s.on === i)
   const tag = {
-    w: given ? tagWide(text, num) : widthOf(LONGEST, num, 700) + num * 0.5,
+    w: given ? tagWide(text, num) : mathWide(LONGEST, num),
     h: num * 1.3 + 4,
     sign: -1,
   }
-  if (given) things.unshift(tag)
-  else things.push(tag)
+  // It comes first, so that it and the sign read as one: how many there are, and what that is.
+  things.unshift(tag)
   const gap = how.size * 0.8
   const lines: { h: number; of: { x: number; it: (typeof things)[number] }[] }[] = []
   let x = Infinity
@@ -97,10 +104,11 @@ function hang(d: Dinner, i: number, wide: number, how: Lettering): Head {
   const signs: Hanging[] = []
   let at: Rect = { x: 0, y: 0, w: 0, h: 0 }
   for (const line of lines) {
+    const after = line.of.some(({ it }) => it.sign < 0)
     for (const { x, it } of line.of) {
       const r = { x, y: y + (line.h - it.h) / 2, w: it.w, h: it.h }
       if (it.sign < 0) at = r
-      else signs.push({ ...r, sign: it.sign, says: says(d, it.sign), at: r })
+      else signs.push({ ...r, sign: it.sign, says: says(d, it.sign), at: r, after })
     }
     y += line.h + 9
   }
@@ -118,22 +126,38 @@ export function order(d: Dinner, why: boolean, got: readonly number[]): number[]
   return rest
 }
 
-/** The biggest letters for which everything that hangs over the troughs fits, in so much room for all of them. */
-function fit(d: Dinner, wide: number, high: number, least: number, most: number): Fit {
+/**
+ * The biggest letters for which everything that hangs over the troughs fits, in so much room for all of them. `beside`: only with
+ * every sign beside its trough's tag, so that no row looks different from the next.
+ */
+function fit(
+  d: Dinner,
+  wide: number,
+  high: number,
+  least: number,
+  most: number,
+  beside: boolean,
+): Fit {
   const need = (all: readonly Head[]): number => all.reduce((sum, a) => sum + a.h, 0)
-  let best: (Fit & { fits: boolean }) | null = null
+  let best: (Fit & { fits: boolean; narrow: boolean }) | null = null
   for (let step = Math.max(least, most); !best?.fits; step -= 0.5) {
     const size = Math.max(least, step)
     for (const two of [false, true]) {
       const how = { size, two }
       const heads = d.eaters.map((_, i) => hang(d, i, wide, how))
       const narrow = heads.every((a) => a.signs.every((s) => s.x + s.w <= wide))
-      const fits = narrow && need(heads) <= high
-      if (!best || (fits && !best.fits) || (narrow && need(heads) < need(best.heads) - 1))
-        best = { how, heads, fits }
+      const inRow = !beside || heads.every((a) => a.signs.every((s) => s.after))
+      const fits = narrow && inRow && need(heads) <= high
+      if (
+        !best ||
+        (fits && !best.fits) ||
+        (narrow && (!best.narrow || need(heads) < need(best.heads) - 1))
+      )
+        best = { how, heads, fits, narrow }
     }
     if (size === least) break
   }
+  if (beside && !best?.fits) return fit(d, wide, high, least, most, false)
   return best ?? { how: { size: least, two: true }, heads: [] }
 }
 interface Fit {
@@ -145,12 +169,19 @@ const known = new WeakMap<Layout, { d: Dinner; fit: Fit }>()
 function fitted(at: Layout, d: Dinner, wide: number, high: number): Fit {
   const had = known.get(at)
   if (had?.d === d) return had.fit
-  const it = fit(d, wide, high, 13.2 * at.view.dp, at.shape === 'wide' ? 28 : 32)
+  const most = at.shape === 'wide' ? 28 : 32
+  const it = fit(d, wide, high, 13.2 * at.view.dp, most, at.shape !== 'tall')
   known.set(at, { d, fit: it })
   return it
 }
 
-export function plan(at: Layout, d: Dinner, got: readonly number[], why = 0): Plan {
+export function plan(
+  at: Layout,
+  d: Dinner,
+  got: readonly number[],
+  why = 0,
+  tags: readonly Tag[] = [],
+): Plan {
   const { play, corner, shape, view } = at
   const { dp } = view
   const count = d.eaters.length
@@ -181,7 +212,7 @@ export function plan(at: Layout, d: Dinner, got: readonly number[], why = 0): Pl
   const lay = (over: boolean): { top: number; h: number; extra: number }[] => {
     const e = (i: number): number => (over && i === hero ? extra : 0)
     // The piles have gone by then: there is a little more room, down to the buttons.
-    const room = area.h + (over ? (wideOne ? 22 : 80) : 0)
+    const room = area.h + (over ? (wideOne ? 14 : 80) : 0)
     const spare = room - d.eaters.reduce((sum, _, i) => sum + base(i) + e(i), 0)
     const each = clamp(spare / count, -6, upright ? 170 : 130)
     let y = area.y + Math.max(0, spare - each * count) / 2
@@ -194,10 +225,20 @@ export function plan(at: Layout, d: Dinner, got: readonly number[], why = 0): Pl
     return out
   }
   const [from, to] = [lay(false), why > 0 ? lay(true) : null]
+  const num = numSize(how)
+  /** How wide what stands on a trough's tag is just now. */
+  const tagNow = (i: number): number => {
+    const e = d.eaters[i]
+    if (e?.given) return tagWide(String(e.n), num)
+    const { from, to, t } = tags[wanted(d).indexOf(i)] ?? { from: '', to: '', t: 1 }
+    const wide = (text: string): number => (text ? slipWide(text, num) : tagWide(ASK, num))
+    const own = lerp(wide(from), wide(to), t)
+    return i === hero && why > 0 ? lerp(own, mathWide(mathOf(d, i), num), why) : own
+  }
   const rows = d.eaters.map((e, i): Row => {
     const [a, b] = [from[i], to?.[i]]
     if (!a) throw new Error('no such row')
-    const mix = (k: 'top' | 'h' | 'extra'): number => a[k] + ((b?.[k] ?? a[k]) - a[k]) * why
+    const mix = (k: 'top' | 'h' | 'extra'): number => lerp(a[k], b?.[k] ?? a[k], why)
     const [top, high] = [mix('top'), mix('h')]
     const y = top + high - LEGS - BOARD - 4
     const head = heads[i]
@@ -208,6 +249,7 @@ export function plan(at: Layout, d: Dinner, got: readonly number[], why = 0): Pl
     const half = clamp(doorH * 0.27, Math.min(40, doorH * 0.36), 52)
     const door = { x: area.x + 8, y: top + 4 + space - doorH, w: doorW, h: doorH }
     const move = (r: Rect): Rect => ({ x: headX + r.x, y: hang + r.y, w: r.w, h: r.h })
+    const slack = (head?.tag.w ?? 0) - tagNow(i)
     const k = Math.min(1.16, (doorH - half + 10) / HIGH[e.who], (doorW - 6) / 140)
     return {
       top,
@@ -215,7 +257,11 @@ export function plan(at: Layout, d: Dinner, got: readonly number[], why = 0): Pl
       door,
       half,
       head: { x: door.x + doorW / 2 - 4 * k, y: door.y + doorH - half + 3, k },
-      signs: (head?.signs ?? []).map((s) => ({ sign: s.sign, says: s.says, at: move(s.at) })),
+      signs: (head?.signs ?? []).map((s) => ({
+        sign: s.sign,
+        says: s.says,
+        at: move(s.after ? { ...s.at, x: s.at.x - slack } : s.at),
+      })),
       tag: move(head?.tag ?? { x: 0, y: 0, w: 0, h: 0 }),
       y,
     }
@@ -238,7 +284,7 @@ export function plan(at: Layout, d: Dinner, got: readonly number[], why = 0): Pl
     shape,
     rows,
     how,
-    num: numSize(how),
+    num,
     bale: { w, h },
     x,
     long: w * d.room,

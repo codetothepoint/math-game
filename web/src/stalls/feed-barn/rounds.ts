@@ -45,6 +45,17 @@ export function wayTo(d: Dinner, i: number): Way {
   }
   throw new Error('nothing says how much it gets')
 }
+/** The math that says how a trough is worked out, in two parts: the last is what it comes to (FE-10). */
+export function mathOf(d: Dinner, i: number): readonly [sum: string, is: string] {
+  const { sign, cut, from } = wayTo(d, i)
+  const base = String(d.eaters[from]?.n ?? 0)
+  const by = String(sign.n)
+  const is = String(d.eaters[i]?.n ?? 0)
+  if (cut) return [`${base} ${sign.by === 'times' ? '÷' : '−'} ${by} =`, is]
+  return [sign.by === 'times' ? `${by} × ${base} =` : `${base} + ${by} =`, is]
+}
+/** FE-02: whether a sign hangs over the trough that is given, and so says what is there, not what to put there. */
+export const hangsOnGiven = (d: Dinner): boolean => d.signs.some((s) => s.on === 0)
 export type Came = 'just' | 'short' | 'over'
 export const came = (got: number, want: number): Came =>
   got === want ? 'just' : got < want ? 'short' : 'over'
@@ -57,15 +68,18 @@ export function shown(d: Dinner, got: readonly number[]): number {
 }
 
 /** FE-15: a trough has a good few places more than anybody here should get, so that a full one is no answer. */
-const ROOMS = [24, 36, 50, 70]
-const roomFor = (most: number): number => ROOMS.find((r) => r >= most * 1.16) ?? 70
+const ROOMS = [24, 36, 46]
+const roomFor = (most: number): number => ROOMS.find((r) => r >= most * 1.15) ?? 46
+
+/** No dinner is bigger: so many bales in one row can still be told apart on a phone held upright (FE-15). */
+export const MOST = 40
 
 /** Every way to put a round together ends here; whatever breaks a promise of §4 is nothing. */
 function make(level: Level, eaters: readonly Eater[], signs: readonly Sign[]): Dinner | null {
   const early = level < 3
   const at = (i: number): Eater | undefined => eaters[i]
   const most = Math.max(...eaters.map((e) => e.n))
-  if (most > (early ? 30 : 60)) return null
+  if (most > (early ? 30 : MOST)) return null
   if (new Set(eaters.map((e) => e.n)).size !== eaters.length) return null
   for (const s of signs) {
     const [big, less] = [at(s.on), at(s.of)]

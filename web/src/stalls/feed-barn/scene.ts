@@ -5,7 +5,7 @@ import { ease, lerp, type Point } from '../../town-games/stage.ts'
 import type { Layout } from '../shop/kind.ts'
 import { MADE } from '../shop/look.ts'
 import { animal } from './animals.ts'
-import { board, ropes, slip, snore, stall, tag, tick } from './barn.ts'
+import { ASK, board, ropes, slip, snore, stall, tag, tick } from './barn.ts'
 import { n, put, type Face } from './face.ts'
 import {
   badge,
@@ -260,7 +260,9 @@ export function drawRow(s: Scene, i: number): string[] {
   if (e.given) hangs += tag(at.tag.x, at.tag.y, String(e.n), q.num)
   else if (!hero || show.math <= 0) {
     const text = written(d, s.loads[k] ?? [0, 0])
-    if (text) hangs += slip(at.tag.x, at.tag.y + 2, text, q.num)
+    hangs += text
+      ? slip(at.tag.x, at.tag.y + 2, text, q.num)
+      : tag(at.tag.x, at.tag.y, ASK, q.num, MADE)
   }
 
   // ── the animal ──
@@ -313,6 +315,7 @@ export function drawRow(s: Scene, i: number): string[] {
       : eat > 0
         ? 0
         : (s.loads[k]?.[0] ?? 0)
+  const ten = d.pile === 'ten' ? bale.w * 10 : 0
   const trough = troughBack(x, at.y, long, bale.h + deep)
   // The door and the trough's back, then the hay and what hangs over it, then whoever looks out, and what is in front of them.
   return [
@@ -322,7 +325,7 @@ export function drawRow(s: Scene, i: number): string[] {
       : '') + lies,
     hangs,
     beast + front,
-    troughFront(x, at.y, long, bale.h + deep) + tags(d, q, at.y, bigs) + after,
+    troughFront(x, at.y, long, bale.h + deep, ten) + tags(d, q, at.y, bigs) + after,
   ]
 }
 /** Sleep over everyone who is asleep: apart from the rest, because it goes on when nothing else does. */
@@ -443,6 +446,12 @@ export function thing(d: Dinner, q: Plan, what: What, at: Point): string {
         ? netted(x, y, w, h) + label(d, q, x, y, w, h)
         : strapped(x, y, w, h, count) + label(d, q, x, y, w, h)
   return `<g transform="rotate(-3 ${n(at.x)} ${n(at.y)})">${s}</g>`
+}
+
+/** SH-01: up from a pile into a trough, until the player's first move: its tip at 0, 0. */
+export const arrow = (long: number): string => {
+  const d = `M0 0L24 25H10.5V${n(long)}h-21V25H-24Z`
+  return path(d, { ink: '#fff', w: 11 }) + path(d, { fill: '#3f97ea', ink: MADE, w: 4.4 })
 }
 
 export { drawTop, drawWhy } from './why.ts'

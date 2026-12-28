@@ -8,7 +8,13 @@ import { setUp, tidy } from '../shop-stand.ts'
 beforeEach(setUp)
 afterEach(tidy)
 
-keepsTheRules('feed-barn', FEED, words, (g) => {
-  g.all(/^(A dinner of|Ten bales in a net)/)[0]?.node.click()
-  for (const k of g.all(/^Put it in/)) k.node.click()
-})
+keepsTheRules(
+  'feed-barn',
+  FEED,
+  words,
+  (g) => {
+    g.all(/^(A dinner of|Ten bales in a net)/)[0]?.node.click()
+    for (const k of g.all(/^Put it in/)) k.node.click()
+  },
+  { openings: { 4: words.BACKWARDS } },
+)

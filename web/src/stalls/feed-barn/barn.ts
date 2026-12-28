@@ -7,6 +7,7 @@ import { GIVEN, MADE, words } from '../shop/look.ts'
 import { head } from './animals.ts'
 import { n, put, type Animal } from './face.ts'
 import { HAY, row } from './hay.ts'
+import type { Says } from './words.ts'
 
 const WALL = { board: '#d98a68', line: '#bd6d4e', beam: '#8a4a30', beamEdge: '#54281a' }
 /** How far down the wall goes, for a window. */
@@ -62,7 +63,8 @@ export function room(at: Layout): string {
   return (
     box(l, v.top - 10, w, floor - v.top + 10, 0, { fill: WALL.board, w: 0 }) +
     path(boards, { ink: WALL.line, w: 4 }) +
-    (shape === 'wide' ? loft : '') +
+    // Only where the bar's two buttons and the bell leave it room.
+    (shape === 'wide' && v.right - 340 > (v.left + v.right) / 2 + 195 * v.dp ? loft : '') +
     beam(top - 20, 20) +
     (shape === 'wide'
       ? put(v.left + (v.right - v.left) * 0.31, top - 34, lantern, ' scale(.86)')
@@ -111,21 +113,26 @@ export interface Lettering {
   readonly size: number
   readonly two: boolean
 }
-export type Says = readonly [big: string, rest: string, who: string]
 const BIG = 1.62
 const wide = (text: string, size: number): number => widthOf(text, size, 700)
+/** A sentence's beginning, before the number: a number nearly as big as that one, and words as small as the rest. */
+const leadSize = (lead: string, b: number, size: number): number =>
+  /^\d/.test(lead) ? b * 0.84 : size
+const leadWide = (lead: string, b: number, size: number): number =>
+  lead ? wide(lead, leadSize(lead, b, size)) + b * 0.26 : 0
 export function boardSize(
-  [big, rest, who]: Says,
+  [lead, big, rest, who]: Says,
   { size, two }: Lettering,
 ): { w: number; h: number } {
-  const b = size * BIG
+  const b = size * BIG * (two ? 1.12 : 1)
+  const first = leadWide(lead, b, size) + wide(big, b)
   return two
     ? {
-        w: Math.max(wide(big, b * 1.12), wide(`${rest} ${who}`, size)) + size * 4.1,
-        h: b * 1.12 + size * 1.72,
+        w: Math.max(first, wide(`${rest} ${who}`, size)) + size * 4.1,
+        h: b + size * 1.72,
       }
     : {
-        w: wide(big, b) + size * 4.15 + wide(rest, size) + wide(who, size),
+        w: first + size * 4.15 + wide(rest, size) + wide(who, size),
         h: b * 1.3 + 4,
       }
 }
@@ -133,27 +140,29 @@ export function boardSize(
 export function board(x: number, y: number, says: Says, how: Lettering, up = 12): string {
   const { w, h } = boardSize(says, how)
   const { size, two } = how
-  const [big, rest, who] = says
+  const [lead, big, rest, who] = says
   const b = size * BIG * (two ? 1.12 : 1)
+  const from = x + size * 0.55
+  const at = from + leadWide(lead, b, size)
+  const line = two ? y + b * 0.98 : y + h / 2 + b * 0.35
   let s =
     ropes(x, y, w, up) +
     box(x + 4, y + 6, w, h, 10, { fill: 'rgba(70,25,15,.28)', w: 0 }) +
     box(x, y, w, h, 10, { fill: '#fffaf0', ink: '#54281a', w: 5 }) +
-    box(x + 5, y + 5, w - 10, h - 10, 6, { ink: '#e8b23c', w: 3 })
+    box(x + 5, y + 5, w - 10, h - 10, 6, { ink: '#e8b23c', w: 3 }) +
+    (lead ? words(from, line, leadSize(lead, b, size), lead, GIVEN) : '') +
+    words(at, line, b, big, '#b5301c')
   if (two) {
     // The face stands beside both lines.
-    const t = Math.max(wide(big, b), wide(`${rest} ${who}`, size))
+    const t = Math.max(at - from + wide(big, b), wide(`${rest} ${who}`, size))
     s +=
-      words(x + size * 0.55, y + b * 0.98, b, big, '#b5301c') +
-      words(x + size * 0.55, y + b + size * 1.15, size, `${rest} ${who}`, GIVEN) +
+      words(from, y + b + size * 1.15, size, `${rest} ${who}`, GIVEN) +
       head(who as Animal, x + size * 2.3 + t, y + h / 2, h - 16)
   } else {
-    const from = x + size * 0.55
-    const tx = from + wide(big, b) + size * 0.5
+    const tx = at + wide(big, b) + size * 0.5
     const ty = y + h / 2 + size * 0.37
     const r = wide(rest, size)
     s +=
-      words(from, y + h / 2 + b * 0.35, b, big, '#b5301c') +
       words(tx, ty, size, rest, GIVEN) +
       head(who as Animal, tx + r + size * 1.22, y + h / 2, size * 1.9) +
       words(tx + r + size * 2.4, ty, size, who, GIVEN)
@@ -172,26 +181,33 @@ export const ropes = (x: number, y: number, w: number, up: number, torn = false)
 
 /** The number of a dinner that is there already, on a tag with a bale to say what it counts. */
 export const tagWide = (text: string, size: number): number => wide(text, size) + size * 1.72
-export function tag(x: number, y: number, text: string, size: number): string {
+export function tag(x: number, y: number, text: string, size: number, fill = GIVEN): string {
   const w = tagWide(text, size)
   const h = size * 1.3
   const b = size * 0.62
   return (
     box(x + 3, y + 5, w, h, 9, { fill: 'rgba(70,25,15,.28)', w: 0 }) +
     box(x, y, w, h, 9, { fill: '#fffaf0', ink: '#54281a', w: 4.4 }) +
-    words(x + size * 0.36, y + h / 2 + size * 0.35, size, text, GIVEN) +
+    words(x + size * 0.36, y + h / 2 + size * 0.35, size, text, fill) +
     row(x + w - b - size * 0.34, y + h / 2 + b / 2, b, b, 1, HAY)
   )
 }
+/** FE-01: over a trough with nothing in it: a number is wanted here, and it is the player's to make. */
+export const ASK = '?'
+export const slipWide = (text: string, size: number): number => wide(text, size) + size * 0.9
 /** What the player has put in a trough, in their own ink (FE-06). */
 export function slip(x: number, y: number, text: string, size: number): string {
-  const w = wide(text, size) + size * 0.9
+  const w = slipWide(text, size)
   const h = size * 1.3
   return (
     box(x, y, w, h, 7, { fill: '#e8f3ff', ink: MADE, w: 4 }) +
     words(x + size * 0.45, y + h / 2 + size * 0.35, size, text, MADE)
   )
 }
+
+/** The reason's math, in two parts, as wide as why.ts draws it. */
+export const mathWide = ([sum, is]: readonly [string, string], size: number): number =>
+  wide(sum, size) + wide(is, size) + size * 1.2
 
 /** The tick of a dinner that was just enough (PT-04). */
 export const tick = (r: number): string =>
@@ -239,3 +255,15 @@ export const snore = (t: number): string =>
       )
     })
     .join('')
+
+/** Where George stands, in the drawing's units. Upright, he stands whole, clear of the buttons beside him also when he waves. */
+export function georgeAt({ view: v, shape }: Pick<Layout, 'view' | 'shape'>): {
+  readonly x: number
+  readonly y: number
+  readonly k: number
+} {
+  const [l, foot] = [v.left + v.safe.left * v.dp, v.bottom - v.safe.bottom * v.dp]
+  if (shape === 'wide') return { x: l + 122, y: foot - 8, k: 3.05 }
+  if (shape === 'square') return { x: l + 112, y: v.bottom + 38 * 2.9, k: 2.9 }
+  return { x: l + 70, y: foot - 50, k: 2.15 }
+}

@@ -1,10 +1,7 @@
 // The drawings of Feed Barn's For real? page (specs/stalls/w04-feed-barn.md FE-24, EW-04): horses on a scale, and what each eats in
-// a day. One for each card of `REAL` in words.ts.
-import { box, oval, path } from '../../town-games/draw.ts'
-import type { LessonArt } from '../bakery/view/lesson.js'
-import { widthOf } from '../bakery/view/writing.js'
-import { stepper } from '../shop/lesson.ts'
-import { arrow, GIVEN, words } from '../shop/look.ts'
+// a day. One for each panel of `REAL` in words.ts.
+import { box, path } from '../../town-games/draw.ts'
+import { ART } from '../shop/story.ts'
 import { horse, type Coat } from './big.ts'
 import { n, put } from './face.ts'
 import { HAY, row } from './hay.ts'
@@ -96,16 +93,6 @@ const neckless = (b: Build): string => {
   return `<clipPath id="${id}"><rect x="-120" y="-220" width="260" height="261"/></clipPath><g clip-path="url(#${id})">${horse({}, true, b.coat)}</g>`
 }
 
-/** What something weighs, on a plate. */
-function plate(x: number, y: number, text: string, size: number, k = 1): string {
-  const w = widthOf(text, size, 700) + size
-  return (
-    `<g opacity="${k.toFixed(2)}">` +
-    box(x - w / 2, y, w, size * 1.5, 8, { fill: '#fffaf0', ink: '#54281a', w: 4 }) +
-    words(x - w / 2 + size / 2, y + size * 1.1, size, text, GIVEN) +
-    '</g>'
-  )
-}
 /** A platform to be weighed on: its top at y. */
 const scale = (x: number, y: number, w: number): string =>
   box(x - w / 2, y, w, 12, 5, { fill: '#b9c3d6', w: 4 }) +
@@ -118,33 +105,34 @@ const hay = (x: number, y: number, s: number, count: number): string =>
     return row(x - (per * s) / 2 + col * s, y - up * s, s, s, 1, HAY)
   }).join('')
 
-/** One card: who is weighed, what that comes to, and the hay for it on a scale of its own. */
-const card =
-  (build: Build, size: number, weight: string, food: string, bales: number): LessonArt =>
-  (_book, _page, a, t, calm) => {
-    const step = stepper(t, calm)
-    const letters = Math.max(14, Math.min(26, a.w * 0.05, a.h * 0.09))
-    const foot = letters * 1.5 + 40
-    // The biggest is about 260 long and 300 high with its ears up.
-    const k = Math.min((a.w * 0.6) / 262, (a.h - foot) / 304) * size
-    const floor = a.y + a.h - foot
-    const x = a.x + a.w * 0.34
-    const hx = a.x + a.w * 0.855
-    const s = Math.min(a.w * 0.125, (a.h - foot) / 3)
-    const ride = widthOf(weight, letters, 700) + letters
-    return (
-      oval(x, floor + 24, a.w * 0.32, 9, { fill: 'rgba(90,60,30,.16)', w: 0 }) +
-      scale(x, floor, 236 * k) +
-      put(x + 6 * k, floor, steed(build), ` scale(${k.toFixed(3)})`) +
-      plate(Math.max(x, a.x + ride / 2), floor + 28, weight, letters, step(0)) +
-      `<g opacity="${step(1).toFixed(2)}">` +
-      scale(hx, floor, s * 2.3) +
-      (bales > 0 ? hay(hx, floor, s, bales) : handful(hx, floor, s)) +
-      '</g>' +
-      plate(hx, floor + 28, food, letters, step(2)) +
-      `<g opacity="${step(1).toFixed(2)}">${arrow(a.x + a.w * 0.635, floor - 14, a.x + a.w * 0.695, floor - 14)}</g>`
-    )
-  }
+/**
+ * One picture, 258 by 150 (../shop/story.ts): who is weighed, and on a scale of its own the hay for it. The numbers are only in
+ * the words beside it, because on a phone the picture is too small for any.
+ */
+function card(build: Build, size: number, bales: number): string {
+  const [w, h] = ART
+  const floor = h - 32
+  // The biggest is about 260 long and 300 high with its ears up.
+  const k = 0.375 * size
+  const s = 34
+  const [x, hx] = [82, 204]
+  return (
+    box(0, 0, w, h, 0, { fill: '#cdeaf4', w: 0 }) +
+    path(
+      `M0 ${n(floor - 6)}Q70 ${n(floor - 34)} 140 ${n(floor - 8)}T258 ${n(floor - 14)}V${String(h)}H0Z`,
+      {
+        fill: '#8fd07a',
+        w: 0,
+      },
+    ) +
+    box(0, floor + 12, w, h, 0, { fill: '#e6bd7c', w: 0 }) +
+    path(`M0 ${n(floor + 12)}H${String(w)}`, { ink: '#a8702f', w: 3 }) +
+    scale(x, floor, 250 * k) +
+    put(x + 6 * k, floor, steed(build), ` scale(${k.toFixed(3)})`) +
+    scale(hx, floor, s * 2.5) +
+    (bales > 0 ? hay(hx, floor, s, bales) : handful(hx, floor, s))
+  )
+}
 /** Two pounds: an armful. */
 const handful = (x: number, y: number, s: number): string =>
   path(
@@ -156,9 +144,9 @@ const handful = (x: number, y: number, s: number): string =>
     { ink: HAY.twine, w: 3.6 },
   )
 
-/** One for each card, in the order of `REAL.cards`. `book` and `page` say nothing here. */
-export const REAL_ART: readonly LessonArt[] = [
-  card(RIDING, 0.92, 'every 100 pounds', '2 pounds', 0),
-  card(PONY, 0.68, '500 pounds', '10 pounds', 1),
-  card(WORK, 1, '2,000 pounds', '40 pounds', 4),
+/** One for each panel, in the order of `REAL.panels`. */
+export const REAL_ART: readonly string[] = [
+  card(RIDING, 0.9, 0),
+  card(PONY, 0.68, 1),
+  card(WORK, 1, 4),
 ]

@@ -5,9 +5,12 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { BIG, SMALL } from '../../src/stalls/feed-barn/animals.ts'
 import * as part from '../../src/stalls/feed-barn/open.ts'
+import { plan } from '../../src/stalls/feed-barn/plan.ts'
 import { REAL_ART } from '../../src/stalls/feed-barn/real.ts'
 import {
   came,
+  hangsOnGiven,
+  MOST,
   result,
   ROUNDS,
   shown,
@@ -16,13 +19,18 @@ import {
   wayTo,
   type Dinner,
 } from '../../src/stalls/feed-barn/rounds.ts'
+import { FEED } from '../../src/stalls/feed-barn/view.ts'
 import * as words from '../../src/stalls/feed-barn/words.ts'
+import { spoken } from '../../src/stalls/shop/board.ts'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
+import type { Layout } from '../../src/stalls/shop/kind.ts'
+import { openShop } from '../../src/stalls/shop/shop.ts'
+import { told } from '../../src/stalls/shop/story.ts'
 import { kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
 
 beforeEach(setUp)
 afterEach(tidy)
-const { NAME, REAL, RESULT } = words
+const { footOf, NAME, REAL, RESULT } = words
 const SPEC = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), '../../../specs/stalls/w04-feed-barn.md'),
   'utf8',
@@ -60,6 +68,39 @@ const along = (g: Stand, who: string, bales: number, room: number): readonly [nu
   return [t.x + 12 / dp + ((t.w - 24 / dp) * bales) / room, t.y + t.h / 2]
 }
 
+/** How wide and how high the first bale of a row is drawn. */
+function sizeOf(row: string): string {
+  const [xs, ys]: [number[], number[]] = [[], []]
+  for (const [, letter, all] of (row.split('Z')[0] ?? '').matchAll(/([MQVH])([-\d. ]+)/g)) {
+    const at = all!.trim().split(' ').map(Number)
+    if (letter === 'V') ys.push(...at)
+    else if (letter === 'H') xs.push(...at)
+    else at.forEach((v, i) => (i % 2 ? ys : xs).push(v))
+  }
+  const long = (v: number[]): string => (Math.max(...v) - Math.min(...v)).toFixed(0)
+  return `${long(xs)} by ${long(ys)}`
+}
+/** The window as the frame gives it to a shop. */
+function layouts(window: readonly [number, number]): Layout {
+  let at: Layout | undefined
+  const g = open(
+    {
+      open: (box, host) =>
+        openShop(box, host, {
+          ...FEED,
+          room: (now) => {
+            at = now
+            return ''
+          },
+        }),
+    },
+    { window },
+  )
+  g.game.stop()
+  if (!at) throw new Error('no window')
+  return at
+}
+
 describe('the rounds (FE §4)', () => {
   it('FE-15 to FE-17, FE-23: every round keeps every promise of its level', () => {
     for (const level of LEVELS)
@@ -89,8 +130,8 @@ describe('the rounds (FE §4)', () => {
                 s.n < 2 ||
                 s.n > (early ? 5 : 6)),
           ),
-          most > (early ? 30 : 60),
-          d.room < most * 1.1,
+          most > (early ? 30 : MOST),
+          d.room < most * 1.1 || d.room > 46,
           eaters.some((a, i) => eaters.some((b, j) => rank(i) > rank(j) && a.n <= b.n)),
           new Set(eaters.map((e) => e.n)).size !== eaters.length,
           level > 1 &&
@@ -319,7 +360,7 @@ describe('serving (FE §2)', () => {
         const starts = rows.map((r) =>
           Math.min(...r.map((p) => Number(/^M(-?[\d.]+)/.exec(p)![1]))),
         )
-        const sizes = rows.map((r) => /h([\d.]+)v([\d.]+)/.exec(r[0]!)!.slice(1).join())
+        const sizes = rows.map((r) => sizeOf(r[0]!))
         expect(new Set(starts).size, String(window)).toBe(1)
         expect(new Set(sizes).size).toBe(1)
         // As many bales are drawn as there are.
@@ -332,9 +373,144 @@ describe('serving (FE §2)', () => {
       }
   })
 
+  it('FE-01: an empty trough has a `?` where the given one has its number, until something is put in it', () => {
+    for (const level of LEVELS) {
+      const d = first(level)
+      const g = open(part, { window: WINDOWS.wide, kept: kept(level, d.id) })
+      const asks = (): Element[] =>
+        [...g.root.querySelectorAll('#art text')].filter((t) => t.textContent === '?')
+      expect(asks()).toHaveLength(wanted(d).length)
+      // Before the sign, in the same column as the given number.
+      const given = [...g.root.querySelectorAll('#art text')].find(
+        (t) => t.textContent === String(d.eaters[0]!.n),
+      )!
+      for (const t of asks()) expect(t.getAttribute('x')).toBe(given.getAttribute('x'))
+      g.press(/^(A dinner|Ten bales)/)
+      g.press(/^Put it in/)
+      run(0.3)
+      expect(asks()).toHaveLength(wanted(d).length - 1)
+      g.press(/^Put back/)
+      g.press(/^Take the last/)
+      expect(asks()).toHaveLength(wanted(d).length)
+      g.game.stop()
+    }
+  })
+
+  it('FE-02: a sign over the bigger dinner is a whole sentence with a plain subject', () => {
+    const says = (level: Level, id: string): string[] => {
+      const d = ROUNDS.pool(level).find((r) => r.id === id)!
+      return d.signs.map((s) => words.signSays(d, s).filter(Boolean).join(' '))
+    }
+    expect(says(1, ROUNDS.fixed[1])).toEqual(['3 times as many as the goat'])
+    expect(says(4, ROUNDS.fixed[4])).toEqual([
+      '24 is 4 times as many as the goat',
+      '24 is 6 more than the pig',
+    ])
+    expect(says(5, ROUNDS.fixed[5])).toEqual([
+      '3 times as many as the goat',
+      '12 more than the pig',
+    ])
+    let down = 0
+    for (const d of ROUNDS.pool(5))
+      if (d.eaters[0]!.n > d.eaters[2]!.n) {
+        down++
+        const [a, b] = d.signs.map((s) => words.signSays(d, s)[0])
+        expect(a).toBe(`${String(d.eaters[0]!.n)} is`)
+        expect(b).toBe(`The ${d.eaters[1]!.who} gets`)
+      }
+    expect(down).toBeGreaterThan(50)
+    // It is what the sign on the screen says, and what is told.
+    const g = open(part, { window: WINDOWS.wide, kept: kept(4, ROUNDS.fixed[4]) })
+    expect(art(g)).toContain('24 is4 times')
+    expect(g.said()).toBe(
+      'Use the signs to feed the others. The horse has 24 bales. 24 is 4 times as many as the goat. 24 is 6 more than the pig.',
+    )
+  })
+
+  it('FE-20: the opening line is another one where a sign hangs over the given trough', () => {
+    expect(ROUNDS.pool(4).every(hangsOnGiven)).toBe(true)
+    expect([1, 2, 3].some((l) => ROUNDS.pool(l as Level).some(hangsOnGiven))).toBe(false)
+    for (const d of [first(5), ROUNDS.pool(5).find(hangsOnGiven)!]) {
+      const g = open(part, { kept: kept(5, d.id) })
+      expect(g.line()).toBe(hangsOnGiven(d) ? words.BACKWARDS : words.OPENING)
+      g.game.stop()
+    }
+  })
+
+  it('FE-08: a pile and an arrow show the first move, in every round, until there is one', () => {
+    const blue = (g: Stand): string | null | undefined =>
+      g.root.querySelector('#art path[fill="#3f97ea"]')?.parentElement?.getAttribute('transform')
+    for (const level of LEVELS) {
+      const g = open(part, { window: WINDOWS.wide, kept: kept(level, ROUNDS.fixed[level]) })
+      const was = blue(g)
+      expect(was).toBeTruthy()
+      run(0.3)
+      expect(blue(g)).not.toBe(was) // it hops
+      run(12)
+      const still = blue(g)
+      run(0.5)
+      expect(blue(g)).toBe(still)
+      g.press('One bale')
+      expect(blue(g)).toBeUndefined()
+      g.press('Put back: One bale')
+      expect(blue(g)).toBeUndefined()
+      g.game.stop()
+    }
+    // By a drag as well; not in a round they come back to; and quite still with reduce motion on.
+    const g = open(part, { window: WINDOWS.wide, kept: kept(1, ROUNDS.fixed[1]) })
+    g.drag(pile(g, 'one').middle, pile(g, 'big').middle)
+    expect(blue(g)).toBeUndefined()
+    expect(blue(open(part, { kept: at(1, [[1, 0]]) }))).toBeUndefined()
+    const calm = open(part, { calm: true, kept: kept(1, ROUNDS.fixed[1]) })
+    const was = blue(calm)
+    run(0.7)
+    expect(blue(calm)).toBe(was)
+    // Over the single bales where the nearest trough gets less than ten.
+    const few = ROUNDS.pool(4).find((d) => d.eaters[2]!.n < 10)!
+    const h = open(part, { window: WINDOWS.wide, kept: kept(4, few.id) })
+    const x = Number(/translate\(([\d.]+)/.exec(blue(h) ?? '')?.[1])
+    const [left, , wide] = h.root
+      .getElementById('art')!
+      .getAttribute('viewBox')!
+      .split(' ')
+      .map(Number)
+    expect(((x - left!) * 927) / wide!).toBeCloseTo(pile(h, 'one').middle[0], 0)
+  })
+
+  it('FE-09: upright, no button covers George', () => {
+    for (const window of [WINDOWS.tall, WINDOWS.small, [360, 640]] as const) {
+      const g = open(part, { window, kept: at(1, [[3, 0]]) })
+      settle(g)
+      const again = g.key('Again')
+      const keeper = g.root.getElementById('keeper')!
+      const left = parseFloat(keeper.style.left)
+      const [w, top] = [parseFloat(keeper.style.width), parseFloat(keeper.style.top)]
+      // The frame's drawing of him is 112 of his units wide, his feet at 52 and 128 of them down (shop.ts).
+      const u = w / 112
+      const [x, feet] = [left + 52 * u, top + 128 * u]
+      expect(x + 18 * u).toBeLessThanOrEqual(again.x) // as far as his face goes to the right
+      expect(feet - 26 * u).toBeLessThanOrEqual(again.y + 1.5) // his arm, when he waves
+      expect(feet).toBeLessThanOrEqual(window[1])
+      g.game.stop()
+    }
+  })
+
+  it('SH-31, FE-15: in every window and round the signs are in it, and a bale is wide enough to tell from the next', () => {
+    for (const window of [...Object.values(WINDOWS), [360, 640]] as const) {
+      const at = layouts(window)
+      for (const level of LEVELS)
+        for (const d of ROUNDS.pool(level)) {
+          const q = plan(at, d, [])
+          expect(q.bale.w / q.dp, d.id).toBeGreaterThan(7)
+          for (const r of q.rows.flatMap((row) => [row.tag, ...row.signs.map((s) => s.at)]))
+            expect(r.x + r.w, `${String(window)} ${d.id}`).toBeLessThan(at.view.right)
+        }
+    }
+  }, 30_000)
+
   it('SH-31: the letters are never too small to read, and nothing hangs out of the window', () => {
     const long = ROUNDS.pool(4).find(
-      (d) => d.eaters[0]!.n === 60 && d.eaters.some((e) => e.who === 'donkey'),
+      (d) => d.eaters[0]!.n === MOST && d.eaters.some((e) => e.who === 'donkey'),
     )!
     for (const window of [...Object.values(WINDOWS), [360, 640], [568, 320]] as const)
       for (const [level, id] of [
@@ -626,21 +802,32 @@ describe('what is kept, and what is told', () => {
     }
   })
 
-  it('EW-04: For real? has the spec’s words, and a drawing for each card', () => {
-    const plainly = SPEC.replaceAll('’', "'")
-    for (const s of [REAL.title, REAL.foot, ...REAL.cards.flatMap((c) => [c.head, c.text])])
-      expect(plainly).toContain(s.replaceAll('’', "'"))
-    expect(REAL_ART).toHaveLength(REAL.cards.length)
-    const box = { x: 0, y: 0, w: 320, h: 260 }
-    for (const [i, draw] of REAL_ART.entries()) {
-      const s = draw(0, i, box, 5000, false)
-      expect(s).not.toMatch(/NaN|undefined/)
-      expect(s).toBe(draw(0, i, box, 0, true))
-    }
-    // What the cards draw is what they say.
-    expect(
-      REAL_ART.map((d) => /(\d+) pounds<[^]*?(\d+) pounds</.exec(d(0, 0, box, 0, true))?.[2]),
-    ).toEqual(['2', '10', '40'])
+  it('EW-04, TS-57: For real? has the spec’s words, a picture for each part, and the round’s own number at its foot', () => {
+    expect(SPEC).toContain(`"${spoken(REAL.foot).replaceAll('’', "'")}"`)
+    expect(REAL_ART).toHaveLength(REAL.panels.length)
+    const page = FEED.story!
+    page.panels.forEach((p, i) => {
+      expect(p.art).toBe(REAL_ART[i])
+      expect(p.art).not.toMatch(/NaN|undefined|<text/)
+    })
+    // An armful, one bale, and four times as many.
+    const bales = REAL_ART.map(
+      (a) =>
+        [...a.matchAll(/<path d="([^"]*)"[^>]*fill="#f8cd4b"/g)].filter((m) => /Q.*Z$/.test(m[1]!))
+          .length,
+    )
+    expect([bales[1], bales[2]]).toEqual([1, 4])
+    for (const level of LEVELS)
+      for (const d of [first(level), ROUNDS.pool(level).at(-1)!]) {
+        const g = open(part, { window: WINDOWS.wide, kept: kept(level, d.id) })
+        g.press('For real?')
+        const n = d.signs.find((s) => s.by === 'times')!.n
+        expect(g.said()).toBe(told({ ...page, foot: footOf(n) }))
+        expect(g.said()).toContain(
+          `${String(n)} times the horse, ${String(n)} times the hay, just like on your sign.`,
+        )
+        g.game.stop()
+      }
   })
 
   it('SH-21: no round measures anything against the lesson’s 7', () => {

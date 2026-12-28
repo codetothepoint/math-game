@@ -4,26 +4,16 @@ import { path } from '../../town-games/draw.ts'
 import { ease, lerp } from '../../town-games/stage.ts'
 import { widthOf } from '../bakery/view/writing.js'
 import { GIVEN, TERM, words } from '../shop/look.ts'
-import { bell, board, flower, hat } from './barn.ts'
+import { bell, board, flower, georgeAt, hat, mathWide } from './barn.ts'
 import { n, put } from './face.ts'
 import { COPIES, HAY, MORE, row } from './hay.ts'
-import { wayTo } from './rounds.ts'
+import { mathOf, wayTo } from './rounds.ts'
 import type { Scene } from './scene.ts'
 import { NAME } from './words.ts'
 
 const clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b, v))
 const RIGHT = '#17703a'
 const copy = (j: number) => COPIES[j % COPIES.length] ?? HAY
-
-/** The math that says it, in two parts: the last is what it comes to. */
-export function math(s: Scene): readonly [string, string] {
-  const { sign, cut, from } = wayTo(s.d, s.hero)
-  const base = String(s.d.eaters[from]?.n ?? 0)
-  const by = String(sign.n)
-  const is = String(s.d.eaters[s.hero]?.n ?? 0)
-  if (cut) return [`${base} ${sign.by === 'times' ? '÷' : '−'} ${by} =`, is]
-  return [sign.by === 'times' ? `${by} × ${base} =` : `${base} + ${by} =`, is]
-}
 
 export function drawWhy(s: Scene): string {
   const { d, q, show, hero } = s
@@ -107,10 +97,10 @@ export function drawWhy(s: Scene): string {
   }
 
   if (show.math > 0) {
-    const [sum, is] = math(s)
+    const [sum, is] = mathOf(d, hero)
     const size = q.num
-    const [a, b] = [widthOf(sum, size, 700), widthOf(is, size, 700)]
-    const w0 = a + b + size * 1.2
+    const a = widthOf(sum, size, 700)
+    const w0 = mathWide([sum, is], size)
     const { x: tx, y: ty } = here.tag
     out +=
       `<g opacity="${ease(show.math).toFixed(2)}">` +
@@ -127,18 +117,6 @@ const edge = (x: number, y: number, w: number, h: number): string =>
 const marks = (x: number, y: number, w: number, h: number, each: number, count: number): string =>
   Array.from({ length: count }, (_, j) => edge(x + j * each * w, y, each * w, h)).join('')
 
-/** Where George's hat is, on the keeper the frame draws (../shop/shop.ts), and how much bigger than `hat` he wears it. */
-function wears(s: Scene): { x: number; y: number; k: number } {
-  const { view, shape } = s.layout
-  const l = view.left + view.safe.left * view.dp
-  const [x, y, k] =
-    shape === 'wide'
-      ? [l + 122, view.bottom - view.safe.bottom * view.dp - 8, 3.05]
-      : shape === 'tall'
-        ? [l + 84, view.bottom + 38 * 2.55, 2.55]
-        : [l + 112, view.bottom + 38 * 2.9, 2.9]
-  return { x, y, k }
-}
 /** The bell, and what a hungry one pulls through the barn into its mouth: its sign, and then something of George's. */
 export function drawTop(s: Scene): string {
   const { q, show, d } = s
@@ -146,11 +124,12 @@ export function drawTop(s: Scene): string {
   const ring = show.ring
   const turn = ring > 0 && ring < 1 ? Math.sin(ring * 22) * 26 * (1 - ring) : 0
   const top = view.top + (view.safe.top + 58) * view.dp
-  // Under the loft, beside the big button.
-  const bx =
-    view.left +
-    (view.right - view.left) * (shape === 'wide' ? 0.665 : shape === 'tall' ? 0.76 : 0.7)
-  let out = put(bx, top - (shape === 'wide' ? 60 : 62), bell(turn), ' scale(.96)')
+  // Beside the two buttons in the bar; upright, where they take all of it, on a rope under the beam.
+  const mid = (view.left + view.right) / 2
+  const [bx, by] = shape === 'tall' ? [view.right - 62, top + 16] : [mid + 170 * view.dp, top - 61]
+  let out =
+    (shape === 'tall' ? path(`M${n(bx)} ${n(top)}v16`, { ink: '#54281a', w: 5 }) : '') +
+    put(bx, by, bell(turn), ' scale(.96)')
   if (!s.ended) return out
   s.how.forEach((h, k) => {
     if (h !== 'short') return
@@ -183,7 +162,7 @@ export function drawTop(s: Scene): string {
     }
     const took = show.hat[k] ?? 0
     if (took > 0 && took < 1) {
-      const { x, y, k: size } = wears(s)
+      const { x, y, k: size } = georgeAt(s.layout)
       if (k === s.hat)
         out += fly(took, { x, y: y - 98 * size }, put(0, 0, hat, ` scale(${n(size * 0.9)})`), 0.6)
       else if (k === s.flower)

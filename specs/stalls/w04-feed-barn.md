@@ -1,6 +1,6 @@
 # Stall build spec: Feed Barn (World 4, Evenwheel)
 
-Status: **draft v1, built** — Dec 28, 2026. Teaches `w04.oa.multiplicative-comparison` (4.OA.A.1, 4.OA.A.2). What it shares with the other shops is `w04-octus-shops.md` (**SH-nn**) and `w04-wheel-shops.md` (**EW-nn**). All of it is a proposal.
+Status: **draft v2, built** — Dec 28, 2026. Teaches `w04.oa.multiplicative-comparison` (4.OA.A.1, 4.OA.A.2). What it shares with the other shops is `w04-octus-shops.md` (**SH-nn**) and `w04-wheel-shops.md` (**EW-nn**). All of it is a proposal.
 
 ## 1. The job
 It is dinner time in George's barn. The goat has its dinner already. A sign over each of the others says what it gets, against somebody else's: "3 times as many as the goat", or "3 more than the goat". The player fills the troughs.
@@ -8,13 +8,16 @@ It is dinner time in George's barn. The goat has its dinner already. A sign over
 **The decision** (TS-10) is times as many or more than. Three times as many is the goat's whole dinner, three times over. Three more is the goat's dinner once, and three bales. Mix them up and somebody goes hungry, or disappears under the hay.
 
 ## 2. One round
-- FE-01: Two or three animals look out over their half doors, one under the other, each with its name on its door and a long trough beside it. The one whose dinner is given is on top, and every other is measured against one that stands over it. Hay lies in the troughs in one row of small square bales from the left, the same size in every trough, so that dinners can be compared by looking. A dinner that is given is there from the start, with its number on a tag over it: `4`, and beside the number a bale, to say what it counts.
-- FE-02: Each sign hangs on the trough it is about and names its animal by a picture and a word. Its number is as big as the letters allow. The number and its word come first and biggest, and the rest after them or under them: "**3 times** as many as the goat". The sign never says how many bales it comes to.
+- FE-01: Two or three animals look out over their half doors, one under the other, each with its name on its door and a long trough beside it. The one whose dinner is given is on top, and every other is measured against one that stands over it. Hay lies in the troughs in one row of small square bales from the left, the same size in every trough, so that dinners can be compared by looking. It is never in two rows, in any window: the row is the bar (§6), and a fold would cut a dinner in two. The bales have soft corners, two strings round them and straw sticking out, and are drawn so that they can be counted at any size; from level 3 a notch in each trough's front marks every ten. A dinner that is given is there from the start, with its number on a tag over it: `4`, and beside the number a bale, to say what it counts. A trough that is still empty has the same tag with a `?`. The tag comes first and the sign after it, so that they read as one: `?`, "3 times as many as the goat".
+- FE-02: Each sign hangs on the trough it is about and names its animal by a picture and a word. The number and its word are the biggest, as big as the window allows, and the rest comes after them or under them: "**3 times** as many as the goat". A sign that hangs over the bigger of its two dinners says what is there, not what to put somewhere, so it is a whole sentence that begins with the number on the tag beside it: "24 is **4 times** as many as the goat", "24 is **6 more** than the pig". Where that number isn't given either (the middle of a chain, FE-17), it begins with whose dinner it is: "The pig gets **3 times** as many as the goat". The sign never says how many bales an empty trough should come to.
 - FE-03: At the front stand two piles. **A dinner**: as many bales as the animal on the signs has, strapped together, with that animal's picture on a tag. The dinner in that animal's own trough has the same strap and tag. **A bale**: one. From level 3 there are no dinners ready, and the piles are **ten bales** in a net, with a tag that says `10`, and **one**.
 - FE-04: Drag from a pile to a trough, or tap a pile and then a trough: it stays in hand for more taps on the troughs until something else is tapped, and meanwhile every trough it could go to has a blue line round it. A whole row takes it, the door and the sign too. What comes lands at the end of the row, and dinners always lie before single bales. Tapping the last thing in a trough takes it off again, for as much as a finger's width. Anything in a trough can be dragged out of it, or into another. A trough shows where it ends, and one that is full shakes its head at more.
 - FE-05: In the trough a dinner keeps its strap and tag, and a ten its net and tag, so that what was put there can be counted.
 - FE-06: By each trough the shop writes what the player put there, in their ink: `3 × 4`, `4 + 3`, `2 × 4 + 1`; with tens and ones the number they made, `28`. It gives no total to a sum or product that the player should work out (SH-03).
+  It takes the place of the `?`, and a sign beside it moves over as far as it needs.
 - FE-07: Submit is live once every trough has something in it.
+- FE-08: **The first move is shown** (SH-01). In every round, until the player takes something, one pile hops and an arrow goes up from it into the trough nearest to it; after some seconds both stand still. It is the pile of dinners or tens, or the single bales where that trough should get less than a ten, so that it is never a move to take back.
+- FE-09: In an upright window George stands whole at the left, beside the buttons, and none of them covers him.
 
 ## 3. What happens
 George rings the bell and they eat, one after another from the top (PT-04), along the row with a noise like a mower. The one whose dinner is given leaves it where it is, to compare with, and nibbles at a straw.
@@ -42,12 +45,12 @@ The line is about the first one that didn't come out.
 | 4 | The big dinner is given, and both small ones are wanted | Backwards | The horse has 24. It gets 4 times as many as the goat, and 6 more than the pig |
 | 5 | A chain: the second is measured against the first, and the third against the second | One answer needs the other. The given one may be at either end | The goat has 6. The pig: 3 times as many as the goat. The horse: 12 more than the pig |
 
-- FE-15: The dinner that "times" brings again is 3 to 6 at levels 1 and 2, and 4 to 12 from level 3; no dinner is less than 3. "More" goes up to 9 at level 2 and to 20 from level 3. "Times" goes from 2 to 5 at first and to 6 later. No trough has to hold more than 30 at levels 1 and 2, nor more than 60 later; it has room for a few more than anybody in the round should get, so that a full one is no answer. No answer comes to the same whichever way the sign is read.
+- FE-15: The dinner that "times" brings again is 3 to 6 at levels 1 and 2, and 4 to 12 from level 3; no dinner is less than 3. "More" goes up to 9 at level 2 and to 20 from level 3. "Times" goes from 2 to 5 at first and to 6 later. No trough has to hold more than 30 at levels 1 and 2, nor more than 40 later, so that on a phone held upright each bale is still about 8 pixels wide; it has room for a few more than anybody in the round should get, so that a full one is no answer. No answer comes to the same whichever way the sign is read.
 - FE-16: In half of level 2's rounds both signs have the same number. Which sign comes first changes from round to round, and so do the animals: goat, sheep, pig and donkey are the small ones, horse, cow and ox the big ones, and the bigger animal always eats more. The small ones go up in that order; horse, cow and ox count as equally big. The same numbers never come twice running, whoever eats.
-- FE-17: At level 4 both signs hang over the given trough. At level 5 half the rounds give the big end, and one sign is always of each kind; the chain runs down from the given one.
+- FE-17: At level 4 both signs hang over the given trough. At level 5 half the rounds give the big end, and one sign is always of each kind; the chain runs down from the given one. When that is the big end the first sign hangs over the given trough and the second over the middle one.
 
 ## 5. Words
-- FE-20: Opening line: **"Feed everyone just what the sign says"**.
+- FE-20: Opening line: **"Feed everyone just what the sign says"**. Where a sign hangs over the given trough (level 4, and level 5 from the big end): **"Use the signs to feed the others"**.
 - FE-21: **Learn how** uses berries, and a mouse who has 7:
 
 | Step | Heading | Drawn | Words |
@@ -65,15 +68,15 @@ The line is about the first one that didn't come out.
 | 3 | Two ways to compare | 2 × 7 and 7 + 2 | "“Times as many” *compares* by multiplying. “More than” compares by adding." |
 
 - FE-23: No dinner that a sign measures against is ever 7. (An answer may be: 4 + 3.)
-- FE-24: **For real?** "Do big horses really eat that much?"
+- FE-24: **For real?** (TS-57) "Do big horses really eat that much?" Its button is beside Learn how in the bar. No picture has a number in it, because on a phone they are too small for any.
 
-| Card | Drawn | Words |
+| Picture | Drawn | Words |
 |------|-------|-------|
-| They eat by weight | A horse on a scale, hay on another | "A horse eats about 2 pounds of hay a day for every 100 pounds it weighs." |
-| A small pony | A pony, 10 pounds of hay | "A pony of 500 pounds eats about 10 pounds of hay." |
-| A big workhorse | A workhorse, 40 pounds | "A workhorse of 2,000 pounds eats about 40." |
+| They eat by weight | A horse on a scale, an armful of hay on another | "A horse eats about 2 pounds of hay a day for every 100 pounds it weighs." |
+| A small pony | A pony, one bale | "A pony of 500 pounds eats about 10 pounds of hay." |
+| A big workhorse | A workhorse, four of the same bales | "A workhorse of 2,000 pounds eats about 40: 4 times the pony, 4 times the hay." |
 
-  Under them: "4 times the horse, 4 times the hay. That is why a barn says “times as much”." (Source: University of Minnesota Extension, *Hay in horse diets*: most horses should eat about 2% of their body weight in hay a day.)
+  Under them, with the number of the round's own "times" sign: "3 times the horse, 3 times the hay, just like on your sign." (Source: University of Minnesota Extension, *Hay in horse diets*: most horses should eat about 2% of their body weight in hay a day. Simplified: the 2% is taken as the same for a pony and a workhorse; in truth it goes up and down a little with the horse and its work.)
 
 ## 6. Hidden in it (AD-12)
 The troughs are a **bar model**: one row laid under another and measured by copies of the shorter one. The barn's roof is three times as long as the shed's beside it. George is named after George Washington Carver, who taught farmers what to grow and always had a flower in his lapel, as George does.

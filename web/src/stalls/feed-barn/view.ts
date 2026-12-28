@@ -4,22 +4,34 @@ import { CAST } from '../../places/cogsworth/cast.js'
 import { People } from '../../places/hearthbake/people.js'
 import { ease, type Finger, type Key, type Point, type Step } from '../../town-games/stage.ts'
 import type { Judged, Kind, Puppet, Rect, Shop, ShopGame } from '../shop/kind.ts'
-import { room } from './barn.ts'
+import { georgeAt, room } from './barn.ts'
 import { art } from './lessons.ts'
-import { order, plan, type Plan } from './plan.ts'
-import { came, ROUNDS, shown, wanted, wayTo, type Came, type Dinner } from './rounds.ts'
+import { order, plan, type Plan, type Tag } from './plan.ts'
+import { REAL_ART } from './real.ts'
 import {
+  came,
+  hangsOnGiven,
+  ROUNDS,
+  shown,
+  wanted,
+  wayTo,
+  type Came,
+  type Dinner,
+} from './rounds.ts'
+import {
+  arrow,
   drawRow,
   drawSleep,
   drawTop,
   drawWhy,
   pile,
   thing,
+  written,
   type Scene,
   type Show,
   type What,
 } from './scene.ts'
-import { LESSONS, NAME, OPENING, RESULT } from './words.ts'
+import { BACKWARDS, footOf, LESSONS, NAME, OPENING, REAL, RESULT, timesOf } from './words.ts'
 
 /** FE-06: so many dinners or tens, and so many single bales, in each trough that is to be filled. */
 type Load = readonly [big: number, one: number]
@@ -84,7 +96,8 @@ function make(shop: Shop): ShopGame<Dinner> {
     Array.from({ length: n }, () => stage.group(parent))
   const rowGs = groups(3).map((g) => ({ g, parts: groups(5, g) }))
   const pileGs = groups(2)
-  const [whyG, sleepG, topG, heldG] = groups(4) as [
+  const [whyG, sleepG, topG, arrowG, heldG] = groups(5) as [
+    SVGGElement,
     SVGGElement,
     SVGGElement,
     SVGGElement,
@@ -110,6 +123,10 @@ function make(shop: Shop): ShopGame<Dinner> {
   /** Seconds since a trough last had something put in, and since it last said no. */
   let land: number[] = []
   let no: number[] = []
+  /** What stands on each trough's tag, and what stood there before: a sign beside it makes room. */
+  let tags: Tag[] = []
+  /** Seconds the first move has been shown for, or null once the player has made one. */
+  let shows: number | null = null
   let blink = -1
   let snore = 0
   let stale = false
@@ -118,7 +135,7 @@ function make(shop: Shop): ShopGame<Dinner> {
     if (!round) throw new Error('no round')
     return round
   }
-  const p = (why = 0): Plan => plan(shop.at(), now(), got, why)
+  const p = (why = 0): Plan => plan(shop.at(), now(), got, why, tags)
   /** What is in a trough as it is seen: without what is in the hand. */
   const inside = (k: number): Load => {
     const [big, one] = work.in[k] ?? [0, 0]
@@ -128,6 +145,10 @@ function make(shop: Shop): ShopGame<Dinner> {
 
   function sceneNow(): Scene {
     const d = now()
+    tags = tags.map((tag, k) => {
+      const to = written(d, inside(k))
+      return to === tag.to ? tag : { from: tag.to, to, t: shop.calm ? 1 : 0 }
+    })
     const q = p(ease(show.move))
     const all = wanted(d)
     const hungry = how.flatMap((h, k) => (h === 'short' ? [k] : []))
@@ -175,12 +196,45 @@ function make(shop: Shop): ShopGame<Dinner> {
       put(g, gone >= 1 ? '' : pile(d, q, what, picked === what))
       g.setAttribute('transform', `translate(0 ${(gone * 170).toFixed(1)})`)
     })
+    drawFirst()
     put(whyG, drawWhy(scene))
     put(sleepG, drawSleep(scene))
     put(topG, drawTop(scene))
     put(heldG, held?.moved ? thing(d, q, held.what, held.at) : '')
     off.hat = ended && scene.hat >= 0 && (show.hat[scene.hat] ?? 0) > 0
     off.flower = ended && scene.flower >= 0 && (show.hat[scene.flower] ?? 0) > 0
+  }
+
+  // ── the first move (SH-01) ──
+  /**
+   * From the pile of dinners or tens to the trough nearest to it, or a single bale where that needs less: it is never a move
+   * the player has to take back.
+   */
+  function firstMove(): { what: What; k: number } {
+    const d = now()
+    const k = wanted(d).length - 1
+    return { what: (d.eaters[wanted(d)[k] ?? 0]?.n ?? 0) >= d.many ? 'big' : 'one', k }
+  }
+  const HOPS = 9
+  /** The pile hops, and an arrow goes up from it into the trough; after a while both stand still. */
+  function drawFirst(): void {
+    if (shows === null || !round || ended) {
+      put(arrowG, '')
+      return
+    }
+    const q = p()
+    const { what, k } = firstMove()
+    const i = what === 'big' ? 0 : 1
+    const row = q.rows[wanted(round)[k] ?? 0]
+    const from = q.piles[i]
+    if (!row) return
+    const hop = shop.calm || shows >= HOPS ? 0 : Math.abs(Math.sin(shows * 3.4))
+    const tip = row.y - q.bale.h * 0.34
+    // Beside the tags of the pile, and under the trough, never under a door.
+    const x = Math.max(from.x + from.w * (what === 'big' ? 0.2 : 0.5), q.x + 30)
+    put(arrowG, arrow(Math.max(58, from.y + 26 - tip)))
+    arrowG.setAttribute('transform', `translate(${x.toFixed(1)} ${(tip + 9 - hop * 9).toFixed(1)})`)
+    pileGs[i]?.setAttribute('transform', `translate(0 ${(-hop * 5).toFixed(1)})`)
   }
 
   // ── keys ──
@@ -241,6 +295,7 @@ function make(shop: Shop): ShopGame<Dinner> {
     const load = work.in[k]
     if (!load) return
     const next: Load = [load[0] + by[0], load[1] + by[1]]
+    shows = null
     work = { in: work.in.map((v, j) => (j === k ? next : v)) }
     refresh()
     shop.changed()
@@ -279,6 +334,7 @@ function make(shop: Shop): ShopGame<Dinner> {
       shop.play('back')
     } else {
       picked = what
+      shows = null
       shop.play('lift')
       shop.begun()
       shop.say(NAME.held(nameOf(what)))
@@ -334,6 +390,7 @@ function make(shop: Shop): ShopGame<Dinner> {
       if (!held.moved) {
         held.moved = true
         picked = null
+        shows = null
         shop.play('lift')
         shop.begun()
         placeKeys()
@@ -427,10 +484,17 @@ function make(shop: Shop): ShopGame<Dinner> {
       show = still(count)
       land = Array.from({ length: count }, () => 1)
       no = Array.from({ length: count }, () => 1)
+      tags = work.in.map((l) => {
+        const text = written(next, l)
+        return { from: text, to: text, t: 1 }
+      })
+      shows = work.in.every((l) => total(next, l) === 0) ? 0 : null
       snore = 0
       blink = -1
       off.hat = off.flower = false
     },
+    opening: () => (round && hangsOnGiven(round) ? BACKWARDS : OPENING),
+    foot: () => (round ? footOf(timesOf(round)) : REAL.foot),
     told: () => (round ? NAME.job(round) : ''),
     work: () => work,
     ready: () => {
@@ -440,6 +504,7 @@ function make(shop: Shop): ShopGame<Dinner> {
     submit(): Judged {
       const d = now()
       held = picked = null
+      shows = null
       const all = wanted(d)
       got = work.in.map((l) => total(d, l))
       how = got.map((g, k) => came(g, d.eaters[all[k] ?? 0]?.n ?? 0))
@@ -546,23 +611,31 @@ function make(shop: Shop): ShopGame<Dinner> {
         })
       land = on(land, 0.35)
       no = on(no, 0.6)
+      tags = tags.map((tag) => {
+        if (tag.t >= 1) return tag
+        going = true
+        return { ...tag, t: Math.min(1, tag.t + dt / 0.16) }
+      })
       // They snore for a while, and then so softly that nothing moves.
       const sleeps = ended && show.burp.some((v) => v >= 1) && !shop.calm && snore < 9
       if (sleeps) snore += dt
+      const hops = shows !== null && !ended && !shop.calm && shows < HOPS
+      if (hops) shows = (shows ?? 0) + dt
       if (going || stale) draw()
+      else if (hops) drawFirst()
       else if (sleeps) put(sleepG, drawSleep(sceneNow()))
-      return going || sleeps
+      return going || sleeps || hops
     },
     hint() {
       if (!round || held || picked !== null) return null
       const q = p()
-      const k = work.in.findIndex((l) => l[0] + l[1] === 0)
+      const { what, k } = firstMove()
       const row = q.rows[wanted(round)[k] ?? -1]
-      const from = q.piles[0]
-      if (!row) return null
+      const from = q.piles[what === 'big' ? 0 : 1]
+      if (!row || work.in.some((l) => l[0] + l[1] > 0)) return null
       return [
         { x: from.x + from.w / 2, y: from.y + from.h * 0.4 },
-        { x: q.x + (q.bale.w * round.many) / 2, y: row.y - q.bale.h / 2 },
+        { x: q.x + (q.bale.w * (what === 'big' ? round.many : 1)) / 2, y: row.y - q.bale.h / 2 },
       ]
     },
     rest() {
@@ -606,9 +679,15 @@ export const FEED: Kind<Dinner> = {
   keeper: ['george', 'George'],
   cast: CAST,
   puppet,
+  // The frame's own place for him is behind Again on a narrow phone.
+  stand: georgeAt,
   opening: OPENING,
   rounds: ROUNDS,
   learn: { lessons: LESSONS, art },
+  story: {
+    ...REAL,
+    panels: REAL.panels.map((panel, i) => ({ ...panel, art: REAL_ART[i] ?? '' })),
+  },
   room,
   make,
 }

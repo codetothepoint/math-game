@@ -1,8 +1,11 @@
 // specs/stalls/w04-feed-barn.md §3 and §5: every word Feed Barn shows or a screen reader reads.
 import type { LessonPage } from '../bakery/logic/copy.ts'
+import type { Bit } from '../shop/board.ts'
 import { came, wanted, type Dinner, type Sign } from './rounds.ts'
 
 export const OPENING = 'Feed everyone just what the sign says'
+/** FE-20: where a sign hangs over the dinner that is there already. */
+export const BACKWARDS = 'Use the signs to feed the others'
 export const RESULT = {
   right: 'Yes. Everyone is full.',
   short: 'Not yet. Somebody is still hungry.',
@@ -10,13 +13,22 @@ export const RESULT = {
 } as const
 
 const bales = (n: number): string => `${String(n)} ${n === 1 ? 'bale' : 'bales'}`
-/** What a sign says, in its two parts: the number, and against whom. */
-export const SAYS = (s: Sign, who: string): readonly [big: string, rest: string, who: string] => [
-  `${String(s.n)} ${s.by}`,
-  s.by === 'times' ? 'as many as the' : 'than the',
-  who,
-]
+export type Says = readonly [lead: string, big: string, rest: string, who: string]
 const nameOf = (d: Dinner, i: number): string => d.eaters[i]?.who ?? ''
+/**
+ * FE-02: what a sign says: the number, and against whom. One that hangs over the bigger dinner is a whole sentence, which begins
+ * with the number that is there, or with whose dinner it is; or it would read as an order to feed the smaller one.
+ */
+export function signSays(d: Dinner, s: Sign): Says {
+  const on = d.eaters[s.on]
+  const lead = s.of < s.on || !on ? '' : on.given ? `${String(on.n)} is` : `The ${on.who} gets`
+  return [
+    lead,
+    `${String(s.n)} ${s.by}`,
+    s.by === 'times' ? 'as many as the' : 'than the',
+    nameOf(d, s.of),
+  ]
+}
 /** The player's own work in words, for a screen reader: a dinner or a ten at a time, and single bales. */
 const work = (d: Dinner, big: number, one: number): string => {
   if (big + one === 0) return 'empty'
@@ -38,7 +50,10 @@ export const NAME = {
       .map((e) => `The ${e.who} has ${bales(e.n)}.`)
       .join(' ')
     return `${given} ${d.signs
-      .map((s) => `The ${nameOf(d, s.on)} gets ${SAYS(s, nameOf(d, s.of)).join(' ')}.`)
+      .map((s) => {
+        const [lead, ...rest] = signSays(d, s)
+        return `${lead || `The ${nameOf(d, s.on)} gets`} ${rest.join(' ')}.`
+      })
       .join(' ')}`
   },
   big: (d: Dinner) =>
@@ -104,16 +119,25 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
   ],
 ]
 
-/** EW-04: the page For real? opens. */
+/** TS-57, FE-24: what the page about the real world has to do with a round: how many times its sign says. */
+export function footOf(times: number): Bit[] {
+  const chip = { chip: String(times), fill: '#fff0b0', ink: '#b5301c' }
+  return [chip, ' times the horse, ', chip, ' times the hay, just like on your sign.']
+}
+export const timesOf = (d: Dinner): number => d.signs.find((s) => s.by === 'times')?.n ?? 0
+/** EW-04, TS-57: the page For real? opens. */
 export const REAL = {
   title: 'Do big horses really eat that much?',
-  cards: [
+  panels: [
     {
       head: 'They eat by weight',
       text: 'A horse eats about 2 pounds of hay a day for every 100 pounds it weighs.',
     },
     { head: 'A small pony', text: 'A pony of 500 pounds eats about 10 pounds of hay.' },
-    { head: 'A big workhorse', text: 'A workhorse of 2,000 pounds eats about 40.' },
+    {
+      head: 'A big workhorse',
+      text: 'A workhorse of 2,000 pounds eats about 40: 4 times the pony, 4 times the hay.',
+    },
   ],
-  foot: '4 times the horse, 4 times the hay. That is why a barn says “times as much”.',
+  foot: footOf(3),
 } as const
