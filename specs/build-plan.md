@@ -221,6 +221,17 @@ The owner, Dec 27, on World 9's design: "Let's definitely stick with this design
 
 **Gate:** CI green, with a browser test of the trip to Halflife Hollow, a round in the Culture Room, and back out. World 4 plays as before. Then the owner plays it on his phone. Review gate as for every milestone.
 
+## W8 — Small games for the new towns
+The owner, Dec 27: "we need to add little puzzles and points of interest to the new towns we've been working on. This should be a standard part of every town. Little Easter eggs and puzzles are a must for each town."
+
+**Specs, in order:** `town-games.md` → `games/w04-port-ledger.md` → the town's design file, for where each stands → `towns-and-stalls.md` TS-38, TS-43, TS-44 → `platform/web/README.md`.
+
+**Scope**, one branch to a town, each live once it is reviewed and its checks are green:
+- [x] Port Myriad's seven: three puzzles and four surprises
+- [ ] Halflife Hollow's: three puzzles and four surprises
+
+**Gate**, for each town: every puzzle proved solvable, and every game in its place with the way past it open (TG-04, TG-12). A browser test opens and leaves the puzzles and sets off the rest. Nothing has fallen in the town's frame rate. Then the owner plays them on his phone. Review gate as for every milestone.
+
 ## After these
 Each new stall or town is its own milestone, and its design comes first. The owner wants to finish Octus Valley, and also sees "a risk of doing too much in one town up front without exploring the build of another town" (Dec 25). So both go on:
 - **Port Myriad**, small: W4, with a rough version of both its stalls built. The owner has played both. What comes next in each follows from how they play now (`stalls/w04-warehouse-floor.md` §9, `stalls/w04-loading-dock.md` §9).

@@ -16,7 +16,7 @@ How any stall plays, its lessons, sound and music are `specs/towns-and-stalls.md
 | Luthier | Marie | fills a slot exactly | which lengths can ever add up to it | `w09-luthier.md` |
 
 ## 2. On the screen
-- HS-01: **One look.** Every shop has the Culture Room's frame: at the top a banner with the keeper's face, the goal in one line of at most eight words with its numbers in their colors, and a smaller second line that says what to do; in it the **For real?** button, and beside it **Learn how**. Under it the scene, where the player works; a paper with the math; and one big button. After a result the banner says what the keeper says.
+- HS-01: **One look.** Every shop has the Culture Room's frame: at the top a banner with the keeper's face, the goal in one line with its numbers in their colors, and a smaller second line of at most eight words that says what to do (the two together are what TS-31 lets stay up); in it the **For real?** button, and beside it **Learn how**. Under it the scene, where the player works; a paper with the math; and one big button. After a result the banner says what the keeper says.
 - HS-02: **A color means one thing**, on the paper, in the scene and in the banner:
 
 | Color | Means |
@@ -27,9 +27,9 @@ How any stall plays, its lessons, sound and music are `specs/towns-and-stalls.md
 | Plum | What comes once |
 | Gold | The goal |
 
-- HS-03: **The goal, dashed.** Where the paper ends in the target, it stands right after the equals sign in a dashed frame with "goal" beside it, because until the player has it right the line isn't true. It turns solid gold when it is right. **(owner, Dec 27, for every shop of the town)** After a miss what the work really came to stands there instead, and the goal under it.
+- HS-03: **The goal, dashed** (TS-58). Where the paper ends in the target, it stands right after the equals sign in a dashed frame with "goal" beside it, because until the player has it right the line isn't true. It turns solid gold when it is right. **(owner, Dec 27, for every shop of the town)** After a miss what the work really came to stands there instead, and the goal under it.
 - HS-04: **An exponent stands clearly raised**, its foot above the middle of its base, and in parentheses where it is a fraction or has more than one number in it. **(owner, Dec 27)**
-- HS-05: **For real?** Every shop has the page (`specs/towns-and-stalls.md` §5.1): three pictures with a heading and a line or two each, and one last line that ties them to the game. It says only what a source at the end of the shop's spec says, and where the game makes something simpler than it is, the spec says so.
+- HS-05: **For real?** Every shop has the page (TS-57): three pictures with a heading and a line or two each, and one last line that ties them to the game. It says only what a source at the end of the shop's spec says, and where the game makes something simpler than it is, the spec says so.
 - HS-06: Landscape first (GF-30). A wide window has the scene on the left, the paper at the right and the big button under it. The unfolded phone and an upright one have the scene over the whole width, then the paper, then the button. Nothing the player needs is ever left out for room; pictures get smaller, and what is only decoration goes.
 
 ## 3. One round
