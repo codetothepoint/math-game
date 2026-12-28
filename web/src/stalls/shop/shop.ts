@@ -10,8 +10,10 @@ import type { Box } from '../bakery/view/layout.js'
 import { LESSON_MS, lessonPage, type LessonButton } from '../bakery/view/lesson.js'
 import { button, INK, widthOf, wrap } from '../bakery/view/writing.js'
 import type { StallGame, StallHost } from '../types.ts'
-import type { Kind, Layout, Name, Person, Place, Puppet, Rect, Shape, Shop } from './kind.ts'
+import { rowAt, rowsOf } from './board.ts'
+import type { Kind, Label, Layout, Name, Person, Place, Puppet, Rect, Shape, Shop } from './kind.ts'
 import css from './shop.css?inline'
+import { LOOK, storyPage, told as storyTold, type Story } from './story.ts'
 import {
   finish,
   freshShop,
@@ -31,13 +33,17 @@ export const LABEL = {
   next: 'Next',
   again: 'Again',
   learnHow: 'Learn how',
-} as const satisfies Readonly<Record<Name, string>>
+  forReal: 'For real?',
+} as const satisfies Readonly<Record<Label, string>>
 export const LESSON_LABEL: Readonly<Record<LessonButton, string>> = {
   close: 'Close the lesson',
   turn: 'Next',
   back: 'Back',
   more: 'Learn more',
 }
+
+/** What its cross is called on the page about the real world, which is no lesson. */
+export const CLOSE = 'Close'
 
 const BAR = 58
 /** SH-30: which of the three a window gets, and the drawing's size there. */
@@ -105,7 +111,7 @@ export function openShop<R extends Round>(
     node.setAttribute('aria-hidden', 'true')
     return node
   }
-  const [room, ui, panel] = [svg('room'), svg('ui'), svg('lesson')]
+  const [room, board, ui, panel] = [svg('room'), svg('board'), svg('ui'), svg('lesson')]
   const canvas = root.ownerDocument.createElement('canvas')
   canvas.id = 'people'
   canvas.setAttribute('aria-hidden', 'true')
@@ -114,7 +120,7 @@ export function openShop<R extends Round>(
   front.id = 'keeper'
   front.setAttribute('aria-hidden', 'true')
   art.before(room, canvas)
-  art.after(front, ui)
+  art.after(board, front, ui)
   // While a lesson is open only its own buttons can be reached (TS-34).
   const turns = root.ownerDocument.createElement('div')
   turns.id = 'turns'
@@ -125,7 +131,13 @@ export function openShop<R extends Round>(
       box?.style.setProperty('--focus', kind.skin.focus[0])
       box?.style.setProperty('--focus-edge', kind.skin.focus[1])
     }
-  const [lineG, buttonsG, ghostG] = [stage.group(ui), stage.group(ui), stage.group(ui)]
+  const [goalG, lineG, buttonsG, ghostG] = [1, 2, 3, 4].map(() => stage.group(ui)) as [
+    SVGGElement,
+    SVGGElement,
+    SVGGElement,
+    SVGGElement,
+  ]
+  goalG.id = 'goal'
   lineG.id = 'line'
   ghostG.id = 'ghost'
 
@@ -154,6 +166,7 @@ export function openShop<R extends Round>(
       state = withWork(state, play, game.work(), true)
       save()
       drawButtons()
+      if (place?.board) drawLine()
       handOn()
       stage.wake()
     },
@@ -174,7 +187,7 @@ export function openShop<R extends Round>(
   function begun(): void {
     if (moved || phase !== 'play') return
     moved = everMoved = true
-    if (line === opening()) lineG.style.opacity = '0'
+    if (line === opening() && !place?.board) lineG.style.opacity = '0'
   }
 
   function begin(next: Play, work: unknown, going = false): void {
@@ -200,8 +213,12 @@ export function openShop<R extends Round>(
   // A big button that had the keyboard's attention hands it on when it goes: to Next, or to the first thing in a new round.
   let onKeys = false
   const has = (name: Name): boolean => root.activeElement === keys[name].node
+  /** The frame's own buttons, which aren't the shop's. */
+  function bigNodes(): HTMLButtonElement[] {
+    return [...Object.values(keys), ...(realKey ? [realKey] : [])].map((k) => k.node)
+  }
   function focusFirst(): void {
-    const big = Object.values(keys).map((k) => k.node)
+    const big = bigNodes()
     const first = [...(keysBox?.querySelectorAll('button') ?? [])].find(
       (b) => !b.hidden && !b.disabled && !big.includes(b),
     )
@@ -209,7 +226,7 @@ export function openShop<R extends Round>(
   }
   /** A key that has just gone dead hands the keyboard on to the next one that hasn't. */
   function handOn(): void {
-    const big = Object.values(keys).map((k) => k.node)
+    const big = bigNodes()
     const own = [...(keysBox?.querySelectorAll('button') ?? [])].filter((b) => !big.includes(b))
     const from = own.findIndex((b) => b === root.activeElement)
     if (from < 0 || !own[from]?.disabled) return
@@ -279,7 +296,11 @@ export function openShop<R extends Round>(
     if (words) stage.say([before, words + (job ? '.' : ''), job].filter(Boolean).join(' '))
   }
   function drawLine(): void {
-    lineG.style.opacity = line && !(moved && line === opening()) ? '1' : '0'
+    lineG.style.opacity = line && (place?.board || !(moved && line === opening())) ? '1' : '0'
+    if (place?.board) {
+      drawBoard(place, place.board)
+      return
+    }
     if (!line || !at) {
       lineG.innerHTML = ''
       return
@@ -364,6 +385,60 @@ export function openShop<R extends Round>(
         .join('')
   }
 
+  /** The goal and what the keeper says, on a card of their own. */
+  function drawBoard({ say }: Place, card: NonNullable<Place['board']>): void {
+    const { ink, paper } = { ink: INK, paper: '#fffdf4', ...kind.skin }
+    const { dp } = layoutNow().view
+    const [c, b] = [pixels(card), pixels(say)]
+    const [fx, fy, fr] = [px(card.face.x), py(card.face.y), card.face.r / dp]
+    const ring = `cx="${f(fx)}" cy="${f(fy)}" r="${f(fr)}"`
+    board.innerHTML =
+      `<rect x="${f(c.x + 2)}" y="${f(c.y + 5)}" width="${f(c.w)}" height="${f(c.h)}" rx="14" fill="${ink}" fill-opacity=".2"/>` +
+      `<rect x="${f(c.x)}" y="${f(c.y)}" width="${f(c.w)}" height="${f(c.h)}" rx="14" fill="${paper}" stroke="${ink}" stroke-width="2.4"/>` +
+      `<circle ${ring} fill="#cfe0dc"/>`
+    const settled = line !== '' && line !== opening()
+    const goal = settled ? [] : (game.goal?.() ?? [])
+    const words = line || opening()
+    // The result is a size bigger than what was asked.
+    const big = say.size / dp
+    const [least, step] = [say.least / dp, 0.5 / dp]
+    let size = big
+    const soft = (s: number): number => (settled ? s : Math.max(least, s * 0.86))
+    // In the lowest window there is, the goal alone.
+    let both = true
+    const set = (s: number) => ({
+      top: rowsOf(goal, b.w, s),
+      under: both || !goal.length ? rowsOf([words], b.w, soft(s)) : [],
+    })
+    const high = (s: number): number => {
+      const { top, under } = set(s)
+      return top.length * s * 1.42 + under.length * soft(s) * 1.24
+    }
+    while (high(size) > b.h && size > least) size = Math.max(least, size - step)
+    if (high(size) > b.h + 3) both = false
+    const { top, under } = set(size)
+    let y = b.y + (b.h - high(size)) / 2
+    let out = `<circle ${ring} fill="none" stroke="${ink}" stroke-width="2.4"/>`
+    for (const row of top) {
+      out += rowAt(row, b.x, y + size * 0.71, size, { ink, edge: ink })
+      y += size * 1.42
+    }
+    goalG.innerHTML = out
+    const s = soft(size)
+    lineG.innerHTML =
+      `<rect x="${f(b.x)}" y="${f(b.y)}" width="${f(b.w)}" height="${f(b.h)}" fill="none"/>` +
+      (line
+        ? under
+            .map((row, i) =>
+              rowAt(row, b.x, y + s * (0.62 + i * 1.24), s, {
+                ink: settled ? ink : (kind.skin?.story?.soft ?? ink),
+                edge: ink,
+              }),
+            )
+            .join('')
+        : '')
+  }
+
   // ── the window ──
   let now: Now = { W: 1, H: 1, safe: { top: 0, right: 0, bottom: 0, left: 0 } }
   const px = (x: number): number => (x - layoutNow().view.left) / layoutNow().view.dp
@@ -402,6 +477,9 @@ export function openShop<R extends Round>(
     ]
     const corner = (w: number, h: number) => ({ x: r - w, y: b - h, w, h })
     place = kind.place?.(view, shape) ?? null
+    // It has what it needs along the top, so only it knows where there is room for one more.
+    if (realKey && place && !place.forReal)
+      throw new Error('a shop with a story and a place of its own needs Place.forReal')
     if (place) {
       at = { shape, view, play: place.play, corner: place.corner }
       const { x, y, k, phi = 0 } = place.keeper
@@ -436,7 +514,7 @@ export function openShop<R extends Round>(
     const { left, top, right, bottom } = view
     room.setAttribute('viewBox', [left, top, right - left, bottom - top].map(f).join(' '))
     room.innerHTML = kind.room(at)
-    for (const s of [ui, panel]) s.setAttribute('viewBox', `0 0 ${f(W)} ${f(H)}`)
+    for (const s of [board, ui, panel]) s.setAttribute('viewBox', `0 0 ${f(W)} ${f(H)}`)
     const d = Math.min(3, globalThis.devicePixelRatio || 1)
     canvas.width = Math.round(W * d)
     canvas.height = Math.round(H * d)
@@ -452,7 +530,7 @@ export function openShop<R extends Round>(
     host.topBar({
       menuRight: 4,
       menuBottom: now.H - now.safe.bottom - 8,
-      hidden: lesson !== null,
+      hidden: covered(),
     })
   }
 
@@ -503,6 +581,11 @@ export function openShop<R extends Round>(
     front.style.height = `${f(h)}px`
     front.style.left = `${f(px(keeper.x) - AROUND.left * k)}px`
     front.style.top = `${f(py(keeper.y) - AROUND.up * k)}px`
+    // In the ring on the board there is only their face.
+    const face = place?.board?.face
+    front.style.clipPath = face
+      ? `circle(${f(face.r / layoutNow().view.dp)}px at ${f(px(face.x) - px(keeper.x) + AROUND.left * k)}px ${f(py(face.y) - py(keeper.y) + AROUND.up * k)}px)`
+      : ''
   }
   function blinks(): void {
     if (host.calm) return
@@ -544,6 +627,7 @@ export function openShop<R extends Round>(
     next: real(LABEL.next, next),
     submit: real(LABEL.submit, submit),
   }
+  const realKey = kind.story ? real(LABEL.forReal, () => openStory()) : null
   function drawButtons(): void {
     if (!at) return
     const { W, H, safe } = now
@@ -553,7 +637,13 @@ export function openShop<R extends Round>(
     const own = place?.buttons
     const big = { x: right - 150, y, w: 150, h: 54 }
     const small = { x: right - 150 - 12 - 118, y, w: 118, h: 54 }
-    const learn = { x: W / 2 - 78, y: safe.top + 5, w: 156, h: 48 }
+    // Both ways out of the round share the top bar between the game's own two buttons.
+    const room = W - safe.left - safe.right - 2 * 62
+    const realW = realKey ? Math.max(80, Math.min(112, room * 0.4)) : 0
+    const learnW = realKey ? Math.min(156, room - realW - 8) : 156
+    const learnX = realKey ? safe.left + 62 + (room - learnW - realW - 8) / 2 : W / 2 - learnW / 2
+    const learn = { x: learnX, y: safe.top + 5, w: learnW, h: 48 }
+    const beside = { x: learnX + learnW + 8, y: safe.top + 7, w: realW, h: 42 }
     const to = (name: Name, usual: Box): Box => (own ? pixels(own[name]) : usual)
     const done = phase === 'done'
     const live = phase === 'play' && game.ready()
@@ -589,6 +679,24 @@ export function openShop<R extends Round>(
         b.h * view.dp,
       )
     }
+    if (realKey) {
+      const shown = phase !== 'show'
+      realKey.node.hidden = !shown
+      if (shown) {
+        const b = place?.forReal ? pixels(place.forReal) : beside
+        buttonsG.innerHTML += kind.skin
+          ? kind.skin.button(b, 'forReal', LABEL.forReal, true)
+          : button(b, LABEL.forReal, { on: true, fill: '#4f86c6', edge: '#305a8c', size: 17 })
+        // It is drawn as high as its place lets it be, and is as high as a finger.
+        const more = Math.max(0, 48 - b.h) / 2
+        realKey.at(
+          view.left + b.x * view.dp,
+          view.top + (b.y - more) * view.dp,
+          b.w * view.dp,
+          (b.h + 2 * more) * view.dp,
+        )
+      }
+    }
   }
 
   // ── the first move (SH-01) ──
@@ -597,7 +705,7 @@ export function openShop<R extends Round>(
   const hand =
     '<path d="M-7 14V-14a6.5 6.5 0 0 1 13 0V3l12 3q7 2 6 9l-3 14q-2 9 -11 9H4q-6 0 -10 -5L-19 18q-3 -5 1 -8t9 0z" fill="#fffdf4" stroke="#2b2230" stroke-width="3" stroke-linejoin="round"/><path d="M6 4v9M13 6v8" stroke="#2b2230" stroke-width="2.4" stroke-linecap="round"/>'
   function ghost(dt: number): boolean {
-    const path = !everMoved && phase === 'play' && !lesson ? (game.hint?.() ?? null) : null
+    const path = !everMoved && phase === 'play' && !covered() ? (game.hint?.() ?? null) : null
     if (!path) {
       if (ghostOn) ghostG.innerHTML = ''
       ghostOn = false
@@ -625,6 +733,10 @@ export function openShop<R extends Round>(
 
   // ── the lessons (SH-20): optional, over everything, and the round waits underneath ──
   let lesson: { book: number; page: number; t: number } | null = null
+  /** TS-57: the page about the real world, which is over everything in the same way. */
+  let story = false
+  let page1: Box | null = null
+  const covered = (): boolean => lesson !== null || story
   let boxes: Partial<Record<LessonButton, Box>> = {}
   let from: HTMLElement | null = null
   const lessonKeys = (['close', 'back', 'more', 'turn'] as const).map((name) => ({
@@ -653,9 +765,28 @@ export function openShop<R extends Round>(
     lessonKeys.find(({ name }) => name === 'turn')?.key.node.focus()
     stage.wake()
   }
-  function closeLesson(): void {
-    host.play('back')
+  /** The page, with what this round makes of it. */
+  const storyNow = (): Story | null =>
+    kind.story ? { ...kind.story, foot: game.foot?.() ?? kind.story.foot } : null
+  function openStory(): void {
+    const page = storyNow()
+    if (!page || covered()) return
+    host.play('lift')
+    game.finger.cancel?.()
+    from = root.activeElement as HTMLElement | null
+    story = true
+    topBar()
+    drawLesson()
+    drawButtons()
+    stage.say(storyTold(page))
+    keysBox?.toggleAttribute('inert', true)
+    lessonKeys.find(({ name }) => name === 'close')?.key.node.focus()
+    stage.wake()
+  }
+  function closeLesson(quiet = false): void {
+    if (!quiet) host.play('back')
     lesson = null
+    story = false
     keysBox?.toggleAttribute('inert', false)
     drawLesson()
     drawButtons()
@@ -666,6 +797,7 @@ export function openShop<R extends Round>(
     stage.wake()
   }
   function turn(name: LessonButton): void {
+    if (story) closeLesson()
     if (!lesson) return
     const { book, page } = lesson
     const pages = kind.learn.lessons[book]?.length ?? 0
@@ -680,6 +812,17 @@ export function openShop<R extends Round>(
     else if (book > 0) openLesson(0, (kind.learn.lessons[0]?.length ?? 1) - 1)
   }
   function drawLesson(): void {
+    const now1 = story ? storyNow() : null
+    for (const { name, key } of lessonKeys)
+      if (name === 'close') key.node.setAttribute('aria-label', now1 ? CLOSE : LESSON_LABEL.close)
+    if (now1 && at) {
+      const { svg: page, close, card } = storyPage(now1, now, kind.skin?.story ?? LOOK)
+      panel.innerHTML = page
+      page1 = card
+      boxes = { close }
+      placeTurns(at)
+      return
+    }
     if (!lesson || !at) {
       if (panel.firstChild) panel.replaceChildren()
       boxes = {}
@@ -689,7 +832,9 @@ export function openShop<R extends Round>(
     const page = lessonPage(lesson, lesson.t * 1000, now, host.calm, kind.learn)
     panel.innerHTML = page.svg
     boxes = page.buttons
-    const { view } = at
+    placeTurns(at)
+  }
+  function placeTurns({ view }: Layout): void {
     for (const { name, key } of lessonKeys) {
       const b = boxes[name]
       key.node.hidden = !b
@@ -705,9 +850,18 @@ export function openShop<R extends Round>(
     panel.setPointerCapture?.(e.pointerId)
   })
   panel.addEventListener('pointerup', (e) => {
-    if (!lesson || swipe?.id !== e.pointerId) return
+    if (!covered() || swipe?.id !== e.pointerId) return
     const [dx, dy] = [e.clientX - swipe.x, e.clientY - swipe.y]
     swipe = null
+    if (!lesson) {
+      // Its cross closes it, and so does anywhere beside the page.
+      const r = panel.getBoundingClientRect()
+      const [x, y] = [e.clientX - r.left, e.clientY - r.top]
+      const on = (b: Box | null | undefined): boolean =>
+        !!b && x > b.x - 4 && x < b.x + b.w + 4 && y > b.y - 4 && y < b.y + b.h + 4
+      if (Math.hypot(dx, dy) <= 14 && (on(boxes.close) || !on(page1))) closeLesson()
+      return
+    }
     const { book, page } = lesson
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
       if (dx > 0 && (page > 0 || book > 0)) turn('back')
@@ -753,6 +907,7 @@ export function openShop<R extends Round>(
   ready = true
   // This measures the window, which draws everything.
   stage.frame((dt, t) => {
+    if (story) return false
     if (lesson) {
       const was = lesson.t
       lesson.t += dt
@@ -776,17 +931,19 @@ export function openShop<R extends Round>(
   return {
     ...stage.game({ rest: () => game.rest?.() }),
     back() {
-      if (!lesson) return false
+      if (!covered()) return false
       closeLesson()
       return true
     },
-    covered: () => lesson !== null,
+    covered,
     front() {
       const today = visit(state, day())
       if (today.laterDay) {
         // SH-08: on a later day an unfinished round is put away. One that is playing out stays until Next.
         if (phase === 'play') {
           state = today.state
+          // What is open is about the round that is put away.
+          if (covered()) closeLesson(true)
           begin(nextPlay(state, kind.rounds, random), null)
         } else laterDay = true
       }

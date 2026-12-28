@@ -410,6 +410,96 @@ def stitch():
     return mix(*[(0.075 * i, (0.6 + 0.4 * (i % 2)) * fade(noise(0.045, 1600 + 500 * (i % 2), 4200), 0.012)) for i in range(12)])
 
 
+def voice(f0, bend, secs, form, wide, n=12, shake=(0, 0)):
+    """Something with a throat: a buzz at a pitch that bends, through a mouth of one size."""
+    x = t(secs)
+    f = f0 * bend(x / secs) * (1 + shake[0] * np.sin(2 * np.pi * shake[1] * x))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    y = sum(np.sin(k * ph) * (np.exp(-(((k * f0 - form) / wide) ** 2)) + 0.12 / k) for k in range(1, n))
+    return y * np.minimum(1, x / 0.015) * np.minimum(1, (secs - x) / 0.05)
+
+
+def gull():
+    """Two or three mews, each falling."""
+    f = 760 * vary(0.12)
+    n = int(rng.integers(2, 4))
+    one = lambda i: voice(f * (1.06 - 0.05 * i), lambda u: 1.25 - 0.4 * u**0.7, 0.2 * vary(0.12), 2100, 900, 8)
+    return mix(*[(0.23 * i * vary(0.06), 0.9**i * one(i)) for i in range(n)])
+
+
+def crow():
+    """Cock-a-doodle-doo."""
+    f = 560 * vary(0.07)
+    parts, at = [], 0.0
+    for a, b, secs in [(0.8, 1.0, 0.13), (1.05, 1.1, 0.1), (1.15, 1.3, 0.13), (1.55, 1.0, 0.62)]:
+        parts.append((at, voice(f, lambda u, a=a, b=b: a + (b - a) * u, secs, 1700, 800, 10, (0.02, 24))))
+        at += secs + 0.03
+    return mix(*parts)
+
+
+def buoy(which):
+    """A bell buoy: the nearer one low, the farther one a fifth higher."""
+    f = [SCALE[0], SCALE[3]][which]
+    return mix((0, partials(f, 1.5, [(1, 1, 0.5 * vary(0.1)), (2.02, 0.5, 0.35), (2.98, 0.4, 0.2), (4.2, 0.2 * vary(0.3), 0.08)])), (0, 0.15 * fade(noise(0.04, 900, 4000), 0.008)))
+
+
+def whale():
+    """A breath as big as a house, and a long word after it."""
+    x = t(1.5)
+    f = 130 * vary(0.08) * (1 + 0.5 * np.sin(np.pi * x / 1.5) ** 1.5)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    song = (np.sin(ph) + 0.5 * np.sin(2 * ph) + 0.25 * np.sin(3 * ph)) * np.sin(np.pi * x / 1.5) ** 0.7
+    return mix((0, 0.6 * fade(noise(0.9, 300, 3200), 0.28)), (0.7, 0.8 * song))
+
+
+def clap():
+    one = lambda: fade(noise(0.06, 800, 3400 * vary(0.2)), 0.011)
+    return mix((0, one()), (0.17 * vary(0.08), 0.9 * one()))
+
+
+def squeak():
+    f = 1650 * vary(0.08)
+    n = int(rng.integers(2, 4))
+    return mix(*[(0.12 * i, fade(slide(f, f * 1.5, 0.08), 0.045)) for i in range(n)])
+
+
+def beep(step):
+    """AST-3R's own two notes. Each step is an echo, half as loud as the one before (main keeps it so)."""
+    one = lambda f, secs: (np.sin(2 * np.pi * f * t(secs)) + 0.2 * np.sin(4 * np.pi * f * t(secs))) * np.hanning(int(SR * secs)) ** 0.4
+    x = mix((0, one(SCALE[7], 0.1)), (0.12, one(SCALE[9], 0.15)))
+    return x if step == 0 else mix((0, x), (0.03, 0.5 * x), (0.07, 0.3 * x))
+
+
+def sigh():
+    x = noise(0.55, 350, 1500 * vary(0.15)) * np.sin(np.pi * (np.arange(int(SR * 0.55)) / (SR * 0.55)) ** 0.6)
+    return mix((0, 0.5 * x), (0.04, 0.8 * voice(190 * vary(0.06), lambda u: 1.3 - 0.55 * u, 0.42, 650, 420, 7)))
+
+
+def split():
+    """Something soft comes in two."""
+    f = 240 * vary(0.15)
+    return mix((0, 0.8 * fade(slide(f, f * 2.3, 0.12, 0.1, 30), 0.06)), (0.1, fade(slide(f * 2.6, f * 1.5, 0.06), 0.02)), (0.1, 0.25 * fade(noise(0.07, 300, 1800), 0.02)))
+
+
+def drip():
+    f = 620 * vary(0.18)
+    return mix((0, 0.3 * fade(noise(0.05, 400, 1800), 0.012)), (0.05, fade(slide(f, f * 2, 0.07), 0.025)))
+
+
+def ding():
+    return partials(SCALE[9] * 2, 1.3, [(1, 1, 0.4 * vary(0.1)), (2.4, 0.35, 0.16), (3.8, 0.2 * vary(0.3), 0.06)])
+
+
+def purr():
+    x = t(1.1)
+    return noise(1.1, 90, 520) * (0.25 + 0.75 * np.maximum(0, np.sin(2 * np.pi * 24 * vary(0.06) * x)) ** 2) * np.sin(np.pi * x / 1.1) ** 0.5
+
+
+def fish():
+    f = 300 * vary(0.2)
+    return mix((0, fade(noise(0.06, 250, 1700 * vary(0.2)), 0.014)), (0, 0.6 * fade(slide(f, f * 0.6, 0.07), 0.02)))
+
+
 # (name, how many versions, loudness, maker). What is heard more often never has fewer versions (TS-38).
 SOUNDS = [
     ("stone", 30, 0.5, lambda i: stone(i // 3)),
@@ -467,6 +557,20 @@ SOUNDS = [
     ("fling", 3, 0.3, lambda i: fling()),
     ("mix", 2, 0.3, lambda i: mix_up()),
     ("stitch", 2, 0.22, lambda i: stitch()),
+    # Port Myriad's and Halflife Hollow's. They come last, so that the ones above stay as they were.
+    ("gull", 6, 0.26, lambda i: gull()),
+    ("crow", 3, 0.32, lambda i: crow()),
+    ("buoy", 6, 0.4, lambda i: buoy(i // 3)),
+    ("whale", 2, 0.45, lambda i: whale()),
+    ("clap", 4, 0.4, lambda i: clap()),
+    ("squeak", 3, 0.24, lambda i: squeak()),
+    ("beep", 10, 0.4, lambda i: beep(i // 2)),
+    ("sigh", 3, 0.26, lambda i: sigh()),
+    ("split", 8, 0.34, lambda i: split()),
+    ("drip", 8, 0.34, lambda i: drip()),
+    ("ding", 5, 0.34, lambda i: ding()),
+    ("purr", 3, 0.22, lambda i: purr()),
+    ("fish", 8, 0.26, lambda i: fish()),
 ]
 
 
@@ -480,6 +584,8 @@ def main():
         for i in range(n):
             x = make(i)
             x = x / np.abs(x).max() * loud * 0.75
+            if name == "beep":
+                x = x / 2 ** (i // 2)  # an echo is half as loud as what it echoes
             k = min(len(x), int(SR * 0.03))
             x[-k:] *= np.linspace(1, 0, k)
             clips[name].append((round(at / SR, 4), round(len(x) / SR, 4)))

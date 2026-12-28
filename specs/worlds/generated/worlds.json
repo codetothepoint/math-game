@@ -691,7 +691,57 @@
         "open_on_arrival": false
        }
       ],
-      "games": []
+      "games": [
+       {
+        "id": "dock-ropes",
+        "name": "Dock ropes",
+        "kind": "puzzle",
+        "opening": "Rope that many slabs around each number",
+        "echoes": "warehouse-floor"
+       },
+       {
+        "id": "cat-leftovers",
+        "name": "Leftovers for the cat",
+        "kind": "puzzle",
+        "opening": "Leave the cat exactly the fish it wants",
+        "echoes": "loading-dock"
+       },
+       {
+        "id": "free-cat",
+        "name": "Free the cat",
+        "kind": "puzzle",
+        "opening": "Slide the crates to let the cat out",
+        "echoes": null
+       },
+       {
+        "id": "crate-octopus",
+        "name": "Crate octopus",
+        "kind": "touch",
+        "opening": null,
+        "echoes": null
+       },
+       {
+        "id": "ringing-buoys",
+        "name": "Ringing buoys",
+        "kind": "touch",
+        "opening": null,
+        "echoes": null
+       },
+       {
+        "id": "napiers-rooster",
+        "name": "Napier's rooster",
+        "kind": "touch",
+        "opening": null,
+        "echoes": null
+       },
+       {
+        "id": "fussy-gulls",
+        "name": "Fussy gulls",
+        "kind": "touch",
+        "opening": null,
+        "echoes": "loading-dock"
+       }
+      ]
      },
      {
       "id": "cogsworth",
@@ -2508,7 +2558,7 @@
         "name": "Culture Room",
         "skill": "w09.f.graph-exponential",
         "skill_title": "Graph exponentials",
-        "job": "The stone crew comes at eight in the morning. Have the culture ready for them, not too thin and not overgrown.",
+        "job": "Grow 50 million cells into 800 million by eight in the morning, not too few and not so many that they run out of food.",
         "decision": "Where the curve has to start so that it passes through what is needed, on time.",
         "needs": [
          "savings-office",
