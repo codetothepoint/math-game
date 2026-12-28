@@ -1,5 +1,5 @@
-// specs/stalls/w09-luthier.md §6, specs/stalls/w09-hollow-shops.md §5: where everything at the Luthier is, in every window CR-57 names,
-// and that nothing the player reads touches anything else.
+// specs/stalls/w09-luthier.md §6: where everything at the Luthier is, in every window CR-57 names. That nothing the player reads
+// touches anything else is in luthier-touch.test.ts, so that neither file takes long.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { worth } from '../../src/stalls/luthier/lengths.ts'
 import { planOf, whereOf, type SlotPlan } from '../../src/stalls/luthier/plan.ts'
@@ -9,9 +9,7 @@ import { LEVELS } from '../../src/stalls/shop/climb.ts'
 import type { Rect } from '../../src/stalls/shop/kind.ts'
 import { shapeOf } from '../../src/stalls/shop/shop.ts'
 import { ALL, NONE, NOTCHED, viewOf } from '../culture-stand.ts'
-import { nothingTouches } from '../hollow-rules.ts'
 import { setUp, tidy } from '../shop-stand.ts'
-import { lay, wayOf } from '../luthier-play.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
@@ -85,13 +83,4 @@ describe('where everything is (LU-40)', () => {
         }
       expect([...bad]).toEqual([])
     })
-})
-
-nothingTouches(LUTHIER, {
-  right: (g, r) => {
-    lay(g, r, wayOf(r, 0))
-  },
-  miss: (g, r, which) => {
-    lay(g, r, wayOf(r, which + 1))
-  },
 })

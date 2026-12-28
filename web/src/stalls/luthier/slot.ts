@@ -198,18 +198,18 @@ export function drawSlot(c: Scene, a: SlotPlan): void {
   }
   if (s && s.told > 0 && s.end.kind === 'slot' && !s.end.right && s.end.came)
     inside += outOf(a, a.x0 + worth(reachOf(it, c.work)) * a.u, s.told)
+  // Where the lens is right over the end of the slot, it needs no line to it.
+  const above = a.lens.y < a.flags && a.lens.x < a.x1 + 60
   const link =
-    s?.end.kind === 'slot' && s.end.came && s.lens > 0
+    s?.end.kind === 'slot' && s.end.came && s.lens > 0 && !above
       ? linkOf(a.lens, { x: a.x1, y: a.y }, ease(s.lens))
       : ''
-  // Over the slot it goes under the gold plate, and beside it or down to the rack over everything.
-  const under = a.lens.y < a.flags && a.lens.x < a.x1 + 60
-  c.paint('slot', inside + (under ? link : ''))
+  c.paint('slot', inside)
 
   // The lengths of what is too short for them.
-  const over1 = flagsOf(c, a, flags, size, width)
-  c.paint('flags', over1.svg)
-  c.paint('ruler', rulerOf(a, it.slot) + marksAt(a, it.slot, won, over1.plates))
+  const names = flagsOf(c, a, flags, size, width)
+  c.paint('flags', names.svg)
+  c.paint('ruler', rulerOf(a, it.slot) + marksAt(a, it.slot, won, names.plates))
   c.paint('cover', s ? see(1 - 0.25 * won, coverOf(a, (a.x1 - a.x0) * ease(s.cover))) : '')
 
   let top = onRack
@@ -227,7 +227,7 @@ export function drawSlot(c: Scene, a: SlotPlan): void {
     )
   c.paint('rack', top)
   c.paint('held', flying + over)
-  c.paint('lens', s ? (under ? '' : link) + lensNow(c, a, s) : '')
+  c.paint('lens', s ? link + lensNow(c, a, s) : '')
 }
 /** And whether they leave room for the gold plates at both ends: the ruler has those numbers as well. */
 function flagsOf(

@@ -68,7 +68,8 @@ export const SIGN = {
   /** LU-10: at the lens where it fits, in two rows. */
   fits: (slot: number): readonly string[] => ['exactly', `${String(slot)} cm`],
   lands: (r: FretRound): readonly string[] => ['exactly', goalIn(r)],
-  out: (note: string): readonly string[] => note.split(/ (?=cm )/),
+  out: (note: string): readonly string[] =>
+    note.split(note.startsWith('about') ? / (?=cm )/ : / (?=too )/),
   off: (frets: number): readonly string[] => [
     SIGN.frets(Math.abs(frets)),
     frets < 0 ? 'short' : 'past',

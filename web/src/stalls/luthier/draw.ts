@@ -316,21 +316,35 @@ export function coverOf(p: SlotPlan, w: number): string {
     box(x0 + w - 6, y - h / 2 - 2, 6, h + 4, 2, { fill: '#e9ae3c', ink: '#7a4a18', w: 1.6 })
   )
 }
-/** What sticks out, or the gap, in stripes. */
+/** What sticks out, or the gap, in stripes: round a piece only over and under it, so that its length can still be read. */
 export function outOf(p: SlotPlan, to: number, k: number): string {
   const { x1, y, ph } = p
   const [a, b] = to > x1 ? [x1, to] : [to, x1]
   const w = Math.max(2.5, b - a)
-  let stripes = ''
-  for (let x = a + 5; x < a + w + ph; x += 9) {
-    const [x2, x3] = [Math.min(x, a + w), Math.max(a, x - ph)]
-    if (x2 <= a) continue
-    stripes += `M${f(x2)} ${f(y - ph / 2 + (x - x2))}L${f(x3)} ${f(y - ph / 2 + (x - x3))}`
+  const stripes = (top: number, h: number): string => {
+    let d = ''
+    for (let x = a + 5; x < a + w + h; x += 9) {
+      const [x2, x3] = [Math.min(x, a + w), Math.max(a, x - h)]
+      if (x2 > a) d += `M${f(x2)} ${f(top + (x - x2))}L${f(x3)} ${f(top + (x - x3))}`
+    }
+    return path(d, { ink: 'rgba(255,214,200,.75)', w: 2 })
   }
+  const [top, edge] = [y - ph / 2, 6]
+  const over = to > x1
   return see(
     k,
-    box(a, y - ph / 2, w, ph, 0, { fill: 'rgba(210,59,47,.42)', ink: '#ff9d85', w: 2.4 }) +
-      (w > 8 ? path(stripes, { ink: 'rgba(255,214,200,.75)', w: 2 }) : ''),
+    box(a, top, w, ph, 0, {
+      fill: `rgba(210,59,47,${over ? '.2' : '.42'})`,
+      ink: '#ff9d85',
+      w: 2.4,
+    }) +
+      (over
+        ? [top - edge, top + ph]
+            .map((t) => box(a, t, w, edge, 0, { fill: 'rgba(210,59,47,.75)' }) + stripes(t, edge))
+            .join('')
+        : w > 8
+          ? stripes(top, ph)
+          : ''),
   )
 }
 

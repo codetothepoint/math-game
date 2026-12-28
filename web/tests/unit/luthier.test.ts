@@ -275,7 +275,7 @@ describe('what comes of it (§3)', () => {
     g.press('Submit')
     run(6)
     expect(texts(layer(g, PAPER)).slice(-6)).toEqual(['=', '2', '1', '2', 'you need', '5'])
-    expect(texts(layer(g, LENS))).toEqual(['2.5', 'cm too short'])
+    expect(texts(layer(g, LENS))).toEqual(['2.5 cm', 'too short'])
   })
   it('for every level, right and missed, in every shape, it all plays out in five seconds', () => {
     for (const window of [WINDOWS.wide, WINDOWS.tall])

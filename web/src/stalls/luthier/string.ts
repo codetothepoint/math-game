@@ -34,9 +34,8 @@ export function drawFrets(c: Scene, a: FretPlan): void {
     const mine = c.held?.what === 'piece' && c.held.i === i && c.held.moved
     const in1 = set.placed.includes(i)
     if (in1 || mine) rack += placeOf(cell, 8)
-    // A picked one has become a jump.
-    const k = set.placed.indexOf(i)
-    const gone = s && in1 ? 1 - clamp(s.made - k, 0, 0.35) / 0.35 : 1
+    // The picked ones become jumps.
+    const gone = s && in1 ? 1 - clamp(s.made, 0, 0.3) / 0.3 : 1
     const [dx, dy] = nudge(c, 'piece', i, pieceHome(c, i, set))
     const drawing = put(
       spot.x + dx - (mine ? (a.w * (BIG - 1)) / 2 : 0),

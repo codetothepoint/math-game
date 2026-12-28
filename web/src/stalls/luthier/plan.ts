@@ -175,7 +175,7 @@ function shelve(
 }
 /** The squares in a row, each as big as it is beside the others, and its side under it. */
 function trayOf(r: TrayRound, box: Rect): TrayPlan {
-  const size = box.h > 110 ? 17 : 15
+  const size = box.h > 130 ? 20 : box.h > 110 ? 17 : 15
   const sides = r.squares.map((s) => (s.root ? Math.sqrt(s.n) : s.n))
   const all = sides.reduce((a, b) => a + b, 0)
   const most = Math.max(...sides)
