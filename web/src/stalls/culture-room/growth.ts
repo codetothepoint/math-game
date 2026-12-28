@@ -21,13 +21,13 @@ export const halvings = (night: Night, i: number, set: Setting): number =>
   night.ladder ? night.ladder.first + set.rung : cultureOf(night, i).halvings
 export const amount = (night: Night, i: number, set: Setting): number =>
   night.need / 2 ** halvings(night, i, set)
-/** Notches from when a flask starts until the crew, and how many of those it grows in. */
+/** Notches from when a flask starts until the cells are due, and how many of those it grows in. */
 export const notchesFrom = (night: Night, i: number, set: Setting): number =>
-  night.crewAt - (set.at[i] ?? night.crewAt)
+  night.dueAt - (set.at[i] ?? night.dueAt)
 export const growing = (night: Night, i: number, set: Setting): number =>
   Math.max(0, notchesFrom(night, i, set) - cultureOf(night, i).wait)
 
-/** Notches of growth to spare when the crew comes, or missing, where less than nothing. Whole numbers all the way. */
+/** Notches of growth to spare when they are due, or missing, where less than nothing. Whole numbers all the way. */
 export const spare = (night: Night, i: number, set: Setting): number =>
   growing(night, i, set) - halvings(night, i, set) * cultureOf(night, i).double
 export function judge(night: Night, i: number, set: Setting): Verdict {
@@ -51,34 +51,35 @@ export function doubled(night: Night, i: number, set: Setting, when: number): nu
   return night.need * 2 ** (n / double - halvings(night, i, set))
 }
 
-/** What the lab book writes (CR-04): what the flask held, times 2 to the minutes over the minutes to double, and the sum. */
+/** What the board writes (CR-04): what the flask held, times 2 to the minutes over the minutes to double, and the sum. */
 export interface Rule {
   readonly start: number
-  /** Minutes since the shaker went on, and those it took to wake up, which come off them (CR-38). */
+  /** Minutes from when it starts until they are due, and those it takes to wake up, which come off them (CR-38). */
   readonly minutes: number
   readonly wait: number | null
   readonly double: number
   readonly sum: number
+  /** CR-38: false where it hasn't woken by the time they are due, so that it still holds what it started with. */
+  readonly awake: boolean
 }
-/** CR-38: one that hasn't woken by the time the crew comes has grown for no time at all, so there is no wait to take off. */
 export function ruleOf(night: Night, i: number, set: Setting): Rule {
   const { double, wait } = cultureOf(night, i)
   const from = notchesFrom(night, i, set)
-  const awake = from >= wait
   return {
     start: amount(night, i, set),
-    minutes: awake ? from * night.notch : 0,
-    wait: awake && wait > 0 ? wait * night.notch : null,
+    minutes: from * night.notch,
+    wait: wait > 0 ? wait * night.notch : null,
     double: double * night.notch,
-    sum: doubled(night, i, set, night.crewAt),
+    sum: doubled(night, i, set, night.dueAt),
+    awake: from >= wait,
   }
 }
 
-/** Every rule a round's book can come to write, so that it can be laid out for all of them at once (CR-04). */
+/** Every rule a round's board can come to write, so that it can be laid out for all of them at once (CR-04). */
 export function rulesOf(night: Night): Rule[] {
   const [notches, rungs] = night.ladder
     ? [[0], Array.from({ length: night.ladder.rungs }, (_, k) => k)]
-    : [Array.from({ length: night.crewAt + 1 }, (_, k) => k), [0]]
+    : [Array.from({ length: night.dueAt + 1 }, (_, k) => k), [0]]
   return night.cultures.flatMap((_, i) =>
     notches.flatMap((at) =>
       rungs.map((rung) => ruleOf(night, i, { at: night.cultures.map(() => at), rung })),
@@ -107,4 +108,4 @@ export function reading(v: number): { readonly text: string; readonly exact: boo
 export const clock = (minutes: number): string =>
   `${String(Math.floor(minutes / 60))}:${String(Math.round(minutes) % 60).padStart(2, '0')}`
 export const timeAt = (night: Night, notch: number): number =>
-  night.crew + (notch - night.crewAt) * night.notch
+  night.due + (notch - night.dueAt) * night.notch
