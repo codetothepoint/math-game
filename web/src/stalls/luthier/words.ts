@@ -1,17 +1,19 @@
 // specs/stalls/w09-luthier.md §3 to §6: every word the Luthier shows or a screen reader reads.
 import type { LessonPage } from '../bakery/logic/copy.ts'
+import { spoken as spokenBits, type Bit } from '../shop/board.ts'
+import { chipOf } from '../shop/hollow.ts'
 import { diamondOf, judge, type Outcome, type Work } from './fit.ts'
 import { marksOf, plain, power, reading, said, spoken, CM, type Length } from './lengths.ts'
-import { widthOf, type LuthierRound, type Square } from './rounds.ts'
+import { widthOf, type FretRound, type LuthierRound, type Square } from './rounds.ts'
 
-export const OPENING = 'Fill the 5 cm slot exactly.'
-export function openingOf(r: LuthierRound): string {
-  if (r.kind === 'tray') return 'Pick a diamond, then fill the slot.'
-  if (r.kind === 'frets') return `Which jumps land exactly ${goalIn(r)}?`
-  return r.level === 3
-    ? `Fill the ${goalIn(r)} slot, if you can.`
-    : `Fill the ${goalIn(r)} slot exactly.`
+/** The banner's first line, with its number on gold (HS-01, HS-02). */
+export function goalLine(r: LuthierRound): readonly Bit[] {
+  if (r.kind === 'tray') return ['Pick a diamond, then fill the slot.']
+  const goal = chipOf(goalIn(r), 'goal')
+  if (r.kind === 'frets') return ['Which jumps land exactly ', goal, '?']
+  return ['Fill the ', goal, r.level === 3 ? ' slot, if you can.' : ' slot exactly.']
 }
+export const openingOf = (r: LuthierRound): string => spokenBits(goalLine(r))
 /** The goal as the banner and the gold mark say it, in gold (HS-02). At level 4 only the slot has it. */
 export function goalIn(r: LuthierRound): string {
   if (r.kind === 'frets') return r.goal === 'half' ? 'halfway' : 'on a quarter'
@@ -24,6 +26,8 @@ const SECOND: Readonly<Record<LuthierRound['level'], string>> = {
   4: 'Some diamonds are a whole number wide.',
   5: 'Each jump makes the string shorter.',
 }
+/** What the shop opens with, under the goal (LU-01). */
+export const OPENING = SECOND[1]
 export const secondOf = (r: LuthierRound): string => SECOND[r.level]
 
 export const RESULT = {
@@ -59,6 +63,16 @@ export const SIGN = {
   /** LU-25: under a jump: what it divides the string by. */
   divides: (frets: number) => said(power(frets, 2)),
   frets: (n: number) => `${String(n)} ${n === 1 ? 'fret' : 'frets'}`,
+  /** LU-25: the places of the jumps, before they are picked. */
+  jumps: ['1st', '2nd', '3rd'],
+  /** LU-10: at the lens where it fits, in two rows. */
+  fits: (slot: number): readonly string[] => ['exactly', `${String(slot)} cm`],
+  lands: (r: FretRound): readonly string[] => ['exactly', goalIn(r)],
+  out: (note: string): readonly string[] => note.split(/ (?=cm )/),
+  off: (frets: number): readonly string[] => [
+    SIGN.frets(Math.abs(frets)),
+    frets < 0 ? 'short' : 'past',
+  ],
 } as const
 
 /** LU-30, LU-31: Learn how, and Learn more. `√2` is set with its bar, and `1/3` as a fraction. */
@@ -138,6 +152,9 @@ export const NAME = {
     )
   },
   cant: SIGN.cant,
+  /** LU-03: what has just gone back. */
+  tooLong: 'That would stick out too far.',
+  full: 'Every jump is picked.',
 } as const
 
 const listed = (all: readonly string[]): string => all.join('; ')

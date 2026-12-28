@@ -809,7 +809,7 @@ describe('the words (§3 to §6)', () => {
       ['Pick a diamond, then fill the slot.', 'Some diamonds are a whole number wide.'],
       ['Which jumps land exactly halfway?', 'Each jump makes the string shorter.'],
     ])
-    expect(words.openingOf(first(1))).toBe(words.OPENING)
+    expect(words.secondOf(first(1))).toBe(words.OPENING)
     expect(frets.map(words.openingOf)).toContain('Which jumps land exactly on a quarter?')
     for (const r of all) {
       expect(words.openingOf(r).split(' ').length).toBeLessThanOrEqual(8)
