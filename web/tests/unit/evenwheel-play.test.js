@@ -139,6 +139,26 @@ describe('its games, at play', () => {
     30_000,
   )
 
+  it('CG-401: a tap on the clock’s face starts the mouse, and so does one on its hole', async () => {
+    const { x, z, a, u, from } = SPOTS.mouse
+    const [n, s] = [Math.cos(a), Math.sin(a)]
+    for (const [right, y, front] of [
+      [0, FACE.y + 0.9, 0.1],
+      [u - 0.1, 0.18, 0.16], // the middle of the hole
+      [u - 0.2, 0.05, 0.16],
+      [u, 0.3, 0.16],
+      // and a finger's breadth beside it or over it
+      [u - 0.65, 0.2, 0.16],
+      [u - 0.1, 0.75, 0.16],
+    ]) {
+      const root = await open(withGames, { at: [...from, 0] })
+      await run(1)
+      const p = probe().onScreen(x + right * n + front * s, y, z - right * s + front * n)
+      probe().tap(p.x, p.y)
+      expect(root.getElementById('heard').textContent, `${right}, ${y}`).toMatch(/strikes one/)
+    }
+  }, 20_000)
+
   it('TG-14, TG-15: each surprise goes off by name, and says what happened', async () => {
     const root = await open(withGames)
     await run(1)

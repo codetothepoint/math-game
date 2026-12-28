@@ -158,6 +158,7 @@ export function make({ add, many, calm, play, keep, player }) {
     out = null,
     who = [],
     from = [],
+    drawn = [], // where each is as it was last drawn, and which way it faces
     stir = 9,
     dozer = 0,
     turned = 0
@@ -185,7 +186,7 @@ export function make({ add, many, calm, play, keep, player }) {
     // whoever is nearest to a chair takes it: round the ring in the order they run
     const step = (2 * Math.PI) / CHAIRS
     who = seats(out, turned / step + 0.5)
-    from = COATS.map((_, i) => runs(i))
+    from = COATS.map((_, i) => drawn[i] ?? runs(i))
     is = 'jump'
     t = calm ? 9 : 0
     play('thump')
@@ -211,6 +212,7 @@ export function make({ add, many, calm, play, keep, player }) {
       long = SLOW + ((front - 0.5) * step - (turned % (2 * Math.PI))) / SPEED
       while (long < 2.4) long += once
       from = COATS.map((_, i) => (is === 'asleep' ? lie(i) : seat(i)))
+      drawn = [...from]
       is = 'run'
       t = 0
       beat = 0
@@ -256,13 +258,17 @@ export function make({ add, many, calm, play, keep, player }) {
             f = from[i],
             bob = Math.abs(Math.sin(now * 15 + i * 1.1)) * 0.06
           // up they get, and into line
-          b = put(f[0] + (p[0] - f[0]) * u, f[1] + (p[1] - f[1]) * u + bob + Math.sin(u * Math.PI) * 0.25, f[2] + (p[2] - f[2]) * u, p[3], 1, Math.sin(now * 15 + i * 1.1) * 0.09) // prettier-ignore
+          drawn[i] = [f[0] + (p[0] - f[0]) * u, f[1] + (p[1] - f[1]) * u + bob + Math.sin(u * Math.PI) * 0.25, f[2] + (p[2] - f[2]) * u, p[3]] // prettier-ignore
+          b = put(...drawn[i], 1, Math.sin(now * 15 + i * 1.1) * 0.09)
         } else {
           // the five jump up, and the one left over looks about first
           const late = i === out ? JUMP * 2.4 : i * 0.05,
             v = is === 'sit' ? 1 : clamp((t - late) / JUMP),
-            [f, p] = [from[i] ?? seat(i), seat(i)],
-            u = ease(v)
+            p = seat(i),
+            u = ease(v),
+            // one that was still on its way to its place in the ring goes on to it until its turn comes
+            into = is === 'sit' ? 1 : ease(clamp(Math.min(t, late) / 0.45)),
+            f = (from[i] ?? p).map((c, k) => (k < 3 ? c + (runs(i)[k] - c) * into : c))
           if (v <= 0) {
             const look = i === out ? Math.sin(t * 6) * 1.1 : 0
             a = put(f[0], f[1], f[2], f[3] - Math.PI / 2 + look)

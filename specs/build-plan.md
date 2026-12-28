@@ -233,13 +233,13 @@ The owner, Dec 27: "we need to add little puzzles and points of interest to the 
 **Gate**, for each town: every puzzle proved solvable, and every game in its place with the way past it open (TG-04, TG-12). A browser test opens and leaves the puzzles and sets off the rest. Nothing has fallen in the town's frame rate. Then the owner plays them on his phone. Review gate as for every milestone.
 
 ## W9 — Evenwheel, all of it
-The owner, Dec 27, before going to bed: "Yes, start both", to building Evenwheel overnight, "a whole new town of four shops (feed barn, garden plots, clock tower, festival planning) on a ring of turning cogs, plus its own puzzles and Easter eggs".
+The owner, Dec 27: "Yes, start both", to building Evenwheel overnight, "a whole new town of four shops (feed barn, garden plots, clock tower, festival planning) on a ring of turning cogs, plus its own puzzles and Easter eggs".
 
 **Specs, in order:** `design/world-04/cogsworth/evenwheel.md` → `stalls/w04-wheel-shops.md` → the four stalls (`stalls/w04-feed-barn.md`, `w04-garden-plots.md`, `w04-clock-tower.md`, `w04-town-hall-errands.md`) → `games/w04-cogsworth.md` → `design/world-04/places.md` §1.
 
 **Scope:**
-- [ ] The four stalls, each with its five levels, lessons and "For real?"
-- [ ] The town, its people, and the way there on World 4's map
+- [x] The four stalls, each with its five levels, lessons and "For real?"
+- [x] The town, its people, and the way there on World 4's map
 - [x] Its three puzzles and four surprises
 
 **Gate**, for each stall: as for W5. For the town: as for W7. World 4's other towns play as before.

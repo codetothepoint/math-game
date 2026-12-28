@@ -19,9 +19,9 @@ A brass model of cogs on a bench. At one end a crank, at the other a dancer who 
 
 Opening line (TG-27): "Make the dancer dance".
 - CG-101: The bench has a crank cog at the left and the dancer's cog at the right, both fixed, and pegs between them. In a tray are four loose cogs, small and large. A cog goes on a peg, and it meshes with any cog it touches. What touches what goes by their sizes, and no two ever nearly touch. A cog that would lie over another doesn't go on: both rattle, and it goes back where it was. On any other peg it goes, and one that was there goes back to the tray.
-- CG-102: Turning the crank (dragging it round, or a tap, which gives it a turn) turns every cog that is joined to it, each the other way from the one before. The crank goes only the way its own arrow points, the way clocks go: pulled the other way it clicks and stays, or the dancer could be turned round from there. The dancer turns with hers. If it is the way her arrow points she puts up her arms and dances, and everything on the bench chimes; the other way, she covers her eyes.
+- CG-102: Turning the crank (dragging it round, or a tap, which gives it a turn) turns every cog that is joined to it, each the other way from the one before. The crank goes only the way its own arrow points, the way clocks go: pulled the other way it clicks and stays, or the dancer could be turned round from there. The dancer turns with hers, the same way as it. If it is the way her arrow points she puts up her arms and dances, and everything on the bench chimes; the other way, she covers her eyes.
 - CG-103: If cogs are joined in a ring with an odd number of them, nothing can turn: they strain, shake and stop, and steam comes out of the nearest one. A joined ring with an even number turns.
-- CG-104: Cogs can be put on, moved and taken off at any time, by dragging or by tapping one and then a peg. There are six benches, and none needs as many cogs on the way as the one before it: the first is right with one cog between, the next needs two, then three, then four, then three and four again. The last two have rings in them: three cogs that touch each other all round, which jam, and rings of an even number, which turn. After the dance the next one comes at a tap, and after the sixth the first comes round again. Any cog can always be taken off, so from anywhere a bench can be solved. The teeth fit wherever two cogs meet, all the way round every ring that turns.
+- CG-104: Cogs can be put on, moved and taken off at any time, by dragging or by tapping one and then a peg. There are six benches, and none needs as many cogs on the way as the one before it: the first is right with one cog between, the next needs two, then three, then four, then three and four again. On every bench but the fourth a ring that jams can be made, of three cogs that touch each other all round; rings of an even number, which turn, are only on the last two. After the dance the next one comes at a tap, and after the sixth the first comes round again. Any cog can always be taken off, so from anywhere a bench can be solved. The teeth fit wherever two cogs meet, all the way round every ring that turns.
 - CG-105: Kept: which bench, and where its cogs are.
 
 ## 2. Ring of pots
@@ -29,7 +29,7 @@ Six flowerpots stand round the bed, numbered 1 to 6. Where two neighbors belong 
 
 Opening line: "Open all the flowers".
 - CG-201: Between each pot and the next, all the way round, is a bud. It opens when the two pots' numbers add up to a prime number, and closes when they no longer do. Nothing says why: that is what there is to find out.
-- CG-202: Tapping two pots, or dragging one onto another, swaps them. Tapping a flower shakes it, and the two pots it stands between hop. When all are open a hummingbird visits each, and the pots dance. What is kept from then on is the ring that comes next.
+- CG-202: Tapping two pots, or dragging one onto another, swaps them. A keyboard goes round the ring in order, whichever pot stands where. Tapping a flower shakes it, and the two pots it stands between hop. When all are open a hummingbird visits each, and the pots dance. What is kept from then on is the ring that comes next.
 - CG-203: After the first ring comes one of 8, numbered 1 to 8, and then 6 again, each time shuffled so that at least three buds are closed. A **Mix them up** button shuffles at any time.
 - CG-204: A ring can be solved from every order, because any order can be reached by swaps. It can only be done with odd and even numbers taking turns, like the cogs outside.
 - CG-205: Kept: how many pots, and their order.
@@ -46,26 +46,26 @@ Opening line: "Open the doors where doves wait".
 
 ## 4. Mouse and clock
 Tap the tower's face and a mouse runs up the clock. It strikes one, and the mouse runs down.
-- CG-401: A mouse comes out of a hole at the foot of the tower and runs up the wall and round the edge of the face to the 12. The bell rings once. The mouse's fur stands on end, and it runs down again, faster, and in at its hole. A tap meanwhile makes it stop, look round, and go on, faster.
+- CG-401: A mouse comes out of a hole at the foot of the tower and runs up the wall and round the edge of the face to the 12. The bell rings once. There the mouse gets on its feet on the rim, in front of the works, with its back to the wall: arms out, eyes and mouth wide open, its fur on end, its tail hanging over the face. Then it runs down again, faster, and in at its hole. A tap on the face or on its hole starts it. A tap meanwhile makes it stop, look round, and go on, faster.
 - CG-402: Each time after that the clock strikes one more, up to twelve, and the mouse has to hold on for all of it. After twelve it begins again at one.
 - CG-403: Kept: how many it struck last.
 
 ## 5. Counting sheep
 Tap the stile and the sheep jump over it, one by one.
-- CG-501: Nine sheep graze by the fence: white, white, black, and so three times over, but not standing in order. At a tap they line up and hop over the stile one after another in that pattern, each with a bleat, the black ones lower. The last one, a black one, stops on top, yawns, and falls asleep there.
+- CG-501: Nine sheep graze by the fence: white, white, black, and so three times over, but not standing in order. At a tap they line up and hop over the stile one after another in that pattern, each with a bleat, the black ones lower. In the line each keeps clear of the one ahead, and the line's end bends where the paddock would be too short for it. The last one, a black one, stops on top, lies down across the stile, turns its face to the usual view, yawns with its mouth wide open, and falls asleep there under three Zs, which never touch each other.
 - CG-502: At the next tap it wakes and hops down, and they all go back the other way in the same order, the last one too, so that everything can be done again. They live on the east side; the pony and the horse have the west. Nobody can be hopped into: the paddock is fenced, and AST-3R is outside it.
 - CG-503: Kept: which side they are on.
 
 ## 6. Cabbage caterpillar
 A tiny caterpillar sits on the first cabbage. Tap it and it eats.
 - CG-601: The first tap eats 1 leaf, the next 2 more, then 3, then 4, and it grows by a ring for each: 1, 3, 6, 10 rings long, winding along the row as it eats its way on.
-- CG-602: At the fifth tap it spins itself a cocoon, and at the sixth comes a butterfly with 15 spots on each wing, in a triangle, which flies twice round AST-3R (or over the row, where AST-3R is far away) and off over the beds. A new small one is on the cabbage after a while, and the leaves have grown back.
+- CG-602: At the fifth tap it spins itself a cocoon, and at the sixth comes a butterfly with 15 spots on each wing, in a triangle, which flies twice round AST-3R (or over the row, where AST-3R is far away; what is said tells which) and off over the beds. A new small one is on the cabbage after a while, and the leaves have grown back.
 - CG-603: Kept: how much it has eaten.
 
 ## 7. Musical cats
 Five chairs in a ring round a gramophone, six cats asleep on, under and beside them. Tap a chair and the music starts.
 - CG-701: The cats get up and trot round the chairs to a few bars of music. It stops, and five of them jump onto a chair each. The sixth looks about, and sits down in the lap of the biggest. The biggest always gets a chair, and left alone, the music stops where that chair can be seen from the usual view.
-- CG-702: It is a different cat each time, never the same one twice in a row. A tap while they run stops the music at once.
+- CG-702: It is a different cat each time, never the same one twice in a row. A tap while they run stops the music at once, and each goes on from where it is.
 - CG-703: Kept: that it has been found.
 
 ## Proofs

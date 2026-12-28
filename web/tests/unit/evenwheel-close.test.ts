@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import * as bench from '../../src/town-games/cog-bench/open.ts'
 import * as cogs from '../../src/town-games/cog-bench/cogs.ts'
+import { dancer } from '../../src/town-games/cog-bench/dancer.ts'
 import * as cote from '../../src/town-games/dovecote/open.ts'
 import * as doors from '../../src/town-games/dovecote/doors.ts'
 import * as pots from '../../src/town-games/ring-of-pots/open.ts'
@@ -74,6 +75,19 @@ describe('the cog bench, up close', () => {
     expect(g.said()).toMatch(/dances/)
   })
 
+  it('CG-102: she turns with her own cog and not against it', () => {
+    // her feet are plain ovals, and they point where she looks
+    const looks = (turn: number): number => {
+      const feet = [...dancer(turn, 'waits').matchAll(/<ellipse cx="(-?[\d.]+)" cy="-3(?:\.0)?" rx="8/g)] // prettier-ignore
+      expect(feet).toHaveLength(2)
+      return feet.reduce((sum, [, x]) => sum + Number(x), 0)
+    }
+    // the way clocks go, as seen from above, what faces us turns to the left first
+    expect(looks(0.5)).toBeLessThan(-1)
+    expect(looks(-0.5)).toBeGreaterThan(1)
+    expect(looks(0)).toBeCloseTo(0)
+  })
+
   it('CG-102: a drag round turns the crank the way it goes and not the other, and turning on makes her dance', () => {
     const g = open(bench, { kept: '0:2--' })
     const { x, y } = crank(g)
@@ -136,6 +150,34 @@ describe('the cog bench, up close', () => {
     expect(peg(h, 1).node.getAttribute('aria-label')).toBe(
       'Peg 1, empty: a small one meets nothing; a large one meets the crank’s cog and the dancer’s cog',
     )
+  })
+
+  it('TG-24: a peg’s name is true of a cog that can be put there: the one picked, or one in the tray', () => {
+    const name = (g: Game, n: number) => peg(g, n).node.getAttribute('aria-label')
+    for (const kept of ['1:-2--', '1:0---', '4:-2-03', '5:0231--']) {
+      const now = cogs.read(kept)
+      if (!now) throw new Error(kept)
+      now.on.forEach((there, p) => {
+        const g = open(bench, { kept })
+        const free = [0, 1, 2, 3].filter((i) => !now.on.includes(i))
+        const said = name(g, p + 1) ?? ''
+        expect(said.split(/: |; /).slice(1), said).toHaveLength(new Set(free.map((i) => i > 1)).size) // prettier-ignore
+        for (const which of free) {
+          const size = which < 2 ? 'small' : 'large'
+          const meets = new RegExp(`a ${size} one (meets [^;]*|won’t fit)`).exec(said)?.[1] ?? '?'
+          const h = open(bench, { kept })
+          cog(h, size, 'in the tray').node.click()
+          expect(name(h, p + 1), `${kept} ${String(p)}`).toContain(meets)
+          peg(h, p + 1).node.click()
+          expect(h.said().toLowerCase(), `${kept} ${String(p)}`).toContain(meets)
+        }
+        if (there === null) return
+        const sized = there < 2 ? 'small' : 'large'
+        cog(g, sized, `on peg ${String(p + 1)}`).node.click()
+        // with one picked it is only that one that counts
+        expect(name(g, p + 1)).toMatch(new RegExp(`^Peg ${String(p + 1)}, a ${sized} cog on it that meets [^:]*$`)) // prettier-ignore
+      })
+    }
   })
 
   it('TG-22, TG-26: leaving in the middle of the dance keeps the bench as it is, and a tap hurries it', () => {
@@ -202,6 +244,31 @@ describe('the ring of pots, up close', () => {
     g.tap(...middle(g.key('Mix them up')))
     expect(g.wrote).toHaveLength(before + 1)
     expect(ring.read(g.wrote.at(-1) ?? '')).toHaveLength(6)
+  })
+
+  it('TG-24: after a swap the keys still go round the ring in order, and the one in use keeps the focus', () => {
+    const g = open(pots, { kept: '142653' })
+    const places = () =>
+      [...g.root.querySelectorAll('button')].flatMap(
+        (b) => /place (\d)/.exec(b.getAttribute('aria-label') ?? '')?.[1] ?? [],
+      )
+    for (const [a, b] of [
+      [1, 5],
+      [3, 4],
+      [5, 2],
+    ] as const) {
+      // prettier-ignore
+      pot(g, a).node.click()
+      pot(g, b).node.focus()
+      pot(g, b).node.click()
+      expect(places()).toEqual(['1', '2', '3', '4', '5', '6'])
+      expect(g.root.activeElement).toBe(pot(g, b).node)
+      run(1)
+    }
+    // by finger too, with nothing in focus
+    pot(g, 2).node.blur()
+    g.drag(middle(pot(g, 1)), middle(pot(g, 6)))
+    expect(places()).toEqual(['1', '2', '3', '4', '5', '6'])
   })
 
   it('CG-204, TG-24: can be done with keys, and what is said tells which flowers are open', () => {

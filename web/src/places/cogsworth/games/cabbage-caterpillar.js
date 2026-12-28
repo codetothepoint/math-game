@@ -136,14 +136,11 @@ export function make({ add, many, calm, play, keep, player }) {
     eaten = 0, // leaves gone before that meal
     heard = 0,
     twitch = 9,
-    goal = null // where AST-3R was as the butterfly came out
+    goal = null // what the butterfly goes round: where AST-3R was as it came out, or beside the row
   const lasts = () => (now === 0 ? FLIGHT : now === COCOON ? SPIN : MEALS[now - 1] * CHEW + 0.3)
   const busy = () => t < lasts()
-  const near = (me) => {
-    const from = SPOTS.cabbages.from
-    return Math.hypot(me.x - at.x, me.z - at.z) < 13 ? [me.x, me.z] : from
-  }
-  /** Out of its cocoon, twice round AST-3R, and off over the beds. */
+  const near = (me) => Math.hypot(me.x - at.x, me.z - at.z) < 13
+  /** Out of its cocoon, twice round AST-3R or over the row, and off over the beds. */
   function flight(v) {
     const [x, y, z] = onRow(headAt(MOST)),
       [gx, gz] = goal,
@@ -178,14 +175,14 @@ export function make({ add, many, calm, play, keep, player }) {
       eaten = rings(now)
       now = tap(now)
       keep(write(now))
-      goal = near(me)
+      goal = near(me) ? [me.x, me.z] : SPOTS.cabbages.from
       heard = 0
       t = calm && now !== 0 ? 99 : 0
       if (now === 0) {
         play('pop')
         play('shine')
         player('glad', 4)
-        return 'The cocoon opens, and out comes a butterfly with fifteen spots on each wing. It flies round AST-3R and off over the beds.'
+        return `The cocoon opens, and out comes a butterfly with fifteen spots on each wing. It flies ${near(me) ? 'round AST-3R' : 'over the cabbages'} and off over the beds.`
       }
       if (now === COCOON) {
         play('stitch')

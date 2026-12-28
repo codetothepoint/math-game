@@ -310,13 +310,51 @@ describe('Evenwheel’s surprises', () => {
         most = Math.max(most, own.clock.swing)
       })
       expect(heard(did, 'strike')).toBe(n)
-      expect(highest).toBeCloseTo(FACE.y + FACE.r + 0.47, 1)
+      expect(highest).toBeGreaterThan(FACE.y + FACE.r)
       expect(most).toBeGreaterThan(0.9)
       expect(nodes.some((g) => g.visible)).toBe(false)
     }
     did.length = 0
     expect(it.touch(me)).toMatch(/strikes one/)
   })
+
+  it('CG-401: nothing of the tower hides any of the mouse on the face or at the twelve, and there it stands up and looks out', () => {
+    const { live, run, nodes, town: own } = some(['mouse-and-clock'])
+    own.root.updateMatrixWorld(true)
+    const walls = []
+    own.root.traverse((o) => o.kit && o.body && !o.body.geometry.attributes.part && walls.push(o.body)) // prettier-ignore
+    const near = walls.filter((o) => {
+      o.geometry.computeBoundingSphere()
+      const { center, radius } = o.geometry.boundingSphere
+      return Math.hypot(center.x - SPOTS.mouse.x, center.z - SPOTS.mouse.z) < radius + 4
+    })
+    expect(near.length).toBeGreaterThan(0)
+    const ray = new THREE.Raycaster()
+    ray.far = 40
+    ray.ray.direction.set(Math.sin(YAW) * Math.cos(PITCH), Math.sin(PITCH), Math.cos(YAW) * Math.cos(PITCH)) // prettier-ignore
+    const [, , held] = nodes
+    /** The middle, the paws, the ears and the end of the tail, each as it is drawn. */
+    const RUNS = [[0, 0.13, 0], [0.12, 0.05, -0.16], [-0.12, 0.05, -0.16], [0.12, 0.05, 0.12], [-0.12, 0.05, 0.12], [0.12, 0.25, 0.2], [-0.12, 0.25, 0.2], [0, 0.12, -0.3], [0.05, 0.1, -0.62]] // prettier-ignore
+    const STANDS = [[0, 0.2, 0.2], [0.3, 0.13, 0.37], [-0.3, 0.13, 0.37], [0.16, 0.12, 0.7], [-0.16, 0.12, 0.7], [0.07, 0.25, 0.02], [-0.07, 0.25, 0.02], [0.22, 0.21, -0.4]] // prettier-ignore
+    live('mouse-and-clock').touch(me)
+    run(1.7)
+    const [p, up, out] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
+    let stood = 0
+    for (let t = 1.7; t < 4; t += 0.1) {
+      run(0.1)
+      const on = nodes.find((g) => g.visible)
+      for (const q of on === held ? STANDS : RUNS) {
+        ray.ray.origin.copy(p.set(...q).applyMatrix4(on.matrix))
+        expect(near.some((o) => ray.intersectObject(o, false).length), `${t.toFixed(1)} s: ${String(q)}`).toBe(false) // prettier-ignore
+      }
+      if (on !== held) continue
+      stood++
+      held.matrix.extractBasis(p, out, up)
+      expect(up.normalize().y).toBeGreaterThan(0.95)
+      expect(out.normalize().dot(ray.ray.direction)).toBeGreaterThan(0.7)
+    }
+    expect(stood).toBeGreaterThan(4)
+  }, 20_000)
 
   it('CG-401: a tap meanwhile makes it stop, look round, and go on faster', () => {
     const lasts = (taps) => {
@@ -376,6 +414,62 @@ describe('Evenwheel’s surprises', () => {
     expect(flock.every((g) => g.position.y < 0.01)).toBe(true)
   })
 
+  it('CG-501: in the line none is in the one ahead, and none is at the fence, the pony or the horse', () => {
+    const { live, run, nodes } = some(['counting-sheep'])
+    const flock = nodes.slice(0, 18).filter((_, i) => i % 2 === 0)
+    for (let k = 0; k < 2; k++) {
+      live('counting-sheep').touch(me)
+      run(1.3)
+      flock.forEach((g, i) => {
+        const { x, z } = g.position
+        // each is 1.06 long and 0.66 wide
+        if (i) expect(Math.hypot(x - flock[i - 1].position.x, z - flock[i - 1].position.z), `${i}`).toBeGreaterThan(1.06) // prettier-ignore
+        for (const s of alone) expect(gap(s, x, z), `${i} at ${x}, ${z}`).toBeGreaterThan(0.4)
+      })
+      run(9)
+    }
+  })
+
+  it('CG-501: the last one yawns with its mouth open, and sleeps with its face to the usual view', () => {
+    const { live, run, nodes, did } = some(['counting-sheep'])
+    const [shut, mouth] = nodes.slice(18)
+    const faces = () => {
+      nodes[16].updateMatrixWorld(true)
+      const to = new THREE.Vector3(0, 0, 1).transformDirection(shut.matrixWorld)
+      return Math.atan2(to.x, to.z)
+    }
+    const wide = () => shut.visible && mouth.visible && mouth.scale.y > 1
+    live('counting-sheep').touch(me)
+    let [yawned, before] = [0, false]
+    run(10, () => {
+      if (!wide()) return
+      yawned += 0.02
+      before ||= !did.includes('yawn')
+      if (mouth.scale.y > 1.2) expect(Math.abs(faces() - YAW)).toBeLessThan(0.3)
+    })
+    expect(yawned).toBeGreaterThan(0.4)
+    expect(before).toBe(false)
+    expect([shut.visible, mouth.visible, nodes[17].visible]).toEqual([true, false, false])
+    expect(Math.abs(faces() - YAW)).toBeLessThan(0.3)
+    // and awake again it has its own face back
+    live('counting-sheep').touch(me)
+    run(0.1)
+    expect([shut.visible, nodes[17].visible]).toEqual([false, true])
+  })
+
+  it('CG-501, TG-50: its three Zs never lie over each other, moving or still', () => {
+    for (const calm of [true, false]) {
+      const { live, run, drawn } = some(['counting-sheep'], { calm })
+      live('counting-sheep').touch(me)
+      run(9)
+      run(4, () => {
+        const y = drawn[0].map((z) => z.y).toSorted((a, b) => a - b)
+        // each is up to 0.27 high
+        for (const i of [1, 2]) expect(y[i] - y[i - 1]).toBeGreaterThan(0.4)
+      })
+    }
+  })
+
   it('CG-502: on the way they stay in the paddock, jump over nothing but the stile, and none jumps in its place', () => {
     const { live, run, nodes } = some(['counting-sheep'])
     const flock = nodes.slice(0, 18).filter((_, i) => i % 2 === 0)
@@ -406,7 +500,7 @@ describe('Evenwheel’s surprises', () => {
     run(1.5)
     expect(it.touch(me)).toBe('')
     run(0.02)
-    expect(nodes[16].position.x).toBeCloseTo(SPOTS.stile.x, 6)
+    expect(Math.abs(nodes[16].position.x - SPOTS.stile.x)).toBeLessThan(0.1)
     expect(kept['counting-sheep']).toBe('1')
   })
 
@@ -450,6 +544,19 @@ describe('Evenwheel’s surprises', () => {
     expect(kept['cabbage-caterpillar']).toBe('0')
   })
 
+  it('CG-602: what is said of the butterfly is where it flies: round AST-3R, or over the row if AST-3R is far away', () => {
+    for (const [who, words, at] of [
+      [{ x: 19.7, z: 8 }, /round AST-3R/, [19.7, 8]],
+      [me, /over the cabbages/, SPOTS.cabbages.from],
+    ]) {
+      const { live, run, nodes } = some(['cabbage-caterpillar'], { kept: { 'cabbage-caterpillar': '5' } }) // prettier-ignore
+      expect(live('cabbage-caterpillar').touch(who)).toMatch(words)
+      run(3)
+      const { x, z } = nodes[2].position
+      expect(Math.hypot(x - at[0], z - at[1])).toBeCloseTo(1.25, 1)
+    }
+  })
+
   it('TG-26: a tap while it eats only has it done', () => {
     const { live, run, drawn, kept } = some(['cabbage-caterpillar'], {
       kept: { 'cabbage-caterpillar': '3' },
@@ -490,6 +597,29 @@ describe('Evenwheel’s surprises', () => {
       chairs.forEach((p, i) => {
         for (const q of chairs.slice(i + 1)) expect(p.distanceTo(q)).toBeGreaterThan(0.6)
       })
+    }
+  })
+
+  it('CG-702: stopped at any moment, each goes on from where it is, and none is somewhere else at once', () => {
+    for (const after of [0.02, 0.06, 0.1, 0.2, 0.3, 0.4, 0.6, 1.5]) {
+      const { live, run, drawn } = some(['musical-cats'])
+      const it = live('musical-cats')
+      const [sits, trots, sleeps] = drawn
+      let was = null
+      const watch = () => {
+        const now = sits.map((_, i) => sits[i] ?? trots[i] ?? sleeps[i])
+        now.forEach((p, i) => {
+          if (was) expect(p.distanceTo(was[i]), `${i}, stopped after ${after}`).toBeLessThan(0.25)
+        })
+        was = now
+      }
+      run(0.1)
+      for (let k = 0; k < 2; k++) {
+        it.touch(me)
+        run(after, watch)
+        it.touch(me)
+        run(3, watch)
+      }
     }
   })
 

@@ -1,7 +1,7 @@
 import { isBlack, read, SHEEP, tap, write } from '../../../town-games/counting-sheep/sheep.ts'
 import { C } from '../../town/parts.js'
 import { clamp, ease, put } from '../../town/copies.js'
-import { SPOTS } from '../land.js'
+import { SPOTS, YAW } from '../land.js'
 // Nine sheep and the stile in the paddock's fence (specs/games/w04-cogsworth.md CG-501 to CG-503). They live on its east side.
 export { read }
 export const at = { x: SPOTS.stile.x, z: SPOTS.stile.z }
@@ -34,21 +34,27 @@ const HOME = [
     [-27.5, 23.3, 0.9],
     [-24.9, 23.8, -1.7],
   ],
-  /** The way they line up along on each side, from the stile out. West of it a pony is in the way of a straight one. */
+  /** The way they line up along on each side, from the stile out: too long for the paddock if it were straight, and west of it a pony is in the way. */
   LINES = {
     home: [
       [0.95, 0],
-      [9, 0],
+      [5.6, 0],
+      [6.6, 0.5],
+      [7.1, 1.5],
+      [7.1, 9],
     ],
     over: [
       [-0.95, 0],
-      [-1.3, 0.6],
-      [-1.3, 5.6],
-      [-4, 5.8],
+      [-1.4, 0.7],
+      [-1.4, 4.6],
+      [-1.9, 5.4],
+      [-2.8, 5.7],
+      [-9, 5.7],
     ],
   }
+const LIES = -0.85 // which way the one on top lies
 const [GATHER, GAP, HOP, LEAVE] = [1.1, 0.46, 0.55, 1],
-  APART = 0.92, // from one to the next in the line
+  APART = 1.16, // from one to the next in the line: a little more than each is long
   FIRST = GATHER + 0.25,
   YAWN = 1.5
 /** So far along a line. */
@@ -67,13 +73,13 @@ export function still(k) {
   STEPS.forEach((half, i) => k.box(0, i * RISE, 0, half * 2, RISE, 0.9 - i * 0.02, wood))
   // a post on each side to hold on to, if one has hands: nearer its east end, or it would hide the face of whoever sleeps on top
   for (const s of [-1, 1]) {
-    k.box(0.4, 0, s * 0.5, 0.13, 1.12, 0.12, { c: C.white, ink: C.woodI, w: 0.8, edge: 0 })
-    k.ball(0.4, 1.17, s * 0.5, 0.075, { c: '#e8b23c', ink: '#6e4606', n: 8, m: 5, w: 0.7 })
+    k.box(0.62, 0, s * 0.5, 0.13, 1.12, 0.12, { c: C.white, ink: C.woodI, w: 0.8, edge: 0 })
+    k.ball(0.62, 1.17, s * 0.5, 0.075, { c: '#e8b23c', ink: '#6e4606', n: 8, m: 5, w: 0.7 })
   }
 }
 const COATS = {
   white: { c: '#fffdf5', ink: '#6f6a78', face: '#4b4450', leg: '#4b4450' },
-  black: { c: '#4c4756', ink: '#1f1c28', face: '#2e2a36', leg: '#2e2a36' },
+  black: { c: '#4c4756', ink: '#1f1c28', face: '#a393ad', leg: '#2e2a36' },
 }
 const coat = (i) => (isBlack(i) ? COATS.black : COATS.white)
 function body(k, i) {
@@ -95,6 +101,11 @@ function body(k, i) {
   ])
     k.ball(x, y, z, r, wool)
 }
+const MOUTH = [0, 0, 0.315]
+const yawning = (k) => {
+  k.soft(0, 0, 0, 0.075, 0.095, 0.035, 0.9, { c: '#7a1f35', ink: '#1f1c28', n: 9, m: 4, w: 0.8 })
+  k.soft(0, -0.03, 0.022, 0.05, 0.05, 0.025, 0.9, { c: '#ff8fa3', flat: 1, n: 8, m: 4 })
+}
 /** From where the neck begins; asleep: with its eyes shut. */
 function head(k, i, asleep) {
   const { c, ink, face } = coat(i)
@@ -108,12 +119,13 @@ function head(k, i, asleep) {
       w: 0.6,
     })
     if (asleep)
-      k.path([[s * 0.03, 0.1, 0.305], [s * 0.058, 0.078, 0.302], [s * 0.088, 0.1, 0.275]], '#ffffff', 1) // prettier-ignore
+      k.path([[s * 0.026, 0.115, 0.315], [s * 0.042, 0.096, 0.322], [s * 0.066, 0.096, 0.31], [s * 0.086, 0.118, 0.285]], ink, 1.1) // prettier-ignore
     else {
       k.ball(s * 0.062, 0.1, 0.275, 0.036, { c: '#ffffff', flat: 1, n: 6, m: 4 })
       k.ball(s * 0.064, 0.098, 0.303, 0.018, { c: '#17141d', flat: 1, n: 5, m: 3 })
     }
   }
+  if (asleep) k.ball(0, 0.045, 0.325, 0.026, { c: '#e58a9a', ink, n: 7, m: 4, w: 0.5, sx: 1.4 })
 }
 
 export function make({ add, many, calm, play, keep, player }) {
@@ -127,13 +139,16 @@ export function make({ add, many, calm, play, keep, player }) {
     }),
     last = SHEEP - 1,
     shut = add((k) => head(k, last, true)),
+    mouth = add(yawning),
     zs = many((k) => {
       for (const z of [-0.005, 0.005]) k.path([[-0.09, 0.1, z], [0.09, 0.1, z], [-0.09, -0.1, z], [0.09, -0.1, z]], '#5b7fd0', 1.5) // prettier-ignore
     }, 3)
   shut.position.copy(flock[last].head.position)
   flock[last].add(shut)
-  shut.visible = false
-  for (const h of [flock[last].head, shut]) h.rotation.order = 'YXZ'
+  shut.add(mouth)
+  mouth.position.set(...MOUTH)
+  shut.visible = mouth.visible = false
+  shut.rotation.order = 'YXZ'
   let side = 'home',
     t = 99,
     said = 0, // how many have said something this time
@@ -178,7 +193,7 @@ export function make({ add, many, calm, play, keep, player }) {
         tip: stays ? 0 : -Math.cos(u * Math.PI) * 0.5,
       }
     }
-    if (stays) return top()
+    if (stays) return top(clamp((v - 1) * 2))
     const u = ease(clamp((t - goes - HOP) / LEAVE)),
       x0 = at.x + way * 0.95
     return {
@@ -189,7 +204,8 @@ export function make({ add, many, calm, play, keep, player }) {
       walk: u < 1,
     }
   }
-  const top = () => ({ x: at.x, z: at.z, y: TOP - 0.17, face: -Math.PI / 2, sleeps: true })
+  /** On top of the stile it turns to lie across it, so that its face can be to the usual view, clear of the posts. */
+  const top = (u = 1) => ({ x: at.x + 0.06 * ease(u), z: at.z - 0.14 * ease(u), y: TOP - 0.2 * ease(u), face: -Math.PI / 2 + (LIES + Math.PI / 2) * ease(u), sleeps: true }) // prettier-ignore
   const rest = (i) => {
     if (side === 'over' && i === last) return top()
     const [x, z, face] = (side === 'over' ? AWAY : HOME)[i]
@@ -256,30 +272,28 @@ export function make({ add, many, calm, play, keep, player }) {
         g.head.position.y = 0.52 - (p.grazes ? down * 0.1 : 0)
         if (p.sleeps) {
           const y = t - sat,
-            yawning = busy() && y < YAWN
-          sleeping = !yawning
-          const wide = yawning ? Math.sin(clamp(y / YAWN) * Math.PI) : 0
-          g.head.visible = yawning
-          shut.visible = !yawning
-          for (const h of [g.head, shut]) {
-            h.rotation.x = yawning ? -0.75 * wide : 0.42 + (calm ? 0 : Math.sin(now * 1.6) * 0.05)
-            h.rotation.y = 1.35 // its face to the side that people are on
-            h.scale.y = 1 + wide * 0.35
-          }
+            u = busy() ? clamp(y / YAWN) : 1,
+            wide = Math.sin(u * Math.PI),
+            nap = ease(clamp(u * 3 - 2)) // and down goes its head
+          sleeping = u === 1
+          g.head.visible = false
+          shut.visible = true
+          mouth.visible = wide > 0.1
+          mouth.scale.set(0.5 + wide * 0.7, Math.max(0.1, wide * 1.35), 1)
+          shut.rotation.set(-0.35 * wide + nap * (0.02 + (calm ? 0 : Math.sin(now * 1.6) * 0.05)), (YAW - LIES) * ease(clamp(u * 4)), nap * 0.2) // prettier-ignore
+          shut.position.set(0, 0.55 - nap * 0.13, 0.36 + nap * 0.04)
+          shut.scale.setScalar(1.35)
         } else if (i === last) {
           g.head.visible = true
-          g.head.scale.y = 1
-          g.head.rotation.y = 0
           shut.visible = false
-          for (const h of [flock[last].head, shut]) h.rotation.order = 'YXZ'
         }
       })
       for (let i = 0; i < 3; i++) {
-        const v = calm ? 0.3 + i * 0.25 : (now * 0.32 + i / 3) % 1
+        const v = calm ? 0.06 + i * 0.36 : (now * 0.32 + i / 3) % 1
         zs.put(
           i,
           sleeping
-            ? put(at.x - 0.35 - v * 0.45, at.y + TOP + 0.62 + v * 1.15, at.z + 0.1, Math.PI / 4, 0.7 + v * 0.8 - Math.max(0, v - 0.8) * 7, 0, Math.sin(v * 9) * 0.2) // prettier-ignore
+            ? put(at.x - 0.3 - v * 0.45, at.y + TOP + 0.75 + v * 1.3, at.z + 0.3, Math.PI / 4, 0.7 + v * 0.8 - Math.max(0, v - 0.8) * 7, 0, Math.sin(v * 9) * 0.2) // prettier-ignore
             : null,
         )
       }
