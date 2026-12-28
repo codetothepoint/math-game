@@ -30,8 +30,10 @@ web/
                         port-ledger/, world-09/ (World 9's map, look and people) with its town growth/; town.ts says which towns can be gone into and what a town is
                         to the game round it
                         town/curves.js has the curves for roads and paths (specs/towns-and-stalls.md TS-56)
+                        town/games.js sets out a town's own games, each a file in the town's games/ folder
     town-games/         one folder for each town game, its rules apart from its drawing, and registry.ts
-                        (specs/town-games.md TG-61, TG-62)
+                        (specs/town-games.md TG-61, TG-62). What they share: stage.ts (how each fits the window),
+                        signs.ts, draw.ts, scene.ts and harbor.ts (what is behind them, TG-28)
     drawing/            what the places share: outlines and shapes, AST-3R, its ship, scope.js (a shadow
                         root and everything started in it, stopped together)
     sound/              the one player, its settings, the table of effects, the MP3s, CREDITS.md
@@ -44,7 +46,10 @@ web/
                         stall that draws on canvas its page (page.js), bench (bench.js, desk.js) and lesson sheet
     stalls/bakery/      the Bakery (specs/stalls/w04-bakery.md): logic/, view/, builder.ts, open.ts
     stalls/warehouse-floor/  Warehouse Floor (specs/stalls/w04-warehouse-floor.md), the same shape
-    stalls/shop/        the frame round every stall since (specs/stalls/w04-octus-shops.md); each has its own folder beside it
+    stalls/shop/        the frame round every stall since (specs/stalls/w04-octus-shops.md); each has its own folder beside it.
+                        board.ts: numbers on chips. goal.ts: the goal's card, and a goal in dashes that turns gold
+                        (TS-58). story.ts: the page of "For real?" (TS-57): a shop gives its words and pictures
+                        (`Kind.story`), and has the button. world-09.ts: World 9's colors, buttons and lessons
     stalls/loading-dock/  Loading Dock (specs/stalls/w04-loading-dock.md), the same shape
     platform/           service worker registration, running state
     style.css
@@ -92,7 +97,7 @@ The manifest has `id`, `start_url` and `scope` all `/math-game/`, `display: stan
 Lesson from Jesse James Adventures: a cache-first page made an installed copy come up black after an update. So:
 - The page (every navigation) is **network first**: fetched with `cache: no-cache`, because GitHub Pages sends `max-age=600` and the browser would otherwise reuse a 10-minute-old page. With no network, no answer within 4 seconds, or a server error (5xx), the page is the worker's own precached `index.html`, so an offline start always loads scripts from the same precache. The navigation route is registered before the precache's route, and the precache's directory index is off, so the precache never answers a navigation. (Workbox's built-in strategies drop fetch options for navigations, so the route is hand-written in `web/sw/sw.ts`.)
 - There are two caches: the worker's precache, named `mg-harness-precache-…`, and `mg-music`, which the sound player in the page fills and reads itself, so the worker knows nothing of tunes.
-- Tunes are large (about 1.5 MB each), so they are not in the precache. The one in use is fetched first and kept in `mg-music`, and the others are fetched into it afterwards when the app is idle, so that all five work offline later. Offline, a tune that was never fetched stays silent and nothing else changes. Everything else the game needs, the effects included, is precached.
+- Tunes are large (about 1.5 MB each), so they are not in the precache. The one in use is fetched first and kept in `mg-music`, and the others are fetched into it afterwards when the app is idle, so that all five work offline later. Offline, a tune that was never fetched stays silent and nothing else changes. Everything else the game needs, the effects included, is precached. The largest of those, the town games' sounds, is a little over 2 MB, which is more than the plugin allows by itself, so its limit is set to 3 MB.
 - Scripts, styles, fonts, effects and icons are precached; their file names carry a content hash, so a new page never loads an old script.
 - A new service worker takes over as soon as it has installed (`skipWaiting`, `clientsClaim`), and old precaches are removed. The player removes a tune from `mg-music` once its file name is no longer used. Nothing reloads an open page and nothing announces an update. The app registers the worker itself (`src/platform/service-worker.ts`), not through `vite-plugin-pwa`'s helper, because that helper reloads the page when an update takes over.
 - The app asks for a new version each time it comes back to the front.
