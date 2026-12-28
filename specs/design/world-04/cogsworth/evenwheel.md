@@ -1,0 +1,103 @@
+# Evenwheel: the look, the layout and the people (paper design)
+
+Status: **draft v1** — Dec 28, 2026. Tessera's third town, built overnight at the owner's word (Dec 27: "Yes, start both", to a whole new town of four shops "on a ring of turning cogs, plus its own puzzles and Easter eggs"). The ring of four cogs was in `../places.md` §4. Everything else here is a **proposal**, his to change once he has walked it.
+
+It follows `specs/art-direction.md`, `specs/towns-and-stalls.md` §3.3 and `../look.md`. The folder has the town's id, `cogsworth`.
+
+## 1. What it is
+The workshop town, where things go round, grow and repeat. Four great cogs of stone lie flat in the ground, tooth in tooth, and the town stands round them. If one ever turned, the next would turn the other way, and that only works all the way round because there is an **even** number of them: hence the name.
+
+Four stalls: **Clock Tower**, **Town Hall Errands**, **Garden Plots**, **Feed Barn** (`specs/stalls/w04-wheel-shops.md`).
+
+## 2. How it differs from its neighbors
+Everything `../look.md` §2.1 says every town of Tessera has, it has. What is its own:
+
+| | Octus Valley | Port Myriad | Evenwheel |
+|---|---|---|---|
+| Its trade | Cutting up and sharing out | Gathering and stacking | Repeating and planning |
+| The ground | Green, with sandy lanes that curve | Pale stone, square and straight | Four round cogs of warm stone, lawns and flower beds between their spokes |
+| Buildings | Small shops, one round or funny thing on each roof | Long sheds, a hall, a tower | A tall tower with its works on the outside, a red barn, a brick town hall, a potting shed |
+| Shapes | Circles, slices, arches | Squares, rows, stacks | Teeth, spokes, rows of planting |
+| Water | A river at the edge of town | A harbor along one side | The great river, past the gardens |
+| Seen from | The land, looking north-west | The water, looking north-east | The gardens, looking north-west |
+| Sound | Shop bells, market chatter | Ship bells, crane chains | Ticking, chimes, hens |
+
+**Its four colors**, added to the world's twelve: gear brass `#E8B23C`, clock green `#3E8E7A` (copper roofs that have gone green), barn red `#C8452F` and seed-packet cream `#FFF3D6`. The tile band (`../look.md` §2.1) runs round each cog's hub.
+
+## 3. Where things stand
+One unit is a little over a metre. x runs east, z runs south, and (0, 0) is the middle of the ring, where all four cogs face each other. The usual view looks north-west.
+
+**The four cogs.** Each is a flat ring of paving with teeth round its outside, spokes, and a round hub: a paved way to roll on, about 2.4 wide, with lawns or beds between the spokes. The teeth are true: all are the same size, 0.6 of a unit from one cog's to the next in radius, so a cog with more of them is bigger, and where two cogs touch a tooth of one lies in a gap of the other, at all four places. The ground between the teeth is paved in a darker stone and level, so wheels roll from one cog to the next without noticing.
+
+| Cog | Teeth | Radius | Middle (x, z) | Spokes | Its hub |
+|-----|-------|--------|---------------|--------|---------|
+| Clock | 30 | 9 | (-8.6, -7.8) | 6 | A clock face in the paving: 12 stones round, 60 small marks |
+| Hall | 24 | 7.2 | (7.5, -6.2) | 4 | A flagpole with a string of bunting to each spoke |
+| Garden | 20 | 6 | (5.1, 6.8) | 5 | A round bed (the ring of flowerpots, §6) |
+| Barn | 18 | 5.4 | (-6.3, 6.4) | 3 | A drinking trough with a pump |
+
+The middles are worked out from the teeth (`web/src/places/cogsworth/land.js`), and these are what they come to within a tenth.
+
+**The town's shape** (TS-50) is that ring: every stall's cog touches the next one's on each side, and never the one across. The four cogs are its lanes, and their teeth are the edging no other way has.
+
+| Thing | Where (x, z) | Notes |
+|-------|--------------|-------|
+| Clock Tower | its front's middle about (-13.9, -17), facing the clock cog's middle | The tallest thing in the town: brick, with a copper roof, an open belfry and a big face; its cogs turn on the outside of the wall, meshing, each other one the other way |
+| Town Hall | its front about (8.6, -15.6), facing south | Red brick with a white portico, a level way in, a balcony with bunting, a clockless gable with a sheaf of wheat. The door is wide |
+| Garden Plots | a potting shed, its front about (14.2, 4.6), facing south, and its beds south and east of it | A low green wooden shed with glass in its roof. Four beds of twelve: 1 by 12 along the fence, 2 by 6, 3 by 4, and thirteen in one long row |
+| Feed Barn | its front about (-14, 7), facing east | A big red barn with a white-edged gambrel roof and a hayloft door; beside it a shed a third as long. A paddock behind with a pony and a horse |
+| The sieve wall | behind the ring between the tower and the hall, about (-0.6, -17), facing south | The town's tiled monument (§4) |
+| The middle | (0, 0), a small round place among lawns | The cog bench (§6) stands there, with room on every side |
+| The river | along the east, its west bank about x = 31 | The great river, about 6 wide here, with green country beyond |
+| **The landing** | a stage from the bank at about (30.6, 12) | Level with the way to it and with the steamer's deck (TS-43, TS-55). A board says "Evenwheel" on both sides |
+| Homes | four, at the edges, well clear | Not stalls |
+| Roads out | west between the barn and the tower, and north-east past the hall | To Octus Valley and to Fourfair |
+
+**Ways** (TS-56). From each cog a way opens to its stall's door, in one curve; one from the garden cog past the beds to the landing; and the two roads out. Each comes to a cog between two teeth and opens out into its paving.
+
+**Room** (TS-45). Neighboring stalls are 20 to 28 apart, seven seconds or so. At least five units are clear between any two buildings. Between the cogs and the buildings there is grass, with trees and beds that leave every front in sight.
+
+**All level.** There is no slope in the town but the bank, and no step anywhere (TS-43).
+
+**Around it** (TS-46): woods to the north and west, the paddock and orchard rows to the south-west, vegetable rows by the river, low hills behind.
+
+**On the map** (`../places.md` §1) the town is a small model of itself, its four cogs in front of the tower and the barn. The steamer comes to it up the great river, from where its own river joins it, to a stage on the west bank below the bridge.
+
+## 4. What is hidden in it (AD-12)
+The town never says any of this.
+- **Only an even ring turns.** Go round it calling the cogs left, right, left, right: with four it comes out, with five it wouldn't.
+- **Teeth.** 30, 24, 20 and 18. The clock cog and the hall cog are back where they were, tooth for tooth, after 4 turns of one and 5 of the other, because both counts go into 120.
+- **The sieve wall.** A wall of a hundred tiles, 1 to 100 in ten rows of ten, to **Eratosthenes**, who sieved out the primes. Every second number is teal, then of those left every third red, every fifth yellow, every seventh blue. What is still cream is prime, and there are 25. One stands apart in gold. The tiles have their numbers, small, and nothing says what the colors mean.
+- **The barn and its shed** are 9 and 3 long, and the horse's trough is three of the pony's.
+- **The beds** are the ways of planting twelve, and thirteen has only one.
+- **The tower's cogs** have 40, 20 and 10 teeth. While the big one goes round once, the small one goes round four times.
+- **The Hall's tables** stand on the lawn for the festival: twelve of them, four chairs to each, set for forty-six. Two chairs at the last one have their backs to the table.
+
+## 5. Who is here
+Named as TS-42 says, cast as AD-08 says.
+
+| Where | Name | Named after | Notes |
+|-------|------|-------------|-------|
+| Feed Barn | George | George Washington Carver, agricultural scientist | A lanky Black man with a gray moustache, a straw hat, a brown vest and always a flower in his lapel. Talks to every animal |
+| Garden Plots | Janaki | Janaki Ammal, botanist | A small Indian woman in a yellow dress and a green apron, hair in a long braid, dirt on her hands |
+| Clock Tower | Elsie | Elsie MacGill, aeronautical engineer | A white woman with red-brown hair to her chin, blue overalls and a cane. Runs the works. Hears a loose cog from across the street |
+| Town Hall Errands | Maryam | Maryam Mirzakhani, mathematician | An Iranian woman with short dark hair, a teal vest and her chain of office. The mayor. Plans on the floor, on sheets of paper as big as a bed |
+| Out and about | Christiaan | Christiaan Huygens, who built the first pendulum clock | A tall white man with long brown hair, wheeling a grandfather clock on a cart, to have it looked at |
+| | Evelyn | Evelyn Boyd Granville, mathematician | A Black girl with puffs who jumps from tooth to tooth |
+| | Abbas | Abbas ibn Firnas, inventor | An old man from al-Andalus with a white beard, in a wheelchair, who likes the middle of the ring |
+| | Fe | Fe del Mundo, doctor | A Filipino woman in a pink dress, pushing a pram |
+| | Yuan | Yuan Longping, who bred better rice | A Chinese man with a straw hat who looks after everybody's rows |
+| | Norbert | Norbert Rillieux, engineer | A Creole man with a short beard and a green waistcoat, in and out of the tower |
+
+## 6. Small games
+Three puzzles and toys and four surprises: `specs/games/w04-cogsworth.md`.
+
+| | Game | About where (x, z) | Part of |
+|---|------|--------------------|---------|
+| 1 | Cog bench | (0, 0) | The brass model of the town's cogs in the middle of the ring |
+| 2 | Ring of pots | (5.1, 6.8) | The round bed in the garden cog's hub |
+| 3 | Dovecote | (-13.6, 14.6) | The barn's dovecote on its pole, by the paddock |
+| 4 | Mouse and clock | the tower's face | The tower |
+| 5 | Counting sheep | (-23, 13) | The stile in the paddock's fence |
+| 6 | Cabbage caterpillar | (19.6, 10.4) | The cabbage row in the beds |
+| 7 | Musical cats | (15.4, -13.4) | The chairs put out for the festival beside the hall |

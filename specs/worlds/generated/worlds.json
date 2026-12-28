@@ -704,8 +704,8 @@
         "name": "Feed Barn",
         "skill": "w04.oa.multiplicative-comparison",
         "skill_title": "Times as many",
-        "job": "The draft horse eats 3 times as much as the pony. Load the feed carts.",
-        "decision": "Times as many or more than. Mix them up and an animal goes hungry or the cart overflows.",
+        "job": "The draft horse eats 3 times as much as the pony. Fill every trough as the sign says.",
+        "decision": "Times as many or more than. Mix them up and an animal goes hungry or is given too much.",
         "needs": [],
         "leads_to": [],
         "earlier_needs": [
@@ -718,8 +718,8 @@
         "name": "Garden Plots",
         "skill": "w04.oa.factors-multiples-primes",
         "skill_title": "Factors and multiples",
-        "job": "Plant seedlings in rectangular beds that fit the plot.",
-        "decision": "Which rectangles a number makes. A prime only makes one long row, which won't fit.",
+        "job": "Plant every seedling in the tray in one full rectangle.",
+        "decision": "Which rectangles a number makes. A prime only makes one long row.",
         "needs": [],
         "leads_to": [],
         "earlier_needs": [
@@ -732,8 +732,8 @@
         "name": "Clock Tower",
         "skill": "w04.oa.patterns-and-rules",
         "skill_title": "Rule machines",
-        "job": "Build a gear machine that rings the town chimes in a pattern.",
-        "decision": "Which rule makes the pattern. Fewest gears is a secret goal.",
+        "job": "Set the clock so that it rings at just the minutes on the list.",
+        "decision": "Where the pattern starts, and which rule makes it.",
         "needs": [],
         "leads_to": [],
         "earlier_needs": [
@@ -746,8 +746,8 @@
         "name": "Town Hall Errands",
         "skill": "w04.oa.multistep-word-problems",
         "skill_title": "Multi-step stories",
-        "job": "Plan the harvest festival: buses, tables, supplies.",
-        "decision": "Which steps, in which order, and what a remainder means (a bus with 3 empty seats still has to come).",
+        "job": "Plan the harvest festival: wagons, tables, plates.",
+        "decision": "Which steps, in which order, and what a remainder means (a wagon with 3 empty seats still has to come).",
         "needs": [
          "loading-dock"
         ],

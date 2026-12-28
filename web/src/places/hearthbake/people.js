@@ -974,6 +974,28 @@ export const People = (() => {
             3.4,
           )
         }
+        if (s.flower && Math.cos(ph) > -0.1) {
+          // A flower in the lapel.
+          const x = X(-w0 * 0.52, w0 * 0.7),
+            y = neck + 9.5
+          line(c, `M${x} ${y}q-1.4 3 -0.4 6`, '#3f7f3f', 1.8)
+          for (const [col, r] of [
+            ['#5e1f33', 3],
+            [s.flower, 2.1],
+          ]) {
+            c.fillStyle = col
+            for (let i = 0; i < 5; i++) {
+              const q = (i / 5) * TAU - TAU / 4
+              c.beginPath()
+              c.arc(x + Math.cos(q) * 2.7, y + Math.sin(q) * 2.7, r, 0, TAU)
+              c.fill()
+            }
+          }
+          c.fillStyle = '#ffd84a'
+          c.beginPath()
+          c.arc(x, y, 1.7, 0, TAU)
+          c.fill()
+        }
         if (s.tape) {
           const a = X(-9, 8),
             b = X(9, 8)

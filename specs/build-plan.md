@@ -221,6 +221,18 @@ The owner, Dec 27, on World 9's design: "Let's definitely stick with this design
 
 **Gate:** CI green, with a browser test of the trip to Halflife Hollow, a round in the Culture Room, and back out. World 4 plays as before. Then the owner plays it on his phone. Review gate as for every milestone.
 
+## W8 — Evenwheel, all of it
+The owner, Dec 27, before going to bed: "Yes, start both", to building Evenwheel overnight, "a whole new town of four shops (feed barn, garden plots, clock tower, festival planning) on a ring of turning cogs, plus its own puzzles and Easter eggs".
+
+**Specs, in order:** `design/world-04/cogsworth/evenwheel.md` → `stalls/w04-wheel-shops.md` → the four stalls (`stalls/w04-feed-barn.md`, `w04-garden-plots.md`, `w04-clock-tower.md`, `w04-town-hall-errands.md`) → `games/w04-cogsworth.md` → `design/world-04/places.md` §1.
+
+**Scope:**
+- [ ] The four stalls, each with its five levels, lessons and "For real?"
+- [ ] The town, its people, and the way there on World 4's map
+- [ ] Its three puzzles and four surprises
+
+**Gate**, for each stall: as for W5. For the town: as for W7. World 4's other towns play as before.
+
 ## After these
 Each new stall or town is its own milestone, and its design comes first. The owner wants to finish Octus Valley, and also sees "a risk of doing too much in one town up front without exploring the build of another town" (Dec 25). So both go on:
 - **Port Myriad**, small: W4, with a rough version of both its stalls built. The owner has played both. What comes next in each follows from how they play now (`stalls/w04-warehouse-floor.md` §9, `stalls/w04-loading-dock.md` §9).

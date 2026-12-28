@@ -1,0 +1,76 @@
+# Stall build spec: Town Hall Errands (World 4, Evenwheel)
+
+Status: **draft v1** — Dec 28, 2026. Teaches `w04.oa.multistep-word-problems` (4.OA.A.3). What it shares with the other shops is `w04-octus-shops.md` (**SH-nn**) and `w04-wheel-shops.md` (**EW-nn**). All of it is a proposal.
+
+## 1. The job
+Maryam plans the harvest festival. Each errand is one line on her list with a number missing: how many plates, how many tables, how many wagons. What is known hangs beside it on tags: 5 wagons, 8 people in each, 6 more on foot. On the desk is an adding machine that does any one sum, and only one at a time.
+
+**The decision** (TS-10) is which steps, in which order, and what to do with what is left over. The machine does the arithmetic. It doesn't know that a table with 2 empty chairs still has to be set.
+
+## 2. One round
+- TE-01: The order hangs at the right, big, with its picture and an empty number: "Tables for everyone: __". The story hangs at the top as two to four tags, each a picture, a number and a word or two, in the order it happened. They are the whole story: nothing else has to be read.
+- TE-02: The adding machine stands in the middle, with a slot on its left, a slot on its right and four keys between them: `+` `−` `×` `÷`. Drag a tag into a slot, or tap it and it goes to the first free one. A tag in a slot can be tapped or dragged out again.
+- TE-03: With both slots full the keys light up. Pressing one turns the crank: the two tags go in, the bell rings, and the answer comes up on a new tag **in the left slot**, ready for the next step. The machine's paper writes the step, `5 × 8 = 40`.
+- TE-04: `÷` gives what is left over as well: `46 ÷ 4 = 11 R 2`, on a tag with both. A step the machine can't do (less than nothing, a bigger number shared from a smaller) makes it cough and give the tags back. It says nothing about whether a step makes sense.
+- TE-05: The last line on the paper has an arrow. Tapping it takes that step back: its answer goes and its two tags are there again.
+- TE-06: Drag an answer to the order, or tap the order while the answer is in the left slot, and its number stands there in the player's ink. **An answer with something left over opens there in three**: `11`, `12` and `2`, that is, only the full ones, one more, or just what is left over. The player picks one of them. A tag of the story can't be the answer as it is.
+- TE-07: Submit is live once the order has a number.
+
+## 3. What happens
+The festival opens and the number is tried out, on the grass in front of the Town Hall, with everybody and everything in the story there to be counted.
+
+| Result | What the player sees | Maryam says |
+|--------|----------------------|-------------|
+| **Just enough** | Everyone sits, eats or rides off, the band plays, and Maryam throws her plan in the air | "Yes. That's just enough." |
+| **Not enough** | Somebody stands there with an empty plate, or is left on the grass as the last wagon goes. A pumpkin rolls away | "Not yet. That isn't enough." |
+| **Too many** | Geese sit down at the empty tables and tuck in their napkins; an empty wagon rolls off with a goat in it; a crate stands there half full, and its bottom falls out | "Not yet. That's too many." |
+
+- TE-10: **Why.** The steps of the errand as three pictures at most, each with its math: 5 wagons of 8, `5 × 8 = 40`; the walkers join, `40 + 6 = 46`; tables of 4, `46 ÷ 4 = 11 R 2`. Under the last one stands what the 2 are, drawn: "2 people still need a table." and the order's number with it, `12`. The player's own number, if it was another, stands crossed by nothing beside it: "You had 11."
+
+## 4. Levels
+| Level | The job | What is new | First round |
+|-------|---------|-------------|-------------|
+| 1 | Two steps: groups, and then some more or some fewer | One step's answer goes into the next | 4 wagons, 6 people in each, 3 on foot. Plates for everyone: 27 |
+| 2 | Two steps, and the last shares out evenly | Which comes first | 17 grown-ups, 15 children, 4 at a table. Tables for everyone: 8 |
+| 3 | Sharing leaves some over, and they count too | One more | 23 grown-ups, 27 children, 8 to a hay wagon. Wagons for everyone: 7 |
+| 4 | Sharing leaves some over, and the order says what matters: enough for all, only full ones, or what is left | What is left over can mean three things | 7 rows of pumpkins, 6 in each, 8 to a crate. Left for the pig: 2 |
+| 5 | Three steps, and sometimes a tag that nobody needs | Planning it all | 5 wagons, 8 people in each, 6 on foot, 4 at a table. Tables for everyone: 12 |
+
+- TE-15: No number that comes up is over 100 and none is less than 2. What is shared is shared among 3 to 9, and at levels 1 and 2 nothing is left over.
+- TE-16: From level 3 something is always left over, and the full ones, one more and what is left are three different numbers.
+- TE-17: There are at least five kinds of errand, each with its own pictures: people on wagons and on foot who need plates; people who need tables; people who need rides on hay wagons; pumpkins that go in crates; apples that go in pies. In each, it is plain what one of a thing is and how many it holds. Pumpkins and apples can ask for full crates or pies, or for what is left for the pig; people always need a place for all.
+- TE-18: At level 5, in about one round in three there is one tag more than is needed, like "3 songs by the band". Doing the steps in another order that comes to the same is as good.
+- TE-19: At level 1 taking away comes up as often as adding: "2 go home early".
+
+## 5. Words
+- TE-20: Opening line: **"Plan it one step at a time"**.
+- TE-21: The orders: "Plates for everyone", "Tables for everyone", "Wagons for everyone", "Full crates to sell", "Full pies to bake", "Left for the pig".
+- TE-22: **Learn how** uses ducks, boats and nests:
+
+| Step | Heading | Drawn | Words |
+|------|---------|-------|-------|
+| 1 | One step, then the next | 3 boats of 5 ducks, and 2 swimming | "3 boats bring 5 ducks each: 15. Then 2 more swim in: 17." |
+| 2 | Share them out | 4 nests of 4, and 1 duck | "A nest holds 4 ducks. 17 ÷ 4 is 4 full nests, and 1 duck left." |
+| 3 | What about the last one? | A fifth nest | "That duck needs a nest too. So it takes 5 nests." |
+
+- TE-23: **Learn more:**
+
+| Step | Heading | Drawn | Words |
+|------|---------|-------|-------|
+| 1 | The remainder | 17 ÷ 4 = 4 R 1 | "What is left after sharing is the *remainder*. 17 ÷ 4 = 4 R 1." |
+| 2 | It depends what you ask | The nests, three times over | "How many full nests? 4. Nests for everyone? 5. Ducks left over? 1." |
+| 3 | Does it make sense? | 17 beside 16 | "17 is near 16, and 16 ÷ 4 = 4. So about 4 or 5 nests is right, and 40 can't be." |
+
+- TE-24: No round has 5 in each of 3, and none comes to 17 to share.
+- TE-25: **For real?** "Does anybody really forget the last bus?"
+
+| Card | Drawn | Words |
+|------|-------|-------|
+| 1,128 soldiers | A long line, and a bus | "36 fit on a bus. How many buses? In 1982, 13-year-olds all over the country were asked." |
+| Most of them could divide | 1,128 ÷ 36 = 31 R 12 | "7 in 10 did the division: 31, and 12 left over." |
+| But the last 12? | 12 soldiers at a bus stop | "Few of them said 32. The rest left 12 soldiers standing there." |
+
+  Under them: "A number is only an answer once it fits the story." (Source: Richard Rothstein, *Lessons*, Economic Policy Institute, April 12, 2000.)
+
+## 6. Hidden in it (AD-12)
+Number tags that go in two at a time and come out as one make a **tree**, and two plans that look different may be the same tree. On the grass, one table always has the empty chairs. Maryam is named after Maryam Mirzakhani, who drew her mathematics on huge sheets of paper on the floor, as Maryam's plan lies on hers.
