@@ -8,6 +8,8 @@ export interface Chip {
   readonly ink: string
   /** Not true yet: only an outline in dashes (TS-58). */
   readonly open?: boolean
+  /** An exponent of what stands before it: smaller, and clearly raised (w09-hollow-shops.md HS-04). */
+  readonly up?: boolean
 }
 /** TS-58: what a round has to come to. Dashed and pale until it does, and then in the shop's own color for a goal. */
 export const goalChip = (
@@ -25,8 +27,15 @@ export const chipWide = (words: string, size: number): number =>
   widthOf(words, size, 700) + size * 0.8
 /** How high a chip is, for letters of a size. */
 export const CHIP = 1.34
+/** An exponent's letters, and how far its middle is over the middle of its row's. */
+const [UP, RAISE] = [0.72, 0.66]
+/** How much higher a row is for an exponent in it. */
+export const OVER = 0.42
+export const lifted = (row: Row): boolean =>
+  row.tokens.some(({ it }) => typeof it !== 'string' && it.up === true)
 /** A chip with its left edge at x and its middle at y. */
 export function chip(x: number, y: number, size: number, it: Chip, edge: string): string {
+  if (it.up) return chip(x, y - size * RAISE, size * UP, { ...it, up: false }, edge)
   const w = chipWide(it.chip, size)
   const h = size * CHIP
   return (
@@ -51,7 +60,7 @@ export function rowsOf(bits: readonly Bit[], width: number, size: number): Row[]
   let space = false
   for (const it of bits) {
     if (typeof it !== 'string') {
-      tokens.push({ it, w: chipWide(it.chip, size), space })
+      tokens.push({ it, w: chipWide(it.chip, it.up ? size * UP : size), space })
       space = false
       continue
     }

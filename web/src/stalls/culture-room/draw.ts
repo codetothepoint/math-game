@@ -1,7 +1,6 @@
 // What stands in the Culture Room, as SVG text (specs/stalls/w09-culture-room.md §5): the glass, the flask with its tag, the
 // brass rail with the minutes on it, and the equation. Where they go is plan.ts, and what they show is view.ts.
 import { C } from '../../places/world-09/colors.js'
-import { CHALK, widthOf } from '../bakery/view/writing.js'
 import {
   chip,
   CHIP,
@@ -15,6 +14,7 @@ import {
 } from '../shop/board.ts'
 import { needs, outcome } from '../shop/goal.ts'
 import type { Rect } from '../shop/kind.ts'
+import { box, dot, f, f2, path, see, text, wide } from '../shop/pen.ts'
 import type { Glass } from './plan.ts'
 import { RAIL, TAG, tagHigh } from './plan.ts'
 import { written } from './growth.ts'
@@ -34,57 +34,9 @@ import {
   WAKE,
 } from './skin.ts'
 
+export { box, dot, path, put, see, text, wide } from '../shop/pen.ts'
+
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
-const f = (v: number): string => String(Math.round(v * 10) / 10)
-const f2 = (v: number): string => String(Math.round(v * 100) / 100)
-
-// ── pen ──
-interface Line {
-  readonly fill?: string
-  readonly ink?: string
-  readonly w?: number
-  readonly more?: string
-}
-const look = ({ fill = 'none', ink, w = 2.4, more = '' }: Line): string =>
-  `fill="${fill}"${ink ? ` stroke="${ink}" stroke-width="${f2(w)}" stroke-linejoin="round" stroke-linecap="round"` : ''}${more ? ` ${more}` : ''}`
-export const path = (d: string, l: Line = {}): string => `<path d="${d}" ${look(l)}/>`
-export const oval = (x: number, y: number, rx: number, ry: number, l: Line = {}): string =>
-  `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" ${look(l)}/>`
-export const dot = (x: number, y: number, r: number, l: Line = {}): string => oval(x, y, r, r, l)
-export const box = (x: number, y: number, w: number, h: number, r: number, l: Line = {}): string =>
-  `<rect x="${f(x)}" y="${f(y)}" width="${f(Math.max(0, w))}" height="${f(Math.max(0, h))}" rx="${f(r)}" ${look(l)}/>`
-export const see = (k: number, inner: string): string =>
-  k <= 0 ? '' : k >= 1 ? inner : `<g opacity="${f2(k)}">${inner}</g>`
-export const put = (x: number, y: number, k: number, inner: string, turn = 0): string =>
-  `<g transform="translate(${f(x)} ${f(y)})${turn ? ` rotate(${f(turn)})` : ''}${k === 1 ? '' : ` scale(${f2(k)})`}">${inner}</g>`
-interface Words {
-  readonly fill?: string
-  readonly at?: 'start' | 'middle' | 'end'
-  readonly hand?: boolean
-  /** An edge round the letters, where they stand on something busy. */
-  readonly halo?: string
-}
-/** Words with their middle at the height y. */
-export function text(
-  x: number,
-  y: number,
-  size: number,
-  words: string,
-  { fill = INK, at = 'middle', hand = false, halo }: Words = {},
-): string {
-  const place = `x="${f(x)}" y="${f(y + size * (hand ? 0.33 : 0.35))}" font-size="${f(size)}" text-anchor="${at}"${hand ? ` font-family='${CHALK}'` : ''}`
-  return (
-    (halo
-      ? `<text ${place} fill="${halo}" stroke="${halo}" stroke-width="${f(size * 0.26)}" stroke-linejoin="round" aria-hidden="true">${words}</text>`
-      : '') + `<text ${place} fill="${fill}">${words}</text>`
-  )
-}
-export const wide = (words: string, size: number, hand = false): number =>
-  widthOf(words, size, 700, hand ? CHALK : undefined)
-/** The size at which words fit, from `most` down to `least`. */
-export const fitted = (words: readonly string[], most: number, least: number, w: number): number =>
-  Math.max(least, Math.min(most, ...words.map((s) => (most * w) / Math.max(1, wide(s, most)))))
-
 const mix = (a: readonly number[], b: readonly number[], t: number): string =>
   `rgb(${a.map((v, i) => String(Math.round(v + ((b[i] ?? v) - v) * t))).join(' ')})`
 
