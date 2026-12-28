@@ -79,7 +79,7 @@ describe('the errands (TE §4)', () => {
           // TE-24.
           e.come.way === 'groups' && e.come.many === 3 && e.come.each === 5,
           all === 17 || cameOf(e) === 17,
-          // TE-19a: they are all there to be counted.
+          // TE-15: they are all there to be counted.
           all > 60 || cameOf(e) > 60 || (e.size > 1 && right > 12),
           // A ride home isn't in what they came in.
           e.kind === 'wagons' && e.tags.some((t) => t.what === 'wagon'),
@@ -314,7 +314,10 @@ describe('the adding machine (TE-02 to TE-05)', () => {
     expect(g.key('Submit').node.disabled).toBe(false)
     g.press('Tables for everyone: 40')
     expect(work(g)?.hung).toBeNull()
-    g.press('Put 40 on the order')
+    // A tap on the answer itself puts it there too.
+    const other = open(part, { window: WINDOWS.wide, kept: at(5, e, { left: 2 }) })
+    g.tap(other.key('Take out 6 on foot').middle)
+    expect(work(g)?.hung).toBe('full')
     g.press(tagKey(e, 2))
     expect(work(g)?.hung).toBe('full')
     g.press('Plus')
@@ -470,6 +473,8 @@ describe('the festival (TE §3)', () => {
         RESULT.few,
       ],
       [5, first(5), { steps: 2 }, RESULT.many],
+      [5, some(5, (e) => e.kind === 'crates' && e.then?.op === '-'), {}, RESULT.right],
+      [5, some(5, (e) => e.kind === 'pies' && e.then?.op === '-'), {}, RESULT.right],
       [5, some(5, (e) => e.kind === 'wagons'), { steps: 2 }, RESULT.many],
     ]
     for (const [level, e, how, line] of tries) {
@@ -493,6 +498,18 @@ describe('the festival (TE §3)', () => {
       g.game.stop()
     }
   }, 30_000)
+
+  it('tries the number out in the corner, and piles up what is far too many under a sign', () => {
+    const e = first(5)
+    const g = open(part, { window: WINDOWS.wide, kept: kept(5, e.id) })
+    solve(g, e, { steps: 2 }) // 46 tables, where 12 are right
+    g.press('Submit')
+    run(6)
+    expect(art(g)).toContain('46')
+    expect(art(g)).toContain('30 more')
+    // Geese at the four that are drawn, with their napkins on.
+    expect(markup(g).split('#e8862a').length - 1).toBeGreaterThanOrEqual(4 * 4 * 2)
+  })
 
   it('SH-04: hurried, it ends as it does when it is watched', () => {
     const e = first(5)
@@ -549,6 +566,29 @@ describe('the festival (TE §3)', () => {
 })
 
 describe('what is read', () => {
+  it('nothing on the screen lies on anything else, in any window, for three tags to five', () => {
+    const five = some(5, (r) => r.spare !== null)
+    for (const window of [...Object.values(WINDOWS), [667, 375], [1024, 768]] as const)
+      for (const [level, e] of [
+        [1, first(1)],
+        [5, first(5)],
+        [5, five],
+      ] as const) {
+        const g = open(part, { window, kept: kept(level, e.id) })
+        const keys = g.all(/./).filter((k) => k.node.getAttribute('aria-label') !== 'Learn how')
+        keys.forEach((a, i) => {
+          for (const b of keys.slice(i + 1)) {
+            const over =
+              Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 1.5 &&
+              Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 1.5
+            const names = [a, b].map((k) => k.node.getAttribute('aria-label')).join(' on ')
+            expect(over, `${String(window)}: ${names}`).toBe(false)
+          }
+        })
+        g.game.stop()
+      }
+  })
+
   it('SH-31: no letters are too small, at any time', () => {
     for (const window of Object.values(WINDOWS))
       for (const [level, e] of [

@@ -15,8 +15,8 @@ const SPARE = ['songs', 'flags', 'kites']
 /** The tags an errand needs, by their places. */
 export const needed = (e: Errand): number[] =>
   e.tags.flatMap((t, i) => (SPARE.includes(t.what) ? [] : [i]))
-export const tagKey = (e: Errand, i: number): string => {
-  const t = e.tags[i]
+export const tagKey = (e: Errand, i: number | undefined): string => {
+  const t = e.tags[i ?? -1]
   if (!t) throw new Error('no such tag')
   return NAME.tag(e, t)
 }
@@ -29,11 +29,12 @@ export function solve(
   const tags = needed(e)
   const all = stepsOf(e).slice(0, steps)
   all.forEach((s, i) => {
-    if (i === 0) g.press(tagKey(e, tags[0]!))
-    g.press(tagKey(e, tags[i + 1]!))
+    if (i === 0) g.press(tagKey(e, tags[0]))
+    g.press(tagKey(e, tags[i + 1]))
     g.press(PRESS[s.op])
   })
-  const last = all.at(-1)!.to
+  const last = all.at(-1)?.to
+  if (!last) throw new Error('no steps')
   g.press(NAME.hang(last))
   if (last.rest) {
     const how =

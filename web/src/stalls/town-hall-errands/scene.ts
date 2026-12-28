@@ -150,7 +150,10 @@ export function festival(e: Errand, n: number): Festival {
     for (; left >= (e.ask === 'all' ? 1 : e.size); left -= Math.min(left, e.size))
       loose(Math.min(left, e.size))
     if (e.ask === 'full' && left > 0) pig(left, 0)
-    if (n > shown) blocks.push({ what: 'heap', w: 150, h: 96, n: n - shown })
+    if (n > shown) {
+      const k = e.kind === 'plates' ? 0.72 : 1
+      blocks.push({ what: 'heap', w: 150 * k, h: 96 * k, n: n - shown })
+    }
   }
   return { came, gone, all, arrive, from, blocks, to }
 }

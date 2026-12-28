@@ -6,8 +6,8 @@ import { ease, lerp, type Point, type Step } from '../../town-games/stage.ts'
 import type { Layout, Shop } from '../shop/kind.ts'
 import { sign } from '../shop/look.ts'
 import { comma } from '../shop/tens.ts'
-import { at, goat, goose, pig, villager, type Mood, type Pose } from './folk.ts'
-import { apple, bring, pumpkin, table, trough, wanted } from './goods.ts'
+import { at, goat, goose, pig, turned, villager, type Mood, type Pose } from './folk.ts'
+import { apple, bring, plate, pumpkin, table, trough, wanted } from './goods.ts'
 import { horizon } from './hall.ts'
 import { pack, type Put, type Room } from './pack.ts'
 import { unitOf, type Errand, type Verdict } from './rounds.ts'
@@ -206,22 +206,34 @@ export function fair(shop: Shop, root: SVGGElement) {
           if (breaks && burst > 0 && burst < 1) front.put('dust', x, c.y - 10, dust(burst), c.k)
         }
         if (b.what === 'heap' && e) {
-          const pile = wanted(e.kind, Math.min(e.size, 3))
-          for (let j = 0; j < 3; j++)
-            over.put(
-              `heap${String(j)}`,
-              x + (j % 2 ? 8 : -6) * c.k,
-              c.y - (26 + j * 20) * c.k * drop,
-              pile.under + pile.over,
-              c.k * 0.6,
-            )
+          const low = b.h / 96
+          if (e.kind === 'plates')
+            for (let j = 0; j < 9; j++)
+              over.put(
+                `heap${String(j)}`,
+                x + ((j * 5) % 3) * 2,
+                c.y - (24 + j * 6) * c.k * drop,
+                plate(j === 8, 17),
+                c.k,
+              )
+          else {
+            const pile = wanted(e.kind, Math.min(e.size, 3))
+            for (let j = 0; j < 3; j++)
+              over.put(
+                `heap${String(j)}`,
+                x + (j % 2 ? 8 : -6) * c.k,
+                c.y - (26 + j * 20) * c.k * drop,
+                pile.under + pile.over,
+                c.k * 0.6,
+              )
+          }
           over.put(
             'many',
             x,
             c.y,
             box(-66, -28, 132, 32, 9, { fill: '#fffaf0', w: 3.4 }) +
               sign(0, -12, `${comma(b.n)} more`, 24),
-            c.k * pop,
+            c.k * pop * low,
           )
         }
         if (b.what === 'pig') {

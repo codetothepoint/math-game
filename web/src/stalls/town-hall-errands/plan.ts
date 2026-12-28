@@ -46,11 +46,13 @@ export function plan(at: Layout, count: number): Plan {
   // Where a window is high enough, the story has the whole of its width.
   const over = !tall && play.h > play.w * 0.6
   const strip: Rect = over ? play : main
+  /** Its paper hangs down in front of the desk, and the machine has the width. */
+  const hangs = tall || over
   const rows = tall && count > 3 ? 2 : 1
   const cols = Math.ceil(count / rows)
   const k = Math.min(
     (strip.w - gap * (Math.max(cols, tall ? 3 : 4) - 1)) / Math.max(cols, tall ? 3 : 4) / TAG.w,
-    ((tall ? play.h * 0.36 : play.h * 0.4) - 26 - gap * (rows - 1)) / rows / TAG.h,
+    (play.h * (tall ? 0.36 : over && !wide ? 0.28 : 0.4) - 26 - gap * (rows - 1)) / rows / TAG.h,
     1.45,
   )
   const [tw, th] = [TAG.w * k, TAG.h * k]
@@ -73,23 +75,23 @@ export function plan(at: Layout, count: number): Plan {
   const area: Rect = tall
     ? { x: play.x + 4, y: under + 20, w: play.w - 8, h: (low - under) * 0.45 }
     : { x: main.x, y: under + 16, w: main.w, h: low - under - 16 - (wide ? 10 : 4) }
-  const paperW = tall ? play.w * 0.44 : clamp(area.w * 0.25, 150, 240)
-  const mw = Math.min(area.w - crank - (tall ? 6 : paperW + 8), 760)
+  const paperW = tall ? play.w * 0.44 : over ? area.w * 0.44 : clamp(area.w * 0.25, 150, 240)
+  const mw = Math.min(area.w - crank - (hangs ? 6 : paperW + 8), 760)
   const eq = tall ? 0 : clamp(mw * 0.09, 34, 60)
   const pad = clamp(mw * 0.034, 16, 24)
-  const key = Math.max(finger - 1, Math.min(84, mw * 0.12))
+  const key = Math.max(finger - 1, Math.min(92, mw * 0.12))
   const keysW = key * 2 + 10
   const slotK = Math.min(
     (mw - pad * 2 - keysW - (tall ? 40 : 52) - eq) / 2 / TAG.w,
-    (area.h - 74) / TAG.h,
+    (area.h * (over ? 0.62 : 1) - 74) / TAG.h,
     1.35,
   )
   const [sw, sh] = [TAG.w * slotK, TAG.h * slotK]
   const inner = Math.max(sh, keysW)
   const mh = Math.min(area.h, inner + 100)
-  const whole = crank + mw + (tall ? 0 : paperW + 8)
+  const whole = crank + mw + (hangs ? 0 : paperW + 8)
   const mx = area.x + (area.w - whole) / 2 + crank
-  const my = area.y + (area.h - mh) * (tall ? 0.3 : over ? 0.5 : 0.6)
+  const my = area.y + (over ? 14 : (area.h - mh) * (tall ? 0.3 : 0.6))
   const machine: Rect = { x: mx, y: my, w: mw, h: mh }
   const mid = my + (mh - 34) / 2 + 12
   const spare = mw - pad * 2 - sw * 2 - keysW - eq
@@ -105,7 +107,14 @@ export function plan(at: Layout, count: number): Plan {
   }))
   const paper: Rect = tall
     ? { x: play.x + 6, y: my + mh - 6, w: paperW, h: low - my - mh - 4 }
-    : { x: mx + mw - 6, y: my - 6, w: paperW + 6, h: mh - 24 }
+    : over
+      ? {
+          x: mx + mw - paperW - 24,
+          y: my + mh - 6,
+          w: paperW,
+          h: low + (wide ? 0 : 26) - my - mh - 6,
+        }
+      : { x: mx + mw - 6, y: my - 6, w: paperW + 6, h: mh - 24 }
   const oy = tall ? my + mh + 18 : over ? under + 22 : play.y + 6
   const order: Rect = {
     x: play.x + play.w - orderW,

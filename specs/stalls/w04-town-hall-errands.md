@@ -8,22 +8,22 @@ Maryam plans the harvest festival. Each errand is one line on her list with a nu
 **The decision** (TS-10) is which steps, in which order, and what to do with what is left over. The machine does the arithmetic. It doesn't know that a table with 2 empty chairs still has to be set.
 
 ## 2. One round
-- TE-01: The order hangs at the right, big, with its picture and an empty number: "Tables for everyone: __". The story hangs at the top as two to four tags, each a picture, a number and a word or two, in the order it happened. They are the whole story: nothing else has to be read.
-- TE-02: The adding machine stands in the middle, with a slot on its left, a slot on its right and four keys between them: `+` `−` `×` `÷`. Drag a tag into a slot, or tap it and it goes to the first free one. A tag in a slot can be tapped or dragged out again.
+- TE-01: The order hangs at the right, big, with its picture and an empty number: "Tables for everyone: __". The story hangs at the top as three to five tags, each a picture, a number and a word or two, in the order it happened. They are the whole story: nothing else has to be read. A tag that is in the machine, or has gone through it, leaves its pale shadow on the string, so that the story can be looked at to the end.
+- TE-02: The adding machine stands in the middle, with a slot on its left, a slot on its right and four keys between them: `+` `−` `×` `÷`. Drag a tag into a slot, or tap it and it goes to the first free one. A tag in a slot can be tapped or dragged out again. Under the slots a painted arrow leads from the `=` back to the slot on the left.
 - TE-03: With both slots full the keys light up. Pressing one turns the crank: the two tags go in, the bell rings, and the answer comes up on a new tag **in the left slot**, ready for the next step. The machine's paper writes the step, `5 × 8 = 40`.
-- TE-04: `÷` gives what is left over as well: `46 ÷ 4 = 11 R 2`, on a tag with both. A step the machine can't do (less than nothing, a bigger number shared from a smaller) makes it cough and give the tags back. It says nothing about whether a step makes sense.
+- TE-04: `÷` gives what is left over as well: `46 ÷ 4 = 11 R 2`, on a tag with both. A step the machine can't do (less than nothing, a bigger number shared from a smaller, more than its 9,999, or going on with something left over) makes it cough and give the tags back. An answer stays in its slot. It says nothing about whether a step makes sense.
 - TE-05: The last line on the paper has an arrow. Tapping it takes that step back: its answer goes and its two tags are there again.
-- TE-06: Drag an answer to the order, or tap the order while the answer is in the left slot, and its number stands there in the player's ink. **An answer with something left over opens there in three**: `11`, `12` and `2`, that is, only the full ones, one more, or just what is left over. The player picks one of them. A tag of the story can't be the answer as it is.
+- TE-06: Drag an answer to the order, or tap the answer or the order, and its number stands there in the player's ink. Tapped once more it comes off, and so it does when the machine goes on or a step is taken back. **An answer with something left over opens there in three**: `11`, `12` and `2`, that is, only the full ones, one more, or just what is left over, with "full ones", "one more" and "left over" under them. The player picks one of them, and can pick another as long as they stand there. A tag of the story can't be the answer as it is.
 - TE-07: Submit is live once the order has a number.
 
 ## 3. What happens
-The festival opens and the number is tried out, on the grass in front of the Town Hall, with everybody and everything in the story there to be counted.
+The festival opens and the number is tried out, on the grass in front of the Town Hall, with everybody and everything in the story there to be counted. First they come, as the story says: in their wagons and boats, on foot, in rows and baskets, some more after them, and some who go home or are eaten by the goat. Then as many tables, wagons, plates, crates or pies as the order says stand there, and everybody goes to a place. The order hangs in the corner with its number all the while. Of what is far too many, four are there to be seen and the rest are a pile with a sign, "30 more".
 
 | Result | What the player sees | Maryam says |
 |--------|----------------------|-------------|
-| **Just enough** | Everyone sits, eats or rides off, the band plays, and Maryam throws her plan in the air | "Yes. That's just enough." |
-| **Not enough** | Somebody stands there with an empty plate, or is left on the grass as the last wagon goes. A pumpkin rolls away | "Not yet. That isn't enough." |
-| **Too many** | Geese sit down at the empty tables and tuck in their napkins; an empty wagon rolls off with a goat in it; a crate stands there half full, and its bottom falls out | "Not yet. That's too many." |
+| **Just enough** | Everyone sits, eats or rides off, or the pig has its dinner, a band of two geese and a goat plays on the balcony, and Maryam throws her plan in the air | "Yes. That's just enough." |
+| **Not enough** | Somebody stands there with a fork and no plate or table, or is left waving on the grass as the last wagon goes, and a pumpkin rolls by. Pumpkins or apples enough for one more lie there, or some that the pig doesn't get, and one rolls away | "Not yet. That isn't enough." |
+| **Too many** | Geese sit down at the empty tables, or behind the plates to spare, and tuck in their napkins; an empty wagon rolls off with a goat in it; a crate stands there half full, and its bottom falls out, or a pie's crust falls in; the pig gets rounder on what was in the crates, and they have gaps | "Not yet. That's too many." |
 
 - TE-10: **Why.** The steps of the errand as three pictures at most, each with its math: 5 wagons of 8, `5 × 8 = 40`; the walkers join, `40 + 6 = 46`; tables of 4, `46 ÷ 4 = 11 R 2`. Under the last one stands what the 2 are, drawn: "2 people still need a table." and the order's number with it, `12`. The player's own number, if it was another, stands crossed by nothing beside it: "You had 11."
 
@@ -31,16 +31,16 @@ The festival opens and the number is tried out, on the grass in front of the Tow
 | Level | The job | What is new | First round |
 |-------|---------|-------------|-------------|
 | 1 | Two steps: groups, and then some more or some fewer | One step's answer goes into the next | 4 wagons, 6 people in each, 3 on foot. Plates for everyone: 27 |
-| 2 | Two steps, and the last shares out evenly | Which comes first | 17 grown-ups, 15 children, 4 at a table. Tables for everyone: 8 |
+| 2 | Two steps, and the last shares out evenly | Which comes first | 19 grown-ups, 13 children, 4 at a table. Tables for everyone: 8 |
 | 3 | Sharing leaves some over, and they count too | One more | 23 grown-ups, 27 children, 8 to a hay wagon. Wagons for everyone: 7 |
 | 4 | Sharing leaves some over, and the order says what matters: enough for all, only full ones, or what is left | What is left over can mean three things | 7 rows of pumpkins, 6 in each, 8 to a crate. Left for the pig: 2 |
 | 5 | Three steps, and sometimes a tag that nobody needs | Planning it all | 5 wagons, 8 people in each, 6 on foot, 4 at a table. Tables for everyone: 12 |
 
-- TE-15: No number that comes up is over 100 and none is less than 2. What is shared is shared among 3 to 9, and at levels 1 and 2 nothing is left over.
+- TE-15: No number that comes up is over 100 and none is less than 2. What is shared is shared among 3 to 9, and at levels 1 and 2 nothing is left over. No more than 60 come, and no more than 12 tables, wagons, crates or pies are right, so that all of them can be seen and counted. No number stands on two tags of a story, and the answer is on none of them. At levels 1 and 2 no other plan that uses every tag comes to the right number by luck.
 - TE-16: From level 3 something is always left over, and the full ones, one more and what is left are three different numbers.
-- TE-17: There are at least five kinds of errand, each with its own pictures: people on wagons and on foot who need plates; people who need tables; people who need rides on hay wagons; pumpkins that go in crates; apples that go in pies. In each, it is plain what one of a thing is and how many it holds. Pumpkins and apples can ask for full crates or pies, or for what is left for the pig; people always need a place for all.
-- TE-18: At level 5, in about one round in three there is one tag more than is needed, like "3 songs by the band". Doing the steps in another order that comes to the same is as good.
-- TE-19: At level 1 taking away comes up as often as adding: "2 go home early".
+- TE-17: There are five kinds of errand, each with its own pictures: people on wagons, in boats and on foot who need plates; people who need tables; people who need rides on hay wagons; pumpkins that go in crates; apples that go in pies. In each, it is plain what one of a thing is and how many it holds. Pumpkins and apples can ask for full crates or pies, or for what is left for the pig; people always need a place for all. People come in wagons or boats, as grown-ups and children, or all at once; pumpkins in rows, orange and white; apples in baskets, red and green. Whoever needs a ride home on a hay wagon came by boat or on foot, so that no two sorts of wagon are in one story.
+- TE-18: At level 5, in about one round in three there is one tag more than is needed, like "3 songs by the band", flags on the hall or kites in the sky. Doing the steps in another order that comes to the same is as good.
+- TE-19: At level 1 taking away comes up as often as adding: "2 go home early". From the pumpkins and the apples some are "eaten by the goat".
 
 ## 5. Words
 - TE-20: Opening line: **"Plan it one step at a time"**.

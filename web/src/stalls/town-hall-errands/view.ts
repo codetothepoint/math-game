@@ -136,8 +136,9 @@ function make(shop: Shop): ShopGame<Errand> {
     const { answer } = sums()
     const n = number()
     const open = work.hung !== null && !!answer?.rest
-    const over = held?.what === 'answer' && held.moved
-    const lit = over && inside(q.order, held.at, 20)
+    const hand = held?.what === 'answer' && held.moved ? held : null
+    const over = hand !== null
+    const lit = hand !== null && inside(q.order, hand.at, 20)
     const head = q.order.y + 34 + Math.min(35, q.order.w * 0.135) * 2.1
     const foot = open ? (q.three[0]?.y ?? 0) : q.number.y
     let out = sheet(e, q.order, foot - head - 12)

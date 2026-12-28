@@ -82,7 +82,7 @@ function math(
   y: number,
   size: number,
   w: number,
-  parts: readonly (readonly [text: string, ink?: string, k?: number])[],
+  parts: readonly (readonly [text: string, ink?: string | undefined, k?: number])[],
 ): string {
   const wide = (s: number): number =>
     parts.reduce((sum, [t]) => sum + widthOf(t, s, 700) + s * 0.3, -s * 0.3)

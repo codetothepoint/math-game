@@ -198,9 +198,9 @@ export function paper(p: Plan, lines: readonly Line[], fresh: number): string {
     .map((l, i) => {
       const b = rowAt(r, i)
       const last = i === lines.length - 1
-      const back = last ? Math.min(b.h - 8, 46) : 0
+      const back = last ? Math.min(b.h - 8, 42) : 0
       const [a, z] = [`${comma(l.a)} ${SIGN[l.op]} ${comma(l.b)} =`, reads(l.to)]
-      const room = b.w - 26 - Math.min(rowH(r) - 8, 46)
+      const room = b.w - 26 - Math.min(rowH(r) - 8, 42)
       const size = Math.min(
         31,
         rowH(r) * 0.6,
