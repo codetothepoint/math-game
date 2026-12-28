@@ -9,21 +9,21 @@ Otis gets the word out. Four events are coming, each on its own day. Some word g
 
 ## 2. One round
 - RM-01: Two big cards: **Flyers**, with a press, "reach 200 more people every day" and `people = 200 × days`; **A post**, with a phone and people passing it on, "starts with 10 people, doubles every day" and `people = 10 × 2^days`. Each has room for all four events.
-- RM-02: Four event tickets, each with its name, a picture and "in 6 days". The player drags each to a card, or taps the ticket and then the card. It can be moved or taken back.
-- RM-03: Submit is live with all four sent. The calculator (HS-20) can be opened at any time.
+- RM-02: Four event tickets, each with its name, a picture and "in 6 days". The player drags each to a card, or taps the ticket and then the card. What is held is over the finger, and the card that would catch it glows. It can be moved or taken back: a ticket goes from a card to the other one or to the tray in the same two ways, and one that is let go over nothing goes back to where it was.
+- RM-03: Submit is live with all four sent, or at level 5 once the slider has been moved. The calculator (HS-20) can be opened at any time.
 
 ## 3. What happens
-Both lines draw themselves day by day on one graph, and each event lights up on its day, on the line it was sent by.
+The graph comes over the cards. Both lines draw themselves day by day on it, and each event lights up on its day, on the line it was sent by, while its row comes up on the paper. In all it takes about four seconds.
 
 | Result | What the player sees | Otis says |
 |--------|----------------------|-----------|
 | Right | Every event is on the higher line | "Yes. Everybody heard in time." |
-| A late event went by flyer | It lights up on the lower line, with both numbers | "Not yet. By then the post had passed the flyers." |
+| A late event went by flyer | It lights up on the lower line, with both numbers | "Not yet. By then the post was ahead." |
 | An early event went by post | The same | "Not yet. That soon, the post was still small." |
 | Both kinds | The same | "Not yet. Some went the slower way." |
 
-- RM-10: **Why.** The paper lists the events with how many people each reached, a tick at those that couldn't have reached more, and at the others what the other way would have reached.
-- RM-11: The graph's upright axis ends a little above the flyers' last number; where the post leaves the top, an arrow and its number say how far it went.
+- RM-10: **Why.** The paper lists the events with how many people each reached, a tick at those that couldn't have reached more, and at the others an arrow up and what the other way would have reached. On the graph an arrow goes from what such an event did reach up to what it could have, with both numbers where they have room. When all of it is right the higher line is lit all along, and there is a ring where the two cross. No ring and no light after a miss.
+- RM-11: The graph's upright axis ends a little above the flyers' last number, or above the post's on the first day it is ahead where that is more, so that the crossing is always in sight; where the post leaves the top it goes on out of sight, an event on a later day has an arrow at the top in place of a dot, and a number says how far the post had come on the last day.
 
 ## 4. Levels
 | Level | What is new |
@@ -36,11 +36,11 @@ Both lines draw themselves day by day on one graph, and each event lights up on 
 
 The banner is "Reach the most people before each event.", and the second line "By flyer, or by online post?". At level 5 it is "When does the post first get ahead?" and "Pick the first day it reaches more."
 
-- RM-20: The day the post gets ahead is worked out exactly, and never is one day a tie. The four days are all different, from 2 to at most 20. At least one event belongs to each way, and one, two or three of them to the post about as often. One of the four is the last day the flyers are ahead or the first the post is, in every round but the easiest. Tickets lie in no order of days.
+- RM-20: The day the post gets ahead is worked out exactly, and never is one day a tie, from day 1 to day 20. The four days are all different, from 2 to at most 20. At least one event belongs to each way, and one, two or three of them to the post about as often. One of the four is the last day the flyers are ahead or the first the post is, in every round but the easiest. Tickets lie in no order of days. No event's number is over three million, and the two ways are at least a twentieth apart on its day, so that the graph shows which is higher. How the four days are spaced doesn't say where the crossing is either: no rule about the days alone is right in more than two rounds of five.
 - RM-21: Level 1: 50 to 600 people a day; the post starts with 2, 5, 10 or 20 and doubles, or triples. Level 2 the same with 200 to 2,000 to start with.
-- RM-22: At level 3 the cards are "Way A" and "Way B" with a picture of a crowd, and a small table: day 1, day 2, day 3. Which of them multiplies changes from round to round. Often both begin alike, as 100, 200 and then 300 or 400, so the third day matters. Otis says here "Yes. You saw which one multiplies.", "Not yet. The one that multiplies was ahead by then.", "Not yet. The one that adds was still ahead." and, for both kinds, the line of §3.
+- RM-22: At level 3 the cards are "Way A" and "Way B" with a picture of a crowd, and a small table: day 1, day 2, day 3. The banner's second line is "By Way A, or by Way B?". Which of them multiplies changes from round to round. In about half the rounds both begin alike, each growing as many times over from day 1 to day 2 (100, 200 and 15, 30), so the third day matters; in the others the one that adds has a head start, or begins behind. An event is never on a day that the table shows. On day 3 the one that adds is always ahead, because it has an event to win after that; when it stops being ahead is still to be worked out. Otis says here "Yes. You saw which one multiplies.", "Not yet. The one that multiplies was ahead.", "Not yet. The one that adds was still ahead." and, for both kinds, the line of §3.
 - RM-23: Level 4: 1,000 to 20,000 people a day.
-- RM-24: Level 5: one event, "Save the date", and a day slider from 1 to 14 or 20. The answer is never on its first two notches or its last. The rules are those of levels 1, 2 and 4. The result shows both numbers on the day and on the day before. Otis: "Yes. The first day it is ahead, and it stays ahead.", "Not yet. The flyers are still ahead that day." and "Not yet. It was ahead before that."
+- RM-24: Level 5: one event, "Save the date", and a day slider from 1 to 14 or 20. The answer is never on its first two notches or its last. The rules are those of levels 1, 2 and 4, and no day of the slider comes to more than eight digits. Days count from day 1: the handful that the post starts with is there before the first flyer, and is nobody's lead. The result shows both numbers on the day and, but for day 1, on the day before. After a miss the lines are drawn no farther than the day that was picked; after a right one they go on to the slider's end. Otis: "Yes. From that day on it stays ahead.", "Not yet. The flyers are still ahead that day." and "Not yet. It was ahead before that."
 - RM-25: Fixed first rounds:
 
 | Level | The rules | Days | By post |
@@ -51,7 +51,7 @@ The banner is "Reach the most people before each event.", and the second line "B
 | 4 | 10,000 × days; 10 × 2^days | 9, 13, 14, 17 | 14 and 17 |
 | 5 | 1,000 + 500 × days; 5 × 2^days | 1 to 14 | Day 11 |
 
-- RM-26: Harder as it goes: first the events are far from the crossing, then next to it.
+- RM-26: Harder as it goes: first no event is next to the crossing, then one is, then one on each side of it. At level 5 the rules are first those of level 1, then those of level 2, then those of level 4.
 - RM-27: Events are ordinary ones of a small town: bake sale, movie night, big game, town fair, book swap, dance, open mic, bike race, plant sale, puppet show.
 
 ## 5. Words
@@ -72,7 +72,7 @@ The banner is "Reach the most people before each event.", and the second line "B
 | 2 | How to tell | Differences under one row, ratios under the other | "Linear has equal *differences*. Exponential has equal *ratios*." |
 | 3 | A head start | `500 + 30t` and `4 × 2^t` | "A head start moves the crossing later. It never stops it." |
 
-  No round has 30 a day or a post that starts with 4 (TS-35).
+  No round has 30 a day or a post that starts with 4, and no table of level 3 begins with either (TS-35).
 - RM-32: **For real?** Heading: "Does word really spread like that?"
 
 | Picture | Heading | Words |
@@ -84,9 +84,10 @@ The banner is "Reach the most people before each event.", and the second line "B
   Last line: "Rumors, colds and chain letters all start out this way."
 
 ## 6. On the screen
-- RM-40: Wide: the two cards on the left, the tickets at the right over Submit. Upright: the cards one over the other, the tickets under them. The graph takes the cards' place.
+- RM-40: Wide: the two cards on the left, the tickets at the right over Submit. Upright: the cards one over the other, the tickets under them. The graph takes the cards' place, and the list the tickets'. At level 5 the slider is under the cards, and the page of a calendar with the day on it is where the tickets are. In the smallest windows the pictures and then the words on the cards go, and the rule stays: "people =" on a row of its own, or only the equals sign, right after the card's name.
+- RM-43: The calculator's button is beside Submit, over it, or on the tray, whichever has room. While it is open the cards make way for it where the window is big enough for that (927 by 400, the unfolded phone and an upright one of 860 are), so that both rules, the tickets and the slider can still be read and used beside it. It goes when the result comes.
 - RM-41: By keys and by ear: a ticket is a button that says its event, its day and where it is; pressing it moves it on to the next way. The result says for each event how many it reached, and the other way's number.
-- RM-42: Sounds: paper as a ticket is put down, a soft note for each event as it lights up.
+- RM-42: Sounds: paper as a ticket is put down, and a picture on the card that does what it does, once; a tick for each day of the slider; a soft note for each event as it lights up, higher as the days go on; and then a bell or a soft thump.
 
 ## Sources
 Ice Bucket Challenge: Facebook newsroom, Aug 18, 2014; the counts to September 1: Wikipedia, "Ice Bucket Challenge".
