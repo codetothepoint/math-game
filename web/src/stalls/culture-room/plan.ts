@@ -1,14 +1,20 @@
-// Where everything is in the Culture Room, for any window (specs/stalls/w09-culture-room.md §5, CR-55 to CR-57). The glass is the
-// last thing to get smaller: in a low window the lens goes first, then the dawn. All in the drawing's units, which are dp, but
-// for a window bigger than the picture it was designed in, where everything grows with it.
+// Where everything is in the Culture Room, for any window (specs/stalls/w09-culture-room.md §5, CR-55 to CR-57): the goal along
+// the top, the glass with its rail, and the equation with Submit, beside the glass in a wide window and under it in the others.
+// All in the drawing's units, which are dp, but for a window bigger than the picture it was designed in, where everything grows
+// with it.
 import type { Edges, Fit, Point, View } from '../../town-games/stage.ts'
+import { widthOf } from '../bakery/view/writing.js'
+import { evenRows } from '../shop/board.ts'
+import { goalCard } from '../shop/goal.ts'
 import type { Place, Rect, Shape } from '../shop/kind.ts'
 import { shapeOf } from '../shop/shop.ts'
 import type { Night } from './rounds.ts'
+import { factsOf, SIGN } from './words.ts'
+import { fresh } from './work.ts'
 
 /** What each arrangement was designed in. The wide one is specs/design/world-09/growth/reference/culture-room-round.png. */
 const SIZE: Readonly<Record<Shape, readonly [w: number, h: number]>> = {
-  wide: [1200, 560],
+  wide: [1000, 430],
   square: [830, 830],
   tall: [560, 1040],
 }
@@ -24,61 +30,39 @@ export interface Plan extends Place {
   readonly shape: Shape
   /** All of the window that is safe to use. */
   readonly whole: Rect
-  /** The glass with its rail and the times under it. */
+  /** The glass with its rail, the times under it and, with no room beside the flask, what there is to know about it. */
   readonly wall: Rect
-  /** The top of the bench. */
-  readonly bench: number
-  readonly window: Rect | null
-  readonly order: Rect
-  /** What the flask holds and how fast it doubles: beside the lens on the bench, on a card, or, with no room, in the order. */
-  readonly label: (Rect & { readonly card: boolean }) | null
-  readonly lens: (Point & { readonly r: number }) | null
-  readonly shaker: Rect | null
-  readonly book: Rect
-  readonly stone: Rect
+  /** The equation, in two rows where it is beside the glass (`tall`). */
+  readonly sum: Rect & { readonly tall: boolean }
+  readonly board: NonNullable<Place['board']>
+  readonly forReal: Rect
 }
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
 const rect = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h })
-/** Ynés with her feet out of sight, and how high the middle of her face is. */
-const HEAD = 100
 
 export function planOf(view: View, shape: Shape): Plan {
   const { dp, safe } = view
   const [x0, y0] = [view.left + safe.left * dp, view.top + safe.top * dp]
   const W = view.right - view.left - (safe.left + safe.right) * dp
   const H = view.bottom - view.top - (safe.top + safe.bottom) * dp
-  const p =
-    shape === 'wide'
-      ? H >= 520 && W >= 1080
-        ? wide(W, H)
-        : low(W, H)
-      : shape === 'square' && H >= 700 && W >= 740
-        ? square(W, H)
-        : shape === 'square'
-          ? small(W, H)
-          : tall(W, H)
+  // The chevron and the menu button are the game's own, and are the same size on every screen (game.css).
+  const p = shape === 'wide' ? wide(W, H, dp) : upright(W, H, dp)
   return { ...shifted(p, x0, y0), shape, whole: rect(x0, y0, W, H) }
 }
 type Bare = Omit<Plan, 'shape' | 'whole'>
 /** The plans are worked out from the safe corner. */
 function shifted(p: Bare, x: number, y: number): Bare {
   const by = <T extends Point>(r: T): T => ({ ...r, x: r.x + x, y: r.y + y })
-  const { cut } = p.keeper
   return {
     ...p,
     play: by(p.play),
     corner: by(p.corner),
     wall: by(p.wall),
-    bench: p.bench + y,
-    window: p.window && by(p.window),
-    order: by(p.order),
-    label: p.label && by(p.label),
-    lens: p.lens && by(p.lens),
-    shaker: p.shaker && by(p.shaker),
-    book: by(p.book),
-    stone: by(p.stone),
-    keeper: { ...by(p.keeper), ...(cut === undefined ? {} : { cut: cut + y }) },
+    sum: by(p.sum),
+    board: { ...by(p.board), face: by(p.board.face) },
+    forReal: by(p.forReal),
+    keeper: by(p.keeper),
     say: { ...by(p.say), to: by(p.say.to) },
     buttons: {
       learnHow: by(p.buttons.learnHow),
@@ -88,236 +72,82 @@ function shifted(p: Bare, x: number, y: number): Bare {
     },
   }
 }
-/** The big buttons: Submit at the right end of the bench, and Again and Next where it was. */
-function buttons(W: number, right: number, y: number, h: number, submit: number): Place['buttons'] {
-  const learn = Math.min(208, W - 136)
-  const high = W > 1080 ? 50 : 46
-  const [again, next, gap] = W < 300 ? [82, 90, 8] : [104, 114, 10]
+/** The big buttons: Submit, and Again and Next where it was. */
+function buttons(learnHow: Rect, submit: Rect): Place['buttons'] {
+  const { x, y, w, h } = submit
+  const again = (w - 10) * 0.46
   return {
-    learnHow: rect((W - learn) / 2, 5, learn, high),
-    submit: rect(right - submit, y, submit, h),
-    again: rect(right - next - gap - again, y, again, h),
-    next: rect(right - next, y, next, h),
+    learnHow,
+    submit,
+    again: rect(x, y, again, h),
+    next: rect(x + again + 10, y, w - 10 - again, h),
   }
 }
-const BUTTONS = 228
-const buttonsWide = (W: number): number => (W < 300 ? 180 : BUTTONS)
-const keeper = (x: number, bench: number, k: number, sunk: number, phi: number) => ({
-  x,
-  y: bench + sunk,
-  k,
-  phi,
-  cut: bench - 3,
-})
-const face = (k: { x: number; y: number; k: number }, side: -1 | 1): Point => ({
-  x: k.x + side * 16 * k.k,
-  y: k.y - HEAD * k.k,
-})
-const LEFT = -Math.PI / 4
-const RIGHT = Math.PI / 4
-
-/** The picture: a wide window with height to spare. */
-function wide(W: number, H: number): Bare {
-  const bench = H - 128
-  const col = W - 375
-  const k = keeper(W - 208, bench, 2.05, 56, LEFT)
-  const order = rect(W - 236, 84, 206, 124)
-  const y = bench + 22
+/** The picture, and a phone held sideways. */
+function wide(W: number, H: number, dp: number): Bare {
+  const m = W > 700 && H > 340 ? 14 : 8
+  const bar = 60 * dp
+  const learn = rect(W - bar - (W > 760 ? 160 : 122), 6, W > 760 ? 156 : 116, W > 760 ? 48 : 46)
+  const high = W < 600 ? 68 : W < 820 ? 64 : H > 370 ? 58 : 54
+  const card = rect(bar + 2, 6, learn.x - 10 - bar - 2, high)
+  // The way to the real world is at the end of the goal, or with little room there beside Submit.
+  const real = card.w >= 420 ? (W > 760 ? 104 : 90) : 0
+  const top = 6 + high + (H > 370 ? 12 : 8)
+  const col = clamp(W * 0.3, 224, 360)
+  const x = W - m - col
+  const aside = real ? 0 : 88
+  const deep = H > 340 ? 58 : 48
+  const submit = rect(x + aside, H - m - 6 - deep, col - aside, deep)
+  const sum = rect(x, top, col, submit.y - 10 - top)
   return {
-    bench,
-    wall: rect(34, 76, col - 19 - 34, bench - 76),
-    window: rect(col + 13, 66, 108, bench - 84),
-    order,
-    shaker: rect(W - 160, bench - 142, 146, 140),
-    keeper: k,
-    // Over the window: between the glass and her face.
-    say: {
-      ...rect(col - 10, order.y + order.h + 12, k.x - 26 * k.k - col - 6, bench - order.y - 200),
-      rows: 6,
-      size: 17,
-      least: 14,
-      tail: 'right',
-      to: face(k, -1),
-    },
-    lens: { x: 92, y: bench + 64, r: 43 },
-    label: { ...rect(150, bench + 22, 196, 92), card: false },
-    book: rect(356, y - 4, W - 768, 96),
-    stone: rect(W - 388, y - 2, 96, 88),
-    buttons: buttons(W, W - 34, bench + 24, 68, 186),
-    play: rect(34, 76, W - 68, H - 76),
-    corner: rect(W - 270, bench, 270, 128),
-  }
-}
-/** A phone held sideways. */
-function low(W: number, H: number): Bare {
-  const deep = clamp(H * 0.225, 78, 110)
-  const bench = H - deep
-  const m = W > 840 ? 12 : 8
-  // With no room on the bench for the flask's label, what it says is on the order, whose lines set how wide this is.
-  const roomForLabel = W >= 800
-  const col = clamp(W * 0.3, roomForLabel ? 196 : 224, 330)
-  const x = W - col
-  const top = 60
-  const order = rect(x, top, col - m, roomForLabel ? 58 : 80)
-  const roomy = bench - top > 215
-  // As big as she can be under the order.
-  const tallest = clamp((bench - order.y - order.h - 4) / 90, 0.9, 1.72)
-  const k = roomForLabel
-    ? keeper(W - 64, bench, roomy ? 1.72 : 1.3, roomy ? 62 : 40, LEFT)
-    : keeper(W - 14 - 26 * tallest, bench, tallest, 34 * tallest, LEFT)
-  const beside = k.x - 24 * k.k - x
-  const shakerH = bench - (order.y + order.h) - 92
-  const right = W - m
-  const stone = 72
-  const label = roomForLabel ? 172 : 0
-  const bx = m + (label ? label + 8 : 0)
-  const sx = right - BUTTONS - 10 - stone
-  return {
-    bench,
-    wall: rect(m, top, x - 8 - m, bench - top),
-    window: null,
-    order,
-    shaker:
-      shakerH >= 72
-        ? rect(x, bench - shakerH - 2, Math.min(beside - 2, shakerH * 1.15), shakerH)
-        : null,
-    keeper: k,
-    say: {
-      ...rect(
-        x - 2,
-        order.y + order.h + 6,
-        beside,
-        shakerH >= 72 ? 82 : bench - order.y - order.h - 12,
-      ),
-      rows: 5,
-      size: 15,
-      least: 14,
-      tail: 'right',
-      to: face(k, -1),
-    },
-    lens: null,
-    label: label ? { ...rect(m + 4, bench + 12, label, deep - 18), card: false } : null,
-    book: rect(bx, bench + 10, sx - 8 - bx, deep - 15),
-    stone: rect(sx, bench + 12, stone, deep - 22),
-    buttons: buttons(W, right, bench + (deep - 54) / 2 + 2, 54, 190),
+    ...goalCard(card, W > 760 ? 20 : 17, real ? real + 8 : 0),
+    forReal: real
+      ? rect(card.x + card.w - real - 8, card.y + (high - 42) / 2 - 1, real, 38)
+      : rect(x, submit.y + (deep - 48) / 2, 80, 48),
+    wall: rect(m, top, x - 10 - m, H - m - top),
+    sum: { ...sum, tall: true },
+    buttons: buttons(learn, submit),
     play: rect(m, top, W - 2 * m, H - top),
-    corner: rect(right - BUTTONS, bench, BUTTONS + m, deep),
+    corner: rect(x, submit.y, col + m, H - submit.y),
   }
 }
-/** The unfolded phone. */
-function square(W: number, H: number): Bare {
-  const bench = H - 124
-  const row = 184
-  const top = bench - row
-  const k = keeper(80, bench, 1.72, 54, RIGHT)
-  const x = 154
-  const cards = top + 74
-  const shaker = rect(W - 160, bench - 142, 146, 140)
-  // The lens goes before the words on the cards do.
-  const lens = shaker.x - 62 - 41 - 18 - x < 372 ? null : { x: shaker.x - 62, y: bench - 58, r: 41 }
-  const room = (lens ? lens.x - lens.r - 18 : shaker.x - 14) - x
-  const order = Math.min(204, (room - 8) / 2)
-  return {
-    bench,
-    wall: rect(14, 64, W - 28, top - 64 - 4),
-    window: null,
-    order: rect(x, cards, order, bench - cards - 8),
-    label: { ...rect(x + order + 8, cards, room - order - 8, bench - cards - 8), card: true },
-    lens,
-    shaker,
-    keeper: k,
-    say: {
-      ...rect(x, top + 4, shaker.x - x - 16, 62),
-      rows: 2,
-      size: 18,
-      least: 14,
-      tail: 'left',
-      to: face(k, 1),
-    },
-    book: rect(14, bench + 18, W - 28 - 236 - 108, 92),
-    stone: rect(W - 14 - 236 - 98, bench + 19, 92, 86),
-    buttons: buttons(W, W - 14, bench + 28, 64, 186),
-    play: rect(14, 64, W - 28, H - 64),
-    corner: rect(W - 250, bench, 250, 124),
-  }
-}
-/** A small window that is about as wide as it is high. */
-function small(W: number, H: number): Bare {
-  const deep = 84
-  const bench = H - deep
-  const row = 100
-  const k = keeper(46, bench, 1.02, 36, RIGHT)
-  const x = 94
-  const order = 216
-  const top = bench - row
-  const stone = W > 560 ? 60 : 44
-  const sx = W - 10 - BUTTONS - 8 - stone
-  return {
-    bench,
-    wall: rect(8, 60, W - 16, top - 60 - 2),
-    window: null,
-    order: rect(x, top + 6, order, row - 14),
-    label: null,
-    lens: null,
-    shaker: null,
-    keeper: k,
-    say: {
-      ...rect(x + order + 24, top + 6, W - x - order - 34, row - 12),
-      rows: 4,
-      size: 16,
-      least: 14,
-      tail: 'left',
-      to: face(k, 1),
-    },
-    book: rect(8, bench + 10, sx - 16, deep - 15),
-    stone: rect(sx, bench + 11, stone, deep - 22),
-    buttons: buttons(W, W - 10, bench + 15, 54, 160),
-    play: rect(8, 60, W - 16, H - 60),
-    corner: rect(W - 10 - BUTTONS, bench, BUTTONS + 10, deep),
-  }
-}
-/** A phone held upright (CR-56). */
-function tall(W: number, H: number): Bare {
-  const roomy = H >= 770
-  // So small a window gives up what it can everywhere, before the glass does.
-  const pinched = W < 300 && H < 600
+/** The unfolded phone, a phone held upright, and any other window that isn't wide. */
+function upright(W: number, H: number, dp: number): Bare {
   const m = W > 380 ? 12 : 8
-  const deep = roomy ? 86 : pinched ? 66 : 74
-  const bench = H - deep
-  const zone = roomy ? 156 : 84
-  const book = roomy ? 94 : pinched ? 62 : 76
-  const half = (W - 2 * m - 8) / 2
-  // The flask's own card, where its longest line fits: else its lines are on the order's, over the whole width.
-  const own = roomy && half >= 182
-  const cards = own ? 78 : W >= 300 ? 62 : pinched ? 76 : 80
-  const by = bench - zone - book - 2
-  const cy = by - 8 - cards
-  const k = roomy ? keeper(58, bench, 1.38, 46, RIGHT) : keeper(42, bench, 1, 42, RIGHT)
-  const x = roomy ? 116 : 84
-  const right = W - m
-  const stone = clamp(right - buttonsWide(W) - 14 - m, 40, 82)
+  const bar = 60 * dp
+  const room = W - 2 * bar
+  const big = W >= 560
+  // Learn how in the middle of the top bar, and the way to the real world beside it.
+  const real = clamp(room * 0.42, 72, 112)
+  const learnW = Math.min(room - real - 8, big ? 180 : 156)
+  const lx = Math.max(bar, (W - learnW) / 2 - (big ? 0 : (real + 8) / 2))
+  const learn = rect(lx, 5, learnW, 48)
+  const forReal = rect(lx + learnW + 8, 8, real, 40)
+  // On a low screen everything but the graph gives a little of its height.
+  const low = H < 600
+  const gap = low ? 7 : 10
+  const high = low ? 66 : W >= 700 ? 70 : W >= 460 ? 66 : W >= 380 ? 90 : 84
+  const card = rect(m, low ? 60 : 62, W - 2 * m, high)
+  const top = card.y + high + gap
+  const deep = low ? 52 : 58
+  // Submit is beside the equation where both fit, and else under it.
+  const beside = W >= 470
+  const col = beside ? clamp(W * 0.3, 150, 240) : W - 2 * m
+  const bottom = H - m - 6
+  const tall = beside ? clamp(H * 0.21, 108, 210) : clamp(H * 0.19, 108, 150)
+  const y = beside ? bottom - tall : bottom - deep - gap - tall
+  const sum = rect(m, y, beside ? W - 2 * m - col - 12 : W - 2 * m, tall)
+  const submit = beside
+    ? rect(W - m - col, y + (tall - 64) / 2, col, 64)
+    : rect(m, bottom - deep, col, deep)
   return {
-    bench,
-    wall: rect(m, 60, W - 2 * m, cy - 60 - 4),
-    window: null,
-    order: rect(m, cy, own ? half : W - 2 * m, cards),
-    label: own ? { ...rect(m + half + 8, cy, half, cards), card: true } : null,
-    lens: roomy ? { x: W - m - 46, y: bench - 44, r: 32 } : null,
-    shaker: roomy ? rect(x + 12, bench - 82, Math.min(104, W - 230), 80) : null,
-    keeper: k,
-    say: {
-      ...rect(x, bench - zone + 6, W - m - x, roomy ? 64 : zone - 14),
-      rows: roomy ? 3 : 4,
-      size: 17,
-      least: 14,
-      tail: 'left',
-      to: face(k, 1),
-    },
-    book: rect(m, by, W - 2 * m, book),
-    stone: rect(m, bench + 12, stone, deep - 24),
-    buttons: buttons(W, right, bench + (deep - 54) / 2, 54, 164),
-    play: rect(m, 60, W - 2 * m, H - 60),
-    corner: rect(right - BUTTONS, bench, BUTTONS + m, deep),
+    ...goalCard(card, W >= 700 ? 22 : 18, 0),
+    forReal,
+    wall: rect(m, top, W - 2 * m, y - gap - top),
+    sum: { ...sum, tall: false },
+    buttons: buttons(learn, submit),
+    play: rect(m, 62, W - 2 * m, H - 62),
+    corner: rect(submit.x, submit.y, submit.w, submit.h),
   }
 }
 
@@ -332,14 +162,16 @@ export interface Glass {
   /** What is needed, and the top of the graph, in millions. */
   readonly need: number
   readonly max: number
-  /** Where the words for the upright edge are: along it, over it where there is less room, or nowhere. */
-  readonly unit: 'along' | 'over' | null
   readonly size: number
   /** The brass rails, one to a flask: the top of each, and the way a flask stands on it. */
   readonly rails: readonly number[]
   readonly flask: number
   /** The middle of the times. */
   readonly times: number
+  /** CR-50: what there is to know is on a tag beside each flask, or, in a narrow window, in rows from here on. */
+  /** `one`: with little room they are about the flask last touched, as the equation is. */
+  readonly facts: { readonly top: number; readonly one: boolean } | null
+  readonly tag: number
   /** Level 2's upright rail (CR-23). */
   readonly ladder: { readonly x: number; readonly top: number; readonly bottom: number } | null
   x(notch: number): number
@@ -347,28 +179,83 @@ export interface Glass {
   /** Units to one million. */
   readonly u: number
 }
-export const RAIL = 15
-export function glassOf({ wall: w, shape }: Plan, n: Night): Glass {
+export const RAIL = 16
+/** A row of facts under the glass. */
+export const ROW = 22
+/** The letters of a tag, and one row of it. */
+export const TAG = 14
+const TAG_ROW = 20
+export const tagHigh = (rows: number): number => rows * TAG_ROW + 6
+/** A way to fit a flask, its rail and what there is to know about it under the graph. */
+interface Under {
+  readonly flask: number
+  /** From one rail to the next. */
+  readonly apart: number
+  /** Under the graph's bottom line, still on the glass: room for the flask, and for its tag. */
+  readonly foot: number
+  /** All of what is under the glass. */
+  readonly deep: number
+  readonly facts: 'tags' | 'all' | 'one'
+}
+function undersOf(w: Rect, n: Night, tag: number): Under[] {
   const two = n.cultures.length > 1
+  const [big, small] = two ? [w.h < 300 ? 0.45 : 0.54, 0.4] : [w.h < 300 ? 0.55 : 0.64, 0.42]
+  const rows = n.cultures.map((_, i) => {
+    const ways = n.ladder
+      ? Array.from({ length: n.ladder.rungs }, (_1, rung) => ({ at: [0], rung }))
+      : [fresh(n)]
+    return Math.max(
+      ...ways.map((set) => evenRows(together(n, i, set), w.w - (two ? 30 : 8), TAG).length),
+    )
+  })
+  const way = (flask: number, facts: Under['facts']): Under => {
+    const high = 92 * flask
+    const tags = facts === 'tags'
+    const apart = two ? Math.max(high + 4, tags ? RAIL + tag + 11 : 0) : 0
+    const lines = tags ? 0 : facts === 'all' ? rows.reduce((a, b) => a + b, 0) : Math.max(...rows)
+    return {
+      flask,
+      apart,
+      foot: Math.max(20, high - 15, tags ? tag - 5 : 0),
+      deep: 11 + RAIL + 32 + apart + (lines ? lines * ROW + 2 : 0),
+      facts,
+    }
+  }
+  return [
+    // A tag needs its own width on one side of the flask, wherever that stands.
+    ...(w.w >= 500 ? [way(big, 'tags')] : []),
+    way(big, 'all'),
+    way(small, 'all'),
+    ...(two ? [way(small, 'one')] : []),
+  ]
+}
+export function glassOf({ wall: w }: Plan, n: Night): Glass {
   const lowish = w.h < 300
-  // Not even room for the words that say what the upright edge counts: the order and the flask have them.
-  const tight = w.h < 230
   const narrow = w.w < 520
   const strip = n.ladder ? (narrow ? 94 : 100) : 0
-  const flask = two ? (tight ? 0.4 : lowish ? 0.47 : 0.54) : lowish ? 0.55 : 0.6
-  const apart = two ? 92 * flask + (tight ? 8 : 12) : 0
-  const under = 11 + RAIL + 34 + apart
-  const box = rect(w.x + strip, w.y, w.w - strip, w.h - under)
-  const foot = Math.max(20, 92 * flask - 15)
-  const along = !narrow && box.h > 200
+  const tag = tagHigh(Math.max(...n.cultures.map((_, i) => factsOf(n, i, fresh(n), true).length)))
+  const over = lowish ? 12 : 18
+  // The first that leaves the graph enough of the height, or else the one that leaves it the most.
+  const unders = undersOf(w, n, tag)
+  const graph = (it: Under): number => w.h - it.deep - it.foot - over
+  const enough = clamp(w.h * 0.27, 60, 120)
+  const under =
+    unders.find((it) => graph(it) >= enough) ??
+    unders.reduce((a, b) => (graph(b) > graph(a) ? b : a))
+  const { flask, apart, foot, facts } = under
+  const box = { x: w.x + strip, y: w.y, w: w.w - strip, h: w.h - under.deep }
   const size = narrow || lowish ? 14 : 16
-  const left = box.x + (along ? 80 : size * (n.need >= 500 ? 2.75 : 2.3) + 12)
-  const right = box.x + box.w - (shape === 'tall' ? 18 : 30)
+  // On the narrowest glass the graph has the room that "million" would take: the equation says it too.
+  const tight = box.w < 350 && !n.ladder
+  const numbers = size * (n.need >= 500 ? 2.9 : 2.3) + 12
+  const left = box.x + (tight ? numbers : Math.max(numbers, widthOf(SIGN.unit, 14, 700) + 18))
+  const right = box.x + box.w - (tight ? 50 : narrow ? 58 : 84)
   const axis = box.y + box.h - foot
-  const top = box.y + (along ? (lowish ? 18 : 30) : tight ? 12 : 28)
-  const max = n.need * 2.075
+  const top = box.y + over
+  const max = n.need * 2.03
   const u = (axis - top) / max
   const first = box.y + box.h + 11
+  const times = first + apart + RAIL + 16
   return {
     box,
     left,
@@ -377,11 +264,12 @@ export function glassOf({ wall: w, shape }: Plan, n: Night): Glass {
     top,
     need: n.need,
     max,
-    unit: along ? 'along' : tight || box.w < 200 ? null : 'over',
     size,
     rails: n.cultures.map((_, i) => first + i * apart),
     flask,
-    times: first + apart + RAIL + 17,
+    times,
+    facts: facts === 'tags' ? null : { top: times + 14, one: facts === 'one' },
+    tag,
     ladder: n.ladder
       ? {
           x: w.x + strip - (narrow ? 20 : 26),
@@ -393,8 +281,16 @@ export function glassOf({ wall: w, shape }: Plan, n: Night): Glass {
           ),
         }
       : null,
-    x: (notch) => left + ((right - left) * notch) / (n.notches - 1),
+    x: (notch) => left + ((right - left) * notch) / n.dueAt,
     y: (v) => axis - v * u,
     u,
   }
 }
+/** What there is to know about a flask in one go. */
+export const together = (
+  n: Night,
+  i: number,
+  set: Parameters<typeof factsOf>[2] = fresh(n),
+  known = true,
+): ReturnType<typeof factsOf>[number] =>
+  factsOf(n, i, set, known).flatMap((bits, k) => (k ? [', ', ...bits] : bits))

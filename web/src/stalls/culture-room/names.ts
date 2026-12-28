@@ -2,7 +2,7 @@
 // clear of each other and of the curves, in windows where the notches are closer together than the numbers are wide. One that
 // has no clear place is left out, but for what a night came to.
 import type { Point } from '../../town-games/stage.ts'
-import { armOf, sideOf, wide } from './draw.ts'
+import { armOf, richWords, sideOf, wide } from './draw.ts'
 import { cells, cultureOf, doubled, halvings, judge, reading, type Setting } from './growth.ts'
 import type { Glass } from './plan.ts'
 import type { Night } from './rounds.ts'
@@ -45,6 +45,9 @@ const TRY = {
   highRight: (_, h) => [-4, -22 - h],
   higher: (w, h) => [-w / 2, -35 - h],
   highest: (w, h) => [-w / 2, -48 - h],
+  higherRight: (_, h) => [-4, -35 - h],
+  highestRight: (_, h) => [-4, -48 - h],
+  most: (_, h) => [-4, -61 - h],
   under: (w) => [-w / 2, 8],
   upLeft: (w, h) => [-12 - w, -8 - h * 0.8],
   left: (w, h) => [-14 - w, -h / 2],
@@ -56,7 +59,16 @@ const TRY = {
   lowLeft: (w) => [-11 - w, 1],
   beside: (_, h) => [9, -h / 2 - 3],
 } as const satisfies Readonly<Record<string, Try>>
-const STEMS: readonly Try[] = [TRY.high, TRY.highLeft, TRY.highRight, TRY.higher, TRY.highest]
+const STEMS: readonly Try[] = [
+  TRY.high,
+  TRY.highLeft,
+  TRY.highRight,
+  TRY.higher,
+  TRY.highest,
+  TRY.higherRight,
+  TRY.highestRight,
+  TRY.most,
+]
 
 interface Rules {
   /** What is in the way, and what is only in the way of the letters and not of a gap beside them. */
@@ -115,10 +127,10 @@ const spotsOf = (n: Named | null): Spot[] => (n ? [n.spot, ...(n.stem ? [n.stem]
 /** The bracket, with the thickness of its line. */
 export const bracketSpot = (g: Glass, n: Night): Spot => {
   const half = armOf(g) * 1.05 + 2.1
-  return [g.x(n.crewAt) - half, g.y((n.need * 9) / 8) - 2, 2 * half, (n.need / 4) * g.u + 4]
+  return [g.x(n.dueAt) - half, g.y((n.need * 9) / 8) - 2, 2 * half, (n.need / 4) * g.u + 4]
 }
 /** The words on the hatching (CR-01), which make way for what a night came to. */
-export const richSpot = (g: Glass): Spot => [g.left + 6, g.y(g.max) + 7, wide(SIGN.rich, 14), 12]
+export const richSpot = (g: Glass): Spot => [g.left + 6, g.y(g.max) + 7, wide(richWords(g), 14), 12]
 /** What is on the glass before anybody has done anything. */
 const stillOf = (g: Glass, n: Night): Spot[] => [bracketSpot(g, n), richSpot(g)]
 /** A line as spots, near enough together that no number slips between them. */
@@ -156,8 +168,7 @@ function bestOf(g: Glass, n: Night): Yesterday | null {
   // its left. On the narrowest, from the first.
   const [bracket, words] = [bracketSpot(g, n), richSpot(g)]
   const marks = halvedBack(g, n).map((m) => round(m, 7))
-  // In a window smaller than any phone of today they may not all find one of their own; then a thin line is enough to say
-  // which dot a number is.
+  // In the narrowest windows they may not all find one of their own; then a thin line is enough to say which dot a number is.
   for (const loose of [false, true]) {
     let best: { all: Yesterday; cost: number } | null = null
     const kinds: readonly (readonly [still: readonly Spot[], cost: number])[] = [
@@ -167,8 +178,8 @@ function bestOf(g: Glass, n: Night): Yesterday | null {
       [[bracket], 52],
     ]
     for (const [still, more] of kinds)
-      for (const back of [true, false]) {
-        const all = placeYesterday(g, n, still, back, loose)
+      for (const order of ORDERS) {
+        const all = placeYesterday(g, n, still, order, loose)
         if (!all) return null
         // A stem on the upright line can't be seen.
         const cost = [...all.numbers, all.title].reduce(
@@ -184,18 +195,25 @@ function bestOf(g: Glass, n: Night): Yesterday | null {
 /** The marks of someone who halves back from the bracket (CR-03). */
 function halvedBack(g: Glass, n: Night): Point[] {
   const { double } = cultureOf(n, 0)
-  return Array.from({ length: Math.floor(n.crewAt / double) }, (_, k) => ({
-    x: g.x(n.crewAt - (k + 1) * double),
+  return Array.from({ length: Math.floor(n.dueAt / double) }, (_, k) => ({
+    x: g.x(n.dueAt - (k + 1) * double),
     y: g.y(n.need / 2 ** (k + 1)),
   }))
 }
 /** The gold dot at what is needed. */
-const goldOf = (g: Glass, n: Night): Point => ({ x: g.x(n.crewAt), y: g.y(n.need) })
+const goldOf = (g: Glass, n: Night): Point => ({ x: g.x(n.dueAt), y: g.y(n.need) })
+/** From the last back; from the first; and every other one before the ones between, which then stand higher. */
+const ORDERS: readonly ((many: number) => number[])[] = [
+  (many) => Array.from({ length: many }, (_, i) => many - 1 - i),
+  (many) => Array.from({ length: many }, (_, i) => i),
+  (many) => [0, 1].flatMap((odd) => ORDERS[0]?.(many).filter((i) => i % 2 === odd) ?? []),
+  (many) => [1, 0].flatMap((odd) => ORDERS[0]?.(many).filter((i) => i % 2 === odd) ?? []),
+]
 function placeYesterday(
   g: Glass,
   n: Night,
   still: readonly Spot[],
-  back: boolean,
+  order: (many: number) => number[],
   loose: boolean,
 ): Yesterday | null {
   const { yesterday: y } = n
@@ -204,8 +222,9 @@ function placeYesterday(
   const taken: Spot[] = [...still]
   const lines = along(dots)
   const numbers = y.readings.map((): Named | null => null)
-  ;(back ? dots.toReversed() : dots).forEach((at) => {
-    const i = dots.indexOf(at)
+  order(dots.length).forEach((i) => {
+    const at = dots[i]
+    if (!at) return
     const rest = dots.filter((d) => d !== at)
     const others = [...rest, goldOf(g, n)]
     const found = name(
@@ -324,12 +343,12 @@ export interface Readings {
   /** To each flask, the number at each notch that has one. */
   readonly numbers: readonly ReadonlyMap<number, Named>[]
 }
-/** A curve on the glass, as points, up to the crew. */
+/** A curve on the glass, as points, up to when they are due. */
 function curveOf(g: Glass, n: Night, i: number, set: Setting, how: typeof cells): Point[] {
   const from = set.at[i] ?? 0
-  const many = Math.max(1, (n.crewAt - from) * 6)
+  const many = Math.max(1, (n.dueAt - from) * 6)
   return Array.from({ length: many + 1 }, (_, k) => {
-    const t = from + ((n.crewAt - from) * k) / many
+    const t = from + ((n.dueAt - from) * k) / many
     return { x: g.x(t), y: g.y(how(n, i, set, t)) }
   }).filter((p) => p.y >= g.top - 6)
 }
@@ -446,8 +465,8 @@ function endsOf(
 function lastsOf(g: Glass, n: Night, set: Setting): Last[] {
   const lasts = n.cultures
     .map((_, i): Last & { v: number } => {
-      const v = cells(n, i, set, n.crewAt)
-      return { i, v, x: g.x(n.crewAt), y: g.y(v), words: reading(v).text }
+      const v = cells(n, i, set, n.dueAt)
+      return { i, v, x: g.x(n.dueAt), y: g.y(v), words: reading(v).text }
     })
     .sort((a, b) => b.v - a.v)
   const [a, b] = lasts
@@ -483,7 +502,7 @@ export function readingsOf(g: Glass, n: Night, set: Setting): Readings {
   const lines = two ? drawn : []
   const dots = n.cultures.map((_, i) => {
     const from = set.at[i] ?? 0
-    return Array.from({ length: n.crewAt - from + 1 }, (_1, k): Point & { k: number } => ({
+    return Array.from({ length: n.dueAt - from + 1 }, (_1, k): Point & { k: number } => ({
       k: from + k,
       x: g.x(from + k),
       y: g.y(cells(n, i, set, from + k)),
@@ -507,7 +526,7 @@ export function readingsOf(g: Glass, n: Night, set: Setting): Readings {
         : [TRY.over, TRY.overLeft, TRY.upLeft, TRY.downRight, TRY.under, TRY.right]
     const some = (dots[i] ?? []).filter(({ k }) => {
       const steps = k - (set.at[i] ?? 0) - c.wait
-      return k < n.crewAt && steps >= 0 && steps % c.double === 0 && cells(n, i, set, k) <= n.need
+      return k < n.dueAt && steps >= 0 && steps % c.double === 0 && cells(n, i, set, k) <= n.need
     })
     // What it started with has the first choice, and then from the last one back.
     for (const d of [...some.slice(0, 1), ...some.slice(1).toReversed()]) {
@@ -563,7 +582,7 @@ export function twicesOf(g: Glass, n: Night, set: Setting, called: Readings): (S
   }
   return out
 }
-/** CR-57: "food runs low up here" makes way for all that needs its place: numbers, and the curves of the night and of the last try. */
+/** CR-57: "Too many" makes way for all that needs its place: numbers, and the curves of the night and of the last try. */
 export function makesWay(
   g: Glass,
   n: Night,

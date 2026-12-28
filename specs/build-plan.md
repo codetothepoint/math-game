@@ -221,7 +221,18 @@ The owner, Dec 27, on World 9's design: "Let's definitely stick with this design
 
 **Gate:** CI green, with a browser test of the trip to Halflife Hollow, a round in the Culture Room, and back out. World 4 plays as before. Then the owner plays it on his phone. Review gate as for every milestone.
 
-## W8 — Evenwheel, all of it
+## W8 — Small games for the new towns
+The owner, Dec 27: "we need to add little puzzles and points of interest to the new towns we've been working on. This should be a standard part of every town. Little Easter eggs and puzzles are a must for each town."
+
+**Specs, in order:** `town-games.md` → `games/w04-port-ledger.md` → the town's design file, for where each stands → `towns-and-stalls.md` TS-38, TS-43, TS-44 → `platform/web/README.md`.
+
+**Scope**, one branch to a town, each live once it is reviewed and its checks are green:
+- [x] Port Myriad's seven: three puzzles and four surprises
+- [ ] Halflife Hollow's: three puzzles and four surprises
+
+**Gate**, for each town: every puzzle proved solvable, and every game in its place with the way past it open (TG-04, TG-12). A browser test opens and leaves the puzzles and sets off the rest. Nothing has fallen in the town's frame rate. Then the owner plays them on his phone. Review gate as for every milestone.
+
+## W9 — Evenwheel, all of it
 The owner, Dec 27, before going to bed: "Yes, start both", to building Evenwheel overnight, "a whole new town of four shops (feed barn, garden plots, clock tower, festival planning) on a ring of turning cogs, plus its own puzzles and Easter eggs".
 
 **Specs, in order:** `design/world-04/cogsworth/evenwheel.md` → `stalls/w04-wheel-shops.md` → the four stalls (`stalls/w04-feed-barn.md`, `w04-garden-plots.md`, `w04-clock-tower.md`, `w04-town-hall-errands.md`) → `games/w04-cogsworth.md` → `design/world-04/places.md` §1.

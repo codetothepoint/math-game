@@ -76,6 +76,8 @@ export default defineConfig({
         globPatterns: [`**/*.{${SHIPPED_EXTENSIONS.join(',')}}`],
         // The tunes are large: the player keeps them in a cache of their own (src/sound/player.ts).
         globIgnores: ['**/tune-*.mp3'],
+        // The town games' sounds are one file of a little over 2 MB, and a town has to have them offline.
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       },
       manifest: {
         id: BASE_PATH,

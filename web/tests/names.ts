@@ -34,10 +34,11 @@ export function town(id: string, n = 4): string {
   if (!found) throw new Error(`no town ${id}`)
   return found.name
 }
-/** The opening line of one of World 4's town toys or puzzles. */
+/** The opening line of a town's toy or puzzle. */
 export function opening(game: string): string {
-  const found = world(4)
-    .map?.towns.flatMap((t) => t.games)
+  const found = worlds
+    .flatMap((w) => w.map?.towns ?? [])
+    .flatMap((t) => t.games)
     .find((g) => g.id === game)
   if (!found?.opening) throw new Error(`no opening line for a town game ${game}`)
   return found.opening

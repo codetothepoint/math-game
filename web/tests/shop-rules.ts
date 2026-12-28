@@ -8,9 +8,10 @@ import { People } from '../src/places/hearthbake/people.js'
 import { CAST as WHEEL } from '../src/places/cogsworth/cast.js'
 import { CAST as PORT } from '../src/places/port-ledger/cast.js'
 import { plain } from '../src/stalls/bakery/logic/copy.ts'
+import { spoken, type Bit } from '../src/stalls/shop/board.ts'
 import { LEVELS } from '../src/stalls/shop/climb.ts'
 import type { Kind } from '../src/stalls/shop/kind.ts'
-import { openShop } from '../src/stalls/shop/shop.ts'
+import { LABEL, openShop } from '../src/stalls/shop/shop.ts'
 import type { Round } from '../src/stalls/shop/state.ts'
 import { kept, open, run, WINDOWS, type Stand } from './shop-stand.ts'
 
@@ -20,7 +21,11 @@ const spec = (id: string, world: number): string =>
 /** Every text in a shop's words, whatever it is kept in. */
 function texts(x: unknown): string[] {
   if (typeof x === 'string') return [x]
-  if (Array.isArray(x)) return x.flatMap(texts)
+  // A row of words with numbers on chips among them is one text.
+  if (Array.isArray(x))
+    return x.some((b) => typeof b === 'object' && b !== null && 'chip' in b)
+      ? [spoken(x as Bit[])]
+      : x.flatMap(texts)
   return typeof x === 'object' && x !== null ? Object.values(x).flatMap(texts) : []
 }
 
@@ -37,6 +42,7 @@ export function keepsTheRules<R extends Round>(
     cast = null,
     live = false,
     openings = {},
+    board = false,
   }: {
     readonly world?: number
     /** Its town's cast, where the town isn't one of Tessera's. */
@@ -45,9 +51,17 @@ export function keepsTheRules<R extends Round>(
     readonly live?: boolean
     /** The opening line of a level that has its own. */
     readonly openings?: Readonly<Record<number, string>>
+    /** The goal is on a board with what the keeper says under it, so the opening line stays until the result (CR-45). */
+    readonly board?: boolean
   } = {},
 ): void {
   const kind = shop as unknown as Kind<Round>
+  /** Once the player has started the line has done its work, but on a board, where it stays. */
+  const started = (g: Stand, line: string): void => {
+    expect(g.root.getElementById('line')?.style.opacity).toBe(board ? '1' : '0')
+    if (board) expect(g.line()).toBe(line)
+    expect(g.goal() !== '').toBe(board)
+  }
   describe(`${id}, as every shop`, () => {
     const part = {
       open: (box: HTMLElement, host: Parameters<typeof openShop>[1]) => openShop(box, host, kind),
@@ -97,6 +111,13 @@ export function keepsTheRules<R extends Round>(
         expect(written, page.head).toContain(page.head.replaceAll('’', "'"))
         expect(written, page.text).toContain(page.text.replaceAll('’', "'"))
       }
+      if (kind.story)
+        for (const line of texts([
+          kind.story.title,
+          kind.story.panels.map((p) => [p.head, p.text]),
+          kind.story.foot,
+        ]))
+          expect(written, 'the real world').toContain(line.replaceAll('’', "'"))
       const { RESULT } = words as { RESULT: Record<string, string> }
       for (const line of Object.values(RESULT)) {
         expect(written).toContain(line.replaceAll('’', "'"))
@@ -160,8 +181,9 @@ export function keepsTheRules<R extends Round>(
             }
           }
           clear()
+          const asked = g.line()
           play(g)
-          expect(g.root.getElementById('line')?.style.opacity).toBe('0') // the line has done its work
+          started(g, asked)
           clear()
           g.press('Submit')
           expect(g.state()['unfinished']).toBeNull() // SH-04: settled at once
@@ -170,7 +192,8 @@ export function keepsTheRules<R extends Round>(
           const { RESULT } = words as { RESULT: Record<string, string> }
           expect(Object.values(RESULT)).toContain(g.line())
           expect(g.said()).toContain(g.line())
-          for (const layer of ['room', 'art', 'ui'])
+          expect(g.goal()).toBe('') // on a board the result has the place of both
+          for (const layer of ['room', 'art', 'board', 'ui'])
             expect(g.root.getElementById(layer)?.innerHTML).not.toMatch(/NaN|undefined/)
           clear()
           g.press('Again')
@@ -224,7 +247,7 @@ export function keepsTheRules<R extends Round>(
       const back = open(part, { kept: g.wrote.at(-1)! })
       run(2)
       expect(ghost(back)).toBe('')
-      expect(back.root.getElementById('line')?.style.opacity).toBe('0')
+      started(back, kind.opening)
       const later = open(part, { kept: kept(1, kind.rounds.fixed[1]) })
       run(2)
       expect(ghost(later)).toBe('')
@@ -243,6 +266,14 @@ export function keepsTheRules<R extends Round>(
       g.press('Close the lesson')
       expect(g.root.activeElement).toBe(g.key('Learn how').node)
       expect(g.labels().length).toBeGreaterThan(3)
+    })
+
+    it('TS-57: has the button to the real world where it has a page on that, and only there', () => {
+      for (const window of Object.values(WINDOWS)) {
+        const g = open(part, { window })
+        expect(g.labels().includes(LABEL.forReal)).toBe(kind.story !== undefined)
+        g.game.stop()
+      }
     })
 
     it('SH-33: the keyboard goes on from Submit to Next, and from Next to the new round', () => {
