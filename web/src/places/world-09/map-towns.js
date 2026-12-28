@@ -3,7 +3,19 @@
 import { arch, disc, rrect } from '../../drawing/kit.js'
 import { S, hoodoo, strata } from './land.js'
 import { C, aqueduct, cut, cypress, lerp, olive, ribbon, rnd } from './look.js'
-import { CHANNELS, TURN, HOLLOW, LIFT, PLAIN, ROCKS, along, ground } from './map-land.js'
+import { EDGING } from './map-roads.js'
+import {
+  CHANNEL,
+  CHANNELS,
+  STREAM,
+  TURN,
+  HOLLOW,
+  LIFT,
+  PLAIN,
+  ROCKS,
+  along,
+  ground,
+} from './map-land.js'
 
 const PI = Math.PI,
   clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -303,7 +315,9 @@ function bowl(k) {
       [x, z] = along.at(i, far(i))
     return [x, z, Y(i)]
   })
-  ribbon(k, way, (t) => half(lerp(from, to, t)), 0.022, C.path, S.ink, 0.5)
+  const w = (t) => half(lerp(from, to, t))
+  ribbon(k, way, (t) => w(t) + EDGING, 0.015, C.pathL)
+  ribbon(k, way, w, 0.022, C.path)
 }
 /** The last turn of the road stands on a wall of its own round the middle. */
 function middle(k) {
@@ -618,7 +632,7 @@ export function growth(k) {
     [0.9, 0.62, 0],
     [1.05, 0.85, 1],
     [1.8, 0.5, 1],
-    [2.45, 0.72, 0],
+    [2.24, 0.78, 0],
     [2.42, -0.75, 1],
     [2.75, -0.7, 0],
     [3.3, -0.62, 1],
@@ -644,5 +658,22 @@ export function growth(k) {
 /** Each town's channel to the lake. Two are whole and running, with their mended bays in gold; three have bays missing. */
 export function channels(k) {
   for (const { runs, wet } of Object.values(CHANNELS))
-    for (const [a, b, o] of runs) aqueduct(k, a, b, ground, { w: 0.46, ...o, water: !!wet })
+    for (const [a, b, o] of runs) aqueduct(k, a, b, ground, { w: CHANNEL, ...o, water: !!wet })
+  // where the arm turns off, one water runs into the other
+  const [[x, y, z], [u, , v]] = CHANNELS.growth.runs[2],
+    l = Math.hypot(u - x, v - z),
+    way = [(u - x) / l, (v - z) / l]
+  k.floor(
+    [
+      [-0.19, -1],
+      [-0.19, 1],
+      [0.03, 1],
+      [0.03, -1],
+    ].map(([t, side]) => [
+      x + way[0] * t - way[1] * STREAM * side,
+      z + way[1] * t + way[0] * STREAM * side,
+    ]),
+    y + 0.063,
+    C.water2,
+  )
 }

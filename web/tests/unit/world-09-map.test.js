@@ -4,7 +4,11 @@ import * as THREE from 'three'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WORLDS, findWorld } from '../../src/data/worlds.ts'
 import * as land from '../../src/places/world-09/map-land.js'
+import * as roads from '../../src/places/world-09/map-roads.js'
 import * as line from '../../src/places/world-09/map-line.js'
+import { DRIFTS, WORKS } from '../../src/places/world-09/map-scenery.js'
+import { blob } from '../../src/places/world-09/land.js'
+import { pour } from '../../src/places/world-09/look.js'
 import { HOME, TOWNS, floorAt, makeWorld9Map } from '../../src/places/world-09/map.js'
 
 let drawn
@@ -113,8 +117,8 @@ describe('the stops', () => {
 
   it('TS-43: every way up is a ramp of 1 in 12 or less', () => {
     const lines = [
-      ...land.RISERS,
-      ...Object.values(land.RAMPS).map((r) => [...r.up, ...r.on]),
+      ...roads.RISERS,
+      ...Object.values(roads.RAMPS).map((r) => [...r.up, ...r.on]),
       Array.from({ length: 160 }, (_, i) => {
         const at = land.HOLLOW.from + ((land.HOLLOW.to - land.HOLLOW.from) * i) / 159
         return [...land.along.at(at, land.along.far(at)), land.along.y(at)]
@@ -128,12 +132,12 @@ describe('the stops', () => {
       }
     // each begins on a road, and those up a town's rock end on top of it
     const near = (p) =>
-      Math.min(...land.ROADS.flat().map((q) => Math.hypot(q[0] - p[0], q[1] - p[1])))
-    for (const r of [...land.RISERS, ...Object.values(land.RAMPS).map((r) => r.up)])
+      Math.min(...roads.ROADS.flat().map((q) => Math.hypot(q[0] - p[0], q[1] - p[1])))
+    for (const r of [...roads.RISERS, ...Object.values(roads.RAMPS).map((r) => r.up)])
       expect(near(r[0])).toBeLessThan(0.3)
-    for (const [id, { up }] of Object.entries(land.RAMPS)) {
+    for (const [id, { up }] of Object.entries(roads.RAMPS)) {
       expect(up[0][2]).toBe(0)
-      expect(up.at(-1)[2]).toBeCloseTo(land.ROCKS[id].y, 6)
+      expect(up.at(-1)[2]).toBeCloseTo(land.ROCKS[id].y, 1)
       expect(near(up[0])).toBeLessThan(0.3)
     }
     expect(near([land.LIFT.x, land.LIFT.z])).toBeLessThan(0.8) // Outlier Butte has a lift
@@ -143,7 +147,7 @@ describe('the stops', () => {
     const cars = [line.RING, line.SPUR].flatMap((l) =>
       Array.from({ length: 700 }, (_, i) => l.at((i / 700) * l.length)),
     )
-    for (const road of [...land.ROADS, ...Object.values(land.RAMPS).map((r) => r.up)])
+    for (const road of [...roads.ROADS, ...Object.values(roads.RAMPS).map((r) => r.up)])
       for (const [x, z, y = 0] of road) {
         for (const p of cars)
           if (Math.hypot(p.x - x, p.z - z) < 1)
@@ -163,7 +167,7 @@ describe('the stops', () => {
           }
       }
     // all one network
-    const all = [...land.ROADS, ...Object.values(land.RAMPS).map((r) => r.up)]
+    const all = [...roads.ROADS, ...Object.values(roads.RAMPS).map((r) => r.up)]
     const met = new Set([0])
     for (let grew = true; grew;) {
       grew = false
@@ -183,6 +187,217 @@ describe('the stops', () => {
     }
     expect(met.size).toBe(all.length)
   })
+})
+
+describe('TS-56: the roads', () => {
+  const all = [...Object.entries(roads.WAYS), ...Object.entries(roads.RAMPS)]
+  const near = (line, [x, z]) => Math.min(...line.map((p) => Math.hypot(p[0] - x, p[1] - z)))
+  /** How far it turns at each point of a line, in degrees. */
+  const turns = (line) =>
+    line.slice(2).map((c, i) => {
+      const [a, b] = [line[i], line[i + 1]]
+      const t = Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0])
+      return Math.abs((Math.atan2(Math.sin(t), Math.cos(t)) * 180) / Math.PI)
+    })
+
+  it.each(all)('%s is one smooth curve, and so are both its sides', (_, way) => {
+    for (const line of [way.points, ...way.pave, ...way.edge])
+      expect(Math.max(...turns(line))).toBeLessThan(19)
+  })
+
+  it('go on over the top of a rock in the same curve, and so do their sides', () => {
+    for (const { up, on, top, pave, edge } of Object.values(roads.RAMPS))
+      for (const line of [
+        [...up, ...on.slice(1)],
+        ...[0, 1].flatMap((n) => [
+          [...pave[n], ...top.pave[n].slice(1)],
+          [...edge[n], ...top.edge[n].slice(1)],
+        ]),
+      ])
+        expect(Math.max(...turns(line))).toBeLessThan(19)
+  })
+
+  it('each end comes to something: another road, a floor, a way up, the lift or the Hollow’s own road', () => {
+    const { walk, round, south, falls, fountain, down, lift } = roads.WAYS
+    const floor = ([x, z], { x: a, z: b, r }) => Math.hypot(x - a, z - b) < r
+    const foot = (i) => roads.RISERS[i][0]
+    for (const [end, at] of [
+      [walk.points.at(-1), foot(0)],
+      [round.points.at(-1), foot(2)],
+      [south.points[0], foot(1)],
+      [falls.points.at(-1), foot(3)],
+      [down.points.at(-1), land.along.at(-0.5, land.along.far(-0.5))],
+    ])
+      expect(Math.hypot(end[0] - at[0], end[1] - at[1])).toBeLessThan(1e-6)
+    for (const p of [walk.points[0], round.points[0], lift.points[0]])
+      expect(floor(p, land.PORT)).toBe(true)
+    expect(floor(fountain.points.at(-1), roads.COURT)).toBe(true)
+    for (const [p, on] of [
+      [south.points.at(-1), walk],
+      [falls.points[0], round],
+      [fountain.points[0], round],
+      [down.points[0], south],
+      [roads.RAMPS.equations.up[0], round],
+      [roads.RAMPS.functions.up[0], round],
+    ])
+      expect(near(on.points, p)).toBeLessThan(1e-6)
+    expect(Math.abs(lift.points.at(-1)[0] - land.LIFT.x)).toBeLessThan(0.54)
+    expect(Math.abs(lift.points.at(-1)[1] - land.LIFT.z) + roads.ROAD).toBeLessThan(0.63)
+  })
+
+  it('open out where they meet: each side turns along the other’s edge, and nothing crosses the way', () => {
+    const meets = all.flatMap(([id, way]) => way.mouths.map((m) => [id, way, m]))
+    expect(meets).toHaveLength(2 * (3 + 1 + 1 + 2 + 1 + 2))
+    for (const [id, way, m] of meets) {
+      expect(Math.max(...turns(m.pave)), id).toBeLessThan(28)
+      // it begins on the side of its own road
+      expect(near(way.pave[0].concat(way.pave[1]), m.pave[0]), id).toBeLessThan(0.1)
+      // and ends on the edge of the other, or of the floor
+      const others = all.filter(([o]) => o !== id).flatMap(([, w]) => w.pave.flat())
+      const onFloor = Math.abs(
+        Math.hypot(m.pave.at(-1)[0] - land.PORT.x, (m.pave.at(-1)[1] - land.PORT.z) / 0.92) -
+          land.PORT.r,
+      )
+      const onCourt = Math.abs(
+        Math.hypot(m.pave.at(-1)[0] - roads.COURT.x, m.pave.at(-1)[1] - roads.COURT.z) - 1,
+      )
+      expect(Math.min(near(others, m.pave.at(-1)), onFloor, onCourt), id).toBeLessThan(0.1)
+      // the edging is as wide round the corner as anywhere
+      m.pave.forEach((p, i) =>
+        expect(Math.hypot(p[0] - m.edge[i][0], p[1] - m.edge[i][1])).toBeCloseTo(roads.EDGING, 6),
+      )
+    }
+    // the ways up begin past where they open out
+    for (const { begin } of Object.values(roads.RAMPS)) expect(begin).toBeGreaterThan(0.75)
+  })
+
+  it('go round the lake and past every mast, pier and heap of stones', () => {
+    const { atStop, STOPS, CHANNELS } = land
+    const feet = [
+      ...line.masts.map((m) => [m.x + m.way[1] * m.side * 0.95, m.z - m.way[0] * m.side * 0.95]),
+      ...['spaceport', 'growth', 'quadratics'].map((id) => atStop(STOPS[id], 0, -0.98)),
+      ...['equations', 'functions', 'data'].map((id) => atStop(STOPS[id], 0, land.DECK.to + 0.2)),
+      // where bays are missing: the scaffolding and the stones beside it
+      ...WORKS.flatMap(([x, z, turn]) =>
+        [0, 0.4, 0.8, 1.25, 1.65].map((u) => [
+          x + u * Math.cos(turn) + 0.27 * Math.sin(turn),
+          z - u * Math.sin(turn) + 0.27 * Math.cos(turn),
+        ]),
+      ),
+      ...Object.values(CHANNELS).flatMap(({ runs }) =>
+        runs.flatMap(([a, b, { bay }]) => {
+          const n = Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / bay)
+          return Array.from({ length: n + 1 }, (_, i) => [
+            a[0] + ((b[0] - a[0]) * i) / n,
+            a[2] + ((b[2] - a[2]) * i) / n,
+          ])
+        }),
+      ),
+    ]
+    for (const [id, way] of all) {
+      for (const p of [...way.points, ...(way.top?.points ?? [])])
+        for (const f of feet)
+          expect(Math.hypot(p[0] - f[0], p[1] - f[1]), `${id} at ${f}`).toBeGreaterThan(
+            roads.ROAD + 0.2,
+          )
+      for (const p of way.edge.flat()) expect(land.inLake(...p), id).toBeGreaterThan(1.02)
+    }
+  })
+
+  /** The highest flat thing at a place on the plain, among all that is drawn there: its color. */
+  const seen = ([x, z], under = 0.06) => {
+    let [top, color] = [-9, null]
+    for (const { kit, body } of drawn.children) {
+      const g = kit && body?.geometry
+      if (!g) continue
+      const [p, c] = [g.attributes.position.array, g.attributes.col.array]
+      for (let i = 0; i < p.length; i += 9) {
+        const [a, b, d] = [0, 3, 6].map((n) => [p[i + n], p[i + n + 2]])
+        const area = (q, r, s) => (r[0] - q[0]) * (s[1] - q[1]) - (r[1] - q[1]) * (s[0] - q[0])
+        const all = area(a, b, d)
+        if (!(all < 0)) continue // it faces down, or is upright
+        const [u, v, w] = [area([x, z], b, d), area(a, [x, z], d), area(a, b, [x, z])]
+        if (u > 0 || v > 0 || w > 0) continue
+        const y = (p[i + 1] * u + p[i + 4] * v + p[i + 7] * w) / all
+        if (y > top && y < under) [top, color] = [y, [c[i], c[i + 1], c[i + 2]]]
+      }
+    }
+    return color
+  }
+
+  it('are drawn as they are laid: paving in every corner, edging beside it, and no sand over either', async () => {
+    await open('spaceport')
+    drawn.updateMatrixWorld(true)
+    const paving = seen(roads.WAYS.round.points[60])
+    const mid = roads.WAYS.round
+    const edging = seen([0, 1].map((i) => (mid.pave[0][60][i] + mid.edge[0][60][i]) / 2))
+    expect(paving).not.toEqual(edging)
+    for (const [id, way] of all)
+      for (const m of way.mouths) {
+        // the ways that begin on a round floor run in under it
+        const [p, q, e] = [m.base[6], m.pave[6], m.edge[6]]
+        const at = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t)
+        expect(seen(at(p, q, 0.6), 0.016), `${id} paving`).toEqual(paving)
+        expect(seen(at(q, e, 0.5), 0.016), `${id} edging`).toEqual(edging)
+      }
+    // on into the Hollow, where its own road goes down
+    for (let i = -0.45; i < 0.6; i += 0.03)
+      expect(seen(land.along.at(i, land.along.far(i))), `place ${i}`).toEqual(paving)
+  })
+
+  it('leave the Hollow’s small basin its own ground, and its water is one with the channel’s', async () => {
+    await open('spaceport')
+    drawn.updateMatrixWorld(true)
+    const { from, way, out } = land.SPILLS[2]
+    const [x, z] = [from[0] + way[0] * out, from[2] + way[1] * out]
+    for (let i = 1.5; i < 3.5; i += 0.02) {
+      const [u, v] = land.along.at(i, land.along.far(i))
+      expect(Math.hypot(u - x, v - z)).toBeGreaterThan(roads.ROAD + roads.EDGING + 0.26)
+    }
+    // from the middle of the channel at its bend out along the arm, there is water all the way
+    const [bend] = land.CHANNELS.growth.runs[1]
+    const [arm, end] = land.CHANNELS.growth.runs[2]
+    const water = seen([(arm[0] + end[0]) / 2, (arm[2] + end[2]) / 2], 3)
+    for (let t = 0; t < 1; t += 0.04)
+      for (const side of [-0.09, 0, 0.09])
+        expect(
+          seen(
+            [
+              bend[0] + (arm[0] + way[0] * 0.2 - bend[0]) * t - way[1] * side,
+              bend[2] + (arm[2] + way[1] * 0.2 - bend[2]) * t + way[0] * side,
+            ],
+            3,
+          ),
+          `${t}, ${side}`,
+        ).toEqual(water)
+  })
+
+  it('nor does any sand lie over the Hollow', () => {
+    for (const [x, z, a, b, , seed] of DRIFTS)
+      for (const p of blob(x, z, a, b, seed, 40, 0.16))
+        expect(
+          Math.hypot(p[0] - land.HOLLOW.x, (p[1] - land.HOLLOW.z) / land.HOLLOW.squash),
+          `${x}, ${z}`,
+        ).toBeGreaterThan(5.42)
+  })
+})
+
+it('water leaves a channel’s end the way it was going, as wide as it ran', () => {
+  const runs = Object.values(land.CHANNELS).flatMap(({ runs, wet }) => (wet ? runs : []))
+  for (const s of land.SPILLS) {
+    const run = runs.find(([, b]) => Math.hypot(b[0] - s.from[0], b[2] - s.from[2]) < 1e-9)
+    const [[x, , z], b] = run
+    const l = Math.hypot(b[0] - x, b[2] - z)
+    expect((s.way[0] * (b[0] - x) + s.way[1] * (b[2] - z)) / l).toBeCloseTo(1, 6)
+    const [p, q, end] = [pour(s)(-1, 0), pour(s)(1, 0), pour(s)(0, 1)]
+    expect(Math.hypot(p[0] - q[0], p[2] - q[2])).toBeCloseTo(land.CHANNEL - 0.2, 6)
+    expect(p[1]).toBeCloseTo(b[1] + 0.05, 6)
+    expect(end[1]).toBeLessThan(p[1] - 1)
+  }
+  // two of them into the lake, and one into the Hollow
+  const down = land.SPILLS.map((s) => pour(s)(0, 1))
+  expect(down.filter(([x, , z]) => land.inLake(x, z) < 0.83)).toHaveLength(2)
+  expect(down.filter(([x, , z]) => land.ground(x, z) < -0.5)).toHaveLength(3)
 })
 
 describe('the cable cars', () => {

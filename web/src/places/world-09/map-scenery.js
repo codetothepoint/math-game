@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import { disc } from '../../drawing/kit.js'
 import { S, blob, hoodoo, rock, scale, strata } from './land.js'
-import { C, cut, newKit, ribbon, ring, rnd, smooth } from './look.js'
+import { C, cut, drawPour, newKit, pour, ribbon, ring, rnd, smooth } from './look.js'
 import {
   CAR,
   CHANNELS,
@@ -12,13 +12,10 @@ import {
   LIFT,
   PLAIN,
   PORT,
-  RAMPS,
   RIM,
-  RISERS,
-  ROAD,
-  ROADS,
   ROCKS,
   SCARP,
+  SPILLS,
   STOPS,
   UPLAND,
   WATER,
@@ -28,6 +25,7 @@ import {
   inLake,
   shore,
 } from './map-land.js'
+import { CORNERS, RAMPS, RISER, RISERS, ROAD, ROADS, WAYS } from './map-roads.js'
 import { LAST, RING, SPUR, SPUR_STOP, WHEEL, masts } from './map-line.js'
 import * as towns from './map-towns.js'
 
@@ -50,6 +48,24 @@ const slab = (k, line, y0, y1, o) => {
 }
 
 // ── the plain ──
+/** Paler and deeper sand, and green where water runs: x, z, how far each way, its color and its outline's seed. */
+export const DRIFTS = [
+  [-20, 0.6, 5, 2, S.top2, 3],
+  [21.5, 1.6, 5, 2, S.top2, 4],
+  [-5, 13.4, 7, 1.8, S.top2, 6],
+  [23.5, 14.5, 6, 2.2, S.top2, 8],
+  [-23, 16, 7, 2.2, S.top2, 9],
+  [-28, -7, 5, 2.4, S.top2, 10],
+  [29, -8, 5, 2.4, S.top2, 12],
+  [6, 21, 9, 2.4, S.top2, 13],
+  [-12, 24, 10, 2.6, S.top2, 14],
+  [22, 26, 9, 2.6, S.top2, 15],
+  [-2, 30.5, 9, 2.4, S.top2, 16],
+  [1.4, -8, 9.6, 2.6, S.sage, 11],
+  [-1.6, -7, 5.4, 1.5, S.sage2, 12],
+  [15.2, 4.3, 6.2, 2.2, S.sage, 13],
+  [16.6, 5.8, 4.4, 1.2, S.sage2, 14],
+]
 function plain(k) {
   k.floor(
     [
@@ -81,23 +97,7 @@ function plain(k) {
   }
   // drifts of paler and deeper sand; where water runs, it is green
   let y = PLAIN + 0.002
-  for (const [x, z, a, b, c, seed] of [
-    [-20, 0.6, 5, 2, S.top2, 3],
-    [21.5, 1.6, 5, 2, S.top2, 4],
-    [-3, 13.4, 8, 1.8, S.top2, 6],
-    [23.5, 14.5, 6, 2.2, S.top2, 8],
-    [-23, 16, 7, 2.2, S.top2, 9],
-    [-28, -7, 5, 2.4, S.top2, 10],
-    [29, -8, 5, 2.4, S.top2, 12],
-    [6, 21, 9, 2.4, S.top2, 13],
-    [-12, 24, 10, 2.6, S.top2, 14],
-    [22, 26, 9, 2.6, S.top2, 15],
-    [-2, 30.5, 9, 2.4, S.top2, 16],
-    [1.4, -8, 9.6, 2.6, S.sage, 11],
-    [-1.6, -7, 5.4, 1.5, S.sage2, 12],
-    [14.4, 4.9, 6.2, 2.2, S.sage, 13],
-    [15.6, 6.2, 4.4, 1.2, S.sage2, 14],
-  ])
+  for (const [x, z, a, b, c, seed] of DRIFTS)
     k.floor(blob(x, z, a, b, seed, 40, 0.16), (y += 0.0006), c)
   ring(k, blob(HOLLOW.x, HOLLOW.z, 6.9, 6.2, 17, 96, 0.09), y, RIM, y, S.sage)
 }
@@ -257,38 +257,14 @@ function north(k) {
 }
 const FOAM = { c: '#f4fbfa', ink: '#7fb0bd', n: 8, m: 5, w: 0.5 }
 
-/** Water that leaves a channel's end and falls, the way it was going. */
-const SPILLS = [
-  // into the lake from Vertex Falls and from the Hollow's spring, and into the Hollow on its way past
-  { from: [0.3, 1.64, -3.6], way: [0, 1], out: 0.75, to: WATER, wide: 0.17 },
-  { from: [6.5, 1.19, 2.05], way: [-0.82, -0.57], out: 0.75, to: WATER, wide: 0.17 },
-  { from: [12.86, 1.85, 6.98], way: [-0.28, 0.96], out: 0.95, to: -0.6, wide: 0.12 },
-]
-const spill = ({ from: [x, y, z], way: [u, v], out, to, wide }, side, t) => [
-  x + u * out * t - v * wide * side,
-  y - (y - to) * t * t,
-  z + v * out * t + u * wide * side,
-]
 function spills(k) {
-  for (const s of SPILLS) {
-    for (let i = 0; i < 8; i++) {
-      const [a, b] = [i / 8, (i + 1) / 8],
-        q = [spill(s, -1, a), spill(s, 1, a), spill(s, 1, b), spill(s, -1, b)]
-      k.solid(
-        q,
-        [
-          [0, 1, 2, 3],
-          [3, 2, 1, 0],
-        ],
-        { flat: 1, c: C.water2 },
-      )
-      k.seg(q[0], q[3], C.waterI, 0.6)
-      k.seg(q[1], q[2], C.waterI, 0.6)
-    }
-    const [x, y, z] = spill(s, 0, 1)
-    for (let i = 0; i < 4; i++)
-      k.ball(x + (i - 1.5) * 0.15, y + 0.05, z + 0.05 * (i % 2), 0.13, { ...FOAM, n: 7 })
-  }
+  for (const s of SPILLS) drawPour(k, s, { thick: 0.06, foam: 0.1, balls: 4 })
+  // the basin on the Hollow's green, as in the town
+  const { from, way, out, to } = SPILLS[2],
+    [x, z] = [from[0] + way[0] * out, from[2] + way[1] * out],
+    round = (r) => disc(r, 18).map(([u, v]) => [x + u, z + v])
+  k.plate(round(0.26), to - 0.12, to - 0.02, { ...STONE, c: C.stone2 })
+  k.floor(round(0.2), to - 0.012, C.water2)
 }
 /** Bright dashes that run along the water: down the river, over the falls, along the two whole channels and into the lake. */
 function flow(calm, moving) {
@@ -345,7 +321,7 @@ function flow(calm, moving) {
   for (const s of SPILLS)
     strip(
       Array.from({ length: 9 }, (_, i) =>
-        [-0.8, 0.8].map((e) => spill(s, e, i / 8).map((v, j) => v + (j ? 0.012 : 0))),
+        [-0.8, 0.8].map((e) => pour(s)(e, i / 8).map((v, j) => v + (j ? 0.012 : 0))),
       ),
       s.wide,
     )
@@ -376,35 +352,60 @@ function flow(calm, moving) {
 }
 
 // ── roads ──
+/** Paving between two lines of points, [x, z, how high]. */
+const lay = (k, a, b, y, c) => {
+  const at = ([x, z, h = 0]) => [x, h + y, z]
+  for (let i = 1; i < a.length; i++) {
+    const q = [a[i - 1], a[i], b[i], b[i - 1]].map(at),
+      [u, v] = [q[2], q[3]].map((p, n) => [p[0] - q[n][0], p[2] - q[n][2]])
+    // seen from above, whichever way round it was given
+    k.solid(q, [u[1] * v[0] - u[0] * v[1] > 0 ? [0, 1, 2, 3] : [3, 2, 1, 0]], { flat: 1, c })
+  }
+}
+/**
+ * Some roads: first the edging of all of them and then the paving, so that where two of them meet nothing crosses the way between
+ * them. high: how high each point of a road's middle is.
+ */
+function pave(k, roads, y, high = () => 0) {
+  for (const [part, up, c] of [
+    ['edge', 0, C.pathL],
+    ['pave', 0.007, C.path],
+  ])
+    for (const r of roads) {
+      const [a, b] = r[part].map((side) => side.map((p, i) => [...p, high(r, i)]))
+      lay(k, a, b, y + up, c)
+      for (const m of r.mouths) lay(k, m[part], m.base, y + up, c)
+    }
+}
 /** A road up a rock's side: its bank is cut through the same layers as everything here. */
-function ledge(k, line) {
-  const side = (e) =>
-    line.map(([x, z, y], i) => {
-      const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]],
-        l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
-      return [x - ((b[1] - a[1]) / l) * ROAD * e, y, z + ((b[0] - a[0]) / l) * ROAD * e]
-    })
-  for (const e of [-1, 1]) {
-    const edge = side(e)
+function ledge(k, line, sides) {
+  const open = ([x, y, z]) => ground(x, z) < y - 0.1
+  sides.forEach((side, e) => {
+    const edge = side.map(([x, z], i) => [x, line[i][2], z])
     for (let i = 1; i < edge.length; i++) {
       const [a, b] = [edge[i - 1], edge[i]]
-      if (Math.max(a[1], b[1]) < 0.01) continue
+      // on the plain, or on the rock: nothing below it is seen
+      if (Math.max(a[1], b[1]) < 0.01 || (a[1] > 1 && !open(a) && !open(b))) continue
       for (const [y0, y1, c] of strata(PLAIN, Math.max(a[1], b[1]) + 0.01)) {
         const at = (p, y) => [p[0], Math.min(y, p[1]), p[2]],
           q = [at(a, y0), at(b, y0), at(b, y1), at(a, y1)]
-        k.solid(q, [e > 0 ? [0, 1, 2, 3] : [3, 2, 1, 0]], { flat: 1, c })
+        k.solid(q, [e ? [0, 1, 2, 3] : [3, 2, 1, 0]], { flat: 1, c })
         if (y1 < Math.min(a[1], b[1])) k.seg(q[3], q[2], S.ink, 0.5)
       }
+      if (Math.min(a[1], b[1]) > 0.02)
+        k.seg([a[0], a[1] + 0.012, a[2]], [b[0], b[1] + 0.012, b[2]], S.ink, 0.7)
     }
-  }
+  })
 }
 function roads(k) {
-  for (const r of ROADS) ribbon(k, r, ROAD, 0, C.path, C.pathL, 0.6)
-  // where one road joins another there is no line across it
-  for (const r of ROADS) ribbon(k, r, ROAD - 0.03, 0.004, C.path)
-  for (const { up, on } of Object.values(RAMPS)) {
-    ledge(k, up)
-    ribbon(k, [...up, ...on.slice(1)], ROAD, 0.014, C.path, S.ink, 0.7)
+  // the ways up begin on the plain, and so are part of it there
+  const ups = Object.values(RAMPS)
+  pave(k, [...Object.values(WAYS), ...ups], 0.006, (r, i) => r.up?.[i][2] ?? 0)
+  for (const { up, on, edge, top } of ups) {
+    ledge(k, up, edge)
+    // its first yards on top are still outside the rock
+    ledge(k, on, top.edge)
+    pave(k, [top], 0.006, (_, i) => on[i][2])
   }
 }
 /** The bed of a stream that ran before the lake sank, and low rocks and balancing rocks around the plain. */
@@ -414,11 +415,11 @@ const WASH = smooth(
     [-32, 4.4],
     [-25, 5.9],
     [-20.6, 4.6],
-    [-17.4, 5.4],
-    [-15.4, 3.2],
-    [-13.4, 1.2],
-    [-11.6, 0.9],
-    [-9.4, 0.4],
+    [-17.4, 4.5],
+    [-15, 3.1],
+    [-13, 2.2],
+    [-11.4, 0.9],
+    [-9.6, 0.6],
     [-8.1, 0.9],
   ],
   8,
@@ -455,7 +456,7 @@ const BALANCING = [
   [-30.6, 15.6, 1.1, 0.04],
 ]
 function rocks(k) {
-  ribbon(k, WASH, (t) => 0.6 - 0.22 * t, PLAIN + 0.014, '#efdcb6', '#c9a67a', 0.5)
+  ribbon(k, WASH, (t) => 0.6 - 0.22 * t, PLAIN + 0.014, '#e2c190')
   for (const [x, z, a, b, h, seed] of LOW_ROCKS)
     rock(k, blob(x, z, a, b, seed, 18, 0.09), PLAIN, h, {
       cx: x,
@@ -581,12 +582,12 @@ function stops(k) {
   // up onto each platform on the plain
   for (const [a, b] of RISERS) {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
-      [u, v] = [(-(b[1] - a[1]) / l) * 0.42, ((b[0] - a[0]) / l) * 0.42],
+      [u, v] = [(-(b[1] - a[1]) / l) * RISER, ((b[0] - a[0]) / l) * RISER],
       p = (q, e, y) => [q[0] + u * e, y, q[1] + v * e]
     k.solid(
       [
-        p(a, -1, 0.004),
-        p(a, 1, 0.004),
+        p(a, -1, 0.018),
+        p(a, 1, 0.018),
         p(b, 1, b[2]),
         p(b, -1, b[2]),
         p(b, 1, PLAIN),
@@ -599,7 +600,7 @@ function stops(k) {
       ],
       { flat: 1, c: C.warm },
     )
-    for (const e of [-1, 1]) k.seg(p(a, e, 0.012), p(b, e, b[2] + 0.008), C.stoneI, 0.8)
+    for (const e of [-1, 1]) k.seg(p(a, e, 0.026), p(b, e, b[2] + 0.008), C.stoneI, 0.8)
   }
   for (const m of masts) {
     const [a, b] = [-m.way[1] * m.side, m.way[0] * m.side],
@@ -636,9 +637,9 @@ function ropes(k) {
   }
 }
 /** Where bays are missing: scaffolding, and cut stones that wait beside it. */
-const WORKS = [
-  [-9.4, -1.95, 0.35],
-  [11.4, -0.15, 0.05],
+export const WORKS = [
+  [-10.2, -3.6, 1.2],
+  [11.5, 0.1, 0.05],
   [-15.3, 12.6, -0.45],
 ]
 function works(k) {
@@ -725,7 +726,7 @@ const TOWN_ROOM = [
 const lines = () => {
   const every = (line) => Array.from({ length: 180 }, (_, i) => line.at((i / 180) * line.length))
   return {
-    ways: [...ROADS, ...Object.values(RAMPS).map((r) => r.up)],
+    ways: [...ROADS, ...Object.values(RAMPS).map((r) => r.up), ...CORNERS],
     ropes: [every(RING), every(SPUR)].map((l) => l.map((p) => [p.x, p.z])),
     channels: Object.values(CHANNELS).flatMap(({ runs }) =>
       runs.map(([a, b]) => [

@@ -122,6 +122,66 @@ export function ribbon(k, pts, w, y, c, line, lw = 0.6) {
       )
 }
 
+/**
+ * Water that leaves the end of a channel and falls the way it was going. from: the middle of the channel's water at its end; way: which
+ * way the channel runs there, one long; out: how far it goes before it lands; to: how high it lands; wide: half the water's width.
+ * at(u, t): u from -1 to 1 across it, t from 0 at the lip to 1 where it lands.
+ */
+export const pour =
+  ({ from: [x, y, z], way: [a, b], out, to, wide }) =>
+  (u, t) => {
+    // it leaves level with the channel, and a little narrower the faster it goes
+    const w = wide * (1 - 0.14 * t) * u
+    return [x + a * out * t - b * w, y - (y - to) * t * t, z + b * out * t + a * w]
+  }
+/** The same, drawn: one bent sheet with bright threads along it, a side to be seen from either side, and foam where it lands. */
+export function drawPour(k, fall, { thick = 0.1, foam = 0.13, balls = 5 } = {}) {
+  const at = pour(fall),
+    N = 18,
+    // each point of its back, straight down from the lip and straight in where it comes down
+    under = (u, t) => {
+      const [p, q] = [at(u, Math.max(0, t - 0.01)), at(u, Math.min(1, t + 0.01))],
+        [dy, l] = [p[1] - q[1], Math.hypot(...p.map((v, i) => v - q[i])) || 1],
+        flat = Math.sqrt(Math.max(0, l * l - dy * dy)),
+        [p0, h] = [at(u, t), thick * (0.35 + 0.65 * Math.min(1, t * 3))]
+      return [
+        p0[0] - (fall.way[0] * dy * h) / l,
+        p0[1] - (flat * h) / l,
+        p0[2] - (fall.way[1] * dy * h) / l,
+      ]
+    }
+  const threads = [
+    [-1, -0.55, C.water2],
+    [-0.55, -0.25, C.water3],
+    [-0.25, 0.35, C.water2],
+    [0.35, 0.55, C.water3],
+    [0.55, 1, C.water2],
+  ]
+  for (let i = 0; i < N; i++) {
+    const [s, t] = [i / N, (i + 1) / N]
+    for (const [a, b, c] of threads) {
+      k.solid([at(a, s), at(b, s), at(b, t), at(a, t)], [[0, 1, 2, 3]], { flat: 1, c })
+      k.solid([under(a, s), under(b, s), under(b, t), under(a, t)], [[3, 2, 1, 0]], { flat: 1, c })
+    }
+    for (const u of [-1, 1]) {
+      const q = [at(u, s), at(u, t), under(u, t), under(u, s)]
+      k.solid(q, [u < 0 ? [0, 1, 2, 3] : [3, 2, 1, 0]], { flat: 1, c: C.water })
+      k.seg(q[0], q[1], C.waterI, 0.6)
+      k.seg(q[3], q[2], C.waterI, 0.45)
+    }
+  }
+  for (let i = 0; i < balls; i++) {
+    const p = at(((i + 0.5) / balls) * 2.3 - 1.15, 1)
+    k.ball(p[0], p[1] + foam * 0.3, p[2] + (i % 2) * foam * 0.5, foam * (i % 2 ? 0.85 : 1.05), {
+      c: '#f4fbfa',
+      ink: '#7fb0bd',
+      n: 8,
+      m: 5,
+      w: 0.5,
+    })
+  }
+}
+
 /** The strip of ground between two loops of the same length. */
 export function ring(k, a, ya, b, yb, c) {
   const n = a.length
@@ -190,13 +250,26 @@ export const shrub = (k, x, y, z, s = 1, c = C.oli) =>
  * A run of arches that carries a channel. a, b: its bed's two ends, [x, y, z]. g(x, z): the ground. gap: bays that are missing.
  * mended: bays in gold stone. water: whether it runs, and wet, how much of its length.
  * A pier between two missing bays still stands on its own leg.
+ * open: [side, from, to], how much of the low wall on one side (-1 or 1) is left out at its beginning and at its end, where another
+ * channel leaves it. off: it has no pier at its beginning, for it leaves another there.
  */
 export function aqueduct(
   k,
   a,
   b,
   g,
-  { bay = 1.5, w = 0.5, gap = [], mended = [], water = false, wet = 1, th = 0.16, pier = 0.3 } = {},
+  {
+    bay = 1.5,
+    w = 0.5,
+    gap = [],
+    mended = [],
+    water = false,
+    wet = 1,
+    th = 0.16,
+    pier = 0.3,
+    open = [0, 0, 0],
+    off = false,
+  } = {},
 ) {
   const L = Math.hypot(b[0] - a[0], b[2] - a[2]),
     n = Math.max(1, Math.round(L / bay)),
@@ -210,7 +283,7 @@ export function aqueduct(
       t = x / L,
       y0 = g(lerp(a[0], b[0], t), lerp(a[2], b[2], t)),
       h = top(x) - y0 - th - 0.1
-    if (h <= 0.05) continue
+    if (h <= 0.05 || (off && !i)) continue
     const gold = mended.includes(i) && mended.includes(i - 1)
     k.box(x, y0, 0, pier, h, w, {
       c: gold ? C.gold2 : C.stone,
@@ -268,13 +341,18 @@ export function aqueduct(
     p.push([x, yc])
     cut(k, p, [], -w / 2, w / 2, { c, sc, ink, w: 0.8, edge: 0.45 })
     // the channel's two low walls, and what runs between them
-    for (const z of [-w / 2 + 0.05, w / 2 - 0.05])
+    for (const s of [-1, 1]) {
+      const z = s * (w / 2 - 0.05),
+        [u, v] = [
+          x + (s === open[0] && !i ? open[1] : 0),
+          x + B - (s === open[0] && i === n - 1 ? open[2] : 0),
+        ]
       k.solid(
         [0, 0.14].flatMap((h) => [
-          [x, y0 + h, z - 0.05],
-          [x + B, y1 + h, z - 0.05],
-          [x + B, y1 + h, z + 0.05],
-          [x, y0 + h, z + 0.05],
+          [u, top(u) + h, z - 0.05],
+          [v, top(v) + h, z - 0.05],
+          [v, top(v) + h, z + 0.05],
+          [u, top(u) + h, z + 0.05],
         ]),
         [
           [3, 2, 6, 7],
@@ -285,6 +363,7 @@ export function aqueduct(
         ],
         { c, ink, w: 0.7, edge: 0.3 },
       )
+    }
     k.solid(
       [
         [x, y0 + 0.05, -w / 2 + 0.1],

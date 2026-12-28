@@ -1,5 +1,5 @@
-// The lie of World 9's map (specs/design/world-09/places.md §1, §2): the lake, the towns' ground, the roads, the channels and the
-// line of the cable cars, as plain numbers. x runs east, z runs south. map-scenery.js draws it.
+// The lie of World 9's map (specs/design/world-09/places.md §1, §2): the lake, the towns' ground, the stops of the cable cars and the
+// channels, as plain numbers. x runs east, z runs south. Its roads are map-roads.js; map-scenery.js draws it.
 import { blob } from './land.js'
 import { lerp, smooth } from './look.js'
 
@@ -179,165 +179,36 @@ export const PORT = { x: -12.1, z: 7.1, turn: 1.75, r: 1.95 }
 /** The ship's ramp ends here. */
 export const FOOT = [PORT.x + Math.sin(PORT.turn) * 2.65, PORT.z + Math.cos(PORT.turn) * 2.65]
 
-// ── roads ──
-/** Half of a road's width. */
-export const ROAD = 0.32
-export const SLOPE = 1 / 12
-/**
- * A road up the side of a town's rock, cut into it as a ledge: from `turn` degrees (0 is east, 90 is south) to `end`, as steep as it
- * may be and no steeper. foot: the points before it on the plain. on: the points after it, on top.
- */
-const ledge = (rock, turn, end, foot, on) => {
-  const pts = foot.map((p) => [...p, 0])
-  const n = 80,
-    at = (deg) => {
-      const i = (((deg % 360) + 360) % 360) / (360 / rock.line.length),
-        a = rock.line[Math.floor(i) % rock.line.length],
-        b = rock.line[(Math.floor(i) + 1) % rock.line.length],
-        p = [lerp(a[0], b[0], i % 1), lerp(a[1], b[1], i % 1)],
-        l = Math.hypot(p[0] - rock.x, p[1] - rock.z)
-      return [p[0] + ((p[0] - rock.x) / l) * ROAD * 0.9, p[1] + ((p[1] - rock.z) / l) * ROAD * 0.9]
-    }
-  for (let i = 0; i <= n; i++) pts.push([...at(lerp(turn, end, i / n)), null])
-  const line = smooth(
-      pts.map(([x, z]) => [x, z]),
-      2,
-    ),
-    far = [0]
-  for (let i = 1; i < line.length; i++)
-    far.push(far[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]))
-  const all = far.at(-1),
-    begin = Math.max(0, all - rock.y / SLOPE)
-  const up = line.map(([x, z], i) => [x, z, (rock.y * Math.max(0, far[i] - begin)) / (all - begin)])
-  return { up, on: smooth([up.at(-1).slice(0, 2), ...on], 6).map((p) => [...p, rock.y]), all }
-}
-export const RAMPS = {
-  // up from the east along the bluff's front, round its west end and in at the back
-  equations: ledge(
-    ROCKS.equations,
-    60,
-    312,
-    [
-      [-9.1, -1.27],
-      [-8.72, -1.6],
-      [-9.05, -1.93],
-      [-10.1, -2.05],
-      [-11.4, -2.12],
-    ],
-    [
-      [-12.7, -6.6],
-      [-13.4, -5.6],
-      [-12.4, -4.9],
-      [-11.5, -5],
-    ],
-  ),
-  // along the mesa's front, round its east end and in at the back
-  functions: ledge(
-    ROCKS.functions,
-    118,
-    -128,
-    [
-      [9.4, -0.75],
-      [11, -0.75],
-    ],
-    [
-      [12.4, -6.7],
-      [12.2, -5.6],
-      [11.1, -4.6],
-    ],
-  ),
-}
-/** The ways up onto the platforms of the plain, [x, z, how high] at each end: from an end of the platform, or from its front. */
-const RISE = LOW / SLOPE + 0.05
-const up = (id, [u0, v0], [u1, v1]) => [
-  [...atStop(STOPS[id], u0, v0), 0],
-  [...atStop(STOPS[id], u1, v1), LOW],
-]
-const fromEnd = (id, end) =>
-  up(id, [end * (DECK.half + RISE), DECK.wait], [end * DECK.half, DECK.wait])
-export const RISERS = [
-  fromEnd('spaceport', 1),
-  fromEnd('growth', -1),
-  fromEnd('growth', 1),
-  up('quadratics', [0, DECK.to + RISE], [0, DECK.to]),
-]
-const foot = (i) => RISERS[i][0].slice(0, 2)
-/** From the ship's ramp to the stop's. */
-export const WALK = smooth([FOOT, [-8.75, 6.35], [-8.5, 5.7], foot(0)], 6)
-const start = (id, i = 0) => RAMPS[id].up[i].slice(0, 2)
-/** The roads on the plain. They go round the lake and out to every town, and the platforms and the ledges begin on them. */
-export const ROADS = [
-  WALK,
-  // the ship's ramp ends past the edge of its floor
-  [[PORT.x + 1.6, PORT.z - 0.3], FOOT, [-8.9, 6.42]],
-  // the spaceport to Balance Bluff, under both ropes where they are high
-  [
-    [-13.4, 6.2],
-    [-15.6, 5.2],
-    [-15.2, 2.4],
-    [-13.4, 0.3],
-    [-12, -0.95],
-    [-10.6, -1.25],
-    start('equations'),
-  ],
-  // on to Vertex Falls, through the gap in the bluff's channel, to the foot of its platform's ramp
-  [[-9.5, -1.27], [-8.4, -1.2], [-7.8, -1.95], [-7, -3.4], [-5.4, -4.1], foot(3)],
-  // and from there into the town, where the rope is high
-  [
-    [-6.6, -3.65],
-    [-7.4, -4.8],
-    [-8, -6.05],
-    [-7.5, -7.4],
-    [-7, -8],
-  ],
-  // to Domain Mesa, under the running channel and through the gap in the mesa's own
-  [
-    foot(3),
-    [-1.6, -4.75],
-    [0.4, -5.62],
-    [2.6, -5.8],
-    [5.4, -5.7],
-    [7, -4.9],
-    [7.8, -3.4],
-    [8.15, -1.7],
-    [8.7, -0.9],
-    start('functions'),
-  ],
-  // to the Hollow's stop, under its own channel
-  [[8.9, -0.8], [9.9, 0], [10.6, 1.5], [10.75, 3.2], [10.3, 4.78], [9.3, 5.65], foot(2)],
-  // the Hollow's own road down, and back along the south shore
-  [foot(1), [3.8, 8.5], [4.05, 9.3], ...[-0.5, -0.42].map((i) => along.at(i, along.far(i)))],
-  [
-    [3.9, 8.6],
-    [2.4, 9.3],
-    [-1, 9.2],
-    [-4.4, 8.4],
-    [-6.9, 6.95],
-    [-8, 6.1],
-    [-8.5, 5.7],
-  ],
-  // to the lift at the foot of Outlier Butte
-  [
-    [-13.7, 7.6],
-    [-15.2, 8.9],
-    [-16.4, 10.4],
-    [-16.95, 11.65],
-  ],
-].map((r) => (r === WALK ? r : smooth(r, 8)))
 /** The lift up Outlier Butte: its shaft's foot, beside the rock. */
 export const LIFT = { x: -17.65, z: 11.8 }
 
 // ── the channels: from each town's own ground down to the lake ──
 export const CHANNELS = {
-  equations: { runs: [[[-10.9, 1.2, -3.15], [-5.7, 0.95, -1.2], { bay: 1.35, gap: [2] }]] },
+  equations: { runs: [[[-10.95, 1.2, -3.6], [-5.7, 0.95, -1.2], { bay: 1.35, gap: [1] }]] },
   quadratics: { runs: [[[0.5, 1.68, -9], [0.3, 1.6, -3.6], { bay: 1.35, mended: [1] }]], wet: 1 },
   functions: { runs: [[[11.2, 1.2, -2.6], [6.1, 0.95, -0.75], { bay: 1.35, gap: [1, 2] }]] },
   growth: {
     runs: [
-      [[19.2, 2.05, 7.9], [13, 1.9, 6.75], { bay: 1.25, mended: [1, 3] }],
-      [[13, 1.9, 6.75], [6.5, 1.15, 2.05], { bay: 1.35, mended: [3] }],
+      [[19.2, 2.05, 7.9], [13, 1.9, 6.75], { bay: 1.25, mended: [1, 3], open: [-1, 0, 0.42] }],
+      [[13, 1.9, 6.75], [6.5, 1.15, 2.05], { bay: 1.35, mended: [3], open: [-1, 0.26, 0] }],
+      // the arm that lets some of its water go, over the Hollow's green
+      [[12.94, 1.89, 6.92], [12.62, 1.84, 7.86], { bay: 1, off: true }],
     ],
     wet: 1,
   },
   data: { runs: [[[-18.5, 1.35, 13.4], [-2.7, 0.95, 4.75], { bay: 1.36, gap: [3, 8, 9] }]] },
 }
+/** How wide every channel is, and half of the water in it. */
+export const CHANNEL = 0.46,
+  STREAM = CHANNEL / 2 - 0.1
+/** Where the water leaves a channel's end: it falls the way it was going, as wide as it ran (look.js `pour`). */
+const over = ([a, b], out, to) => {
+  const [u, v] = [b[0] - a[0], b[2] - a[2]],
+    l = Math.hypot(u, v)
+  return { from: [b[0], b[1] + 0.05, b[2]], way: [u / l, v / l], out, to, wide: STREAM }
+}
+export const SPILLS = [
+  over(CHANNELS.quadratics.runs[0], 0.75, WATER),
+  over(CHANNELS.growth.runs[1], 0.75, WATER),
+  over(CHANNELS.growth.runs[2], 0.56, ground(12.43, 8.43) + 0.08),
+]
