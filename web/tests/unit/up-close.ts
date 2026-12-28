@@ -1,5 +1,5 @@
 // A town game up close, for the tests: a pretend window, a clock the test turns by hand, and a finger.
-import { afterEach, beforeEach, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StallGame } from '../../src/stalls/types.ts'
 import { untilBegun } from '../../src/town-games/opening.ts'
 import type { TownGameModule } from '../../src/town-games/types.ts'
@@ -164,4 +164,64 @@ export function drawnToTheEdges(part: TownGameModule): void {
           expect(parseFloat(value), what).toBeGreaterThanOrEqual(0)
       }
   }
+}
+
+export const WINDOWS = [
+  [400, 850],
+  [850, 380],
+  [720, 780],
+  [360, 640],
+] as const
+/** What holds for every toy and puzzle, whichever town it is in (TG-24 to TG-31, TG-50). */
+export function holdUpClose(ALL: readonly (readonly [name: string, part: TownGameModule])[]): void {
+  describe('each of them', () => {
+    it.each(ALL)(
+      'TG-24, GF-31: %s has nothing smaller than a finger or off the window',
+      (_, part) => {
+        for (const [w, h] of WINDOWS) {
+          screen.size = [w, h]
+          const { root } = open(part)
+          for (const b of root.querySelectorAll('button')) {
+            const [x = 0, y = 0] = [...b.style.transform.matchAll(/-?[\d.]+/g)].map(Number)
+            const [bw, bh] = [parseFloat(b.style.width), parseFloat(b.style.height)]
+            const what = `${String(w)} by ${String(h)}: ${b.getAttribute('aria-label') ?? ''}`
+            expect(Math.min(bw, bh), what).toBeGreaterThanOrEqual(48)
+            expect(x >= 0 && y >= 0 && x + bw <= w + 0.5 && y + bh <= h + 0.5, what).toBe(true)
+          }
+        }
+      },
+    )
+
+    it.each(ALL)(
+      'TG-28, GF-30: %s is drawn right to the edges in every window shape',
+      (_, part) => {
+        drawnToTheEdges(part)
+      },
+    )
+
+    it.each(ALL)(
+      'TG-27, TG-31: %s says its line until play begins, and sets aside what it can’t read',
+      (_, part) => {
+        expect(open(part).line()).toBe(true)
+        const g = open(part, { kept: 'what is this' })
+        expect(g.aside).toEqual(['what is this'])
+        expect(g.line()).toBe(true)
+      },
+    )
+
+    it.each(ALL)(
+      'TG-25, TG-50: %s shows a first move by itself, and under reduce motion holds still',
+      (_, part) => {
+        open(part)
+        run(1)
+        expect(moving()).toBe(true)
+      },
+    )
+
+    it.each(ALL)('TG-50: %s rests under reduce motion', (_, part) => {
+      open(part, { calm: true })
+      run(1)
+      expect(moving()).toBe(false)
+    })
+  })
 }

@@ -2702,7 +2702,57 @@
         "open_on_arrival": true
        }
       ],
-      "games": []
+      "games": [
+       {
+        "id": "amoeba-dish",
+        "name": "Amoeba dish",
+        "kind": "puzzle",
+        "opening": "Grow exactly the number on the card",
+        "echoes": "culture-room"
+       },
+       {
+        "id": "ring-the-bell",
+        "name": "Ring the bell",
+        "kind": "puzzle",
+        "opening": "Drop the ball so it taps the bell",
+        "echoes": "timber-lab"
+       },
+       {
+        "id": "doubling-pond",
+        "name": "Doubling pond",
+        "kind": "touch",
+        "opening": null,
+        "echoes": "culture-room"
+       },
+       {
+        "id": "echo-mouse",
+        "name": "Echo mouse",
+        "kind": "touch",
+        "opening": null,
+        "echoes": "timber-lab"
+       },
+       {
+        "id": "almost-frog",
+        "name": "The almost frog",
+        "kind": "touch",
+        "opening": null,
+        "echoes": "timber-lab"
+       },
+       {
+        "id": "folding-paper",
+        "name": "Folding paper",
+        "kind": "touch",
+        "opening": null,
+        "echoes": null
+       },
+       {
+        "id": "glowing-mushrooms",
+        "name": "Glowing mushrooms",
+        "kind": "touch",
+        "opening": null,
+        "echoes": "timber-lab"
+       }
+      ]
      },
      {
       "id": "data",

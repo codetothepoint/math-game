@@ -70,6 +70,9 @@ def main() -> None:
     counts = {t["id"]: (len(t["stalls"]), sum(s["open_on_arrival"] for s in t["stalls"])) for t in w9["towns"]}
     results.append(("world 9: each town's stalls, and at least one open on arrival in each",
                     counts == {"equations": (9, 2), "quadratics": (8, 1), "functions": (9, 1), "growth": (8, 2), "data": (6, 3)}, str(counts)))
+    kinds = {t["id"]: [g["kind"] for g in t["games"]] for t in w9["towns"]}
+    results.append(("world 9: 5 touches and 2 puzzles in Halflife Hollow, and no other games",
+                    [kinds["growth"].count(k) for k in worlds.GAME_KINDS] == [5, 0, 2] and sum(map(len, kinds.values())) == 7, ""))
     results.append(("world 9: 9 roads", len(w9["roads"]) == 9, ""))
 
     expect_error("empty file", {"world-04.yaml": ""}, "`world` must be the integer 4")

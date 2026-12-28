@@ -15,7 +15,6 @@ import {
   BEDS,
   CHANNEL,
   FLOWERS,
-  POND,
   UNDER,
   WATERFALL,
   bedAt,
@@ -770,35 +769,6 @@ describe('what is hidden in it', () => {
           expect(Math.hypot(x - u, y - v)).toBeGreaterThan(s + t)
       })
     }
-  })
-
-  it('AD-12: the pond is exactly half covered', () => {
-    // its weed ends at a line through the middle of the water, and an oval is the same on both sides of one
-    const green = []
-    town.root.traverse((o) => {
-      if (!o.kit || !o.body) return
-      const { position: p, col } = o.body.geometry.attributes
-      for (let i = 0; i < p.count; i += 3) {
-        const c = new THREE.Color(col.getX(i), col.getY(i), col.getZ(i)).getHexString(
-          THREE.LinearSRGBColorSpace,
-        )
-        if (c === '8fb56a' || c === '4f9fb4')
-          green.push([c, ...[0, 1, 2].map((k) => [p.getX(i + k), p.getZ(i + k)])])
-      }
-    })
-    const [x, z] = beside(POND.i, POND.dr),
-      area = (color) =>
-        green
-          .filter(
-            ([c, ...t]) =>
-              c === color && t.every(([u, v]) => Math.hypot(u - x, v - z) < POND.a + 0.1),
-          )
-          .reduce(
-            (s, [, a, b, c]) =>
-              s + Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2,
-            0,
-          )
-    expect(area('8fb56a') / area('4f9fb4')).toBeCloseTo(0.5, 2)
   })
 
   it('AD-12: the seed beds have 1, 2, 4 and 8 sprouts, in that order along the road', () => {

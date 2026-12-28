@@ -511,6 +511,7 @@ export function openShop<R extends Round>(
         phi: 0.5,
       }
     }
+    if (kind.stand && !place) keeper = { ...keeper, ...kind.stand(at) }
     const { left, top, right, bottom } = view
     room.setAttribute('viewBox', [left, top, right - left, bottom - top].map(f).join(' '))
     room.innerHTML = kind.room(at)

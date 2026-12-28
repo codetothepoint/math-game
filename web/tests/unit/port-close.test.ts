@@ -6,14 +6,8 @@ import * as dock from '../../src/town-games/dock-ropes/open.ts'
 import * as ropes from '../../src/town-games/dock-ropes/ropes.ts'
 import * as cat from '../../src/town-games/free-cat/open.ts'
 import * as yard from '../../src/town-games/free-cat/yard.ts'
-import { drawnToTheEdges, moving, open, run, screen } from './up-close.ts'
+import { holdUpClose, open, run, screen, WINDOWS } from './up-close.ts'
 
-const WINDOWS = [
-  [400, 850],
-  [850, 380],
-  [720, 780],
-  [360, 640],
-] as const
 type Game = ReturnType<typeof open>
 const middle = (k: { x: number; y: number }): [number, number] => [k.x, k.y]
 
@@ -383,55 +377,8 @@ describe('free the cat, up close', () => {
   })
 })
 
-describe('all three', () => {
-  const ALL = [
-    ['the dock ropes', dock],
-    ['leftovers for the cat', lunch],
-    ['free the cat', cat],
-  ] as const
-  it.each(ALL)(
-    'TG-24, GF-31: %s has nothing smaller than a finger or off the window',
-    (_, part) => {
-      for (const [w, h] of WINDOWS) {
-        screen.size = [w, h]
-        const { root } = open(part)
-        for (const b of root.querySelectorAll('button')) {
-          const [x = 0, y = 0] = [...b.style.transform.matchAll(/-?[\d.]+/g)].map(Number)
-          const [bw, bh] = [parseFloat(b.style.width), parseFloat(b.style.height)]
-          const what = `${String(w)} by ${String(h)}: ${b.getAttribute('aria-label') ?? ''}`
-          expect(Math.min(bw, bh), what).toBeGreaterThanOrEqual(48)
-          expect(x >= 0 && y >= 0 && x + bw <= w + 0.5 && y + bh <= h + 0.5, what).toBe(true)
-        }
-      }
-    },
-  )
-
-  it.each(ALL)('TG-28, GF-30: %s is drawn right to the edges in every window shape', (_, part) => {
-    drawnToTheEdges(part)
-  })
-
-  it.each(ALL)(
-    'TG-27, TG-31: %s says its line until play begins, and sets aside what it can’t read',
-    (_, part) => {
-      expect(open(part).line()).toBe(true)
-      const g = open(part, { kept: 'what is this' })
-      expect(g.aside).toEqual(['what is this'])
-      expect(g.line()).toBe(true)
-    },
-  )
-
-  it.each(ALL)(
-    'TG-25, TG-50: %s shows a first move by itself, and under reduce motion holds still',
-    (_, part) => {
-      open(part)
-      run(1)
-      expect(moving()).toBe(true)
-    },
-  )
-
-  it.each(ALL)('TG-50: %s rests under reduce motion', (_, part) => {
-    open(part, { calm: true })
-    run(1)
-    expect(moving()).toBe(false)
-  })
-})
+holdUpClose([
+  ['the dock ropes', dock],
+  ['leftovers for the cat', lunch],
+  ['free the cat', cat],
+])

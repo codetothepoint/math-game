@@ -110,6 +110,30 @@ export const BUILT_STALLS: readonly BuiltStall[] = [
     builder: shopBuilder,
   },
   {
+    world: 4,
+    stall: 'feed-barn',
+    load: () => import('./feed-barn/open.ts'),
+    builder: shopBuilder,
+  },
+  {
+    world: 4,
+    stall: 'garden-plots',
+    load: () => import('./garden-plots/open.ts'),
+    builder: shopBuilder,
+  },
+  {
+    world: 4,
+    stall: 'clock-tower',
+    load: () => import('./clock-tower/open.ts'),
+    builder: shopBuilder,
+  },
+  {
+    world: 4,
+    stall: 'town-hall-errands',
+    load: () => import('./town-hall-errands/open.ts'),
+    builder: shopBuilder,
+  },
+  {
     world: 9,
     stall: 'culture-room',
     load: () => import('./culture-room/open.ts'),

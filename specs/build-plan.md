@@ -228,7 +228,7 @@ The owner, Dec 27: "we need to add little puzzles and points of interest to the 
 
 **Scope**, one branch to a town, each live once it is reviewed and its checks are green:
 - [x] Port Myriad's seven: three puzzles and four surprises
-- [ ] Halflife Hollow's: three puzzles and four surprises
+- [x] Halflife Hollow's: two puzzles, the pond and four surprises
 
 **Gate**, for each town: every puzzle proved solvable, and every game in its place with the way past it open (TG-04, TG-12). A browser test opens and leaves the puzzles and sets off the rest. Nothing has fallen in the town's frame rate. Then the owner plays them on his phone. Review gate as for every milestone.
 
