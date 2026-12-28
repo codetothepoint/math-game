@@ -10,7 +10,7 @@ Seen from the south, from above, with a wide window in mind (TS-23, GF-30). x ru
 | The lake | (0.2, 1.2), 17 by 11 | A basin with three old waterlines round it, stepping down to where the water stands today | |
 | The court | (0.2, 0.7), in the lake | 8 by 8 with a corner missing (`look.md` §5) | |
 | Spaceport | (-12.1, 7.1), on the plain by the lake's west shore | A round stone floor with small lights let into it. The ship's ramp points east, to the way up to its stop | |
-| **Balance Bluff** | (-15.6, -5.4), in the north-west | A flat headland, 1.84 high | Equations |
+| **Balance Bluff** | (-15.6, -5.4), in the north-west | A flat headland, 1.9 high | Equations |
 | **Vertex Falls** | (0.6, -8.6), in the north, under the falls | Green ground at the foot of the northern cliff, which is 3.5 high | Quadratics |
 | **Domain Mesa** | (15.9, -5), in the north-east | A flat-topped table of rock, 1.7 high | Functions |
 | **Halflife Hollow** | (9.7, 10.7), in the south-east | A round hollow, about 10 across and 1.85 deep | Growth and decay |
@@ -20,13 +20,13 @@ Each town stands in the land its name says (TS-23).
 
 **A town that can be gone into** stands in full color with a pin over it: today that is Halflife Hollow. In small it has the town's own road, wound the same way and closing in by the same share, with the eight stalls at their places along it and what each one has built into it (`growth/halflife-hollow.md` §2, §3), the glasshouse, the pond, the seed beds and the round flower bed. It is drawn deeper for its size than the town is, so that its walls show. **The other four** are pale paper models of what `look.md` §4 says, on land in full color. Tapping one opens its card, which says it isn't built yet (GF-07).
 
-**The channels.** One from each town to the lake, on arches, its far end over the water. Vertex Falls' and Halflife Hollow's run, with their mended bays in gold. Balance Bluff's lacks one bay, Domain Mesa's two and Outlier Butte's three; scaffolding and cut stones wait beside each. A pier between two missing bays stands on its own leg (AD-13). The Hollow's starts at a spring on a mesa further east and drops part of its water into the Hollow as it passes. The two that run stand higher than the others, so that the road goes through under them.
+**The channels.** One from each town to the lake, on arches, its far end over the water. Vertex Falls' and Halflife Hollow's run, with their mended bays in gold. Balance Bluff's lacks one bay, Domain Mesa's two and Outlier Butte's three; scaffolding and cut stones wait beside each. A pier between two missing bays stands on its own leg (AD-13). The Hollow's starts at a spring on a mesa further east and lets part of its water go into the Hollow as it passes, from a short arm of its own. The two that run stand higher than the others, so that the road goes through under them.
 
 **Beyond the towns** is wilderness, past every edge of the screen: low mesas, balancing rocks, a dry stream bed, scrub, and to the north the upland that the river comes down. Trees are thick by running water and few elsewhere.
 
 **Roads** go round the lake and out to every town, and join the spaceport and every stop. They are drawn as TS-56 says: one road runs round the lake from the spaceport's floor to the Hollow's stop and another back along the south shore, and every other road leaves one of those two or that floor with rounded corners, paler than the sand and with an edging along both sides that is never drawn across a way. The dry stream bed is darker than the sand, so that nobody takes it for a road. They pass through the channels by a gap or under a whole arch, and under the ropes only where a car goes by high enough for AST-3R. **No way up is steeper than 1 in 12** (TS-43), so a ramp goes round a town's rock and not straight up it:
-- Balance Bluff's begins in front at the east, rises along the front and round the west end, and comes in at the back.
-- Domain Mesa's begins in front, goes round the east end and comes in at the back.
+- Balance Bluff's begins in front at the east, rises along the front, round the west end and along the back, and comes in at the north end of the platform.
+- Domain Mesa's begins in front, goes round the east end and along the back, and comes in at the north end of the platform.
 - Both are ledges on banks cut through the same layers as the rock.
 - The Hollow's own road winds down, with one slope all the way.
 - At Vertex Falls a short road goes to the foot of the platform's ramp, and another to the fountain's court.

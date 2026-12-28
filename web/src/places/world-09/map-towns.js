@@ -4,7 +4,7 @@ import { arch, disc, rrect } from '../../drawing/kit.js'
 import { S, hoodoo, strata } from './land.js'
 import { C, aqueduct, cut, cypress, lerp, olive, ribbon, rnd } from './look.js'
 import { EDGING } from './map-roads.js'
-import { CHANNELS, TURN, HOLLOW, LIFT, PLAIN, ROCKS, along, ground } from './map-land.js'
+import { CHANNEL, CHANNELS, TURN, HOLLOW, LIFT, PLAIN, ROCKS, along, ground } from './map-land.js'
 
 const PI = Math.PI,
   clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -621,7 +621,7 @@ export function growth(k) {
     [0.9, 0.62, 0],
     [1.05, 0.85, 1],
     [1.8, 0.5, 1],
-    [2.45, 0.72, 0],
+    [2.24, 0.78, 0],
     [2.42, -0.75, 1],
     [2.75, -0.7, 0],
     [3.3, -0.62, 1],
@@ -647,5 +647,5 @@ export function growth(k) {
 /** Each town's channel to the lake. Two are whole and running, with their mended bays in gold; three have bays missing. */
 export function channels(k) {
   for (const { runs, wet } of Object.values(CHANNELS))
-    for (const [a, b, o] of runs) aqueduct(k, a, b, ground, { w: 0.46, ...o, water: !!wet })
+    for (const [a, b, o] of runs) aqueduct(k, a, b, ground, { w: CHANNEL, ...o, water: !!wet })
 }

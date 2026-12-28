@@ -135,9 +135,9 @@ const round = road(
     // through the gap in the bluff's channel
     { p: [-8.98, -2.67], d: [0.4, -0.92], bend: 0.5 },
     { p: [-6.9, -4.42], d: [0.98, -0.18] },
-    { p: [-3.6, -4.66], d: [1, 0.04] },
+    { p: [-3.6, -4.74], d: [1, 0.06] },
     // under Vertex Falls' own, which runs
-    { p: [0.33, -4.3], d: [1, 0.05] },
+    { p: [0.33, -4.33], d: [1, 0.09] },
     { p: [4.6, -4.12], d: [1, 0.08] },
     // through the gap in the mesa's
     { p: [9.28, -1.9], d: [0.33, 0.94], bend: 0.5 },
@@ -202,7 +202,7 @@ const ledge = (rock, [turn, end], start, before, after, round = ROUND) => {
         [a, b] = [0, 1].map((k) => rock.line[(Math.floor(i) + k) % rock.line.length]),
         p = [lerp(a[0], b[0], i % 1), lerp(a[1], b[1], i % 1)],
         l = Math.hypot(p[0] - rock.x, p[1] - rock.z),
-        r = (ROAD + EDGING) * 0.86
+        r = ROAD + EDGING
       return [p[0] + ((p[0] - rock.x) / l) * r, p[1] + ((p[1] - rock.z) / l) * r]
     },
     knots = Math.round(Math.abs(end - turn) / 24),
@@ -227,15 +227,16 @@ const ledge = (rock, [turn, end], start, before, after, round = ROUND) => {
     ...l,
     /** Its middle on the way up and on top, [x, z, how high]. */
     up: up.map((p, i) => [...p, high(i)]),
-    on: flat.points.map((p) => [...p, top]),
+    // it comes down onto the rock before the platform, and ends under it
+    on: flat.points.map((p, i, { length }) => [...p, top - (LAID * i) / (length - 1)]),
     top: flat,
     begin,
   }
 }
-/** Straight in over the back edge of a stop's platform, u along it. */
-const onto = (id, u) => {
+/** Straight in over an end of a stop's platform, on the side that is farther from the cars. */
+const onto = (id, end) => {
   const s = STOPS[id]
-  return { p: atStop(s, u, DECK.to - 0.1), d: [-s.out[0], -s.out[1]] }
+  return { p: atStop(s, end * 0.55, DECK.to - 0.38), d: s.way.map((v) => -v * end) }
 }
 const west = off(round, [-9.18, -2], 1),
   east = off(round, [9.6, -0.8], 1)
@@ -243,19 +244,19 @@ export const RAMPS = {
   // up along the bluff's front from its east, round its west end and in at the back
   equations: ledge(
     ROCKS.equations,
-    [84, 317],
+    [84, 330],
     { road: round, side: 1 },
     [west, { p: [-11.2, -2.3], d: [-1, -0.02] }],
-    [{ p: [-11.3, -6.7], d: [-0.2, 0.98] }, onto('equations', -0.63)],
+    [onto('equations', -1)],
     0.4,
   ),
   // along the mesa's front, round its east end and in at the back
   functions: ledge(
     ROCKS.functions,
-    [82, -118],
+    [82, -146],
     { road: round, side: 1 },
     [east, { p: [12, -1], d: [1, -0.06] }],
-    [{ p: [11.62, -6.2], d: [-0.05, 1] }, onto('functions', 0.63)],
+    [onto('functions', 1)],
   ),
 }
 /** Every rounded corner where two roads or a road and a floor meet, as lines of points. */

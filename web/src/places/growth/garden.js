@@ -44,6 +44,23 @@ export const CHANNEL = { from: [58, 4.4, -52.5], to: [18, 1.7, -19.7] },
   /** The bay on the rim that is high and wide enough to go through under it, for whoever goes all the way round. */
   UNDER = 5
 
+/** How wide the channel is, with a low wall of 0.1 on either side of the water. */
+const WIDE = 0.95
+/** Its water falls the way it was going, as wide as it ran, into the middle of the basin (../world-09/look.js `pour`). */
+export const WATERFALL = (() => {
+  const { from, to } = CHANNEL,
+    basin = beside(BASIN.i, BASIN.dr),
+    [u, v] = [to[0] - from[0], to[2] - from[2]],
+    l = Math.hypot(u, v)
+  return {
+    from: [to[0], to[1] + 0.05, to[2]],
+    way: [u / l, v / l],
+    out: apart([to[0], to[2]], basin),
+    to: height(...basin) + 0.12,
+    wide: WIDE / 2 - 0.1,
+  }
+})()
+
 export function buildGarden(town) {
   const { zone, slim, solid, out, spotFrame } = town,
     q = rnd(91)
@@ -185,7 +202,7 @@ export function buildGarden(town) {
       [bx, bz] = beside(BASIN.i, BASIN.dr)
     const { n, B } = aqueduct(k, to, from, height, {
       bay: 2.6,
-      w: 0.95,
+      w: WIDE,
       mended: [1, 3],
       water: true,
       th: 0.26,
@@ -210,14 +227,7 @@ export function buildGarden(town) {
       )
     }
     // over the end the way it was going, and down into the basin
-    const y0 = height(bx, bz) + 0.12
-    drawPour(k, {
-      from: [to[0], to[1] + 0.05, to[2]],
-      way: [-dx / l, -dz / l],
-      out: apart([to[0], to[2]], [bx, bz]),
-      to: y0,
-      wide: 0.375,
-    })
+    drawPour(k, WATERFALL)
     pool(bx, bz, 1.35, 1.05, a, (w) => {
       w.floor(
         disc(1, 26).map(([u, v]) => [u * 1.35, v * 1.05]),

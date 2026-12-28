@@ -250,13 +250,26 @@ export const shrub = (k, x, y, z, s = 1, c = C.oli) =>
  * A run of arches that carries a channel. a, b: its bed's two ends, [x, y, z]. g(x, z): the ground. gap: bays that are missing.
  * mended: bays in gold stone. water: whether it runs, and wet, how much of its length.
  * A pier between two missing bays still stands on its own leg.
+ * open: [side, from, to], how much of the low wall on one side (-1 or 1) is left out at its beginning and at its end, where another
+ * channel leaves it. off: it has no pier at its beginning, for it leaves another there.
  */
 export function aqueduct(
   k,
   a,
   b,
   g,
-  { bay = 1.5, w = 0.5, gap = [], mended = [], water = false, wet = 1, th = 0.16, pier = 0.3 } = {},
+  {
+    bay = 1.5,
+    w = 0.5,
+    gap = [],
+    mended = [],
+    water = false,
+    wet = 1,
+    th = 0.16,
+    pier = 0.3,
+    open = [0, 0, 0],
+    off = false,
+  } = {},
 ) {
   const L = Math.hypot(b[0] - a[0], b[2] - a[2]),
     n = Math.max(1, Math.round(L / bay)),
@@ -270,7 +283,7 @@ export function aqueduct(
       t = x / L,
       y0 = g(lerp(a[0], b[0], t), lerp(a[2], b[2], t)),
       h = top(x) - y0 - th - 0.1
-    if (h <= 0.05) continue
+    if (h <= 0.05 || (off && !i)) continue
     const gold = mended.includes(i) && mended.includes(i - 1)
     k.box(x, y0, 0, pier, h, w, {
       c: gold ? C.gold2 : C.stone,
@@ -328,13 +341,18 @@ export function aqueduct(
     p.push([x, yc])
     cut(k, p, [], -w / 2, w / 2, { c, sc, ink, w: 0.8, edge: 0.45 })
     // the channel's two low walls, and what runs between them
-    for (const z of [-w / 2 + 0.05, w / 2 - 0.05])
+    for (const s of [-1, 1]) {
+      const z = s * (w / 2 - 0.05),
+        [u, v] = [
+          x + (s === open[0] && !i ? open[1] : 0),
+          x + B - (s === open[0] && i === n - 1 ? open[2] : 0),
+        ]
       k.solid(
         [0, 0.14].flatMap((h) => [
-          [x, y0 + h, z - 0.05],
-          [x + B, y1 + h, z - 0.05],
-          [x + B, y1 + h, z + 0.05],
-          [x, y0 + h, z + 0.05],
+          [u, top(u) + h, z - 0.05],
+          [v, top(v) + h, z - 0.05],
+          [v, top(v) + h, z + 0.05],
+          [u, top(u) + h, z + 0.05],
         ]),
         [
           [3, 2, 6, 7],
@@ -345,6 +363,7 @@ export function aqueduct(
         ],
         { c, ink, w: 0.7, edge: 0.3 },
       )
+    }
     k.solid(
       [
         [x, y0 + 0.05, -w / 2 + 0.1],

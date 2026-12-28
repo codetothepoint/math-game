@@ -15,6 +15,7 @@ import {
   RIM,
   ROCKS,
   SCARP,
+  SPILLS,
   STOPS,
   UPLAND,
   WATER,
@@ -47,6 +48,24 @@ const slab = (k, line, y0, y1, o) => {
 }
 
 // ── the plain ──
+/** Paler and deeper sand, and green where water runs: x, z, how far each way, its color and its outline's seed. */
+export const DRIFTS = [
+  [-20, 0.6, 5, 2, S.top2, 3],
+  [21.5, 1.6, 5, 2, S.top2, 4],
+  [-5, 13.4, 7, 1.8, S.top2, 6],
+  [23.5, 14.5, 6, 2.2, S.top2, 8],
+  [-23, 16, 7, 2.2, S.top2, 9],
+  [-28, -7, 5, 2.4, S.top2, 10],
+  [29, -8, 5, 2.4, S.top2, 12],
+  [6, 21, 9, 2.4, S.top2, 13],
+  [-12, 24, 10, 2.6, S.top2, 14],
+  [22, 26, 9, 2.6, S.top2, 15],
+  [-2, 30.5, 9, 2.4, S.top2, 16],
+  [1.4, -8, 9.6, 2.6, S.sage, 11],
+  [-1.6, -7, 5.4, 1.5, S.sage2, 12],
+  [15.2, 4.3, 6.2, 2.2, S.sage, 13],
+  [16.6, 5.8, 4.4, 1.2, S.sage2, 14],
+]
 function plain(k) {
   k.floor(
     [
@@ -78,23 +97,7 @@ function plain(k) {
   }
   // drifts of paler and deeper sand; where water runs, it is green
   let y = PLAIN + 0.002
-  for (const [x, z, a, b, c, seed] of [
-    [-20, 0.6, 5, 2, S.top2, 3],
-    [21.5, 1.6, 5, 2, S.top2, 4],
-    [-3, 13.4, 8, 1.8, S.top2, 6],
-    [23.5, 14.5, 6, 2.2, S.top2, 8],
-    [-23, 16, 7, 2.2, S.top2, 9],
-    [-28, -7, 5, 2.4, S.top2, 10],
-    [29, -8, 5, 2.4, S.top2, 12],
-    [6, 21, 9, 2.4, S.top2, 13],
-    [-12, 24, 10, 2.6, S.top2, 14],
-    [22, 26, 9, 2.6, S.top2, 15],
-    [-2, 30.5, 9, 2.4, S.top2, 16],
-    [1.4, -8, 9.6, 2.6, S.sage, 11],
-    [-1.6, -7, 5.4, 1.5, S.sage2, 12],
-    [14.4, 4.9, 6.2, 2.2, S.sage, 13],
-    [15.6, 6.2, 4.4, 1.2, S.sage2, 14],
-  ])
+  for (const [x, z, a, b, c, seed] of DRIFTS)
     k.floor(blob(x, z, a, b, seed, 40, 0.16), (y += 0.0006), c)
   ring(k, blob(HOLLOW.x, HOLLOW.z, 6.9, 6.2, 17, 96, 0.09), y, RIM, y, S.sage)
 }
@@ -254,15 +257,14 @@ function north(k) {
 }
 const FOAM = { c: '#f4fbfa', ink: '#7fb0bd', n: 8, m: 5, w: 0.5 }
 
-/** Water that leaves a channel's end and falls, the way it was going. */
-const SPILLS = [
-  // into the lake from Vertex Falls and from the Hollow's spring, and into the Hollow on its way past
-  { from: [0.3, 1.64, -3.6], way: [0, 1], out: 0.75, to: WATER, wide: 0.17 },
-  { from: [6.5, 1.19, 2.05], way: [-0.82, -0.57], out: 0.75, to: WATER, wide: 0.17 },
-  { from: [12.86, 1.85, 6.98], way: [-0.28, 0.96], out: 0.95, to: -0.6, wide: 0.12 },
-]
 function spills(k) {
-  for (const s of SPILLS) drawPour(k, s, { thick: 0.06, foam: 0.12, balls: 4 })
+  for (const s of SPILLS) drawPour(k, s, { thick: 0.06, foam: 0.1, balls: 4 })
+  // the basin on the Hollow's green, as in the town
+  const { from, way, out, to } = SPILLS[2],
+    [x, z] = [from[0] + way[0] * out, from[2] + way[1] * out],
+    round = (r) => disc(r, 18).map(([u, v]) => [x + u, z + v])
+  k.plate(round(0.36), to - 0.12, to - 0.02, { ...STONE, c: C.stone2 })
+  k.floor(round(0.29), to - 0.012, C.water2)
 }
 /** Bright dashes that run along the water: down the river, over the falls, along the two whole channels and into the lake. */
 function flow(calm, moving) {
@@ -398,12 +400,12 @@ function ledge(k, line, sides) {
 function roads(k) {
   // the ways up begin on the plain, and so are part of it there
   const ups = Object.values(RAMPS)
-  pave(k, [...Object.values(WAYS), ...ups], 0.002, (r, i) => r.up?.[i][2] ?? 0)
+  pave(k, [...Object.values(WAYS), ...ups], 0.006, (r, i) => r.up?.[i][2] ?? 0)
   for (const { up, on, edge, top } of ups) {
     ledge(k, up, edge)
     // its first yards on top are still outside the rock
     ledge(k, on, top.edge)
-    pave(k, [top], 0.002, () => on[0][2])
+    pave(k, [top], 0.006, (_, i) => on[i][2])
   }
 }
 /** The bed of a stream that ran before the lake sank, and low rocks and balancing rocks around the plain. */
@@ -584,8 +586,8 @@ function stops(k) {
       p = (q, e, y) => [q[0] + u * e, y, q[1] + v * e]
     k.solid(
       [
-        p(a, -1, 0.013),
-        p(a, 1, 0.013),
+        p(a, -1, 0.018),
+        p(a, 1, 0.018),
         p(b, 1, b[2]),
         p(b, -1, b[2]),
         p(b, 1, PLAIN),
@@ -598,7 +600,7 @@ function stops(k) {
       ],
       { flat: 1, c: C.warm },
     )
-    for (const e of [-1, 1]) k.seg(p(a, e, 0.021), p(b, e, b[2] + 0.008), C.stoneI, 0.8)
+    for (const e of [-1, 1]) k.seg(p(a, e, 0.026), p(b, e, b[2] + 0.008), C.stoneI, 0.8)
   }
   for (const m of masts) {
     const [a, b] = [-m.way[1] * m.side, m.way[0] * m.side],
@@ -635,7 +637,7 @@ function ropes(k) {
   }
 }
 /** Where bays are missing: scaffolding, and cut stones that wait beside it. */
-const WORKS = [
+export const WORKS = [
   [-10.2, -3.6, 1.2],
   [11.5, 0.1, 0.05],
   [-15.3, 12.6, -0.45],

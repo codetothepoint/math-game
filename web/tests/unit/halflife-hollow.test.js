@@ -17,6 +17,7 @@ import {
   FLOWERS,
   POND,
   UNDER,
+  WATERFALL,
   bedAt,
 } from '../../src/places/growth/garden.js'
 import {
@@ -855,18 +856,14 @@ describe('what is hidden in it', () => {
       [dx, dz] = [x - CHANNEL.to[0], z - CHANNEL.to[2]]
     expect(Math.abs(dx * v - dz * u) / l).toBeLessThan(0.02)
     expect((dx * u + dz * v) / l).toBeGreaterThan(1.8)
-    // it is as wide at the lip as it ran in the channel, and level with it there
-    const fall = pour({
-      from: [CHANNEL.to[0], CHANNEL.to[1] + 0.05, CHANNEL.to[2]],
-      way: [u / l, v / l],
-      out: Math.hypot(dx, dz),
-      to: height(x, z) + 0.12,
-      wide: 0.375,
-    })
-    const [a, b] = [fall(-1, 0), fall(1, 0)]
+    // that is the way it falls: level at the lip and as wide as it ran, down into the middle of the basin
+    const fall = pour(WATERFALL)
+    const [a, b, end] = [fall(-1, 0), fall(1, 0), fall(0, 1)]
+    expect((WATERFALL.way[0] * u + WATERFALL.way[1] * v) / l).toBeCloseTo(1, 6)
     expect(Math.hypot(a[0] - b[0], a[2] - b[2])).toBeCloseTo(0.75, 6)
-    expect((fall(0, 0)[1] - fall(0, 0.02)[1]) / (0.02 * Math.hypot(dx, dz))).toBeLessThan(0.05)
-    const end = fall(0, 1)
+    expect(Math.abs((b[0] - a[0]) * u + (b[2] - a[2]) * v) / l).toBeLessThan(1e-6)
+    expect(a[1]).toBeCloseTo(CHANNEL.to[1] + 0.05, 6)
+    expect((fall(0, 0)[1] - fall(0, 0.02)[1]) / (0.02 * WATERFALL.out)).toBeLessThan(0.05)
     expect(Math.hypot(end[0] - x, end[2] - z)).toBeLessThan(0.02)
     expect(TERRACE.y).toBeGreaterThan(level(3))
   })

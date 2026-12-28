@@ -32,7 +32,7 @@ export const inLake = (x, z) => {
 // ── the towns ──
 /** Balance Bluff's, Domain Mesa's and Outlier Butte's rocks: an outline, and how high it is. */
 export const ROCKS = {
-  equations: { x: -15.6, z: -5.4, a: 4.9, b: 2.75, y: 1.84, seed: 52, wild: 0.06 },
+  equations: { x: -15.6, z: -5.4, a: 4.9, b: 2.75, y: 1.9, seed: 52, wild: 0.06 },
   functions: { x: 15.9, z: -5, a: 5.5, b: 3.35, y: 1.7, seed: 63, wild: 0.045 },
   data: { x: -20.6, z: 11.6, a: 2.75, b: 1.95, y: 2.95, seed: 74, wild: 0.05 },
 }
@@ -189,10 +189,26 @@ export const CHANNELS = {
   functions: { runs: [[[11.2, 1.2, -2.6], [6.1, 0.95, -0.75], { bay: 1.35, gap: [1, 2] }]] },
   growth: {
     runs: [
-      [[19.2, 2.05, 7.9], [13, 1.9, 6.75], { bay: 1.25, mended: [1, 3] }],
-      [[13, 1.9, 6.75], [6.5, 1.15, 2.05], { bay: 1.35, mended: [3] }],
+      [[19.2, 2.05, 7.9], [13, 1.9, 6.75], { bay: 1.25, mended: [1, 3], open: [-1, 0, 0.42] }],
+      [[13, 1.9, 6.75], [6.5, 1.15, 2.05], { bay: 1.35, mended: [3], open: [-1, 0.26, 0] }],
+      // the arm that lets some of its water go, over the Hollow's green
+      [[12.94, 1.89, 6.92], [12.62, 1.84, 7.86], { bay: 1, off: true }],
     ],
     wet: 1,
   },
   data: { runs: [[[-18.5, 1.35, 13.4], [-2.7, 0.95, 4.75], { bay: 1.36, gap: [3, 8, 9] }]] },
 }
+/** How wide every channel is, and half of the water in it. */
+export const CHANNEL = 0.46,
+  STREAM = CHANNEL / 2 - 0.1
+/** Where the water leaves a channel's end: it falls the way it was going, as wide as it ran (look.js `pour`). */
+const over = ([a, b], out, to) => {
+  const [u, v] = [b[0] - a[0], b[2] - a[2]],
+    l = Math.hypot(u, v)
+  return { from: [b[0], b[1] + 0.05, b[2]], way: [u / l, v / l], out, to, wide: STREAM }
+}
+export const SPILLS = [
+  over(CHANNELS.quadratics.runs[0], 0.75, WATER),
+  over(CHANNELS.growth.runs[1], 0.75, WATER),
+  over(CHANNELS.growth.runs[2], 0.6, ground(12.43, 8.43) + 0.08),
+]
