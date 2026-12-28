@@ -123,7 +123,7 @@ describe('the town game registry', () => {
   })
 
   it('has a place in the town for every built game, and no place without one', () => {
-    expect(Object.keys(PROPS).sort()).toEqual(BUILT_GAMES.map((b) => b.game).sort())
+    expect(Object.keys(PROPS).sort()).toEqual(built.map((b) => b.id).sort())
   })
 })
 
