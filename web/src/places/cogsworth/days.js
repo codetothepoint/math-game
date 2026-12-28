@@ -1,5 +1,5 @@
 // What Evenwheel's people do all day, and where (specs/design/world-04/cogsworth/evenwheel.md §5).
-import { COG, COGS, PADDOCK, SHED, TOWER, YAW } from './land.js'
+import { COGS, SHED, TOWER, YAW } from './land.js'
 
 /** Somewhere from this list that is free, and not where they are now. */
 const elsewhere = (list, w, { free, pick }) => {
@@ -17,8 +17,8 @@ export const onTooth = (c, i) => {
 }
 
 /** Christiaan has his clock looked at, and it is always something: from the tower to the Hall, the barn and the river, and back. */
-export const WORKSHOP = from(TOWER, 1.6, 3.4),
-  CALLS = [[4.2, -12.9], [-10.8, 3.4], [15.2, 11.4], [-20.8, -9.4], [12.4, -0.6]] // prettier-ignore
+export const WORKSHOP = from(TOWER, 4.9, 2),
+  CALLS = [[4.2, -12.9], [-10.8, 3.4], [18.6, 12.8], [-17.2, -13.6], [12.4, -0.6]] // prettier-ignore
 export function mend(w, play) {
   const to = w.away ? (play.free(WORKSHOP, w, 1) ? WORKSHOP : null) : elsewhere(CALLS, w, play)
   if (!to) return void (w.rest = 1)
@@ -64,7 +64,7 @@ export function middle(w, play) {
 }
 
 /** Yuan goes along the rows, and bends over every one of them. */
-export const ROWS = [[16.8, 9.5], [21.6, 11.4], [24.1, 11.9], [24.2, 7.9], [28.2, 3.6], [23.9, 4.4], [28.3, 7.2], [19.2, 9.4]] // prettier-ignore
+export const ROWS = [[16.8, 9.2], [21.6, 11.7], [24.1, 12], [24.2, 8], [27.4, 7.9], [19.2, 9.2], [26.9, 12.4]] // prettier-ignore
 export function weed(w, play) {
   const to = elsewhere(ROWS, w, play)
   if (!to) return void (w.rest = 2)
@@ -89,5 +89,3 @@ export function oil(w, { town, through, doorFree, free, pick }) {
     w.been = w.busy
   })
 }
-void COG
-void PADDOCK

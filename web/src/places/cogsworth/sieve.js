@@ -37,11 +37,20 @@ export function buildSieve(town) {
     k.slab(disc(1, 20, 0, side + 1.62, 0, Math.PI), -0.4, 0.16, stone)
     // in it a sieve: a hoop with a net, and three grains fallen through
     k.slab(disc(0.6, 22, 0, side + 2.02).map(([x, y]) => [x, (y - side - 2.02) * 0.62 + side + 2.08]), 0.16, 0.2, { c: WHEEL.brass, ink: WHEEL.brassI, w: 0.7 }) // prettier-ignore
-    k.face(disc(0.48, 22).map(([x, y]) => [x, y * 0.62 + side + 2.08]), 0.204, WHEEL.cream)
+    k.face(
+      disc(0.48, 22).map(([x, y]) => [x, y * 0.62 + side + 2.08]),
+      0.204,
+      WHEEL.cream,
+    )
     for (let i = -2; i <= 2; i++) {
       const w = Math.sqrt(1 - (i / 3) ** 2) * 0.46
       k.seg([i * 0.155, side + 2.08 - w * 0.62, 0.207], [i * 0.155, side + 2.08 + w * 0.62, 0.207], WHEEL.brassI, 0.4) // prettier-ignore
-      k.seg([-w, side + 2.08 + i * 0.096, 0.207], [w, side + 2.08 + i * 0.096, 0.207], WHEEL.brassI, 0.4)
+      k.seg(
+        [-w, side + 2.08 + i * 0.096, 0.207],
+        [w, side + 2.08 + i * 0.096, 0.207],
+        WHEEL.brassI,
+        0.4,
+      )
     }
     // the tiles, from 1 at the upper left
     k.face(rrect(side + 0.1, side + 0.1, 0.02, 1, 0, Y + side / 2), 0.135, '#7a5a3c')

@@ -7,7 +7,13 @@ const { F, L, O, RR, counter, pot, leaves, sh, shelf, wall, at } = Rooms,
 const cog = (c, x, y, r, n, fill, ink, turn = 0) => {
   const p = new Path2D()
   for (let i = 0; i < n; i++)
-    for (const [d, s] of [[-0.3, 0.86], [-0.18, 1.06], [0.18, 1.06], [0.3, 0.86]]) { // prettier-ignore
+    for (const [d, s] of [
+      [-0.3, 0.86],
+      [-0.18, 1.06],
+      [0.18, 1.06],
+      [0.3, 0.86],
+    ]) {
+      // prettier-ignore
       const a = turn + ((i + d) * TAU) / n
       p.lineTo(x + Math.cos(a) * r * s, y + Math.sin(a) * r * s)
     }
@@ -53,7 +59,11 @@ export const ROOMS = {
       F(c, RR(x + 3, t - 4, 38, 66 - t, 1.5), '#dff6fb', '#fffaf0', 3)
       L(c, `M${x + 9} 52L${x + 28} ${t + 6}M${x + 18} 56L${x + 34} ${t + 22}`, '#ffffff', 2)
     }
-    for (const [x, w] of [[-104, 62], [42, 62]]) // prettier-ignore
+    for (const [x, w] of [
+      [-104, 62],
+      [42, 62],
+    ])
+      // prettier-ignore
       shelf(c, x, 84, w, () => {
         for (let i = 0; i < 3; i++)
           at(c, x + 12 + i * 19, 84, 0.72, (c) => {
@@ -124,8 +134,20 @@ export const ROOMS = {
     for (let j = 0; j < 2; j++)
       for (let i = 0; i < 4; i++) {
         const [x, y] = [-76 + i * 14 - (j ? 1.2 * (1.5 - i) : 0), 120 + j * 10]
-        F(c, RR(x - 3, y - 2, 6, 4, 0.6), flags[(i + j) % 4 === 1 ? 2 : (i + j) % 4], '#4a2318', 0.8)
-        for (const [u, v] of [[-5, 0], [5, 0], [0, -4], [0, 4]]) F(c, O(x + u, y + v, 1), '#8a5a3c')
+        F(
+          c,
+          RR(x - 3, y - 2, 6, 4, 0.6),
+          flags[(i + j) % 4 === 1 ? 2 : (i + j) % 4],
+          '#4a2318',
+          0.8,
+        )
+        for (const [u, v] of [
+          [-5, 0],
+          [5, 0],
+          [0, -4],
+          [0, 4],
+        ])
+          F(c, O(x + u, y + v, 1), '#8a5a3c')
       }
     sh(c, 62, 138, 14)
     F(c, 'M54 137Q50 126 56 122H68Q74 126 70 137z', '#e8b23c', '#6e4606', 1.4)

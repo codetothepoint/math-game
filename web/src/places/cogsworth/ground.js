@@ -1,12 +1,5 @@
 import { C } from '../town/parts.js'
-import {
-  COGS,
-  RIM,
-  SPOTS,
-  TOOTH,
-  bank,
-  farBank,
-} from './land.js'
+import { COGS, LANDING, RIM, SPOTS, TOOTH, bank, farBank } from './land.js'
 import { WHEEL, arcOf, cogOutline, fill, pane, rule, tileRound } from './parts.js'
 import { BEYOND, WAYS } from './ways.js'
 // The ground of Evenwheel: the green on both sides of the river, the ways, and the four cogs of stone, tooth in tooth
@@ -36,9 +29,9 @@ export const BEDS = {
 
 export function buildGround(town) {
   const { zone, out, q } = town
-  green(zone())
-  ways(zone(), q)
   const k = zone()
+  green(k)
+  ways(k, q)
   dark(k)
   for (const c of COGS) cog(k, c, out, q)
   middle(k)
@@ -56,7 +49,9 @@ function green(k) {
       [face],
       { flat: 1, c: '#c7a06a' },
     )
-    k.seg([u, 0, z], [v, 0, z + 1.5], '#5f7f4a', 0.9)
+    // under the landing stage there is no edge to see
+    if (u !== bank(z) || Math.abs(z + 0.75 - LANDING.z) > LANDING.w)
+      k.seg([u, 0, z], [v, 0, z + 1.5], '#5f7f4a', 0.9)
   }
   for (let z = -151; z < 151; z += 1.5) {
     const [a, b, f, g] = [bank(z), bank(z + 1.5), farBank(z), farBank(z + 1.5)]
@@ -99,7 +94,8 @@ function dark(k) {
     for (let i = 0; i < m; i++) {
       const [t, u] = [(i / m) * TAU, ((i + 1) / m) * TAU],
         [a, b] = [t, u].map((t) => [c.x + Math.cos(t) * r, c.z + Math.sin(t) * r])
-      if (!within(a) && !within(b) && !open((t + u) / 2)) rule(k, [a, b], Y.dark + 0.01, WHEEL.ink, 0.8)
+      if (!within(a) && !within(b) && !open((t + u) / 2))
+        rule(k, [a, b], Y.dark + 0.01, WHEEL.ink, 0.8)
     }
   }
 }

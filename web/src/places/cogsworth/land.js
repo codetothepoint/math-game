@@ -34,22 +34,32 @@ export const gapAt = ({ teeth, turn }, a) => {
 /* ---- the four stalls: the middle of each one's front, and the way it faces ---- */
 export const TOWER = { x: -15.1, z: -19.6, w: 5, d: 5, a: 0.5 }
 export const HALL = { x: 9.9, z: -18.6, w: 10, d: 6, a: 0, porch: 1.7 }
-export const SHED = { x: 20.2, z: 5, w: 6.4, d: 3.8, a: 0 }
+export const SHED = { x: 20.9, z: 5.3, w: 6.4, d: 3.8, a: 0 }
 export const BARN = { x: -16, z: 7.2, w: 7.4, d: 9, a: Math.PI / 2 }
 
 /** The sieve wall, a hundred tiles behind the ring. */
 export const SIEVE = { x: -3, z: -18.9, a: 0.22 }
 
-/* ---- where small games go: each is left empty, with room round it (evenwheel.md §6) ---- */
+/* ---- the paddock: a fence all round, and one across it with a gap for the stile ---- */
+export const PADDOCK = { x0: -35, x1: -14.8, z0: 15.4, z1: 24.6, across: -23.6, stile: 17.6 }
+
+/** The clock's face, on the tower's front wall: how high its middle is, how big, and how far in front of its own wall. */
+export const FACE = { y: 8.75, r: 1.72 }
+
+/* ---- where small games go (evenwheel.md §6). Those with an r are left empty, that far round, with room to go all the way round them;
+   the others are part of something that is here. from: where AST-3R can stand to look ---- */
 export const SPOTS = {
   middle: { x: 0, z: 0, r: 1.1 },
   pots: { x: COG.garden.x, z: COG.garden.z, r: 1.2 },
-  dovecote: { x: -12.9, z: 14.4, r: 0.8 },
+  dovecote: { x: -12.6, z: 14.8, r: 0.8 },
   cats: { x: 16, z: -13.6, r: 1.5 },
+  /** The gap in the fence across the paddock, 1.6 wide, and the grass on both sides of it. */
+  stile: { x: PADDOCK.across, z: PADDOCK.stile, from: [PADDOCK.across, PADDOCK.z0 - 1] },
+  /** Thirteen in a row along x, `step` apart. */
+  cabbages: { x: 19.7, z: 10.4, n: 13, step: 0.62, from: [19.7, 9.2] },
+  /** A hole for a mouse would be at the foot of the tower's front, on its right corner stones, which are bare up to the face. */
+  mouse: { x: TOWER.x, z: TOWER.z, a: TOWER.a, u: 2.2, face: FACE, from: [-12, -17.4] },
 }
-
-/* ---- the paddock: a fence all round, and one across it with a gap for the stile ---- */
-export const PADDOCK = { x0: -35, x1: -14.8, z0: 15.4, z1: 24.6, across: -23.6, stile: 17.6 }
 
 /* ---- the river, along the east ---- */
 const wave = (d, a, s) => a * (1 - Math.cos(d * s))

@@ -1,16 +1,19 @@
 import * as THREE from 'three'
 import { C } from '../town/parts.js'
-import { COG, PADDOCK, SPOTS } from './land.js'
+import { COG, PADDOCK } from './land.js'
 import { bale } from './barn.js'
-import { WHEEL, fence, fill, rule } from './parts.js'
+import { WHEEL, fence, fill } from './parts.js'
 // Behind the Feed Barn: a paddock with a pony and a horse in it, whose trough is three of the pony's, and the pump and trough in the
 // middle of the barn's cog (specs/design/world-04/cogsworth/evenwheel.md §3, §4).
 
 /** Each trough: its middle, and how long it is. The horse's is three of the pony's. */
-export const TROUGHS = { pony: { x: -33.4, z: 18.6, long: 0.8 }, horse: { x: -33.4, z: 21.4, long: 2.4 } }
+export const TROUGHS = {
+  pony: { x: -33.4, z: 18.6, long: 0.8 },
+  horse: { x: -33.4, z: 21.4, long: 2.4 },
+}
 
 export function buildPaddock(town) {
-  const { zone, out, moving = out.moving } = town
+  const { zone, out } = town
   const k = zone(),
     { x0, x1, z0, z1, across, stile } = PADDOCK,
     r = 1.6
@@ -45,15 +48,21 @@ export function buildPaddock(town) {
   k.cyl(0, 0, -0.42, 0.3, 0.3, 0.1, 14, { c: C.stone, ink: C.stoneL })
   const iron = { c: WHEEL.green, ink: WHEEL.greenI }
   k.lathe(0, 0.1, -0.42, [[0.17, 0], [0.12, 0.12], [0.11, 0.85], [0.16, 0.92], [0.16, 1.02], [0.09, 1.16], [0.03, 1.26]], 12, iron) // prettier-ignore
-  k.tube([[0, 0.78, -0.36], [0, 0.82, -0.06], [0, 0.7, 0.04]], 0.05, 7, iron)
+  k.tube(
+    [
+      [0, 0.78, -0.36],
+      [0, 0.82, -0.06],
+      [0, 0.7, 0.04],
+    ],
+    0.05,
+    7,
+    iron,
+  )
   k.tube([[0, 1.04, -0.5], [0, 1.2, -0.82], [0, 0.62, -1.02]], 0.035, 6, { ...iron, c: WHEEL.brass, ink: WHEEL.brassI }) // prettier-ignore
   k.pop()
   const [s, n] = [Math.sin(0.35), Math.cos(0.35)]
   trough(k, c.x + s * 0.28, c.z + n * 0.28, 1.5, 0.35, WATER)
   out.solids.push({ x: c.x, z: c.z, r: 0.98 })
-  void moving
-  void SPOTS
-  void rule
 }
 const HAYBOX = { fill: '#e8bf5e', line: '#8a5c17' },
   WATER = { fill: '#7ccaec', line: '#2f6f96' }
@@ -79,7 +88,13 @@ function animal({ add, out }, { x, z, a, size, coat, mane, ink, nose }, late) {
       return g
     }
   const trunk = part((k) => {
-    for (const [u, v] of [[-0.2, 0.5], [0.2, 0.5], [-0.2, -0.52], [0.2, -0.52]]) { // prettier-ignore
+    for (const [u, v] of [
+      [-0.2, 0.5],
+      [0.2, 0.5],
+      [-0.2, -0.52],
+      [0.2, -0.52],
+    ]) {
+      // prettier-ignore
       k.cyl(u, 0.12, v, 0.075, 0.11, 0.75, 8, { ...body, rim: 0 })
       k.cyl(u, 0, v, 0.1, 0.085, 0.15, 8, { ...hair, rim: 0 })
     }

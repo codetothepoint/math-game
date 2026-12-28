@@ -1,4 +1,4 @@
-import { arch, disc, rrect } from '../../drawing/kit.js'
+import { disc, rrect } from '../../drawing/kit.js'
 import { C } from '../town/parts.js'
 import { HALL } from './land.js'
 import { BAND, WHEEL, chalk } from './parts.js'
@@ -75,7 +75,11 @@ export function buildTownHall(town) {
         top = 4.32
       for (const [u, v] of [[-x, z], [x, z], [-x, 0.2], [x, 0.2]]) k.box(u, 3.6, v, 0.26, 0.82, 0.26, white) // prettier-ignore
       for (let i = 1; i < 18; i++)
-        k.cyl(-x + (2 * x * i) / 18, 3.6, z, 0.055, 0.055, top - 3.6, 5, { ...white, w: 0.6, rim: 0 })
+        k.cyl(-x + (2 * x * i) / 18, 3.6, z, 0.055, 0.055, top - 3.6, 5, {
+          ...white,
+          w: 0.6,
+          rim: 0,
+        })
       for (const s of [-1, 1])
         for (let i = 1; i < 5; i++)
           k.cyl(s * x, 3.6, 0.2 + ((z - 0.2) * i) / 5, 0.055, 0.055, top - 3.6, 5, { ...white, w: 0.6, rim: 0 }) // prettier-ignore
@@ -95,7 +99,7 @@ export function buildTownHall(town) {
 
     /* ---- the roof ---- */
     roof(k, W, D, H, RISE)
-    gableFront(k, MW, H, RISE)
+    gableFront(k, MW, H)
 
     const flank = (k) => {
       bricks(k, -D / 2 + 0.6, D / 2 - 0.6, 0.6, 3.2, 0.006, 16)
@@ -202,7 +206,7 @@ function roof(k, W, D, H, RISE) {
 }
 
 /** The gable over the middle of the front, with the sheaf in it. */
-function gableFront(k, w, H, RISE) {
+function gableFront(k, w, H) {
   const h = 2.1,
     half = w / 2 + 0.25,
     a = Math.atan2(h, half),
@@ -226,7 +230,9 @@ function gableFront(k, w, H, RISE) {
     k.pop()
   }
   // the sheaf: twelve ears of wheat, tied with a band
-  k.push().move(0, H + 0.12, z + 0.01).size(1.32)
+  k.push()
+    .move(0, H + 0.12, z + 0.01)
+    .size(1.32)
   for (let i = 0; i < 12; i++) {
     const t = ((i - 5.5) / 5.5) * 0.62,
       top = 1.18 - Math.abs(t) * 0.42,
@@ -240,6 +246,4 @@ function gableFront(k, w, H, RISE) {
   }
   k.slab(rrect(0.42, 0.13, 0.04, 2, 0, 0.42), 0.04, 0.09, { c: WHEEL.red, ink: WHEEL.redI, w: 0.6 })
   k.pop()
-  void RISE
-  void arch
 }

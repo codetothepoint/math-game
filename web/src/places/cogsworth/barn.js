@@ -1,4 +1,3 @@
-import * as THREE from 'three'
 import { disc, rrect } from '../../drawing/kit.js'
 import { C } from '../town/parts.js'
 import { BARN } from './land.js'
@@ -33,7 +32,7 @@ const slopes = (w, h, rise) => [
 ]
 
 export function buildBarn(town) {
-  const { out, zone, put, solid, round, vol, stall, spotFrame, apart } = town,
+  const { out, zone, put, solid, vol, stall, spotFrame, apart } = town,
     { win, board, aboard, backDoor, side, left, rear, sack, barrel } = town
   const k = zone(),
     { w: W, d: D } = BARN,
@@ -44,7 +43,8 @@ export function buildBarn(town) {
     white = { c: '#fffaf0', ink: WHEEL.redI },
     pane = { f: '#fffaf0', ink: WHEEL.redI }
   const boards = (k, x0, x1, top, y0 = 0.3) => {
-    for (let x = x0 + 0.4; x < x1 - 0.1; x += 0.4) k.seg([x, y0, 0.005], [x, top(x), 0.005], '#a5371f', 0.55)
+    for (let x = x0 + 0.4; x < x1 - 0.1; x += 0.4)
+      k.seg([x, y0, 0.005], [x, top(x), 0.005], '#a5371f', 0.55)
   }
   /** The height of the gable's edge over x. */
   const under = (x) => {
@@ -63,19 +63,32 @@ export function buildBarn(town) {
     /* ---- the front: a wide way in with its two doors slid aside, and the loft over it ---- */
     k.slab(rrect(3.1, 3.1, 0.04, 1, 0, 1.55), -0.02, 0.1, white)
     k.face(rrect(2.6, 2.84, 0.03, 1, 0, 1.42), 0.105, '#5b2a1c')
-    k.face([[-1.3, 0], [1.3, 0], [0.85, 0.8], [-0.85, 0.8]], 0.11, '#c98a4a')
+    k.face(
+      [
+        [-1.3, 0],
+        [1.3, 0],
+        [0.85, 0.8],
+        [-0.85, 0.8],
+      ],
+      0.11,
+      '#c98a4a',
+    )
     // what shows inside: hay, one row on another
     for (let j = 0; j < 3; j++)
       for (let i = 0; i < 4 - j; i++) {
         const [x, y] = [-0.83 + (i + j / 2) * 0.42, 0.8 + j * 0.27]
-        k.face(rrect(0.4, 0.25, 0.03, 1, x + 0.2, y + 0.13), 0.112 + j * 0.001, i % 2 ? HAY : '#dcae4a')
+        k.face(
+          rrect(0.4, 0.25, 0.03, 1, x + 0.2, y + 0.13),
+          0.112 + j * 0.001,
+          i % 2 ? HAY : '#dcae4a',
+        )
         k.path(rrect(0.4, 0.25, 0.03, 1, x + 0.2, y + 0.13).map((p) => [...p, 0.115 + j * 0.001]), HAYI, 0.45, true) // prettier-ignore
       }
     k.path([[-1.3, 0.02, 0.118], [-1.3, 2.84, 0.118], [1.3, 2.84, 0.118], [1.3, 0.02, 0.118]], WHEEL.redI, 0.8) // prettier-ignore
     k.box(0, 3.06, 0.2, 6.6, 0.12, 0.12, { c: '#5f6f78', ink: '#1f2a30', w: 0.7 })
     for (const s of [-1, 1]) leaf(k, s * 2.34, 0.12, 1.5, 2.86, 0.14, red, white)
     board(k, 0, 3.72, 0.16, 4.2, 0.86, 'Feed Barn', SIGN)
-    loft(k, white, red)
+    loft(k, white)
 
     const flank = (k) => {
       boards(k, -D / 2, D / 2, () => H)
@@ -129,13 +142,12 @@ export function buildBarn(town) {
     sack(k, -3.75, 0, 0.45, 0.86)
   })
   aboard(k, ...f.w(-2.3, 1.7), f.a - 0.3, chalk(['3 × 4', 'or', '4 + 3']))
-  barrel(...f.w(-4.45, 0.5))
-  shed(town, f, { red, white })
+  barrel(...f.w(-4.5, 0.6))
+  shed(town, k, f, { red, white })
 
   solid(f, -W / 2 - 0.12, W / 2 + 0.12, -D - 0.12, 0.2)
   solid(f, 2.5, 4.6, 0.3, 1.12)
-  round(f, -3.25, 0.75, 0.4)
-  round(f, -3.78, 0.45, 0.34)
+  solid(f, -4.05, -2.9, 0.1, 1.1)
   vol(f, -W / 2, W / 2, -D, 0, 0, H)
   vol(f, -W / 2 - 0.2, W / 2 + 0.2, -D - 0.4, 0.4, H, H + 1.4)
   vol(f, -W / 2 + 0.7, W / 2 - 0.7, -D - 0.4, 0.4, H + 1.4, H + 2.6)
@@ -147,10 +159,8 @@ export function buildBarn(town) {
       [-1.7, 1.7, -D - 0.45, 0.45, H + RISE + 0.1, H + 2.7],
       [-W / 2 - 2.7, -W / 2, -3.2, -0.1, 2.9, 0.01],
     ],
-    ...{ dw: 2.6, dh: 2.84 },
+    // its doors are always open, and the work is done right behind them: nobody goes in further
   })
-  // always open: there is no leaf to swing
-  out.doors.barn = { g: new THREE.Group(), yaw: 0, a: 0, to: 0 }
   out.keepers.barn = f.w(1.9, 1.25)
   out.serve.barn = f.w(1.8, 2.6)
 }
@@ -176,7 +186,7 @@ function stable(k, x, white, red) {
 }
 
 /** The loft: an open door full of hay, a beam that sticks out over it, and a bale on the way up. */
-function loft(k, white, red) {
+function loft(k, white) {
   const y = 4.55
   k.slab(rrect(1.75, 1.75, 0.03, 1, 0, y + 0.82), -0.02, 0.1, white)
   k.face(rrect(1.4, 1.42, 0.02, 1, 0, y + 0.82), 0.105, '#5b2a1c')
@@ -188,7 +198,14 @@ function loft(k, white, red) {
     k.path([[s * -0.25, 0.1, 0.08], [s * 0.25, 1.34, 0.08]], '#fffaf0', 2.2) // prettier-ignore
     k.pop()
   }
-  for (const [u, v, r] of [[-0.42, 0.24, 0.32], [0.4, 0.22, 0.34], [0, 0.3, 0.4], [-0.16, 0.62, 0.3], [0.26, 0.58, 0.28]]) // prettier-ignore
+  for (const [u, v, r] of [
+    [-0.42, 0.24, 0.32],
+    [0.4, 0.22, 0.34],
+    [0, 0.3, 0.4],
+    [-0.16, 0.62, 0.3],
+    [0.26, 0.58, 0.28],
+  ])
+    // prettier-ignore
     k.ball(u, y + v, 0.12, r, { c: v > 0.5 ? HAYL : HAY, ink: HAYI, n: 9, m: 5, sz: 0.8, sy: 0.9 })
   for (const [u, l] of [[-0.55, 0.3], [-0.2, 0.42], [0.18, 0.36], [0.52, 0.28]]) k.seg([u, y + 0.12, 0.4], [u + 0.05, y + 0.12 - l, 0.42], HAYI, 0.8) // prettier-ignore
   // the hoist
@@ -231,10 +248,9 @@ function roof(k, w, h, rise, long) {
 }
 
 /** The shed: the barn over again at a third of the length. */
-function shed(town, f, { red, white }) {
-  const { out, zone, put, solid, vol, side, left, rear, apart } = town
-  const k = zone(),
-    [w, d] = [2.5, BARN.d / 3],
+function shed(town, k, f, { red, white }) {
+  const { put, solid, vol, left, rear, apart } = town
+  const [w, d] = [2.5, BARN.d / 3],
     h = 1.75,
     rise = 1.3,
     x = -BARN.w / 2 - w / 2 - 0.12
@@ -247,7 +263,6 @@ function shed(town, f, { red, white }) {
     leaf(k, 0, 0.04, 1.08, 1.44, 0.05, red, white)
     k.slab(rrect(0.5, 0.42, 0.03, 1, 0, h + 0.42), -0.02, 0.07, white)
     k.face(rrect(0.32, 0.26, 0.02, 1, 0, h + 0.42), 0.075, '#5b2a1c')
-    side(k, w / 2, () => undefined)
     apart(() => {
       left(k, w / 2, (k) => {
         k.push().move(-d / 2, 0, 0)
@@ -271,7 +286,6 @@ function shed(town, f, { red, white }) {
   })
   solid(f, x - w / 2 - 0.1, x + w / 2 + 0.1, -d - 0.3, -0.1)
   vol(f, x - w / 2, x + w / 2, -d - 0.2, -0.2, 0, h + 0.6)
-  void out
 }
 
 function cock({ slim }, f, y, v) {

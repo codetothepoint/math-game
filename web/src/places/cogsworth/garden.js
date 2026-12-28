@@ -1,20 +1,20 @@
-import { arch, disc, rrect } from '../../drawing/kit.js'
+import { disc, rrect } from '../../drawing/kit.js'
 import { C } from '../town/parts.js'
-import { SHED } from './land.js'
+import { SHED, SPOTS } from './land.js'
 import { WHEEL, chalk, fence, fill, rule } from './parts.js'
 // Garden Plots (specs/design/world-04/cogsworth/evenwheel.md §3, §4): a low potting shed of green wood with glass in its roof, and its
 // beds. Three of them are ways of planting twelve, and the long row of thirteen cabbages is the only way there is of planting that.
 const WOOD = '#5f9f5a',
-  WOODL = '#7bb873',
   WOODI = '#1f4a26',
   SIGN = { rim: WHEEL.brass, ink: WHEEL.brassI, c: WHEEL.cream, t: '#2c5a2c' }
 
+const ROW = SPOTS.cabbages
 /** The beds: the middle of each, how many plants along x and along z, and how far apart they are. */
 export const PLOTS = [
-  { id: 'cabbages', x: 19.7, z: 10.4, nx: 13, nz: 1, step: 0.62 },
-  { id: 'beans', x: 29.3, z: 5.2, nx: 1, nz: 12, step: 0.62 },
+  { id: 'cabbages', x: ROW.x, z: ROW.z, nx: ROW.n, nz: 1, step: ROW.step },
+  { id: 'beans', x: 29.7, z: 5.4, nx: 1, nz: 12, step: 0.62 },
   { id: 'carrots', x: 26.7, z: 10.2, nx: 6, nz: 2, step: 0.62 },
-  { id: 'pumpkins', x: 26.2, z: 4.6, nx: 3, nz: 4, step: 0.86 },
+  { id: 'pumpkins', x: 27, z: 4.6, nx: 3, nz: 4, step: 0.86 },
 ]
 /** Where each plant of a bed is. */
 export const plants = ({ x, z, nx, nz, step }) =>
@@ -24,15 +24,15 @@ export const plants = ({ x, z, nx, nz, step }) =>
   ])
 
 export function buildGarden(town) {
-  shed(town)
-  beds(town)
+  const k = town.zone()
+  shed(town, k)
+  beds(town, k)
 }
 
-function shed(town) {
-  const { out, zone, put, solid, round, vol, stall, spotFrame, apart } = town,
-    { win, doorway, board, aboard, backDoor, side, left, rear, paint } = town
-  const k = zone(),
-    { w: W, d: D } = SHED,
+function shed(town, k) {
+  const { out, put, solid, round, vol, stall, spotFrame, apart } = town,
+    { win, doorway, board, aboard, backDoor, side, left, rear } = town
+  const { w: W, d: D } = SHED,
     f = spotFrame(SHED.x, SHED.z, SHED.a),
     H = 2.45,
     RISE = 1.55,
@@ -40,7 +40,8 @@ function shed(town) {
     white = { c: '#fffaf0', ink: WOODI },
     pane = { f: C.white, ink: WOODI }
   const boards = (k, x0, x1, y1 = H) => {
-    for (let x = x0 + 0.32; x < x1 - 0.1; x += 0.32) k.seg([x, 0.3, 0.005], [x, y1, 0.005], '#3f7a42', 0.5)
+    for (let x = x0 + 0.32; x < x1 - 0.1; x += 0.32)
+      k.seg([x, 0.3, 0.005], [x, y1, 0.005], '#3f7a42', 0.5)
   }
   put(f, () => {
     k.box(0, 0, -D / 2, W, H, D, wood)
@@ -114,36 +115,53 @@ function shed(town) {
           const [x0, x1] = [-long / 2 + 0.08 + i * w + 0.05, -long / 2 + 0.08 + (i + 1) * w - 0.05],
             [z0, z1] = [0.1 + j * (L / 2 - 0.05), (j + 1) * (L / 2 - 0.05)],
             glass = ['#c4ecf4', '#d4f3f2', '#b7e3ee'][(i * 2 + j) % 3]
-          k.floor([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], 0.004, glass)
+          k.floor(
+            [
+              [x0, z0],
+              [x1, z0],
+              [x1, z1],
+              [x0, z1],
+            ],
+            0.004,
+            glass,
+          )
           k.floor([[x0 + 0.08, z1 - 0.08], [x0 + 0.2, z1 - 0.08], [x1 - 0.1, z0 + 0.1], [x1 - 0.2, z0 + 0.1]], 0.007, '#f4fdff') // prettier-ignore
           k.path([[x0, 0.008, z0], [x1, 0.008, z0], [x1, 0.008, z1], [x0, 0.008, z1]], '#4f8f86', 0.4, true) // prettier-ignore
         }
       k.pop()
     }
     // one pane stands open, for the heat
-    k.push().move(1.7, H + RISE * 0.72, -D / 2 + run * 0.26).rx(0.1)
+    k.push()
+      .move(1.7, H + RISE * 0.72, -D / 2 + run * 0.26)
+      .rx(0.1)
     k.box(0, 0, 0.42, 1.28, 0.07, 0.86, { ...white, w: 0.7 })
-    k.floor([[-0.54, 0.1], [0.54, 0.1], [0.54, 0.76], [-0.54, 0.76]], 0.075, '#d4f3f2')
+    k.floor(
+      [
+        [-0.54, 0.1],
+        [0.54, 0.1],
+        [0.54, 0.76],
+        [-0.54, 0.76],
+      ],
+      0.075,
+      '#d4f3f2',
+    )
     k.pop()
     k.box(0, H + RISE - 0.02, -D / 2, long + 0.06, 0.14, 0.24, white)
 
     // the sign stands on the edge of the roof, over the door
-    for (const x of [-2.75, -0.35]) k.box(x, H - 0.1, 0.5, 0.1, 0.8, 0.1, { c: C.wood, ink: C.woodI })
+    for (const x of [-2.75, -0.35])
+      k.box(x, H - 0.1, 0.5, 0.1, 0.8, 0.1, { c: C.wood, ink: C.woodI })
     board(k, -1.4, H + 0.42, 0.56, 3.6, 0.8, 'Garden Plots', SIGN)
 
-    // two watering cans, and seed packets on sticks
-    can(k, -2.75, 0.75, 0.6, '#5b9fc9', '#1f4a6b')
+    // two watering cans
+    can(k, -2.6, 0.6, 0.6, '#5b9fc9', '#1f4a6b')
     can(k, 3.05, 1.2, -2.5, WHEEL.red, WHEEL.redI)
-    ;[
-      [-3.6, 0.2, 0.1, 'tomato'],
-    ].forEach(([x, z, a, kind]) => packet(k, paint, x, z, a, kind))
   })
-  aboard(k, ...f.w(-3.6, 1.6), f.a + 0.4, chalk(['12 =', '3 × 4', '= 2 × 6']))
+  aboard(k, ...f.w(-3.85, 0.55), f.a + 0.35, chalk(['12 =', '3 × 4', '= 2 × 6']))
   solid(f, -W / 2 - 0.12, W / 2 + 0.12, -D - 0.12, 0.12)
   solid(f, 0, 2.7, 0.1, 0.74)
-  round(f, -2.75, 0.75, 0.32)
+  round(f, -2.6, 0.6, 0.32)
   round(f, 3.05, 1.2, 0.32)
-  round(f, -3.6, 0.2, 0.2)
   vol(f, -W / 2, W / 2, -D, 0, 0, H)
   vol(f, -W / 2 - 0.3, W / 2 + 0.3, -D - 0.3, 0.3, H, H + 0.6)
   vol(f, -W / 2 - 0.3, W / 2 + 0.3, -D / 2 - 1, -D / 2 + 1, H + 0.6, H + RISE)
@@ -164,17 +182,18 @@ function can(k, x, z, a, c, ink) {
   k.cyl(0, 0, 0, 0.24, 0.2, 0.42, 12, { c, ink })
   k.cyl(0, 0.41, 0.03, 0.15, 0.15, 0.02, 10, { c: '#3a4a56', ink, w: 0.5 })
   k.rod([0.18, 0.12, 0], [0.56, 0.5, 0], 0.05, 7, { c, ink, w: 0.7 })
-  k.rod([0.54, 0.48, 0], [0.62, 0.56, 0], 0.06, 9, { r1: 0.13, c: WHEEL.brass, ink: WHEEL.brassI, w: 0.7 })
+  k.rod([0.54, 0.48, 0], [0.62, 0.56, 0], 0.06, 9, {
+    r1: 0.13,
+    c: WHEEL.brass,
+    ink: WHEEL.brassI,
+    w: 0.7,
+  })
   k.tube([[-0.2, 0.1, 0], [-0.42, 0.24, 0], [-0.4, 0.44, 0], [-0.17, 0.44, 0]], 0.032, 5, { c, ink, w: 0.6 }) // prettier-ignore
   k.pop()
 }
 
 /** A seed packet on a stick, with its picture on both sides. */
 const PACKET = {
-  tomato: (c, w, h) => {
-    blob(c, w * 0.5, h * 0.62, w * 0.3, '#e0453a', '#7a1f14')
-    leaf(c, w, h, 0.42)
-  },
   carrot: (c, w, h) => {
     c.fillStyle = '#ff9a3d'
     c.strokeStyle = '#7a360b'
@@ -196,7 +215,8 @@ const PACKET = {
     for (const [x, y] of [[0.36, 0.5], [0.6, 0.62], [0.42, 0.78]]) blob(c, w * x, h * y, w * 0.13, '#6fbb63', '#23582d') // prettier-ignore
   },
   pumpkin: (c, w, h) => {
-    for (const d of [-0.16, 0.16, 0]) blob(c, w * (0.5 + d), h * 0.66, w * 0.2, '#ff9a3d', '#7a360b')
+    for (const d of [-0.16, 0.16, 0])
+      blob(c, w * (0.5 + d), h * 0.66, w * 0.2, '#ff9a3d', '#7a360b')
     leaf(c, w, h, 0.46)
   },
 }
@@ -222,7 +242,9 @@ export function packet(k, paint, x, z, a, kind) {
   k.box(0, 0, 0, 0.07, 0.7, 0.05, { c: C.wood, ink: C.woodI, w: 0.6 })
   k.slab(rrect(0.56, 0.74, 0.03, 1, 0, 0.94), 0.02, 0.07, { c: WHEEL.cream, ink: C.woodI, w: 0.8 })
   for (const s of [0, 1]) {
-    k.push().move(0, 0, 0.045).ry(s * Math.PI)
+    k.push()
+      .move(0, 0, 0.045)
+      .ry(s * Math.PI)
     k.face(rrect(0.48, 0.14, 0.02, 1, 0, 1.2), 0.028, ['#5fae5a', '#e0564a'][kind === 'carrot' || kind === 'pumpkin' ? 0 : 1]) // prettier-ignore
     paint(k, 0, 0.9, 0.034, 0.5, 0.6, PACKET[kind])
     k.pop()
@@ -230,9 +252,8 @@ export function packet(k, paint, x, z, a, kind) {
   k.pop()
 }
 
-function beds(town) {
-  const { zone, out, paint, q } = town
-  const k = zone()
+function beds(town, k) {
+  const { out, paint, q } = town
   for (const bed of PLOTS) {
     const { x, z, nx, nz, step } = bed,
       [w, d] = [(nx * step) / 2 + 0.12, (nz * step) / 2 + 0.12]
@@ -252,14 +273,18 @@ function beds(town) {
   const beans = PLOTS[1],
     long = (beans.nz * beans.step) / 2
   for (const s of [-1, 1])
-    k.box(beans.x, 0.13, beans.z + s * (long + 0.02), 0.1, 1.5, 0.1, { c: C.woodL, ink: C.woodI, w: 0.7 })
+    k.box(beans.x, 0.13, beans.z + s * (long + 0.02), 0.1, 1.5, 0.1, {
+      c: C.woodL,
+      ink: C.woodI,
+      w: 0.7,
+    })
   for (const y of [0.85, 1.5]) k.seg([beans.x, y, beans.z - long], [beans.x, y, beans.z + long], C.woodI, 0.5) // prettier-ignore
-  fence(town, k, [[30.35, -0.6], [30.35, 10.6]]) // prettier-ignore
+  fence(town, k, [[30.8, -0.6], [30.8, 10.4]]) // prettier-ignore
   packet(k, paint, 15.1, 10.75, 0.2, 'cabbage')
   packet(k, paint, 24.35, 9.9, 0.2, 'carrot')
-  packet(k, paint, 24.4, 6.1, 0.2, 'pumpkin')
-  packet(k, paint, 28.55, 9.4, 0.3, 'bean')
-  for (const [x, z] of [[15.1, 10.75], [24.35, 9.9], [24.4, 6.1], [28.55, 9.4]]) out.solids.push({ x, z, r: 0.2 }) // prettier-ignore
+  packet(k, paint, 25.2, 6.3, 0.2, 'pumpkin')
+  packet(k, paint, 28.9, 9.75, 0.3, 'bean')
+  for (const [x, z] of [[15.1, 10.75], [24.35, 9.9], [25.2, 6.3], [28.9, 9.75]]) out.solids.push({ x, z, r: 0.2 }) // prettier-ignore
 }
 const PLANT = {
   cabbages(k, x, z, i) {
@@ -299,4 +324,3 @@ const PLANT = {
     k.pop()
   },
 }
-void arch

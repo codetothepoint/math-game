@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { disc } from '../../drawing/kit.js'
 import { C } from '../town/parts.js'
 import { LANDING, bank, farBank } from './land.js'
-import { BAND, WHEEL } from './parts.js'
+import { WHEEL } from './parts.js'
 import { BRIDGE } from './ways.js'
 // The great river along the east of Evenwheel, the landing stage with the steamer tied up at it, and the bridge the road out goes over
 // (TS-43, TS-55; specs/design/world-04/cogsworth/evenwheel.md §3).
@@ -15,8 +15,13 @@ export function buildLanding(town) {
     post = { c: C.woodD, ink: C.woodI, tc: C.woodL }
 
   /* ---- the stage, level with the way and with the deck ---- */
-  k.box((x0 + x1) / 2, -0.42, z, x1 - x0, 0.43, w * 2, { c: '#d9a566', ink: C.woodI, tc: '#e6bd84' })
-  for (let x = x0 + 0.4; x < x1; x += 0.42) k.seg([x, 0.016, z - w], [x, 0.016, z + w], '#a5743f', 0.5)
+  k.box((x0 + x1) / 2, -0.42, z, x1 - x0, 0.43, w * 2, {
+    c: '#d9a566',
+    ink: C.woodI,
+    tc: '#e6bd84',
+  })
+  for (let x = x0 + 0.4; x < x1; x += 0.42)
+    k.seg([x, 0.016, z - w], [x, 0.016, z + w], '#a5743f', 0.5)
   for (const s of [-1, 1]) {
     for (const x of [bank(z) + 0.9, x1 - 0.15]) {
       k.cyl(x, -1.2, z + s * (w - 0.15), 0.19, 0.19, 1.9, 9, post)
@@ -51,26 +56,28 @@ export function buildLanding(town) {
   }
   moor({ edge: [x1, z], face: Math.PI / 2, lie: 0, stand: [x1 - 1.05, z] })
 
-  bridge(town)
+  bridge(k, out)
   reeds(k, q)
   water(out)
 }
 
 /** A bridge of brick with two arches, as level as the road on both sides of it. */
-function bridge({ zone, out }) {
-  const k = zone(),
-    { x0, x1, z, w } = BRIDGE,
+function bridge(k, out) {
+  const { x0, x1, z, w } = BRIDGE,
     long = x1 - x0,
     stone = { c: WHEEL.cream, ink: C.stoneL }
   k.floor([[x0, z - w], [x1, z - w], [x1, z + w], [x0, z + w]], 0.004, '#f3dcae') // prettier-ignore
-  for (let x = x0 + 0.7; x < x1; x += 0.7) k.seg([x, 0.01, z - w], [x, 0.01, z + w], '#cfa873', 0.45)
+  for (let x = x0 + 0.7; x < x1; x += 0.7)
+    k.seg([x, 0.01, z - w], [x, 0.01, z + w], '#cfa873', 0.45)
   for (const s of [-1, 1]) {
     // each side of it, with the arches cut out: strips from the curve up to the road
     const n = 28,
       top = (x) => {
         const u = ((x - x0 - 1) / (long - 2)) * 2,
           v = (u - Math.floor(u)) * 2 - 1
-        return u <= 0 || u >= 2 || Math.abs(v) > 0.86 ? -1.2 : -1.2 + 0.95 * Math.sqrt(1 - (v / 0.86) ** 2)
+        return u <= 0 || u >= 2 || Math.abs(v) > 0.86
+          ? -1.2
+          : -1.2 + 0.95 * Math.sqrt(1 - (v / 0.86) ** 2)
       }
     for (let i = 0; i < n; i++) {
       const [a, b] = [x0 + (long * i) / n, x0 + (long * (i + 1)) / n],
@@ -103,13 +110,20 @@ function reeds(k, q) {
       if (i % 2) k.rod([u + 0.08, h - 0.75, v], [u + 0.09, h - 0.48, v], 0.055, 5, { c: '#9a5a2c', ink: C.woodI, w: 0.5 }) // prettier-ignore
     }
   // a few lilies by the bank
-  for (const [z, d] of [[-7.5, 1], [-8.4, 1.9], [21.8, 1.2], [22.9, 2], [27, 1.1]]) { // prettier-ignore
+  for (const [z, d] of [
+    [-7.5, 1],
+    [-8.4, 1.9],
+    [21.8, 1.2],
+    [22.9, 2],
+    [27, 1.1],
+  ]) {
+    // prettier-ignore
     const u = bank(z) + d
     k.floor(disc(0.34, 10, u, z, 0.3, 5.9), WATER + 0.02, '#6fbb63')
     k.path(disc(0.34, 10, u, z, 0.3, 5.9).map(([a, b]) => [a, WATER + 0.03, b]), C.leafI, 0.6, true) // prettier-ignore
-    if (d < 1.5) k.ball(u, WATER + 0.12, z, 0.12, { c: '#ffb3c6', ink: '#8a3a4a', n: 7, m: 4, w: 0.6 })
+    if (d < 1.5)
+      k.ball(u, WATER + 0.12, z, 0.12, { c: '#ffb3c6', ink: '#8a3a4a', n: 7, m: 4, w: 0.6 })
   }
-  void BAND
 }
 
 /** The water: flat blue with slow, rounded strokes, as in every town on it. */

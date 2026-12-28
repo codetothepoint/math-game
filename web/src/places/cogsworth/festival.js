@@ -7,7 +7,7 @@ import { BAND, WHEEL } from './parts.js'
 
 /** Twelve tables with four chairs each. Forty-six people are coming, so two chairs at the last one have their backs to it. */
 export const TABLES = Array.from({ length: 12 }, (_, i) => ({
-  x: 22.3 + (i % 3) * 3.5,
+  x: 22.6 + (i % 3) * 3.5,
   z: -12.4 + Math.floor(i / 3) * 3.35,
 }))
 export const GUESTS = 46
@@ -20,7 +20,7 @@ export const CHAIRS = TABLES.flatMap(({ x, z }, t) =>
   }),
 )
 /** Where strings of bunting are tied round the lawn. */
-const POSTS = [[20.7, -14.6], [25.8, -14.8], [31, -14.4], [31.2, -7.4], [31, -0.8]] // prettier-ignore
+const POSTS = [[22.8, -14.7], [27, -14.8], [31, -14.4], [31.2, -7.4], [31, -0.8]] // prettier-ignore
 
 export function buildFestival(town) {
   const { zone, out, slim } = town
@@ -38,7 +38,16 @@ export function buildFestival(town) {
       k.path(rrect(1.12, 0.22, 0.01, 1, 0, 0.53).map((p) => [...p, 0.576]), ink, 0.45, true) // prettier-ignore
       k.pop()
     }
-    k.floor([[-0.2, -0.56], [0.2, -0.56], [0.2, 0.56], [-0.2, 0.56]], 0.684, c)
+    k.floor(
+      [
+        [-0.2, -0.56],
+        [0.2, -0.56],
+        [0.2, 0.56],
+        [-0.2, 0.56],
+      ],
+      0.684,
+      c,
+    )
     // a plate for everyone who comes, and a pumpkin in the middle
     SEATS.forEach(([u, v], i) => {
       if (t * 4 + i < GUESTS) k.cyl(u * 0.38, 0.684, v * 0.38, 0.12, 0.14, 0.02, 10, { c: C.white, ink: '#7a6a62', w: 0.5 }) // prettier-ignore

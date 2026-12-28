@@ -21,16 +21,16 @@ const TREES = [
     ...[[-1.6, 27, 1.15], [23.6, 28, 1.1], [-34, -21.6, 1.2], [29.4, -28, 1.15], [27, -17.4, 1.05]], // prettier-ignore
     ...[[-35.6, -3, 1.1], [-9.4, 26.4, 1.1], [16.6, -22.4, 1]], // prettier-ignore
   ],
-  PINES = [[-26.4, -27.6, 1.3], [-15, -29.4, 1.25], [6.4, -29.6, 1.3], [-30, -9.6, 1.15], [32, -19.6, 1.2], [29.6, 25.8, 1.2], [-37, 9.6, 1.2]], // prettier-ignore
+  PINES = [[-26.4, -27.6, 1.3], [-15, -29.4, 1.25], [6.4, -29.6, 1.3], [-30, -9.6, 1.15], [33.4, -27, 1.2], [29.6, 25.8, 1.2], [-37, 9.6, 1.2]], // prettier-ignore
   BUSHES = [
-    ...[[-20.6, -12.4, '#7fa8ea'], [-10.4, -20.4, '#ffffff'], [3.4, -20.4, '#ff8fa8'], [16.6, -20, null]], // prettier-ignore
-    ...[[-12.6, -0.4, '#ffffff'], [17.2, -3.4, '#ffd45e'], [-1.2, 14.6, '#ff8fa8'], [13.6, 12.2, '#ffffff']], // prettier-ignore
-    ...[[-24.6, -3, '#ffd45e'], [20.8, 18.6, '#b79df0'], [-10.4, 17.2, null], [30.6, 18.4, '#ffffff']], // prettier-ignore
+    ...[[-22, -11.4, '#7fa8ea'], [-7.2, -23, '#ffffff'], [3.4, -20.4, '#ff8fa8'], [16.6, -20, null]], // prettier-ignore
+    ...[[-19.4, -0.8, '#ffffff'], [17.2, -3.4, '#ffd45e'], [-1.2, 14.6, '#ff8fa8'], [13.6, 12.2, '#ffffff']], // prettier-ignore
+    ...[[-24.6, -3, '#ffd45e'], [20.8, 18.6, '#b79df0'], [-10.4, 18.4, null], [30.6, 18.4, '#ffffff']], // prettier-ignore
     ...[[31.8, 3.4, '#ff8fa8'], [-28.4, 12.8, '#ffd45e'], [2.4, 16.8, null]], // prettier-ignore
   ],
   LAMPS = [
-    ...[[-10.4, -18.8], [5, -14.7], [17.4, -6], [12.9, 6.2], [-13.2, 3.6], [-20.4, -8.9]], // prettier-ignore
-    ...[[12, 16.2], [21.4, 16.9], [28.6, 11.8], [23.4, -19], [-1.4, 11.6]], // prettier-ignore
+    ...[[-10.4, -18.8], [5, -14.7], [17.4, -6], [12.5, 3.4], [-13.2, 3.6], [-20.4, -8.9]], // prettier-ignore
+    ...[[12, 16.2], [21.4, 16.9], [29.4, 17], [23.4, -19], [-1.4, 11.6]], // prettier-ignore
   ],
   BENCHES = [[-19.6, -13.2, 1.1], [-0.6, 13.2, Math.PI], [15.6, -0.4, -1.35], [26.4, 17.4, Math.PI - 0.1]] // prettier-ignore
 
@@ -75,14 +75,14 @@ export function buildTown(R) {
     steps: () => false, // there are none
     grid: GRID,
     /** Where someone new to the town starts: on the garden's cog, with the middle of the ring before them. */
-    start: [5.6, 2.9],
+    start: [5.3, 1.9],
     standing: ['clock', 'hall', 'garden', 'barn'],
     /** Where small games go (evenwheel.md §6). */
     places: SPOTS,
     /** Where people stop on the way somewhere: all in the open. */
     spots: [
-      ...[[-8.6, -7.8], [-4.4, -1.2], [-13.8, -4], [-13.4, -12.4], [-3.4, -12.4], [9.6, -10.8]], // prettier-ignore
-      ...[[3.6, -3.4], [12.2, -3], [8.8, 3], [2.4, 10.6], [-3.4, 9.6], [-10, 9.4], [-8.8, 3]], // prettier-ignore
+      ...[[-8.6, -7.8], [-4.4, -1.2], [-15.8, -5.4], [-14.4, -12.3], [-3.4, -12.4], [10.8, -12.1]], // prettier-ignore
+      ...[[2.4, -2.7], [12.2, -3], [8.8, 3], [2.4, 10.6], [-3.4, 9.6], [-10, 9.4], [-8.8, 3]], // prettier-ignore
       ...[[-22, -7], [19.8, -15.6], [16.4, 15.4], [27, 15.2], [22.6, 7.8], [-18.6, 14.2]], // prettier-ignore
       ...[[-1.2, -15.2], [18.6, -9.2], [27.4, -0.4], [-6, 23], [13, 20]], // prettier-ignore
     ],
@@ -96,7 +96,6 @@ function flowerCart(k, { flowers, out }, x, z, a) {
   k.box(0, 0.42, 0, 1.5, 0.36, 0.86, { ...wood, tc: WHEEL.soil })
   for (const s of [-1, 1]) {
     k.push().move(-0.2, 0.34, s * 0.5)
-    k.lathe(0, 0, 0, [[0.001, 0]], 3, { c: wood.c, flat: 1 }) // prettier-ignore
     k.push().rx(Math.PI / 2)
     k.cyl(0, -0.05, 0, 0.34, 0.34, 0.1, 16, { c: WHEEL.brass, ink: WHEEL.brassI })
     k.cyl(0, -0.07, 0, 0.09, 0.09, 0.14, 8, { c: '#fffaf0', ink: WHEEL.brassI, w: 0.6 })
@@ -117,7 +116,11 @@ function hives(k, { out }, x, z) {
   for (const u of [-0.95, 0.95]) k.box(u, 0, 0, 0.1, 0.24, 0.6, { c: C.wood, ink: C.woodI })
   for (const u of [-0.74, 0, 0.74]) {
     k.lathe(u, 0.34, 0, [[0.29, 0], [0.31, 0.12], [0.3, 0.26], [0.25, 0.4], [0.15, 0.52], [0.04, 0.58]], 14, { c: '#f0c95e', ink: '#8a5c17', bands: ['#e8bf5e', '#f8dc8c', '#e8bf5e', '#f8dc8c', '#e8bf5e'] }) // prettier-ignore
-    k.slab(rrect(0.14, 0.12, 0.04, 2, u, 0.42), 0.27, 0.32, { c: '#5a3518', ink: '#5a3518', w: 0.4 })
+    k.slab(rrect(0.14, 0.12, 0.04, 2, u, 0.42), 0.27, 0.32, {
+      c: '#5a3518',
+      ink: '#5a3518',
+      w: 0.4,
+    })
   }
   k.pop()
   out.solids.push({ x, z, w: 1.2, d: 0.42, a: 0.5 })

@@ -1,4 +1,4 @@
-import { gap } from '../town/parts.js'
+import { frameAt, gap } from '../town/parts.js'
 import { makeWild } from '../town/wild.js'
 import { BARN, COGS, PADDOCK, RIM, SPOTS, bank, farBank } from './land.js'
 import { WHEEL, fill } from './parts.js'
@@ -8,17 +8,19 @@ import { onWay } from './ways.js'
 // the edge.
 const LF = '#23582d'
 
-/** Where things grow in rows: two corners, which way the rows run, and what is in them. */
+/** Where things grow in rows: the middle, half as long as the rows are and half as wide as all of them, how far turned, and what it is. */
 export const FIELDS = [
-  { x0: -33, z0: 31.6, x1: -8, z1: 48, kind: 'orchard' },
-  { x0: 22, z0: 32.4, x1: 32.4, z1: 40, kind: 'lettuce' },
-  { x0: 6, z0: 33.6, x1: 19.4, z1: 41, kind: 'leeks' },
-  { x0: 7, z0: 43.6, x1: 19.4, z1: 53, kind: 'squash' },
-  { x0: 22, z0: 42.6, x1: 32.8, z1: 53, kind: 'beets' },
-  { x0: -62, z0: 14, x1: -44, z1: 30, kind: 'wheat' },
-  { x0: 50, z0: -6, x1: 68, z1: 9, kind: 'wheat' },
-  { x0: 51, z0: 28, x1: 66, z1: 41, kind: 'orchard' },
-]
+  { x: -20.5, z: 40.2, w: 12.6, d: 8.2, a: 0.12, kind: 'orchard' },
+  { x: 27, z: 36.6, w: 5, d: 3.9, a: -0.1, kind: 'lettuce' },
+  { x: 12.6, z: 37.6, w: 6.6, d: 3.7, a: 0.06, kind: 'leeks' },
+  { x: 12.8, z: 48.4, w: 6.2, d: 4.8, a: 0.1, kind: 'squash' },
+  { x: 27, z: 47.6, w: 5.2, d: 4.9, a: -0.06, kind: 'beets' },
+  { x: -52.6, z: 21, w: 8.6, d: 7.2, a: 0.34, kind: 'wheat' },
+  { x: 60, z: 2.4, w: 8.6, d: 7, a: -0.26, kind: 'wheat' },
+  { x: 59, z: 35, w: 7.4, d: 6.4, a: 0.2, kind: 'orchard' },
+].map((f) => ({ ...f, f: frameAt(f.x, f.z, f.a) }))
+/** Whether a place is in a field, or nearer than m to it. */
+const inField = (x, z, m) => FIELDS.some((f) => gap(f, x, z) < m)
 const HILLS = [
   // x, z, how far across each way, how high, and what stands on it: [across, along, size]
   [-58, -32, 11, 9, 6, 'mix', [[0, 0], [0.3, 0.2, 0.9], [-0.4, 0.1], [0, 0.5, 0.8]]], // prettier-ignore
@@ -60,13 +62,13 @@ export function buildCountry(R, town) {
       box({ x0: BARN.x - 11, x1: -11, z0: 2, z1: 15.5 }, x, z, m) ||
       box({ x0: 13, x1: 32, z0: -16, z1: 18 }, x, z, m) ||
       box({ x0: -20, x1: 17, z0: -22, z1: -13 }, x, z, m) ||
-      Object.values(SPOTS).some((s) => Math.hypot(x - s.x, z - s.z) < s.r + 1.2 + m) ||
+      Object.values(SPOTS).some((s) => Math.hypot(x - s.x, z - s.z) < (s.r ?? 1) + 1.2 + m) ||
       Object.values(town.stalls).some(({ stand: [u, v] }) => Math.hypot(x - u, z - v) < 3 + m),
     open = (x, z, m) =>
       !wet(x, z, m + 0.6) &&
       !kept(x, z, m) &&
       !onWay(x, z, m + 0.3) &&
-      !FIELDS.some((f) => box(f, x, z, m)) &&
+      !inField(x, z, m) &&
       !taken.some((t) => Math.hypot((x - t[0]) / (t[2] + m), (z - t[1]) / (t[3] + m)) < 1) &&
       !(Math.hypot(x + 3, z) < 52 && town.solids.some((o) => gap(o, x, z) < m)),
     // where somebody might come, a trunk or a bush is as solid as in town
@@ -118,7 +120,7 @@ function meadow({ at, open, wet, kept, q, pick, G, block }) {
     const [t, r] = [q() * 6.283, 12 + Math.sqrt(q()) * 74],
       [x, z] = [Math.cos(t) * r - 2, Math.sin(t) * r],
       [a, b] = [2.4 + q() * 4.4, 1.4 + q() * 2.4]
-    if (wet(x, z, a) || kept(x, z, Math.max(a, b)) || onWay(x, z, a) || FIELDS.some((f) => x > f.x0 - a && x < f.x1 + a && z > f.z0 - b && z < f.z1 + b)) continue // prettier-ignore
+    if (wet(x, z, a) || kept(x, z, Math.max(a, b)) || onWay(x, z, a) || inField(x, z, Math.max(a, b))) continue // prettier-ignore
     const p = Array.from({ length: 22 }, (_, i) => {
       const u = (i / 22) * 6.283,
         e = 1 + 0.12 * Math.sin(u * 3 + x)
@@ -186,57 +188,57 @@ function fields({ at, make, stamp, G, q, taken }) {
       leeks: { of: [leek], dx: 0.72, dz: 1.06 },
       squash: { of: [squash], dx: 1.4, dz: 1.5 },
     }
-  for (const { x0, z0, x1, z1, kind } of FIELDS) {
-    taken.push([(x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2 + 0.6, (z1 - z0) / 2 + 0.6])
-    const earth = (x, z, a, b, c) => fill(at(x, z), [[x - a, z - b], [x + a, z - b], [x + a, z + b], [x - a, z + b]], -0.004, c) // prettier-ignore
+  for (const { x, z, w, d, kind, f } of FIELDS) {
+    taken.push([x, z, w + 1, d + 1])
+    if (kind === 'wheat') {
+      wheat(at, { w, d, f })
+      continue
+    }
     if (kind === 'orchard') {
-      // in rows of the same distance every way
+      // each tree as far from the next as from the ones in the rows beside it
       let n = 0
-      for (let z = z0 + 1.6; z < z1 - 1; z += 2.9, n++)
-        for (let x = x0 + 1.6 + (n % 2) * 1.7; x < x1 - 1; x += 3.4) {
-          earth(x, z, 0.7, 0.55, '#b9a06a')
-          stamp(fruit[n % 3], x, 0, z, q() * 6, 0.95 + q() * 0.16)
+      for (let v = 1.4 - d; v < d - 1; v += 2.94, n++)
+        for (let u = 1.4 - w + (n % 2) * 1.7; u < w - 0.8; u += 3.4) {
+          const [p, r] = f.w(u, v),
+            earth = Array.from({ length: 10 }, (_, i) => [p + Math.cos(i * 0.628) * 0.78, r + Math.sin(i * 0.628) * 0.6]) // prettier-ignore
+          fill(at(p, r), earth, -0.004, '#b9a06a')
+          stamp(fruit[n % 3], p, 0, r, q() * 6, 0.95 + q() * 0.16)
         }
       continue
     }
-    if (kind === 'wheat') {
-      wheat(at, { x0, z0, x1, z1 })
-      continue
-    }
     const { of, dx, dz } = ROW[kind],
-      rows = Math.floor((z1 - z0) / dz)
+      rows = Math.floor((2 * d) / dz)
     for (let j = 0; j < rows; j++) {
-      const z = z0 + (j + 0.5) * dz,
-        n = 5,
-        long = (x1 - x0) / n
+      const v = (j + 0.5) * dz - d,
+        n = 4
       for (let i = 0; i < n; i++) {
-        const x = x0 + (i + 0.5) * long
-        ridge(at(x, z), x - long / 2, x + long / 2, z, dz * 0.4)
+        const [u0, u1] = [(2 * w * i) / n - w, (2 * w * (i + 1)) / n - w]
+        bank3(at(...f.w((u0 + u1) / 2, v)), f, u0, u1, v, dz * 0.4, 0.12, ['#a87a4c', WHEEL.soil], WHEEL.soilI) // prettier-ignore
       }
-      for (let x = x0 + 0.5; x < x1 - 0.3; x += dx) stamp(of[0], x, 0.08, z, q() * 6, 0.95 + q() * 0.15)
+      for (let u = 0.5 - w; u < w - 0.3; u += dx) {
+        const [p, r] = f.w(u, v)
+        stamp(of[0], p, 0.08, r, q() * 6, 0.95 + q() * 0.15)
+      }
     }
   }
 }
-/** A bank of earth for a row to stand in. */
-const ridge = (k, x0, x1, z, w) => {
-  k.solid(
-    [[x0, -0.01, z + w], [x1, -0.01, z + w], [x1, 0.12, z + w * 0.4], [x0, 0.12, z + w * 0.4], [x1, 0.12, z - w * 0.4], [x0, 0.12, z - w * 0.4], [x1, -0.01, z - w], [x0, -0.01, z - w]], // prettier-ignore
-    [[0, 1, 2, 3], [3, 2, 4, 5], [5, 4, 6, 7]], // prettier-ignore
-    { flat: 1, c: (i) => (i === 1 ? '#a87a4c' : WHEEL.soil) },
-  )
-  for (const s of [-1, 1]) k.seg([x0, 0, z + s * w], [x1, 0, z + s * w], WHEEL.soilI, 0.6)
+/** A long low bank, from u0 to u1 along a field and w to each side of v: earth for a row to stand in, or the wheat itself. */
+function bank3(k, f, u0, u1, v, w, h, [top, side], ink) {
+  const at = (u, y, e) => {
+      const [x, z] = f.w(u, v + e)
+      return [x, y, z]
+    },
+    n = w * 0.45,
+    p = [at(u0, -0.01, w), at(u1, -0.01, w), at(u1, h, n), at(u0, h, n), at(u1, h, -n), at(u0, h, -n), at(u1, -0.01, -w), at(u0, -0.01, -w)] // prettier-ignore
+  k.solid(p, [[0, 1, 2, 3], [3, 2, 4, 5], [5, 4, 6, 7], [1, 6, 4, 2], [0, 3, 5, 7]], { flat: 1, c: (i) => (i === 1 ? top : side) }) // prettier-ignore
+  for (const [i, j] of [[0, 1], [6, 7]]) k.seg(p[i], p[j], ink, 0.55) // prettier-ignore
+  if (h > 0.3) for (const [i, j] of [[2, 3], [4, 5]]) k.seg(p[i], p[j], ink, 0.4) // prettier-ignore
 }
-function wheat(at, { x0, z0, x1, z1 }) {
-  const n = 6,
-    long = (x1 - x0) / n
-  for (let z = z0; z < z1 - 0.6; z += 1.1)
+function wheat(at, { w, d, f }) {
+  const n = 5
+  for (let v = 0.55 - d, j = 0; v < d - 0.3; v += 1.1, j++)
     for (let i = 0; i < n; i++) {
-      const [a, b] = [x0 + i * long, x0 + (i + 1) * long],
-        k = at((a + b) / 2, z),
-        c = Math.round(z / 1.1) % 2 ? '#f6cf62' : '#e8b94c',
-        [y, w] = [0.55, 0.46]
-      const p = [[a, -0.01, z + w], [b, -0.01, z + w], [b, y, z + w * 0.5], [a, y, z + w * 0.5], [b, y, z - w * 0.5], [a, y, z - w * 0.5], [b, -0.01, z - w], [a, -0.01, z - w]] // prettier-ignore
-      k.solid(p, [[0, 1, 2, 3], [3, 2, 4, 5], [5, 4, 6, 7], [1, 6, 4, 2], [0, 3, 5, 7]], { flat: 1, c: (f) => (f === 1 ? c : '#d29f3a') }) // prettier-ignore
-      for (const [u, v] of [[0, 1], [6, 7], [2, 3], [4, 5]]) k.seg(p[u], p[v], '#a8751c', 0.45)
+      const [u0, u1] = [(2 * w * i) / n - w, (2 * w * (i + 1)) / n - w]
+      bank3(at(...f.w((u0 + u1) / 2, v)), f, u0, u1, v, 0.46, 0.55, [j % 2 ? '#f6cf62' : '#e8b94c', '#d29f3a'], '#a8751c') // prettier-ignore
     }
 }

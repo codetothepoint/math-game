@@ -39,7 +39,7 @@ export const makeCogsworth = makeTown({
     norbert: CAST.norbert,
   },
   rooms: ROOMS,
-  visits: { doors: ['hall', 'garden', 'clock', 'barn'], counters: ['barn', 'garden', 'clock', 'hall'] },
+  visits: { doors: ['hall', 'garden', 'clock'], counters: ['barn', 'garden', 'clock', 'hall'] },
   plans: { mend, hop, middle, weed, oil },
   people(person, { keepers, stalls }) {
     for (const [id, turn] of Object.entries({ barn: -0.2, garden: 0.1, clock: 0.15, hall: 0.3 }))
@@ -49,6 +49,6 @@ export const makeCogsworth = makeTown({
     person('abbas', ...MIDDLE[0], { plan: 'middle', rest: 9, v: 1.05, face: YAW })
     person('fe', 14.6, 15.2, { plan: 'stroll', push: 'pram', rest: 2, v: 1.25 })
     person('yuan', ...ROWS[1], { plan: 'weed', rest: 5, v: 1.3, face: 0.4 })
-    person('norbert', -12.6, -12.6, { plan: 'oil', rest: 3, v: 1.6 })
+    person('norbert', -14.4, -12.3, { plan: 'oil', rest: 3, v: 1.6 })
   },
 })

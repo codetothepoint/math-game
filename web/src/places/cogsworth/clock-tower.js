@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { disc, rrect } from '../../drawing/kit.js'
 import { C } from '../town/parts.js'
-import { TOWER } from './land.js'
+import { FACE, TOWER } from './land.js'
 import { WHEEL, brassCog, chalk } from './parts.js'
 // Clock Tower (specs/design/world-04/cogsworth/evenwheel.md §3, §4): the tallest thing in the town, with its works on the outside of its
 // wall, one big face over them, and a bell in an open belfry under a copper roof gone green. Its low workshop leans on it.
@@ -22,7 +22,12 @@ export const WORKS = spread.reduce((all, { teeth, a }, i) => {
   return [
     ...all,
     {
-      ...{ teeth, r, x: last.x + Math.cos(a) * (last.r + r), y: last.y + Math.sin(a) * (last.r + r) },
+      ...{
+        teeth,
+        r,
+        x: last.x + Math.cos(a) * (last.r + r),
+        y: last.y + Math.sin(a) * (last.r + r),
+      },
       turn: a + Math.PI - ((0.5 - share) * 2 * Math.PI) / teeth,
       way: -last.way,
     },
@@ -30,8 +35,6 @@ export const WORKS = spread.reduce((all, { teeth, a }, i) => {
 }, [])
 /** How far each has turned after so many seconds: the big one takes 40 for once round. */
 export const turned = ({ teeth, way }, t) => (way * t * 2 * Math.PI) / teeth
-/** The clock's face, on the front wall: how high its middle is, and how big. */
-export const FACE = { y: 8.75, r: 1.72 }
 /** The clock shows ten past ten when someone comes, and an hour goes by in four minutes. */
 export const hands = (t) => {
   const hours = 10 + 1 / 6 + t / 240
@@ -43,7 +46,7 @@ const H = 10.9, // to the floor of the belfry
   ROOF = 3.9
 
 export function buildClockTower(town) {
-  const { out, zone, slim, put, solid, round, vol, stall, spotFrame, add } = town,
+  const { out, zone, slim, put, solid, round, vol, stall, spotFrame } = town,
     { win, doorway, board, aboard, backDoor, bricks, side, left, rear, apart } = town
   const k = zone(),
     { w: W, d: D } = TOWER,
@@ -193,7 +196,10 @@ export function buildClockTower(town) {
     workshop(k, town)
   })
   // a cog for a weathercock
-  slim.push().move(...at3(f, 0, BELL + ROOF + 0.4, -D / 2)).ry(YAW_VANE)
+  slim
+    .push()
+    .move(...at3(f, 0, BELL + ROOF + 0.4, -D / 2))
+    .ry(YAW_VANE)
   {
     const iron = { c: '#3d6a72', ink: C.tealI, w: 0.7 }
     slim.rod([0, 0, 0], [0, 0.95, 0], 0.045, 6, iron)
@@ -263,7 +269,8 @@ function face(k) {
     const t = (i * Math.PI) / 30,
       [s, c] = [Math.sin(t), Math.cos(t)],
       hour = i % 5 === 0
-    if (!hour) k.seg([s * r * 0.9, y + c * r * 0.9, 0.212], [s * r * 0.96, y + c * r * 0.96, 0.212], '#7a6a5a', 0.6) // prettier-ignore
+    if (!hour)
+      k.seg([s * r * 0.9, y + c * r * 0.9, 0.212], [s * r * 0.96, y + c * r * 0.96, 0.212], '#7a6a5a', 0.6) // prettier-ignore
     else {
       k.push().move(0, y, 0).rz(-t)
       k.face(rrect(i % 15 ? 0.11 : 0.17, r * 0.24, 0.03, 1, 0, r * 0.82), 0.213, i % 15 ? '#2c4a55' : WHEEL.red) // prettier-ignore
@@ -299,7 +306,9 @@ function workshop(k, { win, bricks, side, rear, apart }) {
   k.slab([[-w / 2, H], [w / 2, H], [-w / 2, H + 0.95]], -d, 0, { c: WHEEL.brick, ink: C.brickI }) // prettier-ignore
   const a = Math.atan2(0.95, w),
     L = Math.hypot(w, 0.95) + 0.36
-  k.push().move(-w / 2, H + 1, -d / 2).rz(-a)
+  k.push()
+    .move(-w / 2, H + 1, -d / 2)
+    .rz(-a)
   k.box(L / 2, 0, 0, L, 0.16, d + 0.5, { c: WHEEL.green, tc: WHEEL.greenL, ink: WHEEL.greenI })
   for (let i = 1; i < 6; i++) {
     const z = -(d + 0.5) / 2 + ((d + 0.5) * i) / 6
@@ -309,10 +318,14 @@ function workshop(k, { win, bricks, side, rear, apart }) {
   k.box(0, H - 0.12, -d / 2, w + 0.1, 0.14, d + 0.1, { ...trim, w: 0.7 })
   k.pop()
   // cogs in for repair
-  k.push().move(TOWER.w / 2 + 0.75, 0.62, 0.02).rx(-0.26)
+  k.push()
+    .move(TOWER.w / 2 + 0.75, 0.62, 0.02)
+    .rx(-0.26)
   brassCog(k, 16, 0.52, { z0: 0, z1: 0.13, c: '#f1c862', spokes: 4 })
   k.pop()
-  k.push().move(TOWER.w / 2 + 1.62, 0.36, 0.05).rx(-0.3)
+  k.push()
+    .move(TOWER.w / 2 + 1.62, 0.36, 0.05)
+    .rx(-0.3)
   brassCog(k, 11, 0.3, { z0: 0, z1: 0.12, c: '#c9d3da', spokes: 3 })
   k.pop()
 }
@@ -336,10 +349,10 @@ function moving({ out, add }, f, back) {
     return g
   })
   const hand = (w, l, z, c) =>
-    add((k) => {
-      k.slab([[-w * 0.6, -l * 0.18], [w * 0.6, -l * 0.18], [w, l * 0.62], [0, l], [-w, l * 0.62]], z, z + 0.05, { c, ink: '#13212c', w: 0.7 }) // prettier-ignore
-      k.slab(disc(w * 1.6, 12), z, z + 0.07, { c, ink: '#13212c', w: 0.7 })
-    }),
+      add((k) => {
+        k.slab([[-w * 0.6, -l * 0.18], [w * 0.6, -l * 0.18], [w, l * 0.62], [0, l], [-w, l * 0.62]], z, z + 0.05, { c, ink: '#13212c', w: 0.7 }) // prettier-ignore
+        k.slab(disc(w * 1.6, 12), z, z + 0.07, { c, ink: '#13212c', w: 0.7 })
+      }),
     hour = hand(0.13, FACE.r * 0.56, 0.23, '#2c4a55'),
     minute = hand(0.09, FACE.r * 0.84, 0.3, WHEEL.red)
   on(FACE.y, -back, hour)

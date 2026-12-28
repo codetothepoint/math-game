@@ -48,10 +48,7 @@ function way({ id, points, w, round = 1.5 }) {
       let n = back.length - 1 - Math.floor(i),
         l = 0
       while (n < side.length - 2 && l < round) l += apart(side[n], side[++n])
-      return [
-        ...Array.from({ length: 15 }, (_, k) => at(1 - k / 14).p),
-        ...side.slice(n + 1),
-      ]
+      return [...Array.from({ length: 15 }, (_, k) => at(1 - k / 14).p), ...side.slice(n + 1)]
     }),
     mouth = lines
       .map(([p]) => Math.atan2(p[1] - start.cog.z, p[0] - start.cog.x))
@@ -92,7 +89,7 @@ export const WAYS = [
     points: [
       leave(COG.garden, 52 * deg),
       { p: [16.5, 15.4], d: [0.99, 0.12] },
-      { p: [bank(LANDING.z) + 0.1, LANDING.z], d: [1, 0] },
+      { p: [bank(LANDING.z) - 0.52, LANDING.z], d: [1, 0] },
     ],
   }),
   way({
