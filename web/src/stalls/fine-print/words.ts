@@ -1,47 +1,30 @@
 // specs/stalls/w09-fine-print.md §3 to §6: every word Fine Print shows or a screen reader reads.
 import type { LessonPage } from '../bakery/logic/copy.ts'
-import {
-  decimal,
-  dollars,
-  judge,
-  outcomeOf,
-  total,
-  type House,
-  type Ink,
-  type Piece,
-} from './bill.ts'
+import { spoken as said, type Bit } from '../shop/board.ts'
+import { chipOf } from '../shop/hollow.ts'
+import { INK } from '../shop/world-09.ts'
+import { decimal, dollars, judge, outcomeOf, total, type House, type Piece } from './bill.ts'
 import { NEIGHBORS, type Bill, type Group, type PartId } from './rounds.ts'
 import { ready, type Work } from './work.ts'
 
-export const OPENING = 'Cut Wangari’s bill from $151 to $115.'
 export const SECOND = {
   one: 'Which one part should come off?',
   two: 'Which two parts should come off?',
 } as const
-/** The banner's line in runs, a number in its color where it has one (HS-01). */
-export interface Said {
-  readonly text: string
-  readonly ink?: Ink
-}
-export function bannerOf({ ask, who }: Bill): readonly Said[] {
+/** The banner's bold line: what the bill is in ink, and what it has to be in gold (HS-01, HS-02). */
+export function goalOf({ ask, who }: Bill): Bit[] {
   if (ask.kind === 'total')
     return [
-      { text: `Cut ${NEIGHBORS[who]}’s bill from ` },
-      { text: dollars(ask.from), ink: 'ink' },
-      { text: ' to ' },
-      { text: dollars(ask.to), ink: 'gold' },
-      { text: '.' },
+      `Cut ${NEIGHBORS[who]}’s bill from `,
+      { chip: dollars(ask.from), fill: INK, ink: '#fff' },
+      // Where the line is too long for the banner, the two go on the next one together.
+      ' to\u00a0',
+      chipOf(dollars(ask.to), 'goal'),
+      '.',
     ]
-  return [
-    { text: `Make every ${ask.kind} ` },
-    { text: dollars(ask.less), ink: 'gold' },
-    { text: ' less.' },
-  ]
+  return [`Make every ${ask.kind} `, chipOf(dollars(ask.less), 'goal'), ' less.']
 }
-export const openingOf = (bill: Bill): string =>
-  bannerOf(bill)
-    .map((s) => s.text)
-    .join('')
+export const openingOf = (bill: Bill): string => said(goalOf(bill)).replaceAll('\u00a0', ' ')
 export const secondOf = (bill: Bill): string => (bill.cut === 1 ? SECOND.one : SECOND.two)
 
 export const RESULT = {
@@ -87,8 +70,19 @@ export function lineFor(bill: Bill, work: Work): string {
 export const LABEL = {
   paper: 'The bill',
   tap: 'tap a part to cross it off',
-  goal: 'goal',
   now: 'the new bill',
+  /** Level 3, before what a miss comes to. */
+  saves: 'that is',
+  /** By how much a miss is off, where the bill has added itself up. */
+  under: (v: number) => `${dollars(v)} under`,
+  over: (v: number) => `${dollars(v)} over`,
+  month: (m: number) => String(m + 1),
+  /** What one part of a bill costs, once. */
+  price: (bill: Bill, part: PartId | undefined) =>
+    dollars(
+      bill.sum.flatMap((t) => (t.kind === 'each' ? t.parts : [t.part])).find((p) => p.id === part)
+        ?.price ?? 0,
+    ),
   /** FP-40: the sign on a house nobody has counted the windows of. */
   windows: 'n windows',
   house: (h: House) => `${String(h.windows)} windows`,
@@ -130,7 +124,11 @@ export const NAME = {
   part: partName,
   /** FP-41: the button of a part, on the paper and in the scene alike. */
   button: (bill: Bill, part: PartId, off: readonly PartId[]) =>
-    `${partName(bill, part)}, ${off.includes(part) ? 'crossed off' : 'on the bill'}`,
+    `${partName(bill, part)}, ${
+      off.includes(part) || (part === 'late fee' && off.includes('repair'))
+        ? 'crossed off'
+        : 'on the bill'
+    }`,
   bill: 'The bill',
   scene: 'The house',
 } as const

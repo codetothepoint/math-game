@@ -1,0 +1,390 @@
+// The bill as it is written (specs/stalls/w09-fine-print.md FP-01, FP-03, FP-10): its line of math on one line or two, each number
+// with its name under it, what stands over it, and the goal. `sheetOf` says where, and `sheet` draws it.
+import { chip, CHIP, chipWide, goalChip } from '../shop/board.ts'
+import { outcome, WORDS } from '../shop/goal.ts'
+import { chipOf } from '../shop/hollow.ts'
+import type { Rect } from '../shop/kind.ts'
+import { box, fitted, see, text, wide } from '../shop/pen.ts'
+import { fitScript, script, scriptSize } from '../shop/script.ts'
+import type { Split } from '../shop/split.ts'
+import { GOAL, GOLD, INK } from '../shop/world-09.ts'
+import { goalText, outcomeOf, paperOf, waysOf, whyOf, type Outcome, type Token } from './bill.ts'
+import { CHIPS, COLOR, lineOf, piecesChip, piecesWide, stroke } from './chips.ts'
+import type { Bill, PartId } from './rounds.ts'
+import { LABEL } from './words.ts'
+
+const SOFT = '#5d4d6b'
+/** A token where it stands: its left edge, and the middle of its letters. */
+interface Set1 {
+  readonly token: Token
+  readonly x: number
+  readonly w: number
+  readonly y: number
+}
+export interface Chipped {
+  readonly part: PartId
+  readonly box: Rect
+  /** What takes a finger: at least 48 each way, and never over another's. */
+  readonly take: Rect
+}
+export interface Sheet {
+  readonly size: number
+  readonly label: number
+  readonly set: readonly Set1[]
+  readonly chips: readonly Chipped[]
+  readonly head: {
+    readonly x: number
+    readonly y: number
+    readonly w: number
+    readonly most: number
+    /** In the lowest window level 3 has no room for it. */
+    readonly shown: boolean
+  }
+  /** What the bill comes to: the middle of its row, its letters, and the row under it where there is one. */
+  readonly end: {
+    readonly x: number
+    readonly y: number
+    readonly right: number
+    readonly size: number
+    readonly under: number | null
+  }
+}
+const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
+const signSize = (size: number): number => size * 0.93
+const wideOf = (t: Token, size: number): number => {
+  const [one] = t.text
+  if (t.kind === 'chip') return piecesWide(t.text, size)
+  return wide(one?.text ?? '', t.kind === 'number' ? size : signSize(size))
+}
+/** Room to the left and the right of a sign, in parts of the size. */
+const around = (t: Token): readonly [number, number] =>
+  t.kind === 'sign'
+    ? [0.24, 0.24]
+    : t.kind === 'open'
+      ? [0.06, 0.12]
+      : t.kind === 'close'
+        ? [0.1, 0.06]
+        : [0, 0]
+const labelOf = (size: number): number => clamp(size * 0.54, 13, 17)
+const FINGER = 48
+/** One line from 0 on: names never touch, so where one is long the numbers stand a little apart. */
+function lay(tokens: readonly Token[], size: number): { xs: number[]; ws: number[]; w: number } {
+  const label = labelOf(size)
+  const [xs, ws]: [number[], number[]] = [[], []]
+  let x = 0
+  let named = -7
+  let chip = -Infinity
+  for (const t of tokens) {
+    const w = wideOf(t, size)
+    const [a, b] = around(t)
+    x += a * size
+    if (t.label !== null) {
+      const half = wide(t.label, label) / 2
+      x = Math.max(x, named + 7 + half - w / 2)
+      named = x + w / 2 + half
+    }
+    // Two that can be pressed are a finger apart.
+    if (t.kind === 'chip') {
+      x = Math.max(x, chip + FINGER - w / 2)
+      chip = x + w / 2
+    }
+    xs.push(x)
+    ws.push(w)
+    x += w + b * size
+  }
+  return { xs, ws, w: Math.max(x, named) }
+}
+const raised = (tokens: readonly Token[]): boolean => tokens.some((t) => t.text.some((p) => p.up))
+/** `least`: from one line to the next, which is a finger's too. */
+const rowHigh = (size: number, up: boolean, least: number): number =>
+  Math.max(least, size * (CHIPS + (up ? 0.22 : 0)) + labelOf(size) * 1.12 + least - 38)
+
+export function sheetOf({ paper: p }: Pick<Split, 'paper'>, bill: Bill): Sheet {
+  const { tokens, breaks } = paperOf(bill)
+  const up = raised(tokens)
+  const pad = p.w < 260 ? 10 : 16
+  const w = p.w - 2 * pad
+  const low = p.h < 170
+  const high = low ? 19 : 25
+  const top = p.y + (low ? 5 : 8)
+  const room = p.h - (low ? 10 : 18)
+  const cut = (...at: number[]): (readonly Token[])[] => {
+    const all = [0, ...at.toSorted((a, b) => a - b), tokens.length]
+    return all.slice(1).map((to, i) => tokens.slice(all[i], to))
+  }
+  const [b1, b2] = breaks
+  const ways = [
+    [tokens],
+    ...breaks.map((b) => cut(b)),
+    ...(b1 !== undefined && b2 !== undefined ? [cut(b1, b2)] : []),
+  ]
+  const three = bill.ask.kind !== 'total'
+  // The last row's letters go with the others', and level 3's many words have to fit as well.
+  const longest = three ? waysOf(bill).map((o) => outcomeOf(bill, o).came) : []
+  const most = fitted(longest, 21, 13, w - wide(WORDS.need, 15) - 24)
+  const endOf = (size: number): number =>
+    three ? clamp(size * 0.8, 13, most) : clamp(size * 1.12, 19, 34)
+  // Level 3's goal is too long for anything beside it, so a miss has a row for each.
+  const endHigh = (size: number): number => endOf(size) * CHIP * (three ? 2 : 1) + (three ? 12 : 4)
+  // In the lowest window of all the lines are a little nearer, and level 3 does without what is over them.
+  interface Way {
+    readonly lines: readonly (readonly Token[])[]
+    readonly size: number
+    readonly head: number
+    readonly least: number
+  }
+  const tries = [
+    [high, FINGER],
+    [high - 2, 44],
+    [three ? 0 : high - 2, 44],
+  ] as const
+  let way: Way | null = null
+  for (const [head, least] of tries) {
+    let good = -Infinity
+    for (const lines of ways)
+      for (let size = 36; size >= 14; size -= 0.5) {
+        if (Math.max(...lines.map((l) => lay(l, size).w)) > w) continue
+        if (head + lines.length * rowHigh(size, up, least) + endHigh(size) > room) continue
+        const its = size - 5 * (lines.length - 1)
+        if (its > good) {
+          good = its
+          way = { lines, size, head, least }
+        }
+        break
+      }
+    if (way) break
+  }
+  const { lines, size, head, least } = way ?? {
+    ...{ lines: ways.at(-1) ?? [tokens], size: 14 },
+    ...{ head: high, least: FINGER },
+  }
+  const row = rowHigh(size, up, least)
+  const end = endOf(size)
+  const spare = Math.max(0, room - head - lines.length * row - endHigh(size))
+  // With room for it, what is needed has a row of its own under what a miss came to.
+  const more = three ? 0 : Math.max(15, end * 0.6) * CHIP + 6
+  const under = !three && spare > more + 4
+  const gap = Math.min(24, (spare - (under ? more : 0)) / (lines.length + 1.6))
+  const all = lines.map((l) => lay(l, size))
+  const wideAll = Math.max(...all.map((l) => l.w))
+  // The second line starts under the first, a little in.
+  const left = p.x + pad + Math.max(0, Math.min((w - wideAll) / 2, 14))
+  const set: Set1[] = []
+  let y = top + head + gap
+  lines.forEach((l, i) => {
+    const mid = y + size * (CHIPS / 2 + (up ? 0.22 : 0))
+    const at = all[i]
+    const x0 = i > 0 && at && at.w + 16 <= p.x + pad + w - left ? left + 16 : left
+    l.forEach((token, j) => {
+      set.push({ token, x: x0 + (at?.xs[j] ?? 0), w: at?.ws[j] ?? 0, y: mid })
+    })
+    y += row + gap
+  })
+  const label = labelOf(size)
+  const half = size * (CHIPS / 2)
+  const bare = set.flatMap((s) => (s.token.part ? [{ ...s, part: s.token.part }] : []))
+  const chips = bare.map(({ x, y: cy, w: cw, part }): Chipped => {
+    const own = { x, y: cy - half, w: cw, h: 2 * half }
+    // As wide as a finger, up to half way to the next one on its line.
+    const mid = x + cw / 2
+    const row1 = bare.filter((o) => o.y === cy && o.part !== part).map((o) => o.x + o.w / 2)
+    const reach = Math.max(24, cw / 2 + 10)
+    const l = Math.max(mid - reach, ...row1.filter((v) => v < mid).map((v) => (v + mid) / 2))
+    const r = Math.min(mid + reach, ...row1.filter((v) => v > mid).map((v) => (v + mid) / 2))
+    // And as high, down to half way to the next line.
+    const [t, b] = [cy - half - 3 - (up ? size * 0.22 : 0), cy + half + 3 + label * 1.12]
+    const tall = (Math.min(row + gap, b - t + 20) - (b - t)) / 2
+    return { part, box: own, take: { x: l, y: t - tall, w: r - l, h: b - t + 2 * tall } }
+  })
+  return {
+    size,
+    label,
+    set,
+    chips,
+    head: { x: p.x + pad, y: top + head / 2 - 1, w, shown: head > 0, most: p.w > 300 ? 18 : 16 },
+    end: {
+      x: p.x + pad,
+      y: y - gap * 0.2 + (end * CHIP) / 2 + (three ? 3 : 0),
+      right: p.x + p.w - pad + 4,
+      size: end,
+      under: three
+        ? y - gap * 0.2 + end * CHIP * 1.5 + 9
+        : under
+          ? y - gap * 0.2 + endHigh(size) + more / 2
+          : null,
+    },
+  }
+}
+
+export interface Shown {
+  /** How far each part is crossed off. */
+  readonly struck: (part: PartId) => number
+  /** How much bigger, where a finger is on it. */
+  readonly held: PartId | null
+  /** Nothing has been crossed off yet. */
+  readonly empty: boolean
+  /** How much is seen of what it came to, and of why. */
+  readonly end: { readonly it: Outcome; readonly met: number; readonly why: number } | null
+}
+/** The line of math. What is crossed off goes pale, and a sign that means nothing without it. */
+function math(s: Sheet, { struck, held }: Shown): string {
+  const { size, label } = s
+  let under = ''
+  let over = ''
+  for (const { token: t, x, w, y } of s.set) {
+    const gone = Math.max(0, ...t.goesWith.map((p) => struck(p)))
+    const [one] = t.text
+    const color = COLOR[t.ink]
+    if (t.kind === 'chip') {
+      const mine = held !== null && t.part === held
+      const c = piecesChip(x, y, size, t.text, t.ink)
+      if (mine)
+        under += box(x - 5, y - (size * CHIPS) / 2 - 5, w + 10, size * CHIPS + 10, size * 0.5, {
+          fill: GOLD,
+        })
+      under += see(1 - 0.36 * gone, c)
+      const k = size * 0.2
+      over += stroke(x - 7, y - size * 0.44, w + 14, size * 0.88, gone, clamp(k, 3.4, 5.5))
+    } else {
+      const s1 = t.kind === 'number' ? size : signSize(size)
+      under += see(1 - 0.65 * gone, text(x + w / 2, y, s1, one?.text ?? '', { fill: color }))
+    }
+    if (t.label !== null)
+      under += see(
+        1 - 0.25 * gone,
+        text(x + w / 2, y + (size * CHIPS) / 2 + 3 + label * 0.56, label, t.label, { fill: color }),
+      )
+  }
+  return under + over
+}
+const WHY = '#a53c28'
+/** As big as the widest thing that can come to stand there lets it be. */
+const whySize = (s: Sheet, bill: Bill): number =>
+  fitScript(
+    waysOf(bill).map((w) => lineOf(whyOf(bill, w))),
+    { w: s.head.w },
+    s.head.most,
+  )
+function heading(s: Sheet, bill: Bill, { empty, end }: Shown): string {
+  const { x, y, w } = s.head
+  if (!s.head.shown) return ''
+  const why = end?.why ?? 0
+  const [size, small] = [s.head.most - 1, 14.5]
+  const both = wide(LABEL.paper, size) + 14 + wide(LABEL.tap, small) <= w
+  const title = (k: number): string =>
+    see(k, text(x, y, size, LABEL.paper, { fill: SOFT, at: 'start' }))
+  if (!end || why <= 0) {
+    if (!empty || end) return title(1)
+    const tap = text(both ? x + w : x, y, small, LABEL.tap, {
+      fill: SOFT,
+      at: both ? 'end' : 'start',
+    })
+    return (both ? title(1) : '') + tap
+  }
+  const line = lineOf(end.it.why)
+  const big = whySize(s, bill)
+  const wy = scriptSize(line, big).w
+  const fits = wide(LABEL.paper, size) + 14 + wy <= w
+  return (
+    (fits ? title(1) : title(1 - why * 2)) +
+    see(why, script(line, fits ? x + w - wy : x + (w - wy) / 2, y, big, { ink: WHY }))
+  )
+}
+/** A row of words and chips from x. */
+const run = (x: number, y: number, size: number, words: string, need: string): string =>
+  text(x, y, size, words, { at: 'start' }) +
+  chip(x + wide(words, size) + 6, y, size, chipOf(need, 'goal'), INK)
+const runWide = (size: number, words: string, need: string): number =>
+  wide(words, size) + 6 + chipWide(need, size)
+
+/** The goal after the equals sign, and what came of it (HS-03). */
+function total({ end: e }: Sheet, goal: string, { end }: Shown): string {
+  const small = clamp(e.size * 0.52, 14, 17)
+  const room = e.size * 1.15
+  const { it, met } = end ?? { it: null, met: 0 }
+  const need = `${WORDS.need}`
+  const missed = it !== null && !it.right
+  const w = room + chipWide(goal, e.size) + 8 + wide(LABEL.now, small)
+  const beside = e.under === null
+  // Not over to the left when what is needed has to stand beside it.
+  const all = beside
+    ? Math.max(w, room + chipWide(goal, e.size) + 14 + runWide(small, need, goal))
+    : w
+  const x = e.x + Math.max(0, (e.right - e.x - all) / 2)
+  const out = outcome({
+    ...{ x, y: e.y, right: e.right, size: e.size, small },
+    sign: { room, size: e.size * 1.35 },
+    need: goal,
+    got: it?.right ? met : 0,
+    comes: missed && met > 0 ? { text: it.came, about: false, seen: met } : null,
+    not: false,
+    says: missed && beside ? [] : [LABEL.now],
+    look: GOAL,
+  })
+  if (!missed || met <= 0) return out
+  const after = x + room + chipWide(it.came, e.size) + 14
+  return (
+    out +
+    see(
+      met,
+      beside
+        ? run(after, e.y, small, need, goal)
+        : run(x + room, e.under ?? 0, Math.max(15, e.size * 0.56), need, goal),
+    )
+  )
+}
+/** Level 3 has no total: the goal is how much less, for any house. */
+function less({ end: e }: Sheet, goal: string, { end }: Shown): string {
+  const { size, y } = e
+  const small = Math.min(size, 15)
+  const free = e.right - e.x
+  const { it, met } = end ?? { it: null, met: 0 }
+  const row = (
+    at: number,
+    words: readonly string[],
+    c: (x: number) => string,
+    of: string,
+  ): string => {
+    const cw = chipWide(of, size)
+    const said = words.find((t) => wide(t, small) + 8 + cw <= free)
+    const all = cw + (said ? wide(said, small) + 8 : 0)
+    const x = e.x + Math.max(0, (free - all) / 2)
+    return (
+      (said ? text(x, at, small, said, { fill: GOAL.words, at: 'start' }) : '') +
+      c(x + (said ? wide(said, small) + 8 : 0))
+    )
+  }
+  const open = row(y, [WORDS.goal], (x) => chip(x, y, size, goalChip(goal, false, GOAL), INK), goal)
+  if (!it || met <= 0) return open
+  if (it.right)
+    return (
+      see(1 - met, open) +
+      see(
+        met,
+        row(y, [WORDS.goal], (x) => chip(x, y, size, goalChip(goal, true, GOAL), INK), goal),
+      )
+    )
+  const at = e.under ?? y
+  const came = { chip: it.came, fill: '#fff', ink: GOAL.miss }
+  return (
+    see(1 - met, open) +
+    see(
+      met,
+      row(y, [LABEL.saves], (x) => chip(x, y, size, came, INK), it.came),
+    ) +
+    (e.under === null
+      ? ''
+      : see(
+          met,
+          row(at, [WORDS.need], (x) => chip(x, at, size, goalChip(goal, true, GOAL), INK), goal),
+        ))
+  )
+}
+export function sheet(s: Sheet, bill: Bill, shown: Shown): string {
+  const goal = goalText(bill)
+  return (
+    math(s, shown) +
+    heading(s, bill, shown) +
+    (bill.ask.kind === 'total' ? total(s, goal, shown) : less(s, goal, shown))
+  )
+}

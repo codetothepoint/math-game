@@ -555,7 +555,6 @@ describe('the words', () => {
       'Cut Sofya’s bill from $180 to $126.',
       'Cut Kiyoshi’s bill from $214 to $170.',
     ])
-    expect(words.openingOf(first(1))).toBe(words.OPENING)
     expect(words.secondOf(first(1))).toBe('Which one part should come off?')
     expect(words.secondOf(first(2))).toBe('Which two parts should come off?')
     for (const b of all) expect(words.openingOf(b).split(' ').length).toBeLessThanOrEqual(8)
@@ -644,9 +643,16 @@ describe('the words', () => {
   it('are the spec’s own', () => {
     const here = dirname(fileURLToPath(import.meta.url))
     const spec = readFileSync(join(here, '../../../specs/stalls/w09-fine-print.md'), 'utf8')
-    const { LESSONS, REAL, RESULT, SECOND, OPENING } = words
+    const { LESSONS, REAL, RESULT, SECOND } = words
     for (const s of [
-      ...[OPENING, SECOND.one, SECOND.two, REAL.head, REAL.last, ...Object.values(RESULT)],
+      ...[
+        words.openingOf(first(1)),
+        SECOND.one,
+        SECOND.two,
+        REAL.head,
+        REAL.last,
+        ...Object.values(RESULT),
+      ],
       ...[...LESSONS.flat(), ...REAL.pages].flatMap((p) => [p.head, p.text]),
     ])
       expect(spec.replaceAll('’', "'")).toContain(s.replaceAll('’', "'"))
