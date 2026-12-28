@@ -3,13 +3,16 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { LEVELS } from '../../src/stalls/shop/climb.ts'
 import type { Rect } from '../../src/stalls/shop/kind.ts'
 import { shapeOf } from '../../src/stalls/shop/shop.ts'
-import { rightOrder } from '../../src/stalls/timber-lab/mold.ts'
+import { typeOfCards } from '../../src/stalls/timber-lab/days.ts'
+import { countCard } from '../../src/stalls/timber-lab/draw.ts'
+import { endOf, rightOrder, whyOf } from '../../src/stalls/timber-lab/mold.ts'
 import { frameOf, planOf } from '../../src/stalls/timber-lab/plan.ts'
 import { ROUNDS, type Round } from '../../src/stalls/timber-lab/rounds.ts'
 import { TIMBER_LAB } from '../../src/stalls/timber-lab/view.ts'
+import { SIGN } from '../../src/stalls/timber-lab/words.ts'
 import { ALL, NONE, NOTCHED, viewOf, type Size } from '../culture-stand.ts'
 import { nothingTouches } from '../hollow-rules.ts'
-import { setUp, tidy, type Stand } from '../shop-stand.ts'
+import { inkOf, setUp, tidy, type Ink, type Stand } from '../shop-stand.ts'
 import type { Edges } from '../../src/town-games/stage.ts'
 
 /** The words are as wide as in the game. */
@@ -35,6 +38,7 @@ const MISSES = [
 ] as const
 
 nothingTouches(TIMBER_LAB, {
+  rounds: 1,
   right: (g, round) => {
     lineUp(g, rightOrder(round))
   },
@@ -112,6 +116,35 @@ describe('where everything is (TL-40, TL-41)', () => {
           for (const q of p.cards.slice(i + 1)) if (!apart(r, q)) say('two counts on each other')
           for (const [name, q] of after) if (!apart(r, q)) say(`a count on ${name}`)
         }
+        // What is written is all on its card, and on its label.
+        const drawn = (svg: string): readonly Ink[] => {
+          const box = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+          box.innerHTML = svg
+          return inkOf(box)
+        }
+        const on = (r: Rect, svg: string, what: string): void => {
+          for (const it of drawn(svg)) {
+            const [x, y, w, h] = it.spot
+            if (!inside({ x, y, w, h }, r, -1.5)) say(`"${it.words}" off its ${what}`)
+          }
+        }
+        const type = typeOfCards(p, round)
+        round.boards.forEach((b, i) => {
+          const label = { x: 0, y: 0, w: p.w, h: p.labels.h }
+          on(label, p.labels.draw(i, 0, 0), 'label')
+          const r = p.cards[i] ?? p.shelf
+          for (const count of [b.start, endOf(round, i)]) {
+            const it = {
+              count,
+              when: SIGN.spots(round.day),
+              why: whyOf(b),
+              known: 1,
+              good: 0,
+              bad: 0,
+            }
+            on(r, countCard(r, type(it.why), { ...it, part: count / 400 }), 'card')
+          }
+        })
         // A rule is at least 14 dp, and 13 on the narrowest boards.
         if (p.labels.size / v.dp < (p.w < 150 ? 13 : 14)) say('a rule too small')
         if (p.wood / v.dp < 17) say('too little wood')
