@@ -178,9 +178,29 @@ describe('Port Myriad’s tiny touches', () => {
     const did = []
     const aside = {}
     const own = (spare ??= buildTown(makeRender()))
+    const R = makeRender()
+    /** Where the copies of each part are now, null where one is hidden: a list for each part, in the order they were made. */
+    const drawn = []
+    const parts = () => {
+      const all = R.parts()
+      return {
+        ...all,
+        many(kits) {
+          const list = kits.map(() => null)
+          drawn.push(list)
+          const { put } = all.many(kits)
+          return {
+            put(i, m) {
+              list[i] = m && new THREE.Vector3().setFromMatrixPosition(m)
+              put(i, m)
+            },
+          }
+        },
+      }
+    }
     const it = setOut({
       scene: new THREE.Scene(),
-      render: makeRender(),
+      render: { ...R, parts },
       town: { ...own, solids: [], root: new THREE.Group() },
       calm,
       play: (sound, step) => did.push(step === undefined ? sound : `${sound} ${step}`),
@@ -197,7 +217,7 @@ describe('Port Myriad’s tiny touches', () => {
       soot: (secs) => did.push(`soot ${secs}`),
     })
     return {
-      ...{ did, kept, aside, games: it },
+      ...{ did, kept, aside, drawn, games: it },
       live: (id) => it.get(id).live,
       run(seconds) {
         for (let t = 0; t < seconds; t += 0.02) it.step(t, 0.02, me)
@@ -259,6 +279,54 @@ describe('Port Myriad’s tiny touches', () => {
     }
   })
 
+  it('PG-402, PG-403, Proof 4: at any pace, eight crates are there to be seen or under the water, and none jumps', () => {
+    for (const gap of [0.06, 0.2, 0.5, 1, 2.5]) {
+      const { live, run, drawn, kept } = some(['crate-octopus'])
+      const it = live('crate-octopus')
+      const crates = drawn.find((l) => l.length === 8)
+      run(0.02)
+      let [before, most] = [crates.map((c) => c?.clone()), 0]
+      const watch = (seconds) => {
+        for (let t = 0; t < seconds; t += 0.02) {
+          run(0.02)
+          crates.forEach((c, i) => {
+            if (c && before[i] && c.y > WATER + 0.3) most = Math.max(most, c.distanceTo(before[i]))
+            before[i] = c?.clone()
+          })
+        }
+      }
+      for (let k = 0; k < 8; k++) {
+        it.touch(me)
+        watch(gap)
+      }
+      // more taps before it has shown itself only hurry it
+      if (gap < 2) expect([1, 2, 3].map(() => it.touch(me))).toEqual(['', '', ''])
+      expect(kept['crate-octopus']).toBe('8')
+      watch(3)
+      expect(crates.filter(Boolean)).toHaveLength(8) // all in the air
+      expect(it.touch(me)).toMatch(/back where it was/)
+      watch(4)
+      expect(most, String(gap)).toBeLessThan(0.6)
+    }
+  })
+
+  it('PG-404, Proof 4: from any count, nine taps come back to it', () => {
+    for (let has = 0; has <= 8; has++) {
+      const { live, run, kept, drawn } = some(['crate-octopus'], {
+        kept: { 'crate-octopus': String(has) },
+      })
+      const crates = drawn.find((l) => l.length === 8)
+      run(0.1)
+      expect(crates.filter(Boolean)).toHaveLength(has === 8 ? 8 : 8 - has)
+      for (let k = 0; k < 9; k++) {
+        live('crate-octopus').touch(me)
+        run(3)
+      }
+      expect(kept['crate-octopus']).toBe(String(has))
+      expect(crates.filter(Boolean)).toHaveLength(has === 8 ? 8 : 8 - has)
+    }
+  })
+
   it('PG-502, PG-503: the bells ring on their own beats, the whale comes when both do, and a tap meanwhile only rocks them', () => {
     for (const calm of [false, true]) {
       const { live, did, run } = some(['ringing-buoys'], { calm })
@@ -294,8 +362,12 @@ describe('Port Myriad’s tiny touches', () => {
   })
 
   it('PG-702: each clap is another way to stand in rows, with one left over', () => {
-    const { live, kept } = some(['fussy-gulls'])
-    const said = [1, 2, 3, 4, 5].map(() => live('fussy-gulls').touch(me))
+    const { live, kept, run } = some(['fussy-gulls'])
+    const said = [1, 2, 3, 4, 5].map(() => {
+      const heard = live('fussy-gulls').touch(me)
+      run(2)
+      return heard
+    })
     expect(said.map((s) => /(\d) rows of (\d)/.exec(s).slice(1).join())).toEqual([
       '3,4',
       '2,6',
@@ -304,6 +376,31 @@ describe('Port Myriad’s tiny touches', () => {
       '3,4',
     ])
     expect(kept['fussy-gulls']).toBe('0')
+  })
+
+  it('TG-26: a tap while the gulls fly brings them down at once, and is no clap', () => {
+    const { live, run, kept, did } = some(['fussy-gulls'])
+    live('fussy-gulls').touch(me)
+    run(0.4)
+    did.length = 0
+    expect(live('fussy-gulls').touch(me)).toBe('')
+    expect([did, kept['fussy-gulls']]).toEqual([[], '0'])
+    run(0.02)
+    expect(live('fussy-gulls').touch(me)).toMatch(/2 rows of 6/)
+  })
+
+  it('PG-703: a different gull is left over each time, on the bollard', () => {
+    const { live, run, drawn } = some(['fussy-gulls'])
+    const [standing] = drawn
+    const who = [1, 2, 3, 4].map(() => {
+      live('fussy-gulls').touch(me)
+      run(2)
+      expect(standing.filter(Boolean)).toHaveLength(13)
+      const up = standing.flatMap((p, i) => (p.y > 0.4 ? [i] : []))
+      expect(up).toHaveLength(1)
+      return up[0]
+    })
+    expect(new Set(who).size).toBe(4)
   })
 
   it('TG-10, TG-50: now and then each stirs by itself, and under reduce motion none does', () => {

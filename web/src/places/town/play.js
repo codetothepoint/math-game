@@ -983,6 +983,10 @@ export const makeTown = (place) => (host, env) => {
   function touch(id) {
     const { at, live } = games.get(id)
     if (live.beside && Math.hypot(at.x - me.x, at.z - me.z) > 1.7) {
+      if (coming) {
+        asked = () => touch(id)
+        return
+      }
       target = null
       me.go(live.beside, () => touch(id))
       if (me.path.length) return
@@ -2004,6 +2008,7 @@ export const makeTown = (place) => (host, env) => {
     probe: {
       scene,
       me,
+      hero,
       folk,
       town,
       V,

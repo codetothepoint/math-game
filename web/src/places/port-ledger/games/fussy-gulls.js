@@ -58,6 +58,11 @@ export function make({ many, calm, play, keep, player }) {
       t = 9
     },
     touch() {
+      // one tap while they fly has them down at once, and is no clap (TG-26)
+      if (t < FLY + (GULLS - 1) * LATE) {
+        t = 9
+        return ''
+      }
       how = clap(how)
       keep(write(how))
       play('clap')

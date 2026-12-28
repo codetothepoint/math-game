@@ -3,7 +3,7 @@ import { C } from '../../town/parts.js'
 import { WATER } from '../harbor.js'
 import { YAW } from '../land.js'
 import { clamp, ease, put, ripple, span } from '../../town/copies.js'
-// The octopus off the quay, and the eight crates it can't leave alone (specs/games/w04-port-ledger.md PG-401 to PG-405).
+// The octopus off the dock, and the eight crates it can't leave alone (specs/games/w04-port-ledger.md PG-401 to PG-405).
 export { read }
 /** The middle of the water it lives in. */
 export const at = { x: -2.5, z: 21.4 }
@@ -128,6 +128,15 @@ export function make({ add, many, calm, play, keep, player }) {
       },
     ],
     touch() {
+      if (has === CRATES && up < 1) {
+        // it hasn't shown itself yet: the tap only hurries it (PG-404)
+        for (const [i, c] of crates.entries())
+          if (c.is === 'steal') {
+            c.is = 'held'
+            away(i)
+          }
+        return ''
+      }
       has = tap(has)
       keep(write(has))
       if (!has) {
@@ -145,7 +154,10 @@ export function make({ add, many, calm, play, keep, player }) {
       if (c.is === 'home') settle() // still on its way: it is there now
       Object.assign(c, { is: 'steal', t: 0 })
       play('splash')
-      if (calm) c.is = 'held'
+      if (calm) {
+        c.is = 'held'
+        up = has === CRATES ? 1 : 0
+      }
       if (has < CRATES) {
         player('curious', 1.6)
         return `An arm comes up out of the water and takes a crate. ${String(CRATES - has)} ${CRATES - has === 1 ? 'is' : 'are'} left.`

@@ -19,8 +19,8 @@ Each puzzle's opening line (TG-27) is with its name in `specs/worlds/world-04.ya
 ## 1. Dock ropes
 A floor of 6 by 6 stone slabs has numbers painted on it. Rope it off into rectangles, so that each holds exactly one number and that many slabs. "The rope game is great! I really like it. It's a keeper." **(owner, Dec 27)**
 - PG-101: Every floor has exactly one answer. Its rectangles hold from 2 to 12 slabs, and there are from 6 to 10 of them. The numbers are painted on one slab of each, anywhere in it.
-- PG-102: Dragging from one slab to another ropes off the rectangle between them; so does tapping one slab and then the one at the opposite corner. A new rope takes away any it would cross or cover. A tap inside a roped space, with no corner chosen, takes its rope away. A tap twice on the same slab chooses nothing.
-- PG-103: While a rope is being laid, a tag on it says how many rows, how many columns and how many slabs that makes, as in "3 × 4 = 12". A space that holds one number, and that many slabs, turns green; any other stays the color of rope.
+- PG-102: Dragging from one slab to another ropes off the rectangle between them; so does tapping one slab and then the one at the opposite corner. A new rope takes away any it would cross or cover. A tap inside a roped space, with no corner chosen, takes its rope away. A tap twice on the same slab chooses nothing, and a drag that comes back to where it began does nothing.
+- PG-103: While a rope is being laid, a tag on it says how many rows, how many columns and how many slabs that makes, as in "3 × 4 = 12", and stays a moment after. With a corner chosen, it says so as far as the slab the keyboard is on. A space that holds one number, and that many slabs, turns green; any other stays the color of rope.
 - PG-104: When every slab is in a green space, crates are set down on them, one to a slab, a space at a time, and a ship's bell rings. The next floor comes after that at a tap.
 - PG-105: Two buttons are always there. **Clear** takes up every rope, and **New floor** has another floor painted. A floor is never the same twice in a row.
 - PG-106: With a keyboard, the arrow keys move a mark over the slabs and pressing a key chooses a corner, or takes a rope away. For a screen reader without arrow keys, every slab is a button of its own that says its row, its column, its number and whether it is roped.
@@ -38,8 +38,8 @@ Gulls share a crate of fish evenly, and the cat gets what is left over. It wants
 ## 3. Free the cat
 A ginger cat went to sleep in the crate yard, and now it is boxed in. Slide the crates about until it can get out. "I definitely like the "free the cat" idea." **(owner, Dec 27)**
 - PG-301: The yard is 6 by 6, with a fence round it and one gap in the fence, at the end of the third row. Crates are two or three squares long and one wide. They stand on runners, so each slides only along its own length, any way it is free to go.
-- PG-302: The cat never moves while it is boxed in. As soon as empty squares join it to the gap, side by side and not from corner to corner, it gets up, stretches, walks out that way and is gone round the corner. No one has to steer it.
-- PG-303: A crate follows a finger that drags it, as far as it can go, and settles on the nearest square. A tap on one end of a crate pushes it one square that way, or, if it can't go that way and can go the other, the other way. One that can't move at all only knocks. With a keyboard: pick a crate, then the arrow keys; pressing it moves it on one square, and it turns back where it can go no further, so every place can be reached with that one key.
+- PG-302: The cat never moves while it is boxed in. As soon as empty squares join it to the gap, side by side and not from corner to corner, it gets up, stretches, walks out that way and on until it is out of sight. No one has to steer it.
+- PG-303: A crate follows a finger that drags it, as far as it can go, and settles on the nearest square. A tap on one end of a crate pushes it one square that way, or, if it can't go that way and can go the other, the other way. One that can't move at all only knocks. With a keyboard: pick a crate, then the arrow keys; pressing it moves it on one square, and it turns back where it can go no further, so every place can be reached with that one key. The cat has a key as well, which says where it is and where the gap is.
 - PG-304: Every slide can be undone by the slide back. So from wherever the crates are, the way they started can be reached again, and the cat can be freed from there: no yard can ever get stuck.
 - PG-305: There are 30 yards, on six steps of five. Counting any one slide of a crate, however long, as one, the shortest way out takes 3 or 4 slides on the first step, and two more on each step after it, up to 13 or 14. The yards of a step come in a random order, never the same twice in a row. Two cats freed on a step bring the next step; the last goes on for good.
 - PG-306: **Start over** puts the crates of this yard back where they were. **New yard** brings another one of the same step. How many slides the player made is never counted or shown (TG-03).
@@ -49,7 +49,7 @@ A ginger cat went to sleep in the crate yard, and now it is boxed in. Slide the 
 Tap the water and an octopus arm steals a crate. After eight taps the octopus is juggling all eight. **(owner, Dec 27: "Let's also add the Easter eggs")**
 - PG-401: Eight crates stand at the edge of the dock, two by two by two. The water beside them can be tapped, and so can the crates.
 - PG-402: A tap brings an arm up out of the water. It curls round the topmost crate and takes it under. A tap never waits: the next arm comes while the last one is still going down.
-- PG-403: The eighth crate brings up the octopus itself, red and pleased, with an eye on whoever is watching. Its eight arms pass the eight crates round and round over its head, as long as nobody taps. The crates go round in a ring, each arm to the next, and none is ever dropped.
+- PG-403: The eighth crate brings up the octopus itself, red and pleased, with an eye on whoever is watching. Its eight arms pass the eight crates round and round over its head, as long as nobody taps. The crates go round in a ring, each arm to the next, and none is ever dropped. It takes a moment to come up; a tap before it is there only hurries it.
 - PG-404: One more tap and it puts them all back in their stack, bows, and sinks. Then it can all be done again.
 - PG-405: Kept: how many crates it has.
 
@@ -69,7 +69,7 @@ Pet the black rooster at Napier's Landing, and AST-3R comes away sooty. **(owner
 ## 7. Fussy gulls
 Clap, and the gulls land in perfect rows. The one left over sulks on a post. **(owner, Dec 27)**
 - PG-701: Thirteen gulls stand about at the corner of the dock, no two facing the same way.
-- PG-702: A tap makes AST-3R clap. They all fly up and come down in rows with no gaps, all facing the river: 3 rows of 4, then at the next clap 2 of 6, 4 of 3 and 6 of 2, and round again. Thirteen is in none of those, so one never has a place.
+- PG-702: A tap makes AST-3R clap. They all fly up and come down in rows with no gaps, all facing the river: 3 rows of 4, then at the next clap 2 of 6, 4 of 3 and 6 of 2, and round again. Thirteen is in none of those, so one never has a place. A tap while they fly has them down at once and is no clap (TG-26).
 - PG-703: That one lands on the bollard beside them and hangs its head. It is a different one each time.
 - PG-704: Kept: the rows they are in.
 

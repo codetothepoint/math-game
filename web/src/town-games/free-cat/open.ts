@@ -27,7 +27,7 @@ import {
 const CELL = 104
 const FENCE = 34
 const YARD = SIDE * CELL + 2 * FENCE
-/** How far past the fence the cat goes before it is round the corner. */
+/** How far past the fence the cat goes at least, in squares. It is always on past the edge of the window. */
 const OUT = 4.2
 const LOOKS = [
   { top: '#efc286', side: '#cf9550' },
@@ -121,6 +121,10 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     knock: number
   }
   let pieces: Piece[] = []
+  const catKey = stage.key('', () => {
+    host.play('meow')
+    where()
+  })
   let mood = ''
   function look(how: Parameters<typeof cat>[1]): void {
     if (mood === how) return
@@ -191,6 +195,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const [x, y] = catAt(shown)
     const at = middle(x, y)
     put(walker, at.x, at.y)
+    catKey.at(at.x - CELL / 2, at.y - CELL / 2, CELL, CELL)
+    catKey.name(`The cat. ${spot()}`)
     walker.setAttribute('visibility', 'visible')
     look('ok')
     lay()
@@ -238,11 +244,12 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     build()
     where()
   })
-  const where = (): void => {
-    const [x, y] = catAt(yard.now)
-    stage.say(
-      `The cat is in row ${String(y + 1)}, column ${String(x + 1)}. The way out is at the right end of row ${String(GAP + 1)}.`,
-    )
+  function spot(of = shown): string {
+    const [x, y] = catAt(of)
+    return `It is in row ${String(y + 1)}, column ${String(x + 1)}, and the way out is at the right end of row ${String(GAP + 1)}.`
+  }
+  function where(): void {
+    stage.say(`The cat: ${spot().replace('It', 'it')}`)
   }
   /** The same crates, each on its way to where the rules have it. */
   function renew(): void {
@@ -292,8 +299,11 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   function free(way: readonly (readonly [number, number])[]): void {
     yard = next(Math.random, yard)
     host.write(write(yard))
-    stage.say('The cat is free! It stretches and walks out. Another yard, with another cat in it.')
-    const walk = [...way, [SIDE - 1 + OUT, GAP] as const]
+    stage.say(
+      `The cat is free! It stretches and walks out. Another yard, with another cat. ${spot(yard.now)}`,
+    )
+    const gone = (stage.view().right + CELL - FENCE) / CELL - 0.5
+    const walk = [...way, [Math.max(SIDE - 1 + OUT, gone), GAP] as const]
     const legs = walk.slice(1).map(([x, y], i) => {
       const [u, v] = walk[i] ?? [x, y]
       return { from: middle(u, v), to: middle(x, y), long: Math.abs(x - u) + Math.abs(y - v) }
@@ -385,7 +395,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       const c = mine.p.crate
       if (far) {
         const by = Math.round(mine.by)
+        const [a, b] = room(yard.now, c)
         if (by) move(mine.p, c.from + by)
+        else if (a === b) knock(mine.p)
         else host.play('tick')
         return
       }

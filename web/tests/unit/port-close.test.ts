@@ -34,11 +34,15 @@ describe('the dock ropes, up close', () => {
     g.send('up', ...middle(slab(g, 15)))
     expect(laid(g)).toEqual([[2, 0, 3, 2]])
     expect(g.said()).toBe('Roped 3 by 2, 6 slabs, and that is right.')
+    // its tag stays a moment, so that it can be read without the finger in the way
+    expect(g.art.textContent).toContain('3 × 2 = 6')
+    run(2)
     expect(g.art.textContent).not.toContain('×')
     // two taps, the second at the opposite corner
     g.tap(...middle(slab(g, 1)))
     expect(slab(g, 1).node.getAttribute('aria-pressed')).toBe('true')
     g.tap(...middle(slab(g, 0)))
+    expect(g.art.textContent).toContain('1 × 2 = 2')
     expect(laid(g)).toEqual([
       [2, 0, 3, 2],
       [0, 0, 1, 0],
@@ -54,6 +58,31 @@ describe('the dock ropes, up close', () => {
     g.tap(...middle(slab(g, 9)))
     expect(g.wrote).toHaveLength(before)
     expect(slab(g, 9).node.getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('PG-102: a drag that comes back to where it began does nothing at all', () => {
+    const g = open(dock)
+    g.drag(middle(slab(g, 2)), middle(slab(g, 15)))
+    const before = g.wrote.length
+    g.send('down', ...middle(slab(g, 2)))
+    g.send('move', ...middle(slab(g, 35)))
+    g.send('move', ...middle(slab(g, 2)))
+    g.send('up', ...middle(slab(g, 2)))
+    expect(g.wrote).toHaveLength(before)
+    expect(slab(g, 2).node.getAttribute('aria-pressed')).toBe('false')
+    run(2)
+    expect(g.art.textContent).not.toContain('×')
+  })
+
+  it('PG-103, PG-106: with a corner chosen, the tag says how big it is to where the keyboard is', () => {
+    const g = open(dock)
+    slab(g, 0).node.click()
+    slab(g, 0).node.focus()
+    expect(g.art.textContent).not.toContain('×')
+    slab(g, 14).node.focus()
+    expect(g.art.textContent).toContain('3 × 3 = 9')
+    slab(g, 0).node.focus()
+    expect(g.art.textContent).not.toContain('×')
   })
 
   it('PG-104, TG-26: the last rope settles it at once, crates go down, and a tap brings another floor', () => {
@@ -153,7 +182,9 @@ describe('leftovers for the cat, up close', () => {
       expect(next?.gulls).toBe(2)
       expect(next?.fish).not.toBe(23)
       expect(g.said()).toMatch(/just what the cat wanted/)
-      expect(g.art.textContent).not.toContain(`${String(next?.fish)}`)
+      expect([...g.art.querySelectorAll('text')].map((t) => t.textContent)).not.toContain(
+        String(next?.fish),
+      )
       run(12)
       expect(g.played).toEqual(expect.arrayContaining(['star', 'gulp', 'purr', 'flap']))
       expect(g.art.textContent).toContain(String(next?.fish))
@@ -277,6 +308,63 @@ describe('free the cat, up close', () => {
     const [first] = solve(now(g)?.now ?? '')
     crate(g, first?.id ?? '').node.click()
     expect(g.wrote).toHaveLength(settled + 1)
+  })
+
+  it('PG-302, PG-307: in every window the cat is out of sight before the next yard shows', () => {
+    const solved = solve(yard.NEW.now)
+    for (const size of [...WINDOWS, [1280, 720], [927, 412], [2000, 600]] as const) {
+      screen.size = [size[0], size[1]]
+      const g = open(cat)
+      for (const { id, by } of solved) {
+        const at = yard.crates(now(g)?.now ?? yard.NEW.now).find((one) => one.id === id)
+        const key = at?.tall ? (by < 0 ? 'Up' : 'Down') : by < 0 ? 'Left' : 'Right'
+        for (let n = 0; n < Math.abs(by); n++)
+          crate(g, id).node.dispatchEvent(new KeyboardEvent('keydown', { key: `Arrow${key}` }))
+      }
+      expect(g.said()).toMatch(/^The cat is free!/)
+      const [left = 0, , width = 0] = (g.art.getAttribute('viewBox') ?? '').split(' ').map(Number)
+      const ginger = [...g.art.querySelectorAll('g')].find((n) =>
+        (n.firstElementChild?.innerHTML ?? '').startsWith('<g transform="translate(0 40)'),
+      )
+      let far = 0
+      for (let t = 0; t < 8; t += 0.1) {
+        run(0.1)
+        const x = Number(/translate\(([-\d.]+)/.exec(ginger?.getAttribute('transform') ?? '')?.[1])
+        far = Math.max(far, x)
+      }
+      expect(far, size.join()).toBeGreaterThan(left + width + 40)
+    }
+  })
+
+  it('TG-24: the cat has a key that says where it is and which way is out, in every yard', () => {
+    const g = open(cat)
+    const puss = () => g.key(/^The cat\./).node
+    const say = (now: string): RegExp => {
+      const [x, y] = yard.cat(now)
+      return new RegExp(
+        `row ${String(y + 1)}, column ${String(x + 1)}, and the way out is at the right end of row 3`,
+      )
+    }
+    expect(puss().getAttribute('aria-label')).toMatch(say(yard.NEW.now))
+    puss().click()
+    expect(g.said()).toMatch(say(yard.NEW.now))
+    expect(g.wrote).toEqual([])
+    g.key(/^Another yard/).node.click()
+    expect(puss().getAttribute('aria-label')).toMatch(
+      say(yard.read(g.wrote.at(-1) ?? '')?.now ?? ''),
+    )
+  })
+
+  it('PG-303: a crate that can’t move knocks, dragged or tapped', () => {
+    const g = open(cat)
+    const stuck = yard.crates(yard.NEW.now).find((c) => {
+      const [a, b] = yard.room(yard.NEW.now, c)
+      return a === b
+    })
+    if (!stuck) throw new Error('every crate can move')
+    const k = g.key(new RegExp(`^Crate ${stuck.id},`))
+    g.drag(middle(k), [k.x + 40, k.y + 40])
+    expect(g.played.at(-1)).toBe('clack')
   })
 
   it('PG-306: Start over puts this yard back, and New yard brings another of the same step', () => {

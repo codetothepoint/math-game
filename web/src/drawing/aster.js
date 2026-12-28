@@ -649,6 +649,7 @@ export function makeAster(R) {
       g.scale.setScalar(0.86 + 0.14 * v)
     }
   }
+  out.sooty = () => soot.some((g) => g.visible)
   out.repaint = () => names.forEach((f) => f())
   pose(0, 0.016)
   return out

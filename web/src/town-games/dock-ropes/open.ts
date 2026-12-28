@@ -30,6 +30,8 @@ import {
 const CELL = 100
 const EDGE = 26
 const FLOOR = SIDE * CELL + 2 * EDGE
+/** Seconds a rope's tag stays once the rope is laid. */
+const STAYS = 1.6
 
 export function open(box: HTMLElement, host: GameHost): StallGame {
   const kept = host.read()
@@ -41,6 +43,11 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   let corner: number | null = null
   /** The rope a finger is laying. */
   let hand: { readonly from: number; to: number } | null = null
+  /** The slab a keyboard is on. */
+  let aim: number | null = null
+  /** The rope just laid, while its tag still shows, and for how long that is (PG-103). */
+  let laid: Rope | null = null
+  let left = 0
 
   const stage = makeStage(box, host, {
     name: 'Dock ropes',
@@ -113,6 +120,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   const again = makeSign(stage, 'Clear', 'Take up every rope', () => {
     if (!now.ropes.length) return void host.play('tick')
     corner = null
+    laid = null
     change(clear(now), 'cloth')
     stage.say('Every rope is taken up.')
   })
@@ -138,7 +146,10 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     )
   }
   function draw(): void {
-    const mine = hand && hand.from !== hand.to ? between(hand.from, hand.to) : null
+    // one that is being laid, by a finger or from the corner chosen to where the keyboard is
+    const to = hand ? hand.to : aim
+    const from = hand ? hand.from : corner
+    const mine = from !== null && to !== null && from !== to ? between(from, to) : null
     ropes.innerHTML =
       now.ropes.map((r) => rope(r, right(now.floor, r) ? 'right' : 'laid')).join('') +
       (mine ? rope(mine, 'hand') : '')
@@ -157,13 +168,14 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         more: 'stroke-dasharray="14 9"',
       })
     }
-    if (mine) {
+    const said = mine ?? laid
+    if (said) {
       const v = stage.view()
-      const { x, y } = spot(mine.y0 * SIDE + mine.x0)
-      const text = `${String(high(mine))} × ${String(wide(mine))} = ${String(area(mine))}`
+      const { x, y } = spot(said.y0 * SIDE + said.x0)
+      const text = `${String(high(said))} × ${String(wide(said))} = ${String(area(said))}`
       const [w, h] = [190, 58]
       const [tx, ty] = [
-        Math.max(v.left + 4, Math.min(v.right - w - 4, x + (wide(mine) * CELL - w) / 2)),
+        Math.max(v.left + 4, Math.min(v.right - w - 4, x + (wide(said) * CELL - w) / 2)),
         Math.max(v.top + 4, y - h + 4),
       ]
       over.innerHTML +=
@@ -203,6 +215,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   function tie(from: number, to: number): void {
     corner = null
     const r = between(from, to)
+    laid = r
+    left = STAYS
     change(lay(now, r), 'creak')
     if (roped(now)) return done()
     stage.say(
@@ -211,6 +225,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     if (right(now.floor, r)) host.play('clack')
   }
   function tap(i: number): void {
+    laid = null
     if (roped(now)) return next()
     if (corner !== null) {
       if (corner === i) {
@@ -266,6 +281,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   }
   function next(): void {
     corner = null
+    laid = null
     now = { floor: paint(Math.random, now.floor), ropes: [] }
     host.write(write(now))
     host.play('chalk')
@@ -282,9 +298,12 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     return x >= 0 && y >= 0 && x < SIDE && y < SIDE ? y * SIDE + x : null
   }
   let down: number | null = null
+  /** The finger has been on another slab since it came down. */
+  let strayed = false
   stage.finger({
     down(p) {
       down = slabAt(p)
+      strayed = false
     },
     move(p) {
       if (down === null || roped(now)) return
@@ -293,13 +312,19 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       if (!hand) host.begun()
       hand = { from: down, to }
       played = true
-      if (to !== down) host.play('peg')
+      laid = null
+      if (to !== down) {
+        strayed = true
+        host.play('peg')
+      }
       draw()
     },
     up(p) {
       const mine = hand
       hand = null
       if (mine && mine.from !== mine.to) return tie(mine.from, mine.to)
+      // out and back again: it was thought better of
+      if (strayed) return draw()
       if (down !== null) tap(down)
       else if (!again.hit(p) && !other.hit(p)) host.play('tick')
     },
@@ -309,6 +334,22 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     },
   })
   keys.forEach((k, i) => {
+    k.node.addEventListener(
+      'focus',
+      () => {
+        aim = i
+        if (corner !== null) draw()
+      },
+      { signal: stage.scope.signal },
+    )
+    k.node.addEventListener(
+      'blur',
+      () => {
+        aim = null
+        if (corner !== null) draw()
+      },
+      { signal: stage.scope.signal },
+    )
     k.node.addEventListener(
       'keydown',
       (e) => {
@@ -336,11 +377,15 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       i < SLABS - SIDE &&
       slabsOf(between(i, i + SIDE + 1)).every((s) => !now.floor[s]),
   )
-  stage.frame((_, t) => {
+  stage.frame((dt, t) => {
+    if (laid && (left -= dt) <= 0) {
+      laid = null
+      draw()
+    }
     const call = !played && !host.calm && show !== undefined
     if (!call) {
       hint.innerHTML = ''
-      return false
+      return laid !== null
     }
     const u = (t % 3) / 3
     const k = ease(Math.max(0, Math.min(1, u * 2.4 - 0.4)))
@@ -360,6 +405,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     rest() {
       stage.hurry()
       hand = null
+      laid = null
       corner = null
       draw()
       label()

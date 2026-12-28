@@ -174,7 +174,9 @@ export function make({ add, many, calm, play, keep, player }) {
         rung[i] += dt
         knock[i] += dt
         if (calm) return
-        const sway = Math.exp(-knock[i] * 1.2) * Math.sin(knock[i] * 6) * 0.28
+        const sway =
+          Math.exp(-knock[i] * 1.2) * Math.sin(knock[i] * 6) * 0.28 +
+          Math.exp(-rung[i] * 2.2) * Math.sin(rung[i] * 7) * 0.2
         g.position.y = WATER + Math.sin(now * 1.3 + i * 2) * 0.04
         g.rotation.set(
           Math.sin(now * 0.9 + i) * 0.05 + sway,
