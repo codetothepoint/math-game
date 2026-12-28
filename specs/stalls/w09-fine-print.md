@@ -10,20 +10,22 @@ Cesar helps people read their bills. A neighbor's windows are being mended, and 
 ## 2. One round
 - FP-01: The paper has the bill as an expression, `40 + 3 × (25 + 12)`, each number in its color with what it is under it: visit, windows, glass, labor. Under it stands the goal (HS-03).
 - FP-02: The scene is the house with its broken windows, a van and the neighbor. The same parts hang there as price tags: visit on the van, glass and labor at every window. So the player can count them.
-- FP-03: Tapping a part on the paper, or its tag in the scene, crosses it off in both places, everywhere it is charged. Tapping it again brings it back. How many can be crossed off at once is the round's (one at level 1). With that many off, tapping another brings the first one back. Submit is live with the full number off.
+- FP-03: Tapping a part on the paper, or its tag in the scene, crosses it off in both places, everywhere it is charged. A stroke across it does the same: a red pen shows under the finger, and the part it goes over the most lights up, everywhere it is. Doing either again brings it back. How many can be crossed off at once is the round's (one at level 1). With that many off, tapping another brings the first one back. Submit is live with the full number off.
 - FP-04: The number of windows can't be crossed off, and doesn't look as if it could: it has no chip.
 - FP-05: The shop never works out what a part comes to, nor how much has to go.
 
 ## 3. What happens
-The tags that were crossed off fall away and the bill adds itself up, a window at a time.
+The tags that were crossed off fall away and the bill adds itself up, a window at a time, on a strip at the foot of the scene: each amount lights its tag and makes a bar longer, in that amount's color, towards a flag where the goal is. A multiplier of the whole bill makes all of the bar longer or shorter at once. At the end the strip has the total, and a tick, or by how much it is off: "$4 under", "$14 over".
 
 | Result | What the player sees | Cesar says |
 |--------|----------------------|------------|
-| Right | The bill lands on the goal in gold. The windows are mended, and what was crossed off the neighbor does without: they fit the glass themselves, fetch it, or do without paint | "Yes. That part was charged at every window." Where it was paid once: "Yes. That part was charged only once." |
+| Right | The bill lands on the goal in gold. The windows are mended, and what was crossed off the neighbor does without: they fit the glass themselves, fetch it, or do without paint | "Yes. That part was charged at every window." Where it was paid once: "Yes. That part was charged only once." The others are in §4. |
 | Too much gone | The true total, and the goal under it | "Not yet. That takes off too much." |
 | Too little gone | The same | "Not yet. That doesn't take off enough." |
 
-- FP-10: **Why.** Beside the total the paper writes what the crossed-off part came to: `3 × 12 = 36 off`.
+After a miss a dashed line stands round the crossed-off part wherever it was charged, because where it was charged is what to look at.
+
+- FP-10: **Why.** At its top the paper writes what the crossed-off part came to: `3 × 12 = 36 off`. Something paid once is only `40 off`. Two parts are `3 × 15 + 2 × 17 = 79 off`, or `3 × (25 + 15) = 120 off` where both are paid at the same windows. A multiplier of the whole bill is written in front of the rest (`1.2 × 3 × 15 = 54 off`), and crossed off itself it is what the bill was and what it is without: `1.2 × 150 − 150 = 30 off`, or for a discount `200 − 0.8 × 200 = 40 more`. At level 3 it is `15 off, any n` or `n × 15 off`.
 
 ## 4. Levels
 | Level | The banner | What is new |
@@ -34,13 +36,13 @@ The tags that were crossed off fall away and the bill adds itself up, a window a
 | 4 | "Cut Sofya's bill from $180 to $126." | A discount or a tax multiplies the whole bill |
 | 5 | "Cut Kiyoshi's bill from $214 to $170." | A late fee that grows every month |
 
-The second line is "Which one part should come off?", or "Which two parts should come off?" where it is two. Names are the town's own people (`specs/design/world-09/growth/halflife-hollow.md` §5), at random.
+The second line is "Which one part should come off?", or "Which two parts should come off?" where it is two. Names are the town's own people (`specs/design/world-09/growth/halflife-hollow.md` §5), all but Cesar, at random.
 
 - FP-20: **Level 1.** One visit, and two parts at each of 2 to 5 windows. Prices are whole dollars from 5 to 60. The three parts come to three different amounts, at least $4 apart. The right one is each of the three about as often. In about half the rounds a price on the bill is within $5 of what has to go and is still not it.
-- FP-21: **Level 2.** `20 + 3 × (15 + 10) + 2 × (30 + 5)`: big windows and small ones, each kind with parts of its own, five parts in all. Exactly one pair comes to what has to go, and no single part does.
-- FP-22: **Level 3.** `40 + 15 + n × (25 + 15)`, with two parts paid once and two paid at each window, and the same price once inside the parentheses and once outside. "Make every bill $15 less" is the one outside: however many windows, the bill drops by the same. "Make every window $15 less" is the one inside. The result shows three houses, with 2, 5 and 9 windows, and how much less each pays. The goal on the paper is `$15 less, any n` or `$15 less for each window`. Each is asked about as often. Cesar: "Yes. It is the same for every house.", "Yes. More windows save more.", "Not yet. That saves more with more windows.", "Not yet. That saves the same for every house." or, for a part of another price, "Not yet. That is another amount."
-- FP-23: **Level 4.** `0.8 × (50 + 4 × (30 + 15))` or `1.1 × (…)`: the multiplier is a part too, called "discount" or "tax", and crossing it off leaves the whole bill. Exactly one part gives the goal, and all totals come out in whole dollars. Crossing a discount off makes a bill bigger, so it is never right, and a tax sometimes is. Cesar: "Yes. The tax was on everything." where it was the tax; else the lines of §3.
-- FP-24: **Level 5.** `40 + 100 × 1.2^2 + 2 × 15`: a visit, a repair with a late fee that grows for so many months, and storage paid each month. The parts are the visit, the repair (which takes its late fee with it), the late fee alone (which leaves the repair) and the storage. Exactly one gives the goal, and everything comes out in whole dollars. The late fee's chip is `1.2^2`, "late fee". Cesar: "Yes. The late fee grew on itself." where it was the late fee. FP-10 there writes `100 × 1.2^2 − 100 = 44 off`.
+- FP-21: **Level 2.** `20 + 3 × (15 + 10) + 2 × (30 + 5)`: big windows and small ones, each kind with parts of its own, five parts in all. There are four or five windows in all, two or three of each kind, so that every one has room for its tags. Exactly one pair comes to what has to go, and no single part does; nothing else is less than $4 from it. Each of the ten pairs is right about as often. Cesar: "Yes. Both were charged at each of their windows." or, with the visit, "Yes. One was charged once, the other at each of its windows."
+- FP-22: **Level 3.** `40 + 15 + n × (25 + 15)`, with two parts paid once and two paid at each window, and the same price once inside the parentheses and once outside. The other two prices are at least $4 from it and from each other. "Make every bill $15 less" is the one outside: however many windows, the bill drops by the same. "Make every window $15 less" is the one inside. The result shows three houses, with 2, 5 and 9 windows, and how much less each pays. In each house the crossed-off part is marked where it was charged: at every window, or once on the roof. The goal on the paper is `$15 less, any n` or `$15 less for each window`, with "goal" and no equals sign before it, because it is not what the bill comes to. After a miss what it really saves stands there in the same words (HS-03), and the goal under it. Each is asked about as often, and the price that is there twice is as often the first as the second on either side. So picking a part by its price alone is right half of the time and no more: which of the two is the question. Cesar: "Yes. It is the same for every house.", "Yes. More windows save more.", "Not yet. That saves more with more windows.", "Not yet. That saves the same for every house." or, for a part of another price, "Not yet. That is another amount."
+- FP-23: **Level 4.** `0.8 × (50 + 4 × (30 + 15))` or `1.1 × (…)`: the multiplier is a part too, called "discount" or "tax", and crossing it off leaves the whole bill. It is 0.5, 0.7, 0.8 or 0.9, or 1.1 or 1.2, and other prices are multiples of 5. Exactly one part gives the goal, nothing else is less than $4 from it, and all totals come out in whole dollars. Crossing a discount off makes a bill bigger, so it is never right ("Not yet. That doesn't take off enough."), and a tax sometimes is. In more than half the rounds the player who leaves the multiplier out finds another part that looks at least as right. Cesar: "Yes. The tax was on everything." where it was the tax; else the lines of §3.
+- FP-24: **Level 5.** `40 + 100 × 1.2^2 + 2 × 15`: a visit, a repair with a late fee that grows for so many months, and storage paid each month. The parts are the visit, the repair (which takes its late fee with it), the late fee alone (which leaves the repair) and the storage. Exactly one gives the goal, nothing else is less than $4 from it, and everything comes out in whole dollars. There are two months or three, the same number for the late fee and the storage. The late fee is 1.1 to 1.5 for two months, and 1.2 or 1.5 for three, so that it can be worked out by hand. That is far more than a real late fee, which is a percent or two a month: here it has to show in two months. The late fee's chip is `1.2^2`, "late fee". Cesar: "Yes. The late fee grew on itself." where it was the late fee, "Yes. The repair took its late fee with it." and, for the storage, "Yes. That part was charged every month." FP-10 there writes `100 × 1.2^2 − 100 = 44 off`.
 - FP-25: Fixed first rounds:
 
 | Level | The bill | From, to | Right |
@@ -51,7 +53,7 @@ The second line is "Which one part should come off?", or "Which two parts should
 | 4 | 1.2 tax × (30 visit + 3 × (25 glass + 15 labor)), Sofya | 180, 126 | Labor: 1.2 × 45 = 54 |
 | 5 | 40 visit + 100 repair × 1.2^2 + 2 months × 15 storage, Kiyoshi | 214, 170 | The late fee: 44 |
 
-- FP-26: Harder as it goes: first no other part is close, then the near misses of FP-20; more windows and bigger prices last.
+- FP-26: Harder as it goes (HS-14), in three steps of 72 rounds each: first nothing else is within $5 of what has to go, neither its price nor what it comes to; then something is, or at level 4 looks right without the multiplier; last there are more windows (4 or 5 where it was 2 or 3; or up to three months) and bigger prices, with something close in about half (two thirds at level 4). No rule about the bill instead of the math, such as the biggest price, the smallest, the closest to what has to go or anything but the closest, is right in more than 44 of 100 rounds of a level, but for the one half at level 3 (HS-15).
 
 ## 5. Words
 - FP-30: Learn how uses a school trip, never windows:
@@ -70,7 +72,7 @@ The second line is "Which one part should come off?", or "Which two parts should
 | 2 | A number in front | `n × 14` and `14n` | "In 14n the 14 is a *coefficient*: how much each one adds." |
 | 3 | See it as one thing | The parentheses as a box | "You can treat (8 + 6) as one number, the price of one child. That is seeing the *structure*." |
 
-  No round has a part of 90, or 4 × (8 + 6) (TS-35).
+  No round has a part of 90, or 4 × (8 + 6), or a price of 14 where the number of windows is a letter (TS-35).
 - FP-32: **For real?** Heading: "Do real bills hide things?"
 
 | Picture | Heading | Words |
@@ -82,9 +84,10 @@ The second line is "Which one part should come off?", or "Which two parts should
   Last line: "Find what is charged every time. That is where it adds up."
 
 ## 6. On the screen
-- FP-40: Wide: the street on the left, the bill at the right. The house shows every window up to five; at level 2 the small ones are attic windows. With a long bill the expression goes on two lines, broken before a plus. At level 3 the house stands behind two others, and one "n windows" sign hangs on it.
-- FP-41: By keys and by ear: each part is a button: "labor, 12 dollars at each of 3 windows, on the bill" or "crossed off". The result says the total and the goal.
-- FP-42: Sounds: a pen stroke as something is crossed off, a soft tick for each amount as the bill adds up.
+- FP-40: Wide: the street on the left, the bill at the right, a little wider than in the other shops. The house shows every window up to five, in two rows where they don't fit in one; at level 2 the small ones are in the roof. The van is beside the house, or in front of it where the scene is narrow. With a long bill the expression goes on two lines, broken before a plus that is not inside the parentheses of a kind of window. At level 3 one window has the tags, others beside it are faint, and an arrow over all of them says "n windows". At level 4 a dashed line goes round the van and the house, with the discount or the tax hanging on it. At level 5 the house has one window with the repair and its late fee, and beside it is a shed with the new glass and a page of the calendar for each month of storage.
+- FP-43: In the smallest windows a tag has only its price, in its color: the paper has its name. The van and the neighbor go. Every part on the paper takes a finger's 48 dp (44 on a phone 320 high), whatever the window; a tag in the scene takes the nearest finger within 22 dp, and is never the only way.
+- FP-41: By keys and by ear: each part is a button: "labor, 12 dollars at each of 3 windows, on the bill" or "crossed off" at its end. The result says what was crossed off, FP-10's line, the total and the goal, or how much less each of the three houses pays.
+- FP-42: Sounds: a pen stroke as something is crossed off, a flutter as the tags fall, a soft tick for each amount as the bill adds up, one longer sound where a multiplier changes all of it, a bell or a thump at the end, and a shine as the windows are mended. At level 3 a note for each house: the same three times where all pay the same less, and rising where more windows save more.
 
 ## Sources
 Full prices up front: Federal Trade Commission, "Rule on Unfair or Deceptive Fees: Frequently Asked Questions".
