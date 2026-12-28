@@ -4,9 +4,10 @@ import { C } from '../../places/world-09/colors.js'
 import { MEANS, tick } from '../shop/hollow.ts'
 import type { Rect } from '../shop/kind.ts'
 import { box, dot, f, fitted, oval, path, put, see, text, wide } from '../shop/pen.ts'
+import { script } from '../shop/script.ts'
 import { GOLD, GOLDEN, INK, MISS, PAPER } from '../shop/world-09.ts'
 import type { House, Ink, Step } from './bill.ts'
-import { CHIPS, COLOR, piecesChip, piecesWide, stroke } from './chips.ts'
+import { BLANK, CHIPS, clear, COLOR, lineOf, piecesChip, piecesWide, stroke } from './chips.ts'
 import type { Hung, Lot, Pane, Plan, Street } from './plan.ts'
 import { LABEL } from './words.ts'
 
@@ -217,8 +218,15 @@ export function tag(t: Hung, k: number, lit: number, ring = 0): string {
     : box(-w / 2, -h / 2, w, h, size * 0.5, { fill: PAPER, ink: INK, w: 2 }) +
       text(-w / 2 + size * 0.5, 0.2, size, t.label, { at: 'start' }) +
       piecesChip(w / 2 - gap - chip, 0, size, t.text, t.ink)
-  // What is under it doesn't show through once it is pale.
-  const sheet = box(-w / 2, -h / 2, w, h, size * 0.45, { fill: '#efe6dc' })
+  // Crossed off it is pale, and what it says stands in front of the stroke.
+  const pale = box(-w / 2, -h / 2, w, h, size * 0.45, { fill: BLANK, ink: '#a99db0', w: 1.8 })
+  const said = clear(
+    (bare ? '' : text(-w / 2 + size * 0.5, 0.2, size, t.label, { fill: '#5d4d6b', at: 'start' })) +
+      script(lineOf(t.text), (bare ? -w / 2 : w / 2 - gap - chip) + size * 0.4, 0.3, size, {
+        ink: COLOR[t.ink],
+      }),
+    size,
+  )
   const glow =
     (lit > 0
       ? see(lit, box(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, size * 0.7, { fill: GOLD }))
@@ -233,10 +241,13 @@ export function tag(t: Hung, k: number, lit: number, ring = 0): string {
           }),
         )
       : '')
-  return (
-    put(cx, cy, 1 + 0.05 * lit, glow + (k > 0 ? sheet : '') + see(1 - 0.52 * k, own)) +
-    stroke(x - 3, cy - h * 0.27, w + 6, h * 0.54, k, clamp(size * 0.21, 2.6, 3.4))
-  )
+  const off =
+    k > 0
+      ? see(k, pale) +
+        stroke(-w / 2 - 4, -h * 0.46, w + 8, h * 0.92, k, clamp(size * 0.17, 2.2, 3)) +
+        see(k, said)
+      : ''
+  return put(cx, cy, 1 + 0.05 * lit, glow + see(1 - k, own) + off)
 }
 /** A string from a tag to what it is about. */
 export const string = (x: number, y0: number, y1: number): string =>
@@ -390,9 +401,11 @@ export function lot(
     const [mw, mh] = [u.w * 0.94, u.w * 0.54]
     return see(
       k,
-      box(x - mw / 2, y - mh / 2, mw, mh, mh * 0.3, { fill: COLOR[ink], ink: INK, w: 1.8 }) +
-        (mh * 0.74 >= 12 ? text(x, y, mh * 0.74, price, { fill: '#fff' }) : '') +
-        stroke(x - mw / 2 - 2, y - mh * 0.36, mw + 4, mh * 0.72, k, 2.6),
+      box(x - mw / 2, y - mh / 2, mw, mh, mh * 0.3, { fill: BLANK, ink: COLOR[ink], w: 2 }) +
+        stroke(x - mw / 2 - 2, y - mh * 0.36, mw + 4, mh * 0.72, k, 2.4) +
+        (mh * 0.74 >= 12
+          ? clear(text(x, y, mh * 0.74, price, { fill: COLOR[ink] }), mh * 0.74)
+          : ''),
     )
   }
   if (each)

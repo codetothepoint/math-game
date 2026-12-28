@@ -4,12 +4,12 @@ import { chip, CHIP, chipWide, goalChip } from '../shop/board.ts'
 import { outcome, WORDS } from '../shop/goal.ts'
 import { chipOf } from '../shop/hollow.ts'
 import type { Rect } from '../shop/kind.ts'
-import { box, fitted, see, text, wide } from '../shop/pen.ts'
+import { box, see, text, wide } from '../shop/pen.ts'
 import { fitScript, script, scriptSize } from '../shop/script.ts'
 import type { Split } from '../shop/split.ts'
 import { GOAL, GOLD, INK } from '../shop/world-09.ts'
 import { goalText, outcomeOf, paperOf, waysOf, whyOf, type Outcome, type Token } from './bill.ts'
-import { CHIPS, COLOR, lineOf, piecesChip, piecesWide, stroke } from './chips.ts'
+import { CHIPS, COLOR, lineOf, piecesWide, struckChip } from './chips.ts'
 import type { Bill, PartId } from './rounds.ts'
 import { LABEL } from './words.ts'
 
@@ -67,6 +67,8 @@ const around = (t: Token): readonly [number, number] =>
         : [0, 0]
 const labelOf = (size: number): number => clamp(size * 0.54, 13, 17)
 const FINGER = 48
+/** Between level 3's words and their chip. */
+const GAP = 6
 /** One line from 0 on: names never touch, so where one is long the numbers stand a little apart. */
 function lay(tokens: readonly Token[], size: number): { xs: number[]; ws: number[]; w: number } {
   const label = labelOf(size)
@@ -121,9 +123,13 @@ export function sheetOf({ paper: p }: Pick<Split, 'paper'>, bill: Bill): Sheet {
   const three = bill.ask.kind !== 'total'
   // The last row's letters go with the others', and level 3's many words have to fit as well.
   const longest = three ? waysOf(bill).map((o) => outcomeOf(bill, o).came) : []
-  const most = fitted(longest, 21, 13, w - wide(WORDS.need, 15) - 24)
+  // "you need" has room beside the longest of them, whatever the window (TS-58).
+  const fits = (size: number): boolean =>
+    longest.every((t) => wide(WORDS.need, Math.min(size, 15)) + GAP + chipWide(t, size) <= w)
+  let most = 21
+  while (three && most > 12 && !fits(most)) most -= 0.25
   const endOf = (size: number): number =>
-    three ? clamp(size * 0.8, 13, most) : clamp(size * 1.12, 19, 34)
+    three ? Math.min(most, Math.max(13, size * 0.8)) : clamp(size * 1.12, 19, 34)
   // Level 3's goal is too long for anything beside it, so a miss has a row for each.
   const endHigh = (size: number): number => endOf(size) * CHIP * (three ? 2 : 1) + (three ? 12 : 4)
   // In the lowest window of all the lines are a little nearer, and level 3 does without what is over them.
@@ -240,14 +246,14 @@ function math(s: Sheet, { struck, held }: Shown): string {
     const color = COLOR[t.ink]
     if (t.kind === 'chip') {
       const mine = held !== null && t.part === held
-      const c = piecesChip(x, y, size, t.text, t.ink)
       if (mine)
         under += box(x - 5, y - (size * CHIPS) / 2 - 5, w + 10, size * CHIPS + 10, size * 0.5, {
           fill: GOLD,
         })
-      under += see(1 - 0.36 * gone, c)
-      const k = size * 0.2
-      over += stroke(x - 7, y - size * 0.44, w + 14, size * 0.88, gone, clamp(k, 3.4, 5.5))
+      // One that is crossed off lies over what is beside it.
+      const c = struckChip(x, y, size, t.text, t.ink, gone)
+      if (gone > 0) over += c
+      else under += c
     } else {
       const s1 = t.kind === 'number' ? size : signSize(size)
       under += see(1 - 0.65 * gone, text(x + w / 2, y, s1, one?.text ?? '', { fill: color }))
@@ -349,12 +355,12 @@ function less({ end: e }: Sheet, goal: string, { end }: Shown): string {
     of: string,
   ): string => {
     const cw = chipWide(of, size)
-    const said = words.find((t) => wide(t, small) + 8 + cw <= free)
-    const all = cw + (said ? wide(said, small) + 8 : 0)
+    const said = words.find((t) => wide(t, small) + GAP + cw <= free)
+    const all = cw + (said ? wide(said, small) + GAP : 0)
     const x = e.x + Math.max(0, (free - all) / 2)
     return (
       (said ? text(x, at, small, said, { fill: GOAL.words, at: 'start' }) : '') +
-      c(x + (said ? wide(said, small) + 8 : 0))
+      c(x + (said ? wide(said, small) + GAP : 0))
     )
   }
   const open = row(y, [WORDS.goal], (x) => chip(x, y, size, goalChip(goal, false, GOAL), INK), goal)

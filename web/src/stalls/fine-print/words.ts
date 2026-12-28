@@ -213,7 +213,7 @@ export const REAL: {
     },
     {
       head: 'Now there is a rule',
-      text: 'In the US, tickets and short stays must show the full total first.',
+      text: 'In the US, concert tickets must show the full price first.',
     },
     {
       head: 'You can still ask',

@@ -9,7 +9,7 @@ import { TERM } from '../shop/look.ts'
 import { box, dot, f, path, put, see, text, wide } from '../shop/pen.ts'
 import { fitScript, script, scriptSize, type Script } from '../shop/script.ts'
 import { INK, PAPER } from '../shop/world-09.ts'
-import { stroke } from './chips.ts'
+import { BLANK, clear, stroke } from './chips.ts'
 
 const HALO = '#e3edea'
 const [BUS, FOUR, TICKET, LUNCH] = [
@@ -138,13 +138,29 @@ function cost(
   const w = costWide(name, amount, size)
   const h = size * 1.8
   const c = chipOf(amount, means)
+  const [left, right] = [x - w / 2 + size * 0.5, x + w / 2 - size * 0.32 - size * 0.4]
   return (
     see(
-      k * (1 - 0.45 * gone),
+      k * (1 - gone),
       box(x - w / 2, y - h / 2, w, h, size * 0.5, { fill: PAPER, ink: INK, w: 2 }) +
         text(x - w / 2 + size * 0.5, y, size, name, { at: 'start' }) +
         script([c], x + w / 2 - size * 0.32 - chipWide(amount, size), y, size),
-    ) + stroke(x - w / 2 - 3, y - h * 0.28, w + 6, h * 0.56, gone, size * 0.22)
+    ) +
+    (gone > 0
+      ? see(
+          gone,
+          box(x - w / 2, y - h / 2, w, h, size * 0.5, { fill: BLANK, ink: '#a99db0', w: 2 }),
+        ) +
+        stroke(x - w / 2 - 3, y - h * 0.46, w + 6, h * 0.92, gone, size * 0.16) +
+        see(
+          gone,
+          clear(
+            text(left, y, size, name, { fill: '#5d4d6b', at: 'start' }) +
+              text(right, y, size, amount, { fill: MEANS[means], at: 'end' }),
+            size,
+          ),
+        )
+      : '')
   )
 }
 const middle = (line: Script, x: number, y: number, size: number): string =>

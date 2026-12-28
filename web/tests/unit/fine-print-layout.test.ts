@@ -1,19 +1,27 @@
 // specs/stalls/w09-fine-print.md §6: nothing in Fine Print is over anything else, off its card, or too small for a finger or an eye.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { answerOf, judge, partsOf, waysOf } from '../../src/stalls/fine-print/bill.ts'
+import {
+  answerOf,
+  goalText,
+  judge,
+  outcomeOf,
+  partsOf,
+  waysOf,
+} from '../../src/stalls/fine-print/bill.ts'
 import { lotsOf, planOf, streetOf, type Plan } from '../../src/stalls/fine-print/plan.ts'
 import { ROUNDS, type Bill, type PartId } from '../../src/stalls/fine-print/rounds.ts'
 import { sheetOf } from '../../src/stalls/fine-print/sheet.ts'
 import { FINE_PRINT } from '../../src/stalls/fine-print/view.ts'
 import { NAME } from '../../src/stalls/fine-print/words.ts'
 import { LEVELS } from '../../src/stalls/shop/climb.ts'
-import type { Rect } from '../../src/stalls/shop/kind.ts'
-import { shapeOf } from '../../src/stalls/shop/shop.ts'
+import type { Kind, Rect } from '../../src/stalls/shop/kind.ts'
+import { LABEL, openShop, shapeOf } from '../../src/stalls/shop/shop.ts'
 import { fit } from '../../src/stalls/shop/split.ts'
+import type { Round } from '../../src/stalls/shop/state.ts'
 import type { Edges, View } from '../../src/town-games/stage.ts'
 import { ALL, NONE, NOTCHED, type Size } from '../culture-stand.ts'
-import { nothingTouches } from '../hollow-rules.ts'
-import { setUp, tidy, type Stand } from '../shop-stand.ts'
+import { nothingTouches, seen } from '../hollow-rules.ts'
+import { kept, open, run, setUp, tidy, wideOf, type Stand } from '../shop-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
@@ -149,6 +157,37 @@ describe('where everything is (FP-40)', () => {
         })
       }),
     ).toEqual([])
+  })
+  it('has room for "goal" and "you need" beside level 3’s goal, and for what a miss came to, in every window (TS-58)', () => {
+    const bills = ROUNDS.pool(3)
+    for (const [size, safe] of WINDOWS) {
+      const p = planOf(viewOf(size, safe), shapeOf(...size))
+      for (const b of bills) {
+        const { end } = sheetOf(p, b)
+        expect(end.size, size.join('x')).toBeGreaterThanOrEqual(12)
+        for (const o of waysOf(b)) {
+          const chip = wideOf(outcomeOf(b, o).came, end.size) + end.size * 0.8
+          const words = wideOf('you need', Math.min(15, end.size))
+          expect(end.x + words + 5 + chip, `${size.join('x')} ${b.id}`).toBeLessThanOrEqual(
+            p.paper.x + p.paper.w - 4,
+          )
+        }
+      }
+    }
+    // And they are there, where it was too narrow for them.
+    const longest = bills.reduce((a, b) => (goalText(b).length > goalText(a).length ? b : a))
+    const g = open(
+      { open: (box, host) => openShop(box, host, FINE_PRINT as unknown as Kind<Round>) },
+      { window: [568, 320], calm: true, kept: kept(3, longest.id) },
+    )
+    const words = () => seen(g, 'art').map((s) => s.words)
+    expect(words()).toContain('goal')
+    cross(g, longest, waysOf(longest).find((w) => judge(longest, w) !== 'right') ?? [])
+    g.press(LABEL.submit)
+    run(9)
+    expect(words()).toContain('you need')
+    expect(words()).toContain(goalText(longest))
+    g.game.stop()
   })
   it('has level 3’s three houses in the scene, side by side (FP-22)', () => {
     for (const [size, safe] of WINDOWS) {

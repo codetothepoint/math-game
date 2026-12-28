@@ -77,6 +77,29 @@ describe('crossing off (FP-03)', () => {
     expect(off(g)).toEqual(['labor'])
     expect(g.key(LABEL.submit).node.disabled).toBe(false)
   })
+  it('leaves the price in front of the stroke, in full, so that it can still be read', () => {
+    for (const [level, part] of [
+      [1, 'glass'],
+      [5, 'late fee'],
+    ] as const) {
+      const b = first(level)
+      const g = at(b)
+      cross(g, b, [part])
+      run(1)
+      const drawn = [...(g.root.getElementById('art')?.querySelectorAll('text, path') ?? [])]
+      const strokes = drawn.filter((n) => n.getAttribute('stroke') === '#d23b2f')
+      // One on the paper, and one at every place it is charged.
+      expect(strokes).toHaveLength(1 + tagsOf(b, part).length)
+      for (const s of strokes) {
+        const next = drawn.slice(drawn.indexOf(s) + 1).filter((n) => n.tagName === 'text')
+        const price = next.find((n) => /\d/.test(n.textContent))
+        expect(price?.textContent).toMatch(level === 1 ? /^\$?25$/ : /^(× )?1\.\d$/)
+        expect(price?.getAttribute('fill')).not.toBe('#fff')
+        expect(price?.closest('g[opacity]')).toBeNull()
+      }
+      g.game.stop()
+    }
+  })
   it('by a stroke of the pen across it, from either side, in either place', () => {
     const b = first(1)
     const g = at(b)
