@@ -14,7 +14,7 @@ export interface Panel {
 export interface Story {
   readonly title: string
   readonly panels: readonly Panel[]
-  /** What it has to do with the numbers of the job. */
+  /** What it has to do with the numbers of the job, where the round doesn't say it better (`ShopGame.foot`). */
   readonly foot: readonly Bit[]
 }
 export interface StoryLook {
@@ -23,6 +23,13 @@ export interface StoryLook {
   /** The words under each heading. */
   readonly soft: string
   readonly close: readonly [fill: string, edge: string]
+}
+/** Tessera's, for a shop with no colors of its own for it. */
+export const LOOK: StoryLook = {
+  paper: '#fffdf4',
+  ink: '#2b2230',
+  soft: '#5b5164',
+  close: ['#e4572e', '#a83a18'],
 }
 export const ART = [258, 150] as const
 export const told = ({ title, panels, foot }: Story): string =>
@@ -58,15 +65,18 @@ export function storyPage(
     /** Whether the pictures are as wide as there is room for, with each heading in one row. */
     readonly full: boolean
   }
-  const lay = (k: number): Set1 => {
+  /** `bare`: words alone, where the window is too low for pictures. */
+  const lay = (k: number, bare = false): Set1 => {
     const [hs, ts] = [Math.max(16, 19 * k), Math.max(14, 16 * k)]
     let svg = ''
     const last = evenRows(foot, inner, ts + 1)
     const footH = last.length * (ts + 1) * 1.5
     const picture = (p: Panel, px: number, py: number, s: number, i: number): string =>
-      `<clipPath id="real${String(i)}"><rect width="${String(aw)}" height="${String(ah)}" rx="10"/></clipPath>` +
-      `<g transform="translate(${f(px)} ${f(py)}) scale(${String(Math.round(s * 1000) / 1000)})"><g clip-path="url(#real${String(i)})">${p.art}</g>` +
-      `<rect width="${String(aw)}" height="${String(ah)}" rx="10" fill="none" stroke="${look.ink}" stroke-width="2.4"/></g>`
+      bare
+        ? ''
+        : `<clipPath id="real${String(i)}"><rect width="${String(aw)}" height="${String(ah)}" rx="10"/></clipPath>` +
+          `<g transform="translate(${f(px)} ${f(py)}) scale(${String(Math.round(s * 1000) / 1000)})"><g clip-path="url(#real${String(i)})">${p.art}</g>` +
+          `<rect width="${String(aw)}" height="${String(ah)}" rx="10" fill="none" stroke="${look.ink}" stroke-width="2.4"/></g>`
     let bottom = top
     let full = true
     if (across) {
@@ -75,9 +85,9 @@ export function storyPage(
       const text = Math.max(
         ...sets.map((s) => s.head.length * hs * 1.2 + s.text.length * ts * 1.28),
       )
-      const s = Math.min(cw / aw, (most - top - text - footH - 34) / ah)
+      const s = bare ? 0 : Math.min(cw / aw, (most - top - text - footH - 34) / ah)
       full = s > (cw / aw) * 0.97 && sets.every((t) => t.head.length === 1)
-      if (s < 0.3) return { svg, high: Infinity, full }
+      if (s < 0.3 && !bare) return { svg, high: Infinity, full }
       panels.forEach((p, i) => {
         const cx = x + pad + i * (cw + gap) + cw / 2
         svg += picture(p, cx - (aw * s) / 2, top, s, i)
@@ -95,8 +105,8 @@ export function storyPage(
       bottom = top + ah * s + 8 + text + 8
     } else {
       const each = (most - top - footH - 18 - gap * (n - 1)) / n
-      const s = Math.min((inner * 0.46) / aw, each / ah)
-      const tx = x + pad + aw * s + 12
+      const s = bare ? 0 : Math.min((inner * 0.46) / aw, each / ah)
+      const tx = x + pad + (bare ? 0 : aw * s + 12)
       const tw = x + w - pad - tx
       let over = false
       panels.forEach((p, i) => {
@@ -116,7 +126,7 @@ export function storyPage(
           at += ts * 1.28
         }
       })
-      if (over) return { svg, high: Infinity, full }
+      if (over && !bare) return { svg, high: Infinity, full }
       bottom = top + n * each + (n - 1) * gap + 8
     }
     last.forEach((row, i) => {
@@ -132,6 +142,7 @@ export function storyPage(
   let k = 1.4
   let set = lay(k)
   while ((set.high > most - 6 && k > 0.8) || (!set.full && k > 1)) set = lay((k -= 0.05))
+  if (set.high > most - 6) set = lay(0.8, true)
   let ts = Math.min(28, w / 20)
   while (widthOf(title, ts, 700) > w - 104 && ts > 15) ts -= 0.5
   const high = Math.min(most, set.high + 16)

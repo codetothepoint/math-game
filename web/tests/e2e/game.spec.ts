@@ -914,9 +914,9 @@ test('CR-02, CR-33, CR-61: the first round at the Culture Room by touch: the fla
   await expect(flask).toHaveAttribute('aria-valuetext', /^6:00/)
   // The page about the real world opens over it, and leaves the round as it was.
   await button(page, 'For real?').tap()
-  await expect(button(page, 'Close the lesson')).toBeFocused()
-  await press(button(page, 'Close the lesson'))
-  await expect(button(page, 'Close the lesson')).toBeHidden()
+  await expect(button(page, /^Close$/)).toBeFocused()
+  await press(button(page, /^Close$/))
+  await expect(button(page, /^Close$/)).toBeHidden()
   await expect(flask).toHaveAttribute('aria-valuetext', /^6:00/)
   await press(button(page, 'Submit'))
   const next = button(page, /^Next/)

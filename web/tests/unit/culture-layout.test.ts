@@ -45,7 +45,19 @@ import {
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
 import type { Rect } from '../../src/stalls/shop/kind.ts'
 import { LABEL, shapeOf } from '../../src/stalls/shop/shop.ts'
-import { ALL, answer, first, PHONES, settings, sumOf, viewOf, type Size } from '../culture-stand.ts'
+import type { Edges } from '../../src/town-games/stage.ts'
+import {
+  ALL,
+  answer,
+  first,
+  NONE,
+  NOTCHED,
+  PHONES,
+  settings,
+  sumOf,
+  viewOf,
+  type Size,
+} from '../culture-stand.ts'
 import { inkOf, wideOf, kept, open, run, setUp, tidy, type Ink, type Stand } from '../shop-stand.ts'
 
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
@@ -119,8 +131,17 @@ const some = (level: Level, many: number): Night[] => {
     ...Array.from({ length: many }, (_, i) => pool[(i * 37 + 5) % pool.length]),
   ].filter((n) => n !== undefined)
 }
-const start = (n: Night, work: object, window: Size): Stand =>
-  open(part, { window, calm: true, kept: kept(n.level, n.id, { work: { ...fresh(n), ...work } }) })
+const WITH_NOTCHES: readonly (readonly [Size, Edges])[] = [
+  ...ALL.map((w) => [w, NONE] as const),
+  ...NOTCHED,
+]
+const start = (n: Night, work: object, window: Size, safe: Edges = NONE): Stand =>
+  open(part, {
+    window,
+    safe,
+    calm: true,
+    kept: kept(n.level, n.id, { work: { ...fresh(n), ...work } }),
+  })
 const submit = (g: Stand): void => {
   g.press('Submit')
   run(0.7)
@@ -530,14 +551,14 @@ function widest(level: Level): Night[] {
 }
 
 describe('CR-04: the brackets stand round the exponent, well over the middle of the 2, and all of it is on its card and stays where it is', () => {
-  for (const window of ALL)
-    it(`in a window of ${window.join(' by ')}`, () => {
-      const card = planOf(viewOf(window), shapeOf(...window)).sum
-      const slow = SEEN.some((w) => w.join() === window.join())
+  for (const [window, safe] of WITH_NOTCHES)
+    it(`in a window of ${window.join(' by ')}${safe === NONE ? '' : ', less its edges'}`, () => {
+      const card = planOf(viewOf(window, safe), shapeOf(...window)).sum
+      const slow = safe !== NONE || SEEN.some((w) => w.join() === window.join())
       const bad = new Faults()
       for (const level of LEVELS)
         for (const n of new Set(widest(level))) {
-          const g = start(n, {}, window)
+          const g = start(n, {}, window, safe)
           const places = new Set<string>()
           const names = new Set<string>()
           const look = (when: string): void => {
@@ -957,9 +978,9 @@ describe('CR-45, CR-46: the goal, what is asked and the result fit on their card
     ],
     5: [[0], [7]],
   }
-  for (const window of ALL)
-    it(`in a window of ${window.join(' by ')}`, () => {
-      const v = viewOf(window)
+  for (const [window, safe] of WITH_NOTCHES)
+    it(`in a window of ${window.join(' by ')}${safe === NONE ? '' : ', less its edges'}`, () => {
+      const v = viewOf(window, safe)
       const p = planOf(v, shapeOf(...window))
       // In the window's own pixels, as the frame draws it.
       const px = (b: Rect): Rect => ({
@@ -976,7 +997,12 @@ describe('CR-45, CR-46: the goal, what is asked and the result fit on their card
         for (const n of some(level, 1)) {
           const ends = n === first(level) ? ENDS[level] : [n.cultures.map(() => 0)]
           for (const end of ends) {
-            const g = start(n, n.ladder ? { at: [0], rung: end[0] ?? 0 } : { at: end }, window)
+            const g = start(
+              n,
+              n.ladder ? { at: [0], rung: end[0] ?? 0 } : { at: end },
+              window,
+              safe,
+            )
             const look = (when: string): void => {
               const all = [...inkOf(layer(g, 'goal')), ...inkOf(layer(g, 'line'))]
               const id = `${n.id} at ${end.join()} ${when}`

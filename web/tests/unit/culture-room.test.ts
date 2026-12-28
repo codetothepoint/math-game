@@ -610,6 +610,27 @@ describe('what happens (§3)', () => {
     }
   })
 
+  it('CR-39: and what that one came to is what stands on the equation, in red', () => {
+    // A is right and was touched last, and B is late.
+    const g = open(part, { kept: at(4, { at: [4, 4], rung: 0 }) })
+    press(g, 'Flask A: when it starts', 'ArrowLeft')
+    press(g, 'Flask A: when it starts', 'ArrowRight')
+    expect(rule(g).endsWith('|A')).toBe(true)
+    settle(g)
+    expect(rule(g)).toBe('100|×|2|120|60|=|400|B')
+    expect(outcome(g)).toEqual({ words: '400', dashed: false, fill: '#fff' })
+    expect(named(g)).toContain('you need')
+  })
+
+  it('CR-58: what nobody had written down is said once it is known', () => {
+    const g = open(part, { kept: at(3, answer(first(3))) })
+    settle(g)
+    expect(g.said()).toMatch(/^It doubled every 60 minutes\. At 8:00 there were 800 million/)
+    const other = open(part, { kept: at(1, answer(first(1))) })
+    settle(other)
+    expect(other.said()).not.toContain('It doubled')
+  })
+
   it('CR-33: the first round ever counts toward nothing', () => {
     const g = open(part)
     expect(work(g)).toEqual({ at: [0], rung: 0, marks: [[]], last: null })

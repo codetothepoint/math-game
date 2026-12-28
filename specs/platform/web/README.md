@@ -47,7 +47,9 @@ web/
     stalls/bakery/      the Bakery (specs/stalls/w04-bakery.md): logic/, view/, builder.ts, open.ts
     stalls/warehouse-floor/  Warehouse Floor (specs/stalls/w04-warehouse-floor.md), the same shape
     stalls/shop/        the frame round every stall since (specs/stalls/w04-octus-shops.md); each has its own folder beside it.
-                        board.ts: numbers on chips, a goal in dashes (TS-58). story.ts: the page of "For real?" (TS-57)
+                        board.ts: numbers on chips. goal.ts: the goal's card, and a goal in dashes that turns gold
+                        (TS-58). story.ts: the page of "For real?" (TS-57): a shop gives its words and pictures
+                        (`Kind.story`), and has the button. world-09.ts: World 9's colors, buttons and lessons
     stalls/loading-dock/  Loading Dock (specs/stalls/w04-loading-dock.md), the same shape
     platform/           service worker registration, running state
     style.css

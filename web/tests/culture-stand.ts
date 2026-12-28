@@ -39,9 +39,27 @@ export const PHONES: readonly Size[] = [
 /** With the two others that the owner plays in, or looks at. */
 export const ALL: readonly Size[] = [...PHONES, [891, 924], [1180, 820]]
 
+/** The same phones with a notch and a bar for going home: on their side, the lowest too, and held up. */
+export const SIDE: Edges = { top: 0, right: 47, bottom: 21, left: 47 }
+export const UP: Edges = { top: 47, right: 0, bottom: 34, left: 0 }
+export const NOTCHED: readonly (readonly [Size, Edges])[] = [
+  [[568, 320], SIDE],
+  [[667, 375], SIDE],
+  [[844, 390], SIDE],
+  [[932, 430], SIDE],
+  [[375, 667], UP],
+  [[390, 844], UP],
+]
+
 export function first(level: Level): Night {
   const n = roundOf(ROUNDS, { level, id: ROUNDS.fixed[level] })
   if (!n) throw new Error('no first round')
+  return n
+}
+/** The first of a level's rounds of that kind. */
+export function roundWith(level: Level, is: (n: Night) => boolean): Night {
+  const n = ROUNDS.pool(level).find(is)
+  if (!n) throw new Error(`no such round at level ${String(level)}`)
   return n
 }
 /** Halving back from what is needed, a step at a time. */
@@ -95,7 +113,7 @@ export function sumOf(g: Stand): Element {
   if (!found) throw new Error('no equation')
   return found
 }
-const NAMES = /^goal$|^you need$|^(million|minutes|still asleep|the food)/
+const NAMES = /^goal$|^you need$|^(million|minutes|still asleep|(the )?food ran|ran low)/
 const textsOf = (g: Stand): string[] =>
   [...sumOf(g).querySelectorAll('text')].map((t) => t.textContent)
 /** Its numbers and signs as they stand, and the words round them. */
