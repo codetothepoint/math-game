@@ -69,7 +69,7 @@ export interface Place {
     readonly to: Point
   }
   readonly buttons: Readonly<Record<Name, Rect>>
-  /** Where the way to the real world is (TS-57), in a shop with a `Kind.story`. Else it is beside Learn how. */
+  /** Where the way to the real world is (TS-57), which a shop with a `Kind.story` has to say. Without a `Kind.place` it is beside Learn how. */
   readonly forReal?: Rect
   /**
    * A card for the goal of the round, which stays all through it, with the keeper's face in a ring at its left. What the

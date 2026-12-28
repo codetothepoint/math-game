@@ -106,7 +106,12 @@ export const SIGN = {
   before: (time: string) => `minutes before ${time}`,
   wake: 'minutes to wake up',
   toDouble: 'minutes to double',
-  low: (v: string) => [`the food ran low: ${v}`, `food ran low: ${v}`, `ran low: ${v}`],
+  low: (v: string) => [
+    `the food ran low: ${v}`,
+    `food ran low: ${v}`,
+    `ran low: ${v}`,
+    `ran low: ${v.replace('about ', '')}`,
+  ],
   asleep: (v: string) => [`still asleep: ${v}`],
   /** On the bar from a flask to when they are due, as much of it as there is room for. */
   bar: (v: number, time: string) => [

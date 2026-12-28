@@ -426,6 +426,11 @@ function looksOf(from: Element, card: Rect & { readonly tall: boolean }): Looks 
   const double = one('the minutes to double', (t) => t.on?.fill === DOUBLE)
   // The goal in dashes or in gold, or what a miss came to, with what is needed small under it.
   const missed = all.some((t) => t.words === 'you need')
+  // TS-58: a miss never stands there without it. Where the rule doesn't hold (≠) the goal is still there itself.
+  if (missed !== all.some((t) => t.on?.fill === '#fff'))
+    faults.push('a miss without what is needed')
+  if (missed && all.filter((t) => t.on?.fill === GOLD).length !== 1)
+    faults.push('what is needed is not in gold')
   const result = one('what it comes to', (t) =>
     ['#fff3d6', '#fff', ...(missed ? [] : [GOLD])].includes(t.on?.fill ?? ''),
   )
