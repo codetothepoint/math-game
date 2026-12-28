@@ -479,6 +479,9 @@ export function openShop<R extends Round>(
     ]
     const corner = (w: number, h: number) => ({ x: r - w, y: b - h, w, h })
     place = kind.place?.(view, shape) ?? null
+    // It has what it needs along the top, so only it knows where there is room for one more.
+    if (realKey && place && !place.forReal)
+      throw new Error('a shop with a story and a place of its own needs Place.forReal')
     if (place) {
       at = { shape, view, play: place.play, corner: place.corner }
       const { x, y, k, phi = 0 } = place.keeper
@@ -782,8 +785,8 @@ export function openShop<R extends Round>(
     lessonKeys.find(({ name }) => name === 'close')?.key.node.focus()
     stage.wake()
   }
-  function closeLesson(): void {
-    host.play('back')
+  function closeLesson(quiet = false): void {
+    if (!quiet) host.play('back')
     lesson = null
     story = false
     keysBox?.toggleAttribute('inert', false)
@@ -944,6 +947,8 @@ export function openShop<R extends Round>(
         // SH-08: on a later day an unfinished round is put away. One that is playing out stays until Next.
         if (phase === 'play') {
           state = today.state
+          // What is open is about the round that is put away.
+          if (covered()) closeLesson(true)
           begin(nextPlay(state, kind.rounds, random), null)
         } else laterDay = true
       }

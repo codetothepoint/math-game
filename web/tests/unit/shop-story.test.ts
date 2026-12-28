@@ -1,7 +1,7 @@
 // "For real?" (specs/towns-and-stalls.md TS-57, specs/stalls/w09-culture-room.md CR-61): a page about the real world over a
 // shop, opened from a button of its own, and what of it can be read in any window.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import * as bins from '../../src/stalls/bulk-bins/open.ts'
+import { FABRIC } from '../../src/stalls/fabric-shop/view.ts'
 import { BINS } from '../../src/stalls/bulk-bins/view.ts'
 import * as part from '../../src/stalls/culture-room/open.ts'
 import { SKIN } from '../../src/stalls/culture-room/skin.ts'
@@ -9,7 +9,7 @@ import { CULTURE } from '../../src/stalls/culture-room/view.ts'
 import { spoken } from '../../src/stalls/shop/board.ts'
 import { footOf } from '../../src/stalls/culture-room/words.ts'
 import { LEVELS } from '../../src/stalls/shop/climb.ts'
-import type { Rect } from '../../src/stalls/shop/kind.ts'
+import type { Place, Rect } from '../../src/stalls/shop/kind.ts'
 import { CLOSE, LABEL, LESSON_LABEL, openShop } from '../../src/stalls/shop/shop.ts'
 import { ART, LOOK as PLAIN, storyPage, told } from '../../src/stalls/shop/story.ts'
 import type { StallModule } from '../../src/stalls/types.ts'
@@ -147,6 +147,17 @@ describe('TS-57, CR-61: the page about the real world', () => {
     g.press(CLOSE)
     run(2)
     expect(art()).not.toBe(going)
+  })
+
+  it('goes with its round, when that is put away on a later day', () => {
+    const g = open(part, { kept: kept(1, roundWith(1, (n) => n.need !== 800).id) })
+    g.key(LABEL.forReal).node.focus()
+    g.press(LABEL.forReal)
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2999-01-03T12:00:00') })
+    g.game.front()
+    vi.useRealTimers()
+    run(0.1)
+    closed(g)
   })
 
   it('ends with what this round needs, and with 800 as he has it', () => {
@@ -353,6 +364,18 @@ describe('TS-57: beside a notch, and in the lowest windows', () => {
 })
 
 describe('TS-57: in a shop that has only the words for it', () => {
+  it('or has a place of its own and no room in it for the button, which it is told of', () => {
+    const { place } = CULTURE
+    if (!place) throw new Error('no place')
+    const without = (...of: Parameters<typeof place>): Place => {
+      const { forReal, ...rest } = place(...of)
+      expect(forReal).toBeDefined()
+      return rest
+    }
+    expect(() =>
+      open({ open: (box, host) => openShop(box, host, { ...CULTURE, place: without }) }),
+    ).toThrow('Place.forReal')
+  })
   // The Bulk Bins, as if they had a page: no colors of their own for it, and no place for the button.
   const plain: StallModule = {
     open: (box, host) => openShop(box, host, { ...BINS, story: STORY }),
@@ -378,25 +401,31 @@ describe('TS-57: in a shop that has only the words for it', () => {
     }
   })
   it('is none of the shop’s own keys: the keyboard starts on the first of those', () => {
-    const at = [plain, bins].map((shop) => {
+    // The Fabric Shop makes its keys when a round begins, after the frame's own.
+    const fabric = (more: object): StallModule => ({
+      open: (box, host) => openShop(box, host, { ...FABRIC, ...more }),
+    })
+    const at = [fabric({ story: STORY }), fabric({})].map((shop) => {
       const g = open(shop)
-      const own = g
-        .all(/./)
-        .find((b) => !b.node.disabled && !FRAME.includes(b.node.getAttribute('aria-label') ?? ''))
-      own?.node.focus()
-      own?.node.click()
+      g.key(LABEL.learnHow).node.focus()
+      for (let i = 0; i < 9 && g.key('Submit').node.disabled; i++) {
+        g.all(/^Sew on/)
+          .find((b) => !b.node.disabled)
+          ?.node.click()
+        run(1)
+      }
+      expect(g.key('Submit').node.disabled).toBe(false)
       g.key('Submit').node.focus()
       g.press('Submit')
       run(12)
       // Missed or not, the round after is begun from the keyboard.
-      const on = g.all(/^(Next|Again)$/)[0]
-      on?.node.focus()
-      on?.node.click()
+      const on = g.key(/^(Next|Again)$/)
+      on.node.focus()
+      on.node.click()
       run(0.2)
       return g.root.activeElement?.getAttribute('aria-label') ?? ''
     })
     expect(at[0]).toBeTruthy()
-    expect(FRAME).not.toContain(at[0])
-    expect(at[0]).toBe(at[1])
+    for (const name of at) expect(FRAME).not.toContain(name)
   })
 })

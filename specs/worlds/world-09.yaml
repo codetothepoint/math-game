@@ -196,8 +196,13 @@ towns:
       - id: luthier
         name: Luthier
         skill: w09.n.rational-irrational-closure
+<<<<<<< HEAD
         job: A pearl diamond √2 wide is set in a slot in a guitar neck. Fill the rest of the slot exactly.
         decision: Which lengths can ever add up to a whole number, and how you know without measuring.
+=======
+        job: Inlay a guitar neck. Some lengths are exact fractions of the string, and some, like most of the frets, never can be. Join pieces end to end, or cut one to a share of another, and say which results a ruler could ever mark exactly.
+        decision: Whether adding or multiplying two lengths gives an exact fraction, and how you know without measuring.
+>>>>>>> origin/culture-room-clearer
     games:  # specs/games/w09-growth.md
       - id: amoeba-dish
         name: Amoeba dish
