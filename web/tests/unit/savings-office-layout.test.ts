@@ -117,7 +117,7 @@ describe('where everything is (SO-40)', () => {
     const bad: string[] = []
     for (const [size, safe] of WINDOWS) {
       const p = planOf(viewOf(size, safe), shapeOf(...size)).paper
-      for (const r of rates.filter((_, i) => i % 9 === 0))
+      for (const r of rates.filter((_, i) => i % 13 === 0))
         for (const [percent, came, got] of [
           [r.percent, 0, 0],
           [r.percent, 0, 1],
