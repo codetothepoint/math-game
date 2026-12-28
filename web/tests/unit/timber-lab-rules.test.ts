@@ -1,6 +1,7 @@
 // specs/stalls/w09-timber-lab.md §2 to §5: what the sprays do, the rounds, the shelf, the spots and the words.
 import { describe, expect, it } from 'vitest'
 import { seededRandom } from '../../src/stalls/shared/random.ts'
+import { spoken } from '../../src/stalls/shop/board.ts'
 import { LEVELS } from '../../src/stalls/shop/climb.ts'
 import { finish, freshShop, nextPlay, roundOf } from '../../src/stalls/shop/state.ts'
 import {
@@ -540,8 +541,8 @@ describe('the spots', () => {
 
 describe('the words (§3, §5, TL-42)', () => {
   const lines = (r: Round): string[] => [
+    spoken(words.goalOf(r)),
     words.openingOf(r),
-    words.secondOf(r),
     words.told(r),
     ...r.boards.flatMap((b, i) => [words.NAME.board(r, i), whyOf(b), ruleOf(b, r.day).words ?? '']),
     ...[0, 1, 2, 3].map((k) => words.NAME.place(r, on(r, [0, 1, 2, 3]), k)),
@@ -563,15 +564,17 @@ describe('the words (§3, §5, TL-42)', () => {
       /!|undefined|NaN|\b(wrong|incorrect|test|level|score|round 1|try again)\b/i.test(s),
     )
     expect(bad).toEqual([])
-    for (const r of all) expect(words.openingOf(r).split(' ').length).toBeLessThanOrEqual(8)
+    for (const r of all)
+      for (const line of [spoken(words.goalOf(r)), words.openingOf(r)])
+        expect(line.split(' ').length).toBeLessThanOrEqual(8)
     expect(words.OPENING).toBe(words.openingOf(first(1)))
   })
 
   it('TL-24: say spots where one of them is carbon', () => {
-    expect(words.openingOf(first(4))).toBe('Line them up by spots on day 12.')
-    expect(words.secondOf(first(4))).toBe('Fewest first. The pictures show today.')
-    expect(words.openingOf(first(3))).toBe('Line them up by mold on day 10.')
-    expect(words.secondOf(first(3))).toBe('Least first. The pictures show today.')
+    expect(spoken(words.goalOf(first(4)))).toBe('Line them up by spots on day 12.')
+    expect(words.openingOf(first(4))).toBe('Fewest first. The pictures show today.')
+    expect(spoken(words.goalOf(first(3)))).toBe('Line them up by mold on day 10.')
+    expect(words.openingOf(first(3))).toBe('Least first. The pictures show today.')
     expect(words.NAME.board(first(4), 3)).toBe(
       '90 dots of carbon in an old beam today, times 0.5, to the power of 12 days divided by 5,730 years, halves every 5,730 years',
     )

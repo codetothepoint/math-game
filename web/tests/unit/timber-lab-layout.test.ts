@@ -1,0 +1,122 @@
+// specs/stalls/w09-timber-lab.md §6 (TL-40, TL-41): how the Timber Lab looks in every window.
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { LEVELS } from '../../src/stalls/shop/climb.ts'
+import type { Rect } from '../../src/stalls/shop/kind.ts'
+import { shapeOf } from '../../src/stalls/shop/shop.ts'
+import { rightOrder } from '../../src/stalls/timber-lab/mold.ts'
+import { frameOf, planOf } from '../../src/stalls/timber-lab/plan.ts'
+import { ROUNDS, type Round } from '../../src/stalls/timber-lab/rounds.ts'
+import { TIMBER_LAB } from '../../src/stalls/timber-lab/view.ts'
+import { ALL, NONE, NOTCHED, viewOf, type Size } from '../culture-stand.ts'
+import { nothingTouches } from '../hollow-rules.ts'
+import { setUp, tidy, type Stand } from '../shop-stand.ts'
+import type { Edges } from '../../src/town-games/stage.ts'
+
+/** The words are as wide as in the game. */
+const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
+beforeAll(putBack)
+beforeEach(setUp)
+afterEach(tidy)
+
+const BOARD = / (?:under the shelf|in \d.. place)$/
+/** Lines the boards up, by keys: each is taken up and then its place. */
+const lineUp = (g: Stand, order: readonly number[]): void => {
+  order.forEach((b, k) => {
+    const key = g.all(BOARD)[b]
+    if (!key) throw new Error('no board')
+    key.node.click()
+    g.press(new RegExp(`^${['1st', '2nd', '3rd', '4th'][k] ?? ''} place`))
+  })
+}
+const MISSES = [
+  [0, 2, 1, 3],
+  [3, 2, 1, 0],
+  [2, 0, 3, 1],
+] as const
+
+nothingTouches(TIMBER_LAB, {
+  right: (g, round) => {
+    lineUp(g, rightOrder(round))
+  },
+  miss: (g, round, which) => {
+    const right = rightOrder(round)
+    lineUp(
+      g,
+      (MISSES[which % 3] ?? MISSES[0]).map((k) => right[k] ?? 0),
+    )
+  },
+})
+
+const inside = (a: Rect, b: Rect, by = 0.5): boolean =>
+  a.x >= b.x - by && a.y >= b.y - by && a.x + a.w <= b.x + b.w + by && a.y + a.h <= b.y + b.h + by
+const apart = (a: Rect, b: Rect, by = 0): boolean =>
+  a.x + a.w <= b.x - by + 0.5 ||
+  b.x + b.w <= a.x - by + 0.5 ||
+  a.y + a.h <= b.y - by + 0.5 ||
+  b.y + b.h <= a.y - by + 0.5
+
+describe('where everything is (TL-40, TL-41)', () => {
+  const windows: readonly (readonly [Size, Edges])[] = [
+    ...ALL.map((w) => [w, NONE] as const),
+    ...NOTCHED,
+  ]
+  for (const [size, safe] of windows)
+    it(`has room for it all in ${size.join(' by ')}${safe === NONE ? '' : ' with a notch'}`, () => {
+      const v = viewOf(size, safe)
+      const frame = frameOf(v, shapeOf(...size))
+      const wrong = new Set<string>()
+      const { buttons: b } = frame
+      const playing: [string, Rect][] = [
+        ['submit', b.submit],
+        ['learn', b.learnHow],
+        ['real', frame.forReal],
+        ['calculator', frame.calc],
+      ]
+      const after: [string, Rect][] = [
+        ['again', b.again],
+        ['next', b.next],
+        ['learn', b.learnHow],
+        ['real', frame.forReal],
+      ]
+      for (const all of [playing, after])
+        for (const [name, r] of all) {
+          if (!inside(r, frame.whole)) wrong.add(`${name} is off the window`)
+          if (r.w / v.dp < 48 || r.h / v.dp < 38) wrong.add(`${name} is small`)
+          for (const [other, q] of all)
+            if (name < other && !apart(r, q)) wrong.add(`${name} on ${other}`)
+        }
+      // The calculator never lies over a button that is there for a finger.
+      for (const [name, r] of playing)
+        if (!apart(frame.room, r)) wrong.add(`its panel over ${name}`)
+      if (frame.room.w / v.dp < 270 || frame.room.h / v.dp < 200) wrong.add('no room for its panel')
+      const rounds: Round[] = LEVELS.flatMap((level) => {
+        const pool = ROUNDS.pool(level)
+        return [0, 7, 19, 41, 66, 93, 118].flatMap((i) => pool.slice(i, i + 1))
+      })
+      for (const round of rounds) {
+        const p = planOf(frame, round)
+        const say = (what: string): void => void wrong.add(`${what}, level ${String(round.level)}`)
+        if (!inside(p.shelf, p.area) || !inside(p.grown, p.area)) say('the shelf is off its room')
+        const boards = [...p.places, ...p.homes]
+        for (const [i, r] of boards.entries()) {
+          if (r.w / v.dp < 48 || r.h / v.dp < 48) say('a board too small for a finger')
+          for (const q of boards.slice(i + 1)) if (!apart(r, q)) say('two boards on each other')
+          for (const [name, q] of playing) if (!apart(r, q)) say(`a board on ${name}`)
+        }
+        for (const r of p.places) if (!inside(r, p.shelf)) say('a place off the shelf')
+        for (const r of p.homes) if (!inside(r, p.area, 8)) say('a board off its room')
+        for (const [i, r] of p.cards.entries()) {
+          if (!inside(r, p.mode === 'column' ? p.area : p.grown)) say('a count off the shelf')
+          if (r.h / v.dp < 52) say('a count too low')
+          for (const q of p.places) if (!apart(r, q)) say('a count on a board')
+          for (const q of p.cards.slice(i + 1)) if (!apart(r, q)) say('two counts on each other')
+          for (const [name, q] of after) if (!apart(r, q)) say(`a count on ${name}`)
+        }
+        // A rule is at least 14 dp, and 13 on the narrowest boards.
+        if (p.labels.size / v.dp < (p.w < 150 ? 13 : 14)) say('a rule too small')
+        if (p.wood / v.dp < 17) say('too little wood')
+        if (p.wood + p.labels.h > p.h) say('a label off its board')
+      }
+      expect([...wrong]).toEqual([])
+    })
+})

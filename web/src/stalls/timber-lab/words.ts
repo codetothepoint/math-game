@@ -1,18 +1,25 @@
 // specs/stalls/w09-timber-lab.md §3, §5 and TL-42: every word the Timber Lab shows or a screen reader reads.
 import type { LessonPage } from '../bakery/logic/copy.ts'
+import { spoken, type Bit } from '../shop/board.ts'
+import { chipOf } from '../shop/hollow.ts'
 import { comma } from '../shop/tens.ts'
 import { boardOf, outcome, ruleOf, type Outcome } from './mold.ts'
 import { hasBeam, type Board, type Round } from './rounds.ts'
 import { placeOf, standing, type Work } from './work.ts'
 
-const mold = (day: number): string => `Line them up by mold on day ${String(day)}.`
-/** The first round ever. The day is the only number in the banner, and it is blue. */
-export const OPENING = mold(3)
-/** TL-24: carbon isn't mold, so with an old beam among them it is spots. */
-export const openingOf = (round: Round): string =>
-  hasBeam(round) ? `Line them up by spots on day ${String(round.day)}.` : mold(round.day)
-export const secondOf = (round: Round): string =>
-  `${hasBeam(round) ? 'Fewest' : 'Least'} first. The pictures show today.`
+/** TL-24: carbon isn't mold, so with an old beam among them it is spots. The day is the only number in the banner, and it is blue. */
+export const goalOf = (round: Round): readonly Bit[] => [
+  `Line them up by ${hasBeam(round) ? 'spots' : 'mold'} on day `,
+  chipOf(String(round.day), 'times'),
+  '.',
+]
+/** What to do, under the goal. The first is the shop's own. */
+export const OPENINGS = {
+  mold: 'Least first. The pictures show today.',
+  spots: 'Fewest first. The pictures show today.',
+} as const
+export const OPENING = OPENINGS.mold
+export const openingOf = (round: Round): string => OPENINGS[hasBeam(round) ? 'spots' : 'mold']
 
 export const RESULT = {
   right: 'Yes. Least to most, all the way along.',
@@ -36,7 +43,9 @@ export const SIGN = {
   ends: (round: Round): readonly [first: string, last: string] =>
     hasBeam(round) ? ['fewest spots', 'most spots'] : ['least mold', 'most mold'],
   /** Under a count. */
-  spots: (day: number) => `spots on day ${String(day)}`,
+  spots: (day: number) => (day > 0 ? `spots on day ${String(day)}` : 'spots today'),
+  /** On a board's tag while the days go by. */
+  day: (day: number) => (day > 0 ? `day ${String(day)}` : SIGN.today),
 } as const
 
 const SAID: Readonly<Record<string, string>> = { '/': 'divided by', '×': 'times' }
@@ -66,11 +75,13 @@ export const NAME = {
     return `${SIGN.place(k)} place${end}: ${there === null ? 'empty' : NAME.board(round, there)}`
   },
   under: 'Put it back under the shelf',
+  /** Said when a board is taken up by keyboard. */
+  taken: 'Taken up. Choose a place.',
 } as const
 
 /** What the job is, after the opening line. */
 export const told = (round: Round): string =>
-  `${secondOf(round)} ${round.boards
+  `${spoken(goalOf(round))} ${round.boards
     .map((_, i) => `Board ${String(i + 1)}: ${NAME.board(round, i)}.`)
     .join(' ')}`
 /** TL-42: every count from left to right, before what the keeper says. */

@@ -25,6 +25,8 @@ export interface Wood extends Box {
 }
 /** Cells to a spot, so that a full board isn't a grid. */
 const ROOM = 1.15
+/** Every other row is so much of a cell farther on. */
+const SHIFT = 0.45
 
 const meet = (a: Box, b: Box): boolean =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
@@ -35,9 +37,9 @@ function cellsOf({ x, y, w, h, most, behind }: Wood): readonly Box[] {
   for (let size = Math.min(w, h, Math.sqrt((w * h) / need)); ; size *= 0.97) {
     const [cols, rows] = [Math.floor(w / size), Math.floor(h / size)]
     if (cols * rows < need) continue
-    const [cw, ch] = [w / cols, h / rows]
+    const [cw, ch] = [w / (cols + SHIFT), h / rows]
     const cells = Array.from({ length: cols * rows }, (_, i) => ({
-      x: x + (i % cols) * cw,
+      x: x + ((i % cols) + (Math.floor(i / cols) % 2) * SHIFT) * cw,
       y: y + Math.floor(i / cols) * ch,
       w: cw,
       h: ch,
@@ -57,7 +59,8 @@ function spread(cells: readonly Box[], many: number, random: RandomSource): read
     // The farthest of a few: the farthest of all would be a pattern.
     for (let k = 0; k < 5; k++) {
       const other = Math.floor(random() * left.length)
-      if ((far[left[other] ?? 0] ?? 0) > (far[left[at] ?? 0] ?? 0)) at = other
+      // By more than what the machine rounds, or whole parts of the board would fill up first.
+      if ((far[left[other] ?? 0] ?? 0) > (far[left[at] ?? 0] ?? 0) * 1.001) at = other
     }
     const cell = cells[left[at] ?? 0]
     left.splice(at, 1)
