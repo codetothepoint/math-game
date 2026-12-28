@@ -22,6 +22,7 @@ import {
   farBank,
   height,
 } from '../../src/places/cogsworth/land.js'
+import { PROPS, setOut } from '../../src/places/cogsworth/games/index.js'
 import { TROUGHS } from '../../src/places/cogsworth/paddock.js'
 import { BAND } from '../../src/places/cogsworth/parts.js'
 import { ONE, PRIME, SIEVED, tone } from '../../src/places/cogsworth/sieve.js'
@@ -419,9 +420,18 @@ describe('what is hidden in it', () => {
   })
 })
 
-it('TG-16: is no more to draw than Octus Valley', () => {
+it('TG-16: with its games in it, is hardly more to draw than Octus Valley', () => {
   let triangles = 0
   let calls = 0
+  // the town alone is 267 calls, and its seven games are six more: three for all of theirs that stands still, and three for all
+  // that moves. So this allows a few more than 273, where it allowed 270 for the town alone
+  setOut({
+    ...{ scene: town.root, render: makeRender(), calm: false },
+    town: { ...town, solids: [] },
+    list: Object.keys(PROPS).map((id) => ({ id, name: id, kind: 'touch' })),
+    ...Object.fromEntries(['play', 'keep', 'setAside', 'person', 'player'].map((f) => [f, () => undefined])), // prettier-ignore
+    state: () => null,
+  })
   for (const root of [town.root, country.root])
     root.traverse((o) => {
       if (!o.isMesh) return
@@ -429,5 +439,5 @@ it('TG-16: is no more to draw than Octus Valley', () => {
       triangles += (o.geometry.index?.count ?? o.geometry.getAttribute('position').count) / 3
     })
   expect(triangles).toBeLessThan(690_000)
-  expect(calls).toBeLessThan(270)
+  expect(calls).toBeLessThan(276)
 })

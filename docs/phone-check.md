@@ -27,6 +27,8 @@ Address: https://codetothepoint.github.io/math-game/
 
 13. **Port Myriad's town games:** three fill the screen. Rope the numbers off on the dock's floor, under the crane: is it easy to drag a rope over the slabs, and does its tag stay clear of your finger? Leftovers for the cat, by the yellow boat: can the gulls be counted at a glance? Free the cat, in the crate yard: does a crate stay under your finger? Four just happen: tap the water beside the stack of eight crates eight times, and once more when the octopus is up, tap a buoy out in the river and wait, tap the black rooster at Napier's Landing (AST-3R rolls over to it first), and tap the gulls at the north corner of the dock four times. Is each easy to hit, from every side? Does the town still move as smoothly as before?
 
+14. **Evenwheel's town games:** three fill the screen. The cog bench in the middle of the ring: does a cog stay under your finger, does a peg catch it easily, and does the crank go round without your hand covering the dancer? The ring of pots in the round bed: can the numbers on the flowers be read held sideways? The dovecote by the paddock: is each perch easy to hit, in one row and in two? Four just happen: tap the clock's face, the stile in the paddock, the cabbages (six times), and one of the five chairs beside the Hall. Is each easy to hit, from every side? Does the town still move as smoothly as before?
+
 ## The Bakery (`specs/stalls/w04-bakery.md` §17)
 
 1. **First round:** one line, "Help Ada make up for missing measuring cups"; the board reads `_ + _ = 1/4`, and the 1/8 pile shows how to drop a card in. The first card can be dragged at once.

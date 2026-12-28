@@ -386,12 +386,21 @@ describe('the game with two towns', () => {
     expect(town()).toMatchObject({
       name: 'Evenwheel',
       newcomer: true,
-      at: [31.5, 12, -Math.PI / 2],
+      at: [33.55, 14, -Math.PI / 2],
     })
+    expect(town().games.list.map((g: { id: string }) => g.id)).toEqual([
+      'cog-bench',
+      'ring-of-pots',
+      'dovecote',
+      'mouse-and-clock',
+      'counting-sheep',
+      'cabbage-caterpillar',
+      'musical-cats',
+    ])
     dispatchEvent(new Event('pagehide'))
     expect(store.load()).toMatchObject({
       where: { place: 'town', town: 'cogsworth', stall: null },
-      stands: { ...PORT.stands, cogsworth: { x: 33.1, z: 13 } },
+      stands: { ...PORT.stands, cogsworth: { x: 35.15, z: 15 } },
     })
     town().onBoard()
     await at('Back to the star chart')

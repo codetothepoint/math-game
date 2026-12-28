@@ -240,7 +240,7 @@ The owner, Dec 27, before going to bed: "Yes, start both", to building Evenwheel
 **Scope:**
 - [ ] The four stalls, each with its five levels, lessons and "For real?"
 - [ ] The town, its people, and the way there on World 4's map
-- [ ] Its three puzzles and four surprises
+- [x] Its three puzzles and four surprises
 
 **Gate**, for each stall: as for W5. For the town: as for W7. World 4's other towns play as before.
 

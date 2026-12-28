@@ -27,8 +27,8 @@ export const TOWNS: Readonly<Record<TownId, BuiltTown>> = {
   },
   cogsworth: {
     load: async () => (await import('../places/cogsworth/cogsworth.js')).makeCogsworth,
-    quay: { x: 31.5, z: 12, dir: -Math.PI / 2 },
-    square: { x: 0.6, z: 2.2, dir: 2.6 },
+    quay: { x: 33.55, z: 14, dir: -Math.PI / 2 },
+    square: { x: 5.3, z: 1.9, dir: -1.91 },
     ground: '#a5d48c',
   },
   growth: {

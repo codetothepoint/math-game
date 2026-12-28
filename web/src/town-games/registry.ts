@@ -13,6 +13,7 @@ export interface BuiltGame {
 
 const here = { world: 4, town: 'hearthbake' } as const
 const port = { world: 4, town: 'port-ledger' } as const
+const wheel = { world: 4, town: 'cogsworth' } as const
 export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...here, game: 'ringing-stones' },
   { ...here, game: 'duck-shuffle' },
@@ -37,6 +38,13 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...port, game: 'ringing-buoys' },
   { ...port, game: 'napiers-rooster' },
   { ...port, game: 'fussy-gulls' },
+  { ...wheel, game: 'cog-bench', load: () => import('./cog-bench/open.ts') },
+  { ...wheel, game: 'ring-of-pots', load: () => import('./ring-of-pots/open.ts') },
+  { ...wheel, game: 'dovecote', load: () => import('./dovecote/open.ts') },
+  { ...wheel, game: 'mouse-and-clock' },
+  { ...wheel, game: 'counting-sheep' },
+  { ...wheel, game: 'cabbage-caterpillar' },
+  { ...wheel, game: 'musical-cats' },
 ]
 
 export function builtGame(

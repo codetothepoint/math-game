@@ -62,7 +62,9 @@ def main() -> None:
     results.append(("real map: 6 touches, 5 toys, 5 puzzles", [kinds.count(k) for k in worlds.GAME_KINDS] == [6, 5, 5], ""))
     port = [g["kind"] for g in games["port-ledger"]]
     results.append(("real map: 4 touches and 3 puzzles in Port Myriad", [port.count(k) for k in worlds.GAME_KINDS] == [4, 0, 3], ""))
-    results.append(("real map: no other town of World 4 has games", sum(map(len, games.values())) == 23, ""))
+    wheel = [g["kind"] for g in games["cogsworth"]]
+    results.append(("real map: 4 touches and 3 puzzles in Evenwheel", [wheel.count(k) for k in worlds.GAME_KINDS] == [4, 0, 3], ""))
+    results.append(("real map: no other town of World 4 has games", sum(map(len, games.values())) == 30, ""))
     results.append(("worlds 4 and 9 have a map", [w["world"] for w in out["worlds"] if w["map"]] == [4, 9], ""))
     w9 = out["worlds"][8]["map"]
     counts = {t["id"]: (len(t["stalls"]), sum(s["open_on_arrival"] for s in t["stalls"])) for t in w9["towns"]}

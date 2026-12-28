@@ -376,7 +376,9 @@ function moving({ out, add }, f, back) {
     const { hour: h, minute: m } = hands(t)
     hour.rotation.z = h
     minute.rotation.z = m
-    bell.rotation.x = Math.sin(t * 1.5) * 0.08
+    // it swings hard when the clock strikes (the mouse's game sets how hard)
+    const { swing } = out.clock
+    bell.rotation.x = Math.sin(t * 1.5) * 0.08 * (1 - swing) + Math.sin(t * 7) * 0.5 * swing
   })
-  out.clock = { f, cogs, hour, minute, bell, face: { ...FACE, z: -back + 0.21 } }
+  out.clock = { f, cogs, hour, minute, bell, swing: 0, face: { ...FACE, z: -back + 0.21 } }
 }

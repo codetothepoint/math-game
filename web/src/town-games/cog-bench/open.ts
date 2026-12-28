@@ -727,9 +727,10 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       held.peg = pegAt({ x: c.at.x, y: c.at.y - 26 }, 74)
     },
     up(p, far) {
-      if (danced) return onward()
       const mine = grabbed
       grabbed = null
+      // the finger that turned the crank until she danced doesn't also send her off
+      if (danced) return mine ? undefined : onward()
       if (wind) {
         wind = null
         if (!far) return turnOnce()
@@ -747,12 +748,15 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         if (c) flat.append(c.node)
         return put(drag.i, drag.peg)
       }
+      const [x, y, w, h] = trayBox
+      const inTray = p.x > x && p.x < x + w && p.y > y && p.y < y + h
+      // one picked off its peg goes back, whatever else lies there where the tray is tapped
+      if (inTray && picked !== null && now.on.includes(picked)) return put(picked, null)
       const peg = pegAt(p, Math.max(46, 26 * stage.view().dp))
       if (picked !== null && peg !== null && now.on[peg] !== picked) return tapPeg(peg)
       if (mine?.i !== null && mine) return pick(picked === mine.i ? null : mine.i)
       if (peg !== null) return tapPeg(peg)
-      const [x, y, w, h] = trayBox
-      if (p.x > x && p.x < x + w && p.y > y && p.y < y + h) {
+      if (inTray) {
         if (picked !== null) return put(picked, null)
         return rattle()
       }

@@ -75,18 +75,33 @@ export function cogOutline(teeth, r, turn = 0, scale = 1) {
   }
   return p
 }
+/**
+ * A cog's round and its teeth, standing on the plane, its middle at the origin. Each tooth is a piece of its own: an outline with corners that
+ * go in, as a cog's does, can't be filled as one face. small: its teeth have no outline but the line along their tops.
+ */
+export function toothed(k, teeth, r, z0, z1, { small, ...o }) {
+  const size = r / (teeth * 0.3),
+    outline = cogOutline(teeth, r, 0, size),
+    root = r - TOOTH.deep * size
+  k.slab(disc(root, teeth * 2), z0, z1, { ...o, edge: 0 })
+  for (let i = 0; i < teeth; i++) {
+    const [a, b, c, d] = outline.slice(i * 5, i * 5 + 4),
+      // a little way into the round, so that no line shows between them
+      foot = ([x, y]) => [x * (1 - (0.12 * size) / root), y * (1 - (0.12 * size) / root)]
+    k.slab([foot(a), a, b, c, d, foot(d)], z0, z1, { ...o, edge: 0, flat: small })
+  }
+  k.path(
+    outline.map(([x, y]) => [x, y, z1 + 0.004]),
+    o.ink,
+    (o.w ?? 1) * 0.67,
+    true,
+  )
+}
 /** A brass cog standing on the plane, its middle at the origin, z0 to z1 thick. teeth and r as the stone ones; holes between its spokes. */
 export function brassCog(k, teeth, r, { z0 = 0, z1 = 0.12, spokes = 5, c = WHEEL.brass } = {}) {
   const size = r / (teeth * 0.3),
     ink = WHEEL.brassI
-  const outline = cogOutline(teeth, r, 0, size)
-  k.slab(outline, z0, z1, { c, sc: '#b97f1c', ink, edge: 0, w: 0.6 })
-  k.path(
-    outline.map(([x, y]) => [x, y, z1 + 0.004]),
-    ink,
-    0.4,
-    true,
-  )
+  toothed(k, teeth, r, z0, z1, { c, sc: '#b97f1c', ink, w: 0.6 })
   const inner = r - 0.95 * size - r * 0.1,
     hub = r * 0.24
   for (let i = 0; i < spokes; i++) {

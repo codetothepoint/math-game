@@ -5,6 +5,7 @@ import { makeTown } from '../town/play.js'
 import { CAST } from './cast.js'
 import { buildCountry } from './country.js'
 import { MIDDLE, ROWS, WORKSHOP, hop, mend, middle, oil, onTooth, weed } from './days.js'
+import { setOut } from './games/index.js'
 import { COG, YAW } from './land.js'
 import { ROOMS } from './rooms.js'
 import { buildTown } from './town.js'
@@ -26,6 +27,7 @@ export const makeCogsworth = makeTown({
   dir: YAW + 0.2,
   build: buildTown,
   country: buildCountry,
+  games: setOut,
   cast: {
     barn: CAST.george,
     garden: CAST.janaki,

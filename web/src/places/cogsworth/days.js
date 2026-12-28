@@ -53,7 +53,7 @@ export function hop(w, { free }) {
 }
 
 /** Abbas likes the middle, from where all four can be seen. */
-export const MIDDLE = [[1.9, -0.7], [-1.6, 1.5], [0.9, 2.1], [-2, -1], [3.4, 1.6], [-4.3, 0.9]] // prettier-ignore
+export const MIDDLE = [[1.9, -0.7], [-1.6, 1.5], [2, 1.9], [-2, -1], [3.4, 1.6], [-4.3, 0.9]] // prettier-ignore
 export function middle(w, play) {
   const to = elsewhere(MIDDLE, w, play)
   if (!to) return void (w.rest = 2)
