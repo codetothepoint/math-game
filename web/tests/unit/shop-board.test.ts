@@ -118,6 +118,21 @@ describe('a row as it is drawn', () => {
   })
 })
 
+it('HS-04: an exponent is smaller than its row and over it, and never too small to read', () => {
+  const up: Chip = { ...red, chip: 'seasons', up: true }
+  for (const size of [14, 16, 20, 30]) {
+    const [row] = rowsOf(['3 × 2', up], 1e4, size)
+    if (!row) throw new Error('no row')
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.innerHTML = rowAt(row, 0, 100, size, { ink: '#123', edge: '#456' })
+    const it = inkOf(svg).find((t) => t.words === 'seasons')
+    expect(it?.size).toBeCloseTo(Math.max(12.5, size * 0.72), 1)
+    const [x = 0, y = 0, w = 0, h = 0] = it?.on?.spot ?? []
+    expect(y + h).toBeLessThan(100)
+    expect(x + w).toBeCloseTo(row.w, 0)
+  }
+})
+
 it('is read out as one sentence', () => {
   expect(spoken(GOAL)).toBe('Grow 50 million cells into 1,600 million by 8:00.')
   expect(spoken(['about ', red, '.'])).toBe('about 50.')

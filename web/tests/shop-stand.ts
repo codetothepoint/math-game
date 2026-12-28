@@ -24,7 +24,11 @@ const table = (s: string): ReadonlyMap<string | undefined, number> =>
   new Map(s.split(' ').map((w, i) => [LETTERS[i], Number(w) / 100]))
 const [print, hand] = [table(FREDOKA), table(KALAM)]
 export const wideOf = (words: string, size: number, byHand = false): number =>
-  [...words].reduce((sum, c) => sum + ((byHand ? hand : print).get(c) ?? 0.6) * size, 0)
+  // A space that no row ends at is as wide as any other.
+  [...words.replaceAll('\u00a0', ' ')].reduce(
+    (sum, c) => sum + ((byHand ? hand : print).get(c) ?? 0.6) * size,
+    0,
+  )
 /**
  * Words are as wide in the test as the game's own fonts have them. The drawing's ruler is made once, as its file is read, so
  * this is called before that (`vi.hoisted`), and what it answers puts back what was there.
