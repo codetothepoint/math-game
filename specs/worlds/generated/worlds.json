@@ -2473,8 +2473,8 @@
         "name": "Fine Print",
         "skill": "w09.a.interpret-expressions",
         "skill_title": "Read an expression",
-        "job": "Phone plans, pay slips and repair bills. Say what each part of the price is really charging for.",
-        "decision": "Which piece is paid once, which is paid each time, and what happens to it if you use twice as much.",
+        "job": "A neighbor's window bill is more than they can pay. Cross off the part that brings it to exactly what they have.",
+        "decision": "Which part is paid once, which is paid at every window, and what each is worth.",
         "needs": [],
         "leads_to": [
          "savings-office",
@@ -2490,8 +2490,8 @@
         "name": "Savings Office",
         "skill": "w09.a.exponential-expression-forms",
         "skill_title": "Rewrite exponentials",
-        "job": "One bank quotes a yearly rate and another a monthly one. Find out who really pays more.",
-        "decision": "How to rewrite a year's growth as a month's.",
+        "job": "Somebody wants their money to grow into a certain amount in a few years. Find the one yearly rate that gets it there.",
+        "decision": "How one long growth splits into equal shorter ones, a year's into a month's among them.",
         "needs": [
          "fine-print"
         ],
@@ -2526,8 +2526,8 @@
         "name": "Timber Lab",
         "skill": "w09.f.exponential-forms",
         "skill_title": "Growth and decay",
-        "job": "Four samples came in with a rule each and no labels, the carbon in an old beam among them. Sort the ones that grow from the ones that fade.",
-        "decision": "Whether a rule grows or shrinks, and by what share each time.",
+        "job": "Four boards have mold, and each got a different spray. Line them up by how much mold they will have on a day to come.",
+        "decision": "Whether a rule grows or shrinks, by what share each time, and from how much.",
         "needs": [
          "culture-room"
         ],
@@ -2543,8 +2543,8 @@
         "name": "Rumor Mill",
         "skill": "w09.f.linear-vs-exponential-growth",
         "skill_title": "Linear vs exponential",
-        "job": "A print shop makes the same number of flyers every hour. A post is shared by everyone who sees it. Call when the post passes the flyers.",
-        "decision": "Which one adds and which one multiplies, and where they cross.",
+        "job": "Flyers reach the same number more people every day. A post is passed on by everyone who sees it. Send each event the way that reaches more people by its day.",
+        "decision": "Which one adds and which one multiplies, and when the second passes the first.",
         "needs": [
          "vine-wall",
          "timber-lab"
@@ -2560,8 +2560,8 @@
         "name": "Seed Bank",
         "skill": "w09.f.interpret-parameters",
         "skill_title": "What the parameters mean",
-        "job": "Old growth records have rules but no labels. Match each rule to its plant.",
-        "decision": "Which number is the start and which is the growth.",
+        "job": "The label on a jar says how a patch should grow, as a rule. Plant the patch it describes.",
+        "decision": "Which number is the start, and what the other one does every season.",
         "needs": [
          "rumor-mill"
         ],
@@ -2574,7 +2574,7 @@
         "name": "Vine Wall",
         "skill": "w09.f.average-rate-of-change",
         "skill_title": "Average rate of change",
-        "job": "A camera took a picture of the vine now and then. Say how fast it grew between any two.",
+        "job": "A camera took a photo of the vine now and then. Pin the two it grew fastest between.",
         "decision": "Which two readings to compare, and over how long.",
         "needs": [
          "coaster-yard"
@@ -2592,8 +2592,8 @@
         "name": "Luthier",
         "skill": "w09.n.rational-irrational-closure",
         "skill_title": "Closed or not",
-        "job": "Inlay a guitar neck. Some lengths are exact fractions of the string, and some, like most of the frets, never can be. Join pieces end to end, or cut one to a share of another, and say which results a ruler could ever mark exactly.",
-        "decision": "Whether adding or multiplying two lengths gives an exact fraction, and how you know without measuring.",
+        "job": "A pearl diamond √2 wide is set in a slot in a guitar neck. Fill the rest of the slot exactly.",
+        "decision": "Which lengths can ever add up to a whole number, and how you know without measuring.",
         "needs": [],
         "leads_to": [],
         "earlier_needs": [

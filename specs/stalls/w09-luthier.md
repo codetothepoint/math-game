@@ -1,0 +1,94 @@
+# Stall build spec: Luthier (World 9, Halflife Hollow)
+
+Status: **draft v1** — Dec 28, 2026. Teaches `w09.n.rational-irrational-closure` (N.RN.B.3). What it shares with the town's other shops is `w09-hollow-shops.md` (**HS-nn**). Pictures: `specs/design/world-09/growth/reference/luthier-*.png`.
+
+## 1. The job
+Marie inlays guitar necks. A pearl diamond is set in a slot: a square 1 cm on a side, turned on its corner, so it is √2 cm wide. **Fill the rest of the slot exactly.**
+
+**The decision** (TS-10) is which lengths can ever add up to a whole number once there is a √2 in the slot: a plain piece can come very close and never fits; only a piece with a √2 taken away does.
+
+**Made simpler:** a real guitar maker would cut a piece to fit. Here the pieces are what they are.
+
+## 2. One round
+- LU-01: The slot, up close, with a ruler along it from 0 to its length, and gold marks at both ends. The diamond is in it already and stays. It says `√2`, "about 1.41".
+- LU-02: Under it is a rack with five to seven pieces, each drawn as long as it is, with its length on it: `3`, `3 3/5`, `1/2`, `2 − √2`. Pieces with a √ in them say what they are about in small numbers when they are held or in the slot.
+- LU-03: The player drags a piece up, or taps it, and it goes in after what is there. Tapping a piece in the slot takes it out, and the rest close up. A piece may stick out over the end; one that would stick out by more than 1 cm goes back.
+- LU-04: The paper writes the sum as it stands, `√2 + 3 1/2`, and after the equals sign the goal (HS-03). It never says what the sum comes to.
+- LU-05: Submit is live with a piece in the slot.
+
+## 3. What happens
+A cover slides over the slot and a lens looks at the end of it.
+
+| Result | What the player sees | Marie says |
+|--------|----------------------|------------|
+| Exact | The cover closes flush. On the paper the √2s cross each other out | "Yes. The roots cancel, so it fits exactly." |
+| Off by less than 0.2 cm | It looks right until the lens shows by how much it is out: "0.014 cm too long" | "Not yet. So close, but never exact." |
+| Too long | It sticks out, with the amount | "Not yet. That sticks out." |
+| Too short | A gap, with the amount | "Not yet. That leaves a gap." |
+
+- LU-10: How far it is out is worked out from the exact lengths, and written to three decimals with "about" where it doesn't end.
+
+## 4. Levels
+| Level | The banner | What is new |
+|-------|------------|-------------|
+| 1 | "Fill the 5 cm slot exactly." | One √2 to cancel |
+| 2 | "Fill the 5 cm slot exactly." | Shares of it: ½√2, ¾√2 |
+| 3 | "Fill the 4 cm slot, if you can." | Sometimes it can't be done, and the player says so |
+| 4 | "Pick a diamond, then fill the slot." | √2 × √2 is 2: a diamond from the right square is a plain length |
+| 5 | "Which jumps land exactly halfway?" | Frets: each jump multiplies |
+
+The second line: "The diamond stays. What else do you need?", at 3 "Or say that it can't be done.", at 4 "Some diamonds are a whole number wide.", at 5 "Each jump makes the string shorter."
+
+- LU-20: **Every round** has at least one set of plain pieces that comes within 0.1 cm and isn't exact, and exactly one or two sets that are. At level 1 at least two pieces have a √2 in them, and one of them doesn't lead anywhere (`√2 − 1`, or one whose partner isn't in the rack), so taking "the piece with the root" isn't enough.
+- LU-21: Slots of 3 to 7 cm. Plain pieces are whole numbers, halves, thirds, quarters and fifths. Pieces with a root are `a − √2`, `a − ½√2` and the like, and are at least 0.25 cm long.
+- LU-22: Level 2: the pearl is a diamond, or half or three quarters of one, and what cancels it is made of one or two pieces.
+- LU-23: Level 3 has a **Can't be done** button beside the rack, which is an answer: it empties the slot and lights up, and Submit is live. In half the rounds it is true: no set of the pieces is exact, though the rack has roots in it. Marie: "Yes. No set of these can lose the root." and "Not yet. There is a way to cancel the root." After a wrong "can't be done" the way isn't shown.
+- LU-24: Level 4: the slot is empty. In a tray lie squares, each with its side on it: `1`, `√2`, `2`, `√8`, `√18`. The one the player picks turns on its corner in the slot, and its width is its side times √2: `√2 × √2 = 2`. Then plain pieces fill the rest. The paper writes `√2 × √2 + 3`. Marie: "Yes. Root 2 times root 2 is exactly 2." for `√2`, and for the others "Yes. That diamond is a whole number wide."
+- LU-25: Level 5: the guitar's whole string. Each card is a jump of so many frets and says what it divides the string by: `2^(5/12)`, "about 1.33". The player picks two jumps, at the harder end three, which are made one after the other. They land halfway when the exponents add up to 1, or at a quarter of the string when to 2. Some cards come close: 6 and 7 frets. Marie: "Yes. The parts of 12 add up to a whole.", "Not yet. That lands short of the middle." and "Not yet. That goes past the middle." For a quarter of the string the banner is "Which jumps land exactly on a quarter?" and the lines say "short of the mark" and "past the mark".
+- LU-26: Fixed first rounds:
+
+| Level | The slot | In the rack | Right |
+|-------|----------|-------------|-------|
+| 1 | 5 cm, diamond √2 | 3 3/5, 1, 1/2, 3, 3 1/2, 2 − √2, √2 − 1 | 2 − √2 and 3 |
+| 2 | 5 cm, ¾ of a diamond | 2 − ½√2, 1 − ¼√2, 2, 1 1/2, 3 − √2, 4 | 2 − ½√2, 1 − ¼√2 and 2 |
+| 3 | 4 cm, diamond √2 | 2 3/5, 1, 1 1/2, 3 − ½√2, 2 | It can't be done |
+| 4 | 5 cm | Squares 1, √2, 2; pieces 3, 3 1/2, 2, 2 1/5 | √2, which is 2 wide, and 3 |
+| 5 | Half the string, two jumps | 3, 4, 5, 6, 7 frets | 5 and 7 |
+
+- LU-27: Harder as it goes: first the exact set has two pieces, then three; first the near miss is a tenth out, then a hundredth.
+
+## 5. Words
+- LU-30: Learn how uses a walk across a square, never pieces:
+
+| Step | Heading | Drawn | Words |
+|------|---------|-------|-------|
+| 1 | Two kinds of number | A square's side, 1, and its diagonal, √2 | "The side is 1. Straight across is √2, which no fraction can be." |
+| 2 | Add a fraction | √2 + 1/3 on a number line, still between the ticks | "Add any fraction to √2 and it still isn't one." |
+| 3 | Take it away again | √2 − √2 = 0 | "Only another √2, taken away, gets rid of it." |
+
+- LU-31: Learn more:
+
+| Step | Heading | Drawn | Words |
+|------|---------|-------|-------|
+| 1 | The words for it | Two baskets: 1/3, 7, 0.25 and √2, π | "Fractions are *rational* numbers. √2 and π are *irrational*." |
+| 2 | Closed | 1/3 + 1/4 = 7/12, 1/3 × 1/4 = 1/12 | "Add or multiply two rationals and you get a rational. They are *closed*." |
+| 3 | Mixed | √2 + 1/3, and √3 × √3 = 3 | "A rational plus an irrational is irrational. Two irrationals can go either way." |
+
+  No rack has a third with √2 alone, and no square has the side √3 (TS-35).
+- LU-32: **For real?** Heading: "Are guitars really irrational?"
+
+| Picture | Heading | Words |
+|---------|---------|-------|
+| A guitar neck, its frets getting closer | Every fret is a share | "Each fret shortens the string by the same share, a twelfth root of 2." |
+| The twelfth fret, halfway | One lands exactly | "The twelfth is exactly halfway along the string." |
+| A ruler beside the other frets | The rest never do | "No fret before it lands on an exact fraction of the string." |
+
+  Last line: "So makers cut as close as they can. No ruler has a mark for it."
+
+## 6. On the screen
+- LU-40: Wide: the neck over the whole width with the slot on it, the rack under it, the paper and Submit at the right. Upright: neck, rack, paper. A piece is drawn to the slot's own scale in the rack too, so lengths can be compared by eye.
+- LU-41: By keys and by ear: each piece is a button that says its length and whether it is in the slot. The result says the exact sum in words and how far out it is.
+- LU-42: Sounds: wood on wood as a piece goes in, a note for each jump at level 5, at its true pitch.
+
+## Sources
+Fret spacing: Liutaio Mottola, "The Myth of the 'Rule of 18'" and "Scale length".

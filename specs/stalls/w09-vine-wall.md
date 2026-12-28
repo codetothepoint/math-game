@@ -1,0 +1,92 @@
+# Stall build spec: Vine Wall (World 9, Halflife Hollow)
+
+Status: **draft v1** — Dec 28, 2026. Teaches `w09.f.average-rate-of-change` (F.IF.B.6). What it shares with the town's other shops is `w09-hollow-shops.md` (**HS-nn**). Pictures: `specs/design/world-09/growth/reference/vine-wall-*.png`.
+
+## 1. The job
+Lise watches a vine climb a wall. A camera took a photo of it now and then, never at even times. **When did it grow fastest?** The player pins the two photos it happened between.
+
+**The decision** (TS-10) is what to compare: not how much it grew, but how much for each day it took.
+
+## 2. One round
+- VW-01: Five photos hang on a board in the order they were taken. Each has the vine beside a ruler, its height in teal (`36 cm`) and its day in blue (`day 7`). The gaps between the photos are all the same, whatever the time between them, and that is what misleads.
+- VW-02: Tapping a photo pins it, with a red pin and a gold frame. Tapping a pinned one takes its pin out. With two pinned, tapping a third moves the pin that was put in first. Submit is live with two pinned.
+- VW-03: The paper writes the average as it stands: how much it grew over how long it took, `(36 − 20) cm / (7 − 3) days`, the later photo first, and after the equals sign "how many cm a day?". It never works it out.
+- VW-04: Any two photos can be pinned, neighbors or not. What is judged is their average.
+
+## 3. What happens
+The photos slide apart to their real days along a graph, the vines stand at their days, and a string joins the tips of each neighboring pair with its cm a day. The player's two are joined by a gold string, straight across whatever lies between.
+
+| Result | What the player sees | Lise says |
+|--------|----------------------|-----------|
+| Right | Their string is the steepest, in gold with its number big | "Yes. That is its fastest stretch." Where the biggest jump was another: "Yes. The biggest jump just took longer." |
+| They picked the biggest jump | Their string with its number, and a steeper one beside it | "Not yet. That jump was big, but it took days." |
+| Anything else | The same | "Not yet. Look for a steeper string." |
+
+- VW-10: After a miss every string has its number, so the player can see which is steepest and why. The paper has what theirs came to, `= 4 cm a day`.
+- VW-11: An average that doesn't come out in whole numbers is written to one decimal, with ≈.
+
+## 4. Levels
+| Level | The banner | What is new |
+|-------|------------|-------------|
+| 1 | "When did the vine grow fastest?" | Growth for each day |
+| 2 | "When did the vine grow slowest?" or "When did the vine shrink fastest?" | The least; and in the second, snails eat it, so an average is below zero |
+| 3 | "Which photos average exactly 4 cm a day?" | An average over a longer stretch, across photos in between |
+| 4 | "Where is this curve steepest?" or "Where is this curve flattest?" | A curve with no numbers on it: read the squares |
+| 5 | "When does it first beat 25 a day?" | A rule in place of photos |
+
+The second line is "Pick the two photos it happened between." at levels 1 and 2, "Pick any two." at 3, "Pick the two dots it happens between." at 4 and "Pick a day. Nobody took photos this time." at 5.
+
+- VW-20: **Rounds at 1 to 3.** Days from 0 to at most 12, heights from 4 to 40 cm in whole centimeters, and neighbors' averages all whole numbers. At level 1 one pair of neighbors is faster than every other by at least 1 cm a day. It is the biggest jump in about a third of the rounds and the shortest time in about a third, never both at once, so neither gives it away; and it is each of the four pairs about as often.
+- VW-21: At level 2 a round of shrinking has two or three stretches where the vine gets shorter, so being below zero isn't enough. Averages below zero are written with a minus: `−3 cm a day`. "Slowest" is only asked where it always grew.
+- VW-22: At level 3 the average asked for is 2, 3, 4, 5 or 6. No two neighbors have it. One or two pairs do, and any of them is right. Lise: "Yes. On average, exactly." and "Not yet. Yours is too steep." or "Not yet. Yours is too flat."
+- VW-23: At level 4 one smooth curve runs over a grid of unnumbered squares, always upward, with five dots on it, not evenly spaced. The one that is right differs from the next by at least a fifth. The dots can't be told apart by counting which are nearest. The result writes the squares: "3 up, 1 along". Lise: "Yes. That is the steepest part." or "Yes. That is the flattest part."; a miss is "Not yet. Look for a steeper string." or "Not yet. Look for a flatter string."
+- VW-24: At level 5 the paper has a rule, `height = 5 × 2^days`, `days² + 3` or `2 × days² + 5`, and the board has eight blank photos, each a day long: "day 3 to 4". The player picks the first in which it grows more than so many cm. No day comes out at exactly that many. The paper writes the subtraction with the days put in, `5 × 2^4 − 5 × 2^3`, and works out nothing. The result draws every day's growth as a bar up to the player's pick, against a line at the number asked for. Lise: "Yes. Every day before that was slower.", "Not yet. That day it grew less." or "Not yet. It beat that on an earlier day."
+- VW-25: Fixed first rounds:
+
+| Level | The round | Right |
+|-------|-----------|-------|
+| 1 | Day 0: 10, day 2: 14, day 3: 20, day 7: 36, day 9: 40 | Days 2 and 3, 6 a day (not 3 to 7, which is 16 cm) |
+| 2 | Slowest: day 0: 5, day 1: 8, day 4: 20, day 8: 28, day 10: 38 | Days 4 and 8, 2 a day (not 0 to 1, the smallest jump) |
+| 3 | 4 a day: day 0: 6, day 2: 8, day 4: 22, day 5: 25, day 8: 34 | Days 0 and 4 |
+| 4 | Steepest, with the biggest climb over the longest way | The third pair |
+| 5 | 5 × 2^days, more than 25 cm a day | Day 3 to 4: it grows 5, 10, 20 and then 40 |
+
+- VW-26: At levels 3 and 5 the number in the banner is the round's own.
+- VW-27: Harder as it goes: at 1 and 2 first the two best averages are 3 or more apart, then 2, then 1. At 3 first one photo lies between, then two. At 4 the difference goes from a half down to a fifth. At 5 first a doubling, then squares, then both with bigger numbers.
+
+## 5. Words
+- VW-30: Learn how uses a snail on a path, never a vine:
+
+| Step | Heading | Drawn | Words |
+|------|---------|-------|-------|
+| 1 | How far, and how long | A snail's path with marks: 12 cm in 3 minutes | "It went 12 cm in 3 minutes. That is 4 cm each minute." |
+| 2 | Share it out | 12 split into 3 equal parts | "Divide how much it changed by how long it took. 12 ÷ 3 = 4." |
+| 3 | Longer isn't faster | 12 cm in 3 minutes beside 14 cm in 7 | "14 cm sounds like more. But over 7 minutes it is only 2 a minute." |
+| 4 | See it | Both as strings on a graph | "On a graph the faster one is the steeper one." |
+
+- VW-31: Learn more:
+
+| Step | Heading | Drawn | Words |
+|------|---------|-------|-------|
+| 1 | Its name | The fraction, with names | "This is the *average* *rate* *of* *change*: the change in one thing over the change in another." |
+| 2 | It is a slope | A line through two points of a curve | "It is the *slope* of the straight line through two points of the graph." |
+| 3 | What it hides | A curve that wiggles over one string | "An average doesn't say what happened in between. It could stop, race, or even go back." |
+
+  No round has 12 cm in 3 days or 14 in 7 (TS-35).
+- VW-32: **For real?** Heading: "Can a plant grow that fast?"
+
+| Picture | Heading | Words |
+|---------|---------|-------|
+| Kudzu over a fence and a shed | This vine can | "Kudzu can grow a foot in a single day." |
+| A camera on a stand before a plant | Cameras can see it | "Film crews take one picture, wait, and take the next." |
+| A strip of film with a sprout on it | Then play it fast | "Weeks of growing go by in a few seconds." |
+
+  Last line: "A foot is about 30 cm. So that is 30 cm a day."
+
+## 6. On the screen
+- VW-40: Wide: the board with five photos in a row. Upright: three over two, the row's order kept, each with its day clear. The graph of the result takes the board's place.
+- VW-41: By keys and by ear: each photo is a button that says "day 3, 20 cm" and whether it is pinned; at level 4 "dot B, 3 squares along and 2 up from dot A"; at level 5 "day 3 to 4". The result says every stretch's average.
+- VW-42: Sounds: a soft tap as a pin goes in, a note as each string is joined, higher when it is steeper.
+
+## Sources
+Kudzu: Florida Museum, "Five facts: kudzu in Florida". Filming plants: PetaPixel, Jan 21, 2022, on the BBC's *The Green Planet*.
