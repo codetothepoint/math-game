@@ -22,8 +22,10 @@ The stacks grow, one after another, to the end.
 | Too high | The stack goes past. What it goes past by lifts off the top, with its amount | "Not yet. Each year grows the new money too." |
 | Too low | It stops short, with the gap marked | "Not yet. It stops short of the line." |
 
-- SO-10: **Why.** Where the player shared the gain out evenly (22% for 44 in two years), what lifts off is named for what it is: "+$4.84: 22% of the $22".
-- SO-11: Amounts are exact, to the cent.
+At level 3, where the times are parts of one year, too high is "Not yet. Each part grows the new money too."
+
+- SO-10: **Why.** Where the player shared the gain out evenly (22% for 44 in two years), what lifts off is named for what it is: "+$4.84: 22% of the $22". Where the even share lies between two notches, either of them is that same idea, but what lifts off isn't quite all of it, so the words say only what is so: "35% of the $35 is $12.25". For three times or more it is "Growing the growth adds ≈ $37.63", and where three years shrink "The later years lost ≈ $81.79 less".
+- SO-11: Amounts are worked out exactly and written to the cent. The goal always is a whole number of cents. What a miss comes to can lie between two (`1,000 × 1.11^3`): then it is written to the nearest, with ≈ for the equals sign. At level 3 the paper has at most four places.
 
 ## 4. Levels
 | Level | The banner | What is new |
@@ -32,18 +34,20 @@ The stacks grow, one after another, to the end.
 | 2 | "Grow $1,000 into $1,331 in 3 years." | Three times |
 | 3 | "Grow 44% a year, paid every six months." | A year split into parts: from the year's rate to a shorter one's |
 | 4 | "Which offer pays the most in a year?" | Offers on different clocks |
-| 5 | "This $10,000 van drops to $6,400 in 2 years." | Shrinking |
+| 5 | "This van drops from $10,000 to $6,400." | Shrinking |
 
-The second line: "Pick one yearly rate for both years." (or "for all three years."), at 3 "Pick the rate for each half." (or "each quarter."), at 4 "Put them on the same clock first.", at 5 "It loses the same share each year. Pick it."
+The second line: "Pick one yearly rate for both years." (or "for all three years."), at 3 "Pick the rate for each half." (or "for every four months.", "for each quarter."), at 4 "Put them on the same clock first.", at 5 "It loses the same share in both years. Pick it." (or "in all three years.").
 
-- SO-20: **Levels 1 and 2.** The rate is one whose power is exact to the cent. Level 1: 10 to 60%, starting from $50 to $1,000. Level 2: 10, 20, 25, 30, 40 or 50%. The gain shared out evenly is always at least a whole notch away from the answer and always on the slider or between two of its notches, and there is always at least one notch beyond it. The slider has 11 to 17 notches, 1, 2 or 5 apart, and starts and ends somewhere else each round, so the answer is at no usual place on it. It starts at its low end.
-- SO-21: Harder as it goes: first the easy squares (10, 20, 30, 40, 50%), then 12, 15, 25 and 60%, then starting amounts that aren't a 1 with zeros.
-- SO-22: **Level 3.** The year is one bar that splits into 2 halves, 3 terms of four months or 4 quarters. The start is always 1 dollar's worth, "100%", so only the rates are left: `1.21 = 1.10^2`. The paper writes `(1 + 0.10)^2 = 1.21`, with "times a year" at the exponent. Asked are 21, 44, 69, 96 and 125% for halves, 33.1 and 72.8% for four months, 46.41% for quarters.
-- SO-23: **Level 4.** Three cards on the desk, each with a rate and a clock: "1% every month", "3% every quarter", "12.5% every year". On each is a dial that says how many times a year it is paid: 1, 2, 3, 4, 6 or 12. The dial is the exponent: turned, it writes `1.01^12` and the year's growth it makes, `≈ 12.7% a year`. Then the player puts a gold ribbon on the best one. Submit is live when all three dials have been set and the ribbon is on. The round is right when every dial is right and so is the ribbon. The best is each of the clocks about as often, and all three yearly growths differ as they are written, to one decimal.
+- SO-20: **Levels 1 and 2.** The rate is one whose power is exact to the cent. Level 1: 15, 20, 25, 30, 40, 50 or 60%, starting from $50 to $1,000. Level 2: 10, 20, 25, 30, 40 or 50%.
+- SO-20a: **Every slider**, at levels 1, 2, 3 and 5, has 11 to 17 notches, 1, 2 or 5 apart, and starts at its low end. The gain (or the loss) shared out evenly is always at least a whole notch away from the answer, so that neither notch beside it is right, and always on the slider or between two of its notches, with at least one notch beyond it. That is why two years never ask for 10 or 12%: their even shares are 10.5 and 12.72.
+- SO-20b: **No giveaway** (HS-15). Every slider starts and ends somewhere else, and the answer lies low, in the middle and high on it about as often, as far as its even share leaves room; it is never at an end. But for a level's first round there is always another notch as plain as the answer, a ten beside a ten. Sharing evenly and then going down to the next ten, or the next five, finds it in less than half of a level's rounds.
+- SO-21: Harder as it goes: first the easy squares (20, 30, 40, 50%, and 10% at level 2), then 15, 25 and 60%, then starting amounts that aren't a 1 with zeros. (25% three times is only ever exact from one of those.)
+- SO-22: **Level 3.** The year is one bar that splits into 2 halves, 3 terms of four months or 4 quarters. The start is always 1 dollar's worth, "100%", so only the rates are left: `1.44 = 1.20^2`. The paper writes `(1 + 0.20)^2 = 1.44`, with "times a year" at the exponent. Asked are 32.25, 44, 56.25, 69, 96, 125 and 156% for halves, 33.1 and 72.8% for four months, 46.41% for quarters: first some of the halves, then others and 72.8%, then the bigger halves with 33.1, 72.8 and 46.41%. 21% isn't asked: it is the lesson's (SO-30), and its even share, 10.5%, is too near.
+- SO-23: **Level 4.** Three cards on the desk, each with a rate and a clock: "1% every month", "3% every quarter", "12.5% every year". On each is a dial that says how many times a year it is paid: 1, 2, 3, 4, 6 or 12. The dial is the exponent: turned, it writes `1.01^12` and the year's growth it makes, `≈ 12.7% a year`. Then the player puts a gold ribbon on the best one. Submit is live when all three dials have been set and the ribbon is on. The round is right when every dial is right and so is the ribbon. Dials and ribbon can be set in any order. The three clocks are always different ones. The best is each of the clocks about as often, and as often the one that pays most often as the one that pays least often and the one between; it lies at each place on the desk as often; and all three yearly growths differ as they are written, to one decimal. Multiplying the rate by its clock ("1% × 12 is 12%") picks the best one in less than half of the rounds. First come months, quarters, halves and years, then also two and four months, then those with offers within 2% of each other where there are such.
   - "Yes. On one clock you can see it."
   - A wrong dial: that card's calendar shows its payments through the year, and "Not yet. Count how often it pays in a year."
   - Right dials, wrong ribbon: "Not yet. Look at the yearly numbers."
-- SO-24: **Level 5.** The stacks shrink: what is lost each year is a dashed coral piece on top. The multiplier is less than one, and the paper says how: `10,000 × 0.80^2`, "1 − 20%". Rates 10, 20, 25, 30, 40 and 50%, for 2 or 3 years; vans, bikes, phones and boats. Sameera: "Yes. The same share each time, right on the line.", "Not yet. It loses less when there is less left." where it dropped too little, and "Not yet. It drops below the line." where too much.
+- SO-24: **Level 5.** The stacks shrink: what is lost each year is a dashed coral piece on top. The multiplier is less than one, and the paper says how: `10,000 × 0.80^2`, "1 − 20%". Rates 20, 25, 30, 40 and 50%, for 2 or 3 years; vans, bikes, phones and boats, with prices and goals in whole dollars ($562.50 is the one with cents: 25% twice off $1,000). Two years come first, then 25% and three years, then prices that aren't a 1 with zeros. Sameera: "Yes. The same share each time, right on the line.", "Not yet. It loses less when there is less left." where it dropped too little, and "Not yet. It drops below the line." where too much.
 - SO-25: Fixed first rounds:
 
 | Level | The round | Right |
@@ -69,10 +73,10 @@ The second line: "Pick one yearly rate for both years." (or "for all three years
 | Step | Heading | Drawn | Words |
 |------|---------|-------|-------|
 | 1 | Its name | A stack with interest on interest | "Growing the growth too is called *compound* growth." |
-| 2 | Change the clock | `1.01^12` and `(1.01^12)^t` | "1.01 each month is 1.01^12 each year. Same growth, *another* *form*." |
+| 2 | Change the clock | `1.02^12` and `(1.02^12)^t` | "1.02 each month is 1.02^12 each year. Same growth, *another* *form*." |
 | 3 | Go the other way | `1.21^(1/2) = 1.1` | "A half as an exponent undoes a square. 1.21^(1/2) is 1.1." |
 
-  No round starts from 100 and ends at 121 (TS-35).
+  No round starts from 100 and ends at 121, none goes from $100 by 10%, none asks for 21%, and no offer is 2% every month (TS-35).
 - SO-32: **For real?** Heading: "Does it matter how often?"
 
 | Picture | Heading | Words |
