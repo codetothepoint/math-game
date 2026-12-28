@@ -1,6 +1,7 @@
 import { clap, GULLS, read, ROWS, spots, write } from '../../../town-games/fussy-gulls/gulls.ts'
 import { WEST } from '../land.js'
-import { clamp, ease, gull, put } from './animals.js'
+import { clamp, ease, put } from '../../town/copies.js'
+import { gull } from './animals.js'
 // Thirteen gulls at the north corner of the dock, and the bollard one of them always ends up on
 // (specs/games/w04-port-ledger.md PG-701 to PG-704).
 export { read }

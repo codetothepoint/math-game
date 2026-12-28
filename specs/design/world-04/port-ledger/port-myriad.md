@@ -56,7 +56,7 @@ What each is, is in `specs/games/w04-port-ledger.md`. The owner, Dec 27, on wher
 | Game | Where (x, z) | What it belongs to |
 |------|--------------|--------------------|
 | Dock ropes | painted on the dock, 3 by 3, its middle at (7.4, -27); AST-3R stops at (5.35, -27) | Room marked out for cargo, on the way from the crane to Harbor Board. It lies flat, and anyone can roll over it. Two teal posts stand at its far corners, one with the rope |
-| Leftovers for the cat | (2.75, 29.1); AST-3R stops at (0.95, 29.1) | The yellow rowing boat's catch: a crate of fish, a rail with gulls on it, and a black and white cat with a red dish |
+| Leftovers for the cat | (3, 29); AST-3R stops at (1.2, 29) | The yellow rowing boat's catch: a crate of fish, a rail with gulls on it, and a black and white cat with a red dish |
 | Free the cat | (6.3, -10.7); AST-3R stops at (4.25, -10.7) | The fenced yard where the harbor crane sets down what it unloads. The way from the gate to Warehouse Floor goes past it |
 | Crate octopus | the water at (-2.5, 21.4), and eight crates on the edge at (1.05, 21.4) | The end of the row of cargo that can be counted |
 | Ringing buoys | (-7.4, 12.4) and (-9.8, 15.6); the whale comes up at (-14, 10.8) | The river. They mark the way in to the Landing, clear of it |

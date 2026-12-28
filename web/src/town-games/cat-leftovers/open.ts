@@ -5,18 +5,7 @@ import { cat, countingHouse, fish, flying, gull, stone, TUXEDO } from '../harbor
 import { makeSign } from '../signs.ts'
 import { ease, lerp, makeStage, type Point, type Step } from '../stage.ts'
 import type { GameHost } from '../types.ts'
-import {
-  come,
-  each,
-  fed,
-  FISH,
-  left,
-  type Lunch,
-  NEW,
-  next,
-  read,
-  write,
-} from './leftovers.ts'
+import { come, each, fed, FISH, left, type Lunch, NEW, next, read, write } from './leftovers.ts'
 
 interface Layout {
   readonly size: readonly [number, number]

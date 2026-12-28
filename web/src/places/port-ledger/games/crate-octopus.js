@@ -2,7 +2,7 @@ import { CRATES, place, read, tap, write } from '../../../town-games/crate-octop
 import { C } from '../../town/parts.js'
 import { WATER } from '../harbor.js'
 import { YAW } from '../land.js'
-import { clamp, ease, put, ripple, span } from './animals.js'
+import { clamp, ease, put, ripple, span } from '../../town/copies.js'
 // The octopus off the quay, and the eight crates it can't leave alone (specs/games/w04-port-ledger.md PG-401 to PG-405).
 export { read }
 /** The middle of the water it lives in. */

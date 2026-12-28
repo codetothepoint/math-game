@@ -1,10 +1,11 @@
 import { GULLS, NEW, read } from '../../../town-games/cat-leftovers/leftovers.ts'
 import { C } from '../../town/parts.js'
-import { cat, gull, put, TUXEDO } from './animals.js'
+import { put } from '../../town/copies.js'
+import { cat, gull, TUXEDO } from './animals.js'
 // Where the yellow boat lands its catch: a crate of fish, gulls on the rail and a cat with a dish
 // (specs/games/w04-port-ledger.md PG-202, PG-206).
-export const at = { x: 2.75, z: 29.1 },
-  stand = [0.95, 29.1]
+export const at = { x: 3, z: 29 },
+  stand = [1.2, 29]
 const RAIL = { x: 0.8, high: 0.5, apart: 0.3 },
   MOST = GULLS[1]
 export const solids = [

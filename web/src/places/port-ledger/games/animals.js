@@ -1,5 +1,4 @@
-import * as THREE from 'three'
-// The gulls and the two cats of Port Myriad's games, each standing on (0, 0, 0) and looking along z, and where to put copies.
+// The gulls and the two cats of Port Myriad's games, each standing on (0, 0, 0) and looking along z.
 const beak = { c: '#ffb23d', ink: '#7a4a0b', w: 0.5 },
   white = { c: '#fffdf8', ink: '#5b6677', n: 8, m: 4, w: 0.7 },
   grey = { c: '#aebbcc', ink: '#5b6677', w: 0.6 }
@@ -91,37 +90,3 @@ export function cat(k, { c, dark, ink, pale }) {
     { ...fur, c: dark },
   )
 }
-
-const [m, p, s, q, e] = [
-  new THREE.Matrix4(),
-  new THREE.Vector3(),
-  new THREE.Vector3(),
-  new THREE.Quaternion(),
-  new THREE.Euler(0, 0, 0, 'YXZ'),
-]
-/** Where a copy goes: turned round y first, then tipped forward and rolled. */
-export const put = (x, y, z, turn = 0, size = 1, tip = 0, roll = 0) =>
-  m.compose(p.set(x, y, z), q.setFromEuler(e.set(tip, turn, roll)), s.setScalar(size))
-const [up, way] = [new THREE.Vector3(0, 1, 0), new THREE.Vector3()]
-/** Where a copy of something one high goes, to reach from a to b. */
-export function span(a, b, wide = 1) {
-  way.set(b[0] - a[0], b[1] - a[1], b[2] - a[2])
-  const long = Math.max(1e-4, way.length())
-  q.setFromUnitVectors(up, way.divideScalar(long))
-  return m.compose(p.set(...a), q, s.set(wide, long, wide))
-}
-/** A ring lying on the water, 1 from its middle. */
-export function ripple(k) {
-  const rim = (r) =>
-    Array.from({ length: 18 }, (_, i) => {
-      const a = (i / 18) * 2 * Math.PI
-      return [Math.sin(a) * r, 0, Math.cos(a) * r]
-    })
-  k.solid(
-    [...rim(1), ...rim(0.87)],
-    Array.from({ length: 18 }, (_, i) => [i, (i + 1) % 18, 18 + ((i + 1) % 18), 18 + i]),
-    { c: '#dff5fd', flat: 1 },
-  )
-}
-export const ease = (t) => t * t * (3 - 2 * t)
-export const clamp = (t) => Math.max(0, Math.min(1, t))

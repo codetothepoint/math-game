@@ -1,7 +1,7 @@
 import { read, SOOTY } from '../../../town-games/napiers-rooster/rooster.ts'
 import { C } from '../../town/parts.js'
 import { YAW } from '../land.js'
-import { put } from './animals.js'
+import { put } from '../../town/copies.js'
 // Napier's black rooster on the landing (specs/games/w04-port-ledger.md PG-601 to PG-603).
 export { read }
 export const at = { x: -2.3, z: 3.5 }

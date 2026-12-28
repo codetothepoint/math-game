@@ -1,6 +1,6 @@
 import { read, rings as ringsOn, TOGETHER } from '../../../town-games/ringing-buoys/buoys.ts'
 import { WATER } from '../harbor.js'
-import { clamp, ease, put, ripple } from './animals.js'
+import { clamp, ease, put, ripple } from '../../town/copies.js'
 // Two bell buoys out past the dock, and who answers them (specs/games/w04-port-ledger.md PG-501 to PG-504).
 export { read }
 const BUOYS = [
