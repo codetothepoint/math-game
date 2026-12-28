@@ -889,7 +889,7 @@ eachFold(
   },
 )
 
-test('CR-02, CR-33: the first round at the Culture Room by touch: the flask slid back to its hour, Submit, and the next', async ({
+test('CR-02, CR-33, CR-61: the first round at the Culture Room by touch: the flask slid to its hour, a look at the real world, Submit, and the next', async ({
   page,
   context,
 }) => {
@@ -898,16 +898,25 @@ test('CR-02, CR-33: the first round at the Culture Room by touch: the flask slid
   const flask = page.getByRole('slider', { name: 'The flask' })
   await expect(flask).toHaveCount(1, { timeout: 30_000 })
   await page.waitForTimeout(500)
+  await expect(flask).toHaveAttribute('aria-valuetext', /^4:00/)
   const cdp = await context.newCDPSession(page)
-  const [x, y] = await middle(flask)
+  // It stands on the first notch, at the left end of what can be taken hold of.
+  const [, y] = await middle(flask)
+  const x = ((await flask.boundingBox())?.x ?? 0) + 24
   await touch(cdp, 'Start', x, y)
   let to = x
   await expect(async () => {
-    to -= 6
+    to += 6
     await touch(cdp, 'Move', to, y)
     await expect(flask).toHaveAttribute('aria-valuetext', /^6:00/, { timeout: 120 })
   }).toPass({ timeout: 40_000, intervals: [0] })
   await touch(cdp, 'End')
+  await expect(flask).toHaveAttribute('aria-valuetext', /^6:00/)
+  // The page about the real world opens over it, and leaves the round as it was.
+  await button(page, 'For real?').tap()
+  await expect(button(page, /^Close$/)).toBeFocused()
+  await press(button(page, /^Close$/))
+  await expect(button(page, /^Close$/)).toBeHidden()
   await expect(flask).toHaveAttribute('aria-valuetext', /^6:00/)
   await press(button(page, 'Submit'))
   const next = button(page, /^Next/)
@@ -967,13 +976,16 @@ async function finger(page: Page, name: string | RegExp): Promise<void> {
 /** The opening line that shows (TG-27). */
 const line = (page: Page): Locator => page.locator('#opening:not(.gone)')
 /** What the town games keep on the device (TG-31). */
-const kept = (page: Page, game: string): Promise<string | null> =>
-  page.evaluate((id) => {
-    const all = JSON.parse(localStorage.getItem('mg-towns') ?? 'null') as {
-      games: Record<string, Record<string, string>>
-    } | null
-    return all?.games['hearthbake']?.[id] ?? null
-  }, game)
+const kept = (page: Page, game: string, town = 'hearthbake'): Promise<string | null> =>
+  page.evaluate(
+    ([id, where]) => {
+      const all = JSON.parse(localStorage.getItem('mg-towns') ?? 'null') as {
+        games: Record<string, Record<string, string>>
+      } | null
+      return all?.games[where as string]?.[id as string] ?? null
+    },
+    [game, town],
+  )
 
 eachFold(
   'TG-20 to TG-31: the town’s toys and puzzles open beside AST-3R, keep what was done, and lean back out',
@@ -1138,6 +1150,64 @@ test('TG-14, TG-15, TG-30: tiny touches go off where they stand, by touch and by
   await still(page)
   await press(button(page, 'One-sided belt'))
   await expect(page.locator('#heard')).toContainText('back where it began')
+  noErrors(page)
+})
+
+eachFold(
+  'TG-20 to TG-31, PG-101 to PG-306: Port Myriad’s ropes, leftovers and boxed-in cat open, keep what was done, and lean back out',
+  async ({ page }) => {
+    await withSave(page, { place: 'town', town: 'port-ledger', stall: null })
+    await page.goto('./')
+    await button(page, 'Resume').tap()
+    const toMap = chevron(page, 'Back to the map')
+    const toTown = chevron(page, 'Back to town')
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    for (const [name, id, play, what] of [
+      ['Dock ropes', 'dock-ropes', [/^Row 1, column 1,/, /^Row 1, column 2$/], '[0,0,1,0]'],
+      ['Leftovers for the cat', 'cat-leftovers', ['Call another gull'], '23:3:3'],
+      ['Free the cat', 'free-cat', [/^Crate H,/], '0:0:0:.HH...'],
+    ] as const) {
+      await still(page)
+      await press(button(page, name))
+      await expect(toTown).toBeVisible({ timeout: 60_000 })
+      await roomForAFinger(page, name)
+      await expect(line(page)).toHaveText(opening(id))
+      for (const key of play) await finger(page, key)
+      await expect(line(page)).toHaveCount(0)
+      await expect.poll(() => kept(page, id, 'port-ledger')).toContain(what)
+      await toTown.tap()
+      await expect(toMap).toBeVisible({ timeout: 60_000 })
+    }
+    noErrors(page)
+  },
+)
+
+test('TG-14, TG-15, TG-30: Port Myriad’s surprises go off by name, and are kept', async ({
+  page,
+}) => {
+  test.setTimeout(180_000)
+  await withSave(page, { place: 'town', town: 'port-ledger', stall: null })
+  await page.goto('./')
+  await button(page, 'Resume').tap()
+  await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
+  await still(page)
+  const heard = page.locator('#heard')
+  await press(button(page, 'Crate octopus'))
+  await expect(heard).toContainText('7 are left')
+  await press(button(page, 'Fussy gulls'))
+  await expect(heard).toContainText('3 rows of 4')
+  await press(button(page, 'Ringing buoys'))
+  await expect(heard).toContainText('a whale comes up')
+  // AST-3R rolls over to the rooster before it pets it
+  await press(button(page, "Napier's rooster"))
+  await expect(heard).toContainText('covered in soot', { timeout: 60_000 })
+  for (const [id, text] of [
+    ['crate-octopus', '1'],
+    ['fussy-gulls', '0'],
+    ['ringing-buoys', '1'],
+    ['napiers-rooster', '1'],
+  ] as const)
+    await expect.poll(() => kept(page, id, 'port-ledger')).toBe(text)
   noErrors(page)
 })
 
