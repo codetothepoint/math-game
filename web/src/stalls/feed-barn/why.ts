@@ -48,9 +48,17 @@ export function drawWhy(s: Scene): string {
       out +=
         row(x, over.y, w, h, want, copy(0)) + row(x + want * w, over.y, w, h, base - want, MORE)
     out += '</g>'
-    out += marks(x, over.y, w, h, sign.by === 'times' ? want : base, sign.by === 'times' ? sign.n : 1)
+    out += marks(
+      x,
+      over.y,
+      w,
+      h,
+      sign.by === 'times' ? want : base,
+      sign.by === 'times' ? sign.n : 1,
+    )
     const t = ease(clamp(show.copies))
-    if (t > 0) out += row(x, lerp(over.y, upper, t) - Math.sin(t * Math.PI) * 6, w, h, want, copy(0))
+    if (t > 0)
+      out += row(x, lerp(over.y, upper, t) - Math.sin(t * Math.PI) * 6, w, h, want, copy(0))
   } else {
     if (!d.eaters[from]?.given) out += `${back}${row(x, over.y, w, h, base)}</g>`
     const parts = sign.by === 'times' ? sign.n : 2
@@ -139,7 +147,9 @@ export function drawTop(s: Scene): string {
   const turn = ring > 0 && ring < 1 ? Math.sin(ring * 22) * 26 * (1 - ring) : 0
   const top = view.top + (view.safe.top + 58) * view.dp
   // Under the loft, beside the big button.
-  const bx = view.left + (view.right - view.left) * (shape === 'wide' ? 0.665 : shape === 'tall' ? 0.76 : 0.7)
+  const bx =
+    view.left +
+    (view.right - view.left) * (shape === 'wide' ? 0.665 : shape === 'tall' ? 0.76 : 0.7)
   let out = put(bx, top - (shape === 'wide' ? 60 : 62), bell(turn), ' scale(.96)')
   if (!s.ended) return out
   s.how.forEach((h, k) => {
@@ -163,15 +173,26 @@ export function drawTop(s: Scene): string {
         for (const hung of r.signs)
           if (hung.sign === at) {
             const { x, y, w, h } = hung.at
-            out += fly(sign, { x: x + w / 2, y: y + h / 2 }, board(-w / 2, -h / 2, hung.says, q.how, 0), 0.1)
+            out += fly(
+              sign,
+              { x: x + w / 2, y: y + h / 2 },
+              board(-w / 2, -h / 2, hung.says, q.how, 0),
+              0.1,
+            )
           }
     }
     const took = show.hat[k] ?? 0
     if (took > 0 && took < 1) {
       const { x, y, k: size } = wears(s)
-      if (k === s.hat) out += fly(took, { x, y: y - 98 * size }, put(0, 0, hat, ` scale(${n(size * 0.9)})`), 0.6)
+      if (k === s.hat)
+        out += fly(took, { x, y: y - 98 * size }, put(0, 0, hat, ` scale(${n(size * 0.9)})`), 0.6)
       else if (k === s.flower)
-        out += fly(took, { x, y: y - 46 * size }, put(0, 0, flower, ` scale(${n(size * 0.8)})`), 0.8)
+        out += fly(
+          took,
+          { x, y: y - 46 * size },
+          put(0, 0, flower, ` scale(${n(size * 0.8)})`),
+          0.8,
+        )
     }
   })
   return out

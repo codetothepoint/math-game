@@ -50,13 +50,7 @@ export function row(
   )
 }
 /** A dinner: so many bales on one strap. */
-export function strapped(
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  count: number,
-): string {
+export function strapped(x: number, y: number, w: number, h: number, count: number): string {
   const wide = w * count
   const band = Math.max(5, h * 0.24)
   const strap = `M${n(x + band / 2)} ${n(y - h * 0.42)}h${n(wide - band)}`
@@ -68,7 +62,14 @@ export function strapped(
   )
 }
 /** Whose dinner it is: a tag that hangs from its strap, in front of whatever it lies in. */
-export function badge(x: number, y: number, w: number, h: number, count: number, who: Animal): string {
+export function badge(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  count: number,
+  who: Animal,
+): string {
   const r = Math.max(13, h * 0.44)
   const [bx, by] = [x + (w * count) / 2, y - h * 0.04]
   return oval(bx, by, r, r, { fill: '#fffdf6', w: 3.4 }) + head(who, bx, by, r * 1.66)
@@ -88,9 +89,9 @@ export function netted(x: number, y: number, w: number, h: number): string {
     path(`M${n(x)} ${n(y - h)}h${n(wide)}v${n(h)}h${n(-wide)}Z`, { w: 5.4, ink: '#164f42' })
   )
 }
-/** How many are in a net: a tag like a dinner's (`badge`). */
-export function ten(x: number, y: number, w: number, h: number): string {
-  const r = Math.max(14, h * 0.44)
+/** How many are in a net: a tag like a dinner's (`badge`), its letters `least` big or more. */
+export function ten(x: number, y: number, w: number, h: number, least: number): string {
+  const r = Math.max(least / 1.26, h * 0.44)
   const [bx, by] = [x + w * 5, y - h * 0.04]
   return (
     oval(bx, by, r * 1.12, r, { fill: '#fffdf6', ink: '#164f42', w: 3.6 }) +
@@ -112,12 +113,10 @@ export function troughBack(x: number, y: number, w: number, h: number): string {
 /** Its front, its legs, and its two ends, which show how far it goes (FE-04). */
 export function troughFront(x: number, y: number, w: number, h: number): string {
   const post = (l: number): string =>
-    path(
-      `M${n(l)} ${n(y - h * 0.86)}q5 -5 10 0V${n(y + BOARD)}h-10Z`,
-      { fill: '#e0a05c', w: 4 },
-    )
+    path(`M${n(l)} ${n(y - h * 0.86)}q5 -5 10 0V${n(y + BOARD)}h-10Z`, { fill: '#e0a05c', w: 4 })
   let grain = ''
-  for (let i = 0; i * 90 + 90 < w; i++) grain += `M${n(x + 20 + i * 90)} ${n(y + 8)}h${n(34 + (i % 3) * 9)}`
+  for (let i = 0; i * 90 + 90 < w; i++)
+    grain += `M${n(x + 20 + i * 90)} ${n(y + 8)}h${n(34 + (i % 3) * 9)}`
   return (
     path(
       [0.06, 0.5, 0.94]
@@ -144,7 +143,10 @@ export const wisps = (
   let d = ''
   for (let i = 0; i < count; i++) {
     const a = seed + i * 2.4
-    const [px, py] = [x + Math.cos(a) * r * (0.4 + ((i * 37) % 10) / 16), y + Math.sin(a * 1.7) * high]
+    const [px, py] = [
+      x + Math.cos(a) * r * (0.4 + ((i * 37) % 10) / 16),
+      y + Math.sin(a * 1.7) * high,
+    ]
     d += `M${n(px)} ${n(py)}l${n(Math.cos(a * 3) * 9)} ${n(-4 - ((i * 13) % 5))}`
   }
   return path(d, { ink: '#a8701c', w: 5 }) + path(d, { ink: '#ffdc6b', w: 2.6 })

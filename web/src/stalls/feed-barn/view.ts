@@ -8,7 +8,17 @@ import { room } from './barn.ts'
 import { art } from './lessons.ts'
 import { order, plan, type Plan } from './plan.ts'
 import { came, ROUNDS, shown, wanted, wayTo, type Came, type Dinner } from './rounds.ts'
-import { drawRow, drawTop, drawWhy, pile, thing, type Scene, type Show, type What } from './scene.ts'
+import {
+  drawRow,
+  drawSleep,
+  drawTop,
+  drawWhy,
+  pile,
+  thing,
+  type Scene,
+  type Show,
+  type What,
+} from './scene.ts'
 import { LESSONS, NAME, OPENING, RESULT } from './words.ts'
 
 /** FE-06: so many dinners or tens, and so many single bales, in each trough that is to be filled. */
@@ -73,7 +83,13 @@ function make(shop: Shop): ShopGame<Dinner> {
   const groups = (n: number, parent?: Element): SVGGElement[] =>
     Array.from({ length: n }, () => stage.group(parent))
   const rowGs = groups(3).map((g) => ({ g, parts: groups(5, g) }))
-  const [pileGs, whyG, topG, heldG] = [groups(2), stage.group(), stage.group(), stage.group()]
+  const pileGs = groups(2)
+  const [whyG, sleepG, topG, heldG] = groups(4) as [
+    SVGGElement,
+    SVGGElement,
+    SVGGElement,
+    SVGGElement,
+  ]
   /** A layer is only drawn again when something in it is different. */
   const drawn = new WeakMap<Element, string>()
   function put(g: Element | undefined, svg: string): void {
@@ -110,13 +126,12 @@ function make(shop: Shop): ShopGame<Dinner> {
     return held.what === 'big' ? [big - 1, one] : [big, one - 1]
   }
 
-  function draw(): void {
-    stale = false
+  function sceneNow(): Scene {
     const d = now()
     const q = p(ease(show.move))
     const all = wanted(d)
     const hungry = how.flatMap((h, k) => (h === 'short' ? [k] : []))
-    const scene: Scene = {
+    return {
       d,
       q,
       show,
@@ -137,6 +152,11 @@ function make(shop: Shop): ShopGame<Dinner> {
       layout: shop.at(),
       calm: shop.calm,
     }
+  }
+  function draw(): void {
+    stale = false
+    const scene = sceneNow()
+    const { d, q } = scene
     rowGs.forEach(({ parts }, i) => {
       const s = i < d.eaters.length ? drawRow(scene, i) : []
       parts.forEach((g, j) => {
@@ -156,6 +176,7 @@ function make(shop: Shop): ShopGame<Dinner> {
       g.setAttribute('transform', `translate(0 ${(gone * 170).toFixed(1)})`)
     })
     put(whyG, drawWhy(scene))
+    put(sleepG, drawSleep(scene))
     put(topG, drawTop(scene))
     put(heldG, held?.moved ? thing(d, q, held.what, held.at) : '')
     off.hat = ended && scene.hat >= 0 && (show.hat[scene.hat] ?? 0) > 0
@@ -429,7 +450,12 @@ function make(shop: Shop): ShopGame<Dinner> {
         stale = true
       })
       step(0.4, (k) => (show.ring = k))
-      steps.push({ at: 0.05, sound: () => { shop.play('bell') } })
+      steps.push({
+        at: 0.05,
+        sound: () => {
+          shop.play('bell')
+        },
+      })
       at.t = 0.7
       const set = (list: keyof Show, k: number) => (v: number) => {
         ;(show[list] as number[])[k] = v
@@ -438,7 +464,12 @@ function make(shop: Shop): ShopGame<Dinner> {
         const eats = Math.min(got[k] ?? 0, d.eaters[all[k] ?? 0]?.n ?? 0)
         const lasts = Math.min(1.45, 0.6 + eats * 0.035)
         for (let bite = 0.12; bite < lasts - 0.1; bite += 0.24)
-          steps.push({ at: at.t + bite, sound: () => { shop.play('dig') } })
+          steps.push({
+            at: at.t + bite,
+            sound: () => {
+              shop.play('dig')
+            },
+          })
         step(lasts, set('eat', k))
         at.t += lasts
         if (h === 'short') {
@@ -466,7 +497,13 @@ function make(shop: Shop): ShopGame<Dinner> {
         }
       })
       const right = how.every((h) => h === 'just')
-      if (right) steps.push({ at: at.t, sound: () => { shop.play('shine') } })
+      if (right)
+        steps.push({
+          at: at.t,
+          sound: () => {
+            shop.play('shine')
+          },
+        })
       at.t += right ? 0.5 : 0.2
       step(0.5, (k) => (show.move = k), 'slide')
       at.t += 0.5
@@ -475,13 +512,20 @@ function make(shop: Shop): ShopGame<Dinner> {
       const each = Math.min(0.42, 1.5 / copies)
       step(each * copies, (k) => (show.copies = k * copies))
       for (let i = 0; i < copies; i++)
-        steps.push({ at: at.t + i * each, sound: () => { shop.play('card') } })
+        steps.push({
+          at: at.t + i * each,
+          sound: () => {
+            shop.play('card')
+          },
+        })
       at.t += each * copies
       if (!right) step(0.3, (k) => (show.under = k), 'peg')
       step(0.35, (k) => (show.math = k), 'write')
       return {
         right,
-        line: right ? RESULT.right : RESULT[how.find((h) => h !== 'just') === 'over' ? 'over' : 'short'],
+        line: right
+          ? RESULT.right
+          : RESULT[how.find((h) => h !== 'just') === 'over' ? 'over' : 'short'],
         steps,
         told: NAME.end(d, got),
       }
@@ -505,7 +549,8 @@ function make(shop: Shop): ShopGame<Dinner> {
       // They snore for a while, and then so softly that nothing moves.
       const sleeps = ended && show.burp.some((v) => v >= 1) && !shop.calm && snore < 9
       if (sleeps) snore += dt
-      if (going || stale || sleeps) draw()
+      if (going || stale) draw()
+      else if (sleeps) put(sleepG, drawSleep(sceneNow()))
       return going || sleeps
     },
     hint() {

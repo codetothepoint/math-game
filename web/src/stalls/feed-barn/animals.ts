@@ -36,7 +36,7 @@ const MIDDLE: Readonly<Record<Animal, readonly [readonly [number, number], numbe
   goat: [[0, -78], 150],
   sheep: [[4, -76], 118],
   pig: [[3, -80], 118],
-  donkey: [[6, -98], 185],
+  donkey: [[6, -98], 168],
   horse: [[4, -90], 160],
   cow: [[4, -74], 136],
   ox: [[4, -82], 144],

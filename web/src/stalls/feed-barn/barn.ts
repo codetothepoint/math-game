@@ -31,10 +31,13 @@ export function room(at: Layout): string {
     boards += `M${n(x)} ${n(v.top - 10)}V${n(floor)}`
   const beam = (y: number, h: number): string =>
     box(l, y, w, h, 0, { fill: WALL.beam, ink: WALL.beamEdge, w: 4.6 }) +
-    path(`M${n(l + 30)} ${n(y + h * 0.4)}h${n(w * 0.3)}M${n(l + w * 0.5)} ${n(y + h * 0.66)}h${n(w * 0.34)}`, {
-      ink: '#a5603f',
-      w: 4,
-    })
+    path(
+      `M${n(l + 30)} ${n(y + h * 0.4)}h${n(w * 0.3)}M${n(l + w * 0.5)} ${n(y + h * 0.66)}h${n(w * 0.34)}`,
+      {
+        ink: '#a5603f',
+        w: 4,
+      },
+    )
   let straw = ''
   for (let i = 0; i < 26; i++) {
     const x = l + ((i * 137) % 100) * 0.01 * w
@@ -61,7 +64,9 @@ export function room(at: Layout): string {
     path(boards, { ink: WALL.line, w: 4 }) +
     (shape === 'wide' ? loft : '') +
     beam(top - 20, 20) +
-    (shape === 'wide' ? put(v.left + (v.right - v.left) * 0.31, top - 34, lantern, ' scale(.86)') : '') +
+    (shape === 'wide'
+      ? put(v.left + (v.right - v.left) * 0.31, top - 34, lantern, ' scale(.86)')
+      : '') +
     box(l, floor, w, v.bottom - floor + 10, 0, { fill: '#e6bd7c', ink: WALL.beamEdge, w: 4.6 }) +
     path(straw, { ink: '#c4934c', w: 4 }) +
     path(straw, { ink: '#ffe08a', w: 2, more: 'transform="translate(3 -3)"' })
@@ -69,7 +74,12 @@ export function room(at: Layout): string {
 }
 
 /** A stall: what is seen through its opening, and its lower half with its name on it. */
-export function stall(r: Rect, half: number, name: string, size: number): readonly [string, string] {
+export function stall(
+  r: Rect,
+  half: number,
+  name: string,
+  size: number,
+): readonly [string, string] {
   const y = r.y + r.h - half
   const hill = r.y + r.h * 0.56
   const back =
@@ -91,10 +101,7 @@ export function stall(r: Rect, half: number, name: string, size: number): readon
     )
   const front =
     box(r.x - 3, y, r.w + 6, half, 5, { fill: '#3e8e7a', w: 4.6 }) +
-    path(
-      `M${n(r.x + 7)} ${n(y + 8)}h${n(r.w - 14)}`,
-      { ink: '#7cc4b1', w: 4 },
-    ) +
+    path(`M${n(r.x + 7)} ${n(y + 8)}h${n(r.w - 14)}`, { ink: '#7cc4b1', w: 4 }) +
     word(r.x + r.w / 2, y + half / 2 + size * 0.38 + 2, size, name, '#fffaf0')
   return [back, front]
 }
@@ -107,7 +114,10 @@ export interface Lettering {
 export type Says = readonly [big: string, rest: string, who: string]
 const BIG = 1.62
 const wide = (text: string, size: number): number => widthOf(text, size, 700)
-export function boardSize([big, rest, who]: Says, { size, two }: Lettering): { w: number; h: number } {
+export function boardSize(
+  [big, rest, who]: Says,
+  { size, two }: Lettering,
+): { w: number; h: number } {
   const b = size * BIG
   return two
     ? {
@@ -152,7 +162,10 @@ export function board(x: number, y: number, says: Says, how: Lettering, up = 12)
 }
 export const ropes = (x: number, y: number, w: number, up: number, torn = false): string => {
   const d = [0.12, 0.88]
-    .map((k, i) => `M${n(x + w * k)} ${n(y - up)}l${torn ? (i ? -3 : 2) : 0} ${n(torn ? up * 0.8 : up + 3)}`)
+    .map(
+      (k, i) =>
+        `M${n(x + w * k)} ${n(y - up)}l${torn ? (i ? -3 : 2) : 0} ${n(torn ? up * 0.8 : up + 3)}`,
+    )
     .join('')
   return path(d, { w: 6.4 }) + path(d, { ink: '#e0a05c', w: 3 })
 }
@@ -183,10 +196,13 @@ export function slip(x: number, y: number, text: string, size: number): string {
 /** The tick of a dinner that was just enough (PT-04). */
 export const tick = (r: number): string =>
   oval(0, 0, r, r, { fill: '#2f9e44', w: Math.max(3, r * 0.2) }) +
-  path(`M${n(-r * 0.46)} ${n(r * 0.04)}L${n(-r * 0.1)} ${n(r * 0.42)}L${n(r * 0.5)} ${n(-r * 0.38)}`, {
-    ink: '#fff',
-    w: r * 0.28,
-  })
+  path(
+    `M${n(-r * 0.46)} ${n(r * 0.04)}L${n(-r * 0.1)} ${n(r * 0.42)}L${n(r * 0.5)} ${n(-r * 0.38)}`,
+    {
+      ink: '#fff',
+      w: r * 0.28,
+    },
+  )
 /** George's straw hat, off his head: its middle at 0, 0. */
 export const hat =
   oval(0, 6, 44, 11, { fill: '#f6d47c', ink: '#7a4a10', w: 4 }) +
@@ -195,13 +211,11 @@ export const hat =
 export const flower =
   [0, 1, 2, 3, 4]
     .map((i) =>
-      oval(
-        Math.cos(i * 1.257 - 1.57) * 8,
-        Math.sin(i * 1.257 - 1.57) * 8,
-        6.4,
-        6.4,
-        { fill: '#f27fa0', ink: '#8e2f4a', w: 2.6 },
-      ),
+      oval(Math.cos(i * 1.257 - 1.57) * 8, Math.sin(i * 1.257 - 1.57) * 8, 6.4, 6.4, {
+        fill: '#f27fa0',
+        ink: '#8e2f4a',
+        w: 2.6,
+      }),
     )
     .join('') + oval(0, 0, 5, 5, { fill: '#ffd23f', ink: '#8e2f4a', w: 2.4 })
 export const bell = (turn: number): string =>

@@ -1,6 +1,6 @@
 # Stall build spec: Feed Barn (World 4, Evenwheel)
 
-Status: **draft v1** — Dec 28, 2026. Teaches `w04.oa.multiplicative-comparison` (4.OA.A.1, 4.OA.A.2). What it shares with the other shops is `w04-octus-shops.md` (**SH-nn**) and `w04-wheel-shops.md` (**EW-nn**). All of it is a proposal.
+Status: **draft v1, built** — Dec 28, 2026. Teaches `w04.oa.multiplicative-comparison` (4.OA.A.1, 4.OA.A.2). What it shares with the other shops is `w04-octus-shops.md` (**SH-nn**) and `w04-wheel-shops.md` (**EW-nn**). All of it is a proposal.
 
 ## 1. The job
 It is dinner time in George's barn. The goat has its dinner already. A sign over each of the others says what it gets, against somebody else's: "3 times as many as the goat", or "3 more than the goat". The player fills the troughs.
@@ -8,29 +8,29 @@ It is dinner time in George's barn. The goat has its dinner already. A sign over
 **The decision** (TS-10) is times as many or more than. Three times as many is the goat's whole dinner, three times over. Three more is the goat's dinner once, and three bales. Mix them up and somebody goes hungry, or disappears under the hay.
 
 ## 2. One round
-- FE-01: Two or three animals look out over their half doors, one under the other, each behind a long trough. Hay lies in the troughs in one row of small square bales from the left, the same size in every trough, so that dinners can be compared by looking. A dinner that is given is there from the start, with its number on the trough: `4`.
-- FE-02: Each sign hangs on the trough it is about and names its animal by a picture and a word. Its number is as big as the letters allow. The sign never says how many bales it comes to.
-- FE-03: At the front stand two piles. **A dinner**: as many bales as the animal on the signs has, strapped together, with that animal's picture on the strap. **A bale**: one. From level 3 there are no dinners ready, and the piles are **ten bales** in a net and **one**.
-- FE-04: Drag from a pile to a trough, or tap a pile and then a trough: it stays in hand for more taps on the trough until something else is tapped. What comes lands at the end of the row, and dinners always lie before single bales. Tapping the last thing in a trough takes it off again, and so does dragging it out. A trough shows where it ends, and one that is full shakes its head at more.
-- FE-05: In the trough a dinner keeps its strap and picture, and a ten its net, so that what was put there can be counted.
+- FE-01: Two or three animals look out over their half doors, one under the other, each with its name on its door and a long trough beside it. The one whose dinner is given is on top, and every other is measured against one that stands over it. Hay lies in the troughs in one row of small square bales from the left, the same size in every trough, so that dinners can be compared by looking. A dinner that is given is there from the start, with its number on a tag over it: `4`, and beside the number a bale, to say what it counts.
+- FE-02: Each sign hangs on the trough it is about and names its animal by a picture and a word. Its number is as big as the letters allow. The number and its word come first and biggest, and the rest after them or under them: "**3 times** as many as the goat". The sign never says how many bales it comes to.
+- FE-03: At the front stand two piles. **A dinner**: as many bales as the animal on the signs has, strapped together, with that animal's picture on a tag. The dinner in that animal's own trough has the same strap and tag. **A bale**: one. From level 3 there are no dinners ready, and the piles are **ten bales** in a net, with a tag that says `10`, and **one**.
+- FE-04: Drag from a pile to a trough, or tap a pile and then a trough: it stays in hand for more taps on the troughs until something else is tapped, and meanwhile every trough it could go to has a blue line round it. A whole row takes it, the door and the sign too. What comes lands at the end of the row, and dinners always lie before single bales. Tapping the last thing in a trough takes it off again, for as much as a finger's width. Anything in a trough can be dragged out of it, or into another. A trough shows where it ends, and one that is full shakes its head at more.
+- FE-05: In the trough a dinner keeps its strap and tag, and a ten its net and tag, so that what was put there can be counted.
 - FE-06: By each trough the shop writes what the player put there, in their ink: `3 × 4`, `4 + 3`, `2 × 4 + 1`; with tens and ones the number they made, `28`. It gives no total to a sum or product that the player should work out (SH-03).
 - FE-07: Submit is live once every trough has something in it.
 
 ## 3. What happens
-George rings the bell and they eat, one after another from the top (PT-04), along the row with a noise like a mower.
+George rings the bell and they eat, one after another from the top (PT-04), along the row with a noise like a mower. The one whose dinner is given leaves it where it is, to compare with, and nibbles at a straw.
 
 | Result | What the player sees | George says |
 |--------|----------------------|-------------|
 | **Just enough** | The last bale goes in, it burps, and it goes to sleep with a straw in its mouth. Its sign gets a green tick | |
-| **Too little** | It looks for more. It eats the sign, and then George's hat | |
+| **Too little** | It looks for more. It eats the sign that says how much it should have had, wherever that hangs, and then George's hat. A second hungry one eats its sign too, and finds only the flower | |
 | **Too much** | It is full, and the rest slides down on it, until only its ears stick out of the hay. It sneezes | |
-| **All just enough** | They all snore | "Yes. Everyone is full." |
+| **All just enough** | They all snore, the one on top as well | "Yes. Everyone is full." |
 | **One went short** | | "Not yet. Somebody is still hungry." |
 | **One had too much** | | "Not yet. That was too much hay." |
 
 The line is about the first one that didn't come out.
 
-- FE-10: **Why.** The trough of the first that didn't come out, or if all did the last one, moves right under the trough it is measured against. The smaller dinner is lifted down onto the bigger row, copy by copy, each in a color of its own: three copies and nothing over is `3 × 4 = 12`; one copy and three more is `4 + 3 = 7`. Under it, where it isn't the same, lies what the player put there, ending where it ended, with how much was short or over: `5 short`. At level 4 the copies are cut from the big dinner: `24 ÷ 4 = 6`, `24 − 6 = 18`.
+- FE-10: **Why.** The trough of the first that didn't come out, or if all did the last one, moves right under the trough it is measured against. The smaller dinner is lifted down onto the bigger row, copy by copy, each in a color of its own, with its sign over it again if that was eaten: three copies and nothing over is `3 × 4 = 12`; one copy and three more is `4 + 3 = 7`. Under it, where it isn't the same, lies what the player put there, ending where it ended, with how much was short or over: `5 short`. A trough that is measured against and was eaten empty has its dinner back. Where the smaller one is worked out from the bigger the copies are cut from the big dinner: `24 ÷ 4 = 6`, `24 − 6 = 18`.
 - FE-11: What happened stays on the others: the hay, the tick, the missing sign.
 
 ## 4. Levels
@@ -42,9 +42,9 @@ The line is about the first one that didn't come out.
 | 4 | The big dinner is given, and both small ones are wanted | Backwards | The horse has 24. It gets 4 times as many as the goat, and 6 more than the pig |
 | 5 | A chain: the second is measured against the first, and the third against the second | One answer needs the other. The given one may be at either end | The goat has 6. The pig: 3 times as many as the goat. The horse: 12 more than the pig |
 
-- FE-15: The small dinner is 3 to 6 at levels 1 and 2, and 4 to 12 from level 3. "Times" goes from 2 to 5 at first and to 6 later. No trough has to hold more than 30 at levels 1 and 2, nor more than 60 later, and no answer comes to the same whichever way the sign is read.
-- FE-16: In half of level 2's rounds both signs have the same number. Which sign comes first changes from round to round, and so do the animals: goat, pig, sheep and donkey are the small ones, horse, cow and ox the big ones, and the bigger animal always eats more.
-- FE-17: At level 4 the signs hang on the given trough. At level 5 half the rounds give the big end, and one sign is always of each kind.
+- FE-15: The dinner that "times" brings again is 3 to 6 at levels 1 and 2, and 4 to 12 from level 3; no dinner is less than 3. "More" goes up to 9 at level 2 and to 20 from level 3. "Times" goes from 2 to 5 at first and to 6 later. No trough has to hold more than 30 at levels 1 and 2, nor more than 60 later; it has room for a few more than anybody in the round should get, so that a full one is no answer. No answer comes to the same whichever way the sign is read.
+- FE-16: In half of level 2's rounds both signs have the same number. Which sign comes first changes from round to round, and so do the animals: goat, sheep, pig and donkey are the small ones, horse, cow and ox the big ones, and the bigger animal always eats more. The small ones go up in that order; horse, cow and ox count as equally big. The same numbers never come twice running, whoever eats.
+- FE-17: At level 4 both signs hang over the given trough. At level 5 half the rounds give the big end, and one sign is always of each kind; the chain runs down from the given one.
 
 ## 5. Words
 - FE-20: Opening line: **"Feed everyone just what the sign says"**.
@@ -64,7 +64,7 @@ The line is about the first one that didn't come out.
 | 2 | Going back | The crow's 14 cut in two | "The crow has 14, 2 times as many as the mouse. So the mouse has 14 ÷ 2 = 7." |
 | 3 | Two ways to compare | 2 × 7 and 7 + 2 | "“Times as many” *compares* by multiplying. “More than” compares by adding." |
 
-- FE-23: No small dinner in a round is ever 7.
+- FE-23: No dinner that a sign measures against is ever 7. (An answer may be: 4 + 3.)
 - FE-24: **For real?** "Do big horses really eat that much?"
 
 | Card | Drawn | Words |

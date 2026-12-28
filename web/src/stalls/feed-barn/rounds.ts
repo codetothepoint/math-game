@@ -61,11 +61,7 @@ const ROOMS = [24, 36, 50, 70]
 const roomFor = (most: number): number => ROOMS.find((r) => r >= most * 1.16) ?? 70
 
 /** Every way to put a round together ends here; whatever breaks a promise of §4 is nothing. */
-function make(
-  level: Level,
-  eaters: readonly Eater[],
-  signs: readonly Sign[],
-): Dinner | null {
+function make(level: Level, eaters: readonly Eater[], signs: readonly Sign[]): Dinner | null {
   const early = level < 3
   const at = (i: number): Eater | undefined => eaters[i]
   const most = Math.max(...eaters.map((e) => e.n))
@@ -175,7 +171,8 @@ function two<T>(random: RandomSource, all: readonly T[]): [T, T] {
   const j = (i + 1 + pickIndex(random, all.length - 1)) % all.length
   return [all[i] as T, all[j] as T]
 }
-const one = <T>(random: RandomSource, all: readonly T[]): T => all[pickIndex(random, all.length)] as T
+const one = <T>(random: RandomSource, all: readonly T[]): T =>
+  all[pickIndex(random, all.length)] as T
 
 function draw(level: 2 | 3 | 4 | 5, random: RandomSource): Dinner | null {
   const flip = random() < 0.5
@@ -242,7 +239,10 @@ const pool = (level: Level): readonly Dinner[] => {
 }
 /** A round's numbers, whoever eats. */
 export const sums = (d: Dinner): string =>
-  `${String(d.eaters[0]?.n ?? 0)}:${d.signs.map((s) => `${s.by}${String(s.n)}`).toSorted().join()}`
+  `${String(d.eaters[0]?.n ?? 0)}:${d.signs
+    .map((s) => `${s.by}${String(s.n)}`)
+    .toSorted()
+    .join()}`
 const idOf = (level: Level): string => FIXED[level]?.id ?? ''
 export const ROUNDS: Rounds<Dinner> = {
   fixed: { 1: idOf(1), 2: idOf(2), 3: idOf(3), 4: idOf(4), 5: idOf(5) },

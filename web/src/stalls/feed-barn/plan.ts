@@ -118,6 +118,38 @@ export function order(d: Dinner, why: boolean, got: readonly number[]): number[]
   return rest
 }
 
+/** The biggest letters for which everything that hangs over the troughs fits, in so much room for all of them. */
+function fit(d: Dinner, wide: number, high: number, least: number, most: number): Fit {
+  const need = (all: readonly Head[]): number => all.reduce((sum, a) => sum + a.h, 0)
+  let best: (Fit & { fits: boolean }) | null = null
+  for (let step = Math.max(least, most); !best?.fits; step -= 0.5) {
+    const size = Math.max(least, step)
+    for (const two of [false, true]) {
+      const how = { size, two }
+      const heads = d.eaters.map((_, i) => hang(d, i, wide, how))
+      const narrow = heads.every((a) => a.signs.every((s) => s.x + s.w <= wide))
+      const fits = narrow && need(heads) <= high
+      if (!best || (fits && !best.fits) || (narrow && need(heads) < need(best.heads) - 1))
+        best = { how, heads, fits }
+    }
+    if (size === least) break
+  }
+  return best ?? { how: { size: least, two: true }, heads: [] }
+}
+interface Fit {
+  readonly how: Lettering
+  readonly heads: readonly Head[]
+}
+/** Worked out once for a window and a round: a result asks for it in every frame. */
+const known = new WeakMap<Layout, { d: Dinner; fit: Fit }>()
+function fitted(at: Layout, d: Dinner, wide: number, high: number): Fit {
+  const had = known.get(at)
+  if (had?.d === d) return had.fit
+  const it = fit(d, wide, high, 13.2 * at.view.dp, at.shape === 'wide' ? 28 : 32)
+  known.set(at, { d, fit: it })
+  return it
+}
+
 export function plan(at: Layout, d: Dinner, got: readonly number[], why = 0): Plan {
   const { play, corner, shape, view } = at
   const { dp } = view
@@ -135,28 +167,14 @@ export function plan(at: Layout, d: Dinner, got: readonly number[], why = 0): Pl
 
   const biggest = clamp((area.h / count) * 0.27, 30, 56)
   const w = Math.min(width / d.room, biggest)
-  const h = Math.min(w > 22 ? w : Math.min(24, w * 1.9), biggest)
+  const h = Math.min(w > 22 ? w : upright ? Math.min(28, w * 2.6) : Math.min(24, w * 1.9), biggest)
   const under = h + BOARD + LEGS
   // The one that is explained has the player's own hay under what it should have been.
   const hero = shown(d, got)
   const short = got.length > 0 && !wanted(d).every((i, k) => got[k] === d.eaters[i]?.n)
   const extra = short ? Math.max(h + 5, 13.2 * dp * 1.2) : 0
 
-  // The letters are as big as they go.
-  const need = (all: readonly Head[]): number =>
-    all.reduce((sum, a) => sum + a.h + GAP + under + LOW, 0)
-  const least = 13.2 * dp
-  let best: { how: Lettering; heads: Head[]; fits: boolean } | null = null
-  for (let size = Math.max(least, wideOne ? 28 : 32); size >= least && !best?.fits; size -= 0.5)
-    for (const two of [false, true]) {
-      const how = { size: Math.max(least, size - 0.5 < least ? least : size), two }
-      const heads = d.eaters.map((_, i) => hang(d, i, headW, how))
-      const narrow = heads.every((a) => a.signs.every((s) => s.x + s.w <= headW))
-      const fits = narrow && need(heads) <= area.h
-      if (!best || (fits && !best.fits) || (narrow && need(heads) < need(best.heads) - 1))
-        best = { how, heads, fits }
-    }
-  const { how, heads } = best ?? { how: { size: least, two: true }, heads: [] }
+  const { how, heads } = fitted(at, d, headW, area.h - (GAP + under + LOW) * count)
 
   const base = (i: number): number => (heads[i]?.h ?? 0) + GAP + under + LOW
   /** Tops and heights, for the rows as they stand and as they stand in the reason. */

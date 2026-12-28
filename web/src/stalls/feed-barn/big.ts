@@ -22,16 +22,17 @@ function long(
           w: 0,
         })
       : '') +
-    path(
-      'M-24 44Q-12 36 0 38T24 44Q30 54 26 66Q22 79 0 79T-26 66Q-30 54 -24 44Z',
-      { fill: c.nose, w: 0 },
-    ) +
+    path('M-24 44Q-12 36 0 38T24 44Q30 54 26 66Q22 79 0 79T-26 66Q-30 54 -24 44Z', {
+      fill: c.nose,
+      w: 0,
+    }) +
     path('M-23 42Q-30 54 -27 66Q-22 80 0 80T27 66Q30 54 23 42', { w: 5 }) +
     oval(-11, 54, 4, 5.4, { fill: '#4a2c2a', w: 0 }) +
     oval(12, 54, 4, 5.4, { fill: '#4a2c2a', w: 0 }) +
     lips(1, 67 + drop * 0.5, 13, f) +
     (c.ring
-      ? oval(-16, 0, 13.5, 15.5, { fill: c.ring, w: 0 }) + oval(17, 0, 13, 15.5, { fill: c.ring, w: 0 })
+      ? oval(-16, 0, 13.5, 15.5, { fill: c.ring, w: 0 }) +
+        oval(17, 0, 13, 15.5, { fill: c.ring, w: 0 })
       : '') +
     eye(-16, 0, 10, f.eyes) +
     eye(17, 0, 10, f.eyes)
@@ -55,10 +56,13 @@ export function donkey(f: Face, body = true): string {
       ? path('M-42 44Q-44 -44 -18 -104L22 -78Q24 -30 34 44Z', { fill: c.coat }) +
         path('M-32 40Q-34 -20 -22 -60', { ink: c.shade, w: 8 }) +
         // The mane stands up like a brush.
-        path('M-44 30L-52 20L-43 8L-52 -4L-41 -16L-49 -30L-36 -38L-42 -54L-28 -60L-32 -78L-14 -80V-60Q-34 -20 -36 34Z', {
-          fill: '#5b5468',
-          w: 4.4,
-        })
+        path(
+          'M-44 30L-52 20L-43 8L-52 -4L-41 -16L-49 -30L-36 -38L-42 -54L-28 -60L-32 -78L-14 -80V-60Q-34 -20 -36 34Z',
+          {
+            fill: '#5b5468',
+            w: 4.4,
+          },
+        )
       : '') +
     ear(-22, -26) +
     ear(17, 20) +
@@ -67,16 +71,31 @@ export function donkey(f: Face, body = true): string {
   )
 }
 
-export function horse(f: Face, body = true): string {
+export interface Coat {
+  readonly coat: string
+  readonly shade: string
+  readonly nose: string
+  readonly blaze: string
+  readonly mane: string
+  readonly shine: string
+}
+const CHESTNUT: Coat = {
+  coat: '#c97b3f',
+  shade: '#a85f2a',
+  nose: '#f0c79c',
+  blaze: '#fff8ea',
+  mane: '#5b2d1c',
+  shine: '#8a4a2c',
+}
+export function horse(f: Face, body = true, c: Coat = CHESTNUT): string {
   const up = f.ears ?? 0
-  const c = { coat: '#c97b3f', shade: '#a85f2a', nose: '#f0c79c', blaze: '#fff8ea' }
-  const mane = '#5b2d1c'
+  const { mane } = c
   const ear = (x: number, lean: number): string =>
     put(
       x,
       -127,
       path('M-10 8Q-14 -14 0 -30Q14 -14 10 8Z', { fill: c.coat }) +
-        path('M-4 4Q-6 -9 0 -18Q7 -9 4 4Z', { fill: '#8a4a22', w: 0 }),
+        path('M-4 4Q-6 -9 0 -18Q7 -9 4 4Z', { fill: c.shine, w: 0 }),
       ` rotate(${n(lean * (1 - up))})`,
     )
   return (
@@ -87,7 +106,7 @@ export function horse(f: Face, body = true): string {
           'M-8 -134Q-38 -128 -46 -96Q-58 -88 -54 -68Q-66 -54 -58 -36Q-68 -18 -58 -2Q-64 18 -54 34Q-30 34 -26 10Q-16 -4 -24 -22Q-12 -40 -20 -58Q-10 -76 -14 -96Z',
           { fill: mane },
         ) +
-        path('M-42 -84Q-34 -70 -38 -52M-46 -34Q-38 -20 -44 -2', { ink: '#8a4a2c', w: 4 })
+        path('M-42 -84Q-34 -70 -38 -52M-46 -34Q-38 -20 -44 -2', { ink: c.shine, w: 4 })
       : path('M-8 -134Q-38 -128 -42 -96Q-50 -76 -40 -60L-14 -96Z', { fill: mane })) +
     ear(-21, -18) +
     ear(16, 16) +
@@ -96,10 +115,13 @@ export function horse(f: Face, body = true): string {
       -102,
       long(f, c) +
         // The forelock falls between its eyes.
-        path('M-17 -30Q-4 -40 14 -31Q18 -18 8 -4Q6 -14 1 -14Q0 -2 -8 4Q-8 -10 -12 -12Q-18 -20 -17 -30Z', {
-          fill: mane,
-          w: 4,
-        }),
+        path(
+          'M-17 -30Q-4 -40 14 -31Q18 -18 8 -4Q6 -14 1 -14Q0 -2 -8 4Q-8 -10 -12 -12Q-18 -20 -17 -30Z',
+          {
+            fill: mane,
+            w: 4,
+          },
+        ),
       ' rotate(-15)',
     )
   )
@@ -133,9 +155,7 @@ export function cow(f: Face, body = true): string {
       -96,
       path('M-4 -9Q22 -20 38 -4Q43 4 34 9Q14 16 -4 8Z', { fill }) +
         path('M8 -3Q22 -8 31 1Q18 8 8 4Z', { fill: '#f3a7b0', w: 0 }) +
-        (side > 0
-          ? path('M22 4h15v15h-15Z', { fill: '#ffd23f', w: 3.4 })
-          : ''),
+        (side > 0 ? path('M22 4h15v15h-15Z', { fill: '#ffd23f', w: 3.4 }) : ''),
       ` scale(${String(side)} 1) rotate(${n(12 - up * 34)})`,
     )
   const horn = (side: 1 | -1): string =>
@@ -164,7 +184,9 @@ export function cow(f: Face, body = true): string {
       path('M-32 -90Q-34 -118 -4 -120Q2 -100 -4 -80Q-12 -62 -24 -64Q-31 -76 -32 -90Z', {
         fill: patch,
         w: 0,
-      }) + path('M-34 -92Q-36 -122 4 -122', { w: 5 }) + path('M-22 -58Q-33 -72 -34 -92', { w: 5 }),
+      }) +
+        path('M-34 -92Q-36 -122 4 -122', { w: 5 }) +
+        path('M-22 -58Q-33 -72 -34 -92', { w: 5 }),
     ) +
     path('M-8 -122Q2 -108 6 -104Q8 -112 14 -108Q18 -116 18 -122Q4 -130 -8 -122Z', {
       fill: patch,

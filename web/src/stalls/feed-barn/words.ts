@@ -42,7 +42,9 @@ export const NAME = {
       .join(' ')}`
   },
   big: (d: Dinner) =>
-    d.pile === 'ten' ? 'Ten bales in a net' : `A dinner of ${bales(d.many)}, like the ${nameOf(d, 0)}’s`,
+    d.pile === 'ten'
+      ? 'Ten bales in a net'
+      : `A dinner of ${bales(d.many)}, like the ${nameOf(d, 0)}’s`,
   one: 'One bale',
   putBack: (what: string) => `Put back: ${what}`,
   trough: (d: Dinner, i: number, big: number, one: number) =>

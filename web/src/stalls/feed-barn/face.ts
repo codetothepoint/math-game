@@ -74,9 +74,12 @@ export function lips(x: number, y: number, r: number, f: Face): string {
   const s =
     {
       calm: path(`M${n(x - r)} ${n(y)}q${n(r)} ${n(r * 0.8)} ${n(r * 2)} 0`, { w: 3.6 }),
-      sad: path(`M${n(x - r * 0.8)} ${n(y + r * 0.4)}q${n(r * 0.8)} ${n(-r * 0.8)} ${n(r * 1.6)} 0`, {
-        w: 3.6,
-      }),
+      sad: path(
+        `M${n(x - r * 0.8)} ${n(y + r * 0.4)}q${n(r * 0.8)} ${n(-r * 0.8)} ${n(r * 1.6)} 0`,
+        {
+          w: 3.6,
+        },
+      ),
       chew: path(
         `M${n(x - r)} ${n(y + jaw * 3)}q${n(r * 0.5)} ${n(r * (0.9 - jaw * 1.4))} ${n(r)} ${n(r * 0.1)}t${n(r)} ${n(-r * 0.1)}`,
         { w: 3.6 },

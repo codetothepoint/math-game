@@ -83,10 +83,7 @@ export function hay(
   const drop = (i: number): number => (i === last && land < 0.3 ? -(1 - land / 0.3) * h * 0.9 : 0)
   for (let i = 0; i < big; i++) {
     const at = x + i * d.many * w
-    s +=
-      d.pile === 'ten'
-        ? netted(at, y + drop(i), w, h)
-        : strapped(at, y + drop(i), w, h, d.many)
+    s += d.pile === 'ten' ? netted(at, y + drop(i), w, h) : strapped(at, y + drop(i), w, h, d.many)
   }
   const rest = x + big * d.many * w
   if (one > 0 && land < 0.3 && last >= big)
@@ -96,11 +93,13 @@ export function hay(
 /** The tags of the dinners in a trough, which hang over its front. */
 const tags = (d: Dinner, q: Plan, y: number, big: number): string =>
   Array.from({ length: big }, (_, i) =>
-    label(d, q.x + i * d.many * q.bale.w, y, q.bale.w, q.bale.h),
+    label(d, q, q.x + i * d.many * q.bale.w, y, q.bale.w, q.bale.h),
   ).join('')
 /** What a dinner's or a ten's tag says. */
-const label = (d: Dinner, x: number, y: number, w: number, h: number): string =>
-  d.pile === 'ten' ? ten(x, y, w, h) : badge(x, y, w, h, d.many, d.eaters[0]?.who ?? 'goat')
+const label = (d: Dinner, q: Plan, x: number, y: number, w: number, h: number): string =>
+  d.pile === 'ten'
+    ? ten(x, y, w, h, 13.2 * q.dp)
+    : badge(x, y, w, h, d.many, d.eaters[0]?.who ?? 'goat')
 /** FE-06: the player's work as math. */
 export function written(d: Dinner, [big, one]: readonly [number, number]): string {
   if (big + one === 0) return ''
@@ -187,7 +186,12 @@ function headAt(s: Scene, i: number, k: number): { x: number; y: number; k: numb
       eats * s.q.bale.w * clamp((eat - 0.1) / 0.86) -
       10 * home.k +
       Math.sin(look * Math.PI * 4) * 16,
-    y: row.y - s.q.bale.h * 0.35 + 34 * home.k + Math.sin(eat * 40) * 3 - Math.sin(look * Math.PI) * 26,
+    y:
+      row.y -
+      s.q.bale.h * 0.35 +
+      34 * home.k +
+      Math.sin(eat * 40) * 3 -
+      Math.sin(look * Math.PI) * 26,
   }
   const t = ease(clamp(eat / 0.12)) * (1 - ease(back))
   return {
@@ -206,8 +210,8 @@ export function drawRow(s: Scene, i: number): string[] {
   const k = all.indexOf(i)
   const { bale, x, long } = q
   const z = ease(show.move)
-  const name = Math.max(at.half * 0.6, 13.2 * q.dp)
-  const [behind, front] = stall(at.door, at.half, e.who, Math.min(name, 26))
+  const name = Math.max(Math.min(at.half * 0.6, 26), 13.2 * q.dp)
+  const [behind, front] = stall(at.door, at.half, e.who, name)
   const hero = i === s.hero
   const deep = hero ? q.extra * z : 0
   const eat = k < 0 ? 0 : (show.eat[k] ?? 0)
@@ -229,7 +233,8 @@ export function drawRow(s: Scene, i: number): string[] {
     const front = Math.min(eats, Math.round(eats * clamp((eat - 0.1) / 0.86)))
     const slide = show.slide[k] ?? 0
     if (eat < 1 || slide <= 0) lies = row(x + front * bale.w, at.y, bale.w, bale.h, had - front)
-    if (eat > 0.1 && had > 0) lies += wisps(x + (eats * bale.w) / 2, at.y - 3, (eats * bale.w) / 2, 9, i, 1)
+    if (eat > 0.1 && had > 0)
+      lies += wisps(x + (eats * bale.w) / 2, at.y - 3, (eats * bale.w) / 2, 9, i, 1)
   }
 
   // ── what hangs there ──
@@ -245,7 +250,12 @@ export function drawRow(s: Scene, i: number): string[] {
     else if (again > 0)
       hangs += `<g opacity="${again.toFixed(2)}">${board(r.x, r.y, hung.says, q.how)}</g>`
     if (ended && s.how[mine] === 'just' && (show.burp[mine] ?? 0) > 0.3)
-      hangs += put(r.x + r.w - 6, r.y + 7, tick(Math.max(15, q.how.size * 0.66)), scaled(pop(clamp(((show.burp[mine] ?? 0) - 0.3) / 0.5))))
+      hangs += put(
+        r.x + r.w - 6,
+        r.y + 7,
+        tick(Math.max(15, q.how.size * 0.66)),
+        scaled(pop(clamp(((show.burp[mine] ?? 0) - 0.3) / 0.5))),
+      )
   }
   if (e.given) hangs += tag(at.tag.x, at.tag.y, String(e.n), q.num)
   else if (!hero || show.math <= 0) {
@@ -268,34 +278,64 @@ export function drawRow(s: Scene, i: number): string[] {
   if (slide > 0 && k >= 0) after += buried(s, i, k, h, slide)
   if (ended && k >= 0 && eat > 0.1 && eat < 1)
     after += wisps(h.x + 16 * h.k, at.y - bale.h * 0.8, 22, 5, Math.floor(eat * 20))
-  const asleep = face.eyes === 'shut' && face.straw === true
-  if (asleep) after += put(at.door.x + at.door.w * 0.74, at.door.y + at.door.h * 0.36, snore(s.snore + i * 0.4))
   const burp = k < 0 ? 0 : (show.burp[k] ?? 0)
   if (burp > 0 && burp < 0.7) {
     const t = burp / 0.7
     after += [0, 1, 2]
       .map((j) =>
-        oval(h.x + (24 + t * (26 + j * 15)) * h.k, h.y - (34 + j * 9 + t * 12) * h.k, 5 + j * 2 + t * 4, 4 + j * 2 + t * 3, {
-          fill: '#eaf6d8',
-          ink: '#6e8a4a',
-          w: 3,
-          more: `opacity="${(1 - t * t).toFixed(2)}"`,
-        }),
+        oval(
+          h.x + (24 + t * (26 + j * 15)) * h.k,
+          h.y - (34 + j * 9 + t * 12) * h.k,
+          5 + j * 2 + t * 4,
+          4 + j * 2 + t * 3,
+          {
+            fill: '#eaf6d8',
+            ink: '#6e8a4a',
+            w: 3,
+            more: `opacity="${(1 - t * t).toFixed(2)}"`,
+          },
+        ),
       )
       .join('')
   }
 
+  // With something in the hand, every trough it could go to is marked, whichever is right.
+  if (s.eager && k >= 0) {
+    const rim = `x="${n(x - 17)}" y="${n(at.y - bale.h - 5)}" width="${n(long + 34)}" height="${n(bale.h + BOARD + 14)}" rx="13" fill="none"`
+    after += `<rect ${rim} stroke="#fff" stroke-width="9"/><rect ${rim} stroke="${MADE}" stroke-width="4.6"/>`
+  }
   const upper = at.y - deep
-  const bigs = k < 0 ? (d.pile === 'ten' || (z > 0 && hidden(s, i)) ? 0 : 1) : eat > 0 ? 0 : (s.loads[k]?.[0] ?? 0)
+  const bigs =
+    k < 0
+      ? d.pile === 'ten' || (z > 0 && hidden(s, i))
+        ? 0
+        : 1
+      : eat > 0
+        ? 0
+        : (s.loads[k]?.[0] ?? 0)
   const trough = troughBack(x, at.y, long, bale.h + deep)
   // The door and the trough's back, then the hay and what hangs over it, then whoever looks out, and what is in front of them.
   return [
     behind + trough,
-    (deep > 0 && z >= 1 ? path(`M${n(x)} ${n(upper + 3.5)}h${n(long)}`, { ink: '#54301c', w: 3 }) : '') + lies,
+    (deep > 0 && z >= 1
+      ? path(`M${n(x)} ${n(upper + 3.5)}h${n(long)}`, { ink: '#54301c', w: 3 })
+      : '') + lies,
     hangs,
     beast + front,
     troughFront(x, at.y, long, bale.h + deep) + tags(d, q, at.y, bigs) + after,
   ]
+}
+/** Sleep over everyone who is asleep: apart from the rest, because it goes on when nothing else does. */
+export function drawSleep(s: Scene): string {
+  if (!s.ended) return ''
+  return s.q.rows
+    .map((at, i) => {
+      const face = faceOf(s, i, s.all.indexOf(i))
+      return face.eyes === 'shut' && face.straw === true
+        ? put(at.door.x + at.door.w * 0.74, at.door.y + at.door.h * 0.36, snore(s.snore + i * 0.4))
+        : ''
+    })
+    .join('')
 }
 const scaled = (k: number): string => ` scale(${k.toFixed(3)})`
 /** Whether the reason draws this trough's hay itself: it is cut, or it comes back after it was eaten. */
@@ -304,7 +344,13 @@ const hidden = (s: Scene, i: number): boolean => {
   return way.from === i && way.cut
 }
 /** What was too much slides down the trough and over whoever sits at its end. */
-function buried(s: Scene, i: number, k: number, h: { x: number; y: number; k: number }, t: number): string {
+function buried(
+  s: Scene,
+  i: number,
+  k: number,
+  h: { x: number; y: number; k: number },
+  t: number,
+): string {
   const at = s.q.rows[i]
   const e = s.d.eaters[i]
   if (!at || !e) return ''
@@ -321,14 +367,20 @@ function buried(s: Scene, i: number, k: number, h: { x: number; y: number; k: nu
       const u = clamp(go * 1.5 - j * 0.16)
       const tx = lerp(from, h.x - 20, ease(u))
       const lift = Math.sin(u * Math.PI) * 50 + u * 60 * h.k
-      if (u < 1) out += put(tx, at.y - lift, row(0, 0, bale.w, bale.h, share), ` rotate(${n(-u * 70)})`)
+      if (u < 1)
+        out += put(tx, at.y - lift, row(0, 0, bale.w, bale.h, share), ` rotate(${n(-u * 70)})`)
     }
   }
   const rise = clamp((t - 0.3) / 0.6)
   const sneeze = s.show.sneeze[k] ?? 0
   const huff = sneeze > 0.3 && sneeze < 0.75 ? Math.sin(((sneeze - 0.3) / 0.45) * Math.PI) : 0
   if (rise > 0) {
-    out += put(h.x, h.y, heap(pop(rise) * (1 + huff * 0.09) * (e.who === 'horse' || e.who === 'donkey' ? 1.15 : 1)), ` scale(${h.k.toFixed(3)})`)
+    out += put(
+      h.x,
+      h.y,
+      heap(pop(rise) * (1 + huff * 0.09) * (e.who === 'horse' || e.who === 'donkey' ? 1.15 : 1)),
+      ` scale(${h.k.toFixed(3)})`,
+    )
     if (huff > 0) {
       const u = (sneeze - 0.3) / 0.45
       out +=
@@ -357,7 +409,12 @@ export function pile(d: Dinner, q: Plan, what: What, lit: boolean): string {
   if (what === 'one') {
     const l = x + wide / 2 - w * 1.1
     s += row(l, y, w, h, 1) + row(l + w * 1.18, y, w, h, 1)
-    return s + (lit ? put(l + w * 0.6, y - h - 9, row(0, 0, w, h, 1), ' rotate(-6)') : row(l + w * 0.6, y - h, w, h, 1))
+    return (
+      s +
+      (lit
+        ? put(l + w * 0.6, y - h - 9, row(0, 0, w, h, 1), ' rotate(-6)')
+        : row(l + w * 0.6, y - h, w, h, 1))
+    )
   }
   const layers = d.pile === 'ten' ? 3 : 2
   let named = ''
@@ -368,7 +425,7 @@ export function pile(d: Dinner, q: Plan, what: What, lit: boolean): string {
       d.pile === 'ten'
         ? netted(x + off, y - j * h - up, w, h)
         : strapped(x + off, y - j * h - up, w, h, d.many)
-    named += label(d, x + off, y - j * h - up, w, h)
+    named += label(d, q, x + off, y - j * h - up, w, h)
   }
   return s + named
 }
@@ -383,8 +440,8 @@ export function thing(d: Dinner, q: Plan, what: What, at: Point): string {
     what === 'one'
       ? row(x, y, w, h, 1)
       : d.pile === 'ten'
-        ? netted(x, y, w, h) + label(d, x, y, w, h)
-        : strapped(x, y, w, h, count) + label(d, x, y, w, h)
+        ? netted(x, y, w, h) + label(d, q, x, y, w, h)
+        : strapped(x, y, w, h, count) + label(d, q, x, y, w, h)
   return `<g transform="rotate(-3 ${n(at.x)} ${n(at.y)})">${s}</g>`
 }
 
