@@ -99,7 +99,7 @@ Named as TS-42 says, cast as AD-08 says. No two people in a world share a name.
 | Savings Office **(proposal)** | Sameera | Sameera Moussa, nuclear physicist | Wears a blue headscarf, rust overalls and boots |
 | Timber Lab **(proposal)** | Emmett | Emmett Chappelle, biochemist | A bearded Black man with locs and a green shirt |
 | Rumor Mill **(proposal)** | Otis | Otis Boykin, engineer | An old Black man with white hair. Walks with a cane |
-| Seed Bank **(proposal)** | Chien | Chien-Shiung Wu, physicist | Long black hair, a clay red top, a dark skirt |
+| Seed Bank **(proposal)** | Chien | Chien-Shiung Wu, physicist | Long black hair over her shoulders, her neck seen between it, a clay red top, a dark skirt |
 | Vine Wall **(proposal)** | Lise | Lise Meitner, physicist | Long fair hair, a green top |
 | Out and about | Percy | Percy Julian, chemist | Works with Ynés, and takes samples at the pond, the basin, the seed beds and the glasshouse. A Black man with short hair, a white coat over gold, headphones round his neck |
 | | Sofya | Sofya Kovalevskaya, mathematician | Auburn braid. Uses a light sports wheelchair, and trains on the road, from the rim to the glasshouse and up again |
