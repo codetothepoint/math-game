@@ -10,7 +10,7 @@ import {
   type Step,
 } from '../../town-games/stage.ts'
 import type { Shop } from '../shop/kind.ts'
-import { box, f, fitted, path, see, text } from '../shop/pen.ts'
+import { box, f, fitted, path, see, text, wide } from '../shop/pen.ts'
 import { pillWide } from '../shop/hollow.ts'
 import { GOLD } from '../shop/world-09.ts'
 import { firstStack, outcome, type Outcome } from './compound.ts'
@@ -152,7 +152,8 @@ export function makeRates(shop: Shop, change: (work: RateWork) => void): Part<Ra
     const x = (k: number): number => a.xs[k] ?? 0
     const now = show
     const made = now ? now.made : 0
-    let out = stack(x(0), a.w, a.base, u, pieces(o, 0))
+    const free = { beside: a.gap }
+    let out = stack(x(0), a.w, a.base, u, pieces(o, 0), free)
     let tops = ''
     const total = (k: number, tall: number, words: string, seen: number): void => {
       if (r.level === 5 || k === last) return
@@ -160,7 +161,11 @@ export function makeRates(shop: Shop, change: (work: RateWork) => void): Part<Ra
       const y = a.base - tall * u - 12
       const beside = a.under === null && y + 10 > arrow.y - a.rate * 1.44 - 16 && y - 10 < arrow.y
       const size = fitted([words], 17, 1, a.w + (beside ? 0 : Math.min(16, a.gap * 0.35)))
-      if (size >= 12.5) tops += see(seen, caption(x(k) + a.w / 2, y, words, size))
+      if (size < 12.5) return
+      // The goal's amount is in the last gap, so what is as high as that goes over to the other side.
+      const near1 = k === last - 1 && arrow.beside && Math.abs(y - goalY) < 24
+      const over = near1 ? Math.max(0, wide(words, size) - a.w) / 2 : 0
+      tops += see(seen, caption(x(k) + a.w / 2 - over, y, words, size))
     }
     if (!now) {
       // SO-02: the first one goes with the knob, and nobody has worked out the others.
@@ -181,6 +186,7 @@ export function makeRates(shop: Shop, change: (work: RateWork) => void): Part<Ra
               { from: 0, to: 1, kind: 'much', words: o.stacks[0]?.text ?? '' },
               { from: 1, to: tall, kind: 'new', words: SIGN.change(r, first.change) },
             ],
+        free,
       )
       total(1, tall, first.text, 1)
     }
@@ -200,7 +206,9 @@ export function makeRates(shop: Shop, change: (work: RateWork) => void): Part<Ra
       const from =
         r.level === 5 ? pieces(o, k - 1).filter((q) => q.kind !== 'lost') : pieces(o, k - 1)
       out +=
-        over < 1 ? stack(at, a.w, a.base, u, from) : stack(x(k), a.w, a.base, u, pieces(o, k, grow))
+        over < 1
+          ? stack(at, a.w, a.base, u, from, free)
+          : stack(x(k), a.w, a.base, u, pieces(o, k, grow), free)
       total(k, o.stacks[k]?.tall ?? 0, o.stacks[k]?.text ?? '', grow)
     }
     if (now && made >= last) out += ending(o, u, now, percent)
@@ -221,7 +229,7 @@ export function makeRates(shop: Shop, change: (work: RateWork) => void): Part<Ra
         a.base,
         u,
         o.verdict === 'high' && met > 0 ? cut(list, o.goalTall, end) : list,
-        LIFT * met,
+        { lift: LIFT * met, beside: a.gap },
       )
     // What the last year took makes way for what is said about the line.
     const own =
@@ -360,7 +368,11 @@ export function makeRates(shop: Shop, change: (work: RateWork) => void): Part<Ra
       const y = top - 20
       const on = a.under === null && its.y - a.rate * 1.44 - 16 < y + 13 && its.y + 8 > y - 13
       const beside = mid - half < (a.xs[r.times] ?? 0) - 9
-      return (on && beside) || (r.level === 5 && mid - half < before) ? a.band : y
+      // What the stack before it comes to stands over that one, and can be wider.
+      const own = r.level === 5 ? 0 : a.base - (o.stacks[r.times - 1]?.tall ?? 0) * unit(o) - 12
+      const hides =
+        r.level === 5 ? mid - half < before : mid - half < before + 6 && Math.abs(own - y) < 24
+      return (on && beside) || hides ? a.band : y
     }
     if (o.verdict === 'right') {
       const words = o.goal

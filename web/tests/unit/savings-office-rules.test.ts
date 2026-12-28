@@ -103,7 +103,7 @@ describe('what a rate comes to (§3)', () => {
     expect(outcome(three, 22).stacks.map((s) => s.text)).toEqual(['100%', '122%', '148.84%'])
     expect(paperOf(three, 22)).toEqual({
       start: null,
-      base: '1 + 0.22',
+      base: '1 + 22%',
       exponent: '2',
       goal: '1.44',
     })
@@ -153,7 +153,7 @@ describe('the rounds of one rate', () => {
     expect(what).toEqual([
       ['Grow $100 into $144 in 2 years.', 10, 30, 2, 20],
       ['Grow $1,000 into $1,331 in 3 years.', 5, 17, 1, 10],
-      ['Grow 44% a year, paid every six months.', 10, 30, 2, 20],
+      ['Reach 144% in a year, in 2 equal steps.', 10, 30, 2, 20],
       ['This van drops from $10,000 to $6,400.', 10, 30, 2, 20],
     ])
     expect(isFirstEver(first(1))).toBe(true)
@@ -505,7 +505,7 @@ describe('the words', () => {
     const met = new Set<string>()
     for (const r of all) {
       const top = words.openingOf(r)
-      expect(top.split(' ').length, top).toBeLessThanOrEqual(8)
+      expect(top.split(' ').length, top).toBeLessThanOrEqual(9)
       expect(words.secondOf(r).split(' ').length, words.secondOf(r)).toBeLessThanOrEqual(8)
       said.add(top).add(words.secondOf(r)).add(words.told(r))
       if (r.kind === 'rate') {
@@ -516,14 +516,9 @@ describe('the words', () => {
         )
         const goal = outcome(r, r.percent).goal
         const asked = chips.at(-1)?.chip ?? ''
-        if (r.level !== 3) expect(asked).toBe(goal)
-        // SO-22: what a year makes more: 144% of it is 44% more, and 225% is 125% more.
-        else {
-          expect(parseFloat(asked) + 100, r.id).toBeCloseTo(parseFloat(goal), 6)
-          expect([32.25, 44, 56.25, 69, 96, 125, 156, 33.1, 72.8, 46.41], r.id).toContain(
-            parseFloat(asked),
-          )
-        }
+        // SO-22: at level 3 too it is what the scene and the paper have, and never how banks state a rate.
+        expect(asked).toBe(goal)
+        expect(top).not.toMatch(/\bpaid\b|\ba year,? paid/)
       }
       for (const w of works(r)) {
         const line = words.lineFor(r, w)
@@ -586,6 +581,11 @@ describe('the words', () => {
         if (isRight(r, w) || w.kind !== 'rate') continue
         expect(words.cameTo(r, w)).not.toContain(`${String(r.percent)} percent:`)
       }
+  })
+
+  it('SO-30: no lesson reads as if a power were two times the number', () => {
+    for (const p of lesson) expect(p.text).not.toMatch(/two times|twice as|2 times/i)
+    expect(lesson[2]?.text).toContain('Multiplying by the same number twice')
   })
 
   it('TS-35: a lesson never works a round', () => {

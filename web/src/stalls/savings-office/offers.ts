@@ -18,7 +18,8 @@ type Held =
   | { readonly what: 'dial'; readonly i: Place }
   /** `from`: where the finger took it. It is drawn at x, y. */
   | { readonly what: 'ribbon'; x: number; y: number; far: boolean; on: Place | null }
-  | { readonly what: 'card'; readonly i: Place }
+  /** A card, for the ribbon. `dial`: it is on its dial, which a finger that moves still turns. */
+  | { readonly what: 'card'; readonly i: Place; readonly dial: boolean }
 interface Show {
   /** How much of the year has gone by, and a little more, in which its last coin settles. */
   year: number
@@ -44,6 +45,9 @@ export function makeOffers(
   let turns = [-150, -150, -150]
   let at: { x: number; y: number; up: number } | null = null
   let glow = [0, 0, 0]
+  /** SO-23: a tap has picked the ribbon up, and the next tap on a card gives it. */
+  let picked = false
+  let lit = 0
   let stale = true
 
   const n = (): OffersRound => {
@@ -96,7 +100,7 @@ export function makeOffers(
           })
         }).join(''),
     )
-    if (at) on.ribbon(inHand(at.x, at.y, d().r, at.up))
+    if (at) on.ribbon(inHand(at.x, at.y, d().r, at.up, lit))
     on.paper(
       sheet(
         p().paper,
@@ -125,6 +129,7 @@ export function makeOffers(
   }
   function give(to: Place | null): void {
     stale = true
+    picked = false
     if (w().ribbon === to) return
     shop.play(to === null ? 'back' : 'cloth')
     put(award(w(), to))
@@ -166,7 +171,8 @@ export function makeOffers(
         if (i === undefined) return
         const c = cardAt(i)
         const near1 = Math.hypot(q.x - c.dial.x, q.y - c.dial.y) < c.dial.r * 1.5
-        if (inside(q, c.head) && !near1) held = { what: 'card', i }
+        const dial = !inside(q, c.head) || near1
+        if (!dial || picked) held = { what: 'card', i, dial }
         else {
           held = { what: 'dial', i }
           shop.play('hover')
@@ -180,7 +186,9 @@ export function makeOffers(
       const h = held
       if (!h) return
       stale = true
-      if (h.what === 'dial') onDial(h.i, q)
+      // A finger that goes round a dial turns it, whatever the ribbon is waiting for.
+      if (h.what === 'card' && h.dial) held = { what: 'dial', i: h.i }
+      if (h.what === 'dial' || (h.what === 'card' && h.dial)) onDial(h.i, q)
       else if (h.what === 'ribbon') {
         const next = under(q)
         if (next !== null && next !== h.on) shop.play('hover')
@@ -193,10 +201,16 @@ export function makeOffers(
       stale = true
       if (!h) return
       if (h.what === 'ribbon') {
-        // Dropped on the desk it goes back there. A tap sends it to the first card, or off the one it is on.
+        // Dropped on the desk it goes back there. A tap picks it up, or puts it back where it was.
         if (far) give(under(q))
-        else give(w().ribbon === null ? 0 : null)
-      } else if (h.what === 'card' && !far) give(w().ribbon === h.i ? null : h.i)
+        else if (picked) {
+          picked = false
+          shop.play('back')
+        } else picked = true
+      } else if (h.what === 'card' && !far) {
+        if (picked && w().ribbon === h.i) picked = false
+        else give(w().ribbon === h.i ? null : h.i)
+      }
     },
     cancel() {
       held = null
@@ -251,6 +265,7 @@ export function makeOffers(
     const now: Show = { year: 0, met: 0, why: 0, out }
     show = now
     held = null
+    picked = false
     stale = true
     const { steps: all, add } = timeline(() => {
       stale = true
@@ -306,6 +321,8 @@ export function makeOffers(
       work = kept
       held = show = null
       plan = place = at = null
+      picked = false
+      lit = 0
       turns = PLACES.map(aimOf)
       glow = [0, 0, 0]
       stale = true
@@ -342,13 +359,18 @@ export function makeOffers(
       }
       turns = turns.map((v, i) => to(v, aimOf(PLACES[i] ?? 0), 18))
       const h = held
-      glow = glow.map((v, i) => to(v, h?.what === 'ribbon' && h.on === i ? 1 : 0, 14))
+      glow = glow.map((v, i) =>
+        to(v, h?.what === 'ribbon' && h.far ? (h.on === i ? 1 : 0) : picked ? 0.8 : 0, 14),
+      )
+      lit = to(lit, picked && !(h?.what === 'ribbon' && h.far) ? 1 : 0, 14)
       const up = h?.what === 'ribbon'
-      const aim = up && h.far ? { x: h.x, y: h.y - OVER * shop.at().view.dp } : home()
+      const { x, y } = home()
+      const aim =
+        up && h.far ? { x: h.x, y: h.y - OVER * shop.at().view.dp } : { x, y: y - (picked ? 1 : 0) }
       at = {
         x: to(at.x, aim.x, up ? 34 : 13),
         y: to(at.y, aim.y, up ? 34 : 13),
-        up: to(at.up, up ? 1 : 0, 16),
+        up: to(at.up, up && h.far ? 1 : up || picked ? 0.45 : 0, 16),
       }
       if (going || stale) draw()
       return going

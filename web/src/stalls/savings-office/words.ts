@@ -26,9 +26,9 @@ import {
 import { percentOf, type OffersWork, type RateWork, type Work } from './work.ts'
 
 const dollars = (v: number): string => `$${comma(v)}`
-/** Level 3's clocks: how the year is split, what a part is called and how many months it has. */
+/** Level 3's year: how it is split, what a part is called and how many months it has. */
 const PART = {
-  2: { every: 'every six months', pick: 'for each half', months: 6 },
+  2: { every: 'each half', pick: 'for each half', months: 6 },
   3: { every: 'every four months', pick: 'for every four months', months: 4 },
   4: { every: 'every quarter', pick: 'for each quarter', months: 3 },
 } as const
@@ -40,10 +40,9 @@ export function goalOf(r: SavingsRound): readonly Bit[] {
   if (r.kind === 'offers') return ['Which offer pays the most in a year?']
   const start = chipOf(dollars(r.start), 'much')
   const need = outcome(r, r.percent).goal
-  // 144% of what there was is 44% more, and 225% is 125% more.
-  const more = need.replace(/^\d+/, (whole) => String(Number(whole) - 100))
-  const goal = chipOf(r.level === 3 ? more : need, 'goal')
-  if (r.level === 3) return ['Grow ', goal, ` a year, paid ${PART[r.times].every}.`]
+  const goal = chipOf(need, 'goal')
+  // SO-22: what it becomes and not what it grows by, so that the banner, the scene and the paper have the same number.
+  if (r.level === 3) return ['Reach ', goal, ` in a year, in ${String(r.times)} equal steps.`]
   if (r.thing) return [`This ${r.thing} drops from `, start, ' to ', goal, '.']
   return ['Grow ', start, ' into ', goal, ` in ${String(r.times)} years.`]
 }
@@ -117,7 +116,7 @@ export const SIGN = {
     r.level === 5
       ? 'loss each year'
       : r.level === 3
-        ? `growth ${r.times === 2 ? 'each half' : PART[r.times].every}`
+        ? `growth ${PART[r.times].every}`
         : 'growth each year',
   notch: (percent: number) => `${String(percent)}%`,
   question: '?',
@@ -132,8 +131,9 @@ export const SIGN = {
   base: (r: RateRound, percent: number) =>
     r.level === 3 ? null : `1 ${r.level === 5 ? '−' : '+'} ${String(percent)}%`,
   exponent: (r: RateRound) => (r.level === 3 ? 'times a year' : 'years'),
-  /** After what it comes to: at level 3 it is only a number. */
-  unit: (r: RateRound) => (r.level === 3 ? [] : ['dollars']),
+  /** After what it comes to. At level 3 that is a plain number, so it says what percent that is (SO-22): "= 148.84%". */
+  unit: (r: RateRound, percent: number) =>
+    r.level === 3 ? [`= ${outcome(r, percent).end.text.replace('≈ ', '')}`] : ['dollars'],
   /** SO-23: a card. */
   letter: ['A', 'B', 'C'],
   offer: (o: Offer) => [rateText(o.tenths), CLOCK[o.times]] as const,
@@ -185,7 +185,7 @@ export const NAME = {
   /** What stands on the paper. */
   paper(r: RateRound, percent: number): string {
     const { start, base, exponent, goal } = paperOf(r, percent)
-    return `${start ? `${start} times ` : ''}${base.replace('+', 'plus')}${start ? '' : ','} to the power of ${exponent}. The goal is ${goal}.`
+    return `${start ? `${start} times ` : ''}${base.replace('+', 'plus').replace('%', ' percent')}${start ? '' : ','} to the power of ${exponent}. The goal is ${goal}${r.level === 3 ? `, which is ${spoken(outcome(r, percent).goal)}` : ''}.`
   },
   /** The same once it has been played out. */
   paperEnd(r: RateRound, percent: number): string {
@@ -255,7 +255,7 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
     },
     {
       head: 'Write it short',
-      text: 'Two times the same number is a power. The small 2 counts the copies.',
+      text: 'Multiplying by the same number twice is a power. The small 2 counts how many times.',
     },
     {
       head: 'Go backward',
@@ -266,7 +266,7 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
     { head: 'Its name', text: 'Growing the growth too is called *compound* growth.' },
     {
       head: 'Change the clock',
-      text: '1.02 each month is 1.02^12 each year. Same growth, *another* *form*.',
+      text: 'Times 1.02 each month is times 1.02^12 each year. Same growth, *another* *form*.',
     },
     {
       head: 'Go the other way',
@@ -298,5 +298,5 @@ export const REAL = {
       text: 'Put every offer on the same clock before you choose.',
     },
   ],
-  last: 'No savings account pays 20%. Big rates just make it easy to see.',
+  last: 'Most savings accounts pay far less than 20%. Big rates just make it easy to see.',
 } as const

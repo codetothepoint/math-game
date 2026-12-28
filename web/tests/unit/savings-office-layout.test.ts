@@ -1,16 +1,31 @@
 // specs/stalls/w09-savings-office.md §6: the Savings Office in every window, at every level.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Rect } from '../../src/stalls/shop/kind.ts'
+import type { Kind, Rect } from '../../src/stalls/shop/kind.ts'
 import { LEVELS } from '../../src/stalls/shop/climb.ts'
-import { shapeOf } from '../../src/stalls/shop/shop.ts'
-import { deskOf, notchX, planOf, stacksOf, tallest } from '../../src/stalls/savings-office/plan.ts'
-import { ROUNDS, type OffersRound, type RateRound } from '../../src/stalls/savings-office/rounds.ts'
+import { LABEL, openShop, shapeOf } from '../../src/stalls/shop/shop.ts'
+import type { Round } from '../../src/stalls/shop/state.ts'
+import { outcome } from '../../src/stalls/savings-office/compound.ts'
+import { paper } from '../../src/stalls/savings-office/draw.ts'
+import {
+  deskOf,
+  notchX,
+  planOf,
+  stacksOf,
+  tallest,
+  widest,
+} from '../../src/stalls/savings-office/plan.ts'
+import {
+  rateAt,
+  ROUNDS,
+  type OffersRound,
+  type RateRound,
+} from '../../src/stalls/savings-office/rounds.ts'
 import { SAVINGS } from '../../src/stalls/savings-office/view.ts'
 import { ALL, NONE, NOTCHED, viewOf, type Size } from '../culture-stand.ts'
 import type { Edges } from '../../src/town-games/stage.ts'
-import { nothingTouches } from '../hollow-rules.ts'
+import { nothingTouches, seen } from '../hollow-rules.ts'
 import { missSavings, rightSavings } from '../savings-stand.ts'
-import { setUp, tidy } from '../shop-stand.ts'
+import { kept, open, run, setUp, tidy } from '../shop-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
@@ -59,6 +74,77 @@ describe('where everything is (SO-40)', () => {
       }
     }
     expect(bad).toEqual([])
+  })
+
+  it('SO-02, HS-06: what there is now and what comes of it stand in their stacks in every window, however long', () => {
+    const part = {
+      open: (box: HTMLElement, host: Parameters<typeof openShop>[1]) =>
+        openShop(box, host, SAVINGS as unknown as Kind<Round>),
+    }
+    const long = (r: RateRound): number => widest(r) * 100 + outcome(r, r.percent).goal.length
+    const some = [2, 5].flatMap((level) =>
+      [2, 3].flatMap((times) =>
+        rates
+          .filter((r) => r.level === level && r.times === times)
+          .toSorted((a, b) => long(b) - long(a))
+          .slice(0, 1),
+      ),
+    )
+    expect(some.length).toBe(3)
+    const bad: string[] = []
+    for (const [window, safe] of WINDOWS)
+      for (const r of some) {
+        const g = open(part, { window, safe, calm: true, kept: kept(r.level, r.id) })
+        const look = (percent: number, last: boolean, when: string): void => {
+          const o = outcome(r, percent)
+          const words = seen(g, 'art').map((s) => s.words)
+          for (const s of [o.stacks[0], last ? o.stacks.at(-1) : o.stacks[1]])
+            if (!s || !words.includes(s.text))
+              bad.push(`${nameOf(window, safe)}, ${r.id}: no ${s?.text ?? ''} ${when}`)
+        }
+        look(r.slider.from, false, 'at first')
+        rightSavings(g, r)
+        run(0.6)
+        g.press(LABEL.submit)
+        run(9)
+        look(r.percent, true, 'when right')
+        g.game.stop()
+      }
+    expect(bad).toEqual([])
+  }, 30_000)
+
+  it('SO-03, SO-22: all that the paper says stays on it, before and after', () => {
+    const bad: string[] = []
+    for (const [size, safe] of WINDOWS) {
+      const p = planOf(viewOf(size, safe), shapeOf(...size)).paper
+      for (const r of rates.filter((_, i) => i % 9 === 0))
+        for (const [percent, came, got] of [
+          [r.percent, 0, 0],
+          [r.percent, 0, 1],
+          [rateAt(r.slider, r.slider.notches - 1), 1, 0],
+        ] as const) {
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+          svg.innerHTML = paper(p, r, { percent, came, got })
+          const at = `${nameOf(size, safe)}, ${r.id}, ${String(came)}${String(got)}`
+          const of = (n: Element, name: string): number => Number(n.getAttribute(name))
+          // The first two are the card and its shadow.
+          for (const n of [...svg.querySelectorAll('rect')].slice(2)) {
+            const chip = { x: of(n, 'x'), y: of(n, 'y'), w: of(n, 'width'), h: of(n, 'height') }
+            if (!inside(chip, p, -2)) bad.push(`${at}: a chip over the edge`)
+          }
+          for (const n of svg.querySelectorAll('text')) {
+            const [y, high] = [of(n, 'y'), of(n, 'font-size')]
+            if (y > p.y + p.h - 3 || y - high * 0.75 < p.y + 2)
+              bad.push(`${at}: "${n.textContent}" over the edge`)
+          }
+          if (r.level === 3) {
+            const { goal } = outcome(r, percent)
+            if (![...svg.querySelectorAll('text')].some((n) => n.textContent.includes(goal)))
+              bad.push(`${at}: doesn't say ${goal}`)
+          }
+        }
+    }
+    expect([...new Set(bad)].slice(0, 20)).toEqual([])
   })
 
   it('SO-23: every card is on the desk with all that is on it, and its dial has room for a finger', () => {

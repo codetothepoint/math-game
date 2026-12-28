@@ -85,6 +85,7 @@ const text = (g: Stand): string[] =>
   )
 /** What can be seen, with the color of what it is on. */
 const seen = (g: Stand) => inkOf(g.root.getElementById('art')!)
+const art = (g: Stand): string => g.root.getElementById('art')?.innerHTML ?? ''
 const value = (g: Stand): string | null => g.key(SLIDER).node.getAttribute('aria-valuetext')
 const at = (g: Stand): number => g.work<RateWork>()?.at ?? -1
 
@@ -211,7 +212,7 @@ describe('what comes of a rate (§3)', () => {
       const g = start(r)
       rightSavings(g, r)
       expect(
-        goalChip(g, words.NAME.paper(r, r.percent).match(/goal is (\S+)\.$/)![1]!)[0]?.on?.fill,
+        goalChip(g, words.NAME.paper(r, r.percent).match(/goal is ([\d.,]*\d)/)![1]!)[0]?.on?.fill,
       ).toBe('#fff3d6')
       settle(g, true)
       expect(g.line()).toBe(level === 5 ? RESULT.dropped : RESULT.right)
@@ -261,11 +262,16 @@ describe('what comes of a rate (§3)', () => {
 
   it('SO-22, SO-24: parts of a year, and shrinking, have words of their own', () => {
     const g = start(rate(3))
+    // The goal is one number wherever it is: on the banner, in the scene, and on the paper with what it is in percent.
+    expect(g.goal()).toContain('144%')
+    expect(text(g)).toEqual(
+      expect.arrayContaining(['100%', '144%', '1.44', '1.44 = 144%', 'times a year', 'goal']),
+    )
     slideTo(g, 6)
     settle(g)
     expect(g.line()).toBe(RESULT.highPart)
     expect(text(g)).toEqual(
-      expect.arrayContaining(['1.4884', '1 + 0.22', 'times a year', 'after 6 months']),
+      expect.arrayContaining(['1.4884', '1 + 22%', '= 148.84%', 'you need', '1.44', '= 144%']),
     )
     expect(text(g)).not.toContain('dollars')
     g.game.stop()
@@ -411,12 +417,36 @@ describe('three offers (SO-23)', () => {
       g.tap(d.head(1))
       run(1)
       expect(on()).toBe(1)
-      // A tap on the card that has it takes it off; one on the ribbon on the desk gives it to the first.
+      // A tap on the card that has it takes it off.
       g.tap(d.head(1))
       run(1)
       expect(on()).toBeNull()
+      // One on the ribbon picks it up, and it waits for the card that is tapped next: anywhere on it.
+      const still = art(g)
       g.tap(d.home)
       run(1)
+      expect(on()).toBeNull()
+      // It glows, and so do all three cards.
+      const glows = (s: string) => s.split('fill="rgba(255,224,140,').length - 1
+      expect(glows(art(g)) - glows(still)).toBe(4)
+      g.tap(d.middle(2))
+      run(1)
+      expect(on()).toBe(2)
+      expect(g.work<OffersWork>()?.dials).toEqual([null, null, null])
+      expect(glows(art(g))).toBe(0)
+      g.tap(d.ribbon(2))
+      expect(on()).toBe(2)
+      g.tap(d.head(0))
+      run(1)
+      expect(on()).toBe(0)
+      // A second tap on it puts it down again, and while it waits a dial can still be turned.
+      g.tap(d.ribbon(0))
+      run(1)
+      g.drag(d.number(1, 6), d.number(1, 4))
+      expect(g.work<OffersWork>()?.dials).toEqual([null, 4, null])
+      g.tap(d.ribbon(0))
+      run(1)
+      expect(glows(art(g))).toBe(0)
       expect(on()).toBe(0)
       g.drag(d.ribbon(0), d.home)
       run(1)
@@ -484,6 +514,13 @@ describe('three offers (SO-23)', () => {
     settle(dial)
     expect(dial.line()).toBe(RESULT.dial)
     expect(seen(dial).filter((i) => i.on?.fill === MEANS.goal)).toEqual([])
+    // SH-05: no red cross. What that dial says is in red on white, on its card and on the paper, and the others have a tick.
+    const off = seen(dial).filter((i) => i.on?.fill === '#fff')
+    expect(off.map((i) => i.words)).toEqual(['12', '12'])
+    expect(art(dial)).not.toMatch(/m0 -[\d.]+l-/)
+    expect(art(dial).split('fill="#3f8a72"').length - 1).toBe(2)
+    // HS-11: nor does it say what would be right.
+    expect(text(dial)).not.toContain('you need')
     dial.game.stop()
     const ribbon = start(r)
     missSavings(ribbon, r, 1)

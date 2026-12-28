@@ -1,6 +1,6 @@
 // The things in the Savings Office where one rate works more than once (specs/stalls/w09-savings-office.md §2, §3), as SVG text:
 // stacks of money, the arrows with the rate on them, the slider, and the math on its paper.
-import { rowAt, rowsOf, type Chip } from '../shop/board.ts'
+import { rowAt, rowsOf, type Bit, type Chip } from '../shop/board.ts'
 import { needs, outcome as goalRow } from '../shop/goal.ts'
 import { card, chipOf, MEANS, pill, pillWide, tick } from '../shop/hollow.ts'
 import type { Rect } from '../shop/kind.ts'
@@ -8,8 +8,8 @@ import { box, dot, f, fitted, path, put, see, text, wide } from '../shop/pen.ts'
 import { fitScript, script, scriptSize, type Script } from '../shop/script.ts'
 import type { Split } from '../shop/split.ts'
 import { GOAL, GOLD, INK, MISS, PAPER } from '../shop/world-09.ts'
-import { onPaper, paperOf } from './compound.ts'
-import { KNOB, notchX, ROW, type Stacks, type Track } from './plan.ts'
+import { onPaper, outcome, paperOf } from './compound.ts'
+import { KNOB, LEAST, notchX, ROW, type Stacks, type Track } from './plan.ts'
 import type { RateRound, Thing } from './rounds.ts'
 import { SIGN } from './words.ts'
 
@@ -104,14 +104,14 @@ export interface Piece {
   readonly words: string
 }
 const FILL = { much: MEANS.much, new: MEANS.every, extra: '#e58a6d', over: '#ffd9cf' } as const
-/** The pieces of one stack, standing on `base`, with `u` to the start. Lines in it are a tenth of the start apart. */
+/** The pieces of one stack, standing on `base`, with `u` to the start. Lines in it are a tenth of the start apart. `beside`: what is free to the next stack. */
 export function stack(
   x: number,
   w: number,
   base: number,
   u: number,
   pieces: readonly Piece[],
-  lift = 0,
+  { lift = 0, beside = 0 }: { readonly lift?: number; readonly beside?: number } = {},
 ): string {
   let out = ''
   for (const p of pieces) {
@@ -144,10 +144,23 @@ export function stack(
         out += path(lines.join(''), { ink: 'rgba(255,255,255,.26)', w: 1.4 })
     }
     if (!p.words) continue
-    const size = Math.min(20, h * 0.82, fitted([p.words], 20, 1, w - 8))
-    if (size < 12) continue
+    const inside = Math.min(
+      20,
+      h * 0.82,
+      Math.max(
+        ...[
+          [LEAST, 5],
+          [20, 9],
+        ].map(([most = 0, by = 0]) => fitted([p.words], most, 1, w - by)),
+      ),
+    )
+    // Where the narrowest stacks have no room for an amount it goes a little over both edges (SO-02).
+    const size =
+      inside >= LEAST ? inside : Math.min(LEAST, h * 0.82, fitted([p.words], 20, 1, w + beside - 3))
+    if (size < LEAST - 0.05) continue
     out += text(x + w / 2, (y0 + y1) / 2 - up, size, p.words, {
       fill: over ? '#a92c22' : p.kind === 'lost' ? '#ffd3c4' : '#fff',
+      ...(inside < LEAST ? { halo: p.kind === 'lost' ? DARK : FILL[p.kind] } : {}),
     })
   }
   return out
@@ -156,14 +169,17 @@ export function stack(
 export function frame(s: Stacks, y: number, k: number, label: string, beside: boolean): string {
   const x = s.xs.at(-1) ?? 0
   const h = s.base - y
-  const size = Math.min(40, h * 0.6)
-  const inside = !beside && h > 46
+  const inside = !beside && h > 50
+  // With the amount over it there is less room for the question mark.
+  const size = Math.min(40, inside ? (h - 24) * 0.8 : h * 0.6)
   return see(
     k,
     box(x, y, s.w, h, 3, { fill: 'rgba(240,178,60,.14)' }) +
       box(x, y, s.w, h, 3, { ink: BRIGHT, w: 3, more: DASH }) +
       (size > 15
-        ? text(x + s.w / 2, y + h * (inside ? 0.62 : 0.5), size, SIGN.question, { fill: BRIGHT })
+        ? text(x + s.w / 2, y + (inside ? 23 + (h - 23) / 2 : h * 0.5), size, SIGN.question, {
+            fill: BRIGHT,
+          })
         : '') +
       (inside
         ? text(x + s.w / 2, y + 14, fitted([label], 17, 12, s.w - 6), label, { fill: BRIGHT })
@@ -360,23 +376,37 @@ export function paper(p: Split['paper'], r: RateRound, sum: Sum): string {
   const tail = (size: number): number => size * 1.1 + wide(longest, size) + size * 0.8
   // In one row where that leaves it big enough, else in two.
   let size = 0
-  const least = p.h < 135 ? 15 : 21
+  const least = p.h < 135 ? 13 : 21
   const beside = wide('goal', 15) + 12
   if (!p.tall)
     for (let s = Math.min(40, p.h * 0.23); s >= least && !size; s -= 0.5)
       if (scriptSize(all.line, s).w + s * 0.3 + tail(s) + beside <= inner.w && p.h >= 100) size = s
   const one = size > 0
   const widest: Script[] = [all.line, lineOf(r, 88).line]
-  if (!one) size = fitScript(widest, { w: inner.w }, Math.min(31, p.h * (p.tall ? 0.15 : 0.19)), 15)
-  const w = scriptSize(all.line, size).w
-  const { up, down } = scriptSize(all.line, size)
   const under = all.under.length > 0 ? 20 : 0
-  // From the top of the highest name to the foot of the lowest.
-  const head = up + 19
-  const foot = one ? Math.max(down + under, size * 0.7 + 27) : down + under
-  const big = one ? size : Math.min(size + 2, 31)
-  const second = one ? 0 : big * 1.34 + 24
-  const gap = one ? 0 : Math.max(5, Math.min(18, (p.h - head - foot - second) / 3))
+  /** From the top of the highest name to the foot of the lowest, and then the goal with the row under it. */
+  const rows = (s: number) => {
+    const { up, down } = scriptSize(all.line, s)
+    const big = one ? s : Math.min(s + 2, 31)
+    return {
+      head: up + 19,
+      foot: one ? Math.max(down + under, s * 0.7 + 27) : down + under,
+      big,
+      second: one ? 0 : big * 1.34 + 26,
+    }
+  }
+  const spare = (s: number): number => {
+    const { head, foot, second } = rows(s)
+    return p.h - head - foot - second
+  }
+  if (!one) {
+    size = fitScript(widest, { w: inner.w }, Math.min(31, p.h * (p.tall ? 0.15 : 0.19)), 15)
+    // All of it stays on its card, so on a low one it is smaller (HS-06).
+    while (size > 13 && spare(size) < 15) size -= 0.5
+  }
+  const w = scriptSize(all.line, size).w
+  const { head, foot, big, second } = rows(size)
+  const gap = one ? 0 : Math.max(4, Math.min(18, spare(size) / 3))
   const y = p.y + (p.h - head - foot - second - gap) / 2 + head
   const x = inner.x + (inner.w - w - (one ? size * 0.3 + tail(size) + beside : 0)) / 2
   let out = card(p) + named(all, x, y, size, [inner.x, inner.x + inner.w])
@@ -396,21 +426,23 @@ export function paper(p: Split['paper'], r: RateRound, sum: Sum): string {
     got: sum.got,
     comes: sum.came > 0 ? { text: came.text, about: !came.exact, seen: sum.came } : null,
     not: false,
-    says: SIGN.unit(r),
+    says: r.level === 3 && sum.came <= 0 ? [] : SIGN.unit(r, sum.percent),
     look: { ...GOAL, miss: MISS },
   })
-  if (sum.came > 0)
-    for (const bits of rowsOf(needs(goal, GOAL), inner.w, 15))
-      out += see(
-        sum.came,
-        rowAt(
-          bits,
-          Math.min(from + sign.room, inner.x + inner.w - bits.w),
-          row + big * 0.67 + 15,
-          15,
-          { ink: GOAL.words, edge: INK },
-        ),
+  // SO-22: at level 3 the goal's percent is under it from the start, and after a miss it goes on beside "you need".
+  const whole = r.level === 3 ? [` = ${outcome(r, sum.percent).goal}`] : []
+  const low = row + big * 0.67 + 15
+  const line2 = (bits: readonly Bit[]): string =>
+    rowsOf(bits, Infinity, 15)
+      .map((it) =>
+        rowAt(it, Math.min(from + sign.room, inner.x + inner.w - it.w), low, 15, {
+          ink: GOAL.words,
+          edge: INK,
+        }),
       )
+      .join('')
+  if (whole.length > 0) out += see(1 - sum.came, line2([`${goal}${whole.join('')}`]))
+  if (sum.came > 0) out += see(sum.came, line2([...needs(goal, GOAL), ...whole]))
   return out
 }
 export const won = (x: number, y: number): string => tick(x, y, 12)

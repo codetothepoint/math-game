@@ -128,7 +128,7 @@ export function firstStack(
 export interface Paper {
   /** "100". Null at level 3, where there are only the rates. */
   readonly start: string | null
-  /** "1.22", at level 3 "1 + 0.22", which stands in parentheses. */
+  /** "1.22", at level 3 "1 + 22%", which stands in parentheses. */
   readonly base: string
   readonly exponent: string
   readonly goal: string
@@ -137,9 +137,7 @@ const hundredths = (v: number): string => (v / 100).toFixed(2)
 export const paperOf = (r: RateRound, percent: number): Paper => ({
   start: r.level === 3 ? null : comma(r.start),
   base:
-    r.level === 3
-      ? `1 + ${hundredths(percent)}`
-      : hundredths(100 + (shrinks(r) ? -percent : percent)),
+    r.level === 3 ? `1 + ${String(percent)}%` : hundredths(100 + (shrinks(r) ? -percent : percent)),
   exponent: String(r.times),
   goal: onPaper(r, r.percent).text,
 })

@@ -62,6 +62,8 @@ export interface Stacks {
 }
 export const KNOB = 16
 const SMALL = 14
+/** The smallest letters in a stack. */
+export const LEAST = 12
 export const ROW = 15.5
 /** How high the thing on the first stack is, more than what a result takes over the stacks. */
 const THING = 14
@@ -81,6 +83,16 @@ function namesOf(r: RateRound, room: number, low: boolean): Names {
   if (!low && fits(two)) return { rows: two, size: SMALL }
   return { rows: short, size: fitted(short.flat(), SMALL, 12, room) }
 }
+/** The widest amount there can be in a stack, whatever the slider says, in the smallest letters there are. */
+export function widest(r: RateRound): number {
+  const all = Array.from({ length: r.slider.notches }, (_, i) => rateAt(r.slider, i)).flatMap((p) =>
+    outcome(r, p).stacks.flatMap((s, k) => [
+      ...(k === 0 || r.level === 5 ? [s.text] : []),
+      SIGN.change(r, s.change?.text ?? ''),
+    ]),
+  )
+  return Math.max(...all.map((t) => wide(t, LEAST)))
+}
 export function stacksOf({ scene, shape }: Split, r: RateRound): Stacks {
   const over = scene.w < 520
   const gapY = 4
@@ -98,12 +110,15 @@ export function stacksOf({ scene, shape }: Split, r: RateRound): Stacks {
   if (w * part < chip + 5) {
     part = (chip + 8) / Math.max(1, (inner - r.times * (chip + 8)) / n)
     w = inner / (n + r.times * part)
-    if (w < 44) {
-      part = 0.5
-      w = inner / (n + r.times * part)
-    }
   }
-  const between = part !== 0.5
+  // The amounts stand in the stacks (SO-02), so where the widest has no room there they are wider too.
+  const need = Math.max(44, widest(r) + 5)
+  const between = w >= need
+  for (const closer of between ? [] : [0.5, 0.35, 0.2]) {
+    part = closer
+    w = inner / (n + r.times * part)
+    if (w >= need) break
+  }
   w = Math.min(w, shape === 'wide' ? 112 : 132)
   const gap = Math.min((inner - n * w) / r.times, between ? 150 : 60)
   const all = n * w + r.times * gap

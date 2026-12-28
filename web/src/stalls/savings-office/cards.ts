@@ -1,11 +1,11 @@
 // The things on the desk at level 4 (specs/stalls/w09-savings-office.md SO-23), as SVG text: an offer's card with its dial or its
 // calendar, the ribbon, and the paper that puts the three on one clock.
 import type { Rect } from '../shop/kind.ts'
-import { card, chipOf, cross, MEANS, pill, pillWide, tick } from '../shop/hollow.ts'
+import { card, chipOf, MEANS, pill, pillWide, tick } from '../shop/hollow.ts'
 import { box, dot, f, path, put, see, text, wide } from '../shop/pen.ts'
 import { script, scriptSize, type Script } from '../shop/script.ts'
 import type { Split } from '../shop/split.ts'
-import { GOLD, GOLDEN, INK, PAPER } from '../shop/world-09.ts'
+import { GOAL, GOLD, GOLDEN, INK, PAPER } from '../shop/world-09.ts'
 import { dialed } from './compound.ts'
 import { angleOf, dialWords, digitOf, type Card, type Desk } from './plan.ts'
 import { TIMES, type Offer, type OffersRound, type Times } from './rounds.ts'
@@ -64,7 +64,8 @@ export function offerCard(c: Card, o: Offer, i: number, it: Shown): string {
       .join('')
   if (it.year === null) out += face(dial, it)
   else out += calendar(dial, o.times, it.year)
-  // What the dial says stays under the calendar, with whether that is so.
+  // What the dial says stays under the calendar. A right one has a tick, and one that isn't is written as a miss is, in red on
+  // white with a ring round it (SH-05): the coins over it are what to count.
   const size = small ? 14 : 15
   if (it.year === null) out += text(dial.x, c.label, 14, dialWords(b.w), { fill: INK })
   else {
@@ -72,15 +73,21 @@ export function offerCard(c: Card, o: Offer, i: number, it: Shown): string {
     const all = chip + 6 + wide(dialWords(b.w), 14)
     const own = all <= b.w - 14
     const x = own ? Math.min(dial.x - all / 2, b.x + b.w - 8 - all) : dial.x - chip / 2
-    out += pill(x + chip / 2, c.label - 3, String(it.set ?? ''), size, {
-      fill: MEANS.times,
-      ink: '#fff',
-    })
+    const [px, py, its] = [x + chip / 2, c.label - 3, String(it.set ?? '')]
+    const off = it.right === false ? it.seen : 0
+    out +=
+      see(1 - off, pill(px, py, its, size, { fill: MEANS.times, ink: '#fff' })) +
+      see(
+        off,
+        box(px - chip / 2 - 2.5, py - size * 0.72 - 2.5, chip + 5, size * 1.44 + 5, size * 0.7, {
+          fill: '#fff',
+          ink: GOAL.miss,
+          w: 2.4,
+        }) + pill(px, py, its, size, { fill: '#fff', ink: GOAL.miss, edge: '#fff' }),
+      )
     if (own) out += text(x + chip + 6, c.label - 3, 14, dialWords(b.w), { at: 'start' })
-    if (it.right !== null) {
-      const [mx, my] = [dial.x + dial.r * 1.06, dial.y - dial.r * 1.0]
-      out += see(it.seen, it.right ? tick(mx, my, small ? 10 : 13) : cross(mx, my, small ? 10 : 13))
-    }
+    if (it.right === true)
+      out += see(it.seen, tick(dial.x + dial.r * 1.06, dial.y - dial.r, small ? 10 : 13))
   }
   return out
 }
@@ -198,7 +205,9 @@ export const nest = (d: Desk, empty: boolean): string => {
       : '') + text(x + d.r + 10, y, 16, SIGN.ribbon, { at: 'start', fill: '#fff', halo: '#7d5339' })
   )
 }
-export const held = (x: number, y: number, r: number, k: number): string =>
+/** `k`: how far it is off the desk. `glow`: it was picked up by a tap, and waits for a card. */
+export const held = (x: number, y: number, r: number, k: number, glow: number): string =>
+  see(glow, dot(x, y + r * 0.2, r * 1.45, { fill: 'rgba(255,224,140,.75)' })) +
   put(x, y + 9 * k, 1, dot(2, 4, r * 1.05, { fill: `rgba(40,25,50,${f(0.12 + 0.2 * k)})` })) +
   put(x, y, 1 + 0.22 * k, ribbon(r))
 
@@ -225,12 +234,14 @@ export function sheet(
   const after = low ? wide(SIGN.each, 14) + 6 : 0
   const each = Math.min((inner.h - head) / 3, 54)
   const top = p.y + (p.h - head - 3 * each) / 2
-  const line = (o: Offer, t: Times | null): Script => {
+  const line = (o: Offer, t: Times | null, off = false): Script => {
     const { base } = dialed(o, t ?? 1)
     const up =
       t === null
         ? { chip: '?', fill: '#fff', ink: MEANS.times, open: true }
-        : chipOf(String(t), 'times')
+        : off
+          ? { chip: String(t), fill: '#fff', ink: GOAL.miss }
+          : chipOf(String(t), 'times')
     return [chipOf(base, 'every'), { up: [up] }]
   }
   // All of a size, whatever the dials say.
@@ -276,9 +287,13 @@ export function sheet(
         w: 1.6,
       })
     if (low && t !== null) out += text(end, y, 14, SIGN.each, { at: 'end', fill: GOLDEN })
-    const doubt = row?.right === false ? 1 - 0.6 * seen : 1
+    // With a dial that isn't right its year isn't either: its exponent is as a miss is written, and what it makes goes pale.
+    const off = row?.right === false ? seen : 0
+    const doubt = 1 - 0.45 * off
     out += letter(x0 + 11, y, i, 11)
-    out += script(line(o, t), x0 + 30, y + size * 0.22, size)
+    out +=
+      see(1 - off, script(line(o, t), x0 + 30, y + size * 0.22, size)) +
+      see(off, script(line(o, t, true), x0 + 30, y + size * 0.22, size))
     if (t === null) {
       out += text(right - col / 2, y, size, SIGN.question, { fill: '#8d8398' })
       return
@@ -290,7 +305,6 @@ export function sheet(
         see(seen, pill(mid, y, words, size, { fill: GOLD, ink: INK })) +
         see(1 - seen, text(mid, y, size, words))
     else out += see(doubt, text(mid, y, size, words))
-    if (row?.right === false) out += see(seen, cross(right - col - 8, y, 9))
   })
   return out
 }
