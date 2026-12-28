@@ -149,13 +149,13 @@ export function sheetOf({ paper: p }: Pick<Split, 'paper'>, bill: Bill): Sheet {
     let good = -Infinity
     for (const lines of ways)
       for (let size = 36; size >= 14; size -= 0.5) {
-        if (Math.max(...lines.map((l) => lay(l, size).w)) > w) continue
-        if (head + lines.length * rowHigh(size, up, least) + endHigh(size) > room) continue
         const its = size - 5 * (lines.length - 1)
-        if (its > good) {
-          good = its
-          way = { lines, size, head, least }
-        }
+        if (its <= good) break
+        // How high it is takes no measuring of words, so that is asked first.
+        if (head + lines.length * rowHigh(size, up, least) + endHigh(size) > room) continue
+        if (lines.some((l) => lay(l, size).w > w)) continue
+        good = its
+        way = { lines, size, head, least }
         break
       }
     if (way) break

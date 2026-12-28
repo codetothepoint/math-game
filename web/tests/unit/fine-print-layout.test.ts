@@ -159,23 +159,28 @@ describe('where everything is (FP-40)', () => {
     ).toEqual([])
   })
   it('has room for "goal" and "you need" beside level 3’s goal, and for what a miss came to, in every window (TS-58)', () => {
-    const bills = ROUNDS.pool(3)
+    const bad: string[] = []
+    // What each miss comes to is the same in every window, and so is how wide it is at a size of 1.
+    const bills = ROUNDS.pool(3).map((b) => ({
+      b,
+      came: Math.max(...waysOf(b).map((o) => wideOf(outcomeOf(b, o).came, 1))),
+    }))
+    const need = wideOf('you need', 1)
     for (const [size, safe] of WINDOWS) {
       const p = planOf(viewOf(size, safe), shapeOf(...size))
-      for (const b of bills) {
+      for (const { b, came } of bills) {
         const { end } = sheetOf(p, b)
-        expect(end.size, size.join('x')).toBeGreaterThanOrEqual(12)
-        for (const o of waysOf(b)) {
-          const chip = wideOf(outcomeOf(b, o).came, end.size) + end.size * 0.8
-          const words = wideOf('you need', Math.min(15, end.size))
-          expect(end.x + words + 5 + chip, `${size.join('x')} ${b.id}`).toBeLessThanOrEqual(
-            p.paper.x + p.paper.w - 4,
-          )
-        }
+        if (end.size < 12) bad.push(`${size.join('x')} ${b.id}: only ${String(end.size)}`)
+        const right = end.x + need * Math.min(15, end.size) + 5 + (came + 0.8) * end.size
+        if (right > p.paper.x + p.paper.w - 4) bad.push(`${size.join('x')} ${b.id}: no room`)
       }
     }
-    // And they are there, where it was too narrow for them.
-    const longest = bills.reduce((a, b) => (goalText(b).length > goalText(a).length ? b : a))
+    expect(bad).toEqual([])
+  })
+  it('says "goal" and "you need" beside level 3’s goal in the window that was too narrow for them (TS-58)', () => {
+    const longest = ROUNDS.pool(3).reduce((a, b) =>
+      goalText(b).length > goalText(a).length ? b : a,
+    )
     const g = open(
       { open: (box, host) => openShop(box, host, FINE_PRINT as unknown as Kind<Round>) },
       { window: [568, 320], calm: true, kept: kept(3, longest.id) },
