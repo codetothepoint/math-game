@@ -6,7 +6,19 @@ import { lessonsOf, TOWN, wall } from '../shop/hollow.ts'
 import type { Judged, Kind, Rect, Shop, ShopGame } from '../shop/kind.ts'
 import { box, put as at, see } from '../shop/pen.ts'
 import { GOLD } from '../shop/world-09.ts'
-import { calendar, compared, dayAt, knob, list, rail, ticket, tray, wayCard, xOf } from './draw.ts'
+import {
+  calendar,
+  compared,
+  dayAt,
+  knob,
+  list,
+  rail,
+  tag,
+  ticket,
+  tray,
+  wayCard,
+  xOf,
+} from './draw.ts'
 import { chart, chartOf, type Chart } from './graph.ts'
 import { art } from './lessons.ts'
 import { playedOut, type Show } from './result.ts'
@@ -23,6 +35,7 @@ import {
   openingOf,
   REAL,
   secondOf,
+  SIGN,
   told,
 } from './words.ts'
 import {
@@ -116,14 +129,14 @@ function make(shop: Shop): ShopGame<Job> {
   function placeOf(event: number): Rect {
     const set = w()
     const card = cardOf(set, event)
-    const { cards, homes } = p()
-    if (card === null || set.kind !== 'send') return homes[event] ?? p().tray
+    const { cards, homes, reads } = p()
+    if (card === null || set.kind !== 'send' || reads) return homes[event] ?? p().tray
     return cards[card].slots[set.cards[card].indexOf(event)] ?? cards[card].box
   }
   /** And where it is on its way to, with what the finger does. */
   function aimOf(event: number): Spot {
     const r = placeOf(event)
-    const turn = cardOf(w(), event) === null && r.h > 60 ? (TILT[event] ?? 0) : 0
+    const turn = cardOf(w(), event) === null && r.h > 60 && !p().tags ? (TILT[event] ?? 0) : 0
     if (held?.what !== 'ticket' || held.event !== event || !held.to)
       return {
         ...r,
@@ -150,7 +163,7 @@ function make(shop: Shop): ShopGame<Job> {
       const q = spots[i]
       if (!e || !q) continue
       const mine = held?.what === 'ticket' && held.event === i
-      let one = ticket(e, q, 1 + 0.09 * q.up, q.turn, q.up > 0.3)
+      let one = ticket(e, q, 1 + 0.09 * q.up, q.turn, q.up > 0.3, p().reads)
       if (chosen === i)
         one += at(
           q.x + q.w / 2,
@@ -159,6 +172,8 @@ function make(shop: Shop): ShopGame<Job> {
           box(-q.w / 2 - 4, -q.h / 2 - 4, q.w + 8, q.h + 8, 10, { ink: GOLD, w: 4 }),
           q.turn,
         )
+      const card = cardOf(w(), i)
+      if (p().tags && card !== null && q.up < 0.05) one += tag(q, SIGN.card(job, card))
       if (mine || chosen === i || q.up > 0.3) over += one
       else s += one
     }
@@ -289,20 +304,28 @@ function make(shop: Shop): ShopGame<Job> {
   function tap(q: Point): void {
     const card = cardAt(q)
     const event = ticketAt(q)
+    const { tray: under, reads } = p()
     if (chosen !== null && card !== null && card !== cardOf(w(), chosen)) sendTo(chosen, card)
     else if (event !== null) {
       chosen = chosen === event ? null : event
       if (chosen === null) shop.play('back')
-      else shop.begun()
+      else {
+        shop.begun()
+        makeRoom()
+      }
     } else if (chosen !== null) {
       // On the tray it goes back there, and anywhere else it is only put down.
-      if (within(q, p().tray) && cardOf(w(), chosen) !== null) sendTo(chosen, null)
+      if (within(q, under) && cardOf(w(), chosen) !== null) sendTo(chosen, null)
       else {
         chosen = null
         shop.play('back')
       }
-    }
+    } else if (reads && within(q, under)) makeRoom()
     stale = true
+  }
+  /** RM-43: beside the calculator there may be no place to put it. Then that goes first. */
+  function makeRoom(): void {
+    if (p().reads) calc.close()
   }
 
   const finger: Finger = {
@@ -338,6 +361,7 @@ function make(shop: Shop): ShopGame<Job> {
       if (!h.to) {
         chosen = null
         shop.begun()
+        makeRoom()
       }
       h.to = q
       const zone = zoneAt({ x: q.x, y: q.y - 18 * dp() })
@@ -385,6 +409,7 @@ function make(shop: Shop): ShopGame<Job> {
   const ticketKeys = [0, 1, 2, 3].map((event) =>
     stage.key('', () => {
       if (!shop.live()) return
+      makeRoom()
       const next = pass(j(), w(), event)
       const card = cardOf(next, event)
       chosen = null
@@ -425,8 +450,10 @@ function make(shop: Shop): ShopGame<Job> {
       if (job.kind === 'send') key.name(NAME.event(job, set, event))
     })
     const { node } = sliderKey
-    node.hidden = job.kind !== 'day'
-    if (job.kind !== 'day') return
+    if (job.kind !== 'day') {
+      node.hidden = true
+      return
+    }
     node.setAttribute('aria-valuemin', '1')
     node.setAttribute('aria-valuemax', String(job.last))
     node.setAttribute('aria-valuenow', String(day() ?? 1))
@@ -439,6 +466,7 @@ function make(shop: Shop): ShopGame<Job> {
       ticketKeys[event]?.at(r.x, r.y, r.w, r.h)
     }
     const s = p().slider
+    sliderKey.node.hidden = !s
     if (s) sliderKey.at(s.box.x + 4, s.rail - s.knob, s.box.w - 8, 2 * s.knob)
   }
 
@@ -556,7 +584,7 @@ function make(shop: Shop): ShopGame<Job> {
         going = true
       }
       if (going || stale) draw()
-      return going
+      return calc.frame(dt) || going
     },
     hint() {
       const job = round

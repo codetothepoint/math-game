@@ -593,7 +593,7 @@ function make(shop: Shop): ShopGame<Round> {
         going = true
       }
       if (going || stale) draw()
-      return going
+      return calc.frame(dt) || going
     },
     hint() {
       if (!round || !work || !isFirstEver(round) || held || picked !== null || p().reads)

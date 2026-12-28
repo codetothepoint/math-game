@@ -115,7 +115,8 @@ describe('where everything is (RM-40, HS-06)', () => {
             // finger is a little higher than what is drawn.
             const least = size[0] === 480 || (size[1] === 320 && safe !== NONE) ? 43.5 : 47.5
             if (level < 5) {
-              expect(c.slots).toHaveLength(4)
+              // RM-43: beside the calculator there may be only the rules.
+              expect(c.slots).toHaveLength(p.reads ? 0 : 4)
               for (const r of c.slots)
                 if (r.h / v.dp < least || r.w / v.dp < 47.5)
                   say(`a place is only ${String([r.w, r.h].map(Math.round))}`)
@@ -126,7 +127,8 @@ describe('where everything is (RM-40, HS-06)', () => {
               if (!inside(r, p.tray)) say('a ticket is off the tray')
               if (!apart(r, p.calc)) say('a ticket is under the calculator’s button')
             }
-          if (p.calc.w / v.dp < 48 || p.calc.h / v.dp < 45.5)
+          // It gives its place to the rules where it was on the tray, and is closed by its own cross then.
+          if (!(p.reads && p.inside) && (p.calc.w / v.dp < 48 || p.calc.h / v.dp < 45.5))
             say('the calculator’s button is small')
           if (!apart(p.calc, p.buttons.submit)) say('the calculator’s button is on Submit')
           if (!inside(p.graph, p.whole) || !inside(p.list, p.whole))
@@ -161,6 +163,80 @@ describe('where everything is (RM-40, HS-06)', () => {
         expect(art(g).length).not.toBe(small)
         g.game.stop()
       }
+  })
+})
+
+describe('beside the calculator there may be only the rules (RM-43)', () => {
+  const CLOSE = 'Close the calculator'
+  for (const window of [
+    [800, 360],
+    [667, 375],
+    [375, 667],
+    [480, 480],
+  ] as const) {
+    const opened = (level: Level = 1): Stand => {
+      const g = start(level, window)
+      g.press('Calculator')
+      run(1)
+      expect(planFor(window, level, true).reads).toBe(true)
+      expect(g.all(CLOSE)).toHaveLength(1)
+      return g
+    }
+    const card = (c: Card): readonly [number, number] => {
+      const p = planFor(window, 1)
+      return p.px(mid(p.cards[c].slots[3]!))
+    }
+    it(`in ${window.join(' by ')} taking a ticket up puts it away, by a drag, a tap or a key`, () => {
+      const g = opened()
+      g.press('7')
+      g.drag(ticket(g, 0).middle, card(1))
+      expect(g.all(CLOSE)).toHaveLength(0)
+      expect(cards(g)).toEqual([[], [0]])
+      // One that was sent lies on the tray too then, and can be taken from there.
+      run(1)
+      g.press('Calculator')
+      run(1)
+      const p = planFor(window, 1, true)
+      const { middle } = ticket(g, 0)
+      expect(middle[0]).toBeCloseTo(p.px(mid(p.homes[0]!))[0], 0)
+      expect(middle[1]).toBeCloseTo(p.px(mid(p.homes[0]!))[1], 0)
+      if (p.tags) expect(text(g).filter((t) => t === 'A post')).toHaveLength(2)
+      g.tap(middle)
+      expect(g.all(CLOSE)).toHaveLength(0)
+      expect(cards(g)).toEqual([[], [0]])
+      g.tap(card(0))
+      expect(cards(g)).toEqual([[0], []])
+      g.press('Calculator')
+      // What was typed is still in it.
+      expect(text(g)).toContain('7')
+      ticket(g, 1).node.click()
+      run(0.1)
+      expect(g.all(CLOSE)).toHaveLength(0)
+      expect(cards(g)).toEqual([[0, 1], []])
+      g.game.stop()
+    })
+    it(`in ${window.join(' by ')} the slider is back when it is put away`, () => {
+      const g = opened(5)
+      expect(g.all(DAY)).toHaveLength(0)
+      const p = planFor(window, 5, true)
+      // A tap on the calendar does that as well.
+      if (p.tray.w) g.tap(p.px(mid(p.tray)))
+      else g.press(CLOSE)
+      expect(g.all(CLOSE)).toHaveLength(0)
+      expect(g.all(DAY)).toHaveLength(1)
+      g.game.stop()
+    })
+  }
+  it('where its button makes room for the rules, the keyboard goes on from its cross, and back', () => {
+    const g = start(1, [667, 375])
+    const { node } = g.key('Calculator')
+    node.focus()
+    node.click()
+    expect(g.all('Calculator')).toHaveLength(0)
+    expect(g.root.activeElement).toBe(g.key(CLOSE).node)
+    g.press(CLOSE)
+    expect(g.root.activeElement).toBe(node)
+    expect(g.all('Calculator')).toHaveLength(1)
   })
 })
 

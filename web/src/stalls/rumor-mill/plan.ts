@@ -1,12 +1,13 @@
 // Where everything is in the Rumor Mill, for any window (specs/stalls/w09-rumor-mill.md §6): the two cards, the tickets, the slider
 // of level 5, the calculator, and the graph and the list that take their places. While the calculator is open the cards make way for
-// it, where there is room for that, so that both rules can still be read (RM-43).
+// it (RM-43), and where there is no room for all of them only their rules do (./reading.ts).
 import type { View } from '../../town-games/stage.ts'
 import { PANEL } from '../calculator/calculator.ts'
 import type { Rect, Shape } from '../shop/kind.ts'
 import { wide } from '../shop/pen.ts'
 import { fitScript } from '../shop/script.ts'
 import { splitOf, type Split } from '../shop/split.ts'
+import { reading, strip } from './reading.ts'
 import type { Job } from './rounds.ts'
 import { ruleScript, type RuleHow } from './rule.ts'
 import { SIGN } from './words.ts'
@@ -47,6 +48,10 @@ export interface Plan extends Frame {
   readonly page: Rect
   readonly graph: Rect
   readonly list: Rect
+  /** RM-43: only the rules are there beside the calculator, and `homes` is where every ticket lies, sent or not. */
+  readonly reads: boolean
+  /** Over each ticket there is room to say which way it was sent. */
+  readonly tags: boolean
 }
 /** What is left clear beside the calculator's panel. */
 const CLEAR = 8
@@ -57,9 +62,9 @@ const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(
 const rect = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h })
 const end = (r: Rect): number => r.y + r.h
 
-/** `stacked`: one over the other beside the calculator, where every bit of its width is its places'. */
-function cardOf(box: Rect, job: Job, card: Card, stacked: boolean): CardPlan {
-  const send = job.kind === 'send'
+/** `stacked`: one over the other beside the calculator, where every bit of its width is its places'. `reads`: it has none. */
+function cardOf(box: Rect, job: Job, card: Card, stacked: boolean, reads = false): CardPlan {
+  const send = job.kind === 'send' && !reads
   const pad = box.w < 200 || (stacked && box.w < 230) ? 7 : 10
   const gap = box.w < 330 ? 5 : 7
   const table = job.level === 3
@@ -84,7 +89,12 @@ function cardOf(box: Rect, job: Job, card: Card, stacked: boolean): CardPlan {
   const bare = need(longest) > box.h
   const lines = bare ? [] : all
   const head = top + (bare ? 0 : longest * step) + 5
-  const high = bare && narrow ? Math.min(82, usual + box.h - need(0)) : usual
+  const high =
+    bare && narrow
+      ? Math.min(82, usual + box.h - need(0))
+      : reads
+        ? usual + clamp(box.h - need(lines.length), 0, 22)
+        : usual
   const name = wide(SIGN.card(job, card), title)
   const slotsAt = (y: number, h: number): Rect[] =>
     send
@@ -133,22 +143,23 @@ function cardOf(box: Rect, job: Job, card: Card, stacked: boolean): CardPlan {
     box,
     title: { x: box.x + pad + 3, y: box.y + pad + title * 0.56, size: title },
     says: lines.length ? { y: box.y + top + step * 0.56, size, step } : null,
-    picture: picture.w >= 66 && picture.h >= 44 ? picture : null,
+    picture: !reads && picture.w >= 66 && picture.h >= 44 ? picture : null,
     rule,
     how: narrow ? 'two' : 'one',
     slots: slotsAt(first, slot),
   }
 }
-function homesOf(area: Rect): Rect[] {
+/** `over`: what is left clear over each of them. */
+function homesOf(area: Rect, over = 0): Rect[] {
   const cols = area.w / area.h > 2.4 ? 4 : area.w / area.h < 0.72 && area.h > 420 ? 1 : 2
   const gap = area.w < 260 || area.h < 100 ? 6 : 13
   const [w, h] = [area.w / cols, area.h / (4 / cols)]
-  const high = Math.min(h - gap, cols === 1 ? 112 : 92)
+  const high = Math.min(h - gap - over, cols === 1 ? 112 : 92)
   const wide1 = Math.min(w - gap, cols === 1 ? 200 : 134, high * 2.1)
   return [0, 1, 2, 3].map((i) =>
     rect(
       area.x + ((i % cols) + 0.5) * w - wide1 / 2,
-      area.y + (Math.floor(i / cols) + 0.5) * h - high / 2,
+      area.y + (Math.floor(i / cols) + 0.5) * h - high / 2 + over / 2,
       wide1,
       high,
     ),
@@ -221,6 +232,37 @@ export function frameOf(view: View, shape: Shape): Frame {
   }
 }
 
+/** RM-43: the rules beside the calculator, and everything else as it is without it. */
+function besideOf(plan: Plan, job: Job, dp: number): Plan | null {
+  const it = reading(plan, job, dp)
+  if (!it) return null
+  const [tray, head] = it.tray ? [it.tray, null] : [plan.tray, plan.head]
+  const top = head ? head.y - tray.y + 11 : 3
+  const area = rect(tray.x + 4, tray.y + top, tray.w - 8, tray.h - top - 3)
+  const set = (over: number): readonly Rect[] => (tray.w ? homesOf(area, over) : [])
+  const tagged = set(TAG)
+  // A name of two words is in two rows on a narrow one.
+  const tags = tagged.every((r) => r.h >= (r.w >= 78 ? 43 : 50))
+  const cards = ([0, 1] as const).map((c) =>
+    it.strips ? strip(it.boxes[c], job) : cardOf(it.boxes[c], job, c, true, true),
+  ) as [CardPlan, CardPlan]
+  return {
+    ...plan,
+    cards,
+    tray,
+    head,
+    homes: tags ? tagged : set(0),
+    slider: null,
+    page: it.tray ?? plan.page,
+    room: it.room,
+    calc: it.hides ? rect(plan.calc.x, plan.calc.y, 0, 0) : plan.calc,
+    reads: true,
+    tags,
+  }
+}
+/** How far over a ticket its tag stands out. */
+const TAG = 12
+
 /** `open`: the calculator is. */
 export function planOf(view: View, shape: Shape, job: Job, open: boolean): Plan {
   const { dp } = view
@@ -274,9 +316,12 @@ export function planOf(view: View, shape: Shape, job: Job, open: boolean): Plan 
     : over && paper.w < 440
       ? Math.max(paper.h, 150)
       : paper.h
-  return {
+  const plan: Plan = {
     ...frame,
-    cards: [cardOf(boxes[0], job, 0, open), cardOf(boxes[1], job, 1, open)],
+    cards: [
+      cardOf(boxes[0], job, 0, open && place !== scene),
+      cardOf(boxes[1], job, 1, open && place !== scene),
+    ],
     tray: low ? rect(tray.x, tray.y, 0, 0) : tray,
     head: head
       ? inside
@@ -292,5 +337,8 @@ export function planOf(view: View, shape: Shape, job: Job, open: boolean): Plan 
         ? scene
         : rect(scene.x, scene.y, scene.w, end(paper) - deeper - 10 - scene.y),
     list: frame.shape === 'wide' ? paper : rect(paper.x, end(paper) - deeper, paper.w, deeper),
+    reads: false,
+    tags: false,
   }
+  return (open && place === scene ? besideOf(plan, job, dp) : null) ?? plan
 }

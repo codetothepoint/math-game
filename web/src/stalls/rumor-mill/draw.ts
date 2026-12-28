@@ -9,7 +9,7 @@ import { GOLD, INK, PAPER } from '../shop/world-09.ts'
 import { CROWD, hang, HUGE, icon, PHONE, PRESS, paperOf } from './icons.ts'
 import type { CardPlan, Plan, Slider } from './plan.ts'
 import { comparedOn, daysAround, rowsOf, type Compared, type Row, type Way } from './reach.ts'
-import type { DayJob, Job, SendJob, TownEvent } from './rounds.ts'
+import { EVENTS, type DayJob, type Job, type SendJob, type TownEvent } from './rounds.ts'
 import { rowsOfRule, type RuleHow } from './rule.ts'
 import { SIGN, tableOf, unnamed } from './words.ts'
 import type { Card, Work } from './work.ts'
@@ -48,6 +48,8 @@ export const inside = ({ x, y, w, h }: Rect, by: number): Rect => ({
 })
 
 // ── a ticket ──
+/** The longest name of an event, in its smallest letters. */
+const LONGEST = (): number => Math.max(...EVENTS.map((e) => wide(SIGN.event(e), 12)))
 /** The ways to set a ticket, the roomiest first: they are tried until one fits. */
 export function ticket(
   { what, day }: TownEvent,
@@ -55,6 +57,7 @@ export function ticket(
   k = 1,
   turn = 0,
   lifted = false,
+  reads = false,
 ): string {
   const name = SIGN.event(what)
   const [cx, cy] = [w / 2, h / 2]
@@ -64,6 +67,16 @@ export function ticket(
       fill: `rgba(40,25,50,${lifted ? '.34' : '.26'})`,
     }) + box(-cx, -cy, w, h, r, { fill: paperOf(what), ink: INK, w: 2.2 })
   const days = String(day)
+  if (reads && h < 50 && LONGEST() > w - 5) {
+    // Beside the calculator in the smallest windows: its picture stands for its name.
+    const words = SIGN.day(day)
+    const [z, high] = [12.5, 12.5 * CHIP]
+    const pic = Math.min(26, h - high - 5)
+    s +=
+      icon(what, 0, -cy + 2.5 + pic / 2, pic / 27) +
+      chip(-chipWide(words, z) / 2, cy - 2.5 - high / 2, z, chipOf(words, 'times'), INK)
+    return put(x + cx, y + cy, k, s, turn)
+  }
   const room = w - 8
   const size = fitted([name], Math.min(w < 86 ? 13 : 17, h * 0.22), 12, room)
   const one = wide(name, size) <= w - 5
@@ -106,6 +119,15 @@ export function ticket(
   else s += chip(-chipWide(days, small) / 2, mid, small, chipOf(days, 'times'), INK)
   return put(x + cx, y + cy, k, s, turn)
 }
+/** RM-43: which way it was sent, on its upper edge. */
+export function tag({ x, y, w }: Rect, words: string): string {
+  const size = 12.5
+  const long = wide(words, size) + 12
+  return (
+    box(x + (w - long) / 2, y - 14, long, 16.5, 7, { fill: PAPER, ink: INK, w: 1.8 }) +
+    text(x + w / 2, y - 5.6, size, words)
+  )
+}
 /** A place for one. */
 export const empty = ({ x, y, w, h }: Rect, ink: string = DASH, w1 = 2.2): string =>
   box(x + 1, y + 1, w - 2, h - 2, Math.min(9, h * 0.12), {
@@ -128,7 +150,7 @@ const deepOf = (lines: readonly Script[], size: number): number =>
 function sizeFor(r: Rect, way: Way, how: RuleHow): number {
   const lines = rowsOfRule(way, how)
   let size = fitScript(lines, { w: r.w - 12 }, how === 'two' ? 20 : 25, 12)
-  while (size > 12 && deepOf(lines, size) > r.h - 9) size -= 0.5
+  while (size > 12 && deepOf(lines, size) > r.h - (r.h < 44 ? 3 : 9)) size -= 0.5
   return size
 }
 /** `most`: the letters of the two rules are about as big as each other, however long they are. */
@@ -149,16 +171,20 @@ const paper = (r: Rect): string => box(r.x, r.y, r.w, r.h, 9, { fill: PAPER, ink
 function lowTable(r: Rect, all: ReturnType<typeof tableOf>): string {
   const w = r.w / all.length
   const mid = r.y + r.h / 2
+  // Its people as big as they can be beside their day.
+  let size = Math.min(17, r.h * 0.5)
+  while (size > 13 && all.some(({ text: t }) => chipWide('3', 12) + 4 + wide(t, size) > w - 12))
+    size -= 0.5
   return (
     paper(r) +
     all
       .map(({ text: t }, i) => {
         const day = String(i + 1)
         const its = chipWide(day, 12)
-        const at = r.x + (i + 0.5) * w - (its + 4 + wide(t, 13)) / 2
+        const at = r.x + (i + 0.5) * w - (its + 4 + wide(t, size)) / 2
         return (
           chip(at, mid, 12, chipOf(day, 'times'), INK) +
-          text(at + its + 4, mid, 13, t, { at: 'start' })
+          text(at + its + 4, mid, size, t, { at: 'start' })
         )
       })
       .join('')
@@ -175,15 +201,17 @@ function table(r: Rect, way: Way): string {
     14,
     w - 10,
   )
-  const small = Math.min(15, Math.max(12.5, r.h * 0.22))
+  // "day 1", or in a narrow card its number.
+  const most = Math.min(15, Math.max(12.5, r.h * 0.22))
+  const small = [most, 13.5, 12.5].find((z) => z <= most && chipWide('day 3', z) <= w - 7)
   const [a, b] = [r.y + r.h * 0.29, r.y + r.h * 0.71]
   let s = paper(r)
   all.forEach(({ day, text: t }, i) => {
     const x = r.x + (i + 0.5) * w
+    const [said, z] = small ? [day, small] : [String(i + 1), 13]
     if (i)
       s += path(`M${f(r.x + i * w)} ${f(r.y + 7)}V${f(r.y + r.h - 7)}`, { ink: '#d9cbdc', w: 2 })
-    s +=
-      chip(x - chipWide(day, small) / 2, a, small, chipOf(day, 'times'), INK) + text(x, b, size, t)
+    s += chip(x - chipWide(said, z) / 2, a, z, chipOf(said, 'times'), INK) + text(x, b, size, t)
   })
   return s
 }
