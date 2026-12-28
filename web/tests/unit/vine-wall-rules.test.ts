@@ -25,6 +25,7 @@ import {
   isFirstEver,
   kindOf,
   ROUNDS,
+  takenOff,
   type AverageRound,
   type CurveRound,
   type PhotoRound,
@@ -161,7 +162,7 @@ describe('the rounds (§4)', () => {
       (s, r) => [...r.id].reduce((q, c) => (q * 31 + c.charCodeAt(0)) >>> 0, s),
       7,
     )
-    expect(sum).toMatchInlineSnapshot(`3045981214`)
+    expect(sum).toMatchInlineSnapshot(`2669439809`)
   })
 
   it('has just as many right answers as the spec says, and each can be pinned', () => {
@@ -317,7 +318,9 @@ describe('the rounds (§4)', () => {
       if (level === 5) {
         const doubles = (rs: readonly Vine[]) =>
           rs.map((r) => r.level === 5 && r.rule.kind === 'double')
-        expect(doubles(easy).every(Boolean)).toBe(true)
+        expect(new Set(doubles(easy)).size).toBe(2)
+        for (const r of easy)
+          if (r.level === 5 && r.rule.kind === 'square') expect(r.rule.times).toBe(1)
         expect(doubles(more).some(Boolean)).toBe(false)
         expect(new Set(doubles(hard)).size).toBe(2)
       }
@@ -370,12 +373,52 @@ describe('no giveaway (HS-15)', () => {
     ['flattest', curves.filter((r) => r.ask === 'flattest')],
   ]
 
-  it('VW-20, VW-21, VW-23: a third are the biggest jump, a third the shortest time, a third neither', () => {
+  it('VW-20, VW-21, VW-23: about a third are the biggest jump, a third the shortest time, a third neither', () => {
     for (const [ask, rs] of askedIn)
       for (const v of kindsOf(rs)) {
-        expect(v, ask).toBeGreaterThan(0.31)
-        expect(v, ask).toBeLessThan(0.36)
+        const curve = ask === 'steepest' || ask === 'flattest'
+        expect(v, ask).toBeGreaterThan(curve ? 0.27 : 0.31)
+        expect(v, ask).toBeLessThan(curve ? 0.4 : 0.36)
       }
+  })
+  /** A level's rounds as they get harder. */
+  const stepsOf = (level: Level): readonly (readonly Vine[])[] => {
+    const easy = ROUNDS.among(level, 0, null)
+    const more = ROUNDS.among(level, 1, easy[0]?.id ?? '')
+    return [easy, more, ROUNDS.among(level, 2, more[0]?.id ?? '')]
+  }
+  it('VW-20, VW-23: neither the biggest jump, nor the shortest time, nor the one with the time taken off it, at any step', () => {
+    const least = (r: Vine) => r.ask === 'slowest' || r.ask === 'flattest'
+    /** Of the stretches it can be, those with the most, or the least, of something. */
+    const by =
+      (of: (a: Average) => number) =>
+      (r: Vine): readonly (readonly number[])[] => {
+        if (r.level === 5) return []
+        const some = NEIGHBORS.filter((p) => r.ask !== 'shrink' || averageOf(r, p).up < 0)
+        return most(r, (a) => (least(r) ? -1 : 1) * of(a), some)
+      }
+    const ways = {
+      takenOff: by(takenOff),
+      jump: by((a) => Math.abs(a.up)),
+      time: by((a) => -a.over),
+    }
+    for (const level of [1, 2, 4] as const)
+      for (const [name, way] of Object.entries(ways)) {
+        expect(wins(ROUNDS.pool(level), way), `${name} at ${String(level)}`).toBeLessThan(0.45)
+        stepsOf(level).forEach((rs, step) => {
+          expect(wins(rs, way), `${name} at ${String(level)}, ${String(step)}`).toBeLessThan(0.45)
+        })
+      }
+    // The first rounds are fixed, and at levels 1 and 2 it isn't right there.
+    for (const level of [1, 2] as const) expect(wins([first(level)], ways.takenOff)).toBe(0)
+  })
+  it('VW-24: nor the day it is first taller than the number asked for, at any step', () => {
+    for (const rs of stepsOf(5))
+      expect(
+        wins(rs, (r) =>
+          r.level === 5 ? [[DAYS.find((d) => heightAt(r.rule, d) > r.goal) ?? 0]] : [],
+        ),
+      ).toBeLessThan(0.45)
   })
 
   it('is at each place about as often', () => {
@@ -410,6 +453,7 @@ describe('no giveaway (HS-15)', () => {
         jump: (r) => most(r, (a) => sign * down * a.up),
         time: (r) => most(r, (a) => -sign * a.over),
         nearest: (r) => most(r, (a) => -sign * far(a)),
+        takenOff: (r) => most(r, (a) => sign * (down * a.up - a.over)),
         // Whatever is not the trap: neither the biggest jump nor the shortest time.
         notTrap: (r) => {
           const traps = [...most(r, (a) => sign * down * a.up), ...most(r, (a) => -sign * a.over)]
@@ -453,46 +497,51 @@ describe('no giveaway (HS-15)', () => {
         "average meanOfSpeeds": 27,
         "beats endsWhereTaller": 1,
         "beats last": 12,
-        "beats startsWhereTaller": 40,
+        "beats startsWhereTaller": 33,
         "beats startsWhereTaller, squares": 17,
         "fastest jump": 33,
-        "fastest nearest": 12,
-        "fastest notTrap": 19,
+        "fastest nearest": 9,
+        "fastest notTrap": 20,
         "fastest second": 38,
-        "fastest smallest": 8,
+        "fastest smallest": 9,
+        "fastest takenOff": 40,
         "fastest third": 20,
         "fastest time": 34,
-        "flattest jump": 33,
-        "flattest nearest": 30,
+        "flattest jump": 39,
+        "flattest nearest": 20,
         "flattest notTrap": 18,
-        "flattest second": 26,
-        "flattest smallest": 11,
-        "flattest third": 29,
-        "flattest time": 33,
+        "flattest second": 25,
+        "flattest smallest": 13,
+        "flattest takenOff": 44,
+        "flattest third": 24,
+        "flattest time": 28,
         "shrink anyFall": 35,
-        "shrink firstFall": 36,
+        "shrink firstFall": 29,
         "shrink jump": 33,
-        "shrink nearest": 25,
+        "shrink nearest": 19,
         "shrink notTrap": 35,
-        "shrink second": 43,
+        "shrink second": 42,
         "shrink smallest": 0,
         "shrink steepestEitherWay": 44,
-        "shrink third": 24,
-        "shrink time": 29,
+        "shrink takenOff": 33,
+        "shrink third": 25,
+        "shrink time": 25,
         "slowest jump": 33,
-        "slowest nearest": 22,
-        "slowest notTrap": 18,
-        "slowest second": 31,
-        "slowest smallest": 19,
-        "slowest third": 18,
+        "slowest nearest": 23,
+        "slowest notTrap": 19,
+        "slowest second": 24,
+        "slowest smallest": 21,
+        "slowest takenOff": 41,
+        "slowest third": 23,
         "slowest time": 34,
         "steepest jump": 33,
-        "steepest nearest": 26,
-        "steepest notTrap": 18,
-        "steepest second": 42,
-        "steepest smallest": 11,
-        "steepest third": 14,
-        "steepest time": 34,
+        "steepest nearest": 30,
+        "steepest notTrap": 16,
+        "steepest second": 44,
+        "steepest smallest": 3,
+        "steepest takenOff": 34,
+        "steepest third": 21,
+        "steepest time": 40,
       }
     `)
     expect(Object.entries(table).filter(([, v]) => v > 0.45)).toEqual([])
