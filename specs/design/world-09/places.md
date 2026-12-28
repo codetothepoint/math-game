@@ -58,7 +58,7 @@ A car waits at the stop where AST-3R is (TS-55). From the spaceport to the Hollo
 ## 3. The shapes of its towns
 Each is a shape worth knowing (TS-50), and no two are the same. **(proposal, all of them, the Hollow's aside, which is drawn.)** Every path between two stalls of a town (TS-03) lies along one of its lanes. Where it says that a path passes a stall, that stall stands on the same street or side, between the two.
 
-A shape says which stalls are joined, and in what order. It is never a plan of the ground (TS-45, TS-50): lanes curve with the land and stalls stand at different distances, on Balance Bluff as much as anywhere, and nothing meets at right angles.
+A shape says which stalls are joined, and in what order. It is never a plan of the ground (TS-45, TS-50): lanes curve with the land (TS-56) and stalls stand at different distances, on Balance Bluff as much as anywhere, and its streets never look like a grid.
 
 **Balance Bluff: three streets by three.** Nine stalls where the streets cross, north at the top:
 

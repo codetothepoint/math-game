@@ -94,7 +94,7 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 - **The outer square:** Pizza Counter, Price Tags, Produce Scale, Bulk Bins, in that order around the town.
 - **The four lanes between them:** Bakery to Pizza Counter, Coin Counter to Price Tags, Juice Stand to Produce Scale, Fabric Shop to Bulk Bins.
 
-**The lanes.** Points a lane passes through between its two stalls, as (x, z), and its length from the spot in front of one to the spot in front of the other. Six are there today, two are partly there and four are new. It is a first sketch: a lane starts at its stall's door or behind the building, and bends round what already stands, or a tree, a garden bed or a barn makes way for it, as long as no two lanes cross.
+**The lanes.** Points a lane passes through between its two stalls, as (x, z), and its length from the spot in front of one to the spot in front of the other. Six are there today, two are partly there and four are new. It is a first sketch: a lane starts at its stall's door or behind the building, and bends, in curves as TS-56 says, round what already stands, or a tree, a garden bed or a barn makes way for it, as long as no two lanes cross.
 
 | Lane | Passes | Length |
 |------|--------|--------|
