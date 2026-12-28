@@ -257,7 +257,7 @@ export function planFor(at: Layout, g: Garden): Plan {
       plantIt = { x: x1 - press.w - 4, y: y + (h - press.h) / 2, w: press.w, h: press.h }
     } else {
       const side = Math.max(press.w + 20, play.w * 0.27)
-      const low = shelf.y - 14
+      const low = shelf.y - 20
       const area: Rect = { x: x0, y: under, w: play.w - side - 24, h: low - under }
       let plot = gridIn(area, g.plot, off, cell)
       // The plot and the tray together are in the middle.
@@ -266,7 +266,7 @@ export function planFor(at: Layout, g: Garden): Plan {
       const left = x0 + (play.w - long - sw) / 2
       plot = { ...plot, x: left + off }
       const bx = left + long
-      const floor = wide ? Math.min(biteY, low + 6) : low
+      const floor = wide ? Math.min(biteY, low + 12) : low
       const block = blockIn(
         { x: bx, y: under + 2, w: sw, h: Math.min(floor - under - press.h - 18, side) },
         least,

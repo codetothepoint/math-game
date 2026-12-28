@@ -31,27 +31,29 @@ export const fit = (text: string, w: number, h: number, most = 200): number =>
 export function board(r: Rect, n: number, lit = false): string {
   const text = String(n)
   const icon = r.w < 100 ? 0 : Math.min(r.h * 0.84, r.w * 0.36)
-  const size = fit(text, r.w - icon - 20, r.h - 4, 72)
+  const gap = icon ? 6 : 0
+  const size = fit(text, r.w - icon - gap - 14, r.h - 4, 72)
   const w = widthOf(text, size, 700)
-  const x = r.x + (r.w - icon - w - 6) / 2
+  const x = r.x + (r.w - icon - w - gap) / 2
   return (
     box(r.x + 3, r.y + 5, r.w, r.h, 13, { fill: 'rgba(40,30,20,.24)', w: 0 }) +
     box(r.x, r.y, r.w, r.h, 13, { fill: '#fff3d0', ink: lit ? MADE : '#8a5426', w: lit ? 5 : 4 }) +
     (icon ? at(x + icon / 2, r.y + r.h / 2 + icon * 0.12, icon / 52, seedling(1)) : '') +
-    sign(x + icon + 6 + w / 2, r.y + r.h / 2, text, size, GIVEN)
+    sign(x + icon + gap + w / 2, r.y + r.h / 2, text, size, GIVEN)
   )
 }
 /** The player's bed as math, in their ink, beside one of its holes. */
 export function math(r: Rect, text: string): string {
   const icon = r.w < 190 ? 0 : Math.min(r.h * 0.66, r.w * 0.22)
-  const size = fit(text, r.w - (icon ? icon + 26 : 14), r.h - 6, 60)
+  const gap = icon ? 9 : 0
+  const size = fit(text, r.w - icon - gap - 17, r.h - 6, 60)
   const w = widthOf(text, size, 700)
-  const x = r.x + (r.w - icon - w - (icon ? 9 : -9)) / 2 - (icon ? 0 : 9)
+  const x = r.x + (r.w - icon - w - gap) / 2
   return (
     box(r.x + 3, r.y + 5, r.w, r.h, 13, { fill: 'rgba(40,30,20,.24)', w: 0 }) +
     box(r.x, r.y, r.w, r.h, 13, { fill: '#fffdf4', ink: MADE, w: 4 }) +
     (icon ? at(x + icon / 2, r.y + r.h / 2, icon / 40, hole) : '') +
-    sign(x + icon + 9 + w / 2, r.y + r.h / 2, text, size, MADE)
+    sign(x + icon + gap + w / 2, r.y + r.h / 2, text, size, MADE)
   )
 }
 

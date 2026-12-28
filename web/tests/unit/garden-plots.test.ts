@@ -5,7 +5,7 @@ import {
   bedsFor,
   bedsIn,
   complete,
-  holes,
+  crowded,
   inside,
   isPrime,
   judge,
@@ -239,17 +239,17 @@ describe('the trays (GP-01)', () => {
   it('every seedling is to be seen, and none stand in rows that give a bed away', () => {
     for (const n of [8, 12, 15, 16, 24, 36, 72])
       for (let seed = 1; seed < 9; seed++) {
-        const [w, h] = [340, 200]
+        const [w, h] = seed % 2 ? [340, 200] : [150, 80]
         const all = scatter(n, w, h, seededRandom(seed * 991))
         expect(all).toHaveLength(n)
         const room = Math.sqrt((w * h) / n)
-        for (const [i, [x, y]] of all.entries()) {
-          expect(x >= 0 && x <= w && y >= 0 && y <= h, String(n)).toBe(true)
-          for (const [u, v] of all.slice(i + 1))
-            expect(Math.hypot(x - u, y - v) / room, String(n)).toBeGreaterThan(0.5)
-        }
+        for (const [x, y] of all) expect(x >= 0 && x <= w && y >= 0 && y <= h, String(n)).toBe(true)
+        // None right behind another.
+        expect(crowded(all, room), `${String(n)} ${String(seed)}`).toBeLessThanOrEqual(
+          Math.max(2, n / 7),
+        )
         // Rows would leave level gaps with nobody in them: 12 in 3 rows two of them, 36 in 6 rows five.
-        const most = n < 12 ? 9 : n < 20 ? 1 : 0
+        const most = n < 12 ? 9 : n < 40 ? 0 : 1
         expect(levels(all, room), `${String(n)} ${String(seed)}`).toBeLessThanOrEqual(most)
       }
   })

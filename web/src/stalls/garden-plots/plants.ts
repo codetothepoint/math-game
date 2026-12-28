@@ -139,7 +139,7 @@ export function standIn(n: number, w: number, h: number, seed: number): Stand {
   const kept = trays.get(key)
   if (kept) return kept
   const [iw, ih] = [w - RIM * 2, h - RIM * 2]
-  const k = Math.min(1.5, Math.sqrt((iw * ih) / n) / 47, ih / 58)
+  const k = Math.min(1.5, Math.sqrt((iw * ih) / n) / 50, ih / 74)
   const random = seededRandom(seed)
   const [mx, top, low] = [21 * k, 28 * k, 22 * k]
   const all = scatter(n, Math.max(1, iw - mx * 2), Math.max(1, ih - top - low), random)

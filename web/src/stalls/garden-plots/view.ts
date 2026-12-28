@@ -6,6 +6,7 @@ import { near, type Finger, type Key, type Point } from '../../town-games/stage.
 import type { Judged, Kind, Layout, Rect, Shop, ShopGame } from '../shop/kind.ts'
 import { cap } from '../shop/look.ts'
 import { bedBox, grown, holesIn, lawn, plot, spade, strings, strip, type Grid } from './garden.ts'
+import { byFence } from './crossing.ts'
 import { art } from './lessons.ts'
 import { grip, planFor, type Plan } from './plan.ts'
 import { parked, place, wagon } from './planter.ts'
@@ -35,7 +36,7 @@ import {
   smallBed,
   trayAt,
 } from './scene.ts'
-import { byFence } from './show-beds.ts'
+
 import { makeShow, type Showing } from './show.ts'
 import { LESSONS, levelOf, NAME, OPENING, OPENINGS, PLANT, RESULT, times } from './words.ts'
 
@@ -150,7 +151,7 @@ function make(shop: Shop): ShopGame<Garden> {
     const g = spot(i).plot
     const off = 15 * grip(plan(), g.c)
     return {
-      x: Math.min(g.x + b.cols * g.c + off, g.x + g.cols * g.c - off * 0.3),
+      x: Math.min(g.x + b.cols * g.c + off, g.x + g.cols * g.c - off * 0.6),
       y: Math.min(g.y + b.rows * g.c + off, g.y + g.rows * g.c),
     }
   }

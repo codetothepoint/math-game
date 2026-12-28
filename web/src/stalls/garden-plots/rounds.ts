@@ -254,15 +254,24 @@ const TALL = 0.86
  */
 export function scatter(n: number, w: number, h: number, random: RandomSource): [number, number][] {
   let best: [number, number][] = []
-  let rows = Infinity
-  // What comes out with level gaps between them is as good as rows: another try.
-  for (let turn = 0; turn < 8 && rows > 0; turn++) {
+  let bad = Infinity
+  const room = Math.sqrt((w * h) / n)
+  // Level gaps between them are as good as rows, and one close behind another isn't seen: then another try is better.
+  for (let turn = 0; turn < (n < 20 ? 24 : n < 40 ? 9 : 4) && bad > 0; turn++) {
     const all = spread(n, w, h, random)
-    const now = levels(all, Math.sqrt((w * h) / n))
-    if (now < rows) [best, rows] = [all, now]
+    const now = levels(all, room) * 10 + crowded(all, room)
+    if (now < bad) [best, bad] = [all, now]
   }
   return best
 }
+/** How many pairs stand so close that one hides the other's face. */
+export const crowded = (all: readonly (readonly [number, number])[], room: number): number =>
+  all.reduce(
+    (sum, [x, y], i) =>
+      sum +
+      all.slice(i + 1).filter(([u, v]) => Math.hypot(x - u, (y - v) * TALL) < room * 0.74).length,
+    0,
+  )
 /** How many level gaps there are with nobody in them. */
 export function levels(all: readonly (readonly [number, number])[], room: number): number {
   const ys = all.map(([, y]) => y).toSorted((a, b) => a - b)
@@ -273,6 +282,7 @@ function spread(n: number, w: number, h: number, random: RandomSource): [number,
   const wave = Math.min(h * 0.2, Math.sqrt((w * h) / n) * 0.42)
   const [turns, start] = [1.3 + random() * 0.9, random() * 6]
   const deep = h - wave * 2
+  const room = Math.sqrt((w * h) / n)
   const all: [number, number][] = []
   while (all.length < n) {
     let best: [number, number] = [0, 0]
@@ -284,10 +294,10 @@ function spread(n: number, w: number, h: number, random: RandomSource): [number,
     }
     all.push(best)
   }
-  // They push each other about until they stand as far apart as they can.
+  // They push each other about for a while. A few of them would end in rows if they went on.
   let gap = Math.sqrt((w * deep) / n)
   for (let i = 0; i < 6; i++) gap = Math.sqrt(((w + gap) * (deep * TALL + gap)) / n)
-  for (let turn = 0; turn < 60; turn++)
+  for (let turn = 0; turn < (n < 20 ? 7 : 60); turn++)
     for (const a of all)
       for (const b of all) {
         if (a === b) continue
@@ -298,6 +308,16 @@ function spread(n: number, w: number, h: number, random: RandomSource): [number,
         a[0] = Math.min(w, Math.max(0, a[0] + dx * push))
         a[1] = Math.min(deep, Math.max(0, a[1] + dy * push))
       }
-  for (const p of all) p[1] += wave * (1 + Math.sin(start + (p[0] / w) * turns * Math.PI * 2))
+  const loose = Math.min(h * 0.16, room * 0.3)
+  for (const p of all)
+    p[1] = Math.min(
+      h,
+      Math.max(
+        0,
+        p[1] +
+          wave * (1 + Math.sin(start + (p[0] / w) * turns * Math.PI * 2)) +
+          (random() - 0.5) * loose,
+      ),
+    )
   return shuffled(all, random).sort((a, b) => a[1] - b[1])
 }
