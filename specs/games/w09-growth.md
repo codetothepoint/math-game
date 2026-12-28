@@ -1,0 +1,81 @@
+# Halflife Hollow's Town Games
+
+Status: **v1** — Dec 28, 2026. The two puzzles, the pond and the four surprises around Halflife Hollow (World 9). The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-09/growth/halflife-hollow.md` §3.1. Platform-neutral. The file has the town's id, `growth`.
+
+All seven are the owner's choice, Dec 27: each was put to him in a line or two, and he played Amoeba dish and Ring the bell as sketches. Of the last three, with three more for Port Myriad, he said "As long as these are well placed and in the context of the actual surroundings, I love all of these!" What a game's first paragraph says is what he chose. The numbers, limits and small behaviors after it are proposals, except where a mark says otherwise. The names are working names.
+
+| | Game | Kind | Where | Echoes |
+|---|------|------|-------|--------|
+| 1 | Amoeba dish | puzzle | A lab bench on the Culture Room's terrace | Culture Room, strongly: a culture that doubles, and where it has to start |
+| 2 | Ring the bell | puzzle | The Timber Lab's yard, where it tries how springy its wood is | Timber Lab: what is left after each halving |
+| 3 | Doubling pond | touch | The pond by the Timber Lab, the one that is half green | Culture Room: twice as much every day |
+| 4 | Echo mouse | touch | The foot of the long wall of rock behind the glasshouse, which sends sounds back | Timber Lab: half as much each time |
+| 5 | The almost frog | touch | The grass beside the pond | Timber Lab: half of what is left, for ever |
+| 6 | Folding paper | touch | A table outside Fine Print | None. The hidden idea is how soon doubling gets out of hand |
+| 7 | Glowing mushrooms | touch | The damp shade of the channel's last arches, near the basin | Timber Lab: half of them, then half again |
+
+Each puzzle's opening line (TG-27) is with its name in `specs/worlds/world-09.yaml`.
+
+## 1. Amoeba dish
+A dish with one amoeba in it. Splitting doubles them all, and a dropper lifts one out. Make exactly the number on the card. Going over is fine, and any way there wins. The fewest moves earn a little dance. "Yes, love it" **(owner, Dec 27)**
+- GG-101: A dish starts with 1. **Split** makes two of every amoeba at once. The **dropper** lifts out one. A card on the bench has the number wanted, from 5 to 44, and a slate says how many there are.
+- GG-102: A dish holds up to 48. With more than 24 in it, a split only makes them all bulge and sink back: there's no room. The dropper never takes the last one.
+- GG-103: Every number can be made, in 4 to 11 moves at best; 8 takes only three, so the card never asks for it. The first card is his sketch's, 11. A number is never the same twice in a row.
+- GG-104: As soon as the count is the number wanted, the card turns green and the amoebas cheer. If no way there is shorter, they dance. If one is, a slip of paper by the dish says "There's a shorter way, too", and that is all: how many moves the player made, or the best way takes, is never counted or shown (TG-03).
+- GG-105: The buttons are **Split**, **Lift one out**, **Undo**, **Start over** (the same number, from 1) and **New number**. After a win a tap brings the next number, once the win has been seen for a second. Only Undo and Start over do what they always do.
+- GG-106: Tapping the dish anywhere splits, and tapping the dropper lifts one out. The dropper can be dragged to the one it is to take, and an amoeba can be dragged out of the dish. A tap never waits for the last one to finish, but for that second after a win (TG-26).
+- GG-107: Kept: the number wanted, how many there are, and the moves made since the dish had one (the last few hundred of them).
+
+## 2. Ring the bell
+A ball bounces half as high every time. Pick how high to drop it, so that the bounce the card asks for just taps the bell. "As long as the text indicating height and rebound rate are clear, this is a perfectly fine puzzle" **(owner, Dec 27)**
+- GG-201: A ruler in centimeters stands where the ball is dropped. It hops away from there along the bench, and the bell hangs where the bounce on the card reaches its top. The bell's height is written right beside it, as in "Bell: 20 cm". A sign with a picture of the ball on it says "Bounces half as high". How high the ball will be dropped from is written beside it. All three are large enough to read at a glance, in every window.
+- GG-202: The card says which bounce: the 2nd, the 3rd or the 4th. The bell hangs from 8 to 48 cm up, always so that one height on the ruler is right, from 64 to 200. The first is his sketch's: the 3rd bounce, and a bell at 20 cm.
+- GG-203: The ball is dragged up and down the ruler, or moved by two buttons, 4 cm at a time and always to a multiple of 4, from 8 to 200. It starts at 60.
+- GG-204: **Let it go** drops it, and so does a tap on the ball. The top of each bounce, up to the one asked for, leaves a dashed mark where it was, and its height is written under the bench there. On the bounce asked for, if it comes up to the bell exactly, it taps it, and the bell rings.
+- GG-205: From any other height that bounce goes over the bell or stays under it, and rings nothing. The ball rolls off the end of the bench and comes back to be tried again, and the marks stay until it is moved or dropped. Nothing says how near it was but the marks and their heights. One that misses by less than can be seen is drawn a little further off, and those after it are half of that.
+- GG-206: After it has rung, a tap brings the next bell, once that has been seen for a second. A tap while the ball is on its way hurries it, and it still rings (TG-26). **New bell** does whenever the ball is still. The same bell never hangs twice in a row.
+- GG-207: Kept: the bell, the bounce, and how high the ball is.
+
+## 3. Doubling pond
+The pond that is half green. Each tap is a day. The weed doubles until the pond is full, and then the ducks eat it back. "The pond with the doubling weeds is a good one too." **(owner, Dec 27)**
+- GG-301: The pond has room for 32 patches of weed. As the town is found it has 16, exactly half of it.
+- GG-302: A tap is a day. The first one fills the other half at once, as doubling does. Nothing else shows that a day has gone by: only the weed grows.
+- GG-303: When the pond is full, the next tap brings three ducks, who eat it all back but for one patch. From there each tap doubles it: 1, 2, 4, 8, 16, 32.
+- GG-304: A tap never waits for the last one to finish (TG-26).
+- GG-305: Kept: how much weed there is.
+
+## 4. Echo mouse
+AST-3R beeps, and the echo comes back half as loud, again and again, until a tiny mouse beeps back. **(owner, Dec 27: "Let's also add the Easter eggs")**
+- GG-401: There is a little arched door at the foot of the rock, with crumbs in front of it. The rock over it can be tapped too.
+- GG-402: A tap makes AST-3R turn to it and beep. The beep comes back four times, each half as loud as the one before, with a ring in the air that is half as big.
+- GG-403: Then it is quiet for a moment, and a mouse looks out of the hole and beeps back, with a ring of its own, no bigger than the last.
+- GG-404: Kept: that it has been found.
+
+## 5. The almost frog
+Each hop covers half the distance left to its lily pad. It never quite lands, so it sighs and steps over. **(owner, Dec 27)**
+- GG-501: A frog sits on a flat stone in the grass, some way from the pond, and looks at a lily pad at its edge.
+- GG-502: A tap sends it off. Every hop takes it exactly half of the way that is left, and is half as high as the one before. A flat stone lies where each lands, half as far from the pad each time, and they get smaller with that, so that the halving can be seen when it is still.
+- GG-503: After the sixth its nose is a hair's breadth from the pad. It looks at the gap, sighs, and steps over. It sits there, pleased with itself, until the next tap sends it back to where it began, in one great leap.
+- GG-504: Kept: which side it is on.
+
+## 6. Folding paper
+Each tap folds a sheet of paper and doubles its thickness, until the stack pokes through the clouds. **(owner, Dec 27)**
+- GG-601: One of Fine Print's sheets lies on a small table beside its door, flat, with more of them on the shelf below.
+- GG-602: A tap folds it once more, and never waits for the last one (TG-26). It gets twice as thick, and stays wide enough to see, which no real paper would (TG-06: a cartoon's liberty, and the point of the joke).
+- GG-603: From the seventh fold a small ring of cloud hangs over it. The ninth goes up through that, above Fine Print's roof. One more tap and it all comes unfolded, and floats down to the table as one sheet.
+- GG-604: Kept: how often it is folded.
+
+## 7. Glowing mushrooms
+Half of them blink out, then half again, until the last one winks at you. **(owner, Dec 27)**
+- GG-701: Sixteen mushrooms with glowing caps grow where the channel's shadow keeps the ground damp.
+- GG-702: A tap starts them. Eight go out, then four, then two, then one, with the same time between: which ones, no one could say beforehand, only how many. It is how the glow of a real thing that decays goes down.
+- GG-703: The last one stretches up over the others, opens its eyes, winks, and goes out too. Then they all come back, one after another.
+- GG-704: Kept: that it has been found.
+
+## Proofs
+Each of these is a test of the game's rules with no screen (TG-04, TG-62):
+1. Amoeba: for every number from 5 to 44, but 8, the fewest moves are 4 to 11, found by trying every way, and from every count a dish can have there is a way to every number.
+2. The bell: over many bells, exactly one height the ball can have is right, and it is from 64 to 200. The bounce asked for comes up to the bell from there, and from no other.
+3. The pond: six taps from one patch fill it, and the next leaves one. The patches never overlap, and all have the same area.
+4. The echo, the frog and the mushrooms: each step is exactly half of the one before.
+5. The paper: each fold is twice as thick, the ninth is above the roof, and the one after brings it back.

@@ -62,10 +62,24 @@ Place 1 has seed beds instead of a stall, and the round flower bed across the ro
 
 **The view** goes down and up with AST-3R. Moved by hand (TS-54) it goes over the Hollow as if it had no walls, so it never jumps where one is passed over. With AST-3R at the Culture Room's door, the whole roof shows, on a phone held sideways too (a window 400 high). Whatever ground can be seen past a building is ground: a tap there sends AST-3R there, and only what is drawn counts as the building.
 
+### 3.1 The small games
+What each is, is in `specs/games/w09-growth.md`. The owner, Dec 27, on where these go: "As long as these are well placed and in the context of the actual surroundings, I love all of these!" So each is part of something the Hollow has anyway. The places are proposals.
+
+| Game | Where (x, z) | What it belongs to |
+|------|--------------|--------------------|
+| Amoeba dish | on the terrace's west end, (-0.7, -25.2); AST-3R stops in front of it, toward the view | A lab bench the Culture Room has put outside: a round glass dish, a dropper in its stand, two flasks, a slate |
+| Ring the bell | (-21.2, -6.8); AST-3R stops at (-21.2, -5) | The Timber Lab's yard. It is how the lab tries how springy its wood is: a thick plank on two trestles, a ruler of two meters, a ball and a little bell on an arm |
+| Doubling pond | the pond, (-9.9, -20) | The pond (§4) |
+| The almost frog | the grass from (-3.6, -19.8) to the pond's east end | The pond. Its lily pad floats at that end |
+| Echo mouse | the foot of the rock at (-3, -12.3) | The long wall behind the glasshouse. It is hollow and high there, which is where an echo comes from |
+| Folding paper | (1.8, 24.4) | Fine Print, on a small table to the right of its door |
+| Glowing mushrooms | (22.2, -21.8) | The shade of the channel's last arches, near the basin, where the ground is damp |
+
 ## 4. What is hidden in it (AD-12)
 The town never says any of this.
 - **The dishes over the Culture Room** have 1, 2, 4, 8 and 16 colonies.
-- **The pond** by the Timber Lab is exactly half covered in weed that doubles every day. So tomorrow it is full, and the day before yesterday there was hardly any to see: an eighth of it.
+- **The pond** by the Timber Lab is exactly half covered in weed that doubles every day. So tomorrow it is full, and the day before yesterday there was hardly any to see: an eighth of it. A tap on it brings tomorrow (`specs/games/w09-growth.md` §3).
+- **The flat stones** in the grass beside the pond are each half as far from its lily pad as the one before.
 - **The seed beds** by the road have 1, 2, 4 and 8 sprouts.
 - **The guitar neck** has its frets where a real one has them. Each is nearer the bridge by the same share, and the twelfth, in gold, is exactly halfway along the string, which ends at the neck's foot.
 - **The Rumor Mill's roof** has two rows of four blocks. One grows by the same amount each time (1, 2, 3, 4) and the other doubles (1, 2, 4, 8).

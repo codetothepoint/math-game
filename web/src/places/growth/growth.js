@@ -7,6 +7,7 @@ import { makeTown } from '../town/play.js'
 import { buildCountry } from './country.js'
 import { LAB, TRACK, GROWING, measure, sample, train } from './days.js'
 import { SQUARE, YAW } from './land.js'
+import { setOut } from './games/index.js'
 import { ROOMS } from './rooms.js'
 import { buildTown } from './town.js'
 
@@ -41,6 +42,7 @@ export const makeGrowth = makeTown({
   },
   build: buildTown,
   country: buildCountry,
+  games: setOut,
   cast: {
     culture: CAST.ynes,
     luthier: CAST.marie,

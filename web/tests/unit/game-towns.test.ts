@@ -431,7 +431,15 @@ describe('the game with two worlds', () => {
     })
     expect([town().isBuilt('culture-room'), town().isBuilt('bakery')]).toEqual([true, false])
     expect(town().nameOf('culture-room')).toBe('Culture Room')
-    expect(town().games.list).toEqual([])
+    expect(town().games.list.map((g) => g.id)).toEqual([
+      'amoeba-dish',
+      'ring-the-bell',
+      'doubling-pond',
+      'echo-mouse',
+      'almost-frog',
+      'folding-paper',
+      'glowing-mushrooms',
+    ])
     // and out again: its own map, then the chart with the ship at World 9, and from there to World 4
     town().onBoard()
     await at('Back to the star chart')

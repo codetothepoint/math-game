@@ -69,6 +69,8 @@ export interface Stage {
   /** Ends the reaction that is showing, if one is. */
   hurry(): boolean
   readonly reacting: () => boolean
+  /** For a press that is no key's click: true if a reaction was showing, which takes it, and hurries unless it has to be seen. */
+  taken(): boolean
   say(text: string): void
   /** What the game around it sees. */
   game(on?: { rest?(): void }): StallGame
@@ -366,6 +368,7 @@ export function makeStage(
     },
     hurry,
     reacting: () => show !== null,
+    taken,
     say(text) {
       // The same words again are said again: to a screen reader they are new.
       const line = find('say')

@@ -198,6 +198,37 @@ towns:
         skill: w09.n.rational-irrational-closure
         job: A pearl diamond √2 wide is set in a slot in a guitar neck. Fill the rest of the slot exactly.
         decision: Which lengths can ever add up to a whole number, and how you know without measuring.
+    games:  # specs/games/w09-growth.md
+      - id: amoeba-dish
+        name: Amoeba dish
+        kind: puzzle
+        opening: Grow exactly the number on the card
+        echoes: culture-room
+      - id: ring-the-bell
+        name: Ring the bell
+        kind: puzzle
+        opening: Drop the ball so it taps the bell
+        echoes: timber-lab
+      - id: doubling-pond
+        name: Doubling pond
+        kind: touch
+        echoes: culture-room
+      - id: echo-mouse
+        name: Echo mouse
+        kind: touch
+        echoes: timber-lab
+      - id: almost-frog
+        name: The almost frog
+        kind: touch
+        echoes: timber-lab
+      - id: folding-paper
+        name: Folding paper
+        kind: touch
+        echoes: none
+      - id: glowing-mushrooms
+        name: Glowing mushrooms
+        kind: touch
+        echoes: timber-lab
   - id: data
     name: Outlier Butte
     subject: Data and evidence
