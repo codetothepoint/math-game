@@ -45,11 +45,18 @@ export type Paper =
   | {
       readonly kind: 'rule'
       readonly rule: readonly Piece[]
+      readonly label: string
       /** Null until a day is pinned. */
       readonly less: readonly Piece[] | null
+      /** As long as that can be, whatever day it is. */
+      readonly most: readonly Piece[]
       readonly end: End
     }
 
+/** Small words under a miss at level 5, before the number it has to beat (TS-58). */
+export const MORE = 'you need more than '
+/** Between the letters of two dots. */
+export const TO = 'to'
 export const letterOf = (dot: number): string => 'ABCDE'.charAt(dot)
 
 const plain = (text: string): Piece => ({ text, ink: 'plain' })
@@ -78,14 +85,21 @@ const whole = (rule: Rule, days: number): readonly Piece[] =>
 
 export function paperOf(round: Vine, pins: readonly number[]): Paper {
   const [i, j] = inOrder(pins)
-  if (round.level === 5)
+  if (round.level === 5) {
+    const less = (day: number): readonly Piece[] => [
+      ...whole(round.rule, day + 1),
+      plain('−'),
+      ...whole(round.rule, day),
+    ]
     return {
       kind: 'rule',
       rule: [{ text: 'height', ink: 'much' }, plain('='), ...side(round.rule, 'days')],
-      less:
-        i === undefined ? null : [...whole(round.rule, i + 1), plain('−'), ...whole(round.rule, i)],
+      label: 'how much it grows that day',
+      less: i === undefined ? null : less(i),
+      most: less(5),
       end: { sign: '>', goal: String(round.goal), unit: 'cm' },
     }
+  }
   if (round.level === 4)
     return {
       kind: 'squares',
@@ -117,8 +131,14 @@ export function paperOf(round: Vine, pins: readonly number[]): Paper {
 /** After the result (VW-10): what stands after the sign, `≈` in place of `=` where it was rounded. */
 export type Came =
   | { readonly kind: 'photos'; readonly each: Written; readonly unit: 'cm a day' }
-  /** In place of the letters. */
-  | { readonly kind: 'squares'; readonly up: string; readonly along: string }
+  /** The squares, in place of the letters, and how far it goes up for one along. */
+  | {
+      readonly kind: 'squares'
+      readonly up: string
+      readonly along: string
+      readonly each: Written
+      readonly unit: 'up for 1 along'
+    }
   | {
       readonly kind: 'rule'
       /** The two heights, and one less the other. */
@@ -138,6 +158,13 @@ export function cameOf(round: Vine, pins: readonly number[]): Came {
       unit: 'cm',
     }
   const a = averageOf(round, [i, j])
-  if (round.level === 4) return { kind: 'squares', up: signed(a.up), along: String(a.over) }
+  if (round.level === 4)
+    return {
+      kind: 'squares',
+      up: signed(a.up),
+      along: String(a.over),
+      each: written(a),
+      unit: 'up for 1 along',
+    }
   return { kind: 'photos', each: written(a), unit: 'cm a day' }
 }

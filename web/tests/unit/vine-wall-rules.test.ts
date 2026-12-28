@@ -43,6 +43,7 @@ import {
   type Work,
 } from '../../src/stalls/vine-wall/work.ts'
 import { seededRandom } from '../../src/stalls/shared/random.ts'
+import { spoken } from '../../src/stalls/shop/board.ts'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
 import {
   finish,
@@ -628,7 +629,13 @@ describe('the paper (VW-03)', () => {
     expect(paperOf(first(4), [3, 2])).toMatchObject({ kind: 'squares', from: 'C', to: 'D' })
     for (const r of curves)
       for (const p of PAIRS) expect(JSON.stringify(paperOf(r, p))).not.toMatch(/\d/)
-    expect(cameOf(first(4), [2, 3])).toEqual({ kind: 'squares', up: '3', along: '2' })
+    expect(cameOf(first(4), [2, 3])).toEqual({
+      kind: 'squares',
+      up: '3',
+      along: '2',
+      each: { text: '1.5', exact: true },
+      unit: 'up for 1 along',
+    })
   })
   it('VW-24: puts the days in the rule', () => {
     expect(said(first(5), [3])).toBe('height = 5 × 2 ^days | 5 × 2 ^4 − 5 × 2 ^3 >')
@@ -755,8 +762,8 @@ describe('the pins, and what is kept', () => {
 describe('the words (§3 to §6)', () => {
   const book = [
     ...words.LESSONS.flat(),
-    ...words.REAL.pictures,
-    { head: words.REAL.head, text: words.REAL.last },
+    ...words.REAL.panels,
+    { head: words.REAL.title, text: spoken(words.REAL.foot) },
   ].flatMap((p) => [p.head, p.text])
   it('are short, kind, and never shout', () => {
     const every = new Set([
@@ -783,12 +790,14 @@ describe('the words (§3 to §6)', () => {
       const goal = words.goalIn(r)
       expect(goal === null).toBe(r.level !== 3 && r.level !== 5)
       if (goal !== null) expect(opening).toContain(goal)
+      expect(spoken(words.goalOf(r))).toBe(opening)
     }
-    expect(words.openingOf(first(1))).toBe(words.OPENING)
+    expect(words.openingOf(first(1))).toBe(words.ASKED)
+    expect(words.secondOf(first(1))).toBe(words.OPENING)
     expect(words.openingOf(first(3))).toBe('Which photos average exactly 4 cm a day?')
     expect(words.openingOf(first(5))).toBe('When does it first beat 25 a day?')
     expect(words.LESSONS.map((b) => b.length)).toEqual([4, 3])
-    expect(words.REAL.pictures).toHaveLength(3)
+    expect(words.REAL.panels).toHaveLength(3)
   })
   it('VW-41: say by ear what is there and what came of it', () => {
     expect(words.NAME.card(first(1), 2)).toBe('day 3, 20 cm')

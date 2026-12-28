@@ -1,5 +1,7 @@
 // Every word the Vine Wall shows or a screen reader reads (specs/stalls/w09-vine-wall.md §3 to §6).
 import type { LessonPage } from '../bakery/logic/copy.ts'
+import type { Bit } from '../shop/board.ts'
+import { chipOf } from '../shop/hollow.ts'
 import {
   averageOf,
   barsOf,
@@ -16,11 +18,14 @@ import { letterOf } from './paper.ts'
 import type { Rule, Vine } from './rounds.ts'
 import type { Work } from './work.ts'
 
-export const OPENING = 'When did the vine grow fastest?'
+/** §4: what a round asks, the first line of the banner. */
+export const ASKED = 'When did the vine grow fastest?'
+/** And what to do about it, the second (HS-01). */
+export const OPENING = 'Pick the two photos it happened between.'
 export function openingOf(round: Vine): string {
   switch (round.ask) {
     case 'fastest':
-      return OPENING
+      return ASKED
     case 'slowest':
       return 'When did the vine grow slowest?'
     case 'shrink':
@@ -40,10 +45,18 @@ export function goalIn(round: Vine): string | null {
   if (round.ask === 'average') return `${String(round.goal)} cm a day`
   return round.ask === 'beats' ? `${String(round.goal)} a day` : null
 }
+/** The same with its goal in gold. */
+export function goalOf(round: Vine): readonly Bit[] {
+  const line = openingOf(round)
+  const goal = goalIn(round)
+  if (goal === null) return [line]
+  const [before = '', after = ''] = line.split(goal)
+  return [before, chipOf(goal, 'goal'), after]
+}
 export function secondOf(round: Vine): string {
   if (round.level === 5) return 'Pick a day. Nobody took photos this time.'
   if (round.level === 4) return 'Pick the two dots it happens between.'
-  return round.level === 3 ? 'Pick any two.' : 'Pick the two photos it happened between.'
+  return round.level === 3 ? 'Pick any two.' : OPENING
 }
 
 export const RESULT: Readonly<Record<Outcome, string>> = {
@@ -78,6 +91,8 @@ export const SIGN = {
   days: (from: number) => `day ${String(from)} to ${String(from + 1)}`,
   /** On a string. */
   each: (s: Stretch) => `${s.each.exact ? '' : '≈ '}${s.each.text} a day`,
+  /** The same where there is little room: the number by itself. */
+  short: (s: Stretch) => `${s.each.exact ? '' : '≈ '}${s.each.text}`,
   squares: (s: Average) => `${String(s.up)} up, ${String(s.over)} along`,
   /** On the line across level 5's bars. */
   line: (goal: number) => `${String(goal)} cm`,
@@ -112,7 +127,8 @@ export const NAME = {
     const spot = spotsOf(round)[i]
     return spot ? `${SIGN.day(spot.day)}, ${SIGN.cm(spot.cm)}` : ''
   },
-  pinned: (on: boolean) => (on ? 'pinned' : 'not pinned'),
+  pinned: (round: Vine, i: number, on: boolean): string =>
+    `${NAME.card(round, i)}${on ? ', pinned' : ''}`,
 } as const
 
 /** The job, as others see it for themselves. */
@@ -189,12 +205,12 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
 
 /** VW-32: For real? */
 export const REAL: {
-  readonly head: string
-  readonly pictures: readonly LessonPage[]
-  readonly last: string
+  readonly title: string
+  readonly panels: readonly LessonPage[]
+  readonly foot: readonly Bit[]
 } = {
-  head: 'Can a plant grow that fast?',
-  pictures: [
+  title: 'Can a plant grow that fast?',
+  panels: [
     { head: 'This vine can', text: 'Kudzu can grow a foot in a single day.' },
     {
       head: 'Cameras can see it',
@@ -202,5 +218,11 @@ export const REAL: {
     },
     { head: 'Then play it fast', text: 'Weeks of growing go by in a few seconds.' },
   ],
-  last: 'A foot is about 30 cm. So that is 30 cm a day.',
+  foot: [
+    'A foot is about ',
+    chipOf('30', 'much'),
+    ' cm. So that is ',
+    chipOf('30 cm', 'goal'),
+    ' a day.',
+  ],
 }
