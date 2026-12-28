@@ -232,6 +232,18 @@ The owner, Dec 27: "we need to add little puzzles and points of interest to the 
 
 **Gate**, for each town: every puzzle proved solvable, and every game in its place with the way past it open (TG-04, TG-12). A browser test opens and leaves the puzzles and sets off the rest. Nothing has fallen in the town's frame rate. Then the owner plays them on his phone. Review gate as for every milestone.
 
+## W10 — Halflife Hollow's other seven shops
+The owner, Dec 27, on the drawings of all seven: "Okay, these looks good, but I really need to see them in action. Let's proceed with the build. I will provide any additional feedback after I play them".
+
+**Specs, in order:** `stalls/w09-hollow-shops.md` → `stalls/w04-octus-shops.md` (SH) → each shop's own `stalls/w09-*.md` → `towns-and-stalls.md` TS-57, TS-58 → `platform/web/README.md`.
+
+**Scope**, each with its five levels, lessons and For real? page:
+- [x] Vine Wall, Fine Print and Savings Office
+- [x] Timber Lab and Rumor Mill, with the calculator they share
+- [x] Seed Bank and Luthier
+
+**Gate:** every round of every level proved solvable and with no giveaway (HS-15), nothing that is read touching anything else that is read in any window CR-57 names, and CI green. The Culture Room and World 4 play as before. Then the owner plays them on his phone. Review gate as for every milestone.
+
 ## After these
 Each new stall or town is its own milestone, and its design comes first. The owner wants to finish Octus Valley, and also sees "a risk of doing too much in one town up front without exploring the build of another town" (Dec 25). So both go on:
 - **Port Myriad**, small: W4, with a rough version of both its stalls built. The owner has played both. What comes next in each follows from how they play now (`stalls/w04-warehouse-floor.md` §9, `stalls/w04-loading-dock.md` §9).
