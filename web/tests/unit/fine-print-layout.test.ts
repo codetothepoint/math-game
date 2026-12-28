@@ -25,6 +25,8 @@ const cross = (g: Stand, b: Bill, off: readonly PartId[]): void => {
   for (const p of off) g.press(NAME.button(b, p, []))
 }
 nothingTouches(FINE_PRINT, {
+  // Every way a bill can be built is looked at further down.
+  rounds: 1,
   right: (g, b) => {
     cross(g, b, answerOf(b))
   },

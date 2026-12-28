@@ -258,7 +258,11 @@ function make(shop: Shop): ShopGame<Bill> {
       return
     }
     const { from, to } = d
-    paint(on.top, stroke(from.x, to.y, to.x - from.x, from.y - to.y, 1, 4.5) + pen(to.x, to.y))
+    paint(
+      on.top,
+      stroke(from.x, to.y, to.x - from.x, from.y - to.y, 1, 4.5) +
+        pen(to.x, to.y, to.x > shop.at().view.right - 60 ? -1 : 1),
+    )
   }
   function draw(): void {
     if (!bill || !work) return

@@ -164,11 +164,14 @@ export function sheetOf({ paper: p }: Pick<Split, 'paper'>, bill: Bill): Sheet {
   // With room for it, what is needed has a row of its own under what a miss came to.
   const more = three ? 0 : Math.max(15, end * 0.6) * CHIP + 6
   const under = !three && spare > more + 4
-  const gap = Math.min(24, (spare - (under ? more : 0)) / (lines.length + 1.6))
+  const gap = Math.min(
+    Math.max(24, p.h * 0.09),
+    (spare - (under ? more : 0)) / (lines.length + 1.6),
+  )
   const all = lines.map((l) => lay(l, size))
   const wideAll = Math.max(...all.map((l) => l.w))
-  // The second line starts under the first, a little in.
-  const left = p.x + pad + Math.max(0, Math.min((w - wideAll) / 2, 14))
+  // In the middle, with the second line a little in where there is room for that.
+  const left = p.x + pad + Math.max(0, (w - wideAll) / 2)
   const set: Set1[] = []
   let y = top + head + gap
   lines.forEach((l, i) => {

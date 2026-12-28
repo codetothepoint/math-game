@@ -217,6 +217,8 @@ export function tag(t: Hung, k: number, lit: number, ring = 0): string {
     : box(-w / 2, -h / 2, w, h, size * 0.5, { fill: PAPER, ink: INK, w: 2 }) +
       text(-w / 2 + size * 0.5, 0.2, size, t.label, { at: 'start' }) +
       piecesChip(w / 2 - gap - chip, 0, size, t.text, t.ink)
+  // What is under it doesn't show through once it is pale.
+  const sheet = box(-w / 2, -h / 2, w, h, size * 0.45, { fill: '#efe6dc' })
   const glow =
     (lit > 0
       ? see(lit, box(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, size * 0.7, { fill: GOLD }))
@@ -232,7 +234,7 @@ export function tag(t: Hung, k: number, lit: number, ring = 0): string {
         )
       : '')
   return (
-    put(cx, cy, 1 + 0.09 * lit, glow + see(1 - 0.52 * k, own)) +
+    put(cx, cy, 1 + 0.05 * lit, glow + (k > 0 ? sheet : '') + see(1 - 0.52 * k, own)) +
     stroke(x - 3, cy - h * 0.27, w + 6, h * 0.54, k, clamp(size * 0.21, 2.6, 3.4))
   )
 }
@@ -419,8 +421,8 @@ export function lot(
 }
 
 // ── the pen ──
-/** With its point at 0, 0: it leans up and away, so that a finger on the point hides little of it. */
-export const pen = (x: number, y: number): string =>
+/** With its point at x, y: it leans up and to the right, or to the left at the edge of the window, so that a finger on the point hides little of it. */
+export const pen = (x: number, y: number, lean: 1 | -1): string =>
   put(
     x,
     y,
@@ -430,5 +432,5 @@ export const pen = (x: number, y: number): string =>
       box(-6, -66, 12, 53, 2, { fill: '#d23b2f', ink: INK, w: 2.2 }) +
       path('M-1.6 -62v46', { ink: 'rgba(255,255,255,.5)', w: 2.4 }) +
       box(-6, -74, 12, 9, 3, { fill: '#e9a98a', ink: INK, w: 2 }),
-    32,
+    32 * lean,
   )
