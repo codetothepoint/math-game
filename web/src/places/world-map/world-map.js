@@ -21,7 +21,8 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
  *   land: how far the towns and their names reach. edge: as far as there is anything to see
  *   hero: AST-3R's size. floorAt(x, z): how high its wheels are there
  *   build({ scene, R, S, calm, moving }): draws the world and gives its ride: name, park(spot), go(from, to), its legs, each
- *   with the ways on and off and what each moment of it does, seat() where AST-3R is in it, and step(t, dt, { rush, busy })
+ *   with the ways on and off, what each moment of it does and what the ride does first (before), if anything, seat() where
+ *   AST-3R is in it, and step(t, dt, { rush, busy })
  * A town may say how high it lies (y) and how close the view comes to it (close).
  */
 export function makeWorldMap(
@@ -314,6 +315,7 @@ export function makeWorldMap(
     glide(700)
     const legs = carrier.go(from, to)
     for (const leg of legs) {
+      if (leg.before) await run(leg.before.ms, leg.before.at)
       await roll(leg.on, 2.4)
       S.on = carrier.name
       hero.setMood('calm')

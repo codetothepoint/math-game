@@ -116,6 +116,9 @@ vi.mock('../../src/places/hearthbake/hearthbake.js', () => ({
 vi.mock('../../src/places/port-ledger/port-ledger.js', () => ({
   makePortLedger: standIn('port-ledger'),
 }))
+vi.mock('../../src/places/cogsworth/cogsworth.js', () => ({
+  makeCogsworth: standIn('cogsworth'),
+}))
 vi.mock('../../src/places/growth/growth.js', () => ({ makeGrowth: standIn('growth') }))
 
 const sound: Sound = {
@@ -320,9 +323,9 @@ describe('the game with two towns', () => {
     pick('hearthbake')
     expect([$('card').hidden, go().hidden, go().textContent]).toEqual([false, false, 'Go in'])
     // one that isn't built
-    pick('cogsworth')
+    pick('fairgrounds')
     expect(go().hidden).toBe(true)
-    pick('cogsworth', true)
+    pick('fairgrounds', true)
     expect(seen.made).toEqual(['hearthbake'])
 
     pick('port-ledger')
@@ -357,6 +360,39 @@ describe('the game with two towns', () => {
     expect(seen.rides).toHaveLength(1)
     expect(seen.arrived).toBe(1)
     expect(town().at?.slice(0, 2)).toEqual([-1.9, 1])
+  })
+
+  it('TS-24: Evenwheel is ridden to and from like the others, and remembered', async () => {
+    start(PORT)
+    await atMenu()
+    $('resume').click()
+    await at('Back to the map')
+    $('up').click()
+    await at('Back to the star chart')
+    pick('cogsworth')
+    expect($('card').textContent).toContain('Evenwheel')
+    expect([go().hidden, go().textContent]).toEqual([false, 'Ride there'])
+    go().click()
+    await at('Back to the map')
+    expect(seen.rides).toEqual(['port-ledger to cogsworth'])
+    expect(town()).toMatchObject({
+      name: 'Evenwheel',
+      newcomer: true,
+      at: [31.5, 12, -Math.PI / 2],
+    })
+    dispatchEvent(new Event('pagehide'))
+    expect(store.load()).toMatchObject({
+      where: { place: 'town', town: 'cogsworth', stall: null },
+      stands: { ...PORT.stands, cogsworth: { x: 33.1, z: 13 } },
+    })
+    town().onBoard()
+    await at('Back to the star chart')
+    expect(map().spot).toBe('cogsworth')
+    pick('hearthbake')
+    go().click()
+    await at('Back to the map')
+    expect(seen.rides).toEqual(['port-ledger to cogsworth', 'cogsworth to hearthbake'])
+    expect(town()).toMatchObject({ name: 'Octus Valley', at: [27.8, 21.7, -Math.PI / 2] })
   })
 
   it('GF-05, GF-11: Resume goes back to the town the game was left in, and on the way out nothing changes that', async () => {

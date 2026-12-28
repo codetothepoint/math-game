@@ -25,6 +25,12 @@ export const TOWNS: Readonly<Record<TownId, BuiltTown>> = {
     square: { x: 5.7, z: 2.6, dir: -Math.PI / 2 },
     ground: '#a5d48c',
   },
+  cogsworth: {
+    load: async () => (await import('../places/cogsworth/cogsworth.js')).makeCogsworth,
+    quay: { x: 31.5, z: 12, dir: -Math.PI / 2 },
+    square: { x: 0.6, z: 2.2, dir: 2.6 },
+    ground: '#a5d48c',
+  },
   growth: {
     load: async () => (await import('../places/growth/growth.js')).makeGrowth,
     quay: { x: -20.4, z: -34.3, dir: -0.72 },
