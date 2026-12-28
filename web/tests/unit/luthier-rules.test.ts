@@ -559,12 +559,30 @@ describe('no giveaway (HS-15)', () => {
       0,
     )
     expect(share(any, rs.length)).toBeLessThan(40)
-    // Of the roots there most don't make a whole number, and no first round apart, one is always there that doesn't.
-    for (const r of rs.slice(1))
-      expect(
-        r.squares.some((s) => s.root && widthOf(s).r !== 0),
-        r.id,
-      ).toBe(true)
+    // But for the first round one is always there that doesn't make a whole number, and in one round in three more than one.
+    const odd = rs.slice(1).map((r) => r.squares.filter((s) => s.root && widthOf(s).r !== 0).length)
+    expect(Math.min(...odd)).toBe(1)
+    expect(share(odd.filter((n) => n > 1).length, odd.length)).toBeGreaterThan(30)
+  })
+
+  it('LU-24: of two diamonds a whole number wide the smaller is right about as often as the bigger, at every step', () => {
+    for (const rs of steps(4) as readonly (readonly TrayRound[])[]) {
+      let [two, smaller] = [0, 0]
+      for (const r of rs) {
+        const even = widest(r, 1).filter((i) => {
+          const s = r.squares[i]
+          return s !== undefined && widthOf(s).r === 0
+        })
+        if (even.length < 2) continue
+        two++
+        expect(even.length, r.id).toBe(2)
+        expect(even.filter((i) => fits(r, i)).length, r.id).toBe(1)
+        if (fits(r, even[0])) smaller++
+      }
+      expect(two).toBe(30)
+      expect(share(smaller, two)).toBeGreaterThanOrEqual(40)
+      expect(share(smaller, two)).toBeLessThanOrEqual(60)
+    }
   })
 
   it('LU-24: nothing says how wide a diamond is before the result does', () => {

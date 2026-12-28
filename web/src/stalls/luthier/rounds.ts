@@ -408,15 +408,20 @@ function drawTray(step: Step, n: number, random: RandomSource): TrayRound | null
       random,
       of.filter((s) => (s.n !== right.n || !s.root) && compare(widthOf(s), plain(slot * CM)) < 0),
     )
-  // Of the roots more than half don't come out even, so that taking a root is no way to be right; and most often one of those is
-  // smaller than what is right, where any is.
+  // At least one root never comes out even, and in a third of the rounds two or three don't, so that taking a root is no way to be
+  // right. Now and then one that is smaller than what is right is taken on purpose: left to chance most would be bigger.
   const odd = some(ODD)
-  if (random() < 0.6) odd.sort((s, t) => Number(t.n < right.n) - Number(s.n < right.n))
+  if (random() < 0.4) odd.sort((s, t) => Number(t.n < right.n) - Number(s.n < right.n))
   const many = n % 4 ? 4 : 3
+  // Of two that come out even the smaller is right as often as the bigger. √2 has only bigger ones beside it and √18 only smaller
+  // ones; √8 has √2 beside it, and now and then √18, which goes in only where √8 is right in the longest slot.
+  const beside = Math.floor(n / 10) % 2 === 0 && n % 10 === (step === 0 ? 9 : 3) ? 18 : 2
+  const even = some(EVEN).filter((s) => right.n !== 8 || s.n === beside)
+  if (n % 2 && even.length === 0) return null
   const others = [
     ...odd.slice(0, 1),
     ...some(WHOLES).slice(0, n % 6 ? 1 : 0),
-    ...(n % 2 ? some(EVEN).slice(0, 1) : []),
+    ...(n % 2 ? even.slice(0, 1) : []),
   ]
   const squares = shuffled(random, [right, ...others, ...odd.slice(1)].slice(0, many))
   if (squares.length < many) return null
