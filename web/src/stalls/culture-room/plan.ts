@@ -5,6 +5,7 @@
 import type { Edges, Fit, Point, View } from '../../town-games/stage.ts'
 import { widthOf } from '../bakery/view/writing.js'
 import { evenRows } from '../shop/board.ts'
+import { goalCard } from '../shop/goal.ts'
 import type { Place, Rect, Shape } from '../shop/kind.ts'
 import { shapeOf } from '../shop/shop.ts'
 import type { Night } from './rounds.ts'
@@ -82,33 +83,12 @@ function buttons(learnHow: Rect, submit: Rect): Place['buttons'] {
     next: rect(x + again + 10, y, w - 10 - again, h),
   }
 }
-/** The goal's card (CR-45), with Ynés in her ring at its left. `spare`: what is kept free at its right end. */
-function goal(card: Rect, size: number, spare: number): Pick<Bare, 'board' | 'keeper' | 'say'> {
-  const r = Math.min(32, card.h / 2 + 1, card.w * 0.075)
-  const face = { x: card.x + r - 2, y: card.y + Math.min(card.h / 2, r + 4), r }
-  // From her feet to the middle of her face it is 96 of her own units, and her head is about 42 high.
-  const k = r / 21.5
-  const x = face.x + r + 10
-  return {
-    board: { ...card, face },
-    keeper: { x: face.x, y: face.y + 97 * k, k, phi: Math.PI / 4 },
-    say: {
-      ...rect(x, card.y + 3, card.x + card.w - spare - 10 - x, card.h - 6),
-      rows: 4,
-      size,
-      least: 14,
-      tail: 'left',
-      to: face,
-    },
-  }
-}
-
 /** The picture, and a phone held sideways. */
 function wide(W: number, H: number, dp: number): Bare {
   const m = W > 700 && H > 340 ? 14 : 8
   const bar = 60 * dp
   const learn = rect(W - bar - (W > 760 ? 160 : 122), 6, W > 760 ? 156 : 116, W > 760 ? 48 : 46)
-  const high = W < 820 ? 64 : H > 370 ? 58 : 54
+  const high = W < 600 ? 68 : W < 820 ? 64 : H > 370 ? 58 : 54
   const card = rect(bar + 2, 6, learn.x - 10 - bar - 2, high)
   // The way to the real world is at the end of the goal, or with little room there beside Submit.
   const real = card.w >= 420 ? (W > 760 ? 104 : 90) : 0
@@ -120,7 +100,7 @@ function wide(W: number, H: number, dp: number): Bare {
   const submit = rect(x + aside, H - m - 6 - deep, col - aside, deep)
   const sum = rect(x, top, col, submit.y - 10 - top)
   return {
-    ...goal(card, W > 760 ? 20 : 17, real ? real + 8 : 0),
+    ...goalCard(card, W > 760 ? 20 : 17, real ? real + 8 : 0),
     forReal: real
       ? rect(card.x + card.w - real - 8, card.y + (high - 42) / 2 - 1, real, 38)
       : rect(x, submit.y + (deep - 48) / 2, 80, 48),
@@ -161,7 +141,7 @@ function upright(W: number, H: number, dp: number): Bare {
     ? rect(W - m - col, y + (tall - 64) / 2, col, 64)
     : rect(m, bottom - deep, col, deep)
   return {
-    ...goal(card, W >= 700 ? 22 : 18, 0),
+    ...goalCard(card, W >= 700 ? 22 : 18, 0),
     forReal,
     wall: rect(m, top, W - 2 * m, y - gap - top),
     sum: { ...sum, tall: false },

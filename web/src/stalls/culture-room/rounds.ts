@@ -218,7 +218,7 @@ function draw(level: Level, step: Step, random: RandomSource): Night | null {
   const back = cultures.map((c) => c.halvings * c.double + c.wait)
   const longest = Math.max(...back)
   if (level === 2) {
-    // The glass begins when the shaker is free.
+    // The glass begins when they start.
     const dueAt = longest
     const right = cultures[0]?.halvings ?? 0
     const ladder = { first: right - between(random, 1, 3), rungs: RUNGS }

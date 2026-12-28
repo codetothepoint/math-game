@@ -78,6 +78,7 @@ import { isFirstEver, ROUNDS, type Night } from './rounds.ts'
 import { again, isRight, restore, type Work } from './work.ts'
 import {
   factsOf,
+  footOf,
   goalOf,
   LESSONS,
   letterOf,
@@ -1113,6 +1114,7 @@ function make(shop: Shop): ShopGame<Night> {
     ready: () => true,
     opening: () => openingOf(n()),
     goal: () => goalOf(n(), w()),
+    foot: () => footOf(n()),
     told: () => NAME.job(n(), w()),
     submit(): Judged {
       const r = n()

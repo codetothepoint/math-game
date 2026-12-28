@@ -13,7 +13,7 @@ import type { StallGame, StallHost } from '../types.ts'
 import { rowAt, rowsOf } from './board.ts'
 import type { Kind, Label, Layout, Name, Person, Place, Puppet, Rect, Shape, Shop } from './kind.ts'
 import css from './shop.css?inline'
-import { storyPage, told as storyTold } from './story.ts'
+import { LOOK, storyPage, told as storyTold, type Story } from './story.ts'
 import {
   finish,
   freshShop,
@@ -41,6 +41,9 @@ export const LESSON_LABEL: Readonly<Record<LessonButton, string>> = {
   back: 'Back',
   more: 'Learn more',
 }
+
+/** What its cross is called on the page about the real world, which is no lesson. */
+export const CLOSE = 'Close'
 
 const BAR = 58
 /** SH-30: which of the three a window gets, and the drawing's size there. */
@@ -210,8 +213,12 @@ export function openShop<R extends Round>(
   // A big button that had the keyboard's attention hands it on when it goes: to Next, or to the first thing in a new round.
   let onKeys = false
   const has = (name: Name): boolean => root.activeElement === keys[name].node
+  /** The frame's own buttons, which aren't the shop's. */
+  function bigNodes(): HTMLButtonElement[] {
+    return [...Object.values(keys), ...(realKey ? [realKey] : [])].map((k) => k.node)
+  }
   function focusFirst(): void {
-    const big = Object.values(keys).map((k) => k.node)
+    const big = bigNodes()
     const first = [...(keysBox?.querySelectorAll('button') ?? [])].find(
       (b) => !b.hidden && !b.disabled && !big.includes(b),
     )
@@ -219,7 +226,7 @@ export function openShop<R extends Round>(
   }
   /** A key that has just gone dead hands the keyboard on to the next one that hasn't. */
   function handOn(): void {
-    const big = Object.values(keys).map((k) => k.node)
+    const big = bigNodes()
     const own = [...(keysBox?.querySelectorAll('button') ?? [])].filter((b) => !big.includes(b))
     const from = own.findIndex((b) => b === root.activeElement)
     if (from < 0 || !own[from]?.disabled) return
@@ -397,12 +404,18 @@ export function openShop<R extends Round>(
     const [least, step] = [say.least / dp, 0.5 / dp]
     let size = big
     const soft = (s: number): number => (settled ? s : Math.max(least, s * 0.86))
-    const set = (s: number) => ({ top: rowsOf(goal, b.w, s), under: rowsOf([words], b.w, soft(s)) })
+    // In the lowest window there is, the goal alone.
+    let both = true
+    const set = (s: number) => ({
+      top: rowsOf(goal, b.w, s),
+      under: both || !goal.length ? rowsOf([words], b.w, soft(s)) : [],
+    })
     const high = (s: number): number => {
       const { top, under } = set(s)
       return top.length * s * 1.42 + under.length * soft(s) * 1.24
     }
     while (high(size) > b.h && size > least) size = Math.max(least, size - step)
+    if (high(size) > b.h + 3) both = false
     const { top, under } = set(size)
     let y = b.y + (b.h - high(size)) / 2
     let out = `<circle ${ring} fill="none" stroke="${ink}" stroke-width="2.4"/>`
@@ -621,7 +634,13 @@ export function openShop<R extends Round>(
     const own = place?.buttons
     const big = { x: right - 150, y, w: 150, h: 54 }
     const small = { x: right - 150 - 12 - 118, y, w: 118, h: 54 }
-    const learn = { x: W / 2 - 78, y: safe.top + 5, w: 156, h: 48 }
+    // Both ways out of the round share the top bar between the game's own two buttons.
+    const room = W - safe.left - safe.right - 2 * 62
+    const realW = realKey ? Math.max(80, Math.min(112, room * 0.4)) : 0
+    const learnW = realKey ? Math.min(156, room - realW - 8) : 156
+    const learnX = realKey ? safe.left + 62 + (room - learnW - realW - 8) / 2 : W / 2 - learnW / 2
+    const learn = { x: learnX, y: safe.top + 5, w: learnW, h: 48 }
+    const beside = { x: learnX + learnW + 8, y: safe.top + 7, w: realW, h: 42 }
     const to = (name: Name, usual: Box): Box => (own ? pixels(own[name]) : usual)
     const done = phase === 'done'
     const live = phase === 'play' && game.ready()
@@ -658,15 +677,21 @@ export function openShop<R extends Round>(
       )
     }
     if (realKey) {
-      const at1 = place?.forReal
-      const shown = !!at1 && phase !== 'show'
+      const shown = phase !== 'show'
       realKey.node.hidden = !shown
-      if (at1 && shown) {
-        const b = pixels(at1)
-        buttonsG.innerHTML += kind.skin?.button(b, 'forReal', LABEL.forReal, true) ?? ''
-        // It is drawn as high as the card lets it be, and is as high as a finger.
+      if (shown) {
+        const b = place?.forReal ? pixels(place.forReal) : beside
+        buttonsG.innerHTML += kind.skin
+          ? kind.skin.button(b, 'forReal', LABEL.forReal, true)
+          : button(b, LABEL.forReal, { on: true, fill: '#4f86c6', edge: '#305a8c', size: 17 })
+        // It is drawn as high as its place lets it be, and is as high as a finger.
         const more = Math.max(0, 48 - b.h) / 2
-        realKey.at(at1.x, at1.y - more * view.dp, at1.w, at1.h + 2 * more * view.dp)
+        realKey.at(
+          view.left + b.x * view.dp,
+          view.top + (b.y - more) * view.dp,
+          b.w * view.dp,
+          (b.h + 2 * more) * view.dp,
+        )
       }
     }
   }
@@ -737,8 +762,12 @@ export function openShop<R extends Round>(
     lessonKeys.find(({ name }) => name === 'turn')?.key.node.focus()
     stage.wake()
   }
+  /** The page, with what this round makes of it. */
+  const storyNow = (): Story | null =>
+    kind.story ? { ...kind.story, foot: game.foot?.() ?? kind.story.foot } : null
   function openStory(): void {
-    if (!kind.story || covered()) return
+    const page = storyNow()
+    if (!page || covered()) return
     host.play('lift')
     game.finger.cancel?.()
     from = root.activeElement as HTMLElement | null
@@ -746,7 +775,7 @@ export function openShop<R extends Round>(
     topBar()
     drawLesson()
     drawButtons()
-    stage.say(storyTold(kind.story))
+    stage.say(storyTold(page))
     keysBox?.toggleAttribute('inert', true)
     lessonKeys.find(({ name }) => name === 'close')?.key.node.focus()
     stage.wake()
@@ -780,9 +809,11 @@ export function openShop<R extends Round>(
     else if (book > 0) openLesson(0, (kind.learn.lessons[0]?.length ?? 1) - 1)
   }
   function drawLesson(): void {
-    const look = kind.skin?.story
-    if (story && at && kind.story && look) {
-      const { svg: page, close, card } = storyPage(kind.story, now, look)
+    const now1 = story ? storyNow() : null
+    for (const { name, key } of lessonKeys)
+      if (name === 'close') key.node.setAttribute('aria-label', now1 ? CLOSE : LESSON_LABEL.close)
+    if (now1 && at) {
+      const { svg: page, close, card } = storyPage(now1, now, kind.skin?.story ?? LOOK)
       panel.innerHTML = page
       page1 = card
       boxes = { close }

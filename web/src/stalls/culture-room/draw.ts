@@ -6,7 +6,6 @@ import {
   chip,
   CHIP,
   chipWide,
-  goalChip,
   rowAt,
   rowsOf,
   widest,
@@ -14,6 +13,7 @@ import {
   type Chip,
   type Row,
 } from '../shop/board.ts'
+import { needs, outcome } from '../shop/goal.ts'
 import type { Rect } from '../shop/kind.ts'
 import type { Glass } from './plan.ts'
 import { RAIL, TAG, tagHigh } from './plan.ts'
@@ -22,11 +22,11 @@ import { SIGN } from './words.ts'
 import {
   BLUE,
   DOUBLE,
+  GOAL,
   GOLD,
   GOLDEN,
   INK,
   MINUTES,
-  MISS,
   PALE,
   PAPER,
   ROSE,
@@ -368,6 +368,9 @@ function partsOf(s: number, all: readonly Wide[], names: number): Parts {
 }
 /** How high the exponent is: its two numbers with the line between them, and a little over and under. */
 const powerHigh = (s: number): number => 2 * small(s) * CHIP + 13
+/** How much is under it: half a chip, and the name of what is there at the start. */
+const belowOf = (s: number, name: boolean): number =>
+  Math.max((main(s) * CHIP) / 2, s * 0.36) + (name ? 20 : 4)
 /** How much is over the middle of the "2". */
 const aboveOf = (s: number, names: boolean, waits: boolean): number =>
   powerHigh(s) + s * RAISED + (names ? (waits ? 38 : 20) : 2)
@@ -385,6 +388,8 @@ export interface Type {
   /** Whether the names of the exponent's numbers are over it and under it. In a small window they are on the rail and in the facts. */
   readonly over: boolean
   readonly under: boolean
+  /** And of what is there at the start: only in the lowest there is it goes, for the goal and the facts have it. */
+  readonly start: boolean
   /** Whether there is a row to spare, beside the glass, for what is needed under what the food did. */
   readonly extra: boolean
 }
@@ -398,34 +403,43 @@ export function typeOf(
   const waits = all.some((w) => w.wait !== null)
   const [w, h] = [r.w - 20, r.h - 16]
   const slot = (under: boolean): number => (tall && under ? wide(SIGN.toDouble, LABEL) + 8 : 0)
-  const fits = (s: number, over: boolean, under: boolean, more = 0): boolean => {
+  const fits = (s: number, over: boolean, under: boolean, start: boolean, more = 0): boolean => {
     const p = partsOf(s, all, slot(under))
     const left = p.start + p.times + p.two + p.slot
     const above = aboveOf(s, over, waits)
-    const below = Math.max((main(s) * CHIP) / 2, s * 0.36) + 20
+    const below = belowOf(s, start || !tall)
     return tall
       ? left <= w && above + below + 10 + main(s) * CHIP + 24 + more <= h
       : left + p.equals + p.need <= w && above + below <= h
   }
   let s = 66
-  let [over, under] = [true, true]
-  for (const [a, b] of [
-    [true, true],
-    [true, false],
-    [false, true],
-    [false, false],
+  let [over, under, start] = [true, true, true]
+  for (const [a, b, c] of [
+    [true, true, true],
+    [true, false, true],
+    [false, true, true],
+    [false, false, true],
+    [false, false, false],
   ] as const) {
-    ;[s, over, under] = [66, a, b]
-    while (s > LEAST && !fits(s, a, b)) s -= 0.5
-    if (fits(s, a, b)) break
+    ;[s, over, under, start] = [66, a, b, c]
+    while (s > LEAST && !fits(s, a, b, c)) s -= 0.5
+    if (fits(s, a, b, c)) break
   }
   const parts = partsOf(s, all, slot(under))
   const free = tall
     ? w - parts.equals - parts.need - 8
     : w - parts.start - parts.times - parts.two - parts.slot - parts.equals - parts.need - 8
   const names = [SIGN.from(at), SIGN.unit].map((t) => wide(t, LABEL + 1) <= free)
-  const extra = tall && fits(s, over, under, MORE)
-  return { parts, tall, names: names[0] ? 'all' : names[1] ? 'unit' : null, over, under, extra }
+  const extra = tall && fits(s, over, under, start, MORE)
+  return {
+    parts,
+    tall,
+    names: names[0] ? 'all' : names[1] ? 'unit' : null,
+    over,
+    under,
+    start,
+    extra,
+  }
 }
 const curve = (x: number, y0: number, y1: number, w: number, s: -1 | 1): string => {
   const bend = w * 0.95
@@ -446,7 +460,7 @@ export function sum(r: Rect & { readonly tall: boolean }, it: Sum, type: Type): 
     box(r.x, r.y, r.w, r.h, 12, { fill: PAPER, ink: INK, w: 2.8 })
   const waits = it.wait !== null
   const above = aboveOf(s, type.over, waits)
-  const below = Math.max((m * CHIP) / 2, s * 0.36) + 20
+  const below = belowOf(s, type.start || !tall)
   const second = m * CHIP + 24 + (type.extra ? MORE : 0)
   const all = tall ? above + below + 10 + second : above + below
   // The middle of the first row's letters.
@@ -464,7 +478,7 @@ export function sum(r: Rect & { readonly tall: boolean }, it: Sum, type: Type): 
   const mid = x0 + p.start / 2
   const holds = wide(it.holds, LABEL)
   const hx = Math.max(r.x + 10, mid - holds / 2)
-  out += word(hx, y + below - 9, it.holds, START, 'start')
+  if (type.start || !tall) out += word(hx, y + below - 9, it.holds, START, 'start')
   x = x0 + p.start
   out += text(x + p.times / 2, y, s * 0.62, '×')
   x += p.times
@@ -508,80 +522,55 @@ export function sum(r: Rect & { readonly tall: boolean }, it: Sum, type: Type): 
   if (tall && type.under) out += named(from, foot + 11, SIGN.toDouble, DOUBLE)
   // What the food did is on the same row, and the name makes way where there is no room for both.
   const end = Math.min(r.x + r.w - 10, x0 + wideAll)
-  const but = it.but?.find((t) => tall || end - wide(t, LABEL) >= hx + holds + 8) ?? it.but?.at(-1)
   const beside1 = Math.max(from - p.two, hx + holds + 10)
   // After a miss: what the food did, and what is needed.
   const row = (bits: readonly Bit[]): Row[] => rowsOf(bits, 1e4, LABEL)
-  const need = it.not ? [] : row([`${SIGN.need} `, of(it.need, GOLD, INK)])
-  const did = but === undefined ? [] : row([but])
-  const both = widest(did) + (did.length ? 14 : 0) + widest(need)
-  const said = tall
-    ? [...did, ...(did.length && !type.extra ? [] : need)]
-    : did.length && end - both < hx + holds + 8
-      ? did
-      : [...did, ...need]
-  const rightW = said.length > 1 ? both : widest(said)
+  const need = it.not ? [] : row(needs(it.need, GOAL))
+  const did = (it.but ?? []).map((t) => row([t]))
+  const across = tall ? r.w - 24 : end - hx - holds - 8
+  // Both in one row, with as much said of the food as there is room for; or in two; or only what is needed.
+  const [whole = []] = did
+  const both = did.find((d) => widest(d) + 14 + widest(need) <= across)
+  const stacked = tall && (type.extra || !need.length)
+  const said = stacked
+    ? [...whole, ...need]
+    : both
+      ? [...both, ...need]
+      : need.length
+        ? need
+        : whole
+  const rightW = stacked
+    ? widest(said)
+    : said.reduce((sum, one) => sum + one.w, 0) + 14 * (said.length - 1)
   const free = beside1 + wide(SIGN.toDouble, LABEL) + 12 <= end - rightW
   if (!tall && type.under && (it.comes === null || free))
     out += named(beside1, y + below - 9, SIGN.toDouble, DOUBLE)
   // What it has to come to, or after a miss what it did.
   const [ex, ey] = tall ? [x0, y + below + 6 + (m * CHIP) / 2] : [x + p.power, y]
-  const about = !!it.comes?.about && !it.not
-  const sign = text(ex + p.equals * 0.5, ey, s * 0.74, '=')
-  const [sx, sw] = [ex + p.equals * 0.5, s * 0.19]
-  const wave = (dy: number): string =>
-    `M${f(sx - sw)} ${f(ey + dy)}q${f(sw * 0.5)} ${f(-s * 0.12)} ${f(sw)} 0t${f(sw)} 0`
-  out += about
-    ? see(1 - (it.comes?.seen ?? 0), sign) +
-      see(
-        it.comes?.seen ?? 0,
-        path(wave(-s * 0.08) + wave(s * 0.12), { ink: INK, w: Math.max(2.8, s * 0.085) }),
-      )
-    : sign
-  if (it.not)
-    out += path(
-      `M${f(ex + p.equals * 0.5 - s * 0.17)} ${f(ey + s * 0.26)}l${f(s * 0.34)} ${f(-s * 0.52)}`,
-      {
-        ink: MINUTES,
-        w: Math.max(3, s * 0.085),
-      },
-    )
-  const gx = ex + p.equals
-  const goal = (got: boolean): string =>
-    chip(gx, ey, m, goalChip(it.need, got, { fill: GOLD, ink: INK }), INK)
-  // "million at 8:00", or as much of it as there is room for.
   const says = names === 'all' ? [SIGN.from(it.at), SIGN.unit] : names === 'unit' ? [SIGN.unit] : []
-  const beside = (w: number, fill: string): string => {
-    const words = says.find((t) => gx + w + 8 + wide(t, LABEL + 1) <= r.x + r.w - 8)
-    return words ? text(gx + w + 8, ey, LABEL + 1, words, { fill, at: 'start' }) : ''
-  }
-  // Beside it, or where the equation takes all of its row, over it.
-  const goalW = chipWide(it.need, m)
-  const isGoal =
-    gx + goalW + 8 + wide(SIGN.goal, LABEL + 1) <= r.x + r.w - 8
-      ? text(gx + goalW + 8, ey, LABEL + 1, SIGN.goal, { fill: GOLDEN, at: 'start' })
-      : text(gx + goalW / 2, ey - (m * CHIP) / 2 - 10, LABEL + 1, SIGN.goal, { fill: GOLDEN })
   const { comes } = it
-  if (comes && !it.not) {
-    const words = comes.text
-    let cs = m
-    while (chipWide(words, cs) > r.x + r.w - 10 - gx && cs > LABEL) cs = Math.max(LABEL, cs - 0.5)
-    out +=
-      see(1 - comes.seen, goal(false) + isGoal) +
-      see(
-        comes.seen,
-        chip(gx, ey, cs, of(words, '#fff', MISS), INK) + beside(chipWide(words, cs), INK),
-      )
-  } else
-    out += see(1 - it.got, goal(false) + isGoal) + see(it.got, goal(true) + beside(goalW, GOLDEN))
+  out += outcome({
+    x: ex,
+    y: ey,
+    right: r.x + r.w - 8,
+    size: m,
+    small: LABEL + 1,
+    sign: { room: p.equals, size: s },
+    need: it.need,
+    got: it.got,
+    comes,
+    not: it.not,
+    says,
+    look: GOAL,
+  })
   if (comes) {
-    let [wx, wy] = [end - rightW, y + below - 9]
-    if (tall) wy = ey + (m * CHIP) / 2 + 13
+    let wx = tall ? r.x + (r.w - rightW) / 2 : end - rightW
+    let wy = tall ? ey + (m * CHIP) / 2 + 13 : y + below - 9
     let notes = ''
     for (const one of said) {
-      if (tall) wx = r.x + (r.w - one.w) / 2
-      notes += rowAt(one, wx, wy, LABEL, { ink: did.includes(one) ? MINUTES : GOLDEN, edge: INK })
-      if (tall) wy += MORE
+      const x1 = stacked ? r.x + (r.w - one.w) / 2 : wx
+      notes += rowAt(one, x1, wy, LABEL, { ink: need.includes(one) ? GOLDEN : MINUTES, edge: INK })
+      if (stacked) wy += MORE
       else wx += one.w + 14
     }
     out += see(comes.seen, notes)

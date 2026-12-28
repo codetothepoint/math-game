@@ -106,9 +106,6 @@ export const SIGN = {
   before: (time: string) => `minutes before ${time}`,
   wake: 'minutes to wake up',
   toDouble: 'minutes to double',
-  /** TS-58: what is beside the goal until it is reached, and what is said of it after a miss. */
-  goal: 'goal',
-  need: 'you need',
   low: (v: string) => [`the food ran low: ${v}`, `food ran low: ${v}`, `ran low: ${v}`],
   asleep: (v: string) => [`still asleep: ${v}`],
   /** On the bar from a flask to when they are due, as much of it as there is room for. */
@@ -166,8 +163,9 @@ export const NAME = {
       : ''
     return `${need} ${flasks.join(' ')}${curve}`
   },
-  /** CR-58: heard before the keeper's words. */
+  /** CR-58: heard before the keeper's words. What nobody had written down is known now (CR-36). */
   end: (n: Night, set: Setting) =>
+    (n.yesterday ? `It doubled every ${String(cultureOf(n, 0).double * n.notch)} minutes. ` : '') +
     n.cultures
       .map((_, i) => {
         const who = n.cultures.length > 1 ? ` in ${letterOf(n, i)}` : ''
@@ -211,6 +209,17 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
   ],
 ]
 
+/** CR-61: what the page about the real world has to do with a round. Only 800 is what they really had, near enough. */
+export function footOf(n: Night): Bit[] {
+  const grew: Bit[] = [
+    'They grew about ',
+    { chip: '820', fill: GOLD, ink: INK },
+    ' million cells in each mL. ',
+  ]
+  return n.need === 800
+    ? [...grew, 'That is why you need about ', goal(800), '.']
+    : [...grew, 'This time you need ', goal(n.need), '.']
+}
 /** TS-57, CR-61: what it is for in the real world. */
 export const REAL = {
   title: 'Can bacteria really fix a wall?',

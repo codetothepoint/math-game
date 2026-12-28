@@ -69,6 +69,7 @@ export interface Place {
     readonly to: Point
   }
   readonly buttons: Readonly<Record<Name, Rect>>
+  /** Where the way to the real world is (TS-57), in a shop with a `Kind.story`. Else it is beside Learn how. */
   readonly forReal?: Rect
   /**
    * A card for the goal of the round, which stays all through it, with the keeper's face in a ring at its left. What the
@@ -106,6 +107,8 @@ export interface ShopGame<R extends Round> {
   opening?(): string
   /** What the round is for, in a line, where the shop has a board for it (`Place.board`). */
   goal?(): readonly Bit[]
+  /** TS-57: what the page about the real world has to do with this round's numbers. */
+  foot?(): readonly Bit[]
   /** What the job is, for a screen reader, after the opening line: what the others see for themselves. */
   told?(): string
   /** Anything in hand goes back first (EQ-08). */

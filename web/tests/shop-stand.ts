@@ -1,6 +1,7 @@
 // One of the seven shops, open on a pretend window, with a clock the test turns by hand (specs/stalls/w04-octus-shops.md §9).
 import { vi } from 'vitest'
 import type { StallGame, StallModule } from '../src/stalls/types.ts'
+import type { Edges } from '../src/town-games/stage.ts'
 
 /** A folded phone held sideways, the unfolded one, and a folded one held upright (SH-30); a small phone, and a tablet. */
 export const WINDOWS = {
@@ -109,6 +110,7 @@ export function inkOf(from: Element): Ink[] {
 let frames: FrameRequestCallback[] = []
 let clock = 0
 let size: Size = WINDOWS.tall
+let edges: Edges | null = null
 let games: StallGame[] = []
 
 export function setUp(): void {
@@ -119,6 +121,17 @@ export function setUp(): void {
   const rect = (): DOMRect => new DOMRect(0, 0, ...size)
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(rect)
   vi.spyOn(SVGElement.prototype, 'getBoundingClientRect').mockImplementation(rect)
+  const styles = globalThis.getComputedStyle
+  vi.stubGlobal('getComputedStyle', (el: Element) => {
+    if (el.id !== 'safe' || !edges) return styles(el)
+    const { top, right, bottom, left } = edges
+    return {
+      top: `${String(top)}px`,
+      right: `${String(right)}px`,
+      bottom: `${String(bottom)}px`,
+      left: `${String(left)}px`,
+    }
+  })
 }
 export async function tidy(): Promise<void> {
   for (const g of games) g.stop()
@@ -158,14 +171,17 @@ export const kept = (level: number, id: string, more: object = {}, state: object
 
 export interface Open {
   readonly window?: Size
+  /** What a notch and the bar for going home take of it. */
+  readonly safe?: Edges
   readonly calm?: boolean
   readonly kept?: string | null
 }
 export function open(
   part: StallModule,
-  { window = WINDOWS.tall, calm = false, kept = null }: Open = {},
+  { window = WINDOWS.tall, safe, calm = false, kept = null }: Open = {},
 ) {
   size = window
+  edges = safe ?? null
   const box = document.createElement('div')
   document.body.append(box)
   const played: string[] = []
