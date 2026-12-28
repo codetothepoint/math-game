@@ -530,6 +530,34 @@ export function makeAster(R) {
       return g
     },
     E = [ear(-1), ear(1)]
+  // soot, for whoever pets the wrong rooster: smudges that sink back in as they go
+  const smudge = (to, spots) => {
+      const g = part(
+        (k) => {
+          for (const [x, y, z, a, b, c] of spots)
+            k.soft(x, y, z, a, b, c, 0.9, { c: '#3c3a46', n: 9, m: 5, flat: 1 })
+        },
+        0,
+        0,
+        0,
+        to,
+      )
+      g.visible = false
+      return g
+    },
+    soot = [
+      smudge(head, [
+        [-0.25, 0.11, 0.12, 0.12, 0.09, 0.035],
+        [0.24, -0.12, 0.12, 0.13, 0.07, 0.035],
+        [0.12, 0.2, -0.02, 0.14, 0.025, 0.09],
+        [-0.34, -0.06, -0.03, 0.03, 0.1, 0.08],
+        [0.35, 0.05, 0, 0.025, 0.08, 0.07],
+      ]),
+      smudge(body, [
+        [-0.13, 0.12, 0.21, 0.09, 0.07, 0.05],
+        [0.17, 0.02, 0.2, 0.07, 0.06, 0.05],
+      ]),
+    ]
   const move = (t, p, w, m) => {
     const q = s.sit
     WL.forEach(
@@ -613,6 +641,13 @@ export function makeAster(R) {
   }
   out.setLamp = (v) => {
     s.lamp = v
+  }
+  /** How sooty it is, from 0 to 1. */
+  out.setSoot = (v) => {
+    for (const g of soot) {
+      g.visible = v > 0
+      g.scale.setScalar(0.86 + 0.14 * v)
+    }
   }
   out.repaint = () => names.forEach((f) => f())
   pose(0, 0.016)

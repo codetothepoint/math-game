@@ -1,7 +1,6 @@
 // specs/town-games.md §3 and §6, up close: touch, keys, reactions, turning the phone and reduce motion, on the games
 // themselves, with a pretend window and a clock the test turns by hand.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { StallGame } from '../../src/stalls/types.ts'
+import { describe, expect, it } from 'vitest'
 import * as bottles from '../../src/town-games/bottle-band/open.ts'
 import * as cake from '../../src/town-games/cake-tower/open.ts'
 import * as machine from '../../src/town-games/drawing-machine/open.ts'
@@ -13,124 +12,7 @@ import * as cloth from '../../src/town-games/quilt-animals/quilt.ts'
 import * as seesaw from '../../src/town-games/silly-seesaw/open.ts'
 import * as picture from '../../src/town-games/sliding-picture/open.ts'
 import * as pots from '../../src/town-games/thirsty-pots/open.ts'
-import { untilBegun } from '../../src/town-games/opening.ts'
-import type { TownGameModule } from '../../src/town-games/types.ts'
-
-let frames: FrameRequestCallback[] = []
-let clock = 0
-let size: [w: number, h: number] = [400, 850]
-let games: StallGame[] = []
-
-beforeEach(() => {
-  frames = []
-  clock = 0
-  size = [400, 850]
-  games = []
-  vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f))
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
-    () => new DOMRect(0, 0, ...size),
-  )
-})
-afterEach(() => {
-  for (const g of games) g.stop()
-  document.body.innerHTML = ''
-  vi.unstubAllGlobals()
-  vi.restoreAllMocks()
-})
-
-function run(seconds: number): void {
-  for (let i = 0; i < seconds * 50; i++) {
-    clock += 20
-    const now = frames
-    frames = []
-    for (const f of now) f(clock)
-  }
-}
-
-function open(part: TownGameModule, { calm = false, kept = null as string | null } = {}) {
-  const box = document.createElement('div')
-  document.body.append(box)
-  const played: string[] = []
-  const steps: (number | undefined)[] = []
-  const wrote: string[] = []
-  const aside: string[] = []
-  let shows = true // its opening line
-  const line = untilBegun(
-    {
-      calm,
-      read: () => kept,
-      write: (text) => {
-        wrote.push(text)
-      },
-      setAside: (text) => {
-        aside.push(text)
-      },
-      play: (sound, step) => {
-        played.push(sound)
-        steps.push(step)
-      },
-    },
-    () => {
-      shows = false
-    },
-  )
-  const game = part.open(box, line.host)
-  shows = line.opened()
-  games.push(game)
-  const root = box.shadowRoot as ShadowRoot
-  const art = root.getElementById('art') as unknown as SVGSVGElement
-  const send = (type: string, x: number, y: number, more: PointerEventInit = {}): void => {
-    art.dispatchEvent(
-      new PointerEvent(`pointer${type}`, {
-        pointerId: 1,
-        isPrimary: true,
-        clientX: x,
-        clientY: y,
-        bubbles: true,
-        ...more,
-      }),
-    )
-  }
-  run(0.1)
-  /** A key, and where it lies on the window. */
-  const key = (name: string | RegExp) => {
-    const node = [...root.querySelectorAll('button')].find((b) => {
-      const label = b.getAttribute('aria-label') ?? ''
-      return typeof name === 'string' ? label === name : name.test(label)
-    })
-    if (!node) throw new Error(`no key ${String(name)}`)
-    const [x = 0, y = 0] = [...node.style.transform.matchAll(/-?[\d.]+/g)].map(Number)
-    const [w, h] = [parseFloat(node.style.width), parseFloat(node.style.height)]
-    return { node, w, h, x: x + w / 2, y: y + h / 2 }
-  }
-  const drag = (a: [number, number], b: [number, number]): void => {
-    send('down', ...a)
-    send('move', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-    send('move', ...b)
-    send('up', ...b)
-  }
-  return {
-    game,
-    root,
-    art,
-    send,
-    key,
-    drag,
-    played,
-    steps,
-    seen: (nodes: Iterable<Element>) =>
-      [...nodes].filter((n) => n.getAttribute('visibility') !== 'hidden').length,
-    wrote,
-    aside,
-    line: () => shows,
-    tap: (x: number, y: number) => {
-      send('down', x, y)
-      send('up', x, y)
-    },
-    said: () => root.getElementById('say')?.textContent ?? '',
-    last: () => JSON.parse(wrote.at(-1) ?? 'null') as Record<string, unknown> | null,
-  }
-}
+import { drawnToTheEdges, forget, moving, open, run, screen } from './up-close.ts'
 
 describe('the cake tower, up close', () => {
   it('HG-1203: is moved with taps, and by dragging', () => {
@@ -246,7 +128,7 @@ describe('pigeon pizza, up close', () => {
     const bell = g.key('Ring the dinner bell')
     g.tap(bell.x, bell.y)
     run(1.5)
-    size = [850, 400]
+    screen.size = [850, 400]
     window.dispatchEvent(new Event('resize'))
     run(8)
     const p = g.key(/^The pizza/)
@@ -303,7 +185,7 @@ describe('the drawing machine, up close', () => {
     [400, 927],
     [891, 924],
   ])('TG-24: at %i by %i, a finger anywhere on a cog’s own 48 dp picks that cog', (...window) => {
-    size = window
+    screen.size = window
     const g = open(machine)
     for (const n of [6, 8, 9, 10, 12, 15]) {
       const { x, y } = g.key(`Small cog, ${String(n)} teeth`)
@@ -393,7 +275,7 @@ describe('the penny frog, up close', () => {
   it('TG-24, TG-26: leaving or turning the phone in the middle of it loses nothing', () => {
     const g = open(frog, { kept: '99' })
     g.key(PURSE).node.click()
-    size = [850, 400]
+    screen.size = [850, 400]
     dispatchEvent(new Event('resize'))
     run(0.2)
     g.game.rest()
@@ -414,7 +296,7 @@ describe('the penny frog, up close', () => {
     expect(mouth()).toBe(1)
     run(2)
     expect(mouth()).toBe(0) // it closes again
-    expect(frames).toHaveLength(0)
+    expect(moving()).toBe(false)
   })
 })
 
@@ -451,7 +333,7 @@ describe('the bottle band, up close', () => {
   ] as const)(
     'HG-1001: in a %s window every bottle, tap and cork has room for a finger',
     (_, shape) => {
-      size = [...shape]
+      screen.size = [...shape]
       const g = open(bottles)
       const keys = [...g.root.querySelectorAll('button')].map((b) =>
         g.key(b.getAttribute('aria-label')!),
@@ -505,7 +387,7 @@ describe('the bottle band and reduce motion', () => {
     expect(marks).toHaveLength(1)
     run(2)
     expect(g.seen(marks)).toBe(0)
-    expect(frames).toHaveLength(0)
+    expect(moving()).toBe(false)
     g.key('Wind up the mouse').node.click()
     run(2)
     expect(g.steps.filter((s) => s !== undefined)).toEqual(
@@ -557,7 +439,7 @@ describe('the pea drop, up close', () => {
     expect(g.said()).toMatch(/^The pea lands in jar [1-9]\. 1 in all\.$/)
     expect(chalk(g)).toHaveLength(1)
     run(3)
-    expect(frames).toHaveLength(0)
+    expect(moving()).toBe(false)
   })
 
   it('TG-26: a tap hurries the hen, and leaving in the middle leaves it as it will be', () => {
@@ -617,7 +499,7 @@ describe('the pea drop, up close', () => {
     g.key(SACK).node.click()
     expect(g.said()).toContain('1 in all')
     run(2)
-    expect(frames).toHaveLength(0)
+    expect(moving()).toBe(false)
   })
 })
 
@@ -789,7 +671,7 @@ describe('the quilt, up close', () => {
     const g = open(quilt, { calm: true, kept: almost })
     g.key('Button 1').node.click()
     run(1)
-    expect(frames).toHaveLength(0)
+    expect(moving()).toBe(false)
   })
 })
 
@@ -850,7 +732,7 @@ describe('the thirsty pots, up close', () => {
     g.key(/^Jug of 3/).node.click()
     g.key(/^Pot/).node.click()
     run(1.2)
-    size = [850, 400]
+    screen.size = [850, 400]
     dispatchEvent(new Event('resize'))
     run(0.2)
     expect(shelved()).toBe(0)
@@ -866,7 +748,7 @@ describe('the thirsty pots, up close', () => {
     g.key(/^Pot/).node.click()
     g.game.rest()
     expect(g.key('Pot, 0 of 2 cups')).toBeTruthy()
-    size = [850, 400]
+    screen.size = [850, 400]
     dispatchEvent(new Event('resize'))
     run(0.2)
     expect(g.key('Jug of 5, empty')).toBeTruthy()
@@ -932,7 +814,7 @@ describe('the silly seesaw, up close', () => {
     g.key('Goat, waiting').node.click()
     run(1)
     expect(g.said()).toBe('The goat gets on. The trunk is a touch heavier.')
-    expect(frames).toHaveLength(0)
+    expect(moving()).toBe(false)
   })
 })
 
@@ -976,20 +858,18 @@ describe('the sliding picture, up close', () => {
     const again = (kept: string) => {
       const g = open(picture, { kept })
       run(6)
-      return frames.length > 0 && g
+      return moving() && g
     }
     const untouched = first.wrote.at(-1)!
     first.game.stop()
-    games = []
-    frames = []
+    forget()
     const g = again(untouched)
     expect(g).toBeTruthy()
     for (const b of g ? [...g.root.querySelectorAll('button')] : [])
       if (g && !g.wrote.length) b.click()
     const slid = g ? g.wrote.at(-1)! : ''
     if (g) g.game.stop()
-    games = []
-    frames = []
+    forget()
     expect(again(slid)).toBe(false)
   })
 
@@ -1014,7 +894,7 @@ describe('the sliding picture, up close', () => {
     const g = open(picture, { calm: true, kept: near })
     g.key('bottom row, middle: tile 7').node.click()
     run(1)
-    expect(frames).toHaveLength(0)
+    expect(moving()).toBe(false)
   })
 })
 
@@ -1189,41 +1069,6 @@ describe('what is behind it', () => {
     ['the seesaw', seesaw],
     ['the picture', picture],
   ] as const)('TG-28, GF-30: %s is drawn right to the edges in every window shape', (_, part) => {
-    for (const shape of [
-      [400, 850],
-      [850, 380],
-      [863, 360],
-      [720, 780],
-      [780, 720],
-      [320, 480],
-      [1300, 620],
-    ] as const) {
-      size = [...shape]
-      const { root } = open(part)
-      // something is behind every corner and the middle of every side: a background is made of rects that aren't moved or turned
-      const [l = 0, t = 0, w = 0, h = 0] = (
-        root.querySelector('#art')?.getAttribute('viewBox') ?? ''
-      )
-        .split(' ')
-        .map(Number)
-      const rects = [...root.querySelectorAll('#art rect')]
-        .filter((e) => !e.closest('[transform]'))
-        .map((e) => ['x', 'y', 'width', 'height'].map((k) => Number(e.getAttribute(k) ?? 0)))
-      for (const u of [0.002, 0.5, 0.998])
-        for (const v of [0.002, 0.5, 0.998]) {
-          const [x, y] = [l + u * w, t + v * h]
-          const under = rects.some(
-            ([a = 0, b = 0, c = 0, d = 0]) => x >= a && x <= a + c && y >= b && y <= b + d,
-          )
-          expect(under, `${shape.join(' by ')}: something at ${u}, ${v}`).toBe(true)
-        }
-      for (const e of root.querySelectorAll('#art *'))
-        for (const { name, value } of e.attributes) {
-          const what = `${shape.join(' by ')}: ${e.tagName} ${name}="${value}"`
-          expect(value, what).not.toMatch(/NaN|undefined|Infinity/)
-          if (['width', 'height', 'r', 'rx', 'ry'].includes(name))
-            expect(parseFloat(value), what).toBeGreaterThanOrEqual(0)
-        }
-    }
+    drawnToTheEdges(part)
   })
 })

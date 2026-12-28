@@ -336,7 +336,15 @@ describe('the game with two towns', () => {
     expect(town()).toMatchObject({ name: 'Port Myriad', at: [-3.5, 0, Math.PI / 2] })
     expect(town().newcomer).toBe(true)
     expect(seen.arrived).toBe(1)
-    expect(town().games.list).toEqual([]) // none of its own yet, and none of Octus Valley's
+    expect(town().games.list.map((g: { id: string }) => g.id)).toEqual([
+      'dock-ropes',
+      'cat-leftovers',
+      'free-cat',
+      'crate-octopus',
+      'ringing-buoys',
+      'napiers-rooster',
+      'fussy-gulls',
+    ]) // its own, and none of Octus Valley's
     dispatchEvent(new Event('pagehide'))
     expect(store.load()).toMatchObject({
       where: { place: 'town', town: 'port-ledger', stall: null },
