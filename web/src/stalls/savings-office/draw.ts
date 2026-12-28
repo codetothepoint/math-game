@@ -1,6 +1,6 @@
 // The things in the Savings Office where one rate works more than once (specs/stalls/w09-savings-office.md §2, §3), as SVG text:
 // stacks of money, the arrows with the rate on them, the slider, and the math on its paper.
-import { rowAt, rowsOf, type Bit, type Chip } from '../shop/board.ts'
+import { chipWide, rowAt, rowsOf, type Bit, type Chip } from '../shop/board.ts'
 import { needs, outcome as goalRow } from '../shop/goal.ts'
 import { card, chipOf, MEANS, pill, pillWide, tick } from '../shop/hollow.ts'
 import type { Rect } from '../shop/kind.ts'
@@ -10,7 +10,7 @@ import type { Split } from '../shop/split.ts'
 import { GOAL, GOLD, INK, MISS, PAPER } from '../shop/world-09.ts'
 import { onPaper, outcome, paperOf } from './compound.ts'
 import { KNOB, LEAST, notchX, ROW, type Stacks, type Track } from './plan.ts'
-import type { RateRound, Thing } from './rounds.ts'
+import { rateAt, type RateRound, type Thing } from './rounds.ts'
 import { SIGN } from './words.ts'
 
 const DARK = '#2c5061'
@@ -366,28 +366,65 @@ function named(
   }
   return out
 }
+/** The longest there can be on a round's paper, wherever its knob is. */
+interface Longest {
+  readonly line: Script
+  /** What a miss comes to, and how much room what stands beside that takes. */
+  readonly came: string
+  readonly unit: number
+}
+const known = new WeakMap<RateRound, Longest>()
+/**
+ * The paper is set for the longest of them all, so it keeps its size while the knob moves: one that was biggest where the number is
+ * shortest would show which rate comes out even (HS-15).
+ */
+function longestOf(r: RateRound): Longest {
+  const its = known.get(r)
+  if (its) return its
+  const all = Array.from({ length: r.slider.notches }, (_, i) => rateAt(r.slider, i))
+  const most = <T>(of: readonly T[], w: (t: T) => number): T =>
+    of.reduce((a, b) => (w(b) > w(a) ? b : a))
+  const longest: Longest = {
+    line: most(
+      all.map((percent) => lineOf(r, percent).line),
+      (line) => scriptSize(line, 20).w,
+    ),
+    came: most(
+      all.map((percent) => onPaper(r, percent).text),
+      (t) => wide(t, 20),
+    ),
+    unit: Math.max(...all.flatMap((percent) => SIGN.unit(r, percent)).map((t) => wide(t, UNIT))),
+  }
+  known.set(r, longest)
+  return longest
+}
+/** The letters beside what a line comes to, and those under it. */
+const UNIT = 15
 export function paper(p: Split['paper'], r: RateRound, sum: Sum): string {
   const pad = p.w < 260 ? 9 : 16
   const inner: Rect = { x: p.x + pad, y: p.y, w: p.w - 2 * pad, h: p.h }
   const all = lineOf(r, sum.percent)
   const { goal } = paperOf(r, sum.percent)
   const came = onPaper(r, sum.percent)
-  const longest = came.text.length > goal.length ? came.text : goal
-  const tail = (size: number): number => size * 1.1 + wide(longest, size) + size * 0.8
+  const longest = longestOf(r)
+  const tail = (size: number): number => size * 1.1 + chipWide(longest.came, size)
   // In one row where that leaves it big enough, else in two.
   let size = 0
-  const least = p.h < 135 ? 13 : 21
-  const beside = wide('goal', 15) + 12
+  // SO-22: at level 3 the percent of what a miss came to always has its room, so the numbers are a little smaller there.
+  const third = r.level === 3
+  const least = p.h < 135 ? 13 : third ? 19 : 21
+  const beside = Math.max(wide('goal', UNIT) + 12, third ? longest.unit + 9 : 0)
   if (!p.tall)
     for (let s = Math.min(40, p.h * 0.23); s >= least && !size; s -= 0.5)
-      if (scriptSize(all.line, s).w + s * 0.3 + tail(s) + beside <= inner.w && p.h >= 100) size = s
+      if (scriptSize(longest.line, s).w + s * 0.3 + tail(s) + beside <= inner.w && p.h >= 100)
+        size = s
   const one = size > 0
-  const widest: Script[] = [all.line, lineOf(r, 88).line]
   const under = all.under.length > 0 ? 20 : 0
   /** From the top of the highest name to the foot of the lowest, and then the goal with the row under it. */
   const rows = (s: number) => {
     const { up, down } = scriptSize(all.line, s)
-    const big = one ? s : Math.min(s + 2, 31)
+    let big = one ? s : Math.min(s + 2, 31)
+    while (third && !one && big > 14 && tail(big) + beside > inner.w + 4) big -= 0.5
     return {
       head: up + 19,
       foot: one ? Math.max(down + under, s * 0.7 + 27) : down + under,
@@ -400,7 +437,7 @@ export function paper(p: Split['paper'], r: RateRound, sum: Sum): string {
     return p.h - head - foot - second
   }
   if (!one) {
-    size = fitScript(widest, { w: inner.w }, Math.min(31, p.h * (p.tall ? 0.15 : 0.19)), 15)
+    size = fitScript([longest.line], { w: inner.w }, Math.min(31, p.h * (p.tall ? 0.15 : 0.19)), 15)
     // All of it stays on its card, so on a low one it is smaller (HS-06).
     while (size > 13 && spare(size) < 15) size -= 0.5
   }
@@ -408,34 +445,35 @@ export function paper(p: Split['paper'], r: RateRound, sum: Sum): string {
   const { head, foot, big, second } = rows(size)
   const gap = one ? 0 : Math.max(4, Math.min(18, spare(size) / 3))
   const y = p.y + (p.h - head - foot - second - gap) / 2 + head
-  const x = inner.x + (inner.w - w - (one ? size * 0.3 + tail(size) + beside : 0)) / 2
+  const most = scriptSize(longest.line, size).w
+  const x = inner.x + (inner.w - (one ? most + size * 0.3 + tail(size) + beside : w)) / 2
   let out = card(p) + named(all, x, y, size, [inner.x, inner.x + inner.w])
   const row = one ? y : y + foot + gap + big * 0.67
   const sign = { room: big * 1.1, size: big * 1.2 }
   const from = one
     ? x + w + size * 0.3
-    : inner.x + Math.max(0, (inner.w - tail(big) - wide('dollars', 15) - 10) / 2)
+    : inner.x + Math.max(0, (inner.w - tail(big) - longest.unit - 10) / 2)
   out += goalRow({
     x: from,
     y: row,
     right: inner.x + inner.w + 4,
     size: big,
-    small: 15,
+    small: UNIT,
     sign,
     need: goal,
     got: sum.got,
     comes: sum.came > 0 ? { text: came.text, about: !came.exact, seen: sum.came } : null,
     not: false,
-    says: r.level === 3 && sum.came <= 0 ? [] : SIGN.unit(r, sum.percent),
+    says: third && sum.came <= 0 ? [] : SIGN.unit(r, sum.percent),
     look: { ...GOAL, miss: MISS },
   })
   // SO-22: at level 3 the goal's percent is under it from the start, and after a miss it goes on beside "you need".
-  const whole = r.level === 3 ? [` = ${outcome(r, sum.percent).goal}`] : []
+  const whole = third ? [` = ${outcome(r, sum.percent).goal}`] : []
   const low = row + big * 0.67 + 15
   const line2 = (bits: readonly Bit[]): string =>
-    rowsOf(bits, Infinity, 15)
+    rowsOf(bits, Infinity, UNIT)
       .map((it) =>
-        rowAt(it, Math.min(from + sign.room, inner.x + inner.w - it.w), low, 15, {
+        rowAt(it, Math.min(from + sign.room, inner.x + inner.w - it.w), low, UNIT, {
           ink: GOAL.words,
           edge: INK,
         }),

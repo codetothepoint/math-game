@@ -147,6 +147,28 @@ describe('where everything is (SO-40)', () => {
     expect([...new Set(bad)].slice(0, 20)).toEqual([])
   })
 
+  it('SO-22: at level 3 what a miss came to always has its percent beside it, and HS-15: no paper changes its size with the knob', () => {
+    const bad: string[] = []
+    for (const [size, safe] of WINDOWS) {
+      const p = planOf(viewOf(size, safe), shapeOf(...size)).paper
+      for (const r of rates.filter((_, i) => i % 13 === 0)) {
+        const at = `${nameOf(size, safe)}, ${r.id}`
+        const sizes = new Set<number>()
+        for (let i = 0; i < r.slider.notches; i++) {
+          const percent = rateAt(r.slider, i)
+          const written = paper(p, r, { percent, came: 0, got: 0 })
+          sizes.add(Math.max(...[...written.matchAll(/font-size="([\d.]+)"/g)].map((m) => +m[1]!)))
+          if (r.level !== 3 || percent === r.percent) continue
+          const came = outcome(r, percent).end.text.replace('≈ ', '')
+          if (!paper(p, r, { percent, came: 1, got: 0 }).includes(`>= ${came}<`))
+            bad.push(`${at}: doesn't say ${came}`)
+        }
+        if (sizes.size > 1) bad.push(`${at}: in sizes ${[...sizes].join()}`)
+      }
+    }
+    expect(bad.slice(0, 20)).toEqual([])
+  })
+
   it('SO-23: every card is on the desk with all that is on it, and its dial has room for a finger', () => {
     const bad: string[] = []
     for (const [size, safe] of WINDOWS) {
