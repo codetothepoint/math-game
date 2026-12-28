@@ -1897,6 +1897,37 @@ const SHOPS: readonly { id: string; town?: string; made: (page: Page) => Promise
       }
     },
   },
+  {
+    id: 'feed-barn',
+    town: 'cogsworth',
+    made: async (page) => {
+      await press(button(page, /^A dinner of 4 bales/))
+      await press(button(page, /^Put it in the horse/))
+    },
+  },
+  {
+    id: 'garden-plots',
+    town: 'cogsworth',
+    made: (page) => press(button(page, /^One more row/)),
+  },
+  {
+    id: 'clock-tower',
+    town: 'cogsworth',
+    made: async (page) => {
+      await press(button(page, 'Turn the hand on 1'))
+      await press(button(page, /^Put on the cog with 4 teeth/))
+    },
+  },
+  {
+    id: 'town-hall-errands',
+    town: 'cogsworth',
+    made: async (page) => {
+      await press(button(page, /^4 wagons/))
+      await press(button(page, /^6 people/))
+      await press(button(page, 'Times'))
+      await press(button(page, /^Put 24 on the order/))
+    },
+  },
 ]
 for (const { id, town = 'hearthbake', made } of SHOPS)
   eachFold(`SH §9: a round of the ${id}, played, and the next one`, async ({ page }) => {
