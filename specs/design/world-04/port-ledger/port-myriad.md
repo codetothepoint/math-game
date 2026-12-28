@@ -50,6 +50,19 @@ One unit is a little over a metre. x runs east, z runs south, and (0, 0) is on t
 | **Ledger Office** | east of the yard, behind Loading Dock's ramp, facing the water but not squarely: 4.6 wide and 5.2 deep; door about (30, 4.9) | A narrow, tall wooden office, green with white trim, and its roof is an open book (§4) |
 | Homes | four, behind the stalls and well clear of them | Not stalls |
 
+### 3.1 The small games
+What each is, is in `specs/games/w04-port-ledger.md`. The owner, Dec 27, on where these go: "As long as these are well placed and in the context of the actual surroundings, I love all of these!" So each is part of something the port has anyway. The places are proposals.
+
+| Game | Where (x, z) | What it belongs to |
+|------|--------------|--------------------|
+| Dock ropes | painted on the dock, 3 by 3, its middle at (7.4, -27); AST-3R stops at (5.35, -27) | Room marked out for cargo, on the way from the crane to Harbor Board. It lies flat, and anyone can roll over it. Two teal posts stand at its far corners, one with the rope |
+| Leftovers for the cat | (3, 29); AST-3R stops at (1.2, 29) | The yellow rowing boat's catch: a crate of fish, a rail with gulls on it, and a black and white cat with a red dish |
+| Free the cat | (6.3, -10.7); AST-3R stops at (4.25, -10.7) | The fenced yard where the harbor crane sets down what it unloads. The way from the gate to Warehouse Floor goes past it |
+| Crate octopus | the water at (-2.5, 21.4), and eight crates on the edge at (1.05, 21.4) | The end of the row of cargo that can be counted |
+| Ringing buoys | (-7.4, 12.4) and (-9.8, 15.6); the whale comes up at (-14, 10.8) | The river. They mark the way in to the Landing, clear of it |
+| Napier's rooster | (-2.3, 3.5) | Napier's Landing, on a crate at its south edge |
+| Fussy gulls | (2.75, -34.1), and the bollard at (0.6, -34) | The dock's quiet north corner, by the bench |
+
 **Room.** Everybody can go as far as x = 44 and 38 to the north and south. None of the later stalls is more than about ten seconds' roll from the floor. Warehouse Floor and Loading Dock are about seven apart, with the floor between them, and the way from the gate to Warehouse Floor is open. The way to Loading Dock passes the south end of the rods, with more than three units clear there. Each thing on the quay belongs where it is: cargo by the water, the rods at the head of the floor they match, the crane over the barge. (Owner, Dec 25, on Octus Valley: "add yet more breathing room and ensure each small puzzle is better integrated into the town".)
 
 **Not a grid** (TS-45). The quay's edge, the floor and the sheds are square because that is how a port is built. The town isn't: the stalls stand at different distances from the water, no street runs between them, and past the stone the land, the water's edge and the woods curve as anywhere in the valley.
@@ -94,5 +107,5 @@ Named as TS-42 says, cast as AD-08 says.
 
 People from Octus Valley may come over on the boat one day. Nobody is in two towns at once.
 
-## 6. Small games for later
-A town game belongs to the thing it is part of (`specs/town-games.md`). Three that this layout leaves room for, none designed: turning **Napier's rods** and lining two up; the **floor**, whose slabs could light in a times table's pattern as AST-3R rolls over them; the **seven bridges** walk (`../places.md` §4).
+## 6. More small games for later
+A town game belongs to the thing it is part of (`specs/town-games.md`). The seven that are built are in §3.1. Three more that this layout leaves room for, none designed: turning **Napier's rods** and lining two up; the **floor**, whose slabs could light in a times table's pattern as AST-3R rolls over them; the **seven bridges** walk (`../places.md` §4).

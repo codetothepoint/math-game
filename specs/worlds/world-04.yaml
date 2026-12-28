@@ -43,6 +43,38 @@ towns:
         skill: w04.nbt.divide-by-one-digit
         job: Share a boatload of crates evenly among the trucks, for example 137 among 4.
         decision: How many every truck gets at each lift, until nothing more can be shared evenly.
+    games:  # specs/games/w04-port-ledger.md
+      - id: dock-ropes
+        name: Dock ropes
+        kind: puzzle
+        opening: Rope that many slabs around each number
+        echoes: warehouse-floor
+      - id: cat-leftovers
+        name: Leftovers for the cat
+        kind: puzzle
+        opening: Leave the cat exactly the fish it wants
+        echoes: loading-dock
+      - id: free-cat
+        name: Free the cat
+        kind: puzzle
+        opening: Slide the crates to let the cat out
+        echoes: none
+      - id: crate-octopus
+        name: Crate octopus
+        kind: touch
+        echoes: none
+      - id: ringing-buoys
+        name: Ringing buoys
+        kind: touch
+        echoes: none
+      - id: napiers-rooster
+        name: Napier's rooster
+        kind: touch
+        echoes: none
+      - id: fussy-gulls
+        name: Fussy gulls
+        kind: touch
+        echoes: loading-dock
   - id: cogsworth
     name: Evenwheel
     subject: Operations and patterns
