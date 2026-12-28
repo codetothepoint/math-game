@@ -25,6 +25,8 @@ Address: https://codetothepoint.github.io/math-game/
 11. **Offline:** airplane mode on, open it from the home screen, Resume into the Bakery. Airplane mode off.
 12. **Port Myriad:** on World 4's map it stands in color on the right bank. Tap it, then **Ride there**: AST-3R rolls aboard the steamer and off at the other landing stage, and nothing passes through anything. AST-3R stops on the landing stage and the rest is yours. Go into Warehouse Floor and back out, then roll back to the steamer: **All aboard!** hops over it. Tap it, and the map opens with AST-3R at Port Myriad. Ride back to Octus Valley and do the same there. Close the game in Port Myriad: **Resume** names it and goes back there.
 
+13. **Port Myriad's town games:** three fill the screen. Rope the numbers off on the dock's floor, under the crane: is it easy to drag a rope over the slabs, and does its tag stay clear of your finger? Leftovers for the cat, by the yellow boat: can the gulls be counted at a glance? Free the cat, in the crate yard: does a crate stay under your finger? Four just happen: tap the water beside the stack of eight crates eight times, and once more when the octopus is up, tap a buoy out in the river and wait, tap the black rooster at Napier's Landing (AST-3R rolls over to it first), and tap the gulls at the north corner of the dock four times. Is each easy to hit, from every side? Does the town still move as smoothly as before?
+
 ## The Bakery (`specs/stalls/w04-bakery.md` §17)
 
 1. **First round:** one line, "Help Ada make up for missing measuring cups"; the board reads `_ + _ = 1/4`, and the 1/8 pile shows how to drop a card in. The first card can be dragged at once.
