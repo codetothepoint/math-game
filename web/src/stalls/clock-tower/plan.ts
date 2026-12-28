@@ -22,20 +22,27 @@ export function place(v: View, shape: Shape): Place {
     v.bottom - safe.bottom * dp,
   ]
   const wide = shape === 'wide'
+  const narrow = r - l < 700 * dp
   const [right, y, h] = [r - 14 * dp, b - 68 * dp, 54 * dp]
   // A small window's buttons leave the keeper's face free, or the clock.
-  const small = wide ? (r - l < 700 * dp ? 0.72 : 1) : r - l < 380 * dp ? 0.84 : 1
+  const small = wide ? (narrow ? 0.72 : 1) : r - l < 380 * dp ? 0.84 : 1
   const [big, less] = [150 * dp * small, 118 * dp * small]
+  // For real? is beside Learn how, which gives it some of its room where there is little (TS-57).
+  const room = r - l - 124 * dp
+  const real = wide ? (narrow ? 84 : 100) * dp : Math.max(84 * dp, Math.min(108 * dp, room * 0.4))
+  const learn = wide ? (narrow ? 122 : 156) * dp : Math.min(156 * dp, room - real - 8 * dp)
+  const learnX = wide ? r - 68 * dp - learn : (l + r - learn - real - 8 * dp) / 2
+  const forReal = rect(
+    wide ? learnX - 8 * dp - real : learnX + learn + 8 * dp,
+    t + 7 * dp,
+    real,
+    42 * dp,
+  )
   const buttons: Record<Name, Rect> = {
     submit: rect(right - big, y, big, h),
     next: rect(right - big, y, big, h),
     again: rect(right - big - 12 * dp - less, y, less, h),
-    learnHow: rect(
-      wide ? r - (68 + 156) * dp : (l + r) / 2 - 78 * dp,
-      t + 5 * dp,
-      156 * dp,
-      48 * dp,
-    ),
+    learnHow: rect(learnX, t + 5 * dp, learn, 48 * dp),
   }
   const corner = rect(r - 178 * dp, b - 78 * dp, 178 * dp, 78 * dp)
   if (wide) {
@@ -55,6 +62,7 @@ export function place(v: View, shape: Shape): Place {
         to: { x: keeper.x, y: keeper.y - 108 * k },
       },
       buttons,
+      forReal,
     }
   }
   const band = BAND[shape]
@@ -75,6 +83,7 @@ export function place(v: View, shape: Shape): Place {
       to: { x: x + 30 * k, y: low + 74 },
     },
     buttons,
+    forReal,
   }
 }
 
@@ -190,9 +199,9 @@ export function plan(at: Layout, job: Job): Plan {
       axle: { x: x + Math.cos(way) * far, y: y + Math.sin(way) * far, r: q },
     }
   }
-  const nestW = Math.max(48 * dp, 58)
+  const nestW = Math.max(48 * dp, Math.min(84, play.h * 0.13))
   const under = nests ? nestW * 0.42 : 0
-  const beside = nests ? nestW * 0.36 : 0
+  const beside = nests ? nestW * 0.52 : 0
   const four = job.kind === 'ring' ? job.rack.length : 1
   const top = wide ? view.top + (view.safe.top + 60) * dp : play.y
 
@@ -221,16 +230,23 @@ export function plan(at: Layout, job: Job): Plan {
       nests ? 1.85 : 1.12,
     )
     // The view steps back until the house is as wide as there is room for.
-    const half = Math.min(x - play.x + 14, px - x - 8)
+    // Where the card is narrow it takes some of the clock's room, for bigger numbers. Level 4's clock stays where it is.
+    const aw = nests ? pw : Math.max(pw, Math.min(play.w * 0.575, 560))
+    const ax = right - aw
+    const fx = aw > pw ? (play.x + ax - 8) / 2 : x
+    const half = Math.min(fx - play.x + 14, ax - fx - 8)
     const k1 = clamp(Math.min((half * 2) / LOFT.w, (play.h * 0.45) / LOFT.h), kn, 2.7)
-    const r1 = Math.min(r * 0.92, (play.h - under * 0.8 - over(k1)) / 2)
+    // The flag stands out from the rim.
+    const r1 = Math.min(r * 0.92, (play.h - under * 0.8 - over(k1)) / 2, half - (meet ? 36 : 0))
     const free1 = Math.max(0, play.h - under * 0.8 - 2 * r1 - over(k1))
-    const far = nests ? near : clock(x, low - under * 0.8 - free1 * 0.4, r1, k1, 0.72, 0.28)
+    const far = nests ? near : clock(fx, low - under * 0.8 - free1 * 0.4, r1, k1, 0.72, 0.28)
     const bench = wide ? corner.y - 6 : low
     const line = wide ? 78 : 74
     const boardX = Math.max(px, near.axle.x + near.axle.r + 12)
-    // In a small window there is no room for the board beside Submit: it goes over it.
-    const tight = wide && !meet && corner.x - 8 - boardX < 130 * dp
+    // In a small window there is no room for the board beside Submit, and in a high one there is more over it.
+    const high = play.h > play.w * 0.7
+    const enough = high ? 230 : 130
+    const tight = wide && !meet && corner.x - 8 - boardX < enough * dp
     const board = tight
       ? rect(Math.max(px, boardX), corner.y - 72, right - Math.max(px, boardX), 64)
       : wide
@@ -254,9 +270,9 @@ export function plan(at: Layout, job: Job): Plan {
     const farX = far.axle.x + far.axle.r + 12
     // Again takes the room beside Next. Where that leaves too little for the board, it goes over them.
     const stop = wide ? right - 300 * dp : right
-    const up = wide && !meet && stop - farX < 170
+    const up = wide && !meet && stop - farX < (high ? 330 : 170)
     const ends = up ? corner.y - 102 : wide ? bench : meet ? low : board.y - 12
-    const most = job.kind === 'ring' ? clamp(pw * 0.82, 250, 400) : 420
+    const most = job.kind === 'ring' ? clamp(aw * 0.64, 250, 400) : 420
     return {
       shape,
       view,
@@ -266,7 +282,7 @@ export function plan(at: Layout, job: Job): Plan {
       near,
       far,
       card,
-      after: rect(px, top, pw, Math.min(most, ends - top)),
+      after: rect(ax, top, aw, Math.min(most, ends - top)),
       rack,
       slots,
       cog: size,

@@ -7,6 +7,7 @@ import type { Rect } from '../shop/kind.ts'
 import { GIVEN, MADE, plaque, sign, TERM } from '../shop/look.ts'
 import type { Hue } from './face.ts'
 import { bell } from './loft.ts'
+import { BLANK } from './words.ts'
 
 const n = (v: number): string => String(Math.round(v * 10) / 10)
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
@@ -97,13 +98,14 @@ export function minutes(r: Rect, c: Row, least: number): string {
   const right = c.parts < 0
   const [pad, end] = [lerp(14, 42, c.z), 14]
   const cw = (r.w - pad - end) / many
-  const size = clamp(cw * lerp(0.54, 0.5, c.z), least, 60)
+  const size = clamp(cw * lerp(0.54, 0.57, c.z), least, 60)
   const x = (i: number): number => r.x + pad + (i + 0.5) * cw
   const h = clamp(size * 0.8, 22, Math.min(46, r.h * 0.32))
   // While the player works: a bell over each number. Then two rows, with room for what was done over and under them.
   const y0 = r.y + r.h / 2 + h * 0.58
   const arc = clamp(size * 0.62, 20, (r.h - size * 4) / 3)
-  const label = clamp(size * 0.66, least, 36)
+  // What was done has to go between two of the numbers.
+  const label = clamp(Math.min(size * 0.66, cw * 0.33), least, 36)
   const gap = clamp((r.h - arc * 2) * 0.32, size * 1.3, size * 1.7)
   const two = arc * 2 + label * 0.9 + gap
   const top =
@@ -145,7 +147,7 @@ export function minutes(r: Rect, c: Row, least: number): string {
         why += hop(x(i - 1) + 7, x(i) - 7, below + size * 0.6, -arc, c.names[1], label, MADE)
     }
     if (!right) {
-      const w = Math.min(cw * 1.02, size * 1.75)
+      const w = Math.min(cw * 1.02, size * 1.7)
       why =
         box(x(c.parts) - w / 2, y - size * 0.72, w, gap + size * 1.44, size * 0.6, {
           fill: '#ffe9c9',
@@ -202,43 +204,52 @@ export function list(
   return { svg, end: y + rows * size * 1.45 }
 }
 
-/** The board with the rule on it, on one line or two (CL-04). What isn't known yet is an empty place. */
+/** The board with the rule on it, on one line or two (CL-04). What isn't known yet is a line to be written on. */
 export function board(
   r: Rect,
   [start, then]: readonly [start: string | null, then: string | null],
+  /** Every cog there is adds, so that much of the rule is known. */
+  adds: boolean,
   ink: string,
   least: number,
 ): string {
-  const first = start ?? 'Start at'
-  const wide = (text: string): number => widthOf(text, 1, 700)
-  const [a, b] = [wide(first) + (start ? wide(',') : 1.7), then ? wide(then) : 3]
-  const one = Math.min((r.w - 34) / (a + b + 0.35), r.h * 0.54, 40)
+  // A number is how long a line is. What comes straight after it is a comma.
+  type Piece = string | number
+  const first: readonly Piece[] = start ? [`${start},`] : [BLANK.start, 1.35, ',']
+  const second: readonly Piece[] = then ? [then] : adds ? [BLANK.add, 1.35] : [3]
+  const GAP = 0.27
+  const wide = (p: Piece): number => (typeof p === 'number' ? p : widthOf(p, 1, 700))
+  const before = (p: Piece, i: number): number => (i && p !== ',' ? GAP : 0)
+  const long = (all: readonly Piece[]): number =>
+    all.reduce<number>((sum, p, i) => sum + before(p, i) + wide(p), 0)
+  const [a, b] = [long(first), long(second)]
+  const one = Math.min((r.w - 34) / (a + b + GAP), r.h * 0.54, 40)
   const two = Math.min((r.w - 26) / Math.max(a, b), r.h * 0.36, 34)
   const s = plaque(r.x, r.y, r.w, r.h, '#fffaf0', '#256b57')
   const [cx, cy] = [r.x + r.w / 2, r.y + r.h / 2]
-  const gap = (x: number, y: number, w: number, size: number): string =>
-    box(x, y - size * 0.6, w, size * 1.2, size * 0.24, {
-      fill: '#fff',
-      ink: '#a99a80',
-      w: 3,
-      more: 'stroke-dasharray="7 6"',
-    })
-  /** The two halves, each from its left end. */
-  const half = (i: 0 | 1, x: number, y: number, size: number): string => {
-    if (i) return then ? sign(x + (b * size) / 2, y, then, size, ink) : gap(x, y, b * size, size)
-    const w = wide(first) * size
-    return start
-      ? sign(x + (a * size) / 2, y, `${start},`, size, ink)
-      : sign(x + w / 2, y, first, size, '#6b5b68') + gap(x + w + size * 0.3, y, size * 1.3, size)
+  /** One half of it from its left end on. What is known is in its ink, and what waits is paler. */
+  const half = (all: readonly Piece[], x: number, y: number, size: number): string => {
+    let at = x
+    return all
+      .map((p, i) => {
+        at += before(p, i) * size
+        const w = wide(p) * size
+        const from = at
+        at += w
+        return typeof p === 'number'
+          ? path(`M${n(from)} ${n(y + size * 0.36)}h${n(w)}`, { ink: '#a595ad', w: size * 0.09 })
+          : sign(from + w / 2, y, p, size, all.length > 1 ? '#6b5b68' : ink)
+      })
+      .join('')
   }
   if (one >= two || one >= least * 1.3) {
     if (start && then) return s + sign(cx, cy, `${start}, ${then}`, one, ink)
-    const x = cx - ((a + b + 0.35) * one) / 2
-    return s + half(0, x, cy, one) + half(1, x + (a + 0.35) * one, cy, one)
+    const x = cx - ((a + b + GAP) * one) / 2
+    return s + half(first, x, cy, one) + half(second, x + (a + GAP) * one, cy, one)
   }
   return (
     s +
-    half(0, cx - (a * two) / 2, cy - two * 0.66, two) +
-    half(1, cx - (b * two) / 2, cy + two * 0.66, two)
+    half(first, cx - (a * two) / 2, cy - two * 0.66, two) +
+    half(second, cx - (b * two) / 2, cy + two * 0.66, two)
   )
 }

@@ -4,9 +4,9 @@ import { box, INK, oval, path } from '../../town-games/draw.ts'
 import { ease, lerp, type Point, type Stage } from '../../town-games/stage.ts'
 import { confetti, GIVEN, MADE, TERM } from '../shop/look.ts'
 import { at, board, minutes, tick } from './card.ts'
-import { dial, flag, hand, hub, OUT, rung, spot, sweep, type Hue } from './face.ts'
+import { bent, dial, flag, hand, hub, OUT, rung, spot, sweep, turns, type Hue } from './face.ts'
 import { feathers } from './folk.ts'
-import { BLUE, cog, BRASS, VIOLET } from './gear.ts'
+import { BLUE, cog, BRASS, DULL, VIOLET } from './gear.ts'
 import { house, ledge } from './loft.ts'
 import { nestBack, nestFront, nestTag, owl, type State } from './owl.ts'
 import { between, mix, nestAt, type Clock, type Plan } from './plan.ts'
@@ -181,6 +181,7 @@ export function draughtsman(stage: Stage): (q: Plan, look: Look) => void {
                   look.at === 60 && !(ended && look.at) ? null : START(look.at),
                   look.on ? THEN(look.on) : null,
                 ],
+            job.kind !== 'ring' || job.rack.every((c) => c.by === 'add'),
             job.kind === 'nests' ? GIVEN : MADE,
             q.least,
           ),
@@ -231,7 +232,9 @@ function axle(c: Clock, { on, show, land, held, ended, job, cog: i }: Look): str
   const from = c.r * 0.9
   const bar = `M${n(c.x + ux * from)} ${n(c.y + uy * from)}L${n(x)} ${n(y)}`
   const wait = !on || away
-  const metal = job.kind === 'ring' && i !== null ? undefined : BRASS
+  // Level 4's isn't the player's: it is dull until it runs (CL-18).
+  const metal =
+    job.kind === 'ring' && i !== null ? undefined : job.kind === 'nests' && !ended ? DULL : BRASS
   return (
     path(bar, { ink: INK, w: r * 0.62 }) +
     path(bar, { ink: '#8fa3b5', w: r * 0.62 - 9 }) +
@@ -303,9 +306,15 @@ function hands(r: number, { show, job, seen, ended, at: mine }: Look): string {
       hub(r, mine ? String(mine) : '', '#a8620c')
     )
   const where = ended || job.kind === 'nests' ? (show.hands[0] ?? 60) : seen
-  const c = job.kind === 'nests' ? GOLDEN : MINE
-  const at60 = !ended && job.kind === 'ring' ? mine : onFace(Math.round(where))
-  return hand(where, r, c) + hub(r, String(at60), job.kind === 'nests' ? GIVEN : MADE)
+  if (job.kind === 'nests')
+    return hand(where, r, ended ? GOLDEN : DULL) + hub(r, String(onFace(Math.round(where))), GIVEN)
+  // Back at 60 it hasn't been turned (CL-05).
+  const turned = ended || mine !== 60
+  return (
+    hand(where, r, MINE, 1, !ended) +
+    (turned ? '' : turns(60, r, MINE.dark)) +
+    hub(r, turned ? String(ended ? onFace(Math.round(where)) : mine) : '', MADE)
+  )
 }
 
 /** The nests with whoever is in them, and the flag. */
@@ -341,7 +350,7 @@ function onRim(c: Clock, q: Plan, { job, at: mine, show, ended, land, clock, hel
         place(
           v,
           nestBack(w) +
-            (v === there ? at(0, w * 0.06 - leap, k, owl(state, clock)) : '') +
+            (v === there ? at(0, w * 0.06 - leap, k, owl(state, clock)) : ended ? '' : unknown(w)) +
             nestFront(w),
         ),
       )
@@ -362,6 +371,41 @@ function onRim(c: Clock, q: Plan, { job, at: mine, show, ended, land, clock, hel
   )
 }
 
+/** CL-18: nobody has been in this nest yet. */
+function unknown(w: number): string {
+  const [x, y] = [(v: number): string => n(v * w), (v: number): string => n(v * w - w * 0.13)]
+  const d = `M${x(-0.13)} ${y(-0.3)}C${x(-0.12)} ${y(-0.47)} ${x(0.14)} ${y(-0.47)} ${x(0.13)} ${y(-0.3)}C${x(0.12)} ${y(-0.2)} 0 ${y(-0.2)} 0 ${y(-0.1)}M0 ${y(0.03)}h.1`
+  return path(d, { ink: INK, w: w * 0.19 }) + path(d, { ink: '#fff0b8', w: w * 0.09 })
+}
+/** How long the owl on its branch waits between two times that it shifts from foot to foot, and how long that takes. */
+const [REST, SHIFT] = [3.4, 1.1]
+const shuffle = (t: number, k: number): string => {
+  const p = (t % REST) / SHIFT
+  if (p >= 1) return '0 0'
+  return `${n(Math.sin(p * Math.PI * 2) * 9 * k)} ${n(-Math.abs(Math.sin(p * Math.PI * 4)) * 4 * k)}`
+}
+/** An arrow from it towards the nests: they are over it in an upright window, and else beside it. */
+function invited(cx: number, y: number, k: number, both: boolean): string {
+  return (both ? [-1, 1] : [-1])
+    .map((side) => {
+      const x = (v: number): string => n(cx + side * v * k)
+      const up = (v: number): string => n(y - v * k)
+      return both
+        ? bent(
+            `M${x(46)} ${up(28)}Q${x(74)} ${up(38)} ${x(76)} ${up(72)}`,
+            `M${x(65)} ${up(61)}L${x(76)} ${up(74)}L${x(86)} ${up(60)}`,
+            MINE.dark,
+            4.6 * k,
+          )
+        : bent(
+            `M${x(46)} ${up(66)}Q${x(74)} ${up(92)} ${x(108)} ${up(56)}`,
+            `M${x(106)} ${up(75)}L${x(110)} ${up(54)}L${x(90)} ${up(58)}`,
+            MINE.dark,
+            4.6 * k,
+          )
+    })
+    .join('')
+}
 /** The cogs on their pegs, the owl's perch, or the flag in its stand. */
 function rack(q: Plan, look: Look): string {
   const { job, cog: on, held, at: mine, clock } = look
@@ -407,7 +451,8 @@ function rack(q: Plan, look: Look): string {
         { fill: '#6fb45a', w: 3.4 },
       ) +
       (mine === 0 && held?.what !== 'owl'
-        ? at(cx, y - 4, k * settles(look.land), owl('tired', clock))
+        ? invited(cx, y, k, q.shape === 'tall') +
+          `<g transform="translate(${shuffle(clock, k)})">${at(cx, y - 4, k * settles(look.land), owl('tired', clock))}</g>`
         : '')
     )
   }

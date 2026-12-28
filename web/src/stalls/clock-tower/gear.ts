@@ -19,6 +19,8 @@ export const VIOLET: Metal = { body: '#a184dd', dark: '#64479f', light: '#d5c4fa
 export const RED: Metal = { body: '#e4573d', dark: '#a8341f', light: '#ffa48c' }
 export const BLUE: Metal = { body: '#4b8fdc', dark: '#2a62a6', light: '#a9d0fb' }
 const METALS = [BRASS, COPPER, GREEN, STEEL] as const
+/** What runs by itself while the player looks for something else (CL-18): it isn't theirs to touch. */
+export const DULL: Metal = { body: '#aab2c0', dark: '#747e8e', light: '#d6dbe4' }
 /** The same number of teeth is always the same metal. */
 export const metalOf = (c: Cog): Metal =>
   c.by === 'times' ? VIOLET : (METALS[c.n % METALS.length] ?? BRASS)

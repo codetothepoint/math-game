@@ -1,19 +1,11 @@
-// The drawings of For real? (specs/stalls/w04-clock-tower.md CL-24, EW-04), one for each card of words.ts's REAL.
+// The three pictures of For real? (specs/stalls/w04-clock-tower.md CL-24, EW-04), as SVG text, each 258 by 150.
 import { box, INK, oval, path } from '../../town-games/draw.ts'
-import type { LessonArt } from '../bakery/view/lesson.js'
 import { BRASS, STEEL, teethPath } from './gear.ts'
 
 const f = (v: number): string => v.toFixed(1)
-/** A drawing 200 wide and 160 high, as big as its box takes. */
-const fit =
-  (draw: (t: number) => string): LessonArt =>
-  (_book, _page, a, t, calm) => {
-    const k = Math.min(a.w / 200, a.h / 160)
-    return `<g transform="translate(${f(a.x + a.w / 2 - 100 * k)} ${f(a.y + a.h / 2 - 80 * k)}) scale(${k.toFixed(3)})">${draw(calm ? 0 : t / 1000)}</g>`
-  }
-/** Something that goes on by one tooth a second: a quick step, and a rest. */
-const ticks = (t: number): number => Math.floor(t) + Math.min(1, (t % 1) * 5)
-
+const wall = (fill: string, line: string): string =>
+  box(0, 0, 258, 150, 0, { fill, w: 0 }) +
+  path([0, 1, 2, 3, 4, 5].map((i) => `M${String(22 + i * 43)} 0V150`).join(''), { ink: line, w: 5 })
 const wheel = (
   x: number,
   y: number,
@@ -39,84 +31,68 @@ const wheel = (
 }
 
 /** A cog, and the catch that lets one tooth by at a time. */
-const teeth = fit((t) => {
-  const n = 15
-  const turn = (ticks(t) * 360) / n
-  const rock = Math.sin(Math.min(1, (t % 1) * 5) * Math.PI) * 7
-  return (
-    wheel(100, 98, 56, n, turn, 0.62) +
-    `<g transform="rotate(${f(rock)} 100 18)">` +
-    path('M100 18Q66 22 52 50L60 58Q70 40 100 32Q130 40 140 58L148 50Q134 22 100 18Z', {
-      fill: STEEL.body,
-      w: 3.6,
-    }) +
-    path('M62 42Q74 28 98 24', { ink: STEEL.light, w: 3.4 }) +
-    '</g>' +
-    oval(100, 23, 6, 6, { fill: '#fffaf0', w: 3.4 })
-  )
-})
+const teeth =
+  wall('#d6ece4', '#c5e2d8') +
+  wheel(129, 98, 74, 15, 0, 0.62) +
+  // One tooth on: the next is where this one was.
+  path('M198 132A78 78 0 0 0 212 84', { ink: '#fff', w: 12 }) +
+  path('M198 132A78 78 0 0 0 212 84M201 94L212 81L222 95', { ink: '#1463a8', w: 5.4 }) +
+  path('M129 6Q84 10 62 42L71 53Q88 28 129 22Q170 28 187 53L196 42Q174 10 129 6Z', {
+    fill: STEEL.body,
+    w: 3.8,
+  }) +
+  path('M72 36Q90 16 122 12', { ink: STEEL.light, w: 3.6 }) +
+  oval(129, 14, 6.4, 6.4, { fill: '#fffaf0', w: 3.4 })
 
-/** A tall clock with its door open. */
-const tall = fit((t) => {
-  const swing = Math.sin(t * Math.PI) * 9
-  return (
-    // The hood, the trunk and the base.
-    path('M34 34Q34 8 62 4Q90 8 90 34Z', { fill: '#b9713a', w: 3.6 }) +
-    box(30, 32, 64, 44, 4, { fill: '#c98546', w: 3.6 }) +
-    box(37, 74, 50, 54, 3, { fill: '#c98546', w: 3.6 }) +
-    box(28, 126, 68, 28, 4, { fill: '#b9713a', w: 3.6 }) +
-    oval(62, 54, 18, 18, { fill: '#fffaf0', w: 3.2 }) +
-    path('M62 54V42M62 54L70 58M62 39v1M62 68v1M47 54h1M76 54h1', { w: 2.8 }) +
-    box(45, 80, 34, 42, 3, { fill: '#5b3a24', w: 3 }) +
-    `<g transform="rotate(${f(swing)} 62 74)">` +
-    path('M62 80V108', { ink: BRASS.light, w: 3 }) +
-    oval(62, 110, 7, 7, { fill: BRASS.body, w: 3 }) +
-    '</g>' +
-    // The wheel from inside it, much bigger.
-    path('M78 52L112 34M78 58L112 122', {
-      ink: '#8a5426',
-      w: 2.4,
-      more: 'stroke-dasharray="5 6"',
-    }) +
-    oval(148, 80, 48, 48, { fill: '#fdf3dc', ink: '#8a5426', w: 3 }) +
-    wheel(148, 80, 42, 30, ticks(t) * 12, 0.66) +
-    path('M148 31l-6 -9h12Z', { fill: '#e4573d', w: 2.6 })
-  )
-})
+/** A tall clock with its door open, and the wheel from inside it, much bigger. */
+const tall =
+  wall('#f7e3bd', '#f1d7a6') +
+  box(0, 136, 258, 14, 0, { fill: '#c98f55', ink: '#8a5426', w: 3 }) +
+  path('M30 34Q30 9 62 5Q94 9 94 34Z', { fill: '#b9713a', w: 3.6 }) +
+  box(26, 32, 72, 42, 4, { fill: '#c98546', w: 3.6 }) +
+  box(35, 72, 54, 50, 3, { fill: '#c98546', w: 3.6 }) +
+  box(24, 120, 76, 24, 4, { fill: '#b9713a', w: 3.6 }) +
+  oval(62, 53, 18, 18, { fill: '#fffaf0', w: 3.2 }) +
+  path('M62 53V41M62 53L70 57M62 38v1M62 67v1M47 53h1M76 53h1', { w: 2.8 }) +
+  box(43, 78, 38, 39, 3, { fill: '#5b3a24', w: 3 }) +
+  '<g transform="rotate(8 62 74)">' +
+  path('M62 80V104', { ink: BRASS.light, w: 3 }) +
+  oval(62, 106, 7, 7, { fill: BRASS.body, w: 3 }) +
+  '</g>' +
+  path('M80 46L140 24M80 60L140 126', { ink: '#8a5426', w: 2.6, more: 'stroke-dasharray="5 6"' }) +
+  oval(182, 75, 66, 66, { fill: '#fffaf0', ink: '#8a5426', w: 3.4 }) +
+  wheel(182, 75, 59, 30, 0, 0.66)
 
 /** The drum with its pins, and the comb they pluck. */
-const drum = fit((t) => {
+function drum(): string {
   let pins = ''
   for (let i = 0; i < 26; i++) {
-    const row = i % 9
-    const turn = (((i * 0.38 + t * 0.12) % 1) + 1) % 1
+    const turn = (i * 0.38) % 1
     if (turn > 0.5) continue
-    const y = 76 - Math.cos(turn * 2 * Math.PI) * 34
-    pins += oval(34 + row * 15, y, 3.4, 3.4, { fill: '#fffaf0', w: 2 })
+    const y = 78 - Math.cos(turn * 2 * Math.PI) * 32
+    pins += oval(52 + (i % 9) * 15, y, 3.6, 3.6, { fill: '#fffaf0', w: 2 })
   }
   let comb = ''
-  for (let i = 0; i < 9; i++) {
-    const x = 28 + i * 15
-    const near = Math.sin(t * 5 + i * 2.4) > 0.93 ? 3 : 0
-    comb += `M${f(x)} 146V${f(116 - i * 0.6 - near)}h9V146`
-  }
+  for (let i = 0; i < 9; i++)
+    comb += `M${f(47 + i * 15)} 142V${f(114 - i * 0.6 - (i === 3 ? 4 : 0))}h9V142`
+  const note = (x: number, y: number): string =>
+    path(`M${f(x)} ${f(y)}v-19q8 2 9 9`, { ink: INK, w: 3.8 }) +
+    oval(x - 4, y + 1, 5.6, 4.4, { fill: INK, w: 0 })
   return (
-    path('M150 76H178V52M178 52h12', { w: 9 }) +
-    path('M150 76H178V52M178 52h12', { ink: STEEL.body, w: 3.6 }) +
-    oval(186, 52, 8, 7, { fill: '#e4573d', w: 3.2 }) +
-    path('M22 40Q12 76 22 112H160Q172 76 160 40Z', { fill: BRASS.body, w: 3.8 }) +
-    path('M26 48H156', { ink: BRASS.light, w: 5 }) +
-    oval(162, 76, 9, 36, { fill: BRASS.dark, w: 3.6 }) +
+    wall('#e7dcf6', '#dccdf1') +
+    path('M168 78H204V52M204 52h14', { w: 10 }) +
+    path('M168 78H204V52M204 52h14', { ink: STEEL.body, w: 4.2 }) +
+    oval(222, 52, 9, 8, { fill: '#e4573d', w: 3.2 }) +
+    path('M40 42Q30 78 40 114H178Q190 78 178 42Z', { fill: BRASS.body, w: 3.8 }) +
+    path('M45 50H174', { ink: BRASS.light, w: 5 }) +
+    oval(180, 78, 9, 36, { fill: BRASS.dark, w: 3.6 }) +
     pins +
     path(comb, { fill: STEEL.light, w: 2.8 }) +
-    box(18, 140, 150, 16, 4, { fill: STEEL.body, w: 3.6 }) +
-    // A note or two.
-    path('M60 26V8L76 4V22', { ink: INK, w: 3.6 }) +
-    oval(56, 27, 5, 4, { fill: INK, w: 0 }) +
-    oval(72, 23, 5, 4, { fill: INK, w: 0 }) +
-    path('M118 24V6q8 2 9 9', { ink: INK, w: 3.6 }) +
-    oval(114, 25, 5, 4, { fill: INK, w: 0 })
+    box(34, 134, 162, 20, 4, { fill: STEEL.body, w: 3.6 }) +
+    note(76, 28) +
+    note(120, 31) +
+    note(160, 25)
   )
-})
+}
 
-export const DRAWINGS: readonly LessonArt[] = [teeth, tall, drum]
+export const PICTURES = [teeth, tall, drum()] as const

@@ -157,8 +157,8 @@ function mixed(): Ring[] {
 /** Whole minutes from `lo` to `hi`. */
 const from = (random: RandomSource, lo: number, hi: number): number =>
   lo + Math.floor(random() * (hi - lo + 1))
-/** CL-18: no nest is nearer than this to the next, so that each has room for a finger, and none is under the bell. */
-export const APART = 3
+/** CL-18: no nest is nearer than this to the next: that is 48 px and more, on a small phone too. None is under the bell. */
+export const APART = 5
 const LAST_NEST = 52
 const nestsJob = (start: number, d: number, nests: readonly number[]): Nests =>
   Object.freeze({
@@ -174,7 +174,7 @@ function nestsRound(random: RandomSource): Nests | null {
   const first = start + 4 * d
   const rung: number[] = []
   for (let at = first; at <= LAST_NEST; at += d) rung.push(at)
-  if (rung.length < 3 || first + 9 > LAST_NEST) return null
+  if (rung.length < 3 || first + 3 * APART > LAST_NEST) return null
   const nests = new Set<number>()
   while (nests.size < 3) nests.add(rung[from(random, 0, rung.length - 1)] ?? first)
   const still = from(random, first + 1, LAST_NEST)
@@ -210,7 +210,7 @@ const FIXED: Readonly<Record<Level, string>> = {
   1: '3+4',
   2: '4+6_13',
   3: '3x2',
-  4: '3+4:23,26,31,35',
+  4: '3+4:23,28,35,43',
   5: '3+4&4+5',
 }
 const MANY = 140
@@ -226,7 +226,7 @@ function rounds(level: Level): readonly Job[] {
   const random = seededRandom(7100 + level)
   if (level < 3) return plain(level as 1 | 2, random)
   if (level === 3) return mixed()
-  if (level === 4) return drawn(nestsJob(3, 4, [23, 26, 31, 35]), () => nestsRound(random))
+  if (level === 4) return drawn(nestsJob(3, 4, [23, 28, 35, 43]), () => nestsRound(random))
   const [a, b]: readonly [Rule, Rule] = [
     { start: 3, cog: add(4) },
     { start: 4, cog: add(5) },
@@ -234,11 +234,26 @@ function rounds(level: Level): readonly Job[] {
   return drawn<Meet>(meetJob(a, b, 19), () => meetRound(random))
 }
 const pools = new Map<Level, readonly Job[]>()
+function poolOf(level: Level): readonly Job[] {
+  const kept = pools.get(level) ?? rounds(level)
+  pools.set(level, kept)
+  return kept
+}
+/** CL-25: a round is never one of the four before it. */
+export const NOT_FOR = 5
+/** Each level's rounds are dealt into so many piles, which are drawn from in turn. */
+export function pileOf(level: Level, i: number): number {
+  // Level 3's are in two halves: each pile has as many that multiply as that add, so which comes next can't be told.
+  return (level === 3 ? i % (poolOf(3).length / 2) : i) % NOT_FOR
+}
 export const ROUNDS: Rounds<Job> = {
   fixed: FIXED,
-  pool(level) {
-    const kept = pools.get(level) ?? rounds(level)
-    pools.set(level, kept)
-    return kept
+  pool: poolOf,
+  among(level, _climb, lastId) {
+    const pool = poolOf(level)
+    const last = pool.findIndex((j) => j.id === lastId)
+    if (last < 0) return pool
+    const next = (pileOf(level, last) + 1) % NOT_FOR
+    return pool.filter((_, i) => pileOf(level, i) === next)
   },
 }

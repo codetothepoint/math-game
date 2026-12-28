@@ -8,9 +8,11 @@ import { art } from './lessons.ts'
 import { draughtsman, type Look } from './paint.ts'
 import { nestAt, place, plan, type Plan } from './plan.ts'
 import { room } from './room.ts'
+import { OUT } from './face.ts'
+import { PICTURES } from './real.ts'
 import { FACE, onFace, ROUNDS, type Cog, type Job } from './rounds.ts'
 import { result, still, type Show } from './show.ts'
-import { label, LESSONS, NAME, OPENING, OPENINGS, rule } from './words.ts'
+import { footOf, label, LESSONS, NAME, OPENING, OPENINGS, REAL, rule } from './words.ts'
 
 /** Levels 1 to 3: where the hand is, and which of the rack's cogs is on the axle. The others: a minute, for the owl or the flag. */
 interface Work {
@@ -317,6 +319,7 @@ function make(shop: Shop): ShopGame<Job> {
         show.marks = next.bells.map((b) => [0, 1, 2].map((i) => b.start + i * b.cog.n))
     },
     opening: () => (round && round.kind !== 'ring' ? OPENINGS[round.kind] : OPENING),
+    foot: () => (round ? footOf(round) : REAL.foot),
     told: () => (round ? NAME.job(round) : ''),
     work: () => work,
     ready: () =>
@@ -364,8 +367,16 @@ function make(shop: Shop): ShopGame<Job> {
       }
       // The owl breathes out while it sleeps.
       const sleeps = ended && round.kind === 'nests' && !shop.calm && show.shaken === 0
-      if (going || stale || sleeps) draw()
-      return going || sleeps
+      // And while nobody has moved it, it shifts from foot to foot on its branch.
+      const waits =
+        !ended &&
+        round.kind === 'nests' &&
+        !shop.calm &&
+        !held &&
+        work.at === NOWHERE &&
+        shop.live()
+      if (going || stale || sleeps || waits) draw()
+      return going || sleeps || waits
     },
     hint() {
       if (!round || held) return null
@@ -373,7 +384,8 @@ function make(shop: Shop): ShopGame<Job> {
       if (round.kind === 'ring') {
         const to = (at: number): Point => {
           const a = (at / FACE) * Math.PI * 2
-          return { x: q.x + Math.sin(a) * q.r * 0.8, y: q.y - Math.cos(a) * q.r * 0.8 }
+          const out = q.r * OUT.grip
+          return { x: q.x + Math.sin(a) * out, y: q.y - Math.cos(a) * out }
         }
         return [to(START), to(round.start)]
       }
@@ -392,6 +404,7 @@ export const CLOCK: Kind<Job> = {
   opening: OPENING,
   rounds: ROUNDS,
   learn: { lessons: LESSONS, art },
+  story: { ...REAL, panels: REAL.panels.map((p, i) => ({ ...p, art: PICTURES[i] ?? '' })) },
   place,
   room,
   make,

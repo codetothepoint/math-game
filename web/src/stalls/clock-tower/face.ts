@@ -11,8 +11,15 @@ export const spot = (at: number, q: number): readonly [number, number] => [
   Math.sin(angle(at)) * q,
   -Math.cos(angle(at)) * q,
 ]
-/** How far out things are, in parts of the rim's radius. */
-export const OUT = { dial: 0.91, tick: 0.885, number: 0.665, hub: 0.29, dot: 0.955 } as const
+/** How far out things are, in parts of the rim's radius. The hand's grip has a ring of its own, between the marks and the numbers. */
+export const OUT = {
+  dial: 0.91,
+  tick: 0.885,
+  grip: 0.705,
+  number: 0.54,
+  hub: 0.29,
+  dot: 0.955,
+} as const
 const p = (at: number, q: number): string => spot(at, q).map(n).join(' ')
 
 /** The dial, without anything that moves. `least`: the smallest letters there may be. */
@@ -39,7 +46,7 @@ export function dial(r: number, least: number): string {
       w: r * 0.028,
     }) +
     oval(0, 0, d, d, { fill: '#fffaf0', w: 4.5 }) +
-    oval(0, 0, r * 0.5, r * 0.5, { fill: '#fdeecb', w: 0 }) +
+    oval(0, 0, r * 0.445, r * 0.445, { fill: '#fdeecb', w: 0 }) +
     path(small, { ink: '#6b5b68', w: Math.max(2.4, r * 0.0125) }) +
     path(big, { ink: INK, w: Math.max(4, r * 0.024) }) +
     numbers
@@ -51,8 +58,8 @@ export interface Hue {
   readonly dark: string
   readonly light: string
 }
-/** A hand at `at`, which may be between two marks. Its tip is on the marks. */
-export function hand(at: number, r: number, c: Hue, fat = 1): string {
+/** A hand at `at`, which may be between two marks. Its tip is on the marks. `grip`: it has something to take it by (CL-02). */
+export function hand(at: number, r: number, c: Hue, fat = 1, grip = false): string {
   const [w, tip, neck] = [r * 0.052 * fat, r * 0.875, r * 0.755]
   const near = Math.round(at / 5) * 5
   const [x, y] = spot(near, r * OUT.number)
@@ -64,16 +71,52 @@ export function hand(at: number, r: number, c: Hue, fat = 1): string {
       `M${n(-w * 0.62)} 0L${n(-w * 0.42)} ${n(-neck)}H${n(-w * 1.1)}L0 ${n(-tip)}L${n(w * 1.1)} ${n(-neck)}H${n(w * 0.42)}L${n(w * 0.62)} 0Z`,
       { fill: c.body, w: Math.max(3, r * 0.017) },
     ) +
+    (grip ? knob(r, c) : '') +
     '</g>'
   )
 }
-/** CL-02: the number it is at, big in the middle. */
+/** The round grip near the hand's tip, for a hand that points straight up. */
+function knob(r: number, c: Hue): string {
+  const [y, q] = [-r * OUT.grip, r * 0.083]
+  return (
+    oval(0, y, q, q, { fill: c.body, w: Math.max(3, r * 0.017) }) +
+    oval(0, y, q * 0.62, q * 0.62, { fill: c.light, ink: c.dark, w: q * 0.16 }) +
+    path(
+      `M${n(-q * 0.24)} ${n(y - q * 0.26)}v${n(q * 0.52)}M${n(q * 0.24)} ${n(y - q * 0.26)}v${n(q * 0.52)}`,
+      { ink: c.dark, w: q * 0.17 },
+    )
+  )
+}
+/** An arrow along a curve, in white all round so that it is seen on anything. */
+export const bent = (d: string, head: string, ink: string, w: number): string =>
+  path(d + head, { ink: '#fff', w: w * 2.1 }) + path(d + head, { ink, w })
+/** CL-02: an arrow each way from the grip of a hand at `at`: it can be turned. */
+export function turns(at: number, r: number, ink: string): string {
+  const q = r * OUT.grip
+  const to = (a: number, out: number): string =>
+    [Math.sin(a) * out, -Math.cos(a) * out].map(n).join(' ')
+  return [-1, 1]
+    .map((side) => {
+      const [from, tip] = [angle(at) + side * 0.19, angle(at) + side * 0.47]
+      const back = tip - side * 0.095
+      return bent(
+        `M${to(from, q)}A${n(q)} ${n(q)} 0 0 ${side > 0 ? '1' : '0'} ${to(tip, q)}`,
+        `M${to(back, q + r * 0.055)}L${to(tip, q)}L${to(back, q - r * 0.055)}`,
+        ink,
+        r * 0.03,
+      )
+    })
+    .join('')
+}
+/** CL-02: the number it is at, big in the middle; and while there is none, a soft dash. */
 export function hub(r: number, text: string, ink: string, edge = '#b97a14'): string {
   const q = r * OUT.hub
   return (
     oval(0, 0, q, q, { fill: '#f0b93c', w: Math.max(3.4, r * 0.018) }) +
     oval(0, 0, q * 0.84, q * 0.84, { fill: '#fffaf0', ink: edge, w: Math.max(2.4, r * 0.011) }) +
-    (text ? sign(0, 0, text, q * (text.length > 2 ? 0.72 : 1), ink) : '')
+    (text
+      ? sign(0, 0, text, q * (text.length > 2 ? 0.72 : 1), ink)
+      : path(`M${n(-q * 0.24)} 0H${n(q * 0.24)}`, { ink: '#d8c8a8', w: q * 0.15 }))
   )
 }
 /** A minute it rang at, on the rim. */

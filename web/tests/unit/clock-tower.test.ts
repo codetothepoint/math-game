@@ -5,14 +5,17 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { LEVELS } from '../../src/stalls/shop/climb.ts'
 import { CAST } from '../../src/places/cogsworth/cast.js'
-import { teethPath } from '../../src/stalls/clock-tower/gear.ts'
+import { OUT } from '../../src/stalls/clock-tower/face.ts'
+import { DULL, teethPath } from '../../src/stalls/clock-tower/gear.ts'
 import * as part from '../../src/stalls/clock-tower/open.ts'
-import { DRAWINGS } from '../../src/stalls/clock-tower/real.ts'
+import { PICTURES } from '../../src/stalls/clock-tower/real.ts'
 import {
   APART,
   nextOf,
+  NOT_FOR,
   onFace,
   partsAt,
+  pileOf,
   quiet,
   rings,
   ringsAt,
@@ -27,16 +30,21 @@ import {
 } from '../../src/stalls/clock-tower/rounds.ts'
 import { CLOCK } from '../../src/stalls/clock-tower/view.ts'
 import * as words from '../../src/stalls/clock-tower/words.ts'
+import { spoken } from '../../src/stalls/shop/board.ts'
+import { LABEL } from '../../src/stalls/shop/shop.ts'
+import { freshShop, nextPlay } from '../../src/stalls/shop/state.ts'
+import { told } from '../../src/stalls/shop/story.ts'
+import { seededRandom } from '../../src/stalls/shared/random.ts'
 import { keepsTheRules } from '../shop-rules.ts'
 import { kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
 
 beforeEach(setUp)
 afterEach(tidy)
-const { NAME, OPENING, OPENINGS, REAL, RESULT } = words
+const { footOf, NAME, OPENING, OPENINGS, REAL, RESULT } = words
 const L1 = '3+4'
 const L2 = '4+6_13'
 const L3 = '3x2'
-const L4 = '3+4:23,26,31,35'
+const L4 = '3+4:23,28,35,43'
 const L5 = '3+4&4+5'
 type Work = { at: number; cog: number | null }
 const work = (g: Stand): Work | null => g.work<Work>()
@@ -213,7 +221,8 @@ describe('the clock (CL §2)', () => {
   for (const [shape, window] of Object.entries({ ...WINDOWS, low: [568, 320] as const }))
     it(`the hand is dragged round and tapped along, and cogs go on and off (${shape})`, () => {
       const g = open(part, { window, kept: kept(1, L1) })
-      expect(text(g, 'hands')).toBe('60')
+      // CL-02: no number until it has been turned.
+      expect(text(g, 'hands')).toBe('')
       expect(g.key('Submit').node.disabled).toBe(true)
       // CL-02: anywhere near the rim.
       g.tap(mark(g, 7))
@@ -253,6 +262,8 @@ describe('the clock (CL §2)', () => {
     g.press(NAME.on(1))
     expect(work(g)?.at).toBe(60)
     expect(g.key('Submit').node.disabled).toBe(true)
+    expect(text(g, 'hands')).toBe('')
+    expect(numbers(g, 'board')).toEqual(['Start at', ',', 'add 4'])
     g.press(NAME.on(5))
     expect(work(g)?.at).toBe(5)
     g.press(NAME.back(1))
@@ -272,9 +283,15 @@ describe('the clock (CL §2)', () => {
 
   it('CL-04: the board has the rule as it stands, and nothing says if it is right', () => {
     const g = open(part, { window: WINDOWS.wide, kept: kept(1, L1) })
-    expect(text(g, 'board')).toBe('Start at')
+    // What isn't known is a line to write on, and nothing that looks like a place to put something.
+    const lines = (on: Stand): number =>
+      layer(on, 'board').querySelectorAll('path[stroke="#a595ad"]').length
+    expect(numbers(g, 'board')).toEqual(['Start at', ',', 'add'])
+    expect(lines(g)).toBe(2)
+    expect(layer(g, 'board').innerHTML).not.toContain('dasharray')
     g.tap(mark(g, 4))
-    expect(text(g, 'board')).toBe('Start at 4,')
+    expect(numbers(g, 'board')).toEqual(['Start at 4,', 'add'])
+    expect(lines(g)).toBe(1)
     g.press(/^Put on the cog with 6 teeth/)
     expect(text(g, 'board')).toBe('Start at 4, add 6')
     const wrong = numbers(g, 'card')
@@ -286,6 +303,10 @@ describe('the clock (CL §2)', () => {
     expect(layer(g, 'marks').querySelectorAll('ellipse')).toHaveLength(0)
     const m = open(part, { kept: at(3, L3, { at: 3, cog: 2 }) })
     expect(text(m, 'board')).toBe('Start at 3, multiply by 2')
+    // Where some of the cogs multiply, it doesn't say that this one adds.
+    const n = open(part, { kept: kept(3, L3) })
+    expect(numbers(n, 'board')).toEqual(['Start at', ','])
+    expect(lines(n)).toBe(2)
   })
 
   it('CL-16: what is smudged can’t be read, and a screen reader isn’t told either', () => {
@@ -331,6 +352,27 @@ describe('the clock (CL §2)', () => {
       }
   })
 
+  it('CL-02: the hand has a grip, and an arrow each way until it is turned', () => {
+    const arrows = (g: Stand): number =>
+      layer(g, 'hands').querySelectorAll('path[stroke="#fff"]').length
+    const grip = (g: Stand): boolean =>
+      layer(g, 'hands').querySelector('g[transform^="rotate"] ellipse') !== null
+    for (const window of Object.values(WINDOWS)) {
+      const g = open(part, { window, kept: kept(1, L1) })
+      expect([arrows(g), grip(g)]).toEqual([2, true])
+      g.drag(mark(g, 60, OUT.grip), mark(g, 9))
+      run(0.5)
+      expect(work(g)?.at).toBe(9)
+      expect([arrows(g), grip(g)]).toEqual([0, true])
+      g.press(/^Put on the cog with 4/)
+      g.press('Submit')
+      run(0.1)
+      // It goes by itself now.
+      expect(grip(g)).toBe(false)
+      g.game.stop()
+    }
+  })
+
   it('SH-01: the first move ever shown is the hand, from 60 to the first minute', () => {
     const g = open(part, { window: WINDOWS.wide })
     expect(g.state()['unfinished']).toMatchObject({ id: L1 })
@@ -340,7 +382,7 @@ describe('the clock (CL §2)', () => {
       const t = /translate\(([\d.]+) ([\d.]+)\)/.exec(g.root.getElementById('ghost')!.innerHTML)
       if (t) seen.push(Number(t[1]))
     }
-    const [from, to] = [mark(g, 60)[0], mark(g, 3)[0]]
+    const [from, to] = [mark(g, 60, OUT.grip)[0], mark(g, 3, OUT.grip)[0]]
     expect(Math.min(...seen)).toBeCloseTo(from, -1)
     expect(Math.max(...seen)).toBeCloseTo(to, -1)
   })
@@ -478,7 +520,7 @@ describe('the result (CL §3)', () => {
       [1, L1, { at: 3, cog: 1 }],
       [1, L1, { at: 5, cog: 1 }],
       [3, L3, { at: 3, cog: 1 }],
-      [4, L4, { at: 31, cog: null }],
+      [4, L4, { at: 35, cog: null }],
       [5, L5, { at: 39, cog: null }],
     ] as const) {
       const end = (calm: boolean, hurried: boolean): string => {
@@ -515,8 +557,8 @@ describe('the owl’s nest (CL-18)', () => {
       expect(numbers(g, 'card')).toEqual(['3', '7', '11'])
       expect(layer(g, 'marks').querySelectorAll('ellipse')).toHaveLength(6)
       expect(g.key('Submit').node.disabled).toBe(true)
-      g.tap(nest(g, 31))
-      expect(work(g)?.at).toBe(31)
+      g.tap(nest(g, 35))
+      expect(work(g)?.at).toBe(35)
       const there = g.key('Take the owl out again').middle
       g.drag(there, nest(g, 23))
       expect(work(g)?.at).toBe(23)
@@ -524,37 +566,164 @@ describe('the owl’s nest (CL-18)', () => {
       expect(work(g)?.at).toBe(0)
       expect(g.key('Submit').node.disabled).toBe(true)
       // Every nest is its own, however near the next one is.
-      for (const n of [23, 26, 31, 35]) {
+      for (const n of [23, 28, 35, 43]) {
         g.tap(nest(g, n))
         expect(work(g)?.at).toBe(n)
       }
       // Let go of off the nests, it goes back to its perch.
       g.drag(g.key('Take the owl out again').middle, [window[0] / 2, window[1] * 0.45])
       expect(work(g)?.at).toBe(0)
-      g.press('Nest at 26')
-      expect(g.said()).toBe('The owl is in the nest at 26.')
+      g.press('Nest at 28')
+      expect(g.said()).toBe('The owl is in the nest at 28.')
       expect(g.key('Submit').node.disabled).toBe(false)
     })
 
   it('a quiet one: it sleeps, and every ring to the last nest is marked', () => {
-    const g = open(part, { window: WINDOWS.wide, kept: at(4, L4, { at: 26, cog: null }) })
+    const g = open(part, { window: WINDOWS.wide, kept: at(4, L4, { at: 28, cog: null }) })
     settle(g)
     expect(g.line()).toBe(RESULT.quiet)
-    expect(g.said()).toContain('it rang at 3, 7, 11, 15, 19, 23, 27, 31 and 35.')
+    expect(g.said()).toContain('it rang at 3, 7, 11, 15, 19, 23, 27, 31, 35, 39 and 43.')
     expect(numbers(g, 'card')).toEqual([
-      ...['3', '7', '11', '15', '19', '23', '27', '31', '35'],
+      ...['3', '7', '11', '15', '19', '23', '27', '31', '35', '39', '43'],
       'They are all odd.',
     ])
-    expect(layer(g, 'marks').querySelectorAll('ellipse')).toHaveLength(18)
+    expect(layer(g, 'marks').querySelectorAll('ellipse')).toHaveLength(22)
     expect(layer(g, 'rim').innerHTML).not.toContain('#f6b9a8')
     expect(g.played).not.toContain('flap')
   })
 
   it('where it rings: out of its feathers', () => {
-    const g = open(part, { window: WINDOWS.wide, kept: at(4, L4, { at: 31, cog: null }) })
+    const g = open(part, { window: WINDOWS.wide, kept: at(4, L4, { at: 35, cog: null }) })
     settle(g)
     expect(g.line()).toBe(RESULT.shaken)
     expect(layer(g, 'rim').innerHTML).toContain('#f6b9a8') // its own pink skin
+  })
+})
+
+describe('what is whose at level 4 (CL-18)', () => {
+  const arrows = (g: Stand): number =>
+    layer(g, 'rack').querySelectorAll('path[stroke="#fff"]').length
+  const unknown = (g: Stand): number =>
+    layer(g, 'rim').querySelectorAll('path[stroke="#fff0b8"]').length
+
+  it('it is the owl that moves, and no nest has been tried: arrows, a shuffle and question marks', () => {
+    const perch = (g: Stand): string => layer(g, 'rack').innerHTML
+    for (const window of Object.values(WINDOWS)) {
+      const g = open(part, { window, kept: kept(4, L4) })
+      expect(arrows(g)).toBe(window[0] < 500 ? 2 : 1)
+      expect(unknown(g)).toBe(4)
+      const seen = new Set<string>()
+      for (let t = 0; t < 4; t += 0.2) {
+        run(0.2)
+        seen.add(perch(g))
+      }
+      expect(seen.size).toBeGreaterThan(3)
+      g.press('Nest at 28')
+      run(0.5)
+      expect([arrows(g), unknown(g)]).toEqual([0, 3])
+      const still = perch(g)
+      run(1.3)
+      expect(perch(g)).toBe(still)
+      settle(g)
+      expect(unknown(g)).toBe(0)
+      g.game.stop()
+    }
+    // With reduce motion on it sits still, and the arrow is there all the same.
+    const g = open(part, { calm: true, window: WINDOWS.wide, kept: kept(4, L4) })
+    const still = perch(g)
+    run(4)
+    expect(perch(g)).toBe(still)
+    expect(arrows(g)).toBe(1)
+  })
+
+  it('the hand and the cog don’t look like something to take, until they run', () => {
+    const g = open(part, { window: WINDOWS.wide, kept: kept(4, L4) })
+    const both = (): boolean[] =>
+      ['hands', 'axle'].map((n) => layer(g, n).innerHTML.includes(`fill="${DULL.body}"`))
+    expect(both()).toEqual([true, true])
+    expect(layer(g, 'hands').querySelector('g[transform^="rotate"] ellipse')).toBeNull()
+    expect(layer(g, 'hands').querySelector('path[stroke="#fff"]')).toBeNull()
+    g.press('Nest at 28')
+    g.press('Submit')
+    run(0.2)
+    expect(both()).toEqual([false, false])
+  })
+
+  it('no nest’s own 48 px are in another’s, in any of the five windows, whatever the round', () => {
+    // Every pair of nests that there can be, as near as they come.
+    const pairs = new Map<string, Nests>()
+    for (const j of jobs<Nests>(4))
+      j.nests.forEach((n, i) => {
+        const before = j.nests[i - 1]
+        if (before !== undefined && n - before === APART)
+          pairs.set(`${String(before)} ${String(n)}`, j)
+      })
+    expect(pairs.size).toBeGreaterThan(8)
+    for (const window of Object.values(WINDOWS))
+      for (const [pair, j] of pairs) {
+        const g = open(part, { window, kept: kept(4, j.id) })
+        const [a, b] = pair.split(' ').map((n) => g.key(`Nest at ${n}`).middle)
+        const [dx, dy] = [Math.abs(a![0] - b![0]), Math.abs(a![1] - b![1])]
+        expect(Math.max(dx, dy), `${pair} in ${String(window)}`).toBeGreaterThanOrEqual(48)
+        g.game.stop()
+      }
+  }, 20_000)
+})
+
+describe('the rounds as they come (CL-25)', () => {
+  it('a player who stays at a level never gets one of the last four again', () => {
+    for (const level of LEVELS) {
+      const random = seededRandom(40 + level)
+      let state = { ...freshShop(), level, met: LEVELS }
+      const got: string[] = [ROUNDS.fixed[level]]
+      for (let i = 0; i < 400; i++) {
+        state = { ...state, lastId: got.at(-1)! }
+        got.push(nextPlay(state, ROUNDS, random).id)
+      }
+      got.forEach((id, i) => {
+        expect(got.slice(Math.max(0, i - NOT_FOR + 1), i), `level ${String(level)}`).not.toContain(
+          id,
+        )
+      })
+      // And all of a small level's rounds do come.
+      if (level === 3) expect(new Set(got).size).toBe(ROUNDS.pool(3).length)
+    }
+  })
+
+  it('at level 3 which comes next can’t be told: adding and multiplying are as likely', () => {
+    const all = jobs<Ring>(3)
+    for (let pile = 0; pile < NOT_FOR; pile++) {
+      const those = all.filter((_, i) => pileOf(3, i) === pile)
+      expect(those.filter((j) => j.cog.by === 'times')).toHaveLength(those.length / 2)
+    }
+    // After another level's round, any of them.
+    expect(ROUNDS.among!(3, 0, L1)).toBe(ROUNDS.pool(3))
+  })
+})
+
+describe('the result card (CL-10)', () => {
+  it('has numbers that are big in every window', () => {
+    for (const [shape, least] of [
+      ['wide', 32],
+      ['square', 38],
+      ['tablet', 38],
+      ['tall', 28],
+      ['small', 26],
+    ] as const) {
+      const window = WINDOWS[shape]
+      const g = open(part, { window, kept: at(1, L1, { at: 4, cog: 3 }) })
+      settle(g)
+      const svg = g.root.getElementById('art')!
+      const units = Number(svg.getAttribute('viewBox')?.split(' ')[2]) / window[0]
+      const size = (words: string): number =>
+        Number(
+          [...layer(g, 'card').querySelectorAll('text')]
+            .find((t) => t.textContent === words)
+            ?.getAttribute('font-size'),
+        ) / units
+      for (const v of ['19', '28']) expect(size(v), `${shape} ${v}`).toBeGreaterThan(least)
+      g.game.stop()
+    }
   })
 })
 
@@ -659,15 +828,65 @@ describe('the words', () => {
     'utf8',
   ).replaceAll('’', "'")
 
-  it('CL-24, EW-04: For real? has the spec’s own words and a drawing for each card', () => {
-    expect(DRAWINGS).toHaveLength(REAL.cards.length)
-    for (const s of [REAL.title, REAL.foot, ...REAL.cards.flatMap((c) => [c.head, c.text])])
+  it('CL-24, TS-57: For real? has the spec’s own words, a picture for each, and this round’s numbers', () => {
+    expect(PICTURES).toHaveLength(REAL.panels.length)
+    for (const s of [REAL.title, ...REAL.panels.flatMap((c) => [c.head, c.text])])
       expect(spec).toContain(s.replaceAll('’', "'"))
-    for (const d of DRAWINGS)
-      for (const calm of [true, false]) {
-        const svg = d(0, 0, { x: 0, y: 0, w: 260, h: 180 }, 1300, calm)
-        expect(svg.length).toBeGreaterThan(400)
-        expect(svg).not.toMatch(/NaN|undefined/)
+    for (const svg of PICTURES) {
+      expect(svg.length).toBeGreaterThan(400)
+      expect(svg).not.toMatch(/NaN|undefined/)
+    }
+    const story = CLOCK.story!
+    for (const [level, id, foot] of [
+      [
+        1,
+        L1,
+        'A clock knows only where to start, and which cog it has. That is enough for all 5 rings.',
+      ],
+      [
+        3,
+        L3,
+        'A clock knows only where to start, and which cog it has. That is enough for all 4 rings.',
+      ],
+      [4, L4, 'This clock’s cog has 4 teeth, so it rings every 4 minutes.'],
+      [5, L5, 'The red bell’s cog has 4 teeth, and the blue bell’s has 5.'],
+    ] as const) {
+      const line = footOf(jobOf(level, id))
+      expect(spoken(line)).toBe(foot)
+      if (level !== 3) expect(spec).toContain(foot.replaceAll('’', "'"))
+      const g = open(part, { kept: kept(level, id) })
+      g.press(LABEL.forReal)
+      expect(g.said()).toBe(told({ ...story, foot: line }))
+      g.game.stop()
+    }
+    // It gives nothing away.
+    for (const level of [1, 2, 3] as const)
+      for (const j of jobs<Ring>(level))
+        expect(spoken(footOf(j)).match(/\d+/g)).toEqual([String(j.want.length)])
+  })
+
+  it('TS-57: its button has a place of its own in every window', () => {
+    for (const window of [...Object.values(WINDOWS), [568, 320], [360, 640], [600, 500]] as const)
+      for (const level of LEVELS) {
+        const g = open(part, { window, kept: kept(level, ROUNDS.fixed[level]) })
+        const look = (): void => {
+          const real = g.key(LABEL.forReal)
+          expect(Math.min(real.w, real.h)).toBeGreaterThanOrEqual(48)
+          // Clear of the way back and the menu, and of everything else to press.
+          expect(real.x).toBeGreaterThanOrEqual(58)
+          expect(real.x + real.w).toBeLessThanOrEqual(window[0] - 58)
+          for (const b of g.all(/./))
+            if (b.node !== real.node)
+              expect(
+                b.x >= real.x + real.w - 0.2 ||
+                  real.x >= b.x + b.w - 0.2 ||
+                  b.y >= real.y + real.h - 0.2 ||
+                  real.y >= b.y + b.h - 0.2,
+                `${String(window)} ${b.node.getAttribute('aria-label') ?? ''}`,
+              ).toBe(true)
+        }
+        look()
+        g.game.stop()
       }
   })
 

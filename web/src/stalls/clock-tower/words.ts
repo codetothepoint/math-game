@@ -1,5 +1,6 @@
 // specs/stalls/w04-clock-tower.md §3 and §5: every word Clock Tower shows or a screen reader reads.
 import type { LessonPage } from '../bakery/logic/copy.ts'
+import type { Bit } from '../shop/board.ts'
 import { listed } from '../shop/say.ts'
 import type { Cog, Job, Meet, Nests, Ring, Rule } from './rounds.ts'
 
@@ -20,10 +21,12 @@ export const RESULT = {
   none: 'Not yet. No bell rings then.',
 } as const
 
+/** What of the rule is on the board before it is known (CL-04). */
+export const BLANK = { start: 'Start at', add: 'add' } as const
 /** What a rule is, in the few words the board has (CL-04). */
-export const START = (start: number): string => `Start at ${String(start)}`
+export const START = (start: number): string => `${BLANK.start} ${String(start)}`
 export const THEN = ({ by, n }: Cog): string =>
-  by === 'add' ? `add ${String(n)}` : `multiply by ${String(n)}`
+  by === 'add' ? `${BLANK.add} ${String(n)}` : `multiply by ${String(n)}`
 export const rule = ({ start, cog }: Rule): string => `${START(start)}, ${THEN(cog)}`
 /** What a cog has on it. */
 export const label = ({ by, n }: Cog): string => `${by === 'add' ? '+' : '×'}${String(n)}`
@@ -110,10 +113,28 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
   ],
 ]
 
-/** CL-24: the page on where this is done in the world. Its drawings are in real.ts, one for each card. */
+// The same colors as the clock's own: gold for what a round gives, and each bell's.
+const chip = (words: string, fill = '#ffd766'): Bit => ({ chip: words, fill, ink: '#2b2230' })
+const BELLS = ['#ffc4b8', '#c3dcf8'] as const
+const rungAll = (many: number): readonly Bit[] => [
+  'A clock knows only where to start, and which cog it has. That is enough for all ',
+  chip(String(many)),
+  ' rings.',
+]
+/** CL-24: what the page has to do with this round's numbers. It gives nothing away that the round asks for. */
+export function footOf(job: Job): readonly Bit[] {
+  if (job.kind === 'ring') return rungAll(job.want.length)
+  if (job.kind === 'nests') {
+    const n = String(job.cog.n)
+    return ['This clock’s cog has ', chip(n), ' teeth, so it rings every ', chip(n), ' minutes.']
+  }
+  const [a, b] = job.bells.map((r, i) => chip(String(r.cog.n), BELLS[i])) as [Bit, Bit]
+  return ['The red bell’s cog has ', a, ' teeth, and the blue bell’s has ', b, '.']
+}
+/** CL-24, TS-57: the page on where this is done in the world. Its pictures are in real.ts, one for each panel. */
 export const REAL = {
   title: 'Do clocks really count with cogs?',
-  cards: [
+  panels: [
     {
       head: 'Every tooth is one step',
       text: 'The teeth of a cog are all the same size, so every step is too.',
@@ -127,5 +148,5 @@ export const REAL = {
       text: 'In a music box, pins on a turning drum pluck the notes in order.',
     },
   ],
-  foot: 'A start, and the same step again and again. That is all a clock knows.',
+  foot: rungAll(5),
 } as const
