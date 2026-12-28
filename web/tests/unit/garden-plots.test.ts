@@ -615,7 +615,10 @@ describe('the shelf (GP-19)', () => {
     const g = end({ beds: [b(3, 4)], shelf: [b(2, 6)] })
     expect(g.line()).toBe(words.RESULT.all)
     expect(g.said()).toContain('2 rows of 6 has 12 holes for 12 seedlings. 3 rows of 4 has 12')
-    expect(end({ beds: [b(3, 5)], shelf: [b(2, 6)] }).line()).toBe(words.RESULT.empty)
+    // A bed that was only a try doesn't count, whether the shelf has them all or not.
+    expect(end({ beds: [b(3, 5)], shelf: [b(2, 6)] }).line()).toBe(words.RESULT.another)
+    expect(end({ beds: [b(3, 5)], shelf: [b(2, 6), b(3, 4)] }).line()).toBe(words.RESULT.all)
+    expect(end({ beds: [b(1, 2)], shelf: [b(2, 6), b(3, 4)] }).line()).toBe(words.RESULT.all)
     // One hole is no bed, and one that is there already is no other.
     expect(end({ beds: [b(1, 1)], shelf: [b(2, 6)] }).line()).toBe(words.RESULT.another)
     expect(end({ beds: [b(6, 2)], shelf: [b(2, 6)] }).line()).toBe(words.RESULT.another)

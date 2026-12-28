@@ -66,10 +66,10 @@ export const nothing = (g: Garden): Work => ({
   on: g.job === 'planter' ? g.trays.map(() => false) : [],
   shelf: [],
 })
-/** GP-19: what Submit judges. A bed that is dug but not planted yet goes on the shelf first, if it is a new one with room there. */
+/** GP-19: what Submit judges. A bed that holds the tray but isn't planted yet goes on the shelf first, if it is a new one with room there. One that doesn't hold it was only a try. */
 export function gathered(g: Garden, w: Work, room: number): Work {
   const b = w.beds[0]
-  if (g.job !== 'shelf' || !b || holes(b) < 2 || w.shelf.length >= room) return w
+  if (g.job !== 'shelf' || !b || holes(b) !== g.trays[0] || w.shelf.length >= room) return w
   return w.shelf.some((s) => same(s, b)) ? w : { ...w, beds: [ONE], shelf: [...w.shelf, b] }
 }
 /** GP-04. */
