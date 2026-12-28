@@ -45,7 +45,7 @@ export interface Looked<R extends Round> {
   readonly may?: (a: string, b: string | null) => boolean
   /** The windows it is looked at in, where that isn't all of CR-57's. */
   readonly windows?: readonly Size[]
-  /** The rounds of a level that are looked at beside the first. */
+  /** The rounds of a level that are looked at beside the first, each from another of its three steps: with fewer than 3 it is another step in every window. */
   readonly rounds?: number
 }
 /** Every fault of what is on the screen now. */
@@ -85,7 +85,7 @@ export function faults(
 }
 export function nothingTouches<R extends Round>(
   kind: Kind<R>,
-  { right, miss, may, windows, rounds = 2 }: Looked<R>,
+  { right, miss, may, windows, rounds = 3 }: Looked<R>,
 ): void {
   const part = {
     open: (box: HTMLElement, host: Parameters<typeof openShop>[1]) =>
@@ -96,7 +96,7 @@ export function nothingTouches<R extends Round>(
     ...(windows ? [] : NOTCHED),
   ]
   describe('nothing the player reads touches anything else it reads', () => {
-    for (const [window, safe] of all)
+    all.forEach(([window, safe], nth) => {
       it(`in a window of ${window.join(' by ')}${safe === NONE ? '' : ' with a notch'}`, () => {
         const bad = new Map<string, string>()
         const look = (g: Stand, where: string): void => {
@@ -107,30 +107,36 @@ export function nothingTouches<R extends Round>(
           const first = pool.find((r) => r.id === kind.rounds.fixed[level])
           const some = [
             first,
-            ...Array.from({ length: rounds }, (_, i) => pool[(i * 37 + 5) % pool.length]),
+            // One from each part of the pool, from its easiest rounds to its hardest, and others in every window.
+            ...Array.from({ length: rounds }, (_, i) => {
+              const part = pool.length / 3
+              return pool[Math.floor(((i + nth) % 3) * part + ((nth * 7 + level * 3 + 1) % part))]
+            }),
           ].filter((r) => r !== undefined)
           some.forEach((round, i) => {
             const fresh = (): Stand =>
               open(part, { window, safe, calm: true, kept: kept(level, round.id) })
-            const end = (g: Stand): void => {
+            const end = (g: Stand, way: 'Yes. ' | 'Not yet. '): void => {
               g.press(LABEL.submit)
               run(0.7)
               g.tap([window[0] / 2, window[1] / 2])
               run(0.2)
+              // What is looked at is what the shop's test says it is.
+              expect(g.line().startsWith(way), `${round.id}: "${g.line()}"`).toBe(true)
             }
             const g = fresh()
             look(g, `${round.id} at first`)
             right(g, round)
             run(0.6)
             look(g, `${round.id} before a right one`)
-            end(g)
+            end(g, 'Yes. ')
             look(g, `${round.id} right`)
             g.game.stop()
             const h = fresh()
-            miss(h, round, i)
+            miss(h, round, i + nth)
             run(0.6)
             look(h, `${round.id} before a miss`)
-            end(h)
+            end(h, 'Not yet. ')
             look(h, `${round.id} missed`)
             // HS-12: and as it is given back.
             h.press(LABEL.again)
@@ -141,5 +147,6 @@ export function nothingTouches<R extends Round>(
         }
         expect([...bad].map(([f, where]) => `${f}: ${where}`)).toEqual([])
       }, 30_000)
+    })
   })
 }
