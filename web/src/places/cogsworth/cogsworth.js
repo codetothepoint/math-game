@@ -1,0 +1,54 @@
+// Evenwheel at play (its id is cogsworth; ../town/play.js has all that it shares with the other towns).
+// specs/design/world-04/cogsworth/evenwheel.md
+import { SUN } from '../../drawing/kit.js'
+import { makeTown } from '../town/play.js'
+import { CAST } from './cast.js'
+import { buildCountry } from './country.js'
+import { MIDDLE, ROWS, WORKSHOP, hop, mend, middle, oil, onTooth, weed } from './days.js'
+import { COG, YAW } from './land.js'
+import { ROOMS } from './rooms.js'
+import { buildTown } from './town.js'
+
+export const makeCogsworth = makeTown({
+  stallOf: {
+    barn: 'feed-barn',
+    garden: 'garden-plots',
+    clock: 'clock-tower',
+    hall: 'town-hall-errands',
+  },
+  about: 'a town round four great cogs of stone that lie in the grass, tooth in tooth',
+  yaw: YAW,
+  sun: SUN,
+  light: { at: [-2, -1], half: [52, 47] },
+  ground: 0xa5d48c,
+  room: [46, 62],
+  first: [3, 0],
+  dir: YAW + 0.2,
+  build: buildTown,
+  country: buildCountry,
+  cast: {
+    barn: CAST.george,
+    garden: CAST.janaki,
+    clock: CAST.elsie,
+    hall: CAST.maryam,
+    christiaan: CAST.christiaan,
+    evelyn: CAST.evelyn,
+    abbas: CAST.abbas,
+    fe: CAST.fe,
+    yuan: CAST.yuan,
+    norbert: CAST.norbert,
+  },
+  rooms: ROOMS,
+  visits: { doors: ['hall', 'garden', 'clock', 'barn'], counters: ['barn', 'garden', 'clock', 'hall'] },
+  plans: { mend, hop, middle, weed, oil },
+  people(person, { keepers, stalls }) {
+    for (const [id, turn] of Object.entries({ barn: -0.2, garden: 0.1, clock: 0.15, hall: 0.3 }))
+      person(id, ...keepers[id], { face: stalls[id].f.a + turn })
+    person('christiaan', ...WORKSHOP, { plan: 'mend', push: 'clock', rest: 4, v: 1.1, face: 0.6 })
+    person('evelyn', ...onTooth(COG.garden, 3), { plan: 'hop', rest: 0.5, v: 2 })
+    person('abbas', ...MIDDLE[0], { plan: 'middle', rest: 9, v: 1.05, face: YAW })
+    person('fe', 14.6, 15.2, { plan: 'stroll', push: 'pram', rest: 2, v: 1.25 })
+    person('yuan', ...ROWS[1], { plan: 'weed', rest: 5, v: 1.3, face: 0.4 })
+    person('norbert', -12.6, -12.6, { plan: 'oil', rest: 3, v: 1.6 })
+  },
+})

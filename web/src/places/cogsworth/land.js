@@ -1,0 +1,73 @@
+// The lie of Evenwheel (specs/design/world-04/cogsworth/evenwheel.md §3), as plain numbers. x runs east, z runs south, and (0, 0) is
+// the middle of the ring, where all four cogs face each other.
+
+/** The usual view looks north-west, from the gardens and the river. */
+export const YAW = Math.PI / 4
+const TAU = Math.PI * 2
+
+/* ---- the ring ---- */
+/** So much of a cog's radius goes to each tooth, so any two of them mesh. */
+export const PER_TOOTH = 0.3
+/** How far a tooth reaches past that radius, how deep the gaps go, and how wide it is at its foot and its tip, of the way to the next. */
+export const TOOTH = { out: 0.42, deep: 0.52, foot: 0.62, tip: 0.36 }
+/** The dark paving round the teeth goes so far past the radius. Where two cogs meet, it is what lies between their teeth. */
+export const RIM = 0.72
+
+/**
+ * The four cogs. r: the radius at which they touch. turn: which way its first tooth points, from east towards south. Four circles that
+ * touch in a ring can be pushed into many shapes; in this one a tooth lies in a gap at all four places. hub: how far its round
+ * middle goes. bed: how far out the flowers are, of the lawns between its spokes. tone: by turns, all the way round.
+ */
+export const COGS = [
+  { id: 'clock', teeth: 30, x: -8.5508, z: -7.7668, turn: 0, spokes: 6, hub: 3.55, tone: 0 },
+  { id: 'hall', teeth: 24, x: 7.5682, z: -6.1495, turn: 0.0941, spokes: 4, hub: 2.3, tone: 1 },
+  { id: 'garden', teeth: 20, x: 5.1499, z: 6.8271, turn: 0.1353, spokes: 5, hub: 2.25, tone: 0 },
+  { id: 'barn', teeth: 18, x: -6.2438, z: 6.4472, turn: 0.0945, spokes: 3, hub: 1.75, tone: 1 },
+].map((c) => ({ ...c, r: c.teeth * PER_TOOTH }))
+export const COG = Object.fromEntries(COGS.map((c) => [c.id, c]))
+/** Which way the gap between two teeth points that is nearest to this way. */
+export const gapAt = ({ teeth, turn }, a) => {
+  const step = TAU / teeth
+  return turn + (Math.round((a - turn) / step - 0.5) + 0.5) * step
+}
+
+/* ---- the four stalls: the middle of each one's front, and the way it faces ---- */
+export const TOWER = { x: -15.1, z: -19.6, w: 5, d: 5, a: 0.5 }
+export const HALL = { x: 9.9, z: -18.6, w: 10, d: 6, a: 0, porch: 1.7 }
+export const SHED = { x: 20.2, z: 5, w: 6.4, d: 3.8, a: 0 }
+export const BARN = { x: -16, z: 7.2, w: 7.4, d: 9, a: Math.PI / 2 }
+
+/** The sieve wall, a hundred tiles behind the ring. */
+export const SIEVE = { x: -3, z: -18.9, a: 0.22 }
+
+/* ---- where small games go: each is left empty, with room round it (evenwheel.md §6) ---- */
+export const SPOTS = {
+  middle: { x: 0, z: 0, r: 1.1 },
+  pots: { x: COG.garden.x, z: COG.garden.z, r: 1.2 },
+  dovecote: { x: -12.9, z: 14.4, r: 0.8 },
+  cats: { x: 16, z: -13.6, r: 1.5 },
+}
+
+/* ---- the paddock: a fence all round, and one across it with a gap for the stile ---- */
+export const PADDOCK = { x0: -35, x1: -14.8, z0: 15.4, z1: 24.6, across: -23.6, stile: 17.6 }
+
+/* ---- the river, along the east ---- */
+const wave = (d, a, s) => a * (1 - Math.cos(d * s))
+export const LANDING = { z: 14, w: 2.5, x1: 34.6 }
+export const bank = (z) => {
+  const d = z - LANDING.z
+  return 32 + wave(d, 1.2, 0.08) + wave(d, 0.4, 0.21) + wave(d, 7, 0.018)
+}
+export const farBank = (z) => bank(z) + 9 + 0.7 * Math.sin(z * 0.13)
+
+/** It is all level. */
+export const height = () => 0
+/** How far people go: past this it is only country. */
+export const REACH = { x0: -39, z0: -33, z1: 30 }
+export const GRID = { x0: -41, z0: -35, nx: 313, nz: 269 }
+/** Where nobody can be, however little room they take beyond m: in the water, or off the edge of the town. */
+export const blocked = (x, z, m) =>
+  x < REACH.x0 + m ||
+  z < REACH.z0 + m ||
+  z > REACH.z1 - m ||
+  (x > bank(z) - 0.25 - m && !(x < LANDING.x1 - 0.1 - m && Math.abs(z - LANDING.z) < LANDING.w - m))

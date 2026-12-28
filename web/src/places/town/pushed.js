@@ -147,4 +147,46 @@ export const PUSH = {
     for (const s of [-1, 1]) wheel(R, kit, g, s * 0.42, 0.27, 0.14, 0.27, '#fbc84a', '#7d4a0c')
     return g
   },
+  /** A flat cart with a grandfather clock standing on it, its face to whoever comes the other way. */
+  clock(R, kit = KIT) {
+    const wood = { c: '#a5642f', ink: '#5e3112', w: 0.7 },
+      oak = { c: '#8a4a26', ink: '#3a1a0c', w: 0.8 },
+      brass = { c: '#e8b23c', ink: '#6e4606', w: 0.6 },
+      g = pushed(R, kit, (k) => {
+        k.box(0, 0.3, 0.08, 0.7, 0.1, 0.84, { c: '#c8452f', ink: '#561409', tc: '#d9a566' })
+        for (const s of [-1, 1])
+          k.rod([s * 0.24, 0.4, -0.3], [s * 0.24, 0.98, -0.74], 0.032, 6, wood)
+        k.rod([-0.27, 0.98, -0.74], [0.27, 0.98, -0.74], 0.036, 6, wood)
+        k.box(0, 0, -0.26, 0.08, 0.3, 0.08, wood)
+        // its foot, its long case with the pendulum behind glass, and its head
+        k.box(0, 0.4, 0.14, 0.5, 0.3, 0.4, oak)
+        k.box(0, 0.7, 0.14, 0.38, 0.66, 0.32, oak)
+        k.box(0, 1.36, 0.14, 0.54, 0.48, 0.42, oak)
+        k.push().move(0, 1.84, 0.14)
+        k.slab(disc(0.26, 12, 0, 0, 0, Math.PI), -0.2, 0.2, oak)
+        k.pop()
+        k.ball(0, 2.16, 0.14, 0.055, { ...brass, n: 8, m: 5 })
+        // the same from the front and from the back, so that it reads from every side
+        for (const s of [0, 1]) {
+          k.push()
+            .move(0, 0, 0.14)
+            .ry(s * Math.PI)
+          k.face(disc(0.2, 16, 0, 1.6), 0.215, '#fffaf0')
+          k.path(
+            disc(0.2, 16, 0, 1.6).map((p) => [...p, 0.22]),
+            '#6e4606',
+            0.7,
+            true,
+          )
+          k.seg([0, 1.6, 0.225], [0, 1.74, 0.225], '#13212c', 0.7)
+          k.seg([0, 1.6, 0.225], [0.09, 1.55, 0.225], '#13212c', 0.9)
+          k.box(0, 0.8, 0.16, 0.22, 0.46, 0.01, { c: '#4a2318', ink: '#e8b23c', w: 0.6, edge: 0 })
+          k.seg([0, 1.24, 0.176], [0.02, 0.94, 0.176], '#e8b23c', 0.7)
+          k.slab(disc(0.065, 10, 0.02, 0.92), 0.17, 0.185, { ...brass, edge: 0 })
+          k.pop()
+        }
+      })
+    for (const s of [-1, 1]) wheel(R, kit, g, s * 0.41, 0.24, 0.2, 0.24, '#e8b23c', '#6e4606')
+    return g
+  },
 }
