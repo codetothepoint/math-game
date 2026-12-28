@@ -10,7 +10,7 @@ import { fair } from './fair.ts'
 import { at } from './folk.ts'
 import { desk, room } from './hall.ts'
 import { art } from './lessons.ts'
-import { body, keys as signs, paper, rowAt, wheel, works } from './machine.ts'
+import { body, keys as signs, paper, rowAt, undoAt, wheel, works } from './machine.ts'
 import { plan, TAG, type Plan } from './plan.ts'
 import { judge, OPS, ROUNDS, sum, type Answer, type Errand, type Op } from './rounds.ts'
 import { PICTURES } from './real.ts'
@@ -632,6 +632,14 @@ function make(shop: Shop): ShopGame<Errand> {
         return
       }
       const { answer, lines } = sums()
+      // The arrow reaches out over the paper's edge, so it comes before what is beside it (TE-05).
+      if (lines.length) {
+        const arrow = undoAt(q.paper, lines.length - 1)
+        if (Math.hypot(a.x - arrow.x, a.y - arrow.y) < Math.max(arrow.r + 2, 24 * q.dp)) {
+          undo()
+          return
+        }
+      }
       if (work.hung !== null && answer?.rest) {
         const i = q.three.findIndex((r) => inside(r, a, 4))
         const how = READS[i]

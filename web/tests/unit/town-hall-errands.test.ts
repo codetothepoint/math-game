@@ -310,6 +310,34 @@ describe('the adding machine (TE-02 to TE-05)', () => {
     expect(work(g)).toEqual({ first: null, steps: [], left: 0, right: 1, hung: null })
   })
 
+  it('TE-05: all of the arrow can be tapped, also past the paper’s edge', () => {
+    for (const window of [...Object.values(WINDOWS), [568, 320]] as const)
+      for (const steps of [1, 2]) {
+        const e = first(5)
+        const made = { first: 0, steps: [['x', 1] as const, ['+', 2] as const].slice(0, steps) }
+        const g = open(part, { window, kept: at(5, e, made) })
+        const art = g.root.getElementById('art')!
+        const [x0, y0, wide] = art.getAttribute('viewBox')!.split(' ').map(Number)
+        const k = window[0] / wide!
+        const arrow = art.querySelector('ellipse[fill="#ffe07a"][stroke="#8a5a08"]')!.parentElement!
+        const [x, y, s] = [...arrow.getAttribute('transform')!.matchAll(/-?[\d.]+/g)].map(Number)
+        const mid = [(x! - x0!) * k, (y! - y0!) * k] as const
+        const r = Math.max(23, 22 * s! * k)
+        for (let i = 0; i < 8; i++) {
+          const way = (i / 8) * Math.PI * 2
+          g.tap([mid[0] + Math.cos(way) * r, mid[1] + Math.sin(way) * r])
+          expect(work(g)?.steps, `${String(window)} ${String(steps)} ${String(i)}`).toHaveLength(
+            steps - 1,
+          )
+          expect(work(g)?.hung).toBeNull()
+          // And the step once more.
+          g.press(steps === 1 ? 'Times' : 'Plus')
+          expect(work(g)?.steps).toHaveLength(steps)
+        }
+        g.game.stop()
+      }
+  })
+
   it('TE-06: an answer that comes out even stands there at once, and comes off again; a new step takes it off', () => {
     const e = first(5)
     const g = open(part, { window: WINDOWS.wide, kept: at(5, e, { first: 0, steps: [['x', 1]] }) })

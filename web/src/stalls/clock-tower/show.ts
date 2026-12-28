@@ -3,6 +3,7 @@ import type { Effect } from '../../sound/clips.ts'
 import { ease, lerp, type Step } from '../../town-games/stage.ts'
 import type { Judged } from '../shop/kind.ts'
 import {
+  beforeTop,
   partsAt,
   quiet,
   rings,
@@ -402,7 +403,7 @@ export function result(
       right: parts < 0,
       line: parts < 0 ? RESULT.right : parts === 0 ? RESULT.first : RESULT.later,
       steps,
-      told: NAME.rang(job, rang),
+      told: NAME.rang(job, rang.slice(0, beforeTop({ start: made.at, cog }, rang.length))),
     }
   }
   if (job.kind === 'nests') {

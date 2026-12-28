@@ -2,6 +2,7 @@
 // between them, works that turn, a bell, and a strip of paper with every step on it.
 import { widthOf } from '../bakery/view/writing.js'
 import { box, line, oval, path } from '../../town-games/draw.ts'
+import type { Point } from '../../town-games/stage.ts'
 import type { Rect } from '../shop/kind.ts'
 import { MADE, sign } from '../shop/look.ts'
 import { at } from './folk.ts'
@@ -178,6 +179,12 @@ export const rowAt = (r: Rect, i: number): Rect => ({
   w: r.w,
   h: rowH(r),
 })
+/** The arrow that takes the last step back: its middle, on the paper's edge, and how big it is drawn. */
+export function undoAt(r: Rect, i: number): Point & { readonly r: number } {
+  const b = rowAt(r, i)
+  const w = Math.min(rowH(r) - 8, 42)
+  return { x: b.x + b.w - w * 0.12, y: b.y + b.h / 2 - 3, r: (w * 22) / 46 }
+}
 /** The strip of paper: a line for every step, the player's answers in the player's ink, and an arrow at the last one. */
 export function paper(p: Plan, lines: readonly Line[], fresh: number): string {
   const r = p.paper
@@ -212,13 +219,14 @@ export function paper(p: Plan, lines: readonly Line[], fresh: number): string {
       const last = i === lines.length - 1
       const [wa, wz] = [widthOf(a, size, 700), widthOf(z, size, 700)]
       const y = b.y + b.h / 2 - 3
+      const back = undoAt(r, i)
       const arrow = last
         ? at(
-            b.x + b.w - arrowW * 0.12,
-            y,
+            back.x,
+            back.y,
             oval(0, 0, 22, 22, { fill: '#ffe07a', ink: '#8a5a08', w: 3.6 }) +
               path('M-10 -5H3Q11 -5 11 2.5T3 10H-4M-4 -11L-10 -5L-4 1', { ink: '#8a5a08', w: 4 }),
-            arrowW / 46,
+            back.r / 22,
           )
         : ''
       return (

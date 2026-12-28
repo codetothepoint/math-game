@@ -7,7 +7,7 @@ import type { Rect } from '../shop/kind.ts'
 import { GIVEN, MADE, plaque, sign, TERM } from '../shop/look.ts'
 import type { Hue } from './face.ts'
 import { bell } from './loft.ts'
-import { BLANK } from './words.ts'
+import { BLANK, PAST } from './words.ts'
 
 const n = (v: number): string => String(Math.round(v * 10) / 10)
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
@@ -85,6 +85,8 @@ export interface Row {
   /** What rang so far, and how far each has come down. */
   readonly rang: readonly number[]
   readonly drop: readonly number[]
+  /** How many of them came before the hand went past the top: the row ends there (CL-17). */
+  readonly before: number
   /** The first place where they part, or -1. */
   readonly parts: number
   readonly names: readonly [asked: string, did: string]
@@ -126,7 +128,21 @@ export function minutes(r: Rect, c: Row, least: number): string {
   let under = ''
   c.rang.forEach((v, i) => {
     const t = c.drop[i] ?? 0
-    if (t <= 0) return
+    if (t <= 0 || i > c.before) return
+    if (i === c.before) {
+      // A small word over a number, as high together as one of the others.
+      const half = clamp(size * 0.56, least, 30)
+      under += at(
+        x(i),
+        below - (1 - t) * size * 1.1,
+        pop(t),
+        fade(
+          t * 2,
+          sign(0, -half * 0.52, PAST[0], half, MADE) + sign(0, half * 0.52, PAST[1], half, MADE),
+        ),
+      )
+      return
+    }
     const ok = v === c.want[i]
     under += at(
       x(i),
@@ -143,7 +159,7 @@ export function minutes(r: Rect, c: Row, least: number): string {
     let why = ''
     for (let i = 1; i < many; i++) {
       why += hop(x(i - 1) + 7, x(i) - 7, y - size * 0.6, arc, c.names[0], label, '#5a4a3c')
-      if (!right)
+      if (!right && i <= c.before)
         why += hop(x(i - 1) + 7, x(i) - 7, below + size * 0.6, -arc, c.names[1], label, MADE)
     }
     if (!right) {

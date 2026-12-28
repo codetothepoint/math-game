@@ -229,7 +229,7 @@ function make(shop: Shop): ShopGame<Job> {
       const q = p()
       if (round.kind === 'nests') {
         const over = nestUnder(a)
-        if (inside(q.rack, a) || (over !== null && over === work.at))
+        if (work.at === NOWHERE ? inside(q.rack, a) : over === work.at)
           held = { what: 'owl', at: a, moved: false }
         return
       }
@@ -290,7 +290,7 @@ function make(shop: Shop): ShopGame<Job> {
           // Let go off the nests, it goes home. In its own nest it stays.
           if (over === null || over !== work.at) settle(over ?? NOWHERE)
           else refresh()
-        } else if (over !== null) settle(over)
+        } else if (over !== null && !far) settle(over)
         else if (h) shop.play('coo')
       } else refresh()
     },

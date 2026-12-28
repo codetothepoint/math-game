@@ -11,6 +11,7 @@ import * as part from '../../src/stalls/clock-tower/open.ts'
 import { PICTURES } from '../../src/stalls/clock-tower/real.ts'
 import {
   APART,
+  beforeTop,
   nextOf,
   NOT_FOR,
   onFace,
@@ -461,13 +462,48 @@ describe('the result (CL §3)', () => {
     expect(numbers(g, 'card')).toEqual(expect.arrayContaining(['10', '22', '+6', '+12', '52']))
   })
 
-  it('CL-17: past 60 the hand goes on round, and the card has the mark it rang at', () => {
-    const g = played(3, L3, { at: 20, cog: 3 })
-    // 20, 60, 60, 60: three times as far from the top is the top again.
-    expect(g.said()).toContain('It rang at 20, 60, 60 and 60.')
-    const h = played(1, L1, { at: 50, cog: 3 })
-    expect(h.said()).toContain('It rang at 50, 56, 2, 8 and 14.')
-    expect(text(h, 'hands')).toBe('14')
+  it('CL-17: past 60 the hand goes on round, and the player’s row ends there', () => {
+    for (const [level, id, made, rang, by, ends] of [
+      [3, L3, { at: 3, cog: 3 }, ['3', '9', '27'], '×3', '21'],
+      [3, L3, { at: 20, cog: 3 }, ['20', '60'], '×3', '60'],
+      [1, L1, { at: 50, cog: 3 }, ['50', '56'], '+6', '14'],
+      // With one ring before the top there is still what became of it.
+      [1, L1, { at: 57, cog: 1 }, ['57'], '+4', '13'],
+    ] as const) {
+      const want = jobOf<Ring>(level, id).want.map(String)
+      const g = played(level, id, made)
+      const card = numbers(g, 'card')
+      expect(card.slice(want.length, want.length + rang.length + 2)).toEqual([
+        ...rang,
+        ...words.PAST,
+      ])
+      // An arc from each of them to the next, and the last to where it went past the top.
+      const own = by === '+4' ? want.length - 1 : 0
+      expect(card.filter((t) => t === by)).toHaveLength(rang.length + own)
+      const list =
+        rang.length === 1 ? rang[0]! : `${rang.slice(0, -1).join(', ')} and ${rang.at(-1)!}`
+      expect(g.said()).toContain(`It rang at ${list}, and then the hand went past 60. It was to`)
+      expect(text(g, 'hands')).toBe(ends)
+      g.game.stop()
+    }
+  })
+
+  it('CL-17: every arc of the player’s row is true, and where the rows part is always in it', () => {
+    for (const level of [1, 2, 3] as const)
+      for (const j of jobs<Ring>(level))
+        for (const cog of j.rack)
+          for (let start = 1; start < 60; start++) {
+            const all = rings({ start, cog }, j.want.length)
+            const before = beforeTop({ start, cog }, all.length)
+            const raw = (v: number): number => (cog.by === 'add' ? v + cog.n : v * cog.n)
+            const row = all.slice(0, before)
+            const bad = [
+              row.some((v, i) => i > 0 && v !== raw(row[i - 1]!)),
+              before < all.length && raw(row.at(-1)!) <= 60,
+              partsAt(j, all) >= before,
+            ]
+            expect(bad.indexOf(true), `${j.id} ${String(start)} ${words.label(cog)}`).toBe(-1)
+          }
   })
 
   it('CL-10: what it says of a right pattern is true, and is one of the spec’s kinds', () => {
@@ -492,8 +528,15 @@ describe('the result (CL §3)', () => {
       kinds.add(s.startsWith('The last') ? 'digits' : s)
     }
     for (const level of [1, 2, 3] as const) for (const j of jobs<Ring>(level)) check(j.want, j.cog)
-    for (const j of jobs<Nests>(4)) check(rings(j, 8), j.cog)
-    expect(kinds.size).toBe(6)
+    expect(kinds.has('digits')).toBe(true)
+    // So many last digits that nobody could take them in, it never lists.
+    const digits = kinds.size
+    for (const j of jobs<Nests>(4)) {
+      const all = rings(j, Math.floor((j.nests.at(-1)! - j.start) / j.cog.n) + 1)
+      check(all, j.cog)
+      if (all.length > 6) expect(words.about(all, j.cog), j.id).not.toContain('digits')
+    }
+    expect(digits).toBe(6)
   })
 
   it('is over soon enough', () => {
@@ -578,6 +621,20 @@ describe('the owl’s nest (CL-18)', () => {
       expect(g.key('Submit').node.disabled).toBe(false)
     })
 
+  it('from its branch the owl is taken only while it is on it', () => {
+    const g = open(part, { window: WINDOWS.wide, kept: kept(4, L4) })
+    g.drag([760, 215], nest(g, 28))
+    expect(work(g)?.at).toBe(28)
+    g.drag([760, 215], [780, 175])
+    expect(work(g)?.at).toBe(28)
+    g.drag([760, 215], nest(g, 43))
+    expect(work(g)?.at).toBe(28)
+    g.tap([760, 215])
+    expect(work(g)?.at).toBe(28)
+    g.drag(g.key('Take the owl out again').middle, [780, 175])
+    expect(work(g)?.at).toBe(0)
+  })
+
   it('a quiet one: it sleeps, and every ring to the last nest is marked', () => {
     const g = open(part, { window: WINDOWS.wide, kept: at(4, L4, { at: 28, cog: null }) })
     settle(g)
@@ -587,6 +644,14 @@ describe('the owl’s nest (CL-18)', () => {
       ...['3', '7', '11', '15', '19', '23', '27', '31', '35', '39', '43'],
       'They are all odd.',
     ])
+    // Its bell is beside them all, and over none.
+    const bell = /translate\(([\d.]+) /.exec(
+      layer(g, 'card').querySelector('g[transform*="scale"]')!.getAttribute('transform')!,
+    )![1]
+    const first = Math.min(
+      ...[...layer(g, 'card').querySelectorAll('text')].map((t) => Number(t.getAttribute('x'))),
+    )
+    expect(Number(bell)).toBeLessThan(first - 25)
     expect(layer(g, 'marks').querySelectorAll('ellipse')).toHaveLength(22)
     expect(layer(g, 'rim').innerHTML).not.toContain('#f6b9a8')
     expect(g.played).not.toContain('flap')
@@ -610,7 +675,7 @@ describe('what is whose at level 4 (CL-18)', () => {
     const perch = (g: Stand): string => layer(g, 'rack').innerHTML
     for (const window of Object.values(WINDOWS)) {
       const g = open(part, { window, kept: kept(4, L4) })
-      expect(arrows(g)).toBe(window[0] < 500 ? 2 : 1)
+      expect(arrows(g)).toBe(2)
       expect(unknown(g)).toBe(4)
       const seen = new Set<string>()
       for (let t = 0; t < 4; t += 0.2) {
@@ -633,8 +698,51 @@ describe('what is whose at level 4 (CL-18)', () => {
     const still = perch(g)
     run(4)
     expect(perch(g)).toBe(still)
-    expect(arrows(g)).toBe(1)
+    expect(arrows(g)).toBe(2)
   })
+
+  it('its arrows are clear of every nest and at none, in any window, whatever the round', () => {
+    // As few rounds as have a nest at every minute there can be one at.
+    const seen = new Set<number>()
+    const some = jobs<Nests>(4).filter((j) => {
+      const fresh = j.nests.some((n) => !seen.has(n))
+      for (const n of j.nests) seen.add(n)
+      return fresh
+    })
+    expect(seen.size).toBeGreaterThan(35)
+    for (const window of [...Object.values(WINDOWS), [568, 320]] as const)
+      for (const j of some) {
+        const g = open(part, { window, kept: kept(4, j.id) })
+        const view = g.root.getElementById('art')!.getAttribute('viewBox')!.split(' ').map(Number)
+        const k = window[0] / view[2]!
+        const to = (x: number, y: number) => [(x - view[0]!) * k, (y - view[1]!) * k] as const
+        const nests = g.all(/^Nest at/)
+        const hit: string[] = []
+        for (const el of layer(g, 'rack').querySelectorAll('path[stroke="#fff"]')) {
+          const w = (Number(el.getAttribute('stroke-width')) / 2) * k
+          const v = [...el.getAttribute('d')!.matchAll(/-?[\d.]+/g)].map(Number)
+          const points = Array.from({ length: v.length / 2 }, (_, i) =>
+            to(v[i * 2]!, v[i * 2 + 1]!),
+          )
+          // The way it points: from the bend of its curve to its end.
+          const [bend, tip] = [points[1]!, points[2]!]
+          const [dx, dy] = [tip[0] - bend[0], tip[1] - bend[1]]
+          const far = Math.hypot(dx, dy)
+          // Upright the nests are all over it, with the board between: there it only ends well before them.
+          for (let s = 0; s < (window[0] < 500 ? 40 : 240); s += 6)
+            points.push([tip[0] + (dx / far) * s, tip[1] + (dy / far) * s])
+          for (const n of nests)
+            if (
+              points.some(
+                ([x, y]) => x > n.x - w && x < n.x + n.w + w && y > n.y - w && y < n.y + n.h + w,
+              )
+            )
+              hit.push(n.node.getAttribute('aria-label')!)
+        }
+        expect(hit, `${j.id} in ${String(window)}`).toEqual([])
+        g.game.stop()
+      }
+  }, 30_000)
 
   it('the hand and the cog don’t look like something to take, until they run', () => {
     const g = open(part, { window: WINDOWS.wide, kept: kept(4, L4) })

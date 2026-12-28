@@ -10,7 +10,7 @@ import { BLUE, cog, BRASS, DULL, VIOLET } from './gear.ts'
 import { house, ledge } from './loft.ts'
 import { nestBack, nestFront, nestTag, owl, type State } from './owl.ts'
 import { between, mix, nestAt, type Clock, type Plan } from './plan.ts'
-import { onFace, partsAt, type Cog, type Job } from './rounds.ts'
+import { beforeTop, onFace, partsAt, type Cog, type Job } from './rounds.ts'
 import type { Show } from './show.ts'
 import { folk } from './stagehand.ts'
 import { HUES, meetCard, nestCard } from './strips.ts'
@@ -156,6 +156,7 @@ export function draughtsman(stage: Stage): (q: Plan, look: Look) => void {
                 wiped: job.want.map((_, i) => show.drop[i] ?? 0),
                 rang: show.rang,
                 drop: show.drop,
+                before: beforeTop({ start: look.at, cog: look.on ?? job.cog }, job.want.length),
                 parts: ended
                   ? partsAt(job, show.rang.length < job.want.length ? job.want : show.rang)
                   : -1,
@@ -384,25 +385,18 @@ const shuffle = (t: number, k: number): string => {
   if (p >= 1) return '0 0'
   return `${n(Math.sin(p * Math.PI * 2) * 9 * k)} ${n(-Math.abs(Math.sin(p * Math.PI * 4)) * 4 * k)}`
 }
-/** An arrow from it towards the nests: they are over it in an upright window, and else beside it. */
-function invited(cx: number, y: number, k: number, both: boolean): string {
-  return (both ? [-1, 1] : [-1])
+/** An arrow each way from it: it can go to any of the nests, so neither is at one of them. */
+function invited(cx: number, y: number, k: number): string {
+  return [-1, 1]
     .map((side) => {
       const x = (v: number): string => n(cx + side * v * k)
       const up = (v: number): string => n(y - v * k)
-      return both
-        ? bent(
-            `M${x(46)} ${up(28)}Q${x(74)} ${up(38)} ${x(76)} ${up(72)}`,
-            `M${x(65)} ${up(61)}L${x(76)} ${up(74)}L${x(86)} ${up(60)}`,
-            MINE.dark,
-            4.6 * k,
-          )
-        : bent(
-            `M${x(46)} ${up(66)}Q${x(74)} ${up(92)} ${x(108)} ${up(56)}`,
-            `M${x(106)} ${up(75)}L${x(110)} ${up(54)}L${x(90)} ${up(58)}`,
-            MINE.dark,
-            4.6 * k,
-          )
+      return bent(
+        `M${x(46)} ${up(28)}Q${x(74)} ${up(38)} ${x(76)} ${up(72)}`,
+        `M${x(65)} ${up(61)}L${x(76)} ${up(74)}L${x(86)} ${up(60)}`,
+        MINE.dark,
+        4.6 * k,
+      )
     })
     .join('')
 }
@@ -451,7 +445,7 @@ function rack(q: Plan, look: Look): string {
         { fill: '#6fb45a', w: 3.4 },
       ) +
       (mine === 0 && held?.what !== 'owl'
-        ? invited(cx, y, k, q.shape === 'tall') +
+        ? invited(cx, y, k) +
           `<g transform="translate(${shuffle(clock, k)})">${at(cx, y - 4, k * settles(look.land), owl('tired', clock))}</g>`
         : '')
     )

@@ -62,15 +62,16 @@ export function nestCard(r: Rect, job: Nests, show: Show, nest: number, least: n
   if (z > 0.5) {
     const note = about(all, job.cog)
     const ns = clamp((r.w - 50) / wideOf(note), least, 36)
-    const inner = { ...r, x: r.x + 14, w: r.w - 28 }
-    const size = biggest(all.length, inner.w, r.h - ns * 2.6 - 44, least)
+    // The bell is beside them all, as on the first levels' cards.
+    const inner = { ...r, x: r.x + 46, w: r.w - 60 }
+    const size = biggest(all.length, inner.w, r.h - ns * 2.6 - 8, least)
     const high = rowsOf(all.length, inner.w, size).rows * size * 1.45
-    const top = r.y + (r.h - high - ns * 1.7 - 36) / 2 + 36
+    const top = r.y + (r.h - high - ns * 1.7) / 2
     const hit = all.includes(nest) ? { at: nest, fill: '#ffe0c2', ink: TERM } : null
     const it = list(inner, top, all, size, GIVEN, hit)
     s += fade(
       z * 2 - 1,
-      chime(r.x + r.w / 2, top - 12, 38) +
+      chime(r.x + 28, top + high / 2, 34) +
         it.svg +
         fade(show.why, sign(r.x + r.w / 2, it.end + ns, note, ns, '#17703a')),
     )
