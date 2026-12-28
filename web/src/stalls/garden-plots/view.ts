@@ -8,11 +8,12 @@ import { cap } from '../shop/look.ts'
 import { bedBox, grown, holesIn, lawn, plot, spade, strings, strip, type Grid } from './garden.ts'
 import { byFence } from './crossing.ts'
 import { art } from './lessons.ts'
-import { grip, planFor, type Plan } from './plan.ts'
+import { cornerOf, grip, planFor, type Plan } from './plan.ts'
 import { parked, place, wagon } from './planter.ts'
 import { PICTURES } from './real.ts'
 import {
   complete,
+  gathered,
   holes,
   inside,
   judge,
@@ -45,12 +46,12 @@ import {
   footOf,
   LESSONS,
   levelOf,
+  resultOf,
   NAME,
   OPENING,
   OPENINGS,
   PLANT,
   REAL,
-  RESULT,
   times,
 } from './words.ts'
 
@@ -165,15 +166,9 @@ function make(shop: Shop): ShopGame<Garden> {
   const live = (): boolean => shop.live() && round !== null && show === null
 
   // ── drawing ──
-  /** Where the spade's grip is: just off the corner, and never off the plot. */
-  function corner(i: number, b: Bed = size[i] ?? ONE): Point {
-    const g = spot(i).plot
-    const off = 15 * grip(plan(), g.c)
-    return {
-      x: Math.min(g.x + b.cols * g.c + off, g.x + g.cols * g.c - off * 0.6),
-      y: Math.min(g.y + b.rows * g.c + off, g.y + g.rows * g.c),
-    }
-  }
+  /** Where the spade's grip is. */
+  const corner = (i: number, b: Bed = size[i] ?? ONE): Point =>
+    cornerOf(spot(i).plot, b, grip(plan(), spot(i).plot.c))
   function drawPlots(): void {
     const g = now()
     const q = plan()
@@ -722,11 +717,9 @@ function make(shop: Shop): ShopGame<Garden> {
           shop.say(NAME.bed(b))
           stage.wake()
         } else if (within(soilOf(spot(h.i).plot), a, 6)) {
-          // A tap on the spade itself is no tap on the square under it.
-          if (h.dx === 0 && h.dy === 0) {
-            if (picked !== null) picked = null
-            dig(h.i, squareAt(spot(h.i).plot, a))
-          }
+          // GP-02: the spade lies over the squares next to the corner, and a tap there is still a tap on the square.
+          picked = null
+          dig(h.i, squareAt(spot(h.i).plot, a))
           refresh()
         }
         return
@@ -800,6 +793,8 @@ function make(shop: Shop): ShopGame<Garden> {
     submit(): Judged {
       const g = now()
       held = picked = fly = nudge = null
+      work = gathered(g, work, MOST)
+      size = [...work.beds]
       const end = judge(g, work)
       show = makeShow({
         shop,
@@ -817,7 +812,7 @@ function make(shop: Shop): ShopGame<Garden> {
       draw()
       return {
         right: end.right,
-        line: RESULT[end.kind],
+        line: resultOf(g, work, end),
         steps: show.steps,
         told: NAME.end(g, work, end),
       }

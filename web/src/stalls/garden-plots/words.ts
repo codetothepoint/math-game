@@ -7,6 +7,7 @@ import { listed } from '../shop/say.ts'
 import {
   FIRST,
   holes,
+  ONE,
   over,
   type Bed,
   type End,
@@ -26,17 +27,30 @@ export const OPENINGS: Readonly<Record<Level, string>> = {
 export const levelOf = (g: Garden): Level =>
   g.job === 'planter' ? 4 : g.job === 'shelf' ? 5 : g.fence ? 3 : g.trays.length === 2 ? 2 : 1
 
-export const RESULT: Readonly<Record<Kind, string>> = {
+export const RESULT: Readonly<Record<Kind | 'emptyOne' | 'leftOne' | 'gapsOne', string>> = {
   fits: 'Yes. Every seedling has a place.',
   full: 'Yes. Every row is full.',
   all: 'Yes. Those are all the beds.',
   empty: 'Not yet. Some holes are empty.',
+  emptyOne: 'Not yet. One hole is empty.',
   left: 'Not yet. Some have no hole.',
+  leftOne: 'Not yet. One has no hole.',
   turned: 'Not yet. That is the same bed, turned.',
   twice: 'Not yet. That is the same bed.',
   gaps: 'Not yet. A row has gaps.',
+  gapsOne: 'Not yet. A row has a gap.',
   behind: 'Not yet. One more tray fills its rows.',
   another: 'Not yet. There is another bed.',
+}
+
+/** §3: what Janaki says. One hole or one seedling is spoken of as one. */
+export function resultOf(g: Garden, w: Work, { kind, hero }: End): string {
+  if (kind === 'gaps') return RESULT[(g.trays[hero] ?? 0) % g.row === g.row - 1 ? 'gapsOne' : kind]
+  if (kind !== 'empty' && kind !== 'left') return RESULT[kind]
+  const [n = 0, b = ONE] =
+    g.job === 'shelf' ? [g.trays[0], w.shelf[hero]] : [g.trays[hero], w.beds[hero]]
+  if (Math.abs(over(n, b)) !== 1) return RESULT[kind]
+  return kind === 'empty' ? RESULT.emptyOne : RESULT.leftOne
 }
 
 /** What is written in the scene. */
@@ -115,7 +129,7 @@ export const NAME = {
           if (!w.on[i]) return end.kind === 'behind' && i === end.hero ? `${String(n)} waves.` : ''
           const [rows, rest] = [Math.floor(n / g.row), n % g.row]
           return rest
-            ? `${String(n)} fills ${things(rows, 'row')} of ${String(g.row)}, and ${String(rest)} are in the last one.`
+            ? `${String(n)} fills ${things(rows, 'row')} of ${String(g.row)}, and ${String(rest)} ${rest === 1 ? 'is' : 'are'} in the last one.`
             : `${String(n)} fills ${things(rows, 'row')} of ${String(g.row)}.`
         })
         .filter(Boolean)

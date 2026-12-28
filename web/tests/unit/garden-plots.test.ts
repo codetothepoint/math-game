@@ -9,6 +9,7 @@ import {
   bedsIn,
   complete,
   crowded,
+  gathered,
   inside,
   isPrime,
   judge,
@@ -317,6 +318,28 @@ describe('digging (GP-02)', () => {
       expect(made(g).beds).toEqual([b(3, 4)])
     })
 
+  for (const level of [1, 3] as const)
+    it(`a tap on a square beside the corner digs to it, though the spade is there (level ${String(level)})`, () => {
+      for (const window of Object.values(WINDOWS))
+        for (const to of [b(2, 2), b(1, 2), b(2, 1)]) {
+          const g = stand(window, at(level, null))
+          const { x, y, h } = g.key(/^Longer rows/)
+          const u = step(g)
+          // The bed is one square, and that key stands as high as it does and across its right edge.
+          const [left, top] = [x + g.key(/^Longer rows/).w / 2 - u, y]
+          expect(h).toBeGreaterThan(0)
+          g.tap([left + (to.cols - 0.5) * u, top + (to.rows - 0.5) * u])
+          expect(made(g).beds[0], `${String(window)} ${words.times(to)}`).toEqual(to)
+          g.game.stop()
+        }
+      // The bed's own corner square, tapped again, leaves it as it was.
+      const g = stand(WINDOWS.wide, at(level, null))
+      const { x, y, w } = g.key(/^Longer rows/)
+      const u = step(g)
+      g.tap([x + w / 2 - 0.3 * u, y + 0.7 * u])
+      expect(made(g).beds[0]).toEqual(b(1, 1))
+    })
+
   it('shows a hole in every square of the bed, the two sides on strings, and no total (GP-03)', () => {
     const g = stand(WINDOWS.wide, at(1, { beds: [b(3, 5)] }))
     const svg = g.root.getElementById('art')!.innerHTML
@@ -572,6 +595,7 @@ describe('the shelf (GP-19)', () => {
     expect(g.key(/^One more row/).node.disabled).toBe(true)
     g.press(/^Longer rows/)
     expect(made(g).beds).toEqual([b(18, 3)])
+    g.press(/^Shorter rows/)
     g.press('Submit')
     run(12)
     expect(g.line()).toBe(words.RESULT.another)
@@ -579,6 +603,27 @@ describe('the shelf (GP-19)', () => {
     const wide = stand(WINDOWS.wide, at(5, { beds: [b(18, 2)] }, '36'))
     wide.press(/^One more row/)
     expect(made(wide).beds).toEqual([b(3, 18)])
+  })
+
+  it('Submit plants the bed that is still in the plot, and judges it with the others', () => {
+    const end = (w: Partial<Work>): Stand => {
+      const g = stand(WINDOWS.wide, at(5, w))
+      g.press('Submit')
+      run(12)
+      return g
+    }
+    const g = end({ beds: [b(3, 4)], shelf: [b(2, 6)] })
+    expect(g.line()).toBe(words.RESULT.all)
+    expect(g.said()).toContain('2 rows of 6 has 12 holes for 12 seedlings. 3 rows of 4 has 12')
+    expect(end({ beds: [b(3, 5)], shelf: [b(2, 6)] }).line()).toBe(words.RESULT.empty)
+    // One hole is no bed, and one that is there already is no other.
+    expect(end({ beds: [b(1, 1)], shelf: [b(2, 6)] }).line()).toBe(words.RESULT.another)
+    expect(end({ beds: [b(6, 2)], shelf: [b(2, 6)] }).line()).toBe(words.RESULT.another)
+    // A full shelf has no room for it.
+    const full = [b(2, 6), b(2, 2), b(2, 3), b(2, 4), b(2, 5), b(3, 3)]
+    const w = work({ beds: [b(3, 4)], shelf: full })
+    expect(gathered(round(5), w, 6)).toEqual(w)
+    expect(gathered(round(5), { ...w, shelf: full.slice(1) }, 6).shelf).toHaveLength(6)
   })
 
   it('takes six pictures at most', () => {

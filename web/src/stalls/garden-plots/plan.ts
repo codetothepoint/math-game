@@ -50,15 +50,22 @@ export const inset = (r: Rect, x: number, y = x): Rect => ({
   h: r.h - y * 2,
 })
 /** A plot as big as goes in a space, in the middle of it, with room for its strings and for the spade. */
-export function gridIn(r: Rect, size: Bed, off: number, most = 96, top = false): Grid {
+export function gridIn(
+  r: Rect,
+  size: Bed,
+  off: number,
+  most = 96,
+  top = false,
+  foot = Math.max(8, off * 0.5),
+): Grid {
   const end = Math.max(8, off * 0.5)
-  const c = Math.min(most, (r.w - off - end) / size.cols, (r.h - off - end) / size.rows)
+  const c = Math.min(most, (r.w - off - end) / size.cols, (r.h - off - foot) / size.rows)
   const [w, h] = [c * size.cols, c * size.rows]
   return {
     ...size,
     c,
     x: r.x + off + Math.max(0, (r.w - off - end - w) / 2),
-    y: r.y + off + (top ? 0 : Math.max(0, (r.h - off - end - h) / 2)),
+    y: r.y + off + (top ? 0 : Math.max(0, (r.h - off - foot - h) / 2)),
   }
 }
 /** A tray over its number and the math, or beside them where the space is low. */
@@ -100,6 +107,11 @@ export function planFor(at: Layout, g: Garden): Plan {
   const biteY = wide ? corner.y - 4 : y1
   const again = wide ? view.right - view.safe.right * dp - 300 * dp : x1
   const cell = 96 * Math.max(1, dp * 0.7)
+  // What is beside a plot or under it keeps clear of its spade, wherever that stands, and a string's number sticks out to the left.
+  const most = Math.max(20 * dp, 30) / 25
+  const beside = (SPADE.r - 15 * SPADE.over) * most + 3
+  const below = (SPADE.r - 15 * SPADE.under) * most + 3
+  const label = size * 0.66 + 3
 
   /** One tray and one plot, beside each other or one over the other. */
   const pair = (top: number, right = wide ? again : x1): Spot => {
@@ -107,9 +119,9 @@ export function planFor(at: Layout, g: Garden): Plan {
     if (shape === 'tall') {
       const deep = play.w * 0.62
       let plot = gridIn({ x: x0, y: top, w: play.w, h: h * 0.62 }, g.plot, off, cell, true)
-      const free = y1 - 4 - deep - 26 - plot.y - plot.c * plot.rows
+      const free = y1 - 4 - deep - below - plot.y - plot.c * plot.rows
       plot = { ...plot, y: plot.y + Math.max(0, free * 0.4) }
-      const low = plot.y + plot.c * plot.rows + 26
+      const low = plot.y + plot.c * plot.rows + below
       const block = blockIn(
         { x: x0 + 6, y: low, w: play.w - 12, h: Math.min(y1 - low - 4, deep) },
         least,
@@ -139,18 +151,18 @@ export function planFor(at: Layout, g: Garden): Plan {
 
   /** Three of them in a wide window, where it is low: nothing but the numbers under each, so that its squares are as big as can be. */
   const three = (): Spot[] => {
-    const gap = 16
+    const gap = Math.max(16, label)
     const w = (x1 - x0 - gap * 2) / 3
     const row = 48 * dp
     const c = Math.min(
       cell,
-      (w - off - 10) / g.plot.cols,
-      (biteY - 2 - row - 22 - off - under) / g.plot.rows,
+      (w - off - beside) / g.plot.cols,
+      (biteY - 2 - row - below - off - under) / g.plot.rows,
     )
     return Array.from({ length: 3 }, (_, i): Spot => {
       const x = x0 + i * (w + gap)
       const plot: Grid = { ...g.plot, c, x: x + off, y: under + off }
-      const y = Math.min(biteY - 2 - row, plot.y + plot.rows * c + 26)
+      const y = plot.y + plot.rows * c + below
       const sw = (w - 10) * 0.46
       const tray = { x: x + 2, y, w: sw, h: row }
       const math = { x: x + sw + 12, y, w: w - 14 - sw, h: row }
@@ -162,7 +174,7 @@ export function planFor(at: Layout, g: Garden): Plan {
    * the squares bigger.
    */
   const across = (count: number): Spot[] => {
-    const gap = 18
+    const gap = Math.max(18, label)
     const w = (x1 - x0 - gap * (count - 1)) / count
     // Two trays go to the bottom, no wider than there is room for beside Submit; three stay over it.
     const low = count === 2 ? y1 : biteY
@@ -176,12 +188,12 @@ export function planFor(at: Layout, g: Garden): Plan {
       Math.min(
         cell,
         (w - aside - off) / g.plot.cols,
-        (h - off - 26 - over - Math.max(84, Math.min(h * 0.27, deepest))) / g.plot.rows,
+        (h - off - below - 4 - over - Math.max(84, Math.min(h * 0.27, deepest))) / g.plot.rows,
       )
-    const beside = squares(side + 22, 0)
-    const between = squares(12, row + 12)
-    const c = Math.max(beside, between)
-    const free = h - off - 26 - c * g.plot.rows - (between > beside ? row + 12 : 0) - deepest
+    const aside = squares(side + beside + 3, 0)
+    const between = squares(beside, row + 12)
+    const c = Math.max(aside, between)
+    const free = h - off - below - 4 - c * g.plot.rows - (between > aside ? row + 12 : 0) - deepest
     const top = under + Math.max(0, Math.min(70, free * 0.4))
     return Array.from({ length: count }, (_, i): Spot => {
       const x = x0 + i * (w + gap)
@@ -189,11 +201,11 @@ export function planFor(at: Layout, g: Garden): Plan {
       const plot: Grid = {
         ...g.plot,
         c,
-        x: x + off + (between > beside ? Math.max(0, (w - wide - 12) / 2) : 0),
+        x: x + off + (between > aside ? Math.max(0, (w - wide - beside) / 2) : 0),
         y: top + off,
       }
-      const foot = plot.y + plot.rows * c + 22
-      if (between > beside) {
+      const foot = plot.y + plot.rows * c + below
+      if (between > aside) {
         const y = foot + row + 10
         const sw = (w - 14) * 0.42
         return {
@@ -205,7 +217,7 @@ export function planFor(at: Layout, g: Garden): Plan {
           },
         }
       }
-      const sx = plot.x + plot.cols * c + 24
+      const sx = plot.x + plot.cols * c + beside + 3
       const sw = Math.min(x + w - sx, 150)
       const deep = Math.min(plot.rows * c * 0.46, 84, sw * 0.9)
       const mid = plot.y + (plot.rows * c) / 2
@@ -227,15 +239,24 @@ export function planFor(at: Layout, g: Garden): Plan {
       const y = under + i * (h + gap)
       if (count > 2) {
         const side = play.w * 0.32
-        const from = side + 4 + size * 0.6
-        const plot = gridIn({ x: x0 + from, y, w: play.w - from, h }, g.plot, off, cell)
+        const from = side + 6 + label
+        // The next plot's string and its number are right under this one's spade.
+        const foot = below + label - gap
+        const plot = gridIn(
+          { x: x0 + from, y, w: play.w - from, h },
+          g.plot,
+          off,
+          cell,
+          false,
+          foot,
+        )
         return {
           plot,
           block: blockIn({ x: x0 + 2, y: y + 6, w: side, h: Math.min(h - 12, side * 1.2) }, least),
         }
       }
-      const plot = gridIn({ x: x0, y, w: play.w, h: h * 0.72 }, g.plot, off, cell, true)
-      const low = plot.y + plot.rows * plot.c + 24
+      const plot = gridIn({ x: x0, y, w: play.w, h: h * 0.7 }, g.plot, off, cell, true)
+      const low = plot.y + plot.rows * plot.c + below
       return {
         plot,
         block: blockIn(
@@ -268,19 +289,19 @@ export function planFor(at: Layout, g: Garden): Plan {
           x: x0,
           y: under,
           w: play.w,
-          h: Math.min(400, shelf.y - under - Math.max(press.h, least * 7) - 60),
+          h: Math.min(400, shelf.y - under - Math.max(press.h, least * 7) - 46 - below),
         },
         g.plot,
         off,
         cell,
       )
-      const y = plot.y + plot.rows * plot.c + 26
+      const y = plot.y + plot.rows * plot.c + below
       const h = Math.min(230, shelf.y - y - 16)
       const block = blockIn({ x: x0 + 4, y, w: play.w - press.w - 26, h }, least)
       spots = [{ plot, block }]
       plantIt = { x: x1 - press.w - 4, y: y + (h - press.h) / 2, w: press.w, h: press.h }
       // GP-19: a long bed has bigger squares standing up. Then the shelf is one row, and all the rest is beside the plot.
-      const deep1 = 110
+      const deep1 = 102
       const low = y1 - deep1
       const bw = 150 * dp
       const up = gridIn(
@@ -289,6 +310,7 @@ export function planFor(at: Layout, g: Garden): Plan {
         off,
         cell,
         true,
+        below - 12,
       )
       if (up.c > plot.c * 1.02) {
         shelf = { x: x0, y: low, w: play.w, h: deep1 }
@@ -314,7 +336,7 @@ export function planFor(at: Layout, g: Garden): Plan {
       const side = Math.max(press.w + 20, play.w * (wide ? 0.22 : 0.27))
       const low = shelf.y - 20
       const area: Rect = { x: x0, y: under, w: play.w - side - 24, h: low - under }
-      let plot = gridIn(area, g.plot, off, cell)
+      let plot = gridIn(area, g.plot, off, cell, false, below - 12)
       // The plot and the tray together are in the middle.
       const long = off + plot.cols * plot.c + 44
       const sw = Math.min(play.w - long - 4, 400)
@@ -411,3 +433,24 @@ export function planFor(at: Layout, g: Garden): Plan {
 }
 /** The biggest a round sign may be on a phone, and the least: a finger's width either way (SH-31). */
 export const grip = (q: Plan, c: number): number => Math.max(20 * q.dp, Math.min(30, c * 0.42)) / 25
+/** How far a spade reaches from where it stands, its round grip and its handle over that; and how far in from the plot's edges it stops. */
+const SPADE = { r: 27.4, up: 64, over: 0.6, under: 0.3 }
+/** Where a spade `k` big stands: just off its bed's corner, and never off the plot. */
+export function cornerOf(g: Grid, b: Bed, k: number): { readonly x: number; readonly y: number } {
+  const off = 15 * k
+  return {
+    x: Math.min(g.x + b.cols * g.c + off, g.x + g.cols * g.c - off * SPADE.over),
+    y: Math.min(g.y + b.rows * g.c + off, g.y + g.rows * g.c - off * SPADE.under),
+  }
+}
+/** All that a spade at a bed's corner covers. */
+export function spadeBox(q: Plan, g: Grid, b: Bed): Rect {
+  const k = grip(q, g.c)
+  const { x, y } = cornerOf(g, b, k)
+  return {
+    x: x - SPADE.r * k,
+    y: y - SPADE.up * k,
+    w: SPADE.r * 2 * k,
+    h: (SPADE.up + SPADE.r) * k,
+  }
+}

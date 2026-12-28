@@ -73,9 +73,10 @@ export function reasonOf(g: Garden, work: Work, end: End) {
     }
     if (end.kind === 'turned' || end.kind === 'twice') {
       const [a, b] = [bedOf(0), bedOf(1)]
+      // Neither is off by anything, so nothing here is red; and one bed twice is one sum.
       return [
         [sum(a), MADE],
-        end.kind === 'turned' ? [`${times(a)} = ${times(b)}`, BAD] : [sum(b), BAD],
+        ...(end.kind === 'turned' ? [[`${times(a)} = ${times(b)}`, MADE] as const] : []),
       ]
     }
     if (end.kind === 'fits') {

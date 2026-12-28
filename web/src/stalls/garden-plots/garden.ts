@@ -233,7 +233,8 @@ export function strings(g: Grid, bed: Bed, size: number, off: number, grown: Bed
 
 /**
  * The spade at a bed's corner, its blade at 0, 0, and a round grip with an arrow each way where it hasn't been pulled yet.
- * `call` runs from 0 to 1 and makes the arrows go out.
+ * `call` runs from 0 to 1 and makes the arrows go out. The handle leans back over the grip, so that it reaches no further to the
+ * right than that does (plan.ts `spadeBox`).
  */
 export function spade(call: number | null, lit: boolean, held = lit): string {
   const out = 7 * (call ?? 0)
@@ -253,7 +254,7 @@ export function spade(call: number | null, lit: boolean, held = lit): string {
   return (
     oval(0, 0, 25, 25, { fill: lit ? '#ffd23f' : '#fff', ink: MADE, w: 4.6 }) +
     (held || call === null ? '' : chevron(0) + chevron(90)) +
-    `<g transform="translate(-3 2) rotate(${held ? '-8' : '0'})">${tool}</g>`
+    `<g transform="translate(-3 2) rotate(${held ? '-16' : '-8'})">${tool}</g>`
   )
 }
 
