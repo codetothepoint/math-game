@@ -50,6 +50,61 @@ export function under(b: Rect, p: Point, q: Point): number {
   }
   return (t1 - t0) * Math.hypot(dx, dy)
 }
+
+/** Where a dot's letter can be, in parts of its size: up and to the left before all, where a rising curve never is. */
+const BESIDE = [
+  [-1, -1],
+  [1, 1],
+  [-1.4, -1.4],
+  [1.4, 1.4],
+  [-1.3, -0.6],
+  [1.3, 0.6],
+  [-0.6, -1.3],
+  [0.6, 1.3],
+  [-0.9, -1.7],
+  [0.9, 1.7],
+  [-1.7, -0.9],
+  [1.7, 0.9],
+  [-1.8, -1.8],
+  [1.8, 1.8],
+] as const
+/**
+ * VW-23: the middle of each dot's letter, `size` high. It is clear of the curve and of every string there can be between two
+ * dots, so it stays where it is while the player pins them and after.
+ */
+export function lettersBy(
+  dots: readonly Point[],
+  curve: readonly Point[],
+  size: number,
+  area: Rect,
+): readonly Point[] {
+  const lines = [
+    ...dots.flatMap((a, i) => dots.slice(i + 1).map((b) => [a, b] as const)),
+    ...curve.slice(1).map((b, i) => [curve[i] ?? b, b] as const),
+  ]
+  const side = size * 0.76
+  return dots.map(({ x, y }) => {
+    const ways = BESIDE.map(([a, b]) => ({ x: x + a * size * 0.95, y: y + b * size * 0.95 }))
+    const busy = (p: Point): number => {
+      const b = boxOf(p.x, p.y, side, side)
+      const out = Math.max(area.x - b.x, b.x + b.w - area.x - area.w, 0)
+      const off = Math.max(area.y - b.y, b.y + b.h - area.y - area.h, 0)
+      const near = dots.filter(
+        (d) =>
+          Math.hypot(
+            Math.max(b.x - d.x, 0, d.x - b.x - b.w),
+            Math.max(b.y - d.y, 0, d.y - b.y - b.h),
+          ) < 9,
+      )
+      return (
+        (out + off) * 100 +
+        near.length * 50 +
+        lines.reduce((sum, [p1, p2]) => sum + under(b, p1, p2), 0)
+      )
+    }
+    return ways.reduce((a, b) => (busy(b) < busy(a) ? b : a))
+  })
+}
 const ALONG = [0.5, 0.34, 0.66, 0.18, 0.82]
 const WAYS = [-1, 1].flatMap((a) => [
   [a, 0, 10] as const,

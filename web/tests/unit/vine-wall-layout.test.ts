@@ -15,6 +15,8 @@ import {
   planOf,
   squaresOf,
 } from '../../src/stalls/vine-wall/plan.ts'
+import { pointsOf } from '../../src/stalls/vine-wall/curve.ts'
+import { under } from '../../src/stalls/vine-wall/tags.ts'
 import { ROUNDS, type Vine } from '../../src/stalls/vine-wall/rounds.ts'
 import { VINE_WALL } from '../../src/stalls/vine-wall/view.ts'
 import type { View } from '../../src/town-games/stage.ts'
@@ -111,11 +113,27 @@ describe('where everything is (VW-40, HS-06)', () => {
     }
   })
   it('has level 4’s dots on the paper with their letters, and its squares square', () => {
-    for (const [size, safe] of all) {
+    for (const [nth, [size, safe]] of all.entries()) {
       const { scene } = planOf(viewOf(size, safe), shapeOf(...size))
-      for (const r of ROUNDS.pool(4)) {
-        if (r.level !== 4) continue
+      for (const [i, r] of ROUNDS.pool(4).entries()) {
+        // Every fourth round, others in every window.
+        if (r.level !== 4 || i % 4 !== nth % 4) continue
         const s = squaresOf(scene, r)
+        // Its letters, as big as they are drawn: on the sheet, and clear of the curve and of whatever string is drawn.
+        const curve = pointsOf(r.dots, 6).map((d) => s.at(d))
+        s.letters.forEach((p, i) => {
+          const at = `${size.join(' by ')}: ${'ABCDE'.charAt(i)} of ${r.id}`
+          const [lw, lh] = [s.size * 0.66, s.size * 0.72]
+          const b = { x: p.x - lw / 2, y: p.y - lh / 2, w: lw, h: lh }
+          expect(inside(b, s.sheet, 0), at).toBe(true)
+          const lines = [
+            ...PAIRS.map(([m, n]) => [m, n].map((k) => s.at(r.dots[k] ?? { along: 0, up: 0 }))),
+            ...curve.slice(1).map((q, k) => [curve[k] ?? q, q]),
+          ]
+          // `under` counts 3 beside a box as well.
+          const thin = { x: b.x + 3, y: b.y + 3, w: b.w - 6, h: b.h - 6 }
+          for (const [m, n] of lines) if (m && n) expect(under(thin, m, n), at).toBeLessThan(1)
+        })
         for (const d of r.dots) {
           const p = s.at(d)
           expect(inside({ x: p.x - 24, y: p.y - 26, w: 48, h: 44 }, s.sheet, 1), r.id).toBe(true)

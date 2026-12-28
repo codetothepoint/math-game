@@ -5,6 +5,8 @@ import type { Rect, Shape } from '../shop/kind.ts'
 import { chipWide } from '../shop/board.ts'
 import { splitOf, type Split } from '../shop/split.ts'
 import { growth } from './average.ts'
+import { pointsOf } from './curve.ts'
+import { lettersBy } from './tags.ts'
 import { SIGN } from './words.ts'
 import type { AverageRound, CurveRound, Dot, PhotoRound, RuleRound } from './rounds.ts'
 
@@ -124,8 +126,9 @@ export function graphOf(scene: Rect, { photos }: PhotoRound | AverageRound): Gra
 export interface Squares {
   readonly sheet: Rect
   readonly cell: number
-  /** The letters of the dots. */
+  /** The letters of the dots, and the middle of each. */
   readonly size: number
+  readonly letters: readonly Point[]
   at(dot: Dot): Point
 }
 export function squaresOf(scene: Rect, { dots }: CurveRound): Squares {
@@ -146,15 +149,13 @@ export function squaresOf(scene: Rect, { dots }: CurveRound): Squares {
     46,
   )
   const [cx, cy] = [sheet.x + sheet.w / 2, sheet.y + sheet.h / 2]
-  return {
-    sheet,
-    cell,
-    size: clamp(cell * 0.72, 15, 21),
-    at: ({ along, up }) => ({
-      x: cx + (along - (a.along + b.along) / 2) * cell,
-      y: cy - (up - (a.up + b.up) / 2) * cell,
-    }),
-  }
+  const at = ({ along, up }: Dot): Point => ({
+    x: cx + (along - (a.along + b.along) / 2) * cell,
+    y: cy - (up - (a.up + b.up) / 2) * cell,
+  })
+  const size = clamp(cell * 0.72, 15, 21)
+  const letters = lettersBy(dots.map(at), pointsOf(dots, 6).map(at), size, sheet)
+  return { sheet, cell, size, letters, at }
 }
 
 /** Level 5's result: a column to each day, and how high so many centimeters are. */

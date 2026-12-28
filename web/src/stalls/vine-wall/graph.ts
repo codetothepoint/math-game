@@ -10,7 +10,7 @@ import { barsOf, stringsOf, type Stretch } from './average.ts'
 import { about, NIGHT, PALE, pin, STEM, string, vine } from './draw.ts'
 import { barsPlan, graphOf, squaresOf, type Bars, type Graph, type Squares } from './plan.ts'
 import type { AverageRound, CurveRound, PhotoRound, RuleRound } from './rounds.ts'
-import { place, under, type Put as Placed, type Want } from './tags.ts'
+import { place, type Put as Placed, type Want } from './tags.ts'
 import { SIGN } from './words.ts'
 
 /** How far each part of the result has got, from 0 to 1. */
@@ -305,8 +305,6 @@ export function strung(it: Strings, show: Show, light: boolean): string {
 
 export interface Climbed extends Strings {
   readonly squares: Squares
-  /** The middle of each dot's letter, clear of the strings where it can be. */
-  readonly letters: readonly Point[]
 }
 export function climbedOf(
   scene: Rect,
@@ -320,26 +318,7 @@ export function climbedOf(
   const { sheet } = squares
   const area = { x: sheet.x + 5, y: sheet.y + 5, w: sheet.w - 10, h: sheet.h - 10 }
   const k = Math.min(1.1, Math.max(0.8, scene.w / 600))
-  const lines = [...both.all, both.theirs].map(
-    (s) => [spots[s.from] ?? { x: 0, y: 0 }, spots[s.to] ?? { x: 0, y: 0 }] as const,
-  )
-  const far = squares.size * 0.95
   const side = squares.size * 0.9
-  const letters = spots.map(({ x, y }) => {
-    const ways = [
-      [-1, -1],
-      [1, 1],
-      [0, -1.35],
-      [0, 1.35],
-    ].map(([a = 0, b = 0]) => ({ x: x + a * far, y: y + b * far }))
-    const busy = (p: Point): number =>
-      lines.reduce(
-        (sum, [a, b]) =>
-          sum + under({ x: p.x - side / 2, y: p.y - side / 2, w: side, h: side }, a, b),
-        0,
-      )
-    return ways.reduce((a, b) => (busy(b) < busy(a) ? b : a))
-  })
   const tags = tagged(
     spots,
     both,
@@ -353,9 +332,9 @@ export function climbedOf(
     SIGN.squares,
     right,
     null,
-    letters.map((p) => ({ x: p.x - side / 2, y: p.y - side / 2, w: side, h: side })),
+    squares.letters.map((p) => ({ x: p.x - side / 2, y: p.y - side / 2, w: side, h: side })),
   )
-  return { squares, letters, spots, ...both, tags, goal: null, right }
+  return { squares, spots, ...both, tags, goal: null, right }
 }
 /** How far up and how far along each stretch goes, along the lines of the paper. */
 export function legs(it: Climbed, show: Show): string {

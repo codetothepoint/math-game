@@ -185,14 +185,16 @@ function make(shop: Shop): ShopGame<Vine> {
     }
     paint(on.cards, s)
   }
-  const letter = (i: number, { x, y }: Point): string =>
-    text(x, y, paper4().size, letterOf(i), { halo: '#fffdf6' })
-  /** Level 4's dots, each with its letter up and to the left, where the curve never is. */
+  const letters = (): string => {
+    const { size, letters: spots } = paper4()
+    return spots.map(({ x, y }, i) => text(x, y, size, letterOf(i), { halo: '#fffdf6' })).join('')
+  }
+  /** Level 4's dots, each with its letter by it. */
   function dots(): string {
     const r = n()
     if (r.level !== 4) return ''
-    const { at, size } = paper4()
-    return r.dots
+    const { at } = paper4()
+    const all = r.dots
       .map((d, i) => {
         const { x, y } = at(d)
         const { on: gold, glow, down } = lookAt(i)
@@ -207,11 +209,11 @@ function make(shop: Shop): ShopGame<Vine> {
               })
             : '') +
           see(gold, dot(x, y, 12.5, { fill: GOLD, ink: INK, w: 1.8 })) +
-          dot(x, y, big, { fill: '#fff', ink: INK, w: 2.6 }) +
-          (show ? '' : letter(i, { x: x - size * 0.95, y: y - size * 0.95 }))
+          dot(x, y, big, { fill: '#fff', ink: INK, w: 2.6 })
         )
       })
       .join('')
+    return all + (show ? '' : letters())
   }
 
   // ── the pins and the gold string ──
@@ -296,7 +298,7 @@ function make(shop: Shop): ShopGame<Vine> {
     }
     if (end.kind === 'squares') {
       paint(on.graph, legs(end, s))
-      paint(on.result, strung(end, s, true) + end.letters.map((q, i) => letter(i, q)).join(''))
+      paint(on.result, strung(end, s, true) + letters())
       return
     }
     if (r.level === 4 || r.level === 5) return
