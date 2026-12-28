@@ -354,7 +354,7 @@ export function showBeds(given: Given): Showing {
               const [fx, fy] = holeAt(
                 p,
                 p.rows > 1 ? 1 + (k % (p.rows - 1)) : 0,
-                (k * 2 + 1) % p.cols,
+                (k * 2 + 1 + (k >> 1)) % p.cols,
               )
               const wild = (1 - e) * 1.2
               const x =
