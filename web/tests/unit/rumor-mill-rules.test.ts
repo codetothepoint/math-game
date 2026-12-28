@@ -654,10 +654,10 @@ describe('the words (§3 to §6)', () => {
     )
     expect(words.SIGN.says(first(3), 0)).toEqual([])
     expect(LEVELS.map((l) => [words.openingOf(first(l)), words.secondOf(first(l))])).toEqual([
-      [words.OPENING, 'By flyer, or by online post?'],
-      [words.OPENING, 'By flyer, or by online post?'],
-      [words.OPENING, 'By Way A, or by Way B?'],
-      [words.OPENING, 'By flyer, or by online post?'],
+      [words.OPENINGS.send, 'By flyer, or by online post?'],
+      [words.OPENINGS.send, 'By flyer, or by online post?'],
+      [words.OPENINGS.send, 'By Way A, or by Way B?'],
+      [words.OPENINGS.send, 'By flyer, or by online post?'],
       ['When does the post first get ahead?', 'Pick the first day it reaches more.'],
     ])
   })

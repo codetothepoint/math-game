@@ -13,10 +13,9 @@ import {
 import type { Job, What } from './rounds.ts'
 import { cardOf, type Card, type Work } from './work.ts'
 
-/** §4: the banner's two lines. */
-export const OPENING = 'Reach the most people before each event.'
+/** §4: the banner's two lines: what the round is for, and what to do. */
 export const OPENINGS = {
-  send: OPENING,
+  send: 'Reach the most people before each event.',
   day: 'When does the post first get ahead?',
 } as const
 export const SECONDS = {
@@ -24,8 +23,10 @@ export const SECONDS = {
   ways: 'By Way A, or by Way B?',
   day: 'Pick the first day it reaches more.',
 } as const
+/** What a shop's first round asks under its goal (HS-01). */
+export const OPENING = SECONDS.send
 /** RM-22: nobody has said what the two ways are. */
-const unnamed = (job: Job): boolean => job.level === 3
+export const unnamed = (job: Job): boolean => job.level === 3
 export const openingOf = (job: Job): string => OPENINGS[job.kind]
 export const secondOf = (job: Job): string =>
   job.kind === 'day' ? SECONDS.day : unnamed(job) ? SECONDS.ways : SECONDS.send
@@ -33,13 +34,13 @@ export const secondOf = (job: Job): string =>
 /** §3, RM-22 and RM-24. */
 export const RESULT = {
   right: 'Yes. Everybody heard in time.',
-  late: 'Not yet. By then the post had passed the flyers.',
+  late: 'Not yet. By then the post was ahead.',
   early: 'Not yet. That soon, the post was still small.',
   both: 'Not yet. Some went the slower way.',
   saw: 'Yes. You saw which one multiplies.',
-  lateWay: 'Not yet. The one that multiplies was ahead by then.',
+  lateWay: 'Not yet. The one that multiplies was ahead.',
   earlyWay: 'Not yet. The one that adds was still ahead.',
-  first: 'Yes. The first day it is ahead, and it stays ahead.',
+  first: 'Yes. From that day on it stays ahead.',
   before: 'Not yet. The flyers are still ahead that day.',
   after: 'Not yet. It was ahead before that.',
 } as const
@@ -102,8 +103,9 @@ export const SIGN = {
   in: 'in',
   days: 'days',
   day: (day: number): string => `day ${String(day)}`,
-  /** RM-24: the ticket over the slider. */
+  /** RM-24: the calendar's page, and what is on it until a day is picked. */
   save: 'Save the date',
+  none: '?',
   reached: 'You reached',
   by: (job: Job, card: Card): string =>
     unnamed(job)
@@ -113,8 +115,11 @@ export const SIGN = {
         : 'by post',
   /** RM-10: at an event that could have reached more. */
   other: (job: Job, card: Card, text: string): string => `${SIGN.by(job, card ? 0 : 1)}: ${text}`,
-  /** RM-11: the graph's upright axis, and the names on its two lines. */
+  /** RM-11: the graph's upright axis, its days, and the names on its two lines. */
   people: 'people reached',
+  axis: 'day',
+  /** Beside the arrow at its top. */
+  over: (text: string, day: number): string => `${text} on day ${String(day)}`,
   line: (job: Job, card: Card): string =>
     unnamed(job) ? SIGN.card(job, card) : job.ways[card].kind === 'adds' ? 'flyers' : 'the post',
 } as const
