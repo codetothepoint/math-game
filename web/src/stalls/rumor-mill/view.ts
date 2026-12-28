@@ -363,8 +363,13 @@ function make(shop: Shop): ShopGame<Job> {
     },
     cancel() {
       calc.cancel()
+      if (held?.what === 'ticket' && held.to) shop.play('back')
       held = null
       stale = true
+    },
+    // RM-02: another finger puts back what is held.
+    also() {
+      if (held) finger.cancel?.()
     },
   }
   const dayLast = (): number => {

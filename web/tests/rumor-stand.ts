@@ -35,7 +35,7 @@ export function ahead(job: Job): number {
   return day
 }
 
-export const TICKET = /, in \d+ days: /
+export const TICKET = /, on day \d+: /
 export const DAY = 'Save the date: the day'
 /** Sends each event to a card, by its key. */
 export function sendAll(g: Stand, job: Job, to: (event: number, day: number) => Card): void {

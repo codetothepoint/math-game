@@ -3,7 +3,7 @@
 import { chip, CHIP, chipWide } from '../shop/board.ts'
 import type { Rect } from '../shop/kind.ts'
 import { card as panel, chipOf, MEANS, tick } from '../shop/hollow.ts'
-import { box, dot, f, fitted, path, put, see, text, wide } from '../shop/pen.ts'
+import { box, dot, f, fitted, path, put, see, text, wide, type Line } from '../shop/pen.ts'
 import { fitScript, script, scriptSize, type Script } from '../shop/script.ts'
 import { GOLD, INK, PAPER } from '../shop/world-09.ts'
 import { CROWD, hang, HUGE, icon, PHONE, PRESS, paperOf } from './icons.ts'
@@ -18,13 +18,26 @@ export const SOFT = '#5f4e6d'
 const CARD = '#f3ecf4'
 const TRAY = '#8a6a86'
 const DASH = '#a493b0'
-/** The two lines of the graph, and what stands for them elsewhere: flyers, and the post. */
-export const LINE: Readonly<Record<Way['kind'], string>> = {
-  adds: '#f0b23c',
-  multiplies: '#f2a58f',
+/**
+ * RM-12: the two lines of the graph, and what stands for them elsewhere: flyers (or Way A), and the post (or Way B). White chalk in
+ * dashes with square marks, and green chalk with round ones, so that no color has to be seen; and neither is one of HS-02's.
+ */
+export interface Chalk {
+  readonly ink: string
+  /** The same on paper. */
+  readonly dark: string
+  readonly dash: string | null
 }
-export const colorOf = (job: Job, card: Card): string =>
-  unnamed(job) ? (card ? '#f2a58f' : '#f0b23c') : LINE[job.ways[card].kind]
+export const CHALK: Readonly<Record<Way['kind'], Chalk>> = {
+  adds: { ink: '#f6ecd9', dark: '#5f5a5c', dash: '15 9' },
+  multiplies: { ink: '#b4e06c', dark: '#55861f', dash: null },
+}
+export const chalkOf = (job: Job, card: Card): Chalk =>
+  CHALK[unnamed(job) ? (card ? 'multiplies' : 'adds') : job.ways[card].kind]
+export const colorOf = (job: Job, card: Card): string => chalkOf(job, card).ink
+/** A point of one of them: square or round, as its line is dashed or not. */
+export const markOf = (c: Chalk, x: number, y: number, r: number, l: Line): string =>
+  c.dash ? box(x - r * 0.9, y - r * 0.9, r * 1.8, r * 1.8, r * 0.3, l) : dot(x, y, r, l)
 
 const light = (inner: string): string => `<g font-weight="500">${inner}</g>`
 export const inside = ({ x, y, w, h }: Rect, by: number): Rect => ({
@@ -55,10 +68,9 @@ export function ticket(
   const size = fitted([name], Math.min(w < 86 ? 13 : 17, h * 0.22), 12, room)
   const one = wide(name, size) <= w - 5
   const step = one ? 1.14 : 1
-  // "in 6 days", with its day on a chip.
-  const inOf: Script = [`${SIGN.in} `, chipOf(days, 'times')]
-  const line: Script = [...inOf, ` ${SIGN.days}`]
-  const alone: Script = line.slice(1)
+  // "on" and its day on a chip, the same as under the graph and over the table of level 3 (RM-02); or the chip alone.
+  const alone: Script = [chipOf(SIGN.day(day), 'times')]
+  const line: Script = [`${SIGN.on} `, ...alone]
   const rows = one ? [name] : name.split(' ')
   const head = rows.length * size * step
   const top = -cy + (h >= 60 ? h * 0.09 : one ? 4 : 2.5)
@@ -66,32 +78,30 @@ export function ticket(
   const from = top + head
   const deep = cy - from - (one ? 3 : 2)
   const mid = from + deep / 2
-  const small = Math.min(16, Math.max(12.5, size))
-  // The picture, and beside it the days in one line, or "in 6" over "days", or the days alone.
+  // The picture, and beside it the day, or under it; or the day by itself.
   const pic = Math.min(deep * 0.92, w * 0.32, 40)
-  const full = scriptSize(line, small).w
-  const bare = scriptSize(alone, small).w
-  const two = scriptSize(inOf, small).w
+  const least = h < 60 ? 14 : 26
+  /** What is left for the picture. Two tickets of a size are set alike, whatever their days. */
+  const beside = (its: Script, z: number): number =>
+    Math.min(pic, w - (h < 60 ? 8 : 16) - 6 - scriptSize(its, z).w - wide('20', z) + wide(days, z))
+  const most = Math.min(16, Math.max(12.5, size))
+  const said = [most, 15, 14].find((z) => z <= most && beside(line, z) >= least)
+  const small = said ?? most
+  const its = said ? line : alone
+  const [full, bare] = [scriptSize(line, small).w, scriptSize(alone, small).w]
   const next = (used: number): number => (w - used) / 2 - cx
-  // Two tickets of a size are set alike, whatever their days.
-  const longest = full + wide('20', small) - wide(days, small)
-  const beside = Math.min(pic, w - (h < 60 ? 8 : 20) - 6 - longest)
-  if (beside >= (h < 60 ? 14 : 26) && deep >= small * CHIP) {
-    const at = next(beside + 6 + full)
-    s += icon(what, at + beside / 2, mid, beside / 27) + script(line, at + beside + 6, mid, small)
-  } else if (deep >= small * 2.75 && room - 5 - two >= 16) {
-    const own = Math.min(pic, room - 5 - two - wide('20', small) + wide(days, small))
-    const at = next(own + 5 + two)
-    s +=
-      icon(what, at + own / 2, mid, own / 27) +
-      script(inOf, at + own + 5, mid - small * 0.66, small) +
-      text(at + own + 5 + two / 2, mid + small * 0.72, small, SIGN.days)
+  const more = wide('20', small) - wide(days, small)
+  const long = said ? full : bare
+  const own = beside(its, small)
+  if (own >= least && deep >= small * CHIP) {
+    const at = next(own + 6 + long)
+    s += icon(what, at + own / 2, mid, own / 27) + script(its, at + own + 6, mid, small)
   } else if (deep >= small * CHIP + 24 && bare <= w - 4) {
     const high = Math.min(30, deep - small * CHIP - 4)
     s +=
       icon(what, 0, from + high / 2 + 1, high / 27) +
       script(alone, -bare / 2, cy - 4 - (small * CHIP) / 2, small)
-  } else if (full <= room) s += script(line, -full / 2, mid, small)
+  } else if (full + more <= room) s += script(line, -full / 2, mid, small)
   else if (bare <= w - 4) s += script(alone, -bare / 2, mid, small)
   else s += chip(-chipWide(days, small) / 2, mid, small, chipOf(days, 'times'), INK)
   return put(x + cx, y + cy, k, s, turn)
@@ -499,7 +509,11 @@ function pair(r: Rect, job: Job, c: Compared, picked: boolean, why: number, two:
       ? fitted([t], 15, 12.5, room)
       : fitted([t], size, 13, room - wide(name, small) - 8)
     s +=
-      dot(r.x + 18, y - up, 5.5, { fill: colorOf(job, way), ink: INK, w: 1.8 }) +
+      markOf(chalkOf(job, way), r.x + 18, y - up, 5.5, {
+        fill: colorOf(job, way),
+        ink: INK,
+        w: 1.8,
+      }) +
       text(r.x + 30, y - up, small, name, { at: 'start' }) +
       text(two ? r.x + 30 : r.x + r.w - 12, y + up * 1.05, its, t, { at: two ? 'start' : 'end' })
   })
