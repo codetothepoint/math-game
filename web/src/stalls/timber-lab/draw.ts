@@ -15,7 +15,7 @@ const SHADE = 'rgba(40,25,50,.27)'
 const SHELF = { fill: '#8a6a58', slot: 'rgba(50,30,40,.28)', slotI: '#5e4438', line: '#e7cfa2' }
 
 const MOLD = { tones: ['#557a5a', '#6b9169', '#456450'], ink: '#22372c' } as const
-/** An old beam has dots of carbon in place of mold. */
+/** An old beam has dots of rare carbon in place of mold. */
 const CARBON = { tones: ['#40384a', '#584d60', '#2f2838'], ink: '#1c1526' } as const
 
 // ── a board ──

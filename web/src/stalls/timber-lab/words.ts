@@ -7,7 +7,7 @@ import { boardOf, outcome, ruleOf, type Outcome } from './mold.ts'
 import { hasBeam, type Board, type Round } from './rounds.ts'
 import { placeOf, standing, type Work } from './work.ts'
 
-/** TL-24: carbon isn't mold, so with an old beam among them it is spots. The day is the only number in the banner, and it is blue. */
+/** TL-24: rare carbon isn't mold, so with an old beam among them it is spots. The day is the only number in the banner, and it is blue. */
 export const goalOf = (round: Round): readonly Bit[] => [
   `Line them up by ${hasBeam(round) ? 'spots' : 'mold'} on day `,
   chipOf(String(round.day), 'times'),
@@ -60,7 +60,7 @@ export const NAME = {
   /** "320 spots of mold today, times 0.5, to the power of 3." */
   board: (round: Round, i: number): string => {
     const b = boardOf(round, i)
-    const what = b.beam ? 'dots of carbon in an old beam' : 'spots of mold'
+    const what = b.beam ? 'dots of rare carbon in an old beam' : 'spots of mold'
     return `${comma(b.start)} ${what} today, ${ruleSaid(b, round.day)}`
   },
   /** Where it is, for the end of the board's own name. */
@@ -148,7 +148,7 @@ export const REAL: {
     },
     {
       head: 'Old wood keeps time',
-      text: 'Carbon in wood halves every 5,730 years. That tells its age.',
+      text: 'One rare kind of carbon in wood halves every 5,730 years. That tells its age.',
     },
   ],
   last: 'Real mold isn’t this neat. But the best spray still wins over time.',
