@@ -808,7 +808,57 @@
         "open_on_arrival": false
        }
       ],
-      "games": []
+      "games": [
+       {
+        "id": "cog-bench",
+        "name": "Cog bench",
+        "kind": "puzzle",
+        "opening": "Make the dancer dance",
+        "echoes": "clock-tower"
+       },
+       {
+        "id": "ring-of-pots",
+        "name": "Ring of pots",
+        "kind": "puzzle",
+        "opening": "Open all the flowers",
+        "echoes": "garden-plots"
+       },
+       {
+        "id": "dovecote",
+        "name": "Dovecote",
+        "kind": "puzzle",
+        "opening": "Open the doors where doves wait",
+        "echoes": "garden-plots"
+       },
+       {
+        "id": "mouse-and-clock",
+        "name": "Mouse and clock",
+        "kind": "touch",
+        "opening": null,
+        "echoes": null
+       },
+       {
+        "id": "counting-sheep",
+        "name": "Counting sheep",
+        "kind": "touch",
+        "opening": null,
+        "echoes": "clock-tower"
+       },
+       {
+        "id": "cabbage-caterpillar",
+        "name": "Cabbage caterpillar",
+        "kind": "touch",
+        "opening": null,
+        "echoes": null
+       },
+       {
+        "id": "musical-cats",
+        "name": "Musical cats",
+        "kind": "touch",
+        "opening": null,
+        "echoes": "town-hall-errands"
+       }
+      ]
      },
      {
       "id": "hearthbake",
