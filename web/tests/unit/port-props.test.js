@@ -109,6 +109,15 @@ describe('Port Myriad’s games in the town', () => {
     for (const p of [QUAYSIDE, PLATFORM]) free('p', p, String(p))
   })
 
+  it('TG-10: AST-3R can get near enough to each for it to stir', () => {
+    const { G, spot } = makeFloors(town)
+    const free = [...G.w.keys()].filter((c) => !G.w[c]).map((c) => spot(c))
+    for (const { id, at, near } of games.list)
+      expect(Math.min(...free.map(([x, z]) => Math.hypot(x - at.x, z - at.z))), id).toBeLessThan(
+        near - 1,
+      )
+  })
+
   it('TG-13, TG-17: each is in plain sight from the usual view, a little to either side, and at least half of the way round', () => {
     const [ray, up] = [new THREE.Raycaster(), new THREE.Vector3()]
     ray.far = 60
@@ -181,10 +190,17 @@ describe('Port Myriad’s tiny touches', () => {
     const R = makeRender()
     /** Where the copies of each part are now, null where one is hidden: a list for each part, in the order they were made. */
     const drawn = []
+    /** The parts there is one of, in the order they were made. */
+    const nodes = []
     const parts = () => {
       const all = R.parts()
       return {
         ...all,
+        add(kit) {
+          const node = all.add(kit)
+          nodes.push(node)
+          return node
+        },
         many(kits) {
           const list = kits.map(() => null)
           drawn.push(list)
@@ -217,7 +233,7 @@ describe('Port Myriad’s tiny touches', () => {
       soot: (secs) => did.push(`soot ${secs}`),
     })
     return {
-      ...{ did, kept, aside, drawn, games: it },
+      ...{ did, kept, aside, drawn, nodes, games: it },
       live: (id) => it.get(id).live,
       run(seconds) {
         for (let t = 0; t < seconds; t += 0.02) it.step(t, 0.02, me)
@@ -300,7 +316,12 @@ describe('Port Myriad’s tiny touches', () => {
         watch(gap)
       }
       // more taps before it has shown itself only hurry it
-      if (gap < 2) expect([1, 2, 3].map(() => it.touch(me))).toEqual(['', '', ''])
+      if (gap < 2) {
+        expect([1, 2, 3].map(() => it.touch(me)).join('')).toBe('')
+        run(0.02)
+        expect(crates.filter(Boolean)).toHaveLength(8) // it is up at once
+        before = crates.map((c) => c?.clone())
+      }
       expect(kept['crate-octopus']).toBe('8')
       watch(3)
       expect(crates.filter(Boolean)).toHaveLength(8) // all in the air
@@ -354,11 +375,50 @@ describe('Port Myriad’s tiny touches', () => {
     }
   })
 
+  it('PG-502: a buoy leans on its own beats, and sends a ring over the water', () => {
+    const { live, run, nodes, drawn } = some(['ringing-buoys'])
+    const buoys = nodes.filter((n) => n.bell)
+    const rings = drawn.at(-1)
+    expect(buoys).toHaveLength(2)
+    live('ringing-buoys').touch(me)
+    run(0.02)
+    const most = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(() => {
+      const lean = [0, 0]
+      const wet = [false, false]
+      for (let t = 0; t < 0.42; t += 0.02) {
+        run(0.02)
+        buoys.forEach((b, i) => {
+          lean[i] = Math.max(lean[i], Math.abs(b.rotation.x))
+          wet[i] ||= rings.some(
+            (r) => r && Math.hypot(r.x - b.position.x, r.z - b.position.z) < 0.1,
+          )
+        })
+      }
+      return { lean, wet }
+    })
+    // the knock that set them going has died away by the ninth beat; each window opens just after the beat before it
+    for (const [i, beats] of [
+      [0, [9]],
+      [1, [8]],
+    ])
+      for (const beat of beats) {
+        expect(most[beat].lean[i], `${i} on ${beat}`).toBeGreaterThan(0.1)
+        expect(most[beat].wet[i]).toBe(true)
+        expect(most[beat - 1].lean[i], `${i} before ${beat}`).toBeLessThan(0.1)
+      }
+  })
+
   it('PG-601, PG-602: whoever pets the rooster has soot all over', () => {
-    const { live, did } = some(['napiers-rooster'])
+    const { live, did, run } = some(['napiers-rooster'])
     expect(live('napiers-rooster').touch(me)).toMatch(/soot/)
     expect(did).toContain('crow')
     expect(did).toContain('soot 24')
+    // again while it crows only ends that (TG-26)
+    did.length = 0
+    run(0.3)
+    expect(live('napiers-rooster').touch(me)).toBe('')
+    expect(did).toEqual([])
+    expect(live('napiers-rooster').touch(me)).toMatch(/soot/)
   })
 
   it('PG-702: each clap is another way to stand in rows, with one left over', () => {

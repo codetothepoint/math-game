@@ -8,6 +8,8 @@ const BUOYS = [
   { x: -9.8, z: 15.6, bands: 4, c: '#2f9c93', ink: '#174b48' },
 ]
 export const at = { x: -8.6, z: 14 }
+/** They are seen, and heard, from the dock. */
+export const near = 13
 const WHALE = { x: -14, z: 10.8, a: 0.35 },
   BEAT = 0.42,
   UP = 1.5,

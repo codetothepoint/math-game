@@ -83,6 +83,11 @@ describe('the dock ropes, up close', () => {
     expect(g.art.textContent).toContain('3 × 3 = 9')
     slab(g, 0).node.focus()
     expect(g.art.textContent).not.toContain('×')
+    // with a finger at work, where the keyboard was says nothing
+    slab(g, 0).node.click()
+    slab(g, 20).node.focus()
+    g.tap(...middle(slab(g, 1)))
+    expect(g.art.textContent).not.toContain('×')
   })
 
   it('PG-104, TG-26: the last rope settles it at once, crates go down, and a tap brings another floor', () => {

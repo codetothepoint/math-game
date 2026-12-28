@@ -980,16 +980,17 @@ export const makeTown = (place) => (host, env) => {
   }
   // A tiny touch goes off at once, wherever AST-3R is, and AST-3R looks (TG-14). One that AST-3R has to touch has a spot beside it
   // to do that from, and it goes there first.
-  function touch(id) {
+  function touch(id, there = false) {
     const { at, live } = games.get(id)
-    if (live.beside && Math.hypot(at.x - me.x, at.z - me.z) > 1.7) {
+    if (live.beside && !there && Math.hypot(at.x - me.x, at.z - me.z) > 1.7) {
       if (coming) {
         asked = () => touch(id)
         return
       }
       target = null
-      me.go(live.beside, () => touch(id))
+      me.go(live.beside, () => touch(id, true)) // as near as it could get, where someone is in the way
       if (me.path.length) return
+      me.then = null
     }
     if (!me.path.length) me.face = Math.atan2(at.x - me.x, at.z - me.z)
     const said = live.touch(me)

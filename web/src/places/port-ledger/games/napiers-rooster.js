@@ -7,7 +7,8 @@ export { read }
 export const at = { x: -2.3, z: 3.5 }
 /** Where AST-3R is to pet it. */
 export const beside = [-2.3, 2.5]
-const TOP = 0.44
+const TOP = 0.44,
+  CROW = 1.1 // seconds
 export const solids = [{ x: at.x, z: at.z, a: 0, w: 0.32, d: 0.32 }]
 export const box = { x: at.x, z: at.z, a: 0, w: 0.4, d: 0.4, h: 1.25 }
 
@@ -91,6 +92,11 @@ export function make({ add, many, calm, play, keep, player, soot }) {
   return {
     beside,
     touch() {
+      // one tap while it crows ends that, and is no more (TG-26)
+      if (t < CROW + 0.4) {
+        t = 9
+        return ''
+      }
       t = 0
       play('crow')
       keep('1')
@@ -107,7 +113,7 @@ export function make({ add, many, calm, play, keep, player, soot }) {
       t += dt
       look += dt
       if (!calm) {
-        const crow = t < 1.1 ? Math.sin((t / 1.1) * Math.PI) : 0,
+        const crow = t < CROW ? Math.sin((t / CROW) * Math.PI) : 0,
           peck = look < 0.8 ? Math.abs(Math.sin((look / 0.8) * Math.PI * 2)) : 0
         neck.position.y = 0.4 + crow * 0.07
         neck.rotation.set(-crow * 0.5 + peck * 0.5, Math.sin(now * 0.7) * 0.35 * (1 - crow), 0)

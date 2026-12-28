@@ -304,6 +304,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     down(p) {
       down = slabAt(p)
       strayed = false
+      aim = null // a finger is at work now, wherever the keyboard was
     },
     move(p) {
       if (down === null || roped(now)) return

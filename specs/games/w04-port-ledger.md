@@ -49,7 +49,7 @@ A ginger cat went to sleep in the crate yard, and now it is boxed in. Slide the 
 Tap the water and an octopus arm steals a crate. After eight taps the octopus is juggling all eight. **(owner, Dec 27: "Let's also add the Easter eggs")**
 - PG-401: Eight crates stand at the edge of the dock, two by two by two. The water beside them can be tapped, and so can the crates.
 - PG-402: A tap brings an arm up out of the water. It curls round the topmost crate and takes it under. A tap never waits: the next arm comes while the last one is still going down.
-- PG-403: The eighth crate brings up the octopus itself, red and pleased, with an eye on whoever is watching. Its eight arms pass the eight crates round and round over its head, as long as nobody taps. The crates go round in a ring, each arm to the next, and none is ever dropped. It takes a moment to come up; a tap before it is there only hurries it.
+- PG-403: The eighth crate brings up the octopus itself, red and pleased, with an eye on whoever is watching. Its eight arms pass the eight crates round and round over its head, as long as nobody taps. The crates go round in a ring, each arm to the next, and none is ever dropped. It takes a moment to come up; a tap before it is there brings it up at once, and the next counts when it has been seen.
 - PG-404: One more tap and it puts them all back in their stack, bows, and sinks. Then it can all be done again.
 - PG-405: Kept: how many crates it has.
 

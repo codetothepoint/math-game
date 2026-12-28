@@ -4,6 +4,7 @@ import { Kit } from '../../drawing/kit.js'
 //   solids  what nobody can walk through (TG-12)
 //   box     what a tap on it hits
 //   stand   where AST-3R stops beside it (TG-11): a toy or a puzzle
+//   near    how near AST-3R has to be for it to stir by itself, where that is further than usual: one out on the water
 //   read    makes something of what the game keeps, or null (a tiny touch; the others read theirs themselves)
 //   still   its parts that never move, drawn in one with everyone else's (TG-16)
 //   make    its moving parts: step, and stir for the small thing it does by itself now and then (TG-10). A tiny touch also has
@@ -52,7 +53,7 @@ export const gamesFrom = (props, { kit: newKit = () => new Kit() } = {}) =>
     for (const { id, name, kind } of list) {
       const prop = props[id]
       if (!prop) throw new Error(`${id} has no place in the town`)
-      const { at, stand, box } = prop
+      const { at, stand, box, near = NEAR } = prop
       at.y = town.height(at.x, at.z)
       if (prop.still) all3D.at(at.x, at.y, at.z, prop.still)
       town.solids.push(...(prop.solids ?? []))
@@ -61,6 +62,7 @@ export const gamesFrom = (props, { kit: newKit = () => new Kit() } = {}) =>
         name,
         kind,
         at,
+        near,
         ...(box && { box: { ...box, y: at.y } }),
         ...(stand && {
           stand,
@@ -100,10 +102,11 @@ export const gamesFrom = (props, { kit: newKit = () => new Kit() } = {}) =>
         parts.sync()
         if (calm || (wait -= dt) > 0) return
         wait = REST[0] + Math.random() * (REST[1] - REST[0])
-        const near = [...all.values()].filter(
-          (g) => g.live.stir && g.id !== lastOne && Math.hypot(g.at.x - me.x, g.at.z - me.z) < NEAR,
+        const close = [...all.values()].filter(
+          (g) =>
+            g.live.stir && g.id !== lastOne && Math.hypot(g.at.x - me.x, g.at.z - me.z) < g.near,
         )
-        const one = near[Math.floor(Math.random() * near.length)]
+        const one = close[Math.floor(Math.random() * close.length)]
         lastOne = one?.id ?? null
         one?.live.stir()
       },

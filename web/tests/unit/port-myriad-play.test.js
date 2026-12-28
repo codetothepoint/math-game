@@ -49,6 +49,14 @@ describe('Napier’s rooster, at play', () => {
     expect(away([-2.3, 3.5])).toBeLessThan(1.7)
   }, 20_000)
 
+  it('PG-601: with somebody standing in its spot, AST-3R pets it from as near as it can', async () => {
+    const { heard, pet } = await port()
+    const [one] = probe().folk
+    pet()
+    await run(25, () => Object.assign(one, { x: -2.3, z: 2.5, path: [], rest: 9 }))
+    expect(crows(heard)).toBe(1)
+  }, 20_000)
+
   it('PG-601: asked for while AST-3R is coming off the boat, it is what comes next, and the town goes on', async () => {
     const { heard, pet } = await port()
     opened().arrive()

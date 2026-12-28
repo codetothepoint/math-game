@@ -13,6 +13,7 @@ const STACK = { x: 1.05, z: 21.4 },
   STEAL = 1.25, // seconds for one crate
   GRAB = 0.42, // of them until it has it
   RISE = 0.9,
+  SHOWN = 0.6, // seconds it has been up before a tap can send it home
   HOME = 0.7,
   APART = 0.07, // seconds between one crate going home and the next
   RED = '#e2604d',
@@ -80,6 +81,7 @@ export function make({ add, many, calm, play, keep, player }) {
     waves = Array.from({ length: 4 }, () => ({ t: 9, x: 0, z: 0 }))
   let has = 0,
     up = 0, // how far out of the water it is, 0 to 1
+    seen = 9, // seconds since it was all the way up
     bow = 9,
     peek = 9,
     turn = 0,
@@ -114,6 +116,7 @@ export function make({ add, many, calm, play, keep, player }) {
   function settle() {
     crates.forEach((c, i) => Object.assign(c, { is: i >= CRATES - has ? 'held' : 'stack', t: 0 }))
     up = has === CRATES ? 1 : 0
+    seen = 9
   }
   return {
     show(text) {
@@ -128,13 +131,18 @@ export function make({ add, many, calm, play, keep, player }) {
       },
     ],
     touch() {
+      if (has === CRATES && up === 1 && seen < SHOWN) return '' // let it be looked at first
       if (has === CRATES && up < 1) {
-        // it hasn't shown itself yet: the tap only hurries it (PG-404)
+        // it hasn't shown itself yet: the tap only hurries it (PG-403)
         for (const [i, c] of crates.entries())
           if (c.is === 'steal') {
             c.is = 'held'
             away(i)
           }
+        up = 1
+        seen = 0
+        play('star')
+        splash(at.x, at.z)
         return ''
       }
       has = tap(has)
@@ -157,6 +165,7 @@ export function make({ add, many, calm, play, keep, player }) {
       if (calm) {
         c.is = 'held'
         up = has === CRATES ? 1 : 0
+        seen = 9
       }
       if (has < CRATES) {
         player('curious', 1.6)
@@ -181,6 +190,7 @@ export function make({ add, many, calm, play, keep, player }) {
         splash(at.x, at.z)
       }
       up = calm ? risen : clamp(up + (risen ? dt / RISE : bow > 0.7 ? -dt / 0.6 : 0))
+      seen = up < 1 ? 0 : seen + dt
       const out = ease(up),
         tip = bow < 0.7 ? Math.sin((bow / 0.7) * Math.PI) * 0.6 : 0
       body.visible = up > 0.01
