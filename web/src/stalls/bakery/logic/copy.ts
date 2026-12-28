@@ -132,7 +132,9 @@ export const LESSON_WORDS = [
 
 /** A lesson page as a screen reader reads it. */
 export function plain(page: LessonPage): string {
-  return `${page.head}. ${page.text.replace(/[{}*]/g, '')}`
+  // "1.02^12" is read as "1.02 to the power of 12".
+  const words = page.text.replace(/\^\(?([\w./]+)\)?/g, ' to the power of $1')
+  return `${page.head}. ${words.replace(/[{}*]/g, '')}`
 }
 
 export const ALL_COPY: readonly string[] = [
