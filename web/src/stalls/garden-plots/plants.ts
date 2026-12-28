@@ -6,8 +6,11 @@ import { seededRandom } from '../shared/random.ts'
 import { scatter } from './rounds.ts'
 
 const f = (v: number): string => String(Math.round(v * 10) / 10)
+/** Where something stands, how big it is and how far it is turned. */
+export const stands = (x: number, y: number, k: number, turn = 0): string =>
+  `translate(${f(x)} ${f(y)})${turn ? ` rotate(${f(turn)})` : ''} scale(${k.toFixed(3)})`
 export const at = (x: number, y: number, k: number, inner: string, turn = 0): string =>
-  `<g transform="translate(${f(x)} ${f(y)})${turn ? ` rotate(${f(turn)})` : ''} scale(${k.toFixed(3)})">${inner}</g>`
+  `<g transform="${stands(x, y, k, turn)}">${inner}</g>`
 
 const LEAF = [
   ['#6fd04f', '#2c6b22', '#b4ee8f'],
@@ -128,12 +131,12 @@ export interface Stand {
   /** How big each seedling is. */
   readonly k: number
 }
-const stands = new Map<string, Stand>()
+const trays = new Map<string, Stand>()
 const RIM = 9
 /** Where the seedlings stand in a tray w by h, its corner at 0, 0. The same tray always has them in the same places. */
 export function standIn(n: number, w: number, h: number, seed: number): Stand {
   const key = [n, Math.round(w), Math.round(h), seed].join()
-  const kept = stands.get(key)
+  const kept = trays.get(key)
   if (kept) return kept
   const [iw, ih] = [w - RIM * 2, h - RIM * 2]
   const k = Math.min(1.5, Math.sqrt((iw * ih) / n) / 47, ih / 58)
@@ -148,8 +151,8 @@ export function standIn(n: number, w: number, h: number, seed: number): Stand {
     k,
     seats: all.map(([x, y], j) => ({ x: RIM + mx + x, y: RIM + top + y, i: names[j] ?? j })),
   }
-  if (stands.size > 60) stands.clear()
-  stands.set(key, stand)
+  if (trays.size > 60) trays.clear()
+  trays.set(key, stand)
   return stand
 }
 /** The tray itself, empty: a green box with soil in it. */

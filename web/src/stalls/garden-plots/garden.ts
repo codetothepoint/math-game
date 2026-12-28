@@ -223,11 +223,11 @@ export function strings(g: Grid, bed: Bed, size: number, off: number, grown: Bed
 }
 
 /**
- * The spade at a bed's corner, its blade at 0, 0, and a round grip with an arrow each way. `call` runs from 0 to 1 and makes the
- * arrows go out: it is there to be pulled.
+ * The spade at a bed's corner, its blade at 0, 0, and a round grip with an arrow each way where it hasn't been pulled yet.
+ * `call` runs from 0 to 1 and makes the arrows go out.
  */
-export function spade(call: number, held: boolean): string {
-  const out = 7 * call
+export function spade(call: number | null, held: boolean): string {
+  const out = 7 * (call ?? 0)
   const chevron = (a: number): string =>
     `<g transform="rotate(${String(a)}) translate(${f(33 + out)} 0)">` +
     path('M-5 -9L6 0L-5 9', { ink: MADE, w: 11 }) +
@@ -243,7 +243,7 @@ export function spade(call: number, held: boolean): string {
     path('M-5.4 -5Q-7 5 -2 13', { ink: '#fff', w: 3 })
   return (
     oval(0, 0, 25, 25, { fill: held ? '#ffd23f' : '#fff', ink: MADE, w: 4.6 }) +
-    (held ? '' : chevron(0) + chevron(90)) +
+    (held || call === null ? '' : chevron(0) + chevron(90)) +
     `<g transform="translate(-3 2) rotate(${held ? '-8' : '0'})">${tool}</g>`
   )
 }

@@ -85,9 +85,9 @@ export function blockIn(r: Rect, least: number, math = true): Block {
 export function planFor(at: Layout, g: Garden): Plan {
   const { corner, shape, view } = at
   const { dp } = view
-  // What the keeper says comes right up to the edge of a wide window's play.
-  const edge = shape === 'wide' ? 16 : 0
-  const play: Rect = { ...at.play, x: at.play.x + edge, w: at.play.w - edge }
+  // What the keeper says comes right up to a wide window's play; a string's number needs room at an upright one's edge.
+  const [edge, end] = shape === 'wide' ? [16, 0] : [7, 4]
+  const play: Rect = { ...at.play, x: at.play.x + edge, w: at.play.w - edge - end }
   const least = 13.4 * dp
   const wide = shape === 'wide'
   const size = Math.max(least * 1.12, wide ? 24 : 22)
@@ -103,10 +103,13 @@ export function planFor(at: Layout, g: Garden): Plan {
   const pair = (top: number, right = wide ? again : x1): Spot => {
     const h = y1 - top
     if (shape === 'tall') {
-      const plot = gridIn({ x: x0, y: top, w: play.w, h: h * 0.62 }, g.plot, off, cell)
+      const deep = play.w * 0.62
+      let plot = gridIn({ x: x0, y: top, w: play.w, h: h * 0.62 }, g.plot, off, cell, true)
+      const free = y1 - 4 - deep - 26 - plot.y - plot.c * plot.rows
+      plot = { ...plot, y: plot.y + Math.max(0, free * 0.4) }
       const low = plot.y + plot.c * plot.rows + 26
       const block = blockIn(
-        { x: x0 + 6, y: low, w: play.w - 12, h: Math.min(y1 - low - 4, play.w * 0.62) },
+        { x: x0 + 6, y: low, w: play.w - 12, h: Math.min(y1 - low - 4, deep) },
         least,
       )
       return { plot, block }
@@ -118,11 +121,13 @@ export function planFor(at: Layout, g: Garden): Plan {
     // Where the plot is narrow the tray comes nearer, and both stand in the middle.
     const w = Math.min(side + spare * 0.6, 470)
     const over = Math.max(0, side + spare - w) / 2
-    plot = { ...plot, x: x0 + off + over * 0.7 }
+    const spareY = Math.max(0, h - off - 10 - plot.rows * plot.c - (wide ? 90 * dp : 0))
+    const down = Math.min(110, spareY * 0.4)
+    plot = { ...plot, x: x0 + off + over * 0.7, y: plot.y + down }
     const bx = Math.min(x1 - w - 2, plot.x + plot.cols * plot.c + 34 + over * 0.3)
     const high = Math.min((wide ? biteY : y1) - top - 4, w * 0.95, 460)
     const free = (wide ? biteY : y1) - top - 4 - high
-    const y = top + (wide ? 0 : Math.min(off, free * 0.5))
+    const y = top + Math.min(down + (wide ? 0 : off * 0.6), free)
     return { plot, block: blockIn({ x: bx, y, w, h: high }, least) }
   }
 
@@ -130,9 +135,12 @@ export function planFor(at: Layout, g: Garden): Plan {
     g.fence || g.job === 'shelf'
       ? { x: x0, y: y0 + 2, w: play.w - (wide ? 4 : 0), h: wide ? 66 : 62 }
       : null
-  const under = strip ? strip.y + strip.h + 20 : y0
+  const under = strip ? strip.y + strip.h + 20 : y0 + (wide ? 12 : 8)
 
-  /** Two or three plots side by side, each with its numbers beside it and its tray under it. */
+  /**
+   * Two or three plots side by side, each with its tray under it, and its numbers beside it or between the two: whichever leaves
+   * the squares bigger.
+   */
   const across = (count: number): Spot[] => {
     const gap = 18
     const w = (x1 - x0 - gap * (count - 1)) / count
@@ -141,30 +149,57 @@ export function planFor(at: Layout, g: Garden): Plan {
     const last = x0 + (count - 1) * (w + gap)
     const tw = Math.min(w, low > biteY ? biteX - 10 - last : w) - 4
     const side = Math.max(78, least * 3.7)
+    const row = Math.max(48, least * 2.5)
     const h = low - under
-    const c = Math.min(
-      cell,
-      (w - side - off - 12) / g.plot.cols,
-      (h - off - 26 - Math.max(84, h * 0.27)) / g.plot.rows,
-    )
+    const deepest = Math.min(tw * 0.62, 300)
+    const squares = (aside: number, over: number): number =>
+      Math.min(
+        cell,
+        (w - aside - off) / g.plot.cols,
+        (h - off - 26 - over - Math.max(84, Math.min(h * 0.27, deepest))) / g.plot.rows,
+      )
+    const beside = squares(side + 22, 0)
+    const between = squares(12, row + 12)
+    const c = Math.max(beside, between)
+    const free = h - off - 26 - c * g.plot.rows - (between > beside ? row + 12 : 0) - deepest
+    const top = under + Math.max(0, Math.min(70, free * 0.4))
     return Array.from({ length: count }, (_, i): Spot => {
       const x = x0 + i * (w + gap)
-      const plot: Grid = { ...g.plot, c, x: x + off, y: under + off }
-      const sx = plot.x + plot.cols * c + 16
+      const wide = plotWide(c) + off
+      const plot: Grid = {
+        ...g.plot,
+        c,
+        x: x + off + (between > beside ? Math.max(0, (w - wide - 12) / 2) : 0),
+        y: top + off,
+      }
+      const foot = plot.y + plot.rows * c + 22
+      if (between > beside) {
+        const y = foot + row + 10
+        const sw = (w - 14) * 0.42
+        return {
+          plot,
+          block: {
+            tray: { x: x + 2, y, w: tw, h: Math.min(low - y - 4, deepest) },
+            sign: { x: x + 2, y: foot, w: sw, h: row },
+            math: { x: x + sw + 12, y: foot, w: w - 14 - sw, h: row },
+          },
+        }
+      }
+      const sx = plot.x + plot.cols * c + 24
       const sw = Math.min(x + w - sx, 150)
       const deep = Math.min(plot.rows * c * 0.46, 84, sw * 0.9)
       const mid = plot.y + (plot.rows * c) / 2
-      const y = plot.y + plot.rows * c + 22
       return {
         plot,
         block: {
-          tray: { x: x + 2, y, w: tw, h: Math.min(low - y - 4, w * 0.62) },
+          tray: { x: x + 2, y: foot, w: tw, h: Math.min(low - foot - 4, deepest) },
           sign: { x: sx, y: mid - deep - 5, w: sw, h: deep },
           math: { x: sx, y: mid + 5, w: sw, h: deep },
         },
       }
     })
   }
+  const plotWide = (c: number): number => c * g.plot.cols
   const down = (count: number): Spot[] => {
     const gap = 16
     const h = (y1 - under - gap * (count - 1)) / count
@@ -172,7 +207,8 @@ export function planFor(at: Layout, g: Garden): Plan {
       const y = under + i * (h + gap)
       if (count > 2) {
         const side = play.w * 0.32
-        const plot = gridIn({ x: x0 + side + 8, y, w: play.w - side - 8, h }, g.plot, off, cell)
+        const from = side + 4 + size * 0.6
+        const plot = gridIn({ x: x0 + from, y, w: play.w - from, h }, g.plot, off, cell)
         return {
           plot,
           block: blockIn({ x: x0 + 2, y: y + 6, w: side, h: Math.min(h - 12, side * 1.2) }, least),
@@ -194,7 +230,7 @@ export function planFor(at: Layout, g: Garden): Plan {
   let [plantIt, shelf] = [NONE, NONE]
   if (g.job === 'beds') {
     const count = g.trays.length
-    if (count === 1) spots = [pair(y0)]
+    if (count === 1) spots = [pair(under)]
     else if (shape === 'tall') spots = down(count)
     else spots = across(count)
   }
@@ -203,7 +239,17 @@ export function planFor(at: Layout, g: Garden): Plan {
     shelf = { x: x0, y: y1 - deep, w: (wide ? biteX : x1) - x0, h: deep }
     const press = { w: 150 * dp, h: 50 * dp }
     if (shape === 'tall') {
-      const plot = gridIn({ x: x0, y: under, w: play.w, h: 340 }, g.plot, off, cell)
+      const plot = gridIn(
+        {
+          x: x0,
+          y: under,
+          w: play.w,
+          h: Math.min(400, shelf.y - under - Math.max(press.h, least * 7) - 60),
+        },
+        g.plot,
+        off,
+        cell,
+      )
       const y = plot.y + plot.rows * plot.c + 26
       const h = Math.min(230, shelf.y - y - 16)
       const block = blockIn({ x: x0 + 4, y, w: play.w - press.w - 26, h }, least)
@@ -220,7 +266,7 @@ export function planFor(at: Layout, g: Garden): Plan {
       const left = x0 + (play.w - long - sw) / 2
       plot = { ...plot, x: left + off }
       const bx = left + long
-      const floor = wide ? Math.min(biteY, low + 40) : low
+      const floor = wide ? Math.min(biteY, low + 6) : low
       const block = blockIn(
         { x: bx, y: under + 2, w: sw, h: Math.min(floor - under - press.h - 18, side) },
         least,
@@ -254,8 +300,10 @@ export function planFor(at: Layout, g: Garden): Plan {
     } else {
       const right = (wide ? biteX : x1) - 4
       const pw = Math.min(430, (right - x0) * 0.44)
-      planter = { x: x0, y: top, w: pw, h: y1 - top }
-      trailer = { x: x0 + pw, y: top, w: right - x0 - pw, h: y1 - top }
+      const high = Math.min(y1 - top, 330)
+      const y = top + (y1 - top - high) * 0.45
+      planter = { x: x0, y, w: pw, h: high }
+      trailer = { x: x0 + pw, y, w: right - x0 - pw, h: high }
     }
   }
 
@@ -266,18 +314,27 @@ export function planFor(at: Layout, g: Garden): Plan {
     w: play.w,
     h: (wide ? view.bottom - (view.safe.bottom + 84) * dp : y1) - y0,
   }
+  const deep = y1 - under
   const why =
     shape === 'tall'
       ? {
-          area: { x: x0, y: y0, w: play.w, h: play.h * 0.64 },
-          board: { x: x0 + 8, y: y0 + play.h * 0.68, w: play.w - 16, h: play.h * 0.3 },
+          area: { x: x0, y: under, w: play.w, h: deep * 0.6 },
+          board: { x: x0 + 8, y: under + deep * 0.62, w: play.w - 16, h: deep * 0.37 },
         }
-      : {
-          area: { x: x0, y: y0, w: (wide ? again : x0 + play.w * 0.62) - x0, h: play.h },
-          board: wide
-            ? { x: again + 14, y: y0 + 12, w: x1 - again - 16, h: open.h - 24 }
-            : { x: x0 + play.w * 0.64, y: y0 + 30, w: play.w * 0.36, h: play.h * 0.6 },
-        }
+      : wide
+        ? {
+            area: { x: x0, y: under, w: again - x0, h: deep },
+            board: {
+              x: again + 12,
+              y: under + 4,
+              w: x1 - again - 14,
+              h: open.y + open.h - under - 14,
+            },
+          }
+        : {
+            area: { x: x0, y: under, w: play.w * 0.6, h: deep },
+            board: { x: x0 + play.w * 0.62, y: under + off, w: play.w * 0.37, h: deep * 0.8 },
+          }
   return {
     shape,
     dp,

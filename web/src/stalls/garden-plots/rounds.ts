@@ -253,6 +253,22 @@ const TALL = 0.86
  * back come first.
  */
 export function scatter(n: number, w: number, h: number, random: RandomSource): [number, number][] {
+  let best: [number, number][] = []
+  let rows = Infinity
+  // What comes out with level gaps between them is as good as rows: another try.
+  for (let turn = 0; turn < 8 && rows > 0; turn++) {
+    const all = spread(n, w, h, random)
+    const now = levels(all, Math.sqrt((w * h) / n))
+    if (now < rows) [best, rows] = [all, now]
+  }
+  return best
+}
+/** How many level gaps there are with nobody in them. */
+export function levels(all: readonly (readonly [number, number])[], room: number): number {
+  const ys = all.map(([, y]) => y).toSorted((a, b) => a - b)
+  return ys.slice(1).filter((y, i) => y - (ys[i] ?? 0) > room * 0.42).length
+}
+function spread(n: number, w: number, h: number, random: RandomSource): [number, number][] {
   // They stand along waves, so that none of what comes out even below is a row.
   const wave = Math.min(h * 0.2, Math.sqrt((w * h) / n) * 0.42)
   const [turns, start] = [1.3 + random() * 0.9, random() * 6]

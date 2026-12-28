@@ -35,6 +35,7 @@ import {
   smallBed,
   trayAt,
 } from './scene.ts'
+import { byFence } from './show-beds.ts'
 import { makeShow, type Showing } from './show.ts'
 import { LESSONS, levelOf, NAME, OPENING, OPENINGS, PLANT, RESULT, times } from './words.ts'
 
@@ -149,8 +150,8 @@ function make(shop: Shop): ShopGame<Garden> {
     const g = spot(i).plot
     const off = 15 * grip(plan(), g.c)
     return {
-      x: Math.min(g.x + b.cols * g.c + off, g.x + g.cols * g.c + off * 0.4),
-      y: Math.min(g.y + b.rows * g.c + off, g.y + g.rows * g.c + off * 0.4),
+      x: Math.min(g.x + b.cols * g.c + off, g.x + g.cols * g.c - off * 0.3),
+      y: Math.min(g.y + b.rows * g.c + off, g.y + g.rows * g.c),
     }
   }
   function drawPlots(): void {
@@ -197,7 +198,8 @@ function make(shop: Shop): ShopGame<Garden> {
         shop.calm || called > CALLS || holes(bedOf(i)) > 1
           ? 0
           : Math.max(0, Math.sin(called * 4.4)) ** 2
-      once(el, [Math.round(wave * 20), mine], () => spade(wave, mine))
+      const small = holes(bedOf(i)) <= 1
+      once(el, [Math.round(wave * 20), mine, small], () => spade(small ? wave : null, mine))
       const k = grip(q, spot(i).plot.c)
       el.setAttribute(
         'transform',
@@ -215,13 +217,6 @@ function make(shop: Shop): ShopGame<Garden> {
       x: clamp(x, g.x + g.c * 0.7, g.x + (g.cols + 0.15) * g.c) + off * 0.7,
       y: clamp(y, g.y + g.c * 0.7, g.y + (g.rows + 0.15) * g.c) + off * 0.7,
     }
-  }
-  /** The tray by the fence: how much of the strip it takes, and the row that is dug for it. */
-  function fenced(q: Plan, n: number): { tray: Rect; row: Grid } {
-    const r = q.strip ?? { x: 0, y: 0, w: 1, h: 1 }
-    const w = Math.max(r.h * 1.9, 88 * q.dp)
-    const tray = { x: r.x + 6, y: r.y + 4, w, h: r.h - 8 }
-    return { tray, row: rowGrid(r, n, tray.x + w + 14, r.x + r.w - 10) }
   }
   function drawStrip(): void {
     const g = now()
@@ -242,8 +237,8 @@ function make(shop: Shop): ShopGame<Garden> {
           (open ? '' : ghosts(row))
         )
       }
-      const f = fenced(q, n)
-      return strip(r) + smallBed(f.row) + holesIn(f.row, 1, n) + board(f.tray, n, true)
+      const f = byFence(q, n)
+      return strip(r) + smallBed(f.row) + holesIn(f.row, 1, n) + board(f.sign, n, true)
     })
   }
   /** Faint marks along an empty strip: one long row goes here. */
@@ -255,15 +250,12 @@ function make(shop: Shop): ShopGame<Garden> {
     ).join('')
   /** GP-19: the one long row, planted by the fence already, and its math. */
   function planted1(q: Plan, n: number): string {
-    const r = q.strip
-    if (!r) return ''
-    const w = Math.max(120, 84 * q.dp)
-    const row = rowGrid(r, n, r.x + w + 22, r.x + r.w - 10)
+    const { sign, row } = byFence(q, n)
     return (
-      strip(r) +
+      (q.strip ? strip(q.strip) : '') +
       smallBed(row) +
       growing(row, n) +
-      math({ x: r.x + 7, y: r.y + 7, w, h: r.h - 14 }, times({ rows: 1, cols: n }))
+      math(sign, times({ rows: 1, cols: n }))
     )
   }
   const overStrip = (a: Point): boolean => {
@@ -296,15 +288,18 @@ function make(shop: Shop): ShopGame<Garden> {
     const mine = g.job === 'planter' && !show
     const lit = held?.what === 'tray' && held.moved && overWagon(held.at)
     const bare = !work.on.includes(true)
-    once(thingG, [mine, g.row, lit, bare, ...Object.values(q.planter), g.job, shelfKey()], () =>
-      mine
-        ? // What stood on it leaves its mark on the grass.
-          q.trays.map((r) => empty(r, '#6fb24f')).join('') +
-          wagon(q.trailer, lit, bare) +
-          parked(q.planter, g.row, q.least)
-        : g.job === 'shelf' && !show
-          ? drawShelf(q)
-          : '',
+    once(
+      thingG,
+      [show !== null, mine, g.row, lit, bare, ...Object.values(q.planter), g.job, shelfKey()],
+      () =>
+        mine
+          ? // What stood on it leaves its mark on the grass.
+            q.trays.map((r) => empty(r, '#6fb24f')).join('') +
+            wagon(q.trailer, lit, bare) +
+            parked(q.planter, g.row, q.least)
+          : g.job === 'shelf' && !show
+            ? drawShelf(q)
+            : '',
     )
     trayGs.forEach((el, i) => {
       const n = g.trays[i]
@@ -398,8 +393,7 @@ function make(shop: Shop): ShopGame<Garden> {
     drawPlanter()
     drawPress()
     drawHeld()
-    if (show) show.draw()
-    else once(showG, [], () => '')
+    show?.draw()
   }
 
   // ── keys (SH-33) ──
@@ -467,7 +461,7 @@ function make(shop: Shop): ShopGame<Garden> {
         key.name(work.on[i] ? NAME.unload(g, i) : NAME.load(g, i))
         key.pressed(work.on[i] === true)
       } else {
-        const r = work.fence === i ? fenced(q, n).tray : q.spots[i]?.block.tray
+        const r = work.fence === i ? byFence(q, n).sign : q.spots[i]?.block.tray
         if (r) key.at(r.x, r.y, r.w, r.h)
         key.name(work.fence === i ? NAME.fromFence(g, i) : NAME.toFence(g, i))
         key.pressed(work.fence === i)
@@ -595,7 +589,7 @@ function make(shop: Shop): ShopGame<Garden> {
       if (work.fence === i) {
         // All of the strip is its own: a tap anywhere there fetches it back.
         if (q.strip && within(q.strip, a, 6))
-          return [i, { ...s.block.tray, ...near2(fenced(q, n).tray, s.block.tray) }]
+          return [i, { ...s.block.tray, ...near2(byFence(q, n).sign, s.block.tray) }]
       } else if (within(s.block.tray, a, 4) || within(s.block.sign, a, 4)) return [i, s.block.tray]
     }
     return null
@@ -735,6 +729,7 @@ function make(shop: Shop): ShopGame<Garden> {
       q = null
       held = picked = fly = null
       show = null
+      showG.replaceChildren()
       size = [...work.beds]
       ride = work.on.map((v) => (v ? 1 : 0))
       called = 0

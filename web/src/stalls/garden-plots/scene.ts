@@ -4,7 +4,9 @@ import { box, oval, path } from '../../town-games/draw.ts'
 import { widthOf } from '../bakery/view/writing.js'
 import type { Rect } from '../shop/kind.ts'
 import { GIVEN, MADE, sign } from '../shop/look.ts'
-import { bedBox, hole, type Grid } from './garden.ts'
+import { ease } from '../../town-games/stage.ts'
+import { mole } from './critters.ts'
+import { bedBox, hole, holeAt, type Grid } from './garden.ts'
 import {
   at,
   bloom,
@@ -12,11 +14,12 @@ import {
   planted,
   seedling,
   standIn,
+  stands,
   trayBox,
   type Look,
   type Stand,
 } from './plants.ts'
-import type { Bed } from './rounds.ts'
+import { holes, type Bed } from './rounds.ts'
 import { times } from './words.ts'
 
 const f = (v: number): string => String(Math.round(v * 10) / 10)
@@ -161,6 +164,35 @@ export function growing(g: Grid, many: number, open = 0, names = 0): string {
     s += at(x, y, g.c / 50, open > 0 ? bloom(i + names, open) : planted(i + names))
   }
   return s
+}
+export const clamp01 = (v: number): number => Math.max(0, Math.min(1, v))
+/** Something that moves by itself: `look` says what it is made from, so that it is only drawn when that is different. */
+export interface Sprite {
+  readonly id: string
+  readonly look: string
+  readonly svg: () => string
+  /** Where it is, as SVG has it. */
+  readonly at: string
+}
+export const drawn = (all: readonly Sprite[]): string =>
+  all.map((o) => `<g transform="${o.at}">${o.svg()}</g>`).join('')
+/** A mole in every hole of a bed that no seedling has, one after another. */
+export function molesIn(p: Grid, n: number, b: Bed, up: number, seed: number): Sprite[] {
+  const many = holes(b) - n
+  return Array.from({ length: Math.max(0, many) }, (_, m) => {
+    const i = n + m
+    const late = (m / many) * 0.45
+    const k = clamp01((up - late) / 0.3)
+    // Up, a little too far, and then a polite hat.
+    const out = Math.min(1, k < 1 ? ease(k) * (1 + 0.25 * Math.sin(k * Math.PI)) : 1)
+    const tip = m % 3 === 0 ? Math.sin(clamp01((up - late - 0.3) / 0.25) * Math.PI) : 0
+    return {
+      id: `mole ${String(i)}`,
+      look: [out.toFixed(2), tip.toFixed(2)].join(),
+      svg: () => mole(i + seed, out, tip),
+      at: stands(...holeAt(p, Math.floor(i / b.cols), i % b.cols), p.c / 47),
+    }
+  })
 }
 /** A small bed as it is drawn in a corner of something. */
 export const smallBed = (g: Grid): string => bedBox(g, g.rows, g.cols)
