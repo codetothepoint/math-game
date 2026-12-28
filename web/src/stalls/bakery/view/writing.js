@@ -112,6 +112,24 @@ export function equalitySvg(l, w, max = 24, rows = 1) {
   })
   return o
 }
+// a word with a `^`: what it raises, to the end of its number or its parentheses, is smaller and clearly raised
+const RAISED = /^([^^]*)\^(\([^)]*\)|[\w.]+)(.*)$/
+function powerWord(t, x, y, fs) {
+  const [, base, up, rest] = t.match(RAISED),
+    small = fs * 0.68,
+    [bw, uw] = [widthOf(base, fs), widthOf(up, small)]
+  const put = (s, at, dy, size) =>
+    s
+      ? `<text x="${at}" y="${y - dy}" font-family='${PRINT}' font-weight="500" font-size="${size}" fill="${INK}">${s}</text>`
+      : ''
+  return {
+    w: bw + uw + 1.5 + widthOf(rest, fs),
+    svg:
+      put(base, x, 0, fs) +
+      put(up, x + bw + 1, fs * 0.42, small) +
+      put(rest, x + bw + uw + 1.5, 0, fs),
+  }
+}
 // words with stacked fractions set in the line
 export function richText(t, x, y, w, fs) {
   const sp = fs * 0.27,
@@ -124,7 +142,9 @@ export function richText(t, x, y, w, fs) {
         ? fs * (0.47 + 0.48 * longest(m[1], m[2])) + (m[3] ? widthOf(m[3], fs) : 0)
         : w1
           ? widthOf(w1[1] + w1[2], fs, 700)
-          : widthOf(k, fs)
+          : RAISED.test(k)
+            ? powerWord(k, 0, 0, fs).w
+            : widthOf(k, fs)
     if (cw && cw + kw > w) {
       lines.push([])
       cw = 0
@@ -141,6 +161,7 @@ export function richText(t, x, y, w, fs) {
           .map((q) => {
             const yy = y + lh * (i + 0.66),
               X = x + q.x
+            if (!q.m && !q.w1 && RAISED.test(q.k)) return powerWord(q.k, X, yy, fs).svg
             return q.m
               ? `<g transform="translate(${X + (fs * (0.47 + 0.48 * longest(q.m[1], q.m[2]))) / 2} ${yy - fs * 0.33})">${fracSvg(q.m[1], q.m[2], { size: fs * 0.86, fill: INK, bar: 2 })}</g>${q.m[3] ? `<text x="${X + fs * (0.47 + 0.48 * longest(q.m[1], q.m[2]))}" y="${yy}" font-family='${PRINT}' font-weight="500" font-size="${fs}" fill="${INK}">${q.m[3]}</text>` : ''}`
               : `<text x="${X}" y="${yy}" font-family='${PRINT}' font-weight="${q.w1 ? 700 : 500}" font-size="${fs}" fill="${q.w1 ? '#c23b14' : INK}">${q.w1 ? `${q.w1[1]}<tspan font-weight="500" fill="${INK}">${q.w1[2]}</tspan>` : q.k.replace('<', '&lt;')}</text>`
