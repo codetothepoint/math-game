@@ -148,6 +148,8 @@ export interface Kind<R extends Round> {
   /** The drawing's size for a window, and where the frame's things go in it, for a shop with a layout of its own. */
   readonly fit?: (w: number, h: number, safe: Edges) => Fit
   readonly place?: (view: View, shape: Shape) => Place
+  /** The keeper's feet and size, where a shop without a layout of its own wants them somewhere else in a window. */
+  readonly stand?: (at: Layout) => Pick<Person, 'x' | 'y' | 'k'>
   /** Only a first try at a round counts: Again after a miss counts for nothing. */
   readonly firstTry?: boolean
   readonly opening: string

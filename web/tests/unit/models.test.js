@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { Kit, makeRender } from '../../src/drawing/kit.js'
 import { makeShip } from '../../src/drawing/ship.js'
 import * as land from '../../src/places/river-valley/land.js'
+import { COGS, evenwheel, outline } from '../../src/places/river-valley/evenwheel.js'
 import { portMyriad } from '../../src/places/river-valley/port-myriad.js'
 import { bankL, bankR, buildTown, gap } from '../../src/places/hearthbake/town.js'
 
@@ -156,10 +157,11 @@ describe('the map’s roads', () => {
           expect(stage, `${x} ${z}`).toBeTruthy()
         }
     for (const b of land.BRIDGES)
-      for (let s = land.REACH[0]; s <= land.REACH[1]; s += 0.1) {
-        const [x, z] = land.boatAt(s)
-        expect(Math.hypot(x - b.x, z - b.z)).toBeGreaterThan(2.5)
-      }
+      for (const [way, { boatAt }] of Object.entries(land.WAYS))
+        for (let s = land.REACH[way][0]; s <= land.REACH[way][1]; s += 0.1) {
+          const [x, z] = boatAt(s)
+          expect(Math.hypot(x - b.x, z - b.z)).toBeGreaterThan(2.5)
+        }
   })
 })
 
@@ -232,9 +234,18 @@ describe('the ride', () => {
     side,
     road,
     quay: land.QUAYS[id],
-    berth: land.BERTHS[id],
     home: land.HOME[id],
   }))
+  /** Every way the steamer goes with its stops, and where it lies at each. */
+  const berths = Object.entries(land.BERTHS).flatMap(([way, on]) =>
+    Object.entries(on).map(([id, berth]) => ({
+      ...stops.find((s) => s.id === id),
+      ...land.WAYS[way],
+      reach: land.REACH[way],
+      berth,
+      name: `${id}, ${way}`,
+    })),
+  )
   /** Calls f at each hundredth of the way along some points. */
   const along = (points, f) => {
     for (let i = 1; i < points.length; i++)
@@ -244,17 +255,50 @@ describe('the ride', () => {
           points[i - 1][1] + ((points[i][1] - points[i - 1][1]) * k) / 10,
         )
   }
-  /** Every place the steamer's middle is in, on any ride. */
+  /** Every place the steamer is in, on any ride. */
   const sailing = (f) => {
-    for (let b = land.REACH[0]; b <= land.REACH[1]; b += 0.1) f(b)
+    for (const [way, line] of Object.entries(land.WAYS))
+      for (let b = land.REACH[way][0]; b <= land.REACH[way][1]; b += 0.1) f(line, b)
   }
 
   it('has a stage for the spaceport and for each town that can be gone into, each on its bank', () => {
     const built = land.TOWNS.filter((t) => t.built).map((t) => t.id)
     expect(stops.map((s) => s.id).sort()).toEqual(['spaceport', ...built].sort())
-    for (const { id, at, side, berth } of stops)
-      expect(Math.sign(at[0] - land.boatAt(berth)[0]), id).toBe(side)
+    for (const { name, at, side, berth, boatAt } of berths)
+      expect(Math.sign(at[0] - boatAt(berth)[0]), name).toBe(side)
     expect(land.STOPS['port-ledger'].side).toBe(1) // the east bank
+    expect(land.STOPS.cogsworth.side).toBe(-1)
+    // Evenwheel's: south-east of it, below the bridge on the great river
+    const town = land.TOWNS.find((t) => t.id === 'cogsworth')
+    const [x, z] = land.STOPS.cogsworth.at
+    expect(x).toBeGreaterThan(town.x + 2)
+    expect(z).toBeGreaterThan(Math.max(town.z + 2, land.BRIDGES[1].z + 2))
+    expect(land.offRiver(land.RIVERS[1], x, z)).toBeLessThan(0.1)
+  })
+
+  it('goes between every two of them', () => {
+    for (const a of stops)
+      for (const b of stops)
+        if (a !== b) expect(land.wayOf(a.id, b.id), `${a.id} ${b.id}`).toBeTruthy()
+  })
+
+  it('bends evenly on every way, and goes alike where two of them share a river', () => {
+    let last = null
+    sailing((line, b) => {
+      const at = line.boatAt(b)
+      if (last?.line === line)
+        // a turn of three units across at the tightest
+        expect(Math.abs(Math.sin(at[2] - last.at[2])) / 0.1, `${at}`).toBeLessThan(1 / 1.5)
+      last = { line, at }
+    })
+    for (const a of berths)
+      for (const b of berths)
+        if (a.id === b.id) {
+          const [x, z, turn] = a.boatAt(a.berth)
+          const [u, v, w] = b.boatAt(b.near(x, z))
+          expect(Math.hypot(x - u, z - v), `${a.name} ${b.name}`).toBeLessThan(0.03)
+          expect(Math.abs(Math.sin(turn - w)), `${a.name} ${b.name}`).toBeLessThan(0.03)
+        }
   })
 
   it('takes AST-3R from the ship to its stage on the road, up one easy slope', () => {
@@ -300,16 +344,16 @@ describe('the ride', () => {
   })
 
   it('stays between the banks, wherever it goes', () => {
-    sailing((b) => {
+    sailing(({ aboard }, b) => {
       for (const c of land.SIDES) {
-        const [x, z] = land.aboard(b, ...c)
+        const [x, z] = aboard(b, ...c)
         expect(land.offWater(x, z)).toBeLessThan(-0.2)
       }
     })
   })
 
   it('passes every stage without touching it, close enough to roll aboard', () => {
-    for (const { id, side, quay, berth } of stops) {
+    for (const { name: id, side, quay, berth, aboard, reach } of berths) {
       const edgeAt = (z) => {
         const i = quay.findIndex((p, k) => k && p[1] >= z)
         const [a, b] = [quay[i - 1], quay[i]]
@@ -318,21 +362,21 @@ describe('the ride', () => {
       const gapFrom = (b) => {
         let least = 9
         for (const c of land.SIDES) {
-          const [x, z] = land.aboard(b, ...c)
+          const [x, z] = aboard(b, ...c)
           if (z > quay[0][1] && z < quay[quay.length - 1][1])
             least = Math.min(least, (edgeAt(z) - x) * side)
         }
         return least
       }
       let least = 9
-      const [from, to] = [Math.max(land.REACH[0], berth - 4), Math.min(land.REACH[1], berth + 4)]
+      const [from, to] = [Math.max(reach[0], berth - 4), Math.min(reach[1], berth + 4)]
       for (let b = from; b <= to; b += 0.015) least = Math.min(least, gapFrom(b))
       expect(least, id).toBeGreaterThan(0.01)
       expect(gapFrom(berth), id).toBeLessThan(0.06)
       // where AST-3R's two wheels cross, a quarter either side of its middle, the gap is one they roll over
       const middle = quay[4][1]
       for (const z of [middle - 0.25, middle, middle + 0.25]) {
-        const near = land.SIDES.map((c) => land.aboard(berth, ...c)).filter(
+        const near = land.SIDES.map((c) => aboard(berth, ...c)).filter(
           (p) => Math.abs(p[1] - z) < 0.03,
         )
         expect(Math.min(...near.map((p) => (edgeAt(z) - p[0]) * side)), id).toBeLessThan(0.12)
@@ -341,13 +385,13 @@ describe('the ride', () => {
   })
 
   it('goes aboard and ashore on the level, ahead of the paddle wheels', () => {
-    for (const { berth, home } of stops) {
-      const seat = land.aboard(berth, 0, land.BOAT.seat)
+    for (const { berth, home, aboard } of berths) {
+      const seat = aboard(berth, 0, land.BOAT.seat)
       expect(seat[1]).toBeCloseTo(home[1], 3)
       along([home, seat], (x, z) => {
         expect(Math.abs(land.floorAt(x, z) - land.BOAT.y - land.BOAT.deck)).toBeLessThan(0.02)
         for (const u of [-land.BOAT.wheels.u, land.BOAT.wheels.u]) {
-          const wheel = land.aboard(berth, u, land.BOAT.wheels.v)
+          const wheel = aboard(berth, u, land.BOAT.wheels.v)
           expect(Math.hypot(wheel[0] - x, wheel[1] - z)).toBeGreaterThan(land.BOAT.wheels.r + 0.25)
         }
       })
@@ -355,54 +399,60 @@ describe('the ride', () => {
   })
 
   it('leaves room between the stages for a steamer at any of them', () => {
-    for (const a of stops)
+    for (const a of berths)
       for (const { id, quay } of stops) {
         if (a.id === id) continue
         for (const c of land.SIDES) {
-          const [x, z] = land.aboard(a.berth, ...c)
+          const [x, z] = a.aboard(a.berth, ...c)
           for (const [qx, qz] of quay) expect(Math.hypot(x - qx, z - qz)).toBeGreaterThan(0.03)
         }
       }
   })
 })
 
+/** Points all over every face and outline of a town's model that stands up from the ground. */
+const pointsOf = (town) => {
+  const standing = []
+  const kit = new Kit()
+  town(kit)
+  const spread = (at) => {
+    for (let i = 0; i < at.length; i += 3) {
+      const [a, b, c] = at.slice(i, i + 3)
+      if (Math.max(a[1], b[1], c[1]) < 0.1) continue
+      for (let u = 0; u <= 6; u++)
+        for (let v = 0; v <= 6 - u; v++)
+          standing.push([0, 1, 2].map((k) => (a[k] * u + b[k] * v + c[k] * (6 - u - v)) / 6))
+    }
+  }
+  const points = (p, m) =>
+    Array.from({ length: p.length / 3 }, (_, i) =>
+      [0, 1, 2].map((k) => p[i * 3 + k] + (m?.[i * 3 + k] ?? 0)),
+    )
+  spread(points(kit.t.p))
+  spread(points(kit.h.p, kit.h.m))
+  return standing
+}
+
 // places.md §1 and AD-13: Port Myriad as the map shows it
 describe('Port Myriad on the map', () => {
-  /** Points all over every face and outline of what stands on the quay. */
-  const standing = []
+  let standing = []
   const least = (f) => standing.reduce((m, p) => Math.min(m, f(p)), 99)
   /** How far it is from here to the nearest of them, over the ground. */
   const room = (x, z) => least((p) => Math.hypot(p[0] - x, p[2] - z))
   beforeAll(() => {
-    const kit = new Kit()
-    portMyriad(kit)
-    const { t, h } = kit
-    const spread = (at) => {
-      for (let i = 0; i < at.length; i += 3) {
-        const [a, b, c] = at.slice(i, i + 3)
-        if (Math.max(a[1], b[1], c[1]) < 0.1) continue
-        for (let u = 0; u <= 6; u++)
-          for (let v = 0; v <= 6 - u; v++)
-            standing.push([0, 1, 2].map((k) => (a[k] * u + b[k] * v + c[k] * (6 - u - v)) / 6))
-      }
-    }
-    const points = (p, m) =>
-      Array.from({ length: p.length / 3 }, (_, i) =>
-        [0, 1, 2].map((k) => p[i * 3 + k] + (m?.[i * 3 + k] ?? 0)),
-      )
-    spread(points(t.p))
-    spread(points(h.p, h.m))
+    standing = pointsOf(portMyriad)
   })
 
   it('keeps out of the steamer’s way on every ride', () => {
     // how far east any of it comes, along the river
     const reach = new Map()
-    for (let b = land.REACH[0]; b <= land.REACH[1]; b += 0.02)
-      for (const c of land.SIDES) {
-        const [x, z] = land.aboard(b, ...c)
-        const k = Math.round(z * 10)
-        reach.set(k, Math.max(reach.get(k) ?? -9, x))
-      }
+    for (const way of ['down', 'past'])
+      for (let b = land.REACH[way][0]; b <= land.REACH[way][1]; b += 0.02)
+        for (const c of land.SIDES) {
+          const [x, z] = land.WAYS[way].aboard(b, ...c)
+          const k = Math.round(z * 10)
+          if (z > 4) reach.set(k, Math.max(reach.get(k) ?? -9, x))
+        }
     expect(least(([x, , z]) => x - (reach.get(Math.round(z * 10)) ?? -9))).toBeGreaterThan(0.12)
   })
 
@@ -423,5 +473,98 @@ describe('Port Myriad on the map', () => {
       if (r === land.STOPS['port-ledger'].road || r[r.length - 1][0] === 10.5) continue // its own
       for (const [x, z] of r) if (z > 5) expect(room(x, z), `${x} ${z}`).toBeGreaterThan(land.ROAD)
     }
+  })
+})
+
+// places.md §1, and specs/design/world-04/cogsworth/evenwheel.md §3
+describe('Evenwheel on the map', () => {
+  let standing = []
+  let kit = null
+  const least = (f) => standing.reduce((m, p) => Math.min(m, f(p)), 99)
+  const room = (x, z) => least((p) => Math.hypot(p[0] - x, p[2] - z))
+  const { road, at } = land.STOPS.cogsworth
+  beforeAll(() => {
+    kit = new Kit()
+    evenwheel(kit)
+    standing = pointsOf(evenwheel)
+  })
+
+  it('has the town’s four cogs, where the town has them', () => {
+    const plan = [
+      [30, 6, -8.6, -7.8],
+      [24, 4, 7.5, -6.2],
+      [20, 5, 5.1, 6.8],
+      [18, 3, -6.3, 6.4],
+    ]
+    for (const [i, [teeth, spokes, x, z]] of plan.entries()) {
+      expect([COGS[i].teeth, COGS[i].spokes]).toEqual([teeth, spokes])
+      expect(Math.hypot(COGS[i].x - x, COGS[i].z - z), COGS[i].name).toBeLessThan(0.3)
+    }
+  })
+
+  it('has them tooth in tooth at all four places, and never one on another', () => {
+    const inside = (line, x, z) => {
+      let y = false
+      for (let i = 0, j = line.length - 1; i < line.length; j = i++) {
+        const [a, b] = [line[i], line[j]]
+        if (a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]) y = !y
+      }
+      return y
+    }
+    for (let i = 0; i < 4; i++) {
+      const [a, b] = [COGS[i], COGS[(i + 1) % 4]]
+      expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeCloseTo(a.r + b.r, 6)
+      const way = Math.atan2(b.z - a.z, b.x - a.x)
+      const [p, q] = [
+        ((way - a.turn) * a.teeth) / (2 * Math.PI),
+        ((way + Math.PI - b.turn) * b.teeth) / (2 * Math.PI),
+      ]
+      expect(Math.abs(p + q - 0.5 - Math.round(p + q - 0.5)), a.name).toBeLessThan(1e-3)
+      const [m, n] = [outline(a), outline(b)]
+      for (const [x, z] of m) expect(inside(n, x, z)).toBe(false)
+      for (const [x, z] of n) expect(inside(m, x, z)).toBe(false)
+    }
+  })
+
+  it('stands in color: its own brass, copper green, barn red and brick', () => {
+    const has = new Set()
+    const { c } = kit.t
+    for (let i = 0; i < c.length; i += 3) has.add(c.slice(i, i + 3).join())
+    const own = (hex) => {
+      const k = new Kit()
+      k.floor(
+        [
+          [0, 0],
+          [1, 0],
+          [0, 1],
+        ],
+        0,
+        hex,
+      )
+      return k.t.c.slice(0, 3).join()
+    }
+    for (const hex of ['#e8b23c', '#3e8e7a', '#c8452f', '#cf6a4c', '#fff3d6'])
+      expect(has.has(own(hex)), hex).toBe(true)
+  })
+
+  it('stands on the level, sinks into nothing, and is the tallest of the three', () => {
+    expect(least(([, y]) => y)).toBeGreaterThan(-0.06)
+    for (const [x, y, z] of standing) if (y < 0.3) expect(land.ground(x, z)).toBe(0)
+    expect(-least(([, y]) => -y)).toBeGreaterThan(2.51)
+  })
+
+  it('leaves every road to it open, and its road joins the stage straight and level', () => {
+    // from the edge of its floor out
+    const out = ([x, z]) =>
+      Math.hypot((x - land.YARD.x) / land.YARD.a, (z - land.YARD.z) / land.YARD.b) > 1
+    for (const r of [land.ROADS[1], land.ROADS[2], road])
+      for (const p of r.filter(out)) expect(room(...p), `${p}`).toBeGreaterThan(land.ROAD)
+    for (const r of [land.ROADS[1], land.ROADS[2], road]) {
+      const ends = [r[0], r[r.length - 1]]
+      expect(ends.filter((p) => !out(p)).length, 'one end is on its floor').toBe(1)
+    }
+    const [a, b] = road.slice(-2)
+    expect(b).toEqual([at[0] - 0.7, at[1]])
+    expect(Math.abs(b[1] - a[1])).toBeLessThan(0.01)
   })
 })

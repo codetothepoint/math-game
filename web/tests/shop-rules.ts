@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import { WORLDS } from '../src/data/worlds.ts'
 import { People } from '../src/places/hearthbake/people.js'
+import { CAST as WHEEL } from '../src/places/cogsworth/cast.js'
 import { CAST as PORT } from '../src/places/port-ledger/cast.js'
 import { plain } from '../src/stalls/bakery/logic/copy.ts'
 import { spoken, type Bit } from '../src/stalls/shop/board.ts'
@@ -76,7 +77,8 @@ export function keepsTheRules<R extends Round>(
         ?.map?.towns.find((t) => t.id === town)
         ?.stalls.find((s) => s.id === id)
       expect(stall?.name).toBe(kind.name)
-      const all = { hearthbake: People.CAST, 'port-ledger': PORT }[town ?? ''] ?? cast
+      const all =
+        { hearthbake: People.CAST, 'port-ledger': PORT, cogsworth: WHEEL }[town ?? ''] ?? cast
       expect(kind.cast ?? People.CAST).toBe(all)
       expect((all as Record<string, { name: string }> | null)?.[kind.keeper[0]]?.name).toBe(
         kind.keeper[1],
@@ -119,10 +121,10 @@ export function keepsTheRules<R extends Round>(
       const { RESULT } = words as { RESULT: Record<string, string> }
       for (const line of Object.values(RESULT)) {
         expect(written).toContain(line.replaceAll('’', "'"))
-        // PT-02: in Port Myriad a right one says so too. A shop may have more than one line for it.
+        // PT-02: in Port Myriad and Evenwheel a right one says so too. A shop may have more than one line for it.
         if (!line.startsWith('Not yet'))
           expect(line, 'right').toMatch(
-            town === 'port-ledger' || world !== 4 ? /^Yes\. / : exactly(RESULT['right']),
+            town !== 'hearthbake' || world !== 4 ? /^Yes\. / : exactly(RESULT['right']),
           )
       }
     })

@@ -65,7 +65,11 @@ describe('the ride between any two landing stages', () => {
     const { S } = map
     expect(map.where).toBe(from)
     expect([S.hx, S.hz]).toEqual(land.HOME[from])
-    expect(S.boat).toBe(land.BERTHS[from]) // the steamer is there
+    expect(S.boat).toBe(land.BERTHS[S.way][from]) // the steamer is there
+    const boat = () => land.WAYS[S.way].boatAt(S.boat)
+    let [bx, bz, turn] = boat()
+    const way = land.wayOf(from, to)
+    const [berths, reach] = [land.BERTHS[way], land.REACH[way]]
     let done = false
     let last = [S.hx, S.hz, S.hy]
     let sailed = 0
@@ -76,15 +80,22 @@ describe('the ride between any two landing stages', () => {
       expect(Math.hypot(x - last[0], z - last[1])).toBeLessThan(0.32)
       expect(Math.abs(y - 0.06 - land.PIER)).toBeLessThan(0.03)
       last = [x, z, y]
-      expect(S.boat).toBeGreaterThan(land.REACH[0] - 1e-9)
-      expect(S.boat).toBeLessThan(land.REACH[1] + 1e-9)
+      // and nor is the steamer, which bends round without a jerk. Both its ends are alike, so half a turn is none
+      const [u, v, a] = boat()
+      expect(Math.hypot(u - bx, v - bz)).toBeLessThan(0.32)
+      expect(Math.abs(Math.sin(a - turn))).toBeLessThan(0.12)
+      ;[bx, bz, turn] = [u, v, a]
       if (S.on === 'boat') {
-        const seat = land.aboard(S.boat, 0, land.BOAT.seat)
+        expect(S.way).toBe(way)
+        expect(S.boat).toBeGreaterThan(reach[0] - 1e-9)
+        expect(S.boat).toBeLessThan(reach[1] + 1e-9)
+        const seat = land.WAYS[way].aboard(S.boat, 0, land.BOAT.seat)
         expect(Math.hypot(x - seat[0], z - seat[1])).toBeLessThan(1e-6)
         sailed++
-      } else if (S.boat !== land.BERTHS[from]) {
-        // rolling off
-        expect(S.boat).toBeCloseTo(land.BERTHS[to], 6)
+      } else if (Math.hypot(x - land.HOME[from][0], z - land.HOME[from][1]) > 1e-6) {
+        // rolling on or off: it lies still, with its deck at the stage
+        const at = sailed ? to : from
+        expect(S.boat).toBeCloseTo(berths[at], 6)
       }
     })
     expect(done).toBe(true)
@@ -106,14 +117,40 @@ describe('the ride between any two landing stages', () => {
     }
     expect(await turned('port-ledger', 'hearthbake')).toBe(1)
     expect(await turned('hearthbake', 'port-ledger')).toBe(-1)
+    expect(await turned('port-ledger', 'cogsworth')).toBe(1)
+  })
+
+  it('takes four to eight seconds, or a little more for the longest, from stage to stage', async () => {
+    for (const [from, to, least, most] of [
+      ['spaceport', 'hearthbake', 2.5, 8],
+      ['port-ledger', 'cogsworth', 4, 8],
+      ['spaceport', 'cogsworth', 4, 8],
+      ['hearthbake', 'cogsworth', 4, 8.5],
+    ]) {
+      await open(from)
+      const began = clock
+      let took = null
+      void map.ride(to).then(() => (took = (clock - began) / 1000))
+      await run(12)
+      expect(took, `${from} to ${to}`).toBeGreaterThan(least)
+      expect(took, `${from} to ${to}`).toBeLessThan(most)
+      map.dispose()
+    }
   })
 
   it('goes nowhere to where AST-3R is, or to a town with no stage, and there and back again', async () => {
     await open('port-ledger')
     await map.ride('port-ledger')
-    await map.ride('cogsworth')
+    await map.ride('fairgrounds')
     expect([map.where, map.busy]).toEqual(['port-ledger', false])
-    for (const to of ['hearthbake', 'port-ledger', 'spaceport']) {
+    for (const to of [
+      'hearthbake',
+      'port-ledger',
+      'cogsworth',
+      'spaceport',
+      'cogsworth',
+      'port-ledger',
+    ]) {
       void map.ride(to)
       await run(12)
       expect(map.where).toBe(to)
@@ -171,8 +208,9 @@ describe('the names on the map', () => {
     expect(tags.filter((t) => t.className.includes('built')).map((t) => t.textContent)).toEqual([
       'Octus Valley',
       'Port Myriad',
+      'Evenwheel',
     ])
-    expect(pins).toHaveLength(2)
+    expect(pins).toHaveLength(3)
     await run(1.5, () => {
       const all = [
         ...tags.map((t) => [t.textContent, box(t)]),

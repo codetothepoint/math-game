@@ -1,0 +1,312 @@
+// specs/stalls/w04-town-hall-errands.md §4: the errands on Maryam's list, and the adding machine's sums. Everything is a whole
+// number, and what is left over is kept beside it.
+import { seededRandom, type RandomSource } from '../shared/random.ts'
+import type { Level } from '../shop/climb.ts'
+import type { Rounds } from '../shop/state.ts'
+
+/** TE-17: what is wanted. People need plates, tables and rides; pumpkins go in crates, and apples in pies. */
+export type Kind = 'plates' | 'tables' | 'wagons' | 'crates' | 'pies'
+/** What matters of a sum with something left over: a place for all, only the full ones, or what is left (TE-06). */
+export type Ask = 'all' | 'full' | 'left'
+/** What they come in. */
+export type By = 'wagon' | 'boat' | 'row' | 'basket'
+/** Things in the story that nobody needs (TE-18). */
+export type Spare = 'songs' | 'flags' | 'kites'
+export type Op = '+' | '-' | 'x' | '/'
+export const OPS: readonly Op[] = ['+', '-', 'x', '/']
+/** What one of them is. */
+export type Unit = 'people' | 'pumpkins' | 'apples'
+
+export type Come =
+  | { readonly way: 'groups'; readonly by: By; readonly many: number; readonly each: number }
+  | { readonly way: 'two'; readonly a: number; readonly b: number }
+  | { readonly way: 'lot'; readonly a: number }
+/** What a tag of the story says, beside its number. */
+export type What = By | 'each' | 'first' | 'second' | 'lot' | 'more' | 'fewer' | 'size' | Spare
+export interface Tag {
+  readonly n: number
+  readonly what: What
+}
+export interface Errand {
+  readonly id: string
+  readonly kind: Kind
+  readonly ask: Ask
+  readonly come: Come
+  /** Some more, or some fewer. */
+  readonly then: { readonly op: '+' | '-'; readonly n: number } | null
+  /** How many one of what is wanted holds. A plate is for one. */
+  readonly size: number
+  readonly spare: { readonly what: Spare; readonly n: number } | null
+  /** TE-01: the story, in the order it happened. */
+  readonly tags: readonly Tag[]
+}
+
+// ── the machine (TE-03, TE-04) ──
+/** An answer: how many, and what is left over. */
+export interface Answer {
+  readonly n: number
+  readonly rest: number
+}
+/** Its wheels show no more than this. */
+const MOST = 9999
+/** One step, or null where it only coughs. What has something left over goes in no further. */
+export function sum(a: Answer, op: Op, b: number): Answer | null {
+  if (a.rest) return null
+  const n = { '+': a.n + b, '-': a.n - b, x: a.n * b, '/': b > 0 ? Math.floor(a.n / b) : -1 }[op]
+  if (n < 0 || n > MOST || (op === '/' && a.n < b)) return null
+  return { n, rest: op === '/' ? a.n % b : 0 }
+}
+
+// ── what the story comes to ──
+export const unitOf = (kind: Kind): Unit =>
+  kind === 'crates' ? 'pumpkins' : kind === 'pies' ? 'apples' : 'people'
+/** How many came, before any more did or some left. */
+export const cameOf = ({ come }: Errand): number =>
+  come.way === 'groups' ? come.many * come.each : come.way === 'two' ? come.a + come.b : come.a
+/** How many there are in the end. */
+export const allOf = (e: Errand): number =>
+  cameOf(e) + (e.then ? (e.then.op === '+' ? e.then.n : -e.then.n) : 0)
+export const fullOf = (e: Errand): number => Math.floor(allOf(e) / e.size)
+export const restOf = (e: Errand): number => allOf(e) % e.size
+export function rightOf(e: Errand): number {
+  const [full, rest] = [fullOf(e), restOf(e)]
+  return e.ask === 'left' ? rest : e.ask === 'full' ? full : full + (rest ? 1 : 0)
+}
+export type Verdict = 'right' | 'few' | 'many'
+/** TE §3: only the number counts, however it was worked out (TE-18). */
+export const judge = (e: Errand, n: number): Verdict => {
+  const right = rightOf(e)
+  return n === right ? 'right' : n < right ? 'few' : 'many'
+}
+export interface Line {
+  readonly a: number
+  readonly op: Op
+  readonly b: number
+  readonly to: Answer
+}
+/** The errand's own steps, for its picture of why (TE-10). */
+export function stepsOf(e: Errand): Line[] {
+  const out: Line[] = []
+  const { come, then } = e
+  const add = (a: number, op: Op, b: number): void => {
+    const to = sum({ n: a, rest: 0 }, op, b)
+    if (to) out.push({ a, op, b, to })
+  }
+  if (come.way === 'groups') add(come.many, 'x', come.each)
+  if (come.way === 'two') add(come.a, '+', come.b)
+  if (then) add(cameOf(e), then.op, then.n)
+  if (e.size > 1) add(allOf(e), '/', e.size)
+  return out
+}
+
+// ── making them ──
+const NAMES: Readonly<Record<By, string>> = { wagon: 'w', boat: 'b', row: 'r', basket: 'k' }
+function errand(e: Omit<Errand, 'id' | 'tags'>, at = 0): Errand {
+  const { come, then, size, spare } = e
+  const tags: Tag[] =
+    come.way === 'groups'
+      ? [
+          { n: come.many, what: come.by },
+          { n: come.each, what: 'each' },
+        ]
+      : come.way === 'two'
+        ? [
+            { n: come.a, what: 'first' },
+            { n: come.b, what: 'second' },
+          ]
+        : [{ n: come.a, what: 'lot' }]
+  const how =
+    come.way === 'groups'
+      ? `${NAMES[come.by]}${String(come.many)}x${String(come.each)}`
+      : come.way === 'two'
+        ? `${String(come.a)}+${String(come.b)}`
+        : String(come.a)
+  if (then) tags.push({ n: then.n, what: then.op === '+' ? 'more' : 'fewer' })
+  if (size > 1) tags.push({ n: size, what: 'size' })
+  // Never between a number of wagons and how many are in each.
+  const places = [0, tags.length - 1, tags.length]
+  const place = places[at % places.length] ?? 0
+  if (spare) tags.splice(place, 0, spare)
+  const id =
+    `${e.kind}:${e.ask}:${how}` +
+    (then ? `${then.op}${String(then.n)}` : '') +
+    (size > 1 ? `/${String(size)}` : '') +
+    (spare ? `~${spare.what}${String(spare.n)}@${String(place)}` : '')
+  return Object.freeze({ ...e, id, tags })
+}
+
+const from = (random: RandomSource, lo: number, hi: number): number =>
+  lo + Math.floor(random() * (hi - lo + 1))
+const one = <T>(random: RandomSource, all: readonly [T, ...T[]]): T =>
+  all[Math.floor(random() * all.length)] ?? all[0]
+
+/**
+ * TE-15: the other plans that take every number of a three-tag story and still come to what is right, by luck. `then` is the
+ * second step's number.
+ */
+export function lucky(e: Errand): string[] {
+  const all = e.tags.map((t) => t.n)
+  const right = rightOf(e)
+  const reads = (a: Answer): number[] => (a.rest ? [a.n, a.n + 1, a.rest] : [a.n])
+  const key = (a: number, op: Op, b: number): string =>
+    op === '+' || op === 'x'
+      ? [a, b].sort((p, q) => p - q).join(op)
+      : `${String(a)}${op}${String(b)}`
+  const own = stepsOf(e)
+    .map((s) => key(s.a, s.op, s.b))
+    .join(', ')
+  const out = new Set<string>()
+  all.forEach((a, i) => {
+    all.forEach((b, j) => {
+      const [k] = [0, 1, 2].filter((x) => x !== i && x !== j)
+      const c = all[k ?? 0] ?? 0
+      if (i === j) return
+      for (const op of OPS) {
+        const first = sum({ n: a, rest: 0 }, op, b)
+        if (!first) continue
+        for (const then of OPS) {
+          const last = sum(first, then, c)
+          const plan = `${key(a, op, b)}, ${key(first.n, then, c)}`
+          if (last && plan !== own && reads(last).includes(right)) out.add(plan)
+        }
+      }
+    })
+  })
+  return [...out]
+}
+
+/** TE-15 to TE-18, TE-24: whether a round keeps every promise of its level. */
+export function fair(e: Errand, level: Level): boolean {
+  const [came, all, full, rest] = [cameOf(e), allOf(e), fullOf(e), restOf(e)]
+  const right = rightOf(e)
+  const numbers = e.tags.map((t) => t.n)
+  // Few enough to stand on the grass and be counted.
+  if (came > 60 || all > 60 || all < 8) return false
+  if ([...numbers, came, all, full, right].some((v) => v < 2)) return false
+  if (new Set([...numbers, right]).size !== numbers.length + 1) return false
+  if ([came, all].includes(17)) return false
+  if (e.come.way === 'groups' && e.come.many === 3 && e.come.each === 5) return false
+  // Some more of them are fewer than there were, and so are some fewer.
+  if (e.then && e.then.n * 3 > came) return false
+  if (level === 1) return e.size === 1 && lucky(e).length === 0
+  if (full > 12 || right > 12) return false
+  if (level === 2) return rest === 0 && lucky(e).length === 0
+  if (rest < 2 || rest === full || rest === full + 1) return false
+  return level < 5 || full > 2 || e.ask === 'left'
+}
+
+const PEOPLE: readonly Kind[] = ['tables', 'wagons']
+const CROPS: readonly Kind[] = ['crates', 'pies']
+function groups(random: RandomSource, kind: Kind): Come {
+  // A wagon for the ride home is another sort of wagon, so whoever needs one comes by boat.
+  const by: By =
+    kind === 'crates'
+      ? 'row'
+      : kind === 'pies'
+        ? 'basket'
+        : kind === 'wagons' || random() < 0.4
+          ? 'boat'
+          : 'wagon'
+  const [lo, hi] = by === 'boat' ? [3, 7] : [4, 9]
+  return { way: 'groups', by, many: from(random, 2, 9), each: from(random, lo, hi) }
+}
+/** One of a level's rounds, or something near one. `i` goes round what the level asks and how they come, so that all come up. */
+function draws(level: Level, i: number, random: RandomSource): Errand {
+  const some = (op: '+' | '-') => ({ op, n: from(random, 2, 9) })
+  if (level === 1)
+    return errand({
+      kind: 'plates',
+      ask: 'all',
+      come: groups(random, 'plates'),
+      then: some(i % 2 ? '-' : '+'),
+      size: 1,
+      spare: null,
+    })
+  const asks: Readonly<Record<2 | 3 | 4 | 5, readonly [Ask, ...Ask[]]>> = {
+    2: ['all', 'full'],
+    3: ['all'],
+    4: ['all', 'full', 'left'],
+    5: ['all', 'full', 'left'],
+  }
+  const ask = asks[level][i % asks[level].length] ?? 'all'
+  const turn = Math.floor(i / asks[level].length)
+  const kind = (ask === 'all' ? PEOPLE : CROPS)[turn % 2] ?? 'tables'
+  const size = from(random, 3, 9)
+  if (level === 5) {
+    const what = one<Spare>(random, ['songs', 'flags', 'kites'])
+    return errand(
+      {
+        kind,
+        ask,
+        come: groups(random, kind),
+        then: some(random() < 0.5 ? '+' : '-'),
+        size,
+        // TE-18: about one in three.
+        spare: Math.floor(turn / 2) % 3 === 1 ? { what, n: from(random, 2, 9) } : null,
+      },
+      from(random, 0, 2),
+    )
+  }
+  const rest = { kind, ask, size, spare: null } as const
+  const way = Math.floor(turn / 2) % 3
+  if (way === 0) return errand({ ...rest, come: groups(random, kind), then: null })
+  if (way === 1)
+    return errand({
+      ...rest,
+      come: { way: 'two', a: from(random, 8, 34), b: from(random, 8, 34) },
+      then: null,
+    })
+  return errand({ ...rest, come: { way: 'lot', a: from(random, 20, 60) }, then: some('-') })
+}
+
+const none = { then: null, spare: null } as const
+const FIRST: Readonly<Record<Level, Errand>> = {
+  1: errand({
+    kind: 'plates',
+    ask: 'all',
+    come: { way: 'groups', by: 'wagon', many: 4, each: 6 },
+    then: { op: '+', n: 3 },
+    size: 1,
+    spare: null,
+  }),
+  2: errand({ kind: 'tables', ask: 'all', come: { way: 'two', a: 19, b: 13 }, size: 4, ...none }),
+  3: errand({ kind: 'wagons', ask: 'all', come: { way: 'two', a: 23, b: 27 }, size: 8, ...none }),
+  4: errand({
+    kind: 'crates',
+    ask: 'left',
+    come: { way: 'groups', by: 'row', many: 7, each: 6 },
+    size: 8,
+    ...none,
+  }),
+  5: errand({
+    kind: 'tables',
+    ask: 'all',
+    come: { way: 'groups', by: 'wagon', many: 5, each: 8 },
+    then: { op: '+', n: 6 },
+    size: 4,
+    spare: null,
+  }),
+}
+const MANY = 144
+function rounds(level: Level): readonly Errand[] {
+  const first = FIRST[level]
+  const all = new Map<string, Errand>([[first.id, first]])
+  const random = seededRandom(7100 + level)
+  // Where a sort of round has no more to give, the next sort has its turn.
+  for (let i = 0, tries = 0; all.size < MANY; tries++) {
+    const e = draws(level, i, random)
+    const found = fair(e, level) && !all.has(e.id)
+    if (found) all.set(e.id, e)
+    if (found || tries > 300) [i, tries] = [i + 1, 0]
+  }
+  return Object.freeze([...all.values()])
+}
+const pools = new Map<Level, readonly Errand[]>()
+export const ROUNDS: Rounds<Errand> = {
+  fixed: { 1: FIRST[1].id, 2: FIRST[2].id, 3: FIRST[3].id, 4: FIRST[4].id, 5: FIRST[5].id },
+  pool(level) {
+    const kept = pools.get(level) ?? rounds(level)
+    pools.set(level, kept)
+    return kept
+  },
+}

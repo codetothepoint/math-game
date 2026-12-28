@@ -25,9 +25,10 @@ import {
   STOPS,
   WALK,
   WAY,
-  aboard,
-  boatAt,
+  WAYS,
+  YARD,
   busy,
+  corners,
   floorAt,
   ground,
   inMeadow,
@@ -39,13 +40,15 @@ import {
   offWater,
   onDeck,
   onHill,
+  wayOf,
 } from './land.js'
+import { evenwheel, fillCorner } from './evenwheel.js'
 import { PAVING, portMyriad } from './port-myriad.js'
 export { TOWNS }
 // World 4 from above: the river, its five towns and the spaceport. The ship lands here, and a paddle steamer takes AST-3R to a town.
 
 /** How far below its town's middle a name stands. */
-const BELOW = { 'port-ledger': 2.4, hearthbake: 2.6 }
+const BELOW = { 'port-ledger': 2.4, hearthbake: 2.6, cogsworth: 2.2 }
 const at = (id) => TOWNS.find((t) => t.id === id)
 
 export const makeRiverValley = (host, env) =>
@@ -70,10 +73,11 @@ export const makeRiverValley = (host, env) =>
     land: { x0: -19.8, x1: 20.4, z0: -13.4, z1: 13.4 }, // the towns and their names
     edge: { x0: -33, x1: 34, z0: -33, z1: 25 }, // as far as there is anything to see
     nameAt: (n) => [n.x, 0, n.z + (BELOW[n.id] ?? 1.9)],
-    // above the clock tower, and above the long tiled roof
+    // above the clock tower, above the long tiled roof, and above the tower with the green one
     pins: [
       [at('hearthbake').x + 0.1, 2.58, at('hearthbake').z - 1.05],
       [at('port-ledger').x + 0.3, 1.3, at('port-ledger').z - 1.34],
+      [YARD.x - 0.98, 2.95, YARD.z - 1.74],
     ],
     build,
   })
@@ -308,6 +312,9 @@ function build({ scene, R, S, calm, moving }) {
         0.0625,
         '#efe0b4',
       )
+      const turns = corners()
+      for (const c of corners(0.16)) fillCorner(k, c, 0.0605, '#efe0b4')
+      for (const c of turns) fillCorner(k, c, 0.0652, C.water)
       const banks = RIVERS.map((r) => strip(r, 0.0655, C.water)),
         sea = SEA.map(([x, z]) => new THREE.Vector2(x, z))
       k.solid(
@@ -325,6 +332,10 @@ function build({ scene, R, S, calm, moving }) {
         ...banks.flatMap((bank, i) => [0, 1].map((e) => [bank.map((p) => p[e]), i])),
         [SHORE.map(([x, z]) => [x, 0, z]), -1],
       ]
+      const off = (x, z) =>
+        turns.some(({ base }) =>
+          base.slice(1, -1).some((p) => Math.hypot(p[0] - x, p[1] - z) < 0.055),
+        )
       for (const [line, own] of lines) {
         const dry = line.map(
           ([x, , z]) =>
@@ -332,15 +343,24 @@ function build({ scene, R, S, calm, moving }) {
             (own < 0 || !inSea(x, z)) &&
             RIVERS.every((r, i) => i === own || offRiver(r, x, z) > -0.02),
         )
-        for (let i = 1; i < line.length; i++)
-          if (dry[i - 1] && dry[i])
-            k.seg(
-              [line[i - 1][0], 0.07, line[i - 1][2]],
-              [line[i][0], 0.07, line[i][2]],
-              C.waterL,
-              1.3,
-            )
+        for (let i = 1; i < line.length; i++) {
+          if (!dry[i - 1] || !dry[i]) continue
+          const [[x0, , z0], [x1, , z1]] = [line[i - 1], line[i]],
+            // nor along a corner that is rounded off: where one begins, only as far as that
+            n = off(x0, z0) === off(x1, z1) ? 1 : 10,
+            at = (t) => [lerp(x0, x1, t / n), 0.07, lerp(z0, z1, t / n)]
+          for (let t = 0; t < n; t++) {
+            const [a, b] = [at(t), at(t + 1)]
+            if (!off(a[0], a[2]) || !off(b[0], b[2])) k.seg(a, b, C.waterL, 1.3)
+          }
+        }
       }
+      for (const { line } of turns)
+        k.path(
+          line.map(({ p }) => [p[0], 0.07, p[1]]),
+          C.waterL,
+          1.3,
+        )
       // the edge of the quay is stone, straight down into the water
       k.seg([QUAYSIDE[0], 0.08, QUAYSIDE[1]], [QUAYSIDE[0], 0.08, QUAYSIDE[3]], C.waterL, 1.5)
       // waves far out
@@ -922,31 +942,6 @@ function build({ scene, R, S, calm, moving }) {
       k.ball(1.3, 0.26, 1.45, 0.22, P(C.leaf, C.leafI, { n: 9, m: 6 }))
       k.ball(2.05, 0.3, -0.1, 0.26, P(C.leafD, C.leafI, { n: 9, m: 6 }))
     },
-    cogsworth(k) {
-      plot(k, 1.95)
-      k.box(-0.2, 0, -0.5, 0.8, 1.5, 0.8, paper())
-      k.cyl(-0.2, 1.5, -0.5, 0.62, 0.02, 0.6, 4, paper({ round: false, turn: PI / 4 }))
-      const gear = (r, n) => {
-        const p = []
-        for (let i = 0; i < n * 4; i++) {
-          const a = (i / (n * 4)) * 2 * PI,
-            R = i % 4 < 2 ? r : r * 0.8
-          p.push([Math.cos(a) * R, Math.sin(a) * R])
-        }
-        return p
-      }
-      k.push().move(-0.2, 1.0, -0.08)
-      k.slab(gear(0.36, 9), -0.04, 0.06, paper())
-      k.slab(disc(0.12, 12), 0.06, 0.1, paper())
-      k.pop()
-      k.push().move(0.95, 0.55, 0.05).ry(-0.3)
-      k.slab(gear(0.55, 11), -0.08, 0.08, paper())
-      k.slab(disc(0.18, 12), 0.08, 0.13, paper())
-      k.pop()
-      k.box(-1.25, 0, 0.3, 0.7, 0.5, 0.6, paper())
-      roof(k, -1.25, 0.5, 0.3, 0.7, 0.6, 0.34, paper())
-      for (let i = 0; i < 3; i++) k.box(0.1, 0, 0.75 + i * 0.3, 1.1, 0.1, 0.16, paper())
-    },
     fairgrounds(k) {
       plot(k, 2.05)
       const tent = (x, z, r, h) => {
@@ -1033,6 +1028,7 @@ function build({ scene, R, S, calm, moving }) {
     },
   }
   add(portMyriad)
+  add(evenwheel)
   for (const t of TOWNS) if (build[t.id]) add(build[t.id], t.x, 0, t.z)
   {
     const S = []
@@ -1171,20 +1167,38 @@ function build({ scene, R, S, calm, moving }) {
   return {
     name: 'boat',
     park(where) {
-      S.boat = BERTHS[where]
+      S.way = wayOf(where)
+      S.boat = BERTHS[S.way][where]
       S.sway ??= 1
       S.dock = false
     },
     /** The steamer has a bow at each end, so it never turns round: back up the river its wheels go the other way. */
     go(from, to) {
-      const [b0, b1] = [BERTHS[from], BERTHS[to]],
-        way = Math.sign(b1 - b0)
+      const [x, z, turn] = WAYS[S.way].boatAt(S.boat)
+      S.way = wayOf(from, to)
+      const { boatAt, aboard, near } = WAYS[S.way],
+        [b0, b1] = [from, to].map((id) => BERTHS[S.way][id]),
+        way = Math.sign(b1 - b0),
+        told = near(x, z), // where it lies, told by the way it goes now
+        along = Math.abs(told - b0) > 0.1,
+        b = along ? told : b0
+      S.boat = b
+      // the same steamer, told from its other end
+      if (Math.cos(boatAt(b)[2] - turn) < 0) S.paddleA = -(S.paddleA || 0)
       S.dock = false
       return [
         {
-          on: [aboard(S.boat, 0, BOAT.seat)],
+          // where the way out of here needs its other end at the stage, it draws along to it first
+          before: along && {
+            ms: 800,
+            at(k) {
+              S.boat = lerp(b, b0, ease(k))
+              S.paddle = Math.sin(k * PI) * Math.sign(b0 - b) * 0.5
+            },
+          },
+          on: [aboard(b0, 0, BOAT.seat)],
           // about the same pace for each, and never so short that it is over before it is seen
-          ms: clamp(Math.abs(b0 - b1) * 220, 2200, 5700),
+          ms: clamp(Math.abs(b0 - b1) * 220, 2200, 6600),
           at(k) {
             S.astern = way < 0
             S.dock = k > 0.55
@@ -1196,12 +1210,13 @@ function build({ scene, R, S, calm, moving }) {
       ]
     },
     seat() {
-      const a = boatAt(S.boat)[2]
+      const { boatAt, aboard } = WAYS[S.way],
+        a = boatAt(S.boat)[2]
       // it looks where they are going
       return [...aboard(S.boat, 0, BOAT.seat), 0.06 + PIER + bob, S.astern ? a + PI : a]
     },
     step(t, dt, { rush, busy }) {
-      const [bx, bz, ba] = boatAt(S.boat)
+      const [bx, bz, ba] = WAYS[S.way].boatAt(S.boat)
       // it lies still while AST-3R gets on or off
       bob = calm ? 0 : Math.sin(t * 1.8) * 0.02 * S.sway
       S.sway = lerp(S.sway, busy && (S.on === 'ground' || S.dock) ? 0 : 1, 1 - Math.exp(-dt * 4))

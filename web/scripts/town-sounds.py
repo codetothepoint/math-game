@@ -501,6 +501,34 @@ def fish():
 
 
 # (name, how many versions, loudness, maker). What is heard more often never has fewer versions (TS-38).
+def baa():
+    """What a black sheep says: a bleat a good deal lower, and in no hurry."""
+    secs = 0.62
+    return voice(165 * vary(0.06), lambda u: 1.12 - 0.22 * u, secs, 820, 620, 16, (0.05, 11)) * (0.65 + 0.35 * np.sin(2 * np.pi * 11 * t(secs)))
+
+
+def yawn():
+    """A mouth that opens wide, and shuts again."""
+    return mix((0, 0.8 * voice(290 * vary(0.05), lambda u: 0.8 + 0.75 * np.sin(np.pi * u**0.7) - 0.25 * u, 1.05, 900, 700, 9)), (0.1, 0.25 * fade(noise(0.8, 500, 2200), 0.4)))
+
+
+def steam():
+    """A puff let out of something that strains."""
+    x = noise(0.7, 1400, 6500 * vary(0.1))
+    return x * np.minimum(1, t(0.7) / 0.03) * np.exp(-t(0.7) / 0.22)
+
+
+def munch():
+    """Two crisp bites of a leaf."""
+    one = lambda: fade(noise(0.09, 700 * vary(0.2), 3000 * vary(0.2)), 0.022)
+    return mix((0, one()), (0.11 * vary(0.1), 0.8 * one()))
+
+
+def strike():
+    """The bell in the tower, once."""
+    return mix((0, partials(SCALE[0] * 1.0, 1.6, [(0.5, 0.7, 0.8), (1, 1, 0.6 * vary(0.08)), (1.2, 0.35, 0.4), (2, 0.5, 0.3), (3.01, 0.25, 0.12)])), (0, 0.12 * fade(noise(0.03, 900, 3500), 0.007)))
+
+
 SOUNDS = [
     ("stone", 30, 0.5, lambda i: stone(i // 3)),
     ("tick", 10, 0.2, lambda i: tick()),
@@ -571,6 +599,12 @@ SOUNDS = [
     ("ding", 5, 0.34, lambda i: ding()),
     ("purr", 3, 0.22, lambda i: purr()),
     ("fish", 8, 0.26, lambda i: fish()),
+    # Evenwheel's.
+    ("baa", 3, 0.28, lambda i: baa()),
+    ("yawn", 2, 0.24, lambda i: yawn()),
+    ("steam", 4, 0.2, lambda i: steam()),
+    ("munch", 6, 0.26, lambda i: munch()),
+    ("strike", 3, 0.4, lambda i: strike()),
 ]
 
 

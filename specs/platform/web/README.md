@@ -33,7 +33,7 @@ web/
                         town/games.js sets out a town's own games, each a file in the town's games/ folder
     town-games/         one folder for each town game, its rules apart from its drawing, and registry.ts
                         (specs/town-games.md TG-61, TG-62). What they share: stage.ts (how each fits the window),
-                        signs.ts, draw.ts, and scene.ts, harbor.ts and hollow.ts (what is behind them, TG-28)
+                         signs.ts, draw.ts, and scene.ts, harbor.ts, wheel.ts and hollow.ts (what is behind them, TG-28)
     drawing/            what the places share: outlines and shapes, AST-3R, its ship, scope.js (a shadow
                         root and everything started in it, stopped together)
     sound/              the one player, its settings, the table of effects, the MP3s, CREDITS.md

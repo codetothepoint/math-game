@@ -7,7 +7,7 @@ Reference pictures, in `hearthbake/reference/`: `town.png` and `ramp.png` (Octus
 ## 1. World 4's map
 Seen from above at the fixed angle. The owner on the first map, where all five towns stood close along one river: "very cramped and the towns are all just off the river. We should give that map some breathing room and ensure Aster has room to travel to the destination"; "It should use the space better." **(owner, Dec 26)** So the land is laid out for a wide window (GF-30), about 38 across and 27 deep, with the towns spread round it at least 9 apart and wilderness between them. **(proposal, the rest)**
 
-**The lie of the land.** Two rivers come down from snowy mountains in the north. The **great river** runs down the middle and opens into the sea. The **steamer's river** is smaller: it comes down through Octus Valley in the west, passes the spaceport, turns east and joins the great river just above its mouth, across from Port Myriad. The sea lies along the south and the east.
+**The lie of the land.** Two rivers come down from snowy mountains in the north. The **great river** runs down the middle and opens into the sea. The **steamer's river** is smaller: it comes down through Octus Valley in the west, passes the spaceport, turns east and joins the great river just above its mouth, across from Port Myriad. The great river is about 2.5 across at Evenwheel and nearly 5 where the two meet, so that the steamer has room to turn up it. Where water meets water, the land between ends in a rounded corner. The sea lies along the south and the east.
 
 **Octus Valley is in a valley** ("which should actually be in a valley when seen from the world map", owner, Dec 26): a wall of hills on each side, higher than its clock tower, bare rock on top, and mountains at its head. It is open to the south, toward the viewer, so nothing hides the town, and its floor is a lighter green than its walls. High ground is drawn as a map draws it: a line along every level, and a darker green for each step up, then rock, then snow.
 
@@ -21,14 +21,14 @@ Everything beyond the towns is **wilderness**, out past every edge of the screen
 | Octus Valley | (-14.6, -5.2), in the west, up the valley from the spaceport, with its landing stage on its east side, as in §2 | Fractions and decimals |
 | Port Myriad | (10.5, 7.8), in the south-east, on the east bank of the great river's mouth. Its stone quay runs along the water, with its landing stage on the west side (`port-ledger/port-myriad.md` §3) | Big numbers |
 | Eulerwick | (17.2, -0.9), far in the east, on its hill above the sea | Geometry and angles |
-| Evenwheel | (-1.8, -9.6), in the north, among woods between the two rivers | Operations and patterns |
+| Evenwheel | (-1.8, -9.6), in the north, among woods between the two rivers. Its landing stage is to its south-east, at (3.8, -5.6) on the great river's west bank, 3.6 below the bridge, with a road down to it in one curve (`cogsworth/evenwheel.md`) | Operations and patterns |
 | Fourfair | (10.6, -9.6), in the north-east, across the great river, where the road turns south | Measurement |
 
 **How much of it shows.** In a wide window all of it does, towns, names and valley walls. In a window where the towns would be too small to make out, such as a phone held upright, the map opens closer, on the part round AST-3R. One finger moves it about and two bring it closer, everywhere; neither is needed, because the name of a town that is off the window waits at that edge with an arrow, and can be tapped there.
 
-**A town that can be gone into** stands in full color, with a yellow pin over it and its name in dark letters: small versions of its own buildings, floor and landmarks. The others are still paper models. Port Myriad has Warehouse Floor's long tiled roof, Loading Dock's four colored saw-teeth, the harbor crane, the square floor and the cargo.
+**A town that can be gone into** stands in full color, with a yellow pin over it and its name in dark letters: small versions of its own buildings, floor and landmarks. The others are still paper models. Port Myriad has Warehouse Floor's long tiled roof, Loading Dock's four colored saw-teeth, the harbor crane, the square floor and the cargo. Evenwheel has its four cogs of stone, with the town's own teeth and spokes and tooth in tooth at all four places, in front of the clock tower and the town hall, with the red barn to the west and the potting shed and its beds to the east. They lie on a pale floor, and each road opens out into it (TS-56).
 
-**The ride** is a paddle steamer: AST-3R rolls down the ship's ramp and up the road to a landing stage, straight aboard, and off again at the town's own landing stage. The stages are level with the steamer's deck, which reaches out to them past the paddle wheels, so nobody needs a step (TS-43). There is one at the spaceport and at each town that can be gone into, and the steamer goes between any two of them, either way: the spaceport's and Octus Valley's are on the west bank, and Port Myriad's, the furthest down the river, is on the east. The steamer has a bow at each end, like a ferry, so it never turns round. It lies at the stage where AST-3R is. From four to eight seconds, less with a tap (GF-25), the view following it.
+**The ride** is a paddle steamer: AST-3R rolls down the ship's ramp and up the road to a landing stage, straight aboard, and off again at the town's own landing stage. The stages are level with the steamer's deck, which reaches out to them past the paddle wheels, so nobody needs a step (TS-43). There is one at the spaceport and at each town that can be gone into, and the steamer goes between any two of them, either way: the spaceport's and Octus Valley's are on the west bank, and Port Myriad's, the furthest down the river, is on the east. Evenwheel's is up the great river: the steamer comes down its own river to where the two meet, and turns up the other. From there to Port Myriad it goes straight down the great river. The steamer has a bow at each end, like a ferry, so it never turns round, and AST-3R rides at one end all the way. At Evenwheel that end lies upriver after a trip from the spaceport or Octus Valley, and downriver on one to or from Port Myriad. Where the next trip needs it the other way, the steamer first draws half its length along the stage, in under a second. It lies at the stage where AST-3R is. From four to eight seconds, less with a tap (GF-25), the view following it.
 
 ## 2. Octus Valley
 One unit is a little over a metre. x runs east, z runs south, and (0, 0) is just north of the middle of the square. The usual view looks north-west from above, so north is up and to the right on the screen; the player can turn it all the way round (TS-52).
@@ -135,8 +135,8 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 - The river is crossed twice more, by a bridge below the mill and just below the steamer's landing, clear of where the steamer lies. There that is a flat raft AST-3R rolls onto, because a bridge high enough for the steamer would need very long ramps. A lane that uses the raft is a lane like any other: it is always there and never waits long.
 - Everything on it keeps to TS-43: no steps, and ramps no steeper than today's.
 
-## 4. The other four towns' shapes (planned, not built)
-**(proposal)** Each has a shape of its own (TS-50), chosen for its number of stalls and its subject. Only the shapes are set here; each town's plan is made when the town is designed.
+## 4. The other four towns' shapes
+**(proposal)** Each has a shape of its own (TS-50), chosen for its number of stalls and its subject. Only the shapes are set here; each town's plan is made when the town is designed. Evenwheel's is built; the others are planned.
 
 **Port Myriad: the seven bridges of Königsberg.** Its six stalls share four pieces of land joined by seven bridges, as that city's were.
 
@@ -151,8 +151,8 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 - **The catch:** seven bridges without a step need long ramps, so the water has to be wide.
 - **What opens first** is the east bank, with Napier's Landing and its two stalls, and no bridges yet (`port-ledger/port-myriad.md` §3). The other land and all the bridges lie downriver of it, so the steamer comes in without passing one. The owner hasn't ruled on this shape, so the other four stalls stand on the east bank for now, where they leave room for it.
 
-**Evenwheel: a ring of four cogs.** Its four stalls stand on four round plazas, each with a lane to the next: Feed Barn, Garden Plots, Clock Tower, Town Hall Errands, and back.
-- **To play:** turn one plaza's cog and its neighbours turn the other way, all the way round. A ring with a fifth cog jams. Only a ring with an even number of cogs can turn.
+**Evenwheel: a ring of four cogs.** Its four stalls stand on four round plazas, each touching the next, tooth in tooth: Clock Tower, Town Hall Errands, Garden Plots, Feed Barn, and back (`cogsworth/evenwheel.md` §3). The cogs are the lanes.
+- **To play:** the brass cogs on the bench in the middle (`specs/games/w04-cogsworth.md` §1). Turn one and its neighbors turn the other way. A ring with an odd number of cogs jams; only an even one can turn. The stone ones underfoot stay still.
 
 **Fourfair: a tetrahedron, flattened.** Three of its four stalls stand around the fourth and every stall has a lane to every other, six in all, which suits the crossroads town. It is the most places that can all be joined to each other with no lanes crossing.
 - **To play:** paint the four tents so that no two joined by a lane match. It takes all four colors.
