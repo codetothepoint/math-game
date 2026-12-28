@@ -81,6 +81,17 @@ function wing(k, s) {
     [Array.from({ length: n }, (_, i) => i), Array.from({ length: n }, (_, i) => 2 * n - 1 - i)],
     { c: '#ff9a3d', ink: '#5a2a0c', w: 0.9 },
   )
+  // the plain lobe behind it: the same for both sides, so that it is the other way round on one
+  const lobe = [[0.02, -0.02], [0.02, -0.16], [0.16, -0.46], [0.3, -0.56], [0.42, -0.5], [0.46, -0.34]].map(([x, z]) => [s * x, 0, z]) // prettier-ignore
+  if (s > 0) lobe.reverse()
+  k.solid(
+    [...lobe.map(([x, , z]) => [x, -0.022, z]), ...lobe.map(([x, , z]) => [x, -0.012, z])],
+    [
+      [5, 4, 3, 2, 1, 0],
+      [6, 7, 8, 9, 10, 11],
+    ],
+    { c: '#d9622b', ink: '#5a2a0c', w: 0.9 },
+  )
   for (const [across, row] of DOTS)
     for (const y of [-0.004, 0.018]) {
       const [x, z, r] = [s * (0.15 + row * 0.125), across * 0.115, 0.043],
@@ -89,7 +100,11 @@ function wing(k, s) {
     }
 }
 function insect(k) {
-  k.rod([0, 0.02, -0.26], [0, 0.03, 0.18], 0.045, 7, { c: '#4a2f3a', ink: '#1d1218', w: 0.7 })
+  k.push()
+    .move(0, 0.03, 0.2)
+    .rx(-Math.PI / 2) // along its back, thick at the shoulders and thin at the tail
+  k.lathe(0, 0, 0, [[0.02, 0], [0.05, 0.05], [0.05, 0.14], [0.034, 0.22], [0.038, 0.32], [0.01, 0.46]], 7, { c: '#4a2f3a', ink: '#1d1218', w: 0.7 }) // prettier-ignore
+  k.pop()
   k.ball(0, 0.04, 0.23, 0.07, { c: '#ef5a44', ink: '#561409', n: 9, m: 6, w: 0.7 })
   for (const s of [-1, 1]) {
     k.ball(s * 0.035, 0.07, 0.285, 0.018, { c: '#17141d', flat: 1, n: 5, m: 4 })
@@ -244,7 +259,7 @@ export function make({ add, many, calm, play, keep, player }) {
           q = flight(Math.min(1, v + 0.01))
         fly.position.set(...p)
         fly.rotation.set(-0.35, Math.atan2(q[0] - p[0], q[2] - p[2]), 0)
-        fly.scale.setScalar(1.3 * ease(clamp(v * 9)) * (1 - clamp((v - 0.93) / 0.07)) || 0.001)
+        fly.scale.setScalar(1.5 * ease(clamp(v * 9)) * (1 - clamp((v - 0.93) / 0.07)) || 0.001)
         const beat = calm ? 0.35 : 0.5 + Math.sin(t * 15) * 0.6
         wings.forEach((g, i) => {
           g.rotation.z = (i ? 1 : -1) * beat
