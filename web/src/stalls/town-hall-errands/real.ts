@@ -3,6 +3,7 @@
 import { widthOf } from '../bakery/view/writing.js'
 import type { LessonArt } from '../bakery/view/lesson.js'
 import { box, INK, oval, path } from '../../town-games/draw.ts'
+import { ART } from '../shop/story.ts'
 import { stepper } from '../shop/lesson.ts'
 import { ring, sign, TERM } from '../shop/look.ts'
 import { at } from './folk.ts'
@@ -216,3 +217,7 @@ const standing: LessonArt = (_book, _page, a, t, calm) => {
   )
 }
 export const REAL_ART: readonly LessonArt[] = [line, divided, standing]
+/** The same as they stand on the page: all of it there at once, and as big as that has room for. */
+export const PICTURES = REAL_ART.map((draw) =>
+  draw(0, 0, { x: 0, y: 0, w: ART[0], h: ART[1] }, 9999, true),
+)

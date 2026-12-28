@@ -1,5 +1,7 @@
 // specs/stalls/w04-town-hall-errands.md
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { spoken } from '../../src/stalls/shop/board.ts'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
 import * as part from '../../src/stalls/town-hall-errands/open.ts'
 import { REAL_ART } from '../../src/stalls/town-hall-errands/real.ts'
@@ -92,14 +94,16 @@ describe('the errands (TE §4)', () => {
     const say = (l: Level): string => NAME.job(first(l))
     expect(say(1)).toBe('4 wagons, 6 people in each and 3 on foot. Plates for everyone: how many?')
     expect(say(2)).toBe(
-      '19 grown-ups, 13 children and 4 at a table. Tables for everyone: how many?',
+      '19 grown-ups, 13 children and 4 at each table. Tables for everyone: how many?',
     )
     expect(say(3)).toBe(
-      '23 grown-ups, 27 children and 8 to a hay wagon. Wagons for everyone: how many?',
+      '23 grown-ups, 27 children and 8 fit in a wagon. Wagons for everyone: how many?',
     )
-    expect(say(4)).toBe('7 rows, 6 pumpkins in each and 8 to a crate. Left for the pig: how many?')
+    expect(say(4)).toBe(
+      '7 rows, 6 pumpkins in each and 8 fit in a crate. Left for the pig: how many?',
+    )
     expect(say(5)).toBe(
-      '5 wagons, 8 people in each, 6 on foot and 4 at a table. Tables for everyone: how many?',
+      '5 wagons, 8 people in each, 6 on foot and 4 at each table. Tables for everyone: how many?',
     )
     expect(LEVELS.map((l) => rightOf(first(l)))).toEqual([27, 8, 7, 2, 12])
   })
@@ -634,6 +638,52 @@ describe('what is read', () => {
     expect(g.said()).toBe(
       'There are 46 people, and 11 tables. 4 to a table makes 11 tables full. 2 people still need a table. The number is 12 tables. Not yet. That isn’t enough.',
     )
+  })
+
+  it('TE-25: For real? ends with what one of these holds in this round, and gives no step away', () => {
+    const last = 'A number is only an answer once it fits the story.'
+    const end = (e: Errand): string => spoken(words.footOf(e))
+    expect(end(first(4))).toBe(`36 fit on a bus, and 8 in a crate here. ${last}`)
+    expect(end(first(2))).toBe(`36 fit on a bus, and 4 at a table here. ${last}`)
+    expect(end(first(1))).toBe(`36 fit on a bus, and 6 in a wagon here. ${last}`)
+    const spec = readFileSync('../specs/stalls/w04-town-hall-errands.md', 'utf8')
+    expect(spec).toContain(`"${end(first(4))}"`)
+    for (const level of LEVELS)
+      for (const e of ROUNDS.pool(level)) {
+        const told = words.footOf(e).flatMap((b) => (typeof b === 'string' ? [] : [b.chip]))
+        expect(told[0]).toBe('36')
+        expect(e.tags.map((t) => String(t.n))).toContain(told[1])
+      }
+  })
+
+  it('TS-57: For real? has its button in every window, on nothing, and its page has every word', () => {
+    for (const window of [...Object.values(WINDOWS), [667, 375]] as const)
+      for (const level of [1, 4, 5] as const) {
+        const e = first(level)
+        const g = open(part, { window, kept: kept(level, e.id) })
+        const b = g.key('For real?')
+        expect(Math.min(b.w, b.h)).toBeGreaterThanOrEqual(48)
+        for (const o of g.all(/./))
+          if (o.node !== b.node)
+            expect(
+              b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h - 0.5 && o.y < b.y + b.h - 0.5,
+              `${String(window)} ${o.node.getAttribute('aria-label') ?? ''}`,
+            ).toBe(false)
+        g.press('For real?')
+        const page = g.root.getElementById('lesson')!
+        const said = page.textContent.replaceAll(/\s/g, '')
+        for (const text of [
+          words.REAL.title,
+          ...words.REAL.cards.flatMap((c) => [c.head, c.text]),
+          ...words.footOf(e).map((x) => (typeof x === 'string' ? x : x.chip)),
+        ])
+          expect(said, text).toContain(text.replaceAll(/\s/g, ''))
+        expect(page.querySelectorAll('g[clip-path^="url(#real"]')).toHaveLength(3)
+        expect(page.innerHTML).not.toMatch(/NaN|undefined|Infinity/)
+        g.press('Close')
+        expect(g.key('Submit').node.disabled).toBe(true)
+        g.game.stop()
+      }
   })
 
   it('TE-25: For real? has a drawing for each of its cards, and the numbers on them are true', () => {

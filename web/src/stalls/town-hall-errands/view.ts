@@ -10,12 +10,14 @@ import { fair } from './fair.ts'
 import { at } from './folk.ts'
 import { desk, room } from './hall.ts'
 import { art } from './lessons.ts'
-import { body, keys as signs, paper, rowAt, works } from './machine.ts'
+import { body, keys as signs, paper, rowAt, wheel, works } from './machine.ts'
 import { plan, TAG, type Plan } from './plan.ts'
 import { judge, OPS, ROUNDS, sum, type Answer, type Errand, type Op } from './rounds.ts'
-import { answerTag, big, hole, said, sheet, tag } from './tags.ts'
+import { PICTURES } from './real.ts'
+import { answerTag, big, hole, peg, said, sheet, tag } from './tags.ts'
 import { done, NOTHING, numberOf, read, used, type Read, type Work } from './work.ts'
-import { LESSONS, NAME, OPENING, READ, RESULT } from './words.ts'
+import { WAY, wayTo } from './way.ts'
+import { footOf, LESSONS, NAME, OPENING, openingOf, READ, REAL, RESULT } from './words.ts'
 
 const s1 = (v: number): string => v.toFixed(1)
 /** How long the machine takes, in seconds: down, round and up. */
@@ -40,7 +42,8 @@ function make(shop: Shop): ShopGame<Errand> {
   const { stage } = shop
   const playG = stage.group()
   const layer = (): SVGGElement => stage.group(playG)
-  const [stringG, bodyG, worksG, signsG, paperG, orderG] = [
+  const [stringG, wheelG, bodyG, worksG, signsG, paperG, orderG] = [
+    layer(),
     layer(),
     layer(),
     layer(),
@@ -51,7 +54,7 @@ function make(shop: Shop): ShopGame<Errand> {
   /** What a tag leaves on the string while it is in the machine, and the tags themselves. */
   const shadowGs = Array.from({ length: 5 }, layer)
   const tagGs = Array.from({ length: 5 }, layer)
-  const [answerG, puffG, pegsG] = [layer(), layer(), layer()] as const
+  const [answerG, puffG, pegsG, wayG] = [layer(), layer(), layer(), layer()] as const
   const show = fair(shop, stage.group())
 
   const drawn = new WeakMap<Element, string>()
@@ -73,6 +76,8 @@ function make(shop: Shop): ShopGame<Errand> {
   } | null = null
   let cough: { t: number } | null = null
   let turns = 0
+  /** Seconds that something has been waiting to be pressed or hung up. */
+  let beat = 0
   const spots: Spot[] = []
   const answerAt: Spot = { x: 0, y: 0, k: 1 }
 
@@ -93,6 +98,13 @@ function make(shop: Shop): ShopGame<Errand> {
     answer: done(now(), work)?.answer ?? null,
   })
   const lines = () => done(now(), work)?.lines ?? []
+  const full = (): boolean => work.right !== null && (work.left !== null || !!sums().answer)
+  const busy = () => (crank && crank.t < CRANK ? crank : null)
+  /** TE-09: an answer lies there by itself, and the order has no number yet. */
+  const invites = (): boolean =>
+    !!sums().answer && work.hung === null && work.right === null && !busy() && !ended
+  /** The keys bob, or the order asks for a number. */
+  const waits = (): boolean => !shop.calm && shop.live() && (invites() || (full() && !busy()))
   const number = (): number | null => numberOf(work, sums().answer)
 
   // ── where things go ──
@@ -138,6 +150,7 @@ function make(shop: Shop): ShopGame<Errand> {
     const open = work.hung !== null && !!answer?.rest
     const hand = held?.what === 'answer' && held.moved ? held : null
     const over = hand !== null
+    const asks = over || invites()
     const lit = hand !== null && inside(q.order, hand.at, 20)
     const head = q.order.y + 34 + Math.min(35, q.order.w * 0.135) * 2.1
     const foot = open ? (q.three[0]?.y ?? 0) : q.number.y
@@ -172,8 +185,8 @@ function make(shop: Shop): ShopGame<Errand> {
       const r = q.number
       out +=
         n === null
-          ? hole(r, lit || over ? MADE : '#b98a2c', lit ? '#dcecff' : '#fffdf6') +
-            sign(r.x + r.w / 2, r.y + r.h / 2, '?', r.h * 0.62, over ? '#a9cdf2' : '#dcc690')
+          ? hole(r, lit || asks ? MADE : '#b98a2c', lit ? '#dcecff' : '#fffdf6') +
+            sign(r.x + r.w / 2, r.y + r.h / 2, '?', r.h * 0.62, asks ? '#7fb0de' : '#dcc690')
           : box(r.x, r.y, r.w, r.h, 16, { fill: '#e8f3ff', ink: MADE, w: 5 }) +
             big(r.x + r.w / 2, r.y + r.h / 2, r.w - 24, comma(n), r.h * 0.78, MADE)
     }
@@ -189,7 +202,7 @@ function make(shop: Shop): ShopGame<Errand> {
     const q = p()
     const e = round
     const { lines, answer } = sums()
-    const busy = crank && crank.t < CRANK ? crank : null
+    const at1 = busy()
     // The string the story hangs from, over its rows of tags.
     const rows = [...new Set(q.tags.map((t) => t.y))]
     put(
@@ -214,12 +227,11 @@ function make(shop: Shop): ShopGame<Errand> {
       h: 24,
     }
     put(bodyG, desk(wide, q.at.view.bottom) + body(q))
-    const c = busy ? Math.min(1, busy.t / 0.7) : 0
+    const c = at1 ? Math.min(1, at1.t / 0.7) : 0
     const ring = crank ? Math.min(1, Math.max(0, (crank.t - 0.62) / 0.5)) : 1
+    put(wheelG, wheel(q, turns + ease(c)))
     put(worksG, works(q, turns + ease(c), ring))
-    const full = work.right !== null && (work.left !== null || !!answer)
-    put(signsG, signs(q, full && !busy, busy && busy.t < 0.25 ? busy.op : null))
-    put(paperG, paper(q, lines, busy ? Math.max(0, (busy.t - 0.6) / 0.3) : 1))
+    put(paperG, paper(q, lines, at1 ? Math.max(0, (at1.t - 0.6) / 0.3) : 1))
     drawOrder(q)
     const gone = used(work)
     shadowGs.forEach((g, i) => {
@@ -231,26 +243,15 @@ function make(shop: Shop): ShopGame<Errand> {
       put(g, tag(e, t, true))
       g.setAttribute('transform', `translate(${s1(r.x)} ${s1(r.y)}) scale(${q.k.toFixed(3)})`)
     })
-    put(
-      pegsG,
-      q.tags
-        .map((r) => {
-          const [x, y] = [r.x + r.w / 2, r.y + 2]
-          return (
-            box(x - 7, y - 19, 14, 34, 5, { fill: '#e2ac6c', ink: '#5d3312', w: 3.6 }) +
-            path(`M${s1(x - 5)} ${s1(y - 3)}h10`, { ink: '#5d3312', w: 3 })
-          )
-        })
-        .join(''),
-    )
+    put(pegsG, q.tags.map((r) => peg(r.x + r.w / 2, r.y)).join(''))
     // Down into the machine, and up out of it again as one.
-    const sink = busy ? 1 - ease(Math.min(1, busy.t / 0.3)) : 0
+    const sink = at1 ? 1 - ease(Math.min(1, at1.t / 0.3)) : 0
     e.tags.forEach((t, i) => {
       const g = tagGs[i]
       const s = spots[i]
       if (!g || !s) return
       put(g, tag(e, t))
-      const going = busy?.from.includes(i)
+      const going = at1?.from.includes(i)
       const hand = held?.what === 'tag' && held.i === i && held.moved ? held : null
       const hidden = gone.includes(i) && !(going && sink > 0)
       g.style.display = hidden ? 'none' : ''
@@ -264,7 +265,7 @@ function make(shop: Shop): ShopGame<Errand> {
         return
       }
       const down = going ? sink : 1
-      const slot = busy?.from[0] === i ? q.left : q.right
+      const slot = at1?.from[0] === i ? q.left : q.right
       const [x, y, k] = going ? [slot.x, slot.y, q.slotK] : [s.x, s.y, s.k]
       g.setAttribute(
         'transform',
@@ -273,31 +274,19 @@ function make(shop: Shop): ShopGame<Errand> {
     })
     for (const g of tagGs.slice(e.tags.length)) g.style.display = 'none'
     // The answer, in the slot on the left. While the machine works, the one before it goes down there.
-    const old = busy && busy.from[0] === null ? (lines.at(-1)?.a ?? 0) : null
-    const up = busy ? Math.max(0, Math.min(1, (busy.t - 0.6) / 0.35)) : 1
-    const shown = !!answer && (old !== null && sink > 0 ? true : up > 0)
+    const old = at1 && at1.from[0] === null ? (lines.at(-1)?.a ?? 0) : null
+    const up = at1 ? Math.max(0, Math.min(1, (at1.t - 0.6) / 0.35)) : 1
+    const was1 = old !== null && sink > 0
+    const shown = !!answer && (was1 || up > 0)
     answerG.style.display = shown ? '' : 'none'
     if (answer && shown) {
-      const was = old !== null && sink > 0
-      put(answerG, answerTag(was ? { n: old, rest: 0 } : answer))
-      const { x, y, k } = answerAt
-      if (held?.what === 'answer' && held.moved)
-        answerG.setAttribute(
-          'transform',
-          `translate(${s1(held.at.x - held.by.x * TAG.w * k)} ${s1(held.at.y - held.by.y * TAG.h * k)}) rotate(-4) scale(${(k * 1.06).toFixed(3)})`,
-        )
-      else {
-        const high = was ? sink : up < 1 ? up * (1 + 0.24 * Math.sin(up * Math.PI)) : 1
-        answerG.setAttribute(
-          'transform',
-          `translate(${s1(x)} ${s1(y + (1 - high) * TAG.h * k)}) scale(${k.toFixed(3)} ${(k * high).toFixed(3)})`,
-        )
-      }
+      put(answerG, answerTag(was1 ? { n: old ?? 0, rest: 0 } : answer))
     }
+    lively(was1 ? sink : up < 1 ? up * (1 + 0.24 * Math.sin(up * Math.PI)) : 1)
     // A cough: it shakes, and lets off three puffs.
     const t = cough ? cough.t / COUGH : 1
     const shake = t < 0.6 ? Math.sin(t * 60) * 5 * (1 - t) : 0
-    for (const g of [bodyG, worksG, signsG])
+    for (const g of [wheelG, bodyG, worksG, signsG])
       g.setAttribute('transform', `translate(${s1(shake)} 0)`)
     put(
       puffG,
@@ -320,6 +309,32 @@ function make(shop: Shop): ShopGame<Errand> {
             .join('')
         : '',
     )
+  }
+  /** What moves for as long as it waits for the player: the keys, the answer, and its way to the order. `high`: how far it is up. */
+  function lively(high = 1): void {
+    const q = p()
+    const at1 = busy()
+    const still = shop.calm
+    const bob = (i: number): number =>
+      still ? 0 : Math.max(0, Math.sin(((beat * 1.1 - i * 0.12) % 1) * Math.PI * 2)) ** 1.5
+    put(signsG, signs(q, full() && !at1, at1 && at1.t < 0.25 ? at1.op : null, bob))
+    const asks = invites()
+    const { x, y, k } = answerAt
+    if (held?.what === 'answer' && held.moved) {
+      answerG.setAttribute(
+        'transform',
+        `translate(${s1(held.at.x - held.by.x * TAG.w * k)} ${s1(held.at.y - held.by.y * TAG.h * k)}) rotate(-4) scale(${(k * 1.06).toFixed(3)})`,
+      )
+      put(wayG, '')
+      return
+    }
+    // It lies loosely on the slot, and lifts a little.
+    const lift = asks && !still ? 3 + 3 * Math.sin(beat * 3.2) : 0
+    answerG.setAttribute(
+      'transform',
+      `translate(${s1(x)} ${s1(y + (1 - high) * TAG.h * k - lift)}) scale(${k.toFixed(3)} ${(k * high).toFixed(3)})`,
+    )
+    put(wayG, asks ? wayTo(q, still ? null : beat % WAY) : '')
   }
 
   // ── keys ──
@@ -349,7 +364,7 @@ function make(shop: Shop): ShopGame<Errand> {
     const q = p()
     const live = shop.live() && !ended
     const { lines, answer } = sums()
-    const full = work.right !== null && (work.left !== null || !!answer)
+    const both = full()
     const gone = used(work)
     tagKeys.forEach((key, i) => {
       const t = e.tags[i]
@@ -359,13 +374,13 @@ function make(shop: Shop): ShopGame<Errand> {
       const s = home(i)
       key.at(s.x, s.y, TAG.w * s.k, TAG.h * s.k)
       key.name(inSlot ? NAME.take(e, t) : NAME.tag(e, t))
-      key.on(live && (inSlot || !full))
+      key.on(live && (inSlot || !both))
     })
     opKeys.forEach((key, i) => {
       const r = q.keys[i]
       key.node.hidden = ended || !r
       if (r) key.at(r.x, r.y, r.w, r.h)
-      key.on(live && full)
+      key.on(live && both)
     })
     const last = lines.at(-1)
     undoKey.node.hidden = ended || !last
@@ -394,12 +409,14 @@ function make(shop: Shop): ShopGame<Errand> {
     if (!round) return
     placeKeys()
     draw()
+    if (waits()) stage.wake()
   }
 
   // ── moves ──
   const can = (): boolean => shop.live() && round !== null && !ended
   function set(next: Work, words: string): void {
     work = next
+    beat = 0
     if (crank && crank.t < CRANK) crank = { ...crank, t: CRANK }
     refresh()
     shop.changed()
@@ -646,11 +663,13 @@ function make(shop: Shop): ShopGame<Errand> {
       held = null
       ended = false
       crank = cough = null
-      turns = 0
+      turns = beat = 0
       playG.style.display = ''
       show.clear()
       kept = null
     },
+    opening: () => (round ? openingOf(round) : OPENING),
+    foot: () => (round ? footOf(round) : REAL.foot),
     told: () => (round ? NAME.job(round) : ''),
     work: () => work,
     ready: () => round !== null && number() !== null,
@@ -702,7 +721,12 @@ function make(shop: Shop): ShopGame<Errand> {
         cough = cough.t < COUGH ? { t: cough.t + dt } : null
       }
       if (going) draw()
-      return going
+      const more = waits()
+      if (more) {
+        beat += dt
+        if (!going) lively()
+      }
+      return going || more
     },
     hint() {
       if (!round || held) return null
@@ -728,6 +752,11 @@ export const ERRANDS: Kind<Errand> = {
   opening: OPENING,
   rounds: ROUNDS,
   learn: { lessons: LESSONS, art },
+  story: {
+    title: REAL.title,
+    panels: REAL.cards.map((c, i) => ({ ...c, art: PICTURES[i] ?? '' })),
+    foot: REAL.foot,
+  },
   room,
   make,
 }

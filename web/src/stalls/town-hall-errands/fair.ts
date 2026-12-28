@@ -78,12 +78,15 @@ export function fair(shop: Shop, root: SVGGElement) {
     e = fest = places = null
     show = still()
     folk = []
+    looks.clear()
     for (const s of layers) s.clear()
     drawn.delete(whyG)
     folkG.innerHTML = whyG.innerHTML = ''
     root.style.display = 'none'
   }
 
+  /** Every look of theirs that has been drawn. */
+  const looks = new Map<string, string>()
   /** How somebody looks at this moment: only a few looks each, so that they are seldom drawn again. */
   function look(i: number, pose: Pose, mood: Mood): string {
     if (!e || !fest) return ''
@@ -92,7 +95,10 @@ export function fair(shop: Shop, root: SVGGElement) {
     if (unit === 'pumpkins') return pumpkin(second)
     if (unit === 'apples') return apple(second)
     const kid = e.come.way === 'two' ? second : i % 4 === 2
-    return villager(i, { pose, mood, kid })
+    const key = `${String(i)} ${pose} ${mood} ${kid ? 'kid' : ''}`
+    const svg = looks.get(key) ?? villager(i, { pose, mood, kid })
+    looks.set(key, svg)
+    return svg
   }
 
   function draw(): void {

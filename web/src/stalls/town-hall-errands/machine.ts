@@ -1,9 +1,9 @@
 // The adding machine on Maryam's desk (specs/stalls/w04-town-hall-errands.md TE-02 to TE-05): two slots with the four signs
-// between them, a crank, a bell, and a strip of paper with every step on it.
+// between them, works that turn, a bell, and a strip of paper with every step on it.
 import { widthOf } from '../bakery/view/writing.js'
 import { box, line, oval, path } from '../../town-games/draw.ts'
 import type { Rect } from '../shop/kind.ts'
-import { GIVEN, MADE, sign } from '../shop/look.ts'
+import { MADE, sign } from '../shop/look.ts'
 import { at } from './folk.ts'
 import type { Plan } from './plan.ts'
 import { OPS, type Line } from './rounds.ts'
@@ -42,11 +42,12 @@ export function body(p: Plan): string {
   const { machine: m, left, right, equals } = p
   const [r, b] = [m.x + m.w, m.y + m.h]
   const midX = m.x + m.w / 2
-  // Where the answer goes: a painted arrow from under the "=" back to the slot on the left.
-  const track = b - 21
-  const from = equals.s ? equals.x : right.x + right.w / 2
+  // Where the answer goes: a painted arrow from the slot on the right back to the one on the left, with "=" on its way.
+  const [ex, ey] = [equals.x, equals.y]
+  const from = right.x + right.w / 2
   const to = left.x + left.w / 2
-  const way = `M${n(from)} ${n(equals.s ? equals.y + equals.s * 0.62 : right.y + right.h + 6)}V${n(track - 12)}Q${n(from)} ${n(track)} ${n(from - 14)} ${n(track)}H${n(to + 14)}Q${n(to)} ${n(track)} ${n(to)} ${n(track - 12)}V${n(left.y + left.h + 13)}`
+  const way = `M${n(from)} ${n(right.y + right.h + 6)}V${n(ey - 12)}Q${n(from)} ${n(ey)} ${n(from - 14)} ${n(ey)}H${n(ex + 32)}M${n(ex - 32)} ${n(ey)}H${n(to + 14)}Q${n(to)} ${n(ey)} ${n(to)} ${n(ey - 12)}V${n(left.y + left.h + 13)}`
+  const same = `M${n(ex - 13)} ${n(ey - 7.5)}h26M${n(ex - 13)} ${n(ey + 7.5)}h26`
   const tip = `M${n(to - 11)} ${n(left.y + left.h + 22)}L${n(to)} ${n(left.y + left.h + 10)}L${n(to + 11)} ${n(left.y + left.h + 22)}`
   const frame = (s: Rect): string =>
     box(s.x - 9, s.y - 9, s.w + 18, s.h + 18, 22, { fill: '#e8b23c', ink: EDGE, w: 5 }) +
@@ -74,28 +75,20 @@ export function body(p: Plan): string {
     path(tip, { ink: '#7fb6f0', w: 7 }) +
     frame(left) +
     frame(right) +
-    (equals.s
-      ? oval(equals.x, equals.y, equals.s * 0.62, equals.s * 0.62, {
-          fill: '#fff3da',
-          ink: EDGE,
-          w: 5,
-        }) +
-        path(
-          `M${n(equals.x - equals.s * 0.28)} ${n(equals.y - equals.s * 0.14)}h${n(equals.s * 0.56)}M${n(equals.x - equals.s * 0.28)} ${n(equals.y + equals.s * 0.14)}h${n(equals.s * 0.56)}`,
-          { ink: GIVEN, w: 7 },
-        )
-      : '')
+    // Painted on its plate, as the arrow is: nothing there to press.
+    path(same, { ink: DARK, w: 14 }) +
+    path(same, { ink: '#7fb6f0', w: 7 })
   )
 }
-/** Its works, seen through a round window at the top, its crank and its bell. `turn` counts turns of the crank. */
+/** The wheel at its side, half of it behind the machine. It turns by itself. */
+export const wheel = ({ machine: m }: Plan, turn: number): string =>
+  at(m.x + 5, m.y + m.h * 0.52, cog(33, 12, turn * 180, '#aeb4c2', '#4a4f5e'))
+/** Its works, seen through a round window at the top, and its bell. `turn` counts half turns of them. */
 export function works(p: Plan, turn: number, ring: number): string {
   const { machine: m } = p
   const midX = m.x + m.w / 2
   const y = m.y + 10
   const swing = Math.sin(ring * Math.PI * 6) * 16 * (1 - ring)
-  const [ax, ay] = [m.x - 6, m.y + m.h * 0.52]
-  const a = turn * Math.PI * 2 - Math.PI / 2
-  const [hx, hy] = [ax - 12 + Math.cos(a) * 6, ay + Math.sin(a) * 40]
   const key = p.keys[0]
   // The works are only as high as there is room for over the keys.
   const room = Math.min(20, ((key?.y ?? 0) - m.y - 2) / 2)
@@ -112,21 +105,23 @@ export function works(p: Plan, turn: number, ring: number): string {
         path('M-10 -8Q-9 -20 -2 -21', { ink: '#fff3b8', w: 4 }) +
         oval(0, -31, 4.4, 4.4, { fill: '#e4573d', ink: EDGE, w: 3.4 }) +
         '</g>',
-    ) +
-    // The crank.
-    box(ax - 10, ay - 15, 18, 30, 7, { fill: '#8b8f9d', ink: EDGE, w: 4.6 }) +
-    path(`M${n(ax - 12)} ${n(ay)}L${n(hx)} ${n(hy)}`, { ink: EDGE, w: 15 }) +
-    path(`M${n(ax - 12)} ${n(ay)}L${n(hx)} ${n(hy)}`, { ink: '#cfd3dc', w: 7 }) +
-    oval(hx - 8, hy, 14, 11.5, { fill: '#e4573d', ink: EDGE, w: 4.6 }) +
-    path(`M${n(hx - 14)} ${n(hy - 4)}h8`, { ink: '#ffb8a8', w: 3.4 })
+    )
   )
 }
-/** The four signs between the slots. `lit`: both slots are full. `press`: which one is going down. */
-export function keys(p: Plan, lit: boolean, press: number | null): string {
+/**
+ * The four signs between the slots. `lit`: both slots are full. `press`: which one is going down. `bob`: how far one
+ * has come up, from 0 to 1.
+ */
+export function keys(
+  p: Plan,
+  lit: boolean,
+  press: number | null,
+  bob: (i: number) => number = () => 0,
+): string {
   return p.keys
     .map((k, i) => {
       const op = OPS[i] ?? '+'
-      const down = press === i ? 6 : 0
+      const down = press === i ? 6 : -7 * bob(i)
       const [mx, my, u] = [k.x + k.w / 2, k.y + k.h / 2 - 2 + down, k.w * 0.2]
       const dot = k.w * 0.075
       const marks = {
@@ -149,8 +144,13 @@ export function keys(p: Plan, lit: boolean, press: number | null): string {
               .join('')
           : '')
       return (
-        (lit ? box(k.x - 5, k.y - 5, k.w + 10, k.h + 12, 22, { fill: '#fff2a8', w: 0 }) : '') +
-        box(k.x, k.y + 6, k.w, k.h - 4, 18, {
+        (lit
+          ? box(k.x - 5, k.y - 5 + Math.min(0, down), k.w + 10, k.h + 12 - Math.min(0, down), 22, {
+              fill: '#fff2a8',
+              w: 0,
+            })
+          : '') +
+        box(k.x, k.y + 6 + Math.min(0, down), k.w, k.h - 4 - Math.min(0, down), 18, {
           fill: lit ? '#a83a18' : '#7d7468',
           ink: EDGE,
           w: 4.6,
@@ -194,27 +194,31 @@ export function paper(p: Plan, lines: readonly Line[], fresh: number): string {
     const y = r.y + 10 + i * rowH(r)
     if (y < r.y + h - 4) rules += `M${n(r.x + 12)} ${n(y - 5)}H${n(r.x + r.w - 12)}`
   }
-  const text = lines
-    .map((l, i) => {
+  const said = lines.map(
+    (l) => [`${comma(l.a)} ${SIGN[l.op]} ${comma(l.b)} =`, reads(l.to)] as const,
+  )
+  const arrowW = Math.min(rowH(r) - 8, 42)
+  // Every line as big as the longest can be: the arrow stands on the paper's edge, so that what is left over has its room.
+  const size = Math.min(
+    33,
+    rowH(r) * 0.62,
+    ...said.map(
+      ([a, z]) => (33 * (r.w - 22 - arrowW * 0.62)) / (widthOf(a + z, 33, 700) + 33 * 0.28),
+    ),
+  )
+  const text = said
+    .map(([a, z], i) => {
       const b = rowAt(r, i)
       const last = i === lines.length - 1
-      const back = last ? Math.min(b.h - 8, 42) : 0
-      const [a, z] = [`${comma(l.a)} ${SIGN[l.op]} ${comma(l.b)} =`, reads(l.to)]
-      const room = b.w - 26 - Math.min(rowH(r) - 8, 42)
-      const size = Math.min(
-        31,
-        rowH(r) * 0.6,
-        (31 * room) / (widthOf(a, 31, 700) + widthOf(z, 31, 700) + 9),
-      )
       const [wa, wz] = [widthOf(a, size, 700), widthOf(z, size, 700)]
       const y = b.y + b.h / 2 - 3
       const arrow = last
         ? at(
-            b.x + b.w - back / 2 - 6,
+            b.x + b.w - arrowW * 0.12,
             y,
             oval(0, 0, 22, 22, { fill: '#ffe07a', ink: '#8a5a08', w: 3.6 }) +
               path('M-10 -5H3Q11 -5 11 2.5T3 10H-4M-4 -11L-10 -5L-4 1', { ink: '#8a5a08', w: 4 }),
-            back / 46,
+            arrowW / 46,
           )
         : ''
       return (

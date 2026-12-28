@@ -1,5 +1,6 @@
 // specs/stalls/w04-town-hall-errands.md §3 and §5: every word Town Hall Errands shows or a screen reader reads.
 import type { LessonPage } from '../bakery/logic/copy.ts'
+import type { Bit } from '../shop/board.ts'
 import { listed } from '../shop/say.ts'
 import { comma } from '../shop/tens.ts'
 import {
@@ -16,6 +17,16 @@ import {
 } from './rounds.ts'
 
 export const OPENING = 'Plan it one step at a time'
+/** TE-20: the lines of the orders that ask for what is left, or for only the full ones. */
+export const OWN = {
+  left: {
+    crates: 'The pig gets what won’t fill a crate',
+    pies: 'The pig gets what won’t fill a pie',
+  },
+  full: { crates: 'Only full crates can be sold', pies: 'Only full pies go in the oven' },
+} as const
+export const openingOf = ({ ask, kind }: Pick<Errand, 'ask' | 'kind'>): string =>
+  ask !== 'all' && (kind === 'crates' || kind === 'pies') ? OWN[ask][kind] : OPENING
 export const RESULT = {
   right: 'Yes. That’s just enough.',
   few: 'Not yet. That isn’t enough.',
@@ -40,10 +51,10 @@ const EACH = {
 } as const
 const SIZE = {
   plates: 'to a plate',
-  tables: 'at a table',
-  wagons: 'to a hay wagon',
-  crates: 'to a crate',
-  pies: 'to a pie',
+  tables: 'at each table',
+  wagons: 'fit in a wagon',
+  crates: 'fit in a crate',
+  pies: 'fit in a pie',
 } as const
 const PAIR = {
   people: ['grown-ups', 'children'],
@@ -216,5 +227,17 @@ export const REAL = {
       text: 'Few of them said 32. The rest left 12 soldiers standing there.',
     },
   ],
-  foot: 'A number is only an answer once it fits the story.',
+  foot: ['A number is only an answer once it fits the story.'],
 } as const
+/** The same line, after what one of these holds, which stands on a tag of the round (EW-04). */
+export function footOf(e: Errand): Bit[] {
+  const given = { fill: '#fff3c4', ink: '#3a2c3f' }
+  const by = e.come.way === 'groups' ? e.come : null
+  const [what, n] = e.size > 1 ? [HOLDS[e.kind][0], e.size] : [by?.by ?? 'wagon', by?.each ?? 0]
+  return [
+    { chip: '36', ...given },
+    ' fit on a bus, and ',
+    { chip: comma(n), ...given },
+    ` ${what === 'table' ? 'at' : 'in'} a ${what} here. ${REAL.foot[0]}`,
+  ]
+}

@@ -5,212 +5,11 @@ import { box, oval, path } from '../../town-games/draw.ts'
 import type { Layout, Rect } from '../shop/kind.ts'
 import { GIVEN, MADE, sign } from '../shop/look.ts'
 import { comma } from '../shop/tens.ts'
-import { at, goat, pig, villager } from './folk.ts'
-import {
-  apple,
-  basket,
-  boat,
-  crate,
-  flag,
-  furrow,
-  kite,
-  note,
-  pie,
-  plate,
-  pumpkin,
-  table,
-  wagon,
-  type Holder,
-} from './goods.ts'
+import { fit, picture, ROOM, wantedPic } from './pictures.ts'
+import { at } from './folk.ts'
 import { TAG } from './plan.ts'
 import type { Answer, Errand, Tag } from './rounds.ts'
-import { unitOf } from './rounds.ts'
 import { orderOf, reads, tagWords } from './words.ts'
-
-/** A picture in a box: how wide and high it is, with its foot in the middle at 0, 0. */
-interface Pic {
-  readonly w: number
-  readonly h: number
-  readonly svg: string
-}
-const fit = (p: Pic, x: number, y: number, w: number, h: number, most = 2): string => {
-  const k = Math.min(w / p.w, h / p.h, most)
-  return at(x, y + (p.h * k) / 2, p.svg, k)
-}
-const filled = (h: Holder, what: (i: number) => string, from = 0): Pic => ({
-  w: h.w + 6,
-  h: h.h,
-  svg: h.under + h.seats.map((s, i) => (i < from ? '' : at(s.x, s.y, what(i)))).join('') + h.over,
-})
-const side = (...all: readonly string[]): string => all.join('')
-
-/** What stands beside a tag's number. */
-export function picture(e: Errand, t: Tag): Pic {
-  const unit = unitOf(e.kind)
-  const crop = (i: number): string =>
-    unit === 'pumpkins'
-      ? pumpkin(false)
-      : unit === 'apples'
-        ? apple(false)
-        : villager(i, { pose: 'sit' })
-  switch (t.what) {
-    case 'wagon':
-      return filled(wagon(2, false), () => '')
-    case 'boat':
-      return { ...filled(boat(2), () => ''), h: 52 }
-    case 'row':
-      return {
-        w: 118,
-        h: 76,
-        svg: side(at(-6, -34, filled(furrow(3), crop).svg), at(6, 0, filled(furrow(3), crop).svg)),
-      }
-    case 'basket':
-      return { ...filled(basket(3), () => ''), h: 40 }
-    case 'each':
-      // One of what they come in, with some in it: a word beside it says whose number this is.
-      if (e.come.way !== 'groups') return { w: 1, h: 1, svg: '' }
-      switch (e.come.by) {
-        case 'wagon':
-          return filled(wagon(3, false, 0, false), (i) =>
-            villager(i, { pose: 'sit', kid: i === 1 }),
-          )
-        case 'boat':
-          return filled(boat(3), (i) => villager(i + 3, { pose: 'sit', kid: i === 1 }))
-        case 'row':
-          return filled(furrow(3), crop)
-        case 'basket':
-          return filled(basket(6), crop)
-      }
-      break
-    case 'first':
-      return unit === 'people'
-        ? { w: 72, h: 66, svg: side(at(-19, 0, villager(8)), at(19, 0, villager(5))) }
-        : { w: 34, h: 30, svg: unit === 'pumpkins' ? pumpkin(false) : apple(false) }
-    case 'second':
-      return unit === 'people'
-        ? {
-            w: 76,
-            h: 56,
-            svg: side(
-              at(-20, 0, villager(2, { kid: true, pose: 'cheer' })),
-              at(20, 0, villager(7, { kid: true })),
-            ),
-          }
-        : { w: 34, h: 30, svg: unit === 'pumpkins' ? pumpkin(true) : apple(true) }
-    case 'lot':
-      return unit === 'people'
-        ? {
-            w: 100,
-            h: 66,
-            svg: side(
-              at(-32, 0, villager(8)),
-              at(32, 0, villager(3)),
-              at(0, 3, villager(2, { kid: true })),
-            ),
-          }
-        : {
-            w: 82,
-            h: 52,
-            svg: side(
-              at(-26, 0, crop(0)),
-              at(26, 0, crop(1)),
-              at(0, 0, crop(2)),
-              at(-13, -19, crop(3)),
-              at(13, -19, crop(4)),
-            ),
-          }
-    case 'more':
-      return unit === 'people'
-        ? {
-            w: 84,
-            h: 68,
-            svg: side(
-              at(-20, -2, villager(3, { pose: 'walk' })),
-              at(20, -2, villager(4, { pose: 'walk' })),
-              path('M-42 -16h-9M-42 -28h-12M-42 -40h-9', { ink: '#a9997f', w: 3 }),
-            ),
-          }
-        : { w: 78, h: 40, svg: side(at(-20, 0, crop(0)), at(20, 0, crop(1)), at(0, -2, crop(2))) }
-    case 'fewer':
-      return unit === 'people'
-        ? home()
-        : { w: 100, h: 82, svg: at(-12, 0, goat('glad', at(0, 8, crop(0), 0.9))) }
-    case 'size':
-      switch (e.kind) {
-        case 'plates':
-          return { w: 40, h: 26, svg: at(0, -10, plate(true, 18)) }
-        case 'tables':
-          return { ...filled(table(3), () => ''), h: 70 }
-        case 'wagons':
-          return filled(wagon(2, true), () => '')
-        case 'crates':
-          return filled(crate(6), crop, 6)
-        case 'pies':
-          return { ...filled(pie(6), () => ''), h: 34 }
-      }
-      break
-    case 'songs':
-      return {
-        w: 76,
-        h: 50,
-        svg: side(
-          note(-22, -24, '#e4573d', true),
-          note(6, -32, '#fbc231'),
-          note(26, -16, '#4b8fdc', true),
-        ),
-      }
-    case 'flags':
-      return {
-        w: 84,
-        h: 46,
-        svg: side(flag(-34, 0, '#e4573d'), flag(-8, 0, '#fbc231'), flag(18, 0, '#4b8fdc')),
-      }
-    case 'kites':
-      return { w: 76, h: 70, svg: side(kite(-16, -44, '#e8628f'), kite(20, -36, '#fbc231', -10)) }
-  }
-  return { w: 1, h: 1, svg: '' }
-}
-/** Two on their way home, under the moon. */
-function home(): Pic {
-  return {
-    w: 104,
-    h: 74,
-    svg: side(
-      path('M24 -2V-34L42 -50L60 -34V-2Z', { fill: '#f7d7b0', w: 3 }) +
-        path('M18 -31L42 -53L66 -31', { ink: '#c8452f', w: 6 }) +
-        path('M36 -2V-20H49V-2Z', { fill: '#8a5426', w: 2.6 }),
-      path('M-34 -66a9 9 0 1 0 11 11a10 10 0 0 1 -11 -11Z', {
-        fill: '#ffe07a',
-        ink: '#c98706',
-        w: 2.4,
-      }),
-      at(-26, 0, villager(8, { pose: 'wave' }), 0.86),
-      at(4, 0, villager(3, { pose: 'walk' }), 0.86),
-    ),
-  }
-}
-/** What is on the order: the thing that is wanted. */
-export function wantedPic(e: Errand): Pic {
-  const unit = unitOf(e.kind)
-  const crop = (): string => (unit === 'pumpkins' ? pumpkin() : apple())
-  if (e.ask === 'left') return { w: 124, h: 66, svg: at(-20, 0, pig()) + at(44, 0, crop(), 1.15) }
-  switch (e.kind) {
-    case 'plates':
-      return { w: 74, h: 40, svg: at(0, -16, plate(true, 34)) }
-    case 'tables':
-      return { ...filled(table(4), () => ''), h: 70 }
-    case 'wagons':
-      return filled(wagon(3, true), () => '')
-    case 'crates':
-      return filled(crate(6), crop)
-    case 'pies':
-      return filled(pie(6, true), crop)
-  }
-}
-
-/** The same, in a box round x, y. */
-export const wantedAt = (e: Errand, x: number, y: number, w: number, h: number): string =>
-  fit(wantedPic(e), x, y, w, h)
 
 /** Words on one row or two, as big as they fit, with their middle at x, y. */
 export function said(
@@ -261,20 +60,47 @@ export function tag(e: Errand, t: Tag, away = false): string {
     )
   return card('#fffaf0', '#8a5426') + face(e, t)
 }
+const faces = new WeakMap<Tag, string>()
+/** Its number and its words over a picture of as many (TE-08). It is drawn once: a crowd is a lot to draw. */
 function face(e: Errand, t: Tag): string {
-  return (
-    big(41, 50, 66, comma(t.n), 58) +
-    fit(picture(e, t), 116, 49, 84, 72) +
-    said(TAG.w / 2, 112, TAG.w - 14, tagWords(e, t), 26)
-  )
+  const kept = faces.get(t)
+  if (kept !== undefined) return kept
+  const text = comma(t.n)
+  const size = text.length > 1 ? 47 : 58
+  const wide = widthOf(text, size, 700)
+  const from = 15 + wide + 7
+  const w = TAG.w - 8 - from
+  const drawn =
+    big(15 + wide / 2, 32, wide + 1, text, size) +
+    said(from + w / 2, 32, w, tagWords(e, t), 25) +
+    fit(picture(e, t), TAG.w / 2, 99.5, ROOM.w, ROOM.h, 1.6)
+  faces.set(t, drawn)
+  return drawn
 }
-/** An answer: only a number, in the player's ink, with what is left over beside it. */
+/** What holds a tag to its string: its middle at 0, 0 is on the tag's edge. */
+export const peg = (x: number, y: number, k = 1): string =>
+  at(
+    x,
+    y,
+    box(-7, -28, 14, 33, 5, { fill: '#e2ac6c', ink: '#5d3312', w: 3.6 }) +
+      path('M-5 -12h10', { ink: '#5d3312', w: 3 }),
+    k,
+  )
+/**
+ * An answer: only a number, in the player's ink, with what is left over beside it. It lies loose on the slot, a little askew,
+ * with the peg that it will hang by: something to pick up.
+ */
 export function answerTag(a: Answer): string {
   const text = reads(a)
+  const [w, h] = [TAG.w, TAG.h]
   return (
-    card('#e8f3ff', MADE) +
-    path(`M14 ${String(TAG.h - 20)}H${String(TAG.w - 14)}`, { ink: '#a9cdf2', w: 5 }) +
-    big(TAG.w / 2, TAG.h / 2 + 2, TAG.w - 26, text, 76, MADE)
+    `<g transform="rotate(-3 ${String(w / 2)} ${String(h / 2)})">` +
+    box(5, 13, w, h, 18, { fill: 'rgba(8,30,28,.45)', w: 0 }) +
+    box(0, 0, w, h, 18, { fill: '#e8f3ff', ink: MADE, w: 6 }) +
+    path(`M16 ${String(h - 20)}H${String(w - 16)}`, { ink: '#a9cdf2', w: 5 }) +
+    big(w / 2, h / 2 + 2, w - 26, text, 76, MADE) +
+    peg(w / 2, 0, 1.25) +
+    '</g>'
   )
 }
 /** Where a number goes: the same shape as a tag, with nothing in it. */

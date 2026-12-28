@@ -1,5 +1,6 @@
 // Where everything is in Town Hall Errands, for any window (specs/stalls/w04-octus-shops.md SH-30): the story's tags over the
 // adding machine, its paper, and the order.
+import type { Point } from '../../town-games/stage.ts'
 import type { Layout, Rect } from '../shop/kind.ts'
 
 /** A tag as it is drawn, before it is made to fit. */
@@ -19,7 +20,8 @@ export interface Plan {
   readonly slotK: number
   /** The four keys, as `+ −` over `× ÷`. */
   readonly keys: readonly Rect[]
-  readonly equals: { readonly x: number; readonly y: number; readonly s: number }
+  /** Where "=" is painted: on the arrow, under the keys. */
+  readonly equals: Point
   readonly paper: Rect
   readonly order: Rect
   /** The number on the order, and where its three readings open. */
@@ -70,32 +72,31 @@ export function plan(at: Layout, count: number): Plan {
   })
   const under = top + rows * th + (rows - 1) * (gap + 6)
 
-  // The machine: a slot, the keys, a slot, "=", and its paper beside it or under it.
-  const crank = 46
+  // The machine: a slot, the keys, a slot, and its paper beside it or under it.
+  const wheel = 32
   const area: Rect = tall
     ? { x: play.x + 4, y: under + 20, w: play.w - 8, h: (low - under) * 0.45 }
     : { x: main.x, y: under + 16, w: main.w, h: low - under - 16 - (wide ? 10 : 4) }
-  const paperW = tall ? play.w * 0.44 : over ? area.w * 0.44 : clamp(area.w * 0.25, 150, 240)
-  const mw = Math.min(area.w - crank - (hangs ? 6 : paperW + 8), 760)
-  const eq = tall ? 0 : clamp(mw * 0.09, 34, 60)
+  const paperW = tall ? play.w * 0.44 : over ? area.w * 0.44 : clamp(area.w * 0.325, 150, 300)
+  const mw = Math.min(area.w - wheel - (hangs ? 6 : paperW + 8), 760)
   const pad = clamp(mw * 0.034, 16, 24)
   const key = Math.max(finger - 1, Math.min(92, mw * 0.12))
   const keysW = key * 2 + 10
   const slotK = Math.min(
-    (mw - pad * 2 - keysW - (tall ? 40 : 52) - eq) / 2 / TAG.w,
+    (mw - pad * 2 - keysW - 40) / 2 / TAG.w,
     (area.h * (over ? 0.62 : 1) - 74) / TAG.h,
     1.35,
   )
   const [sw, sh] = [TAG.w * slotK, TAG.h * slotK]
   const inner = Math.max(sh, keysW)
   const mh = Math.min(area.h, inner + 100)
-  const whole = crank + mw + (hangs ? 0 : paperW + 8)
-  const mx = area.x + (area.w - whole) / 2 + crank
+  const whole = wheel + mw + (hangs ? 0 : paperW + 8)
+  const mx = area.x + (area.w - whole) / 2 + wheel
   const my = area.y + (over ? 14 : (area.h - mh) * (tall ? 0.3 : 0.6))
   const machine: Rect = { x: mx, y: my, w: mw, h: mh }
   const mid = my + (mh - 34) / 2 + 12
-  const spare = mw - pad * 2 - sw * 2 - keysW - eq
-  const between = spare / (tall ? 2 : 3)
+  const spare = mw - pad * 2 - sw * 2 - keysW
+  const between = spare / 2
   const left: Rect = { x: mx + pad, y: mid - sh / 2, w: sw, h: sh }
   const kx = left.x + sw + between
   const right: Rect = { x: kx + keysW + between, y: mid - sh / 2, w: sw, h: sh }
@@ -114,7 +115,7 @@ export function plan(at: Layout, count: number): Plan {
           w: paperW,
           h: low + (wide ? 0 : 26) - my - mh - 6,
         }
-      : { x: mx + mw - 6, y: my - 6, w: paperW + 6, h: mh - 24 }
+      : { x: mx + mw - 1, y: my - 6, w: paperW + 1, h: mh - 24 }
   const oy = tall ? my + mh + 18 : over ? under + 22 : play.y + 6
   const order: Rect = {
     x: play.x + play.w - orderW,
@@ -148,7 +149,7 @@ export function plan(at: Layout, count: number): Plan {
     right,
     slotK,
     keys,
-    equals: { x: right.x + sw + between / 2 + eq / 2, y: mid, s: eq },
+    equals: { x: kx + keysW / 2, y: my + mh - 21 },
     paper,
     order,
     number,

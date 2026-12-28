@@ -18,7 +18,8 @@ import {
   type Errand,
   type Line,
 } from './rounds.ts'
-import { big, said, wantedAt } from './tags.ts'
+import { wantedAt } from './pictures.ts'
+import { big, said } from './tags.ts'
 import { hadLine, reads, restLine, SIGN } from './words.ts'
 
 /** How wide and high one of them is in a tray, and the tray's edge. */

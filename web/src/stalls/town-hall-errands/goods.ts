@@ -82,10 +82,10 @@ const napkin = (x: number, y: number): string =>
   path(`M${n(x)} ${n(y)}l7 -2l1.6 6l-7 2Z`, { fill: '#e4573d', w: 1.6 })
 
 /** Chairs behind it, one for each, and a cloth with a plate for each. */
-export function table(k: number, plates = true, served = 0): Holder {
-  const w = k * 44 + 14
+export function table(k: number, plates = true, served = 0, gap = 44): Holder {
+  const w = k * gap + 14
   const x = -w / 2
-  const seats = inRow(k, 44, -20)
+  const seats = inRow(k, gap, -20)
   const chair = ({ x }: Point): string =>
     path(`M${n(x - 13)} -30V-58Q${n(x)} -66 ${n(x + 13)} -58V-30Z`, {
       fill: '#d08a48',
@@ -105,9 +105,10 @@ export function table(k: number, plates = true, served = 0): Holder {
       path(`M${n(x + 10)} -20V-2.6M${n(x + w - 10)} -20V-2.6`, { ink: '#d08a48', w: 3.4 }) +
       path(`${scallop}Z`, { fill: '#fff7e2', w: 3 }) +
       path(
-        many(k, (i) => `M${n(x + 7 + i * 44 + 8)} -37V-20M${n(x + 7 + i * 44 + 30)} -37V-20`).join(
-          '',
-        ),
+        many(
+          k,
+          (i) => `M${n(x + 7 + i * gap + 8)} -37V-20M${n(x + 7 + i * gap + 30)} -37V-20`,
+        ).join(''),
         {
           ink: '#f0a29a',
           w: 5,
