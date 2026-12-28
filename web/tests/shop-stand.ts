@@ -14,11 +14,12 @@ export const WINDOWS = {
 type Size = readonly [w: number, h: number]
 
 /** How wide each letter is in Fredoka and in Kalam, in hundredths of its size. */
-const LETTERS = ' !(),-.0123456789:?=×−≈°ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzñé’'
+const LETTERS =
+  ' !(),-.0123456789:?=×−≈°ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzñé’$%+/÷'
 const FREDOKA =
-  '24 25 36 36 22 40 22 57 38 57 57 55 49 52 52 54 52 22 48 45 49 54 54 38 71 61 63 66 60 61 72 65 24 53 60 57 81 67 72 60 78 60 54 64 68 73 95 69 64 60 56 55 50 55 54 42 55 56 25 23 51 31 79 57 56 54 54 43 46 43 57 58 74 54 58 55 57 54 22'
+  '24 25 36 36 22 40 22 57 38 57 57 55 49 52 52 54 52 22 48 45 49 54 54 38 71 61 63 66 60 61 72 65 24 53 60 57 81 67 72 60 78 60 54 64 68 73 95 69 64 60 56 55 50 55 54 42 55 56 25 23 51 31 79 57 56 54 54 43 46 43 57 58 74 54 58 55 57 54 22 44 78 49 49 47'
 const KALAM =
-  '39 48 48 53 26 53 24 51 30 58 55 55 51 54 47 59 51 25 61 67 43 60 76 42 63 62 62 67 55 54 60 65 31 49 60 55 76 63 62 55 66 60 55 54 60 53 79 59 56 65 51 57 49 54 49 44 48 56 26 26 49 27 82 55 46 54 52 36 47 45 49 42 71 47 52 48 55 45 35'
+  '39 48 48 53 26 53 24 51 30 58 55 55 51 54 47 59 51 25 61 67 43 60 76 42 63 62 62 67 55 54 60 65 31 49 60 55 76 63 62 55 66 60 55 54 60 53 79 59 56 65 51 57 49 54 49 44 48 56 26 26 49 27 82 55 46 54 52 36 47 45 49 42 71 47 52 48 55 45 35 59 99 60 28 60'
 const table = (s: string): ReadonlyMap<string | undefined, number> =>
   new Map(s.split(' ').map((w, i) => [LETTERS[i], Number(w) / 100]))
 const [print, hand] = [table(FREDOKA), table(KALAM)]

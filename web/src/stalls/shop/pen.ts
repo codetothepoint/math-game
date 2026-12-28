@@ -31,6 +31,13 @@ interface Words {
   /** An edge round the letters, where they stand on something busy. */
   readonly halo?: string
 }
+/** The game's letters have no ≈, so it is drawn, as wide as the ruler has it. */
+const about = (x: number, y: number, size: number, ink: string): string => {
+  const [w, mid] = [wide('≈', size), size * 0.2]
+  const wave = (dy: number): string =>
+    `M${f(x + w * 0.1)} ${f(y + dy)}q${f(w * 0.2)} ${f(-mid)} ${f(w * 0.4)} 0t${f(w * 0.4)} 0`
+  return path(wave(-size * 0.1) + wave(size * 0.14), { ink, w: Math.max(1.6, size * 0.1) })
+}
 /** Words with their middle at the height y. */
 export function text(
   x: number,
@@ -39,11 +46,16 @@ export function text(
   words: string,
   { fill = INK, at = 'middle', hand = false, halo }: Words = {},
 ): string {
+  const from = words.indexOf('≈')
+  const said = from < 0 ? words : words.replaceAll('≈', '<tspan fill="none">≈</tspan>')
+  const start = x - (at === 'middle' ? wide(words, size) / 2 : at === 'end' ? wide(words, size) : 0)
   const place = `x="${f(x)}" y="${f(y + size * (hand ? 0.33 : 0.35))}" font-size="${f(size)}" text-anchor="${at}"${hand ? ` font-family='${CHALK}'` : ''}`
   return (
     (halo
-      ? `<text ${place} fill="${halo}" stroke="${halo}" stroke-width="${f(size * 0.26)}" stroke-linejoin="round" aria-hidden="true">${words}</text>`
-      : '') + `<text ${place} fill="${fill}">${words}</text>`
+      ? `<text ${place} fill="${halo}" stroke="${halo}" stroke-width="${f(size * 0.26)}" stroke-linejoin="round" aria-hidden="true">${said}</text>`
+      : '') +
+    `<text ${place} fill="${fill}">${said}</text>` +
+    (from < 0 ? '' : about(start + wide(words.slice(0, from), size), y, size, fill))
   )
 }
 export const wide = (words: string, size: number, hand = false): number =>
