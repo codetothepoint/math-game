@@ -43,8 +43,8 @@ export const SIEVE = { x: -3, z: -18.9, a: 0.22 }
 /* ---- the paddock: a fence all round, and one across it with a gap for the stile ---- */
 export const PADDOCK = { x0: -35, x1: -14.8, z0: 15.4, z1: 24.6, across: -23.6, stile: 17.6 }
 
-/** The clock's face, on the tower's front wall: how high its middle is, how big, and how far in front of its own wall. */
-export const FACE = { y: 8.75, r: 1.72 }
+/** The clock's face, on the tower's front wall: how high its middle is, and how big. The camera looks down, so it has to be low to be seen from near by. */
+export const FACE = { y: 5.44, r: 1.72 }
 
 /* ---- where small games go (evenwheel.md §6). Those with an r are left empty, that far round, with room to go all the way round them;
    the others are part of something that is here. from: where AST-3R can stand to look ---- */
@@ -57,8 +57,8 @@ export const SPOTS = {
   stile: { x: PADDOCK.across, z: PADDOCK.stile, from: [PADDOCK.across, PADDOCK.z0 - 1] },
   /** Thirteen in a row along x, `step` apart. */
   cabbages: { x: 19.7, z: 10.4, n: 13, step: 0.62, from: [19.7, 9.2] },
-  /** A hole for a mouse would be at the foot of the tower's front, on its right corner stones, which are bare up to the face. */
-  mouse: { x: TOWER.x, z: TOWER.z, a: TOWER.a, u: 2.2, face: FACE, from: [-12, -17.4] },
+  /** A hole for a mouse would be at the foot of the tower's front, on its right corner stones, which are bare up to the face. From beside the door the whole face is on the screen. */
+  mouse: { x: TOWER.x, z: TOWER.z, a: TOWER.a, u: 2.2, face: FACE, from: [-17, -15.9] },
 }
 
 /* ---- the river, along the east ---- */

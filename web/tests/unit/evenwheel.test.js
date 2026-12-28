@@ -25,7 +25,14 @@ import {
 import { PROPS, setOut } from '../../src/places/cogsworth/games/index.js'
 import { TROUGHS } from '../../src/places/cogsworth/paddock.js'
 import { BAND } from '../../src/places/cogsworth/parts.js'
-import { ONE, PRIME, SIEVED, tone } from '../../src/places/cogsworth/sieve.js'
+import {
+  ONE,
+  PRIME,
+  ROWS as SIEVES,
+  SIEVED,
+  tone,
+  toneBehind,
+} from '../../src/places/cogsworth/sieve.js'
 import { buildTown } from '../../src/places/cogsworth/town.js'
 import { WAYS } from '../../src/places/cogsworth/ways.js'
 import { PITCH } from '../../src/places/hearthbake/figures.js'
@@ -365,6 +372,22 @@ describe('what is hidden in it', () => {
     expect(BAND).toHaveLength(4)
   })
 
+  it('AD-12: on its back each row is one sieve, and the colors mean what they do on the front', () => {
+    expect(SIEVES).toEqual([2, 3, 5, 7, null])
+    for (let n = 1; n <= 20; n++) {
+      const [last, ...rows] = [...SIEVES].reverse().map((p) => toneBehind(p, n))
+      // the last row is the front’s first twenty
+      expect(last, String(n)).toBe(tone(n))
+      for (const [i, c] of rows.reverse().entries()) {
+        const p = SIEVES[i]
+        // a prime isn’t taken out by its own sieve, here as there
+        expect(c, `${n}, by ${p}`).toBe(n > p && n % p === 0 ? SIEVED[p] : PRIME)
+      }
+      // and it is cream just where no sieve took anything out
+      if (n > 1) expect(last === PRIME, String(n)).toBe(rows.every((c) => c === PRIME))
+    }
+  })
+
   it('AD-12: the tower’s three cogs have 40, 20 and 10 teeth, mesh, and turn four times, twice and once, each the other way', () => {
     expect(WORKS.map((c) => c.teeth)).toEqual([40, 20, 10])
     WORKS.slice(1).forEach((b, i) => {
@@ -391,7 +414,8 @@ describe('what is hidden in it', () => {
     const [a, b] = [hands(10), hands(70)]
     expect((b.minute - a.minute) / (b.hour - a.hour)).toBeCloseTo(12, 6)
     expect(b.minute).toBeLessThan(a.minute)
-    expect(FACE.y - FACE.r).toBeGreaterThan(Math.max(...WORKS.map((c) => c.y + c.r)))
+    // its works are over it
+    expect(FACE.y + FACE.r + 0.26).toBeLessThan(Math.min(...WORKS.map((c) => c.y - c.r)))
   })
 
   it('AD-12: three of the beds are ways of planting twelve, and thirteen has one long row', () => {
