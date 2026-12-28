@@ -91,12 +91,15 @@ beforeEach(() => {
   )
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(pen)
 })
-afterEach(() => {
+afterEach(async () => {
   town?.stop()
   town = null
   vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  // Every weak reference that was looked at is held until the event loop turns, and here it never does by itself: each town would stay
+  // in memory until the last test of its file, some 100 MB each.
+  await new Promise((r) => setTimeout(r))
 })
 
 /**
