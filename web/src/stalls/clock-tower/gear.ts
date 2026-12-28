@@ -87,5 +87,5 @@ export function cog(c: Cog, r: number, turn = 0, metal = metalOf(c)): string {
   const size = r * (text.length > 2 ? 0.5 : 0.6)
   return c.by === 'add'
     ? wheel(c.n, r, metal, turn, w) + sign(0, 0, text, size, INK)
-    : arms(c.n, r, 1 - Math.sin(Math.PI * (turn % 1)) * 0.8, w) + sign(0, 0, text, size * 0.92, INK)
+    : arms(c.n, r, 1 - Math.sin(Math.PI * (turn % 1)) * 0.8, w) + sign(0, 0, text, size * 0.98, INK)
 }

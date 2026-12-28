@@ -8,7 +8,7 @@ import { dial, flag, hand, hub, OUT, rung, spot, sweep, type Hue } from './face.
 import { feathers } from './folk.ts'
 import { BLUE, cog, BRASS, VIOLET } from './gear.ts'
 import { house, ledge } from './loft.ts'
-import { nestBack, nestFront, owl, type State } from './owl.ts'
+import { nestBack, nestFront, nestTag, owl, type State } from './owl.ts'
 import { between, mix, nestAt, type Clock, type Plan } from './plan.ts'
 import { onFace, partsAt, type Cog, type Job } from './rounds.ts'
 import type { Show } from './show.ts'
@@ -325,33 +325,41 @@ function onRim(c: Clock, q: Plan, { job, at: mine, show, ended, land, clock, hel
       : show.shaken > 0
         ? 'tired'
         : 'asleep'
-  return job.nests
-    .map((v) => {
-      const p = nestAt(c, v)
-      const rang = (show.marks[0] ?? []).includes(v)
-      const here = v === mine && !(held?.what === 'owl')
-      const last = show.marks[0]?.at(-1) === v
-      const jolt =
-        last && show.bell[0] !== undefined && show.bell[0] < 1
-          ? Math.sin(show.bell[0] * 24) * 4 * (1 - show.bell[0])
-          : 0
-      const leap =
-        here && show.shaken > 0 && show.shaken < 1 ? Math.sin(show.shaken * Math.PI) * 30 : 0
-      const k = (w / 72) * settles(here ? land : 1)
-      return at(
-        p.x + jolt,
-        p.y,
-        1,
-        nestBack(w) +
-          (here ? at(0, w * 0.06 - leap, k * (ended ? 1.2 : 0.92), owl(state, clock)) : '') +
-          nestFront(w, v, size, rang ? GOLDEN : null) +
-          (here && show.shaken > 0
-            ? at(0, -w * 0.6, 1.1, feathers(show.shaken, '#a78bd0', 11))
-            : '') +
-          (show.why > 0 && ended && !rang ? fade(show.why, tick(w * 0.42, w * 0.12, 11)) : ''),
+  const place = (v: number, inner: string): string => {
+    const p = nestAt(c, v)
+    const t = show.marks[0]?.at(-1) === v ? (show.bell[0] ?? 1) : 1
+    return at(p.x + (t < 1 ? Math.sin(t * 24) * 4 * (1 - t) : 0), p.y, 1, inner)
+  }
+  const there = held?.what === 'owl' ? 0 : mine
+  const leap = show.shaken < 1 ? Math.sin(show.shaken * Math.PI) * 30 : 0
+  const k = (w / 72) * settles(land) * (ended ? 1.2 : 0.92)
+  // The owl's own nest is in front of the others, and what they have on them in front of all.
+  const order = job.nests.toSorted((a, b) => Number(a === there) - Number(b === there))
+  return (
+    order
+      .map((v) =>
+        place(
+          v,
+          nestBack(w) +
+            (v === there ? at(0, w * 0.06 - leap, k, owl(state, clock)) : '') +
+            nestFront(w),
+        ),
       )
-    })
-    .join('')
+      .join('') +
+    job.nests
+      .map((v) => {
+        const rang = (show.marks[0] ?? []).includes(v)
+        return place(
+          v,
+          nestTag(w, v, size, rang ? GOLDEN : null) +
+            (v === there ? at(0, -w * 0.6, 1.1, feathers(show.shaken, '#a78bd0', 11)) : '') +
+            (ended && !rang
+              ? fade(show.why, tick((v > 30 ? -1 : 1) * w * 0.44, w * 0.12, 11))
+              : ''),
+        )
+      })
+      .join('')
+  )
 }
 
 /** The cogs on their pegs, the owl's perch, or the flag in its stand. */

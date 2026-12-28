@@ -8,14 +8,14 @@ Elsie's clock can ring at any minutes the town likes. Its one hand is turned to 
 **The decision** (TS-10) is which rule makes the pattern: where it starts, and what is done to get from each number to the next.
 
 ## 2. One round
-- CL-01: The clock's face fills most of the scene, with a mark for every minute from 1 to 60 and a number at every fifth. It has one hand. Over it hangs the bell. The card with the minutes hangs beside it.
-- CL-02: Drag the hand round, or tap a mark, and it points there: that is the first ring. It clicks from mark to mark, and the number it is at stands big in the middle of the face.
-- CL-03: Under the face is an empty axle, and beside it a rack with four cogs. A cog has as many teeth as it moves the hand, each one to be counted, and its number on it: `+4`. Drag one onto the axle, or tap it. Another takes its place, and a tap on the axle takes it off.
-- CL-04: The board writes the rule in the player's ink: `Start at 3, add 4`.
-- CL-05: Submit is live once there is a cog on the axle and the hand has been turned. The hand starts at 60.
+- CL-01: The clock's face fills most of the scene, with a mark for every minute from 1 to 60 and a number at every fifth. It has one hand. Over it stands a little house with the bell in the middle and a door on each side. The card with the minutes hangs beside it, with a small bell over each, and with nothing else to read that is what is wanted: ring then. In a wide window the clock has the window's whole height.
+- CL-02: Drag the hand round, or tap a mark, and it points there: that is the first ring. The marks are too close together to be touched one by one, so a touch anywhere near the rim goes to the nearest one, and keys turn the hand by 1 or by 5. It clicks from mark to mark, and the number it is at stands big in the middle of the face.
+- CL-03: At the foot of the face is an empty axle, and beside it a rack with four cogs. A cog has as many teeth as it moves the hand, each one to be counted, and its number on it: `+4`. Drag one onto the axle, or tap it. Another takes its place, and a tap on the axle takes it off.
+- CL-04: The board writes the rule in the player's ink: `Start at 3, add 4`, or `Start at 3, multiply by 2`. What isn't chosen yet is an empty place on it.
+- CL-05: Submit is live once there is a cog on the axle and the hand has been turned. The hand starts at 60, and back at 60 it hasn't been turned: no round starts there.
 
 ## 3. What happens
-The cog turns, the hand jumps, the bell swings, and the number it rang at drops onto the card under the one that was asked for: a tick where they are the same. Over the clock two little doors open.
+The view steps back until the house over the clock is big, and the rack makes way for the card. The cog turns, the hand goes on, a mark for every tooth, the bell swings, and the number it rang at drops onto the card under the one that was asked for: a tick where they are the same. What was smudged is wiped clean as its bell rings. In the house the two little doors open: they have a goose's foot and a bear's paw on them.
 
 | Result | What the player sees | Elsie says |
 |--------|----------------------|------------|
@@ -23,7 +23,7 @@ The cog turns, the hand jumps, the bell swings, and the number it rang at drops 
 | **The first ring is off** | The bear comes out still in its nightcap, and goes back in | "Not yet. Look at the first ring." |
 | **A later one is off** | The goose and the bear come out at different times and bump into each other | "Not yet. Look where it rang instead." |
 
-- CL-10: **Why.** What was asked for and what rang stand one under the other, with an arc from each number to the next that says what was done: `+4` over the card's, `+5` under the player's. The first place where they part is ringed. After a right one there is only the card's row, and under it something about the pattern that nobody asked for: "They are all odd.", "Even, odd, even, odd.", "The last digits go 3, 7, 1, 5, 9.", "Each jump is bigger than the last."
+- CL-10: **Why.** What was asked for and what rang stand one under the other, with an arc from each number to the next that says what was done: `+4` over the card's, `+5` under the player's. The first place where they part is ringed. After a right one there is only the card's row, and under it something about the pattern that nobody asked for. It is one of these, and always true: "They are all odd.", "They are all even.", "Odd, even, odd, even.", "Even, odd, even, odd.", "The last digits go 3, 7, 1, 5, 9.", and after multiplying "Each jump is bigger than the last."
 
 ## 4. Levels
 | Level | The job | What is new | First round |
@@ -34,19 +34,19 @@ The cog turns, the hand jumps, the bell swings, and the number it rang at drops 
 | 4 | The clock is set and running. An owl looks for a quiet nest among four | What a rule will do further on | Start at 3, add 4. Nests at 23, 26, 31, 35 |
 | 5 | Two bells, each with its own rule. Put the flag at the first minute when both ring | Two patterns at once | Red: start at 3, add 4. Blue: start at 4, add 5. Both at 19 |
 
-- CL-15: At levels 1 and 2 the start is 1 to 12, the rule adds 3 to 9 (at level 1 never 5 or 10 from a multiple of 5, which the numbers on the face would give away), and nothing passes 60. The rack has the right cog, one with a tooth more or less, and one with as many teeth as the first number where that isn't right.
-- CL-16: At level 2 the first of the five is always there, and there is always one gap between two numbers that are.
-- CL-17: **Doubling.** A cog marked `×2` has no teeth but a second arm: it measures how far the hand is from 60 at the top and takes it on as far again. Half of level 3's rounds multiply. In every round the first two numbers alone would fit an adding cog and a multiplying one, and both are on the rack.
-- CL-18: **The owl's nest.** The hand and the cog are in place and the board says their rule. The bell has rung three times already, with a mark at each. The nests are at least two rings further on, and only one is quiet. Drag the owl to it, or tap it. When the clock runs, an owl in a nest where it rings is shaken out of its feathers: "Not yet. It rings there too." A quiet one: "Yes. Not a sound all night." The reason marks every ring up to the last nest, and what they have in common if they have something, as in CL-10.
-- CL-19: **Two bells.** A red hand and a blue one, and the first three rings of each are marked on the rim in its color. Drag the flag round the rim, or tap a mark. It goes with both hands there: "Yes. Both together." and the goose and the bear dance with each other. At a minute when only one rings, "Not yet. Only one bell rings then."; when neither does, "Not yet. No bell rings then."; at a later minute when both do, "Not yet. They met before that." They first ring together by minute 40, and not at either one's first three rings. The reason lists both rows of numbers with the shared one ringed.
+- CL-15: At levels 1 and 2 the start is 1 to 12, the rule adds 3 to 9 (at level 1 never 5 or 10 from a multiple of 5, which the numbers on the face would give away), and nothing passes 60. The rack has the right cog, one with a tooth more or less, and one with as many teeth as the first number where that isn't right. The rest of the four are near the right one, but at level 2 there is one with twice its teeth where that is 12 or fewer: what it is from one number to the next that can be read. No cog has more than 12 teeth, so that they can be counted, and they stand in order.
+- CL-16: At level 2 the first of the five is always there, and there is always a single smudge with a number that can be read on each side of it. In about half of the rounds no two that can be read are next to each other, as in the first.
+- CL-17: **Doubling.** A cog marked `×2` has no teeth but a second arm: it measures how far the hand is from 60 at the top and takes it on as far again. `×3` has a third arm, and takes it as far again twice. Half of level 3's rounds multiply. In every round the first two numbers alone would fit an adding cog and a multiplying one, and both are on the rack, with the other arms and one more cog. A hand that goes past 60 goes on round, for a cog as for the arms, and the card has the mark it rang at.
+- CL-18: **The owl's nest.** The hand and the cog are in place and the board says their rule. It is night. The bell has rung three times already, with a mark at each. The nests stand on the rim, each with its minute on it, at least two rings further on than the third, 3 minutes or more apart so that a finger has room, and none past 52, where the house is. The rule adds 3 to 8. Only one nest is quiet. Drag the owl to it, or tap the nest; a tap on the nest it is in takes it out again. When the clock runs, an owl in a nest where it rings is shaken out of its feathers: "Not yet. It rings there too." A quiet one: "Yes. Not a sound all night." The view stays near, so that the nests are seen. The reason marks and lists every ring up to the last nest, with a tick on the quiet one and a ring round the owl's where it wasn't, and what they have in common if they have something, as in CL-10.
+- CL-19: **Two bells.** A red hand and a blue one, a red bell and a blue one in the house, and a card for each with its rule and its first three rings, which are marked on the rim in its color too. The flag stands beside the clock. Drag it round the rim, or tap a mark; its minute stands in the middle of the face. On Submit both hands go back to their start and run to the flag. With both there: "Yes. Both together." and the goose and the bear dance with each other. At a minute when only one rings, "Not yet. Only one bell rings then." and only one of the two comes out, the goose for the red bell and the bear for the blue; when neither does, "Not yet. No bell rings then." and both look out of their doors; at a later minute when both do, "Not yet. They met before that." and they are on their way in again. They first ring together by minute 40, and not at either one's first three rings. The reason lists both rows of numbers up to the shared one, ringed in both and on the rim.
 
 ## 5. Words
 - CL-20: Opening line: **"Set the clock to ring at these minutes"**. At level 4: **"Find the owl a nest that stays quiet"**. At level 5: **"Put the flag where both bells first ring"**.
-- CL-21: **Learn how** uses a kangaroo on a numbered path:
+- CL-21: **Learn how** uses a kangaroo, somebody in her pouch, on a path of stones:
 
 | Step | Heading | Drawn | Words |
 |------|---------|-------|-------|
-| 1 | Find the jump | Hops from 2 to 7, 12 and 17 | "2, 7, 12, 17. Each landing is 5 more than the last." |
+| 1 | Find the jump | She hops from 2 to 7, 12 and 17, each hop marked "5 more" | "2, 7, 12, 17. Each landing is 5 more than the last." |
 | 2 | Start and rule | A flag at 2 and +5 on the hops | "Start at 2, add 5. That says the whole pattern, as far as you like." |
 | 3 | One jump can fool you | 2 to 4: +2, or ×2 | "From 2 to 4 could be add 2, or double. Look at the next number too." |
 
@@ -54,7 +54,7 @@ The cog turns, the hand jumps, the bell swings, and the number it rang at drops 
 
 | Step | Heading | Drawn | Words |
 |------|---------|-------|-------|
-| 1 | The proper words | 2, 7, 12, 17 with the parts named | "Each number is a *term*. What takes you to the next one is the *rule*." |
+| 1 | The proper words | 2, 7, 12, 17 with the parts named: "four terms", "the rule: add 5" | "Each number is a *term*. What takes you to the next one is the *rule*." |
 | 2 | What nobody told it | Even and odd in two colors | "Start at 2, add 5: even, odd, even, odd. The rule never said that. It just happens." |
 | 3 | When you multiply | 2, 4, 8, 16 as towers | "Double each time and the jumps grow: 2, 4, 8, 16." |
 

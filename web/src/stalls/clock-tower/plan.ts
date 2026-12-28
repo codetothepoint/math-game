@@ -23,7 +23,8 @@ export function place(v: View, shape: Shape): Place {
   ]
   const wide = shape === 'wide'
   const [right, y, h] = [r - 14 * dp, b - 68 * dp, 54 * dp]
-  const small = r - l < 380 * dp ? 0.84 : 1
+  // A small window's buttons leave the keeper's face free, or the clock.
+  const small = wide ? (r - l < 700 * dp ? 0.72 : 1) : r - l < 380 * dp ? 0.84 : 1
   const [big, less] = [150 * dp * small, 118 * dp * small]
   const buttons: Record<Name, Rect> = {
     submit: rect(right - big, y, big, h),
@@ -228,9 +229,13 @@ export function plan(at: Layout, job: Job): Plan {
     const bench = wide ? corner.y - 6 : low
     const line = wide ? 78 : 74
     const boardX = Math.max(px, near.axle.x + near.axle.r + 12)
-    const board = wide
-      ? rect(boardX, low - line - 6, corner.x - 8 - boardX, line)
-      : rect(boardX, low - line - 6, right - boardX, line)
+    // In a small window there is no room for the board beside Submit: it goes over it.
+    const tight = wide && !meet && corner.x - 8 - boardX < 130 * dp
+    const board = tight
+      ? rect(Math.max(px, boardX), corner.y - 72, right - Math.max(px, boardX), 64)
+      : wide
+        ? rect(boardX, low - line - 6, corner.x - 8 - boardX, line)
+        : rect(boardX, low - line - 6, right - boardX, line)
     const cardH = meet
       ? Math.min(pw > 520 ? 252 : 340, (bench - top) * 0.66)
       : wide

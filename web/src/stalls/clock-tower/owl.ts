@@ -68,9 +68,11 @@ export function owl(state: State, t = 0): string {
           .map((i) => {
             const k = (t * 0.5 + i / 3) % 1
             const s = 5 + k * 8
-            return path(
-              `M${n(30 + k * 22 + Math.sin(k * 6) * 4)} ${n(-72 - k * 40)}h${n(s)}l${n(-s)} ${n(s)}h${n(s)}`,
-              { ink: '#fff', w: 4, more: `opacity="${n(Math.min(1, k * 5, (1 - k) * 3))}"` },
+            const z = `M${n(30 + k * 22 + Math.sin(k * 6) * 4)} ${n(-72 - k * 40)}h${n(s)}l${n(-s)} ${n(s)}h${n(s)}`
+            const seen = `opacity="${n(Math.min(1, k * 5, (1 - k) * 3))}"`
+            return (
+              path(z, { ink: '#fff', w: 8, more: seen }) +
+              path(z, { ink: FEATHER.dark, w: 3.6, more: seen })
             )
           })
           .join('')
@@ -81,7 +83,7 @@ export function owl(state: State, t = 0): string {
 export const nestBack = (w: number): string =>
   oval(0, -w * 0.13, w * 0.5, w * 0.17, { fill: '#7b5430', w: 3.4 }) +
   oval(0, -w * 0.1, w * 0.36, w * 0.09, { fill: '#f3e2b8', w: 0 })
-export function nestFront(w: number, at: number, size: number, lit: Metal | null = null): string {
+export function nestFront(w: number): string {
   const h = w * 0.4
   let straw = ''
   for (let i = 0; i < 7; i++) {
@@ -100,7 +102,13 @@ export function nestFront(w: number, at: number, size: number, lit: Metal | null
         ink: INK,
         w: 3,
       },
-    ) +
+    )
+  )
+}
+/** The minute it is at, on its front. */
+export function nestTag(w: number, at: number, size: number, lit: Metal | null = null): string {
+  const h = w * 0.4
+  return (
     `<rect x="${n(-size * 0.78)}" y="${n(h * 0.42 - size * 0.62)}" width="${n(size * 1.56)}" height="${n(size * 1.24)}" rx="${n(size * 0.36)}" fill="${lit ? lit.light : '#fffaf0'}" stroke="${lit ? lit.dark : '#7a4e25'}" stroke-width="3"/>` +
     sign(0, h * 0.42, String(at), size)
   )
