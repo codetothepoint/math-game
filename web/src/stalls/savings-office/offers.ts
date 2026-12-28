@@ -146,11 +146,15 @@ export function makeOffers(
       (w().ribbon === null && Math.abs(q.y - y) < reach && q.x > x && q.x < x + 150)
     )
   }
-  /** The card the ribbon would go to from here: the one it is over, or the nearest there is within a finger's breadth. */
-  const under = (q: Point): Place | null =>
-    PLACES.find((i) => inside(q, cardAt(i).box)) ??
-    PLACES.find((i) => inside(q, cardAt(i).box, 22 * shop.at().view.dp)) ??
-    null
+  /** The card the ribbon would go to from here: the one it is over, or, unless it is back at its place, the nearest there is. */
+  const under = (q: Point): Place | null => {
+    const { dp } = shop.at().view
+    const over = PLACES.find((i) => inside(q, cardAt(i).box))
+    if (over !== undefined) return over
+    const [x, y] = d().home
+    if (Math.hypot(q.x - x, q.y - y) < 34 * dp) return null
+    return PLACES.find((i) => inside(q, cardAt(i).box, 22 * dp)) ?? null
+  }
   const finger: Finger = {
     down(q) {
       if (!round) return

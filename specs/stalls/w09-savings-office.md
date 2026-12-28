@@ -36,7 +36,7 @@ At level 3, where the times are parts of one year, too high is "Not yet. Each pa
 | 4 | "Which offer pays the most in a year?" | Offers on different clocks |
 | 5 | "This van drops from $10,000 to $6,400." | Shrinking |
 
-The second line, at most eight words: "Pick one yearly rate for both years." (or "for all three years."), at 3 "Pick the rate for each half." (or "for every four months.", "for each quarter."), at 4 "Put them on the same clock first.", at 5 "Pick the share it loses every year."
+The second line, at most eight words: "Pick one yearly rate for both years." or "Pick one yearly rate for all three years."; at 3 "Pick the rate for each half.", "Pick the rate for every four months." or "Pick the rate for each quarter."; at 4 "Put them on the same clock first."; at 5 "Pick the share it loses every year."
 
 - SO-20: **Levels 1 and 2.** The rate is one whose power is exact to the cent. Level 1: 15, 20, 25, 30, 40, 50 or 60%, starting from $50 to $1,000. Level 2: 10, 20, 25, 30, 40 or 50%.
 - SO-20a: **Every slider**, at levels 1, 2, 3 and 5, has 11 to 17 notches, 1, 2 or 5 apart, and starts at its low end. The gain (or the loss) shared out evenly is always at least a whole notch away from the answer, so that neither notch beside it is right, and always on the slider or between two of its notches, with at least one notch beyond it. That is why two years never ask for 10 or 12%: their even shares are 10.5 and 12.72.

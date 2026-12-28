@@ -560,7 +560,7 @@ export function makeRates(shop: Shop, change: (work: RateWork) => void): Part<Ra
     let t = 0.35
     for (let k = 1; k <= r.times; k++) {
       const last = k === r.times
-      const lasts = last ? 1.25 : r.times > 3 ? 0.7 : 0.85
+      const lasts = last ? 1.25 : r.times > 3 ? 0.6 : 0.85
       add(
         t,
         lasts,
