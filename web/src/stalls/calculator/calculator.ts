@@ -11,6 +11,7 @@ import {
   KEYS,
   pieces,
   press,
+  refused,
   SPOKEN,
   spoken,
   WIDE,
@@ -26,6 +27,8 @@ const TOP = DISPLAY + 11
 const ROW = 52
 const GAP = 4
 const FOOT = 6
+/** How many seconds the display says that a key can't go there. */
+export const REFUSES = 1.4
 /** The panel, in dp: room for six keys a finger wide. */
 export const PANEL = { w: 320, h: TOP + ROW * KEYS.length + FOOT } as const
 /** An exponent's letters, for those of what it is on. */
@@ -38,8 +41,10 @@ export function panelIn(room: Rect, dp: number): Rect {
   return { x: room.x + (spare < w * 0.3 ? spare / 2 : spare), y: room.y, w, h }
 }
 
+const REFUSED = 'can’t go there'
+
 export interface Calculator {
-  /** Where its button is, and the part of the window it opens in and stays in. */
+  /** Where its button is, or an empty place for none, and the part of the window it opens in and stays in. */
   layout(button: Rect, room: Rect): void
   readonly isOpen: () => boolean
   /** What `turned` was given for tells of it. */
@@ -51,6 +56,8 @@ export interface Calculator {
   move(p: Point): boolean
   up(p: Point): boolean
   cancel(): void
+  /** To be called in every frame of the shop's. Answers whether something is still to change by itself. */
+  frame(dt: number): boolean
 }
 
 /** `turned`: it has been opened or closed, by whatever means, and is drawn so when the shop has set it down anew. */
@@ -63,12 +70,16 @@ export function makeCalculator(shop: Shop, turned: () => void = () => undefined)
   let gone = false
   let button: Rect = { x: 0, y: 0, w: 0, h: 0 }
   let room: Rect = button
-  /** Where the panel is, or null for where it first opens. */
+  /** What is left of the time that a refused key is shown for. */
+  let refusing = 0
+  /** Where the player has dragged the panel, or null for where the shop makes way for it. */
   let at: Point | null = null
   let held: { dx: number; dy: number } | { key: CalcKey | 'close' } | 'button' | null = null
 
   const opener = stage.key('Calculator', () => {
     toggle()
+    // Where something else has the button's place while it is open, the keyboard goes on from its cross.
+    if (opened && opener.node.hidden) closer.node.focus()
   })
   const closer = stage.key('Close the calculator', () => {
     close()
@@ -81,6 +92,7 @@ export function makeCalculator(shop: Shop, turned: () => void = () => undefined)
     }),
   }))
 
+  const there = (): boolean => !gone && button.w > 0
   const panel = (): Rect => {
     const p = panelIn(room, stage.view().dp)
     if (!at) return p
@@ -140,8 +152,8 @@ export function makeCalculator(shop: Shop, turned: () => void = () => undefined)
       (says
         ? `<text x="${n(l + 34 * k)}" y="${n(by + size0 * 0.35)}" font-size="${n(size0)}" fill="#fff">Calculator</text>`
         : '')
-    opener.node.hidden = gone
-    if (gone) buttonG.innerHTML = ''
+    opener.node.hidden = !there()
+    if (!there()) buttonG.innerHTML = ''
     opener.at(button.x, button.y, button.w, button.h)
     opener.node.setAttribute('aria-expanded', String(opened))
     closer.node.hidden = !opened
@@ -168,9 +180,12 @@ export function makeCalculator(shop: Shop, turned: () => void = () => undefined)
       `<path d="M${n(x.x + x.w / 2 - 6 * dp)} ${n(cross)}l${n(12 * dp)} ${n(12 * dp)}m0 ${n(-12 * dp)}l${n(-12 * dp)} ${n(12 * dp)}" stroke="#fff" stroke-width="${n(3.4 * dp)}" stroke-linecap="round" fill="none"/>`
     // the display: what is typed over what it comes to
     const [dx, dy, dw, dh] = [p.x + 36 * dp, p.y + 6 * dp, p.w - 84 * dp, DISPLAY * dp]
-    s += `<rect x="${n(dx)}" y="${n(dy)}" width="${n(dw)}" height="${n(dh)}" rx="${n(8 * dp)}" fill="#eaf4ef" stroke="${INK}" stroke-width="${n(2 * dp)}"/>`
+    s += `<rect x="${n(dx)}" y="${n(dy)}" width="${n(dw)}" height="${n(dh)}" rx="${n(8 * dp)}" fill="${refusing > 0 ? '#ffe3d6' : '#eaf4ef'}" stroke="${refusing > 0 ? '#b9472f' : INK}" stroke-width="${n((refusing > 0 ? 3.4 : 2) * dp)}"/>`
     s += typedSvg(dx + dw - 10 * dp, dy + 22.5 * dp, dw - 20 * dp, 18 * dp)
-    if (sum.out !== null) {
+    if (refusing > 0)
+      // HS-21: in words too, in the place of the answer.
+      s += text(dx + dw - 10 * dp, dy + 37 * dp, 16 * dp, REFUSED, { at: 'end', fill: '#8a2f1d' })
+    else if (sum.out !== null) {
       // HS-21: = where that is all of it, and ≈ in its place where it is rounded.
       const said = answerText(sum.out)
       const line = said.startsWith('≈') || typeof sum.out === 'string' ? said : `= ${said}`
@@ -257,13 +272,17 @@ export function makeCalculator(shop: Shop, turned: () => void = () => undefined)
 
   function type(k: CalcKey): void {
     if (!shop.live()) return
-    const next = press(sum, k)
-    if (next === sum && k !== 'C' && k !== '⌫') {
+    const was = sum
+    sum = press(sum, k)
+    if (refused(was, sum, k)) {
+      refusing = REFUSES
       shop.play('back')
       stage.say('That can’t go there.')
+      draw()
+      stage.wake()
       return
     }
-    sum = next
+    refusing = 0
     shop.play('press')
     const { typed, out } = sum
     stage.say(
@@ -273,9 +292,15 @@ export function makeCalculator(shop: Shop, turned: () => void = () => undefined)
     )
     draw()
   }
+  /** It opens where the shop makes way for it, wherever it was before, and with nothing refused. */
+  function settle(): void {
+    at = null
+    refusing = 0
+  }
   function toggle(): void {
     if (!shop.live()) return
     opened = !opened
+    settle()
     shop.play(opened ? 'lift' : 'back')
     draw()
     turned()
@@ -283,6 +308,7 @@ export function makeCalculator(shop: Shop, turned: () => void = () => undefined)
   function close(): void {
     if (!opened) return
     opened = false
+    settle()
     shop.play('back')
     draw()
     turned()
@@ -293,6 +319,8 @@ export function makeCalculator(shop: Shop, turned: () => void = () => undefined)
   return {
     layout(b, r) {
       button = b
+      // In another room it is where that has made way for it, and nobody drags it any more.
+      if (r.x !== room.x || r.y !== room.y || r.w !== room.w || r.h !== room.h) at = held = null
       room = r
       draw()
     },
@@ -301,6 +329,7 @@ export function makeCalculator(shop: Shop, turned: () => void = () => undefined)
     away(yes) {
       gone = yes
       if (yes) close()
+      settle()
       draw()
     },
     down(p) {
@@ -316,7 +345,7 @@ export function makeCalculator(shop: Shop, turned: () => void = () => undefined)
           return true
         }
       }
-      if (!gone && inside(p, button)) {
+      if (there() && inside(p, button)) {
         held = 'button'
         return true
       }
@@ -345,6 +374,12 @@ export function makeCalculator(shop: Shop, turned: () => void = () => undefined)
     },
     cancel() {
       held = null
+    },
+    frame(dt) {
+      if (refusing <= 0) return false
+      refusing -= dt
+      if (refusing <= 0) draw()
+      return refusing > 0
     },
   }
 }

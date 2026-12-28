@@ -55,6 +55,8 @@ export interface Calc {
   readonly out: Answer | Fail | null
   /** The first of what is typed is an answer that was gone on from, with all that its text leaves out. */
   readonly from: Num | null
+  /** The last key was refused, and so is a digit, a point or a ( until another key is taken: it would join an exponent that is done. */
+  readonly barred?: true
 }
 export const CLEAR: Calc = Object.freeze({ typed: Object.freeze([]), out: null, from: null })
 
@@ -240,7 +242,11 @@ function raised(typed: readonly string[]): {
 const open = (typed: readonly string[]): number =>
   typed.reduce((n, t) => n + (t === '(' ? 1 : t === ')' ? -1 : 0), 0)
 
-/** Answers `c` itself where the key has nothing to do there. */
+/** The key can't go there: nothing of what is typed has changed. */
+export const refused = (before: Calc, after: Calc, key: CalcKey): boolean =>
+  key !== 'C' && key !== '⌫' && (after === before || !!after.barred)
+
+/** Answers `c` itself where the key has nothing to do there, or `c` with its bar up. */
 export function press(c: Calc, key: CalcKey): Calc {
   const { typed, from } = c
   const last = typed.at(-1)
@@ -273,12 +279,14 @@ export function press(c: Calc, key: CalcKey): Calc {
     // An exponent has none of its own, which nobody could read here: (2^3)^2 needs its parentheses.
     if (key === '^') {
       const { up, next } = raised(all)
-      if (next || up.at(-1)) return c
+      // Nor does the number that was meant for it join the first one: 2^3, and then a 2, would be 2^32.
+      if (next || up.at(-1)) return { ...c, barred: true }
     }
     return all.length >= PARTS ? c : to([...all, key])
   }
   if (key === ')')
     return c.out === null && open(typed) > 0 && isWhole(last) ? to([...typed, key]) : c
+  if (c.barred) return c
   // A digit, a point or an opening parenthesis. After an answer it starts afresh.
   const first = key === '.' ? '0.' : key
   if (c.out !== null || (typed.length === 1 && from)) return afresh(first)

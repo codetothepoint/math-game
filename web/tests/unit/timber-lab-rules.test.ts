@@ -229,19 +229,31 @@ describe('the rounds (§4)', () => {
     }
   })
 
-  it('TL-20b: the days come up about as often as each other', () => {
+  it('TL-20b: no day is asked for so often that it can be counted on, and each of them now and then', () => {
+    const days: Readonly<Record<Level, readonly number[]>> = {
+      1: [2, 3, 4],
+      2: [2, 3, 4],
+      3: Array.from({ length: 13 }, (_, i) => 8 + i),
+      4: [6, 8, 12, 18, 20, 24, 30],
+      5: [2, 4, 6, 8, 10],
+    }
+    const share = {
+      1: [0.3, 0.37],
+      2: [0.3, 0.37],
+      3: [0, 0.2],
+      4: [1 / 12, 0.2],
+      5: [1 / 12, 0.3],
+    }
     for (const level of LEVELS) {
       const rounds = ROUNDS.pool(level)
-      const most = Math.max(
-        ...rounds.map((r) => rounds.filter((other) => other.day === r.day).length),
-      )
-      expect(most / rounds.length, String(level)).toBeLessThan(
-        level === 3 || level === 4 ? 0.2 : 0.4,
-      )
+      const [least = 0, most = 1] = share[level]
+      expect(new Set(rounds.map((r) => r.day))).toEqual(new Set(days[level]))
+      for (const day of days[level]) {
+        const its = rounds.filter((r) => r.day === day).length / rounds.length
+        expect(its, `day ${String(day)} at level ${String(level)}`).toBeGreaterThanOrEqual(least)
+        expect(its, `day ${String(day)} at level ${String(level)}`).toBeLessThanOrEqual(most)
+      }
     }
-    // Each of the days there are to choose from.
-    expect(new Set(ROUNDS.pool(1).map((r) => r.day))).toEqual(new Set([2, 3, 4]))
-    expect(new Set(ROUNDS.pool(5).map((r) => r.day))).toEqual(new Set([2, 4, 6, 8, 10]))
   })
   it('TL-24, TL-32: never says that carbon halves, but only the rare kind that does', () => {
     const said = JSON.stringify([

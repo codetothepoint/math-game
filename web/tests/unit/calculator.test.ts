@@ -7,6 +7,7 @@ import {
   KEYS,
   pieces,
   press,
+  refused,
   spoken,
   WIDE,
   type Calc,
@@ -192,11 +193,45 @@ describe('the calculator', () => {
     expect(spoken(type('10×2^8').typed)).toBe('10 times 2 to the power of 8')
   })
   it('gives an exponent no exponent of its own: 2 to the 3 to the 2 would read as 2 to the 32', () => {
-    expect(type('2^3^2').typed).toEqual(['2', '^', '32'])
-    expect(type('2^3^')).toEqual(type('2^3'))
-    expect(type('2^(3^')).toEqual(type('2^(3'))
-    expect(type('2^(3)^')).toEqual(type('2^(3)'))
-    expect(type('2^3×^')).toEqual(type('2^3×'))
+    for (const t of ['2^3', '2^(3', '2^(3)', '2^3×'])
+      expect(type(`${t}^`).typed).toEqual(type(t).typed)
+    // And the number that was meant for it doesn't join the one before it, nor does it start another.
+    for (const k of ['2', '2^2', '.5', '(2'])
+      expect(type(`2^3^${k}`).typed, k).toEqual(['2', '^', '3'])
+    expect(answer('2^3^2=')).toBe('8')
+    expect(type('1.1^(2×4)^2').typed).toEqual(type('1.1^(2×4)').typed)
+    // Any other key goes on as ever, and then so do the digits.
+    expect(answer('2^3^2×5=')).toBe('40')
+    expect(answer('2^(3^2)×5=')).toBe('40')
+    expect(answer('2^3^2⌫4=')).toBe('16')
+    expect(type('2^3^C2').typed).toEqual(['2'])
+    // A sign that can't go there bars nothing.
+    expect(type('(×2').typed).toEqual(['(', '2'])
+  })
+  it('knows a key that was refused from one that did something', () => {
+    const last = (keys: string, k: CalcKey): boolean => {
+      const c = type(keys)
+      return refused(c, press(c, k), k)
+    }
+    for (const [keys, k] of [
+      ['2^3', '^'],
+      ['2^3^', '2'],
+      ['2^3^', '^'],
+      ['1.2', '.'],
+      ['', '×'],
+      ['5', ')'],
+      ['', '='],
+    ] as const)
+      expect(last(keys, k), `${keys} ${k}`).toBe(true)
+    for (const [keys, k] of [
+      ['2^3^', '⌫'],
+      ['2^3^', '×'],
+      ['2^3^', '='],
+      ['', '⌫'],
+      ['', 'C'],
+      ['2^', '3'],
+    ] as const)
+      expect(last(keys, k), `${keys} ${k}`).toBe(false)
   })
   it('has every row as wide as the others', () => {
     for (const row of KEYS) expect(row.reduce((w, k) => w + (WIDE.includes(k) ? 2 : 1), 0)).toBe(6)

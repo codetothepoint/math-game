@@ -118,7 +118,8 @@ const between = (random: RandomSource, low: number, high: number): number =>
 
 /**
  * TL-20b: the days a level's rounds take in turn, because most boards that can be drawn fit only the nearest day. Level 2's
- * have their share of day 2 already, in the rounds where a tenth is left. At levels 3 and 4 they come out even by themselves.
+ * have their share of day 2 already, in the rounds where a tenth is left. At levels 3 and 4 none
+ * comes up too often without that.
  */
 const DAYS: Partial<Readonly<Record<Level, readonly number[]>>> = {
   1: [2, 3, 4],
