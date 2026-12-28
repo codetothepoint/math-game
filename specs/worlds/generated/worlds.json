@@ -2558,7 +2558,7 @@
         "name": "Culture Room",
         "skill": "w09.f.graph-exponential",
         "skill_title": "Graph exponentials",
-        "job": "The stone crew comes at eight in the morning. Have the culture ready for them, not too thin and not overgrown.",
+        "job": "Grow 50 million cells into 800 million by eight in the morning, not too few and not so many that they run out of food.",
         "decision": "Where the curve has to start so that it passes through what is needed, on time.",
         "needs": [
          "savings-office",

@@ -1,5 +1,5 @@
-// The Culture Room's rounds (specs/stalls/w09-culture-room.md §9): what the crew needs and when, what the flask holds, and how
-// fast it doubles. Everything is counted in notches of the rail and in halvings of what is needed.
+// The Culture Room's rounds (specs/stalls/w09-culture-room.md §9): how many cells are needed and when, what the flask holds, and
+// how fast it doubles. Everything is counted in notches of the rail and in halvings of what is needed.
 import { pick, seededRandom, type RandomSource } from '../shared/random.ts'
 import type { Level } from '../shop/climb.ts'
 import type { Rounds } from '../shop/state.ts'
@@ -16,12 +16,11 @@ export interface Night {
   readonly level: Level
   /** Millions of cells per milliliter, where full-speed growth also ends (CR-30). */
   readonly need: number
-  /** Minutes after midnight. */
-  readonly crew: number
-  /** Minutes from one notch to the next, how many notches there are, and which is the crew's. */
+  /** When they have to be ready, in minutes after midnight. */
+  readonly due: number
+  /** Minutes from one notch to the next, and which notch that time is: the last on the rail. */
   readonly notch: number
-  readonly notches: number
-  readonly crewAt: number
+  readonly dueAt: number
   readonly cultures: readonly Culture[]
   /** CR-35: the most the flask can be set to is what is needed halved `first` times, and each rung is half the one above. */
   readonly ladder: { readonly first: number; readonly rungs: number } | null
@@ -44,8 +43,8 @@ type Made = Omit<Night, 'id'>
 /** A round's id has everything in it that makes it that round. */
 const idOf = (n: Made): string =>
   [
-    `${String(n.need)} by ${String(n.crew)}`,
-    `${String(n.crewAt)} of ${String(n.notches)} x ${String(n.notch)}`,
+    `${String(n.need)} by ${String(n.due)}`,
+    `${String(n.dueAt)} x ${String(n.notch)}`,
     ...n.cultures.map(
       (c) => `${String(c.halvings)} x ${String(c.double)}${c.wait ? ` + ${String(c.wait)}` : ''}`,
     ),
@@ -58,10 +57,9 @@ const made = (n: Made): Night => Object.freeze({ ...n, id: idOf(n) })
 
 const EIGHT = {
   need: 800,
-  crew: 8 * 60,
+  due: 8 * 60,
   notch: 30,
-  notches: 11,
-  crewAt: 8,
+  dueAt: 8,
   ladder: null,
   yesterday: null,
 } as const
@@ -72,8 +70,7 @@ const FIRST: Readonly<Record<Level, Night>> = {
   2: made({
     ...EIGHT,
     level: 2,
-    notches: 9,
-    crewAt: 6,
+    dueAt: 6,
     cultures: [flask(6, 1)],
     ladder: { first: 3, rungs: RUNGS },
   }),
@@ -217,25 +214,23 @@ function draw(level: Level, step: Step, random: RandomSource): Night | null {
         : [flask(...pick(random, ONE[level][step]))]
   const need = pick(random, NEEDS)
   const notch = step < 2 ? 30 : pick(random, [15, 20])
-  const crew = pick(random, HOURS) * 60
+  const due = pick(random, HOURS) * 60
   const back = cultures.map((c) => c.halvings * c.double + c.wait)
   const longest = Math.max(...back)
   if (level === 2) {
-    // The glass begins when the shaker is free.
-    const crewAt = longest
+    // The glass begins when they start.
+    const dueAt = longest
     const right = cultures[0]?.halvings ?? 0
     const ladder = { first: right - between(random, 1, 3), rungs: RUNGS }
     if (ladder.first < 1 || !neat(need / 2 ** (ladder.first + RUNGS - 1))) return null
-    const notches = Math.min(11, Math.max(9, crewAt + between(random, 2, 3)))
-    return made({ level, need, crew, notch, notches, crewAt, cultures, ladder, yesterday: null })
+    return made({ level, need, due, notch, dueAt, cultures, ladder, yesterday: null })
   }
-  // CR-32: never the first notch, nor the last before the crew.
+  // CR-32: never the first notch, nor the last before they are due.
   if (Math.min(...back) < 2) return null
-  const notches = between(random, 9, 11)
-  const crewAt = notches - between(random, 2, 3)
-  if (longest > crewAt - 1) return null
+  const dueAt = between(random, 6, 9)
+  if (longest > dueAt - 1) return null
   if (cultures.some((c) => !neat(need / 2 ** c.halvings))) return null
-  const all = { level, need, crew, notch, notches, crewAt, cultures, ladder: null }
+  const all = { level, need, due, notch, dueAt, cultures, ladder: null }
   if (level !== 3) return made({ ...all, yesterday: null })
   const { double, halvings } = flask(
     ...([cultures[0]?.halvings ?? 1, cultures[0]?.double ?? 1] as const),
@@ -246,7 +241,7 @@ function draw(level: Level, step: Step, random: RandomSource): Night | null {
   // CR-36: another amount than today's anywhere on it, so that it can't be read as today's.
   const today = need / 2 ** halvings
   if (last > (need * 3) / 4 || readings.includes(today) || base < 20) return null
-  const room = crewAt - readings.length
+  const room = dueAt - readings.length
   if (room < 0) return null
   return made({ ...all, yesterday: { from: between(random, 0, Math.min(1, room)), readings } })
 }
