@@ -926,6 +926,66 @@ test('CR-02, CR-33, CR-61: the first round at the Culture Room by touch: the fla
   noErrors(page)
 })
 
+/** Halflife Hollow's other seven: a right first round of each, by its things' own names (specs/stalls/w09-*.md). */
+const HOLLOW_SHOPS: Readonly<Record<string, (page: Page) => Promise<void>>> = {
+  'vine-wall': async (page) => {
+    await press(button(page, /^day 2,/))
+    await press(button(page, /^day 3,/))
+  },
+  'fine-print': (page) => press(button(page, /^labor,/)),
+  'savings-office': async (page) => {
+    await page.getByRole('slider', { name: 'The rate each time' }).focus()
+    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight')
+  },
+  'timber-lab': async (page) => {
+    for (const [start, place] of [
+      [320, '1st'],
+      [10, '2nd'],
+      [200, '3rd'],
+      [120, '4th'],
+    ] as const) {
+      await press(button(page, new RegExp(`^${String(start)} spots of mold today`)))
+      await press(button(page, new RegExp(`^${place} place`)))
+    }
+  },
+  'rumor-mill': async (page) => {
+    for (const name of ['Bake sale', 'Movie night']) await press(button(page, new RegExp(name)))
+    for (const name of ['Big game', 'Town fair'])
+      for (let i = 0; i < 2; i++) await press(button(page, new RegExp(name)))
+  },
+  'seed-bank': async (page) => {
+    await page.getByRole('slider', { name: 'Planted at the start' }).focus()
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight')
+    await press(button(page, /^Each plant turns into 2/))
+  },
+  luthier: async (page) => {
+    await press(button(page, /^Piece, 2 minus root 2/))
+    await press(button(page, /^Piece, 3 centimeters/))
+  },
+}
+for (const [id, play] of Object.entries(HOLLOW_SHOPS))
+  test(`HS-01, HS-05, HS-10: the first round at the ${id}, with a look at the real world`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000)
+    await page.goto(`./#/worlds/9/towns/growth/stalls/${id}/play`)
+    const submit = button(page, 'Submit')
+    await expect(submit).toBeVisible({ timeout: 30_000 })
+    await expect(submit).toBeDisabled()
+    await roomForAFinger(page, id)
+    await press(button(page, 'For real?'))
+    await expect(button(page, /^Close$/)).toBeFocused()
+    await press(button(page, /^Close$/))
+    await play(page)
+    await expect(submit).toBeEnabled()
+    await press(submit)
+    await expect(button(page, /^Next/)).toBeVisible({ timeout: 60_000 })
+    await expect(page.locator('#say').filter({ hasText: /Yes\./ })).toHaveCount(1)
+    await press(button(page, /^Next/))
+    await expect(submit).toBeVisible({ timeout: 30_000 })
+    noErrors(page)
+  })
+
 test('GF-22, GF-24: back closes what is open before it goes anywhere', async ({ page }) => {
   test.setTimeout(180_000)
   await withSave(page, BAKERY)

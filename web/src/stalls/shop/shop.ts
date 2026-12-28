@@ -10,7 +10,7 @@ import type { Box } from '../bakery/view/layout.js'
 import { LESSON_MS, lessonPage, type LessonButton } from '../bakery/view/lesson.js'
 import { button, INK, widthOf, wrap } from '../bakery/view/writing.js'
 import type { StallGame, StallHost } from '../types.ts'
-import { rowAt, rowsOf } from './board.ts'
+import { lifted, OVER, rowAt, rowsOf, type Row } from './board.ts'
 import type { Kind, Label, Layout, Name, Person, Place, Puppet, Rect, Shape, Shop } from './kind.ts'
 import css from './shop.css?inline'
 import { LOOK, storyPage, told as storyTold, type Story } from './story.ts'
@@ -293,7 +293,8 @@ export function openShop<R extends Round>(
     line = words
     drawLine()
     const job = words === opening() ? (game.told?.() ?? '') : ''
-    if (words) stage.say([before, words + (job ? '.' : ''), job].filter(Boolean).join(' '))
+    const stop = job && !/[.?]$/.test(words) ? '.' : ''
+    if (words) stage.say([before, words + stop, job].filter(Boolean).join(' '))
   }
   function drawLine(): void {
     lineG.style.opacity = line && (place?.board || !(moved && line === opening())) ? '1' : '0'
@@ -410,9 +411,10 @@ export function openShop<R extends Round>(
       top: rowsOf(goal, b.w, s),
       under: both || !goal.length ? rowsOf([words], b.w, soft(s)) : [],
     })
+    const rowHigh = (row: Row, s: number): number => s * (lifted(row) ? 1.42 + OVER : 1.42)
     const high = (s: number): number => {
       const { top, under } = set(s)
-      return top.length * s * 1.42 + under.length * soft(s) * 1.24
+      return top.reduce((sum, row) => sum + rowHigh(row, s), 0) + under.length * soft(s) * 1.24
     }
     while (high(size) > b.h && size > least) size = Math.max(least, size - step)
     if (high(size) > b.h + 3) both = false
@@ -420,8 +422,8 @@ export function openShop<R extends Round>(
     let y = b.y + (b.h - high(size)) / 2
     let out = `<circle ${ring} fill="none" stroke="${ink}" stroke-width="2.4"/>`
     for (const row of top) {
-      out += rowAt(row, b.x, y + size * 0.71, size, { ink, edge: ink })
-      y += size * 1.42
+      y += rowHigh(row, size)
+      out += rowAt(row, b.x, y - size * 0.71, size, { ink, edge: ink })
     }
     goalG.innerHTML = out
     const s = soft(size)
@@ -657,7 +659,7 @@ export function openShop<R extends Round>(
       ],
       ['again', to('again', small), done, true, { fill: '#4f86c6', edge: '#305a8c', size: 20 }],
       ['next', to('next', big), done, true, {}],
-      ['submit', to('submit', big), !done, live, {}],
+      ['submit', to('submit', big), !done && !(phase === 'show' && place?.clears), live, {}],
     ]
     buttonsG.innerHTML = show
       .filter(([, , shown]) => shown)
@@ -901,6 +903,9 @@ export function openShop<R extends Round>(
     },
     cancel() {
       if (phase === 'play') game.finger.cancel?.()
+    },
+    also(p) {
+      if (phase === 'play') game.finger.also?.(p)
     },
   })
   begin(play, state.unfinished?.work ?? null, state.unfinished?.begun)

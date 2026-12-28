@@ -2,154 +2,29 @@
 // the top, the glass with its rail, and the equation with Submit, beside the glass in a wide window and under it in the others.
 // All in the drawing's units, which are dp, but for a window bigger than the picture it was designed in, where everything grows
 // with it.
-import type { Edges, Fit, Point, View } from '../../town-games/stage.ts'
+import type { View } from '../../town-games/stage.ts'
 import { widthOf } from '../bakery/view/writing.js'
 import { evenRows } from '../shop/board.ts'
-import { goalCard } from '../shop/goal.ts'
-import type { Place, Rect, Shape } from '../shop/kind.ts'
-import { shapeOf } from '../shop/shop.ts'
+import type { Rect, Shape } from '../shop/kind.ts'
+import { splitOf, type Split } from '../shop/split.ts'
 import type { Night } from './rounds.ts'
 import { factsOf, SIGN } from './words.ts'
 import { fresh } from './work.ts'
 
-/** What each arrangement was designed in. The wide one is specs/design/world-09/growth/reference/culture-room-round.png. */
-const SIZE: Readonly<Record<Shape, readonly [w: number, h: number]>> = {
-  wide: [1000, 430],
-  square: [830, 830],
-  tall: [560, 1040],
-}
-/** Units to one dp, everywhere the same: 1, or less where the window is bigger than the picture was. */
-export function fit(w: number, h: number, safe: Edges): Fit {
-  const [W, H] = [w - safe.left - safe.right, h - safe.top - safe.bottom]
-  const [a, b] = SIZE[shapeOf(w, h)]
-  const k = Math.max(1, Math.min(W / a, H / b))
-  return [W / k, H / k, 0, 0, 0]
-}
+export { fit } from '../shop/split.ts'
 
-export interface Plan extends Place {
-  readonly shape: Shape
-  /** All of the window that is safe to use. */
-  readonly whole: Rect
+export interface Plan extends Split {
   /** The glass with its rail, the times under it and, with no room beside the flask, what there is to know about it. */
   readonly wall: Rect
   /** The equation, in two rows where it is beside the glass (`tall`). */
-  readonly sum: Rect & { readonly tall: boolean }
-  readonly board: NonNullable<Place['board']>
-  readonly forReal: Rect
+  readonly sum: Split['paper']
+}
+export function planOf(view: View, shape: Shape): Plan {
+  const split = splitOf(view, shape)
+  return { ...split, wall: split.scene, sum: split.paper }
 }
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
-const rect = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h })
-
-export function planOf(view: View, shape: Shape): Plan {
-  const { dp, safe } = view
-  const [x0, y0] = [view.left + safe.left * dp, view.top + safe.top * dp]
-  const W = view.right - view.left - (safe.left + safe.right) * dp
-  const H = view.bottom - view.top - (safe.top + safe.bottom) * dp
-  // The chevron and the menu button are the game's own, and are the same size on every screen (game.css).
-  const p = shape === 'wide' ? wide(W, H, dp) : upright(W, H, dp)
-  return { ...shifted(p, x0, y0), shape, whole: rect(x0, y0, W, H) }
-}
-type Bare = Omit<Plan, 'shape' | 'whole'>
-/** The plans are worked out from the safe corner. */
-function shifted(p: Bare, x: number, y: number): Bare {
-  const by = <T extends Point>(r: T): T => ({ ...r, x: r.x + x, y: r.y + y })
-  return {
-    ...p,
-    play: by(p.play),
-    corner: by(p.corner),
-    wall: by(p.wall),
-    sum: by(p.sum),
-    board: { ...by(p.board), face: by(p.board.face) },
-    forReal: by(p.forReal),
-    keeper: by(p.keeper),
-    say: { ...by(p.say), to: by(p.say.to) },
-    buttons: {
-      learnHow: by(p.buttons.learnHow),
-      submit: by(p.buttons.submit),
-      again: by(p.buttons.again),
-      next: by(p.buttons.next),
-    },
-  }
-}
-/** The big buttons: Submit, and Again and Next where it was. */
-function buttons(learnHow: Rect, submit: Rect): Place['buttons'] {
-  const { x, y, w, h } = submit
-  const again = (w - 10) * 0.46
-  return {
-    learnHow,
-    submit,
-    again: rect(x, y, again, h),
-    next: rect(x + again + 10, y, w - 10 - again, h),
-  }
-}
-/** The picture, and a phone held sideways. */
-function wide(W: number, H: number, dp: number): Bare {
-  const m = W > 700 && H > 340 ? 14 : 8
-  const bar = 60 * dp
-  const learn = rect(W - bar - (W > 760 ? 160 : 122), 6, W > 760 ? 156 : 116, W > 760 ? 48 : 46)
-  const high = W < 600 ? 68 : W < 820 ? 64 : H > 370 ? 58 : 54
-  const card = rect(bar + 2, 6, learn.x - 10 - bar - 2, high)
-  // The way to the real world is at the end of the goal, or with little room there beside Submit.
-  const real = card.w >= 420 ? (W > 760 ? 104 : 90) : 0
-  const top = 6 + high + (H > 370 ? 12 : 8)
-  const col = clamp(W * 0.3, 224, 360)
-  const x = W - m - col
-  const aside = real ? 0 : 88
-  const deep = H > 340 ? 58 : 48
-  const submit = rect(x + aside, H - m - 6 - deep, col - aside, deep)
-  const sum = rect(x, top, col, submit.y - 10 - top)
-  return {
-    ...goalCard(card, W > 760 ? 20 : 17, real ? real + 8 : 0),
-    forReal: real
-      ? rect(card.x + card.w - real - 8, card.y + (high - 42) / 2 - 1, real, 38)
-      : rect(x, submit.y + (deep - 48) / 2, 80, 48),
-    wall: rect(m, top, x - 10 - m, H - m - top),
-    sum: { ...sum, tall: true },
-    buttons: buttons(learn, submit),
-    play: rect(m, top, W - 2 * m, H - top),
-    corner: rect(x, submit.y, col + m, H - submit.y),
-  }
-}
-/** The unfolded phone, a phone held upright, and any other window that isn't wide. */
-function upright(W: number, H: number, dp: number): Bare {
-  const m = W > 380 ? 12 : 8
-  const bar = 60 * dp
-  const room = W - 2 * bar
-  const big = W >= 560
-  // Learn how in the middle of the top bar, and the way to the real world beside it.
-  const real = clamp(room * 0.42, 72, 112)
-  const learnW = Math.min(room - real - 8, big ? 180 : 156)
-  const lx = Math.max(bar, (W - learnW) / 2 - (big ? 0 : (real + 8) / 2))
-  const learn = rect(lx, 5, learnW, 48)
-  const forReal = rect(lx + learnW + 8, 8, real, 40)
-  // On a low screen everything but the graph gives a little of its height.
-  const low = H < 600
-  const gap = low ? 7 : 10
-  const high = low ? 66 : W >= 700 ? 70 : W >= 460 ? 66 : W >= 380 ? 90 : 84
-  const card = rect(m, low ? 60 : 62, W - 2 * m, high)
-  const top = card.y + high + gap
-  const deep = low ? 52 : 58
-  // Submit is beside the equation where both fit, and else under it.
-  const beside = W >= 470
-  const col = beside ? clamp(W * 0.3, 150, 240) : W - 2 * m
-  const bottom = H - m - 6
-  const tall = beside ? clamp(H * 0.21, 108, 210) : clamp(H * 0.19, 108, 150)
-  const y = beside ? bottom - tall : bottom - deep - gap - tall
-  const sum = rect(m, y, beside ? W - 2 * m - col - 12 : W - 2 * m, tall)
-  const submit = beside
-    ? rect(W - m - col, y + (tall - 64) / 2, col, 64)
-    : rect(m, bottom - deep, col, deep)
-  return {
-    ...goalCard(card, W >= 700 ? 22 : 18, 0),
-    forReal,
-    wall: rect(m, top, W - 2 * m, y - gap - top),
-    sum: { ...sum, tall: false },
-    buttons: buttons(learn, submit),
-    play: rect(m, 62, W - 2 * m, H - 62),
-    corner: rect(submit.x, submit.y, submit.w, submit.h),
-  }
-}
 
 /** The glass itself, and what is on it and under it, for one round. */
 export interface Glass {

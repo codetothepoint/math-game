@@ -69,6 +69,8 @@ export interface Place {
     readonly to: Point
   }
   readonly buttons: Readonly<Record<Name, Rect>>
+  /** The result takes Submit's place: it goes as soon as it is pressed, where else it stays until Again and Next come. */
+  readonly clears?: boolean
   /** Where the way to the real world is (TS-57), which a shop with a `Kind.story` has to say. Without a `Kind.place` it is beside Learn how. */
   readonly forReal?: Rect
   /**
