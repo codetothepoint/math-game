@@ -12,6 +12,7 @@ import * as cloth from '../../src/town-games/quilt-animals/quilt.ts'
 import * as seesaw from '../../src/town-games/silly-seesaw/open.ts'
 import * as picture from '../../src/town-games/sliding-picture/open.ts'
 import * as pots from '../../src/town-games/thirsty-pots/open.ts'
+import type { TownGameModule } from '../../src/town-games/types.ts'
 import { drawnToTheEdges, forget, moving, open, run, screen } from './up-close.ts'
 
 describe('the cake tower, up close', () => {
