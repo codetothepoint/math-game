@@ -191,9 +191,9 @@ function home(): Pic {
 }
 /** What is on the order: the thing that is wanted. */
 export function wantedPic(e: Errand): Pic {
-  if (e.ask === 'left') return { w: 88, h: 54, svg: at(-4, 0, pig()) }
   const unit = unitOf(e.kind)
   const crop = (): string => (unit === 'pumpkins' ? pumpkin() : apple())
+  if (e.ask === 'left') return { w: 124, h: 54, svg: at(-20, 0, pig()) + at(44, 0, crop(), 1.15) }
   switch (e.kind) {
     case 'plates':
       return { w: 74, h: 40, svg: at(0, -16, plate(true, 34)) }
