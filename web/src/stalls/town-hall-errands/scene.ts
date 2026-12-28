@@ -9,7 +9,14 @@ export interface Seat extends Point {
   readonly block: number
 }
 export type Block =
-  | { readonly what: 'holder'; readonly art: Holder; readonly w: number; readonly h: number; readonly guests: number; readonly needed: boolean }
+  | {
+      readonly what: 'holder'
+      readonly art: Holder
+      readonly w: number
+      readonly h: number
+      readonly guests: number
+      readonly needed: boolean
+    }
   /** Some of them on the grass: where something they need isn't, or because they came on foot. */
   | { readonly what: 'loose'; readonly w: number; readonly h: number }
   | { readonly what: 'pig'; readonly w: number; readonly h: number; readonly trough: number }
@@ -29,9 +36,16 @@ export interface Festival {
 }
 
 /** So many standing together, in rows. */
-export function crowd(n: number, crops: boolean, most = 10): { w: number; h: number; spots: Point[] } {
+export function crowd(
+  n: number,
+  crops: boolean,
+  most = 10,
+): { w: number; h: number; spots: Point[] } {
   const [dx, dy, high] = crops ? [29, 23, 30] : [35, 40, 66]
-  const cols = Math.max(1, Math.min(n, Math.max(Math.ceil(Math.sqrt(n * (crops ? 1.6 : 2.2))), Math.min(3, n)), most))
+  const cols = Math.max(
+    1,
+    Math.min(n, Math.max(Math.ceil(Math.sqrt(n * (crops ? 1.6 : 2.2))), Math.min(3, n)), most),
+  )
   const rows = Math.max(1, Math.ceil(n / cols))
   const spots = Array.from({ length: n }, (_, i): Point => {
     const row = Math.floor(i / cols)
@@ -91,14 +105,27 @@ export function festival(e: Errand, n: number): Festival {
     // In its trough, and beside it.
     const wide = Math.max(2, Math.min(6, Math.ceil(given / 3)))
     const w = wide * 25 + 20
-    blocks.push({ what: 'pig', w: w + 104 + (left ? Math.ceil(left / 2) * 26 : 0), h: 86, trough: w })
+    blocks.push({
+      what: 'pig',
+      w: w + 104 + (left ? Math.ceil(left / 2) * 26 : 0),
+      h: 86,
+      trough: w,
+    })
     const x = -(blocks.at(-1)?.w ?? 0) / 2
     for (let i = 0; i < given; i++) {
       const row = Math.floor(i / wide)
-      to.push({ block: blocks.length - 1, x: x + 104 + 10 + 12.5 + (i % wide) * 25 + (row % 2 ? 6 : 0) - (row > 4 ? 4 : 0), y: -13 - row * 13 })
+      to.push({
+        block: blocks.length - 1,
+        x: x + 104 + 10 + 12.5 + (i % wide) * 25 + (row % 2 ? 6 : 0) - (row > 4 ? 4 : 0),
+        y: -13 - row * 13,
+      })
     }
     for (let i = 0; i < left; i++)
-      to.push({ block: blocks.length - 1, x: x + 104 + w + 20 + Math.floor(i / 2) * 26, y: i % 2 ? -14 : 2 })
+      to.push({
+        block: blocks.length - 1,
+        x: x + 104 + w + 20 + Math.floor(i / 2) * 26,
+        y: i % 2 ? -14 : 2,
+      })
   }
   if (e.ask === 'left') {
     // The pig has what the order says, out of the crates where it has to be.
@@ -120,7 +147,8 @@ export function festival(e: Errand, n: number): Festival {
       left -= guests
     }
     // Whoever has none stands where it would be.
-    for (; left >= (e.ask === 'all' ? 1 : e.size); left -= Math.min(left, e.size)) loose(Math.min(left, e.size))
+    for (; left >= (e.ask === 'all' ? 1 : e.size); left -= Math.min(left, e.size))
+      loose(Math.min(left, e.size))
     if (e.ask === 'full' && left > 0) pig(left, 0)
     if (n > shown) blocks.push({ what: 'heap', w: 150, h: 96, n: n - shown })
   }

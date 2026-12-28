@@ -33,7 +33,11 @@ export const ORDER = {
 } as const
 export const orderOf = (e: Errand): string => (e.ask === 'left' ? ORDER.left : ORDER[e.kind])
 
-const EACH = { people: 'people in each', pumpkins: 'pumpkins in each', apples: 'apples in each' } as const
+const EACH = {
+  people: 'people in each',
+  pumpkins: 'pumpkins in each',
+  apples: 'apples in each',
+} as const
 const SIZE = {
   plates: 'to a plate',
   tables: 'at a table',
@@ -100,7 +104,8 @@ const HOLDS = {
   crates: ['crate', 'crates'],
   pies: ['pie', 'pies'],
 } as const
-const count = (n: number, one: string, more: string): string => `${comma(n)} ${n === 1 ? one : more}`
+const count = (n: number, one: string, more: string): string =>
+  `${comma(n)} ${n === 1 ? one : more}`
 
 /** TE-10: what is left over at the end, and what that means for this order. */
 export function restLine(e: Errand): string {
@@ -152,12 +157,12 @@ export const NAME = {
     const what = e.ask === 'left' ? `${had} for the pig` : had
     const rest = restLine(e)
     const need =
-      e.ask === 'left'
-        ? count(rightOf(e), ONE[unit], unit)
-        : count(rightOf(e), one, more)
+      e.ask === 'left' ? count(rightOf(e), ONE[unit], unit) : count(rightOf(e), one, more)
     return (
       `There ${all === 1 ? 'is' : 'are'} ${count(all, ONE[unit], unit)}, and ${what}. ` +
-      (e.size > 1 ? `${String(e.size)} to a ${one} makes ${count(fullOf(e), one, more)} full. ` : '') +
+      (e.size > 1
+        ? `${String(e.size)} to a ${one} makes ${count(fullOf(e), one, more)} full. `
+        : '') +
       `${rest ? `${rest} ` : ''}The number is ${need}.`
     )
   },

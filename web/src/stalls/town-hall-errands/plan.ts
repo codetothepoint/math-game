@@ -3,7 +3,7 @@
 import type { Layout, Rect } from '../shop/kind.ts'
 
 /** A tag as it is drawn, before it is made to fit. */
-export const TAG = { w: 164, h: 142 } as const
+export const TAG = { w: 164, h: 144 } as const
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
 
 export interface Plan {
@@ -97,14 +97,12 @@ export function plan(at: Layout, count: number): Plan {
   const left: Rect = { x: mx + pad, y: mid - sh / 2, w: sw, h: sh }
   const kx = left.x + sw + between
   const right: Rect = { x: kx + keysW + between, y: mid - sh / 2, w: sw, h: sh }
-  const keys = [0, 1, 2, 3].map(
-    (i): Rect => ({
-      x: kx + (i % 2) * (key + 10),
-      y: mid - key - 5 + Math.floor(i / 2) * (key + 10),
-      w: key,
-      h: key,
-    }),
-  )
+  const keys = [0, 1, 2, 3].map((i): Rect => ({
+    x: kx + (i % 2) * (key + 10),
+    y: mid - key - 5 + Math.floor(i / 2) * (key + 10),
+    w: key,
+    h: key,
+  }))
   const paper: Rect = tall
     ? { x: play.x + 6, y: my + mh - 6, w: paperW, h: low - my - mh - 4 }
     : { x: mx + mw - 6, y: my - 6, w: paperW + 6, h: mh - 24 }
@@ -124,14 +122,12 @@ export function plan(at: Layout, count: number): Plan {
   }
   const tw3 = (order.w - 28) / 3
   const th3 = clamp(order.h * 0.42, 1.4 * finger, 190)
-  const three = [0, 1, 2].map(
-    (i): Rect => ({
-      x: order.x + 14 + i * tw3 + 2,
-      y: order.y + order.h - th3 - 16,
-      w: tw3 - 4,
-      h: th3,
-    }),
-  )
+  const three = [0, 1, 2].map((i): Rect => ({
+    x: order.x + 14 + i * tw3 + 2,
+    y: order.y + order.h - th3 - 16,
+    w: tw3 - 4,
+    h: th3,
+  }))
   return {
     at,
     dp,
@@ -148,7 +144,8 @@ export function plan(at: Layout, count: number): Plan {
     order,
     number,
     three,
-    string: tall || over ? [view.left - 9, view.right + 9] : [main.x - 6, play.x + play.w - orderW - 6],
+    string:
+      tall || over ? [view.left - 9, view.right + 9] : [main.x - 6, play.x + play.w - orderW - 6],
     desk: my + mh - 12,
   }
 }

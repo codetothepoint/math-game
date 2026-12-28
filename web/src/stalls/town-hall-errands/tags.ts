@@ -6,7 +6,22 @@ import type { Layout, Rect } from '../shop/kind.ts'
 import { GIVEN, MADE, sign } from '../shop/look.ts'
 import { comma } from '../shop/tens.ts'
 import { at, goat, pig, villager } from './folk.ts'
-import { apple, basket, boat, crate, flag, furrow, kite, note, pie, plate, pumpkin, table, wagon, type Holder } from './goods.ts'
+import {
+  apple,
+  basket,
+  boat,
+  crate,
+  flag,
+  furrow,
+  kite,
+  note,
+  pie,
+  plate,
+  pumpkin,
+  table,
+  wagon,
+  type Holder,
+} from './goods.ts'
 import { TAG } from './plan.ts'
 import type { Answer, Errand, Tag } from './rounds.ts'
 import { unitOf } from './rounds.ts'
@@ -25,8 +40,7 @@ const fit = (p: Pic, x: number, y: number, w: number, h: number, most = 2): stri
 const filled = (h: Holder, what: (i: number) => string, from = 0): Pic => ({
   w: h.w + 6,
   h: h.h,
-  svg:
-    h.under + h.seats.map((s, i) => (i < from ? '' : at(s.x, s.y, what(i)))).join('') + h.over,
+  svg: h.under + h.seats.map((s, i) => (i < from ? '' : at(s.x, s.y, what(i)))).join('') + h.over,
 })
 const side = (...all: readonly string[]): string => all.join('')
 
@@ -34,7 +48,11 @@ const side = (...all: readonly string[]): string => all.join('')
 export function picture(e: Errand, t: Tag): Pic {
   const unit = unitOf(e.kind)
   const crop = (i: number): string =>
-    unit === 'pumpkins' ? pumpkin(false) : unit === 'apples' ? apple(false) : villager(i, { pose: 'sit' })
+    unit === 'pumpkins'
+      ? pumpkin(false)
+      : unit === 'apples'
+        ? apple(false)
+        : villager(i, { pose: 'sit' })
   switch (t.what) {
     case 'wagon':
       return filled(wagon(2, false), () => '')
@@ -53,7 +71,9 @@ export function picture(e: Errand, t: Tag): Pic {
       if (e.come.way !== 'groups') return { w: 1, h: 1, svg: '' }
       switch (e.come.by) {
         case 'wagon':
-          return filled(wagon(3, false, 0, false), (i) => villager(i, { pose: 'sit', kid: i === 1 }))
+          return filled(wagon(3, false, 0, false), (i) =>
+            villager(i, { pose: 'sit', kid: i === 1 }),
+          )
         case 'boat':
           return filled(boat(3), (i) => villager(i + 3, { pose: 'sit', kid: i === 1 }))
         case 'row':
@@ -91,7 +111,13 @@ export function picture(e: Errand, t: Tag): Pic {
         : {
             w: 82,
             h: 52,
-            svg: side(at(-26, 0, crop(0)), at(26, 0, crop(1)), at(0, 0, crop(2)), at(-13, -19, crop(3)), at(13, -19, crop(4))),
+            svg: side(
+              at(-26, 0, crop(0)),
+              at(26, 0, crop(1)),
+              at(0, 0, crop(2)),
+              at(-13, -19, crop(3)),
+              at(13, -19, crop(4)),
+            ),
           }
     case 'more':
       return unit === 'people'
@@ -106,7 +132,9 @@ export function picture(e: Errand, t: Tag): Pic {
           }
         : { w: 78, h: 40, svg: side(at(-20, 0, crop(0)), at(20, 0, crop(1)), at(0, -2, crop(2))) }
     case 'fewer':
-      return unit === 'people' ? home() : { w: 100, h: 82, svg: at(-12, 0, goat('glad', at(0, 8, crop(0), 0.9))) }
+      return unit === 'people'
+        ? home()
+        : { w: 100, h: 82, svg: at(-12, 0, goat('glad', at(0, 8, crop(0), 0.9))) }
     case 'size':
       switch (e.kind) {
         case 'plates':
@@ -122,9 +150,21 @@ export function picture(e: Errand, t: Tag): Pic {
       }
       break
     case 'songs':
-      return { w: 76, h: 50, svg: side(note(-22, -24, '#e4573d', true), note(6, -32, '#fbc231'), note(26, -16, '#4b8fdc', true)) }
+      return {
+        w: 76,
+        h: 50,
+        svg: side(
+          note(-22, -24, '#e4573d', true),
+          note(6, -32, '#fbc231'),
+          note(26, -16, '#4b8fdc', true),
+        ),
+      }
     case 'flags':
-      return { w: 84, h: 46, svg: side(flag(-34, 0, '#e4573d'), flag(-8, 0, '#fbc231'), flag(18, 0, '#4b8fdc')) }
+      return {
+        w: 84,
+        h: 46,
+        svg: side(flag(-34, 0, '#e4573d'), flag(-8, 0, '#fbc231'), flag(18, 0, '#4b8fdc')),
+      }
     case 'kites':
       return { w: 76, h: 70, svg: side(kite(-16, -44, '#e8628f'), kite(20, -36, '#fbc231', -10)) }
   }
@@ -139,7 +179,11 @@ function home(): Pic {
       path('M24 -2V-34L42 -50L60 -34V-2Z', { fill: '#f7d7b0', w: 3 }) +
         path('M18 -31L42 -53L66 -31', { ink: '#c8452f', w: 6 }) +
         path('M36 -2V-20H49V-2Z', { fill: '#8a5426', w: 2.6 }),
-      path('M-34 -66a9 9 0 1 0 11 11a10 10 0 0 1 -11 -11Z', { fill: '#ffe07a', ink: '#c98706', w: 2.4 }),
+      path('M-34 -66a9 9 0 1 0 11 11a10 10 0 0 1 -11 -11Z', {
+        fill: '#ffe07a',
+        ink: '#c98706',
+        w: 2.4,
+      }),
       at(-26, 0, villager(8, { pose: 'wave' }), 0.86),
       at(4, 0, villager(3, { pose: 'walk' }), 0.86),
     ),
@@ -169,17 +213,40 @@ export const wantedAt = (e: Errand, x: number, y: number, w: number, h: number):
   fit(wantedPic(e), x, y, w, h)
 
 /** Words on one row or two, as big as they fit, with their middle at x, y. */
-export function said(x: number, y: number, w: number, text: string, size: number, fill = GIVEN, rows = 2): string {
+export function said(
+  x: number,
+  y: number,
+  w: number,
+  text: string,
+  size: number,
+  fill = GIVEN,
+  rows = 2,
+): string {
   let s = size
   let lines = wrap(text, w / 1.08, s)
   while ((lines.length > rows || lines.some((l) => widthOf(l, s, 700) > w)) && s > size * 0.6) {
     s -= 0.5
     lines = wrap(text, w / 1.08, s)
   }
-  return lines.map((l, i) => sign(x, y + (i - (lines.length - 1) / 2) * s * 1.06, l, s, fill)).join('')
+  // As narrow as it goes in as many rows, so that no row is a word by itself.
+  for (let less = w / 1.08 - 6; lines.length > 1 && less > 30; less -= 6) {
+    const tighter = wrap(text, less, s)
+    if (tighter.length > lines.length) break
+    lines = tighter
+  }
+  return lines
+    .map((l, i) => sign(x, y + (i - (lines.length - 1) / 2) * s * 1.06, l, s, fill))
+    .join('')
 }
 /** A number as big as fits. */
-export const big = (x: number, y: number, w: number, text: string, size: number, fill = GIVEN): string =>
+export const big = (
+  x: number,
+  y: number,
+  w: number,
+  text: string,
+  size: number,
+  fill = GIVEN,
+): string =>
   sign(x, y, text, Math.min(size, (size * w) / Math.max(1, widthOf(text, size, 700))), fill)
 
 const card = (fill: string, ink: string): string =>
@@ -196,9 +263,9 @@ export function tag(e: Errand, t: Tag, away = false): string {
 }
 function face(e: Errand, t: Tag): string {
   return (
-    big(41, 52, 66, comma(t.n), 58) +
-    fit(picture(e, t), 116, 52, 84, 74) +
-    said(TAG.w / 2, 112, TAG.w - 18, tagWords(e, t), 23.5)
+    big(41, 50, 66, comma(t.n), 58) +
+    fit(picture(e, t), 116, 49, 84, 72) +
+    said(TAG.w / 2, 112, TAG.w - 14, tagWords(e, t), 26)
   )
 }
 /** An answer: only a number, in the player's ink, with what is left over beside it. */
@@ -212,14 +279,28 @@ export function answerTag(a: Answer): string {
 }
 /** Where a number goes: the same shape as a tag, with nothing in it. */
 export const hole = (r: Rect, ink = '#b9a68a', fill = 'rgba(255,255,255,.55)'): string =>
-  box(r.x, r.y, r.w, r.h, Math.min(18, r.h * 0.16), { fill, ink, w: 5, more: 'stroke-dasharray="11 11"' })
+  box(r.x, r.y, r.w, r.h, Math.min(18, r.h * 0.16), {
+    fill,
+    ink,
+    w: 5,
+    more: 'stroke-dasharray="11 11"',
+  })
 
 /** The order while it is tried out: its picture and the player's number, small, at the top right. */
-export function slip(e: Errand, n: number, right: boolean, { play, view, shape }: Layout, show: number): string {
+export function slip(
+  e: Errand,
+  n: number,
+  right: boolean,
+  { play, view, shape }: Layout,
+  show: number,
+): string {
   if (show <= 0) return ''
   const w = 176
   // Beside the button at the top, where there is room there.
-  const x = shape === 'tall' ? play.x + play.w - w - 2 : view.right - view.safe.right * view.dp - 66 * view.dp - w
+  const x =
+    shape === 'tall'
+      ? play.x + play.w - w - 2
+      : view.right - view.safe.right * view.dp - 66 * view.dp - w
   const y = shape === 'tall' ? play.y + 4 : view.top + (view.safe.top + 6) * view.dp
   const h = 72
   const tick = right

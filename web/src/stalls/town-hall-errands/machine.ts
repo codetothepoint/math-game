@@ -61,10 +61,13 @@ export function body(p: Plan): string {
       `M${n(m.x)} ${n(b - 14)}V${n(m.y + 34)}Q${n(m.x)} ${n(m.y + 14)} ${n(m.x + 22)} ${n(m.y + 14)}H${n(midX - 96)}Q${n(midX - 70)} ${n(m.y - 22)} ${n(midX)} ${n(m.y - 22)}T${n(midX + 96)} ${n(m.y + 14)}H${n(r - 22)}Q${n(r)} ${n(m.y + 14)} ${n(r)} ${n(m.y + 34)}V${n(b - 14)}Q${n(r)} ${n(b)} ${n(r - 14)} ${n(b)}H${n(m.x + 14)}Q${n(m.x)} ${n(b)} ${n(m.x)} ${n(b - 14)}Z`,
       { fill: BODY, ink: EDGE, w: 6 },
     ) +
-    path(`M${n(m.x + 24)} ${n(m.y + 23)}H${n(midX - 92)}M${n(midX + 92)} ${n(m.y + 23)}H${n(r - 24)}`, {
-      ink: '#74cdc2',
-      w: 5,
-    }) +
+    path(
+      `M${n(m.x + 24)} ${n(m.y + 23)}H${n(midX - 92)}M${n(midX + 92)} ${n(m.y + 23)}H${n(r - 24)}`,
+      {
+        ink: '#74cdc2',
+        w: 5,
+      },
+    ) +
     path(way, { ink: DARK, w: 15 }) +
     path(way, { ink: '#7fb6f0', w: 7 }) +
     path(tip, { ink: DARK, w: 15 }) +
@@ -72,7 +75,11 @@ export function body(p: Plan): string {
     frame(left) +
     frame(right) +
     (equals.s
-      ? oval(equals.x, equals.y, equals.s * 0.62, equals.s * 0.62, { fill: '#fff3da', ink: EDGE, w: 5 }) +
+      ? oval(equals.x, equals.y, equals.s * 0.62, equals.s * 0.62, {
+          fill: '#fff3da',
+          ink: EDGE,
+          w: 5,
+        }) +
         path(
           `M${n(equals.x - equals.s * 0.28)} ${n(equals.y - equals.s * 0.14)}h${n(equals.s * 0.56)}M${n(equals.x - equals.s * 0.28)} ${n(equals.y + equals.s * 0.14)}h${n(equals.s * 0.56)}`,
           { ink: GIVEN, w: 7 },
@@ -132,13 +139,31 @@ export function keys(p: Plan, lit: boolean, press: number | null): string {
       const mark = (w: number, c: string): string =>
         path(marks, { ink: c, w }) +
         (op === '/'
-          ? [-1, 1].map((s) => oval(mx, my + s * u * 0.86, dot + (w > 10 ? 3 : 0), dot + (w > 10 ? 3 : 0), { fill: c, w: 0 })).join('')
+          ? [-1, 1]
+              .map((s) =>
+                oval(mx, my + s * u * 0.86, dot + (w > 10 ? 3 : 0), dot + (w > 10 ? 3 : 0), {
+                  fill: c,
+                  w: 0,
+                }),
+              )
+              .join('')
           : '')
       return (
         (lit ? box(k.x - 5, k.y - 5, k.w + 10, k.h + 12, 22, { fill: '#fff2a8', w: 0 }) : '') +
-        box(k.x, k.y + 6, k.w, k.h - 4, 18, { fill: lit ? '#a83a18' : '#7d7468', ink: EDGE, w: 4.6 }) +
-        box(k.x, k.y + down, k.w, k.h - 7, 18, { fill: lit ? '#f0702e' : '#b3aa9c', ink: EDGE, w: 4.6 }) +
-        path(`M${n(k.x + 15)} ${n(k.y + 9 + down)}h${n(k.w - 30)}`, { ink: 'rgba(255,255,255,.5)', w: 4 }) +
+        box(k.x, k.y + 6, k.w, k.h - 4, 18, {
+          fill: lit ? '#a83a18' : '#7d7468',
+          ink: EDGE,
+          w: 4.6,
+        }) +
+        box(k.x, k.y + down, k.w, k.h - 7, 18, {
+          fill: lit ? '#f0702e' : '#b3aa9c',
+          ink: EDGE,
+          w: 4.6,
+        }) +
+        path(`M${n(k.x + 15)} ${n(k.y + 9 + down)}h${n(k.w - 30)}`, {
+          ink: 'rgba(255,255,255,.5)',
+          w: 4,
+        }) +
         mark(16, lit ? '#8e2f12' : '#8d8475') +
         mark(9, ink)
       )
@@ -159,7 +184,8 @@ export function paper(p: Plan, lines: readonly Line[], fresh: number): string {
   const h = r.h * 1
   let torn = `M${n(r.x)} ${n(r.y)}`
   const m = Math.round(r.w / 14)
-  for (let i = 0; i < m; i++) torn += `l${n(r.w / m / 2)} ${i % 2 ? -5 : -7}l${n(r.w / m / 2)} ${i % 2 ? 5 : 7}`
+  for (let i = 0; i < m; i++)
+    torn += `l${n(r.w / m / 2)} ${i % 2 ? -5 : -7}l${n(r.w / m / 2)} ${i % 2 ? 5 : 7}`
   const sheet =
     box(r.x + 5, r.y + 5, r.w, h, 3, { fill: 'rgba(60,40,30,.22)', w: 0 }) +
     path(`${torn}V${n(r.y + h)}H${n(r.x)}Z`, { fill: '#fffdf6', ink: '#8a7a66', w: 4 })
@@ -175,7 +201,11 @@ export function paper(p: Plan, lines: readonly Line[], fresh: number): string {
       const back = last ? Math.min(b.h - 8, 46) : 0
       const [a, z] = [`${comma(l.a)} ${SIGN[l.op]} ${comma(l.b)} =`, reads(l.to)]
       const room = b.w - 26 - Math.min(rowH(r) - 8, 46)
-      const size = Math.min(31, rowH(r) * 0.6, (31 * room) / (widthOf(a, 31, 700) + widthOf(z, 31, 700) + 9))
+      const size = Math.min(
+        31,
+        rowH(r) * 0.6,
+        (31 * room) / (widthOf(a, 31, 700) + widthOf(z, 31, 700) + 9),
+      )
       const [wa, wz] = [widthOf(a, size, 700), widthOf(z, size, 700)]
       const y = b.y + b.h / 2 - 3
       const arrow = last

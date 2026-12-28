@@ -1,14 +1,23 @@
 // Why it came out so (specs/stalls/w04-town-hall-errands.md TE-10): every step of the errand as a picture with everybody in it,
 // its math under it, and what the last few mean.
 import { widthOf } from '../bakery/view/writing.js'
-import { box, oval, path } from '../../town-games/draw.ts'
+import { box, oval } from '../../town-games/draw.ts'
 import type { Layout, Rect } from '../shop/kind.ts'
-import { GIVEN, MADE, sign, TERM } from '../shop/look.ts'
+import { MADE, sign, TERM } from '../shop/look.ts'
 import { comma } from '../shop/tens.ts'
-import { at, face, pig } from './folk.ts'
+import { at, face } from './folk.ts'
 import { apple, pumpkin } from './goods.ts'
 import { pack } from './pack.ts'
-import { allOf, cameOf, fullOf, restOf, rightOf, stepsOf, unitOf, type Errand, type Line } from './rounds.ts'
+import {
+  cameOf,
+  fullOf,
+  restOf,
+  rightOf,
+  stepsOf,
+  unitOf,
+  type Errand,
+  type Line,
+} from './rounds.ts'
 import { big, said, wantedAt } from './tags.ts'
 import { hadLine, reads, restLine, SIGN } from './words.ts'
 
@@ -43,7 +52,8 @@ interface Tray {
   readonly fade?: boolean
   readonly ring?: boolean
 }
-const range = (a: number, b: number): number[] => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
+const range = (a: number, b: number): number[] =>
+  Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i)
 
 function trays(e: Errand, all: readonly Tray[], r: Rect): string {
   const unit = unitOf(e.kind)
@@ -73,7 +83,13 @@ function trays(e: Errand, all: readonly Tray[], r: Rect): string {
       return at(
         p.x,
         p.y,
-        (t.ring ? box(-s.w / 2 - 6, -s.h - 6, s.w + 12, s.h + 12, 18, { ink: TERM, w: 5, more: 'stroke-dasharray="3 9"' }) : '') +
+        (t.ring
+          ? box(-s.w / 2 - 6, -s.h - 6, s.w + 12, s.h + 12, 18, {
+              ink: TERM,
+              w: 5,
+              more: 'stroke-dasharray="3 9"',
+            })
+          : '') +
           box(-s.w / 2, -s.h, s.w, s.h, 12, { fill, ink, w: 3.4 }) +
           (t.fade ? '<g opacity=".32">' : '') +
           t.all.map((k, j) => at(...spot(j), one(k))).join('') +
@@ -111,19 +127,27 @@ function pictureOf(e: Errand, l: Line): Tray[] {
     const two = e.come.way === 'two'
     return [
       { look: 'plain', all: range(0, l.a), wide: wide(l.a) },
-      { look: 'more', all: range(two ? l.a : came, (two ? l.a : came) + l.b), wide: two ? wide(l.b) : 5 },
+      {
+        look: 'more',
+        all: range(two ? l.a : came, (two ? l.a : came) + l.b),
+        wide: two ? wide(l.b) : 3,
+      },
     ]
   }
   if (l.op === '-')
     return [
       { look: 'plain', all: range(0, l.a - l.b), wide: wide(l.a) },
-      { look: 'more', all: range(l.a - l.b, l.a), wide: 5, fade: true },
+      { look: 'more', all: range(l.a - l.b, l.a), wide: 3, fade: true },
     ]
   // Shared out: who stays, as they were filled in.
   const gone = e.then?.op === '-' ? e.then.n : 0
-  const stay = [...range(0, came - gone), ...range(came, came + (e.then?.op === '+' ? e.then.n : 0))]
+  const stay = [
+    ...range(0, came - gone),
+    ...range(came, came + (e.then?.op === '+' ? e.then.n : 0)),
+  ]
   const [full, rest] = [fullOf(e), restOf(e)]
-  const cols = e.kind === 'crates' || e.kind === 'pies' ? Math.min(e.size, e.size === 4 ? 2 : 3) : e.size
+  const cols =
+    e.kind === 'crates' || e.kind === 'pies' ? Math.min(e.size, e.size === 4 ? 2 : 3) : e.size
   const out: Tray[] = range(0, full).map((g) => ({
     look: e.kind,
     all: stay.slice(g * e.size, (g + 1) * e.size),
@@ -132,7 +156,13 @@ function pictureOf(e: Errand, l: Line): Tray[] {
   if (rest)
     out.push(
       e.ask === 'all'
-        ? { look: e.kind, all: stay.slice(full * e.size), empty: e.size - rest, wide: cols, ring: true }
+        ? {
+            look: e.kind,
+            all: stay.slice(full * e.size),
+            empty: e.size - rest,
+            wide: cols,
+            ring: true,
+          }
         : { look: 'plain', all: stay.slice(full * e.size), wide: cols, ring: true },
     )
   return out
@@ -146,7 +176,12 @@ function frames({ play, corner, view, shape }: Layout, n: number): Rect[] {
   const y = play.y + (shape === 'wide' ? 2 : 0)
   if (shape === 'tall') {
     const each = (low - y - gap * (n - 1)) / (n + 0.25)
-    return range(0, n).map((i) => ({ x, y: y + i * (each + gap), w, h: i === n - 1 ? each * 1.25 : each }))
+    return range(0, n).map((i) => ({
+      x,
+      y: y + i * (each + gap),
+      w,
+      h: i === n - 1 ? each * 1.25 : each,
+    }))
   }
   if (play.h > w * 0.6) {
     const last = (shape === 'wide' ? corner.y - 12 : low - 6) - y
@@ -192,7 +227,12 @@ export function why(e: Errand, n: number, l: Layout): string {
       if (!last)
         return (
           card +
-          trays(e, pictureOf(e, s), { x: r.x + 12, y: r.y + 12, w: r.w - 24, h: r.h - size * 1.5 - 20 }) +
+          trays(e, pictureOf(e, s), {
+            x: r.x + 12,
+            y: r.y + 12,
+            w: r.w - 24,
+            h: r.h - size * 1.5 - 20,
+          }) +
           math(s, r.x + r.w / 2, foot - size * 0.86, r.w - 28, size)
         )
       // The last one: what is left over, the order's number, and the player's where it was another.
@@ -208,18 +248,29 @@ export function why(e: Errand, n: number, l: Layout): string {
       const h = tail - 8
       return (
         card +
-        trays(e, pictureOf(e, s), { x: r.x + 14, y: r.y + 14, w: r.w - 28, h: mathY - size * 0.75 - r.y - 22 }) +
+        trays(e, pictureOf(e, s), {
+          x: r.x + 14,
+          y: r.y + 14,
+          w: r.w - 28,
+          h: mathY - size * 0.75 - r.y - 22,
+        }) +
         math(s, r.x + r.w / 2, mathY, r.w - 30, size) +
         (rest ? said(r.x + r.w / 2, ay - words * 0.75, r.w - 24, rest, words, TERM, 1) : '') +
         box(ax, ay, ansW, h, 13, { fill: '#e3f7dc', ink: '#17703a', w: 4.5 }) +
         wantedAt(e, ax + ansW * 0.33, ay + h / 2, ansW * 0.5, h - 14) +
         big(ax + ansW * 0.78, ay + h / 2, ansW * 0.36, comma(right), h * 0.74, '#17703a') +
-        (had ? said(ax + ansW + 12 + hadW / 2, ay + h / 2, hadW, hadLine(n), Math.max(17 * dp, 26), MADE, 2) : '')
+        (had
+          ? said(
+              ax + ansW + 12 + hadW / 2,
+              ay + h / 2,
+              hadW,
+              hadLine(n),
+              Math.max(17 * dp, 26),
+              MADE,
+              2,
+            )
+          : '')
       )
     })
     .join('')
 }
-void pig
-void path
-void allOf
-void GIVEN

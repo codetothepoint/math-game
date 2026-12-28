@@ -37,12 +37,18 @@ export type Pose = 'stand' | 'sit' | 'walk' | 'cheer' | 'hold' | 'fork' | 'wave'
 const eyes = (x: number, y: number, gap: number, mood: Mood, r = 1.7): string =>
   mood === 'glad'
     ? path(
-        [-1, 1].map((s) => `M${n(x + s * gap - r * 1.4)} ${n(y + 0.8)}q${n(r * 1.4)} -3.6 ${n(r * 2.8)} 0`).join(''),
+        [-1, 1]
+          .map(
+            (s) => `M${n(x + s * gap - r * 1.4)} ${n(y + 0.8)}q${n(r * 1.4)} -3.6 ${n(r * 2.8)} 0`,
+          )
+          .join(''),
         { w: 1.9 },
       )
     : [-1, 1].map((s) => oval(x + s * gap, y, r, r * 1.3, { fill: INK, w: 0 })).join('') +
       (mood === 'sad'
-        ? path(`M${n(x - gap - 2.6)} ${n(y - 4)}l4 -1.8M${n(x + gap + 2.6)} ${n(y - 4)}l-4 -1.8`, { w: 1.6 })
+        ? path(`M${n(x - gap - 2.6)} ${n(y - 4)}l4 -1.8M${n(x + gap + 2.6)} ${n(y - 4)}l-4 -1.8`, {
+            w: 1.6,
+          })
         : '')
 
 /** What is on somebody's head: behind it, and over it. The head is 13 wide each way, its middle at 0, 0. */
@@ -72,8 +78,10 @@ function hair(i: number, style: number): readonly [back: string, front: string] 
       // Gone gray, with a beard.
       [
         '',
-        path('M-12.6 1Q-12.4 13.6 0 14.4T12.6 1Q9 4.4 4 3.6T-4 3.6T-12.6 1Z', { fill: '#efebe6', w }) +
-          path('M-13 -2Q-15 -8 -11 -10M13 -2Q15 -8 11 -10', { ink: '#efebe6', w: 3 }),
+        path('M-12.6 1Q-12.4 13.6 0 14.4T12.6 1Q9 4.4 4 3.6T-4 3.6T-12.6 1Z', {
+          fill: '#efebe6',
+          w,
+        }) + path('M-13 -2Q-15 -8 -11 -10M13 -2Q15 -8 11 -10', { ink: '#efebe6', w: 3 }),
       ],
       // A headscarf.
       [
@@ -102,20 +110,21 @@ export function villager(
   const legs = sit
     ? ''
     : pose === 'walk'
-      ? limb('M-3 -12L-7 -2M3 -12L7 -3', dark) +
-        path('M-10 -1h6M5 -2l5 1', { w: 5.4 })
+      ? limb('M-3 -12L-7 -2M3 -12L7 -3', dark) + path('M-10 -1h6M5 -2l5 1', { w: 5.4 })
       : limb('M-4.4 -12V-3M4.4 -12V-3', dark) + path('M-8 -1h5M3 -1h5', { w: 5.4 })
-  const arm = (d: string): string =>
-    path(d, { w: 8.2 }) + path(d, { ink: coat, w: 4.2 })
+  const arm = (d: string): string => path(d, { w: 8.2 }) + path(d, { ink: coat, w: 4.2 })
   const hand = (x: number, y: number): string => oval(x, y, 3.2, 3.2, { fill: skin, w: 1.8 })
   const arms: Readonly<Record<Pose, string>> = {
-    stand: arm('M-10 -26Q-14 -21 -12.6 -14M10 -26Q14 -21 12.6 -14') + hand(-12.6, -13) + hand(12.6, -13),
+    stand:
+      arm('M-10 -26Q-14 -21 -12.6 -14M10 -26Q14 -21 12.6 -14') + hand(-12.6, -13) + hand(12.6, -13),
     walk: arm('M-10 -26Q-15 -22 -16 -16M10 -26Q13 -21 9 -16') + hand(-16, -15) + hand(9, -15),
     sit: arm('M-10 -26Q-15 -20 -11 -13M10 -26Q15 -20 11 -13') + hand(-10.4, -12) + hand(10.4, -12),
-    cheer: arm('M-10 -26Q-17 -31 -18 -42M10 -26Q17 -31 18 -42') + hand(-18.4, -44) + hand(18.4, -44),
+    cheer:
+      arm('M-10 -26Q-17 -31 -18 -42M10 -26Q17 -31 18 -42') + hand(-18.4, -44) + hand(18.4, -44),
     hold: '',
     fork: arm('M-10 -26Q-14 -21 -11 -15M10 -26Q16 -24 17 -30') + hand(-10.4, -14) + hand(17, -31),
-    wave: arm('M-10 -26Q-14 -21 -12.6 -14M10 -26Q17 -29 18 -39') + hand(-12.6, -13) + hand(18.4, -41),
+    wave:
+      arm('M-10 -26Q-14 -21 -12.6 -14M10 -26Q17 -29 18 -39') + hand(-12.6, -13) + hand(18.4, -41),
   }
   const over =
     pose === 'hold'
@@ -156,20 +165,27 @@ export function face(i: number, mood: Mood = 'calm', kid = false): string {
 // ── the animals ──
 /** A goose facing right, about 74 high. `bib`: it has tucked its napkin in. */
 export function goose(bib = true, mood: Mood = 'calm', open = false): string {
-  const leg = (x: number): string => path(`M${n(x)} -14V-3M${n(x - 4)} -1h11`, { ink: '#e8862a', w: 4 })
+  const leg = (x: number): string =>
+    path(`M${n(x)} -14V-3M${n(x - 4)} -1h11`, { ink: '#e8862a', w: 4 })
   return (
     leg(-5) +
     leg(6) +
-    path('M-24 -28Q-40 -34 -38 -42Q-30 -40 -22 -38C-10 -44 8 -42 14 -34C18 -20 8 -10 -4 -10S-22 -16 -24 -28Z', {
-      fill: '#fffdf6',
-      w: 3,
-    }) +
+    path(
+      'M-24 -28Q-40 -34 -38 -42Q-30 -40 -22 -38C-10 -44 8 -42 14 -34C18 -20 8 -10 -4 -10S-22 -16 -24 -28Z',
+      {
+        fill: '#fffdf6',
+        w: 3,
+      },
+    ) +
     path('M-20 -30Q-6 -16 8 -28', { ink: '#cfc8ba', w: 2.6 }) +
     // The neck and the head.
-    path('M2 -32C6 -44 4 -52 6 -62Q8 -72 17 -72Q27 -71 27 -62Q26 -55 20 -53C19 -44 21 -36 15 -28Q6 -24 2 -32Z', {
-      fill: '#fffdf6',
-      w: 3,
-    }) +
+    path(
+      'M2 -32C6 -44 4 -52 6 -62Q8 -72 17 -72Q27 -71 27 -62Q26 -55 20 -53C19 -44 21 -36 15 -28Q6 -24 2 -32Z',
+      {
+        fill: '#fffdf6',
+        w: 3,
+      },
+    ) +
     path('M4 -34Q10 -29 16 -33', { ink: '#fffdf6', w: 5 }) +
     (open
       ? path('M25 -66L40 -70L30 -62L38 -56L25 -57Z', { fill: '#f4a63a', w: 2.6 })
@@ -193,19 +209,30 @@ export function goat(mood: Mood = 'glad', chew: string | null = null): string {
     path('M-29 -38Q-38 -46 -34 -52Q-28 -48 -25 -42', { fill: '#fffdf6', w: 2.8 }) +
     leg(-20) +
     leg(12) +
-    path('M-28 -40Q-14 -46 10 -42Q22 -38 20 -26Q12 -16 -14 -17Q-32 -18 -28 -40Z', { fill: '#fffdf6', w: 3 }) +
+    path('M-28 -40Q-14 -46 10 -42Q22 -38 20 -26Q12 -16 -14 -17Q-32 -18 -28 -40Z', {
+      fill: '#fffdf6',
+      w: 3,
+    }) +
     path('M-16 -42Q-20 -28 -8 -26Q0 -30 -2 -43', { fill: '#c9a57a', w: 0 }) +
     path('M-28 -40Q-14 -46 10 -42Q22 -38 20 -26Q12 -16 -14 -17Q-32 -18 -28 -40Z', { w: 3 }) +
     leg(-12) +
     leg(19) +
-    path('M17 -60Q8 -74 -1 -72Q3 -64 9 -58M23 -61Q18 -76 9 -78Q12 -68 16 -60', { fill: '#cbb592', w: 2.6 }) +
-    path('M8 -34C6 -48 8 -60 20 -62C32 -62 42 -52 45 -44Q44 -36 34 -36Q28 -36 25 -30Q14 -26 8 -34Z', {
-      fill: '#fffdf6',
-      w: 3,
+    path('M17 -60Q8 -74 -1 -72Q3 -64 9 -58M23 -61Q18 -76 9 -78Q12 -68 16 -60', {
+      fill: '#cbb592',
+      w: 2.6,
     }) +
+    path(
+      'M8 -34C6 -48 8 -60 20 -62C32 -62 42 -52 45 -44Q44 -36 34 -36Q28 -36 25 -30Q14 -26 8 -34Z',
+      {
+        fill: '#fffdf6',
+        w: 3,
+      },
+    ) +
     path('M13 -56Q0 -56 -3 -49Q6 -45 14 -50Z', { fill: '#eec3b2', w: 2.6 }) +
     path('M30 -36Q31 -26 26 -22Q23 -28 25 -34', { fill: '#efe7d8', w: 2.4 }) +
-    (mood === 'glad' ? path('M23 -52q3.4 -4.6 6.8 0', { w: 2.4 }) : oval(26, -52, 2.2, 2.8, { fill: INK, w: 0 })) +
+    (mood === 'glad'
+      ? path('M23 -52q3.4 -4.6 6.8 0', { w: 2.4 })
+      : oval(26, -52, 2.2, 2.8, { fill: INK, w: 0 })) +
     path('M34 -41q5 1.6 9 -2', { w: 2 }) +
     oval(41, -47, 1, 1.4, { fill: INK, w: 0 }) +
     (chew ? at(48, -40, chew) : '')
@@ -215,7 +242,8 @@ export function goat(mood: Mood = 'glad', chew: string | null = null): string {
 export function pig(fat = 1, mood: Mood = 'calm'): string {
   const [rx, ry] = [30 * fat, 18 + 14 * (fat - 1)]
   const y = -14 - ry
-  const leg = (x: number): string => path(`M${n(x)} -16V-3`, { w: 11 }) + path(`M${n(x)} -16V-5`, { ink: '#f08fa0', w: 6 })
+  const leg = (x: number): string =>
+    path(`M${n(x)} -16V-3`, { w: 11 }) + path(`M${n(x)} -16V-5`, { ink: '#f08fa0', w: 6 })
   const hx = rx * 0.82
   return (
     path(`M${n(-rx + 2)} ${n(y - 4)}q-10 -2 -9 -9t8 -3t-2 8`, { ink: INK, w: 6 }) +
@@ -223,7 +251,10 @@ export function pig(fat = 1, mood: Mood = 'calm'): string {
     leg(-rx * 0.5) +
     leg(rx * 0.42) +
     oval(0, y, rx, ry, { fill: '#fbb4bf', w: 3 }) +
-    path(`M${n(-rx * 0.6)} ${n(y - ry * 0.45)}q${n(rx * 0.3)} -8 ${n(rx * 0.7)} -6`, { ink: '#ffdbe0', w: 4 }) +
+    path(`M${n(-rx * 0.6)} ${n(y - ry * 0.45)}q${n(rx * 0.3)} -8 ${n(rx * 0.7)} -6`, {
+      ink: '#ffdbe0',
+      w: 4,
+    }) +
     leg(-rx * 0.2) +
     leg(rx * 0.7) +
     at(
@@ -250,22 +281,31 @@ export function pony(step = 0, coat = '#c98a4e', mane = '#6b3f1f'): string {
     path('M-29 -42Q-44 -40 -42 -18Q-36 -18 -34 -24Q-32 -34 -25 -36Z', { fill: mane, w: 2.6 }) +
     leg(-16, -swing, true) +
     leg(16, swing, true) +
-    path('M-30 -40Q-28 -48 -16 -46Q0 -42 12 -47Q26 -46 25 -32Q22 -21 8 -21Q-6 -19 -18 -21Q-31 -24 -30 -40Z', {
-      fill: coat,
-      w: 3,
-    }) +
+    path(
+      'M-30 -40Q-28 -48 -16 -46Q0 -42 12 -47Q26 -46 25 -32Q22 -21 8 -21Q-6 -19 -18 -21Q-31 -24 -30 -40Z',
+      {
+        fill: coat,
+        w: 3,
+      },
+    ) +
     leg(-22, swing) +
     leg(21, -swing) +
     // The neck, the head and its ears.
-    path('M8 -42Q14 -62 24 -70L29 -80L34 -70Q42 -68 47 -58L55 -48Q55 -40 47 -40L36 -46Q32 -38 25 -32Q12 -30 8 -42Z', {
-      fill: coat,
-      w: 3,
-    }) +
+    path(
+      'M8 -42Q14 -62 24 -70L29 -80L34 -70Q42 -68 47 -58L55 -48Q55 -40 47 -40L36 -46Q32 -38 25 -32Q12 -30 8 -42Z',
+      {
+        fill: coat,
+        w: 3,
+      },
+    ) +
     path('M47 -58L55 -48Q55 -40 47 -40L42 -43Q44 -52 47 -58Z', { fill: '#f3dcb8', w: 2.6 }) +
-    path('M29 -80Q20 -78 16 -66Q8 -56 6 -40Q14 -42 16 -50Q22 -52 21 -60Q30 -62 30 -70Q38 -66 38 -72Q36 -78 29 -80Z', {
-      fill: mane,
-      w: 2.6,
-    }) +
+    path(
+      'M29 -80Q20 -78 16 -66Q8 -56 6 -40Q14 -42 16 -50Q22 -52 21 -60Q30 -62 30 -70Q38 -66 38 -72Q36 -78 29 -80Z',
+      {
+        fill: mane,
+        w: 2.6,
+      },
+    ) +
     path('M31 -70L35 -82L40 -68Z', { fill: coat, w: 2.6 }) +
     oval(38, -60, 2.2, 3, { fill: INK, w: 0 }) +
     oval(51, -47, 1.2, 1.6, { fill: INK, w: 0 }) +

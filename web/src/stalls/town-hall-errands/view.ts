@@ -8,7 +8,7 @@ import { MADE, sign } from '../shop/look.ts'
 import { comma } from '../shop/tens.ts'
 import { fair } from './fair.ts'
 import { at } from './folk.ts'
-import { desk, horizon, room } from './hall.ts'
+import { desk, room } from './hall.ts'
 import { art } from './lessons.ts'
 import { body, keys as signs, paper, rowAt, works } from './machine.ts'
 import { plan, TAG, type Plan } from './plan.ts'
@@ -65,10 +65,14 @@ function make(shop: Shop): ShopGame<Errand> {
   let held: Held | null = null
   let ended = false
   /** Seconds since the machine began to turn, or to cough; what went into it, and what it has still to be heard doing. */
-  let crank: { t: number; from: readonly [a: number | null, b: number]; op: number; rang: boolean } | null = null
+  let crank: {
+    t: number
+    from: readonly [a: number | null, b: number]
+    op: number
+    rang: boolean
+  } | null = null
   let cough: { t: number } | null = null
   let turns = 0
-  let fresh = 1
   const spots: Spot[] = []
   const answerAt: Spot = { x: 0, y: 0, k: 1 }
 
@@ -152,7 +156,14 @@ function make(shop: Shop): ShopGame<Errand> {
               w: 4.5,
             }) +
             big(mid, r.y + r.h * 0.33, r.w - 12, comma(value), 52, on ? '#fff' : MADE) +
-            said(mid, r.y + r.h * 0.72, r.w - 8, READ[how as keyof typeof READ], Math.max(21, 13.4 * q.dp), on ? '#fff' : '#4a3b2c')
+            said(
+              mid,
+              r.y + r.h * 0.72,
+              r.w - 8,
+              READ[how as keyof typeof READ],
+              Math.max(21, 13.4 * q.dp),
+              on ? '#fff' : '#4a3b2c',
+            )
           )
         })
         .join('')
@@ -165,7 +176,11 @@ function make(shop: Shop): ShopGame<Errand> {
           : box(r.x, r.y, r.w, r.h, 16, { fill: '#e8f3ff', ink: MADE, w: 5 }) +
             big(r.x + r.w / 2, r.y + r.h / 2, r.w - 24, comma(n), r.h * 0.78, MADE)
     }
-    if (lit) out += box(q.order.x - 5, q.order.y - 5, q.order.w + 10, q.order.h + 10, 20, { ink: MADE, w: 6 })
+    if (lit)
+      out += box(q.order.x - 5, q.order.y - 5, q.order.w + 10, q.order.h + 10, 20, {
+        ink: MADE,
+        w: 6,
+      })
     put(orderG, out)
   }
   function draw(): void {
@@ -181,21 +196,29 @@ function make(shop: Shop): ShopGame<Errand> {
       rows
         .map((y) => {
           const [x0, x1] = q.string
-          return path(`M${s1(x0)} ${s1(y - 10)}Q${s1((x0 + x1) / 2)} ${s1(y - 2)} ${s1(x1)} ${s1(y - 10)}`, {
-            ink: '#8a6a48',
-            w: 5,
-          })
+          return path(
+            `M${s1(x0)} ${s1(y - 10)}Q${s1((x0 + x1) / 2)} ${s1(y - 2)} ${s1(x1)} ${s1(y - 10)}`,
+            {
+              ink: '#8a6a48',
+              w: 5,
+            },
+          )
         })
         .join(''),
     )
-    const wide = { x: q.machine.x - 64, y: q.desk, w: q.at.shape === 'tall' ? q.at.view.right - q.machine.x + 90 : q.order.x - q.machine.x + 50, h: 24 }
+    const wide = {
+      x: q.machine.x - 64,
+      y: q.desk,
+      w: q.at.shape === 'tall' ? q.at.view.right - q.machine.x + 90 : q.order.x - q.machine.x + 50,
+      h: 24,
+    }
     put(bodyG, desk(wide, q.at.view.bottom) + body(q))
     const c = busy ? Math.min(1, busy.t / 0.7) : 0
     const ring = crank ? Math.min(1, Math.max(0, (crank.t - 0.62) / 0.5)) : 1
     put(worksG, works(q, turns + ease(c), ring))
     const full = work.right !== null && (work.left !== null || !!answer)
     put(signsG, signs(q, full && !busy, busy && busy.t < 0.25 ? busy.op : null))
-    put(paperG, paper(q, lines, busy ? Math.max(0, (busy.t - 0.6) / 0.3) : fresh))
+    put(paperG, paper(q, lines, busy ? Math.max(0, (busy.t - 0.6) / 0.3) : 1))
     drawOrder(q)
     const gone = used(work)
     shadowGs.forEach((g, i) => {
@@ -212,7 +235,10 @@ function make(shop: Shop): ShopGame<Errand> {
       q.tags
         .map((r) => {
           const [x, y] = [r.x + r.w / 2, r.y + 2]
-          return box(x - 7, y - 19, 14, 34, 5, { fill: '#e2ac6c', ink: '#5d3312', w: 3.6 }) + path(`M${s1(x - 5)} ${s1(y - 3)}h10`, { ink: '#5d3312', w: 3 })
+          return (
+            box(x - 7, y - 19, 14, 34, 5, { fill: '#e2ac6c', ink: '#5d3312', w: 3.6 }) +
+            path(`M${s1(x - 5)} ${s1(y - 3)}h10`, { ink: '#5d3312', w: 3 })
+          )
         })
         .join(''),
     )
@@ -224,15 +250,15 @@ function make(shop: Shop): ShopGame<Errand> {
       if (!g || !s) return
       put(g, tag(e, t))
       const going = busy?.from.includes(i)
-      const inHand = held?.what === 'tag' && held.i === i && held.moved
+      const hand = held?.what === 'tag' && held.i === i && held.moved ? held : null
       const hidden = gone.includes(i) && !(going && sink > 0)
       g.style.display = hidden ? 'none' : ''
       if (hidden) return
-      if (inHand) {
+      if (hand) {
         const k = Math.max(q.k, q.slotK) * 1.06
         g.setAttribute(
           'transform',
-          `translate(${s1(held!.at.x - held!.by.x * TAG.w * k)} ${s1(held!.at.y - held!.by.y * TAG.h * k)}) rotate(-4) scale(${k.toFixed(3)})`,
+          `translate(${s1(hand.at.x - hand.by.x * TAG.w * k)} ${s1(hand.at.y - hand.by.y * TAG.h * k)}) rotate(-4) scale(${k.toFixed(3)})`,
         )
         return
       }
@@ -270,7 +296,8 @@ function make(shop: Shop): ShopGame<Errand> {
     // A cough: it shakes, and lets off three puffs.
     const t = cough ? cough.t / COUGH : 1
     const shake = t < 0.6 ? Math.sin(t * 60) * 5 * (1 - t) : 0
-    for (const g of [bodyG, worksG, signsG]) g.setAttribute('transform', `translate(${s1(shake)} 0)`)
+    for (const g of [bodyG, worksG, signsG])
+      g.setAttribute('transform', `translate(${s1(shake)} 0)`)
     put(
       puffG,
       t < 1
@@ -282,7 +309,10 @@ function make(shop: Shop): ShopGame<Errand> {
                 : `<g opacity="${(1 - u * u).toFixed(2)}">${at(
                     q.machine.x + q.machine.w / 2 + (i - 1) * 46 * (0.6 + u),
                     q.machine.y - 26 - u * 60,
-                    path('M-24 8Q-34 -8 -18 -14Q-12 -28 4 -22Q22 -26 23 -8Q32 8 14 12Q-4 18 -24 8Z', { fill: '#e6e2ea', ink: '#8b8f9d', w: 4 }),
+                    path(
+                      'M-24 8Q-34 -8 -18 -14Q-12 -28 4 -22Q22 -26 23 -8Q32 8 14 12Q-4 18 -24 8Z',
+                      { fill: '#e6e2ea', ink: '#8b8f9d', w: 4 },
+                    ),
                     0.6 + u * 0.8,
                   )}</g>`
             })
@@ -292,11 +322,27 @@ function make(shop: Shop): ShopGame<Errand> {
   }
 
   // ── keys ──
-  const tagKeys: Key[] = tagGs.map((_, i) => stage.key('', () => { tapTag(i) }))
-  const opKeys: Key[] = OPS.map((op) => stage.key(NAME.key[op], () => { press(op) }))
-  const undoKey = stage.key('', () => { undo() })
-  const orderKey = stage.key('', () => { tapOrder() })
-  const threeKeys: Key[] = READS.map((r) => stage.key('', () => { choose(r) }))
+  const tagKeys: Key[] = tagGs.map((_, i) =>
+    stage.key('', () => {
+      tapTag(i)
+    }),
+  )
+  const opKeys: Key[] = OPS.map((op) =>
+    stage.key(NAME.key[op], () => {
+      press(op)
+    }),
+  )
+  const undoKey = stage.key('', () => {
+    undo()
+  })
+  const orderKey = stage.key('', () => {
+    tapOrder()
+  })
+  const threeKeys: Key[] = READS.map((r) =>
+    stage.key('', () => {
+      choose(r)
+    }),
+  )
   function placeKeys(): void {
     const e = now()
     const q = p()
@@ -430,7 +476,12 @@ function make(shop: Shop): ShopGame<Errand> {
     shop.play('cog')
     turns = Math.round(turns)
     set(next, NAME.did({ a: a.n, op, b: tags[right]?.n ?? 0, to }))
-    crank = { t: shop.calm ? CRANK : 0, from: [answer ? null : left, right], op: OPS.indexOf(op), rang: false }
+    crank = {
+      t: shop.calm ? CRANK : 0,
+      from: [answer ? null : left, right],
+      op: OPS.indexOf(op),
+      rang: false,
+    }
     refresh()
     stage.wake()
   }
@@ -492,7 +543,8 @@ function make(shop: Shop): ShopGame<Errand> {
       const r = { x: s.x, y: s.y, w: TAG.w * s.k, h: TAG.h * s.k }
       if (inside(r, a, 4)) return { what: 'tag', i, at: a, by: by(r), moved: false }
     }
-    if (sums().answer && inside(q.left, a, 4)) return { what: 'answer', at: a, by: by(q.left), moved: false }
+    if (sums().answer && inside(q.left, a, 4))
+      return { what: 'answer', at: a, by: by(q.left), moved: false }
     return null
   }
   const finger: Finger = {
@@ -533,9 +585,17 @@ function make(shop: Shop): ShopGame<Errand> {
         }
         spots[h.i] = spot
         const [l, r] = [on(q.left, 14), on(q.right, 14)]
-        const nearer = l && r ? (mid.x < (q.left.x + q.right.x + q.right.w) / 2 ? 'left' : 'right') : l ? 'left' : 'right'
+        const nearer =
+          l && r
+            ? mid.x < (q.left.x + q.right.x + q.right.w) / 2
+              ? 'left'
+              : 'right'
+            : l
+              ? 'left'
+              : 'right'
         if (l || r) slotIn(h.i, nearer)
-        else if (inside(q.machine, a, 6) && work.left !== h.i && work.right !== h.i) slotIn(h.i, null)
+        else if (inside(q.machine, a, 6) && work.left !== h.i && work.right !== h.i)
+          slotIn(h.i, null)
         else if (work.left === h.i || work.right === h.i) takeOut(h.i)
         else {
           shop.play('back')
@@ -586,7 +646,6 @@ function make(shop: Shop): ShopGame<Errand> {
       ended = false
       crank = cough = null
       turns = 0
-      fresh = 1
       playG.style.display = ''
       show.clear()
       kept = null
@@ -621,6 +680,7 @@ function make(shop: Shop): ShopGame<Errand> {
       refresh()
     },
     frame(dt) {
+      if (ended) show.frame()
       if (!round || ended) return false
       let going = glide(dt)
       if (crank) {
@@ -670,4 +730,3 @@ export const ERRANDS: Kind<Errand> = {
   room,
   make,
 }
-void horizon

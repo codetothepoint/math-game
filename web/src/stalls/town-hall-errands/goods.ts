@@ -1,7 +1,7 @@
 // What the festival of specs/stalls/w04-town-hall-errands.md needs, and what it is brought in: tables, wagons, boats, crates and
 // pies, each as long as what it holds, so that a place with nothing in it is seen. Everything stands on y = 0 with its middle
 // at x = 0. `under` is behind what it holds, and `over` in front.
-import { box, INK, oval, path } from '../../town-games/draw.ts'
+import { box, oval, path } from '../../town-games/draw.ts'
 import type { Point } from '../../town-games/stage.ts'
 import { at, pony } from './folk.ts'
 import type { By, Kind } from './rounds.ts'
@@ -23,11 +23,18 @@ const inRow = (k: number, gap: number, y: number): Point[] =>
   many(k, (i) => ({ x: (i - (k - 1) / 2) * gap, y }))
 
 export function pumpkin(white = false, r = 12): string {
-  const [body, rib, ink] = white ? ['#fff8e6', '#d8c9a4', '#7a6a48'] : ['#f58a2c', '#c75f12', '#6e3208']
+  const [body, rib, ink] = white
+    ? ['#fff8e6', '#d8c9a4', '#7a6a48']
+    : ['#f58a2c', '#c75f12', '#6e3208']
   const k = r / 12
   return (
-    path(`M${n(-1 * k)} ${n(-19 * k)}q${n(0.4 * k)} ${n(-6 * k)} ${n(5 * k)} ${n(-6 * k)}`, { w: 6.4 * k + 1 }) +
-    path(`M${n(-1 * k)} ${n(-19 * k)}q${n(0.4 * k)} ${n(-6 * k)} ${n(5 * k)} ${n(-6 * k)}`, { ink: '#5c9a3c', w: 3 * k }) +
+    path(`M${n(-1 * k)} ${n(-19 * k)}q${n(0.4 * k)} ${n(-6 * k)} ${n(5 * k)} ${n(-6 * k)}`, {
+      w: 6.4 * k + 1,
+    }) +
+    path(`M${n(-1 * k)} ${n(-19 * k)}q${n(0.4 * k)} ${n(-6 * k)} ${n(5 * k)} ${n(-6 * k)}`, {
+      ink: '#5c9a3c',
+      w: 3 * k,
+    }) +
     oval(0, -10 * k, 13.4 * k, 10 * k, { fill: body, ink, w: 2.6 }) +
     path(
       `M0 ${n(-19 * k)}V${n(-1.4 * k)}M${n(-6 * k)} ${n(-18 * k)}Q${n(-9.4 * k)} ${n(-10 * k)} ${n(-6 * k)} ${n(-2 * k)}M${n(6 * k)} ${n(-18 * k)}Q${n(9.4 * k)} ${n(-10 * k)} ${n(6 * k)} ${n(-2 * k)}`,
@@ -36,11 +43,16 @@ export function pumpkin(white = false, r = 12): string {
   )
 }
 export function apple(green = false, r = 11): string {
-  const [body, ink, hi] = green ? ['#9bcf4a', '#456d16', '#dcf2a8'] : ['#e8423a', '#7d1712', '#ff9b8c']
+  const [body, ink, hi] = green
+    ? ['#9bcf4a', '#456d16', '#dcf2a8']
+    : ['#e8423a', '#7d1712', '#ff9b8c']
   const k = r / 11
   return (
     path(`M0 ${n(-17 * k)}q0 ${n(-5 * k)} ${n(3 * k)} ${n(-7 * k)}`, { ink: '#5a3a1c', w: 2.6 }) +
-    path(`M${n(2 * k)} ${n(-19 * k)}q${n(3 * k)} ${n(-5 * k)} ${n(9 * k)} ${n(-3 * k)}q${n(-3 * k)} ${n(5 * k)} ${n(-9 * k)} ${n(3 * k)}Z`, { fill: '#5da05a', ink: '#2c5a2a', w: 1.8 }) +
+    path(
+      `M${n(2 * k)} ${n(-19 * k)}q${n(3 * k)} ${n(-5 * k)} ${n(9 * k)} ${n(-3 * k)}q${n(-3 * k)} ${n(5 * k)} ${n(-9 * k)} ${n(3 * k)}Z`,
+      { fill: '#5da05a', ink: '#2c5a2a', w: 1.8 },
+    ) +
     path(
       `M0 ${n(-17 * k)}C${n(-6 * k)} ${n(-21 * k)} ${n(-12 * k)} ${n(-17 * k)} ${n(-11.4 * k)} ${n(-10 * k)}S${n(-5 * k)} 0 0 ${n(-1.4 * k)}S${n(11 * k)} ${n(-3 * k)} ${n(11.4 * k)} ${n(-10 * k)}S${n(6 * k)} ${n(-21 * k)} 0 ${n(-17 * k)}Z`,
       { fill: body, ink, w: 2.5 },
@@ -53,13 +65,21 @@ export const plate = (full = true, r = 15): string =>
   oval(0, 0, r, r * 0.42, { fill: '#fff', w: 2.6 }) +
   oval(0, -0.6, r * 0.62, r * 0.22, { fill: '#e6eef4', ink: '#b8c8d6', w: 1.4 }) +
   (full
-    ? path(`M${n(-r * 0.52)} -1L${n(r * 0.1)} ${n(-r * 0.62)}L${n(r * 0.6)} -2V${n(r * 0.12)}H${n(-r * 0.5)}Z`, {
-        fill: '#e2a04a',
-        ink: '#6d340f',
+    ? path(
+        `M${n(-r * 0.52)} -1L${n(r * 0.1)} ${n(-r * 0.62)}L${n(r * 0.6)} -2V${n(r * 0.12)}H${n(-r * 0.5)}Z`,
+        {
+          fill: '#e2a04a',
+          ink: '#6d340f',
+          w: 2.2,
+        },
+      ) +
+      path(`M${n(-r * 0.4)} ${n(-r * 0.02)}L${n(r * 0.52)} ${n(-r * 0.06)}`, {
+        ink: '#e8423a',
         w: 2.2,
-      }) + path(`M${n(-r * 0.4)} ${n(-r * 0.02)}L${n(r * 0.52)} ${n(-r * 0.06)}`, { ink: '#e8423a', w: 2.2 })
+      })
     : '')
-const napkin = (x: number, y: number): string => path(`M${n(x)} ${n(y)}l7 -2l1.6 6l-7 2Z`, { fill: '#e4573d', w: 1.6 })
+const napkin = (x: number, y: number): string =>
+  path(`M${n(x)} ${n(y)}l7 -2l1.6 6l-7 2Z`, { fill: '#e4573d', w: 1.6 })
 
 /** Chairs behind it, one for each, and a cloth with a plate for each. */
 export function table(k: number, plates = true, served = 0): Holder {
@@ -67,8 +87,11 @@ export function table(k: number, plates = true, served = 0): Holder {
   const x = -w / 2
   const seats = inRow(k, 44, -20)
   const chair = ({ x }: Point): string =>
-    path(`M${n(x - 13)} -30V-58Q${n(x)} -66 ${n(x + 13)} -58V-30Z`, { fill: '#d08a48', ink: '#6e3c17', w: 3 }) +
-    path(`M${n(x - 5)} -34V-56M${n(x + 5)} -34V-56`, { ink: '#8a5426', w: 3 })
+    path(`M${n(x - 13)} -30V-58Q${n(x)} -66 ${n(x + 13)} -58V-30Z`, {
+      fill: '#d08a48',
+      ink: '#6e3c17',
+      w: 3,
+    }) + path(`M${n(x - 5)} -34V-56M${n(x + 5)} -34V-56`, { ink: '#8a5426', w: 3 })
   let scallop = `M${n(x)} -38H${n(x + w)}V-18`
   const waves = k * 2
   for (let i = 0; i < waves; i++) scallop += `q${n(-w / waves / 2)} 8 ${n(-w / waves)} 0`
@@ -81,11 +104,23 @@ export function table(k: number, plates = true, served = 0): Holder {
       path(`M${n(x + 10)} -20V-1M${n(x + w - 10)} -20V-1`, { w: 8 }) +
       path(`M${n(x + 10)} -20V-2.6M${n(x + w - 10)} -20V-2.6`, { ink: '#d08a48', w: 3.4 }) +
       path(`${scallop}Z`, { fill: '#fff7e2', w: 3 }) +
-      path(many(k, (i) => `M${n(x + 7 + i * 44 + 8)} -37V-20M${n(x + 7 + i * 44 + 30)} -37V-20`).join(''), {
-        ink: '#f0a29a',
-        w: 5,
-      }) +
-      (plates ? seats.map((s, i) => at(s.x, -37, plate(i < served, i < served ? 13 : 11)) + napkin(s.x + 14, -39)).join('') : ''),
+      path(
+        many(k, (i) => `M${n(x + 7 + i * 44 + 8)} -37V-20M${n(x + 7 + i * 44 + 30)} -37V-20`).join(
+          '',
+        ),
+        {
+          ink: '#f0a29a',
+          w: 5,
+        },
+      ) +
+      (plates
+        ? seats
+            .map(
+              (s, i) =>
+                at(s.x, -37, plate(i < served, i < served ? 13 : 11)) + napkin(s.x + 14, -39),
+            )
+            .join('')
+        : ''),
   }
 }
 const wheel = (x: number, r: number, turn = 0): string =>
@@ -94,7 +129,10 @@ const wheel = (x: number, r: number, turn = 0): string =>
     -r,
     oval(0, 0, r, r, { fill: '#fff3da', w: 4.6 }) +
       `<g transform="rotate(${n(turn)})">` +
-      path(`M${n(-r + 2)} 0H${n(r - 2)}M0 ${n(-r + 2)}V${n(r - 2)}M${n(-r * 0.66)} ${n(-r * 0.66)}L${n(r * 0.66)} ${n(r * 0.66)}M${n(-r * 0.66)} ${n(r * 0.66)}L${n(r * 0.66)} ${n(-r * 0.66)}`, { ink: '#a3673a', w: 2.4 }) +
+      path(
+        `M${n(-r + 2)} 0H${n(r - 2)}M0 ${n(-r + 2)}V${n(r - 2)}M${n(-r * 0.66)} ${n(-r * 0.66)}L${n(r * 0.66)} ${n(r * 0.66)}M${n(-r * 0.66)} ${n(r * 0.66)}L${n(r * 0.66)} ${n(-r * 0.66)}`,
+        { ink: '#a3673a', w: 2.4 },
+      ) +
       '</g>' +
       oval(0, 0, r * 0.28, r * 0.28, { fill: '#a3673a', w: 2.2 }),
   )
@@ -128,7 +166,9 @@ export function wagon(k: number, hay: boolean, roll = 0, pulled = true): Holder 
       path(`M${n(x + 6)} -29H${n(x + bed - 6)}`, { ink: 'rgba(255,255,255,.45)', w: 3 }) +
       (hay
         ? path(
-            many(k * 2, (i) => `M${n(x + 8 + i * 17)} -34l3 7M${n(x + 14 + i * 17)} -35l-1 6`).join(''),
+            many(k * 2, (i) => `M${n(x + 8 + i * 17)} -34l3 7M${n(x + 14 + i * 17)} -35l-1 6`).join(
+              '',
+            ),
             { ink: '#f6d768', w: 3 },
           )
         : path(`M${n(x + 6)} -20H${n(x + bed - 6)}`, { ink: '#fbc231', w: 3 })) +
@@ -142,21 +182,32 @@ export function boat(k: number, roll = 0): Holder {
   const seats = many(k, (i) => ({ x: x + 28 + 16 + i * 32, y: -18 }))
   let wave = `M${n(x - 6)} -3`
   const m = Math.round((w + 12) / 24)
-  for (let i = 0; i < m; i++) wave += `q${n((w + 12) / m / 4)} -6 ${n((w + 12) / m / 2)} 0t${n((w + 12) / m / 2)} 0`
+  for (let i = 0; i < m; i++)
+    wave += `q${n((w + 12) / m / 4)} -6 ${n((w + 12) / m / 2)} 0t${n((w + 12) / m / 2)} 0`
   const bob = Math.sin(roll * Math.PI * 4) * 2
   return {
     w,
     h: 82,
     seats,
-    under:
-      path(`M${n(x)} -36L${n(x + 22)} -28H${n(x + w - 22)}L${n(x + w)} -38V-20H${n(x)}Z`, { fill: '#a34a28', w: 3 }),
+    under: path(`M${n(x)} -36L${n(x + 22)} -28H${n(x + w - 22)}L${n(x + w)} -38V-20H${n(x)}Z`, {
+      fill: '#a34a28',
+      w: 3,
+    }),
     over:
-      path(`M${n(x)} -36Q${n(x + 14)} -27 ${n(x + 26)} -26H${n(x + w - 26)}Q${n(x + w - 12)} -28 ${n(x + w)} -40Q${n(x + w - 4)} -4 ${n(x + w - 34)} -1H${n(x + 30)}Q${n(x + 4)} -4 ${n(x)} -36Z`, {
-        fill: '#e4573d',
-        w: 3.4,
-      }) +
+      path(
+        `M${n(x)} -36Q${n(x + 14)} -27 ${n(x + 26)} -26H${n(x + w - 26)}Q${n(x + w - 12)} -28 ${n(x + w)} -40Q${n(x + w - 4)} -4 ${n(x + w - 34)} -1H${n(x + 30)}Q${n(x + 4)} -4 ${n(x)} -36Z`,
+        {
+          fill: '#e4573d',
+          w: 3.4,
+        },
+      ) +
       path(`M${n(x + 9)} -20H${n(x + w - 9)}`, { ink: '#fff3da', w: 4 }) +
-      at(0, bob, path(`${wave}V7H${n(x - 6)}Z`, { fill: '#7cc9ee', w: 0 }) + path(wave, { ink: '#2f7ea6', w: 3 })),
+      at(
+        0,
+        bob,
+        path(`${wave}V7H${n(x - 6)}Z`, { fill: '#7cc9ee', w: 0 }) +
+          path(wave, { ink: '#2f7ea6', w: 3 }),
+      ),
   }
 }
 const crateGrid = (k: number): readonly [cols: number, rows: number] =>
@@ -176,8 +227,19 @@ export function crate(k: number): Holder {
     seats,
     under:
       box(x, -h, w, h, 4, { fill: '#8a5426', w: 3.4 }) +
-      path(many(rows, (r) => `M${n(x + 4)} ${n(-14 - r * 24)}H${n(x + w - 4)}`).join(''), { ink: '#a3673a', w: 11 }) +
-      seats.map((s) => oval(s.x, s.y - 9, 10, 8, { ink: 'rgba(255,225,180,.55)', w: 2, more: 'stroke-dasharray="3 5"' })).join(''),
+      path(many(rows, (r) => `M${n(x + 4)} ${n(-14 - r * 24)}H${n(x + w - 4)}`).join(''), {
+        ink: '#a3673a',
+        w: 11,
+      }) +
+      seats
+        .map((s) =>
+          oval(s.x, s.y - 9, 10, 8, {
+            ink: 'rgba(255,225,180,.55)',
+            w: 2,
+            more: 'stroke-dasharray="3 5"',
+          }),
+        )
+        .join(''),
     over:
       box(x - 3, -9, w + 6, 9, 3, { fill: '#e2ac6c', ink: '#5d3312', w: 3 }) +
       box(x - 3, -h - 2, 9, h + 2, 3, { fill: '#e2ac6c', ink: '#5d3312', w: 3 }) +
@@ -231,7 +293,10 @@ export function pie(k: number, baked = false): Holder {
           path(dome, { ink: '#f0b85c', w: 5 }) +
           path(lattice, { ink: '#f0b85c', w: 3.4 })
         : '') +
-      path(`M${n(x)} -20H${n(x + w)}L${n(x + w - 13)} -1H${n(x + 13)}Z`, { fill: '#8fb8d8', w: 3.2 }) +
+      path(`M${n(x)} -20H${n(x + w)}L${n(x + w - 13)} -1H${n(x + 13)}Z`, {
+        fill: '#8fb8d8',
+        w: 3.2,
+      }) +
       path(`M${n(x + 14)} -11H${n(x + w - 14)}`, { ink: '#e4f1fa', w: 3 }) +
       path(`${edge}V-16H${n(x - 4)}Z`, { fill: '#f0b85c', ink: '#6d340f', w: 3 }),
   }
@@ -246,9 +311,15 @@ export function basket(k: number): Holder {
     seats,
     under: path(`M${n(x + 2)} -30H${n(x + w - 2)}V-14H${n(x + 2)}Z`, { fill: '#7f4c27', w: 3 }),
     over:
-      path(`M${n(x)} -27H${n(x + w)}L${n(x + w - 9)} -1H${n(x + 9)}Z`, { fill: '#d9a566', w: 3.2 }) +
+      path(`M${n(x)} -27H${n(x + w)}L${n(x + w - 9)} -1H${n(x + 9)}Z`, {
+        fill: '#d9a566',
+        w: 3.2,
+      }) +
       path(
-        many(Math.floor((w - 22) / 15), (i) => `M${n(x + 14 + i * 15)} -19v5M${n(x + 21 + i * 15)} -10v5`).join(''),
+        many(
+          Math.floor((w - 22) / 15),
+          (i) => `M${n(x + 14 + i * 15)} -19v5M${n(x + 21 + i * 15)} -10v5`,
+        ).join(''),
         { ink: '#8a5426', w: 3.4 },
       ) +
       box(x - 4, -31, w + 8, 9, 4, { fill: '#c98546', w: 3 }),
@@ -264,21 +335,35 @@ export function furrow(k: number): Holder {
     h: 38,
     seats,
     under:
-      path(`M${n(x)} 0Q${n(x + 4)} -14 ${n(x + 20)} -13H${n(x + w - 20)}Q${n(x + w - 4)} -14 ${n(x + w)} 0Z`, {
-        fill: '#a9714a',
-        ink: '#6e4a2a',
-        w: 3,
-      }) +
-      path(seats.map((s) => `M${n(s.x - 15)} -12q-6 -9 1 -13q6 5 -1 13M${n(s.x - 15)} -12q8 -4 6 -10`).join(''), {
-        fill: '#6cab55',
-        ink: '#2f6b2a',
-        w: 2.2,
-      }),
+      path(
+        `M${n(x)} 0Q${n(x + 4)} -14 ${n(x + 20)} -13H${n(x + w - 20)}Q${n(x + w - 4)} -14 ${n(x + w)} 0Z`,
+        {
+          fill: '#a9714a',
+          ink: '#6e4a2a',
+          w: 3,
+        },
+      ) +
+      path(
+        seats
+          .map((s) => `M${n(s.x - 15)} -12q-6 -9 1 -13q6 5 -1 13M${n(s.x - 15)} -12q8 -4 6 -10`)
+          .join(''),
+        {
+          fill: '#6cab55',
+          ink: '#2f6b2a',
+          w: 2.2,
+        },
+      ),
     over: path(`M${n(x + 14)} -4H${n(x + w - 14)}`, { ink: '#c98f63', w: 3 }),
   }
 }
 export const bring = (by: By, k: number, roll = 0): Holder =>
-  by === 'wagon' ? wagon(k, false, roll) : by === 'boat' ? boat(k, roll) : by === 'row' ? furrow(k) : basket(k)
+  by === 'wagon'
+    ? wagon(k, false, roll)
+    : by === 'boat'
+      ? boat(k, roll)
+      : by === 'row'
+        ? furrow(k)
+        : basket(k)
 /** What is wanted, by its kind. */
 export function wanted(kind: Kind, k: number, done = false, roll = 0): Holder {
   switch (kind) {
@@ -301,8 +386,10 @@ export const trough = (w: number): Holder => ({
   seats: [],
   under: box(-w / 2, -26, w, 14, 3, { fill: '#6e4a2a', w: 3 }),
   over:
-    path(`M${n(-w / 2 - 4)} -22H${n(w / 2 + 4)}L${n(w / 2 - 6)} -2H${n(-w / 2 + 6)}Z`, { fill: '#b98552', w: 3.2 }) +
-    path(`M${n(-w / 2 + 6)} -13H${n(w / 2 - 6)}`, { ink: '#8a5426', w: 2.6 }),
+    path(`M${n(-w / 2 - 4)} -22H${n(w / 2 + 4)}L${n(w / 2 - 6)} -2H${n(-w / 2 + 6)}Z`, {
+      fill: '#b98552',
+      w: 3.2,
+    }) + path(`M${n(-w / 2 + 6)} -13H${n(w / 2 - 6)}`, { ink: '#8a5426', w: 2.6 }),
 })
 /** Steps, notes, bunting and other small things. */
 export const note = (x: number, y: number, fill: string, two = false): string =>
@@ -310,11 +397,19 @@ export const note = (x: number, y: number, fill: string, two = false): string =>
     x,
     y,
     two
-      ? path('M-6 6V-10L8 -13V3', { w: 3 }) + oval(-9, 7, 4.4, 3.4, { fill, w: 2.2 }) + oval(5, 4, 4.4, 3.4, { fill, w: 2.2 })
+      ? path('M-6 6V-10L8 -13V3', { w: 3 }) +
+          oval(-9, 7, 4.4, 3.4, { fill, w: 2.2 }) +
+          oval(5, 4, 4.4, 3.4, { fill, w: 2.2 })
       : path('M3 7V-10q7 2 6 9', { w: 3 }) + oval(-1, 8, 4.8, 3.6, { fill, w: 2.2 }),
   )
 export const flag = (x: number, y: number, fill: string): string =>
-  at(x, y, path('M0 0V-40', { w: 5 }) + path('M0 0V-39', { ink: '#d9a566', w: 2 }) + path('M1 -40L26 -31L1 -22Z', { fill, w: 2.8 }))
+  at(
+    x,
+    y,
+    path('M0 0V-40', { w: 5 }) +
+      path('M0 0V-39', { ink: '#d9a566', w: 2 }) +
+      path('M1 -40L26 -31L1 -22Z', { fill, w: 2.8 }),
+  )
 export const kite = (x: number, y: number, fill: string, turn = 14): string =>
   at(
     x,

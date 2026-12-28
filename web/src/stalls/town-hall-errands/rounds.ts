@@ -22,16 +22,7 @@ export type Come =
   | { readonly way: 'two'; readonly a: number; readonly b: number }
   | { readonly way: 'lot'; readonly a: number }
 /** What a tag of the story says, beside its number. */
-export type What =
-  | By
-  | 'each'
-  | 'first'
-  | 'second'
-  | 'lot'
-  | 'more'
-  | 'fewer'
-  | 'size'
-  | Spare
+export type What = By | 'each' | 'first' | 'second' | 'lot' | 'more' | 'fewer' | 'size' | Spare
 export interface Tag {
   readonly n: number
   readonly what: What
@@ -158,7 +149,9 @@ export function lucky(e: Errand): string[] {
   const right = rightOf(e)
   const reads = (a: Answer): number[] => (a.rest ? [a.n, a.n + 1, a.rest] : [a.n])
   const key = (a: number, op: Op, b: number): string =>
-    op === '+' || op === 'x' ? [a, b].sort((p, q) => p - q).join(op) : `${String(a)}${op}${String(b)}`
+    op === '+' || op === 'x'
+      ? [a, b].sort((p, q) => p - q).join(op)
+      : `${String(a)}${op}${String(b)}`
   const own = stepsOf(e)
     .map((s) => key(s.a, s.op, s.b))
     .join(', ')
