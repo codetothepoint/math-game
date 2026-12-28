@@ -41,6 +41,7 @@ import {
   type OffersWork,
 } from '../../src/stalls/savings-office/work.ts'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
+import { MEANS } from '../../src/stalls/shop/hollow.ts'
 
 const SLIDING = [1, 2, 3, 5] as const
 const rates = (level: (typeof SLIDING)[number], from = ROUNDS.pool(level)): RateRound[] =>
@@ -500,11 +501,16 @@ describe('the words', () => {
     for (const r of all) {
       const top = words.openingOf(r)
       expect(top.split(' ').length, top).toBeLessThanOrEqual(8)
+      expect(words.secondOf(r).split(' ').length, words.secondOf(r)).toBeLessThanOrEqual(8)
       said.add(top).add(words.secondOf(r)).add(words.told(r))
       if (r.kind === 'rate') {
-        const { start, goal } = words.banner(r)
-        expect(top).toContain(goal)
-        if (start) expect(top).toContain(start)
+        // HS-02: its numbers are on chips, the start in teal where it has one, and the goal in gold.
+        const chips = words.goalOf(r).filter((b) => typeof b !== 'string')
+        expect(chips.map((c) => c.fill)).toEqual(
+          r.level === 3 ? [MEANS.goal] : [MEANS.much, MEANS.goal],
+        )
+        const goal = outcome(r, r.percent).goal
+        expect(chips.at(-1)?.chip).toBe(r.level === 3 ? goal.slice(1) : goal)
       }
       for (const w of works(r)) {
         const line = words.lineFor(r, w)
@@ -543,7 +549,7 @@ describe('the words', () => {
       'Pick the rate for every four months.',
       'Pick the rate for each quarter.',
     ])
-    expect(second(5, 2)).toBe('It loses the same share in both years. Pick it.')
+    expect(second(5, 2)).toBe('Pick the share it loses every year.')
     const [one, five] = [firstRate(1), firstRate(5)]
     expect(words.NAME.value(one, slide(one, fresh(one), 6))).toBe(
       '22 percent, 122 dollars after a year',

@@ -1,5 +1,7 @@
 // specs/stalls/w09-savings-office.md: every word the Savings Office shows or a screen reader reads.
 import type { LessonPage } from '../bakery/logic/copy.ts'
+import { spoken as read, type Bit } from '../shop/board.ts'
+import { chipOf } from '../shop/hollow.ts'
 import { comma } from '../shop/tens.ts'
 import {
   dialed,
@@ -24,8 +26,6 @@ import {
 import { percentOf, type OffersWork, type RateWork, type Work } from './work.ts'
 
 const dollars = (v: number): string => `$${comma(v)}`
-/** "both years", "all three years". */
-const all = (r: RateRound): string => (r.times === 2 ? 'both years' : 'all three years')
 /** Level 3's clocks: how the year is split, what a part is called and how many months it has. */
 const PART = {
   2: { every: 'every six months', pick: 'for each half', months: 6 },
@@ -33,28 +33,26 @@ const PART = {
   4: { every: 'every quarter', pick: 'for each quarter', months: 3 },
 } as const
 
-export const OPENING = 'Grow $100 into $144 in 2 years.'
-export const OPENING_OFFERS = 'Which offer pays the most in a year?'
-/** The banner's first line. Its numbers stand in it exactly as `banner` gives them, so that they can be colored (HS-01). */
-export function openingOf(r: SavingsRound): string {
-  if (r.kind === 'offers') return OPENING_OFFERS
-  const { goal } = banner(r)
-  if (r.level === 3) return `Grow ${goal} a year, paid ${PART[r.times].every}.`
-  if (r.thing) return `This ${r.thing} drops from ${dollars(r.start)} to ${goal}.`
-  return `Grow ${dollars(r.start)} into ${goal} in ${String(r.times)} years.`
-}
-/** The numbers in the first line: the start in teal, where it has one, and the goal in gold (HS-02). */
-export function banner(r: RateRound): { readonly start: string | null; readonly goal: string } {
-  const goal = outcome(r, r.percent).goal
-  if (r.level !== 3) return { start: dollars(r.start), goal }
+/** The banner's second line in the shop's first round (HS-01). */
+export const OPENING = 'Pick one yearly rate for both years.'
+/** The banner's first line: the start in teal, where it has one, and the goal in gold (HS-02). */
+export function goalOf(r: SavingsRound): readonly Bit[] {
+  if (r.kind === 'offers') return ['Which offer pays the most in a year?']
+  const start = chipOf(dollars(r.start), 'much')
+  const need = outcome(r, r.percent).goal
   // 144% of what there was is 44% more.
-  return { start: null, goal: goal.slice(1) }
+  const goal = chipOf(r.level === 3 ? need.slice(1) : need, 'goal')
+  if (r.level === 3) return ['Grow ', goal, ` a year, paid ${PART[r.times].every}.`]
+  if (r.thing) return [`This ${r.thing} drops from `, start, ' to ', goal, '.']
+  return ['Grow ', start, ' into ', goal, ` in ${String(r.times)} years.`]
 }
+export const openingOf = (r: SavingsRound): string => read(goalOf(r))
+/** Its second. */
 export function secondOf(r: SavingsRound): string {
   if (r.kind === 'offers') return 'Put them on the same clock first.'
   if (r.level === 3) return `Pick the rate ${PART[r.times].pick}.`
-  if (r.level === 5) return `It loses the same share in ${all(r)}. Pick it.`
-  return `Pick one yearly rate for ${all(r)}.`
+  if (r.level === 5) return 'Pick the share it loses every year.'
+  return `Pick one yearly rate for ${r.times === 2 ? 'both years' : 'all three years'}.`
 }
 
 export const RESULT = {
@@ -122,19 +120,27 @@ export const SIGN = {
         : 'growth each year',
   notch: (percent: number) => `${String(percent)}%`,
   question: '?',
+  /** What came on top in a year, or at level 5 off it. */
+  change: (r: RateRound, by: string) =>
+    by.startsWith('≈ ') ? '' : `${r.level === 5 ? '−' : '+'}${by}`,
   /** What lifts off over the line, and the gap under it. */
-  over: (by: Written) => `+${by.text}`,
+  over: (by: Written) => `${by.text} over`,
   short: (by: Written) => `${by.text} short`,
   /** On the paper (SO-03). */
   start: 'to start',
   base: (r: RateRound, percent: number) =>
     r.level === 3 ? null : `1 ${r.level === 5 ? '−' : '+'} ${String(percent)}%`,
   exponent: (r: RateRound) => (r.level === 3 ? 'times a year' : 'years'),
-  goal: 'goal',
+  /** After what it comes to: at level 3 it is only a number. */
+  unit: (r: RateRound) => (r.level === 3 ? [] : ['dollars']),
   /** SO-23: a card. */
+  letter: ['A', 'B', 'C'],
   offer: (o: Offer) => [rateText(o.tenths), CLOCK[o.times]] as const,
   dial: 'times a year',
-  year: (o: Offer, times: Times) => `${dialed(o, times).year.text} a year`,
+  /** Over the yearly numbers on the paper, and beside the ribbon while it lies on the desk. */
+  year: 'In one year',
+  each: 'a year',
+  ribbon: 'the best offer',
 } as const
 /** How each clock is said on its card. */
 export const CLOCK: Readonly<Record<Times, string>> = {
@@ -164,15 +170,15 @@ export const NAME = {
     const percent = percentOf(r, work)
     return `${String(percent)} percent, ${spoken(firstStack(r, percent).text)} ${clockTime(r, 1)}`
   },
-  card: (r: OffersRound, i: number) => {
+  card(r: OffersRound, i: number): string {
     const o = r.offers[i]
     return `${PLACE[i] ?? ''} offer: ${o ? spoken(SIGN.offer(o).join(' ')) : ''}`
   },
-  dial: (i: number) => `${PLACE[i] ?? ''} offer: times a year`,
+  dial: (r: OffersRound, i: number) => `${NAME.card(r, i)}. Times a year`,
   dialValue(r: OffersRound, work: OffersWork, i: number): string {
     const [o, t] = [r.offers[i], work.dials[i]]
     if (!o || !t) return 'not set'
-    return `${String(t)} ${t === 1 ? 'time' : 'times'} a year, ${spoken(SIGN.year(o, t))}`
+    return `${String(t)} ${t === 1 ? 'time' : 'times'} a year, ${spoken(dialed(o, t).year.text)} a year`
   },
   ribbon: (i: number) => `Gold ribbon on the ${(PLACE[i] ?? '').toLowerCase()} offer`,
   /** What stands on the paper. */
@@ -223,7 +229,7 @@ export function cameTo(r: SavingsRound, work: Work): string {
         // SO-23: a wrong dial's card has its calendar, with a mark for each payment.
         if (!dials[i])
           return `${card}: the dial says ${String(t ?? 'nothing')}, and its calendar has a payment ${CLOCK[o.times]}.`
-        return `${card}: ${t ? spoken(SIGN.year(o, t)) : ''}.`
+        return `${card}: ${t ? spoken(dialed(o, t).year.text) : ''} a year.`
       })
       .join(' ')
   }
