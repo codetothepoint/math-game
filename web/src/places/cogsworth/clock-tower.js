@@ -42,7 +42,7 @@ export const hands = (t) => {
 }
 
 const H = 10.9, // to the floor of the belfry
-  BELL = 13.55, // to the top of its arches
+  BELL = 14.2, // to the top of its arches
   ROOF = 3.9
 
 export function buildClockTower(town) {
@@ -360,9 +360,9 @@ function moving({ out, add }, f, back) {
   // the bell hangs from a beam, and sways a little, as if it had just rung
   const bell = new THREE.Group(),
     b = add((k) => {
-      k.lathe(0, -1.5, 0, [[0.98, 0], [0.9, 0.12], [0.68, 0.42], [0.58, 0.95], [0.4, 1.22], [0.12, 1.32]], 18, { c: WHEEL.brass, ink: WHEEL.brassI, bands: [WHEEL.brassL, WHEEL.brass, WHEEL.brass, WHEEL.brassL] }) // prettier-ignore
-      k.cyl(0, -0.22, 0, 0.1, 0.1, 0.3, 8, { c: '#7a4a1c', ink: WHEEL.brassI })
-      k.ball(0, -1.58, 0, 0.17, { c: '#7a4a1c', ink: WHEEL.brassI, n: 8, m: 6 })
+      k.lathe(0, -2.3, 0, [[0.98, 0], [0.9, 0.12], [0.68, 0.42], [0.58, 0.95], [0.4, 1.22], [0.12, 1.32]], 18, { c: WHEEL.brass, ink: WHEEL.brassI, bands: [WHEEL.brassL, WHEEL.brass, WHEEL.brass, WHEEL.brassL] }) // prettier-ignore
+      k.cyl(0, -1.02, 0, 0.09, 0.09, 1.05, 8, { c: '#7a4a1c', ink: WHEEL.brassI })
+      k.ball(0, -2.36, 0, 0.17, { c: '#7a4a1c', ink: WHEEL.brassI, n: 8, m: 6 })
     })
   out.root.remove(b)
   bell.add(b)
@@ -376,7 +376,7 @@ function moving({ out, add }, f, back) {
     const { hour: h, minute: m } = hands(t)
     hour.rotation.z = h
     minute.rotation.z = m
-    bell.rotation.x = Math.sin(t * 1.5) * 0.09
+    bell.rotation.x = Math.sin(t * 1.5) * 0.08
   })
   out.clock = { f, cogs, hour, minute, bell, face: { ...FACE, z: -back + 0.21 } }
 }
