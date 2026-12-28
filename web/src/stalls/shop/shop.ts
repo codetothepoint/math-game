@@ -293,7 +293,8 @@ export function openShop<R extends Round>(
     line = words
     drawLine()
     const job = words === opening() ? (game.told?.() ?? '') : ''
-    if (words) stage.say([before, words + (job ? '.' : ''), job].filter(Boolean).join(' '))
+    const stop = job && !words.endsWith('.') ? '.' : ''
+    if (words) stage.say([before, words + stop, job].filter(Boolean).join(' '))
   }
   function drawLine(): void {
     lineG.style.opacity = line && (place?.board || !(moved && line === opening())) ? '1' : '0'
@@ -655,7 +656,7 @@ export function openShop<R extends Round>(
       ],
       ['again', to('again', small), done, true, { fill: '#4f86c6', edge: '#305a8c', size: 20 }],
       ['next', to('next', big), done, true, {}],
-      ['submit', to('submit', big), !done, live, {}],
+      ['submit', to('submit', big), !done && !(phase === 'show' && place?.clears), live, {}],
     ]
     buttonsG.innerHTML = show
       .filter(([, , shown]) => shown)
@@ -899,6 +900,9 @@ export function openShop<R extends Round>(
     },
     cancel() {
       if (phase === 'play') game.finger.cancel?.()
+    },
+    also(p) {
+      if (phase === 'play') game.finger.also?.(p)
     },
   })
   begin(play, state.unfinished?.work ?? null, state.unfinished?.begun)

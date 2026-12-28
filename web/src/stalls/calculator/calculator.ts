@@ -21,14 +21,21 @@ const n = (v: number): string => v.toFixed(1)
 /** The panel, in dp: room for five keys a finger wide, and to spare. */
 const SIZE = { w: 276, h: 300 }
 const HEAD = 34
+/** What is typed and what it comes to. With little height it is in the top edge itself, between the grip and the cross. */
+const DISPLAY = 50
+const LOW = 290
 const ROW = 50
 const GAP = 4
+/** An exponent's letters, for those of what it is on. */
+const UP = 0.74
 
 export interface Calculator {
   /** Where its button is, and the part of the window it opens in and stays in. */
   layout(button: Rect, room: Rect): void
   readonly isOpen: () => boolean
   close(): void
+  /** Its button goes while something else has its place, and comes back. */
+  away(yes: boolean): void
   /** Each answers true where the calculator takes the finger, and then the shop leaves it alone. */
   down(p: Point): boolean
   move(p: Point): boolean
@@ -42,6 +49,7 @@ export function makeCalculator(shop: Shop): Calculator {
   const panelG = stage.group()
   let sum: Calc = CLEAR
   let opened = false
+  let gone = false
   let button: Rect = { x: 0, y: 0, w: 0, h: 0 }
   let room: Rect = button
   /** Where the panel is, or null for where it first opens. */
@@ -64,7 +72,8 @@ export function makeCalculator(shop: Shop): Calculator {
 
   const size = () => {
     const { dp } = stage.view()
-    return { w: Math.min(room.w, SIZE.w * dp), h: Math.min(room.h, SIZE.h * dp), dp }
+    const h = Math.min(room.h, SIZE.h * dp)
+    return { w: Math.min(room.w, SIZE.w * dp), h, dp, low: h < LOW * dp }
   }
   const panel = (): Rect => {
     const { w, h } = size()
@@ -79,8 +88,8 @@ export function makeCalculator(shop: Shop): Calculator {
   }
   /** Every key's place on the panel. The last row's = and + are wider, so that every row is as wide. */
   function places(p: Rect): readonly { k: CalcKey; r: Rect }[] {
-    const { dp } = size()
-    const top = p.y + (HEAD + 56) * dp
+    const { dp, low } = size()
+    const top = p.y + (DISPLAY + 6 + (low ? 5 : HEAD)) * dp
     const gap = GAP * dp
     const inner = p.w - 12 * dp
     const high = Math.min(ROW * dp, (p.y + p.h - 6 * dp - top) / KEYS.length)
@@ -96,15 +105,19 @@ export function makeCalculator(shop: Shop): Calculator {
     })
   }
   const closeAt = (p: Rect): Rect => {
-    const { dp } = size()
-    return { x: p.x + p.w - 44 * dp, y: p.y, w: 44 * dp, h: HEAD * dp + 4 * dp }
+    const { dp, low } = size()
+    return { x: p.x + p.w - 44 * dp, y: p.y, w: 44 * dp, h: (low ? DISPLAY + 8 : HEAD + 4) * dp }
   }
 
   function draw(): void {
     const { dp } = stage.view()
-    const k = Math.min(1.2 * dp, button.h / 40)
+    // Its name is beside its picture where both fit.
+    const named = 34 + widthOf('Calculator', 18, 700)
+    const most = Math.min(1.2 * dp, button.h / 40)
+    const fits = (button.w - 14 * dp) / named
+    const wide = fits >= 0.84 * dp
+    const k = wide ? Math.min(most, fits) : most
     const [bx, by] = [button.x + button.w / 2, button.y + button.h / 2]
-    const wide = button.w > 130 * dp
     const size0 = 18 * k
     const all = 26 * k + (wide ? 8 * k + widthOf('Calculator', size0, 700) : 0)
     const l = bx - all / 2
@@ -124,6 +137,8 @@ export function makeCalculator(shop: Shop): Calculator {
       (wide
         ? `<text x="${n(l + 34 * k)}" y="${n(by + size0 * 0.35)}" font-size="${n(size0)}" fill="#fff">Calculator</text>`
         : '')
+    opener.node.hidden = gone
+    if (gone) buttonG.innerHTML = ''
     opener.at(button.x, button.y, button.w, button.h)
     opener.node.setAttribute('aria-expanded', String(opened))
     closer.node.hidden = !opened
@@ -133,7 +148,12 @@ export function makeCalculator(shop: Shop): Calculator {
       return
     }
     const p = panel()
+    const { low } = size()
     const x = closeAt(p)
+    const [gx, gy, gw] = low
+      ? [p.x + 19 * dp, p.y + (DISPLAY / 2) * dp, 18 * dp]
+      : [p.x + p.w / 2, p.y + 12 * dp, 44 * dp]
+    const cross = p.y + (low ? DISPLAY / 2 - 1 : 11) * dp
     closer.at(x.x, x.y, x.w, x.h)
     let s =
       `<rect x="${n(p.x + 4 * dp)}" y="${n(p.y + 7 * dp)}" width="${n(p.w)}" height="${n(p.h)}" rx="${n(14 * dp)}" fill="rgba(40,25,50,.34)"/>` +
@@ -142,12 +162,15 @@ export function makeCalculator(shop: Shop): Calculator {
       [0, 1, 2]
         .map(
           (i) =>
-            `<path d="M${n(p.x + p.w / 2 - 22 * dp)} ${n(p.y + (12 + i * 5) * dp)}h${n(44 * dp)}" stroke="rgba(255,255,255,.55)" stroke-width="${n(2 * dp)}" stroke-linecap="round"/>`,
+            `<path d="M${n(gx - gw / 2)} ${n(gy + i * 5 * dp)}h${n(gw)}" stroke="rgba(255,255,255,.55)" stroke-width="${n(2 * dp)}" stroke-linecap="round"/>`,
         )
         .join('') +
-      `<path d="M${n(x.x + x.w / 2 - 6 * dp)} ${n(p.y + 11 * dp)}l${n(12 * dp)} ${n(12 * dp)}m0 ${n(-12 * dp)}l${n(-12 * dp)} ${n(12 * dp)}" stroke="#fff" stroke-width="${n(3.4 * dp)}" stroke-linecap="round" fill="none"/>`
+      `<path d="M${n(x.x + x.w / 2 - 6 * dp)} ${n(cross)}l${n(12 * dp)} ${n(12 * dp)}m0 ${n(-12 * dp)}l${n(-12 * dp)} ${n(12 * dp)}" stroke="#fff" stroke-width="${n(3.4 * dp)}" stroke-linecap="round" fill="none"/>`
     // the display: what is typed over what it comes to
-    const [dx, dy, dw, dh] = [p.x + 8 * dp, p.y + HEAD * dp, p.w - 16 * dp, 50 * dp]
+    const [dx, dy, dw] = low
+      ? [p.x + 36 * dp, p.y + 6 * dp, p.w - 78 * dp]
+      : [p.x + 8 * dp, p.y + HEAD * dp, p.w - 16 * dp]
+    const dh = DISPLAY * dp
     s += `<rect x="${n(dx)}" y="${n(dy)}" width="${n(dw)}" height="${n(dh)}" rx="${n(8 * dp)}" fill="#eaf4ef" stroke="${INK}" stroke-width="${n(2 * dp)}"/>`
     s += typedSvg(dx + dw - 10 * dp, dy + 21 * dp, dw - 20 * dp, 18 * dp)
     const answer = sum.out === null ? '' : answerText(sum.out)
@@ -210,22 +233,20 @@ export function makeCalculator(shop: Shop): Calculator {
       return sum.out === null
         ? `<text x="${n(right)}" y="${n(y)}" text-anchor="end" font-size="${n(most)}" fill="${INK}">0</text>`
         : ''
+    // An exponent stands close to its base.
+    const after = (i: number): number => (all[i + 1]?.up ? 0.05 : i === all.length - 1 ? 0 : 0.26)
     const wide = (z: number): number =>
-      all.reduce(
-        (w, p) =>
-          w + (p.up ? widthOf(p.text, z * 0.7, 700) + z * 0.1 : widthOf(p.text, z, 700) + z * 0.26),
-        0,
-      )
+      all.reduce((w, p, i) => w + widthOf(p.text, p.up ? z * UP : z, 700) + z * after(i), 0)
     const z = Math.min(most, (room / wide(most)) * most)
     let x = right - wide(z)
     return all
-      .map(({ text, up }) => {
-        const w = up ? widthOf(text, z * 0.7, 700) : widthOf(text, z, 700)
+      .map(({ text, up }, i) => {
+        const w = widthOf(text, up ? z * UP : z, 700)
         const svg =
           text === '□'
             ? `<rect x="${n(x)}" y="${n(y - z * 1.02)}" width="${n(z * 0.42)}" height="${n(z * 0.46)}" rx="${n(z * 0.08)}" fill="none" stroke="${INK}" stroke-width="${n(z * 0.09)}" stroke-dasharray="${n(z * 0.12)} ${n(z * 0.1)}"/>`
-            : `<text x="${n(x)}" y="${n(up ? y - z * 0.48 : y)}" font-size="${n(up ? z * 0.7 : z)}" fill="${INK}">${text}</text>`
-        x += w + (up ? z * 0.1 : z * 0.26)
+            : `<text x="${n(x)}" y="${n(up ? y - z * 0.48 : y)}" font-size="${n(up ? z * UP : z)}" fill="${INK}">${text}</text>`
+        x += w + z * after(i)
         return svg
       })
       .join('')
@@ -265,6 +286,11 @@ export function makeCalculator(shop: Shop): Calculator {
     },
     isOpen: () => opened,
     close,
+    away(yes) {
+      gone = yes
+      if (yes) close()
+      draw()
+    },
     down(p) {
       held = null
       if (opened) {
@@ -278,7 +304,7 @@ export function makeCalculator(shop: Shop): Calculator {
           return true
         }
       }
-      if (inside(p, button)) {
+      if (!gone && inside(p, button)) {
         held = 'button'
         return true
       }
