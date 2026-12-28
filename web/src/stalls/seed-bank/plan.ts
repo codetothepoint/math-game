@@ -176,7 +176,7 @@ export function fieldOf({ scene: s }: Plan, seasons: number, named = 1): Field {
     heads: { y: s.y + pad + heads / 2 - 1, size },
     size,
     big,
-    w: w - 8,
+    w: w - 13,
     otherW: otherW - 6,
     gap,
     rows: Array.from({ length: many }, (_, i) => {

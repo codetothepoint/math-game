@@ -66,6 +66,7 @@ nothingTouches<Seed>(SEED_BANK, {
       set(g, 'Second', repeats(r.grew))
     }
   },
+  rounds: 1,
   miss(g, r, which) {
     if (r.kind === 'fix') {
       // Both numbers changed, with what was printed crossed out over each.
