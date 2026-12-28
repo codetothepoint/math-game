@@ -455,6 +455,29 @@ const numberOn = (c: Card): number => ('of' in c ? 1 / c.of : c.n)
 const comes = (r: Grow) => (c: Card) => bedOf(r.rule.start, seasonOf(c), r.seasons).count
 
 describe('no giveaway (HS-15)', () => {
+  it('SB-01: the first number is the start in 40 to 65 of a hundred rounds at each of levels 2 to 4', () => {
+    for (const level of [2, 3, 4] as const) {
+      // Read off the rule as it is written, and not off how it was made.
+      const p = share(
+        grows(level),
+        (r) =>
+          /^\d+/.exec(words.openingOf(r).split(': ')[1] ?? '')?.[0] === String(r.rule.start) &&
+          !/^[\d.]+(\^| × seasons)/.test(words.openingOf(r).split(': ')[1] ?? ''),
+      )
+      expect(p, String(level)).toBeGreaterThanOrEqual(0.4)
+      expect(p, String(level)).toBeLessThanOrEqual(0.65)
+    }
+    // At level 1, and where a level begins, it is in the usual order; and what is taken away never stands first.
+    expect(grows(1).some((r) => r.turned)).toBe(false)
+    for (const level of [1, 2, 3, 4] as const) expect(firstGrow(level).turned).toBe(false)
+    expect(grows().some((r) => r.turned && ruleText(r.rule).includes('−'))).toBe(false)
+    // From level 3 on some of those that multiply are turned as well.
+    for (const level of [3, 4] as const)
+      expect(grows(level).some((r) => r.turned && isTimes(r.rule.season))).toBe(true)
+    expect(grows(2).some((r) => r.turned && isTimes(r.rule.season))).toBe(false)
+    const said = grows(3).find((r) => r.turned && isTimes(r.rule.season))
+    expect(said && words.told(said)).toMatch(/to the power of the seasons, times \d\. It grows/)
+  })
   it('no way of picking a card without the rule wins anywhere near half of the time', () => {
     const report: Record<string, number[]> = {}
     const say = (name: string, ways: (r: Grow) => readonly number[]): void => {
@@ -689,13 +712,28 @@ describe('the words (§5, §6)', () => {
     expect(words.secondOf(first(1))).toBe('Plant the start. Pick what every season does.')
     expect(words.openingOf(first(5))).toBe('This label isn’t true. Fix one number.')
     expect(words.secondOf(first(5))).toBe('Make it match what grew.')
-    // With its numbers on chips, but for the one that repeats, and in one piece.
+    // With both its numbers on chips that are alike, so that nothing says which is which, and in one piece.
     const goal = words.goalOf(first(2))
     expect(spoken(goal).replaceAll('\u00a0', ' ')).toBe('Grow beans by this rule: 2 + 3 × seasons')
-    expect(goal.map((b) => (typeof b === 'string' ? '' : b.fill)).filter(Boolean)).toEqual([
-      MEANS.much,
-      MEANS.times,
-    ])
+    for (const r of grows()) {
+      const chips = words.goalOf(r).filter((b) => typeof b !== 'string')
+      const [numbers, seasons] = [
+        chips.filter((b) => b.chip !== 'seasons'),
+        chips.filter((b) => b.chip === 'seasons'),
+      ]
+      expect(numbers.length, r.id).toBe(2)
+      expect(new Set(numbers.map((b) => `${b.fill} ${b.ink}`)).size, r.id).toBe(1)
+      expect(Object.values(MEANS)).not.toContain(numbers[0]?.fill)
+      expect(seasons.map((b) => b.fill)).toEqual([MEANS.times])
+      // It says the rule as it is written, either way round.
+      expect(
+        spoken(words.goalOf(r))
+          .replaceAll('\u00a0', ' ')
+          .replace(/\^| (?=seasons)/g, ''),
+      ).toBe(
+        `Grow beans by this rule: ${ruleText(r.rule, r.turned)}`.replace(/\^| (?=seasons)/g, ''),
+      )
+    }
     expect(goal.slice(1).some((b) => typeof b === 'string' && b.includes(' '))).toBe(false)
     expect(words.goalOf(first(5))).toEqual(['This label isn’t true. Fix one number.'])
     for (const r of all)
@@ -773,7 +811,7 @@ describe('the words (§5, §6)', () => {
     expect(words.REAL.pages.length).toBe(3)
     for (const r of all) {
       const rules = r.kind === 'fix' ? [r.label, r.grew] : [r.rule]
-      const texts = rules.map(ruleText)
+      const texts = rules.map((rule) => ruleText(rule))
       expect(texts).not.toContain('6 + 7 × seasons')
       for (const rule of rules) {
         expect(rule.start).not.toBe(1)

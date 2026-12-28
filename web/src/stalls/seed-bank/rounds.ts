@@ -25,6 +25,8 @@ export interface Grow {
   readonly id: string
   readonly level: 1 | 2 | 3 | 4
   readonly rule: Rule
+  /** SB-01: the start is written last, `2 × seasons + 3`. */
+  readonly turned: boolean
   /** How many seasons go by: 2 or 3 (SB-20). */
   readonly seasons: number
   readonly cards: readonly Card[]
@@ -55,11 +57,11 @@ const fits = (r: Rule, seasons: number): boolean =>
 const seasonsOf = (r: Rule): number => (fits(r, 3) ? 3 : 2)
 
 const cardId = (c: Card): string => `${c.what} ${'of' in c ? `1/${String(c.of)}` : String(c.n)}`
-function grow(level: Grow['level'], r: Rule, cards: readonly Card[]): Grow {
+function grow(level: Grow['level'], r: Rule, cards: readonly Card[], turned = false): Grow {
   const seasons = seasonsOf(r)
-  const id = `${ruleText(r)}, ${String(seasons)}: ${cards.map(cardId).join(', ')}`
+  const id = `${ruleText(r, turned)}, ${String(seasons)}: ${cards.map(cardId).join(', ')}`
   const bed = level === 4 ? 'bags' : 'holes'
-  return Object.freeze({ kind: 'grow', id, level, rule: r, seasons, cards, bed })
+  return Object.freeze({ kind: 'grow', id, level, rule: r, turned, seasons, cards, bed })
 }
 function fix(label: Rule, grew: Rule, covered: boolean): Fix {
   const seasons = seasonsOf(grew)
@@ -203,7 +205,13 @@ class Dealt {
     this.random = random
   }
   /** The right card at place `at`, and the rest in any order (HS-15). */
-  deal(level: Grow['level'], r: Rule, cards: readonly Card[], at: number): void {
+  deal(
+    level: Grow['level'],
+    r: Rule,
+    cards: readonly Card[],
+    at: number,
+    turned: boolean | undefined,
+  ): void {
     const right = cards.find((c) => sameSeason(seasonOf(c), r.season))
     if (!right) throw new Error(`no right card for ${ruleText(r)}`)
     for (let tries = 0; tries < 50; tries++) {
@@ -212,7 +220,7 @@ class Dealt {
         cards.filter((c) => c !== right),
       )
       others.splice(at, 0, right)
-      if (this.add(grow(level, r, others))) return
+      if (this.add(grow(level, r, others, turned))) return
     }
     throw new Error(`no more ways to lay out ${ruleText(r)}`)
   }
@@ -229,30 +237,54 @@ const places = (random: RandomSource, many: number): readonly number[] =>
     random,
     Array.from({ length: many }, (_, i) => i % 4),
   )
+/**
+ * SB-01: how many of a hundred rules are written the other way round, by whether they multiply or add, so that the first number is the
+ * start in about three of five at every level from the second on.
+ */
+const TURNED: Readonly<Record<Grow['level'], readonly [times: number, plus: number]>> = {
+  1: [0, 0],
+  2: [0, 75],
+  3: [33, 50],
+  4: [45, 75],
+}
+const turnedOf = (random: RandomSource, many: number, percent: number): readonly boolean[] =>
+  shuffled(
+    random,
+    Array.from({ length: many }, (_, i) => i < Math.round((many * percent) / 100)),
+  )
 function dealSmall(to: Dealt, level: 1 | 2 | 3, step: Step, random: RandomSource): void {
   const { times: many, plus: more } = level === 2 ? PAIRED : SMALL
-  for (const rules of [third(many, step), third(more, step)])
+  for (const [k, rules] of [third(many, step), third(more, step)].entries()) {
+    const turned = turnedOf(random, HALF, TURNED[level][k] ?? 0)
     places(random, HALF).forEach((at, i) => {
       const r = inTurn([rules], i)
-      to.deal(level, r, CARDS[level](r, i + Math.floor(i / rules.length)), at)
+      to.deal(level, r, CARDS[level](r, i + Math.floor(i / rules.length)), at, turned[i])
     })
+  }
 }
 function dealShares(to: Dealt, step: Step, random: RandomSource): void {
   const lists = PARTS[step].map((parts) => shuffled(random, parts.flatMap(sharedOf)))
-  const each = (from: readonly (readonly Omit<Shared, 'moves'>[])[], many: number): void => {
+  const each = (
+    from: readonly (readonly Omit<Shared, 'moves'>[])[],
+    many: number,
+    percent: number,
+  ): void => {
+    const turned = turnedOf(random, many, percent)
     places(random, many).forEach((at, i) => {
       const s = inTurn(from, i)
-      to.deal(4, s.rule, s.cards, at)
+      // What is taken away can't stand first.
+      const less = s.rule.season.by === 'plus' && s.rule.season.add < 0
+      to.deal(4, s.rule, s.cards, at, !less && turned[i])
     })
   }
-  each(lists, SHARES)
+  each(lists, SHARES, TURNED[4][0])
   // The same four cards, with a label that adds or takes away one of the two numbers on them.
   const numbered = lists.map((list) =>
     list.flatMap(({ rule: { start }, cards, moves }) =>
       moves.map((v) => ({ rule: rule(start, plus(v)), cards })).filter((s) => fits(s.rule, 2)),
     ),
   )
-  each(numbered, NUMBERS)
+  each(numbered, NUMBERS, TURNED[4][1])
 }
 /** SB-25: how far off the number on the label is. */
 const OFF = [1, -1, 2, -2] as const

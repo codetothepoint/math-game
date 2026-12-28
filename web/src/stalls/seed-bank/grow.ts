@@ -128,10 +128,11 @@ export const partsOf = (rule: Rule): RuleParts => ({
   start: String(rule.start),
   ...writtenSeason(rule.season),
 })
-/** `3 × 2^seasons`, `3 + 2 × seasons`. */
-export function ruleText(rule: Rule): string {
+/** `3 × 2^seasons`, `3 + 2 × seasons`; `turned` (SB-01) the other way round: `2^seasons × 3`, `2 × seasons + 3`. */
+export function ruleText(rule: Rule, turned = false): string {
   const { form, start, sign, by } = partsOf(rule)
-  return `${start} ${sign} ${by}${form === 'power' ? '^seasons' : ' × seasons'}`
+  const each = `${by}${form === 'power' ? '^seasons' : ' × seasons'}`
+  return turned ? `${each} ${sign} ${start}` : `${start} ${sign} ${each}`
 }
 
 /** The table of §3: `old` is SB-23's own line, and the last two are level 5's. */

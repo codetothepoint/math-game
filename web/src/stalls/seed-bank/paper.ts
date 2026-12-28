@@ -59,19 +59,25 @@ export function patch(s: Sheet, planted: number, bags: boolean, ready: boolean):
   return out
 }
 
-/** `3 × 2^seasons` or `3 + 2 × seasons`, with its numbers in the colors they have once it is over. */
-export function ruleScript(rule: Rule): Mark[] {
+/** `3 × 2^seasons` or `2 × seasons + 3`, with its numbers in the colors they have once it is over, and which mark each of the two is. */
+export function ruleScript(
+  rule: Rule,
+  turned: boolean,
+): { readonly line: Mark[]; readonly at: Readonly<Record<Which, number>> } {
   const { form, start, sign, by } = partsOf(rule)
   const seasons = chipOf(SIGN.seasons, 'times')
-  return [
-    chipOf(start, 'much'),
-    ` ${sign} `,
+  const each: Mark[] = [
     chipOf(by, 'every'),
     ...(form === 'power' ? [{ gap: 0.07 }, { up: [seasons] }] : [' × ', seasons]),
   ]
+  const first = chipOf(start, 'much')
+  return turned
+    ? { line: [...each, ` ${sign} `, first], at: { by: 0, start: each.length + 1 } }
+    : { line: [first, ` ${sign} `, ...each], at: { start: 0, by: 2 } }
 }
 export interface Written {
   readonly rule: Rule
+  readonly turned: boolean
   /** What the rule is called: at level 5 it is the label's. */
   readonly name: string
   readonly seasons: number
@@ -106,7 +112,7 @@ function stack<K extends string>(
 export function written({ paper: p }: Plan, it: Written): string {
   const pad = p.w < 250 ? 9 : 16
   const [x, w] = [p.x + pad, p.w - 2 * pad]
-  const rule = ruleScript(it.rule)
+  const { line: rule, at: which } = ruleScript(it.rule, it.turned)
   const steps: Script[] = [
     [chipOf(it.sum.start, 'much')],
     ...it.sum.each.map((v): Script => [` ${it.sum.sign} `, chipOf(v, 'every')]),
@@ -143,7 +149,7 @@ export function written({ paper: p }: Plan, it: Written): string {
   if (roomy) out += text(p.x + p.w / 2, at.head, 15.5, it.name, { fill: SOFT })
   // What to look at, lit from behind.
   const rx = middleX(up.w)
-  const parts = [scriptSize(rule.slice(0, 1), size).w, scriptSize(rule.slice(0, 2), size).w]
+  const upTo = (n: number): number => scriptSize(rule.slice(0, n), size).w
   const lit = (from: number, to: number): string =>
     box(rx + from - 6, at.rule - size * 0.86, to - from + 12, size * 1.72, 10, {
       fill: '#ffe9b0',
@@ -151,11 +157,7 @@ export function written({ paper: p }: Plan, it: Written): string {
       w: 2.6,
       more: 'stroke-dasharray="7 5"',
     })
-  if (it.look.includes('start')) out += see(it.why, lit(0, parts[0] ?? 0))
-  if (it.look.includes('by')) {
-    const by = scriptSize(rule.slice(0, 3), size).w
-    out += see(it.why, lit(parts[1] ?? 0, by))
-  }
+  for (const one of it.look) out += see(it.why, lit(upTo(which[one]), upTo(which[one] + 1)))
   out += script(rule, rx, at.rule, size)
   if (tall)
     out +=
@@ -246,7 +248,8 @@ export function labelOf({ paper: p }: Plan, round: Fix): Label {
       hint: { x: at.x + at.w / 2, y: at.y - 13, w: arrows },
     }
   }
-  const named = p.h > 158
+  // SB-25: "Tap a number" has its room before the label's name has.
+  const named = p.h > 178
   const arrowH = Math.min(62, Math.max(48, p.h * 0.26))
   const low = {
     x: p.x + pad + w * 0.06,
@@ -256,7 +259,7 @@ export function labelOf({ paper: p }: Plan, round: Fix): Label {
   }
   const [less = low, more = low] = cut(low, 2, 1, 10)
   const top = p.y + (named ? 30 : 3)
-  const room = low.y - (named ? 16 : 5) - top
+  const room = low.y - 20 - top
   const size = fit(w, 36, room)
   const all = lineW(size)
   const y = top + (room + highOf(size) - plate(size)) / 2
@@ -268,8 +271,10 @@ export function labelOf({ paper: p }: Plan, round: Fix): Label {
     hint: { x: p.x + p.w / 2, y: low.y - 11, w },
   }
 }
+/** Between a number and its exponent: the ring round the number, where that is the one tapped, has its room. */
+const clear = (s: number): number => Math.max(5, s * 0.16)
 const tailW = (s: number, form: 'power' | 'line'): number =>
-  scriptSize(tail(form), s).w + (form === 'power' ? s * 0.05 : 0)
+  scriptSize(tail(form), s).w + (form === 'power' ? clear(s) : 0)
 const tail = (form: 'power' | 'line'): Script => {
   const seasons = chipOf(SIGN.seasons, 'times')
   return form === 'power' ? [{ up: [seasons] }] : [' × ', seasons]
@@ -326,7 +331,7 @@ export function label(
   const { by } = l.numbers
   out += script(
     tail(form),
-    by.x + by.w + (form === 'power' ? s * 0.05 : 0),
+    by.x + by.w + (form === 'power' ? clear(s) : 0),
     l.y - (form === 'power' ? s * 0.12 : 0),
     s,
   )
@@ -341,9 +346,7 @@ export function label(
     }
   } else {
     const size = fitted([SIGN.tap], 15, 14, l.hint.w)
-    const free = Math.min(l.less.y - (first.y + first.h), 99)
-    if (l.less.y < first.y + first.h || free > 25)
-      out += text(l.hint.x, l.hint.y, size, SIGN.tap, { fill: SOFT })
+    out += text(l.hint.x, l.hint.y, size, SIGN.tap, { fill: SOFT })
   }
   return out
 }

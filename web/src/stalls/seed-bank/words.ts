@@ -1,7 +1,8 @@
 // specs/stalls/w09-seed-bank.md §3 to §6: every word the Seed Bank shows or a screen reader reads.
 import type { LessonPage } from '../bakery/logic/copy.ts'
-import type { Bit } from '../shop/board.ts'
+import type { Bit, Chip } from '../shop/board.ts'
 import { chipOf } from '../shop/hollow.ts'
+import { INK } from '../shop/world-09.ts'
 import { bedsOf, partsOf, ruleText, type Bed, type Result } from './grow.ts'
 import type { Card, Fix, Grow, Rule, Seed, Share } from './rounds.ts'
 import { outcomeOf, type Beans, type Which, type Work } from './work.ts'
@@ -15,16 +16,25 @@ export const SECOND = {
 } as const
 /** The banner's first line, with the rule in it as text. */
 export const openingOf = (round: Seed): string =>
-  round.kind === 'grow' ? `${OPENING} ${ruleText(round.rule)}` : OPENINGS.fix
+  round.kind === 'grow' ? `${OPENING} ${ruleText(round.rule, round.turned)}` : OPENINGS.fix
 export const secondOf = (round: Seed): string => SECOND[round.kind]
-/** SB-01: the banner's first line with the rule's numbers on chips, but for the one that repeats. At level 5 it is on the label. */
+/** SB-01: a number that doesn't say yet which of the two it is. */
+const plain = (words: string): Chip => ({ chip: words, fill: '#fff', ink: INK })
+/** SB-01: the banner's first line with the rule's two numbers on chips that are alike. At level 5 it is on the label. */
 export function goalOf(round: Seed): Bit[] {
   if (round.kind === 'fix') return [OPENINGS.fix]
   const { form, start, sign, by } = partsOf(round.rule)
-  const seasons = chipOf(SIGN.seasons, 'times', form === 'power')
   // It stays in one row, whatever else has to go on to the next.
-  const rest = ` ${sign} ${by}${form === 'power' ? '' : ' × '}`.replaceAll(' ', '\u00a0')
-  return [`${OPENING} `, chipOf(start, 'much'), rest, seasons]
+  const between = (s: string): string => `\u00a0${s}\u00a0`
+  const each: Bit[] = [
+    plain(by),
+    ...(form === 'power' ? [] : [between('×')]),
+    chipOf(SIGN.seasons, 'times', form === 'power'),
+  ]
+  const rule = round.turned
+    ? [...each, between(sign), plain(start)]
+    : [plain(start), between(sign), ...each]
+  return [`${OPENING} `, ...rule]
 }
 
 export const RESULT: Readonly<Record<Result, string>> = {
@@ -96,7 +106,7 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
   [
     {
       head: 'Where it starts',
-      text: 'Before any day goes by there are 6. That is the start.',
+      text: 'Before any day goes by there are 6. That is the start, wherever it stands.',
     },
     {
       head: 'The same more each day',
@@ -143,15 +153,16 @@ export const REAL: {
       text: 'Six date palms grew from seeds about 2,000 years old.',
     },
   ],
-  last: 'A real bean plant makes many more than two. This gardener keeps two.',
+  last: 'A real bean plant makes many more than two. This gardener keeps only a few.',
 }
 
 const beans = (n: number): string => (n === 1 ? '1 bean' : `${String(n)} beans`)
 const SAID = { '×': 'times', '+': 'plus', '−': 'minus' } as const
-/** A rule as it is said: 3 times 2 to the power of the seasons; 3 plus 2 times the seasons. */
-export function saidRule(rule: Rule): string {
+/** A rule as it is said: 3 times 2 to the power of the seasons; 3 plus 2 times the seasons; or `turned`. */
+export function saidRule(rule: Rule, turned = false): string {
   const { form, start, sign, by } = partsOf(rule)
-  return `${start} ${SAID[sign]} ${by} ${form === 'power' ? 'to the power of' : 'times'} the seasons`
+  const each = `${by} ${form === 'power' ? 'to the power of' : 'times'} the seasons`
+  return turned ? `${each}, ${SAID[sign]} ${start}` : `${start} ${SAID[sign]} ${each}`
 }
 const row = (beds: readonly Bed[]): string => beds.map(SIGN.about).join(', ')
 /** SB-41. */
@@ -180,7 +191,7 @@ function grewSaid(round: Fix): string {
     : `What grew: ${row(beds)}.`
 }
 const growTold = (round: Grow): string =>
-  `The rule on the label is ${saidRule(round.rule)}. It grows for ${seasonsSaid(round.seasons)} seasons.`
+  `The rule on the label is ${saidRule(round.rule, round.turned)}. It grows for ${seasonsSaid(round.seasons)} seasons.`
 /** The job in words, for a screen reader: what the others see for themselves. */
 export const told = (round: Seed): string =>
   round.kind === 'grow'

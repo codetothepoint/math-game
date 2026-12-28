@@ -247,6 +247,7 @@ export function makeScreen(shop: Shop): Screen {
           clamp(go.turn * 2 - 1, 0, 1),
           written(p(), {
             rule,
+            turned: s.round.kind === 'grow' && s.round.turned,
             name: f ? SIGN.label : SIGN.rule,
             seasons: s.round.seasons,
             sum,
@@ -293,6 +294,7 @@ export function makeScreen(shop: Shop): Screen {
           met: go?.met ?? 0,
           right: it?.right ?? false,
           calm: shop.calm,
+          look: f !== null && it?.right === false,
           heads: f ? [SIGN.byLabel, SIGN.grew] : [SIGN.yours, SIGN.asked],
         }),
       ),
