@@ -4,6 +4,7 @@ import { CHALK } from '../../src/stalls/rumor-mill/draw.ts'
 import { chart, chartOf, type Chart } from '../../src/stalls/rumor-mill/graph.ts'
 import { planOf } from '../../src/stalls/rumor-mill/plan.ts'
 import { PICTURES } from '../../src/stalls/rumor-mill/real.ts'
+import { curve } from '../../src/stalls/rumor-mill/reach.ts'
 import { ROUNDS, type Job } from '../../src/stalls/rumor-mill/rounds.ts'
 import { SIGN } from '../../src/stalls/rumor-mill/words.ts'
 import type { Card, Work } from '../../src/stalls/rumor-mill/work.ts'
@@ -70,6 +71,42 @@ describe('the graph (RM-11 to RM-14)', () => {
                 say(
                   `no name for ${card ? 'the second' : 'the first'} line at level ${String(level)}`,
                 )
+            // Nor does a name lie under the ring where they cross.
+            if (c.crossing)
+              for (const n of c.names) {
+                const half = wide(n.words, n.size) / 2
+                const [dx, dy] = [Math.abs(n.x - c.crossing.x), Math.abs(n.y - c.crossing.y)]
+                if (!n.keyed && dx < half + 13 && dy < n.size * 0.4 + 13)
+                  say(`${n.words} is on the ring`)
+              }
+            // RM-13: one without its line's mark is beside its own, and the other is half as far again from it.
+            for (const n of c.names) {
+              if (n.keyed) continue
+              const [own, other] = ([n.card, n.card ? 0 : 1] as const).map((card) => {
+                const half = wide(n.words, n.size) / 2
+                const far = (px: number, py: number): number =>
+                  Math.hypot(
+                    Math.max(0, Math.abs(px - n.x) - half),
+                    Math.max(0, Math.abs(py - n.y) - n.size * 0.4),
+                  )
+                let least = Infinity
+                const { from, drawn } = c.graph
+                for (let k = 0; k <= 500; k++) {
+                  const d = from + ((drawn - from) * k) / 500
+                  const y = c.y(curve(job.ways[card], d))
+                  if (y < graph.y) break
+                  least = Math.min(least, far(c.x(d), y))
+                }
+                for (const m of c.marks) {
+                  const y = Math.max(c.top, c.y(people(job, card, m.day)))
+                  least = Math.min(least, far(c.x(m.day), y) - 8)
+                }
+                return least
+              }) as [number, number]
+              if (other < 1.35 * own)
+                say(`${n.words} is nearer to the other line, or about as near`)
+              if (own > 45) say(`${n.words} is far from its line`)
+            }
             // And each is clear of whatever else is written on it.
             const words = [...c.names, ...c.numbers, ...(c.over ? [c.over] : [])].map((w) => {
               const own = wide(w.words, w.size)

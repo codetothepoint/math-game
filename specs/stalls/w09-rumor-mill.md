@@ -26,7 +26,7 @@ The graph comes over the cards. Both lines draw themselves day by day on it, and
 - RM-11: The graph's upright axis ends a little above the flyers' last number, or above the post's on the first day it is ahead where that is more, so that the crossing is always in sight; where the post leaves the top it goes on out of sight, an event on a later day has an arrow at the top in place of a dot, and a number says how far the post had come on the last day.
 
 - RM-12: **The two lines are told apart without their colors.** The flyers' (or Way A's) is white chalk in dashes with square points, the post's (or Way B's) green chalk in one stroke with round ones; neither is a color of HS-02's. Gold is only for what is better: the arrow of a miss, and the light behind the better line.
-- RM-13: **Both lines have their names, in every window.** A name stands beside its own line and nearer to it than to the other; where there is no room for that, it stands where there is, with its line's point before it.
+- RM-13: **Both lines have their names, in every window.** A name stands beside its own line, and the other line with its dots is at least half as far again from it; where there is no room for that, it stands where there is, with its line's point before it.
 - RM-14: Every event's day is under the graph, "day 6" or, in a low graph, its number with "day" before them all. Days that are close together are in two rows, and those that are still too close stand a little to either side.
 
 ## 4. Levels

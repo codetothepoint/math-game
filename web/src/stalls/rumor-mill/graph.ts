@@ -7,6 +7,7 @@ import type { Rect } from '../shop/kind.ts'
 import { dot, f, path, see, text, wide } from '../shop/pen.ts'
 import { GOLD, INK, PAPER } from '../shop/world-09.ts'
 import { comma } from '../shop/tens.ts'
+import { farFrom, type P, type Spot } from './apart.ts'
 import { chalkOf, colorOf, markOf } from './draw.ts'
 import {
   better,
@@ -25,8 +26,6 @@ import type { Card, Work } from './work.ts'
 const BOARD = '#2c5061'
 const EDGE = '#1f3b48'
 const PALE = '#cfd9d6'
-type P = readonly [x: number, y: number]
-type Spot = readonly [x: number, y: number, w: number, h: number]
 interface Word {
   /** The middle of it all. */
   readonly x: number
@@ -37,6 +36,9 @@ interface Word {
   /** Its line's mark stands before it. */
   readonly keyed?: true
 }
+/** How much farther than its own line a name's other one is, at least; and half of a dot. */
+const CLEARLY = 1.5
+const DOT = 8
 /** How much room that takes, in letters. */
 const KEY = 1.05
 /** A day that something happened on. */
@@ -217,6 +219,20 @@ export function chartOf(r: Rect, job: Job, work: Work): Chart {
     dashes.push([x(m.day) - 1, Math.min(a, b), 2, base - Math.min(a, b)])
     for (const c of [0, 1] as const) taken.push([x(m.day) - 9, yOf(c, m.day) - 9, 18, 18])
   }
+  const steep: Card = job.ways[0].kind === 'multiplies' ? 0 : 1
+  let crossing: Chart['crossing'] = null
+  if (right) {
+    let [a, b] = [job.ahead - 1, job.ahead]
+    const gap = (d: number): number => curve(job.ways[steep], d) - curve(job.ways[steep ? 0 : 1], d)
+    for (let i = 0; i < 30; i++) {
+      const m = (a + b) / 2
+      if (gap(m) > 0) b = m
+      else a = m
+    }
+    crossing = { day: a, x: x(a), y: y(curve(job.ways[steep], a)) }
+  }
+  // The ring round it as well.
+  if (crossing) taken.push([crossing.x - 15, crossing.y - 15, 30, 30])
   const people = wide(SIGN.people, size)
   read.push([left + 4, r.y + 4, people + 12, top - r.y - 4 + size * 0.2])
   taken.push(...read)
@@ -243,7 +259,6 @@ export function chartOf(r: Rect, job: Job, work: Work): Chart {
 
   // How far the post went, at the top of its last day.
   let over: Word | null = null
-  const steep: Card = job.ways[0].kind === 'multiplies' ? 0 : 1
   if (graph.over) {
     const long1 = SIGN.over(graph.over.text, graph.over.day)
     const at = x(graph.over.day)
@@ -282,16 +297,27 @@ export function chartOf(r: Rect, job: Job, work: Work): Chart {
     const found = put(spots.filter((w) => fits(w) && nearer(w, card)))
     if (found) names.push({ ...found, card })
   }
-  /** Nobody takes it for the other line's. */
+  /** The same lines with no more points than it takes: one of them is straight, and the other has one every few pixels. */
+  const few = lines.map((l, card) => {
+    if (job.ways[card as Card].kind === 'adds') return l.filter((_, i) => !i || i === l.length - 1)
+    let last: P | null = null
+    return l.filter((p, i) => {
+      if (last && i < l.length - 1 && Math.hypot(p[0] - last[0], p[1] - last[1]) < 7) return false
+      last = p
+      return true
+    })
+  })
+  /** RM-13: nobody takes it for the other line's: that one, with its dots, is at least half as far again from it. */
   const nearer = (w: Word, card: Card): boolean => {
-    const [x0, y0, w0, h0] = spotOf(w)
-    const far = (l: readonly P[]): number =>
+    // Only its letters, without what is left clear round them.
+    const [l, t, wide1, high] = spotOf(w)
+    const spot: Spot = [l + 2, t + high * 0.1, wide1 - 4, high * 0.8]
+    const far = (c: Card): number =>
       Math.min(
-        ...l.map(([lx, ly]) =>
-          Math.hypot(Math.max(x0 - lx, 0, lx - x0 - w0), Math.max(y0 - ly, 0, ly - y0 - h0)),
-        ),
+        farFrom(spot, few[c] ?? []),
+        ...marks.map((m) => farFrom(spot, [[x(m.day), yOf(c, m.day)]]) - DOT),
       )
-    return far(lines[card]) < far(lines[card ? 0 : 1])
+    return far(card ? 0 : 1) >= CLEARLY * Math.max(3, far(card))
   }
   for (const card of [0, 1] as const) {
     const w = wide(SIGN.line(job, card), named)
@@ -384,17 +410,6 @@ export function chartOf(r: Rect, job: Job, work: Work): Chart {
     const clear = grid.filter((w) => !read.some((t) => clash(spotOf(w), t)))
     const found = put(clear) ?? leastOn(clear, taken)
     if (found) names.push({ ...found, card })
-  }
-  let crossing: Chart['crossing'] = null
-  if (right) {
-    let [a, b] = [job.ahead - 1, job.ahead]
-    const gap = (d: number): number => curve(job.ways[steep], d) - curve(job.ways[steep ? 0 : 1], d)
-    for (let i = 0; i < 30; i++) {
-      const m = (a + b) / 2
-      if (gap(m) > 0) b = m
-      else a = m
-    }
-    crossing = { day: a, x: x(a), y: y(curve(job.ways[steep], a)) }
   }
   return {
     box: r,
