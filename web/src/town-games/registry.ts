@@ -13,6 +13,7 @@ export interface BuiltGame {
 
 const here = { world: 4, town: 'hearthbake' } as const
 const port = { world: 4, town: 'port-ledger' } as const
+const hollow = { world: 9, town: 'growth' } as const
 export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...here, game: 'ringing-stones' },
   { ...here, game: 'duck-shuffle' },
@@ -37,6 +38,13 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...port, game: 'ringing-buoys' },
   { ...port, game: 'napiers-rooster' },
   { ...port, game: 'fussy-gulls' },
+  { ...hollow, game: 'amoeba-dish', load: () => import('./amoeba-dish/open.ts') },
+  { ...hollow, game: 'ring-the-bell', load: () => import('./ring-the-bell/open.ts') },
+  { ...hollow, game: 'doubling-pond' },
+  { ...hollow, game: 'echo-mouse' },
+  { ...hollow, game: 'almost-frog' },
+  { ...hollow, game: 'folding-paper' },
+  { ...hollow, game: 'glowing-mushrooms' },
 ]
 
 export function builtGame(

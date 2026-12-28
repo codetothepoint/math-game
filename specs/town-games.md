@@ -1,12 +1,12 @@
 # Town Games
 
-Status: **v1** — Dec 25, 2026; more towns' games from Dec 27. Small games, toys and surprises to find while walking around a town, outside its stalls. This file is the rules for all of them, in any town. The games themselves are designed one town at a time in `specs/games/`; Octus Valley's sixteen are in `specs/games/w04-hearthbake.md` and Port Myriad's seven in `specs/games/w04-port-ledger.md`. Platform-neutral.
+Status: **v1** — Dec 25, 2026; more towns' games from Dec 27. Small games, toys and surprises to find while walking around a town, outside its stalls. This file is the rules for all of them, in any town. The games themselves are designed one town at a time in `specs/games/`; Octus Valley's sixteen are in `specs/games/w04-hearthbake.md`, Port Myriad's seven in `specs/games/w04-port-ledger.md` and Halflife Hollow's seven in `specs/games/w09-growth.md`. Platform-neutral.
 
 The owner, Dec 25, 2026: "small Easter eggs all over the game. The town is a perfect spot for fun little interactions." "Playing around the town and having fun there should be fun." "Nothing too "hard" or "lesson-y". Just fun little things." "Maybe maths games can litter the town, but maths lessons occur in the shops. We should look for ways to correlate the maths puzzles/games with the lessons covered in the shops."
 
 Why they matter to the whole game is `specs/vision.md` §2.
 
-Marks are those of `specs/towns-and-stalls.md` §5.1: **(owner, *date*)** is his decision, **(proposal)** is his to accept, change or drop. He saw the design of Octus Valley's sixteen games on Dec 25 and answered "I love the games you've outlined" and "please proceed with building all of them", so the games are his decision. Port Myriad's he picked himself on Dec 27. Everything else here without a mark of its own is a proposal.
+Marks are those of `specs/towns-and-stalls.md` §5.1: **(owner, *date*)** is his decision, **(proposal)** is his to accept, change or drop. He saw the design of Octus Valley's sixteen games on Dec 25 and answered "I love the games you've outlined" and "please proceed with building all of them", so the games are his decision. Port Myriad's and Halflife Hollow's he picked himself on Dec 27. Everything else here without a mark of its own is a proposal.
 
 ## 1. What they are
 - TG-01: **Three kinds.** A **tiny touch** is one thing that reacts when it is tapped or rolled over. A **toy** is something to fiddle with for as long as you like, with no end to reach. A **puzzle** has an end to reach and can always be reached. **(owner, Dec 25)**
@@ -15,7 +15,7 @@ Marks are those of `specs/towns-and-stalls.md` §5.1: **(owner, *date*)** is his
 - TG-04: **It can't be failed.** Every touch gets a reaction worth having, a silly one included. A puzzle can be solved from every position the player can get it into, so there is never a need to start over. This is proved by a test for each puzzle, not assumed. **(owner, Dec 25: the design he accepted says so)**
 - TG-05: **It echoes a stall where it honestly can.** Where a game's math is really that of a stall in the same town, it echoes that stall. **(owner, Dec 25)** It belongs with that stall where there is a good spot (TG-17), and it never says so. Where there is no honest link, there is none, and the town's file says that too **(proposal)**.
 - TG-06: **Everything has a real cause** (AD-04). Stones ring because they are ringing stones; the frog is clockwork. What only pictures a sound or a mood (a note in the air, a ripple) may be drawn as cartoons draw it.
-- TG-07: **Every town has them.** "This should be a standard part of every town. Little Easter eggs and puzzles are a must for each town." **(owner, Dec 27)** Some are only cute, and some are puzzles made of the town's own math: "we also need subject-specific puzzles scattered about" **(owner, Dec 27)**. **(proposal, the rest)** A town may open before its own are designed, and isn't finished until they are in it. Halflife Hollow has none yet.
+- TG-07: **Every town has them.** "This should be a standard part of every town. Little Easter eggs and puzzles are a must for each town." **(owner, Dec 27)** Some are only cute, and some are puzzles made of the town's own math: "we also need subject-specific puzzles scattered about" **(owner, Dec 27)**. **(proposal, the rest)** A town may open before its own are designed, and isn't finished until they are in it.
 
 ## 2. In the town
 - TG-10: **Always there, never pointed at.** A game has no sign, arrow or badge, and nothing shows from afar where one is. Now and then, one near AST-3R stirs by itself (a duck quacks, a cog ticks), which is how it gets noticed. **(proposal)**
