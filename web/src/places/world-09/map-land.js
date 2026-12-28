@@ -210,5 +210,5 @@ const over = ([a, b], out, to) => {
 export const SPILLS = [
   over(CHANNELS.quadratics.runs[0], 0.75, WATER),
   over(CHANNELS.growth.runs[1], 0.75, WATER),
-  over(CHANNELS.growth.runs[2], 0.6, ground(12.43, 8.43) + 0.08),
+  over(CHANNELS.growth.runs[2], 0.56, ground(12.43, 8.43) + 0.08),
 ]

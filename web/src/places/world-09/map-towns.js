@@ -4,7 +4,18 @@ import { arch, disc, rrect } from '../../drawing/kit.js'
 import { S, hoodoo, strata } from './land.js'
 import { C, aqueduct, cut, cypress, lerp, olive, ribbon, rnd } from './look.js'
 import { EDGING } from './map-roads.js'
-import { CHANNEL, CHANNELS, TURN, HOLLOW, LIFT, PLAIN, ROCKS, along, ground } from './map-land.js'
+import {
+  CHANNEL,
+  CHANNELS,
+  STREAM,
+  TURN,
+  HOLLOW,
+  LIFT,
+  PLAIN,
+  ROCKS,
+  along,
+  ground,
+} from './map-land.js'
 
 const PI = Math.PI,
   clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -648,4 +659,21 @@ export function growth(k) {
 export function channels(k) {
   for (const { runs, wet } of Object.values(CHANNELS))
     for (const [a, b, o] of runs) aqueduct(k, a, b, ground, { w: CHANNEL, ...o, water: !!wet })
+  // where the arm turns off, one water runs into the other
+  const [[x, y, z], [u, , v]] = CHANNELS.growth.runs[2],
+    l = Math.hypot(u - x, v - z),
+    way = [(u - x) / l, (v - z) / l]
+  k.floor(
+    [
+      [-0.19, -1],
+      [-0.19, 1],
+      [0.03, 1],
+      [0.03, -1],
+    ].map(([t, side]) => [
+      x + way[0] * t - way[1] * STREAM * side,
+      z + way[1] * t + way[0] * STREAM * side,
+    ]),
+    y + 0.063,
+    C.water2,
+  )
 }

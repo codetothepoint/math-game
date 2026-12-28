@@ -135,9 +135,9 @@ const round = road(
     // through the gap in the bluff's channel
     { p: [-8.98, -2.67], d: [0.4, -0.92], bend: 0.5 },
     { p: [-6.9, -4.42], d: [0.98, -0.18] },
-    { p: [-3.6, -4.74], d: [1, 0.06] },
+    { p: [-3.6, -4.8], d: [1, 0.05] },
     // under Vertex Falls' own, which runs
-    { p: [0.33, -4.33], d: [1, 0.09] },
+    { p: [0.33, -4.42], d: [1, 0.07] },
     { p: [4.6, -4.12], d: [1, 0.08] },
     // through the gap in the mesa's
     { p: [9.28, -1.9], d: [0.33, 0.94], bend: 0.5 },
@@ -227,8 +227,11 @@ const ledge = (rock, [turn, end], start, before, after, round = ROUND) => {
     ...l,
     /** Its middle on the way up and on top, [x, z, how high]. */
     up: up.map((p, i) => [...p, high(i)]),
-    // it comes down onto the rock before the platform, and ends under it
-    on: flat.points.map((p, i, { length }) => [...p, top - (LAID * i) / (length - 1)]),
+    // it lies over the rock's edge until it is close to the platform, and ends under it
+    on: flat.points.map((p) => {
+      const left = apart(p, flat.points.at(-1))
+      return [...p, top - LAID * Math.min(1, Math.max(0, 1 - (left - 0.42) / 0.4))]
+    }),
     top: flat,
     begin,
   }
@@ -253,7 +256,7 @@ export const RAMPS = {
   // along the mesa's front, round its east end and in at the back
   functions: ledge(
     ROCKS.functions,
-    [82, -146],
+    [82, -138],
     { road: round, side: 1 },
     [east, { p: [12, -1], d: [1, -0.06] }],
     [onto('functions', 1)],

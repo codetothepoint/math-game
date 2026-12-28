@@ -263,8 +263,8 @@ function spills(k) {
   const { from, way, out, to } = SPILLS[2],
     [x, z] = [from[0] + way[0] * out, from[2] + way[1] * out],
     round = (r) => disc(r, 18).map(([u, v]) => [x + u, z + v])
-  k.plate(round(0.36), to - 0.12, to - 0.02, { ...STONE, c: C.stone2 })
-  k.floor(round(0.29), to - 0.012, C.water2)
+  k.plate(round(0.26), to - 0.12, to - 0.02, { ...STONE, c: C.stone2 })
+  k.floor(round(0.2), to - 0.012, C.water2)
 }
 /** Bright dashes that run along the water: down the river, over the falls, along the two whole channels and into the lake. */
 function flow(calm, moving) {

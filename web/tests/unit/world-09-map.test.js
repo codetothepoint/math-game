@@ -300,7 +300,7 @@ describe('TS-56: the roads', () => {
           expect(Math.hypot(p[0] - f[0], p[1] - f[1]), `${id} at ${f}`).toBeGreaterThan(
             roads.ROAD + 0.2,
           )
-      for (const p of way.edge.flat()) expect(land.inLake(...p), id).toBeGreaterThan(1.008)
+      for (const p of way.edge.flat()) expect(land.inLake(...p), id).toBeGreaterThan(1.02)
     }
   })
 
@@ -343,6 +343,33 @@ describe('TS-56: the roads', () => {
     // on into the Hollow, where its own road goes down
     for (let i = -0.45; i < 0.6; i += 0.03)
       expect(seen(land.along.at(i, land.along.far(i))), `place ${i}`).toEqual(paving)
+  })
+
+  it('leave the Hollow’s small basin its own ground, and its water is one with the channel’s', async () => {
+    await open('spaceport')
+    drawn.updateMatrixWorld(true)
+    const { from, way, out } = land.SPILLS[2]
+    const [x, z] = [from[0] + way[0] * out, from[2] + way[1] * out]
+    for (let i = 1.5; i < 3.5; i += 0.02) {
+      const [u, v] = land.along.at(i, land.along.far(i))
+      expect(Math.hypot(u - x, v - z)).toBeGreaterThan(roads.ROAD + roads.EDGING + 0.26)
+    }
+    // from the middle of the channel at its bend out along the arm, there is water all the way
+    const [bend] = land.CHANNELS.growth.runs[1]
+    const [arm, end] = land.CHANNELS.growth.runs[2]
+    const water = seen([(arm[0] + end[0]) / 2, (arm[2] + end[2]) / 2], 3)
+    for (let t = 0; t < 1; t += 0.04)
+      for (const side of [-0.09, 0, 0.09])
+        expect(
+          seen(
+            [
+              bend[0] + (arm[0] + way[0] * 0.2 - bend[0]) * t - way[1] * side,
+              bend[2] + (arm[2] + way[1] * 0.2 - bend[2]) * t + way[0] * side,
+            ],
+            3,
+          ),
+          `${t}, ${side}`,
+        ).toEqual(water)
   })
 
   it('nor does any sand lie over the Hollow', () => {
