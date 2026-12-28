@@ -47,6 +47,8 @@ import {
   type Work,
 } from '../../src/stalls/seed-bank/work.ts'
 import { seededRandom } from '../../src/stalls/shared/random.ts'
+import { spoken } from '../../src/stalls/shop/board.ts'
+import { MEANS } from '../../src/stalls/shop/hollow.ts'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
 import {
   finish,
@@ -684,11 +686,18 @@ describe('the words (§5, §6)', () => {
 
   it('SB-01: the banner has the round’s own rule, in eight words at most', () => {
     expect(words.openingOf(first(1))).toBe('Grow beans by this rule: 3 × 2^seasons')
-    expect(words.secondOf(first(1))).toBe('Plant the start, then pick what happens each season.')
+    expect(words.secondOf(first(1))).toBe('Plant the start. Pick what every season does.')
     expect(words.openingOf(first(5))).toBe('This label isn’t true. Fix one number.')
     expect(words.secondOf(first(5))).toBe('Make it match what grew.')
-    expect(words.ruleOf(first(2))).toEqual({ form: 'line', start: '2', sign: '+', by: '3' })
-    expect(words.ruleOf(first(5))).toBeNull()
+    // With its numbers on chips, but for the one that repeats, and in one piece.
+    const goal = words.goalOf(first(2))
+    expect(spoken(goal).replaceAll('\u00a0', ' ')).toBe('Grow beans by this rule: 2 + 3 × seasons')
+    expect(goal.map((b) => (typeof b === 'string' ? '' : b.fill)).filter(Boolean)).toEqual([
+      MEANS.much,
+      MEANS.times,
+    ])
+    expect(goal.slice(1).some((b) => typeof b === 'string' && b.includes(' '))).toBe(false)
+    expect(words.goalOf(first(5))).toEqual(['This label isn’t true. Fix one number.'])
     for (const r of all)
       expect(words.openingOf(r).match(/[A-Za-z’]+/g)?.length, r.id).toBeLessThanOrEqual(8)
   })

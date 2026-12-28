@@ -1,23 +1,31 @@
 // specs/stalls/w09-seed-bank.md §3 to §6: every word the Seed Bank shows or a screen reader reads.
 import type { LessonPage } from '../bakery/logic/copy.ts'
-import { bedsOf, partsOf, ruleText, type Bed, type Result, type RuleParts } from './grow.ts'
+import type { Bit } from '../shop/board.ts'
+import { chipOf } from '../shop/hollow.ts'
+import { bedsOf, partsOf, ruleText, type Bed, type Result } from './grow.ts'
 import type { Card, Fix, Grow, Rule, Seed, Share } from './rounds.ts'
 import { outcomeOf, type Beans, type Which, type Work } from './work.ts'
 
-/** Before the rule, which is set beside it in its own colors (`ruleOf`). */
+/** Before the rule, which is set beside it in its own colors (`goalOf`). */
 export const OPENING = 'Grow beans by this rule:'
 export const OPENINGS = { fix: 'This label isn’t true. Fix one number.' } as const
 export const SECOND = {
-  grow: 'Plant the start, then pick what happens each season.',
+  grow: 'Plant the start. Pick what every season does.',
   fix: 'Make it match what grew.',
 } as const
 /** The banner's first line, with the rule in it as text. */
 export const openingOf = (round: Seed): string =>
   round.kind === 'grow' ? `${OPENING} ${ruleText(round.rule)}` : OPENINGS.fix
 export const secondOf = (round: Seed): string => SECOND[round.kind]
-/** The rule the banner sets after OPENING (SB-01). At level 5 it is on the label, and not in the banner. */
-export const ruleOf = (round: Seed): RuleParts | null =>
-  round.kind === 'grow' ? partsOf(round.rule) : null
+/** SB-01: the banner's first line with the rule's numbers on chips, but for the one that repeats. At level 5 it is on the label. */
+export function goalOf(round: Seed): Bit[] {
+  if (round.kind === 'fix') return [OPENINGS.fix]
+  const { form, start, sign, by } = partsOf(round.rule)
+  const seasons = chipOf(SIGN.seasons, 'times', form === 'power')
+  // It stays in one row, whatever else has to go on to the next.
+  const rest = ` ${sign} ${by}${form === 'power' ? '' : ' × '}`.replaceAll(' ', '\u00a0')
+  return [`${OPENING} `, chipOf(start, 'much'), rest, seasons]
+}
 
 export const RESULT: Readonly<Record<Result, string>> = {
   right: 'Yes. It grew just as the label says.',
@@ -26,7 +34,7 @@ export const RESULT: Readonly<Record<Result, string>> = {
   both: 'Not yet. Look at what each number does.',
   old: 'Not yet. The old plants are still there too.',
   labelRight: 'Yes. Now the label is true.',
-  labelOff: 'Not yet. With that number it would grow like this.',
+  labelOff: 'Not yet. Your label would grow like this.',
 }
 /** What Chien says. Asked for work that isn't ready, it is the line for a round with nothing right in it. */
 export function lineFor(round: Seed, work: Work): string {
@@ -67,6 +75,7 @@ export function cardText(card: Card): string {
 export const SIGN = {
   plant: 'How many at the start? Tap to plant.',
   bags: 'How many at the start? Plant from the bags.',
+  many: 'How many at the start?',
   then: 'And then, every season?',
   yours: 'Your patch',
   start: 'start',
@@ -74,11 +83,12 @@ export const SIGN = {
   rule: 'The rule',
   after: (seasons: number) => `after ${String(seasons)} seasons`,
   asked: 'By the rule',
-  ten: 'ten beans',
-  one: 'one bean',
   label: 'The label',
+  tap: 'Tap a number',
+  seasons: 'seasons',
+  plants: 'plants',
+  byLabel: 'By your label',
   grew: 'What grew',
-  goal: 'goal',
   about: (bed: Bed) => `${bed.exact ? '' : 'about '}${bed.text}`,
 } as const
 
