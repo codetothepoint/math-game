@@ -10,7 +10,7 @@ import { COG, YAW } from './land.js'
 import { ROOMS } from './rooms.js'
 import { buildTown } from './town.js'
 
-export const makeCogsworth = makeTown({
+const place = {
   stallOf: {
     barn: 'feed-barn',
     garden: 'garden-plots',
@@ -42,7 +42,7 @@ export const makeCogsworth = makeTown({
   },
   rooms: ROOMS,
   visits: { doors: ['hall', 'garden', 'clock'], counters: ['barn', 'garden', 'clock', 'hall'] },
-  plans: { mend, hop, middle, weed, oil },
+  plans: { mend, middle, weed, oil },
   people(person, { keepers, stalls }) {
     for (const [id, turn] of Object.entries({ barn: -0.2, garden: 0.1, clock: 0.15, hall: 0.3 }))
       person(id, ...keepers[id], { face: stalls[id].f.a + turn })
@@ -53,4 +53,10 @@ export const makeCogsworth = makeTown({
     person('yuan', ...ROWS[1], { plan: 'weed', rest: 5, v: 1.3, face: 0.4 })
     person('norbert', -14.4, -12.3, { plan: 'oil', rest: 3, v: 1.6 })
   },
-})
+}
+/** Evelyn has to know whether motion is to be reduced. */
+export const makeCogsworth = (host, env) =>
+  makeTown({
+    ...place,
+    plans: { ...place.plans, hop: (w, play) => hop(w, { ...play, calm: env.calm }) },
+  })(host, env)

@@ -14,6 +14,9 @@ export const tone = (n) => {
   const p = [2, 3, 5, 7].find((p) => n % p === 0)
   return !p || p === n ? PRIME : SIEVED[p]
 }
+/** The rows on its back, each from 1 to 20: what the sieve of one prime takes out, and last what all four of them leave. */
+export const ROWS = [2, 3, 5, 7, null],
+  toneBehind = (p, n) => (p ? (n % p === 0 && n > p ? SIEVED[p] : PRIME) : tone(n))
 const INK = { [PRIME]: '#7a5230', [ONE]: '#fffaf0', '#fbc84a': '#6e4606' }
 
 export function buildSieve(town) {
@@ -74,17 +77,13 @@ export function buildSieve(town) {
     })
     tiles(k, side, 0.76, 0.14)
 
-    /* ---- its back: the sieves one by one, as four stripes of tile, and what is left over ---- */
+    /* ---- its back: the sieves one by one, and under them what the front has after all four ---- */
     k.push().move(0, 0, -0.24).ry(Math.PI)
-    for (let j = 0; j < 5; j++) {
-      const p = [2, 3, 5, 7][j]
-      for (let i = 0; i < 20; i++) {
-        const n = i + 1,
-          w = side / 20,
-          on = p ? n % p === 0 : n > 1 && tone(n) === PRIME
-        k.face(rrect(w - 0.03, 0.62, 0.02, 1, (i - 9.5) * w, Y + side - 0.5 - j * 0.86), 0.14, on ? (p ? SIEVED[p] : WHEEL.brass) : PRIME) // prettier-ignore
-      }
-    }
+    ROWS.forEach((p, j) => {
+      const w = side / 20
+      for (let n = 1; n <= 20; n++)
+        k.face(rrect(w - 0.03, 0.62, 0.02, 1, (n - 10.5) * w, Y + side - 0.5 - j * 0.86), 0.14, toneBehind(p, n)) // prettier-ignore
+    })
     tiles(k, side, 0.76, 0.14)
     k.pop()
 

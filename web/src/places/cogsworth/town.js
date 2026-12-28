@@ -5,6 +5,7 @@ import { buildClockTower } from './clock-tower.js'
 import { buildFestival } from './festival.js'
 import { buildGarden } from './garden.js'
 import { buildGround } from './ground.js'
+import { leaping } from './days.js'
 import { GRID, SPOTS, blocked, height } from './land.js'
 import { buildLanding } from './landing.js'
 import { buildPaddock } from './paddock.js'
@@ -66,6 +67,7 @@ export function buildTown(R) {
   signpost(k, town, -21.6, -4.2, [['Octus Valley', Math.PI + 0.1]]) // prettier-ignore
   signpost(k, town, 18.2, -17.8, [['Fourfair', Math.PI / 2 - 0.2]]) // prettier-ignore
   hens(town)
+  out.moving.push(leaping)
 
   parts.build()
   parts.signs()

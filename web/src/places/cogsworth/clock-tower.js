@@ -3,8 +3,9 @@ import { disc, rrect } from '../../drawing/kit.js'
 import { C } from '../town/parts.js'
 import { FACE, TOWER } from './land.js'
 import { WHEEL, brassCog, chalk } from './parts.js'
-// Clock Tower (specs/design/world-04/cogsworth/evenwheel.md §3, §4): the tallest thing in the town, with its works on the outside of its
-// wall, one big face over them, and a bell in an open belfry under a copper roof gone green. Its low workshop leans on it.
+// Clock Tower (specs/design/world-04/cogsworth/evenwheel.md §3, §4): the tallest thing in the town, with one big face as low
+// on it as its name leaves room for, so that it can be seen from near by; its works on the outside of the wall over that; and a bell in
+// an open belfry under a copper roof gone green. Its low workshop leans on it.
 
 /** The three brass cogs on the wall, tooth in tooth: how many teeth, and where. Once round for the big one is four times for the small one. */
 const TOOTH_SIZE = 0.0325
@@ -17,7 +18,7 @@ export const WORKS = spread.reduce((all, { teeth, a }, i) => {
   const r = teeth * TOOTH_SIZE,
     last = all[i - 1]
   // the first tooth points east on each; turned so far, a tooth of one lies in a gap of the last
-  if (!last) return [{ teeth, r, x: -0.78, y: 5.2, turn: 0, way: -1 }]
+  if (!last) return [{ teeth, r, x: -0.78, y: 9.12, turn: 0, way: -1 }]
   const share = ((a - last.turn) * last.teeth) / (2 * Math.PI)
   return [
     ...all,
@@ -72,13 +73,13 @@ export function buildClockTower(town) {
             { ...trim, edge: 0.4, w: 0.6 },
           )
         }
-    for (const y of [3.55, 6.78]) k.box(0, y, -D / 2, S + 0.2, 0.2, S + 0.2, trim)
+    for (const y of [3.2, 7.46]) k.box(0, y, -D / 2, S + 0.2, 0.2, S + 0.2, trim)
     const wall = (k, y0, y1, n) => bricks(k, -S / 2 + 0.6, S / 2 - 0.6, y0, y1, 0.006, n)
 
     /* ---- the front ---- */
     k.push().move(0, 0, -IN)
-    wall(k, 0.6, 3.4, 16)
-    wall(k, 3.9, 6.7, 14)
+    wall(k, 0.6, 3.1, 14)
+    wall(k, 3.5, 7.4, 20)
     k.push().move(0, 0, IN + 0.02)
     k.box(-0.9, 0, -0.14, 2.1, 2.62, 0.3, trim)
     doorway(k, 'clock', -0.9, 1.3, 2.2, {
@@ -87,20 +88,21 @@ export function buildClockTower(town) {
     k.pop()
     win(k, 1.05, 1.05, 0.95, 1.35, { ...pane, box: WHEEL.green })
     // a board behind the works, and the shafts they turn on
-    k.slab(rrect(4.1, 2.72, 0.16, 3, -0.03, 5.18), 0, 0.09, { c: '#7d5136', ink: C.woodI })
-    for (let y = 4.2; y < 6.5; y += 0.45) k.seg([-2.05, y, 0.094], [1.98, y, 0.094], '#6a4129', 0.5)
-    // from the big cog up to the clock
-    k.rod([-0.78, 5.2, 0.16], [-0.78, 7.2, 0.16], 0.07, 8, { c: '#8a97a3', ink: '#2b3640' })
+    k.slab(rrect(4.1, 2.72, 0.16, 3, -0.03, 9.1), 0, 0.09, { c: '#7d5136', ink: C.woodI })
+    for (let y = 8.12; y < 10.4; y += 0.45)
+      k.seg([-2.05, y, 0.094], [1.98, y, 0.094], '#6a4129', 0.5)
+    // from the big cog down to the clock
+    k.rod([-0.78, 7, 0.16], [-0.78, 9.12, 0.16], 0.07, 8, { c: '#8a97a3', ink: '#2b3640' })
     face(k)
     k.pop()
 
     /* ---- the other three sides ---- */
     const flank = (k) => {
-      wall(k, 0.7, 3.4, 16)
-      wall(k, 3.9, 6.7, 16)
-      wall(k, 7.1, 10.4, 20)
-      win(k, 0, 4.25, 1.15, 1.75, pane)
-      for (const x of [-0.85, 0.85]) win(k, x, 7.6, 0.8, 1.9, pane)
+      wall(k, 0.7, 3.1, 14)
+      wall(k, 3.5, 7.3, 22)
+      wall(k, 7.8, 10.4, 16)
+      win(k, 0, 4.4, 1.15, 1.85, pane)
+      for (const x of [-0.85, 0.85]) win(k, x, 7.96, 0.8, 1.9, pane)
     }
     side(k, S / 2, (k) => {
       k.push().move(D / 2, 0, 0)
@@ -115,15 +117,15 @@ export function buildClockTower(town) {
         k.pop()
       })
       rear(k, D - IN, (k) => {
-        wall(k, 0.7, 3.4, 16)
-        wall(k, 3.9, 6.7, 16)
+        wall(k, 0.7, 3.1, 14)
+        wall(k, 7.8, 10.4, 16)
         k.box(-0.6, 0, 0.1, 1.5, 2.3, 0.3, trim)
         k.push().move(0, 0, 0.26)
         backDoor(k, -0.6, 1.1, 2.05, WHEEL.green, WHEEL.greenI)
         k.pop()
         board(k, 0, 3.05, 0.24, 4, 0.82, 'Clock Tower', SIGN)
-        win(k, 0, 4.35, 1.15, 1.7, pane)
-        // where the face would be, a round window of colored glass: twelve panes
+        win(k, 0, 7.96, 1.15, 1.9, pane)
+        // at the back of the face, a round window of colored glass: twelve panes
         k.slab(disc(1.3, 28, 0, FACE.y), -0.02, 0.12, { c: WHEEL.cream, ink: C.stoneL })
         for (let i = 0; i < 12; i++) {
           const t = (i * Math.PI) / 6
@@ -192,7 +194,7 @@ export function buildClockTower(town) {
     k.ball(0, ROOF + 0.12, 0, 0.2, { c: WHEEL.brass, ink: WHEEL.brassI, n: 10, m: 7 })
     k.pop()
 
-    board(k, 0, 3.14, 0.12, 4.1, 0.84, 'Clock Tower', SIGN)
+    board(k, 0, 3.04, 0.12, 4.1, 0.76, 'Clock Tower', SIGN)
     workshop(k, town)
   })
   // a cog for a weathercock

@@ -29,8 +29,8 @@ export function mend(w, play) {
   })
 }
 
-/** Evelyn goes round each cog on the tips of its teeth, and over to the next one where they meet. */
-export function hop(w, { free }) {
+/** Evelyn jumps round each cog from tooth to tooth, and over to the next one where they meet. Under reduce motion she walks. */
+export function hop(w, { free, calm }) {
   w.at0 ??= { cog: 2, tooth: 3, left: 9 }
   const h = w.at0
   let c = COGS[h.cog]
@@ -47,9 +47,28 @@ export function hop(w, { free }) {
   h.left -= 1
   const to = onTooth(c, h.tooth)
   if (!free(to, w, 0.5)) return void (w.rest = 0.3)
+  w.leap = calm ? null : { to, far: Math.hypot(to[0] - w.x, to[1] - w.z) }
   w.go([...to], () => {
     w.rest = h.left % 5 ? 0.05 : 1.2
   })
+}
+/** How high a jump goes, and how fast anyone who is stopped in the middle of one comes down. */
+export const LEAP = 0.42
+/** Whoever is in the middle of a jump is off the ground, in one arc from where it began to where it ends; their shadow stays down. */
+export function leaping(_, dt, agents) {
+  for (const w of agents) {
+    if (!w.leap) continue
+    const { to, far } = w.leap,
+      u = w.moving
+        ? Math.max(0, 1 - Math.hypot(to[0] - w.x, to[1] - w.z) / Math.max(far, 0.01))
+        : 0,
+      want = LEAP * Math.min(1, far / 1.5) * 4 * u * (1 - u),
+      was = w.yOff ?? 0,
+      y = was + Math.max(-3 * dt, Math.min(3 * dt, want - was))
+    w.yOff = y
+    w.fig.position.y = y
+    w.fig.children[0].position.y -= y - was
+  }
 }
 
 /** Abbas likes the middle, from where all four can be seen. */
