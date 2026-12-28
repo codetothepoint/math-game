@@ -299,7 +299,7 @@ export function makeRates(shop: Shop, change: (work: RateWork) => void): Part<Ra
     if (arrow.beside && !won1)
       line += text(
         x - 17,
-        goalY + (over && o.verdict === 'high' ? 9 : 2),
+        Math.min(a.base - 12, goalY + (over && o.verdict === 'high' ? 9 : 2)),
         fitted([o.goal], 20, 14, a.gap - 22),
         o.goal,
         {
@@ -361,6 +361,7 @@ export function makeRates(shop: Shop, change: (work: RateWork) => void): Part<Ra
     const size = a.panel.w < 420 ? 14 : 16
     let out = ''
     let edge = right
+    let row = Infinity
     // Over the last stack, but clear of the arrows and of the stack before it.
     const its = arrowsAt(o)
     const before = (a.xs[r.times - 1] ?? 0) + a.w + 4
@@ -386,18 +387,22 @@ export function makeRates(shop: Shop, change: (work: RateWork) => void): Part<Ra
       const half = pillWide(words, size) / 2
       const mid = clamp(x, l + half, right - half)
       edge = mid - half - 10
-      out += note(mid, level(half, mid), words, size, o.verdict === 'high' ? 'over' : 'short')
+      row = level(half, mid)
+      out += note(mid, row, words, size, o.verdict === 'high' ? 'over' : 'short')
     }
     out = see(ease(now.met), out)
     if (why && now.why > 0) {
-      const down = r.level === 5
-      const wide1 = (down ? right : Math.min(edge, x - a.w / 2 - 26)) - l
+      // At level 5 there is room for it over the lower stacks, but where what it is off by stands there it goes left of that.
+      const over = r.level === 5
+      const down = over && row - a.why.y > 28
+      const from = over && !down && a.thing ? (a.xs[0] ?? 0) + a.w : l
+      const wide1 = (down ? right : over ? edge : Math.min(edge, x - a.w / 2 - 26)) - from
       const letters = a.why.on
         ? fitted([why], 16, 13, wide1 * 0.94)
         : fitted([why], a.track.tight ? 13.5 : 15, 12.5, a.why.w * 0.93)
       const half = pillWide(why, letters) / 2
       if (a.why.on) {
-        const mid = down ? Math.min(x, right - half) : l + wide1 - half
+        const mid = down ? Math.min(x, right - half) : from + wide1 - half
         out += see(
           ease(now.why),
           note(mid, a.why.y, why, letters, 'why') +
