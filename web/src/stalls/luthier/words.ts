@@ -1,0 +1,180 @@
+// specs/stalls/w09-luthier.md §3 to §6: every word the Luthier shows or a screen reader reads.
+import type { LessonPage } from '../bakery/logic/copy.ts'
+import { diamondOf, judge, type Outcome, type Work } from './fit.ts'
+import { marksOf, plain, power, reading, said, spoken, CM, type Length } from './lengths.ts'
+import { widthOf, type LuthierRound, type Square } from './rounds.ts'
+
+export const OPENING = 'Fill the 5 cm slot exactly.'
+export function openingOf(r: LuthierRound): string {
+  if (r.kind === 'tray') return 'Pick a diamond, then fill the slot.'
+  if (r.kind === 'frets') return `Which jumps land exactly ${goalIn(r)}?`
+  return r.level === 3
+    ? `Fill the ${goalIn(r)} slot, if you can.`
+    : `Fill the ${goalIn(r)} slot exactly.`
+}
+/** The goal as the banner and the gold mark say it, in gold (HS-02). At level 4 only the slot has it. */
+export function goalIn(r: LuthierRound): string {
+  if (r.kind === 'frets') return r.goal === 'half' ? 'halfway' : 'on a quarter'
+  return `${String(r.slot)} cm`
+}
+const SECOND: Readonly<Record<LuthierRound['level'], string>> = {
+  1: 'The diamond stays. What else do you need?',
+  2: 'The diamond stays. What else do you need?',
+  3: 'Or say that it can’t be done.',
+  4: 'Some diamonds are a whole number wide.',
+  5: 'Each jump makes the string shorter.',
+}
+export const secondOf = (r: LuthierRound): string => SECOND[r.level]
+
+export const RESULT = {
+  exact: 'Yes. The roots cancel, so it fits exactly.',
+  near: 'Not yet. So close, but never exact.',
+  long: 'Not yet. That sticks out.',
+  short: 'Not yet. That leaves a gap.',
+  cant: 'Yes. No set of these can lose the root.',
+  can: 'Not yet. There is a way to cancel the root.',
+  rootTwo: 'Yes. Root 2 times root 2 is exactly 2.',
+  diamond: 'Yes. That diamond is a whole number wide.',
+  lands: 'Yes. The parts of 12 add up to a whole.',
+  before: 'Not yet. That lands short of the middle.',
+  past: 'Not yet. That goes past the middle.',
+  beforeMark: 'Not yet. That lands short of the mark.',
+  pastMark: 'Not yet. That goes past the mark.',
+} as const
+export function lineFor(r: LuthierRound, work: Work): string {
+  const { verdict } = judge(r, work)
+  if (r.kind === 'frets' && r.goal === 'quarter' && verdict === 'before') return RESULT.beforeMark
+  if (r.kind === 'frets' && r.goal === 'quarter' && verdict === 'past') return RESULT.pastMark
+  if (r.kind === 'tray' && work.kind === 'tray' && verdict === 'exact')
+    return r.squares[work.square ?? -1]?.n === 2 ? RESULT.rootTwo : RESULT.diamond
+  return RESULT[verdict]
+}
+
+/** What is written on the things in the shop. */
+export const SIGN = {
+  cant: 'Can’t be done',
+  goal: 'goal',
+  /** LU-02: under a length with a root in it: "about 0.59". */
+  about: (x: Length) => said(reading(x, 2)),
+  /** LU-25: under a jump: what it divides the string by. */
+  divides: (frets: number) => said(power(frets, 2)),
+  frets: (n: number) => `${String(n)} ${n === 1 ? 'fret' : 'frets'}`,
+} as const
+
+/** LU-30, LU-31: Learn how, and Learn more. `√2` is set with its bar, and `1/3` as a fraction. */
+export const LESSONS: readonly (readonly LessonPage[])[] = [
+  [
+    {
+      head: 'Two kinds of number',
+      text: 'The side is 1. Straight across is √2, which no fraction can be.',
+    },
+    { head: 'Add a fraction', text: 'Add any fraction to √2 and it still isn’t one.' },
+    { head: 'Take it away again', text: 'Only another √2, taken away, gets rid of it.' },
+  ],
+  [
+    {
+      head: 'The words for it',
+      text: 'Fractions are *rational* numbers. √2 and π are *irrational*.',
+    },
+    {
+      head: 'Closed',
+      text: 'Add or multiply two rationals and you get a rational. They are *closed*.',
+    },
+    {
+      head: 'Mixed',
+      text: 'A rational plus an irrational is irrational. Two irrationals can go either way.',
+    },
+  ],
+]
+/** LU-32. */
+export const REAL: {
+  readonly head: string
+  readonly pictures: readonly LessonPage[]
+  readonly last: string
+} = {
+  head: 'Are guitars really irrational?',
+  pictures: [
+    {
+      head: 'Every fret is a share',
+      text: 'Each fret shortens the string by the same share, a twelfth root of 2.',
+    },
+    { head: 'One lands exactly', text: 'The twelfth is exactly halfway along the string.' },
+    {
+      head: 'The rest never do',
+      text: 'No fret before it lands on an exact fraction of the string.',
+    },
+  ],
+  last: 'So makers cut as close as they can. No ruler has a mark for it.',
+}
+
+const cm = (x: Length): string =>
+  x.r === 0 && x.a < CM
+    ? `${spoken(marksOf(x))} of a centimeter`
+    : `${spoken(marksOf(x))} centimeter${x.r === 0 && x.a === CM ? '' : 's'}`
+const long = (x: Length): string => `${cm(x)}${x.r ? `, ${said(reading(x, 2))}` : ''}`
+const wide = (s: Square): string => `${long(widthOf(s))} wide`
+const sideWords = (s: Square): string => (s.root ? `root ${String(s.n)}` : String(s.n))
+const INSIDE = { true: 'in the slot', false: 'on the rack' } as const
+/** LU-41: the accessible names. A piece, a square and a card are buttons that say what they are and whether they are in. */
+export const NAME = {
+  piece: (r: LuthierRound, work: Work, i: number): string => {
+    const piece = r.kind === 'frets' ? undefined : r.rack[i]
+    return piece ? `Piece, ${long(piece)}, ${INSIDE[`${work.placed.includes(i)}`]}` : ''
+  },
+  square: (r: LuthierRound, work: Work, i: number): string => {
+    const square = r.kind === 'tray' ? r.squares[i] : undefined
+    if (!square) return ''
+    return work.kind === 'tray' && work.square === i
+      ? `Diamond from the square with side ${sideWords(square)}, ${wide(square)}, in the slot`
+      : `Square with side ${sideWords(square)}, in the tray`
+  },
+  card: (r: LuthierRound, work: Work, i: number): string => {
+    const frets = r.kind === 'frets' ? r.cards[i] : undefined
+    if (frets === undefined) return ''
+    const at = work.placed.indexOf(i)
+    return (
+      `Jump of ${SIGN.frets(frets)}, divides the string by 2 to the ${String(frets)} twelfths, ` +
+      `${SIGN.divides(frets)}, ${at < 0 ? 'not picked' : `jump ${String(at + 1)}`}`
+    )
+  },
+  cant: SIGN.cant,
+} as const
+
+const listed = (all: readonly string[]): string => all.join('; ')
+/** What the job is, for a screen reader, after the banner's two lines. */
+export function told(r: LuthierRound): string {
+  if (r.kind === 'frets')
+    return (
+      `Pick ${String(r.jumps)} jumps that divide the string by ${r.goal === 'half' ? '2' : '4'} together. ` +
+      `The cards: ${listed(r.cards.map(SIGN.frets))}.`
+    )
+  const rack = `On the rack: ${listed(r.rack.map(long))}.`
+  const slot = `The slot is ${cm(plain(r.slot * CM))} long.`
+  return r.kind === 'slot'
+    ? `${slot} The diamond in it is ${long(r.pearl)} wide. ${rack}`
+    : `${slot} Squares with sides ${listed(r.squares.map(sideWords))}: each turns into a diamond as wide as its side times root 2. ${rack}`
+}
+const sumWords = (r: LuthierRound, work: Work): string => {
+  const parts = r.kind === 'frets' ? [] : work.placed.map((i) => r.rack[i] ?? plain(0))
+  const diamond = diamondOf(r, work)
+  return [...(diamond ? [diamond] : []), ...parts].map((p) => spoken(marksOf(p))).join(', plus ')
+}
+/** LU-41: the exact sum in words, and how far out it is. */
+export function cameTo(r: LuthierRound, work: Work): string {
+  const o: Outcome = judge(r, work)
+  if (o.kind === 'frets') {
+    const jumps = r.kind === 'frets' ? work.placed.map((i) => r.cards[i] ?? 0) : []
+    const frets = jumps.reduce((a, b) => a + b, 0)
+    const by = o.came ? said(o.came) : ''
+    const off =
+      o.off === 0
+        ? 'exactly on the mark'
+        : `${SIGN.frets(Math.abs(o.off))} ${o.off < 0 ? 'short of' : 'past'} the mark`
+    return `${jumps.join(' plus ')} is ${String(frets)} twelfths. That divides the string by ${by}, ${off}.`
+  }
+  if (o.verdict === 'cant') return 'It can’t be done with these pieces.'
+  if (o.verdict === 'can') return 'The slot is still open.'
+  const comes = o.cameMarks ? `exactly ${spoken(o.cameMarks)}` : o.came ? said(o.came) : ''
+  const out = o.note ? `, ${o.note.replace('cm', 'centimeters')}` : ''
+  return `${sumWords(r, work)}, comes to ${comes}${out}.`
+}
