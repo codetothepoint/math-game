@@ -404,7 +404,7 @@ describe('a round (§2)', () => {
     const said = (level: Level): string =>
       open(part, { kept: at(level, fresh(first(level))) }).said()
     expect(said(1)).toBe(
-      'When should they start?. At 8:00 there have to be 800 million cells in every milliliter. The flask holds 50 million. Once it is warm it doubles every 30 minutes.',
+      'When should they start? At 8:00 there have to be 800 million cells in every milliliter. The flask holds 50 million. Once it is warm it doubles every 30 minutes.',
     )
     expect(said(2)).toContain('It starts at 5:00.')
     expect(said(3)).toContain(

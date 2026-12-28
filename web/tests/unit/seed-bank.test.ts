@@ -6,6 +6,7 @@ import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
 import { shapeOf } from '../../src/stalls/shop/shop.ts'
 import * as part from '../../src/stalls/seed-bank/open.ts'
 import { labelOf } from '../../src/stalls/seed-bank/paper.ts'
+import { LEAF } from '../../src/stalls/seed-bank/plants.ts'
 import { benchOf, middle, planOf } from '../../src/stalls/seed-bank/plan.ts'
 import { ROUNDS, type Fix, type Seed } from '../../src/stalls/seed-bank/rounds.ts'
 import { SEED_BANK } from '../../src/stalls/seed-bank/view.ts'
@@ -296,6 +297,46 @@ describe('the label (SB-25)', () => {
         .filter((t) => t === '2'),
     ).toHaveLength(1) // only the number itself
     expect(text(as)).toContain('Tap a number')
+  })
+
+  it('while the first bed is under straw all plants are one green, and nothing tells which came from it', () => {
+    const greens = (g: Stand): number =>
+      new Set(
+        [...g.root.querySelectorAll('#art path')]
+          .map((n) => n.getAttribute('fill') ?? '')
+          .filter((f) => ([...LEAF.old, ...LEAF.young] as string[]).includes(f)),
+      ).size
+    const covered = ROUNDS.pool(5).filter((s): s is Fix => s.kind === 'fix' && s.covered)
+    expect(covered.length).toBeGreaterThan(90)
+    for (const r of covered.filter((_, i) => i % 6 === 0)) {
+      const g = open(part, { window: WINDOWS.wide, kept: kept(5, r.id) })
+      expect(greens(g), r.id).toBe(1)
+      g.press(FIRST)
+      g.press('One less')
+      settle(g)
+      expect(greens(g), r.id).toBe(2)
+      g.game.stop()
+    }
+  })
+
+  it('a miss lights the first season that isn’t alike, and no number on the label', () => {
+    const lit = (g: Stand): Element[] => [
+      ...g.root.querySelectorAll('#art rect[stroke-dasharray="9 7"]'),
+    ]
+    const at = (work: object): number => {
+      const g = start(5, work)
+      settle(g)
+      expect(lit(g)).toHaveLength(1)
+      expect(g.root.querySelectorAll('#art rect[stroke-dasharray="7 5"]')).toHaveLength(0)
+      const y = Number(lit(g)[0]?.getAttribute('y'))
+      g.game.stop()
+      return y
+    }
+    // Another start is off from the start on, and another number from the first season on.
+    expect(at(fix(5, 2, 'start'))).toBeLessThan(at(fix(4, 4, 'by')))
+    const right = start(5, fix(4, 3, 'by'))
+    settle(right)
+    expect(lit(right)).toHaveLength(0)
   })
 
   it('the first bed under straw is only seen, and only said, once the round is over', () => {

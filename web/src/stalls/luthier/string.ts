@@ -1,15 +1,16 @@
 // The string of level 5 as it is drawn at one moment (specs/stalls/w09-luthier.md LU-25): the jumps to pick from, those picked, and
 // where they land.
 import { ease } from '../../town-games/stage.ts'
-import { put, see } from '../shop/pen.ts'
+import { box, put, see } from '../shop/pen.ts'
 import { noteAt, placeOf, rackOf } from './draw.ts'
 import { fretLens, guitarOf, hopsOf, jumpCard, jumpPlace, markOf } from './guitar.ts'
 import type { FretPlan } from './plan.ts'
 import { goalFrets } from './rounds.ts'
-import { BIG, clamp, nudge, pieceHome, type Scene } from './scene.ts'
-import { goalIn, SIGN } from './words.ts'
+import { BIG, clamp, nudge, pieceHome, SIGNED, type Scene } from './scene.ts'
+import { SIGN } from './words.ts'
 import { goesIn } from './work.ts'
 
+const FULL = { ink: '#d5573f', w: 4, more: 'stroke-dasharray="8 6"' } as const
 export function drawFrets(c: Scene, a: FretPlan): void {
   const it = c.round
   if (it.kind !== 'frets') return
@@ -18,7 +19,7 @@ export function drawFrets(c: Scene, a: FretPlan): void {
   const goal = goalFrets(it)
   const won = s?.end.right === true ? ease(s.told) : 0
   c.paint('still', guitarOf(a))
-  c.paint('ruler', markOf(a, goal, goalIn(it), won))
+  c.paint('ruler', markOf(a, goal, SIGN.mark(it), won))
   let rack = rackOf(a.rack)
   let over = ''
   let places = ''
@@ -47,6 +48,11 @@ export function drawFrets(c: Scene, a: FretPlan): void {
     else if (in1) places += see(gone, drawing)
     else rack += drawing
   })
+  // LU-25: every jump is picked, so another one goes back.
+  if (c.bounce) {
+    const k = clamp((SIGNED - c.bounce.t) * 4, 0, 1)
+    for (const q of a.places) places += see(k, box(q.x - 3, q.y - 3, q.w + 6, q.h + 6, 10, FULL))
+  }
   c.paint('rack', rack)
   c.paint('slot', places)
   c.paint('held', over)
@@ -80,6 +86,7 @@ export function drawFrets(c: Scene, a: FretPlan): void {
           right: end.right,
           rows,
         })
-      : see(s.told, noteAt(a.note, rows, end.right)),
+      : // Beside the mark's own plate, which says the rest.
+        see(s.told, noteAt(a.note, end.right ? rows.slice(0, 1) : rows, end.right)),
   )
 }

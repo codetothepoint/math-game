@@ -28,6 +28,15 @@ export interface Held {
   /** It has been drawn away from where it was: it is a drag and no tap. */
   moved: boolean
 }
+/** What has just gone back because it has no room (LU-03): which, for how many seconds, and whether it hops there and back. */
+export interface Bounce {
+  readonly what: What
+  readonly i: number
+  t: number
+  readonly hops: boolean
+}
+/** So long the place it would have needed is shown. */
+export const SIGNED = 1.3
 /** How far a result has come, each from 0 to 1 but for the last two. */
 export interface Show {
   readonly end: Outcome
@@ -64,8 +73,7 @@ export interface Scene {
   readonly whole: Rect
   readonly held: Held | null
   readonly show: Show | null
-  /** What has just gone back because it has no room (LU-03): which, and how long ago. */
-  readonly bounce: { readonly what: What; readonly i: number; readonly t: number } | null
+  readonly bounce: Bounce | null
   readonly pieces: readonly Spot[]
   readonly squares: readonly Spot[]
   readonly calm: boolean
@@ -99,8 +107,8 @@ export function nudge(
   i: number,
   home: Rect | Spot,
 ): readonly [number, number] {
-  if (bounce?.what !== what || bounce.i !== i) return [0, 0]
+  if (bounce?.what !== what || bounce.i !== i || !bounce.hops) return [0, 0]
   const to = a.kind === 'frets' ? a.top : a.y
-  const k = Math.sin(Math.min(1, bounce.t) * Math.PI)
-  return [Math.sin(bounce.t * 19) * 5 * (1 - bounce.t), (to - home.y) * 0.3 * k]
+  const t = Math.min(1, bounce.t * 2.6)
+  return [Math.sin(t * 19) * 5 * (1 - t), (to - home.y) * 0.3 * Math.sin(t * Math.PI)]
 }

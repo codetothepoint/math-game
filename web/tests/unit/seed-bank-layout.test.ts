@@ -16,12 +16,13 @@ import {
 import { standOf } from '../../src/stalls/seed-bank/plants.ts'
 import { ROUNDS, type Card, type Grow, type Seed } from '../../src/stalls/seed-bank/rounds.ts'
 import { SEED_BANK } from '../../src/stalls/seed-bank/view.ts'
-import { cardText } from '../../src/stalls/seed-bank/words.ts'
+import * as part from '../../src/stalls/seed-bank/open.ts'
+import { cardText, SIGN } from '../../src/stalls/seed-bank/words.ts'
 import { wide } from '../../src/stalls/shop/pen.ts'
 import type { Edges } from '../../src/town-games/stage.ts'
 import { ALL, NONE, NOTCHED, viewOf, type Size } from '../culture-stand.ts'
 import { nothingTouches } from '../hollow-rules.ts'
-import { setUp, tidy, type Stand } from '../shop-stand.ts'
+import { kept, open, setUp, tidy, type Stand } from '../shop-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
@@ -143,6 +144,18 @@ describe('room for everything, and for a finger (SB-40)', () => {
             expect(wide(w, size)).toBeLessThan((at?.w ?? 0) - 12)
       }
     })
+  })
+
+  it('SB-25: “Tap a number” is there in every window until one is tapped', () => {
+    for (const [window, safe] of WINDOWS) {
+      const g = open(part, { window, safe, kept: kept(5, ROUNDS.fixed[5]) })
+      const there = (): boolean =>
+        (g.root.getElementById('art')?.textContent ?? '').includes(SIGN.tap)
+      expect(there(), window.join(' by ')).toBe(true)
+      g.press(/^First number/)
+      expect(there()).toBe(false)
+      g.game.stop()
+    }
   })
 
   it('SB-25: the label’s numbers and arrows are on the paper and apart, whatever the rule', () => {

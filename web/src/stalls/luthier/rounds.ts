@@ -60,9 +60,12 @@ type Filled = SlotRound | TrayRound
 
 export const WHOLE = 12
 export const goalFrets = (r: FretRound): number => (r.goal === 'half' ? WHOLE : 2 * WHOLE)
-/** LU-24: a diamond is as wide as its square's side times √2: √n × √2 is √(2n), which every root here makes a whole number. */
-export const widthOf = ({ root, n }: Square): Length =>
-  root ? plain(Math.round(Math.sqrt(2 * n)) * CM) : rooted(0, n * CM)
+/** LU-24: a diamond is as wide as its square's side times √2: √n × √2 is √(2n), which is a whole number for some roots and not for others. */
+export function widthOf({ root, n }: Square): Length {
+  if (!root) return rooted(0, n * CM)
+  const whole = Math.round(Math.sqrt(2 * n))
+  return whole * whole === 2 * n ? plain(whole * CM) : rooted(0, CM, 2 * n)
+}
 export const sideOf = ({ root, n }: Square): string => `${root ? '√' : ''}${String(n)}`
 
 /** LU-03: a piece may stick out so far, and no farther. */
@@ -346,7 +349,7 @@ function drawSlot(
   // right isn't the only one of its kind. As many on a rack that can't be done as on one that can.
   const lone = level === 1 ? n % 6 === 0 : random() < 0.15
   const roots =
-    level === 3 ? 2 + (Math.floor(n / 6) % 2) : level === 1 && lone ? 2 : between(random, 2, 3)
+    level === 3 ? 2 + (Math.floor(n / 15) % 2) : level === 1 && lone ? 2 : between(random, 2, 3)
   while (pieces.filter((p) => p.r).length < roots) {
     const away = level === 1 ? CM : pick(random, [1, 2, 3, 4]) * QUARTER
     const last = pieces.filter((p) => p.r).length === roots - 1
@@ -357,7 +360,7 @@ function drawSlot(
     )
   }
   // LU-23: as many pieces on those that can't be done as on those that can.
-  const many = level === 3 ? 5 + (Math.floor(n / 2) % 3) : between(random, 5, 7)
+  const many = level === 3 ? 5 + (Math.floor(n / 5) % 3) : between(random, 5, 7)
   const rack = fillUp(random, pieces, many)
   if (rack.length > (level === 3 ? many : 7) || !tidy(slot, pearl, rack)) return null
   const r = slotRound(level, slot, pearl, rack)
@@ -367,29 +370,68 @@ function drawSlot(
   return rack.some((p, i) => p.r < 0 && !used.has(i)) ? r : null
 }
 
-const SQUARES = [square(1), square(2, true), square(2), square(8, true), square(18, true)]
+const roots = (...ns: number[]): Square[] => ns.map((n) => square(n, true))
+/** LU-24: the sides: roots whose diamond is a whole number wide, roots whose isn't, and whole numbers, whose never is. */
+const EVEN = roots(2, 8, 18)
+const ODD = roots(5, 6, 7, 10, 13)
+const WHOLES = [square(1), square(2)] as const
+/**
+ * HS-15: the slot and the diamond that goes in it, in turn. √2 is the smallest root of all, so it is what is right only two times in
+ * five. At the harder steps two pieces go beside the diamond, which leaves no room for √18.
+ */
+const PAIRS: Readonly<
+  Record<'one' | 'two', readonly (readonly [slots: number[], root: number])[]>
+> = {
+  one: [
+    [[4, 5, 6], 2],
+    [[5, 6], 8],
+    [[6, 7], 2],
+    [[7], 18],
+    [[6, 7], 8],
+  ],
+  two: [
+    [[4, 5, 6], 2],
+    [[6], 8],
+    [[6, 7], 2],
+    [[7], 8],
+    [[6, 7], 8],
+  ],
+}
 function drawTray(step: Step, n: number, random: RandomSource): TrayRound | null {
-  const slot = pick(random, SLOTS)
+  const pair = PAIRS[step === 0 ? 'one' : 'two'][n % 5]
+  if (!pair) return null
+  const slot = pick(random, pair[0])
+  const right = square(pair[1], true)
   // Every diamond leaves room for a piece.
-  const fit = shuffled(
-    random,
-    SQUARES.filter((s) => compare(widthOf(s), plain(slot * CM)) < 0),
-  )
-  const squares = fit.slice(0, between(random, 3, 4))
-  const roots = squares.filter((s) => s.root)
-  const other = squares.find((s) => !s.root)
-  if (roots.length === 0 || !other) return null
-  const rest = split(random, slot * CM - widthOf(pick(random, roots)).a, step === 0 ? 1 : 2)
-  const near = closeTo(random, slot * CM - other.n * CM * Math.SQRT2, step)
+  const some = (of: readonly Square[]): Square[] =>
+    shuffled(
+      random,
+      of.filter((s) => (s.n !== right.n || !s.root) && compare(widthOf(s), plain(slot * CM)) < 0),
+    )
+  // Of the roots more than half don't come out even, so that taking a root is no way to be right; and most often one of those is
+  // smaller than what is right, where any is.
+  const odd = some(ODD)
+  if (random() < 0.6) odd.sort((s, t) => Number(t.n < right.n) - Number(s.n < right.n))
+  const many = n % 4 ? 4 : 3
+  const others = [
+    ...odd.slice(0, 1),
+    ...some(WHOLES).slice(0, n % 6 ? 1 : 0),
+    ...(n % 2 ? some(EVEN).slice(0, 1) : []),
+  ]
+  const squares = shuffled(random, [right, ...others, ...odd.slice(1)].slice(0, many))
+  if (squares.length < many) return null
+  const uneven = squares.filter((s) => widthOf(s).r !== 0)
+  const rest = split(random, slot * CM - widthOf(right).a, step === 0 ? 1 : 2)
+  const near = closeTo(random, slot * CM - worth(widthOf(pick(random, uneven))) * CM, step)
   if (!rest || near.length === 0) return null
   const both = [...new Set([...rest, ...near])].map(plain)
   const rack = fillUp(random, both, between(random, 4, 5))
   if (rack.length > 5 || !tidy(slot, NONE, rack)) return null
   const r = trayRound(slot, squares, rack)
   if (!sound(r, step, true) || (step > 0 && n % 2 > 0 && byEye(r))) return null
-  // LU-24: three out of four times there is another whole number wide, and no pieces go with it.
-  const right = new Set(exactOf(r).map((f) => f.square))
-  return n % 4 === 0 || (right.size === 1 && roots.length > 1) ? r : null
+  // LU-24: every other time there is another whole number wide, and no pieces go with it.
+  const fits = new Set(exactOf(r).map((f) => f.square))
+  return n % 2 === 0 || fits.size === 1 ? r : null
 }
 
 function drawFrets(step: Step, random: RandomSource): FretRound | null {
@@ -410,8 +452,8 @@ function drawFrets(step: Step, random: RandomSource): FretRound | null {
 function draw(level: Level, step: Step, n: number, random: RandomSource): LuthierRound | null {
   if (level === 4) return drawTray(step, n, random)
   if (level === 5) return drawFrets(step, random)
-  // LU-23: every other one at level 3 can't be done.
-  return drawSlot(level, step, level < 3 || n % 2 === 0, n, random)
+  // LU-23: two in five at level 3 can't be done.
+  return drawSlot(level, step, level < 3 || n % 5 < 3, n, random)
 }
 
 /** The same things in another order are the same round to the player. */

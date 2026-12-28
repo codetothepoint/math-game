@@ -13,7 +13,8 @@ import type { Square } from './rounds.ts'
 
 /** HS-02: a root is what doesn't go away by itself. */
 export const ROOT = MEANS.every
-const over = ({ top, bottom }: Fraction): Bit => ({ over: [String(top)], under: [String(bottom)] })
+const over = ({ top, bottom }: Fraction): Bit =>
+  bottom === 1 ? String(top) : { over: [String(top)], under: [String(bottom)] }
 /** A sign's room on each side, in parts of the size. */
 const wideSign = 0.26
 const thinSign = 0.1
@@ -30,7 +31,7 @@ function bitsOf(m: Mark, room: number, flat = false): Script {
       ...(m.whole === null ? [] : [String(m.whole), { gap: 0.18 }]),
       `${String(m.part.top)}/${String(m.part.bottom)}`,
     ]
-  if (flat && m.kind === 'root' && m.share) {
+  if (flat && m.kind === 'root' && m.share && m.share.bottom > 1) {
     const share = `${String(m.share.top)}/${String(m.share.bottom)}`
     const root: Script = [IN_ONE[share] ?? share, { root: String(m.of) }]
     return m.gone ? [{ gone: root }] : root
@@ -211,6 +212,9 @@ export function sheet(at: Rect, it: Sheet): string {
   const spare = at.h < 50 ? 2 : 6
   let flat = false
   const tall = (): number => (flat ? FLAT : TALL)
+  // The jumps as one stand in the last row, with an exponent that reaches up out of it.
+  const lastHigh = (s: number): number =>
+    Math.max(s * CHIP, hasJumps(it) ? scriptSize(powerScript(24), s).up * 2 - (low ? 4 : 0) : 0)
   const fit = (s: number): boolean => {
     rows = rowed(parts(it, s, flat), inner)
     chipSize = Math.min(s, low ? 19 : most > 30 ? 29 : 24)
@@ -218,7 +222,7 @@ export function sheet(at: Rect, it: Sheet): string {
     all =
       rows.reduce((sum, r) => sum + Math.max(upOf(r) + downOf(r), s * tall()), 0) +
       (rows.length - 1) * lead +
-      chipSize * CHIP +
+      lastHigh(chipSize) +
       lead
     return all <= at.h - spare && rows.every((r) => wideOf(r) <= inner)
   }
@@ -244,12 +248,13 @@ export function sheet(at: Rect, it: Sheet): string {
   const end = y + (at.y + at.h - (at.h - all) / 2 - y) / 2
   return out + after({ ...at, x: at.x + 10, w: inner }, end, chipSize, it)
 }
+const hasJumps = (it: Sheet): boolean =>
+  it.marks.some((m) => m.kind === 'power' || (m.kind === 'space' && m.of === 'jump'))
 /** How wide that is at its widest. */
 function afterWide(size: number, it: Sheet): number {
   const small = Math.max(13, Math.min(19, size * 0.7))
   const room = size * 1.25
-  const jumps = it.marks.some((m) => m.kind === 'power' || (m.kind === 'space' && m.of === 'jump'))
-  const added = jumps ? room + scriptSize(powerScript(24), size).w + 4 : 0
+  const added = hasJumps(it) ? room + scriptSize(powerScript(24), size).w + 4 : 0
   const came = Math.max(chipWide('0.000', size), chipWide(it.came?.text ?? '', size))
   const need = rowsOf(needs(it.goal, GOAL), 400, small)[0]?.w ?? 0
   return added + room + came + 10 + need

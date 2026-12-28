@@ -8,7 +8,7 @@ import { noteAt, plate, plateWide, WOOD } from './draw.ts'
 import { along } from './fit.ts'
 import { power } from './lengths.ts'
 import { centered, powerScript } from './line.ts'
-import type { FretPlan, LensPlan } from './plan.ts'
+import { PLATE, type FretPlan, type LensPlan } from './plan.ts'
 import { SIGN } from './words.ts'
 
 const BONE = '#d9d4c4'
@@ -128,15 +128,22 @@ export function guitarOf(p: FretPlan): string {
 /** The gold mark the jumps are to land on. */
 export function markOf(p: FretPlan, goal: number, words: string, got: number): string {
   const x = fretX(p, goal)
-  const half = plateWide(words, 15) / 2
+  const half = plateWide(words, PLATE) / 2
   const at = Math.max(p.neck.x + half + 5, Math.min(p.neck.x + p.neck.w - half - 5, x))
   return (
+    // What is left of the string from here on.
+    box(x, p.top + 3, p.x1 - x - 6, p.bottom - p.top - 6, 5, {
+      fill: 'rgba(255,214,110,.34)',
+      ink: GOLD,
+      w: 2.6,
+      more: 'stroke-dasharray="9 6"',
+    }) +
     (got > 0
       ? see(got * 0.7, path(`M${f(x)} ${f(p.top - 8)}V${f(p.bottom)}`, { ink: '#fff0b8', w: 11 }))
       : '') +
     path(`M${f(x)} ${f(p.top - 9)}V${f(p.plate - 6)}`, { ink: INK, w: 6.4 }) +
     path(`M${f(x)} ${f(p.top - 9)}V${f(p.plate - 6)}`, { ink: GOLD, w: 3.8 }) +
-    plate(at, p.plate, words, 15)
+    plate(at, p.plate, words, PLATE)
   )
 }
 export interface Hops {

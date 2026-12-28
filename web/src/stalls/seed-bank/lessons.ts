@@ -127,13 +127,19 @@ export const art: LessonArt = (book, page, a, t, calm) => {
   if (book === 0) {
     const plus = page === 1
     const all = plus ? [6, 13, 20] : [1, 10, 100]
-    const free = a.h - size * 5.6
+    // Page 1 has the rule under its shelf, and so have these.
+    const line = plus ? LINE : POWER
+    const under = size * 2.9
+    const free = a.h - size * 5.6 - under
     const cell = plus
       ? Math.min((a.w * 0.29) / 5, free / 4.1)
       : Math.min((a.w * 0.29) / 10, free / 10)
     const tall = plus ? 0.82 : 1
-    const q = days(a, size, size * 5 + cell * tall * (plus ? 4 : 10))
-    let s = shelf(a.x + 4, q.foot, a.w - 8) + q.names
+    const q = days({ ...a, h: a.h - under }, size, size * 5 + cell * tall * (plus ? 4 : 10))
+    let s =
+      shelf(a.x + 4, q.foot, a.w - 8) +
+      q.names +
+      rule(line, cx, q.foot + size * (plus ? 4 : 4.3), a.w * 0.9, size * 1.35)
     const top = (d: number): number =>
       q.foot - Math.ceil((all[d] ?? 0) / (plus ? 5 : 10)) * cell * tall
     all.forEach((n, d) => {

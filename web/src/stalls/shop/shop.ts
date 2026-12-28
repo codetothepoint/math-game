@@ -293,7 +293,7 @@ export function openShop<R extends Round>(
     line = words
     drawLine()
     const job = words === opening() ? (game.told?.() ?? '') : ''
-    const stop = job && !words.endsWith('.') ? '.' : ''
+    const stop = job && !/[.?]$/.test(words) ? '.' : ''
     if (words) stage.say([before, words + stop, job].filter(Boolean).join(' '))
   }
   function drawLine(): void {

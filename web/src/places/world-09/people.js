@@ -58,6 +58,10 @@ export const People9 = (() => {
   }
   const SKULL = 'M-12.5 -4Q-13 -17 0 -17.5T12.5 -4Q12 9 0 12.5Q-12 9 -12.5 -4z',
     HEAD = 'M-12 -5Q-12.5 -17 0 -17T12 -5Q12 5 6 10Q0 14 -6 10Q-12 5 -12 -5z',
+    FALLS =
+      'M-14 -4Q-17 -20 0 -20T14 -4Q15.5 10 13.5 24Q10 27.5 6.6 24Q8.6 14 5.4 7H-5.4Q-8.6 14 -6.6 24Q-10 27.5 -13.5 24Q-15.5 10 -14 -4z',
+    FALLS_SIDE =
+      'M-14 -4Q-17 -20 0 -20Q11 -20 12.5 -6L3 4Q-2 13 -2.4 25Q-8 28.5 -13.4 25Q-16.5 10 -14 -4z',
     SCARF =
       'M-13 -1Q-15 -19.5 0 -19.5T13 -1Q12 10 5 14Q14 14 13 20Q0 24 -13 19Q-14 14 -5 14Q-12 9 -13 -1z',
     OPEN = 'M-9.8 -3Q-10 -12.5 0 -13T9.8 -3Q9 5 5 8.6Q0 11 -5 8.6Q-9 5 -9.8 -3z'
@@ -72,8 +76,13 @@ export const People9 = (() => {
       dir = Math.sign(s),
       e = s * (side ? 6.2 : 5) // how far the face has turned
     // behind the head
-    if (look.style === 'long' && !away)
-      st(c, 'M-14 -4Q-17 -20 0 -20T14 -4Q16 12 12 22Q0 26 -12 22Q-16 12 -14 -4z', H, HI)
+    if (look.style === 'long' && !away) {
+      // it falls over both shoulders, or from the side behind the near one, and leaves the neck to be seen
+      c.save()
+      if (side && s < 0) c.scale(-1, 1)
+      st(c, side ? FALLS_SIDE : FALLS, H, HI)
+      c.restore()
+    }
     if (look.style === 'bun' && q > 0.4) st(c, round(-s * 5, -20, 7), H, HI)
     if (look.style === 'puff') st(c, round(-s * 4, -9, 19), H, HI)
     const locs = (n, from, by) => {
@@ -171,6 +180,8 @@ export const People9 = (() => {
         c.translate(side ? -dir * 1.2 : 0, 0)
         if (s < -0.2 || (side && s < 0)) c.scale(-1, 1)
         st(c, cap, H, HI)
+        // its parting
+        if (look.style === 'long') st(c, 'M3 -12.8Q3.4 -16.5 1.6 -19.4', null, HI, 1.5)
         c.restore()
       }
       if (look.scarf) {

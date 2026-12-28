@@ -73,6 +73,8 @@ export interface Shown {
   readonly met: number
   readonly right: boolean
   readonly calm: boolean
+  /** SB-25: after a miss the first season that isn't alike is lit, and no number on the label. */
+  readonly look: boolean
   readonly heads: readonly [mine: string, asked: string]
 }
 /** Where the plants stand: clear of the tag that says what the season does, under and over it or beside it. */
@@ -121,6 +123,7 @@ export function field(f: Field, it: Shown): string {
     headAt(place(a, !it.real, a.left), it.heads[0], it.real ? second : two) +
     headAt(place(a, it.real, a.right), it.heads[1], it.real ? 1 : second)
   let over = ''
+  let lit = false
   f.rows.forEach((row, i) => {
     const [mine, asked] = [it.mine[i], it.asked[i]]
     if (!mine || !asked) return
@@ -183,7 +186,8 @@ export function field(f: Field, it: Shown): string {
         x,
         y,
         k: 1,
-        young: each > 1 ? j % each > 0 : j >= before,
+        // SB-25: while the first bed is under straw nothing says which of the next one's are from it.
+        young: it.straw > 0.5 ? false : each > 1 ? j % each > 0 : j >= before,
       }))
       s += see(k, bed(at, (hidden < 1 ? plants(crop, size, tiny) : '') + straw(at, hidden)))
       const said = (p: Point, w: number, seen: number): string =>
@@ -199,6 +203,18 @@ export function field(f: Field, it: Shown): string {
       const pop = 0.6 + 0.4 * out(it.met)
       const same = mine.exact === asked.exact && mine.count === asked.count
       over += see(it.met, same ? tick(x, y, 11 * pop) : unlike(x, y, 12.5 * pop))
+      if (!same && it.look && !lit) {
+        lit = true
+        const wide = row.right.x + row.right.w - row.left.x
+        over += see(
+          it.met,
+          box(row.left.x - 2, row.left.y - 2, wide + 4, row.left.h + 4, 10, {
+            ink: GOLD,
+            w: 4,
+            more: 'stroke-dasharray="9 7"',
+          }),
+        )
+      }
     }
   })
   return s + over

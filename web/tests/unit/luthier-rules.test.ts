@@ -16,6 +16,7 @@ import {
   compare,
   marksOf,
   plain,
+  plus,
   power,
   reading,
   rooted,
@@ -78,14 +79,19 @@ const slotAt = (level: Level): Filled => {
 const text = (p: Length): string => written(marksOf(p))
 const rackOf = (r: Filled): string[] => r.rack.map(text)
 
-// √2 to forty places, worked out here and not as the game settles it: a length in whole 10^-40ths of a sixtieth.
+// √2 and the other roots to forty places, worked out here and not as the game settles it: a length in whole 10^-40ths of a sixtieth.
 const TEN = 10n ** 40n
-const ROOT = (() => {
-  let v = 14142135623730950488n * 10n ** 21n
-  for (let i = 0; i < 6; i++) v = (v + (2n * TEN * TEN) / v) / 2n
+const known = new Map<number, bigint>()
+const rootTo40 = (of: number): bigint => {
+  const was = known.get(of)
+  if (was !== undefined) return was
+  let v = BigInt(Math.ceil(Math.sqrt(of))) * TEN
+  for (let i = 0; i < 12; i++) v = (v + (BigInt(of) * TEN * TEN) / v) / 2n
+  known.set(of, v)
   return v
-})()
-const fine = ({ a, r }: Length): bigint => BigInt(a) * TEN + BigInt(r) * ROOT
+}
+const ROOT = rootTo40(2)
+const fine = ({ a, r, of = 2 }: Length): bigint => BigInt(a) * TEN + BigInt(r) * rootTo40(of)
 const abs = (v: bigint): bigint => (v < 0n ? -v : v)
 
 /** Every way to fill a slot there is, and by how much it is out. */
@@ -145,6 +151,11 @@ describe('lengths (HS-16, LU-10)', () => {
     expect(bad).toEqual([])
     expect([sign(rooted(-99, 70)), sign(rooted(99, -70)), sign(rooted(-7, 5))]).toEqual([-1, 1, 1])
     expect(sign(plain(0))).toBe(0)
+    for (const of of [10, 12, 14, 20, 26])
+      for (let a = -420; a <= 0; a += 7)
+        expect(sign(rooted(a, 60, of))).toBe(fine(rooted(a, 60, of)) > 0n ? 1 : -1)
+    // Two kinds of root are never in one length.
+    expect(() => plus(rooted(0, 60), rooted(0, 60, 10))).toThrow()
   })
 
   it('are written as people do, and out loud', () => {
@@ -163,6 +174,8 @@ describe('lengths (HS-16, LU-10)', () => {
       'root 2 minus 1',
     ])
     expect(spoken(marksOf(rooted(120, -45)))).toBe('2 minus 3 quarters of root 2')
+    expect([rooted(0, 120), rooted(0, 60, 10)].map(text)).toEqual(['2√2', '√10'])
+    expect(spoken(marksOf(rooted(0, 120)))).toBe('2 times root 2')
   })
 
   it('come to three decimals, with “about” where they don’t end', () => {
@@ -241,9 +254,10 @@ describe('the rounds (§4)', () => {
       if (right.some((w) => w.root !== 0)) bad.push(`${r.id}: a root adds up`)
     }
     expect(bad).toEqual([])
-    expect(never).toBe(91)
+    // LU-23: two in five.
+    expect(never).toBe(73)
     expect(steps(3).map((rs) => rs.filter((r) => !canBeDone(r as Filled)).length)).toEqual([
-      30, 30, 30,
+      24, 24, 24,
     ])
   })
 
@@ -286,12 +300,15 @@ describe('the rounds (§4)', () => {
         expect(r.rack.every((p) => p.r === 0)).toBe(true)
         expect([4, 5]).toContain(r.rack.length)
         expect([3, 4]).toContain(r.squares.length)
-        expect(['1', '2'].some((s) => r.squares.map(sideOf).includes(s))).toBe(true)
+        // LU-24: one at least that is a whole number wide, and one that isn't.
+        expect(new Set(r.squares.map((s) => widthOf(s).r === 0)).size, r.id).toBe(2)
         for (const s of r.squares) {
-          expect(['1', '√2', '2', '√8', '√18']).toContain(sideOf(s))
+          expect(['1', '2', '√2', '√8', '√18', '√5', '√6', '√7', '√10', '√13']).toContain(sideOf(s))
           // The width times itself is the side times itself, twice.
-          const { a, r: root } = widthOf(s)
-          expect(root === 0 ? a * a : 2 * root * root).toBe(2 * 3600 * (s.root ? s.n : s.n * s.n))
+          const { a, r: root, of: under = 2 } = widthOf(s)
+          expect(root === 0 ? a * a : under * root * root).toBe(
+            2 * 3600 * (s.root ? s.n : s.n * s.n),
+          )
           expect(compare(widthOf(s), plain(r.slot * 60))).toBe(-1)
         }
       }
@@ -436,17 +453,11 @@ const SLOT_WAYS: Readonly<Record<string, Way1>> = {
 }
 const picks = (r: Filled, which: (r: TrayRound) => number): Work =>
   r.kind === 'tray' ? turn(r, fresh(r), which(r)) : fresh(r)
+/** A diamond is wider where its square has more in it. */
+const inIt = (s: TrayRound['squares'][number] | undefined): number =>
+  s ? (s.root ? s.n : s.n * s.n) : 0
 const widest = (r: TrayRound, sense: 1 | -1): number[] =>
-  r.squares
-    .map((_, i) => i)
-    .sort(
-      (i, j) =>
-        sense *
-        compare(
-          widthOf(r.squares[i] ?? { root: false, n: 1 }),
-          widthOf(r.squares[j] ?? { root: false, n: 1 }),
-        ),
-    )
+  r.squares.map((_, i) => i).sort((i, j) => sense * (inIt(r.squares[i]) - inIt(r.squares[j])))
 const TRAY_WAYS: Readonly<Record<string, Way1>> = {
   'the first square': (r) =>
     packed(
@@ -503,6 +514,11 @@ const FRET_WAYS: Readonly<Record<string, Way5>> = {
   'the first': (r) => places(r).slice(0, r.jumps),
   'the last': (r) => places(r).slice(-r.jumps),
 }
+/** Goes on from a square to what fits it, if anything does: the pieces are all found, and only the square is picked without math. */
+const fits = (r: TrayRound, square: number | undefined): boolean =>
+  square !== undefined && exactOf(r).some((w) => w.square === square)
+const sized = (r: TrayRound, sense: 1 | -1): number[] =>
+  widest(r, sense).filter((i) => r.squares[i]?.root)
 const share = (n: number, of_: number): number => Math.round((n / of_) * 100)
 
 describe('no giveaway (HS-15)', () => {
@@ -520,6 +536,51 @@ describe('no giveaway (HS-15)', () => {
     for (const [name, way] of Object.entries(FRET_WAYS))
       won[`5 ${name}`] = share(rs.filter((r) => judge(r, hop(r, way(r))).right).length, rs.length)
     expect(Object.entries(won).filter(([, v]) => v >= 40)).toEqual([])
+  })
+
+  it('LU-24: at level 4 “take the one with the root” is right in well under half, whichever root that is', () => {
+    const rs = ROUNDS.pool(4) as readonly TrayRound[]
+    const won = (pick: (r: TrayRound) => number | undefined): number =>
+      share(rs.filter((r) => fits(r, pick(r))).length, rs.length)
+    const roots = (r: TrayRound): number[] => r.squares.flatMap((s, i) => (s.root ? [i] : []))
+    const all4 = {
+      'the first root': won((r) => roots(r)[0]),
+      'the last root': won((r) => roots(r).at(-1)),
+      'the smallest root': won((r) => sized(r, 1)[0]),
+      'the biggest root': won((r) => sized(r, -1)[0]),
+      '√2 where it is there': won((r) => r.squares.findIndex((s) => s.root && s.n === 2)),
+      'the smallest': won((r) => widest(r, 1)[0]),
+      'the biggest': won((r) => widest(r, -1)[0]),
+    }
+    expect(Object.entries(all4).filter(([, v]) => v >= 46)).toEqual([])
+    // Any root at all: one in three or so.
+    const any = rs.reduce(
+      (s, r) => s + roots(r).filter((i) => fits(r, i)).length / roots(r).length,
+      0,
+    )
+    expect(share(any, rs.length)).toBeLessThan(40)
+    // Of the roots there most don't make a whole number, and no first round apart, one is always there that doesn't.
+    for (const r of rs.slice(1))
+      expect(
+        r.squares.some((s) => s.root && widthOf(s).r !== 0),
+        r.id,
+      ).toBe(true)
+  })
+
+  it('LU-24: nothing says how wide a diamond is before the result does', () => {
+    for (const r of ROUNDS.pool(4) as readonly TrayRound[])
+      r.squares.forEach((_, i) => {
+        const set = turn(r, fresh(r), i)
+        expect(words.NAME.square(r, set, i)).toMatch(
+          /^Diamond from the square with side (root )?\d+, in the slot$/,
+        )
+      })
+  })
+
+  it('LU-23: “can’t be done” every time is right in two rounds in five', () => {
+    const rs = ROUNDS.pool(3) as readonly SlotRound[]
+    const won = rs.filter((r) => judge(r, sayCant(r, fresh(r))).right).length
+    expect(share(won, rs.length)).toBe(40)
   })
 
   it('what is right lies anywhere, and is neither the longest nor kept from being it', () => {
@@ -569,7 +630,8 @@ describe('no giveaway (HS-15)', () => {
         const can = lot.filter(canBeDone).length
         return s + Math.max(can, lot.length - can)
       }, 0)
-      expect(share(best, rs.length), [...lots.keys()].join()).toBeLessThan(65)
+      // Saying each time that it can is right in 60 of a hundred.
+      expect(share(best, rs.length), [...lots.keys()].join()).toBeLessThan(69)
     }
   })
 
@@ -810,7 +872,7 @@ describe('the words (§3 to §6)', () => {
       ['Which jumps land exactly halfway?', 'Each jump makes the string shorter.'],
     ])
     expect(words.secondOf(first(1))).toBe(words.OPENING)
-    expect(frets.map(words.openingOf)).toContain('Which jumps land exactly on a quarter?')
+    expect(frets.map(words.openingOf)).toContain('Which jumps leave exactly a quarter?')
     for (const r of all) {
       expect(words.openingOf(r).split(' ').length).toBeLessThanOrEqual(8)
       if (r.kind !== 'tray') expect(words.openingOf(r)).toContain(words.goalIn(r))
@@ -839,6 +901,14 @@ describe('the words (§3 to §6)', () => {
     expect(words.cameTo(r, workOf(r, { square: null, placed: [0] }))).toBe(
       'root 2, plus 3 and 3 fifths, comes to about 5.014, about 0.014 centimeters too long.',
     )
+    // LU-41: a diamond from a square as the paper has it.
+    const four = slotAt(4)
+    expect(words.cameTo(four, workOf(four, { square: 1, placed: [0] }))).toBe(
+      'root 2 times root 2, plus 3, comes to exactly 5.',
+    )
+    expect(words.cameTo(four, workOf(four, { square: 2, placed: [2] }))).toBe(
+      '2 times root 2, plus 2, comes to about 4.828, about 0.172 centimeters too short.',
+    )
     const five = first(5) as FretRound
     expect(words.cameTo(five, hop(five, [3, 4]))).toBe(
       '6 plus 7 is 13 twelfths. That divides the string by about 2.119, 1 fret past the mark.',
@@ -855,7 +925,7 @@ describe('the words (§3 to §6)', () => {
     expect(words.NAME.piece(r, work, 2)).toBe('Piece, a half of a centimeter, on the rack')
     const four = first(4)
     expect(words.NAME.square(four, turn(four, fresh(four), 1), 1)).toBe(
-      'Diamond from the square with side root 2, 2 centimeters wide, in the slot',
+      'Diamond from the square with side root 2, in the slot',
     )
     expect(words.NAME.square(four, fresh(four), 0)).toBe('Square with side 1, in the tray')
     const five = first(5)
