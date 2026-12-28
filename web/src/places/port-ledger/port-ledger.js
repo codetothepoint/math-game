@@ -4,6 +4,7 @@ import { makeTown } from '../town/play.js'
 import { CAST } from './cast.js'
 import { buildCountry } from './country.js'
 import { LOOKOUTS, QUAYSIDE, haul, roll, watch } from './days.js'
+import { setOut } from './games/index.js'
 import { WEST, YAW } from './land.js'
 import { ROOMS } from './rooms.js'
 import { buildTown } from './town.js'
@@ -30,6 +31,7 @@ export const makePortLedger = makeTown({
   dir: WEST,
   build: buildTown,
   country: buildCountry,
+  games: setOut,
   cast: {
     warehouse: CAST.shakuntala,
     dock: CAST.mary,

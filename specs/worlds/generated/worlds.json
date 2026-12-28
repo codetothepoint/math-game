@@ -691,7 +691,57 @@
         "open_on_arrival": false
        }
       ],
-      "games": []
+      "games": [
+       {
+        "id": "dock-ropes",
+        "name": "Dock ropes",
+        "kind": "puzzle",
+        "opening": "Rope that many slabs around each number",
+        "echoes": "warehouse-floor"
+       },
+       {
+        "id": "cat-leftovers",
+        "name": "Leftovers for the cat",
+        "kind": "puzzle",
+        "opening": "Leave the cat exactly the fish it wants",
+        "echoes": "loading-dock"
+       },
+       {
+        "id": "free-cat",
+        "name": "Free the cat",
+        "kind": "puzzle",
+        "opening": "Slide the crates to let the cat out",
+        "echoes": null
+       },
+       {
+        "id": "crate-octopus",
+        "name": "Crate octopus",
+        "kind": "touch",
+        "opening": null,
+        "echoes": null
+       },
+       {
+        "id": "ringing-buoys",
+        "name": "Ringing buoys",
+        "kind": "touch",
+        "opening": null,
+        "echoes": null
+       },
+       {
+        "id": "napiers-rooster",
+        "name": "Napier's rooster",
+        "kind": "touch",
+        "opening": null,
+        "echoes": null
+       },
+       {
+        "id": "fussy-gulls",
+        "name": "Fussy gulls",
+        "kind": "touch",
+        "opening": null,
+        "echoes": "loading-dock"
+       }
+      ]
      },
      {
       "id": "cogsworth",

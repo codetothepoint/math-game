@@ -190,6 +190,8 @@ export const STEPS: Partial<Record<Effect, number>> = {
   quack: 3, // the big duck, the middle one, the small one
   bloom: 5,
   bottle: 8,
+  buoy: 2, // the nearer one, and the farther
+  beep: 5, // AST-3R's own, and its echoes, each half as loud as the one before
 }
 /** TG-43: while these notes are made, the tune fades to this part of itself. */
 export const MAKES_ROOM: Partial<Record<Effect, number>> = { stone: 0.5, bloom: 0.5, bottle: 0.12 }

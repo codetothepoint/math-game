@@ -967,13 +967,16 @@ async function finger(page: Page, name: string | RegExp): Promise<void> {
 /** The opening line that shows (TG-27). */
 const line = (page: Page): Locator => page.locator('#opening:not(.gone)')
 /** What the town games keep on the device (TG-31). */
-const kept = (page: Page, game: string): Promise<string | null> =>
-  page.evaluate((id) => {
-    const all = JSON.parse(localStorage.getItem('mg-towns') ?? 'null') as {
-      games: Record<string, Record<string, string>>
-    } | null
-    return all?.games['hearthbake']?.[id] ?? null
-  }, game)
+const kept = (page: Page, game: string, town = 'hearthbake'): Promise<string | null> =>
+  page.evaluate(
+    ([id, where]) => {
+      const all = JSON.parse(localStorage.getItem('mg-towns') ?? 'null') as {
+        games: Record<string, Record<string, string>>
+      } | null
+      return all?.games[where as string]?.[id as string] ?? null
+    },
+    [game, town],
+  )
 
 eachFold(
   'TG-20 to TG-31: the town’s toys and puzzles open beside AST-3R, keep what was done, and lean back out',
@@ -1138,6 +1141,64 @@ test('TG-14, TG-15, TG-30: tiny touches go off where they stand, by touch and by
   await still(page)
   await press(button(page, 'One-sided belt'))
   await expect(page.locator('#heard')).toContainText('back where it began')
+  noErrors(page)
+})
+
+eachFold(
+  'TG-20 to TG-31, PG-101 to PG-306: Port Myriad’s ropes, leftovers and boxed-in cat open, keep what was done, and lean back out',
+  async ({ page }) => {
+    await withSave(page, { place: 'town', town: 'port-ledger', stall: null })
+    await page.goto('./')
+    await button(page, 'Resume').tap()
+    const toMap = chevron(page, 'Back to the map')
+    const toTown = chevron(page, 'Back to town')
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    for (const [name, id, play, what] of [
+      ['Dock ropes', 'dock-ropes', [/^Row 1, column 1,/, /^Row 1, column 2$/], '[0,0,1,0]'],
+      ['Leftovers for the cat', 'cat-leftovers', ['Call another gull'], '23:3:3'],
+      ['Free the cat', 'free-cat', [/^Crate H,/], '0:0:0:.HH...'],
+    ] as const) {
+      await still(page)
+      await press(button(page, name))
+      await expect(toTown).toBeVisible({ timeout: 60_000 })
+      await roomForAFinger(page, name)
+      await expect(line(page)).toHaveText(opening(id))
+      for (const key of play) await finger(page, key)
+      await expect(line(page)).toHaveCount(0)
+      await expect.poll(() => kept(page, id, 'port-ledger')).toContain(what)
+      await toTown.tap()
+      await expect(toMap).toBeVisible({ timeout: 60_000 })
+    }
+    noErrors(page)
+  },
+)
+
+test('TG-14, TG-15, TG-30: Port Myriad’s surprises go off by name, and are kept', async ({
+  page,
+}) => {
+  test.setTimeout(180_000)
+  await withSave(page, { place: 'town', town: 'port-ledger', stall: null })
+  await page.goto('./')
+  await button(page, 'Resume').tap()
+  await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
+  await still(page)
+  const heard = page.locator('#heard')
+  await press(button(page, 'Crate octopus'))
+  await expect(heard).toContainText('7 are left')
+  await press(button(page, 'Fussy gulls'))
+  await expect(heard).toContainText('3 rows of 4')
+  await press(button(page, 'Ringing buoys'))
+  await expect(heard).toContainText('a whale comes up')
+  // AST-3R rolls over to the rooster before it pets it
+  await press(button(page, "Napier's rooster"))
+  await expect(heard).toContainText('covered in soot', { timeout: 60_000 })
+  for (const [id, text] of [
+    ['crate-octopus', '1'],
+    ['fussy-gulls', '0'],
+    ['ringing-buoys', '1'],
+    ['napiers-rooster', '1'],
+  ] as const)
+    await expect.poll(() => kept(page, id, 'port-ledger')).toBe(text)
   noErrors(page)
 })
 
