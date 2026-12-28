@@ -1,35 +1,40 @@
 // The Luthier's numbers (specs/stalls/w09-luthier.md LU-10, LU-21, LU-25; specs/stalls/w09-hollow-shops.md HS-16): every length
-// is so many sixtieths of a centimeter and so many sixtieths of √2 of them, both whole, because halves, thirds, quarters and
-// fifths all are. What fits is settled in those whole numbers. Jumps of frets are whole twelfths of an exponent of 2.
+// is so many sixtieths of a centimeter and so many sixtieths of a root of them, both whole, because halves, thirds, quarters and
+// fifths all are. The root is √2, but for a diamond whose own width is another one (LU-24), which only plain pieces lie beside. What fits is settled in those whole numbers. Jumps of frets are whole twelfths of an exponent of 2.
 
-/** (a + r√2) / 60 centimeters. */
+/** (a + r√of) / 60 centimeters: √2 where `of` isn't there. */
 export interface Length {
   readonly a: number
   readonly r: number
+  readonly of?: number
 }
 export const CM = 60
 export const NONE: Length = Object.freeze({ a: 0, r: 0 })
 export const plain = (a: number): Length => Object.freeze({ a, r: 0 })
-export const rooted = (a: number, r: number): Length => Object.freeze({ a, r })
-export const plus = (x: Length, y: Length): Length => rooted(x.a + y.a, x.r + y.r)
-export const minus = (x: Length, y: Length): Length => rooted(x.a - y.a, x.r - y.r)
+export const rooted = (a: number, r: number, of = 2): Length =>
+  Object.freeze(of === 2 ? { a, r } : { a, r, of })
+export const rootOf = ({ of = 2 }: Length): number => of
+export const plus = (x: Length, y: Length): Length => {
+  if (x.r && y.r && rootOf(x) !== rootOf(y)) throw new Error('two kinds of root in one length')
+  return rooted(x.a + y.a, x.r + y.r, rootOf(x.r ? x : y))
+}
+export const minus = (x: Length, y: Length): Length => plus(x, rooted(-y.a, -y.r, rootOf(y)))
 export const total = (all: readonly Length[]): Length => all.reduce(plus, NONE)
-export const same = (x: Length, y: Length): boolean => x.a === y.a && x.r === y.r
 
 export type Sign = -1 | 0 | 1
 const signOf = (v: number): Sign => (v > 0 ? 1 : v < 0 ? -1 : 0)
-/** Whether it is more than nothing or less, without ever working √2 out: a² against 2r². */
-export function sign({ a, r }: Length): Sign {
+/** Whether it is more than nothing or less, without ever working the root out: a² against 2r². */
+export function sign({ a, r, of = 2 }: Length): Sign {
   const [p, q] = [signOf(a), signOf(r)]
   if (p === q || q === 0) return p
   if (p === 0) return q
-  return a * a > 2 * r * r ? p : q
+  return a * a > of * r * r ? p : q
 }
 export const compare = (x: Length, y: Length): Sign => sign(minus(x, y))
 export const size = (x: Length): Length => (sign(x) < 0 ? minus(NONE, x) : x)
 
 /** In centimeters, for drawing it. Never for judging. */
-export const worth = ({ a, r }: Length): number => (a + r * Math.SQRT2) / CM
+export const worth = ({ a, r, of = 2 }: Length): number => (a + r * Math.sqrt(of)) / CM
 
 /** A number as it is written, and whether that is all of it. */
 export interface Reading {
@@ -47,7 +52,7 @@ export function reading(x: Length, places = 3): Reading {
     return { text: String(Number(point((x.a * ten) / CM, places))), exact: true }
   // m stands when the length is at least m less a half of the last decimal, and less than m and a half of it.
   const over = (m: number): boolean =>
-    sign(rooted(2 * ten * x.a - (2 * m - 1) * CM, 2 * ten * x.r)) >= 0
+    sign(rooted(2 * ten * x.a - (2 * m - 1) * CM, 2 * ten * x.r, rootOf(x))) >= 0
   let m = Math.round(worth(x) * ten)
   while (!over(m)) m--
   while (over(m + 1)) m++
@@ -81,7 +86,7 @@ export function reduced(top: number, bottom: number): Fraction {
 export type Mark =
   /** 3, 1/2 or 3 3/5: no `whole` where there is only the fraction, no `part` where there is none. */
   | { readonly kind: 'number'; readonly whole: number | null; readonly part: Fraction | null }
-  /** √2, or a share of it, ¾√2. `gone`: crossed out, since they cancel each other. */
+  /** √2, or a share of it, ¾√2, or so many, 2√2. `gone`: crossed out, since they cancel each other. */
   | {
       readonly kind: 'root'
       readonly share: Fraction | null
@@ -102,16 +107,16 @@ export function numberMark(a: number): Mark {
   const part = a % CM ? reduced(a % CM, CM) : null
   return { kind: 'number', whole: whole > 0 || !part ? whole : null, part }
 }
-export const rootMark = (share: number, gone = false): Mark => ({
+export const rootMark = (share: number, gone = false, of = 2): Mark => ({
   kind: 'root',
   share: share === CM ? null : reduced(share, CM),
-  of: 2,
+  of,
   gone,
 })
 export const signMark = (sign: '+' | '−' | '×'): Mark => ({ kind: 'sign', sign })
 /** A length with nothing round it: what stands first is what is more than nothing, 2 − √2 or √2 − 1. */
 export function marksOf(x: Length, gone = false): readonly Mark[] {
-  const root = x.r ? rootMark(Math.abs(x.r), gone) : null
+  const root = x.r ? rootMark(Math.abs(x.r), gone, rootOf(x)) : null
   if (!root) return [numberMark(x.a)]
   if (x.a === 0) return [root]
   if (x.r < 0) return [numberMark(x.a), signMark('−'), root]
@@ -131,7 +136,8 @@ export const powerMark = (twelfths: number): Mark => ({
 })
 
 const SHARE: Readonly<Record<string, string>> = { '1/2': '½', '1/4': '¼', '3/4': '¾' }
-const over = ({ top, bottom }: Fraction): string => `${String(top)}/${String(bottom)}`
+const over = ({ top, bottom }: Fraction): string =>
+  bottom === 1 ? String(top) : `${String(top)}/${String(bottom)}`
 function textOf(m: Mark): string {
   switch (m.kind) {
     case 'number':
@@ -140,7 +146,7 @@ function textOf(m: Mark): string {
         ...(m.part ? [over(m.part)] : []),
       ].join(' ')
     case 'root':
-      return `${m.share ? (SHARE[over(m.share)] ?? `${over(m.share)} `) : ''}√${String(m.of)}`
+      return `${m.share ? (SHARE[over(m.share)] ?? over(m.share)) : ''}√${String(m.of)}`
     case 'sign':
       return ` ${m.sign} `
     case 'open':
@@ -161,6 +167,9 @@ const partOf = ({ top, bottom }: Fraction): string => {
   const part = PART[bottom] ?? `${String(bottom)}th`
   return top === 1 ? `a ${part}` : `${String(top)} ${bottom === 2 ? 'halves' : `${part}s`}`
 }
+/** "2 times", but "3 quarters of". */
+const timesOf = (share: Fraction): string =>
+  share.bottom === 1 ? `${String(share.top)} times ` : `${partOf(share)} of `
 const SIGN = { '+': 'plus', '−': 'minus', '×': 'times' } as const
 function spokenOf(m: Mark): string {
   switch (m.kind) {
@@ -170,7 +179,7 @@ function spokenOf(m: Mark): string {
         ...(m.part ? [partOf(m.part)] : []),
       ].join(' and ')
     case 'root':
-      return `${m.share ? `${partOf(m.share)} of ` : ''}root ${String(m.of)}`
+      return `${m.share ? timesOf(m.share) : ''}root ${String(m.of)}`
     case 'sign':
       return SIGN[m.sign]
     case 'open':

@@ -17,6 +17,7 @@ import {
   linkOf,
   marksAt,
   neckOf,
+  noRoom,
   onPlank,
   outOf,
   pearl,
@@ -39,11 +40,14 @@ import { CM, reading, said, worth, type Length } from './lengths.ts'
 import { labelOf, sideScript } from './line.ts'
 import type { SlotPlan } from './plan.ts'
 import { widthOf } from './rounds.ts'
-import { BIG, clamp, nudge, pieceHome, squareHome, type Scene, type Show } from './scene.ts'
+import { BIG, clamp, nudge, pieceHome, SIGNED, squareHome, type Scene, type Show } from './scene.ts'
 import { SIGN } from './words.ts'
 import { goesIn, turnsIn, type Work } from './work.ts'
 
-/** What a diamond says of itself, in the slot. */
+/**
+ * What a diamond says of itself, in the slot. One from a square says its side times √2 until the result does, whichever it is: what
+ * that is about would tell which of them are a whole number wide (LU-24).
+ */
 function pearlWords(
   c: Scene,
   set: Work,
@@ -54,12 +58,8 @@ function pearlWords(
   const q = it.squares[set.square]
   if (!q) return null
   const width = widthOf(q)
-  const known = c.show !== null && c.show.why > 0.4 && width.r === 0
-  if (known) return [labelOf(width), null]
-  return [
-    [...sideScript(q), { gap: 0.16 }, '×', { gap: 0.16 }, { root: '2' }],
-    width.r ? said(reading(width, 2)) : null,
-  ]
+  if (c.show && c.show.why > 0.4) return [labelOf(width), width.r ? said(reading(width, 2)) : null]
+  return [[...sideScript(q), { gap: 0.16 }, '×', { gap: 0.16 }, { root: '2' }], null]
 }
 export function drawSlot(c: Scene, a: SlotPlan): void {
   const it = c.round
@@ -196,6 +196,19 @@ export function drawSlot(c: Scene, a: SlotPlan): void {
       if (q) inside += glowOf(a.x0, a.y, worth(widthOf(q)) * a.u, a.ph)
     }
   }
+  if (c.bounce) {
+    // LU-03: what has gone back would have stuck out from here to there.
+    const b = c.bounce
+    const it1 = b.what === 'square' && it.kind === 'tray' ? it.squares[b.i] : undefined
+    const q = b.what === 'piece' ? it.rack[b.i] : it1 && widthOf(it1)
+    // A diamond moves on what lies after it.
+    const from = reachOf(
+      it,
+      b.what === 'square' && set.kind === 'tray' ? { ...set, square: null } : set,
+    )
+    if (q)
+      inside += noRoom(a, a.x0 + worth(from) * a.u, worth(q) * a.u, clamp((SIGNED - b.t) * 4, 0, 1))
+  }
   if (s && s.told > 0 && s.end.kind === 'slot' && !s.end.right && s.end.came)
     inside += outOf(a, a.x0 + worth(reachOf(it, c.work)) * a.u, s.told)
   // Where the lens is right over the end of the slot, it needs no line to it.
@@ -216,13 +229,19 @@ export function drawSlot(c: Scene, a: SlotPlan): void {
   if (a.tray && it.kind === 'tray')
     top += see(
       s && s.lens > 0 && a.lens.y < a.rack.y ? 1 - 0.85 * s.lens : 1,
-      trayCard(a.tray, it.squares, set.kind === 'tray' ? set.square : null) + inTray,
+      trayCard(
+        a.tray,
+        it.squares,
+        (i) =>
+          (set.kind === 'tray' && set.square === i) ||
+          (c.held?.what === 'square' && c.held.i === i && c.held.moved),
+      ) + inTray,
     )
   if (a.cant && c.work.kind === 'slot' && (!s || c.work.cant))
     top += cantOf(
       a.cant,
       SIGN.cant,
-      c.work.cant ? 1 : 0,
+      c.work.cant,
       s && s.told > 0.5 ? (s.end.right ? 'right' : 'miss') : null,
     )
   c.paint('rack', top)

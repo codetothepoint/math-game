@@ -22,7 +22,7 @@ How any stall plays, its lessons, sound and music are `specs/towns-and-stalls.md
 | Color | Means |
 |-------|-------|
 | Teal | How much there is to start with, or how much there is of it |
-| Coral | What happens every time: the rate, the multiplier |
+| Coral | What happens every time: the rate, the multiplier. At the Luthier, where nothing happens again and again, coral is a root |
 | Blue | How many times, or how long |
 | Plum | What comes once |
 | Gold | The goal |

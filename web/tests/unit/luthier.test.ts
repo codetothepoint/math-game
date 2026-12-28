@@ -9,6 +9,7 @@ import { LUTHIER } from '../../src/stalls/luthier/view.ts'
 import type { Work } from '../../src/stalls/luthier/work.ts'
 import * as words from '../../src/stalls/luthier/words.ts'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
+import { cross, tick } from '../../src/stalls/shop/hollow.ts'
 import { shapeOf } from '../../src/stalls/shop/shop.ts'
 import { viewOf, type Size } from '../culture-stand.ts'
 import { lay, pieceKeys, squareKeys, wayOf } from '../luthier-play.ts'
@@ -98,6 +99,58 @@ describe('the slot (LU-01 to LU-05)', () => {
     // It is back where it was.
     g.tap(pieceAt(a, 3))
     expect(placed(g)).toEqual([3])
+  })
+
+  it('LU-03: a finger anywhere on the rack never puts one in, not even along its top', () => {
+    for (const window of [WINDOWS.wide, WINDOWS.tall, WINDOWS.square, [568, 320]] as Size[])
+      for (const level of [1, 4, 5] as const) {
+        const g = start(level, window)
+        const a = whereOf(planOf(viewOf(window), shapeOf(...window)), roundOf(level))
+        const things = a.kind === 'slot' ? a.cells.map((c) => c.piece) : a.cards
+        const c = things[0]!
+        const from: P = [c.x + c.w / 2, c.y + c.h / 2]
+        for (const down of [1, 10, 30]) {
+          g.drag(from, [from[0] + 60, a.rack.y + down])
+          expect(placed(g), `${String(window)} ${String(level)} ${String(down)}`).toEqual([])
+          run(0.8)
+        }
+        // Just over the rack it is on the guitar.
+        g.drag(from, [from[0] + 60, a.neck.y + a.neck.h - 4])
+        expect(placed(g)).toEqual([0])
+        g.game.stop()
+      }
+  })
+
+  it('LU-03: what has no room shows the place it would need for a moment, with reduce motion on as well', () => {
+    for (const calm of [true, false]) {
+      const g = start(1, WINDOWS.wide, { calm })
+      const a = slotAt(1)
+      g.tap(pieceAt(a, 0))
+      run(0.6)
+      const marked = (): SVGElement | undefined =>
+        [...layer(g, 2).querySelectorAll('rect')].find(
+          (r) => r.getAttribute('stroke') === '#ff9d85',
+        )
+      expect(marked()).toBeUndefined()
+      g.tap(pieceAt(a, 3))
+      run(0.3)
+      expect(Number(marked()?.getAttribute('width'))).toBeCloseTo(3 * a.u - 2, 0)
+      run(1.5)
+      expect(marked()).toBeUndefined()
+      g.game.stop()
+    }
+    // At level 5 every place is taken.
+    const g = start(5, WINDOWS.wide, { calm: true })
+    lay(g, roundOf(5), { square: null, placed: [1, 2] })
+    g.press(/^Jump of 3/)
+    run(0.1)
+    const red = (): number =>
+      [...layer(g, 2).querySelectorAll('rect')].filter(
+        (r) => r.getAttribute('stroke') === '#d5573f',
+      ).length
+    expect(red()).toBe(2)
+    run(1.5)
+    expect(red()).toBe(0)
   })
 
   it('moves one to the end when it is let go over the guitar again', () => {
@@ -330,12 +383,52 @@ describe('can’t be done (LU-23)', () => {
     )
     expect(lit.length).toBe(roots)
   })
+  it('SH-05: is lit when it is said, has its tick only where it is right, and goes out after a miss with no cross', () => {
+    // The tag and what is on it: a tick is a green dot, a cross was a red one.
+    const tag = (g: Stand): { gold: boolean; green: boolean; red: boolean } => {
+      const html = layer(g, 5).innerHTML
+      return {
+        gold: html.includes('rgba(244,199,94,.35)'),
+        green: html.includes(tick(0, 0).match(/fill="(#\w+)"/)![1]!),
+        red: html.includes(cross(0, 0).match(/(?:fill|stroke)="(#(?!fff)\w+)"/)![1]!),
+      }
+    }
+    const can = LUTHIER.rounds.pool(3).find((r) => !wayOf(r, 0).cant)!
+    for (const [id, end] of [
+      [LUTHIER.rounds.fixed[3], { gold: true, green: true, red: false }],
+      [can.id, { gold: false, green: false, red: false }],
+    ] as const) {
+      const g = open(part, { window: WINDOWS.wide, kept: kept(3, id) })
+      expect(tag(g)).toEqual({ gold: false, green: false, red: false })
+      g.press(SIGN.cant)
+      run(0.3)
+      expect(tag(g)).toEqual({ gold: true, green: false, red: false })
+      g.press('Submit')
+      run(8)
+      expect(tag(g)).toEqual(end)
+      g.game.stop()
+    }
+  })
   it('is only there at that level', () => {
     for (const level of LEVELS) expect(start(level).labels().includes(SIGN.cant)).toBe(level === 3)
   })
 })
 
 describe('the squares (LU-24)', () => {
+  it('say their side times √2 the same way for each, and only the result says how wide that is', () => {
+    const g = start(4)
+    run(0.5)
+    ;['1', '√2', '2'].forEach((_, i) => {
+      squareKeys(g)[i]!.node.click()
+      run(1.2)
+      expect(texts(layer(g, 1)).length, 'a side, a sign and √2').toBe(3)
+      expect(written(g)).not.toContain('about')
+    })
+    pieceKeys(g)[2]!.node.click()
+    g.press('Submit')
+    run(6)
+    expect(texts(layer(g, 1))).toEqual(['2', '2', 'about 2.83'])
+  })
   it('turn into a diamond by a tap or a drag, one in place of another, and go back', () => {
     const g = start(4)
     const a = slotAt(4)
@@ -402,6 +495,23 @@ describe('the jumps (LU-25)', () => {
     expect(g.line()).toBe(RESULT.lands)
     expect(texts(layer(g, PAPER)).join('')).toBe('25/12×27/12=212/12=2')
     expect(texts(layer(g, LENS))).toEqual(['exactly', 'halfway'])
+  })
+  it('to a quarter: the banner and the mark say how much is left', () => {
+    const r = LUTHIER.rounds.pool(5).find((q) => q.kind === 'frets' && q.goal === 'quarter')!
+    const g = open(part, { window: WINDOWS.wide, kept: kept(5, r.id) })
+    expect(words.openingOf(r)).toBe('Which jumps leave exactly a quarter?')
+    expect(written(g)).toContain('a quarter left')
+  })
+  it('in the lowest window what is found is said right beside the mark', () => {
+    const window = [568, 320] as const
+    for (const goal of ['half', 'quarter']) {
+      const r = LUTHIER.rounds.pool(5).find((q) => q.kind === 'frets' && q.goal === goal)!
+      const a = whereOf(planOf(viewOf(window), shapeOf(...window)), r) as FretPlan
+      const mark = a.x0 + (a.x1 - a.x0) * (goal === 'half' ? 0.5 : 0.75)
+      const x = Math.max(a.note.x, Math.min(a.note.x + a.note.w, mark))
+      if (!a.lens) expect(Math.abs(x - mark), goal).toBeLessThan(80)
+      else expect(goal).toBe('half')
+    }
   })
   it('a fret too few is seen in the lens', () => {
     const g = start(5)

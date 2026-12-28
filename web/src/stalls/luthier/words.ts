@@ -2,21 +2,26 @@
 import type { LessonPage } from '../bakery/logic/copy.ts'
 import { spoken as spokenBits, type Bit } from '../shop/board.ts'
 import { chipOf } from '../shop/hollow.ts'
-import { diamondOf, judge, type Outcome, type Work } from './fit.ts'
+import { judge, type Outcome, type Work } from './fit.ts'
 import { marksOf, plain, power, reading, said, spoken, CM, type Length } from './lengths.ts'
-import { widthOf, type FretRound, type LuthierRound, type Square } from './rounds.ts'
+import type { FretRound, LuthierRound, Square } from './rounds.ts'
 
 /** The banner's first line, with its number on gold (HS-01, HS-02). */
 export function goalLine(r: LuthierRound): readonly Bit[] {
   if (r.kind === 'tray') return ['Pick a diamond, then fill the slot.']
   const goal = chipOf(goalIn(r), 'goal')
-  if (r.kind === 'frets') return ['Which jumps land exactly ', goal, '?']
+  if (r.kind === 'frets')
+    return [
+      r.goal === 'half' ? 'Which jumps land exactly ' : 'Which jumps leave exactly ',
+      goal,
+      '?',
+    ]
   return ['Fill the ', goal, r.level === 3 ? ' slot, if you can.' : ' slot exactly.']
 }
 export const openingOf = (r: LuthierRound): string => spokenBits(goalLine(r))
-/** The goal as the banner and the gold mark say it, in gold (HS-02). At level 4 only the slot has it. */
+/** The goal as the banner says it, in gold (HS-02). At level 4 only the slot has it. */
 export function goalIn(r: LuthierRound): string {
-  if (r.kind === 'frets') return r.goal === 'half' ? 'halfway' : 'on a quarter'
+  if (r.kind === 'frets') return r.goal === 'half' ? 'halfway' : 'a quarter'
   return `${String(r.slot)} cm`
 }
 const SECOND: Readonly<Record<LuthierRound['level'], string>> = {
@@ -68,6 +73,8 @@ export const SIGN = {
   /** LU-10: at the lens where it fits, in two rows. */
   fits: (slot: number): readonly string[] => ['exactly', `${String(slot)} cm`],
   lands: (r: FretRound): readonly string[] => ['exactly', goalIn(r)],
+  /** LU-25: at the gold mark: past it a quarter of the string is left, which is the part that sounds. */
+  mark: (r: FretRound): string => (r.goal === 'half' ? 'halfway' : 'a quarter left'),
   out: (note: string): readonly string[] =>
     note.split(note.startsWith('about') ? / (?=cm )/ : / (?=too )/),
   off: (frets: number): readonly string[] => [
@@ -111,7 +118,7 @@ export const REAL: {
   pictures: [
     {
       head: 'Every fret is a share',
-      text: 'Each fret shortens the string by the same share, a twelfth root of 2.',
+      text: 'Each fret divides the string by the same number, a twelfth root of 2.',
     },
     { head: 'One lands exactly', text: 'The twelfth is exactly halfway along the string.' },
     {
@@ -127,7 +134,6 @@ const cm = (x: Length): string =>
     ? `${spoken(marksOf(x))} of a centimeter`
     : `${spoken(marksOf(x))} centimeter${x.r === 0 && x.a === CM ? '' : 's'}`
 const long = (x: Length): string => `${cm(x)}${x.r ? `, ${said(reading(x, 2))}` : ''}`
-const wide = (s: Square): string => `${long(widthOf(s))} wide`
 const sideWords = (s: Square): string => (s.root ? `root ${String(s.n)}` : String(s.n))
 const INSIDE = { true: 'in the slot', false: 'on the rack' } as const
 /** LU-41: the accessible names. A piece, a square and a card are buttons that say what they are and whether they are in. */
@@ -139,8 +145,9 @@ export const NAME = {
   square: (r: LuthierRound, work: Work, i: number): string => {
     const square = r.kind === 'tray' ? r.squares[i] : undefined
     if (!square) return ''
+    // LU-24: not how wide it is, since that is what to find.
     return work.kind === 'tray' && work.square === i
-      ? `Diamond from the square with side ${sideWords(square)}, ${wide(square)}, in the slot`
+      ? `Diamond from the square with side ${sideWords(square)}, in the slot`
       : `Square with side ${sideWords(square)}, in the tray`
   },
   card: (r: LuthierRound, work: Work, i: number): string => {
@@ -172,10 +179,15 @@ export function told(r: LuthierRound): string {
     ? `${slot} The diamond in it is ${long(r.pearl)} wide. ${rack}`
     : `${slot} Squares with sides ${listed(r.squares.map(sideWords))}: each turns into a diamond as wide as its side times root 2. ${rack}`
 }
+/** LU-41: as the paper has it: "root 2 times root 2", and for a whole side "2 times root 2". */
+const diamondWords = (s: Square): string => `${sideWords(s)} times root 2`
 const sumWords = (r: LuthierRound, work: Work): string => {
   const parts = r.kind === 'frets' ? [] : work.placed.map((i) => r.rack[i] ?? plain(0))
-  const diamond = diamondOf(r, work)
-  return [...(diamond ? [diamond] : []), ...parts].map((p) => spoken(marksOf(p))).join(', plus ')
+  const pieces = parts.map((p) => spoken(marksOf(p)))
+  const square =
+    r.kind === 'tray' && work.kind === 'tray' ? r.squares[work.square ?? -1] : undefined
+  const diamond = r.kind === 'slot' ? spoken(marksOf(r.pearl)) : square && diamondWords(square)
+  return [...(diamond ? [diamond] : []), ...pieces].join(', plus ')
 }
 /** LU-41: the exact sum in words, and how far out it is. */
 export function cameTo(r: LuthierRound, work: Work): string {

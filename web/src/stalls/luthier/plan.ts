@@ -5,9 +5,11 @@ import type { View } from '../../town-games/stage.ts'
 import type { Place, Rect, Shape } from '../shop/kind.ts'
 import { scriptSize } from '../shop/script.ts'
 import { bigButtons, splitOf, type Split } from '../shop/split.ts'
+import { plateWide } from './draw.ts'
 import { CM, worth, type Length } from './lengths.ts'
 import { labelOf, sideScript, sizeOn } from './line.ts'
 import type { FretRound, LuthierRound, SlotRound, TrayRound } from './rounds.ts'
+import { SIGN } from './words.ts'
 import { hasCant } from './work.ts'
 
 export const FINGER = 48
@@ -183,15 +185,16 @@ function trayOf(r: TrayRound, box: Rect): TrayPlan {
   const beside = box.h < 76
   const high = beside ? box.h - 12 : box.h - 17 - size * 1.2
   const width = box.w - 12
-  const least = Math.min(FINGER, (width - 4 * (sides.length - 1)) / sides.length)
+  const n = sides.length
+  const gap = clamp(((width - FINGER * n) / (n - 1)) * 0.4, 4, 12)
+  const least = Math.min(FINGER, (width - gap * (n - 1)) / n)
   const more = r.squares.map((s) => (beside ? scriptSize(sideScript(s), size).w + 5 : 0))
   let v = Math.min(high / most, width / all, 40)
   const need = (): number =>
-    sides.reduce((sum, s, i) => sum + Math.max(least, s * v + (more[i] ?? 0)), 0) +
-    4 * (sides.length - 1)
+    sides.reduce((sum, s, i) => sum + Math.max(least, s * v + (more[i] ?? 0)), 0) + gap * (n - 1)
   while (need() > width && v > 4) v -= 0.25
-  const between = 4 + (width - need()) / (sides.length + 1)
-  let x = box.x + 6 + between - 4
+  const between = gap + (width - need()) / (n + 1)
+  let x = box.x + 6 + between - gap
   const foot = box.y + 6 + high
   const whole = Math.max(FINGER, box.h - 4)
   const cells = sides.map((s, i) => {
@@ -368,6 +371,9 @@ export function slotPlan(p: Plan, r: SlotRound | TrayRound): SlotPlan {
 }
 
 // ── a string (level 5) ──
+/** How big the words at the mark are, and how wide what is found beside them. */
+export const PLATE = 15
+const NOTE = 112
 export interface FretPlan {
   readonly kind: 'frets'
   readonly neck: Rect
@@ -448,7 +454,19 @@ export function fretPlan(p: Plan, r: FretRound): FretPlan {
       rect(neck.x + 10, plate + 14, neck.w - 20, neck.y + neck.h - 4 - plate - 14),
       !left,
     )
-  const note = lens?.note ?? rect(neck.x + 8, plate - 14, 104, 28)
+  // Where there is no room for a lens, what it would find is right beside the mark's plate.
+  const half = plateWide(SIGN.mark(r), PLATE) / 2
+  const mid = clamp(goal, neck.x + half + 5, neck.x + neck.w - half - 5)
+  const note =
+    lens?.note ??
+    rect(
+      r.goal === 'half'
+        ? Math.min(mid + half + 5, neck.x + neck.w - NOTE - 2)
+        : Math.max(mid - half - 5 - NOTE, neck.x + 2),
+      plate - 14,
+      NOTE,
+      28,
+    )
   return {
     kind: 'frets',
     neck,

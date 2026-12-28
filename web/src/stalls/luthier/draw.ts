@@ -1,7 +1,7 @@
 // What lies in the Luthier's shop, as SVG text (specs/stalls/w09-luthier.md §2, §3, LU-40): a guitar's neck with its slot, pieces of
 // wood, pearl diamonds and the squares they are made from, a ruler, a lens. Ported from
 // specs/design/world-09/growth/reference/luthier-*.png.
-import { card, cross, tick } from '../shop/hollow.ts'
+import { card, tick } from '../shop/hollow.ts'
 import type { Rect } from '../shop/kind.ts'
 import { box, dot, f, path, put, see, text, wide } from '../shop/pen.ts'
 import { script, scriptSize } from '../shop/script.ts'
@@ -258,6 +258,24 @@ export const glowOf = (x: number, y: number, w: number, h: number): string =>
     w: 3,
     more: 'stroke-dasharray="8 6"',
   })
+/** LU-03: the place that something needs which has just gone back: over the end of the slot, and out of the neck where it is that long. */
+export function noRoom(p: SlotPlan, x: number, w: number, k: number): string {
+  const { neck: n, y, ph, x1 } = p
+  const to = Math.min(x + w, n.x + n.w - 5)
+  const [top, from] = [y - ph / 2 + 2, Math.max(x, x1)]
+  return see(
+    k,
+    box(x + 1, top, to - x - 2, ph - 4, 3, {
+      fill: 'rgba(255,157,133,.22)',
+      ink: '#ff9d85',
+      w: 3,
+      more: 'stroke-dasharray="8 6"',
+    }) +
+      (to - from > 6
+        ? box(from, top, to - from - 1, ph - 4, 3, { fill: 'rgba(210,59,47,.6)' })
+        : ''),
+  )
+}
 export function rulerOf(p: SlotPlan, slot: number): string {
   const { x0, x1, u, ruler: y, rh } = p
   let s = box(x0 - 12, y - 1, x1 - x0 + 24, rh, 3, { fill: '#fff6da', ink: '#8a5a12', w: 1.8 })
@@ -468,13 +486,18 @@ export const rackOf = (at: Rect): string =>
 /** The place of what has been taken from it. */
 export const placeOf = ({ x, y, w, h }: Rect, r = 2): string =>
   box(x, y, w, h, r, { ink: 'rgba(255,240,210,.5)', w: 1.8, more: 'stroke-dasharray="5 5"' })
-export function trayCard(t: TrayPlan, squares: readonly Square[], picked: number | null): string {
+/** `gone`: whether a square is out of the tray, in the slot or in the air. */
+export function trayCard(
+  t: TrayPlan,
+  squares: readonly Square[],
+  gone: (i: number) => boolean,
+): string {
   let s = card(t.box, { fill: '#e7d6b8', r: 10, line: 2.2 })
   t.cells.forEach((c, i) => {
     const q = squares[i]
     if (!q) return
     const side = (q.root ? Math.sqrt(q.n) : q.n) * t.v
-    if (picked === i)
+    if (gone(i))
       s += box(c.x - side / 2, c.y - side / 2, side, side, 2, {
         ink: 'rgba(80,50,40,.55)',
         w: 1.8,
@@ -494,12 +517,13 @@ export function trayCard(t: TrayPlan, squares: readonly Square[], picked: number
   })
   return s
 }
-/** "Can't be done", as a tag on the guitar (LU-23). */
-export function cantOf(at: Rect, words: string, on: number, end: 'right' | 'miss' | null): string {
-  const lit = on > 0.5
-  const fill = end === 'right' ? GOLD : lit ? '#fbe3a6' : PAPER
-  const size = Math.min(19, (at.w - (lit ? 48 : 24)) / wide(words, 1))
-  const x = at.x + at.w / 2 + (lit ? 13 : 0)
+/** "Can't be done", as a tag on the guitar (LU-23): it lights up as what is said, has a tick where that is right, and goes out where not. */
+export function cantOf(at: Rect, words: string, on: boolean, end: 'right' | 'miss' | null): string {
+  const lit = on && end !== 'miss'
+  const right = lit && end === 'right'
+  const fill = right ? GOLD : lit ? '#fbe3a6' : PAPER
+  const size = Math.min(19, (at.w - 48) / wide(words, 1))
+  const x = at.x + at.w / 2 + (right ? 13 : 0)
   return (
     (lit
       ? box(at.x - 4, at.y - 4, at.w + 8, at.h + 8, 15, {
@@ -510,11 +534,7 @@ export function cantOf(at: Rect, words: string, on: number, end: 'right' | 'miss
       : '') +
     card(at, { fill, r: 11, line: 2.4 }) +
     text(x, at.y + at.h / 2, size, words) +
-    (lit
-      ? end === 'miss'
-        ? cross(at.x + 22, at.y + at.h / 2, 11)
-        : tick(at.x + 22, at.y + at.h / 2, 11)
-      : '')
+    (right ? tick(at.x + 22, at.y + at.h / 2, 11) : '')
   )
 }
 /** What has a root in it, lit (LU-23). */

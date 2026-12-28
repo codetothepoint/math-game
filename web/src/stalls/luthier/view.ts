@@ -14,8 +14,10 @@ import { ROUNDS, widthOf, type LuthierRound, type TrayRound } from './rounds.ts'
 import {
   clamp,
   LAYERS,
+  SIGNED,
   pieceHome,
   squareHome,
+  type Bounce,
   type Held,
   type Layer,
   type Scene,
@@ -72,8 +74,7 @@ function make(shop: Shop): ShopGame<LuthierRound> {
   let where: Where | null = null
   const pieces: Spot[] = Array.from({ length: PIECES }, () => ({ x: 0, y: 0, turn: 0 }))
   const squares: Spot[] = Array.from({ length: SQUARES }, () => ({ x: 0, y: 0, turn: 0 }))
-  /** What has just gone back because it has no room (LU-03): which, and how long ago. */
-  let bounce: { what: What; i: number; t: number } | null = null
+  let bounce: Bounce | null = null
   let stale = true
   let clock = 0
 
@@ -177,10 +178,11 @@ function make(shop: Shop): ShopGame<LuthierRound> {
     if (it.kind === 'frets') shop.play('card')
     else shop.play((it.rack[i]?.a ?? 0) > 2 * CM ? 'clack' : 'blocks')
   }
-  function goesBack(what: What, i: number): void {
+  /** `hops`: it was tapped, so it leaves its place and comes back, but for reduce motion. */
+  function goesBack(what: What, i: number, hops: boolean): void {
     shop.play('back')
     stage.say(r().kind === 'frets' ? NAME.full : NAME.tooLong)
-    bounce = shop.calm ? null : { what, i, t: 0 }
+    bounce = { what, i, t: 0, hops: hops && !shop.calm }
     stale = true
   }
   function tapPiece(i: number): void {
@@ -188,7 +190,7 @@ function make(shop: Shop): ShopGame<LuthierRound> {
     const next = tap(r(), before, i)
     if (next === before) {
       // Every jump is picked, or it has no room.
-      goesBack('piece', i)
+      goesBack('piece', i, true)
       return
     }
     if (next.placed.includes(i)) wood(i)
@@ -199,7 +201,7 @@ function make(shop: Shop): ShopGame<LuthierRound> {
     const before = w()
     const next = turn(r(), before, i)
     if (next === before) {
-      goesBack('square', i)
+      goesBack('square', i, true)
       return
     }
     shop.play(next.kind === 'tray' && next.square === i ? 'coin' : 'back')
@@ -242,11 +244,10 @@ function make(shop: Shop): ShopGame<LuthierRound> {
     if (a.kind === 'slot' && a.cant) look('cant', 0, wide1(a.cant), a.cant)
     return best
   }
-  /** Whether what is held would go in if it were let go here: anywhere over the guitar, or on its way there. */
+  /** LU-03: whether what is held would go in if it were let go here: with the finger anywhere over the guitar, never over the rack. */
   function overNeck(h: Held): boolean {
-    const { neck } = at()
-    const top = Math.min(h.at.y, h.at.y - LIFT * shop.at().view.dp)
-    return top < neck.y + neck.h + 6 && h.at.y > neck.y - 40
+    const { neck, rack } = at()
+    return h.at.y < Math.min(neck.y + neck.h + 6, rack.y) && h.at.y > neck.y - 40
   }
   function follow(h: Held): void {
     if (h.what === 'cant') return
@@ -334,8 +335,7 @@ function make(shop: Shop): ShopGame<LuthierRound> {
         }
         const next = place(r(), set, h.i)
         if (next === set) {
-          shop.play('back')
-          stage.say(r().kind === 'frets' ? NAME.full : NAME.tooLong)
+          goesBack('piece', h.i, false)
           return
         }
         wood(h.i)
@@ -347,8 +347,12 @@ function make(shop: Shop): ShopGame<LuthierRound> {
         change(turn(r(), set, h.i))
         return
       }
+      if (over) {
+        goesBack('square', h.i, false)
+        return
+      }
       shop.play('back')
-      if (set !== same && !over) change(set)
+      if (set !== same) change(set)
     },
     cancel() {
       held = null
@@ -486,9 +490,9 @@ function make(shop: Shop): ShopGame<LuthierRound> {
           glide(spot, 'turn', home.turn)
         }
       if (bounce) {
-        bounce.t += dt * 2.6
+        bounce.t += dt
         going = true
-        if (bounce.t >= 1) bounce = null
+        if (bounce.t >= SIGNED) bounce = null
       }
       if (show && show.end.kind === 'frets' && show.why < 1) {
         clock += dt
