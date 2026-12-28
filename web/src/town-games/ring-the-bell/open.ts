@@ -56,9 +56,9 @@ const TALL: Layout = {
 }
 const R = 15
 const NTH = ['', '1st', '2nd', '3rd', '4th'] as const
-/** Seconds that a fall from this many centimeters takes. */
 /** For so many seconds a bell that rang can't be tapped away, so that quick tapping doesn't hide it (TG-26). */
 const SEEN = 1.1
+/** Seconds that a fall from this many centimeters takes. */
 const falls = (cm: number): number => Math.max(0.1, 0.056 * Math.sqrt(cm))
 
 export function open(box: HTMLElement, host: GameHost): StallGame {
