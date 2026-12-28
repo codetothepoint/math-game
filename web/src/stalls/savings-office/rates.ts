@@ -368,7 +368,8 @@ export function makeRates(shop: Shop, change: (work: RateWork) => void): Part<Ra
     const level = (half: number, mid: number): number => {
       const y = top - 20
       const on = a.under === null && its.y - a.rate * 1.44 - 16 < y + 13 && its.y + 8 > y - 13
-      const beside = mid - half < (a.xs[r.times] ?? 0) - 9
+      const rate = pillWide(SIGN.rate(r, percent), a.rate) / 2
+      const beside = mid - half < (a.xs[r.times] ?? 0) - Math.min(9, a.gap / 2 - rate - 4)
       // What the stack before it comes to stands over that one, and can be wider.
       const own = r.level === 5 ? 0 : a.base - (o.stacks[r.times - 1]?.tall ?? 0) * unit(o) - 12
       const hides =

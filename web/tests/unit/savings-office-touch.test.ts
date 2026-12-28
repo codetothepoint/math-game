@@ -43,22 +43,35 @@ const said: readonly Said[] = ROUNDS.pool(5)
   )
   .toSorted((a, b) => wideOf(b.off + b.why, 1) - wideOf(a.off + a.why, 1))
 /** The longest of each rate. */
-const some = [20, 25, 30, 40, 50].flatMap((percent) =>
+const longest = [20, 25, 30, 40, 50].flatMap((percent) =>
   said.filter((s) => s.r.percent === percent).slice(0, 2),
 )
+/** And two more that once touched: beside the last arrow's rate, and the names of four quarters. */
+const others = [
+  { level: 5, id: 'boat 5000 at 40 x 3, 26 by 1 x 17', notch: 4 },
+  { level: 3, id: '1 at 10 x 4 in a year, 9 by 1 x 14', notch: 0 },
+] as const
 
 it('SO-10, SO-24: by how much and why both have a place of their own', () => {
-  expect(some.length).toBe(10)
+  const all = [
+    ...longest.map(({ r, notch, off, why }) => ({ r, notch, says: [off, why] })),
+    ...others.map(({ level, id, notch }) => {
+      const r = ROUNDS.pool(level).find((q) => q.id === id)
+      if (!r) throw new Error(`no ${id}`)
+      return { r, notch, says: [] }
+    }),
+  ]
+  expect(all.length).toBe(12)
   const bad: string[] = []
   for (const [window, safe] of [...ALL.map((w) => [w, NONE] as const), ...NOTCHED])
-    for (const { r, notch, off, why } of some) {
-      const g = open(part, { window, safe, calm: true, kept: kept(5, r.id) })
+    for (const { r, notch, says } of all) {
+      const g = open(part, { window, safe, calm: true, kept: kept(r.level, r.id) })
       slideTo(g, notch)
       g.press(LABEL.submit)
       run(9)
       const at = `${window.join(' by ')}${safe === NONE ? '' : ' with a notch'}, ${r.id}`
       const words = seen(g, 'art').map((s) => s.words)
-      for (const t of [off, why]) if (!words.includes(t)) bad.push(`${at}: no "${t}"`)
+      for (const t of says) if (!words.includes(t)) bad.push(`${at}: no "${t}"`)
       bad.push(...faults(g, window, safe).map((f) => `${at}: ${f}`))
       g.game.stop()
     }

@@ -81,7 +81,10 @@ function namesOf(r: RateRound, room: number, low: boolean): Names {
   const fits = (rows: string[][]): boolean => rows.flat().every((t) => wide(t, SMALL) <= room)
   if (fits(one)) return { rows: one, size: SMALL }
   if (!low && fits(two)) return { rows: two, size: SMALL }
-  return { rows: short, size: fitted(short.flat(), SMALL, 12, room) }
+  const size = fitted(short.flat(), SMALL, 12, room)
+  // Four quarters on the lowest phone of all: every other one, which the year's bar makes plain enough.
+  const some = r.times === 4 && short.flat().some((t) => wide(t, size) > room + 3)
+  return { rows: some ? short.map((t, k) => (k % 2 ? [] : t)) : short, size }
 }
 /** The widest amount there can be in a stack, whatever the slider says, in the smallest letters there are. */
 export function widest(r: RateRound): number {
