@@ -1,0 +1,301 @@
+// Where everything is at Garden Plots, for any window (specs/stalls/w04-octus-shops.md SH-30, specs/stalls/w04-garden-plots.md §4):
+// the trays and their numbers, the plots, the strip by the fence, the planter and the shelf.
+import type { Layout, Rect, Shape } from '../shop/kind.ts'
+import type { Grid } from './garden.ts'
+import type { Bed, Garden } from './rounds.ts'
+
+/** A tray, its number, and the player's math beside that. */
+export interface Block {
+  readonly tray: Rect
+  readonly sign: Rect
+  readonly math: Rect
+}
+export interface Spot {
+  readonly block: Block
+  readonly plot: Grid
+}
+export interface Plan {
+  readonly shape: Shape
+  readonly dp: number
+  readonly play: Rect
+  /** The smallest letters may be. */
+  readonly least: number
+  /** Where the fence stands. */
+  readonly foot: number
+  readonly spots: readonly Spot[]
+  readonly strip: Rect | null
+  /** How far from a bed its strings lie, and how big their numbers are. */
+  readonly off: number
+  readonly size: number
+  /** Level 4: the five trays, the planter and its trailer. */
+  readonly trays: readonly Rect[]
+  readonly planter: Rect
+  readonly trailer: Rect
+  /** Level 5. */
+  readonly plantIt: Rect
+  readonly shelf: Rect
+  /** GP-10: where a bed is counted, and the board with the math. */
+  readonly why: { readonly area: Rect; readonly board: Rect }
+  /** All that is under the bar and clear of the keeper and the buttons, once Again is there. */
+  readonly open: Rect
+}
+
+const NONE: Rect = { x: 0, y: 0, w: 0, h: 0 }
+export const inset = (r: Rect, x: number, y = x): Rect => ({
+  x: r.x + x,
+  y: r.y + y,
+  w: r.w - x * 2,
+  h: r.h - y * 2,
+})
+/** A plot as big as goes in a space, in the middle of it, with room for its strings and for the spade. */
+export function gridIn(r: Rect, size: Bed, off: number, most = 96, top = false): Grid {
+  const end = Math.max(8, off * 0.5)
+  const c = Math.min(most, (r.w - off - end) / size.cols, (r.h - off - end) / size.rows)
+  const [w, h] = [c * size.cols, c * size.rows]
+  return {
+    ...size,
+    c,
+    x: r.x + off + Math.max(0, (r.w - off - end - w) / 2),
+    y: r.y + off + (top ? 0 : Math.max(0, (r.h - off - end - h) / 2)),
+  }
+}
+/** A tray over its number and the math, or beside them where the space is low. */
+export function blockIn(r: Rect, least: number, math = true): Block {
+  const low = r.w > r.h * 1.9
+  if (low) {
+    const w = Math.min(r.w * 0.36, Math.max(r.h * 0.8, least * 5))
+    const h = math ? (r.h - 8) / 2 : Math.min(r.h, w * 0.7)
+    const x = r.x + r.w - w
+    const y = math ? r.y : r.y + (r.h - h) / 2
+    return {
+      tray: { x: r.x, y: r.y, w: r.w - w - 10, h: r.h },
+      sign: { x, y, w, h },
+      math: { x, y: y + h + 8, w, h },
+    }
+  }
+  const h = Math.min(r.h * 0.34, r.w * 0.24, 84)
+  const y = r.y + r.h - h
+  const w = math ? (r.w - 10) * 0.42 : r.w * 0.6
+  return {
+    tray: { x: r.x, y: r.y, w: r.w, h: r.h - h - 10 },
+    sign: { x: math ? r.x : r.x + (r.w - w) / 2, y, w, h },
+    math: { x: r.x + w + 10, y, w: r.w - 10 - w, h },
+  }
+}
+export function planFor(at: Layout, g: Garden): Plan {
+  const { corner, shape, view } = at
+  const { dp } = view
+  // What the keeper says comes right up to the edge of a wide window's play.
+  const edge = shape === 'wide' ? 16 : 0
+  const play: Rect = { ...at.play, x: at.play.x + edge, w: at.play.w - edge }
+  const least = 13.4 * dp
+  const wide = shape === 'wide'
+  const size = Math.max(least * 1.12, wide ? 24 : 22)
+  const off = size * 1.05
+  const [x0, x1, y0, y1] = [play.x, play.x + play.w, play.y, play.y + play.h]
+  // In a wide window Submit has the corner, and later Again stands beside it.
+  const biteX = wide ? corner.x - 6 : x1
+  const biteY = wide ? corner.y - 4 : y1
+  const again = wide ? view.right - view.safe.right * dp - 300 * dp : x1
+  const cell = 96 * Math.max(1, dp * 0.7)
+
+  /** One tray and one plot, beside each other or one over the other. */
+  const pair = (top: number, right = wide ? again : x1): Spot => {
+    const h = y1 - top
+    if (shape === 'tall') {
+      const plot = gridIn({ x: x0, y: top, w: play.w, h: h * 0.62 }, g.plot, off, cell)
+      const low = plot.y + plot.c * plot.rows + 26
+      const block = blockIn(
+        { x: x0 + 6, y: low, w: play.w - 12, h: Math.min(y1 - low - 4, play.w * 0.62) },
+        least,
+      )
+      return { plot, block }
+    }
+    const side = wide ? Math.max(x1 - right - 16, 252) : play.w * 0.33
+    const area: Rect = { x: x0, y: top, w: play.w - side - 26, h }
+    let plot = gridIn(area, g.plot, off, cell, true)
+    const spare = area.w - plot.cols * plot.c - off - 12
+    // Where the plot is narrow the tray comes nearer, and both stand in the middle.
+    const w = Math.min(side + spare * 0.6, 470)
+    const over = Math.max(0, side + spare - w) / 2
+    plot = { ...plot, x: x0 + off + over * 0.7 }
+    const bx = Math.min(x1 - w - 2, plot.x + plot.cols * plot.c + 34 + over * 0.3)
+    const high = Math.min((wide ? biteY : y1) - top - 4, w * 0.95, 460)
+    const free = (wide ? biteY : y1) - top - 4 - high
+    const y = top + (wide ? 0 : Math.min(off, free * 0.5))
+    return { plot, block: blockIn({ x: bx, y, w, h: high }, least) }
+  }
+
+  const strip: Rect | null =
+    g.fence || g.job === 'shelf'
+      ? { x: x0, y: y0 + 2, w: play.w - (wide ? 4 : 0), h: wide ? 66 : 62 }
+      : null
+  const under = strip ? strip.y + strip.h + 20 : y0
+
+  /** Two or three plots side by side, each with its numbers beside it and its tray under it. */
+  const across = (count: number): Spot[] => {
+    const gap = 18
+    const w = (x1 - x0 - gap * (count - 1)) / count
+    // Two trays go to the bottom, no wider than there is room for beside Submit; three stay over it.
+    const low = count === 2 ? y1 : biteY
+    const last = x0 + (count - 1) * (w + gap)
+    const tw = Math.min(w, low > biteY ? biteX - 10 - last : w) - 4
+    const side = Math.max(78, least * 3.7)
+    const h = low - under
+    const c = Math.min(
+      cell,
+      (w - side - off - 12) / g.plot.cols,
+      (h - off - 26 - Math.max(84, h * 0.27)) / g.plot.rows,
+    )
+    return Array.from({ length: count }, (_, i): Spot => {
+      const x = x0 + i * (w + gap)
+      const plot: Grid = { ...g.plot, c, x: x + off, y: under + off }
+      const sx = plot.x + plot.cols * c + 16
+      const sw = Math.min(x + w - sx, 150)
+      const deep = Math.min(plot.rows * c * 0.46, 84, sw * 0.9)
+      const mid = plot.y + (plot.rows * c) / 2
+      const y = plot.y + plot.rows * c + 22
+      return {
+        plot,
+        block: {
+          tray: { x: x + 2, y, w: tw, h: Math.min(low - y - 4, w * 0.62) },
+          sign: { x: sx, y: mid - deep - 5, w: sw, h: deep },
+          math: { x: sx, y: mid + 5, w: sw, h: deep },
+        },
+      }
+    })
+  }
+  const down = (count: number): Spot[] => {
+    const gap = 16
+    const h = (y1 - under - gap * (count - 1)) / count
+    return Array.from({ length: count }, (_, i): Spot => {
+      const y = under + i * (h + gap)
+      if (count > 2) {
+        const side = play.w * 0.32
+        const plot = gridIn({ x: x0 + side + 8, y, w: play.w - side - 8, h }, g.plot, off, cell)
+        return {
+          plot,
+          block: blockIn({ x: x0 + 2, y: y + 6, w: side, h: Math.min(h - 12, side * 1.2) }, least),
+        }
+      }
+      const plot = gridIn({ x: x0, y, w: play.w, h: h * 0.72 }, g.plot, off, cell, true)
+      const low = plot.y + plot.rows * plot.c + 24
+      return {
+        plot,
+        block: blockIn(
+          { x: x0 + 6, y: low, w: play.w - 12, h: Math.min(y + h - low - 4, 150) },
+          least,
+        ),
+      }
+    })
+  }
+
+  let spots: readonly Spot[] = []
+  let [plantIt, shelf] = [NONE, NONE]
+  if (g.job === 'beds') {
+    const count = g.trays.length
+    if (count === 1) spots = [pair(y0)]
+    else if (shape === 'tall') spots = down(count)
+    else spots = across(count)
+  }
+  if (g.job === 'shelf') {
+    const deep = wide ? Math.max(118, 74 * dp) : shape === 'tall' ? 236 : 150
+    shelf = { x: x0, y: y1 - deep, w: (wide ? biteX : x1) - x0, h: deep }
+    const press = { w: 150 * dp, h: 50 * dp }
+    if (shape === 'tall') {
+      const plot = gridIn({ x: x0, y: under, w: play.w, h: 340 }, g.plot, off, cell)
+      const y = plot.y + plot.rows * plot.c + 26
+      const h = Math.min(230, shelf.y - y - 16)
+      const block = blockIn({ x: x0 + 4, y, w: play.w - press.w - 26, h }, least)
+      spots = [{ plot, block }]
+      plantIt = { x: x1 - press.w - 4, y: y + (h - press.h) / 2, w: press.w, h: press.h }
+    } else {
+      const side = Math.max(press.w + 20, play.w * 0.27)
+      const low = shelf.y - 14
+      const area: Rect = { x: x0, y: under, w: play.w - side - 24, h: low - under }
+      let plot = gridIn(area, g.plot, off, cell)
+      // The plot and the tray together are in the middle.
+      const long = off + plot.cols * plot.c + 44
+      const sw = Math.min(play.w - long - 4, 400)
+      const left = x0 + (play.w - long - sw) / 2
+      plot = { ...plot, x: left + off }
+      const bx = left + long
+      const floor = wide ? Math.min(biteY, low + 40) : low
+      const block = blockIn(
+        { x: bx, y: under + 2, w: sw, h: Math.min(floor - under - press.h - 18, side) },
+        least,
+      )
+      const by = Math.max(block.math.y + block.math.h, block.sign.y + block.sign.h) + 14
+      plantIt = { x: bx + (sw - press.w) / 2, y: by, w: press.w, h: press.h }
+      spots = [{ plot, block }]
+    }
+  }
+
+  // Level 4: the trays in a row under the fence, and the planter with its trailer below them.
+  let trays: Rect[] = []
+  let [planter, trailer] = [NONE, NONE]
+  if (g.job === 'planter') {
+    const gap = 12
+    const tall = shape === 'tall'
+    const each = tall ? 3 : 5
+    const w = (play.w - gap * (each - 1)) / each
+    const h = Math.min(w * 0.95, play.h * (tall ? 0.19 : 0.4))
+    trays = g.trays.map((_, i): Rect => {
+      const row = Math.floor(i / each)
+      const inRow = row === 0 ? each : g.trays.length - each
+      const shift = (play.w - inRow * w - (inRow - 1) * gap) / 2
+      return { x: x0 + shift + (i % each) * (w + gap), y: y0 + 2 + row * (h + gap), w, h }
+    })
+    const top = y0 + 2 + Math.ceil(5 / each) * (h + gap) + 14
+    if (tall) {
+      const deep = (y1 - top - 14) / 2
+      planter = { x: x0, y: top, w: play.w, h: deep }
+      trailer = { x: x0, y: top + deep + 14, w: play.w, h: deep }
+    } else {
+      const right = (wide ? biteX : x1) - 4
+      const pw = Math.min(430, (right - x0) * 0.44)
+      planter = { x: x0, y: top, w: pw, h: y1 - top }
+      trailer = { x: x0 + pw, y: top, w: right - x0 - pw, h: y1 - top }
+    }
+  }
+
+  // The reason: a bed at the left and the board at its right, as at level 1; in an upright window one over the other.
+  const open: Rect = {
+    x: x0,
+    y: y0,
+    w: play.w,
+    h: (wide ? view.bottom - (view.safe.bottom + 84) * dp : y1) - y0,
+  }
+  const why =
+    shape === 'tall'
+      ? {
+          area: { x: x0, y: y0, w: play.w, h: play.h * 0.64 },
+          board: { x: x0 + 8, y: y0 + play.h * 0.68, w: play.w - 16, h: play.h * 0.3 },
+        }
+      : {
+          area: { x: x0, y: y0, w: (wide ? again : x0 + play.w * 0.62) - x0, h: play.h },
+          board: wide
+            ? { x: again + 14, y: y0 + 12, w: x1 - again - 16, h: open.h - 24 }
+            : { x: x0 + play.w * 0.64, y: y0 + 30, w: play.w * 0.36, h: play.h * 0.6 },
+        }
+  return {
+    shape,
+    dp,
+    play,
+    least,
+    foot: y0 - 9,
+    spots,
+    strip,
+    off,
+    size,
+    trays,
+    planter,
+    trailer,
+    plantIt,
+    shelf,
+    why,
+    open,
+  }
+}
+/** The biggest a round sign may be on a phone, and the least: a finger's width either way (SH-31). */
+export const grip = (q: Plan, c: number): number => Math.max(20 * q.dp, Math.min(30, c * 0.42)) / 25
