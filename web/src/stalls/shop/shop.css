@@ -1,5 +1,6 @@
 #room,
 #people,
+#board,
 #ui,
 #lesson {
   position: absolute;
@@ -11,6 +12,7 @@
 }
 #room,
 #art,
+#board,
 #ui,
 #lesson {
   font-family: Fredoka, 'Trebuchet MS', sans-serif;

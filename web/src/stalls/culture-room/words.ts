@@ -14,26 +14,28 @@ import {
   type Verdict,
   written,
 } from './growth.ts'
+import type { Bit, Chip } from '../shop/board.ts'
 import type { Night } from './rounds.ts'
+import { DOUBLE, GOLD, INK, START, WAKE } from './skin.ts'
 
-export const OPENING = 'When should this flask start to grow?'
+export const OPENING = 'When should they start?'
 export const OPENINGS = {
   amount: 'How much should go in the flask?',
-  both: 'When should each flask start to grow?',
+  both: 'When should each flask start?',
 } as const
 export const RESULT = {
-  right: 'Yes. Ready on time, and the crack is sealed.',
-  less: 'Not yet. Too thin: it needed longer to grow.',
-  more: 'Not yet. Overgrown: it had too long, and the food ran short.',
-  lessIn: 'Not yet. Too thin: it needed more to start with.',
-  moreIn: 'Not yet. Overgrown: it had too much to start with.',
-  both: 'Yes. Both are ready on time, and the cracks are sealed.',
+  right: 'Yes. 800 million, right on time.',
+  less: 'Not yet. Too few: they needed longer to grow.',
+  more: 'Not yet. Too many: they had too long, and ran out of food.',
+  lessIn: 'Not yet. Too few: there had to be more to start with.',
+  moreIn: 'Not yet. Too many: there were too many to start with.',
+  both: 'Yes. Both are ready, right on time.',
   rightLess: 'Not yet. A is ready. B needed longer to grow.',
-  rightMore: 'Not yet. A is ready. B had too long, and its food ran short.',
+  rightMore: 'Not yet. A is ready. B had too long, and ran out of food.',
   lessRight: 'Not yet. B is ready. A needed longer to grow.',
-  moreRight: 'Not yet. B is ready. A had too long, and its food ran short.',
+  moreRight: 'Not yet. B is ready. A had too long, and ran out of food.',
   bothLess: 'Not yet. Both needed longer to grow.',
-  bothMore: 'Not yet. Both had too long, and their food ran short.',
+  bothMore: 'Not yet. Both had too long, and ran out of food.',
   lessMore: 'Not yet. A needed longer to grow, and B had too long.',
   moreLess: 'Not yet. A had too long, and B needed longer to grow.',
 } as const
@@ -46,40 +48,73 @@ const TWO: Readonly<Record<Verdict, Readonly<Record<Verdict, keyof typeof RESULT
 export function lineFor(n: Night, set: Setting): string {
   const a = judge(n, 0, set)
   if (n.cultures.length > 1) return RESULT[TWO[a][judge(n, 1, set)]]
-  return RESULT[a === 'right' || !n.ladder ? a : a === 'less' ? 'lessIn' : 'moreIn']
+  // The amount is the round's own.
+  if (a === 'right') return RESULT.right.replace('800', written(n.need))
+  return RESULT[!n.ladder ? a : a === 'less' ? 'lessIn' : 'moreIn']
 }
 export const openingOf = (n: Night): string =>
   n.ladder ? OPENINGS.amount : n.cultures.length > 1 ? OPENINGS.both : OPENING
 
+const start = (v: string): Chip => ({ chip: v, fill: START, ink: '#fff' })
+const goal = (v: number): Chip => ({ chip: written(v), fill: GOLD, ink: INK })
+const minutes = (v: number | null, fill: string): Chip => ({
+  chip: v === null ? '?' : String(v),
+  fill,
+  ink: '#fff',
+})
+/** CR-45: what the round is for. It stays until the result. */
+export function goalOf(n: Night, set: Setting): Bit[] {
+  const by = `by ${clock(n.due)}`
+  if (n.ladder)
+    return ['Reach ', goal(n.need), ` million cells ${by}, starting at ${clock(timeAt(n, 0))}.`]
+  return n.cultures.length > 1
+    ? ['Grow A and B into ', goal(n.need), ` million cells each ${by}.`]
+    : [
+        'Grow ',
+        start(written(amount(n, 0, set))),
+        ' million cells into ',
+        goal(n.need),
+        ` million ${by}.`,
+      ]
+}
+/** CR-50: what there is to know about a flask, in lines. `known`: whether anybody knows how fast it doubles (CR-36). */
+export function factsOf(n: Night, i: number, set: Setting, known: boolean): Bit[][] {
+  const { double, wait } = cultureOf(n, i)
+  const holds = start(written(amount(n, i, set)))
+  const twice = minutes(known ? double * n.notch : null, DOUBLE)
+  const now = n.ladder ? ` million at ${clock(timeAt(n, 0))}` : ' million now'
+  return wait
+    ? [
+        [holds, now],
+        ['wakes up in ', minutes(wait * n.notch, WAKE), ' min'],
+        ['then doubles every ', twice, ' min'],
+      ]
+    : [
+        [holds, now],
+        ['doubles every ', twice, ' min'],
+      ]
+}
+
 /** What is drawn on the things in the room. */
 export const SIGN = {
-  asleep: 'The flask, asleep:',
-  /** Once the night has begun it isn't asleep any more. */
-  started: 'Started with:',
-  free: (time: string) => `Shaker free from ${time}`,
-  holds: (v: number) => `${written(v)} million per mL`,
-  /** Where no line over it says whose it is. */
-  within: (v: number) => `In the flask: ${written(v)} million`,
-  had: (v: number) => `Started with ${written(v)} million`,
-  needs: (v: number, each: boolean) => `needs ${written(v)} million per mL${each ? ' each' : ''}`,
-  once: 'Once warm, doubles',
-  every: (minutes: number | null) => `every ${minutes === null ? '?' : String(minutes)} minutes`,
-  doubles: (minutes: number | null) =>
-    `doubles every ${minutes === null ? '?' : String(minutes)} min`,
-  wakes: (minutes: number) => `Wakes up in ${String(minutes)} min,`,
-  then: (minutes: number) => `then doubles every ${String(minutes)}`,
-  /** The same in a line each, on the order's card (CR-56). */
-  flask: (v: number) => `The flask: ${written(v)} million per mL`,
-  both: (v: number, minutes: number) => `${written(v)} million, doubles in ${String(minutes)} min`,
-  waking: (v: number, minutes: number) =>
-    `${written(v)} million, wakes up in ${String(minutes)} min,`,
-  woken: (minutes: number) => `then doubles every ${String(minutes)} min`,
-  /** In the lab book, beside the rule: the minutes over the line, and those under it. */
-  growing: 'minutes growing',
-  warm: 'minutes warm',
-  toDouble: 'minutes to double',
   yesterday: 'Yesterday',
-  rich: 'food runs low up here',
+  rich: ['too many: they run out of food', 'too many'],
+  unit: 'million',
+  /** Round the equation, each in the color of its number. */
+  now: 'million now',
+  from: (time: string) => `million at ${time}`,
+  before: (time: string) => `minutes before ${time}`,
+  wake: 'minutes to wake up',
+  toDouble: 'minutes to double',
+  low: (v: string) => [`the food ran low: ${v}`, `food ran low: ${v}`, `ran low: ${v}`],
+  asleep: (v: string) => [`still asleep: ${v}`],
+  /** On the bar from a flask to when they are due, as much of it as there is room for. */
+  bar: (v: number, time: string) => [
+    `${String(v)} minutes before ${time}`,
+    `${String(v)} minutes`,
+    `${String(v)} min`,
+    String(v),
+  ],
 } as const
 
 const LETTER = ['A', 'B'] as const
@@ -91,7 +126,7 @@ const million = (v: number): string => {
   const { text, exact } = reading(v)
   return `${exact ? '' : 'about '}${text} million`
 }
-/** Where some of the time goes on waking up, both, as the book has them (CR-38). */
+/** Where some of the time goes on waking up, both, as the board has them (CR-38). */
 const growsFor = (n: Night, i: number, set: Setting): string =>
   (cultureOf(n, i).wait ? `${String(notchesFrom(n, i, set) * n.notch)} minutes warm, ` : '') +
   `${String(growing(n, i, set) * n.notch)} minutes to grow`
@@ -106,8 +141,8 @@ export const NAME = {
   none: 'none',
   million,
   job(n: Night, set: Setting): string {
-    const crew =
-      `The stone crew comes at ${clock(n.crew)} and needs ${million(n.need)} cells in every milliliter` +
+    const need =
+      `At ${clock(n.due)} there have to be ${million(n.need)} cells in every milliliter` +
       (n.cultures.length > 1 ? ' of each flask.' : '.')
     const flasks = n.cultures.map((c, i) => {
       const minutes = String(c.double * n.notch)
@@ -119,21 +154,22 @@ export const NAME = {
             ? `Once it is warm it takes ${String(c.wait * n.notch)} minutes to wake up, and then doubles every ${minutes} minutes.`
             : `Once it is warm it doubles every ${minutes} minutes.`
       return n.ladder
-        ? `The shaker is free from ${clock(timeAt(n, 0))}. ${doubles}`
+        ? `It starts at ${clock(timeAt(n, 0))}. ${doubles}`
         : `${flaskOf(n, i)} holds ${million(amount(n, i, set))}. ${doubles}`
     })
     const { yesterday: y } = n
     const curve = y
       ? ` Yesterday’s readings were ${y.readings.map((v, i) => `${String(v)} at ${clock(timeAt(n, y.from + i))}`).join(', ')}.`
       : ''
-    return `${crew} ${flasks.join(' ')}${curve}`
+    return `${need} ${flasks.join(' ')}${curve}`
   },
-  /** CR-58: heard before the keeper's words. */
+  /** CR-58: heard before the keeper's words. What nobody had written down is known now (CR-36). */
   end: (n: Night, set: Setting) =>
+    (n.yesterday ? `It doubled every ${String(cultureOf(n, 0).double * n.notch)} minutes. ` : '') +
     n.cultures
       .map((_, i) => {
         const who = n.cultures.length > 1 ? ` in ${letterOf(n, i)}` : ''
-        return `At ${clock(n.crew)} there were ${million(cells(n, i, set, n.crewAt))}${who}.`
+        return `At ${clock(n.due)} there were ${million(cells(n, i, set, n.dueAt))}${who}.`
       })
       .join(' '),
 } as const
@@ -172,3 +208,34 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
     },
   ],
 ]
+
+/** CR-61: what the page about the real world has to do with a round. Only 800 is what they really had, near enough. */
+export function footOf(n: Night): Bit[] {
+  const grew: Bit[] = [
+    'They grew about ',
+    { chip: '820', fill: GOLD, ink: INK },
+    ' million cells in each mL. ',
+  ]
+  return n.need === 800
+    ? [...grew, 'That is why you need about ', goal(800), '.']
+    : [...grew, 'This time you need ', goal(n.need), '.']
+}
+/** TS-57, CR-61: what it is for in the real world. */
+export const REAL = {
+  title: 'Can bacteria really fix a wall?',
+  panels: [
+    { head: 'Old stone wears away', text: 'Rain and salt loosen it until it cracks and crumbles.' },
+    {
+      head: 'Some bacteria make stone',
+      text: 'They leave limestone behind, which binds the wall together.',
+    },
+    { head: 'It worked in Spain', text: 'A monastery in Granada was still firm two years later.' },
+  ],
+  foot: [
+    'They grew about ',
+    { chip: '820', fill: GOLD, ink: INK },
+    ' million cells in each mL. That is why you need about ',
+    { chip: '800', fill: GOLD, ink: INK },
+    '.',
+  ],
+} as const
