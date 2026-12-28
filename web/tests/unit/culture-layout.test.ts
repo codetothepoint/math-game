@@ -1,15 +1,18 @@
 // specs/stalls/w09-culture-room.md §10 and §11: what can be read in the Culture Room, in windows down to the smallest phone. Its
 // letters are as wide here as the game's own fonts have them.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { book, type Page } from '../../src/stalls/culture-room/draw.ts'
+import { richWords, sum, typeOf, type Sum } from '../../src/stalls/culture-room/draw.ts'
 import {
   amount,
   cells,
   clock,
   cultureOf,
   judge,
+  reading,
+  rulesOf,
   timeAt,
   written,
+  type Setting,
 } from '../../src/stalls/culture-room/growth.ts'
 import {
   bracketSpot,
@@ -25,119 +28,65 @@ import {
   type Spot,
 } from '../../src/stalls/culture-room/names.ts'
 import * as part from '../../src/stalls/culture-room/open.ts'
-import { glassOf, planOf, type Glass } from '../../src/stalls/culture-room/plan.ts'
+import { glassOf, planOf, RAIL, type Glass } from '../../src/stalls/culture-room/plan.ts'
 import { ROUNDS, type Night } from '../../src/stalls/culture-room/rounds.ts'
+import { SIGN } from '../../src/stalls/culture-room/words.ts'
 import { fresh } from '../../src/stalls/culture-room/work.ts'
-import { BLUE, GOLD, ROSE } from '../../src/stalls/culture-room/skin.ts'
+import {
+  BLUE,
+  DOUBLE,
+  GOLD,
+  MINUTES,
+  PALE,
+  ROSE,
+  START,
+  WAKE,
+} from '../../src/stalls/culture-room/skin.ts'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
 import type { Rect } from '../../src/stalls/shop/kind.ts'
-import { shapeOf } from '../../src/stalls/shop/shop.ts'
-import { answer, first, settings, viewOf, type Size } from '../culture-stand.ts'
-import { kept, open, run, setUp, tidy, type Stand } from '../shop-stand.ts'
+import { LABEL, shapeOf } from '../../src/stalls/shop/shop.ts'
+import type { Edges } from '../../src/town-games/stage.ts'
+import {
+  ALL,
+  answer,
+  first,
+  NONE,
+  NOTCHED,
+  PHONES,
+  settings,
+  sumOf,
+  viewOf,
+  type Size,
+} from '../culture-stand.ts'
+import { inkOf, wideOf, kept, open, run, setUp, tidy, type Ink, type Stand } from '../shop-stand.ts'
 
-/** How wide each letter is in Fredoka and in Kalam, in hundredths of its size. */
-const { wideOf, realContext } = vi.hoisted(() => {
-  const letters = ' !(),-.0123456789:?=×−≈°ABCLNOPRSTUWYabcdefghijklmnopqrstuvwxyzñé’'
-  const print =
-    '24 25 36 36 22 40 22 57 38 57 57 55 49 52 52 54 52 22 48 45 49 54 54 38 71 61 63 57 67 72 60 60 54 64 68 95 64 56 55 50 55 54 42 55 56 25 23 51 31 79 57 56 54 54 43 46 43 57 58 74 54 58 55 57 54 22'
-  const hand =
-    '39 48 48 53 26 53 24 51 30 58 55 55 51 54 47 59 51 25 61 67 43 60 76 42 63 62 62 55 63 62 55 60 55 54 60 79 56 51 57 49 54 49 44 48 56 26 26 49 27 82 55 46 54 52 36 47 45 49 42 71 47 52 48 55 45 35'
-  const table = (s: string) => new Map(s.split(' ').map((w, i) => [letters[i], Number(w) / 100]))
-  const [a, b] = [table(print), table(hand)]
-  const wideOf = (words: string, size: number, byHand: boolean): number =>
-    [...words].reduce((sum, c) => sum + ((byHand ? b : a).get(c) ?? 0.6) * size, 0)
-  // Read once, when the drawing's own ruler is made.
-  const realContext = HTMLCanvasElement.prototype.getContext
-  let font = ''
-  HTMLCanvasElement.prototype.getContext = (() => ({
-    set font(f: string) {
-      font = f
-    },
-    measureText: (t: string) => ({
-      width: wideOf(t, parseFloat(/([\d.]+)px/.exec(font)?.[1] ?? '16'), font.includes('Kalam')),
-    }),
-  })) as unknown as typeof realContext
-  return { wideOf, realContext }
-})
-beforeAll(() => {
-  HTMLCanvasElement.prototype.getContext = realContext
-})
+const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
+beforeAll(putBack)
 beforeEach(setUp)
 afterEach(tidy)
 
-const PHONES: readonly Size[] = [
-  [320, 568],
-  [360, 640],
-  [375, 667],
-  [390, 664],
-  [393, 740],
-  [360, 740],
-  [344, 882],
-  [400, 860],
-  [412, 915],
-  [480, 480],
-  [600, 500],
-  [720, 720],
-  [740, 760],
-  [830, 830],
-  [568, 320],
-  [640, 360],
-  [667, 375],
-  [740, 360],
-  [799, 370],
-  [800, 360],
-  [927, 400],
-  [1200, 560],
-  [2100, 980],
-]
 const glassIn = (size: Size, n: Night): Glass => glassOf(planOf(viewOf(size), shapeOf(...size)), n)
 
+/** The windows that are looked at one by one. */
+const SEEN: readonly Size[] = [
+  [2100, 980],
+  [927, 400],
+  [667, 375],
+  [891, 924],
+  [400, 860],
+  [412, 915],
+  [360, 640],
+]
+
 // ── what is written, and where ──
-interface Ink {
-  readonly words: string
-  readonly fill: string
-  readonly size: number
-  /** From the foot of a letter to the top of a big one. */
-  readonly spot: Spot
+const layer = (g: Stand, id: string): Element => {
+  const found = g.root.getElementById(id)
+  if (!found) throw new Error('nothing drawn')
+  return found
 }
-function inkOf(from: Element): Ink[] {
-  const out: Ink[] = []
-  const walk = (el: Element, x0: number, y0: number, k0: number, seen: number): void => {
-    for (const c of el.children) {
-      const t = c.getAttribute('transform') ?? ''
-      // The words up the side of the glass.
-      if (t.includes('rotate') || c.getAttribute('aria-hidden')) continue
-      const [, dx = 0, dy = 0] = (/translate\(([-\d.]+) ([-\d.]+)\)/.exec(t) ?? []).map(Number)
-      const k = k0 * Number(/scale\(([\d.]+)\)/.exec(t)?.[1] ?? 1)
-      const [x, y] = [x0 + dx * k0, y0 + dy * k0]
-      const shows = seen * Number(c.getAttribute('opacity') ?? 1)
-      if (c.tagName.toLowerCase() !== 'text') {
-        walk(c, x, y, k, shows)
-        continue
-      }
-      const num = (a: string): number => Number(c.getAttribute(a)) * k
-      const words = c.textContent
-      const size = num('font-size')
-      const w = wideOf(words, size, (c.getAttribute('font-family') ?? '').includes('Kalam'))
-      const at = c.getAttribute('text-anchor')
-      const left = x + num('x') - (at === 'middle' ? w / 2 : at === 'end' ? w : 0)
-      if (shows > 0.5)
-        out.push({
-          words,
-          size,
-          fill: c.getAttribute('fill') ?? '',
-          spot: [left, y + num('y') - size * 0.71, w, size * 0.71],
-        })
-    }
-  }
-  walk(from, 0, 0, 1, 1)
-  return out
-}
-const ink = (g: Stand): Ink[] => {
-  const art = g.root.getElementById('art')
-  if (!art) throw new Error('nothing drawn')
-  return inkOf(art)
-}
+const ink = (g: Stand): Ink[] => inkOf(layer(g, 'art'))
+/** What takes the room of some words: the chip or the pill that they are on, or they themselves. */
+const roomOf = (t: Ink): Spot => t.on?.spot ?? t.spot
 /** Words that touch each other; a letter's own disc, and an amount under its own pill, are as they should be. */
 function touching(all: readonly Ink[]): string[] {
   const out: string[] = []
@@ -145,12 +94,33 @@ function touching(all: readonly Ink[]): string[] {
     for (const b of all.slice(i + 1)) {
       if (/^[AB]$/.test(a.words) || /^[AB]$/.test(b.words)) continue
       if (a.words === b.words && Math.abs(a.spot[1] - b.spot[1]) < 2) continue
-      const [x, y, w, h] = b.spot
-      if (clash(a.spot, [x, y + 1, w, h - 2])) out.push(`${a.words} on ${b.words}`)
+      const [x, y, w, h] = roomOf(b)
+      if (clash(roomOf(a), [x, y + 1, w, h - 2])) out.push(`${a.words} on ${b.words}`)
     }
   })
   return out
 }
+/** Each fault once, with how often it was seen, at its worst how much, and where first. */
+class Faults {
+  readonly #all = new Map<string, { many: number; most: number; first: string }>()
+  add(what: string, where: string, much = 0): void {
+    const was = this.#all.get(what)
+    this.#all.set(what, {
+      many: (was?.many ?? 0) + 1,
+      most: Math.max(was?.most ?? 0, much),
+      first: was?.first ?? where,
+    })
+  }
+  list(): string[] {
+    return [...this.#all].map(
+      ([what, { many, most, first }]) =>
+        `${what}${most ? ` by ${most.toFixed(1)}` : ''}, ${String(many)} times, first: ${first}`,
+    )
+  }
+}
+/** How far over the edge of something a spot goes. */
+const over = ([x, y, w, h]: Spot, r: Rect): number =>
+  Math.max(r.x - x, r.y - y, x + w - r.x - r.w, y + h - r.y - r.h)
 const within = ([x, y, w, h]: Spot, r: Rect): boolean =>
   x >= r.x - 0.5 && y >= r.y - 0.5 && x + w <= r.x + r.w + 0.5 && y + h <= r.y + r.h + 0.5
 
@@ -161,8 +131,17 @@ const some = (level: Level, many: number): Night[] => {
     ...Array.from({ length: many }, (_, i) => pool[(i * 37 + 5) % pool.length]),
   ].filter((n) => n !== undefined)
 }
-const start = (n: Night, work: object, window: Size): Stand =>
-  open(part, { window, calm: true, kept: kept(n.level, n.id, { work: { ...fresh(n), ...work } }) })
+const WITH_NOTCHES: readonly (readonly [Size, Edges])[] = [
+  ...ALL.map((w) => [w, NONE] as const),
+  ...NOTCHED,
+]
+const start = (n: Night, work: object, window: Size, safe: Edges = NONE): Stand =>
+  open(part, {
+    window,
+    safe,
+    calm: true,
+    kept: kept(n.level, n.id, { work: { ...fresh(n), ...work } }),
+  })
 const submit = (g: Stand): void => {
   g.press('Submit')
   run(0.7)
@@ -175,58 +154,99 @@ const off = (n: Night, by: number) => {
   const to = (v: number, most: number): number => Math.max(0, Math.min(most, v))
   return n.ladder
     ? { at, rung: to(rung + by, n.ladder.rungs - 1) }
-    : { at: at.map((k, i) => to(k + (i ? -by : by), n.crewAt)), rung }
+    : { at: at.map((k, i) => to(k + (i ? -by : by), n.dueAt)), rung }
 }
 
-describe('what the player has to know is there to read (CR-55, CR-56)', () => {
+/** The boxes of a layer that are drawn with corners of this size. */
+const boxes = (from: Element, rx: string): Rect[] =>
+  [...from.querySelectorAll('rect')]
+    .filter((b) => b.getAttribute('rx') === rx)
+    .map((b) => {
+      const [x = 0, y = 0, w = 0, h = 0] = ['x', 'y', 'width', 'height'].map((a) =>
+        Number(b.getAttribute(a)),
+      )
+      return { x, y, w, h }
+    })
+/** The layer with what is known about the flasks on it. */
+const factsIn = (g: Stand): Element => {
+  const found = [...layer(g, 'art').children].find((c) =>
+    inkOf(c).some((t) => t.words.includes('doubles every')),
+  )
+  if (!found) throw new Error('nothing known')
+  return found
+}
+
+describe('CR-50, CR-55, CR-56: what the player has to know is there to read', () => {
   for (const window of PHONES)
     it(`in a window of ${window.join(' by ')}`, () => {
+      const { dp } = viewOf(window)
       const p = planOf(viewOf(window), shapeOf(...window))
-      const home = p.label ?? p.order
+      const bad = new Faults()
       for (const level of LEVELS)
         for (const n of some(level, 2)) {
           const g = start(n, {}, window)
-          const all = ink(g).filter((t) => within(t.spot, home))
-          const said = all.map((t) => t.words).join('|')
-          const set = fresh(n)
+          const facts = factsIn(g)
+          const tags = boxes(facts, '8')
+          // On a tag beside each flask where the glass has the room, and else in rows under the times.
+          const { facts: rows } = glassOf(p, n)
+          expect(tags).toHaveLength(rows ? 0 : n.cultures.length)
+          if (rows) expect(p.wall.w < 500 || p.wall.h < 300, 'no room for a tag').toBe(true)
+          const mine = inkOf(facts)
           n.cultures.forEach((c, i) => {
-            expect(said).toContain(`${written(amount(n, i, set))} million`)
-            const minutes = level === 3 ? '?' : String(c.double * n.notch)
-            expect(said).toMatch(
-              new RegExp(`doubles( in|( \\|?|\\|)?every) ${minutes === '?' ? '\\?' : minutes}`),
+            // On a low glass they are about the flask last touched, which the equation is about too.
+            if (rows?.one && i) return
+            const tag = tags[i]
+            const own = tag ? mine.filter((t) => within(t.spot, tag)) : mine
+            const chips = own.filter((t) => t.on).map((t) => t.words)
+            const said = own.map((t) => t.words).join(' ')
+            const twice = level === 3 ? '?' : String(c.double * n.notch)
+            expect(chips).toContain(written(amount(n, i, fresh(n))))
+            expect(chips).toContain(twice)
+            expect(said).toContain(
+              `${written(amount(n, i, fresh(n)))} ${n.ladder ? `million at ${clock(timeAt(n, 0))}` : 'million now'}`,
             )
+            expect(said.replaceAll(' ', '')).toContain(`doublesevery${twice}min`)
             if (c.wait)
-              expect(said).toMatch(new RegExp(`akes up in ${String(c.wait * n.notch)} min`))
+              expect(said.replaceAll(' ', '')).toContain(`wakesupin${String(c.wait * n.notch)}min`)
           })
-          if (n.ladder) expect(said).toContain(`Shaker free from ${clock(timeAt(n, 0))}`)
-          // None of it runs over the edge of what it is on, or is too small to read (CR-57).
-          const mine = ink(g).filter((t) => /million|double|akes|Shaker|[Cc]rew/.test(t.words))
-          expect(mine.length).toBeGreaterThan(3)
-          for (const t of mine) {
-            const on = [p.order, home, p.wall, p.book].some((r) => within(t.spot, r))
-            expect(on, `${t.words} at ${n.id}`).toBe(true)
-            expect(t.size).toBeGreaterThanOrEqual(13.99)
+          // None of it runs over the edge of what it is on, and a tag covers nothing that is written on the glass.
+          for (const t of mine)
+            if (![...(tags.length ? tags : [p.wall])].some((b) => within(roomOf(t), b)))
+              bad.add(`${t.words} is off its place`, n.id)
+          for (const [i, tag] of tags.entries()) {
+            const { x, y, w, h } = tag
+            if (!within([x, y, w, h], p.wall))
+              bad.add(`tag ${String(i)} is off the glass`, n.id, over([x, y, w, h], p.wall))
+            for (const t of ink(g))
+              if (!within(t.spot, tag) && clash(roomOf(t), [x, y, w, h]))
+                bad.add(`level ${String(level)}: tag ${String(i)} on ${t.words}`, n.id)
           }
+          // CR-57: all that is written in the room can be read.
+          for (const t of ink(g))
+            if (t.size / dp < 13.99)
+              bad.add(`${t.words} only ${(t.size / dp).toFixed(1)} high`, n.id)
           g.game.stop()
         }
+      expect(bad.list()).toEqual([])
     })
 })
 
 describe('nothing that is written touches anything else that is', () => {
   for (const window of PHONES)
     it(`in a window of ${window.join(' by ')}`, () => {
-      const bad: string[] = []
+      const bad = new Faults()
       for (const level of LEVELS)
         some(level, 1).forEach((n, i) => {
           const marks = n.cultures.map((c) =>
             [1, 2, 3]
-              .map((k) => ({ notch: n.crewAt - k * c.double, value: n.need / 2 ** k }))
+              .map((k) => ({ notch: n.dueAt - k * c.double, value: n.need / 2 ** k }))
               .filter((m) => m.notch >= 0),
           )
           for (const by of i ? [1, -2] : [0, -1]) {
             const g = start(n, { ...off(n, by), marks }, window)
             const look = (when: string): void => {
-              bad.push(...touching(ink(g)).map((t) => `${when}, ${n.id}: ${t}`))
+              for (const t of touching(ink(g)))
+                bad.add(`level ${String(level)} ${when}: ${t}`, n.id)
             }
             look('before')
             submit(g)
@@ -238,7 +258,7 @@ describe('nothing that is written touches anything else that is', () => {
             g.game.stop()
           }
         })
-      expect(bad).toEqual([])
+      expect(bad.list()).toEqual([])
     })
 })
 
@@ -256,10 +276,10 @@ describe('the numbers on the glass', () => {
         if (!y) throw new Error(n.id)
         const all = spots([...y.numbers, y.title])
         const { double } = cultureOf(n, 0)
-        const marks = Array.from({ length: n.crewAt }, (_, k) => k)
-          .filter((k) => (n.crewAt - k) % double === 0)
+        const marks = Array.from({ length: n.dueAt }, (_, k) => k)
+          .filter((k) => (n.dueAt - k) % double === 0)
           .map((k) => {
-            const v = Math.max(n.need / 64, n.need / 2 ** ((n.crewAt - k) / double))
+            const v = Math.max(n.need / 64, n.need / 2 ** ((n.dueAt - k) / double))
             return { i: 0, x: g.x(k), y: g.y(v), words: written(v), held: false }
           })
         const theirs = spots(marksOf(g, n, marks, [[]]))
@@ -277,7 +297,7 @@ describe('the numbers on the glass', () => {
         settings(n).forEach((set, j) => {
           // A good many ways of setting each.
           if ((j + k) % (k ? 151 : 3)) return
-          const [a, b] = [0, 1].map((i) => cells(n, i, set, n.crewAt)) as [number, number]
+          const [a, b] = [0, 1].map((i) => cells(n, i, set, n.dueAt)) as [number, number]
           const { ends } = readingsOf(g, n, set)
           const [p, q] = ends
           const id = `${window.join(' by ')}: ${n.id} at ${set.at.join()}`
@@ -341,10 +361,10 @@ describe('the numbers on the glass', () => {
               const own = far(it.spot, g.x(notch), g.y(cells(n, i, set, notch)))
               n.cultures.forEach((_, j) => {
                 const from = set.at[j] ?? 0
-                for (let t = from; t <= n.crewAt; t += 1 / 16)
+                for (let t = from; t <= n.dueAt; t += 1 / 16)
                   if (far(it.spot, g.x(t), g.y(cells(n, j, set, t))) === 0) bad.push(`${id} line`)
                 if (j !== i)
-                  for (let t = from; t <= n.crewAt; t++)
+                  for (let t = from; t <= n.dueAt; t++)
                     if (far(it.spot, g.x(t), g.y(cells(n, j, set, t))) <= own) bad.push(`${id} dot`)
               })
             }
@@ -353,7 +373,7 @@ describe('the numbers on the glass', () => {
         // And the same for the player's marks, two lots of them.
         const marks = n.cultures.flatMap((c, i) =>
           [1, 2, 3]
-            .map((q) => ({ notch: n.crewAt - q * c.double, v: n.need / 2 ** q }))
+            .map((q) => ({ notch: n.dueAt - q * c.double, v: n.need / 2 ** q }))
             .filter((m) => m.notch >= 0)
             .map((m) => ({ i, x: g.x(m.notch), y: g.y(m.v), words: written(m.v), held: false })),
         )
@@ -371,34 +391,357 @@ describe('the numbers on the glass', () => {
   })
 })
 
-it('CR-04: the whole rule is on the page, however low the page is, and so is what the food did', () => {
-  const rule: Page = {
-    start: '12.5',
-    minutes: '180',
-    wait: null,
-    double: '30',
-    legend: ['minutes growing', 'minutes to double'],
-    mine: 'minutes',
-    at: '10:00',
-    sum: { text: '3,200', about: false, seen: 1 },
-    but: 'about 1,510',
-    letter: '',
-    tint: '#fff',
+// ── the equation (CR-04) ──
+interface Part {
+  readonly name: string
+  readonly spot: Spot
+}
+interface Looks {
+  readonly faults: string[]
+  /** Where each thing is that may not jump. */
+  readonly still: string
+}
+const numbersIn = (d: string): number[] => [...d.matchAll(/-?[\d.]+/g)].map((m) => Number(m[0]))
+const num = (el: Element, a: string): number => Number(el.getAttribute(a))
+/** Letters that hang under the line take room there too. */
+const hung = (t: Ink): Spot => {
+  const [x, y, w, h] = t.spot
+  return t.on?.spot ?? [x, y, w, h + (/[gjpqy,]/.test(t.words) ? t.size * 0.2 : 0)]
+}
+/** Everything that is asked of the equation on its card, however it stands. */
+function looksOf(from: Element, card: Rect & { readonly tall: boolean }): Looks {
+  const faults: string[] = []
+  const all = inkOf(from)
+  const one = (what: string, is: (t: Ink) => boolean): Ink => {
+    const found = all.filter(is)
+    if (found.length !== 1) faults.push(`${String(found.length)} of ${what}`)
+    const [it] = found
+    if (!it) throw new Error(`no ${what} in ${all.map((t) => t.words).join('|')}`)
+    return it
   }
-  const bad: string[] = []
-  for (let h = 62; h <= 110; h += 4)
-    for (const w of [240, 304, 336, 420, 520])
-      for (const more of [{}, { wait: '60' }, { but: null }, { sum: null, but: null }]) {
-        const box = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-        box.innerHTML = book({ x: 0, y: 0, w, h }, { ...rule, ...more })
-        const page = { x: 8, y: 7, w: w - 16, h: h - 14 }
-        const all = inkOf(box)
-        for (const t of all)
-          if (!within(t.spot, page))
-            bad.push(`${t.words} off a page of ${String(w)} by ${String(h)}`)
-        bad.push(...touching(all).map((t) => `${t} on a page of ${String(w)} by ${String(h)}`))
+  const two = one('the 2', (t) => t.words === '2' && !t.on)
+  const times = one('the ×', (t) => t.words === '×')
+  const start = one('what is there at the start', (t) => t.on?.fill === START)
+  const minutes = one('the minutes', (t) => t.on?.fill === MINUTES)
+  const double = one('the minutes to double', (t) => t.on?.fill === DOUBLE)
+  // The goal in dashes or in gold, or what a miss came to, with what is needed small under it.
+  const missed = all.some((t) => t.words === 'you need')
+  // TS-58: a miss never stands there without it. Where the rule doesn't hold (≠) the goal is still there itself.
+  if (missed !== all.some((t) => t.on?.fill === '#fff'))
+    faults.push('a miss without what is needed')
+  if (missed && all.filter((t) => t.on?.fill === GOLD).length !== 1)
+    faults.push('what is needed is not in gold')
+  const result = one('what it comes to', (t) =>
+    ['#fff3d6', '#fff', ...(missed ? [] : [GOLD])].includes(t.on?.fill ?? ''),
+  )
+  const waits = all.filter((t) => t.on?.fill === WAKE)
+
+  // The round brackets are one path of two bent lines.
+  const shows = (el: Element): boolean => {
+    for (let e: Element | null = el; e && e !== from; e = e.parentElement)
+      if (Number(e.getAttribute('opacity') ?? 1) <= 0.5) return false
+    return true
+  }
+  const paths = [...from.querySelectorAll('path')]
+    .filter(shows)
+    .map((el) => ({ d: el.getAttribute('d') ?? '', half: num(el, 'stroke-width') / 2 }))
+  const round = paths.filter(({ d }) => /^(M[-\d. ]+Q[-\d. ]+){2}$/.test(d))
+  if (round.length !== 1) faults.push(`${String(round.length)} pairs of brackets`)
+  const [pair] = round
+  if (!pair) throw new Error('no brackets')
+  const { half } = pair
+  const sides = pair.d
+    .split('M')
+    .slice(1)
+    .map((d) => {
+      const [x = 0, top = 0, to = 0, , , foot = 0] = numbersIn(d)
+      const bend = (x + to) / 2
+      const [left, right] = [Math.min(x, bend) - half, Math.max(x, bend) + half]
+      return {
+        opens: to < x,
+        spot: [left, top - half, right - left, foot - top + 2 * half] as Spot,
       }
-  expect(bad).toEqual([])
+    })
+  const [open1, close1] = sides
+  if (!open1?.opens || close1?.opens !== false) throw new Error('brackets the wrong way round')
+  const power = [minutes, ...waits, double]
+  const end = ([x, , w]: Spot): number => x + w
+  const foot = ([, y, , h]: Spot): number => y + h
+  // Every number of the exponent is between them, and they are as high as it is.
+  for (const t of power) {
+    const [x, y] = roomOf(t)
+    if (x < end(open1.spot) || end(roomOf(t)) > close1.spot[0])
+      faults.push(`${t.words} is not in the brackets`)
+    if (y < open1.spot[1] || foot(roomOf(t)) > foot(open1.spot))
+      faults.push(`${t.words} is higher or lower than the brackets`)
+  }
+  // The owner's own: they end clearly over the middle of the "2".
+  const middle1 = two.spot[1] + two.spot[3] / 2
+  const lowest = Math.max(foot(open1.spot), foot(close1.spot), foot(roomOf(double)) + 1)
+  const lift = (middle1 - lowest) / two.size
+  if (lift < 0.1) faults.push(`the exponent ends ${lift.toFixed(3)} over the middle of the 2`)
+
+  const line = paths.find(({ d }) => /^M[-\d.]+ [-\d.]+H[-\d.]+$/.test(d))
+  if (!line) throw new Error('no line between the minutes')
+  const [lx = 0, ly = 0, lx1 = 0] = numbersIn(line.d)
+  // ≈ is drawn, where there is no =.
+  const waves = paths.find(({ d }) => /^M\S+ \S+q[^M]+M\S+ \S+q[^M]+$/.test(d))
+  const equals = all.filter((t) => t.words === '=')
+  if (equals.length + (waves ? 1 : 0) !== 1) faults.push('not one sign')
+  let sign: Spot = equals[0]?.spot ?? [0, 0, 0, 0]
+  if (waves) {
+    const [x = 0, y = 0, , up = 0, long = 0] = numbersIn(waves.d)
+    const y2 = numbersIn(waves.d.split('M')[2] ?? '')[1] ?? 0
+    sign = [x - waves.half, y + up / 2 - waves.half, 2 * long + 2 * waves.half, 0]
+    sign = [sign[0], sign[1], sign[2], y2 - up / 2 + waves.half - sign[1]]
+  }
+  const disc = [...from.querySelectorAll('ellipse')].map((el): Part => {
+    const [x, y, rx] = [num(el, 'cx'), num(el, 'cy'), num(el, 'rx') + 1]
+    return { name: 'the letter', spot: [x - rx, y - rx, 2 * rx, 2 * rx] }
+  })
+  const parts: Part[] = [
+    ...all
+      .filter((t) => !/^[AB]$/.test(t.words) && t.words !== '=')
+      .map((t) => ({ name: t.words, spot: hung(t) })),
+    { name: 'the sign', spot: sign },
+    { name: '(', spot: open1.spot },
+    { name: ')', spot: close1.spot },
+    {
+      name: 'the line',
+      spot: [lx - line.half, ly - line.half, lx1 - lx + 2 * line.half, 2 * line.half],
+    },
+    ...disc,
+  ]
+  const inner = { x: card.x + 2.5, y: card.y + 2.5, w: card.w - 5, h: card.h - 5 }
+  parts.forEach((a, i) => {
+    if (!within(a.spot, inner)) faults.push(`${a.name} is off the card`)
+    for (const b of parts.slice(i + 1))
+      if (clash(a.spot, b.spot)) faults.push(`${a.name} on ${b.name}`)
+  })
+  for (const t of all) if (t.size < 13.99) faults.push(`${t.words} only ${t.size.toFixed(1)} high`)
+  // It reads from left to right; beside the glass what it comes to is a row of its own.
+  const row: Spot[] = [roomOf(start), times.spot, two.spot, open1.spot, close1.spot]
+  if (!card.tall) row.push(sign)
+  row.push(...(card.tall ? [] : [roomOf(result)]))
+  row.slice(1).forEach((b, i) => {
+    if (end(row[i] ?? b) > b[0] + 0.5)
+      faults.push(`part ${String(i + 2)} is not after the one before`)
+  })
+  if (card.tall && (end(sign) > roomOf(result)[0] || sign[1] < foot(two.spot)))
+    faults.push('what it comes to is not in a row under it')
+  const still = [times, two].map((t) => [...t.spot.slice(0, 2), t.size].map((v) => v.toFixed(1)))
+  return {
+    faults,
+    still: [...still, open1.spot[0].toFixed(1), close1.spot[0].toFixed(1)].join(' '),
+  }
+}
+/** Rounds whose equation takes the most room: in its numbers, and in what it comes to from the first notch. */
+function widest(level: Level): Night[] {
+  const long = (words: string): number => wideOf(words, 1)
+  const by = (how: (n: Night) => number): Night =>
+    ROUNDS.pool(level).reduce((a, b) => (how(b) > how(a) ? b : a))
+  const rules = (n: Night) => rulesOf(n)
+  return [
+    first(level),
+    by(
+      (n) =>
+        Math.max(
+          ...rules(n).map((r) =>
+            long(`${written(r.start)}${String(r.minutes)}${String(r.wait ?? '')}`),
+          ),
+        ) + long(written(n.need)),
+    ),
+    by((n) => Math.max(...rules(n).map((r) => long(reading(r.sum).text)))),
+  ]
+}
+
+describe('CR-04: the brackets stand round the exponent, well over the middle of the 2, and all of it is on its card and stays where it is', () => {
+  for (const [window, safe] of WITH_NOTCHES)
+    it(`in a window of ${window.join(' by ')}${safe === NONE ? '' : ', less its edges'}`, () => {
+      const card = planOf(viewOf(window, safe), shapeOf(...window)).sum
+      const slow = safe !== NONE || SEEN.some((w) => w.join() === window.join())
+      const bad = new Faults()
+      for (const level of LEVELS)
+        for (const n of new Set(widest(level))) {
+          const g = start(n, {}, window, safe)
+          const places = new Set<string>()
+          const names = new Set<string>()
+          const look = (when: string): void => {
+            const { faults, still } = looksOf(sumOf(g), card)
+            for (const it of faults) bad.add(`level ${String(level)} ${when}: ${it}`, n.id)
+            places.add(still)
+            // What the numbers are called is there all along, or not at all; but the food's own words may take the place of one.
+            if (when.startsWith('at'))
+              names.add(
+                inkOf(sumOf(g))
+                  .filter((t) => /^minutes/.test(t.words))
+                  .map((t) => t.words)
+                  .join(),
+              )
+          }
+          // Where every round starts, and what comes of that.
+          look('at 0')
+          submit(g)
+          look('after 0')
+          g.press('Again')
+          // Then every notch of each flask, or every amount, and what comes of the last.
+          const last = n.ladder ? n.ladder.rungs - 1 : n.dueAt
+          n.cultures.forEach((_, i) => {
+            const { node } = g.key(
+              n.ladder
+                ? /how much/
+                : n.cultures[1]
+                  ? `Flask ${'AB'[i] ?? ''}: when it starts`
+                  : /when it starts$/,
+            )
+            for (let k = 1; k <= last; k++) {
+              node.dispatchEvent(
+                new KeyboardEvent('keydown', {
+                  key: n.ladder ? 'ArrowDown' : 'ArrowRight',
+                  bubbles: true,
+                }),
+              )
+              // Each of them in the windows that are looked at one by one, and some in the others.
+              if (!slow && k % 3 && k < last) continue
+              run(0.02)
+              look(`at ${String(k)}`)
+              // And of one that is as near as it can be.
+              if (slow && n === first(level) && n.cultures.length === 1 && k === last - 5) {
+                submit(g)
+                look(`after ${String(k)}`)
+                g.press('Again')
+              }
+            }
+          })
+          submit(g)
+          look('after the last')
+          g.game.stop()
+          // It is laid out once for a round, so that nothing jumps.
+          if (places.size > 1) bad.add(`level ${String(level)}: it moves`, n.id)
+          if (names.size > 1) bad.add(`level ${String(level)}: its words come and go`, n.id)
+        }
+      expect(bad.list()).toEqual([])
+    })
+})
+
+it('CR-04: so it is in every window in between, whatever the round can come to', () => {
+  const at = '10:00'
+  const base = { at, got: 0, not: false, but: null, comes: null, letter: '', tint: '#fff' }
+  const rules: Sum[] = [
+    {
+      ...base,
+      start: '6.25',
+      holds: 'million at 10:00',
+      minutes: '270',
+      wait: null,
+      double: '90',
+      need: '1,600',
+    },
+    {
+      ...base,
+      start: '400',
+      holds: 'million now',
+      minutes: '270',
+      wait: '90',
+      double: '60',
+      need: '1,600',
+    },
+    {
+      ...base,
+      start: '12.5',
+      holds: 'million now',
+      minutes: '240',
+      wait: null,
+      double: '?',
+      need: '320',
+      letter: 'B',
+    },
+  ]
+  const bad = new Faults()
+  let seen = 0
+  for (let w = 320; w <= 1240; w += 46)
+    for (let h = 320; h <= 1000; h += 40) {
+      if (w * h < 320 * 568) continue
+      const window: Size = [w, h]
+      const card = planOf(viewOf(window), shapeOf(...window)).sum
+      rules.forEach((it) => {
+        const type = typeOf(card, [it], at)
+        for (const more of [
+          {},
+          {
+            comes: { text: '204,800', about: false, seen: 1 },
+            but: SIGN.low('about 3,200'),
+          },
+          { comes: { text: '1,510', about: true, seen: 1 }, but: SIGN.low('1,280') },
+          {
+            comes: { text: it.start, about: false, seen: 1 },
+            not: true,
+            but: SIGN.asleep(it.start),
+          },
+        ]) {
+          const box = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+          box.innerHTML = sum(card, { ...it, ...more }, type)
+          seen++
+          for (const fault of looksOf(box, card).faults)
+            bad.add(
+              fault,
+              `${window.join(' by ')} with ${it.minutes}${it.wait ? ` − ${it.wait}` : ''} over ${it.double}`,
+            )
+        }
+      })
+    }
+  expect(seen).toBeGreaterThan(2000)
+  expect(bad.list()).toEqual([])
+})
+
+describe('CR-01: the glass has what is needed in gold, and how many up its side', () => {
+  for (const window of ALL)
+    it(`in a window of ${window.join(' by ')}`, () => {
+      for (const level of LEVELS)
+        for (const n of some(level, 0)) {
+          const g = start(n, {}, window)
+          const g1 = glassIn(window, n)
+          const f = (v: number): string => String(Math.round(v * 10) / 10)
+          const side = ink(g).filter((t) => t.spot[0] + t.spot[2] < g1.left && !t.on)
+          // Nothing, half of it and all of it, each at its own height.
+          for (const [part, fill] of [
+            [0, PALE],
+            [0.5, PALE],
+            [1, GOLD],
+          ] as const) {
+            const it = side.filter(
+              (t) =>
+                t.words === written(n.need * part) &&
+                Math.abs(t.spot[1] + t.spot[3] / 2 - g1.y(n.need * part)) < 1.5,
+            )
+            expect(
+              it.map((t) => t.fill),
+              `${String(part)} of ${n.id}`,
+            ).toEqual([fill])
+          }
+          // The dashed line at what is needed, the upright one at when they are due, and a dot where they meet.
+          const gold = [...layer(g, 'art').querySelectorAll('[stroke], [fill]')].filter((el) =>
+            [el.getAttribute('stroke'), el.getAttribute('fill')].includes(GOLD),
+          )
+          const [right, high] = [f(g1.x(n.dueAt)), f(g1.y(n.need))]
+          const line = gold.find((el) => el.getAttribute('d') === `M${f(g1.left)} ${high}H${right}`)
+          expect(line?.getAttribute('stroke-dasharray')).toBeTruthy()
+          expect(
+            gold.some(
+              (el) => el.getAttribute('d') === `M${right} ${f(g1.y(g1.max))}V${f(g1.axis)}`,
+            ),
+          ).toBe(true)
+          const dots = gold.filter((el) => el.tagName.toLowerCase() === 'ellipse')
+          expect(dots.map((el) => [el.getAttribute('cx'), el.getAttribute('cy')])).toEqual([
+            [right, high],
+          ])
+          // The hatching begins an eighth over that, and stays on the graph.
+          const hatched = layer(g, 'art').querySelector('#rich rect')
+          const foot = Number(hatched?.getAttribute('y')) + Number(hatched?.getAttribute('height'))
+          expect(foot).toBeCloseTo(g1.y((n.need * 9) / 8), 0)
+          g.game.stop()
+        }
+    })
 })
 
 it('CR-02: the time under the flask covers no part of another', () => {
@@ -411,18 +754,17 @@ it('CR-02: the time under the flask covers no part of another', () => {
   ] as const)
     for (const n of [first(1), ...some(5, 4)]) {
       const g = start(n, {}, window)
-      for (let k = n.crewAt; k >= 0; k--) {
+      for (let k = 0; k <= n.dueAt; k++) {
         const times = ink(g).filter((t) => /^\d+:\d\d$/.test(t.words))
         const own = times.find((t) => t.words === clock(timeAt(n, k)) && t.fill === GOLD)
         if (!own) throw new Error(`no ${clock(timeAt(n, k))}`)
         const row = times.filter((t) => Math.abs(t.spot[1] - own.spot[1]) < 3 && t !== own)
-        // The pill round it: nearly half its letters' height again on either side.
-        const [x, y, w, h] = own.spot
-        const pill: Spot = [x - own.size * 0.475, y, w + own.size * 0.95, h]
+        // With the pill that is round it.
+        expect(own.on?.spot[2]).toBeCloseTo(own.spot[2] + own.size * 0.95, 0)
         for (const t of row)
-          expect(clash(pill, t.spot), `${t.words} at ${window.join(' by ')}`).toBe(false)
+          expect(clash(roomOf(own), t.spot), `${t.words} at ${window.join(' by ')}`).toBe(false)
         g.key(/when it starts$/).node.dispatchEvent(
-          new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }),
+          new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
         )
         run(0.04)
       }
@@ -430,16 +772,57 @@ it('CR-02: the time under the flask covers no part of another', () => {
     }
 })
 
-// ── in every window that is looked at one by one ──
-const SEEN: readonly Size[] = [
-  [2100, 980],
-  [927, 400],
-  [667, 375],
-  [891, 924],
-  [400, 860],
-  [412, 915],
-  [360, 640],
-]
+describe('CR-04, CR-02: the bar says how long it has, as fully as there is room for', () => {
+  for (const window of ALL)
+    it(`in a window of ${window.join(' by ')}`, () => {
+      const p = planOf(viewOf(window), shapeOf(...window))
+      const bad = new Faults()
+      for (const level of LEVELS)
+        for (const n of some(level, 0)) {
+          const g1 = glassOf(p, n)
+          const g = start(n, {}, window)
+          for (let k = 0; k <= (n.ladder ? 0 : n.dueAt); k++) {
+            const id = `${n.id} at ${String(k)}`
+            const minutes = String((n.dueAt - k) * n.notch)
+            const all = ink(g)
+            const bars = all.filter(
+              (t) =>
+                t.on?.fill === MINUTES &&
+                g1.rails.some((y) => t.spot[1] > y - 4 && t.spot[1] < y + RAIL),
+            )
+            if (bars.length !== n.cultures.length)
+              bad.add(`level ${String(level)}: ${String(bars.length)} bars`, id)
+            for (const t of bars) {
+              const ways = SIGN.bar((n.dueAt - k) * n.notch, clock(n.due))
+              if (!ways.includes(t.words) || !t.words.startsWith(minutes))
+                bad.add(`level ${String(level)}: it says ${t.words}`, id)
+              const [x, y, w, h] = roomOf(t)
+              // On the glass's own width, and beside the flask, not under it.
+              if (!within([x, y, w, h], { ...g1.box, h: p.wall.h }))
+                bad.add(`level ${String(level)}: off the glass`, id)
+              const half = 33 * g1.flask
+              if (clash([x, y, w, h], [g1.x(k) - half, y, 2 * half, h]))
+                bad.add(`level ${String(level)}: flask on ${t.words}`, id)
+              // Nothing longer would have gone between the flask and when they are due.
+              const room = g1.right - g1.x(k) - 34 * g1.flask - 3
+              const next = ways[ways.indexOf(t.words) - 1]
+              if (next && wideOf(next, t.size) + t.size * 0.8 < room - 3)
+                bad.add(`level ${String(level)}: ${t.words} where ${next} would go`, id)
+            }
+            for (const it of touching(all)) bad.add(`level ${String(level)}: ${it}`, id)
+            for (const key of g.all(/when it starts$/))
+              key.node.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+              )
+            run(0.04)
+          }
+          g.game.stop()
+        }
+      expect(bad.list()).toEqual([])
+    })
+})
+
+// ── each number and its dot ──
 interface Dot {
   readonly x: number
   readonly y: number
@@ -458,14 +841,14 @@ const spotted = (g: Glass, i: number, at: number, v: number): Dot & { i: number 
 /** What somebody plots who halves back from the bracket all the way. */
 const plotted = (g: Glass, n: Night) =>
   n.cultures.flatMap((c, i) =>
-    Array.from({ length: Math.floor(n.crewAt / c.double) }, (_, k) => ({
-      ...spotted(g, i, n.crewAt - (k + 1) * c.double, n.need / 2 ** (k + 1)),
+    Array.from({ length: Math.floor(n.dueAt / c.double) }, (_, k) => ({
+      ...spotted(g, i, n.dueAt - (k + 1) * c.double, n.need / 2 ** (k + 1)),
       words: written(n.need / 2 ** (k + 1)),
       held: false,
     })),
   )
 
-describe('CR-47: no number is nearer another dot than its own, nor on the bracket', () => {
+describe('CR-47: no number is nearer another dot than its own, nor on what is needed', () => {
   for (const window of SEEN)
     it(`in a window of ${window.join(' by ')}`, () => {
       const bad: string[] = []
@@ -473,15 +856,15 @@ describe('CR-47: no number is nearer another dot than its own, nor on the bracke
       for (const level of LEVELS)
         ROUNDS.pool(level).forEach((n, k) => {
           const g = glassIn(window, n)
-          // The bracket as it is drawn: its arms, and half the thickness of its line.
+          // The room that is kept round what is needed.
           const arm = Math.max(10, Math.min(15, g.box.h / 18)) * 1.05 + 2.1
-          const [left, top] = [g.x(n.crewAt) - arm, g.y((n.need * 9) / 8) - 2]
+          const [left, top] = [g.x(n.dueAt) - arm, g.y((n.need * 9) / 8) - 2]
           const bracket: Spot = [left, top, 2 * arm, (n.need / 4) * g.u + 4]
           settings(n).forEach((set, j) => {
             // At level 4 there are a hundred ways to set each.
             if (level === 4 && (j + k) % 29) return
             const dots = n.cultures.map((_, i) =>
-              Array.from({ length: n.crewAt + 1 }, (_1, t) => t)
+              Array.from({ length: n.dueAt + 1 }, (_1, t) => t)
                 .filter((t) => t >= (set.at[i] ?? 0))
                 .map((t) => ({ t, ...spotted(g, i, t, cells(n, i, set, t)) })),
             )
@@ -520,6 +903,8 @@ describe('CR-47: no number is nearer another dot than its own, nor on the bracke
             if (
               it &&
               own &&
+              // On the narrowest phones a thin line may be what says whose it is.
+              !(it.stem && window[0] <= 360) &&
               !nearest(
                 it.spot,
                 own,
@@ -549,9 +934,9 @@ describe('CR-36: yesterday’s numbers can be read whatever is plotted', () => {
       for (const n of some(3, 3)) {
         const { double } = cultureOf(n, 0)
         const marks = [1, 2, 3, 4]
-          .map((k) => ({ notch: n.crewAt - k * double, value: n.need / 2 ** k }))
+          .map((k) => ({ notch: n.dueAt - k * double, value: n.need / 2 ** k }))
           .filter((m) => m.notch >= 0)
-        const g = start(n, { at: [n.crewAt - 1], marks: [marks] }, window)
+        const g = start(n, { at: [n.dueAt - 1], marks: [marks] }, window)
         const all = [...(g.root.getElementById('art')?.querySelectorAll('*') ?? [])]
         const said = [...(n.yesterday?.readings.map(String) ?? []), 'Yesterday']
         const pale = all.filter(
@@ -582,76 +967,109 @@ describe('CR-36: yesterday’s numbers can be read whatever is plotted', () => {
   })
 })
 
-describe('CR-50: each of the two amounts says whose it is', () => {
-  for (const window of SEEN)
-    it(`in a window of ${window.join(' by ')}`, () => {
-      const p = planOf(viewOf(window), shapeOf(...window))
-      for (const level of LEVELS)
-        for (const n of some(level, 3)) {
-          const g = start(n, {}, window)
-          const on = (r: Rect) => ink(g).filter((t) => within(t.spot, r))
-          const said = on(p.order)
-            .map((t) => t.words)
-            .join(' ')
-          expect(said).toContain(
-            `needs ${written(n.need)} million per mL${level === 4 ? ' each' : ''}`,
-          )
-          const its = on(p.label ?? p.order)
-            .map((t) => t.words)
-            .join(' ')
-          const v = `${written(amount(n, 0, fresh(n)))} million`
-          if (level === 1 || level === 3)
-            expect([
-              its.includes(`The flask: ${v} per mL`),
-              its.includes(`The flask, asleep: ${v} per mL`),
-              its.includes(`In the flask: ${v}`),
-            ]).toContain(true)
-          g.game.stop()
+describe('CR-45, CR-46: the goal, what is asked and the result fit on their card', () => {
+  /** So that every kind of result is read, the longest ones too. */
+  const ENDS: Readonly<Record<Level, readonly (readonly number[])[]>> = {
+    1: [[0], [6], [4]],
+    2: [[0], [4], [3]],
+    3: [[0], [6]],
+    4: [
+      [4, 2],
+      [4, 0],
+      [0, 0],
+      [5, 1],
+      [3, 3],
+      [2, 2],
+    ],
+    5: [[0], [7]],
+  }
+  for (const [window, safe] of WITH_NOTCHES)
+    it(`in a window of ${window.join(' by ')}${safe === NONE ? '' : ', less its edges'}`, () => {
+      const v = viewOf(window, safe)
+      const p = planOf(v, shapeOf(...window))
+      // In the window's own pixels, as the frame draws it.
+      const px = (b: Rect): Rect => ({
+        x: (b.x - v.left) / v.dp,
+        y: (b.y - v.top) / v.dp,
+        w: b.w / v.dp,
+        h: b.h / v.dp,
+      })
+      const [card, say] = [px(p.board), px(p.say)]
+      const { x, y, r: r1 } = p.board.face
+      const face = px({ x: x - r1, y: y - r1, w: 2 * r1, h: 2 * r1 })
+      const bad = new Faults()
+      for (const level of LEVELS) {
+        for (const n of some(level, 1)) {
+          const ends = n === first(level) ? ENDS[level] : [n.cultures.map(() => 0)]
+          for (const end of ends) {
+            const g = start(
+              n,
+              n.ladder ? { at: [0], rung: end[0] ?? 0 } : { at: end },
+              window,
+              safe,
+            )
+            const look = (when: string): void => {
+              const all = [...inkOf(layer(g, 'goal')), ...inkOf(layer(g, 'line'))]
+              const id = `${n.id} at ${end.join()} ${when}`
+              if (!all.length) bad.add('nothing there', id)
+              for (const t of all) {
+                if (!within(roomOf(t), card) || !within(hung(t), card))
+                  bad.add(
+                    `${t.words} is off the card`,
+                    id,
+                    Math.max(over(roomOf(t), card), over(hung(t), card)),
+                  )
+                if (!within(t.spot, say))
+                  bad.add(`${t.words} is past the room for it`, id, over(t.spot, say))
+                if (clash(roomOf(t), [face.x, face.y, face.w, face.h]))
+                  bad.add(`${t.words} on her face`, id)
+                if (t.size < 13.99) bad.add(`${t.words} only ${t.size.toFixed(1)} high`, id)
+                for (const key of g.all(/^(Learn how|For real\?|Submit|Next|Again)$/))
+                  if (clash(roomOf(t), [key.x, key.y, key.w, key.h]))
+                    bad.add(`${t.words} under ${key.node.getAttribute('aria-label') ?? ''}`, id)
+              }
+              for (const it of touching(all)) bad.add(it, id)
+            }
+            look('before')
+            submit(g)
+            look('after')
+            g.game.stop()
+          }
         }
+      }
+      expect(bad.list()).toEqual([])
     })
 })
 
-describe('CR-04: the page is laid out once for a round', () => {
-  for (const window of SEEN)
+describe('CR-57: what each button says fits on it', () => {
+  for (const window of ALL)
     it(`in a window of ${window.join(' by ')}`, () => {
-      const { book: page } = planOf(viewOf(window), shapeOf(...window))
-      for (const level of LEVELS)
-        for (const n of some(level, 2)) {
-          const looks = new Set<string>()
-          const look = (g: Stand): readonly Ink[] => {
-            const all = ink(g).filter((t) => within(t.spot, page))
-            const times = all.find((t) => t.words === '×')
-            const beside = all.some((t) => t.words === 'minutes to double')
-            const ran = all.some((t) => t.words === 'food ran low:')
-            looks.add(`${times?.size.toFixed(1) ?? '?'} ${String(beside || ran)}`)
-            return all
+      const v = viewOf(window)
+      const p = planOf(v, shapeOf(...window))
+      const bad = new Faults()
+      const g = start(first(1), {}, window)
+      const look = (names: readonly string[]): void => {
+        const all = inkOf(layer(g, 'ui'))
+        for (const [name, b] of Object.entries({ ...p.buttons, forReal: p.forReal })) {
+          const says = LABEL[name as keyof typeof LABEL]
+          if (!names.includes(says)) continue
+          const it = all.find((t) => t.words === says)
+          if (!it) {
+            bad.add(`${says} is not there`, '')
+            continue
           }
-          // Every notch, or every amount, one after the other.
-          const g1 = start(n, n.ladder ? { rung: 0 } : {}, window)
-          n.cultures.forEach((c, i) => {
-            const name = n.ladder
-              ? /how much/
-              : n.cultures[1]
-                ? `Flask ${'AB'[i] ?? ''}: when it starts`
-                : /when it starts$/
-            const last = n.ladder ? n.ladder.rungs - 1 : n.crewAt
-            for (let k = 0; k <= last; k++) {
-              const all = look(g1)
-              // What it has been warm for is called that wherever the words are there at all.
-              const over = all.find((t) => /^minutes (growing|warm)$/.test(t.words))
-              if (over && c.wait) expect(over.words === 'minutes warm').toBe(k >= c.wait)
-              const key = n.ladder ? 'ArrowDown' : 'ArrowLeft'
-              g1.key(name).node.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
-              run(0.04)
-            }
-          })
-          g1.game.stop()
-          const g = start(n, off(n, -2), window)
-          submit(g)
-          look(g)
-          g.game.stop()
-          expect([...looks], n.id).toHaveLength(1)
+          const on = { x: b.x / v.dp, y: b.y / v.dp, w: b.w / v.dp, h: b.h / v.dp }
+          // Its edge is 1.3 thick on the inside.
+          const past = over(it.spot, on) + 3
+          if (past > 0) bad.add(`${says} is past its button`, `${it.size.toFixed(1)} high`, past)
+          if (it.size < 13.99) bad.add(`${says} only ${it.size.toFixed(1)} high`, '')
         }
+      }
+      look([LABEL.submit, LABEL.learnHow, LABEL.forReal])
+      submit(g)
+      look([LABEL.again, LABEL.next, LABEL.learnHow, LABEL.forReal])
+      g.game.stop()
+      expect(bad.list()).toEqual([])
     })
 })
 
@@ -676,7 +1094,7 @@ describe('the last try and the words on the hatching', () => {
           })
           for (const e of there) {
             const own =
-              e.tie?.[1] ?? spotted(g, e.i ?? 0, n.crewAt, cells(n, e.i ?? 0, set, n.crewAt))
+              e.tie?.[1] ?? spotted(g, e.i ?? 0, n.dueAt, cells(n, e.i ?? 0, set, n.dueAt))
             const others = held.filter((d) => Math.hypot(d.x - own.x, d.y - own.y) > 0.5)
             if (!e.tie && !nearest(e.spot, own, others))
               bad.push(`${e.words} on a flask’s dot: ${n.id}`)
@@ -698,37 +1116,46 @@ describe('the last try and the words on the hatching', () => {
     }
   })
 
-  it('CR-57: “food runs low up here” makes way for a curve, tonight’s or the last try’s', () => {
+  it('CR-57: “too many” makes way for a curve, tonight’s or the last try’s', () => {
     let away = 0
+    const cases: { window: Size; n: Night; set: Setting }[] = []
     for (const window of SEEN)
       for (const level of LEVELS)
         for (const n of some(level, 9)) {
           const g = glassIn(window, n)
           const words = richSpot(g)
+          // As many of its words as there is room for.
+          const fits = SIGN.rich.filter((t) => wideOf(t, 14) <= g.right - g.left - 12)
+          expect(richWords(g)).toBe(fits[0] ?? '')
           settings(n).forEach((set, j) => {
             if (level === 4 && j % 11) return
             const over = n.cultures.some((_, i) =>
-              Array.from({ length: 600 }, (_1, k) => (n.crewAt * k) / 600)
+              Array.from({ length: 600 }, (_1, k) => (n.dueAt * k) / 600)
                 .filter((t) => t >= (set.at[i] ?? 0))
                 .some((t) => edge(words, spotted(g, i, t, cells(n, i, set, t))) === 0),
             )
             if (!over) return
             away++
+            if (level < 3 && !cases.some((c) => c.window === window)) cases.push({ window, n, set })
             expect(makesWay(g, n, set, null, []), n.id).toBe(true)
             expect(makesWay(g, n, null, set, []), n.id).toBe(true)
           })
           expect(makesWay(g, n, null, null, [])).toBe(false)
         }
     expect(away).toBeGreaterThan(20)
-    // As it is drawn: level 2's first round with the most in the flask, in a narrow window.
-    const g = start(first(2), { rung: 0 }, [360, 640])
-    const there = () => ink(g).some((t) => t.words === 'food runs low up here')
-    expect(there()).toBe(true)
-    submit(g)
-    expect(there()).toBe(false)
-    g.press('Again')
-    expect(there()).toBe(false)
-    g.game.stop()
+    // And so it is drawn.
+    expect(cases.length).toBeGreaterThan(3)
+    for (const { window, n, set } of cases) {
+      const g = start(n, set, window)
+      const says = richWords(glassIn(window, n))
+      const there = () => ink(g).some((t) => t.words === says)
+      expect(there(), window.join(' by ')).toBe(true)
+      submit(g)
+      expect(there(), window.join(' by ')).toBe(false)
+      g.press('Again')
+      expect(there(), window.join(' by ')).toBe(false)
+      g.game.stop()
+    }
   })
 
   it('CR-47: a round that is right shows ×2 at least once, but at level 4', () => {

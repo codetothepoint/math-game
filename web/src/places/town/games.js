@@ -1,0 +1,118 @@
+import { Kit } from '../../drawing/kit.js'
+// A town's own games, set out in it (specs/town-games.md). Each has a file in the town's own games folder, which has
+//   at      where it is
+//   solids  what nobody can walk through (TG-12)
+//   box     what a tap on it hits
+//   stand   where AST-3R stops beside it (TG-11): a toy or a puzzle
+//   near    how near AST-3R has to be for it to stir by itself, where that is further than usual: one out on the water
+//   read    makes something of what the game keeps, or null (a tiny touch; the others read theirs themselves)
+//   still   its parts that never move, drawn in one with everyone else's (TG-16)
+//   make    its moving parts: step, and stir for the small thing it does by itself now and then (TG-10). A tiny touch also has
+//           touch, which sets it off and answers what a screen reader says, and boxes where what a tap hits moves about
+const NEAR = 8.5, // how near AST-3R has to be for one to stir
+  FIRST = 5,
+  REST = [9, 16]
+
+/**
+ * What sets out a town's games. props: their files, by id. kit: what makes the kit they are drawn with, for a world with ink of its
+ * own.
+ *
+ * What it gives sets out the games that are built. Called before anyone works out where they can walk.
+ * env: scene, render (the kit's), town, calm, play(sound, step), list: [{ id, name, kind }], state(id), keep(id, text),
+ * setAside(id, text): what can't be read (TG-31),
+ * person(id, mood, seconds, wait) and player(mood, seconds, lamp): how somebody in town, and AST-3R, take it; soot(seconds): AST-3R
+ * is covered in it for so long
+ */
+export const gamesFrom = (props, { kit: newKit = () => new Kit() } = {}) =>
+  function setOut({
+    scene,
+    render,
+    town,
+    calm,
+    play,
+    list,
+    state,
+    keep,
+    setAside,
+    person,
+    player,
+    soot = () => undefined,
+  }) {
+    const all = new Map(),
+      all3D = newKit(),
+      parts = render.parts(),
+      kit = (f, i) => {
+        const k = newKit()
+        f(k, i)
+        return k
+      },
+      add = (f) => parts.add(kit(f)),
+      many = (f, n) => parts.many(Array.from({ length: n }, (_, i) => kit(f, i)))
+    all3D.ground = town.height
+    town.root.add(parts.root)
+    for (const { id, name, kind } of list) {
+      const prop = props[id]
+      if (!prop) throw new Error(`${id} has no place in the town`)
+      const { at, stand, box, near = NEAR } = prop
+      at.y = town.height(at.x, at.z)
+      if (prop.still) all3D.at(at.x, at.y, at.z, prop.still)
+      town.solids.push(...(prop.solids ?? []))
+      all.set(id, {
+        id,
+        name,
+        kind,
+        at,
+        near,
+        ...(box && { box: { ...box, y: at.y } }),
+        ...(stand && {
+          stand,
+          door: [at.x, at.z],
+          face: Math.atan2(at.x - stand[0], at.z - stand[1]),
+        }),
+        live: prop.make({
+          ...{ scene, town, add, many, calm, play, person, player, soot },
+          keep: (text) => keep(id, text),
+        }),
+      })
+    }
+    const still = render.build(all3D)
+    town.root.add(still)
+    parts.join()
+    const show = (id) => {
+      const text = state(id),
+        lost = text !== null && props[id].read?.(text) === null
+      if (lost) setAside(id, text)
+      const g = all.get(id)
+      if (!g) return
+      g.live.show?.(lost ? null : text)
+    }
+    for (const id of all.keys()) show(id)
+    parts.sync()
+    let wait = FIRST,
+      lastOne = null
+    return {
+      get: (id) => all.get(id),
+      list: [...all.values()],
+      /** A game that is part of the floor takes a tap on the floor. */
+      tapped: (x, z) => [...all.values()].some((g) => g.live.tapped?.(x, z)),
+      /** The game was played: the town shows it as it was left (TG-23). */
+      show,
+      step(now, dt, me) {
+        for (const g of all.values()) g.live.step(now, dt, me)
+        parts.sync()
+        if (calm || (wait -= dt) > 0) return
+        wait = REST[0] + Math.random() * (REST[1] - REST[0])
+        const close = [...all.values()].filter(
+          (g) =>
+            g.live.stir && g.id !== lastOne && Math.hypot(g.at.x - me.x, g.at.z - me.z) < g.near,
+        )
+        const one = close[Math.floor(Math.random() * close.length)]
+        lastOne = one?.id ?? null
+        one?.live.stir()
+      },
+      dispose() {
+        for (const g of all.values()) g.live.dispose?.()
+        parts.dispose()
+      },
+    }
+  }
