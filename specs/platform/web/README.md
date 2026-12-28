@@ -29,6 +29,8 @@ web/
                         town/ (what every town does), river-valley/ (World 4's map) with its towns hearthbake/ and
                         port-ledger/, world-09/ (World 9's map, look and people) with its town growth/; town.ts says which towns can be gone into and what a town is
                         to the game round it
+                        growth/curves.js has the curves for roads and paths (specs/towns-and-stalls.md TS-56); it moves to
+                        town/ with the next place that draws with it
     town-games/         one folder for each town game, its rules apart from its drawing, and registry.ts
                         (specs/town-games.md TG-61, TG-62)
     drawing/            what the places share: outlines and shapes, AST-3R, its ship, scope.js (a shadow
