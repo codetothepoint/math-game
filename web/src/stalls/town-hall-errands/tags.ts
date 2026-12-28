@@ -193,7 +193,7 @@ function home(): Pic {
 export function wantedPic(e: Errand): Pic {
   const unit = unitOf(e.kind)
   const crop = (): string => (unit === 'pumpkins' ? pumpkin() : apple())
-  if (e.ask === 'left') return { w: 124, h: 54, svg: at(-20, 0, pig()) + at(44, 0, crop(), 1.15) }
+  if (e.ask === 'left') return { w: 124, h: 66, svg: at(-20, 0, pig()) + at(44, 0, crop(), 1.15) }
   switch (e.kind) {
     case 'plates':
       return { w: 74, h: 40, svg: at(0, -16, plate(true, 34)) }
