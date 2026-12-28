@@ -52,7 +52,7 @@ export function ticket(
     }) + box(-cx, -cy, w, h, r, { fill: paperOf(what), ink: INK, w: 2.2 })
   const days = String(day)
   const room = w - 8
-  const size = fitted([name], Math.min(17, h * 0.22), 12, room)
+  const size = fitted([name], Math.min(w < 86 ? 13 : 17, h * 0.22), 12, room)
   const one = wide(name, size) <= w - 5
   const step = one ? 1.14 : 1
   // "in 6 days", with its day on a chip.
@@ -73,12 +73,14 @@ export function ticket(
   const bare = scriptSize(alone, small).w
   const two = scriptSize(inOf, small).w
   const next = (used: number): number => (w - used) / 2 - cx
-  const beside = Math.min(pic, room - 6 - full)
-  if (beside >= 18 && deep >= small * CHIP) {
+  // Two tickets of a size are set alike, whatever their days.
+  const longest = full + wide('20', small) - wide(days, small)
+  const beside = Math.min(pic, w - (h < 60 ? 8 : 20) - 6 - longest)
+  if (beside >= (h < 60 ? 14 : 26) && deep >= small * CHIP) {
     const at = next(beside + 6 + full)
     s += icon(what, at + beside / 2, mid, beside / 27) + script(line, at + beside + 6, mid, small)
   } else if (deep >= small * 2.75 && room - 5 - two >= 16) {
-    const own = Math.min(pic, room - 5 - two)
+    const own = Math.min(pic, room - 5 - two - wide('20', small) + wide(days, small))
     const at = next(own + 5 + two)
     s +=
       icon(what, at + own / 2, mid, own / 27) +
@@ -412,8 +414,10 @@ function one(r: Rect, job: SendJob, row: Row, why: number): string {
     w: missed && why > 0.5 ? 3.2 : 2,
   })
   if (pic >= 18) s += icon(row.what, x + 7 + pic / 2, mid, pic / 28)
-  s +=
-    text(from, a, size, name, { at: 'start' }) + light(text(from, b, small, own, { at: 'start' }))
+  s += text(from, a, size, name, { at: 'start' })
+  // In the lowest window of all the other way's number has its place at a miss.
+  const both = from + wide(own, small) + 6 + wide(other, small) <= right
+  s += see(missed && !both ? 1 - why : 1, light(text(from, b, small, own, { at: 'start' })))
   const big = Math.max(13, Math.min(21, h * 0.46))
   const k = missed ? why : 0
   s += see(

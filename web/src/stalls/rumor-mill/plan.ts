@@ -96,7 +96,7 @@ function cardOf(box: Rect, job: Job, card: Card): CardPlan {
           )
         })
       : []
-  if (need(0) > box.h) {
+  if (need(0) > box.h || (bare && !narrow && cols === 4)) {
     // The rule is beside the name, and has all there is to know in it.
     const deep = send ? clamp(box.h - 2 * pad - gap - FINGER, 30, 52) : box.h - 2 * pad
     const x = box.x + pad + name + 12
@@ -120,9 +120,13 @@ function cardOf(box: Rect, job: Job, card: Card): CardPlan {
   const slots = send ? rows * slot + (rows - 1) * gap : 0
   const first = box.y + box.h - pad - slots
   const rule = rect(box.x + pad, first - (send ? gap : 0) - high, inner, high)
-  // The picture has what the words leave of the head.
+  // The picture has what the words leave of the head: under them in a card high enough for that, and else beside them.
+  const under = box.y + head + 4
   const from = Math.max(name, ...lines.map((t) => wide(t, size) * 0.97)) + 12
-  const picture = rect(box.x + pad + from, box.y + pad - 2, inner - from, rule.y - box.y - pad - 3)
+  const picture =
+    rule.y - under > 96
+      ? rect(box.x + pad, under, inner, rule.y - under - 6)
+      : rect(box.x + pad + from, box.y + pad - 2, inner - from, rule.y - box.y - pad - 3)
   return {
     box,
     title: { x: box.x + pad + 3, y: box.y + pad + title * 0.56, size: title },
@@ -134,11 +138,11 @@ function cardOf(box: Rect, job: Job, card: Card): CardPlan {
   }
 }
 function homesOf(area: Rect): Rect[] {
-  const cols = area.w / area.h > 2.4 ? 4 : 2
+  const cols = area.w / area.h > 2.4 ? 4 : area.w / area.h < 0.72 && area.h > 420 ? 1 : 2
   const gap = area.w < 260 || area.h < 100 ? 6 : 13
   const [w, h] = [area.w / cols, area.h / (4 / cols)]
-  const high = Math.min(h - gap, 92)
-  const wide1 = Math.min(w - gap, 134, high * 2.1)
+  const high = Math.min(h - gap, cols === 1 ? 112 : 92)
+  const wide1 = Math.min(w - gap, cols === 1 ? 200 : 134, high * 2.1)
   return [0, 1, 2, 3].map((i) =>
     rect(
       area.x + ((i % cols) + 0.5) * w - wide1 / 2,
@@ -175,7 +179,7 @@ export function frameOf(view: View, shape: Shape): Frame {
   const split = splitOf(view, shape, {
     deep: shape === 'tall' ? [0.15, 104, 132] : [0.21, 112, 180],
     // In the smallest window with a notch the cards need what the tickets can spare.
-    ...(across < 500 ? { col: [0.3, 192, 360] as const } : {}),
+    ...(across < 500 ? { col: [0.3, 204, 360] as const } : {}),
   })
   const { scene, paper, buttons } = split
   const s = buttons.submit

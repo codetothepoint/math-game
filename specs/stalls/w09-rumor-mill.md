@@ -9,11 +9,11 @@ Otis gets the word out. Four events are coming, each on its own day. Some word g
 
 ## 2. One round
 - RM-01: Two big cards: **Flyers**, with a press, "reach 200 more people every day" and `people = 200 × days`; **A post**, with a phone and people passing it on, "starts with 10 people, doubles every day" and `people = 10 × 2^days`. Each has room for all four events.
-- RM-02: Four event tickets, each with its name, a picture and "in 6 days". The player drags each to a card, or taps the ticket and then the card. It can be moved or taken back.
+- RM-02: Four event tickets, each with its name, a picture and "in 6 days". The player drags each to a card, or taps the ticket and then the card. What is held is over the finger, and the card that would catch it glows. It can be moved or taken back: a ticket goes from a card to the other one or to the tray in the same two ways, and one that is let go over nothing goes back to where it was.
 - RM-03: Submit is live with all four sent, or at level 5 once the slider has been moved. The calculator (HS-20) can be opened at any time.
 
 ## 3. What happens
-Both lines draw themselves day by day on one graph, and each event lights up on its day, on the line it was sent by.
+The graph comes over the cards. Both lines draw themselves day by day on it, and each event lights up on its day, on the line it was sent by, while its row comes up on the paper. In all it takes about four seconds.
 
 | Result | What the player sees | Otis says |
 |--------|----------------------|-----------|
@@ -22,8 +22,8 @@ Both lines draw themselves day by day on one graph, and each event lights up on 
 | An early event went by post | The same | "Not yet. That soon, the post was still small." |
 | Both kinds | The same | "Not yet. Some went the slower way." |
 
-- RM-10: **Why.** The paper lists the events with how many people each reached, a tick at those that couldn't have reached more, and at the others what the other way would have reached.
-- RM-11: The graph's upright axis ends a little above the flyers' last number, or above the post's on the first day it is ahead where that is more, so that the crossing is always in sight; where the post leaves the top, an arrow and its number say how far it went.
+- RM-10: **Why.** The paper lists the events with how many people each reached, a tick at those that couldn't have reached more, and at the others an arrow up and what the other way would have reached. On the graph an arrow goes from what such an event did reach up to what it could have, with both numbers where they have room. When all of it is right the higher line is lit all along, and there is a ring where the two cross. No ring and no light after a miss.
+- RM-11: The graph's upright axis ends a little above the flyers' last number, or above the post's on the first day it is ahead where that is more, so that the crossing is always in sight; where the post leaves the top it goes on out of sight, an event on a later day has an arrow at the top in place of a dot, and a number says how far the post had come on the last day.
 
 ## 4. Levels
 | Level | What is new |
@@ -84,9 +84,10 @@ The banner is "Reach the most people before each event.", and the second line "B
   Last line: "Rumors, colds and chain letters all start out this way."
 
 ## 6. On the screen
-- RM-40: Wide: the two cards on the left, the tickets at the right over Submit. Upright: the cards one over the other, the tickets under them. The graph takes the cards' place.
+- RM-40: Wide: the two cards on the left, the tickets at the right over Submit. Upright: the cards one over the other, the tickets under them. The graph takes the cards' place, and the list the tickets'. At level 5 the slider is under the cards, and the page of a calendar with the day on it is where the tickets are. In the smallest windows the pictures and then the words on the cards go, and the rule stays: "people =" on a row of its own, or only the equals sign, right after the card's name.
+- RM-43: The calculator's button is beside Submit, over it, or on the tray, whichever has room. While it is open the cards make way for it where the window is big enough for that (927 by 400, the unfolded phone and an upright one of 860 are), so that both rules, the tickets and the slider can still be read and used beside it. It goes when the result comes.
 - RM-41: By keys and by ear: a ticket is a button that says its event, its day and where it is; pressing it moves it on to the next way. The result says for each event how many it reached, and the other way's number.
-- RM-42: Sounds: paper as a ticket is put down, a soft note for each event as it lights up.
+- RM-42: Sounds: paper as a ticket is put down, and a picture on the card that does what it does, once; a tick for each day of the slider; a soft note for each event as it lights up, higher as the days go on; and then a bell or a soft thump.
 
 ## Sources
 Ice Bucket Challenge: Facebook newsroom, Aug 18, 2014; the counts to September 1: Wikipedia, "Ice Bucket Challenge".
