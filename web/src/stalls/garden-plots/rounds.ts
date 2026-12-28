@@ -32,6 +32,9 @@ export const same = (a: Bed, b: Bed): boolean =>
   Math.max(a.rows, a.cols) === Math.max(b.rows, b.cols)
 export const inside = (b: Bed, plot: Bed): boolean =>
   b.rows >= 1 && b.cols >= 1 && b.rows <= plot.rows && b.cols <= plot.cols
+/** GP-19: a bed as it goes in a plot that may be turned, since the window it was dug in was another shape. */
+export const lay = (b: Bed, plot: Bed): Bed =>
+  inside(b, plot) || !inside(turned(b), plot) ? b : turned(b)
 /** Every bed for a number but the one long row, each once and lying down. */
 export function bedsFor(n: number): Bed[] {
   const all: Bed[] = []
@@ -142,13 +145,17 @@ const LEVEL_1 = [
   ...['12:8x5', '14:8x5', '16:8x5', '9:7x5', '15:8x5', '18:8x5', '20:9x6', '21:8x5', '24:9x6'],
   ...['25:8x6', '27:10x6', '28:9x6', '30:10x7', '32:10x7', '35:9x7', '36:10x7'],
 ]
-/** GP-16: every number up to 36 with two beds that go in a plot. */
-const LEVEL_2 = ['12:8x5', '16:9x5', '18:9x5', '20:10x6', '24:9x6', '30:10x6', '36:10x7']
+/** GP-16: every number up to 48 with two beds that go in a plot. Two of them have a second round, in a plot of another shape. */
+const LEVEL_2 = [
+  ...['12:8x5', '16:9x5', '18:9x5', '20:10x5', '24:9x6', '24:12x5', '30:10x6', '36:10x7'],
+  ...['36:12x6', '40:10x6', '48:12x6'],
+]
 const split = (id: string): readonly [number, string] => {
   const [n = '', plot = ''] = id.split(':')
   return [Number(n), plot]
 }
-const PLOT_3 = '7x5'
+/** GP-15: three plots beside each other leave room for this much, with squares a finger can aim at. */
+const PLOT_3 = '7x4'
 const from = (random: RandomSource, lo: number, hi: number): number =>
   lo + Math.floor(random() * (hi - lo + 1))
 /** GP-23: 7 and 10 are the lessons'. */
@@ -156,7 +163,7 @@ const LESSON = [7, 10]
 
 /** GP-17: one prime and two others not far from it, never both even. */
 function three(random: RandomSource): Garden | null {
-  const all = Array.from({ length: 3 }, () => from(random, 8, 36))
+  const all = Array.from({ length: 3 }, () => from(random, 8, 28))
   const plain = all.filter((n) => !isPrime(n))
   if (new Set(all).size < 3 || plain.length !== 2 || all.some((n) => LESSON.includes(n)))
     return null
@@ -192,10 +199,10 @@ function five(random: RandomSource): Garden | null {
   if (row % 2 === 0 && !all.some((n) => n % row !== 0 && n % 2 === 0)) return null
   return planter(`${String(row)}:${all.join()}`)
 }
-/** GP-19: as wide as its longest bed, and with a row to spare for the others. */
+/** GP-19: as wide as its longest bed, and with a row to spare for the others, but where it would be the seventh. */
 const every = (n: number): Garden => {
   const all = bedsFor(n)
-  const rows = Math.max(5, ...all.map((b) => b.rows + 1))
+  const rows = Math.max(5, ...all.map((b) => Math.min(b.rows + 1, 6)))
   return Object.freeze({
     id: String(n),
     job: 'shelf',
@@ -205,6 +212,9 @@ const every = (n: number): Garden => {
     row: 0,
   })
 }
+
+/** GP-19: each has two beds or more, and none of them so long that its squares are too small on a phone held upright. */
+const LEVEL_5 = [12, 16, 18, 20, 24, 28, 30, 32, 36, 45]
 
 const FIXED: Readonly<Record<Level, string>> = {
   1: '12:8x5',
@@ -232,9 +242,7 @@ function rounds(level: Level): readonly Garden[] {
   if (level === 2) return LEVEL_2.map((id) => beds(id, [split(id)[0], split(id)[0]], split(id)[1]))
   if (level === 3) return drawn(beds(FIXED[3], [14, 13, 15], PLOT_3, true), 4303, three)
   if (level === 4) return drawn(planter(FIXED[4]), 4304, five)
-  return Array.from({ length: 29 }, (_, i) => i + 12)
-    .filter((n) => bedsFor(n).length >= 2)
-    .map(every)
+  return LEVEL_5.map(every)
 }
 const pools = new Map<Level, readonly Garden[]>()
 export const ROUNDS: Rounds<Garden> = {
@@ -245,6 +253,9 @@ export const ROUNDS: Rounds<Garden> = {
     return kept
   },
 }
+
+/** The first round of all. */
+export const FIRST: Garden = beds(FIXED[1], [12], '8x5')
 
 /** Up and down they need more room than side by side, or one hides another's face. */
 const TALL = 0.86

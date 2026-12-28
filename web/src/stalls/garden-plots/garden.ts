@@ -22,7 +22,8 @@ const WOOD = { fill: '#e8b368', hi: '#f8d79a', ink: '#6e3c17', post: '#d1924a' }
 const SOIL = {
   fill: '#a46a3e',
   edge: '#5d3417',
-  line: '#8b5630',
+  line: '#7d4b28',
+  dent: '#965e35',
   crumb: '#bb8252',
   dark: '#7c4a28',
 }
@@ -85,13 +86,20 @@ function fence(l: number, r: number, top: number, foot: number): string {
   )
 }
 
-/** A plot of soil with its faint squares. `grass`: it has gone back to grass, for its tray is by the fence. */
+/** A plot of soil marked out in squares, a pale dent in each for the hole that can be dug there. `grass`: it has gone back to grass, for its tray is by the fence. */
 export function plot(g: Grid, seed = 0): string {
   const [w, h] = [g.cols * g.c, g.rows * g.c]
   const e = Math.min(12, g.c * 0.24)
   let lines = ''
   for (let i = 1; i < g.cols; i++) lines += `M${f(g.x + i * g.c)} ${f(g.y + 3)}V${f(g.y + h - 3)}`
   for (let i = 1; i < g.rows; i++) lines += `M${f(g.x + 3)} ${f(g.y + i * g.c)}H${f(g.x + w - 3)}`
+  let dents = ''
+  for (let r = 0; r < g.rows; r++)
+    for (let i = 0; i < g.cols; i++) {
+      const [x, y] = holeAt(g, r, i)
+      const [rx, ry] = [g.c * 0.27, g.c * 0.17]
+      dents += `M${f(x - rx)} ${f(y + 2)}a${f(rx)} ${f(ry)} 0 1 0 ${f(rx * 2)} 0a${f(rx)} ${f(ry)} 0 1 0 ${f(-rx * 2)} 0Z`
+    }
   let crumbs = ''
   let clods = ''
   const many = Math.round((g.cols * g.rows) / 1.6)
@@ -114,7 +122,8 @@ export function plot(g: Grid, seed = 0): string {
     }) +
     path(crumbs, { ink: SOIL.crumb, w: 5 }) +
     path(clods, { ink: SOIL.dark, w: 3 }) +
-    path(lines, { ink: SOIL.line, w: 2.4, more: 'stroke-dasharray="1 8"' })
+    path(dents, { fill: SOIL.dent, w: 0 }) +
+    path(lines, { ink: SOIL.line, w: Math.max(3, Math.min(4.4, g.c * 0.06)) })
   )
 }
 /** Grass that has grown over a plot. */
@@ -226,7 +235,7 @@ export function strings(g: Grid, bed: Bed, size: number, off: number, grown: Bed
  * The spade at a bed's corner, its blade at 0, 0, and a round grip with an arrow each way where it hasn't been pulled yet.
  * `call` runs from 0 to 1 and makes the arrows go out.
  */
-export function spade(call: number | null, held: boolean): string {
+export function spade(call: number | null, lit: boolean, held = lit): string {
   const out = 7 * (call ?? 0)
   const chevron = (a: number): string =>
     `<g transform="rotate(${String(a)}) translate(${f(33 + out)} 0)">` +
@@ -242,7 +251,7 @@ export function spade(call: number | null, held: boolean): string {
     path('M-10 -12L9 -3Q12 10 -2 20Q-15 8 -10 -12Z', { fill: '#dfe8ef', ink: INK, w: 3.4 }) +
     path('M-5.4 -5Q-7 5 -2 13', { ink: '#fff', w: 3 })
   return (
-    oval(0, 0, 25, 25, { fill: held ? '#ffd23f' : '#fff', ink: MADE, w: 4.6 }) +
+    oval(0, 0, 25, 25, { fill: lit ? '#ffd23f' : '#fff', ink: MADE, w: 4.6 }) +
     (held || call === null ? '' : chevron(0) + chevron(90)) +
     `<g transform="translate(-3 2) rotate(${held ? '-8' : '0'})">${tool}</g>`
   )

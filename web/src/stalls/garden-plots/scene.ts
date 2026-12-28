@@ -17,6 +17,7 @@ import {
   stands,
   trayBox,
   type Look,
+  type Seat,
   type Stand,
 } from './plants.ts'
 import { holes, type Bed } from './rounds.ts'
@@ -61,15 +62,21 @@ export interface TrayLook {
   readonly lit?: boolean
   readonly gone?: number
   readonly look?: Look
+  /** How high each of them is in the air. */
+  readonly up?: (s: Seat) => number
 }
 /** A tray with who is still in it. The tray's own corner is where its rectangle's is. */
 export const trayAt = (
   r: Rect,
   n: number,
   seed: number,
-  { lit = false, gone = 0, look }: TrayLook = {},
+  { lit = false, gone = 0, look, up }: TrayLook = {},
 ): string =>
-  `<g transform="translate(${f(r.x)} ${f(r.y)})">${trayBox(r.w, r.h, lit)}${crowd(standIn(n, r.w, r.h, seed), gone, look)}</g>`
+  `<g transform="translate(${f(r.x)} ${f(r.y)})">${trayBox(r.w, r.h, lit)}${crowd(standIn(n, r.w, r.h, seed), gone, look, up)}</g>`
+/** GP-01: a tray with only its number to be seen, on its front. */
+export const tagged = (r: Rect, n: number, lit = false): string =>
+  `<g transform="translate(${f(r.x)} ${f(r.y)})">${trayBox(r.w, r.h, lit)}</g>` +
+  board({ x: r.x + 10, y: r.y + 9, w: r.w - 20, h: r.h - 20 }, n, lit)
 export const standOf = (r: Rect, n: number, seed: number): Stand => standIn(n, r.w, r.h, seed)
 
 /** The row of squares along the fence: `n` of them, all of the strip's length but its ends. */

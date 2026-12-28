@@ -4,7 +4,7 @@ import { box, INK, oval, path } from '../../town-games/draw.ts'
 import type { Rect } from '../shop/kind.ts'
 import { GIVEN, sign } from '../shop/look.ts'
 import { hole } from './garden.ts'
-import { at } from './plants.ts'
+import { at, ghost } from './plants.ts'
 import { fit } from './scene.ts'
 import { rowsOf } from './words.ts'
 
@@ -84,13 +84,18 @@ export function machine(n: number, c: number, dig = 0, roll = 0, glad = false): 
     })
   )
 }
-/** The planter as it stands at the start: its sign, and one row dug under it. `least` is the smallest letters. */
+/**
+ * The planter as it stands at the start: its sign, and one row dug under it, with the shape of a seedling in each hole to say what
+ * a full one is. `least` is the smallest letters.
+ */
 export function parked(r: Rect, n: number, least: number): string {
-  const c = Math.min(58, (r.w - 34) / n)
+  const c = Math.min(50, (r.w - 34) / n)
   const k = Math.min(1.25, Math.max(0.62, c / 44))
   const x = r.x + r.w / 2
-  const deep = c * 0.92
-  const need = 116 * k + 8 + deep / 2
+  const deep = c * 1.12
+  // How far over the holes its arms stop: the heads of those that will stand there are under them.
+  const over = c * 0.78
+  const need = 112 * k + 8 + over + deep / 2
   const text = rowsOf(n)
   const h = Math.min(62, Math.max(least * 1.7, r.h - need - deep / 2 - 10))
   const spare = Math.max(0, r.h - need - deep / 2 - h - 6)
@@ -98,8 +103,11 @@ export function parked(r: Rect, n: number, least: number): string {
   const size = fit(text, Math.min(r.w - 20, 260), h, 44)
   const w = text.length * size * 0.56 + 34
   let row = ''
-  for (let i = 0; i < n; i++) row += at(x + (i - (n - 1) / 2) * c, y, c / 50, hole)
-  const top = y - 112 * k - 14
+  for (let i = 0; i < n; i++) {
+    const px = x + (i - (n - 1) / 2) * c
+    row += at(px, y + c * 0.1, c / 50, hole) + at(px, y - c * 0.12, c / 46, ghost)
+  }
+  const top = y - over - 112 * k - 14
   return (
     path(
       `M${f(x - (n * c) / 2 - 8)} ${f(y - deep / 2)}h${f(n * c + 16)}q8 0 8 8v${f(deep - 16)}q0 8 -8 8h${f(-n * c - 16)}q-8 0 -8 -8v${f(16 - deep)}q0 -8 8 -8Z`,
@@ -110,14 +118,14 @@ export function parked(r: Rect, n: number, least: number): string {
       `M${f(x - w * 0.3)} ${f(top + 14)}V${f(top - 14)}M${f(x + w * 0.3)} ${f(top + 14)}V${f(top - 14)}`,
       { ink: '#6e3c17', w: 8 },
     ) +
-    `<g transform="translate(${f(x)} ${f(y)})">${machine(n, c)}</g>` +
+    `<g transform="translate(${f(x)} ${f(y - over)})">${machine(n, c)}</g>` +
     box(x - w / 2, top - h, w, h, 11, { fill: '#fff3d0', ink: '#8a5426', w: 4 }) +
     sign(x, top - h / 2, text, size, GIVEN)
   )
 }
 
 /** The trailer: a deck on wheels, hitched to whatever is at its left. */
-export function wagon(r: Rect, lit: boolean, bare: boolean): string {
+export function wagon(r: Rect, lit: boolean, loaded: number): string {
   const y = deck(r)
   const wheel = (x: number): string =>
     oval(x, y + 32, 23, 23, { fill: '#454052', ink: '#1d1926', w: 4 }) +
@@ -138,26 +146,32 @@ export function wagon(r: Rect, lit: boolean, bare: boolean): string {
       ink: RED[1],
       w: 3.6,
     }) +
-    (bare || lit
-      ? box(l + 22, r.y + 14, w - 44, y - r.y - 24, 14, {
-          fill: lit ? 'rgba(255,240,150,.75)' : 'rgba(255,253,244,.35)',
-          ink: lit ? '#1463a8' : '#5d8f42',
+    // GP-18: a place for each tray that can still come, so that one is plainly not all.
+    Array.from({ length: slots(loaded) - loaded }, (_, i) => {
+      const p = place(r, loaded + i, loaded)
+      return (
+        box(p.x + 2, p.y + 2, p.w - 4, p.h - 8, 10, {
+          fill: lit ? 'rgba(255,240,150,.75)' : 'rgba(255,253,244,.4)',
+          ink: lit ? '#1463a8' : '#4a7d33',
           w: 4,
-          more: 'stroke-dasharray="12 11"',
-        }) + pointer(l + w / 2, r.y + 14 + (y - r.y - 24) / 2, Math.min(1.5, (y - r.y) / 90))
-      : '')
+          more: 'stroke-dasharray="10 9"',
+        }) + (loaded ? '' : pointer(p.x + p.w / 2, p.y + p.h / 2 - 3, p.w / 78))
+      )
+    }).join('')
   )
 }
+/** GP-18: how many places there are to be seen: more than the two or three trays that fill rows, and at least one for the next. */
+export const slots = (loaded: number): number => Math.max(4, Math.min(5, loaded + 1))
 const deck = (r: Rect): number => r.y + r.h - 62
 /** An arrow down: this is where they go. */
 const pointer = (x: number, y: number, k: number): string =>
   at(x, y, k, path('M-11 -26H11V0H24L0 26L-24 0H-11Z', { fill: '#fffdf4', ink: '#4a7d33', w: 4.6 }))
-/** Where the j-th of so many trays stands on it. */
+/** Where the j-th place on it is, when there are so many trays on it. */
 export function place(r: Rect, j: number, many: number): Rect {
   const y = deck(r)
   const [l, w] = [r.x + 46, r.w - 64]
-  const slot = w / Math.max(3, many)
+  const slot = w / slots(many)
   const tw = slot - 8
   const h = Math.min(tw * 1.02, y - r.y - 8)
-  return { x: l + (w - slot * many) / 2 + j * slot + 4, y: y - h + 1, w: tw, h }
+  return { x: l + j * slot + 4, y: y - h + 1, w: tw, h }
 }

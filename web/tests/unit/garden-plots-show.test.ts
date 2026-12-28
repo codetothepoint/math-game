@@ -1,8 +1,11 @@
 // specs/stalls/w04-garden-plots.md §3 and §4: what a result shows, and where everything is in every window.
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import * as part from '../../src/stalls/garden-plots/open.ts'
 import { planFor } from '../../src/stalls/garden-plots/plan.ts'
-import { REAL_ART } from '../../src/stalls/garden-plots/real.ts'
+import { PICTURES } from '../../src/stalls/garden-plots/real.ts'
 import {
   bedsIn,
   inside,
@@ -14,7 +17,8 @@ import {
 import { cardsOn } from '../../src/stalls/garden-plots/scene.ts'
 import { field, lineOf } from '../../src/stalls/garden-plots/show-rows.ts'
 import { GARDEN } from '../../src/stalls/garden-plots/view.ts'
-import { REAL, RESULT } from '../../src/stalls/garden-plots/words.ts'
+import { footOf, REAL, RESULT } from '../../src/stalls/garden-plots/words.ts'
+import { spoken } from '../../src/stalls/shop/board.ts'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
 import type { Layout, Rect } from '../../src/stalls/shop/kind.ts'
 import { openShop } from '../../src/stalls/shop/shop.ts'
@@ -390,7 +394,8 @@ describe('where everything is (SH-30, SH-31)', () => {
               },
             ] as [string, Rect],
             [`tray ${String(i)}`, block.tray] as [string, Rect],
-            [`sign ${String(i)}`, block.sign] as [string, Rect],
+            // Where only its number is to be seen, that is on the tray.
+            ...(block.tag ? [] : [[`sign ${String(i)}`, block.sign] as [string, Rect]]),
             [`math ${String(i)}`, block.math] as [string, Rect],
           ])
           if (q.strip) rects.push(['strip', q.strip])
@@ -416,8 +421,15 @@ describe('where everything is (SH-30, SH-31)', () => {
           // A square is big enough to see its hole; the pictures and buttons are big enough to touch.
           for (const { plot } of q.spots)
             expect(plot.c / view.dp, name).toBeGreaterThan(
-              shape === 'low' ? 9 : level === 5 ? 13 : 17,
+              // GP-15: and in every window that a phone in hand has, as big as a finger can aim at.
+              shape === 'low' || shape === 'little' ? 17 : 24,
             )
+          // GP-01: a tray whose seedlings can't be seen is still as big as a finger.
+          for (const { block } of q.spots)
+            if (block.tag) {
+              expect([shape, level]).toEqual([at.shape === 'wide' ? shape : '', 3])
+              expect(Math.min(block.tray.w, block.tray.h) / view.dp).toBeGreaterThanOrEqual(48)
+            }
           if (g.job === 'shelf') {
             for (const r of cardsOn(q.shelf))
               expect(Math.min(r.w, r.h) / view.dp, name).toBeGreaterThan(shape === 'low' ? 36 : 44)
@@ -462,23 +474,65 @@ describe('where everything is (SH-30, SH-31)', () => {
   }, 20_000)
 })
 
-describe('for real (GP-24)', () => {
-  it('has a drawing for every card, moving or still', () => {
-    expect(REAL_ART).toHaveLength(REAL.cards.length)
-    for (const [i, art] of REAL_ART.entries())
-      for (const box of [
-        { x: 10, y: 10, w: 440, h: 320 },
-        { x: 0, y: 0, w: 300, h: 180 },
-      ])
-        for (const t of [0, 500, 5000]) {
-          const s = art(0, i, box, t, t === 500)
-          expect(s).not.toMatch(/NaN|undefined/)
-          expect(s.length).toBeGreaterThan(500)
-        }
+describe('for real (GP-24, TS-57)', () => {
+  it('has a picture for every panel, with the numbers its words have', () => {
+    expect(GARDEN.story?.panels.map((p) => p.art)).toEqual(PICTURES)
+    expect(PICTURES).toHaveLength(REAL.panels.length)
+    for (const s of PICTURES) {
+      expect(s).not.toMatch(/NaN|undefined/)
+      expect(s.length).toBeGreaterThan(500)
+    }
     // 6 rows of 12 cells.
-    expect(
-      REAL_ART[0]!(0, 0, { x: 0, y: 0, w: 440, h: 320 }, 9999, false).split('#6b4023'),
-    ).toHaveLength(73)
+    expect(PICTURES[0].split('#6b4023')).toHaveLength(73)
+    expect(PICTURES[0]).toMatch(/>12<.*>6</)
+    expect(PICTURES[2]).toMatch(/>13<.*>17</)
+  })
+
+  it('ends with a number of the round at every level, in the spec’s words, and gives no bed away', () => {
+    const ends: Readonly<Record<Level, string>> = {
+      1: 'Your 12 want straight rows too, with no hole to spare.',
+      2: '72 can be 6 rows of 12, or 8 of 9. Your 24 can be two beds as well.',
+      3: 'One of 14, 13 and 15 only makes one long row too.',
+      4: 'In that tray a full row has 12. Here it has 4.',
+      5: '72 can be 6 rows of 12, or 8 of 9. How many beds can 12 be?',
+    }
+    const spec = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), '../../../specs/stalls/w04-garden-plots.md'),
+      'utf8',
+    )
+    for (const level of LEVELS) {
+      const g = open(part, { kept: kept(level, ROUNDS.fixed[level]) })
+      g.press('For real?')
+      expect(g.said().startsWith(`${REAL.title} `)).toBe(true)
+      expect(g.said().endsWith(ends[level])).toBe(true)
+      expect(spec).toContain(`"${ends[level]}"`)
+      g.game.stop()
+      const pool = ROUNDS.pool(level)
+      const other = pool.find((r) => r.trays[0] !== pool[0]?.trays[0])!
+      expect(spoken(footOf(other))).not.toBe(ends[level])
+    }
+    expect(spoken(REAL.foot)).toBe(ends[1])
+  })
+
+  it('has its button beside Learn how in every window, as high as a finger, clear of all else', () => {
+    for (const window of Object.values(WINDOWS))
+      for (const level of LEVELS) {
+        const g = open(part, { window, kept: kept(level, ROUNDS.fixed[level]) })
+        const box = (name: string): Rect => {
+          const { x, y, w, h } = g.key(name)
+          return { x, y, w, h }
+        }
+        const [real, learn] = [box('For real?'), box('Learn how')]
+        expect(real.h).toBeGreaterThanOrEqual(48)
+        expect(real.x).toBeGreaterThanOrEqual(learn.x + learn.w)
+        expect(real.x + real.w).toBeLessThanOrEqual(window[0] - 56)
+        for (const name of g.labels())
+          if (name !== 'For real?' && !/^(Learn how|One |Longer|Shorter)/.test(name))
+            expect(over(box(name), { ...real, h: real.h - 4 }), `${String(window)} ${name}`).toBe(
+              false,
+            )
+        g.game.stop()
+      }
   })
 })
 

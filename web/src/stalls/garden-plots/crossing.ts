@@ -6,7 +6,7 @@ import { bedBox, holeAt, holesIn, strings, type Grid } from './garden.ts'
 import type { Plan } from './plan.ts'
 import { planted, seedling, standIn, stands, waiting } from './plants.ts'
 import type { Reason } from './reason.ts'
-import { holes, ONE, type Bed } from './rounds.ts'
+import { holes, lay, ONE, type Bed } from './rounds.ts'
 import {
   board,
   clamp01,
@@ -15,6 +15,7 @@ import {
   molesIn,
   rowGrid,
   smallBed,
+  tagged,
   tick,
   trayAt,
   type Sprite,
@@ -117,6 +118,8 @@ export function crossings(
         const r = byFence(q, n).sign
         return [r.x + r.w / 2, r.y + r.h / 2]
       }
+      const { tray, tag } = s.block
+      if (tag) return [tray.x + tray.w * (0.2 + 0.6 * ((j * 0.618) % 1)), tray.y + tray.h * 0.3]
       const at = stand.seats.find((o) => o.i === j) ?? { x: 0, y: 0 }
       return [s.block.tray.x + at.x, s.block.tray.y + at.y]
     }
@@ -137,7 +140,7 @@ export function crossings(
           at: stands(
             lerp(x0, x1, k),
             lerp(y0, y1, k) - Math.sin(k * Math.PI) * lift,
-            lerp(stand.k, p.c / 50, k),
+            lerp(s.block.tag ? 0.5 : stand.k, p.c / 50, k),
             (x1 < x0 ? -1 : 1) * k * 360 * (j % 4 === 3 ? 1 : 0),
           ),
         })
@@ -151,7 +154,10 @@ export function crossings(
     if (d < 0 && a > 0)
       move.push(
         ...sitting(
-          s.block.tray,
+          // Where there is only a number, they have all that is under the plot.
+          s.block.tag
+            ? { ...s.block.tray, w: s.block.math.x + s.block.math.w - s.block.tray.x }
+            : s.block.tray,
           Array.from({ length: -d }, (_, j) => seat(room + j)),
           room,
           a,
@@ -168,8 +174,7 @@ export function crossings(
             fenced
               ? smallBed(p) + board(r, n, true)
               : bedBox(p, b.rows, b.cols) +
-                board(r, n) +
-                math(s.block.math, times(b)) +
+                (s.block.tag ? '' : board(r, n) + math(s.block.math, times(b))) +
                 strings(p, b, q.size, q.off),
         ],
         [
@@ -181,9 +186,11 @@ export function crossings(
           () =>
             fenced || fade >= 1
               ? ''
-              : fade > 0
-                ? `<g opacity="${f(1 - fade)}">${trayAt(s.block.tray, n, seed + i, { gone: n })}</g>`
-                : trayAt(s.block.tray, n, seed + i, { gone }),
+              : s.block.tag
+                ? `<g opacity="${f(1 - fade)}">${tagged(s.block.tray, n)}${math(s.block.math, times(b))}</g>`
+                : fade > 0
+                  ? `<g opacity="${f(1 - fade)}">${trayAt(s.block.tray, n, seed + i, { gone: n })}</g>`
+                  : trayAt(s.block.tray, n, seed + i, { gone }),
         ],
         [String(pop), () => tick(r.x + r.w - 2, r.y + 4, 15 * Math.max(1, q.dp * 0.8), pop)],
       ],
@@ -198,8 +205,10 @@ export function crossings(
     let j = 0
     while (j < deals.length - 1 && val(t.deal, j + 1) > 0) j++
     const v = val(t.deal, j)
-    const b = deals[j] ?? ONE
-    const before = deals[j - 1]
+    // The window may have been another shape when they were dug.
+    const b = lay(deals[j] ?? ONE, s.plot)
+    const last = deals[j - 1]
+    const before = last && lay(last, s.plot)
     const p: Grid = { ...s.plot, ...b }
     const stand = standIn(first, s.block.tray.w, s.block.tray.h, seed)
     const seat = (i: number): readonly [number, number] => {

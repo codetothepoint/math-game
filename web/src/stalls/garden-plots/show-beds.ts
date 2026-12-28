@@ -139,7 +139,8 @@ export function showBeds(given: Given): Showing {
     const { board: b } = q.why
     const most = Math.min(
       q.shape === 'wide' ? 52 : 46,
-      (b.h - (end.kind === 'left' ? 104 : 0)) / (written.length * 1.5 + 0.6),
+      (b.h - (end.kind === 'left' ? 104 : end.kind === 'another' ? 96 : 0)) /
+        (written.length * 1.5 + 0.6),
     )
     const size = Math.min(most, ...written.map(([s]) => fit(s, b.w - 34, 999)))
     const h = size * (written.length * 1.42 + 0.7)

@@ -1,4 +1,7 @@
 // specs/stalls/w04-garden-plots.md: the rounds, the judge, and playing (what a result shows is in garden-plots-show.test.ts).
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import * as part from '../../src/stalls/garden-plots/open.ts'
 import {
@@ -21,6 +24,7 @@ import {
   type Garden,
   type Work,
 } from '../../src/stalls/garden-plots/rounds.ts'
+import { ghost } from '../../src/stalls/garden-plots/plants.ts'
 import { GARDEN } from '../../src/stalls/garden-plots/view.ts'
 import * as words from '../../src/stalls/garden-plots/words.ts'
 import { seededRandom } from '../../src/stalls/shared/random.ts'
@@ -52,7 +56,9 @@ function plotOf(g: Stand, i = 0) {
     e.innerHTML.includes('#ff6b4a'),
   )
   // The innermost with a place of its own.
-  const own = spades.filter((e) => /^translate\(\S+ \S+\) scale/.test(e.getAttribute('transform')!))
+  const own = spades.filter((e) =>
+    /^translate\(\S+ \S+\) rotate\(\S+\) scale/.test(e.getAttribute('transform')!),
+  )
   const [sx = 0, sy = 0] = (own[i]?.getAttribute('transform') ?? '').match(/-?[\d.]+/g)!.map(Number)
   return { spade: px(sx, sy), px, scale }
 }
@@ -86,9 +92,9 @@ describe('the rounds (GP §4)', () => {
           trays.length !== [1, 2, 3, 5, 1][level - 1],
           g.job !== (['beds', 'beds', 'beds', 'planter', 'shelf'] as const)[level - 1],
           g.fence !== (level === 3),
-          trays.some((n) => n < 8 || n > (level === 4 ? 72 : level === 5 ? 40 : 36)),
+          trays.some((n) => n < 8 || n > [36, 48, 28, 72, 45][level - 1]!),
           trays.some((n) => n === 7 || n === 10) || row === 5,
-          level <= 3 && (plot.cols > 10 || plot.rows > 7),
+          level <= 3 && (plot.cols > [10, 12, 7][level - 1]! || plot.rows > [7, 7, 4][level - 1]!),
           // Every number that needs a bed has one that fits its plot; level 1's plot has no room for the one long row.
           level <= 2 && beds.some((all) => all.length === 0),
           level === 1 && trays.some((n) => n <= plot.cols),
@@ -112,6 +118,10 @@ describe('the rounds (GP §4)', () => {
     expect(round(3).trays).toEqual([14, 13, 15])
     expect(round(4)).toMatchObject({ row: 4, trays: [12, 18, 20, 26, 28] })
     expect(round(5).trays).toEqual([12])
+  })
+
+  it('GP-15: has ten rounds or more at every level', () => {
+    for (const level of LEVELS) expect(ROUNDS.pool(level).length).toBeGreaterThanOrEqual(10)
   })
 
   it('GP-15: fewer than one round in four at level 1 can be done with 2 rows', () => {
@@ -362,6 +372,68 @@ describe('digging (GP-02)', () => {
   })
 })
 
+describe('a touch on the seedlings (GP-05)', () => {
+  const grips = (g: Stand): string[] =>
+    [...g.root.querySelectorAll('#art g[transform]')]
+      .map((e) => [e.getAttribute('transform') ?? '', e.innerHTML] as const)
+      .filter(
+        ([t, s]) => /^translate\(\S+ \S+\) rotate\(\S+\) scale/.test(t) && s.includes('#ff6b4a'),
+      )
+      .map(([t]) => t)
+  const turns = (g: Stand): number[] =>
+    grips(g).map((t) => Math.abs(Number(/rotate\((\S+)\)/.exec(t)?.[1])))
+  /** The middle of a tray, in the window's pixels. */
+  const trays = (g: Stand): (readonly [number, number])[] => {
+    const { px } = plotOf(g)
+    return [...g.root.querySelectorAll('#art g[transform]')]
+      .filter((e) => e.children[1]?.getAttribute('fill') === '#3fa99b')
+      .map((e) => {
+        const [x = 0, y = 0] = (e.getAttribute('transform') ?? '').match(/-?[\d.]+/g)!.map(Number)
+        return px(x + 40, y + 30)
+      })
+  }
+  for (const level of [1, 2, 3, 5] as const)
+    it(`makes them hop and their own spade wiggle, and changes nothing (level ${String(level)})`, () => {
+      for (const window of [WINDOWS.wide, WINDOWS.tall]) {
+        const g = stand(window, at(level, null))
+        const all = trays(g)
+        expect(all).toHaveLength(round(level).trays.length)
+        for (const [i, a] of all.entries()) {
+          const [was, line, before] = [made(g), g.line(), g.root.getElementById('art')?.innerHTML]
+          g.played.length = 0
+          g.send('down', a)
+          expect(g.played).toEqual(expect.arrayContaining(['hop', 'wobble']))
+          run(0.2)
+          // Only the spade that belongs to it, by its place among them.
+          for (const [j, t] of turns(g).entries())
+            expect(t > 1, `${String(i)} ${String(j)}`).toBe(j === i)
+          expect(g.root.getElementById('art')?.innerHTML).not.toBe(before)
+          g.send('move', [a[0] + 30, a[1] + 20])
+          g.send('up', [a[0] + 30, a[1] + 20])
+          run(1.5)
+          expect(Math.max(...turns(g))).toBe(0)
+          expect(made(g)).toEqual(was)
+          expect(g.line()).toBe(line)
+        }
+        g.game.stop()
+      }
+    })
+
+  it('SH-34: with reduce motion on nothing moves, and the spade lights up for a while', () => {
+    const g = stand(WINDOWS.wide, at(1, null), true)
+    const lit = (): boolean =>
+      (g.root.getElementById('art')?.innerHTML ?? '').includes('fill="#ffd23f"')
+    const was = grips(g)
+    expect(lit()).toBe(false)
+    g.tap(trays(g)[0]!)
+    run(0.2)
+    expect(lit()).toBe(true)
+    expect(grips(g)).toEqual(was)
+    run(1.5)
+    expect(lit()).toBe(false)
+  })
+})
+
 describe('along the fence (GP-17)', () => {
   const tray = (g: Stand, n: number) =>
     g.key(new RegExp(`tray of ${String(n)} (along the fence|back)`)).middle
@@ -396,6 +468,33 @@ describe('along the fence (GP-17)', () => {
 })
 
 describe('the planter (GP-18)', () => {
+  const PLACE = /stroke="#4a7d33"[^>]*stroke-dasharray|stroke-dasharray[^>]*stroke="#4a7d33"/g
+  it('has room to be seen for four trays at least, and always for one more', () => {
+    for (const [on, free] of [
+      ['00000', 4],
+      ['10000', 3],
+      ['11000', 2],
+      ['11100', 1],
+      ['11110', 1],
+      ['11111', 0],
+    ] as const) {
+      const g = stand(WINDOWS.wide, at(4, { on: [...on].map((c) => c === '1') }))
+      expect(g.root.getElementById('art')?.innerHTML.match(PLACE) ?? [], on).toHaveLength(free)
+      g.game.stop()
+    }
+  })
+
+  /** The path of a ghost's leaves and pot. */
+  const LEAVES = / d="([^"]{99,})"/.exec(ghost)?.[1] ?? '?'
+  it('shows what a full row is: the shape of a seedling under each of its arms', () => {
+    for (const row of [3, 4, 9]) {
+      const id = ROUNDS.pool(4).find((g) => g.row === row)!.id
+      const g = stand(WINDOWS.wide, at(4, null, id))
+      expect(g.root.getElementById('art')?.innerHTML.split(LEAVES)).toHaveLength(row + 1)
+      g.game.stop()
+    }
+  })
+
   for (const [shape, window] of Object.entries(WINDOWS))
     it(`a tap loads a tray or takes it off, and so does a drag (${shape})`, () => {
       const g = stand(window, at(4, null))
@@ -464,6 +563,24 @@ describe('the shelf (GP-19)', () => {
       expect(g.key('Submit').node.disabled).toBe(true)
     })
 
+  it('in a tall window a long bed stands up, in the window’s own plot, and turns with the phone', () => {
+    // 2 rows of 18 dug lying down, as they come back upright.
+    const lying = at(5, { beds: [b(2, 18)], shelf: [b(3, 12)] }, '36')
+    const g = stand(WINDOWS.tall, lying)
+    // Whichever way it lies, that is how big it is.
+    expect(g.said()).toContain('The plot is 6 by 18 holes.')
+    expect(g.key(/^One more row/).node.disabled).toBe(true)
+    g.press(/^Longer rows/)
+    expect(made(g).beds).toEqual([b(18, 3)])
+    g.press('Submit')
+    run(12)
+    expect(g.line()).toBe(words.RESULT.another)
+    g.game.stop()
+    const wide = stand(WINDOWS.wide, at(5, { beds: [b(18, 2)] }, '36'))
+    wide.press(/^One more row/)
+    expect(made(wide).beds).toEqual([b(3, 18)])
+  })
+
   it('takes six pictures at most', () => {
     const shelf = [b(2, 2), b(2, 3), b(2, 4), b(2, 5), b(3, 3), b(3, 5)]
     const g = stand(WINDOWS.wide, at(5, { beds: [b(3, 4)], shelf }))
@@ -471,6 +588,23 @@ describe('the shelf (GP-19)', () => {
     g.press('Take 2 rows of 2 off the shelf')
     g.press(/^Plant it/)
     expect(made(g).shelf).toHaveLength(6)
+  })
+})
+
+describe('the opening lines (GP-20)', () => {
+  it('are short, each in its own round, and the first asks for one hole each', () => {
+    expect(OPENINGS[1]).toBe('Dig one hole for every seedling')
+    const spec = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), '../../../specs/stalls/w04-garden-plots.md'),
+      'utf8',
+    )
+    for (const level of LEVELS) {
+      const g = stand(WINDOWS.wide, at(level, null))
+      expect(g.line()).toBe(OPENINGS[level])
+      expect(OPENINGS[level].split(' ').length).toBeLessThanOrEqual(8)
+      expect(spec).toContain(`**"${OPENINGS[level]}"**`)
+      g.game.stop()
+    }
   })
 })
 

@@ -10,11 +10,13 @@ import { byFence } from './crossing.ts'
 import { art } from './lessons.ts'
 import { grip, planFor, type Plan } from './plan.ts'
 import { parked, place, wagon } from './planter.ts'
+import { PICTURES } from './real.ts'
 import {
   complete,
   holes,
   inside,
   judge,
+  lay,
   nothing,
   ONE,
   ROUNDS,
@@ -34,11 +36,23 @@ import {
   rowGrid,
   shelfBoard,
   smallBed,
+  tagged,
   trayAt,
 } from './scene.ts'
 
 import { makeShow, type Showing } from './show.ts'
-import { LESSONS, levelOf, NAME, OPENING, OPENINGS, PLANT, RESULT, times } from './words.ts'
+import {
+  footOf,
+  LESSONS,
+  levelOf,
+  NAME,
+  OPENING,
+  OPENINGS,
+  PLANT,
+  REAL,
+  RESULT,
+  times,
+} from './words.ts'
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
 const within = (r: Rect, a: Point, by = 0): boolean =>
@@ -54,7 +68,8 @@ function read(was: unknown, g: Garden): Work | null {
     if (typeof x !== 'object' || x === null) return null
     const { rows, cols } = x as Record<string, unknown>
     const b = { rows: count(rows) ?? 0, cols: count(cols) ?? 0 }
-    return inside(b, g.plot) ? b : null
+    // A plot may stand up or lie down (GP-19): it was dug in one of the two.
+    return inside(g.job === 'shelf' ? lay(b, g.plot) : b, g.plot) ? b : null
   }
   const list = (x: unknown): (Bed | null)[] | null => (Array.isArray(x) ? x.map(bed) : null)
   const whole = (x: (Bed | null)[] | null): Bed[] | null => (x?.every((b) => b !== null) ? x : null)
@@ -94,6 +109,8 @@ type Held =
 
 /** How long the arrows at a spade go on asking to be pulled, in seconds. */
 const CALLS = 9
+/** GP-05: how long a tray and its spade go on answering a touch, in seconds. */
+const ANSWER = 1.1
 
 function make(shop: Shop): ShopGame<Garden> {
   const { stage } = shop
@@ -128,6 +145,8 @@ function make(shop: Shop): ShopGame<Garden> {
   let fly: { readonly to: number; readonly bed: Bed; readonly again: boolean; t: number } | null =
     null
   let called = 0
+  /** GP-05: a tray that was touched, where, and how far its answer has come. */
+  let nudge: { readonly i: number; readonly a: Point; t: number } | null = null
   let seed = 1
   let show: Showing | null = null
   let stale = false
@@ -181,11 +200,23 @@ function make(shop: Shop): ShopGame<Garden> {
       const up = held?.what === 'tray' && held.moved && held.i === i
       const lit = picked === i
       const r = block.tray
-      once(tray, [...Object.values(r), n, seed + i, gone, up, lit], () =>
-        gone || up ? empty(r, '#6fb24f') : trayAt(r, n, seed + i, { lit }),
-      )
+      const hop = nudge?.i === i && !shop.calm ? nudge : null
+      once(tray, [...Object.values(r), n, seed + i, gone, up, lit, hop?.t], () => {
+        if (gone || up) return empty(r, '#6fb24f')
+        if (block.tag) {
+          const y = hop ? Math.abs(Math.sin(hop.t * Math.PI * 2)) * (1 - hop.t) * 14 : 0
+          return tagged({ ...r, y: r.y - y }, n, lit)
+        }
+        // They hop one after another, whoever was touched first.
+        const high = (s: { x: number; y: number }): number => {
+          if (!hop) return 0
+          const late = Math.min(0.5, Math.hypot(s.x + r.x - hop.a.x, s.y + r.y - hop.a.y) / 700)
+          return Math.sin(clamp((hop.t - late) / 0.5, 0, 1) * Math.PI) * 24
+        }
+        return trayAt(r, n, seed + i, { lit, up: high })
+      })
       once(signs, [...Object.values(block.sign), n, gone, lit, b.rows, b.cols], () =>
-        gone ? '' : board(block.sign, n, lit) + math(block.math, times(b)),
+        gone ? '' : (block.tag ? '' : board(block.sign, n, lit)) + math(block.math, times(b)),
       )
     })
     spadeGs.forEach((el, i) => {
@@ -199,12 +230,18 @@ function make(shop: Shop): ShopGame<Garden> {
         shop.calm || called > CALLS || holes(bedOf(i)) > 1
           ? 0
           : Math.max(0, Math.sin(called * 4.4)) ** 2
-      const small = holes(bedOf(i)) <= 1
-      once(el, [Math.round(wave * 20), mine, small], () => spade(small ? wave : null, mine))
+      // GP-05: it is the one to be pulled, and says so whoever else is touched.
+      const asked = nudge?.i === i ? nudge.t : null
+      const small = holes(bedOf(i)) <= 1 || asked !== null
+      const out = asked === null || shop.calm ? wave : Math.abs(Math.sin(asked * Math.PI * 3))
+      const lit = mine || (asked !== null && shop.calm)
+      once(el, [Math.round(out * 20), lit, mine, small], () => spade(small ? out : null, lit, mine))
+      const turn =
+        asked === null || shop.calm ? 0 : Math.sin(asked * Math.PI * 7) * 17 * (1 - asked)
       const k = grip(q, spot(i).plot.c)
       el.setAttribute(
         'transform',
-        `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(k * (mine ? 1.12 : 1)).toFixed(3)})`,
+        `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${turn.toFixed(1)}) scale(${(k * (mine ? 1.12 : 1)).toFixed(3)})`,
       )
     })
   }
@@ -288,15 +325,15 @@ function make(shop: Shop): ShopGame<Garden> {
     const q = plan()
     const mine = g.job === 'planter' && !show
     const lit = held?.what === 'tray' && held.moved && overWagon(held.at)
-    const bare = !work.on.includes(true)
+    const loaded = work.on.filter(Boolean).length
     once(
       thingG,
-      [show !== null, mine, g.row, lit, bare, ...Object.values(q.planter), g.job, shelfKey()],
+      [show !== null, mine, g.row, lit, loaded, ...Object.values(q.planter), g.job, shelfKey()],
       () =>
         mine
           ? // What stood on it leaves its mark on the grass.
             q.trays.map((r) => empty(r, '#6fb24f')).join('') +
-            wagon(q.trailer, lit, bare) +
+            wagon(q.trailer, lit, loaded) +
             parked(q.planter, g.row, q.least)
           : g.job === 'shelf' && !show
             ? drawShelf(q)
@@ -315,7 +352,7 @@ function make(shop: Shop): ShopGame<Garden> {
   }
   /** A tray with its number on its front. */
   function small(r: Rect, n: number, seed: number, lit = false): string {
-    const h = Math.min(Math.max(plan().least * 1.5, r.h * 0.27), 52)
+    const h = Math.min(Math.max(plan().least * 1.5, r.h * (r.w < 150 ? 0.35 : 0.27)), 52)
     const w = Math.min(r.w * 0.76, h * 2.5)
     return (
       trayAt({ ...r, h: r.h - h + 11 }, n, seed, { lit }) +
@@ -379,7 +416,9 @@ function make(shop: Shop): ShopGame<Garden> {
     once(heldG, [h.i, ...Object.values(r)], () =>
       now().job === 'planter'
         ? small(r, n, seed + h.i, true)
-        : trayAt(r, n, seed + h.i, { lit: true }),
+        : plan().spots[h.i]?.block.tag
+          ? tagged(r, n, true)
+          : trayAt(r, n, seed + h.i, { lit: true }),
     )
     heldG.setAttribute(
       'transform',
@@ -445,7 +484,7 @@ function make(shop: Shop): ShopGame<Garden> {
         if (way === 'row') key.at(p.x, p.y + (by > 0 ? h - e : -e), Math.max(w, 60), e * 2)
         else key.at(p.x + (by > 0 ? w - e : -e), p.y, e * 2, Math.max(h, 60))
         const next = way === 'row' ? b.rows + by : b.cols + by
-        key.on(on && next >= 1 && next <= (way === 'row' ? g.plot.rows : g.plot.cols))
+        key.on(on && next >= 1 && next <= (way === 'row' ? p.rows : p.cols))
         key.name(`${NAME.more(g, i, way, by)}. ${NAME.bed(b)}`)
       }
     })
@@ -498,7 +537,7 @@ function make(shop: Shop): ShopGame<Garden> {
   const grew = (a: Bed, b: Bed): boolean => holes(b) > holes(a)
   /** GP-02: a bed gets a size of its own, by a tap or a key. */
   function dig(i: number, b: Bed): void {
-    if (!live() || !inside(b, now().plot)) return
+    if (!live() || !inside(b, spot(i).plot)) return
     const was = bedOf(i)
     if (!setBed(i, b)) return
     shop.play(grew(was, b) ? 'dig' : 'patter')
@@ -566,6 +605,14 @@ function make(shop: Shop): ShopGame<Garden> {
     shop.say(NAME.gone(b))
   }
 
+  /** GP-05: whoever touches the seedlings first sees them hop, and the spade they are waiting for. */
+  function answer(i: number, a: Point): void {
+    nudge = { i, a, t: 0 }
+    shop.play('hop')
+    shop.play('wobble')
+    stage.wake()
+  }
+
   // ── the finger ──
   const squareAt = (g: Grid, a: Point): Bed => ({
     rows: clamp(Math.ceil((a.y - g.y) / g.c), 1, g.rows),
@@ -627,6 +674,11 @@ function make(shop: Shop): ShopGame<Garden> {
         return
       }
       const tray = trayUnder(a)
+      const near1 = q.spots.findIndex(
+        ({ block }, i) =>
+          work.fence !== i && (within(block.tray, a, 4) || within(block.sign, a, 4)),
+      )
+      if (near1 >= 0) answer(near1, a)
       if (tray) held = { what: 'tray', i: tray[0], from: tray[1], start: a, at: a, moved: false }
     },
     move(a) {
@@ -639,7 +691,10 @@ function make(shop: Shop): ShopGame<Garden> {
       }
       held.at = a
       stale = true
-      if (held.what === 'tray') return
+      if (held.what === 'tray') {
+        nudge = null
+        return
+      }
       const p = spot(held.i).plot
       const was = bedOf(held.i)
       // A corner goes over to the next square a little past the middle of it, and comes back a little before.
@@ -728,7 +783,7 @@ function make(shop: Shop): ShopGame<Garden> {
       round = next
       work = read(was, next) ?? nothing(next)
       q = null
-      held = picked = fly = null
+      held = picked = fly = nudge = null
       show = null
       showG.replaceChildren()
       size = [...work.beds]
@@ -738,12 +793,13 @@ function make(shop: Shop): ShopGame<Garden> {
       shop.people([])
     },
     opening: () => OPENINGS[levelOf(now())],
+    foot: () => footOf(now()),
     told: () => (round ? NAME.job(round) : ''),
     work: () => work,
     ready: () => round !== null && complete(round, work),
     submit(): Judged {
       const g = now()
-      held = picked = fly = null
+      held = picked = fly = nudge = null
       const end = judge(g, work)
       show = makeShow({
         shop,
@@ -770,6 +826,11 @@ function make(shop: Shop): ShopGame<Garden> {
     layout() {
       held = null
       q = null
+      // GP-19: a plot that stands up in this window has its bed turned with it.
+      if (round?.job === 'shelf') {
+        const b = lay(bedOf(0), spot(0).plot)
+        if (setBed(0, b)) size[0] = b
+      }
       refresh()
     },
     frame(dt) {
@@ -798,6 +859,12 @@ function make(shop: Shop): ShopGame<Garden> {
             fly = null
             placeKeys()
           }
+        }
+        if (nudge) {
+          going = true
+          nudge.t += dt / ANSWER
+          if (nudge.t >= 1) nudge = null
+          stale = true
         }
         if (
           !shop.calm &&
@@ -832,6 +899,10 @@ export const GARDEN: Kind<Garden> = {
   opening: OPENING,
   rounds: ROUNDS,
   learn: { lessons: LESSONS, art },
+  story: {
+    ...REAL,
+    panels: REAL.panels.map((it, i) => ({ ...it, art: PICTURES[i] ?? '' })),
+  },
   room,
   make,
 }

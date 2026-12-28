@@ -67,6 +67,14 @@ export const seedling = (i: number, look: Look = 'calm'): string =>
   eyes(look) +
   mouth[look]
 
+/** Only the shape of one, pale: here a seedling will stand. */
+export const ghost =
+  path('M0 0V-9', { ink: '#fffdf0', w: 5 }) +
+  path(
+    'M0 -8C-4 -21 -17 -22 -20 -14C-16 -5 -5 -4 0 -8ZM0 -8C4 -23 15 -26 19 -19C17 -9 6 -5 0 -8ZM-12 1Q-13 -4 -7 -4H7Q13 -4 12 1L10 15Q9 20 3 20H-3Q-9 20 -10 15Z',
+    { fill: 'rgba(255,253,240,.42)', ink: '#fffdf0', w: 3.2 },
+  )
+
 const PETAL = [
   ['#ff7fa6', '#a8264f'],
   ['#ffd23f', '#b07a00'],
@@ -174,10 +182,15 @@ function rounded(x: number, y: number, w: number, h: number, r: number): string 
   return `M${f(x + r)} ${f(y)}H${f(x + w - r)}Q${f(x + w)} ${f(y)} ${f(x + w)} ${f(y + r)}V${f(y + h - r)}Q${f(x + w)} ${f(y + h)} ${f(x + w - r)} ${f(y + h)}H${f(x + r)}Q${f(x)} ${f(y + h)} ${f(x)} ${f(y + h - r)}V${f(y + r)}Q${f(x)} ${f(y)} ${f(x + r)} ${f(y)}Z`
 }
 /** The seedlings in it, but for the first `gone` of them. */
-export const crowd = (stand: Stand, gone: number, look: Look = 'calm'): string =>
+export const crowd = (
+  stand: Stand,
+  gone: number,
+  look: Look = 'calm',
+  up?: (s: Seat) => number,
+): string =>
   stand.seats
     .filter((s) => s.i >= gone)
-    .map((s) => at(s.x, s.y, stand.k, seedling(s.i, look)))
+    .map((s) => at(s.x, s.y - (up?.(s) ?? 0), stand.k, seedling(s.i, look)))
     .join('')
 export const seatOf = (stand: Stand, i: number): Seat =>
   stand.seats.find((s) => s.i === i) ?? { x: 0, y: 0, i }

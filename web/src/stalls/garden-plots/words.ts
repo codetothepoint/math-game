@@ -1,16 +1,27 @@
 // specs/stalls/w04-garden-plots.md §3 and §5: every word Garden Plots shows or a screen reader reads.
 import type { LessonPage } from '../bakery/logic/copy.ts'
 import type { Level } from '../shop/climb.ts'
+import type { Bit } from '../shop/board.ts'
+import { GIVEN } from '../shop/look.ts'
 import { listed } from '../shop/say.ts'
-import { holes, over, type Bed, type End, type Garden, type Kind, type Work } from './rounds.ts'
+import {
+  FIRST,
+  holes,
+  over,
+  type Bed,
+  type End,
+  type Garden,
+  type Kind,
+  type Work,
+} from './rounds.ts'
 
-export const OPENING = 'Dig a bed that fits every seedling'
+export const OPENING = 'Dig one hole for every seedling'
 export const OPENINGS: Readonly<Record<Level, string>> = {
   1: OPENING,
-  2: 'Dig two different beds for the same number',
-  3: 'One goes by the fence. Bed the others',
-  4: 'Load the trays that fill whole rows',
-  5: 'Find every bed for these seedlings',
+  2: 'Two different beds, one hole for every seedling',
+  3: 'Dig two beds. One tray needs the fence',
+  4: 'Load every tray that fills its rows',
+  5: 'Find every bed with one hole per seedling',
 }
 export const levelOf = (g: Garden): Level =>
   g.job === 'planter' ? 4 : g.job === 'shelf' ? 5 : g.fence ? 3 : g.trays.length === 2 ? 2 : 1
@@ -52,11 +63,12 @@ const things = (n: number, one: string, more = `${one}s`): string =>
 export const NAME = {
   job(g: Garden): string {
     const [n = 0] = g.trays
-    const room = `${String(g.plot.rows)} rows of ${String(g.plot.cols)}`
+    const { rows, cols } = g.plot
+    const room = `${String(rows)} rows of ${String(cols)}`
     if (g.job === 'planter')
       return `The planter digs rows of ${String(g.row)}. The trays have ${listed(g.trays.map(String))} seedlings.`
     if (g.job === 'shelf')
-      return `The tray has ${String(n)} seedlings. One long row, 1 times ${String(n)}, is planted by the fence already. The plot has room for ${room}.`
+      return `The tray has ${String(n)} seedlings. One long row, 1 times ${String(n)}, is planted by the fence already. The plot is ${String(rows)} by ${String(cols)} holes.`
     if (g.fence)
       return `Three trays, with ${listed(g.trays.map(String))} seedlings. Each has a plot with room for ${room}.`
     return g.trays.length > 1
@@ -150,19 +162,34 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
   ],
 ]
 
-/** GP-24. */
+/** GP-24: what the page about the real world has to do with a round's own numbers. It gives no bed away. */
+export function footOf(g: Garden): Bit[] {
+  const n = (v: number): Bit => ({ chip: String(v), fill: '#fff3d0', ink: GIVEN })
+  const [a = 0, b = 0, c = 0] = g.trays
+  if (g.job === 'planter') return ['In that tray a full row has 12. Here it has ', n(g.row), '.']
+  if (g.job === 'shelf')
+    return ['72 can be 6 rows of 12, or 8 of 9. How many beds can ', n(a), ' be?']
+  if (g.fence) return ['One of ', n(a), ', ', n(b), ' and ', n(c), ' only makes one long row too.']
+  if (g.trays.length > 1)
+    return ['72 can be 6 rows of 12, or 8 of 9. Your ', n(a), ' can be two beds as well.']
+  return ['Your ', n(a), ' want straight rows too, with no hole to spare.']
+}
+/** GP-24, TS-57. */
 export const REAL = {
   title: 'Do gardeners really plant in rectangles?',
-  cards: [
+  panels: [
     {
       head: 'Seeds start in one',
       text: 'A common seed tray has 72 cells: 6 rows of 12. None goes to waste.',
     },
-    { head: 'Rows leave room', text: 'Straight rows leave a path to walk, water and weed.' },
+    {
+      head: 'Rows leave room',
+      text: 'Straight rows leave a path to walk on, and are easier to weed.',
+    },
     {
       head: 'Some bugs like long rows',
-      text: 'Some cicadas stay underground for 13 years, or 17. Both numbers only make one long row.',
+      text: 'Some cicadas stay underground for 13 years, or 17, and nobody is sure why. Both numbers only make one long row.',
     },
   ],
-  foot: 'Nobody is sure why. It may keep them out of step with whoever eats them.',
+  foot: footOf(FIRST),
 } as const
