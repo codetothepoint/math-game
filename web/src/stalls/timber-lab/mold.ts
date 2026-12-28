@@ -4,7 +4,7 @@
 import { comma } from '../shop/tens.ts'
 import type { Board, Round } from './rounds.ts'
 
-/** TL-24: what an old beam's carbon takes to halve. */
+/** TL-24: what the carbon-14 in an old beam takes to halve: a rare kind, and the only one that does. */
 export const CARBON_YEARS = 5730
 /** No year is shorter, so this many days is never too long a time for it. */
 const CARBON_DAYS = CARBON_YEARS * 365

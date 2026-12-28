@@ -21,7 +21,7 @@ export const EVENTS = [
 export type What = (typeof EVENTS)[number]
 export interface TownEvent {
   readonly what: What
-  /** "in 6 days". */
+  /** "on day 6". */
   readonly day: number
 }
 interface Both {

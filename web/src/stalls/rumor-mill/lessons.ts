@@ -7,6 +7,7 @@ import { TERM } from '../shop/look.ts'
 import { box, dot, f, path, see, text, wide } from '../shop/pen.ts'
 import { script, scriptSize, type Script } from '../shop/script.ts'
 import { GOLD, INK, PAPER } from '../shop/world-09.ts'
+import { CHALK } from './draw.ts'
 
 type P = readonly [x: number, y: number]
 interface Area {
@@ -17,12 +18,13 @@ interface Area {
 }
 const HALO = '#e3edea'
 /** The two lines, as the round's graph has them, but dark enough for paper. */
-const ADDS = '#b9791a'
-const TIMES = '#b9472f'
+const ADDS = CHALK.adds.dark
+const TIMES = CHALK.multiplies.dark
+const DASHED = `stroke-dasharray="${CHALK.adds.dash ?? ''}"`
 /** Beads: what was there, and what has just come. */
 const BEADS = {
-  adds: ['#f0c35c', '#d8921f'],
-  multiplies: ['#f2a58f', '#cf5a3d'],
+  adds: ['#f6ecd9', '#bda583'],
+  multiplies: ['#c9e795', '#79ad35'],
 } as const
 
 const arc = (from: P, by: P, to: P, ink: string, w = 3.2): string => {
@@ -216,7 +218,7 @@ export const art: LessonArt = (book, page, all, t, calm) => {
     }
     return (
       q.axes +
-      path(q.line(adds, k), { ink: ADDS, w: 5 }) +
+      path(q.line(adds, k), { ink: ADDS, w: 5, more: DASHED }) +
       path(q.line(times, k), { ink: TIMES, w: 5 }) +
       (named
         ? names('linear', 'exponential', TERM, 1.3)
@@ -263,7 +265,7 @@ export const art: LessonArt = (book, page, all, t, calm) => {
     q.axes +
     path(q.line(post), { ink: TIMES, w: 5 }) +
     path(q.line(plain), { ink: ADDS, w: 3.4, more: 'stroke-dasharray="3 9"' }) +
-    see(step(0), path(q.line(head), { ink: ADDS, w: 5 })) +
+    see(step(0), path(q.line(head), { ink: ADDS, w: 5, more: DASHED })) +
     ring(ex, ey, size * 0.62) +
     see(step(1), ring(lx, ly, size * 0.62)) +
     see(

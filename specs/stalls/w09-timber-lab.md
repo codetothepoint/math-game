@@ -26,7 +26,7 @@ The days go by, and on every board the mold grows or fades to its count on that 
 ## 4. Levels
 | Level | What is new |
 |-------|-------------|
-| 1 | Four rules, three days ahead |
+| 1 | Four rules, two to four days ahead |
 | 2 | Some rules in words: "loses 10% a day" beside `× 1.2` |
 | 3 | Further ahead, where a small daily share has time to matter |
 | 4 | Different clocks: halves every 3 days, doubles every 6 |
@@ -36,10 +36,11 @@ The banner's first line is "Line them up by mold on day 3." with the round's own
 
 - TL-20: **In every round** the order asked for is neither the order of today's boards nor its reverse, nor the order of the multipliers. The boards don't lie in the right order under the shelf either. The counts on that day are at least a tenth and a whole spot apart, each from the next, except at level 5. At most 400 spots on a board at any time, and at least 3.
 - TL-20a: **No giveaway** (HS-15). At levels 1 to 4 the board with the most today, and the one with the least, each end up in any one place in less than 45% of the rounds, and the biggest multiplier in less than half. Each of these ways to line them up works in less than 40% of a level's rounds: by one day's count, by adding the same number of spots every time, those that fade first and then by today's count, the share taken for the multiplier. At levels 1 to 4 at least one board grows and one fades.
+- TL-20b: **The days a level asks for come up about as often as each other**, although most boards that can be made fit only the nearest: at levels 1, 2 and 5 none is asked for in more than two rounds of five, and at levels 3 and 4 in more than one of five.
 - TL-21: Level 1: multipliers 0.5, 0.8, 0.9, 1.1, 1.2, 1.5, 2 and 3, two to four days.
 - TL-22: Level 2: two of the four rules are in words, on the same label, and no chip says the multiplier: 200 on its chip, and "loses 10% a day". In about a third of the rounds a tenth is left on one ("loses 90% a day") while another loses a tenth; those are always for day 2, since after that nothing is left to see. No board says "gains 50%", which the lesson works out. The days and the other multipliers are level 1's.
 - TL-23: Level 3: 8 to 20 days, multipliers from 0.9 to 1.15.
-- TL-24: Level 4: the rule in words with its power under it, `240 × 0.5^(12/3)`: "halves every 3 days". The day is one at which every exponent is whole. In about a third of the rounds one board is an old beam: dots of carbon in place of mold, which halves every 5,730 years, so it hardly changes at all. Its power is written `0.5^(12 days / 5,730 years)` where its label has room for it, and else its words say it all. Its tag says "old beam". Carbon isn't mold, so in these rounds the banner is "Line them up by spots on day 12.", the second line "Fewest first. The pictures show today.", and the shelf goes from "fewest spots" to "most spots".
+- TL-24: Level 4: the rule in words with its power under it, `240 × 0.5^(12/3)`: "halves every 3 days". The day is one at which every exponent is whole. In about a third of the rounds one board is an old beam: dots of carbon-14 in place of mold, the one rare kind of carbon that fades: it halves every 5,730 years, so it hardly changes at all. To a screen reader they are "dots of rare carbon", and nowhere is it said of carbon itself that it halves. Its power is written `0.5^(12 days / 5,730 years)` where its label has room for it, and else its words say it all. Its tag says "old beam". Carbon isn't mold, so in these rounds the banner is "Line them up by spots on day 12.", the second line "Fewest first. The pictures show today.", and the shelf goes from "fewest spots" to "most spots".
 - TL-25: Level 5: all four start with the same count, so only the rules differ. Each is one of `b^days`, `b^(2 × days)` ("twice a day") and `b^(days/2)` ("every 2 days"), and at least one of them looks as if it did less than it does: its multiplier is nearer to 1 than another's that grows (or fades) as it does, and yet it does more. All four may grow, or all fade. The day is an even one, from 2 to 10. On the day asked for they are at least 2 spots and a hundredth apart.
 - TL-26: Fixed first rounds, the boards as they lie from the left:
 
@@ -48,7 +49,7 @@ The banner's first line is "Line them up by mold on day 3." with the round's own
 | 1 | 200 × 0.9, 10 × 2, 320 × 0.5, 120 × 1.2 | 3 | 40, 80, 146, 207 |
 | 2 | 300 loses 50% a day, 35 × 2, 200 loses 10% a day, 80 × 1.2 | 2 | 75, 115, 140, 162 |
 | 3 | 40 × 1.1, 120 × 0.95, 160 × 0.9, 90 × 1.05 | 10 | 56, 72, 104, 147 |
-| 4 | 320 halves every 3 days, 20 doubles every 6, 120 halves every 12, 90 of old carbon | 12 | 20, 60, 80, 90 |
+| 4 | 320 halves every 3 days, 20 doubles every 6, 120 halves every 12, 90 of rare carbon | 12 | 20, 60, 80, 90 |
 | 5 | 100 each: 1.1 twice a day, 0.9 twice a day, 1.2 a day, 0.8 a day | 4 | 41, 43, 207, 214 |
 
 - TL-27: A count that isn't whole is shown to the nearest spot.
@@ -79,13 +80,14 @@ The banner's first line is "Line them up by mold on day 3." with the round's own
 |---------|---------|-------|
 | Boards on a rack in a damp room | They do it on purpose | "Forest Service researchers treat boards, then put mold on them." |
 | A bare board thick with mold beside a clean one | Then they wait | "In one study, bare boards were thick with mold after a week." |
-| A beam, and a clock with years on it | Old wood keeps time | "Carbon in wood halves every 5,730 years. That tells its age." |
+| A beam, and a clock with years on it | Old wood keeps time | "One rare kind of carbon in wood halves every 5,730 years. That tells its age." |
 
   Last line: "Real mold isn't this neat. But the best spray still wins over time."
 
 ## 6. On the screen
 - TL-40: Wide: the shelf over the whole width, the boards not yet placed under it, the calculator and Submit at the right. The counts take the place of all of those, on the shelf itself, with Again and Next under them. In a low window the buttons have a column of their own at the right, from top to bottom, so that the calculator has room beside it. The unfolded phone: the shelf, the boards, and one row of buttons. Upright: the shelf stands, with the 1st place on top and the 4th at its foot, the boards lie beside it, and each count comes up beside its board, where they lay.
 - TL-41: A board is only as big as it must be for its spots to be told apart, and its rule at least 14 dp, or 13 on the narrowest boards. A label says all it can in the room it has: words and power; or, where there is too little, the one of the two that says it all. A small board has no "today" tag, since the banner says so. Where a count's card has room, a bar shows it as well.
+- TL-44: **Beside the open calculator every board's rule can be read**, in every window but the lowest phone on its side with a notch (568 by 320), where it lies over the boards and is dragged or put away. The boards glide out of its way, and their wood shrinks or goes. Where there is room for the shelf as well, from 800 by 360 and 400 by 860 up less what a notch takes, everything is still played with beside it; in a wide window the shelf stands then, as it does upright. Where there isn't (375 by 667, 667 by 375 and the like), only the four boards are there, each with its place if it has one and there is room to say so, and taking a board up puts the calculator away. What was typed stays in it. A label with too little room for all of a rule has its power there and not its words, because that is what is typed, in letters of at least 12 dp. In the very smallest windows the calculator itself gives a little of its width or its height.
 - TL-42: By keys and by ear: each board is a button that says its count, its rule and where it is; pressing it takes it up, and pressing a place puts it there. The result reads every count from left to right.
 - TL-43: Sounds: a wooden tap as a board is set down, a rattle where two trade; a tick for every day and a soft pop now and then as mold grows; notes that rise as the counts do, a thump for one that goes down, and a bell for a right one.
 

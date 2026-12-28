@@ -375,7 +375,7 @@ describe('the calculator (HS-20 to HS-22)', () => {
       const seven = g.key('7')
       const eight = g.key('8')
       expect(eight.middle[0] - seven.middle[0]).toBeGreaterThanOrEqual(48)
-      expect(g.key('4').middle[1] - seven.middle[1]).toBeGreaterThanOrEqual(44)
+      expect(g.key('4').middle[1] - seven.middle[1]).toBeGreaterThanOrEqual(48)
       const x = seven.middle[0]
       g.drag([x + 60, g.key(CLOSE).middle[1] - 8], [x + 20, g.key(CLOSE).middle[1] + 20])
       expect(g.key('7').middle[0]).toBeLessThan(x)
@@ -393,6 +393,70 @@ describe('the calculator (HS-20 to HS-22)', () => {
       run(9)
       g.press('Next')
       expect(g.all(NAME)).toHaveLength(1)
+    })
+})
+
+describe('beside the calculator (TL-44)', () => {
+  const CLOSE = 'Close the calculator'
+  const beside = (window: Size): Plan =>
+    planOf(frameOf(viewOf(window), shapeOf(...window)), first(1), true)
+  for (const [name, window] of Object.entries({ wide: WINDOWS.wide, tall: WINDOWS.tall }))
+    it(`the shelf and the boards are still played with in a ${name} window`, () => {
+      const g = open(part, { window, kept: begin(1) })
+      g.press('Calculator')
+      run(1)
+      expect(beside(window).reads).toBe(false)
+      const view = viewOf(window)
+      const { homes, places } = beside(window)
+      const to = (r: Rect | undefined): At => [
+        ((r?.x ?? 0) + (r?.w ?? 0) / 2 - view.left) / view.dp,
+        ((r?.y ?? 0) + (r?.h ?? 0) / 2 - view.top) / view.dp,
+      ]
+      g.drag(to(homes[2]), to(places[0]))
+      expect(shelf(g)).toEqual([2, null, null, null])
+      g.tap(to(homes[1]))
+      g.tap(to(places[3]))
+      expect(shelf(g)).toEqual([2, null, null, 1])
+      expect(g.all(CLOSE)).toHaveLength(1)
+    })
+  for (const window of [
+    [375, 667],
+    [667, 375],
+    [320, 568],
+  ] as const)
+    it(`where there are only the rules, in ${window.join(' by ')}, taking a board up puts it away`, () => {
+      expect(beside(window).reads).toBe(true)
+      const g = open(part, { window, kept: begin(1) })
+      const s = spots(1, window)
+      const opened = (): At => {
+        g.press('Calculator')
+        run(1)
+        expect(g.all(CLOSE)).toHaveLength(1)
+        expect(text(g)).toContain('320')
+        return boards(g)[2]?.middle ?? [0, 0]
+      }
+      // By a drag, which goes on into the place,
+      g.drag(opened(), s.place(0))
+      expect(shelf(g)).toEqual([2, null, null, null])
+      expect(g.all(CLOSE)).toHaveLength(0)
+      // by a tap, which takes it up for a tap on a place,
+      g.tap(opened())
+      expect(g.all(CLOSE)).toHaveLength(0)
+      expect(boards(g)[2]?.node.getAttribute('aria-pressed')).toBe('true')
+      g.tap(s.place(3))
+      expect(shelf(g)).toEqual([null, null, null, 2])
+      // and by its key.
+      opened()
+      press(g, 0)
+      expect(g.all(CLOSE)).toHaveLength(0)
+      expect(g.all(PLACE).length).toBeGreaterThan(2)
+      // What was typed is there when it is opened again.
+      press(g, 0)
+      g.press('Calculator')
+      g.press('7')
+      g.press(CLOSE)
+      g.press('Calculator')
+      expect(text(g)).toContain('7')
     })
 })
 

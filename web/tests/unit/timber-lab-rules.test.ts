@@ -229,6 +229,32 @@ describe('the rounds (§4)', () => {
     }
   })
 
+  it('TL-20b: the days come up about as often as each other', () => {
+    for (const level of LEVELS) {
+      const rounds = ROUNDS.pool(level)
+      const most = Math.max(
+        ...rounds.map((r) => rounds.filter((other) => other.day === r.day).length),
+      )
+      expect(most / rounds.length, String(level)).toBeLessThan(
+        level === 3 || level === 4 ? 0.2 : 0.4,
+      )
+    }
+    // Each of the days there are to choose from.
+    expect(new Set(ROUNDS.pool(1).map((r) => r.day))).toEqual(new Set([2, 3, 4]))
+    expect(new Set(ROUNDS.pool(5).map((r) => r.day))).toEqual(new Set([2, 4, 6, 8, 10]))
+  })
+  it('TL-24, TL-32: never says that carbon halves, but only the rare kind that does', () => {
+    const said = JSON.stringify([
+      words.REAL,
+      words.LESSONS,
+      ROUNDS.pool(4).flatMap((r) => [
+        words.told(r),
+        r.boards.map((_, i) => words.NAME.board(r, i)),
+      ]),
+    ])
+    expect(said).toMatch(/carbon/i)
+    expect(said.replaceAll(/(?:[Oo]ne rare kind of|rare) carbon/g, '')).not.toMatch(/carbon/i)
+  })
   it('TL-21 to TL-25: hold what their level is for', () => {
     const growing = (r: Round): number => r.boards.filter((b) => b.by > 100).length
     for (const r of all) {
@@ -576,7 +602,7 @@ describe('the words (§3, §5, TL-42)', () => {
     expect(spoken(words.goalOf(first(3)))).toBe('Line them up by mold on day 10.')
     expect(words.openingOf(first(3))).toBe('Least first. The pictures show today.')
     expect(words.NAME.board(first(4), 3)).toBe(
-      '90 dots of carbon in an old beam today, times 0.5, to the power of 12 days divided by 5,730 years, halves every 5,730 years',
+      '90 dots of rare carbon in an old beam today, times 0.5, to the power of 12 days divided by 5,730 years, halves every 5,730 years',
     )
   })
 

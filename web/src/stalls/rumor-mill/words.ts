@@ -99,9 +99,8 @@ export const SIGN = {
   },
   tickets: 'Drag each event',
   event: (what: What): string => upper(what),
-  /** On a ticket: "in", the number on its blue chip, "days". */
-  in: 'in',
-  days: 'days',
+  /** On a ticket, before "day" and its number on a blue chip: the same as the graph says under it. */
+  on: 'on',
   day: (day: number): string => `day ${String(day)}`,
   /** RM-24: the calendar's page, and what is on it until a day is picked. */
   save: 'Save the date',
@@ -148,7 +147,7 @@ export const NAME = {
   event(job: Job, work: Work, event: number): string {
     const { what, day } = eventOf(job, event)
     const at = cardOf(work, event)
-    return `${what}, in ${String(day)} days: ${at === null ? 'not sent yet' : SIGN.by(job, at)}`
+    return `${what}, on ${SIGN.day(day)}: ${at === null ? 'not sent yet' : SIGN.by(job, at)}`
   },
   card: spokenWay,
   slider: 'Save the date: the day',
@@ -162,7 +161,7 @@ export function told(job: Job): string {
   if (job.kind === 'day') return `${ways} The days go from 1 to ${String(job.last)}.`
   const events = job.events.map((_, i) => {
     const { what, day } = eventOf(job, i)
-    return `${what} in ${String(day)} days`
+    return `${what} on ${SIGN.day(day)}`
   })
   return `${ways} The events: ${events.join(', ')}.`
 }

@@ -2,6 +2,7 @@
 // of level 5, the calculator, and the graph and the list that take their places. While the calculator is open the cards make way for
 // it, where there is room for that, so that both rules can still be read (RM-43).
 import type { View } from '../../town-games/stage.ts'
+import { PANEL } from '../calculator/calculator.ts'
 import type { Rect, Shape } from '../shop/kind.ts'
 import { wide } from '../shop/pen.ts'
 import { fitScript } from '../shop/script.ts'
@@ -47,8 +48,8 @@ export interface Plan extends Frame {
   readonly graph: Rect
   readonly list: Rect
 }
-/** The calculator's panel, in dp (../calculator/calculator.ts), and what is left clear beside it. */
-const PANEL = { w: 276, h: 300, gap: 8 }
+/** What is left clear beside the calculator's panel. */
+const CLEAR = 8
 const FINGER = 48
 const STRIP = 104
 
@@ -56,9 +57,10 @@ const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(
 const rect = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h })
 const end = (r: Rect): number => r.y + r.h
 
-function cardOf(box: Rect, job: Job, card: Card): CardPlan {
+/** `stacked`: one over the other beside the calculator, where every bit of its width is its places'. */
+function cardOf(box: Rect, job: Job, card: Card, stacked: boolean): CardPlan {
   const send = job.kind === 'send'
-  const pad = box.w < 200 ? 7 : 10
+  const pad = box.w < 200 || (stacked && box.w < 230) ? 7 : 10
   const gap = box.w < 330 ? 5 : 7
   const table = job.level === 3
   const cols = (box.w >= 290 && box.h < 260) || box.h < 190 ? 4 : 2
@@ -227,14 +229,14 @@ export function planOf(view: View, shape: Shape, job: Job, open: boolean): Plan 
   const send = job.kind === 'send'
   // From the scene's top to the big button's, in a window held upright.
   const all = up ? end(paper) - scene.y : scene.h
-  const [pw, ph] = [PANEL.w * dp + PANEL.gap, PANEL.h * dp + PANEL.gap]
+  const [pw, ph] = [PANEL.w * dp + CLEAR, PANEL.h * dp + CLEAR]
   let place = scene
   let tray: Rect = paper
   // Nor do two cards with room for four tickets fit side by side in the smallest windows.
   let stack = up || scene.w < 290 || (send && scene.h < 215)
   let head = true
   let low = false
-  if (open && !up && scene.w - pw >= 300) {
+  if (open && !up && scene.w - pw >= 218) {
     const least = send ? 2 * 96 + 8 : STRIP + 2 * 48 + 16
     if (scene.h >= least) {
       place = rect(scene.x, scene.y, scene.w - pw, scene.h)
@@ -274,7 +276,7 @@ export function planOf(view: View, shape: Shape, job: Job, open: boolean): Plan 
       : paper.h
   return {
     ...frame,
-    cards: [cardOf(boxes[0], job, 0), cardOf(boxes[1], job, 1)],
+    cards: [cardOf(boxes[0], job, 0, open), cardOf(boxes[1], job, 1, open)],
     tray: low ? rect(tray.x, tray.y, 0, 0) : tray,
     head: head
       ? inside

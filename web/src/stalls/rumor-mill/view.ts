@@ -363,8 +363,13 @@ function make(shop: Shop): ShopGame<Job> {
     },
     cancel() {
       calc.cancel()
+      if (held?.what === 'ticket' && held.to) shop.play('back')
       held = null
       stale = true
+    },
+    // RM-02: another finger puts back what is held.
+    also() {
+      if (held) finger.cancel?.()
     },
   }
   const dayLast = (): number => {
@@ -438,20 +443,17 @@ function make(shop: Shop): ShopGame<Job> {
   }
 
   // Over everything in the room; and over that only what the finger holds.
-  const calc = makeCalculator(shop)
+  const calc = makeCalculator(shop, () => {
+    if (!round || show) return
+    // The cards make way for it, or come back (RM-43).
+    open = calc.isOpen()
+    place(true)
+  })
   const top = G()
-  const opener = stage.scope.root.querySelector<HTMLElement>('[aria-label="Calculator"]')
-  /** It has a place while the player can still change what they made, and none beside a result. */
-  function placeCalc(): void {
-    const { calc: b, room } = p()
-    const { left, top: y } = shop.at().view
-    calc.layout(show ? { x: left - 999, y: y - 999, w: 0, h: 0 } : b, room)
-    if (opener) opener.hidden = show !== null
-  }
   /** `glide`: the tickets go to where they belong by themselves. */
   function place(glide: boolean): void {
     plan = graph = null
-    placeCalc()
+    calc.layout(p().calc, p().room)
     placeKeys()
     const { slider } = p()
     if (slider) knobX = xOf(slider, dayLast(), day() ?? 1)
@@ -476,6 +478,7 @@ function make(shop: Shop): ShopGame<Job> {
       busy = [1, 1]
       glow = [0, 0, 0]
       flip = 1
+      calc.away(false)
       open = calc.isOpen()
       stale = true
       nameKeys()
@@ -488,11 +491,10 @@ function make(shop: Shop): ShopGame<Job> {
     submit(): Judged {
       const [job, set] = [j(), w()]
       held = chosen = null
-      calc.close()
-      open = false
+      // It has a place while the player can still change what they made, and none beside a result.
+      calc.away(true)
       plan = null
       const steps = daysOf(job, set)
-      placeCalc()
       return { right: isRight(job, set), line: lineFor(job, set), steps, told: cameTo(job, set) }
     },
     again: () => (round && work ? again(round, work) : null),
@@ -505,10 +507,6 @@ function make(shop: Shop): ShopGame<Job> {
     },
     frame(dt) {
       if (!round || !work) return false
-      if (calc.isOpen() !== open && !show) {
-        open = calc.isOpen()
-        place(true)
-      }
       let going = false
       const to = (v: number, aim: number, speed: number): number => {
         const next = shop.calm ? aim : near(v, aim, dt, speed)

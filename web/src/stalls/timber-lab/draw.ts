@@ -6,7 +6,7 @@ import type { Rect } from '../shop/kind.ts'
 import { box, dot, f, f2, fitted, path, put, see, text, wide } from '../shop/pen.ts'
 import { GOLD, GOLDEN, INK, MISS, PAPER } from '../shop/world-09.ts'
 import { evenly } from './label.ts'
-import { ENDS, SEAM, type Plan } from './plan.ts'
+import { ENDS, RIM, SEAM, type Plan } from './plan.ts'
 import type { Spot } from './spots.ts'
 
 const WOOD = { face: '#d9ae7a', edge: '#6a4326', grain: 'rgba(140,88,46,.36)' }
@@ -15,7 +15,7 @@ const SHADE = 'rgba(40,25,50,.27)'
 const SHELF = { fill: '#8a6a58', slot: 'rgba(50,30,40,.28)', slotI: '#5e4438', line: '#e7cfa2' }
 
 const MOLD = { tones: ['#557a5a', '#6b9169', '#456450'], ink: '#22372c' } as const
-/** An old beam has dots of carbon in place of mold. */
+/** An old beam has dots of rare carbon in place of mold. */
 const CARBON = { tones: ['#40384a', '#584d60', '#2f2838'], ink: '#1c1526' } as const
 
 // ── a board ──
@@ -24,9 +24,18 @@ export const tagOf = (w: number, words: string): Rect => {
   const tw = wide(words, TAG) + 14
   return { x: w - tw - 4, y: 4, w: tw, h: 19 }
 }
+/** And at the other corner, where it stands on the shelf. */
+export const placeTag = (words: string): Rect => ({ x: 4, y: 4, w: wide(words, TAG) + 14, h: 19 })
 /** The wood with its label under it, from its corner. `label`: what is written there. */
 export function plank(w: number, wood: number, h: number, old: boolean, label: string): string {
   const { face, edge, grain } = old ? OLD : WOOD
+  // TL-44: all label, with its wood round it.
+  if (wood <= 0)
+    return (
+      box(0, 0, w, h, 8, { fill: face, ink: edge, w: 2.2 }) +
+      box(RIM, RIM, w - 2 * RIM, h - 2 * RIM, 5, { fill: PAPER, ink: edge, w: 1.2 }) +
+      label
+    )
   let lines = ''
   const rows = Math.max(3, Math.round(wood / 13))
   for (let i = 0; i < rows; i++) {

@@ -665,12 +665,12 @@ describe('the words (§3 to §6)', () => {
   it('RM-41: say by ear what is where, the job, and what each reached beside the other way', () => {
     const j = first(1)
     const w = send(j, fresh(j), 0, 1)
-    expect(words.NAME.event(j, w, 0)).toBe('Movie night, in 6 days: by post')
-    expect(words.NAME.event(j, w, 1)).toBe('Town fair, in 10 days: not sent yet')
+    expect(words.NAME.event(j, w, 0)).toBe('Movie night, on day 6: by post')
+    expect(words.NAME.event(j, w, 1)).toBe('Town fair, on day 10: not sent yet')
     expect(words.told(j)).toBe(
       'Flyers reach 200 more people every day: people equals 200 times days. ' +
         'A post starts with 10 people, doubles every day: people equals 10 times 2 to the power of days. ' +
-        'The events: Movie night in 6 days, Town fair in 10 days, Bake sale in 3 days, Big game in 8 days.',
+        'The events: Movie night on day 6, Town fair on day 10, Bake sale on day 3, Big game on day 8.',
     )
     expect(words.cameTo(j, answer(j))).toContain(
       'Big game, day 8: 2,560 by post, and 1,600 by flyer.',

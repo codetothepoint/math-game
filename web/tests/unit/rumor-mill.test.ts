@@ -1,6 +1,7 @@
 // specs/stalls/w09-rumor-mill.md §2 to §6: the Rumor Mill as it is played.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { People9 } from '../../src/places/world-09/people.js'
+import { panelIn } from '../../src/stalls/calculator/calculator.ts'
 import { chartOf } from '../../src/stalls/rumor-mill/graph.ts'
 import { planOf, type Plan } from '../../src/stalls/rumor-mill/plan.ts'
 import type { Job } from '../../src/stalls/rumor-mill/rounds.ts'
@@ -150,12 +151,7 @@ describe('where everything is (RM-40, HS-06)', () => {
         g.press('Calculator')
         run(1)
         const p = planFor(window, level, true)
-        const panel = {
-          x: p.room.x + p.room.w - 276 / (1 / viewOf(window).dp),
-          y: p.room.y,
-          w: 276 * viewOf(window).dp,
-          h: 300 * viewOf(window).dp,
-        }
+        const panel = panelIn(p.room, viewOf(window).dp)
         for (const c of p.cards)
           expect(apart(c.box, panel), `${window.join()} ${String(level)}`).toBe(true)
         // And they are back when it is closed.
@@ -268,32 +264,42 @@ describe('a round (§2)', () => {
     }
   })
 
-  it('a second finger, or one that is taken away, puts it back', () => {
-    const g = start(1)
-    const p = planFor(WINDOWS.wide, 1)
-    const from = p.px(mid(p.homes[0]!))
-    g.send('down', from)
-    g.send('move', p.px(mid(p.cards[0].box)))
-    g.send('down', [400, 200], 'art', { pointerId: 2, isPrimary: false })
-    g.send('move', [100, 300], 'art', { pointerId: 2, isPrimary: false })
-    g.send('up', [100, 300], 'art', { pointerId: 2, isPrimary: false })
-    expect(cards(g)).toEqual([[], []])
-    g.send('cancel', p.px(mid(p.cards[0].box)))
-    run(1)
-    expect(cards(g)).toEqual([[], []])
-    g.drag(from, p.px(mid(p.cards[1].box)))
-    expect(cards(g)).toEqual([[], [0]])
+  it('RM-02: a second finger, or one that is taken away, puts it back', () => {
+    for (const how of ['second', 'gone'] as const) {
+      const g = start(1)
+      const p = planFor(WINDOWS.wide, 1)
+      const [from, card] = [p.px(mid(p.homes[0]!)), p.px(mid(p.cards[0].box))]
+      const where = (): readonly number[] => ticket(g, 0).middle
+      const was = where()
+      const before = art(g)
+      g.send('down', from)
+      g.send('move', card)
+      run(0.5)
+      if (how === 'second') g.send('down', [400, 200], 'art', { pointerId: 2, isPrimary: false })
+      else g.send('cancel', card)
+      run(1)
+      // It is back before the first finger goes, and that one has nothing any more.
+      expect(art(g)).toBe(before)
+      g.send('move', card)
+      g.send('up', card)
+      run(1)
+      expect(cards(g)).toEqual([[], []])
+      expect(where()).toEqual(was)
+      g.drag(from, p.px(mid(p.cards[1].box)))
+      expect(cards(g)).toEqual([[], [0]])
+      g.game.stop()
+    }
   })
 
   it('RM-41: by the keys a ticket goes on from the tray to each way and back, and says so', () => {
     const g = start(1)
     const name = (): string | null => ticket(g, 0).node.getAttribute('aria-label')
-    expect(name()).toBe('Movie night, in 6 days: not sent yet')
+    expect(name()).toBe('Movie night, on day 6: not sent yet')
     ticket(g, 0).node.click()
-    expect(name()).toBe('Movie night, in 6 days: by flyer')
-    expect(g.said()).toBe('Movie night, in 6 days: by flyer')
+    expect(name()).toBe('Movie night, on day 6: by flyer')
+    expect(g.said()).toBe('Movie night, on day 6: by flyer')
     ticket(g, 0).node.click()
-    expect(name()).toBe('Movie night, in 6 days: by post')
+    expect(name()).toBe('Movie night, on day 6: by post')
     ticket(g, 0).node.click()
     expect(cards(g)).toEqual([[], []])
     // The key is where the ticket is.

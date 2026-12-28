@@ -74,33 +74,20 @@ function screens(): string {
         dot(0, -1, 5, { fill: FACES[i % 5] ?? FACES[0], ink: INK, w: 1.5 }) +
         path('M-6 -10H6L4.5 -5H-4.5z', { fill: '#d9574a', ink: INK, w: 1.4 }),
     )
-  // From the phone out, more and more of them.
-  const rows: readonly (readonly [x: number, n: number, k: number, apart: number])[] = [
-    [108, 2, 1.15, 52],
-    [156, 4, 0.92, 34],
-    [198, 6, 0.72, 24.5],
-    [235, 9, 0.54, 16.6],
-  ]
-  let i = 0
-  rows.forEach(([x, n, , apart], r) => {
-    const next = rows[r + 1]
-    for (let j = 0; j < n; j++) {
-      const y = 75 + (j - (n - 1) / 2) * apart
-      if (r === 0) s += path(`M68 75L${f(x - 18)} ${f(y)}`, { ink: '#f2a58f', w: 2.4 })
-      if (next)
-        for (const m of [0, 1]) {
-          const to = Math.min(next[1] - 1, Math.round(((j + m * 0.6) / n) * next[1]))
-          s += path(
-            `M${f(x + 15)} ${f(y)}L${f(next[0] - 12)} ${f(75 + (to - (next[1] - 1) / 2) * next[3])}`,
-            { ink: 'rgba(242,165,143,.75)', w: 1.8 },
-          )
-        }
-      i++
+  // Each dares three more (RM-32): from the phone to 3, and from those to 9, and from those on past the edge.
+  const y = (n: number, j: number): number =>
+    75 + (j - (n - 1) / 2) * (n === 3 ? 49 : n === 9 ? 16.2 : 5.4)
+  const thread = 'rgba(242,165,143,.8)'
+  for (let j = 0; j < 3; j++) {
+    s += path(`M68 75L112 ${f(y(3, j))}`, { ink: thread, w: 2.6 })
+    for (let k = 3 * j; k < 3 * j + 3; k++) {
+      s += path(`M128 ${f(y(3, j))}L198 ${f(y(9, k))}`, { ink: thread, w: 2.2 })
+      for (let m = 3 * k; m < 3 * k + 3; m++)
+        s += path(`M208 ${f(y(9, k))}L262 ${f(y(27, m))}`, { ink: 'rgba(242,165,143,.5)', w: 1.5 })
     }
-  })
-  i = 0
-  for (const [x, n, k, apart] of rows)
-    for (let j = 0; j < n; j++) s += one(x, 75 + (j - (n - 1) / 2) * apart, i++, k)
+  }
+  for (let j = 0; j < 3; j++) s += one(126, y(3, j), j, 1.24)
+  for (let k = 0; k < 9; k++) s += one(204, y(9, k), k + 3, 0.56)
   return (
     s +
     box(16, 20, 58, 110, 11, { fill: INK, ink: '#1c1430', w: 2.4 }) +

@@ -7,7 +7,7 @@ import type { Rect } from '../shop/kind.ts'
 import { dot, f, path, see, text, wide } from '../shop/pen.ts'
 import { GOLD, INK, PAPER } from '../shop/world-09.ts'
 import { comma } from '../shop/tens.ts'
-import { colorOf } from './draw.ts'
+import { chalkOf, colorOf, markOf } from './draw.ts'
 import {
   better,
   curve,
@@ -28,12 +28,17 @@ const PALE = '#cfd9d6'
 type P = readonly [x: number, y: number]
 type Spot = readonly [x: number, y: number, w: number, h: number]
 interface Word {
+  /** The middle of it all. */
   readonly x: number
   readonly y: number
   readonly words: string
   readonly size: number
   readonly fill: string
+  /** Its line's mark stands before it. */
+  readonly keyed?: true
 }
+/** How much room that takes, in letters. */
+const KEY = 1.05
 /** A day that something happened on. */
 interface Mark {
   readonly day: number
@@ -62,7 +67,8 @@ export interface Chart {
   }[]
   /** "day", before the chips where they have only their numbers. */
   readonly axis: Word | null
-  readonly names: readonly Word[]
+  /** RM-13: each line's name, beside it or, where there is no room for that, with its mark before it. */
+  readonly names: readonly (Word & { readonly card: Card })[]
   readonly over: Word | null
   /** At a miss, how many each way reached: `at` counts the marks. */
   readonly numbers: readonly (Word & { readonly at: number })[]
@@ -73,9 +79,37 @@ export interface Chart {
 }
 const clash = (a: Spot, b: Spot): boolean =>
   a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]
-const spotOf = ({ x, y, words, size }: Word): Spot => {
-  const w = wide(words, size)
+/** Where hardly anything lies under it: its halo keeps it readable. */
+const leastOn = (all: readonly Word[], taken: readonly Spot[]): Word | null =>
+  all
+    .map((w) => ({ w, n: taken.filter((t) => clash(spotOf(w), t)).length }))
+    .reduce<{ w: Word; n: number } | null>((a, b) => (a && a.n <= b.n ? a : b), null)?.w ?? null
+/** Hundreds of places are tried for the same few words. */
+const widths = new Map<string, number>()
+function long(words: string, size: number): number {
+  const key = `${String(size)} ${words}`
+  const known = widths.get(key) ?? wide(words, size)
+  if (widths.size > 200) widths.clear()
+  widths.set(key, known)
+  return known
+}
+const spotOf = ({ x, y, words, size, keyed }: Word): Spot => {
+  const w = long(words, size) + (keyed ? KEY * size : 0)
   return [x - w / 2 - 2, y - size * 0.5, w + 4, size]
+}
+
+/** Moves the middles of a row of chips, in their order, no more than it takes for none to lie on another, or past the end. */
+function spread(row: readonly { i: number; w: number }[], xs: number[], end: number): void {
+  for (let k = 0; k < 40; k++)
+    row.forEach(({ i, w }, j) => {
+      const next = row[j + 1]
+      xs[i] = Math.min(xs[i] ?? 0, end + 1.5 - w / 2)
+      if (!next) return
+      const over = (w + next.w) / 2 - ((xs[next.i] ?? 0) - (xs[i] ?? 0))
+      if (over <= 0.05) return
+      xs[i] = (xs[i] ?? 0) - over / 2
+      xs[next.i] = (xs[next.i] ?? 0) + over / 2
+    })
 }
 
 export function chartOf(r: Rect, job: Job, work: Work): Chart {
@@ -101,30 +135,44 @@ export function chartOf(r: Rect, job: Job, work: Work): Chart {
   const x = (day: number): number =>
     left + ((end - left) * (day - graph.from)) / (graph.to - graph.from)
 
-  // The days under it: "day 3" where all of them fit, or their numbers, in two rows where they are close together.
+  // The days under it: "day 3" where all of them fit, or their numbers, and either in two rows where they are close together.
   const days = marks.map((m) => m.day)
   const under = (day: number, t: string): number =>
     Math.min(x(day), r.x + r.w - 7 - chipWide(t, size) / 2)
-  const rowsFor = (words: readonly string[]): number[] => {
+  /** Each in the first row it has room in, and where it has none, in the one it is least crowded in: `spread` sees to that. */
+  const rowsFor = (words: readonly string[]): { rows: number[]; free: boolean } => {
     const ends = [-Infinity, -Infinity]
-    return words.map((t, i) => {
+    let free = true
+    const rows = words.map((t, i) => {
       const w = chipWide(t, size)
       const from = under(days[i] ?? 0, t) - w / 2
-      const row = ends.findIndex((e) => from >= e + 3)
-      ends[Math.max(0, row)] = from + w
-      return row < 0 ? 9 : row
+      const first = ends.findIndex((e) => from >= e + 3)
+      if (first < 0) free = false
+      const row = first < 0 ? ((ends[0] ?? 0) <= (ends[1] ?? 0) ? 0 : 1) : first
+      ends[row] = Math.max(ends[row] ?? 0, from) + w
+      return row
     })
+    return { rows, free }
   }
   const long = days.map(SIGN.day)
-  const roomy = rowsFor(long).every((q) => q === 0)
+  const set = rowsFor(long)
+  const roomy = set.free && (r.h >= 210 || set.rows.every((q) => q === 0))
   const words = roomy ? long : days.map(String)
-  const rows = rowsFor(words)
+  const { rows } = rowsFor(words)
   const deep = Math.max(...rows) > 0 ? 2 : 1
   const base = r.y + r.h - 12 - deep * size * 1.55
   const top = r.y + Math.max(24, size * 1.9)
   const y = (people: number): number => base - ((base - top) * people) / graph.top
+  // Two of a row that are too close stand a little to either side.
+  const xs = words.map((t, i) => under(days[i] ?? 0, t))
+  for (const row of [0, 1])
+    spread(
+      words.flatMap((t, i) => (rows[i] === row ? [{ i, w: chipWide(t, size) + 3 }] : [])),
+      xs,
+      r.x + r.w - 5.5,
+    )
   const chips = words.map((t, i) => ({
-    x: under(days[i] ?? 0, t),
+    x: xs[i] ?? 0,
     y: base + 8 + size * (0.68 + (rows[i] ?? 0) * 1.5),
     words: t,
     size,
@@ -142,6 +190,8 @@ export function chartOf(r: Rect, job: Job, work: Work): Chart {
   // What no word may lie on: the lines, the dots, and the words that are there already.
   const taken: Spot[] = []
   const dashes: Spot[] = []
+  /** Those of them that are read: a name may lie over a line if it must, and never over these. */
+  const read: Spot[] = []
   const line = (card: Card): P[] => {
     const out: P[] = []
     for (let d: number = graph.from; d <= graph.drawn + 1e-9; d += 0.1) {
@@ -168,7 +218,8 @@ export function chartOf(r: Rect, job: Job, work: Work): Chart {
     for (const c of [0, 1] as const) taken.push([x(m.day) - 9, yOf(c, m.day) - 9, 18, 18])
   }
   const people = wide(SIGN.people, size)
-  taken.push([left + 4, r.y + 4, people + 12, top - r.y - 4 + size * 0.2])
+  read.push([left + 4, r.y + 4, people + 12, top - r.y - 4 + size * 0.2])
+  taken.push(...read)
   const fits = (w: Word): boolean => {
     const s = spotOf(w)
     return (
@@ -183,7 +234,10 @@ export function chartOf(r: Rect, job: Job, work: Work): Chart {
     // Beside the dashes where that can be, and else over them.
     const free = all.filter(fits)
     const found = free.find((w) => !dashes.some((d) => clash(spotOf(w), d))) ?? free[0] ?? null
-    if (found) taken.push(spotOf(found))
+    if (found) {
+      taken.push(spotOf(found))
+      read.push(spotOf(found))
+    }
     return found
   }
 
@@ -207,33 +261,53 @@ export function chartOf(r: Rect, job: Job, work: Work): Chart {
         one(at - 13 - w / 2, top),
         one(at - 13 - w / 2, top + size * 1.2),
         one(at + 13 + w / 2, top),
+        // Under its arrow, with its end at the edge.
+        one(Math.min(at, r.x + r.w - 9 - w / 2), top + size * 1.5),
       ]
     })
     over = put(all)
   }
   // Each line's name, beside it where there is room, from its later end on.
   const named = size + 2.5
-  const names = ([0, 1] as const).flatMap((card): Word[] => {
+  const names: (Word & { card: Card })[] = []
+  const nameOf = (card: Card, ks: readonly number[], all: readonly P[]): void => {
     const t = SIGN.line(job, card)
-    const w = wide(t, named)
-    const l = lines[card]
-    const spots: Word[] = []
-    for (const k of [0.62, 0.7, 0.5, 0.8, 0.4, 0.9, 0.3, 0.97, 0.2]) {
-      const p = l[Math.round((l.length - 1) * k)]
-      if (!p) continue
-      const add = (dx: number, dy: number): void => {
-        spots.push({ x: p[0] + dx, y: p[1] + dy, words: t, size: named, fill: colorOf(job, card) })
-      }
-      add(-w / 2 - 12, -4)
-      add(-w * 0.3, -named * 1.1)
-      add(w / 2 + 12, 6)
-      add(w * 0.3, named * 1.1)
-      add(0, -named * 1.7)
-      add(0, named * 1.7)
-    }
-    const found = put(spots)
-    return found ? [found] : []
-  })
+    const spots = ks.flatMap((k): Word[] => {
+      const p = lines[card][Math.round((lines[card].length - 1) * k)]
+      if (!p) return []
+      return all.map(([dx, dy]) => {
+        return { x: p[0] + dx, y: p[1] + dy, words: t, size: named, fill: colorOf(job, card) }
+      })
+    })
+    const found = put(spots.filter((w) => fits(w) && nearer(w, card)))
+    if (found) names.push({ ...found, card })
+  }
+  /** Nobody takes it for the other line's. */
+  const nearer = (w: Word, card: Card): boolean => {
+    const [x0, y0, w0, h0] = spotOf(w)
+    const far = (l: readonly P[]): number =>
+      Math.min(
+        ...l.map(([lx, ly]) =>
+          Math.hypot(Math.max(x0 - lx, 0, lx - x0 - w0), Math.max(y0 - ly, 0, ly - y0 - h0)),
+        ),
+      )
+    return far(lines[card]) < far(lines[card ? 0 : 1])
+  }
+  for (const card of [0, 1] as const) {
+    const w = wide(SIGN.line(job, card), named)
+    nameOf(
+      card,
+      [0.62, 0.7, 0.5, 0.8, 0.4, 0.9, 0.3, 0.97, 0.2],
+      [
+        [-w / 2 - 12, -4],
+        [-w * 0.3, -named * 1.1],
+        [w / 2 + 12, 6],
+        [w * 0.3, named * 1.1],
+        [0, -named * 1.7],
+        [0, named * 1.7],
+      ],
+    )
+  }
   // A miss has both its numbers, wherever they can be read.
   const numbers = marks.flatMap((m, at): (Word & { at: number })[] => {
     if (job.kind === 'send' ? m.card === m.best : false) return []
@@ -282,6 +356,35 @@ export function chartOf(r: Rect, job: Job, work: Work): Chart {
       return found ? [{ ...found, at }] : []
     })
   })
+  // Those that found none so far look all along their line, and at last stand anywhere with their mark before them.
+  for (const card of [0, 1] as const) {
+    if (names.some((n) => n.card === card)) continue
+    const t = SIGN.line(job, card)
+    const w = wide(t, named)
+    nameOf(
+      card,
+      Array.from({ length: 48 }, (_, i) => 1 - (i + 0.5) / 48),
+      [0.2, 0.55, 1].flatMap((k) =>
+        [-1, 1].flatMap((side): P[] => [
+          [side * (w / 2 + 6 + 16 * k), 0],
+          [side * (w / 2 + 6), side * named * 1.5 * k],
+          [side * (w / 2 + 6), -side * named * 1.5 * k],
+          [0, side * named * (0.9 + k)],
+          [w * 0.35, side * named * (0.9 + k)],
+          [-w * 0.35, side * named * (0.9 + k)],
+        ]),
+      ),
+    )
+    if (names.some((n) => n.card === card)) continue
+    const grid: Word[] = []
+    const half = (w + KEY * named) / 2
+    for (let gy = r.y + 8 + named / 2; gy < base - named / 2 - 2; gy += 5)
+      for (let gx = left + 8 + half; gx < r.x + r.w - 7 - half; gx += 6)
+        grid.push({ x: gx, y: gy, words: t, size: named, fill: colorOf(job, card), keyed: true })
+    const clear = grid.filter((w) => !read.some((t) => clash(spotOf(w), t)))
+    const found = put(clear) ?? leastOn(clear, taken)
+    if (found) names.push({ ...found, card })
+  }
   let crossing: Chart['crossing'] = null
   if (right) {
     let [a, b] = [job.ahead - 1, job.ahead]
@@ -315,7 +418,11 @@ export function chartOf(r: Rect, job: Job, work: Work): Chart {
   }
 }
 
-const word = (w: Word): string => text(w.x, w.y, w.size, w.words, { fill: w.fill, halo: BOARD })
+const word = (w: Word): string =>
+  text(w.x + (w.keyed ? (KEY * w.size) / 2 : 0), w.y, w.size, w.words, {
+    fill: w.fill,
+    halo: BOARD,
+  })
 const arrow = (x: number, y: number, fill: string): string =>
   path(`M${f(x)} ${f(y - 11)}l9 12h-5v9h-8v-9h-5z`, { fill, ink: PAPER, w: 2.2 })
 
@@ -372,7 +479,11 @@ export function chart(c: Chart, day: number, lit: readonly number[], why: number
     lines += see(why, path(course('higher', graph.drawn), { ink: 'rgba(255,240,190,.42)', w: 17 }))
   for (const card of order) {
     const d = upto > graph.from ? course(card, upto) : ''
-    if (d) lines += path(d, { ink: EDGE, w: 8 }) + path(d, { ink: colorOf(job, card), w: 4.6 })
+    const { ink, dash } = chalkOf(job, card)
+    if (d)
+      lines +=
+        path(d, { ink: EDGE, w: 8 }) +
+        path(d, { ink, w: 4.6, ...(dash ? { more: `stroke-dasharray="${dash}"` } : {}) })
   }
   // Out of the top it goes on behind the edge.
   s +=
@@ -420,12 +531,21 @@ export function chart(c: Chart, day: number, lit: readonly number[], why: number
       k,
       gone1
         ? arrow(px, oy, BOARD)
-        : dot(px, oy, 5.2, { fill: BOARD, ink: colorOf(job, other), w: 2.6 }),
+        : markOf(chalkOf(job, other), px, oy, 5.4, {
+            fill: BOARD,
+            ink: colorOf(job, other),
+            w: 2.6,
+          }),
     )
     const r1 = (m.main ? 8 : 6) * pop
     s += off
       ? arrow(px, my, colorOf(job, m.card))
-      : dot(px, my, r1, { fill: colorOf(job, m.card), ink: PAPER, w: 2.6 })
+      : markOf(chalkOf(job, m.card), px, my, r1 + 1.6, { fill: PAPER, ink: INK, w: 1.6 }) +
+        markOf(chalkOf(job, m.card), px, my, r1 - 1.2, {
+          fill: colorOf(job, m.card),
+          ink: INK,
+          w: 1.8,
+        })
   })
   c.chips.forEach((q, i) => {
     s += see(
@@ -434,7 +554,17 @@ export function chart(c: Chart, day: number, lit: readonly number[], why: number
     )
   })
   if (day > graph.from)
-    s += c.names.map((w) => see(Math.min(1, (day - graph.from) / 2), word(w))).join('')
+    s += c.names
+      .map((w) => {
+        const [at] = spotOf(w)
+        const key = markOf(chalkOf(job, w.card), at + 2 + w.size * 0.36, w.y, w.size * 0.36, {
+          fill: w.fill,
+          ink: INK,
+          w: 1.6,
+        })
+        return see(Math.min(1, (day - graph.from) / 2), word(w) + (w.keyed ? key : ''))
+      })
+      .join('')
   if (c.over && upto >= graph.drawn - 1e-6) s += word(c.over)
   s += c.numbers
     .map((w) => see(Math.min(lit[w.at] ?? 0, job.kind === 'day' ? 1 : why), word(w)))

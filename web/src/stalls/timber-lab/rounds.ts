@@ -26,7 +26,7 @@ export interface Board {
   readonly words: boolean
   /** TL-24: its rule has a clock of its own: "halves every 3 days". */
   readonly clock: boolean
-  /** TL-24: an old beam, with dots of carbon in place of mold. `every` says nothing about it. */
+  /** TL-24: an old beam, with dots of rare carbon in place of mold. `every` says nothing about it. */
   readonly beam: boolean
 }
 export interface Round {
@@ -116,9 +116,20 @@ function some<T>(random: RandomSource, items: readonly T[], n: number): T[] {
 const between = (random: RandomSource, low: number, high: number): number =>
   low + Math.floor(random() * (high - low + 1))
 
+/**
+ * TL-20b: the days a level's rounds take in turn, because most boards that can be drawn fit only the nearest day. Level 2's
+ * have their share of day 2 already, in the rounds where a tenth is left. At levels 3 and 4 they come out even by themselves.
+ */
+const DAYS: Partial<Readonly<Record<Level, readonly number[]>>> = {
+  1: [2, 3, 4],
+  2: [3, 4],
+  5: [2, 4, 6, 8, 10],
+}
 type Drawn = Pick<Round, 'day' | 'boards'>
 /** Four boards and a day, with no promise yet that they make a round. `special`: with an old beam, or a tenth left. */
-function draw(level: Level, special: boolean, random: RandomSource): Drawn {
+function draw(level: Level, special: boolean, turn: number, random: RandomSource): Drawn {
+  const days = DAYS[level]
+  const its = days?.[turn % days.length] ?? 2
   if (level === 5) {
     const start = pick(random, SAME)
     const boards = [0, 1, 2, 3].map(() => {
@@ -126,7 +137,7 @@ function draw(level: Level, special: boolean, random: RandomSource): Drawn {
       const how = pick(random, ['day', 'twice', 'every'] as const)
       return how === 'twice' ? twice(start, by) : board(start, by, { every: how === 'day' ? 1 : 2 })
     })
-    return { day: 2 * between(random, 1, 5), boards }
+    return { day: its, boards }
   }
   const starts = some(random, STARTS, 4)
   // Whatever is special about one is so wherever it lies.
@@ -141,7 +152,7 @@ function draw(level: Level, special: boolean, random: RandomSource): Drawn {
   if (level === 3)
     return { day: between(random, 8, 20), boards: four((s, i) => board(s, by[i] ?? 90)) }
   // Where only a tenth is left each day, there is nothing to see after two.
-  const day = level === 2 && special ? 2 : between(random, 2, 4)
+  const day = level === 2 && special ? 2 : its
   if (level === 1) return { day, boards: four((s, i) => board(s, by[i] ?? 50)) }
   // TL-22: "loses 90% a day" beside a tenth lost.
   const said = special ? [10, pick(random, SAID.slice(1))] : some(random, SAID, 2)
@@ -277,11 +288,21 @@ function fill(level: Level): Pool {
   const step = (s: Step): Round[] => {
     const mine: Round[] = []
     const [low, high] = gaps[s] ?? [0, 0]
+    const days = DAYS[level]
     // How often each thing about a round has come up, so that nothing does so often that it could be played by.
     const met = new Map<string, number>()
+    // A turn in which nothing more is to be found goes to the next.
+    let turn = 0
+    let tries = 0
+    let rare = 0
     while (mine.length < MANY) {
-      // TL-22, TL-24: every third has what only some have.
-      const drawn = draw(level, mine.length % 3 === 0, random)
+      if (days && ++tries > 500) {
+        turn++
+        tries = 0
+      }
+      // TL-22, TL-24: every third has what only some have, and the turn after it where there are too few of those.
+      const special = turn % 3 === 0 || (turn % 3 === 1 && rare * 3 < mine.length)
+      const drawn = draw(level, special, turn, random)
       const gap = gapOf(level, drawn)
       if (gap === null || gap < low || gap > high) continue
       const round = made(level, drawn.day, drawn.boards)
@@ -291,6 +312,9 @@ function fill(level: Level): Pool {
       for (const [what, , much] of about) met.set(what, (met.get(what) ?? 0) + much)
       seen.add(round.id)
       mine.push(round)
+      if (special) rare++
+      turn++
+      tries = 0
     }
     return mine
   }

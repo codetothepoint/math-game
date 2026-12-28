@@ -9,7 +9,7 @@ import { countsOf, daysOf, NOTHING, typeOfCards, type Show } from './days.ts'
 import * as D from './draw.ts'
 import { art } from './lessons.ts'
 import { boardOf, mostOf, outcome, spotsOn } from './mold.ts'
-import { frameOf, planOf, type Frame, type Plan } from './plan.ts'
+import { frameOf, planOf, RIM, type Frame, type Plan } from './plan.ts'
 import { PICTURES } from './real.ts'
 import { isFirstEver, ROUNDS, type Round } from './rounds.ts'
 import { spotsFor, type Spot } from './spots.ts'
@@ -49,8 +49,8 @@ const within = (p: Point, r: Rect, by = 0): boolean =>
 /** What a finger that has come down is on. A board follows it only once it moves farther than a tap. */
 interface Held {
   readonly board: number
-  readonly dx: number
-  readonly dy: number
+  dx: number
+  dy: number
   x: number
   y: number
   moved: boolean
@@ -65,7 +65,7 @@ function make(shop: Shop): ShopGame<Round> {
   const G = (parent?: Element): SVGGElement => stage.group(parent)
   const on = { shelf: G(), homes: G(), cards: G(), signs: G(), glow: G() }
   const boardsG = G()
-  const calc = makeCalculator(shop)
+  const calc = makeCalculator(shop, makeWay)
   // What is in the hand is over everything, the calculator too.
   const topG = G()
   const boards = [0, 1, 2, 3].map(() => {
@@ -106,12 +106,12 @@ function make(shop: Shop): ShopGame<Round> {
     return work
   }
   const frame = (): Frame => frameOf(shop.at().view, shop.at().shape)
-  const p = (): Plan => (plan ??= planOf(frame(), r()))
+  const p = (): Plan => (plan ??= planOf(frame(), r(), calc.isOpen() && !show))
 
   // ── where the boards are ──
   const restAt = (i: number): Point => {
-    const k = placeOf(w(), i)
     const q = p()
+    const k = q.reads ? null : placeOf(w(), i)
     return middle((k === null ? q.homes[i] : q.places[k]) ?? q.shelf)
   }
   function aim(i: number): { x: number; y: number; up: number } {
@@ -155,6 +155,11 @@ function make(shop: Shop): ShopGame<Round> {
   // ── drawing ──
   function drawShelf(): void {
     const q = p()
+    if (q.reads) {
+      paint(on.shelf, '')
+      paint(on.homes, '')
+      return
+    }
     const set = w()
     const s = show
     paint(
@@ -212,7 +217,8 @@ function make(shop: Shop): ShopGame<Round> {
         'transform',
         `translate(${f(x - (q.w * k) / 2)} ${f(y - (q.h * k) / 2)}) scale(${f(k)})`,
       )
-      const free = placeOf(w(), i) === null || up > 0.02
+      const at1 = placeOf(w(), i)
+      const free = q.reads || at1 === null || up > 0.02
       paint(b.shade, free ? D.shade(q.w, q.h, Math.round(up * 10) / 10) : '')
       paint(b.ring, picked === i ? D.lifted(q.w, q.h) : '')
       const day = show?.day ?? 0
@@ -224,7 +230,13 @@ function make(shop: Shop): ShopGame<Round> {
       }
       paint(
         b.tag,
-        tagged() || old ? D.tagSvg(D.tagOf(q.w, tagWords(i, day)), tagWords(i, day)) : '',
+        (q.wood > 0 && (tagged() || old)
+          ? D.tagSvg(D.tagOf(q.w, tagWords(i, day)), tagWords(i, day))
+          : '') +
+          // Where there is no shelf, what place of it is its.
+          (q.reads && at1 !== null && q.wood >= 22
+            ? D.tagSvg(D.placeTag(SIGN.place(at1)), SIGN.place(at1))
+            : ''),
       )
     })
     // The one in the hand is on top, and one that has been put down stays there until it has settled.
@@ -258,7 +270,18 @@ function make(shop: Shop): ShopGame<Round> {
     const q = p()
     boards.forEach((b, i) => {
       const { beam } = boardOf(r(), i)
-      paint(b.wood, D.plank(q.w, q.wood, q.h, beam, q.labels.draw(i, 0, q.h - q.labels.h)))
+      paint(
+        b.wood,
+        D.plank(
+          q.w,
+          q.wood,
+          q.h,
+          beam,
+          q.wood > 0
+            ? q.labels.draw(i, 0, q.h - q.labels.h)
+            : q.labels.draw(i, RIM, (q.h - q.labels.h) / 2),
+        ),
+      )
     })
     // TL-01: as many as there are, all of one size, and none behind a tag.
     const all = Math.max(...r().boards.map((_, i) => mostOf(r(), i)))
@@ -269,6 +292,7 @@ function make(shop: Shop): ShopGame<Round> {
     )
     molded = []
     spots = r().boards.map((b, i) => {
+      if (q.wood <= 0) return []
       const tag = D.tagOf(q.w, words[i] ?? '')
       return spotsFor({
         x: 4,
@@ -282,6 +306,18 @@ function make(shop: Shop): ShopGame<Round> {
         seed: seed + i,
       })
     })
+  }
+
+  /** TL-44: the calculator has been opened or put away, and the boards glide to where they are then. */
+  function makeWay(): void {
+    if (!round || show) return
+    plan = null
+    const q = p()
+    calc.layout(q.calc, q.room)
+    drawStill()
+    nameKeys()
+    stale = true
+    stage.wake()
   }
 
   // ── what the player does ──
@@ -320,6 +356,8 @@ function make(shop: Shop): ShopGame<Round> {
   }
   /** TL-02: a board, and then the place. On one that stands on the shelf, it is that place. */
   function press(i: number): void {
+    // Beside the calculator there may be no place to put it: then that goes first.
+    if (p().reads) calc.close()
     if (picked === i) take(null)
     else {
       const k = placeOf(w(), i)
@@ -359,6 +397,12 @@ function make(shop: Shop): ShopGame<Round> {
       if (!h.moved) {
         h.moved = true
         picked = null
+        if (p().reads) {
+          calc.close()
+          // It is another size now, and is held by its middle.
+          h.dx = clamp(h.dx, -p().w * 0.3, p().w * 0.3)
+          h.dy = 0
+        }
         shop.play('lift')
         shop.begun()
         nameKeys()
@@ -552,7 +596,8 @@ function make(shop: Shop): ShopGame<Round> {
       return going
     },
     hint() {
-      if (!round || !work || !isFirstEver(round) || held || picked !== null) return null
+      if (!round || !work || !isFirstEver(round) || held || picked !== null || p().reads)
+        return null
       const { board, place: k } = firstMove(round)
       const to = p().places[k]
       return to ? [restAt(board), middle(to)] : null
