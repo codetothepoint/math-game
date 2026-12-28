@@ -1,39 +1,34 @@
 // The Culture Room up close (specs/stalls/w09-culture-room.md): a glass with the night's graph on it, a flask on a brass rail that
-// starts wherever it stands, marks to plot with, and a night that shows what came of it, a reading at a time.
+// starts wherever it stands, an equation to make true, marks to plot with, and a night that shows what came of it, a reading at a
+// time.
 import { People9 } from '../../places/world-09/people.js'
 import { ease, near, type Finger, type Key, type Point, type Step } from '../../town-games/stage.ts'
-import type { Judged, Kind, Layout, Rect, Shop, ShopGame } from '../shop/kind.ts'
+import { evenRows, rowAt, type Bit } from '../shop/board.ts'
+import type { Judged, Kind, Layout, Shop, ShopGame } from '../shop/kind.ts'
 import { BLUE, GOLD, LESSON_LOOK, PALE, PAPER, INK, SKIN } from './skin.ts'
 import {
-  book,
-  dawn,
+  bar,
+  box,
   dot,
   flask,
   FLASK_HIGH,
   glass,
-  label,
-  lens,
   LOOKS,
-  night,
-  order,
   path,
   pill,
   put,
   rails,
   rich,
   see,
-  shaker,
-  stone,
   pillWide,
+  sum,
+  tag,
   text,
-  tick,
   times,
+  typeOf,
   walls,
   wide,
-  box,
-  type Fact,
-  type Page,
-  typeOf,
+  type Sum,
   type Type,
   type Wide,
 } from './draw.ts'
@@ -77,10 +72,22 @@ import {
   type Readings,
   type Spot,
 } from './names.ts'
-import { fit, glassOf, planOf, RAIL, type Glass, type Plan } from './plan.ts'
+import { fit, glassOf, planOf, RAIL, ROW, TAG, together, type Glass, type Plan } from './plan.ts'
+import { PICTURES } from './real.ts'
 import { isFirstEver, ROUNDS, type Night } from './rounds.ts'
 import { again, isRight, restore, type Work } from './work.ts'
-import { LESSONS, letterOf, lineFor, NAME, OPENING, openingOf, SIGN } from './words.ts'
+import {
+  factsOf,
+  goalOf,
+  LESSONS,
+  letterOf,
+  lineFor,
+  NAME,
+  OPENING,
+  openingOf,
+  REAL,
+  SIGN,
+} from './words.ts'
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
 const f = (v: number): string => String(Math.round(v * 10) / 10)
@@ -109,12 +116,10 @@ type Held =
       y: number
     }
 interface Show {
-  /** The night: how dark, and how far along the rail it has come. */
-  dark: number
+  /** How far along the rail the night has come. */
   when: number
-  /** What came of it: the bracket and the curve, then the crack, and then why. */
+  /** What came of it: the last reading and the curve, and then why. */
   met: number
-  mend: number
   why: number
 }
 
@@ -123,24 +128,14 @@ const hourOf = (n: Night): number => (n.notch === 15 ? 2 : 60 / n.notch)
 /** A hint of how thick a flask looks with so many million in it. */
 const thick = (n: Night, v: number): number => clamp((v / n.need) * 0.8, 0.03, 1)
 
-function room({ view, shape }: Layout): string {
-  const p = planOf(view, shape)
-  const { whole: w } = p
-  const joints =
-    shape === 'wide'
-      ? [p.book.x - 11, p.stone.x - 13, p.stone.x + p.stone.w + 14]
-      : [w.x + w.w * 0.3, w.x + w.w * 0.68]
-  return (
-    walls(view.left, view.top, view.right - view.left, view.bottom - view.top, p.bench, joints) +
-    (p.window ? dawn(p.window) : '')
-  )
+function room({ view }: Layout): string {
+  return walls(view.left, view.top, view.right - view.left, view.bottom - view.top)
 }
 
 function make(shop: Shop): ShopGame<Night> {
   const { stage } = shop
   const G = (): SVGGElement => stage.group()
   const on = {
-    night: G(),
     glass: G(),
     rich: G(),
     before: G(),
@@ -148,14 +143,12 @@ function make(shop: Shop): ShopGame<Night> {
     curve: G(),
     marks: G(),
     rails: G(),
+    bars: G(),
     ghosts: G(),
     flasks: G(),
     said: G(),
-    papers: G(),
-    shaker: G(),
-    lens: G(),
-    book: G(),
-    stones: G(),
+    facts: G(),
+    sum: G(),
     top: G(),
   }
   const drawn = new Map<SVGGElement, string>()
@@ -182,7 +175,7 @@ function make(shop: Shop): ShopGame<Night> {
   let missed: readonly End[] | null = null
   /** The numbers of the player's marks, which go over the flask as well. */
   let noted = ''
-  /** Every rule the round's book can come to. */
+  /** Every rule the round's equation can come to. */
   let rules: readonly Wide[] = []
   let type: Type | null = null
   let stale = true
@@ -203,13 +196,13 @@ function make(shop: Shop): ShopGame<Night> {
   const two = (): boolean => n().cultures.length > 1
   const tint = (i: number): string => (two() ? (LOOKS[i]?.ink ?? BLUE) : BLUE)
 
-  // ── the glass and what hangs on the wall ──
+  // ── the glass and its rail ──
   function drawStill(): void {
     const a = g()
     const r = n()
     const hour = hourOf(r)
-    paint(on.glass, glass(a, r.crewAt, r.notches, hour))
-    let under = rails(a, r.crewAt, r.notches, hour)
+    paint(on.glass, glass(a, r.dueAt, hour))
+    let under = rails(a, r.dueAt, hour)
     if (a.ladder) under += ladder(a)
     paint(on.rails, under)
   }
@@ -236,63 +229,39 @@ function make(shop: Shop): ShopGame<Night> {
     }
     return s
   }
-  /** What there is to know about the flask, on its label, or in a line each on the order (CR-55, CR-56). */
-  const minutesOf = (i: number): number => cultureOf(n(), i).double * n().notch
-  const doubling = (): number | null => (n().yesterday && !known() ? null : minutesOf(0))
-  const free = (): string => SIGN.free(clock(timeAt(n(), 0)))
-  function drawLabel(): string {
-    const { label: at } = p()
-    if (!at) return ''
+  // ── what there is to know about a flask (CR-50) ──
+  function drawFacts(): void {
+    const a = g()
     const r = n()
-    const few = at.h < 86
-    if (two())
-      return label(
-        at,
-        r.cultures.flatMap((_, i) => [
-          {
-            text: SIGN.holds(amount(r, i, w())),
-            big: true,
-            letter: letterOf(r, i),
-            tint: tint(i),
-          },
-          { text: SIGN.doubles(minutesOf(i)), big: false, letter: '' },
-        ]),
-      )
-    const v = amount(r, 0, w())
-    const small = (t: string) => ({ text: t, big: false })
-    // It always says that it is the flask's: in the line over the amount, or with it.
-    const holds = { text: SIGN.holds(v), big: true }
-    const within = { text: show ? SIGN.had(v) : SIGN.within(v), big: true }
-    const { wait } = cultureOf(r, 0)
-    if (wait)
-      return label(at, [within, small(SIGN.wakes(wait * r.notch)), small(SIGN.then(minutesOf(0)))])
-    const rest = [small(SIGN.once), small(SIGN.every(doubling()))]
-    if (r.ladder && (few || !show))
-      return label(at, [
-        small(free()),
-        within,
-        ...(few ? [small(SIGN.doubles(minutesOf(0)))] : rest),
-      ])
-    if (few) return label(at, [within, ...rest])
-    return label(at, [small(show ? SIGN.started : SIGN.asleep), holds, ...rest])
-  }
-  function facts(): Fact[] {
-    if (p().label) return []
-    const r = n()
-    const holds = (i: number): number => amount(r, i, w())
-    if (two())
-      return r.cultures.map((_, i) => ({
-        text: SIGN.both(holds(i), minutesOf(i)),
-        letter: letterOf(r, i),
-        tint: tint(i),
-      }))
-    const { wait } = cultureOf(r, 0)
-    const itsOwn = (t: string): Fact => ({ text: t, full: `The flask: ${t}` })
-    return wait
-      ? [itsOwn(SIGN.waking(holds(0), wait * r.notch)), { text: SIGN.woken(minutesOf(0)) }]
-      : r.ladder
-        ? [{ text: free() }, itsOwn(SIGN.both(holds(0), minutesOf(0)))]
-        : [{ text: SIGN.flask(holds(0)) }, { text: SIGN.doubles(doubling()) }]
+    const set = w()
+    const sure = known() || !r.yesterday
+    if (!a.facts) {
+      // The tags go when the night begins, and what they say is in the equation.
+      const tags = show
+        ? []
+        : r.cultures.map((_, i) =>
+            tag(a, a.x(shown[i] ?? 0), (a.rails[i] ?? 0) - 1, factsOf(r, i, set, sure)),
+          )
+      paint(on.facts, tags.map((t) => t.svg).join(''))
+      return
+    }
+    let s = ''
+    let y = a.facts.top + ROW / 2
+    const [left, all] = [p().wall.x + 4, p().wall.w - 8]
+    const own = two() ? 24 : 0
+    r.cultures.forEach((_, i) => {
+      if (a.facts?.one && i !== active) return
+      const bits: Bit[] = together(r, i, set, sure)
+      evenRows(bits, all - own + (two() ? 2 : 0), TAG).forEach((row, k) => {
+        if (two() && k === 0)
+          s +=
+            dot(left + 9, y, 9.5, { fill: tint(i), ink: INK, w: 1.8 }) +
+            text(left + 9, y + 0.2, TAG, letterOf(r, i))
+        s += rowAt(row, left + (two() ? own : (all - row.w) / 2), y, TAG, { ink: INK, edge: INK })
+        y += ROW
+      })
+    })
+    paint(on.facts, s)
   }
   /** CR-36: how fast it doubles is written down once the result has shown it. */
   const known = (): boolean => (show?.why ?? 0) > 0
@@ -320,7 +289,7 @@ function make(shop: Shop): ShopGame<Night> {
     let lines = ''
     let dots = ''
     let names = ''
-    const end = [a.x(r.crewAt), a.y(r.need)] as const
+    const end = [a.x(r.dueAt), a.y(r.need)] as const
     const lots = w().marks.map((lot, i): Marks => {
       const h = held
       if (h?.what !== 'mark' || h.i !== i) return lot
@@ -461,9 +430,9 @@ function make(shop: Shop): ShopGame<Night> {
     let s = ''
     let ghosts = ''
     r.cultures.forEach((_, i) => {
-      const v = cells(r, i, last, r.crewAt)
-      const [x, y] = [a.x(r.crewAt), a.y(v)]
-      s += path(course(i, last, r.crewAt), {
+      const v = cells(r, i, last, r.dueAt)
+      const [x, y] = [a.x(r.dueAt), a.y(v)]
+      s += path(course(i, last, r.dueAt), {
         ink: two() ? tint(i) : '#c3d2d4',
         w: 2.6,
         more: 'stroke-dasharray="2 7"',
@@ -511,10 +480,10 @@ function make(shop: Shop): ShopGame<Night> {
       const won = how === 'right' && s.met > 0
       const ink = won && !two() ? GOLD : tint(i)
       const dash = two() ? (LOOKS[i]?.dash ?? '') : ''
-      const to = Math.min(s.when, r.crewAt)
+      const to = Math.min(s.when, r.dueAt)
       // Where the food ran low, what doubling alone would have come to.
       if (how === 'more') {
-        const turn = r.crewAt - spare(r, i, set)
+        const turn = r.dueAt - spare(r, i, set)
         if (to > turn) {
           let end = to
           while (doubled(r, i, set, end) > a.max && end > turn) end -= 0.05
@@ -536,7 +505,7 @@ function make(shop: Shop): ShopGame<Night> {
       for (let k = from; k <= to + 1e-6; k++) {
         const v = cells(r, i, set, k)
         const [x, y] = [a.x(k), a.y(v)]
-        const last = k === r.crewAt
+        const last = k === r.dueAt
         // Each lands with a little pop: the last one with what it settles.
         const age = last ? clamp(s.met * 1.6, 0, 1) : clamp((s.when - k) * 2.2, 0, 1)
         const size = (last ? 7.5 : 6) * (1 + 0.55 * (1 - age))
@@ -546,11 +515,11 @@ function make(shop: Shop): ShopGame<Night> {
       if (how === 'right' && s.why > 0 && !two()) lines += why(i, s.why, at)
     }
     // What it came to, big, beside the last reading: the higher number over the lower one, each in its curve's color.
-    if (s.when >= r.crewAt)
+    if (s.when >= r.dueAt)
       for (const e of at.ends)
         names += number(e, { fill: two() && e.i !== null ? tint(e.i) : '#fff' })
     const flash = s.met > 0 && all.every((q) => q.how === 'right') ? s.met : 0
-    const [bx, by] = [a.x(r.crewAt), a.y(r.need)]
+    const [bx, by] = [a.x(r.dueAt), a.y(r.need)]
     const glow = flash
       ? dot(bx, by, 16 + 26 * flash, {
           ink: GOLD,
@@ -615,18 +584,23 @@ function make(shop: Shop): ShopGame<Night> {
     const r = n()
     const set = w()
     let s = ''
-    // The times on the wall, but for one that the flask's own would half cover.
-    const own = two()
-      ? null
-      : [a.x(shown[0] ?? 0), pillWide(clock(timeAt(r, set.at[0] ?? 0)), a.size + 2.5)]
-    let pills = times(a, r.crewAt, r.notches, hourOf(r), (k) => clock(timeAt(r, k)), own)
+    let bars = ''
+    // The times under the rail, but for one that the flask's own would half cover. Of two flasks it is the one last touched.
+    const mine1 = two() ? active : 0
+    const now1 = clock(timeAt(r, set.at[mine1] ?? 0))
+    const at1 = a.x(shown[mine1] ?? 0)
+    let pills =
+      times(a, r.dueAt, hourOf(r), (k) => clock(timeAt(r, k)), [
+        at1,
+        pillWide(now1, a.size + 1.5),
+      ]) + pill(at1, a.times, now1, a.size + 1.5)
     const order1 = two() ? [0, 1] : [0]
     for (const i of order1) {
       const y = (a.rails[i] ?? 0) + 4
       const x = a.x(shown[i] ?? 0)
       const mine = (held?.what === 'flask' && held.i === i) || false
       const now = show
-        ? cells(r, i, set, clamp(show.when, set.at[i] ?? 0, r.crewAt))
+        ? cells(r, i, set, clamp(show.when, set.at[i] ?? 0, r.dueAt))
         : amount(r, i, set)
       const rock =
         show && show.when >= (set.at[i] ?? 0) && show.met === 0 && !shop.calm
@@ -639,13 +613,12 @@ function make(shop: Shop): ShopGame<Night> {
         flask(thick(r, now), `flask${String(i)}`, letterOf(r, i), tint(i)),
         rock,
       )
-      const time = clock(timeAt(r, set.at[i] ?? 0))
-      if (two()) {
-        const size = a.size + 1
-        const w1 = wide(time, size) + size
-        const side = x + 26 + w1 < a.right + 14 ? 1 : -1
-        pills += pill(x + side * (24 + w1 / 2), y - 17, time, size)
-      } else pills += pill(x, a.times, time, a.size + 2.5)
+      // CR-04: how long it has, in the color the equation has it in.
+      const minutes = (r.dueAt - (set.at[i] ?? 0)) * r.notch
+      bars += bar(a, x, a.rails[i] ?? 0, SIGN.bar(minutes, clock(r.due)), {
+        from: a.box.x,
+        to: a.box.x + a.box.w,
+      })
     }
     // What is in it stands on the graph from the start, where the flask is.
     if (!show)
@@ -678,89 +651,44 @@ function make(shop: Shop): ShopGame<Night> {
           path('M-4 5q1 3 4 3.5', { ink: '#fff', w: 1.8 }),
       )
     }
+    paint(on.bars, bars)
     paint(on.flasks, s + pills)
   }
 
-  // ── the bench ──
-  const unit = (): number => {
-    const r = n()
-    return r.ladder ? r.need / 2 ** (r.ladder.first + r.ladder.rungs - 1) : amount(r, active, w())
-  }
-  function drawBench(): void {
-    const q = p()
+  // ── the equation ──
+  const wideOf = (rule: ReturnType<typeof ruleOf>): Wide => ({
+    start: written(rule.start),
+    holds: n().ladder ? SIGN.from(clock(timeAt(n(), 0))) : SIGN.now,
+    minutes: String(rule.minutes),
+    wait: rule.wait === null ? null : String(rule.wait),
+    double: String(rule.double),
+    need: written(n().need),
+  })
+  function drawSum(): void {
+    const q = p().sum
     const r = n()
     const set = w()
     const s = show
-    const at = set.at[active] ?? 0
-    // The lens, a doubling at a time while the night runs.
-    if (q.lens) {
-      const now = s
-        ? cells(r, active, set, clamp(Math.floor(s.when + 1e-6), at, r.crewAt))
-        : amount(r, active, set)
-      const end = s ? cells(r, active, set, r.crewAt) : amount(r, active, set)
-      const c = q.lens
-      paint(
-        on.lens,
-        lens(
-          c.x,
-          c.y,
-          c.r,
-          Math.max(1, Math.round(now / unit())),
-          Math.max(1, Math.round(end / unit())),
-        ),
-      )
-    } else paint(on.lens, '')
-    const how = judge(r, active, set)
     const rule = ruleOf(r, active, set)
-    const sum = reading(rule.sum)
-    const real = reading(cells(r, active, set, r.crewAt))
-    const page: Page = {
-      start: written(rule.start),
-      minutes: String(rule.minutes),
-      wait: rule.wait === null ? null : String(rule.wait),
+    const came = reading(rule.sum)
+    const real = reading(cells(r, active, set, r.dueAt))
+    const really = `${real.exact ? '' : 'about '}${real.text}`
+    const how = judge(r, active, set)
+    const it: Sum = {
+      ...wideOf(rule),
       double: r.yesterday && !known() ? '?' : String(rule.double),
-      // What it has been warm for is only what it has grown for once the wait is off it.
-      legend: [rule.wait === null ? SIGN.growing : SIGN.warm, SIGN.toDouble],
-      mine: r.ladder ? 'start' : 'minutes',
-      at: clock(r.crew),
-      sum: s && s.why > 0 ? { text: sum.text, about: !sum.exact, seen: ease(s.why) } : null,
-      but: how === 'more' ? `${real.exact ? '' : 'about '}${real.text}` : null,
+      at: clock(r.due),
+      comes:
+        s && s.why > 0 && how !== 'right'
+          ? { text: came.text, about: !came.exact, seen: ease(s.why) }
+          : null,
+      got: s && s.why > 0 && how === 'right' ? ease(s.why) : 0,
+      not: !!s && s.why > 0 && !rule.awake,
+      but: !rule.awake ? SIGN.asleep(really) : how === 'more' ? SIGN.low(really) : null,
       letter: letterOf(r, active),
       tint: tint(active),
     }
-    paint(on.book, book(q.book, page, (type ??= typeOf(q.book, page, rules))))
-    // The stone, or one to each flask.
-    const many = r.cultures.length
-    const gap = 6
-    const sw = (q.stone.w - gap * (many - 1)) / many
-    let stones = ''
-    r.cultures.forEach((_, i) => {
-      const box1: Rect = { ...q.stone, x: q.stone.x + i * (sw + gap), w: sw }
-      const how1 = judge(r, i, set)
-      const k = s ? ease(s.mend) : 0
-      stones += stone(
-        box1,
-        k === 0 || how1 === 'less' ? 'open' : how1 === 'right' ? 'whole' : 'patchy',
-        k,
-        letterOf(r, i),
-        tint(i),
-      )
-      if (how1 === 'right' && k >= 1) stones += tick(box1.x + sw - 3, box1.y + 3, two() ? 10 : 12)
-    })
-    paint(on.stones, stones)
-    const time = s && s.when > 0 ? timeAt(r, clamp(s.when, 0, r.crewAt)) : timeAt(r, at)
-    paint(
-      on.shaker,
-      q.shaker
-        ? shaker(
-            q.shaker,
-            (two() && !s ? `${letterOf(r, active)} ` : '') + clock(Math.floor(time / 5) * 5),
-            s && s.met === 0 && !shop.calm ? Math.sin(clock1 * 17) * 2.5 : 0,
-            !!s && s.met === 0,
-          )
-        : '',
-    )
-    paint(on.night, q.window && s ? night(q.window, s.dark) : '')
+    paint(on.sum, sum(q, it, (type ??= typeOf(q, rules, it.at))))
   }
   function draw(): void {
     if (!round || !work) return
@@ -775,8 +703,8 @@ function make(shop: Shop): ShopGame<Night> {
     const night1 = show ? w() : null
     paint(on.rich, makesWay(g(), n(), night1, show ? null : w().last, aloft) ? '' : rich(g()))
     drawFlasks()
-    drawBench()
-    paint(on.papers, order(p().order, clock(n().crew), n().need, two(), facts()) + drawLabel())
+    drawFacts()
+    drawSum()
   }
 
   // ── what the player does ──
@@ -787,7 +715,7 @@ function make(shop: Shop): ShopGame<Night> {
     shop.changed()
   }
   function setAt(i: number, notch: number): void {
-    const to = clamp(Math.round(notch), 0, n().crewAt)
+    const to = clamp(Math.round(notch), 0, n().dueAt)
     active = i
     stale = true
     if (w().at[i] === to) return
@@ -811,7 +739,7 @@ function make(shop: Shop): ShopGame<Night> {
 
   const notchAt = (x: number): number => {
     const a = g()
-    return ((x - a.left) / (a.right - a.left)) * (n().notches - 1)
+    return ((x - a.left) / (a.right - a.left)) * n().dueAt
   }
   const rungAt = (y: number): number => {
     const l = g().ladder
@@ -847,7 +775,7 @@ function make(shop: Shop): ShopGame<Night> {
         shop.play('lift')
       } else if (
         q.y > a.axis + 7 &&
-        q.y < p().bench + 4 &&
+        q.y < a.times + 14 &&
         q.x > a.box.x - 12 &&
         q.x < a.box.x + a.box.w + 12
       ) {
@@ -864,13 +792,13 @@ function make(shop: Shop): ShopGame<Night> {
         q.y > a.box.y &&
         q.y <= a.axis + 7 &&
         q.x > a.box.x &&
-        q.x < a.x(n().crewAt - 0.45)
+        q.x < a.x(n().dueAt - 0.45)
       ) {
         const found = nearest(q)
         const i = found?.i ?? active
         active = i
         const from = found?.mark ?? null
-        const notch = from?.notch ?? clamp(Math.round(notchAt(q.x)), 0, n().crewAt - 1)
+        const notch = from?.notch ?? clamp(Math.round(notchAt(q.x)), 0, n().dueAt - 1)
         const value = from?.value ?? snap(n(), dpTo(), up(q.y))
         held = {
           what: 'mark',
@@ -892,13 +820,13 @@ function make(shop: Shop): ShopGame<Night> {
       if (!h) return
       stale = true
       if (h.what === 'flask') {
-        h.to = clamp(notchAt(q.x + h.off), 0, n().crewAt)
+        h.to = clamp(notchAt(q.x + h.off), 0, n().dueAt)
         setAt(h.i, h.to)
       } else if (h.what === 'rung') {
         h.to = clamp(rungAt(q.y + h.off), 0, (n().ladder?.rungs ?? 1) - 1)
         setRung(h.to)
       } else {
-        const notch = clamp(Math.round(notchAt(q.x + h.dx)), 0, n().crewAt - 1)
+        const notch = clamp(Math.round(notchAt(q.x + h.dx)), 0, n().dueAt - 1)
         const value = snap(n(), dpTo(), up(q.y) + h.dy)
         if (notch !== h.notch || value !== h.value) shop.play('hover')
         Object.assign(h, { notch, value, y: q.y })
@@ -960,14 +888,14 @@ function make(shop: Shop): ShopGame<Night> {
     })
     return key
   }
-  /** Two flasks at most, and eleven notches. */
+  /** Two flasks at most, and never more than eleven notches before they are due. */
   const flaskKeys = [0, 1].map((i) =>
     slider(
       '',
       (way) => {
         const [at = 0] = [w().at[i]]
-        // A press goes one notch back, and from the first one round to the crew's time.
-        if (way === 'press') setAt(i, at > 0 ? at - 1 : n().crewAt)
+        // A press goes one notch back, and from the first one round to when they are due.
+        if (way === 'press') setAt(i, at > 0 ? at - 1 : n().dueAt)
         else if (way !== 'none')
           setAt(i, at + (way.endsWith('more') ? 1 : -1) * (way.startsWith('far') ? hourOf(n()) : 1))
       },
@@ -1025,7 +953,7 @@ function make(shop: Shop): ShopGame<Night> {
       key.node.hidden = !there
       if (!there) return
       key.name(NAME.flask(r, i))
-      range(key, set.at[i] ?? 0, 0, r.crewAt, NAME.starts(r, i, set))
+      range(key, set.at[i] ?? 0, 0, r.dueAt, NAME.starts(r, i, set))
     })
     amountKey.node.hidden = !r.ladder
     if (r.ladder)
@@ -1033,7 +961,7 @@ function make(shop: Shop): ShopGame<Night> {
     const all = heights(r)
     markKeys.forEach((key, k) => {
       const [i, notch] = [Math.floor(k / 11), k % 11]
-      const there = i < r.cultures.length && notch < r.crewAt
+      const there = i < r.cultures.length && notch < r.dueAt
       key.node.hidden = !there
       if (!there) return
       const now = markAt(set.marks[i] ?? [], notch)?.value ?? null
@@ -1066,7 +994,7 @@ function make(shop: Shop): ShopGame<Night> {
   // ── the night (§3) ──
   function nightOf(r: Night, set: Setting): Step[] {
     const steps: Step[] = []
-    const s: Show = { dark: 0, when: -1, met: 0, mend: 0, why: 0 }
+    const s: Show = { when: -1, met: 0, why: 0 }
     show = s
     const add = (
       at: number,
@@ -1085,12 +1013,12 @@ function make(shop: Shop): ShopGame<Night> {
       })
     }
     const from = Math.min(...set.at)
-    const many = r.crewAt - from
+    const many = r.dueAt - from
     const right = isRight(r, set)
     add(
       0,
       0.45,
-      (k) => (s.dark = k),
+      () => undefined,
       () => {
         shop.play('button')
       },
@@ -1117,8 +1045,8 @@ function make(shop: Shop): ShopGame<Night> {
     t += 0.35
     // Quicker where there are many, and slow for the last one, which is what everybody is waiting for.
     const each = clamp(3 / Math.max(1, many), 0.34, 0.6)
-    for (let k = from; k < r.crewAt; k++) {
-      const last = k === r.crewAt - 1
+    for (let k = from; k < r.dueAt; k++) {
+      const last = k === r.dueAt - 1
       const lasts = last ? 1.05 : each
       const start = k
       add(
@@ -1137,7 +1065,6 @@ function make(shop: Shop): ShopGame<Night> {
         },
       )
     }
-    add(0.45, Math.max(0.1, t - 0.45), (k) => (s.dark = Math.min(s.dark, 1 - k ** 2.2)))
     t += 0.3
     add(
       t,
@@ -1147,23 +1074,13 @@ function make(shop: Shop): ShopGame<Night> {
         shop.play(right ? 'bell' : 'thump')
       },
     )
-    t += 0.35
-    const mends = r.cultures.some((_, i) => judge(r, i, set) !== 'less')
-    add(
-      t,
-      mends ? 0.95 : 0.3,
-      (k) => (s.mend = k),
-      () => {
-        if (mends) shop.play(right ? 'shine' : 'patter')
-      },
-    )
-    t += mends ? 0.75 : 0.2
+    t += 0.75
     add(
       t,
       right ? 1.1 : 0.5,
       (k) => (s.why = Math.max(1e-3, k)),
       () => {
-        shop.play('write')
+        shop.play(right ? 'shine' : 'write')
       },
     )
     return steps
@@ -1186,15 +1103,8 @@ function make(shop: Shop): ShopGame<Night> {
       rung = work.rung
       plan = pane = called = missed = type = null
       rules = rulesOf(next).flatMap((it) => {
-        const one = {
-          start: written(it.start),
-          minutes: String(it.minutes),
-          wait: it.wait === null ? null : String(it.wait),
-        }
-        return [String(it.double), ...(next.yesterday ? ['?'] : [])].map((double) => ({
-          ...one,
-          double,
-        }))
+        const one = wideOf(it)
+        return next.yesterday ? [one, { ...one, double: '?' }] : [one]
       })
       stale = true
       nameKeys()
@@ -1202,6 +1112,7 @@ function make(shop: Shop): ShopGame<Night> {
     work: () => work,
     ready: () => true,
     opening: () => openingOf(n()),
+    goal: () => goalOf(n(), w()),
     told: () => NAME.job(n(), w()),
     submit(): Judged {
       const r = n()
@@ -1258,7 +1169,7 @@ function make(shop: Shop): ShopGame<Night> {
       const { halvings, double } = cultureOf(r, 0)
       return [
         { x: a.x(work.at[0] ?? 0), y },
-        { x: a.x(r.crewAt - halvings * double), y },
+        { x: a.x(r.dueAt - halvings * double), y },
       ]
     },
     rest() {
@@ -1279,6 +1190,10 @@ export const CULTURE: Kind<Night> = {
   opening: OPENING,
   rounds: ROUNDS,
   learn: { lessons: LESSONS, art, look: LESSON_LOOK },
+  story: {
+    ...REAL,
+    panels: REAL.panels.map((it, i) => ({ ...it, art: PICTURES[i] ?? '' })),
+  },
   room,
   make,
 }
