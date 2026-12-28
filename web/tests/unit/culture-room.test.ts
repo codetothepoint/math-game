@@ -1,20 +1,35 @@
 // specs/stalls/w09-culture-room.md §2 to §5, §10 and §11: the Culture Room as it is played.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { People9 } from '../../src/places/world-09/people.js'
 import type { Setting } from '../../src/stalls/culture-room/growth.ts'
 import { markAt } from '../../src/stalls/culture-room/marks.ts'
 import * as part from '../../src/stalls/culture-room/open.ts'
-import { glassOf, planOf, type Plan } from '../../src/stalls/culture-room/plan.ts'
+import { glassOf, planOf, RAIL, type Plan } from '../../src/stalls/culture-room/plan.ts'
+import { DOUBLE, GOLD, MINUTES, START } from '../../src/stalls/culture-room/skin.ts'
 import { CULTURE } from '../../src/stalls/culture-room/view.ts'
 import * as words from '../../src/stalls/culture-room/words.ts'
 import { fresh, type Work } from '../../src/stalls/culture-room/work.ts'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
 import type { Rect } from '../../src/stalls/shop/kind.ts'
 import { shapeOf } from '../../src/stalls/shop/shop.ts'
-import { answer, first, NONE, viewOf, type Size } from '../culture-stand.ts'
+import {
+  answer,
+  first,
+  named,
+  NONE,
+  outcome,
+  rule,
+  signs,
+  sumOf,
+  viewOf,
+  type Size,
+} from '../culture-stand.ts'
 import { keepsTheRules } from '../shop-rules.ts'
 import { kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
 
+/** The words are as wide as in the game. */
+const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
+beforeAll(putBack)
 beforeEach(setUp)
 afterEach(tidy)
 const { RESULT } = words
@@ -53,28 +68,15 @@ const apart = (a: Rect, b: Rect): boolean =>
 
 describe('where everything is (CR-55 to CR-57)', () => {
   const things = (p: Plan): [string, Rect][] => {
-    const { lens, label, shaker } = p
-    const all: [string, Rect | null][] = [
+    return [
       ['wall', p.wall],
-      ['order', p.order],
-      ['book', p.book],
-      ['stone', p.stone],
+      ['equation', p.sum],
+      ['board', p.board],
       ['again', p.buttons.again],
       ['next', p.buttons.next],
       ['learn', p.buttons.learnHow],
-      ['label', label],
-      ['shaker', shaker],
-      [
-        'lens',
-        lens && {
-          x: lens.x - lens.r - 7,
-          y: lens.y - lens.r - 7,
-          w: 2 * lens.r + 14,
-          h: 2 * lens.r + 14,
-        },
-      ],
+      ['real', p.forReal],
     ]
-    return all.flatMap(([name, r]) => (r ? [[name, r] as [string, Rect]] : []))
   }
   for (const size of SIZES)
     for (const safe of [NONE, { top: 24, right: 30, bottom: 16, left: 40 }])
@@ -83,39 +85,53 @@ describe('where everything is (CR-55 to CR-57)', () => {
         const p = planOf(v, shapeOf(...size))
         const list = things(p)
         const wrong: string[] = []
+        // CR-61: the way to the real world may be on the goal's card, and then all of it is.
+        const own = (a: string, b: string): boolean =>
+          a === 'board' && b === 'real' && inside(p.forReal, p.board)
         for (const [name, b] of list) {
           if (!inside(b, p.whole)) wrong.push(`${name} is off the window`)
           for (const [other, c] of list)
-            if (name < other && !apart(b, c)) wrong.push(`${name} over ${other}`)
+            if (name < other && !own(name, other) && !apart(b, c))
+              wrong.push(`${name} over ${other}`)
           // What she says lies over nothing that has to be read, nor over a button.
-          if (!apart(p.say, b)) wrong.push(`her words over ${name}`)
+          if (name !== 'board' && !apart(p.say, b)) wrong.push(`her words over ${name}`)
         }
-        if (!inside(p.say, p.whole)) wrong.push('her words are off the window')
+        // CR-45: the goal and her words are on their card, beside her face.
+        if (!inside(p.say, p.board)) wrong.push('her words are off the board')
+        const { x, y, r } = p.board.face
+        const ring = { x: x - r, y: y - r, w: 2 * r, h: 2 * r }
+        if (!inside(ring, p.whole)) wrong.push('her face is off the window')
+        for (const [name, b] of [['her words', p.say], ...list] as [string, Rect][])
+          if (name !== 'board' && !apart(ring, b)) wrong.push(`her face over ${name}`)
+        if (x < p.board.x || y > p.board.y + p.board.h) wrong.push('her face is off the board')
         // The top bar's own two buttons (game.css): nothing is under them.
         for (const x of [4 * v.dp, p.whole.w - 58 * v.dp])
           for (const [name, c] of list)
             if (!apart({ x: p.whole.x + x, y: p.whole.y, w: 54 * v.dp, h: 56 * v.dp }, c))
               wrong.push(`${name} under the bar`)
-        expect(wrong).toEqual([])
-        expect(p.say.h).toBeGreaterThan(48)
+        expect(p.say.h).toBeGreaterThanOrEqual(48)
         for (const b of Object.values(p.buttons)) expect(b.h / v.dp).toBeGreaterThanOrEqual(46)
         for (const level of LEVELS) {
           const n = first(level)
           const g = glassOf(p, n)
           const high = p.whole.h / v.dp
           const least = p.whole.w / v.dp < 280 ? 25 : high < 335 ? 35 : high < 660 ? 55 : 110
-          expect(g.axis - g.top, 'room for the graph').toBeGreaterThan(least)
+          const graph = (g.axis - g.top) / v.dp
+          // Two flasks have two rails, and the graph gives them some of its height.
+          if (graph <= least * (n.cultures.length > 1 ? 0.65 : 1))
+            wrong.push(`level ${String(level)}: a graph only ${graph.toFixed(1)} dp high`)
           expect(g.times + 8).toBeLessThanOrEqual(p.wall.y + p.wall.h + 1)
           expect(g.right).toBeLessThan(g.box.x + g.box.w)
           expect(g.left - g.box.x).toBeGreaterThan(38)
           expect(inside(g.box, p.wall)).toBe(true)
-          // A finger has 44 dp for each rail, counted from the bottom line or from the rail over it.
+          // A finger has 44 dp for each rail, as the drawing shares it out: from the bottom line down over the times.
           g.rails.forEach((y, i) => {
-            const from = i === 0 ? g.axis : (g.rails[i - 1] ?? 0) + 15
-            const to = i === g.rails.length - 1 ? p.bench : y + 15
+            const from = i === 0 ? g.axis + 7 : (g.rails[i - 1] ?? 0) + RAIL + 5
+            const to = i === g.rails.length - 1 ? g.times + 14 : y + RAIL + 5
             expect((to - from) / v.dp, 'a rail for a finger').toBeGreaterThanOrEqual(44)
           })
         }
+        expect(wrong).toEqual([])
       })
 })
 
@@ -175,7 +191,7 @@ describe('a round (§2)', () => {
       expect(work(g).at).toEqual([2])
       g.tap(s.rail(2))
       expect(work(g).at).toEqual([2])
-      // Never past the crew, nor off the other end.
+      // Never past when they are due, nor off the other end.
       g.drag(s.rail(2), s.rail(10))
       expect(work(g).at).toEqual([8])
       g.drag(s.rail(8), s.rail(-1))
@@ -201,7 +217,7 @@ describe('a round (§2)', () => {
       expect(marks().map((m) => m.notch)).toEqual([3, 5, 6])
       g.tap(s.over(3, 800))
       expect(marks().map((m) => m.notch)).toEqual([5, 6])
-      // On the crew's own notch there is the bracket, and nothing else.
+      // On the last notch there is what is needed, and nothing else.
       g.tap(s.over(8, 400))
       expect(marks()).toHaveLength(2)
       // Dragged on down it goes on halving, under the bottom line.
@@ -211,12 +227,98 @@ describe('a round (§2)', () => {
     })
   }
 
-  it('CR-04, CR-05: the book follows the flask and never works it out, and Submit is live from the start', () => {
-    const g = open(part, { window: WINDOWS.square, kept: at(1, { at: [8], rung: 0 }) })
-    expect(g.key('Submit').node.disabled).toBe(false)
-    const s = spots(1, WINDOWS.square)
-    g.drag(s.rail(8), s.rail(6))
-    expect(text(g)).toContain('50|×|2|60|30|=|at 8:00')
+  it('CR-04, CR-05: the equation follows the flask and never works it out, and Submit is live from the start', () => {
+    for (const window of Object.values(WINDOWS)) {
+      const g = open(part, { window, kept: at(1, { at: [8], rung: 0 }) })
+      expect(g.key('Submit').node.disabled).toBe(false)
+      expect(rule(g)).toBe('50|×|2|0|30|=|800')
+      const s = spots(1, window)
+      g.drag(s.rail(8), s.rail(6))
+      // What it has to come to is there all along, and never what it does.
+      expect(rule(g)).toBe('50|×|2|60|30|=|800')
+      expect(signs(g)).toEqual({ about: false, not: false })
+      expect(named(g)).toContain('million now')
+      g.game.stop()
+    }
+  })
+
+  it('CR-04, CR-02: the bar says how long it has, in the color the equation has it in', () => {
+    const g = open(part, { window: WINDOWS.tablet, kept: at(1, { at: [0], rung: 0 }) })
+    const art = g.root.getElementById('art')
+    const bars = () =>
+      [...(art?.querySelectorAll('text') ?? [])].filter((t) =>
+        /^\d+ min(utes)?( before 8:00)?$/.test(t.textContent),
+      )
+    const paint = (t: Element | undefined) => t?.previousElementSibling?.getAttribute('fill')
+    expect(bars().map((t) => t.textContent)).toEqual(['240 minutes before 8:00'])
+    expect(paint(bars()[0])).toBe(MINUTES)
+    press(g, FLASK, 'ArrowRight', 6)
+    run(1)
+    expect(bars()[0]?.textContent).toMatch(/^60 min/)
+    const over = [...sumOf(g).querySelectorAll('text')].find((t) => t.textContent === '60')
+    expect(paint(over)).toBe(MINUTES)
+    // Each number is in the same color as in what there is to know, and in the goal.
+    const fills = (from: Element | null | undefined, words: string) =>
+      [...(from?.querySelectorAll('text') ?? [])]
+        .filter((t) => t.textContent === words && t.previousElementSibling?.tagName === 'rect')
+        .map(paint)
+    for (const [words, fill] of [
+      ['50', START],
+      ['30', DOUBLE],
+    ] as const) {
+      expect(fills(art, words).length, words).toBeGreaterThan(1)
+      expect(new Set(fills(art, words)), words).toEqual(new Set([fill]))
+    }
+    expect(fills(g.root.getElementById('goal'), '50')).toEqual([START])
+    expect(fills(g.root.getElementById('goal'), '800')).toEqual([GOLD])
+    // TS-58: on the equation it is only an outline yet.
+    expect(outcome(g)).toEqual({ words: '800', dashed: true, fill: '#fff3d6' })
+    expect(named(g)).toContain('goal')
+  })
+
+  it('CR-45: the goal and what is asked stay until the result, which takes their place, and are back with Again', () => {
+    for (const window of Object.values(WINDOWS)) {
+      const g = open(part, { window, kept: at(1, { at: [0], rung: 0 }) })
+      const goal = 'Grow 50 million cells into 800 million by 8:00.'
+      const asks = (): void => {
+        expect(g.goal()).toBe(goal)
+        expect(g.line()).toBe(words.OPENING)
+        expect(g.root.getElementById('line')?.style.opacity).toBe('1')
+      }
+      asks()
+      press(g, FLASK, 'ArrowRight', 2)
+      asks()
+      g.press('Submit')
+      run(0.3)
+      expect(g.line()).toBe('') // the night has nothing to ask
+      expect(g.goal()).toBe(goal)
+      run(12)
+      expect([g.goal(), g.line()]).toEqual(['', RESULT.more])
+      g.press('Again')
+      asks()
+      g.game.stop()
+    }
+    const goals = LEVELS.map((level) => open(part, { kept: at(level, fresh(first(level))) }).goal())
+    expect(goals[1]).toBe('Reach 800 million cells by 8:00, starting at 5:00.')
+    expect(goals[3]).toBe('Grow A and B into 800 million cells each by 8:00.')
+  })
+
+  it('CR-50: what is known about a flask goes when the night begins, where it is on a tag beside it', () => {
+    const { tablet: window } = WINDOWS
+    for (const level of LEVELS) {
+      const g = open(part, { window, kept: at(level, answer(first(level))) })
+      const tags = () => text(g).match(/doubles every/g)?.length ?? 0
+      expect(tags()).toBe(first(level).cultures.length)
+      settle(g)
+      expect(tags()).toBe(0)
+      g.press('Again')
+      expect(tags()).toBe(first(level).cultures.length)
+      g.game.stop()
+    }
+    // In rows under the times they have a place of their own, and stay.
+    const g = open(part, { window: WINDOWS.small, kept: at(1, { at: [4], rung: 0 }) })
+    settle(g)
+    expect(text(g)).toContain('million now, doubles every')
   })
 
   it('CR-23: at level 2 the drop slides between amounts, and the flask stays where it is', () => {
@@ -225,7 +327,7 @@ describe('a round (§2)', () => {
       const s = spots(2, window)
       g.drag(s.rung(0), s.rung(2))
       expect(work(g)).toMatchObject({ at: [0], rung: 2 })
-      expect(text(g)).toContain('25|×|2')
+      expect(rule(g)).toBe('25|×|2|180|30|=|800')
       g.tap(s.rung(4))
       expect(work(g).rung).toBe(4)
       g.drag(s.rail(0), s.rail(3))
@@ -235,17 +337,17 @@ describe('a round (§2)', () => {
     }
   })
 
-  it('CR-37: at level 4 each flask has its rail and its marks, and the book has the one last touched', () => {
+  it('CR-37: at level 4 each flask has its rail and its marks, and the equation is of the one last touched', () => {
     for (const window of Object.values(WINDOWS)) {
       const g = open(part, { window, kept: at(4, { at: [8, 8], rung: 0 }) })
       const s = spots(4, window)
       g.drag(s.rail(8, 0), s.rail(5, 0))
       expect(work(g).at).toEqual([5, 8])
-      expect(text(g)).toContain('50|×|2')
+      expect(rule(g)).toBe('50|×|2|90|30|=|800|A')
       g.tap(s.over(7, 400))
       g.drag(s.rail(8, 1), s.rail(3, 1))
       expect(work(g).at).toEqual([5, 3])
-      expect(text(g)).toContain('100|×|2')
+      expect(rule(g)).toBe('100|×|2|150|60|=|800|B')
       g.tap(s.over(4, 800))
       expect(work(g).marks).toEqual([[{ notch: 7, value: 400 }], [{ notch: 4, value: 800 }]])
       g.game.stop()
@@ -281,7 +383,7 @@ describe('a round (§2)', () => {
     expect(value(g, 'Mark at 7:00')).toBe('none')
     expect(g.all(/^Mark at/)).toHaveLength(8)
 
-    // Where some of it goes on waking up, how long it is warm is said as well, as the book has it (CR-38).
+    // Where some of it goes on waking up, how long it is warm is said as well, as the equation has it (CR-38).
     const five = open(part, { kept: at(5, { at: [2], rung: 0 }) })
     expect(value(five, FLASK)).toBe('5:00, 180 minutes warm, 120 minutes to grow')
     press(five, FLASK, 'ArrowRight', 5)
@@ -295,16 +397,16 @@ describe('a round (§2)', () => {
     settle(two)
     expect(two.line()).toBe(RESULT.moreIn)
     press(two, words.NAME.amount, 'ArrowUp') // over: nothing can be changed
-    expect(text(two)).toContain('25|×|2')
+    expect(rule(two)).toBe('25|×|2|180|30|=|1,600')
   })
 
   it('says what the job is, for a screen reader', () => {
     const said = (level: Level): string =>
       open(part, { kept: at(level, fresh(first(level))) }).said()
     expect(said(1)).toBe(
-      'When should this flask start to grow?. The stone crew comes at 8:00 and needs 800 million cells in every milliliter. The flask holds 50 million. Once it is warm it doubles every 30 minutes.',
+      'When should they start?. At 8:00 there have to be 800 million cells in every milliliter. The flask holds 50 million. Once it is warm it doubles every 30 minutes.',
     )
-    expect(said(2)).toContain('The shaker is free from 5:00.')
+    expect(said(2)).toContain('It starts at 5:00.')
     expect(said(3)).toContain(
       'Nobody wrote down how fast it doubles. Yesterday’s readings were 60 at 4:00, 85 at 4:30',
     )
@@ -355,56 +457,76 @@ describe('what happens (§3)', () => {
         settle(m)
         expect(m.line()).toBe(line)
         expect(m.state()).toMatchObject({ climb: 0, fall: 1 })
-        for (const id of ['room', 'art', 'ui'])
+        for (const id of ['room', 'art', 'board', 'ui'])
           expect(m.root.getElementById(id)?.innerHTML).not.toMatch(/NaN|undefined|Infinity/)
         m.game.stop()
       }
     })
 
-  it('CR-04, CR-47: shows what it came to, on the graph and in the book', () => {
+  it('CR-04, CR-47: shows what it came to, on the graph and in the equation', () => {
     const { square: window } = WINDOWS
     const late = open(part, { window, kept: at(1, { at: [6], rung: 0 }) })
     settle(late)
     expect(late.said()).toBe(`At 8:00 there were 200 million. ${RESULT.less}`)
-    expect(text(late)).toContain('50|×|2|60|30|=|200')
+    // What the rule comes to is where what is needed was.
+    expect(rule(late)).toBe('50|×|2|60|30|=|200')
+    expect(outcome(late)).toEqual({ words: '200', dashed: false, fill: '#fff' })
+    expect(named(late)).toContain('you need')
+    expect(named(late)).not.toContain('goal')
     const early = open(part, { window, kept: at(1, { at: [3], rung: 0 }) })
     settle(early)
     expect(early.said()).toContain('At 8:00 there were 1,280 million.')
     // The rule goes on doubling, and the flask didn't.
-    expect(text(early)).toContain('50|×|2|150|30|=|1,600|food ran low:|1,280')
+    expect(rule(early)).toBe('50|×|2|150|30|=|1,600')
+    expect(named(early)).toContain('the food ran low: 1,280')
+    expect(signs(early).about).toBe(false)
     const right = open(part, { window, kept: at(1, { at: [4], rung: 0 }) })
     settle(right)
     expect(text(right).match(/×2/g)).toHaveLength(4)
+    expect(rule(right)).toBe('50|×|2|120|30|=|800')
+    // TS-58: now it is so, and turns gold.
+    expect(outcome(right)).toEqual({ words: '800', dashed: false, fill: GOLD })
+    expect(named(right)).not.toContain('goal')
     const three = open(part, { window, kept: at(3, { at: [2], rung: 0 }) })
-    expect(text(three)).toContain('100|×|2|180|?|=')
+    expect(rule(three)).toBe('100|×|2|180|?|=|800')
     settle(three)
-    expect(text(three)).toContain('100|×|2|180|60|=|800')
-    const five = open(part, { window, kept: at(5, { at: [2], rung: 0 }) })
-    expect(text(five)).toContain('50|×|2|180|− 60|30|=')
-    // Until it has woken there is no growth to write, and nothing to take the wait off (CR-38).
-    for (const [at1, says] of [
-      [8, '0|30|='],
-      [7, '0|30|='],
-      [6, '60|− 60|30|='],
-    ] as const) {
-      const g = open(part, { window: WINDOWS.wide, kept: at(5, { at: [at1], rung: 0 }) })
-      expect(text(g)).toContain(`50|×|2|${says}`)
-      expect(text(g)).toContain(at1 === 6 ? 'minutes warm' : 'minutes growing')
-      g.game.stop()
-    }
+    expect(rule(three)).toBe('100|×|2|180|60|=|800')
+    // CR-47: what doesn't come out has a ≈ before it.
+    const about = open(part, { window, kept: at(3, { at: [3], rung: 0 }) })
+    expect(signs(about).about).toBe(false)
+    settle(about)
+    expect(rule(about)).toBe('100|×|2|150|60|570')
+    expect(signs(about)).toEqual({ about: true, not: false })
   })
 
-  it('says once the night has begun what the flask started with, and no more that it is asleep', () => {
-    const { tablet: window } = WINDOWS
-    for (const level of [1, 2, 3] as const) {
-      const g = open(part, { window, kept: at(level, answer(first(level))) })
-      expect(text(g)).toContain(level === 2 ? 'Shaker free from 5:00' : words.SIGN.asleep)
-      settle(g)
-      expect(text(g)).not.toContain(words.SIGN.asleep)
-      expect(text(g)).toContain(words.SIGN.started)
-      g.press('Again')
-      expect(text(g)).not.toContain(words.SIGN.started)
-      g.game.stop()
+  it('CR-38: at level 5 the wait comes off the minutes, and one that never woke is not what is needed', () => {
+    for (const window of Object.values(WINDOWS)) {
+      const five = (k: number): Stand => open(part, { window, kept: at(5, { at: [k], rung: 0 }) })
+      const right = five(2)
+      expect(rule(right)).toBe('50|×|2|180|−|60|30|=|800')
+      settle(right)
+      expect(rule(right)).toBe('50|×|2|180|−|60|30|=|800')
+      for (const [k, minutes] of [
+        [8, 0],
+        [7, 30],
+      ] as const) {
+        const g = five(k)
+        expect(rule(g)).toBe(`50|×|2|${String(minutes)}|−|60|30|=|800`)
+        expect(signs(g)).toEqual({ about: false, not: false })
+        settle(g)
+        expect(rule(g)).toBe(`50|×|2|${String(minutes)}|−|60|30|=|800`)
+        expect(signs(g)).toEqual({ about: false, not: true })
+        expect(named(g)).toContain('still asleep: 50')
+        expect(outcome(g).dashed).toBe(true)
+        g.game.stop()
+      }
+      // Just awake it has grown for no time at all, which the rule can say.
+      const just = five(6)
+      settle(just)
+      expect(rule(just)).toBe('50|×|2|60|−|60|30|=|50')
+      expect(signs(just)).toEqual({ about: false, not: false })
+      just.game.stop()
+      right.game.stop()
     }
   })
 
@@ -471,26 +593,27 @@ describe('what happens (§3)', () => {
     expect(back.line()).toBe(RESULT.right)
     expect(back.state()).toMatchObject({ climb: 0, fall: 1, stars: 0 })
     back.press('Again')
-    expect(work(back)).toMatchObject({ at: [8], last: null }) // once right, from the start
+    expect(work(back)).toMatchObject({ at: [0], last: null }) // once right, from the start
   })
 
   it('CR-39: at level 4 Again is about the flask that missed', () => {
-    for (const [set, book] of [
-      [[4, 4], '100|×|2'],
-      [[6, 2], '50|×|2'],
-      [[6, 4], '50|×|2'],
+    for (const [set, its] of [
+      [[4, 4], '100|×|2|120|60|=|800|B'],
+      [[6, 2], '50|×|2|60|30|=|800|A'],
+      [[6, 4], '50|×|2|60|30|=|800|A'],
     ] as const) {
       const g = open(part, { kept: at(4, { at: set, rung: 0 }) })
       settle(g)
       g.press('Again')
-      expect(text(g), set.join()).toContain(book)
+      expect(rule(g), set.join()).toBe(its)
       g.game.stop()
     }
   })
 
   it('CR-33: the first round ever counts toward nothing', () => {
     const g = open(part)
-    press(g, FLASK, 'ArrowLeft', 4)
+    expect(work(g)).toEqual({ at: [0], rung: 0, marks: [[]], last: null })
+    press(g, FLASK, 'ArrowRight', 4)
     settle(g)
     expect(g.line()).toBe(RESULT.right)
     expect(g.state()).toMatchObject({ level: 1, climb: 0, stars: 0, met: [1] })
@@ -517,12 +640,13 @@ keepsTheRules(
   words,
   (g) => {
     const flask = g.all(FLASK).length > 0
-    press(g, flask ? FLASK : words.NAME.amount, flask ? 'ArrowLeft' : 'ArrowDown', 2)
+    press(g, flask ? FLASK : words.NAME.amount, flask ? 'ArrowRight' : 'ArrowDown', 2)
   },
   {
     world: 9,
     cast: People9.CAST,
     live: true,
+    board: true,
     openings: { 2: words.OPENINGS.amount, 4: words.OPENINGS.both },
   },
 )

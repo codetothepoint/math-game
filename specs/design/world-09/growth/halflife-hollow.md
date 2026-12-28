@@ -2,7 +2,7 @@
 
 Status: **design accepted as a whole (owner, Dec 27, 2026)**, as `../look.md` says. It is the first town of World 9 and is built, with one stall to play, the Culture Room (`specs/build-plan.md` W7). The other seven stand in full and say that they aren't built yet (GF-07). What the picture doesn't show, or shows otherwise than this text, is marked **(proposal)**: how much more land there is, the walk along the rim, the way across, the cable car's stop, the backs of the buildings, and who keeps what. The owner chose the lab as the first town and game of World 9 to draw ("Run a lab", Dec 26). The folder has the town's id, `growth`.
 
-Pictures, in `reference/`: `town.png` (the town from its usual view), `culture-room-round.png` and `culture-room-results.png` (its first stall, `specs/stalls/w09-culture-room.md`). They are drawn with the game's own model kit and AST-3R. `town.png` is the drawing he accepted, from before the town was built on more land (§3).
+Pictures, in `reference/`: `town.png` (the town from its usual view), `culture-room-round.png`, `culture-room-results.png` and `culture-room-equation.png` (its first stall, `specs/stalls/w09-culture-room.md`). They are drawn with the game's own model kit and AST-3R. `town.png` is the drawing he accepted, from before the town was built on more land (§3).
 
 It follows `specs/art-direction.md`, `specs/towns-and-stalls.md` §3.3 and `../look.md`.
 

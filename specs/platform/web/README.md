@@ -46,7 +46,8 @@ web/
                         stall that draws on canvas its page (page.js), bench (bench.js, desk.js) and lesson sheet
     stalls/bakery/      the Bakery (specs/stalls/w04-bakery.md): logic/, view/, builder.ts, open.ts
     stalls/warehouse-floor/  Warehouse Floor (specs/stalls/w04-warehouse-floor.md), the same shape
-    stalls/shop/        the frame round every stall since (specs/stalls/w04-octus-shops.md); each has its own folder beside it
+    stalls/shop/        the frame round every stall since (specs/stalls/w04-octus-shops.md); each has its own folder beside it.
+                        board.ts: numbers on chips, a goal in dashes (TS-58). story.ts: the page of "For real?" (TS-57)
     stalls/loading-dock/  Loading Dock (specs/stalls/w04-loading-dock.md), the same shape
     platform/           service worker registration, running state
     style.css

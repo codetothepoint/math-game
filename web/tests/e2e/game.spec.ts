@@ -889,7 +889,7 @@ eachFold(
   },
 )
 
-test('CR-02, CR-33: the first round at the Culture Room by touch: the flask slid back to its hour, Submit, and the next', async ({
+test('CR-02, CR-33, CR-61: the first round at the Culture Room by touch: the flask slid to its hour, a look at the real world, Submit, and the next', async ({
   page,
   context,
 }) => {
@@ -898,16 +898,25 @@ test('CR-02, CR-33: the first round at the Culture Room by touch: the flask slid
   const flask = page.getByRole('slider', { name: 'The flask' })
   await expect(flask).toHaveCount(1, { timeout: 30_000 })
   await page.waitForTimeout(500)
+  await expect(flask).toHaveAttribute('aria-valuetext', /^4:00/)
   const cdp = await context.newCDPSession(page)
-  const [x, y] = await middle(flask)
+  // It stands on the first notch, at the left end of what can be taken hold of.
+  const [, y] = await middle(flask)
+  const x = ((await flask.boundingBox())?.x ?? 0) + 24
   await touch(cdp, 'Start', x, y)
   let to = x
   await expect(async () => {
-    to -= 6
+    to += 6
     await touch(cdp, 'Move', to, y)
     await expect(flask).toHaveAttribute('aria-valuetext', /^6:00/, { timeout: 120 })
   }).toPass({ timeout: 40_000, intervals: [0] })
   await touch(cdp, 'End')
+  await expect(flask).toHaveAttribute('aria-valuetext', /^6:00/)
+  // The page about the real world opens over it, and leaves the round as it was.
+  await button(page, 'For real?').tap()
+  await expect(button(page, 'Close the lesson')).toBeFocused()
+  await press(button(page, 'Close the lesson'))
+  await expect(button(page, 'Close the lesson')).toBeHidden()
   await expect(flask).toHaveAttribute('aria-valuetext', /^6:00/)
   await press(button(page, 'Submit'))
   const next = button(page, /^Next/)

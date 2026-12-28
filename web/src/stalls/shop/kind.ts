@@ -7,7 +7,9 @@ import type { Edges, Finger, Fit, Point, Stage, Step, View } from '../../town-ga
 import type { Look, Pose } from '../../places/hearthbake/people.js'
 import type { RandomSource } from '../shared/random.ts'
 import type { Lessons } from '../bakery/view/lesson.js'
+import type { Bit } from './board.ts'
 import type { Round, Rounds } from './state.ts'
+import type { Story, StoryLook } from './story.ts'
 
 export interface Rect {
   readonly x: number
@@ -50,6 +52,8 @@ export interface Puppet {
 }
 /** The four big buttons of the frame. */
 export type Name = 'submit' | 'next' | 'again' | 'learnHow'
+/** And the one for what a shop is for in the real world, in a shop that has it (TS-57). */
+export type Label = Name | 'forReal'
 /** Where a shop with a layout of its own puts the frame's things, in the drawing's units. */
 export interface Place {
   readonly play: Rect
@@ -65,6 +69,12 @@ export interface Place {
     readonly to: Point
   }
   readonly buttons: Readonly<Record<Name, Rect>>
+  readonly forReal?: Rect
+  /**
+   * A card for the goal of the round, which stays all through it, with the keeper's face in a ring at its left. What the
+   * keeper says is on it too, in `say`: under the goal until the result, which takes the goal's place.
+   */
+  readonly board?: Rect & { readonly face: Point & { readonly r: number } }
 }
 /** The frame's own colors, where the shop's world isn't Tessera. */
 export interface Skin {
@@ -73,7 +83,8 @@ export interface Skin {
   /** The ring round what the keyboard is on, and its edge. */
   readonly focus: readonly [ring: string, edge: string]
   /** A big button in the window's own pixels. */
-  button(b: Rect, name: Name, label: string, on: boolean): string
+  button(b: Rect, name: Label, label: string, on: boolean): string
+  readonly story?: StoryLook
 }
 export interface ShopGame<R extends Round> {
   /** A round starts, or comes back with what the player had made. `work` may be anything at all. */
@@ -93,6 +104,8 @@ export interface ShopGame<R extends Round> {
   hint?(): readonly [Point, Point] | null
   /** The round's own opening line, where it isn't the shop's. */
   opening?(): string
+  /** What the round is for, in a line, where the shop has a board for it (`Place.board`). */
+  goal?(): readonly Bit[]
   /** What the job is, for a screen reader, after the opening line: what the others see for themselves. */
   told?(): string
   /** Anything in hand goes back first (EQ-08). */
@@ -135,6 +148,8 @@ export interface Kind<R extends Round> {
   readonly opening: string
   readonly rounds: Rounds<R>
   readonly learn: Lessons
+  /** TS-57: what it is for in the real world. The shop's place and skin then have what it needs. */
+  readonly story?: Story
   /** SH-32: the room behind everything, as SVG text. */
   room(at: Layout): string
   make(shop: Shop): ShopGame<R>
