@@ -31,12 +31,16 @@ export const rule = ({ start, cog }: Rule): string => `${START(start)}, ${THEN(c
 /** What a cog has on it. */
 export const label = ({ by, n }: Cog): string => `${by === 'add' ? '+' : '×'}${String(n)}`
 
+/** So many last digits can be taken in at a glance. */
+const DIGITS = 6
+/** CL-17: what the card has in the place of the first ring past the top. */
+export const PAST = ['past', '60'] as const
 /** CL-10: something about a right pattern that nobody asked for. */
 export function about(all: readonly number[], cog: Cog): string {
   if (cog.by === 'times') return 'Each jump is bigger than the last.'
   const first = all[0] ?? 0
   // Nine at a time goes down by one, and others have an order of their own.
-  if (cog.n === 9 || (first + cog.n) % 3 === 0)
+  if (all.length <= DIGITS && (cog.n === 9 || (first + cog.n) % 3 === 0))
     return `The last digits go ${all.map((v) => String(v % 10)).join(', ')}.`
   if (cog.n % 2 === 0) return first % 2 ? 'They are all odd.' : 'They are all even.'
   return first % 2 ? 'Odd, even, odd, even.' : 'Even, odd, even, odd.'
@@ -81,8 +85,10 @@ export const NAME = {
   owl: (at: number) => `The owl is in the nest at ${String(at)}.`,
   home: 'Take the owl out again',
   perch: 'The owl is back on its perch.',
+  /** `all`: where it rang before the hand went past 60. */
   rang(job: Ring, all: readonly number[]): string {
-    return `It rang at ${minutes(all)}. It was to ring at ${minutes(job.want)}.`
+    const more = all.length < job.want.length ? `, and then the hand went ${PAST.join(' ')}` : ''
+    return `It rang at ${minutes(all)}${more}. It was to ring at ${minutes(job.want)}.`
   },
   night: (job: Nests, all: readonly number[]) => `${rule(job)}: it rang at ${minutes(all)}.`,
   met: (job: Meet) => `Both bells first ring together at ${String(job.at)}.`,

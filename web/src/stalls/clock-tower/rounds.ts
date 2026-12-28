@@ -47,6 +47,16 @@ export function rings({ start, cog }: Rule, many: number): number[] {
   while (out.length < many) out.push(nextOf(out.at(-1) ?? start, cog))
   return out.slice(0, many)
 }
+/** CL-17: how many of so many rings come before the hand goes past the top. What is done from each to the next is true only for them. */
+export function beforeTop({ start, cog }: Rule, many: number): number {
+  let [v, count] = [start, 1]
+  while (count < many) {
+    v = cog.by === 'add' ? v + cog.n : v * cog.n
+    if (v > FACE) break
+    count++
+  }
+  return count
+}
 /** Every minute up to `last` at which an adding clock rings. */
 export const ringsTo = ({ start, cog }: Rule, last: number): number[] =>
   Array.from(
