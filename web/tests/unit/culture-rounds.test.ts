@@ -26,9 +26,11 @@ import {
   withMark,
 } from '../../src/stalls/culture-room/marks.ts'
 import { curveOf, ROUNDS } from '../../src/stalls/culture-room/rounds.ts'
+import { DOUBLE, GOLD, START, WAKE } from '../../src/stalls/culture-room/skin.ts'
 import * as words from '../../src/stalls/culture-room/words.ts'
 import { again, fresh, isRight, restore, type Work } from '../../src/stalls/culture-room/work.ts'
 import { seededRandom } from '../../src/stalls/shared/random.ts'
+import { spoken } from '../../src/stalls/shop/board.ts'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
 import {
   finish,
@@ -45,9 +47,9 @@ describe('how it grows (CR-10)', () => {
   it('doubles up to what is needed, and then as the spec’s own numbers have it', () => {
     const n = first(1)
     const at = (minutes: number): number =>
-      cells(n, 0, { at: [n.crewAt - minutes / 30], rung: 0 }, n.crewAt)
+      cells(n, 0, { at: [n.dueAt - minutes / 30], rung: 0 }, n.dueAt)
     expect([0, 30, 60, 90, 120, 150].map(at)).toEqual([50, 100, 200, 400, 800, 1280])
-    expect(doubled(n, 0, { at: [3], rung: 0 }, n.crewAt)).toBe(1600)
+    expect(doubled(n, 0, { at: [3], rung: 0 }, n.dueAt)).toBe(1600)
   })
 
   it('past it, is what the rate in the spec makes of it, a little at a time', () => {
@@ -76,25 +78,35 @@ describe('how it grows (CR-10)', () => {
     expect(growing(n, 0, { at: [7], rung: 0 })).toBe(0)
   })
 
-  it('CR-04, CR-38: the rule in the book is true, however every flask of every round is set', () => {
+  it('CR-04, CR-38: the rule on the card is true, however every flask of every round is set', () => {
     const bad: string[] = []
     for (const n of all)
       for (const set of settings(n))
         n.cultures.forEach((_, i) => {
-          const { start, minutes, wait, double, sum } = ruleOf(n, i, set)
-          const v = cells(n, i, set, n.crewAt)
+          const { start, minutes, wait, double, sum, awake } = ruleOf(n, i, set)
+          const v = cells(n, i, set, n.dueAt)
           const over = minutes - (wait ?? 0)
-          const says = start * 2 ** (over / double)
+          // One that hasn't woken holds what it started with, and there is no more to it.
+          const says = awake ? start * 2 ** (over / double) : start
+          const waits = (n.cultures[i]?.wait ?? 0) * n.notch
+          if (awake !== over >= 0 || (wait ?? 0) !== waits || minutes < 0) bad.push(n.id)
           // Up to what is needed it is what the flask came to, and past that more than the flask came to (CR-10).
           const real = sum <= n.need ? Math.abs(v / sum - 1) < 1e-9 : v < sum
-          if (Math.abs(says / sum - 1) > 1e-9 || !real || over < 0 || wait === 0)
+          if (Math.abs(says / sum - 1) > 1e-9 || !real || wait === 0)
             bad.push(`${n.id} ${JSON.stringify(set)}`)
         })
     expect(bad).toEqual([])
     const five = (at: number) => ruleOf(first(5), 0, { at: [at], rung: 0 })
-    expect(five(7)).toEqual({ start: 50, minutes: 0, wait: null, double: 30, sum: 50 })
-    expect(five(6)).toMatchObject({ minutes: 60, wait: 60, sum: 50 })
-    expect(five(2)).toMatchObject({ minutes: 180, wait: 60, sum: 800 })
+    expect(five(7)).toEqual({
+      start: 50,
+      minutes: 30,
+      wait: 60,
+      double: 30,
+      sum: 50,
+      awake: false,
+    })
+    expect(five(6)).toMatchObject({ minutes: 60, wait: 60, sum: 50, awake: true })
+    expect(five(2)).toMatchObject({ minutes: 180, wait: 60, sum: 800, awake: true })
   })
 
   it('writes what it comes to as people do', () => {
@@ -119,7 +131,7 @@ describe('the rounds (§9)', () => {
     expect(LEVELS.map(what)).toEqual([['6:00'], 12.5, ['5:00'], ['6:00', '5:00'], ['5:00']])
     for (const level of LEVELS) {
       const n = first(level)
-      expect([n.need, n.crew, n.notch]).toEqual([800, 480, 30])
+      expect([n.need, n.due, n.notch]).toEqual([800, 480, 30])
     }
     const minutes = (level: Level) =>
       first(level).cultures.map((c) => [800 / 2 ** c.halvings, c.double * 30, c.wait * 30])
@@ -132,12 +144,18 @@ describe('the rounds (§9)', () => {
     expect(minutes(5)).toEqual([[50, 30, 60]])
     expect(first(3).yesterday?.readings).toEqual([60, 85, 120, 170, 240])
     expect(clock(timeAt(first(2), 0))).toBe('5:00')
-    expect(fresh(first(1)).marks).toEqual([
-      [
-        { notch: 6, value: 200 },
-        { notch: 7, value: 400 },
-      ],
-    ])
+  })
+
+  it('CR-33, CR-39: every round starts with the flask on the first notch and no marks, the first ever too', () => {
+    for (const n of all)
+      expect(fresh(n), n.id).toEqual({
+        at: n.cultures.map(() => 0),
+        rung: 0,
+        marks: n.cultures.map(() => []),
+        last: null,
+      })
+    // At level 2 that is the most the flask can be set to.
+    expect(amount(first(2), 0, fresh(first(2)))).toBe(100)
   })
 
   it('CR-21, CR-30 to CR-32: every round has one right answer, where it can be set, and no near miss', () => {
@@ -152,7 +170,7 @@ describe('the rounds (§9)', () => {
       n.cultures.forEach((c, i) => {
         // What the bracket says and what the notches say are the same, however it is set.
         for (const s of every) {
-          const v = cells(n, i, s, n.crewAt)
+          const v = cells(n, i, s, n.dueAt)
           const said = judge(n, i, s)
           const seen = v < low ? 'less' : v > high ? 'more' : 'right'
           if (said !== seen || !Number.isInteger(spare(n, i, s)) || v >= 2 * n.need)
@@ -162,7 +180,7 @@ describe('the rounds (§9)', () => {
         if (n.ladder) return
         const at = set.at[i] ?? 0
         expect(at, n.id).toBeGreaterThan(0)
-        expect(at, n.id).toBeLessThan(n.crewAt - 1)
+        expect(at, n.id).toBeLessThan(n.dueAt - 1)
       })
       expect(bad, n.id).toEqual([])
       if (n.ladder) {
@@ -178,11 +196,11 @@ describe('the rounds (§9)', () => {
     for (const n of all) {
       expect([320, 400, 480, 640, 800, 960, 1200, 1600]).toContain(n.need)
       expect([15, 20, 30]).toContain(n.notch)
-      expect(n.crew % 60).toBe(0)
-      expect(n.notches).toBeGreaterThanOrEqual(9)
-      expect(n.notches).toBeLessThanOrEqual(11)
-      expect(n.crewAt).toBeLessThan(n.notches - 1)
-      expect(n.crewAt, n.id).toBeGreaterThanOrEqual(n.notches - 3)
+      expect(n.due % 60).toBe(0)
+      // CR-32: seven to ten notches, and the last is when they are due.
+      expect(n.dueAt, n.id).toBeGreaterThanOrEqual(6)
+      expect(n.dueAt, n.id).toBeLessThanOrEqual(9)
+      expect(timeAt(n, n.dueAt)).toBe(n.due)
       expect(timeAt(n, 0)).toBeGreaterThanOrEqual(60)
       n.cultures.forEach((c, i) => {
         expect([1, 2, 3]).toContain(c.double)
@@ -203,17 +221,17 @@ describe('the rounds (§9)', () => {
         for (const off of [n.need / 2, start]) {
           const doublings = (n.need - start) / off
           expect(doublings, n.id).not.toBe(c.halvings)
-          const at = n.crewAt - doublings * c.double - c.wait
+          const at = n.dueAt - doublings * c.double - c.wait
           if (!n.ladder && Number.isInteger(at) && at >= 0)
             expect(judge(n, i, { at: n.cultures.map(() => at), rung: 0 }), n.id).not.toBe('right')
         }
         // As many times less as there are halvings, or twice that many, or as there are notches.
         if (n.ladder)
-          for (const less of [c.halvings, 2 * c.halvings, n.crewAt])
+          for (const less of [c.halvings, 2 * c.halvings, n.dueAt])
             expect(n.need / less, n.id).not.toBe(start)
         // The wait forgotten.
         if (c.wait)
-          expect(judge(n, i, { at: [n.crewAt - c.halvings * c.double], rung: 0 })).toBe('less')
+          expect(judge(n, i, { at: [n.dueAt - c.halvings * c.double], rung: 0 })).toBe('less')
       })
   })
 
@@ -223,7 +241,7 @@ describe('the rounds (§9)', () => {
       const y = n.yesterday
       if (!y) throw new Error(n.id)
       const { readings } = y
-      expect(y.from + readings.length).toBeLessThanOrEqual(n.crewAt)
+      expect(y.from + readings.length).toBeLessThanOrEqual(n.dueAt)
       expect(Math.max(...readings)).toBeLessThan(bracket(n.need)[0])
       expect(readings).not.toContain(amount(n, 0, answer(n)))
       expect(new Set(readings).size).toBe(readings.length)
@@ -383,7 +401,7 @@ describe('what is kept (CR-60)', () => {
       ],
       last: { at: [4], rung: 0 },
     })
-    // Not on the crew's notch, not at a height a mark can't have; and what was right was never a miss.
+    // Not on the last notch, not at a height a mark can't have; and what was right was never a miss.
     expect(odd).toEqual({ at: [3], rung: 0, marks: [[{ notch: 2, value: 100 }]], last: null })
     expect(restore(first(2), { at: [3], rung: 1 })).toEqual(fresh(first(2)))
     expect(restore(first(2), { at: [0], rung: 5 })).toEqual(fresh(first(2)))
@@ -397,14 +415,67 @@ describe('what is kept (CR-60)', () => {
   })
 })
 
-it('CR-46: says in the words of the spec what comes of every way to set every round', () => {
-  const lines = new Set<string>(Object.values(words.RESULT))
-  const bad: string[] = []
-  for (const n of all)
-    for (const s of settings(n)) {
-      const line = words.lineFor(n, s)
-      if (!lines.has(line) || line.startsWith('Yes') !== isRight(n, s) || halvings(n, 0, s) < 1)
-        bad.push(`${n.id} ${JSON.stringify(s)}`)
+describe('what it says (§10)', () => {
+  it('CR-46: says in the words of the spec what comes of every way to set every round', () => {
+    const lines = new Set<string>(Object.values(words.RESULT))
+    const bad: string[] = []
+    for (const n of all)
+      for (const s of settings(n)) {
+        const line = words.lineFor(n, s)
+        const right = isRight(n, s)
+        // Of one flask it says the round's own amount.
+        const own =
+          right && n.level !== 4 ? `Yes. ${written(n.need)} million, right on time.` : null
+        if ((own ? line !== own : !lines.has(line)) || line.startsWith('Yes') !== right)
+          bad.push(`${n.id} ${JSON.stringify(s)}: ${line}`)
+        if (halvings(n, 0, s) < 1) bad.push(n.id)
+      }
+    expect(bad).toEqual([])
+  })
+
+  it('CR-45: the goal says how many, by when, and how many there are to start with', () => {
+    const says = (level: Level) => spoken(words.goalOf(first(level), fresh(first(level))))
+    expect(LEVELS.map(says)).toEqual([
+      'Grow 50 million cells into 800 million by 8:00.',
+      'Reach 800 million cells by 8:00, starting at 5:00.',
+      'Grow 100 million cells into 800 million by 8:00.',
+      'Grow A and B into 800 million cells each by 8:00.',
+      'Grow 50 million cells into 800 million by 8:00.',
+    ])
+    for (const n of all) {
+      const goal = words.goalOf(n, fresh(n))
+      expect(spoken(goal)).toContain(`by ${clock(n.due)}`)
+      // CR-04: every number on its chip has the color it has everywhere: what is needed is gold.
+      const chips = goal.flatMap((b) => (typeof b === 'string' ? [] : [[b.chip, b.fill]]))
+      const need = [written(n.need), GOLD]
+      expect(chips).toEqual(
+        n.level === 2 || n.level === 4 ? [need] : [[written(amount(n, 0, fresh(n))), START], need],
+      )
     }
-  expect(bad).toEqual([])
+  })
+
+  it('CR-50: what there is to know about a flask is how many it holds, how fast they double and any wait', () => {
+    const says = (level: Level, i = 0, known = true) => {
+      const n = first(level)
+      return words.factsOf(n, i, fresh(n), known).map(spoken)
+    }
+    expect(says(1)).toEqual(['50 million now', 'doubles every 30 min'])
+    expect(says(2)).toEqual(['100 million at 5:00', 'doubles every 30 min'])
+    expect(says(3, 0, false)).toEqual(['100 million now', 'doubles every ? min'])
+    expect(says(3)).toEqual(['100 million now', 'doubles every 60 min'])
+    expect(says(4, 1)).toEqual(['100 million now', 'doubles every 60 min'])
+    expect(says(5)).toEqual(['50 million now', 'wakes up in 60 min', 'then doubles every 30 min'])
+    for (const n of all)
+      n.cultures.forEach((c, i) => {
+        const chips = words
+          .factsOf(n, i, fresh(n), true)
+          .flat()
+          .flatMap((b) => (typeof b === 'string' ? [] : [[b.chip, b.fill]]))
+        expect(chips, n.id).toEqual([
+          [written(amount(n, i, fresh(n))), START],
+          ...(c.wait ? [[String(c.wait * n.notch), WAKE]] : []),
+          [String(c.double * n.notch), DOUBLE],
+        ])
+      })
+  })
 })

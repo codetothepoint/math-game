@@ -62,6 +62,8 @@ export const open = async (make, { built = [], at = null, ...env } = {}) => {
 }
 
 export const probe = () => town.probe
+/** The town that is open, as the game round it has it. */
+export const opened = () => town
 
 beforeEach(() => {
   document.body.innerHTML = '<div id="host"></div>'

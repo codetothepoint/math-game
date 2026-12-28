@@ -123,6 +123,9 @@ export const makeTown = (place) => (host, env) => {
           hero.setLamp(1)
           lampUntil = now + secs
         },
+        soot(secs) {
+          sootUntil = now + secs
+        },
       }) ?? NO_GAMES,
     placeOf = (id) => (id === ride.id ? ride : (town.stalls[id] ?? games.get(id)))
   const country = place.country(R, town)
@@ -729,7 +732,8 @@ export const makeTown = (place) => (host, env) => {
     town.slim.traverse((o) => (o.renderOrder = 0))
   }
   let moodUntil = 0,
-    lampUntil = 0
+    lampUntil = 0,
+    sootUntil = 0
   const feel = (m, s = 2.2) => {
     hero.setMood(m)
     moodUntil = now + s
@@ -974,9 +978,20 @@ export const makeTown = (place) => (host, env) => {
     tell('AST-3R rolls once round the square, and every stone rings.')
     on(0)
   }
-  // A tiny touch goes off at once, wherever AST-3R is, and AST-3R looks (TG-14).
-  function touch(id) {
+  // A tiny touch goes off at once, wherever AST-3R is, and AST-3R looks (TG-14). One that AST-3R has to touch has a spot beside it
+  // to do that from, and it goes there first.
+  function touch(id, there = false) {
     const { at, live } = games.get(id)
+    if (live.beside && !there && Math.hypot(at.x - me.x, at.z - me.z) > 1.7) {
+      if (coming) {
+        asked = () => touch(id)
+        return
+      }
+      target = null
+      me.go(live.beside, () => touch(id, true)) // as near as it could get, where someone is in the way
+      if (me.path.length) return
+      me.then = null
+    }
     if (!me.path.length) me.face = Math.atan2(at.x - me.x, at.z - me.z)
     const said = live.touch(me)
     if (said) tell(said)
@@ -1725,6 +1740,10 @@ export const makeTown = (place) => (host, env) => {
         lampUntil = 0
         hero.setLamp(0.16)
       }
+      if (sootUntil) {
+        hero.setSoot(clamp((sootUntil - now) / 3, 0, 1)) // the last of it wears off
+        if (now > sootUntil) sootUntil = 0
+      }
       if (moodUntil && now > moodUntil) {
         moodUntil = 0
         hero.setMood('calm')
@@ -1990,6 +2009,7 @@ export const makeTown = (place) => (host, env) => {
     probe: {
       scene,
       me,
+      hero,
       folk,
       town,
       V,
