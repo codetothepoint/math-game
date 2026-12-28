@@ -119,6 +119,13 @@ describe('the rounds (CL §4)', () => {
       }
   })
 
+  it('CL-16: in about half of level 2 no two that can be read are next to each other', () => {
+    const all = jobs<Ring>(2)
+    const apart = all.filter((j) => j.smudged.join('') === '13')
+    expect(apart.length / all.length).toBeGreaterThan(0.35)
+    expect(apart.length / all.length).toBeLessThan(0.65)
+  })
+
   it('CL-17: at level 3 two numbers fit an adding cog and a multiplying one, and both are there', () => {
     const all = jobs<Ring>(3)
     expect(all.filter((j) => j.cog.by === 'times')).toHaveLength(all.length / 2)
@@ -158,6 +165,7 @@ describe('the rounds (CL §4)', () => {
         j.nests.some((n) => n < j.start + 4 * j.cog.n),
         j.nests.some((n, i) => i > 0 && n - j.nests[i - 1]! < APART),
         j.nests.at(-1)! > 52,
+        j.cog.by !== 'add' || j.cog.n < 3 || j.cog.n > 8,
       ]
       expect(bad.indexOf(true), j.id).toBe(-1)
     }
