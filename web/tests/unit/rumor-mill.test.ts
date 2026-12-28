@@ -581,7 +581,7 @@ describe('what happens (§3)', () => {
 
 it('says what the job is, for a screen reader', () => {
   expect(start(1).said()).toMatch(
-    /^By flyer, or by online post\?\. Flyers reach 200 more people every day/,
+    /^By flyer, or by online post\? Flyers reach 200 more people every day/,
   )
   expect(start(5).said()).toContain('The days go from 1 to 14.')
 })
