@@ -30,8 +30,8 @@ const WAY = '#f3e6cb',
   WAY_L = '#b79c7c',
   STONE = { c: C.stone, ink: C.stoneI }
 
-/** The pond by the Timber Lab. Its weed doubles every day, and today it covers exactly half. */
-export const POND = { i: 3.55, dr: 5, a: 2.4, b: 1.5 }
+/** The pond by the Timber Lab. Its weed doubles every day, and is one of the town's games (./games/doubling-pond.js). */
+export const POND = { i: 3.55, dr: 5, a: 2.4, b: 1.5, turn: 0.12 }
 /** Beds by the road at place 1, with so many sprouts. */
 export const BEDS = [1, 2, 4, 8],
   bedAt = (n) => beside(1.28 + n * 0.12, 4.9)
@@ -63,7 +63,7 @@ export const WATERFALL = (() => {
 
 export function buildGarden(town) {
   const { zone, slim, solid, out, spotFrame } = town,
-    q = rnd(91)
+    q = rnd(1308458808)
   /* ---- ways: each lies on the ground, whichever way that slopes, and has a line along both sides (./ways.js) ---- */
   {
     const k = zone()
@@ -92,7 +92,7 @@ export function buildGarden(town) {
     }
   }
 
-  /* ---- the pond: half weed, half open water ---- */
+  /* ---- the pond ---- */
   const water = zone()
   const pool = (x, z, a, b, turn, draw) => {
     const y = height(x, z)
@@ -116,28 +116,14 @@ export function buildGarden(town) {
     )
   }
   {
-    const { i, dr, a, b } = POND,
+    const { i, dr, a, b, turn } = POND,
       [x, z] = beside(i, dr)
-    pool(x, z, a, b, 0.12, (k) => {
-      // the half to the left of a line through the middle
-      k.floor(
-        Array.from({ length: 25 }, (_, n) => [
-          Math.cos(PI / 2 + (n * PI) / 24) * a,
-          Math.sin(PI / 2 + (n * PI) / 24) * b,
-        ]),
-        0.132,
-        '#8fb56a',
-      )
-      for (let n = 0; n < 60; n++) {
-        const [t, r] = [q() * 6.28, Math.sqrt(q()) * 0.93],
-          [u, v] = [Math.cos(t) * r * a, Math.sin(t) * r * b]
-        if (u > -0.12) continue
-        k.floor(disc(0.1, 7, u, v), 0.137, q() < 0.5 ? '#a7c77d' : '#7da65e')
-      }
+    pool(x, z, a, b, turn, (k) => {
+      // light on it, which the weed covers when there is enough
       for (let n = 0; n < 4; n++)
         k.seg(
-          [0.45 + n * 0.3, 0.135, -0.4 + n * 0.22],
-          [0.95 + n * 0.3, 0.135, -0.4 + n * 0.22],
+          [0.45 + n * 0.3, 0.128, -0.4 + n * 0.22],
+          [0.95 + n * 0.3, 0.128, -0.4 + n * 0.22],
           C.water3,
           0.8,
         )
