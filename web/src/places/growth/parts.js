@@ -1,6 +1,6 @@
 // What the buildings of Halflife Hollow are made of: old stone, new glass in it, and gold wherever something has been mended
 // (specs/design/world-09/growth/halflife-hollow.md §2, specs/design/world-09/look.md §2).
-import { arch, disc, rrect } from '../../drawing/kit.js'
+import { arch, ccw, disc, rrect } from '../../drawing/kit.js'
 import { C, cut, newKit } from '../world-09/look.js'
 
 const PI = Math.PI
@@ -29,7 +29,7 @@ export const overLean = (w, d, h, rise) =>
 
 /** The Hollow's own parts, on top of those every town is made of (../town/parts.js). */
 export function makeStoneAndGlass(town) {
-  const { R, out, paint, word } = town
+  const { R, out, paint, word, spotFrame } = town
 
   /** A board with a name on it. Its lettering can be read from the side it faces. */
   function sign(k, x, y, z, w, h, text, o = {}) {
@@ -67,6 +67,26 @@ export function makeStoneAndGlass(town) {
     k.pop()
   }
 
+  /**
+   * A flat stone in front of a door. It lies as the ground does, a finger over whatever leads to it, so that nothing covers it: or
+   * level, that high.
+   */
+  function doorstep(k, shape, level) {
+    const base = k.P([0, 0, 0])[1],
+      top = ccw(shape)
+        .reverse()
+        .map(([x, z]) => {
+          const [X, , Z] = k.P([x, 0, z])
+          return [x, level ?? spotFrame(X, Z).y - base + 0.034, z]
+        }),
+      n = top.length
+    k.solid(
+      [...top, ...top.map(([x, , z]) => [x, -0.14, z])],
+      [top.map((_, i) => i), ...top.map((_, i) => [i, n + i, n + ((i + 1) % n), (i + 1) % n])],
+      { c: C.warm, ...STONE, edge: 0 },
+    )
+  }
+
   /** An arched way in, with a leaf that swings (../town/play.js). in: the dark behind it. */
   function doorway(k, id, x, w, h, o = {}) {
     k.push().move(x, 0, 0)
@@ -78,7 +98,7 @@ export function makeStoneAndGlass(town) {
       0.7,
       true,
     )
-    k.plate(rrect(w + 0.8, 0.7, 0.1, 2, 0, 0.28), -0.14, 0.025, { c: C.warm, ...STONE, edge: 0 })
+    doorstep(k, rrect(w + 0.8, 0.7, 0.1, 2, 0, 0.28), o.step)
     const hinge = k.P([-w / 2, 0, 0.12]),
       yaw = Math.atan2(-k.M[6], k.M[0])
     k.pop()
@@ -115,7 +135,7 @@ export function makeStoneAndGlass(town) {
     out.doors[id] = { g, yaw, a: 0, to: 0 }
   }
   /** A plain door for the back of a building: it doesn't open, and is no way in. */
-  function backDoor(k, x, w, h, c, ink) {
+  function backDoor(k, x, w, h, c, ink, deep = 0.6) {
     k.push().move(x, 0, 0)
     k.slab(rrect(w + 0.24, h + 0.14, 0.05, 1, 0, (h + 0.14) / 2), -0.02, 0.06, {
       c: C.stone,
@@ -124,7 +144,11 @@ export function makeStoneAndGlass(town) {
     k.face(rrect(w, h, 0.03, 1, 0, h / 2), 0.066, c)
     for (const u of [-0.17, 0.17]) k.seg([u * w, 0.04, 0.07], [u * w, h - 0.04, 0.07], ink, 0.5)
     k.ball(w * 0.36, h * 0.46, 0.09, 0.05, { c: C.gold, ink: C.goldI, n: 6, m: 4, w: 0.7 })
-    k.plate(rrect(w + 0.5, 0.6, 0.06, 1, 0, 0.3), -0.14, 0.03, { c: C.stone2, ...STONE, edge: 0 })
+    k.plate(rrect(w + 0.5, deep, 0.06, 1, 0, deep / 2), -0.14, 0.03, {
+      c: C.stone2,
+      ...STONE,
+      edge: 0,
+    })
     k.pop()
   }
 
@@ -236,5 +260,5 @@ export function makeStoneAndGlass(town) {
     k.box(x, 0, z, 0.56, h, 0.56, { c, ink: C.ink, w: 0.8 })
     k.box(x, h, z, 0.64, 0.09, 0.64, { c: C.stone3, ink: C.ink, w: 0.8 })
   }
-  return { sign, win, doorway, leaf, backDoor, walls, lean, gable, mend, pipe, bin }
+  return { sign, win, doorway, doorstep, leaf, backDoor, walls, lean, gable, mend, pipe, bin }
 }

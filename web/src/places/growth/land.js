@@ -18,6 +18,9 @@ export const DROP = 4.7
 export const START = -1.1,
   DOWN = 7.2,
   END = 10.36
+/** Between these two places the road is its spiral. Before, it comes in from the cable car's platform, and after, it turns to the door. */
+export const JOIN = -0.95,
+  LAST = 9.7
 export const FLOOR = -DROP
 /** How far from the middle a place is, and the way to it from there. */
 export const reach = (i) => R0 * 2 ** (-i / 4)
@@ -186,12 +189,16 @@ export const lie = (() => {
   }
 })()
 
-/** Where the cable car stops: beside the road's first yards. Its own x runs back up the line and its z faces the town. */
+/**
+ * Where the cable car stops: at the end of the road. Its own x runs back up the line and its z faces the town. r: how far it is from
+ * the middle, a little nearer than the road there, so that the road comes to the end of its platform and not to a corner.
+ */
 export const STOP = (() => {
   const i = START - 0.09,
-    [x, z] = beside(i, 0),
+    r = reach(i) - 0.7,
+    [x, z] = beside(i, r - reach(i)),
     a = Math.atan2(-x, -z)
-  return { i, f: frameAt(x, z, a, 0), w: 4.4, back: -2.3 }
+  return { i, r, f: frameAt(x, z, a, 0), w: 4.4, back: -2.3 }
 })()
 /** How far from the middle anyone goes: over the rim and a little way round it. */
 export const EDGE = 43
