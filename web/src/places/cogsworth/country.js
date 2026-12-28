@@ -94,7 +94,7 @@ export function buildCountry(R, town) {
     block(x, z, 1.1 * s)
   }
   for (const [x, z, a, b, n, pine] of WOODED)
-    for (let i = 0; i < n * 1.6; i++) {
+    for (let i = 0; i < n * 1.3; i++) {
       const [t, r] = [q() * 6.283, Math.sqrt(q())]
       wood(x + Math.cos(t) * r * a, z + Math.sin(t) * r * b, pine, 0.85 + q() * 0.6)
     }
@@ -105,8 +105,8 @@ export function buildCountry(R, town) {
     if (q() < 0.4 && (w < 2 || w > 36)) wood(farBank(w) + 2 + q() * 2, w, 0.1, 0.75 + q() * 0.4)
   }
   // and a ring of them round it all
-  for (let i = 0; i < 420; i++) {
-    const [a, r] = [(i / 420) * 6.283, 86 + q() * 16]
+  for (let i = 0; i < 370; i++) {
+    const [a, r] = [(i / 370) * 6.283, 86 + q() * 16]
     wood(Math.cos(a) * r, Math.sin(a) * r, 0.4, 1.1 + q() * 0.7)
   }
 
