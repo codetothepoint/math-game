@@ -40,8 +40,9 @@ export function goalOf(r: SavingsRound): readonly Bit[] {
   if (r.kind === 'offers') return ['Which offer pays the most in a year?']
   const start = chipOf(dollars(r.start), 'much')
   const need = outcome(r, r.percent).goal
-  // 144% of what there was is 44% more.
-  const goal = chipOf(r.level === 3 ? need.slice(1) : need, 'goal')
+  // 144% of what there was is 44% more, and 225% is 125% more.
+  const more = need.replace(/^\d+/, (whole) => String(Number(whole) - 100))
+  const goal = chipOf(r.level === 3 ? more : need, 'goal')
   if (r.level === 3) return ['Grow ', goal, ` a year, paid ${PART[r.times].every}.`]
   if (r.thing) return [`This ${r.thing} drops from `, start, ' to ', goal, '.']
   return ['Grow ', start, ' into ', goal, ` in ${String(r.times)} years.`]

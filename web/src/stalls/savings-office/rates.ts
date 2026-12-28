@@ -31,6 +31,7 @@ import {
   type Piece,
 } from './draw.ts'
 import { layers, slides, type Part } from './part.ts'
+import { playOut, type Show } from './playout.ts'
 import { notchX, planOf, stacksOf, tallest, type Plan, type Stacks } from './plan.ts'
 import { isFirstEver, notchOf, rateAt, type RateRound } from './rounds.ts'
 import { NAME, SIGN, whyOf } from './words.ts'
@@ -47,15 +48,6 @@ const LIFT = 8
 interface Arrow {
   readonly y: number
   readonly beside: boolean
-}
-interface Show {
-  /** How far the view has drawn back, so that all of it fits. */
-  back: number
-  /** How many stacks have been made, the one on its way in part. */
-  made: number
-  /** What it is over or short by, or the gold; and then why. */
-  met: number
-  why: number
 }
 
 export function makeRates(shop: Shop, change: (work: RateWork) => void): Part<RateRound, RateWork> {
@@ -525,81 +517,14 @@ export function makeRates(shop: Shop, change: (work: RateWork) => void): Part<Ra
 
   // ── how it is played out (§3) ──
   function steps(): Step[] {
-    const r = n()
-    const o = outcome(r, percentOf(r, w()))
-    const now: Show = { back: 0, made: 0, met: 0, why: 0 }
-    show = now
+    const o = outcome(n(), percentOf(n(), w()))
+    show = { back: 0, made: 0, met: 0, why: 0 }
     held = null
     shown = w().at
     stale = true
-    const out: Step[] = []
-    const add = (
-      at: number,
-      lasts: number,
-      move: (k: number) => void,
-      sound?: () => void,
-    ): void => {
-      out.push({
-        at,
-        for: lasts,
-        show(k) {
-          move(k)
-          stale = true
-        },
-        ...(sound ? { sound } : {}),
-      })
-    }
-    add(
-      0,
-      0.5,
-      (k) => (now.back = k),
-      () => {
-        shop.play('button')
-      },
-    )
-    let t = 0.35
-    for (let k = 1; k <= r.times; k++) {
-      const last = k === r.times
-      const lasts = last ? 1.25 : r.times > 3 ? 0.6 : 0.85
-      add(
-        t,
-        lasts,
-        (q) => (now.made = Math.max(now.made, k - 1 + (last ? 1 - (1 - q) ** 1.5 : q))),
-        () => {
-          shop.play('slide')
-        },
-      )
-      // SO-42: a coin and a note for each, higher as it grows.
-      add(
-        t + lasts * (last ? 0.62 : 0.72),
-        0,
-        () => undefined,
-        () => {
-          shop.play('coin')
-          shop.play('stone', clamp(r.level === 5 ? 7 - 2 * k : 1 + 2 * k, 0, 9))
-        },
-      )
-      t += lasts + 0.05
-    }
-    t += 0.1
-    add(
-      t,
-      0.55,
-      (k) => (now.met = Math.max(1e-3, k)),
-      () => {
-        shop.play(o.verdict === 'right' ? 'bell' : o.verdict === 'high' ? 'pop' : 'thump')
-      },
-    )
-    t += 0.65
-    add(
-      t,
-      0.6,
-      (k) => (now.why = Math.max(1e-3, k)),
-      () => {
-        shop.play(o.verdict === 'right' ? 'shine' : 'write')
-      },
-    )
-    return out
+    return playOut(shop, n(), o, show, () => {
+      stale = true
+    })
   }
 
   return {
@@ -641,7 +566,7 @@ export function makeRates(shop: Shop, change: (work: RateWork) => void): Part<Ra
       const r = n()
       if (!isFirstEver(r) || held) return null
       const t = s().track
-      const y = t.y + 4
+      const y = t.y - 5
       return [
         { x: notchX(t, r, 0), y },
         { x: notchX(t, r, notchOf(r)), y },

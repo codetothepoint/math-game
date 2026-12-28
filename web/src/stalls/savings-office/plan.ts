@@ -217,7 +217,7 @@ const PLATE = 1.26
 export const digitOf = (r: number): number => clamp(r * 0.32, 14, 19)
 const below = (r: number): number => r * 0.9 + digitOf(r) * 0.95 + 8
 /** All that a dial takes from its top to the foot of its words. */
-const dialHigh = (r: number): number => r * PLATE + below(r) + 11
+const dialHigh = (r: number): number => r * PLATE + below(r) + (r < 40 ? 12 : 14)
 /** The biggest dial, up to `most`, that goes in a height. */
 function dialFor(high: number, most: number): number {
   let r = most
@@ -226,7 +226,7 @@ function dialFor(high: number, most: number): number {
 }
 export function deskOf({ scene: s }: Split, r: OffersRound): Desk {
   const small = s.w < 420 || s.h < 230
-  const tray = s.h < 260 ? 44 : 52
+  const tray = s.h < 260 ? 43 : 52
   const pad = small ? 8 : 12
   const gap = small ? 6 : 12
   const [iw, ih] = [s.w - 2 * pad, s.h - tray - pad]

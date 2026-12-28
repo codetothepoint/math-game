@@ -62,3 +62,25 @@ export function slides(stage: Stage, name: string, go: (way: Way) => void): Key 
   })
   return key
 }
+
+/** The steps of a result: when each begins, how long it lasts, what it moves and what it sounds like. */
+export function timeline(touch: () => void): {
+  readonly steps: Step[]
+  readonly add: (at: number, lasts: number, move: (k: number) => void, sound?: () => void) => void
+} {
+  const steps: Step[] = []
+  return {
+    steps,
+    add(at, lasts, move, sound) {
+      steps.push({
+        at,
+        for: lasts,
+        show(k) {
+          move(k)
+          touch()
+        },
+        ...(sound ? { sound } : {}),
+      })
+    },
+  }
+}

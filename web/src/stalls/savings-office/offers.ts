@@ -4,7 +4,7 @@ import { ease, near, type Finger, type Key, type Point, type Step } from '../../
 import type { Shop } from '../shop/kind.ts'
 import { desk, held as inHand, nest, offerCard, sheet } from './cards.ts'
 import { judgeOffers, type OffersOutcome } from './compound.ts'
-import { layers, slides, type Part } from './part.ts'
+import { layers, slides, timeline, type Part } from './part.ts'
 import { angleOf, deskOf, dialAt, planOf, type Card, type Desk, type Plan } from './plan.ts'
 import { TIMES, type OffersRound, type Times } from './rounds.ts'
 import { NAME } from './words.ts'
@@ -252,23 +252,9 @@ export function makeOffers(
     show = now
     held = null
     stale = true
-    const all: Step[] = []
-    const add = (
-      from: number,
-      lasts: number,
-      move: (k: number) => void,
-      sound?: () => void,
-    ): void => {
-      all.push({
-        at: from,
-        for: lasts,
-        show(k) {
-          move(k)
-          stale = true
-        },
-        ...(sound ? { sound } : {}),
-      })
-    }
+    const { steps: all, add } = timeline(() => {
+      stale = true
+    })
     const YEAR = 2.6
     add(
       0,

@@ -510,7 +510,15 @@ describe('the words', () => {
           r.level === 3 ? [MEANS.goal] : [MEANS.much, MEANS.goal],
         )
         const goal = outcome(r, r.percent).goal
-        expect(chips.at(-1)?.chip).toBe(r.level === 3 ? goal.slice(1) : goal)
+        const asked = chips.at(-1)?.chip ?? ''
+        if (r.level !== 3) expect(asked).toBe(goal)
+        // SO-22: what a year makes more: 144% of it is 44% more, and 225% is 125% more.
+        else {
+          expect(parseFloat(asked) + 100, r.id).toBeCloseTo(parseFloat(goal), 6)
+          expect([32.25, 44, 56.25, 69, 96, 125, 156, 33.1, 72.8, 46.41], r.id).toContain(
+            parseFloat(asked),
+          )
+        }
       }
       for (const w of works(r)) {
         const line = words.lineFor(r, w)

@@ -72,11 +72,11 @@ export function offerCard(c: Card, o: Offer, i: number, it: Shown): string {
     const all = chip + 6 + wide(dialWords(b.w), 14)
     const own = all <= b.w - 14
     const x = own ? Math.min(dial.x - all / 2, b.x + b.w - 8 - all) : dial.x - chip / 2
-    out += pill(x + chip / 2, c.label, String(it.set ?? ''), size, {
+    out += pill(x + chip / 2, c.label - 3, String(it.set ?? ''), size, {
       fill: MEANS.times,
       ink: '#fff',
     })
-    if (own) out += text(x + chip + 6, c.label, 14, dialWords(b.w), { at: 'start' })
+    if (own) out += text(x + chip + 6, c.label - 3, 14, dialWords(b.w), { at: 'start' })
     if (it.right !== null) {
       const [mx, my] = [dial.x + dial.r * 1.06, dial.y - dial.r * 1.0]
       out += see(it.seen, it.right ? tick(mx, my, small ? 10 : 13) : cross(mx, my, small ? 10 : 13))
@@ -221,7 +221,7 @@ export function sheet(
   const x0 = p.x + (p.w - inner.w) / 2
   // On a low sheet "a year" stands after each number in place of over them all.
   const low = p.h < 130
-  const head = low ? 0 : 21
+  const head = low ? 0 : 24
   const after = low ? wide(SIGN.each, 14) + 6 : 0
   const each = Math.min((inner.h - head) / 3, 54)
   const top = p.y + (p.h - head - 3 * each) / 2
@@ -253,7 +253,7 @@ export function sheet(
     card(p) +
     (low
       ? ''
-      : text(Math.min(right - col / 2, end - wide(SIGN.year, 15) / 2), top + 11, 15, SIGN.year, {
+      : text(Math.min(right - col / 2, end - wide(SIGN.year, 15) / 2), top + 10, 15, SIGN.year, {
           fill: GOLDEN,
         }))
   if (look > 0)
