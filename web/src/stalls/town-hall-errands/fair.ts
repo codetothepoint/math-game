@@ -1,4 +1,4 @@
-// The festival opens (specs/stalls/w04-town-hall-errands.md §3): everybody in the story comes, what was ordered stands on the
+// The festival opens (specs/stalls/w04-town-hall-errands.md §3): everybody in the story comes, what is wanted stands on the
 // grass in the number the player gave, and whoever and whatever is left over does what comes naturally. Then the steps of the
 // errand, as pictures (why.ts).
 import { box, path } from '../../town-games/draw.ts'
@@ -6,8 +6,8 @@ import { ease, lerp, type Point, type Step } from '../../town-games/stage.ts'
 import type { Layout, Shop } from '../shop/kind.ts'
 import { sign } from '../shop/look.ts'
 import { comma } from '../shop/tens.ts'
-import { at, goat, goose, pig, turned, villager, type Mood, type Pose } from './folk.ts'
-import { apple, bring, plate, pumpkin, table, trough, wanted } from './goods.ts'
+import { at, goat, goose, pig, turned, type Mood, type Pose } from './folk.ts'
+import { bring, plate, pumpkin, table, trough, wanted } from './goods.ts'
 import { horizon } from './hall.ts'
 import { pack, type Put, type Room } from './pack.ts'
 import { unitOf, type Errand, type Verdict } from './rounds.ts'
@@ -16,7 +16,8 @@ import { joy } from './joy.ts'
 import { still, timing } from './timing.ts'
 import { sprites, type Sprites } from './sprites.ts'
 import { festival, type Festival } from './scene.ts'
-import { slip } from './tags.ts'
+import { slip } from './letters.ts'
+import { one } from './who.ts'
 import { why } from './why.ts'
 
 const s1 = (v: number): string => v.toFixed(1)
@@ -90,13 +91,9 @@ export function fair(shop: Shop, root: SVGGElement) {
   /** How somebody looks at this moment: only a few looks each, so that they are seldom drawn again. */
   function look(i: number, pose: Pose, mood: Mood): string {
     if (!e || !fest) return ''
-    const unit = unitOf(e.kind)
-    const second = e.come.way === 'two' && i >= e.come.a
-    if (unit === 'pumpkins') return pumpkin(second)
-    if (unit === 'apples') return apple(second)
-    const kid = e.come.way === 'two' ? second : i % 4 === 2
-    const key = `${String(i)} ${pose} ${mood} ${kid ? 'kid' : ''}`
-    const svg = looks.get(key) ?? villager(i, { pose, mood, kid })
+    if (unitOf(e.kind) !== 'people') return one(e, i)
+    const key = `${String(i)} ${pose} ${mood}`
+    const svg = looks.get(key) ?? one(e, i, pose, mood)
     looks.set(key, svg)
     return svg
   }
@@ -126,7 +123,7 @@ export function fair(shop: Shop, root: SVGGElement) {
       g.style.display = scene <= 0 ? 'none' : ''
     }
 
-    // ── what they come in, and what was ordered ──
+    // ── what they come in, and what is wanted ──
     const roll = (t: number): number => Math.round((t % 1) * 8) / 8
     const inX = (i: number): number => {
       // What is on wheels or afloat comes from the left and goes on to the right.
@@ -451,7 +448,7 @@ export function fair(shop: Shop, root: SVGGElement) {
       )
     }
 
-    // ── the band, the plan in the air, and the order itself ──
+    // ── the band, the plan in the air, and the player's number ──
     if (how === 'right' && show.cheer > 0) joy(l, show.cheer, band, front)
     front.put('slip', 0, 0, slip(e, n, how === 'right' && show.cheer > 0, l, show.clear))
     for (const s of layers) s.end()

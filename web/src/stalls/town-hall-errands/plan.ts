@@ -1,161 +1,133 @@
-// Where everything is in Town Hall Errands, for any window (specs/stalls/w04-octus-shops.md SH-30): the story's tags over the
-// adding machine, its paper, and the order.
-import type { Point } from '../../town-games/stage.ts'
+// Where everything is in Town Hall Errands, for any window (specs/stalls/w04-octus-shops.md SH-30, w04-town-hall-errands.md
+// TE-01 to TE-04): the story's cards, the lawn, and the pad with the job and the tally.
 import type { Layout, Rect } from '../shop/kind.ts'
+import type { Card, Errand } from './rounds.ts'
 
-/** A tag as it is drawn, before it is made to fit. */
-export const TAG = { w: 164, h: 144 } as const
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
 
-export interface Plan {
-  readonly at: Layout
-  readonly dp: number
-  readonly low: number
-  /** The story's tags where they hang, and how big they are drawn there and in the machine. */
-  readonly tags: readonly Rect[]
-  readonly k: number
-  readonly machine: Rect
-  readonly left: Rect
-  readonly right: Rect
-  readonly slotK: number
-  /** The four keys, as `+ −` over `× ÷`. */
-  readonly keys: readonly Rect[]
-  /** Where "=" is painted: on the arrow, under the keys. */
-  readonly equals: Point
-  readonly paper: Rect
-  readonly order: Rect
-  /** The number on the order, and where its three readings open. */
-  readonly number: Rect
-  readonly three: readonly Rect[]
-  /** How far the string goes. */
-  readonly string: readonly [from: number, to: number]
-  /** The desk's top. */
-  readonly desk: number
+/** The pad, with room for the longest tally that its errand can have. */
+export interface Pad {
+  readonly all: Rect
+  /** The job, and the box with its number. */
+  readonly head: Rect
+  readonly box: Rect
+  /** Where "Tally" is written, where there is room for it. */
+  readonly label: Rect | null
+  /** The room for the lines, and how much of it the buttons under one of them take. */
+  readonly tally: Rect
+  readonly panel: number
+  /** No line is higher than this. */
+  readonly most: number
 }
+export interface Plan {
+  /** What everything here is measured in: a dp, or somewhat more on a big screen. */
+  readonly dp: number
+  readonly cards: readonly Rect[]
+  readonly lawn: Rect
+  readonly pad: Pad
+}
+/**
+ * The most lines a story can come to: a card in equal groups writes two where another comes before it, and what holds them
+ * never does (TE-03).
+ */
+export const mostLines = ({ cards }: Pick<Errand, 'cards'>): number =>
+  cards.length +
+  (cards.some((c) => c.each !== null) && cards.filter((c) => c.what !== 'size').length > 1 ? 1 : 0)
 
-export function plan(at: Layout, count: number): Plan {
-  const { play, corner, shape, view } = at
-  const { dp } = view
-  const tall = shape === 'tall'
-  const wide = shape === 'wide'
-  const gap = tall ? 12 : 10
-  const low = play.y + play.h
-  const finger = 50 * dp
-
-  // The order: at the right, or under the machine at the right.
-  const orderW = tall ? play.w * 0.5 : clamp(play.w * 0.265, Math.max(3 * finger + 34, 216), 330)
-  const main: Rect = tall ? play : { ...play, w: play.w - orderW - 16 }
-  // Where a window is high enough, the story has the whole of its width.
-  const over = !tall && play.h > play.w * 0.6
-  const strip: Rect = over ? play : main
-  /** Its paper hangs down in front of the desk, and the machine has the width. */
-  const hangs = tall || over
-  const rows = tall && count > 3 ? 2 : 1
-  const cols = Math.ceil(count / rows)
-  const k = Math.min(
-    (strip.w - gap * (Math.max(cols, tall ? 3 : 4) - 1)) / Math.max(cols, tall ? 3 : 4) / TAG.w,
-    (play.h * (tall ? 0.36 : over && !wide ? 0.28 : 0.4) - 26 - gap * (rows - 1)) / rows / TAG.h,
-    1.45,
-  )
-  const [tw, th] = [TAG.w * k, TAG.h * k]
-  const top = play.y + (tall ? 18 : 22)
-  const tags = Array.from({ length: count }, (_, i): Rect => {
-    const row = Math.floor(i / cols)
-    const here = row < rows - 1 ? cols : count - cols * (rows - 1)
-    const w = here * tw + (here - 1) * gap
+/** How much wider a card in equal groups is than the others. */
+const WIDE = 1.45
+function cardsIn(r: Rect, cards: readonly Card[], rows: number, gap: number): Rect[] {
+  const per = Math.ceil(cards.length / rows)
+  const h = (r.h - gap * (rows - 1)) / rows
+  return cards.map((_, i) => {
+    const row = Math.floor(i / per)
+    const here = cards.slice(row * per, (row + 1) * per)
+    const part = (c: Card): number => (c.each === null ? 1 : WIDE)
+    const all = here.reduce((sum, c) => sum + part(c), 0)
+    const one = Math.min((r.w - gap * (here.length - 1)) / all, h * (rows > 1 ? 1.7 : 1.32))
+    const before = here.slice(0, i - row * per).reduce((sum, c) => sum + part(c) * one + gap, 0)
+    const wide = one * all + gap * (here.length - 1)
+    const c = cards[i]
     return {
-      x: strip.x + (strip.w - w) / 2 + (i % cols) * (tw + gap),
-      y: top + row * (th + gap + 6),
-      w: tw,
-      h: th,
+      x: r.x + (r.w - wide) / 2 + before,
+      y: r.y + row * (h + gap),
+      w: one * (c ? part(c) : 1),
+      h,
     }
   })
-  const under = top + rows * th + (rows - 1) * (gap + 6)
+}
 
-  // The machine: a slot, the keys, a slot, and its paper beside it or under it.
-  const wheel = 32
-  const area: Rect = tall
-    ? { x: play.x + 4, y: under + 20, w: play.w - 8, h: (low - under) * 0.45 }
-    : { x: main.x, y: under + 16, w: main.w, h: low - under - 16 - (wide ? 10 : 4) }
-  const paperW = tall ? play.w * 0.44 : over ? area.w * 0.44 : clamp(area.w * 0.325, 150, 300)
-  const mw = Math.min(area.w - wheel - (hangs ? 6 : paperW + 8), 760)
-  const pad = clamp(mw * 0.034, 16, 24)
-  const key = Math.max(finger - 1, Math.min(92, mw * 0.12))
-  const keysW = key * 2 + 10
-  const slotK = Math.min(
-    (mw - pad * 2 - keysW - 40) / 2 / TAG.w,
-    (area.h * (over ? 0.62 : 1) - 74) / TAG.h,
-    1.35,
+/**
+ * How high a line is in a tally of so many, `open` where the buttons of one are out: as high as there is room for, and never
+ * higher than in the shortest one.
+ */
+export const lineOf = ({ tally, panel, most }: Pad, lines: number, open: boolean): number =>
+  Math.min((tally.h - (open ? panel : 0)) / Math.max(1, lines), (tally.h - panel) / 2, most)
+
+function padIn(all: Rect, dp: number, lines: number): Pad {
+  const edge = 9 * dp
+  const panel = 58 * dp
+  const least = 17 * dp
+  const label = 22 * dp
+  // The job has what the lines leave it, and a line is never lower than its letters.
+  const head = clamp(
+    all.h - panel - edge - lines * (lines > 4 ? 19.5 : lines > 3 ? 23 : 30) * dp - label,
+    41 * dp,
+    104 * dp,
   )
-  const [sw, sh] = [TAG.w * slotK, TAG.h * slotK]
-  const inner = Math.max(sh, keysW)
-  const mh = Math.min(area.h, inner + 100)
-  const whole = wheel + mw + (hangs ? 0 : paperW + 8)
-  const mx = area.x + (area.w - whole) / 2 + wheel
-  const my = area.y + (over ? 14 : (area.h - mh) * (tall ? 0.3 : 0.6))
-  const machine: Rect = { x: mx, y: my, w: mw, h: mh }
-  const mid = my + (mh - 34) / 2 + 12
-  const spare = mw - pad * 2 - sw * 2 - keysW
-  const between = spare / 2
-  const left: Rect = { x: mx + pad, y: mid - sh / 2, w: sw, h: sh }
-  const kx = left.x + sw + between
-  const right: Rect = { x: kx + keysW + between, y: mid - sh / 2, w: sw, h: sh }
-  const keys = [0, 1, 2, 3].map((i): Rect => ({
-    x: kx + (i % 2) * (key + 10),
-    y: mid - key - 5 + Math.floor(i / 2) * (key + 10),
-    w: key,
-    h: key,
-  }))
-  const paper: Rect = tall
-    ? { x: play.x + 6, y: my + mh - 6, w: paperW, h: low - my - mh - 4 }
-    : over
-      ? {
-          x: mx + mw - paperW - 24,
-          y: my + mh - 6,
-          w: paperW,
-          h: low + (wide ? 0 : 26) - my - mh - 6,
-        }
-      : { x: mx + mw - 1, y: my - 6, w: paperW + 1, h: mh - 24 }
-  const oy = tall ? my + mh + 18 : over ? under + 22 : play.y + 6
-  const order: Rect = {
-    x: play.x + play.w - orderW,
-    y: oy,
-    w: orderW,
-    h: (tall ? low - 4 : wide ? corner.y - 14 : low - 8) - oy,
-  }
-  const box = clamp(order.h * 0.3, 74, 130)
-  const number: Rect = {
-    x: order.x + 22,
-    y: order.y + order.h - box - 20,
-    w: order.w - 44,
-    h: box,
-  }
-  const tw3 = (order.w - 28) / 3
-  const th3 = clamp(order.h * 0.42, 1.4 * finger, 190)
-  const three = [0, 1, 2].map((i): Rect => ({
-    x: order.x + 14 + i * tw3 + 2,
-    y: order.y + order.h - th3 - 16,
-    w: tw3 - 4,
-    h: th3,
-  }))
+  const free = all.h - head - panel - edge
+  const named = (free - label) / lines >= least
+  const top = all.y + head + (named ? label : 4 * dp)
+  const number = clamp(all.w * 0.36, 74 * dp, 118 * dp)
   return {
-    at,
+    all,
+    head: { ...all, h: head },
+    box: {
+      x: all.x + all.w - number - 9 * dp,
+      y: all.y + 8 * dp,
+      w: number,
+      h: head - 15 * dp,
+    },
+    label: named ? { x: all.x, y: all.y + head, w: all.w, h: label } : null,
+    tally: { x: all.x, y: top, w: all.w, h: all.y + all.h - top - edge },
+    panel,
+    most: 40 * dp,
+  }
+}
+
+export function plan({ play, corner, shape, view }: Layout, e: Errand): Plan {
+  const { cards } = e
+  const lines = mostLines(e)
+  // On a big screen everything is bigger too.
+  const dp = view.dp * (shape === 'tall' ? 1 : clamp(play.h / view.dp / 520, 1, 1.35))
+  const gap = 8 * dp
+  if (shape === 'tall') {
+    const rows = cards.length > 3 ? 2 : 1
+    const top = clamp(play.h * (rows > 1 ? 0.3 : 0.23), 0, (rows > 1 ? 230 : 165) * dp)
+    const low = clamp(play.h * 0.41, (126 + lines * 24) * dp, 330 * dp)
+    return {
+      dp,
+      cards: cardsIn({ ...play, h: top }, cards, rows, gap),
+      lawn: { ...play, y: play.y + top + gap, h: play.h - top - low - 2 * gap },
+      pad: padIn({ ...play, y: play.y + play.h - low, h: low }, dp, lines),
+    }
+  }
+  // Room for four buttons side by side on the pad, each as wide as a finger.
+  const w = clamp(play.w * 0.31, 222 * dp, 300 * dp)
+  const x = play.x + play.w - w
+  const foot = shape === 'wide' ? corner.y - 4 * dp : play.y + play.h
+  // Where a window is high enough, the story has the whole of its width.
+  const over = play.h > play.w * 0.6 && play.h > 440 * dp
+  const story = over ? play : { ...play, w: play.w - w - gap }
+  // Side by side they are too thin to read on a small phone.
+  const rows = cards.length > 2 && story.w < (cards.length + 0.5) * 78 * dp ? 2 : 1
+  const top = clamp(play.h * (over ? 0.27 : rows > 1 ? 0.46 : 0.41), 0, 210 * dp)
+  const under = play.y + top + gap
+  const padTop = over ? under : play.y
+  return {
     dp,
-    low,
-    tags,
-    k,
-    machine,
-    left,
-    right,
-    slotK,
-    keys,
-    equals: { x: kx + keysW / 2, y: my + mh - 21 },
-    paper,
-    order,
-    number,
-    three,
-    string:
-      tall || over ? [view.left - 9, view.right + 9] : [main.x - 6, play.x + play.w - orderW - 6],
-    desk: my + mh - 12,
+    cards: cardsIn({ ...story, h: top }, cards, rows, gap),
+    lawn: { x: play.x, y: under, w: play.w - w - gap, h: play.y + play.h - under },
+    pad: padIn({ x, y: padTop, w, h: Math.min(foot - padTop, 420 * dp) }, dp, lines),
   }
 }

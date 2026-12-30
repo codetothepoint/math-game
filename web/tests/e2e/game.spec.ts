@@ -1982,10 +1982,10 @@ const SHOPS: readonly { id: string; town?: string; made: (page: Page) => Promise
     id: 'town-hall-errands',
     town: 'cogsworth',
     made: async (page) => {
-      await press(button(page, /^4 wagons/))
-      await press(button(page, /^6 people/))
+      await press(button(page, /^4 wagons, 6 people in each/))
       await press(button(page, 'Times'))
-      await press(button(page, /^Put 24 on the order/))
+      await press(button(page, /^3 on foot/))
+      await press(button(page, 'Plus'))
     },
   },
 ]

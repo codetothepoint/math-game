@@ -44,6 +44,8 @@ export interface Judged {
   readonly steps: readonly Step[]
   /** Heard by a screen reader before the keeper's line: what happened, in words. */
   readonly told?: string
+  /** What Again is called after this one, where it starts the round from what the player had made (`ShopGame.again`). */
+  readonly again?: string
 }
 /** Draws a world's people: Tessera's puppet, or one of its own (../../places/world-09/people.js). */
 export interface Puppet {
@@ -103,7 +105,7 @@ export interface ShopGame<R extends Round> {
   layout(): void
   /** Runs while it answers true. */
   frame?(dt: number, t: number): boolean
-  /** SH-01: where the first move goes from and to. */
+  /** SH-01: where the first move goes from and to. The same place twice: the hand rests there, and has no arrow of its own. */
   hint?(): readonly [Point, Point] | null
   /** The round's own opening line, where it isn't the shop's. */
   opening?(): string
@@ -155,6 +157,8 @@ export interface Kind<R extends Round> {
   /** Only a first try at a round counts: Again after a miss counts for nothing. */
   readonly firstTry?: boolean
   readonly opening: string
+  /** The opening line is the job itself, and stays there until Submit. */
+  readonly stays?: boolean
   readonly rounds: Rounds<R>
   readonly learn: Lessons
   /** TS-57: what it is for in the real world. The shop's place and skin then have what it needs. */

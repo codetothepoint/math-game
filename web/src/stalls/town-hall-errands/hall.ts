@@ -1,7 +1,7 @@
 // The lawn in front of Evenwheel's Town Hall, where Maryam plans and where the festival is held
 // (specs/stalls/w04-town-hall-errands.md §1, specs/design/world-04/cogsworth/evenwheel.md §3).
 import { box, line, oval, path } from '../../town-games/draw.ts'
-import type { Layout, Rect } from '../shop/kind.ts'
+import type { Layout } from '../shop/kind.ts'
 import { at } from './folk.ts'
 
 const n = (v: number): string => String(Math.round(v * 10) / 10)
@@ -211,20 +211,5 @@ export function room(l: Layout): string {
           v.bottom - (shape === 'tall' ? 176 : 150),
           chart(play.w * (shape === 'tall' ? 0.46 : 0.42), shape === 'tall' ? 84 : 116),
         ))
-  )
-}
-/** The desk that the machine stands on, over the whole of `r`'s width. */
-export function desk(r: Rect, bottom: number): string {
-  return (
-    path(
-      `M${n(r.x + 26)} ${n(r.y + 20)}V${n(bottom + 30)}M${n(r.x + r.w - 26)} ${n(r.y + 20)}V${n(bottom + 30)}`,
-      { w: 26 },
-    ) +
-    path(
-      `M${n(r.x + 26)} ${n(r.y + 20)}V${n(bottom + 30)}M${n(r.x + r.w - 26)} ${n(r.y + 20)}V${n(bottom + 30)}`,
-      { ink: '#c98546', w: 16 },
-    ) +
-    box(r.x, r.y, r.w, r.h, 9, { fill: '#e2a868', ink: '#5d3312', w: 5 }) +
-    path(`M${n(r.x + 16)} ${n(r.y + 8)}h${n(r.w - 32)}`, { ink: '#f7d3a0', w: 4 })
   )
 }

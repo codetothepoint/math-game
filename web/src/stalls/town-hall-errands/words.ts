@@ -1,7 +1,6 @@
 // specs/stalls/w04-town-hall-errands.md §3 and §5: every word Town Hall Errands shows or a screen reader reads.
 import type { LessonPage } from '../bakery/logic/copy.ts'
 import type { Bit } from '../shop/board.ts'
-import { listed } from '../shop/say.ts'
 import { comma } from '../shop/tens.ts'
 import {
   allOf,
@@ -10,39 +9,53 @@ import {
   rightOf,
   unitOf,
   type Answer,
+  type Card,
   type Errand,
   type Line,
   type Op,
-  type Tag,
 } from './rounds.ts'
+import type { Keep, Row } from './tally.ts'
 
-export const OPENING = 'Plan it one step at a time'
-/** TE-20: the lines of the orders that ask for what is left, or for only the full ones. */
-export const OWN = {
+/** TE-20: the job itself, which stays there until Submit. */
+export const OPENING = 'Everybody who comes gets a plate. How many plates?'
+export const ASKS = {
+  plates: OPENING,
+  tables: 'Everybody who comes gets a seat. How many tables?',
+  wagons: 'Everybody gets a ride home. How many wagons?',
+  crates: 'We only sell full crates. How many is that?',
+  pies: 'We only bake full pies. How many is that?',
   left: {
-    crates: 'The pig gets what won’t fill a crate',
-    pies: 'The pig gets what won’t fill a pie',
+    crates: 'The pig gets the pumpkins that are left over. How many?',
+    pies: 'The pig gets the apples that are left over. How many?',
   },
-  full: { crates: 'Only full crates can be sold', pies: 'Only full pies go in the oven' },
 } as const
 export const openingOf = ({ ask, kind }: Pick<Errand, 'ask' | 'kind'>): string =>
-  ask !== 'all' && (kind === 'crates' || kind === 'pies') ? OWN[ask][kind] : OPENING
+  ask === 'left' && (kind === 'crates' || kind === 'pies') ? ASKS.left[kind] : ASKS[kind]
+export const HERE = 'Bring them in here'
+export const TALLY = 'Tally'
+/** TE-13: what is beside Next after a miss. */
+export const CHANGE = 'Change it'
 export const RESULT = {
   right: 'Yes. That’s just enough.',
   few: 'Not yet. That isn’t enough.',
   many: 'Not yet. That’s too many.',
 } as const
 
-/** TE-21. */
-export const ORDER = {
-  plates: 'Plates for everyone',
-  tables: 'Tables for everyone',
-  wagons: 'Wagons for everyone',
-  crates: 'Full crates to sell',
-  pies: 'Full pies to bake',
-  left: 'Left for the pig',
+/** TE-21: the job on the pad, in its two rows, and who it is for. */
+export const JOB = {
+  plates: ['Set out', 'plates', 'One for everybody who comes'],
+  tables: ['Set out', 'tables', 'A seat for everybody who comes'],
+  wagons: ['Send for', 'wagons', 'A ride home for everybody'],
+  crates: ['Fill', 'crates', 'Only full ones can be sold'],
+  pies: ['Bake', 'pies', 'Only full ones go in the oven'],
+  left: {
+    crates: ['Give the pig', 'pumpkins', 'What won’t fill a crate'],
+    pies: ['Give the pig', 'apples', 'What won’t fill a pie'],
+  },
 } as const
-export const orderOf = (e: Errand): string => (e.ask === 'left' ? ORDER.left : ORDER[e.kind])
+export type Job = readonly [verb: string, thing: string, who: string]
+export const jobOf = ({ ask, kind }: Pick<Errand, 'ask' | 'kind'>): Job =>
+  ask === 'left' && (kind === 'crates' || kind === 'pies') ? JOB.left[kind] : JOB[kind]
 
 const EACH = {
   people: 'people in each',
@@ -61,10 +74,10 @@ const PAIR = {
   pumpkins: ['orange pumpkins', 'white pumpkins'],
   apples: ['red apples', 'green apples'],
 } as const
-/** TE-01: what a tag says beside its number, which is never less than 2. */
-export function tagWords(e: Errand, t: Tag): string {
+/** TE-02: what a card says beside its number, which is never less than 2. */
+function beside(e: Errand, { what }: Card): string {
   const unit = unitOf(e.kind)
-  switch (t.what) {
+  switch (what) {
     case 'wagon':
       return 'wagons'
     case 'boat':
@@ -73,8 +86,6 @@ export function tagWords(e: Errand, t: Tag): string {
       return 'rows'
     case 'basket':
       return 'baskets'
-    case 'each':
-      return EACH[unit]
     case 'first':
       return PAIR[unit][0]
     case 'second':
@@ -95,6 +106,11 @@ export function tagWords(e: Errand, t: Tag): string {
       return 'kites in the sky'
   }
 }
+/** Its rows: its number, and how many are in each where it is in equal groups. */
+export const cardWords = (e: Errand, c: Card): string[] => [
+  `${comma(c.n)} ${beside(e, c)}`,
+  ...(c.each === null ? [] : [`${comma(c.each)} ${EACH[unitOf(e.kind)]}`]),
+]
 export const SIGN: Readonly<Record<Op, string>> = { '+': '+', '-': '−', x: '×', '/': '÷' }
 const SAID: Readonly<Record<Op, string>> = {
   '+': 'plus',
@@ -118,7 +134,7 @@ const HOLDS = {
 const count = (n: number, one: string, more: string): string =>
   `${comma(n)} ${n === 1 ? one : more}`
 
-/** TE-10: what is left over at the end, and what that means for this order. */
+/** TE-12: what is left over at the end, and what that means for this errand. */
 export function restLine(e: Errand): string {
   const rest = restOf(e)
   const unit = unitOf(e.kind)
@@ -128,37 +144,52 @@ export function restLine(e: Errand): string {
   if (e.ask === 'left') return `${String(rest)} ${unit} are left for the pig.`
   return `${String(rest)} ${unit} don’t fill a ${HOLDS[e.kind][0]}.`
 }
-/** TE-06: what each of the three readings of an answer is. */
+/** TE-08: what each of the three numbers of a sharing out is. */
 export const READ = { full: 'full ones', more: 'one more', rest: 'left over' } as const
 export const hadLine = (n: number): string => `You had ${comma(n)}.`
 
+const cardSaid = (e: Errand, c: Card): string => cardWords(e, c).join(', ')
+const lineSaid = ({ a, b, op, out }: Row): string =>
+  op && out
+    ? `${comma(a)} ${SAID[op]} ${comma(b)} is ${comma(out.n)}` +
+      (out.rest ? `, and ${comma(out.rest)} left over` : '')
+    : `${comma(a)} and ${comma(b)}, no sign yet`
+/** A line that more comes after: which number goes on, where that was picked (TE-08). */
+const goesOn = (r: Row): string =>
+  lineSaid(r) + (r.out?.rest && r.goes !== null ? `, and ${comma(r.goes)} goes on` : '')
 export const NAME = {
-  /** The story and what is wanted. */
-  job: (e: Errand): string =>
-    `${listed(e.tags.map((t) => `${comma(t.n)} ${tagWords(e, t)}`))}. ${orderOf(e)}: how many?`,
-  tag: (e: Errand, t: Tag) => `${comma(t.n)} ${tagWords(e, t)}`,
-  take: (e: Errand, t: Tag) => `Take out ${comma(t.n)} ${tagWords(e, t)}`,
+  /** The story. What is wanted is in the opening line. */
+  story: (e: Errand): string => `${e.cards.map((c) => cardSaid(e, c)).join('. ')}.`,
+  card: cardSaid,
+  back: (e: Errand, c: Card) => `Take back ${cardSaid(e, c)}`,
+  line: (rows: readonly Row[], i: number): string => {
+    const r = rows[i]
+    if (!r) return ''
+    return `Line ${String(i + 1)}: ${i < rows.length - 1 ? goesOn(r) : lineSaid(r)}`
+  },
   key: { '+': 'Plus', '-': 'Minus', x: 'Times', '/': 'Divide' } as Readonly<Record<Op, string>>,
-  undo: (l: Line) => `Take back ${written(l)}`,
-  hang: (a: Answer) => `Put ${reads(a)} on the order`,
-  order: (e: Errand, n: number | null) =>
-    `${orderOf(e)}: ${n === null ? 'no number yet' : comma(n)}`,
-  three: (a: Answer) =>
+  three: (a: Answer): Readonly<Record<Keep, string>> => ({
+    full: `${comma(a.n)}, only the full ones`,
+    more: `${comma(a.n + 1)}, one more`,
+    rest: `${comma(a.rest)}, just what is left over`,
+  }),
+  /** What the tally says after each change. */
+  tally(rows: readonly Row[]): string {
+    const last = rows.at(-1)
+    if (!last) return 'Nobody is on the lawn.'
+    const total = (n: number): string => `The total is ${comma(n)}.`
+    if (last.part === 'only') return total(last.a)
+    if (!last.op) return `${comma(last.a)} and ${comma(last.b)}. Which sign goes between them?`
+    return `${lineSaid(last)}. ${last.goes === null ? 'Which number goes on?' : total(last.goes)}`
+  },
+  /** All that the tally holds, when it is there again (TE-13, SH-08). */
+  holds: (rows: readonly Row[]): string =>
     [
-      `${comma(a.n)}, only the full ones`,
-      `${comma(a.n + 1)}, one more`,
-      `${comma(a.rest)}, just what is left over`,
-    ] as const,
-  which: 'Which number answers the order?',
-  slotted: (n: number, left: boolean) => `${comma(n)} is in the ${left ? 'left' : 'right'} slot.`,
-  out: (n: number) => `${comma(n)} is back with the story.`,
-  did: (l: Line) =>
-    `${comma(l.a)} ${SAID[l.op]} ${comma(l.b)} is ${comma(l.to.n)}` +
-    `${l.to.rest ? `, and ${comma(l.to.rest)} left over` : ''}. It is in the left slot.`,
-  cough: 'The machine coughs. It can’t do that one.',
-  undone: (l: Line) => `${comma(l.a)} and ${comma(l.b)} are in the machine again.`,
-  hung: (n: number) => `The order says ${comma(n)}.`,
-  off: 'The order has no number.',
+      'On the tally:',
+      ...rows.slice(0, -1).flatMap((r) => (r.part === 'only' ? [] : [`${goesOn(r)}.`])),
+      NAME.tally(rows),
+    ].join(' '),
+  signs: (r: Row) => `${lineSaid(r)}. Which sign goes between them?`,
   /** What the festival shows, for a screen reader (SH-33). */
   end(e: Errand, n: number): string {
     const unit = unitOf(e.kind)
@@ -229,7 +260,7 @@ export const REAL = {
   ],
   foot: ['A number is only an answer once it fits the story.'],
 } as const
-/** The same line, after what one of these holds, which stands on a tag of the round (EW-04). */
+/** The same line, after what one of these holds, which stands on a card of the round (EW-04). */
 export function footOf(e: Errand): Bit[] {
   const given = { fill: '#fff3c4', ink: '#3a2c3f' }
   const by = e.come.way === 'groups' ? e.come : null

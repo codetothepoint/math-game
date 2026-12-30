@@ -1,12 +1,12 @@
-// specs/stalls/w04-town-hall-errands.md §4: the errands on Maryam's list, and the adding machine's sums. Everything is a whole
-// number, and what is left over is kept beside it.
+// specs/stalls/w04-town-hall-errands.md §4: the errands on Maryam's list, and the tally's sums. Everything is a whole number, and
+// what is left over is kept beside it.
 import { seededRandom, type RandomSource } from '../shared/random.ts'
 import type { Level } from '../shop/climb.ts'
 import type { Rounds } from '../shop/state.ts'
 
 /** TE-17: what is wanted. People need plates, tables and rides; pumpkins go in crates, and apples in pies. */
 export type Kind = 'plates' | 'tables' | 'wagons' | 'crates' | 'pies'
-/** What matters of a sum with something left over: a place for all, only the full ones, or what is left (TE-06). */
+/** What matters of a sum with something left over: a place for all, only the full ones, or what is left (TE-08). */
 export type Ask = 'all' | 'full' | 'left'
 /** What they come in. */
 export type By = 'wagon' | 'boat' | 'row' | 'basket'
@@ -21,11 +21,13 @@ export type Come =
   | { readonly way: 'groups'; readonly by: By; readonly many: number; readonly each: number }
   | { readonly way: 'two'; readonly a: number; readonly b: number }
   | { readonly way: 'lot'; readonly a: number }
-/** What a tag of the story says, beside its number. */
-export type What = By | 'each' | 'first' | 'second' | 'lot' | 'more' | 'fewer' | 'size' | Spare
-export interface Tag {
+/** What a card of the story says, beside its number. */
+export type What = By | 'first' | 'second' | 'lot' | 'more' | 'fewer' | 'size' | Spare
+/** TE-02: a part of the story. What comes in equal groups is one card, with how many are in each. */
+export interface Card {
   readonly n: number
   readonly what: What
+  readonly each: number | null
 }
 export interface Errand {
   readonly id: string
@@ -37,24 +39,25 @@ export interface Errand {
   /** How many one of what is wanted holds. A plate is for one. */
   readonly size: number
   readonly spare: { readonly what: Spare; readonly n: number } | null
-  /** TE-01: the story, in the order it happened. */
-  readonly tags: readonly Tag[]
+  /** TE-02: the story, in the order it happened. */
+  readonly cards: readonly Card[]
 }
 
-// ── the machine (TE-03, TE-04) ──
+// ── the tally's sums (TE-05) ──
 /** An answer: how many, and what is left over. */
 export interface Answer {
   readonly n: number
   readonly rest: number
 }
-/** Its wheels show no more than this. */
-const MOST = 9999
-/** One step, or null where it only coughs. What has something left over goes in no further. */
-export function sum(a: Answer, op: Op, b: number): Answer | null {
-  if (a.rest) return null
-  const n = { '+': a.n + b, '-': a.n - b, x: a.n * b, '/': b > 0 ? Math.floor(a.n / b) : -1 }[op]
-  if (n < 0 || n > MOST || (op === '/' && a.n < b)) return null
-  return { n, rest: op === '/' ? a.n % b : 0 }
+const MOST = 999
+/** The two numbers in the order they are written: the bigger one goes first where that makes a difference. */
+export const inOrder = (a: number, op: Op | null, b: number): readonly [number, number] =>
+  (op === '-' || op === '/') && b > a ? [b, a] : [a, b]
+/** One line of the tally, or null for a sign that makes no number there. */
+export function sum(a: number, op: Op, b: number): Answer | null {
+  const [p, q] = inOrder(a, op, b)
+  const n = { '+': p + q, '-': p - q, x: p * q, '/': q > 0 ? Math.floor(p / q) : 0 }[op]
+  return n < 1 || n > MOST ? null : { n, rest: op === '/' ? p % q : 0 }
 }
 
 // ── what the story comes to ──
@@ -84,12 +87,12 @@ export interface Line {
   readonly b: number
   readonly to: Answer
 }
-/** The errand's own steps, for its picture of why (TE-10). */
+/** The errand's own steps, for its picture of why (TE-12). */
 export function stepsOf(e: Errand): Line[] {
   const out: Line[] = []
   const { come, then } = e
   const add = (a: number, op: Op, b: number): void => {
-    const to = sum({ n: a, rest: 0 }, op, b)
+    const to = sum(a, op, b)
     if (to) out.push({ a, op, b, to })
   }
   if (come.way === 'groups') add(come.many, 'x', come.each)
@@ -101,38 +104,35 @@ export function stepsOf(e: Errand): Line[] {
 
 // ── making them ──
 const NAMES: Readonly<Record<By, string>> = { wagon: 'w', boat: 'b', row: 'r', basket: 'k' }
-function errand(e: Omit<Errand, 'id' | 'tags'>, at = 0): Errand {
+function errand(e: Omit<Errand, 'id' | 'cards'>, at = 0): Errand {
   const { come, then, size, spare } = e
-  const tags: Tag[] =
+  const card = (n: number, what: What, each: number | null = null): Card => ({ n, what, each })
+  const cards: Card[] =
     come.way === 'groups'
-      ? [
-          { n: come.many, what: come.by },
-          { n: come.each, what: 'each' },
-        ]
+      ? [card(come.many, come.by, come.each)]
       : come.way === 'two'
-        ? [
-            { n: come.a, what: 'first' },
-            { n: come.b, what: 'second' },
-          ]
-        : [{ n: come.a, what: 'lot' }]
+        ? [card(come.a, 'first'), card(come.b, 'second')]
+        : [card(come.a, 'lot')]
   const how =
     come.way === 'groups'
       ? `${NAMES[come.by]}${String(come.many)}x${String(come.each)}`
       : come.way === 'two'
         ? `${String(come.a)}+${String(come.b)}`
         : String(come.a)
-  if (then) tags.push({ n: then.n, what: then.op === '+' ? 'more' : 'fewer' })
-  if (size > 1) tags.push({ n: size, what: 'size' })
-  // Never between a number of wagons and how many are in each.
-  const places = [0, tags.length - 1, tags.length]
+  if (then) cards.push(card(then.n, then.op === '+' ? 'more' : 'fewer'))
+  if (size > 1) cards.push(card(size, 'size'))
+  const places = [0, cards.length - 1, cards.length]
   const place = places[at % places.length] ?? 0
-  if (spare) tags.splice(place, 0, spare)
+  if (spare) cards.splice(place, 0, card(spare.n, spare.what))
   const id =
     `${e.kind}:${e.ask}:${how}` +
     (then ? `${then.op}${String(then.n)}` : '') +
     (size > 1 ? `/${String(size)}` : '') +
-    (spare ? `~${spare.what}${String(spare.n)}@${String(place)}` : '')
-  return Object.freeze({ ...e, id, tags })
+    // Counted in numbers, as the first version of this stall did: an errand that both have has one id (TE-11).
+    (spare
+      ? `~${spare.what}${String(spare.n)}@${String(place && come.way === 'groups' ? place + 1 : place)}`
+      : '')
+  return Object.freeze({ ...e, id, cards })
 }
 
 const from = (random: RandomSource, lo: number, hi: number): number =>
@@ -141,37 +141,34 @@ const one = <T>(random: RandomSource, all: readonly [T, ...T[]]): T =>
   all[Math.floor(random() * all.length)] ?? all[0]
 
 /**
- * TE-15: the other plans that take every number of a three-tag story and still come to what is right, by luck. `then` is the
- * second step's number.
+ * TE-15: the other plans that bring in every card of a story of three numbers, with nothing left over on the way, and still come
+ * to what is right, by luck.
  */
 export function lucky(e: Errand): string[] {
-  const all = e.tags.map((t) => t.n)
   const right = rightOf(e)
-  const reads = (a: Answer): number[] => (a.rest ? [a.n, a.n + 1, a.rest] : [a.n])
+  const all = e.cards.flatMap((c) => (c.each === null ? [c.n] : [c.n, c.each]))
   const key = (a: number, op: Op, b: number): string =>
-    op === '+' || op === 'x'
-      ? [a, b].sort((p, q) => p - q).join(op)
-      : `${String(a)}${op}${String(b)}`
+    [...(op === '-' || op === '/' ? inOrder(a, op, b) : [a, b].sort((p, q) => p - q))].join(op)
+  const reads = (a: Answer): number[] => (a.rest ? [a.n, a.n + 1, a.rest] : [a.n])
   const own = stepsOf(e)
     .map((s) => key(s.a, s.op, s.b))
     .join(', ')
+  // What is in equal groups is worked out by itself first.
+  const grouped = e.cards.some((c) => c.each !== null)
+  const pairs = grouped ? [[0, 1, 2]] : [[0, 1, 2], [0, 2, 1], [1, 2, 0]] // prettier-ignore
   const out = new Set<string>()
-  all.forEach((a, i) => {
-    all.forEach((b, j) => {
-      const [k] = [0, 1, 2].filter((x) => x !== i && x !== j)
-      const c = all[k ?? 0] ?? 0
-      if (i === j) return
-      for (const op of OPS) {
-        const first = sum({ n: a, rest: 0 }, op, b)
-        if (!first) continue
-        for (const then of OPS) {
-          const last = sum(first, then, c)
-          const plan = `${key(a, op, b)}, ${key(first.n, then, c)}`
-          if (last && plan !== own && reads(last).includes(right)) out.add(plan)
-        }
+  for (const [i = 0, j = 0, k = 0] of pairs) {
+    const [a = 0, b = 0, c = 0] = [all[i], all[j], all[k]]
+    for (const op of OPS) {
+      const first = sum(a, op, b)
+      if (!first || first.rest) continue
+      for (const then of OPS) {
+        const last = sum(first.n, then, c)
+        const plan = `${key(a, op, b)}, ${key(first.n, then, c)}`
+        if (last && plan !== own && reads(last).includes(right)) out.add(plan)
       }
-    })
-  })
+    }
+  }
   return [...out]
 }
 
@@ -179,7 +176,7 @@ export function lucky(e: Errand): string[] {
 export function fair(e: Errand, level: Level): boolean {
   const [came, all, full, rest] = [cameOf(e), allOf(e), fullOf(e), restOf(e)]
   const right = rightOf(e)
-  const numbers = e.tags.map((t) => t.n)
+  const numbers = e.cards.flatMap((c) => (c.each === null ? [c.n] : [c.n, c.each]))
   // Few enough to stand on the grass and be counted.
   if (came > 60 || all > 60 || all < 8) return false
   if ([...numbers, came, all, full, right].some((v) => v < 2)) return false

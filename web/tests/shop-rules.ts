@@ -43,6 +43,8 @@ export function keepsTheRules<R extends Round>(
     live = false,
     openings = {},
     board = false,
+    stays = false,
+    arrow = false,
   }: {
     readonly world?: number
     /** Its town's cast, where the town isn't one of Tessera's. */
@@ -53,13 +55,18 @@ export function keepsTheRules<R extends Round>(
     readonly openings?: Readonly<Record<number, string>>
     /** The goal is on a board with what the keeper says under it, so the opening line stays until the result (CR-45). */
     readonly board?: boolean
+    /** The opening line is the job itself, in a sentence or two, and stays until the result (TE-20). */
+    readonly stays?: boolean
+    /** The shop draws the arrow of the first move itself, so the still hand has none (TE-20). */
+    readonly arrow?: boolean
   } = {},
 ): void {
   const kind = shop as unknown as Kind<Round>
+  const wordy = stays ? 12 : 8
   /** Once the player has started the line has done its work, but on a board, where it stays. */
   const started = (g: Stand, line: string): void => {
-    expect(g.root.getElementById('line')?.style.opacity).toBe(board ? '1' : '0')
-    if (board) expect(g.line()).toBe(line)
+    expect(g.root.getElementById('line')?.style.opacity).toBe(board || stays ? '1' : '0')
+    if (board || stays) expect(g.line()).toBe(line)
     expect(g.goal() !== '').toBe(board)
   }
   describe(`${id}, as every shop`, () => {
@@ -106,7 +113,7 @@ export function keepsTheRules<R extends Round>(
       }
       const written = spec(id, world).replaceAll('’', "'")
       expect(written).toContain(kind.opening.replaceAll('’', "'"))
-      expect(kind.opening.split(' ').length).toBeLessThanOrEqual(8)
+      expect(kind.opening.split(' ').length).toBeLessThanOrEqual(wordy)
       for (const page of kind.learn.lessons.flat()) {
         expect(written, page.head).toContain(page.head.replaceAll('’', "'"))
         expect(written, page.text).toContain(page.text.replaceAll('’', "'"))
@@ -168,7 +175,7 @@ export function keepsTheRules<R extends Round>(
           expect(spec(id, world).replaceAll('’', "'")).toContain(
             `"${g.line().replaceAll('’', "'")}"`,
           )
-          expect(g.line().split(' ').length).toBeLessThanOrEqual(8)
+          expect(g.line().split(' ').length).toBeLessThanOrEqual(wordy)
           if (level === 1) expect(g.line()).toBe(kind.opening)
           const clear = (): void => {
             for (const b of g.all(/./)) {
@@ -251,10 +258,10 @@ export function keepsTheRules<R extends Round>(
       const later = open(part, { kept: kept(1, kind.rounds.fixed[1]) })
       run(2)
       expect(ghost(later)).toBe('')
-      // With reduce motion on it is a still arrow.
+      // With reduce motion on it is a still arrow, or a still hand beside the shop's own.
       const still = open(part, { calm: true })
       run(2)
-      expect(ghost(still)).toMatch(/^<path/)
+      expect(ghost(still)).toMatch(arrow ? /^<g/ : /^<path/)
     })
 
     it('TS-34: nothing under an open lesson can be reached, and closing it gives the round back', () => {

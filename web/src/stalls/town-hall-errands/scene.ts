@@ -1,5 +1,5 @@
 // What the festival is made of, before anything moves (specs/stalls/w04-town-hall-errands.md §3): everybody who comes, what they
-// come in, everything that was ordered, and who ends up where when the player's number is tried out.
+// come in, everything that is wanted, and who ends up where when the player's number is tried out.
 import { bring, wanted, type Holder } from './goods.ts'
 import type { Point } from '../../town-games/stage.ts'
 import { allOf, cameOf, fullOf, rightOf, type Errand } from './rounds.ts'
@@ -30,22 +30,21 @@ export interface Festival {
   /** What they come in and stand in, and where each is there. */
   readonly arrive: readonly Block[]
   readonly from: readonly Seat[]
-  /** What there is on the grass once the order has come, and where each who stays ends up. */
+  /** What there is on the grass once that has come, and where each who stays ends up. */
   readonly blocks: readonly Block[]
   readonly to: readonly Seat[]
 }
 
-/** So many standing together, in rows. */
+/** So many standing together, in rows: `most` side by side at most, or just so many where `exact`. */
 export function crowd(
   n: number,
   crops: boolean,
   most = 10,
+  exact = false,
 ): { w: number; h: number; spots: Point[] } {
   const [dx, dy, high] = crops ? [29, 23, 30] : [35, 40, 66]
-  const cols = Math.max(
-    1,
-    Math.min(n, Math.max(Math.ceil(Math.sqrt(n * (crops ? 1.6 : 2.2))), Math.min(3, n)), most),
-  )
+  const wide = Math.max(Math.ceil(Math.sqrt(n * (crops ? 1.6 : 2.2))), Math.min(3, n))
+  const cols = Math.max(1, Math.min(n, exact ? most : wide, most))
   const rows = Math.max(1, Math.ceil(n / cols))
   const spots = Array.from({ length: n }, (_, i): Point => {
     const row = Math.floor(i / cols)
@@ -128,7 +127,7 @@ export function festival(e: Errand, n: number): Festival {
       })
   }
   if (e.ask === 'left') {
-    // The pig has what the order says, out of the crates where it has to be.
+    // The pig has what the player's number says, out of the crates where it has to be.
     const given = Math.min(n, all)
     let kept = all - given
     for (let i = 0; i < full; i++) {
