@@ -42,14 +42,14 @@ const long = (job: Job): number =>
       ),
     ),
   )
-/** The lowest phone on its side is the only one where the tool lies over the cards. */
-const over = ([w, h]: Size): boolean => w === 568 && h === 320
+/** The lowest phone on its side with a notch is the only one where the tool lies over the cards. */
+const over = ([w, h]: Size, safe: Edges): boolean => w === 568 && h === 320 && safe !== NONE
 
 describe('beside an open tool (RM-43)', () => {
   const windows: readonly (readonly [Size, Edges])[] = [
     [[844, 390], NONE],
     [[930, 394], NONE],
-    ...WINDOWS.filter(([w]) => !over(w)),
+    ...WINDOWS.filter(([w, s]) => !over(w, s)),
   ]
   windows.forEach(([size, safe], nth) => {
     it(`both rules can be read, and every day, in ${titled(size, safe)}`, () => {
