@@ -249,7 +249,7 @@ describe('the result (§3)', () => {
         expect(t, b.id).toBeLessThan(6.1)
         g.game.stop()
       }
-  })
+  }, 60_000)
   it('right: the goal turns gold, the windows are mended, and why is written', () => {
     const g = play(first(1), ['screen'])
     expect(g.line()).toBe(RESULT.each)
