@@ -222,7 +222,7 @@ describe.each(Object.entries(WINDOWS))("Warehouse Floor's layout, %s", (_, windo
         for (const b of [M.go, M.learn, ...(after ? [M.again] : [])])
           expect(Math.min(b.w, b.h), show(b)).toBeGreaterThanOrEqual(48)
         expect(M.go.w).toBeGreaterThanOrEqual(96) // EQ-18
-        expect(M.go.h).toBeGreaterThanOrEqual(48)
+        expect(M.go.h).toBeGreaterThanOrEqual(56)
         expect(M.docket.h).toBeGreaterThanOrEqual(84)
         expect(M.docket.w).toBeGreaterThanOrEqual(190)
       }

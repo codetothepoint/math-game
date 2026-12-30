@@ -22,7 +22,7 @@ export function measure({ W, H, safe }, round, why) {
     tall = W / H < 0.9,
     rows = one ? 1 : tall ? 3 : 2
   // TS-59: the notepad has the window's corner. Upright, the buttons have a row of their own under the board.
-  const [pad] = buttonsAt(W, H, safe, 1, 54),
+  const [pad] = buttonsAt(W, H, safe, 1, 56),
     row = 80
   // EQ-22: 88, 148 or 348 dp of bench, above the bottom safe inset.
   const T = one ? 88 : tall ? 268 + row : 148,
@@ -51,13 +51,13 @@ export function measure({ W, H, safe }, round, why) {
     ? at(124, safe.top + 12, 112, 56)
     : tall
       ? why
-        ? at(124, pad.y, 112, 54)
-        : submitAt(W, H, safe, 54, 180)
+        ? at(124, pad.y, 112, 56)
+        : submitAt(W, H, safe, 56, 180)
       : at(126, why ? by + 20 : by + 8, 112, 56)
   M.again = one
     ? at(124, safe.top + 78, 112, 48)
     : tall
-      ? at(248, pad.y + 3, 112, 48)
+      ? at(248, pad.y + 4, 112, 48)
       : at(126, by + 88, 112, 48)
   M.board = tall
     ? { x: left + 8, y: by + 84, w: right - left - 16, h: T - 84 - row }

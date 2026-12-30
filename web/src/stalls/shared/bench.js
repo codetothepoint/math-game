@@ -54,14 +54,13 @@ export function benchAt({ W, H, safe }, wheels, { after = false } = {}) {
     const w = Math.max(252, size.w),
       x = right - w - 8
     M.desk = { x: x - 10, y: 0, w: W - x + 10, h: H }
-    const low = footOf(W, H, safe),
-      tall = Math.min(56, 66 - low)
+    const y = foot - footOf(W, H, safe) - 56
     M.go = after
       ? { x: x + w / 2 + 4, y: foot - 64, w: w / 2 - 4, h: 56 }
-      : { x, y: foot - low - tall, w: pad.x - 8 - x, h: tall }
-    M.pad = { ...pad, y: M.go.y, h: tall }
+      : { x, y, w: pad.x - 8 - x, h: 56 }
+    M.pad = { ...pad, y, h: 56 }
     M.again = { x, y: foot - 64, w: w / 2 - 4, h: 56 }
-    const cy = foot - 72 - size.h
+    const cy = Math.min(y, foot - 64) - 8 - size.h
     M.counter = counterAt(x + (w - size.w) / 2, cy, wheels, k, size.w)
     // Under the menu button where there is height for it, beside it where there isn't.
     const under = cy - 14 - (top + 66) >= 100
