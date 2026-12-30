@@ -105,6 +105,8 @@ export function makeStage(
     /** For a drawing with shapes of its own: the one for a window this size, in place of all the above. */
     fit?(w: number, h: number, safe: Edges): Fit
     layout(view: View): void
+    /** Another window shape lets go of what a finger holds, as a cancelled touch does. */
+    readonly letsGo?: boolean
   },
 ): Stage {
   const scope = makeScope(box, css, HTML)
@@ -162,7 +164,14 @@ export function makeStage(
     for (const f of places) f()
     wake()
   }
-  scope.addEventListener('resize', size)
+  scope.addEventListener('resize', () => {
+    if (shape.letsGo) {
+      // Nothing lies any more where a finger took hold of it, unless the window is as it was.
+      const r = box.getBoundingClientRect()
+      if (r.width !== W || r.height !== H) drop()
+    }
+    size()
+  })
 
   // ── reactions and frames ──
   let show: {

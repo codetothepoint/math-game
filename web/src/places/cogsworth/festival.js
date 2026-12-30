@@ -1,39 +1,58 @@
 import { rrect } from '../../drawing/kit.js'
+import { chairs, SIDES } from '../../town-games/party-tables/tables.ts'
 import { C } from '../town/parts.js'
 import { COG } from './land.js'
 import { BAND, WHEEL } from './parts.js'
-// The harvest festival that the Hall plans: twelve tables on its lawn, and the flagpole in the middle of its cog
+// The harvest festival that the Hall plans: six tables on its lawn, and the flagpole in the middle of its cog
 // (specs/design/world-04/cogsworth/evenwheel.md §3, §4).
 
-/** Twelve tables with four chairs each. Forty-six people are coming, so two chairs at the last one have their backs to it. */
-export const TABLES = Array.from({ length: 12 }, (_, i) => ({
-  x: 22.6 + (i % 3) * 3.5,
-  z: -12.4 + Math.floor(i / 3) * 3.35,
-}))
-export const GUESTS = 46
-const SEATS = [[0, 1], [1, 0], [0, -1], [-1, 0]] // prettier-ignore
-/** Each chair: where, which way it faces, and whether somebody will sit on it. */
-export const CHAIRS = TABLES.flatMap(({ x, z }, t) =>
-  SEATS.map(([u, v], i) => {
-    const used = t * 4 + i < GUESTS
-    return { x: x + u * 0.88, z: z + v * 0.88, a: Math.atan2(-u, -v) + (used ? 0 : Math.PI), used }
-  }),
-)
+/** How wide a table is with its cloth: so far apart, two of them stand side to side. */
+const WIDE = 1.12
+/** Five tables pushed together, by where each is in their two rows, and one that stands apart. It would fit in the gap they leave. */
+export const PUSHED = [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1]] // prettier-ignore
+export const GAP = [2, 1]
+export const spotOf = ([i, j]) => ({ x: 23.4 + i * WIDE, z: -11.8 + j * WIDE })
+export const TABLES = [...PUSHED.map(spotOf), { x: 28.2, z: -9.6 }]
+/** So far along its side a chair is moved that would stand in another one, in the corner between two tables. */
+const ASIDE = 0.28
+/** A chair at every side of a table where no other table stands, as up close: which side, how far along it, where it is, which way it faces. */
+const seats = (cells, spots) =>
+  chairs(cells).map(({ table, side, along }) => {
+    const [[u, v], [p, q], { x, z }] = [SIDES[side], SIDES[(side + 1) % 4], spots[table]],
+      [du, dv] = [p * along * ASIDE, q * along * ASIDE]
+    return {
+      table,
+      u,
+      v,
+      du,
+      dv,
+      x: x + u * 0.88 + du,
+      z: z + v * 0.88 + dv,
+      a: Math.atan2(-u, -v),
+    }
+  })
+const FIVE = seats(PUSHED, TABLES)
+/** For each table. */
+export const CHAIRS = [
+  ...PUSHED.map((_, i) => FIVE.filter((c) => c.table === i)),
+  seats([[0, 0]], TABLES.slice(5)),
+]
 /** Where strings of bunting are tied round the lawn. */
-const POSTS = [[22.8, -14.7], [27, -14.8], [31, -14.4], [31.2, -7.4], [31, -0.8]] // prettier-ignore
+const POSTS = [[22.1, -13.9], [26, -14.2], [30.6, -13.8], [31.4, -9.2]] // prettier-ignore
 
 export function buildFestival(town) {
   const { zone, out, slim } = town
   const k = zone()
   TABLES.forEach(({ x, z }, t) => {
-    const c = BAND[((t % 3) + 2 * Math.floor(t / 3)) % 4],
-      ink = '#4a2318'
+    const c = BAND[t < 5 ? 2 : 0],
+      ink = '#4a2318',
+      free = CHAIRS[t]
     k.push().move(x, 0, z)
     for (const u of [-0.4, 0.4]) for (const v of [-0.4, 0.4]) k.box(u, 0, v, 0.09, 0.6, 0.09, { c: C.wood, ink: C.woodI, w: 0.7, edge: 0 }) // prettier-ignore
-    k.box(0, 0.6, 0, 1.12, 0.08, 1.12, { c: C.white, ink })
-    // the cloth hangs over, with a colored edge
-    for (let i = 0; i < 4; i++) {
-      k.push().ry((i * Math.PI) / 2)
+    k.box(0, 0.6, 0, WIDE, 0.08, WIDE, { c: C.white, ink })
+    // the cloth hangs over, with a colored edge, where no other table is
+    for (const { u, v } of free) {
+      k.push().ry(Math.atan2(u, v))
       k.face(rrect(1.12, 0.22, 0.01, 1, 0, 0.53), 0.572, c)
       k.path(rrect(1.12, 0.22, 0.01, 1, 0, 0.53).map((p) => [...p, 0.576]), ink, 0.45, true) // prettier-ignore
       k.pop()
@@ -48,16 +67,15 @@ export function buildFestival(town) {
       0.684,
       c,
     )
-    // a plate for everyone who comes, and a pumpkin in the middle
-    SEATS.forEach(([u, v], i) => {
-      if (t * 4 + i < GUESTS) k.cyl(u * 0.38, 0.684, v * 0.38, 0.12, 0.14, 0.02, 10, { c: C.white, ink: '#7a6a62', w: 0.5 }) // prettier-ignore
-    })
+    // a plate for every chair, and a pumpkin in the middle
+    for (const { u, v, du, dv } of free)
+      k.cyl(u * 0.38 + du, 0.684, v * 0.38 + dv, 0.12, 0.14, 0.02, 10, { c: C.white, ink: '#7a6a62', w: 0.5 }) // prettier-ignore
     k.ball(0, 0.79, 0, 0.13, { c: '#ff9a3d', ink: '#7a360b', n: 9, m: 5, sy: 0.8, w: 0.7 })
     k.rod([0, 0.87, 0], [0.02, 0.97, 0], 0.025, 5, { c: '#4f8a46', ink: C.leafI, w: 0.5 })
     k.pop()
-    out.solids.push({ x, z, w: 0.6, d: 0.6, a: 0 })
+    out.solids.push({ x, z, w: WIDE / 2, d: WIDE / 2, a: 0 })
   })
-  for (const { x, z, a } of CHAIRS) {
+  for (const { x, z, a } of CHAIRS.flat()) {
     k.push().move(x, 0, z).ry(a)
     const wood = { c: C.woodL, ink: C.woodI, w: 0.7, edge: 0.4 }
     for (const u of [-0.16, 0.16]) {

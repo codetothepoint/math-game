@@ -7,11 +7,14 @@ import { makeRender } from '../../src/drawing/kit.js'
 import { buildCountry } from '../../src/places/cogsworth/country.js'
 import { CALLS, MIDDLE, ROWS, WORKSHOP } from '../../src/places/cogsworth/days.js'
 import { PROPS, setOut } from '../../src/places/cogsworth/games/index.js'
-import { FACE, PADDOCK, SPOTS, TOWER, YAW } from '../../src/places/cogsworth/land.js'
+import { APART, POOL, PUMP } from '../../src/places/cogsworth/games/pump.js'
+import { CORNERS, LANES } from '../../src/places/cogsworth/games/busy-bee.js'
+import { COG, FACE, PADDOCK, SPOTS, TOWER, YAW } from '../../src/places/cogsworth/land.js'
 import { buildTown } from '../../src/places/cogsworth/town.js'
 import { PITCH } from '../../src/places/hearthbake/figures.js'
 import { makeFloors, SIZE } from '../../src/places/town/floors.js'
 import { gap } from '../../src/places/town/parts.js'
+import { place } from '../../src/town-games/pump/pump.ts'
 import { BUILT_GAMES, gamesOf } from '../../src/town-games/registry.ts'
 
 const WHEELS = SIZE.wheels.room
@@ -53,7 +56,7 @@ beforeAll(() => {
 
 describe('Evenwheel’s games in the town', () => {
   it('TG-61: every one has a place, and there is no place without one', () => {
-    expect(built).toHaveLength(7)
+    expect(built).toHaveLength(9)
     expect(Object.keys(PROPS).sort()).toEqual(built.map((b) => b.id).sort())
   })
 
@@ -247,7 +250,7 @@ describe('Evenwheel’s surprises', () => {
       },
     }
   }
-  const TOUCHES = ['mouse-and-clock', 'counting-sheep', 'cabbage-caterpillar', 'musical-cats']
+  const TOUCHES = ['mouse-and-clock', 'counting-sheep', 'cabbage-caterpillar', 'musical-cats', 'pump'] // prettier-ignore
   const heard = (did, sound) => did.filter((d) => d === sound).length
 
   it('TG-14, TG-30: each goes off at once, says so, and keeps that it has been found', () => {
@@ -267,26 +270,57 @@ describe('Evenwheel’s surprises', () => {
       'counting-sheep': 'x',
       'cabbage-caterpillar': '9',
       'musical-cats': '2',
+      pump: '2',
       'cog-bench': '0:--',
-      'ring-of-pots': '1',
-      dovecote: 'no',
+      'busy-bee': '0:0,2',
+      'dove-rows': 'no',
+      'party-tables': '1',
     }
     const { aside, live } = some(TOUCHES, { kept: { ...kept } })
     expect(aside).toEqual(Object.fromEntries(TOUCHES.map((id) => [id, kept[id]])))
     expect(live('mouse-and-clock').touch(me)).toMatch(/strikes one/)
     // a puzzle reads its own when it opens, and until then stands as it does for a new player
-    expect(() => some(['cog-bench', 'ring-of-pots', 'dovecote'], { kept })).not.toThrow()
+    const puzzles = built.filter((g) => g.kind !== 'touch').map((g) => g.id)
+    expect(puzzles).toHaveLength(4)
+    expect(() => some(puzzles, { kept })).not.toThrow()
   })
 
-  it('CG-105, CG-205, CG-305: the town shows each puzzle as it was left', () => {
-    const { drawn, run } = some(['ring-of-pots', 'dovecote'], {
-      kept: { 'ring-of-pots': '12385674', dovecote: '010101010101:000000000000:2' },
-    })
-    run(0.1)
-    const [pots, buds, flowers, , doves] = drawn
-    expect(pots.filter(Boolean)).toHaveLength(8)
-    expect([buds, flowers].map((l) => l.filter(Boolean).length)).toEqual([0, 8]) // whole
-    expect(doves.filter(Boolean)).toHaveLength(6)
+  it('TG-31: what a browser still keeps of games that are gone is left alone, and the town opens with it', () => {
+    const gone = { 'ring-of-pots': '12385674', dovecote: '010101010101:000000000000:2' }
+    const { aside, kept, run, games: all } = some(built.map((g) => g.id), { kept: { ...gone } }) // prettier-ignore
+    run(0.5)
+    expect(all.list).toHaveLength(9)
+    expect(aside).toEqual({})
+    expect(kept).toEqual(gone)
+  })
+
+  it('CG-105, CG-205, CG-306: the town shows each puzzle as it was left', () => {
+    const n = (list) => list.filter(Boolean).length
+    // the bee has been to three of five flowers, to some of nineteen, or is home from all
+    for (const [kept, open] of [
+      [null, 0],
+      ['0:0,1,2,3', 4],
+      // of nineteen, one is less than one of seven; and all of them before it is home are all
+      ['5:0,1', 1],
+      ['5:0,1,2,3,4,9', 2],
+      ['0:0,1,2,3,4,5', 7],
+      ['0:0,1,2,3,4,5,0', 7],
+    ]) {
+      const { drawn, run } = some(['busy-bee'], { kept: { 'busy-bee': kept } })
+      run(0.1)
+      expect(drawn.map(n), kept).toEqual([7 - open, open])
+    }
+    for (const [kept, doves, scarves] of [
+      [null, 6, 6], // two of each of three flocks wait on the roof
+      ['0:2x8::5443:0.8.-.-', 9 + 4, 9 + 4],
+      ['0:2x8::5443:0.8.12.5', 16, 16],
+      // a house bigger than this one: what is outside its three rows of eight doesn't show
+      ['2:3x10:14:64223255:0.6.10.12.15.18.20.25', 23, 23],
+    ]) {
+      const { drawn, run } = some(['dove-rows'], { kept: { 'dove-rows': kept } })
+      run(0.1)
+      expect(drawn.map(n), kept).toEqual([doves, scarves])
+    }
     const { nodes } = some(['cog-bench'], { kept: { 'cog-bench': '0:2--' } })
     // the large one on its peg lies on the table, tooth in tooth with both ends, and the others hang on their hooks
     const [crank, her, , , large, other] = nodes.map((n) => n.position)
@@ -294,6 +328,139 @@ describe('Evenwheel’s surprises', () => {
     expect(other.y).toBeLessThan(crank.y - 0.2)
     const [a, b] = [crank, her].map((p) => Math.hypot(p.x - large.x, p.z - large.z))
     expect(a).toBeCloseTo(b, 4)
+  })
+
+  it('CG-201: the bed in the town is a garden too: it has a round, which its bee flies, and no two of its lanes cross', () => {
+    const on = (a, b) => LANES.some(([p, q]) => (p === a && q === b) || (p === b && q === a))
+    CORNERS.forEach((_, i) => {
+      expect(on(i, (i + 1) % CORNERS.length), String(i)).toBe(true)
+    })
+    const side = ([a, b], [c, d], [e, f]) => Math.sign((c - a) * (f - b) - (d - b) * (e - a))
+    for (const [a, b] of LANES)
+      for (const [c, d] of LANES) {
+        if (new Set([a, b, c, d]).size < 4) continue
+        const [p, q, r, s] = [a, b, c, d].map((i) => CORNERS[i])
+        expect(side(p, q, r) !== side(p, q, s) && side(r, s, p) !== side(r, s, q), `${a}-${b}, ${c}-${d}`).toBe(false) // prettier-ignore
+      }
+    const { live, nodes, run } = some(['busy-bee'])
+    run(0.1)
+    const home = nodes[0].position.clone()
+    live('busy-bee').stir()
+    let far = 0
+    run(8, () => {
+      far = Math.max(far, nodes[0].position.distanceTo(home))
+      expect(Math.hypot(nodes[0].position.x - SPOTS.bee.x, nodes[0].position.z - SPOTS.bee.z)).toBeLessThan(1.1) // prettier-ignore
+    })
+    expect(far).toBeGreaterThan(1.3)
+    expect(nodes[0].position.distanceTo(home)).toBeLessThan(0.2)
+  })
+
+  it('TG-10: a dove looks out of a hole that nobody sleeps in, and is gone again', () => {
+    const { live, drawn, run } = some(['dove-rows'])
+    run(0.1)
+    const n = () => drawn[0].filter(Boolean).length
+    live('dove-rows').stir()
+    run(1)
+    expect(n()).toBe(7)
+    run(2)
+    expect(n()).toBe(6)
+  })
+
+  describe('the pump', () => {
+    const ducks = (drawn) => drawn[2].filter(Boolean)
+    it('CG-901: the pool is round, in the exact middle of the barn’s cog, and the pump stands beside it', () => {
+      const [pool, pump] = PROPS.pump.solids
+      expect([pool.x, pool.z]).toEqual([COG.barn.x, COG.barn.z])
+      expect([PROPS.pump.at.x, PROPS.pump.at.z]).toEqual([COG.barn.x, COG.barn.z])
+      // and that is how it is drawn: turned about that very place, as far out as it is solid
+      const turned = []
+      const kit = new Proxy({}, { get: (_, f) => (...a) => (f === 'lathe' && turned.push(a), kit) }) // prettier-ignore
+      PROPS.pump.still(kit)
+      const [[x, , z, stone]] = turned
+      expect([x, z, Math.max(...stone.map(([r]) => r))]).toEqual([0, 0, pool.r])
+      // inside the tile band round the hub, and clear of it all round
+      expect(pool.r).toBeLessThan(COG.barn.hub - 0.55)
+      const away = Math.hypot(pump.x - pool.x, pump.z - pool.z)
+      expect(away).toBeGreaterThan(pool.r + 0.1)
+      expect(away).toBeLessThan(pool.r + 0.6)
+      // on the side away from the usual view
+      expect((pump.x - pool.x) * Math.sin(YAW) + (pump.z - pool.z) * Math.cos(YAW)).toBeLessThan(-1) // prettier-ignore
+      expect([PUMP.x, PUMP.z]).toEqual([pump.x, pump.z])
+    })
+
+    it('CG-901: they come 1, 3, 5 and 7 at a time and swim in a true square in the middle, clear of each other and of the rim', () => {
+      for (const calm of [false, true]) {
+        const { live, drawn, run, kept, did } = some(['pump'], { calm })
+        const it = live('pump')
+        for (let side = 1; side <= 4; side++) {
+          expect(it.touch(me)).toMatch(side === 1 ? /a duckling comes/ : new RegExp(`${2 * side - 1} more ducklings .* ${side * side} swim there in a square, ${side} by ${side}`)) // prettier-ignore
+          expect(kept.pump).toBe(String(side * side))
+          run(calm ? 0.1 : 7)
+          const swim = ducks(drawn)
+          expect(swim).toHaveLength(side * side)
+          swim.forEach((p, i) => {
+            const [u, v] = place(i, side).map((d) => d * APART)
+            const [c, s] = [Math.cos(YAW), Math.sin(YAW)]
+            expect(p.x).toBeCloseTo(COG.barn.x + u * c + v * s, 6)
+            expect(p.z).toBeCloseTo(COG.barn.z + v * c - u * s, 6)
+            // each is about 0.28 long
+            expect(Math.hypot(p.x - COG.barn.x, p.z - COG.barn.z)).toBeLessThan(POOL.water - 0.14)
+            for (const q of swim.slice(i + 1)) expect(p.distanceTo(q)).toBeGreaterThan(0.3)
+          })
+        }
+        if (!calm) expect(did).toEqual(expect.arrayContaining(['creak', 'pour', 'quack 2', 'splash'])) // prettier-ignore
+        expect(it.touch(me)).toMatch(/All sixteen .* in one line/)
+        run(calm ? 0.1 : 9)
+        expect(ducks(drawn)).toHaveLength(0)
+        expect(kept.pump).toBe('0')
+        expect(it.touch(me)).toMatch(/a duckling comes/)
+      }
+    })
+
+    it('CG-901, CG-902: they come from the grass and go back to it, over no bed, through nothing, and round whoever stands there', () => {
+      const { town: own } = some([])
+      const beds = own.solids.filter((s) => Math.hypot(s.x - COG.barn.x, s.z - COG.barn.z) < COG.barn.r) // prettier-ignore
+      expect(beds.length).toBeGreaterThan(10)
+      const way = COG.barn.turn + (2 * Math.PI) / 3
+      const on = (d, off = 0) => ({ x: COG.barn.x + Math.cos(way) * d - Math.sin(way) * off, z: COG.barn.z + Math.sin(way) * d + Math.cos(way) * off }) // prettier-ignore
+      for (const who of [null, on(3), on(4.2, 0.3), on(1.7, -0.2), on(6)])
+        for (const from of ['9', '16']) {
+          const { drawn, games: all } = some(['pump'], { kept: { pump: from } })
+          all.get('pump').live.touch()
+          let [most, was] = [0, []]
+          for (let t = 0; t < 9; t += 0.02) {
+            all.step(t, 0.02, who ?? me)
+            const now = drawn[2].map((p) => p && p.clone())
+            now.forEach((p, i) => {
+              if (!p) return
+              const d = Math.hypot(p.x - COG.barn.x, p.z - COG.barn.z)
+              most = Math.max(most, d)
+              if (was[i]) expect(p.distanceTo(was[i]), `${i} at ${d}`).toBeLessThan(0.16)
+              if (p.y > 0.12) return
+              if (!who) for (const s of beds) expect(gap(s, p.x, p.z), `${i} at ${d}`).toBeGreaterThan(0.2) // prettier-ignore
+              if (who && was[i]) expect(Math.hypot(p.x - who.x, p.z - who.z), `${i} at ${d}`).toBeGreaterThan(0.5) // prettier-ignore
+            })
+            was = now
+          }
+          expect(most).toBeGreaterThan(COG.barn.r + 0.8)
+        }
+    })
+
+    it('CG-902, TG-26: a tap while they come hurries them, and is no more', () => {
+      const { live, drawn, run, kept } = some(['pump'], { kept: { pump: '4' } })
+      live('pump').touch(me)
+      run(0.6)
+      expect(live('pump').touch(me)).toBe('')
+      run(0.02)
+      expect(ducks(drawn)).toHaveLength(9)
+      expect(kept.pump).toBe('9')
+    })
+
+    it('CG-902: nothing solid stands where they walk', () => {
+      const way = COG.barn.turn + (2 * Math.PI) / 3
+      for (let d = 1.3; d < COG.barn.r + 1.5; d += 0.1)
+        for (const s of town.solids) expect(gap(s, COG.barn.x + Math.cos(way) * d, COG.barn.z + Math.sin(way) * d)).toBeGreaterThan(0.15) // prettier-ignore
+    })
   })
 
   it('CG-401, CG-402: the mouse is up at the twelve while it strikes, one more each time, and home after', () => {

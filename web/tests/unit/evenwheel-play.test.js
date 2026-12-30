@@ -3,6 +3,7 @@ import { WORLDS } from '../../src/data/worlds.ts'
 import { TOWNS } from '../../src/game/worlds.ts'
 import { makeCogsworth } from '../../src/places/cogsworth/cogsworth.js'
 import { LEAP } from '../../src/places/cogsworth/days.js'
+import { PUMP } from '../../src/places/cogsworth/games/pump.js'
 import { FACE, SPOTS } from '../../src/places/cogsworth/land.js'
 import { BUILT_GAMES, gamesOf } from '../../src/town-games/registry.ts'
 import { atPlay, open, opened, probe, run } from '../town-stand.js'
@@ -134,7 +135,8 @@ describe('its games, at play', () => {
       const { game } = opened().where()
       expect(game).toBe(null)
       expect(town.blocked(me.x, me.z, 0)).toBe(false)
-      expect(Math.hypot(me.x - town.places[{ 'cog-bench': 'middle', 'ring-of-pots': 'pots', dovecote: 'dovecote' }[id]].x, me.z - town.places[{ 'cog-bench': 'middle', 'ring-of-pots': 'pots', dovecote: 'dovecote' }[id]].z)).toBeLessThan(2.6) // prettier-ignore
+      const { x, z } = town.places[{ 'cog-bench': 'middle', 'busy-bee': 'bee', 'dove-rows': 'doves', 'party-tables': 'tables' }[id]] // prettier-ignore
+      expect(Math.hypot(me.x - x, me.z - z)).toBeLessThan(2.6)
     },
     30_000,
   )
@@ -159,6 +161,24 @@ describe('its games, at play', () => {
     }
   }, 20_000)
 
+  it('CG-901: a tap on the pool, on the pump or on its handle brings somebody', async () => {
+    const { x, z, from } = SPOTS.pump
+    for (const [u, y, v] of [
+      [0, 0.25, 0],
+      [0.6, 0.25, 0.4],
+      [PUMP.x - x, 0.7, PUMP.z - z],
+      [PUMP.x - x + 0.4, 1.3, PUMP.z - z - 0.4],
+    ]) {
+      const root = await open(withGames, { at: [...from, 0] })
+      await run(1)
+      const p = probe().onScreen(x + u, y, z + v)
+      probe().tap(p.x, p.y)
+      expect(root.getElementById('heard').textContent, `${u}, ${y}, ${v}`).toMatch(
+        /a duckling comes/,
+      )
+    }
+  }, 20_000)
+
   it('TG-14, TG-15: each surprise goes off by name, and says what happened', async () => {
     const root = await open(withGames)
     await run(1)
@@ -170,7 +190,8 @@ describe('its games, at play', () => {
     expect(say('Counting sheep')).toMatch(/hop over the stile/)
     expect(say('Cabbage caterpillar')).toMatch(/1 ring long/)
     expect(say('Musical cats')).toMatch(/lap of the biggest/)
+    expect(say('Pump')).toMatch(/a duckling comes hopping/)
     await run(12)
-    expect(heard).toEqual(expect.arrayContaining(['strike', 'bleat', 'baa', 'yawn', 'munch', 'stone', 'meow'])) // prettier-ignore
+    expect(heard).toEqual(expect.arrayContaining(['strike', 'bleat', 'baa', 'yawn', 'munch', 'stone', 'meow', 'pour', 'quack'])) // prettier-ignore
   }, 20_000)
 })

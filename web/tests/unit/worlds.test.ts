@@ -42,11 +42,11 @@ describe('world data', () => {
 
   it('TG-27: every toy and puzzle has an opening line of its own: something to do, in at most eight words. A tiny touch has none', () => {
     const games = WORLDS.worlds.flatMap((w) => w.map?.towns ?? []).flatMap((t) => t.games ?? [])
-    expect(games).toHaveLength(37)
+    expect(games).toHaveLength(39)
     const said = games.filter((g) => g.kind !== 'touch')
-    expect(new Set(said.map((g) => g.opening)).size).toBe(18)
+    expect(new Set(said.map((g) => g.opening)).size).toBe(19)
     for (const g of games) if (g.kind === 'touch') expect(g.opening).toBeNull()
-    for (const g of said) expect(g.opening).toMatch(/^[A-Z][a-z]+(,? [a-z]+){2,7}$/)
+    for (const g of said) expect(g.opening).toMatch(/^[A-Z][a-z]+(,? [a-z]+|\. [A-Z][a-z]+){2,7}$/)
   })
 
   it('worlds 4 and 9 have a map so far', () => {

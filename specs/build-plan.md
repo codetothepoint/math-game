@@ -240,7 +240,8 @@ The owner, Dec 27: "Yes, start both", to building Evenwheel overnight, "a whole 
 **Scope:**
 - [x] The four stalls, each with its five levels, lessons and "For real?"
 - [x] The town, its people, and the way there on World 4's map
-- [x] Its three puzzles and four surprises
+- [x] Its puzzles and surprises
+- [ ] After the owner's playtest of Dec 29: bundles of 1 to 5 in the Feed Barn, Town Hall Errands thought out again, and new puzzles in place of two
 
 **Gate**, for each stall: as for W5. For the town: as for W7. World 4's other towns play as before.
 

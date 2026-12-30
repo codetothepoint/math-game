@@ -9,6 +9,8 @@ export interface Sign {
   hit(p: Point): boolean
   /** It can't do anything just now. */
   rest(yes: boolean): void
+  /** Whether it is there at all: some only come when a round is done. */
+  show(yes: boolean): void
 }
 export function makeSign(
   stage: Stage,
@@ -20,6 +22,7 @@ export function makeSign(
   const g = stage.group()
   const key = stage.key(name, press)
   let [x, y, w, h] = [0, 0, 1, 1]
+  let here = true
   return {
     key,
     at(...to) {
@@ -32,6 +35,7 @@ export function makeSign(
       key.at(x, y, w, h)
     },
     hit(p) {
+      if (!here) return false
       // a finger's own room round it, in the drawing's units
       const more = Math.max(0, (48 * stage.view().dp - h) / 2)
       const on = p.x >= x - more && p.x <= x + w + more && p.y >= y - more && p.y <= y + h + more
@@ -40,6 +44,12 @@ export function makeSign(
     },
     rest(yes) {
       g.setAttribute('opacity', yes ? '0.5' : '1')
+    },
+    show(yes) {
+      here = yes
+      g.setAttribute('visibility', yes ? 'visible' : 'hidden')
+      key.on(yes)
+      key.node.hidden = !yes
     },
   }
 }

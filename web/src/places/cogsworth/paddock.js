@@ -1,10 +1,10 @@
 import * as THREE from 'three'
 import { C } from '../town/parts.js'
-import { COG, PADDOCK } from './land.js'
+import { PADDOCK } from './land.js'
 import { bale } from './barn.js'
-import { WHEEL, fence, fill } from './parts.js'
-// Behind the Feed Barn: a paddock with a pony and a horse in it, whose trough is three of the pony's, and the pump and trough in the
-// middle of the barn's cog (specs/design/world-04/cogsworth/evenwheel.md §3, §4).
+import { fence, fill } from './parts.js'
+// Behind the Feed Barn: a paddock with a pony and a horse in it, whose trough is three of the pony's
+// (specs/design/world-04/cogsworth/evenwheel.md §3, §4).
 
 /** Each trough: its middle, and how long it is. The horse's is three of the pony's. */
 export const TROUGHS = {
@@ -13,7 +13,7 @@ export const TROUGHS = {
 }
 
 export function buildPaddock(town) {
-  const { zone, out } = town
+  const { zone } = town
   const k = zone(),
     { x0, x1, z0, z1, across, stile } = PADDOCK,
     r = 1.6
@@ -34,46 +34,22 @@ export function buildPaddock(town) {
   // across it, with a gap where the stile goes
   fence(town, k, [[across, z0], [across, stile - 0.8]]) // prettier-ignore
   fence(town, k, [[across, stile + 0.8], [across, z1]]) // prettier-ignore
-  for (const { x, z, long } of Object.values(TROUGHS)) trough(k, x, z, long, Math.PI / 2, HAYBOX)
+  for (const { x, z, long } of Object.values(TROUGHS)) trough(k, x, z, long, Math.PI / 2)
   bale(k, -31.6, 0, 23.5, 0.3)
   bale(k, -26.2, 0, 16.6, -0.5)
 
   /* ---- the pony and the horse ---- */
   animal(town, { x: -29.6, z: 21.2, a: 0.5, size: 1.12, coat: '#a5643a', mane: '#4a2a1c', ink: '#3a1a0c', nose: '#c98a5c' }, 0) // prettier-ignore
   animal(town, { x: -27, z: 18.2, a: -0.9, size: 0.72, coat: '#f3e6cf', mane: '#c99a5c', ink: '#6e5030', nose: '#e6c9a4' }, 2.1) // prettier-ignore
-
-  /* ---- the pump and its trough, on the barn's cog ---- */
-  const c = COG.barn
-  k.push().move(c.x, 0, c.z).ry(0.35)
-  k.cyl(0, 0, -0.42, 0.3, 0.3, 0.1, 14, { c: C.stone, ink: C.stoneL })
-  const iron = { c: WHEEL.green, ink: WHEEL.greenI }
-  k.lathe(0, 0.1, -0.42, [[0.17, 0], [0.12, 0.12], [0.11, 0.85], [0.16, 0.92], [0.16, 1.02], [0.09, 1.16], [0.03, 1.26]], 12, iron) // prettier-ignore
-  k.tube(
-    [
-      [0, 0.78, -0.36],
-      [0, 0.82, -0.06],
-      [0, 0.7, 0.04],
-    ],
-    0.05,
-    7,
-    iron,
-  )
-  k.tube([[0, 1.04, -0.5], [0, 1.2, -0.82], [0, 0.62, -1.02]], 0.035, 6, { ...iron, c: WHEEL.brass, ink: WHEEL.brassI }) // prettier-ignore
-  k.pop()
-  const [s, n] = [Math.sin(0.35), Math.cos(0.35)]
-  trough(k, c.x + s * 0.28, c.z + n * 0.28, 1.5, 0.35, WATER)
-  out.solids.push({ x: c.x, z: c.z, r: 0.98 })
 }
-const HAYBOX = { fill: '#e8bf5e', line: '#8a5c17' },
-  WATER = { fill: '#7ccaec', line: '#2f6f96' }
-/** A trough of planks, so long; full of something. */
-function trough(k, x, z, long, a, { fill: c, line }) {
+/** A trough of planks, so long, full of hay. */
+function trough(k, x, z, long, a) {
   k.push().move(x, 0, z).ry(a)
   const wood = { c: C.wood, ink: C.woodI, w: 0.85 }
   for (const s of [-1, 1]) k.box(s * (long / 2 - 0.14), 0, 0, 0.12, 0.2, 0.5, wood)
   k.box(0, 0.14, 0, long, 0.34, 0.52, { ...wood, tc: C.woodL })
-  k.floor([[0.09 - long / 2, -0.17], [long / 2 - 0.09, -0.17], [long / 2 - 0.09, 0.17], [0.09 - long / 2, 0.17]], 0.484, c) // prettier-ignore
-  k.path([[0.09 - long / 2, 0.487, -0.17], [long / 2 - 0.09, 0.487, -0.17], [long / 2 - 0.09, 0.487, 0.17], [0.09 - long / 2, 0.487, 0.17]], line, 0.6, true) // prettier-ignore
+  k.floor([[0.09 - long / 2, -0.17], [long / 2 - 0.09, -0.17], [long / 2 - 0.09, 0.17], [0.09 - long / 2, 0.17]], 0.484, '#e8bf5e') // prettier-ignore
+  k.path([[0.09 - long / 2, 0.487, -0.17], [long / 2 - 0.09, 0.487, -0.17], [long / 2 - 0.09, 0.487, 0.17], [0.09 - long / 2, 0.487, 0.17]], '#8a5c17', 0.6, true) // prettier-ignore
   k.pop()
 }
 

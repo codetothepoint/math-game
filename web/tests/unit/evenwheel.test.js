@@ -5,10 +5,11 @@ import { makeRender } from '../../src/drawing/kit.js'
 import { WORKS, hands, turned } from '../../src/places/cogsworth/clock-tower.js'
 import { buildCountry } from '../../src/places/cogsworth/country.js'
 import { CALLS, MIDDLE, ROWS, WORKSHOP, onTooth } from '../../src/places/cogsworth/days.js'
-import { CHAIRS, GUESTS, TABLES } from '../../src/places/cogsworth/festival.js'
+import { CHAIRS, GAP, PUSHED, TABLES, spotOf } from '../../src/places/cogsworth/festival.js'
 import { PLOTS, plants } from '../../src/places/cogsworth/garden.js'
 import {
   BARN,
+  COG,
   COGS,
   FACE,
   LANDING,
@@ -33,6 +34,7 @@ import {
   tone,
   toneBehind,
 } from '../../src/places/cogsworth/sieve.js'
+import { chairs } from '../../src/town-games/party-tables/tables.ts'
 import { buildTown } from '../../src/places/cogsworth/town.js'
 import { WAYS } from '../../src/places/cogsworth/ways.js'
 import { PITCH } from '../../src/places/hearthbake/figures.js'
@@ -429,13 +431,41 @@ describe('what is hidden in it', () => {
     for (const bed of PLOTS) expect(plants(bed)).toHaveLength(bed.nx * bed.nz)
   })
 
-  it('AD-12: twelve tables of four, set for forty-six, and two chairs that have their backs to the last one', () => {
-    expect([TABLES.length, CHAIRS.length, GUESTS]).toEqual([12, 48, 46])
-    CHAIRS.forEach(({ x, z, a }, i) => {
-      const t = TABLES[Math.floor(i / 4)],
-        to = Math.cos(Math.atan2(t.x - x, t.z - z) - a)
-      expect(to, `chair ${i}`).toBeCloseTo(i < 46 ? 1 : -1, 6)
+  it('AD-12: five tables pushed together have ten chairs, and with the sixth in the gap they would have ten as before', () => {
+    expect(CHAIRS.map((c) => c.length)).toEqual([2, 1, 3, 2, 2, 4])
+    CHAIRS.forEach((some, i) => {
+      const t = TABLES[i]
+      for (const { x, z, a } of some) {
+        // it faces its table, and is wholly at that table's own side of it
+        const [on, along] = [
+          (t.x - x) * Math.sin(a) + (t.z - z) * Math.cos(a),
+          (t.x - x) * Math.cos(a) - (t.z - z) * Math.sin(a),
+        ]
+        expect(on, `table ${i}`).toBeCloseTo(0.88, 6)
+        expect(Math.abs(along) + 0.21, `table ${i}`).toBeLessThan(0.56)
+      }
     })
+    // no two stand in each other: each is 0.42 wide, and as deep
+    const all = CHAIRS.flat()
+    all.forEach((a, i) => {
+      for (const b of all.slice(i + 1))
+        expect(Math.max(Math.abs(a.x - b.x), Math.abs(a.z - b.z))).toBeGreaterThan(0.46)
+    })
+    expect(chairs(PUSHED)).toHaveLength(10)
+    expect(chairs([...PUSHED, GAP])).toHaveLength(10)
+    // it stands well away from that gap, and the others side to side with it
+    const { x, z } = spotOf(GAP)
+    const far = TABLES.map((t) => Math.hypot(t.x - x, t.z - z)).sort((a, b) => a - b)
+    expect([far[0], far[1]]).toEqual([expect.closeTo(1.12, 6), expect.closeTo(1.12, 6)])
+    expect(Math.hypot(TABLES[5].x - x, TABLES[5].z - z)).toBeGreaterThan(2)
+  })
+
+  it('CG-901: the pool’s cog is round about its exact middle: the hub’s bed, tiles and flowers are as far from it on every side', () => {
+    const c = COG.barn
+    expect([SPOTS.pump.x, SPOTS.pump.z]).toEqual([c.x, c.z])
+    const beds = own.filter((s) => s.r && Math.hypot(s.x - c.x, s.z - c.z) < c.r - 2)
+    expect(beds.length).toBeGreaterThan(10)
+    for (const s of beds) expect(Math.hypot(s.x - c.x, s.z - c.z)).toBeCloseTo(2.75, 6)
   })
 
   it('AD-12: the shed is a third as long as the barn, and the horse’s trough is three of the pony’s', () => {
@@ -447,7 +477,7 @@ describe('what is hidden in it', () => {
 it('TG-16: with its games in it, is hardly more to draw than Octus Valley', () => {
   let triangles = 0
   let calls = 0
-  // the town alone is 267 calls, and its seven games are six more: three for all of theirs that stands still, and three for all
+  // the town alone is 267 calls, and its nine games are six more: three for all of theirs that stands still, and three for all
   // that moves. So this allows a few more than 273, where it allowed 270 for the town alone
   setOut({
     ...{ scene: town.root, render: makeRender(), calm: false },

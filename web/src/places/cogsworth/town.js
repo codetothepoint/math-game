@@ -1,4 +1,3 @@
-import { rrect } from '../../drawing/kit.js'
 import { C, makeParts } from '../town/parts.js'
 import { buildBarn } from './barn.js'
 import { buildClockTower } from './clock-tower.js'
@@ -20,7 +19,7 @@ const TREES = [
     ...[[-22.4, -25, 1.2], [-9.4, -26, 1.15], [1.6, -26, 1.2], [15.6, -28, 1.1], [-23.4, -13.4, 1]], // prettier-ignore
     ...[[-27.6, -1.4, 1.1], [-4.2, 19.6, 1.05], [9.6, 21.4, 1.1], [24.8, 20.6, 1.1], [12.6, 26.6, 1.15]], // prettier-ignore
     ...[[-1.6, 27, 1.15], [23.6, 28, 1.1], [-34, -21.6, 1.2], [29.4, -28, 1.15], [27, -17.4, 1.05]], // prettier-ignore
-    ...[[-35.6, -3, 1.1], [-9.4, 26.4, 1.1], [16.6, -22.4, 1]], // prettier-ignore
+    ...[[-35.6, -3, 1.1], [-9.4, 26.4, 1.1], [16.6, -22.4, 1], [26.6, -3.8, 1.05], [21.2, -5, 0.9]], // prettier-ignore
   ],
   PINES = [[-26.4, -27.6, 1.3], [-15, -29.4, 1.25], [6.4, -29.6, 1.3], [-30, -9.6, 1.15], [33.4, -27, 1.2], [29.6, 25.8, 1.2], [-37, 9.6, 1.2]], // prettier-ignore
   BUSHES = [
@@ -63,7 +62,6 @@ export function buildTown(R) {
   for (const at of LAMPS) lamp(slim, ...at)
   for (const at of BENCHES) bench(...at)
   flowerCart(k, town, 1.6, -15.4, 0.5)
-  hives(k, town, 9.2, 17.6)
   signpost(k, town, -21.6, -4.2, [['Octus Valley', Math.PI + 0.1]]) // prettier-ignore
   signpost(k, town, 18.2, -17.8, [['Fourfair', Math.PI / 2 - 0.2]]) // prettier-ignore
   hens(town)
@@ -111,22 +109,6 @@ function flowerCart(k, { flowers, out }, x, z, a) {
   k.pop()
   out.solids.push({ x, z, w: 0.84, d: 0.6, a })
 }
-/** Three straw hives on a bench. Their cells have six sides, which is the best there is. */
-function hives(k, { out }, x, z) {
-  k.push().move(x, 0, z).ry(0.5)
-  k.box(0, 0.24, 0, 2.3, 0.1, 0.7, { c: C.woodL, ink: C.woodI })
-  for (const u of [-0.95, 0.95]) k.box(u, 0, 0, 0.1, 0.24, 0.6, { c: C.wood, ink: C.woodI })
-  for (const u of [-0.74, 0, 0.74]) {
-    k.lathe(u, 0.34, 0, [[0.29, 0], [0.31, 0.12], [0.3, 0.26], [0.25, 0.4], [0.15, 0.52], [0.04, 0.58]], 14, { c: '#f0c95e', ink: '#8a5c17', bands: ['#e8bf5e', '#f8dc8c', '#e8bf5e', '#f8dc8c', '#e8bf5e'] }) // prettier-ignore
-    k.slab(rrect(0.14, 0.12, 0.04, 2, u, 0.42), 0.27, 0.32, {
-      c: '#5a3518',
-      ink: '#5a3518',
-      w: 0.4,
-    })
-  }
-  k.pop()
-  out.solids.push({ x, z, w: 1.2, d: 0.42, a: 0.5 })
-}
 /** Which way the roads go. The arrows can be read from both sides. */
 function signpost(k, { out, paint, word }, x, z, arms) {
   k.box(x, 0, z, 0.16, 2.3, 0.16, { c: C.wood, ink: C.woodI })
@@ -151,7 +133,7 @@ function hens({ add, out }) {
   for (const [x, z, a, c] of [
     [-13, 10.9, 0.6, '#fffaf0'],
     [-14.3, 12.2, 2.4, '#c98a4a'],
-    [-12, 12.3, -1.2, '#fffaf0'],
+    [-11.6, 10.7, -1.2, '#fffaf0'],
   ]) {
     const ink = '#5a3a2a',
       body = add((k) => {

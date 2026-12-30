@@ -817,17 +817,17 @@
         "echoes": "clock-tower"
        },
        {
-        "id": "ring-of-pots",
-        "name": "Ring of pots",
+        "id": "busy-bee",
+        "name": "Busy bee",
         "kind": "puzzle",
-        "opening": "Open all the flowers",
-        "echoes": "garden-plots"
+        "opening": "Visit every flower once, then fly home",
+        "echoes": null
        },
        {
-        "id": "dovecote",
-        "name": "Dovecote",
+        "id": "dove-rows",
+        "name": "Dove rows",
         "kind": "puzzle",
-        "opening": "Open the doors where doves wait",
+        "opening": "Fit every flock in, each in one row",
         "echoes": "garden-plots"
        },
        {
@@ -857,6 +857,20 @@
         "kind": "touch",
         "opening": null,
         "echoes": "town-hall-errands"
+       },
+       {
+        "id": "party-tables",
+        "name": "Party tables",
+        "kind": "puzzle",
+        "opening": "Push all the tables together. No empty chairs",
+        "echoes": "town-hall-errands"
+       },
+       {
+        "id": "pump",
+        "name": "Pump",
+        "kind": "touch",
+        "opening": null,
+        "echoes": "garden-plots"
        }
       ]
      },
