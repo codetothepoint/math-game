@@ -431,3 +431,25 @@ describe('what is where (SH-30, SH-31)', () => {
     expect(arrow(later)).toBe(false)
   })
 })
+    // With reduce motion on the hand rests on the card's picture, clear of its words, and there is still only that arrow.
+    for (const window of [...Object.values(WINDOWS), [667, 375]] as const) {
+      const still = open(part, { window, calm: true })
+      run(0.3)
+      expect(arrow(still)).toBe(true)
+      const ghost = still.root.getElementById('ghost')!
+      expect(ghost.querySelectorAll(':scope > path')).toHaveLength(0)
+      const [x = 0, y = 0] = [
+        .../translate\(([-\d.]+) ([-\d.]+)\)/.exec(ghost.innerHTML)!.slice(1),
+      ].map(Number)
+      const card = still.key(cardKey(first(1), 0))
+      const words = drawing(
+        cardArt(first(1), first(1).cards[0]!, { x: 0, y: 0, w: card.w, h: card.h }, 1, 'here'),
+      ).querySelector('text')!
+      const top = card.y + Number(words.getAttribute('y')) - Number(words.getAttribute('font-size'))
+      expect(x).toBeGreaterThan(card.x)
+      expect(x).toBeLessThan(card.x + card.w)
+      // Its finger is 20 over where it is put, and its wrist 32 under it, a little smaller.
+      expect(y - 20.5 * 0.95).toBeGreaterThanOrEqual(card.y)
+      expect(y + 32 * 0.95, String(window)).toBeLessThan(top + 4)
+      still.game.stop()
+    }

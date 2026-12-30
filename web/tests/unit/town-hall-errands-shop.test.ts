@@ -10,5 +10,6 @@ beforeEach(setUp)
 afterEach(tidy)
 keepsTheRules('town-hall-errands', ERRANDS, words, play, {
   stays: true,
+  arrow: true,
   openings: { 2: words.ASKS.tables },
 })

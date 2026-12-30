@@ -30,6 +30,11 @@ function rowsOf(said: readonly string[], w: number, h: number, dp: number) {
   while (size > least && !fits(set(size), size)) size = Math.max(least, size - 0.5)
   return { size, rows: set(size) }
 }
+/** Where a card's words begin, from its top, where it has a picture over them. */
+export function pictureHigh(e: Errand, card: Card, { w, h }: Rect, dp: number): number {
+  const { size, rows } = rowsOf(cardWords(e, card), w - 12 * dp, h * 0.4, dp)
+  return h - rows.length * size * ROW - 7 * dp
+}
 export type Look = 'here' | 'gone' | 'held'
 /** A card with its corner at 0, 0. `gone`: what stays behind of one that is on the lawn. */
 export function cardArt(e: Errand, card: Card, { w, h }: Rect, dp: number, look: Look): string {

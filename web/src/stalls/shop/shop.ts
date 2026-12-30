@@ -736,9 +736,10 @@ export function openShop<R extends Round>(
     const way = Math.atan2(by - ay, bx - ax)
     const tip = (d: number): string =>
       `${f(bx + Math.cos(way + d) * 16)} ${f(by + Math.sin(way + d) * 16)}`
-    const arrow = host.calm
-      ? `<path d="M${f(ax)} ${f(ay)}L${f(bx)} ${f(by)}M${tip(2.6)}L${f(bx)} ${f(by)}L${tip(-2.6)}" fill="none" stroke="#2b2230" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>`
-      : ''
+    const arrow =
+      host.calm && Math.hypot(bx - ax, by - ay) > 1
+        ? `<path d="M${f(ax)} ${f(ay)}L${f(bx)} ${f(by)}M${tip(2.6)}L${f(bx)} ${f(by)}L${tip(-2.6)}" fill="none" stroke="#2b2230" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>`
+        : ''
     ghostG.innerHTML = `${arrow}<g transform="translate(${f(x)} ${f(y + 16)}) scale(.95)" opacity="${f(seen)}">${hand}</g>`
     return !host.calm
   }

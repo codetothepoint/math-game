@@ -44,6 +44,7 @@ export function keepsTheRules<R extends Round>(
     openings = {},
     board = false,
     stays = false,
+    arrow = false,
   }: {
     readonly world?: number
     /** Its town's cast, where the town isn't one of Tessera's. */
@@ -56,6 +57,8 @@ export function keepsTheRules<R extends Round>(
     readonly board?: boolean
     /** The opening line is the job itself, in a sentence or two, and stays until the result (TE-20). */
     readonly stays?: boolean
+    /** The shop draws the arrow of the first move itself, so the still hand has none (TE-20). */
+    readonly arrow?: boolean
   } = {},
 ): void {
   const kind = shop as unknown as Kind<Round>
@@ -255,10 +258,10 @@ export function keepsTheRules<R extends Round>(
       const later = open(part, { kept: kept(1, kind.rounds.fixed[1]) })
       run(2)
       expect(ghost(later)).toBe('')
-      // With reduce motion on it is a still arrow.
+      // With reduce motion on it is a still arrow, or a still hand beside the shop's own.
       const still = open(part, { calm: true })
       run(2)
-      expect(ghost(still)).toMatch(/^<path/)
+      expect(ghost(still)).toMatch(arrow ? /^<g/ : /^<path/)
     })
 
     it('TS-34: nothing under an open lesson can be reached, and closing it gives the round back', () => {

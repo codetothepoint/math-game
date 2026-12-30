@@ -3,7 +3,7 @@
 import { CAST } from '../../places/cogsworth/cast.js'
 import { type Finger, type Key, type Point } from '../../town-games/stage.ts'
 import type { Judged, Kind, Rect, Shop, ShopGame } from '../shop/kind.ts'
-import { cardArt, type Look } from './cards.ts'
+import { cardArt, pictureHigh, type Look } from './cards.ts'
 import { fair } from './fair.ts'
 import { at } from './folk.ts'
 import { room } from './hall.ts'
@@ -32,6 +32,8 @@ import { CHANGE, footOf, LESSONS, NAME, OPENING, openingOf, REAL, RESULT } from 
 
 const inside = (r: Rect, p: Point, by = 0): boolean =>
   p.x > r.x - by && p.x < r.x + r.w + by && p.y > r.y - by && p.y < r.y + r.h + by
+/** How far the frame's hand goes down from where it points, in dp. */
+const HAND = 47
 const CARDS = Math.max(...ROUNDS.pool(5).map((e) => e.cards.length))
 const LINES = Math.max(...ROUNDS.pool(5).map(mostLines))
 
@@ -384,15 +386,21 @@ function make(shop: Shop): ShopGame<Errand> {
     hint() {
       if (!round || held || work.in.length) return null
       const { cards, lawn: grass, dp } = p()
-      const r = cards[0]
-      if (!r) return null
+      const [r, c] = [cards[0], round.cards[0]]
+      if (!r || !c) return null
       if (!first) {
         first = true
         drawGround()
       }
       return [
-        { x: r.x + r.w / 2, y: r.y + r.h * 0.55 },
-        { x: r.x + r.w / 2, y: Math.min(grass.y + grass.h * 0.5, r.y + r.h + 96 * dp) },
+      // On the picture, and with the whole of the hand over the words.
+      const from = {
+        x: r.x + r.w / 2,
+        y: r.y + Math.max(8 * dp, pictureHigh(round, c, r, dp) - HAND * shop.at().view.dp),
+      }
+      // With reduce motion on it stays there, and the arrow on the grass shows the way.
+        from,
+        shop.calm ? from : { ...from, y: Math.min(grass.y + grass.h * 0.5, r.y + r.h + 96 * dp) },
       ]
     },
     rest() {
