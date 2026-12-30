@@ -186,6 +186,11 @@ export function makeTools(under: HTMLElement, env: ToolsEnv): ToolsLayer {
     node.style.width = `${r.w.toFixed(1)}px`
     node.style.height = `${r.h.toFixed(1)}px`
   }
+  /** What of the window the phone's keyboard leaves in view; null while it is down. */
+  function overKeyboard(): VisualViewport | null {
+    const view = globalThis.visualViewport
+    return view && view.scale < 1.01 && view.height < H - KEYBOARD ? view : null
+  }
   function drawPanel(id: Tool): void {
     const usually = panelAt(place?.room ?? usual(), W, H, safe)
     let p = dragged ? heldIn({ ...usually, ...dragged }, W, H, safe) : usually
@@ -194,8 +199,8 @@ export function makeTools(under: HTMLElement, env: ToolsEnv): ToolsLayer {
     const k = Math.min(room.w / PAGE.w, room.h / PAGE.h)
     const inner = { x: RIM + (room.w - PAGE.w * k) / 2, y: HEAD + (room.h - PAGE.h * k) / 2 }
     const line = id === 'pad' ? (pad?.line() ?? null) : null
-    const view = globalThis.visualViewport
-    if (line !== null && view && view.scale < 1.01 && view.height < H - KEYBOARD)
+    const view = overKeyboard()
+    if (line !== null && view)
       p = {
         ...p,
         y: overKeys(
@@ -233,6 +238,7 @@ export function makeTools(under: HTMLElement, env: ToolsEnv): ToolsLayer {
           moved: () => {
             if (open === 'pad') drawPanel('pad')
           },
+          keyboard: () => overKeyboard() !== null,
           corner: () => ({ x: left, y: top }),
         },
       )

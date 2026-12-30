@@ -373,6 +373,20 @@ describe('what a tool does', () => {
       expect(lines(g)).toBe(all)
     }
   })
+  it('HS-22: Aa brings the phone’s keyboard back after its own back has put that away', async () => {
+    const g = await shop(first!, 1, WINDOW)
+    g.press(PAD)
+    let came = 0
+    notes(g).addEventListener('focus', () => came++)
+    g.press('Type')
+    g.press('Type')
+    expect(came).toBe(2)
+    expect(g.layer?.activeElement).toBe(notes(g))
+    // While it is up it isn't sent away.
+    vi.stubGlobal('visualViewport', { scale: 1, height: 180, offsetTop: 0, width: 927 })
+    g.press('Type')
+    expect(came).toBe(2)
+  })
   it('HS-22: a full page takes no more letters, by any keyboard, and gives them back', async () => {
     const g = await shop(first!, 1, WINDOW)
     g.press(PAD)
