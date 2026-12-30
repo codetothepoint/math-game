@@ -1022,6 +1022,8 @@ test('TS-59, HS-22, HS-22b: the notepad keeps what is drawn and typed until the 
   await expect(lines).toHaveCount(1)
   const box = await lines.boundingBox()
   expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - x)).toBeLessThan(4)
+  // No finger is back within a tenth of a second. Chrome takes a tap that is, after a quick stroke, as the end of a fling.
+  await page.waitForTimeout(300)
   await button(page, /^Type$/).tap()
   await expect(notes).toBeFocused()
   await page.keyboard.type('3 + 2')
