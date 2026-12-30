@@ -1,8 +1,7 @@
-// Feed Barn's hay (specs/stalls/w04-feed-barn.md FE-01, FE-03, FE-05): bales in a row, a dinner on its strap, ten in a net, and
-// the troughs they lie in. A row starts at x and lies on y.
-import { INK, oval, path, word } from '../../town-games/draw.ts'
-import { head } from './animals.ts'
-import { n, put, type Animal } from './face.ts'
+// Feed Barn's hay (specs/stalls/w04-feed-barn.md FE-01, FE-03, FE-05): bales in a row, bundles tied up with a string, ten in a
+// net, and the troughs they lie in. A row starts at x and lies on y.
+import { path } from '../../town-games/draw.ts'
+import { n, put } from './face.ts'
 
 export interface Tint {
   readonly fill: string
@@ -101,16 +100,29 @@ export function row(
     path(twine, { ink: tint.string, w: Math.max(1.5, Math.min(3.6, w * 0.1)) })
   )
 }
-/** A dinner: so many bales on one strap. */
-export function strapped(x: number, y: number, w: number, h: number, count: number): string {
+/** FE-03: a string of its own for each size of bundle, and the net's. */
+export const STRING: Readonly<Record<number, string>> = {
+  1: '#e0408c',
+  2: '#2f86e0',
+  3: '#8748cf',
+  4: '#e2481f',
+  5: '#2f9a48',
+  10: '#1f7f6c',
+}
+export const stringOf = (count: number): string => STRING[count] ?? HAY.string
+/** The string round some bales side by side: it goes from end to end, and shows where they end at any size. */
+export function string(x: number, y: number, wide: number, h: number, count: number): string {
+  const w = Math.max(3, h * 0.13)
+  const line = `M${n(x + w)} ${n(y - h * 0.5)}h${n(wide - 2 * w)}`
+  return path(line, { w: w + Math.max(3, w * 0.8) }) + path(line, { w, ink: stringOf(count) })
+}
+/** A bundle as it lies in a trough: all of it in one row, inside a line of its own. */
+export function tied(x: number, y: number, w: number, h: number, count: number): string {
   const wide = w * count
-  const band = Math.max(5, h * 0.24)
-  const strap = `M${n(x + band * 0.4)} ${n(y - h * 0.46)}h${n(wide - band * 0.8)}`
   return (
-    row(x, y, w, h, count) +
-    path(strap, { w: band + 1.6, ink: INK }) +
-    path(strap, { w: band * 0.62, ink: '#4f8fe0' }) +
-    path(pen(x, y, wide, h), { w: 4.6 })
+    row(x, y, w, h, count, { ...HAY, string: stringOf(count) }) +
+    string(x, y, wide, h, count) +
+    path(pen(x, y, wide, h), { w: Math.max(2.6, Math.min(4.6, w * 0.3)) })
   )
 }
 /** A line round some bales that belong together: as soft as they are. */
@@ -118,44 +130,24 @@ const pen = (x: number, y: number, wide: number, h: number): string => {
   const r = h * 0.2
   return `M${n(x + r)} ${n(y - h)}h${n(wide - 2 * r)}q${n(r)} 0 ${n(r)} ${n(r)}v${n(h - 2 * r)}q0 ${n(r)} ${n(-r)} ${n(r)}h${n(2 * r - wide)}q${n(-r)} 0 ${n(-r)} ${n(-r)}v${n(2 * r - h)}q0 ${n(-r)} ${n(r)} ${n(-r)}Z`
 }
-/** Whose dinner it is: a tag that hangs from its strap, in front of whatever it lies in. */
-export function badge(
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  count: number,
-  who: Animal,
-): string {
-  const r = Math.max(13, h * 0.44)
-  const [bx, by] = [x + (w * count) / 2, y - h * 0.04]
-  return oval(bx, by, r, r, { fill: '#fffdf6', w: 3.4 }) + head(who, bx, by, r * 1.66)
-}
-/** Ten bales in a net. */
-export function netted(x: number, y: number, w: number, h: number): string {
-  const wide = w * 10
-  // It is looser than the bales are wide, and round, so that each bale is still seen.
+/** The net over ten bales, side by side or in two rows: looser than they are wide, and round, so that each is still seen. */
+export function net(x: number, y: number, wide: number, high: number, layers = 1): string {
   let mesh = ''
-  for (let i = 0; i < 5; i++) {
-    const l = x + i * 2 * w
-    mesh += `M${n(l)} ${n(y - h * 0.94)}Q${n(l + w)} ${n(y + h * 0.06)} ${n(l + 2 * w)} ${n(y - h * 0.94)}`
-    mesh += `M${n(l)} ${n(y - h * 0.06)}Q${n(l + w)} ${n(y - h * 1.06)} ${n(l + 2 * w)} ${n(y - h * 0.06)}`
-  }
+  const [cell, h] = [wide / 5, high / layers]
+  for (let j = 0; j < layers; j++)
+    for (let i = 0; i < 5; i++) {
+      const [l, f] = [x + i * cell, y - j * h]
+      mesh += `M${n(l)} ${n(f - h * 0.94)}Q${n(l + cell / 2)} ${n(f + h * 0.06)} ${n(l + cell)} ${n(f - h * 0.94)}`
+      mesh += `M${n(l)} ${n(f - h * 0.06)}Q${n(l + cell / 2)} ${n(f - h * 1.06)} ${n(l + cell)} ${n(f - h * 0.06)}`
+    }
   return (
-    row(x, y, w, h, 10) +
-    path(mesh, { ink: '#2c8a74', w: Math.max(1.5, Math.min(3.4, w * 0.1)) }) +
-    path(pen(x, y, wide, h), { w: 4.6, ink: '#164f42' })
+    path(mesh, { ink: '#2c8a74', w: Math.max(1.5, Math.min(3.4, cell * 0.05)) }) +
+    path(pen(x, y, wide, high), { w: 4.6, ink: '#164f42' })
   )
 }
-/** How many are in a net: a tag like a dinner's (`badge`), its letters `least` big or more. */
-export function ten(x: number, y: number, w: number, h: number, least: number): string {
-  const r = Math.max(least / 1.26, h * 0.44)
-  const [bx, by] = [x + w * 5, y - h * 0.04]
-  return (
-    oval(bx, by, r * 1.12, r, { fill: '#fffdf6', ink: '#164f42', w: 3.6 }) +
-    word(bx, by + r * 0.46, r * 1.26, '10', '#164f42')
-  )
-}
+/** Ten bales in a net, as they lie in a trough. */
+export const netted = (x: number, y: number, w: number, h: number): string =>
+  row(x, y, w, h, 10) + net(x, y, w * 10, h)
 
 /** How deep a trough's front board is, and how far its legs go under it. */
 export const BOARD = 13

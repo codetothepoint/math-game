@@ -1,29 +1,32 @@
-// What Feed Barn looks like at any moment (specs/stalls/w04-feed-barn.md §2 and §3): a row for each animal, the piles, and what a
+// What Feed Barn looks like at any moment (specs/stalls/w04-feed-barn.md §2 and §3): a row for each animal, the bundles, and what a
 // result shows. Nothing here changes anything: it is all worked out from the round, the player's work and how far the result is.
-import { oval, path } from '../../town-games/draw.ts'
+import { box, oval, path } from '../../town-games/draw.ts'
 import { ease, lerp, type Point } from '../../town-games/stage.ts'
 import type { Layout } from '../shop/kind.ts'
-import { MADE } from '../shop/look.ts'
+import { GIVEN, MADE, words } from '../shop/look.ts'
 import { animal } from './animals.ts'
 import { ASK, board, ropes, slip, snore, stall, tag, tick } from './barn.ts'
 import { n, put, type Face } from './face.ts'
 import {
-  badge,
   BOARD,
+  HAY,
   heap,
+  net,
   netted,
   row,
-  strapped,
-  ten,
+  string,
+  stringOf,
+  tied,
   troughBack,
   troughFront,
   wisps,
 } from './hay.ts'
-import type { Plan } from './plan.ts'
-import { wayTo, type Came, type Dinner } from './rounds.ts'
+import { stack, type Bundle, type Plan } from './plan.ts'
+import { TEN, wayTo, type Came, type Dinner } from './rounds.ts'
 
-/** The bigger pile, or the single bales. */
-export type What = 'big' | 'one'
+/** What the player put in a trough, thing by thing: the tens first (FE-04). */
+export type Load = readonly number[]
+export const total = (load: Load): number => load.reduce((a, b) => a + b, 0)
 /** What a result shows, each from 0 to 1: the lists have one for every trough that was filled. */
 export interface Show {
   ring: number
@@ -51,12 +54,15 @@ export interface Scene {
   /** Which eaters' troughs were to be filled. */
   readonly all: readonly number[]
   readonly hero: number
-  readonly loads: readonly (readonly [number, number])[]
+  /** How many bales each thing in each trough has, from the left. */
+  readonly loads: readonly Load[]
   readonly snore: number
   /** Something is in the hand: they have all seen it. */
   readonly eager: boolean
   readonly blink: number
+  /** Seconds since something was put in each trough, and which of the things there it is. */
   readonly land: readonly number[]
+  readonly newest: readonly number[]
   readonly no: readonly number[]
   readonly hat: number
   readonly flower: number
@@ -67,48 +73,27 @@ const clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b, v))
 const pop = (t: number): number => (t <= 0 ? 0 : t >= 1 ? 1 : t * (1 + 0.5 * Math.sin(t * Math.PI)))
 
 // ── what lies in a trough ──
-/** The player's own: dinners or tens first, each still in its strap or its net, and then the single ones. */
+/** FE-05: the player's own, each still tied up or in its net. */
 export function hay(
-  d: Dinner,
   x: number,
   y: number,
   w: number,
   h: number,
-  [big, one]: readonly [number, number],
+  load: Load,
+  newest = -1,
   land = 1,
 ): string {
-  let s = ''
-  const last = big + one - 1
-  // What has just been put in comes down the last little way.
-  const drop = (i: number): number => (i === last && land < 0.3 ? -(1 - land / 0.3) * h * 0.9 : 0)
-  for (let i = 0; i < big; i++) {
-    const at = x + i * d.many * w
-    s += d.pile === 'ten' ? netted(at, y + drop(i), w, h) : strapped(at, y + drop(i), w, h, d.many)
-  }
-  const rest = x + big * d.many * w
-  if (one > 0 && land < 0.3 && last >= big)
-    return s + row(rest, y, w, h, one - 1) + row(rest + (one - 1) * w, y + drop(last), w, h, 1)
-  return s + row(rest, y, w, h, one)
+  let [s, at] = ['', x]
+  load.forEach((n, i) => {
+    // What has just been put in comes down the last little way.
+    const drop = i === newest && land < 0.3 ? -(1 - land / 0.3) * h * 0.9 : 0
+    s += n === TEN ? netted(at, y + drop, w, h) : tied(at, y + drop, w, h, n)
+    at += n * w
+  })
+  return s
 }
-/** The tags of the dinners in a trough, which hang over its front. */
-const tags = (d: Dinner, q: Plan, y: number, big: number): string =>
-  Array.from({ length: big }, (_, i) =>
-    label(d, q, q.x + i * d.many * q.bale.w, y, q.bale.w, q.bale.h),
-  ).join('')
-/** What a dinner's or a ten's tag says. */
-const label = (d: Dinner, q: Plan, x: number, y: number, w: number, h: number): string =>
-  d.pile === 'ten'
-    ? ten(x, y, w, h, 13.2 * q.dp)
-    : badge(x, y, w, h, d.many, d.eaters[0]?.who ?? 'goat')
-/** FE-06: the player's work as math. */
-export function written(d: Dinner, [big, one]: readonly [number, number]): string {
-  if (big + one === 0) return ''
-  if (d.pile === 'ten') return String(big * 10 + one)
-  const parts: string[] = []
-  if (big > 0) parts.push(big === 1 ? String(d.many) : `${String(big)} × ${String(d.many)}`)
-  if (one > 0) parts.push(String(one))
-  return parts.join(' + ')
-}
+/** FE-06: how many the player has put there, and nothing about what the sign means. */
+export const written = (load: Load): string => (load.length > 0 ? String(total(load)) : '')
 
 // ── a row ──
 /** Whose sign is eaten when a trough comes out short: the one that says how much it should have had. */
@@ -218,15 +203,10 @@ export function drawRow(s: Scene, i: number): string[] {
 
   let lies = ''
   if (k < 0) {
-    // FE-01: a dinner that is given has the strap its copies on the pile have.
-    lies =
-      z > 0 && hidden(s, i)
-        ? ''
-        : d.pile === 'dinner'
-          ? strapped(x, at.y, bale.w, bale.h, d.many)
-          : row(x, at.y, bale.w, bale.h, e.n)
+    // FE-05: a dinner that is given is loose.
+    lies = z > 0 && hidden(s, i) ? '' : row(x, at.y, bale.w, bale.h, e.n)
   } else if (eat <= 0 || !ended)
-    lies = hay(d, x, at.y, bale.w, bale.h, s.loads[k] ?? [0, 0], s.land[k])
+    lies = hay(x, at.y, bale.w, bale.h, s.loads[k] ?? [], s.newest[k], s.land[k])
   else if (!(hero && z > 0)) {
     const [had, needs] = [s.got[k] ?? 0, e.n]
     const eats = Math.min(had, needs)
@@ -259,7 +239,7 @@ export function drawRow(s: Scene, i: number): string[] {
   }
   if (e.given) hangs += tag(at.tag.x, at.tag.y, String(e.n), q.num)
   else if (!hero || show.math <= 0) {
-    const text = written(d, s.loads[k] ?? [0, 0])
+    const text = written(s.loads[k] ?? [])
     hangs += text
       ? slip(at.tag.x, at.tag.y + 2, text, q.num)
       : tag(at.tag.x, at.tag.y, ASK, q.num, MADE)
@@ -307,15 +287,7 @@ export function drawRow(s: Scene, i: number): string[] {
     after += `<rect ${rim} stroke="#fff" stroke-width="9"/><rect ${rim} stroke="${MADE}" stroke-width="4.6"/>`
   }
   const upper = at.y - deep
-  const bigs =
-    k < 0
-      ? d.pile === 'ten' || (z > 0 && hidden(s, i))
-        ? 0
-        : 1
-      : eat > 0
-        ? 0
-        : (s.loads[k]?.[0] ?? 0)
-  const ten = d.pile === 'ten' ? bale.w * 10 : 0
+  const ten = d.tens ? bale.w * TEN : 0
   const trough = troughBack(x, at.y, long, bale.h + deep)
   // The door and the trough's back, then the hay and what hangs over it, then whoever looks out, and what is in front of them.
   return [
@@ -325,7 +297,7 @@ export function drawRow(s: Scene, i: number): string[] {
       : '') + lies,
     hangs,
     beast + front,
-    troughFront(x, at.y, long, bale.h + deep, ten) + tags(d, q, at.y, bigs) + after,
+    troughFront(x, at.y, long, bale.h + deep, ten) + after,
   ]
 }
 /** Sleep over everyone who is asleep: apart from the rest, because it goes on when nothing else does. */
@@ -394,61 +366,63 @@ function buried(
   return out
 }
 
-// ── the piles ──
-/** FE-03: a few of them on each other, so that nobody thinks they will run out. */
-export function pile(d: Dinner, q: Plan, what: What, lit: boolean): string {
-  const r = q.piles[what === 'big' ? 0 : 1]
-  const { w, h } = q.heap
-  const y = r.y + r.h - 9
-  const wide = what === 'big' ? w * d.many : w * 2.4
-  const x = r.x + (r.w - wide) / 2
-  const plank =
-    path(`M${n(x - 12)} ${n(y)}h${n(wide + 24)}v9h${n(-wide - 24)}Z`, { fill: '#c98546', w: 4 }) +
-    path(`M${n(x)} ${n(y + 9)}v5M${n(x + wide)} ${n(y + 9)}v5`, { w: 6 })
-  let s = lit
-    ? `<rect x="${n(x - 20)}" y="${n(r.y - 12)}" width="${n(wide + 40)}" height="${n(r.h + 24)}" rx="18" fill="rgba(255,255,255,.6)" stroke="${MADE}" stroke-width="5"/>`
-    : ''
-  s += plank
-  if (what === 'one') {
-    const l = x + wide / 2 - w * 1.1
-    s += row(l, y, w, h, 1) + row(l + w * 1.18, y, w, h, 1)
-    return (
-      s +
-      (lit
-        ? put(l + w * 0.6, y - h - 9, row(0, 0, w, h, 1), ' rotate(-6)')
-        : row(l + w * 0.6, y - h, w, h, 1))
+// ── the bundles ──
+/** What they stand on. */
+export const shelves = (q: Plan): string =>
+  q.shelves
+    .map(
+      ({ x, y, w }) =>
+        path(`M${n(x + 16)} ${n(y + 12)}v9M${n(x + w - 16)} ${n(y + 12)}v9`, { w: 9 }) +
+        box(x, y, w, 13, 4, { fill: '#c98546', w: 4 }) +
+        path(`M${n(x + 12)} ${n(y + 5)}h${n(w - 24)}`, { ink: '#e0a05c', w: 3 }),
     )
-  }
-  const layers = d.pile === 'ten' ? 3 : 2
-  let named = ''
-  for (let j = 0; j < layers; j++) {
-    const up = lit && j === layers - 1 ? 9 : 0
-    const off = (j % 2) * Math.min(8, w * 0.2)
-    s +=
-      d.pile === 'ten'
-        ? netted(x + off, y - j * h - up, w, h)
-        : strapped(x + off, y - j * h - up, w, h, d.many)
-    named += label(d, q, x + off, y - j * h - up, w, h)
-  }
-  return s + named
+    .join('')
+/** FE-03: one of them, on its foot at x, y: its bales on each other, tied up, with its number on a tag. */
+function bundle(q: Plan, count: number, x: number, y: number): string {
+  const w = q.heap
+  let s = ''
+  const lines = stack(count)
+  const wide = (lines[0] ?? 1) * w
+  const tint = { ...HAY, string: stringOf(count) }
+  lines.forEach((of, j) => {
+    const l = x - (of * w) / 2
+    s += row(l, y - j * w, w, w, of, tint)
+    if (count !== TEN) s += string(l, y - j * w, of * w, w, count)
+  })
+  if (count === TEN) s += net(x - wide / 2, y, wide, lines.length * w, lines.length)
+  const size = q.label
+  const [tw, th] = [size * (count > 9 ? 1.7 : 1.3), size * 1.16]
+  // It hangs over the shelf's front, and hides no bale.
+  const top = y - size * 0.06
+  return (
+    s +
+    box(x - tw / 2, top, tw, th, size * 0.3, { fill: '#fffdf6', ink: stringOf(count), w: 4.4 }) +
+    words(
+      x - (size * 0.57 * (count > 9 ? 1.6 : 1)) / 2,
+      top + size * 0.94,
+      size,
+      String(count),
+      GIVEN,
+    )
+  )
+}
+/** One to take from, and whether it is in hand. */
+export function bundleAt(q: Plan, { n: count, at, x, y }: Bundle, lit: boolean): string {
+  return (
+    (lit
+      ? box(at.x, at.y - 3, at.w, at.h + 6, 16, {
+          fill: 'rgba(255,255,255,.72)',
+          ink: MADE,
+          w: 5,
+        })
+      : '') + bundle(q, count, x, y - (lit ? 5 : 0))
+  )
 }
 /** What is in the hand, over the finger. */
-export function thing(d: Dinner, q: Plan, what: What, at: Point): string {
-  const w = Math.max(q.bale.w, 15)
-  const h = Math.max(q.bale.h, 20)
-  const count = what === 'big' ? d.many : 1
-  const x = at.x - (w * count) / 2
-  const y = at.y - 16
-  const s =
-    what === 'one'
-      ? row(x, y, w, h, 1)
-      : d.pile === 'ten'
-        ? netted(x, y, w, h) + label(d, q, x, y, w, h)
-        : strapped(x, y, w, h, count) + label(d, q, x, y, w, h)
-  return `<g transform="rotate(-3 ${n(at.x)} ${n(at.y)})">${s}</g>`
-}
+export const thing = (q: Plan, count: number, at: Point): string =>
+  `<g transform="rotate(-3 ${n(at.x)} ${n(at.y)})">${bundle(q, count, at.x, at.y - 16)}</g>`
 
-/** SH-01: up from a pile into a trough, until the player's first move: its tip at 0, 0. */
+/** SH-01: up from the row of bundles into a trough, until the player's first move: its tip at 0, 0. */
 export const arrow = (long: number): string => {
   const d = `M0 0L24 25H10.5V${n(long)}h-21V25H-24Z`
   return path(d, { ink: '#fff', w: 11 }) + path(d, { fill: '#3f97ea', ink: MADE, w: 4.4 })

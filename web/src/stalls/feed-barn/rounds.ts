@@ -24,12 +24,17 @@ export interface Dinner {
   /** From the top. The given one comes first, and every other is measured against one over it. */
   readonly eaters: readonly Eater[]
   readonly signs: readonly Sign[]
-  /** FE-03: what the bigger pile gives at once: a whole dinner, or ten. */
-  readonly pile: 'dinner' | 'ten'
-  readonly many: number
+  /** FE-03: whether there are nets of ten to serve with, beside the bundles. */
+  readonly tens: boolean
   /** How many bales every trough has room for. */
   readonly room: number
 }
+
+/** FE-03: how many bales there are in each thing to serve with, in the order they lie in: never a dinner made ready. */
+export const TEN = 10
+const BUNDLES = [1, 2, 3, 4, 5] as const
+const WITH_TENS = [...BUNDLES, TEN] as const
+export const bundlesOf = (d: Dinner): readonly number[] => (d.tens ? WITH_TENS : BUNDLES)
 
 export const result = (of: number, by: By, n: number): number => (by === 'times' ? of * n : of + n)
 /** How a trough is worked out: from which other one, by which sign, and whether that one is the bigger. */
@@ -86,7 +91,7 @@ function make(level: Level, eaters: readonly Eater[], signs: readonly Sign[]): D
     if (!big || !less || result(less.n, s.by, s.n) !== big.n) return null
     // FE-23, and a number that comes out the same whichever way its sign is read teaches nothing.
     if (less.n === 7 || less.n < 3 || less.n * s.n === less.n + s.n) return null
-    if (s.by === 'times' && (less.n > (early ? 6 : 12) || (!early && less.n < 4))) return null
+    if (s.by === 'times' && (less.n > (early ? 9 : 12) || (!early && less.n < 4))) return null
     if (big.n / s.n === big.n - s.n) return null
   }
   // FE-16: the bigger animal eats more.
@@ -98,13 +103,11 @@ function make(level: Level, eaters: readonly Eater[], signs: readonly Sign[]): D
     signs
       .map((s) => `${String(s.on)}${s.by === 'times' ? 'x' : '+'}${String(s.n)}.${String(s.of)}`)
       .join(',')
-  const first = eaters[0]
   return Object.freeze({
     id,
     eaters,
     signs,
-    pile: early ? 'dinner' : 'ten',
-    many: early && first ? first.n : 10,
+    tens: !early,
     room: roomFor(most),
   })
 }
@@ -162,7 +165,7 @@ function chain(
 
 const FIXED: Readonly<Record<Level, Dinner | null>> = {
   1: up(1, 'goat', 4, [['horse', 'times', 3]]),
-  2: up(2, 'goat', 5, [
+  2: up(2, 'goat', 6, [
     ['horse', 'times', 3],
     ['cow', 'more', 3],
   ]),
@@ -188,7 +191,12 @@ function two<T>(random: RandomSource, all: readonly T[]): [T, T] {
 const one = <T>(random: RandomSource, all: readonly T[]): T =>
   all[pickIndex(random, all.length)] as T
 
-function draw(level: 2 | 3 | 4 | 5, random: RandomSource): Dinner | null {
+/** `small`: how big the dinner that is given may be, at levels 2 and 3. */
+function draw(
+  level: 2 | 3 | 4 | 5,
+  random: RandomSource,
+  small: readonly [lo: number, hi: number],
+): Dinner | null {
   const flip = random() < 0.5
   if (level < 4) {
     const early = level === 2
@@ -205,7 +213,7 @@ function draw(level: 2 | 3 | 4 | 5, random: RandomSource): Dinner | null {
     return up(
       level as 2 | 3,
       one(random, SMALL),
-      from(random, early ? 3 : 4, early ? 6 : 12),
+      from(random, ...small),
       flip ? signs.toReversed() : signs,
     )
   }
@@ -233,24 +241,56 @@ function rounds(level: Level): readonly Dinner[] {
   const add = (d: Dinner | null | undefined): void => {
     if (d) all.set(d.id, d)
   }
-  add(FIXED[level])
   if (level === 1) {
     for (const small of SMALL)
       for (const big of BIG)
-        for (let n = 3; n <= 6; n++)
+        for (let n = 3; n <= 9; n++)
           for (let k = 2; k <= 5; k++) add(up(1, small, n, [[big, 'times', k]]))
     return [...all.values()]
   }
   const random = seededRandom(7100 + level)
-  while (all.size < MANY) add(draw(level, random))
+  if (level === 2) {
+    // First every round there was before dinners went up to 9, so that one left unfinished is still found (SH-08).
+    add(
+      up(2, 'goat', 5, [
+        ['horse', 'times', 3],
+        ['cow', 'more', 3],
+      ]),
+    )
+    while (all.size < MANY) add(draw(2, random, [3, 6]))
+    add(FIXED[2])
+    while (all.size < 2 * MANY) add(draw(2, random, [MIDDLE, 9]))
+    return [...all.values()]
+  }
+  add(FIXED[level])
+  while (all.size < MANY) add(draw(level, random, [4, 12]))
   return [...all.values()]
 }
-const pools = new Map<Level, readonly Dinner[]>()
-const pool = (level: Level): readonly Dinner[] => {
-  const kept = pools.get(level) ?? rounds(level)
-  pools.set(level, kept)
-  return kept
+const once = <T>(of: (level: Level) => T): ((level: Level) => T) => {
+  const known = new Map<Level, T>()
+  return (level) => {
+    const it = known.get(level) ?? of(level)
+    known.set(level, it)
+    return it
+  }
 }
+const pool = once(rounds)
+/** FE-15: from here on no bundle is just the size of the dinner. */
+export const MIDDLE = 6
+/**
+ * What a level draws from. At levels 1 and 2 only a few of the rounds with a very small dinner are among them, so that it is
+ * MIDDLE or more in at least two of three (FE-15), whichever numbers were the last.
+ */
+const drawn = once((level): readonly Dinner[] => {
+  const all = pool(level)
+  if (level > 2) return all
+  const small = (d: Dinner): boolean => (d.eaters[0]?.n ?? 0) < MIDDLE
+  const most = all.filter((d) => !small(d))
+  const few = all.filter(small)
+  const random = seededRandom(7200 + level)
+  while (few.length > most.length * 0.4) few.splice(pickIndex(random, few.length), 1)
+  return [...most, ...few]
+})
 /** A round's numbers, whoever eats. */
 export const sums = (d: Dinner): string =>
   `${String(d.eaters[0]?.n ?? 0)}:${d.signs
@@ -264,6 +304,6 @@ export const ROUNDS: Rounds<Dinner> = {
   /** The same numbers with other animals would feel like the same round again. */
   among(level, _climb, lastId) {
     const last = pool(level).find((d) => d.id === lastId)
-    return last ? pool(level).filter((d) => sums(d) !== sums(last)) : pool(level)
+    return last ? drawn(level).filter((d) => sums(d) !== sums(last)) : drawn(level)
   },
 }
