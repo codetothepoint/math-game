@@ -40,7 +40,9 @@ export function place(v: View, shape: Shape): Place {
     42 * dp,
   )
   // The notepad has the corner, and Submit is at its left (TS-59).
-  const send = submitAt((v.right - v.left) / dp, (v.bottom - v.top) / dp, safe, 54, 164)
+  // On the lowest phones it is no wider than it has to be, for the cog's place right beside it.
+  const reach = wide && narrow ? 160 : 164
+  const send = submitAt((v.right - v.left) / dp, (v.bottom - v.top) / dp, safe, 54, reach)
   const buttons: Record<Name, Rect> = {
     submit: rect(v.left + send.x * dp, v.top + send.y * dp, send.w * dp, h),
     next: rect(right - big, y, big, h),
