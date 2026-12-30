@@ -1052,8 +1052,8 @@ test('TS-59, HS-22, HS-22b: the notepad keeps what is drawn and typed until the 
   await expect(out).toBeVisible()
   await expect.poll(async () => (await saved(page))?.tools?.stall).toBe('luthier')
   await page.waitForTimeout(500)
+  // GF-02: the page comes back where the player was.
   await page.reload()
-  await button(page, 'Resume').tap()
   await expect(out).toBeVisible({ timeout: 60_000 })
   await button(page, /^Calculator$/).tap()
   await expect(page.locator('#display')).toContainText('= 42')
