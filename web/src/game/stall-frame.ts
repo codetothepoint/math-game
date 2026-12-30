@@ -52,7 +52,7 @@ export function mountStall(root: HTMLElement, entry: BuiltStall, env: FrameEnv):
     },
   })
   const trail = createTrail(window, {
-    depth: () => (bar.open || game?.covered() ? 1 : 0),
+    depth: () => Number(bar.open) + Number(game?.covered() ?? 0),
     back,
     busy: () => false,
   })

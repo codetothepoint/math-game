@@ -793,13 +793,11 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   }
   const trail = createTrail(window, {
     depth: () => {
-      const open =
-        !$('ask').hidden ||
-        !!giveUp ||
-        bar.open ||
-        !!card ||
-        (inside() && !!town?.stall()?.covered())
-      return DEPTH[at] + (inside() ? 1 : 0) + (open && at !== 'intro' ? 1 : 0)
+      if (at === 'intro') return DEPTH[at]
+      const open = !$('ask').hidden || !!giveUp || bar.open || !!card
+      // The menu over a tool is two steps: one added after a step back has no touch behind it, and may be skipped.
+      const within = inside() ? 1 + Number(town?.stall()?.covered() ?? 0) : 0
+      return DEPTH[at] + within + Number(open)
     },
     ahead: () => heading,
     back,
