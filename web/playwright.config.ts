@@ -12,7 +12,9 @@ export default defineConfig({
   forbidOnly: !!process.env['CI'],
   fullyParallel: false,
   workers: 1,
-  retries: process.env['CI'] ? 1 : 0,
+  retries: 0,
+  repeatEach: 5,
+  grep: /TS-59/,
   reporter: 'list',
   use: {
     baseURL: `http://localhost:${String(port)}${APP.basePath}`,

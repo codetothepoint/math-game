@@ -1022,8 +1022,26 @@ test('TS-59, HS-22, HS-22b: the notepad keeps what is drawn and typed until the 
   await expect(lines).toHaveCount(1)
   const box = await lines.boundingBox()
   expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - x)).toBeLessThan(4)
+  await page.evaluate(() => {
+    const deep = (r: Document | ShadowRoot): ShadowRoot[] =>
+      [...r.querySelectorAll('*')].flatMap((e) => (e.shadowRoot ? [e.shadowRoot, ...deep(e.shadowRoot)] : []))
+    const log: string[] = ((window as unknown as { log: string[] }).log = [])
+    for (const name of ['pointerdown', 'pointerup', 'pointercancel', 'touchstart', 'touchend', 'mousedown', 'click', 'focusin', 'focusout', 'keydown', 'resize'])
+      window.addEventListener(name, (e) => {
+        const at = e.composedPath()[0] as HTMLElement
+        log.push(`${performance.now().toFixed(0)} ${name} ${at.id || at.getAttribute?.('aria-label') || at.nodeName}`)
+      }, true)
+    void deep
+  })
   await button(page, /^Type$/).tap()
-  await expect(notes).toBeFocused()
+  await page.waitForTimeout(1500)
+  console.log(JSON.stringify(await page.evaluate(() => {
+    const path: string[] = []
+    let r: Document | ShadowRoot | null = document
+    while (r) { const a: Element | null = r.activeElement; path.push(a ? a.nodeName + '#' + a.id + '.' + a.className : 'none'); r = a?.shadowRoot ?? null }
+    return { path, has: document.hasFocus(), log: (window as unknown as { log: string[] }).log }
+  })), await button(page, /^Type$/).getAttribute('aria-pressed'))
+  await expect(notes).toBeFocused({ timeout: 3000 })
   await page.keyboard.type('3 + 2')
   await expect(notes).toHaveValue('3 + 2')
 
@@ -1052,8 +1070,8 @@ test('TS-59, HS-22, HS-22b: the notepad keeps what is drawn and typed until the 
   await expect(out).toBeVisible()
   await expect.poll(async () => (await saved(page))?.tools?.stall).toBe('luthier')
   await page.waitForTimeout(500)
+  // GF-02: the page comes back where the player was.
   await page.reload()
-  await button(page, 'Resume').tap()
   await expect(out).toBeVisible({ timeout: 60_000 })
   await button(page, /^Calculator$/).tap()
   await expect(page.locator('#display')).toContainText('= 42')
