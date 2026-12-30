@@ -7,6 +7,9 @@ import { counterAt, counterSize } from '../../shared/wheels.js'
 import { mostEach, pilesOf, WHEELS } from '../logic/index.ts'
 import { bounds, closeUp, farIn, fitIn, roomFor, setOut } from './pieces.js'
 
+/** The least the lever takes up: it is the one big thing to press (LD-06). */
+const LEVER = 74 * 139
+
 /**
  * The bench: the docket, the wheels and the big lever, and what is left for the dock. On a window wider than it is tall it is a
  * column at the right, with the docket on top; else it is at the bottom. Once loading is finished the two buttons for what comes
@@ -64,13 +67,23 @@ function benchFor({ W, H, safe }, wheels) {
       w: short ? w - 56 : w,
       h: Math.min(y - (short ? 12 : 22) - dy, short ? H : w * 1.2),
     }
-    // The lever ends over the notepad, and stays about as long: on a low window it goes up beside the docket, under the menu button.
+    // The lever ends over the notepad. It goes up beside the docket, that is narrower for it, or the docket is less high and the
+    // lever a little shorter: whichever leaves the docket's writing bigger.
     const b = M.lever,
+      d = M.docket,
       low = pad.y - 10,
       long = Math.min(h, 158 * k),
-      y0 = Math.max(top + 64, Math.min(y, low - long))
+      up = Math.max(top + 64, Math.min(y, low - long)),
+      beside = up < d.y + d.h + 8 ? { ...d, w: Math.min(d.w, b.x - 8 - x) } : d,
+      // What a docket's writing takes of it, across and down (./docket.js).
+      [cols, lines] = wheels < 3 ? [8.2, 5] : wheels < 4 ? [9.1, 6.2] : [10.9, 6.2],
+      sizeIn = (r) => Math.min((r.w - 34) / cols, (r.h - 26) / lines),
+      least = Math.max(long * 0.75, LEVER / b.w),
+      y1 = clamp(d.y + Math.min(d.h, sizeIn(d) * lines + 26) + 8, up, Math.max(up, low - least)),
+      over = { ...d, h: Math.min(d.h, y1 - 8 - d.y) },
+      [y0, docket] = sizeIn(over) > sizeIn(beside) * 1.04 ? [y1, over] : [up, beside]
     M.lever = { ...b, y: y0, h: low - y0 }
-    if (y0 < M.docket.y + M.docket.h + 8) M.docket.w = Math.min(M.docket.w, b.x - 8 - x)
+    M.docket = docket
     M.scene = { x: left, y: top, w: x - side - left, h: foot - top }
   } else if (narrow) {
     // LD-40: on the narrowest phones the wheels leave no room for a lever between them and the notepad. It stands over them,
