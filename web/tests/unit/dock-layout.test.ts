@@ -189,7 +189,7 @@ describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) 
         const M = measure(window, round)
         const menu = { x: W - safe.right - M.menuRight - 50, y: safe.top + 4, w: 50, h: 50 }
         const all = [M.docket, M.learn, chevron, menu]
-        all.push(...(after ? [M.go, M.again] : [M.counter, M.lever]))
+        all.push(...(after ? [M.go, M.again] : [M.counter, M.lever, M.pad]))
         all.forEach((a, i) => {
           expect(within(a, screen, 0.01), show(a)).toBe(true)
           for (const b of all.slice(i + 1)) expect(apart(a, b), `${show(a)} ${show(b)}`).toBe(true)

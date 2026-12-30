@@ -58,7 +58,7 @@ describe.each(Object.entries(WINDOWS))('the Bakery’s layout, %s', (_, window) 
         const M = measure(window, round, why)
         const piles = M.piles.map(({ x, y }) => ({ x: x - 24, y: y - 28, w: 48, h: 56 }))
         // While the result shows there are no piles to take from, and Bake again has their place (BK-141).
-        const all = [M.board, M.go, M.learn, ...(why ? [M.again] : piles)]
+        const all = [M.board, M.go, M.learn, ...(why ? [M.again] : [...piles, M.pad])]
         for (const box of all) expect(inside(box), JSON.stringify(box)).toBe(true)
         all.forEach((a, i) => {
           for (const b of all.slice(i + 1))

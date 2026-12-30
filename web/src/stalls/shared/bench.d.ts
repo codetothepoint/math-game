@@ -28,6 +28,8 @@ export interface Bench {
   readonly counter: Box & { readonly wheels: readonly Box[] }
   readonly go: Box
   readonly again: Box
+  /** Where the notepad's button is, until the result shows (TS-59). */
+  readonly pad: Box
   readonly learn: Box
   readonly caption: Box
   readonly scene: Box

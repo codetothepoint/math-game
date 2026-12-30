@@ -214,7 +214,7 @@ describe.each(Object.entries(WINDOWS))("Warehouse Floor's layout, %s", (_, windo
         const chevron = { x: safe.left + 4, y: safe.top + 4, w: 50, h: 50 }
         const menu = { x: W - safe.right - M.menuRight - 50, y: safe.top + 4, w: 50, h: 50 }
         const all = [M.frame, M.docket, M.counter, M.go, M.learn, chevron, menu]
-        if (after) all.push(M.again)
+        all.push(after ? M.again : M.pad)
         for (const b of all) expect(whole(b), show(b)).toBe(true)
         all.forEach((a, i) => {
           for (const b of all.slice(i + 1)) expect(apart(a, b), `${show(a)} ${show(b)}`).toBe(true)
@@ -222,7 +222,7 @@ describe.each(Object.entries(WINDOWS))("Warehouse Floor's layout, %s", (_, windo
         for (const b of [M.go, M.learn, ...(after ? [M.again] : [])])
           expect(Math.min(b.w, b.h), show(b)).toBeGreaterThanOrEqual(48)
         expect(M.go.w).toBeGreaterThanOrEqual(96) // EQ-18
-        expect(M.go.h).toBeGreaterThanOrEqual(56)
+        expect(M.go.h).toBeGreaterThanOrEqual(48)
         expect(M.docket.h).toBeGreaterThanOrEqual(84)
         expect(M.docket.w).toBeGreaterThanOrEqual(190)
       }

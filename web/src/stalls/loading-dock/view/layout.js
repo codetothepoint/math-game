@@ -77,9 +77,9 @@ function benchFor({ W, H, safe }, wheels) {
     // beside the docket.
     const inner = pad.x - 8 - left - 10,
       gap = four ? 8 : 10 * k,
-      least = 70,
+      least = 72,
       over = counterSize(wheels, k, 0).w > inner - gap - least,
-      sheet = clamp(H * 0.21, over ? 126 : 88, 210),
+      sheet = clamp(H * 0.21, over ? (four && right - left < 350 ? 126 : 116) : 88, 210),
       room = right - left - 20,
       beside = over ? pad.x - 6 - left - 4 : inner - gap - least,
       size = counterSize(wheels, k, beside),
@@ -103,8 +103,10 @@ function benchFor({ W, H, safe }, wheels) {
     // The docket keeps enough width to be read beside four wheels.
     const w = Math.min(right - left - 24, 1000 * k),
       lever = four ? clamp(w * 0.16, 76, 124 * k) : 124 * k,
-      // So far they stand to the left for the notepad.
-      aside = Math.max(0, (left + right + w) / 2 - pad.x + 12),
+      // The wheels and the lever stand to the left for the notepad, as long as that leaves the docket its width.
+      over = Math.max(0, (left + right + w) / 2 - pad.x + 12),
+      rest = w - 18 * k - 12 * k - lever - counterSize(wheels, k, 0).w,
+      aside = rest - over < 270 ? 0 : over,
       room = four ? w - aside - 18 * k - 230 * k - 12 * k - lever : Infinity,
       size = counterSize(wheels, k, room),
       h = Math.max(size.h, 196 * k),
@@ -114,6 +116,8 @@ function benchFor({ W, H, safe }, wheels) {
     M.desk = { x: 0, y, w: W, h: H - y }
     works({ x: x + w - by, y: y + 20 * k, w: by, h }, size, k, 12 * k, room)
     M.lever.x -= aside
+    // Else the lever ends over it.
+    if (over && !aside) M.lever.h = pad.y - 10 - M.lever.y
     M.counter = counterAt(M.counter.x - aside, M.counter.y, wheels, k, room)
     M.docket = { x, y: y + 20 * k, w: w - by - 18 * k - aside, h }
     M.scene = { x: left, y: top, w: right - left, h: y - top }

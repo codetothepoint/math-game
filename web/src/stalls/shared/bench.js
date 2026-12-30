@@ -1,6 +1,6 @@
 // The bench a player works at in the port's stalls (specs/stalls/w04-warehouse-floor.md WF-40): the docket, the counter wheels
 // and Submit, and the top bar over the scene, for any window, in CSS pixels. Pure: no drawing, no document.
-import { buttonsAt, footOf, submitAt } from '../../tools/place.ts'
+import { buttonsAt, footOf } from '../../tools/place.ts'
 import { clamp } from './pen.js'
 import { counterAt, counterSize } from './wheels.js'
 
@@ -35,7 +35,8 @@ export function benchAt({ W, H, safe }, wheels, { after = false } = {}) {
     spare = group - (122 + 14 + 18) * big - 200,
     narrow = !wide && (right - left < 600 || counterSize(wheels, big, 0).w > spare),
     k = wide || narrow ? 1 : big,
-    // Upright, the wheels stand at the notepad's left. Five of them leave it no room there on the narrowest phones: they go over it.
+    // Upright, the wheels stand at the notepad's left. Five of them leave it no room there on the narrowest phones: there they
+    // are the upper row, and the docket is under them.
     beside = pad.x - 6 - left - 2,
     over = narrow && counterSize(wheels, k, 0).w > beside,
     // CW-08: the wheels are narrower before the job is.
@@ -69,33 +70,26 @@ export function benchAt({ W, H, safe }, wheels, { after = false } = {}) {
       : { x, y: top + 12, w: w - 56, h: cy - 14 - (top + 12) }
     M.scene = { x: left, y: top, w: x - 10 - left, h: foot - top }
   } else if (narrow) {
-    const sheet = over ? 100 : wheels > 4 ? 126 : 116,
+    const sheet = wheels > 4 ? 126 : 116,
       [head, gap] = many && H < 700 ? [14, 9] : [16, 14],
-      row = over ? foot - pad.y : 0,
-      h = head + sheet + gap + size.h + gap + row,
+      h = head + sheet + gap + size.h + gap,
       y = foot - h,
+      // The docket's row, and the wheels'.
+      [row, low] = over ? [foot - 8 - sheet, y + 10] : [y + head, y + head + sheet + gap],
       bw = many && small ? 100 : 116,
       [nh, ah, between] = [60, 50, 8],
       both = nh + between + ah
     M.desk = { x: 0, y, w: W, h: H - y }
-    M.docket = {
-      x: left + 10,
-      y: y + head + 2,
-      w: right - left - (over ? 20 : bw + 28),
-      h: sheet - 4,
-    }
+    M.docket = { x: left + 10, y: row + 2, w: right - left - bw - 28, h: sheet - 4 }
     const bx = right - 10 - bw,
-      by = y + head - 2 + (sheet - both) / 2 + 1
+      by = row - 2 + (sheet - both) / 2 + 1
     M.go = { x: bx, y: after ? by : by + (both - 64) / 2, w: bw, h: after ? nh : 62 }
+    if (over && !after) M.go = { ...M.go, y: pad.y - 64, h: 56 }
     M.again = { x: bx, y: by + nh + between, w: bw, h: ah }
-    if (over) {
-      M.go = after ? { x: bx, y: pad.y, w: bw, h: 54 } : submitAt(W, H, safe, 54, 180)
-      M.again = { x: bx - 8 - bw, y: pad.y + 2, w: bw, h: ah }
-    }
     const middle = (left + right - size.w) / 2
     M.counter = counterAt(
       over ? middle : Math.min(middle, pad.x - 6 - size.w),
-      y + head + sheet + gap,
+      low,
       wheels,
       k,
       size.w,
