@@ -11,9 +11,9 @@ import {
   bundlesOf,
   came,
   hangsOnGiven,
-  MIDDLE,
   MOST,
   result,
+  repeated,
   ROUNDS,
   shown,
   sums,
@@ -199,26 +199,27 @@ describe('the rounds (FE §4)', () => {
     ])
   })
 
-  it('FE-15: in no first round one bundle, put in again and again, is what a “times” sign asks for', () => {
-    for (const level of LEVELS) {
-      const d = first(level)
-      const { of } = d.signs.find((s) => s.by === 'times')!
-      expect(bundlesOf(d), String(level)).not.toContain(d.eaters[of]!.n)
-    }
-  })
-
-  it('FE-15: at levels 1 and 2 mostly no bundle is just the size of the dinner, whatever came before', () => {
-    expect(MIDDLE).toBeGreaterThan(5)
-    for (const level of [1, 2] as const) {
+  it('FE-15: mostly no bundle is just the size of the dinner that “times” brings again, whatever came before', () => {
+    for (const level of [1, 2, 3, 5] as const) {
+      const ready = (d: Dinner): boolean => bundlesOf(d).includes(repeated(d))
+      expect(ready(first(level)), String(level)).toBe(false)
       for (const last of [null, ...ROUNDS.pool(level).map((d) => d.id)]) {
         const next = ROUNDS.among!(level, 0, last)
-        const some = next.filter((d) => d.eaters[0]!.n >= MIDDLE).length
-        expect(some / next.length, String(last)).toBeGreaterThanOrEqual(2 / 3)
+        const some = next.filter((d) => !ready(d)).length
+        expect(some / next.length, `${String(level)}: ${String(last)}`).toBeGreaterThanOrEqual(
+          3 / 4,
+        )
       }
       // Every size there may be does come.
-      const sizes = ROUNDS.among!(level, 0, null).map((d) => d.eaters[0]!.n)
-      expect([...new Set(sizes)].toSorted()).toEqual([3, 4, 5, 6, 8, 9])
+      const sizes = ROUNDS.among!(level, 0, null).map(repeated)
+      expect([...new Set(sizes)].toSorted((a, b) => a - b)).toEqual(
+        level < 3 ? [3, 4, 5, 6, 8, 9] : [4, 5, 6, 8, 9, 10, 11, 12],
+      )
     }
+    expect(repeated(first(5))).toBe(6)
+    expect(ROUNDS.pool(4).every((d) => wanted(d).some((i) => d.eaters[i]!.n === repeated(d)))).toBe(
+      true,
+    )
   })
 
   it('FE-16, FE-17: half have the same number twice, either sign comes first, and either end is given', () => {
@@ -480,7 +481,7 @@ describe('serving (FE §2)', () => {
     }
   })
 
-  it('FE-03: there is never a dinner made ready: the same bundles in every round of a level', () => {
+  it('FE-03: no bundle is made for the round: they are the same in every round of a level', () => {
     for (const level of LEVELS) {
       const g = open(part, { kept: kept(level, ROUNDS.pool(level).at(-1)!.id) })
       expect(g.labels().filter((l) => /^(One bale|A bundle|Ten bales|A dinner)/.test(l))).toEqual(

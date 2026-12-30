@@ -30,7 +30,7 @@ export interface Dinner {
   readonly room: number
 }
 
-/** FE-03: how many bales there are in each thing to serve with, in the order they lie in: never a dinner made ready. */
+/** FE-03: how many bales there are in each thing to serve with, in the order they lie in: the same in every round. */
 export const TEN = 10
 const BUNDLES = [1, 2, 3, 4, 5] as const
 const WITH_TENS = [...BUNDLES, TEN] as const
@@ -259,7 +259,7 @@ function rounds(level: Level): readonly Dinner[] {
     )
     while (all.size < MANY) add(draw(2, random, [3, 6]))
     add(FIXED[2])
-    while (all.size < 2 * MANY) add(draw(2, random, [MIDDLE, 9]))
+    while (all.size < 2 * MANY) add(draw(2, random, [6, 9]))
     return [...all.values()]
   }
   add(FIXED[level])
@@ -275,20 +275,21 @@ const once = <T>(of: (level: Level) => T): ((level: Level) => T) => {
   }
 }
 const pool = once(rounds)
-/** FE-15: from here on no bundle is just the size of the dinner. */
-export const MIDDLE = 6
+/** The dinner that "times" brings again and again. */
+export const repeated = (d: Dinner): number =>
+  d.eaters[d.signs.find((s) => s.by === 'times')?.of ?? 0]?.n ?? 0
 /**
- * What a level draws from. At levels 1 and 2 only a few of the rounds with a very small dinner are among them, so that it is
- * MIDDLE or more in at least two of three (FE-15), whichever numbers were the last.
+ * What a level draws from. Only a few of the rounds in which a bundle is just that dinner's size are among them, so that in
+ * three of four none is (FE-15), whichever numbers were the last. At level 4 it is never seen: there it is an answer.
  */
 const drawn = once((level): readonly Dinner[] => {
   const all = pool(level)
-  if (level > 2) return all
-  const small = (d: Dinner): boolean => (d.eaters[0]?.n ?? 0) < MIDDLE
-  const most = all.filter((d) => !small(d))
-  const few = all.filter(small)
+  if (level === 4) return all
+  const ready = (d: Dinner): boolean => bundlesOf(d).includes(repeated(d))
+  const most = all.filter((d) => !ready(d))
+  const few = all.filter(ready)
   const random = seededRandom(7200 + level)
-  while (few.length > most.length * 0.4) few.splice(pickIndex(random, few.length), 1)
+  while (few.length > most.length * 0.3) few.splice(pickIndex(random, few.length), 1)
   return [...most, ...few]
 })
 /** A round's numbers, whoever eats. */
