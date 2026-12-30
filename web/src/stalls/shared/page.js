@@ -279,10 +279,14 @@ export function makePage(host, env, stall) {
     focusOn,
     openLesson,
     hold,
-    /** `makeWay`: the stall sets its things out anew while it is open. */
+    /** `makeWay`: the stall sets its things out anew while it is open, and lets go of what a finger has. */
     tools(off, makeWay = false) {
       keepOff = off
-      env.tools?.on(makeWay ? relayout : placeTools)
+      env.tools?.on(() => {
+        if (!makeWay) return placeTools()
+        stall.cancel()
+        relayout()
+      })
     },
     get M() {
       return M

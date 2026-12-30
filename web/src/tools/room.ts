@@ -58,6 +58,7 @@ export function roomFor(W: number, H: number, safe: Edges, taken: readonly Taken
         // Of two places that are as good, the one nearer the keeper: at the left, and low.
         let cost = small + (0.6 * (x - x0)) / W + (0.6 * (y1 - h - y)) / H
         for (const { at, cost: its, whole } of taken) {
+          if (cost >= least) break
           const over = [
             Math.min(x + w + CLEAR, at.x + at.w) - Math.max(x - CLEAR, at.x),
             Math.min(y + h + CLEAR, at.y + at.h) - Math.max(y - CLEAR, at.y),
@@ -66,7 +67,6 @@ export function roomFor(W: number, H: number, safe: Edges, taken: readonly Taken
           // A little more for more of it, so that what can't be left alone is hidden as little as can be.
           const part = Math.min(1, (over[0] * over[1]) / Math.max(1, at.w * at.h))
           cost += its * (whole ? 0.9 + 0.1 * part : part)
-          if (cost >= least) break
         }
         if (cost < least) {
           least = cost
