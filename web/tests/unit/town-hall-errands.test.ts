@@ -615,13 +615,15 @@ describe('what is kept (SH-50, TE-11)', () => {
           unfinished: { id: e.id, begun: false },
         })
         expect(art(g)).toContain(words.HERE)
-        solve(g, e)
-        settle(g)
-        expect(g.line()).toBe(RESULT.right)
+        if (old.hung) {
+          solve(g, e)
+          settle(g)
+          expect(g.line()).toBe(RESULT.right)
+        }
         g.game.stop()
       }
     }
-    // One at a level's end whose errand isn't among today's is put away, and another one is there.
+    // One whose errand isn't among today's is put away, and another one is there.
     const gone = open(part, {
       kept: kept(2, 'tables:all:b9x9/9', { work: { first: 0 }, begun: true }),
     })

@@ -180,11 +180,16 @@ function blanket(k: number): Holder {
 function stood(n: number, crops: boolean, { w, h }: Rect, most: number) {
   const all = Array.from({ length: Math.max(1, n) }, (_, i) => {
     const c = crowd(n, crops, i + 1, true)
-    return { ...c, k: Math.min(w / c.w, h / c.h, most) }
+    return { ...c, cols: i + 1, k: Math.min(w / c.w, h / c.h, most) }
   })
   const best = Math.max(...all.map((c) => c.k))
-  // The fewest rows that are nearly as big.
-  return all.findLast((c) => c.k >= best * 0.88) ?? { ...crowd(n, crops, 1, true), k: 0 }
+  // The fewest rows that are nearly as big, and nobody by themselves in the last one.
+  const near = all.filter((c) => c.k >= best * 0.82)
+  const whole = near.findLast((c) => {
+    const last = n % c.cols
+    return last === 0 || last * 2 >= c.cols
+  })
+  return whole ?? near.at(-1) ?? { ...crowd(n, crops, 1, true), cols: 1, k: 0 }
 }
 
 export function sceneOf(e: Errand, { main, wait }: Lots, lawn: Rect, dp: number): Scene {

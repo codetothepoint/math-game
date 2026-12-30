@@ -103,7 +103,7 @@ describe('the pictures (TE-02, TE-09)', () => {
         if (seen.has(key)) continue
         seen.add(key)
         const p = picture(e, c, { w: 150, h: 77 })
-        expect(drawing(p.svg).querySelectorAll('[data-one]').length, key).toBe(c.n * (c.each ?? 1))
+        expect(p.svg.split('data-one').length - 1, key).toBe(c.n * (c.each ?? 1))
         expect(p.svg).not.toMatch(/NaN|undefined|Infinity/)
         expect(Math.min(p.w, p.h)).toBeGreaterThan(10)
       }
