@@ -56,6 +56,12 @@ const inBundles = (n: number, d: Dinner): Load => {
 /** What is right, `off` a few bales for each. */
 const loads = (d: Dinner, off: readonly number[] = []): Load[] =>
   wanted(d).map((i, k) => inBundles(d.eaters[i]!.n + (off[k] ?? 0), d))
+type Along = readonly [from: readonly [number, number], to: readonly [number, number]]
+/** How far a point is from a key to its left or right; one in another row is far away. */
+const gapTo = (
+  k: { x: number; y: number; w: number; h: number },
+  [x, y]: readonly [number, number],
+): number => (y < k.y || y > k.y + k.h ? 999 : Math.max(k.x - x, x - k.x - k.w, 0))
 const settle = (g: Stand): void => {
   g.press('Submit')
   run(0.7)
@@ -298,6 +304,68 @@ describe('serving (FE §2)', () => {
       expect(on(g)).toEqual([[], [1, 1]])
       g.game.stop()
     })
+
+  it('FE-04, FE-08: a finger that goes the way the hint shows puts a bundle in the trough, in every window', () => {
+    for (const window of [...Object.values(WINDOWS), [360, 640], [568, 320]] as const)
+      for (const level of LEVELS) {
+        const what = `${String(window)} ${String(level)}`
+        // With reduce motion on, the hand's whole way is drawn as an arrow.
+        const text = kept(level, ROUNDS.fixed[level], {}, { met: [] })
+        const g = open(part, { window, calm: true, kept: text })
+        const way = /^M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/
+          .exec(g.root.querySelector('#ghost path')!.getAttribute('d')!)!
+          .slice(1)
+          .map(Number)
+        const [from, to] = [way.slice(0, 2), way.slice(2)] as unknown as Along
+        const all = bundlesOf(first(level))
+        const far = all.map((n) => gapTo(bundle(g, n), from))
+        // It starts just between two of them: that is the smaller.
+        const taken = all[far.findIndex((v) => v < Math.min(...far) + 1)]
+        g.drag(from, to)
+        expect(on(g)!.at(-1), what).toEqual([taken])
+        // A tap there takes the same one in hand.
+        g.press(/^Take the last/)
+        g.tap(from)
+        g.tap(to)
+        expect(on(g)!.at(-1), what).toEqual([taken])
+        g.game.stop()
+      }
+  })
+
+  it('FE-04: between two bundles the nearer one is taken, or the smaller, and no trough or button loses anything', () => {
+    for (const window of [...Object.values(WINDOWS), [360, 640]] as const)
+      for (const level of LEVELS) {
+        const what = `${String(window)} ${String(level)}`
+        const g = open(part, { window, kept: kept(level, ROUNDS.fixed[level]) })
+        const all = bundlesOf(first(level)).map((n) => ({ n, ...bundle(g, n) }))
+        const others = [...g.all(/trough, empty$/), ...g.all(/^(Submit|Learn how|For real\?)$/)]
+        expect(others.length).toBeGreaterThan(3)
+        all.slice(1).forEach((b, i) => {
+          const a = all[i]!
+          if (b.y !== a.y) return
+          const [from, to] = [a.x + a.w, b.x]
+          const y = a.y + a.h / 2
+          for (const [x, n] of [
+            [from + (to - from) * 0.3, a.n],
+            [(from + to) / 2, a.n],
+            [from + (to - from) * 0.7, b.n],
+          ] as const) {
+            g.tap([x, y])
+            expect(
+              g.labels().filter((l) => l.startsWith('Put back')),
+              what,
+            ).toEqual([`Put back: ${LABEL[n]!}`])
+            g.tap([x, y])
+          }
+          for (const k of others)
+            expect(
+              k.x + k.w <= from || k.x >= to || k.y + k.h <= a.y || k.y >= a.y + a.h,
+              `${what} ${k.node.getAttribute('aria-label')!}`,
+            ).toBe(true)
+        })
+        g.game.stop()
+      }
+  })
 
   it('FE-04: whatever is dragged out from among others leaves the rest in their order, and tens lie first', () => {
     const d = first(3)

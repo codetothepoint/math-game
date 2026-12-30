@@ -373,6 +373,19 @@ function make(shop: Shop): ShopGame<Dinner> {
   }
   const within = (r: Rect, a: Point, by = 0): boolean =>
     a.x > r.x - by && a.x < r.x + r.w + by && a.y > r.y - by && a.y < r.y + r.h + by
+  /** FE-04: the whole shelf is live. Between two bundles a finger takes the nearer one, or the smaller of two as near. */
+  function bundleUnder(a: Point): number | null {
+    const { bundles, dp } = p()
+    const under = (by: number): Plan['bundles'] =>
+      bundles.filter(({ at }) => a.y > at.y - by && a.y < at.y + at.h + by)
+    const line = under(0).length > 0 ? under(0) : under(3 * dp)
+    const far = ({ at }: Plan['bundles'][number]): number =>
+      Math.max(at.x - a.x, a.x - at.x - at.w, 0)
+    // Past either end of it there is only as much as a bundle has by itself.
+    const [first, last] = [line[0]?.at, line.at(-1)?.at]
+    if (!first || !last || a.x <= first.x - 3 * dp || a.x >= last.x + last.w + 3 * dp) return null
+    return line.reduce((best, b) => (far(b) < far(best) - 0.5 ? b : best)).n
+  }
   /** Whose row a point is in: the door and the sign count as well as the trough. */
   function rowAt(a: Point): number | null {
     const q = p()
@@ -402,11 +415,9 @@ function make(shop: Shop): ShopGame<Dinner> {
     down(a) {
       held = null
       if (!shop.live() || !round || ended) return
-      const q = p()
-      const near = (by: number) => q.bundles.find((b) => within(b.at, a, by))
-      const it = near(0) ?? near(3 * q.dp)
-      if (it) {
-        held = { n: it.n, from: null, at: a, moved: false }
+      const bundle = bundleUnder(a)
+      if (bundle !== null) {
+        held = { n: bundle, from: null, at: a, moved: false }
         return
       }
       const k = rowAt(a)
