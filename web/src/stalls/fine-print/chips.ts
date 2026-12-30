@@ -1,6 +1,6 @@
 // A price on its chip, which may have a raised exponent in it (specs/stalls/w09-hollow-shops.md HS-02, HS-04), and a chip that is
 // crossed off.
-import { box, f, path, see } from '../shop/pen.ts'
+import { box, f, path, see, wide } from '../shop/pen.ts'
 import { MEANS } from '../shop/hollow.ts'
 import { script, scriptSize, type Script } from '../shop/script.ts'
 import { INK } from '../shop/world-09.ts'
@@ -59,6 +59,14 @@ export const BLANK = '#fff7ea'
 /** Letters that a stroke runs behind: with an edge of paper round each, so that they can still be read (FP-03). */
 export const clear = (inner: string, size: number, edge = BLANK): string =>
   `<g stroke="${edge}" stroke-width="${f(size * 0.15)}" stroke-linejoin="round" paint-order="stroke">${inner}</g>`
+/** Paper over a decimal point, between the stroke and the letters: a bit of red there would read as a second point, 1:2 for 1.2 (FP-03). */
+export function overPoint(text: readonly Piece[], x: number, y: number, size: number): string {
+  const said = text[0]?.text ?? ''
+  const at = said.indexOf('.')
+  if (at < 0) return ''
+  const from = x + wide(said.slice(0, at), size)
+  return box(from - 1, y - size * 0.42, wide('.', size) + 2, size * 0.56, 0, { fill: BLANK })
+}
 /**
  * A chip as far crossed off as `k`: its color goes to its edge and its letters, and the stroke runs behind those. What was crossed
  * off is what a miss is about, so it is read as well as before.
@@ -93,6 +101,10 @@ export function struckChip(
       k,
       Math.max(2.8, Math.min(4.4, size * 0.15)),
     ) +
-    see(k, clear(script(lineOf(text), x + size * 0.4, y + 0.3, size, { ink: COLOR[ink] }), size))
+    see(
+      k,
+      overPoint(text, x + size * 0.4, y, size) +
+        clear(script(lineOf(text), x + size * 0.4, y + 0.3, size, { ink: COLOR[ink] }), size),
+    )
   )
 }

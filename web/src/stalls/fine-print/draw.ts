@@ -7,7 +7,17 @@ import { box, dot, f, fitted, oval, path, put, see, text, wide } from '../shop/p
 import { script } from '../shop/script.ts'
 import { GOLD, GOLDEN, INK, MISS, PAPER } from '../shop/world-09.ts'
 import { dollars, stays, type House, type Ink, type Step } from './bill.ts'
-import { BLANK, CHIPS, clear, COLOR, lineOf, piecesChip, piecesWide, stroke } from './chips.ts'
+import {
+  BLANK,
+  CHIPS,
+  clear,
+  COLOR,
+  lineOf,
+  overPoint,
+  piecesChip,
+  piecesWide,
+  stroke,
+} from './chips.ts'
 import type { Hung, Lot, Pane, Plan, Street } from './plan.ts'
 import type { PartId } from './rounds.ts'
 import { LABEL } from './words.ts'
@@ -257,13 +267,16 @@ export function tag(t: Hung, k: number, lit: number, ring = 0): string {
       piecesChip(w / 2 - gap - chip, 0, size, t.text, t.ink)
   // Crossed off it is pale, and what it says stands in front of the stroke.
   const pale = box(-w / 2, -h / 2, w, h, size * 0.45, { fill: BLANK, ink: '#a99db0', w: 1.8 })
-  const said = clear(
-    (bare ? '' : text(-w / 2 + size * 0.5, 0.2, size, t.label, { fill: '#5d4d6b', at: 'start' })) +
-      script(lineOf(t.text), (bare ? -w / 2 : w / 2 - gap - chip) + size * 0.4, 0.3, size, {
-        ink: COLOR[t.ink],
-      }),
-    size,
-  )
+  const from = (bare ? -w / 2 : w / 2 - gap - chip) + size * 0.4
+  const said =
+    overPoint(t.text, from, 0, size) +
+    clear(
+      (bare
+        ? ''
+        : text(-w / 2 + size * 0.5, 0.2, size, t.label, { fill: '#5d4d6b', at: 'start' })) +
+        script(lineOf(t.text), from, 0.3, size, { ink: COLOR[t.ink] }),
+      size,
+    )
   const glow =
     glowOf(t, lit) +
     (ring > 0

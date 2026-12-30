@@ -105,6 +105,15 @@ describe('crossing off (FP-03)', () => {
         expect(price?.textContent).toMatch(level === 1 ? /^\$?35$/ : /^(× )?1\.\d$/)
         expect(price?.getAttribute('fill')).not.toBe('#fff')
         expect(price?.closest('g[opacity]')).toBeNull()
+        // No red shows through over a decimal point, where it would be a second one.
+        const paper = price?.closest('g')?.previousElementSibling
+        if (level === 5) {
+          expect(paper?.tagName.toLowerCase()).toBe('rect')
+          const [x, y] = ['x', 'y'].map((a) => Number(price?.getAttribute(a)))
+          const at = Number(paper?.getAttribute('x'))
+          expect(at).toBeGreaterThan(x ?? NaN)
+          expect(Number(paper?.getAttribute('y'))).toBeLessThan((y ?? NaN) - 8)
+        }
       }
       g.game.stop()
     }
