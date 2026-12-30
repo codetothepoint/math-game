@@ -267,7 +267,7 @@ export function wheel(
       )
     : ''
   return (
-    `<clipPath id="${id}"><rect width="${n(r.w)}" height="${n(r.h)}"/></clipPath><g transform="translate(${n(r.x)} ${n(r.y)})"><g clip-path="url(#${id})">` +
+    `<clipPath id="${id}"><rect width="${n(r.w)}" height="${n(r.h)}"/></clipPath><g transform="translate(${n(r.x)} ${n(r.y)})"><g data-wheel="" clip-path="url(#${id})">` +
     box(0, 0, r.w, d, 0, { fill: '#fffaf0', w: 0 }) +
     strip +
     arrows +

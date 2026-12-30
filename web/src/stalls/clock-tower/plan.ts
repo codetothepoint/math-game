@@ -78,7 +78,7 @@ export function place(v: View, shape: Shape): Place {
     corner,
     keeper: { x, y: v.bottom + 38 * k, k, phi: 0.5 },
     say: {
-      ...rect(from, low + 8, r - 12 * dp - from, Math.min(130, y - low - 14)),
+      ...rect(from, low + 8, r - 12 * dp - from, Math.min(130, y - 4 * dp - low - 14)),
       rows: 3,
       size: Math.max(20 * dp, 28),
       least: 13 * dp,

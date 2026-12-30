@@ -23,7 +23,7 @@ const SIZES = [
   [FULL, 260, 0],
   [FULL, 230, 0],
   [FULL, LEAST.h, 0],
-  [LEAST.w, LEAST.h, 12],
+  [LEAST.w, LEAST.h, 6],
 ] as const
 /** How finely it looks, and what a panel of the least size costs. */
 const STEP = 6

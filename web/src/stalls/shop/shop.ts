@@ -182,7 +182,9 @@ export function openShop<R extends Round>(
   function findRoom(): Rect {
     if (way) setWay(false)
     const found = freeRoom()
-    if (found.cost < COST.hold / 2) return found
+    // In the lowest windows nothing could be read in what is left beside it.
+    const low = at?.shape === 'wide' && now.W - now.safe.left - now.safe.right < 570
+    if (found.cost < COST.hold / 2 || low) return found
     setWay(true)
     const other = freeRoom()
     if (other.cost < found.cost - COST.hold / 4) return other
@@ -210,11 +212,13 @@ export function openShop<R extends Round>(
     const { W, H, safe } = now
     const corner = box.getBoundingClientRect()
     const big = bigNodes()
+    // The opening line goes as the player starts, unless it is the job. Upright it is where the panel goes best.
+    const sayCosts = kind.stays ? COST.words : COST.line * (at?.shape === 'wide' ? 1 : 0.3)
     return roomFor(W, H, safe, [
       ...barAt(W, safe),
       ...wordsIn(art, { x: corner.left, y: corner.top }),
       ...(game.reads?.() ?? []).map((r) => ({ at: pixels(r), cost: COST.read, whole: true })),
-      ...wordsIn(lineG, { x: corner.left, y: corner.top }, COST.line),
+      ...wordsIn(lineG, { x: corner.left, y: corner.top }, sayCosts),
       ...keysIn(keysBox, (b) => big.includes(b)),
       // The notepad's own button puts it away.
       {

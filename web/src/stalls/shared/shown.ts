@@ -20,7 +20,8 @@ export function wordsIn(
 ): Taken[] {
   return [...drawing.querySelectorAll('text')].flatMap((node) => {
     const words = node.textContent
-    if (!words.trim() || !seen(node, drawing)) return []
+    // A wheel's digits go on past its window, and what can be seen of them is where its key is.
+    if (!words.trim() || node.closest('[data-wheel]') || !seen(node, drawing)) return []
     const r = node.getBoundingClientRect()
     if (r.width < 1 || r.height < 1) return []
     const at = { x: r.left - corner.x, y: r.top - corner.y, w: r.width, h: r.height }
