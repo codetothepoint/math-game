@@ -84,12 +84,14 @@ describe('the page', () => {
     expect(p.page.strokes).toHaveLength(9)
     expect(undone(p)).toBe(p)
   })
-  it('keeps so many points at most: the first lines go, which lie under all the others', () => {
-    const long = Array.from({ length: 2000 }, (_, i) => i % 400)
+  it('keeps so many points at most: what goes past isn’t taken, and nothing on it is lost', () => {
+    const long = Array.from({ length: 3000 }, (_, i) => i % 400)
     let p = fresh
     for (let i = 0; i < 6; i++) p = drawn(p, long)
-    expect(p.page.strokes.reduce((n, s) => n + s.length / 2, 0)).toBeLessThanOrEqual(POINTS)
-    expect(p.page.strokes).toHaveLength(4)
+    expect(p.page.strokes.map((s) => s.length)).toEqual([3000, 3000, 2000])
+    expect(p.page.strokes.reduce((n, s) => n + s.length / 2, 0)).toBe(POINTS)
+    expect(drawn(p, [1, 1])).toBe(p)
+    expect(drawn(undone(p), [1, 1]).page.strokes).toHaveLength(3)
     expect(writeKept({ calc: CLEAR, page: p.page })!.length).toBeLessThan(40_000)
   })
 })

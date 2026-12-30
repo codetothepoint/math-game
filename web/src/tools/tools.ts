@@ -279,6 +279,11 @@ export function makeTools(under: HTMLElement, env: ToolsEnv): ToolsLayer {
   }
   scope.addEventListener('pointermove', (e: PointerEvent) => {
     if (held?.id !== e.pointerId || !open) return
+    // A mouse that was let go outside the window.
+    if (e.pointerType === 'mouse' && e.buttons === 0) {
+      held = null
+      return
+    }
     held.far ||= Math.hypot(e.clientX - held.x, e.clientY - held.y) > FAR
     if (!held.far) return
     dragged = { x: e.clientX + held.dx, y: e.clientY + held.dy }
@@ -294,6 +299,8 @@ export function makeTools(under: HTMLElement, env: ToolsEnv): ToolsLayer {
   measure()
   draw()
   scope.addEventListener('resize', () => {
+    // A line that is being drawn doesn't go on from where the page was.
+    pad?.rest()
     measure()
     dragged = null
     draw()
