@@ -7,7 +7,7 @@ They are shops of the kind Octus Valley has: `w04-octus-shops.md` §2 to §7 and
 ## 1. Four different things to do
 | Stall | Keeper | The player | The decision | Spec |
 |-------|--------|-----------|--------------|------|
-| Feed Barn | George | serves dinners: another whole dinner like the goat's, or a few bales more | "times as many" or "more than" | `w04-feed-barn.md` |
+| Feed Barn | George | serves dinners in bundles of 1 to 5 bales, as many as each sign means | "times as many" or "more than" | `w04-feed-barn.md` |
 | Garden Plots | Janaki | pulls the corner of a bed until it has a hole for every seedling | which rectangles a number makes, and which numbers make none | `w04-garden-plots.md` |
 | Clock Tower | Elsie | turns the clock's hand to its first ring and drops in the cog that takes it on | which rule makes the pattern | `w04-clock-tower.md` |
 | Town Hall Errands | Maryam | feeds number tags to an adding machine, a step at a time, and hangs up the answer | which steps, in which order, and what to do with what is left over | `w04-town-hall-errands.md` |
