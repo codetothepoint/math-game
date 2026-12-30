@@ -18,8 +18,8 @@ Each building has one true thing about its trade built into it:
 
 | Stall | What it has |
 |-------|-------------|
-| Culture Room | Five round dishes along the edge of its roof (§4) |
-| Timber Lab | A slice of an old trunk in its gable, and beams stacked outside |
+| Culture Room | Five round dishes along the edge of its roof (§4), and a cabinet for its cultures in the first arch of its arcade (§3.1) |
+| Timber Lab | A slice of an old trunk in its gable, beams stacked outside, and an open bay for trying out floors (§3.1) |
 | Luthier | A guitar neck as tall as the shop |
 | Fine Print | A bill that hangs from the roof down to the street, with the small print at the end |
 | Savings Office | A little bank with four columns |
@@ -67,8 +67,8 @@ What each is, is in `specs/games/w09-growth.md`. The owner, Dec 27, on where the
 
 | Game | Where (x, z) | What it belongs to |
 |------|--------------|--------------------|
-| Amoeba dish | on the terrace's west end, (-0.7, -25.2); AST-3R stops in front of it, toward the view | A lab bench the Culture Room has put outside: a round glass dish, a dropper in its stand, two flasks, a slate |
-| Ring the bell | (-21.2, -6.8); AST-3R stops at (-21.2, -5) | The Timber Lab's yard. It is how the lab tries how springy its wood is: a thick plank on two trestles, a ruler of two meters, a ball and a little bell on an arm |
+| Amoeba dish | in the Culture Room's front wall, in the first arch of the arcade, (2.5, -25.7); AST-3R stops in front of it, toward the view | The Culture Room's own cabinet. It is let into the wall under the arch, which stands a little forward over it: cream enamel with a teal rim round a big round window, a soft lamp inside, a wire shelf with the dish on it at a height anyone can reach, a steel handle, a dial, and the slats of its cooler at the foot. Beside it, on the terrace, is a small steel trolley with a dropper, a slate and two flasks |
+| Ring the bell | in a bay against the Timber Lab's west wall, (-22.7, -8.5); AST-3R stops in front of it, on the grass | The Timber Lab's open bay, where it tries out its floors: a lean-to with a shingled roof that falls from the shop to its outer post, open in front and at the side. On its maple floor, with a court's lines, are a post with a scale of two meters, a tennis ball in an arm on it, and a little bell on a stand. More floors lean on the back wall, and a clipboard hangs there. Nothing grows in front of it |
 | Doubling pond | the pond, (-9.9, -20) | The pond (§4) |
 | The almost frog | the grass from (-3.6, -19.8) to the pond's east end | The pond. Its lily pad floats at that end |
 | Echo mouse | the foot of the rock at (-3, -12.3) | The long wall behind the glasshouse. It is hollow and high there, which is where an echo comes from |

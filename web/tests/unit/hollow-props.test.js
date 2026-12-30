@@ -7,6 +7,7 @@ import { buildCountry } from '../../src/places/growth/country.js'
 import { GROWING, LAB, SAMPLES } from '../../src/places/growth/days.js'
 import { POND } from '../../src/places/growth/garden.js'
 import { PROPS, setOut } from '../../src/places/growth/games/index.js'
+import { CM } from '../../src/places/growth/games/ring-the-bell.js'
 import { STALLS, beside, height } from '../../src/places/growth/land.js'
 import { buildTown } from '../../src/places/growth/town.js'
 import { byThemselves, theyStand } from '../town-games-stand.js'
@@ -323,7 +324,7 @@ describe('Halflife Hollow’s tiny touches', () => {
     expect(did).toEqual([])
   })
 
-  it('GG-204: left at the right height, the bench by the Timber Lab rings its bell when it stirs, and from another it doesn’t', () => {
+  it('GG-204: left at the right height, the Timber Lab’s bay rings its bell when it stirs, and from another it doesn’t', () => {
     for (const [text, rings] of [
       ['3:20:160', 1],
       ['3:20:100', 0],
@@ -344,7 +345,7 @@ describe('Halflife Hollow’s tiny touches', () => {
         expect(prop.solids?.length, id).toBeGreaterThan(0)
   })
 
-  it('GG-107, GG-207: the bench and the plank in the town are as they were left', () => {
+  it('GG-107, GG-207: the cabinet and the bay in the town are as they were left', () => {
     const { games, drawn, nodes, kept, run } = some(['amoeba-dish', 'ring-the-bell'])
     const cells = drawn[0]
     run(0.02)
@@ -357,6 +358,6 @@ describe('Halflife Hollow’s tiny touches', () => {
     games.show('ring-the-bell')
     run(0.02)
     expect(cells.filter(Boolean)).toHaveLength(14)
-    expect(ball.position.y - low).toBeCloseTo(1, 5) // a meter higher
+    expect(ball.position.y - low).toBeCloseTo(100 * CM, 5) // a meter higher
   })
 })
