@@ -1,7 +1,7 @@
 // What lies in the Luthier's shop, as SVG text (specs/stalls/w09-luthier.md §2, §3, LU-40): a guitar's neck with its slot, pieces of
 // wood, pearl diamonds and the squares they are made from, a ruler, a lens. Ported from
 // specs/design/world-09/growth/reference/luthier-*.png.
-import { card, tick } from '../shop/hollow.ts'
+import { card, pill, tick } from '../shop/hollow.ts'
 import type { Rect } from '../shop/kind.ts'
 import { box, dot, f, path, put, see, text, wide } from '../shop/pen.ts'
 import { script, scriptSize } from '../shop/script.ts'
@@ -10,6 +10,7 @@ import { reading, said, type Length } from './lengths.ts'
 import { centered, labelOf, ROOT, sideScript, sizeOn } from './line.ts'
 import type { LensPlan, SlotPlan, TrayPlan } from './plan.ts'
 import type { Square } from './rounds.ts'
+import { SIGN } from './words.ts'
 
 export const WOOD = '#5d3a34'
 const DARK = '#1f1214'
@@ -549,6 +550,29 @@ export const tagged = (p: Length, w: number, h: number, size: number): string =>
     centered(labelOf(p), w / 2, h / 2 - (it.down - it.up) / 2, size)
   )
 }
+/**
+ * LU-43: a piece beside an open tool, where only its length matters and not how long it is. `placed`: it is in the slot, or picked.
+ */
+export function listed(p: Length, w: number, h: number, i: number, size: number): string {
+  const line = labelOf(p)
+  let s = size
+  while (scriptSize(line, s).w > w - 8 && s > 11) s -= 0.5
+  return plank(w, h, i) + centered(line, w / 2, h / 2, s)
+}
+/** And a square, its side beside it. */
+export function listedSquare(q: Square, w: number, h: number, size: number): string {
+  const side = Math.min(h * 0.62, 24)
+  const line = sideScript(q)
+  const all = side + 6 + scriptSize(line, size).w
+  const x = (w - all) / 2
+  return (
+    box(0, 0, w, h, 7, { fill: '#e7d6b8', ink: INK, w: 1.8 }) +
+    put(x + side / 2, h / 2, 1, pearlSquare(side, 0)) +
+    script(line, x + side + 6, h / 2, size, { ink: INK })
+  )
+}
+/** On what is in the slot already. */
+export const inTag = (w: number): string => pill(w - 11, 3, SIGN.in, 12.5)
 /** A length beside its piece, on the rack. */
 export const beside = (p: Length, x: number, y: number, size: number): string =>
   script(labelOf(p), x, y, size, { ink: PAPER })
