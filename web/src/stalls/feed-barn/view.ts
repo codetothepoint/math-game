@@ -716,6 +716,7 @@ export const FEED: Kind<Dinner> = {
   stand: georgeAt,
   opening: OPENING,
   rounds: ROUNDS,
+  reads: (d, work) => read(work, d) !== null,
   learn: { lessons: LESSONS, art },
   story: {
     ...REAL,

@@ -1068,6 +1068,29 @@ describe('what is kept, and what is told', () => {
       expect(ROUNDS.pool(level).map((d) => d.id)).toEqual(expect.arrayContaining([...ids]))
   })
 
+  it('FE-08: a round begun whose troughs can’t be read back opens like a new one, with its line and the hand', () => {
+    const none = { level: 1, id: ROUNDS.fixed[1], begun: true }
+    for (const work of [{ in: [[2, 1]] }, { troughs: [[6]] }, 'x', null]) {
+      const text = kept(1, ROUNDS.fixed[1], { work, begun: true }, { met: [] })
+      const g = open(part, { kept: text })
+      const seen = (id: string): boolean => g.root.getElementById(id)!.style.opacity !== '0'
+      expect(g.line(), JSON.stringify(work)).toBe(words.OPENING)
+      expect(seen('line')).toBe(true)
+      expect(g.root.querySelector('#ghost path')).toBeTruthy()
+      expect(g.state()).toMatchObject({ unfinished: { ...none, begun: false } })
+      g.press('One bale')
+      expect(seen('line')).toBe(false)
+      g.game.stop()
+    }
+    // One that can be read goes on where it was, also with nothing in it.
+    for (const load of [[2], []]) {
+      const g = open(part, { kept: at(1, [load]) })
+      expect(g.root.getElementById('line')!.style.opacity).toBe('0')
+      expect(g.state()).toMatchObject({ unfinished: none })
+      g.game.stop()
+    }
+  })
+
   it('EW-04, TS-57: For real? has the spec’s words, a picture for each part, and the round’s own number at its foot', () => {
     expect(SPEC).toContain(`"${spoken(REAL.foot).replaceAll('’', "'")}"`)
     expect(REAL_ART).toHaveLength(REAL.panels.length)

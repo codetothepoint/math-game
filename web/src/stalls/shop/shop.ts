@@ -190,9 +190,10 @@ export function openShop<R extends Round>(
     if (line === opening() && !place?.board) lineG.style.opacity = '0'
   }
 
-  function begin(next: Play, work: unknown, going = false): void {
+  function begin(next: Play, work: unknown, left = false): void {
     const round = roundOf(kind.rounds, next)
     if (!round) throw new Error(`no round ${next.id}`)
+    const going = left && (kind.reads?.(round, work) ?? true)
     play = next
     again = null
     phase = 'play'

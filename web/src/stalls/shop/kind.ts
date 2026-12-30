@@ -150,6 +150,8 @@ export interface Kind<R extends Round> {
   readonly place?: (view: View, shape: Shape) => Place
   /** The keeper's feet and size, where a shop without a layout of its own wants them somewhere else in a window. */
   readonly stand?: (at: Layout) => Pick<Person, 'x' | 'y' | 'k'>
+  /** Whether what was kept of a round can be read back: if not, the round hasn't begun, and it opens like a new one. */
+  readonly reads?: (round: R, work: unknown) => boolean
   /** Only a first try at a round counts: Again after a miss counts for nothing. */
   readonly firstTry?: boolean
   readonly opening: string

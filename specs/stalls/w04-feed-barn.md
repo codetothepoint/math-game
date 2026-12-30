@@ -16,7 +16,7 @@ It is dinner time in George's barn. The goat has its dinner already. A sign over
 - FE-06: By each trough the shop writes how many bales the player has put there, in their ink: `12`. It counts, and says nothing about whether that is what the sign means (EW-02, SH-03).
   It takes the place of the `?`, and a sign beside it moves over as far as it needs.
 - FE-07: Submit is live once every trough has something in it.
-- FE-08: **The first move is shown** (SH-01), and the answer isn't. In every round, until the player takes something, the bundles hop one after another along the row, and an arrow goes up between two of them, near the middle of the row (the upper one of two), into the nearest trough that is empty; after some seconds all of it stands still. It never picks out one bundle. In the first round ever a hand goes the same way as the arrow, and a finger that does as either of them shows puts a bundle in that trough.
+- FE-08: **The first move is shown** (SH-01), and the answer isn't. In every round, until the player takes something, the bundles hop one after another along the row, and an arrow goes up between two of them, near the middle of the row (the upper one of two), into the nearest trough that is empty; after some seconds all of it stands still. It never picks out one bundle. A round that comes back with troughs that can't be read, as from an older build, starts over in the same way, with the opening line. In the first round ever a hand goes the same way as the arrow, and a finger that does as either of them shows puts a bundle in that trough.
 - FE-09: In an upright window George stands whole at the left, beside the buttons, and none of them covers him.
 
 ## 3. What happens
