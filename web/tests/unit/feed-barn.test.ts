@@ -385,7 +385,7 @@ describe('serving (FE §2)', () => {
     expect(nets.length).toBe(2 + 1) // and the one to serve from
   })
 
-  it('FE-04: with something in hand every trough it could go to is marked, and any part of a row takes it', () => {
+  it('FE-04: with something in hand every trough that is to be filled is marked, and any part of a row takes it', () => {
     const g = open(part, { window: WINDOWS.wide, kept: kept(2, ROUNDS.fixed[2]) })
     const rims = (): number => svg(g).split('stroke="#1463a8" stroke-width="4.6"').length - 1
     expect(rims()).toBe(0)
@@ -398,6 +398,12 @@ describe('serving (FE §2)', () => {
     expect(rims()).toBe(0)
     g.drag(bundle(g, 1).middle, [t.x + 100, t.y - 20]) // the sign
     expect(on(g)?.[0]).toEqual([5, 1])
+    // Which one has no room for it, the lines don't tell.
+    for (let i = 0; i < 3; i++) g.drag(bundle(g, 5).middle, [t.x + 100, t.y - 20])
+    g.tap(bundle(g, 5).middle)
+    expect(6 + 3 * 5 + 5).toBeGreaterThan(first(2).room)
+    expect(on(g)?.[0]).toEqual([5, 1, 5, 5, 5])
+    expect(rims()).toBe(2)
   })
 
   it('FE-04: a trough that is full shakes its head at more, and nothing is lost', () => {

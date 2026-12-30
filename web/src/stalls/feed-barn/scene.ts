@@ -281,7 +281,7 @@ export function drawRow(s: Scene, i: number): string[] {
       .join('')
   }
 
-  // With something in the hand, every trough it could go to is marked, whichever is right.
+  // With something in the hand, every trough that is to be filled is marked, also one without room for it (FE-04).
   if (s.eager && k >= 0) {
     const rim = `x="${n(x - 17)}" y="${n(at.y - bale.h - 5)}" width="${n(long + 34)}" height="${n(bale.h + BOARD + 14)}" rx="13" fill="none"`
     after += `<rect ${rim} stroke="#fff" stroke-width="9"/><rect ${rim} stroke="${MADE}" stroke-width="4.6"/>`
