@@ -45,7 +45,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     name: 'Busy bee',
     wide: WIDE.size,
     tall: TALL.size,
-    over: 12,
+    over: 24,
     layout(v) {
       shape = v.tall ? TALL : WIDE
       back.innerHTML = bed(v, shape.x, shape.y, shape.rx, shape.ry)

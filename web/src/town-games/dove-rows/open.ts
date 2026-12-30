@@ -41,6 +41,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     wide: [1100, 484],
     tall: [640, 1006],
     over: 24,
+    // in a square one too there is more room for the flocks under the house than beside it
+    upright: (w, h) => w < h * 1.15,
     layout(v) {
       view = v
       if (v.tall) sign.at(210, 890, 220, 80)
@@ -102,7 +104,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const h = view.tall ? 96 : Math.min(108, 376 / rows)
     wall = {
       x: (view.tall ? 320 : 550) - (w * cols) / 2,
-      y: view.tall ? 128 + (4 - rows) * 34 : 92 + (376 - h * rows) / 2,
+      y: view.tall ? 128 + (4 - rows) * 66 : 92 + (376 - h * rows) / 2,
       ...{ w, h, size: Math.min(0.9, h / 106, w / 66) },
     }
     gap = view.tall ? 44 : Math.min(40, (wall.x - 48 - Math.max(view.left + 16, -64)) / 6)
