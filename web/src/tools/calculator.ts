@@ -192,7 +192,9 @@ export function makeCalculator(
   // The button that opened it still has the keyboard then.
   scope.addEventListener('keydown', (e: KeyboardEvent) => {
     const k = TYPED[e.key]
-    if (!k || panel.hidden || e.ctrlKey || e.metaKey || e.altKey) return
+    if (!k || panel.hidden || (scope.root.host as HTMLElement).hidden) return
+    // Delete on one of the stall's own things was for that.
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return
     e.preventDefault()
     e.stopPropagation()
     type(k)
