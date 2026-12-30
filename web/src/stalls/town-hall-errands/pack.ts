@@ -62,6 +62,36 @@ function rowsAt(
   }
   return { rows, ys }
 }
+/** As many things of one size, in rows of as many: as big as they go, and rather with none by itself in the last row. */
+export function even(n: number, { w, h }: Sized, room: Rect, gap: number, most: number): Put[] {
+  let best = { cols: 1, k: 0, worth: 0 }
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols)
+    const k = Math.min(
+      room.w / (cols * w + (cols - 1) * gap),
+      room.h / (rows * h + (rows - 1) * gap * 0.7),
+      most,
+    )
+    const worth = k * (n % cols ? 0.88 : 1)
+    if (worth > best.worth) best = { cols, k, worth }
+  }
+  const { cols, k } = best
+  const rows = Math.ceil(n / cols)
+  // Some of the room that is left goes between them.
+  const over = room.h - (rows * h + (rows - 1) * gap * 0.7) * k
+  const more = Math.min(over / (rows + 1), 16)
+  const step = (h + gap * 0.7) * k + more
+  const top = room.y + (over - more * (rows - 1)) / 2 + h * k
+  return Array.from({ length: n }, (_, i) => {
+    const row = Math.floor(i / cols)
+    const here = row < rows - 1 ? cols : n - cols * (rows - 1)
+    return {
+      x: room.x + room.w / 2 + ((i % cols) - (here - 1) / 2) * (w + gap) * k,
+      y: top + row * step,
+      k,
+    }
+  })
+}
 /** The biggest that fits, in rows round the middle, with what height is left over between them. */
 export function pack(items: readonly Sized[], room: Room): Put[] {
   let [lo, hi] = [0.02, room.most ?? 1.6]

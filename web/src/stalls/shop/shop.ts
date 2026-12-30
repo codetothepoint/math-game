@@ -144,6 +144,8 @@ export function openShop<R extends Round>(
   // ── the round ──
   let play: Play = state.unfinished ?? nextPlay(state, kind.rounds, random)
   let again: Play | null = null
+  /** What Again is called, after a round that says so itself. */
+  let againName: string | null = null
   let phase: 'play' | 'show' | 'done' = 'play'
   let ready = false
   let moved = false // the player has done something this round
@@ -187,7 +189,7 @@ export function openShop<R extends Round>(
   function begun(): void {
     if (moved || phase !== 'play') return
     moved = everMoved = true
-    if (line === opening() && !place?.board) lineG.style.opacity = '0'
+    if (line === opening() && !place?.board && !kind.stays) lineG.style.opacity = '0'
   }
 
   function begin(next: Play, work: unknown, left = false): void {
@@ -256,7 +258,8 @@ export function openShop<R extends Round>(
     game.rest?.()
     host.play('press')
     phase = 'show'
-    const { right, line, steps, told } = game.submit()
+    const { right, line, steps, told, again: called } = game.submit()
+    againName = called ?? null
     const end = finish(state, play, right, kind.firstTry)
     state = end.state
     again = end.again
@@ -298,7 +301,8 @@ export function openShop<R extends Round>(
     if (words) stage.say([before, words + stop, job].filter(Boolean).join(' '))
   }
   function drawLine(): void {
-    lineG.style.opacity = line && (place?.board || !(moved && line === opening())) ? '1' : '0'
+    lineG.style.opacity =
+      line && (place?.board || kind.stays || !(moved && line === opening())) ? '1' : '0'
     if (place?.board) {
       drawBoard(place, place.board)
       return
@@ -651,6 +655,10 @@ export function openShop<R extends Round>(
     const to = (name: Name, usual: Box): Box => (own ? pixels(own[name]) : usual)
     const done = phase === 'done'
     const live = phase === 'play' && game.ready()
+    // On a later day it starts the level's first round, as Next does.
+    const label = (name: Name): string =>
+      name === 'again' && againName && !laterDay ? againName : LABEL[name]
+    keys.again.name(label('again'))
     const show: readonly (readonly [Name, Box, boolean, boolean, object])[] = [
       [
         'learnHow',
@@ -667,8 +675,8 @@ export function openShop<R extends Round>(
       .filter(([, , shown]) => shown)
       .map(([name, b, , on, look]) =>
         kind.skin
-          ? kind.skin.button(b, name, LABEL[name], on)
-          : button(b, LABEL[name], { on, ...look }),
+          ? kind.skin.button(b, name, label(name), on)
+          : button(b, label(name), { on, ...look }),
       )
       .join('')
     for (const [name, b, shown, on] of show) {
@@ -952,7 +960,10 @@ export function openShop<R extends Round>(
           // What is open is about the round that is put away.
           if (covered()) closeLesson(true)
           begin(nextPlay(state, kind.rounds, random), null)
-        } else laterDay = true
+        } else {
+          laterDay = true
+          drawButtons()
+        }
       }
       stage.wake()
     },

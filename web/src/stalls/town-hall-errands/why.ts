@@ -1,4 +1,4 @@
-// Why it came out so (specs/stalls/w04-town-hall-errands.md TE-10): every step of the errand as a picture with everybody in it,
+// Why it came out so (specs/stalls/w04-town-hall-errands.md TE-12): every step of the errand as a picture with everybody in it,
 // its math under it, and what the last few mean.
 import { widthOf } from '../bakery/view/writing.js'
 import { box, oval } from '../../town-games/draw.ts'
@@ -19,7 +19,8 @@ import {
   type Line,
 } from './rounds.ts'
 import { wantedAt } from './pictures.ts'
-import { big, said } from './tags.ts'
+import { big, said } from './letters.ts'
+import { kid, second } from './who.ts'
 import { hadLine, reads, restLine, SIGN } from './words.ts'
 
 /** How wide and high one of them is in a tray, and the tray's edge. */
@@ -59,10 +60,9 @@ const range = (a: number, b: number): number[] =>
 function trays(e: Errand, all: readonly Tray[], r: Rect): string {
   const unit = unitOf(e.kind)
   const one = (i: number): string => {
-    const second = e.come.way === 'two' && i >= e.come.a
-    if (unit === 'pumpkins') return at(0, 10, pumpkin(second, 11))
-    if (unit === 'apples') return at(0, 9, apple(second, 10))
-    return at(0, 1, face(i, 'calm', e.come.way === 'two' ? second : i % 4 === 2), 0.84)
+    if (unit === 'pumpkins') return at(0, 10, pumpkin(second(e, i), 11))
+    if (unit === 'apples') return at(0, 9, apple(second(e, i), 10))
+    return at(0, 1, face(i, 'calm', kid(e, i)), 0.84)
   }
   const sizes = all.map((t) => {
     const n = t.all.length + (t.empty ?? 0)
@@ -236,7 +236,7 @@ export function why(e: Errand, n: number, l: Layout): string {
           }) +
           math(s, r.x + r.w / 2, foot - size * 0.86, r.w - 28, size)
         )
-      // The last one: what is left over, the order's number, and the player's where it was another.
+      // The last one: what is left over, the right number, and the player's where it was another.
       const rest = restLine(e)
       const had = n !== right
       const words = Math.max(16 * dp, Math.min(27, r.h * 0.07))
