@@ -189,7 +189,7 @@ describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) 
         const M = measure(window, round)
         const menu = { x: W - safe.right - M.menuRight - 50, y: safe.top + 4, w: 50, h: 50 }
         const all = [M.docket, M.learn, chevron, menu]
-        all.push(...(after ? [M.go, M.again] : [M.counter, M.lever]))
+        all.push(...(after ? [M.go, M.again] : [M.counter, M.lever, M.pad]))
         all.forEach((a, i) => {
           expect(within(a, screen, 0.01), show(a)).toBe(true)
           for (const b of all.slice(i + 1)) expect(apart(a, b), `${show(a)} ${show(b)}`).toBe(true)
@@ -860,6 +860,19 @@ describe('LD-42: how crates are set out', () => {
 })
 
 describe('the lever', () => {
+  it('LD-40a: it goes up for the notepad, and the docket’s writing stays as big as it was, or nearly', () => {
+    const sizeOf = (name: keyof typeof WINDOWS, level: 1 | 2 | 3): number =>
+      Math.max(
+        ...docketOf(pen, measure(WINDOWS[name], FIXED[level]), {
+          board: newBoard(FIXED[level]),
+          calm: true,
+        }).items.map((it) => it.size),
+      )
+    // 27, 27 and 25 dp without a notepad.
+    expect(sizeOf('folded, sideways', 1)).toBeGreaterThan(26)
+    expect(sizeOf('folded, sideways', 2)).toBeGreaterThan(26)
+    expect(sizeOf('folded, sideways', 3)).toBeGreaterThan(21)
+  })
   it('goes as far as the finger, and no further, and a pull is a short one', () => {
     for (const window of Object.values(WINDOWS)) {
       const M = measure(window, FIXED[1])

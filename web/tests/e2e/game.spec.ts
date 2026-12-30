@@ -1079,6 +1079,32 @@ test('TS-59, HS-22, HS-22b: the notepad keeps what is drawn and typed until the 
   noErrors(page)
 })
 
+test('TS-59, TS-60: World 4’s stalls have the notepad and no calculator, and it is put away by back', async ({
+  page,
+}) => {
+  test.setTimeout(240_000)
+  const stalls = [
+    ['hearthbake', 'bakery'],
+    ['hearthbake', 'price-tags'],
+    ['port-ledger', 'warehouse-floor'],
+    ['port-ledger', 'loading-dock'],
+    ['cogsworth', 'feed-barn'],
+  ] as const
+  for (const [town, stall] of stalls) {
+    await page.goto(`./#/worlds/4/towns/${town}/stalls/${stall}/play`)
+    const pad = button(page, /^Notepad$/)
+    const notes = page.getByRole('textbox', { name: 'Notes' })
+    await expect(pad).toBeVisible({ timeout: 60_000 })
+    await expect(button(page, /^Calculator$/)).toHaveCount(0)
+    await pad.tap()
+    await expect(notes).toBeVisible()
+    await roomForAFinger(page, `${stall} beside the notepad`)
+    await pad.tap()
+    await expect(notes).toBeHidden()
+  }
+  noErrors(page)
+})
+
 test('GF-22, GF-24: back closes what is open before it goes anywhere', async ({ page }) => {
   test.setTimeout(180_000)
   await withSave(page, BAKERY)

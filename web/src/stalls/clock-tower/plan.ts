@@ -1,6 +1,7 @@
 // Where everything in Clock Tower goes (specs/stalls/w04-clock-tower.md §2 and §3, specs/stalls/w04-octus-shops.md §5): while the
 // player works the face has the height of the window; while the clock runs the view steps back, and the little house over it has.
 import { lerp, type Point, type View } from '../../town-games/stage.ts'
+import { submitAt } from '../../tools/place.ts'
 import type { Layout, Name, Place, Rect, Shape } from '../shop/kind.ts'
 import { spot } from './face.ts'
 import { LOFT } from './loft.ts'
@@ -38,8 +39,12 @@ export function place(v: View, shape: Shape): Place {
     real,
     42 * dp,
   )
+  // The notepad has the corner, and Submit is at its left (TS-59).
+  // On the lowest phones it is no wider than it has to be, for the cog's place right beside it.
+  const reach = wide && narrow ? 160 : 164
+  const send = submitAt((v.right - v.left) / dp, (v.bottom - v.top) / dp, safe, 54, reach)
   const buttons: Record<Name, Rect> = {
-    submit: rect(right - big, y, big, h),
+    submit: rect(v.left + send.x * dp, v.top + send.y * dp, send.w * dp, h),
     next: rect(right - big, y, big, h),
     again: rect(right - big - 12 * dp - less, y, less, h),
     learnHow: rect(learnX, t + 5 * dp, learn, 48 * dp),
@@ -75,7 +80,7 @@ export function place(v: View, shape: Shape): Place {
     corner,
     keeper: { x, y: v.bottom + 38 * k, k, phi: 0.5 },
     say: {
-      ...rect(from, low + 8, r - 12 * dp - from, Math.min(130, y - low - 14)),
+      ...rect(from, low + 8, r - 12 * dp - from, Math.min(130, y - 4 * dp - low - 14)),
       rows: 3,
       size: Math.max(20 * dp, 28),
       least: 13 * dp,

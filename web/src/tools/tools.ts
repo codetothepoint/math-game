@@ -332,6 +332,16 @@ export function makeTools(under: HTMLElement, env: ToolsEnv): ToolsLayer {
         if (was?.x !== room.x || was.y !== room.y || was.w !== room.w || was.h !== room.h)
           dragged = held = null
         place = next
+        const { skin } = next
+        for (const [name, color] of [
+          ['--line', skin?.ink],
+          ['--face', skin?.face],
+          ['--edge-of', skin?.edge],
+          ['--open', skin?.open],
+          ['--panel', skin?.panel],
+        ] as const)
+          if (color) host.style.setProperty(name, color)
+          else host.style.removeProperty(name)
         draw()
       },
       show(on) {

@@ -1,5 +1,6 @@
 // Where everything at Warehouse Floor goes, in CSS pixels, for any window (specs/stalls/w04-warehouse-floor.md WF-40, WF-41).
 // Pure: no drawing, no document.
+import { LEAST } from '../../../tools/place.ts'
 import { benchAt, FINGER, inside, over } from '../../shared/bench.js'
 import { clamp } from '../../shared/pen.js'
 import { isQuay, num, quayOf } from '../logic/index.ts'
@@ -36,6 +37,9 @@ const SEEN = 4,
 /** How deep a quay is drawn: a string's numbers and a finger go into the least. */
 const DEEP = { least: 113, wide: 128, narrow: 132, big: 168 }
 
+/** How high the open notepad is over the bench (TS-59). */
+const ASIDE = LEAST.h + 8
+
 /** The most a tile is ever drawn, so a small bay leaves room for Shakuntala. */
 const MOST = 44
 
@@ -44,15 +48,20 @@ const MOST = 44
  * width; `desk` is the bench with the docket, the counter and the buttons; `who` is where Shakuntala stands; `spare` is where
  * tiles left over are stacked. A quay has `marks`, where everything along it stands (WF-18): how far along it goes by `pxOf`.
  */
-export function measure(window, bay, wheels, after = false) {
-  const M = { ...benchAt(window, wheels, { after }), bayTiles: bay },
-    { top, foot, wide, narrow, k, scene } = M,
+export function measure(window, bay, wheels, after = false, aside = 0) {
+  const M = { ...benchAt(window, wheels, { after }), bayTiles: bay }
+  // TS-59: on a wide window the floor makes way for the open notepad, that is as wide as `aside`, where it has the room.
+  if (aside && M.wide && M.scene.w - aside >= 300)
+    M.scene = { ...M.scene, x: M.scene.x + aside, w: M.scene.w - aside }
+  // Upright it stands higher, over the panel.
+  const raised = aside && !M.wide && M.scene.h - ASIDE >= 220 ? ASIDE : 0
+  const { top, foot, wide, narrow, k, scene } = M,
     quay = isQuay(bay)
   M.beside = besideFor(bay)
 
   /* the floor: the wall above it takes what the bay leaves */
   M.wall = wide ? top + 64 : narrow ? top + 116 : top + Math.max(112, scene.h * 0.29)
-  const floor = wide ? foot : M.desk.y
+  const floor = (wide ? foot : M.desk.y) - raised
   let head = clamp(
     (floor - M.wall) / (wide ? 255 : 300),
     0.78,

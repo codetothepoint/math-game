@@ -44,6 +44,18 @@ export function buttonsAt(
   }))
 }
 
+/** Submit at the left of the buttons, on their row: `from` is where it begins, from the window's safe right edge. */
+export function submitAt(W: number, H: number, safe: Edges, high: number, from: number): Rect {
+  const [first] = buttonsAt(W, H, safe, 1, high)
+  const x = W - safe.right - from
+  return {
+    x,
+    y: H - safe.bottom - footOf(W, H, safe) - high,
+    w: (first?.x ?? W) - 8 - x,
+    h: high,
+  }
+}
+
 /** Where the panel opens in a room: in its top corner at the right, or in the middle of the top where it takes up most of that. */
 export function panelIn(room: Rect, dp = 1): Rect {
   const [w, h] = [Math.min(room.w, PANEL.w * dp), Math.min(room.h, PANEL.h * dp)]

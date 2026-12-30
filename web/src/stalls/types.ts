@@ -13,6 +13,17 @@ export interface TopBar {
   readonly hidden: boolean
 }
 
+/** What the tools take of a town's look. Their shape, size and pictures are the same everywhere. */
+export interface ToolSkin {
+  readonly ink: string
+  /** A button in the corner, its lower edge, and how it looks while its tool is open. */
+  readonly face: string
+  readonly edge: string
+  readonly open: string
+  /** The panel. */
+  readonly panel: string
+}
+
 /**
  * TS-59: the notepad and the calculator are the game's, and lie over the stall. All in the window's own dp. A stall that calls
  * nothing here has them in the window's corner in every round and beside every result.
@@ -29,6 +40,8 @@ export interface StallTools {
       readonly w: number
       readonly h: number
     }
+    /** The colors of the stall's town; without them they are the lab's of Halflife Hollow. */
+    readonly skin?: ToolSkin
   }): void
   /** Whether they are there: not while a result shows. What is open is put away with them, and nothing in it is lost. */
   show(on: boolean): void

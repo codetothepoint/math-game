@@ -29,6 +29,8 @@ export interface Measured {
   readonly piles: readonly { readonly pile: PileId; readonly x: number; readonly y: number }[]
   readonly go: Box
   readonly again: Box
+  /** Where the notepad's button is, until the result shows (TS-59). */
+  readonly pad: Box
   readonly board: Box
   readonly learn: Box
   readonly menuRight: number

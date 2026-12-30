@@ -2,6 +2,7 @@
 // smaller with every good lift, and the lesson (specs/stalls/w04-loading-dock.md). Every decision is made in ../logic, where
 // things go is in ./layout.js, which crate goes where is in ./crane.js, what the docket says is in ./docket.js, and how it all
 // looks is in ./paint.js. The game round it is reached only through `env` (GF-28).
+import { COST } from '../../../tools/room.ts'
 import { due, SETTLE } from '../../shared/beats.js'
 import { inside, SLIP, TAP, wheelAt } from '../../shared/bench.js'
 import { Counter } from '../../shared/counter.ts'
@@ -115,6 +116,14 @@ export function makeDock(host, env) {
     lesson: { pages: LESSON, draw: drawLesson, plain, label: LABEL },
   })
   const { tell, clock, again, drawKeys, focused, focusOn } = page
+  // TS-59: the notepad keeps off the docket, that says every number of the round, and off the wheels and the lever.
+  page.tools(() => [
+    { at: M.docket, cost: COST.read, whole: true },
+    { at: M.lever, cost: COST.never, whole: true },
+    { at: M.counter, cost: COST.words * 2, whole: true },
+    { at: { ...M.pile, y: M.sign.y, h: M.sign.h }, cost: COST.hold },
+    { at: { ...M.caption, h: 40 }, cost: COST.line },
+  ])
 
   /* ───────── the round ───────── */
   // st: what the stall keeps. job: the round on the dock. board: what is shared and what is still to share. end: how it came out.
@@ -180,6 +189,7 @@ export function makeDock(host, env) {
     faded = 0
     arrived = come && !calm ? clock() : -Infinity
     if (complete(board)) ending = clock() + BREATH
+    env.tools?.show(true)
     page.relayout()
     if (touched && writing(board)) askPlates()
     else if (touched)
@@ -661,6 +671,7 @@ export function makeDock(host, env) {
     ending = line = count = null
     soon = []
     phase = 'show'
+    env.tools?.show(false)
     began = clock()
     const { result } = end,
       { load, lifts } = board,

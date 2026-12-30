@@ -20,5 +20,6 @@ export function open(box: HTMLElement, host: StallHost): StallGame {
     topBar: (bar) => {
       host.topBar(bar)
     },
+    ...(host.tools ? { tools: host.tools } : {}),
   })
 }

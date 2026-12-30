@@ -1,6 +1,9 @@
 // The notepad and the calculator over every shop that has them (specs/towns-and-stalls.md TS-59, TS-60,
 // specs/stalls/w09-hollow-shops.md §4): the same buttons in the same place, what an open one leaves in view, and what is kept.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as bakery from '../../src/stalls/bakery/logic/index.ts'
+import * as dock from '../../src/stalls/loading-dock/logic/index.ts'
+import * as warehouse from '../../src/stalls/warehouse-floor/logic/index.ts'
 import { BUILT_STALLS, type BuiltStall } from '../../src/stalls/registry.ts'
 import { ROUNDS as NIGHTS } from '../../src/stalls/culture-room/rounds.ts'
 import { ROUNDS as OFFERS } from '../../src/stalls/savings-office/rounds.ts'
@@ -17,11 +20,11 @@ import {
 } from '../../src/game/save.ts'
 import { buttonsAt, footOf, marginOf } from '../../src/tools/place.ts'
 import { withTools } from '../../src/tools/open.ts'
-import { makeTools } from '../../src/tools/tools.ts'
-import { calculatorOf, READY, toolsOf } from '../../src/tools/set.ts'
+import { makeTools, NAME } from '../../src/tools/tools.ts'
+import { calculatorOf, toolsOf } from '../../src/tools/set.ts'
 import type { Edges } from '../../src/town-games/stage.ts'
 import { ALL, NONE, NOTCHED, viewOf, type Size } from '../culture-stand.ts'
-import { clash, faults, seen, type Spot } from '../hollow-rules.ts'
+import { clash, faults, seen, type Seen, type Spot } from '../hollow-rules.ts'
 import { open, run, setUpHollow, tidy, type Open, type Stand } from '../shop-stand.ts'
 
 /** The words are as wide as in the game. */
@@ -43,6 +46,22 @@ const shop = async ({ load }: BuiltStall, level: number, how: Open): Promise<Sta
   run(0.3)
   return g
 }
+/** Any stall at a level: the three that aren't built on the shops' frame keep their round in a way of their own. */
+const FIRST: Readonly<Record<string, { serializeState(s: never): string; freshState(): object }>> =
+  {
+    bakery,
+    'loading-dock': dock,
+    'warehouse-floor': warehouse,
+  }
+const stand = async (stall: BuiltStall, level: number, how: Open): Promise<Stand> => {
+  const own = FIRST[stall.stall]
+  const kept = own ? own.serializeState({ ...own.freshState(), level } as never) : at(level)
+  const g = open(await stall.load(), { calm: true, world: stall.world, kept, ...how })
+  run(0.3)
+  return g
+}
+/** Where a stall's words are drawn. */
+const LAYERS = ['art', 'ui', 'board', 'game', 'back'] as const
 const spotOf = (r: {
   readonly x: number
   readonly y: number
@@ -58,6 +77,15 @@ const titled = ([w, h]: Size, safe: Edges): string =>
 /** The lowest phone on its side, less its edges: there an open tool lies over a little of the paper as well. */
 const lowest = ([w]: Size, safe: Edges): boolean => w === 568 && safe !== NONE
 
+/**
+ * The two first stalls of the port have their scene and their bench side by side or one over the other, each as small as it goes:
+ * on the smaller phones, and in half of an unfolded one, Warehouse Floor's floor has no room to make way (WF-40a), and in the
+ * lowest half Loading Dock's docket hasn't either (LD-40a).
+ */
+const tight = (stall: string, [W, H]: Size): boolean =>
+  (stall === 'warehouse-floor' && (W > H * 1.2 ? W <= 800 : H < 700)) ||
+  (stall === 'loading-dock' && H === 480)
+
 describe('which tools a stall has (TS-60)', () => {
   it('goes by the world alone: the notepad always, and the calculator from grade 6', () => {
     const all = Array.from({ length: 12 }, (_, i) => i + 1)
@@ -68,39 +96,41 @@ describe('which tools a stall has (TS-60)', () => {
       ...['graphing', 'graphing', 'graphing', 'graphing'],
     ])
   })
-  it('is there for every world whose shops leave room for it', () => {
-    expect(READY).toEqual([9])
-    expect(SHOPS).toHaveLength(8)
-  })
 })
 
-describe('in every window', () => {
+describe('in every window, over every stall that is built', () => {
   WINDOWS.forEach(([window, safe], nth) => {
     it(`the buttons are in the corner, and an open tool hides nothing that is needed, in ${titled(window, safe)}`, async () => {
       const [W, H] = window
       const bad = new Set<string>()
-      for (const [k, stall] of SHOPS.entries()) {
+      for (const [k, stall] of BUILT_STALLS.entries()) {
         const level = LEVELS[(nth + k) % 5] ?? 1
-        const g = await shop(stall, level, { window, safe })
+        const g = await stand(stall, level, { window, safe })
         const say = (what: string): void => void bad.add(`${stall.stall} ${String(level)}: ${what}`)
-        const [calc, pad] = [g.key(CALC), g.key(PAD)]
-        // From the corner of the window's safe part, the same in every shop.
+        const names = toolsOf(stall.world).map((id) => NAME[id][0])
+        // From the corner of the window's safe part, the same in every stall.
         const m = marginOf(W, H, safe)
-        for (const [b, right] of [
-          [pad, m],
-          [calc, m + 54],
-        ] as const) {
-          if (Math.abs(W - safe.right - b.x - b.w - right) > 0.11) say('a button is elsewhere')
+        const row = names.map((name) => g.key(name))
+        for (const [i, b] of row.toReversed().entries()) {
+          if (Math.abs(W - safe.right - b.x - b.w - m - 54 * i) > 0.11) say('a button is elsewhere')
           if (Math.abs(H - safe.bottom - b.y - b.h - footOf(W, H, safe)) > 0.11)
             say('a button is elsewhere')
           if (b.w !== 48 || b.h < 48 || b.h > 58) say('a button is another size')
         }
-        // Submit is at their left or over them, and nothing at all is under them.
-        const submit = g.key(LABEL.submit)
-        if (submit.x + submit.w > calc.x && submit.y + submit.h > calc.y) say('Submit is elsewhere')
-        for (const f of faults(g, window, safe))
+        const words = (all = true): readonly Seen[] => [
+          ...g.drawn().filter((it) => all || !it.faint),
+          ...LAYERS.flatMap((id) => seen(g, id, true)),
+        ]
+        const big = [...Object.values(LABEL), 'Lift'].flatMap((name) => g.all(name))
+        for (const b of row)
+          for (const it of [
+            ...big.map((q) => ({ words: 'a big button', spot: spotOf(q) })),
+            ...words(false),
+          ])
+            if (clash(it.spot, spotOf(b))) say(`"${it.words}" is under a button`)
+        for (const f of stall.world === 9 ? faults(g, window, safe) : [])
           if (/Calculator|Notepad|Submit|off the window/.test(f)) say(f)
-        for (const name of [CALC, PAD]) {
+        for (const name of names) {
           g.press(name)
           run(0.5)
           const p = spotOf(g.panel())
@@ -111,9 +141,20 @@ describe('in every window', () => {
             say(`the panel is only ${p[2].toFixed()} by ${p[3].toFixed()}`)
           // There it lies over Submit as well, and is dragged or put away.
           if (lowest(window, safe)) continue
-          for (const b of [...Object.values(LABEL), CALC, PAD].flatMap((it) => g.all(it)))
+          for (const b of [...Object.values(LABEL), ...names].flatMap((it) => g.all(it)))
             if (clash(spotOf(b), p))
               say(`the panel is on ${String(b.node.getAttribute('aria-label'))}`)
+          if (stall.world !== 9) {
+            // Every number of the round can be read somewhere.
+            if (Math.min(W, H) > 320 && !tight(stall.stall, window)) {
+              const all = words().filter((it) => /\d/.test(it.words))
+              const free = all.filter((it) => !clash(it.spot, p, 2)).map((it) => it.words)
+              for (const { words: it } of all)
+                if (!free.some((one) => ` ${one} `.includes(` ${it} `)))
+                  say(`the panel is on "${it}"`)
+            }
+            continue
+          }
           for (const it of [...seen(g, 'ui'), ...seen(g, 'board')])
             if (clash(it.spot, p)) say(`the panel is on "${it.words}"`)
           // Two shops have their paper in the scene, and another moves it (their own tests).
@@ -131,6 +172,67 @@ describe('in every window', () => {
       }
       expect([...bad]).toEqual([])
     }, 60_000)
+  })
+})
+
+describe('an open notepad changes nothing but where things are', () => {
+  it.each([
+    [[927, 400], NONE],
+    [[830, 830], NONE],
+    [[412, 915], NONE],
+    [[360, 640], NONE],
+  ] as const)('in %j, over every stall that is built', async (window, safe) => {
+    const bad: string[] = []
+    for (const stall of BUILT_STALLS) {
+      const g = await stand(stall, 1, { window, safe })
+      const all = (): string => JSON.stringify(g.all(/./).map((k) => [k.x, k.y, k.w, k.h]))
+      const [was, wrote] = [all(), g.wrote.at(-1)]
+      g.press('Notepad')
+      run(0.5)
+      if (g.game.covered() !== 1) bad.push(`${stall.stall}: no step back`)
+      // GF-22: back puts it away, and everything goes back to its place.
+      if (!g.game.back()) bad.push(`${stall.stall}: back goes past it`)
+      run(0.5)
+      if (all() !== was) bad.push(`${stall.stall}: something is elsewhere`)
+      if (g.wrote.at(-1) !== wrote) bad.push(`${stall.stall}: the round has changed`)
+      g.game.stop()
+    }
+    expect(bad).toEqual([])
+  })
+  it('WF-40a: a string in the hand is let go as the floor makes way', async () => {
+    const stall = BUILT_STALLS.find((b) => b.stall === 'warehouse-floor')!
+    for (const open of [false, true]) {
+      const g = await stand(stall, 2, { window: [927, 400] })
+      const lines = (): number => g.all(/^Chalk line at/).length
+      const was = lines()
+      const bay = g.all(/^Part /).map((k) => [k.x, k.y, k.w, k.h] as const)
+      const [x, y, w, h] = bay[0]!
+      const from = [x + w * 0.4, y + 14] as const
+      g.send('down', from, 'live')
+      g.send('move', [from[0] + 2, y + h * 0.5], 'live')
+      g.send('move', [from[0] + 3, y + h * 0.8], 'live')
+      if (open) g.press('Notepad')
+      // The finger goes on over the floor, wherever that is now.
+      const now = open ? g.all(/^Part /)[0]! : { x, y, w, h }
+      const to = [now.x + now.w * 0.4, now.y + now.h * 0.8] as const
+      g.send('move', to, 'live')
+      g.send('up', to, 'live')
+      run(0.5)
+      expect(lines() - was, String(open)).toBe(open ? 0 : 1)
+      g.game.stop()
+    }
+  })
+  it('goes with Submit in a stall without the shops’ frame too', async () => {
+    const stall = BUILT_STALLS.find((b) => b.stall === 'bakery')!
+    const g = await stand(stall, 1, { window: [927, 400] })
+    for (let i = 0; i < 2; i++) {
+      g.press('Card: one eighth of a cup')
+      g.press('Empty space')
+    }
+    g.press('Notepad')
+    g.press(LABEL.submit)
+    expect(g.labels()).not.toContain('Notepad')
+    expect(g.labels()).not.toContain('Close the notepad')
   })
 })
 

@@ -1,15 +1,20 @@
 // Where everything at Loading Dock goes, in CSS pixels, for any window (specs/stalls/w04-loading-dock.md LD-40 to LD-45). Pure:
 // no drawing, no document. What is drawn and what can be touched both come from here.
+import { buttonsAt } from '../../../tools/place.ts'
 import { topBarAt } from '../../shared/bench.js'
 import { clamp } from '../../shared/pen.js'
 import { counterAt, counterSize } from '../../shared/wheels.js'
 import { mostEach, pilesOf, WHEELS } from '../logic/index.ts'
 import { bounds, closeUp, farIn, fitIn, roomFor, setOut } from './pieces.js'
 
+/** The least the lever takes up: it is the one big thing to press (LD-06). */
+const LEVER = 74 * 139
+
 /**
  * The bench: the docket, the wheels and the big lever, and what is left for the dock. On a window wider than it is tall it is a
  * column at the right, with the docket on top; else it is at the bottom. Once loading is finished the two buttons for what comes
- * next are where the wheels and the lever were.
+ * next are where the wheels and the lever were. The notepad has the window's corner until then (TS-59), under the lever or at its
+ * right.
  */
 function benchFor({ W, H, safe }, wheels) {
   const left = safe.left,
@@ -28,7 +33,8 @@ function benchFor({ W, H, safe }, wheels) {
         ? 0.9
         : 1
       : clamp(Math.min(W / 800, H / 832), 0.92, 1.35)
-  const M = { W, H, safe, left, right, top, foot, wide, short, narrow, small, k }
+  const [pad] = buttonsAt(W, H, safe, 1, 54)
+  const M = { W, H, safe, left, right, top, foot, wide, short, narrow, small, k, pad }
   /** The wheels and the lever in a box, feet together, with the lever as wide as is left. */
   const works = (b, size, wk, gap, room) => {
     M.counter = counterAt(b.x, b.y + b.h - size.h, wheels, wk, room)
@@ -61,14 +67,34 @@ function benchFor({ W, H, safe }, wheels) {
       w: short ? w - 56 : w,
       h: Math.min(y - (short ? 12 : 22) - dy, short ? H : w * 1.2),
     }
+    // The lever ends over the notepad. It goes up beside the docket, that is narrower for it, or the docket is less high and the
+    // lever a little shorter: whichever leaves the docket's writing bigger.
+    const b = M.lever,
+      d = M.docket,
+      low = pad.y - 10,
+      long = Math.min(h, 158 * k),
+      up = Math.max(top + 64, Math.min(y, low - long)),
+      beside = up < d.y + d.h + 8 ? { ...d, w: Math.min(d.w, b.x - 8 - x) } : d,
+      // What a docket's writing takes of it, across and down (./docket.js).
+      [cols, lines] = wheels < 3 ? [8.2, 5] : wheels < 4 ? [9.1, 6.2] : [10.9, 6.2],
+      sizeIn = (r) => Math.min((r.w - 34) / cols, (r.h - 26) / lines),
+      least = Math.max(long * 0.75, LEVER / b.w),
+      y1 = clamp(d.y + Math.min(d.h, sizeIn(d) * lines + 26) + 8, up, Math.max(up, low - least)),
+      over = { ...d, h: Math.min(d.h, y1 - 8 - d.y) },
+      [y0, docket] = sizeIn(over) > sizeIn(beside) * 1.04 ? [y1, over] : [up, beside]
+    M.lever = { ...b, y: y0, h: low - y0 }
+    M.docket = docket
     M.scene = { x: left, y: top, w: x - side - left, h: foot - top }
   } else if (narrow) {
-    // LD-40: on the narrowest phones four wheels leave no room for a lever beside them. It stands over them, beside the docket.
-    const over = four && right - left < 350,
-      sheet = clamp(H * 0.21, over ? 126 : 88, 210),
+    // LD-40: on the narrowest phones the wheels leave no room for a lever between them and the notepad. It stands over them,
+    // beside the docket.
+    const inner = pad.x - 8 - left - 10,
+      gap = four ? 8 : 10 * k,
+      least = 72,
+      over = counterSize(wheels, k, 0).w > inner - gap - least,
+      sheet = clamp(H * 0.21, over ? (four && right - left < 350 ? 126 : 116) : 88, 210),
       room = right - left - 20,
-      gap = 10 * k,
-      beside = four ? (over ? room : room - gap - 72) : Infinity,
+      beside = over ? pad.x - 6 - left - 4 : inner - gap - least,
       size = counterSize(wheels, k, beside),
       w = over ? size.w : Math.min(room, size.w + gap + 170),
       h = 14 + sheet + 10 + size.h + 10,
@@ -76,6 +102,10 @@ function benchFor({ W, H, safe }, wheels) {
     M.desk = { x: 0, y, w: W, h: H - y }
     M.docket = { x: left + 10, y: y + 14, w: room, h: sheet }
     works({ x: left + 10 + (room - w) / 2, y: y + 24 + sheet, w, h: size.h }, size, k, gap, beside)
+    const lever = Math.min(170, inner - size.w - gap),
+      x = over ? left + 4 : left + 10 + (inner - size.w - gap - lever) / 2
+    M.counter = counterAt(x, y + 24 + sheet, wheels, k, beside)
+    M.lever = { ...M.lever, x: x + size.w + gap, w: lever }
     if (over) {
       const lw = 86
       M.docket.w = room - lw - 8
@@ -86,7 +116,11 @@ function benchFor({ W, H, safe }, wheels) {
     // The docket keeps enough width to be read beside four wheels.
     const w = Math.min(right - left - 24, 1000 * k),
       lever = four ? clamp(w * 0.16, 76, 124 * k) : 124 * k,
-      room = four ? w - 18 * k - 230 * k - 12 * k - lever : Infinity,
+      // The wheels and the lever stand to the left for the notepad, as long as that leaves the docket its width.
+      over = Math.max(0, (left + right + w) / 2 - pad.x + 12),
+      rest = w - 18 * k - 12 * k - lever - counterSize(wheels, k, 0).w,
+      aside = rest - over < 270 ? 0 : over,
+      room = four ? w - aside - 18 * k - 230 * k - 12 * k - lever : Infinity,
       size = counterSize(wheels, k, room),
       h = Math.max(size.h, 196 * k),
       y = foot - h - 34 * k,
@@ -94,7 +128,11 @@ function benchFor({ W, H, safe }, wheels) {
       by = size.w + 12 * k + lever
     M.desk = { x: 0, y, w: W, h: H - y }
     works({ x: x + w - by, y: y + 20 * k, w: by, h }, size, k, 12 * k, room)
-    M.docket = { x, y: y + 20 * k, w: w - by - 18 * k, h }
+    M.lever.x -= aside
+    // Else the lever ends over it.
+    if (over && !aside) M.lever.h = pad.y - 10 - M.lever.y
+    M.counter = counterAt(M.counter.x - aside, M.counter.y, wheels, k, room)
+    M.docket = { x, y: y + 20 * k, w: w - by - 18 * k - aside, h }
     M.scene = { x: left, y: top, w: right - left, h: y - top }
   }
   topBarAt(M)

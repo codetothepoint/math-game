@@ -117,6 +117,8 @@ export interface ShopGame<R extends Round> {
   makeWay?(): void
   /** Where its panel opens then, where that isn't the shop's `Place.room`. */
   room?(): Rect | null
+  /** What the scene says without a word or a number, and the round needs: an open tool keeps off it as it does off those. */
+  reads?(): readonly Rect[]
   /** What an open tool may hide: what of it does is said beside the tool as well (./beside.ts), under this heading. */
   facts?(): { readonly title: string; readonly all: readonly Fact[] } | null
   /** Runs while it answers true. */
