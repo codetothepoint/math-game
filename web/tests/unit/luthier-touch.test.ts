@@ -3,12 +3,12 @@ import { afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import { LUTHIER } from '../../src/stalls/luthier/view.ts'
 import { nothingTouches } from '../hollow-rules.ts'
 import { lay, wayOf } from '../luthier-play.ts'
-import { setUp, tidy } from '../shop-stand.ts'
+import { setUpHollow, tidy } from '../shop-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 beforeAll(putBack)
-beforeEach(setUp)
+beforeEach(setUpHollow)
 afterEach(tidy)
 
 nothingTouches(LUTHIER, {
