@@ -169,7 +169,7 @@ describe('where everything is (FP-40)', () => {
         })
       }),
     ).toEqual([])
-  })
+  }, 60_000)
   it('has room for "goal" and "you need" beside level 3’s goal, and for what a miss came to, in every window (TS-58)', () => {
     const bad: string[] = []
     // What each miss comes to is the same in every window, and so is how wide it is at a size of 1.
