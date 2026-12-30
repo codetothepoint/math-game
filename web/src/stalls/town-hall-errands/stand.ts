@@ -112,11 +112,7 @@ export function lotsOf(e: Errand, w: Work, rows: readonly Row[] = rowsOf(e, w)):
         const more = total.length < mine.length ? mine : total
         const list = r.op === '+' || r.op === 'x' ? [...total, ...mine] : more
         // What is shared out stands in what is wanted where the number is how many that holds.
-        const sizes = [r.k, ...(r.k === 1 ? [0] : [])].some((k) => {
-          const it = e.cards[cardOf(k)]
-          return it?.what === 'size' && it.n === r.b
-        })
-        const { lot, next } = made(r, list, sizes)
+        const { lot, next } = made(r, list, card?.what === 'size' && card.n === r.b)
         ;[main, total] = [lot, next]
       }
       own = null
@@ -270,7 +266,7 @@ export function sceneOf(e: Errand, { main, wait }: Lots, lawn: Rect, dp: number)
       return
     }
     if (lot.how === 'share') {
-      // Whoever is left over is always there to be seen.
+      // Whoever is left over has a place before the full ones do, as far as there is room beside one of those.
       const rest = Math.min(lot.rest, SHOWN - lot.each)
       const full = Math.max(1, Math.min(lot.full, Math.floor((SHOWN - rest) / lot.each)))
       const seen = full * lot.each + rest

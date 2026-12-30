@@ -154,12 +154,19 @@ const lineSaid = ({ a, b, op, out }: Row): string =>
     ? `${comma(a)} ${SAID[op]} ${comma(b)} is ${comma(out.n)}` +
       (out.rest ? `, and ${comma(out.rest)} left over` : '')
     : `${comma(a)} and ${comma(b)}, no sign yet`
+/** A line that more comes after: which number goes on, where that was picked (TE-08). */
+const goesOn = (r: Row): string =>
+  lineSaid(r) + (r.out?.rest && r.goes !== null ? `, and ${comma(r.goes)} goes on` : '')
 export const NAME = {
   /** The story. What is wanted is in the opening line. */
   story: (e: Errand): string => `${e.cards.map((c) => cardSaid(e, c)).join('. ')}.`,
   card: cardSaid,
   back: (e: Errand, c: Card) => `Take back ${cardSaid(e, c)}`,
-  line: (r: Row, i: number) => `Line ${String(i + 1)}: ${lineSaid(r)}`,
+  line: (rows: readonly Row[], i: number): string => {
+    const r = rows[i]
+    if (!r) return ''
+    return `Line ${String(i + 1)}: ${i < rows.length - 1 ? goesOn(r) : lineSaid(r)}`
+  },
   key: { '+': 'Plus', '-': 'Minus', x: 'Times', '/': 'Divide' } as Readonly<Record<Op, string>>,
   three: (a: Answer): Readonly<Record<Keep, string>> => ({
     full: `${comma(a.n)}, only the full ones`,
@@ -175,6 +182,13 @@ export const NAME = {
     if (!last.op) return `${comma(last.a)} and ${comma(last.b)}. Which sign goes between them?`
     return `${lineSaid(last)}. ${last.goes === null ? 'Which number goes on?' : total(last.goes)}`
   },
+  /** All that the tally holds, when it is there again (TE-13, SH-08). */
+  holds: (rows: readonly Row[]): string =>
+    [
+      'On the tally:',
+      ...rows.slice(0, -1).flatMap((r) => (r.part === 'only' ? [] : [`${goesOn(r)}.`])),
+      NAME.tally(rows),
+    ].join(' '),
   signs: (r: Row) => `${lineSaid(r)}. Which sign goes between them?`,
   /** What the festival shows, for a screen reader (SH-33). */
   end(e: Errand, n: number): string {

@@ -7,7 +7,7 @@ import { GIVEN, MADE, sign, words } from '../shop/look.ts'
 import { comma } from '../shop/tens.ts'
 import { big, said } from './letters.ts'
 import { wantedAt, wantedPic } from './pictures.ts'
-import type { Pad } from './plan.ts'
+import { lineOf, type Pad } from './plan.ts'
 import type { Errand, Op } from './rounds.ts'
 import { KEEPS, picked, signsOf, type Keep, type Row } from './tally.ts'
 import { cardWords, jobOf, READ, reads, SIGN, TALLY } from './words.ts'
@@ -25,19 +25,22 @@ export type Press =
   | { readonly what: 'sign'; readonly op: Op; readonly at: Rect }
   | { readonly what: 'keep'; readonly keep: Keep; readonly at: Rect }
 
-/** Where every line is, with the buttons right under the one that is open. */
-const lineAt = (p: Pad, open: Open | null, i: number): Rect => ({
-  x: p.tally.x + 5,
-  y: p.tally.y + i * p.line + (open && i > open.i ? p.panel : 0),
-  w: p.tally.w - 10,
-  h: p.line,
-})
+/** Where every line of so many is, with the buttons right under the one that is open. */
+function lineAt(p: Pad, lines: number, open: Open | null, i: number): Rect {
+  const h = lineOf(p, lines, open !== null)
+  return {
+    x: p.tally.x + 5,
+    y: p.tally.y + i * h + (open && i > open.i ? p.panel : 0),
+    w: p.tally.w - 10,
+    h,
+  }
+}
 /** What can be pressed on it. A line that is only the first card's number has nothing to change. */
 export function pressesOf(p: Pad, rows: readonly Row[], open: Open | null, dp: number): Press[] {
   const out: Press[] = []
   const row = open ? rows[open.i] : undefined
   if (open && row) {
-    const line = lineAt(p, open, open.i)
+    const line = lineAt(p, rows.length, open, open.i)
     const [y, h] = [line.y + line.h + 3 * dp, 50 * dp]
     if (open.show === 'signs') {
       const all = signsOf(row)
@@ -55,7 +58,7 @@ export function pressesOf(p: Pad, rows: readonly Row[], open: Open | null, dp: n
     }
   }
   rows.forEach((r, i) => {
-    if (r.part !== 'only') out.push({ what: 'line', i, at: lineAt(p, open, i) })
+    if (r.part !== 'only') out.push({ what: 'line', i, at: lineAt(p, rows.length, open, i) })
   })
   return out
 }
@@ -117,6 +120,34 @@ export function sheet(e: Errand, p: Pad, total: number | null, dp: number): stri
   )
 }
 
+/** How big a tally of so many lines is written: every line as big as the others, and the longest that can be fits. */
+export const lettersOf = (p: Pad, lines: number, open: boolean, dp: number): number =>
+  Math.min(lineOf(p, lines, open) * 0.8, (p.tally.w - 22 * dp) / 9.2, 27 * dp)
+
+/** What a line comes to, and which number goes on where one was picked and more comes after it (TE-08): 4 R 3 → 5. */
+function result(x: number, y: number, room: number, most: number, r: Row, more: boolean): string {
+  if (!r.out) return ''
+  const goes = more && r.out.rest && r.goes !== null ? comma(r.goes) : ''
+  const [w, arrow, next] = [
+    widthOf(reads(r.out), most, 700),
+    goes ? most * 1.3 : 0,
+    goes ? widthOf(goes, most, 700) : 0,
+  ]
+  const size = (most * Math.min(room, w + arrow + next)) / (w + arrow + next)
+  const k = size / most
+  const [from, to] = [x + (w + most * 0.2) * k, x + (w + arrow - most * 0.34) * k]
+  const head = size * 0.22
+  return (
+    words(x, y + size * 0.35, size, reads(r.out), MADE) +
+    (goes
+      ? path(
+          `M${s1(from)} ${s1(y)}H${s1(to)}m${s1(-head)} ${s1(-head)}l${s1(head)} ${s1(head)}l${s1(-head)} ${s1(head)}`,
+          { ink: SOFT, w: size * 0.13 },
+        ) + words(x + (w + arrow) * k, y + size * 0.35, size, goes, MADE)
+      : '')
+  )
+}
+
 /** The lines, or who the job is for while there are none. */
 export function lines(
   e: Errand,
@@ -137,8 +168,7 @@ export function lines(
       SOFT,
     )
   }
-  // Every line of a tally is as big as the others, and the longest that can be fits: 499 with 1 left over.
-  const size = Math.min(p.line * 0.8, (t.w - 22 * dp) / 9.2, 27 * dp)
+  const size = lettersOf(p, rows.length, open !== null, dp)
   const x = t.x + (t.w - size * 9.2) / 2
   // The middles of the first number, the sign, the second number and "=", and where what it comes to begins.
   const [a, op, b, same, to] = [0.9, 2.25, 3.6, 4.85, 5.4].map((v) => x + v * size) as [
@@ -150,7 +180,7 @@ export function lines(
   ]
   return rows
     .map((r, i) => {
-      const l = lineAt(p, open, i)
+      const l = lineAt(p, rows.length, open, i)
       const y = l.y + l.h / 2
       const lit =
         open?.i === i
@@ -183,7 +213,8 @@ export function lines(
             })) +
         sign(b, y, comma(r.b), size) +
         (r.out
-          ? sign(same, y, '=', size) + words(to, y + size * 0.35, size, reads(r.out), MADE)
+          ? sign(same, y, '=', size) +
+            result(to, y, t.x + t.w - 10 * dp - to, size, r, i < rows.length - 1)
           : '')
       )
     })

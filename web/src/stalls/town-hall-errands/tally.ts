@@ -12,7 +12,7 @@ export interface In {
   readonly op: Op | null
   readonly keep: Keep | null
 }
-/** What the player has made: the cards that are in, in the order they came. */
+/** What the player has made: the cards that are in, in the order they came, and what holds them last of all (TE-03). */
 export interface Work {
   readonly in: readonly In[]
 }
@@ -92,29 +92,51 @@ export const signsOf = ({ part, a, b }: Row): Op[] =>
 const change = (w: Work, k: number, to: Partial<In>): Work => ({
   in: w.in.map((it, i) => (i === k ? { ...it, ...to } : it)),
 })
-/** TE-06: a line that no longer works is open again, and nothing is picked where nothing is left over. */
-export function tidy(e: Errand, w: Work): Work {
+/**
+ * TE-06: a line that no longer works is open again. What was picked stays only while its line is there with the same numbers
+ * and the same sign as in `was`.
+ */
+export function tidy(e: Errand, w: Work, was: Work = w): Work {
+  const before = rowsOf(e, was)
   let now = w
-  for (const r of rowsOf(e, w)) {
-    if (r.op && !signsOf(r).includes(r.op))
-      now = change(now, r.k, r.part === 'own' ? { own: null } : { op: null, keep: null })
-    else if (r.part === 'op' && r.keep !== w.in[r.k]?.keep) now = change(now, r.k, { keep: null })
+  for (const [k, it] of w.in.entries()) {
+    const [own, op] = (['own', 'op'] as const).map((part) =>
+      rowsOf(e, now).find((r) => r.k === k && r.part === part),
+    )
+    const works = (r: Row | undefined): boolean => !r?.op || signsOf(r).includes(r.op)
+    const same = before.some(
+      (r) =>
+        r.part === 'op' &&
+        was.in[r.k]?.card === it.card &&
+        r.a === op?.a &&
+        r.b === op.b &&
+        r.op === op.op,
+    )
+    now = change(now, k, {
+      own: works(own) ? it.own : null,
+      // The first card goes into nothing.
+      op: k && works(op) ? it.op : null,
+      keep: same && op?.out?.rest ? it.keep : null,
+    })
   }
-  // The first card goes into nothing.
-  const first = now.in[0]
-  return first && (first.op ?? first.keep) ? change(now, 0, { op: null, keep: null }) : now
+  return now
 }
 
 // ── what the player does ──
 export const isIn = (w: Work, card: number): boolean => w.in.some((it) => it.card === card)
-export const bringIn = (w: Work, card: number): Work =>
-  isIn(w, card) ? w : { in: [...w.in, { card, own: null, op: null, keep: null }] }
+/** TE-03: what holds them comes last, whenever it came in; the others stay in the order they were brought. */
+const inTurn = (e: Errand, all: readonly In[]): Work => {
+  const holds = ({ card }: In): number => (e.cards[card]?.what === 'size' ? 1 : 0)
+  return { in: [...all].sort((a, b) => holds(a) - holds(b)) }
+}
+export const bringIn = (e: Errand, w: Work, card: number): Work =>
+  isIn(w, card) ? w : tidy(e, inTurn(e, [...w.in, { card, own: null, op: null, keep: null }]), w)
 export const takeBack = (e: Errand, w: Work, card: number): Work =>
-  tidy(e, { in: w.in.filter((it) => it.card !== card) })
+  tidy(e, { in: w.in.filter((it) => it.card !== card) }, w)
 export const choose = (e: Errand, w: Work, { k, part }: Row, op: Op): Work =>
-  tidy(e, change(w, k, part === 'own' ? { own: op } : { op, keep: null }))
+  tidy(e, change(w, k, part === 'own' ? { own: op } : { op }), w)
 export const pickOne = (e: Errand, w: Work, { k }: Row, keep: Keep): Work =>
-  tidy(e, change(w, k, { keep }))
+  tidy(e, change(w, k, { keep }), w)
 
 /** Whatever was kept back to what a player can have made in this round, or null (BK-90, TE-11). */
 export function read(x: unknown, e: Errand): Work | null {
@@ -130,5 +152,5 @@ export function read(x: unknown, e: Errand): Work | null {
     if (!sign(own) || !sign(op) || (own && e.cards[card].each === null)) return null
     list.push({ card, own, op, keep: KEEPS.find((z) => z === keep) ?? null })
   }
-  return tidy(e, { in: list })
+  return tidy(e, inTurn(e, list), { in: list })
 }

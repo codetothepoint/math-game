@@ -193,8 +193,7 @@ function make(shop: Shop): ShopGame<Errand> {
     const row = out ? all[out.i] : undefined
     lineKeys.forEach((key, i) => {
       place(key, there.find((q) => q.what === 'line' && q.i === i)?.at)
-      const r = all[i]
-      if (r) key.name(NAME.line(r, i))
+      if (all[i]) key.name(NAME.line(all, i))
     })
     for (const { op, key } of signKeys) {
       place(key, there.find((q) => q.what === 'sign' && q.op === op)?.at)
@@ -222,7 +221,7 @@ function make(shop: Shop): ShopGame<Errand> {
     shop.play('card')
     const crops = unitOf(e.kind) !== 'people'
     shop.play(crops ? 'tumble' : e.cards[card]?.each ? 'windup' : 'patter')
-    set(bringIn(work, card))
+    set(bringIn(e, work, card))
   }
   function tapCard(card: number): void {
     if (!can() || !now().cards[card]) return
@@ -350,7 +349,7 @@ function make(shop: Shop): ShopGame<Errand> {
     },
     opening: () => (round ? openingOf(round) : OPENING),
     foot: () => (round ? footOf(round) : REAL.foot),
-    told: () => (round ? NAME.story(round) : ''),
+    told: () => (round ? NAME.story(round) + (work.in.length ? ` ${NAME.holds(rows())}` : '') : ''),
     work: () => work,
     ready: () => round !== null && total() !== null,
     again: () => missed,
@@ -394,13 +393,13 @@ function make(shop: Shop): ShopGame<Errand> {
         first = true
         drawGround()
       }
-      return [
       // On the picture, and with the whole of the hand over the words.
       const from = {
         x: r.x + r.w / 2,
         y: r.y + Math.max(8 * dp, pictureHigh(round, c, r, dp) - HAND * shop.at().view.dp),
       }
       // With reduce motion on it stays there, and the arrow on the grass shows the way.
+      return [
         from,
         shop.calm ? from : { ...from, y: Math.min(grass.y + grass.h * 0.5, r.y + r.h + 96 * dp) },
       ]
@@ -417,8 +416,8 @@ export const ERRANDS: Kind<Errand> = {
   cast: CAST,
   opening: OPENING,
   stays: true,
-  firstTry: true,
   reads: (e, work) => read(work, e) !== null,
+  firstTry: true,
   rounds: ROUNDS,
   learn: { lessons: LESSONS, art },
   story: {

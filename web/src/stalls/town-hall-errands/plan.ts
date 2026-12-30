@@ -13,10 +13,11 @@ export interface Pad {
   readonly box: Rect
   /** Where "Tally" is written, where there is room for it. */
   readonly label: Rect | null
-  /** Where the first line goes, how high every line is, and how high the buttons under one of them are. */
+  /** The room for the lines, and how much of it the buttons under one of them take. */
   readonly tally: Rect
-  readonly line: number
   readonly panel: number
+  /** No line is higher than this. */
+  readonly most: number
 }
 export interface Plan {
   /** What everything here is measured in: a dp, or somewhat more on a big screen. */
@@ -25,9 +26,13 @@ export interface Plan {
   readonly lawn: Rect
   readonly pad: Pad
 }
-/** The most lines a story can come to: a card in equal groups writes two, but for the first card there. */
+/**
+ * The most lines a story can come to: a card in equal groups writes two where another comes before it, and what holds them
+ * never does (TE-03).
+ */
 export const mostLines = ({ cards }: Pick<Errand, 'cards'>): number =>
-  cards.length + (cards.length > 1 && cards.some((c) => c.each !== null) ? 1 : 0)
+  cards.length +
+  (cards.some((c) => c.each !== null) && cards.filter((c) => c.what !== 'size').length > 1 ? 1 : 0)
 
 /** How much wider a card in equal groups is than the others. */
 const WIDE = 1.45
@@ -52,12 +57,18 @@ function cardsIn(r: Rect, cards: readonly Card[], rows: number, gap: number): Re
   })
 }
 
+/**
+ * How high a line is in a tally of so many, `open` where the buttons of one are out: as high as there is room for, and never
+ * higher than in the shortest one.
+ */
+export const lineOf = ({ tally, panel, most }: Pad, lines: number, open: boolean): number =>
+  Math.min((tally.h - (open ? panel : 0)) / Math.max(1, lines), (tally.h - panel) / 2, most)
+
 function padIn(all: Rect, dp: number, lines: number): Pad {
   const edge = 9 * dp
   const panel = 58 * dp
   const least = 17 * dp
   const label = 22 * dp
-  const most = 40 * dp
   // The job has what the lines leave it, and a line is never lower than its letters.
   const head = clamp(
     all.h - panel - edge - lines * (lines > 4 ? 19.5 : lines > 3 ? 23 : 30) * dp - label,
@@ -66,7 +77,6 @@ function padIn(all: Rect, dp: number, lines: number): Pad {
   )
   const free = all.h - head - panel - edge
   const named = (free - label) / lines >= least
-  const line = clamp((free - (named ? label : 4 * dp)) / lines, least, most)
   const top = all.y + head + (named ? label : 4 * dp)
   const number = clamp(all.w * 0.36, 74 * dp, 118 * dp)
   return {
@@ -80,8 +90,8 @@ function padIn(all: Rect, dp: number, lines: number): Pad {
     },
     label: named ? { x: all.x, y: all.y + head, w: all.w, h: label } : null,
     tally: { x: all.x, y: top, w: all.w, h: all.y + all.h - top - edge },
-    line,
     panel,
+    most: 40 * dp,
   }
 }
 

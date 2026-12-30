@@ -5,9 +5,9 @@ import type { Layout, Rect } from '../../src/stalls/shop/kind.ts'
 import { openShop } from '../../src/stalls/shop/shop.ts'
 import { cardArt } from '../../src/stalls/town-hall-errands/cards.ts'
 import * as part from '../../src/stalls/town-hall-errands/open.ts'
-import { pressesOf, type Open } from '../../src/stalls/town-hall-errands/pad.ts'
+import { lettersOf, lines, pressesOf, type Open } from '../../src/stalls/town-hall-errands/pad.ts'
 import { picture, wantedPic } from '../../src/stalls/town-hall-errands/pictures.ts'
-import { mostLines, plan } from '../../src/stalls/town-hall-errands/plan.ts'
+import { lineOf, mostLines, plan } from '../../src/stalls/town-hall-errands/plan.ts'
 import { rightOf, ROUNDS, type Errand, type Op } from '../../src/stalls/town-hall-errands/rounds.ts'
 import { lotsOf, sceneOf, SHOWN } from '../../src/stalls/town-hall-errands/stand.ts'
 import {
@@ -17,6 +17,7 @@ import {
   pickOne,
   rowsOf,
   totalOf,
+  type Row,
   type Work,
 } from '../../src/stalls/town-hall-errands/tally.ts'
 import { ERRANDS } from '../../src/stalls/town-hall-errands/view.ts'
@@ -77,7 +78,7 @@ function made(e: Errand, order: readonly number[], ops: readonly Op[]): Work {
   let w = NOTHING
   let i = 0
   for (const card of order) {
-    w = bringIn(w, card)
+    w = bringIn(e, w, card)
     for (let r = rowsOf(e, w).at(-1); r?.goes === null; r = rowsOf(e, w).at(-1)) {
       const op = ops[i++ % ops.length] ?? '+'
       w = r.op ? pickOne(e, w, r, 'more') : choose(e, w, r, op)
@@ -182,18 +183,18 @@ describe('the lawn (TE-03, TE-04, TE-08 to TE-10)', () => {
 
   it('TE-04, TE-09: whoever’s line is open waits in a ring, and each card that waits for it too', () => {
     const e = first(5)
-    let w = bringIn(NOTHING, 0)
+    let w = bringIn(e, NOTHING, 0)
     // The first card has the lawn to itself: five wagons with everybody in them.
     expect(count(e, w)).toMatchObject({ stands: 40, rings: [] })
     expect(count(e, w).props).toHaveLength(5)
     expect(count(e, w).folk.every((o) => o.pose === 'sit')).toBe(true)
-    w = bringIn(w, 1)
+    w = bringIn(e, w, 1)
     expect(count(e, w)).toMatchObject({ stands: 40, waits: [6] })
     w = choose(e, w, rowsOf(e, w)[0]!, 'x')
     expect(count(e, w)).toMatchObject({ stands: 40, waits: [6] })
     // The wagons are empty and gone.
     expect(count(e, w).props).toHaveLength(0)
-    w = bringIn(w, 2)
+    w = bringIn(e, w, 2)
     expect(count(e, w).waits).toHaveLength(2)
     w = choose(e, w, rowsOf(e, w)[1]!, '+')
     expect(count(e, w)).toMatchObject({ stands: 46 })
@@ -228,7 +229,7 @@ describe('the lawn (TE-03, TE-04, TE-08 to TE-10)', () => {
 
   it('TE-03: they are the same ones in the crowd as they were on their wagons', () => {
     const e = first(1)
-    const on = count(e, bringIn(NOTHING, 0)).folk.map((o) => [o.name, o.who])
+    const on = count(e, bringIn(e, NOTHING, 0)).folk.map((o) => [o.name, o.who])
     expect(count(e, made(e, [0], ['x'])).folk.map((o) => [o.name, o.who])).toEqual(on)
     expect(
       count(e, made(e, [0, 1], ['x', '+']))
@@ -272,7 +273,7 @@ describe('what is where (SH-30, SH-31)', () => {
   const ORDERS = (e: Errand): number[][] => {
     const all = e.cards.map((_, i) => i)
     const group = e.cards.findIndex((c) => c.each !== null)
-    // The longest tally: what comes in groups isn't the first card.
+    // The longest tally there is: what comes in groups isn't the first card.
     return [
       all,
       [...all].reverse(),
@@ -294,10 +295,10 @@ describe('what is where (SH-30, SH-31)', () => {
         }
         for (const a of cards) expect(Math.min(a.w, a.h) / view.dp, name).toBeGreaterThanOrEqual(48)
         if (l.shape === 'wide') expect(apart(pad.all, corner), name).toBe(true)
-        expect(pad.line / view.dp, name).toBeGreaterThan(16.9)
         for (const order of ORDERS(e)) {
           const rows = rowsOf(e, made(e, order, ['x', '/', '+']))
           expect(rows.length).toBeLessThanOrEqual(mostLines(e))
+          expect(lineOf(pad, rows.length, true) / view.dp, name).toBeGreaterThan(16.9)
           const outs = rows.flatMap((r, i): Open[] =>
             r.part === 'only'
               ? []
@@ -333,11 +334,13 @@ describe('what is where (SH-30, SH-31)', () => {
         ] as const) {
           const all = e.cards.map((_, i) => i)
           let w = made(e, open ? all.slice(0, -open) : all, ops)
-          for (const i of all) w = bringIn(w, i)
+          for (const i of all) w = bringIn(e, w, i)
           const { lawn, dp } = plan(l, e)
           const s = sceneOf(e, lotsOf(e, w), lawn, dp)
-          // The first card of all has the lawn to itself.
-          expect(s.rings).toHaveLength(open - (open === all.length ? 1 : 0))
+          // The first card of all has the lawn to itself, and what holds them waits for those that came after it.
+          const size = e.cards.findIndex((c) => c.what === 'size')
+          const waits = open > 0 && size >= 0 && size < all.length - open ? 1 : 0
+          expect(s.rings).toHaveLength(open - (open === all.length ? 1 : 0) + waits)
           for (const o of s.folk) {
             const high = (e.kind === 'crates' || e.kind === 'pies' ? 26 : 62) * o.k
             expect(
@@ -354,6 +357,54 @@ describe('what is where (SH-30, SH-31)', () => {
           })
           if (s.more) expect(within(s.more.at, lawn)).toBe(true)
         }
+    }
+  })
+
+  it('TE-04: a tally’s lines are as big as the shortest one’s wherever the pad has the room', () => {
+    for (const window of Object.values(WINDOWS)) {
+      const l = layoutOf(window)
+      for (const e of SORTS) {
+        const { pad, dp } = plan(l, e)
+        const name = `${String(window)} ${e.id}`
+        const short = lineOf(pad, 2, true)
+        for (let n = 1; n <= mostLines(e); n++)
+          for (const open of [true, false]) {
+            const h = lineOf(pad, n, open)
+            const used = h * n + (open ? pad.panel : 0)
+            expect(used, name).toBeLessThanOrEqual(pad.tally.h + 0.5)
+            // Either that big, or nothing is left under it.
+            expect(Math.min(short - h, pad.tally.h - used), name).toBeLessThan(0.5)
+          }
+        // In a square window every tally is, and in a tall one so is any of up to four lines once it is done.
+        const size = (n: number, open: boolean): number => lettersOf(pad, n, open, dp)
+        if (l.shape === 'square') expect(size(mostLines(e), true), name).toBe(size(2, true))
+        if (l.shape === 'tall')
+          expect(size(Math.min(4, mostLines(e)), false), name).toBe(size(2, true))
+      }
+    }
+  })
+
+  it('SH-31, TE-08: the longest tally can be read, with a number that went on, inside the pad in every window', () => {
+    const e = some(5, (r) => r.spare !== null)
+    const l = [...Object.values(WINDOWS), [667, 375]] as const
+    for (const window of l) {
+      const { pad, dp } = plan(layoutOf(window), e)
+      const unit = layoutOf(window).view.dp
+      const row = { k: 1, part: 'op', a: 999, b: 2, op: '/', keep: 'more', goes: 500 } as const
+      const all: Row[] = Array.from({ length: mostLines(e) }, () => ({
+        ...row,
+        out: { n: 499, rest: 1 },
+      }))
+      const texts = [
+        ...drawing(lines(e, pad, all, { i: 0, show: 'signs' }, 0, dp)).querySelectorAll('text'),
+      ]
+      expect(texts.filter((t) => t.textContent === '500')).toHaveLength(all.length - 1)
+      for (const t of texts) {
+        const size = Number(t.getAttribute('font-size'))
+        expect(size / unit, `${String(window)} ${t.textContent}`).toBeGreaterThanOrEqual(13)
+        const wide = wideOf(t.textContent, size) / (t.getAttribute('text-anchor') ? 2 : 1)
+        expect(Number(t.getAttribute('x')) + wide).toBeLessThan(pad.all.x + pad.all.w)
+      }
     }
   })
 
@@ -425,12 +476,6 @@ describe('what is where (SH-30, SH-31)', () => {
     run(0.3)
     expect(art(g)).toContain(HERE)
     expect(arrow(g)).toBe(false)
-    const later = open(part, { window: WINDOWS.wide, kept: kept(1, first(1).id) })
-    run(0.3)
-    expect(art(later)).toContain(HERE)
-    expect(arrow(later)).toBe(false)
-  })
-})
     // With reduce motion on the hand rests on the card's picture, clear of its words, and there is still only that arrow.
     for (const window of [...Object.values(WINDOWS), [667, 375]] as const) {
       const still = open(part, { window, calm: true })
@@ -453,3 +498,9 @@ describe('what is where (SH-30, SH-31)', () => {
       expect(y + 32 * 0.95, String(window)).toBeLessThan(top + 4)
       still.game.stop()
     }
+    const later = open(part, { window: WINDOWS.wide, kept: kept(1, first(1).id) })
+    run(0.3)
+    expect(art(later)).toContain(HERE)
+    expect(arrow(later)).toBe(false)
+  })
+})

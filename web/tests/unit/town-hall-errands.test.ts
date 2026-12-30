@@ -276,12 +276,12 @@ describe('the tally (TE-04 to TE-08)', () => {
     expect(signsOf({ ...row, part: 'only' })).toEqual([])
   })
 
-  it('TE-04: every round of every level comes to its right answer by bringing in its cards, in any order that the story’s signs allow', () => {
+  it('TE-04: every round of every level comes to its right answer by the errand’s own steps', () => {
     for (const level of LEVELS)
       for (const e of ROUNDS.pool(level)) {
         let w = NOTHING
         for (const i of needed(e)) {
-          w = bringIn(w, i)
+          w = bringIn(e, w, i)
           for (let row = openRow(e, w); row; row = openRow(e, w)) {
             const { what } = e.cards[i]!
             const op =
@@ -297,6 +297,124 @@ describe('the tally (TE-04 to TE-08)', () => {
           steps,
         )
         expect(read(JSON.parse(JSON.stringify(w)), e)).toEqual(w)
+      }
+  })
+
+  it('TE-03: every order of the cards it needs comes to the right number, at every round there is', () => {
+    const orders = (all: readonly number[]): number[][] =>
+      all.length < 2
+        ? [[...all]]
+        : all.flatMap((c) => orders(all.filter((x) => x !== c)).map((rest) => [c, ...rest]))
+    /** How many are wanted, from the story alone. */
+    const wantedOf = (e: Errand): number => {
+      let all = 0
+      let holds = 1
+      for (const c of e.cards) {
+        if (c.what === 'size') holds = c.n
+        else if (c.what === 'fewer') all -= c.n
+        else if (!['songs', 'flags', 'kites'].includes(c.what)) all += c.n * (c.each ?? 1)
+      }
+      let full = 0
+      for (; all >= holds; all -= holds) full++
+      return e.ask === 'left' ? all : e.ask === 'full' ? full : full + (all ? 1 : 0)
+    }
+    for (const level of LEVELS)
+      for (const e of ROUNDS.pool(level))
+        for (const order of orders(needed(e)))
+          // Each line as soon as it is there, or all of them when every card is in.
+          for (const early of [true, false]) {
+            let w = NOTHING
+            const work = (): void => {
+              for (let row = openRow(e, w); row; row = openRow(e, w)) {
+                const { what } = e.cards[w.in[row.k]!.card]!
+                const fewer = w.in
+                  .slice(0, row.k + 1)
+                  .some((it) => e.cards[it.card]!.what === 'fewer')
+                const op = row.part === 'own' ? 'x' : what === 'size' ? '/' : fewer ? '-' : '+'
+                expect(signsOf(row), e.id).toContain(op)
+                w = row.op ? pickOne(e, w, row, keepOf(e)) : choose(e, w, row, op)
+              }
+            }
+            for (const card of order) {
+              w = bringIn(e, w, card)
+              if (early) work()
+            }
+            work()
+            const name = `${e.id} ${order.join()} ${String(early)}`
+            expect(recount(e, w), name).toBe(wantedOf(e))
+            expect(totalOf(e, w), name).toBe(wantedOf(e))
+          }
+  })
+
+  it('TE-03: what holds them keeps the last line, its sign too while it works, and what was picked is asked again', () => {
+    const e = first(5)
+    const it = (
+      card: number,
+      own: 'x' | null,
+      op: '+' | '/' | null,
+      keep: 'more' | null = null,
+    ) => ({
+      card,
+      own,
+      op,
+      keep,
+    })
+    let w = bringIn(e, NOTHING, 2)
+    expect(rowsOf(e, w).map((r) => r.part)).toEqual(['only'])
+    w = bringIn(e, w, 0)
+    expect(w.in.map((i) => i.card)).toEqual([0, 2])
+    w = choose(e, w, openRow(e, w)!, 'x')
+    w = choose(e, w, openRow(e, w)!, '-')
+    expect(totalOf(e, w)).toBe(36)
+    w = choose(e, w, rowsOf(e, w)[0]!, '+') // 13 ÷ 4 = 3 R 1
+    w = choose(e, w, rowsOf(e, w)[1]!, '/')
+    w = pickOne(e, w, openRow(e, w)!, 'more')
+    expect(totalOf(e, w)).toBe(4)
+    // One more card goes in above it, and it waits.
+    w = bringIn(e, w, 1)
+    expect(w.in.map((i) => [i.card, i.op, i.keep])).toEqual([
+      [0, null, null],
+      [1, null, null],
+      [2, '/', null],
+    ])
+    expect(rowsOf(e, w)).toHaveLength(2)
+    w = choose(e, w, openRow(e, w)!, '+')
+    // Its sign is still there, and the three to pick from.
+    expect(rowsOf(e, w).at(-1)).toMatchObject({ a: 19, op: '/', b: 4, keep: null, goes: null })
+    // A round that was kept the other way round is read into this order.
+    expect(read({ in: [it(2, null, null), it(0, 'x', '+'), it(1, null, '+')] }, e)).toEqual({
+      in: [it(0, 'x', null), it(1, null, '+'), it(2, null, null)],
+    })
+    expect(read({ in: [it(0, 'x', null), it(2, null, '/'), it(1, null, '+')] }, e)).toEqual({
+      in: [it(0, 'x', null), it(1, null, '+'), it(2, null, '/')],
+    })
+    // 6 ÷ 4 = 1 R 2, and then the wagons: what was picked of it says nothing of 46 ÷ 4.
+    expect(read({ in: [it(1, null, null), it(2, null, '/', 'more'), it(0, 'x', '+')] }, e)).toEqual(
+      {
+        in: [it(1, null, null), it(0, 'x', '+'), it(2, null, '/')],
+      },
+    )
+  })
+
+  it('TE-03: every card dragged straight down comes in, wherever the finger is on it', () => {
+    for (const window of Object.values(WINDOWS))
+      for (const [level, e] of [
+        ...LEVELS.map((l) => [l, first(l)] as const),
+        [5, some(5, (r) => r.spare !== null)] as const,
+      ]) {
+        const g = open(part, { window, kept: kept(level, e.id) })
+        const last = lawnOf(g, window)[1]
+        e.cards.forEach((_, i) => {
+          for (const across of [1 / 4, 1 / 2, 3 / 4]) {
+            const { x, y, w, h } = g.key(cardKey(e, i))
+            g.drag([x + w * across, y + h / 2], [x + w * across, last])
+            expect(work(g)?.in, `${String(window)} ${e.id} ${String(i)} ${String(across)}`).toEqual(
+              [{ card: i, own: null, op: null, keep: null }],
+            )
+            g.press(backKey(e, i))
+          }
+        })
+        g.game.stop()
       }
   })
 
@@ -330,10 +448,12 @@ describe('the tally (TE-04 to TE-08)', () => {
         } else if (dice < 0.6 && keeps.length) {
           const { r, k } = pick(keeps)
           w = pickOne(e, w, r, k)
+          // A line under it keeps what was picked of it only where all of it is as it was.
+          for (const q of rowsOf(e, w)) if (q.k > r.k && q.keep) expect(rows).toContainEqual(q)
           expect(rowsOf(e, w).find((q) => q.k === r.k && q.part === 'op')?.goes).toBe(
             picked(r.out!, k),
           )
-        } else if (dice < 0.88 && out.length) w = bringIn(w, pick(out))
+        } else if (dice < 0.88 && out.length) w = bringIn(e, w, pick(out))
         else if (w.in.length) w = takeBack(e, w, pick(w.in).card)
         else continue
         expect(w).not.toEqual(was)
@@ -427,14 +547,17 @@ describe('the tally (TE-04 to TE-08)', () => {
     g.press('Times')
     expect(g.labels()).not.toContain('Times')
     expect(g.labels().some((l) => KEEP.more.test(l))).toBe(true)
-    // Another one: 13 people, 19 with those on foot, 4 at a table: 4 R 3, and one more.
+    // Another one: 13 people, 19 with those on foot, 4 at a table: 4 R 3.
     g.press(/^Line 1/)
     g.press('Plus')
     expect(rowsOf(e, work(g)!).map((r) => [r.a, r.op, r.b, r.goes])).toEqual([
       [5, '+', 8, 13],
       [13, '+', 6, 19],
-      [19, '/', 4, 5],
+      [19, '/', 4, null],
     ])
+    // It was picked of 11 R 2, and this is another remainder.
+    g.press(KEEP.more)
+    expect(totalOf(e, work(g)!)).toBe(5)
     // The line with three numbers has its signs too, and by its own sign the three again.
     g.press(/^Line 3/)
     expect(g.labels()).toContain('Minus')
@@ -470,7 +593,7 @@ describe('the tally (TE-04 to TE-08)', () => {
       [1, '-'],
       [2, '-'],
     ] as const) {
-      t = bringIn(t, card)
+      t = bringIn(twin, t, card)
       t = choose(twin, t, openRow(twin, t)!, op)
     }
     expect(totalOf(twin, t)).toBe(28)
@@ -486,25 +609,30 @@ describe('the tally (TE-04 to TE-08)', () => {
   it('TE-08: a card after a sharing out goes on from the number that was picked', () => {
     const e = first(5)
     for (const [keep, all] of [
-      ['full', 9],
-      ['more', 10],
-      ['rest', 7],
+      ['full', 6],
+      ['more', 7],
+      ['rest', 4],
     ] as const) {
       const g = open(part, { window: WINDOWS.wide, kept: kept(5, e.id) })
       g.press(cardKey(e, 0))
       g.press('Times')
-      g.press(cardKey(e, 2))
-      g.press('Divide') // 10, with nothing left over
-      expect(totalOf(e, work(g)!)).toBe(10)
-      g.press(/^Line 1/)
-      g.press('Plus') // 13 ÷ 4 = 3 R 1
+      g.press(cardKey(e, 1))
+      g.press('Divide') // 40 ÷ 6 = 6 R 4
       expect(totalOf(e, work(g)!)).toBeNull()
       g.press(KEEP[keep])
-      g.press(cardKey(e, 1))
-      // The three are put away while the next line is open.
-      expect(g.labels().some((l) => KEEP[keep].test(l))).toBe(false)
-      g.press('Plus')
+      expect(g.labels()).toContain('Line 2: 40 divided by 6 is 6, and 4 left over')
       expect(totalOf(e, work(g)!)).toBe(all)
+      g.press(cardKey(e, 2))
+      // The three are put away while the next line is open, and the line says which of them went on.
+      expect(g.labels().some((l) => KEEP[keep].test(l))).toBe(false)
+      expect(g.labels()).toContain(
+        `Line 2: 40 divided by 6 is 6, and 4 left over, and ${String(all)} goes on`,
+      )
+      expect(art(g)).toContain('6 R 4')
+      const line = [...g.root.querySelectorAll('#art text')].map((t) => t.textContent)
+      expect(line[line.indexOf('6 R 4') + 1]).toBe(String(all))
+      g.press('Plus')
+      expect(totalOf(e, work(g)!)).toBe(all + 4)
       g.game.stop()
     }
   })
@@ -520,8 +648,8 @@ describe('the tally (TE-04 to TE-08)', () => {
     g.send('cancel', [x, y])
     run(0.2)
     expect(work(g)?.in ?? []).toEqual([])
-    const pad = g.key('Submit').middle
-    g.drag([x, y], [pad[0], pad[1] - 130])
+    // Beside both of them: over the keeper.
+    g.drag([x, y], [90, 300])
     expect(work(g)?.in ?? []).toEqual([])
     expect(g.labels()).toContain(cardKey(e, 0))
   })
@@ -623,15 +751,23 @@ describe('what is kept (SH-50, TE-11)', () => {
         g.game.stop()
       }
     }
-    // One whose errand isn't among today's is put away, and another one is there.
-    const gone = open(part, {
-      kept: kept(2, 'tables:all:b9x9/9', { work: { first: 0 }, begun: true }),
-    })
-    expect(gone.aside).toEqual([])
-    expect(gone.work<Work>()).toEqual(NOTHING)
+    // One of the first version's that isn't among the errands any more is put away, and another one is there.
+    for (const [level, id] of [
+      [1, 'plates:all:w5x7+2'],
+      [2, 'tables:all:b2x6/4'],
+    ] as const) {
+      expect(ROUNDS.pool(level).map((e) => e.id)).not.toContain(id)
+      const text = kept(level, id, { work: { first: 0 }, begun: true }, { stars: 2, climb: 1 })
+      const gone = open(part, { kept: text })
+      expect(gone.aside).toEqual([])
+      expect(gone.work<Work>()).toEqual(NOTHING)
+      expect(gone.state()).toMatchObject({ level, stars: 2, climb: 1 })
+      const now = gone.state()['unfinished'] as { id: string }
+      expect(ROUNDS.pool(level).map((e) => e.id)).toContain(now.id)
+    }
   })
 
-  it('TE-13: after a miss the same errand opens with its tally to put right, and counts as Again does', () => {
+  it('TE-13: after a miss the same errand opens with its tally to put right, and counts for nothing', () => {
     const e = first(5)
     const start = kept(5, e.id, {}, { run: 1, climb: 1 })
     const g = open(part, { window: WINDOWS.wide, kept: start })
@@ -643,10 +779,10 @@ describe('what is kept (SH-50, TE-11)', () => {
     expect(g.labels()).not.toContain('Again')
     g.press('Change it')
     expect(g.work()).toEqual(made)
-    // The same errand, with the same counts as an Again without it: only what is in it differs.
+    // The same errand, and nothing else has moved.
     const { unfinished, ...rest } = g.state() as { unfinished: Record<string, unknown> }
     expect({ ...rest, unfinished: null }).toEqual(missed)
-    expect(unfinished).toMatchObject({ id: e.id, level: 5, fixed: false })
+    expect(unfinished).toMatchObject({ id: e.id, level: 5, fixed: false, counts: 'nothing' })
     expect(g.line()).toContain('How many tables?')
     expect(g.key('Submit').node.disabled).toBe(false)
     // It is kept like any other.
@@ -655,6 +791,8 @@ describe('what is kept (SH-50, TE-11)', () => {
     g.press(KEEP.more)
     settle(g)
     expect(g.line()).toBe(RESULT.right)
+    // The picture of why had the right number in it, so this one earns nothing: no star, no run, no step up.
+    expect(g.state()).toEqual(missed)
     // After a right one it is Again, from nothing.
     expect(g.labels()).not.toContain('Change it')
     g.press('Again')
@@ -868,6 +1006,29 @@ describe('what is read', () => {
     settle(g)
     expect(g.said()).toBe(
       'There are 46 people, and 11 tables. 4 to a table makes 11 tables full. 2 people still need a table. The number is 12 tables. Not yet. That isn’t enough.',
+    )
+  })
+
+  it('TE-13, SH-08: it hears what the tally holds when a round is there again', () => {
+    const e = first(5)
+    const story = `Everybody who comes gets a seat. How many tables? ${NAME.story(e)}`
+    const g = open(part, { window: WINDOWS.wide, kept: kept(5, e.id) })
+    solve(g, e, { keep: 'full' })
+    const holds =
+      'On the tally: 5 times 8 is 40. 40 plus 6 is 46. 46 divided by 4 is 11, and 2 left over. The total is 11.'
+    expect(open(part, { window: WINDOWS.wide, kept: g.wrote.at(-1)! }).said()).toBe(
+      `${story} ${holds}`,
+    )
+    settle(g)
+    g.press('Change it')
+    expect(g.said()).toBe(`${story} ${holds}`)
+    // With a line open, and a number that went on.
+    g.press(/^Line 2/)
+    g.press('Divide')
+    g.press(KEEP.more)
+    expect(open(part, { window: WINDOWS.wide, kept: g.wrote.at(-1)! }).said()).toBe(
+      `${story} On the tally: 5 times 8 is 40. 40 divided by 6 is 6, and 4 left over, and 7 goes on. ` +
+        '7 divided by 4 is 1, and 3 left over. Which number goes on?',
     )
   })
 
