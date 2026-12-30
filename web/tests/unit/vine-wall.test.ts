@@ -11,12 +11,21 @@ import { VINE_WALL } from '../../src/stalls/vine-wall/view.ts'
 import * as words from '../../src/stalls/vine-wall/words.ts'
 import type { Work } from '../../src/stalls/vine-wall/work.ts'
 import { keepsTheRules } from '../shop-rules.ts'
-import { kept, open, run, setUp, tidy, WINDOWS, type Open, type Stand } from '../shop-stand.ts'
+import {
+  kept,
+  open,
+  run,
+  setUpHollow,
+  tidy,
+  WINDOWS,
+  type Open,
+  type Stand,
+} from '../shop-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 beforeAll(putBack)
-beforeEach(setUp)
+beforeEach(setUpHollow)
 afterEach(tidy)
 const { RESULT } = words
 

@@ -31,6 +31,14 @@ export interface Save {
   readonly stalls: Readonly<Record<string, string>>
   /** Stall state no stall could read, kept beside the new one (BK-91). */
   readonly aside: Readonly<Record<string, string>>
+  /** What is in the notepad and the calculator, as text that only they read, for the stall that the player is in (TS-59). */
+  readonly tools?: { readonly stall: string; readonly text: string }
+}
+
+/** TS-59: they are cleared as the player leaves the stall, and only then. */
+function inPlace({ tools, ...save }: Save): Save {
+  const { where: at } = save
+  return tools && at.place === 'town' && at.stall === tools.stall ? { ...save, tools } : save
 }
 
 /** A world's map, and the spot on it. */
@@ -135,17 +143,24 @@ function stands(first: unknown, others: unknown): Save['stands'] {
   return out
 }
 
+/** They are worth less than the game they are in: what can't be read is dropped (HS-22b). */
+function tools(x: unknown): Pick<Save, 'tools'> {
+  const { stall, text } = (x ?? {}) as Obj
+  return typeof stall === 'string' && typeof text === 'string' ? { tools: { stall, text } } : {}
+}
+
 /** Null where the text is not a saved game this build can read. */
 export function readSave(text: string): Save | null {
   try {
     const o = obj(JSON.parse(text))
     if (o['v'] !== VERSION) return null
-    return {
+    return inPlace({
       where: where(o['where']),
       stands: stands(o['stand'], o['stands']),
       stalls: texts(o['stalls']),
       aside: texts(o['aside']),
-    }
+      ...tools(o['tools']),
+    })
   } catch {
     return null
   }
@@ -210,6 +225,14 @@ export interface Session {
     write(text: string): void
     setAside(text: string): void
   }
+  /**
+   * What the notepad and the calculator read and write in a stall. Where the saved game says the player is somewhere else, as it
+   * may from the harness, nothing of it is kept.
+   */
+  tools(stall: string): {
+    read(): string | null
+    write(text: string | null): void
+  }
 }
 
 export function createSession(kind: Session['kind'], from: Save, store: SaveStore): Session {
@@ -220,7 +243,7 @@ export function createSession(kind: Session['kind'], from: Save, store: SaveStor
       return save
     },
     update(change) {
-      save = { ...save, ...change }
+      save = inPlace({ ...save, ...change })
       if (kind === 'game') store.save(save)
     },
     stall: (id) => ({
@@ -230,6 +253,15 @@ export function createSession(kind: Session['kind'], from: Save, store: SaveStor
       },
       setAside(text) {
         session.update({ aside: { ...save.aside, [id]: text } })
+      },
+    }),
+    tools: (stall) => ({
+      read: () => (save.tools?.stall === stall ? save.tools.text : null),
+      write(text) {
+        const { tools: was, ...rest } = save
+        if ((was?.stall === stall ? was.text : null) === text) return
+        save = inPlace(text === null ? rest : { ...rest, tools: { stall, text } })
+        if (kind === 'game') store.save(save)
       },
     }),
   }

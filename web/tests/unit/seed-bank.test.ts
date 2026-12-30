@@ -14,12 +14,12 @@ import * as words from '../../src/stalls/seed-bank/words.ts'
 import type { FixWork, GrowWork } from '../../src/stalls/seed-bank/work.ts'
 import { viewOf, type Size } from '../culture-stand.ts'
 import { keepsTheRules } from '../shop-rules.ts'
-import { kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
+import { kept, open, run, setUpHollow, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 beforeAll(putBack)
-beforeEach(setUp)
+beforeEach(setUpHollow)
 afterEach(tidy)
 const { RESULT } = words
 
@@ -533,7 +533,7 @@ describe('by keys and by ear (SB-41)', () => {
 
   it('the bed, the bags and then the cards, in the order they are read', () => {
     const g = start(4)
-    const own = g.labels().filter((l) => !/^(Submit|Learn how|For real)/.test(l))
+    const own = g.labels().filter((l) => !/^(Submit|Learn how|For real|Calculator|Notepad)/.test(l))
     expect(own).toEqual([
       BED,
       'Plant ten beans',
@@ -549,7 +549,7 @@ describe('by keys and by ear (SB-41)', () => {
 
   it('level 5’s numbers are the first and the second, and never "the start"', () => {
     const g = start(5)
-    const own = g.labels().filter((l) => !/^(Submit|Learn how|For real)/.test(l))
+    const own = g.labels().filter((l) => !/^(Submit|Learn how|For real|Calculator|Notepad)/.test(l))
     expect(own).toEqual([
       'First number on the label: 4',
       'Second number on the label: 2',

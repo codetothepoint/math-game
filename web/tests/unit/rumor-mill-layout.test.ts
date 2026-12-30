@@ -1,6 +1,6 @@
 // specs/stalls/w09-rumor-mill.md §6 and specs/stalls/w09-hollow-shops.md §5: where everything in the Rumor Mill is, in every window.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { panelIn } from '../../src/stalls/calculator/calculator.ts'
+import { panelIn } from '../../src/tools/place.ts'
 import { planOf } from '../../src/stalls/rumor-mill/plan.ts'
 import { ROUNDS, type Job } from '../../src/stalls/rumor-mill/rounds.ts'
 import { RUMOR } from '../../src/stalls/rumor-mill/view.ts'
@@ -13,12 +13,12 @@ import type { Edges } from '../../src/town-games/stage.ts'
 import { ALL, NONE, NOTCHED, viewOf, type Size } from '../culture-stand.ts'
 import { clash, faults, nothingTouches, seen, type Spot } from '../hollow-rules.ts'
 import { answer, DAY, miss, part, people, TICKET } from '../rumor-stand.ts'
-import { kept, open, run, setUp, tidy } from '../shop-stand.ts'
+import { kept, open, run, setUpHollow, tidy } from '../shop-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 beforeAll(putBack)
-beforeEach(setUp)
+beforeEach(setUpHollow)
 afterEach(tidy)
 
 nothingTouches(RUMOR, { right: answer, miss, rounds: 1 })
@@ -42,14 +42,14 @@ const long = (job: Job): number =>
       ),
     ),
   )
-/** The lowest phone on its side with a notch is the only one where the calculator lies over the cards. */
-const over = ([w, h]: Size, safe: Edges): boolean => w === 568 && h === 320 && safe !== NONE
+/** The lowest phone on its side is the only one where the tool lies over the cards. */
+const over = ([w, h]: Size): boolean => w === 568 && h === 320
 
-describe('beside the open calculator (RM-43)', () => {
+describe('beside an open tool (RM-43)', () => {
   const windows: readonly (readonly [Size, Edges])[] = [
     [[844, 390], NONE],
     [[930, 394], NONE],
-    ...WINDOWS.filter(([w, s]) => !over(w, s)),
+    ...WINDOWS.filter(([w]) => !over(w)),
   ]
   windows.forEach(([size, safe], nth) => {
     it(`both rules can be read, and every day, in ${titled(size, safe)}`, () => {

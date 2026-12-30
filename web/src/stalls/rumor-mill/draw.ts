@@ -68,7 +68,7 @@ export function ticket(
     }) + box(-cx, -cy, w, h, r, { fill: paperOf(what), ink: INK, w: 2.2 })
   const days = String(day)
   if (reads && h < 50 && LONGEST() > w - 5) {
-    // Beside the calculator in the smallest windows: its picture stands for its name.
+    // Beside an open tool in the smallest windows: its picture stands for its name.
     const words = SIGN.day(day)
     const [z, high] = [12.5, 12.5 * CHIP]
     const pic = Math.min(26, h - high - 5)

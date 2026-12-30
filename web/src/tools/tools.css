@@ -1,0 +1,295 @@
+/* The tools' own layer, over the stall that is open (specs/stalls/w09-hollow-shops.md §4). It takes no touch but on what is drawn. */
+:host {
+  --ink: #33264a;
+  --paper: #fffaf0;
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  color: var(--ink);
+  font:
+    700 21px/1 Fredoka,
+    'Trebuchet MS',
+    sans-serif;
+  font-variant-ligatures: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+:host([hidden]),
+[hidden] {
+  display: none !important;
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:focus-visible {
+  outline: 4px solid #fbc84a;
+  outline-offset: -1px;
+  box-shadow: 0 0 0 5px var(--ink);
+}
+#safe {
+  position: absolute;
+  visibility: hidden;
+  top: env(safe-area-inset-top, 0px);
+  right: env(safe-area-inset-right, 0px);
+  bottom: env(safe-area-inset-bottom, 0px);
+  left: env(safe-area-inset-left, 0px);
+}
+#say {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* the buttons in the corner */
+.opens {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+  border: 2.4px solid #223a4c;
+  border-radius: 13px;
+  background: #4f7388;
+  box-shadow: 0 6px 0 #2b4558;
+}
+.opens:focus-visible {
+  box-shadow:
+    0 0 0 5px var(--ink),
+    0 6px 0 #2b4558;
+}
+.opens > svg {
+  display: block;
+}
+/* pressed in, as long as its tool is open */
+.opens[aria-expanded='true'] {
+  background: #8fb7bd;
+  box-shadow: inset 0 5px 0 rgb(34 58 76 / 45%);
+}
+.opens[aria-expanded='true'] > svg {
+  transform: translateY(2px);
+}
+
+/* the panel, the same for either tool */
+.panel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  border: 2.6px solid var(--ink);
+  border-radius: 14px;
+  background: #5c7383;
+  box-shadow: 4px 7px 0 rgb(40 25 50 / 34%);
+  touch-action: none;
+  animation: comes 0.12s ease-out;
+}
+@keyframes comes {
+  from {
+    opacity: 0;
+  }
+}
+.head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 51px;
+  cursor: grab;
+  touch-action: none;
+}
+.grip {
+  flex: none;
+  margin: 0 3px 0 5px;
+}
+.cross {
+  flex: none;
+  width: 48px;
+  height: 51px;
+  margin-left: auto;
+}
+.body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* the calculator */
+#calc .grip {
+  margin-right: 8px;
+}
+#calc .body {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 4px;
+  padding: 7px 3.4px 3.4px;
+}
+#display {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  margin-top: 5px;
+  border-radius: 8px;
+  background: #eaf4ef;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+#display.refused {
+  background: #ffe3d6;
+  box-shadow: 0 0 0 3.4px #b9472f;
+}
+.key {
+  --edge: #a99c88;
+  min-width: 0;
+  min-height: 0;
+  margin-bottom: 3px;
+  border: 1.6px solid var(--ink);
+  border-radius: 8px;
+  background: var(--paper);
+  box-shadow: 0 3px 0 var(--edge);
+}
+.key.wide {
+  grid-column: span 2;
+}
+.key.sign {
+  --edge: #a8741a;
+  background: #f2bf57;
+}
+.key.equals {
+  --edge: #1f5a4c;
+  background: #3f8a72;
+  color: #fff;
+}
+.key > svg {
+  max-height: 100%;
+}
+.key:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--edge);
+}
+
+/* the notepad */
+.way {
+  flex: 1 1 48px;
+  min-width: 0;
+  max-width: 50px;
+  height: 48px;
+  margin-top: 3px;
+}
+.way > * {
+  display: grid;
+  place-items: center;
+  width: min(40px, 100% - 4px);
+  height: 40px;
+  padding: 5px;
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 0 0 1.6px var(--ink);
+}
+.way > span {
+  padding: 0;
+}
+.way[aria-pressed='true'] > * {
+  background: #f2bf57;
+  box-shadow:
+    0 0 0 1.6px var(--ink),
+    inset 0 3px 0 rgb(51 38 74 / 28%);
+}
+.way[aria-disabled='true'] > * {
+  background: #b9c2c4;
+}
+#pad .body {
+  position: static;
+}
+#page {
+  position: absolute;
+  /* it is set from the panel's outer corner */
+  left: -2.6px;
+  top: -2.6px;
+  width: 308px;
+  height: 214px;
+  transform-origin: 0 0;
+  border-radius: 7px;
+  overflow: hidden;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(#d9e6e6 1px, transparent 1px),
+    linear-gradient(90deg, #d9e6e6 1px, transparent 1px);
+  background-size: 22px 22px;
+  background-position: -1px 3px;
+}
+#notes,
+#mirror {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 4px 6px;
+  border: 0;
+  outline: 0;
+  overflow: hidden;
+  resize: none;
+  background: none;
+  font:
+    700 18px/22px Kalam,
+    Fredoka,
+    sans-serif;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+#notes {
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+  touch-action: manipulation;
+  caret-color: #b9472f;
+}
+#mirror {
+  visibility: hidden;
+  pointer-events: none;
+}
+#lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+#lines path {
+  fill: none;
+  stroke: #3b66a0;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#page[data-mode='type'] #lines {
+  pointer-events: none;
+}
+#page:has(#notes:focus) {
+  box-shadow: 0 0 0 3px #f2bf57;
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}

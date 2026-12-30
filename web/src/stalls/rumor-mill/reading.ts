@@ -1,6 +1,6 @@
-// RM-43: what stands beside the open calculator where there is no room for the cards with all their places: only the two rules, or
-// the tables of level 3, with every event on the tray. Taking a ticket up puts the calculator away.
-import { PANEL } from '../calculator/calculator.ts'
+// RM-43: what stands beside an open tool where there is no room for the cards with all their places: only the two rules, or
+// the tables of level 3, with every event on the tray. Taking a ticket up puts the tool away.
+import { LEAST, PANEL } from '../../tools/place.ts'
 import { chipWide } from '../shop/board.ts'
 import type { Rect } from '../shop/kind.ts'
 import { wide } from '../shop/pen.ts'
@@ -11,22 +11,20 @@ import { rowsOfRule, type RuleHow } from './rule.ts'
 import { SIGN, tableOf } from './words.ts'
 
 export interface Reading {
-  /** What the calculator opens in. It is as big as the calculator where that gives of its own size. */
+  /** What the tool opens in. It is as big as its panel where that gives of its own size. */
   readonly room: Rect
   readonly boxes: readonly [Rect, Rect]
   /** Low cards, which have only the name and the rule. */
   readonly strips: boolean
   /** Where the tickets lie, or the calendar hangs; or null for where they always do. */
   readonly tray: Rect | null
-  /** The calculator's button is under what stands there: it is closed by its own cross. */
-  readonly hides: boolean
 }
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
 const rect = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h })
-/** What is left clear beside the calculator. */
+/** What is left clear beside an open tool. */
 const CLEAR = 8
 /** The least that it gives its own size up to: in a wide window its width, and in one held upright its height. */
-const LEANEST = 284
+const LEANEST = LEAST.w
 const LOWEST = 224
 /** Beside it a card is this wide at least, and wants to be so wide. */
 const NARROW = 150
@@ -41,13 +39,13 @@ const over = (r: Rect, gap: number): readonly [Rect, Rect] => {
   return [rect(r.x, r.y, r.w, h), rect(r.x, r.y + h + gap, r.w, h)]
 }
 
-/** Null in the lowest phone on its side with a notch, where the calculator lies over the cards. */
+/** Null in the lowest phone on its side with a notch, where the tool lies over the cards. */
 export function reading(frame: Frame, job: Job, dp: number): Reading | null {
-  const { scene, paper, up, inside } = frame
+  const { scene, paper, up } = frame
   const [pw, ph] = [PANEL.w * dp, PANEL.h * dp]
   const send = job.kind === 'send'
   if (up) {
-    // The calculator, the two rules, and the tickets.
+    // The tool, the two rules, and the tickets.
     const all = paper.y + paper.h - scene.y
     const h = clamp(all - CLEAR - (send ? 166 : 104) * dp, LOWEST * dp, ph)
     const left = all - h - CLEAR
@@ -60,11 +58,10 @@ export function reading(frame: Frame, job: Job, dp: number): Reading | null {
       boxes: over(rect(scene.x, y, scene.w, rules), 4),
       strips: true,
       tray: send ? rect(paper.x, y + rules + 6, paper.w, left - rules - 6) : rect(paper.x, y, 0, 0),
-      hides: false,
     }
   }
   if (frame.shape !== 'wide' && scene.h < 215) {
-    // In the smallest square one the calculator has the paper's height as well, and the tickets lie under it.
+    // In the smallest square one the tool has the paper's height as well, and the tickets lie under it.
     const all = paper.y + paper.h - scene.y
     const w = Math.min(pw, paper.w)
     const h = Math.min(ph, all - (send ? CLEAR + 56 * dp : 0))
@@ -74,7 +71,6 @@ export function reading(frame: Frame, job: Job, dp: number): Reading | null {
       boxes: over(rect(scene.x + w + CLEAR, scene.y, scene.w - w - CLEAR, scene.h), CLEAR),
       strips: false,
       tray: rect(scene.x, y, send ? w : 0, send ? scene.y + all - y : 0),
-      hides: false,
     }
   }
   const w = clamp(scene.w - CLEAR - FAIR * dp, LEANEST * dp, pw)
@@ -84,11 +80,10 @@ export function reading(frame: Frame, job: Job, dp: number): Reading | null {
       boxes: over(rect(scene.x, scene.y, scene.w - w - CLEAR, scene.h), CLEAR),
       strips: false,
       tray: null,
-      hides: false,
     }
-  // The calculator has all of the cards' place, and the rules a part of the tickets'.
+  // The tool has all of the cards' place, and the rules a part of the tickets'.
   const least = 2 * TWO + 5 + 6 + (send ? 54 : 0)
-  if (!inside || paper.h < least) return null
+  if (frame.shape !== 'wide' || paper.h < least) return null
   const spare = paper.h - least
   const rules = 2 * TWO + 5 + Math.min(spare * 0.35, 30)
   const y = paper.y + rules + 6
@@ -98,7 +93,6 @@ export function reading(frame: Frame, job: Job, dp: number): Reading | null {
     boxes: over(send || under >= 76 ? { ...paper, h: rules } : paper, 5),
     strips: true,
     tray: send || under >= 76 ? rect(paper.x, y, paper.w, under) : rect(paper.x, y, 0, 0),
-    hides: true,
   }
 }
 

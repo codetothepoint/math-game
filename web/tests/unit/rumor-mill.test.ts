@@ -1,7 +1,7 @@
 // specs/stalls/w09-rumor-mill.md §2 to §6: the Rumor Mill as it is played.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { People9 } from '../../src/places/world-09/people.js'
-import { panelIn } from '../../src/stalls/calculator/calculator.ts'
+import { panelIn } from '../../src/tools/place.ts'
 import { chartOf } from '../../src/stalls/rumor-mill/graph.ts'
 import { planOf, type Plan } from '../../src/stalls/rumor-mill/plan.ts'
 import type { Job } from '../../src/stalls/rumor-mill/rounds.ts'
@@ -25,12 +25,12 @@ import {
   toDay,
 } from '../rumor-stand.ts'
 import { keepsTheRules } from '../shop-rules.ts'
-import { kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
+import { kept, open, run, setUpHollow, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 beforeAll(putBack)
-beforeEach(setUp)
+beforeEach(setUpHollow)
 afterEach(tidy)
 const { RESULT } = words
 
@@ -88,12 +88,13 @@ describe('where everything is (RM-40, HS-06)', () => {
         for (const calc of [false, true]) {
           const p = planOf(v, shapeOf(...size), first(level), calc)
           const say = (what: string): void => {
-            bad.push(`${String(level)}${calc ? ' with the calculator' : ''}: ${what}`)
+            bad.push(`${String(level)}${calc ? ' with a tool open' : ''}: ${what}`)
           }
           const things: [string, Rect][] = [
             ['first card', p.cards[0].box],
             ['second card', p.cards[1].box],
             ...(p.tray.w ? [['tray', p.tray] as [string, Rect]] : []),
+            ['tools', p.tools],
             ...(p.slider ? [['slider', p.slider.box] as [string, Rect]] : []),
             ['submit', p.buttons.submit],
             ['board', p.board],
@@ -115,7 +116,7 @@ describe('where everything is (RM-40, HS-06)', () => {
             // finger is a little higher than what is drawn.
             const least = size[0] === 480 || (size[1] === 320 && safe !== NONE) ? 43.5 : 47.5
             if (level < 5) {
-              // RM-43: beside the calculator there may be only the rules.
+              // RM-43: beside an open tool there may be only the rules.
               expect(c.slots).toHaveLength(p.reads ? 0 : 4)
               for (const r of c.slots)
                 if (r.h / v.dp < least || r.w / v.dp < 47.5)
@@ -125,12 +126,8 @@ describe('where everything is (RM-40, HS-06)', () => {
           if (level < 5)
             for (const r of p.homes) {
               if (!inside(r, p.tray)) say('a ticket is off the tray')
-              if (!apart(r, p.calc)) say('a ticket is under the calculator’s button')
             }
-          // It gives its place to the rules where it was on the tray, and is closed by its own cross then.
-          if (!(p.reads && p.inside) && (p.calc.w / v.dp < 48 || p.calc.h / v.dp < 45.5))
-            say('the calculator’s button is small')
-          if (!apart(p.calc, p.buttons.submit)) say('the calculator’s button is on Submit')
+          if (!apart(p.tools, p.buttons.submit)) say('the tools are on Submit')
           if (!inside(p.graph, p.whole) || !inside(p.list, p.whole))
             say('the result is off the window')
           if (
@@ -146,7 +143,7 @@ describe('where everything is (RM-40, HS-06)', () => {
       expect([...new Set(bad)]).toEqual([])
     })
 
-  it('RM-43: with the calculator open the cards make way for it, where there is room', () => {
+  it('RM-43: with a tool open the cards make way for it, where there is room', () => {
     for (const window of [WINDOWS.wide, WINDOWS.square, WINDOWS.tall, WINDOWS.tablet])
       for (const level of LEVELS) {
         const g = start(level, window)
@@ -166,7 +163,7 @@ describe('where everything is (RM-40, HS-06)', () => {
   })
 })
 
-describe('beside the calculator there may be only the rules (RM-43)', () => {
+describe('beside an open tool there may be only the rules (RM-43)', () => {
   const CLOSE = 'Close the calculator'
   for (const window of [
     [800, 360],
@@ -208,7 +205,7 @@ describe('beside the calculator there may be only the rules (RM-43)', () => {
       expect(cards(g)).toEqual([[0], []])
       g.press('Calculator')
       // What was typed is still in it.
-      expect(text(g)).toContain('7')
+      expect(g.display()).toContain('7')
       ticket(g, 1).node.click()
       run(0.1)
       expect(g.all(CLOSE)).toHaveLength(0)
@@ -227,17 +224,6 @@ describe('beside the calculator there may be only the rules (RM-43)', () => {
       g.game.stop()
     })
   }
-  it('where its button makes room for the rules, the keyboard goes on from its cross, and back', () => {
-    const g = start(1, [667, 375])
-    const { node } = g.key('Calculator')
-    node.focus()
-    node.click()
-    expect(g.all('Calculator')).toHaveLength(0)
-    expect(g.root.activeElement).toBe(g.key(CLOSE).node)
-    g.press(CLOSE)
-    expect(g.root.activeElement).toBe(node)
-    expect(g.all('Calculator')).toHaveLength(1)
-  })
 })
 
 describe('a round (§2)', () => {
@@ -446,21 +432,14 @@ describe('a round (§2)', () => {
     }
   })
 
-  it('HS-20: the calculator opens and closes by a finger, takes what falls on it, and is gone beside a result', () => {
+  it('HS-20: the calculator leaves the tickets alone, and is gone beside a result', () => {
     const g = start(1)
-    const p = planFor(WINDOWS.wide, 1)
-    const [x, y] = p.px(mid(p.calc))
-    g.tap([x, y])
-    expect(g.all('Close the calculator')).toHaveLength(1)
-    // A tap on a key of it isn't one on the card behind it.
     ticket(g, 0).node.click()
     const before = cards(g)
-    const typed: string[] = ['2', '0', '0', 'times', '6', 'equals']
-    for (const key of typed) g.press(key)
-    expect(g.said()).toContain('1,200')
-    // Nor is a drag that starts on it: that one moves the panel.
-    const top = planFor(WINDOWS.wide, 1, true).room
-    g.drag([top.x + top.w - 180, top.y + 12], [top.x + 170, top.y + 12])
+    g.press('Calculator')
+    for (const key of ['2', '0', '0', 'times', '6', 'equals']) g.press(key)
+    expect(g.toolSaid()).toContain('1,200')
+    g.dragPanel(-90, 0)
     expect(cards(g)).toEqual(before)
     g.press('Close the calculator')
     expect(cards(g)).toEqual(before)

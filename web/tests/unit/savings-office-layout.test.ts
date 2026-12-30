@@ -25,12 +25,12 @@ import { ALL, NONE, NOTCHED, viewOf, type Size } from '../culture-stand.ts'
 import type { Edges } from '../../src/town-games/stage.ts'
 import { nothingTouches, seen } from '../hollow-rules.ts'
 import { missSavings, rightSavings } from '../savings-stand.ts'
-import { kept, open, run, setUp, tidy } from '../shop-stand.ts'
+import { kept, open, run, setUpHollow, tidy } from '../shop-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 beforeAll(putBack)
-beforeEach(setUp)
+beforeEach(setUpHollow)
 afterEach(tidy)
 
 nothingTouches(SAVINGS, { right: rightSavings, miss: missSavings })
