@@ -29,6 +29,8 @@ test.use({ deviceScaleFactor: 1 })
 interface Saved {
   where: { place: string; town?: string; stall?: string | null; spot?: string; world?: number }
   stalls: Record<string, string>
+  /** What is in the notepad and the calculator, for the stall the player is in. */
+  tools?: { stall: string; text: string }
 }
 const saved = (page: Page): Promise<Saved | null> =>
   page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null') as Saved | null, SAVE)
@@ -985,6 +987,85 @@ for (const [id, play] of Object.entries(HOLLOW_SHOPS))
     await expect(submit).toBeVisible({ timeout: 30_000 })
     noErrors(page)
   })
+
+test('TS-59, HS-22, HS-22b: the notepad keeps what is drawn and typed until the player leaves the shop', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(240_000)
+  await withSave(page, { place: 'town', town: 'growth', stall: 'luthier' })
+  await page.goto('./')
+  await button(page, 'Resume').tap()
+  const out = chevron(page, 'Back to town')
+  await expect(out).toBeVisible({ timeout: 60_000 })
+  const pad = button(page, /^Notepad$/)
+  const close = button(page, 'Close the notepad')
+  const notes = page.getByRole('textbox', { name: 'Notes' })
+  const lines = page.locator('#lines path')
+  await expect(pad).toHaveAttribute('aria-expanded', 'false')
+  await pad.tap()
+  await expect(pad).toHaveAttribute('aria-expanded', 'true')
+  await roomForAFinger(page, 'beside the notepad')
+
+  // It opens with the pencil. A line lies where the finger went.
+  const cdp = await context.newCDPSession(page)
+  const [x, y] = await middle(page.locator('#lines'))
+  await touch(cdp, 'Start', x - 40, y)
+  for (const [dx, dy] of [
+    [-20, 20],
+    [0, 30],
+    [20, 20],
+    [40, 0],
+  ] as const)
+    await touch(cdp, 'Move', x + dx, y + dy)
+  await touch(cdp, 'End')
+  await expect(lines).toHaveCount(1)
+  const box = await lines.boundingBox()
+  expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - x)).toBeLessThan(4)
+  await button(page, /^Type$/).tap()
+  await expect(notes).toBeFocused()
+  await page.keyboard.type('3 + 2')
+  await expect(notes).toHaveValue('3 + 2')
+
+  // Put away and got back, by its cross and by back, which goes nowhere else (GF-22).
+  await close.tap()
+  await expect(notes).toBeHidden()
+  await pad.tap()
+  await expect(notes).toHaveValue('3 + 2')
+  await expect(lines).toHaveCount(1)
+  await page.goBack()
+  await expect(notes).toBeHidden()
+  await expect(out).toBeVisible()
+  // The calculator takes its place, and the game is closed and opened again.
+  await button(page, /^Calculator$/).tap()
+  for (const key of [/^7$/, /^times$/, /^6$/, /^equals$/]) await button(page, key).tap()
+  await expect(page.locator('#display')).toContainText('= 42')
+  await expect.poll(async () => (await saved(page))?.tools?.stall).toBe('luthier')
+  await page.waitForTimeout(500)
+  await page.reload()
+  await button(page, 'Resume').tap()
+  await expect(out).toBeVisible({ timeout: 60_000 })
+  await button(page, /^Calculator$/).tap()
+  await expect(page.locator('#display')).toContainText('= 42')
+  await pad.tap()
+  await expect(notes).toHaveValue('3 + 2')
+  await expect(lines).toHaveCount(1)
+  await close.tap()
+
+  // Out of the shop, and in again: a new page.
+  await out.tap()
+  await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
+  await expect.poll(async () => (await saved(page))?.tools).toBeUndefined()
+  await still(page)
+  await press(page.locator('#doors').getByRole('button', { name: 'Luthier' }))
+  await expect(out).toBeVisible({ timeout: 90_000 })
+  await pad.tap()
+  await expect(notes).toHaveValue('')
+  await expect(lines).toHaveCount(0)
+  await button(page, /^Calculator$/).tap()
+  await expect(page.locator('#display')).not.toContainText('42')
+  noErrors(page)
+})
 
 test('GF-22, GF-24: back closes what is open before it goes anywhere', async ({ page }) => {
   test.setTimeout(180_000)
