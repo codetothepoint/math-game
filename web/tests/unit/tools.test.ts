@@ -199,6 +199,29 @@ describe('an open notepad changes nothing but where things are', () => {
     }
     expect(bad).toEqual([])
   })
+  it('WF-40a: a string in the hand is let go as the floor makes way', async () => {
+    const stall = BUILT_STALLS.find((b) => b.stall === 'warehouse-floor')!
+    for (const open of [false, true]) {
+      const g = await stand(stall, 2, { window: [927, 400] })
+      const lines = (): number => g.all(/^Chalk line at/).length
+      const was = lines()
+      const bay = g.all(/^Part /).map((k) => [k.x, k.y, k.w, k.h] as const)
+      const [x, y, w, h] = bay[0]!
+      const from = [x + w * 0.4, y + 14] as const
+      g.send('down', from, 'live')
+      g.send('move', [from[0] + 2, y + h * 0.5], 'live')
+      g.send('move', [from[0] + 3, y + h * 0.8], 'live')
+      if (open) g.press('Notepad')
+      // The finger goes on over the floor, wherever that is now.
+      const now = open ? g.all(/^Part /)[0]! : { x, y, w, h }
+      const to = [now.x + now.w * 0.4, now.y + now.h * 0.8] as const
+      g.send('move', to, 'live')
+      g.send('up', to, 'live')
+      run(0.5)
+      expect(lines() - was, String(open)).toBe(open ? 0 : 1)
+      g.game.stop()
+    }
+  })
   it('goes with Submit in a stall without the shops’ frame too', async () => {
     const stall = BUILT_STALLS.find((b) => b.stall === 'bakery')!
     const g = await stand(stall, 1, { window: [927, 400] })
