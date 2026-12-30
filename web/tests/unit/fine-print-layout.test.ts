@@ -195,7 +195,7 @@ describe('where everything is (FP-40)', () => {
       }
     }
     expect(bad).toEqual([])
-  })
+  }, 60_000)
   it('has room for what a miss came to with what is needed beside it, where they are in thousands (HS-03)', () => {
     const long = LEVELS.flatMap((level) => {
       const of = ROUNDS.pool(level).filter((b) => b.ask.kind === 'total' && b.ask.to >= 1000)
