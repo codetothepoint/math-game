@@ -1167,7 +1167,8 @@ function make(shop: Shop): ShopGame<Night> {
             inks: [START, DOUBLE],
             at: a.facts
               ? { x: wall.x, y: a.facts.top, w: wall.w, h: wall.y + wall.h - a.facts.top }
-              : { x: spot[0], y: spot[1], w: spot[2], h: spot[3] },
+              : // Wherever along its rail the player takes it while the tool is open.
+                { x: wall.x, y: spot[1], w: wall.w, h: spot[3] },
           }
         }),
       }
