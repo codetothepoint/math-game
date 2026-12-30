@@ -382,6 +382,7 @@ describe('the rounds (§4)', () => {
         b.id,
       ).toBe(true)
       if (b.level !== 5) expect(glass % 10, b.id).toBe(0)
+      expect(glass, b.id).toBeLessThan(1000)
       const groups = b.sum.filter((t) => t.kind === 'each')
       const windows = groups.map((t) => t.times)
       expect(b.cut).toBe(b.level === 2 ? 2 : 1)

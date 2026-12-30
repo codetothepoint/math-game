@@ -25,7 +25,7 @@ Cesar helps people read their quotes. A neighbor's windows are broken, and mendi
 | Times what is owed, every year (level 5) | pay later | They pay now |
 | Every year (level 5) | cleaning | They wash the windows themselves |
 
-- FP-07: Prices are like real ones: new glass with its labor is $130 to $200 a window, and an extra $5 to $60. A double pane is a second sheet of glass, so it is the dearest of the extras at the windows of its bill, and $20 at least. Nobody whose bill it is is a child.
+- FP-07: Prices are like real ones: new glass with its labor is $130 to $200 a window and under $1,000 in all, and an extra $5 to $60. A double pane is a second sheet of glass, so it is the dearest of the extras at the windows of its bill, and $20 at least. Nobody whose bill it is is a child.
 
 ## 3. What happens
 The tags that were crossed off fall away and the bill adds itself up, a window at a time, on a strip at the foot of the scene: each amount lights its tag and makes a bar longer, in that amount's color, towards a flag where the goal is. The bar of glass and labor would leave no room for the rest, so it is cut short, with a break in it that says so, and everything after it is to one scale. It is added first wherever it stands on the paper. A multiplier of the whole bill makes all of the bar longer or shorter at once. At the end the strip has the total, and a tick, or by how much it is off: "$4 under", "$14 over".

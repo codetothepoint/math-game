@@ -223,9 +223,9 @@ function shapeOf(level: Level, step: Difficulty, random: RandomSource): Shape {
   const hard = step === 2
   const price = (by = 1): number =>
     between(random, (hard ? 10 : PRICES.low) / by, (hard ? PRICES.high : PRICES.some) / by) * by
-  /** FP-07: new glass with its labor, for so many windows. */
+  /** FP-07: new glass with its labor, for so many windows: never $1,000 and more, which the longest bills have no room for. */
   const glass = (windows: number): number =>
-    (hard ? between(random, 16, 20) : between(random, 13, 16)) * 10 * windows
+    (hard ? between(random, 16, windows > 4 ? 19 : 20) : between(random, 13, 16)) * 10 * windows
   /** The four extras at a window, in any order. */
   const extras = (): (typeof AT_WINDOWS)[number][] => {
     const left = [...AT_WINDOWS]
