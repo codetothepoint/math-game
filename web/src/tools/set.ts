@@ -9,6 +9,3 @@ export const calculatorOf = (world: number): Calculator | null =>
 /** From left to right: the notepad is in the window's corner itself. */
 export const toolsOf = (world: number): readonly Tool[] =>
   calculatorOf(world) ? ['calc', 'pad'] : ['pad']
-
-/** The worlds whose stalls leave room for the tools' buttons. Once all of them do, this goes. */
-export const READY: readonly number[] = [9]

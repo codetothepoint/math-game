@@ -78,7 +78,10 @@ export function sceneOf(at: Layout): Scene & { readonly canW: number; readonly f
     play.h * (at.shape === 'square' ? 0.22 : 0.19),
   )
   // Under the cans the keeper's words come in the middle of what is left over the buttons, so there is room to stand lower.
-  const lower = Math.max(0, (view.bottom - play.y - play.h) / 2 - 86 * dp)
+  const lower =
+    at.shape === 'square'
+      ? Math.max(0, Math.min((view.bottom - play.y - play.h) / 2 - 86 * dp, 30 * dp))
+      : 0
   const foot = play.y + play.h - (at.shape === 'wide' ? 4 : 14) + lower
   const quay = foot - canW * (at.shape === 'square' ? 0.66 : 0.86)
   const deep = quay - play.y

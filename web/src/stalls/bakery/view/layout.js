@@ -1,5 +1,6 @@
 // Where everything in the Bakery goes, in CSS pixels, for any window (specs/stalls/w04-bakery.md BK-73 to BK-78,
 // specs/equation-building.md EQ-22 to EQ-24). Pure: no drawing, no document.
+import { buttonsAt, submitAt } from '../../../tools/place.ts'
 import { compare, frac } from '../logic/index.ts'
 
 /** What a written piece takes of its line, and how far apart lines are (EQ-23). */
@@ -20,14 +21,17 @@ export function measure({ W, H, safe }, round, why) {
   const one = H < 480 && W > H,
     tall = W / H < 0.9,
     rows = one ? 1 : tall ? 3 : 2
-  // EQ-22: 88, 148 or 276 dp of bench, above the bottom safe inset.
-  const T = one ? 88 : tall ? 276 : 148,
+  // TS-59: the notepad has the window's corner. Upright, the buttons have a row of their own under the board.
+  const [pad] = buttonsAt(W, H, safe, 1, 54),
+    row = 80
+  // EQ-22: 88, 148 or 348 dp of bench, above the bottom safe inset.
+  const T = one ? 88 : tall ? 268 + row : 148,
     by = H - T - safe.bottom
   const s = one ? Math.min(by / 152, (W - 350) / 216) : Math.min(W / 216, by / 152)
   const spare = W - 216 * s,
     wide = one || spare >= 330
   const cx = wide ? right - (one ? 128 : Math.max(16, spare * 0.3)) - 108 * s : W / 2
-  const M = { W, H, left, right, top: safe.top, one, tall, rows, T, by, s, cx, wide }
+  const M = { W, H, left, right, top: safe.top, one, tall, rows, T, by, s, cx, wide, pad }
   M.sy = by - 152 * s
   M.X = (x) => cx + x * s
   M.Y = (y) => M.sy + y * s
@@ -38,27 +42,29 @@ export function measure({ W, H, safe }, round, why) {
   M.pileScale = step < 60 ? 0.92 : 1
   M.piles = round.piles.map((pile, i) => ({
     pile,
-    x: left + (slim ? 36 : 56) + i * step,
+    x: left + (slim ? 36 : one ? 42 : 56) + i * step,
     y: tall ? by + 44 : by + T / 2 + (one ? 1 : 0),
   }))
-  M.pilesRight = left + 28 + n * 66
+  M.pilesRight = left + (one ? 14 : 28) + n * 66
   const at = (x, y, w, h) => ({ x: right - x, y, w, h })
   M.go = one
     ? at(124, safe.top + 12, 112, 56)
     : tall
-      ? at(slim ? 108 : 124, by + 16, slim ? 96 : 112, 56)
-      : at(126, why ? by + 20 : by + (T - 56) / 2, 112, 56)
+      ? why
+        ? at(124, pad.y, 112, 54)
+        : submitAt(W, H, safe, 54, 180)
+      : at(126, why ? by + 20 : by + 8, 112, 56)
   M.again = one
     ? at(124, safe.top + 78, 112, 48)
     : tall
-      ? at(248, by + 20, 112, 48)
+      ? at(248, pad.y + 3, 112, 48)
       : at(126, by + 88, 112, 48)
   M.board = tall
-    ? { x: left + 8, y: by + 84, w: right - left - 16, h: T - 92 }
+    ? { x: left + 8, y: by + 84, w: right - left - 16, h: T - 84 - row }
     : {
         x: M.pilesRight + 8,
         y: by + 6,
-        w: (one ? right - 10 : right - 138) - M.pilesRight - 8,
+        w: (one ? pad.x - 6 : right - 138) - M.pilesRight - 8,
         h: T - 12,
       }
   // GF-20: the menu button in the corner, or just left of Submit on one-line windows, and Learn how between.
@@ -80,9 +86,7 @@ export function measure({ W, H, safe }, round, why) {
  * place (EQ-08). `at` spreads it open where the `+` in hand would go (EQ-03). A line that can't hold it all scrolls (EQ-24).
  */
 export function layoutEquation(M, eq, amount, { at = null, gaps = false, scroll = 0 } = {}) {
-  const b = M.board,
-    x0 = b.x + 12,
-    x1 = b.x + b.w - 12
+  const b = M.board
   const terms = [...eq.terms],
     pluses = [...eq.pluses]
   if (at) {
@@ -91,17 +95,22 @@ export function layoutEquation(M, eq, amount, { at = null, gaps = false, scroll 
     pluses.splice(i, 0, { fake: true })
   }
   const widthOf = (cells) => cells.reduce((sum, c) => sum + c.w, 0)
+  const aw = amount.d === 1 ? 40 : AMOUNT,
+    tail = EQUALS + aw
+  // On the one line beside the notepad a long equation stands a little closer, before it scrolls.
+  const long = terms.length * (TERM + PLUS) - PLUS + tail,
+    close = M.one && long > b.w - 24 ? 2 : 0,
+    x0 = b.x + 12 - close * 2,
+    x1 = b.x + b.w - 12 + close * 2
   const units = terms.map((term, i) => {
     const u = []
     if (gaps && !i) u.push({ type: 'gap', term, side: -1, w: GAP })
-    u.push({ type: 'term', term, w: TERM })
+    u.push({ type: 'term', term, w: TERM - close })
     if (gaps) u.push({ type: 'gap', term, side: 1, w: GAP })
-    if (pluses[i]) u.push({ type: 'plus', plus: pluses[i], w: PLUS })
+    if (pluses[i]) u.push({ type: 'plus', plus: pluses[i], w: PLUS - close })
     return u
   })
-  const aw = amount.d === 1 ? 40 : AMOUNT,
-    tail = EQUALS + aw,
-    room = x1 - x0,
+  const room = x1 - x0,
     lines = []
   let cells = [],
     w = 0

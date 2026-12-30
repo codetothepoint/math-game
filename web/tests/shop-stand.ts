@@ -1,5 +1,6 @@
 // One of the seven shops, open on a pretend window, with a clock the test turns by hand (specs/stalls/w04-octus-shops.md §9).
 import { vi } from 'vitest'
+import { makePen, type Drawn } from './drawn-words.ts'
 import type { StallGame, StallHost, StallModule } from '../src/stalls/types.ts'
 import { withTools } from '../src/tools/open.ts'
 import type { makeTools } from '../src/tools/tools.ts'
@@ -31,6 +32,8 @@ export const wideOf = (words: string, size: number, byHand = false): number =>
     (sum, c) => sum + ((byHand ? hand : print).get(c) ?? 0.6) * size,
     0,
   )
+const CANVASES: readonly string[] = ['room', 'work', 'live']
+const pens = new WeakMap<HTMLCanvasElement, ReturnType<typeof makePen>>()
 /**
  * Words are as wide in the test as the game's own fonts have them. The drawing's ruler is made once, as its file is read, so
  * this is called before that (`vi.hoisted`), and what it answers puts back what was there.
@@ -40,7 +43,7 @@ export function letters(): () => void {
   let [size, byHand] = [16, false]
   // The same few words are measured over and over: how wide each is at a size of 1.
   const known = [new Map<string, number>(), new Map<string, number>()] as const
-  HTMLCanvasElement.prototype.getContext = (() => ({
+  const ruler = {
     set font(f: string) {
       size = parseFloat(/([\d.]+)px/.exec(f)?.[1] ?? '16')
       byHand = f.includes('Kalam')
@@ -51,7 +54,8 @@ export function letters(): () => void {
       all.set(t, one)
       return { width: one * size }
     },
-  })) as unknown as typeof real
+  }
+  HTMLCanvasElement.prototype.getContext = (() => ruler) as unknown as typeof real
   return () => {
     HTMLCanvasElement.prototype.getContext = real
   }
@@ -114,6 +118,39 @@ export function inkOf(from: Element): Ink[] {
   return out
 }
 
+/** Where a word stands in the window, as a browser has it: from under its line to over its big letters. */
+export function wordBox(node: Element, [W, H]: Size): DOMRect {
+  const size = Number(node.getAttribute('font-size') ?? 0)
+  const wide = wideOf(
+    node.textContent,
+    size,
+    (node.getAttribute('font-family') ?? '').includes('Kalam'),
+  )
+  const anchor = node.getAttribute('text-anchor')
+  const at = (name: string): number => Number(node.getAttribute(name) ?? 0)
+  let [x, y] = [at('x') - (anchor === 'middle' ? wide / 2 : anchor === 'end' ? wide : 0), at('y')]
+  y -= size * 0.95
+  let [w, h] = [wide, size * 1.2]
+  for (let up: Element | null = node; up; up = up.parentElement) {
+    if (up.tagName.toLowerCase() === 'svg') {
+      const [l = 0, t = 0, all = W, high = H] = (up.getAttribute('viewBox') ?? '')
+        .split(/[ ,]+/)
+        .filter(Boolean)
+        .map(Number)
+      return new DOMRect(((x - l) * W) / all, ((y - t) * H) / high, (w * W) / all, (h * H) / high)
+    }
+    // Moved, turned and sized by turns, the last one first.
+    const steps = [...(up.getAttribute('transform') ?? '').matchAll(/(\w+)\(([^)]*)\)/g)]
+    for (const [, what, how = ''] of steps.toReversed()) {
+      const [a = 0, b] = how.split(/[ ,]+/).filter(Boolean).map(Number)
+      if (what === 'translate') [x, y] = [x + a, y + (b ?? 0)]
+      if (what === 'scale') [x, y, w, h] = [x * a, y * (b ?? a), w * a, h * (b ?? a)]
+    }
+    if (up.tagName.toLowerCase() === 'g' && w < 0) [x, w] = [x + w, -w]
+  }
+  return new DOMRect(x, y, w, h)
+}
+
 let frames: FrameRequestCallback[] = []
 let clock = 0
 let size: Size = WINDOWS.tall
@@ -126,10 +163,26 @@ export function setUp(): void {
   clock = 0
   games = []
   make = null
+  vi.stubGlobal('Path2D', function (): object {
+    return new Proxy({}, { get: () => () => undefined })
+  })
   vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f))
   const rect = (): DOMRect => new DOMRect(0, 0, ...size)
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(rect)
-  vi.spyOn(SVGElement.prototype, 'getBoundingClientRect').mockImplementation(rect)
+  vi.spyOn(SVGElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: SVGElement,
+  ) {
+    return this.tagName.toLowerCase() === 'text' ? wordBox(this, size) : rect()
+  })
+  // The first stalls draw on the canvases of a page of their own, and what they write there is looked at.
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+    this: HTMLCanvasElement,
+  ) {
+    if (!CANVASES.includes(this.id)) return null
+    const own = pens.get(this) ?? makePen()
+    pens.set(this, own)
+    return own.pen
+  } as unknown as typeof HTMLCanvasElement.prototype.getContext)
   const styles = globalThis.getComputedStyle
   vi.stubGlobal('getComputedStyle', (el: Element) => {
     if (el.id !== 'safe' || !edges) return styles(el)
@@ -190,15 +243,20 @@ export interface Open {
   readonly safe?: Edges
   readonly calm?: boolean
   readonly kept?: string | null
+  /** Its world, which says which tools it has: without it they are World 9's. */
+  readonly world?: number
   /** What was in the tools, and who is told what is in them now. */
   readonly tools?: { read(): string | null; write(text: string | null): void }
 }
 export function open(
   part: StallModule,
-  { window = WINDOWS.tall, safe, calm = false, kept = null, tools }: Open = {},
+  { window = WINDOWS.tall, safe, calm = false, kept = null, tools, world = 9 }: Open = {},
 ) {
   size = window
   edges = safe ?? null
+  // The first stalls ask the page itself how big it is.
+  vi.stubGlobal('innerWidth', window[0])
+  vi.stubGlobal('innerHeight', window[1])
   const box = document.createElement('div')
   document.body.append(box)
   const played: string[] = []
@@ -225,7 +283,7 @@ export function open(
   const game =
     make === null
       ? part.open(box, host)
-      : withTools(part, make, 9)(box, host, {
+      : withTools(part, make, world)(box, host, {
           read: () => tools?.read() ?? null,
           write: (text) => {
             notes.push(text)
@@ -276,7 +334,11 @@ export function open(
         )
       })
       .map((node) => {
-        const [x = 0, y = 0] = [...node.style.transform.matchAll(/-?[\d.]+/g)].map(Number)
+        const [dx = 0, dy = 0] = [...node.style.transform.matchAll(/-?[\d.]+/g)].map(Number)
+        const [x, y] = [
+          dx + (parseFloat(node.style.left) || 0),
+          dy + (parseFloat(node.style.top) || 0),
+        ]
         const [w, h] = [parseFloat(node.style.width), parseFloat(node.style.height)]
         return { node, x, y, w, h, middle: [x + w / 2, y + h / 2] as const }
       })
@@ -302,6 +364,11 @@ export function open(
     bars,
     layer,
     notes,
+    /** What is written on its canvases, where it draws on those. */
+    drawn: (): (Drawn & { readonly size: number })[] =>
+      [...root.querySelectorAll('canvas')].flatMap((c) =>
+        (pens.get(c)?.words ?? []).map((w) => ({ ...w, size: w.spot[3] / 0.72 })),
+      ),
     /** What the calculator's display has written, and what the tools say to a screen reader. */
     display: () => layer?.getElementById('display')?.textContent ?? '',
     toolSaid: () => layer?.getElementById('say')?.textContent ?? '',

@@ -264,7 +264,7 @@ The owner, Dec 29 and 30: "I think we need to add a calculator widget to each ga
 
 **Scope**, a branch to each world:
 - [x] The notepad, the calculator over it all, and both in every shop of Halflife Hollow
-- [ ] The notepad in World 4's 18 shops: each leaves the corner free, and World 4 goes on the list of `web/src/tools/set.ts`, or the list goes
+- [x] The notepad in World 4's 18 shops: each leaves the corner free, and the test takes every built stall of every world
 
 **Gate:** a test opens every shop of the world and finds the same buttons in the same place, with nothing under them, and what the player needs in view beside an open tool. Then the owner plays them on his phone. Review gate as for every milestone.
 

@@ -64,22 +64,22 @@ button:focus-visible {
   left: 0;
   top: 0;
   pointer-events: auto;
-  border: 2.4px solid #223a4c;
+  border: 2.4px solid var(--line, #223a4c);
   border-radius: 13px;
-  background: #4f7388;
-  box-shadow: 0 6px 0 #2b4558;
+  background: var(--face, #4f7388);
+  box-shadow: 0 6px 0 var(--edge-of, #2b4558);
 }
 .opens:focus-visible {
   box-shadow:
     0 0 0 5px var(--ink),
-    0 6px 0 #2b4558;
+    0 6px 0 var(--edge-of, #2b4558);
 }
 .opens > svg {
   display: block;
 }
 /* pressed in, as long as its tool is open */
 .opens[aria-expanded='true'] {
-  background: #8fb7bd;
+  background: var(--open, #8fb7bd);
   box-shadow: inset 0 5px 0 rgb(34 58 76 / 45%);
 }
 .opens[aria-expanded='true'] > svg {
@@ -96,7 +96,7 @@ button:focus-visible {
   pointer-events: auto;
   border: 2.6px solid var(--ink);
   border-radius: 14px;
-  background: #5c7383;
+  background: var(--panel, #5c7383);
   box-shadow: 4px 7px 0 rgb(40 25 50 / 34%);
   touch-action: none;
   animation: comes 0.12s ease-out;

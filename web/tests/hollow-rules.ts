@@ -17,14 +17,14 @@ export interface Seen {
   readonly size: number
   readonly spot: Spot
 }
-/** All that is written on a layer, and where in the window. */
-export function seen(g: Stand, layer: string): Seen[] {
+/** All that is written on a layer, and where in the window. `bare`: the words alone, without the chip they are on. */
+export function seen(g: Stand, layer: string, bare = false): Seen[] {
   const node = g.root.getElementById(layer)
   if (!node) return []
   const [l = 0, t = 0, w = 1] = (node.getAttribute('viewBox') ?? '').split(/[ ,]+/).map(Number)
   const wide = document.body.firstElementChild ? node.getBoundingClientRect().width : 1
   const k = wide / w
-  const of = (i: Ink): Spot => i.on?.spot ?? i.spot
+  const of = (i: Ink): Spot => (bare ? null : i.on?.spot) ?? i.spot
   return inkOf(node).map((i) => {
     const [x, y, iw, ih] = of(i)
     return { words: i.words, size: i.size * k, spot: [(x - l) * k, (y - t) * k, iw * k, ih * k] }

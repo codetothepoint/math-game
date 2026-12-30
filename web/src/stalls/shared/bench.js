@@ -1,5 +1,6 @@
 // The bench a player works at in the port's stalls (specs/stalls/w04-warehouse-floor.md WF-40): the docket, the counter wheels
 // and Submit, and the top bar over the scene, for any window, in CSS pixels. Pure: no drawing, no document.
+import { buttonsAt, footOf, submitAt } from '../../tools/place.ts'
 import { clamp } from './pen.js'
 import { counterAt, counterSize } from './wheels.js'
 
@@ -19,7 +20,7 @@ export const over = (a, b) =>
 
 /**
  * The window measured: `desk` is the bench, `scene` what is left for the job. `after` is once the result shows, when two buttons
- * stand where Submit was. Loading Dock, that has a lever and no Submit, sets out a bench of its own.
+ * stand where Submit was. The notepad has the window's corner until then (TS-59). Loading Dock, that has a lever and no Submit, sets out a bench of its own.
  */
 export function benchAt({ W, H, safe }, wheels, { after = false } = {}) {
   const left = safe.left,
@@ -30,24 +31,34 @@ export function benchAt({ W, H, safe }, wheels, { after = false } = {}) {
     big = clamp(Math.min(W / 800, H / 832), 0.92, 1.35),
     // Beside the bench's wheels and its button, the docket has at least this.
     group = Math.min(right - left - 24, 940 * big),
+    [pad] = buttonsAt(W, H, safe, 1, 54),
     spare = group - (122 + 14 + 18) * big - 200,
     narrow = !wide && (right - left < 600 || counterSize(wheels, big, 0).w > spare),
     k = wide || narrow ? 1 : big,
+    // Upright, the wheels stand at the notepad's left. Five of them leave it no room there on the narrowest phones: they go over it.
+    beside = pad.x - 6 - left - 2,
+    over = narrow && counterSize(wheels, k, 0).w > beside,
     // CW-08: the wheels are narrower before the job is.
     size = counterSize(
       wheels,
       k,
-      wide ? Math.max(W * 0.3, 252) : narrow ? right - left - 4 : spare,
+      wide ? Math.max(W * 0.3, 252) : narrow ? (over ? right - left - 4 : beside) : spare,
     ),
     many = wheels > 3,
     small = right - left < 400
   // The docket's writing goes close to its edges where more is written on a small one.
   const M = { W, H, safe, left, right, top, foot, wide, narrow, k, tight: many && (wide || narrow) }
+  M.pad = pad
   if (wide) {
     const w = Math.max(252, size.w),
       x = right - w - 8
     M.desk = { x: x - 10, y: 0, w: W - x + 10, h: H }
-    M.go = { x: x + (after ? w / 2 + 4 : 0), y: foot - 64, w: after ? w / 2 - 4 : w, h: 56 }
+    const low = footOf(W, H, safe),
+      tall = Math.min(56, 66 - low)
+    M.go = after
+      ? { x: x + w / 2 + 4, y: foot - 64, w: w / 2 - 4, h: 56 }
+      : { x, y: foot - low - tall, w: pad.x - 8 - x, h: tall }
+    M.pad = { ...pad, y: M.go.y, h: tall }
     M.again = { x, y: foot - 64, w: w / 2 - 4, h: 56 }
     const cy = foot - 72 - size.h
     M.counter = counterAt(x + (w - size.w) / 2, cy, wheels, k, size.w)
@@ -58,20 +69,37 @@ export function benchAt({ W, H, safe }, wheels, { after = false } = {}) {
       : { x, y: top + 12, w: w - 56, h: cy - 14 - (top + 12) }
     M.scene = { x: left, y: top, w: x - 10 - left, h: foot - top }
   } else if (narrow) {
-    const sheet = wheels > 4 ? 126 : 116,
+    const sheet = over ? 100 : wheels > 4 ? 126 : 116,
       [head, gap] = many && H < 700 ? [14, 9] : [16, 14],
-      h = head + sheet + gap + size.h + gap,
+      row = over ? foot - pad.y : 0,
+      h = head + sheet + gap + size.h + gap + row,
       y = foot - h,
       bw = many && small ? 100 : 116,
       [nh, ah, between] = [60, 50, 8],
       both = nh + between + ah
     M.desk = { x: 0, y, w: W, h: H - y }
-    M.docket = { x: left + 10, y: y + head + 2, w: right - left - bw - 28, h: sheet - 4 }
+    M.docket = {
+      x: left + 10,
+      y: y + head + 2,
+      w: right - left - (over ? 20 : bw + 28),
+      h: sheet - 4,
+    }
     const bx = right - 10 - bw,
       by = y + head - 2 + (sheet - both) / 2 + 1
     M.go = { x: bx, y: after ? by : by + (both - 64) / 2, w: bw, h: after ? nh : 62 }
     M.again = { x: bx, y: by + nh + between, w: bw, h: ah }
-    M.counter = counterAt((left + right - size.w) / 2, y + head + sheet + gap, wheels, k, size.w)
+    if (over) {
+      M.go = after ? { x: bx, y: pad.y, w: bw, h: 54 } : submitAt(W, H, safe, 54, 180)
+      M.again = { x: bx - 8 - bw, y: pad.y + 2, w: bw, h: ah }
+    }
+    const middle = (left + right - size.w) / 2
+    M.counter = counterAt(
+      over ? middle : Math.min(middle, pad.x - 6 - size.w),
+      y + head + sheet + gap,
+      wheels,
+      k,
+      size.w,
+    )
     M.scene = { x: left, y: top, w: right - left, h: y - top }
   } else {
     const h = size.h + 34 * k,
@@ -83,7 +111,9 @@ export function benchAt({ W, H, safe }, wheels, { after = false } = {}) {
       gh = 66 * k,
       ah = Math.max(50, 52 * k),
       cy = y + 20 * k
-    M.go = { x: bx, y: after ? cy + 4 : cy + (size.h - gh) / 2, w: bw, h: gh }
+    // Over the notepad, where it isn't beside it.
+    const least = bx + bw > pad.x - 8 ? pad.y - 12 - gh : Infinity
+    M.go = { x: bx, y: after ? cy + 4 : Math.min(cy + (size.h - gh) / 2, least), w: bw, h: gh }
     M.again = { x: bx, y: cy + 4 + gh + 12, w: bw, h: ah }
     M.counter = counterAt(bx - 14 * k - size.w, cy, wheels, k, size.w)
     M.docket = { x: x0, y: cy, w: M.counter.x - 18 * k - x0, h: size.h }

@@ -1,6 +1,8 @@
 // The frame round each shop (specs/stalls/w04-octus-shops.md, specs/stalls/w04-port-shops.md): the keeper and what they say, the big buttons,
 // the lessons, which round comes next, and saving. It stands on the town games' stage, which has the window, the finger, the
 // keys and the reactions.
+import { barAt, COST, FULL, roomFor, type Room } from '../../tools/room.ts'
+import { footOf, LEAST, submitAt } from '../../tools/place.ts'
 import { People } from '../../places/hearthbake/people.js'
 import { makeStage, type Edges, type Fit, type Key } from '../../town-games/stage.ts'
 import { localDay } from '../shared/day.ts'
@@ -9,6 +11,8 @@ import { seededRandom, type RandomSource } from '../shared/random.ts'
 import type { Box } from '../bakery/view/layout.js'
 import { LESSON_MS, lessonPage, type LessonButton } from '../bakery/view/lesson.js'
 import { button, INK, widthOf, wrap } from '../bakery/view/writing.js'
+import { keysIn, wordsIn } from '../shared/shown.ts'
+import { TESSERA } from '../shared/tool-skin.ts'
 import type { StallGame, StallHost } from '../types.ts'
 import { besideSvg, besideTool, type Card } from './beside.ts'
 import { roomOf, rowAt, rowsOf } from './board.ts'
@@ -155,13 +159,70 @@ export function openShop<R extends Round>(
     if (!tools || !at) return
     const { dp } = at.view
     const high = place ? place.buttons.submit.h / dp : 54
-    const room = pixels(game.room?.() ?? place?.room ?? at.play)
+    const own = game.room?.() ?? place?.room
+    if (!own) {
+      // Only when it opens: what the scene shows is what it keeps off.
+      if (tools.open) free = findRoom()
+      else if (way) setWay(false)
+      tools.at({ high, room: free ?? pixels(at.play), ...(kind.skin ? {} : { skin: TESSERA }) })
+      return
+    }
+    const room = pixels(own)
     const facts = tools.open ? game.facts?.() : null
     const all = facts?.all.map((q) => ({ ...q, at: pixels(q.at) })) ?? []
     const beside = besideTool(room, all, facts?.title ?? '')
     said = beside.card
     factsG.innerHTML = said ? besideSvg(said, all, facts?.title ?? '', kind.skin) : ''
     tools.at({ high, room: beside.room })
+  }
+  /** TS-59: where an open tool hides the least of what is read and worked with, for a shop that has no place kept for it. */
+  let free: Rect | null = null
+  /** Where it would hide a number or much of what the player works with, the shop's things make way for it, if that helps. */
+  let way = false
+  function findRoom(): Rect {
+    if (way) setWay(false)
+    const found = freeRoom()
+    if (found.cost < COST.hold / 2) return found
+    setWay(true)
+    const other = freeRoom()
+    if (other.cost < found.cost - COST.hold / 4) return other
+    setWay(false)
+    return found
+  }
+  function setWay(yes: boolean): void {
+    way = yes
+    setOut()
+    // What a shop draws only as its next frame comes is drawn now, for `freeRoom` to see.
+    if (yes) game.frame?.(0, 0)
+  }
+  /** What is left of the shop's own room at the right of the panel, or over it where the window is upright. */
+  function besidePanel({ play: r, shape, view: v, ...rest }: Layout): Layout {
+    const { dp, safe } = v
+    if (shape === 'wide') {
+      const x = Math.max(r.x, v.left + (safe.left + (now.W > 720 ? FULL : LEAST.w) + 12) * dp)
+      return { ...rest, shape, view: v, play: { ...r, x, w: r.x + r.w - x } }
+    }
+    const { W, H } = now
+    const low = v.bottom - (safe.bottom + footOf(W, H, safe) + 54 + LEAST.h + 16) * dp
+    return { ...rest, shape, view: v, play: { ...r, h: Math.min(r.h, low - r.y) } }
+  }
+  function freeRoom(): Room {
+    const { W, H, safe } = now
+    const corner = box.getBoundingClientRect()
+    const big = bigNodes()
+    return roomFor(W, H, safe, [
+      ...barAt(W, safe),
+      ...wordsIn(art, { x: corner.left, y: corner.top }),
+      ...(game.reads?.() ?? []).map((r) => ({ at: pixels(r), cost: COST.read, whole: true })),
+      ...wordsIn(lineG, { x: corner.left, y: corner.top }, COST.line),
+      ...keysIn(keysBox, (b) => big.includes(b)),
+      // The notepad's own button puts it away.
+      {
+        at: { x: W - safe.right - 66, y: H - safe.bottom - 78, w: 66, h: 78 },
+        cost: COST.never,
+        whole: true,
+      },
+    ])
   }
   /** The card beside an open tool that says what that hides. */
   let said: Card | null = null
@@ -507,6 +568,11 @@ export function openShop<R extends Round>(
   /** Where the shop puts the frame's things, if it does. */
   let place: Place | null = null
   function layout(): void {
+    way = false
+    setOut()
+    placeTools()
+  }
+  function setOut(): void {
     const view = stage.view()
     const [W, H] = [(view.right - view.left) / view.dp, (view.bottom - view.top) / view.dp]
     const { safe, dp } = view
@@ -555,6 +621,7 @@ export function openShop<R extends Round>(
       }
     }
     if (kind.stand && !place) keeper = { ...keeper, ...kind.stand(at) }
+    if (way) at = besidePanel(at)
     const { left, top, right, bottom } = view
     room.setAttribute('viewBox', [left, top, right - left, bottom - top].map(f).join(' '))
     room.innerHTML = kind.room(at)
@@ -566,7 +633,6 @@ export function openShop<R extends Round>(
     dirty = true
     topBar()
     game.layout()
-    placeTools()
     drawLine()
     drawButtons()
     drawLesson()
@@ -681,6 +747,8 @@ export function openShop<R extends Round>(
     const y = H - safe.bottom - 14 - 54
     const own = place?.buttons
     const big = { x: right - 150, y, w: 150, h: 54 }
+    // The notepad has the corner, and Submit is at its left; beside a result it isn't there (TS-59).
+    const send = submitAt(W, H, safe, 54, 164)
     const small = { x: right - 150 - 12 - 118, y, w: 118, h: 54 }
     // Both ways out of the round share the top bar between the game's own two buttons.
     const room = W - safe.left - safe.right - 2 * 62
@@ -706,7 +774,7 @@ export function openShop<R extends Round>(
       ],
       ['again', to('again', small), done, true, { fill: '#4f86c6', edge: '#305a8c', size: 20 }],
       ['next', to('next', big), done, true, {}],
-      ['submit', to('submit', big), !done && !(phase === 'show' && place?.clears), live, {}],
+      ['submit', to('submit', send), !done && !(phase === 'show' && place?.clears), live, {}],
     ]
     buttonsG.innerHTML = show
       .filter(([, , shown]) => shown)

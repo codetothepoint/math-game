@@ -71,8 +71,8 @@ function make(shop: Shop): ShopGame<Errand> {
   let kept: { key: string; plan: Plan } | null = null
   function p(): Plan {
     const l = shop.at()
-    const { left, top, right, bottom } = l.view
-    const key = [now().id, left, top, right, bottom].join()
+    const { x, y, w, h } = l.play
+    const key = [now().id, l.view.dp, x, y, w, h].join()
     if (kept?.key !== key) kept = { key, plan: plan(l, now()) }
     return kept.plan
   }

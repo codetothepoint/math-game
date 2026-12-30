@@ -2,11 +2,14 @@
 // keyboard and a screen reader have, and the lesson over everything, with the round waiting underneath
 // (specs/towns-and-stalls.md TS-34, specs/game-flow.md GF-22, GF-28, GF-31). What is on it is the stall's.
 import { makeScope } from '../../drawing/scope.js'
+import { barAt, COST, roomFor } from '../../tools/room.ts'
 import { inside } from './bench.js'
 import { placeKeys } from './keys.js'
 import css from './page.css?inline'
 import { LESSON_MS } from './lesson-sheet.js'
 import { FACES } from './pen.js'
+import { keysIn } from './shown.ts'
+import { TESSERA } from './tool-skin.ts'
 
 const HTML = `
 <canvas id="room" aria-hidden="true"></canvas>
@@ -68,7 +71,23 @@ export function makePage(host, env, stall) {
     topBar()
     old.room = old.work = old.live = true
     drawKeys()
+    placeTools()
     kick()
+  }
+  /** TS-59: where the notepad opens, and what the stall says it is to keep off there. */
+  let keepOff = () => [],
+    room0 = null
+  function placeTools() {
+    const { tools } = env
+    if (!tools || !M) return
+    if (tools.open || !room0)
+      room0 = roomFor(M.W, M.H, M.safe, [
+        ...barAt(M.W, M.safe),
+        ...keysIn(keys, (b) => ['learn', 'go'].includes(b.dataset.id)),
+        { at: { x: M.pad.x - 6, y: M.pad.y - 6, w: 66, h: M.H }, cost: COST.never, whole: true },
+        ...keepOff(),
+      ])
+    tools.at({ high: M.pad.h, room: room0, skin: TESSERA })
   }
   function again(...what) {
     for (const k of what) old[k] = true
@@ -260,6 +279,11 @@ export function makePage(host, env, stall) {
     focusOn,
     openLesson,
     hold,
+    /** `makeWay`: the stall sets its things out anew while it is open. */
+    tools(off, makeWay = false) {
+      keepOff = off
+      env.tools?.on(makeWay ? relayout : placeTools)
+    },
     get M() {
       return M
     },

@@ -5,9 +5,13 @@
 //   save(state)        called at every change
 //   play(name, step)   a sound effect
 //   topBar({ menuRight, menuBottom, hidden })  where the bar's pieces go, and whether a lesson covers it
+//   tools              the notepad over it (TS-59)
 //   calm, random
 import { makeScope } from '../../../drawing/scope.js'
+import { barAt, COST, roomFor } from '../../../tools/room.ts'
 import { placeKeys } from '../../shared/keys.js'
+import { keysIn, wordsIn } from '../../shared/shown.ts'
+import { TESSERA } from '../../shared/tool-skin.ts'
 import {
   add,
   boardOf,
@@ -232,6 +236,7 @@ export function makeBakery(host, env) {
     }
     Object.assign(A, restPose())
     layers.fx.replaceChildren()
+    tools?.show(true)
     relayout()
     keep()
   }
@@ -274,8 +279,33 @@ export function makeBakery(host, env) {
     drawBubble()
     drawPanel()
     drawLesson()
+    placeTools()
     kick()
   }
+  /** TS-59: the notepad opens where it hides the least of what is read and worked with. */
+  const { tools } = env
+  function placeTools() {
+    if (!tools || !M) return
+    if (tools.open || !free) free = freeRoom()
+    tools.at({ high: M.pad.h, room: free, skin: TESSERA })
+  }
+  let free = null
+  function freeRoom() {
+    const { left, top } = svg.getBoundingClientRect(),
+      corner = { x: left, y: top }
+    return roomFor(M.W, M.H, M.safe, [
+      ...barAt(M.W, M.safe),
+      ...(M.one
+        ? [{ at: { ...M.go, x: M.go.x - 58, w: 170 }, cost: COST.never, whole: true }]
+        : []),
+      ...['scene', 'live', 'writeClip', 'pin', 'piles'].flatMap((n) => wordsIn(layers[n], corner)),
+      ...wordsIn(layers.bubble, corner, COST.line),
+      ...keysIn(keys, (k) => ['learn', 'go'].includes(k.dataset.id)),
+      { at: M.board, cost: COST.hold },
+      { at: { x: M.pad.x - 6, y: M.pad.y - 6, w: 66, h: M.H }, cost: COST.never, whole: true },
+    ])
+  }
+  tools?.on(placeTools)
   const lay = (at = null) =>
     layoutEquation(M, eq, amount(), {
       at,
@@ -950,6 +980,7 @@ export function makeBakery(host, env) {
     refusal = null
     phase = 'bake'
     play('press')
+    tools?.show(false)
     const values = eq.values()
     end = finishBatch(st, batch, values)
     st = end.state
