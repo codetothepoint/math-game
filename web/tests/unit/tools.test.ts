@@ -1,0 +1,382 @@
+// The notepad and the calculator over every shop that has them (specs/towns-and-stalls.md TS-59, TS-60,
+// specs/stalls/w09-hollow-shops.md §4): the same buttons in the same place, what an open one leaves in view, and what is kept.
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { BUILT_STALLS, type BuiltStall } from '../../src/stalls/registry.ts'
+import { ROUNDS as NIGHTS } from '../../src/stalls/culture-room/rounds.ts'
+import { ROUNDS as OFFERS } from '../../src/stalls/savings-office/rounds.ts'
+import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
+import { LABEL, shapeOf } from '../../src/stalls/shop/shop.ts'
+import { splitOf } from '../../src/stalls/shop/split.ts'
+import { ROUNDS as VINES } from '../../src/stalls/vine-wall/rounds.ts'
+import {
+  createSaveStore,
+  createSession,
+  newSave,
+  readSave,
+  writeSave,
+} from '../../src/game/save.ts'
+import { buttonsAt, footOf, marginOf } from '../../src/tools/place.ts'
+import { calculatorOf, READY, toolsOf } from '../../src/tools/set.ts'
+import type { Edges } from '../../src/town-games/stage.ts'
+import { ALL, NONE, NOTCHED, viewOf, type Size } from '../culture-stand.ts'
+import { clash, faults, seen, type Spot } from '../hollow-rules.ts'
+import { open, run, setUpHollow, tidy, type Open, type Stand } from '../shop-stand.ts'
+
+/** The words are as wide as in the game. */
+const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
+beforeAll(putBack)
+beforeEach(setUpHollow)
+afterEach(tidy)
+
+const [CALC, PAD] = ['Calculator', 'Notepad']
+const SHOPS = BUILT_STALLS.filter((b) => b.world === 9)
+/** A shop at a level, which begins with that level's first round. */
+const at = (level: number): string =>
+  JSON.stringify({
+    ...{ v: 1, level, climb: 0, fall: 0, run: 0, stars: 0, reachedLevel4: false },
+    ...{ lastVisitDay: '2999-01-01', dayCheck: null, met: [], lastId: null, unfinished: null },
+  })
+const shop = async ({ load }: BuiltStall, level: number, how: Open): Promise<Stand> => {
+  const g = open(await load(), { calm: true, kept: at(level), ...how })
+  run(0.3)
+  return g
+}
+const spotOf = (r: {
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
+}): Spot => [r.x, r.y, r.w, r.h]
+const WINDOWS: readonly (readonly [Size, Edges])[] = [
+  ...ALL.map((w) => [w, NONE] as const),
+  ...NOTCHED,
+]
+const titled = ([w, h]: Size, safe: Edges): string =>
+  `${String(w)} by ${String(h)}${safe === NONE ? '' : ' with a notch'}`
+/** The lowest phone on its side, less its edges: there an open tool lies over a little of the paper as well. */
+const lowest = ([w]: Size, safe: Edges): boolean => w === 568 && safe !== NONE
+
+describe('which tools a stall has (TS-60)', () => {
+  it('goes by the world alone: the notepad always, and the calculator from grade 6', () => {
+    const all = Array.from({ length: 12 }, (_, i) => i + 1)
+    for (const world of all) expect(toolsOf(world).at(-1)).toBe('pad')
+    expect(all.filter((w) => toolsOf(w).includes('calc'))).toEqual([6, 7, 8, 9, 10, 11, 12])
+    expect(all.map(calculatorOf)).toEqual([
+      ...[null, null, null, null, null, 'basic', 'scientific', 'scientific'],
+      ...['graphing', 'graphing', 'graphing', 'graphing'],
+    ])
+  })
+  it('is there for every world whose shops leave room for it', () => {
+    expect(READY).toEqual([9])
+    expect(SHOPS).toHaveLength(8)
+  })
+})
+
+describe('in every window', () => {
+  WINDOWS.forEach(([window, safe], nth) => {
+    it(`the buttons are in the corner, and an open tool hides nothing that is needed, in ${titled(window, safe)}`, async () => {
+      const [W, H] = window
+      const bad = new Set<string>()
+      for (const [k, stall] of SHOPS.entries()) {
+        const level = LEVELS[(nth + k) % 5] ?? 1
+        const g = await shop(stall, level, { window, safe })
+        const say = (what: string): void => void bad.add(`${stall.stall} ${String(level)}: ${what}`)
+        const [calc, pad] = [g.key(CALC), g.key(PAD)]
+        // From the corner of the window's safe part, the same in every shop.
+        const m = marginOf(W, H, safe)
+        for (const [b, right] of [
+          [pad, m],
+          [calc, m + 54],
+        ] as const) {
+          if (Math.abs(W - safe.right - b.x - b.w - right) > 0.11) say('a button is elsewhere')
+          if (Math.abs(H - safe.bottom - b.y - b.h - footOf(W, H, safe)) > 0.11)
+            say('a button is elsewhere')
+          if (b.w !== 48 || b.h < 48 || b.h > 58) say('a button is another size')
+        }
+        // Submit is at their left or over them, and nothing at all is under them.
+        const submit = g.key(LABEL.submit)
+        if (submit.x + submit.w > calc.x && submit.y + submit.h > calc.y) say('Submit is elsewhere')
+        for (const f of faults(g, window, safe))
+          if (/Calculator|Notepad|Submit|off the window/.test(f)) say(f)
+        for (const name of [CALC, PAD]) {
+          g.press(name)
+          run(0.5)
+          const p = spotOf(g.panel())
+          if (p[0] < safe.left || p[1] < safe.top) say('the panel is off the window')
+          if (p[0] + p[2] > W - safe.right || p[1] + p[3] > H - safe.bottom)
+            say('the panel is off the window')
+          if (p[2] < 283.9 || p[3] < 199.9)
+            say(`the panel is only ${p[2].toFixed()} by ${p[3].toFixed()}`)
+          // There it lies over Submit as well, and is dragged or put away.
+          if (lowest(window, safe)) continue
+          for (const b of [...Object.values(LABEL), CALC, PAD].flatMap((it) => g.all(it)))
+            if (clash(spotOf(b), p))
+              say(`the panel is on ${String(b.node.getAttribute('aria-label'))}`)
+          for (const it of [...seen(g, 'ui'), ...seen(g, 'board')])
+            if (clash(it.spot, p)) say(`the panel is on "${it.words}"`)
+          // Two shops have their paper in the scene, and another moves it (their own tests).
+          const { paper } = splitOf(viewOf(window, safe), shapeOf(W, H))
+          if (!/timber|rumor|luthier/.test(stall.stall) && !lowest(window, safe))
+            for (const it of seen(g, 'art')) {
+              const on =
+                it.spot[0] > paper.x + 30 && it.spot[1] > paper.y && it.spot[1] < paper.y + paper.h
+              const wide = shapeOf(W, H) === 'wide'
+              if (wide && on && it.spot[0] > W - safe.right - 200 && clash(it.spot, p))
+                say(`the panel is on the paper's "${it.words}"`)
+            }
+        }
+        g.game.stop()
+      }
+      expect([...bad]).toEqual([])
+    }, 60_000)
+  })
+})
+
+/** What the round asks the player to use, and only the scene says (HS-20a). */
+const NEEDED: readonly (readonly [stall: string, level: Level, words: readonly string[]])[] = [
+  ...([1, 2, 3] as const).map((level) => {
+    const r = VINES.pool(level).find((q) => q.id === VINES.fixed[level])
+    const photos = r && 'photos' in r ? r.photos : []
+    return [
+      'vine-wall',
+      level,
+      photos.flatMap(({ cm, day }) => [String(cm), `day ${String(day)}`]),
+    ] as const
+  }),
+  ['vine-wall', 4, ['A/A to B', 'B/A to B', 'C/C to D', 'D/D to E', 'E/D to E']],
+  ...(() => {
+    const night = NIGHTS.pool(3).find((q) => q.id === NIGHTS.fixed[3])
+    return [['culture-room', 3, (night?.yesterday?.readings ?? []).map(String)] as const]
+  })(),
+  ...(() => {
+    const r = OFFERS.pool(4).find((q) => q.id === OFFERS.fixed[4])
+    return r?.kind === 'offers' ? [['savings-office', 4, ['every month']] as const] : []
+  })(),
+]
+const THIN = ['360 by 640', '667 by 375 with a notch']
+describe('what only the scene says can be read beside an open tool (HS-20a)', () => {
+  it('there is something to look for in each', () => {
+    expect(NEEDED).toHaveLength(6)
+    for (const [stall, , words] of NEEDED) expect(words.length, stall).toBeGreaterThan(0)
+  })
+  // The lowest phone on its side has no room for it, nor has the smallest one held up.
+  for (const [window, safe] of WINDOWS.filter(([[w, h]]) => Math.min(w, h) > 320))
+    it(`in ${titled(window, safe)}`, async () => {
+      const bad: string[] = []
+      for (const [id, level, words] of NEEDED) {
+        const stall = SHOPS.find((b) => b.stall === id)
+        if (!stall) throw new Error(id)
+        // And in these there is none for the curve's squares, which take three rows.
+        if (level === 4 && id === 'vine-wall' && THIN.includes(titled(window, safe))) continue
+        const g = await shop(stall, level, { window, safe })
+        g.press(CALC)
+        run(0.3)
+        const p = spotOf(g.panel())
+        const all = [...seen(g, 'art'), ...seen(g, 'ui')]
+        // On the scene, where no card lies over it, or on the card.
+        const free = all.filter((it) => !clash(it.spot, p, 0))
+        for (const w of words)
+          if (
+            !w
+              .split('/')
+              .some((one) =>
+                free.some((it) => it.words === one || it.words.startsWith(`${one} cm`)),
+              )
+          )
+            bad.push(`${id} ${String(level)}: ${w}`)
+        for (const it of seen(g, 'ui')) if (it.size < 11.9) bad.push(`${it.words} is small`)
+        g.game.stop()
+      }
+      expect(bad).toEqual([])
+    })
+})
+
+describe('what a tool does', () => {
+  const [first] = SHOPS
+  const WINDOW = { window: [927, 400] as const }
+  const digits = (g: Stand, ...keys: string[]): void => {
+    for (const k of keys) g.press(k)
+  }
+  const display = (g: Stand): string => g.layer?.getElementById('display')?.textContent ?? ''
+  const notes = (g: Stand): HTMLTextAreaElement => {
+    const node = g.layer?.getElementById('notes')
+    if (!(node instanceof HTMLTextAreaElement)) throw new Error('no notes')
+    return node
+  }
+  const write = (g: Stand, words: string): void => {
+    notes(g).value = words
+    notes(g).dispatchEvent(new Event('input', { bubbles: true }))
+  }
+  const lines = (g: Stand): number => g.layer?.querySelectorAll('#lines path').length ?? 0
+  /** On the page, in the window. */
+  const pencil = (g: Stand, ...points: readonly (readonly [number, number])[]): void => {
+    const p = g.panel()
+    const node = g.layer?.getElementById('lines')
+    const send = (type: string, [x, y]: readonly [number, number]): void => {
+      node?.dispatchEvent(
+        new PointerEvent(`pointer${type}`, {
+          pointerId: 4,
+          clientX: p.x + 10 + x,
+          clientY: p.y + 60 + y,
+          bubbles: true,
+        }),
+      )
+    }
+    const [from = [0, 0] as const, ...on] = points
+    send('down', from)
+    for (const q of on) send('move', q)
+    send('up', on.at(-1) ?? from)
+  }
+  it.each(SHOPS.map((b) => [b.stall, b] as const))(
+    '%s: one at a time, by its button or its cross, and what is in it stays',
+    async (_, stall) => {
+      const g = await shop(stall, 1, WINDOW)
+      expect(g.game.covered()).toBe(false)
+      g.press(CALC)
+      expect(g.game.covered()).toBe(true)
+      expect(g.key(CALC).node.getAttribute('aria-expanded')).toBe('true')
+      digits(g, '1', '2', 'times', '3', 'equals')
+      expect(display(g)).toContain('= 36')
+      g.press(PAD)
+      expect(g.key(CALC).node.getAttribute('aria-expanded')).toBe('false')
+      expect(g.labels()).not.toContain('Close the calculator')
+      write(g, 'twelve')
+      pencil(g, [10, 40], [30, 60], [50, 40])
+      expect(lines(g)).toBe(1)
+      g.press('Close the notepad')
+      expect(g.game.covered()).toBe(false)
+      g.press(PAD)
+      expect(notes(g).value).toBe('twelve')
+      expect(lines(g)).toBe(1)
+      // GF-22: back puts it away, and goes nowhere.
+      expect(g.game.back()).toBe(true)
+      expect(g.game.covered()).toBe(false)
+      expect(g.game.back()).toBe(false)
+      g.press(CALC)
+      expect(display(g)).toContain('= 36')
+    },
+  )
+  it('they lie under a lesson, which goes first', async () => {
+    const g = await shop(first!, 1, WINDOW)
+    g.press(CALC)
+    g.press(LABEL.learnHow)
+    expect(g.labels()).not.toContain(CALC)
+    expect(g.game.back()).toBe(true)
+    expect(g.labels()).toContain('Close the calculator')
+    expect(g.game.covered()).toBe(true)
+    expect(g.game.back()).toBe(true)
+    expect(g.game.covered()).toBe(false)
+  })
+  it('they go with Submit, and are back in the next round with what was in them', async () => {
+    // Its first round is ready as it opens.
+    const g = await shop(
+      SHOPS.find((b) => b.stall === 'culture-room')!,
+      1,
+      WINDOW,
+    )
+    g.press(CALC)
+    digits(g, '7')
+    g.press(LABEL.submit)
+    expect(g.labels()).not.toContain(CALC)
+    expect(g.labels()).not.toContain('Close the calculator')
+    run(30)
+    expect(g.labels()).toContain(LABEL.next)
+    expect(g.labels()).not.toContain(PAD)
+    g.press(LABEL.next)
+    run(0.5)
+    expect(g.labels()).toContain(PAD)
+    g.press(CALC)
+    expect(display(g)).toContain('7')
+  })
+  it('a tap on its panel is nobody else’s', async () => {
+    const g = await shop(first!, 1, WINDOW)
+    g.press(PAD)
+    let heard = 0
+    g.root.addEventListener('pointerdown', () => heard++)
+    pencil(g, [10, 10])
+    expect(heard).toBe(0)
+    // Nor is what is typed.
+    const typed = new KeyboardEvent('keydown', { key: 'a', bubbles: true, composed: true })
+    const heardKey = vi.fn()
+    window.addEventListener('keydown', heardKey)
+    notes(g).dispatchEvent(typed)
+    expect(heardKey).not.toHaveBeenCalled()
+    notes(g).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }),
+    )
+    expect(heardKey).toHaveBeenCalledOnce()
+    window.removeEventListener('keydown', heardKey)
+  })
+
+  describe('and the saved game (HS-22b)', () => {
+    const inShop = (stall: string) => ({ place: 'town', town: 'growth', stall }) as const
+    const storage = (): Storage => {
+      localStorage.clear()
+      return localStorage
+    }
+    it('has them through a closed game, for the shop the player is in, and drops them as the player leaves', async () => {
+      const store = createSaveStore(storage())
+      const id = first!.stall
+      const session = createSession('game', newSave(), store)
+      session.update({ where: inShop(id) })
+      const g = await shop(first!, 1, { ...WINDOW, tools: session.tools(id) })
+      g.press(CALC)
+      digits(g, '2', 'to the power of', '1', '0', 'equals', 'divided by')
+      g.press(PAD)
+      write(g, 'so far')
+      pencil(g, [10, 40], [30, 60], [50, 40])
+      g.game.stop()
+      // The page is opened again.
+      const back = createSession('game', store.load() ?? newSave(), store)
+      const h = await shop(first!, 1, { ...WINDOW, tools: back.tools(id) })
+      h.press(PAD)
+      expect(notes(h).value).toBe('so far')
+      expect(lines(h)).toBe(1)
+      h.press(CALC)
+      digits(h, '4', 'equals')
+      expect(display(h)).toContain('= 256')
+      h.game.stop()
+      back.update({ where: { ...inShop(id), stall: null } })
+      expect(store.load()?.tools).toBeUndefined()
+      back.update({ where: inShop(id) })
+      expect(back.tools(id).read()).toBeNull()
+    })
+    it('has none of another shop’s, and Explore writes none', () => {
+      const store = createSaveStore(storage())
+      const session = createSession('game', newSave(), store)
+      session.update({ where: inShop('luthier') })
+      session.tools('luthier').write('{"text":"a"}')
+      expect(session.tools('seed-bank').read()).toBeNull()
+      // As from the harness, where the player isn't there.
+      session.tools('seed-bank').write('{"text":"b"}')
+      expect(store.load()?.tools).toBeUndefined()
+      const look = createSession('explore', newSave(), store)
+      look.update({ where: inShop('luthier') })
+      look.tools('luthier').write('{"text":"c"}')
+      expect(look.tools('luthier').read()).toBe('{"text":"c"}')
+      expect(store.load()?.tools).toBeUndefined()
+      look.update({ where: { place: 'stars' } })
+      expect(look.tools('luthier').read()).toBeNull()
+    })
+    it('from before there were any opens, and so does one whose notes can’t be read', async () => {
+      const save = { ...newSave(), where: inShop('luthier') }
+      const old = JSON.parse(writeSave(save)) as Record<string, unknown>
+      expect(readSave(JSON.stringify(old))).toEqual(save)
+      for (const tools of [null, 7, [], {}, { stall: 'luthier' }, { stall: 3, text: 'x' }])
+        expect(readSave(JSON.stringify({ ...old, tools }))).toEqual(save)
+      const g = await shop(first!, 1, {
+        ...WINDOW,
+        tools: { read: () => 'not json', write: () => undefined },
+      })
+      g.press(PAD)
+      expect(notes(g).value).toBe('')
+    })
+  })
+})
+
+it('the corner is worked out from the window, the same for one button as for two', () => {
+  const two = buttonsAt(927, 400, NONE, 2, 58)
+  const one = buttonsAt(927, 400, NONE, 1, 58)
+  expect(one).toEqual([two[1]])
+  expect(two.map((r) => r.x)).toEqual([813, 867])
+})

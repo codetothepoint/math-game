@@ -70,6 +70,7 @@ function make(shop: Shop): ShopGame<SavingsRound> {
         now().finger.cancel?.()
       },
     },
+    facts: () => (round ? (now().facts?.() ?? null) : null),
     layout() {
       if (round) now().layout()
     },
