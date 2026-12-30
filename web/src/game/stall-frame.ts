@@ -4,6 +4,7 @@ import { makeScope } from '../drawing/scope.js'
 import type { Sound } from '../sound/player.ts'
 import type { BuiltStall } from '../stalls/registry.ts'
 import type { StallGame, TopBar } from '../stalls/types.ts'
+import { loadStall } from '../tools/open.ts'
 import { BAR_HTML, createBar } from './bar.ts'
 import css from './game.css?inline'
 import { WHEEL } from './icons.ts'
@@ -30,6 +31,7 @@ export function mountStall(root: HTMLElement, entry: BuiltStall, env: FrameEnv):
   const $ = (id: string): HTMLElement => scope.root.getElementById(id) as HTMLElement
   const session = harnessSession(env.store, env.town)
   env.store.save(session.save)
+  const tools = session.tools(entry.stall)
   let game: StallGame | null = null
   let layout: TopBar | null = null
 
@@ -50,7 +52,7 @@ export function mountStall(root: HTMLElement, entry: BuiltStall, env: FrameEnv):
     },
   })
   const trail = createTrail(window, {
-    depth: () => (bar.open || game?.covered() ? 1 : 0),
+    depth: () => Number(bar.open) + Number(game?.covered() ?? 0),
     back,
     busy: () => false,
   })
@@ -63,24 +65,30 @@ export function mountStall(root: HTMLElement, entry: BuiltStall, env: FrameEnv):
   const open = (): void => {
     $('sorry').hidden = true
     $('wheel').removeAttribute('hidden')
-    entry
-      .load()
-      .then((part) => {
+    const soon = (): void => {
+      scope.setTimeout(() => {
+        trail.sync()
+      }, 0)
+    }
+    loadStall(entry)
+      .then((opens) => {
         if (scope.signal.aborted) return
-        game = part.open($('stall'), {
-          calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-          ...session.stall(entry.stall),
-          play: (effect, step) => {
-            sound.play(effect, step)
+        game = opens(
+          $('stall'),
+          {
+            calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+            ...session.stall(entry.stall),
+            play: (effect, step) => {
+              sound.play(effect, step)
+            },
+            topBar: (now) => {
+              layout = now
+              chrome()
+              soon()
+            },
           },
-          topBar: (now) => {
-            layout = now
-            chrome()
-            scope.setTimeout(() => {
-              trail.sync()
-            }, 0)
-          },
-        })
+          { ...tools, changed: soon },
+        )
       })
       .catch((error: unknown) => {
         if (scope.signal.aborted) return
@@ -118,6 +126,7 @@ export function mountStall(root: HTMLElement, entry: BuiltStall, env: FrameEnv):
     trail.stop()
     game?.rest()
     game?.stop()
+    tools.write(null)
     scope.over()
     host.remove()
   }

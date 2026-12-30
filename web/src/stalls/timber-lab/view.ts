@@ -1,7 +1,6 @@
 // The Timber Lab up close (specs/stalls/w09-timber-lab.md): four boards with mold on them, a shelf to line them up on for a day to
-// come, a small calculator, and the days that go by and show what came of it.
+// come, and the days that go by and show what came of it.
 import { near, type Finger, type Point } from '../../town-games/stage.ts'
-import { makeCalculator } from '../calculator/calculator.ts'
 import { lessonsOf, TOWN, wall } from '../shop/hollow.ts'
 import type { Judged, Kind, Layout, Rect, Shop, ShopGame } from '../shop/kind.ts'
 import { text } from '../shop/pen.ts'
@@ -65,8 +64,7 @@ function make(shop: Shop): ShopGame<Round> {
   const G = (parent?: Element): SVGGElement => stage.group(parent)
   const on = { shelf: G(), homes: G(), cards: G(), signs: G(), glow: G() }
   const boardsG = G()
-  const calc = makeCalculator(shop, makeWay)
-  // What is in the hand is over everything, the calculator too.
+  // What is in the hand is over everything else.
   const topG = G()
   const boards = [0, 1, 2, 3].map(() => {
     const g = G(boardsG)
@@ -83,7 +81,6 @@ function make(shop: Shop): ShopGame<Round> {
   let work: Work | null = null
   let plan: Plan | null = null
   let held: Held | null = null
-  let onCalc = false
   /** The board that was tapped, and waits for a place. */
   let picked: number | null = null
   let show: Show | null = null
@@ -106,7 +103,7 @@ function make(shop: Shop): ShopGame<Round> {
     return work
   }
   const frame = (): Frame => frameOf(shop.at().view, shop.at().shape)
-  const p = (): Plan => (plan ??= planOf(frame(), r(), calc.isOpen() && !show))
+  const p = (): Plan => (plan ??= planOf(frame(), r(), shop.tool.open() && !show))
 
   // ── where the boards are ──
   const restAt = (i: number): Point => {
@@ -308,16 +305,14 @@ function make(shop: Shop): ShopGame<Round> {
     })
   }
 
-  /** TL-44: the calculator has been opened or put away, and the boards glide to where they are then. */
+  /** TL-44: a tool has been opened or put away, and the boards glide to where they are then. */
   function makeWay(): void {
     if (!round || show) return
     plan = null
-    const q = p()
-    calc.layout(q.calc, q.room)
+    p()
     drawStill()
     nameKeys()
     stale = true
-    stage.wake()
   }
 
   // ── what the player does ──
@@ -356,8 +351,8 @@ function make(shop: Shop): ShopGame<Round> {
   }
   /** TL-02: a board, and then the place. On one that stands on the shelf, it is that place. */
   function press(i: number): void {
-    // Beside the calculator there may be no place to put it: then that goes first.
-    if (p().reads) calc.close()
+    // Beside an open tool there may be no place to put it: then that goes first.
+    if (p().reads) shop.tool.close()
     if (picked === i) take(null)
     else {
       const k = placeOf(w(), i)
@@ -369,8 +364,6 @@ function make(shop: Shop): ShopGame<Round> {
   const finger: Finger = {
     down(q) {
       if (!round) return
-      onCalc = calc.down(q)
-      if (onCalc) return
       const { w: bw, h: bh } = p()
       // The nearest of the boards under the finger, or a little beside it.
       let best: { i: number; d: number } | null = null
@@ -388,17 +381,13 @@ function make(shop: Shop): ShopGame<Round> {
       stale = true
     },
     move(q) {
-      if (onCalc) {
-        calc.move(q)
-        return
-      }
       const h = held
       if (!h) return
       if (!h.moved) {
         h.moved = true
         picked = null
         if (p().reads) {
-          calc.close()
+          shop.tool.close()
           // It is another size now, and is held by its middle.
           h.dx = clamp(h.dx, -p().w * 0.3, p().w * 0.3)
           h.dy = 0
@@ -422,11 +411,6 @@ function make(shop: Shop): ShopGame<Round> {
       stale = true
     },
     up(q, far) {
-      if (onCalc) {
-        onCalc = false
-        calc.up(q)
-        return
-      }
       const h = held
       held = null
       glow = { catcher: null, k: 0 }
@@ -454,8 +438,6 @@ function make(shop: Shop): ShopGame<Round> {
       else take(null)
     },
     cancel() {
-      calc.cancel()
-      onCalc = false
       if (held?.moved) shop.play('back')
       held = null
       glow = { catcher: null, k: 0 }
@@ -530,7 +512,6 @@ function make(shop: Shop): ShopGame<Round> {
       at = []
       glow = { catcher: null, k: 0 }
       seed = 1 + Math.floor(shop.looks()() * 1e6)
-      calc.away(false)
       stale = true
     },
     work: () => work ?? fresh(r()),
@@ -543,8 +524,6 @@ function make(shop: Shop): ShopGame<Round> {
       const now = r()
       held = null
       picked = null
-      // HS-20: it stays open until here. The counts need its place.
-      calc.away(true)
       at = [0, 1, 2, 3].map((i) => ({ ...restAt(i), up: 0 }))
       nameKeys()
       const out = outcome(now, standing(set) ?? [])
@@ -561,13 +540,13 @@ function make(shop: Shop): ShopGame<Round> {
     },
     again: () => (round && work ? again(round, work) : null),
     finger,
+    makeWay,
+    room: () => (round ? p().room : null),
     layout() {
       held = null
       plan = null
       card = null
       if (!round) return
-      const q = p()
-      calc.layout(q.calc, q.room)
       at = [0, 1, 2, 3].map(aim)
       drawStill()
       nameKeys()
@@ -593,11 +572,10 @@ function make(shop: Shop): ShopGame<Round> {
         going = true
       }
       if (going || stale) draw()
-      return calc.frame(dt) || going
+      return going
     },
     hint() {
-      if (!round || !work || !isFirstEver(round) || held || picked !== null || p().reads)
-        return null
+      if (!round || !work || !isFirstEver(round) || held || picked !== null) return null
       const { board, place: k } = firstMove(round)
       const to = p().places[k]
       return to ? [restAt(board), middle(to)] : null

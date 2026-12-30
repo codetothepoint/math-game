@@ -10,6 +10,7 @@ import type { Box } from '../bakery/view/layout.js'
 import { LESSON_MS, lessonPage, type LessonButton } from '../bakery/view/lesson.js'
 import { button, INK, widthOf, wrap } from '../bakery/view/writing.js'
 import type { StallGame, StallHost } from '../types.ts'
+import { besideSvg, besideTool, type Card } from './beside.ts'
 import { roomOf, rowAt, rowsOf } from './board.ts'
 import type { Kind, Label, Layout, Name, Person, Place, Puppet, Rect, Shape, Shop } from './kind.ts'
 import css from './shop.css?inline'
@@ -131,7 +132,8 @@ export function openShop<R extends Round>(
       box?.style.setProperty('--focus', kind.skin.focus[0])
       box?.style.setProperty('--focus-edge', kind.skin.focus[1])
     }
-  const [goalG, lineG, buttonsG, ghostG] = [1, 2, 3, 4].map(() => stage.group(ui)) as [
+  const [factsG, goalG, lineG, buttonsG, ghostG] = [1, 2, 3, 4, 5].map(() => stage.group(ui)) as [
+    SVGGElement,
     SVGGElement,
     SVGGElement,
     SVGGElement,
@@ -140,6 +142,34 @@ export function openShop<R extends Round>(
   goalG.id = 'goal'
   lineG.id = 'line'
   ghostG.id = 'ghost'
+
+  // ── the tools over it (TS-59) ──
+  const { tools } = host
+  tools?.on(() => {
+    if (!at || phase !== 'play') return
+    game.makeWay?.()
+    placeTools()
+    stage.wake()
+  })
+  function placeTools(): void {
+    if (!tools || !at) return
+    const { dp } = at.view
+    const high = place ? place.buttons.submit.h / dp : 54
+    const room = pixels(game.room?.() ?? place?.room ?? at.play)
+    const facts = tools.open ? game.facts?.() : null
+    const all = facts?.all.map((q) => ({ ...q, at: pixels(q.at) })) ?? []
+    const beside = besideTool(room, all, facts?.title ?? '')
+    said = beside.card
+    factsG.innerHTML = said ? besideSvg(said, all, facts?.title ?? '', kind.skin) : ''
+    tools.at({ high, room: beside.room })
+  }
+  /** The card beside an open tool that says what that hides. */
+  let said: Card | null = null
+  const onCard = (p: { readonly x: number; readonly y: number }): boolean => {
+    const b = said?.box
+    const [x, y] = [px(p.x), py(p.y)]
+    return !!b && x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h
+  }
 
   // ── the round ──
   let play: Play = state.unfinished ?? nextPlay(state, kind.rounds, random)
@@ -162,6 +192,7 @@ export function openShop<R extends Round>(
     at: layoutNow,
     looks: () => seededRandom(play.seed),
     live: () => phase === 'play',
+    tool: { open: () => !!tools?.open, close: () => tools?.close() },
     changed() {
       if (phase !== 'play') return
       begun()
@@ -208,6 +239,8 @@ export function openShop<R extends Round>(
     state = withWork(state, play, game.work(), going)
     save()
     if (at) game.layout()
+    tools?.show(true)
+    placeTools()
     tell(opening())
     drawButtons()
     ghostT = -1.4
@@ -257,6 +290,8 @@ export function openShop<R extends Round>(
     onKeys = has('submit')
     game.rest?.()
     host.play('press')
+    // The result needs the place of what is open, and of the buttons (HS-20).
+    tools?.show(false)
     phase = 'show'
     const { right, line, steps, told, again: called } = game.submit()
     againName = called ?? null
@@ -531,6 +566,7 @@ export function openShop<R extends Round>(
     dirty = true
     topBar()
     game.layout()
+    placeTools()
     drawLine()
     drawButtons()
     drawLesson()
@@ -718,7 +754,8 @@ export function openShop<R extends Round>(
   const hand =
     '<path d="M-7 14V-14a6.5 6.5 0 0 1 13 0V3l12 3q7 2 6 9l-3 14q-2 9 -11 9H4q-6 0 -10 -5L-19 18q-3 -5 1 -8t9 0z" fill="#fffdf4" stroke="#2b2230" stroke-width="3" stroke-linejoin="round"/><path d="M6 4v9M13 6v8" stroke="#2b2230" stroke-width="2.4" stroke-linecap="round"/>'
   function ghost(dt: number): boolean {
-    const path = !everMoved && phase === 'play' && !covered() ? (game.hint?.() ?? null) : null
+    const path =
+      !everMoved && phase === 'play' && !covered() && !tools?.open ? (game.hint?.() ?? null) : null
     if (!path) {
       if (ghostOn) ghostG.innerHTML = ''
       ghostOn = false
@@ -905,7 +942,7 @@ export function openShop<R extends Round>(
   // ── together ──
   stage.finger({
     down(p) {
-      if (phase === 'play') game.finger.down(p)
+      if (phase === 'play' && !onCard(p)) game.finger.down(p)
     },
     move(p, start) {
       if (phase === 'play') game.finger.move?.(p, start)

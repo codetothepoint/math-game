@@ -18,7 +18,7 @@ interface Way {
   readonly parts: readonly Part[]
   /**
    * 0: all of the rule, in words and with its power in one row. 1: the old beam's in words alone.
-   * 2: any power in two rows. 3: any rule in words, or with its power, alone. 4: in words, beside the calculator.
+   * 2: any power in two rows. 3: any rule in words, or with its power, alone. 4: in words, beside an open tool.
    */
   readonly less: 0 | 1 | 2 | 3 | 4
 }
@@ -32,14 +32,14 @@ export function evenly(words: string, w: number, size: number): readonly string[
   }
   return rows
 }
-/** The letters of a rule never get smaller than this, but on the narrowest boards and beside the calculator, and its words neither. */
+/** The letters of a rule never get smaller than this, but on the narrowest boards and beside an open tool, and its words neither. */
 export const LEAST = 14
 const NARROW = 150
 const TINY = 92
 const wordsAt = (size: number, w: number): number =>
   Math.max(w < TINY ? 12.5 : LEAST, Math.min(18, size * 0.88))
 
-/** `typed`: to be typed into the calculator beside it, so where only one of the two has room it is the power and not the words. */
+/** `typed`: to be typed into the calculator, so where only one of the two has room it is the power and not the words. */
 function waysOf(b: Board, day: number, typed: boolean): readonly Way[] {
   const { start, by, power, words } = ruleOf(b, day)
   const much = chipOf(start, 'much')

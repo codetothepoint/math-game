@@ -11,12 +11,12 @@ import type { Round } from '../../src/stalls/shop/state.ts'
 import { ALL, NONE, NOTCHED } from '../culture-stand.ts'
 import { faults, seen } from '../hollow-rules.ts'
 import { slideTo } from '../savings-stand.ts'
-import { kept, open, run, setUp, tidy, wideOf } from '../shop-stand.ts'
+import { kept, open, run, setUpHollow, tidy, wideOf } from '../shop-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 beforeAll(putBack)
-beforeEach(setUp)
+beforeEach(setUpHollow)
 afterEach(tidy)
 
 const part = {

@@ -12,7 +12,7 @@ import {
   WIDE,
   type Calc,
   type CalcKey,
-} from '../../src/stalls/calculator/sums.ts'
+} from '../../src/tools/sums.ts'
 import { ruleOf as ruleOfWay } from '../../src/stalls/rumor-mill/words.ts'
 import { ROUNDS as RUMORS } from '../../src/stalls/rumor-mill/rounds.ts'
 import { seededRandom } from '../../src/stalls/shared/random.ts'

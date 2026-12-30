@@ -5,7 +5,7 @@ import { People9 } from '../../places/world-09/people.js'
 import { ease, near, type Finger, type Key, type Point, type Step } from '../../town-games/stage.ts'
 import { evenRows, rowAt, type Bit } from '../shop/board.ts'
 import type { Judged, Kind, Layout, Shop, ShopGame } from '../shop/kind.ts'
-import { BLUE, GOLD, LESSON_LOOK, PALE, PAPER, INK, SKIN } from './skin.ts'
+import { BLUE, DOUBLE, GOLD, LESSON_LOOK, PALE, PAPER, INK, SKIN, START } from './skin.ts'
 import {
   bar,
   box,
@@ -1129,6 +1129,50 @@ function make(shop: Shop): ShopGame<Night> {
     },
     again: () => (round && work ? again(round, work) : null),
     finger,
+    /** HS-20a: yesterday's readings, and of two flasks the one that the equation isn't about, are said by the scene alone. */
+    facts() {
+      if (!round || show) return null
+      const [a, r, set] = [g(), n(), w()]
+      const y = yesterdayOf(a, r)
+      if (y && r.yesterday) {
+        const { from, readings } = r.yesterday
+        return {
+          title: SIGN.yesterday,
+          all: readings.map((v, i) => {
+            const spot = y.numbers[i]?.spot ?? [y.dots[i]?.x ?? 0, y.dots[i]?.y ?? 0, 1, 1]
+            return {
+              lines: [String(v), clock(timeAt(r, from + i))],
+              inks: [START, INK],
+              at: { x: spot[0], y: spot[1], w: spot[2], h: spot[3] },
+            }
+          }),
+        }
+      }
+      if (!two()) return null
+      const { wall } = p()
+      return {
+        title: '',
+        all: r.cultures.map((c, i) => {
+          const spot = tag(
+            a,
+            a.x(set.at[i] ?? 0),
+            (a.rails[i] ?? 0) - 1,
+            factsOf(r, i, set, true),
+          ).spot
+          return {
+            lines: [
+              `${letterOf(r, i)}: ${SIGN.holds(written(amount(r, i, set)))}`,
+              SIGN.every(c.double * r.notch),
+            ],
+            inks: [START, DOUBLE],
+            at: a.facts
+              ? { x: wall.x, y: a.facts.top, w: wall.w, h: wall.y + wall.h - a.facts.top }
+              : // Wherever along its rail the player takes it while the tool is open.
+                { x: wall.x, y: spot[1], w: wall.w, h: spot[3] },
+          }
+        }),
+      }
+    },
     layout() {
       held = null
       plan = pane = called = missed = type = null

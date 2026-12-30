@@ -58,11 +58,21 @@ import {
   viewOf,
   type Size,
 } from '../culture-stand.ts'
-import { inkOf, wideOf, kept, open, run, setUp, tidy, type Ink, type Stand } from '../shop-stand.ts'
+import {
+  inkOf,
+  wideOf,
+  kept,
+  open,
+  run,
+  setUpHollow,
+  tidy,
+  type Ink,
+  type Stand,
+} from '../shop-stand.ts'
 
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 beforeAll(putBack)
-beforeEach(setUp)
+beforeEach(setUpHollow)
 afterEach(tidy)
 
 const glassIn = (size: Size, n: Night): Glass => glassOf(planOf(viewOf(size), shapeOf(...size)), n)

@@ -57,7 +57,21 @@ export function faults(
 ): string[] {
   const out: string[] = []
   const all = [...seen(g, 'art'), ...seen(g, 'board'), ...seen(g, 'ui')]
-  const buttons = Object.values(LABEL).flatMap((name) => g.all(name))
+  const buttons = [...Object.values(LABEL), 'Calculator', 'Notepad'].flatMap((name) => g.all(name))
+  buttons.forEach((a, i) => {
+    const name = String(a.node.getAttribute('aria-label'))
+    if (Math.min(a.w, a.h) < 48) out.push(`${name} is small`)
+    if (
+      a.x < safe.left - 1 ||
+      a.y < safe.top - 1 ||
+      a.x + a.w > W - safe.right + 1 ||
+      a.y + a.h > H - safe.bottom + 1
+    )
+      out.push(`${name} is off the window`)
+    for (const b of buttons.slice(i + 1))
+      if (clash([a.x, a.y, a.w, a.h], [b.x, b.y, b.w, b.h]))
+        out.push(`${name} on ${String(b.node.getAttribute('aria-label'))}`)
+  })
   const bar: Spot[] = [
     [safe.left + 4, safe.top + 4, 52, 50],
     [W - safe.right - 56, safe.top + 4, 52, 50],

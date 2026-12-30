@@ -22,11 +22,11 @@ import { VINE_WALL } from '../../src/stalls/vine-wall/view.ts'
 import type { View } from '../../src/town-games/stage.ts'
 import { ALL, NONE, NOTCHED, type Size } from '../culture-stand.ts'
 import { nothingTouches } from '../hollow-rules.ts'
-import { setUp, tidy, wideOf, type Stand } from '../shop-stand.ts'
+import { setUpHollow, tidy, wideOf, type Stand } from '../shop-stand.ts'
 
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 beforeAll(putBack)
-beforeEach(setUp)
+beforeEach(setUpHollow)
 afterEach(tidy)
 
 const PLACE = /^(day|dot) /

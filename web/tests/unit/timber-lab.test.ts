@@ -14,12 +14,12 @@ import * as words from '../../src/stalls/timber-lab/words.ts'
 import type { Work } from '../../src/stalls/timber-lab/work.ts'
 import { viewOf, type Size } from '../culture-stand.ts'
 import { keepsTheRules } from '../shop-rules.ts'
-import { kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
+import { kept, open, run, setUpHollow, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 beforeAll(putBack)
-beforeEach(setUp)
+beforeEach(setUpHollow)
 afterEach(tidy)
 const { RESULT } = words
 
@@ -359,32 +359,18 @@ describe('the days go by (§3)', () => {
 
 describe('the calculator (HS-20 to HS-22)', () => {
   const NAME = 'Calculator'
-  const CLOSE = 'Close the calculator'
-  const shown = (g: Stand): boolean => g.all(CLOSE).length > 0
+  const shown = (g: Stand): boolean => g.all('Close the calculator').length > 0
   for (const [shape, window] of Object.entries(WINDOWS))
-    it(`in a ${shape} window opens, works, is dragged and closes, and leaves the boards alone`, () => {
+    it(`in a ${shape} window stays as it is dragged, leaves the boards alone, and goes with Submit`, () => {
       const g = open(part, { window, kept: begin(1) })
-      expect(shown(g)).toBe(false)
-      g.tap(g.key(NAME).middle)
-      expect(shown(g)).toBe(true)
-      for (const k of ['3', '2', '0', 'times', '0', 'point', '5', 'to the power of', '3', 'equals'])
-        g.tap(g.key(k).middle)
-      expect(g.said()).toBe('320 times 0.5 to the power of 3 equals 40')
-      expect(text(g)).toContain('= 40')
-      // Every key of its is on it, and none has less than a finger's width of its own.
-      const seven = g.key('7')
-      const eight = g.key('8')
-      expect(eight.middle[0] - seven.middle[0]).toBeGreaterThanOrEqual(48)
-      expect(g.key('4').middle[1] - seven.middle[1]).toBeGreaterThanOrEqual(48)
-      const x = seven.middle[0]
-      g.drag([x + 60, g.key(CLOSE).middle[1] - 8], [x + 20, g.key(CLOSE).middle[1] + 20])
-      expect(g.key('7').middle[0]).toBeLessThan(x)
+      g.press(NAME)
+      const { x, y } = g.panel()
+      g.dragPanel(-30, 12)
+      expect([g.panel().x, g.panel().y]).not.toEqual([x, y])
       expect(shelf(g) ?? [null, null, null, null]).toEqual([null, null, null, null])
-      g.tap(g.key(CLOSE).middle)
-      expect(shown(g)).toBe(false)
-      g.tap(g.key(NAME).middle)
-      // What was typed is still there, and Submit closes it.
-      expect(text(g)).toContain('= 40')
+      for (const k of ['3', '2', '0', 'times', '0', 'point', '5', 'to the power of', '3', 'equals'])
+        g.press(k)
+      expect(g.display()).toContain('= 40')
       lineUp(g, [2, 1, 0, 3])
       expect(shown(g)).toBe(true)
       g.press('Submit')
@@ -392,11 +378,12 @@ describe('the calculator (HS-20 to HS-22)', () => {
       expect(g.all(NAME)).toHaveLength(0)
       run(9)
       g.press('Next')
-      expect(g.all(NAME)).toHaveLength(1)
+      g.press(NAME)
+      expect(g.display()).toContain('= 40')
     })
 })
 
-describe('beside the calculator (TL-44)', () => {
+describe('beside an open tool (TL-44)', () => {
   const CLOSE = 'Close the calculator'
   const beside = (window: Size): Plan =>
     planOf(frameOf(viewOf(window), shapeOf(...window)), first(1), true)
@@ -456,7 +443,7 @@ describe('beside the calculator (TL-44)', () => {
       g.press('7')
       g.press(CLOSE)
       g.press('Calculator')
-      expect(text(g)).toContain('7')
+      expect(g.display()).toContain('7')
     })
 })
 

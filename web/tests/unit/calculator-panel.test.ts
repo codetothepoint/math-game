@@ -1,6 +1,6 @@
-// The calculator's panel, in both of its shops (specs/stalls/w09-hollow-shops.md HS-20 to HS-22).
+// The calculator's panel, in the two shops that make way for it by a rule of their own (specs/stalls/w09-hollow-shops.md HS-20 to HS-22).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { REFUSES } from '../../src/stalls/calculator/calculator.ts'
+import { REFUSES } from '../../src/tools/calculator.ts'
 import { ROUNDS as RUMORS } from '../../src/stalls/rumor-mill/rounds.ts'
 import { RUMOR } from '../../src/stalls/rumor-mill/view.ts'
 import type { Kind } from '../../src/stalls/shop/kind.ts'
@@ -8,10 +8,13 @@ import { openShop } from '../../src/stalls/shop/shop.ts'
 import type { Round } from '../../src/stalls/shop/state.ts'
 import { ROUNDS as TIMBERS } from '../../src/stalls/timber-lab/rounds.ts'
 import { TIMBER_LAB } from '../../src/stalls/timber-lab/view.ts'
-import { kept, open, run, setUp, tidy, type Stand } from '../shop-stand.ts'
+import { kept, open, run, setUpHollow, tidy, type Stand } from '../shop-stand.ts'
 
-beforeEach(setUp)
-afterEach(tidy)
+beforeEach(setUpHollow)
+afterEach(async () => {
+  vi.useRealTimers()
+  await tidy()
+})
 
 const NAME = 'Calculator'
 const CLOSE = 'Close the calculator'
@@ -34,15 +37,14 @@ const opened = (
   return g
 }
 const at = (g: Stand): readonly [number, number] => {
-  const { x, y } = g.key('7')
+  const { x, y } = g.panel()
   return [Math.round(x), Math.round(y)]
 }
-/** By its top edge, down and to the left. */
+/** By its head, down and to the left. */
 const drag = (g: Stand): void => {
-  const { x, y } = g.key(CLOSE)
-  g.drag([x - 60, y + 4], [x - 110, y + 24])
+  g.dragPanel(-50, 24)
 }
-const written = (g: Stand): string => g.root.getElementById('art')?.textContent ?? ''
+const written = (g: Stand): string => g.display()
 
 for (const shop of SHOPS)
   describe(`the calculator in the ${shop[0]}`, () => {
@@ -63,9 +65,10 @@ for (const shop of SHOPS)
         g.press(CLOSE)
         g.press(NAME)
         expect(at(g)).toEqual(first)
+        // The same button puts it away and gets it back.
         drag(g)
-        g.tap(g.key(NAME).middle)
-        g.tap(g.key(NAME).middle)
+        g.press(NAME)
+        g.press(NAME)
         expect(at(g)).toEqual(first)
       })
     }
@@ -84,6 +87,7 @@ for (const shop of SHOPS)
     })
     for (const calm of [false, true])
       it(`HS-21: shows for a moment that a key can’t go there${calm ? ', under reduce motion too' : ''}`, () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
         const g = opened(shop, [930, 394], calm)
         const type = (...keys: string[]): void => {
           for (const k of keys) g.press(k)
@@ -93,10 +97,10 @@ for (const shop of SHOPS)
         expect(typed).not.toContain(BAR)
         type('to the power of')
         expect(written(g)).toContain(BAR)
-        expect(g.said()).toBe('That can’t go there.')
-        run(REFUSES - 0.4)
+        expect(g.toolSaid()).toBe('That can’t go there.')
+        vi.advanceTimersByTime((REFUSES - 0.4) * 1000)
         expect(written(g)).toContain(BAR)
-        run(0.6)
+        vi.advanceTimersByTime(600)
         expect(written(g)).toBe(typed)
         // The number that was meant for it is refused as well, and shown so.
         type('2')
@@ -109,11 +113,26 @@ for (const shop of SHOPS)
         type('close parenthesis')
         expect(written(g)).toContain(BAR)
         expect(written(g)).not.toContain('= 8')
-        run(REFUSES + 0.2)
+        vi.advanceTimersByTime((REFUSES + 0.2) * 1000)
         expect(written(g)).toContain('= 8')
         // And none of it is there when it is opened again.
         type('close parenthesis')
         type(CLOSE, NAME)
         expect(written(g)).not.toContain(BAR)
       })
+    it('HS-21: a keyboard’s own digits and signs press its keys, while it is open', () => {
+      const g = opened(shop, [930, 394])
+      const key = (k: string, ctrlKey = false): void => {
+        const more = { key: k, ctrlKey, bubbles: true, composed: true, cancelable: true }
+        g.key(NAME).node.dispatchEvent(new KeyboardEvent('keydown', more))
+      }
+      for (const k of ['2', '*', '3', '=']) key(k)
+      expect(written(g)).toContain('= 6')
+      key('5', true)
+      expect(written(g)).toContain('= 6')
+      g.press(CLOSE)
+      key('5')
+      g.press(NAME)
+      expect(written(g)).toContain('= 6')
+    })
   })

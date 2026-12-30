@@ -9,12 +9,12 @@ import { LEVELS } from '../../src/stalls/shop/climb.ts'
 import type { Rect } from '../../src/stalls/shop/kind.ts'
 import { shapeOf } from '../../src/stalls/shop/shop.ts'
 import { ALL, NONE, NOTCHED, viewOf } from '../culture-stand.ts'
-import { setUp, tidy } from '../shop-stand.ts'
+import { setUpHollow, tidy } from '../shop-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 beforeAll(putBack)
-beforeEach(setUp)
+beforeEach(setUpHollow)
 afterEach(tidy)
 
 const inside = (a: Rect, b: Rect, by = 0.5): boolean =>

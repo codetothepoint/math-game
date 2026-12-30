@@ -1,6 +1,7 @@
 // What the game and a stall say to each other, and nothing more (specs/game-flow.md GF-28). A stall opens the same way
 // from its town, from Explore and from the harness (H-24).
 import type { Effect } from '../sound/clips.ts'
+import type { Tool } from '../tools/set.ts'
 
 /** Where the top bar's pieces go on the stall's own layout, in dp (GF-20, BK-102). */
 export interface TopBar {
@@ -10,6 +11,31 @@ export interface TopBar {
   readonly menuBottom: number
   /** A lesson covers the screen, and its own close button stands in for the bar (GF-22). */
   readonly hidden: boolean
+}
+
+/**
+ * TS-59: the notepad and the calculator are the game's, and lie over the stall. All in the window's own dp. A stall that calls
+ * nothing here has them in the window's corner in every round and beside every result.
+ */
+export interface StallTools {
+  /** How many buttons are in the corner: 48 each and 6 between them (web/src/tools/place.ts). */
+  readonly count: number
+  /** `room`: what the panel opens in, at its right end. `high`: how high Submit is. */
+  at(place: {
+    readonly high: number
+    readonly room: {
+      readonly x: number
+      readonly y: number
+      readonly w: number
+      readonly h: number
+    }
+  }): void
+  /** Whether they are there: not while a result shows. What is open is put away with them, and nothing in it is lost. */
+  show(on: boolean): void
+  readonly open: Tool | null
+  close(): void
+  /** Told whenever one has been opened or put away, before the panel is drawn: what makes way for it says so with `at`. */
+  on(f: () => void): void
 }
 
 export interface StallHost {
@@ -23,6 +49,8 @@ export interface StallHost {
   setAside(state: string): void
   play(effect: Effect, step?: number): void
   topBar(bar: TopBar): void
+  /** Only where the stall's world has them. */
+  readonly tools?: StallTools
 }
 
 export interface StallGame {
@@ -34,8 +62,11 @@ export interface StallGame {
   front(): void
   /** The menu opened or closed. It pauses nothing (GF-24). */
   menu?(open: boolean): void
-  /** True while the stall has something open that back closes first, a lesson for one. */
-  covered(): boolean
+  /**
+   * True while the stall has something open that back closes first, a lesson for one; or how many such things there are, one over
+   * the other. Each is a step back of its own (specs/platform/web/README.md "Addresses").
+   */
+  covered(): boolean | number
   stop(): void
 }
 

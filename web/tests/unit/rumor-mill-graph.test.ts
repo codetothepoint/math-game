@@ -17,12 +17,12 @@ import type { Edges } from '../../src/town-games/stage.ts'
 import { ALL, NONE, NOTCHED, viewOf, type Size } from '../culture-stand.ts'
 import { clash, seen, type Spot } from '../hollow-rules.ts'
 import { ahead, best, part, people } from '../rumor-stand.ts'
-import { kept, open, setUp, tidy } from '../shop-stand.ts'
+import { kept, open, setUpHollow, tidy } from '../shop-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 beforeAll(putBack)
-beforeEach(setUp)
+beforeEach(setUpHollow)
 afterEach(tidy)
 
 const WINDOWS: readonly (readonly [Size, Edges])[] = [
