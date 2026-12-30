@@ -6,9 +6,10 @@ import type { Rect } from '../shop/kind.ts'
 import { box, dot, f, fitted, oval, path, put, see, text, wide } from '../shop/pen.ts'
 import { script } from '../shop/script.ts'
 import { GOLD, GOLDEN, INK, MISS, PAPER } from '../shop/world-09.ts'
-import type { House, Ink, Step } from './bill.ts'
+import { dollars, stays, type House, type Ink, type Step } from './bill.ts'
 import { BLANK, CHIPS, clear, COLOR, lineOf, piecesChip, piecesWide, stroke } from './chips.ts'
 import type { Hung, Lot, Pane, Plan, Street } from './plan.ts'
+import type { PartId } from './rounds.ts'
 import { LABEL } from './words.ts'
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
@@ -82,23 +83,36 @@ function attic(l: number, r: number, y: number, h: number): string {
     box(l - 12, y - 4, r - l + 24, 7, 3, { fill: '#dccdb8', ink: '#5a3346', w: 2 })
   )
 }
-/** The new glass, on a wooden frame. */
-function rack({ x, y, w, h }: Rect): string {
-  let s = ''
-  for (let i = 0; i < 4; i++) {
-    const at = x + w * 0.12 + i * w * 0.17
-    s += path(
-      `M${f(at)} ${f(y + h - 7)}l${f(w * 0.13)} ${f(-h * 0.86)}h${f(w * 0.2)}l${f(-w * 0.13)} ${f(h * 0.86)}z`,
-      { fill: PANE, ink: '#4b7f8a', w: 2 },
-    )
-  }
+/** What the windows are cleaned with: a ladder that stands by itself, and a bucket with a sponge. */
+function gear({ x, y, w, h }: Rect): string {
+  const foot = y + h - 1
+  const [top, left, right] = [x + w * 0.24, x + 4, x + w * 0.6]
+  const step = w * 0.2
+  const railAt = (v: number): number => left + (top - left) * v
+  const beam = (d: string, wide_: number): string =>
+    path(d, { ink: C.woodI, w: wide_ }) + path(d, { ink: C.wood, w: wide_ - 3.4 })
+  let steps = ''
+  for (const v of [0.25, 0.5, 0.75]) steps += `M${f(railAt(v))} ${f(foot - h * v)}h${f(step)}`
+  const rails = [0, step]
+    .map((d) => `M${f(left + d)} ${f(foot)}L${f(top + d)} ${f(y + 4)}`)
+    .join('')
+  const [bx, bw, bh] = [x + w * 0.68, w * 0.32, h * 0.4]
+  const rim = foot - bh
   return (
-    s +
-    path(`M${f(x + w * 0.26)} ${f(y + h * 0.5)}l${f(w * 0.07)} ${f(-h * 0.24)}`, {
-      ink: 'rgba(255,255,255,.85)',
-      w: 3,
-    }) +
-    box(x, y + h - 9, w, 8, 2, { fill: C.wood, ink: C.woodI, w: 2 })
+    path(`M${f(top + step)} ${f(y + 5)}L${f(right)} ${f(foot)}`, { ink: C.woodI, w: 4 }) +
+    beam(steps, 6.4) +
+    beam(rails, 6.8) +
+    box(top - 5, y, step + 10, 7, 2, { fill: C.wood, ink: C.woodI, w: 1.8 }) +
+    path(
+      `M${f(bx + 2)} ${f(rim)}Q${f(bx + bw / 2)} ${f(rim - bh * 1.2)} ${f(bx + bw - 2)} ${f(rim)}`,
+      { ink: INK, w: 2 },
+    ) +
+    box(bx + bw * 0.24, rim - bh * 0.24, bw * 0.46, bh * 0.4, 3, { fill: GOLD, ink: INK, w: 1.8 }) +
+    path(`M${f(bx)} ${f(rim)}h${f(bw)}L${f(bx + bw * 0.86)} ${f(foot)}H${f(bx + bw * 0.14)}z`, {
+      fill: C.steel,
+      ink: INK,
+      w: 2,
+    })
   )
 }
 export function house(p: Plan, it: Street): string {
@@ -124,7 +138,7 @@ export function house(p: Plan, it: Street): string {
         { fill: C.wood2, ink: C.woodI, w: 2.2 },
       )
   }
-  if (it.rack) s += rack(it.rack)
+  if (it.gear) s += gear(it.gear)
   return s
 }
 
@@ -162,7 +176,7 @@ export function pane({ box: b, kin }: Pane, whole: number, calm = false): string
   if (!calm && whole > 0 && whole < 1) s += see(1 - whole, box(l, t, iw, ih, 2, { fill: '#fff' }))
   return kin === 'more' ? see(0.42, s) : s
 }
-/** A page of the calendar: which month it is. `lit`: that month's part is being added. */
+/** A page of the calendar: which year it is. `lit`: that year's cleaning is being added, or what is owed grows in it. */
 export function page({ box: b, at }: Pane, lit: boolean): string {
   const { x, y, w, h } = b
   const top = h * 0.3
@@ -173,7 +187,7 @@ export function page({ box: b, at }: Pane, lit: boolean): string {
       fill: MEANS.times,
     }) +
     path(`M${f(x + w * 0.3)} ${f(y - 2)}v5M${f(x + w * 0.7)} ${f(y - 2)}v5`, { ink: INK, w: 2.4 }) +
-    text(x + w / 2, y + top + (h - top) / 2, Math.min(h * 0.52, 22), LABEL.month(at), {
+    text(x + w / 2, y + top + (h - top) / 2, Math.min(h * 0.52, 22), LABEL.year(at), {
       fill: MEANS.times,
     })
   )
@@ -206,6 +220,10 @@ export const shadow = (x: number, y: number, k: number): string =>
   oval(x, y + 2, 24 * k, 4 * k, { fill: 'rgba(50,30,50,.18)' })
 
 // ── the tags ──
+/** What a price that stays is written on. */
+const FIXED = '#e9dccb'
+const glowOf = ({ box: { w, h }, size }: Hung, lit: number): string =>
+  lit > 0 ? see(lit, box(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, size * 0.7, { fill: GOLD })) : ''
 /** `k`: how far it is crossed off. `lit`: what it says is being added, or a finger is on it. `ring`: look here. */
 export function tag(t: Hung, k: number, lit: number, ring = 0): string {
   const { x, y, w, h } = t.box
@@ -213,6 +231,25 @@ export function tag(t: Hung, k: number, lit: number, ring = 0): string {
   const { size, bare } = t
   const chip = piecesWide(t.text, size)
   const gap = (h - size * CHIPS) / 2 + 1.5
+  if (stays(t.part)) {
+    // FP-04: nothing on it to press, only its name and its price in plain ink, on what looks like part of the street.
+    const price = script(
+      lineOf(t.text),
+      (bare ? -w / 2 : w / 2 - gap - chip) + size * 0.4,
+      0.3,
+      size,
+      { ink: INK },
+    )
+    return put(
+      cx,
+      cy,
+      1 + 0.05 * lit,
+      glowOf(t, lit) +
+        box(-w / 2, -h / 2, w, h, size * 0.22, { fill: FIXED, ink: '#9c8b86', w: 1.4 }) +
+        (bare ? '' : text(-w / 2 + size * 0.5, 0.2, size, t.label, { at: 'start' })) +
+        price,
+    )
+  }
   const own = bare
     ? piecesChip(-w / 2, 0, size, t.text, t.ink)
     : box(-w / 2, -h / 2, w, h, size * 0.5, { fill: PAPER, ink: INK, w: 2 }) +
@@ -228,9 +265,7 @@ export function tag(t: Hung, k: number, lit: number, ring = 0): string {
     size,
   )
   const glow =
-    (lit > 0
-      ? see(lit, box(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, size * 0.7, { fill: GOLD }))
-      : '') +
+    glowOf(t, lit) +
     (ring > 0
       ? see(
           ring,
@@ -285,41 +320,79 @@ export interface Sum {
   readonly met: number
 }
 /** The most it is on the way, or the goal where that is more. */
-const mostOf = ({ steps, goal }: Sum): number => Math.max(goal, 1, ...steps.map((s) => s.total))
+const mostOf = ({ steps, goal }: Pick<Sum, 'steps' | 'goal'>): number =>
+  Math.max(goal, 1, ...steps.map((s) => s.total))
+/** As wide as the bar of glass and labor is where it is cut short. */
+const STUB = 46
+const sizesOf = (r: Rect): readonly [size: number, small: number] =>
+  r.h > 34 ? [20, 15] : [15, 12.5]
+const wordsWide = (small: number, size: number): number =>
+  Math.max(wide(LABEL.under(100), small), wide(LABEL.over(100), small), size + 4)
+export interface Bars {
+  /** The room for all of them, and where in it the first is broken. */
+  readonly room: Rect
+  readonly broken: number
+  /** Dollars of the glass and labor that are left out, and how wide each other dollar is. */
+  readonly cut: number
+  readonly unit: number
+  /** Each amount that is in, as far as it is. */
+  readonly bars: readonly (Rect & { readonly part: PartId })[]
+  readonly end: number
+  readonly flag: number
+}
+/** §3: the first bar is the glass and labor, and so many dollars of it are left out. All else is to one scale. */
+export function barsOf(r: Rect, it: Pick<Sum, 'steps' | 'times' | 'goal' | 'at'>): Bars {
+  const { steps, goal, times, at } = it
+  const [size, small] = sizesOf(r)
+  const most = mostOf(it)
+  const amounts = [most, steps.at(-1)?.total ?? 0, goal]
+  const left = r.x + 20 + Math.max(...amounts.map((v) => wide(dollars(v), size)))
+  const w = r.x + r.w - 20 - wordsWide(small, size) - left
+  const h = r.h * 0.42
+  const room = { x: left, y: r.y + (r.h - h) / 2 + (r.h > 34 ? 3 : 2), w, h }
+  const least = (steps[0]?.adds ?? 0) * Math.min(1, times)
+  const stub = Math.min(STUB, w * 0.22)
+  const unit = (w - stub) / (most - least)
+  const cut = least - stub / unit
+  // A multiplier of the whole bill changes all of them at once.
+  const k = steps.reduce(
+    (v, s, i) => (s.place === 'whole' ? 1 + (times - 1) * clamp(at - i, 0, 1) : v),
+    1,
+  )
+  let x = left
+  const bars = steps.flatMap((s, i) => {
+    const seen = clamp(at - i, 0, 1)
+    if (s.place === 'whole' || seen <= 0) return []
+    const bar = { ...room, x, w: (s.adds * k - (i === 0 ? cut : 0)) * unit * seen, part: s.part }
+    x += bar.w
+    return [bar]
+  })
+  const flag = left + (goal - cut) * unit
+  return { room, broken: left + stub / 2, cut, unit, bars, end: x, flag }
+}
 export function strip(r: Rect, it: Sum): string {
   const { steps, goal, met } = it
   const big = r.h > 34
-  const size = big ? 20 : 15
-  const small = big ? 15 : 12.5
-  const most = mostOf(it)
-  const words = Math.max(wide(LABEL.under(100), small), wide(LABEL.over(100), small), size + 4)
+  const [size, small] = sizesOf(r)
+  const { room, broken, bars, end: x, flag: gx } = barsOf(r, it)
+  const { x: l, y, w: track, h } = room
+  const words = wordsWide(small, size)
   const total = steps.at(-1)?.total ?? 0
-  const slot = Math.max(...[most, total, goal].map((v) => wide(`$${String(v)}`, size)))
-  const [l, end] = [r.x + 10 + slot + 10, r.x + r.w - 10 - words - 10]
-  const u = (end - l) / most
-  const mid = r.y + r.h / 2 + (big ? 3 : 2)
-  const h = r.h * 0.42
-  let x = l
-  let bars = ''
-  let now = 0
-  const k = steps.reduce(
-    (v, s, i) => (s.place === 'whole' ? 1 + (it.times - 1) * clamp(it.at - i, 0, 1) : v),
-    1,
-  )
-  steps.forEach((s, i) => {
+  const mid = y + h / 2
+  // It counts up as the bar grows.
+  const now = steps.reduce((v, s, i) => {
     const seen = clamp(it.at - i, 0, 1)
-    // It counts up as the bar grows.
-    if (seen > 0) now = Math.round(s.total - s.adds * (1 - seen))
-    if (s.place === 'whole' || seen <= 0) return
-    const w = s.adds * u * seen * k
-    bars += box(x, mid - h / 2, w, h, 1.5, {
-      fill: COLOR[it.inks.get(s.part) ?? 'ink'],
-      ink: INK,
-      w: 1.4,
-    })
-    x += w
-  })
-  const gx = l + goal * u
+    return seen > 0 ? Math.round(s.total - s.adds * (1 - seen)) : v
+  }, 0)
+  // A slanted gap through it, and through the track behind it.
+  const [low, high] = [mid + h / 2 + 4, mid - h / 2 - 4]
+  const slit = (dx: number): string => {
+    const at = broken + dx
+    return `M${f(at - 4)} ${f(low)}L${f(at + 4)} ${f(high)}`
+  }
+  const gap =
+    path(`${slit(-3)}h6l-8 ${f(low - high)}z`, { fill: PAPER }) +
+    path(slit(-3) + slit(3), { ink: INK, w: 1.8 })
   const off = total - goal
   const right = off === 0
   const flag =
@@ -328,12 +401,21 @@ export function strip(r: Rect, it: Sum): string {
   let out =
     box(r.x + 2, r.y + 3, r.w, r.h, 8, { fill: 'rgba(40,25,50,.24)' }) +
     box(r.x, r.y, r.w, r.h, 8, { fill: PAPER, ink: INK, w: 2.2 }) +
-    text(r.x + 10 + slot, mid - (big ? 2 : 1), size, `$${String(now)}`, {
+    text(l - 10, mid - (big ? 2 : 1), size, dollars(now), {
       at: 'end',
       fill: met > 0 ? (right ? GOLDEN : MISS) : INK,
     }) +
-    box(l, mid - h / 2, most * u, h, 1.5, { fill: '#eadfce' }) +
+    box(l, y, track, h, 1.5, { fill: '#eadfce' }) +
     bars
+      .map((b) =>
+        box(b.x, y, b.w, h, 1.5, {
+          fill: COLOR[it.inks.get(b.part) ?? 'ink'],
+          ink: INK,
+          w: 1.4,
+        }),
+      )
+      .join('') +
+    gap
   if (met > 0 && !right) {
     // By how much it missed, between where it ended and the flag.
     const [a, b] = [Math.min(x, gx), Math.max(x, gx)]

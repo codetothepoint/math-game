@@ -10,19 +10,20 @@ import type { Split } from '../shop/split.ts'
 import { GOAL, GOLD, INK } from '../shop/world-09.ts'
 import { goalText, outcomeOf, paperOf, waysOf, whyOf, type Outcome, type Token } from './bill.ts'
 import { CHIPS, COLOR, lineOf, piecesWide, struckChip } from './chips.ts'
-import type { Bill, PartId } from './rounds.ts'
+import type { Bill, ExtraId, PartId } from './rounds.ts'
 import { LABEL } from './words.ts'
 
 const SOFT = '#5d4d6b'
-/** A token where it stands: its left edge, and the middle of its letters. */
+/** A token where it stands: its left edge, and the middle of its letters. Its name may go on two lines or three. */
 interface Set1 {
   readonly token: Token
+  readonly name: readonly string[]
   readonly x: number
   readonly w: number
   readonly y: number
 }
 export interface Chipped {
-  readonly part: PartId
+  readonly part: ExtraId
   readonly box: Rect
   /** What takes a finger: at least 48 each way, and never over another's. */
   readonly take: Rect
@@ -32,6 +33,8 @@ export interface Sheet {
   readonly label: number
   readonly set: readonly Set1[]
   readonly chips: readonly Chipped[]
+  /** FP-04: where the prices are that stay. */
+  readonly fixed: readonly { readonly part: PartId; readonly box: Rect }[]
   readonly head: {
     readonly x: number
     readonly y: number
@@ -65,24 +68,69 @@ const around = (t: Token): readonly [number, number] =>
       : t.kind === 'close'
         ? [0.1, 0.06]
         : [0, 0]
-const labelOf = (size: number): number => clamp(size * 0.54, 13, 17)
+/** How many lines a name may go on. */
+type Folds = 1 | 2 | 3
+const labelOf = (size: number, folds: Folds): number =>
+  clamp(size * 0.54, folds > 1 ? 12 : 13, folds > 1 ? 15 : 17)
+/** From one line of a name to the next. */
+const FOLD = 1.02
+interface Fold {
+  readonly lines: readonly string[]
+  /** The widest of them, in parts of the letters' size. */
+  readonly w: number
+}
+const folded = new Map<string, Fold>()
+/** A name on as many lines, so that the widest is as narrow as it can be. Only on three does it part at a hyphen. */
+function fold(name: string, folds: Folds): Fold {
+  const known = folded.get(`${String(folds)} ${name}`)
+  if (known) return known
+  const words = name.match(folds > 2 ? /[^ -]+-?/g : /[^ ]+/g) ?? [name]
+  const join = (some: readonly string[]): string => some.join(' ').replaceAll('- ', '-')
+  const widest = (lines: readonly string[]): number =>
+    Math.max(...lines.map((l) => wide(l, 100) / 100))
+  const split = (some: readonly string[], into: number): readonly string[] => {
+    let best: readonly string[] = [join(some)]
+    for (let i = 1; into > 1 && i < some.length; i++) {
+      const lines = [join(some.slice(0, i)), ...split(some.slice(i), into - 1)]
+      if (widest(lines) < widest(best)) best = lines
+    }
+    return best
+  }
+  const lines = split(words, folds)
+  const found = { lines, w: widest(lines) }
+  folded.set(`${String(folds)} ${name}`, found)
+  return found
+}
 const FINGER = 48
 /** Between level 3's words and their chip. */
 const GAP = 6
 /** One line from 0 on: names never touch, so where one is long the numbers stand a little apart. */
-function lay(tokens: readonly Token[], size: number): { xs: number[]; ws: number[]; w: number } {
-  const label = labelOf(size)
+function lay(
+  tokens: readonly Token[],
+  size: number,
+  folds: Folds,
+): { xs: number[]; ws: number[]; w: number } {
+  const label = labelOf(size, folds)
   const [xs, ws]: [number[], number[]] = [[], []]
   let x = 0
-  let named = -7
+  // Names on three lines stand a little nearer to each other.
+  const apart = folds > 2 ? 5 : 7
+  let named = -apart
+  let last: Token | null = null
   let chip = -Infinity
+  /** The signs since the last number, and how far each goes with the next one where its name pushes it on. */
+  let signs: (readonly [at: number, by: number])[] = []
   for (const t of tokens) {
     const w = wideOf(t, size)
     const [a, b] = around(t)
     x += a * size
+    const free = x
     if (t.label !== null) {
-      const half = wide(t.label, label) / 2
-      x = Math.max(x, named + 7 + half - w / 2)
+      const half = (fold(t.label, folds).w * label) / 2
+      // Two names in the same plain ink would read as one, so they stand further apart (FP-04).
+      const more = t.stays && last?.stays ? 9 : 0
+      x = Math.max(x, named + apart + more + half - w / 2)
+      last = t
       named = x + w / 2 + half
     }
     // Two that can be pressed are a finger apart.
@@ -90,6 +138,11 @@ function lay(tokens: readonly Token[], size: number): { xs: number[]; ws: number
       x = Math.max(x, chip + FINGER - w / 2)
       chip = x + w / 2
     }
+    // A parenthesis stays with what is in it, and a plus or a times in the middle.
+    if (t.kind === 'chip' || t.kind === 'number') {
+      for (const [at, by] of signs) xs[at] = (xs[at] ?? 0) + (x - free) * by
+      signs = []
+    } else signs.push([xs.length, t.kind === 'open' ? 1 : t.kind === 'close' ? 0 : 0.5])
     xs.push(x)
     ws.push(w)
     x += w + b * size
@@ -97,19 +150,23 @@ function lay(tokens: readonly Token[], size: number): { xs: number[]; ws: number
   return { xs, ws, w: Math.max(x, named) }
 }
 const raised = (tokens: readonly Token[]): boolean => tokens.some((t) => t.text.some((p) => p.up))
-/** `least`: from one line to the next, which is a finger's too. */
-const rowHigh = (size: number, up: boolean, least: number): number =>
-  Math.max(least, size * (CHIPS + (up ? 0.22 : 0)) + labelOf(size) * 1.12 + least - 38)
+/** How high a line is. `least`: from it to the next one, which is a finger's too. */
+function rowHigh(tokens: readonly Token[], size: number, folds: Folds, least: number): number {
+  const names = Math.max(
+    ...tokens.map((t) => (t.label === null ? 1 : fold(t.label, folds).lines.length)),
+  )
+  const chips = size * (CHIPS + (raised(tokens) ? 0.22 : 0))
+  return Math.max(least, chips + labelOf(size, folds) * (1.12 + FOLD * (names - 1)) + least - 38)
+}
 
 export function sheetOf({ paper: p }: Pick<Split, 'paper'>, bill: Bill): Sheet {
   const { tokens, breaks } = paperOf(bill)
-  const up = raised(tokens)
-  const pad = p.w < 260 ? 10 : 16
+  const pad = p.w < 260 ? 8 : p.w < 330 ? 10 : 16
   const w = p.w - 2 * pad
   const low = p.h < 170
   const high = low ? 19 : 25
-  const top = p.y + (low ? 5 : 8)
-  const room = p.h - (low ? 10 : 18)
+  const top = p.y + (low ? 4 : 8)
+  const room = p.h - (low ? 8 : 18)
   const cut = (...at: number[]): (readonly Token[])[] => {
     const all = [0, ...at.toSorted((a, b) => a - b), tokens.length]
     return all.slice(1).map((to, i) => tokens.slice(all[i], to))
@@ -128,45 +185,50 @@ export function sheetOf({ paper: p }: Pick<Split, 'paper'>, bill: Bill): Sheet {
     longest.every((t) => wide(WORDS.need, Math.min(size, 15)) + GAP + chipWide(t, size) <= w)
   let most = 21
   while (three && most > 12 && !fits(most)) most -= 0.25
-  const endOf = (size: number): number =>
-    three ? Math.min(most, Math.max(13, size * 0.8)) : clamp(size * 1.12, 19, 34)
+  const endOf = (size: number, head: number): number =>
+    three ? Math.min(most, Math.max(13, size * 0.8)) : clamp(size * 1.12, head ? 19 : 17, 34)
   // Level 3's goal is too long for anything beside it, so a miss has a row for each.
-  const endHigh = (size: number): number => endOf(size) * CHIP * (three ? 2 : 1) + (three ? 12 : 4)
-  // In the lowest window of all the lines are a little nearer, and level 3 does without what is over them.
+  const endHigh = (size: number, head: number): number =>
+    endOf(size, head) * CHIP * (three ? 2 : 1) + (three ? 7 : 0)
+  // In the lowest window of all the lines are a little nearer, and a long bill does without what is over it.
   interface Way {
     readonly lines: readonly (readonly Token[])[]
     readonly size: number
+    readonly folds: Folds
     readonly head: number
     readonly least: number
   }
   const tries = [
     [high, FINGER],
     [high - 2, 44],
-    [three ? 0 : high - 2, 44],
+    [0, 44],
   ] as const
   let way: Way | null = null
   for (const [head, least] of tries) {
     let good = -Infinity
-    for (const lines of ways)
-      for (let size = 36; size >= 14; size -= 0.5) {
-        const its = size - 5 * (lines.length - 1)
-        if (its <= good) break
-        // How high it is takes no measuring of words, so that is asked first.
-        if (head + lines.length * rowHigh(size, up, least) + endHigh(size) > room) continue
-        if (lines.some((l) => lay(l, size).w > w)) continue
-        good = its
-        way = { lines, size, head, least }
-        break
-      }
+    for (const folds of [1, 2, 3] as const)
+      for (const lines of ways)
+        for (let size = 36; size >= 14; size -= 0.5) {
+          const its = size - 5 * (lines.length - 1) - 3 * (folds - 1)
+          if (its <= good) break
+          // How high it is takes little measuring of words, so that is asked first.
+          const all = lines.reduce((sum, l) => sum + rowHigh(l, size, folds, least), 0)
+          if (head + all + endHigh(size, head) > room) continue
+          if (lines.some((l) => lay(l, size, folds).w > w)) continue
+          good = its
+          way = { lines, size, folds, head, least }
+          break
+        }
     if (way) break
   }
-  const { lines, size, head, least } = way ?? {
-    ...{ lines: ways.at(-1) ?? [tokens], size: 14 },
+  const { lines, size, folds, head, least } = way ?? {
+    ...{ lines: ways.at(-1) ?? [tokens], size: 14, folds: 3 as const },
     ...{ head: high, least: FINGER },
   }
-  const row = rowHigh(size, up, least)
-  const end = endOf(size)
-  const spare = Math.max(0, room - head - lines.length * row - endHigh(size))
+  const rows = lines.map((l) => rowHigh(l, size, folds, least))
+  const high1 = rows.reduce((a, b) => a + b, 0)
+  const end = endOf(size, head)
+  const spare = Math.max(0, room - head - high1 - endHigh(size, head))
   // With room for it, what is needed has a row of its own under what a miss came to.
   const more = three ? 0 : Math.max(15, end * 0.6) * CHIP + 6
   const under = !three && spare > more + 4
@@ -174,25 +236,32 @@ export function sheetOf({ paper: p }: Pick<Split, 'paper'>, bill: Bill): Sheet {
     Math.max(24, p.h * 0.09),
     (spare - (under ? more : 0)) / (lines.length + 1.6),
   )
-  const all = lines.map((l) => lay(l, size))
+  const all = lines.map((l) => lay(l, size, folds))
   const wideAll = Math.max(...all.map((l) => l.w))
   // In the middle, with the second line a little in where there is room for that.
   const left = p.x + pad + Math.max(0, (w - wideAll) / 2)
   const set: Set1[] = []
+  const spans = new Map<number, readonly [top: number, foot: number]>()
   let y = top + head + gap
   lines.forEach((l, i) => {
-    const mid = y + size * (CHIPS / 2 + (up ? 0.22 : 0))
+    const mid = y + size * (CHIPS / 2 + (raised(l) ? 0.22 : 0))
+    const high = rows[i] ?? 0
     const at = all[i]
     const x0 = i > 0 && at && at.w + 16 <= p.x + pad + w - left ? left + 16 : left
     l.forEach((token, j) => {
-      set.push({ token, x: x0 + (at?.xs[j] ?? 0), w: at?.ws[j] ?? 0, y: mid })
+      const name = token.label === null ? [] : fold(token.label, folds).lines
+      set.push({ token, name, x: x0 + (at?.xs[j] ?? 0), w: at?.ws[j] ?? 0, y: mid })
     })
-    y += row + gap
+    // What is the line's own, up to half way to the next.
+    spans.set(mid, [y - gap / 2, y + high + gap / 2])
+    y += high + gap
   })
-  const label = labelOf(size)
+  const label = labelOf(size, folds)
   const half = size * (CHIPS / 2)
-  const bare = set.flatMap((s) => (s.token.part ? [{ ...s, part: s.token.part }] : []))
-  const chips = bare.map(({ x, y: cy, w: cw, part }): Chipped => {
+  const bare = set.flatMap((s) =>
+    s.token.part ? [{ ...s, part: s.token.part, up: raised([s.token]) }] : [],
+  )
+  const chips = bare.map(({ x, y: cy, w: cw, part, name, up }): Chipped => {
     const own = { x, y: cy - half, w: cw, h: 2 * half }
     // As wide as a finger, up to half way to the next one on its line.
     const mid = x + cw / 2
@@ -200,16 +269,18 @@ export function sheetOf({ paper: p }: Pick<Split, 'paper'>, bill: Bill): Sheet {
     const reach = Math.max(24, cw / 2 + 10)
     const l = Math.max(mid - reach, ...row1.filter((v) => v < mid).map((v) => (v + mid) / 2))
     const r = Math.min(mid + reach, ...row1.filter((v) => v > mid).map((v) => (v + mid) / 2))
-    // And as high, down to half way to the next line.
-    const [t, b] = [cy - half - 3 - (up ? size * 0.22 : 0), cy + half + 3 + label * 1.12]
-    const tall = (Math.min(row + gap, b - t + 20) - (b - t)) / 2
-    return { part, box: own, take: { x: l, y: t - tall, w: r - l, h: b - t + 2 * tall } }
+    // And as high, up and down to half way to the next line.
+    const [over, under] = spans.get(cy) ?? [cy - half, cy + half]
+    const t = Math.max(over, cy - half - 13 - (up ? size * 0.22 : 0))
+    const names = label * (1.12 + FOLD * (name.length - 1))
+    const b = Math.min(under, Math.max(t + FINGER, cy + half + 13 + names))
+    return { part, box: own, take: { x: l, y: t, w: r - l, h: b - t } }
   })
   return {
-    size,
-    label,
-    set,
-    chips,
+    ...{ size, label, set, chips },
+    fixed: set.flatMap(({ token: t, x, y: cy, w: cw }) =>
+      t.stays ? [{ part: t.stays, box: { x, y: cy - half, w: cw, h: 2 * half } }] : [],
+    ),
     head: { x: p.x + pad, y: top + head / 2 - 1, w, shown: head > 0, most: p.w > 300 ? 18 : 16 },
     end: {
       x: p.x + pad,
@@ -219,17 +290,17 @@ export function sheetOf({ paper: p }: Pick<Split, 'paper'>, bill: Bill): Sheet {
       under: three
         ? y - gap * 0.2 + end * CHIP * 1.5 + 9
         : under
-          ? y - gap * 0.2 + endHigh(size) + more / 2
+          ? y - gap * 0.2 + endHigh(size, head) + more / 2
           : null,
     },
   }
 }
 
 export interface Shown {
-  /** How far each part is crossed off. */
-  readonly struck: (part: PartId) => number
+  /** How far each extra is crossed off. */
+  readonly struck: (part: ExtraId) => number
   /** How much bigger, where a finger is on it. */
-  readonly held: PartId | null
+  readonly held: ExtraId | null
   /** Nothing has been crossed off yet. */
   readonly empty: boolean
   /** How much is seen of what it came to, and of why. */
@@ -240,7 +311,7 @@ function math(s: Sheet, { struck, held }: Shown): string {
   const { size, label } = s
   let under = ''
   let over = ''
-  for (const { token: t, x, w, y } of s.set) {
+  for (const { token: t, name, x, w, y } of s.set) {
     const gone = Math.max(0, ...t.goesWith.map((p) => struck(p)))
     const [one] = t.text
     const color = COLOR[t.ink]
@@ -258,11 +329,10 @@ function math(s: Sheet, { struck, held }: Shown): string {
       const s1 = t.kind === 'number' ? size : signSize(size)
       under += see(1 - 0.65 * gone, text(x + w / 2, y, s1, one?.text ?? '', { fill: color }))
     }
-    if (t.label !== null)
-      under += see(
-        1 - 0.25 * gone,
-        text(x + w / 2, y + (size * CHIPS) / 2 + 3 + label * 0.56, label, t.label, { fill: color }),
-      )
+    name.forEach((line, i) => {
+      const at = y + (size * CHIPS) / 2 + 3 + label * (0.56 + FOLD * i)
+      under += see(1 - 0.25 * gone, text(x + w / 2, at, label, line, { fill: color }))
+    })
   }
   return under + over
 }

@@ -1,9 +1,9 @@
 // Fine Print up close (specs/stalls/w09-fine-print.md): a street with a house to mend and a price tag wherever something is paid, the
-// bill as a line of math, a red pen that crosses a part off in both, and a bill that adds itself up again.
+// bill as a line of math, a red pen that crosses an extra off in both, and a bill that adds itself up again.
 import { ease, near, type Finger, type Point, type Step } from '../../town-games/stage.ts'
 import { card, lessonsOf, TOWN, wall } from '../shop/hollow.ts'
-import type { Judged, Kind, Layout, Person, Shop, ShopGame } from '../shop/kind.ts'
-import { answerOf, outcomeOf, partsOf, paperOf, type Ink, type Outcome } from './bill.ts'
+import type { Judged, Kind, Layout, Person, Rect, Shop, ShopGame } from '../shop/kind.ts'
+import { answerOf, outcomeOf, partsOf, paperOf, stays, type Ink, type Outcome } from './bill.ts'
 import { stroke } from './chips.ts'
 import {
   everything,
@@ -25,7 +25,7 @@ import {
 import { art } from './lessons.ts'
 import { lotsOf, planOf, streetOf, type Hung, type Plan, type Street } from './plan.ts'
 import { PICTURES } from './real.ts'
-import { isFirstEver, ROUNDS, type Bill, type PartId } from './rounds.ts'
+import { isFirstEver, ROUNDS, type Bill, type ExtraId, type PartId } from './rounds.ts'
 import { sheet, sheetOf, type Sheet } from './sheet.ts'
 import {
   cameTo,
@@ -44,7 +44,7 @@ import { again, ready, restore, tap, type Work } from './work.ts'
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
 /** A finger this far beside a tag is still on it, in dp. */
 const REACH = 22
-/** A bill has at most five parts. */
+/** A bill has at most five extras. */
 const PARTS = 5
 
 interface Show {
@@ -65,7 +65,7 @@ interface Drag {
   to: Point
   far: boolean
   /** What it would cross off, or bring back. */
-  on: PartId | null
+  on: ExtraId | null
 }
 
 const room = (at: Layout): string =>
@@ -86,8 +86,8 @@ function make(shop: Shop): ShopGame<Bill> {
   let work: Work | null = null
   let drag: Drag | null = null
   let show: Show | null = null
-  /** How far each part is crossed off, on its way there. */
-  let struck = new Map<PartId, number>()
+  /** How far each extra is crossed off, on its way there. */
+  let struck = new Map<ExtraId, number>()
   let stale = true
   let plan: Plan | null = null
   let place: Street | null = null
@@ -104,11 +104,8 @@ function make(shop: Shop): ShopGame<Bill> {
   const p = (): Plan => (plan ??= planOf(shop.at().view, shop.at().shape))
   const st = (): Street => (place ??= streetOf(p(), b()))
   const sh = (): Sheet => (page1 ??= sheetOf(p(), b()))
-  const off = (part: PartId): boolean => w().off.includes(part)
-  /** FP-24: the repair takes its late fee with it. */
-  const gone = (part: PartId): number =>
-    Math.max(struck.get(part) ?? 0, part === 'late fee' ? (struck.get('repair') ?? 0) : 0)
-  const taken = (part: PartId): boolean => off(part) || (part === 'late fee' && off('repair'))
+  const off = (part: PartId): boolean => !stays(part) && w().off.includes(part)
+  const gone = (part: PartId): number => (stays(part) ? 0 : (struck.get(part) ?? 0))
 
   // ── drawing ──
   function drawStill(): void {
@@ -130,13 +127,13 @@ function make(shop: Shop): ShopGame<Bill> {
     const three = show !== null && show.it.houses.length > 0 ? ease(show.turn) : 0
     let out = ''
     s.panes.forEach((q, i) => {
-      if (q.kin === 'month') {
+      if (q.kin === 'year') {
         const now =
           step &&
           show &&
           show.met === 0 &&
           show.up >= 1 &&
-          (step.place === 'month'
+          (step.place === 'year'
             ? step.at === q.at
             : step.place === 'house' && step.at === q.at + 1)
         out += page(q, now === true)
@@ -151,7 +148,7 @@ function make(shop: Shop): ShopGame<Bill> {
     const i = Math.floor(show.at)
     const step = show.it.steps[i]
     if (!step) return 0
-    const late = step.part === 'late fee'
+    const late = step.part === 'pay later'
     const mine = step.part === t.part && (late || step.place !== t.place || step.at === t.at)
     return mine ? 1 - Math.abs(2 * clamp(show.at - i, 0, 1) - 1) ** 3 : 0
   }
@@ -174,9 +171,9 @@ function make(shop: Shop): ShopGame<Bill> {
     for (const t of s.tags) {
       // Those of a part that is paid many times go one after the other.
       const k = clamp(gone(t.part) * 1.5 - 0.5 * (t.at / PARTS), 0, 1)
-      const miss = show && !show.it.right && taken(t.part) && show.met > 0 ? show.met : 0
+      const miss = show && !show.it.right && off(t.part) && show.met > 0 ? show.met : 0
       out += tag(t, k, litOf(t), miss)
-      if (show && taken(t.part) && show.fall > 0 && show.fall < 1 && !shop.calm) {
+      if (show && off(t.part) && show.fall > 0 && show.fall < 1 && !shop.calm) {
         const f = clamp(show.fall * 1.4 - 0.4 * (t.at / PARTS), 0, 1)
         const turn = (t.at % 2 ? -1 : 1) * 26 * f
         const [x, y] = [t.box.x + t.box.w / 2, t.box.y + t.box.h / 2]
@@ -294,7 +291,7 @@ function make(shop: Shop): ShopGame<Bill> {
   }
 
   // ── what the player does (FP-03) ──
-  function cross(part: PartId): void {
+  function cross(part: ExtraId): void {
     const was = w()
     work = tap(b(), was, part)
     shop.play(work.off.includes(part) ? 'chalk' : 'back')
@@ -302,12 +299,23 @@ function make(shop: Shop): ShopGame<Bill> {
     nameKeys()
     shop.changed()
   }
-  /** What is under a finger: a part on the paper, or the nearest tag in the scene. */
+  /** FP-04: what stays has only a soft sound, and says so to be heard. */
+  function press(part: PartId | null): void {
+    if (part === null) return
+    if (!stays(part)) {
+      cross(part)
+      return
+    }
+    shop.play('hover')
+    shop.say(NAME.stays(b(), part))
+  }
+  const extra = (part: PartId | null): ExtraId | null => (part && !stays(part) ? part : null)
+  /** What is under a finger: a price on the paper, or the nearest tag in the scene. */
   function under(q: Point): PartId | null {
-    const chip = sh().chips.find(
-      ({ take: t }) => q.x >= t.x && q.x <= t.x + t.w && q.y >= t.y && q.y <= t.y + t.h,
-    )
-    if (chip) return chip.part
+    const on = (t: Rect): boolean =>
+      q.x >= t.x && q.x <= t.x + t.w && q.y >= t.y && q.y <= t.y + t.h
+    const price = sh().chips.find((c) => on(c.take)) ?? sh().fixed.find((c) => on(c.box))
+    if (price) return price.part
     const { scene } = p()
     if (q.x < scene.x || q.x > scene.x + scene.w || q.y < scene.y || q.y > scene.y + scene.h)
       return null
@@ -324,7 +332,10 @@ function make(shop: Shop): ShopGame<Bill> {
   function along(from: Point, to: Point): PartId | null {
     const count = new Map<PartId, number>()
     const N = 24
-    const boxes = [...sh().chips, ...st().tags].map((c) => ({ part: c.part, r: c.box }))
+    const boxes = [...sh().chips, ...sh().fixed, ...st().tags].map((c) => ({
+      part: c.part,
+      r: c.box,
+    }))
     for (let i = 0; i <= N; i++) {
       const [x, y] = [from.x + ((to.x - from.x) * i) / N, from.y + ((to.y - from.y) * i) / N]
       for (const { part, r } of boxes)
@@ -338,14 +349,14 @@ function make(shop: Shop): ShopGame<Bill> {
   const finger: Finger = {
     down(q) {
       if (!bill) return
-      drag = { from: q, to: q, far: false, on: under(q) }
+      drag = { from: q, to: q, far: false, on: extra(under(q)) }
       stale = true
     },
     move(q) {
       const d = drag
       if (!d) return
       if (!d.far) shop.play('lift')
-      const now = along(d.from, q)
+      const now = extra(along(d.from, q))
       if (now && now !== d.on) shop.play('hover')
       Object.assign(d, { to: q, far: true, on: now })
       stale = true
@@ -355,8 +366,7 @@ function make(shop: Shop): ShopGame<Bill> {
       drag = null
       stale = true
       if (!d) return
-      const part = far ? along(d.from, q) : under(q)
-      if (part) cross(part)
+      press(far ? along(d.from, q) : under(q))
     },
     cancel() {
       drag = null

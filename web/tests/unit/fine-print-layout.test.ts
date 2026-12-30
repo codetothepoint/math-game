@@ -9,7 +9,7 @@ import {
   waysOf,
 } from '../../src/stalls/fine-print/bill.ts'
 import { lotsOf, planOf, streetOf, type Plan } from '../../src/stalls/fine-print/plan.ts'
-import { ROUNDS, type Bill, type PartId } from '../../src/stalls/fine-print/rounds.ts'
+import { ROUNDS, type Bill, type ExtraId } from '../../src/stalls/fine-print/rounds.ts'
 import { sheetOf } from '../../src/stalls/fine-print/sheet.ts'
 import { FINE_PRINT } from '../../src/stalls/fine-print/view.ts'
 import { NAME } from '../../src/stalls/fine-print/words.ts'
@@ -29,7 +29,7 @@ beforeAll(putBack)
 beforeEach(setUp)
 afterEach(tidy)
 
-const cross = (g: Stand, b: Bill, off: readonly PartId[]): void => {
+const cross = (g: Stand, b: Bill, off: readonly ExtraId[]): void => {
   for (const p of off) g.press(NAME.button(b, p, []))
 }
 nothingTouches(FINE_PRINT, {
@@ -65,7 +65,7 @@ const apart = (a: Rect, b: Rect, by = 0): boolean =>
   a.y + a.h <= b.y + 0.5 - by ||
   b.y + b.h <= a.y + 0.5 - by
 
-/** Of each level, its first round, and one of every way it can be built: how many windows or months, and how long its prices are. */
+/** Of each level, its first round, and one of every way it can be built: how many windows or years, what its extras are, and how long its prices are. */
 const BILLS: readonly Bill[] = LEVELS.flatMap((level) => {
   const kinds = new Map<string, Bill>()
   for (const b of ROUNDS.pool(level)) {
@@ -74,7 +74,7 @@ const BILLS: readonly Bill[] = LEVELS.flatMap((level) => {
         t.kind === 'each'
           ? `${String(t.times)}${t.parts.map((p) => p.label).join()}`
           : t.kind === 'grows'
-            ? String(t.part.price).length + String(t.months)
+            ? String(t.part.price).length + String(t.years)
             : t.part.id,
       )
       .join(' ')
@@ -113,6 +113,8 @@ describe('where everything is (FP-40)', () => {
           for (const [other, q] of things.slice(i + 1))
             if (!apart(r, q)) bad(`${name} over ${other}`)
         })
+        // FP-04: what stays looks like nothing to press, and stands in the scene all the same.
+        if (!s.tags.some((t) => t.part === 'glass and labor')) bad('no glass and labor')
         // The strip comes up over none of them.
         for (const t of s.tags) if (!apart(t.box, p.strip)) bad(`the strip over ${t.label}`)
         for (const t of s.tags) if (t.size < 12) bad(`${t.label} is too small`)
@@ -130,7 +132,17 @@ describe('where everything is (FP-40)', () => {
     for (const [size, safe] of WINDOWS) {
       const p = planOf(viewOf(size, safe), shapeOf(...size))
       if (p.scene.w < 370 || p.scene.h < 290) continue
-      for (const b of BILLS)
+      // FP-43: nor where five windows of a low and narrow scene would need room for "double pane".
+      const crowded = (b: Bill): boolean =>
+        p.scene.h < 330 &&
+        p.scene.w < 500 &&
+        b.sum.some(
+          (t) =>
+            t.kind === 'each' &&
+            (t.times === 5 || (b.level === 2 && t.times === 3)) &&
+            t.parts.some((q) => q.label === 'double pane'),
+        )
+      for (const b of BILLS.filter((x) => !crowded(x)))
         expect(
           streetOf(p, b).tags.some((t) => t.bare),
           `${size.join('x')} ${b.id}`,
