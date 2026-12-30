@@ -20,7 +20,7 @@ import { fit } from '../../src/stalls/shop/split.ts'
 import type { Round } from '../../src/stalls/shop/state.ts'
 import type { Edges, View } from '../../src/town-games/stage.ts'
 import { ALL, NONE, NOTCHED, type Size } from '../culture-stand.ts'
-import { nothingTouches, seen } from '../hollow-rules.ts'
+import { faults, nothingTouches, seen } from '../hollow-rules.ts'
 import { kept, open, run, setUp, tidy, wideOf, type Stand } from '../shop-stand.ts'
 
 /** The words are as wide as in the game. */
@@ -32,6 +32,11 @@ afterEach(tidy)
 const cross = (g: Stand, b: Bill, off: readonly ExtraId[]): void => {
   for (const p of off) g.press(NAME.button(b, p, []))
 }
+const stand = (b: Bill, window: Size): Stand =>
+  open(
+    { open: (box, host) => openShop(box, host, FINE_PRINT as unknown as Kind<Round>) },
+    { window, calm: true, kept: kept(b.level, b.id) },
+  )
 nothingTouches(FINE_PRINT, {
   // Every way a bill can be built is looked at further down.
   rounds: 1,
@@ -161,6 +166,8 @@ describe('where everything is (FP-40)', () => {
             bad('a number off the paper')
         const end = { x: s.end.x, y: s.end.y - s.end.size * 0.67, w: 10, h: s.end.size * 1.34 }
         if (!inside(end, p.paper)) bad('the goal off the paper')
+        // HS-03: what a miss came to, with what is needed beside it.
+        if (s.end.x + s.end.most > s.end.right) bad('no room for what is needed')
         s.chips.forEach((c, i) => {
           if (c.take.w < 47.9 || c.take.h < high)
             bad(`${c.part} takes only ${c.take.w.toFixed(0)} by ${c.take.h.toFixed(0)}`)
@@ -189,14 +196,50 @@ describe('where everything is (FP-40)', () => {
     }
     expect(bad).toEqual([])
   })
+  it('has room for what a miss came to with what is needed beside it, where they are in thousands (HS-03)', () => {
+    const long = LEVELS.flatMap((level) => {
+      const of = ROUNDS.pool(level).filter((b) => b.ask.kind === 'total' && b.ask.to >= 1000)
+      return [of[0], of.at(-1)].filter((b) => b !== undefined)
+    })
+    expect(long.length).toBeGreaterThan(2)
+    const bad: string[] = []
+    for (const [size, safe] of WINDOWS) {
+      const p = planOf(viewOf(size, safe), shapeOf(...size))
+      for (const b of long) {
+        const { end } = sheetOf(p, b)
+        if (end.x + end.most > end.right) bad.push(`${size.join('x')} ${b.id}`)
+        if (end.size < 14 && b.level !== 3) bad.push(`${size.join('x')} ${b.id} is too small`)
+      }
+    }
+    expect(bad).toEqual([])
+    // As it is drawn, where "you need 1,222" once went over the edge.
+    const b = long.find((x) => x.level === 1)
+    if (!b) throw new Error('no such bill')
+    const g = stand(b, [667, 375])
+    cross(g, b, waysOf(b).find((w) => judge(b, w) !== 'right') ?? [])
+    g.press(LABEL.submit)
+    run(9)
+    expect(seen(g, 'art').map((s) => s.words)).toContain('you need')
+    expect(faults(g, [667, 375], NONE)).toEqual([])
+    g.game.stop()
+  })
+  it('has a year on each page of level 5’s calendar that can be read, three of them too', () => {
+    const b = ROUNDS.pool(5).find((x) => x.sum.some((t) => t.kind === 'grows' && t.years === 3))
+    if (!b) throw new Error('no three years')
+    for (const window of [
+      [480, 480],
+      [568, 320],
+    ] as const) {
+      const g = stand(b, window)
+      expect(faults(g, window, NONE)).toEqual([])
+      g.game.stop()
+    }
+  })
   it('says "goal" and "you need" beside level 3’s goal in the window that was too narrow for them (TS-58)', () => {
     const longest = ROUNDS.pool(3).reduce((a, b) =>
       goalText(b).length > goalText(a).length ? b : a,
     )
-    const g = open(
-      { open: (box, host) => openShop(box, host, FINE_PRINT as unknown as Kind<Round>) },
-      { window: [568, 320], calm: true, kept: kept(3, longest.id) },
-    )
+    const g = stand(longest, [568, 320])
     const words = () => seen(g, 'art').map((s) => s.words)
     expect(words()).toContain('goal')
     cross(g, longest, waysOf(longest).find((w) => judge(longest, w) !== 'right') ?? [])

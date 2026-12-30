@@ -197,7 +197,7 @@ export function page({ box: b, at }: Pane, lit: boolean): string {
       fill: MEANS.times,
     }) +
     path(`M${f(x + w * 0.3)} ${f(y - 2)}v5M${f(x + w * 0.7)} ${f(y - 2)}v5`, { ink: INK, w: 2.4 }) +
-    text(x + w / 2, y + top + (h - top) / 2, Math.min(h * 0.52, 22), LABEL.year(at), {
+    text(x + w / 2, y + top + (h - top) / 2, clamp(h * 0.52, 12, 22), LABEL.year(at), {
       fill: MEANS.times,
     })
   )

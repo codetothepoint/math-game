@@ -50,6 +50,8 @@ export interface Sheet {
     readonly right: number
     readonly size: number
     readonly under: number | null
+    /** How wide the row gets with the longest miss on it and what is needed beside that. */
+    readonly most: number
   }
 }
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
@@ -179,7 +181,8 @@ export function sheetOf({ paper: p }: Pick<Split, 'paper'>, bill: Bill): Sheet {
   ]
   const three = bill.ask.kind !== 'total'
   // The last row's letters go with the others', and level 3's many words have to fit as well.
-  const longest = three ? waysOf(bill).map((o) => outcomeOf(bill, o).came) : []
+  const comes = waysOf(bill).map((o) => outcomeOf(bill, o).came)
+  const longest = three ? comes : []
   // "you need" has room beside the longest of them, whatever the window (TS-58).
   const fits = (size: number): boolean =>
     longest.every((t) => wide(WORDS.need, Math.min(size, 15)) + GAP + chipWide(t, size) <= w)
@@ -232,6 +235,12 @@ export function sheetOf({ paper: p }: Pick<Split, 'paper'>, bill: Bill): Sheet {
   // With room for it, what is needed has a row of its own under what a miss came to.
   const more = three ? 0 : Math.max(15, end * 0.6) * CHIP + 6
   const under = !three && spare > more + 4
+  // Or else it is beside that, where both have to fit, whichever is crossed off.
+  const goal = goalText(bill)
+  const across = (size: number): number =>
+    Math.max(...comes.map((came) => rowWide(size, came, goal)))
+  let last = end
+  while (!three && !under && last > 14 && across(last) > w) last = Math.max(14, last - 0.5)
   const gap = Math.min(
     Math.max(24, p.h * 0.09),
     (spare - (under ? more : 0)) / (lines.length + 1.6),
@@ -286,7 +295,8 @@ export function sheetOf({ paper: p }: Pick<Split, 'paper'>, bill: Bill): Sheet {
       x: p.x + pad,
       y: y - gap * 0.2 + (end * CHIP) / 2 + (three ? 3 : 0),
       right: p.x + p.w - pad + 4,
-      size: end,
+      size: last,
+      most: under || three ? 0 : across(last),
       under: three
         ? y - gap * 0.2 + end * CHIP * 1.5 + 9
         : under
@@ -376,19 +386,24 @@ const run = (x: number, y: number, size: number, words: string, need: string): s
 const runWide = (size: number, words: string, need: string): number =>
   wide(words, size) + 6 + chipWide(need, size)
 
+/** Room for the equals sign, and the letters of the words beside the number after it. */
+const signRoom = (size: number): number => size * 1.15
+const besideSize = (size: number): number => clamp(size * 0.52, 14, 17)
+/** A miss, and what is needed beside it. */
+const rowWide = (size: number, came: string, goal: string): number =>
+  signRoom(size) + chipWide(came, size) + 14 + runWide(besideSize(size), WORDS.need, goal)
+
 /** The goal after the equals sign, and what came of it (HS-03). */
 function total({ end: e }: Sheet, goal: string, { end }: Shown): string {
-  const small = clamp(e.size * 0.52, 14, 17)
-  const room = e.size * 1.15
+  const small = besideSize(e.size)
+  const room = signRoom(e.size)
   const { it, met } = end ?? { it: null, met: 0 }
   const need = `${WORDS.need}`
   const missed = it !== null && !it.right
   const w = room + chipWide(goal, e.size) + 8 + wide(LABEL.now, small)
   const beside = e.under === null
   // Not over to the left when what is needed has to stand beside it.
-  const all = beside
-    ? Math.max(w, room + chipWide(goal, e.size) + 14 + runWide(small, need, goal))
-    : w
+  const all = Math.max(w, e.most)
   const x = e.x + Math.max(0, (e.right - e.x - all) / 2)
   const out = outcome({
     ...{ x, y: e.y, right: e.right, size: e.size, small },
