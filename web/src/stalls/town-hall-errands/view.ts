@@ -293,11 +293,13 @@ function make(shop: Shop): ShopGame<Errand> {
       const h = held
       held = null
       if (!can()) return
-      const { cards, lawn: grass, pad } = p()
+      const { cards, lawn: grass, pad, dp } = p()
       if (h?.moved) {
         const r = cards[h.card]
         const mid = r ? { x: a.x - h.by.x + r.w / 2, y: a.y - h.by.y + r.h / 2 } : a
-        if (inside(grass, a, 8) || inside(grass, mid)) comeIn(h.card)
+        // The pad is as good as the lawn: some of the cards are right over it.
+        const over = (on: Rect): boolean => inside(on, a, 8 * dp) || inside(on, mid)
+        if (over(grass) || over(pad.all)) comeIn(h.card)
         else {
           shop.play('back')
           draw('on')
@@ -415,6 +417,7 @@ export const ERRANDS: Kind<Errand> = {
   cast: CAST,
   opening: OPENING,
   stays: true,
+  firstTry: true,
   reads: (e, work) => read(work, e) !== null,
   rounds: ROUNDS,
   learn: { lessons: LESSONS, art },

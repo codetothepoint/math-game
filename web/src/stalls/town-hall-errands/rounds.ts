@@ -128,7 +128,7 @@ function errand(e: Omit<Errand, 'id' | 'cards'>, at = 0): Errand {
     `${e.kind}:${e.ask}:${how}` +
     (then ? `${then.op}${String(then.n)}` : '') +
     (size > 1 ? `/${String(size)}` : '') +
-    // Counted in numbers, as the first version of this stall did: an id is for good.
+    // Counted in numbers, as the first version of this stall did: an errand that both have has one id (TE-11).
     (spare
       ? `~${spare.what}${String(spare.n)}@${String(place && come.way === 'groups' ? place + 1 : place)}`
       : '')
