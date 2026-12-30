@@ -1,13 +1,14 @@
 // The paper (specs/stalls/w09-seed-bank.md §3, §6): the player's patch with its empty beds, at level 5 the label with the number
 // that isn't true, and once the seasons go by the rule written out (SB-10).
-import { chipWide, evenRows, rowAt } from '../shop/board.ts'
+import { chipWide, evenRows, rowAt, type Drawn } from '../shop/board.ts'
 import { needs, outcome } from '../shop/goal.ts'
 import { chipOf, MEANS } from '../shop/hollow.ts'
 import type { Rect } from '../shop/kind.ts'
 import { box, dot, f, fitted, path, put, see, text, wide } from '../shop/pen.ts'
-import { fitScript, script, scriptSize, type Mark, type Script } from '../shop/script.ts'
+import { fitScript, script, scriptSize, type Script, type Size } from '../shop/script.ts'
 import { GOAL, GOLD, INK } from '../shop/world-09.ts'
 import { soil } from './draw.ts'
+import { framed, ruleScript } from './goal.ts'
 import { FULL, partsOf, repeats, type Sum } from './grow.ts'
 import { cut, middle, type Plan, type Sheet } from './plan.ts'
 import { plants, standOf } from './plants.ts'
@@ -19,8 +20,15 @@ const SOFT = '#5d4d6b'
 const EMPTY = { fill: '#efe6d8', ink: '#cbbba4', w: 1.8 }
 
 /** SB-04. `most`: what the bed can hold, so that the plants don't change their size as more go in. */
-export function patch(s: Sheet, planted: number, bags: boolean, ready: boolean): string {
-  let out = text(s.title.x, s.title.y, s.title.size, SIGN.yours, { fill: SOFT, at: 'start' })
+export function patch(
+  s: Sheet,
+  goal: Drawn,
+  planted: number,
+  bags: boolean,
+  ready: boolean,
+): string {
+  let out = goal.draw(s.goal.x, s.goal.y, s.goal.size)
+  out += text(s.title.x, s.title.y, s.title.size, SIGN.yours, { fill: SOFT, at: 'start' })
   s.beds.forEach(({ at, name }, i) => {
     out += text(name.x, name.y, s.size, i ? SIGN.season(i) : SIGN.start, {
       fill: i ? SOFT : INK,
@@ -59,27 +67,13 @@ export function patch(s: Sheet, planted: number, bags: boolean, ready: boolean):
   return out
 }
 
-/** `3 × 2^seasons` or `2 × seasons + 3`, with its numbers in the colors they have once it is over, and which mark each of the two is. */
-export function ruleScript(
-  rule: Rule,
-  turned: boolean,
-): { readonly line: Mark[]; readonly at: Readonly<Record<Which, number>> } {
-  const { form, start, sign, by } = partsOf(rule)
-  const seasons = chipOf(SIGN.seasons, 'times')
-  const each: Mark[] = [
-    chipOf(by, 'every'),
-    ...(form === 'power' ? [{ gap: 0.07 }, { up: [seasons] }] : [' × ', seasons]),
-  ]
-  const first = chipOf(start, 'much')
-  return turned
-    ? { line: [...each, ` ${sign} `, first], at: { by: 0, start: each.length + 1 } }
-    : { line: [first, ` ${sign} `, ...each], at: { start: 0, by: 2 } }
-}
 export interface Written {
   readonly rule: Rule
   readonly turned: boolean
-  /** What the rule is called: at level 5 it is the label's. */
-  readonly name: string
+  /** Level 5: it is the label, and not the goal. */
+  readonly label: boolean
+  /** SB-06: what the player's patch really follows, after a miss. */
+  readonly mine: { readonly rule: Rule; readonly turned: boolean } | null
   readonly seasons: number
   readonly sum: Sum
   readonly goal: string
@@ -87,7 +81,7 @@ export interface Written {
   readonly grown: number
   readonly why: number
   readonly right: boolean
-  /** What to look at next in the rule, after a miss. */
+  /** What to look at next, after a miss: in the rule that the patch follows. */
   readonly look: readonly Which[]
 }
 /** Lines under each other with as much room between them as there is: where the middle of each letter is. */
@@ -112,7 +106,6 @@ function stack<K extends string>(
 export function written({ paper: p }: Plan, it: Written): string {
   const pad = p.w < 250 ? 9 : 16
   const [x, w] = [p.x + pad, p.w - 2 * pad]
-  const { line: rule, at: which } = ruleScript(it.rule, it.turned)
   const steps: Script[] = [
     [chipOf(it.sum.start, 'much')],
     ...it.sum.each.map((v): Script => [` ${it.sum.sign} `, chipOf(v, 'every')]),
@@ -120,53 +113,73 @@ export function written({ paper: p }: Plan, it: Written): string {
   const whole = steps.flat()
   const same = it.sum.total === it.goal
   const missed = !it.right && !same
+  // SB-06: the goal in its frame, and under it what the patch follows, both from the same left edge.
+  const { rule, turned, label, mine } = it
+  const goal = framed({ rule, turned, stand: 'open' })
+  const got = framed({ rule, turned, stand: 'got' })
+  const own = mine && framed({ ...mine, stand: 'mine', look: it.look, beside: SIGN.mine })
+  const { line: plain } = ruleScript(rule, turned)
+  const ruled = (s: number): readonly Size[] =>
+    label ? [scriptSize(plain, s)] : [goal, ...(own ? [own] : [])].map((one) => one.size(s))
   // Everything under each other, or in a low paper what it comes to beside the sum.
   const tall = p.tall
-  const roomy = tall && p.h > 190
-  const size = fitScript(
-    [rule],
-    { w },
-    tall ? Math.min(38, p.h * (missed ? 0.135 : 0.15)) : Math.min(28, p.h * 0.2),
-    15,
-  )
-  const row = tall ? Math.min(24, p.h * 0.1) : Math.min(24, p.h * 0.15)
+  const row = tall ? Math.min(24, p.h * 0.1) : Math.min(24, p.h * (own ? 0.13 : 0.15))
   const signW = row * 1.4
-  const endW = signW + chipWide(it.goal, row) + 6
-  const sums = fitScript([whole], { w: tall ? w : w - endW }, row, 13)
+  // Whichever is longer: what it should come to, or what the player's own does.
+  const endW = signW + Math.max(chipWide(it.goal, row), chipWide(it.sum.total, row)) + 6
   const big = tall ? row * 1.06 : row
-  const middleX = (own: number): number => x + (w - own) / 2
-  const up = scriptSize(rule, size)
-  const at = stack(p, roomy ? 14 : 8, {
-    head: roomy ? [6, 6] : null,
-    rule: [Math.max(up.up, size * 0.67), size * 0.67],
-    line: tall && (!missed || p.h > 250) ? [1, 1] : null,
-    after: tall ? [6, 6] : null,
-    sum: [sums * 0.67, sums * 0.67],
-    end: tall ? [big * 0.67, big * 0.67] : null,
-    need: missed ? [10, 10] : null,
-  })
+  const [need] = evenRows(needs(it.goal, GOAL), w, 15)
+  const needW = missed && need ? need.w + 14 : 0
+  // What is needed is beside it too, where that leaves the sum its size.
+  const inline = !tall && scriptSize(whole, Math.max(13, row * 0.85)).w + endW + needW <= w
+  const sums = fitScript([whole], { w: tall ? w : w - endW - (inline ? needW : 0) }, row, 13)
+  const lines = (s: number) => {
+    const [first, second] = ruled(s)
+    const over = Math.max(first?.up ?? 0, s * 0.67)
+    const roomy = label && tall && p.h > 190
+    return {
+      head: roomy ? ([6, 6] as const) : null,
+      rule: [over, Math.max(first?.down ?? 0, s * 0.67)] as const,
+      mine: second ? ([second.up, second.down] as const) : null,
+      line: tall && (!missed || p.h > 250) ? ([1, 1] as const) : null,
+      after: tall && !(own && p.h < 260) ? ([6, 6] as const) : null,
+      sum: [sums * 0.67, sums * 0.67] as const,
+      end: tall ? ([big * 0.67, big * 0.67] as const) : null,
+      need: missed && !inline ? ([10, 10] as const) : null,
+    }
+  }
+  const edge = p.h > 190 ? 14 : own ? 5 : 8
+  const most =
+    label || !own
+      ? tall
+        ? Math.min(38, p.h * (missed ? 0.135 : 0.15))
+        : Math.min(28, p.h * 0.2)
+      : Math.min(24, p.h * 0.125)
+  let size = most
+  const tight = (): boolean => {
+    const all = Object.values(lines(size)).filter((v) => v !== null)
+    const high = all.reduce((sum, [a, b]) => sum + a + b, 0) + 4 * (all.length - 1)
+    return ruled(size).some((r) => r.w > w) || high > p.h - 2 * edge
+  }
+  while (size > 13 && tight()) size = Math.max(13, size - 0.5)
+  const set = lines(size)
+  const at = stack(p, edge, set)
   let out = ''
-  if (roomy) out += text(p.x + p.w / 2, at.head, 15.5, it.name, { fill: SOFT })
-  // What to look at, lit from behind.
-  const rx = middleX(up.w)
-  const upTo = (n: number): number => scriptSize(rule.slice(0, n), size).w
-  const lit = (from: number, to: number): string =>
-    box(rx + from - 6, at.rule - size * 0.86, to - from + 12, size * 1.72, 10, {
-      fill: '#ffe9b0',
-      ink: GOLD,
-      w: 2.6,
-      more: 'stroke-dasharray="7 5"',
-    })
-  for (const one of it.look) out += see(it.why, lit(upTo(which[one]), upTo(which[one] + 1)))
-  out += script(rule, rx, at.rule, size)
-  if (tall)
-    out +=
-      (missed && p.h <= 250
-        ? ''
-        : path(`M${f(x)} ${f(at.line)}H${f(x + w)}`, { ink: '#d9cbb4', w: 2 })) +
-      text(p.x + p.w / 2, at.after, 15.5, SIGN.after(it.seasons), { fill: MEANS.times })
-  const own = scriptSize(whole, sums).w
-  let sx = middleX(tall ? own : own + endW)
+  const middleX = (wide: number): number => x + (w - wide) / 2
+  const rx = middleX(Math.max(...ruled(size).map((r) => r.w)))
+  if (set.head) out += text(p.x + p.w / 2, at.head, 15.5, SIGN.label, { fill: SOFT })
+  if (label) out += script(plain, rx, at.rule, size)
+  else {
+    // It turns solid gold when the patch has followed it.
+    const k = it.right ? it.why : 0
+    out += see(1 - k, goal.draw(rx, at.rule, size)) + see(k, got.draw(rx, at.rule, size))
+    if (own) out += see(it.why, own.draw(rx, at.mine, size))
+  }
+  if (set.line) out += path(`M${f(x)} ${f(at.line)}H${f(x + w)}`, { ink: '#d9cbb4', w: 2 })
+  if (set.after)
+    out += text(p.x + p.w / 2, at.after, 15.5, SIGN.after(it.seasons), { fill: MEANS.times })
+  const sumW = scriptSize(whole, sums).w
+  let sx = middleX(tall ? sumW : sumW + endW + (inline ? needW : 0))
   const y = at.sum
   steps.forEach((part, k) => {
     out += see(Math.max(0, Math.min(1, (it.grown - k - 0.5) * 3)), script(part, sx, y, sums))
@@ -191,10 +204,9 @@ export function written({ paper: p }: Plan, it: Written): string {
       look: same ? { ...GOAL, miss: INK } : GOAL,
     }),
   )
-  if (missed) {
-    const [bits] = evenRows(needs(it.goal, GOAL), w, 15)
-    if (bits)
-      out += see(it.why, rowAt(bits, middleX(bits.w), at.need, 15, { ink: SOFT, edge: INK }))
+  if (missed && need) {
+    const [nx, ny] = inline ? [sx + total + 14, y] : [middleX(need.w), at.need]
+    out += see(it.why, rowAt(need, nx, ny, 15, { ink: SOFT, edge: INK }))
   }
   return out
 }

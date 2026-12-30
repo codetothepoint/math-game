@@ -2,11 +2,13 @@
 // and each part of it drawn again when it has changed.
 import { ease, type Point } from '../../town-games/stage.ts'
 import { card as sheet } from '../shop/hollow.ts'
+import type { Drawn } from '../shop/board.ts'
 import type { Rect, Shop } from '../shop/kind.ts'
 import { box, put, see } from '../shop/pen.ts'
 import { GOLD } from '../shop/world-09.ts'
 import { bag as bagArt, bench, card, cardSize, DARK, hole } from './draw.ts'
 import { field } from './field.ts'
+import { framed } from './goal.ts'
 import { bedsOf, FULL, type Outcome } from './grow.ts'
 import { label, labelOf, patch, written, type Label } from './paper.ts'
 import {
@@ -101,7 +103,10 @@ export function makeScreen(shop: Shop): Screen {
   const p = (): Plan => (plan ??= planOf(shop.at().view, shop.at().shape))
   const b = (r: Grow): Bench => (table ??= benchOf(p(), r.bed))
   const l = (r: Fix): Label => (tag ??= labelOf(p(), r))
-  const sheetNow = (r: Grow): Sheet => (paper ??= sheetOf(p(), r.seasons))
+  /** SB-05: while the player works, nothing in it says which number is the start. */
+  const goalNow = ({ rule, turned }: Grow): Drawn =>
+    framed({ rule, turned, stand: 'open', known: false })
+  const sheetNow = (r: Grow): Sheet => (paper ??= sheetOf(p(), r.seasons, goalNow(r)))
   /** The names of the two rows come with the second one. */
   const rows = (): Field =>
     (beds ??= fieldOf(
@@ -228,7 +233,13 @@ export function makeScreen(shop: Shop): Screen {
     if (g)
       out += see(
         gone,
-        patch(sheetNow(g.r), g.w.start, g.r.bed === 'bags', g.w.start > 0 && g.w.card !== null),
+        patch(
+          sheetNow(g.r),
+          goalNow(g.r),
+          g.w.start,
+          g.r.bed === 'bags',
+          g.w.start > 0 && g.w.card !== null,
+        ),
       )
     if (f)
       out += see(
@@ -248,7 +259,8 @@ export function makeScreen(shop: Shop): Screen {
           written(p(), {
             rule,
             turned: s.round.kind === 'grow' && s.round.turned,
-            name: f ? SIGN.label : SIGN.rule,
+            label: f !== null,
+            mine: right || f ? null : s.came.follows,
             seasons: s.round.seasons,
             sum,
             goal,

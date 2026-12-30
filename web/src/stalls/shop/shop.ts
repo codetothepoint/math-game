@@ -10,7 +10,7 @@ import type { Box } from '../bakery/view/layout.js'
 import { LESSON_MS, lessonPage, type LessonButton } from '../bakery/view/lesson.js'
 import { button, INK, widthOf, wrap } from '../bakery/view/writing.js'
 import type { StallGame, StallHost } from '../types.ts'
-import { lifted, OVER, rowAt, rowsOf, type Row } from './board.ts'
+import { roomOf, rowAt, rowsOf } from './board.ts'
 import type { Kind, Label, Layout, Name, Person, Place, Puppet, Rect, Shape, Shop } from './kind.ts'
 import css from './shop.css?inline'
 import { LOOK, storyPage, told as storyTold, type Story } from './story.ts'
@@ -416,10 +416,10 @@ export function openShop<R extends Round>(
       top: rowsOf(goal, b.w, s),
       under: both || !goal.length ? rowsOf([words], b.w, soft(s)) : [],
     })
-    const rowHigh = (row: Row, s: number): number => s * (lifted(row) ? 1.42 + OVER : 1.42)
     const high = (s: number): number => {
       const { top, under } = set(s)
-      return top.reduce((sum, row) => sum + rowHigh(row, s), 0) + under.length * soft(s) * 1.24
+      const rows = top.map((row) => roomOf(row, s))
+      return rows.reduce((sum, r) => sum + r.up + r.down, 0) + under.length * soft(s) * 1.24
     }
     while (high(size) > b.h && size > least) size = Math.max(least, size - step)
     if (high(size) > b.h + 3) both = false
@@ -427,8 +427,9 @@ export function openShop<R extends Round>(
     let y = b.y + (b.h - high(size)) / 2
     let out = `<circle ${ring} fill="none" stroke="${ink}" stroke-width="2.4"/>`
     for (const row of top) {
-      y += rowHigh(row, size)
-      out += rowAt(row, b.x, y - size * 0.71, size, { ink, edge: ink })
+      const { up, down } = roomOf(row, size)
+      out += rowAt(row, b.x, y + up, size, { ink, edge: ink })
+      y += up + down
     }
     goalG.innerHTML = out
     const s = soft(size)

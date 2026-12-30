@@ -8,7 +8,7 @@ How any stall plays, its lessons, sound and music are `specs/towns-and-stalls.md
 | Shop | Keeper | The player | The decision | Spec |
 |------|--------|-----------|--------------|------|
 | Vine Wall | Lise | pins two photos of a vine | between which two it grew fastest | `w09-vine-wall.md` |
-| Fine Print | Cesar | crosses a part off a bill | which part is worth that much | `w09-fine-print.md` |
+| Fine Print | Cesar | crosses an extra off a bill | which extra is worth that much | `w09-fine-print.md` |
 | Savings Office | Sameera | slides one rate that works more than once | which rate, used that often, gets there | `w09-savings-office.md` |
 | Timber Lab | Emmett | puts moldy boards in order | which rule leaves the least by then | `w09-timber-lab.md` |
 | Rumor Mill | Otis | sends each event out one way or the other | which way reaches more by its day | `w09-rumor-mill.md` |

@@ -4,7 +4,7 @@ import type { View } from '../../town-games/stage.ts'
 import type { Rect, Shape } from '../shop/kind.ts'
 import { wide } from '../shop/pen.ts'
 import { splitOf, type Split } from '../shop/split.ts'
-import { tagsOf, type Tag } from './bill.ts'
+import { stays, tagsOf, type Tag } from './bill.ts'
 import { CHIPS, piecesWide } from './chips.ts'
 import type { Bill } from './rounds.ts'
 
@@ -25,7 +25,7 @@ const rect = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h
 
 export function planOf(view: View, shape: Shape): Plan {
   const split = splitOf(view, shape, {
-    col: [0.385, 224, 420],
+    col: [0.385, 238, 420],
     // A long bill goes on two lines on a narrow paper, which then has to be as high as they are.
     deep: [0.235, 158, 220],
     under: shape === 'tall',
@@ -107,7 +107,7 @@ function setOf(tags: readonly Tag[], size: number, bare: boolean): Set1 {
 
 /** A window, or a page of the calendar at level 5. */
 export interface Pane {
-  readonly kin: 'big' | 'small' | 'month' | 'more'
+  readonly kin: 'big' | 'small' | 'year' | 'more'
   /** Which one of its kind, from 0. */
   readonly at: number
   readonly box: Rect
@@ -125,9 +125,9 @@ export interface Street {
   /** The wall of the house, and how high the roof is over it. At level 2 the small windows are in the roof. */
   readonly wall: Rect
   readonly roof: number
-  /** Level 5: where the new glass waits, on a rack where there is room for that. */
+  /** Level 5: where the ladder and the bucket for the cleaning are kept, which are drawn where there is room for them. */
   readonly shed: Rect | null
-  readonly rack: Rect | null
+  readonly gear: Rect | null
   /** Level 4: a line round everything that the multiplier is on. */
   readonly all: Rect | null
   /** Level 3: how many windows there are, over them. */
@@ -145,6 +145,8 @@ function bestOf(
   { w, h }: Rect,
   ways: readonly (readonly number[])[],
   sets: readonly (readonly Tag[])[],
+  /** How much the upper row is in from either side. */
+  lean = 0,
 ): Way {
   let best: (Way & { good: number }) | null = null
   for (const rows of ways)
@@ -152,8 +154,11 @@ function bestOf(
       for (const size of SIZES) {
         const all = sets.map((s) => setOf(s, size, bare))
         const high = h / rows.length - Math.max(...all.map((s) => s.h)) - roomIn(h / rows.length)
-        const spare = w / Math.max(...rows) - Math.max(...all.map((s) => s.w))
-        if (spare < (bare ? 3 : 7)) continue
+        // Where each row has tags of its own, each has to have room for those.
+        const spare = Math.min(
+          ...rows.map((n, i) => (i ? w : w - 2 * lean) / n - (all[i] ?? all[0] ?? { w: 0 }).w),
+        )
+        if (spare < (bare ? 3 : 5)) continue
         if (high < (bare ? 17 : 29)) continue
         const good =
           (bare ? 0 : 1000) +
@@ -188,6 +193,12 @@ function windowIn(
     tags: set.at(x, top + high + ROOM - 8),
   }
 }
+/** FP-07: new glass with its labor is at most $200 a window, so that is how many windows it is for where the bill doesn't say. */
+const paidWindows = ({ sum }: Bill): number =>
+  sum.reduce(
+    (n, t) => (t.kind !== 'each' && stays(t.part.id) ? Math.ceil(t.part.price / 200) : n),
+    1,
+  )
 const halves = (n: number): number[] => [Math.floor(n / 2), Math.ceil(n / 2)]
 
 export function streetOf(p: Plan, bill: Bill): Street {
@@ -211,50 +222,60 @@ export function streetOf(p: Plan, bill: Bill): Street {
   let room = rect(inner.x, wall.y, inner.w, wall.h)
   let sign: Street['sign'] = null
   let shed: Rect | null = null
-  let rack: Rect | null = null
+  let gear: Rect | null = null
   let size = 12
 
   if (bill.level === 5) {
-    const half = inner.w * (beside ? 0.53 : 0.52)
-    const months = count('month')
-    const [storage] = of('month', 0)
+    const owed = of('house')
+    const years = count('year')
+    const [cleaning] = of('year', 0)
     const page = (z: number): number => z * 2.5
+    // The house is wide enough for the names of its tags, where the shed can spare it.
+    const half = Math.max(inner.w * 0.53, Math.min(setOf(owed, 12, false).w + 10, inner.w * 0.6))
     const left = rect(inner.x, room.y, half, room.h)
     const right = rect(inner.x + half + 5, room.y + 5, inner.w - half - 9, room.h - 5)
-    const each = Math.min((right.h - 8) / months, 64)
-    const rest = right.h - 8 - each * months
+    const each = Math.min((right.h - 8) / years, 64)
+    const rest = right.h - 8 - each * years
     if (rest > 40) {
-      const h = Math.min(rest - 6, right.w * 0.5, 90)
-      rack = rect(right.x + right.w * 0.18, right.y + right.h - h - 1, right.w * 0.64, h)
+      const h = Math.min(rest - 6, right.w * 0.6, 110)
+      gear = rect(right.x + right.w * 0.14, right.y + right.h - h - 1, right.w * 0.72, h)
     }
-    const fits = (bare: boolean): number | undefined =>
+    const fits = (bare: boolean, named: boolean): number | undefined =>
       SIZES.find(
         (z) =>
-          storage !== undefined &&
-          page(z) + 6 + tagWide(storage, z, bare) + 10 <= right.w &&
+          cleaning !== undefined &&
+          page(z) + 6 + tagWide(cleaning, z, bare) + 10 <= right.w &&
           page(z) + 5 <= each &&
-          setOf(of('house'), z, false).w + 8 <= left.w,
+          setOf(owed, z, !named).w + 8 <= left.w,
       )
-    const named = fits(false)
-    const bare = named === undefined
-    size = named ?? fits(true) ?? 12
-    const way: Way = { size, bare: false, rows: [1] }
-    const one = windowIn(left, 'big', 0, of('house'), way, 1.05)
-    panes.push(one.pane)
+    const [all, some] = [fits(false, true), fits(true, true)]
+    const bare = all === undefined
+    size = all ?? some ?? fits(true, false) ?? 12
+    const way: Way = { size, bare: bare && some === undefined, rows: [1] }
+    const one = windowIn(left, 'big', 0, owed, way, 1.6)
     hung.push(...one.tags)
+    // FP-07: as many windows as that much glass and labor is for.
+    const n = paidWindows(bill)
+    const { x, y, w, h } = one.pane.box
+    const col = Math.min(w / n + 7, h * 0.9 + 12)
+    for (let i = 0; i < n; i++)
+      panes.push({
+        ...{ kin: 'big', at: i },
+        box: rect(x + w / 2 + (i - n / 2) * col + 6, y, col - 12, h),
+      })
     shed = right
-    for (let m = 0; m < months; m++) {
-      const [tag] = of('month', m)
+    for (let m = 0; m < years; m++) {
+      const [tag] = of('year', m)
       if (!tag) continue
-      const y = right.y + 7 + (rest > 40 ? (rest - (rack?.h ?? 0)) * 0.3 : 0) + (m + 0.5) * each
+      const mid = right.y + 7 + (rest > 40 ? (rest - (gear?.h ?? 0)) * 0.3 : 0) + (m + 0.5) * each
       const high = Math.min(each - 6, page(size) * 1.12, 46)
-      const all = high + 7 + tagWide(tag, size, bare)
-      const x = right.x + (right.w - all) / 2
-      panes.push({ kin: 'month', at: m, box: rect(x, y - high / 2, high, high) })
+      const both = high + 7 + tagWide(tag, size, bare)
+      const from = right.x + (right.w - both) / 2
+      panes.push({ kin: 'year', at: m, box: rect(from, mid - high / 2, high, high) })
       const th = tagHigh(size, bare)
       hung.push({
         ...tag,
-        ...{ box: rect(x + high + 7, y - th / 2, tagWide(tag, size, bare), th), size, bare },
+        ...{ box: rect(from + high + 7, mid - th / 2, tagWide(tag, size, bare), th), size, bare },
       })
     }
     wall = rect(wall.x, wall.y, inner.x + half - wall.x, wall.h)
@@ -282,13 +303,13 @@ export function streetOf(p: Plan, bill: Bill): Street {
     // The small ones are in the roof, over the big ones.
     room = rect(inner.x, home.y + 3, inner.w, home.h - 3)
     const sets = [of('small window', 0), of('window', 0)]
-    const way = bestOf(room, [[small, big]], sets)
+    // The roof leans in: its windows stand a little nearer to each other.
+    const lean = room.w < 260 ? 0 : room.w < 380 ? 3 : 10
+    const way = bestOf(room, [[small, big]], sets, lean)
     size = way.size
     const up = room.h * 0.485
     roof = room.y + up - home.y
     wall = rect(wall.x, home.y + roof, wall.w, home.h - roof)
-    // The roof leans in: its windows stand a little nearer to each other.
-    const lean = room.w < 260 ? 0 : 10
     const row = (n: number, kin: 'small' | 'big', y: number, h: number, off: number): void => {
       const col = Math.min((room.w - 2 * off) / n, 190)
       const x0 = room.x + (room.w - col * n) / 2
@@ -320,7 +341,9 @@ export function streetOf(p: Plan, bill: Bill): Street {
 
   // ── the van ──
   const vans = of('van')
-  const set = setOf(vans, size, false)
+  // Its tags have a longer name on them than those of a window, and a room of their own.
+  const own = SIZES.find((z) => z <= size && setOf(vans, z, false).w <= yard.w - 4) ?? 12
+  const set = setOf(vans, own, false)
   let van: Stood | null = null
   let neighbor: Stood | null = null
   if (beside) {
@@ -328,12 +351,19 @@ export function streetOf(p: Plan, bill: Bill): Street {
     van = { x: yard.x + 2, y: base - 92 * k, k }
     neighbor = { x: yard.x + 158 * k, y: base + 5, k: k * 0.94 }
     const x = Math.max(yard.x + set.w / 2 + 2, van.x + 62 * k)
-    hung.push(...set.at(x, van.y - set.h - 12))
+    // Over the neighbor's head too, where they reach that far.
+    const head = x + set.w / 2 > neighbor.x - 20 * k ? neighbor.y - 114 * neighbor.k : van.y
+    hung.push(...set.at(x, Math.min(van.y - 12, head - 5) - set.h))
   } else {
     const [w, h] = [yard.w, yard.h]
-    const across = vans.reduce((sum, t) => sum + tagWide(t, size) + 6, -6)
-    const k = Math.min(h / 98, 1)
     const stack = h >= set.h + 4 && vans.length > 1
+    // Side by side they may be too long for their names.
+    const row = (z: number, bare: boolean): number =>
+      vans.reduce((sum, t) => sum + tagWide(t, z, bare) + 6, -6)
+    const z1 = SIZES.find((z) => z <= size && row(z, false) <= w - 4)
+    const [z2, bare] = [z1 ?? Math.min(size, 14), z1 === undefined]
+    const across = row(z2, bare)
+    const k = Math.min(h / 98, 1)
     const need = stack || vans.length === 1 ? set.w : across
     const has = h > 44 && 136 * k + need + 14 <= w
     if (has) van = { x: yard.x, y: base - 93 * k, k }
@@ -341,7 +371,7 @@ export function streetOf(p: Plan, bill: Bill): Street {
     if (stack || vans.length === 1) hung.push(...set.at(x + set.w / 2, base - h / 2 - set.h / 2))
     else
       for (const t of vans) {
-        const one = setOf([t], size, false)
+        const one = setOf([t], z2, bare)
         hung.push(...one.at(x + one.w / 2, base - h / 2 - one.h / 2))
         x += one.w + 6
       }
@@ -355,7 +385,7 @@ export function streetOf(p: Plan, bill: Bill): Street {
     all = rect(s.x + 6, s.y + 5 + th / 2, s.w - 12, base + 1 - s.y - 5 - th / 2)
     hung.push(...setOf(whole, size, false).at(s.x + s.w / 2, s.y + 5))
   }
-  return { tags: hung, panes, van, neighbor, wall, roof, shed, rack, all, sign }
+  return { tags: hung, panes, van, neighbor, wall, roof, shed, gear, all, sign }
 }
 
 // ── level 3's three houses, once it is known how much less each pays ──

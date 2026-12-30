@@ -149,9 +149,18 @@ export interface Outcome {
   /** What the player's patch does each season, and what the asked one does, for the tags between beds. */
   readonly season: Season
   readonly askedSeason: Season
+  /** SB-06: the rule that the player's patch really follows, written the way the goal is; null where the mice ran out of plants. */
+  readonly follows: { readonly rule: Rule; readonly turned: boolean } | null
 }
 
-function outcome(result: Result, mine: Rule, asked: Rule, seasons: number): Outcome {
+function outcome(
+  result: Result,
+  mine: Rule,
+  asked: Rule,
+  seasons: number,
+  turned = false,
+): Outcome {
+  const takes = mine.season.by === 'plus' && mine.season.add < 0 ? -mine.season.add : 0
   return {
     right: result === 'right' || result === 'labelRight',
     result,
@@ -161,6 +170,8 @@ function outcome(result: Result, mine: Rule, asked: Rule, seasons: number): Outc
     goal: bedOf(asked.start, asked.season, seasons).text,
     season: mine.season,
     askedSeason: asked.season,
+    // What is taken away can't stand first (SB-01).
+    follows: takes * seasons > mine.start ? null : { rule: mine, turned: turned && takes === 0 },
   }
 }
 /** SB-23: they took the rule's own number for how many each plant adds. */
@@ -180,7 +191,7 @@ export function playGrow(round: Grow, start: number, card: Card): Outcome {
       : isOld(card, rule)
         ? 'old'
         : 'seasons'
-  return outcome(result, mine, rule, seasons)
+  return outcome(result, mine, rule, seasons, round.turned)
 }
 
 /** SB-25: the label with the player's numbers on it. Its kind stays as it was. */

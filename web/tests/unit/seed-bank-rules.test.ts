@@ -1,5 +1,6 @@
 // specs/stalls/w09-seed-bank.md: the rounds, what comes of every way to answer one, what is kept, and every word.
 import { describe, expect, it } from 'vitest'
+import { framed, goalOf } from '../../src/stalls/seed-bank/goal.ts'
 import {
   askedOf,
   bedOf,
@@ -49,6 +50,7 @@ import {
 import { seededRandom } from '../../src/stalls/shared/random.ts'
 import { spoken } from '../../src/stalls/shop/board.ts'
 import { MEANS } from '../../src/stalls/shop/hollow.ts'
+import { GOLD, INK } from '../../src/stalls/shop/world-09.ts'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
 import {
   finish,
@@ -708,36 +710,57 @@ describe('the words (§5, §6)', () => {
         ]
 
   it('SB-01: the banner has the round’s own rule, in eight words at most', () => {
-    expect(words.openingOf(first(1))).toBe('Grow beans by this rule: 3 × 2^seasons')
+    expect(words.openingOf(first(1))).toBe('Follow this rule: 3 × 2^seasons')
     expect(words.secondOf(first(1))).toBe('Plant the start. Pick what every season does.')
     expect(words.openingOf(first(5))).toBe('This label isn’t true. Fix one number.')
     expect(words.secondOf(first(5))).toBe('Make it match what grew.')
-    // With both its numbers on chips that are alike, so that nothing says which is which, and in one piece.
-    const goal = words.goalOf(first(2))
-    expect(spoken(goal).replaceAll('\u00a0', ' ')).toBe('Grow beans by this rule: 2 + 3 × seasons')
-    for (const r of grows()) {
-      const chips = words.goalOf(r).filter((b) => typeof b !== 'string')
-      const [numbers, seasons] = [
-        chips.filter((b) => b.chip !== 'seasons'),
-        chips.filter((b) => b.chip === 'seasons'),
-      ]
-      expect(numbers.length, r.id).toBe(2)
-      expect(new Set(numbers.map((b) => `${b.fill} ${b.ink}`)).size, r.id).toBe(1)
-      expect(Object.values(MEANS)).not.toContain(numbers[0]?.fill)
-      expect(seasons.map((b) => b.fill)).toEqual([MEANS.times])
-      // It says the rule as it is written, either way round.
-      expect(
-        spoken(words.goalOf(r))
-          .replaceAll('\u00a0', ' ')
-          .replace(/\^| (?=seasons)/g, ''),
-      ).toBe(
-        `Grow beans by this rule: ${ruleText(r.rule, r.turned)}`.replace(/\^| (?=seasons)/g, ''),
-      )
-    }
-    expect(goal.slice(1).some((b) => typeof b === 'string' && b.includes(' '))).toBe(false)
-    expect(words.goalOf(first(5))).toEqual(['This label isn’t true. Fix one number.'])
+    expect(goalOf(first(5))).toEqual(['This label isn’t true. Fix one number.'])
+    for (const r of grows()) expect(spoken(goalOf(r)), r.id).toBe(words.openingOf(r))
     for (const r of all)
       expect(words.openingOf(r).match(/[A-Za-z’]+/g)?.length, r.id).toBeLessThanOrEqual(8)
+  })
+
+  it('SB-01, TS-58: the rule is the goal: one frame in dashes, with nothing that says which number is the start', () => {
+    for (const r of grows()) {
+      const bits = goalOf(r)
+      const rule = bits[1]
+      if (bits.length !== 2 || typeof rule !== 'object' || !rule.drawn) throw new Error('no rule')
+      const drawn = rule.drawn.draw(0, 0, 16)
+      expect(drawn.match(/<rect[^>]*stroke-dasharray/g), r.id).toHaveLength(1)
+      expect(drawn).toContain('>goal<')
+      // Both numbers in the same plain ink, and the one color is the seasons'.
+      const { start, by } = partsOf(r.rule)
+      const inks = [start, by].map(
+        (n) =>
+          new RegExp(`fill="([^"]+)">(?:[^<]* )?${n.replace('.', '\\.')}(?: [^<]*)?<`).exec(
+            drawn,
+          )?.[1],
+      )
+      expect(new Set(inks), r.id).toEqual(new Set([INK]))
+      for (const color of [MEANS.much, MEANS.every]) expect(drawn).not.toContain(color)
+      expect(drawn).toContain(MEANS.times)
+    }
+  })
+
+  it('SB-06: once it is over it is solid gold, or stays in dashes over what the patch follows', () => {
+    const { rule, turned } = first(1) as Grow
+    const got = framed({ rule, turned, stand: 'got' }).draw(0, 0, 16)
+    expect(got).not.toContain('dasharray')
+    expect(got).toContain(`fill="${GOLD}"`)
+    expect(got).not.toContain('>goal<')
+    for (const r of grows())
+      for (const w of works(r)) {
+        const came = outcomeOf(r, w)
+        if (!came) continue
+        const { follows, mine, right } = came
+        // Mice that have had them all leave no rule that is true to the end.
+        const last = follows && bedsOf(follows.rule.start, follows.rule.season, r.seasons)
+        if (last) expect(last.map((b) => b.text)).toEqual(mine.map((b) => b.text))
+        else expect(mine.at(-1)?.count, r.id).toBe(0)
+        if (right) expect(follows).toEqual({ rule: r.rule, turned: r.turned })
+        if (follows)
+          expect(ruleText(follows.rule, follows.turned)).not.toMatch(/^[−-]|^\d+ × seasons −/)
+      }
   })
 
   it('Chien says the line of §3, "Yes." only when it is right', () => {
@@ -757,16 +780,19 @@ describe('the words (§5, §6)', () => {
 
   it('SB-41: a screen reader hears the job and both rows of numbers', () => {
     expect(words.told(first(1))).toBe(
-      'The rule on the label is 3 times 2 to the power of the seasons. It grows for three seasons.',
+      'The goal is a patch that follows this rule: 3 times 2 to the power of the seasons. It grows for three seasons.',
     )
     expect(words.told(first(5))).toBe(
       'The label says 4 times 2 to the power of the seasons. What grew: 4, 12, 36.',
     )
     expect(words.cameTo(first(1), { kind: 'grow', start: 3, card: 2 })).toBe(
-      'Your patch: 3, 5, 7, 9. By the rule: 3, 6, 12, 24.',
+      'Your patch: 3, 5, 7, 9. It follows 3 plus 2 times the seasons. By the rule: 3, 6, 12, 24.',
+    )
+    expect(words.cameTo(first(1), { kind: 'grow', start: 3, card: 0 })).toBe(
+      'Your patch: 3, 6, 12, 24. By the rule: 3, 6, 12, 24.',
     )
     expect(words.cameTo(first(4), { kind: 'grow', start: 37, card: 1 })).toBe(
-      'Your patch: 37, about 30, about 24. By the rule: 50, 40, 32.',
+      'Your patch: 37, about 30, about 24. It follows 37 times 0.8 to the power of the seasons. By the rule: 50, 40, 32.',
     )
     // What is under the straw is never said.
     for (const r of fixes.filter((f) => f.covered)) {

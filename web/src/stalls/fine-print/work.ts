@@ -1,19 +1,19 @@
 // What the player has made of a round, as it is kept (specs/stalls/w09-fine-print.md FP-03, specs/stalls/w04-octus-shops.md SH-50):
-// the parts crossed off, in the order they were. What is kept may be anything at all, so everything is checked.
+// the extras crossed off, in the order they were. What is kept may be anything at all, so everything is checked.
 import { judge, partsOf } from './bill.ts'
-import type { Bill, PartId } from './rounds.ts'
+import type { Bill, ExtraId } from './rounds.ts'
 
 export interface Work {
-  /** Whose it is: most bills have a visit, so a part's name alone doesn't say. */
+  /** Whose it is: many bills have a haul-away, so an extra's name alone doesn't say. */
   readonly round: string
   /** The one crossed off first is first. */
-  readonly off: readonly PartId[]
+  readonly off: readonly ExtraId[]
 }
 
 export const fresh = (bill: Bill): Work => ({ round: bill.id, off: [] })
 
-/** FP-03: crosses a part off, or brings it back. With as many off as there may be, the one crossed off first comes back. */
-export function tap(bill: Bill, work: Work, part: PartId): Work {
+/** FP-03: crosses an extra off, or brings it back. With as many off as there may be, the one crossed off first comes back. */
+export function tap(bill: Bill, work: Work, part: ExtraId): Work {
   if (!partsOf(bill).includes(part)) return work
   if (work.off.includes(part)) return { ...work, off: work.off.filter((p) => p !== part) }
   return { ...work, off: [...work.off, part].slice(-bill.cut) }

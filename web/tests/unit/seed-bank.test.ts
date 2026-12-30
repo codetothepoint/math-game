@@ -232,6 +232,21 @@ describe('what happens every season (SB-03, SB-04)', () => {
     }
   })
 
+  it('SB-05: the goal is on the banner and over the patch from the first second, in every window', () => {
+    for (const window of Object.values(WINDOWS))
+      for (const level of [1, 2, 3, 4] as const) {
+        const g = start(level, null, window)
+        const r = first(level)
+        const banner = [...(g.root.getElementById('goal')?.querySelectorAll('text') ?? [])]
+        for (const all of [banner.map((t) => t.textContent), text(g).split('|')]) {
+          expect(all.filter((t) => t === 'goal')).toHaveLength(1)
+          expect(all.join('')).toContain('seasons')
+        }
+        if (r.kind === 'grow') expect(g.said()).toContain(words.told(r))
+        g.game.stop()
+      }
+  })
+
   it('SB-04: the beds to come stay empty until Submit, and say nothing of what is right', () => {
     const g = start(1, grow(3, 2))
     expect(text(g)).not.toMatch(/\b(5|6|7|9|12|24)\b/)
@@ -373,6 +388,14 @@ describe('what comes of it (§3)', () => {
       )
       expect(gold.length).toBeGreaterThanOrEqual(2)
       expect(text(g)).not.toContain('you need')
+      expect(text(g).split('|')).not.toContain('goal')
+      // SB-06: and so is the rule.
+      const rules = [...g.root.querySelectorAll('#art rect')].filter(
+        (b) =>
+          b.getAttribute('fill') === '#f4c75e' &&
+          b.nextElementSibling?.tagName.toLowerCase() === 'rect',
+      )
+      expect(rules).toHaveLength(level === 5 ? 0 : 1)
       expect(new Set(g.played).size).toBeGreaterThanOrEqual(5)
       expect(g.played).toContain('bell')
       g.press('Again')
@@ -403,12 +426,23 @@ describe('what comes of it (§3)', () => {
       const counts = r.kind === 'grow' ? words.cameTo(r, work as GrowWork) : ''
       for (const n of counts.match(/\d+/g) ?? []) expect(all.join(' ')).toContain(n)
       expect(all).toContain('you need')
+      // SB-06: the goal stays in dashes, over what the patch really follows.
+      expect(all.filter((t) => t === 'goal')).toHaveLength(level === 5 ? 0 : 1)
+      expect(all.filter((t) => t === 'yours')).toHaveLength(level === 5 ? 0 : 1)
       expect(g.played).toContain('thump')
       // Its place in the rule is lit, and no card is.
       expect(g.labels().filter((l) => /^(Each|Mice|The whole|One|First)/.test(l))).toEqual([])
       expect(g.said()).toContain(line)
       g.game.stop()
     }
+  })
+
+  it('SB-06: where the mice have had them all, no rule is written that isn’t true', () => {
+    const g = start(4, grow(10, 0))
+    settle(g)
+    expect(text(g).split('|')).toContain('goal')
+    expect(text(g).split('|')).not.toContain('yours')
+    expect(g.said()).toContain('Your patch: 10, 0, 0. By the rule')
   })
 
   it('HS-12: Again after a miss has the work back, to put right', () => {

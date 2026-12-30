@@ -932,7 +932,7 @@ const HOLLOW_SHOPS: Readonly<Record<string, (page: Page) => Promise<void>>> = {
     await press(button(page, /^day 2,/))
     await press(button(page, /^day 3,/))
   },
-  'fine-print': (page) => press(button(page, /^labor,/)),
+  'fine-print': (page) => press(button(page, /^screen,/)),
   'savings-office': async (page) => {
     await page.getByRole('slider', { name: 'The rate each time' }).focus()
     for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight')

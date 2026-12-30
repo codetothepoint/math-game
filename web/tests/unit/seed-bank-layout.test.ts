@@ -4,6 +4,7 @@ import { shapeOf } from '../../src/stalls/shop/shop.ts'
 import type { Rect } from '../../src/stalls/shop/kind.ts'
 import { cardSize } from '../../src/stalls/seed-bank/draw.ts'
 import { repeats, sameSeason, seasonOf } from '../../src/stalls/seed-bank/grow.ts'
+import { framed } from '../../src/stalls/seed-bank/goal.ts'
 import { labelOf } from '../../src/stalls/seed-bank/paper.ts'
 import {
   benchOf,
@@ -21,8 +22,8 @@ import { cardText, SIGN } from '../../src/stalls/seed-bank/words.ts'
 import { wide } from '../../src/stalls/shop/pen.ts'
 import type { Edges } from '../../src/town-games/stage.ts'
 import { ALL, NONE, NOTCHED, viewOf, type Size } from '../culture-stand.ts'
-import { nothingTouches } from '../hollow-rules.ts'
-import { kept, open, setUp, tidy, type Stand } from '../shop-stand.ts'
+import { faults, nothingTouches } from '../hollow-rules.ts'
+import { kept, open, run, setUp, tidy, type Stand } from '../shop-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
@@ -146,6 +147,24 @@ describe('room for everything, and for a finger (SB-40)', () => {
     })
   })
 
+  it('SB-10: “you need” is on the paper beside a patch that came to far more than the rule', () => {
+    const r = ROUNDS.pool(2).find((x) => x.id.startsWith('2 × seasons + 5, 3: turns 5,'))
+    if (r?.kind !== 'grow') throw new Error('no such round')
+    for (const window of [
+      [412, 915],
+      [390, 844],
+      [927, 400],
+    ] as const) {
+      const g = open(part, { window, calm: true, kept: kept(2, r.id) })
+      grow(g, 8, 'Each plant turns into 5')
+      g.press('Submit')
+      run(9)
+      expect(g.root.getElementById('art')?.textContent).toContain('1,000')
+      expect(faults(g, window, NONE), window.join(' by ')).toEqual([])
+      g.game.stop()
+    }
+  })
+
   it('SB-25: “Tap a number” is there in every window until one is tapped', () => {
     for (const [window, safe] of WINDOWS) {
       const g = open(part, { window, safe, kept: kept(5, ROUNDS.fixed[5]) })
@@ -184,10 +203,25 @@ describe('room for everything, and for a finger (SB-40)', () => {
 
   it('the empty beds are on the paper, and the grown ones in the scene, two beside each other', () => {
     each((p, _, name) => {
-      for (const seasons of [2, 3]) {
-        const beds = sheetOf(p, seasons).beds.map((b) => b.at)
+      for (const round of ROUNDS.pool(2).slice(0, 2).concat(ROUNDS.pool(4))) {
+        if (round.kind !== 'grow') throw new Error('not this kind')
+        const { rule, turned, seasons } = round
+        const goal = framed({ rule, turned, stand: 'open', known: false })
+        const s = sheetOf(p, seasons, goal)
+        const beds = s.beds.map((b) => b.at)
         expect(beds).toHaveLength(seasons + 1)
-        for (const b of beds) expect(inside(b, p.paper), name).toBe(true)
+        // SB-05: the goal is on the paper, whole, over every bed, and big enough to read.
+        const { w, up, down } = goal.size(s.goal.size)
+        const at = { x: s.goal.x, y: s.goal.y - up, w, h: up + down }
+        expect(inside(at, p.paper), `${name}: ${round.id}`).toBe(true)
+        expect(s.goal.size).toBeGreaterThanOrEqual(13)
+        for (const b of beds) {
+          expect(inside(b, p.paper), name).toBe(true)
+          expect(b.y, name).toBeGreaterThan(at.y + at.h)
+          expect(b.h, name).toBeGreaterThanOrEqual(17)
+        }
+      }
+      for (const seasons of [2, 3]) {
         for (const named of [0, 1]) {
           const f = fieldOf(p, seasons, named)
           expect(inside(f.panel, p.scene), name).toBe(true)
