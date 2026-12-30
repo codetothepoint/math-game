@@ -5,6 +5,7 @@ import { near, type Finger, type Point } from '../../town-games/stage.ts'
 import { lessonsOf, TOWN, wall } from '../shop/hollow.ts'
 import type { Judged, Kind, Shop, ShopGame } from '../shop/kind.ts'
 import type { Outcome } from './grow.ts'
+import { goalOf } from './goal.ts'
 import { makeKeys } from './keys.ts'
 import { art } from './lessons.ts'
 import { grab } from './paper.ts'
@@ -41,7 +42,7 @@ import {
   type Which,
   type Work,
 } from './work.ts'
-import { cameTo, goalOf, LESSONS, lineFor, REAL, SECOND, secondOf, told } from './words.ts'
+import { cameTo, LESSONS, lineFor, REAL, SECOND, secondOf, told } from './words.ts'
 
 /** How far round the paper a card is still caught, in dp. */
 const REACH = 44

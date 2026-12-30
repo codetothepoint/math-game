@@ -1,14 +1,11 @@
 // specs/stalls/w09-seed-bank.md §3 to §6: every word the Seed Bank shows or a screen reader reads.
 import type { LessonPage } from '../bakery/logic/copy.ts'
-import type { Bit, Chip } from '../shop/board.ts'
-import { chipOf } from '../shop/hollow.ts'
-import { INK } from '../shop/world-09.ts'
 import { bedsOf, partsOf, ruleText, type Bed, type Result } from './grow.ts'
 import type { Card, Fix, Grow, Rule, Seed, Share } from './rounds.ts'
 import { outcomeOf, type Beans, type Which, type Work } from './work.ts'
 
-/** Before the rule, which is set beside it in its own colors (`goalOf`). */
-export const OPENING = 'Grow beans by this rule:'
+/** Before the rule, which is set beside it in a frame (goal.ts). */
+export const OPENING = 'Follow this rule:'
 export const OPENINGS = { fix: 'This label isn’t true. Fix one number.' } as const
 export const SECOND = {
   grow: 'Plant the start. Pick what every season does.',
@@ -18,25 +15,6 @@ export const SECOND = {
 export const openingOf = (round: Seed): string =>
   round.kind === 'grow' ? `${OPENING} ${ruleText(round.rule, round.turned)}` : OPENINGS.fix
 export const secondOf = (round: Seed): string => SECOND[round.kind]
-/** SB-01: a number that doesn't say yet which of the two it is. */
-const plain = (words: string): Chip => ({ chip: words, fill: '#fff', ink: INK })
-/** SB-01: the banner's first line with the rule's two numbers on chips that are alike. At level 5 it is on the label. */
-export function goalOf(round: Seed): Bit[] {
-  if (round.kind === 'fix') return [OPENINGS.fix]
-  const { form, start, sign, by } = partsOf(round.rule)
-  // It stays in one row, whatever else has to go on to the next.
-  const between = (s: string): string => `\u00a0${s}\u00a0`
-  const each: Bit[] = [
-    plain(by),
-    ...(form === 'power' ? [] : [between('×')]),
-    chipOf(SIGN.seasons, 'times', form === 'power'),
-  ]
-  const rule = round.turned
-    ? [...each, between(sign), plain(start)]
-    : [plain(start), between(sign), ...each]
-  return [`${OPENING} `, ...rule]
-}
-
 export const RESULT: Readonly<Record<Result, string>> = {
   right: 'Yes. It grew just as the label says.',
   start: 'Not yet. The label starts with another number.',
@@ -88,9 +66,10 @@ export const SIGN = {
   many: 'How many at the start?',
   then: 'And then, every season?',
   yours: 'Your patch',
+  /** Beside the rule that a patch really follows, under the goal. */
+  mine: 'yours',
   start: 'start',
   season: (k: number) => `season ${String(k)}`,
-  rule: 'The rule',
   after: (seasons: number) => `after ${String(seasons)} seasons`,
   asked: 'By the rule',
   label: 'The label',
@@ -191,7 +170,7 @@ function grewSaid(round: Fix): string {
     : `What grew: ${row(beds)}.`
 }
 const growTold = (round: Grow): string =>
-  `The rule on the label is ${saidRule(round.rule, round.turned)}. It grows for ${seasonsSaid(round.seasons)} seasons.`
+  `The goal is a patch that follows this rule: ${saidRule(round.rule, round.turned)}. It grows for ${seasonsSaid(round.seasons)} seasons.`
 /** The job in words, for a screen reader: what the others see for themselves. */
 export const told = (round: Seed): string =>
   round.kind === 'grow'
@@ -201,7 +180,11 @@ export const told = (round: Seed): string =>
 export function cameTo(round: Seed, work: Work): string {
   const came = outcomeOf(round, work)
   if (!came) return ''
-  return round.kind === 'grow'
-    ? `Your patch: ${row(came.mine)}. By the rule: ${row(came.asked)}.`
-    : `By your label: ${row(came.mine)}. What grew: ${row(came.asked)}.`
+  if (round.kind === 'grow') {
+    const { follows } = came
+    const own =
+      follows && !came.right ? ` It follows ${saidRule(follows.rule, follows.turned)}.` : ''
+    return `Your patch: ${row(came.mine)}.${own} By the rule: ${row(came.asked)}.`
+  }
+  return `By your label: ${row(came.mine)}. What grew: ${row(came.asked)}.`
 }

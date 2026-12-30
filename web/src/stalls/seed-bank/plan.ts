@@ -1,10 +1,13 @@
 // Where everything is in the Seed Bank, for any window (specs/stalls/w09-seed-bank.md §6, w09-hollow-shops.md HS-06): the bed over
 // the cards, the paper with the player's patch or with the label, and the beds side by side once the seasons go by.
 import type { View } from '../../town-games/stage.ts'
+import type { Drawn } from '../shop/board.ts'
 import type { Rect, Shape } from '../shop/kind.ts'
+import { wide } from '../shop/pen.ts'
 import { splitOf, type Split } from '../shop/split.ts'
 import type { Beans } from './work.ts'
 import { HOLES } from './work.ts'
+import { SIGN } from './words.ts'
 
 export type Plan = Split
 export const planOf = (view: View, shape: Shape): Plan =>
@@ -95,39 +98,59 @@ export function benchOf({ scene: s }: Plan, bed: 'holes' | 'bags'): Bench {
   return { panel, head, soil, holes: [], bags, then, cards }
 }
 
-/** SB-04: the paper with the player's patch: a bed for the start and one for each season. */
+/** SB-04, SB-05: the paper with the goal, and the player's patch: a bed for the start and one for each season. */
 export interface Sheet {
   readonly title: { readonly x: number; readonly y: number; readonly size: number }
+  /** The rule's left edge and the middle of its letters. */
+  readonly goal: { readonly x: number; readonly y: number; readonly size: number }
   readonly beds: readonly {
     readonly at: Rect
     readonly name: { readonly x: number; readonly y: number; readonly at: 'start' | 'middle' }
   }[]
   readonly size: number
 }
-export function sheetOf({ paper: p }: Plan, seasons: number): Sheet {
+export function sheetOf({ paper: p }: Plan, seasons: number, rule: Drawn): Sheet {
   const many = seasons + 1
   const small = p.h < 190
+  const fit = (most: number, w: number): number => {
+    let s = most
+    while (s > 13 && rule.size(s).w > w) s -= 0.5
+    return s
+  }
   if (p.tall) {
-    const [pad, size, head] = [p.w < 250 ? 10 : 16, small ? 14 : 15.5, small ? 22 : 34]
-    const high = Math.min(112, (p.h - head - 9) / many)
+    const [pad, size, head] = [p.w < 250 ? 10 : 16, small ? 14 : 15.5, small ? 19 : 24]
+    // The goal is right over the patch that has to reach it.
+    const of = fit(small ? 14.5 : 19, p.w - 2 * pad)
+    const its = rule.size(of)
+    const top = p.y + (small ? 5 : 9)
+    const under = top + its.up + its.down + (small ? 1 : 4)
+    const high = Math.min(112, (p.y + p.h - under - head - (small ? 4 : 7)) / many)
     const x = p.x + pad + size * 4.55
     return {
-      title: { x: p.x + pad, y: p.y + head / 2 + 2, size: size + 0.5 },
+      title: { x: p.x + pad, y: under + head / 2, size: size + 0.5 },
+      goal: { x: p.x + pad, y: top + its.up, size: of },
       size,
       beds: Array.from({ length: many }, (_, i) => {
-        const y = p.y + head + i * high
-        const at = rect(x, y, p.x + p.w - pad - x, high - (small ? 5 : 7))
+        const y = under + head + i * high
+        const at = rect(x, y, p.x + p.w - pad - x, high - (small ? 4 : 6))
         return { at, name: { x: p.x + pad, y: y + at.h / 2, at: 'start' } }
       }),
     }
   }
+  // Beside its title: "Your patch", and the rule it has to follow.
   const size = p.w < 330 ? 14 : 15
-  const [pad, head] = [10, 24]
-  const cols = cut(rect(p.x + pad, p.y + head + 20, p.w - 2 * pad, p.h - head - 30), many, 1, 7)
+  const pad = 10
+  const named = wide(SIGN.yours, size + 0.5) + 14
+  const of = fit(p.h > 130 ? 17 : 15, p.w - 2 * pad - 4 - named)
+  const its = rule.size(of)
+  const y = p.y + 5 + its.up
+  const head = 5 + its.up + its.down
+  const cols = cut(rect(p.x + pad, p.y + head + 21, p.w - 2 * pad, p.h - head - 29), many, 1, 7)
   return {
-    title: { x: p.x + pad + 2, y: p.y + head / 2 + 3, size: size + 0.5 },
+    title: { x: p.x + pad + 2, y, size: size + 0.5 },
+    goal: { x: p.x + pad + 2 + named, y, size: of },
     size,
-    beds: cols.map((at) => ({ at, name: { x: at.x + at.w / 2, y: at.y - 11, at: 'middle' } })),
+    beds: cols.map((at) => ({ at, name: { x: at.x + at.w / 2, y: at.y - 10, at: 'middle' } })),
   }
 }
 

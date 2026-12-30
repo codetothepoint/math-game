@@ -4,6 +4,7 @@ import { shapeOf } from '../../src/stalls/shop/shop.ts'
 import type { Rect } from '../../src/stalls/shop/kind.ts'
 import { cardSize } from '../../src/stalls/seed-bank/draw.ts'
 import { repeats, sameSeason, seasonOf } from '../../src/stalls/seed-bank/grow.ts'
+import { framed } from '../../src/stalls/seed-bank/goal.ts'
 import { labelOf } from '../../src/stalls/seed-bank/paper.ts'
 import {
   benchOf,
@@ -184,10 +185,25 @@ describe('room for everything, and for a finger (SB-40)', () => {
 
   it('the empty beds are on the paper, and the grown ones in the scene, two beside each other', () => {
     each((p, _, name) => {
-      for (const seasons of [2, 3]) {
-        const beds = sheetOf(p, seasons).beds.map((b) => b.at)
+      for (const round of ROUNDS.pool(2).slice(0, 2).concat(ROUNDS.pool(4))) {
+        if (round.kind !== 'grow') throw new Error('not this kind')
+        const { rule, turned, seasons } = round
+        const goal = framed({ rule, turned, stand: 'open', known: false })
+        const s = sheetOf(p, seasons, goal)
+        const beds = s.beds.map((b) => b.at)
         expect(beds).toHaveLength(seasons + 1)
-        for (const b of beds) expect(inside(b, p.paper), name).toBe(true)
+        // SB-05: the goal is on the paper, whole, over every bed, and big enough to read.
+        const { w, up, down } = goal.size(s.goal.size)
+        const at = { x: s.goal.x, y: s.goal.y - up, w, h: up + down }
+        expect(inside(at, p.paper), `${name}: ${round.id}`).toBe(true)
+        expect(s.goal.size).toBeGreaterThanOrEqual(13)
+        for (const b of beds) {
+          expect(inside(b, p.paper), name).toBe(true)
+          expect(b.y, name).toBeGreaterThan(at.y + at.h)
+          expect(b.h, name).toBeGreaterThanOrEqual(17)
+        }
+      }
+      for (const seasons of [2, 3]) {
         for (const named of [0, 1]) {
           const f = fieldOf(p, seasons, named)
           expect(inside(f.panel, p.scene), name).toBe(true)
