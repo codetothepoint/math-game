@@ -50,8 +50,13 @@ export const FACE = { y: 5.44, r: 1.72 }
    the others are part of something that is here. from: where AST-3R can stand to look ---- */
 export const SPOTS = {
   middle: { x: 0, z: 0, r: 1.1 },
-  pots: { x: COG.garden.x, z: COG.garden.z, r: 1.2 },
-  dovecote: { x: -12.6, z: 14.8, r: 0.8 },
+  bee: { x: COG.garden.x, z: COG.garden.z, r: 1.2 },
+  /** The dovecote is long, and turned to the usual view. */
+  doves: { x: -12.6, z: 14.8, r: 1.2 },
+  /** The exact middle of the barn's cog: a pool, with a pump beside it. */
+  pump: { x: COG.barn.x, z: COG.barn.z, from: [COG.barn.x + 2.6, COG.barn.z + 0.25] },
+  /** The festival's tables, on the Hall's lawn. */
+  tables: { x: 25, z: -11.4, from: [24.5, -13.5] },
   cats: { x: 16, z: -13.6, r: 1.5 },
   /** The gap in the fence across the paddock, 1.6 wide, and the grass on both sides of it. */
   stile: { x: PADDOCK.across, z: PADDOCK.stile, from: [PADDOCK.across, PADDOCK.z0 - 1] },

@@ -31,9 +31,9 @@ A beehive stands in the round bed, among flowers, with lanes from each to some o
 
 Opening line: "Visit every flower once, then fly home".
 - CG-201: From where it is, the bee flies along a lane to a flower at its other end that it hasn't been to, at a tap on the flower, or with a finger that leads it from one to the next. The way it has come is drawn thick, and a flower it has been to is open and has lost its pollen. The hive is home: it can be flown into only when every flower is done.
-- CG-202: Tapping a flower on the way back takes the bee back there, and what came after is as new; tapping where it is takes it one back. So it is never stuck for good. Where no lane is left to go on, the bee looks about and buzzes, and nothing else happens. A tap on a flower with no lane to it from the bee makes that flower shake its head.
+- CG-202: Tapping a flower on the way back takes the bee back there, and what came after is as new; tapping where it is takes it one back, and tapping the hive before the round is done brings it home to start again. So it is never stuck for good. Where no lane is left to go on, the bee looks about and buzzes, and nothing else happens. A tap on a flower with no lane to it from the bee makes that flower shake its head.
 - CG-203: When it is home from all of them, honey runs over the rim of the hive, every flower dances, and **Next garden** comes up. There are six gardens, of 5, 7, 11, 11, 9 and 19 flowers beside the hive, and after the last the first comes round again. No two lanes cross, and every flower in a garden has a color of its own as far as there are colors.
-- CG-204: Every garden can be done, and from anywhere by going back. The hive can be any corner of it: a round that goes through all of them goes through that one too.
+- CG-204: Every garden can be done, and from anywhere by going back. In a wide window and in a tall one each garden is laid out so that its flowers are as far apart as they go. The hive can be any corner of it: a round that goes through all of them goes through that one too.
 - CG-205: Kept: which garden, and the way so far.
 
 ## 3. Dove rows
@@ -42,8 +42,8 @@ It is evening at the dovecote. Its holes are in rows. The doves wait outside in 
 Opening line: "Fit every flock in, each in one row".
 - CG-301: Drag a flock over the holes and the ones it would take are lit; let go and it goes in there. Or tap the flock, and then a hole. It goes in only where there is room for all of it side by side in one row: anywhere else it flutters and goes back. An owl asleep in a hole stays there, and no flock goes across it.
 - CG-302: A flock that is in can be dragged or tapped out again, or moved, at any time.
-- CG-303: The holes are as many as the doves, so when all are in, none is empty. Then night falls, the doves tuck in their heads, an owl opens its eyes, and **Next evening** comes up.
-- CG-304: The first evening has 2 rows of 8 and four flocks, the next 3 rows of 9 and seven, and then 3 rows of 10, one owl and eight. After that each is new: 4 rows of 10, three owls, and eight to ten flocks of 2 to 6. Except for the first, putting the biggest flocks in first, each wherever it first fits, doesn't come out.
+- CG-303: The holes are as many as the doves, so when all are in, none is empty. Then night falls, the doves tuck in their heads, an owl that is there opens its eyes, and **Next evening** comes up.
+- CG-304: The first evening has 2 rows of 8 and four flocks, the next 3 rows of 9 and seven, and then 3 rows of 10, one owl and eight. After that each is new: 4 rows of 10, three owls, and eight to ten flocks of 2 to 6. From the third evening on, putting the biggest flocks in first, each wherever it first fits, doesn't come out. In the first two it does.
 - CG-305: Every evening is made by cutting its rows up, so it always comes out, and from anywhere, because any flock can come out again.
 - CG-306: Kept: the evening, the flocks, and which are in where.
 
@@ -79,12 +79,12 @@ Opening line: "Push all the tables together. No empty chairs".
 - CG-802: At the edge stand two counters, the guests and the chairs, and the guests themselves wait beside them. As soon as all the tables stand in one group with as many chairs as guests, they come and sit, and lunch is on the table, and **Next party** comes up. With more chairs than guests a goose sits down on each spare one, as long as all the tables stand together. With too few, those who have none stand there with a fork.
 - CG-803: There are ten parties, from 2 tables for 6 to 9 tables for 12, and after the last the first comes round again. All the tables are always used: 9 tables for 12 can only be a square.
 - CG-804: Every party can be seated, and from anywhere, because every table can always be moved: on the lawn there is always a free square.
-- CG-805: Kept: which party, and where the tables stand. The lawn has another shape in a tall window: there the tables start again.
+- CG-805: Kept: which party, and where the tables stand. The lawn has another shape in a tall window: there the tables start again, but a party that is seated stays seated.
 
 ## 9. Pump
 A round pool in the very middle of the barn's cog, and a green pump beside it with a brass handle. Tap either, and somebody comes.
-- CG-901: The handle goes down, water runs into the pool, and a duckling comes hopping over the paving and jumps in. At the next tap come 3 more, then 5, then 7, each to its place along two sides of those who are there: so they swim in a square every time, of 1, 4, 9 and 16. At the fifth tap they all hop out and waddle off in one line, and it begins again.
-- CG-902: It happens in the town itself, like every touch (TG-20). They come from the grass and go back to it between two beds, clear of whoever walks there. A tap while they come hurries them.
+- CG-901: The handle goes down, water runs into the pool, and a duckling comes hopping over the paving and jumps in. At the next tap come 3 more, then 5, then 7, each to its place along two sides of those who are there, who move over a little: so they swim in a square in the very middle of the pool every time, of 1, 4, 9 and 16. At the fifth tap they all hop out and waddle off in one line, and it begins again.
+- CG-902: It happens in the town itself, like every touch (TG-20). They come from the grass and go back to it between two beds, and make a bow round whoever stands in their way. A tap while they come hurries them.
 - CG-903: Kept: how many are in the pool.
 
 ## Proofs

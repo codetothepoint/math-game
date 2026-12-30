@@ -1272,6 +1272,58 @@ test('TG-14, TG-15, TG-30: Port Myriad’s surprises go off by name, and are kep
 })
 
 eachFold(
+  'TG-20 to TG-31, CG-201 to CG-306, CG-801 to CG-805: Evenwheel’s bee, doves and tables open, keep what was done, and lean back out',
+  async ({ page }) => {
+    await withSave(page, { place: 'town', town: 'cogsworth', stall: null })
+    await page.goto('./')
+    await button(page, 'Resume').tap()
+    const toMap = chevron(page, 'Back to the map')
+    const toTown = chevron(page, 'Back to town')
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    for (const [name, id, play, what] of [
+      ['Busy bee', 'busy-bee', [/^Flower 1,/], '0:0,1'],
+      ['Dove rows', 'dove-rows', [/^5 doves in red scarves/, /^Row 1, 8 free holes/], '.-.-.-'],
+      ['Party tables', 'party-tables', [/^Table 1,/, /^Row 4, square 1$/], ':03.'],
+    ] as const) {
+      await still(page)
+      await press(button(page, name))
+      await expect(toTown).toBeVisible({ timeout: 60_000 })
+      await roomForAFinger(page, name)
+      await expect(line(page)).toHaveText(opening(id))
+      for (const key of play) await finger(page, key)
+      await expect(line(page)).toHaveCount(0)
+      await expect.poll(() => kept(page, id, 'cogsworth')).toContain(what)
+      await toTown.tap()
+      await expect(toMap).toBeVisible({ timeout: 60_000 })
+    }
+    noErrors(page)
+  },
+)
+
+test('TG-14, TG-15, TG-30: Evenwheel’s surprises go off by name, and are kept', async ({
+  page,
+}) => {
+  test.setTimeout(180_000)
+  await withSave(page, { place: 'town', town: 'cogsworth', stall: null })
+  await page.goto('./')
+  await button(page, 'Resume').tap()
+  await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
+  await still(page)
+  const heard = page.locator('#heard')
+  for (const [name, says, id, text] of [
+    ['Mouse and clock', 'strikes one', 'mouse-and-clock', '1'],
+    ['Counting sheep', 'hop over the stile', 'counting-sheep', '1'],
+    ['Cabbage caterpillar', '1 ring long', 'cabbage-caterpillar', '1'],
+    ['Pump', 'a duckling comes', 'pump', '1'],
+  ] as const) {
+    await press(button(page, name))
+    await expect(heard).toContainText(says)
+    await expect.poll(() => kept(page, id, 'cogsworth')).toBe(text)
+  }
+  noErrors(page)
+})
+
+eachFold(
   'TG-20 to TG-31, GG-101 to GG-207: Halflife Hollow’s dish and bell open, keep what was done, and lean back out',
   async ({ page }) => {
     await withSave(page, { place: 'town', town: 'growth', stall: null })

@@ -390,12 +390,14 @@ describe('the game with two towns', () => {
     })
     expect(town().games.list.map((g: { id: string }) => g.id)).toEqual([
       'cog-bench',
-      'ring-of-pots',
-      'dovecote',
+      'busy-bee',
+      'dove-rows',
       'mouse-and-clock',
       'counting-sheep',
       'cabbage-caterpillar',
       'musical-cats',
+      'party-tables',
+      'pump',
     ])
     dispatchEvent(new Event('pagehide'))
     expect(store.load()).toMatchObject({

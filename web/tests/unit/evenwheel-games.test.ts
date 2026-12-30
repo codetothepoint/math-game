@@ -1,12 +1,16 @@
 // specs/games/w04-cogsworth.md, Proofs: the rules of Evenwheel's games, with no screen (specs/town-games.md TG-04, TG-62).
 import { describe, expect, it } from 'vitest'
+import * as beds from '../../src/town-games/busy-bee/gardens.ts'
 import * as worm from '../../src/town-games/cabbage-caterpillar/caterpillar.ts'
 import * as bench from '../../src/town-games/cog-bench/cogs.ts'
 import * as sheep from '../../src/town-games/counting-sheep/sheep.ts'
-import * as cote from '../../src/town-games/dovecote/doors.ts'
+import * as rows from '../../src/town-games/dove-rows/rows.ts'
 import * as mouse from '../../src/town-games/mouse-and-clock/mouse.ts'
 import * as cats from '../../src/town-games/musical-cats/cats.ts'
-import * as pots from '../../src/town-games/ring-of-pots/pots.ts'
+import * as party from '../../src/town-games/party-tables/tables.ts'
+import * as pump from '../../src/town-games/pump/pump.ts'
+
+import { allIn, homeAgain, seated } from './evenwheel-solve.ts'
 
 /** The same numbers every time. */
 function dice(seed: number): () => number {
@@ -193,117 +197,257 @@ describe('proof 1: the cog bench', () => {
   })
 })
 
-describe('proof 2: the ring of pots', () => {
-  const orders = (n: number): number[][] => {
-    const all: number[][] = []
-    const go = (ring: number[]): void => {
-      if (ring.length === n) return void all.push(ring)
-      for (let k = 1; k <= n; k++) if (!ring.includes(k)) go([...ring, k])
+describe('proof 2: the busy bee', () => {
+  const all = beds.GARDENS.map((_, i) => beds.fresh(i))
+  it('CG-203, CG-204: six gardens, of 5, 7, 11, 11, 9 and 19 flowers, and each has a round through all its corners', () => {
+    expect(beds.GARDENS.map((g) => g.n - 1)).toEqual([5, 7, 11, 11, 9, 19])
+    for (const r of all) {
+      const done = homeAgain(r)
+      expect(done && beds.isHome(done), String(r.garden)).toBe(true)
+      expect(new Set(done?.way).size).toBe(beds.gardenOf(r).n)
     }
-    go([1]) // the same ring turned round is the same ring
-    return all
-  }
-  it.each([
-    [6, 2],
-    [8, 4],
-  ])(
-    'with %i there is an order with every sum prime, and in every such one odd and even take turns',
-    (n, count) => {
-      const whole = orders(n).filter(pots.whole)
-      expect(whole).toHaveLength(count)
-      for (const ring of whole)
-        ring.forEach((k, i) => {
-          expect((k + ring[(i + 1) % n]!) % 2).toBe(1)
+    expect(beds.fresh(6)).toEqual(beds.NEW)
+  })
+  it('CG-203: no two of its lanes cross, in either window, and none runs over a flower that it doesn’t go to', () => {
+    type P = readonly [number, number]
+    const side = (a: P, b: P, c: P): number =>
+      Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
+    const off = (p: P, a: P, b: P): number => {
+      const [u, v] = [b[0] - a[0], b[1] - a[1]]
+      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * u + (p[1] - a[1]) * v) / (u * u + v * v)))
+      return Math.hypot(p[0] - a[0] - t * u, p[1] - a[1] - t * v)
+    }
+    for (const g of beds.GARDENS)
+      for (const at of [g.wide, g.tall]) {
+        expect(at).toHaveLength(g.n)
+        const p = (i: number): P => at[i] ?? [NaN, NaN]
+        g.lanes.forEach(([a, b], i) => {
+          for (const [c, d] of g.lanes.slice(i + 1)) {
+            if (new Set([a, b, c, d]).size < 4) continue
+            const cross = side(p(a), p(b), p(c)) !== side(p(a), p(b), p(d)) && side(p(c), p(d), p(a)) !== side(p(c), p(d), p(b)) // prettier-ignore
+            expect(cross, `${a}-${b} and ${c}-${d}`).toBe(false)
+          }
+          for (let k = 0; k < g.n; k++)
+            if (k !== a && k !== b) expect(off(p(k), p(a), p(b)), `${k} by ${a}-${b}`).toBeGreaterThan(50) // prettier-ignore
         })
-    },
-  )
-  it('CG-203: no shuffle starts with fewer than three shut, or as it was, and the sizes take turns', () => {
-    const random = dice(4)
-    let ring = pots.NEW
-    for (let k = 0; k < 400; k++) {
-      const next = k % 2 ? pots.next(random, ring) : pots.mixed(random, ring.length, ring)
-      expect(next).toHaveLength(k % 2 ? 14 - ring.length : ring.length)
-      expect(pots.open(next).filter((o) => !o).length).toBeGreaterThanOrEqual(3)
-      expect(next.join()).not.toBe(ring.join())
-      expect(next.toSorted((a, b) => a - b)).toEqual(next.map((_, i) => i + 1))
-      ring = next
-    }
-    expect(pots.open(pots.NEW)).toEqual([true, false, false, true, false, false])
+      }
   })
-  it('CG-204: swaps alone get from any order to any other', () => {
-    const random = dice(9)
-    for (let k = 0; k < 60; k++) {
-      const [from, to] = [pots.mixed(random, 8), pots.mixed(random, 8)]
-      const end = to.reduce((ring, n, i) => pots.swap(ring, i, ring.indexOf(n)), from)
-      expect(end).toEqual(to)
-    }
+  it('CG-202, CG-204: from any way so far, going back gets to the start of a round that comes out', () => {
+    const random = dice(5)
+    for (const start of all)
+      for (let k = 0; k < 60; k++) {
+        let r = start
+        for (let on = beds.onward(r); on.length && !beds.isHome(r); on = beds.onward(r)) {
+          r = beds.tap(r, on[Math.floor(random() * on.length)] ?? 0)
+          if (random() < 0.1) break
+        }
+        if (beds.isHome(r)) continue
+        // one at a time, by tapping where the bee is
+        for (let long = r.way.length; long > 1; long--) {
+          expect(r.way).toHaveLength(long)
+          r = beds.tap(r, beds.bee(r))
+        }
+        expect(r).toEqual(start)
+      }
   })
-  it('CG-201, CG-205: primes are primes, and what is kept comes back', () => {
-    expect(Array.from({ length: 20 }, (_, n) => n).filter(pots.isPrime)).toEqual([
-      2, 3, 5, 7, 11, 13, 17, 19,
+  it('CG-201, CG-202: on along a lane, back to one on the way, and nowhere else', () => {
+    let r = beds.tap(beds.tap(beds.NEW, 1), 2)
+    expect(r.way).toEqual([0, 1, 2])
+    expect(beds.tap(r, 5)).toBe(r) // no lane
+    expect(beds.canGo(r, 0)).toBe(false)
+    r = beds.tap(beds.tap(r, 3), 4)
+    expect(beds.tap(r, 1).way).toEqual([0, 1])
+    expect(beds.tap(r, 0).way).toEqual([0]) // the hive is the start
+    r = beds.tap(beds.tap(r, 5), 0)
+    expect([beds.isHome(r), r.way]).toEqual([true, [0, 1, 2, 3, 4, 5, 0]])
+    expect(beds.tap(r, 1)).toBe(r)
+  })
+  it('CG-205: comes back as it was, and nothing else is read', () => {
+    for (const r of [...all, homeAgain(beds.fresh(5)) ?? beds.NEW])
+      expect(beds.read(beds.write(r))).toEqual(r)
+    for (const bad of [
+      '',
+      '6:0',
+      '0:',
+      '0:1',
+      '0:0,2',
+      '0:0,1,1',
+      '0:0,1,0',
+      '1:0,1,2,x',
+      '145623',
     ])
-    expect(pots.read(pots.write(pots.NEW))).toEqual(pots.NEW)
-    for (const bad of ['', '12345', '112345', '1234567', '123456789', '12345x'])
-      expect(pots.read(bad), bad).toBeNull()
+      // prettier-ignore
+      expect(beds.read(bad), bad).toBeNull()
   })
 })
 
-describe('proof 3: the dovecote', () => {
-  const set = (n: number): cote.Set12 => cote.NONE.map((_, i) => ((n >> i) & 1) === 1)
-  it('from every one of the 4,096 ways the doors can be, every other can be reached by working up from door 1', () => {
-    const random = dice(6)
-    const shut = cote.NONE
-    for (let n = 0; n < 4096; n++) {
-      // from all shut to it, from it to all shut, and to one more: any other is as far, because a perch pressed twice is nothing
-      for (const [a, b] of [
-        [shut, set(n)],
-        [set(n), shut],
-        [set(n), set(Math.floor(random() * 4096))],
-      ] as const) {
-        const end = cote.way(a, b).reduce(cote.press, a)
-        expect(cote.same(end, b)).toBe(true)
+describe('proof 3: the dove rows', () => {
+  const sum = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0)
+  it('CG-304: the first three evenings are as they are said to be, and come out', () => {
+    const like = rows.SET.map((h) => [h.rows, h.cols, h.owls.length, h.flocks.length])
+    expect(like).toEqual([
+      [2, 8, 0, 4],
+      [3, 9, 0, 7],
+      [3, 10, 1, 8],
+    ])
+    for (const [i, h] of rows.SET.entries()) {
+      expect(sum(h.flocks)).toBe(rows.holes(h))
+      expect(allIn(rows.start(i, h)), String(i)).not.toBeNull()
+    }
+    expect(rows.SET.map(rows.comesOutBiggestFirst)).toEqual([true, true, false])
+  })
+  it('CG-303, CG-304, CG-305: a thousand made ones have as many doves as holes, come out, and not with the biggest first', () => {
+    const random = dice(17)
+    for (let k = 0; k < 1000; k++) {
+      const h = rows.make(random)
+      const what = JSON.stringify(h)
+      expect([h.rows, h.cols, new Set(h.owls).size], what).toEqual([4, 10, 3])
+      expect(sum(h.flocks), what).toBe(rows.holes(h))
+      expect(h.flocks.length >= 8 && h.flocks.length <= 10, what).toBe(true)
+      expect(
+        h.flocks.every((n) => n >= 2 && n <= 6),
+        what,
+      ).toBe(true)
+      expect(rows.comesOutBiggestFirst(h), what).toBe(false)
+      const done = allIn(rows.start(3, h))
+      expect(done && rows.isFull(done), what).toBe(true)
+      if (done && k < 50) expect(rows.read(rows.write(done))).toEqual(done)
+    }
+  })
+  it('CG-301: a flock goes only where all of it has room in one row, over no owl and no other flock', () => {
+    const third = rows.start(2, rows.SET[2]!)
+    expect(rows.fits(third, 0, 4)).toBe(true) // 6 of 10
+    expect(rows.fits(third, 0, 5)).toBe(false) // over the end of the row
+    expect(rows.fits(third, 1, 10)).toBe(true) // 4, up to the owl
+    expect(rows.fits(third, 1, 11)).toBe(false)
+    const e = rows.put(third, 0, 0)
+    expect(e.at[0]).toBe(0)
+    expect(rows.put(e, 2, 5)).toBe(e)
+    expect(rows.put(e, 2, 6).at[2]).toBe(6)
+    // it may move over where it lies itself, and come out
+    expect(rows.put(e, 0, 1).at[0]).toBe(1)
+    expect(rows.put(e, 0, null)).toEqual(third)
+    expect([rows.sleeper(e, 5), rows.sleeper(e, 6)]).toEqual([0, -1])
+    expect(rows.gaps(e)).toEqual([
+      { from: 6, many: 4 },
+      { from: 10, many: 4 },
+      { from: 15, many: 5 },
+      { from: 20, many: 10 },
+    ])
+  })
+  it('CG-304, CG-306: the evenings follow on, and each comes back as it was, and nothing else is read', () => {
+    const random = dice(23)
+    let e = rows.NEW
+    for (let k = 0; k < 8; k++) {
+      expect([e.evening, e.at.every((a) => a === null)]).toEqual([k, true])
+      expect(rows.read(rows.write(e))).toEqual(e)
+      e = rows.next(random, e)
+    }
+    for (const bad of [
+      ...['', 'no', '0:2x8::5443:-.-.-', '0:2x8::5434:-.-.-.-', '0:2x8::5443:0.4.-.-', '0:2x8::5443:4.-.-.-'], // prettier-ignore
+      ...['1:2x8::5443:-.-.-.-', '4:4x10:1.2.3:66666:-.-.-.-.-', '010101010101:000000000000:2'],
+    ])
+      expect(rows.read(bad), bad).toBeNull()
+  })
+})
+
+describe('proof 4: the party tables', () => {
+  const lawns = ['wide', 'tall'] as const
+  it('CG-803, CG-804: every party has a group of its tables with a chair for everybody and none empty, on both lawns', () => {
+    expect(party.PARTIES).toHaveLength(10)
+    party.PARTIES.forEach((_, i) => {
+      for (const lawn of lawns) {
+        const start = party.fresh(i, lawn)
+        expect(party.isSeated(start), `${i}, ${lawn}`).toBe(false)
+        const done = seated(start)
+        expect(done, `${i}, ${lawn}`).not.toBeNull()
+        if (!done) continue
+        expect(party.isSeated(done)).toBe(true)
+        // and pushing its tables one by one gets there, by way of squares that are free
+        let now = start
+        const left = done.tables.filter((t) => party.at(start.tables, ...t) < 0)
+        const loose = start.tables.flatMap((t, k) => (party.at(done.tables, ...t) < 0 ? [k] : []))
+        for (const [k, t] of loose.entries()) now = party.push(now, t, left[k]!)
+        expect(party.isSeated(now)).toBe(true)
       }
+    })
+  })
+  it('CG-803: nine tables for twelve can only be a square', () => {
+    const all = seated(party.fresh(7, 'wide'), true)
+    const [xs, ys] = [0, 1].map((k) => all?.tables.map((t) => t[k] ?? 0)) as [number[], number[]]
+    expect(Math.max(...xs) - Math.min(...xs)).toBe(2)
+    expect(Math.max(...ys) - Math.min(...ys)).toBe(2)
+  })
+  it('CG-801: chairs counted one by one agree with the way round the group', () => {
+    const random = dice(31)
+    for (let k = 0; k < 300; k++) {
+      const { cols, rows: deep } = party.LAWNS.wide
+      const cells = Array.from({ length: cols * deep }, (_, i): party.Cell => [i % cols, Math.floor(i / cols)]) // prettier-ignore
+      const some = cells.filter(() => random() < 0.3)
+      if (!some.length) continue
+      // every edge of a table that has nothing beside it, counted from the lawn's lines between two squares
+      let round = 0
+      const on = (x: number, y: number): number =>
+        some.some(([a, b]) => a === x && b === y) ? 1 : 0
+      for (let y = 0; y < deep; y++) for (let x = 0; x <= cols; x++) round += Math.abs(on(x, y) - on(x - 1, y)) // prettier-ignore
+      for (let x = 0; x < cols; x++) for (let y = 0; y <= deep; y++) round += Math.abs(on(x, y) - on(x, y - 1)) // prettier-ignore
+      expect(party.chairs(some)).toHaveLength(round)
     }
+    expect(party.together([[0, 0], [1, 1]])).toBe(false) // prettier-ignore
+    expect(party.together([[0, 0], [1, 1], [1, 0]])).toBe(true) // prettier-ignore
   })
-  it('CG-304: a perch pressed twice is as if it never was, and no two choices of perches give the same doors', () => {
-    const seen = new Set<string>()
-    for (let n = 0; n < 4096; n++) {
-      const list = set(n).flatMap((on, i) => (on ? [i + 1] : []))
-      const doors = list.reduce(cote.press, cote.NONE)
-      seen.add(doors.map(Number).join(''))
-      expect(cote.way(cote.NONE, doors)).toEqual(list)
-    }
-    expect(seen.size).toBe(4096)
-    expect(cote.press(cote.press(cote.NONE, 3), 3)).toEqual(cote.NONE)
+  it('CG-801, CG-805: a table can’t stand on another or off the lawn; and what is kept comes back', () => {
+    const p = party.fresh(1, 'wide')
+    expect(party.push(p, 0, p.tables[1]!)).toBe(p)
+    expect(party.push(p, 0, [8, 0])).toBe(p)
+    expect(party.push(p, 0, [0, -1])).toBe(p)
+    expect(party.read(party.write(party.push(p, 0, [0, 3])))?.tables[0]).toEqual([0, 3])
+    for (const bad of [
+      '',
+      '0:wide:11',
+      '0:wide:11.11',
+      '0:wide:11.94',
+      '0:tall:55.11',
+      '9:wide:11.12',
+      '0:round:11.12',
+    ])
+      // prettier-ignore
+      expect(party.read(bad), bad).toBeNull()
   })
-  it('CG-301: perch 3 swings doors 3, 6, 9 and 12', () => {
-    const doors = cote.press(cote.NONE, 3)
-    expect(doors.flatMap((o, i) => (o ? [i + 1] : []))).toEqual([3, 6, 9, 12])
-  })
-  it('CG-303: rounds take 1, 2, 2, 3, 3, 4 and then 3 to 5 perches, start shut, and never come twice in a row', () => {
-    const random = dice(12)
-    for (let k = 0; k < 40; k++) {
-      let c = cote.NEW
-      expect(cote.way(c.open, c.doves)).toEqual([4])
-      for (let round = 1; round < 14; round++) {
-        const next = cote.next(random, c)
-        const takes = cote.way(cote.NONE, next.doves).length
-        const should = [1, 2, 2, 3, 3, 4][round]
-        if (should) expect(takes).toBe(should)
-        else expect([3, 4, 5]).toContain(takes)
-        expect(next.open).toEqual(cote.NONE)
-        expect(next.done).toBe(round)
-        expect(cote.same(next.doves, c.doves)).toBe(false)
-        expect(next.doves.filter(Boolean).length).toBeGreaterThan(1)
-        c = next
+  it('CG-805: on the lawn’s other shape the tables start again, but a party that sits goes on sitting', () => {
+    const p = party.push(party.fresh(3, 'wide'), 0, [0, 3])
+    expect(party.onOther(p)).toEqual(party.fresh(3, 'tall'))
+    party.PARTIES.forEach((_, i) => {
+      for (const lawn of lawns) {
+        const done = seated(party.fresh(i, lawn))
+        const there = done && party.onOther(done)
+        expect(there && party.isSeated(there) && there.lawn !== lawn, `${i}, ${lawn}`).toBe(true)
+        expect(there && party.read(party.write(there))).toEqual(there)
       }
-    }
+    })
   })
-  it('CG-305: comes back as it was, and nothing else is read', () => {
-    const c = { doves: set(1234), open: set(77), done: 12 }
-    expect(cote.read(cote.write(c))).toEqual(c)
-    for (const bad of ['', '000000000000:000000000000:0', '1:1:1', '111111111111:000000000000:x'])
-      expect(cote.read(bad), bad).toBeNull()
+})
+
+describe('proof 5: the pump', () => {
+  it('CG-901: after so many taps they are 1, 4, 9 and 16, and then none', () => {
+    let side = 0
+    const many = Array.from({ length: 6 }, () => Number(pump.write((side = pump.tap(side)))))
+    expect(many).toEqual([1, 4, 9, 16, 0, 1])
+    for (const n of many) expect(pump.write(pump.read(String(n)) ?? -1)).toBe(String(n))
+    for (const bad of ['', '2', '25', 'x', '-1', '4.0']) expect(pump.read(bad), bad).toBeNull()
+  })
+  it('CG-901: each lot goes along two sides of those there, no two in one place, in a square in the very middle', () => {
+    for (let side = 1; side <= pump.SIDE; side++) {
+      const n = side * side
+      const at = Array.from({ length: n }, (_, i) => pump.place(i, side))
+      expect(new Set(at.map(String)).size).toBe(n)
+      const edge = (side - 1) / 2
+      for (const [x, y] of at) expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThanOrEqual(edge)
+      for (const k of [0, 1]) expect(at.reduce((s, p) => s + p[k as 0], 0)).toBeCloseTo(0, 9)
+      // nobody who is there changes places with another
+      for (let i = 0; i < (side - 1) ** 2; i++) expect(Math.max(...pump.cell(i))).toBeLessThan(side - 1) // prettier-ignore
+      for (let i = (side - 1) ** 2; i < n; i++) expect(Math.max(...pump.cell(i))).toBe(side - 1)
+    }
   })
 })
 

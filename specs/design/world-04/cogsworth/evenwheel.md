@@ -48,7 +48,7 @@ The middles are worked out from the teeth (`web/src/places/cogsworth/land.js`): 
 | Feed Barn | its front (-16, 7.2), facing east | A big red barn with a white-edged gambrel roof and a hayloft door; beside it, to the south, a shed a third as long. Its wide doors are always open, and George deals with everyone right in front of them, so it is a stall out in the open: AST-3R stops there and rolls no further |
 | The paddock | south-west of the barn, x -35 to -14.8, z 15.4 to 24.6 | Fenced all round, with a fence across it at x = -23.6 and the stile's gap in that. The horse and the pony are on the west side of it, with a trough each |
 | The sieve wall | behind the ring between the tower and the Hall, (-3, -18.9), facing south and a little east | The town's tiled monument (§4), with a bed of flowers before it and a bench |
-| The festival's tables | on the Hall's lawn by the river, x 21.5 to 30.5, z -14.2 to -8 | Six, five of them pushed together, under a string of bunting (§6) |
+| The festival's tables | on the Hall's lawn by the river, x 22 to 31.5, z -14.2 to -8.5 | Six, five of them pushed together, beside a string of bunting (§6). South of them, as far as the potting shed, is open lawn with two trees |
 | The middle | (0, 0), a small round place among lawns | The cog bench (§6) stands there, with room on every side |
 | The river | along the east, its west bank from x = 32 at the landing to about 37 | The great river, about 9 wide here, with green country beyond |
 | **The landing** | a stage from the bank at (32, 14) to (34.6, 14) | Level with the way to it and with the steamer's deck (TS-43, TS-55). A board says "Evenwheel" on both sides |
@@ -98,13 +98,13 @@ Four puzzles and five surprises: `specs/games/w04-cogsworth.md`.
 | | Game | Where (x, z) | What it belongs to |
 |---|------|--------------|--------------------|
 | 1 | Cog bench | (0, 0); AST-3R stops at (0, 1.75) | The brass model of the town's cogs in the middle of the ring, on a table 2 by 1.4. Cogs that aren't on a peg hang on four hooks along its south side |
-| 2 | Busy bee | (5.15, 6.83); AST-3R stops at (5.1, 8.8) | The round bed in the garden cog's hub: one straw hive, seven flowers and the lanes between them, and the bee over it |
-| 3 | Dove rows | (-12.6, 14.8); AST-3R stops at (-12.6, 13.1) | The barn's dovecote on its post, by the paddock: white, long and flat, with three rows of eight holes on both sides and a red roof, its front to the way and to the usual view |
+| 2 | Busy bee | (5.15, 6.83); AST-3R stops at (5.1, 8.8) | The round bed in the garden cog's hub: one straw hive, seven flowers and the lanes between them, and the bee over it, which now and then goes all the way round. As many of the flowers are open as the bee has been to of those up close |
+| 3 | Dove rows | (-12.6, 14.8); AST-3R stops at (-12.6, 13.1) | The barn's dovecote on its post, by the paddock: white, long and flat, with three rows of eight holes on both sides and a red roof, its front to the usual view. The doves that are in up close are in here, others wait on the roof, and now and then one looks out |
 | 4 | Mouse and clock | the tower's face, 5.4 up, and a hole at the foot of the right corner of its front; the whole of the face, and the mouse on top of it, can be seen from (-17, -15.9), left of the door | The tower. The bell swings when it strikes |
 | 5 | Counting sheep | the stile at (-23.6, 17.6), seen from (-23.6, 14.4); nine sheep on the grass east of it | The stile in the fence across the paddock, so that the sheep hop from one half of it to the other |
 | 6 | Cabbage caterpillar | the cabbage row, from its west end at (16, 10.4) | The cabbage row in the beds. Ten tender leaves stand up out of it, which is what it eats |
 | 7 | Musical cats | (16, -13.6) | Five painted chairs and a gramophone put out for the festival, beside the Hall |
-| 8 | Party tables | the tables on the Hall's lawn, about (25, -11); AST-3R stops on the way beside them | The festival's tables |
-| 9 | Pump | the pool at (-6.24, 6.45), the exact middle of the barn's cog; the pump stands beside it, on the side away from the usual view | The barn cog's pool, about 2 across, with room in it for sixteen ducklings |
+| 8 | Party tables | the tables on the Hall's lawn, about (25, -11.4); AST-3R stops at (24.5, -13.5), at the edge of the way | The festival's tables. A goose has a chair at the one that stands apart |
+| 9 | Pump | the pool at (-6.24, 6.45), the exact middle of the barn's cog; the pump stands beside it, on the side away from the usual view and a little to the left, its spout over the rim | The barn cog's pool, about 2 across, with room in it for sixteen ducklings, whose square lies along the screen in the usual view. They come from the south-west |
 
-All nine together are about 61,000 triangles and six draw calls, on the town's 619,000 and 267.
+All nine together are about 60,500 triangles and six draw calls, on the town's 607,000 and 267.

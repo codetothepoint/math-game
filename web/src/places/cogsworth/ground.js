@@ -166,15 +166,16 @@ const HUB = {
     rule(k, arcOf(x, z, 0.6, 0, TAU, 24).slice(1), Y.tile + 0.01, WHEEL.joint[1], 0.6, true)
     rule(k, arcOf(x, z, 1.18, 0, TAU, 32).slice(1), Y.tile + 0.01, WHEEL.joint[1], 0.6, true)
   },
-  /** Good earth in the round, for the ring of pots that stands here (evenwheel.md §6). */
+  /** Good earth in the round, for the bee's flowers and their hive (evenwheel.md §6). */
   garden(k, x, z) {
-    const { r } = SPOTS.pots
+    const { r } = SPOTS.bee
     fill(k, arcOf(x, z, r, 0, TAU, 40).slice(1), Y.tile + 0.01, WHEEL.soil)
     rule(k, arcOf(x, z, r, 0, TAU, 40).slice(1), Y.tile + 0.016, WHEEL.soilI, 0.8, true)
     for (const d of [0.4, 0.8]) rule(k, arcOf(x, z, r * d, 0, TAU, 32).slice(1), Y.tile + 0.016, '#855732', 0.7, true) // prettier-ignore
   },
   barn(k, x, z, r) {
-    rule(k, arcOf(x, z, r * 0.92, 0, TAU, 32).slice(1), Y.tile + 0.01, WHEEL.joint[1], 0.6, true)
+    // round the pool in its middle
+    rule(k, arcOf(x, z, r * 0.94, 0, TAU, 32).slice(1), Y.tile + 0.01, WHEEL.joint[1], 0.6, true)
   },
 }
 /** A sun of twelve rays, long and short. */
