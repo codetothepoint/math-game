@@ -2573,7 +2573,7 @@
         "name": "Fine Print",
         "skill": "w09.a.interpret-expressions",
         "skill_title": "Read an expression",
-        "job": "A neighbor's window bill is more than they can pay. Cross off the part that brings it to exactly what they have.",
+        "job": "A neighbor's window bill is more than they can pay. Cross off the extra that brings it to exactly what they have.",
         "decision": "Which part is paid once, which is paid at every window, and what each is worth.",
         "needs": [],
         "leads_to": [
