@@ -32,16 +32,12 @@ const step = ({ page: was, past }: Pad, page: Page, typing = false): Pad => ({
   past: [...past, was].slice(-BACK),
   typing,
 })
-/** One more line. Of far more lines than a page can show, the first ones go: they lie under all the others. */
+/** One more line, or as much of it as the page has points left for: nothing that is on it is lost. */
 export function drawn(pad: Pad, stroke: Stroke): Pad {
-  if (stroke.length < 2) return pad
-  const strokes = [
-    ...pad.page.strokes,
-    stroke.length > POINTS * 2 ? stroke.slice(0, POINTS * 2) : stroke,
-  ]
-  let all = strokes.reduce((n, s) => n + s.length / 2, 0)
-  while (all > POINTS) all -= (strokes.shift()?.length ?? 0) / 2
-  return step(pad, { ...pad.page, strokes })
+  const left = pad.page.strokes.reduce((n, s) => n - s.length, POINTS * 2)
+  const taken = stroke.length > left ? stroke.slice(0, left) : stroke
+  if (taken.length < 2) return pad
+  return step(pad, { ...pad.page, strokes: [...pad.page.strokes, taken] })
 }
 /** Without some of its lines. */
 export const rubbed = (pad: Pad, gone: ReadonlySet<Stroke>): Pad =>

@@ -258,7 +258,10 @@ export function makeNotepad(
     if (!was) return
     was.node?.remove()
     if (was.node) {
-      if (keep) change(drawn(pad, simple(was.line)))
+      const next = keep ? drawn(pad, simple(was.line)) : pad
+      // The page is full.
+      if (keep && next === pad) env.play('back')
+      change(next)
       return
     }
     for (const stroke of was.gone) drawnAs.get(stroke)?.removeAttribute('opacity')
@@ -294,16 +297,20 @@ export function makeNotepad(
   lines.addEventListener('pointerup', (e) => {
     if (held?.id === e.pointerId) lift(true)
   })
+  // The phone takes a touch back that turns out to be the side of a hand, or a swipe of its own from the edge.
   lines.addEventListener('pointercancel', (e) => {
-    if (held?.id === e.pointerId) lift(true)
+    if (held?.id === e.pointerId) lift(held.pen)
   })
 
   // ── typing ──
   let pause: number | null = null
   let composing = false
   function take(): void {
-    // One page is all there is: a line more than it has room for isn't taken.
-    if (!composing && notes.scrollHeight > notes.clientHeight + 2) {
+    // One page is all there is: a line more than it has room for isn't taken. A word that the phone's keyboard is still making is
+    // left alone until it is done, and what makes the page shorter is always taken.
+    const more = notes.value.length >= pad.page.text.length
+    if (more && notes.scrollHeight > notes.clientHeight + 2) {
+      if (composing) return
       const at = Math.max(0, notes.selectionStart - (notes.value.length - pad.page.text.length))
       notes.value = pad.page.text
       notes.setSelectionRange(at, at)
