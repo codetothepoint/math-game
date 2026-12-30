@@ -13,7 +13,7 @@ keepsTheRules(
   FEED,
   words,
   (g) => {
-    g.all(/^(A dinner of|Ten bales in a net)/)[0]?.node.click()
+    g.key('A bundle of 5 bales').node.click()
     for (const k of g.all(/^Put it in/)) k.node.click()
   },
   { openings: { 4: words.BACKWARDS } },

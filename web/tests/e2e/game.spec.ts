@@ -1961,7 +1961,7 @@ const SHOPS: readonly { id: string; town?: string; made: (page: Page) => Promise
     id: 'feed-barn',
     town: 'cogsworth',
     made: async (page) => {
-      await press(button(page, /^A dinner of 4 bales/))
+      await press(button(page, /^A bundle of 5 bales/))
       await press(button(page, /^Put it in the horse/))
     },
   },

@@ -1,11 +1,11 @@
 // Where everything in Feed Barn goes in a window (specs/stalls/w04-feed-barn.md FE-01 to FE-03): one row for each animal, its half
-// door, what hangs over its trough and the trough, all of them starting on one line; and the piles in front.
+// door, what hangs over its trough and the trough, all of them starting on one line; and the row of bundles in front.
 import { lerp } from '../../town-games/stage.ts'
 import type { Layout, Rect } from '../shop/kind.ts'
 import { HIGH } from './animals.ts'
 import { ASK, boardSize, mathWide, slipWide, tagWide, type Lettering } from './barn.ts'
 import { BOARD, LEGS } from './hay.ts'
-import { mathOf, shown, wanted, wayTo, type Dinner } from './rounds.ts'
+import { bundlesOf, mathOf, shown, wanted, wayTo, type Dinner } from './rounds.ts'
 import { signSays, type Says } from './words.ts'
 
 export interface Hung {
@@ -28,6 +28,16 @@ export interface Row {
   /** The hay lies on this. */
   readonly y: number
 }
+/** One of the bundles to serve with (FE-03). */
+export interface Bundle {
+  /** How many bales it has. */
+  readonly n: number
+  /** As much of it as a finger may touch. */
+  readonly at: Rect
+  /** The middle of what it stands on. */
+  readonly x: number
+  readonly y: number
+}
 export interface Plan {
   readonly dp: number
   readonly shape: Layout['shape']
@@ -41,10 +51,75 @@ export interface Plan {
   readonly long: number
   /** Room under the row of the one that is explained, for what the player put there. */
   readonly extra: number
-  /** The two piles, and the size of a bale there. */
-  readonly piles: readonly [big: Rect, one: Rect]
-  readonly heap: { readonly w: number; readonly h: number }
+  /** The bundles, from the smallest; the size of a bale in them, and of the number on their tags. */
+  readonly bundles: readonly Bundle[]
+  readonly heap: number
+  readonly label: number
+  /** The middle of their row, or of the upper one: between two of them, so that whatever comes from it picks out neither. */
+  readonly middle: { readonly x: number; readonly y: number }
+  /** What each row of them stands on. */
+  readonly shelves: readonly { readonly x: number; readonly y: number; readonly w: number }[]
   readonly play: Rect
+}
+
+/** How the bales of a bundle lie on each other, from the bottom: never higher than two, so that all are counted at a glance. */
+export const stack = (n: number): readonly number[] =>
+  n === 1 ? [1] : n === 2 ? [2] : [Math.ceil(n / 2), Math.floor(n / 2)]
+const across = (n: number): number => stack(n)[0] ?? 1
+/** Under a bundle its tag hangs over the shelf's front, as far down as this, by the size of its number. */
+const TAG = 1.14
+/** How wide a bundle is to a finger at least, the room between two, and beside a stack that is as wide as its touch. */
+interface Room {
+  readonly least: number
+  readonly apart: number
+  readonly beside: number
+}
+const ROOM: Room = { least: 52, apart: 8, beside: 8 }
+/** All in one row on a short phone held upright, where two would leave the troughs no room. */
+const TIGHT: Room = { least: 48, apart: 4, beside: 3 }
+/** In a window that is low and narrow at once no way gives them all of that: there they lie closer (FE-03). */
+const CLOSE: Room = { least: 34, apart: 3, beside: 2 }
+/** Between two rows of them, for the straw that sticks out; and how far George's hat comes up in an upright window (FE-09). */
+const [ROWS, HAT] = [12, 48]
+
+interface Lying {
+  readonly lines: readonly (readonly number[])[]
+  /** The size of a bale. */
+  readonly s: number
+  readonly room: Room
+}
+/** The biggest bales with which all bundles lie in one row, or in two where one would be too tight (FE-03). */
+function lying(
+  d: Dinner,
+  wide: number,
+  high: number,
+  dp: number,
+  label: number,
+  little: boolean,
+): Lying {
+  const all = bundlesOf(d)
+  const half = Math.ceil(all.length / 2)
+  const way = (room: Room, ...lines: (readonly number[])[]): Lying => {
+    const each = (high - ROWS * dp * (lines.length - 1)) / lines.length
+    let s = Math.min(30 * dp, 50, (each - label * TAG - 8) / 2)
+    while (s > 0 && lines.some((line) => widths(line, s, dp, room).all > wide)) s -= 0.5
+    return { lines, s, room }
+  }
+  if (little) return way(TIGHT, all)
+  const one = way(ROOM, all)
+  const two = way(ROOM, all.slice(0, half), all.slice(half))
+  const best = two.s > one.s * 1.15 ? two : one
+  return best.s < 10 * dp ? way(CLOSE, all) : best
+}
+/** How wide each bundle's touch is, and all of them with the least room between them. */
+function widths(
+  line: readonly number[],
+  s: number,
+  dp: number,
+  { least, apart, beside }: Room,
+): { each: number[]; all: number } {
+  const each = line.map((n) => Math.max(least * dp, across(n) * s + beside * dp))
+  return { each, all: each.reduce((a, b) => a + b, 0) + apart * dp * (line.length - 1) }
 }
 
 /** `after`: it stands beside its trough's tag, and makes room as that gets wider. */
@@ -128,7 +203,8 @@ export function order(d: Dinner, why: boolean, got: readonly number[]): number[]
 
 /**
  * The biggest letters for which everything that hangs over the troughs fits, in so much room for all of them. `beside`: only with
- * every sign beside its trough's tag, so that no row looks different from the next.
+ * every sign beside its trough's tag, so that no row looks different from the next. `face`: every row is at least so high there,
+ * if there is room.
  */
 function fit(
   d: Dinner,
@@ -137,8 +213,10 @@ function fit(
   least: number,
   most: number,
   beside: boolean,
+  face: number,
 ): Fit {
-  const need = (all: readonly Head[]): number => all.reduce((sum, a) => sum + a.h, 0)
+  const need = (all: readonly Head[]): number =>
+    all.reduce((sum, a) => sum + Math.max(a.h, face), 0)
   let best: (Fit & { fits: boolean; narrow: boolean }) | null = null
   for (let step = Math.max(least, most); !best?.fits; step -= 0.5) {
     const size = Math.max(least, step)
@@ -153,24 +231,27 @@ function fit(
         (fits && !best.fits) ||
         (narrow && (!best.narrow || need(heads) < need(best.heads) - 1))
       )
-        best = { how, heads, fits, narrow }
+        best = { how, heads, face, fits, narrow }
     }
     if (size === least) break
   }
-  if (beside && !best?.fits) return fit(d, wide, high, least, most, false)
-  return best ?? { how: { size: least, two: true }, heads: [] }
+  if (face > 0 && !best?.fits)
+    return fit(d, wide, high, least, most, beside, face > 40 ? face * 0.85 : 0)
+  if (beside && !best?.fits) return fit(d, wide, high, least, most, false, face)
+  return best ?? { how: { size: least, two: true }, heads: [], face }
 }
 interface Fit {
   readonly how: Lettering
   readonly heads: readonly Head[]
+  readonly face: number
 }
 /** Worked out once for a window and a round: a result asks for it in every frame. */
 const known = new WeakMap<Layout, { d: Dinner; fit: Fit }>()
-function fitted(at: Layout, d: Dinner, wide: number, high: number): Fit {
+function fitted(at: Layout, d: Dinner, wide: number, high: number, face: number): Fit {
   const had = known.get(at)
   if (had?.d === d) return had.fit
   const most = at.shape === 'wide' ? 28 : 32
-  const it = fit(d, wide, high, 13.2 * at.view.dp, most, at.shape !== 'tall')
+  const it = fit(d, wide, high, 13.2 * at.view.dp, most, at.shape !== 'tall', face)
   known.set(at, { d, fit: it })
   return it
 }
@@ -186,7 +267,14 @@ export function plan(
   const { dp } = view
   const count = d.eaters.length
   const wideOne = shape === 'wide'
-  const band = wideOne ? corner.h - 12 : shape === 'tall' ? 142 : 124
+  const label = (wideOne ? 21 : 22) * dp
+  const little = shape === 'tall' && d.tens && play.h < 840
+  // Six bundles don't fit side by side on a phone held upright: two rows of them get more room, and the troughs less.
+  const band = wideOne
+    ? Math.max(corner.h - 12, Math.min(132, play.h * 0.2))
+    : shape === 'tall'
+      ? Math.min(d.tens && !little ? 330 : 214, play.h * 0.4)
+      : 150
   const area: Rect = { x: play.x, y: play.y + 4, w: play.w, h: play.h - band - 8 }
   const upright = shape === 'tall'
   const doorW = upright ? 138 : wideOne ? 142 : 144
@@ -205,13 +293,15 @@ export function plan(
   const short = got.length > 0 && !wanted(d).every((i, k) => got[k] === d.eaters[i]?.n)
   const extra = short ? Math.max(h + 5, 13.2 * dp * 1.2) : 0
 
-  const { how, heads } = fitted(at, d, headW, area.h - (GAP + under + LOW) * count)
+  // Upright, a door stands over its trough, and needs room for a face also where only a number hangs there.
+  const least = upright ? Math.min(104, play.h * 0.11) : 0
+  const { how, heads, face } = fitted(at, d, headW, area.h - (GAP + under + LOW) * count, least)
 
-  const base = (i: number): number => (heads[i]?.h ?? 0) + GAP + under + LOW
+  const base = (i: number): number => Math.max(heads[i]?.h ?? 0, face) + GAP + under + LOW
   /** Tops and heights, for the rows as they stand and as they stand in the reason. */
   const lay = (over: boolean): { top: number; h: number; extra: number }[] => {
     const e = (i: number): number => (over && i === hero ? extra : 0)
-    // The piles have gone by then: there is a little more room, down to the buttons.
+    // The bundles have gone by then: there is a little more room, down to the buttons.
     const room = area.h + (over ? (wideOne ? 14 : 80) : 0)
     const spare = room - d.eaters.reduce((sum, _, i) => sum + base(i) + e(i), 0)
     const each = clamp(spare / count, -6, upright ? 170 : 130)
@@ -267,18 +357,40 @@ export function plan(
     }
   })
 
-  // ── the piles ──
-  const floor = play.y + play.h - (wideOne ? 6 : 10)
-  const across = (wideOne ? corner.x - 20 : play.x + play.w) - play.x
-  const many = d.many
-  const tall = band - 24
-  const layers = many === 10 ? 3 : 2
-  const size = Math.min(tall / layers, (across - 150) / (many + 3), 46)
-  const heap = { w: size, h: many === 10 ? Math.min(tall / 3, size * 1.5) : size }
-  const [bigW, oneW] = [Math.max(48 * dp, heap.w * many), Math.max(52 * dp, heap.w * 2.4)]
-  const gap = Math.min(110, Math.max(46, (across - bigW - oneW) * 0.24))
-  const start = play.x + (across - bigW - oneW - gap) / 2
-  const pileY = floor - tall - 10
+  // ── the bundles ──
+  const floor = play.y + play.h + (wideOne ? 6 * dp : shape === 'tall' ? -HAT : -10)
+  const width2 = (wideOne ? corner.x - 14 * dp : play.x + play.w) - play.x
+  const ground = floor - (area.y + area.h + (wideOne ? 2 : 10))
+  const { lines, s, room } = lying(d, width2, ground, dp, label, little)
+  const between = (ground + ROWS * dp) / lines.length
+  const shelves: { x: number; y: number; w: number }[] = []
+  const bundles = lines.flatMap((line, j): Bundle[] => {
+    const { each: wides, all } = widths(line, s, dp, room)
+    const more = Math.min(26 * dp, (width2 - all) / (line.length + 1))
+    const gap = room.apart * dp + more
+    const full = all + more * (line.length - 1)
+    const bottom = floor - (lines.length - 1 - j) * between
+    const y = bottom - label * TAG
+    const h = Math.max(48 * dp, bottom - y + 2 * s + 4)
+    let x = play.x + (width2 - full) / 2
+    shelves.push({ x: x - 6, y, w: full + 12 })
+    return line.map((n, i) => {
+      const w = wides[i] ?? 0
+      const at = { x, y: bottom - h, w, h }
+      x += w + gap
+      return { n, at, x: at.x + w / 2, y }
+    })
+  })
+  const upper = bundles.slice(0, lines[0]?.length)
+  const mid = (shelves[0]?.x ?? 0) + (shelves[0]?.w ?? 0) / 2
+  const gaps = upper.slice(1).map((b, i) => {
+    const before = upper[i]?.at ?? b.at
+    return (before.x + before.w + b.at.x) / 2
+  })
+  const middle = {
+    x: gaps.reduce((a, b) => (Math.abs(b - mid) < Math.abs(a - mid) ? b : a), Infinity),
+    y: (shelves[0]?.y ?? 0) - 6,
+  }
   return {
     dp,
     shape,
@@ -289,11 +401,11 @@ export function plan(
     x,
     long: w * d.room,
     extra,
-    piles: [
-      { x: start, y: pileY, w: bigW, h: tall + 10 },
-      { x: start + bigW + gap, y: pileY, w: oneW, h: tall + 10 },
-    ],
-    heap,
+    bundles,
+    middle,
+    heap: s,
+    label,
+    shelves,
     play,
   }
 }

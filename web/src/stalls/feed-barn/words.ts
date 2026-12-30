@@ -1,7 +1,7 @@
 // specs/stalls/w04-feed-barn.md §3 and §5: every word Feed Barn shows or a screen reader reads.
 import type { LessonPage } from '../bakery/logic/copy.ts'
 import type { Bit } from '../shop/board.ts'
-import { came, wanted, type Dinner, type Sign } from './rounds.ts'
+import { came, TEN, wanted, type Dinner, type Sign } from './rounds.ts'
 
 export const OPENING = 'Feed everyone just what the sign says'
 /** FE-20: where a sign hangs over the dinner that is there already. */
@@ -29,18 +29,12 @@ export function signSays(d: Dinner, s: Sign): Says {
     nameOf(d, s.of),
   ]
 }
-/** The player's own work in words, for a screen reader: a dinner or a ten at a time, and single bales. */
-const work = (d: Dinner, big: number, one: number): string => {
-  if (big + one === 0) return 'empty'
-  const parts = []
-  if (big > 0)
-    parts.push(
-      d.pile === 'ten'
-        ? `${String(big)} ${big === 1 ? 'ten' : 'tens'}`
-        : `${String(big)} ${big === 1 ? 'dinner' : 'dinners'} of ${String(d.many)}`,
-    )
-  if (one > 0) parts.push(bales(one))
-  return parts.join(' and ')
+/** What is in a trough, for a screen reader: how many, and thing by thing as it lies there. */
+const work = (load: readonly number[]): string => {
+  if (load.length === 0) return 'empty'
+  const all = load.map(String)
+  const sum = bales(load.reduce((a, b) => a + b, 0))
+  return load.length === 1 ? sum : `${sum}: ${all.slice(0, -1).join(', ')} and ${all.at(-1) ?? ''}`
 }
 
 export const NAME = {
@@ -56,21 +50,18 @@ export const NAME = {
       })
       .join(' ')}`
   },
-  big: (d: Dinner) =>
-    d.pile === 'ten'
-      ? 'Ten bales in a net'
-      : `A dinner of ${bales(d.many)}, like the ${nameOf(d, 0)}’s`,
-  one: 'One bale',
+  bundle: (n: number): string =>
+    n === 1 ? 'One bale' : n === TEN ? 'Ten bales in a net' : `A bundle of ${bales(n)}`,
   putBack: (what: string) => `Put back: ${what}`,
-  trough: (d: Dinner, i: number, big: number, one: number) =>
-    `The ${nameOf(d, i)}’s trough, ${work(d, big, one)}`,
-  add: (d: Dinner, i: number, big: number, one: number) =>
-    `Put it in the ${nameOf(d, i)}’s trough, ${work(d, big, one)}`,
-  less: (d: Dinner, i: number, big: number, one: number) =>
-    `Take the last off the ${nameOf(d, i)}’s trough, ${work(d, big, one)}`,
+  trough: (d: Dinner, i: number, load: readonly number[]) =>
+    `The ${nameOf(d, i)}’s trough, ${work(load)}`,
+  add: (d: Dinner, i: number, load: readonly number[]) =>
+    `Put it in the ${nameOf(d, i)}’s trough, ${work(load)}`,
+  less: (d: Dinner, i: number, load: readonly number[]) =>
+    `Take the last off the ${nameOf(d, i)}’s trough, ${work(load)}`,
   held: (what: string) => `${what}. Whose trough?`,
-  now: (d: Dinner, i: number, big: number, one: number) =>
-    `The ${nameOf(d, i)}’s trough: ${work(d, big, one)}.`,
+  now: (d: Dinner, i: number, load: readonly number[]) =>
+    `The ${nameOf(d, i)}’s trough: ${work(load)}.`,
   full: (d: Dinner, i: number) => `The ${nameOf(d, i)}’s trough has no room for that.`,
   end: (d: Dinner, got: readonly number[]): string =>
     wanted(d)
