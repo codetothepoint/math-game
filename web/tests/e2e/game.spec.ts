@@ -1033,14 +1033,31 @@ test('TS-59, HS-22, HS-22b: the notepad keeps what is drawn and typed until the 
       }, true)
     void deep
   })
-  await button(page, /^Type$/).tap()
-  await page.waitForTimeout(1500)
-  console.log(JSON.stringify(await page.evaluate(() => {
-    const path: string[] = []
-    let r: Document | ShadowRoot | null = document
-    while (r) { const a: Element | null = r.activeElement; path.push(a ? a.nodeName + '#' + a.id + '.' + a.className : 'none'); r = a?.shadowRoot ?? null }
-    return { path, has: document.hasFocus(), log: (window as unknown as { log: string[] }).log }
-  })), await button(page, /^Type$/).getAttribute('aria-pressed'))
+  const type = button(page, /^Type$/)
+  const pencil = button(page, /^Pencil$/)
+  const flush = () => page.evaluate(() => (window as unknown as { log: string[] }).log.splice(0).join(' | '))
+  const sweep = async (n: number, gap: number) => {
+    await touch(cdp, 'Start', x - 40, y)
+    for (let i = 1; i <= n; i++) {
+      await touch(cdp, 'Move', x - 40 + i * 8, y + 5)
+      if (gap) await page.waitForTimeout(gap)
+    }
+    await touch(cdp, 'End')
+  }
+  for (const [n, gap, wait] of [[4, 0, 0], [4, 0, 100], [4, 0, 400], [4, 0, 1000], [10, 16, 0], [10, 16, 400], [0, 0, 0], [0, 0, 400]] as const) {
+    await pencil.press('Enter')
+    await page.waitForTimeout(1200)
+    await flush()
+    await sweep(n, gap)
+    if (wait) await page.waitForTimeout(wait)
+    await type.tap()
+    await page.waitForTimeout(700)
+    const first = await type.getAttribute('aria-pressed')
+    const log = await flush()
+    await type.tap()
+    await page.waitForTimeout(700)
+    console.log('TRY', n, gap, wait, 'first', first, 'second', await type.getAttribute('aria-pressed'), '::', log)
+  }
   await expect(notes).toBeFocused({ timeout: 3000 })
   await page.keyboard.type('3 + 2')
   await expect(notes).toHaveValue('3 + 2')

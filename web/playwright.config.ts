@@ -13,7 +13,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
-  repeatEach: 5,
+  repeatEach: 1,
   grep: /TS-59/,
   reporter: 'list',
   use: {
