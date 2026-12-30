@@ -62,8 +62,11 @@ export interface StallGame {
   front(): void
   /** The menu opened or closed. It pauses nothing (GF-24). */
   menu?(open: boolean): void
-  /** True while the stall has something open that back closes first, a lesson for one. */
-  covered(): boolean
+  /**
+   * True while the stall has something open that back closes first, a lesson for one; or how many such things there are, one over
+   * the other. Each is a step back of its own (specs/platform/web/README.md "Addresses").
+   */
+  covered(): boolean | number
   stop(): void
 }
 

@@ -29,20 +29,27 @@ export const withTools =
       },
     })
     let covered = false
-    const game = part.open(box, {
-      ...host,
-      tools: layer.stall,
-      topBar(bar) {
-        covered = bar.hidden
-        layer.cover(covered)
-        host.topBar(bar)
-      },
-    })
+    let game: StallGame
+    try {
+      game = part.open(box, {
+        ...host,
+        tools: layer.stall,
+        topBar(bar) {
+          covered = bar.hidden
+          layer.cover(covered)
+          host.topBar(bar)
+        },
+      })
+    } catch (error) {
+      // It is tried again with tools of its own.
+      layer.stop()
+      throw error
+    }
     return {
       ...game,
       // A lesson lies over an open tool, and goes first.
       back: () => (!covered && layer.back()) || game.back(),
-      covered: () => layer.stall.open !== null || game.covered(),
+      covered: () => (layer.stall.open === null ? game.covered() : 1 + Number(game.covered())),
       rest() {
         layer.rest()
         game.rest()
