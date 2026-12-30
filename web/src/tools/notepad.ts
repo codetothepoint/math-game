@@ -75,6 +75,8 @@ export function makeNotepad(
     changed(): void
     /** The keyboard has come or gone, or the line that is typed is another. */
     moved(): void
+    /** Whether the phone's keyboard is up. */
+    keyboard(): boolean
     /** Where the layer's own corner is in the window. */
     corner(): { readonly x: number; readonly y: number }
   },
@@ -124,6 +126,8 @@ export function makeNotepad(
     }),
     type: button('Type', PICTURE.type, () => {
       to('type')
+      // Put away by the phone's own back, the keyboard leaves the page its focus, and wouldn't come for being asked again.
+      if (!env.keyboard()) notes.blur()
       notes.focus({ preventScroll: true })
     }),
     rub: button('Rub out', PICTURE.rub, () => {
