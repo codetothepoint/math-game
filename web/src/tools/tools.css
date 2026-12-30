@@ -185,9 +185,19 @@ button:focus-visible {
 }
 
 /* the notepad */
+/* In a narrower panel the grip gives way first: a button is never under 44 (HS-22) */
+#pad .grip {
+  flex: 0 1000 26px;
+  min-width: 10px;
+  margin: 0;
+}
+#pad .cross {
+  flex: 0 1 48px;
+  min-width: 44px;
+}
 .way {
   flex: 1 1 48px;
-  min-width: 0;
+  min-width: 44px;
   max-width: 50px;
   height: 48px;
   margin-top: 3px;

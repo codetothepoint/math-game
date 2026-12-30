@@ -16,6 +16,8 @@ import {
   writeSave,
 } from '../../src/game/save.ts'
 import { buttonsAt, footOf, marginOf } from '../../src/tools/place.ts'
+import { withTools } from '../../src/tools/open.ts'
+import { makeTools } from '../../src/tools/tools.ts'
 import { calculatorOf, READY, toolsOf } from '../../src/tools/set.ts'
 import type { Edges } from '../../src/town-games/stage.ts'
 import { ALL, NONE, NOTCHED, viewOf, type Size } from '../culture-stand.ts'
@@ -191,6 +193,33 @@ describe('what only the scene says can be read beside an open tool (HS-20a)', ()
     })
 })
 
+it('HS-20a: at the Culture Room’s level 4 an open tool hides neither flask’s tag, wherever a flask is taken', async () => {
+  const stall = SHOPS.find((b) => b.stall === 'culture-room')!
+  const bad: string[] = []
+  for (const [window, safe] of WINDOWS.filter(([[w, h]]) => Math.min(w, h) > 320)) {
+    const g = await shop(stall, 4, { window, safe })
+    const tags = (): number => {
+      const p = g.labels().includes('Close the calculator') ? spotOf(g.panel()) : [0, 0, 0, 0]
+      return [...seen(g, 'art'), ...seen(g, 'ui')].filter(
+        (it) => it.words.includes('doubles every') && !clash(it.spot, p as Spot, 0),
+      ).length
+    }
+    const all = tags()
+    if (all === 0) bad.push(`${titled(window, safe)}: no tag at all`)
+    g.press(CALC)
+    run(0.3)
+    for (const letter of ['A', 'B'])
+      for (let i = 0; i < 9; i++) {
+        const node = g.key(new RegExp(`^(Flask )?${letter}\\b`)).node
+        node.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+        run(0.4)
+        if (tags() < all) bad.push(`${titled(window, safe)}: ${letter} at ${String(i)}`)
+      }
+    g.game.stop()
+  }
+  expect(bad).toEqual([])
+}, 120_000)
+
 describe('what a tool does', () => {
   const [first] = SHOPS
   const WINDOW = { window: [927, 400] as const }
@@ -233,7 +262,7 @@ describe('what a tool does', () => {
       const g = await shop(stall, 1, WINDOW)
       expect(g.game.covered()).toBe(false)
       g.press(CALC)
-      expect(g.game.covered()).toBe(true)
+      expect(g.game.covered()).toBe(1)
       expect(g.key(CALC).node.getAttribute('aria-expanded')).toBe('true')
       digits(g, '1', '2', 'times', '3', 'equals')
       expect(display(g)).toContain('= 36')
@@ -259,11 +288,17 @@ describe('what a tool does', () => {
   it('they lie under a lesson, which goes first', async () => {
     const g = await shop(first!, 1, WINDOW)
     g.press(CALC)
+    digits(g, '7')
     g.press(LABEL.learnHow)
     expect(g.labels()).not.toContain(CALC)
+    // Two steps back, each there since a touch.
+    expect(g.game.covered()).toBe(2)
+    // What is typed meanwhile goes nowhere.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '5' }))
+    expect(display(g)).toBe('7')
     expect(g.game.back()).toBe(true)
     expect(g.labels()).toContain('Close the calculator')
-    expect(g.game.covered()).toBe(true)
+    expect(g.game.covered()).toBe(1)
     expect(g.game.back()).toBe(true)
     expect(g.game.covered()).toBe(false)
   })
@@ -287,6 +322,77 @@ describe('what a tool does', () => {
     expect(g.labels()).toContain(PAD)
     g.press(CALC)
     expect(display(g)).toContain('7')
+  })
+  it('HS-21: a key that something else of the stall’s used isn’t the calculator’s as well', async () => {
+    const g = await shop(first!, 1, WINDOW)
+    g.press(CALC)
+    digits(g, '7')
+    const send = (used: boolean): void => {
+      const e = new KeyboardEvent('keydown', { key: 'Delete', cancelable: true })
+      if (used) e.preventDefault()
+      window.dispatchEvent(e)
+    }
+    send(true)
+    expect(display(g)).toBe('7')
+    send(false)
+    expect(display(g)).toBe('0')
+  })
+  it('a stall that fails to open leaves none behind', () => {
+    const box = document.createElement('div')
+    document.body.append(box)
+    const part = {
+      open() {
+        throw new Error('no')
+      },
+    }
+    const around = { read: () => null, write: () => undefined, changed: () => undefined }
+    expect(() =>
+      withTools(part, makeTools, 9)(box, { play: () => undefined } as never, around),
+    ).toThrow('no')
+    expect(document.querySelector('.tools')).toBeNull()
+  })
+  it('HS-22: a touch that the phone takes back leaves no line, and a pen’s does', async () => {
+    const g = await shop(first!, 1, WINDOW)
+    g.press(PAD)
+    const p = g.panel()
+    const send = (type: string, x: number, pointerType: string): void => {
+      g.layer?.getElementById('lines')?.dispatchEvent(
+        new PointerEvent(`pointer${type}`, {
+          ...{ pointerId: 4, pointerType, clientX: p.x + x, clientY: p.y + 100, bubbles: true },
+        }),
+      )
+    }
+    for (const [kind, all] of [
+      ['touch', 0],
+      ['pen', 1],
+    ] as const) {
+      send('down', 40, kind)
+      send('move', 90, kind)
+      expect(lines(g)).toBe(1)
+      send('cancel', 90, kind)
+      expect(lines(g)).toBe(all)
+    }
+  })
+  it('HS-22: a full page takes no more letters, by any keyboard, and gives them back', async () => {
+    const g = await shop(first!, 1, WINDOW)
+    g.press(PAD)
+    const its = notes(g)
+    vi.spyOn(its, 'clientHeight', 'get').mockReturnValue(214)
+    vi.spyOn(its, 'scrollHeight', 'get').mockImplementation(() =>
+      its.value.length > 5 ? 236 : 214,
+    )
+    write(g, 'abcde')
+    write(g, 'abcdef')
+    expect(its.value).toBe('abcde')
+    // A phone's keyboard makes a word first, and is not stopped in the middle of it.
+    its.dispatchEvent(new Event('compositionstart'))
+    write(g, 'abcdefg')
+    expect(its.value).toBe('abcdefg')
+    its.dispatchEvent(new Event('compositionend'))
+    expect(its.value).toBe('abcde')
+    expect(g.notes.at(-1)).toBe('{"text":"abcde"}')
+    write(g, 'abcd')
+    expect(its.value).toBe('abcd')
   })
   it('a tap on its panel is nobody else’s', async () => {
     const g = await shop(first!, 1, WINDOW)
