@@ -7,7 +7,20 @@ import { ease, makeStage, near, type Point, type Step, type View } from '../stag
 import type { GameHost } from '../types.ts'
 import { farm } from '../wheel.ts'
 import { dove, flying, type Mood, owl, SCARVES } from './dove.ts'
-import { type Evening, fits, gaps, isFull, LATER, NEW, next, put, read, write } from './rows.ts'
+import {
+  type Evening,
+  fits,
+  gaps,
+  isFull,
+  LATER,
+  NEW,
+  next,
+  type Place,
+  put,
+  read,
+  sleeper,
+  write,
+} from './rows.ts'
 
 const n = (v: number): string => v.toFixed(1)
 /** How far a flock's first dove may be from a hole, in holes, for the flock to go there. */
@@ -78,6 +91,17 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     x: wall.x + ((hole % now.house.cols) + 0.5) * wall.w,
     y: wall.y + (Math.floor(hole / now.house.cols) + 1) * wall.h - 13,
   })
+  /** A hole's place, as wide and high as it is to a finger. */
+  const place = (hole: number): Point => ({
+    x: foot(hole).x - wall.w / 2,
+    y: foot(hole).y + 13 - wall.h,
+  })
+  /** The hole that a finger is in, if it is in one. */
+  function holeAt(p: Point): number | null {
+    const { rows, cols } = now.house
+    const [col, row] = [Math.floor((p.x - wall.x) / wall.w), Math.floor((p.y - wall.y) / wall.h)]
+    return col < 0 || row < 0 || col >= cols || row >= rows ? null : row * cols + col
+  }
   /** Where a flock waits: the feet of its first dove. */
   function outside(i: number): Point {
     if (!view) return { x: 0, y: 0 }
@@ -184,7 +208,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     pop: number
   }
   let flocks: Flock[] = []
-  let held: { i: number; p: Point; grab: number } | null = null
+  /** `home` is where it was lifted from. */
+  let held: { i: number; p: Point; grab: number; home: Place } | null = null
   let picked: number | null = null
   /** How far night has fallen. */
   let dark = isFull(now) ? 1 : 0
@@ -260,9 +285,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       k.node.hidden = !size
       if (!size) return
       const at = now.at[i] ?? null
-      const p = at === null ? outside(i) : foot(at)
-      const step = at === null ? gap : wall.w
-      k.at(p.x - step / 2, p.y - 58, step * size, 68)
+      const { x, y } = at === null ? outside(i) : place(at)
+      if (at === null) k.at(x - gap / 2, y - 58, gap * size, 68)
+      else k.at(x, y, wall.w * size, wall.h)
       const where =
         at === null ? 'waiting' : `in row ${String(Math.floor(at / now.house.cols) + 1)}`
       k.name(`${String(size)} doves in ${colorOf(i)[1]} scarves, ${where}`)
@@ -274,8 +299,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       const size = picked === null ? 0 : sizeOf(picked)
       k.node.hidden = !g || picked === null
       if (!g) return
-      const p = foot(g.from)
-      k.at(p.x - wall.w / 2, p.y - wall.h + 16, wall.w * g.many, wall.h - 6)
+      k.at(place(g.from).x, place(g.from).y, wall.w * g.many, wall.h)
       k.name(
         `Row ${String(Math.floor(g.from / now.house.cols) + 1)}, ${String(g.many)} free ${g.many === 1 ? 'hole' : 'holes'} side by side${size > g.many ? ': too few' : ''}`,
       )
@@ -290,7 +314,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         .join(' and '),
     )
     const out = all.filter((_, i) => now.at[i] === null)
-    return `${out.length ? `Flocks of ${out.join(', ')} wait. ` : ''}Free holes side by side: ${free.map((f, r) => `row ${String(r + 1)}, ${f || 'none'}`).join('; ')}.${owls.length ? ` ${String(owls.length)} ${owls.length === 1 ? 'owl is' : 'owls are'} asleep.` : ''}`
+    return `${out.length ? (out.length === 1 ? `A flock of ${out.join('')} waits. ` : `Flocks of ${out.join(', ')} wait. `) : ''}Free holes side by side: ${free.map((f, r) => `row ${String(r + 1)}, ${f || 'none'}`).join('; ')}.${owls.length ? ` ${String(owls.length)} ${owls.length === 1 ? 'owl is' : 'owls are'} asleep.` : ''}`
   }
 
   // ── moves ──
@@ -315,6 +339,14 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       }
     return best
   }
+  /** Where a tap in a free hole puts a whole flock: its middle there, or as near as the holes beside it let it be. */
+  function round(i: number, p: Point): Place {
+    const [hole, size] = [holeAt(p), sizeOf(i)]
+    const free = gaps(now).find((g) => hole !== null && hole >= g.from && hole < g.from + g.many)
+    if (hole === null || !free || free.many < size) return null
+    const first = hole - Math.floor((size - 1) / 2)
+    return Math.max(free.from, Math.min(free.from + free.many - size, first))
+  }
   /** Held, the flock is a little over the finger: where its first dove's feet are. */
   const inHand = (h: NonNullable<typeof held>): Point => ({
     x: h.p.x - h.grab * wall.w,
@@ -322,10 +354,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   })
   const goalOf = (h: NonNullable<typeof held>): number | null =>
     target(h.i, inHand(h).x, inHand(h).y - wall.h * 0.36)
-  /** In it goes, or it flutters and goes back out. */
-  function settle(i: number, to: number | null, from: Point | null): void {
+  /** In it goes, or it flutters and goes back out. `before` is where it slept, if it did. */
+  function settle(i: number, to: Place, from: Point | null, before = now.at[i] ?? null): void {
     const f = flocks[i]
-    const before = now
     now = put(now, i, to)
     keep()
     if (f && !host.calm) {
@@ -340,7 +371,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     stage.say(
       to !== null
         ? `${String(sizeOf(i))} doves sleep in row ${String(Math.floor(to / now.house.cols) + 1)}. ${tells()}`
-        : before.at[i] === null
+        : before === null
           ? `They don’t fit there. ${tells()}`
           : `${String(sizeOf(i))} doves are out again. ${tells()}`,
     )
@@ -385,11 +416,20 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   let lift: { i: number; grab: number } | null = null
   /** Which flock is under a finger, and which of its doves, counted from the first. */
   function under(p: Point): { i: number; grab: number } | null {
+    const hole = holeAt(p)
+    if (hole !== null) {
+      // whoever sleeps is touched in their own holes and nowhere else
+      const i = sleeper(now, hole)
+      const at = now.at[i] ?? null
+      if (at === null) return null
+      const along = (p.x - foot(at).x) / wall.w
+      return { i, grab: Math.max(0, Math.min(sizeOf(i) - 1, along)) }
+    }
     const more = Math.max(0, (48 * stage.view().dp - 62) / 2)
     for (let i = flocks.length - 1; i >= 0; i--) {
-      const at = now.at[i] ?? null
-      const [a, step] = at === null ? [outside(i), gap] : [foot(at), wall.w]
-      const [size, along] = [sizeOf(i), (p.x - a.x) / step]
+      if ((now.at[i] ?? null) !== null) continue
+      const a = outside(i)
+      const [size, along] = [sizeOf(i), (p.x - a.x) / gap]
       if (along > -0.7 && along < size - 0.3 && p.y > a.y - 56 - more && p.y < a.y + 12 + more)
         return { i, grab: Math.max(0, Math.min(size - 1, along)) }
     }
@@ -398,8 +438,10 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   const choose = (i: number | null): void => {
     picked = picked === i ? null : i
     host.play('tick')
-    if (picked !== null)
+    if (picked !== null) {
+      host.begun()
       stage.say(`${String(sizeOf(picked))} doves. Choose a row for them. ${tells()}`)
+    }
     draw()
     stage.wake()
   }
@@ -410,7 +452,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       if (lift || picked === null) return
       const i = picked
       picked = null
-      settle(i, target(i, p.x - ((sizeOf(i) - 1) / 2) * wall.w, p.y), null)
+      settle(i, round(i, p), null)
     },
     move(p) {
       if (!lift) return
@@ -418,8 +460,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         host.begun()
         host.play('pop')
         picked = null
+        held = { ...lift, p, home: now.at[lift.i] ?? null }
         now = put(now, lift.i, null)
-        held = { ...lift, p }
         draw()
       }
       held.p = p
@@ -428,7 +470,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     up(_, far) {
       const [h, l] = [held, lift]
       held = lift = null
-      if (h) return settle(h.i, goalOf(h), inHand(h))
+      if (h) return settle(h.i, goalOf(h), inHand(h), h.home)
       if (!l || far) return
       const at = now.at[l.i] ?? null
       if (at !== null) settle(l.i, null, foot(at))
@@ -437,7 +479,15 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     cancel() {
       const h = held
       held = lift = null
-      if (h) settle(h.i, null, inHand(h))
+      if (!h) return
+      // nobody let go of it: it is where it was
+      now = put(now, h.i, h.home)
+      const f = flocks[h.i]
+      if (f && h.home === null && !host.calm) {
+        f.from = inHand(h)
+        f.t = 0
+      }
+      draw()
     },
   })
   const keys = Array.from({ length: LATER.flocks[1] }, (_, i) =>

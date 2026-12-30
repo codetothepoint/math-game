@@ -55,6 +55,34 @@ export function comesOutBiggestFirst(h: House): boolean {
     })
 }
 
+/** Whether there is a way in for all of them: every stretch of holes filled by whole flocks, with none left over. */
+export function comesOut(h: House): boolean {
+  const room = stretches(h).map((s) => s.many)
+  /** How many flocks there are of each size. */
+  const many = new Map<number, number>()
+  for (const f of h.flocks) many.set(f, (many.get(f) ?? 0) + 1)
+  /** What has been tried from here in vain: the flocks left settle all that matters of how it came to this. */
+  const vain = new Set<string>()
+  const fill = (i: number, left: number): boolean => {
+    if (!left)
+      return i + 1 < room.length
+        ? fill(i + 1, room[i + 1] ?? 0)
+        : [...many.values()].every((k) => !k)
+    const key = `${String(i)},${String(left)},${[...many.values()].join()}`
+    if (vain.has(key)) return false
+    for (const [size, k] of many) {
+      if (!k || size > left) continue
+      many.set(size, k - 1)
+      const out = fill(i, left - size)
+      many.set(size, k)
+      if (out) return true
+    }
+    vain.add(key)
+    return false
+  }
+  return fill(0, room[0] ?? 0)
+}
+
 const shuffled = <T>(random: () => number, list: readonly T[]): T[] =>
   list
     .map((it) => ({ it, by: random() }))
@@ -150,7 +178,11 @@ export function read(text: string): Evening | null {
     house.flocks.reduce((a, b) => a + b, 0) === holes(house) &&
     (set
       ? house.owls.join() === set.owls.join() && house.flocks.join() === set.flocks.join()
-      : house.owls.length === LATER.owls && house.flocks.length <= LATER.flocks[1])
+      : house.owls.length === LATER.owls &&
+        house.owls.every((o, i) => o < like.rows * like.cols && o > (house.owls[i - 1] ?? -1)) &&
+        house.flocks.length >= LATER.flocks[0] &&
+        house.flocks.length <= LATER.flocks[1] &&
+        comesOut(house))
   const where = at.split('.').map((a) => (a === '-' ? null : Number(a)))
   if (!right || where.length !== house.flocks.length) return null
   let e = start(Number(evening), house)
@@ -158,5 +190,5 @@ export function read(text: string): Evening | null {
     if (a !== null && !fits(e, i, a)) return null
     e = put(e, i, a)
   }
-  return e
+  return write(e) === text ? e : null
 }

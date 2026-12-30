@@ -73,7 +73,7 @@ The town never says any of this.
 - **The barn and its shed** are 9 and 3 long, and the horse's trough is three of the pony's.
 - **The beds** are the ways of planting twelve, and thirteen has only one.
 - **The tower's cogs** have 40, 20 and 10 teeth. While the big one goes round once, the small one goes round four times.
-- **The Hall's tables** stand on the lawn for the festival: five pushed together, with ten chairs round them, and one apart with four. Pushed into the gap the sixth would leave ten chairs as before.
+- **The Hall's tables** stand on the lawn for the festival: five pushed together, with ten chairs round them, and one apart with four. The two chairs in the corner of the five are moved apart, each along its own table. Pushed into the gap the sixth would leave ten chairs as before.
 - **The clock's cog** has a clock's face in its middle and no hands. Whoever stands on it is one.
 
 ## 5. Who is here
@@ -98,7 +98,7 @@ Four puzzles and five surprises: `specs/games/w04-cogsworth.md`.
 | | Game | Where (x, z) | What it belongs to |
 |---|------|--------------|--------------------|
 | 1 | Cog bench | (0, 0); AST-3R stops at (0, 1.75) | The brass model of the town's cogs in the middle of the ring, on a table 2 by 1.4. Cogs that aren't on a peg hang on four hooks along its south side |
-| 2 | Busy bee | (5.15, 6.83); AST-3R stops at (5.1, 8.8) | The round bed in the garden cog's hub: one straw hive, seven flowers and the lanes between them, and the bee over it, which now and then goes all the way round. As many of the flowers are open as the bee has been to of those up close |
+| 2 | Busy bee | (5.15, 6.83); AST-3R stops at (5.1, 8.8) | The round bed in the garden cog's hub: one straw hive, seven flowers and the lanes between them, and the bee over it, which now and then goes all the way round. As many of the seven are open as fits in proportion to how many of those up close the bee has been to, and at least one once it has been anywhere |
 | 3 | Dove rows | (-12.6, 14.8); AST-3R stops at (-12.6, 13.1) | The barn's dovecote on its post, by the paddock: white, long and flat, with three rows of eight holes on both sides and a red roof, its front to the usual view. The doves that are in up close are in here, others wait on the roof, and now and then one looks out |
 | 4 | Mouse and clock | the tower's face, 5.4 up, and a hole at the foot of the right corner of its front; the whole of the face, and the mouse on top of it, can be seen from (-17, -15.9), left of the door | The tower. The bell swings when it strikes |
 | 5 | Counting sheep | the stile at (-23.6, 17.6), seen from (-23.6, 14.4); nine sheep on the grass east of it | The stile in the fence across the paddock, so that the sheep hop from one half of it to the other |

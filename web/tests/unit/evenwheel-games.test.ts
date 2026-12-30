@@ -349,6 +349,47 @@ describe('proof 3: the dove rows', () => {
     ])
       expect(rows.read(bad), bad).toBeNull()
   })
+  it('CG-305, CG-306: a later evening is only read if one could have been made like it, and it comes out', () => {
+    const kept = (owls: string, flocks: string): string =>
+      `4:4x10:${owls}:${flocks}:${[...flocks].map(() => '-').join('.')}`
+    // rows of 10, 10, 10 and 7
+    expect(rows.read(kept('37.38.39', '644464432'))).not.toBeNull()
+    for (const [why, owls, flocks] of [
+      ['an owl twice', '37.37.39', '644464432'],
+      ['an owl twice, and doves for it', '38.38.39', '644464433'],
+      ['owls out of order', '38.37.39', '644464432'],
+      ['an owl outside', '37.38.40', '644464432'],
+      ['a stretch of one hole', '1.38.39', '644464432'],
+      ['too few flocks', '37.38.39', '6666643'],
+      ['too many flocks', '37.38.39', '44433333343'],
+      ['too many doves', '37.38.39', '644464433'],
+      // 10 is 6 and 4, or 5 and 5: of 6, 6, 6, 6, 6, 3, 2 and 2 no four rows can be filled
+      ['no way in', '37.38.39', '66666322'],
+      ['a number in other words', '07.38.39', '644464432'],
+    ] as const)
+      expect(rows.read(kept(owls, flocks)), why).toBeNull()
+    // it agrees with trying every place, and is quick about it
+    const random = dice(77)
+    const quick = performance.now()
+    let [out, not] = [0, 0]
+    for (let k = 0; k < 400; k++) {
+      const { owls } = rows.make(random)
+      const sizes: number[] = []
+      for (let left = 37; left > 0;) {
+        const size = Math.min(left, 2 + Math.floor(random() * 5))
+        sizes.push(size)
+        left -= size
+      }
+      if (sizes.includes(1) || sizes.length < 8 || sizes.length > 10) continue
+      const e = rows.start(4, { rows: 4, cols: 10, owls, flocks: sizes })
+      const comes = allIn(e) !== null
+      expect(rows.read(rows.write(e)) !== null, rows.write(e)).toBe(comes)
+      if (comes) out++
+      else not++
+    }
+    expect(Math.min(out, not)).toBeGreaterThan(10)
+    expect(performance.now() - quick).toBeLessThan(5000)
+  })
 })
 
 describe('proof 4: the party tables', () => {

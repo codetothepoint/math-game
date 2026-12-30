@@ -296,10 +296,14 @@ describe('Evenwheel’s surprises', () => {
 
   it('CG-105, CG-205, CG-306: the town shows each puzzle as it was left', () => {
     const n = (list) => list.filter(Boolean).length
-    // the bee has been to three of five flowers, or is home from all
+    // the bee has been to three of five flowers, to some of nineteen, or is home from all
     for (const [kept, open] of [
       [null, 0],
       ['0:0,1,2,3', 4],
+      // of nineteen, one is less than one of seven; and all of them before it is home are all
+      ['5:0,1', 1],
+      ['5:0,1,2,3,4,9', 2],
+      ['0:0,1,2,3,4,5', 7],
       ['0:0,1,2,3,4,5,0', 7],
     ]) {
       const { drawn, run } = some(['busy-bee'], { kept: { 'busy-bee': kept } })

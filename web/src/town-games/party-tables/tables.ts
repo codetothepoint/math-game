@@ -41,11 +41,26 @@ export interface Chair {
   readonly table: number
   /** Which of its sides. */
   readonly side: number
+  /** Whether other tables have a chair in the same square. */
+  readonly shares: boolean
+  /** Which way along its side it is moved, to be clear of those: on as clocks go round its table (1), back (-1), or not at all. */
+  readonly along: -1 | 0 | 1
 }
 /** A chair at every side of a table that has no other table (CG-801). */
 export const chairs = (tables: readonly Cell[]): Chair[] =>
   tables.flatMap(([x, y], table) =>
-    SIDES.flatMap(([u, v], side) => (at(tables, x + u, y + v) < 0 ? [{ table, side }] : [])),
+    SIDES.flatMap(([u, v], side) => {
+      const [a, b] = [x + u, y + v]
+      if (at(tables, a, b) >= 0) return []
+      // the square it stands in may have tables on its other sides too
+      const [p, q] = SIDES[(side + 1) % 4] ?? [0, 0]
+      const on = at(tables, a + p, b + q) >= 0
+      const back = at(tables, a - p, b - q) >= 0
+      const over = at(tables, a + u, b + v) >= 0
+      // with a table on all four, they all move on round the square; between two, one stays in the middle
+      const along = on === back ? (on && over ? 1 : 0) : on ? -1 : 1
+      return [{ table, side, shares: on || back || over, along }]
+    }),
   )
 export function together(tables: readonly Cell[]): boolean {
   const seen = new Set([0])

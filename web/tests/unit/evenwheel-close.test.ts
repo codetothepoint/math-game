@@ -25,6 +25,10 @@ function dice(seed: number): () => number {
   return () => (s = (s * 16807) % 2147483647) / 2147483647
 }
 const middle = (k: { x: number; y: number }): [number, number] => [k.x, k.y]
+const turn = (w: number, h: number): void => {
+  screen.size = [w, h]
+  dispatchEvent(new Event('resize'))
+}
 
 describe('the cog bench, up close', () => {
   const cog = (g: Game, size: 'small' | 'large', where: string) =>
@@ -318,8 +322,9 @@ describe('the dove rows, up close', () => {
     'CG-301, CG-302: in a window of %s a flock dragged over the holes goes in where they are lit, and out again',
     (size) => {
       screen.size = [...size]
+      const other = open(doves) // finding a hole picks a flock
+      const [first, end] = [hole(other, 1, 1), hole(other, 1, 8)]
       const g = open(doves)
-      const [first, end] = [hole(g, 1, 1), hole(g, 1, 8)]
       expect(g.line()).toBe(true)
       const red = flock(g, 5, 'red')
       // by its first dove
@@ -365,6 +370,68 @@ describe('the dove rows, up close', () => {
     expect(g.wrote).toEqual([])
     expect(g.said()).toMatch(/^They don’t fit there/)
     expect(g.played).toContain('flap')
+  })
+
+  it('CG-301: with a flock picked, a tap anywhere in a free hole puts it there, also right beside one that sleeps', () => {
+    for (const size of WINDOWS) {
+      screen.size = [...size]
+      // a flock of 4 sleeps at the left of row 1, and four holes beside it are free
+      const kept = '0:2x8::5443:-.0.-.-'
+      const at = open(doves, { kept })
+      flock(at, 4, 'yellow').node.click()
+      const free = at.key(/^Row 1, 4 free/)
+      const hole = free.w / 4
+      for (const col of [0, 1, 2, 3])
+        for (const [u, v] of [
+          [0.02, 0.5],
+          [0.15, 0.03],
+          [0.5, 0.97],
+          [0.98, 0.5],
+        ] as const) {
+          // prettier-ignore
+          const g = open(doves, { kept })
+          g.tap(...middle(flock(g, 4, 'yellow')))
+          g.tap(free.x - free.w / 2 + (col + u) * hole, free.y - free.h / 2 + v * free.h)
+          expect(now(g)?.at, `${size.join(' by ')}: ${String([col, u, v])}`).toEqual([null, 0, 4, null]) // prettier-ignore
+        }
+      // and one hair to the left of them is the sleeping flock's own last hole
+      const g = open(doves, { kept })
+      g.tap(free.x - free.w / 2 - 0.02 * hole, free.y)
+      expect(now(g)?.at).toEqual([null, null, null, null])
+    }
+  })
+
+  it('CG-302: a finger that is cancelled, and leaving, put a flock in the air back where it was lifted from', () => {
+    const kept = '0:2x8::5443:0.-.-.-'
+    for (const calm of [false, true])
+      for (const end of ['cancel', 'rest'] as const)
+        for (const [size, color, where] of [
+          [5, 'red', 'in row 1'],
+          [3, 'blue', 'waiting'],
+        ] as const) {
+          // prettier-ignore
+          const g = open(doves, { kept, calm })
+          const from = middle(flock(g, size, color))
+          g.send('down', ...from)
+          g.send('move', from[0] + 60, from[1] + 90)
+          if (end === 'cancel') g.send('cancel', 0, 0)
+          else g.game.rest()
+          run(2)
+          expect(g.wrote).toEqual([])
+          const back = flock(g, size, color)
+          expect(back.node.getAttribute('aria-label')).toContain(where)
+          expect([back.x, back.y]).toEqual(from)
+          expect(g.said()).toBe('')
+        }
+  })
+
+  it('TG-24: one flock that is left waits by itself, and one that is dragged out is said to be out', () => {
+    const g = open(doves, { kept: '0:2x8::5443:0.8.12.-' })
+    flock(g, 3, 'blue').node.click()
+    expect(g.said()).toMatch(/Choose a row for them\. A flock of 3 waits\. Free/)
+    const red = middle(flock(g, 5, 'red'))
+    g.drag(red, [3, 3])
+    expect(g.said()).toMatch(/^5 doves are out again\. Flocks of 5, 3 wait\./)
   })
 
   it('CG-303: with all in night falls, and Next evening brings another', () => {
@@ -509,16 +576,68 @@ describe('the party tables, up close', () => {
     const g = open(tables, { kept: '3:wide:03.52.33.70.30.73' })
     const at = (n: number) => table(g, n).node.getAttribute('aria-label')
     expect(at(1)).toBe('Table 1, row 4, square 1')
-    const turn = (w: number, h: number): void => {
-      screen.size = [w, h]
-      dispatchEvent(new Event('resize'))
-      run(0.1)
-    }
     turn(400, 850)
     expect(at(1)).toBe('Table 1, row 1, square 1')
     turn(850, 380)
     expect(at(1)).toBe('Table 1, row 4, square 1')
     expect(g.wrote).toEqual([])
+  })
+})
+
+/** How everybody sits: the middle of each, and how big they are. */
+function sitters(g: Game) {
+  return [...g.art.querySelectorAll('g')].flatMap((e) => {
+    const [, x, y, k] = /^translate\((-?[\d.]+) (-?[\d.]+)\) scale\(([\d.]+)\)$/.exec(e.getAttribute('transform') ?? '') ?? [] // prettier-ignore
+    return k &&
+      x !== '0' &&
+      /^translate\(0 /.test(e.firstElementChild?.getAttribute('transform') ?? '')
+      ? [{ x: Number(x), y: Number(y), k: Number(k) }]
+      : []
+  })
+}
+/** Every chair on the lawn, as wide and deep as it is drawn. */
+const chairsOf = (g: Game) =>
+  [...g.art.querySelectorAll('g')].flatMap((e) => {
+    const [, x, y, a = 0] = /^translate\((-?[\d.]+) (-?[\d.]+)\)(?: rotate\(([\d.]+)\))?$/.exec(e.getAttribute('transform') ?? '') ?? [] // prettier-ignore
+    if (!e.innerHTML.includes('#d08a48') || e.querySelector('g')) return []
+    // its back is 19 away from its middle, its seat goes 21 the other way, and it is 46 wide
+    const [l, t, r, b] = [[-23, -19, 23, 21], [-21, -23, 19, 23], [-23, -21, 23, 19], [-19, -23, 21, 23]][Number(a) / 90] as [number, number, number, number] // prettier-ignore
+    return [[Number(x) + l, Number(y) + t, Number(x) + r, Number(y) + b] as const]
+  })
+describe('who shares a square at the party tables', () => {
+  it('CG-802: at an inner corner no chair stands in another, and nobody covers anybody, whatever is on their heads', () => {
+    const some = [
+      // inner corners, squares with tables on three sides, and one with four
+      ...['5:wide:21.41.22.32.42.31.51', '8:wide:21.31.41.22.42.23.33.43', '8:wide:20.21.22.32.42.41.40.12'],
+      ...['5:tall:11.31.12.22.32.21.41', '8:tall:11.21.31.12.32.13.23.33'],
+      ...(['wide', 'tall'] as const).flatMap((lawn) =>
+        party.PARTIES.map((_, n) => party.write(seated(party.fresh(n, lawn))!)),
+      ),
+    ] // prettier-ignore
+    for (const kept of some) {
+      const now = party.read(kept)!
+      screen.size = now.lawn === 'wide' ? [927, 400] : [360, 780]
+      const g = open(tables, { kept })
+      run(2)
+      const all = chairsOf(g)
+      expect(all, kept).toHaveLength(party.chairs(now.tables).length)
+      all.forEach((a, i) => {
+        for (const b of all.slice(i + 1))
+          expect(a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3], kept).toBe(false)
+      })
+      const sit = sitters(g)
+      expect(sit, kept).toHaveLength(all.length)
+      sit.forEach((a, i) => {
+        for (const b of sit.slice(i + 1)) {
+          // the widest is a straw hat, 34 to each side; the highest a bun, 43 up; and a beard goes 26 down
+          const [up, down] = a.y < b.y ? [a, b] : [b, a]
+          const beside = Math.abs(a.x - b.x) >= 34 * (a.k + b.k)
+          const over = down.y - up.y >= 43 * down.k + 26 * up.k - 1
+          const apart = Math.hypot(a.x - b.x, a.y - b.y) >= 34 * (a.k + b.k)
+          expect(beside || over || apart, `${kept}: ${JSON.stringify([a, b])}`).toBe(true)
+        }
+      })
+    }
   })
 })
 
@@ -560,6 +679,52 @@ describe('each of them', () => {
     run(1)
     expect(moving()).toBe(false)
   })
+  it.each([
+    ['busy bee', bee, '0:0,1', /^Flower 1,/, /^Flower 2,/],
+    ['dove rows', doves, '0:2x8::5443:0.-.-.-', /^5 doves in red/, /^4 doves in teal/],
+    ['dove rows', doves, '0:2x8::5443:0.-.-.-', /^4 doves in teal/, /^5 doves in red/],
+    ['party tables', tables, '1:wide:03.52.33.70', /^Table 1,/, /^Table 2,/],
+  ] as const)(
+    'TG-24: turning the window lets go of what is held in the %s (%#), and what the finger does then moves nothing',
+    (_, part, kept, what, other) => {
+      for (const far of [0, 70]) {
+        screen.size = [850, 380]
+        const g = open(part, { kept })
+        const names = () => [...g.root.querySelectorAll('button')].filter((b) => !b.hidden).map((b) => b.getAttribute('aria-label')) // prettier-ignore
+        const before = names()
+        const [x, y] = middle(g.key(what))
+        g.send('down', x, y)
+        // one is only touched, and one in hand
+        if (far) g.send('move', x + far / 5, y + far / 5)
+        turn(400, 850)
+        run(0.5)
+        const there = names()
+        for (const k of [g.key(other), g.key(what)]) g.send('move', ...middle(k))
+        g.send('move', 200, 500)
+        g.send('up', 200, 500)
+        run(1)
+        expect(names()).toEqual(there)
+        turn(850, 380)
+        run(1)
+        expect(names()).toEqual(before)
+        expect(g.wrote).toEqual([])
+      }
+    },
+  )
+  it.each([
+    ['dove rows', doves, /^5 doves in red/],
+    ['party tables', tables, /^Table 1,/],
+  ] as const)(
+    'TG-27: in the %s picking one, by a tap or a key, is a start: the line goes',
+    (_, part, what) => {
+      const g = open(part)
+      g.tap(...middle(g.key(what)))
+      expect(g.line()).toBe(false)
+      const h = open(part)
+      h.key(what).node.click()
+      expect(h.line()).toBe(false)
+    },
+  )
   it.each(Object.entries(ALL))('TG-27: %s keeps its line while nothing has begun', (_, part) => {
     const g = open(part)
     g.tap(3, 3)

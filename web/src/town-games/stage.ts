@@ -162,7 +162,11 @@ export function makeStage(
     for (const f of places) f()
     wake()
   }
-  scope.addEventListener('resize', size)
+  scope.addEventListener('resize', () => {
+    // nothing lies any more where a finger took hold of it
+    drop()
+    size()
+  })
 
   // ── reactions and frames ──
   let show: {

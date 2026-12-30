@@ -3,7 +3,8 @@ import { C } from '../../town/parts.js'
 import { clamp, ease, put } from '../../town/copies.js'
 import { SPOTS } from '../land.js'
 // The bee's round bed in the garden's cog (specs/games/w04-cogsworth.md CG-201, CG-205): one hive, seven flowers and the lanes between
-// them. As many of them are open as the bee has been to of those in the garden up close.
+// them. As many of them are open as fits how many the bee has been to in the garden up close, and at least one once it
+// has been anywhere.
 export const at = { x: SPOTS.bee.x, z: SPOTS.bee.z },
   stand = [SPOTS.bee.x - 0.05, SPOTS.bee.z + 1.97]
 export const solids = [{ x: at.x, z: at.z, r: 1.16 }]
@@ -107,7 +108,8 @@ export function make({ add, many, calm, play }) {
   return {
     show(text) {
       const r = (text && read(text)) || NEW
-      been = isHome(r) ? 7 : Math.round((7 * (r.way.length - 1)) / gardenOf(r).n)
+      const there = r.way.length - 1
+      been = isHome(r) ? 7 : Math.max(Math.min(1, there), Math.round((7 * there) / (gardenOf(r).n - 1))) // prettier-ignore
     },
     // it goes all the way round its flowers
     stir() {

@@ -40,12 +40,12 @@ Opening line: "Visit every flower once, then fly home".
 It is evening at the dovecote. Its holes are in rows. The doves wait outside in flocks, each flock with scarves of one color, and a flock sleeps side by side in one row. Get them all in.
 
 Opening line: "Fit every flock in, each in one row".
-- CG-301: Drag a flock over the holes and the ones it would take are lit; let go and it goes in there. Or tap the flock, and then a hole. It goes in only where there is room for all of it side by side in one row: anywhere else it flutters and goes back. An owl asleep in a hole stays there, and no flock goes across it.
-- CG-302: A flock that is in can be dragged or tapped out again, or moved, at any time.
+- CG-301: Drag a flock over the holes and the ones it would take are lit; let go and it goes in there. Or tap the flock, and then anywhere in a free hole: it goes in there, its middle at that hole, or as near as the holes beside it let it be. It goes in only where there is room for all of it side by side in one row: anywhere else it flutters and goes back. An owl asleep in a hole stays there, and no flock goes across it.
+- CG-302: A flock that is in can be dragged or tapped out again, or moved, at any time. To a finger it is exactly as big as its holes, so the free ones beside it are its neighbor's. Where a drag is broken off (a cancelled touch, the window turned, leaving), it is back where it was lifted from.
 - CG-303: The holes are as many as the doves, so when all are in, none is empty. Then night falls, the doves tuck in their heads, an owl that is there opens its eyes, and **Next evening** comes up.
 - CG-304: The first evening has 2 rows of 8 and four flocks, the next 3 rows of 9 and seven, and then 3 rows of 10, one owl and eight. After that each is new: 4 rows of 10, three owls, and eight to ten flocks of 2 to 6. From the third evening on, putting the biggest flocks in first, each wherever it first fits, doesn't come out. In the first two it does.
 - CG-305: Every evening is made by cutting its rows up, so it always comes out, and from anywhere, because any flock can come out again.
-- CG-306: Kept: the evening, the flocks, and which are in where.
+- CG-306: Kept: the evening, the flocks, and which are in where. A later evening is read only if one could have been made like it: three owls in three holes, eight to ten flocks, and a way in for all of them.
 
 ## 4. Mouse and clock
 Tap the tower's face and a mouse runs up the clock. It strikes one, and the mouse runs down.
@@ -76,7 +76,7 @@ Square tables stand about on the Hall's lawn, a chair at every side. A party has
 
 Opening line: "Push all the tables together. No empty chairs".
 - CG-801: A table is pushed with a finger, or tapped and then the place it is to go. The lawn is mown in squares, and a table always comes to stand on one. Two tables that stand side to side join: the chairs between them are gone, and the cloth runs over both. Pulled apart, each has its chairs again. A table can't stand on another: it goes back to where it was.
-- CG-802: At the edge stand two counters, the guests and the chairs, and the guests themselves wait beside them. As soon as all the tables stand in one group with as many chairs as guests, they come and sit, and lunch is on the table, and **Next party** comes up. With more chairs than guests a goose sits down on each spare one, as long as all the tables stand together. With too few, those who have none stand there with a fork.
+- CG-802: At the edge stand two counters, the guests and the chairs, and the guests themselves wait beside them. As soon as all the tables stand in one group with as many chairs as guests, they come and sit, and lunch is on the table, and **Next party** comes up. With more chairs than guests a goose sits down on each spare one, as long as all the tables stand together. With too few, those who have none stand there with a fork. Where tables on two or more sides share a square, as at an inner corner, each chair there keeps to its own side, moved along it away from the others, and whoever sits there is drawn smaller: no chair stands in another and nobody covers anybody, so that all of them can be counted.
 - CG-803: There are ten parties, from 2 tables for 6 to 9 tables for 12, and after the last the first comes round again. All the tables are always used: 9 tables for 12 can only be a square.
 - CG-804: Every party can be seated, and from anywhere, because every table can always be moved: on the lawn there is always a free square.
 - CG-805: Kept: which party, and where the tables stand. The lawn has another shape in a tall window: there the tables start again, but a party that is seated stays seated.

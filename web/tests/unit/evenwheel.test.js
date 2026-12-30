@@ -435,8 +435,21 @@ describe('what is hidden in it', () => {
     expect(CHAIRS.map((c) => c.length)).toEqual([2, 1, 3, 2, 2, 4])
     CHAIRS.forEach((some, i) => {
       const t = TABLES[i]
-      for (const { x, z, a } of some)
-        expect(Math.cos(Math.atan2(t.x - x, t.z - z) - a), `table ${i}`).toBeCloseTo(1, 6)
+      for (const { x, z, a } of some) {
+        // it faces its table, and is wholly at that table's own side of it
+        const [on, along] = [
+          (t.x - x) * Math.sin(a) + (t.z - z) * Math.cos(a),
+          (t.x - x) * Math.cos(a) - (t.z - z) * Math.sin(a),
+        ]
+        expect(on, `table ${i}`).toBeCloseTo(0.88, 6)
+        expect(Math.abs(along) + 0.21, `table ${i}`).toBeLessThan(0.56)
+      }
+    })
+    // no two stand in each other: each is 0.42 wide, and as deep
+    const all = CHAIRS.flat()
+    all.forEach((a, i) => {
+      for (const b of all.slice(i + 1))
+        expect(Math.max(Math.abs(a.x - b.x), Math.abs(a.z - b.z))).toBeGreaterThan(0.46)
     })
     expect(chairs(PUSHED)).toHaveLength(10)
     expect(chairs([...PUSHED, GAP])).toHaveLength(10)

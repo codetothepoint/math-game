@@ -49,6 +49,9 @@ const [CLOTH, CHECK] = ['#fff4dc', '#ef8f82']
 const WOOD = '#6e3c17'
 /** How far a chair is from the middle of its table, in squares. */
 const OUT = 0.66
+/** How far along its side one goes that shares its square, and how big whoever sits there still is. */
+const ASIDE = 0.19
+const SMALL = 0.73
 const n = (v: number): string => v.toFixed(1)
 
 export function open(box: HTMLElement, host: GameHost): StallGame {
@@ -170,10 +173,14 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     }
     return fill + check + path(seam, { ink: '#d6b98c', w: 3, more: 'stroke-dasharray="6 9"' }) + path(edge, { w: 6 }) + mid // prettier-ignore
   }
-  const seat = (c: Cell, i: number): Point => {
-    const [u, v] = SIDES[i] ?? [0, 0]
-    const m = middle(c)
-    return { x: m.x + u * shape.s * OUT, y: m.y + v * shape.s * OUT }
+  const seat = (tables: readonly Cell[], { table, side, along }: Chair): Point => {
+    const [u, v] = SIDES[side] ?? [0, 0]
+    const [p, q] = SIDES[(side + 1) % 4] ?? [0, 0]
+    const m = middle(tables[table] ?? [0, 0])
+    return {
+      x: m.x + (u * OUT + p * along * ASIDE) * shape.s,
+      y: m.y + (v * OUT + q * along * ASIDE) * shape.s,
+    }
   }
   const chair = (x: number, y: number, i: number): string =>
     put(x, y, rect(-21, -13, 42, 34, 9, { fill: '#d08a48', ink: WOOD, w: 4 }) + rect(-23, -19, 46, 13, 6, { fill: '#e4a765', ink: WOOD, w: 4 }), 1, i * 90) // prettier-ignore
@@ -211,9 +218,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     cloths.innerHTML = `<g transform="translate(${n(shape.x)} ${n(shape.y)})">${cloth(rest)}</g>`
     seats.innerHTML = ''
     sitting = free.slice(0, sit + spare).map((c, i) => {
-      const { x, y } = seat(rest[c.table] ?? [0, 0], c.side)
+      const { x, y } = seat(rest, c)
       const g = stage.group(seats)
-      g.setAttribute('transform', `translate(${n(x)} ${n(y)})`)
+      g.setAttribute('transform', `translate(${n(x)} ${n(y)}) scale(${String(c.shares ? SMALL : 1)})`) // prettier-ignore
       const who = lunch ? 'glad' : 'calm'
       const bird = put(0, 30, goose(true, 'glad', false), 0.84)
       return stage.group(
@@ -251,7 +258,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     label()
   }
   const chairOf = (tables: readonly Cell[], c: Chair): string => {
-    const { x, y } = seat(tables[c.table] ?? [0, 0], c.side)
+    const { x, y } = seat(tables, c)
     return chair(x, y, c.side)
   }
   /** What is over the lawn: the table in hand and where it would stand, or what a tap could do now. */
@@ -382,7 +389,10 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   const choose = (i: number): void => {
     picked = picked === i ? null : i
     host.play('tick')
-    if (picked !== null) stage.say(`Table ${String(i + 1)}. Choose a square for it.`)
+    if (picked !== null) {
+      host.begun()
+      stage.say(`Table ${String(i + 1)}. Choose a square for it.`)
+    }
     draw()
   }
 
