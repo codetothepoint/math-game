@@ -16,6 +16,8 @@ Status: **v2** — Dec 30, 2026. Four puzzles and five surprises around Evenwhee
 
 Feed Barn has none that echoes it: no game was found that honestly fits (TG-05).
 
+Turning the window in the middle of a drag, in the bee's garden, at the dovecote or on the lawn, lets go of what the finger holds, as a cancelled touch does.
+
 ## 1. Cog bench
 A brass model of cogs on a bench. At one end a crank, at the other a dancer who only dances when she turns the way her arrow points. Put cogs between them so that the crank turns her that way.
 

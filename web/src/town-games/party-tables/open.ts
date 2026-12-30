@@ -69,6 +69,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     wide: WIDE.size,
     tall: TALL.size,
     over: 26,
+    letsGo: true,
     layout(v) {
       shape = v.tall ? TALL : WIDE
       const lawn = v.tall ? 'tall' : 'wide'

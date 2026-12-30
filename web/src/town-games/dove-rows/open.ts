@@ -56,6 +56,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     over: 24,
     // in a square one too there is more room for the flocks under the house than beside it
     upright: (w, h) => w < h * 1.15,
+    letsGo: true,
     layout(v) {
       view = v
       if (v.tall) sign.at(210, 890, 220, 80)
