@@ -1,13 +1,13 @@
 # Halflife Hollow's Town Games
 
-Status: **v1** — Dec 28, 2026. The two puzzles, the pond and the four surprises around Halflife Hollow (World 9). The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-09/growth/halflife-hollow.md` §3.1. Platform-neutral. The file has the town's id, `growth`.
+Status: **v2** — Dec 30, 2026 (new homes for the two puzzles, which play as they did). The two puzzles, the pond and the four surprises around Halflife Hollow (World 9). The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-09/growth/halflife-hollow.md` §3.1. Platform-neutral. The file has the town's id, `growth`.
 
-All seven are the owner's choice, Dec 27: each was put to him in a line or two, and he played Amoeba dish and Ring the bell as sketches. Of the last three, with three more for Port Myriad, he said "As long as these are well placed and in the context of the actual surroundings, I love all of these!" What a game's first paragraph says is what he chose. The numbers, limits and small behaviors after it are proposals, except where a mark says otherwise. The names are working names.
+All seven are the owner's choice, Dec 27: each was put to him in a line or two, and he played Amoeba dish and Ring the bell as sketches. Of the last three, with three more for Port Myriad, he said "As long as these are well placed and in the context of the actual surroundings, I love all of these!" What a game's first paragraph says is what he chose. The numbers, limits and small behaviors after it are proposals, except where a mark says otherwise. The names are working names. After playing them in the town he liked both puzzles and asked for better places for them (Dec 29); where they are now, and how that looks, is **(proposal)** until he has seen it.
 
 | | Game | Kind | Where | Echoes |
 |---|------|------|-------|--------|
-| 1 | Amoeba dish | puzzle | A lab bench on the Culture Room's terrace | Culture Room, strongly: a culture that doubles, and where it has to start |
-| 2 | Ring the bell | puzzle | The Timber Lab's yard, where it tries how springy its wood is | Timber Lab: what is left after each halving |
+| 1 | Amoeba dish | puzzle | A cool cabinet let into the Culture Room's front wall | Culture Room, strongly: a culture that doubles, and where it has to start |
+| 2 | Ring the bell | puzzle | The Timber Lab's open bay, where it tries out sports floors | Timber Lab: what is left after each halving |
 | 3 | Doubling pond | touch | The pond by the Timber Lab, the one that is half green | Culture Room: twice as much every day |
 | 4 | Echo mouse | touch | The foot of the long wall of rock behind the glasshouse, which sends sounds back | Timber Lab: half as much each time |
 | 5 | The almost frog | touch | The grass beside the pond | Timber Lab: half of what is left, for ever |
@@ -17,22 +17,23 @@ All seven are the owner's choice, Dec 27: each was put to him in a line or two, 
 Each puzzle's opening line (TG-27) is with its name in `specs/worlds/world-09.yaml`.
 
 ## 1. Amoeba dish
-A dish with one amoeba in it. Splitting doubles them all, and a dropper lifts one out. Make exactly the number on the card. Going over is fine, and any way there wins. The fewest moves earn a little dance. "Yes, love it" **(owner, Dec 27)**
-- GG-101: A dish starts with 1. **Split** makes two of every amoeba at once. The **dropper** lifts out one. A card on the bench has the number wanted, from 5 to 44, and a slate says how many there are.
+A dish with one amoeba in it. Splitting doubles them all, and a dropper lifts one out. Make exactly the number on the card. Going over is fine, and any way there wins. The fewest moves earn a little dance. "Yes, love it" **(owner, Dec 27)** It stood on an open table before: "I'm not sure why it's just sitting on an open table outside though. Anyway we can make this puzzle feel less exposed? But I really like this game." **(owner, Dec 29)** So it is where a lab keeps such a dish: in a cabinet, behind a door with a round window. Amoebas like it cool and dim, not warm, so this is a cooled cabinet at 18 °C with a soft lamp (Sources).
+- GG-101: A dish starts with 1. **Split** makes two of every amoeba at once. The **dropper** lifts out one. A card has the number wanted, from 5 to 44, and a slate says how many there are.
 - GG-102: A dish holds up to 48. With more than 24 in it, a split only makes them all bulge and sink back: there's no room. The dropper never takes the last one.
 - GG-103: Every number can be made, in 4 to 11 moves at best; 8 takes only three, so the card never asks for it. The first card is his sketch's, 11. A number is never the same twice in a row.
 - GG-104: As soon as the count is the number wanted, the card turns green and the amoebas cheer. If no way there is shorter, they dance. If one is, a slip of paper by the dish says "There's a shorter way, too", and that is all: how many moves the player made, or the best way takes, is never counted or shown (TG-03).
 - GG-105: The buttons are **Split**, **Lift one out**, **Undo**, **Start over** (the same number, from 1) and **New number**. After a win a tap brings the next number, once the win has been seen for a second. Only Undo and Start over do what they always do.
 - GG-106: Tapping the dish anywhere splits, and tapping the dropper lifts one out. The dropper can be dragged to the one it is to take, and an amoeba can be dragged out of the dish. A tap never waits for the last one to finish, but for that second after a win (TG-26).
 - GG-107: Kept: the number wanted, how many there are, and the moves made since the dish had one (the last few hundred of them).
+- GG-108: Up close the cabinet's door is open and the view looks down into it: the dish on a wire shelf, the lamp and the lit wall behind it, the dropper in a clip, and a dial that says 18 °C. The card and the slate hang on the inside of the door, or on the back wall where the window is tall. The dial and the lamp do nothing.
 
 ## 2. Ring the bell
-A ball bounces half as high every time. Pick how high to drop it, so that the bounce the card asks for just taps the bell. "As long as the text indicating height and rebound rate are clear, this is a perfectly fine puzzle" **(owner, Dec 27)**
-- GG-201: A ruler in centimeters stands where the ball is dropped. It hops away from there along the bench, and the bell hangs where the bounce on the card reaches its top. The bell's height is written right beside it, as in "Bell: 20 cm". A sign with a picture of the ball on it says "Bounces half as high". How high the ball will be dropped from is written beside it. All three are large enough to read at a glance, in every window.
-- GG-202: The card says which bounce: the 2nd, the 3rd or the 4th. The bell hangs from 8 to 48 cm up, always so that one height on the ruler is right, from 64 to 200. The first is his sketch's: the 3rd bounce, and a bell at 20 cm.
-- GG-203: The ball is dragged up and down the ruler, or moved by two buttons, 4 cm at a time and always to a multiple of 4, from 8 to 200. It starts at 60.
-- GG-204: **Let it go** drops it, and so does a tap on the ball. The top of each bounce, up to the one asked for, leaves a dashed mark where it was, and its height is written under the bench there. On the bounce asked for, if it comes up to the bell exactly, it taps it, and the bell rings.
-- GG-205: From any other height that bounce goes over the bell or stays under it, and rings nothing. The ball rolls off the end of the bench and comes back to be tried again, and the marks stay until it is moved or dropped. Nothing says how near it was but the marks and their heights. One that misses by less than can be seen is drawn a little further off, and those after it are half of that.
+A ball bounces half as high every time. Pick how high to drop it, so that the bounce the card asks for just taps the bell. "As long as the text indicating height and rebound rate are clear, this is a perfectly fine puzzle" **(owner, Dec 27)** It stood in the grass before: "it does feel out of context. It's just sitting there next to the Timber Lab. Any way we can redesign this so it fits into the world better? What real-world thing does this puzzle resemble?" **(owner, Dec 29)** It is how sports floors and balls are tried: a ball is dropped from a set height, and someone measures how high it comes back. A tennis ball comes back a little over half as high from hard ground, and a good gym floor gives back at least nine tenths of what concrete does, so on a wooden floor half is about right (Sources). The ball is a tennis ball, and what it is dropped on is a stretch of varnished maple gym floor with a court's lines on it.
+- GG-201: A post in centimeters, red and white by turns, stands where the ball is dropped. The ball hangs from an arm that slides up and down it. It hops away from there along the floor, and the bell hangs where the bounce on the card reaches its top. The bell's height is written right beside it, as in "Bell: 20 cm". A sign with a picture of the ball on it says "Comes back half as high". How high the ball will be dropped from is written beside it. All three are large enough to read at a glance, in every window.
+- GG-202: The card says which bounce: the 2nd, the 3rd or the 4th. The bell hangs from 8 to 48 cm up, always so that one height on the post is right, from 64 to 200. The first is his sketch's: the 3rd bounce, and a bell at 20 cm.
+- GG-203: The ball is dragged up and down the post, or moved by two buttons, 4 cm at a time and always to a multiple of 4, from 8 to 200. It starts at 60.
+- GG-204: **Let it go** drops it, and so does a tap on the ball. The top of each bounce, up to the one asked for, leaves a dashed mark where it was, and its height is written on the floor in front of it. On the bounce asked for, if it comes up to the bell exactly, it taps it, and the bell rings.
+- GG-205: From any other height that bounce goes over the bell or stays under it, and rings nothing. The ball rolls away along the floor and is back in its arm to be tried again, and the marks stay until it is moved or dropped. Nothing says how near it was but the marks and their heights. One that misses by less than can be seen is drawn a little further off, and those after it are half of that.
 - GG-206: After it has rung, a tap brings the next bell, once that has been seen for a second. A tap while the ball is on its way hurries it, and it still rings (TG-26). **New bell** does whenever the ball is still. The same bell never hangs twice in a row.
 - GG-207: Kept: the bell, the bounce, and how high the ball is.
 
@@ -71,6 +72,11 @@ Half of them blink out, then half again, until the last one winks at you. **(own
 - GG-702: A tap starts them. Eight go out, then four, then two, then one, with the same time between: which ones, no one could say beforehand, only how many. It is how the glow of a real thing that decays goes down.
 - GG-703: The last one stretches up over the others, opens its eyes, winks, and goes out too. Then they all come back, one after another.
 - GG-704: Kept: that it has been found.
+
+## Sources
+- Amoebas are kept cool and dim: 15 to 20 °C under low light (Culture Collection of Algae and Protozoa, strain sheet for *Amoeba proteus* 1503/9); at room temperature, in the dark, and "very sensitive to higher temperatures" (OpenWetWare, Pelling lab, "Amoeba proteus Culture").
+- How high a tennis ball comes back: 135 to 147 cm for a usual one, up to 151 for a fast one and from 122 for one made for high places (International Tennis Federation, *ITF Ball Approval Procedures* 2026). It is dropped from 254 cm, 100 inches, onto granite (ITF, *Ball Approval Tests*), so that is 48 to 59 in a hundred.
+- A good indoor sports floor sends a ball back at least 90 in a hundred as high as concrete does (ASTM F2772, table 2; measured as in ASTM F2117).
 
 ## Proofs
 Each of these is a test of the game's rules with no screen (TG-04, TG-62):

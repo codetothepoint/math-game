@@ -1,5 +1,5 @@
-// What Halflife Hollow's games are drawn with up close: its rock, its glass and its green behind them (specs/town-games.md TG-28).
-import { box as rect, INK, oval, path } from './draw.ts'
+// What Halflife Hollow's games are drawn with up close: the cabinet in the Culture Room's wall, and the Timber Lab's bay (specs/town-games.md TG-28).
+import { box as rect, INK, oval, path, word } from './draw.ts'
 import { fill, grass } from './scene.ts'
 import type { View } from './stage.ts'
 
@@ -7,7 +7,7 @@ const N = (v: number): string => v.toFixed(0)
 const wide = (v: View): [x: number, w: number] => [v.left - 10, v.right - v.left + 20]
 
 /** The layered rock under the rim, down to `y`, each layer a little uneven. */
-export function rock(v: View, y: number, high = 170): string {
+function rock(v: View, y: number, high = 170): string {
   const [x, w] = wide(v)
   const layers = ['#f0d9b4', '#e8b9a0', '#e2a48b', '#f3e4cb', '#dc9a84']
   const step = high / layers.length
@@ -26,7 +26,7 @@ export function rock(v: View, y: number, high = 170): string {
   )
 }
 /** Tall dark trees and round ones, standing on `y`. */
-export function cypresses(v: View, y: number): string {
+function cypresses(v: View, y: number): string {
   const [x, w] = wide(v)
   return Array.from({ length: Math.ceil(w / 210) + 1 }, (_, i) => {
     const cx = x + 60 + i * 210 + ((i * 67) % 50)
@@ -41,81 +41,179 @@ export function cypresses(v: View, y: number): string {
           )
   }).join('')
 }
-/** The Culture Room's arcade beyond its terrace, whose pale stone begins at `y`. */
-export function terrace(v: View, y: number): string {
+/**
+ * Inside the cabinet in the Culture Room's wall, its door open: the lit back wall down to `back`, and the wire shelf from there on.
+ * Where the window is wide the open door is beside it, from `door` on; where it is tall, the shelf ends at `front` and the slats of
+ * the cooler are under it.
+ */
+export function cabinet(v: View, back: number, { door, front }: { door?: number; front?: number }) {
   const [x, w] = wide(v)
-  const first = x + w * 0.52
-  const arches = Array.from({ length: 4 }, (_, i) => {
-    const a = first + 30 + i * 190
-    return (
-      path(`M${N(a)} ${N(y - 12)}V${N(y - 120)}a70 74 0 0 1 140 0V${N(y - 12)}Z`, {
-        fill: '#d7ebe9',
-        ink: '#cbb9a8',
-        w: 7,
-      }) +
-      rect(a + 3, y - 62, 134, 50, 0, { fill: '#efe6da', w: 0 }) +
-      ['#efd9a0', '#bcdccf', '#eec3ad']
-        .map((c, n) =>
-          path(`M${N(a + 22 + n * 38)} ${N(y - 62)}h26l-9 -30v-12h-8v12Z`, { fill: c, w: 0 }),
-        )
-        .join('')
-    )
-  }).join('')
+  const [right, low] = [door ?? x + w, front ?? v.bottom + 10]
+  const side = Math.max(x, -96) // its left side, where the window is wide enough to show it
+  const mid = (side + right) / 2
+  const shelf = (dx: number): number => mid + dx * 1.12
+  const wires = Array.from({ length: 41 }, (_, i) => (i - 20) * 54)
+    .filter((d) => mid + d > side - 60 && mid + d < right + 60)
+    .map((d) => `M${N(mid + d)} ${N(back)}L${N(shelf(d))} ${N(low)}`)
+    .join('')
+  const glow = Math.min(v.top + 34, back - 34)
   return (
-    rock(v, y - 60) +
-    grass(v, y - 70, '#c5d3a9') +
-    cypresses({ ...v, right: first }, y - 40) +
-    rect(first, y - 240, x + w - first, 240, 0, { fill: '#f1e4d3', w: 0 }) +
-    rect(first - 14, y - 262, x + w - first + 14, 30, 0, { fill: '#a9c0cb', w: 0 }) +
-    arches +
-    // a low wall at the end of the terrace, and its paving
-    rect(x, y - 44, first - x, 46, 0, { fill: '#ebdfcf', w: 0 }) +
-    rect(x, y - 52, first - x, 14, 0, { fill: '#f8f0e3', w: 0 }) +
-    fill(v, '#f6ecdc', y) +
-    path(
-      Array.from({ length: 9 }, (_, i) => {
-        const a = x + (w * i) / 8
-        return `M${N(a)} ${N(y)}L${N(x + w / 2 + (a - x - w / 2) * 1.7)} ${N(v.bottom + 10)}`
-      }).join(''),
-      { ink: '#e6d8c4', w: 4 },
-    )
-  )
-}
-/** The Timber Lab's front across its yard: boards, a door and a stack of beams. The grass begins at `y`. */
-export function timberYard(v: View, y: number): string {
-  const [x, w] = wide(v)
-  const left = x + w * 0.34
-  const long = Math.min(620, x + w - left)
-  const top = Math.max(v.top - 10, y - 300)
-  return (
-    rock(v, y, 190) +
-    cypresses({ ...v, right: left }, y) +
-    rect(left, top, long, y - top, 0, { fill: '#d8bda9', w: 0 }) +
-    path(
-      Array.from(
-        { length: Math.ceil(long / 44) },
-        (_, i) => `M${N(left + i * 44)} ${N(top)}V${N(y - 14)}`,
-      ).join(''),
-      { ink: '#c9aa95', w: 4 },
-    ) +
-    rect(left - 6, y - 20, long + 12, 22, 0, { fill: '#e4d9cd', w: 0 }) +
-    path(`M${N(left + 70)} ${N(y - 4)}V${N(y - 150)}a56 60 0 0 1 112 0V${N(y - 4)}Z`, {
-      fill: '#b08a7a',
-      ink: '#e9ddd0',
-      w: 12,
-    }) +
-    oval(left + 126, y - 156, 17, 17, { fill: '#f1d9a0', w: 0 }) +
-    rect(left + 250, y - 180, 130, 100, 4, { fill: '#d5e7ea', ink: '#eee3d6', w: 10 }) +
-    [0, 1, 2]
-      .map((i) =>
-        oval(left + 460 + (i % 2) * 52 + (i > 1 ? 26 : 0), y - 34 - (i > 1 ? 44 : 0), 26, 26, {
-          fill: '#e5c9a6',
-          ink: '#cfa985',
-          w: 6,
-        }),
+    fill(v, '#ffedc2', v.top - 10, back) +
+    // the lamp, and its light on the wall
+    rect(side + 40, glow - 20, right - side - 80, 74, 37, { fill: '#fff6dc', w: 0 }) +
+    rect(side + 84, glow, right - side - 168, 22, 11, { fill: '#ffffff', w: 0 }) +
+    // under the shelf it is dimmer, and the wires lie over that
+    rect(x, back, w, low - back, 0, { fill: '#f3e2bb', w: 0 }) +
+    path(wires, { ink: '#ccd3d6', w: 11 }) +
+    path(wires, { ink: '#eef2f2', w: 3 }) +
+    [back + 5, back + (low - back) * 0.34, back + (low - back) * 0.72]
+      .map(
+        (y) =>
+          rect(x, y - 7, w, 14, 0, { fill: '#c0c9ce', w: 0 }) +
+          rect(x, y - 5, w, 4, 0, { fill: '#eef2f2', w: 0 }),
       )
       .join('') +
-    grass(v, y, '#c3d3a4')
+    (side > x
+      ? // the cabinet's side, its teal frame, and the old stone of the arch round it
+        path(
+          `M${N(side)} ${N(v.top - 10)}V${N(back)}L${N(side - 60)} ${N(low)}H${N(x)}V${N(v.top - 10)}Z`,
+          {
+            fill: '#f7dfa9',
+            w: 0,
+          },
+        ) +
+        path(`M${N(side)} ${N(v.top - 10)}V${N(back)}L${N(side - 60)} ${N(low)}`, {
+          ink: '#e4c88e',
+          w: 6,
+        }) +
+        rect(x, v.top - 10, Math.max(0, side - 76 - x), v.bottom - v.top + 20, 0, {
+          fill: '#8fcac2',
+          w: 0,
+        }) +
+        rect(x, v.top - 10, Math.max(0, side - 104 - x), v.bottom - v.top + 20, 0, {
+          fill: '#efe5d6',
+          w: 0,
+        }) +
+        path(
+          Array.from(
+            { length: 9 },
+            (_, i) => `M${N(x)} ${N(v.top + 60 + i * 120)}H${N(side - 106)}`,
+          )
+            .filter(() => side - 106 > x)
+            .join(''),
+          { ink: '#dccfbd', w: 5 },
+        )
+      : '') +
+    (door === undefined
+      ? ''
+      : // the inside of the door: enamel, with the soft teal seal round its edge
+        rect(door, v.top - 10, x + w - door, v.bottom - v.top + 20, 0, { fill: '#e3d3ae', w: 0 }) +
+        rect(door + 14, v.top - 30, x + w, v.bottom - v.top + 60, 30, { fill: '#8fcac2', w: 0 }) +
+        rect(door + 30, v.top - 30, x + w, v.bottom - v.top + 60, 20, { fill: '#f6eedc', w: 0 })) +
+    (front === undefined
+      ? ''
+      : rect(x, front, w, v.bottom - front + 10, 0, { fill: '#f6eedc', w: 0 }) +
+        rect(x, front, w, 18, 0, { fill: '#c0c9ce', w: 0 }) +
+        rect(x, front + 3, w, 5, 0, { fill: '#eef2f2', w: 0 }) +
+        rect(v.left + 26, front + 236, v.right - v.left - 52, 400, 26, { fill: '#a9d6cf', w: 0 }) +
+        path(
+          Array.from(
+            { length: 9 },
+            (_, i) => `M${N(v.left + 60)} ${N(front + 270 + i * 34)}H${N(v.right - 60)}`,
+          ).join(''),
+          { ink: '#8fc4bc', w: 8 },
+        ))
+  )
+}
+/** A dial with how cool it is in there. */
+export const dial = (x: number, y: number, r: number): string => {
+  const at = (deg: number, f: number): string => {
+    const a = (deg * Math.PI) / 180
+    return `${N(x + Math.sin(a) * r * f)} ${N(y - Math.cos(a) * r * f)}`
+  }
+  return (
+    oval(x, y, r, r, { fill: '#fffaf0', ink: '#6f7d8c', w: 5 }) +
+    path(`M${at(-120, 0.8)}A${N(r * 0.8)} ${N(r * 0.8)} 0 0 1 ${at(-20, 0.8)}`, {
+      ink: '#7fc0cc',
+      w: 7,
+    }) +
+    path(`M${N(x)} ${N(y)}L${at(-55, 0.68)}`, { ink: '#d9705a', w: 5 }) +
+    oval(x, y, 4.5, 4.5, { fill: '#6f7d8c', w: 0 }) +
+    word(x, y + r * 0.68, r * 0.5, '18°C', '#4a5568')
+  )
+}
+/**
+ * Inside the Timber Lab's open bay: its back wall down to `y`, the gym floor from there on, the open side with the rock beyond on the
+ * left, and the shop's own wall from `shop` on. The floor ends at `front`, where the window is tall, with the grass before it.
+ */
+export function bay(v: View, y: number, shop: number, front = v.bottom + 20): string {
+  const [x, w] = wide(v)
+  const post = Math.max(x - 60, -78)
+  const ups = (from: number, to: number, step: number, end: number): string =>
+    Array.from(
+      { length: Math.max(0, Math.floor((to - from) / step)) },
+      (_, i) => `M${N(from + (i + 1) * step)} ${N(v.top - 10)}V${N(end)}`,
+    ).join('')
+  const eave = v.top + 30
+  const panel = (at: number, high: number, long: number, c: string, l: string): string =>
+    path(`M${N(at)} ${N(y + 8)}l${N(-26)} ${N(-high)}h${N(long)}l26 ${N(high)}Z`, {
+      fill: c,
+      ink: l,
+      w: 5,
+    }) +
+    path(
+      [1, 2, 3]
+        .map((i) => `M${N(at + (long * i) / 4)} ${N(y + 4)}l${N(-26)} ${N(8 - high)}`)
+        .join(''),
+      { ink: l, w: 3 },
+    )
+  const row = 26
+  const planks = Array.from({ length: Math.ceil((front - y) / row) }, (_, i) => {
+    const top = y + i * row
+    const joints = Array.from({ length: Math.ceil(w / 300) + 1 }, (_, n) => {
+      const at = x + n * 300 + ((i * 137) % 300)
+      return `M${N(at)} ${N(top)}V${N(Math.min(front, top + row))}`
+    }).join('')
+    return `M${N(x)} ${N(top)}H${N(x + w)}${joints}`
+  }).join('')
+  return (
+    rock(v, y - 26, 190) +
+    grass(v, y - 30, '#c3d3a4') +
+    cypresses({ ...v, right: post - 120 }, y - 20) +
+    // the back wall
+    rect(post, v.top - 10, shop - post, y - v.top + 10, 0, { fill: '#e3cdb6', w: 0 }) +
+    path(ups(post, shop, 62, y), { ink: '#d6bca2', w: 4 }) +
+    panel(shop - 118, 330, 104, '#d8bba5', '#c7a48c') +
+    panel(shop - 226, 306, 104, '#ecd3a6', '#dcbd8a') +
+    panel(shop - 330, 280, 100, '#cfd9da', '#b9c7ca') +
+    // the shop's own wall
+    rect(shop, v.top - 10, x + w - shop, y - v.top + 10, 0, { fill: '#d3b49d', w: 0 }) +
+    path(ups(shop, x + w, 48, y), { ink: '#c5a289', w: 4 }) +
+    rect(shop, y - 46, x + w - shop, 48, 0, { fill: '#e6dccf', w: 0 }) +
+    path(`M${N(shop)} ${N(v.top - 10)}V${N(y)}`, { ink: '#b99680', w: 6 }) +
+    // the floor: maple, varnished, with the court's lines painted on
+    rect(x, y, w, front - y, 0, { fill: '#f6dcab', w: 0 }) +
+    path(planks, { ink: '#ebcb93', w: 3 }) +
+    path(`M${N(shop - 520)} ${N(y)}Q${N(shop - 300)} ${N(y + 46)} ${N(shop - 60)} ${N(y)}`, {
+      ink: '#fffdf6',
+      w: 9,
+    }) +
+    rect(x, y - 5, w, 9, 0, { fill: '#cfae86', w: 0 }) +
+    // the outer post, and the eave with its shingles
+    rect(post, v.top - 10, 40, y - v.top + 24, 0, { fill: '#c9a686', w: 0 }) +
+    path(`M${N(post + 40)} ${N(v.top + 150)}L${N(post + 130)} ${N(eave)}`, {
+      ink: '#c9a686',
+      w: 22,
+    }) +
+    Array.from({ length: Math.ceil(w / 92) }, (_, i) =>
+      rect(x + i * 92, v.top - 40, 88, eave - v.top + 40 + (i % 2) * 7, 6, {
+        fill: i % 2 ? '#d9a888' : '#e2b595',
+        w: 0,
+      }),
+    ).join('') +
+    (front < v.bottom
+      ? rect(x, front, w, 20, 0, { fill: '#d8ae78', w: 0 }) + grass(v, front + 20, '#c3d3a4')
+      : '')
   )
 }
 

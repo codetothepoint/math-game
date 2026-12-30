@@ -1,7 +1,8 @@
-// The amoeba dish up close (specs/games/w09-growth.md GG-101 to GG-107). The bench is seen from above, with the terrace behind it.
+// The amoeba dish up close (specs/games/w09-growth.md GG-101 to GG-107). We look down into the cabinet in the
+// Culture Room's wall, with its door open.
 import type { StallGame } from '../../stalls/types.ts'
 import { box as rect, oval, path, word } from '../draw.ts'
-import { amoeba, dropper, terrace } from '../hollow.ts'
+import { amoeba, cabinet, dial, dropper } from '../hollow.ts'
 import { makeSign } from '../signs.ts'
 import { ease, makeStage, near, type Point } from '../stage.ts'
 import type { GameHost } from '../types.ts'
@@ -21,32 +22,38 @@ import {
 
 interface Layout {
   readonly size: readonly [number, number]
-  /** Where the bench's top begins. */
-  readonly bench: number
+  /** Where the cabinet's back wall ends and its shelf begins, and where its door does, or the shelf's front edge. */
+  readonly back: number
+  readonly ends: { readonly door?: number; readonly front?: number }
   readonly dish: Point & { readonly r: number }
   readonly card: Point
   readonly slate: Point
   readonly note: Point
   /** Where the dropper lies, and how it is turned. */
   readonly lies: Point & { readonly turn: number }
+  readonly dial: Point & { readonly r: number }
 }
 const WIDE: Layout = {
   size: [1120, 700],
-  bench: 84,
+  back: 84,
+  ends: { door: 684 },
   dish: { x: 350, y: 390, r: 282 },
   card: { x: 822, y: 172 },
   slate: { x: 1012, y: 172 },
   note: { x: 350, y: 673 },
-  lies: { x: 648, y: 128, turn: 28 },
+  lies: { x: 612, y: 132, turn: 8 },
+  dial: { x: 58, y: 146, r: 50 },
 }
 const TALL: Layout = {
   size: [680, 1100],
-  bench: 60,
+  back: 236,
+  ends: { front: 834 },
   dish: { x: 340, y: 520, r: 288 },
   card: { x: 178, y: 140 },
   slate: { x: 502, y: 140 },
   note: { x: 340, y: 816 },
   lies: { x: 622, y: 384, turn: 6 },
+  dial: { x: 58, y: 772, r: 50 },
 }
 const GOLDEN = Math.PI * (3 - Math.sqrt(5))
 /** Seconds that the dropper takes over one, and that they dance. */
@@ -81,23 +88,14 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       l = v.tall ? TALL : WIDE
       const { x, y, r } = l.dish
       ground.innerHTML =
-        terrace(v, l.bench) +
-        rect(v.left - 10, l.bench, v.right - v.left + 20, v.bottom - l.bench + 20, 0, {
-          fill: '#deb88f',
-          w: 0,
-        }) +
-        rect(v.left - 10, l.bench - 6, v.right - v.left + 20, 16, 0, { fill: '#c79a6e', w: 0 }) +
-        path(
-          [0.22, 0.5, 0.78]
-            .map((f) => {
-              const at = l.bench + (v.bottom - l.bench) * f
-              return `M${(v.left - 10).toFixed(0)} ${at.toFixed(0)}H${(v.right + 10).toFixed(0)}`
-            })
-            .join(''),
-          { ink: '#cfa67c', w: 5 },
-        )
+        cabinet(v, l.back, l.ends) +
+        dial(l.dial.x, l.dial.y, l.dial.r) +
+        // the clip that holds the dropper
+        `<g transform="translate(${String(l.lies.x)} ${String(l.lies.y)}) rotate(${String(l.lies.turn)})">` +
+        rect(-28, -86, 56, 20, 8, { fill: '#aab4bf', w: 4 }) +
+        '</g>'
       glass.innerHTML =
-        oval(x, y + 12, r + 4, r + 4, { fill: '#b98f66', w: 0 }) +
+        oval(x, y + 12, r + 4, r + 4, { fill: '#d3c096', w: 0 }) +
         oval(x, y, r, r, { fill: '#cfe6e6', w: 6 }) +
         oval(x, y, r - 20, r - 20, { fill: '#fbeccb', ink: '#8db9bd', w: 5 })
       shine.innerHTML = path(
@@ -194,9 +192,15 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     papers.innerHTML =
       `<g transform="rotate(-2 ${String(c.x)} ${String(c.y)})">` +
       rect(c.x - 84, c.y - 66, 168, 148, 8, { fill: ok ? '#c9ebbd' : '#fffaf0' }) +
+      rect(c.x - 26, c.y - 82, 52, 26, 6, { fill: '#aab4bf', w: 4 }) +
       word(c.x, c.y - 28, 30, 'Make', '#6b5a4a') +
       word(c.x, c.y + 58, 92, String(dish.want), '#2f3d52') +
       '</g>' +
+      path(
+        `M${String(s.x - 40)} ${String(s.y - 66)}L${String(s.x)} ${String(s.y - 90)}L${String(s.x + 40)} ${String(s.y - 66)}`,
+        { w: 4 },
+      ) +
+      oval(s.x, s.y - 91, 7, 7, { fill: '#aab4bf', w: 4 }) +
       rect(s.x - 90, s.y - 68, 180, 152, 12, { fill: '#a5744f' }) +
       rect(s.x - 76, s.y - 54, 152, 124, 6, { fill: '#2f4a58', w: 4 }) +
       word(s.x, s.y - 24, 26, 'In the dish', '#cfe6e6') +

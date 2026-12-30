@@ -214,7 +214,7 @@ describe('ring the bell, up close', () => {
       const [l = 0, top = 0, w = 1, h = 1] = (g.art.getAttribute('viewBox') ?? '')
         .split(' ')
         .map(Number)
-      for (const s of ['Bell: 20 cm', '60 cm', 'Bounces', 'half as high', '3rd bounce']) {
+      for (const s of ['Bell: 20 cm', '60 cm', 'Comes back', 'half as high', '3rd bounce']) {
         const t = text(s)
         const px = (Number(t.getAttribute('font-size')) / w) * size[0]
         expect(px, `${s} in ${size.join(' by ')}`).toBeGreaterThan(12)
@@ -291,7 +291,7 @@ describe('ring the bell, up close', () => {
       const g = open(bell, { kept: '2:48:192' })
       g.key('Let the ball go').node.click()
       const ball = [...g.art.querySelectorAll('g')].find(
-        (n) => n.children.length === 2 && n.firstElementChild?.getAttribute('fill') === '#d9705a',
+        (n) => n.children.length === 2 && n.firstElementChild?.getAttribute('fill') === '#dcea55',
       )
       const y = (): number =>
         Number(/translate\([-\d.]+ ([-\d.]+)/.exec(ball?.getAttribute('transform') ?? '')?.[1])
@@ -329,7 +329,7 @@ describe('ring the bell, up close', () => {
         screen.size = [...size]
         const g = open(bell, { kept: `${String(bounce)}:${String(high)}:60` })
         const ball = [...g.art.querySelectorAll('g')].find(
-          (n) => n.children.length === 2 && n.firstElementChild?.getAttribute('fill') === '#d9705a',
+          (n) => n.children.length === 2 && n.firstElementChild?.getAttribute('fill') === '#dcea55',
         )
         const was = ball?.getAttribute('transform')
         g.key('Let the ball go').node.click()
@@ -367,14 +367,14 @@ describe('ring the bell, up close', () => {
     expect(g.key(/^The ball, at/).node.getAttribute('aria-label')).toMatch(/It rang/)
   })
 
-  it('GG-206: after it has rung, a turned phone leaves the ball where it is on the bench', () => {
+  it('GG-206: after it has rung, a turned phone leaves the ball where it is on the floor', () => {
     const g = open(bell, { kept: '3:20:160' })
     g.key('Let the ball go').node.click()
     run(LONG)
     const ball = () =>
       [...g.art.querySelectorAll('g')]
         .find(
-          (n) => n.children.length === 2 && n.firstElementChild?.getAttribute('fill') === '#d9705a',
+          (n) => n.children.length === 2 && n.firstElementChild?.getAttribute('fill') === '#dcea55',
         )
         ?.getAttribute('transform')
     const was = ball()
