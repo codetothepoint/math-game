@@ -158,7 +158,7 @@ export interface Scene {
 }
 
 /** A rug for a picnic, or for so many pumpkins. */
-export function blanket(k: number): Holder {
+function blanket(k: number): Holder {
   const cols = Math.ceil(Math.sqrt(k * 1.6))
   const rows = Math.ceil(k / cols)
   const [w, h] = [cols * 34 + 22, rows * 32 + 18]

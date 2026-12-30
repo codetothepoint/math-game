@@ -8,4 +8,7 @@ import { setUp, tidy } from '../shop-stand.ts'
 
 beforeEach(setUp)
 afterEach(tidy)
-keepsTheRules('town-hall-errands', ERRANDS, words, play)
+keepsTheRules('town-hall-errands', ERRANDS, words, play, {
+  stays: true,
+  openings: { 2: words.ASKS.tables },
+})

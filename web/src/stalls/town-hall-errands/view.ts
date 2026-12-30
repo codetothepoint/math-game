@@ -210,6 +210,7 @@ function make(shop: Shop): ShopGame<Errand> {
   function set(next: Work, moves: 'on' | 'back' = 'on'): void {
     work = next
     reopened = null
+    first = false
     draw(moves)
     shop.changed()
     shop.say(NAME.tally(rows()))

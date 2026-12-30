@@ -26,7 +26,7 @@ export type Press =
   | { readonly what: 'keep'; readonly keep: Keep; readonly at: Rect }
 
 /** Where every line is, with the buttons right under the one that is open. */
-export const lineAt = (p: Pad, open: Open | null, i: number): Rect => ({
+const lineAt = (p: Pad, open: Open | null, i: number): Rect => ({
   x: p.tally.x + 5,
   y: p.tally.y + i * p.line + (open && i > open.i ? p.panel : 0),
   w: p.tally.w - 10,
