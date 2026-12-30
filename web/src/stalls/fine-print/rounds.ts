@@ -310,13 +310,44 @@ interface Way {
   readonly close: boolean
   /** Nothing is close in any of these ways. */
   readonly far: boolean
-  /** Which extras are right, by where they stand, and how much they come to beside the rest: as often each as not (HS-15). */
+  /** Which extras are right, by where they stand: each about as often (HS-15). */
   readonly where: string
-  readonly rank: string
+  /** FP-26: which of the guesses would be right here. */
+  readonly guessed: () => readonly number[]
+  /** How often blind luck is right. */
+  readonly luck: number
 }
 const near = (a: number, b: number): boolean => Math.abs(a - b) <= CLOSE
-const third = (all: readonly number[], v: number): string =>
-  String(Math.floor((3 * all.filter((a) => a < v).length) / all.length))
+/** One way to cross extras off as somebody sees it who doesn't work it out: what stands on the paper, and what it comes to. */
+interface Seen {
+  readonly price: number
+  readonly comes: number
+  /** It is paid at each window or in each year. */
+  readonly inside: boolean
+}
+const by =
+  (key: (s: Seen) => number) =>
+  (a: Seen, b: Seen): number =>
+    key(a) - key(b)
+/**
+ * FP-26, HS-15: rules about the bill in place of the math. Each says which way it would take, and fill() sees to it that none of
+ * them is right much more often than the others. `goes`: what has to go.
+ */
+const GUESSES: readonly ((all: readonly Seen[], goes: number) => Seen | undefined)[] = [
+  // The biggest price, the smallest, and what comes to the most, the least and in between.
+  (all) => all.toSorted(by((s) => -(Number.isFinite(s.price) ? s.price : 0)))[0],
+  (all) => all.toSorted(by((s) => s.price))[0],
+  (all) => all.toSorted(by((s) => -s.comes))[0],
+  (all) => all.toSorted(by((s) => s.comes))[0],
+  (all) => all.toSorted(by((s) => s.comes))[Math.floor(all.length / 2)],
+  // The price most like what has to go, the one after that, and the biggest that isn't more.
+  (all, goes) => all.toSorted(by((s) => Math.abs(s.price - goes)))[0],
+  (all, goes) => all.toSorted(by((s) => Math.abs(s.price - goes)))[1],
+  (all, goes) => all.filter((s) => s.price <= goes).toSorted(by((s) => -s.price))[0],
+  // The dearest and the cheapest of those that are paid more than once.
+  (all) => all.filter((s) => s.inside).toSorted(by((s) => -s.price))[0],
+  (all) => all.filter((s) => s.inside).toSorted(by((s) => s.price))[0],
+]
 
 /** Every round one such bill makes: one for each way that can be right. */
 function waysToAsk(shape: Shape): Way[] {
@@ -353,7 +384,8 @@ function waysToAsk(shape: Shape): Way[] {
       close,
       far: !close,
       where: id([p]),
-      rank: String(kinds.indexOf(less)),
+      guessed: () => [kinds.indexOf(less)],
+      luck: 1 / kinds.length,
     }))
   }
 
@@ -363,6 +395,17 @@ function waysToAsk(shape: Shape): Way[] {
   if (![[], ...others].every((w) => isWhole(exact(bare, w)))) return []
   const from = total(bare, [])
   const comes = others.map((w) => from - total(bare, w))
+  const inside = new Set(
+    shape.sum.flatMap((t) => (t.kind === 'each' ? t.parts.map((p) => p.id) : [])),
+  )
+  // Only for the rounds that fill() looks at.
+  let known: readonly Seen[] | null = null
+  const seen = (): readonly Seen[] =>
+    (known ??= ways.map((w) => ({
+      price: priceOf(w),
+      comes: comes[others.indexOf(w)] ?? 0,
+      inside: w.every((p) => inside.has(p)),
+    })))
   // FP-20: at level 1 all three are well apart.
   if (shape.level === 1 && comes.some((c, i) => comes.some((d, j) => i < j && !apart(c, d))))
     return []
@@ -387,7 +430,11 @@ function waysToAsk(shape: Shape): Way[] {
         close: whole ? trap : close || closePrice,
         far: !(close || closePrice || (trap && off[0] !== whole?.id)),
         where: id(off),
-        rank: third(comes, goes) + (shape.cut === 1 ? third(all, priceOf(off)) : ''),
+        guessed: () =>
+          GUESSES.flatMap((guess, i) =>
+            guess(seen(), goes) === seen()[ways.indexOf(off)] ? [i] : [],
+          ),
+        luck: 1 / ways.length,
       },
     ]
   })
@@ -398,14 +445,11 @@ const MANY = 72
 const BILLS = 1000
 /** FP-24: what is owed is seldom close to anything else, so it takes more bills to find enough where it is. */
 const OWING = 8000
+/** So many of an answer's rounds are looked at for the next one of it. */
+const LOOK = 32
 interface Pool {
   readonly all: readonly Bill[]
   readonly steps: Readonly<Record<Difficulty, readonly Bill[]>>
-}
-/** The first of every row, then the second of every row that has one, and so on. */
-function turns<T>(rows: readonly (readonly T[])[]): T[] {
-  const longest = Math.max(0, ...rows.map((r) => r.length))
-  return Array.from({ length: longest }, (_, i) => rows.flatMap((r) => r.slice(i, i + 1))).flat()
 }
 /** Rows of what is alike, in the order of their names. */
 function rowsOf(ways: readonly Way[], name: (w: Way) => string): Way[][] {
@@ -416,20 +460,6 @@ function rowsOf(ways: readonly Way[], name: (w: Way) => string): Way[][] {
     else rows.set(name(w), [w])
   }
   return [...rows.keys()].sort().map((k) => rows.get(k) ?? [])
-}
-/** One row as so many, so that it gets that many turns. */
-const split = <T>(row: readonly T[], into: number): T[][] =>
-  Array.from({ length: into }, (_, k) => row.filter((_, i) => i % into === k))
-/** By how much an extra comes to beside the others: the least, in between, the most. */
-const TURNS: Readonly<Record<string, number>> = { 0: 3, 1: 2, 2: 4 }
-/**
- * At level 5 paying later has no price of its own, so the price most like what has to go is one of the other two: always the
- * right one where that is paid once, and so seldom where it is the cleaning, which then mostly has the lower price.
- */
-function turnsOf({ rank, off, shape }: Way): number {
-  if (shape.level !== 5) return TURNS[rank[0] ?? ''] ?? 1
-  const lower = rank.endsWith('0')
-  return off[0] === 'cleaning' ? (lower ? 3 : 1) : lower ? 1 : 2
 }
 function fill(level: Level): Pool {
   const random = seededRandom(9100 + level)
@@ -443,25 +473,38 @@ function fill(level: Level): Pool {
     )
       .flat()
       .filter((w) => (step === 0 ? w.far : step === 2 || isClose(w)))
-    // Each answer in turn, a discount or a rush that hides which it is twice as often as one that doesn't. And for each of
-    // them every size in turn, not all from the same one on. TURNS evens out how often the most and the least are right.
-    const rows = rowsOf(ways, (w) => `${w.where} ${step === 2 ? String(isClose(w)) : ''}`)
-    const lines = rows.flatMap((row, i) => {
-      const sizes = rowsOf(row, (w) => w.rank).flatMap((ws) =>
-        split(ws, ws[0] ? turnsOf(ws[0]) : 1),
-      )
-      const from = i % sizes.length
-      const line = turns([...sizes.slice(from), ...sizes.slice(0, from)])
-      return split(line, level > 3 && step === 2 && row[0]?.close ? 2 : 1)
-    })
+    // Each answer in turn, a discount or a rush that hides which it is twice as often as one that doesn't.
+    const lines = rowsOf(ways, (w) => `${w.where} ${step === 2 ? String(isClose(w)) : ''}`).flatMap(
+      (row) => (level > 3 && step === 2 && row[0]?.close ? [row, row] : [row]),
+    )
     const mine: Bill[] = []
-    for (const { shape, ask } of turns(lines)) {
-      if (mine.length === MANY) break
-      const says = saysOf({ ...shape, ask })
-      if (seen.has(says)) continue
-      seen.add(says)
-      mine.push(made({ ...shape, ask }))
+    const right = GUESSES.map(() => 0)
+    // Of each answer the round that leaves every guess right nearest to as often as blind luck would be, neither more nor less.
+    const cost = ({ guessed, luck }: Way): number => {
+      const its = guessed()
+      return right.reduce(
+        (sum, was, i) => sum + (was + (its.includes(i) ? 1 : 0) - (mine.length + 1) * luck) ** 2,
+        0,
+      )
     }
+    while (mine.length < MANY && lines.some((row) => row.length > 0))
+      for (const row of lines) {
+        const [first] = row
+        if (!first || mine.length === MANY) continue
+        const best = row
+          .slice(0, LOOK)
+          .reduce<[Way, number]>(
+            (a, b) => (cost(b) < a[1] ? [b, cost(b)] : a),
+            [first, cost(first)],
+          )[0]
+        row.splice(row.indexOf(best), 1)
+        const { shape, ask, guessed } = best
+        const says = saysOf({ ...shape, ask })
+        if (seen.has(says)) continue
+        seen.add(says)
+        for (const i of guessed()) right[i] = (right[i] ?? 0) + 1
+        mine.push(made({ ...shape, ask }))
+      }
     return mine
   }
   const [a = [], b = [], c = []] = STEPS.map(some)

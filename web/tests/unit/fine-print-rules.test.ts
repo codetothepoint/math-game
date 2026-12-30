@@ -477,6 +477,7 @@ describe('no giveaway (HS-15)', () => {
   const finite = (v: number): number => (Number.isFinite(v) ? v : 0)
   const inside = (b: Bill, w: readonly ExtraId[]): number =>
     w.filter((p) => b.sum.some((t) => t.kind === 'each' && t.parts.some((x) => x.id === p))).length
+  const CHEAP = 'the cheapest at the windows'
   const NAIVE: Readonly<Record<string, Pick>> = {
     'the first': (_, ways) => ways[0],
     'the last': (_, ways) => ways.at(-1),
@@ -487,6 +488,22 @@ describe('no giveaway (HS-15)', () => {
     'the middle one': (b, ways) =>
       [...ways].sort((x, y) => comes(b, x) - comes(b, y))[Math.floor(ways.length / 2)],
     'the price most like what has to go': least((b, w) => Math.abs(asPriced(b, w) - goesOf(b))),
+    'the next most like it': (b, ways) =>
+      [...ways].sort(
+        (x, y) => Math.abs(asPriced(b, x) - goesOf(b)) - Math.abs(asPriced(b, y) - goesOf(b)),
+      )[1],
+    'the biggest price that isn’t more than what has to go': (b, ways) =>
+      ways
+        .filter((w) => asPriced(b, w) <= goesOf(b))
+        .sort((x, y) => asPriced(b, y) - asPriced(b, x))[0],
+    'the dearest at the windows': (b, ways) =>
+      ways
+        .filter((w) => inside(b, w) === w.length)
+        .sort((x, y) => asPriced(b, y) - asPriced(b, x))[0],
+    [CHEAP]: (b, ways) =>
+      ways
+        .filter((w) => inside(b, w) === w.length)
+        .sort((x, y) => asPriced(b, x) - asPriced(b, y))[0],
     'the price least like it': least((b, w) => -Math.abs(finite(asPriced(b, w)) - goesOf(b))),
     'the trap': (b) => closePrices(b)[0],
     'anything but the trap': (b, ways) =>
@@ -519,7 +536,9 @@ describe('no giveaway (HS-15)', () => {
     for (const [name, won] of Object.entries(table))
       won.forEach((percent, i) => {
         // At level 3 the price is there twice, and which of the two is the question: half is all a guess can get.
-        const most = i === 2 && name === 'the price most like what has to go' ? 51 : 45
+        const twice = i === 2 && /^the (price most|next most|biggest price that)/.test(name)
+        // FP-26: at level 1 what is close to what has to go is mostly dearer than what is right.
+        const most = twice ? 51 : i === 0 && name === CHEAP ? 48 : 45
         expect(percent, `${name}, ${String(i + 1)}`).toBeLessThanOrEqual(most)
       })
   })
