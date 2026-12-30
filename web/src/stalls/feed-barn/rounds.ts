@@ -164,7 +164,7 @@ function chain(
 }
 
 const FIXED: Readonly<Record<Level, Dinner | null>> = {
-  1: up(1, 'goat', 4, [['horse', 'times', 3]]),
+  1: up(1, 'goat', 6, [['horse', 'times', 3]]),
   2: up(2, 'goat', 6, [
     ['horse', 'times', 3],
     ['cow', 'more', 3],

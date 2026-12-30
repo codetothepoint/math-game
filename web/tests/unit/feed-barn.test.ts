@@ -178,19 +178,27 @@ describe('the rounds (FE §4)', () => {
 
   it('starts each level with the round the spec gives', () => {
     expect(ROUNDS.fixed).toEqual({
-      1: 'goat4-horse:1x3.0',
+      1: 'goat6-horse:1x3.0',
       2: 'goat6-horse-cow:1x3.0,2+3.0',
       3: 'goat8-horse-cow:1x4.0,2+14.0',
       4: 'horse24-goat-pig:0x4.1,0+6.2',
       5: 'goat6-pig-horse:1x3.0,2+12.1',
     })
     expect(LEVELS.map((l) => first(l).eaters.map((e) => e.n))).toEqual([
-      [4, 12],
+      [6, 18],
       [6, 18, 9],
       [8, 32, 22],
       [24, 6, 18],
       [6, 18, 30],
     ])
+  })
+
+  it('FE-15: in no first round one bundle, put in again and again, is what a “times” sign asks for', () => {
+    for (const level of LEVELS) {
+      const d = first(level)
+      const { of } = d.signs.find((s) => s.by === 'times')!
+      expect(bundlesOf(d), String(level)).not.toContain(d.eaters[of]!.n)
+    }
   })
 
   it('FE-15: at levels 1 and 2 mostly no bundle is just the size of the dinner, whatever came before', () => {
@@ -714,7 +722,7 @@ describe('serving (FE §2)', () => {
     const look = (n: number): string => {
       const g = open(part, {
         window: WINDOWS.wide,
-        kept: at(1, [Array.from({ length: n }, () => 4)]),
+        kept: at(1, [[5, 5, 5, n - 15]]),
       })
       const heads = [...g.root.querySelectorAll('#art > g')]
         .filter((r) => r.children.length === 5)
@@ -724,8 +732,9 @@ describe('serving (FE §2)', () => {
       g.game.stop()
       return out
     }
-    expect(look(2)).toBe(look(3))
-    expect(look(4)).toBe(look(3))
+    expect(first(1).eaters[1]!.n).toBe(18)
+    expect(look(17)).toBe(look(18))
+    expect(look(19)).toBe(look(18))
   })
 })
 
@@ -819,7 +828,7 @@ describe('the result (FE §3)', () => {
   it('FE-10: the math of every kind of reason, built up from the small one or cut from the big one', () => {
     const up = ROUNDS.pool(5).find((d) => d.eaters[0]!.n > d.eaters[2]!.n)!
     for (const [level, id, off, math, what] of [
-      [1, ROUNDS.fixed[1], [-5], '3 × 4 =12', '5 short'],
+      [1, ROUNDS.fixed[1], [-5], '3 × 6 =18', '5 short'],
       [3, ROUNDS.fixed[3], [0, 2], '8 + 14 =22', '2 over'],
       [4, ROUNDS.fixed[4], [1], '24 ÷ 4 =6', '1 over'],
       [4, ROUNDS.fixed[4], [0, -2], '24 − 6 =18', '2 short'],
@@ -846,8 +855,8 @@ describe('the result (FE §3)', () => {
     const rows = [...g.root.querySelectorAll('#art path[d^="M"]')]
       .filter((p) => ['#5cc4b4', '#8fb7f2', '#b99be8'].includes(p.getAttribute('fill') ?? ''))
       .map((p) => p.getAttribute('d')!.split('Z').length - 1)
-    expect(rows).toEqual([4, 4, 4])
-    // Its own hay under them: seven, and the place of five left open.
+    expect(rows).toEqual([6, 6, 6])
+    // Its own hay under them: seven, and the place of eleven left open.
     expect(svg(g)).toContain('stroke-dasharray="7 7"')
     const own = [...g.root.querySelectorAll('#art path[fill="#f8cd4b"]')].map(
       (p) => p.getAttribute('d')!.split('Z').length - 1,

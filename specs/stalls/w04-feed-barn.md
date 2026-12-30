@@ -39,7 +39,7 @@ The line is about the first one that didn't come out.
 ## 4. Levels
 | Level | What is there | What is new | First round |
 |-------|---------------|-------------|-------------|
-| 1 | A small animal's dinner, and one sign: times as many | A whole dinner again and again | The goat has 4. The horse: 3 times as many as the goat |
+| 1 | A small animal's dinner, and one sign: times as many | A whole dinner again and again | The goat has 6. The horse: 3 times as many as the goat |
 | 2 | A small dinner and two signs, one of each kind | Telling them apart | The goat has 6. The horse: 3 times as many as the goat. The cow: 3 more than the goat |
 | 3 | The same with bigger numbers, and tens to serve with | Going past ten and twenty | The goat has 8. The horse: 4 times as many as the goat. The cow: 14 more than the goat |
 | 4 | The big dinner is given, and both small ones are wanted | Backwards | The horse has 24. It gets 4 times as many as the goat, and 6 more than the pig |
