@@ -257,6 +257,17 @@ The owner, Dec 27, on the drawings of all seven: "Okay, these looks good, but I 
 
 **Gate:** every round of every level proved solvable and with no giveaway (HS-15), nothing that is read touching anything else that is read in any window CR-57 names, and CI green. The Culture Room and World 4 play as before. Then the owner plays them on his phone. Review gate as for every milestone.
 
+## W11 — Shared tools
+The owner, Dec 29 and 30: "I think we need to add a calculator widget to each game that a player can quickly pull up and close", "A notepad should allow for typing or drawing", "Let's go ahead and add these to each level we've built thus far and ensure we have a rule to cover these going forward".
+
+**Specs, in order:** `towns-and-stalls.md` TS-59, TS-60 → `stalls/w09-hollow-shops.md` §4 → `game-flow.md` GF-22, GF-28.
+
+**Scope**, a branch to each world:
+- [x] The notepad, the calculator over it all, and both in every shop of Halflife Hollow
+- [ ] The notepad in World 4's 18 shops: each leaves the corner free, and World 4 goes on the list of `web/src/tools/set.ts`, or the list goes
+
+**Gate:** a test opens every shop of the world and finds the same buttons in the same place, with nothing under them, and what the player needs in view beside an open tool. Then the owner plays them on his phone. Review gate as for every milestone.
+
 ## After these
 Each new stall or town is its own milestone, and its design comes first. The owner wants to finish Octus Valley, and also sees "a risk of doing too much in one town up front without exploring the build of another town" (Dec 25). So both go on:
 - **Port Myriad**, small: W4, with a rough version of both its stalls built. The owner has played both. What comes next in each follows from how they play now (`stalls/w04-warehouse-floor.md` §9, `stalls/w04-loading-dock.md` §9).
