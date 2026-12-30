@@ -94,6 +94,10 @@ export const SIGN = {
   /** The same where there is little room: the number by itself. */
   short: (s: Stretch) => `${s.each.exact ? '' : '≈ '}${s.each.text}`,
   squares: (s: Average) => `${String(s.up)} up, ${String(s.over)} along`,
+  /** HS-20a: from one dot to the next, beside an open tool. */
+  dots: (from: string, to: string) => `${from} to ${to}`,
+  along: (v: number) => `${String(v)} along`,
+  up: (v: number) => `${String(v)} up`,
   /** On the line across level 5's bars. */
   line: (goal: number) => `${String(goal)} cm`,
 } as const
