@@ -359,6 +359,15 @@ describe('the rounds (§4)', () => {
         expect(p.price, b.id).toBeLessThanOrEqual(60)
         if (b.level === 4) expect(p.price % 5, b.id).toBe(0)
       }
+      // FP-07: a second pane is the dearest of the extras at the windows, and never cheap.
+      const atWindows = b.sum.flatMap((t) =>
+        t.kind === 'each' && t.of !== 'years' ? t.parts.filter((p) => !stays(p.id)) : [],
+      )
+      const second = atWindows.find((p) => p.label === 'double pane')
+      if (second) {
+        expect(second.price, b.id).toBeGreaterThanOrEqual(20)
+        expect(second.price, b.id).toBe(Math.max(...atWindows.map((p) => p.price)))
+      }
       // FP-07: new glass with its labor is $130 to $200 a window. How many windows it is for at level 5 the bill doesn't say.
       const glass = prices.find((p) => p.id === 'glass and labor')?.price ?? 0
       const many = b.sum.reduce(

@@ -205,6 +205,12 @@ const isLesson = (b: Shape): boolean =>
       ((t.times === 4 && t.parts.every((p) => p.price === 8 || p.price === 6)) ||
         (t.times === 'n' && t.parts.some((p) => p.price === 14))),
   )
+/** FP-07: nobody puts in a second pane for less. */
+const PANE = 20
+const isCheap = (b: Shape): boolean =>
+  b.sum.some(
+    (t) => t.kind === 'each' && t.parts.some((p) => p.label === 'double pane' && p.price < PANE),
+  )
 /** FP-06: the extras at a window, and those that are paid once. */
 const AT_WINDOWS = ['UV filter', 'double pane', 'tint', 'screen'] as const
 const ONCE = ['haul-away', 'cleanup'] as const
@@ -225,6 +231,18 @@ function shapeOf(level: Level, step: Difficulty, random: RandomSource): Shape {
     const left = [...AT_WINDOWS]
     return AT_WINDOWS.flatMap(() => left.splice(Math.floor(random() * left.length), 1))
   }
+  /** FP-07: a second pane is the dearest of the extras at the windows, so its name goes to the biggest of their prices. */
+  const priced = (
+    ids: readonly (typeof AT_WINDOWS)[number][],
+    prices: readonly number[],
+  ): (readonly [(typeof AT_WINDOWS)[number], number])[] => {
+    const top = prices.indexOf(Math.max(...prices))
+    const was = ids.indexOf('double pane')
+    return prices.map((v, i) => {
+      const from = was < 0 ? i : i === top ? was : i === was ? top : i
+      return [ids[from] ?? 'screen', v]
+    })
+  }
   const base = { level, who: oneOf(random, Object.keys(NEIGHBORS) as Neighbor[]), whole: null }
   const windows = hard ? between(random, 4, 5) : between(random, 2, 3)
   const [a = 'UV filter', b = 'screen', c = 'tint', d = 'double pane'] = extras()
@@ -235,20 +253,21 @@ function shapeOf(level: Level, step: Difficulty, random: RandomSource): Shape {
       sum: [
         once('glass and labor', glass(windows)),
         once(oneOf(random, ONCE), price()),
-        each(windows, 'windows', [a, price()], [b, price()]),
+        each(windows, 'windows', ...priced([a, b], [price(), price()])),
       ],
     }
   if (level === 2) {
     // FP-21: no more than five windows in all, so that every one has room for its tags.
     const [big, small] = hard ? oneOf(random, [[3, 2] as const, [2, 3] as const]) : [2, 2]
+    const all = priced([a, b, c, d], [price(), price(), price(), price()])
     return {
       ...base,
       cut: 2,
       sum: [
         once('glass and labor', glass(big + small)),
         once(oneOf(random, ONCE), price()),
-        each(big, 'big windows', [a, price()], [b, price()]),
-        each(small, 'small windows', [`small ${c}`, price()], [`small ${d}`, price()]),
+        each(big, 'big windows', ...all.slice(0, 2)),
+        each(small, 'small windows', ...all.slice(2).map(([id, v]) => [`small ${id}`, v] as const)),
       ],
     }
   }
@@ -261,7 +280,12 @@ function shapeOf(level: Level, step: Difficulty, random: RandomSource): Shape {
       cut: 1,
       sum: [
         ...ONCE.map((id, i) => once(id, at(i, out))),
-        each('n', 'windows', ['glass and labor', glass(1)], [a, at(0, in_)], [b, at(1, in_)]),
+        each(
+          'n',
+          'windows',
+          ['glass and labor', glass(1)],
+          ...priced([a, b], [at(0, in_), at(1, in_)]),
+        ),
       ],
     }
   }
@@ -280,7 +304,7 @@ function shapeOf(level: Level, step: Difficulty, random: RandomSource): Shape {
       sum: [
         once('glass and labor', glass(windows)),
         once(oneOf(random, ONCE), price(5)),
-        each(windows, 'windows', [a, price(5)], [b, price(5)]),
+        each(windows, 'windows', ...priced([a, b], [price(5), price(5)])),
       ],
     }
   }
@@ -351,7 +375,7 @@ const GUESSES: readonly ((all: readonly Seen[], goes: number) => Seen | undefine
 
 /** Every round one such bill makes: one for each way that can be right. */
 function waysToAsk(shape: Shape): Way[] {
-  if (isLesson(shape)) return []
+  if (isLesson(shape) || isCheap(shape)) return []
   const bare: Bill = { ...shape, id: '', ask: { kind: 'total', from: 0, to: 0 } }
   const parts = partsOf(bare)
   // FP-26: only an extra can be picked, so only its price can be close, or the biggest of them.
