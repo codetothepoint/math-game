@@ -396,13 +396,13 @@ describe('the tally (TE-04 to TE-08)', () => {
     )
   })
 
-  it('TE-03: every card dragged straight down comes in, wherever the finger is on it', () => {
-    for (const window of Object.values(WINDOWS))
+  for (const [shape, window] of Object.entries(WINDOWS))
+    it(`TE-03: every card dragged straight down comes in, wherever the finger is on it (${shape})`, () => {
       for (const [level, e] of [
         ...LEVELS.map((l) => [l, first(l)] as const),
         [5, some(5, (r) => r.spare !== null)] as const,
       ]) {
-        const g = open(part, { window, kept: kept(level, e.id) })
+        const g = open(part, { window, calm: true, kept: kept(level, e.id) })
         const last = lawnOf(g, window)[1]
         e.cards.forEach((_, i) => {
           for (const across of [1 / 4, 1 / 2, 3 / 4]) {
@@ -416,7 +416,7 @@ describe('the tally (TE-04 to TE-08)', () => {
         })
         g.game.stop()
       }
-  })
+    })
 
   it('whatever is done, in thousands of moves: nothing sticks, no sign does nothing, and the total is what a plain count makes it', () => {
     const random = seededRandom(11)
