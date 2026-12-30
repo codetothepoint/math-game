@@ -1,8 +1,8 @@
 // Where everything is in the Rumor Mill, for any window (specs/stalls/w09-rumor-mill.md §6): the two cards, the tickets, the slider
-// of level 5, the calculator, and the graph and the list that take their places. While the calculator is open the cards make way for
+// of level 5, and the graph and the list that take their places. While a tool is open the cards make way for
 // it (RM-43), and where there is no room for all of them only their rules do (./reading.ts).
 import type { View } from '../../town-games/stage.ts'
-import { PANEL } from '../calculator/calculator.ts'
+import { PANEL } from '../../tools/place.ts'
 import type { Rect, Shape } from '../shop/kind.ts'
 import { wide } from '../shop/pen.ts'
 import { fitScript } from '../shop/script.ts'
@@ -42,18 +42,16 @@ export interface Plan extends Frame {
   /** Each ticket's own place on the tray. */
   readonly homes: readonly Rect[]
   readonly slider: Slider | null
-  /** What the calculator opens in, and may be dragged about in. */
-  readonly room: Rect
   /** Where the page of the calendar hangs (RM-24). */
   readonly page: Rect
   readonly graph: Rect
   readonly list: Rect
-  /** RM-43: only the rules are there beside the calculator, and `homes` is where every ticket lies, sent or not. */
+  /** RM-43: only the rules are there beside an open tool, and `homes` is where every ticket lies, sent or not. */
   readonly reads: boolean
   /** Over each ticket there is room to say which way it was sent. */
   readonly tags: boolean
 }
-/** What is left clear beside the calculator's panel. */
+/** What is left clear beside an open tool. */
 const CLEAR = 8
 const FINGER = 48
 const STRIP = 104
@@ -62,7 +60,7 @@ const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(
 const rect = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h })
 const end = (r: Rect): number => r.y + r.h
 
-/** `stacked`: one over the other beside the calculator, where every bit of its width is its places'. `reads`: it has none. */
+/** `stacked`: one over the other beside an open tool, where every bit of its width is its places'. `reads`: it has none. */
 function cardOf(box: Rect, job: Job, card: Card, stacked: boolean, reads = false): CardPlan {
   const send = job.kind === 'send' && !reads
   const pad = box.w < 200 || (stacked && box.w < 230) ? 7 : 10
@@ -178,13 +176,10 @@ function sliderOf(box: Rect, last: number): Slider {
   }
 }
 
-/** What the frame round the shop has to know, which is the same in every round (../shop/kind.ts `Place`), and the calculator. */
+/** What the frame round the shop has to know, which is the same in every round (../shop/kind.ts `Place`). */
 export interface Frame extends Split {
-  readonly calc: Rect
   /** Everything is one under the other. */
   readonly up: boolean
-  /** The calculator's button is on the tray. */
-  readonly inside: boolean
 }
 export function frameOf(view: View, shape: Shape): Frame {
   const { dp } = view
@@ -194,45 +189,10 @@ export function frameOf(view: View, shape: Shape): Frame {
     // In the smallest window with a notch the cards need what the tickets can spare.
     ...(across < 500 ? { col: [0.3, 204, 360] as const } : {}),
   })
-  const { scene, paper, buttons } = split
-  const s = buttons.submit
-  // Over Submit, where that is beside the paper.
-  if (shape !== 'wide' && paper.w < scene.w - 20) {
-    const h = clamp(paper.h * 0.32, FINGER, 54)
-    const y = paper.y + h + 14
-    const deep = { y, h: Math.min(66, end(paper) - y - 2) }
-    return {
-      ...split,
-      calc: rect(s.x, paper.y, s.w, h),
-      buttons: {
-        ...buttons,
-        submit: { ...s, ...deep },
-        again: { ...buttons.again, ...deep },
-        next: { ...buttons.next, ...deep },
-      },
-      up: false,
-      inside: false,
-    }
-  }
-  // On the tray in a small window, where the way to the real world is beside Submit; and else beside Submit itself.
-  if (shape === 'wide' && s.w < 190)
-    return {
-      ...split,
-      calc: rect(paper.x + paper.w - 58, paper.y + 5, 52, FINGER - 2),
-      up: false,
-      inside: true,
-    }
-  const w = 60 * dp
-  return {
-    ...split,
-    calc: rect(s.x, s.y, w, s.h),
-    buttons: { ...buttons, submit: rect(s.x + w + 10, s.y, s.w - w - 10, s.h) },
-    up: shape === 'tall',
-    inside: false,
-  }
+  return { ...split, up: shape === 'tall' }
 }
 
-/** RM-43: the rules beside the calculator, and everything else as it is without it. */
+/** RM-43: the rules beside an open tool, and everything else as it is without it. */
 function besideOf(plan: Plan, job: Job, dp: number): Plan | null {
   const it = reading(plan, job, dp)
   if (!it) return null
@@ -255,7 +215,6 @@ function besideOf(plan: Plan, job: Job, dp: number): Plan | null {
     slider: null,
     page: it.tray ?? plan.page,
     room: it.room,
-    calc: it.hides ? rect(plan.calc.x, plan.calc.y, 0, 0) : plan.calc,
     reads: true,
     tags,
   }
@@ -263,11 +222,11 @@ function besideOf(plan: Plan, job: Job, dp: number): Plan | null {
 /** How far over a ticket its tag stands out. */
 const TAG = 12
 
-/** `open`: the calculator is. */
+/** `open`: a tool is. */
 export function planOf(view: View, shape: Shape, job: Job, open: boolean): Plan {
   const { dp } = view
   const frame = frameOf(view, shape)
-  const { scene, paper, calc, up, inside } = frame
+  const { scene, paper, up } = frame
   const send = job.kind === 'send'
   // From the scene's top to the big button's, in a window held upright.
   const all = up ? end(paper) - scene.y : scene.h
@@ -307,7 +266,7 @@ export function planOf(view: View, shape: Shape, job: Job, open: boolean): Plan 
         rect(place.x, place.y, (place.w - gap) / 2, cards),
         rect(place.x + (place.w + gap) / 2, place.y, (place.w - gap) / 2, cards),
       ]
-  const title = inside ? FINGER + 6 : head ? 30 : 0
+  const title = head ? 30 : 0
   const area = rect(tray.x + 4, tray.y + title, tray.w - 8, tray.h - title - (head ? 4 : 0))
   // The list needs more room than the tickets did.
   const over = frame.shape !== 'wide' && !up
@@ -323,14 +282,10 @@ export function planOf(view: View, shape: Shape, job: Job, open: boolean): Plan 
       cardOf(boxes[1], job, 1, open && place !== scene),
     ],
     tray: low ? rect(tray.x, tray.y, 0, 0) : tray,
-    head: head
-      ? inside
-        ? { x: tray.x + 12, y: calc.y + calc.h / 2, size: 15 }
-        : { x: tray.x + tray.w / 2, y: tray.y + 19, size: tray.w < 300 ? 17 : 18 }
-      : null,
+    head: head ? { x: tray.x + tray.w / 2, y: tray.y + 19, size: tray.w < 300 ? 17 : 18 } : null,
     homes: homesOf(area),
     slider: send ? null : sliderOf(rect(place.x, end(place) - deep, place.w, deep), job.last),
-    page: inside ? rect(tray.x, tray.y, tray.w - 56, tray.h) : tray,
+    page: tray,
     room: up ? rect(scene.x, scene.y, scene.w, all) : scene,
     graph:
       frame.shape === 'wide'

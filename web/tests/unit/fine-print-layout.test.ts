@@ -21,12 +21,12 @@ import type { Round } from '../../src/stalls/shop/state.ts'
 import type { Edges, View } from '../../src/town-games/stage.ts'
 import { ALL, NONE, NOTCHED, type Size } from '../culture-stand.ts'
 import { nothingTouches, seen } from '../hollow-rules.ts'
-import { kept, open, run, setUp, tidy, wideOf, type Stand } from '../shop-stand.ts'
+import { kept, open, run, setUpHollow, tidy, wideOf, type Stand } from '../shop-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 beforeAll(putBack)
-beforeEach(setUp)
+beforeEach(setUpHollow)
 afterEach(tidy)
 
 const cross = (g: Stand, b: Bill, off: readonly PartId[]): void => {

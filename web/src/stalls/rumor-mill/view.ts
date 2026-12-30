@@ -1,7 +1,6 @@
 // The Rumor Mill up close (specs/stalls/w09-rumor-mill.md): four events to send out by one way or the other, or the day to find on
 // which the second passes the first; and then both ways day by day on one graph, with every event on its line.
 import { near, type Finger, type Point, type Step } from '../../town-games/stage.ts'
-import { makeCalculator } from '../calculator/calculator.ts'
 import { lessonsOf, TOWN, wall } from '../shop/hollow.ts'
 import type { Judged, Kind, Rect, Shop, ShopGame } from '../shop/kind.ts'
 import { box, put as at, see } from '../shop/pen.ts'
@@ -90,7 +89,6 @@ function make(shop: Shop): ShopGame<Job> {
   let round: Job | null = null
   let work: Work | null = null
   let plan: Plan | null = null
-  let open = false
   let held: Held | null = null
   /** Tapped, and waiting for a tap on a card. */
   let chosen: number | null = null
@@ -113,7 +111,8 @@ function make(shop: Shop): ShopGame<Job> {
     if (!work) throw new Error('no round')
     return work
   }
-  const p = (): Plan => (plan ??= planOf(shop.at().view, shop.at().shape, j(), open))
+  const p = (): Plan =>
+    (plan ??= planOf(shop.at().view, shop.at().shape, j(), shop.tool.open() && !show))
   const dp = (): number => shop.at().view.dp
   const events = (): number[] => {
     const job = j()
@@ -323,15 +322,15 @@ function make(shop: Shop): ShopGame<Job> {
     } else if (reads && within(q, under)) makeRoom()
     stale = true
   }
-  /** RM-43: beside the calculator there may be no place to put it. Then that goes first. */
+  /** RM-43: beside an open tool there may be no place to put it. Then that goes first. */
   function makeRoom(): void {
-    if (p().reads) calc.close()
+    if (p().reads) shop.tool.close()
   }
 
   const finger: Finger = {
     down(q) {
       held = null
-      if (!round || calc.down(q)) return
+      if (!round) return
       const { slider } = p()
       if (slider) {
         if (!within(q, slider.box, 6)) return
@@ -349,7 +348,6 @@ function make(shop: Shop): ShopGame<Job> {
       stale = true
     },
     move(q) {
-      if (calc.move(q)) return
       const h = held
       if (!h) return
       stale = true
@@ -369,7 +367,6 @@ function make(shop: Shop): ShopGame<Job> {
       h.zone = zone
     },
     up(q, far) {
-      if (calc.up(q)) return
       const h = held
       held = null
       stale = true
@@ -386,7 +383,6 @@ function make(shop: Shop): ShopGame<Job> {
       else sendTo(h.event, h.zone === 'tray' ? null : h.zone)
     },
     cancel() {
-      calc.cancel()
       if (held?.what === 'ticket' && held.to) shop.play('back')
       held = null
       stale = true
@@ -470,18 +466,11 @@ function make(shop: Shop): ShopGame<Job> {
     if (s) sliderKey.at(s.box.x + 4, s.rail - s.knob, s.box.w - 8, 2 * s.knob)
   }
 
-  // Over everything in the room; and over that only what the finger holds.
-  const calc = makeCalculator(shop, () => {
-    if (!round || show) return
-    // The cards make way for it, or come back (RM-43).
-    open = calc.isOpen()
-    place(true)
-  })
+  // Over everything in the room is only what the finger holds.
   const top = G()
   /** `glide`: the tickets go to where they belong by themselves. */
   function place(glide: boolean): void {
     plan = graph = null
-    calc.layout(p().calc, p().room)
     placeKeys()
     const { slider } = p()
     if (slider) knobX = xOf(slider, dayLast(), day() ?? 1)
@@ -506,8 +495,6 @@ function make(shop: Shop): ShopGame<Job> {
       busy = [1, 1]
       glow = [0, 0, 0]
       flip = 1
-      calc.away(false)
-      open = calc.isOpen()
       stale = true
       nameKeys()
     },
@@ -519,14 +506,16 @@ function make(shop: Shop): ShopGame<Job> {
     submit(): Judged {
       const [job, set] = [j(), w()]
       held = chosen = null
-      // It has a place while the player can still change what they made, and none beside a result.
-      calc.away(true)
-      plan = null
       const steps = daysOf(job, set)
       return { right: isRight(job, set), line: lineFor(job, set), steps, told: cameTo(job, set) }
     },
     again: () => (round && work ? again(round, work) : null),
     finger,
+    // The cards make way for an open tool, or come back (RM-43).
+    makeWay() {
+      if (round && !show) place(true)
+    },
+    room: () => (round ? p().room : null),
     layout() {
       held = null
       if (!round) return
@@ -584,11 +573,11 @@ function make(shop: Shop): ShopGame<Job> {
         going = true
       }
       if (going || stale) draw()
-      return calc.frame(dt) || going
+      return going
     },
     hint() {
       const job = round
-      if (!job || !work || !isFirstEver(job) || held || calc.isOpen()) return null
+      if (!job || !work || !isFirstEver(job) || held) return null
       const move = firstMove(job, work)
       if (!move) return null
       const from = placeOf(move.event)

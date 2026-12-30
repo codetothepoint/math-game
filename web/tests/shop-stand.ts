@@ -1,6 +1,8 @@
 // One of the seven shops, open on a pretend window, with a clock the test turns by hand (specs/stalls/w04-octus-shops.md §9).
 import { vi } from 'vitest'
-import type { StallGame, StallModule } from '../src/stalls/types.ts'
+import type { StallGame, StallHost, StallModule } from '../src/stalls/types.ts'
+import { withTools } from '../src/tools/open.ts'
+import type { makeTools } from '../src/tools/tools.ts'
 import type { Edges } from '../src/town-games/stage.ts'
 
 /** A folded phone held sideways, the unfolded one, and a folded one held upright (SH-30); a small phone, and a tablet. */
@@ -117,11 +119,13 @@ let clock = 0
 let size: Size = WINDOWS.tall
 let edges: Edges | null = null
 let games: StallGame[] = []
+let make: typeof makeTools | null = null
 
 export function setUp(): void {
   frames = []
   clock = 0
   games = []
+  make = null
   vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f))
   const rect = (): DOMRect => new DOMRect(0, 0, ...size)
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(rect)
@@ -137,6 +141,12 @@ export function setUp(): void {
       left: `${String(left)}px`,
     }
   })
+}
+/** For the shops of Halflife Hollow, which have the game's tools over them (TS-59). */
+export async function setUpHollow(): Promise<void> {
+  setUp()
+  // Not before `letters` has been called: it brings the drawing's ruler with it.
+  make = (await import('../src/tools/tools.ts')).makeTools
 }
 export async function tidy(): Promise<void> {
   for (const g of games) g.stop()
@@ -180,10 +190,12 @@ export interface Open {
   readonly safe?: Edges
   readonly calm?: boolean
   readonly kept?: string | null
+  /** What was in the tools, and who is told what is in them now. */
+  readonly tools?: { read(): string | null; write(text: string | null): void }
 }
 export function open(
   part: StallModule,
-  { window = WINDOWS.tall, safe, calm = false, kept = null }: Open = {},
+  { window = WINDOWS.tall, safe, calm = false, kept = null, tools }: Open = {},
 ) {
   size = window
   edges = safe ?? null
@@ -193,7 +205,7 @@ export function open(
   const wrote: string[] = []
   const aside: string[] = []
   const bars: { hidden: boolean }[] = []
-  const game = part.open(box, {
+  const host: StallHost = {
     calm,
     read: () => kept,
     write: (text) => {
@@ -208,9 +220,29 @@ export function open(
     topBar: (bar) => {
       bars.push(bar)
     },
-  })
+  }
+  const notes: (string | null)[] = []
+  const game =
+    make === null
+      ? part.open(box, host)
+      : withTools(part, make, 9)(box, host, {
+          read: () => tools?.read() ?? null,
+          write: (text) => {
+            notes.push(text)
+            tools?.write(text)
+          },
+          changed: () => undefined,
+        })
   games.push(game)
   const root = box.shadowRoot as ShadowRoot
+  /** The tools' own layer, right over the stall's. */
+  const layer = make === null ? null : (box.nextElementSibling?.shadowRoot ?? null)
+  const nodes = (): HTMLButtonElement[] => [
+    ...root.querySelectorAll('button'),
+    ...(layer && !(layer.host as HTMLElement).hidden
+      ? [...layer.querySelectorAll('button')].filter((b) => !b.closest('[hidden]'))
+      : []),
+  ]
   const send = (
     type: string,
     [x, y]: readonly [number, number],
@@ -230,11 +262,11 @@ export function open(
   }
   run(0.1)
   const labels = (): string[] =>
-    [...root.querySelectorAll('button')]
+    nodes()
       .filter((b) => !b.hidden && !b.closest('[inert]'))
       .map((b) => b.getAttribute('aria-label') ?? '')
   const all = (name: string | RegExp) =>
-    [...root.querySelectorAll('button')]
+    nodes()
       .filter((b) => {
         const label = b.getAttribute('aria-label') ?? ''
         return (
@@ -268,6 +300,33 @@ export function open(
     wrote,
     aside,
     bars,
+    layer,
+    notes,
+    /** What the calculator's display has written, and what the tools say to a screen reader. */
+    display: () => layer?.getElementById('display')?.textContent ?? '',
+    toolSaid: () => layer?.getElementById('say')?.textContent ?? '',
+    /** By the head of its panel. */
+    dragPanel(dx: number, dy: number) {
+      const head = layer?.querySelector('.panel:not([hidden]) .head')
+      const to = (type: string, x: number, y: number): void => {
+        head?.dispatchEvent(
+          new PointerEvent(`pointer${type}`, {
+            ...{ pointerId: 7, clientX: x, clientY: y, bubbles: true, composed: true },
+          }),
+        )
+      }
+      to('down', 300, 100)
+      to('move', 300 + dx / 2, 100 + dy / 2)
+      to('move', 300 + dx, 100 + dy)
+      to('up', 300 + dx, 100 + dy)
+    },
+    /** The open tool's panel, in the window. */
+    panel(): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
+      const node = layer?.querySelector<HTMLElement>('.panel:not([hidden])')
+      if (!node) throw new Error('no tool is open')
+      const [x = 0, y = 0] = [...node.style.transform.matchAll(/-?[\d.]+/g)].map(Number)
+      return { x, y, w: parseFloat(node.style.width), h: parseFloat(node.style.height) }
+    },
     /** By keyboard, or a screen reader's double tap. */
     press(name: string | RegExp) {
       key(name).node.click()

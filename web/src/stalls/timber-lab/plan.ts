@@ -2,9 +2,9 @@
 // places, the boards beside or under it, and where the counts come up when the days have gone by. All in the drawing's units.
 import type { View } from '../../town-games/stage.ts'
 import type { Point } from '../../town-games/stage.ts'
-import { PANEL } from '../calculator/calculator.ts'
+import { LEAST as SMALL, PANEL } from '../../tools/place.ts'
 import type { Rect, Shape } from '../shop/kind.ts'
-import { bigButtons, splitOf, type Split } from '../shop/split.ts'
+import { besideTools, bigButtons, cornerOf, overTools, splitOf, type Split } from '../shop/split.ts'
 import { labelsFor, type Labels } from './label.ts'
 import type { Round } from './rounds.ts'
 
@@ -18,9 +18,6 @@ export interface Frame extends Split {
   readonly mode: Mode
   /** Units to one dp. */
   readonly dp: number
-  /** The calculator's button, and where its panel can go, clear of the big buttons. */
-  readonly calc: Rect
-  readonly room: Rect
   /** All that the shelf and the boards have. */
   readonly area: Rect
   /** What the boards under the shelf have of its width. */
@@ -28,8 +25,6 @@ export interface Frame extends Split {
 }
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
 const rect = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h })
-/** Under a big button there is its own edge. */
-const EDGE = 6
 
 export function frameOf(view: View, shape: Shape): Frame {
   const split = { ...splitOf(view, shape, { under: true }), dp: view.dp }
@@ -38,62 +33,59 @@ export function frameOf(view: View, shape: Shape): Frame {
   const [left, right] = [scene.x, whole.x + whole.w - m]
   const [top, bottom] = [scene.y, whole.y + whole.h - 8]
   const { learnHow } = buttons
+  const c = { ...cornerOf(view), foot: whole.y + cornerOf(view).foot }
   if (shape === 'wide' && whole.w >= 840) {
     const col = whole.w >= 900 ? 172 : 140
     const x = right - col
-    const submit = rect(x, bottom - EDGE - 60, col, 60)
-    const ends = bigButtons(
-      learnHow,
-      rect((left + right) / 2 - 190, bottom - EDGE - 6 - 48, 380, 48),
-    )
+    const { submit, tools } = overTools({ x, w: col }, top, 58, c)
+    const ends = bigButtons(learnHow, submit, rect((left + right) / 2 - 190, c.foot - 48, 380, 48))
     return {
       ...split,
       mode: 'wide',
       clears: true,
       area: rect(left, top, right - left, bottom - top),
       wait: x - 14 - left,
-      calc: rect(x, submit.y - 12 - 48, col, 46),
+      tools,
       room: rect(left, top, x - 10 - left, bottom - top),
-      buttons: { ...ends, submit },
+      buttons: ends,
     }
   }
   if (shape === 'wide') {
-    const col = whole.w < 500 ? 76 : clamp(whole.w * 0.17, 90, 140)
+    // In the lowest window of all the boards' own row ends at the tools, and what is over it goes on to a narrower Submit.
+    const lowest = whole.w < 500
+    const col = lowest ? 78 : clamp(whole.w * 0.17, c.wide, 140)
     const x = right - col
-    // The way to the real world, where the goal's card has no room for it, at the top of the column.
-    const own = board.w < 420
-    const deep = bottom - top > 260 ? 58 : 50
-    const submit = rect(x, bottom - EDGE - deep, col, deep)
-    const calc = rect(x, submit.y - 12 - 48, col, 46)
-    const w = x - (whole.w < 500 ? 5 : 10) - left
+    // The way to the real world, where there is no room for it along the top, at the top of the column.
+    const own = split.forReal.y > board.y + board.h / 2
+    const { submit, tools } = overTools({ x, w: col }, top, bottom - top > 260 ? 58 : 50, c)
+    const w = x - (lowest ? 4 : 10) - left
+    const wait = lowest ? tools.x - 3 - left : w
     return {
       ...split,
       mode: 'low',
       forReal: own ? rect(x, top, col, 44) : split.forReal,
       area: rect(left, top, w, bottom - top),
-      wait: w,
-      calc,
-      room: rect(left, top, w, bottom - top),
-      buttons: { learnHow, submit, next: submit, again: { ...calc, h: 48 } },
+      wait,
+      tools,
+      room: rect(left, top, wait, bottom - top),
+      // The tools aren't there beside a result, and Again has their place.
+      buttons: { learnHow, submit, next: submit, again: { ...tools, x, w: col } },
     }
   }
   // Upright: one row of buttons at the foot of the window.
   const deep = whole.h < 600 ? 50 : 58
-  const y = bottom - EDGE - deep
+  const y = c.foot - deep
   const strip = rect(left, y, right - left, deep)
-  const calcW = strip.w > 480 ? 170 : 72
+  const { submit, tools } = besideTools(strip, c)
   const area = rect(left, top, strip.w, y - 10 - top)
   return {
     ...split,
     mode: shape === 'square' ? 'flat' : 'column',
     area,
     wait: area.w,
-    calc: rect(left, y, calcW, deep),
+    tools,
     room: area,
-    buttons: {
-      ...bigButtons(learnHow, strip),
-      submit: rect(left + calcW + 10, y, strip.w - calcW - 10, deep),
-    },
+    buttons: bigButtons(learnHow, submit, strip),
   }
 }
 
@@ -114,7 +106,7 @@ export interface Plan extends Frame {
   readonly hint: Point | null
   /** Where the counts come up. Under the boards, or beside them. */
   readonly cards: readonly Rect[]
-  /** TL-44: only the boards' rules, beside the calculator. There is no shelf, and `homes` is where each of them is. */
+  /** TL-44: only the boards' rules, beside an open tool. There is no shelf, and `homes` is where each of them is. */
   readonly reads: boolean
   /** A board: as wide as it is, its wood (none, where there is room only for its rule) and its label. */
   readonly w: number
@@ -159,10 +151,10 @@ function boardOf(
 }
 /** How much of it is to be seen round its label then. */
 export const RIM = 3.5
-/** Under this height a board beside the calculator is all label. */
+/** Under this height a board beside an open tool is all label. */
 const BARE = 62
 
-/** `open`: the calculator is, and the boards make way for it (TL-44). */
+/** `open`: a tool is, and the boards make way for it (TL-44). */
 export function planOf(frame: Frame, round: Round, open = false): Plan {
   return (
     (open ? beside(frame, round) : null) ??
@@ -171,7 +163,7 @@ export function planOf(frame: Frame, round: Round, open = false): Plan {
 }
 
 /**
- * TL-44: the shelf and the boards in what the calculator leaves, or only the boards with their rules where that is too little for
+ * TL-44: the shelf and the boards in what the open tool leaves, or only the boards with their rules where that is too little for
  * both. Null in the lowest windows of all, where there is no room for either.
  */
 function beside(frame: Frame, round: Round): Plan | null {
@@ -183,7 +175,7 @@ function beside(frame: Frame, round: Round): Plan | null {
     free = rect(area.x, area.y, room.w - pw, area.h)
   else free = rect(area.x, area.y + ph, area.w, area.h - ph)
   if (mode === 'column' && area.h - ph < LEAST) {
-    // The calculator gives a little of its own height there.
+    // The tool's panel gives a little of its own height there.
     const h = Math.max(LOWEST * dp, area.h - LEAST - CLEAR)
     panel = rect(room.x, room.y, room.w, h)
     free = rect(area.x, area.y + h + CLEAR, area.w, area.h - h - CLEAR)
@@ -200,13 +192,13 @@ function beside(frame: Frame, round: Round): Plan | null {
   if (w >= 130 && most >= 44) return standing(left, round, true)
   return reading(left, round)
 }
-/** What is left clear beside the calculator. */
+/** What is left clear beside an open tool. */
 const CLEAR = 8
 /** The least height under it in an upright window, and width beside it in a low one, that it gives of its own for; and its own least. */
 const LEAST = 112
 const LOWEST = 240
 const NARROW = 150
-const LEANEST = 284
+const LEANEST = SMALL.w
 
 /** TL-44: the four boards, each with its rule, and nothing else. */
 function reading(frame: Frame, round: Round): Plan | null {

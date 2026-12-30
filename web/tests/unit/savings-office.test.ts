@@ -31,12 +31,12 @@ import {
   slideTo,
 } from '../savings-stand.ts'
 import { keepsTheRules } from '../shop-rules.ts'
-import { inkOf, kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
+import { inkOf, kept, open, run, setUpHollow, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 beforeAll(putBack)
-beforeEach(setUp)
+beforeEach(setUpHollow)
 afterEach(tidy)
 const { RESULT } = words
 

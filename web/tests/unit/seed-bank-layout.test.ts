@@ -22,12 +22,12 @@ import { wide } from '../../src/stalls/shop/pen.ts'
 import type { Edges } from '../../src/town-games/stage.ts'
 import { ALL, NONE, NOTCHED, viewOf, type Size } from '../culture-stand.ts'
 import { nothingTouches } from '../hollow-rules.ts'
-import { kept, open, setUp, tidy, type Stand } from '../shop-stand.ts'
+import { kept, open, setUpHollow, tidy, type Stand } from '../shop-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 beforeAll(putBack)
-beforeEach(setUp)
+beforeEach(setUpHollow)
 afterEach(tidy)
 
 /** Plants so many by keys, and picks a card. */

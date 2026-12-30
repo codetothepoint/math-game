@@ -1,6 +1,6 @@
 // specs/stalls/w09-timber-lab.md §6 (TL-40, TL-41): how the Timber Lab looks in every window.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { panelIn } from '../../src/stalls/calculator/calculator.ts'
+import { panelIn } from '../../src/tools/place.ts'
 import { LEVELS } from '../../src/stalls/shop/climb.ts'
 import { openShop, shapeOf } from '../../src/stalls/shop/shop.ts'
 import type { Kind, Rect } from '../../src/stalls/shop/kind.ts'
@@ -14,13 +14,13 @@ import { TIMBER_LAB } from '../../src/stalls/timber-lab/view.ts'
 import { SIGN } from '../../src/stalls/timber-lab/words.ts'
 import { ALL, NONE, NOTCHED, viewOf, type Size } from '../culture-stand.ts'
 import { clash, nothingTouches, seen } from '../hollow-rules.ts'
-import { inkOf, kept, open, run, setUp, tidy, type Ink, type Stand } from '../shop-stand.ts'
+import { inkOf, kept, open, run, setUpHollow, tidy, type Ink, type Stand } from '../shop-stand.ts'
 import type { Edges } from '../../src/town-games/stage.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 beforeAll(putBack)
-beforeEach(setUp)
+beforeEach(setUpHollow)
 afterEach(tidy)
 
 const BOARD = / (?:under the shelf|in \d.. place)$/
@@ -76,7 +76,7 @@ describe('where everything is (TL-40, TL-41)', () => {
         ['submit', b.submit],
         ['learn', b.learnHow],
         ['real', frame.forReal],
-        ['calculator', frame.calc],
+        ['tools', frame.tools],
       ]
       const after: [string, Rect][] = [
         ['again', b.again],
@@ -165,7 +165,7 @@ const drawnOn = (svg: string): readonly Ink[] => {
 /** The lowest window with a notch is the only one where the calculator lies over the boards. */
 const over = ([w]: Size, safe: Edges): boolean => w === 568 && safe !== NONE
 
-describe('beside the open calculator (TL-44)', () => {
+describe('beside an open tool (TL-44)', () => {
   const windows = [...ALL.map((w) => [w, NONE] as const), ...NOTCHED]
   for (const [size, safe] of windows.filter(([w, s]) => !over(w, s)))
     it(`every rule can be read in ${size.join(' by ')}${safe === NONE ? '' : ' with a notch'}`, () => {
@@ -185,7 +185,7 @@ describe('beside the open calculator (TL-44)', () => {
               say('the calculator is small')
           for (const [name, q] of [
             ['Submit', p.buttons.submit],
-            ['its own button', p.calc],
+            ['the tools’ buttons', p.tools],
           ] as const) {
             if (!apart(panel, q)) say(`the calculator is on ${name}`)
             for (const r of [...p.homes, ...p.places])
@@ -242,9 +242,9 @@ describe('beside the open calculator (TL-44)', () => {
         const p = planOf(frameOf(v, shapeOf(...size)), round, true)
         const r = panelIn(p.room, v.dp)
         const at = [(r.x - v.left) / v.dp, (r.y - v.top) / v.dp, r.w / v.dp, r.h / v.dp] as const
-        const [head = '', close = ''] = ['7', 'Close the calculator']
-        expect(g.key(head).x).toBeGreaterThan(at[0])
-        expect(g.key(close).y).toBeGreaterThanOrEqual(at[1] - 1)
+        const panel = g.panel()
+        for (const [k, v] of [panel.x, panel.y, panel.w, panel.h].entries())
+          expect(v).toBeCloseTo(at[k] ?? 0, 0)
         // Nothing of what is written on the boards lies under it.
         const starts = round.boards.map((b) => b.start.toLocaleString('en-US'))
         const art = seen(g, 'art')

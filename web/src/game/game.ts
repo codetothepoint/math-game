@@ -18,6 +18,7 @@ import type { Effect } from '../sound/clips.ts'
 import type { Sound } from '../sound/player.ts'
 import { builtStall, isBuilt, type BuiltStall } from '../stalls/registry.ts'
 import type { StallGame, TopBar } from '../stalls/types.ts'
+import { loadStall } from '../tools/open.ts'
 import { untilBegun } from '../town-games/opening.ts'
 import { builtGame, gamesOf, type BuiltGame } from '../town-games/registry.ts'
 import { BAR_HTML, createBar } from './bar.ts'
@@ -117,7 +118,7 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
     }, 400)
   }
   const townParts = () => townsOf(world).map((id) => TOWNS[id].load)
-  const stallParts = () => registry.filter((b) => b.world === world).map((b) => () => b.load())
+  const stallParts = () => registry.filter((b) => b.world === world).map((b) => () => loadStall(b))
   const gameParts = env.games.flatMap(({ load }) => (load ? [load] : []))
 
   let at: At = 'intro'
@@ -469,7 +470,8 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   }
   async function openTown(id: TownId, stand: Stand, stall: string | null): Promise<TownPlace> {
     const makeTown = await TOWNS[id].load()
-    if (stall !== null) await builtStall(registry, world, stall)?.load()
+    const its = stall === null ? null : builtStall(registry, world, stall)
+    if (its) await loadStall(its)
     const box = room(TOWNS[id].ground)
     stallBar = null
     here = id
@@ -546,25 +548,31 @@ export function mountGame(root: HTMLElement, env: GameEnv): () => void {
   async function openStall(id: string, box: HTMLElement): Promise<StallGame> {
     const entry = builtStall(registry, world, id)
     if (!entry) throw new Error(`${id} is not built`)
-    const part = await entry.load()
+    const opens = await loadStall(entry)
     if (signal.aborted) throw new Error('the game has closed')
     failures = 0
     doorbell()
-    return part.open(box, {
-      calm,
-      ...playing().stall(id),
-      play,
-      topBar: (now) => {
-        const changed = now.hidden !== stallBar?.hidden
-        stallBar = now
-        chrome()
-        // Its lesson opened or closed; by the next moment the stall can say so itself.
-        if (changed)
-          scope.setTimeout(() => {
-            trail.sync()
-          }, 0)
+    // Its lesson or a tool over it opened or closed; by the next moment the stall can say so itself.
+    const soon = (): void => {
+      scope.setTimeout(() => {
+        trail.sync()
+      }, 0)
+    }
+    return opens(
+      box,
+      {
+        calm,
+        ...playing().stall(id),
+        play,
+        topBar: (now) => {
+          const changed = now.hidden !== stallBar?.hidden
+          stallBar = now
+          chrome()
+          if (changed) soon()
+        },
       },
-    })
+      { ...playing().tools(id), changed: soon },
+    )
   }
 
   async function openGame(inTown: TownId, id: string, box: HTMLElement): Promise<StallGame> {

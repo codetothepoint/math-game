@@ -30,13 +30,13 @@ const isOp = (t: string | undefined): t is Op =>
   (OPS as readonly (string | undefined)[]).includes(t)
 
 // ── numbers ──
-interface Fraction {
+export interface Fraction {
   readonly over: bigint
   /** Above 0. */
   readonly under: bigint
 }
 /** `about`: no fraction says it. */
-type Num = Fraction | { readonly about: number }
+export type Num = Fraction | { readonly about: number }
 /** There is no such number, or it is far too big to be shown. */
 type Fail = 'none' | 'big'
 type Got = Num | Fail
@@ -66,7 +66,7 @@ function gcd(a: bigint, b: bigint): bigint {
   while (y) [x, y] = [y, x % y]
   return x
 }
-function fraction(over: bigint, under: bigint): Fraction {
+export function fraction(over: bigint, under: bigint): Fraction {
   const sign = under < 0n ? -1n : 1n
   const k = gcd(over, under) * sign
   return { over: over / k, under: under / k }
@@ -77,7 +77,7 @@ function read(typed: string): Fraction {
   return fraction(BigInt(whole + part), 10n ** BigInt(part.length))
 }
 const FINE = 10n ** 40n
-const roughly = (v: Num): number =>
+export const roughly = (v: Num): number =>
   'about' in v ? v.about : Number((v.over * FINE) / v.under) / Number(FINE)
 const rough = (v: number): Got =>
   Number.isNaN(v) ? 'none' : Number.isFinite(v) ? { about: v } : 'big'
@@ -218,7 +218,7 @@ export const answerText = (a: Answer | Fail): string =>
 
 // ── typing ──
 /** A number that is typed has at most eight digits too, and what is typed at most so many parts. */
-const PARTS = 17
+export const PARTS = 17
 const isNumber = (t: string | undefined): t is string =>
   t !== undefined && !isOp(t) && t !== '(' && t !== ')'
 /** Something that a sign can come after. */

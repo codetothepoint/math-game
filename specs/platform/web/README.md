@@ -41,6 +41,10 @@ web/
     screens/screens.ts  the screens of specs/harness.md §1 (types.ts: their shape)
     stalls/registry.ts  the stall registry (H-20 to H-22)
     stalls/types.ts     what passes between a stall and the game (GF-28)
+    tools/              the notepad and the calculator over the stall that is open (specs/towns-and-stalls.md TS-59):
+                        set.ts (which a world has), open.ts (how a stall is opened, with them over it), tools.ts (their
+                        buttons and the panel), place.ts (where those are), and what is in them: sums.ts and calculator.ts,
+                        pad.ts and notepad.ts, kept.ts (as the saved game has it)
     stalls/shared/      what stalls share: the climb and the fall, days, random draws, builder controls, the lesson's
                         panel, the counter wheels and the docket (specs/counter-wheels.md), canvas drawing (pen.js), and for a
                         stall that draws on canvas its page (page.js), bench (bench.js, desk.js) and lesson sheet
