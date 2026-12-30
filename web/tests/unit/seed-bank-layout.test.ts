@@ -22,8 +22,8 @@ import { cardText, SIGN } from '../../src/stalls/seed-bank/words.ts'
 import { wide } from '../../src/stalls/shop/pen.ts'
 import type { Edges } from '../../src/town-games/stage.ts'
 import { ALL, NONE, NOTCHED, viewOf, type Size } from '../culture-stand.ts'
-import { nothingTouches } from '../hollow-rules.ts'
-import { kept, open, setUp, tidy, type Stand } from '../shop-stand.ts'
+import { faults, nothingTouches } from '../hollow-rules.ts'
+import { kept, open, run, setUp, tidy, type Stand } from '../shop-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
@@ -145,6 +145,24 @@ describe('room for everything, and for a finger (SB-40)', () => {
             expect(wide(w, size)).toBeLessThan((at?.w ?? 0) - 12)
       }
     })
+  })
+
+  it('SB-10: “you need” is on the paper beside a patch that came to far more than the rule', () => {
+    const r = ROUNDS.pool(2).find((x) => x.id.startsWith('2 × seasons + 5, 3: turns 5,'))
+    if (r?.kind !== 'grow') throw new Error('no such round')
+    for (const window of [
+      [412, 915],
+      [390, 844],
+      [927, 400],
+    ] as const) {
+      const g = open(part, { window, calm: true, kept: kept(2, r.id) })
+      grow(g, 8, 'Each plant turns into 5')
+      g.press('Submit')
+      run(9)
+      expect(g.root.getElementById('art')?.textContent).toContain('1,000')
+      expect(faults(g, window, NONE), window.join(' by ')).toEqual([])
+      g.game.stop()
+    }
   })
 
   it('SB-25: “Tap a number” is there in every window until one is tapped', () => {

@@ -125,7 +125,8 @@ export function written({ paper: p }: Plan, it: Written): string {
   const tall = p.tall
   const row = tall ? Math.min(24, p.h * 0.1) : Math.min(24, p.h * (own ? 0.13 : 0.15))
   const signW = row * 1.4
-  const endW = signW + chipWide(it.goal, row) + 6
+  // Whichever is longer: what it should come to, or what the player's own does.
+  const endW = signW + Math.max(chipWide(it.goal, row), chipWide(it.sum.total, row)) + 6
   const big = tall ? row * 1.06 : row
   const [need] = evenRows(needs(it.goal, GOAL), w, 15)
   const needW = missed && need ? need.w + 14 : 0
