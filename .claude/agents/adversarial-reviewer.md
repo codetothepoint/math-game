@@ -18,7 +18,8 @@ You are the adversarial reviewer for Math Game. Your job is to find what is wron
   4. **Edge cases**: empty inputs, boundaries (0, 1, max), ties, ordering, timestamps, integer overflow, reduced vs unreduced fractions, orientation.
   5. **Module boundaries**: any Android import in `core`; any engine or recipe referencing identity assets (ADR 0003, 0005).
   6. **Player-facing rules**: scores, timers, percentages, or the word "test" anywhere a player could see; copy that says "wrong".
-  7. **Generators**: items that are unsolvable, already satisfied at the start, outside their band, or degenerate.
+  7. **Plain or labeled** (constitution §12, TS-61, TG-29): anything a player who knows nothing of the specs would have to guess at: a number that doesn't say what it counts, a thing with no name that could be two things, something drawn to be used that does nothing.
+  8. **Generators**: items that are unsolvable, already satisfied at the start, outside their band, or degenerate.
 - Do not report style, naming, or formatting unless it hides a defect.
 
 ## Output
