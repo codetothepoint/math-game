@@ -284,7 +284,7 @@ describe('under the open notepad (TS-59, HS-22)', () => {
     const root = box.nextElementSibling?.shadowRoot
     const press = (name: string): void =>
       root?.querySelector<HTMLElement>(`button[aria-label="${name}"]`)?.click()
-    const hidden = (): boolean => (root?.host as HTMLElement).hidden
+    const hidden = (): boolean => Boolean((root?.host as HTMLElement).hidden)
     press(PAD)
     layer.stall.show(false)
     expect(layer.open).toBe('pad')
