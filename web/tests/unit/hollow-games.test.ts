@@ -120,23 +120,23 @@ describe('ring the bell', () => {
     expect(new Set(bell.BELLS.map((b) => b.bounce))).toEqual(new Set([2, 3, 4]))
   })
 
-  it('GG-205: however a near miss is drawn, each bounce is lower than the last, and none is under the bench', () => {
+  it('GG-205: however a near miss is drawn, each bounce is lower than the last, and none is under the floor', () => {
     for (const b of bell.BELLS)
       for (let from: number = bell.DROP[0]; from <= bell.DROP[1]; from += bell.STEP)
         for (const least of [13 / 2.42, 13 / 2.8]) {
-          const bench = { ...b, from }
-          const all = [1, 2, 3, 4].map((n) => bell.seen(bench, n, least))
+          const drop = { ...b, from }
+          const all = [1, 2, 3, 4].map((n) => bell.seen(drop, n, least))
           for (const [i, h] of all.entries()) {
-            expect(h, JSON.stringify(bench)).toBeGreaterThan(0)
-            expect(h, JSON.stringify(bench)).toBeLessThan(all[i - 1] ?? from)
+            expect(h, JSON.stringify(drop)).toBeGreaterThan(0)
+            expect(h, JSON.stringify(drop)).toBeLessThan(all[i - 1] ?? from)
           }
           const off = Math.abs((all[b.bounce - 1] ?? 0) - b.bell)
-          if (bell.rings(bench)) expect(off).toBe(0)
+          if (bell.rings(drop)) expect(off).toBe(0)
           else expect(off).toBeGreaterThanOrEqual(least - 1e-9)
         }
   })
 
-  it('GG-203: the ball keeps to its steps and its ruler, and each bounce is half of the last', () => {
+  it('GG-203: the ball keeps to its steps and its post, and each bounce is half of the last', () => {
     expect(bell.hold(bell.NEW, 61.9).from).toBe(60)
     expect(bell.hold(bell.NEW, 62.1).from).toBe(64)
     expect([bell.hold(bell.NEW, -5).from, bell.hold(bell.NEW, 900).from]).toEqual([8, 200])
