@@ -53,9 +53,7 @@ export function cardText(card: Card): string {
     case 'eat':
       return `Mice eat ${String(card.n)} of them`
     case 'moreShare':
-      return card.of === 2
-        ? 'Half as many again come up'
-        : `${capital(SHARE[card.of])} more come up`
+      return card.of === 2 ? 'Half as many more come up' : `${capital(SHARE[card.of])} more come up`
     case 'eatShare':
       return `Mice eat ${SHARE[card.of]} of them`
     case 'leaveShare':

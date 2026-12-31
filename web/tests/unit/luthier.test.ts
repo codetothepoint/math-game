@@ -547,8 +547,18 @@ describe('the jumps (LU-25)', () => {
     const r = LUTHIER.rounds.pool(5).find((q) => q.kind === 'frets' && q.goal === 'quarter')!
     const g = open(part, { window: WINDOWS.wide, kept: kept(5, r.id) })
     expect(words.openingOf(r)).toBe('Which jumps leave exactly a quarter?')
-    expect(g.line()).toBe('Jumps divide the string. A quarter: ÷ 4.')
+    expect(g.line()).toBe('Jumps divide it. A quarter: ÷ 4.')
     expect(written(g)).toContain('a quarter left')
+  })
+  it('what a jump does is said in every window, for both goals', () => {
+    for (const goal of ['half', 'quarter']) {
+      const r = LUTHIER.rounds.pool(5).find((q) => q.kind === 'frets' && q.goal === goal)!
+      for (const window of [...Object.values(WINDOWS), [568, 320], [320, 568]] as Size[]) {
+        const g = open(part, { window, kept: kept(5, r.id) })
+        expect(g.line(), `${goal} ${String(window)}`).toBe(words.secondOf(r))
+        g.game.stop()
+      }
+    }
   })
   it('in the lowest window what is found is said right beside the mark', () => {
     const window = [568, 320] as const
@@ -597,7 +607,7 @@ describe('by keys and by ear (LU-41)', () => {
     expect(start(5).said()).toContain('Pick 2 jumps')
     // The line before it ends as it is written, with no second full stop.
     expect(start(1).said()).toContain('Add one piece or more. The slot is')
-    expect(start(5).said()).toContain('Halfway is ÷ 2. Pick')
+    expect(start(5).said()).toContain('Halfway: ÷ 2. Pick')
   })
   it('SH-34: with reduce motion on nothing glides or shakes', () => {
     const g = start(1, WINDOWS.wide, { calm: true })

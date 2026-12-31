@@ -887,7 +887,7 @@ describe('the words (§3 to §6)', () => {
       ['Fill the 5 cm slot exactly.', 'The diamond stays. Add one piece or more.'],
       ['Fill the 4 cm slot, if you can.', 'Or say that it can’t be done.'],
       ['Pick a diamond, then fill the slot.', 'Some diamonds are a whole number wide.'],
-      ['Which jumps land exactly halfway?', 'Jumps divide the string. Halfway is ÷ 2.'],
+      ['Which jumps land exactly halfway?', 'Jumps divide it. Halfway: ÷ 2.'],
     ])
     expect(words.secondOf(first(1))).toBe(words.OPENING)
     expect(frets.map(words.openingOf)).toContain('Which jumps leave exactly a quarter?')

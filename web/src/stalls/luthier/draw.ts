@@ -490,11 +490,12 @@ export const rackOf = (at: Rect): string =>
 /** The place of what has been taken from it. */
 export const placeOf = ({ x, y, w, h }: Rect, r = 2): string =>
   box(x, y, w, h, r, { ink: 'rgba(255,240,210,.5)', w: 1.8, more: 'stroke-dasharray="5 5"' })
-/** `gone`: whether a square is out of the tray, in the slot or in the air. */
+/** `gone`: whether a square is out of the tray, in the slot or in the air. `under`: the lens is over it, and its words are not read. */
 export function trayCard(
   t: TrayPlan,
   squares: readonly Square[],
   gone: (i: number) => boolean,
+  under: boolean,
 ): string {
   let s = card(t.box, { fill: '#e7d6b8', r: 10, line: 2.2 })
   t.cells.forEach((c, i) => {
@@ -529,7 +530,7 @@ export function trayCard(
     else
       s += text(c.x, foot + 10, 13, SIGN.side) + centered(sideScript(q), c.x, y + 13 * 1.05, t.size)
   })
-  return s + t.says.map((it) => text(it.x, it.y, it.size, it.words)).join('')
+  return under ? s : s + t.says.map((it) => text(it.x, it.y, it.size, it.words)).join('')
 }
 /**
  * "Can't be done" (LU-23), a button like the shop's others: pressed in and lit as what is said, with a tick where that is right, and

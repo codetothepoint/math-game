@@ -137,6 +137,7 @@ export const SIGN = {
   letter: ['A', 'B', 'C'],
   offer: (o: Offer) => [rateText(o.tenths), CLOCK[o.times]] as const,
   dial: 'times a year',
+  once: 'time a year',
   /** Over the yearly numbers on the paper, and beside the ribbon's place on the desk. */
   year: 'In one year',
   each: 'a year',

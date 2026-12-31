@@ -73,7 +73,9 @@ export function offerCard(c: Card, o: Offer, i: number, it: Shown): string {
     // The tick belongs to that number and not to the offer, so it is right beside it. Its room is kept on every card.
     const mark = small ? 9 : 10
     const room = 2 * mark + 5
-    const own = [SIGN.dial, SIGN.each].find((t) => room + chip + 6 + wide(t, 14) <= b.w - 14)
+    const own = [it.set === 1 ? SIGN.once : SIGN.dial, SIGN.each].find(
+      (t) => room + chip + 6 + wide(t, 14) <= b.w - 14,
+    )
     const all = chip + (own ? 6 + wide(own, 14) : 0)
     const x = Math.min(Math.max(dial.x - all / 2, b.x + 7 + room), b.x + b.w - 7 - all)
     const [px, py, its] = [x + chip / 2, c.label - 3, String(it.set ?? '')]

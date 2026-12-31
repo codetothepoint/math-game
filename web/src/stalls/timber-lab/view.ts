@@ -175,10 +175,16 @@ function make(shop: Shop): ShopGame<Round> {
             )
             .join('') +
             (q.hint && lying.length
-              ? text(q.hint.x, q.hint.y, 15, SIGN.waiting[q.hint.way], {
-                  fill: '#5d4d6b',
-                  at: 'start',
-                })
+              ? text(
+                  q.hint.x,
+                  q.hint.y,
+                  15,
+                  (lying.length > 1 ? SIGN.waiting : SIGN.last)[q.hint.way],
+                  {
+                    fill: '#5d4d6b',
+                    at: 'start',
+                  },
+                )
               : ''),
     )
   }

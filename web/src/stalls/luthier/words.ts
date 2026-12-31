@@ -29,9 +29,9 @@ const SECOND: Readonly<Record<LuthierRound['level'], string>> = {
   2: 'The diamond stays. Add one piece or more.',
   3: 'Or say that it can’t be done.',
   4: 'Some diamonds are a whole number wide.',
-  5: 'Jumps divide the string. Halfway is ÷ 2.',
+  5: 'Jumps divide it. Halfway: ÷ 2.',
 }
-const QUARTER = 'Jumps divide the string. A quarter: ÷ 4.'
+const QUARTER = 'Jumps divide it. A quarter: ÷ 4.'
 /** What the shop opens with, under the goal (LU-01). */
 export const OPENING = SECOND[1]
 export const secondOf = (r: LuthierRound): string =>

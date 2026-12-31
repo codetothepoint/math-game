@@ -39,6 +39,7 @@ export const SIGN = {
   beam: 'old beam',
   /** Over the boards that aren't on the shelf yet, which is over them, or beside them where it stands. */
   waiting: { up: 'Drag these up', over: 'Drag these over' },
+  last: { up: 'Drag this up', over: 'Drag this over' },
   place: (k: number) => PLACES[k] ?? '',
   /** At either end of the shelf. */
   ends: (round: Round): readonly [first: string, last: string] =>
