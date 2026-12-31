@@ -3,7 +3,7 @@
 import { CAST } from '../../places/fairgrounds/cast.js'
 import type { StallGame } from '../../stalls/types.ts'
 import { box as rect, line, path } from '../draw.ts'
-import { card, n, type Sheet, sheetFor, text } from '../fair.ts'
+import { card, n, redrawn, type Sheet, sheetFor, text } from '../fair.ts'
 import { makeOnlooker } from '../person.ts'
 import { makeSign } from '../signs.ts'
 import { ease, makeStage, near, type Point, type View } from '../stage.ts'
@@ -114,6 +114,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const { x, y, k } = field
     back.innerHTML =
       behind(view, shape === 'wide' ? 34 : 4) +
+      plank() +
       rect(x - edge, y - edge + 12, fw * k + 2 * edge, fh * k + 2 * edge, 16, {
         fill: '#8a5426',
         w: 5.5,
@@ -126,7 +127,19 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     draw()
   }
 
+  /** The board that the pots stand on. */
+  function plank(): string {
+    const [a, b] = [pots[0], pots[3]]
+    if (!a || !b) return ''
+    const [w, h] = [b.x - a.x + 112, b.y - a.y + 112]
+    return (
+      rect(a.x - 56, a.y - 90, w, h, 16, { fill: '#8a5426', w: 5 }) +
+      rect(a.x - 56, a.y - 98, w, h, 16, { fill: '#e2b074', w: 5 })
+    )
+  }
+
   // ── the tents and the pots ──
+  const put = redrawn()
   /** How far the flags have gone up. */
   let up = rules.isDone(now) ? 1 : 0
   let shake = { tent: -1, t: 0 }
@@ -151,7 +164,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   /** What is on the tents: poles, marks, flags, and the seams that match. */
   function tops(t: number): void {
     const size = Math.min(1.25, field.k / 6.4)
-    over.innerHTML =
+    put(
+      over,
       now.paint
         .map((c, i) => {
           const [x, y] = [centre(i)[0] + off(i), centre(i)[1]]
@@ -162,10 +176,11 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
           )
         })
         .join('') +
-      rules
-        .clashes(now)
-        .map((e) => zigzag(spot(e.a), spot(e.b), Math.max(1, 25 * dp()) / 25))
-        .join('')
+        rules
+          .clashes(now)
+          .map((e) => zigzag(spot(e.a), spot(e.b), Math.max(1, 25 * dp()) / 25))
+          .join(''),
+    )
   }
   const off = (i: number): number => (shake.tent === i ? Math.sin(shake.t * 40) * shake.t * 9 : 0)
   function lamp(): void {
@@ -187,22 +202,24 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const { x, y, w, h } = count
     const size = Math.min(30, (w - 26) / 7.6)
     const pick = pots[color]
-    side.innerHTML =
+    put(
+      side,
       card(x, y, w, h) +
-      text(
-        x + w / 2,
-        y + h * (bad ? 0.46 : 0.62),
-        size,
-        `Painted: ${String(rules.painted(now))} of ${String(now.paint.length)}`,
-      ) + // prettier-ignore
-      (bad ? text(x + w / 2, y + h * 0.82, size * 0.92, 'Two match', '#c22f20') : '') +
-      (pick ? rect(pick.x - 48, pick.y - 88, 96, 97, 18, { fill: '#fffdf6', w: 5 }) : '') +
-      pots
-        .map(
-          (p, i) =>
-            `<g transform="translate(${n(p.x)} ${n(p.y)})">${pot(i, i === color && !held && ghost === null)}</g>`,
-        ) // prettier-ignore
-        .join('')
+        text(
+          x + w / 2,
+          y + h * (bad ? 0.46 : 0.62),
+          size,
+          `Painted: ${String(rules.painted(now))} of ${String(now.paint.length)}`,
+        ) + // prettier-ignore
+        (bad ? text(x + w / 2, y + h * 0.82, size * 0.92, 'Two match', '#c22f20') : '') +
+        (pick ? rect(pick.x - 48, pick.y - 88, 96, 97, 18, { fill: '#fffdf6', w: 5 }) : '') +
+        pots
+          .map(
+            (p, i) =>
+              `<g transform="translate(${n(p.x)} ${n(p.y)})">${pot(i, i === color && !held && ghost === null)}</g>`,
+          ) // prettier-ignore
+          .join(''),
+    )
   }
 
   // ── names ──

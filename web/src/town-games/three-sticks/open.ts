@@ -3,7 +3,7 @@
 import { CAST } from '../../places/fairgrounds/cast.js'
 import type { StallGame } from '../../stalls/types.ts'
 import { box as rect, oval, path } from '../draw.ts'
-import { card, n, rosette, type Sheet, sheetFor, text } from '../fair.ts'
+import { card, n, redrawn, rosette, type Sheet, sheetFor, text } from '../fair.ts'
 import { makeOnlooker } from '../person.ts'
 import { makeSign } from '../signs.ts'
 import { ease, makeStage, near, type Point, type View } from '../stage.ts'
@@ -70,7 +70,11 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   const goods = stage.group()
   const shelf = stage.group()
   const places = stage.group()
-  const nodes = ALL.map(() => stage.group())
+  const nodes = ALL.map((i) => {
+    const g = stage.group()
+    g.dataset.stick = String(rules.longOf(i))
+    return g
+  })
   const lines = stage.group()
   const signs = stage.group()
   /** What is written on each stick: over the lines. */
@@ -120,7 +124,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       sign.at(w - 256, y + 6, 246, h - 20 - y)
       sums = { x: w - 256 - 420, y: y + 6, w: 400, h: h - 20 - y }
     } else if (shape === 'roomy') {
-      const k = (w - 66 - 56) / 13
+      const k = (w - 80 - 56) / 13
       const high = Math.max(76, s)
       const step = high + 8
       const table = h - 532 - 3 * (high - 76)
@@ -128,7 +132,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       const y = row + 3 * step + 8
       const gap = (w - 24 - 13 * k) / 4
       set = {
-        ...{ x: 66, k, veg: table - 52, r: 44, table, ground: table + 42, row, step, h: high },
+        ...{ x: 80, k, veg: table - 52, r: 44, table, ground: table + 42, row, step, h: high },
         rack: [8, y, w - 16, high + 28],
         homes: [
           { x: 12 + gap, y: y + 13 },
@@ -140,7 +144,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       sign.at(w - 300, low, 290, h - 10 - low)
       sums = { x: w - 300 - 460, y: low, w: 440, h: h - 10 - low }
     } else {
-      const k = (w - 68 - 54) / 13
+      const k = (w - 76 - 54) / 13
       const high = s
       const step = high + 8
       const below = 46 + 14 + 3 * step + 12 + 2 * high + 40 + 16 + 104
@@ -148,7 +152,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       const row = table + 60
       const y = row + 3 * step + 10
       set = {
-        ...{ x: 68, k, veg: table - 56, r: 46, table, ground: table + 46, row, step, h: high },
+        ...{ x: 76, k, veg: table - 56, r: 46, table, ground: table + 46, row, step, h: high },
         rack: [10, y, w - 20, 2 * high + 40],
         homes: [
           { x: 60, y: y + 14 },
@@ -191,6 +195,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const tip = tipAt()
     const size = (ground - table) * 0.66
     const y = table + (ground - table) / 2 + size * 0.35
+    const small = Math.min(size, 24)
     const name = `Giant ${VEGETABLES[kind()] ?? ''}`
     const w = name.length * size * 0.56 + 26
     const from = tip + size * 2.2
@@ -199,8 +204,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     signs.innerHTML =
       rect(nx, table - 3, w, ground - table + 1, 9, { fill: '#fffaf0', w: 4 }) +
       text(nx + w / 2, y, size, name) +
-      text(x - 9, y, size, 'start', '#7a3f1c', 'end') +
-      text(tip + 9, y, size, 'tip', '#1f5f9e', 'start')
+      text(x - 9, y, small, 'start', '#7a3f1c', 'end') +
+      text(tip + 9, y, small, 'tip', '#1f5f9e', 'start')
   }
 
   // ── where the sticks are ──
@@ -243,12 +248,19 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   }
 
   // ── the drawing ──
+  const put = redrawn()
   /** The rack, and where a stick is missing from it. */
   function slots(): void {
     const out = ALL.filter((i) => rules.isLaid(now, i) || held?.i === i)
-    shelf.innerHTML =
+    put(
+      shelf,
       rack(...set.rack) +
-      out.map((i) => hollow((set.homes[i] ?? nowhere).x, (set.homes[i] ?? nowhere).y, wideOf(i), set.h)).join('') // prettier-ignore
+        out
+          .map((i) =>
+            hollow((set.homes[i] ?? nowhere).x, (set.homes[i] ?? nowhere).y, wideOf(i), set.h),
+          )
+          .join(''),
+    )
   }
   let shown = ''
   function draw(): void {
@@ -265,7 +277,10 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       const beside = !slim ? 0 : on && span && Math.max(span.from, span.to) * set.k + 118 > 13 * set.k + 40 ? -1 : 1 // prettier-ignore
       const [wood, name] = stick(i, nameOf(i), w, set.h, way, beside, mine)
       const [node, over] = [nodes[i], names[i]]
-      if (node && over) [node.innerHTML, over.innerHTML] = [wood, name]
+      if (node && over) {
+        put(node, wood)
+        put(over, name)
+      }
     })
     shown = ''
     slots()
@@ -301,32 +316,36 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const many = r.laid.length
     const done = rules.isDone(now)
     const low = set.row + many * set.step - 6
-    lines.innerHTML =
+    put(
+      lines,
       path(`M${n(set.x)} ${n(set.ground)}V${n(foot)}`, { ink: '#7a3f1c', w: 6 }) +
-      path(`M${n(tip)} ${n(set.veg)}V${n(foot)}`, { ink: '#fffdf6', w: 9 }) +
-      path(`M${n(tip)} ${n(set.veg)}V${n(foot)}`, {
-        ink: '#2a74bd',
-        w: 5,
-        more: 'stroke-dasharray="14 9"',
-      }) + // prettier-ignore
-      (many
-        ? path(`M${n(end)} ${n(low)}V${n(set.veg)}`, { ink: '#fffdf6', w: 10 }) +
-          path(`M${n(end)} ${n(low)}V${n(set.veg)}`, {
-            ink: done ? '#2f9e44' : '#d3372a',
-            w: 6,
-            more: 'stroke-dasharray="1 12"',
-          }) + // prettier-ignore
-          oval(end, low, 9, 9, { fill: done ? '#7ccf6b' : '#f58d74', w: 4 })
-        : '')
+        path(`M${n(tip)} ${n(set.veg)}V${n(foot)}`, { ink: '#fffdf6', w: 9 }) +
+        path(`M${n(tip)} ${n(set.veg)}V${n(foot)}`, {
+          ink: '#2a74bd',
+          w: 5,
+          more: 'stroke-dasharray="14 9"',
+        }) + // prettier-ignore
+        (many
+          ? path(`M${n(end)} ${n(low)}V${n(set.veg)}`, { ink: '#fffdf6', w: 10 }) +
+            path(`M${n(end)} ${n(low)}V${n(set.veg)}`, {
+              ink: done ? '#2f9e44' : '#d3372a',
+              w: 6,
+              more: 'stroke-dasharray="1 12"',
+            }) + // prettier-ignore
+            oval(end, low, 9, 9, { fill: done ? '#7ccf6b' : '#f58d74', w: 4 })
+          : ''),
+    )
     const size = sheet.shape === 'wide' ? 1 : 1.3
     const hop = done && !host.calm ? Math.abs(Math.sin(won * 9)) * (1 - won) * 16 : 0
-    words.innerHTML =
+    put(
+      words,
       `<g transform="translate(${n(tip + 27 * size)} ${n(set.table - 12 - hop)}) scale(${String(size)})">${mouse(done)}</g>` + // prettier-ignore
-      (done
-        ? rosette(set.x + Math.max(20, (tip - set.x) * 0.42), set.veg - 4, (sheet.shape === 'wide' ? 0.95 : 1.25) * (0.4 + 0.6 * ease(Math.min(1, won * 2.5)))) + // prettier-ignore
+        (done
+          ? rosette(set.x + Math.max(20, (tip - set.x) * 0.42), set.veg - 4, (sheet.shape === 'wide' ? 0.95 : 1.25) * (0.4 + 0.6 * ease(Math.min(1, won * 2.5)))) + // prettier-ignore
           card(sums.x, sums.y, sums.w, sums.h) +
           text(sums.x + sums.w / 2, sums.y + sums.h * 0.64, Math.min(sums.h * 0.5, ((sums.w - 30) / rules.sum(now).length) * 1.85), rules.sum(now)) // prettier-ignore
-        : '')
+          : ''),
+    )
   }
 
   // ── names ──

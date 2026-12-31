@@ -1,0 +1,134 @@
+// Pig pens up close (specs/games/w04-fairgrounds.md FF-301 to FF-305): fingers, keys, what is kept and what is said.
+import { describe, expect, it } from 'vitest'
+import * as pigs from '../../src/town-games/pig-pens/open.ts'
+import * as pens from '../../src/town-games/pig-pens/pens.ts'
+import {
+  type At,
+  each,
+  EACH,
+  FLICKS,
+  type Game,
+  middle,
+  POINTERS,
+  pull,
+  share,
+} from './fourfair-hand.ts'
+import { allAlone, nearestWay } from './fourfair-solve.ts'
+import { holdUpClose, moving, open, run, screen } from './up-close.ts'
+
+describe('pig pens, up close', () => {
+  const post = (g: Game, rope: number, end: 0 | 1) => g.key(new RegExp(`^The ${['red', 'blue', 'yellow'][rope] ?? ''} rope’s ${end ? 'second' : 'first'} post`)) // prettier-ignore
+  const last = (g: Game) => pens.read(g.wrote.at(-1) ?? '')
+  /** Where a place on the rail is on the window, told by a post that is there. */
+  function railAt(d: number): [number, number] {
+    const [a = 0] = [Math.round(d * 10) / 10]
+    return middle(post(open(pigs, { kept: `0:${String(a)},${String((a + 90) % 260)};10,100;30,150` }), 0, 0)) // prettier-ignore
+  }
+
+  it.each(EACH)(
+    'FF-301: in a window of %s a post slides along the rail with the finger, taken from near it, past the others',
+    (size) => {
+      screen.size = [...size]
+      const to = railAt(60)
+      const grabs = [[0, 0], [26, 0], [0, 26]] as const // prettier-ignore
+      const all = [['touch', 1, grabs[1], 0] as const, ...share(each(POINTERS, FLICKS, grabs, [0]), size)] // prettier-ignore
+      for (const [type, flick, [dx, dy]] of all) {
+        const g = open(pigs)
+        const [x, y] = middle(post(g, 2, 1))
+        pull(g, [x + dx, y + dy], [to[0] + dx, to[1] + dy], { type, ...(flick !== undefined && { flick }) }) // prettier-ignore
+        expect(Math.abs((last(g)?.ropes[2]?.[1] ?? 0) - 60)).toBeLessThan(1)
+        expect(last(g)?.ropes.slice(0, 2)).toEqual(pens.START.slice(0, 2))
+        expect(g.line()).toBe(false)
+      }
+      // let go well off the rail it is where the rail is nearest
+      const g = open(pigs)
+      const [x, y] = middle(post(g, 2, 1))
+      const [cx, cy] = [size[0] / 2, size[1] / 2]
+      const out: At = [to[0] + ((to[0] - cx) / size[0]) * 40, to[1] + ((to[1] - cy) / size[1]) * 40]
+      pull(g, [x, y], out)
+      expect(Math.abs((last(g)?.ropes[2]?.[1] ?? 0) - 60)).toBeLessThan(12)
+    },
+  )
+
+  it.each(EACH)(
+    'FF-301: in a window of %s a rope is carried by its middle, and a cancelled touch puts it back',
+    (size) => {
+      // prettier-ignore
+      screen.size = [...size]
+      const g = open(pigs)
+      const [a, b] = [post(g, 0, 0), post(g, 0, 1)]
+      const mid: At = [(a.x + b.x) / 2, (a.y + b.y) / 2]
+      const to: At = [mid[0] + (size[0] / 2 - mid[0]) * 0.5, mid[1] + (size[1] / 2 - mid[1]) * 0.3]
+      pull(g, mid, to, { end: 'cancel' })
+      expect(g.wrote).toEqual([])
+      pull(g, mid, to)
+      const now = last(g)
+      expect(now?.ropes[0]).not.toEqual(pens.START[0])
+      expect(now?.ropes.slice(1)).toEqual(pens.START.slice(1))
+    },
+  )
+
+  it.each(EACH)(
+    'FF-302, FF-303: in a window of %s the pigs are counted, and when all are alone they dance',
+    (size) => {
+      // prettier-ignore
+      screen.size = [...size]
+      const way = allAlone(0)[0] as pens.Pens
+      const g = open(pigs)
+      expect(g.art.textContent).toMatch(/Pigs alone:\s?1 of 4/)
+      way.ropes.forEach((r, i) => {
+        ;([0, 1] as const).forEach((e) => {
+          if (pens.isDone(last(g) ?? pens.NEW)) return
+          // with taps: the post, then the rail
+          g.tap(...middle(post(g, i, e)))
+          g.tap(...railAt(r[e]))
+        })
+      })
+      expect(last(g) && pens.isDone(last(g) as pens.Pens)).toBe(true)
+      expect(g.said()).toBe('Every pig has a pen to itself. They dance.')
+      run(4)
+      expect(g.played).toEqual(expect.arrayContaining(['dance', 'star']))
+      g.tap(...middle(g.key('More pigs')))
+      expect(g.wrote.at(-1)).toBe(pens.write(pens.fresh(1)))
+    },
+  )
+
+  it.each(pens.RINGS.map((_, ring) => [ring]))(
+    'TG-24: ring %s can be done with keys alone',
+    (ring) => {
+      const way = nearestWay(ring)
+      const g = open(pigs, { kept: pens.write(pens.fresh(ring)) })
+      way.ropes.forEach((r, i) => {
+        ;([0, 1] as const).forEach((e) => {
+          if (pens.isDone(last(g) ?? pens.fresh(ring))) return
+          post(g, i, e).node.click()
+          const from = pens.START[i]?.[e] ?? 0
+          const steps = Math.round((r[e] - from) / 3)
+          const key = g.key(`Slide it ${steps > 0 ? 'on' : 'back'} round the rail`)
+          for (let k = 0; k < Math.abs(steps) && !key.node.hidden; k++) key.node.click()
+        })
+      })
+      expect(g.said(), String(ring)).toBe('Every pig has a pen to itself. They dance.')
+    },
+  )
+
+  it('FF-305, TG-27: a ring that is done opens with its sign and without the line', () => {
+    const way = allAlone(2)[0] as pens.Pens
+    const g = open(pigs, { kept: pens.write(way) })
+    expect(g.line()).toBe(false)
+    expect(g.key('More pigs').node.hidden).toBe(false)
+    run(1)
+    expect(moving()).toBe(false)
+  })
+
+  it('TG-22, TG-26: leaving in the middle of its joy keeps it done', () => {
+    const way = allAlone(1)[0] as pens.Pens
+    const near = pens.slide(way, 0, 0, way.ropes[0]?.[0] ?? 0)
+    const g = open(pigs, { kept: pens.write(near) })
+    g.game.rest()
+    expect(g.wrote).toEqual([])
+    expect(g.key('More pigs').node.hidden).toBe(false)
+  })
+})
+
+holdUpClose([['Pig pens', pigs]])

@@ -3,7 +3,7 @@
 import { CAST } from '../../places/fairgrounds/cast.js'
 import type { StallGame } from '../../stalls/types.ts'
 import { oval } from '../draw.ts'
-import { card, n, type Sheet, sheetFor, text } from '../fair.ts'
+import { card, n, redrawn, type Sheet, sheetFor, text } from '../fair.ts'
 import { makeOnlooker } from '../person.ts'
 import { makeSign } from '../signs.ts'
 import { makeStage, type Point, type View } from '../stage.ts'
@@ -15,7 +15,7 @@ import { behind, COLORS, pig, post, ring, rope, type Spot, thought } from './pie
 const POST = 46
 const ROPE = 24
 /** How far one press of a key slides a post, in the ring's measure. */
-const STEP = 4
+const STEP = 3
 const ENDS = [0, 1] as const
 /** Which of a rope's ends it is, for a screen reader. */
 const endName = (rope: number, end: 0 | 1): string => `${COLORS[rope]?.[2] ?? ''} rope’s ${end ? 'second' : 'first'} post` // prettier-ignore
@@ -125,6 +125,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       [x + 2, y + rh - 26, 0.95],
     ]
     back.innerHTML = behind(view, shape === 'wide' ? 26 : null) + ring(outline, bales, tracks)
+    label()
     draw()
   }
 
@@ -137,6 +138,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   let hopped = { pig: -1, t: 0 }
   const shownRopes = (): readonly rules.Rope[] =>
     nudge ? now.ropes.map((r, i): rules.Rope => (i === 2 ? [r[0], r[1] + nudge] : r)) : now.ropes
+  const put = redrawn()
   function draw(t = 0): void {
     if (!view) return
     const states = rules.statesOf(now)
@@ -155,35 +157,41 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       const y = p[1] + 13 * size
       const all =
         oval(p[0], y, 30 * size, 9 * size, { fill: 'rgba(110,70,25,.28)', w: 0 }) +
-        `<g transform="translate(${n(p[0])} ${n(y - jump)}) rotate(${n(lean)}) scale(${n(way * size * 100)}e-2 ${n(size * (mood === 'under' ? 0.62 : 1) * 100)}e-2)">${pig(i, mood, mood === 'alone' ? t * 0.6 + i * 0.2 : 0)}</g>` // prettier-ignore
+        `<g transform="translate(${n(p[0])} ${n(y - jump)}) rotate(${n(lean)}) scale(${n(way * size * 100)}e-2 ${n(size * (mood === 'under' ? 0.62 : 1) * 100)}e-2)">${pig(i, mood, moves ? t * 0.6 + i * 0.2 : i * 0.2)}</g>` // prettier-ignore
       ;(mood === 'under' ? flat : up).push(all)
       if (!(done && dance > 0.1)) {
         const s = Math.max(0.9 * size, 0.82 * dp())
         clouds.push(`<g transform="translate(${n(p[0] + way * 20 * size)} ${n(y - (mood === 'under' ? 40 : 60) * size - 10 * s)}) scale(${n(s * 100)}e-2)">${thought(mood)}</g>`) // prettier-ignore
       }
     }
-    under.innerHTML = flat.join('')
-    herd.innerHTML = up.join('')
-    thoughts.innerHTML = clouds.join('')
+    put(under, flat.join(''))
+    put(herd, up.join(''))
+    put(thoughts, clouds.join(''))
     const lines = shownRopes().map(([a, b]) => [spot(rules.rail(a)), spot(rules.rail(b))] as const)
-    ropes.innerHTML = lines.map(([a, b], i) => rope(a, b, i)).join('')
-    posts.innerHTML = shownRopes()
-      .flatMap((r, i) =>
-        ENDS.map((e) => {
-          const [x, y] = spot(rules.rail(r[e]))
-          const [u, v] = spot(rules.rail(r[e] + 0.5))
-          const mine = (held?.rope === i && (held.end === e || held.end === null)) || (picked?.rope === i && picked.end === e) // prettier-ignore
-          return `<g transform="translate(${n(x)} ${n(y)})">${post(i, (Math.atan2(v - y, u - x) * 180) / Math.PI, mine)}</g>` // prettier-ignore
-        }),
-      )
-      .join('')
+    put(ropes, lines.map(([a, b], i) => rope(a, b, i)).join(''))
+    put(
+      posts,
+      shownRopes()
+        .flatMap((r, i) =>
+          ENDS.map((e) => {
+            const [x, y] = spot(rules.rail(r[e]))
+            const [u, v] = spot(rules.rail(r[e] + 0.5))
+            const mine = (held?.rope === i && (held.end === e || held.end === null)) || (picked?.rope === i && picked.end === e) // prettier-ignore
+            return `<g transform="translate(${n(x)} ${n(y)})">${post(i, (Math.atan2(v - y, u - x) * 180) / Math.PI, mine)}</g>` // prettier-ignore
+          }),
+        )
+        .join(''),
+    )
     const { x, y, w, h } = count
     const many = `${String(rules.alone(now))} of ${String(states.length)}`
-    side.innerHTML =
+    put(
+      side,
       card(x, y, w, h) +
-      (w < 240
-        ? text(x + w / 2, y + h * 0.44, 27, 'Pigs alone:') + text(x + w / 2, y + h * 0.82, 34, many)
-        : text(x + w / 2, y + h * 0.62, 34, `Pigs alone: ${many}`))
+        (w < 240
+          ? text(x + w / 2, y + h * 0.44, 27, 'Pigs alone:') +
+            text(x + w / 2, y + h * 0.82, 34, many)
+          : text(x + w / 2, y + h * 0.62, 34, `Pigs alone: ${many}`)),
+    )
   }
 
   // ── names ──
@@ -309,6 +317,14 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       })
     return best
   }
+  function move(p: Point): void {
+    if (!held) return
+    const was = rules.alone(now)
+    const to = unspot({ x: p.x - held.dx, y: p.y - held.dy })
+    now = held.end === null ? rules.carry(now, held.rope, to) : rules.slide(now, held.rope, held.end, rules.nearest(to)) // prettier-ignore
+    if (rules.alone(now) > was) host.play('pop')
+    draw()
+  }
   stage.finger({
     atOnce: true,
     down(p) {
@@ -319,20 +335,16 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       if (held) host.play('lift')
       draw()
     },
-    move(p) {
-      if (!held) return
-      picked = null
-      const was = rules.alone(now)
-      const to = unspot({ x: p.x - held.dx, y: p.y - held.dy })
-      now = held.end === null ? rules.carry(now, held.rope, to) : rules.slide(now, held.rope, held.end, rules.nearest(to)) // prettier-ignore
-      if (rules.alone(now) > was) host.play('pop')
-      draw()
-    },
+    move,
     up(p, far) {
+      if (far) move(p)
       const h = held
       held = null
       if (done) return
-      if (h && far) return settle(before)
+      if (h && far) {
+        picked = null
+        return settle(before)
+      }
       now = before
       if (h && h.end !== null && !(picked && (picked.rope !== h.rope || picked.end !== h.end))) return pick(h.rope, h.end) // prettier-ignore
       if (picked) {

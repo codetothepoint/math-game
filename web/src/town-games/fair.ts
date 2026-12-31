@@ -185,3 +185,12 @@ export function rosette(x: number, y: number, k = 1): string {
     path('M-5 0l4 5l7 -9', { ink: '#2a62a6', w: 3.5 })
   }</g>`
 }
+
+/** Draws a group again only where what is in it has changed. */
+export function redrawn(): (g: Element, inner: string) => void {
+  const drawn = new Map<Element, string>()
+  return (g, inner) => {
+    if (drawn.get(g) !== inner) g.innerHTML = inner
+    drawn.set(g, inner)
+  }
+}
