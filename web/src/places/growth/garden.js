@@ -21,6 +21,7 @@ import {
   rim,
   wall,
 } from './land.js'
+import { BAY } from './shops.js'
 import { WAYS, within } from './ways.js'
 // What lies between the buildings of Halflife Hollow: the ways to each door, the channel and its basin, the pond, the beds, and all
 // that grows (specs/design/world-09/growth/halflife-hollow.md §3, §4).
@@ -226,7 +227,7 @@ export function buildGarden(town) {
   /* ---- lamps along the road, first on one side and then on the other, and benches ---- */
   const k = zone()
   const near = (x, z, m) =>
-    out.solids.some((s) => gap(s, x, z) < m) ||
+    out.solids.some((s) => !s.bay && gap(s, x, z) < m) ||
     WAYS.some(
       ({ line, w, sides }) =>
         line.some((p) => Math.hypot(p[0] - x, p[1] - z) < w + m) ||
@@ -252,6 +253,14 @@ export function buildGarden(town) {
       .flatMap((s) => [s.stand, s.f.w(0, 1)])
       .concat([-5, -2.5, 0].map((u) => STALLS.culture.f.w(u, 3))),
     inFront = (x, z, m) => fronts.some(([u, v]) => Math.abs(x - u) < m && z > v - 1 && z < v + 6)
+  /** Where the Timber Lab's bay is, and the open grass in front of it. */
+  const byBay = (x, z, m) => {
+    const [u, v] = within(BAY.f, [x, z])
+    if (u > BAY.x0 - 0.4 - m && u < BAY.x1 + m && v > BAY.z0 - 0.3 - m && v < 2.2 + m) return true
+    // and as the usual view sees it
+    const [a, b] = BAY.f.w((BAY.x0 + BAY.x1) / 2, 0)
+    return m > 0.5 && Math.abs(x - a) < 1.8 + m && z > b && z < b + 6
+  }
   const lamp = (x, z) => {
     slim.push().move(x, height(x, z), z)
     slim.cyl(0, 0, 0, 0.14, 0.1, 0.2, 8, { c: C.slateI, ink: C.ink })
@@ -334,7 +343,9 @@ export function buildGarden(town) {
       // nothing tall right in front of a stall, as the usual view sees it (TS-52)
       if (kind !== 'shrub' && inFront(x, z, 1.6)) continue
       if (!clear(x, z, { cypress: 0.75, olive: 1.1, shrub: 0.75 }[kind] * s)) continue
-      plant(kind, x, z, s)
+      // nothing grows in the bay or right in front of it, and all the rest stays where it was
+      if (byBay(x, z, kind === 'olive' ? 0.9 : 0.4)) roots.push([x, z, 0.85 * s])
+      else plant(kind, x, z, s)
       done++
     }
   }
@@ -443,7 +454,7 @@ export function buildGarden(town) {
     const y = height(x, z),
       i = placeAt(x, z),
       green = r < rim(Math.max(0, i))
-    if (r > wall(i) && green && i > WALK.i0) continue
+    if ((r > wall(i) && green && i > WALK.i0) || byBay(x, z, 0)) continue
     if (green || n % 3)
       grass.path(
         [
