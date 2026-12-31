@@ -5,7 +5,7 @@ export const CAST = {
   wangari: {
     name: 'Wangari',
     skin: 'deep',
-    style: 'scarf',
+    style: 'bald', // the wrap holds all of her hair
     hat: 'wrap',
     scarf: ['#f2bd35', '#cf9716', '#6f4a05'],
     band: '#3f9b57',
@@ -64,6 +64,7 @@ export const CAST = {
     name: 'Hedy',
     skin: 'fair',
     style: 'bob',
+    noEar: 1,
     hat: 'top',
     band: '#fbc231',
     hair: '#dcd9dc',
@@ -153,6 +154,7 @@ export const CAST = {
     name: 'Hisako',
     skin: 'gold',
     style: 'bob',
+    noEar: 1,
     fringe: 1,
     hair: '#231d24',
     hairLine: '#0c090d',
