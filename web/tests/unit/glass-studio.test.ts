@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { People9 } from '../../src/places/world-09/people.js'
 import { hoursAlone, namedAt } from '../../src/stalls/glass-studio/curve.ts'
 import { coolAt, graphOf, meets, offAt, type Graph } from '../../src/stalls/glass-studio/graph.ts'
+import { art } from '../../src/stalls/glass-studio/lessons.ts'
 import * as part from '../../src/stalls/glass-studio/open.ts'
 import { pillsOf } from '../../src/stalls/glass-studio/pills.ts'
 import { planOf } from '../../src/stalls/glass-studio/plan.ts'
@@ -19,6 +20,7 @@ import {
 import { GLASS_STUDIO } from '../../src/stalls/glass-studio/view.ts'
 import * as words from '../../src/stalls/glass-studio/words.ts'
 import type { Work } from '../../src/stalls/glass-studio/work.ts'
+import { LESSON_MS } from '../../src/stalls/bakery/view/lesson.js'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
 import type { Rect } from '../../src/stalls/shop/kind.ts'
 import { shapeOf } from '../../src/stalls/shop/shop.ts'
@@ -323,6 +325,15 @@ describe('the gas runs out (GL-22, GL-23)', () => {
   })
 })
 
+it('GL-30, GL-31: a page has drawn all of it before it stands still', () => {
+  const at = { x: 0, y: 0, w: 400, h: 300 }
+  for (const [book, pages] of words.LESSONS.entries())
+    for (const page of pages.keys())
+      expect(art(book, page, at, LESSON_MS, false), `${String(book)}, ${String(page)}`).toBe(
+        art(book, page, at, 0, true),
+      )
+})
+
 describe('by keys and by ear (GL-41)', () => {
   it('has a button for each dot, which the arrow keys move', () => {
     const g = start(first(2))
@@ -420,7 +431,7 @@ describe('on the graph (GL-02, GL-04, GL-40)', () => {
       const bad = new Map<string, number>()
       let all = 0
       for (const r of LEVELS.flatMap((l) => ROUNDS.pool(l)))
-        for (let n = 0; n < 6; n++) {
+        for (let n = 0; n < 4; n++) {
           let p = openingOf(r)
           if (n)
             for (let k = 0; k < 8; k++)

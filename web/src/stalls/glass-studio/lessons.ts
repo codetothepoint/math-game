@@ -200,7 +200,7 @@ function own(inner: Rect, size: number, step: Step): string {
     rule += text(x + lead, mid[1], z, t.trim(), { at: 'start', ...(fill ? { fill } : {}) })
     x += wide(t, z)
   }
-  return s + see(step(4), rule)
+  return s + see(step(3), rule)
 }
 
 /** GL-31, step 1: its name, in words and in numbers. */
@@ -267,11 +267,15 @@ function hides(r: Rect, size: number, step: Step): string {
     see(step(1), path(M(line.slice(0, 8)), { ink: '#f0412f', w: 6 })) +
     see(
       step(1),
-      text(n.x(0.62), n.y(640), size, 'steeper here', { at: 'start', fill: RED, halo: SHEET }),
+      text(n.x(0.1), n.y(250), size, 'steeper here', { at: 'start', fill: RED, halo: SHEET }),
     ) +
     see(
       step(2),
-      text(n.x(2.7), n.y(270), size, 'flatter here', { at: 'start', fill: COOLER, halo: SHEET }),
+      text(n.x(1.35), n.y(140), size, 'less steep here', {
+        at: 'start',
+        fill: COOLER,
+        halo: SHEET,
+      }),
     ) +
     ends([first, last])
   )
