@@ -20,6 +20,8 @@ export interface Spot {
   /** The middle of its squares, and how big one is. */
   readonly mid: number
   readonly side: number
+  /** From where to where there is room over its square to say what the square is: clear of who buys the thing (PT-10). */
+  readonly over: readonly [from: number, to: number]
   /** The tag's middle and its size, and the hook its string is on. */
   readonly tag: { readonly x: number; readonly y: number; readonly k: number }
   readonly hook: Point
@@ -105,6 +107,7 @@ function shelves(at: Layout, round: Shelf, open: boolean, tray: Rect | null): Sp
       card: { x: mid - cardW / 2, y: edge - cardH, w: cardW, h: cardH },
       mid,
       side,
+      over: [thing.x + 50 * k, tag.x - (TAG.w / 2 - 26) * tagK - 10],
       tag,
       hook: {
         x: tag.x - (TAG.w / 2 - 26) * tagK,
@@ -147,6 +150,8 @@ function counter(at: Layout, round: Shelf, open: boolean, tray: Rect | null): Sp
     : edge + BOARD + 12 + tagH / 2 + Math.max(0, Math.min(16, before - edge - BOARD - 22 - tagH))
   const cardW = Math.min(w - ONE_THING * k - 14, round.over ? 200 : 170)
   const cardH = Math.min(edge - top - 4, 158, Math.max(cardW, 130))
+  // A customer's head is as wide as this on each side of a thing, there and at the next one.
+  const head = 30 * Math.min((108 * k + 62) / 106, (edge - play.y - 2) / 112) + 4
   return round.things.map((_, i) => {
     const x = play.x + i * w
     const all = ONE_THING * k + 6 + (side * two + BETWEEN * (two - 1))
@@ -167,6 +172,7 @@ function counter(at: Layout, round: Shelf, open: boolean, tray: Rect | null): Sp
       },
       mid,
       side,
+      over: [x + pad + (ONE_THING * k) / 2 + head, x + w + pad + (ONE_THING * k) / 2 - head],
       tag,
       hook: { x: tag.x - (TAG.w / 2 - 26) * tagK, y: edge + BOARD * 0.5 },
     }
@@ -215,6 +221,7 @@ function bays(at: Layout, round: Shelf, open: boolean, tray: Rect | null): Spot[
       card: { x: mid - cardW / 2, y: edge - cardH, w: cardW, h: cardH },
       mid,
       side,
+      over: [x + 14, x + w - 14],
       tag,
       hook: { x: tag.x - (TAG.w / 2 - 26) * tagK, y: edge + BOARD * 0.5 },
     }
@@ -256,6 +263,7 @@ function between(a: Spot, b: Spot, t: number): Spot {
     card: rect(a.card, b.card),
     mid: n(a.mid, b.mid),
     side: n(a.side, b.side),
+    over: [n(a.over[0], b.over[0]), n(a.over[1], b.over[1])],
     tag: { x: n(a.tag.x, b.tag.x), y: n(a.tag.y, b.tag.y), k: n(a.tag.k, b.tag.k) },
     hook: { x: n(a.hook.x, b.hook.x), y: n(a.hook.y, b.hook.y) },
   }

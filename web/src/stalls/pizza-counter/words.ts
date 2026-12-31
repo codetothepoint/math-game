@@ -3,6 +3,8 @@ import type { LessonPage } from '../bakery/logic/copy.ts'
 import type { Verdict } from './rounds.ts'
 
 export const OPENING = 'Give the hungriest customer the most pizza'
+/** PZ-20: with twins in the line. */
+export const TWIN_OPENING = 'Twins get the same. The hungriest gets most'
 export const RESULT: Readonly<Record<Verdict, string>> = {
   right: 'Everybody’s happy.',
   hungry: 'Not yet. Someone’s still hungry.',
@@ -11,8 +13,12 @@ export const RESULT: Readonly<Record<Verdict, string>> = {
 /** PZ-01: how a tummy growls, from the least hungry to the hungriest. */
 export const GROWLS = ['grr', 'Grrr', 'GRRRR'] as const
 export const STUFFED = 'oof'
+/** PZ-01: on the sign that joins two twins. */
+export const TWINS = 'twins'
+/** PZ-04: on every cutter button, under its picture. */
+export const CUT = 'Cut'
 /** PZ-11: on one line, or on two where there isn't the room. */
-export const MATCHED = ['Now every slice', 'is the same size'] as const
+export const MATCHED = ['Same pizzas, every', 'slice the same size'] as const
 
 export const NAME = {
   pizza: (f: string, where: string) => `Pizza, ${f}, ${where}`,

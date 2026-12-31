@@ -696,14 +696,14 @@
         "id": "dock-ropes",
         "name": "Dock ropes",
         "kind": "puzzle",
-        "opening": "Rope that many slabs around each number",
+        "opening": "Rope boxes. Each number says how many slabs",
         "echoes": "warehouse-floor"
        },
        {
         "id": "cat-leftovers",
         "name": "Leftovers for the cat",
         "kind": "puzzle",
-        "opening": "Leave the cat exactly the fish it wants",
+        "opening": "Gulls share evenly. Leave the cat its fish",
         "echoes": "loading-dock"
        },
        {
@@ -1057,7 +1057,7 @@
         "id": "pigeon-pizza",
         "name": "Pigeon pizza",
         "kind": "toy",
-        "opening": "Cut the pizza, then ring the bell",
+        "opening": "Swipe to slice for every pigeon, then ring",
         "echoes": "pizza-counter"
        },
        {
@@ -1085,21 +1085,21 @@
         "id": "pea-drop",
         "name": "Pea drop",
         "kind": "toy",
-        "opening": "Tap or hold the sack to drop peas",
+        "opening": "Tap the sack. See where the peas land",
         "echoes": null
        },
        {
         "id": "cake-tower",
         "name": "Cake tower",
         "kind": "puzzle",
-        "opening": "Move the whole cake to another stand",
+        "opening": "Move all the layers to another stand",
         "echoes": null
        },
        {
         "id": "quilt-animals",
         "name": "Quilt animals",
         "kind": "puzzle",
-        "opening": "Fill the chalk shape with the pieces",
+        "opening": "Fill the chalk shape. Tap pieces to turn",
         "echoes": "fabric-shop"
        },
        {

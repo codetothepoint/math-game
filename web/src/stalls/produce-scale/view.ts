@@ -377,14 +377,25 @@ function make(shop: Shop): ShopGame<Stack> {
       const h = Math.max(20, Math.min(50, build.h * high * 0.62))
       return { x, y: y - (build.h * high) / 2 - h / 2, w: bars, h }
     })
+    /** What the ends of the math are, by its first number and its last, and never out of the card. */
+    const ends = (at: { readonly first: number; readonly last: number }, y0: number, y1: number) =>
+      [[LABEL.bottom, at.first, y0, 7.7] as const, [LABEL.top, at.last, y1, 5.6] as const]
+        .map(([name, by, y, wide]) => {
+          const half = (wide * small) / 2 + 12
+          const x = Math.max(math.x + half, Math.min(math.x + math.w - half, by))
+          return sign(x, y, name, small, SOFT)
+        })
+        .join('')
     if (close) {
       // One card for all of it.
-      const line = 30 * dp
+      const line = 28 * dp
       const inner = { x: math.x + 16, y: math.y + 4, w: math.w - 32, h: line }
-      s += plaque(math.x, math.y, math.w, math.h) + chain(inner, all, compare, 1, 21 * dp).svg
+      const sum = chain(inner, all, compare, 1, 21 * dp)
+      const foot = inner.y + line + small * 0.42
+      s += plaque(math.x, math.y, math.w, math.h) + sum.svg + ends(sum, foot, foot)
       const size = 14.5 * dp
       const names = size * 2.45
-      const from = inner.y + line + 2 * dp
+      const from = foot + small * 0.55
       const each = (math.y + math.h - small * 1.3 - 4 - from) / all.length
       rows = rows.map((_, j) => ({
         x: inner.x + names,
@@ -411,14 +422,7 @@ function make(shop: Shop): ShopGame<Stack> {
       s +=
         plaque(math.x, y, math.w, high) +
         sum.svg +
-        sign(
-          Math.max(math.x + small * 2, sum.first),
-          lines === 2 ? y + small * 0.9 : foot,
-          LABEL.bottom,
-          small,
-          SOFT,
-        ) +
-        sign(sum.last, foot, LABEL.top, small, SOFT)
+        ends(sum, lines === 2 ? y + small * 0.9 : foot, foot)
     }
     rows.forEach((r, j) => {
       const fine = r.w / of / 100 / dp > 2.5
