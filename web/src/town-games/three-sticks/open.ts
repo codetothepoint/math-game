@@ -1,0 +1,498 @@
+// Three sticks up close (specs/games/w04-fairgrounds.md FF-201 to FF-206): a giant vegetable on its table, the ground before it, and
+// three measuring sticks. What a finger holds goes with it from the first movement, and goes where it is nearest to.
+import { CAST } from '../../places/fairgrounds/cast.js'
+import type { StallGame } from '../../stalls/types.ts'
+import { box as rect, oval, path } from '../draw.ts'
+import { card, n, rosette, type Sheet, sheetFor, text } from '../fair.ts'
+import { makeOnlooker } from '../person.ts'
+import { makeSign } from '../signs.ts'
+import { ease, makeStage, near, type Point, type View } from '../stage.ts'
+import type { GameHost } from '../types.ts'
+import { behind, hollow, mouse, place, rack, stick, vegetable, VEGETABLES } from './pieces.ts'
+import * as rules from './sticks.ts'
+
+/** How far off a stick a finger may take hold of it, and how near to a place one goes there wherever it is let go, in dp. */
+const TAKES = 24
+const GOES = 32
+/** The least a stick is to a finger: how high it is drawn, and how wide the short one counts, in dp. */
+const HIGH = 52.5
+const WIDE = 56
+const ALL = [0, 1, 2] as const
+const NAMES = rules.STICKS.map((s) => rules.saidLength(s))
+const nameOf = (i: number): string => NAMES[i] ?? ''
+
+/** Where everything is in a window. */
+interface Set {
+  /** The start's line, and a foot. */
+  readonly x: number
+  readonly k: number
+  /** The middle of the vegetable, and how high it is each way. */
+  readonly veg: number
+  readonly r: number
+  /** The edge of the table, and the top of the ground. */
+  readonly table: number
+  readonly ground: number
+  /** The first row's top, from one row to the next, and how high a stick is. */
+  readonly row: number
+  readonly step: number
+  readonly h: number
+  readonly rack: readonly [x: number, y: number, w: number, h: number]
+  readonly homes: readonly [Point, Point, Point]
+}
+
+export function open(box: HTMLElement, host: GameHost): StallGame {
+  const kept = host.read()
+  const was = kept === null ? null : rules.read(kept)
+  if (kept !== null && !was) host.setAside(kept)
+  let now = was ?? rules.NEW
+  let played = was !== null
+  let sheet: Sheet = { shape: 'wide', w: 980, h: 474 }
+  let view: View | null = null
+  const nowhere = { x: 0, y: 0 }
+  let set: Set = { x: 0, k: 60, veg: 0, r: 30, table: 0, ground: 0, row: 0, step: 60, h: 60, rack: [0, 0, 1, 1], homes: [nowhere, nowhere, nowhere] } // prettier-ignore
+
+  const stage = makeStage(box, host, {
+    name: 'Three sticks',
+    wide: [980, 474],
+    tall: [640, 1300],
+    letsGo: true,
+    fit(w, h, safe) {
+      const s = sheetFor(w, h, safe)
+      sheet = s.sheet
+      return s.fit
+    },
+    layout(v) {
+      view = v
+      lay()
+    },
+  })
+  const back = stage.group()
+  const goods = stage.group()
+  const shelf = stage.group()
+  const places = stage.group()
+  const nodes = ALL.map(() => stage.group())
+  const lines = stage.group()
+  const signs = stage.group()
+  /** What is written on each stick: over the lines. */
+  const names = ALL.map(() => stage.group())
+  const words = stage.group()
+  const luther = makeOnlooker(stage, host, CAST.luther)
+  const sign = makeSign(
+    stage,
+    'Next one',
+    'Next one',
+    () => {
+      now = rules.next(now)
+      host.write((saved = rules.write(now)))
+      won = 0
+      host.play('patter')
+      luther.mood('calm')
+      lay()
+      stage.say(`Another one. ${tells()}`)
+    },
+    { fill: '#7ccf6b' },
+  )
+  const dp = (): number => stage.view().dp
+  const wideOf = (i: number): number => rules.longOf(i) * set.k
+
+  // ── what stays where it is, for this window and this vegetable ──
+  function lay(): void {
+    if (!view) return
+    const { shape, w, h } = sheet
+    const s = HIGH * view.dp
+    if (shape === 'wide') {
+      const k = (w - 62 - 46) / 13
+      const high = Math.max(60, s)
+      const row = 175
+      const step = high + 3.5
+      const y = row + 3 * step + 6
+      const gap = (w - 24 - 13 * k) / 4
+      const top = y + (h - 6 - y - high) / 2 + 1
+      set = {
+        ...{ x: 62, k, veg: 98, r: 32, table: 138, ground: 170, row, step, h: high },
+        rack: [6, y, w - 12, h - 8 - y],
+        homes: [
+          { x: 12 + gap, y: top },
+          { x: 12 + 2 * gap + 9 * k, y: top },
+          { x: 12 + 3 * gap + 12 * k, y: top },
+        ],
+      }
+      sign.at(w - 256, y + 6, 246, h - 20 - y)
+      sums = { x: w - 256 - 420, y: y + 6, w: 400, h: h - 20 - y }
+    } else if (shape === 'roomy') {
+      const k = (w - 66 - 56) / 13
+      const high = Math.max(76, s)
+      const step = high + 8
+      const table = h - 532 - 3 * (high - 76)
+      const row = table + 54
+      const y = row + 3 * step + 8
+      const gap = (w - 24 - 13 * k) / 4
+      set = {
+        ...{ x: 66, k, veg: table - 52, r: 44, table, ground: table + 42, row, step, h: high },
+        rack: [8, y, w - 16, high + 28],
+        homes: [
+          { x: 12 + gap, y: y + 13 },
+          { x: 12 + 2 * gap + 9 * k, y: y + 13 },
+          { x: 12 + 3 * gap + 12 * k, y: y + 13 },
+        ],
+      }
+      const low = y + high + 46
+      sign.at(w - 300, low, 290, h - 10 - low)
+      sums = { x: w - 300 - 460, y: low, w: 440, h: h - 10 - low }
+    } else {
+      const k = (w - 68 - 54) / 13
+      const high = s
+      const step = high + 8
+      const below = 46 + 14 + 3 * step + 12 + 2 * high + 40 + 16 + 104
+      const table = h - below
+      const row = table + 60
+      const y = row + 3 * step + 10
+      set = {
+        ...{ x: 68, k, veg: table - 56, r: 46, table, ground: table + 46, row, step, h: high },
+        rack: [10, y, w - 20, 2 * high + 40],
+        homes: [
+          { x: 60, y: y + 14 },
+          { x: 60, y: y + 26 + high },
+          { x: 60 + 3 * k + 120, y: y + 26 + high },
+        ],
+      }
+      const low = y + 2 * high + 56
+      sign.at(w - 262, low, 252, 96)
+      sums = { x: 10, y: low, w: w - 288, h: 96 }
+    }
+    back.innerHTML = behind(view, set.table, set.ground, set.row + 3 * set.step + 3) // prettier-ignore
+    ALL.forEach((i) => (at[i] = aim(i)))
+    goodsOut()
+    onlook()
+    draw()
+  }
+  let sums = { x: 0, y: 0, w: 0, h: 0 }
+  /** Whoever grew it stands behind the table where the vegetable leaves room, or behind its thick end. */
+  function onlook(): void {
+    const { shape, w } = sheet
+    const tip = tipAt()
+    const right = w - tip
+    if (shape === 'wide') {
+      luther.show(right > 190)
+      luther.at(w - 66, set.table + 26, 1.62, -0.6, set.table - 26)
+      return
+    }
+    const k = shape === 'tall' ? Math.min(2.5, (set.table - 40) / 118) : Math.min(2.1, (set.table - 20) / 100) // prettier-ignore
+    luther.show(true)
+    if (right > 76 + 84 * k) luther.at(w - 50 * k, set.table + 34 * k - 26, k, -0.6, set.table - 26)
+    else luther.at(set.x + 0.36 * (tip - set.x), set.veg - set.r + 40 * k, k, 0.5, set.veg - set.r * (kind() === 2 ? 0.56 : 0.86)) // prettier-ignore
+  }
+
+  const kind = (): number => now.veg % VEGETABLES.length
+  const tipAt = (): number => set.x + rules.lengthOf(now) * set.k
+  /** The vegetable, its name on the table's edge, and which end is which (FF-201). */
+  function goodsOut(): void {
+    const { x, veg, r, table, ground } = set
+    const tip = tipAt()
+    const size = (ground - table) * 0.66
+    const y = table + (ground - table) / 2 + size * 0.35
+    const name = `Giant ${VEGETABLES[kind()] ?? ''}`
+    const w = name.length * size * 0.56 + 26
+    const from = tip + size * 2.2
+    const nx = from + w < sheet.w - 4 ? from : x + (tip - x - w) / 2
+    goods.innerHTML = `<g transform="translate(${n(x)} ${n(veg)})">${vegetable(kind(), tip - x, Math.min(r, (tip - x) * 0.72))}</g>`
+    signs.innerHTML =
+      rect(nx, table - 3, w, ground - table + 1, 9, { fill: '#fffaf0', w: 4 }) +
+      text(nx + w / 2, y, size, name) +
+      text(x - 9, y, size, 'start', '#7a3f1c', 'end') +
+      text(tip + 9, y, size, 'tip', '#1f5f9e', 'start')
+  }
+
+  // ── where the sticks are ──
+  let held: { i: number; at: Point } | null = null
+  /** The one held has left the place where it lay under the others: those after it have closed up. */
+  let away = false
+  /** What lies on the ground while one is in hand. */
+  const others = (): rules.Row => (held && away ? rules.lift(now, held.i) : now)
+  const isLast = (i: number): boolean => now.laid.at(-1)?.stick === i
+  const rowAt = (j: number, from: number, to: number): Point => ({ x: set.x + Math.min(from, to) * set.k, y: set.row + j * set.step }) // prettier-ignore
+  /** Where a stick belongs, if nobody holds it. */
+  function aim(i: number, r = others()): Point {
+    const j = r.laid.findIndex((l) => l.stick === i)
+    const span = rules.spans(r.laid)[j]
+    return span ? rowAt(j, span.from, span.to) : (set.homes[i] ?? nowhere)
+  }
+  const at: Point[] = ALL.map(() => nowhere)
+  interface Goal {
+    readonly p: Point
+    /** Which way it goes there, or back where it lay among the others. */
+    readonly way: 1 | -1 | 0
+  }
+  /** The places for a stick (FF-202): on from where the last one ends, and back from there. */
+  function goals(i: number): Goal[] {
+    if (rules.isLaid(now, i) && !isLast(i) && !away) return [{ p: aim(i, now), way: 0 }]
+    const rest = rules.lift(now, i)
+    const end = rules.endOf(rest.laid)
+    return rules.ways(rest, i).map((way) => ({
+      p: rowAt(rest.laid.length, end, end + way * rules.longOf(i)),
+      way,
+    }))
+  }
+  /** Where the held stick goes if it is let go now; null: to the rack. */
+  function goalOf(h: NonNullable<typeof held>): Goal | null {
+    const all = goals(h.i)
+    const far = (g: Goal): number => Math.abs(g.p.x - h.at.x)
+    const best = all.reduce((a, b) => (far(b) < far(a) ? b : a))
+    const close = far(best) < GOES * dp() && Math.abs(best.p.y - h.at.y) < GOES * dp()
+    return close || h.at.y + set.h / 2 < set.rack[1] ? best : null
+  }
+
+  // ── the drawing ──
+  /** The rack, and where a stick is missing from it. */
+  function slots(): void {
+    const out = ALL.filter((i) => rules.isLaid(now, i) || held?.i === i)
+    shelf.innerHTML =
+      rack(...set.rack) +
+      out.map((i) => hollow((set.homes[i] ?? nowhere).x, (set.homes[i] ?? nowhere).y, wideOf(i), set.h)).join('') // prettier-ignore
+  }
+  let shown = ''
+  function draw(): void {
+    if (!view) return
+    const r = others()
+    ALL.forEach((i) => {
+      const mine = held?.i === i
+      const j = r.laid.findIndex((l) => l.stick === i)
+      const on = !mine && j >= 0
+      const way = on ? (r.laid[j]?.way ?? 1) : 0
+      const span = rules.spans(r.laid)[j]
+      const w = wideOf(i)
+      const slim = w < 90 && (on || mine || sheet.shape === 'tall')
+      const beside = !slim ? 0 : on && span && Math.max(span.from, span.to) * set.k + 118 > 13 * set.k + 40 ? -1 : 1 // prettier-ignore
+      const [wood, name] = stick(i, nameOf(i), w, set.h, way, beside, mine)
+      const [node, over] = [nodes[i], names[i]]
+      if (node && over) [node.innerHTML, over.innerHTML] = [wood, name]
+    })
+    shown = ''
+    slots()
+    mark()
+    label()
+    move()
+  }
+  /** The outlines that light up while one is in hand, or while it shows how. */
+  function mark(): void {
+    const i = held?.i ?? (hint > 0 ? 1 : null)
+    const best = held ? goalOf(held) : null
+    const all = i === null ? [] : goals(i)
+    const key = `${String(i)}${String(away)}${all.map((g) => g.way).join()}${String(best?.way)}${n(set.k)}`
+    if (key === shown) return
+    shown = key
+    places.innerHTML = all
+      .map(
+        (g) =>
+          `<g transform="translate(${n(g.p.x)} ${n(g.p.y)})">${place(wideOf(i ?? 0), set.h, g.way, g.way === best?.way)}</g>`,
+      ) // prettier-ignore
+      .join('')
+  }
+  function move(): void {
+    ALL.forEach((i) => {
+      const p = held?.i === i ? held.at : (at[i] ?? nowhere)
+      const up = i === 1 && !held ? hint : 0
+      for (const g of [nodes[i], names[i]])
+        g?.setAttribute('transform', `translate(${n(p.x)} ${n(p.y - up * set.h * 0.45)})`)
+    })
+    const r = others()
+    const [end, tip] = [rules.endOf(r.laid) * set.k + set.x, tipAt()]
+    const foot = set.row + 3 * set.step - 2
+    const many = r.laid.length
+    const done = rules.isDone(now)
+    const low = set.row + many * set.step - 6
+    lines.innerHTML =
+      path(`M${n(set.x)} ${n(set.ground)}V${n(foot)}`, { ink: '#7a3f1c', w: 6 }) +
+      path(`M${n(tip)} ${n(set.veg)}V${n(foot)}`, { ink: '#fffdf6', w: 9 }) +
+      path(`M${n(tip)} ${n(set.veg)}V${n(foot)}`, {
+        ink: '#2a74bd',
+        w: 5,
+        more: 'stroke-dasharray="14 9"',
+      }) + // prettier-ignore
+      (many
+        ? path(`M${n(end)} ${n(low)}V${n(set.veg)}`, { ink: '#fffdf6', w: 10 }) +
+          path(`M${n(end)} ${n(low)}V${n(set.veg)}`, {
+            ink: done ? '#2f9e44' : '#d3372a',
+            w: 6,
+            more: 'stroke-dasharray="1 12"',
+          }) + // prettier-ignore
+          oval(end, low, 9, 9, { fill: done ? '#7ccf6b' : '#f58d74', w: 4 })
+        : '')
+    const size = sheet.shape === 'wide' ? 1 : 1.3
+    const hop = done && !host.calm ? Math.abs(Math.sin(won * 9)) * (1 - won) * 16 : 0
+    words.innerHTML =
+      `<g transform="translate(${n(tip + 27 * size)} ${n(set.table - 12 - hop)}) scale(${String(size)})">${mouse(done)}</g>` + // prettier-ignore
+      (done
+        ? rosette(set.x + Math.max(20, (tip - set.x) * 0.42), set.veg - 4, (sheet.shape === 'wide' ? 0.95 : 1.25) * (0.4 + 0.6 * ease(Math.min(1, won * 2.5)))) + // prettier-ignore
+          card(sums.x, sums.y, sums.w, sums.h) +
+          text(sums.x + sums.w / 2, sums.y + sums.h * 0.64, Math.min(sums.h * 0.5, ((sums.w - 30) / rules.sum(now).length) * 1.85), rules.sum(now)) // prettier-ignore
+        : '')
+  }
+
+  // ── names ──
+  const reach = (): string => {
+    const [end, tip] = [rules.endOf(now.laid), rules.lengthOf(now)]
+    if (!now.laid.length) return 'No stick is on the ground.'
+    return `The sticks reach ${rules.saidLength(end)}, ${end === tip ? 'right at the tip' : end < tip ? 'short of the tip' : 'past the tip'}.` // prettier-ignore
+  }
+  const tells = (): string => `A giant ${VEGETABLES[kind()] ?? ''}. ${reach()}`
+  const keys = ALL.map((i) => stage.key('', () => tap(i)))
+  function label(): void {
+    ALL.forEach((i) => {
+      const k = keys[i]
+      const j = now.laid.findIndex((l) => l.stick === i)
+      const p = aim(i, now)
+      k?.at(p.x, p.y, wideOf(i), set.h)
+      k?.on(!rules.isDone(now))
+      const span = rules.spans(now.laid)[j]
+      k?.name(`Stick of ${nameOf(i)}, ${span ? `on the ground, going ${span.to > span.from ? 'on' : 'back'} from ${rules.saidLength(span.from)} to ${rules.saidLength(span.to)}` : 'on the rack'}`) // prettier-ignore
+    })
+    sign.show(rules.isDone(now) && !stage.reacting())
+  }
+
+  // ── moves ──
+  let saved = rules.write(now)
+  function settle(to: rules.Row): void {
+    const before = rules.write(now)
+    now = to
+    const text = rules.write(now)
+    if (text !== saved) host.write(text)
+    saved = text
+    if (text !== before) {
+      played = true
+      host.begun()
+      host.play('blocks')
+    } else host.play('clack')
+    if (rules.isDone(now)) finish()
+    else {
+      luther.mood('calm')
+      stage.say(reach())
+    }
+    draw()
+    stage.wake()
+  }
+  const tap = (i: number): void => {
+    if (!rules.isDone(now)) settle(rules.tap(now, i))
+  }
+  /** How far the winner's joy has gone. */
+  let won = rules.isDone(now) ? 1 : 0
+  /** FF-204: right at the tip. */
+  function finish(): void {
+    luther.mood('glad', true)
+    stage.say(`Right at the tip: ${rules.sum(now)}. The vegetable gets a ribbon.`)
+    won = 0
+    stage.react(
+      [
+        {
+          at: 0.35,
+          for: 1.3,
+          show(t) {
+            won = t
+          },
+          sound: () => host.play('star'),
+        },
+      ],
+      () => {
+        won = 1
+        draw()
+      },
+    )
+  }
+
+  // ── by hand ──
+  let grip: { i: number; dx: number; dy: number } | null = null
+  /** The stick under a finger, or the nearest one that it is almost on. */
+  function stickAt(p: Point): number {
+    let [best, least] = [-1, TAKES * dp()]
+    ALL.forEach((i) => {
+      const q = at[i] ?? nowhere
+      const [w, more] = [wideOf(i), Math.max(0, (WIDE * dp() - wideOf(i)) / 2)]
+      const x = Math.max(q.x - more - p.x, 0, p.x - q.x - w - more)
+      const y = Math.max(q.y - p.y, 0, p.y - q.y - set.h)
+      const d = Math.hypot(x, y)
+      if (d < least) [best, least] = [i, d]
+    })
+    return best
+  }
+  function take(p: Point): void {
+    if (!grip) return
+    if (!held) {
+      held = { i: grip.i, at: nowhere }
+      away = false
+      hint = 0
+      const [node, over] = [nodes[grip.i], names[grip.i]]
+      if (node && over) words.before(node, over) // over the others and the lines
+      host.play('lift')
+      held.at = { x: p.x - grip.dx, y: p.y - grip.dy }
+      draw()
+    }
+    held.at = { x: p.x - grip.dx, y: p.y - grip.dy }
+    const from = aim(held.i, now)
+    if (!away && Math.hypot(held.at.x - from.x, held.at.y - from.y) > 40 * dp()) {
+      away = true
+      draw()
+    }
+    mark()
+    move()
+  }
+  function letGo(): void {
+    if (held) at[held.i] = held.at
+    const node = held && nodes[held.i]
+    if (node) lines.before(node)
+    held = grip = null
+    away = false
+  }
+  stage.finger({
+    atOnce: true,
+    down(p) {
+      if (sign.hit(p) || rules.isDone(now)) return
+      const i = stickAt(p)
+      const q = at[i]
+      if (q) grip = { i, dx: p.x - q.x, dy: p.y - q.y }
+      else host.play('tick')
+    },
+    move: take,
+    up(p, far) {
+      if (!grip) return
+      const { i } = grip
+      if (!far) {
+        letGo()
+        return tap(i)
+      }
+      take(p)
+      const goal = held ? goalOf(held) : null
+      letGo()
+      settle(goal ? (goal.way ? rules.lay(now, i, goal.way) : now) : rules.lift(now, i))
+    },
+    cancel() {
+      letGo()
+      draw()
+    },
+  })
+
+  /** One stick lifts by itself till one is taken (TG-25). */
+  let hint = 0
+  if (rules.isDone(now)) {
+    host.begun()
+    luther.mood('glad')
+  }
+  stage.frame((dt, t) => {
+    let busy = held !== null || stage.reacting()
+    ALL.forEach((i) => {
+      const [p, to] = [at[i] ?? nowhere, aim(i)]
+      if (held?.i === i) return
+      at[i] = host.calm ? to : { x: near(p.x, to.x, dt, 13), y: near(p.y, to.y, dt, 13) }
+      if (at[i]?.x !== to.x || at[i]?.y !== to.y) busy = true
+    })
+    const shows = !played && !held && !host.calm && !now.laid.length
+    hint = shows ? Math.max(0, Math.sin((t % 3.2) * 2.6)) * (t % 3.2 < 1.21 ? 1 : 0) : 0
+    mark()
+    move()
+    return busy || shows
+  })
+  return stage.game({
+    rest() {
+      stage.hurry()
+    },
+  })
+}

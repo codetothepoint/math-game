@@ -1,0 +1,135 @@
+// The rules of the pig pens (specs/games/w04-fairgrounds.md FF-301 to FF-305): a ring, its pigs, and three straight ropes across it.
+export type P2 = readonly [x: number, y: number]
+/** The show ring: two straight sides and two half circles, so that no straight rope leaves it. */
+export const RING = { w: 100, h: 56 } as const
+const R = RING.h / 2
+const SIDE = RING.w - RING.h
+/** All the way round. */
+export const ROUND = 2 * SIDE + 2 * Math.PI * R
+/** A rope with a pig nearer than this lies on it. */
+export const UNDER = 3
+
+/** Where the pigs stand, ring by ring: 4 to 7 of them (FF-303). With seven there is one way. */
+export const RINGS: readonly (readonly P2[])[] = [
+  [[19, 16], [85.5, 35], [61, 10.5], [46, 42.5]], // prettier-ignore
+  [[54, 15.5], [13.5, 16.5], [32.5, 43.5], [69.5, 37], [82, 15]], // prettier-ignore
+  [[12.5, 29], [86.5, 37], [56.5, 29.5], [35.5, 46.5], [41.5, 13]], // prettier-ignore
+  [[49, 41], [73, 39.5], [36.5, 14.5], [66.5, 12.5], [90, 25.5], [15, 20]], // prettier-ignore
+  [[54, 10], [45, 31.5], [85, 19.5], [16.5, 17.5], [18.5, 42.5], [81.5, 42]], // prettier-ignore
+  [[10, 28], [37.5, 45], [66, 33.5], [28, 15], [66, 12.5], [82, 20], [45, 29]], // prettier-ignore
+]
+/** Where a rope's two posts are on the rail: how far round, clockwise from the top left, in the ring's own measure. */
+export type Rope = readonly [a: number, b: number]
+export const ROPES = 3
+/** Where the ropes are when the pigs come in. */
+export const START: readonly Rope[] = [
+  [227, 174],
+  [240, 145],
+  [163.5, 5.5],
+]
+export interface Pens {
+  readonly ring: number
+  readonly ropes: readonly Rope[]
+}
+export type State = 'alone' | 'shared' | 'under'
+
+const on = (d: number): number => ((d % ROUND) + ROUND) % ROUND
+/** The place on the rail that is so far round. */
+export function rail(at: number): P2 {
+  let d = on(at)
+  if (d < SIDE) return [R + d, 0]
+  d -= SIDE
+  const arc = Math.PI * R
+  if (d < arc) return [R + SIDE + Math.sin(d / R) * R, R - Math.cos(d / R) * R]
+  d -= arc
+  if (d < SIDE) return [R + SIDE - d, RING.h]
+  d -= SIDE
+  return [R - Math.sin(d / R) * R, R + Math.cos(d / R) * R]
+}
+/** How far round the place on the rail is that is nearest to a point. */
+export function nearest([x, y]: P2): number {
+  const arc = Math.PI * R
+  if (x > R && x < R + SIDE) return y < R ? x - R : SIDE + arc + (R + SIDE - x)
+  if (x >= R + SIDE) return SIDE + Math.atan2(x - R - SIDE, R - y) * R
+  return on(2 * SIDE + arc + Math.atan2(R - x, y - R) * R)
+}
+
+/** How far a point is from the line through a rope, more than nothing on one side of it and less on the other. */
+export function off([a, b]: Rope, [x, y]: P2): number {
+  const [p, q] = [rail(a), rail(b)]
+  const [dx, dy] = [q[0] - p[0], q[1] - p[1]]
+  return (dx * (y - p[1]) - dy * (x - p[0])) / (Math.hypot(dx, dy) || 1)
+}
+export const pigsOf = (p: Pens): readonly P2[] => RINGS[p.ring] ?? (RINGS[0] as readonly P2[])
+/** Which pigs lie under a rope, which share a pen, and which have one to themselves (FF-302). */
+export function states(pigs: readonly P2[], ropes: readonly Rope[]): State[] {
+  const sides = pigs.map((p) => ropes.map((r) => off(r, p)))
+  const pens = sides.map((s) => s.map((d) => (d > 0 ? '+' : '-')).join(''))
+  return sides.map((s, i) => {
+    if (s.some((d) => Math.abs(d) < UNDER)) return 'under'
+    return pens.filter((p) => p === pens[i]).length > 1 ? 'shared' : 'alone'
+  })
+}
+export const statesOf = (p: Pens): State[] => states(pigsOf(p), p.ropes)
+export const alone = (p: Pens): number => statesOf(p).filter((s) => s === 'alone').length
+export const isDone = (p: Pens): boolean => alone(p) === pigsOf(p).length
+
+export const fresh = (ring: number): Pens => ({ ring, ropes: START })
+export const NEW: Pens = fresh(0)
+export const next = (p: Pens): Pens => fresh((p.ring + 1) % RINGS.length)
+/** To a tenth, so that what is kept is what was seen. */
+const tenth = (d: number): number => Math.round(on(d) * 10) / 10
+/** Slides one end of a rope to a place on the rail. */
+export const slide = (p: Pens, rope: number, end: 0 | 1, to: number): Pens => ({
+  ...p,
+  ropes: p.ropes.map((r, i): Rope => {
+    if (i !== rope) return r
+    return end ? [r[0], tenth(to)] : [tenth(to), r[1]]
+  }),
+})
+/** How far a point is from the middle line of the ring: on the rail, it is as far as the ring's round ends are wide. */
+const deep = ([x, y]: P2): number => Math.hypot(x - Math.max(R, Math.min(R + SIDE, x)), y - R)
+/** Carries a whole rope along, the way it lies, so that it goes through a point; it never leaves the ring. */
+export function carry(p: Pens, rope: number, through: P2): Pens {
+  const now = p.ropes[rope]
+  if (!now) return p
+  const [a, b] = [rail(now[0]), rail(now[1])]
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1])
+  if (long < 1) return p
+  const [ux, uy] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long]
+  // how far it lies from the middle of the ring, and the furthest it may
+  const most = R + (Math.abs(uy) * SIDE) / 2 - 4
+  const far = (through[1] - R) * ux - (through[0] - RING.w / 2) * uy
+  const d = Math.max(-most, Math.min(most, far))
+  const at = (t: number): P2 => [RING.w / 2 - uy * d + ux * t, R + ux * d + uy * t]
+  let [from, to]: [number, number] = [-RING.w, RING.w]
+  for (let i = 0; i < 60; i++) {
+    const [u, v] = [from + (to - from) / 3, to - (to - from) / 3]
+    if (deep(at(u)) < deep(at(v))) to = v
+    else from = u
+  }
+  const middle = (from + to) / 2
+  const end = (way: 1 | -1): number => {
+    let [near, out] = [0, 2 * RING.w]
+    for (let i = 0; i < 40; i++) {
+      const t = (near + out) / 2
+      if (deep(at(middle + t * way)) < R) near = t
+      else out = t
+    }
+    return tenth(nearest(at(middle + near * way)))
+  }
+  const [first, last] = [end(-1), end(1)]
+  return { ...p, ropes: p.ropes.map((r, i): Rope => (i === rope ? [first, last] : r)) }
+}
+
+/** Kept as `ring:a,b;a,b;a,b` (FF-305). */
+export const write = (p: Pens): string =>
+  `${String(p.ring)}:${p.ropes.map((r) => r.join()).join(';')}`
+export function read(text: string): Pens | null {
+  const [, n, all] = /^(\d):([\d.,;]+)$/.exec(text) ?? []
+  if (!all || !RINGS[Number(n)]) return null
+  const ropes = all.split(';').map((r) => r.split(',').map(Number))
+  if (ropes.length !== ROPES || ropes.some((r) => r.length !== 2)) return null
+  if (ropes.flat().some((d) => !(d >= 0 && d < ROUND))) return null
+  return { ring: Number(n), ropes: ropes.map(([a = 0, b = 0]): Rope => [a, b]) }
+}
