@@ -48,6 +48,8 @@ export function buildTown(R) {
   const parts = makeParts(R, height),
     { out, zone, tree, pine, bush, bench } = parts,
     town = { ...parts, live: makeLive(R, out) }
+  /** What answers a tap, and is no game (./answers.js). */
+  out.answers = []
   buildGround(town)
   buildPlanner(town, R)
   buildScience(town, R)

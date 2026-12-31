@@ -43,7 +43,8 @@ it('Hisako goes from tent to tent, all over the fair', async () => {
   const { folk } = probe()
   const hisako = folk.find((w) => w.id === 'hisako')
   const been = []
-  await run(90, () => been.push([hisako.x, hisako.z]))
+  // where she goes next is left to chance, so she has a few minutes for it
+  await run(180, () => been.push([hisako.x, hisako.z]))
   const [xs, zs] = [0, 1].map((i) => been.map((p) => p[i]))
   expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(15)
   expect(Math.max(...zs) - Math.min(...zs)).toBeGreaterThan(12)

@@ -2,6 +2,7 @@ import { rrect } from '../../drawing/kit.js'
 import { C } from '../town/parts.js'
 import { MAP, SPOTS } from './land.js'
 import { FAIR, BAND } from './parts.js'
+import { fourOf, lights } from './answers.js'
 // The tiled map (specs/design/world-04/fairgrounds/fourfair.md §3, §4): an island of 36 pieces in four colors, no two that touch the same,
 // and in it four that all touch each other. The sign painter's trestle stands beside it.
 
@@ -32,6 +33,9 @@ export const PIECES = LAND.map(([ax, ay], i) => {
   }
   return { outline: p, color: COLORS[+PAINT[i]] }
 })
+
+/** Four of them that all touch each other, by their places in the list. */
+export const FOUR = fourOf(PIECES)
 
 export function buildMap(town) {
   const { zone, put, spotFrame, solid, vol, rear, flowers, bench, apart } = town,
@@ -100,6 +104,12 @@ export function buildMap(town) {
   solid(f, -W / 2 - 0.36, W / 2 + 0.36, -T - 0.14, 0.92)
   vol(f, -W / 2, W / 2, -T, 0, 0, y + h + 0.4)
   bench(...f.w(4.75, 1.35), f.a - 0.55)
+  lights(
+    town,
+    FOUR.map((i) => PIECES[i]),
+    f,
+    { mid, thick: T, w, h },
+  )
   trestle(town, k)
 }
 

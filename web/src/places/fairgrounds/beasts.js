@@ -15,7 +15,9 @@ const near0 = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 
 /**
  * A goat that potters about by itself in a yard. It eats, looks up, chews, and now and then walks a few steps to somewhere else in
- * there. free(x, z, goats): whether it can be there.
+ * there. free(x, z, goats): whether it can be there. What the others see of it has look(seconds, x, z), which has it look up at
+ * something, and leap(hops, y, a, stay): from place to place and up there, y high, to stand so long looking that way, and down again
+ * to where down() says.
  */
 export function goat(town, { x, z, a, coat, kid = 1 }, { some, free, goats }) {
   const { live, out } = town,
@@ -25,6 +27,70 @@ export function goat(town, { x, z, a, coat, kid = 1 }, { some, free, goats }) {
     late = coat * 1.9
   all.scale.setScalar(kid)
   const me = { x, z, a, to: null, rest: 2 + coat * 1.7, step: 0, r: 0.5 * kid }
+  let y = 0,
+    looks = 0, // for how long it still looks up, how far it has, and at what
+    lifted = 0,
+    at = [x, z],
+    fly = null
+  me.look = (secs, u, v) => {
+    looks = secs
+    at = [u, v]
+    me.to = null
+  }
+  me.leap = (hops, high, face, stay, down, calm) => {
+    fly = { hops, high, face, stay, down, calm, i: 0, t: 0, from: [me.x, me.z], y: 0 }
+    me.to = null
+  }
+  me.flying = () => !!fly
+  /** It comes down now, if it is up there already. */
+  me.down = () => {
+    if (fly && fly.i === fly.hops.length) fly.stay = 0
+  }
+  /** In the air, from hop to hop; true while it is on its way or up there. */
+  const HOP = 0.4
+  function flight(dt) {
+    if (!fly) return false
+    if (fly.calm && fly.i < fly.hops.length) {
+      fly.i = fly.hops.length
+      fly.t = 0
+      ;[me.x, me.z] = fly.hops.at(-1)
+      y = fly.high
+      me.a = fly.face
+    }
+    fly.t += dt
+    if (fly.i === fly.hops.length) {
+      // up there: it turns to be seen
+      me.a += near0(fly.face - me.a) * Math.min(1, dt * 7)
+      if (fly.t < fly.stay) return true
+      const to = fly.down()
+      if (!to) return true
+      if (fly.calm) {
+        ;[me.x, me.z] = to
+        y = 0
+        fly = null
+        me.rest = 3
+        return false
+      }
+      Object.assign(fly, { hops: [to], i: 0, t: 0, from: [me.x, me.z], y, high: 0, last: true })
+    }
+    const [u, v] = fly.hops[fly.i],
+      last = fly.i === fly.hops.length - 1,
+      end = last ? fly.high : 0,
+      k = Math.min(1, fly.t / HOP),
+      way = Math.atan2(u - fly.from[0], v - fly.from[1])
+    me.a += near0(way - me.a) * Math.min(1, dt * 14)
+    me.x = fly.from[0] + (u - fly.from[0]) * k
+    me.z = fly.from[1] + (v - fly.from[1]) * k
+    y = fly.y + (end - fly.y) * k + Math.sin(k * Math.PI) * (last ? 0.34 : 0.2)
+    if (k < 1) return true
+    y = end
+    Object.assign(fly, { i: fly.i + 1, t: 0, from: [u, v], y: end })
+    if (fly.last) {
+      fly = null
+      me.rest = 3
+    }
+    return true
+  }
   goats.push(me)
   const trunk = live.add((k) => {
     k.soft(0, 0.56, 0, 0.23, 0.22, 0.42, 0.85, { ...body, n: 14, m: 8, at: coat % 2 ? undefined : (_, y, v) => (v < -0.15 && y > -0.3 ? d : c) }) // prettier-ignore
@@ -64,8 +130,12 @@ export function goat(town, { x, z, a, coat, kid = 1 }, { some, free, goats }) {
   }, all)
   head.position.set(0, 0.66, 0.34)
   live.moves((t, dt) => {
+    const up = flight(dt)
+    looks -= dt
+    lifted += ((up || looks > 0 ? 1 : 0) - lifted) * Math.min(1, dt * 9)
     // on its way, or thinking of it
-    if (me.to) {
+    if (up || looks > 0) me.rest = Math.max(me.rest, 1)
+    else if (me.to) {
       const [u, v] = [me.to[0] - me.x, me.to[1] - me.z],
         l = Math.hypot(u, v),
         want = Math.atan2(u, v),
@@ -83,17 +153,21 @@ export function goat(town, { x, z, a, coat, kid = 1 }, { some, free, goats }) {
       const at = [me.x + (some() - 0.5) * 3, me.z + (some() - 0.5) * 3]
       if (free(...at, me)) me.to = at
     }
-    all.position.set(me.x, 0, me.z)
+    all.position.set(me.x, y, me.z)
     all.rotation.y = me.a
+    const air = fly && !fly.calm && fly.i < fly.hops.length ? Math.sin(Math.min(1, fly.t / HOP) * Math.PI) : 0 // prettier-ignore
     legs.forEach((leg, i) => {
-      leg.rotation.x = me.to ? Math.sin(me.step + (i % 3 ? Math.PI : 0)) * 0.45 : 0
+      // in the air its front legs go out before it and its back ones behind
+      leg.rotation.x = me.to ? Math.sin(me.step + (i % 3 ? Math.PI : 0)) * 0.45 : air * (i < 2 ? -0.7 : 0.7) // prettier-ignore
     })
     trunk.position.y = me.to ? Math.abs(Math.sin(me.step)) * 0.02 : 0
     const w = Math.sin(t * 0.37 + late),
       down = me.to ? 0 : Math.min(1, Math.max(0, w * 3 + 0.3)),
       s = down * down * (3 - 2 * down)
-    head.rotation.x = 1.5 * s + Math.sin(t * 6 + late) * 0.05 * s
-    head.rotation.y = (1 - s) * Math.sin(t * 0.8 + late) * 0.55
+    const [low, side] = [1.5 * s + Math.sin(t * 6 + late) * 0.05 * s, (1 - s) * Math.sin(t * 0.8 + late) * 0.55], // prettier-ignore
+      see = up ? 0 : Math.max(-1.1, Math.min(1.1, near0(Math.atan2(at[0] - me.x, at[1] - me.z) - me.a))) // prettier-ignore
+    head.rotation.x = low + (-0.32 - low) * lifted
+    head.rotation.y = side + (see - side) * lifted
   })
   // it moves too little for its shadow to be worth more than this
   out.kept.push(me)

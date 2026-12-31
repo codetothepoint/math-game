@@ -229,6 +229,11 @@ describe('pig pens, up close', () => {
       screen.size = [...size]
       const from = pens.STARTS[0]?.[2]?.[1] ?? 0
       for (const far of [11, -11, 14]) {
+        // a tap where a key is does what the key does
+        const h = open(pigs)
+        h.tap(...middle(post(h, 0, 0)))
+        h.tap(...middle(h.key('Slide it on round the rail')))
+        expect(h.wrote).toEqual([`0:45,94;${pens.write(pens.NEW).split(';').slice(1).join(';')}`])
         const g = open(pigs)
         g.tap(...middle(post(g, 2, 1)))
         // only the one in hand has arrows now

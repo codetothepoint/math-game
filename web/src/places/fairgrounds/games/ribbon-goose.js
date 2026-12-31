@@ -19,10 +19,15 @@ const S = SPOTS.prizes,
   PACE = 2.3,
   AWAY = 4.5
 export const at = { x: S.x, z: S.z }
-export const solids = [HOME, DOG].map((p) => {
-  const [x, z] = F.w(...p)
-  return { x, z, r: 0.34 }
-})
+/** From the first ribbon to the last she goes up and down before the table, so nobody else does. */
+const [SX, SZ] = F.w(0, NEAR - 0.02)
+export const solids = [
+  ...[HOME, DOG].map((p) => {
+    const [x, z] = F.w(...p)
+    return { x, z, r: 0.34 }
+  }),
+  { x: SX, z: SZ, a: S.a, w: PRIZES[3] - BESIDE + 0.32, d: 0.32 },
+]
 /** Off she goes: along the front of the table, to the lane and down it. */
 const OFF = [F.w(1.5, 1.05), F.w(2.2, 2.4), [27.3, -5.4], [28.1, -2.6], [28.4, 0.4], [28.35, 3.2]]
 

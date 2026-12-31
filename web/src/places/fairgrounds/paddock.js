@@ -73,6 +73,10 @@ export function buildPaddockBuilder(town) {
       [-W + 1, W - 1, MID - 1.7, MID + 1.7, 3.4, EAVE],
       [-U - 0.2, U + 0.2, MID - 0.8, MID + 0.8, RIDGE, 3.4],
       [-2.5, 2.5, 0.2, 0.7, 3.35, 2.4],
+      // the hay, the tub of posts and the board before it are the tent's as well
+      [2.95, 5, 0.3, 0.92, 0.94, 0.01],
+      [-4.55, -3.55, 0.2, 1.15, 1.6, 0.01],
+      [-3.45, -2.55, 0.9, 1.7, 1.2, 0.01],
     ],
     // it is open, and the work is done right at the front: nobody goes in further
   })
@@ -184,6 +188,7 @@ function yard(town, k) {
     things.every(([p, q, r]) => Math.hypot(p - u, q - v) > r + me.r * 0.8) &&
     goats.every((g) => g === me || Math.hypot(g.x - u, g.z - v) > g.r + me.r + 0.12)
   out.kept = []
+  const HAY = { x: x0 + 0.85, z: z0 + 3.95, a: 0.5, h: 0.46 }
   for (const [i, j, a, coat, kid] of [
     [1.3, 1, 0.6, 0],
     [3.1, 0.9, -0.8, 1],
@@ -194,4 +199,59 @@ function yard(town, k) {
   ])
     goat(town, { x: x0 + i * s, z: z0 + j * s, a, coat, kid }, { some, free, goats })
   town.goats = goats
+  // a tap on one of them, or on the hay: by turns one gets up on the hay, and they all look up and bleat
+  let times = 0
+  /** On the ground beside the hay, as near to somewhere as it can be. */
+  const beside = (g, [u, v]) =>
+    Array.from({ length: 24 }, (_, i) => (i / 24) * 2 * Math.PI)
+      .map((t) => [HAY.x + Math.cos(t) * 1.16, HAY.z + Math.sin(t) * 1.16])
+      .filter((p) => free(...p, g))
+      .sort((p, q) => Math.hypot(p[0] - u, p[1] - v) - Math.hypot(q[0] - u, q[1] - v))[0]
+  /** Whether it can get from one place to another with nobody in the way. */
+  const open = (g, [u, v], [p, q]) =>
+    goats.every((o) => {
+      if (o === g) return true
+      const [e, f] = [p - u, q - v],
+        t = Math.max(0, Math.min(1, ((o.x - u) * e + (o.z - v) * f) / (e * e + f * f || 1)))
+      return Math.hypot(u + e * t - o.x, v + f * t - o.z) > o.r + g.r - 0.12
+    })
+  function leap(calm) {
+    const from = (g) => Math.hypot(g.x - HAY.x, g.z - HAY.z)
+    for (const g of [...goats].sort((a, b) => from(a) - from(b))) {
+      const foot = beside(g, [g.x, g.z])
+      if (!foot || !open(g, [g.x, g.z], foot)) continue
+      const far = Math.hypot(foot[0] - g.x, foot[1] - g.z),
+        many = Math.ceil(far / 0.75),
+        hops = Array.from({ length: many }, (_, i) => [g.x + ((foot[0] - g.x) * (i + 1)) / many, g.z + ((foot[1] - g.z) * (i + 1)) / many]) // prettier-ignore
+      for (const o of goats) if (o !== g) o.look(many * 0.4 + 3.4, HAY.x, HAY.z)
+      // along the bale, with its face to the fair
+      g.leap([...hops, [HAY.x, HAY.z]], HAY.h, HAY.a + Math.PI / 2, 2.6, () => beside(g, foot), calm) // prettier-ignore
+      return true
+    }
+    return false
+  }
+  out.answers.push({
+    id: 'goats',
+    at: { x: HAY.x, z: HAY.z },
+    boxes: () => [
+      ...goats.map((g) => ({ x: g.x, z: g.z, a: g.a, w: 0.3, d: 0.6, y: 0, h: 1.2 })),
+      { x: HAY.x, z: HAY.z, a: HAY.a, w: 0.5, d: 0.3, y: 0, h: HAY.h },
+    ],
+    touch({ calm, play, me }) {
+      const up = goats.find((g) => g.flying())
+      if (up) {
+        up.down()
+        play('bleat')
+        return ''
+      }
+      if (times++ % 2 === 0 && leap(calm)) {
+        play('hop')
+        play('bleat')
+        return 'A goat jumps up on the hay, and looks round at everybody.'
+      }
+      for (const g of goats) g.look(2.4, me.x, me.z)
+      play('bleat')
+      return 'All six goats look up and bleat.'
+    },
+  })
 }

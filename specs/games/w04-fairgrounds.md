@@ -57,7 +57,7 @@ A green inchworm sits on the biggest pumpkin at the fair. Tap it and it measures
 ## 5. Funhouse mirrors
 Three mirrors stand in a row at the mouth of a tent that is open in front, one tall, one low and one round, each in a frame of its own. Tap one, and AST-3R comes to look.
 - FF-501: In the first AST-3R is twice as tall, in the second half as tall, in the third upside down, as the inside of a spoon shows a face. Each is true to that, and left and right are as in any mirror; in the third they are the other way about as well. AST-3R looks, tips its head, and is pleased; at the next tap it goes on to the next.
-- FF-502: Whoever else passes in front is in them too, in the same way, one at a time in each.
+- FF-502: AST-3R is in a mirror from as far off as the other side of the lane, and doesn't go out of it on the way. Whoever else passes in front is in them too, in the same way, one at a time in each.
 - FF-503: Kept: that it has been found.
 
 ## 6. High striker
@@ -65,10 +65,11 @@ A tower with a bell on top, a pad at its foot, and a mallet. Tap it, and somebod
 - FF-601: A mouse takes the mallet, and the puck goes a quarter of the way up. At the next tap a child, half way. Then a goat, three quarters. Then AST-3R, who has no mallet, only rolls onto the pad: up it goes and rings the bell, and the crowd throws paper. Then the mouse again. The tower is painted in four equal parts, and from the usual view no lamp or pole stands before it, its pad or whoever has a go. Each of the three waits beside it and walks up to the pad for its go.
 - FF-602: If AST-3R is far away, a tap when it is AST-3R's turn brings it over first (TG-14). A tap meanwhile hurries it.
 - FF-603: Kept: whose turn it is.
+- FF-604: Under reduce motion a tap shows how the go came out, for a moment: the puck at its height, and whoever had it by the pad (TG-50).
 
 ## 7. Ribbon goose
 Four prize winners on a table, each with a blue ribbon: a pumpkin, a pie, a jar of jam and an ear of corn. A goose stands beside it, looking the other way.
-- FF-701: At each tap she takes one more ribbon in her beak, from beside its prize, so that she can be seen doing it, looks round, and puts it on. When she has all four, the next tap has her walk off down the lane, wearing the lot, with the small dog who minds the table, and has been asleep beside it, running behind her. After a while she is back, and so are the ribbons.
+- FF-701: At each tap she takes one more ribbon in her beak, from beside its prize, so that she can be seen doing it, looks round, and puts it on. When she has all four, the next tap has her walk off down the lane, wearing the lot, with the small dog who minds the table, and has been asleep beside it, running behind her. After a while she is back, and so are the ribbons. She has the strip before the table to herself: nobody can stand or roll there.
 - FF-702: Kept: how many she has.
 
 ## Proofs
