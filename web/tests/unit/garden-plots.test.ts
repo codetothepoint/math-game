@@ -31,7 +31,7 @@ import * as words from '../../src/stalls/garden-plots/words.ts'
 import { seededRandom } from '../../src/stalls/shared/random.ts'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
 import { keepsTheRules } from '../shop-rules.ts'
-import { kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
+import { kept, open, run, setUp, tidy, wideOf, WINDOWS, type Stand } from '../shop-stand.ts'
 
 beforeEach(setUp)
 afterEach(tidy)
@@ -459,7 +459,7 @@ describe('a touch on the seedlings (GP-05)', () => {
 
 describe('along the fence (GP-17)', () => {
   const tray = (g: Stand, n: number) =>
-    g.key(new RegExp(`tray of ${String(n)} (along the fence|back)`)).middle
+    g.key(new RegExp(`tray of ${String(n)} (in the long row|back)`)).middle
   for (const [shape, window] of Object.entries(WINDOWS))
     it(`a tray goes there by a drag or by taps, one at a time, and can be fetched back (${shape})`, () => {
       const g = stand(window, at(3, { beds: [b(2, 7), b(3, 4), b(3, 5)] }))
@@ -467,7 +467,7 @@ describe('along the fence (GP-17)', () => {
       g.press(NAME.toFence(round(3), 1))
       const strip = tray(g, 13)
       expect(made(g).fence).toBe(1)
-      expect(g.said()).toBe('The tray of 13 goes along the fence, in one long row.')
+      expect(g.said()).toBe('The tray of 13 goes in the long row.')
       // Its plot is grass now: it has no keys, and no bed.
       expect(g.all(/tray of 13$/)).toHaveLength(0)
       expect(g.all(/for the tray of 13/)).toHaveLength(0)
@@ -479,7 +479,7 @@ describe('along the fence (GP-17)', () => {
       expect(made(g).fence).toBe(0)
       // Another takes its place, by taps.
       g.tap(tray(g, 15))
-      expect(g.said()).toBe('The tray of 15. The fence is free for it.')
+      expect(g.said()).toBe('The tray of 15. The long row is free for it.')
       g.tap(strip)
       expect(made(g).fence).toBe(2)
       // Dropped anywhere else it goes back where it came from.
@@ -649,10 +649,110 @@ describe('the opening lines (GP-20)', () => {
     for (const level of LEVELS) {
       const g = stand(WINDOWS.wide, at(level, null))
       expect(g.line()).toBe(OPENINGS[level])
-      expect(OPENINGS[level].split(' ').length).toBeLessThanOrEqual(8)
+      expect(OPENINGS[level].split(' ').length).toBeLessThanOrEqual(level > 1 ? 9 : 8)
       expect(spec).toContain(`**"${OPENINGS[level]}"**`)
       g.game.stop()
     }
+  })
+
+  it('GP-18: at level 4 it has the length of the round’s own rows, as the planter’s board does', () => {
+    // A round for each length there is.
+    const each = new Map(ROUNDS.pool(4).map((d) => [d.row, d]))
+    expect(each.size).toBeGreaterThan(2)
+    for (const d of each.values()) {
+      const g = stand(WINDOWS.wide, kept(4, d.id))
+      expect(g.line()).toBe(`Load every tray that fills rows of ${String(d.row)}`)
+      expect(g.root.getElementById('art')?.textContent).toContain(`rows of ${String(d.row)}`)
+      g.game.stop()
+    }
+  })
+
+  it('GP-17: nothing the player reads or hears calls the long row a fence', () => {
+    const say = JSON.stringify([words.LESSONS, words.REAL, words.RESULT, OPENINGS])
+    const g = round(3)
+    const all = [say, NAME.job(g), NAME.toFence(g, 0), NAME.fromFence(g, 0), NAME.picked(g, 0)]
+    for (const s of [...all, NAME.fenced(g, 0), NAME.job(round(5))]) expect(s).not.toMatch(/fence/i)
+  })
+})
+
+describe('what things are called (GP-17, GP-19)', () => {
+  const windows = [...Object.values(WINDOWS), [568, 320]] as const
+  type Side = readonly [l: number, t: number, r: number, b: number]
+  /** Where a word stands on the drawing. */
+  const spotOf = (t: Element): Side => {
+    const [x, y, size] = ['x', 'y', 'font-size'].map((a) => Number(t.getAttribute(a)))
+    const half = wideOf(t.textContent, size!) / 2
+    return [x! - half, y! - size! * 0.75, x! + half, y! + size! * 0.22]
+  }
+  const named = (g: Stand, text: string): Element | undefined =>
+    [...g.root.querySelectorAll('#art text')].find((t) => t.textContent === text)
+  const clear = (a: Side, r: { x: number; y: number; w: number; h: number }): boolean =>
+    a[2] <= r.x || a[0] >= r.x + r.w || a[3] <= r.y || a[1] >= r.y + r.h
+  const units = (g: Stand, window: readonly [number, number]): number =>
+    Number(g.root.getElementById('art')!.getAttribute('viewBox')!.split(' ')[2]) / window[0]
+
+  it('the strip says one long row while it is empty, and nothing in it when a tray is there', () => {
+    for (const window of windows) {
+      const g = stand(window, at(3, null))
+      const it = named(g, 'one long row')!
+      const [l, , r] = spotOf(it)
+      expect(Number(it.getAttribute('font-size')) / units(g, window)).toBeGreaterThan(13)
+      // No faint mark is under it.
+      const marks = [...it.parentElement!.querySelectorAll('ellipse[fill="#8b5630"]')]
+      expect(marks.length).toBeGreaterThan(2)
+      for (const m of marks) {
+        const [x, rx] = [Number(m.getAttribute('cx')), Number(m.getAttribute('rx'))]
+        expect(x + rx < l || x - rx > r).toBe(true)
+      }
+      // It is still there with a tray in hand, and goes when the tray is planted.
+      g.tap(g.key(/tray of 13 in the long row/).middle)
+      expect(named(g, 'one long row')).toBeDefined()
+      g.press(/tray of 13 in the long row/)
+      expect(named(g, 'one long row')).toBeUndefined()
+      g.game.stop()
+    }
+  })
+
+  it('the shelf says beds found while there is room, clear of every picture and of the next one’s place', () => {
+    const beds = [b(2, 2), b(2, 3), b(2, 4), b(2, 5), b(3, 3), b(3, 5)]
+    for (const window of windows)
+      for (let many = 0; many <= beds.length; many++) {
+        const g = stand(window, at(5, { beds: [b(1, 1)], shelf: beds.slice(0, many) }))
+        const it = named(g, 'beds found')
+        const what = `${String(window)} ${String(many)}`
+        if (many <= 3) expect(it, what).toBeDefined()
+        if (many >= 5) expect(it, what).toBeUndefined()
+        if (it) {
+          expect(Number(it.getAttribute('font-size')) / units(g, window), what).toBeGreaterThan(13)
+          for (const r of it.parentElement!.querySelectorAll(
+            'rect[fill="#fffdf4"], rect[stroke-dasharray]',
+          )) {
+            const [x, y, w, h] = ['x', 'y', 'width', 'height'].map((a) => Number(r.getAttribute(a)))
+            expect(clear(spotOf(it), { x: x!, y: y!, w: w!, h: h! }), what).toBe(true)
+          }
+        }
+        g.game.stop()
+      }
+  })
+
+  it('the long row at level 5 has its tick from the start, and it covers none of its number', () => {
+    for (const window of windows)
+      for (const id of [ROUNDS.fixed[5], '36']) {
+        const g = stand(window, kept(5, id))
+        const it = named(g, `1 × ${String(ROUNDS.pool(5).find((d) => d.id === id)!.trays[0])}`)!
+        const tick = it.nextElementSibling!
+        expect(tick.innerHTML).toContain('#2f9e44')
+        const [x, y] = /translate\(([-\d.]+) ([-\d.]+)/
+          .exec(tick.getAttribute('transform')!)!
+          .slice(1)
+          .map(Number)
+        const r = Number(tick.firstElementChild!.getAttribute('rx'))
+        expect(
+          clear(spotOf(it), { x: x! - r, y: y! - r, w: r * 2, h: r * 2 }),
+          `${String(window)} ${id}`,
+        ).toBe(true)
+        g.game.stop()
+      }
   })
 })
 

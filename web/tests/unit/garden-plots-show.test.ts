@@ -299,7 +299,8 @@ describe('every bed there is (GP-19)', () => {
       run(0.1)
       seen.push(many(g, TICK))
     }
-    expect([...new Set(seen)]).toEqual([0, 1, 2])
+    // The long row has its own from the start.
+    expect([...new Set(seen)]).toEqual([1, 2, 3])
     run(10)
     expect(g.line()).toBe(RESULT.all)
     expect(texts(g).join(' ')).toContain('1 × 12, 2 × 6, 3 × 4')
