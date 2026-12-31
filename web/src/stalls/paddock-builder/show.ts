@@ -61,12 +61,15 @@ export function along(points: readonly Point[], t: number): Point & { readonly d
 /** The one who has found Wangari's headwrap: in front of her, at the end of it that it has pulled down. `t`: how far it has got. */
 export function chewer(given: Given, who: Beast, color: string, t: number, tug: number): string {
   if (t <= 0) return ''
-  const { keeper: k, way } = given.plan()
+  const { keeper: k, way, why } = given.plan()
   const { safe } = given.plan().view
   const beside = way === 'side' || way === 'wide'
   const size = Math.min(1.5, k.k * (beside ? 0.46 : 0.36))
   const foot = Math.min(k.y, given.plan().h - 5)
-  const to = beside ? k.x + 40 * k.k : k.x + 12 * k.k
+  const [wide, , mid] = boxOf(who)
+  // Beside her, but clear of the words on the card where that is next to her.
+  const most = way === 'wide' ? why.x + 6 - (wide / 2 - mid) * size : Infinity
+  const to = beside ? Math.min(most, k.x + 40 * k.k) : k.x + 12 * k.k
   const x = lerp(beside ? to + 40 : to + 90, to, ease(Math.min(1, t * 1.6)))
   // The end of the wrap, from beside her head to its mouth.
   const pull = Math.max(0, Math.min(1, (t - 0.55) * 2.4))

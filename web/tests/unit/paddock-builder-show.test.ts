@@ -129,6 +129,15 @@ describe('too little (§3)', () => {
     expect(g.played).toContain('munch')
     expect(done(1, { w: 7, h: 3 }).line()).toBe(RESULT.one)
   })
+  it('says so when there isn’t enough for even one of them, in every window', () => {
+    for (const window of Object.values(ALL)) {
+      const g = done(1, { w: 3, h: 2 }, window, '28: 6 pony')
+      expect(g.line(), String(window)).toBe('Not yet. Nobody has enough grass.')
+      expect(patches(g)).toBe(0)
+      expect(g.said()).toContain('0 of 6 ponies have enough grass.')
+      g.game.stop()
+    }
+  })
   it('PB-11: Change it gives the paddock back as it was, and the second try counts for nothing', () => {
     const g = done(1, { w: 8, h: 2 })
     const { climb, stars } = g.state() as { climb: number; stars: number }

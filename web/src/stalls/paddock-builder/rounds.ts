@@ -97,7 +97,8 @@ export const fed = (p: Pen, w: Work): readonly number[] =>
 
 export type Kind =
   | 'right'
-  /** Levels 1 to 3: some, or just one, without grass. */
+  /** Levels 1 to 3: all of them, some, or just one, without enough grass. */
+  | 'none'
   | 'some'
   | 'one'
   /** Level 5: whose side is too small. */
@@ -145,9 +146,11 @@ export function judge(p: Pen, w: Work): End {
           : a > 0
             ? 'first'
             : 'second'
-        : a === 1
-          ? 'one'
-          : 'some'
+        : a === p.herds[0]?.n
+          ? 'none'
+          : a === 1
+            ? 'one'
+            : 'some'
   return { kind, right: kind === 'right', sized: kind === 'right', closed: true }
 }
 
@@ -271,40 +274,50 @@ function sized(id: string): Pen {
   const [sides = '', list = ''] = id.split(': ')
   const [side = 0, other = 0] = sides.split(' x ').map(Number)
   const who = BEASTS[(side * 5 + other) % BEASTS.length] ?? 'goat'
+  const area = side * other
   const p: Pen = Object.freeze({
     id,
     job: 'sized',
     level: 4,
     roll: 2 * (side + other),
-    herds: [{ who, n: 3 + ((side + other) % 3) }],
-    area: side * other,
+    // No more than the right paddock has grass for.
+    herds: [{ who, n: Math.min(3 + ((side + other) % 3), Math.floor(area / NEEDS[who])) }],
+    area,
     side,
     other,
     rolls: list.split(', ').map(Number),
   })
   return p
 }
+/** Where the right roll and the two wrong ones stand on the shelf. */
+const ORDERS = [
+  [0, 1, 2],
+  [1, 0, 2],
+  [1, 2, 0],
+  [2, 0, 1],
+  [0, 2, 1],
+  [2, 1, 0],
+] as const
 function level4(): string[] {
   const all: string[] = []
   for (let a = 4; a <= 12; a++)
     for (let b = 5; b <= RULE; b++) {
       if (a === b || a * b > 240) continue
       const right = 2 * (a + b)
-      const turn = a * 7 + b * 3
-      // Half the way round, or two sides and one.
-      const less = [a + b, a + 2 * b, 2 * a + b][turn % 3] ?? a + b
-      const rolls = [right, less, a * b]
-      if (new Set(rolls).size < 3) continue
-      // Where the right one stands says nothing.
-      const at = turn % 6
-      const order = [
-        [0, 1, 2],
-        [1, 0, 2],
-        [1, 2, 0],
-        [2, 0, 1],
-        [0, 2, 1],
-        [2, 1, 0],
-      ][at] ?? [0, 1, 2]
+      const can = (...by: readonly number[]): number[] => by.filter((n) => n !== LESSON.yards)
+      // Too short: two sides and one, or half the way round. Too long: the sides multiplied, or the way round counted twice.
+      const three = [a + 2 * b, 2 * a + b]
+      const short = can(a + b, ...(b % 2 ? three : three.toReversed()))
+      const long = can(...new Set([a * b, 2 * right]))
+      // By turns the right one is the shortest, the middle one and the longest, and in each place on the shelf.
+      const turn = all.length
+      const wrong = [long, [short[turn % 2], long[turn % 4 < 2 ? 0 : 1] ?? long[0]], short][
+        turn % 3
+      ]
+      const [one, other] = wrong ?? []
+      if (one === undefined || other === undefined) continue
+      const rolls = [right, one, other]
+      const order = ORDERS[Math.floor(turn / 3) % ORDERS.length] ?? ORDERS[0]
       all.push(`${String(a)} x ${String(b)}: ${order.map((i) => String(rolls[i])).join(', ')}`)
     }
   return all

@@ -66,14 +66,17 @@ export function read(was: unknown, p: Pen): Work | null {
 
 /** FR-04: how far beside a thing a finger may come down, and how near to a place it may let go. */
 const [NEAR_BY, DROP] = [16, 40]
-/** How far over the finger a thing is while it is held. */
-const LIFT = 12
+/** How far over the finger a thing is while it is held, and how far a finger may move in a tap. */
+const [LIFT, TAP] = [12, 9]
+const apart = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y)
 type Held =
   | {
       readonly what: 'corner' | 'mid' | 'far'
       /** From the finger to what it holds. */
       readonly dx: number
       readonly dy: number
+      /** It came down on none of the grips, so there is nothing to follow it until it has gone further than a tap does. */
+      readonly bare: boolean
       readonly was: Work
       readonly start: Point
       at: Point
@@ -275,10 +278,10 @@ function make(shop: Shop): ShopGame<Pen> {
     put(gripG, g.job === 'sized' ? 'far' : 'corner', true)
     put(midG, 'mid', g.job === 'two')
   }
-  /** What a finger holds is a little over it. */
+  /** What a finger holds is a little over it, once it has gone further than a tap does: a finger that shakes changes nothing. */
   const aim = (h: Extract<Held, { dx: number }>): Point => {
-    const far = Math.hypot(h.at.x - h.start.x, h.at.y - h.start.y)
-    return { x: h.at.x + h.dx, y: h.at.y + h.dy - (h.what === 'corner' ? Math.min(LIFT, far) : 0) }
+    const up = h.what === 'corner' ? clamp(apart(h.at, h.start) - TAP, 0, LIFT) : 0
+    return { x: h.at.x + h.dx, y: h.at.y + h.dy - up }
   }
   function drawHeld(): void {
     const h = held
@@ -315,9 +318,10 @@ function make(shop: Shop): ShopGame<Pen> {
   }
 
   // ── moves ──
+  const same = (a: Work, b: Work): boolean =>
+    Object.keys(a).every((k) => a[k as keyof Work] === b[k as keyof Work])
   function set(next: Work): boolean {
-    const was = work
-    if (Object.keys(next).every((k) => next[k as keyof Work] === was[k as keyof Work])) return false
+    if (same(next, work)) return false
     work = next
     if (shop.calm) size = { w: work.w, h: work.h, mid: work.mid, far: work.far }
     return true
@@ -334,13 +338,19 @@ function make(shop: Shop): ShopGame<Pen> {
     const grew = left(now(), work) < left(now(), was) || work.far > was.far
     shop.play(grew ? 'clack' : 'tick')
   }
-  /** The corner to a place, in squares as they are kept. */
-  const corner = (w: number, h: number): Work => ({
+  /** The corner to a place, in squares as they are kept. In a drag the middle fence stays where that found it, as far as it can. */
+  const corner = (w: number, h: number, mid = work.mid): Work => ({
     ...work,
     w,
     h,
-    mid: now().job === 'two' ? clamp(work.mid, 1, w - 1) : 0,
+    mid: now().job === 'two' ? clamp(mid, 1, w - 1) : 0,
   })
+  /** What a finger holds is let go of, and all is as it was before. */
+  function letGo(): void {
+    const h = held
+    held = null
+    if (h && 'was' in h) set(h.was)
+  }
   function step(next: Work): void {
     if (!live()) return
     const was = work
@@ -479,6 +489,7 @@ function make(shop: Shop): ShopGame<Pen> {
     return off < far ? 'mid' : 'corner'
   }
   const finger: Finger = {
+    atOnce: true, // FR-04
     down(a) {
       held = null
       if (!live()) return
@@ -494,8 +505,8 @@ function make(shop: Shop): ShopGame<Pen> {
             return
           }
       const what = under(a)
-      const hold = (what: 'corner' | 'mid' | 'far', dx: number, dy: number): void => {
-        held = { what, dx, dy, was: work, start: a, at: a, moved: false, stuck: false }
+      const hold = (what: 'corner' | 'mid' | 'far', dx: number, dy: number, bare = false): void => {
+        held = { what, dx, dy, bare, was: work, start: a, at: a, moved: false, stuck: false }
       }
       if (what) {
         const [c, r] = seen(work.w, work.h)
@@ -514,16 +525,17 @@ function make(shop: Shop): ShopGame<Pen> {
         else if (
           within({ x: d.x, y: d.foot - g.side * d.s, w: RULE * d.s, h: g.side * d.s + 33 }, a, 6)
         )
-          hold('far', 0, 0)
+          hold('far', 0, 0, true)
         return
       }
       // PB-01: a drag can begin on any square.
       if (within({ x: f.x, y: f.y, w: f.cols * f.s, h: f.rows * f.s }, a, 4))
-        hold('corner', f.out, OUT)
+        hold('corner', f.out, OUT, true)
     },
     move(a) {
       const h = held
       if (!h || !live() || !('start' in h)) return
+      if (!h.moved && 'bare' in h && h.bare && apart(a, h.start) <= TAP) return
       if (!h.moved) {
         h.moved = true
         shop.play('lift')
@@ -552,7 +564,7 @@ function make(shop: Shop): ShopGame<Pen> {
       const c = clamp(to((k.x - f.out - f.x) / f.s, c0), 1, f.cols)
       const r = clamp(to((k.y - OUT - f.y) / f.s, r0), 1, f.rows)
       const [w, y] = seen(c, r)
-      if (set(corner(...nearest(g, w, y)))) click(was)
+      if (set(corner(...nearest(g, w, y), h.was.mid))) click(was)
       // PB-03: pulled on past what there is, the roll rattles once.
       const stuck = !allowed(g, w, y) && (g.job !== 'two' || w >= 2)
       if (stuck && !h.stuck) shake()
@@ -562,6 +574,7 @@ function make(shop: Shop): ShopGame<Pen> {
       const h = held
       held = null
       if (!h || !live()) return
+      stale = true
       const g = now()
       const { field: f, ground: d } = p()
       if (!('start' in h)) {
@@ -578,10 +591,10 @@ function make(shop: Shop): ShopGame<Pen> {
         }
         return
       }
-      if (h.moved && far) {
-        const same = h.was
-        if (Object.keys(same).some((k) => same[k as keyof Work] !== work[k as keyof Work])) done()
-        else refresh()
+      // Whatever it has changed is kept, however little it moved. Otherwise so little is a tap.
+      if (h.moved && (far || !same(h.was, work))) {
+        if (same(h.was, work)) refresh()
+        else done()
         return
       }
       if (h.what === 'far') {
@@ -606,10 +619,8 @@ function make(shop: Shop): ShopGame<Pen> {
     },
     cancel() {
       const h = held
-      held = null
-      if (!pen || show || !h) return
-      if ('was' in h) set(h.was)
-      refresh()
+      letGo()
+      if (pen && !show && h) refresh()
     },
   }
 
@@ -681,7 +692,8 @@ function make(shop: Shop): ShopGame<Pen> {
     },
     finger,
     layout() {
-      held = null
+      // Nothing lies any more where a finger took hold of it.
+      letGo()
       q = null
       if (!pen) return
       refresh()

@@ -117,8 +117,11 @@ describe('the rounds', () => {
     }
     expect(cost('wall', 8, 4)).toBe(16)
   })
-  it('PB-19: at level 4 the rolls are the right one, one too short and one that comes of multiplying', () => {
-    const at = [0, 0, 0]
+  it('PB-19: at level 4 each wrong roll comes of a slip, and neither its size nor its place gives the right one away', () => {
+    const [at, rank] = [
+      [0, 0, 0],
+      [0, 0, 0],
+    ]
     for (const p of all(4)) {
       const [a, b] = [p.side, p.other]
       expect(a >= 4 && a <= 12 && b >= 5 && b <= 20 && a !== b, p.id).toBe(true)
@@ -127,16 +130,26 @@ describe('the rounds', () => {
       expect(new Set(p.rolls).size, p.id).toBe(3)
       const others = p.rolls.filter((r) => r !== 2 * (a + b))
       expect(others, p.id).toHaveLength(2)
-      expect(others, p.id).toContain(a * b)
-      expect(
-        others.filter((r) => [a + b, a + 2 * b, 2 * a + b].includes(r)).length,
-        p.id,
-      ).toBeGreaterThanOrEqual(1)
+      for (const r of others)
+        expect(
+          r < p.roll ? [a + b, a + 2 * b, 2 * a + b] : [a * b, 4 * (a + b)],
+          `${p.id}: ${String(r)}`,
+        ).toContain(r)
       const i = p.rolls.indexOf(p.roll)
       at[i] = (at[i] ?? 0) + 1
+      const less = others.filter((r) => r < p.roll).length
+      rank[less] = (rank[less] ?? 0) + 1
     }
-    // Where it stands on the shelf says nothing.
-    for (const n of at) expect(n / all(4).length).toBeGreaterThan(0.2)
+    for (const n of [...at, ...rank]) {
+      expect(n / all(4).length).toBeGreaterThan(0.3)
+      expect(n / all(4).length).toBeLessThan(0.37)
+    }
+  })
+  it('PB-19: the paddock of level 4 has grass for all who come', () => {
+    for (const p of all(4)) {
+      expect(needs(p.herds[0]!), p.id).toBeLessThanOrEqual(p.area)
+      expect(p.herds[0]!.n, p.id).toBeGreaterThanOrEqual(3)
+    }
   })
   it('PB-20: at level 5 one to three depths are right, and equal halves do in no more than one round in three', () => {
     let half = 0
@@ -172,6 +185,14 @@ describe('the judge', () => {
     expect(judge(p, work({ w: 7, h: 3 })).kind).toBe('one') // 21 squares: five have a patch
     expect(judge(p, work({ w: 5, h: 4 })).kind).toBe('one')
     expect(judge(p, work({ w: 8, h: 2 })).kind).toBe('some')
+    // Not even one has enough.
+    expect(judge(p, work({ w: 3, h: 1 })).kind).toBe('none')
+    expect(judge(p, work({ w: 4, h: 1 })).kind).toBe('some')
+    expect(words.resultOf(p, judge(p, work({ w: 3, h: 1 })))).toBe(
+      'Not yet. Nobody has enough grass.',
+    )
+    for (const line of Object.values(words.RESULT))
+      expect(spec).toContain(`"${line.replaceAll('’', "'")}"`)
     const two = penOf(5)
     expect(judge(two, work({ w: 9, h: 4, mid: 4 })).kind).toBe('right')
     expect(judge(two, work({ w: 9, h: 4, mid: 3 })).kind).toBe('first')
@@ -322,6 +343,11 @@ describe('the words', () => {
   })
   it('PB-10, PB-18 to PB-20: the math is true, and is the spec’s', () => {
     expect(words.grassMath(5, 4)).toBe('5 × 4 = 20 squares')
+    expect(words.grassMath(1, 1)).toBe('1 × 1 = 1 square')
+    const read = (w: Partial<Work>): string =>
+      words.NAME.end(penOf(1), work(w), judge(penOf(1), work(w)))
+    expect(read({ w: 3, h: 1 })).toBe('1 row of 3 is 3 squares. 0 of 6 goats have enough grass.')
+    expect(read({ w: 4, h: 2 })).toMatch(/^2 rows of 4 is 8 squares\./)
     expect(words.needMath({ who: 'goat', n: 6 })).toBe('6 goats × 4 = 24 squares')
     expect(words.fenceMath(penOf(1), 6, 4)).toBe('2 × (6 + 4) = 20 yards')
     expect(words.fenceMath(penOf(3), 4, 8)).toBe('4 + 8 + 4 = 16 yards')

@@ -143,7 +143,12 @@ export function showSized(given: Given): Showing {
             { x: g.x + w + 20, y: top },
             { x: g.x + w + 48, y: top + h * 0.62 },
           ]
-        : [to, { x: g.x + w * 0.4, y: top + 8 }, { x: g.x + w * 0.62, y: top - 6 }]
+        : [
+            to,
+            { x: g.x + w * 0.4, y: top + 8 },
+            // Not with its ears under the buttons at the top.
+            { x: g.x + w * 0.62, y: Math.max(top - 6, 54 + bh * k) },
+          ]
     const p = gone
       ? along(out, ease(stroll))
       : along([from, { x: g.x + Math.min(w * 0.7, w - 6), y: top - 2 }, to], ease(t))

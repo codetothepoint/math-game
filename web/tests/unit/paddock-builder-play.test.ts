@@ -165,6 +165,88 @@ describe('pulling the corner (PB-01 to PB-03)', () => {
     expect(art(g)).toContain('3 yd')
     expect(made(g)).toMatchObject({ w: 3, h: 4 })
   })
+  it('FR-04: the grip goes with the finger from its first movement, and a finger that shakes in a tap changes nothing', () => {
+    for (const [name, window] of Object.entries(ALL))
+      for (const level of [1, 3, 5] as const) {
+        const { field: f } = planOf(penOf(level), window)
+        const g = stand(level, window)
+        const was = startOf(penOf(level))
+        const [c0, r0] = f.turned ? [was.h, was.w] : [was.w, was.h]
+        const [k0, k] = [grips(g).at(-1)!, gripAt(f, c0, r0)]
+        const at = `${name} ${String(level)}`
+        g.send('down', xy(k))
+        g.send('move', xy(k, 3, 2))
+        run(0.02)
+        const now = grips(g).at(-1)!
+        expect(now[0] - k0[0], at).toBeCloseTo(3, 0)
+        expect(now[1] - k0[1], at).toBeCloseTo(2, 0)
+        // As far as a tap may shake, whichever way, and home again.
+        for (const [dx, dy] of [
+          [0, -8.5],
+          [-8.5, 0],
+          [0, 8.5],
+          [6, 6],
+        ] as const) {
+          g.send('move', xy(k, dx, dy))
+          run(0.02)
+        }
+        const yards = (): string =>
+          art(g)
+            .filter((t) => t.endsWith(' yd'))
+            .join()
+        const before = yards()
+        g.send('up', xy(k, 1, 1))
+        run(0.4)
+        // It has done what a finger that is still does, and the grip is back at the corner.
+        const still = stand(level, window)
+        expect(before, at).toBe(
+          art(still)
+            .filter((t) => t.endsWith(' yd'))
+            .join(),
+        )
+        still.tap(xy(k, 1, 1))
+        expect(made(g), at).toEqual(made(still))
+        const { w, h } = made(g)
+        const to = f.turned ? gripAt(f, h, w) : gripAt(f, w, h)
+        const home = grips(g).at(-1)!
+        expect(Math.hypot(home[0] - to.x, home[1] - to.y), at).toBeLessThan(1)
+        // A tap on a square that shakes puts the corner there, and only when it is over.
+        const [c, r, then] = [4, 2, yards()]
+        const a: Size = [f.x + (c - 0.5) * f.s, f.y + (r - 0.4) * f.s]
+        g.send('down', a)
+        g.send('move', [a[0] + 5, a[1] - 4])
+        run(0.1)
+        expect(yards(), at).toBe(then)
+        g.send('up', [a[0] + 3, a[1] + 3])
+        run(0.4)
+        expect(made(g), at).toMatchObject(f.turned ? { w: r, h: c } : { w: c, h: r })
+        g.game.stop()
+      }
+  })
+  it('what is seen is what is kept when the window turns in the middle of a drag', () => {
+    const { field: f } = planOf(penOf(1), WINDOWS.wide)
+    const g = stand(1, WINDOWS.wide, { w: 3, h: 4 })
+    const k = gripAt(f, 3, 4)
+    g.send('down', xy(k))
+    g.send('move', xy(k, f.s, 0))
+    g.send('move', xy(k, 2 * f.s, 0))
+    run(0.1)
+    expect(art(g)).toContain('5 yd')
+    window.dispatchEvent(new Event('resize'))
+    run(0.4)
+    expect(made(g)).toMatchObject({ w: 3, h: 4 })
+    const seen = (): string[] => art(g).filter((t) => t.endsWith(' yd'))
+    expect(seen()).toEqual(['3 yd', '4 yd'])
+    // The rest of that touch is nobody's.
+    g.send('move', xy(k, 3 * f.s, 0))
+    g.send('up', xy(k, 3 * f.s, 0))
+    run(0.4)
+    expect(seen()).toEqual(['3 yd', '4 yd'])
+    expect(made(g)).toMatchObject({ w: 3, h: 4 })
+    // And the next is as ever.
+    slow(g, xy(k), xy(k, f.s, 12))
+    expect(made(g)).toMatchObject({ w: 4, h: 4 })
+  })
   it('PB-02: the roll gets thinner as the paddock grows, and is a plain post on its board in the end', () => {
     const pickets = (w: number, h: number): number => {
       const g = stand(1, WINDOWS.wide, { w, h })
@@ -249,6 +331,19 @@ describe('the barn, and two kinds (PB-18, PB-20)', () => {
     slow(g, xy(gripAt(f, 8, 4)), xy(gripAt(f, 3, 4), 0, 12))
     expect(made(g)).toMatchObject({ w: 3, h: 4, mid: 2 })
   })
+  it('PB-20: in and out again in one drag, the corner leaves the middle fence where it was', () => {
+    const { field: f } = planOf(penOf(5), WINDOWS.wide)
+    const g = stand(5, WINDOWS.wide, { w: 8, h: 4, mid: 5 })
+    const k = gripAt(f, 8, 4)
+    g.send('down', xy(k))
+    for (const n of [1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1, 0]) {
+      g.send('move', xy(k, -n * f.s, 12))
+      run(0.02)
+    }
+    g.send('up', xy(k, 0, 12))
+    run(0.3)
+    expect(made(g)).toMatchObject({ w: 8, h: 4, mid: 5 })
+  })
 })
 
 describe('a field too big to count (PB-19)', () => {
@@ -288,6 +383,43 @@ describe('a field too big to count (PB-19)', () => {
       expect(made(g)).toMatchObject({ pick: 2 })
       expect(more.w).toBeGreaterThanOrEqual(48)
     })
+  it('FR-04: the fence follows a small pull too, and what is seen is kept; a tap that shakes is a tap', () => {
+    for (const [name, window] of Object.entries(ALL)) {
+      const p = penOf(4)
+      const { ground: d, shelf } = planOf(p, window)
+      const g = stand(4, window, { far: 9 })
+      const mid = d.foot - (p.side * d.s) / 2
+      const x = d.x + 9 * d.s
+      const k0 = grips(g)[0]!
+      g.send('down', [x, mid])
+      g.send('move', [x + 3, mid])
+      run(0.02)
+      expect(grips(g)[0]![0] - k0[0], name).toBeCloseTo(3, 0)
+      g.send('move', [x + 8, mid])
+      run(0.3)
+      // Where a yard is that short, the fence has gone one further, and stays there.
+      const gone = art(g).includes('10 yards')
+      g.send('up', [x + 8, mid])
+      run(0.3)
+      if (gone) expect(made(g), name).toMatchObject({ far: 10 })
+      expect(art(g), name).toContain(`${String(made(g).far)} yards`)
+      expect(grips(g)[0]![0], name).toBeCloseTo(d.x + made(g).far * d.s, 0)
+      // Out on the grass, a finger that shakes sets it where it came down.
+      const a: Size = [d.x + 15 * d.s, mid]
+      g.send('down', a)
+      g.send('move', [a[0] + 3, a[1] - 5])
+      g.send('up', a)
+      run(0.3)
+      expect(made(g), name).toMatchObject({ far: 15 })
+      const r = onShelf(shelf, 3)[2]!
+      g.send('down', [r.x + r.w / 2, r.y + r.h / 2])
+      g.send('move', [r.x + r.w / 2 + 6, r.y + r.h / 2 - 5])
+      g.send('up', [r.x + r.w / 2 + 6, r.y + r.h / 2 - 5])
+      run(0.3)
+      expect(made(g), name).toMatchObject({ pick: 2 })
+      g.game.stop()
+    }
+  })
   it('a finger on − and + does what the keys do', () => {
     const { less, more } = planOf(penOf(4), WINDOWS.wide)
     const g = stand(4, WINDOWS.wide, { far: 9 })

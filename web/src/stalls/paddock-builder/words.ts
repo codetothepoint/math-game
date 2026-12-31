@@ -59,6 +59,7 @@ export function openingOf(p: Pen): string {
 // ── what Wangari says (§3) ──
 export const RESULT: Readonly<Record<Kind | 'rightSized', string>> = {
   right: 'Yes. Everybody has enough grass.',
+  none: 'Not yet. Nobody has enough grass.',
   some: 'Not yet. Some have no grass.',
   one: 'Not yet. One has no grass.',
   first: 'Not yet. The goats need more grass.',
@@ -117,9 +118,10 @@ export const MORE = 'The same fence can go round more.'
 /** Level 5, where more isn’t always what is wanted. */
 export const MID = 'The middle fence can move.'
 export const OTHER = 'The same fence can make another shape.'
+const squares = (n: number): string => `${String(n)} ${n === 1 ? 'square' : 'squares'}`
 /** As the paddock is seen: so many rows, and so many squares in each. */
 export const grassMath = (rows: number, cols: number): string =>
-  `${String(rows)} × ${String(cols)} = ${String(rows * cols)} squares`
+  `${String(rows)} × ${String(cols)} = ${squares(rows * cols)}`
 export const needMath = (h: Herd): string =>
   `${herdOf(h)} × ${String(NEEDS[h.who])} = ${String(needs(h))} squares`
 /** By its rows and columns, as they are seen. */
@@ -140,7 +142,6 @@ export const roundAsk = (p: Pen, far: number): string => {
 }
 
 // ── for a screen reader, and on the keys ──
-const squares = (n: number): string => `${String(n)} ${n === 1 ? 'square' : 'squares'}`
 export const NAME = {
   job(p: Pen): string {
     if (p.job === 'sized')
@@ -181,7 +182,7 @@ export const NAME = {
       .map((h, i) => {
         const cols = p.job === 'two' ? (i === 0 ? w.mid : w.w - w.mid) : w.w
         const [rows, across] = turned ? [cols, w.h] : [w.h, cols]
-        return `${String(rows)} rows of ${String(across)} is ${squares(got[i] ?? 0)}. ${String(n[i] ?? 0)} of ${herdOf(h)} ${n[i] === 1 ? 'has' : 'have'} enough grass.`
+        return `${String(rows)} ${rows === 1 ? 'row' : 'rows'} of ${String(across)} is ${squares(got[i] ?? 0)}. ${String(n[i] ?? 0)} of ${herdOf(h)} ${n[i] === 1 ? 'has' : 'have'} enough grass.`
       })
       .join(' ')
   },
