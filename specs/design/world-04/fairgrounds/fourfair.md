@@ -40,7 +40,7 @@ One unit is a little over a metre. x runs east, z runs south, and (0, 0) is the 
 | The giant vegetables | on a long table beside the Science Fair, about (12.4, -25) | A carrot, a cucumber and a leek longer than AST-3R, and on the grass beside them, about (17.6, -23), a pumpkin as high as a person |
 | The show ring | west of Paddock Builder, about (-33.4, 18.4) | A round rail in red and white, sand inside, three pigs |
 | The mirror tent | on the outer lane in the south, its front about (-1, 19) | Purple and pale gold, open to the lane |
-| The high striker | east of the middle floor, about (11.2, -2.4), clear of the lane | |
+| The high striker | east of the middle floor, about (9.6, -3.4), clear of the lane | Turned to the usual view |
 | The prize table | on the outer lane in the east, about (21, -8.6), facing the lane | Under an awning |
 | **The landing** | a stage on the river's east bank, about (-43, -6.4) | Level with the way to it and with the steamer's deck (TS-43, TS-55). An arch over the way, with canvas in the tents' colors, says "Fourfair" on both sides |
 | The river | along the west | The great river, about 9 wide here, with green country beyond |
@@ -88,10 +88,12 @@ Three puzzles and four surprises: `specs/games/w04-fairgrounds.md`.
 
 | | Game | Where (x, z) | What it belongs to |
 |---|------|--------------|--------------------|
-| 1 | Four colors | about (8.2, -10.4) | Garrett's table: a model of the fair's tents on a trestle with four pots of paint, beside the tiled map |
-| 2 | Three sticks | about (12.4, -25) | The giant vegetables' table, with the three sticks leaning on it |
-| 3 | Pig pens | about (-33.4, 18.4) | The show ring |
-| 4 | Inchworm | beside that table, on the pumpkin | The pumpkin |
-| 5 | Funhouse mirrors | about (-1, 19) | The mirror tent |
-| 6 | High striker | about (11.2, -2.4) | The middle of the fair |
-| 7 | Ribbon goose | about (21, -8.6) | The prize table |
+| 1 | Four colors | (8.2, -10.4) | Garrett's table: a model of six tents on a trestle, with four pots of paint on a plank, beside the tiled map. He stands to its left or behind it, so that it can be seen |
+| 2 | Three sticks | (12.4, -25.1) | The giant vegetables' table, with the three sticks leaning on its front, toward the lane |
+| 3 | Pig pens | (-33.4, 18.4) | The show ring, with three ropes across it and its pigs in their pens. AST-3R stops at its rail, toward the lane |
+| 4 | Inchworm | (17.6, -23.3) | The pumpkin, and the grower's little bench beside it, about (19.8, -22.6) |
+| 5 | Funhouse mirrors | (-1, 19) | The mirror tent. The three stand 0.6 before its front, 2.15 apart, since its back can't be seen from the usual view |
+| 6 | High striker | (9.6, -3.4) | The middle of the fair, with the mouse to the left of it, and the goat and the child to the right |
+| 7 | Ribbon goose | (21, -8.6) | The prize table: the goose before its left end, the dog asleep by its right. She goes off down the lane to the south, and comes back the same way |
+
+With all seven the fair has about 645,000 triangles, 9% more than without, and 17 more things to draw, about 225 in all; 285 is the most it may have (TG-16).

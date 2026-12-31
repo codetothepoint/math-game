@@ -209,7 +209,14 @@ export function make({ add, many, calm, play, keep, player }) {
         out = wayTo(a[0], a[2]),
         home = wayTo(b[0], b[2])
       // home by another way: round the other side of whatever is there
-      lay([...from, ...first(what, out), ...over, ...downAt(home).reverse(), ...roundTop(home, HOME[0] + 0.5), ...rest])
+      lay([
+        ...from,
+        ...first(what, out),
+        ...over,
+        ...downAt(home).reverse(),
+        ...roundTop(home, HOME[0] + 0.5),
+        ...rest,
+      ])
       t = calm ? 99 : 0
       made = 0
       since = 0
