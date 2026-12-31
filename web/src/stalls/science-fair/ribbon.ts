@@ -1,0 +1,145 @@
+// Science Fair's ribbons (specs/stalls/w04-science-fair.md SN-04): a rosette with two tails, on its cushion under a card that says who
+// it is for.
+import { box, oval, path } from '../../town-games/draw.ts'
+import type { Rect } from '../shop/kind.ts'
+import { at, card, DARK, fade, GLOW, rows, slotBox, slotSays, TEAMS, words } from './pen.ts'
+import type { Prize, Sum } from './plan.ts'
+import type { Fair } from './rounds.ts'
+import { SIGN } from './words.ts'
+import type { Slot } from './work.ts'
+
+const HUE = {
+  blue: ['#3d86d6', '#74b0ee', '#123f76'],
+  red: ['#e2513f', '#f5897b', '#7c170c'],
+  gold: ['#f2b52a', '#ffd970', '#7a4a00'],
+} as const
+export type Hue = keyof typeof HUE
+export const hueOf = (f: Fair, r: number): Hue =>
+  f.level === 5 ? 'gold' : r === 0 ? 'blue' : 'red'
+const NUMBER: Readonly<Record<Hue, string>> = { blue: '1', red: '2', gold: '1' }
+
+/** About 40 wide and 62 high, the middle of its rosette at 0, 0. */
+export function rosette(hue: Hue): string {
+  const [fill, light, ink] = HUE[hue]
+  const petals = Array.from({ length: 12 }, (_, i) => {
+    const a = (i / 12) * Math.PI * 2
+    return oval(Math.cos(a) * 15, Math.sin(a) * 15, 5.6, 5.6, { fill, ink, w: 2.4 })
+  }).join('')
+  return (
+    path('M-3 8L-13 40L-6 36L-1 43L6 12Z', { fill: light, ink, w: 2.8 }) +
+    path('M3 8L13 40L6 36L1 43L-6 12Z', { fill, ink, w: 2.8 }) +
+    petals +
+    oval(0, 0, 15.5, 15.5, { fill, w: 0 }) +
+    oval(0, 0, 11, 11, { fill: '#fffdf4', ink, w: 2.6 }) +
+    `<text x="0" y="5.4" font-size="15" text-anchor="middle" fill="${ink}">${NUMBER[hue]}</text>`
+  )
+}
+/** A small one, where a line of the ledger or a letter has it. */
+export const badge = (x: number, y: number, hue: Hue, k = 0.5): string => at(x, y, rosette(hue), k)
+const cushion = (x: number, y: number, k: number): string =>
+  at(
+    x,
+    y,
+    path('M-27 26Q-31 16 -26 7Q0 13 26 7Q31 16 27 26Q31 34 27 42Q0 37 -27 42Q-31 34 -27 26Z', {
+      fill: '#b45a9c',
+      ink: '#5a1f4b',
+      w: 3,
+    }) + path('M-18 15Q0 19 18 15', { ink: '#d98cc6', w: 3 }),
+    k,
+  )
+
+export interface PrizeLook {
+  readonly hue: Hue
+  /** Every line is written, so it can be given. */
+  readonly lit: boolean
+  /** It has gone to somebody, or is in hand. */
+  readonly gone: boolean
+  /** Tapped, and waiting for who gets it. */
+  readonly picked: boolean
+  /** 0 to 1, over and over, while it waits to be given. */
+  readonly pulse: number
+}
+const WHO = { blue: SIGN.blue, red: SIGN.red, gold: SIGN.gold } as const
+export function prizeCard({ all, at: p, k }: Prize, look: PrizeLook): string {
+  const { hue, lit, gone, picked, pulse } = look
+  const [, , ink] = HUE[hue]
+  const [name, who] = WHO[hue]
+  const glows = lit && !gone
+  const upright = Math.abs(p.x - all.x - all.w / 2) < 1
+  const size = Math.max(14, Math.min(17, all.h * 0.2))
+  const x = upright ? all.x + all.w / 2 : (p.x + 28 * k + all.x + all.w - 2) / 2
+  const w = upright ? all.w - 10 : all.x + all.w - 4 - p.x - 28 * k
+  const top = p.y + 43 * k
+  // The name of the ribbon has a row of its own.
+  const set = (size: number): { readonly svg: string; readonly high: number } => {
+    const lead = 1.12 * size
+    const under = rows(x, 0, w, size, who, ink, 1.12)
+    const high = under.high + lead
+    const mid = upright ? (top + all.y + all.h - 4) / 2 : all.y + all.h / 2
+    const from = mid - high / 2
+    return {
+      high,
+      svg:
+        rows(x, from + lead / 2, w + 12, size, name, ink).svg +
+        rows(x, from + lead + under.high / 2, w, size, who, ink, 1.12).svg,
+    }
+  }
+  const room = upright ? all.y + all.h - top : all.h - 4
+  const text = [size, size - 1, 14].map(set).find((q) => q.high <= room) ?? set(14)
+  return (
+    (glows
+      ? box(all.x - 4, all.y - 4, all.w + 8, all.h + 8, 15, {
+          fill: GLOW,
+          w: 0,
+          more: `opacity="${(0.45 + pulse * 0.5).toFixed(2)}"`,
+        })
+      : '') +
+    card(all, picked ? '#fff0b0' : '#fffdf4', picked ? '#d58a00' : '#8a5426') +
+    cushion(p.x, p.y, k * 0.96) +
+    (gone
+      ? `<g opacity=".2">${at(p.x, p.y, rosette(hue), k)}</g>`
+      : fade(lit ? 1 : 0.5, at(p.x, p.y, rosette(hue), k * (glows ? 1 + pulse * 0.06 : 1)))) +
+    text.svg
+  )
+}
+
+/** SN-17: by how much it was won. */
+export function wonCard({ all, slot }: Sum, s: Slot | null, lit: boolean): string {
+  const [won, inch, over] = SIGN.won
+  const mid = slot.y + slot.h / 2
+  // The words go round the slot as they would be said.
+  const low = slot.y + slot.h
+  return (
+    card(all, lit ? '#fff6d4' : '#fffdf4', lit ? '#d58a00' : '#8a5426') +
+    words(slot.x - 5, mid, 14, won, DARK, 'end') +
+    slotBox(slot, lit) +
+    slotSays(slot.x + slot.w / 2, mid, s, Math.min(20, (slot.h - 7) / 1.62)) +
+    words(slot.x + slot.w + 5, mid, 14, inch) +
+    rows(all.x + all.w / 2, (low + all.y + all.h) / 2, all.w - 6, 14, over, DARK, 1.06).svg
+  )
+}
+/** SN-18: how much a team grew. */
+export function teamCard(
+  { all, slot }: Sum,
+  team: 0 | 1,
+  s: Slot | null,
+  lit: boolean,
+  hot: boolean,
+): string {
+  const { fill, ink, deep } = TEAMS[team]
+  const mid = all.y + all.h / 2
+  const [a, b] = ['inches', 'in all']
+  return (
+    (hot ? box(all.x - 5, all.y - 5, all.w + 10, all.h + 10, 16, { fill: GLOW, w: 0 }) : '') +
+    card(all, fill, lit ? '#d58a00' : deep) +
+    words(all.x + 9, mid, 15.5, SIGN.team[team], ink) +
+    slotBox(slot, lit) +
+    slotSays(slot.x + slot.w / 2, mid, s, Math.min(22, (slot.h - 7) / 1.62)) +
+    words(slot.x + slot.w + 8, mid - 8.6, 14, a, ink) +
+    words(slot.x + slot.w + 8, mid + 8.6, 14, b, ink)
+  )
+}
+export const spotOn = (r: Rect): { readonly x: number; readonly y: number } => ({
+  x: r.x + r.w - 14,
+  y: r.y + 12,
+})

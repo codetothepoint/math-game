@@ -1,0 +1,164 @@
+// What the player has made of a round of Science Fair (specs/stalls/w04-science-fair.md §2), and how each move changes it. Nothing
+// here draws.
+import { INCH, order, winners, type Eighths, type Fair } from './rounds.ts'
+
+/** What a slot says: so many whole inches, and a part of one in eighths. Either may be missing. */
+export interface Slot {
+  readonly w: number | null
+  readonly p: number | null
+}
+export interface Work {
+  /** The plant at the ruler. */
+  readonly at: number | null
+  /** What the player wrote for each plant; nothing for those measured already. */
+  readonly lines: readonly (Slot | null)[]
+  /** Which mark each letter is over. */
+  readonly plot: readonly (Eighths | null)[]
+  /** Who has each ribbon: a plant, or at level 5 a team. */
+  readonly pins: readonly (number | null)[]
+  readonly sums: readonly (Slot | null)[]
+  /** Which of the sums the buttons write in, where it isn't the line of the plant at the ruler. */
+  readonly sum: number | null
+  readonly tab: 'stand' | 'plot'
+}
+export const NONE: Slot = { w: null, p: null }
+export const valueOf = (s: Slot | null | undefined): Eighths | null =>
+  !s || (s.w === null && s.p === null) ? null : (s.w ?? 0) * INCH + (s.p ?? 0)
+const blank = <T>(n: number): (T | null)[] => Array.from({ length: n }, () => null)
+
+export function fresh(f: Fair): Work {
+  const n = f.heights.length
+  return {
+    at: null,
+    lines: blank(n),
+    plot: f.heights.map((h, i) =>
+      f.plot === 'all' || (f.plot === 'given' && i < f.given) ? h : null,
+    ),
+    pins: blank(f.ribbons),
+    sums: blank(f.sums.length),
+    sum: f.level === 5 ? 0 : null,
+    tab: f.level === 5 ? 'plot' : 'stand',
+  }
+}
+/** A letter that stood on the plot from the start stays where it is. */
+export const isFixed = (f: Fair, i: number): boolean =>
+  f.plot === 'all' || (f.plot === 'given' && i < f.given)
+/** What the ledger says of a plant. */
+export const lineOf = (f: Fair, w: Work, i: number): Eighths | null =>
+  i < f.given ? (f.heights[i] ?? null) : valueOf(w.lines[i])
+export const allWritten = (f: Fair, w: Work): boolean =>
+  f.level === 5
+    ? w.sums.every((s) => valueOf(s) !== null)
+    : f.heights.every((_, i) => lineOf(f, w, i) !== null)
+export const allPlotted = (w: Work): boolean => w.plot.every((h) => h !== null)
+/** SN-04: the ribbons are pale until every line has its height. */
+export const ribbonsLit = allWritten
+export const ready = (f: Fair, w: Work): boolean =>
+  allWritten(f, w) &&
+  w.sums.every((s) => valueOf(s) !== null) &&
+  w.pins.every((p) => p !== null) &&
+  (f.plot === 'none' || allPlotted(w))
+
+/** What the buttons write in. */
+export type Lit = { readonly what: 'line' | 'sum'; readonly i: number } | null
+export function litOf(f: Fair, w: Work): Lit {
+  if (w.sum !== null) return { what: 'sum', i: w.sum }
+  if (w.tab === 'stand' && w.at !== null && w.at >= f.given) return { what: 'line', i: w.at }
+  return null
+}
+export function litSlot(f: Fair, w: Work): Slot {
+  const lit = litOf(f, w)
+  return (lit && (lit.what === 'sum' ? w.sums : w.lines)[lit.i]) ?? NONE
+}
+const put = <T>(all: readonly T[], i: number, x: T): T[] => all.map((v, k) => (k === i ? x : v))
+
+export const bring = (w: Work, at: number | null): Work => ({ ...w, at, sum: null, tab: 'stand' })
+export const light = (w: Work, sum: number): Work => ({ ...w, sum })
+export const turnTo = (w: Work, tab: Work['tab']): Work => ({ ...w, tab, sum: null })
+/** SN-03: a button writes its half of the slot, and the same one again takes it out. */
+export function press(f: Fair, w: Work, half: 'w' | 'p', n: number): Work {
+  const lit = litOf(f, w)
+  if (!lit) return w
+  const was = litSlot(f, w)
+  const next: Slot = { ...was, [half]: was[half] === n ? null : n }
+  const slot = next.w === null && next.p === null ? null : next
+  return lit.what === 'sum'
+    ? { ...w, sums: put(w.sums, lit.i, slot) }
+    : { ...w, lines: put(w.lines, lit.i, slot) }
+}
+export const plotAt = (w: Work, i: number, h: Eighths | null): Work => ({
+  ...w,
+  plot: put(w.plot, i, h),
+})
+/** Nobody has two: what they had goes back to its cushion. */
+export function pin(f: Fair, w: Work, ribbon: number, who: number | null): Work {
+  const pins = w.pins.map((p, r) => (r === ribbon ? who : p === who ? null : p))
+  const next = f.level === 4 && who !== null && valueOf(w.sums[0]) === null ? 0 : w.sum
+  return { ...w, pins, sum: next }
+}
+
+// ── reading back ──
+const whole = (x: unknown, a: number, b: number): x is number =>
+  typeof x === 'number' && Number.isInteger(x) && x >= a && x <= b
+export function read(f: Fair, was: unknown): Work | null {
+  if (typeof was !== 'object' || was === null) return null
+  const o = was as Record<string, unknown>
+  const start = fresh(f)
+  const n = f.heights.length
+  const list = <T>(x: unknown, many: number, one: (v: unknown) => v is T): (T | null)[] | null =>
+    Array.isArray(x) && x.length === many && x.every((v) => v === null || one(v))
+      ? (x as (T | null)[])
+      : null
+  const slot = (v: unknown): v is Slot => {
+    if (typeof v !== 'object' || v === null) return false
+    const { w, p } = v as Record<string, unknown>
+    return (w === null || whole(w, 0, 6)) && (p === null || whole(p, 1, 7))
+  }
+  const lines = list(o['lines'], n, slot)
+  const plot = list(o['plot'], n, (v) => whole(v, INCH, 3 * INCH))
+  const pins = list(o['pins'], f.ribbons, (v): v is number =>
+    whole(v, 0, f.level === 5 ? 1 : n - 1),
+  )
+  const sums = list(o['sums'], f.sums.length, slot)
+  const [at, one, tab] = [o['at'], o['sum'], o['tab']]
+  if (!lines || !plot || !pins || !sums) return null
+  if (at !== null && !whole(at, f.given, n - 1)) return null
+  if (one !== null && !whole(one, 0, f.sums.length - 1)) return null
+  if (tab !== 'stand' && (tab !== 'plot' || f.plot === 'none')) return null
+  if (start.plot.some((h, i) => h !== null && plot[i] !== h)) return null
+  return { at, lines, plot, pins, sums, sum: one, tab }
+}
+
+// ── the judge ──
+export type Verdict =
+  | { readonly how: 'right' }
+  /** The ledger says something else of plant `i` than the ruler does. */
+  | { readonly how: 'height'; readonly i: number }
+  | { readonly how: 'plot'; readonly i: number }
+  | { readonly how: 'ribbon'; readonly has: number; readonly taller: number }
+  | { readonly how: 'amount' }
+  | { readonly how: 'total'; readonly i: number }
+  | { readonly how: 'team' }
+export function judge(f: Fair, w: Work): Verdict {
+  if (f.level === 5) {
+    const i = f.sums.findIndex((s, k) => valueOf(w.sums[k]) !== s)
+    if (i >= 0) return { how: 'total', i }
+    return w.pins[0] === winners(f)[0] ? { how: 'right' } : { how: 'team' }
+  }
+  const off = f.heights.findIndex((h, i) => lineOf(f, w, i) !== h)
+  if (off >= 0) return { how: 'height', i: off }
+  if (f.plot !== 'none') {
+    const i = f.heights.findIndex((h, k) => w.plot[k] !== h)
+    if (i >= 0) return { how: 'plot', i }
+  }
+  const down = order(f.heights)
+  for (const [r, who] of winners(f).entries()) {
+    const has = w.pins[r] ?? 0
+    if (has === who) continue
+    // Of the two, the taller one is the one that should have it, or has been passed over for the first.
+    const taller = (f.heights[has] ?? 0) < (f.heights[who] ?? 0) ? who : (down[0] ?? 0)
+    return { how: 'ribbon', has, taller }
+  }
+  if (f.level === 4 && valueOf(w.sums[0]) !== f.sums[0]) return { how: 'amount' }
+  return { how: 'right' }
+}
