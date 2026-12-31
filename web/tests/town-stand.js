@@ -103,7 +103,8 @@ afterEach(async () => {
 })
 
 /**
- * What holds in every town. behindADoor, inTheOpen: one stall of each sort, by its door and by its id. others: more with doors,
+ * What holds in every town. behindADoor, inTheOpen: one stall of each sort, by its door and by its id, the second only where a town
+ * has one. others: more with doors,
  * to go in at each of them too. ride: what the world's ride is called.
  */
 export const atPlay = (name, town) => {
@@ -113,7 +114,7 @@ export const atPlay = (name, town) => {
 /** One half of it each, for a town whose tests are in two files: going about in it, and moving the view. */
 export const goingAbout = (
   name,
-  { make, behindADoor, inTheOpen, others = [], ride: called = 'Steamer' },
+  { make, behindADoor, inTheOpen = null, others = [], ride: called = 'Steamer' },
 ) =>
   describe(name, () => {
     it('TS-43 to TS-46: everyone goes about for a few minutes, nobody walks through anything, and nobody gets stuck', async () => {
@@ -175,37 +176,45 @@ export const goingAbout = (
       20_000,
     )
 
-    it('GF-07: the keeper of a stall that isn’t built yet greets AST-3R and says so', async () => {
-      const [id, stall] = inTheOpen
-      const root = await open(make)
-      const { visit } = town.probe
-      visit(id)
-      await run(25)
-      expect(town.where().stall).toBe(stall)
-      expect(root.getElementById('card').hidden).toBe(false)
-      expect(root.getElementById('line').textContent).toMatch(/isn’t built yet/)
-      expect(root.getElementById('who').textContent).toMatch(/^[A-Z]/)
-      void town.leaveStall()
-      await run(4)
-      expect(town.where().stall).toBe(null)
-    }, 20_000)
+    it.runIf(inTheOpen)(
+      'GF-07: the keeper of a stall that isn’t built yet greets AST-3R and says so',
+      async () => {
+        const [id, stall] = inTheOpen
+        const root = await open(make)
+        const { visit } = town.probe
+        visit(id)
+        await run(25)
+        expect(town.where().stall).toBe(stall)
+        expect(root.getElementById('card').hidden).toBe(false)
+        expect(root.getElementById('line').textContent).toMatch(/isn’t built yet/)
+        expect(root.getElementById('who').textContent).toMatch(/^[A-Z]/)
+        void town.leaveStall()
+        await run(4)
+        expect(town.where().stall).toBe(null)
+      },
+      20_000,
+    )
 
-    it('GF-28: a stall out in the open opens once it is built, and gives the town back', async () => {
-      const [id, stall] = inTheOpen
-      await open(make, { built: [stall] })
-      town.probe.visit(id)
-      await run(25)
-      expect(said).toContain(`open ${stall}`)
-      expect(town.where().stall).toBe(stall)
-      void town.leaveStall()
-      await run(4)
-      expect(said).toContain(`stop ${stall}`)
-      expect(town.where().stall).toBe(null)
-    }, 20_000)
+    it.runIf(inTheOpen)(
+      'GF-28: a stall out in the open opens once it is built, and gives the town back',
+      async () => {
+        const [id, stall] = inTheOpen
+        await open(make, { built: [stall] })
+        town.probe.visit(id)
+        await run(25)
+        expect(said).toContain(`open ${stall}`)
+        expect(town.where().stall).toBe(stall)
+        void town.leaveStall()
+        await run(4)
+        expect(said).toContain(`stop ${stall}`)
+        expect(town.where().stall).toBe(null)
+      },
+      20_000,
+    )
 
     it('TS-25: a stall asked for while AST-3R is still coming out of another is where it goes next', async () => {
       const [door, first] = behindADoor
-      const [, second] = inTheOpen
+      const [, second] = inTheOpen ?? others[0]
       const root = await open(make, { built: [first, second] })
       town.probe.visit(door)
       await run(25)
@@ -328,7 +337,7 @@ export const goingAbout = (
     }, 40_000)
   })
 
-export const theView = (name, { make, behindADoor, inTheOpen }) =>
+export const theView = (name, { make, behindADoor, inTheOpen = null, others = [] }) =>
   describe(`${name}: the view`, () => {
     /** What a finger, or a mouse, does to the town. */
     const finger = (root, type, pointerId, clientX, clientY, more = {}) => {
@@ -581,7 +590,7 @@ export const theView = (name, { make, behindADoor, inTheOpen }) =>
     it('TS-54: moved again while AST-3R is on its way, or with someone greeted instead, the view stays with the player', async () => {
       const root = await open(make)
       const { me, V, visit, folk, tap, onScreen } = town.probe
-      const [id] = inTheOpen
+      const [id] = inTheOpen ?? others[0]
       const { stand } = town.probe.town.stalls[id]
       await run(4)
       visit(id)
@@ -608,7 +617,7 @@ export const theView = (name, { make, behindADoor, inTheOpen }) =>
       }
       await run(25)
       expect(town.where().stall).not.toBe(null) // it went in, and the view was there
-      expect(apart([me.x, me.z], stand)).toBeLessThan(1)
+      expect(apart([me.x, me.z], stand)).toBeLessThan(inTheOpen ? 1 : 3)
       expect(V.free).toBe(false)
       void town.leaveStall()
       await run(4)

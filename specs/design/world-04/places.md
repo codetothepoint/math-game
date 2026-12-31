@@ -109,7 +109,7 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 **Fourfair: a tetrahedron, flattened.** Three of its four stalls stand around the fourth and every stall has a lane to every other, six in all, which suits the crossroads town. It is the most places that can all be joined to each other with no lanes crossing (`fairgrounds/fourfair.md` §3). Its four tents are painted so that no two joined by a lane match, and it takes all four colors.
 - **To play:** the same with fields of more tents, at the sign painter's table (`specs/games/w04-fairgrounds.md` §1).
 
-**Eulerwick: an octahedron, flattened.** Six stalls, a triangle inside a triangle, with twelve lanes: each stall has a lane to every other but one. The three pairs with none are Lighthouse and Kite Shop, Surveyor's Tent and Road Crew, Skate Ramp and Glass Studio.
+**Eulerwick: an octahedron, flattened.** Six stalls, a triangle inside a triangle, with twelve lanes: each stall has a lane to every other but one. The three pairs with none are Lighthouse and Kite Shop, Surveyor's Tent and Road Crew, Skate Ramp and Stained Glass.
 - **To play:** help the lamplighter walk every lane once and end at home. It always works, because four lanes meet at every stall.
 - **The catch:** twelve lanes for six stalls is a lot on a small bluff.
 

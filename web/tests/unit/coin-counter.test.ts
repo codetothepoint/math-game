@@ -127,8 +127,13 @@ describe('the prize machine', () => {
     }
   })
 
-  it('CC-01, CC-04: the strip says it is what is paid, and each coin’s mark what it is a part of', () => {
-    for (const window of [...Object.values(WINDOWS), [568, 320] as const, [360, 640] as const])
+  it.each(
+    [...Object.values(WINDOWS), [568, 320] as const, [360, 640] as const].map(
+      (w) => [w.join(' by '), w] as const,
+    ),
+  )(
+    'CC-01, CC-04: the strip says it is what is paid, and each coin’s mark what it is a part of: %s',
+    (_, window) => {
       for (const [level, id, work] of [
         [1, '30;9+9;0+0', { dimes: 0, pennies: 0 }],
         [4, '47;3+30;2+5', { dimes: 3, pennies: 14 }],
@@ -147,7 +152,8 @@ describe('the prize machine', () => {
         }
         g.game.stop()
       }
-  })
+    },
+  )
 
   it('CC-05: has nothing to submit until the player has changed something', () => {
     const g = open(part, { kept: kept(4, '47;3+30;2+5') })

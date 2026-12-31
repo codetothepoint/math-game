@@ -539,23 +539,22 @@ export function growth(k) {
     k.slab(disc(0.8, 16, 0, 1), 0.48, 0.62, { c: C.steel, ink: C.steelI })
     k.ball(0, 1, 0.64, 0.16, { c: C.gold, ink: C.goldI, n: 7, m: 5, w: 0.6 })
   })
-  // Vine Wall: a trellis, and a measuring rule beside it
-  stall(7, 1.5, 0.3, () => {
-    for (const u of [-1.7, 1.7])
-      k.box(u, 0, 0, 0.26, 3.6, 0.26, { c: C.wood, ink: C.woodI, w: 0.8 })
-    for (let i = 0; i < 4; i++)
-      k.box(0, 0.5 + i * 0.9, 0, 3.4, 0.14, 0.14, { c: C.wood, ink: C.woodI, w: 0.6 })
-    for (let i = 0; i < 9; i++) {
-      const t = i / 8
-      k.ball(-1.4 + t * 2.8, 0.4 + (2.8 * (2 ** (t * 4) - 1)) / 15, 0.24, 0.3, {
-        c: i % 2 ? C.oli2 : C.cyp,
-        ink: C.treeI,
-        n: 7,
-        m: 4,
-        w: 0.7,
-      })
+  // Glass Studio: brick, a tall chimney, the round kiln in its window, and what is finished beside it
+  stall(7, 1.7, 0.45, () => {
+    k.box(0, 0, -1.3, 4.4, 2.5, 2.6, wall('#b9654f'))
+    pitched(4.4, 2.6, 2.5, 1.2, C.slate, '#b9654f')
+    k.box(-1.4, 0, -1.8, 1, 6, 1, wall('#a85845'))
+    k.box(-1.4, 6, -1.8, 1.2, 0.24, 1.2, wall(C.stone))
+    door(1.35, 1.2, 1.9, C.slateI)
+    k.face(rrect(2.1, 1.5, 0.05, 1, -0.8, 1.45), 0.03, '#6a3a34')
+    k.slab(disc(0.66, 16, -0.8, 1.45), 0.03, 0.1, { c: C.steel, ink: C.steelI, w: 0.7 })
+    k.face(disc(0.5, 14, -0.8, 1.45), 0.11, '#ff9f35')
+    k.face(disc(0.27, 12, -0.8, 1.45), 0.12, '#ffd98a')
+    for (const [i, c] of ['#ffb83f', '#e25a26', '#4db5b0', '#6d8fe0'].entries()) {
+      const [x, y] = [-4.9 + i * 0.62, 0.4 + 1.7 * 0.75 ** i]
+      k.box(x, 0, -0.9, 0.6, y, 0.6, wall())
+      k.ball(x, y + 0.28, -0.9, 0.28, { c, ink: C.ink, n: 7, m: 4, w: 0.6 })
     }
-    k.box(2.3, 0, 0, 0.36, 3.6, 0.14, { c: C.white, ink: C.stoneI, w: 0.8 })
   })
   // the glasshouse in the middle, some of its panes new and framed in gold
   {

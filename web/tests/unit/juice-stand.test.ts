@@ -116,8 +116,13 @@ describe('the jugs', () => {
     expect(g.played).toContain('wobble')
   })
 
-  it('JC-01: says what each part of the order is, and how much the measuring cup holds', () => {
-    for (const window of [...Object.values(WINDOWS), [568, 320] as const, [360, 640] as const])
+  it.each(
+    [...Object.values(WINDOWS), [568, 320] as const, [360, 640] as const].map(
+      (w) => [w.join(' by '), w] as const,
+    ),
+  )(
+    'JC-01: says what each part of the order is, and how much the measuring cup holds: %s',
+    (_, window) => {
       for (const [level, id, poured] of [
         [1, '1+_=3/4', 0],
         [2, '1+4+_=7/8', 1],
@@ -141,7 +146,8 @@ describe('the jugs', () => {
         }
         g.game.stop()
       }
-  })
+    },
+  )
 
   it('the straw of a full glass is clear of what the slip says', () => {
     for (const window of [...Object.values(WINDOWS), [568, 320] as const, [360, 640] as const]) {

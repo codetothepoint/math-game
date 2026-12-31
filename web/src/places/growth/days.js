@@ -45,9 +45,9 @@ export function sample(w, play) {
     w.rest = 5 + Math.random() * 5
   })
 }
-/** Jagadish measures how things grow: the vine, the sunflowers, the sprouts, the weed on the pond. */
+/** Jagadish measures how things grow: the sunflowers, the sprouts, the weed on the pond, what the glasshouse has. */
 export const GROWING = [
-  STALLS.vine.f.w(-1.6, 1.5),
+  [AT_GLASS[0] - 1.9, AT_GLASS[1] - 0.1],
   beside(1.38, -2.2),
   beside(1.52, 2.5),
   beside(3.68, 2.4),

@@ -110,7 +110,7 @@ export const STALLS = {
   timber: { i: 4, f: front(4, 4.8, 0.42) },
   rumor: { i: 5.1, f: front(5.1, -2.5, 0.6) },
   seeds: { i: 6.02, f: front(6.06, -1.8, 1) },
-  vine: { i: 7, f: front(7, 3.2, 0.45) },
+  studio: { i: 7, f: front(7, 2.8, 0.52) },
 }
 /** Its terrace: level with the green at its east end, where it runs out into it, and so only a hand higher than the road at its door. */
 export const TERRACE = { y: -1.75, x0: -9.2, x1: 6.9, z1: 3.5, fade: 2.4 }

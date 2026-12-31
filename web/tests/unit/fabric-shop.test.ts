@@ -280,8 +280,13 @@ describe('the table', () => {
     }
   })
 
-  it('FB-07: that line says what it is, wherever it stands, and none that comes later does', () => {
-    for (const window of [...Object.values(WINDOWS), [568, 320] as const, [360, 640] as const]) {
+  it.each(
+    [...Object.values(WINDOWS), [568, 320] as const, [360, 640] as const].map(
+      (w) => [w.join(' by '), w] as const,
+    ),
+  )(
+    'FB-07: that line says what it is, wherever it stands, and none that comes later does: %s',
+    (_, window) => {
       const lengths = new Map(ROUNDS.pool(1).map((o) => [o.parts / o.yard, o.id]))
       for (const id of lengths.values()) {
         const g = open(part, { window, kept: kept(1, id, { work: { on: [1, 2] } }) })
@@ -296,8 +301,8 @@ describe('the table', () => {
       run(8)
       expect(written(g, words.NAME.end)).toEqual([])
       g.game.stop()
-    }
-  })
+    },
+  )
 
   it('FB-03: the same length is the same cloth, and another length another', () => {
     for (let seed = 1; seed < 12; seed++) {

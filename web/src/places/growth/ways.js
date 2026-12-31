@@ -227,7 +227,7 @@ export const DOORS = {
     step: [0.95, 0.36],
     straight: true,
   },
-  vine: { u: -0.2, v: 0.4, i: 6.95, side: 1 },
+  studio: { u: 1.35, v: 0.5, i: 6.88, side: 1, step: [1.025, 0.63] },
 }
 /** Where the walk along the rim leaves the road, and where the way across does and comes back to it. */
 export const FORK = -0.87,
@@ -304,7 +304,7 @@ export const WAYS = (() => {
       }),
     )
   }
-  // straight across, behind the Seed Bank: from the Rumor Mill to the Vine Wall
+  // straight across, behind the Seed Bank: from the Rumor Mill to the Glass Studio
   all.push(
     way({
       ...{ id: 'across', w: 0.62 },

@@ -352,8 +352,8 @@ towns:
         skill: w04.g.classify-by-lines-angles
         job: Sort frame pieces into kites, diamonds and boxes.
         decision: Which shape a set of sides and angles makes.
-      - id: glass-studio
-        name: Glass Studio
+      - id: stained-glass
+        name: Stained Glass
         skill: w04.g.line-symmetry
         job: Finish a stained-glass window so both halves match.
         decision: Where the mirror line goes and what goes opposite.
