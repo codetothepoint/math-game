@@ -12,7 +12,8 @@ const S = SPOTS.prizes,
   PRIZES = [-1.17, -0.39, 0.39, 1.17],
   HOME = [-1.45, 1.4],
   DOG = [2.12, 0.35],
-  NEAR = 0.86, // how far from the middle of the table she is as she takes one
+  NEAR = 0.8, // how far from the middle of the table she is as she takes one
+  BESIDE = 0.56, // and how far to the side of the prize, so that her back hides neither it nor her beak
   // from the tap: there, down, up with it, looks round, on with it, and away she looks
   [THERE, TAKEN, UP, LOOKED, ON_HER, DONE] = [0.8, 1.35, 1.7, 2.75, 3.2, 3.6],
   PACE = 2.3,
@@ -95,7 +96,8 @@ export function make({ town, add, calm, play, keep, player }) {
   town.moving.push((_, __, all) => {
     folk = all ?? []
   })
-  const spotOf = (i) => (i < 0 ? F.w(...HOME) : F.w(PRIZES[i] - 0.04, NEAR))
+  const spotOf = (i) =>
+    i < 0 ? F.w(...HOME) : F.w(PRIZES[i] + (PRIZES[i] < 0 ? BESIDE : -BESIDE), NEAR)
   /** Where she stands and which way she looks, with so many ribbons on: turned from the table, as if it were none of hers. */
   const rests = (n) => {
     const [x, z] = spotOf(n - 1)
@@ -181,13 +183,16 @@ export function make({ town, add, calm, play, keep, player }) {
         const from = rests(has - 1),
           to = spotOf(i),
           u = ease(clamp(t / THERE)),
-          faces = S.a + Math.PI
+          [rx, rz] = F.w(PRIZES[i], 0.36), // the ribbon
+          faces = Math.atan2(rx - to[0], rz - to[1])
         x = from.x + (to[0] - from.x) * u
         z = from.z + (to[1] - from.z) * u
         walk = u < 1 ? 1 : 0
         const goes = Math.atan2(to[0] - from.x, to[1] - from.z)
         a = t < THERE ? goes : t < LOOKED ? faces : faces + (a - faces) * ease(clamp((t - ON_HER) / (DONE - ON_HER))) // prettier-ignore
         lean = ease(clamp((t - THERE) / (TAKEN - THERE))) * (1 - ease(clamp((t - TAKEN) / (UP - TAKEN)))) // prettier-ignore
+        x += Math.sin(faces) * lean * 0.16
+        z += Math.cos(faces) * lean * 0.16
         // this way, and that way
         if (t > UP && t < LOOKED) look = Math.sin(((t - UP) / (LOOKED - UP)) * 2 * Math.PI) * 1.5
         back = ease(clamp((t - LOOKED) / 0.3)) * (1 - ease(clamp((t - ON_HER) / 0.25)))

@@ -21,7 +21,7 @@ const round =
 
 /** Garrett is at his table, or in front of the map with his head on one side, or a few steps back from it. */
 export const PAINTING = [
-  before(SPOTS.colors, -1.72, 0.4),
+  before(SPOTS.colors, -1.45, 0.92),
   before(SPOTS.colors, -0.9, -1.25),
   before(MAP, -1.6, 1.75),
   before(MAP, 1.4, 1.8),
@@ -34,8 +34,9 @@ export const paint = round(
   [4, 6],
 )
 
-/** Eunice has a jar of jam in the contest. She goes to look at it, goes off to see the fair, and has to look again. */
-export const JAM = before(SPOTS.prizes, 0.4, 1.35),
+/** Eunice has a jar of jam in the contest. She goes to look at it from the end of the table,
+ *  where she doesn't stand before the goose, goes off to see the fair, and has to look again. */
+export const JAM = before(SPOTS.prizes, -2.85, 0.95),
   AWAY = [[26.6, -5.4], [18.4, -4.6], [10.4, -20.7], [14, -9], [7.6, -7.4], [1.2, -14.4]] // prettier-ignore
 export function jam(w, play) {
   const home = !w.looked,
@@ -43,7 +44,7 @@ export function jam(w, play) {
   if (!to) return void (w.rest = 1)
   w.go([...to], () => {
     w.looked = home
-    w.face = home ? SPOTS.prizes.a + Math.PI : Math.PI / 4
+    w.face = home ? SPOTS.prizes.a + Math.PI * 0.6 : Math.PI / 4
     w.rest = (home ? 7 : 3) + Math.random() * 4
   })
 }
