@@ -28,8 +28,10 @@ const NET = { x0: -46, z0: -40, x1: 46, z1: 40 }
 /** The measure along the lanes: a mark at every step, a longer one at every third, and how wide the band is that they are on. */
 export const TAPE = { step: 0.5, long: 3, wide: 0.36 }
 
-/** All the ways as they lie: the outlines, and for each its band with its marks. */
-export function lay() {
+/** All the ways as they lie: the outlines, and for each its band with its marks. Worked out once, however often the town is opened. */
+let laid
+export const lay = () => (laid ??= layAll())
+function layAll() {
   const net = makeNet(NET)
   for (const { x, z, r } of Object.values(APRONS)) net.disc(x, z, r)
   net.disc(0, 0, FLOOR.ring)
@@ -156,7 +158,7 @@ function mown(k) {
 }
 
 function ways(k, q) {
-  const laid = lay(),
+  const all = lay(),
     inside = (p, [x, z]) => {
       let n = false
       p.forEach(([a, b], i) => {
@@ -166,7 +168,7 @@ function ways(k, q) {
       return n
     },
     size = (p) => Math.abs(p.reduce((s, [a, b], i) => s + a * p.at(i - 1)[1] - p.at(i - 1)[0] * b, 0)), // prettier-ignore
-    [outer, ...rest] = laid.sort((a, b) => size(b.line) - size(a.line)),
+    [outer, ...rest] = [...all].sort((a, b) => size(b.line) - size(a.line)),
     holes = rest.filter((o) => inside(outer.line, o.line[0]))
   fill(k, outer.line, Y.sand, FAIR.sand, holes.map((o) => o.line)) // prettier-ignore
   // no line is drawn along the border of the net, nor under the landing stage or a tent
@@ -183,7 +185,7 @@ function ways(k, q) {
     x > NET.x1 - 0.6 ||
     z < NET.z0 + 0.6 ||
     z > NET.z1 - 0.6
-  for (const { line, wide, inward, marks } of laid) {
+  for (const { line, wide, inward, marks } of all) {
     const at = (i, d) => [line[i][0] + inward[i][0] * d, line[i][1] + inward[i][1] * d]
     line.forEach((p, i) => {
       const j = (i + 1) % line.length

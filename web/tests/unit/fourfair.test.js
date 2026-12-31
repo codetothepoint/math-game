@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { makeRender } from '../../src/drawing/kit.js'
-import { STRINGS } from '../../src/places/fairgrounds/about.js'
+import { LAMPS, STRINGS, lowest } from '../../src/places/fairgrounds/about.js'
 import { buildCountry } from '../../src/places/fairgrounds/country.js'
 import * as days from '../../src/places/fairgrounds/days.js'
 import { TAPE, lay } from '../../src/places/fairgrounds/ground.js'
@@ -305,11 +305,18 @@ describe('nothing cuts through anything', () => {
     })
   })
 
-  it('no string of flags touches a head, a tent or a tree', () => {
+  it('AD-13: every string of flags hangs over every head, and clear of tents, trees and other lamps', () => {
     expect(STRINGS.length).toBeGreaterThan(4)
-    town.root.updateMatrixWorld(true)
-    const live = town.root.getObjectByName('live')
-    expect(live).toBeDefined()
+    for (const ends of STRINGS) {
+      const [a, b] = ends.map((id) => LAMPS[id]),
+        far = Math.hypot(b[0] - a[0], b[1] - a[1])
+      // the tallest of the grown-ups who walk about is 1.8 high
+      expect(lowest(far), String(ends)).toBeGreaterThan(1.9)
+      for (let d = 0.8; d < far - 0.8; d += 0.2) {
+        const p = [0, 1].map((k) => a[k] + ((b[k] - a[k]) * d) / far)
+        for (const s of own) expect(gap(s, ...p), `${String(ends)} at ${d.toFixed(1)}`).toBeGreaterThan(0.2) // prettier-ignore
+      }
+    }
   })
 
   it('nothing grows in the water, on a way or in the fair', () => {
