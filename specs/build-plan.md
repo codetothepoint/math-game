@@ -16,6 +16,7 @@ Spec sources, in the order a session should read them: `constitution.md` → `ga
 - Placeholder art until M5. Mechanics before skins; the engine fun check is run on grey boxes first.
 - One milestone per branch; the gate is what merges it.
 - **Review gate.** Before merge, the branch gets an adversarial review (`/review`, `.claude/agents/adversarial-reviewer.md`) and every finding is fixed with a test or declined with a spec citation, recorded in the PR. The gate is not passed while a finding is unresolved.
+- **Plain or labeled.** A stall or a town game that is new or reworked has been looked at by somebody who knows nothing of it, as `towns-and-stalls.md` TS-61 and `town-games.md` TG-29 say, and the PR says what they said.
 
 ## M0 — Scaffold
 **Scope:** Gradle multi-module Android project per `platform/android/README.md`; the validators wired into the build.
@@ -273,4 +274,4 @@ Each new stall or town is its own milestone, and its design comes first. The own
 - **Port Myriad**, small: W4, with a rough version of both its stalls built. The owner has played both. What comes next in each follows from how they play now (`stalls/w04-warehouse-floor.md` §9, `stalls/w04-loading-dock.md` §9).
 - **Octus Valley's other stalls**: W5. **Port Myriad's**: W6.
 
-In no fixed order beside them: the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); Octus Valley's planned lanes; what opens stalls, roads and worlds (`towns-and-stalls.md` §11).
+In no fixed order beside them: the stalls and town games built before TS-61, held to it in a pass of its own, when the owner says so; the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); Octus Valley's planned lanes; what opens stalls, roads and worlds (`towns-and-stalls.md` §11).
