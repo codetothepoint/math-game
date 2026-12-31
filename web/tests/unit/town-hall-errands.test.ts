@@ -403,7 +403,7 @@ describe('the round (§2)', () => {
     const [, boats] = f.loads
     if (!boats) throw new Error('no boats')
     for (let i = 0; i < boats.wait; i++) g.press(NAME.invite(boats))
-    expect(said(g)).toContain('none left')
+    expect(said(g)).toContain('none waiting')
     g.press(NAME.invite(boats))
     expect(g.said()).toBe(CANT.coming)
     expect(g.work()).toEqual({ buy: [0, 0, 0, 0], ask: [0, boats.wait] })

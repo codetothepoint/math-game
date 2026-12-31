@@ -73,7 +73,7 @@ export const eatsLine = ({ eats }: Load): string => `eat ${many(eats, 'slice')} 
 export const leftLine = (n: number, how: Load['how']): string =>
   n > 0 ? `${many(n, how)} waiting` : 'none waiting'
 /** The same, beside a picture of what is left. */
-export const leftShort = (n: number): string => (n > 0 ? `${String(n)} waiting` : 'none waiting')
+export const leftShort = (n: number): string => (n > 0 ? `${String(n)} waiting` : 'none')
 /** What a card of the story says, in its rows. */
 export function groupLines({ how, many: n, each }: Group): readonly string[] {
   switch (how) {
