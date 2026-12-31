@@ -5,11 +5,12 @@ import { near, type Finger, type Key, type Point } from '../../town-games/stage.
 import type { Judged, Kind, Rect, Shop, ShopGame } from '../shop/kind.ts'
 import { shuffled } from '../shop/say.ts'
 import { art } from './lessons.ts'
-import { away, inside } from './pen.ts'
+import { away, inside, patch } from './pen.ts'
 import { BASE, fit, markX, place, plan, rect, right, type Plan } from './plan.ts'
 import { KINDS, POTS, type Look, type Pose, type Size } from './plants.ts'
 import { nearest } from './plot.ts'
 import { PICTURES } from './real.ts'
+import { buttonAt } from './ribbon.ts'
 import { room } from './room.ts'
 import { INCH, LETTERS, ROUNDS, winners, type Fair } from './rounds.ts'
 import {
@@ -141,7 +142,8 @@ function make(shop: Shop): ShopGame<Fair> {
         }
       : null
   function seen(): Seen {
-    const beat = shop.calm ? 0.6 : 0.5 + 0.5 * Math.sin(clock * 4.4)
+    // In steps, so that what glows is not drawn again in every frame.
+    const beat = shop.calm ? 0.6 : Math.round((0.5 + 0.5 * Math.sin(clock * 4.4)) * 8) / 8
     return {
       fair: now(),
       work: show?.work ?? made(),
@@ -156,7 +158,7 @@ function make(shop: Shop): ShopGame<Fair> {
       poses: show?.poses ?? NOBODY,
       ticks: show?.ticks ?? NOTHING,
       ended: show !== null,
-      chew: shop.calm ? 0 : clock * 5,
+      chew: shop.calm ? 0 : Math.round(clock * 12) * 0.42,
     }
   }
   function draw(): void {
@@ -450,7 +452,7 @@ function make(shop: Shop): ShopGame<Fair> {
     }
     const out: Point[] = []
     const line = q.book.lines[who]
-    if (line) out.push({ x: line.slot.x - 4, y: line.all.y + 11 })
+    if (line) out.push(buttonAt(line.all))
     if (m.tab === 'plot') {
       const seat = seatsNow(seen(), q)[who]
       if (seat) out.push({ x: seat.x, y: seat.y - q.plot.h / 2 - 12 })
@@ -648,7 +650,7 @@ function make(shop: Shop): ShopGame<Fair> {
       kept = null
       spots = []
       string = work.at === null ? 0 : 1
-      whyG.innerHTML = ''
+      patch(whyG, '')
       scene.fade(1)
       scene.forget()
     },

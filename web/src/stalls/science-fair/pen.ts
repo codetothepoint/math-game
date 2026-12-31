@@ -80,6 +80,8 @@ export function inchesWide(h: Eighths, size: number): number {
 /** The same in eighths: 2 2/8. */
 export const inEighths = (x: number, y: number, h: Eighths, size: number, ink = GIVEN): string =>
   mixed(x, y, h, 8, size, ink)
+/** The biggest letters whose fractions fit in a slot so high. */
+export const sizeIn = (high: number, most: number): number => Math.min(most, (high - 5.8) / 1.6)
 /** What a slot says so far. */
 export function slotSays(x: number, y: number, s: Slot | null, size: number, ink = MADE): string {
   if (!s || (s.w === null && s.p === null)) return ''
@@ -151,3 +153,21 @@ export const pencil =
     ink: '#7a4a08',
     w: 2.4,
   })
+
+/** Between two pieces of a drawing: as it changes, only those that are different are drawn again. */
+export const CUT = '\u0001'
+const kept = new WeakMap<Element, string[]>()
+export function patch(g: SVGGElement, svg: string): void {
+  const was = kept.get(g) ?? []
+  const now = svg.split(CUT)
+  while (g.childElementCount > now.length) g.lastElementChild?.remove()
+  now.forEach((piece, i) => {
+    let node = g.children[i]
+    if (!node) {
+      node = g.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'g')
+      g.append(node)
+    } else if (was[i] === piece) return
+    node.innerHTML = piece
+  })
+  kept.set(g, now)
+}

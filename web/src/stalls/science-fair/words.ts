@@ -161,7 +161,7 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
   [
     {
       head: 'A line plot',
-      text: 'A *line plot* has a mark for every thing you measured, over its number.',
+      text: 'A *line* *plot* has a mark for every thing you measured, over its number.',
     },
     {
       head: 'How far apart?',
@@ -175,7 +175,7 @@ const chip = (words: string): Bit => ({ chip: words, fill: '#ffe07a', ink: '#2b2
 const line = (h: Eighths): string => {
   const [n, d] = simplest(h)
   const [w, p] = [Math.floor(n / d), n % d]
-  return p ? `${w ? `${String(w)} ` : ''}${String(p)}/${String(d)}` : String(w)
+  return p ? `${w ? `${String(w)}\u2002` : ''}${String(p)}/${String(d)}` : String(w)
 }
 /** SN-25, TS-57: what the page has to do with this round: a height that is in the ledger already, by whoever wrote it. */
 export function footOf(f: Fair, w: Work): readonly Bit[] {

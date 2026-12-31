@@ -59,12 +59,19 @@ export function paperArt(p: Plot): string {
     word(mid, r.y + 25, Math.min(20, r.w * 0.05 + 3), SIGN.title, DARK) +
     word(mid, Math.min(r.y + r.h - 9, p.y + 60), 15.5, SIGN.axis, SOFT) +
     path(`M${n(p.x - 12)} ${n(p.y)}H${n(p.x + 16 * p.step + 12)}`, { w: 4 }) +
-    Array.from({ length: 17 }, (_, i) => {
-      const long = i % 8 === 0 ? 10 : i % 4 === 0 ? 8 : 5
-      return path(`M${n(p.x + i * p.step)} ${n(p.y - long)}v${n(long * 2)}`, {
-        w: i % 4 === 0 ? 3.4 : 2.4,
-      })
-    }).join('') +
+    [true, false]
+      .map((big) =>
+        path(
+          Array.from({ length: 17 }, (_, i) => {
+            const long = i % 8 === 0 ? 10 : i % 4 === 0 ? 8 : 5
+            return (i % 4 === 0) === big
+              ? `M${n(p.x + i * p.step)} ${n(p.y - long)}v${n(long * 2)}`
+              : ''
+          }).join(''),
+          { w: big ? 3.4 : 2.4 },
+        ),
+      )
+      .join('') +
     [8, 12, 16, 20, 24]
       .map((h) => inches(markX(p, h), p.y + 28, h, h % 8 ? 14.5 : 16, GIVEN))
       .join('')

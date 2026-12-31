@@ -6,6 +6,7 @@ import { confetti, sign } from '../shop/look.ts'
 import { flag, letterArt, paperArt, seats } from './plot.ts'
 import {
   at,
+  CUT,
   card,
   DARK,
   fade,
@@ -16,12 +17,11 @@ import {
   MADE,
   n,
   RED,
-  rows,
   SOFT,
   TEAMS,
   words,
 } from './pen.ts'
-import { BASE, foot, inset, markX, plotIn, POT, rect, right, type Plot } from './plan.ts'
+import { BASE, foot, markX, plotIn, POT, rect, right, type Plot } from './plan.ts'
 import { contestant, POTS, type Look, type Pose } from './plants.ts'
 import { hueOf, rosette } from './ribbon.ts'
 import { INCH, LETTERS, order, teamsOf, winners, type Eighths, type Fair } from './rounds.ts'
@@ -34,8 +34,8 @@ export interface Told {
   readonly verdict: Verdict
   readonly looks: readonly Look[]
   readonly r: Rect
-  /** How far each has come, from 0 to 1: the picture, the ribbon, what they do about it, and the numbers. */
-  readonly come: number
+  /** How far each has come, from 0 to 1: the ribbon, what they do about it, and the numbers. */
+
   readonly ribbon: number
   readonly act: number
   readonly math: number
@@ -52,6 +52,9 @@ function one(t: Told, i: number, x: number, y: number, inch: number, pose: Pose,
   const low = POTS[look.size][1] * k
   return `<g transform="translate(${n(x)} ${n(y + low)}) rotate(${n(turn)}) translate(0 ${n(-low)})">${contestant(look, (t.fair.heights[i] ?? 0) / INCH, inch, pose)}</g>`
 }
+/** One path for many marks: there is less to draw again in every frame. */
+const along = (many: number, d: (i: number) => string): string =>
+  Array.from({ length: many }, (_, i) => d(i)).join('')
 const wave = (a: number, times: number): number => Math.sin(a * Math.PI * times)
 
 /** SN-10: the ledger in order, the tallest first, with the plants over their numbers and their rims on one line. */
@@ -59,22 +62,30 @@ function lineUp(t: Told): string {
   const { fair, r, work, act, ribbon, math } = t
   const down = order(fair.heights)
   const many = down.length
-  const narrow = r.w < 480
+
   const w = Math.min((r.w - 20) / many, 150)
-  const size = Math.min(24, w * 0.34, 30)
+  const size = Math.min(24, w * 0.34)
+  const named = w > 108
+
   const low = size * 2 + 24
-  const inch = Math.min((r.h - low - 26) / (3 + POT.h / BASE), (w / (POT.w + 6)) * BASE, 100)
-  const high = (3 + POT.h / BASE) * inch + low + 26
-  const y = r.y + (r.h - high) / 2 + 16 + 3 * inch
+  // As big as the tallest of them lets them be.
+  const up = Math.max(...fair.heights) / INCH
+  const inch = Math.min(
+    (r.h - low - 26) / (up + POT.h / BASE),
+    (w / (POT.w + (w < 100 ? 6 : 34))) * BASE,
+    110,
+  )
+  const high = (up + POT.h / BASE) * inch + low + 26
+  const y = r.y + (r.h - high) / 2 + 16 + up * inch
   const x0 = r.x + (r.w - w * many) / 2
   const best = winners(fair)
   const cells = down.map((i, k) => {
     const x = x0 + (k + 0.5) * w
     const first = k === 0
     const bow = first ? Math.max(0, wave(Math.min(1, act * 1.05), 1)) : 0
-    const beat = act > 0 && act < 1 ? Math.abs(wave(act + k * 0.03, 9)) : 0
+    const beat = act > 0 && act < 1 ? Math.round(Math.abs(wave(act + k * 0.03, 9)) * 2) / 2 : 0
     const pose: Pose = first
-      ? { mood: 'glad', arms: ribbon, bend: bow * 40 }
+      ? { mood: 'glad', arms: ribbon * 0.55, bend: bow * 40 }
       : { mood: act > 0 ? 'glad' : 'calm', arms: act > 0 ? -0.55 - beat * 0.45 : 0 }
     const h = fair.heights[i] ?? 0
     const num = y + (POT.h * inch) / BASE + 16 + size
@@ -83,10 +94,22 @@ function lineUp(t: Told): string {
     const pw = look ? (POTS[look.size][0] * inch) / BASE / 2 : 20
     return (
       one(t, i, x, y - (first ? 0 : beat * 1.4), inch, pose, first ? bow * 10 : 0) +
+      CUT +
       (pinned >= 0 && best.includes(i)
-        ? at(x + pw, y + 14 - (1 - ribbon) * 60, fade(ribbon, rosette(hueOf(fair, pinned))), 0.95)
+        ? at(
+            x + pw + (w < 100 ? 0 : 15),
+            y + (w < 100 ? 4 : 10) - (1 - ribbon) * 60,
+            fade(ribbon, rosette(hueOf(fair, pinned))),
+            w < 100 ? 0.55 : 0.8,
+          )
         : '') +
-      fade(math, inches(x, num, h, size, first ? MADE : GIVEN) + (narrow ? '' : ''))
+      fade(
+        math,
+        named
+          ? inches(x - 26, num, h, size, first ? MADE : GIVEN) +
+              words(x + 2, num, 15, SIGN.inches, SOFT)
+          : inches(x, num, h, size, first ? MADE : GIVEN),
+      )
     )
   })
   const line = y - 0.5
@@ -97,8 +120,16 @@ function lineUp(t: Told): string {
       w: 2.4,
       more: 'stroke-dasharray="3 7"',
     }) +
-    cells.join('') +
-    fade(math, word(r.x + r.w / 2, foot(r) - 8, 14, SIGN.inches, SOFT)) +
+    CUT +
+    cells.join(CUT) +
+    CUT +
+    (named
+      ? ''
+      : fade(
+          math,
+          word(r.x + r.w / 2, y + (POT.h * inch) / BASE + 32 + size * 2, 14, SIGN.inches, SOFT),
+        )) +
+    CUT +
     (act > 0 && act < 1 ? at(r.x + r.w / 2, foot(r) - 10, confetti(act, r.w - 30, r.h - 20)) : '')
   )
 }
@@ -113,11 +144,11 @@ function closeUp(t: Told, i: number): string {
   const from = whole ? h - 5.6 : base - 1.6
   const to = from + 11.2
   const up = r.h / (to - from)
-  const w = Math.min(r.w, 560)
+  const w = Math.min(r.w, 780)
   const box1 = rect(r.x + (r.w - w) / 2, r.y, w, r.h)
   const yOf = (e: number): number => foot(box1) - (e - from) * up
   const inch = Math.min(up * INCH, 210)
-  const plantX = box1.x + Math.min(w * 0.24, 120)
+  const plantX = box1.x + Math.min(w * 0.24, 190)
   const rx = box1.x + w * 0.43
   const rw = Math.min(110, w * 0.24)
   const tip = yOf(h)
@@ -152,6 +183,11 @@ function closeUp(t: Told, i: number): string {
   const fx = Math.min(right(box1) - fw - 8, rx + rw + 44)
   const fy = Math.max(box1.y + 34, Math.min(foot(box1) - 36, yOf(spot)))
   const shake = act > 0 && act < 1 ? wave(act, 8) * 12 : 0
+  // Who it is, since its pot is far below.
+  const tc = rect(box1.x + 12, box1.y + 12, 84, 34)
+  const tag =
+    card(tc, '#fffaea', '#8a5426', 8) +
+    word(tc.x + tc.w / 2, tc.y + 22.5, 16, `${SIGN.plant} ${name(i)}`, DARK)
   const clip = `<clipPath id="near"><rect x="${n(box1.x)}" y="${n(box1.y)}" width="${n(box1.w)}" height="${n(box1.h)}" rx="14"/></clipPath>`
   return (
     clip +
@@ -169,6 +205,7 @@ function closeUp(t: Told, i: number): string {
     '</g>' +
     box(box1.x, box1.y, box1.w, box1.h, 14, { ink: '#7a6a72', w: 3 }) +
     count +
+    tag +
     fade(
       Math.min(1, math * 1.6),
       (off
@@ -196,8 +233,9 @@ function taller(t: Told, has: number, tall: number): string {
   const text = beside
     ? rect(right(area), r.y, r.w - area.w, r.h)
     : rect(r.x, foot(area), r.w, r.h - area.h)
-  const inch = Math.min((area.h - 46) / (3 + POT.h / BASE), 104)
-  const y = area.y + (area.h - (3 + POT.h / BASE) * inch) / 2 + 3 * inch + 6
+  const up = (t.fair.heights[tall] ?? 0) / INCH
+  const inch = Math.min((area.h - 46) / (up + POT.h / BASE), 116)
+  const y = area.y + (area.h - (up + POT.h / BASE) * inch) / 2 + up * inch + 4
   const gap = Math.min(area.w * 0.23, (POT.w * inch) / BASE / 2 + 26)
   const mid = area.x + area.w / 2
   const [ax, bx] = [mid - gap, mid + gap]
@@ -215,29 +253,44 @@ function taller(t: Told, has: number, tall: number): string {
   const pinned = t.work.pins.findIndex((p) => p === has)
   const look = t.looks[has]
   const pw = look ? (POTS[look.size][0] * inch) / BASE / 2 : 20
-  const size = Math.min(26, text.w * 0.066, text.h * 0.12)
-  const says = (i: number, ly: number): string => {
+  // Both from one place, so that the wholes and the parts are over each other.
+  const terms = (i: number, s: number): Term[] => {
     const h = t.fair.heights[i] ?? 0
-    const x = text.x + text.w / 2 - size * 5
-    const same = h % INCH && h % 2 === 0
-    return (
-      words(x - size * 0.6, ly, size * 0.95, `${SIGN.plant} ${name(i)}`, DARK) +
-      inches(x + size * 5.2, ly, h, size, GIVEN) +
-      (same
-        ? sign(x + size * 7.2, ly, '=', size * 1.1, SOFT) +
-          inEighths(x + size * 9.2, ly, h, size, '#0f7a6c')
-        : '')
-    )
+    const same = h % INCH !== 0 && h % 2 === 0
+    return [
+      say(`${SIGN.plant} ${name(i)}`, s),
+      number(h, s),
+      ...(same ? [mark('=', s), number(h, s, '#0f7a6c', true)] : []),
+      say(SIGN.inches, s),
+    ]
+  }
+  const wide = (s: number): number =>
+    Math.max(...[tall, has].map((i) => terms(i, s).reduce((all, q) => all + q.wide, 0)))
+  let size = Math.min(26, text.h * 0.12)
+  while (wide(size) > text.w - 20 && size > 13) size -= 0.5
+  const from = text.x + (text.w - wide(size)) / 2
+  const says = (i: number, ly: number): string => {
+    let x = from
+    return terms(i, size)
+      .map((q) => {
+        const svg = q.draw(x + q.wide / 2, ly)
+        x += q.wide
+        return svg
+      })
+      .join('')
   }
   return (
     sheet(r) +
     line(tall, ax, 1) +
     line(has, bx, 1) +
+    CUT +
     one(t, tall, ax, y, inch, { mood: 'look', bend: tap * 74, arms: lean * 0.4 }, lean * 5) +
+    CUT +
     one(t, has, bx, y, inch, {
       mood: act > 0.4 ? 'sad' : 'glad',
       shake: lean * wave(act, 12) * 5,
     }) +
+    CUT +
     (pinned >= 0 ? at(bx + pw - 2, y + 14, rosette(hueOf(t.fair, pinned)), 0.9) : '') +
     fade(
       math,
@@ -248,7 +301,9 @@ function taller(t: Told, has: number, tall: number): string {
 
 /** The plot as it was left, with one letter that isn't over what its line says. */
 function offPlot(t: Told, i: number): string {
-  const { fair, work, r, act, math } = t
+  const { fair, work, act, math } = t
+  const r = low(t.r)
+
   const p = plotIn(r)
   const spots = seats(p, work.plot)
   const h = work.plot[i] ?? 0
@@ -261,6 +316,7 @@ function offPlot(t: Told, i: number): string {
   const mid = c.y + c.h / 2
   return (
     paperArt(p) +
+    CUT +
     spots.map((q, k) => (q && k !== i ? at(q.x, q.y, letterArt(fair, p, k, false)) : '')).join('') +
     (s
       ? box(s.x - p.w / 2 - 5, s.y - p.h / 2 - 5, p.w + 10, p.h + 10, 10, {
@@ -316,6 +372,11 @@ const say = (text: string, s: number): Term => ({
   draw: (x, y) => word(x, y + s * 0.3, s * 0.86, text, DARK),
 })
 
+/** A plot needs no more height than its letters do. */
+function low(r: Rect): Rect {
+  const h = Math.min(r.h, 400)
+  return rect(r.x, r.y + (r.h - h) / 2, r.w, h)
+}
 /** SN-17: how far apart the two tallest are, counted on the plot. */
 function apart(t: Told, good: boolean): string {
   const { fair, work, r, act, math, ribbon } = t
@@ -324,7 +385,11 @@ function apart(t: Told, good: boolean): string {
   const by = ha - hb
   const beside = good && r.w > 620
   const side = beside ? 128 : 0
-  const paper = rect(r.x + side, r.y, r.w - side, r.h)
+  const all = low(r)
+  // In an upright window the winner has a place under the plot.
+  const under = good && !beside && r.h > 480
+  const paper = rect(r.x + side, under ? r.y : all.y, r.w - side, under ? r.h - 220 : all.h)
+  const booth = beside ? rect(r.x, all.y, side - 10, all.h) : rect(r.x, foot(paper) + 10, r.w, 210)
   const p: Plot = plotIn(paper)
   const spots = seats(p, work.plot)
   const wrote = valueOf(work.sums[0]) ?? 0
@@ -355,12 +420,13 @@ function apart(t: Told, good: boolean): string {
     number(by, s, MADE),
   ]
   const hop = act > 0 && act < 1 ? Math.abs(wave(act, 5)) * 9 : 0
-  const x = r.x + 62
-  const inch = Math.min((r.h - 40) / (3 + POT.h / BASE), 74)
-  const rim = r.y + (r.h - (3 + POT.h / BASE) * inch) / 2 + 3 * inch
+  const x = booth.x + booth.w / 2 - (beside ? 2 : 0)
+  const inch = Math.min((booth.h - 40) / (ha / INCH + POT.h / BASE), 84)
+  const rim = booth.y + (booth.h - (ha / INCH + POT.h / BASE) * inch) / 2 + (ha * inch) / INCH
   const bow = Math.max(0, wave(Math.min(1, act * 1.05), 1))
   return (
     paperArt(p) +
+    CUT +
     fade(
       math,
       box(markX(p, hb), p.y - 5, by * p.step, 10, 0, { fill: '#5cc7b6', w: 0 }) +
@@ -374,17 +440,20 @@ function apart(t: Told, good: boolean): string {
         q ? at(q.x, q.y - (k === a && good ? hop : 0), letterArt(fair, p, k, false)) : '',
       )
       .join('') +
+    CUT +
     jumps +
-    (beside
-      ? sheet(rect(r.x, r.y, side - 10, r.h)) +
-        one(t, a, x, rim, inch, { mood: 'glad', arms: ribbon, bend: bow * 34 }, bow * 9) +
-        at(x + 26, rim + 14 - (1 - ribbon) * 50, fade(ribbon, rosette('blue')), 0.95)
+    CUT +
+    (beside || under
+      ? sheet(booth) +
+        one(t, a, x, rim, inch, { mood: 'glad', arms: ribbon * 0.55, bend: bow * 34 }, bow * 9) +
+        at(x + 36, rim + 14 - (1 - ribbon) * 50, fade(ribbon, rosette('blue')), 0.8)
       : (() => {
           const q = spots[a]
           return q && good
             ? at(q.x + p.w * 0.9, q.y - hop, fade(ribbon, rosette('blue')), 0.55)
             : ''
         })()) +
+    CUT +
     fade(
       math,
       good
@@ -410,6 +479,7 @@ function ends(t: Told, only: number | null): string {
   const best = winners(fair)[0]
   return (
     sheet(r) +
+    CUT +
     shown
       .map((team, k) => {
         const { fill, ink, deep } = TEAMS[team as 0 | 1]
@@ -434,9 +504,10 @@ function ends(t: Told, only: number | null): string {
                 seen,
                 box(x, y, h * step, bar, 4, { fill: j % 2 ? fill : '#fff', w: 0 }) +
                   box(x, y, h * step, bar, 4, { fill: j % 2 ? 'none' : fill, ink: deep, w: 3 }) +
-                  Array.from({ length: h - 1 }, (_, e) =>
-                    path(`M${n(x + (e + 1) * step)} ${n(y + bar)}v-6`, { ink: deep, w: 1.6 }),
-                  ).join('') +
+                  path(
+                    along(h - 1, (e) => `M${n(x + (e + 1) * step)} ${n(y + bar)}v-6`),
+                    { ink: deep, w: 1.6 },
+                  ) +
                   oval(x + (h * step) / 2, y + bar / 2 - 2, tag, tag, { fill: deep, ink, w: 2 }) +
                   word(
                     x + (h * step) / 2,
@@ -452,11 +523,16 @@ function ends(t: Told, only: number | null): string {
         const under = y + bar + 4
         const line =
           path(`M${n(x0)} ${n(under)}H${n(x0 + most * step)}`, { w: 3 }) +
-          Array.from({ length: most + 1 }, (_, e) =>
-            path(`M${n(x0 + e * step)} ${n(under)}v${e % 8 ? (e % 4 ? 4 : 6) : 9}`, {
-              w: e % 8 ? 1.4 : 2.8,
-            }),
-          ).join('') +
+          path(
+            along(most + 1, (e) =>
+              e % 8 ? `M${n(x0 + e * step)} ${n(under)}v${e % 4 ? 4 : 6}` : '',
+            ),
+            { w: 1.4 },
+          ) +
+          path(
+            along(8, (v) => `M${n(x0 + v * 8 * step)} ${n(under)}v9`),
+            { w: 2.8 },
+          ) +
           Array.from({ length: 8 }, (_, v) =>
             word(x0 + v * 8 * step, under + 24, 15, String(v), DARK),
           ).join('')
@@ -478,6 +554,7 @@ function ends(t: Told, only: number | null): string {
             ...(odd ? [mark('=', s), number(total, s, '#0f7a6c', true)] : []),
             mark('=', s),
             number(total, s, ink),
+            say(SIGN.inches, s),
           ]
         }
         const wins = only === null && team === best
@@ -485,10 +562,17 @@ function ends(t: Told, only: number | null): string {
         const has = work.pins[0] === team
         return (
           line +
+          CUT +
           at(0, -jump, pieces) +
-          fade(math, equation(r.x + r.w / 2, eqY, r.w - (has ? 80 : 24), s0, terms)) +
+          CUT +
+          fade(math, equation(r.x + r.w / 2, eqY, r.w - 24, s0, terms)) +
           (has && only === null
-            ? at(right(r) - 26, eqY - 8, fade(ribbon, rosette('gold')), 0.9)
+            ? at(
+                Math.min(right(r) - 20, x0 + total * step + 26),
+                y + bar / 2 - 8 - jump,
+                fade(ribbon, rosette('gold')),
+                0.72,
+              )
             : '') +
           (only !== null
             ? fade(
@@ -510,10 +594,11 @@ function ends(t: Told, only: number | null): string {
             : '')
         )
       })
-      .join('')
+      .join(CUT)
   )
 }
 
+/** In pieces, for `patch`. */
 export function whyArt(t: Told): string {
   const { fair, verdict: v } = t
   switch (v.how) {
@@ -533,4 +618,3 @@ export function whyArt(t: Told): string {
       return fair.level === 5 ? ends(t, null) : fair.level === 4 ? apart(t, true) : lineUp(t)
   }
 }
-export { inset, rows }

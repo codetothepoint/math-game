@@ -2,7 +2,7 @@
 // it is for.
 import { box, oval, path } from '../../town-games/draw.ts'
 import type { Rect } from '../shop/kind.ts'
-import { at, card, DARK, fade, GLOW, rows, slotBox, slotSays, TEAMS, words } from './pen.ts'
+import { at, card, DARK, fade, GLOW, rows, sizeIn, slotBox, slotSays, TEAMS, words } from './pen.ts'
 import type { Prize, Sum } from './plan.ts'
 import type { Fair } from './rounds.ts'
 import { SIGN } from './words.ts'
@@ -19,15 +19,17 @@ export const hueOf = (f: Fair, r: number): Hue =>
 const NUMBER: Readonly<Record<Hue, string>> = { blue: '1', red: '2', gold: '1' }
 
 /** About 40 wide and 62 high, the middle of its rosette at 0, 0. */
-export function rosette(hue: Hue): string {
+export function rosette(hue: Hue, tails = true): string {
   const [fill, light, ink] = HUE[hue]
   const petals = Array.from({ length: 12 }, (_, i) => {
     const a = (i / 12) * Math.PI * 2
     return oval(Math.cos(a) * 15, Math.sin(a) * 15, 5.6, 5.6, { fill, ink, w: 2.4 })
   }).join('')
   return (
-    path('M-3 8L-13 40L-6 36L-1 43L6 12Z', { fill: light, ink, w: 2.8 }) +
-    path('M3 8L13 40L6 36L1 43L-6 12Z', { fill, ink, w: 2.8 }) +
+    (tails
+      ? path('M-3 8L-13 40L-6 36L-1 43L6 12Z', { fill: light, ink, w: 2.8 }) +
+        path('M3 8L13 40L6 36L1 43L-6 12Z', { fill, ink, w: 2.8 })
+      : '') +
     petals +
     oval(0, 0, 15.5, 15.5, { fill, w: 0 }) +
     oval(0, 0, 11, 11, { fill: '#fffdf4', ink, w: 2.6 }) +
@@ -36,6 +38,14 @@ export function rosette(hue: Hue): string {
 }
 /** A small one, where a line of the ledger or a letter has it. */
 export const badge = (x: number, y: number, hue: Hue, k = 0.5): string => at(x, y, rosette(hue), k)
+/** Its rosette alone, where there is no room for the tails: at the end of a line of the ledger. */
+export const button = (x: number, y: number, hue: Hue, k = 0.46): string =>
+  at(x, y, rosette(hue, false), k)
+/** Where that is. */
+export const buttonAt = (line: Rect): { readonly x: number; readonly y: number } => ({
+  x: line.x + line.w - 5,
+  y: line.y + Math.max(3, line.h * 0.16),
+})
 const cushion = (x: number, y: number, k: number): string =>
   at(
     x,
@@ -85,7 +95,12 @@ export function prizeCard({ all, at: p, k }: Prize, look: PrizeLook): string {
     }
   }
   const room = upright ? all.y + all.h - top : all.h - 4
-  const text = [size, size - 1, 14].map(set).find((q) => q.high <= room) ?? set(14)
+  const least = set(14)
+  // Bigger where that takes no more rows.
+  const text =
+    [size, size - 1]
+      .map((s) => ({ s, ...set(s) }))
+      .find((q) => q.high <= room && q.high / q.s < least.high / 14 + 0.01) ?? least
   return (
     (glows
       ? box(all.x - 4, all.y - 4, all.w + 8, all.h + 8, 15, {
@@ -113,9 +128,17 @@ export function wonCard({ all, slot }: Sum, s: Slot | null, lit: boolean): strin
     card(all, lit ? '#fff6d4' : '#fffdf4', lit ? '#d58a00' : '#8a5426') +
     words(slot.x - 5, mid, 14, won, DARK, 'end') +
     slotBox(slot, lit) +
-    slotSays(slot.x + slot.w / 2, mid, s, Math.min(20, (slot.h - 7) / 1.62)) +
+    slotSays(slot.x + slot.w / 2, mid, s, sizeIn(slot.h, 20)) +
     words(slot.x + slot.w + 5, mid, 14, inch) +
-    rows(all.x + all.w / 2, (low + all.y + all.h) / 2, all.w - 6, 14, over, DARK, 1.06).svg
+    rows(
+      all.x + all.w / 2,
+      Math.min(low + 17, (low + all.y + all.h) / 2),
+      all.w - 6,
+      14,
+      over,
+      DARK,
+      1.06,
+    ).svg
   )
 }
 /** SN-18: how much a team grew. */
@@ -134,12 +157,8 @@ export function teamCard(
     card(all, fill, lit ? '#d58a00' : deep) +
     words(all.x + 9, mid, 15.5, SIGN.team[team], ink) +
     slotBox(slot, lit) +
-    slotSays(slot.x + slot.w / 2, mid, s, Math.min(22, (slot.h - 7) / 1.62)) +
+    slotSays(slot.x + slot.w / 2, mid, s, sizeIn(slot.h, 22)) +
     words(slot.x + slot.w + 8, mid - 8.6, 14, a, ink) +
     words(slot.x + slot.w + 8, mid + 8.6, 14, b, ink)
   )
 }
-export const spotOn = (r: Rect): { readonly x: number; readonly y: number } => ({
-  x: r.x + r.w - 14,
-  y: r.y + 12,
-})

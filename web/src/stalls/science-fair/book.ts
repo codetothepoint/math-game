@@ -1,8 +1,9 @@
 // Science Fair's ledger and the buttons that write in it (specs/stalls/w04-science-fair.md SN-03).
 import { box, path, word } from '../../town-games/draw.ts'
 import type { Rect } from '../shop/kind.ts'
-import { badge, type Hue } from './ribbon.ts'
+import { button, buttonAt, type Hue } from './ribbon.ts'
 import {
+  CUT,
   DARK,
   GIVEN,
   GLOW,
@@ -12,6 +13,7 @@ import {
   part,
   pencil,
   at,
+  sizeIn,
   slotBox,
   slotSays,
   SOFT,
@@ -50,7 +52,7 @@ function line(l: Line, i: number, look: LineLook): string {
   const mid = r.y + r.h / 2
   const name = LETTERS[i] ?? ''
   const [lx, sx] = [letter.x + letter.w / 2, slot.x + slot.w / 2]
-  const size = Math.min(20, (Math.min(r.h, 42) - 7) / 1.62)
+  const size = sizeIn(slot.h, 20)
   return (
     (look.hot || look.lit
       ? box(r.x - 3, r.y + 1.5, r.w + 6, r.h - 3, 8, {
@@ -71,8 +73,8 @@ function line(l: Line, i: number, look: LineLook): string {
       : inches(sx, mid, look.given, size, GIVEN)) +
     words(r.x + r.w - 2, mid, 14, SIGN.inches, DARK, 'end') +
     (look.lit && !look.slot ? at(slot.x + slot.w * 0.36, mid + 9, pencil, 0.8) : '') +
-    (look.ribbon ? badge(slot.x - 4, r.y + 11, look.ribbon, 0.46) : '') +
-    (look.ticked ? tickMark(slot.x + slot.w + 2, r.y + 9, 0.82) : '')
+    (look.ribbon ? button(buttonAt(r).x, buttonAt(r).y, look.ribbon) : '') +
+    (look.ticked ? tickMark(slot.x + slot.w + 4, r.y + 7, 0.72) : '')
   )
 }
 export function bookArt(b: Book, f: Fair, looks: readonly LineLook[]): string {
@@ -99,7 +101,8 @@ export function bookArt(b: Book, f: Fair, looks: readonly LineLook[]): string {
       : '') +
     box(mid - 33, r.y - 6, 66, 24, 7, { fill: '#b5402e', ink: '#5e170d', w: 2.6 }) +
     word(mid, r.y + 11, 15, SIGN.ledger, '#fff3d6') +
-    b.lines.map((l, i) => (looks[i] ? line(l, i, looks[i]) : '')).join('')
+    CUT +
+    b.lines.map((l, i) => (looks[i] ? line(l, i, looks[i]) : '')).join(CUT)
   )
 }
 
@@ -123,12 +126,14 @@ export function padArt({ keys, frame }: Plan, now: Slot, live: boolean): string 
     box(pad.x - 5, pad.y - 4, pad.w + 10, pad.h + 8, 13, { fill: '#3f719c', ink: '#1c3c5a', w: 3 })
   return (
     board +
+    CUT +
     [SIGN.whole, SIGN.parts]
       .map((name, k) => {
         const list = keys[k] ?? []
         const top = list[0]?.y ?? pad.y
         return (
           words(pad.x + 3, top - 9, 14, name, '#ffffff') +
+          CUT +
           list
             .map((r, i) => {
               const on = live && (k === 0 ? now.w === i : now.p === i + 1)
@@ -144,9 +149,9 @@ export function padArt({ keys, frame }: Plan, now: Slot, live: boolean): string 
                   : part(r.x + r.w / 2, mid, a, b, 18.5, ink),
               )
             })
-            .join('')
+            .join(CUT)
         )
       })
-      .join('')
+      .join(CUT)
   )
 }

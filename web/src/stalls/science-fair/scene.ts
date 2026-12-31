@@ -13,7 +13,7 @@ import {
 } from './bench.ts'
 import { bookArt, padArt, type LineLook } from './book.ts'
 import { goat } from './goat.ts'
-import { at, n } from './pen.ts'
+import { at, CUT, n, patch } from './pen.ts'
 import { BASE, foot, markX, type Plan } from './plan.ts'
 import { contestant, POTS, type Look, type Pose } from './plants.ts'
 import { flag, landing, letterArt, paperArt, seatBadge, seats } from './plot.ts'
@@ -242,13 +242,15 @@ export function makeScene(stage: Stage, root: SVGGElement) {
           (s.picked?.what === 'letter' && s.picked.i === i),
       }
     })
-    put(
+    patch(
       desk,
       (fair.level === 5 ? '' : bookArt(p.book, fair, looks)) +
-        all.join('') +
+        CUT +
+        all.join(CUT) +
+        CUT +
         (s.ended ? '' : padArt(p, litSlot(fair, work), lit !== null)),
     )
-    put(
+    patch(
       prizesG,
       p.prizes
         .map((prize, r) => {
@@ -261,7 +263,9 @@ export function makeScene(stage: Stage, root: SVGGElement) {
             pulse: s.ended ? 0 : s.pulse,
           })
         })
-        .join('') + teamBadge(s, p),
+        .join(CUT) +
+        CUT +
+        teamBadge(s, p),
     )
   }
   /** At level 5 the ribbon is on a team's card. */

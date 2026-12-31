@@ -115,8 +115,8 @@ export const art: LessonArt = (book, page, a, t, calm) => {
             box(bx + big, by + 3, big, bh * 0.44, 0, { fill: 'rgba(228,87,46,.35)', w: 0 }),
         ) +
         count +
-        fade(step(4), string(x + 25 * u, top - 2, top + thick + 8 + high * 0.4)) +
-        fade(step(5), inches(mid, by + bh + size * 1.5, 25, size * 1.15, MADE))
+        fade(step(4, 330), string(x + 25 * u, top - 2, top + thick + 8 + high * 0.4)) +
+        fade(step(5, 380), inches(mid, by + bh + size * 1.5, 25, size * 1.15, MADE))
       )
     }
     const named = [
@@ -215,14 +215,14 @@ export const art: LessonArt = (book, page, a, t, calm) => {
       Array.from({ length: 5 }, (_, i) => {
         const from = p + i * u
         return fade(
-          step(2 + i, 330),
+          step(2 + i, 300),
           path(
             `M${n(from)} ${n(y - 14)}Q${n(from + u / 2)} ${n(y - 14 - Math.min(u, 46))} ${n(from + u)} ${n(y - 14)}`,
             { ink: LIT, w: 4 },
           ) + word(from + u / 2, y - 22 - Math.min(u, 46) * 0.62, size * 0.95, String(i + 1), LIT),
         )
       }).join('') +
-      fade(step(6, 420), inches(mid, a.y + a.h * 0.16, 5, size * 1.2, LIT))
+      fade(step(6, 325), inches(mid, a.y + a.h * 0.16, 5, size * 1.2, LIT))
     )
   }
   const u = (w - 16) / 58
@@ -246,7 +246,7 @@ export const art: LessonArt = (book, page, a, t, calm) => {
       .map((v) => word(x + v * 8 * u, y + thick / 2 + 34 + size * 0.8, size * 0.8, String(v), DARK))
       .join('') +
     fade(
-      step(3),
+      step(3, 480),
       inEighths(mid - size * 4.6, eq, 5, size, GIVEN) +
         sign(mid - size * 3.3, eq, '+', size, SOFT) +
         inEighths(mid - size * 2, eq, 4, size, GIVEN) +
@@ -254,7 +254,7 @@ export const art: LessonArt = (book, page, a, t, calm) => {
         inFrac(mid + size * 0.6, eq, 9, size),
     ) +
     fade(
-      step(4),
+      step(4, 480),
       sign(mid + size * 1.9, eq, '=', size, SOFT) + inches(mid + size * 3.6, eq, 9, size, MADE),
     )
   )

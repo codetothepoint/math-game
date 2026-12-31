@@ -118,20 +118,20 @@ export function frameOf(v: View): Frame {
     return {
       set,
       scene: r(m, sceneY, W - 2 * m, under - sceneY - 12),
-      prizes: r(m, under, left, 92),
+      prizes: r(m, under, left, 108),
       ledger,
       pad: r(x, padY, desk, PAD),
       after: r(m, sceneY, W - 2 * m, under - sceneY - 12 + 100),
       play: r(m, sceneY, W - 2 * m, H - sceneY - m),
       corner: r(submit.x - x0, low - y0, W - submit.x + x0, H - low + y0),
-      keeper: { x: x0 + 84, y: y0 + H + 66, k: 2.5, phi: 0.4 },
+      keeper: { x: x0 + 104, y: y0 + H + 84, k: 2.95, phi: 0.4 },
       say: {
-        ...r(162, under + 104, x - 162 - 14, H - under - 104 - 40),
+        ...r(196, under + 122, x - 196 - 14, H - under - 122 - 30),
         rows: 6,
-        size: 20,
+        size: 23,
         least: 14,
         tail: 'left',
-        to: { x: x0 + 146, y: y0 + H - 140 },
+        to: { x: x0 + 178, y: y0 + H - 120 },
       },
       buttons: { learnHow: top.learnHow, submit, ...ends(x0 + W - m - 290, x0 + W - m) },
       forReal: top.forReal,
@@ -140,7 +140,7 @@ export function frameOf(v: View): Frame {
   }
   const m = 4
   const sayH = 54
-  const say = r(76, low - y0 - 10 - sayH, W - 76 - 8, sayH)
+  const say = r(88, low - y0 - 10 - sayH, W - 88 - 8, sayH)
   const padY = say.y - y0 - 8 - PAD
   const ledgerH = clamp((padY - 118) * 0.3, 112, 132)
   const ledger = r(m, padY - 6 - ledgerH, W - 2 * m, ledgerH)
@@ -154,16 +154,16 @@ export function frameOf(v: View): Frame {
     after: r(m, 60, W - 2 * m, say.y - y0 - 10 - 60),
     play: r(m, 60, W - 2 * m, H - 64),
     corner: r(submit.x - x0, low - y0, W - submit.x + x0, H - low + y0),
-    keeper: { x: x0 + 38, y: y0 + H + 62, k: 1.62, phi: 0.4 },
+    keeper: { x: x0 + 46, y: y0 + H + 62, k: 1.62, phi: 0.4 },
     say: {
       ...say,
       rows: 3,
       size: 17,
       least: 14,
       tail: 'left',
-      to: { x: x0 + 64, y: say.y + 34 },
+      to: { x: x0 + 74, y: say.y + 34 },
     },
-    buttons: { learnHow: top.learnHow, submit, ...ends(x0 + W - 8 - 262, x0 + W - 8) },
+    buttons: { learnHow: top.learnHow, submit, ...ends(x0 + W - 8 - 250, x0 + W - 8) },
     forReal: top.forReal,
     clears: true,
   }
@@ -246,11 +246,12 @@ function benchIn(r: Rect): Bench {
   const lensW = clamp(r.w * 0.2, 76, 112)
   const [rulerW, gap] = [clamp(r.w * 0.12, 46, 58), 7]
   // As high as the window lets it be, and no broader than there is room for.
-  const inch = Math.min((r.h - 32) / (3.13 + POT.h / BASE), 118)
+  const inch = Math.min((r.h - 32) / (3.13 + POT.h / BASE), (r.h - 88) / 3.13, 118)
   const bayW = clamp((2 * REACH * inch) / BASE + 6, 84, 124)
   const all = bayW + rulerW + gap + lensW
   const x = r.x + r.w - all
-  const drop = (POT.h * inch) / BASE + 20
+  // Under 0 there is the pot, or the ruler's foot and the sign.
+  const drop = Math.max((POT.h * inch) / BASE + 20, 76)
   const high = 3.13 * inch + 12 + drop
   const top = r.y + (r.h - high) / 2
   const y = top + 12 + 3.13 * inch
@@ -276,7 +277,7 @@ function standIn(r: Rect, n: number, high: readonly number[]): Stand {
     const h = (low - top) / rows
     // In one row the boards go up in steps; in two, one board is over the other, and they stand on blocks.
     const least = Math.min(h * 0.12, 30)
-    const inch = Math.min((w / (POT.w + 4)) * BASE, (h - least - 12) / (3 + POT.h / BASE), 80)
+    const inch = Math.min((w / (POT.w + 4)) * BASE, (h - least - 12) / (3 + POT.h / BASE), 105)
     const lift = Math.min(h - 12 - (3 + POT.h / BASE) * inch, 90)
     return { rows, cols, w, h, lift, inch }
   })
@@ -314,14 +315,14 @@ function bookIn(all: Rect, f: Fair): Book {
   const n = f.heights.length
   const page = all.w / 2
   const per = n > 4 ? 3 : 2
-  const head = 25
-  const h = (all.h - head - 7) / per
+  const head = 22
+  const h = (all.h - head - 4) / per
   const lines = f.heights.map((_, i) => {
     const x = all.x + (i >= per ? page : 0)
     const y = all.y + head + (i % per) * h
     const line = rect(x + 7, y, page - 14, h)
     const mid = y + h / 2
-    const slotH = Math.min(h - 4, 40)
+    const slotH = Math.min(h - 1.5, 40)
     // "Plant", the letter, the slot and "inches", with even gaps.
     const [letterW, slotW] = [22, clamp(line.w - 41 - 22 - 45 - 14, 44, 60)]
     const gap = (line.w - 41 - letterW - slotW - 45) / 3
@@ -350,7 +351,7 @@ function prizesIn(r: Rect, f: Fair, set: Set, ledger: Rect): Pick<Plan, 'prizes'
   const many = f.level === 2 || f.level === 4 ? 2 : 1
   const upright = set === 'row'
   const each = (r.w - 8 * (many - 1)) / many
-  const w = upright ? r.w : Math.min(each, 226)
+  const w = upright ? r.w : Math.min(each, set === 'square' ? 262 : 226)
   const x0 = set === 'tall' ? r.x + (r.w - w * many - 8 * (many - 1)) / 2 : r.x
   // One under the other, the second at level 4 has a slot in it, and is higher.
   const cut = many === 1 ? r.h : f.level === 4 ? 52 : (r.h - 6) / 2
@@ -361,7 +362,7 @@ function prizesIn(r: Rect, f: Fair, set: Set, ledger: Rect): Pick<Plan, 'prizes'
   )
   const prize = (all: Rect): Prize => {
     if (all.h > 100) return { all, at: { x: all.x + all.w / 2, y: all.y + 27 }, k: 0.92 }
-    const k = all.h > 80 ? 1.15 : 0.74
+    const k = all.h > 80 ? 1.4 : 0.74
     return { all, at: { x: all.x + 28 * k + 4, y: all.y + all.h / 2 - 12 * k }, k }
   }
   if (f.level !== 4) return { prizes: cards.map(prize), sums: [] }
@@ -370,7 +371,17 @@ function prizesIn(r: Rect, f: Fair, set: Set, ledger: Rect): Pick<Plan, 'prizes'
   const slotW = Math.min(44, two.w - 104)
   return {
     prizes: [prize(one)],
-    sums: [{ all: two, slot: rect(two.x + (two.w - slotW) / 2 + 2, two.y + 5, slotW, slotH) }],
+    sums: [
+      {
+        all: two,
+        slot: rect(
+          two.x + (two.w - slotW) / 2 + 3,
+          two.y + Math.max(5, (two.h - slotH - 26) / 2),
+          slotW,
+          slotH,
+        ),
+      },
+    ],
   }
 }
 /** `high`: how many blocks each plant stands on, from 0 to 2 (SN-01). */

@@ -4,7 +4,7 @@ import type { Step } from '../../town-games/stage.ts'
 import { ease } from '../../town-games/stage.ts'
 import type { Shop } from '../shop/kind.ts'
 import { goat } from './goat.ts'
-import { fade } from './pen.ts'
+import { patch } from './pen.ts'
 import { foot, rect, type Plan } from './plan.ts'
 import type { Look, Pose } from './plants.ts'
 import type { Fair } from './rounds.ts'
@@ -163,6 +163,7 @@ export function begin(g: Given): Show {
   }
   let swallow = 0
   let hic = 0
+  let goatNow = ''
   function drawGoat(): void {
     if (fair.level !== 5) return
     const p = g.plan()
@@ -171,7 +172,12 @@ export function begin(g: Given): Show {
     const x = r.x + (r.w > 200 ? 76 * k : r.w / 2 - 16 * k)
     const gone = swallow >= 1
     const y = foot(r) - 2 - hic * 9
-    scene.goat.innerHTML = `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(3)})">${goat(swallow * 14, { cover: !gone, glad: gone })}</g>`
+    const svg = goat(Math.round(swallow * 24) * 0.6, { cover: !gone, glad: gone })
+    if (svg !== goatNow) scene.goat.innerHTML = `<g>${(goatNow = svg)}</g>`
+    scene.goat.firstElementChild?.setAttribute(
+      'transform',
+      `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(3)})`,
+    )
   }
   const draw = (): void => {
     const p = g.plan()
@@ -180,17 +186,10 @@ export function begin(g: Given): Show {
     const top = fair.level === 5 && p.set === 'tall' ? foot(prizes) + 6 : after.y
     const r =
       p.set === 'square' && fair.level === 5 ? s : rect(after.x, top, after.w, foot(after) - top)
-    g.whyG.innerHTML = fade(
-      come.why,
-      whyArt({
-        ...g,
-        work: g.work,
-        r,
-        come: come.why,
-        ribbon: come.ribbon,
-        act: come.act,
-        math: come.math,
-      }),
+    g.whyG.style.opacity = come.why.toFixed(2)
+    patch(
+      g.whyG,
+      whyArt({ ...g, work: g.work, r, ribbon: come.ribbon, act: come.act, math: come.math }),
     )
     scene.fade(1 - come.why)
   }
@@ -205,7 +204,11 @@ export function begin(g: Given): Show {
       t,
       long,
       (k) => {
-        come[what] = k
+        // Thirty pictures a second are enough for a phone, and for the eye.
+        const step = Math.round(k * long * 30) / (long * 30)
+        const next = k >= 1 ? 1 : step
+        if (next === come[what] && k > 0) return
+        come[what] = next
         draw()
       },
       sound,

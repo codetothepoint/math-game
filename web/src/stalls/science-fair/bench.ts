@@ -152,22 +152,23 @@ export function glass(b: Bench, h: number, k: number, span = lensSpan(h)): strin
   const yOf = (e: number): number => r.y + r.h - (e - from) * up
   const [y0, y1] = [rim.y - (from * inch) / 8, rim.y - (to * inch) / 8]
   const face = 'lens'
-  const long = r.w * 0.5
+  const long = r.w * 0.44
   const size = Math.min(34, up * 1.3)
   const names = Array.from({ length: 6 }, (_, i) => i)
     .filter((i) => i * 8 >= from && i * 8 <= to)
     .map((i) => word(right(r) - size * 0.62, yOf(i * 8) + size * 0.35, size, String(i), '#4a2c0c'))
     .join('')
   const tip = yOf(h)
+  const own = MARK[h % 8] ?? 1
+  const end = rim.x + (ruler.x + 1 - rim.x) * k
+  const from0 = r.x + 17
   return (
-    path(`M${n(rim.x)} ${n(y)}H${n(rim.x + (ruler.x + ruler.w * 0.5 - rim.x) * k)}`, {
-      ink: '#fff',
-      w: 6,
-    }) +
-    path(`M${n(rim.x)} ${n(y)}H${n(rim.x + (ruler.x + ruler.w * 0.5 - rim.x) * k)}`, {
-      ink: RED,
-      w: 3,
-    }) +
+    // The string ends at the ruler's edge, and the mark it meets is lit, as long as it is.
+    path(`M${n(rim.x)} ${n(y)}H${n(end)}`, { ink: '#fff', w: 6 }) +
+    path(`M${n(rim.x)} ${n(y)}H${n(end)}`, { ink: RED, w: 3 }) +
+    (k > 0.9
+      ? path(`M${n(ruler.x + 2)} ${n(y)}h${n(ruler.w * 0.54 * own)}`, { ink: RED, w: 3.4 })
+      : '') +
     fade(
       k,
       // What it shows, on the ruler itself, and the way from there to the glass.
@@ -184,14 +185,14 @@ export function glass(b: Bench, h: number, k: number, span = lensSpan(h)): strin
         `<clipPath id="${face}"><rect x="${n(r.x)}" y="${n(r.y)}" width="${n(r.w)}" height="${n(r.h)}" rx="20"/></clipPath>` +
         `<g clip-path="url(#${face})">` +
         box(r.x, r.y, r.w, r.h, 0, { fill: '#ffe6a6', w: 0 }) +
-        marks(r.x + 3, r.y + r.h + from * up, up, Math.ceil(from), Math.floor(to), long, 3.4) +
+        marks(from0, r.y + r.h + from * up, up, Math.ceil(from), Math.floor(to), long, 3.4) +
         names +
-        path(`M${n(r.x)} ${n(tip)}H${n(r.x + r.w * 0.66)}`, { ink: 'rgba(255,255,255,.8)', w: 8 }) +
-        path(`M${n(r.x)} ${n(tip)}H${n(r.x + r.w * 0.66)}`, { ink: RED, w: 4 }) +
-        path(
-          `M${n(right(r) - 12)} ${n(r.y + r.h - 34)}V${n(r.y + r.h - 26)}Q${n(right(r) - 12)} ${n(r.y + r.h - 12)} ${n(right(r) - 26)} ${n(r.y + r.h - 11)}`,
-          { ink: '#fff', w: 4.4 },
-        ) +
+        path(`M${n(from0)} ${n(tip)}h${n(long * own)}`, { ink: RED, w: 5 }) +
+        path(`M${n(r.x)} ${n(tip - 8)}L${n(from0 - 3)} ${n(tip)}L${n(r.x)} ${n(tip + 8)}Z`, {
+          fill: RED,
+          ink: '#fff',
+          w: 1.6,
+        }) +
         '</g>' +
         box(r.x, r.y, r.w, r.h, 20, { ink: '#3d3947', w: 9 }) +
         box(r.x, r.y, r.w, r.h, 20, { ink: '#8fc8ea', w: 3.4 }),
