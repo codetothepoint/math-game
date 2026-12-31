@@ -35,7 +35,7 @@ const edges = (all: readonly Cell[]): number => {
 function winding(w: number, h: number, deep: number): Cell[] {
   const all: Cell[] = []
   let back = false
-  for (let top = 0; top < h; ) {
+  for (let top = 0; top < h;) {
     // A last strip that would be thinner is part of the one before it.
     const rest = h - top
     const d = rest < deep * 2 && rest !== deep ? rest : Math.min(deep, rest)
@@ -59,9 +59,7 @@ export function share(w: number, h: number, need: number, n: number): Shared {
   let least = Infinity
   for (const deep of [1, 2, 3, 4])
     for (const turned of [false, true]) {
-      const order = turned
-        ? winding(h, w, deep).map(([a, b]): Cell => [b, a])
-        : winding(w, h, deep)
+      const order = turned ? winding(h, w, deep).map(([a, b]): Cell => [b, a]) : winding(w, h, deep)
       const all = cut(order, need, n)
       if (!all.every((p) => p.length > 0 && joined(p))) continue
       const sum = all.reduce((s, p) => s + edges(p), 0)

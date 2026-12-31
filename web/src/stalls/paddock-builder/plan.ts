@@ -158,7 +158,12 @@ export function place(v: View, shape: Shape): Place {
   const f = frame(v, shape)
   return {
     play: f.play,
-    corner: rect(f.buttons.submit.x, f.buttons.submit.y, f.w - f.buttons.submit.x, f.h - f.buttons.submit.y),
+    corner: rect(
+      f.buttons.submit.x,
+      f.buttons.submit.y,
+      f.w - f.buttons.submit.x,
+      f.h - f.buttons.submit.y,
+    ),
     keeper: f.keeper,
     say: f.say,
     buttons: f.buttons,
@@ -243,11 +248,7 @@ export function plan(at: Layout, p: Pen): Plan {
     info = rect(left, low - high, w - EDGE - left, high)
     free = rect(EDGE, BAR, w - 2 * EDGE, info.y - CLEAR - BAR)
   }
-  const s = Math.min(
-    (free.w - BESIDE - REACH) / cols,
-    (free.h - over - 2 - REACH) / rows,
-    84,
-  )
+  const s = Math.min((free.w - BESIDE - REACH) / cols, (free.h - over - 2 - REACH) / rows, 84)
   const spare = [free.w - BESIDE - REACH - s * cols, free.h - over - 2 - REACH - s * rows]
   const field: Field = {
     x: free.x + BESIDE + (spare[0] ?? 0) / 2,
@@ -339,10 +340,7 @@ export function plan(at: Layout, p: Pen): Plan {
     keeper: f.keeper,
     play,
     field,
-    wall:
-      p.job === 'wall'
-        ? rect(field.x - 10, field.y - wallH, field.cols * s + 20, wallH)
-        : null,
+    wall: p.job === 'wall' ? rect(field.x - 10, field.y - wallH, field.cols * s + 20, wallH) : null,
     label: { x: field.x + field.cols * s, y: field.y - 5 },
     herds,
     roll,

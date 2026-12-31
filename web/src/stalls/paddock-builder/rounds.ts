@@ -161,9 +161,7 @@ export function rightShapes(p: Pick<Pen, 'job' | 'roll' | 'herds'>): Shape[] {
   const want = p.herds.reduce((s, h) => s + needs(h), 0)
   return SHAPES.filter(
     ([w, h]) =>
-      cost(p.job, w, h) <= p.roll &&
-      w * h >= want &&
-      (p.job === 'wall' || w >= h || !fits(h, w)),
+      cost(p.job, w, h) <= p.roll && w * h >= want && (p.job === 'wall' || w >= h || !fits(h, w)),
   )
 }
 /** Level 5: every width, depth and place for the middle fence that is right. */
@@ -233,7 +231,15 @@ function level1(): string[] {
 /** PB-17: of those whose sides are one apart only as many as there are squares, or one more. */
 const LEVEL_2 = [
   ...['16: 8 goose', '16: 4 goat', '20: 5 sheep', '24: 12 pig', '24: 9 goat', '24: 6 cow'],
-  ...['14: 4 pig', '18: 5 goat', '22: 10 pig', '22: 6 sheep', '26: 7 cow', '30: 14 goat', '30: 7 pony'],
+  ...[
+    '14: 4 pig',
+    '18: 5 goat',
+    '22: 10 pig',
+    '22: 6 sheep',
+    '26: 7 cow',
+    '30: 14 goat',
+    '30: 7 pony',
+  ],
 ]
 /** PB-18. */
 function level3(): string[] {
@@ -291,7 +297,9 @@ function level4(): string[] {
 }
 /** PB-20. */
 function level5(): string[] {
-  const kinds = BEASTS.flatMap((a) => BEASTS.map((b) => [a, b] as const)).filter(([a, b]) => a !== b)
+  const kinds = BEASTS.flatMap((a) => BEASTS.map((b) => [a, b] as const)).filter(
+    ([a, b]) => a !== b,
+  )
   const uneven: string[] = []
   const halves: string[] = []
   for (const roll of even(24, 42))

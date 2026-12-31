@@ -93,8 +93,20 @@ export const needOf = ({ who }: Herd): readonly [string, string] => [
 export const yardsOf = (n: number): string => `${String(n)} ${n === 1 ? 'yard' : 'yards'}`
 
 // ── the math of a result (PB-10, PB-19, PB-20) ──
-export const HEAD = { grass: 'Your grass', need: 'They need', fence: 'Your fence' } as const
+export const HEAD = {
+  grass: 'Your grass',
+  need: 'They need',
+  fence: 'Your fence',
+  /** Level 5: whose it is. */
+  of: (kind: string) => `Grass for the ${kind}`,
+  /** Level 4. */
+  size: 'The size',
+  round: 'All the way round',
+} as const
 export const MORE = 'The same fence can go round more.'
+/** Level 5, where more isn’t always what is wanted. */
+export const MID = 'The middle fence can move.'
+export const OTHER = 'The same fence can make another shape.'
 /** As the paddock is seen: so many rows, and so many squares in each. */
 export const grassMath = (rows: number, cols: number): string =>
   `${String(rows)} × ${String(cols)} = ${String(rows * cols)} squares`
@@ -116,8 +128,6 @@ export const roundAsk = (p: Pen, far: number): string => {
   const [a, b] = [String(p.side), String(far)]
   return `${a} + ${b} + ${a} + ${b} = ?`
 }
-export const SIZE = 'The size'
-export const ALL = 'All the way round'
 
 // ── for a screen reader, and on the keys ──
 const squares = (n: number): string => `${String(n)} ${n === 1 ? 'square' : 'squares'}`

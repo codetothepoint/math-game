@@ -83,7 +83,10 @@ const COATS: Readonly<Record<Beast, Coat>> = {
       'M-29 -13C-29 -27 -16 -30 -2 -29C10 -31 21 -26 22 -14C22 -5 16 -3 4 -3H-20C-26 -3 -29 -6 -29 -13Z',
     marks: 'M-21 -44Q-25 -26 -13 -24Q-3 -25 -3 -45Z',
     lyingMarks: 'M-22 -32Q-24 -13 -12 -12Q-2 -13 -2 -32Z',
-    tail: ['M-23 -36Q-34 -42 -31 -51Q-23 -48 -19 -40Z', 'M-26 -20Q-37 -24 -36 -33Q-27 -32 -21 -24Z'],
+    tail: [
+      'M-23 -36Q-34 -42 -31 -51Q-23 -48 -19 -40Z',
+      'M-26 -20Q-37 -24 -36 -33Q-27 -32 -21 -24Z',
+    ],
     legs: [-18, 13, -10, 19],
     head: [22, -51, 1],
     rest: [21, -34],
@@ -166,7 +169,8 @@ const COATS: Readonly<Record<Beast, Coat>> = {
     hoof: '#f2922e',
     leg: [4, 11],
     body: 'M-31 -33C-24 -31 -16 -36 -4 -35C12 -36 24 -33 22 -21C20 -10 5 -8 -5 -9C-19 -10 -27 -19 -31 -33Z',
-    lying: 'M-33 -25C-26 -21 -18 -26 -6 -26C11 -27 23 -24 22 -13C21 -4 8 -3 -6 -3C-22 -3 -29 -11 -33 -25Z',
+    lying:
+      'M-33 -25C-26 -21 -18 -26 -6 -26C11 -27 23 -24 22 -13C21 -4 8 -3 -6 -3C-22 -3 -29 -11 -33 -25Z',
     marks: '',
     lyingMarks: '',
     tail: ['', ''],
@@ -250,10 +254,14 @@ export function beast(who: Beast, pose: Pose = {}): string {
           [10, 13],
           [-20, 12],
         ]
-          .map(([x = 0, w = 0]) =>
-            path(`M${n(x)} -4.4h${n(w)}`, { w: c.leg[0] + 5 }) +
-            path(`M${n(x)} -4.4h${n(w - 3)}`, { ink: who === 'sheep' ? '#3a3038' : c.fill, w: c.leg[0] }) +
-            path(`M${n(x + w)} -4.4h.6`, { ink: c.hoof, w: c.leg[0] * 0.9 }),
+          .map(
+            ([x = 0, w = 0]) =>
+              path(`M${n(x)} -4.4h${n(w)}`, { w: c.leg[0] + 5 }) +
+              path(`M${n(x)} -4.4h${n(w - 3)}`, {
+                ink: who === 'sheep' ? '#3a3038' : c.fill,
+                w: c.leg[0],
+              }) +
+              path(`M${n(x + w)} -4.4h.6`, { ink: c.hoof, w: c.leg[0] * 0.9 }),
           )
           .join('')
     : ''
@@ -280,9 +288,7 @@ export function beast(who: Beast, pose: Pose = {}): string {
               { fill: '#efe8dc', w: 2.6 },
             ) + path(lie ? 'M-12 -13q6 1 9 -3' : 'M-11 -19q6 1 9 -3', { ink: '#c9bfae', w: 2.4 })
           : '') +
-        (who === 'pig' && !lie
-          ? path('M-17 -39Q-8 -43 2 -42', { ink: '#ffdde2', w: 4 })
-          : '')
+        (who === 'pig' && !lie ? path('M-17 -39Q-8 -43 2 -42', { ink: '#ffdde2', w: 4 }) : '')
   const [hx, hy] = lie ? c.rest : [c.head[0], c.head[1]]
   const [nx, ny] = lie ? [hx + c.neck[0] - c.head[0], hy + c.neck[1] - c.head[1]] : c.neck
   const drop = kick ? 3 : 0

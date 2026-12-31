@@ -131,12 +131,16 @@ function make(shop: Shop): ShopGame<Pen> {
   function drawPen(): void {
     const g = now()
     const { field: f } = p()
-    once(penG, [g.id, g.level, ...Object.values(size), work.w, work.h, work.mid, ...Object.values(f)], () => {
-      if (g.job === 'sized') return ''
-      const [c, r] = seen(size.w, size.h)
-      const fence = fenceRound(f.x, f.y, c, r, f.s, { top: g.job !== 'wall', mid: size.mid })
-      return meadow(f, c, r) + fence.back + fence.front + sides(c, r)
-    })
+    once(
+      penG,
+      [g.id, g.level, ...Object.values(size), work.w, work.h, work.mid, ...Object.values(f)],
+      () => {
+        if (g.job === 'sized') return ''
+        const [c, r] = seen(size.w, size.h)
+        const fence = fenceRound(f.x, f.y, c, r, f.s, { top: g.job !== 'wall', mid: size.mid })
+        return meadow(f, c, r) + fence.back + fence.front + sides(c, r)
+      },
+    )
   }
   /** PB-01: how many yards, at two of its sides. */
   function sides(c: number, r: number): string {
@@ -181,7 +185,9 @@ function make(shop: Shop): ShopGame<Pen> {
     const { ground: d, less, more, count } = p()
     const mine = g.job === 'sized'
     once(groundG, [mine, g.id, ...Object.values(d), size.far], () =>
-      mine ? bare(d, g.side, size.far) + hedge(d, g.side) + hedgeTag(d, g.side) + rule(d, size.far) : '',
+      mine
+        ? bare(d, g.side, size.far) + hedge(d, g.side) + hedgeTag(d, g.side) + rule(d, size.far)
+        : '',
     )
     once(farG, [mine, g.id, ...Object.values(d), size.far, work.far], () =>
       mine ? farSide(d, g.side, size.far, work.far) : '',
@@ -209,7 +215,9 @@ function make(shop: Shop): ShopGame<Pen> {
         return
       }
       const mine = held?.what === what && held.moved ? held : null
-      once(el, [what, mine !== null], () => grip(what === 'corner' ? 'corner' : 'across', mine !== null))
+      once(el, [what, mine !== null], () =>
+        grip(what === 'corner' ? 'corner' : 'across', mine !== null),
+      )
       let { x, y } = spot(what)
       if (mine && 'dx' in mine) {
         const u = (what === 'far' ? d.s : f.s) * 0.5
@@ -416,7 +424,9 @@ function make(shop: Shop): ShopGame<Pen> {
     if (g.job === 'sized') {
       const x = d.x + work.far * d.s
       const high = g.side * d.s
-      return within({ x: x - 12, y: d.foot - high - 18, w: 24, h: high + 20 }, a, NEAR_BY) ? 'far' : null
+      return within({ x: x - 12, y: d.foot - high - 18, w: 24, h: high + 20 }, a, NEAR_BY)
+        ? 'far'
+        : null
     }
     const [c, r] = seen(work.w, work.h)
     const k = gripAt(f, c, r)
@@ -450,12 +460,15 @@ function make(shop: Shop): ShopGame<Pen> {
       if (g.job === 'sized') {
         const i = onShelf(shelf, g.rolls.length).findIndex((b) => within(b, a, 2))
         if (i >= 0) held = { what: 'roll', i, start: a, at: a, moved: false }
-        else if (within({ x: d.x, y: d.foot - g.side * d.s, w: RULE * d.s, h: g.side * d.s + 33 }, a, 6))
+        else if (
+          within({ x: d.x, y: d.foot - g.side * d.s, w: RULE * d.s, h: g.side * d.s + 33 }, a, 6)
+        )
           hold('far', 0, 0)
         return
       }
       // PB-01: a drag can begin on any square.
-      if (within({ x: f.x, y: f.y, w: f.cols * f.s, h: f.rows * f.s }, a, 4)) hold('corner', OUT, OUT)
+      if (within({ x: f.x, y: f.y, w: f.cols * f.s, h: f.rows * f.s }, a, 4))
+        hold('corner', OUT, OUT)
     },
     move(a) {
       const h = held
@@ -474,7 +487,8 @@ function make(shop: Shop): ShopGame<Pen> {
       const k = aim(h)
       const was = work
       // It goes over to the next yard a little past the middle of it, and comes back a little before.
-      const to = (v: number, from: number): number => (Math.abs(v - from) < 0.58 ? from : Math.round(v))
+      const to = (v: number, from: number): number =>
+        Math.abs(v - from) < 0.58 ? from : Math.round(v)
       if (h.what === 'far') {
         if (set({ ...work, far: clamp(to((k.x - d.x) / d.s, work.far), 1, RULE) })) click(was)
         return
@@ -558,8 +572,7 @@ function make(shop: Shop): ShopGame<Pen> {
     },
     opening: () => openingOf(now()),
     foot: () => footOf(now()),
-    told: () =>
-      pen ? `${NAME.job(pen)} ${NAME.made(pen, work, q?.field.turned ?? false)}` : '',
+    told: () => (pen ? `${NAME.job(pen)} ${NAME.made(pen, work, q?.field.turned ?? false)}` : ''),
     reads: () => {
       const g = now()
       const { field: f, herds, roll, order, shelf, ground: d } = p()

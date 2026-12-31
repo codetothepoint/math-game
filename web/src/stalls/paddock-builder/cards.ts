@@ -87,10 +87,7 @@ export function herdPlan(r: Rect, h: Herd): HerdPlan {
   }
   const { k, cols, rows } = best
   const [cw, ch] = [Math.min(pen.w / cols, bw * k * 1.25), Math.min(pen.h / rows, bh * k * 1.2)]
-  const [ox, oy] = [
-    low ? pen.x + (pen.w - cw * cols) / 2 : pen.x,
-    pen.y + (pen.h - ch * rows) / 2,
-  ]
+  const [ox, oy] = [low ? pen.x + (pen.w - cw * cols) / 2 : pen.x, pen.y + (pen.h - ch * rows) / 2]
   return {
     title,
     size,
@@ -113,7 +110,10 @@ export function plots(x: number, y: number, n: number, high: number): { svg: str
   for (let i = 0; i < n; i++) {
     const [a, b] = [x + (i % cols) * u, top + Math.floor(i / cols) * u]
     s +=
-      box(a, b, u, u, 1, { fill: i % 2 === Math.floor(i / cols) % 2 ? '#62bd49' : '#57b13f', w: 0 }) +
+      box(a, b, u, u, 1, {
+        fill: i % 2 === Math.floor(i / cols) % 2 ? '#62bd49' : '#57b13f',
+        w: 0,
+      }) +
       path(
         `M${(a + u * 0.5).toFixed(1)} ${(b + u * 0.76).toFixed(1)}q${(-u * 0.12).toFixed(1)} ${(-u * 0.12).toFixed(1)} ${(-u * 0.18).toFixed(1)} ${(-u * 0.3).toFixed(1)}m${(u * 0.18).toFixed(1)} ${(u * 0.3).toFixed(1)}v${(-u * 0.42).toFixed(1)}m0 ${(u * 0.42).toFixed(1)}q${(u * 0.12).toFixed(1)} ${(-u * 0.12).toFixed(1)} ${(u * 0.18).toFixed(1)} ${(-u * 0.3).toFixed(1)}`,
         { ink: '#2f7d23', w: 1.7 },
@@ -133,8 +133,7 @@ function needArt(b: Rect, h: Herd): string {
   let high = row ? b.h * 0.54 : Math.min(b.h, 58)
   // The words come first: what is drawn beside them gives way.
   const kOf = (h: number): number => Math.min((h * 0.98) / bh, (h * 1.05) / bw, 0.95)
-  const artOf = (h: number): number =>
-    kOf(h) * bw + 4 + cols * Math.min(h * 0.47, 28)
+  const artOf = (h: number): number => kOf(h) * bw + 4 + cols * Math.min(h * 0.47, 28)
   while (!row && high > 20 && artOf(high) + 8 + textW * 1.02 > b.w) high -= 1
   const u = Math.min(high * 0.47, 28)
   const k = kOf(high)
@@ -160,15 +159,28 @@ function needArt(b: Rect, h: Herd): string {
   )
 }
 /** Who is waiting. `gone`: those who have set off already. `from`: which color the first of them has. */
-export function herdCard(r: Rect, h: Herd, from = 0, gone: (i: number) => boolean = () => false): string {
+export function herdCard(
+  r: Rect,
+  h: Herd,
+  from = 0,
+  gone: (i: number) => boolean = () => false,
+): string {
   const q = herdPlan(r, h)
   const low = q.title.h > q.size * 1.5
   return (
     card(r) +
     path(q.cut, { ink: '#e4d3b2', w: 2.6 }) +
-    words(q.title.x, q.title.y + (low ? q.title.h / 2 + q.size * 0.35 : q.size * 0.86), q.size, herdOf(h), GIVEN) +
+    words(
+      q.title.x,
+      q.title.y + (low ? q.title.h / 2 + q.size * 0.35 : q.size * 0.86),
+      q.size,
+      herdOf(h),
+      GIVEN,
+    ) +
     q.spots
-      .map(({ x, y, k }, i) => (gone(i) ? '' : at(x, y, beast(h.who, { scarf: colorOf(from + i) }), k)))
+      .map(({ x, y, k }, i) =>
+        gone(i) ? '' : at(x, y, beast(h.who, { scarf: colorOf(from + i) }), k),
+      )
       .join('') +
     needArt(q.need, h)
   )
@@ -188,7 +200,9 @@ export function rollCard(r: Rect, left: number, all: number, shake = 0): string 
   const a = Math.max(14, b * 0.9)
   const x = tall ? r.x + r.w / 2 - 12 * k : r.x + 9 + 33 * k
   const y = tall ? r.y + 10 + 84 * k : r.y + r.h / 2 + 38 * k
-  const tx = tall ? r.x + (r.w - Math.max(widthOf(LEFT, a, 700), widthOf(widest, b, 700))) / 2 : r.x + r.w - tw - 6
+  const tx = tall
+    ? r.x + (r.w - Math.max(widthOf(LEFT, a, 700), widthOf(widest, b, 700))) / 2
+    : r.x + r.w - tw - 6
   const ty = tall ? r.y + r.h - 34 : r.y + r.h / 2 - 5
   return (
     card(r) +
@@ -217,7 +231,13 @@ export function orderCard(r: Rect, p: Pen): string {
   return (
     card(r) +
     rows.map((t, i) => words(r.x + 12, top + size * (0.9 + i * 1.2), size, t)).join('') +
-    words(r.x + 12, top + rows.length * size * 1.2 + big * 0.95, big, `${String(p.area)} ${b}`, '#a3341c') +
+    words(
+      r.x + 12,
+      top + rows.length * size * 1.2 + big * 0.95,
+      big,
+      `${String(p.area)} ${b}`,
+      '#a3341c',
+    ) +
     box(sx, sy, u, u, 1, { fill: '#62bd49', w: 0 }) +
     path(
       `M${(sx + u * 0.5).toFixed(1)} ${(sy + u * 0.72).toFixed(1)}q-3 -3 -5 -9m5 9v-13m0 13q3 -3 5 -9`,
@@ -257,7 +277,12 @@ export function shelfRoll(b: Rect, yards: number, most: number, on = false): str
     `<text x="${(b.x + b.w / 2).toFixed(1)}" y="${(b.y + b.h - lh / 2 - 1 + size * 0.36).toFixed(1)}" font-size="${size.toFixed(1)}" text-anchor="middle" fill="${on ? MADE : GIVEN}">${yardsOf(yards)}</text>`
   )
 }
-export function shelfCard(r: Rect, p: Pen, pick: number | null, away: number | null = null): string {
+export function shelfCard(
+  r: Rect,
+  p: Pen,
+  pick: number | null,
+  away: number | null = null,
+): string {
   const foot = shelfFoot(r)
   const board = r.y + r.h - foot
   const most = Math.max(...p.rolls)
@@ -274,7 +299,9 @@ export function shelfCard(r: Rect, p: Pen, pick: number | null, away: number | n
           : box(b.x, b.y + 1, b.w, b.h - 2, 12, { fill: '#f7ead0', w: 0 }),
       )
       .join('') +
-    spots.map((b, i) => (i === away ? '' : shelfRoll(b, p.rolls[i] ?? 0, most, i === pick))).join('') +
+    spots
+      .map((b, i) => (i === away ? '' : shelfRoll(b, p.rolls[i] ?? 0, most, i === pick)))
+      .join('') +
     rows
       .map(
         (t, i) =>

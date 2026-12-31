@@ -61,7 +61,8 @@ export function squares(g: Field): string {
   let dark = ''
   for (let i = 0; i < g.cols; i++)
     for (let j = 0; j < g.rows; j++)
-      if ((i + j) % 2) dark += `M${f(g.x + i * g.s)} ${f(g.y + j * g.s)}h${f(g.s)}v${f(g.s)}h${f(-g.s)}Z`
+      if ((i + j) % 2)
+        dark += `M${f(g.x + i * g.s)} ${f(g.y + j * g.s)}h${f(g.s)}v${f(g.s)}h${f(-g.s)}Z`
   let lines = ''
   for (let i = 1; i < g.cols; i++) lines += `M${f(g.x + i * g.s)} ${f(g.y)}v${f(h)}`
   for (let j = 1; j < g.rows; j++) lines += `M${f(g.x)} ${f(g.y + j * g.s)}h${f(w)}`
@@ -145,14 +146,23 @@ export function flowers(x: number, y: number, u: number, i: number, t: number): 
     const r = u * 0.085 * grow
     const [cx, cy] = [x + a * u, y + b * u]
     s +=
-      path(`M${f(cx)} ${f(cy)}v${f(u * 0.2 * grow)}`, { ink: '#2f7d23', w: Math.max(1.6, u * 0.05) }) +
+      path(`M${f(cx)} ${f(cy)}v${f(u * 0.2 * grow)}`, {
+        ink: '#2f7d23',
+        w: Math.max(1.6, u * 0.05),
+      }) +
       [0, 1, 2, 3, 4]
         .map((q) =>
-          oval(cx + Math.cos(q * 1.257 - 1.57) * r * 1.25, cy + Math.sin(q * 1.257 - 1.57) * r * 1.25, r, r, {
-            fill: PETALS[(i * 2 + k) % PETALS.length] ?? '#fff',
-            ink: INK,
-            w: 1.1,
-          }),
+          oval(
+            cx + Math.cos(q * 1.257 - 1.57) * r * 1.25,
+            cy + Math.sin(q * 1.257 - 1.57) * r * 1.25,
+            r,
+            r,
+            {
+              fill: PETALS[(i * 2 + k) % PETALS.length] ?? '#fff',
+              ink: INK,
+              w: 1.1,
+            },
+          ),
         )
         .join('') +
       oval(cx, cy, r * 0.8, r * 0.8, { fill: k === 2 ? '#fff3b0' : '#ffb62e', w: 1.1 })

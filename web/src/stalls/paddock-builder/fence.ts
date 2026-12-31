@@ -6,7 +6,13 @@ import { MADE, sign } from '../shop/look.ts'
 import type { Rect } from '../shop/kind.ts'
 
 const f = (v: number): string => String(Math.round(v * 10) / 10)
-export const WOOD = { fill: '#f6cf94', hi: '#fde6bf', edge: '#7a4a20', dark: '#d9a35f', post: '#d08a45' }
+export const WOOD = {
+  fill: '#f6cf94',
+  hi: '#fde6bf',
+  edge: '#7a4a20',
+  dark: '#d9a35f',
+  post: '#d08a45',
+}
 const WIRE = '#6b7683'
 
 /** A picket on its foot at x, y. */
@@ -19,7 +25,11 @@ const thick = (s: number): number => Math.max(1.5, Math.min(2.6, s * 0.052))
 export const post = (x: number, y: number, s: number): string => {
   const [w, h] = [Math.max(7, Math.min(13, s * 0.21)), highOf(s) * 1.22]
   return (
-    box(x - w / 2, y - h, w, h + 2, w * 0.34, { fill: WOOD.post, ink: WOOD.edge, w: thick(s) + 0.5 }) +
+    box(x - w / 2, y - h, w, h + 2, w * 0.34, {
+      fill: WOOD.post,
+      ink: WOOD.edge,
+      w: thick(s) + 0.5,
+    }) +
     path(`M${f(x - w * 0.18)} ${f(y - h + w * 0.45)}V${f(y - 3)}`, { ink: '#eab377', w: w * 0.2 })
   )
 }
@@ -98,7 +108,8 @@ export function roll(q: number, loose = true): string {
   const r = q > 0 ? 11 + 21 * Math.sqrt(q) : 0
   const flat = 0.36
   const base =
-    oval(0, 2, 24, 8.6, { fill: '#8d9aa8', w: 2.8 }) + oval(0, 0.4, 24, 8.6, { fill: '#b9c6d2', w: 2.8 })
+    oval(0, 2, 24, 8.6, { fill: '#8d9aa8', w: 2.8 }) +
+    oval(0, 0.4, 24, 8.6, { fill: '#b9c6d2', w: 2.8 })
   const pole = (from: number): string =>
     box(-4, -78, 8, 78 - from, 3.4, { fill: '#8d9aa8', w: 2.8 }) +
     path(`M-1 -73V${f(-from - 4)}`, { ink: '#dbe5ed', w: 2 }) +
@@ -111,7 +122,12 @@ export function roll(q: number, loose = true): string {
   for (let i = 0; i < many; i++) {
     const a = (Math.PI * (i + 0.5)) / many
     const [x, dy] = [-Math.cos(a) * r, Math.sin(a) * r * flat]
-    slats += slat(x, -3 + dy, Math.max(2.6, ((Math.PI * r) / many) * 0.8 * (0.35 + 0.65 * Math.sin(a))), high)
+    slats += slat(
+      x,
+      -3 + dy,
+      Math.max(2.6, ((Math.PI * r) / many) * 0.8 * (0.35 + 0.65 * Math.sin(a))),
+      high,
+    )
   }
   const wire = (k: number): string => {
     const y = -3 - high * k
@@ -168,7 +184,8 @@ export function grip(way: 'corner' | 'across', held = false): string {
 
 /** The number of yards at a side, in the player's ink. */
 export const yards = (n: number): string => `${String(n)} yd`
-export const tagWide = (n: number, size: number): number => widthOf(yards(n), size, 700) + size * 0.8
+export const tagWide = (n: number, size: number): number =>
+  widthOf(yards(n), size, 700) + size * 0.8
 export function tag(x: number, y: number, n: number, size = 15): string {
   const [w, h] = [tagWide(n, size), size * 1.46]
   return (

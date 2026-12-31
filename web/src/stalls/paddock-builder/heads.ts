@@ -29,9 +29,7 @@ function eye(x: number, y: number, r: number, mood: Mood, iris = '', bar = false
       ? `<rect x="${n(x + dx - r * 0.62)}" y="${n(y + dy - r * 0.28)}" width="${n(r * 1.24)}" height="${n(r * 0.62)}" rx="1" fill="${INK}"/>`
       : oval(x + dx, y + dy, r * 0.56, r * 0.7, { fill: INK, w: 0 }) +
         oval(x + dx - r * 0.18, y + dy - r * 0.3, r * 0.2, r * 0.22, { fill: '#fff', w: 0 })) +
-    (mood === 'sly'
-      ? path(`M${n(x - r * 1.1)} ${n(y - r * 0.4)}h${n(r * 2.2)}`, { w: 3 })
-      : '')
+    (mood === 'sly' ? path(`M${n(x - r * 1.1)} ${n(y - r * 0.4)}h${n(r * 2.2)}`, { w: 3 }) : '')
   )
 }
 const brows = (a: number, b: number, y: number, mood: Mood): string =>
@@ -41,21 +39,20 @@ const brows = (a: number, b: number, y: number, mood: Mood): string =>
 /** A mouth, its middle at x, y and 2r wide. */
 function mouth(x: number, y: number, r: number, { mood, jaw }: Face, w = 2.3): string {
   if (mood === 'sad')
-    return path(`M${n(x - r * 0.8)} ${n(y + 1.6)}q${n(r * 0.8)} ${n(-r * 0.8)} ${n(r * 1.6)} 0`, { w })
+    return path(`M${n(x - r * 0.8)} ${n(y + 1.6)}q${n(r * 0.8)} ${n(-r * 0.8)} ${n(r * 1.6)} 0`, {
+      w,
+    })
   if (mood === 'glad')
     return path(
       `M${n(x - r)} ${n(y - 0.6)}q${n(r)} ${n(r * 0.5)} ${n(r * 2)} 0q${n(-r * 0.2)} ${n(r * 1.3)} ${n(-r)} ${n(r * 1.3)}t${n(-r)} ${n(-r * 1.3)}Z`,
       { fill: '#9c2f3e', w: 2 },
     )
-  return path(
-    `M${n(x - r)} ${n(y)}q${n(r)} ${n(r * (0.7 - jaw * 1.1))} ${n(r * 2)} 0`,
-    { w },
-  )
+  return path(`M${n(x - r)} ${n(y)}q${n(r)} ${n(r * (0.7 - jaw * 1.1))} ${n(r * 2)} 0`, { w })
 }
 /** A tuft of grass in the corner of a mouth. */
 export const TUFT =
-  path('M0 0q6 -1 9 -6M0 0q7 1 12 -1M0 0q6 3 10 5', { w: 5 }) +
-  path('M0 0q6 -1 9 -6M0 0q7 1 12 -1M0 0q6 3 10 5', { ink: '#62b645', w: 2.6 })
+  path('M-1 0Q7 -3 13 1M-1 0Q6 1 9 8M-1 0Q4 3 3 10', { w: 4.6 }) +
+  path('M-1 0Q7 -3 13 1M-1 0Q6 1 9 8M-1 0Q4 3 3 10', { ink: '#6cc24a', w: 2 })
 const holds = (x: number, y: number, bite?: string): string =>
   bite ? `<g transform="translate(${n(x)} ${n(y)})">${bite}</g>` : ''
 
@@ -66,7 +63,8 @@ function goat(f: Face): Head {
     behind:
       horn('M8 -11Q14 -26 5 -33Q3 -24 1 -13Z', 'M4 -20l7 1M5 -26l5 0') +
       path('M10 -6Q20 -13 27 -8Q23 0 12 1Z', { fill: '#f6b9b0', w: 2.6 }),
-    neck: path('M-13 0Q-12 14 -14 24L7 26Q8 14 6 4Z', { fill: '#fffdf6', w: 0 }) +
+    neck:
+      path('M-13 0Q-12 14 -14 24L7 26Q8 14 6 4Z', { fill: '#fffdf6', w: 0 }) +
       path('M-13 2Q-12 12 -15 17M6 14Q8 20 7 24', { w: 3.2 }),
     face:
       horn('M-6 -11Q-8 -27 -21 -31Q-19 -20 -13 -9Z', 'M-15 -18l7 -3M-18 -24l6 -4') +
@@ -121,10 +119,10 @@ function pig(f: Face): Head {
     behind: path('M7 -11L15 -22L18 -7Z', { fill: '#f58fa2', w: 2.6 }),
     neck: '',
     face:
-      path(
-        'M-16 -1C-16 -11 -9 -15 1 -15C12 -15 18 -9 18 0C18 10 11 15 1 15C-10 15 -16 9 -16 -1Z',
-        { fill: '#ffb7c2', w: 3 },
-      ) +
+      path('M-16 -1C-16 -11 -9 -15 1 -15C12 -15 18 -9 18 0C18 10 11 15 1 15C-10 15 -16 9 -16 -1Z', {
+        fill: '#ffb7c2',
+        w: 3,
+      }) +
       path('M-12 -9Q-20 -17 -17 -24Q-8 -22 -3 -14Z', { fill: '#f58fa2', w: 2.6 }) +
       eye(-3, -4, 4, f.mood) +
       eye(11, -4.4, 3.6, f.mood) +
@@ -155,7 +153,10 @@ function cow(f: Face): Head {
         fill: '#4a3432',
         w: 0,
       }) +
-      path('M-3 6C1 2 13 2 16 7C18 14 12 18 5 17.4C-3 17 -6 11 -3 6Z', { fill: '#f7b6b8', w: 2.6 }) +
+      path('M-3 6C1 2 13 2 16 7C18 14 12 18 5 17.4C-3 17 -6 11 -3 6Z', {
+        fill: '#f7b6b8',
+        w: 2.6,
+      }) +
       oval(3, 9, 1.6, 2, { fill: '#8a3f4a', w: 0 }) +
       oval(11, 9, 1.6, 2, { fill: '#8a3f4a', w: 0 }) +
       eye(-3, -4, 4.4, f.mood) +
