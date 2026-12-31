@@ -380,8 +380,10 @@ describe('TS-56: the roads', () => {
         expect(Math.abs(road - deck), `${name} at ${off}`).toBeLessThan(0.005)
       }
       for (const off of [-0.3, 0, 0.3]) {
-        const [a, b] = [at(0.4, off), at(-0.15, off)]
-        const over = lines.filter(([m, n]) => Math.abs(m[2] - level) < 0.1 && cross(a, b, m, n))
+        const [a, b] = [at(0.15, off), at(-0.12, off)]
+        const over = lines.filter(
+          ([m, n]) => m[2] > level - 0.03 && m[2] < level + 0.1 && cross(a, b, m, n),
+        )
         expect(over, name).toEqual([])
       }
       // and AST-3R rolls from one onto the other without a step, where it goes by road

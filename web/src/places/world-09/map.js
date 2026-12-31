@@ -42,8 +42,7 @@ export function floorAt(x, z) {
     for (const [a, b, y] of up) if (y && Math.hypot(a - x, b - z) < ROAD) return y + 0.02
   if (Math.hypot(x - PORT.x, z - PORT.z) < PORT.r) return 0.035
   // a road goes up a little to a platform on the plain
-  const up = rise([x, z])
-  return up ? up + PAVED + 0.01 : Math.max(ground(x, z), PLAIN) + 0.03
+  return Math.max(Math.max(ground(x, z), PLAIN) + 0.03, rise([x, z], -PAVED) + PAVED + 0.01)
 }
 
 export const makeWorld9Map = (host, env) =>

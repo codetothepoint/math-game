@@ -51,8 +51,9 @@ export const JOINS = {
   equations: endOf('equations', -1),
   functions: endOf('functions', 1),
 }
-/** A road's height at a place, from its ordinary one: it goes up to a platform's as it comes to it. */
-export const rise = ([x, z], base = 0, joins = Object.values(JOINS)) => {
+const LOWER = [JOINS.spaceport, JOINS.west, JOINS.east, JOINS.quadratics]
+/** A road's height at a place, from its ordinary one: it goes up to a platform's as it comes to it. joins: those on the plain. */
+export const rise = ([x, z], base = 0, joins = LOWER) => {
   let y = base
   for (const { p, d, level } of joins) {
     const [u, v] = [x - p[0], z - p[1]],
