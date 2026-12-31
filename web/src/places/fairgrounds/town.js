@@ -1,6 +1,5 @@
 import { makeParts } from '../town/parts.js'
 import { buildAbout } from './about.js'
-import { balloon } from './days.js'
 import { buildGround } from './ground.js'
 import { GRID, SPOTS, blocked, height } from './land.js'
 import { buildLanding } from './landing.js'
@@ -18,12 +17,12 @@ import { buildTailor } from './tailor.js'
 
 /** Trees, pines and bushes, where they hide neither a front nor a lane from the usual view: [x, z, size]. */
 const TREES = [
-    ...[[-9.8, -31, 1.15], [9.4, -30.6, 1.2], [21.4, -28.6, 1.15], [30.4, -22.6, 1.1], [-17.6, -29.6, 1.2]], // prettier-ignore
+    ...[[-11.6, -31.4, 1.15], [9.4, -30.6, 1.2], [21.4, -28.6, 1.15], [30.4, -22.6, 1.1], [-17.6, -29.6, 1.2]], // prettier-ignore
     ...[[-27.2, -20.2, 1.1], [-12.2, -6.4, 0.95], [-31.4, -20.6, 1.15], [-37.6, -13.6, 1.05], [-10.6, 13.4, 1]], // prettier-ignore
     ...[[6.6, 13.2, 1], [-6.4, 28.4, 1.15], [23.6, 25.8, 1.15], [6.2, 29.4, 1.1], [-28.4, 27.6, 1.15]], // prettier-ignore
     ...[[32.6, 7, 1.1], [15.4, -5.6, 0.95], [-36.8, 27.4, 1.1], [31.6, -3.4, 1.05], [-22.6, 23.6, 1.1]], // prettier-ignore
   ],
-  PINES = [[-4.4, -32.2, 1.2], [15.6, -31.4, 1.25], [27, -29.6, 1.3], [-24.4, -31.6, 1.25], [-36.4, -26, 1.2], [33, 27, 1.2], [-15.4, 30.6, 1.2]], // prettier-ignore
+  PINES = [[15.6, -31.4, 1.25], [27, -29.6, 1.3], [-24.4, -31.6, 1.25], [-36.4, -26, 1.2], [33, 27, 1.2], [-15.4, 30.6, 1.2]], // prettier-ignore
   BUSHES = [
     ...[[-8.6, -23.6, '#7fa8ea'], [5.6, -14.6, '#ff8fa8'], [17.6, -16.4, '#ffffff'], [14.4, 1.4, '#ffd45e']], // prettier-ignore
     ...[[-12.6, 2.4, '#ff8fa8'], [-13.2, -11.6, '#ffffff'], [3.4, 14.8, '#ffd45e'], [-7.4, 16.2, '#b79df0']], // prettier-ignore
@@ -59,7 +58,6 @@ export function buildTown(R) {
   buildSights(town)
   buildLanding(town)
   buildAbout(town, PLACES)
-  balloon(town)
 
   /* ---- what grows and stands between ---- */
   const k = zone()

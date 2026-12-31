@@ -14,7 +14,7 @@ const MID = -4.85,
   N = 14
 
 export function buildPlanner(town, R) {
-  const { out, zone, put, spotFrame, stall, vol, round, solid, aboard, rear, apart } = town,
+  const { out, zone, put, spotFrame, stall, vol, round, solid, aboard, rear, apart, pot } = town,
     k = zone(),
     { x, z, a } = TENT.planner,
     f = spotFrame(x, z, a),
@@ -47,9 +47,8 @@ export function buildPlanner(town, R) {
       ),
     )
   })
-  aboard(k, ...f.w(2.3, 0.96), f.a - 0.15, chalk(['25 min', '+ 35 min', '= 1 h']))
-  drum(k, f.w(3.44, -0.12))
-  out.solids.push({ x: f.w(3.44, -0.12)[0], z: f.w(3.44, -0.12)[1], r: 0.62, of: f })
+  aboard(k, ...f.w(3.35, 0.45), f.a - 0.15, chalk(['25 min', '+ 35 min', '= 1 h']))
+  pot(k, ...f.w(-3.4, 0.1), 'ball')
 
   const pegs = ringOf(R0 + 0.9, N, MID).map((p, i) => [[eave[i][0], EAVE - 0.02, eave[i][1]], p])
   guys(town, f, pegs.filter((_, i) => i > 2 && i < N - 1 && i !== N / 2 && i !== N / 2 + 1)) // prettier-ignore
@@ -68,8 +67,8 @@ export function buildPlanner(town, R) {
     ],
     ...{ dw: 2, dh: 2.4 },
   })
-  out.keepers.planner = f.w(-1.86, 0.62)
-  out.serve.planner = f.w(-1.8, 2.25)
+  out.keepers.planner = f.w(1.86, 0.85)
+  out.serve.planner = f.w(1.75, 2.3)
   const [u, v] = f.w(0, MID)
   flag(town, u, TOP + 0.3, v, { h: 1.7, long: 1.9, wide: 0.74, c: FAIR.red, d: FAIR.yellow, ink: FAIR.redI }) // prettier-ignore
 }
@@ -88,19 +87,3 @@ function clock(k) {
   k.seg([0.38, 1.5, 0.012], [0.38, 1.74, 0.012], FAIR.ink, 0.9)
   k.seg([0.38, 1.5, 0.012], [0.53, 1.42, 0.012], FAIR.red, 1.1)
 }
-/** A big drum on its side, that the parade begins with. */
-function drum(k, [x, z]) {
-  k.push().move(x, 0, z)
-  k.cyl(0, 0, 0, 0.56, 0.56, 0.74, 18, { c: FAIR.red, ink: FAIR.redI, tc: '#fffaf0' })
-  for (const y of [0, 0.66]) k.cyl(0, y, 0, 0.6, 0.6, 0.1, 18, { c: FAIR.yellow, ink: FAIR.yellowI, tc: '#fffaf0', w: 0.7 }) // prettier-ignore
-  for (let i = 0; i < 9; i++) {
-    const at = (t, y) => [Math.sin(t) * 0.575, y, Math.cos(t) * 0.575],
-      t = (i / 9) * 6.283
-    k.seg(at(t, 0.1), at(t + 0.35, 0.66), '#fffaf0', 1)
-    k.seg(at(t + 0.35, 0.66), at(t + 0.698, 0.1), '#fffaf0', 1)
-  }
-  k.rod([-0.34, 0.79, 0.1], [0.3, 0.79, -0.14], 0.03, 6, { c: C_WOOD, ink: FAIR.ink, w: 0.6 })
-  k.ball(0.33, 0.83, -0.15, 0.09, { c: FAIR.cream, ink: FAIR.ink, n: 8, m: 5, w: 0.7 })
-  k.pop()
-}
-const C_WOOD = '#d39351'

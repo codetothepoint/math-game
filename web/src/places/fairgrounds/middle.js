@@ -108,8 +108,8 @@ function players(town) {
   const { live, out } = town,
     // they sit along the east side, half turned to the floor, clear of whoever comes up the ramp
     spots = [
-      { x: X + 1.16, z: Z + 0.5, a: 0.75 },
-      { x: X + 1.12, z: Z - 0.62, a: 0.95 },
+      { x: X + 0.99, z: Z + 0.64, a: 0.8 },
+      { x: X + 1.13, z: Z - 0.62, a: 0.9 },
     ]
   for (const { x, z } of spots) out.solids.push({ x, z, r: 0.4, of: BAND_STAND })
   hare(live, spots[0])
@@ -125,10 +125,13 @@ const stool = (k) => {
   k.cyl(0, 0.24, 0, 0.2, 0.2, 0.06, 12, { c: FAIR.yellow, ink: FAIR.yellowI, w: 0.7 })
   for (let i = 0; i < 3; i++) k.rod([Math.sin(i * 2.094) * 0.17, 0, Math.cos(i * 2.094) * 0.17], [Math.sin(i * 2.094) * 0.11, 0.25, Math.cos(i * 2.094) * 0.11], 0.025, 5, { c: C.wood, ink: C.woodI, w: 0.6 }) // prettier-ignore
 }
+/** They are as big as a child. */
+const BIG = 1.3
 function hare(live, { x, z, a }) {
   const fur = { c: '#c98f5c', ink: '#4f2a12', w: 0.8 },
     pale = { c: '#fff0dc', ink: '#4f2a12', w: 0.6 },
     all = live.hold(x, UP, z, a)
+  all.scale.setScalar(BIG)
   live.add((k) => {
     stool(k)
     // its feet, and a red waistcoat
@@ -189,6 +192,7 @@ function badger(live, { x, z, a }) {
     dark = { c: '#3c3844', ink: '#17141c', w: 0.7 },
     gold = { c: FAIR.brass, ink: FAIR.brassI, w: 0.75 },
     all = live.hold(x, UP, z, a)
+  all.scale.setScalar(BIG)
   live.add((k) => {
     stool(k)
     for (const s of [-1, 1]) {

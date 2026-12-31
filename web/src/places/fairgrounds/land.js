@@ -194,7 +194,7 @@ export const onWay = (x, z, m = 0) =>
   [...LANES, ...WAYS, BEYOND].some(({ line, w }) => near(line, x, z) < w + m + 0.1)
 
 /* ---- the paddock behind Paddock Builder: 6 squares by 4, each so wide ---- */
-export const PADDOCK = { x: -35.4, z: 2.7, nx: 6, nz: 4, size: 1.3 }
+export const PADDOCK = { x: -36.2, z: 1.8, nx: 6, nz: 4, size: 1.3 }
 
 /** The tiled map: the middle of its foot, and the way it faces. w: how wide it is; h: how high its picture is; y: how high that begins. */
 export const MAP = { x: 12.6, z: -13.2, a: 0.42, w: 6.2, h: 3.3, y: 0.62 }

@@ -1,6 +1,5 @@
 // What Fourfair's people do all day, and where (specs/design/world-04/fairgrounds/fourfair.md §5).
 import { BAND_STAND, MAP, SPOTS, TENT, before } from './land.js'
-import { FAIR } from './parts.js'
 
 /** Somewhere from this list that is free, and not where they are now. */
 const elsewhere = (list, w, { free, pick }, near = 1.4) => {
@@ -64,7 +63,7 @@ export const LOOKING = [
   before(TENT.paddock, -1.7, 3.3),
   before(TENT.rope, -1.2, 3.2),
   before(SPOTS.mirrors, 1.2, 1.4),
-  [-37.6, 7.3],
+  [-37.4, 6.4],
 ]
 export const look = round(
   LOOKING,
@@ -74,33 +73,3 @@ export const look = round(
     ),
   [3, 4],
 )
-
-/** Hisako's balloon: it is over her wherever she goes, and lags a little behind. */
-export function balloon({ live }) {
-  const LONG = 0.95,
-    node = live.add((k) => {
-      k.push().move(0, LONG, 0)
-      k.lathe(0, 0, 0, [[0.03, 0], [0.16, 0.12], [0.27, 0.32], [0.29, 0.5], [0.22, 0.68], [0.08, 0.77]], 14, { c: FAIR.red, ink: FAIR.redI }) // prettier-ignore
-      k.cyl(0, -0.05, 0, 0.055, 0.02, 0.06, 6, { c: FAIR.redD, ink: FAIR.redI, w: 0.6, rim: 0 })
-      k.ball(-0.12, 0.52, 0.19, 0.055, { c: '#ffb3a0', ink: '#ffb3a0', n: 7, m: 5, sy: 1.6, w: 0 })
-      k.pop()
-      for (let i = 0; i < 6; i++) k.seg([Math.sin(i) * 0.02, (i * LONG) / 6, 0], [Math.sin(i + 1) * 0.02, ((i + 1) * LONG) / 6, 0], '#fffaf0', 0.8) // prettier-ignore
-    })
-  node.visible = false
-  let [lx, lz] = [0, 0]
-  live.moves((t, dt, who) => {
-    const w = who.find((o) => o.id === 'hisako')
-    node.visible = !!w && w.fig.visible && !w.inside
-    if (!node.visible) return
-    const side = [Math.cos(w.dir) * 0.24, -Math.sin(w.dir) * 0.24]
-    node.position.set(w.x + side[0], w.y + 0.62, w.z + side[1])
-    const k = 1 - Math.exp(-dt * 3)
-    lx += ((w.moving ? w.vx : 0) - lx) * k
-    lz += ((w.moving ? w.vz : 0) - lz) * k
-    node.rotation.set(
-      -lz * 0.24 + Math.sin(t * 1.1) * 0.07,
-      0,
-      lx * 0.24 + Math.sin(t * 0.83) * 0.08,
-    )
-  })
-}
