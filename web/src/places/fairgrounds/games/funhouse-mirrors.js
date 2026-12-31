@@ -16,6 +16,7 @@ const S = SPOTS.mirrors,
   STAND = 1.45,
   DEEP = 0.34,
   FLAT = 0.09, // how deep what is in a mirror is, beside how deep it is
+  BACK = 0.2, // how far behind the glass the middle of somebody is at most, however far off: before the mirror's back
   FRAME = 0.13,
   REACH = 4.2 // from how far out somebody is seen in one
 /** Each: where along the front, how wide and high its glass, how round its corners, how high it hangs. */
@@ -132,6 +133,12 @@ export function make({ scene, town, render, add, calm, play, keep, player }) {
       .multiply(new THREE.Matrix4().makeScale(over ? -1 : 1, over ? -tall : tall, -FLAT))
       .multiply(there.clone().invert())
   })
+  /** How far out from the glass it has to come, so that one that stands so far off isn't behind the mirror's back. */
+  const out = new THREE.Matrix4(),
+    nearer = (me) => {
+      const by = Math.max(0, 0.12 + FLAT * (F.own(me.x, me.z)[1] - OUT) - BACK)
+      return out.makeTranslation(Math.sin(S.a) * by, 0, Math.cos(S.a) * by)
+    }
   const backTo = GLASS.map(({ u }) => {
     const [x, z] = F.w(u, OUT)
     return new THREE.Matrix4().makeRotationY(S.a).setPosition(x, 0, z).invert()
@@ -291,7 +298,7 @@ export function make({ scene, town, render, add, calm, play, keep, player }) {
         }
         twin.position.copy(hero.position)
         twin.quaternion.copy(hero.quaternion)
-        holder.matrix.copy(seenIn[i])
+        holder.matrix.copy(seenIn[i]).premultiply(nearer(me))
         holder.matrixWorldNeedsUpdate = true
         CUT.x.value.copy(backTo[i])
         const { w, h, r, y } = GLASS[i]

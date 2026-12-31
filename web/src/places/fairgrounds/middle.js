@@ -4,6 +4,7 @@ import { BAND_STAND, RAMP_ENDS } from './land.js'
 import { finial, ringOf, roof, valance } from './canvas.js'
 import { flag } from './live.js'
 import { FAIR } from './parts.js'
+import { band } from './answers.js'
 // The bandstand on the round floor (specs/design/world-04/fairgrounds/fourfair.md §3): eight posts, a roof of red and cream, a ramp of
 // 1 in 12 as wide as a cart needs, and a hare and a badger who play on it.
 
@@ -112,8 +113,9 @@ function players(town) {
       { x: X + 1.13, z: Z - 0.62, a: 0.9 },
     ]
   for (const { x, z } of spots) out.solids.push({ x, z, r: 0.4, of: BAND_STAND })
-  hare(live, spots[0])
-  badger(live, spots[1])
+  const joy = band(town, spots, UP)
+  hare(live, spots[0], joy)
+  badger(live, spots[1], joy)
 }
 const eyes = (k, x, y, z, ink) => {
   for (const s of [-1, 1]) {
@@ -127,7 +129,7 @@ const stool = (k) => {
 }
 /** They are as big as a child. */
 const BIG = 1.3
-function hare(live, { x, z, a }) {
+function hare(live, { x, z, a }, joy) {
   const fur = { c: '#c98f5c', ink: '#4f2a12', w: 0.8 },
     pale = { c: '#fff0dc', ink: '#4f2a12', w: 0.6 },
     all = live.hold(x, UP, z, a)
@@ -174,20 +176,24 @@ function hare(live, { x, z, a }) {
     k.seg([-0.12, -0.02, 0.23], [0.5, 0.025, 0.27], '#fff6e0', 0.7)
   }, body)
   bow.position.set(-0.15, 0.36, 0.02)
-  live.moves((t) => {
-    const b = Math.sin(t * 5.2)
-    bow.position.x = -0.15 + b * 0.07
+  let fast = 0
+  live.moves((t, dt) => {
+    // in a flourish it bows twice as fast, leans back and all but leaves its stool
+    const j = joy(),
+      b = Math.sin((t + (fast += j * dt * 1.4)) * 5.2)
+    bow.position.x = -0.15 + b * (0.07 + j * 0.05)
     bow.rotation.z = b * 0.1
     body.rotation.z = Math.sin(t * 2.6) * 0.07
     body.rotation.y = Math.sin(t * 1.3) * 0.12
-    body.position.y = 0.3 + Math.abs(b) * 0.012
+    body.rotation.x = -j * 0.22
+    body.position.y = 0.3 + Math.abs(b) * (0.012 + j * 0.05) + j * 0.05
     ears.forEach((e, i) => {
       e.rotation.z = (i ? -1 : 1) * 0.13 - Math.sin(t * 2.6 - 0.6) * 0.16
       e.rotation.x = -0.12 + Math.sin(t * 5.2 - 0.8) * 0.07
     })
   })
 }
-function badger(live, { x, z, a }) {
+function badger(live, { x, z, a }, joy) {
   const fur = { c: '#7d7a86', ink: '#2a2630', w: 0.8 },
     dark = { c: '#3c3844', ink: '#17141c', w: 0.7 },
     gold = { c: FAIR.brass, ink: FAIR.brassI, w: 0.75 },
@@ -239,8 +245,11 @@ function badger(live, { x, z, a }) {
   live.moves((t) => {
     const b = Math.max(0, Math.sin(t * 2.6))
     body.rotation.z = Math.sin(t * 1.3 + 0.5) * 0.06
-    body.rotation.x = -b * 0.05
-    horn.scale.setScalar(1 + b * 0.04)
+    // and the horn goes up in the air
+    const j = joy()
+    body.rotation.x = -b * 0.05 - j * 0.3
+    body.position.y = 0.3 + j * 0.06
+    horn.scale.setScalar(1 + b * 0.04 + j * 0.12)
     horn.rotation.z = Math.sin(t * 2.6) * 0.03
   })
 }

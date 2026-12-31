@@ -107,7 +107,8 @@ export function make({ scene, add, many, calm, play, keep, player, person }) {
     t = 99,
     rang = false,
     struck = false,
-    nudge = 9
+    nudge = 9,
+    holds = 0 // under reduce motion: for how long the end of a go is still to be seen
   const lasts = () => (going === 3 ? 2.9 : HIT + 2 * WALK + UP + FALL)
   const busy = () => going >= 0 && t < lasts()
   /** From the tap to the blow. */
@@ -134,6 +135,7 @@ export function make({ scene, add, many, calm, play, keep, player, person }) {
     show(text) {
       turn = (text && read(text)) || 0
       going = -1
+      holds = 0
       t = 99
     },
     /** When it is AST-3R's turn, it rolls there first: onto the pad. */
@@ -143,6 +145,7 @@ export function make({ scene, add, many, calm, play, keep, player, person }) {
     touch(me) {
       if (busy()) {
         t = 99
+        holds = 0
         return ''
       }
       const now = WHO.indexOf(who(turn))
@@ -154,8 +157,10 @@ export function make({ scene, add, many, calm, play, keep, player, person }) {
       going = now
       turn = next(turn)
       keep(write(turn))
-      t = calm ? 99 : 0
-      rang = struck = false
+      // under reduce motion only how it comes out is seen, for a moment: the puck at its height, and whoever did it (TG-50)
+      holds = calm ? 1.6 : 0
+      t = calm ? blow() + UP * Math.sqrt(RISE[going]) + 0.01 : 0
+      rang = struck = calm
       if (now === 3) {
         me.face = YAW
         player('glad', 3.2)
@@ -177,7 +182,9 @@ export function make({ scene, add, many, calm, play, keep, player, person }) {
       play('hop')
     },
     step(time, dt, me) {
-      t += dt
+      if (holds > 0) {
+        if ((holds -= dt) <= 0) t = 99
+      } else t += dt
       nudge += dt
       if (busy() && !struck && t > blow()) {
         struck = true

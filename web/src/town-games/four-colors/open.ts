@@ -224,7 +224,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     tops(t)
   }
   function beside(): void {
-    const bad = rules.clashes(now).length > 0
+    const clashes = rules.clashes(now).length
+    const bad = clashes > 0
     const { x, y, w, h } = count
     const many = `${String(rules.painted(now))} of ${String(now.paint.length)} tents`
     // the rule stays here when the opening line has gone; a narrow card has it in two lines
@@ -235,7 +236,15 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const lines = [
       ...rule.map((words) => [words, small, bad ? '#c22f20' : INK] as const),
       ...paint.map((words) => [words, big, INK] as const),
-      ...(bad ? [['Oops, two match', slim ? 20 : big, '#c22f20'] as const] : []),
+      ...(bad
+        ? [
+            [
+              clashes > 1 ? 'Oops, some match' : 'Oops, two match',
+              slim ? 20 : big,
+              '#c22f20',
+            ] as const,
+          ]
+        : []),
     ]
     const gap = slim ? 9 : 0
     const tall = lines.reduce((sum, [, size]) => sum + size * 1.16, gap)

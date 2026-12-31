@@ -89,7 +89,10 @@ export function buildScience(town, R) {
         [-L - 1.7, L + 1.7, MID - 1.8, MID + 1.8, RIDGE, EAVE],
         [-L, L, MID - 0.7, MID + 0.7, RIDGE + 1.1, RIDGE],
         [-2.2, 2.2, 0.1, 0.5, 3.5, 2.6],
-        [RULER.u - 0.3, RULER.u + 0.3, 0.1, 0.5, RULER.high, 0.01],
+        // the ruler, the seedlings and the board are the tent's as well
+        [RULER.u - 0.43, RULER.u + 0.43, 0.08, 0.56, RULER.high, 0.01],
+        [2.86, 5.9, -0.14, 0.42, 1.6, 0.01],
+        [2.15, 3.05, 0.6, 1.4, 1.2, 0.01],
       ],
       ...{ dw: 1.9, dh: 2.3 },
     },

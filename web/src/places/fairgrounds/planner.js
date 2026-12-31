@@ -64,6 +64,8 @@ export function buildPlanner(town, R) {
       [-2.1, 2.1, MID - 2.1, MID + 2.1, UPPER + 0.7, RING],
       [-1, 1, MID - 1, MID + 1, TOP, UPPER + 0.7],
       [-2.6, 2.6, 0.1, 0.5, 3.7, 2.7],
+      // and the board beside its flap
+      [2.9, 3.8, 0.05, 0.85, 1.2, 0.01],
     ],
     ...{ dw: 2, dh: 2.4 },
   })

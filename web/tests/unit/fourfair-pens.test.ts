@@ -1,5 +1,5 @@
 // Pig pens up close (specs/games/w04-fairgrounds.md FF-301 to FF-305): fingers, keys, what is kept and what is said.
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import * as pigs from '../../src/town-games/pig-pens/open.ts'
 import * as pens from '../../src/town-games/pig-pens/pens.ts'
 import {
@@ -19,6 +19,7 @@ import { holdUpClose, moving, open, run, screen } from './up-close.ts'
 describe('pig pens, up close', () => {
   const post = (g: Game, rope: number, end: 0 | 1) => g.key(new RegExp(`^The ${['red', 'blue', 'yellow'][rope] ?? ''} rope’s ${end ? 'second' : 'first'} post`)) // prettier-ignore
   const last = (g: Game) => pens.read(g.wrote.at(-1) ?? '')
+  const round = (d: number): number => d - Math.round(d / pens.ROUND) * pens.ROUND
   /** Where a place on the rail is on the window, told by a post that is there. */
   function railAt(d: number): [number, number] {
     const [a = 0] = [Math.round(d * 10) / 10]
@@ -73,17 +74,19 @@ describe('pig pens, up close', () => {
     (size) => {
       // prettier-ignore
       screen.size = [...size]
-      const way = allAlone(0)[0] as pens.Pens
+      const way = nearestWay(0)
       const g = open(pigs)
       expect(g.art.textContent).toMatch(/Alone in a pen:\s?1 of 4/)
-      way.ropes.forEach((r, i) => {
-        ;([0, 1] as const).forEach((e) => {
-          if (pens.isDone(last(g) ?? pens.NEW)) return
-          // with taps: the post, then the rail
-          g.tap(...middle(post(g, i, e)))
-          g.tap(...railAt(r[e]))
-        })
-      })
+      // with taps: a post, and then the rail, one after another whose place no other post is on just now
+      let left = way.ropes.flatMap((r, i) => ([0, 1] as const).map((e) => ({ i, e, to: r[e] })))
+      while (left.length && !pens.isDone(last(g) ?? pens.NEW)) {
+        const now = last(g) ?? pens.NEW
+        const [one] = left.filter(({ i, e, to }) => now.ropes.every((r, j) => r.every((d, f) => (i === j && e === f) || Math.abs(round(d - to)) > 8))) // prettier-ignore
+        if (!one) throw new Error('every place has a post on it')
+        left = left.filter((l) => l !== one)
+        g.tap(...middle(post(g, one.i, one.e)))
+        g.tap(...railAt(one.to))
+      }
       expect(last(g) && pens.isDone(last(g) as pens.Pens)).toBe(true)
       expect(g.said()).toBe('Every pig has a pen to itself. They dance.')
       run(4)
@@ -177,6 +180,81 @@ describe('pig pens, up close', () => {
     },
   )
 
+  /** Where the arrows of a post are on the window: how far round each of them would send it, and its middle. */
+  function arrowsOf(g: Game, rope: number, end: 0 | 1): { way: 1 | -1; at: At }[] {
+    const node = g.art.querySelectorAll('g[data-post]')[rope * 2 + end]
+    const [x, y] = middle(post(g, rope, end))
+    const turn = (Number(/rotate\((-?[\d.]+)\)/.exec(node?.querySelector('g')?.getAttribute('transform') ?? '')?.[1]) * Math.PI) / 180 // prettier-ignore
+    const dp = Number(g.art.getAttribute('viewBox')?.split(' ')[2]) / (screen.size[0] ?? 1)
+    return [...(node?.querySelectorAll('[data-arrow]') ?? [])].map((a) => {
+      const way = /^M-/.test(a.getAttribute('d') ?? '') ? -1 : 1
+      return { way, at: [x + (Math.cos(turn) * 38 * way) / dp, y + (Math.sin(turn) * 38 * way) / dp] } // prettier-ignore
+    })
+  }
+
+  it.each(EACH)(
+    'FF-301: in a window of %s a tap on an arrow slides its post a step that way, again and again, picked or not',
+    (size) => {
+      screen.size = [...size]
+      vi.spyOn(performance, 'now').mockReturnValue(5000)
+      const all = each([0, 1, 2], [0, 1] as const, [0, 1], [false, true])
+      for (const [rope, end, w, pick] of share(all, size)) {
+        const g = open(pigs)
+        if (pick) g.tap(...middle(post(g, rope, end)))
+        const arrow = arrowsOf(g, rope, end)[w]
+        if (!arrow) throw new Error('no arrow')
+        const from = pens.STARTS[0]?.[rope]?.[end] ?? 0
+        const drawn = () => g.art.querySelectorAll('g[data-post]')[rope * 2 + end]?.getAttribute('transform') // prettier-ignore
+        for (const n of [1, 2]) {
+          g.tap(...arrow.at)
+          const to = last(g)?.ropes[rope]?.[end] ?? NaN
+          expect(round(to - from), String([pick, rope, end, w, n])).toBeCloseTo(3 * n * arrow.way, 5) // prettier-ignore
+          if (n === 1) {
+            // it slides, and is not there at once
+            const set = drawn()
+            run(0.1)
+            expect(drawn()).not.toBe(set)
+          }
+        }
+        // the others stay
+        expect(last(g)?.ropes.flat().filter((d, i) => d !== pens.STARTS[0]?.flat()[i])).toHaveLength(1) // prettier-ignore
+        expect(post(g, rope, end).node.getAttribute('aria-pressed')).toBe(String(pick))
+      }
+    },
+  )
+
+  it.each(EACH)(
+    'FF-301: in a window of %s a picked post goes to a tap on the rail, however near, and a tap on it lets it be',
+    (size) => {
+      screen.size = [...size]
+      const from = pens.STARTS[0]?.[2]?.[1] ?? 0
+      for (const far of [11, -11, 14]) {
+        // a tap where a key is does what the key does
+        const h = open(pigs)
+        h.tap(...middle(post(h, 0, 0)))
+        h.tap(...middle(h.key('Slide it on round the rail')))
+        expect(h.wrote).toEqual([`0:45,94;${pens.write(pens.NEW).split(';').slice(1).join(';')}`])
+        const g = open(pigs)
+        g.tap(...middle(post(g, 2, 1)))
+        // only the one in hand has arrows now
+        expect([...g.art.querySelectorAll('g[data-post]')].map((p) => p.querySelectorAll('[data-arrow]').length)).toEqual([0, 0, 0, 0, 0, 2]) // prettier-ignore
+        g.tap(...railAt(from + far))
+        expect(Math.abs(round((last(g)?.ropes[2]?.[1] ?? NaN) - from - far)), String(far)).toBeLessThan(0.3) // prettier-ignore
+        expect(post(g, 2, 1).node.getAttribute('aria-pressed')).toBe('false')
+      }
+      const g = open(pigs)
+      const pressed = (rope: number, end: 0 | 1) => post(g, rope, end).node.getAttribute('aria-pressed') // prettier-ignore
+      g.tap(...middle(post(g, 2, 1)))
+      expect(pressed(2, 1)).toBe('true')
+      // another post instead, and then none
+      g.tap(...middle(post(g, 0, 0)))
+      expect([pressed(2, 1), pressed(0, 0)]).toEqual(['false', 'true'])
+      g.tap(...middle(post(g, 0, 0)))
+      expect(pressed(0, 0)).toBe('false')
+      expect(g.wrote).toEqual([])
+    },
+  )
+
   it('FF-301: the arrows of the post in hand are over its ring', () => {
     const g = open(pigs)
     g.tap(...middle(post(g, 1, 0)))
@@ -190,6 +268,8 @@ describe('pig pens, up close', () => {
     const way = allAlone(2)[0] as pens.Pens
     const g = open(pigs, { kept: pens.write(way) })
     expect(g.line()).toBe(false)
+    // its posts stay where they are, so none has an arrow
+    expect(g.art.querySelectorAll('[data-arrow]')).toHaveLength(0)
     expect(g.key('More pigs').node.hidden).toBe(false)
     run(1)
     expect(moving()).toBe(false)

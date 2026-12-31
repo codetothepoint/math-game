@@ -401,6 +401,19 @@ describe('Fourfair’s surprises', () => {
       expect(heard(did, 'quack')).toBeGreaterThan(5)
     })
 
+    it('TS-44: wherever she stands to take a ribbon, nobody can roll into her', () => {
+      const { live, run, nodes } = some(['ribbon-goose'])
+      const { G, cell } = makeFloors(town)
+      for (let n = 0; n < 5; n++) {
+        run(0.1)
+        const { x, z } = nodes[0].position
+        expect(Math.min(...PROPS['ribbon-goose'].solids.map((s) => gap(s, x, z))), `${n} ribbons`).toBeLessThan(0.02) // prettier-ignore
+        for (const [u, v] of [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]]) expect(G.w[G.w.length && cell(x + u, z + v)], `${n} ribbons`).toBe(1) // prettier-ignore
+        live('ribbon-goose').touch(far)
+        run(4)
+      }
+    })
+
     it('on her way she walks through nothing', () => {
       const { live, run, nodes } = some(['ribbon-goose'], { kept: { 'ribbon-goose': '4' } })
       live('ribbon-goose').touch(far)
@@ -433,9 +446,41 @@ describe('Fourfair’s surprises', () => {
     })
   })
 
+  it('TG-50, FF-604: under reduce motion the puck is at its height for a moment, with whoever did it by the pad, and then all is as before', () => {
+    const me = at(SPOTS.striker.x + 0.44, SPOTS.striker.z + 0.44)
+    const high = [0, 1, 2, 3].map((n) => {
+      const { live, run, nodes } = some(['high-striker'], { calm: true, me, kept: { 'high-striker': String(n) } }) // prettier-ignore
+      run(0.1)
+      const all = () => nodes.map((o) => o.position.clone())
+      const before = all()
+      live('high-striker').touch(me)
+      run(0.04)
+      const then = all()
+      run(1.2)
+      all().forEach((p, i) => nodes[i].visible && expect(p.distanceTo(then[i])).toBeLessThan(0.05))
+      run(1)
+      // the mallet, the puck and whoever had it are where they were
+      all().forEach(
+        (p, i) =>
+          nodes[i].visible && expect(p.distanceTo(before[i]), `${n}, ${i}`).toBeLessThan(0.05),
+      )
+      // and a tap while it shows ends it
+      live('high-striker').show(String(n))
+      live('high-striker').touch(me)
+      run(0.1)
+      expect(live('high-striker').touch(me)).toBe('')
+      run(0.04)
+      all().forEach(
+        (p, i) => nodes[i].visible && expect(p.distanceTo(before[i])).toBeLessThan(0.05),
+      )
+      return then[1].y - before[1].y
+    })
+    high.forEach((h, i) => expect(h / high[3]).toBeCloseTo((i + 1) / 4, 1))
+  })
+
   it('TG-50: under reduce motion each has done all it does at once', () => {
     const me = byPumpkin()
-    for (const id of ['inchworm', 'ribbon-goose', 'high-striker']) {
+    for (const id of ['inchworm', 'ribbon-goose']) {
       const { live, run, nodes } = some([id], { calm: true, me })
       live(id).touch(me)
       run(0.04)

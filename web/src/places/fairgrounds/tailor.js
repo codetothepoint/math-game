@@ -82,6 +82,9 @@ export function buildTailor(town, R) {
       [1.1, 3, MID - 0.9, MID + 0.9, PEAK, 4.1],
       [-2.4, 2.4, 0.1, 0.5, 3.5, 2.6],
       [-U, U, MID - 0.15, MID + 0.15, POLE, 5.6],
+      // the spools and the board are the tent's as well
+      ...[-1, 1].map((s) => [s * SPOOL.u - SPOOL.r, s * SPOOL.u + SPOOL.r, SPOOL.v - SPOOL.r, SPOOL.v + SPOOL.r, SPOOL.h, 0.01]), // prettier-ignore
+      [-2.5, -1.6, 1.15, 1.95, 1.2, 0.01],
     ],
     ...{ dw: 1.9, dh: 2.28 },
   })

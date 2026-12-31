@@ -51,7 +51,13 @@ One unit is a little over a metre. x runs east, z runs south, and (0, 0) is the 
 
 **All level**, but for the bandstand, which is 0.3 high and has a ramp of 1 in 12 to the south, as wide as a cart needs, that ends on the round floor. A hare with a fiddle and a badger with a horn play on it, and AST-3R may roll up and stand beside them (TS-43).
 
-**Nothing stands there only to be tried in vain.** The owner asked after Evenwheel's props that do nothing (Dec 29). So whatever at the fair looks as if it could be used either is one of the games of §6 or answers a tap in some small way of its own. Everything else is plainly a tent, a plant, a bench, a lamp, a fence or a string of flags. There is no carousel, no big wheel and no candy stand.
+**Nothing stands there only to be tried in vain.** The owner asked after Evenwheel's props that do nothing (Dec 29). So whatever at the fair looks as if it could be used is one of the games of §6, or is part of a tent, or answers a tap in some small way of its own. Everything else is plainly a plant, a bench, a lamp, a signpost, a fence or a string of flags. There is no carousel, no big wheel and no candy stand.
+- **Part of a tent**, so that a tap there goes to its flap as one on the tent does: the giant ruler, the seven seedlings, the two spools, the hay and the tub of posts before Paddock Builder, and the board with chalk on it before each.
+- **Small answers**, with no words, that count for nothing and are kept nowhere (`specs/town-games.md` TG-03, TG-06). Each goes off at once, wherever AST-3R is, which turns to look, and a screen reader is told what happened. Under reduce motion each shows only how it comes out (TG-50).
+  - The goats, by turns: one gets up on the hay in the paddock in a few hops, stands there while the others look, and jumps down again, sooner if it is tapped; then all six look up at AST-3R and bleat.
+  - The hare and the badger play a flourish, leaning back, and its notes fly out of the horn from under the roof.
+  - On the tiled map four pieces that all touch each other light up, one after another, on both its sides.
+  - In a caravan somebody is at home: a light comes on in the door's window, and smoke out of the chimney.
 
 **Around it** (TS-46): a field of parked wagons and grazing horses to the south, woods to the north, wheat and pasture to the east, green country over the river, low hills behind, and far off in the south-east the lighthouse of Eulerwick, no bigger than a finger.
 
@@ -89,7 +95,7 @@ Three puzzles and four surprises: `specs/games/w04-fairgrounds.md`.
 | | Game | Where (x, z) | What it belongs to |
 |---|------|--------------|--------------------|
 | 1 | Four colors | (8.2, -10.4) | Garrett's table: a model of six tents on a trestle, with four pots of paint on a plank, beside the tiled map. He stands to its left or behind it, so that it can be seen |
-| 2 | Three sticks | (12.4, -25.1) | The giant vegetables' table, with the three sticks leaning on its front, toward the lane |
+| 2 | Three sticks | (12.4, -25.1) | The giant vegetables' table, with the three sticks leaning on its front, toward the lane. A tap on the vegetables is one on the puzzle |
 | 3 | Pig pens | (-33.4, 18.4) | The show ring, with three ropes across it and its pigs in their pens. AST-3R stops at its rail, toward the lane |
 | 4 | Inchworm | (17.6, -23.3) | The pumpkin, and the grower's little bench beside it, about (19.8, -22.6) |
 | 5 | Funhouse mirrors | (-1, 19) | The mirror tent. The three stand 0.6 before its front, 2.15 apart, since its back can't be seen from the usual view |

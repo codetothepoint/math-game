@@ -13,6 +13,8 @@ export const at = { x: X, z: Z },
 const [LX, LZ] = F.w(-1.05, FRONT + 0.16)
 export const solids = [{ x: LX, z: LZ, a: S.a, w: 1.65, d: 0.16 }]
 export const box = { ...solids[0], d: 0.3, h: S.top + 0.35 }
+/** The table with the vegetables on it is the puzzle's as well. */
+const TABLE = { x: S.x, z: S.z, a: S.a, w: S.w / 2, d: S.d / 2, h: S.top + 0.55 }
 const LOOKS = [
   ['#e4573d', '#641709'],
   ['#2f9c93', '#0d403c'],
@@ -49,6 +51,7 @@ export function make({ add, calm, play }) {
   let now = NEW,
     stir = 9
   return {
+    boxes: () => [box, TABLE].map((b) => ({ ...b, y: at.y })),
     show(text) {
       now = (text && read(text)) || NEW
     },

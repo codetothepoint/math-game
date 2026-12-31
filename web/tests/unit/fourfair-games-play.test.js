@@ -84,6 +84,34 @@ describe('its surprises, at play', () => {
     expect(Math.hypot(probe().me.x - x, probe().me.z - z)).toBeLessThan(0.35)
   }, 20_000)
 
+  it('FF-501: AST-3R doesn’t go out of a mirror as it rolls away from it: it is behind the glass, and before the back, as far as it is seen', async () => {
+    await open(withGames, { at: [PLACES[0][0], PLACES[0][1], 0] })
+    await run(0.5)
+    const { scene, me } = probe()
+    const S = SPOTS.mirrors
+    const [n, u] = [[Math.sin(S.a), Math.cos(S.a)], [Math.cos(S.a), -Math.sin(S.a)]] // prettier-ignore
+    const twin = scene.children.find((o) => !o.pose && o.children.some((c) => c.children?.some((d) => d.pose))) // prettier-ignore
+    for (const [i, side] of [-2.15, 0, 2.15].entries())
+      for (const v of [1.4, 2, 2.6, 3.3, 4.1]) {
+        Object.assign(me, { path: [], x: S.x + u[0] * side + n[0] * v, z: S.z + u[1] * side + n[1] * v }) // prettier-ignore
+        await run(0.2)
+        expect(twin.visible, `${i}, ${v}`).toBe(true)
+        let [near, far] = [-Infinity, Infinity]
+        twin.updateWorldMatrix(true, true)
+        twin.children
+          .flatMap((c) => c.children)
+          .find((c) => c.pose)
+          .traverse((o) => {
+            // prettier-ignore
+            const p = new Vector3().setFromMatrixPosition(o.matrixWorld)
+            const d = (p.x - S.x) * n[0] + (p.z - S.z) * n[1] - 0.62
+            ;[near, far] = [Math.max(near, d), Math.min(far, d)]
+          })
+        expect(near, `${i}, ${v}`).toBeLessThan(-0.05)
+        expect(far, `${i}, ${v}`).toBeGreaterThan(-0.3)
+      }
+  }, 20_000)
+
   it('FF-501 to FF-503: AST-3R is in each mirror as it is, twice as tall, half as tall and head over heels, and turned round', async () => {
     const root = await open(withGames, { at: [PLACES[0][0] + 0.3, PLACES[0][1] + 0.6, 0] })
     await run(0.5)

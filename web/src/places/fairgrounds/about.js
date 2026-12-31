@@ -2,6 +2,7 @@ import { arch } from '../../drawing/kit.js'
 import { C } from '../town/parts.js'
 import { finial } from './canvas.js'
 import { bunting } from './live.js'
+import { atHome } from './answers.js'
 import { FAIR } from './parts.js'
 // What stands about the fair (specs/design/world-04/fairgrounds/fourfair.md §3): lamps with strings of flags between them, the caravans
 // the people of the fair live in, and the signposts.
@@ -46,7 +47,10 @@ export function buildAbout(town, places) {
       far = Math.hypot(q[0] - p[0], q[1] - p[1])
     bunting(town, [p[0], LAMP - 0.55, p[1]], [q[0], LAMP - 0.55, q[1]], { sag: sag(far), late: i * 1.3 }) // prettier-ignore
   })
-  for (const c of places.caravans) caravan(town, k, ...c)
+  atHome(
+    town,
+    places.caravans.map((c) => caravan(town, k, ...c)),
+  )
   for (const c of places.signposts) signpost(town, k, ...c)
 }
 
@@ -149,6 +153,8 @@ function caravan(town, k, x, z, a, [body, dark, ink], [roof, roofI]) {
   solid(f, -0.62, 0.62, 0.1, 3.15)
   for (const s of [-1, 1]) solid(f, s * 1.25 - 0.3, s * 1.25 + 0.3, 0.54, 0.96)
   vol(f, -W - 0.2, W + 0.2, -D, 0, Y, Y + H + 0.7)
+  // where its door's window and its chimney are, and how big it is
+  return { f, door: [Y + 1.08, 0.112], pipe: [0.6, Y + H + 1.14, -2.5], wide: W + 0.2, long: D, high: Y + H + 0.7 } // prettier-ignore
 }
 function wheel(k, x, z, r, s) {
   const red = { c: FAIR.red, ink: FAIR.redI, w: 0.7 }
