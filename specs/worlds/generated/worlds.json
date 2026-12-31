@@ -793,11 +793,11 @@
        },
        {
         "id": "town-hall-errands",
-        "name": "Town Hall Errands",
+        "name": "Harvest Festival",
         "skill": "w04.oa.multistep-word-problems",
         "skill_title": "Multi-step stories",
-        "job": "Plan the harvest festival: wagons, tables, plates.",
-        "decision": "Which steps, in which order, and what a remainder means (a wagon with 3 empty seats still has to come).",
+        "job": "Seat and feed everybody at the harvest festival, on one purse of coins.",
+        "decision": "Which sizes to buy or whom to invite, so that the seats, the slices and the coins all come out.",
         "needs": [
          "loading-dock"
         ],

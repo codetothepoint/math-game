@@ -7,7 +7,7 @@ It follows `specs/art-direction.md`, `specs/towns-and-stalls.md` §3.3 and `../l
 ## 1. What it is
 The workshop town, where things go round, grow and repeat. Four great cogs of stone lie flat in the ground, tooth in tooth, and the town stands round them. If one ever turned, the next would turn the other way, and that only works all the way round because there is an **even** number of them: hence the name.
 
-Four stalls: **Clock Tower**, **Town Hall Errands**, **Garden Plots**, **Feed Barn** (`specs/stalls/w04-wheel-shops.md`).
+Four stalls: **Clock Tower**, **Harvest Festival**, **Garden Plots**, **Feed Barn** (`specs/stalls/w04-wheel-shops.md`).
 
 ## 2. How it differs from its neighbors
 Everything `../look.md` §2.1 says every town of Tessera has, it has. What is its own:
@@ -84,7 +84,7 @@ Named as TS-42 says, cast as AD-08 says.
 | Feed Barn | George | George Washington Carver, agricultural scientist | A lanky Black man with a gray moustache, a straw hat, a brown vest and always a flower in his lapel. Talks to every animal |
 | Garden Plots | Janaki | Janaki Ammal, botanist | A small Indian woman in a yellow dress and a green apron, hair in a long braid, dirt on her hands |
 | Clock Tower | Elsie | Elsie MacGill, aeronautical engineer | A white woman with red-brown hair to her chin, blue overalls and a cane. Runs the works. Hears a loose cog from across the street |
-| Town Hall Errands | Maryam | Maryam Mirzakhani, mathematician | An Iranian woman with short dark hair, a teal vest and her chain of office. The mayor. Plans on the floor, on sheets of paper as big as a bed |
+| Harvest Festival | Maryam | Maryam Mirzakhani, mathematician | An Iranian woman with short dark hair, a teal vest and her chain of office. The mayor. Plans on the floor, on sheets of paper as big as a bed |
 | Out and about | Christiaan | Christiaan Huygens, who built the first pendulum clock | A tall white man with long brown hair, wheeling a grandfather clock on a cart, to have it looked at |
 | | Evelyn | Evelyn Boyd Granville, mathematician | A Black girl with puffs who jumps round each cog from tooth to tooth, in one small arc from each to the next, her shadow on the ground under her. Under reduce motion she walks it |
 | | Abbas | Abbas ibn Firnas, inventor | An old man from al-Andalus with a white beard, in a wheelchair, who likes the middle of the ring |

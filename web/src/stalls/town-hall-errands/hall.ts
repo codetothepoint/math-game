@@ -8,14 +8,7 @@ const n = (v: number): string => String(Math.round(v * 10) / 10)
 const FLAGS = ['#e4573d', '#fbc231', '#4b8fdc', '#5da05a', '#e8628f'] as const
 
 /** A string of bunting from one point to another, hanging down `sag` in the middle. */
-export function bunting(
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  sag: number,
-  size = 15,
-): string {
+function bunting(x0: number, y0: number, x1: number, y1: number, sag: number, size = 15): string {
   const m = Math.max(3, Math.round((x1 - x0) / (size * 2.3)))
   const on = (t: number): readonly [number, number] => [
     x0 + (x1 - x0) * t,

@@ -290,6 +290,9 @@ export function draw(level: Level, random: () => number): Festival | null {
   const [low, high] = { 1: [5, 8], 2: [3, 6], 4: [1, 3] }[level]
   return done({ ...bare, purse: bestFor(done(bare)).cost + int(low ?? 0, high ?? 0) })
 }
+/** What is new about a festival of level 4 (HF-33). */
+export const twistOf = (f: Festival): string =>
+  f.chairs ? 'chairs' : f.noPie ? 'noPie' : f.have.some(Boolean) ? 'here' : 'ages'
 /** The first of each level, chosen by hand to show what is new in it (HF-35). */
 export const FIRST: Readonly<Record<Level, string>> = {
   1: 'fest-s_3w4+2f1_0.0.0.0.0__3.4.0+8.8.0__22.0',
@@ -308,9 +311,11 @@ const MANY: Readonly<Record<Level, readonly number[]>> = {
 }
 /** So few of those that a player with one habit wins. */
 const HABIT: Readonly<Record<Level, number>> = { 1: 1, 2: 0.2, 3: 0.25, 4: 0.03, 5: 0.01 }
-export function make(): Record<Level, string[][]> {
-  const out = {} as Record<Level, string[][]>
-  for (const level of [1, 2, 3, 4, 5] as const) {
+export function make(
+  levels: readonly Level[] = [1, 2, 3, 4, 5],
+): Partial<Record<Level, string[][]>> {
+  const out: Partial<Record<Level, string[][]>> = {}
+  for (const level of levels) {
     const random = seeded(20261230 + level)
     const grades: string[][] = MANY[level].map(() => [])
     if (FIRST[level]) grades[0]?.push(FIRST[level])
@@ -333,6 +338,9 @@ export function make(): Record<Level, string[][]> {
         .slice(0, f.job === 'invite' ? 6 : 4)
         .join()
       if (own.includes(f.id) || seen.has(what)) continue
+      // As many of each of level 4's four.
+      const kind = level === 4 ? twistOf(f) : ''
+      if (kind && own.filter((id) => twistOf(readId(id)) === kind).length >= 10) continue
       seen.add(what)
       own.push(f.id)
       if (grades.every((g, i) => g.length >= (MANY[level][i] ?? 0))) break
@@ -352,7 +360,7 @@ export function make(): Record<Level, string[][]> {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const all = make()
+  const all = make() as Record<Level, string[][]>
   const text = `// The festivals of each level, drawn by tests/festival-maker.ts: a level's first one is the first in it. The last level has
 // three grades of them (specs/stalls/w04-town-hall-errands.md HF-34).
 import type { Level } from '../shop/climb.ts'

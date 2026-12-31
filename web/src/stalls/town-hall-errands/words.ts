@@ -71,6 +71,8 @@ export const loadName = ({ size, who }: Load): string => `${String(size)} ${PEOP
 export const eatsLine = ({ eats }: Load): string => `eat ${many(eats, 'slice')} each`
 export const leftLine = (n: number, how: Load['how']): string =>
   n > 0 ? `${many(n, how)} left` : 'none left'
+/** The same, beside a picture of what is left. */
+export const leftShort = (n: number): string => (n > 0 ? `${String(n)} left` : 'none left')
 /** What a card of the story says, in its rows. */
 export function groupLines({ how, many: n, each }: Group): readonly string[] {
   switch (how) {
@@ -85,6 +87,11 @@ export function groupLines({ how, many: n, each }: Group): readonly string[] {
       return [many(n, 'child', 'children')]
   }
 }
+/** And in one row, where there is no room for two under the picture. */
+export const groupLine = (g: Group): string =>
+  g.how === 'wagon' || g.how === 'boat'
+    ? `${many(g.many, g.how)}, ${String(g.each)} in each`
+    : groupLines(g).join(' ')
 export const noteOf = (f: Festival): string =>
   f.away
     ? `${String(f.away)} of them stay home`
@@ -154,13 +161,14 @@ const thing = ({ need, size }: Ware): string =>
 export const NAME = {
   buy: (w: Ware): string => `Buy ${thing(w)} for ${coins(w.cost)}`,
   back: (w: Ware): string => `Give back ${thing(w)}`,
-  invite: (l: Load): string =>
-    `Invite a ${l.how} of ${loadName(l)}, who ${eatsLine(l)}`,
+  invite: (l: Load): string => `Invite a ${l.how} of ${loadName(l)}, who ${eatsLine(l)}`,
   home: (l: Load): string => `Send back a ${l.how} of ${loadName(l)}`,
   /** The story. What is wanted is in the opening line. */
   story(f: Festival): string {
     const here = f.wares.flatMap((w, i) =>
-      f.have[i] ? [`${many(f.have[i], w.need === 'seat' ? 'table' : 'pie')} of ${wareName(w)}`] : [],
+      f.have[i]
+        ? [`${many(f.have[i], w.need === 'seat' ? 'table' : 'pie')} of ${wareName(w)}`]
+        : [],
     )
     return [
       ...f.groups.map((g) => groupLines(g).join(' ').replace(' like this,', ' with')),
@@ -176,9 +184,13 @@ export const NAME = {
   holds(f: Festival, p: Plan): string {
     const all = [
       ...f.wares.flatMap((w, i) =>
-        p.buy[i] ? [`${many(p.buy[i], w.need === 'seat' ? 'table' : 'pie')} of ${wareName(w)}`] : [],
+        p.buy[i]
+          ? [`${many(p.buy[i], w.need === 'seat' ? 'table' : 'pie')} of ${wareName(w)}`]
+          : [],
       ),
-      ...f.loads.flatMap((l, i) => (p.ask[i] ? [`${many(p.ask[i], l.how)} of ${loadName(l)}`] : [])),
+      ...f.loads.flatMap((l, i) =>
+        p.ask[i] ? [`${many(p.ask[i], l.how)} of ${loadName(l)}`] : [],
+      ),
     ]
     const left = f.job === 'invite' ? '' : ` ${purseLine(f.purse - costOf(f, p), f.purse)}.`
     return `${all.length ? all.join(', ') : 'Nothing yet'}.${left}`
@@ -205,7 +217,7 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
     },
     {
       head: 'Or mix the sizes',
-      text: 'A small nest holds 2. 4 big nests and a small one fit all 17, and may cost less.',
+      text: 'A small nest holds 2. So 4 big nests and a small one have room for all 17.',
     },
   ],
   [
