@@ -1,0 +1,29 @@
+{
+  "v": 1,
+  "where": {
+    "place": "town",
+    "town": "growth",
+    "stall": "vine-wall",
+    "world": 9
+  },
+  "stalls": {
+    "bakery": "{\"v\":1,\"level\":3}",
+    "fine-print": "{\"v\":1,\"level\":2}",
+    "vine-wall": "{\"v\":1,\"level\":1,\"climb\":1,\"fall\":0,\"run\":0,\"stars\":1,\"reachedLevel4\":false,\"lastVisitDay\":\"2026-12-31\",\"dayCheck\":null,\"met\":[1],\"lastId\":\"1 fastest 0:17 2:31 6:35 7:37 8:39\",\"unfinished\":{\"level\":1,\"id\":\"1 fastest 0:4 5:19 8:28 9:29 11:39\",\"seed\":1584491718,\"fixed\":false,\"counts\":\"all\",\"work\":{\"round\":\"1 fastest 0:4 5:19 8:28 9:29 11:39\",\"pins\":[0]},\"begun\":true}}"
+  },
+  "aside": {
+    "vine-wall": "{\"v\":0}"
+  },
+  "tools": {
+    "stall": "vine-wall",
+    "text": "{\"v\":1,\"calc\":\"12÷3\"}"
+  },
+  "stand": null,
+  "stands": {
+    "growth": {
+      "x": 11.169686247033926,
+      "z": -1.9881522494906767,
+      "dir": 2.5525440310417067
+    }
+  }
+}

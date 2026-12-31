@@ -1,5 +1,6 @@
-// specs/game-flow.md §4 (GF-08 to GF-13), GF-04 to GF-06; specs/harness.md H-24, H-25.
+// specs/game-flow.md §4 (GF-08 to GF-14), GF-04 to GF-06; specs/harness.md H-24, H-25.
 import { beforeEach, describe, expect, it } from 'vitest'
+import OLD from '../vine-wall-save.json'
 import {
   BACKUP_KEY,
   createSaveStore,
@@ -172,6 +173,40 @@ describe('the saved game', () => {
     localStorage.setItem(SAVE_KEY, 'new')
     createSaveStore(localStorage).load()
     expect(at(BACKUP_KEY)).toBe('new')
+  })
+
+  it('GF-14: a game left inside the Vine Wall, with a round half done, a level and a sum, is at the Glass Studio’s door', () => {
+    // As that build wrote it, after six rounds played there.
+    const text = JSON.stringify(OLD)
+    expect(text.match(/vine-wall/g)).toHaveLength(4)
+    localStorage.setItem(SAVE_KEY, text)
+    const store = createSaveStore(localStorage)
+    const save = store.load()
+    expect(save).toEqual({
+      where: { place: 'town', town: 'growth', stall: null },
+      stands: { growth: { x: 11.84, z: -0.98, dir: -0.68 } },
+      stalls: { bakery: OLD.stalls.bakery, 'fine-print': OLD.stalls['fine-print'] },
+      aside: {},
+    })
+    // Nothing is said of it, nothing is kept aside, and the next time it is written it is gone.
+    expect(at(BACKUP_KEY)).toBeNull()
+    store.save(save ?? newSave())
+    expect(at(SAVE_KEY)).not.toContain('vine-wall')
+    expect(store.load()).toEqual(save)
+  })
+
+  it('GF-14: whoever had only played there stays where they are, and loses nothing else', () => {
+    const elsewhere = { ...OLD, where: { place: 'town', town: 'growth', stall: 'fine-print' } }
+    const text = '{"v":1,"calc":"3"}'
+    expect(
+      readSave(JSON.stringify({ ...elsewhere, tools: { stall: 'fine-print', text } })),
+    ).toEqual({
+      where: elsewhere.where,
+      stands: { growth: OLD.stands.growth },
+      stalls: { bakery: OLD.stalls.bakery, 'fine-print': OLD.stalls['fine-print'] },
+      aside: {},
+      tools: { stall: 'fine-print', text },
+    })
   })
 
   it('GF-05: with nothing saved there is nothing to resume', () => {
