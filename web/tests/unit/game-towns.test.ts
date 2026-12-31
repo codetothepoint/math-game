@@ -5,6 +5,7 @@ import { findTown, findWorld, WORLDS } from '../../src/data/worlds.ts'
 import { mountGame } from '../../src/game/game.ts'
 import { createSaveStore, newSave, type Save, type SaveStore } from '../../src/game/save.ts'
 import { createTownStore } from '../../src/game/town-store.ts'
+import { TOWNS } from '../../src/game/worlds.ts'
 import type { TownEnv, TownPlace } from '../../src/places/town.ts'
 import type { Sound } from '../../src/sound/player.ts'
 import { DEFAULTS } from '../../src/sound/settings.ts'
@@ -118,6 +119,9 @@ vi.mock('../../src/places/port-ledger/port-ledger.js', () => ({
 }))
 vi.mock('../../src/places/cogsworth/cogsworth.js', () => ({
   makeCogsworth: standIn('cogsworth'),
+}))
+vi.mock('../../src/places/fairgrounds/fairgrounds.js', () => ({
+  makeFairgrounds: standIn('fairgrounds'),
 }))
 vi.mock('../../src/places/growth/growth.js', () => ({ makeGrowth: standIn('growth') }))
 
@@ -323,9 +327,9 @@ describe('the game with two towns', () => {
     pick('hearthbake')
     expect([$('card').hidden, go().hidden, go().textContent]).toEqual([false, false, 'Go in'])
     // one that isn't built
-    pick('fairgrounds')
+    pick('compass-point')
     expect(go().hidden).toBe(true)
-    pick('fairgrounds', true)
+    pick('compass-point', true)
     expect(seen.made).toEqual(['hearthbake'])
 
     pick('port-ledger')
@@ -412,6 +416,60 @@ describe('the game with two towns', () => {
     await at('Back to the map')
     expect(seen.rides).toEqual(['port-ledger to cogsworth', 'cogsworth to hearthbake'])
     expect(town()).toMatchObject({ name: 'Octus Valley', at: [27.8, 21.7, -Math.PI / 2] })
+  })
+
+  it('TS-24, TS-55: Fourfair is ridden to and from like the others, and Resume goes back there', async () => {
+    start(PORT)
+    await atMenu()
+    $('resume').click()
+    await at('Back to the map')
+    $('up').click()
+    await at('Back to the star chart')
+    pick('fairgrounds')
+    expect($('card').textContent).toContain('Fourfair')
+    expect([go().hidden, go().textContent]).toEqual([false, 'Ride there'])
+    go().click()
+    await at('Back to the map')
+    const { quay } = TOWNS.fairgrounds
+    expect(seen.rides).toEqual(['port-ledger to fairgrounds'])
+    expect(seen.made).toEqual(['port-ledger', 'fairgrounds'])
+    expect(town()).toMatchObject({
+      name: 'Fourfair',
+      newcomer: true,
+      at: [quay.x, quay.z, quay.dir],
+    })
+    expect(seen.arrived).toBe(1)
+    const stands = { ...PORT.stands, fairgrounds: { x: quay.x + 1.6, z: quay.z + 1 } }
+    dispatchEvent(new Event('pagehide'))
+    expect(store.load()).toMatchObject({
+      where: { place: 'town', town: 'fairgrounds', stall: null },
+      stands,
+    })
+    town().onBoard()
+    await at('Back to the star chart')
+    expect(map().spot).toBe('fairgrounds')
+    pick('fairgrounds')
+    expect(go().textContent).toBe('Go in')
+    pick('cogsworth')
+    go().click()
+    await at('Back to the map')
+    expect(seen.rides).toEqual(['port-ledger to fairgrounds', 'fairgrounds to cogsworth'])
+    expect(town()).toMatchObject({ name: 'Evenwheel' })
+    $('up').click()
+    await at('Back to the star chart')
+    pick('fairgrounds')
+    go().click()
+    await at('Back to the map')
+    dispatchEvent(new Event('pagehide'))
+    stop()
+
+    start()
+    await atMenu()
+    expect($('resume').textContent).toContain('Fourfair')
+    $('resume').click()
+    await at('Back to the map')
+    expect(town()).toMatchObject({ name: 'Fourfair', newcomer: false })
+    expect(town().at?.slice(0, 2)).toEqual([stands.fairgrounds.x, stands.fairgrounds.z])
   })
 
   it('GF-05, GF-11: Resume goes back to the town the game was left in, and on the way out nothing changes that', async () => {

@@ -6,11 +6,12 @@ import { curve, mouth, sides } from '../town/curves.js'
 const lerp = (a, b, t) => a + (b - a) * t,
   ease = (t) => t * t * (3 - 2 * t),
   clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+// clear: how far from its middle a town keeps the woods, where that is more than the others do
 const AT = [
   { id: 'hearthbake', x: -14.6, z: -5.2, built: true },
   { id: 'port-ledger', x: 10.5, z: 7.8, built: true },
   { id: 'cogsworth', x: -1.8, z: -9.6, built: true },
-  { id: 'fairgrounds', x: 10.6, z: -9.6 },
+  { id: 'fairgrounds', x: 10.6, z: -9.6, built: true, clear: 2.75 },
   { id: 'compass-point', x: 17.2, z: -0.9 },
 ]
 // Names and subjects are data (specs/worlds/world-04.yaml).
@@ -114,10 +115,12 @@ const OWN = [
     [3.6, -13, 1.15],
     [4, -9.2, 1.2],
     [4.8, -7, 1.22],
-    [5, -4.8, 1.27],
-    [4.1, -1.8, 1.45],
-    [3.1, 0.9, 1.87],
-    [3.1, 3.4, 2.4],
+    [5.05, -4.8, 1.27],
+    [5.1, -3.2, 1.33],
+    [5.08, -1.4, 1.42],
+    [4.6, 0.4, 1.68],
+    [3.9, 2.1, 2.05],
+    [3.45, 3.9, 2.45],
     [3.4, 6, 2.6],
     [4.1, 9.2, 2.95],
     [4.3, 10.4, 3.3],
@@ -226,6 +229,37 @@ const fromYard = (deg) => {
     d: [u / YARD.a / l, v / YARD.b / l],
   }
 }
+/**
+ * Fourfair's lanes: three run round the outside, past the front of three tents, and make one ring; three more come in to the middle
+ * (specs/design/world-04/fairgrounds/fourfair.md §3). Its roads begin and end on the ring.
+ */
+const LANE = { ring: 0.17, x: 10.6, z: -9.6 }
+/** A place in Fourfair, from its middle. */
+const inFair = (u, v, ...d) => ({ p: [LANE.x + u, LANE.z + v], d })
+const RING = curve(
+  [
+    inFair(0.05, -1.12, 1, 0), // Science Fair
+    inFair(1.06, -0.2, 0.05, 1),
+    inFair(1.24, 0.98, -0.25, 0.97), // Rope and Tailor
+    inFair(0.05, 1.5, -1, 0),
+    inFair(-1.12, 0.98, -0.45, -0.89), // Paddock Builder
+    inFair(-1.22, -0.2, 0.03, -1),
+    inFair(0.05, -1.12, 1, 0),
+  ],
+  0.06,
+)
+/** Further along a straight line. */
+const outFrom = ({ p, d }, far) => ({ p: [p[0] + d[0] * far, p[1] + d[1] * far], d })
+/** A road's beginning on the ring, square on and straight out from it. deg: 0 is east, 90 is south. */
+const fromFair = (deg) => {
+  const t = (deg * Math.PI) / 180,
+    way = ({ p }) => Math.atan2(p[1] - LANE.z, p[0] - LANE.x) - t,
+    off = (at) => Math.abs(Math.atan2(Math.sin(way(at)), Math.cos(way(at)))),
+    { p, d } = RING.reduce((a, b) => (off(b) < off(a) ? b : a))
+  // so far out that its round end reaches just over the lane
+  return outFrom({ p, d: [d[1], -d[0]] }, ROAD - LANE.ring - 0.02)
+}
+const [WEST, SOUTH_EAST] = [fromFair(186), fromFair(50)]
 /** The foot of the ship's ramp. */
 const fromPad = (d) => [PORT.x + Math.sin(PORT.turn) * d, PORT.z + Math.cos(PORT.turn) * d],
   FOOT = fromPad(2.58)
@@ -242,6 +276,8 @@ const STOPS = {
   'port-ledger': stop([5.95, 7.8, 1], 1, [[9.4, 7.8]]),
   // from Evenwheel's floor, below the bridge
   cogsworth: stop(riverAt(GREAT, -5.6), -1, [], fromYard(58)),
+  // from Fourfair's ring of lanes, down the other bank
+  fairgrounds: stop(riverAt(GREAT, -2.4), 1, [], fromFair(98)),
 }
 const each = (f) => Object.fromEntries(Object.entries(STOPS).map(([id, s]) => [id, f(s, id)]))
 // Raised ways: two bridges and the stages. Each has a level deck, and the road rises to it in one easy slope.
@@ -291,9 +327,11 @@ const way = (pts) => {
   o.push(pts[pts.length - 1].slice(0, 2))
   return o
 }
+/** A road in one curve after another (curves.js). */
+const bend = (...points) => curve(points, 0.12).map(({ p }) => p)
 /** The road to a stage. */
 const toStage = ({ side, way: corners, from }) =>
-  from ? curve([from, { p: corners[0], d: [-side, 0] }], 0.12).map(({ p }) => p) : way(corners)
+  from ? bend(from, { p: corners[0], d: [-side, 0] }) : way(corners)
 // The roads: one long road round the land, from the spaceport through every town to Port Myriad, over the two bridges. It crosses the
 // steamer's river above the highest place that the steamer goes to.
 const ROADS = [
@@ -324,18 +362,10 @@ const ROADS = [
       [0.6, -9.5],
       [1.8, -9.2],
       [4, -9.2],
-      [6.4, -9.2],
-      [7.8, -9],
-      [9.6, -9.4],
+      ...bend({ p: [6.4, -9.2], d: [1, 0] }, { p: WEST.p, d: WEST.d.map((v) => -v) }),
     ],
     // to Eulerwick, out on its bluff
-    [
-      [11.4, -8.8],
-      [13, -7],
-      [13.4, -4.6],
-      [15, -3],
-      [16.4, -2],
-    ],
+    bend(SOUTH_EAST, { p: [13.45, -5.3], d: [0.27, 0.96] }, { p: [16.4, -2], d: [0.78, 0.62] }),
     // and round to Port Myriad
     [
       [16.8, 0],
@@ -421,14 +451,14 @@ const line = (points) => {
     },
   }
 }
-// The three ways that the steamer goes: down its own river to Port Myriad; down it and up the great river to Evenwheel; and from
-// Evenwheel down the great river to Port Myriad. Where two of them share a river they are the same line.
-const EVENWHEEL_UP = MAIN.slice(2, 8), // from above the bridge down to where the ways part
+// The three ways that the steamer goes: down its own river to Port Myriad; down it and up the great river to Fourfair and Evenwheel;
+// and from those two down the great river to Port Myriad. Where two of them share a river they are the same line.
+const UPPER = MAIN.slice(2, 10), // from above the bridge down to where the ways part
   sail = (points) => line(smooth(points, 0.2).filter((p) => p[1] > -9 && p[1] < 12.5))
 export const WAYS = {
   down: sail(OWN),
-  up: sail([...OWN.slice(0, 13), [0.4, 5.6], [2.3, 3.7], ...EVENWHEEL_UP.toReversed()]),
-  past: sail([...EVENWHEEL_UP, [3.95, 3.4], ...OWN.slice(-4)]),
+  up: sail([...OWN.slice(0, 13), [0.4, 5.6], [2.3, 3.9], ...UPPER.toReversed()]),
+  past: sail([...UPPER, [4.2, 3.4], ...OWN.slice(-4)]),
 }
 /** How far along a way the steamer is when its deck lies beside a stage. */
 const berth = ({ boatAt, aboard, near }, { at }) => {
@@ -441,8 +471,8 @@ const berth = ({ boatAt, aboard, near }, { at }) => {
 const BERTHS = Object.fromEntries(
     Object.entries({
       down: ['hearthbake', 'spaceport', 'port-ledger'],
-      up: ['hearthbake', 'spaceport', 'cogsworth'],
-      past: ['cogsworth', 'port-ledger'],
+      up: ['hearthbake', 'spaceport', 'fairgrounds', 'cogsworth'],
+      past: ['cogsworth', 'fairgrounds', 'port-ledger'],
     }).map(([way, ids]) => [
       way,
       Object.fromEntries(ids.map((id) => [id, berth(WAYS[way], STOPS[id])])),
@@ -556,7 +586,7 @@ const QUAYSIDE = [6.95, 5.9, 12.7, 9.95]
 const PONDS = [
     [-2.6, 1, 1.4, 0.85],
     [-1.2, 2.4, 0.8, 0.5],
-    [9.4, -3.2, 1.7, 1],
+    [11.8, -3.5, 1.15, 0.8],
     [-20.4, 8.4, 1.6, 1],
     [14.6, -13.6, 1.5, 0.9],
     [-7.4, 10.8, 1.3, 0.7],
@@ -588,7 +618,7 @@ const PONDS = [
   ]),
   HILLS = [
     [12.6, 0.4, 1.3, 0.8],
-    [8.2, -5.9, 1.3, 0.8],
+    [7.9, -6, 1.25, 0.8],
     [18.6, -12.8, 1.9, 1.2],
     [17.2, -11.5, 1.2, 0.75],
     [-23.6, 6.6, 1.6, 0.95],
@@ -680,7 +710,7 @@ const inRound = (l, m) => (x, z) =>
 const busy = (x, z, m) =>
   (x > QUAYSIDE[0] - m && x < QUAYSIDE[2] + m && z > QUAYSIDE[1] - m && z < QUAYSIDE[3] + m) ||
   offWater(x, z) < 0.35 + m ||
-  TOWNS.some((t) => Math.hypot(t.x - x, t.z - z) < 2.35 + m) ||
+  TOWNS.some((t) => Math.hypot(t.x - x, t.z - z) < (t.clear ?? 2.35) + m) ||
   Math.hypot(PORT.x - x, PORT.z - z) < 2.3 + m
 
 /** The way from the ship's ramp to its stage. */
@@ -700,6 +730,8 @@ export {
   QUAYS,
   SIDES,
   YARD,
+  LANE,
+  RING,
   wayOf,
   ROAD,
   WAY,
