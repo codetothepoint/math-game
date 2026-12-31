@@ -274,9 +274,9 @@ The owner, Dec 30, after playing a rough build of its four shops, three puzzles 
 
 **Specs, in order:** `stalls/w04-fair-shops.md` → the four stalls (`stalls/w04-paddock-builder.md`, `w04-rope-and-tailor.md`, `w04-science-fair.md`, `w04-festival-planner.md`) → `design/world-04/fairgrounds/fourfair.md` → `games/w04-fairgrounds.md` → `design/world-04/places.md` §1.
 
-**Scope**, in two branches, the stalls first:
-- [ ] The four stalls, each with its five levels, lessons and "For real?"
-- [ ] The town, its people, and the way there on World 4's map, with its puzzles and surprises
+**Scope:**
+- [x] The four stalls, each with its five levels, lessons and "For real?"
+- [x] The town, its people, and the way there on World 4's map, with its puzzles and surprises
 
 **Gate**, for each stall: as for W5, and FR-03 (nothing over what is dragged, in any window). For the town: as for W7 and W8. World 4's other towns play as before.
 
