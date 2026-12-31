@@ -1006,15 +1006,15 @@ describe('the words', () => {
       [
         1,
         L1,
-        'A clock knows only where to start, and which cog it has. That is enough for all 5 rings.',
+        'A clock knows only where to start, and which gear it has. That is enough for all 5 rings.',
       ],
       [
         3,
         L3,
-        'A clock knows only where to start, and which cog it has. That is enough for all 4 rings.',
+        'A clock knows only where to start, and which gear it has. That is enough for all 4 rings.',
       ],
-      [4, L4, 'This clock’s cog has 4 teeth, so it rings every 4 minutes.'],
-      [5, L5, 'The red bell’s cog has 4 teeth, and the blue bell’s has 5.'],
+      [4, L4, 'This clock’s gear has 4 teeth, so it rings every 4 minutes.'],
+      [5, L5, 'The red bell’s gear has 4 teeth, and the blue bell’s has 5.'],
     ] as const) {
       const line = footOf(jobOf(level, id))
       expect(spoken(line)).toBe(foot)

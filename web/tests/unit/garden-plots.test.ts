@@ -714,12 +714,12 @@ describe('what things are called (GP-17, GP-19)', () => {
     }
   })
 
-  it('the shelf says beds found while there is room, clear of every picture and of the next one’s place', () => {
+  it('the shelf says your beds while there is room, clear of every picture and of the next one’s place', () => {
     const beds = [b(2, 2), b(2, 3), b(2, 4), b(2, 5), b(3, 3), b(3, 5)]
     for (const window of windows)
       for (let many = 0; many <= beds.length; many++) {
         const g = stand(window, at(5, { beds: [b(1, 1)], shelf: beds.slice(0, many) }))
-        const it = named(g, 'beds found')
+        const it = named(g, 'your beds')
         const what = `${String(window)} ${String(many)}`
         if (many <= 3) expect(it, what).toBeDefined()
         if (many >= 5) expect(it, what).toBeUndefined()

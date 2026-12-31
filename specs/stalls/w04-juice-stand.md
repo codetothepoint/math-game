@@ -8,7 +8,7 @@ Zhenyi mixes juice in a clay jug that nobody can see into. The order says how mu
 **The decision** (TS-10) is when to stop. The clay jug won't tell.
 
 ## 2. One round
-- JC-01: The slip on the counter is the order: `3/8 + __ = 7/8`. Under each part of it is what that is: "in the jug" under what is there already (once for two juices, under a line that joins them), "you pour" under the blank ("you let out" where juice has to come out), "the order" under the total. The clay jug has "jug" written on it, for the measuring cup has a handle too. The measuring cup is full and marked in the same parts, and its top mark says "1 cup".
+- JC-01: The slip on the counter is the order: `3/8 + __ = 7/8`. Under each part of it is what that is: "in the jug" under what is there already (once for two juices, under a line that joins them), "you pour" under the blank ("you let out" where juice has to come out), "the order" under the total. Where juice has to come out there is no measuring cup in sight, so there it is "cups in jug" and "cups ordered". The clay jug has "jug" written on it, for the measuring cup has a handle too. The measuring cup is full and marked in the same parts, and its top mark says "1 cup".
 - JC-02: **Pouring.** Holding the measuring cup tips it and pours one part after another, a glug each, with the note rising and the blank filling as it goes: `1/8`, `2/8`, `3/8`. Letting go stops it. One tap pours one part. It never pours past empty.
 - JC-03: Tapping the clay jug tips what the player poured back again, and the blank is empty.
 - JC-04: From level 4 there can be too much in the clay jug: `1 2/8 - __ = 7/8`. Then the player holds its **tap** instead, and the juice runs into a pan for the birds, a part at a time.

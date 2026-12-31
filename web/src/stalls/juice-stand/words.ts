@@ -20,6 +20,9 @@ export const LABEL = {
   pour: 'you pour',
   let: 'you let out',
   want: 'the order',
+  /** Where juice is let out there is no measuring cup to say what the numbers are parts of. */
+  cupsIn: 'cups in jug',
+  cupsWanted: 'cups ordered',
   whole: '1 cup',
 } as const
 export const NAME = {

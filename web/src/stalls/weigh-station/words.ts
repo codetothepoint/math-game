@@ -5,6 +5,8 @@ import { comma } from '../shop/tens.ts'
 import { rollsTo, stepOf, type Stuck } from './rounds.ts'
 
 export const OPENING = 'Catch each truck at the nearest sign'
+/** WS-20: where a truck can stand just as near to two, and the hilltops have a sign too. */
+export const TOP_OPENING = 'Catch each truck where it rolls down to'
 /** WS-02, WS-05, WS-10: what the numbers on a card, on a hilltop and between two dips are. */
 export const LABEL = {
   from: 'starts at',

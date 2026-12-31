@@ -454,8 +454,8 @@ describe('the result (LO §3)', () => {
   const GO = [1, 2, 7]
   for (const [name, goes, wrote, line, why] of [
     ['right', GO, [1, 2, 6], RESULT.right, null],
-    ['short', [1, 2, 3], [1, 3, 0], RESULT.short, /You sent.*Wanted.*Stays/],
-    ['over', [1, 3, 7], [1, 1, 6], RESULT.over, /You sent.*Wanted.*Stays/],
+    ['short', [1, 2, 3], [1, 3, 0], RESULT.short, /You sent.*Wanted.*Should stay/],
+    ['over', [1, 3, 7], [1, 1, 6], RESULT.over, /You sent.*Wanted.*Should stay/],
     ['more', GO, [1, 3, 6], RESULT.more, /You wrote.*Left/],
     ['fewer', GO, [1, 2, 4], RESULT.fewer, /You wrote.*Left/],
   ] as const)

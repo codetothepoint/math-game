@@ -33,7 +33,7 @@ export const LABEL = {
   wanted: 'Wanted',
   left: 'Left',
   total: 'In all',
-  keeps: 'Stays',
+  keeps: 'Should stay',
   board: 'On board',
   sent: 'You sent',
   wrote: 'You wrote',

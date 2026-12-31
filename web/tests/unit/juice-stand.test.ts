@@ -128,7 +128,9 @@ describe('the jugs', () => {
       ] as const) {
         const g = open(part, { window, kept: kept(level, id, { work: { poured } }) })
         const out = level > 3
-        const names: string[] = [LABEL.have, out ? LABEL.let : LABEL.pour, LABEL.want]
+        const names: string[] = out
+          ? [LABEL.cupsIn, LABEL.let, LABEL.cupsWanted]
+          : [LABEL.have, LABEL.pour, LABEL.want]
         if (!out) names.push(LABEL.whole)
         for (const name of names) standsApart(g, name, window)
         expect(written(g, out ? LABEL.pour : LABEL.let)).toEqual([])
@@ -139,6 +141,26 @@ describe('the jugs', () => {
         }
         g.game.stop()
       }
+  })
+
+  it('the straw of a full glass is clear of what the slip says', () => {
+    for (const window of [...Object.values(WINDOWS), [568, 320] as const, [360, 640] as const]) {
+      const g = open(part, { window, kept: kept(2, '1+4+_=7/8', { work: { poured: 2 } }) })
+      g.press('Submit')
+      run(8)
+      const art = g.root.getElementById('art')!
+      const straw = [...art.querySelectorAll('path')]
+        .map((e) => /^M([\d.]+) ([\d.]+)l([\d.]+) -([\d.]+)l18 -8$/.exec(e.getAttribute('d') ?? ''))
+        .find((m) => m !== null)!
+      const [x, y, , up] = straw.slice(1).map(Number) as [number, number, number, number]
+      const slip = [...art.querySelectorAll('rect')].find(
+        (r) => r.getAttribute('fill') === '#fffaf0' && Number(r.getAttribute('width')) > 400,
+      )!
+      const at = (name: string): number => Number(slip.getAttribute(name))
+      if (x + 40 > at('x') && x < at('x') + at('width'))
+        expect(y - up - 14, String(window)).toBeGreaterThan(at('y') + at('height'))
+      g.game.stop()
+    }
   })
 
   it('JC-10: outlines every part that is missing or too many, and keeps them clear of the slip', () => {

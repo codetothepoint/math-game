@@ -416,11 +416,12 @@ export function drawStore(c, { x, y, w, h, across }, all = true) {
     [tiles, 32, 1],
   ]) {
     if (n === 100 && !all) continue
-    const w = widthOf(c, String(n), size) + size * 0.8,
+    const says = `${String(n)} each`,
+      w = widthOf(c, says, size) + size * 0.8,
       h = size * 1.3,
       [mx, my] = [X + 42 * k, Y + down * k]
     shape(c, box(mx - w / 2, my - h / 2, w, h, 5), '#fff6e0', WOOD, 2)
-    word(c, String(n), mx, my + size * 0.06, size)
+    word(c, says, mx, my + size * 0.06, size)
   }
 }
 

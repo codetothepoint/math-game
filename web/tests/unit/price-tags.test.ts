@@ -526,9 +526,11 @@ describe('in every window', () => {
               ? named(SHOWN.part)
               : level < 5
                 ? named(SHOWN.price, SHOWN.tight, SHOWN.was)
-                : named(SHOWN.dollar, SHOWN.small)
+                : named(SHOWN.dollar, SHOWN.small, SHOWN.was)
           const at = `${String(window)} ${String(level)} ${when}`
-          expect(said, at).toHaveLength(when === 'at the end' && level === 5 ? 6 : 3)
+          expect(said, at).toHaveLength(
+            when === 'at the end' && level === 5 ? 6 - named(SHOWN.was).length : 3,
+          )
           for (const a of said)
             for (const b of ink) {
               if (a === b) continue

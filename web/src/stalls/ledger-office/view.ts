@@ -493,8 +493,15 @@ function make(shop: Shop): ShopGame<Job> {
     const { sum, title, ship } = needs(j)
     paint(
       cardG,
-      (at.slip ? slip(at.slip, j, dp, ended && j.want && served() ? show.sent : 0) : '') +
-        page(at.page, sum, title, ship),
+      (at.slip
+        ? slip(
+            at.slip,
+            j,
+            dp,
+            ended && j.want && served() ? show.sent : 0,
+            ended !== null && j.want > 0,
+          )
+        : '') + page(at.page, sum, title, ship),
     )
   }
   function drawWheels(at: Plan): void {

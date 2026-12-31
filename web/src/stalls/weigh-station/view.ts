@@ -55,7 +55,7 @@ import {
   truck,
   truckBody,
 } from './trucks.ts'
-import { LABEL, LESSONS, NAME, OPENING, RESULT } from './words.ts'
+import { LABEL, LESSONS, NAME, OPENING, RESULT, TOP_OPENING } from './words.ts'
 
 const s1 = (v: number): string => v.toFixed(1)
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
@@ -868,7 +868,8 @@ function make(shop: Shop): ShopGame<Stuck> {
           half(a, { ...one, own: digits, says: from }, both, size),
           half(b, { ...one, own: chars, says: to }, both, size),
         ] as const,
-        less: from === LABEL.from ? 0 : 1,
+        // The longer words are worth a smaller picture, as long as what is taken hold of can be seen well.
+        less: from === LABEL.from && both * 90 > q.least * 1.8 ? 0 : 1,
       }
     })
     const good = ({ two: [a, b], less }: (typeof ways)[number]): number =>
@@ -1569,6 +1570,7 @@ function make(shop: Shop): ShopGame<Stuck> {
       if (going || stale) draw()
       return going
     },
+    opening: () => (round?.tops ? TOP_OPENING : OPENING),
     hint() {
       if (!round || held || picked !== null) return null
       const i = work.to.indexOf(null)

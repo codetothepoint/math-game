@@ -28,7 +28,15 @@ const FOLK = [
 /** Between one part and the next while the jug is held (JC-02), in seconds. */
 const GLUG = 0.46
 /** How wide the names are, in letters' sizes. */
-const LONG = { have: 4.25, pour: 4.15, let: 4.8, want: 4.55, whole: 2.4 } as const
+const LONG = {
+  have: 4.25,
+  pour: 4.15,
+  let: 4.8,
+  want: 4.55,
+  whole: 2.4,
+  cupsIn: 5.2,
+  cupsWanted: 6,
+} as const
 
 function plan(at: Layout) {
   const { play, corner, shape, view } = at
@@ -254,12 +262,15 @@ function make(shop: Shop): ShopGame<Order> {
     const amount = (x: number, n: number, fill = GIVEN): string =>
       n === o.jug ? frac(x, y, [n, o.jug], 37, fill) : mixed(x, y, n, o.jug, 37, fill)
     const blank = 78
-    const yours = o.way === 'in' ? 'pour' : 'let'
+    const [there, yours, wanted] =
+      o.way === 'in'
+        ? (['have', 'pour', 'want'] as const)
+        : (['cupsIn', 'let', 'cupsWanted'] as const)
     const have = o.have.reduce((w, n) => w + widthOf(n) + 44, -44)
     // No nearer to each other than their names have room for.
     const apart = (a: keyof typeof LONG, b: keyof typeof LONG, wide: number): number =>
       Math.max(44, (small * (LONG[a] + LONG[b])) / 2 + 14 - (wide + blank) / 2)
-    const [g1, g2] = [apart('have', yours, have), apart(yours, 'want', widthOf(o.want))]
+    const [g1, g2] = [apart(there, yours, have), apart(yours, wanted, widthOf(o.want))]
     const all = have + g1 + blank + g2 + widthOf(o.want)
     const left = s.x + (s.w - all) / 2
     const name = s.y + 89 + small * 0.5
@@ -277,7 +288,7 @@ function make(shop: Shop): ShopGame<Order> {
         ink: '#a58f7a',
         w: 3,
       })
-    html += sign(left + have / 2, name, LABEL.have, small)
+    html += sign(left + have / 2, name, LABEL[there], small)
     html += sign(x + g1 / 2, y, o.way === 'in' ? '+' : '-', 37)
     x += g1
     html +=
@@ -292,7 +303,7 @@ function make(shop: Shop): ShopGame<Order> {
     x += blank
     html += sign(x + g2 / 2, y, '=', 38)
     x += g2 + widthOf(o.want) / 2
-    html += amount(x, o.want) + sign(x, name, LABEL.want, small)
+    html += amount(x, o.want) + sign(x, name, LABEL[wanted], small)
     slipG.innerHTML =
       plaque(s.x, s.y, s.w, s.h) +
       oval(s.x + s.w / 2, s.y + 3, 7, 7, { fill: '#e0564a', ink: '#7b1a14', w: 3 }) +
@@ -351,10 +362,14 @@ function make(shop: Shop): ShopGame<Order> {
     html +=
       box(l, y - h, w, h, 10, { ink: '#3b6f86', w: 5 }) +
       path(`M${String(l + 14)} ${String(y - h + 18)}v${String(h * 0.45)}`, { ink: '#ffffff', w: 6 })
-    if (end && end.off <= 0 && why > 0)
-      html +=
-        path(`M${String(cup.x + 10)} ${String(y - h + 4)}l16 -66l18 -8`, { ink: INK, w: 13 }) +
-        path(`M${String(cup.x + 10)} ${String(y - h + 4)}l16 -66l18 -8`, { ink: '#e0564a', w: 7 })
+    if (end && end.off <= 0 && why > 0) {
+      // As long as there is room for under what the slip says.
+      const { slip } = p()
+      const under = slip.x < cup.x + 50 && cup.x < slip.x + slip.w ? slip.y + slip.h + 8 : 0
+      const up = Math.max(12, Math.min(66, y - h - 4 - under))
+      const straw = `M${String(cup.x + 10)} ${String(y - h + 4)}l${(up * 0.24).toFixed(1)} ${(-up).toFixed(1)}l18 -8`
+      html += path(straw, { ink: INK, w: 13 }) + path(straw, { ink: '#e0564a', w: 7 })
+    }
     if (end?.verdict === 'right' && why > 0)
       html +=
         path(`M${String(cup.x - 26)} ${String(y - h - 34)}l12 40`, { ink: '#7a4a1c', w: 5 }) +

@@ -48,8 +48,11 @@ export interface Slip {
   readonly came: number
   readonly want: number
 }
-/** The captain's slip: how many came, where some did, and how many to send. `on` says its tick has come. */
-export function slip(r: Rect, { came, want }: Slip, dp: number, on: number): string {
+/**
+ * The captain's slip: how many came, where some did, and how many to send. `on` says its tick has come, and `gone` that what came
+ * may have gone with the ship.
+ */
+export function slip(r: Rect, { came, want }: Slip, dp: number, on: number, gone: boolean): string {
   const card =
     box(r.x + 3 * dp, r.y + 4 * dp, r.w, r.h, 12 * dp, { fill: 'rgba(40,30,30,.25)', w: 0 }) +
     box(r.x, r.y, r.w, r.h, 12 * dp, { fill: SHIP.pale, ink: SHIP.edge, w: 3 * dp })
@@ -76,9 +79,11 @@ export function slip(r: Rect, { came, want }: Slip, dp: number, on: number): str
       boat(x0 + 11 * dp, y, 11 * dp) +
       words(x0 + 28 * dp, y + small * 0.35, small, LABEL.came, GIVEN) +
       words(from, y + cameH * 0.35, cameH, plus, SHIP.ink) +
-      (inLine
-        ? words(beside, y + note * 0.35, note, LABEL.here, SHIP.ink)
-        : words(x0 + 28 * dp, y + cameH / 2 + noteH * 0.85, note, LABEL.here, SHIP.ink))
+      (gone
+        ? ''
+        : inLine
+          ? words(beside, y + note * 0.35, note, LABEL.here, SHIP.ink)
+          : words(x0 + 28 * dp, y + cameH / 2 + noteH * 0.85, note, LABEL.here, SHIP.ink))
   }
   if (want) {
     const y = r.y + r.h - air - wantH / 2

@@ -24,7 +24,7 @@ const loadAll = (row: number): string => `Load every tray that fills ${rowsOf(ro
 export const OPENINGS: Readonly<Record<Level, string>> = {
   1: OPENING,
   2: 'Two different beds, one hole for every seedling',
-  3: 'Dig two beds. One tray needs the long row',
+  3: 'Dig two beds, and plant one long row',
   4: loadAll(4),
   5: 'Find every bed with one hole per seedling',
 }
@@ -66,7 +66,7 @@ export const LONG = 'one long row'
 /** There too, where the strip has room for it. */
 export const LONG_HOW = 'one long row: drag a tray here'
 /** GP-19: on the shelf, while there is room. */
-export const FOUND = 'beds found'
+export const FOUND = 'your beds'
 export const times = (b: Bed): string => `${String(b.rows)} × ${String(b.cols)}`
 /** GP-10: what was over. */
 export const spare = (n: number, b: Bed): string => {

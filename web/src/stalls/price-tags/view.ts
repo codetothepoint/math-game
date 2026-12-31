@@ -288,12 +288,12 @@ function make(shop: Shop): ShopGame<Shelf> {
       const x = Math.max(over[0] + half, Math.min(over[1] - half, mid))
       return word(x, y - 7, label, name, off ? TERM : '#7a4518') + dollar(x0, y, side, n)
     }
-    const name = side > label * 4.9 ? SHOWN.dollar : SHOWN.small
-    let s = ''
+    const name = off ? '' : side > label * 4.9 ? SHOWN.dollar : SHOWN.small
+    let s = off ? word(mid, y - 7, label, SHOWN.was, TERM) : ''
     for (let i = 0; i < many; i++) {
       const x = x0 + i * (side + BETWEEN)
       s +=
-        word(x + side / 2, y - 7, label, name, '#7a4518') +
+        (name && word(x + side / 2, y - 7, label, name, '#7a4518')) +
         dollar(x, y, side, Math.min(100, Math.max(0, n - i * 100)))
     }
     return s

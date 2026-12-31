@@ -248,7 +248,7 @@ function axle(c: Clock, { on, show, land, held, ended, job, cog: i }: Look, leas
         }) +
         oval(x, y, r * 0.24, r * 0.24, { fill: '#8fa3b5', w: 4 }) +
         oval(x, y, r * 0.08, r * 0.08, { fill: INK, w: 0 }) +
-        (ended ? '' : sign(x, y + r * 0.58, GEAR, clamp(r * 0.4, least, 28), MADE))
+        (ended ? '' : sign(x, y + r * 0.53, GEAR, clamp(r * 0.4, least, 28), MADE))
       : at(x, y, settles(land), cog(on, r, show.turn, metal ?? undefined)))
   )
 }

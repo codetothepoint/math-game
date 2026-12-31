@@ -244,7 +244,7 @@ towns:
       - id: quilt-animals
         name: Quilt animals
         kind: puzzle
-        opening: Fill the chalk shape. Tap pieces to turn
+        opening: Fill the chalk shape. Tap twice to turn
         echoes: fabric-shop
       - id: thirsty-pots
         name: Thirsty pots

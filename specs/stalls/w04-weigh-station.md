@@ -48,7 +48,7 @@ The fog lifts and there they are, each exactly where its number is, with its sig
 - WS-26: Square and upright the hills are steeper and the trucks fill more of a dip, because there is height to spare and no width. The grass goes on under the cards down to the keeper's yard.
 
 ## 6. Words
-- WS-20: Opening line: **"Catch each truck at the nearest sign"**.
+- WS-20: Opening line: **"Catch each truck at the nearest sign"**. At levels 4 and 5, where a truck can be just as near to two of them and the hilltops have a sign too: **"Catch each truck where it rolls down to"**.
 - WS-21: **Learn how** uses a ball on a wavy slide:
 
 | Step | Heading | Drawn | Words |

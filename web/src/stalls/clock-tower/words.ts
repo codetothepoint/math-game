@@ -127,7 +127,7 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
 const chip = (words: string, fill = '#ffd766'): Bit => ({ chip: words, fill, ink: '#2b2230' })
 const BELLS = ['#ffc4b8', '#c3dcf8'] as const
 const rungAll = (many: number): readonly Bit[] => [
-  'A clock knows only where to start, and which cog it has. That is enough for all ',
+  'A clock knows only where to start, and which gear it has. That is enough for all ',
   chip(String(many)),
   ' rings.',
 ]
@@ -136,18 +136,18 @@ export function footOf(job: Job): readonly Bit[] {
   if (job.kind === 'ring') return rungAll(job.want.length)
   if (job.kind === 'nests') {
     const n = String(job.cog.n)
-    return ['This clock’s cog has ', chip(n), ' teeth, so it rings every ', chip(n), ' minutes.']
+    return ['This clock’s gear has ', chip(n), ' teeth, so it rings every ', chip(n), ' minutes.']
   }
   const [a, b] = job.bells.map((r, i) => chip(String(r.cog.n), BELLS[i])) as [Bit, Bit]
-  return ['The red bell’s cog has ', a, ' teeth, and the blue bell’s has ', b, '.']
+  return ['The red bell’s gear has ', a, ' teeth, and the blue bell’s has ', b, '.']
 }
 /** CL-24, TS-57: the page on where this is done in the world. Its pictures are in real.ts, one for each panel. */
 export const REAL = {
-  title: 'Do clocks really count with cogs?',
+  title: 'Do clocks really count with gears?',
   panels: [
     {
       head: 'Every tooth is one step',
-      text: 'The teeth of a cog are all the same size, so every step is too.',
+      text: 'The teeth of a gear are all the same size, so every step is too.',
     },
     {
       head: '30 teeth, one minute',

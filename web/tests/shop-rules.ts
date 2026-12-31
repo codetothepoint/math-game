@@ -175,10 +175,7 @@ export function keepsTheRules<R extends Round>(
           expect(spec(id, world).replaceAll('’', "'")).toContain(
             `"${g.line().replaceAll('’', "'")}"`,
           )
-          // SH-01: one more word where the player has seen the shop before.
-          expect(g.line().split(' ').length).toBeLessThanOrEqual(
-            level > 1 ? Math.max(wordy, 9) : wordy,
-          )
+          expect(g.line().split(' ').length).toBeLessThanOrEqual(wordy)
           if (level === 1) expect(g.line()).toBe(kind.opening)
           const clear = (): void => {
             for (const b of g.all(/./)) {

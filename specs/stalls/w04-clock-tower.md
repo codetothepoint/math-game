@@ -60,18 +60,18 @@ The view steps back until the house over the clock is big, and the rack makes wa
 | 3 | When you multiply | 2, 4, 8, 16 as towers | "Double each time and the jumps grow: 2, 4, 8, 16." |
 
 - CL-23: No round starts at 2 and adds 5, or starts at 2 and doubles.
-- CL-24: **For real?** (TS-57) "Do clocks really count with cogs?" Its button is beside **Learn how**. The three pictures are still.
+- CL-24: **For real?** (TS-57) "Do clocks really count with gears?" Its button is beside **Learn how**. The three pictures are still.
 
 | Picture | Drawn | Words |
 |------|-------|-------|
-| Every tooth is one step | A cog and its catch, and an arrow for one tooth | "The teeth of a cog are all the same size, so every step is too." |
+| Every tooth is one step | A cog and its catch, and an arrow for one tooth | "The teeth of a gear are all the same size, so every step is too." |
 | 30 teeth, one minute | A tall clock with its wheel | "In many tall clocks a wheel with 30 teeth goes round once a minute." |
 | Pins play the tune | A music box and its drum | "In a music box, pins on a turning drum pluck the notes in order." |
 
   Under them, tied to the round, with its numbers on chips, and nothing in it that the round asks for:
-  - Levels 1 to 3: "A clock knows only where to start, and which cog it has. That is enough for all 5 rings." At level 3 it is all 4 rings.
-  - Level 4, in the first round: "This clock's cog has 4 teeth, so it rings every 4 minutes."
-  - Level 5, in the first round, each number in its bell's color: "The red bell's cog has 4 teeth, and the blue bell's has 5."
+  - Levels 1 to 3: "A clock knows only where to start, and which gear it has. That is enough for all 5 rings." At level 3 it is all 4 rings.
+  - Level 4, in the first round: "This clock's gear has 4 teeth, so it rings every 4 minutes."
+  - Level 5, in the first round, each number in its bell's color: "The red bell's gear has 4 teeth, and the blue bell's has 5."
 
   Sources: Wikipedia, *Anchor escapement* (30 teeth, once a minute, with a pendulum that beats seconds) and *Music box* (the pins and the comb they pluck). Simplified: the wheel in the picture has its catch left out, and a real clock's hands are turned through more wheels.
 

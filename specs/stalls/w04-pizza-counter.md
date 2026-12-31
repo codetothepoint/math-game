@@ -25,7 +25,7 @@ It is the end of lunch at Hypatia's counter. What is left is parts of pizzas: 3/
 | **Not yet** | Whoever is hungrier than a neighbor and didn't get more still growls, louder. The neighbor with too much is stuffed, and says "oof" | "Not yet. Someone's still hungry." |
 | **Not yet, twins** | The twin with less looks at the other's plate. This is what Hypatia says whenever twins got different amounts, whoever else is hungry | "Not yet. Twins want the same." |
 
-- PZ-11: **Why.** The pizzas come back, and the cutter rolls round every one that isn't yet in slices of the same size as the rest. It starts from how the player left them, so no cut of theirs is lost, and where they match already it does nothing. A sign where they had waited says "Same pizzas, every slice the same size" (it is still as much pizza as it was), and the counter writes them in order with their true signs: `15/24 < 16/24`. Nothing is ever cut without the cutter being seen to do it.
+- PZ-11: **Why.** The pizzas come back, and the cutter rolls round every one that isn't yet in slices of the same size as the rest. It starts from how the player left them, so no cut of theirs is lost, and where they match already it does nothing. A sign where they had waited says "Cut again, so every slice is the same size" (it is still as much pizza as it was), and the counter writes them in order with their true signs: `15/24 < 16/24`. Nothing is ever cut without the cutter being seen to do it.
 
 ## 4. Levels
 | Level | Customers | Pizzas | What is new | First round |
@@ -39,7 +39,7 @@ It is the end of lunch at Hypatia's counter. What is left is parts of pizzas: 3/
 - PZ-15: No round ever has two pizzas of the same amount except the twins', and nobody gets a whole pizza.
 
 ## 5. Words
-- PZ-20: Opening line: **"Give the hungriest customer the most pizza"**. With twins in the line: **"Twins get the same. The hungriest gets most"**.
+- PZ-20: Opening line: **"Give the hungriest customer the most pizza"**. With twins in the line: **"Twins get the same. Hungrier customers get more"**.
 - PZ-21: **Learn how** uses chocolate bars, which are never on this counter:
 
 | Step | Heading | Drawn | Words |
