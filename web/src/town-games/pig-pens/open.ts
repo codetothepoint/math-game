@@ -6,10 +6,10 @@ import { oval } from '../draw.ts'
 import { card, n, redrawn, type Sheet, sheetFor, text } from '../fair.ts'
 import { makeOnlooker } from '../person.ts'
 import { makeSign } from '../signs.ts'
-import { makeStage, type Point, type View } from '../stage.ts'
+import { makeStage, near, type Point, type View } from '../stage.ts'
 import type { GameHost } from '../types.ts'
 import * as rules from './pens.ts'
-import { behind, COLORS, pig, post, ring, rope, type Spot, thought } from './pieces.ts'
+import { ARROW, behind, COLORS, flat, pig, post, ring, rope, type Spot, thought } from './pieces.ts'
 
 /** How near a post, or a rope, a finger may be to take hold of it, in dp. */
 const POST = 46
@@ -90,25 +90,26 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const { shape, w, h } = sheet
     const edge = 30
     if (shape === 'wide') {
-      const k = Math.min((w - 112 - 204 - 2 * edge) / 100, (h - 62 - 2 * edge) / 56)
-      const spare = w - 112 - 204 - 2 * edge - 100 * k
-      at = { x: 112 + edge + spare / 2, y: 58 + edge + (h - 62 - 2 * edge - 56 * k) / 2, k }
-      count = { x: w - 200, y: 64, w: 200, h: 92 }
-      sign.at(w - 188, h - 80, 188, 74)
-      hisako.at(54, h - 12, 2.1, 0.5)
+      const k = Math.min((w - 122 - 196 - 2 * edge) / 100, (h - 62 - 2 * edge) / 56)
+      const spare = w - 122 - 196 - 2 * edge - 100 * k
+      at = { x: 122 + edge + spare / 2, y: 58 + edge + (h - 62 - 2 * edge - 56 * k) / 2, k }
+      count = { x: w - 186, y: 64, w: 186, h: 126 }
+      sign.at(w - 186, h - 80, 186, 74)
+      hisako.at(44, h - 12, 1.6, 0.5)
     } else if (shape === 'roomy') {
       const k = Math.min((w - 2 * edge) / 100, (h - 250) / 56)
       at = { x: (w - 100 * k) / 2, y: edge + 22, k }
       const y = at.y + 56 * k + edge + 14
       const mid = (y + h) / 2
-      count = { x: 170, y: mid - 46, w: 290, h: 92 }
-      sign.at(w - 290, mid - 46, 280, 92)
-      hisako.at(90, h - 10, Math.min(2, (h - y) / 86), 0.5)
+      const left = at.x - edge + 10
+      count = { x: left + 168, y: mid - 50, w: 330, h: 100 }
+      sign.at(Math.min(left + 516, w - 244), mid - 46, 240, 92)
+      hisako.at(left + 62, h - 10, Math.min(2, (h - y) / 86), 0.5)
     } else {
-      const k = Math.min((w - 2 * edge) / 56, (h - 240) / 100)
+      const k = Math.min((w - 2 * edge) / 56, (h - 256) / 100)
       at = { x: (w - 56 * k) / 2, y: edge + 6, k }
       const y = at.y + 100 * k + edge + 16
-      const high = Math.min(92, (h - y - 26) / 2)
+      const high = Math.min(98, (h - y - 26) / 2)
       const mid = (y + h) / 2
       count = { x: 200, y: mid - high - 7, w: w - 212, h: high }
       sign.at(200, mid + 8, w - 212, high)
@@ -118,13 +119,18 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const [rw, rh] = upright() ? [56 * k, 100 * k] : [100 * k, 56 * k]
     const outline = Array.from({ length: 84 }, (_, i) => spot(rules.rail((i / 84) * rules.ROUND)))
     const tracks = [[14, 24], [30, 30], [52, 35], [70, 24], [86, 28], [44, 7], [60, 50], [24, 47]].map(([a = 0, b = 0]) => spot([a, b])) // prettier-ignore
+    // the corners that the rail's round ends leave free: a bale in each, clear of the rail
+    const round = rules.RING.h * k * 0.5
+    const big = shape === 'wide' ? 0.8 : 1
+    const c = Math.max(-4, round - 34 * big - (round + 28) / Math.SQRT2)
     const bales: [number, number, number][] = [
-      [x + 8, y - 4, 1.05],
-      [x + rw - 26, y + rh - 4, 1.1],
-      [x + rw - 4, y + 34, 0.95],
-      [x + 2, y + rh - 26, 0.95],
+      [x + c, y + c, big],
+      [x + rw - c, y + c, big],
+      [x + c, y + rh - c, big],
+      [x + rw - c, y + rh - c, big],
     ]
     back.innerHTML = behind(view, shape === 'wide' ? 26 : null) + ring(outline, bales, tracks)
+    seen = rules.aside(now)
     label()
     draw()
   }
@@ -135,16 +141,21 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   /** How far into the dance they are, and how far the first post slides to show how. */
   let dance = done ? 1 : 0
   let nudge = 0
+  /** The post that does it: one with nothing in its way. */
+  const show = rules.freest(now)
+  /** Where each pig stands just now. */
+  let seen: readonly rules.P2[] = rules.aside(now)
   let hopped = { pig: -1, t: 0 }
-  const shownRopes = (): readonly rules.Rope[] =>
-    nudge ? now.ropes.map((r, i): rules.Rope => (i === 2 ? [r[0], r[1] + nudge] : r)) : now.ropes
+  const shown = (): rules.Pens =>
+    nudge ? rules.slide(now, show.rope, show.end, (now.ropes[show.rope]?.[show.end] ?? 0) + nudge) : now // prettier-ignore
   const put = redrawn()
   function draw(t = 0): void {
     if (!view) return
-    const states = rules.statesOf(now)
-    const size = (at.k * 11) / 62
-    const order = rules.pigsOf(now).map((p, i) => ({ i, p: spot(p) })).sort((a, b) => a.p[1] - b.p[1]) // prettier-ignore
-    const flat: string[] = []
+    const ropesNow = shown().ropes
+    const states = rules.statesOf(shown())
+    const size = (at.k * 10) / 62
+    const order = seen.map((p, i) => ({ i, p: spot(p) })).sort((a, b) => a.p[1] - b.p[1]) // prettier-ignore
+    const low: string[] = []
     const up: string[] = []
     const clouds: string[] = []
     for (const { i, p } of order) {
@@ -154,32 +165,47 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       const jump = moves ? Math.abs(Math.sin(beat * Math.PI)) * 24 * size : hopped.pig === i ? Math.sin(hopped.t * Math.PI) * 16 * size : 0 // prettier-ignore
       const way = (i % 2 ? -1 : 1) * (moves && Math.floor(beat) % 2 ? -1 : 1)
       const lean = moves ? Math.sin(beat * Math.PI * 2) * 7 : 0
-      const y = p[1] + 13 * size
+      const y = p[1] + (mood === 'under' ? 4 : 29) * size
       const all =
-        oval(p[0], y, 30 * size, 9 * size, { fill: 'rgba(110,70,25,.28)', w: 0 }) +
-        `<g transform="translate(${n(p[0])} ${n(y - jump)}) rotate(${n(lean)}) scale(${n(way * size * 100)}e-2 ${n(size * (mood === 'under' ? 0.62 : 1) * 100)}e-2)">${pig(i, mood, moves ? t * 0.6 + i * 0.2 : i * 0.2)}</g>` // prettier-ignore
-      ;(mood === 'under' ? flat : up).push(all)
+        mood === 'under'
+          ? oval(p[0], y + 14 * size, 42 * size, 9 * size, { fill: 'rgba(110,70,25,.28)', w: 0 }) +
+            `<g transform="translate(${n(p[0])} ${n(y)}) scale(${n(way * size * 100)}e-2 ${n(size * 100)}e-2)">${flat(i)}</g>` // prettier-ignore
+          : oval(p[0], y, 30 * size, 9 * size, { fill: 'rgba(110,70,25,.28)', w: 0 }) +
+            `<g transform="translate(${n(p[0])} ${n(y - jump)}) rotate(${n(lean)}) scale(${n(way * size * 100)}e-2 ${n(size * 100)}e-2)">${pig(i, mood, moves ? t * 0.6 + i * 0.2 : i * 0.2)}</g>` // prettier-ignore
+      ;(mood === 'under' ? low : up).push(all)
       if (!(done && dance > 0.1)) {
         const s = Math.max(0.9 * size, 0.82 * dp())
-        clouds.push(`<g transform="translate(${n(p[0] + way * 20 * size)} ${n(y - (mood === 'under' ? 40 : 60) * size - 10 * s)}) scale(${n(s * 100)}e-2)">${thought(mood)}</g>`) // prettier-ignore
+        const top = y - (mood === 'under' ? 18 : 60) * size - 10 * s
+        // over its head, or over its back where a post is in the way
+        const clear = (x: number): number => Math.min(...ropesNow.flat().map((d) => Math.hypot(spot(rules.rail(d))[0] - x, spot(rules.rail(d))[1] - top))) // prettier-ignore
+        const [head, rear] = [p[0] + way * 20 * size, p[0] - way * 18 * size]
+        const x = clear(head) < 48 && clear(rear) > clear(head) ? rear : head
+        clouds.push(`<g transform="translate(${n(x)} ${n(top)}) scale(${n(s * 100)}e-2)">${thought(mood)}</g>`) // prettier-ignore
       }
     }
-    put(under, flat.join(''))
+    put(under, low.join(''))
     put(herd, up.join(''))
     put(thoughts, clouds.join(''))
-    const lines = shownRopes().map(([a, b]) => [spot(rules.rail(a)), spot(rules.rail(b))] as const)
+    const lines = ropesNow.map(([a, b]) => [spot(rules.rail(a)), spot(rules.rail(b))] as const)
     put(ropes, lines.map(([a, b], i) => rope(a, b, i)).join(''))
+    const posted = ropesNow.flatMap((r, rope) => ENDS.map((end) => ({ rope, end, d: r[end], p: spot(rules.rail(r[end])) }))) // prettier-ignore
     put(
       posts,
-      shownRopes()
-        .flatMap((r, i) =>
-          ENDS.map((e) => {
-            const [x, y] = spot(rules.rail(r[e]))
-            const [u, v] = spot(rules.rail(r[e] + 0.5))
-            const mine = (held?.rope === i && (held.end === e || held.end === null)) || (picked?.rope === i && picked.end === e) // prettier-ignore
-            return `<g transform="translate(${n(x)} ${n(y)})">${post(i, (Math.atan2(v - y, u - x) * 180) / Math.PI, mine)}</g>` // prettier-ignore
-          }),
-        )
+      posted
+        .map(({ rope, end, d, p }) => {
+          const [u, v] = spot(rules.rail(d + 0.5))
+          // an arrow that would touch the next post, or its arrow, isn't there
+          const free = (way: 1 | -1): boolean =>
+            !posted.some((q) => {
+              const on = (((q.d - d) * way) % rules.ROUND + rules.ROUND) % rules.ROUND // prettier-ignore
+              const far = Math.hypot(q.p[0] - p[0], q.p[1] - p[1])
+              return (
+                (q.rope !== rope || q.end !== end) && on < rules.ROUND / 2 && far < 2 * ARROW + 4
+              )
+            })
+          const mine = (held?.rope === rope && (held.end === end || held.end === null)) || (picked?.rope === rope && picked.end === end) // prettier-ignore
+          return `<g data-post="" transform="translate(${n(p[0])} ${n(p[1])})">${post(rope, (Math.atan2(v - p[1], u - p[0]) * 180) / Math.PI, mine, [free(-1), free(1)])}</g>` // prettier-ignore
+        })
         .join(''),
     )
     const { x, y, w, h } = count
@@ -188,9 +214,11 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       side,
       card(x, y, w, h) +
         (w < 240
-          ? text(x + w / 2, y + h * 0.44, 27, 'Pigs alone:') +
-            text(x + w / 2, y + h * 0.82, 34, many)
-          : text(x + w / 2, y + h * 0.62, 34, `Pigs alone: ${many}`)),
+          ? text(x + w / 2, y + 38, 21, 'Pigs with') +
+            text(x + w / 2, y + 63, 21, 'their own pen:') +
+            text(x + w / 2, y + 105, 36, many)
+          : text(x + w / 2, y + h * 0.4, Math.min(28, w / 14.6), 'Pigs with their own pen:') +
+            text(x + w / 2, y + h * 0.8, 36, many)),
     )
   }
 
@@ -198,7 +226,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   const list = (of: rules.State): string => rules.statesOf(now).flatMap((s, i) => (s === of ? [String(i + 1)] : [])).join(', ') // prettier-ignore
   const tells = (): string => {
     const [shared, flat] = [list('shared'), list('under')]
-    return `Pigs alone: ${String(rules.alone(now))} of ${String(rules.pigsOf(now).length)}.${shared ? ` Not alone: pigs ${shared}.` : ''}${flat ? ` Under a rope: pigs ${flat}.` : ''}` // prettier-ignore
+    return `Pigs with their own pen: ${String(rules.alone(now))} of ${String(rules.pigsOf(now).length)}.${shared ? ` Sharing: pigs ${shared}.` : ''}${flat ? ` Under a rope: pigs ${flat}.` : ''}` // prettier-ignore
   }
   const keys = now.ropes.map((_, i) => ENDS.map((e) => stage.key('', () => pick(i, e))))
   const onward = stage.key('Slide it on round the rail', () => nudged(STEP))
@@ -354,9 +382,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         return settle(before)
       }
       const q = unspot(p)
-      const near = rules.pigsOf(now).findIndex(([x, y]) => Math.hypot(x - q[0], y - q[1]) < 7)
-      if (near >= 0) hopped = { pig: near, t: host.calm ? 0 : 1 }
-      host.play(near >= 0 ? 'squeak' : 'tick')
+      const found = seen.findIndex(([x, y]) => Math.hypot(x - q[0], y - q[1]) < 7)
+      if (found >= 0) hopped = { pig: found, t: host.calm ? 0 : 1 }
+      host.play(found >= 0 ? 'squeak' : 'tick')
       draw()
     },
     cancel() {
@@ -375,9 +403,17 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     hopped.t = Math.max(0, hopped.t - dt * 2.4)
     const shows = !played && !held && !picked && !host.calm
     const u = t % 3
-    nudge = shows && u < 1.6 ? (1 - Math.cos((u / 1.6) * Math.PI * 2)) * 7 : 0
+    nudge = shows && u < 1.6 ? (1 - Math.cos((u / 1.6) * Math.PI * 2)) * (rules.NUDGE / 2) : 0
+    // a pig steps aside, or back again
+    let steps = false
+    seen = rules.aside(shown()).map(([x, y], i): rules.P2 => {
+      const [u, v] = seen[i] ?? [x, y]
+      if (host.calm || Math.hypot(x - u, y - v) < 0.02) return [x, y]
+      steps = true
+      return [near(u, x, dt, 14), near(v, y, dt, 14)]
+    })
     draw(t)
-    return shows || held !== null || hopped.t > 0 || stage.reacting()
+    return steps || shows || held !== null || hopped.t > 0 || stage.reacting()
   })
   return stage.game({
     rest() {

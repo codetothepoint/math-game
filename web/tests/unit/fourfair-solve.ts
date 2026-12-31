@@ -96,7 +96,7 @@ export function nearestWay(ring: number): pens.Pens {
     ]) {
       let sum = 0
       const mine = order.map((k, i): pens.Rope => {
-        const [[a, b], [p, q]] = [ropes[k] as pens.Rope, pens.START[i] as pens.Rope]
+        const [[a, b], [p, q]] = [ropes[k] as pens.Rope, pens.STARTS[ring]?.[i] as pens.Rope]
         const [as, turned] = [far(a, p) + far(b, q), far(b, p) + far(a, q)]
         sum += Math.min(as, turned)
         return as <= turned ? [a, b] : [b, a]

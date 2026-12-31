@@ -15,8 +15,7 @@ export const COLORS = [
 const PINK = '#fbb4bf'
 const DARK = '#ef8ea0'
 /** A pig facing right, its feet round 0, 0, about 62 wide and 58 high. `beat`: how far through a hop. */
-export function pig(which: number, mood: Mood, beat = 0): string {
-  const flat = mood === 'under'
+export function pig(which: number, mood: Exclude<Mood, 'under'>, beat = 0): string {
   const glad = mood === 'alone'
   const wag = glad ? Math.sin(beat * Math.PI * 4) * 6 : 0
   const leg = (x: number, y: number): string =>
@@ -41,13 +40,11 @@ export function pig(which: number, mood: Mood, beat = 0): string {
       path('M-27 -24C-28 -40 -14 -44 0 -43C18 -43 27 -36 26 -23Q10 -30 -4 -27T-27 -24Z', { fill: '#e79a62', w: 0 }), // prettier-ignore
       oval(-6, -30, 9, 6, { fill: '#6b4a4f', w: 0 }) + oval(12, -16, 5, 4, { fill: '#6b4a4f', w: 0 }), // prettier-ignore
     ][which % 7] ?? ''
-  const eyes = flat
-    ? path('M-8 -4l5 3l-5 3M10 -4l-5 3l5 3', { w: 2.6 })
-    : glad
-      ? path('M-8 -1q3 -5 6 0M4 -1q3 -5 6 0', { w: 2.8 })
-      : oval(-5, -1, 2.2, 2.8, { fill: INK, w: 0 }) +
-        oval(7, -1, 2.2, 2.8, { fill: INK, w: 0 }) +
-        path('M-10 -8l7 3M12 -8l-7 3', { w: 2.8 })
+  const eyes = glad
+    ? path('M-8 -1q3 -5 6 0M4 -1q3 -5 6 0', { w: 2.8 })
+    : oval(-5, -1, 2.2, 2.8, { fill: INK, w: 0 }) +
+      oval(7, -1, 2.2, 2.8, { fill: INK, w: 0 }) +
+      path('M-10 -8l7 3M12 -8l-7 3', { w: 2.8 })
   const extra =
     [
       '',
@@ -88,6 +85,32 @@ export function pig(which: number, mood: Mood, beat = 0): string {
     `<g transform="translate(22 -34)${mood === 'shared' ? ' rotate(6)' : ''}">${head}</g>`
   )
 }
+/** A pig with a rope over it, flat on its belly with its legs out and its chin on the sand, its middle at 0, 0, about 88 wide. */
+export function flat(which: number): string {
+  const spots = ['', '#b9727f', '#6b4a4f', '', '#a87650', '#e79a62', '#6b4a4f'][which % 7]
+  const legs = 'M-24 6L-44 15M-12 9L-20 19M10 9L17 19M22 5L38 17'
+  const hooves = 'M-41 13.500L-44 15M-18.500 17L-20 19M15.500 17L17 19M35.500 15L38 17'
+  return (
+    path(legs, { w: 13 }) +
+    path(legs, { ink: DARK, w: 6.5 }) +
+    path(hooves, { ink: '#8a5a5f', w: 6.5 }) +
+    path('M-34 -4q-7 -4 -5 -10t7 -2t-1 7', { w: 6.4 }) +
+    path('M-34 -4q-7 -4 -5 -10t7 -2t-1 7', { ink: PINK, w: 2.6 }) +
+    path('M-37 2Q-36 -13 -8 -13T24 0Q20 13 -8 13T-37 2Z', { fill: PINK, w: 3.4 }) +
+    (spots
+      ? oval(-22, 0, 7, 5, { fill: spots, w: 0 }) + oval(-6, 5, 6, 3.6, { fill: spots, w: 0 })
+      : '') +
+    path('M-28 -6Q-18 -10 -6 -10', { ink: '#ffe1e5', w: 3.6 }) +
+    // its ears fall to the sides
+    path('M15 -6L-1 -13L6 1ZM42 -6L57 -11L50 2Z', { fill: DARK, w: 3 }) +
+    oval(28, 2, 20, 14, { fill: PINK, w: 3.4 }) +
+    path('M15 -5l7 4l-7 4M43 -5l-7 4l7 4', { w: 3 }) +
+    oval(29, 5, 9, 6, { fill: DARK, w: 2.8 }) +
+    oval(26, 5, 1.6, 2.2, { fill: INK, w: 0 }) +
+    oval(32, 5, 1.6, 2.2, { fill: INK, w: 0 }) +
+    path('M25 12.500q0 8 4.500 8t4.500 -8Z', { fill: '#e4573d', w: 2.6 })
+  )
+}
 /** What a pig thinks of it, over its head: a heart, or a grumble (FF-302). */
 export function thought(mood: Mood): string {
   return mood === 'alone'
@@ -100,24 +123,43 @@ export function thought(mood: Mood): string {
 /** Dashes with square ends, along a line. */
 const dashes = (d: string, ink: string, w: number, every: string): string =>
   `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${n(w)}" stroke-dasharray="${every}"/>`
-/** A rope from post to post, twisted. */
-export const rope = (a: Spot, b: Spot, color: number): string => {
+/** A rope from post to post: two strands laid round each other, so that its edge is bumpy and its turns lean. */
+export function rope(a: Spot, b: Spot, color: number): string {
   const [light, dark] = COLORS[color] ?? COLORS[0]
-  const d = line([a, b], false)
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1])
+  const many = Math.max(1, Math.round(long / 13))
+  const step = long / many
+  const each = (f: (x: number) => string): string =>
+    Array.from({ length: many }, (_, i) => f((i + 0.5) * step)).join('')
+  const turns = each((x) => `M${n(x - 4.5)} 4.200Q${n(x - 2)} -0.500 ${n(x + 4.5)} -4.200`)
   return (
-    path(line([[a[0], a[1] + 7], [b[0], b[1] + 7]], false), { ink: 'rgba(90,60,25,.3)', w: 11 }) + // prettier-ignore
-    path(d, { w: 15 }) +
-    path(d, { ink: light, w: 8.5 }) +
-    dashes(d, dark, 8.5, '4 9')
+    path(line([[a[0], a[1] + 9], [b[0], b[1] + 9]], false), { ink: 'rgba(90,60,25,.28)', w: 13 }) + // prettier-ignore
+    `<g transform="translate(${n(a[0])} ${n(a[1])}) rotate(${n((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI)})">` +
+    path(turns, { w: 14.5 }) +
+    path(`M0 0H${n(long)}`, { ink: dark, w: 10 }) +
+    path(turns, { ink: light, w: 8 }) +
+    path(
+      each((x) => `M${n(x - 2.5)} 0.500Q${n(x - 1)} -2.500 ${n(x + 3)} -4.500`),
+      { ink: 'rgba(255,255,255,.55)', w: 2.4 },
+    ) + // prettier-ignore
+    '</g>'
   )
 }
-/** A post on the rail, with an arrow each way along it. `turn`: which way the rail runs there, in degrees. */
-export function post(color: number, turn: number, held: boolean): string {
+/** How far from a post's middle its arrows end. */
+export const ARROW = 50
+/** A post on the rail, with an arrow along it each way that is free. `turn`: which way the rail runs there, in degrees. */
+export function post(
+  color: number,
+  turn: number,
+  held: boolean,
+  free: readonly [back: boolean, on: boolean],
+): string {
   const [light, dark] = COLORS[color] ?? COLORS[0]
   const arrow = (way: 1 | -1): string =>
-    path(`M${String(29 * way)} -13L${String(47 * way)} 0L${String(29 * way)} 13Z`, { fill: held ? '#ffffff' : '#fff3cf', w: 4 }) // prettier-ignore
+    path(`M${String(30 * way)} -13L${String(ARROW * way)} 0L${String(30 * way)} 13Z`, { fill: INK, w: 6, more: 'data-arrow=""' }) + // prettier-ignore
+    path(`M${String(32 * way)} -8L${String((ARROW - 6) * way)} 0L${String(32 * way)} 8Z`, { fill: held ? '#ffffff' : light, w: 0 }) // prettier-ignore
   return (
-    `<g transform="rotate(${n(turn)})">${arrow(1)}${arrow(-1)}</g>` +
+    `<g transform="rotate(${n(turn)})">${free[1] ? arrow(1) : ''}${free[0] ? arrow(-1) : ''}</g>` +
     oval(0, 6, 23, 22, { fill: dark, w: 5 }) +
     oval(0, 0, 23, 22, { fill: light, w: 5 }) +
     oval(0, -1, 11, 10.5, { fill: '#fffaf0', w: 4 }) +

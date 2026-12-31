@@ -7,25 +7,32 @@ const SIDE = RING.w - RING.h
 /** All the way round. */
 export const ROUND = 2 * SIDE + 2 * Math.PI * R
 /** A rope with a pig nearer than this lies on it. */
-export const UNDER = 3
+export const UNDER = 4.6
+/** A pig that has the room stands this far from every rope, or as near to that as it can (FF-301). */
+const ROOM = 7.6
+/** How far from the rail it stays. */
+const WALL = 7
 
 /** Where the pigs stand, ring by ring: 4 to 7 of them (FF-303). With seven there is one way. */
 export const RINGS: readonly (readonly P2[])[] = [
   [[19, 16], [85.5, 35], [61, 10.5], [46, 42.5]], // prettier-ignore
   [[54, 15.5], [13.5, 16.5], [32.5, 43.5], [69.5, 37], [82, 15]], // prettier-ignore
-  [[12.5, 29], [86.5, 37], [56.5, 29.5], [35.5, 46.5], [41.5, 13]], // prettier-ignore
-  [[49, 41], [73, 39.5], [36.5, 14.5], [66.5, 12.5], [90, 25.5], [15, 20]], // prettier-ignore
-  [[54, 10], [45, 31.5], [85, 19.5], [16.5, 17.5], [18.5, 42.5], [81.5, 42]], // prettier-ignore
-  [[10, 28], [37.5, 45], [66, 33.5], [28, 15], [66, 12.5], [82, 20], [45, 29]], // prettier-ignore
+  [[26, 20], [90, 32], [50, 8], [70, 48], [72, 20]], // prettier-ignore
+  [[16, 14], [22, 46], [64, 48], [62, 14], [86, 40], [90, 18]], // prettier-ignore
+  [[46, 22], [90, 34], [70, 8], [8, 34], [58, 44], [22, 48]], // prettier-ignore
+  [[20, 34], [20, 10], [40, 10], [42, 46], [46, 26], [70, 38], [86, 14]], // prettier-ignore
 ]
 /** Where a rope's two posts are on the rail: how far round, clockwise from the top left, in the ring's own measure. */
 export type Rope = readonly [a: number, b: number]
 export const ROPES = 3
-/** Where the ropes are when the pigs come in. */
-export const START: readonly Rope[] = [
-  [227, 174],
-  [240, 145],
-  [163.5, 5.5],
+/** Where the ropes are when the pigs come in, ring by ring: none lies across a pig, and every post has room for its arrows. */
+export const STARTS: readonly (readonly Rope[])[] = [
+  [[42, 94], [152, 219], [198, 21]], // prettier-ignore
+  [[93, 143], [172, 224], [199, 5]], // prettier-ignore
+  [[150, 228], [55, 122], [31, 83]], // prettier-ignore
+  [[173, 26], [87, 211], [2, 149]], // prettier-ignore
+  [[29, 228], [53, 120], [159, 256]], // prettier-ignore
+  [[41, 120], [198, 80], [100, 153]], // prettier-ignore
 ]
 export interface Pens {
   readonly ring: number
@@ -71,10 +78,32 @@ export function states(pigs: readonly P2[], ropes: readonly Rope[]): State[] {
   })
 }
 export const statesOf = (p: Pens): State[] => states(pigsOf(p), p.ropes)
+/** Where each pig is seen: one that isn't under a rope steps aside from those near it, and from the rail, for some room. */
+export function aside(p: Pens): P2[] {
+  const all = statesOf(p)
+  return pigsOf(p).map((from, i) => {
+    let [x, y] = from
+    if (all[i] === 'under') return from
+    for (let k = 0; k < 8; k++) {
+      for (const r of p.ropes) {
+        const d = off(r, [x, y])
+        if (Math.abs(d) >= ROOM) continue
+        const [a, b] = [rail(r[0]), rail(r[1])]
+        const long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+        const by = ((Math.sign(off(r, from)) * ROOM - d) / long) * 0.6
+        ;[x, y] = [x - (b[1] - a[1]) * by, y + (b[0] - a[0]) * by]
+      }
+      const [mid, far] = [Math.max(R, Math.min(R + SIDE, x)), deep([x, y])]
+      const pull = Math.min(1, (R - WALL) / (far || 1))
+      ;[x, y] = [mid + (x - mid) * pull, R + (y - R) * pull]
+    }
+    return [x, y]
+  })
+}
 export const alone = (p: Pens): number => statesOf(p).filter((s) => s === 'alone').length
 export const isDone = (p: Pens): boolean => alone(p) === pigsOf(p).length
 
-export const fresh = (ring: number): Pens => ({ ring, ropes: START })
+export const fresh = (ring: number): Pens => ({ ring, ropes: STARTS[ring] ?? [] })
 export const NEW: Pens = fresh(0)
 export const next = (p: Pens): Pens => fresh((p.ring + 1) % RINGS.length)
 /** To a tenth, so that what is kept is what was seen. */
@@ -87,6 +116,21 @@ export const slide = (p: Pens, rope: number, end: 0 | 1, to: number): Pens => ({
     return end ? [r[0], tenth(to)] : [tenth(to), r[1]]
   }),
 })
+/** How far a post slides by itself to show how (TG-25). */
+export const NUDGE = 8
+/** The post that can do that with the most room, and with no pig in the way of its rope. */
+export function freest(p: Pens): { readonly rope: number; readonly end: 0 | 1 } {
+  const posts = p.ropes.flat()
+  let [best, most]: [{ rope: number; end: 0 | 1 }, number] = [{ rope: 0, end: 0 }, -1]
+  p.ropes.forEach((r, rope) => {
+    for (const end of [0, 1] as const) {
+      const room = Math.min(...posts.map((d) => on(d - r[end])).filter((d) => d > 0))
+      const flat = states(pigsOf(p), slide(p, rope, end, r[end] + NUDGE).ropes).includes('under')
+      if (!flat && room > most) [best, most] = [{ rope, end }, room]
+    }
+  })
+  return best
+}
 /** How far a point is from the middle line of the ring: on the rail, it is as far as the ring's round ends are wide. */
 const deep = ([x, y]: P2): number => Math.hypot(x - Math.max(R, Math.min(R + SIDE, x)), y - R)
 /** Carries a whole rope along, the way it lies, so that it goes through a point; it never leaves the ring. */

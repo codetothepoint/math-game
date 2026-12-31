@@ -64,7 +64,8 @@ describe('four colors, up close', () => {
       g.tap(...middle(tent(g, pair.i)))
       expect(last(g)?.paint[pair.i]).toBe(0)
       expect(g.line()).toBe(false)
-      expect(g.art.textContent).toContain('Painted: 1 of 6')
+      // what is to be done stays on the card when the opening line has gone
+      expect(g.art.textContent).toMatch(/Tents that touch\s?can’t match\s?Painted:\s?1 of 6 tents/)
       expect(g.art.textContent).not.toContain('Two match')
       g.tap(...middle(tent(g, pair.j)))
       expect(g.art.textContent).toContain('Two match')
@@ -78,8 +79,10 @@ describe('four colors, up close', () => {
     },
   )
 
-  it('FF-103: one with a flag shakes and stays', () => {
+  it('FF-103: one with a lock shakes and stays, and has a lock where the others have none', () => {
     const g = open(tents, { kept: '1:------2' })
+    expect(tent(g, 6).node.getAttribute('aria-label')).toMatch(/, locked: it stays/)
+    expect(tent(g, 5).node.getAttribute('aria-label')).not.toMatch(/locked/)
     g.tap(...middle(tent(g, 6)))
     expect(g.wrote).toEqual([])
     expect(g.played).toContain('wobble')

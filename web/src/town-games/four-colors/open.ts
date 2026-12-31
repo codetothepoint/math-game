@@ -2,14 +2,26 @@
 // his four pots of paint.
 import { CAST } from '../../places/fairgrounds/cast.js'
 import type { StallGame } from '../../stalls/types.ts'
-import { box as rect, line, path } from '../draw.ts'
+import { box as rect, INK, path } from '../draw.ts'
 import { card, n, redrawn, type Sheet, sheetFor, text } from '../fair.ts'
 import { makeOnlooker } from '../person.ts'
 import { makeSign } from '../signs.ts'
 import { ease, makeStage, near, type Point, type View } from '../stage.ts'
 import type { GameHost } from '../types.ts'
 import * as rules from './field.ts'
-import { behind, brush, mark, PAINTS, pole, pot, type Spot, tent, zigzag } from './tents.ts'
+import {
+  behind,
+  brush,
+  lock,
+  mark,
+  PAINTS,
+  pole,
+  pot,
+  roofOf,
+  type Spot,
+  tent,
+  zigzag,
+} from './tents.ts'
 
 /** How near a field's edge, or a pot, a finger may be, in dp. */
 const NEARBY = 30
@@ -84,30 +96,36 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const { shape, w, h } = sheet
     const edge = 14
     if (shape === 'wide') {
-      const k = Math.min((w - 118 - 212 - 2 * edge) / 100, (h - 66 - 2 * edge) / 60)
-      field = { x: 118 + edge, y: 62 + edge + (h - 66 - 2 * edge - 60 * k) / 2, k }
-      pots = [0, 1, 2, 3].map((i) => ({ x: 52, y: 154 + i * 102 }))
-      const x = field.x + 100 * k + edge + 14
-      count = { x, y: 66, w: w - x, h: 88 }
-      sign.at(x, h - 76, w - x, 70)
-      garrett.at(x + (w - x) / 2, h - 90, 1.95, -0.5)
+      // the frame and the pots' board end together, clear of the window's edge
+      const [top, low] = [62, h - 9]
+      const k = Math.min((w - 118 - 206 - 2 * edge) / 100, (low - 12 - top - 2 * edge) / 60)
+      const spare = (w - 118 - 206 - 2 * edge - 100 * k) / 2
+      field = { x: 118 + spare + edge, y: top + edge + (low - 12 - top - 2 * edge - 60 * k) / 2, k }
+      pots = [0, 1, 2, 3].map((i) => ({ x: 54 + spare / 2, y: top + 98 + i * 94.5 }))
+      const x = field.x + 100 * k + edge + 16
+      count = { x, y: top + 2, w: w - x, h: 168 }
+      sign.at(x, h - 78, w - x, 68)
+      garrett.at(x + (w - x) / 2, h - 88, 1.22, -0.5)
     } else if (shape === 'roomy') {
-      const k = Math.min((w - 2 * edge) / 100, (h - 236 - 2 * edge) / 60)
+      const k = Math.min((w - 2 * edge) / 100, (h - 250 - 2 * edge) / 60)
       field = { x: (w - 100 * k) / 2, y: 20 + edge, k }
+      // what is under it goes from its left edge to its right
+      const [left, right] = [field.x - edge, field.x + 100 * k + edge]
       const y = field.y + 60 * k + edge + 126
-      pots = [0, 1, 2, 3].map((i) => ({ x: 62 + i * 106, y: y + (h - y) / 2 - 20 }))
-      const x = 62 + 3 * 106 + 170
-      const mid = (pots[0]?.y ?? 0) - 40
-      count = { x: x + 26, y: mid - 78, w: Math.min(300, w - x - 26), h: 84 }
-      sign.at(x + 26, mid + 18, Math.min(300, w - x - 26), 72)
-      garrett.at(x - 36, h - 6, 1.75, 0.4)
+      const mid = y + (h - y) / 2 - 60
+      pots = [0, 1, 2, 3].map((i) => ({ x: left + 58 + i * 94, y: mid + 40 }))
+      const x = left + 58 + 3 * 94 + 56
+      const card = Math.min(430, right - x - 122)
+      count = { x: right - card, y: mid - 86, w: card, h: 116 }
+      sign.at(right - card, mid + 44, card, 66)
+      garrett.at((x + right - card) / 2, h - 6, 1.6, 0.4)
     } else {
-      const k = Math.min((w - 2 * edge) / 60, (h - 316 - 2 * edge) / 100)
+      const k = Math.min((w - 2 * edge) / 60, (h - 393 - 2 * edge) / 100)
       field = { x: (w - 60 * k) / 2, y: 12 + edge, k }
       const y = field.y + 100 * k + edge
-      pots = [0, 1, 2, 3].map((i) => ({ x: 80 + i * 160, y: y + 112 }))
-      count = { x: 160, y: h - 176, w: w - 170, h: 76 }
-      sign.at(160, h - 88, w - 170, 82)
+      pots = [0, 1, 2, 3].map((i) => ({ x: 80 + i * 160, y: y + 126 }))
+      count = { x: 160, y: h - 216, w: 456, h: 118 }
+      sign.at(160, h - 88, 456, 82)
       garrett.at(76, h - 6, 1.6, 0.4)
     }
     const [fw, fh] = upright() ? [60, 100] : [100, 60]
@@ -169,10 +187,12 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       now.paint
         .map((c, i) => {
           const [x, y] = [centre(i)[0] + off(i), centre(i)[1]]
-          const flag = rules.isKept(now, i) ? 1 : ease(Math.max(0, Math.min(1, up * 2.2 - (i / now.paint.length) * 1.2))) // prettier-ignore
+          const flag = ease(Math.max(0, Math.min(1, up * 2.2 - (i / now.paint.length) * 1.2)))
+          const kept = rules.isKept(now, i)
           return (
-            `<g transform="translate(${n(x)} ${n(y)}) scale(${size.toFixed(2)})">${pole(flag, host.calm ? 0 : Math.sin(t * 5 + i))}</g>` +
-            (c === null ? '' : mark(c, x, y + 27 * size, size * 1.12))
+            `<g transform="translate(${n(x)} ${n(y)}) scale(${size.toFixed(2)})">${pole(flag, up > 0 && !host.calm ? Math.sin(t * 5 + i) : 0)}</g>` +
+            (c === null ? '' : mark(c, x - (kept ? 17 * size : 0), y + 39 * size, size * 1.12)) +
+            (kept ? lock(x + 17 * size, y + 39 * size, size) : '')
           )
         })
         .join('') +
@@ -185,8 +205,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   const off = (i: number): number => (shake.tent === i ? Math.sin(shake.t * 40) * shake.t * 9 : 0)
   function lamp(): void {
     const roof = held && lit >= 0 ? rules.roofs(rules.fieldOf(now).poles)[lit] : undefined
+    const [x, y] = centre(lit)
     glow.innerHTML = roof
-      ? path(line(roof.map(spot)), { fill: 'rgba(255,255,255,.35)', ink: '#ffffff', w: 9 })
+      ? `<g transform="translate(${n(x)} ${n(y)})">${path(roofOf(roof.map(spot).map(([a, b]): Spot => [a - x, b - y])), { fill: 'rgba(255,255,255,.3)', ink: '#ffffff', w: 9 })}</g>` // prettier-ignore
       : ''
   }
   function move(t: number): void {
@@ -200,18 +221,30 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   function beside(): void {
     const bad = rules.clashes(now).length > 0
     const { x, y, w, h } = count
-    const size = Math.min(30, (w - 26) / 7.6)
+    const many = `${String(rules.painted(now))} of ${String(now.paint.length)} tents`
+    // the rule stays here when the opening line has gone; a narrow card has it in two lines
+    const slim = w < 260
+    const rule = slim ? ['Tents that touch', 'can’t match'] : ['Tents that touch can’t match']
+    const paint = slim ? ['Painted:', many] : [`Painted: ${many}`]
+    const [small, big] = slim ? [20, 25] : [Math.min(30, (w - 30) / 15), Math.min(30, (w - 30) / 15)] // prettier-ignore
+    const lines = [
+      ...rule.map((words) => [words, small, bad ? '#c22f20' : INK] as const),
+      ...paint.map((words) => [words, big, INK] as const),
+      ...(bad ? [['Two match', big, '#c22f20'] as const] : []),
+    ]
+    const gap = slim ? 9 : 0
+    const tall = lines.reduce((sum, [, size]) => sum + size * 1.16, gap)
+    let foot = y + (h - tall) / 2 + 3
     const pick = pots[color]
     put(
       side,
       card(x, y, w, h) +
-        text(
-          x + w / 2,
-          y + h * (bad ? 0.46 : 0.62),
-          size,
-          `Painted: ${String(rules.painted(now))} of ${String(now.paint.length)}`,
-        ) + // prettier-ignore
-        (bad ? text(x + w / 2, y + h * 0.82, size * 0.92, 'Two match', '#c22f20') : '') +
+        lines
+          .map(([words, size, ink], i) => {
+            foot += size * 1.16 + (i === rule.length ? gap : 0)
+            return text(x + w / 2, foot - size * 0.3, size, words, ink)
+          })
+          .join('') +
         (pick ? rect(pick.x - 48, pick.y - 88, 96, 97, 18, { fill: '#fffdf6', w: 5 }) : '') +
         pots
           .map(
@@ -249,7 +282,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       if (!here) return
       const [x, y] = centre(i)
       k.at(x - 44, y - 44, 88, 88)
-      k.name(`Tent ${String(i + 1)}, ${hue(i)}${rules.isKept(now, i) ? ', with a flag: it stays' : ''}. It touches ${touching(i)}`) // prettier-ignore
+      k.name(`Tent ${String(i + 1)}, ${hue(i)}${rules.isKept(now, i) ? ', locked: it stays' : ''}. It touches ${touching(i)}`) // prettier-ignore
     })
     sign.show(rules.isDone(now) && !stage.reacting())
   }
@@ -280,7 +313,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     played = true
     ghost = null
     if (rules.isKept(now, i)) {
-      // it has its flag: it stays as it is, and shakes
+      // it is locked: it stays as it is, and shakes
       shake = { tent: i, t: host.calm ? 0 : 1 }
       host.play('wobble')
       stage.say(`Tent ${String(i + 1)} stays ${hue(i)}.`)
@@ -403,12 +436,14 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     if (goes) {
       const from = pots[color] ?? { x: 0, y: 0 }
       const [x, y] = centre(Math.min(5, now.paint.length - 1))
+      // it dabs at the tent's side, clear of its top and its flag, and is soon away again
       const u = (t % 4) / 4
-      const there = ease(Math.max(0, Math.min(1, (u - 0.25) / 0.25)))
-      const home = ease(Math.max(0, Math.min(1, (u - 0.68) / 0.2)))
+      const there = ease(Math.max(0, Math.min(1, (u - 0.2) / 0.22)))
+      const home = ease(Math.max(0, Math.min(1, (u - 0.54) / 0.2)))
       const k = there * (1 - home)
+      const dab = u > 0.42 && u < 0.54 ? Math.sin((u - 0.42) * 105) * 9 : 0
       const was = ghost
-      ghost = u < 0.22 || u > 0.9 ? null : { x: from.x + 14 + (x - 20 - from.x) * k, y: from.y - 70 + (y - from.y + 70) * k - Math.sin(k * Math.PI) * 30 + Math.sin(Math.max(0, u - 0.5) * 60) * (u < 0.68 && u > 0.5 ? 7 : 0) } // prettier-ignore
+      ghost = u < 0.17 || u > 0.76 ? null : { x: from.x + 14 + (x + 40 - from.x) * k + dab, y: from.y - 70 + (y + 34 - from.y + 70) * k - Math.sin(k * Math.PI) * 30 } // prettier-ignore
       if (!was !== !ghost) beside()
     }
     const at = held?.p ?? ghost

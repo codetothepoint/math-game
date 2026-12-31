@@ -3,7 +3,7 @@ export type P2 = readonly [x: number, y: number]
 /** Where the poles stand, on a field of 100 by 60, and what is painted already: tent → color. */
 export interface Field {
   readonly poles: readonly P2[]
-  readonly flags: Readonly<Record<number, number>>
+  readonly locked: Readonly<Record<number, number>>
 }
 export const SIZE: P2 = [100, 60]
 export const COLORS = 4
@@ -11,27 +11,27 @@ export const COLORS = 4
 export const FIELDS: readonly Field[] = [
   {
     poles: [[71, 36.5], [13.5, 45.5], [78.5, 12.5], [48.5, 17.5], [15, 17.5], [39.5, 37.5]], // prettier-ignore
-    flags: {},
+    locked: {},
   },
   {
     poles: [[26, 42.5], [46, 30.5], [17, 22], [56, 10], [72, 34], [51, 48.5], [87.5, 20]], // prettier-ignore
-    flags: { 6: 2 },
+    locked: { 6: 2 },
   },
   {
     poles: [[81, 18], [38, 48.5], [42.5, 32], [69.5, 36.5], [29.5, 12], [58, 13], [17.5, 45], [89, 43.5]], // prettier-ignore
-    flags: { 5: 0, 7: 1 },
+    locked: { 5: 0, 7: 1 },
   },
   {
     poles: [[10.5, 37.5], [68, 29], [56.5, 46], [48.5, 32], [28, 21.5], [40.5, 47], [84, 42], [75.5, 9], [52.5, 11.5]], // prettier-ignore
-    flags: { 0: 2, 6: 1, 8: 0 },
+    locked: { 0: 2, 6: 1, 8: 0 },
   },
   {
     poles: [[82, 49], [62, 12], [45.5, 34], [91.5, 31], [87.5, 14.5], [68.5, 32.5], [31, 14], [41.5, 49.5], [7.5, 19.5], [17, 39]], // prettier-ignore
-    flags: { 1: 2, 3: 3, 7: 0 },
+    locked: { 1: 2, 3: 3, 7: 0 },
   },
   {
     poles: [[22, 42], [53.5, 51.5], [24.5, 26], [40, 23], [57, 33], [70.5, 14.5], [55, 9], [29, 8.5], [38.5, 35.5], [82.5, 33.5], [12.5, 21.5], [82.5, 44]], // prettier-ignore
-    flags: { 0: 1, 5: 3, 7: 2 },
+    locked: { 0: 1, 5: 3, 7: 2 },
   },
 ]
 export type Paint = readonly (number | null)[]
@@ -102,12 +102,12 @@ export const seamsOf = (f: Fair): readonly Seam[] => SEAMS[f.field] ?? []
 
 export const fresh = (field: number): Fair => ({
   field,
-  paint: (FIELDS[field]?.poles ?? []).map((_, i) => FIELDS[field]?.flags[i] ?? null),
+  paint: (FIELDS[field]?.poles ?? []).map((_, i) => FIELDS[field]?.locked[i] ?? null),
 })
 export const NEW: Fair = fresh(0)
 export const next = (f: Fair): Fair => fresh((f.field + 1) % FIELDS.length)
 /** It has its color from the start, and keeps it (FF-103). */
-export const isKept = (f: Fair, tent: number): boolean => fieldOf(f).flags[tent] !== undefined
+export const isKept = (f: Fair, tent: number): boolean => fieldOf(f).locked[tent] !== undefined
 
 /** The seams where both sides are the same color. */
 export const clashes = (f: Fair): Seam[] =>

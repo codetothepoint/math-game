@@ -1,5 +1,5 @@
 // Four colors' pieces (specs/games/w04-fairgrounds.md FF-101 to FF-104): tents seen from above, pots, a brush, and what is behind.
-import { box as rect, line, oval, path } from '../draw.ts'
+import { box as rect, INK, line, oval, path } from '../draw.ts'
 import { lawn, n } from '../fair.ts'
 import { fill } from '../scene.ts'
 import type { View } from '../stage.ts'
@@ -12,7 +12,7 @@ export const PAINTS = [
   ['#ffd85a', '#f0b424', '#8f6206', 'Yellow', 'triangle'],
   ['#5fbd6c', '#3b9850', '#1c5a2c', 'Green', 'diamond'],
 ] as const
-const BARE = ['#fffdf6', '#efe6d2', '#a8987a'] as const
+const BARE = ['#fffdf6', '#dfcfae', '#a8987a'] as const
 
 /** The mark of a paint, about 26 across. */
 export function mark(color: number, x: number, y: number, k = 1): string {
@@ -44,49 +44,83 @@ function inset(corners: readonly Spot[], by: number): Spot[] {
   })
 }
 
-/** A tent from above: its canvas in panels up to the pole, a scalloped edge all round. The pole is at 0, 0. */
+/** A roof's outline with its corners rounded off: each corner's beginning, tip and end. */
+type Corner = readonly [from: Spot, tip: Spot, to: Spot]
+function rounded(corners: readonly Spot[], by: number): Corner[] {
+  const all = inset(corners, by)
+  return all.map((c, i): Corner => {
+    const part = (to: Spot): Spot => {
+      const long = Math.hypot(to[0] - c[0], to[1] - c[1]) || 1
+      const t = Math.min(0.42, 20 / long)
+      return [c[0] + (to[0] - c[0]) * t, c[1] + (to[1] - c[1]) * t]
+    }
+    const [before, after] = [all[(i + all.length - 1) % all.length], all[(i + 1) % all.length]]
+    return [part(before ?? c), c, part(after ?? c)]
+  })
+}
+const at = ([x, y]: Spot, k = 1): string => `${n(x * k)} ${n(y * k)}`
+const between = (a: Spot, b: Spot): Spot => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+const round = (all: readonly Corner[], k = 1): string =>
+  `${all.map(([p, c, q], i) => `${i ? 'L' : 'M'}${at(p, k)}Q${at(c, k)} ${at(q, k)}`).join('')}Z`
+/** How far a roof stops short of the line it shares with the next: their outlines are one. */
+const EDGE = 1.6
+/** All of a tent's roof, for the light on it while a brush is over it. */
+export const roofOf = (corners: readonly Spot[]): string => round(rounded(corners, EDGE))
+
+/** A tent from above: one sloping face of canvas to each side, a hem all round, and the cap where they meet under the pole. The pole
+ *  is at 0, 0. */
 export function tent(corners: readonly Spot[], color: number | null): string {
   const [light, dark, ink] = color === null ? BARE : (PAINTS[color] ?? BARE)
-  const all = inset(corners, 7)
-  const panels: string[] = []
-  let edge = ''
-  let k = 0
-  all.forEach((a, i) => {
-    const b = all[(i + 1) % all.length] as Spot
-    const long = Math.hypot(b[0] - a[0], b[1] - a[1])
-    const many = Math.max(2, Math.round(long / 27))
-    // the side of the roof that looks away from the sun
-    const [ox, oy] = [(b[1] - a[1]) / long, (a[0] - b[0]) / long]
-    const out = ox * (a[0] + b[0]) + oy * (a[1] + b[1]) > 0 ? 1 : -1
-    const shade = (ox * 0.6 + oy) * out
-    for (let j = 0; j < many; j++, k++) {
-      const at = (t: number): Spot => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
-      const [p, q] = [at(j / many), at((j + 1) / many)]
-      const w = long / many
-      const arc = `A${n(w * 0.56)} ${n(w * 0.5)} ${n((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI)} 0 1 ${n(q[0])} ${n(q[1])}` // prettier-ignore
-      edge += `${edge ? '' : `M${n(p[0])} ${n(p[1])}`}${arc}`
-      panels.push(
-        path(`M0 0L${n(p[0])} ${n(p[1])}${arc}Z`, { fill: k % 2 ? dark : light, w: 0 }) +
-          (Math.abs(shade) > 0.25
-            ? path(`M0 0L${n(p[0])} ${n(p[1])}${arc}Z`, { fill: shade > 0 ? 'rgba(60,25,10,.13)' : 'rgba(255,255,255,.2)', w: 0 }) // prettier-ignore
-            : ''),
-      )
-    }
+  const all = rounded(corners, EDGE)
+  const tips = all.map(([p, c, q]) => between(between(p, c), between(c, q)))
+  const faces = all.map(([, c, q], i) => {
+    const [p2, c2] = all[(i + 1) % all.length] as Corner
+    const [m, m2] = [tips[i] as Spot, tips[(i + 1) % all.length] as Spot]
+    const face = `M0 0L${at(m)}Q${at(between(c, q))} ${at(q)}L${at(p2)}Q${at(between(p2, c2))} ${at(m2)}Z`
+    // which way it slopes: toward the sun, up and to the left, or away
+    const [x, y] = between(m, m2)
+    const sun = -(x * 0.55 + y * 0.84) / (Math.hypot(x, y) || 1)
+    return path(face, { fill: sun > 0 ? `rgba(255,255,255,${(sun * 0.32).toFixed(2)})` : `rgba(80,35,10,${(-sun * 0.24).toFixed(2)})`, w: 0 }) // prettier-ignore
   })
-  const ribs = all.map(([x, y]) => `M0 0L${n(x)} ${n(y)}`).join('')
-  return panels.join('') + path(ribs, { ink, w: 2.5 }) + path(`${edge}Z`, { w: 5.5 })
-}
-/** What stands on top of a tent: its knob, and its flag, `up` as far as it has gone. */
-export function pole(up: number, wave = 0): string {
-  const high = 8 + 46 * up
+  const ridges = tips.map((m) => `M0 0L${at(m, 0.97)}`).join('')
+  const hem = round(rounded(corners, EDGE + 7))
+  const cap = Array.from({ length: 16 }, (_, i): Spot => {
+    const [a, r] = [(i / 16) * Math.PI * 2, i % 2 ? 19 : 22]
+    return [Math.cos(a) * r, Math.sin(a) * r * 0.92]
+  })
   return (
-    (up > 0.05
-      ? path(`M0 0V${n(-high)}`, { w: 7 }) +
-        path(`M0 0V${n(-high)}`, { ink: '#f3d39a', w: 2.5 }) +
-        path(`M2 ${n(-high)}q12 ${n(-4 + wave * 5)} 18 ${n(3 - wave * 2)}t18 ${n(5 + wave * 3)}q-10 6 -17 7t-19 ${n(3 - wave * 3)}Z`, { fill: '#fffaf0', w: 4 }) // prettier-ignore
-      : '') + oval(0, 0, 7.5, 7.5, { fill: '#fbc231', w: 4 })
+    path(round(all), { fill: light, w: 0 }) +
+    faces.join('') +
+    // the hem, striped as on a fair's tents
+    path(hem, { ink: dark, w: 9 }) +
+    `<path d="${hem}" fill="none" stroke="#fffdf6" stroke-width="9" stroke-dasharray="13 13"/>` +
+    path(ridges, { ink, w: 3.5 }) +
+    path(round(all), { w: 5.5 }) +
+    oval(5, 8, 23, 20, { fill: 'rgba(60,25,10,.25)', w: 0 }) +
+    path(line(cap), { fill: dark, w: 4 })
   )
 }
+/** A tent's pole with its small flag, `up` as far as it has gone when all is done. */
+export function pole(up: number, wave = 0): string {
+  const high = 34 + 24 * up
+  const k = 0.86 + 0.24 * up
+  return (
+    path(`M3 3l${n(high * 0.5)} ${n(high * 0.36)}`, { ink: 'rgba(60,25,10,.28)', w: 6 }) +
+    path(`M0 0V${n(-high)}`, { w: 7.5 }) +
+    path(`M0 0V${n(-high)}`, { ink: '#f3d39a', w: 3 }) +
+    `<g transform="translate(1 ${n(-high)}) scale(${k.toFixed(2)})">${path(`M0 -2q14 ${n(-4 + wave * 5)} 20 ${n(3 - wave * 2)}t20 ${n(5 + wave * 3)}q-11 6 -19 8t-21 ${n(4 - wave * 3)}Z`, { fill: '#fffaf0', w: 4.5 })}</g>` + // prettier-ignore
+    oval(0, 0, 6.5, 6, { fill: '#fbc231', w: 4 })
+  )
+}
+/** The lock on a tent that keeps its color (FF-103), its middle at 0, 0, about 28 high. */
+export const lock = (x: number, y: number, k = 1): string =>
+  `<g transform="translate(${n(x)} ${n(y)}) scale(${k.toFixed(2)})">${
+    path('M-7 -3V-8A7 7 0 0 1 7 -8V-3', { w: 9.5 }) +
+    path('M-7 -3V-8A7 7 0 0 1 7 -8V-3', { ink: '#cfd8df', w: 4 }) +
+    rect(-12, -4, 24, 18, 5, { fill: '#fbc231', w: 4 }) +
+    oval(0, 3, 2.6, 2.6, { fill: INK, w: 0 }) +
+    path('M0 4V8', { w: 3 })
+  }</g>`
 
 /** A pot of paint, its bottom on 0, 0, about 84 high and 84 wide. */
 export function pot(color: number, brushIn: boolean): string {

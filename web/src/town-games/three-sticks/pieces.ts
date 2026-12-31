@@ -98,14 +98,14 @@ export function stick(
     rect(2.5, deep > 6 ? 6 : deep, w - 5, h - 2, 11, { fill: dark, w: 5 }) +
     rect(2.5, 0, w - 5, h - 7, 11, { fill: light, w: 5 }) +
     path(`M14 ${n(h * 0.16)}H${n(w - 14)}`, { ink: 'rgba(255,255,255,.45)', w: 6 }) +
-    (w > 90
+    (w > 130
       ? oval(17, h * 0.45, 5, 5, { fill: dark, w: 3 }) +
         oval(w - 17, h * 0.45, 5, 5, { fill: dark, w: 3 })
       : '')
   const mid = h * 0.45
   /** Its name where it goes: along it, or over the arrow where it is short. */
   const along = w > 180
-  const size = Math.min(along ? 36 : 32, h * (way && !along ? 0.36 : 0.5), (w - (w > 90 ? 52 : 12)) / (feet.length * 0.56)) // prettier-ignore
+  const size = Math.min(along ? 36 : 32, h * (way && !along ? 0.36 : 0.5), (w - (w > 130 ? 52 : 14)) / (feet.length * 0.56)) // prettier-ignore
   const arrow = (x: number, y: number, k: number): string => {
     const s = way * k
     return path(`M${n(x - 20 * s)} ${n(y - 6 * k)}H${n(x + 3 * s)}V${n(y - 15 * k)}L${n(x + 23 * s)} ${n(y)}L${n(x + 3 * s)} ${n(y + 15 * k)}V${n(y + 6 * k)}H${n(x - 20 * s)}Z`, { fill: '#fffdf6', w: 4 }) // prettier-ignore

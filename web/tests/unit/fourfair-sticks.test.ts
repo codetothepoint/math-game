@@ -198,6 +198,24 @@ describe('three sticks, up close', () => {
     },
   )
 
+  it.each(EACH)(
+    'FF-201: in a window of %s "start" is over its line, and the empty sand says what it is for until a stick lies there',
+    (size) => {
+      // prettier-ignore
+      screen.size = [...size]
+      const word = (g: Game, text: string) => [...g.art.querySelectorAll('text')].filter((t) => t.textContent === text) // prettier-ignore
+      const g = open(three)
+      expect(word(g, 'Lay the sticks here').length).toBeGreaterThan(0)
+      const line = [...g.art.querySelectorAll('path')].map((p) => /^M([\d.]+) [\d.]+V[\d.]+$/.exec(p.getAttribute('d') ?? '')?.[1]).find(Boolean) // prettier-ignore
+      expect(word(g, 'start')[0]?.getAttribute('x')).toBe(String(Number(line)))
+      g.tap(...middle(stick(g, 0)))
+      expect(word(g, 'Lay the sticks here')).toHaveLength(0)
+      run(1)
+      g.tap(...middle(stick(g, 0)))
+      expect(word(g, 'Lay the sticks here').length).toBeGreaterThan(0)
+    },
+  )
+
   it('TG-22, TG-26: leaving in the middle of its joy keeps it done', () => {
     const g = open(three, { kept: '0:+3' })
     stick(g, 2).node.click()

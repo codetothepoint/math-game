@@ -42,7 +42,7 @@ describe('four colors (FF-101 to FF-106)', () => {
     expect(colors.seams(four)).toHaveLength(4)
   })
 
-  it('FF-101, FF-103: a tap paints, its own color again takes it off, and one with a flag stays', () => {
+  it('FF-101, FF-103: a tap paints, its own color again takes it off, and one that is locked stays', () => {
     let f = colors.tap(colors.NEW, 2, 1)
     expect(f.paint[2]).toBe(1)
     f = colors.tap(f, 2, 3)
@@ -51,10 +51,10 @@ describe('four colors (FF-101 to FF-106)', () => {
     const two = colors.fresh(1)
     expect(colors.isKept(two, 6)).toBe(true)
     expect(colors.tap(two, 6, 0)).toEqual(two)
-    expect(all.map((g) => Object.keys(colors.fieldOf(g).flags).length)).toEqual([0, 1, 2, 3, 3, 3])
+    expect(all.map((g) => Object.keys(colors.fieldOf(g).locked).length)).toEqual([0, 1, 2, 3, 3, 3])
   })
 
-  it('FF-105: from any painting at all it can still be done, because every tent without a flag can change', () => {
+  it('FF-105: from any painting at all it can still be done, because every tent that isn’t locked can change', () => {
     for (const f of all) {
       const way = painted(f, 4)
       const mess = { ...f, paint: f.paint.map((c, i) => (colors.isKept(f, i) ? c : 0)) }
@@ -159,6 +159,60 @@ describe('pig pens (FF-301 to FF-305)', () => {
         for (const other of [-1.5, 1.5])
           expect(pens.isDone({ ring, ropes: way.ropes.map(([a, b]) => [a + by, b + other] as const) })).toBe(true) // prettier-ignore
       expect(pens.isDone(pens.fresh(ring))).toBe(false)
+    })
+  })
+
+  /** How far round the rail it is from one post to another, the short way. */
+  const apart = (a: number, b: number): number => {
+    const d = Math.abs(a - b) % pens.ROUND
+    return Math.min(d, pens.ROUND - d)
+  }
+
+  it('FF-301: every ring starts with no rope across a pig, no two posts near each other, and pigs who share', () => {
+    expect(pens.STARTS).toHaveLength(pens.RINGS.length)
+    pens.RINGS.forEach((pigs, ring) => {
+      const start = pens.fresh(ring)
+      const what = `ring ${String(ring)}`
+      const posts = start.ropes.flat()
+      posts.forEach((a, i) => {
+        for (const b of posts.slice(i + 1)) expect(apart(a, b), what).toBeGreaterThanOrEqual(20)
+      })
+      // a pig is some 12 long and 9 high, whichever way the ring lies in the window
+      const seen = pens.aside(start)
+      for (const [p, q] of start.ropes.map(([a, b]) => [pens.rail(a), pens.rail(b)] as const))
+        for (let t = 0; t <= 1; t += 0.01) {
+          const [x, y] = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]
+          for (const [u, v] of seen) {
+            const [far, high] = [Math.abs(x - u), Math.abs(y - v)]
+            expect((far > 6 || high > 4.6) && (high > 6 || far > 4.6), what).toBe(true)
+          }
+        }
+      expect(pens.statesOf(start)).not.toContain('under')
+      expect(pens.alone(start)).toBeLessThan(pigs.length / 2)
+      // and the post that shows how puts no pig flat, and stops short of the next one
+      const { rope, end } = pens.freest(start)
+      const from = start.ropes[rope]?.[end] ?? 0
+      const shown = pens.slide(start, rope, end, from + pens.NUDGE)
+      expect(pens.statesOf(shown), what).not.toContain('under')
+    })
+  })
+
+  it('FF-301: a pig in a pen of its own steps aside from its ropes, and stays on its side of them', () => {
+    pens.RINGS.forEach((pigs, ring) => {
+      const way = allAlone(ring)[0] as pens.Pens
+      pens.aside(way).forEach((p, i) => {
+        for (const r of way.ropes) {
+          const [was, now] = [pens.off(r, pigs[i] ?? [0, 0]), pens.off(r, p)]
+          expect(Math.sign(now)).toBe(Math.sign(was))
+          expect(Math.abs(now), `ring ${String(ring)}, pig ${String(i)}`).toBeGreaterThan(5.4)
+        }
+        expect(Math.hypot(p[0] - pens.rail(pens.nearest(p))[0], p[1] - pens.rail(pens.nearest(p))[1])).toBeGreaterThan(6) // prettier-ignore
+      })
+      // one that lies under a rope stays where it is
+      const [x, y] = pigs[0] ?? [0, 0]
+      const over = pens.carry(way, 0, [x, y])
+      expect(pens.statesOf(over)[0]).toBe('under')
+      expect(pens.aside(over)[0]).toEqual([x, y])
     })
   })
 
