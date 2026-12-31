@@ -7,7 +7,10 @@ import { FAIR } from './parts.js'
 // the people of the fair live in, and the signposts.
 
 /** The fair's lamps are taller than a town's, so that the flags hang clear of every head. */
-const LAMP = 3.35
+const LAMP = 3.5
+/** How low a string of flags hangs, at its middle, that goes so far. */
+export const lowest = (far) => LAMP - 0.55 - sag(far) - 0.36
+const sag = (far) => Math.min(0.6, far * 0.09)
 /** Where they stand. */
 export const LAMPS = {
   // round the middle, from north to south by the east
@@ -41,7 +44,7 @@ export function buildAbout(town, places) {
   STRINGS.forEach(([a, b], i) => {
     const [p, q] = [LAMPS[a], LAMPS[b]],
       far = Math.hypot(q[0] - p[0], q[1] - p[1])
-    bunting(town, [p[0], LAMP - 0.55, p[1]], [q[0], LAMP - 0.55, q[1]], { sag: Math.min(0.62, far * 0.09), late: i * 1.3 }) // prettier-ignore
+    bunting(town, [p[0], LAMP - 0.55, p[1]], [q[0], LAMP - 0.55, q[1]], { sag: sag(far), late: i * 1.3 }) // prettier-ignore
   })
   for (const c of places.caravans) caravan(town, k, ...c)
   for (const c of places.signposts) signpost(town, k, ...c)
