@@ -1,8 +1,7 @@
 // The frame round each shop (specs/stalls/w04-octus-shops.md, specs/stalls/w04-port-shops.md): the keeper and what they say, the big buttons,
 // the lessons, which round comes next, and saving. It stands on the town games' stage, which has the window, the finger, the
 // keys and the reactions.
-import { barAt, COST, FULL, roomFor, type Room } from '../../tools/room.ts'
-import { footOf, LEAST, submitAt } from '../../tools/place.ts'
+import { submitAt } from '../../tools/place.ts'
 import { People } from '../../places/hearthbake/people.js'
 import { makeStage, type Edges, type Fit, type Key } from '../../town-games/stage.ts'
 import { localDay } from '../shared/day.ts'
@@ -11,10 +10,8 @@ import { seededRandom, type RandomSource } from '../shared/random.ts'
 import type { Box } from '../bakery/view/layout.js'
 import { LESSON_MS, lessonPage, type LessonButton } from '../bakery/view/lesson.js'
 import { button, INK, widthOf, wrap } from '../bakery/view/writing.js'
-import { keysIn, wordsIn } from '../shared/shown.ts'
 import { TESSERA } from '../shared/tool-skin.ts'
 import type { StallGame, StallHost } from '../types.ts'
-import { besideSvg, besideTool, type Card } from './beside.ts'
 import { roomOf, rowAt, rowsOf } from './board.ts'
 import type { Kind, Label, Layout, Name, Person, Place, Puppet, Rect, Shape, Shop } from './kind.ts'
 import css from './shop.css?inline'
@@ -136,8 +133,7 @@ export function openShop<R extends Round>(
       box?.style.setProperty('--focus', kind.skin.focus[0])
       box?.style.setProperty('--focus-edge', kind.skin.focus[1])
     }
-  const [factsG, goalG, lineG, buttonsG, ghostG] = [1, 2, 3, 4, 5].map(() => stage.group(ui)) as [
-    SVGGElement,
+  const [goalG, lineG, buttonsG, ghostG] = [1, 2, 3, 4].map(() => stage.group(ui)) as [
     SVGGElement,
     SVGGElement,
     SVGGElement,
@@ -146,95 +142,6 @@ export function openShop<R extends Round>(
   goalG.id = 'goal'
   lineG.id = 'line'
   ghostG.id = 'ghost'
-
-  // ── the tools over it (TS-59) ──
-  const { tools } = host
-  tools?.on(() => {
-    if (!at || phase !== 'play') return
-    game.makeWay?.()
-    placeTools()
-    stage.wake()
-  })
-  function placeTools(): void {
-    if (!tools || !at) return
-    const { dp } = at.view
-    const high = place ? place.buttons.submit.h / dp : 54
-    const own = game.room?.() ?? place?.room
-    if (!own) {
-      // Only when it opens: what the scene shows is what it keeps off.
-      if (tools.open) free = findRoom()
-      else if (way) setWay(false)
-      tools.at({ high, room: free ?? pixels(at.play), ...(kind.skin ? {} : { skin: TESSERA }) })
-      return
-    }
-    const room = pixels(own)
-    const facts = tools.open ? game.facts?.() : null
-    const all = facts?.all.map((q) => ({ ...q, at: pixels(q.at) })) ?? []
-    const beside = besideTool(room, all, facts?.title ?? '')
-    said = beside.card
-    factsG.innerHTML = said ? besideSvg(said, all, facts?.title ?? '', kind.skin) : ''
-    tools.at({ high, room: beside.room })
-  }
-  /** TS-59: where an open tool hides the least of what is read and worked with, for a shop that has no place kept for it. */
-  let free: Rect | null = null
-  /** Where it would hide a number or much of what the player works with, the shop's things make way for it, if that helps. */
-  let way = false
-  function findRoom(): Rect {
-    if (way) setWay(false)
-    const found = freeRoom()
-    // In the lowest windows nothing could be read in what is left beside it.
-    const low = at?.shape === 'wide' && now.W - now.safe.left - now.safe.right < 570
-    if (found.cost < COST.hold / 2 || low) return found
-    setWay(true)
-    const other = freeRoom()
-    if (other.cost < found.cost - COST.hold / 4) return other
-    setWay(false)
-    return found
-  }
-  function setWay(yes: boolean): void {
-    way = yes
-    setOut()
-    // What a shop draws only as its next frame comes is drawn now, for `freeRoom` to see.
-    if (yes) game.frame?.(0, 0)
-  }
-  /** What is left of the shop's own room at the right of the panel, or over it where the window is upright. */
-  function besidePanel({ play: r, shape, view: v, ...rest }: Layout): Layout {
-    const { dp, safe } = v
-    if (shape === 'wide') {
-      const x = Math.max(r.x, v.left + (safe.left + (now.W > 720 ? FULL : LEAST.w) + 12) * dp)
-      return { ...rest, shape, view: v, play: { ...r, x, w: r.x + r.w - x } }
-    }
-    const { W, H } = now
-    const low = v.bottom - (safe.bottom + footOf(W, H, safe) + 54 + LEAST.h + 16) * dp
-    return { ...rest, shape, view: v, play: { ...r, h: Math.min(r.h, low - r.y) } }
-  }
-  function freeRoom(): Room {
-    const { W, H, safe } = now
-    const corner = box.getBoundingClientRect()
-    const big = bigNodes()
-    // The opening line goes as the player starts, unless it is the job. Upright it is where the panel goes best.
-    const sayCosts = kind.stays ? COST.words : COST.line * (at?.shape === 'wide' ? 1 : 0.3)
-    return roomFor(W, H, safe, [
-      ...barAt(W, safe),
-      ...wordsIn(art, { x: corner.left, y: corner.top }),
-      ...(game.reads?.() ?? []).map((r) => ({ at: pixels(r), cost: COST.read, whole: true })),
-      ...wordsIn(lineG, { x: corner.left, y: corner.top }, sayCosts),
-      ...keysIn(keysBox, (b) => big.includes(b)),
-      // The notepad's own button puts it away.
-      {
-        at: { x: W - safe.right - 66, y: H - safe.bottom - 78, w: 66, h: 78 },
-        cost: COST.never,
-        whole: true,
-      },
-    ])
-  }
-  /** The card beside an open tool that says what that hides. */
-  let said: Card | null = null
-  const onCard = (p: { readonly x: number; readonly y: number }): boolean => {
-    const b = said?.box
-    const [x, y] = [px(p.x), py(p.y)]
-    return !!b && x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h
-  }
 
   // ── the round ──
   let play: Play = state.unfinished ?? nextPlay(state, kind.rounds, random)
@@ -257,7 +164,6 @@ export function openShop<R extends Round>(
     at: layoutNow,
     looks: () => seededRandom(play.seed),
     live: () => phase === 'play',
-    tool: { open: () => !!tools?.open, close: () => tools?.close() },
     changed() {
       if (phase !== 'play') return
       begun()
@@ -304,8 +210,7 @@ export function openShop<R extends Round>(
     state = withWork(state, play, game.work(), going)
     save()
     if (at) game.layout()
-    tools?.show(true)
-    placeTools()
+    host.tools?.show(true)
     tell(opening())
     drawButtons()
     ghostT = -1.4
@@ -355,8 +260,8 @@ export function openShop<R extends Round>(
     onKeys = has('submit')
     game.rest?.()
     host.play('press')
-    // The result needs the place of what is open, and of the buttons (HS-20).
-    tools?.show(false)
+    // The result needs the buttons' place, and nothing lies over it (TS-59).
+    host.tools?.show(false)
     phase = 'show'
     const { right, line, steps, told, again: called } = game.submit()
     againName = called ?? null
@@ -572,11 +477,6 @@ export function openShop<R extends Round>(
   /** Where the shop puts the frame's things, if it does. */
   let place: Place | null = null
   function layout(): void {
-    way = false
-    setOut()
-    placeTools()
-  }
-  function setOut(): void {
     const view = stage.view()
     const [W, H] = [(view.right - view.left) / view.dp, (view.bottom - view.top) / view.dp]
     const { safe, dp } = view
@@ -625,7 +525,6 @@ export function openShop<R extends Round>(
       }
     }
     if (kind.stand && !place) keeper = { ...keeper, ...kind.stand(at) }
-    if (way) at = besidePanel(at)
     const { left, top, right, bottom } = view
     room.setAttribute('viewBox', [left, top, right - left, bottom - top].map(f).join(' '))
     room.innerHTML = kind.room(at)
@@ -636,6 +535,7 @@ export function openShop<R extends Round>(
     placeKeeper(d)
     dirty = true
     topBar()
+    host.tools?.at((place?.buttons.submit.h ?? 54 * dp) / dp, kind.skin ? undefined : TESSERA)
     game.layout()
     drawLine()
     drawButtons()
@@ -826,8 +726,7 @@ export function openShop<R extends Round>(
   const hand =
     '<path d="M-7 14V-14a6.5 6.5 0 0 1 13 0V3l12 3q7 2 6 9l-3 14q-2 9 -11 9H4q-6 0 -10 -5L-19 18q-3 -5 1 -8t9 0z" fill="#fffdf4" stroke="#2b2230" stroke-width="3" stroke-linejoin="round"/><path d="M6 4v9M13 6v8" stroke="#2b2230" stroke-width="2.4" stroke-linecap="round"/>'
   function ghost(dt: number): boolean {
-    const path =
-      !everMoved && phase === 'play' && !covered() && !tools?.open ? (game.hint?.() ?? null) : null
+    const path = !everMoved && phase === 'play' && !covered() ? (game.hint?.() ?? null) : null
     if (!path) {
       if (ghostOn) ghostG.innerHTML = ''
       ghostOn = false
@@ -1014,7 +913,7 @@ export function openShop<R extends Round>(
   // ── together ──
   stage.finger({
     down(p) {
-      if (phase === 'play' && !onCard(p)) game.finger.down(p)
+      if (phase === 'play') game.finger.down(p)
     },
     move(p, start) {
       if (phase === 'play') game.finger.move?.(p, start)

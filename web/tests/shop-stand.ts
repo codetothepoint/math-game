@@ -118,39 +118,6 @@ export function inkOf(from: Element): Ink[] {
   return out
 }
 
-/** Where a word stands in the window, as a browser has it: from under its line to over its big letters. */
-export function wordBox(node: Element, [W, H]: Size): DOMRect {
-  const size = Number(node.getAttribute('font-size') ?? 0)
-  const wide = wideOf(
-    node.textContent,
-    size,
-    (node.getAttribute('font-family') ?? '').includes('Kalam'),
-  )
-  const anchor = node.getAttribute('text-anchor')
-  const at = (name: string): number => Number(node.getAttribute(name) ?? 0)
-  let [x, y] = [at('x') - (anchor === 'middle' ? wide / 2 : anchor === 'end' ? wide : 0), at('y')]
-  y -= size * 0.95
-  let [w, h] = [wide, size * 1.2]
-  for (let up: Element | null = node; up; up = up.parentElement) {
-    if (up.tagName.toLowerCase() === 'svg') {
-      const [l = 0, t = 0, all = W, high = H] = (up.getAttribute('viewBox') ?? '')
-        .split(/[ ,]+/)
-        .filter(Boolean)
-        .map(Number)
-      return new DOMRect(((x - l) * W) / all, ((y - t) * H) / high, (w * W) / all, (h * H) / high)
-    }
-    // Moved, turned and sized by turns, the last one first.
-    const steps = [...(up.getAttribute('transform') ?? '').matchAll(/(\w+)\(([^)]*)\)/g)]
-    for (const [, what, how = ''] of steps.toReversed()) {
-      const [a = 0, b] = how.split(/[ ,]+/).filter(Boolean).map(Number)
-      if (what === 'translate') [x, y] = [x + a, y + (b ?? 0)]
-      if (what === 'scale') [x, y, w, h] = [x * a, y * (b ?? a), w * a, h * (b ?? a)]
-    }
-    if (up.tagName.toLowerCase() === 'g' && w < 0) [x, w] = [x + w, -w]
-  }
-  return new DOMRect(x, y, w, h)
-}
-
 let frames: FrameRequestCallback[] = []
 let clock = 0
 let size: Size = WINDOWS.tall
@@ -169,11 +136,7 @@ export function setUp(): void {
   vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f))
   const rect = (): DOMRect => new DOMRect(0, 0, ...size)
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(rect)
-  vi.spyOn(SVGElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-    this: SVGElement,
-  ) {
-    return this.tagName.toLowerCase() === 'text' ? wordBox(this, size) : rect()
-  })
+  vi.spyOn(SVGElement.prototype, 'getBoundingClientRect').mockImplementation(rect)
   // The first stalls draw on the canvases of a page of their own, and what they write there is looked at.
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
     this: HTMLCanvasElement,
@@ -372,9 +335,9 @@ export function open(
     /** What the calculator's display has written, and what the tools say to a screen reader. */
     display: () => layer?.getElementById('display')?.textContent ?? '',
     toolSaid: () => layer?.getElementById('say')?.textContent ?? '',
-    /** By the head of its panel. */
+    /** The calculator, by its head. */
     dragPanel(dx: number, dy: number) {
-      const head = layer?.querySelector('.panel:not([hidden]) .head')
+      const head = layer?.querySelector('#calc:not([hidden]) .head')
       const to = (type: string, x: number, y: number): void => {
         head?.dispatchEvent(
           new PointerEvent(`pointer${type}`, {
@@ -387,12 +350,29 @@ export function open(
       to('move', 300 + dx, 100 + dy)
       to('up', 300 + dx, 100 + dy)
     },
-    /** The open tool's panel, in the window. */
+    /** Where the open calculator is, in the window. */
     panel(): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
-      const node = layer?.querySelector<HTMLElement>('.panel:not([hidden])')
-      if (!node) throw new Error('no tool is open')
+      const node = layer?.querySelector<HTMLElement>('#calc:not([hidden])')
+      if (!node) throw new Error('no calculator is open')
       const [x = 0, y = 0] = [...node.style.transform.matchAll(/-?[\d.]+/g)].map(Number)
       return { x, y, w: parseFloat(node.style.width), h: parseFloat(node.style.height) }
+    },
+    /** Where the parts of the open notepad are, and how big a dp of its page is. */
+    pad() {
+      const spot = (id: string): Spot => {
+        const node = layer?.querySelector<HTMLElement>(`#pad:not([hidden]) #${id}`)
+        if (!node) throw new Error('no notepad is open')
+        const { left, top, width, height } = node.style
+        return [parseFloat(left), parseFloat(top), parseFloat(width), parseFloat(height)]
+      }
+      const how = layer?.getElementById('page')?.style.transform ?? ''
+      return {
+        head: spot('tools'),
+        body: spot('wood'),
+        page: spot('view'),
+        foot: spot('turn'),
+        scale: Number(/scale\(([\d.]+)\)/.exec(how)?.[1]),
+      }
     },
     /** By keyboard, or a screen reader's double tap. */
     press(name: string | RegExp) {

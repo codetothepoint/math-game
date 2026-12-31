@@ -787,11 +787,6 @@ function make(shop: Shop): ShopGame<Garden> {
     },
     opening: () => OPENINGS[levelOf(now())],
     foot: () => footOf(now()),
-    reads: () =>
-      plan().spots.flatMap(({ plot: g, block }) => [
-        { x: g.x, y: g.y, w: g.cols * g.c, h: g.rows * g.c },
-        block.tray,
-      ]),
     told: () => (round ? NAME.job(round) : ''),
     work: () => work,
     ready: () => round !== null && complete(round, work),

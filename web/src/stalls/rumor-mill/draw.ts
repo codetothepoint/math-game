@@ -9,7 +9,7 @@ import { GOLD, INK, PAPER } from '../shop/world-09.ts'
 import { CROWD, hang, HUGE, icon, PHONE, PRESS, paperOf } from './icons.ts'
 import type { CardPlan, Plan, Slider } from './plan.ts'
 import { comparedOn, daysAround, rowsOf, type Compared, type Row, type Way } from './reach.ts'
-import { EVENTS, type DayJob, type Job, type SendJob, type TownEvent } from './rounds.ts'
+import { type DayJob, type Job, type SendJob, type TownEvent } from './rounds.ts'
 import { rowsOfRule, type RuleHow } from './rule.ts'
 import { SIGN, tableOf, unnamed } from './words.ts'
 import type { Card, Work } from './work.ts'
@@ -48,8 +48,6 @@ export const inside = ({ x, y, w, h }: Rect, by: number): Rect => ({
 })
 
 // ── a ticket ──
-/** The longest name of an event, in its smallest letters. */
-const LONGEST = (): number => Math.max(...EVENTS.map((e) => wide(SIGN.event(e), 12)))
 /** The ways to set a ticket, the roomiest first: they are tried until one fits. */
 export function ticket(
   { what, day }: TownEvent,
@@ -57,7 +55,6 @@ export function ticket(
   k = 1,
   turn = 0,
   lifted = false,
-  reads = false,
 ): string {
   const name = SIGN.event(what)
   const [cx, cy] = [w / 2, h / 2]
@@ -67,16 +64,6 @@ export function ticket(
       fill: `rgba(40,25,50,${lifted ? '.34' : '.26'})`,
     }) + box(-cx, -cy, w, h, r, { fill: paperOf(what), ink: INK, w: 2.2 })
   const days = String(day)
-  if (reads && h < 50 && LONGEST() > w - 5) {
-    // Beside an open tool in the smallest windows: its picture stands for its name.
-    const words = SIGN.day(day)
-    const [z, high] = [12.5, 12.5 * CHIP]
-    const pic = Math.min(26, h - high - 5)
-    s +=
-      icon(what, 0, -cy + 2.5 + pic / 2, pic / 27) +
-      chip(-chipWide(words, z) / 2, cy - 2.5 - high / 2, z, chipOf(words, 'times'), INK)
-    return put(x + cx, y + cy, k, s, turn)
-  }
   const room = w - 8
   const size = fitted([name], Math.min(w < 86 ? 13 : 17, h * 0.22), 12, room)
   const one = wide(name, size) <= w - 5
@@ -118,15 +105,6 @@ export function ticket(
   else if (bare <= w - 4) s += script(alone, -bare / 2, mid, small)
   else s += chip(-chipWide(days, small) / 2, mid, small, chipOf(days, 'times'), INK)
   return put(x + cx, y + cy, k, s, turn)
-}
-/** RM-43: which way it was sent, on its upper edge. */
-export function tag({ x, y, w }: Rect, words: string): string {
-  const size = 12.5
-  const long = wide(words, size) + 12
-  return (
-    box(x + (w - long) / 2, y - 14, long, 16.5, 7, { fill: PAPER, ink: INK, w: 1.8 }) +
-    text(x + w / 2, y - 5.6, size, words)
-  )
 }
 /** A place for one. */
 export const empty = ({ x, y, w, h }: Rect, ink: string = DASH, w1 = 2.2): string =>

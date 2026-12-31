@@ -3,13 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { People9 } from '../../src/places/world-09/people.js'
 import { worth } from '../../src/stalls/luthier/lengths.ts'
 import * as part from '../../src/stalls/luthier/open.ts'
-import {
-  laidOut,
-  planOf,
-  whereOf,
-  type FretPlan,
-  type SlotPlan,
-} from '../../src/stalls/luthier/plan.ts'
+import { planOf, whereOf, type FretPlan, type SlotPlan } from '../../src/stalls/luthier/plan.ts'
 import type { LuthierRound } from '../../src/stalls/luthier/rounds.ts'
 import { LUTHIER } from '../../src/stalls/luthier/view.ts'
 import type { Work } from '../../src/stalls/luthier/work.ts'
@@ -17,7 +11,7 @@ import * as words from '../../src/stalls/luthier/words.ts'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
 import { cross, tick } from '../../src/stalls/shop/hollow.ts'
 import { shapeOf } from '../../src/stalls/shop/shop.ts'
-import { ALL, NONE, NOTCHED, viewOf, type Size } from '../culture-stand.ts'
+import { viewOf, type Size } from '../culture-stand.ts'
 import { lay, pieceKeys, squareKeys, wayOf } from '../luthier-play.ts'
 import { keepsTheRules } from '../shop-rules.ts'
 import { kept, open, run, setUpHollow, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
@@ -586,88 +580,5 @@ describe('the first move (SH-01)', () => {
     expect(x1).toBeGreaterThan(a.x0 + Math.SQRT2 * a.u)
     expect(x1).toBeLessThan(a.x0 + 2 * a.u)
     expect(Math.abs(y1 - a.y)).toBeLessThan(a.ph / 2)
-  })
-})
-
-describe('an open tool on the bench (LU-43)', () => {
-  const HELD_UP: Size = [360, 640]
-  const kindIn = (window: Size, level: Level): string =>
-    laidOut(viewOf(window), shapeOf(...window), roundOf(level), true).where.kind
-  it('lies over the guitar where that has room for it, and else the bench makes way', () => {
-    // On the unfolded phone nothing moves.
-    const open = laidOut(viewOf(WINDOWS.square), 'square', roundOf(1), true)
-    expect(open.where).toEqual(slotAt(1, WINDOWS.square))
-    expect(kindIn(HELD_UP, 1)).toBe('reads')
-    expect(kindIn(HELD_UP, 5)).toBe('reads')
-  })
-  it('leaves every length, jump and square to be read, in every window', () => {
-    const bad = new Set<string>()
-    const windows = [...ALL.map((w) => [w, NONE] as const), ...NOTCHED]
-    for (const [nth, [window, safe]] of windows.entries()) {
-      const [view, shape] = [viewOf(window, safe), shapeOf(...window)]
-      for (const level of LEVELS)
-        // Others of them in every window.
-        for (const r of LUTHIER.rounds.pool(level).filter((_, i) => i % 11 === nth % 11)) {
-          const { where, room } = laidOut(view, shape, r, true)
-          const at = `${window.join('x')}${safe === NONE ? '' : ' notched'} level ${String(level)}`
-          if (where.kind !== 'reads') continue
-          const all = [...where.pieces, ...where.squares]
-          const many = r.kind === 'frets' ? r.cards.length : r.rack.length
-          if (all.length !== many + (r.kind === 'tray' ? r.squares.length : 0))
-            bad.add(`${at}: few`)
-          for (const c of all) {
-            if (c.w < 34 * view.dp || c.h < 19 * view.dp)
-              bad.add(`${at}: ${c.w.toFixed()} by ${c.h.toFixed()}`)
-            const over =
-              c.x < room.x + room.w - 1 &&
-              room.x < c.x + c.w - 1 &&
-              c.y < room.y + room.h - 1 &&
-              room.y < c.y + c.h - 1
-            if (over) bad.add(`${at}: under the tool`)
-          }
-        }
-    }
-    expect([...bad]).toEqual([])
-  }, 90_000)
-  it('says what each of them is, and what is in the slot', () => {
-    const g = start(1, HELD_UP)
-    pieceKeys(g)[1]?.node.click()
-    run(0.5)
-    g.press('Calculator')
-    run(0.5)
-    const list = laidOut(viewOf(HELD_UP), shapeOf(...HELD_UP), roundOf(1), true).where
-    expect(list.kind).toBe('reads')
-    expect(pieceKeys(g)).toHaveLength(list.kind === 'reads' ? list.pieces.length : 0)
-    expect(texts(g.root.getElementById('art')!).filter((t) => t === SIGN.in)).toHaveLength(1)
-    // Put away, the slot is there again with the piece in it.
-    g.press('Close the calculator')
-    run(0.5)
-    expect(texts(g.root.getElementById('art')!)).not.toContain(SIGN.in)
-    expect(placed(g)).toEqual([1])
-  })
-  it('goes when a piece is taken up, by a tap, by a drag and by keys', () => {
-    const list = laidOut(viewOf(HELD_UP), shapeOf(...HELD_UP), roundOf(1), true).where
-    if (list.kind !== 'reads') throw new Error(list.kind)
-    const c = list.pieces[2]!
-    const at = [c.x + c.w / 2, c.y + c.h / 2] as const
-    const a = slotAt(1, HELD_UP)
-    for (const way of [
-      (g: Stand) => {
-        g.tap(at)
-      },
-      (g: Stand) => {
-        g.drag(at, inSlot(a, 2))
-      },
-      (g: Stand) => pieceKeys(g)[2]?.node.click(),
-    ]) {
-      const g = start(1, HELD_UP)
-      g.press('Notepad')
-      run(0.5)
-      way(g)
-      run(0.5)
-      expect(g.labels()).not.toContain('Close the notepad')
-      expect(placed(g)).toEqual([2])
-      g.game.stop()
-    }
   })
 })

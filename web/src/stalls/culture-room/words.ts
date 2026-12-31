@@ -98,9 +98,6 @@ export function factsOf(n: Night, i: number, set: Setting, known: boolean): Bit[
 /** What is drawn on the things in the room. */
 export const SIGN = {
   yesterday: 'Yesterday',
-  /** Beside an open tool (HS-20a): what is known about one of two flasks. */
-  holds: (v: string) => `${v} million`,
-  every: (v: number) => `doubles every ${String(v)} min`,
   rich: ['too many: they run out of food', 'too many'],
   unit: 'million',
   /** Round the equation, each in the color of its number. */

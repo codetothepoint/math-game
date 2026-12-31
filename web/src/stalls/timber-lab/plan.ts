@@ -2,7 +2,6 @@
 // places, the boards beside or under it, and where the counts come up when the days have gone by. All in the drawing's units.
 import type { View } from '../../town-games/stage.ts'
 import type { Point } from '../../town-games/stage.ts'
-import { LEAST as SMALL, PANEL } from '../../tools/place.ts'
 import type { Rect, Shape } from '../shop/kind.ts'
 import { besideTools, bigButtons, cornerOf, overTools, splitOf, type Split } from '../shop/split.ts'
 import { labelsFor, type Labels } from './label.ts'
@@ -46,7 +45,6 @@ export function frameOf(view: View, shape: Shape): Frame {
       area: rect(left, top, right - left, bottom - top),
       wait: x - 14 - left,
       tools,
-      room: rect(left, top, x - 10 - left, bottom - top),
       buttons: ends,
     }
   }
@@ -67,7 +65,6 @@ export function frameOf(view: View, shape: Shape): Frame {
       area: rect(left, top, w, bottom - top),
       wait,
       tools,
-      room: rect(left, top, wait, bottom - top),
       // The tools aren't there beside a result, and Again has their place.
       buttons: { learnHow, submit, next: submit, again: { ...tools, x, w: col } },
     }
@@ -84,7 +81,6 @@ export function frameOf(view: View, shape: Shape): Frame {
     area,
     wait: area.w,
     tools,
-    room: area,
     buttons: bigButtons(learnHow, submit, strip),
   }
 }
@@ -106,9 +102,7 @@ export interface Plan extends Frame {
   readonly hint: Point | null
   /** Where the counts come up. Under the boards, or beside them. */
   readonly cards: readonly Rect[]
-  /** TL-44: only the boards' rules, beside an open tool. There is no shelf, and `homes` is where each of them is. */
-  readonly reads: boolean
-  /** A board: as wide as it is, its wood (none, where there is room only for its rule) and its label. */
+  /** A board: as wide as it is, its wood and its label. */
   readonly w: number
   readonly wood: number
   readonly h: number
@@ -122,119 +116,24 @@ const HEAD = 20
 /** Letters at the ends of the shelf. */
 export const ENDS = 15
 
-/** A label that leaves the wood enough, and the wood no higher than it need be. `bare`: the wood may go for it. */
+/** A label that leaves the wood enough, and the wood no higher than it need be. */
 function boardOf(
   round: Round,
   w: number,
   most: number,
-  {
-    letters,
-    tall,
-    bare = false,
-  }: { readonly letters: number; readonly tall: number; readonly bare?: boolean },
+  { letters, tall }: { readonly letters: number; readonly tall: number },
 ): { labels: Labels; wood: number; h: number } {
   const least = clamp(most * 0.42, 22, 70)
-  const some =
-    labelsFor(round, w, most - SEAM - least, letters, bare) ??
-    labelsFor(round, w, most - SEAM - 17, letters, bare)
-  // Without its wood a label has all of the board's height, and says more.
-  const alone =
-    bare && (!some || some.wordy || most < BARE)
-      ? labelsFor(round, w - 2 * RIM, most - 2 * RIM, letters, bare)
-      : null
-  if (alone && !(some?.wordy && alone.wordy && most >= BARE))
-    return { labels: alone, wood: 0, h: Math.min(most, alone.h + 2 * RIM + 4) }
-  const labels = some ?? labelsFor(round, w, Infinity, letters)
+  const labels =
+    labelsFor(round, w, most - SEAM - least, letters) ??
+    labelsFor(round, w, most - SEAM - 17, letters) ??
+    labelsFor(round, w, Infinity, letters)
   if (!labels) throw new Error(`no room for a rule: ${round.id} in ${w.toFixed(0)}`)
   const wood = Math.max(16, Math.min(most - SEAM - labels.h, w * tall))
   return { labels, wood, h: wood + SEAM + labels.h }
 }
-/** How much of it is to be seen round its label then. */
-export const RIM = 3.5
-/** Under this height a board beside an open tool is all label. */
-const BARE = 62
-
-/** `open`: a tool is, and the boards make way for it (TL-44). */
-export function planOf(frame: Frame, round: Round, open = false): Plan {
-  return (
-    (open ? beside(frame, round) : null) ??
-    (frame.mode === 'column' ? standing(frame, round) : across(frame, round))
-  )
-}
-
-/**
- * TL-44: the shelf and the boards in what the open tool leaves, or only the boards with their rules where that is too little for
- * both. Null in the lowest windows of all, where there is no room for either.
- */
-function beside(frame: Frame, round: Round): Plan | null {
-  const { area, room, dp, mode } = frame
-  const [pw, ph] = [PANEL.w * dp + CLEAR, PANEL.h * dp + CLEAR]
-  let free: Rect
-  let panel = room
-  if (mode === 'wide' || mode === 'low' || area.h - ph < 96)
-    free = rect(area.x, area.y, room.w - pw, area.h)
-  else free = rect(area.x, area.y + ph, area.w, area.h - ph)
-  if (mode === 'column' && area.h - ph < LEAST) {
-    // The tool's panel gives a little of its own height there.
-    const h = Math.max(LOWEST * dp, area.h - LEAST - CLEAR)
-    panel = rect(room.x, room.y, room.w, h)
-    free = rect(area.x, area.y + h + CLEAR, area.w, area.h - h - CLEAR)
-  }
-  if (mode === 'low' && free.w < NARROW) {
-    // And of its width in a low one.
-    const w = Math.max(LEANEST * dp, room.w - NARROW - CLEAR)
-    panel = rect(room.x + room.w - w, room.y, w, room.h)
-    free = rect(area.x, area.y, room.w - w - CLEAR, area.h)
-  }
-  const left: Frame = { ...frame, area: free, wait: free.w, room: panel }
-  if (free.w >= 500 && free.h >= 190) return across({ ...left, mode: 'flat' }, round)
-  const { w, most } = sizeOf(free)
-  if (w >= 130 && most >= 44) return standing(left, round, true)
-  return reading(left, round)
-}
-/** What is left clear beside an open tool. */
-const CLEAR = 8
-/** The least height under it in an upright window, and width beside it in a low one, that it gives of its own for; and its own least. */
-const LEAST = 112
-const LOWEST = 240
-const NARROW = 150
-const LEANEST = SMALL.w
-
-/** TL-44: the four boards, each with its rule, and nothing else. */
-function reading(frame: Frame, round: Round): Plan | null {
-  const { area } = frame
-  const gap = 7
-  const cols = (area.w - gap) / 2 >= 126 ? 2 : 1
-  const rows = 4 / cols
-  const w = Math.min(230, (area.w - 4 - gap * (cols - 1)) / cols)
-  const most = Math.min(170, (area.h - 7 - gap * (rows - 1)) / rows)
-  if (w < 96 || most < 40) return null
-  const { labels, wood, h } = boardOf(round, w, most, { letters: 20, tall: 0.62, bare: true })
-  const [dx, dy] = [
-    (area.w - cols * w - (cols - 1) * gap) / 2,
-    Math.min(26, (area.h - 4 - rows * h - (rows - 1) * gap) / (rows + 1)),
-  ]
-  const top = area.y + (area.h - 4 - rows * h - (rows - 1) * (gap + dy)) / 2
-  const homes = [0, 1, 2, 3].map((i) =>
-    rect(area.x + dx + (i % cols) * (w + gap), top + Math.floor(i / cols) * (h + gap + dy), w, h),
-  )
-  return {
-    ...frame,
-    shelf: area,
-    grown: area,
-    places: [],
-    ends: { how: 'in' },
-    homes,
-    waiting: area,
-    hint: null,
-    cards: homes,
-    reads: true,
-    w,
-    wood,
-    h,
-    labels,
-  }
-}
+export const planOf = (frame: Frame, round: Round): Plan =>
+  frame.mode === 'column' ? standing(frame, round) : across(frame, round)
 
 function across(frame: Frame, round: Round): Plan {
   const { area, mode, wait } = frame
@@ -303,7 +202,6 @@ function across(frame: Frame, round: Round): Plan {
     waiting: rect(area.x, shelf.y + shelf.h, wait, end - shelf.y - shelf.h),
     hint: hint ? { x: x0 + 2, y: from - 14 } : null,
     cards,
-    reads: false,
     w,
     wood,
     h,
@@ -312,7 +210,8 @@ function across(frame: Frame, round: Round): Plan {
 }
 
 /** Upright: the first place on top, the boards beside the shelf, and the counts where they lay. */
-function sizeOf(area: Rect) {
+function standing(frame: Frame, round: Round): Plan {
+  const { area } = frame
   const small = area.h < 480
   const s = slotOf(small)
   const pad = small ? 4 : 7
@@ -321,13 +220,8 @@ function sizeOf(area: Rect) {
   const between = 9
   const w = (area.w - 2 * (pad + s) - between) / 2
   const most = (area.h - 6 - 2 * (pad + head) - 8 * s - 3 * gap) / 4
-  return { s, pad, head, between, w, most }
-}
-function standing(frame: Frame, round: Round, bare = false): Plan {
-  const { area } = frame
-  const { s, pad, head, between, w, most } = sizeOf(area)
   const letters = most > 170 ? 22 : 19
-  const { labels, wood, h } = boardOf(round, w, most, { letters, tall: 0.62, bare })
+  const { labels, wood, h } = boardOf(round, w, most, { letters, tall: 0.62 })
   const high = h + 2 * s
   // Where the boards need less than there is, they stand farther apart.
   const step = Math.min((area.h - 6 - 2 * (pad + head) - high) / 3, high + 26)
@@ -356,7 +250,6 @@ function standing(frame: Frame, round: Round, bare = false): Plan {
     waiting: rect(x - between / 2, area.y, area.x + area.w - x + between / 2, area.h),
     hint: null,
     cards: homes,
-    reads: false,
     w,
     wood,
     h,

@@ -82,7 +82,6 @@ export interface Scene {
 }
 type Bench = Pick<Scene, 'round' | 'where'>
 export function pieceHome({ round, where: a }: Bench, i: number, set: Work): Rect {
-  if (a.kind === 'reads') return a.pieces[i] ?? a.rack
   if (a.kind === 'frets') {
     const k = set.placed.indexOf(i)
     return (k < 0 ? a.cards[i] : a.places[k]) ?? { x: 0, y: 0, w: a.w, h: a.h }
@@ -94,10 +93,6 @@ export function pieceHome({ round, where: a }: Bench, i: number, set: Work): Rec
 }
 /** The middle of a square, and whether it is a diamond in the slot. */
 export function squareHome({ round, where: a }: Bench, i: number, set: Work): Spot {
-  if (a.kind === 'reads') {
-    const { x, y, w, h } = a.squares[i] ?? a.rack
-    return { x: x + w / 2, y: y + h / 2, turn: 0 }
-  }
   if (a.kind === 'frets' || round.kind !== 'tray' || !a.tray) return { x: 0, y: 0, turn: 0 }
   const q = round.squares[i]
   if (q && set.kind === 'tray' && set.square === i)
@@ -112,7 +107,7 @@ export function nudge(
   i: number,
   home: Rect | Spot,
 ): readonly [number, number] {
-  if (bounce?.what !== what || bounce.i !== i || !bounce.hops || a.kind === 'reads') return [0, 0]
+  if (bounce?.what !== what || bounce.i !== i || !bounce.hops) return [0, 0]
   const to = a.kind === 'frets' ? a.top : a.y
   const t = Math.min(1, bounce.t * 2.6)
   return [Math.sin(t * 19) * 5 * (1 - t), (to - home.y) * 0.3 * Math.sin(t * Math.PI)]

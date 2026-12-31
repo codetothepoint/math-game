@@ -8,8 +8,7 @@ import { goalOf, judge, paper, reachOf } from './fit.ts'
 import { CM, worth, type Length } from './lengths.ts'
 import { art } from './lessons.ts'
 import { sheet } from './line.ts'
-import { drawList } from './list.ts'
-import { FINGER, laidOut, planOf, type Laid, type Plan, type SlotPlan, type Where } from './plan.ts'
+import { FINGER, planOf, whereOf, type Plan, type SlotPlan, type Where } from './plan.ts'
 import { PICTURES } from './real.ts'
 import { ROUNDS, widthOf, type LuthierRound, type TrayRound } from './rounds.ts'
 import {
@@ -71,7 +70,8 @@ function make(shop: Shop): ShopGame<LuthierRound> {
   let work: Work | null = null
   let held: Held | null = null
   let show: Show | null = null
-  let laid: Laid | null = null
+  let plan: Plan | null = null
+  let where: Where | null = null
   const pieces: Spot[] = Array.from({ length: PIECES }, () => ({ x: 0, y: 0, turn: 0 }))
   const squares: Spot[] = Array.from({ length: SQUARES }, () => ({ x: 0, y: 0, turn: 0 }))
   let bounce: Bounce | null = null
@@ -86,10 +86,8 @@ function make(shop: Shop): ShopGame<LuthierRound> {
     if (!work) throw new Error('no round')
     return work
   }
-  const its = (): Laid =>
-    (laid ??= laidOut(shop.at().view, shop.at().shape, r(), shop.tool.open() && !show))
-  const p = (): Plan => its().plan
-  const at = (): Where => its().where
+  const p = (): Plan => (plan ??= planOf(shop.at().view, shop.at().shape))
+  const at = (): Where => (where ??= whereOf(p(), r()))
   const many = (): number => {
     const it = r()
     return it.kind === 'frets' ? it.cards.length : it.rack.length
@@ -159,8 +157,7 @@ function make(shop: Shop): ShopGame<LuthierRound> {
       clock,
       paint,
     }
-    if (a.kind === 'reads') drawList(scene, a)
-    else if (a.kind === 'frets') {
+    if (a.kind === 'frets') {
       for (const layer of ['pearl', 'flags'] as const) paint(layer, '')
       drawFrets(scene, a)
     } else drawSlot(scene, a)
@@ -188,12 +185,7 @@ function make(shop: Shop): ShopGame<LuthierRound> {
     bounce = { what, i, t: 0, hops: hops && !shop.calm }
     stale = true
   }
-  /** LU-43: beside an open tool there may be nothing to put it into. Then that goes first. */
-  function makeRoom(): void {
-    if (at().kind === 'reads') shop.tool.close()
-  }
   function tapPiece(i: number): void {
-    makeRoom()
     const before = w()
     const next = tap(r(), before, i)
     if (next === before) {
@@ -206,7 +198,6 @@ function make(shop: Shop): ShopGame<LuthierRound> {
     change(next)
   }
   function tapSquare(i: number): void {
-    makeRoom()
     const before = w()
     const next = turn(r(), before, i)
     if (next === before) {
@@ -255,9 +246,7 @@ function make(shop: Shop): ShopGame<LuthierRound> {
   }
   /** LU-03: whether what is held would go in if it were let go here: with the finger anywhere over the guitar, never over the rack. */
   function overNeck(h: Held): boolean {
-    const a = at()
-    if (a.kind === 'reads') return false
-    const { neck, rack } = a
+    const { neck, rack } = at()
     return h.at.y < Math.min(neck.y + neck.h + 6, rack.y) && h.at.y > neck.y - 40
   }
   function follow(h: Held): void {
@@ -267,7 +256,6 @@ function make(shop: Shop): ShopGame<LuthierRound> {
     if (!spot) return
     const { whole } = p()
     const a = at()
-    if (a.kind === 'reads') return
     const [ww, hh] =
       h.what === 'square'
         ? [0, 0]
@@ -289,10 +277,6 @@ function make(shop: Shop): ShopGame<LuthierRound> {
           ? 0.45
           : 0
     }
-  }
-  function middleOf(i: number): { dx: number; dy: number } {
-    const { w: long, h: high } = pieceHome(bench(), i, w())
-    return { dx: -long / 2, dy: -high / 2 }
   }
   const finger: Finger = {
     down(q) {
@@ -316,14 +300,9 @@ function make(shop: Shop): ShopGame<LuthierRound> {
       stale = true
     },
     move(q) {
-      let h = held
+      const h = held
       if (!h) return
       h.at = q
-      if (at().kind === 'reads') {
-        makeRoom()
-        // It is another size now, and is held by its middle.
-        held = h = h.what === 'piece' ? { ...h, ...middleOf(h.i) } : { ...h, dx: 0, dy: 0 }
-      }
       if (!h.moved && h.what !== 'cant') shop.play('hover')
       h.moved = true
       if (h.what !== 'cant') follow(h)
@@ -416,8 +395,8 @@ function make(shop: Shop): ShopGame<LuthierRound> {
     cantKey.pressed(set.kind === 'slot' && set.cant)
   }
   function placeKeys(): void {
-    if (!round) return
-    const a = at()
+    if (!round || !plan || !where) return
+    const a = where
     const set = w()
     for (let i = 0; i < many(); i++) {
       const home = pieceHome(bench(), i, set)
@@ -444,11 +423,10 @@ function make(shop: Shop): ShopGame<LuthierRound> {
       held = null
       show = null
       bounce = null
-      const seen = laid !== null
-      laid = null
+      where = null
       stale = true
       nameKeys()
-      if (seen) {
+      if (plan) {
         at()
         snap()
         placeKeys()
@@ -473,16 +451,9 @@ function make(shop: Shop): ShopGame<LuthierRound> {
     },
     again: () => (round && work ? again(round, work) : null),
     finger,
-    makeWay() {
-      if (!round || show) return
-      laid = null
-      placeKeys()
-      stale = true
-    },
-    room: () => (round ? its().room : null),
     layout() {
       held = null
-      laid = null
+      plan = where = null
       if (!round) return
       at()
       snap()
@@ -490,7 +461,7 @@ function make(shop: Shop): ShopGame<LuthierRound> {
       draw()
     },
     frame(dt) {
-      if (!round || !work || !laid) return false
+      if (!round || !work || !plan) return false
       let going = false
       const set = now()
       const glide = (spot: Spot, key: 'x' | 'y' | 'turn', to: number): void => {
@@ -534,7 +505,7 @@ function make(shop: Shop): ShopGame<LuthierRound> {
       const it = round
       if (it?.id !== ROUNDS.fixed[1] || held || !work || work.placed.length) return null
       const a = at()
-      if (a.kind !== 'slot' || it.kind !== 'slot') return null
+      if (a.kind === 'frets' || it.kind !== 'slot') return null
       // The piece that takes the root away.
       const i = it.rack.findIndex((q) => q.r < 0)
       const cell = a.cells[i]?.piece

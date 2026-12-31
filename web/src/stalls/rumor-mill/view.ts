@@ -5,19 +5,7 @@ import { lessonsOf, TOWN, wall } from '../shop/hollow.ts'
 import type { Judged, Kind, Rect, Shop, ShopGame } from '../shop/kind.ts'
 import { box, put as at, see } from '../shop/pen.ts'
 import { GOLD } from '../shop/world-09.ts'
-import {
-  calendar,
-  compared,
-  dayAt,
-  knob,
-  list,
-  rail,
-  tag,
-  ticket,
-  tray,
-  wayCard,
-  xOf,
-} from './draw.ts'
+import { calendar, compared, dayAt, knob, list, rail, ticket, tray, wayCard, xOf } from './draw.ts'
 import { chart, chartOf, type Chart } from './graph.ts'
 import { art } from './lessons.ts'
 import { playedOut, type Show } from './result.ts'
@@ -34,7 +22,6 @@ import {
   openingOf,
   REAL,
   secondOf,
-  SIGN,
   told,
 } from './words.ts'
 import {
@@ -111,8 +98,7 @@ function make(shop: Shop): ShopGame<Job> {
     if (!work) throw new Error('no round')
     return work
   }
-  const p = (): Plan =>
-    (plan ??= planOf(shop.at().view, shop.at().shape, j(), shop.tool.open() && !show))
+  const p = (): Plan => (plan ??= planOf(shop.at().view, shop.at().shape, j()))
   const dp = (): number => shop.at().view.dp
   const events = (): number[] => {
     const job = j()
@@ -128,14 +114,14 @@ function make(shop: Shop): ShopGame<Job> {
   function placeOf(event: number): Rect {
     const set = w()
     const card = cardOf(set, event)
-    const { cards, homes, reads } = p()
-    if (card === null || set.kind !== 'send' || reads) return homes[event] ?? p().tray
+    const { cards, homes } = p()
+    if (card === null || set.kind !== 'send') return homes[event] ?? p().tray
     return cards[card].slots[set.cards[card].indexOf(event)] ?? cards[card].box
   }
   /** And where it is on its way to, with what the finger does. */
   function aimOf(event: number): Spot {
     const r = placeOf(event)
-    const turn = cardOf(w(), event) === null && r.h > 60 && !p().tags ? (TILT[event] ?? 0) : 0
+    const turn = cardOf(w(), event) === null && r.h > 60 ? (TILT[event] ?? 0) : 0
     if (held?.what !== 'ticket' || held.event !== event || !held.to)
       return {
         ...r,
@@ -162,7 +148,7 @@ function make(shop: Shop): ShopGame<Job> {
       const q = spots[i]
       if (!e || !q) continue
       const mine = held?.what === 'ticket' && held.event === i
-      let one = ticket(e, q, 1 + 0.09 * q.up, q.turn, q.up > 0.3, p().reads)
+      let one = ticket(e, q, 1 + 0.09 * q.up, q.turn, q.up > 0.3)
       if (chosen === i)
         one += at(
           q.x + q.w / 2,
@@ -171,8 +157,6 @@ function make(shop: Shop): ShopGame<Job> {
           box(-q.w / 2 - 4, -q.h / 2 - 4, q.w + 8, q.h + 8, 10, { ink: GOLD, w: 4 }),
           q.turn,
         )
-      const card = cardOf(w(), i)
-      if (p().tags && card !== null && q.up < 0.05) one += tag(q, SIGN.card(job, card))
       if (mine || chosen === i || q.up > 0.3) over += one
       else s += one
     }
@@ -202,11 +186,7 @@ function make(shop: Shop): ShopGame<Job> {
     )
     paint(
       on.tray,
-      see(
-        fade,
-        tray(q, job, glow[2]) +
-          (job.kind === 'day' && q.tray.w ? calendar(q.page, day(), flip) : ''),
-      ),
+      see(fade, tray(q, job, glow[2]) + (job.kind === 'day' ? calendar(q.tray, day(), flip) : '')),
     )
     if (job.kind === 'day' && q.slider)
       paint(
@@ -303,15 +283,12 @@ function make(shop: Shop): ShopGame<Job> {
   function tap(q: Point): void {
     const card = cardAt(q)
     const event = ticketAt(q)
-    const { tray: under, reads } = p()
+    const { tray: under } = p()
     if (chosen !== null && card !== null && card !== cardOf(w(), chosen)) sendTo(chosen, card)
     else if (event !== null) {
       chosen = chosen === event ? null : event
       if (chosen === null) shop.play('back')
-      else {
-        shop.begun()
-        makeRoom()
-      }
+      else shop.begun()
     } else if (chosen !== null) {
       // On the tray it goes back there, and anywhere else it is only put down.
       if (within(q, under) && cardOf(w(), chosen) !== null) sendTo(chosen, null)
@@ -319,12 +296,8 @@ function make(shop: Shop): ShopGame<Job> {
         chosen = null
         shop.play('back')
       }
-    } else if (reads && within(q, under)) makeRoom()
+    }
     stale = true
-  }
-  /** RM-43: beside an open tool there may be no place to put it. Then that goes first. */
-  function makeRoom(): void {
-    if (p().reads) shop.tool.close()
   }
 
   const finger: Finger = {
@@ -359,7 +332,6 @@ function make(shop: Shop): ShopGame<Job> {
       if (!h.to) {
         chosen = null
         shop.begun()
-        makeRoom()
       }
       h.to = q
       const zone = zoneAt({ x: q.x, y: q.y - 18 * dp() })
@@ -405,7 +377,6 @@ function make(shop: Shop): ShopGame<Job> {
   const ticketKeys = [0, 1, 2, 3].map((event) =>
     stage.key('', () => {
       if (!shop.live()) return
-      makeRoom()
       const next = pass(j(), w(), event)
       const card = cardOf(next, event)
       chosen = null
@@ -468,15 +439,6 @@ function make(shop: Shop): ShopGame<Job> {
 
   // Over everything in the room is only what the finger holds.
   const top = G()
-  /** `glide`: the tickets go to where they belong by themselves. */
-  function place(glide: boolean): void {
-    plan = graph = null
-    placeKeys()
-    const { slider } = p()
-    if (slider) knobX = xOf(slider, dayLast(), day() ?? 1)
-    if (!glide) spots = events().map(aimOf)
-    stale = true
-  }
 
   // ── what comes of it (§3) ──
   function daysOf(job: Job, set: Work): Step[] {
@@ -511,15 +473,14 @@ function make(shop: Shop): ShopGame<Job> {
     },
     again: () => (round && work ? again(round, work) : null),
     finger,
-    // The cards make way for an open tool, or come back (RM-43).
-    makeWay() {
-      if (round && !show) place(true)
-    },
-    room: () => (round ? p().room : null),
     layout() {
       held = null
       if (!round) return
-      place(false)
+      plan = graph = null
+      placeKeys()
+      const { slider } = p()
+      if (slider) knobX = xOf(slider, dayLast(), day() ?? 1)
+      spots = events().map(aimOf)
       draw()
     },
     frame(dt) {

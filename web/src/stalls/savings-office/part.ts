@@ -1,6 +1,5 @@
 // What the Savings Office's two ways to play have in common (specs/stalls/w09-savings-office.md): one rate on a slider, or three
 // offers with a dial each.
-import type { ShopGame } from '../shop/kind.ts'
 import type { Finger, Key, Point, Stage, Step } from '../../town-games/stage.ts'
 
 export interface Part<R, W> {
@@ -13,8 +12,6 @@ export interface Part<R, W> {
   steps(): Step[]
   readonly finger: Finger
   hint(): readonly [Point, Point] | null
-  /** What only the scene says (../shop/kind.ts `ShopGame`). */
-  facts?(): ReturnType<NonNullable<ShopGame<never>['facts']>>
 }
 
 /** A group for each layer, which is only drawn again when what is on it is another. */

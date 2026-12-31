@@ -1,7 +1,6 @@
 // What the game and a stall say to each other, and nothing more (specs/game-flow.md GF-28). A stall opens the same way
 // from its town, from Explore and from the harness (H-24).
 import type { Effect } from '../sound/clips.ts'
-import type { Tool } from '../tools/set.ts'
 
 /** Where the top bar's pieces go on the stall's own layout, in dp (GF-20, BK-102). */
 export interface TopBar {
@@ -20,35 +19,22 @@ export interface ToolSkin {
   readonly face: string
   readonly edge: string
   readonly open: string
-  /** The panel. */
+  /** What the calculator and the notepad are on. */
   readonly panel: string
 }
 
 /**
- * TS-59: the notepad and the calculator are the game's, and lie over the stall. All in the window's own dp. A stall that calls
- * nothing here has them in the window's corner in every round and beside every result.
+ * TS-59: the notepad and the calculator are the game's, and hover over the stall, which never moves anything for one that is open. A
+ * stall that calls nothing here has them in the window's corner in every round and beside every result.
  */
 export interface StallTools {
-  /** How many buttons are in the corner: 48 each and 6 between them (web/src/tools/place.ts). */
-  readonly count: number
-  /** `room`: what the panel opens in, at its right end. `high`: how high Submit is. */
-  at(place: {
-    readonly high: number
-    readonly room: {
-      readonly x: number
-      readonly y: number
-      readonly w: number
-      readonly h: number
-    }
-    /** The colors of the stall's town; without them they are the lab's of Halflife Hollow. */
-    readonly skin?: ToolSkin
-  }): void
+  /**
+   * `high`: how high Submit is, which the buttons beside it are as well. `skin`: the colors of the stall's town; without them they are
+   * the lab's of Halflife Hollow.
+   */
+  at(high: number, skin?: ToolSkin): void
   /** Whether they are there: not while a result shows. What is open is put away with them, and nothing in it is lost. */
   show(on: boolean): void
-  readonly open: Tool | null
-  close(): void
-  /** Told whenever one has been opened or put away, before the panel is drawn: what makes way for it says so with `at`. */
-  on(f: () => void): void
 }
 
 export interface StallHost {

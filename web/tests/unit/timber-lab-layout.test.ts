@@ -1,20 +1,18 @@
 // specs/stalls/w09-timber-lab.md §6 (TL-40, TL-41): how the Timber Lab looks in every window.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { panelIn } from '../../src/tools/place.ts'
 import { LEVELS } from '../../src/stalls/shop/climb.ts'
-import { openShop, shapeOf } from '../../src/stalls/shop/shop.ts'
-import type { Kind, Rect } from '../../src/stalls/shop/kind.ts'
-import type { Round as AnyRound } from '../../src/stalls/shop/state.ts'
+import { shapeOf } from '../../src/stalls/shop/shop.ts'
+import type { Rect } from '../../src/stalls/shop/kind.ts'
 import { typeOfCards } from '../../src/stalls/timber-lab/days.ts'
 import { countCard } from '../../src/stalls/timber-lab/draw.ts'
-import { endOf, rightOrder, ruleOf, whyOf } from '../../src/stalls/timber-lab/mold.ts'
+import { endOf, rightOrder, whyOf } from '../../src/stalls/timber-lab/mold.ts'
 import { frameOf, planOf } from '../../src/stalls/timber-lab/plan.ts'
 import { ROUNDS, type Round } from '../../src/stalls/timber-lab/rounds.ts'
 import { TIMBER_LAB } from '../../src/stalls/timber-lab/view.ts'
 import { SIGN } from '../../src/stalls/timber-lab/words.ts'
 import { ALL, NONE, NOTCHED, viewOf, type Size } from '../culture-stand.ts'
-import { clash, nothingTouches, seen } from '../hollow-rules.ts'
-import { inkOf, kept, open, run, setUpHollow, tidy, type Ink, type Stand } from '../shop-stand.ts'
+import { nothingTouches } from '../hollow-rules.ts'
+import { inkOf, setUpHollow, tidy, type Ink, type Stand } from '../shop-stand.ts'
 import type { Edges } from '../../src/town-games/stage.ts'
 
 /** The words are as wide as in the game. */
@@ -91,10 +89,6 @@ describe('where everything is (TL-40, TL-41)', () => {
           for (const [other, q] of all)
             if (name < other && !apart(r, q)) wrong.add(`${name} on ${other}`)
         }
-      // The calculator never lies over a button that is there for a finger.
-      for (const [name, r] of playing)
-        if (!apart(frame.room, r)) wrong.add(`its panel over ${name}`)
-      if (frame.room.w / v.dp < 270 || frame.room.h / v.dp < 200) wrong.add('no room for its panel')
       const rounds: Round[] = LEVELS.flatMap((level) => {
         const pool = ROUNDS.pool(level)
         return [0, 7, 19, 41, 66, 93, 118].flatMap((i) => pool.slice(i, i + 1))
@@ -153,110 +147,5 @@ describe('where everything is (TL-40, TL-41)', () => {
         if (p.wood + p.labels.h > p.h) say('a label off its board')
       }
       expect([...wrong]).toEqual([])
-    })
-})
-
-/** What is written, for a rule to be looked for in: its signs and its numbers, and no spaces. */
-const drawnOn = (svg: string): readonly Ink[] => {
-  const box = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  box.innerHTML = svg
-  return inkOf(box)
-}
-/** The lowest window with a notch is the only one where the calculator lies over the boards. */
-const over = ([w]: Size, safe: Edges): boolean => w === 568 && safe !== NONE
-
-describe('beside an open tool (TL-44)', () => {
-  const windows = [...ALL.map((w) => [w, NONE] as const), ...NOTCHED]
-  for (const [size, safe] of windows.filter(([w, s]) => !over(w, s)))
-    it(`every rule can be read in ${size.join(' by ')}${safe === NONE ? '' : ' with a notch'}`, () => {
-      const v = viewOf(size, safe)
-      const frame = frameOf(v, shapeOf(...size))
-      const wrong = new Set<string>()
-      for (const level of LEVELS)
-        for (const round of ROUNDS.pool(level).filter((_, i) => i % 4 === 0)) {
-          const say = (what: string): void => void wrong.add(`${what}, level ${String(level)}`)
-          const p = planOf(frame, round, true)
-          const panel = panelIn(p.room, v.dp)
-          if (!inside(panel, frame.area)) say('the calculator is off its room')
-          // Its keys are as big as a finger from 800 by 360, 375 by 667 and 400 by 860 up.
-          const [w, h] = size
-          if ((w >= 740 || h >= 640) && (w >= 375 || safe === NONE))
-            if (panel.w < 319 * v.dp || panel.h < (safe === NONE ? 270 : 255) * v.dp)
-              say('the calculator is small')
-          for (const [name, q] of [
-            ['Submit', p.buttons.submit],
-            ['the tools’ buttons', p.tools],
-          ] as const) {
-            if (!apart(panel, q)) say(`the calculator is on ${name}`)
-            for (const r of [...p.homes, ...p.places])
-              if (!apart(r, q)) say(`a board is on ${name}`)
-          }
-          const all = [...p.homes, ...p.places]
-          for (const [i, r] of all.entries()) {
-            if (!apart(r, panel)) say('a board is under the calculator')
-            if (!inside(r, frame.area)) say('a board is off its room')
-            for (const q of all.slice(i + 1)) if (!apart(r, q)) say('two boards on each other')
-            if (r.h / v.dp < 40 || r.w / v.dp < 48) say('a board too small for a finger')
-          }
-          if (!p.reads && !inside(p.shelf, frame.area)) say('the shelf is off its room')
-          if (p.labels.size / v.dp < (p.w < 157 ? 12 : 13)) say('a rule too small')
-          round.boards.forEach((b, i) => {
-            const label = { x: 0, y: 0, w: p.w, h: p.labels.h }
-            const its = drawnOn(p.labels.draw(i, 0, 0))
-            for (const it of its) {
-              const [x, y, w, h] = it.spot
-              if (!inside({ x, y, w, h }, label, -1)) say(`"${it.words}" off its label`)
-            }
-            // All of its power, or all of its words.
-            const said = its
-              .map((it) => it.words)
-              .join('')
-              .replaceAll(/\s/g, '')
-            const { start, by, power, words } = ruleOf(b, round.day)
-            const has = (t: string): boolean => said.includes(t.replaceAll(/\s/g, ''))
-            const raised = power?.pieces.map((q) => q.text).filter((t) => t !== 'days') ?? []
-            if (!has(start)) say(`no ${start}`)
-            if (!(by && has(by) && raised.every(has)) && !(words && has(words)))
-              say(`neither the power nor the words of ${start} × ${by ?? ''}`)
-          })
-        }
-      expect([...wrong]).toEqual([])
-    })
-
-  const part = {
-    open: (box: HTMLElement, host: Parameters<typeof openShop>[1]) =>
-      openShop(box, host, TIMBER_LAB as unknown as Kind<AnyRound>),
-  }
-  for (const [size, safe] of windows.filter(
-    ([[w, h], s]) => s === NONE && [930, 927, 800, 667, 375, 400, 830, 600].includes(w) && h < 900,
-  ))
-    it(`and is, once it is opened in ${size.join(' by ')}, until it is closed`, () => {
-      const v = viewOf(size, safe)
-      for (const level of LEVELS) {
-        const g = open(part, { window: size, safe, kept: kept(level, ROUNDS.fixed[level]) })
-        const first = g.all(BOARD).map((k) => [k.x, k.y])
-        g.press('Calculator')
-        run(1)
-        const round = ROUNDS.pool(level).find((r) => r.id === ROUNDS.fixed[level])
-        if (!round) throw new Error('no round')
-        const p = planOf(frameOf(v, shapeOf(...size)), round, true)
-        const r = panelIn(p.room, v.dp)
-        const at = [(r.x - v.left) / v.dp, (r.y - v.top) / v.dp, r.w / v.dp, r.h / v.dp] as const
-        const panel = g.panel()
-        for (const [k, v] of [panel.x, panel.y, panel.w, panel.h].entries())
-          expect(v).toBeCloseTo(at[k] ?? 0, 0)
-        // Nothing of what is written on the boards lies under it.
-        const starts = round.boards.map((b) => b.start.toLocaleString('en-US'))
-        const art = seen(g, 'art')
-        for (const start of starts) {
-          const its = art.filter((s) => s.words === start && !clash(s.spot, at))
-          expect(its.length, `${start} at level ${String(level)}`).toBeGreaterThan(0)
-        }
-        for (const k of g.all(BOARD)) expect(clash([k.x, k.y, k.w, k.h], at)).toBe(false)
-        g.press('Close the calculator')
-        run(1)
-        expect(g.all(BOARD).map((k) => [k.x, k.y])).toEqual(first)
-        g.game.stop()
-      }
     })
 })

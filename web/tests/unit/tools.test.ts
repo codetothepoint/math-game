@@ -1,16 +1,15 @@
 // The notepad and the calculator over every shop that has them (specs/towns-and-stalls.md TS-59, TS-60,
-// specs/stalls/w09-hollow-shops.md §4): the same buttons in the same place, what an open one leaves in view, and what is kept.
+// specs/stalls/w09-hollow-shops.md §4): the same buttons in the same place, that nothing of a stall ever moves for them, and what is kept.
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as bakery from '../../src/stalls/bakery/logic/index.ts'
 import * as dock from '../../src/stalls/loading-dock/logic/index.ts'
 import * as warehouse from '../../src/stalls/warehouse-floor/logic/index.ts'
 import { BUILT_STALLS, type BuiltStall } from '../../src/stalls/registry.ts'
-import { ROUNDS as NIGHTS } from '../../src/stalls/culture-room/rounds.ts'
-import { ROUNDS as OFFERS } from '../../src/stalls/savings-office/rounds.ts'
-import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
-import { LABEL, shapeOf } from '../../src/stalls/shop/shop.ts'
-import { splitOf } from '../../src/stalls/shop/split.ts'
-import { ROUNDS as VINES } from '../../src/stalls/vine-wall/rounds.ts'
+import { LEVELS } from '../../src/stalls/shop/climb.ts'
+import { LABEL } from '../../src/stalls/shop/shop.ts'
 import {
   createSaveStore,
   createSession,
@@ -18,15 +17,16 @@ import {
   readSave,
   writeSave,
 } from '../../src/game/save.ts'
-import { buttonsAt, footOf, marginOf } from '../../src/tools/place.ts'
+import { buttonsAt, calcAt, footOf, marginOf } from '../../src/tools/place.ts'
 import { withTools } from '../../src/tools/open.ts'
 import { makeTools, NAME } from '../../src/tools/tools.ts'
 import { calculatorOf, toolsOf } from '../../src/tools/set.ts'
 import type { Edges } from '../../src/town-games/stage.ts'
-import { ALL, NONE, NOTCHED, viewOf, type Size } from '../culture-stand.ts'
+import { ALL, NONE, NOTCHED, type Size } from '../culture-stand.ts'
 import { clash, faults, seen, type Seen, type Spot } from '../hollow-rules.ts'
 import { open, run, setUpHollow, tidy, type Open, type Stand } from '../shop-stand.ts'
 
+const HERE = dirname(fileURLToPath(import.meta.url))
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
 beforeAll(putBack)
@@ -74,17 +74,8 @@ const WINDOWS: readonly (readonly [Size, Edges])[] = [
 ]
 const titled = ([w, h]: Size, safe: Edges): string =>
   `${String(w)} by ${String(h)}${safe === NONE ? '' : ' with a notch'}`
-/** The lowest phone on its side, less its edges: there an open tool lies over a little of the paper as well. */
+/** The lowest phone on its side, less its edges: there the calculator lies over a little of the paper as well. */
 const lowest = ([w]: Size, safe: Edges): boolean => w === 568 && safe !== NONE
-
-/**
- * The two first stalls of the port have their scene and their bench side by side or one over the other, each as small as it goes:
- * on the smaller phones, and in half of an unfolded one, Warehouse Floor's floor has no room to make way (WF-40a), and in the
- * lowest half Loading Dock's docket hasn't either (LD-40a).
- */
-const tight = (stall: string, [W, H]: Size): boolean =>
-  (stall === 'warehouse-floor' && (W > H * 1.2 ? W <= 800 : H < 700)) ||
-  (stall === 'loading-dock' && H === 480)
 
 describe('which tools a stall has (TS-60)', () => {
   it('goes by the world alone: the notepad always, and the calculator from grade 6', () => {
@@ -100,7 +91,7 @@ describe('which tools a stall has (TS-60)', () => {
 
 describe('in every window, over every stall that is built', () => {
   WINDOWS.forEach(([window, safe], nth) => {
-    it(`the buttons are in the corner, and an open tool hides nothing that is needed, in ${titled(window, safe)}`, async () => {
+    it(`the buttons are in the corner, and what they open is where it is in every other stall, in ${titled(window, safe)}`, async () => {
       const [W, H] = window
       const bad = new Set<string>()
       for (const [k, stall] of BUILT_STALLS.entries()) {
@@ -130,44 +121,33 @@ describe('in every window, over every stall that is built', () => {
             if (clash(it.spot, spotOf(b))) say(`"${it.words}" is under a button`)
         for (const f of stall.world === 9 ? faults(g, window, safe) : [])
           if (/Calculator|Notepad|Submit|off the window/.test(f)) say(f)
-        for (const name of names) {
-          g.press(name)
-          run(0.5)
+        const tools = row.map(spotOf)
+        if (stall.world === 9) {
+          g.press(CALC)
           const p = spotOf(g.panel())
-          if (p[0] < safe.left || p[1] < safe.top) say('the panel is off the window')
-          if (p[0] + p[2] > W - safe.right || p[1] + p[3] > H - safe.bottom)
-            say('the panel is off the window')
-          if (p[2] < 283.9 || p[3] < 199.9)
-            say(`the panel is only ${p[2].toFixed()} by ${p[3].toFixed()}`)
+          const at = spotOf(calcAt(W, H, safe))
+          if (at.some((v, i) => Math.abs(v - (p[i] ?? 0)) > 0.11))
+            say('the calculator is elsewhere')
           // There it lies over Submit as well, and is dragged or put away.
-          if (lowest(window, safe)) continue
-          for (const b of [...Object.values(LABEL), ...names].flatMap((it) => g.all(it)))
-            if (clash(spotOf(b), p))
-              say(`the panel is on ${String(b.node.getAttribute('aria-label'))}`)
-          if (stall.world !== 9) {
-            // Every number of the round can be read somewhere.
-            if (Math.min(W, H) > 320 && !tight(stall.stall, window)) {
-              const all = words().filter((it) => /\d/.test(it.words))
-              const free = all.filter((it) => !clash(it.spot, p, 2)).map((it) => it.words)
-              for (const { words: it } of all)
-                if (!free.some((one) => ` ${one} `.includes(` ${it} `)))
-                  say(`the panel is on "${it}"`)
-            }
-            continue
+          if (!lowest(window, safe)) {
+            for (const b of [...Object.values(LABEL), ...names].flatMap((it) => g.all(it)))
+              if (clash(spotOf(b), p))
+                say(`the calculator is on ${String(b.node.getAttribute('aria-label'))}`)
+            for (const it of [...seen(g, 'ui'), ...seen(g, 'board')])
+              if (clash(it.spot, p)) say(`the calculator is on "${it.words}"`)
           }
-          for (const it of [...seen(g, 'ui'), ...seen(g, 'board')])
-            if (clash(it.spot, p)) say(`the panel is on "${it.words}"`)
-          // Two shops have their paper in the scene, and another moves it (their own tests).
-          const { paper } = splitOf(viewOf(window, safe), shapeOf(W, H))
-          if (!/timber|rumor|luthier/.test(stall.stall) && !lowest(window, safe))
-            for (const it of seen(g, 'art')) {
-              const on =
-                it.spot[0] > paper.x + 30 && it.spot[1] > paper.y && it.spot[1] < paper.y + paper.h
-              const wide = shapeOf(W, H) === 'wide'
-              if (wide && on && it.spot[0] > W - safe.right - 200 && clash(it.spot, p))
-                say(`the panel is on the paper's "${it.words}"`)
-            }
         }
+        g.press(PAD)
+        const { head, body, page, foot } = g.pad()
+        for (const [x, y, w, h] of [head, body])
+          if (x < safe.left || y < safe.top || x + w > W - safe.right || y + h > H - safe.bottom)
+            say('the notepad is off the window')
+        // One tap still puts it away, or goes to the calculator.
+        if (names.some((name, i) => spotOf(g.key(name)).join() !== tools[i]?.join()))
+          say('the tools’ buttons have moved')
+        for (const b of tools)
+          for (const part of [page, foot, head])
+            if (clash(part, b)) say('the notepad is on a button')
         g.game.stop()
       }
       expect([...bad]).toEqual([])
@@ -175,52 +155,64 @@ describe('in every window, over every stall that is built', () => {
   })
 })
 
-describe('an open notepad changes nothing but where things are', () => {
+/** All that a stall has drawn: its elements, and what is written on its canvases. */
+const drawing = (g: Stand): string => g.root.innerHTML + JSON.stringify(g.drawn())
+describe('TS-59: nothing in a stall moves, goes or comes for an open tool', () => {
   it.each([
     [[927, 400], NONE],
     [[830, 830], NONE],
     [[412, 915], NONE],
     [[360, 640], NONE],
-  ] as const)('in %j, over every stall that is built', async (window, safe) => {
-    const bad: string[] = []
-    for (const stall of BUILT_STALLS) {
-      const g = await stand(stall, 1, { window, safe })
-      const all = (): string => JSON.stringify(g.all(/./).map((k) => [k.x, k.y, k.w, k.h]))
-      const [was, wrote] = [all(), g.wrote.at(-1)]
-      g.press('Notepad')
-      run(0.5)
-      if (g.game.covered() !== 1) bad.push(`${stall.stall}: no step back`)
-      // GF-22: back puts it away, and everything goes back to its place.
-      if (!g.game.back()) bad.push(`${stall.stall}: back goes past it`)
-      run(0.5)
-      if (all() !== was) bad.push(`${stall.stall}: something is elsewhere`)
-      if (g.wrote.at(-1) !== wrote) bad.push(`${stall.stall}: the round has changed`)
-      g.game.stop()
+    [[568, 320], NONE],
+    ...NOTCHED.slice(1, 2),
+  ] as const)(
+    'in %j, in every stall that is built',
+    async (window, safe) => {
+      const bad: string[] = []
+      for (const [k, stall] of BUILT_STALLS.entries()) {
+        const g = await stand(stall, LEVELS[(k + window[0]) % 5] ?? 1, { window, safe })
+        run(1)
+        const [was, wrote, bars] = [drawing(g), g.wrote.length, g.bars.length]
+        const same = (when: string): void => {
+          run(1)
+          if (drawing(g) !== was) bad.push(`${stall.stall}: something else is drawn ${when}`)
+        }
+        for (const id of toolsOf(stall.world)) {
+          g.press(NAME[id][0])
+          same(`with the ${id} open`)
+          if (g.game.covered() !== 1) bad.push(`${stall.stall}: no step back`)
+          // GF-22: back puts it away.
+          if (!g.game.back()) bad.push(`${stall.stall}: back goes past it`)
+          same(`after the ${id}`)
+        }
+        if (g.wrote.length !== wrote) bad.push(`${stall.stall}: the round was written`)
+        if (g.bars.length !== bars) bad.push(`${stall.stall}: the top bar was placed anew`)
+        g.game.stop()
+      }
+      expect(bad).toEqual([])
+    },
+    60_000,
+  )
+  it('and in the middle of a round it is the same', async () => {
+    const stall = BUILT_STALLS.find((b) => b.stall === 'timber-lab')!
+    const g = await stand(stall, 1, { window: [360, 640] })
+    g.all(/under the shelf$/)[1]?.node.click()
+    run(1)
+    const was = drawing(g)
+    for (const name of [CALC, PAD, PAD]) {
+      g.press(name)
+      run(1)
+      expect(drawing(g)).toBe(was)
     }
-    expect(bad).toEqual([])
   })
-  it('WF-40a: a string in the hand is let go as the floor makes way', async () => {
-    const stall = BUILT_STALLS.find((b) => b.stall === 'warehouse-floor')!
-    for (const open of [false, true]) {
-      const g = await stand(stall, 2, { window: [927, 400] })
-      const lines = (): number => g.all(/^Chalk line at/).length
-      const was = lines()
-      const bay = g.all(/^Part /).map((k) => [k.x, k.y, k.w, k.h] as const)
-      const [x, y, w, h] = bay[0]!
-      const from = [x + w * 0.4, y + 14] as const
-      g.send('down', from, 'live')
-      g.send('move', [from[0] + 2, y + h * 0.5], 'live')
-      g.send('move', [from[0] + 3, y + h * 0.8], 'live')
-      if (open) g.press('Notepad')
-      // The finger goes on over the floor, wherever that is now.
-      const now = open ? g.all(/^Part /)[0]! : { x, y, w, h }
-      const to = [now.x + now.w * 0.4, now.y + now.h * 0.8] as const
-      g.send('move', to, 'live')
-      g.send('up', to, 'live')
-      run(0.5)
-      expect(lines() - was, String(open)).toBe(open ? 0 : 1)
-      g.game.stop()
-    }
+  it('nothing under the notepad can be reached, and all of it once that is put away', async () => {
+    const g = await stand(BUILT_STALLS[0]!, 1, { window: [927, 400] })
+    const { host } = g.root
+    expect((host as HTMLElement).inert).toBeFalsy()
+    g.press(PAD)
+    expect((host as HTMLElement).inert).toBe(true)
+    g.press('Close the notepad')
+    expect((host as HTMLElement).inert).toBe(false)
   })
   it('goes with Submit in a stall without the shops’ frame too', async () => {
     const stall = BUILT_STALLS.find((b) => b.stall === 'bakery')!
@@ -235,92 +227,6 @@ describe('an open notepad changes nothing but where things are', () => {
     expect(g.labels()).not.toContain('Close the notepad')
   })
 })
-
-/** What the round asks the player to use, and only the scene says (HS-20a). */
-const NEEDED: readonly (readonly [stall: string, level: Level, words: readonly string[]])[] = [
-  ...([1, 2, 3] as const).map((level) => {
-    const r = VINES.pool(level).find((q) => q.id === VINES.fixed[level])
-    const photos = r && 'photos' in r ? r.photos : []
-    return [
-      'vine-wall',
-      level,
-      photos.flatMap(({ cm, day }) => [String(cm), `day ${String(day)}`]),
-    ] as const
-  }),
-  ['vine-wall', 4, ['A/A to B', 'B/A to B', 'C/C to D', 'D/D to E', 'E/D to E']],
-  ...(() => {
-    const night = NIGHTS.pool(3).find((q) => q.id === NIGHTS.fixed[3])
-    return [['culture-room', 3, (night?.yesterday?.readings ?? []).map(String)] as const]
-  })(),
-  ...(() => {
-    const r = OFFERS.pool(4).find((q) => q.id === OFFERS.fixed[4])
-    return r?.kind === 'offers' ? [['savings-office', 4, ['every month']] as const] : []
-  })(),
-]
-const THIN = ['360 by 640', '667 by 375 with a notch']
-describe('what only the scene says can be read beside an open tool (HS-20a)', () => {
-  it('there is something to look for in each', () => {
-    expect(NEEDED).toHaveLength(6)
-    for (const [stall, , words] of NEEDED) expect(words.length, stall).toBeGreaterThan(0)
-  })
-  // The lowest phone on its side has no room for it, nor has the smallest one held up.
-  for (const [window, safe] of WINDOWS.filter(([[w, h]]) => Math.min(w, h) > 320))
-    it(`in ${titled(window, safe)}`, async () => {
-      const bad: string[] = []
-      for (const [id, level, words] of NEEDED) {
-        const stall = SHOPS.find((b) => b.stall === id)
-        if (!stall) throw new Error(id)
-        // And in these there is none for the curve's squares, which take three rows.
-        if (level === 4 && id === 'vine-wall' && THIN.includes(titled(window, safe))) continue
-        const g = await shop(stall, level, { window, safe })
-        g.press(CALC)
-        run(0.3)
-        const p = spotOf(g.panel())
-        const all = [...seen(g, 'art'), ...seen(g, 'ui')]
-        // On the scene, where no card lies over it, or on the card.
-        const free = all.filter((it) => !clash(it.spot, p, 0))
-        for (const w of words)
-          if (
-            !w
-              .split('/')
-              .some((one) =>
-                free.some((it) => it.words === one || it.words.startsWith(`${one} cm`)),
-              )
-          )
-            bad.push(`${id} ${String(level)}: ${w}`)
-        for (const it of seen(g, 'ui')) if (it.size < 11.9) bad.push(`${it.words} is small`)
-        g.game.stop()
-      }
-      expect(bad).toEqual([])
-    })
-})
-
-it('HS-20a: at the Culture Room’s level 4 an open tool hides neither flask’s tag, wherever a flask is taken', async () => {
-  const stall = SHOPS.find((b) => b.stall === 'culture-room')!
-  const bad: string[] = []
-  for (const [window, safe] of WINDOWS.filter(([[w, h]]) => Math.min(w, h) > 320)) {
-    const g = await shop(stall, 4, { window, safe })
-    const tags = (): number => {
-      const p = g.labels().includes('Close the calculator') ? spotOf(g.panel()) : [0, 0, 0, 0]
-      return [...seen(g, 'art'), ...seen(g, 'ui')].filter(
-        (it) => it.words.includes('doubles every') && !clash(it.spot, p as Spot, 0),
-      ).length
-    }
-    const all = tags()
-    if (all === 0) bad.push(`${titled(window, safe)}: no tag at all`)
-    g.press(CALC)
-    run(0.3)
-    for (const letter of ['A', 'B'])
-      for (let i = 0; i < 9; i++) {
-        const node = g.key(new RegExp(`^(Flask )?${letter}\\b`)).node
-        node.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
-        run(0.4)
-        if (tags() < all) bad.push(`${titled(window, safe)}: ${letter} at ${String(i)}`)
-      }
-    g.game.stop()
-  }
-  expect(bad).toEqual([])
-}, 120_000)
 
 describe('what a tool does', () => {
   const [first] = SHOPS
@@ -341,14 +247,14 @@ describe('what a tool does', () => {
   const lines = (g: Stand): number => g.layer?.querySelectorAll('#lines path').length ?? 0
   /** On the page, in the window. */
   const pencil = (g: Stand, ...points: readonly (readonly [number, number])[]): void => {
-    const p = g.panel()
+    const [left, top] = g.pad().page
     const node = g.layer?.getElementById('lines')
     const send = (type: string, [x, y]: readonly [number, number]): void => {
       node?.dispatchEvent(
         new PointerEvent(`pointer${type}`, {
           pointerId: 4,
-          clientX: p.x + 10 + x,
-          clientY: p.y + 60 + y,
+          clientX: left + x,
+          clientY: top + y,
           bubbles: true,
         }),
       )
@@ -456,11 +362,11 @@ describe('what a tool does', () => {
   it('HS-22: a touch that the phone takes back leaves no line, and a pen’s does', async () => {
     const g = await shop(first!, 1, WINDOW)
     g.press(PAD)
-    const p = g.panel()
+    const [left, top] = g.pad().page
     const send = (type: string, x: number, pointerType: string): void => {
       g.layer?.getElementById('lines')?.dispatchEvent(
         new PointerEvent(`pointer${type}`, {
-          ...{ pointerId: 4, pointerType, clientX: p.x + x, clientY: p.y + 100, bubbles: true },
+          ...{ pointerId: 4, pointerType, clientX: left + x, clientY: top + 60, bubbles: true },
         }),
       )
     }
@@ -475,7 +381,7 @@ describe('what a tool does', () => {
       expect(lines(g)).toBe(all)
     }
   })
-  it('HS-22: Aa brings the phone’s keyboard back after its own back has put that away', async () => {
+  it('HS-22: Type brings the phone’s keyboard back after its own back has put that away', async () => {
     const g = await shop(first!, 1, WINDOW)
     g.press(PAD)
     let came = 0
@@ -506,9 +412,106 @@ describe('what a tool does', () => {
     expect(its.value).toBe('abcdefg')
     its.dispatchEvent(new Event('compositionend'))
     expect(its.value).toBe('abcde')
-    expect(g.notes.at(-1)).toBe('{"text":"abcde"}')
+    expect(g.notes.at(-1)).toBe('{"open":0,"pages":[{"text":"abcde"}]}')
     write(g, 'abcd')
     expect(its.value).toBe('abcd')
+  })
+  it('HS-22: Next goes on to a new page and Previous back to the first, and both say so', async () => {
+    const g = await shop(first!, 1, WINDOW)
+    g.press(PAD)
+    const [back, on] = ['Previous page', 'Next page'] as const
+    const grey = (name: string): boolean =>
+      g.key(name).node.getAttribute('aria-disabled') === 'true'
+    const number = (): string => g.layer?.getElementById('number')?.textContent ?? ''
+    expect([number(), grey(back), grey(on)]).toEqual(['Page 1', true, false])
+    g.press(back)
+    expect(number()).toBe('Page 1')
+    write(g, 'one')
+    pencil(g, [10, 40], [30, 60])
+    g.press(on)
+    expect([number(), grey(back), notes(g).value, lines(g)]).toEqual(['Page 2', false, '', 0])
+    expect(g.toolSaid()).toBe('Page 2.')
+    expect(notes(g).getAttribute('aria-label')).toBe('Notes, page 2')
+    pencil(g, [10, 40], [30, 60])
+    pencil(g, [50, 40], [90, 60])
+    g.press(back)
+    expect([number(), notes(g).value, lines(g)]).toEqual(['Page 1', 'one', 1])
+    // The page that is open is there when it is opened again; undo shows the page that it changes.
+    g.press(PAD)
+    g.press(PAD)
+    expect(number()).toBe('Page 1')
+    g.press('Undo')
+    expect([number(), lines(g)]).toEqual(['Page 2', 1])
+    g.press('Undo')
+    g.press('Undo')
+    expect([number(), notes(g).value, lines(g)]).toEqual(['Page 1', 'one', 0])
+    for (let i = 0; i < 25; i++) g.press(on)
+    expect([number(), grey(on)]).toEqual(['Page 20', true])
+  })
+  it('HS-22: its buttons say what they are, in words of 12 dp or more, each as big as a finger', async () => {
+    const g = await shop(first!, 1, WINDOW)
+    g.press(PAD)
+    const all = [...(g.layer?.querySelectorAll('#pad button') ?? [])]
+    expect(all.map((b) => b.querySelector('span')?.textContent)).toEqual([
+      ...['Draw', 'Type', 'Erase', 'Undo', 'Close', 'Previous', 'Next'],
+    ])
+    for (const b of all) {
+      expect(b.querySelector('svg')).not.toBeNull()
+      expect(b.getAttribute('aria-label')).toContain(b.querySelector('span')?.textContent)
+    }
+    const css = readFileSync(join(HERE, '../../src/tools/tools.css'), 'utf8')
+    for (const [what, least] of [
+      [/\.way \{[^}]*min-width: (\d+)px/, 48],
+      [/\.way \{[^}]*height: (\d+)px/, 48],
+      [/\.way > span \{[^}]*font-size: (\d+)px/, 12],
+    ] as const)
+      expect(Number(what.exec(css)?.[1])).toBeGreaterThanOrEqual(least)
+  })
+  it('HS-22: turned, a page shows all that is on it, smaller, and a line goes on where the finger is', async () => {
+    const book = { open: 0, pages: [{ lines: [[20, 20, 1780, 400]] }] }
+    const tools = { read: () => JSON.stringify(book), write: vi.fn() }
+    const g = await shop(first!, 1, { window: [412, 915], tools })
+    g.press(PAD)
+    const [left, top, w] = g.pad().page
+    const k = w / (1780 / 2 + 1.25)
+    expect(g.pad().scale).toBeCloseTo(k, 3)
+    pencil(g, [100, 300], [100, 340])
+    const drawn = g.layer?.querySelectorAll('#lines path')[1]?.getAttribute('d') ?? ''
+    const [x = 0, y = 0] = (/M(\d+) (\d+)/.exec(drawn) ?? []).slice(1).map(Number)
+    expect(x / 2).toBeCloseTo(100 / k, 0)
+    expect(y / 2).toBeCloseTo(300 / k, 0)
+    expect([left, top].every((v) => v > 0)).toBe(true)
+    // Another page has little on it, and isn't shrunk; nor is this one, once the long line is gone.
+    g.press('Next page')
+    expect(g.pad().scale).toBe(1)
+    g.press('Previous page')
+    g.press('Erase')
+    pencil(g, [20, 5], [20, 60])
+    expect(lines(g)).toBe(1)
+    expect(g.pad().scale).toBeCloseTo(k, 3)
+    g.press(PAD)
+    g.press(PAD)
+    expect(g.pad().scale).toBeGreaterThan(k)
+    // Undo brings it back, and all of it is seen.
+    g.press('Undo')
+    expect(g.pad().scale).toBeCloseTo(k, 3)
+  })
+  it('HS-22: a page of thousands of points is only drawn once, and nothing else is as it is opened', async () => {
+    const line = (i: number): number[] =>
+      Array.from({ length: 40 }, (_, k) => (k % 2 ? 20 + (i % 9) * 40 : 10 + k * 9))
+    const pages = [{ lines: Array.from({ length: 590 }, (_, i) => line(i)) }]
+    const tools = { read: () => JSON.stringify({ open: 0, pages }), write: () => undefined }
+    const g = await shop(first!, 1, { ...WINDOW, tools })
+    const all = [...(g.layer?.querySelectorAll('#lines path') ?? [])]
+    expect(all).toHaveLength(590)
+    const set = vi.spyOn(SVGElement.prototype, 'setAttribute')
+    const moved = vi.spyOn(SVGElement.prototype, 'insertBefore')
+    g.press(PAD)
+    expect(set.mock.calls.filter(([name]) => name === 'd')).toHaveLength(0)
+    pencil(g, [10, 10], [30, 30])
+    // The one line, as it is drawn and as it is kept.
+    expect(set.mock.calls.filter(([name]) => name === 'd').length).toBeLessThan(5)
+    expect(moved).toHaveBeenCalledTimes(1)
   })
   it('a tap on its panel is nobody else’s', async () => {
     const g = await shop(first!, 1, WINDOW)
