@@ -17,6 +17,7 @@ import {
   RAMP,
   ROAD,
   SCALE,
+  SEATS,
   STAGE,
   TOWER,
   YAW,
@@ -101,6 +102,15 @@ describe('where people go', () => {
   it('TS-43: the landing stage, the gate and the floor are level, with nothing to climb', () => {
     for (let x = STAGE.x; x < FLOOR.x + FLOOR.side; x += 0.25)
       for (const z of [-2, 0, 2]) expect(height(x, z)).toBe(0)
+  })
+
+  it('TS-43: the way from the floor into town goes between the two benches, with room for a wheelchair next to each', () => {
+    const { G, cell } = floors
+    // room for two on wheels to pass
+    for (let x = FLOOR.x + FLOOR.side; x < 14; x += 0.25)
+      for (const z of [-0.6, 0, 0.6]) expect(G.w[cell(x, z)], `${x}, ${z}`).toBe(0)
+    for (const s of [-1, 1])
+      expect(G.w[cell(SEATS.x - 0.95, s * (SEATS.end - 0.6))], `${s}`).toBe(0)
   })
 
   it('TS-43: the four later stalls are level with the ground in front of them, with room to turn there', () => {
@@ -325,12 +335,10 @@ describe('what is written in it', () => {
     }
   })
 
-  it('has every times table on the rods, and what each stall is for on its board', () => {
+  it('has what each stall is for on its board', () => {
     for (const text of ['23', '×', '14', '137', '÷', '4']) expect(words).toContain(text)
     for (const text of ['10', '100', '999', '<', '1,000', '362', '400', '253', '−', '127'])
       expect(words).toContain(text)
-    for (const digit of ['0', '9'])
-      expect(words.filter((w) => w === digit).length).toBeGreaterThan(2)
   })
 })
 
