@@ -4,10 +4,10 @@ import { widthOf } from '../bakery/view/writing.js'
 import { lerp } from '../../town-games/stage.ts'
 import { box, line, oval, path } from '../../town-games/draw.ts'
 import type { Rect } from '../shop/kind.ts'
-import { GIVEN, MADE, plaque, sign, TERM } from '../shop/look.ts'
+import { GIVEN, MADE, plaque, sign, TERM, words } from '../shop/look.ts'
 import type { Hue } from './face.ts'
 import { bell } from './loft.ts'
-import { BLANK, PAST } from './words.ts'
+import { BLANK, PAST, ROWS } from './words.ts'
 
 const n = (v: number): string => String(Math.round(v * 10) / 10)
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
@@ -98,7 +98,12 @@ export interface Row {
 export function minutes(r: Rect, c: Row, least: number): string {
   const many = c.want.length
   const right = c.parts < 0
-  const [pad, end] = [lerp(14, 42, c.z), 14]
+  const end = 14
+  // The rows' names stand at their left end, over the first number and under it: there is room for the longer one.
+  const named = clamp(r.w * 0.034, least, 24)
+  const long = widthOf(ROWS.asked, named, 700)
+  const cw1 = (r.w - 42 - end) / many
+  const pad = lerp(14, Math.max(42, long + 6 - cw1 / 2), c.z)
   const cw = (r.w - pad - end) / many
   const size = clamp(cw * lerp(0.54, 0.57, c.z), least, 60)
   const x = (i: number): number => r.x + pad + (i + 0.5) * cw
@@ -123,6 +128,8 @@ export function minutes(r: Rect, c: Row, least: number): string {
     s += fade(1 - hidden, sign(x(i), y, String(v), size, GIVEN))
     s += fade(hidden, blot(x(i), y, size, i))
   })
+  const name = (text: string, mid: number, ink: string): string =>
+    fade(c.z, words(r.x + 12, mid + named * 0.35, named, text, ink))
   const pop = (t: number): number => 1 + 0.35 * Math.sin(Math.min(1, t) * Math.PI)
   const mine = right ? 1 - c.why : 1
   let under = ''
@@ -153,7 +160,11 @@ export function minutes(r: Rect, c: Row, least: number): string {
     if (ok && t > 0.5) under += tick(x(i) + size * 0.62, below - size * 0.5, size * 0.27)
   })
   // What is in the player's ink is what rang.
-  if (under) under += chime(r.x + 28, below, size * 0.62)
+  if (under)
+    under +=
+      chime(r.x + 28, below, size * 0.62) +
+      name(ROWS.asked, y - size * 0.6 - arc * 1.15, GIVEN) +
+      name(ROWS.did, below + size * 0.6 + arc * 1.15, MADE)
   s += fade(mine, under)
   if (c.why > 0) {
     let why = ''

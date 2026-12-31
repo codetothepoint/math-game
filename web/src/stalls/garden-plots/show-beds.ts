@@ -14,6 +14,7 @@ import {
   card,
   cardsOn,
   clamp01,
+  doneTick,
   drawn,
   fit,
   growing,
@@ -195,7 +196,8 @@ export function showBeds(given: Given): Showing {
           strip(r) +
           smallBed(row) +
           growing(row, first, t.open) +
-          math(sign, times({ rows: 1, cols: first })),
+          math(sign, times({ rows: 1, cols: first })) +
+          doneTick(q, sign),
       )
       return
     }

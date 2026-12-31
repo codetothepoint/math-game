@@ -7,7 +7,7 @@ import type { Cog, Job, Meet, Nests, Ring, Rule } from './rounds.ts'
 export const OPENING = 'Set the clock to ring at these minutes'
 export const OPENINGS = {
   nests: 'Find the owl a nest that stays quiet',
-  meet: 'Put the flag where both bells first ring',
+  meet: 'Put the flag where both first ring together',
 } as const
 export const RESULT = {
   right: 'Yes. Right on time, every time.',
@@ -21,6 +21,10 @@ export const RESULT = {
   none: 'Not yet. No bell rings then.',
 } as const
 
+/** CL-03: in the empty place beside the clock. */
+export const GEAR = 'gear'
+/** CL-10: the two rows of a result: what was asked for, and what the player's clock rang at. */
+export const ROWS = { asked: 'wanted', did: 'yours' } as const
 /** What of the rule is on the board before it is known (CL-04). */
 export const BLANK = { start: 'Start at', add: 'add' } as const
 /** What a rule is, in the few words the board has (CL-04). */
@@ -49,7 +53,7 @@ export function about(all: readonly number[], cog: Cog): string {
 const minutes = (all: readonly number[]): string => listed(all.map(String))
 const cogName = ({ by, n }: Cog): string =>
   by === 'add'
-    ? `cog with ${String(n)} ${n === 1 ? 'tooth' : 'teeth'}, add ${String(n)}`
+    ? `gear with ${String(n)} ${n === 1 ? 'tooth' : 'teeth'}, add ${String(n)}`
     : `arms that multiply by ${String(n)}`
 const BELL = ['red', 'blue'] as const
 
@@ -79,7 +83,7 @@ export const NAME = {
   hand: (at: number) => `The hand is at ${String(at)}.`,
   flag: (at: number) => `The flag is at ${String(at)}.`,
   cog: (c: Cog) => `Put on the ${cogName(c)}`,
-  axle: (c: Cog | null) => (c ? `Take off the ${cogName(c)}` : 'The axle is empty'),
+  axle: (c: Cog | null) => (c ? `Take off the ${cogName(c)}` : 'The place for a gear is empty'),
   off: 'It is back on the rack.',
   nest: (at: number) => `Nest at ${String(at)}`,
   owl: (at: number) => `The owl is in the nest at ${String(at)}.`,

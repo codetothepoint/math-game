@@ -20,8 +20,9 @@ import {
   type Seat,
   type Stand,
 } from './plants.ts'
+import type { Plan } from './plan.ts'
 import { holes, type Bed } from './rounds.ts'
-import { times } from './words.ts'
+import { FOUND, times } from './words.ts'
 
 const f = (v: number): string => String(Math.round(v * 10) / 10)
 /** Letters as big as go in a width and a height. */
@@ -123,6 +124,14 @@ export const shelfBoard = (r: Rect): string => {
     boards
   )
 }
+/** GP-19: what the shelf is for, over the places that nothing is about to stand in, for as long as it fits there. */
+export function shelfLabel(r: Rect, many: number, least: number): string {
+  const [a, z] = [cardsOn(r)[Math.max(many + 1, MOST / 2)], cardsOn(r).at(-1)]
+  if (!a || !z) return ''
+  const w = z.x + z.w - a.x
+  const size = fit(FOUND, w - 16, a.h * 0.6, 34)
+  return size < least ? '' : sign(a.x + w / 2, a.y + a.h / 2, FOUND, size, '#4a2810')
+}
 /** A picture of a bed with its math. `turn` runs from 0 to 1 and turns it over once. */
 export function card(r: Rect, bed: Bed, turn = 0, lit = false, ticked = false): string {
   const text = times(bed)
@@ -217,3 +226,6 @@ export const tick = (x: number, y: number, r: number, pop = 1): string =>
         w: r * 0.26,
       }) +
       '</g>'
+/** GP-19: the bed that is there from the start is one of them, and counts already. */
+export const doneTick = (q: Plan, sign: Rect): string =>
+  tick(sign.x + sign.w - 3, sign.y + 4, 11 * Math.max(1, q.dp * 0.8))
