@@ -11,3 +11,14 @@ export function docketOf(
   S: { readonly board: Board; readonly sum: number | null },
 ): { readonly size: number; readonly pieces: readonly (Box & { readonly place?: Place })[] }
 export function openingAt(c: CanvasRenderingContext2D, M: Measured, text: string): Box
+/** WF-02, WF-18: where the notes at the bay stand, null for one that isn't there. */
+export function notesOf(
+  c: CanvasRenderingContext2D,
+  M: Measured,
+  S: {
+    readonly board: Board
+    readonly pull?: object | null
+    readonly tool?: { readonly side: string; readonly at: number } | null
+    readonly said?: object | null
+  },
+): { readonly pull: Box | null; readonly shorter: Box | null }

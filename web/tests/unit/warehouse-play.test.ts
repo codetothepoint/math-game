@@ -306,9 +306,9 @@ describe('Warehouse Floor, played', () => {
     s.press(/^ones/, '4')
     s.click('Submit')
     vi.advanceTimersByTime(4000)
-    expect(s.said()).toContain('Not yet. Spare here, a gap there.')
-    expect(s.said()).toContain('20 × 14: 10 tiles missing')
-    expect(s.said()).toContain('3 × 14: 2 tiles to spare')
+    expect(s.said()).toContain('Not yet. Too many here, too few there.')
+    expect(s.said()).toContain('20 × 14: 10 tiles short')
+    expect(s.said()).toContain('3 × 14: 2 tiles too many')
     expect(s.said()).not.toContain('322')
     s.click('Lay it again')
     expect(s.state().unfinished).toMatchObject({
@@ -521,7 +521,7 @@ describe('Warehouse Floor, played', () => {
     const s = send('140', true)
     s.click('Submit')
     vi.advanceTimersByTime(300)
-    expect(s.said()).toContain("There's a gap.")
+    expect(s.said()).toContain('Four tiles short.')
     expect(drawn).toContain('6 rows of 24')
   })
 
@@ -953,7 +953,7 @@ describe('Warehouse Floor, played', () => {
       Object.assign(size, { W, H })
       const s = setup(5)
       expect(s.said()).toBe(
-        'Help Shakuntala order tiles for this quay. The quay: 213 across, 4 down',
+        'Help Shakuntala order tiles for this dock. The dock: 213 across, 4 down',
       )
       expect(s.names()).toContain('ten thousands, wagons of ten stacks: 0')
       const frame = s.box('Add a chalk line: 213 across')
@@ -1034,8 +1034,8 @@ describe('Warehouse Floor, played', () => {
     dial(s, 28384)
     s.click('Submit')
     vi.advanceTimersByTime(7000)
-    expect(s.said()).toContain("Not yet. There's a gap.")
-    expect(s.said()).toContain('7,000 × 4: 1,000 tiles missing')
+    expect(s.said()).toContain('Not yet. More than twenty tiles short.')
+    expect(s.said()).toContain('7,000 × 4: 1,000 tiles short')
     expect(drawn).toContain('4 rows of 7,000')
     s.click('Lay it again')
     // A missed part is counted again from the start.

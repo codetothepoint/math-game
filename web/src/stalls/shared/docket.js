@@ -57,7 +57,12 @@ export function setDocket(c, b, terms, { most = 34, least = 13, later = [], tigh
   }
 }
 
-export function drawDocket(c, { b, size, lh, top, pieces }, { framed = null, lit = null } = {}) {
+/** `framed`: the place that is written in now; `lit`: the one that is looked at, in yellow, or in green where it is what came out `right`. */
+export function drawDocket(
+  c,
+  { b, size, lh, top, pieces },
+  { framed = null, lit = null, right = false } = {},
+) {
   const { x, y, w, h } = b
   shape(c, box(x + 4, y + 7, w, h, 12), 'rgba(60,30,15,.28)')
   shape(c, box(x, y, w, h, 12), '#b87238', '#5e3112', 4)
@@ -79,7 +84,11 @@ export function drawDocket(c, { b, size, lh, top, pieces }, { framed = null, lit
         2.4,
       )
     if (p.place !== undefined && p.place === lit)
-      shape(c, box(p.x - size * 0.2, p.y - lh * 0.44, p.w + size * 0.4, lh * 0.86, 7), '#ffe07a')
+      shape(
+        c,
+        box(p.x - size * 0.2, p.y - lh * 0.44, p.w + size * 0.4, lh * 0.86, 7),
+        right ? '#bfe6c4' : '#ffe07a',
+      )
     if (p.text)
       word(c, p.text, p.x, p.y + size * 0.06, size, {
         fill: p.ink === 'own' ? OWN_INK : JOB_INK,
