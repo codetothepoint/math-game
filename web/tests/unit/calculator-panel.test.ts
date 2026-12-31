@@ -41,8 +41,8 @@ const at = (g: Stand): readonly [number, number] => {
   return [Math.round(x), Math.round(y)]
 }
 /** By its head, down and to the left. */
-const drag = (g: Stand): void => {
-  g.dragPanel(-50, 24)
+const drag = (g: Stand, by = -50): void => {
+  g.dragPanel(by, 24)
 }
 const written = (g: Stand): string => g.display()
 
@@ -56,9 +56,11 @@ for (const shop of SHOPS)
       it(`HS-20: stays where it was dragged, put away and got back too, in ${window.join(' by ')}`, () => {
         const g = opened(shop, window)
         const first = at(g)
-        drag(g)
+        // away from the edge it opens at
+        const by = first[0] < 10 ? 50 : -50
+        drag(g, by)
         const there = at(g)
-        expect(there).toEqual([first[0] - 50, first[1] + 24])
+        expect(there).toEqual([first[0] + by, first[1] + 24])
         g.press('5')
         expect(at(g)).toEqual(there)
         g.press(CLOSE)

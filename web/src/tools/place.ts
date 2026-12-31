@@ -73,8 +73,8 @@ export function heldIn(p: Rect, W: number, H: number, safe: Edges): Rect {
   }
 }
 /**
- * HS-20a: right under the goal's card, at the scene's right end. In a wide window that is where the widest of the shops' papers begins
- * (../stalls/fine-print/plan.ts), and in any other the big buttons are under it. In the lowest windows it is less high, and in the smallest lies over more.
+ * HS-20a: right under the goal's card. In a wide window it is at the left, over the picture, and in any other the big buttons are
+ * under it. In the lowest windows it is less high, and in the smallest lies over more.
  */
 export function calcAt(W: number, H: number, safe: Edges): Rect {
   const [w, h] = [W - safe.left - safe.right, H - safe.top - safe.bottom]
@@ -82,11 +82,14 @@ export function calcAt(W: number, H: number, safe: Edges): Rect {
   const top = wide ? Math.max(76, h * 0.19) : h < 600 ? 134 : Math.max(160, h * 0.165)
   // Submit stands over the tools' buttons in the wider upright windows, and else beside them.
   const under = wide ? 8 : footOf(W, H, safe) + (w >= 470 ? 118 : HIGHEST) + 8
-  const beside = wide ? Math.max(238, w * 0.39) + 10 : 0
   const high = Math.max(LEAST.h, Math.min(CALC.h, h - top - under))
-  const right = W - safe.right - marginOf(W, H, safe) - beside
+  const m = marginOf(W, H, safe)
+  // Left of the narrowest place a shop's paper begins.
+  const beside = wide ? Math.max(238, w * 0.39) + 10 : 0
+  const right = W - safe.right - m - beside
   const long = Math.max(LEAST.w, Math.min(CALC.w, right - safe.left - 4))
-  return heldIn({ x: right - long, y: safe.top + top, w: long, h: high }, W, H, safe)
+  const x = wide ? safe.left + m - 4 : right - long
+  return heldIn({ x, y: safe.top + top, w: long, h: high }, W, H, safe)
 }
 
 // ── the notepad ──
