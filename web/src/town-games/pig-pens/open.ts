@@ -246,8 +246,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       posted
         .map(({ rope, end, p, turn, has }) => {
           const mine = (held?.rope === rope && (held.end === end || held.end === null)) || (picked?.rope === rope && picked.end === end) // prettier-ignore
-          // while one waits for the rail to be tapped, only that one has arrows
-          const bare = picked !== null && !mine
+          // while one waits for the rail to be tapped only that one has arrows, and in a ring that is done none has
+          const bare = done || (picked !== null && !mine)
           return `<g data-post="" transform="translate(${n(p[0])} ${n(p[1])})">${post(rope, (turn * 180) / Math.PI, mine, bare ? [false, false] : has)}</g>` // prettier-ignore
         })
         .join(''),

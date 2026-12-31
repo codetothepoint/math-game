@@ -268,6 +268,8 @@ describe('pig pens, up close', () => {
     const way = allAlone(2)[0] as pens.Pens
     const g = open(pigs, { kept: pens.write(way) })
     expect(g.line()).toBe(false)
+    // its posts stay where they are, so none has an arrow
+    expect(g.art.querySelectorAll('[data-arrow]')).toHaveLength(0)
     expect(g.key('More pigs').node.hidden).toBe(false)
     run(1)
     expect(moving()).toBe(false)
