@@ -69,7 +69,7 @@ function frame(v: View, shape: Shape): Frame {
   const learnHow = rect(learnX, 5, learnW, 48)
   const forReal = rect(learnX + learnW + 8, 7, realW, 42)
   const next0 = small ? 126 : 150
-  const less = small ? 108 : 118
+  const less = way === 'tall' ? 108 : 118
 
   if (way === 'side') {
     const left = clamp(w * 0.18, 116, 190)
@@ -143,7 +143,7 @@ function frame(v: View, shape: Shape): Frame {
     }
   }
   const k = small ? 1.5 : 1.7
-  const x = 36 * k
+  const x = 34.5 * k
   return {
     way,
     w,

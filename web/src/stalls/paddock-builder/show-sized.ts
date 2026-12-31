@@ -226,7 +226,24 @@ export function showSized(given: Given): Showing {
         (done(way) ? tag(g.x + w / 2, top - 6, far, letters) : '')
       )
     })
-    put(4, [...where, yards.toFixed(1), coil.toFixed(2), hop.toFixed(2)], () => {
+    const settled = math.some((t) => t > 0)
+    put(
+      4,
+      [
+        settled,
+        math.map((t) => t.toFixed(1)).join(),
+        hop > 0,
+        ...Object.values(q.why),
+        ...Object.values(q.shelf),
+      ],
+      () =>
+        settled
+          ? whyCard(q.why, lines, '', math)
+          : orderCard(q.order, pen) +
+            shelfCard(q.shelf, pen, work.pick, hop > 0 ? work.pick : null),
+    )
+    // In front of the shelf that it comes from.
+    put(5, [...where, yards.toFixed(1), coil.toFixed(2), hop.toFixed(2)], () => {
       if (hop <= 0) return ''
       // The roll itself, thinner with every yard. What is over goes on to Wangari.
       const left = has - yards
@@ -250,22 +267,6 @@ export function showSized(given: Given): Showing {
       if (left <= 0.01 && yards >= way - 0.01) return ''
       return at(tip.x, tip.y + 3, roll(Math.max(0, left / has), left > 0.5), k)
     })
-    const settled = math.some((t) => t > 0)
-    put(
-      5,
-      [
-        settled,
-        math.map((t) => t.toFixed(1)).join(),
-        hop > 0,
-        ...Object.values(q.why),
-        ...Object.values(q.shelf),
-      ],
-      () =>
-        settled
-          ? whyCard(q.why, lines, '', math)
-          : orderCard(q.order, pen) +
-            shelfCard(q.shelf, pen, work.pick, hop > 0 ? work.pick : null),
-    )
     nearBy.put(0, [Math.round(coil * 24), ...where, ...Object.values(q.keeper)], () => {
       const { safe } = q.view
       return at(

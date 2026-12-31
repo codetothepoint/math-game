@@ -206,13 +206,13 @@ export function tag(x: number, y: number, n: number, size = 15): string {
   )
 }
 /** PB-20: the same with the face of the kind whose side it is, for the two halves of a paddock. */
-export const plateWide = (n: number, size: number): number => tagWide(n, size) + size * 2
+export const plateWide = (n: number, size: number): number => tagWide(n, size) + size * 2.24
 export function plate(x: number, y: number, who: Beast | undefined, n: number, size = 15): string {
   const [w, h, r] = [plateWide(n, size), size * 1.46, size * 1.08]
   const left = x - w / 2
   return (
     box(left + r, y - h / 2, w - r, h, h * 0.36, { fill: '#fffef8', ink: MADE, w: 2.4 }) +
-    sign(x + size, y, yards(n), size, MADE) +
+    sign(x + size * 1.14, y, yards(n), size, MADE) +
     oval(left + r, y, r, r, { fill: '#8fd0ff', ink: MADE, w: 2.4 }) +
     (who
       ? `<g transform="translate(${f(left + r)} ${f(y)}) scale(${(size * 0.05).toFixed(3)})">${head(who)}</g>`

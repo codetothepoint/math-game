@@ -29,8 +29,8 @@ const square =
   at(50, 86, beast('sheep', { how: 'lie', mood: 'doze' }), 0.62) +
   field(112, 50, 8, 2, 17) +
   at(180, 82, beast('sheep', { how: 'lie', mood: 'doze' }), 0.52) +
-  at(46, 146, roll(0.36, false), 0.44) +
-  at(172, 146, roll(1, false), 0.56)
+  at(46, 132, roll(0.36, false), 0.44) +
+  at(172, 132, roll(1, false), 0.56)
 const cows =
   grass([
     [24, 28],
