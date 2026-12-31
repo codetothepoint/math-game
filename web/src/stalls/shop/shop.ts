@@ -213,12 +213,12 @@ export function openShop<R extends Round>(
     const { W, H, safe } = now
     const corner = box.getBoundingClientRect()
     const big = bigNodes()
-    const lineCosts = COST.line * (at?.shape === 'wide' ? 1 : 0.3)
+    const lineCosts = /\d/.test(line) ? COST.words : COST.line * (at?.shape === 'wide' ? 1 : 0.3)
     return roomFor(W, H, safe, [
       ...barAt(W, safe),
       ...wordsIn(art, { x: corner.left, y: corner.top }),
       ...(game.reads?.() ?? []).map((r) => ({ at: pixels(r), cost: COST.read, whole: true })),
-      // Upright it is where the panel goes best, and the player has read it.
+      // Upright it is where the panel goes best, and the player has read it. One with a number in it is looked back at.
       ...wordsIn(lineG, { x: corner.left, y: corner.top }, lineCosts),
       ...keysIn(keysBox, (b) => big.includes(b)),
       // The notepad's own button puts it away.
