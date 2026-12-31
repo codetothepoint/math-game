@@ -3,9 +3,9 @@ import type { LessonPage } from '../bakery/logic/copy.ts'
 import { listed, said, saidMixed } from '../shop/say.ts'
 import type { Verdict } from './rounds.ts'
 
-export const OPENING = 'Sew each scarf to just the right length'
+export const OPENING = 'Sew a scarf of just the right length'
 /** FB-20: where somebody has the same length on already. */
-export const TWIN = 'Same length, but not the twin’s scarf'
+export const TWIN = 'Same length as the twin, a different mix'
 export const RESULT: Readonly<Record<Verdict, string>> = {
   right: 'A perfect fit.',
   short: 'Not yet. That’s a chilly neck.',
@@ -20,6 +20,8 @@ export const NAME = {
   wanted: { one: 'yard', more: 'yards' },
   yards: (n: number) => (n === 1 ? '1 yard' : `${String(n)} yards`),
   brr: 'brrr',
+  /** FB-07: at the head of the line. */
+  end: 'end here',
   /** Read by a screen reader. */
   sew: (n: number, d: number) => `Sew on ${said(n, d)}`,
   off: (n: number, d: number) => `Take off ${said(n, d)}`,
@@ -31,7 +33,7 @@ export const NAME = {
     `The other ${who} has one on made of ${all(pieces, d)}.`,
   board: (yards: number, d: number) =>
     `The board is ${yards === 1 ? '1 yard' : '2 yards'} long, marked in ${said(2, d).slice(2)}.`,
-  line: (n: number, d: number) => `A line is drawn at ${saidMixed(n, d)}.`,
+  line: (n: number, d: number) => `A line at ${saidMixed(n, d)} says end here.`,
   basket: (pieces: readonly number[], d: number) => `In the basket: ${all(pieces, d)}.`,
   fits: (n: number, d: number) => `The scarf is ${long(n, d)}, right up to the chin.`,
   short: (n: number, d: number, by: number) =>
