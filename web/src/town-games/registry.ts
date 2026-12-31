@@ -1,5 +1,6 @@
 // The town game registry (specs/town-games.md TG-61): every built town game, keyed by town and id. Adding one here, with its
-// place in the town, is what makes it appear there. Tiny touches happen in the town itself, so they have no part to load.
+// place in the town, is what makes it appear there. Tiny touches happen in the town itself, so they have no part to load, but for one
+// that leans in (TG-20).
 import { findTown, type TownGame, type WorldsData } from '../data/worlds.ts'
 import type { TownGameModule } from './types.ts'
 
@@ -7,7 +8,7 @@ export interface BuiltGame {
   readonly world: number
   readonly town: string
   readonly game: string
-  /** A toy's or a puzzle's own part of the app, fetched when first needed (GF-26, TG-20). */
+  /** Its own part of the app, fetched when first needed (GF-26): of a toy, a puzzle, or a touch that leans in too (TG-20). */
   readonly load?: () => Promise<TownGameModule>
 }
 
@@ -49,6 +50,7 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...wheel, game: 'musical-cats' },
   { ...wheel, game: 'party-tables', load: () => import('./party-tables/open.ts') },
   { ...wheel, game: 'pump' },
+  { ...wheel, game: 'number-wall', load: () => import('./number-wall/open.ts') },
   { ...fair, game: 'four-colors', load: () => import('./four-colors/open.ts') },
   { ...fair, game: 'three-sticks', load: () => import('./three-sticks/open.ts') },
   { ...fair, game: 'pig-pens', load: () => import('./pig-pens/open.ts') },
@@ -86,7 +88,8 @@ export function gamesOf(
   return games.filter((g) => builtGame(registry, world, town, g.id))
 }
 
-/** As H-21 for stalls: every entry names a game on its town's list, once, and has a part to load if the view leans in. */
+/** As H-21 for stalls: every entry names a game on its town's list, once, and has a part to load if the view leans in, which
+ *  it always does for a toy and a puzzle. */
 export function gameProblems(registry: readonly BuiltGame[], data: WorldsData): string[] {
   const problems: string[] = []
   const seen = new Set<string>()
@@ -97,8 +100,8 @@ export function gameProblems(registry: readonly BuiltGame[], data: WorldsData): 
     const world = data.worlds.find((w) => w.world === b.world)
     const game = world && findTown(world, b.town)?.games.find((g) => g.id === b.game)
     if (!game) problems.push(`${key}: no such game in any town`)
-    else if ((game.kind === 'touch') === !!b.load)
-      problems.push(`${key}: a ${game.kind} ${b.load ? 'has no' : 'needs a'} part of its own`)
+    else if (game.kind !== 'touch' && !b.load)
+      problems.push(`${key}: a ${game.kind} needs a part of its own`)
   }
   return problems
 }

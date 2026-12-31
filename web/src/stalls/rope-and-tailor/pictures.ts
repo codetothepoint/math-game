@@ -2,7 +2,7 @@
 // what comes of the rope that was cut.
 import { box, INK, oval, path } from '../../town-games/draw.ts'
 import type { Rect } from '../shop/kind.ts'
-import { goose, villager, type Mood, type Pose } from '../town-hall-errands/folk.ts'
+import { goose, villager, type Mood, type Pose } from '../shared/folk.ts'
 import { at, fade, GOOD, n, orderSvg, orderWide, PAPER, SHORT, strand, text, wide } from './ink.ts'
 import { pieceSvg } from './piece.ts'
 import { clamp, foot, rect, right } from './plan.ts'

@@ -1,4 +1,4 @@
-// The drawings of For real? (specs/stalls/w04-town-hall-errands.md TE-25, EW-04), one for each of its cards: they are lessons'
+// The drawings of For real? (specs/stalls/w04-town-hall-errands.md HF-46, EW-04), one for each of its cards: they are lessons'
 // drawings, and take no notice of which lesson and page.
 import { widthOf } from '../bakery/view/writing.js'
 import type { LessonArt } from '../bakery/view/lesson.js'
@@ -6,7 +6,7 @@ import { box, INK, oval, path } from '../../town-games/draw.ts'
 import { ART } from '../shop/story.ts'
 import { stepper } from '../shop/lesson.ts'
 import { ring, sign, TERM } from '../shop/look.ts'
-import { at } from './folk.ts'
+import { at } from '../shared/folk.ts'
 
 const s1 = (v: number): string => v.toFixed(1)
 const fade = (k: number, inner: string): string => `<g opacity="${k.toFixed(2)}">${inner}</g>`

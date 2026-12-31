@@ -27,7 +27,7 @@ Together they are what measuring is for: making a thing fit. What is measured is
 - FR-10: All four are built, each behind the flap of its own tent (as PT-10). No stall is locked (SH-61).
 
 ## 4. Tests
-As `w04-octus-shops.md` §9, and for FR-03: at every level and in every window it names, the box of each thing that is dragged, all along its way, touches no button, card or label. For FR-06: in its four windows, at every level, at the start, with work done and at a result, everything to touch is inside, 44 dp or more in the clear and uncovered, a finger on it does what its key does, nothing that is read touches anything else that is read, and it is as big as FR-06 has it.
+As `w04-octus-shops.md` §9, and for FR-03: at every level and in every window it names, the box of each thing that is dragged, all along its way, touches no button, card or label. For FR-07: in its four windows, at every level, at the start, with work done and at a result, everything to touch is inside, 44 dp or more in the clear and uncovered, a finger on it does what its key does, nothing that is read touches anything else that is read, and it is as big as FR-07 has it.
 
 ## 5. Not in this build
 As `w04-octus-shops.md` §10.

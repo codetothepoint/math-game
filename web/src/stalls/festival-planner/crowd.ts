@@ -1,7 +1,7 @@
 // Everybody who came to see it (specs/stalls/w04-festival-planner.md §3): two rows of the town's people, with their hats on.
 import { oval, path } from '../../town-games/draw.ts'
-import { villager as anew } from '../town-hall-errands/folk.ts'
-import type { Sprites } from '../town-hall-errands/sprites.ts'
+import { villager as anew } from '../shared/folk.ts'
+import type { Sprites } from '../shared/sprites.ts'
 import type { Rect } from '../shop/kind.ts'
 
 /** A hat by itself, its brim's middle at 0, 0. */

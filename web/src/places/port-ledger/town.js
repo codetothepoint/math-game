@@ -1,4 +1,4 @@
-import { arch, rrect } from '../../drawing/kit.js'
+import { rrect } from '../../drawing/kit.js'
 import { C, makeParts } from '../town/parts.js'
 import { buildDock } from './dock.js'
 import { buildHall } from './hall.js'
@@ -9,9 +9,10 @@ import {
   GRID,
   QUAY,
   ROAD,
-  RODS,
+  SEATS,
   SCALE,
   STAGE,
+  WEST,
   bank,
   blocked,
   farBank,
@@ -22,7 +23,7 @@ import { buildOffice } from './office.js'
 import { buildScale } from './scale.js'
 import { buildStore } from './store.js'
 import { buildTower } from './tower.js'
-// Port Myriad: the quay, Napier's Landing, the floor, the rods and all that stands on them
+// Port Myriad: the quay, Napier's Landing, the floor and all that stands on them
 // (specs/design/world-04/port-ledger/port-myriad.md §3, §4). The stalls and the harbor have files of their own.
 
 /** The four colors of the port, and the ink round each. */
@@ -37,6 +38,8 @@ export const PORT = {
   crate: '#e2ac6c',
   crateT: '#efc286',
 }
+/** The tile band's four, in their order (look.md §2.1). */
+const TILES = [PORT.teal, '#fff3d9', PORT.red, PORT.yellow]
 const rect = (x0, z0, x1, z1) => [
   [x0, z0],
   [x1, z0],
@@ -71,7 +74,8 @@ const LAMPS = [
 
 export function buildTown(R) {
   const parts = makeParts(R, height),
-    { out, slim, zone, paint, board, lamp, bench, pot, barrel, q } = parts
+    { out, slim, zone, apart, board, lamp, bench, pot, barrel, put, solid, vol, spotFrame, q } =
+      parts
   const flat = (k, p, y, c) => k.floor(p, y, c)
   const town = { ...parts, PORT }
 
@@ -269,12 +273,11 @@ export function buildTown(R) {
     const l = Math.hypot(x1 - x0, z1 - z0),
       m = Math.round(l / 0.27),
       [ux, uz] = [(x1 - x0) / m, (z1 - z0) / m],
-      [nx, nz] = [(-uz * m * 0.24) / l, (ux * m * 0.24) / l],
-      cs = [PORT.teal, '#fff3d9', PORT.red, PORT.yellow]
+      [nx, nz] = [(-uz * m * 0.24) / l, (ux * m * 0.24) / l]
     for (let i = 0; i < m; i++) {
       const at = (t) => [x0 + ux * (i + t), z0 + uz * (i + t)],
         [a, b] = [at(0.06), at(0.94)]
-      flat(k, [a, b, [b[0] + nx, b[1] + nz], [a[0] + nx, a[1] + nz]], 0.024, cs[(i + n) % 4])
+      flat(k, [a, b, [b[0] + nx, b[1] + nz], [a[0] + nx, a[1] + nz]], 0.024, TILES[(i + n) % 4])
     }
   }
   {
@@ -317,72 +320,6 @@ export function buildTown(R) {
             )
           }
       }
-  }
-
-  /* ---- Napier's rods: ten tiled posts, 0 to 9. Down each runs its digit's times table, tens and ones either side of a
-     slanting line ---- */
-  {
-    const k = zone(),
-      { x } = RODS,
-      INKS = [
-        [PORT.teal, PORT.tealI],
-        [PORT.red, C.brickI],
-        ['#e0a33a', C.yellowI],
-        ['#4f7fb8', '#1c3259'],
-      ]
-    k.box(x + 0.05, 0, 0, 1.3, 0.26, 8.9, { c: PORT.stone, ink: PORT.stoneI })
-    k.box(x + 0.05, 0.26, 0, 1.02, 0.14, 8.6, { c: '#e4d3ae', ink: PORT.stoneI })
-    const pen = (c, s, w = 700) => {
-      c.textAlign = 'center'
-      c.textBaseline = 'middle'
-      c.font = `${w} ${s}px Fredoka, "Trebuchet MS", sans-serif`
-    }
-    for (let d = 0; d < 10; d++) {
-      const [c, i] = INKS[d % 4]
-      k.push()
-        .move(x, 0.4, FLOOR.z + (d + 0.5) * 0.8)
-        .ry(-Math.PI / 2)
-      k.slab(rrect(0.68, 3.5, 0.12, 3, 0, 1.75), -0.2, 0.12, { c, ink: i })
-      k.slab(arch(0.68, 0.5, 10, 0, 3.36), -0.2, 0.12, { c, ink: i, edge: 0.5 })
-      k.ball(0, 3.98, -0.04, 0.13, { c: PORT.yellow, ink: C.yellowI, n: 9, m: 6 })
-      paint(k, 0, 1.83, 0.13, 0.56, 3.22, (g, w, h) => {
-        const H = h / 10
-        for (let r = 0; r < 10; r++) {
-          const y = r * H
-          g.fillStyle = r ? (r % 2 ? '#fffaf0' : '#fbeccb') : '#ffffff'
-          g.fillRect(w * 0.03, y + H * 0.05, w * 0.94, H * 0.9)
-          if (!r) {
-            g.fillStyle = i
-            pen(g, H * 0.92)
-            g.fillText(String(d), w / 2, y + H * 0.55)
-            continue
-          }
-          g.strokeStyle = c
-          g.lineWidth = H * 0.05
-          g.beginPath()
-          g.moveTo(w * 0.95, y + H * 0.08)
-          g.lineTo(w * 0.05, y + H * 0.92)
-          g.stroke()
-          g.fillStyle = '#4a2318'
-          pen(g, H * 0.46)
-          g.fillText(String(Math.floor((d * r) / 10)), w * 0.27, y + H * 0.36)
-          g.fillText(String((d * r) % 10), w * 0.73, y + H * 0.7)
-        }
-      })
-      // and from behind, which one it is
-      k.push().ry(Math.PI)
-      k.face(rrect(0.5, 3.1, 0.06, 2, 0, 1.8), 0.21, '#fbeccb')
-      paint(k, 0, 2.9, 0.22, 0.5, 0.6, (g, w, h) => {
-        g.fillStyle = i
-        pen(g, h * 0.86)
-        g.fillText(String(d), w / 2, h * 0.55)
-      })
-      k.pop()
-      k.pop()
-    }
-    band(k, x - 0.62, -4.4, x - 0.62, 4.4)
-    out.solids.push({ x: x + 0.05, z: 0, w: 0.65, d: RODS.z, a: 0 })
-    out.shades.push({ x: x + 0.04, z: 0, w: 0.17, d: 4, a: 0, y0: 0, y1: 4.2 })
   }
 
   /* ---- Napier's Landing: the stage out over the water, and its gate ---- */
@@ -514,9 +451,7 @@ export function buildTown(R) {
       out.solids.push({ x, z, r: 0.52 })
     }
     for (const at of LAMPS) lamp(slim, ...at)
-    bench(12, -3.2, -Math.PI / 2)
-    bench(12, 3, -Math.PI / 2)
-    // and out along the quay, one at each end to watch the river from
+    // out along the quay, one at each end to watch the river from
     bench(3.6, -31.6, -Math.PI / 2)
     bench(3.6, 32.2, -Math.PI / 2)
     pot(k, 12.9, -19.6, 'ball')
@@ -610,6 +545,61 @@ export function buildTown(R) {
     ])
       bush(k, x, z, 1.1, c)
   }
+
+  /* ---- where the floor ends: a bench on each side of the way into town, to sit and look over the floor to the river, with a bed
+     of flowers behind it and room next to it for a wheelchair ---- */
+  apart(() => {
+    const k = zone(),
+      { x, way, end, d } = SEATS,
+      w = end - way
+    for (const s of [-1, 1]) {
+      const f = spotFrame(x, s * (way + w / 2), WEST)
+      solid(f, -w / 2, w / 2, -d / 2, d / 2)
+      vol(f, -w / 2, w / 2, -d / 2, d / 2, 0, 1)
+      put(f, () => {
+        k.box(0, 0, 0, w, 0.12, d, { c: '#e4d3ae', ink: PORT.stoneI })
+        k.box(0, 0.12, 0, w - 0.1, 0.36, d - 0.1, { c: PORT.stone, ink: PORT.stoneI })
+        k.box(0, 0.48, 0, w, 0.09, d, { c: '#fff8ea', ink: PORT.stoneI })
+        k.plate(rrect(w - 0.2, d - 0.2, 0.05, 1), 0.5, 0.585, {
+          c: '#7a5a3c',
+          ink: C.woodI,
+          w: 0.6,
+        })
+        // the town's tiles, on every side of it
+        for (const [turn, long, deep] of [
+          [0, w, d],
+          [Math.PI, w, d],
+          [Math.PI / 2, d, w],
+          [-Math.PI / 2, d, w],
+        ]) {
+          k.push().ry(turn)
+          const n = Math.floor((long - 0.26) / 0.23)
+          k.face(rrect(n * 0.23 + 0.04, 0.27, 0.02, 1, 0, 0.29), deep / 2 - 0.046, '#7a5a3c')
+          for (let i = 0; i < n; i++)
+            k.face(
+              rrect(0.19, 0.21, 0.02, 1, (i - (n - 1) / 2) * 0.23, 0.29),
+              deep / 2 - 0.04,
+              TILES[i % 4],
+            )
+          k.pop()
+        }
+        for (const z of [-0.14, 0.13])
+          parts.flowers(k, -w / 2 + 0.2, w / 2 - 0.2, 0.66, z, 11, [
+            '#ff8fa8',
+            '#ffd45e',
+            '#ffffff',
+            '#ef6a52',
+          ])
+        for (const u of [-1, 1]) {
+          k.push().move(u * (w / 2 - 0.36), 0.56, 0)
+          k.cyl(0, 0, 0, 0.045, 0.04, 0.62, 7, { c: '#a8693a', ink: C.woodI })
+          k.ball(0, 0.92, 0, 0.42, { c: C.leaf, ink: C.leafI, n: 12, m: 7 })
+          k.pop()
+        }
+      })
+      bench(x - 0.66, s * (way + 1.05), WEST)
+    }
+  })
 
   parts.build()
   parts.signs()

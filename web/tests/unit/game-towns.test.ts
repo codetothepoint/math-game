@@ -402,6 +402,7 @@ describe('the game with two towns', () => {
       'musical-cats',
       'party-tables',
       'pump',
+      'number-wall',
     ])
     dispatchEvent(new Event('pagehide'))
     expect(store.load()).toMatchObject({

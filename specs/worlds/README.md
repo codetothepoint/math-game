@@ -57,7 +57,7 @@ Names are shown to the player and used in the specs. Nothing else rests on them:
 
 | Tessera's town | Id | What is hidden in it |
 |----------------|----|----------------------|
-| Octus Valley (the owner's own) | `hearthbake` | Eight: its eight stalls are the corners of a cube |
+| Octus Valley (the owner's own) | `hearthbake` | Eight: it has eight stalls, and its round floor is cut into twice eight parts |
 | Port Myriad | `port-ledger` | A myriad, ten thousand: a hundred hundreds. Napier's Landing is the place in it where the boats tie up |
 | Evenwheel | `cogsworth` | A ring of cogs turns only if there is an even number of them |
 | Fourfair | `fairgrounds` | Four tents that need four colors |
@@ -71,7 +71,7 @@ Names are shown to the player and used in the specs. Nothing else rests on them:
 | Halflife Hollow | `growth` | Half-life: the time in which half of something fades away |
 | Outlier Butte | `data` | An outlier, a reading far from the rest; the butte stands far from the rest |
 
-The towns' shapes are `specs/design/world-04/places.md` §3 and §4, and `specs/design/world-09/places.md` §3. What each world is about, the line the star chart shows for it, is `about` in `worlds.yaml` **(proposal)**.
+The towns' shapes are `specs/design/world-04/places.md` §3 and `specs/design/world-09/places.md` §3. What each world is about, the line the star chart shows for it, is `about` in `worlds.yaml` **(proposal)**.
 
 A town's line on the world map is its `subject`. Where the towns stand is in the world's design folder (`specs/design/world-04/places.md`, `specs/design/world-09/places.md`).
 

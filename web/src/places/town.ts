@@ -48,7 +48,7 @@ export interface TownEnv {
     setAside(game: string, text: string): void
     play(effect: Effect, step?: number): void
   }
-  /** A toy or a puzzle, once the view has leaned in. */
+  /** A toy, a puzzle or a touch that leans in (TG-20), once the view has. */
   openGame(game: string, box: HTMLElement): Promise<StallGame>
   onRoom(stall: string | null): void
   /** AST-3R has gone aboard the town's ride: to the world map (TS-55). */

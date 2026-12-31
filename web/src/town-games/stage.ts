@@ -1,4 +1,4 @@
-// What every toy and puzzle stands on when the view has leaned in (specs/town-games.md §3): one drawing that fits any window, one
+// What every toy, puzzle and touch that leans in stands on (specs/town-games.md §3): one drawing that fits any window, one
 // finger, keys for a keyboard and a screen reader, and reactions that a tap hurries (TG-26).
 import { makeScope, type Scope } from '../drawing/scope.js'
 import type { StallGame } from '../stalls/types.ts'

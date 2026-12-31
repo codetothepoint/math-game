@@ -3,7 +3,7 @@
 import { lerp, type Step } from '../../town-games/stage.ts'
 import type { Rect, Shop } from '../shop/kind.ts'
 import { confetti, move } from '../shop/look.ts'
-import { sprites } from '../town-hall-errands/sprites.ts'
+import { sprites } from '../shared/sprites.ts'
 import { marks, scaleOf, under } from './along.ts'
 import { between, board, card, CLOSED, sign, slate } from './boards.ts'
 import { crowd } from './crowd.ts'

@@ -60,12 +60,12 @@ The owner, Dec 25: another town "would have a different look and feel, but would
 | Fourfair | The marks on a tape | Lays them end to end to measure |
 | Eulerwick | The degrees of a turn | Sweeps through them |
 
-A player sees it because every town has these, each in its own way:
+A player sees it because the towns have these, each in its own way:
 - **A floor at its heart**, laid in the town's own count: Octus Valley's round one in 16 equal parts, Port Myriad's square one in 100 slabs, Evenwheel's four that are cogs, 30, 24, 20 and 18 teeth, Fourfair's round one with 36 stones, a yard of inches.
-- **A tiled monument** beside that floor to someone who gave the world the town's math. Port Myriad's is Napier's rods. Evenwheel's is a wall of a hundred tiles sieved for its primes, to Eratosthenes. Fourfair's is a map in four colors, to Francis Guthrie. Octus Valley's would be the sliding picture (`places.md` §2.1) stood up as a tiled wall to al-Kashi, who wrote on decimals; the picture `thread.png` shows it so.
+- **A tiled monument** in three of them, to someone who gave the world the town's math. Evenwheel's is a wall of a hundred tiles sieved for its primes, to Eratosthenes. Fourfair's is a map in four colors, to Francis Guthrie. Octus Valley's is the wall with the sliding picture in it (`places.md` §2.1), to al-Kashi, who wrote on decimals.
 - **A roof or two that shows the work** done under it: the pizza in slices, the quilt, the roof of 23 tiles by 14.
 - **A chalk sign by each stall's door** with its job in its own notation (§3).
-- **The tile band:** a narrow edging of small square tiles in teal, cream, red and yellow, in that order, round the floor. Port Myriad has it from the start; Octus Valley's floor would get it when it is next worked on.
+- **The tile band:** a narrow edging of small square tiles in teal, cream, red and yellow, in that order, round the floor. Port Myriad has it round its flower beds as well; Octus Valley's floor would get it when it is next worked on.
 - **The river**, the same blue, with the same steamer on it.
 
 None of it is explained in the game (`specs/art-direction.md` AD-12). The pieces are always truly equal and truly as many as this says.
