@@ -202,11 +202,14 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       small(m.cog) +
       oval(0, 0, 6, 6, { fill: '#ffd35c', w: 3 }) +
       word(0, m.cog * TOOTH * 0.42 + 8, Math.min(26, 10 + m.cog * 1.4), String(m.cog))
+    // What the numbers count, as big as can be read in every window.
+    const teethSize = Math.min(32, Math.max(23, 13.3 * stage.view().dp))
     sum.innerHTML =
-      rect(-56, -84, 112, 168, 18, { fill: '#fff8e4' }) +
-      word(0, -20, 56, String(m.cog)) +
-      path('M-34 0H34', { w: 7 }) +
-      word(0, 56, 56, String(m.ring))
+      rect(-56, -73, 112, 157, 18, { fill: '#fff8e4' }) +
+      word(0, -23, 46, String(m.cog)) +
+      path('M-34 -10H34', { w: 7 }) +
+      word(0, 37, 46, String(m.ring)) +
+      word(0, 70, teethSize, 'teeth')
     done.innerHTML = m.stars
       .map((s, i) =>
         path(trace(...pairOf(s)).d, {
