@@ -295,7 +295,12 @@ describe('under the open notepad (TS-59, HS-22)', () => {
     expect(hidden()).toBe(true)
     layer.stall.show(true)
     expect(hidden()).toBe(false)
+    // SH-04: a second tap on Again, which was there a moment ago, opens nothing.
     press(CALC)
+    expect(layer.open).toBeNull()
+    run(0.7)
+    press(CALC)
+    expect(layer.open).toBe('calc')
     layer.stall.show(false)
     expect(layer.open).toBeNull()
     layer.stop()

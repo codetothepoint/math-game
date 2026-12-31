@@ -261,6 +261,11 @@ export const heatName = (g: Graph, r: Round): string =>
   SIGN.heat.find((s) => g.all.x + 9 + wide(s, g.size) + 8 < (signAt(g, r)?.x ?? g.edge)) ??
   SIGN.heat.at(-1) ??
   ''
+/** Where that is. */
+export function heatNameAt(g: Graph, r: Round): Rect {
+  const h = g.size * 1.2
+  return { x: g.all.x + 9, y: g.plot.y - g.size * 0.78 - h / 2, w: wide(heatName(g, r), g.size), h }
+}
 /** GL-02: each hour has its number, or where those would touch every second one does. */
 export const numbered = (g: Graph, r: Round): readonly number[] => {
   const by = g.x(1) - g.x(0) < wide(String(r.end), g.size) + 4 ? 2 : 1

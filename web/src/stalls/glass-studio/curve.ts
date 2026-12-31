@@ -3,7 +3,18 @@
 import type { Point } from '../../town-games/stage.ts'
 import type { Rect } from '../shop/kind.ts'
 import { wide } from '../shop/pen.ts'
-import { about, clamp, crosses, meets, offAt, round, shutAt, type Graph } from './graph.ts'
+import {
+  about,
+  clamp,
+  crosses,
+  heatNameAt,
+  meets,
+  offAt,
+  round,
+  shutAt,
+  signAt,
+  type Graph,
+} from './graph.ts'
 import { alone, COOL, lastOf, NOTCH, spotsOf, type Plan, type Round } from './rules.ts'
 import { SIGN } from './words.ts'
 
@@ -38,7 +49,14 @@ export function hoursAlone(g: Graph, r: Round, plan: Plan): readonly Hour[] {
   const dots = curveOf(g, r, plan, 1)
   const [knob, ...rest] = dots
   if (!knob) return []
-  const taken: Rect[] = [offAt(g, plan), round(knob, g.r), ...rest.map((p) => round(p, 5))]
+  const sign = signAt(g, r)
+  const taken: Rect[] = [
+    offAt(g, plan),
+    round(knob, g.r),
+    ...rest.map((p) => round(p, 5)),
+    heatNameAt(g, r),
+    ...(sign ? [sign] : []),
+  ]
   const right = Math.min(g.edge, g.side) - 1
   let full = false
   return dots.map((at, k): Hour => {
@@ -48,7 +66,11 @@ export function hoursAlone(g: Graph, r: Round, plan: Plan): readonly Hour[] {
     // is in the way of all that, under it to the left. From the third hour on it is over its dot or not there, nor any after it.
     const ways: readonly Point[] =
       k === 0
-        ? [{ x: at.x - w / 2 + 12, y: at.y - g.r - g.size * 1.25 }]
+        ? [
+            { x: at.x - w / 2 + 12, y: at.y - g.r - g.size * 1.25 },
+            // Too near the top for that: beside it, where the curve has gone down.
+            { x: at.x + g.r + 4, y: at.y - h * 0.8 },
+          ]
         : [
             { x: at.x - w / 2 + 5, y: at.y - h - 7 },
             { x: at.x + 6, y: at.y - h - 3 },

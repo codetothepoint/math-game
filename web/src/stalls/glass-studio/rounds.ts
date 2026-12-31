@@ -235,7 +235,7 @@ const POOLS: Readonly<Record<Level, Pool>> = {
     },
   },
   5: {
-    first: rule('bowl', 800, [50, 100], THREE_QUARTERS, 500, 5, [5, 700]),
+    first: rule('bowl', 800, [50, 100], THREE_QUARTERS, 500, 5, [6, 700]),
     steps: {
       0: [
         rule('vase', 700, [50, 200], HALF, 500, 5, [6, 600]),
@@ -247,7 +247,7 @@ const POOLS: Readonly<Record<Level, Pool>> = {
       1: [
         rule('paperweight', 800, [50, 100], TWO_THIRDS, 400, 6, [9, 250]),
         rule('bowl', 500, [100, 150], FOUR_FIFTHS, 600, 3, [6, 400]),
-        rule('vase', 700, [50, 150], TWO_THIRDS, 550, 5, [5, 700]),
+        rule('vase', 700, [50, 150], TWO_THIRDS, 550, 5, [6, 700]),
         rule('cup', 700, [50, 200], THREE_FIFTHS, 600, 4.5, [7, 450]),
         rule('plate', 600, [50, 100], THREE_QUARTERS, 500, 7, [8, 550]),
       ],

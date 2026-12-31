@@ -275,7 +275,7 @@ describe('level 5: the gas off as early as it can (GL-23, GL-24, GL-27b)', () =>
     // The first one shows what is new.
     expect(judge(first(5), openingOf(first(5))).kind).toBe('alone')
     // Its hour isn't the one either.
-    expect(many(five.filter((r) => gasOf(r).opens.h === r.least).length)).toBeLessThanOrEqual(1 / 8)
+    expect(five.filter((r) => gasOf(r).opens.h === r.least).map((r) => r.id)).toEqual([])
   })
   it('as cool as the limits let it be by some hour is hardly ever right', () => {
     for (let h = 1; h <= 10; h += STEP) {
@@ -287,13 +287,13 @@ describe('level 5: the gas off as early as it can (GL-23, GL-24, GL-27b)', () =>
       })
       expect(many(won.length), String(h)).toBeLessThanOrEqual(0.25)
     }
-    // And by the hour that it opens with.
+    // And by the hour that it opens with: never.
     const won = five.filter((r) => {
       const all = [...plans(r)].filter((p) => last(p) === gasOf(r).opens.h)
       const least = Math.min(...all.map((p) => lastOf(p).t))
       return all.some((p) => lastOf(p).t === least && isRight(r, p))
     })
-    expect(many(won.length)).toBeLessThanOrEqual(1 / 8)
+    expect(won.map((r) => r.id)).toEqual([])
   })
 })
 

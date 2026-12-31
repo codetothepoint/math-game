@@ -5,9 +5,11 @@ import { hoursAlone, namedAt } from '../../src/stalls/glass-studio/curve.ts'
 import {
   coolAt,
   graphOf,
+  heatNameAt,
   meets,
   numbered,
   offAt,
+  signAt,
   type Graph,
 } from '../../src/stalls/glass-studio/graph.ts'
 import { art } from '../../src/stalls/glass-studio/lessons.ts'
@@ -546,6 +548,27 @@ describe('on the graph (GL-02, GL-04, GL-40)', () => {
         expect(meets(calc, own), `${window.join(' by ')}: ${r.id}`).toBe(false)
       }
     }
+  })
+  it('a heat by the gas going off very hot is on neither the graph’s name nor its sign', () => {
+    for (const window of [...PLAYED, [640, 360], [667, 375], [360, 640]] as const)
+      for (const level of [4, 5] as const)
+        for (const r of ROUNDS.pool(level))
+          for (const [h, t] of [
+            [1, 900],
+            [1, 850],
+            [3, 900],
+            [4, 850],
+          ] as const) {
+            const g = at(window, r)
+            const plan = [
+              { h: 0.5, t: 900 },
+              { h, t },
+            ]
+            const over = [heatNameAt(g, r), signAt(g, r)].filter((q) => q !== null)
+            for (const { word } of hoursAlone(g, r, plan))
+              for (const q of over)
+                if (word) expect(meets(word, q), `${window.join(' by ')}: ${r.id}`).toBe(false)
+          }
   })
   it('the limits and the rule stand the same after a run as before it', () => {
     for (const window of PLAYED)
