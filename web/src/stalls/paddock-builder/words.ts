@@ -47,10 +47,12 @@ export const OPENINGS = {
 } as const
 export function openingOf(p: Pen): string {
   const [a, b] = [herdAt(p, 0).who, herdAt(p, 1).who]
-  return OPENINGS[p.level]
-    .replace('Goats', big(more(a)))
-    .replace('goat', one(a))
-    .replace('sheep', more(b))
+  const said: Readonly<Record<string, string>> = {
+    Goats: big(more(a)),
+    goat: one(a),
+    sheep: more(b),
+  }
+  return OPENINGS[p.level].replace(/Goats|goat|sheep/g, (w) => said[w] ?? w)
 }
 
 // ── what Wangari says (§3) ──

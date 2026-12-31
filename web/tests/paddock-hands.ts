@@ -9,7 +9,10 @@ import {
 } from '../src/stalls/paddock-builder/rounds.ts'
 import { NAME } from '../src/stalls/paddock-builder/words.ts'
 import type { Level } from '../src/stalls/shop/climb.ts'
-import type { Stand } from './shop-stand.ts'
+import * as part from '../src/stalls/paddock-builder/open.ts'
+import { place, plan, type Plan } from '../src/stalls/paddock-builder/plan.ts'
+import { shapeOf } from '../src/stalls/shop/shop.ts'
+import { kept, open, run, WINDOWS, type Stand } from './shop-stand.ts'
 
 export function penOf(level: Level, id: string = ROUNDS.fixed[level]): Pen {
   const p = ROUNDS.pool(level).find((r) => r.id === id)
@@ -55,4 +58,33 @@ export function play(g: Stand): void {
   const { level, id } = (g.state() as { unfinished: { level: Level; id: string } }).unfinished
   const p = penOf(level, id)
   bring(g, answer(p), stands(p, [globalThis.innerWidth, globalThis.innerHeight]))
+}
+
+export type Size = readonly [number, number]
+/** FR-03: the five of every shop, and the unfolded phone both ways. */
+export const ALL: Readonly<Record<string, Size>> = {
+  ...WINDOWS,
+  open: [1000, 900],
+  upright: [900, 1000],
+}
+/** Where everything is, as the stall works it out. */
+export function planOf(p: Pen, [W, H]: Size): Plan {
+  const none = { top: 0, right: 0, bottom: 0, left: 0 }
+  const view = { left: 0, top: 0, right: W, bottom: H, dp: 1, tall: H > W, safe: none }
+  const shape = shapeOf(W, H)
+  const at = place(view, shape)
+  return plan({ shape, view, play: at.play, corner: at.corner }, p)
+}
+export const stand = (
+  level: Level,
+  window: Size,
+  work: Partial<Work> | null = null,
+  id?: string,
+): Stand => {
+  const g = open(part, {
+    window,
+    kept: kept(level, id ?? ROUNDS.fixed[level], work ? { work: { ...START, ...work } } : {}),
+  })
+  run(0.3)
+  return g
 }

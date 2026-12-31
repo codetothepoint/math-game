@@ -61,6 +61,7 @@ type Held =
       stuck: boolean
     }
   | { readonly what: 'roll'; readonly i: number; readonly start: Point; at: Point; moved: boolean }
+  | { readonly what: 'less' | 'more'; at: Point; moved: boolean }
 
 function make(shop: Shop): ShopGame<Pen> {
   const { stage } = shop
@@ -105,6 +106,8 @@ function make(shop: Shop): ShopGame<Pen> {
   let missed: Work | null = null
   let stale = false
   let called = 0
+  /** The job was told before there was a window, which says which way the field lies. */
+  let blind = false
 
   const now = (): Pen => {
     if (!pen) throw new Error('no round')
@@ -444,7 +447,16 @@ function make(shop: Shop): ShopGame<Pen> {
       held = null
       if (!live()) return
       const g = now()
-      const { field: f, ground: d, shelf } = p()
+      const { field: f, ground: d, shelf, less, more } = p()
+      if (g.job === 'sized')
+        for (const [what, r] of [
+          ['less', less],
+          ['more', more],
+        ] as const)
+          if (within(r, a, 5)) {
+            held = { what, at: a, moved: false }
+            return
+          }
       const what = under(a)
       const hold = (what: 'corner' | 'mid' | 'far', dx: number, dy: number): void => {
         held = { what, dx, dy, was: work, start: a, at: a, moved: false, stuck: false }
@@ -475,7 +487,7 @@ function make(shop: Shop): ShopGame<Pen> {
     },
     move(a) {
       const h = held
-      if (!h || !live()) return
+      if (!h || !live() || !('start' in h)) return
       if (!h.moved) {
         h.moved = true
         shop.play('lift')
@@ -516,6 +528,12 @@ function make(shop: Shop): ShopGame<Pen> {
       if (!h || !live()) return
       const g = now()
       const { field: f, ground: d } = p()
+      if (!('start' in h)) {
+        const { less, more } = p()
+        if (within(h.what === 'less' ? less : more, a, 14))
+          toFar(work.far + (h.what === 'less' ? -1 : 1))
+        return
+      }
       if (h.what === 'roll') {
         if (!far || overGround({ ...h, at: a })) take(h.i)
         else {
@@ -554,9 +572,15 @@ function make(shop: Shop): ShopGame<Pen> {
       const h = held
       held = null
       if (!pen || show || !h) return
-      if (h.what !== 'roll') set(h.was)
+      if ('was' in h) set(h.was)
       refresh()
     },
+  }
+
+  function told(): string {
+    if (!pen) return ''
+    blind = q === null
+    return `${NAME.job(pen)} ${NAME.made(pen, work, q?.field.turned ?? false)}`
   }
 
   return {
@@ -575,7 +599,7 @@ function make(shop: Shop): ShopGame<Pen> {
     },
     opening: () => openingOf(now()),
     foot: () => footOf(now()),
-    told: () => (pen ? `${NAME.job(pen)} ${NAME.made(pen, work, q?.field.turned ?? false)}` : ''),
+    told,
     reads: () => {
       const g = now()
       const { field: f, herds, roll, order, shelf, ground: d } = p()
@@ -623,7 +647,9 @@ function make(shop: Shop): ShopGame<Pen> {
     layout() {
       held = null
       q = null
-      if (pen) refresh()
+      if (!pen) return
+      refresh()
+      if (blind && live()) shop.say(`${openingOf(pen)} ${told()}`)
     },
     frame(dt) {
       if (!pen) return false
