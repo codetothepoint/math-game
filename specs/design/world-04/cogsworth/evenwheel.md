@@ -47,7 +47,7 @@ The middles are worked out from the teeth (`web/src/places/cogsworth/land.js`): 
 | Garden Plots | a potting shed, its front (20.9, 5.3), facing south, and its beds south and east of it | A low green wooden shed with glass in its roof, far enough out that it hides no cog. Three beds of twelve: 1 by 12 along the fence, 2 by 6, 3 by 4; and thirteen cabbages in one long row |
 | Feed Barn | its front (-16, 7.2), facing east | A big red barn with a white-edged gambrel roof and a hayloft door; beside it, to the south, a shed a third as long. Its wide doors are always open, and George deals with everyone right in front of them, so it is a stall out in the open: AST-3R stops there and rolls no further |
 | The paddock | south-west of the barn, x -35 to -14.8, z 15.4 to 24.6 | Fenced all round, with a fence across it at x = -23.6 and the stile's gap in that. The horse and the pony are on the west side of it, with a trough each |
-| The sieve wall | behind the ring between the tower and the Hall, (-3, -18.9), facing south and a little east | The town's tiled monument (§4), with a bed of flowers before it and a bench |
+| The sieve wall | behind the ring between the tower and the Hall, (-3, -18.9), facing south and a little east | The town's tiled monument (§4), with a bed of flowers before it, open grass before that, and a bench beside it. It is the number wall (§6) |
 | The festival's tables | on the Hall's lawn by the river, x 22 to 31.5, z -14.2 to -8.5 | Six, five of them pushed together, beside a string of bunting (§6). South of them, as far as the potting shed, is open lawn with two trees |
 | The middle | (0, 0), a small round place among lawns | The cog bench (§6) stands there, with room on every side |
 | The river | along the east, its west bank from x = 32 at the landing to about 37 | The great river, about 9 wide here, with green country beyond |
@@ -93,7 +93,7 @@ Named as TS-42 says, cast as AD-08 says.
 | | Norbert | Norbert Rillieux, engineer | A Creole man with a short beard and a green waistcoat, in and out of the tower |
 
 ## 6. Small games
-Four puzzles and five surprises: `specs/games/w04-cogsworth.md`.
+Four puzzles and six surprises: `specs/games/w04-cogsworth.md`.
 
 | | Game | Where (x, z) | What it belongs to |
 |---|------|--------------|--------------------|
@@ -106,5 +106,6 @@ Four puzzles and five surprises: `specs/games/w04-cogsworth.md`.
 | 7 | Musical cats | (16, -13.6) | Five painted chairs and a gramophone put out for the festival, beside the Hall |
 | 8 | Party tables | the tables on the Hall's lawn, about (25, -11.4); AST-3R stops at (24.5, -13.5), at the edge of the way | The festival's tables. A goose has a chair at the one that stands apart |
 | 9 | Pump | the pool at (-6.24, 6.45), the exact middle of the barn's cog; the pump stands beside it, on the side away from the usual view and a little to the left, its spout over the rim | The barn cog's pool, about 2 across, with room in it for sixteen ducklings, whose square lies along the screen in the usual view. They come from the south-west |
+| 10 | Number wall | the front of the sieve wall at (-3, -18.9); AST-3R stops at (-2.55, -16.9), before its bed of flowers | The sieve wall. Now and then the multiples of a number glint on it, one after another |
 
-All nine together are about 60,500 triangles and six draw calls, on the town's 607,000 and 267.
+All ten together are about 60,500 triangles and six draw calls, on the town's 607,000 and 267. The number wall's lights are painted on one clear pane before it: two triangles, and one more draw call, only while something on it is lit.

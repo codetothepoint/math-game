@@ -1,31 +1,22 @@
 import { disc, rrect } from '../../drawing/kit.js'
+import { PRIME, SIEVED, inkOf, tone } from '../../town-games/number-wall/wall.ts'
 import { C } from '../town/parts.js'
 import { SIEVE } from './land.js'
 import { BAND, WHEEL } from './parts.js'
 // The sieve wall: a hundred tiles in ten rows, to Eratosthenes, who sieved out the primes. Each is colored by the smallest prime that
-// goes into it, and what falls through every sieve stays cream (specs/design/world-04/cogsworth/evenwheel.md §4). It says none of this.
+// goes into it, and what falls through every sieve stays cream (specs/design/world-04/cogsworth/evenwheel.md §4). It says none of this. Its tiles
+// are the number wall as well (./games/number-wall.js).
 
-/** The color of a tile. A prime is the cream it was before any sieve; 1 is neither. */
-export const SIEVED = { 2: '#2f9c93', 3: '#d95b45', 5: '#fbc84a', 7: '#4f7fb8' }
-export const PRIME = '#fff6e0',
-  ONE = '#d9a520'
-export const tone = (n) => {
-  if (n === 1) return ONE
-  const p = [2, 3, 5, 7].find((p) => n % p === 0)
-  return !p || p === n ? PRIME : SIEVED[p]
-}
 /** The rows on its back, each from 1 to 20: what the sieve of one prime takes out, and last what all four of them leave. */
 export const ROWS = [2, 3, 5, 7, null],
   toneBehind = (p, n) => (p ? (n % p === 0 && n > p ? SIEVED[p] : PRIME) : tone(n))
-const INK = { [PRIME]: '#7a5230', [ONE]: '#fffaf0', '#fbc84a': '#6e4606' }
 
 export function buildSieve(town) {
   const { zone, put, solid, vol, spotFrame, paint, flowers, bench } = town
   const k = zone(),
     f = spotFrame(SIEVE.x, SIEVE.z, SIEVE.a),
-    T = 0.44,
+    { tile: T, y: Y } = SIEVE,
     side = T * 10,
-    Y = 0.98, // where the tiles begin
     stone = { c: WHEEL.cream, ink: C.stoneL }
   put(f, () => {
     k.box(0, 0, -0.1, side + 1.7, 0.26, 1.5, { c: C.stone, ink: C.stoneL })
@@ -71,7 +62,7 @@ export function buildSieve(town) {
       c.textBaseline = 'middle'
       c.font = `700 ${t * 0.42}px Fredoka, "Trebuchet MS", sans-serif`
       for (let n = 1; n <= 100; n++) {
-        c.fillStyle = INK[tone(n)] ?? '#fffaf0'
+        c.fillStyle = inkOf(n)
         c.fillText(String(n), (((n - 1) % 10) + 0.5) * t, (Math.floor((n - 1) / 10) + 0.54) * t)
       }
     })

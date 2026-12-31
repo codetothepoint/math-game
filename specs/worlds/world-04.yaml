@@ -141,6 +141,10 @@ towns:
         name: Pump
         kind: touch
         echoes: garden-plots
+      - id: number-wall
+        name: Number wall
+        kind: touch
+        echoes: garden-plots
   - id: hearthbake
     name: Octus Valley
     subject: Fractions and decimals

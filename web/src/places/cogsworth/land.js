@@ -37,8 +37,8 @@ export const HALL = { x: 9.9, z: -18.6, w: 10, d: 6, a: 0, porch: 1.7 }
 export const SHED = { x: 20.9, z: 5.3, w: 6.4, d: 3.8, a: 0 }
 export const BARN = { x: -16, z: 7.2, w: 7.4, d: 9, a: Math.PI / 2 }
 
-/** The sieve wall, a hundred tiles behind the ring. */
-export const SIEVE = { x: -3, z: -18.9, a: 0.22 }
+/** The sieve wall, a hundred tiles behind the ring: how big each is, and how high the lowest of them begin. */
+export const SIEVE = { x: -3, z: -18.9, a: 0.22, tile: 0.44, y: 0.98 }
 
 /* ---- the paddock: a fence all round, and one across it with a gap for the stile ---- */
 export const PADDOCK = { x0: -35, x1: -14.8, z0: 15.4, z1: 24.6, across: -23.6, stile: 17.6 }
@@ -58,6 +58,8 @@ export const SPOTS = {
   /** The festival's tables, on the Hall's lawn. */
   tables: { x: 25, z: -11.4, from: [24.5, -13.5] },
   cats: { x: 16, z: -13.6, r: 1.5 },
+  /** The sieve wall's front, over its bed of flowers. */
+  wall: { x: SIEVE.x, z: SIEVE.z, from: [-2.55, -16.9] },
   /** The gap in the fence across the paddock, 1.6 wide, and the grass on both sides of it. */
   stile: { x: PADDOCK.across, z: PADDOCK.stile, from: [PADDOCK.across, PADDOCK.z0 - 1] },
   /** Thirteen in a row along x, `step` apart. */
