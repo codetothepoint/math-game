@@ -27,7 +27,7 @@ Marks are those of `specs/towns-and-stalls.md` §5.1: **(owner, *date*)** is his
 - TG-16: **Light.** All of a town's games together add little enough drawing that the town moves as smoothly with them as without **(proposal: at most a tenth more triangles and a sixth more draw calls than the town alone)**.
 - TG-17: **At home in the town.** A game is part of something the town would have anyway, and looks as if it had always been there; it is never set down on an open patch by itself. After playing them all, the owner found them "placed in relatively random spots" and asked "to incorporate the games a bit more into the features of the town": the sliding picture, he said, "would be perfect as a feature on a tiled wall that serves as a monument to something". **(owner, Dec 25)** So, for each game, ask what in this town it would naturally belong to, and build that too: the shed for the rain barrel, the playground for the seesaw. **(proposal, the rest)**
   - Each has room of its own. No two that open up close are side by side, and none crowds a stall.
-  - It is in plain sight from the usual view (TS-52), and from at least half of the way round.
+  - It is in plain sight from the usual view (TS-52), and from at least half of the way round. One that is let into a wall or built onto a house is seen from wherever that front faces instead.
   - When a town is laid out again, a player whose saved spot now has something on it is set down at the nearest free one.
 
 ## 3. Up close

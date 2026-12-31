@@ -1,59 +1,61 @@
 import { height, NEW, read, rings } from '../../../town-games/ring-the-bell/bell.ts'
 import { C } from '../../world-09/look.js'
-// Where the Timber Lab tries how springy its wood is: a thick plank, a tall ruler, a ball and a bell (specs/games/w09-growth.md
-// GG-201, GG-202). A centimeter of the game is a centimeter of the town.
-export const at = { x: -21.15, z: -6.75 },
-  stand = [-21.15, -5.05]
-const [W, D, TOP] = [2.7, 0.62, 0.34],
+import { BAY } from '../shops.js'
+// The bounce test in the Timber Lab's open bay (../shops.js): a stretch of gym floor, a post with a scale on it, an arm on that post
+// with a tennis ball in it, and a bell (specs/games/w09-growth.md GG-201, GG-202).
+const { f: F } = BAY,
+  /** Where the ball comes down, along the floor and across it, in the shop's own places. */
+  LINE = -0.3,
+  POST = BAY.x0 + 0.56,
+  /** Where the bounces are, clear of the post. */
+  MIDDLE = (POST + BAY.x1) / 2 + 0.15,
   /** Where the ball is dropped, and where each bounce comes down again: a little less far each time. */
-  FALL = -1.02,
-  DOWN = [-0.88, 0, 0.62, 1.05, 1.28],
-  CM = 0.01,
-  BALL = 0.14 // across
-export const solids = [{ x: at.x, z: at.z, a: 0, w: W / 2, d: D / 2 }]
-export const box = { x: at.x, z: at.z, a: 0, w: W / 2, d: D / 2, h: 2.5 }
+  FALL = POST + 0.24,
+  DOWN = [0.08, 0.74, 1.18, 1.48, 1.68].map((u) => FALL + u),
+  [X, Z] = F.w(MIDDLE, LINE)
+/** A meter is 0.8 here: a unit is a little more than a meter. */
+export const CM = 0.008
+const BALL = 0.13, // across
+  TOP = BAY.floor,
+  turn = { ry: F.a }
+export const at = { x: X, z: Z },
+  /** To the left of it, so that from the usual view AST-3R hides neither the post nor the bell. */
+  stand = F.w(MIDDLE - 1.01, LINE + 1.95)
+/** The front of the floor, as far as the shop's wall. The back of the bay is the shop's own. */
+const [U0, U1, V0, V1] = [BAY.x0, BAY.x1 - 0.06, BAY.z0 + 0.62, BAY.z1],
+  [SX, SZ] = F.w((U0 + U1) / 2, (V0 + V1) / 2)
+export const solids = [{ x: SX, z: SZ, a: F.a, w: (U1 - U0) / 2, d: (V1 - V0) / 2 }]
+/** As high as the ball waits. */
+export const box = { x: SX, z: SZ, a: F.a, w: (U1 - U0) / 2, d: 0.5, h: 0.8 }
 
 export function still(k) {
-  const wood = { c: C.wood, ink: C.woodI }
-  // two trestles and the plank
-  for (const u of [-1, 1]) k.box(u, 0, 0, 0.2, TOP - 0.12, D - 0.1, { ...wood, c: C.wood2 })
-  k.box(0, TOP - 0.12, 0, W, 0.12, D, { ...wood, tc: '#d3ac82' })
-  // the rings in its end
-  for (const r of [0.02, 0.04])
-    k.path(
-      Array.from({ length: 9 }, (_, i) => {
-        const a = (i / 8) * Math.PI * 2
-        return [W / 2 + 0.004, TOP - 0.06 + Math.sin(a) * r, Math.cos(a) * r * 3]
-      }),
-      C.woodI,
-      0.4,
-    )
-  // the ruler, two meters of it
-  k.box(FALL - 0.2, TOP, -0.18, 0.2, 2.2, 0.06, { c: C.white, ink: C.stoneI, w: 0.8 })
-  // nothing is where the top of a ball is that lies on the plank
-  for (let cm = 0; cm <= 200; cm += 10) {
-    const y = TOP + BALL + cm * CM
-    for (const s of [-1, 1])
-      k.seg(
-        [FALL - 0.2 + (cm % 50 ? 0.02 : -0.08), y, -0.18 + s * 0.032],
-        [FALL - 0.11, y, -0.18 + s * 0.032],
-        C.stoneI,
-        cm % 50 ? 0.5 : 0.9,
-      )
+  const post = { c: '#fffdf6', ink: C.stoneI, w: 0.8 }
+  k.push()
+    .move(0, F.y - at.y, 0)
+    .ry(F.a)
+    .move(POST - MIDDLE, 0, 0)
+  // the post, two meters of it, on a steel foot
+  k.box(0, TOP, -0.02, 0.34, 0.035, 0.3, { c: C.steel, ink: C.steelI, w: 0.7 })
+  k.box(0, TOP + 0.03, -0.02, 0.22, 200 * CM + BALL + 0.05, 0.08, post)
+  // red and white by turns, ten centimeters each. Nothing is where the top of a ball is that lies on the floor
+  for (let cm = 0; cm < 200; cm += 20) {
+    const y = TOP + BALL + cm * CM,
+      band = [
+        [-0.1, y],
+        [0.1, y],
+        [0.1, y + 10 * CM],
+        [-0.1, y + 10 * CM],
+      ]
+    k.face(band, 0.025, '#e2603f')
+    k.push().move(0, 0, -0.04).ry(Math.PI).face(band, 0.025, '#e2603f').pop()
   }
-  // spare balls in a tin
-  k.cyl(0.35, 0, 0.02, 0.13, 0.14, 0.18, 12, { c: C.slate, ink: C.slateI, w: 0.7 })
-  for (const [u, v] of [
-    [0.3, 0.05],
-    [0.41, -0.02],
-  ])
-    k.ball(u, 0.2, v, 0.06, { c: C.clay, ink: C.clayI, n: 9, m: 6, w: 0.6 })
+  k.pop()
 }
+/** The bell's own stand: up from the floor behind it, and over it. */
 function gallows(k) {
-  const post = { c: C.steel, ink: C.steelI, w: 0.7 }
-  // up beside the bell and over it; the part under the plank is out of sight
-  k.rod([0, -0.05, -0.2], [0, 0.3, -0.2], 0.02, 7, post)
-  k.rod([0, 0.3, -0.2], [0, 0.3, 0], 0.016, 7, post)
+  const steel = { c: C.steel, ink: C.steelI, w: 0.7 }
+  k.rod([0, -0.05, -0.2], [0, 0.3, -0.2], 0.02, 7, steel)
+  k.rod([0, 0.3, -0.2], [0, 0.3, 0], 0.016, 7, steel)
 }
 const bell = (k) =>
   k.lathe(
@@ -70,14 +72,34 @@ const bell = (k) =>
     12,
     { c: C.gold2, ink: C.goldI, w: 0.7 },
   )
-const ball = (k) => k.ball(0, 0, 0, 0.07, { c: C.clay, ink: C.clayI, n: 12, m: 8, w: 0.8 })
-const hand = (k) => {
-  k.box(-0.11, -0.115, -0.1, 0.24, 0.03, 0.16, { c: C.gold, ink: C.goldI, w: 0.6 })
+const ball = (k) => {
+  const r = BALL / 2
+  k.ball(0, 0, 0, r, { c: '#ecff70', ink: '#5b6b1c', n: 12, m: 8, w: 0.8 })
+  // its seam. The ball is paler than up close, for the shade under the roof
+  k.path(
+    Array.from({ length: 9 }, (_, i) => {
+      const a = (i / 8 - 0.5) * 2.4
+      return [
+        -r * 0.35 + Math.cos(a) * r * 0.2,
+        Math.sin(a) * r * 0.9,
+        r * 0.95 - Math.abs(a) * r * 0.36,
+      ]
+    }),
+    '#ffffff',
+    0.7,
+  )
+}
+/** The arm that slides up and down the post: a collar round it, and a clip over the ball. */
+const arm = (k) => {
+  const gold = { c: C.gold, ink: C.goldI, w: 0.6 }
+  k.box(-0.24, -0.05, -0.02, 0.26, 0.1, 0.13, gold)
+  k.rod([-0.12, 0.02, 0], [-0.02, BALL / 2 + 0.02, 0], 0.018, 6, gold)
+  k.ball(0, BALL / 2 + 0.015, 0, 0.035, { ...gold, n: 7, m: 5 })
 }
 
 export function make({ add, calm, play }) {
   const [holds, round, frame, rung, post] = [
-    add(hand),
+    add(arm),
     add(ball),
     add(gallows),
     add(bell),
@@ -85,20 +107,27 @@ export function make({ add, calm, play }) {
       k.rod([0, 0, -0.2], [0, 0.62, -0.2], 0.024, 7, { c: C.steel, ink: C.steelI, w: 0.7 }),
     ),
   ]
+  for (const part of [holds, round, frame, rung, post]) part.rotation.y = turn.ry
   let b = NEW,
     t = 9,
     beat = 0,
     rang = 99
-  const X = () => at.x + (DOWN[b.bounce - 1] + DOWN[b.bounce]) / 2,
+  const floor = F.y + TOP,
+    /** Puts a part so far along the floor, and so high over it. */
+    put = (part, x, up) => {
+      const [u, v] = F.w(x, LINE)
+      part.position.set(u, floor + up, v)
+    },
     // seconds a fall from here takes, slower than a real one, so that it can be followed
     fall = (cm) => 0.055 * Math.sqrt(cm)
   function settle() {
-    const y = at.y + TOP + b.bell * CM
-    rung.position.set(X(), y + 0.14, at.z)
-    frame.position.set(X(), y + 0.05, at.z)
-    post.position.set(X(), at.y + TOP, at.z)
-    post.scale.y = Math.max(0.1, (b.bell * CM + 0.36) / 0.62)
-    holds.position.set(at.x + FALL, at.y + TOP + b.from * CM + 0.07, at.z)
+    const x = (DOWN[b.bounce - 1] + DOWN[b.bounce]) / 2,
+      up = b.bell * CM
+    put(rung, x, up + BALL)
+    put(frame, x, up + BALL - 0.09)
+    put(post, x, 0)
+    post.scale.y = Math.max(0.1, (up + BALL + 0.22) / 0.62)
+    put(holds, FALL, b.from * CM + BALL / 2)
   }
   /** Where the ball is, so many seconds after it was let go: down, up and down again, half as high each time. */
   function where(s) {
@@ -125,6 +154,8 @@ export function make({ add, calm, play }) {
       t = 99
       settle()
     },
+    /** All of the bay, up to its roof, is a tap on it. */
+    boxes: () => [{ ...box, y: at.y, h: 2.35 }],
     /** It drops by itself, from wherever it was left, and rings or doesn't. */
     stir() {
       t = 0
@@ -145,7 +176,7 @@ export function make({ add, calm, play }) {
       }
       rung.rotation.z = rang < 1.2 ? Math.sin(rang * 24) * 0.3 * (1 - rang / 1.2) : 0
       const [x, cm] = p ?? [FALL, b.from]
-      round.position.set(at.x + x, at.y + TOP + cm * CM + 0.07, at.z)
+      put(round, x, cm * CM + BALL / 2)
     },
   }
 }

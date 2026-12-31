@@ -2,13 +2,17 @@
 // they stand there, and its tiny touches at work.
 import { pad } from '../../src/places/growth/games/almost-frog.js'
 import { clamp } from '../../src/places/town/copies.js'
+import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { buildCountry } from '../../src/places/growth/country.js'
 import { GROWING, LAB, SAMPLES } from '../../src/places/growth/days.js'
+import { CABINET } from '../../src/places/growth/culture.js'
 import { POND } from '../../src/places/growth/garden.js'
 import { PROPS, setOut } from '../../src/places/growth/games/index.js'
+import { CM } from '../../src/places/growth/games/ring-the-bell.js'
 import { STALLS, beside, height } from '../../src/places/growth/land.js'
 import { buildTown } from '../../src/places/growth/town.js'
+import { PITCH } from '../../src/places/hearthbake/figures.js'
 import { byThemselves, theyStand } from '../town-games-stand.js'
 
 const HOLLOW = { world: 9, id: 'growth', buildTown, setOut }
@@ -22,7 +26,7 @@ theyStand(
     it('TG-05, TG-17: the dish is at the Culture Room’s, the bell at the Timber Lab’s, the paper at Fine Print’s', () => {
       const { games } = at()
       for (const [id, stall, far] of [
-        ['amoeba-dish', 'culture', 15],
+        ['amoeba-dish', 'culture', 5],
         ['ring-the-bell', 'timber', 5],
         ['folding-paper', 'print', 5],
       ]) {
@@ -31,6 +35,31 @@ theyStand(
         expect(away(stall), id).toBeLessThan(far)
         const nearest = Object.keys(STALLS).sort((a, b) => away(a) - away(b))[0]
         expect(nearest, id).toBe(stall)
+      }
+    })
+
+    it('TG-17, GG-108: the dish in its cabinet is in sight from in front, and a little to either side', () => {
+      const { games, town } = at()
+      const ray = new THREE.Raycaster()
+      ray.far = 60
+      town.root.updateMatrixWorld(true)
+      const solid = []
+      town.root.traverse((o) => {
+        if (o.kit && o.body) solid.push(o.body)
+      })
+      for (const o of solid) o.material.side = THREE.DoubleSide
+      const [x, z] = STALLS.culture.f.w(CABINET.x, CABINET.dish.z)
+      for (const turn of [0, -0.4, 0.4]) {
+        ray.ray.origin.set(x, games.get('amoeba-dish').at.y + CABINET.shelf + 0.2, z)
+        ray.ray.direction.set(
+          Math.sin(turn) * Math.cos(PITCH),
+          Math.sin(PITCH),
+          Math.cos(turn) * Math.cos(PITCH),
+        )
+        expect(
+          ray.intersectObjects(solid, false).map((h) => h.distance),
+          `from ${turn}`,
+        ).toEqual([])
       }
     })
 
@@ -323,7 +352,7 @@ describe('Halflife Hollow’s tiny touches', () => {
     expect(did).toEqual([])
   })
 
-  it('GG-204: left at the right height, the bench by the Timber Lab rings its bell when it stirs, and from another it doesn’t', () => {
+  it('GG-204: left at the right height, the Timber Lab’s bay rings its bell when it stirs, and from another it doesn’t', () => {
     for (const [text, rings] of [
       ['3:20:160', 1],
       ['3:20:100', 0],
@@ -344,7 +373,7 @@ describe('Halflife Hollow’s tiny touches', () => {
         expect(prop.solids?.length, id).toBeGreaterThan(0)
   })
 
-  it('GG-107, GG-207: the bench and the plank in the town are as they were left', () => {
+  it('GG-107, GG-207: the cabinet and the bay in the town are as they were left', () => {
     const { games, drawn, nodes, kept, run } = some(['amoeba-dish', 'ring-the-bell'])
     const cells = drawn[0]
     run(0.02)
@@ -357,6 +386,6 @@ describe('Halflife Hollow’s tiny touches', () => {
     games.show('ring-the-bell')
     run(0.02)
     expect(cells.filter(Boolean)).toHaveLength(14)
-    expect(ball.position.y - low).toBeCloseTo(1, 5) // a meter higher
+    expect(ball.position.y - low).toBeCloseTo(100 * CM, 5) // a meter higher
   })
 })
