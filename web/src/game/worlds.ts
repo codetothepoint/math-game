@@ -34,7 +34,7 @@ export const TOWNS: Readonly<Record<TownId, BuiltTown>> = {
   fairgrounds: {
     load: async () => (await import('../places/fairgrounds/fairgrounds.js')).makeFairgrounds,
     quay: { x: -43.65, z: -6.4, dir: Math.PI / 2 },
-    square: { x: 3.2, z: 3.2, dir: (-3 * Math.PI) / 4 },
+    square: { x: 1.9, z: 2.6, dir: -2.51 },
     ground: '#a5d48c',
   },
   growth: {
