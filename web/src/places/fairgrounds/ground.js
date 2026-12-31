@@ -113,6 +113,13 @@ function green(k) {
 /** How far the grass is mown, that way from the middle of the fair. */
 const field = (t) => 34 + 0.9 * Math.sin(t * 2 + 1) + 0.5 * Math.sin(t * 3)
 export const MOWN = { x: -1, z: -1.5, a: -0.42, wide: 2.4 }
+/** How far a place is from where the mown grass ends: less than 0 on it. */
+export function farMown(x, z) {
+  const [c, s] = [Math.cos(MOWN.a), Math.sin(MOWN.a)],
+    [dx, dz] = [x - MOWN.x, z - MOWN.z],
+    [u, v] = [(dx * c - dz * s) / 1.06, (dx * s + dz * c) / 0.86]
+  return Math.hypot(u, v) - field(Math.atan2(v, u))
+}
 /** The fair's own grass, mown up and down in stripes. */
 function mown(k) {
   const { x, z, a, wide } = MOWN,
