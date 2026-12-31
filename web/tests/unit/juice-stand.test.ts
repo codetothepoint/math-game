@@ -128,7 +128,7 @@ describe('the jugs', () => {
       ] as const) {
         const g = open(part, { window, kept: kept(level, id, { work: { poured } }) })
         const out = level > 3
-        const names = [LABEL.have, out ? LABEL.let : LABEL.pour, LABEL.want]
+        const names: string[] = [LABEL.have, out ? LABEL.let : LABEL.pour, LABEL.want]
         if (!out) names.push(LABEL.whole)
         for (const name of names) standsApart(g, name, window)
         expect(written(g, out ? LABEL.pour : LABEL.let)).toEqual([])
