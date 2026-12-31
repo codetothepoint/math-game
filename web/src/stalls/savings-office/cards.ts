@@ -70,9 +70,12 @@ export function offerCard(c: Card, o: Offer, i: number, it: Shown): string {
   if (it.year === null) out += text(dial.x, c.label, 14, dialWords(b.w), { fill: INK })
   else {
     const chip = pillWide(String(it.set ?? ''), size)
-    const all = chip + 6 + wide(dialWords(b.w), 14)
-    const own = all <= b.w - 14
-    const x = own ? Math.min(dial.x - all / 2, b.x + b.w - 8 - all) : dial.x - chip / 2
+    // The tick belongs to that number and not to the offer, so it is right beside it. Its room is kept on every card.
+    const mark = small ? 9 : 10
+    const room = 2 * mark + 5
+    const own = [SIGN.dial, SIGN.each].find((t) => room + chip + 6 + wide(t, 14) <= b.w - 14)
+    const all = chip + (own ? 6 + wide(own, 14) : 0)
+    const x = Math.min(Math.max(dial.x - all / 2, b.x + 7 + room), b.x + b.w - 7 - all)
     const [px, py, its] = [x + chip / 2, c.label - 3, String(it.set ?? '')]
     const off = it.right === false ? it.seen : 0
     out +=
@@ -85,9 +88,8 @@ export function offerCard(c: Card, o: Offer, i: number, it: Shown): string {
           w: 2.4,
         }) + pill(px, py, its, size, { fill: '#fff', ink: GOAL.miss, edge: '#fff' }),
       )
-    if (own) out += text(x + chip + 6, c.label - 3, 14, dialWords(b.w), { at: 'start' })
-    if (it.right === true)
-      out += see(it.seen, tick(dial.x + dial.r * 1.06, dial.y - dial.r, small ? 10 : 13))
+    if (own) out += text(x + chip + 6, c.label - 3, 14, own, { at: 'start' })
+    if (it.right === true) out += see(it.seen, tick(x - 5 - mark, py, mark))
   }
   return out
 }

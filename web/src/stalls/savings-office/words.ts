@@ -26,12 +26,9 @@ import {
 import { percentOf, type OffersWork, type RateWork, type Work } from './work.ts'
 
 const dollars = (v: number): string => `$${comma(v)}`
-/** Level 3's year: how it is split, what a part is called and how many months it has. */
-const PART = {
-  2: { every: 'each half', pick: 'for each half', months: 6 },
-  3: { every: 'every four months', pick: 'for every four months', months: 4 },
-  4: { every: 'every quarter', pick: 'for each quarter', months: 3 },
-} as const
+/** Level 3's year: how many months each of its parts has. */
+const MONTHS = { 2: 6, 3: 4, 4: 3 } as const
+const partOf = (r: RateRound): string => `each ${String(MONTHS[r.times])} months`
 
 /** The banner's second line in the shop's first round (HS-01). */
 export const OPENING = 'Pick one yearly rate for both years.'
@@ -42,17 +39,23 @@ export function goalOf(r: SavingsRound): readonly Bit[] {
   const need = outcome(r, r.percent).goal
   const goal = chipOf(need, 'goal')
   // SO-22: what it becomes and not what it grows by, so that the banner, the scene and the paper have the same number.
-  if (r.level === 3) return ['Reach ', goal, ` in a year, in ${String(r.times)} equal steps.`]
-  if (r.thing) return [`This ${r.thing} drops from `, start, ' to ', goal, '.']
+  if (r.level === 3)
+    return [
+      'Grow ',
+      chipOf(outcome(r, r.percent).stacks[0]?.text ?? '', 'much'),
+      ' into ',
+      goal,
+      ' in a year.',
+    ]
+  if (r.thing) return [`This ${r.thing}’s price drops from `, start, ' to ', goal, '.']
   return ['Grow ', start, ' into ', goal, ` in ${String(r.times)} years.`]
 }
 export const openingOf = (r: SavingsRound): string => read(goalOf(r))
 /** Its second. */
 export function secondOf(r: SavingsRound): string {
-  if (r.kind === 'offers') return 'Put them on the same clock first.'
-  if (r.level === 3) return `Pick the rate ${PART[r.times].pick}.`
-  if (r.level === 5) return 'Pick the share it loses every year.'
-  return `Pick one yearly rate for ${r.times === 2 ? 'both years' : 'all three years'}.`
+  if (r.kind === 'offers') return 'First set how often each pays a year.'
+  if (r.level === 3) return `Pick one rate for ${partOf(r)}.`
+  return `Pick one yearly ${r.level === 5 ? 'loss' : 'rate'} for ${r.times === 2 ? 'both years' : 'all three years'}.`
 }
 
 export const RESULT = {
@@ -67,8 +70,8 @@ export const RESULT = {
   ribbon: 'Not yet. Look at the yearly numbers.',
   /** Level 5. */
   dropped: 'Yes. The same share each time, right on the line.',
-  above: 'Not yet. It loses less when there is less left.',
-  below: 'Not yet. It drops below the line.',
+  above: 'Not yet. It is still worth too much.',
+  below: 'Not yet. It lost too much.',
 } as const
 export function lineFor(r: SavingsRound, work: Work): string {
   if (r.kind === 'offers') {
@@ -105,7 +108,7 @@ export const SIGN = {
   /** Under the stacks: 0 is now. */
   after(r: RateRound, k: number): string {
     if (k === 0) return 'now'
-    if (r.level === 3 && k < r.times) return `after ${String(k * PART[r.times].months)} months`
+    if (r.level === 3 && k < r.times) return `after ${String(k * MONTHS[r.times])} months`
     const years = r.level === 3 ? 1 : k
     return `after ${String(years)} ${years === 1 ? 'year' : 'years'}`
   },
@@ -113,11 +116,7 @@ export const SIGN = {
   rate: (r: RateRound, percent: number) => `${r.level === 5 ? '−' : '+'}${String(percent)}%`,
   /** Beside the slider. */
   slider: (r: RateRound) =>
-    r.level === 5
-      ? 'loss each year'
-      : r.level === 3
-        ? `growth ${PART[r.times].every}`
-        : 'growth each year',
+    r.level === 5 ? 'loss each year' : r.level === 3 ? `growth ${partOf(r)}` : 'growth each year',
   notch: (percent: number) => `${String(percent)}%`,
   question: '?',
   /** What came on top in a year, or at level 5 off it. */
@@ -138,10 +137,10 @@ export const SIGN = {
   letter: ['A', 'B', 'C'],
   offer: (o: Offer) => [rateText(o.tenths), CLOCK[o.times]] as const,
   dial: 'times a year',
-  /** Over the yearly numbers on the paper, and beside the ribbon while it lies on the desk. */
+  /** Over the yearly numbers on the paper, and beside the ribbon's place on the desk. */
   year: 'In one year',
   each: 'a year',
-  ribbon: 'the best offer',
+  ribbon: 'for the best offer',
 } as const
 /** How each clock is said on its card. */
 export const CLOCK: Readonly<Record<Times, string>> = {
