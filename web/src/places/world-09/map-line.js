@@ -98,13 +98,13 @@ const MASTS = {
     [3.4, 4.6, 1],
     [-3.4, 4.6, 1],
   ],
-  'growth-functions': [[3, 4.9, 1]],
+  'growth-functions': [[3, 4.86, 1]],
   'functions-quadratics': [
     [3.4, 4.45, 1],
     [-3.75, 4.9, 1],
   ],
   'quadratics-equations': [[3.1, 4.7, -1]],
-  'equations-spaceport': [[1.67, 4.73, -1]],
+  'equations-spaceport': [[1.67, 4.69, -1]],
 }
 export const ROUND = ['spaceport', 'growth', 'functions', 'quadratics', 'equations']
 const top = (id) => STOPS[id].level + CAR.hang
@@ -166,7 +166,7 @@ export const CARS = (() => {
 
 /** The other rope's stop at the spaceport: the same platform's end. A car there lies along `out`. */
 export const SPUR_STOP = {
-  at: atStop(STOPS.spaceport, -DECK.half - DECK.from, DECK.wait + 0.3),
+  at: atStop(STOPS.spaceport, STOPS.spaceport.ends[0] - DECK.from, DECK.wait + 0.3),
   way: STOPS.spaceport.out,
 }
 const spur = (() => {

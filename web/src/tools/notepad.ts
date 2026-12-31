@@ -101,6 +101,8 @@ export function makeNotepad(
   let place = { x: 0, y: 0, k: 1 }
   let at: PadAt | null = null
   let seen: Seen | null = null
+  /** The phone's keyboard is in the middle of a word. */
+  let composing = false
 
   const box = (id: string, into: HTMLElement): HTMLElement => {
     const node = page.createElement('div')
@@ -108,10 +110,11 @@ export function makeNotepad(
     into.append(node)
     return node
   }
-  const [head, body, view, foot] = ['tools', 'wood', 'view', 'turn'].map((id) =>
+  const [veil, head, body, paper, foot] = ['veil', 'tools', 'wood', 'paper', 'turn'].map((id) =>
     box(id, panel),
-  ) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement]
-  const sheet = box('page', view)
+  ) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement]
+  veil.setAttribute('aria-hidden', 'true')
+  const sheet = box('page', paper)
   const notes = page.createElement('textarea')
   notes.id = 'notes'
   notes.maxLength = LETTERS
@@ -264,7 +267,11 @@ export function makeNotepad(
   }
   function draw(): void {
     const { text, strokes } = pageOf(pad)
-    if (notes.value !== text) notes.value = text
+    if (notes.value !== text) {
+      notes.value = text
+      // A word that the phone's keyboard was in the middle of went with what was there.
+      composing = false
+    }
     drawLines(strokes)
     number.textContent = `Page ${String(pad.at + 1)}`
     notes.setAttribute('aria-label', `Notes, page ${String(pad.at + 1)}`)
@@ -311,6 +318,8 @@ export function makeNotepad(
     const line = seen ? lineAt() : null
     const by = seen && line !== null ? overKeys(at, seen, line * place.k) : { pad: 0, page: 0 }
     panel.style.transform = by.pad ? `translateY(${px(by.pad)})` : ''
+    // The window's own shade stays where the window is.
+    veil.style.transform = by.pad ? `translateY(${px(-by.pad)})` : ''
     place = { ...place, y: at.page.y + by.pad + by.page }
     sheet.style.transform = `translateY(${px(by.page)}) scale(${place.k.toFixed(4)})`
   }
@@ -413,7 +422,6 @@ export function makeNotepad(
 
   // ── typing ──
   let pause: number | null = null
-  let composing = false
   function take(): void {
     // A line more than the page has room for isn't taken. A word that the phone's keyboard is still making is left alone until it is
     // done, and what makes the page shorter is always taken.
@@ -462,6 +470,14 @@ export function makeNotepad(
   })
 
   draw()
+  // The words are set in a letter of their own, which may come after they were measured.
+  const { fonts } = page as Partial<Document>
+  void fonts?.load('700 20px Kalam').then(
+    () => {
+      if (!scope.signal.aborted) fit(true)
+    },
+    () => undefined,
+  )
   return {
     get: () => ({ pages: pad.pages, at: pad.at }),
     layout(to, inView) {
@@ -471,7 +487,7 @@ export function makeNotepad(
       seen = inView
       put(head, to.head)
       put(body, to.body)
-      put(view, to.page)
+      put(paper, to.page)
       put(foot, to.foot)
       // As wide as the rest, it stands right on it.
       body.classList.toggle('flat', to.head.w === to.body.w)

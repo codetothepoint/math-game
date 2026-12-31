@@ -30,7 +30,7 @@ towns:
       - id: pigeon-pizza    # lowercase slug, unique in the town's games
         name: Pigeon pizza  # what the player and a screen reader get
         kind: toy           # touch, toy or puzzle
-        opening: Cut the pizza, then ring the bell   # a toy's or a puzzle's opening line (TG-27), never a touch's: 8 words at most, no mark at its end
+        opening: Swipe to slice for every pigeon, then ring   # a toy's or a puzzle's opening line (TG-27), never a touch's: 8 words at most, no mark at its end
         echoes: pizza-counter   # a stall of the same town, or none (which no stall may be called)
 ```
 Every skill of the world must be exactly one stall. Roads and "open on arrival" are not written here: they come from the curriculum's prerequisites. A town without games leaves `games` out. Every value is a non-empty one-line string, no key appears twice, no two worlds share a name (nor two towns of a world, nor a town and its world), and any other file name in this folder (a `.yml`, say) is an error rather than ignored.
@@ -57,7 +57,7 @@ Names are shown to the player and used in the specs. Nothing else rests on them:
 
 | Tessera's town | Id | What is hidden in it |
 |----------------|----|----------------------|
-| Octus Valley (the owner's own) | `hearthbake` | Eight: its eight stalls are the corners of a cube |
+| Octus Valley (the owner's own) | `hearthbake` | Eight: it has eight stalls, and its round floor is cut into twice eight parts |
 | Port Myriad | `port-ledger` | A myriad, ten thousand: a hundred hundreds. Napier's Landing is the place in it where the boats tie up |
 | Evenwheel | `cogsworth` | A ring of cogs turns only if there is an even number of them |
 | Fourfair | `fairgrounds` | Four tents that need four colors |
@@ -71,7 +71,7 @@ Names are shown to the player and used in the specs. Nothing else rests on them:
 | Halflife Hollow | `growth` | Half-life: the time in which half of something fades away |
 | Outlier Butte | `data` | An outlier, a reading far from the rest; the butte stands far from the rest |
 
-The towns' shapes are `specs/design/world-04/places.md` §3 and §4, and `specs/design/world-09/places.md` §3. What each world is about, the line the star chart shows for it, is `about` in `worlds.yaml` **(proposal)**.
+The towns' shapes are `specs/design/world-04/places.md` §3 and `specs/design/world-09/places.md` §3. What each world is about, the line the star chart shows for it, is `about` in `worlds.yaml` **(proposal)**.
 
 A town's line on the world map is its `subject`. Where the towns stand is in the world's design folder (`specs/design/world-04/places.md`, `specs/design/world-09/places.md`).
 

@@ -372,7 +372,7 @@ export function open(
       return {
         head: spot('tools'),
         body: spot('wood'),
-        page: spot('view'),
+        page: spot('paper'),
         foot: spot('turn'),
         scale: Number(/scale\(([\d.]+)\)/.exec(how)?.[1]),
       }

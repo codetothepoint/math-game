@@ -9,10 +9,10 @@ Guillermo weighs the loaded trucks at the edge of the port, and some leave too h
 
 ## 2. One round
 - WS-01: The road runs across the scene from left to right, up and down over its hills. A sign in each dip has its number. The fog hides the road between: the hills can be seen and the trucks can't.
-- WS-02: Each stuck truck is on a card, in its own color with its driver, and its number, under its wheels on a sign like the ones under the dips, so that it reads as a place on that road: "3,482". With it is a tow truck of the same color. A mark on both their doors says the same as the color.
+- WS-02: Each stuck truck is on a card, in its own color with its driver, and its number, under its wheels on a sign like the ones under the dips, so that it reads as a place on that road: "3,482". Small words over it say what it is: "starts at". With it is a tow truck of the same color. A mark on both their doors says the same as the color.
 - WS-03: Drag a tow truck into a dip, or tap it and then the dip. It can be moved or put back until Submit. More than one may wait in one dip. While one is in hand, an arrow points down into every dip it can go to. A tow truck is there for the truck of its own color, and catches no other.
-- WS-04: The card writes it as math as it stands: `3,482 ≈ 3,000`. What the player chose is in their ink.
-- WS-05: **The very top.** Every truck was driving up the numbers, to the right. One that stops exactly on the top has its front wheels over it, so it rolls on. At levels 4 and 5, where that can happen, a road sign under every hilltop shows it: a truck on the very top, and an arrow to the right. The player can read it before they choose.
+- WS-04: The card writes it as math as it stands: `3,482 ≈ 3,000`. What the player chose is in their ink. Over its place, empty or filled, stands "rolls to". On a card too small for both words they are "from" and "to", over the numbers or before them; that is only so on a phone as small as 568 by 320 on its side.
+- WS-05: **The very top.** Every truck was driving up the numbers, to the right. One that stops exactly on the top has its front wheels over it, so it rolls on. At levels 4 and 5, where that can happen, a road sign under every hilltop shows it: a truck on the very top, and an arrow to the right. With it, in the same yellow, a plate says "halfway": under the sign, or over it where a tow truck waiting in the dip would stand before it. It is never on a dip's own number. The player can read it before they choose.
 - WS-06: Submit is live once every tow truck is in a dip.
 
 ## 3. What happens
@@ -25,7 +25,7 @@ The fog lifts and there they are, each exactly where its number is, with its sig
 | **All caught** | The tow trucks pull them off in a row, up and over the hills | "Yes. Every truck was caught." |
 | **Any not caught** | | "Not yet. Look which way this truck rolled." |
 
-- WS-10: **Why.** The hill of the first truck that got away, or if none did of the one nearest a top, is shown large: the numbers of both dips, the number of the top on a line down from it, and the truck at its place, with how far it is to each dip and an arrow the way it rolled. The shorter way is green. Written beside it: `3,482 < 3,500`, and under it `3,482 ≈ 3,000`. For one on the very top both distances are the same, and it says `500 = 500`. However many got away, it is this one that the line speaks of. A truck that got away is seen twice: faint where it stopped, and in the puddle under its umbrella.
+- WS-10: **Why.** The hill of the first truck that got away, or if none did of the one nearest a top, is shown large: the numbers of both dips, the number of the top on a line down from it, on a yellow tag that says "halfway" with it, and the truck at its place, with how far it is to each dip ("70 away" and "30 away") and an arrow the way it rolled. The shorter way is green. Written beside it: `3,482 < 3,500`, and under it `3,482 ≈ 3,000`. For one on the very top both distances are the same, and it says `500 = 500`. However many got away, it is this one that the line speaks of. A truck that got away is seen twice: faint where it stopped, and in the puddle under its umbrella.
 - WS-11: What the player sent stays on the cards, so that `3,482 ≈ 4,000` can be seen beside the reason. Where a low window has no room for all of them beside Again, the one that the reason is about stays.
 
 ## 4. Levels
@@ -48,7 +48,7 @@ The fog lifts and there they are, each exactly where its number is, with its sig
 - WS-26: Square and upright the hills are steeper and the trucks fill more of a dip, because there is height to spare and no width. The grass goes on under the cards down to the keeper's yard.
 
 ## 6. Words
-- WS-20: Opening line: **"Catch each truck where it will roll"**.
+- WS-20: Opening line: **"Catch each truck at the nearest sign"**. At levels 4 and 5, where a truck can be just as near to two of them and the hilltops have a sign too: **"Catch each truck where it rolls down to"**.
 - WS-21: **Learn how** uses a ball on a wavy slide:
 
 | Step | Heading | Drawn | Words |

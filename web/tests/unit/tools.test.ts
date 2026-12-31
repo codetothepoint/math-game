@@ -33,6 +33,7 @@ beforeAll(putBack)
 beforeEach(setUpHollow)
 afterEach(tidy)
 
+const CSS_OF_TOOLS = readFileSync(join(HERE, '../../src/tools/tools.css'), 'utf8')
 const [CALC, PAD] = ['Calculator', 'Notepad']
 const SHOPS = BUILT_STALLS.filter((b) => b.world === 9)
 /** A shop at a level, which begins with that level's first round. */
@@ -220,18 +221,100 @@ describe('TS-59: nothing in a stall moves, goes or comes for an open tool', () =
     g.press('Close the notepad')
     expect((host as HTMLElement).inert).toBe(false)
   })
-  it('goes with Submit in a stall without the shops’ frame too', async () => {
+  it('its button goes with Submit in a stall without the shops’ frame too', async () => {
     const stall = BUILT_STALLS.find((b) => b.stall === 'bakery')!
     const g = await stand(stall, 1, { window: [927, 400] })
     for (let i = 0; i < 2; i++) {
       g.press('Card: one eighth of a cup')
       g.press('Empty space')
     }
-    g.press('Notepad')
+    g.press(PAD)
+    g.press('Close the notepad')
+    // The keyboard goes from the notepad's button to Submit, in another root, which happy-dom can't say.
+    ;(g.layer?.activeElement as HTMLElement | null)?.blur()
     g.press(LABEL.submit)
     expect(g.labels()).not.toContain('Notepad')
     expect(g.labels()).not.toContain('Close the notepad')
   })
+})
+
+describe('under the open notepad (TS-59, HS-22)', () => {
+  const windows = [
+    [927, 400],
+    [568, 320],
+    [360, 640],
+  ] as const
+  it.each(windows)('a shade covers the whole stall, in %i by %i', async (W, H) => {
+    const g = await stand(BUILT_STALLS[0]!, 1, { window: [W, H] })
+    g.press(PAD)
+    const veil = g.layer?.getElementById('veil')
+    expect(veil?.parentElement?.id).toBe('pad')
+    // Under every other part of the notepad.
+    expect(veil?.previousElementSibling).toBeNull()
+    expect(CSS_OF_TOOLS).toMatch(/#veil \{\s*inset: 0;\s*pointer-events: auto;/)
+  })
+  it('the space bar pulls no lever', async () => {
+    const stall = BUILT_STALLS.find((b) => b.stall === 'loading-dock')!
+    const g = await stand(stall, 1, { window: [927, 400] })
+    const space = (): Event => {
+      const e = new KeyboardEvent('keydown', { key: ' ', cancelable: true })
+      window.dispatchEvent(e)
+      return e
+    }
+    g.press(PAD)
+    ;(g.layer?.activeElement as HTMLElement | null)?.blur()
+    const was = drawing(g)
+    expect(space().defaultPrevented).toBe(false)
+    run(1)
+    expect(drawing(g)).toBe(was)
+    g.press('Close the notepad')
+    ;(g.layer?.activeElement as HTMLElement | null)?.blur()
+    expect(space().defaultPrevented).toBe(true)
+  })
+  it('a result that comes by itself leaves it open, and the buttons go as it is put away', () => {
+    const box = document.createElement('div')
+    document.body.append(box)
+    const layer = makeTools(box, {
+      tools: ['calc', 'pad'],
+      read: () => null,
+      write: () => undefined,
+      play: () => undefined,
+      changed: () => undefined,
+    })
+    const root = box.nextElementSibling?.shadowRoot
+    const press = (name: string): void =>
+      root?.querySelector<HTMLElement>(`button[aria-label="${name}"]`)?.click()
+    const hidden = (): boolean => (root?.host as HTMLElement).hidden
+    press(PAD)
+    layer.stall.show(false)
+    expect(layer.open).toBe('pad')
+    expect(hidden()).toBe(false)
+    // One tap goes to the calculator in a round, and now puts the notepad away.
+    press(CALC)
+    expect(layer.open).toBeNull()
+    expect(hidden()).toBe(true)
+    layer.stall.show(true)
+    expect(hidden()).toBe(false)
+    press(CALC)
+    layer.stall.show(false)
+    expect(layer.open).toBeNull()
+    layer.stop()
+    box.remove()
+  })
+})
+describe('a lesson', () => {
+  it.each(BUILT_STALLS.map((b) => [b.stall, b] as const))(
+    'opens and closes in %s',
+    async (_, stall) => {
+      const g = await stand(stall, 2, { window: [863, 360] })
+      const was = g.labels()
+      g.press(/^Learn how/)
+      run(1)
+      g.press(/^Close/)
+      run(1)
+      expect(g.labels()).toEqual(was)
+    },
+  )
 })
 
 describe('what a tool does', () => {

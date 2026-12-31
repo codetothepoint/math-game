@@ -9,8 +9,9 @@ export const QUAY = { x: 12.4, z: 36 }
 export const STAGE = { x: -4.65, z: 4.3 }
 /** The floor in the middle of town: its north-west corner, and how long a side is. */
 export const FLOOR = { x: 1.7, z: -4, side: 8 }
-/** Napier's rods stand in a row behind it. */
-export const RODS = { x: FLOOR.x + FLOOR.side + 1.25, z: 4.45 }
+/** Two beds of flowers behind it, each with a bench in front: the middle of a bed and how deep it is, and how far north and south of
+ * the middle each one begins and ends. The way from the floor into town goes between them. */
+export const SEATS = { x: 11.75, d: 0.72, way: 1.35, end: 4.6 }
 /** Warehouse Floor: the middle of its front, which faces the water. */
 export const STORE = { x: 14.2, z: -14.2, w: 10.6, d: 7.4 }
 /** Loading Dock: the middle of its platform's front edge, and how high the platform is. Trucks back up to it from the west. */

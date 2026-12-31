@@ -40,7 +40,7 @@ Dec 20, 2026, on casting the Bakery's keeper: "I really want to ensure there is 
 
   **(proposal)** The light glows softly by day and can go dark or shine brighter when a place or a stall needs it. Its name is written on its chest. The look stays clear of other well-known robots, above all white bodies with glowing blue eyes. The name is a wink at Asta, the dog in *The Thin Man*; a web search (Dec 24) found no game, robot or toy spelled the same way, but trademark records haven't been searched, which is worth doing before a store release.
 - AD-12: **Maths under everything.** "Everything should be maths inspired and be steeped in deeper meaning (whether the player knows it or not)." **(owner, Dec 25)** A town's layout, a floor's pattern, a tune, a name or a small surprise is chosen for a mathematical idea that is really in it. **(proposal, the rest)** What that means when something is designed:
-  - The idea is true, not decoration: sixteen stones are sixteen equal parts, and a layout called a cube has exactly a cube's lanes.
+  - The idea is true, not decoration: sixteen stones are sixteen equal parts, and a layout called a tetrahedron has exactly a tetrahedron's lanes.
   - It is never announced. The game doesn't name it, explain it or ask about it. A player who sees it for themselves has found something, and one who doesn't still has a nice floor.
   - It never costs the player anything. Where it pulls against fun, plain use or access on wheels, those win (constitution §2, TS-43).
   - The design writes the idea down, so that a later change doesn't break it without knowing.

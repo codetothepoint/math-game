@@ -303,19 +303,19 @@ describe('§4: the results', () => {
     expect(judge(filled(four, [0, -1]))).toMatchObject({
       outcome: 'short',
       total: null,
-      line: "Not yet. There's a gap.",
+      line: 'Not yet. One tile short.',
     })
     expect(judge(filled(four, [0, 0, 0, 1]))).toMatchObject({
       outcome: 'over',
       total: null,
       spare: 1,
-      line: 'Not yet. One to spare.',
+      line: 'Not yet. One tile too many.',
     })
     const both = judge(filled(four, [1, 0, -1]))
     expect(both).toMatchObject({
       outcome: 'both',
       total: null,
-      line: 'Not yet. Spare here, a gap there.',
+      line: 'Not yet. Too many here, too few there.',
     })
     expect(both.parts.map((p) => [p.missing, p.spare])).toEqual([
       [0, 1],
@@ -329,10 +329,14 @@ describe('§4: the results', () => {
     expect(judge(filled(four, [10, -10])).outcome).toBe('both')
   })
 
-  it('say the true number to spare up to twenty, then lots', () => {
-    expect(judge(filled(four, [0, 0, 0, 10])).line).toBe('Not yet. Ten to spare.')
-    expect(judge(filled(four, [10, 0, 0, 10])).line).toBe('Not yet. Twenty to spare.')
-    expect(judge(filled(four, [10, 0, 1, 10])).line).toBe('Not yet. Lots to spare.')
+  it('say the true number too many or short up to twenty, then only that it is more', () => {
+    expect(judge(filled(four, [0, 0, 0, 10])).line).toBe('Not yet. Ten tiles too many.')
+    expect(judge(filled(four, [10, 0, 0, 10])).line).toBe('Not yet. Twenty tiles too many.')
+    expect(judge(filled(four, [10, 0, 1, 10])).line).toBe(
+      'Not yet. More than twenty tiles too many.',
+    )
+    expect(judge(filled(four, [-7, 0, 0, -3])).line).toBe('Not yet. Ten tiles short.')
+    expect(judge(filled(four, [-21])).line).toBe('Not yet. More than twenty tiles short.')
   })
 })
 

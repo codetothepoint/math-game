@@ -25,6 +25,8 @@ export interface Measured extends Bench {
   readonly who: { readonly x: number; readonly y: number; readonly k: number }
   /** Whether her words go up between the chevron and Learn how. */
   readonly high: boolean
+  /** Whether there is only room on one line for the shorter of her words. */
+  readonly terse: boolean
   /** Where the crates and their signs may stand, and how big crates are, under a hundred and from a hundred on. */
   readonly pile: Box & {
     readonly loose: Fit
@@ -33,6 +35,8 @@ export interface Measured extends Bench {
   /** LD-45: a sign's board, but for where it stands along the platform, how big its number is, where its stake ends, and how far from it its pile stands. */
   readonly sign: Omit<Box, 'x'> & {
     readonly figure: number
+    /** How big the word under the number is. */
+    readonly unit: number
     readonly foot: number
     readonly gap: number
   }

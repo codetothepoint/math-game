@@ -8,14 +8,7 @@ const n = (v: number): string => String(Math.round(v * 10) / 10)
 const FLAGS = ['#e4573d', '#fbc231', '#4b8fdc', '#5da05a', '#e8628f'] as const
 
 /** A string of bunting from one point to another, hanging down `sag` in the middle. */
-export function bunting(
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  sag: number,
-  size = 15,
-): string {
+function bunting(x0: number, y0: number, x1: number, y1: number, sag: number, size = 15): string {
   const m = Math.max(3, Math.round((x1 - x0) / (size * 2.3)))
   const on = (t: number): readonly [number, number] => [
     x0 + (x1 - x0) * t,
@@ -100,74 +93,16 @@ const tree = (x: number, y: number, k: number): string =>
     k,
   )
 
-/** Maryam's plan of it all, on the grass: a sheet as big as a bed, seen from above and a little in front. */
-const chart = (w: number, h: number): string => {
-  const on = (u: number, v: number): string => n((u - 0.5) * w * (0.82 + 0.18 * v)) + ' ' + n(v * h)
-  const many = (all: readonly (readonly [number, number])[], r: number, fill: string): string =>
-    all
-      .map(([u, v]) => {
-        const [x = 0, y = 0] = on(u, v).split(' ').map(Number)
-        return oval(x, y, r, r * 0.5, { fill, ink: '#3d6d96', w: 2.6 })
-      })
-      .join('')
-  return (
-    path(`M${on(0, 0)}L${on(1, 0)}L${on(1, 1)}L${on(0, 1)}Z`, {
-      fill: 'rgba(40,70,30,.25)',
-      w: 0,
-      more: 'transform="translate(6 9)"',
-    }) +
-    path(`M${on(0, 0)}L${on(1, 0)}L${on(1, 1)}L${on(0, 1)}Z`, {
-      fill: '#fffdf4',
-      ink: '#8a7a66',
-      w: 4,
-    }) +
-    // Two and two make one, and again: her plan is a tree.
-    path(
-      `M${on(0.14, 0.2)}L${on(0.3, 0.46)}L${on(0.44, 0.2)}M${on(0.3, 0.46)}L${on(0.5, 0.74)}L${on(0.68, 0.46)}M${on(0.5, 0.74)}L${on(0.84, 0.76)}`,
-      { ink: '#7fa9cf', w: 4 },
-    ) +
-    many(
-      [
-        [0.14, 0.2],
-        [0.44, 0.2],
-        [0.68, 0.46],
-      ],
-      16,
-      '#ffe07a',
-    ) +
-    many(
-      [
-        [0.3, 0.46],
-        [0.5, 0.74],
-      ],
-      16,
-      '#a9d0fb',
-    ) +
-    many([[0.84, 0.76]], 20, '#f7b0a0') +
-    path(`M${on(0.76, 0.14)}L${on(0.93, 0.14)}M${on(0.78, 0.26)}L${on(0.9, 0.26)}`, {
-      ink: '#b8a98f',
-      w: 4,
-    })
-  )
-}
-
-/** Where the grass begins. */
-export const horizon = ({ play, shape }: Layout): number =>
-  play.y + play.h * (shape === 'wide' ? 0.27 : shape === 'square' ? 0.24 : 0.16)
-
-/** How big the hall is, where its middle stands, and its balcony's floor. */
-const hallAt = (l: Layout): { x: number; y: number; k: number } => ({
-  x: l.play.x + l.play.w * (l.shape === 'tall' ? 0.5 : 0.36),
-  y: horizon(l) + 6,
-  k: Math.min(l.shape === 'tall' ? 0.9 : 1.1, (horizon(l) - l.view.top - 6) / 300),
+/** Where the grass begins: right over what the player works with. */
+const horizon = ({ play }: Layout): number => play.y - 6
+/** How big the hall is, and where its middle stands: at the right of the top bar's buttons, far across the grass. */
+const hallAt = (l: Layout): { x: number; k: number } => ({
+  x: l.play.x + l.play.w * (l.shape === 'wide' ? 0.8 : 0.79),
+  k: (horizon(l) - l.view.top - 4) / 316,
 })
-export const balcony = (l: Layout): { x: number; y: number; k: number } => {
-  const at = hallAt(l)
-  return { ...at, y: at.y - 134 * at.k }
-}
 
 export function room(l: Layout): string {
-  const { view: v, play, shape } = l
+  const { view: v, play } = l
   const [x0, x1] = [v.left - 10, v.right + 10]
   const w = x1 - x0
   const y = horizon(l)
@@ -203,13 +138,6 @@ export function room(l: Layout): string {
     tree(mid - 290 * k, y + 8, 1.05 * k) +
     tree(mid + 292 * k, y + 8, 1.2 * k) +
     tree(mid + 370 * k, y + 14, 0.85 * k) +
-    at(mid, y + 6, hall, k) +
-    (shape === 'wide'
-      ? ''
-      : at(
-          play.x + play.w * (shape === 'tall' ? 0.62 : 0.56),
-          v.bottom - (shape === 'tall' ? 176 : 150),
-          chart(play.w * (shape === 'tall' ? 0.46 : 0.42), shape === 'tall' ? 84 : 116),
-        ))
+    at(mid, y + 6, hall, k)
   )
 }

@@ -252,8 +252,6 @@ export function data(k) {
   k.box(0, top + 0.6, -0.1, 0.34, 0.5, 0.34, { c: C.gold, ink: C.goldI, w: 0.8 })
   k.box(0, top + 1.18, 0, 1.14, 0.14, 1.14, { c: C.clay, ink: C.clayI })
   k.pop()
-  // level from the top of the lift onto the rock
-  k.box(LIFT.x - 0.75, y - 0.1, LIFT.z, 0.62, 0.12, 0.8, { c: C.stone, ink: C.stoneI })
 }
 
 /** The Hollow's ground: its road winding down, green beside it, and the wall outside it cut through the layers. */
@@ -269,10 +267,12 @@ function bowl(k) {
       return [x, y, z]
     },
     n = Math.round((to - from) * J),
-    I = (j) => from + ((to - from) * j) / n
+    I = (j) => from + ((to - from) * j) / n,
+    // where the plain gives way to the road one turn earlier, one piece ends and the next begins
+    parts = [...Array.from({ length: n + 1 }, (_, j) => I(j)), 0, TURN].sort((a, b) => a - b)
   const { far, half, wall, top, y: Y } = along
-  for (let j = 0; j < n; j++) {
-    const [a, b] = [I(j), I(j + 1)],
+  for (let j = 0; j < parts.length - 1; j++) {
+    const [a, b] = [parts[j], parts[j + 1]],
       [ya, yb] = [Y(a), Y(b)],
       w = a < 0 ? 0 : 1
     if (!w) continue
@@ -290,8 +290,10 @@ function bowl(k) {
       quad(f(a, y0, ya, ta), f(b, y0, yb, tb), f(b, y1, yb, tb), f(a, y1, ya, ta), c)
     }
     const edge = (i, y) => p(i, wall(i) + (y - Y(i)) * 0.1, y + 0.014)
-    k.seg(edge(a, ta), edge(b, tb), S.ink, 0.9)
-    k.seg(p(a, wall(a) - 0.01, ya + 0.012), p(b, wall(b) - 0.01, yb + 0.012), S.ink, 0.6)
+    // the wall begins as nothing where the road is still level with the plain, and so do its lines
+    const line = clamp((ta - ya) / 0.4, 0, 1)
+    k.seg(edge(a, ta), edge(b, tb), S.ink, 0.9 * line)
+    k.seg(p(a, wall(a) - 0.01, ya + 0.012), p(b, wall(b) - 0.01, yb + 0.012), S.ink, 0.6 * line)
     // from the top of the wall to the road above it, or out to the plain's edge
     const [o, q] = [a - TURN, b - TURN]
     if (o >= 0)
@@ -302,8 +304,7 @@ function bowl(k) {
         p(o, far(o) - half(o), ta),
         a < 6.2 ? S.sage : '#b1c092',
       )
-    else
-      quad(edge(a, ta - 0.012), edge(b, tb - 0.012), p(b, 5.42, 0.002), p(a, 5.42, 0.002), S.sage)
+    else quad(edge(a, ta - 0.014), edge(b, tb - 0.014), p(b, 5.46, 0), p(a, 5.46, 0), S.sage)
   }
   // the floor in the middle
   const floor = Array.from({ length: 48 }, (_, i) => p((i / 48) * TURN, wall(to), -HOLLOW.deep))

@@ -68,7 +68,9 @@ export function plan(at: Layout, { shelves, ship, boat, sum, title }: Needs): Pl
     const x = play.x + play.w - col
     const foot = shape === 'wide' ? corner.y - 2 * dp : play.y + play.h
     const high = foot - play.y
-    const top = clamp((high / dp) * 0.22, 38, 62) * (both ? 1.35 : 1) * dp
+    // Never so low that what came has no room for its two rows, over what goes.
+    const least = both ? 70 : boat ? 46 : 38
+    const top = Math.max(least, clamp((high / dp) * 0.22, 38, 62) * (both ? 1.35 : 1)) * dp
     slip = { x, y: play.y, w: col, h: top }
     const y = play.y + top + 7 * dp
     page = { x, y, w: col, h: Math.min(foot - y, 230 * dp) }
@@ -97,7 +99,7 @@ export function plan(at: Layout, { shelves, ship, boat, sum, title }: Needs): Pl
   // On a narrow rack a button at the shelf's end would leave the crates too little room.
   const low = shape === 'tall' && pitch >= 80 * dp
   const lip = (low ? 38 : pitch < 62 * dp ? 16 : pitch > 100 * dp ? 23 : 19) * dp
-  const pad = low ? 0 : (rack.w > 420 * dp ? 72 : 60) * dp
+  const pad = low ? 0 : (rack.w > 420 * dp ? 72 : 63) * dp
   const rows = Array.from({ length: shelves }, (_, i): Row => {
     const top = rack.y + post + i * pitch
     return {
@@ -118,7 +120,7 @@ export function plan(at: Layout, { shelves, ship, boat, sum, title }: Needs): Pl
     post,
     loads: { x, w: rack.x + rack.w - post - 8 * dp - x },
     breaks: ship,
-    gap: ship ? (rack.w > 720 * dp ? 54 : rack.w > 420 * dp ? 42 : 34) * dp : 0,
+    gap: ship ? (rack.w > 720 * dp ? 54 : rack.w > 420 * dp ? 42 : 40) * dp : 0,
     slip: ship || boat ? slip : null,
     why: after ?? rack,
     beside: shape !== 'tall' && H < 470,
@@ -181,9 +183,9 @@ export function buttons(
   const last = !p.breaks || i === p.rows.length - 1 || (strap && !breaks)
   if (p.low) {
     const at = (k: number): Rect => ({
-      x: p.rack.x + p.post + (4 + k * 92) * dp,
+      x: p.rack.x + p.post + (4 + k * 108) * dp,
       y: row.base + 3 * dp,
-      w: 86 * dp,
+      w: 102 * dp,
       h: 31 * dp,
     })
     return { break: last ? null : at(0), strap: strap ? at(last ? 0 : 1) : null }

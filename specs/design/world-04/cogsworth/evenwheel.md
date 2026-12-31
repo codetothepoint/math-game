@@ -1,16 +1,16 @@
 # Evenwheel: the look, the layout and the people (paper design)
 
-Status: **draft v2.2** — Dec 28, 2026: §3 to §6 say where things stand as built. Tessera's third town, built overnight at the owner's word (Dec 27: "Yes, start both", to a whole new town of four shops "on a ring of turning cogs, plus its own puzzles and Easter eggs"). The ring of four cogs was in `../places.md` §4. Everything else here is a **proposal**, his to change once he has walked it.
+Status: **draft v2.2** — Dec 28, 2026: §3 to §6 say where things stand as built. Tessera's third town, built overnight at the owner's word (Dec 27: "Yes, start both", to a whole new town of four shops "on a ring of turning cogs, plus its own puzzles and Easter eggs"). The ring of four cogs is in `../places.md` §3. Everything else here is a **proposal**, his to change once he has walked it.
 
 It follows `specs/art-direction.md`, `specs/towns-and-stalls.md` §3.3 and `../look.md`. The folder has the town's id, `cogsworth`.
 
 ## 1. What it is
 The workshop town, where things go round, grow and repeat. Four great cogs of stone lie flat in the ground, tooth in tooth, and the town stands round them. If one ever turned, the next would turn the other way, and that only works all the way round because there is an **even** number of them: hence the name.
 
-Four stalls: **Clock Tower**, **Town Hall Errands**, **Garden Plots**, **Feed Barn** (`specs/stalls/w04-wheel-shops.md`).
+Four stalls: **Clock Tower**, **Harvest Festival**, **Garden Plots**, **Feed Barn** (`specs/stalls/w04-wheel-shops.md`).
 
 ## 2. How it differs from its neighbors
-Everything `../look.md` §2.1 says every town of Tessera has, it has. What is its own:
+Everything `../look.md` §2.1 gives the towns of Tessera, it has. What is its own:
 
 | | Octus Valley | Port Myriad | Evenwheel |
 |---|---|---|---|
@@ -47,7 +47,7 @@ The middles are worked out from the teeth (`web/src/places/cogsworth/land.js`): 
 | Garden Plots | a potting shed, its front (20.9, 5.3), facing south, and its beds south and east of it | A low green wooden shed with glass in its roof, far enough out that it hides no cog. Three beds of twelve: 1 by 12 along the fence, 2 by 6, 3 by 4; and thirteen cabbages in one long row |
 | Feed Barn | its front (-16, 7.2), facing east | A big red barn with a white-edged gambrel roof and a hayloft door; beside it, to the south, a shed a third as long. Its wide doors are always open, and George deals with everyone right in front of them, so it is a stall out in the open: AST-3R stops there and rolls no further |
 | The paddock | south-west of the barn, x -35 to -14.8, z 15.4 to 24.6 | Fenced all round, with a fence across it at x = -23.6 and the stile's gap in that. The horse and the pony are on the west side of it, with a trough each |
-| The sieve wall | behind the ring between the tower and the Hall, (-3, -18.9), facing south and a little east | The town's tiled monument (§4), with a bed of flowers before it and a bench |
+| The sieve wall | behind the ring between the tower and the Hall, (-3, -18.9), facing south and a little east | The town's tiled monument (§4), with a bed of flowers before it, open grass before that, and a bench beside it. It is the number wall (§6) |
 | The festival's tables | on the Hall's lawn by the river, x 22 to 31.5, z -14.2 to -8.5 | Six, five of them pushed together, beside a string of bunting (§6). South of them, as far as the potting shed, is open lawn with two trees |
 | The middle | (0, 0), a small round place among lawns | The cog bench (§6) stands there, with room on every side |
 | The river | along the east, its west bank from x = 32 at the landing to about 37 | The great river, about 9 wide here, with green country beyond |
@@ -84,7 +84,7 @@ Named as TS-42 says, cast as AD-08 says.
 | Feed Barn | George | George Washington Carver, agricultural scientist | A lanky Black man with a gray moustache, a straw hat, a brown vest and always a flower in his lapel. Talks to every animal |
 | Garden Plots | Janaki | Janaki Ammal, botanist | A small Indian woman in a yellow dress and a green apron, hair in a long braid, dirt on her hands |
 | Clock Tower | Elsie | Elsie MacGill, aeronautical engineer | A white woman with red-brown hair to her chin, blue overalls and a cane. Runs the works. Hears a loose cog from across the street |
-| Town Hall Errands | Maryam | Maryam Mirzakhani, mathematician | An Iranian woman with short dark hair, a teal vest and her chain of office. The mayor. Plans on the floor, on sheets of paper as big as a bed |
+| Harvest Festival | Maryam | Maryam Mirzakhani, mathematician | An Iranian woman with short dark hair, a teal vest and her chain of office. The mayor. Plans on the floor, on sheets of paper as big as a bed |
 | Out and about | Christiaan | Christiaan Huygens, who built the first pendulum clock | A tall white man with long brown hair, wheeling a grandfather clock on a cart, to have it looked at |
 | | Evelyn | Evelyn Boyd Granville, mathematician | A Black girl with puffs who jumps round each cog from tooth to tooth, in one small arc from each to the next, her shadow on the ground under her. Under reduce motion she walks it |
 | | Abbas | Abbas ibn Firnas, inventor | An old man from al-Andalus with a white beard, in a wheelchair, who likes the middle of the ring |
@@ -93,7 +93,7 @@ Named as TS-42 says, cast as AD-08 says.
 | | Norbert | Norbert Rillieux, engineer | A Creole man with a short beard and a green waistcoat, in and out of the tower |
 
 ## 6. Small games
-Four puzzles and five surprises: `specs/games/w04-cogsworth.md`.
+Four puzzles and six surprises: `specs/games/w04-cogsworth.md`.
 
 | | Game | Where (x, z) | What it belongs to |
 |---|------|--------------|--------------------|
@@ -106,5 +106,6 @@ Four puzzles and five surprises: `specs/games/w04-cogsworth.md`.
 | 7 | Musical cats | (16, -13.6) | Five painted chairs and a gramophone put out for the festival, beside the Hall |
 | 8 | Party tables | the tables on the Hall's lawn, about (25, -11.4); AST-3R stops at (24.5, -13.5), at the edge of the way | The festival's tables. A goose has a chair at the one that stands apart |
 | 9 | Pump | the pool at (-6.24, 6.45), the exact middle of the barn's cog; the pump stands beside it, on the side away from the usual view and a little to the left, its spout over the rim | The barn cog's pool, about 2 across, with room in it for sixteen ducklings, whose square lies along the screen in the usual view. They come from the south-west |
+| 10 | Number wall | the front of the sieve wall at (-3, -18.9); AST-3R stops at (-2.55, -16.9), before its bed of flowers | The sieve wall. Now and then the multiples of a number glint on it, one after another |
 
-All nine together are about 60,500 triangles and six draw calls, on the town's 607,000 and 267.
+All ten together are about 60,500 triangles and six draw calls, on the town's 607,000 and 267. The number wall's lights are painted on one clear pane before it: two triangles, and one more draw call, only while something on it is lit.

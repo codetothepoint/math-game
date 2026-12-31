@@ -28,7 +28,7 @@ None of them uses the equation board (`specs/equation-building.md`): the player'
 - SH-06: **Then why.** The scene settles into a picture of why it came out so, with the math written beside it. It stays until the player goes on.
 - SH-07: **Next** starts another round, and **Again** beside it plays the same one from the start, as BK-36 and BK-141 have it. Both are there once the result has played.
 - SH-08: The chevron leaves from any step, and an unfinished round comes back as it was (GF-10). On a later day it is put away (BK-140).
-- SH-09: **The whole is in sight.** Wherever a shop shows a part of something, the whole it is a part of is drawn with it, marked in the same parts: the trough to its last pound, the dollar to its last penny, the glass jug of the Juice Stand, which is one whole. A part shown by itself looks like a whole, and says something that isn't so.
+- SH-09: **The whole is in sight.** Wherever a shop shows a part of something, the whole it is a part of is drawn with it, marked in the same parts: the trough to its last pound, the dollar to its last penny, the measuring cup of the Juice Stand, which is one whole cup. A part shown by itself looks like a whole, and says something that isn't so.
 
 ## 3. Levels
 - SH-10: Every shop has five challenge levels, never shown (TS-28). A level's first round is fixed and shows what is new in it (TS-29); after that, rounds are drawn at random, never the same one twice running, and never run out (TS-13).
@@ -59,11 +59,11 @@ None of them uses the equation board (`specs/equation-building.md`): the player'
 - SH-51: Where a shop has a new game in place of an old one, the new one starts from its first round at level 1 for everybody, whatever they had reached in the old one. The stars stay.
 
 ## 8. In the town
-- SH-60: A shop's building shows only once the shop is built (GF-07). Coin Counter, Price Tags and Bulk Bins each get theirs with their shop: the first on open grass, the other two where a cottage stood, all on level ground a short roll from a lane. The lanes and bridges planned in `specs/design/world-04/places.md` §3 are not built, because the owner is still reading them.
+- SH-60: A shop's building shows only once the shop is built (GF-07). Coin Counter, Price Tags and Bulk Bins each get theirs with their shop: the first on open grass, the other two where a cottage stood, all on level ground a short roll from a lane.
 - SH-61: No shop is locked. Any of them can be played at any time.
 
 ## 9. Tests
-At least, for every shop: every round its levels can draw can be solved, with the pieces it gives; every fixed first round is one of its level's; the judge agrees with exact arithmetic one step either side of the answer; no lesson uses a round's numbers; every line passes the copy rules (BK-63); a round plays through by drags, by taps and by keyboard, on the three arrangements; leaving in the middle and coming back finds the same work; text that can't be read is set aside.
+At least, for every shop: every round its levels can draw can be solved, with the pieces it gives; every fixed first round is one of its level's; the judge agrees with exact arithmetic one step either side of the answer; no lesson uses a round's numbers; every line passes the copy rules (BK-63); a round plays through by drags, by taps and by keyboard, on the three arrangements; leaving in the middle and coming back finds the same work; text that can't be read is set aside. And, for a shop that is new or reworked, the check that no test can make: somebody who doesn't know looks at its screens (TS-61).
 
 ## 10. Not in this build
 Hints (BK-87); the star meter on screen; sounds made for these shops; a small game or a secret goal in any of them.

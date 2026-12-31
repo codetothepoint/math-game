@@ -148,17 +148,22 @@ export function round100(
   return path(d, { ink: '#fff', w: w * 1.6 }) + path(d, { ink: TERM, w })
 }
 
-/** What a thing is worth, on its card. */
-export function card(w: Worth, r: Rect): string {
-  const [x, y] = [r.x + r.w / 2, r.y + r.h / 2]
+/** What a thing is worth, on its card, and under it what it is a part of, in letters of `label`. */
+export function card(w: Worth, r: Rect, label: number): string {
+  const foot = r.y + r.h - 5 - label * 0.55
+  const [x, y] = [r.x + r.w / 2, (r.y + 4 + foot - label * 0.72) / 2]
   const back =
     path(`M${s1(x)} ${s1(r.y + 20)}L${s1(r.x + r.w * 0.82)} ${s1(r.y + r.h - 1)}`, {
       ink: '#8a5426',
       w: 7,
     }) + plaque(r.x, r.y, r.w, r.h - 5)
   if (w.as === 'square') return back
-  const size = Math.min(w.as === 'sum' ? 40 : 46, r.h * 0.32, (r.w - 18) / given(w, 1).wide)
-  return back + given(w, size).draw(x, y - 2)
+  const size = Math.min(
+    w.as === 'sum' ? 40 : 46,
+    (foot - label * 0.72 - r.y - 12) / 2.05,
+    (r.w - 18) / given(w, 1).wide,
+  )
+  return back + given(w, size).draw(x, y) + word(x, foot, label, SHOWN.part)
 }
 /** How wide a sum of tenths and hundredths is, in the size of its letters. */
 const SUM = sumWide([1], 10, 1) + 0.8 + sumWide([1], 100, 1)

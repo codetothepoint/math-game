@@ -14,7 +14,7 @@ Winter is coming and Ramanujan makes scarves for long necks: giraffes, ostriches
 - FB-04: Tapping a scrap sews it to the end of the scarf; dragging it onto the board does the same, and dragged between two pieces it goes in there. Tapping a piece of the scarf, or dragging it off, puts it back in its place in the basket, which is kept for it. A scrap that would run off the end of the board goes back by itself (SH-02).
 - FB-05: The sum is written under the board as the scarf grows: `2/6 + 3/6`. The total is left for the player.
 - FB-06: Submit is live once the scarf has two pieces.
-- FB-07: At level 1 the board has a chalk line at the length wanted. From level 2 it hasn't.
+- FB-07: At level 1 the board has a chalk line at the length wanted, with "end here" at its head. From level 2 it hasn't.
 - FB-08: **The twin** (levels 3 and 5). A second customer, just like the first and wanting the same length, already has a scarf of two or three pieces on, with its sum on a card at its feet: `4/8 + 1/8`. One tag says the length for both. The player's scarf must not be made of just the same lengths as the twin's; one length in common is fine. The same lengths in another order are the same scarf.
 
 ## 3. What happens
@@ -27,7 +27,7 @@ The scarf winds itself round the neck from the shoulders up, piece by piece, one
 | **Too long** | It goes on up over the chin and the eyes, and the customer bumps into the table | "Not yet. Who turned off the lights?" |
 | **The right length, but the twin's** | The two look at each other, and then at the player | "Not yet. Which one is which?" |
 
-- FB-10: **Why.** The chalk line comes down on the board at the length wanted, and the sum gets its total: `2/6 + 2/6 = 4/6`. On a board of two yards a total of a yard or more is written both ways: `4/4 + 1/4 + 1/4 = 6/4 = 1 2/4`. What is missing is a dashed gap up to the line, with its own length in it; what is too much has a ring round it. After a twin's scarf the two sums stand one above the other, over the basket, with the same pieces lined up.
+- FB-10: **Why.** The chalk line comes down on the board at the length wanted (with no words, but at level 1), and the sum gets its total: `2/6 + 2/6 = 4/6`. On a board of two yards a total of a yard or more is written both ways: `4/4 + 1/4 + 1/4 = 6/4 = 1 2/4`. What is missing is a dashed gap up to the line, with its own length in it; what is too much has a ring round it. After a twin's scarf the two sums stand one above the other, over the basket, with the same pieces lined up.
 
 ## 4. Levels
 | Level | Scarf | Basket | What is new | First round |
@@ -45,7 +45,7 @@ The scarf winds itself round the neck from the shoulders up, piece by piece, one
 - FB-16: A scarf longer than a yard is written `1 2/4 yards` on the tag and has scraps of a whole yard written `4/4`, so that the player has to know they are the same.
 
 ## 5. Words
-- FB-20: Opening line: **"Sew each scarf to just the right length"**. With a twin: **"Same length, but not the twin's scarf"**.
+- FB-20: Opening line: **"Sew a scarf of just the right length"**. With a twin: **"Same length as the twin, a different mix"**.
 - FB-21: **Learn how** uses a paper strip of ninths, never a scarf, and shows all nine wherever it shows some (SH-09):
 
 | Step | Heading | Drawn | Words |

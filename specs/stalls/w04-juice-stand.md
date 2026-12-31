@@ -3,13 +3,13 @@
 Status: **draft v1** — Dec 26, 2026. Teaches `w04.nf.add-sub-like-denominators` (4.NF.B.3.c and d). What it shares with the other shops is `w04-octus-shops.md` (**SH-nn**).
 
 ## 1. The job
-Zhenyi mixes juice in a clay jug that nobody can see into. The order says how much there should be in all, `7/8`. There is 3/8 of orange in it already. The player pours in the rest from a glass jug of mango: hold to pour, let go to stop.
+Zhenyi mixes juice in a clay jug that nobody can see into. The order says how much there should be in all, `7/8` of a cup. There is 3/8 of orange in it already. The player pours in the rest from a glass measuring cup of mango: hold to pour, let go to stop.
 
 **The decision** (TS-10) is when to stop. The clay jug won't tell.
 
 ## 2. One round
-- JC-01: The slip on the counter is the order: `3/8 + __ = 7/8`. The glass jug is full and marked in the same parts.
-- JC-02: **Pouring.** Holding the glass jug tips it and pours one part after another, a glug each, with the note rising and the blank filling as it goes: `1/8`, `2/8`, `3/8`. Letting go stops it. One tap pours one part. It never pours past an empty jug.
+- JC-01: The slip on the counter is the order: `3/8 + __ = 7/8`. Under each part of it is what that is: "in the jug" under what is there already (once for two juices, under a line that joins them), "you pour" under the blank ("you let out" where juice has to come out), "the order" under the total. Where juice has to come out there is no measuring cup in sight, so there it is "cups in jug" and "cups ordered". The clay jug has "jug" written on it, for the measuring cup has a handle too. The measuring cup is full and marked in the same parts, and its top mark says "1 cup".
+- JC-02: **Pouring.** Holding the measuring cup tips it and pours one part after another, a glug each, with the note rising and the blank filling as it goes: `1/8`, `2/8`, `3/8`. Letting go stops it. One tap pours one part. It never pours past empty.
 - JC-03: Tapping the clay jug tips what the player poured back again, and the blank is empty.
 - JC-04: From level 4 there can be too much in the clay jug: `1 2/8 - __ = 7/8`. Then the player holds its **tap** instead, and the juice runs into a pan for the birds, a part at a time.
 - JC-05: Submit is live once something has been poured.
@@ -23,19 +23,19 @@ Zhenyi stirs and pours the mix into the customer's glass, which has room for exa
 | **Short** | The glass isn't full, and the straw barely reaches the juice | "Not yet. That's a little short." |
 | **Over** | It runs over the top and down the sides onto the counter | "Not yet. It ran over." |
 
-When more than two parts are missing it is "Not yet. That's short."
+When more than two parts are missing it is "Not yet. That's short." When some had to come out and too little did, it runs over all the same, and she says "Not yet. Too much stayed in the jug."
 - JC-10: **Why.** The glass stands beside the slip with its parts marked: what was there, what the player poured, and the brim. After a miss the missing or extra parts are outlined and counted by the eye, not written.
 
 ## 4. Levels
 | Level | The slip | Parts | What is new | First round |
 |-------|----------|-------|-------------|-------------|
-| 1 | `a + __ = c`, up to one jug | 4 to 6 | Pouring | 1/4 + __ = 3/4 |
-| 2 | `a + b + __ = c`, up to one jug | 6, 8, 10 | Two juices in already | 1/8 + 4/8 + __ = 7/8 |
-| 3 | `a + __ = c`, over one jug | 4 to 8 | Mixed numbers | 3/4 + __ = 1 1/4 |
-| 4 | `a - __ = c`, from over one jug to under | 4 to 8 | Letting some out | 1 2/8 - __ = 7/8 |
-| 5 | `a + b + __ = c` or `a + b - __ = c`, over one jug | 5 to 10 | Both, two steps | 5/8 + 6/8 - __ = 7/8 |
+| 1 | `a + __ = c`, up to one cup | 4 to 6 | Pouring | 1/4 + __ = 3/4 |
+| 2 | `a + b + __ = c`, up to one cup | 6, 8, 10 | Two juices in already | 1/8 + 4/8 + __ = 7/8 |
+| 3 | `a + __ = c`, over one cup | 4 to 8 | Mixed numbers | 3/4 + __ = 1 1/4 |
+| 4 | `a - __ = c`, from over one cup to under | 4 to 8 | Letting some out | 1 2/8 - __ = 7/8 |
+| 5 | `a + b + __ = c` or `a + b - __ = c`, over one cup | 5 to 10 | Both, two steps | 5/8 + 6/8 - __ = 7/8 |
 
-- JC-15: What is to be poured is at least one part and at most one full jug. An order is at most 13 parts, so that they can be counted in the glass. At levels 1 to 3 the answer is never the same as a number already on the slip.
+- JC-15: What is to be poured is at least one part and at most one full cup. An order is at most 13 parts, so that they can be counted in the glass. At levels 1 to 3 the answer is never the same as a number already on the slip.
 
 ## 5. Words
 - JC-20: Opening line: **"Pour until the order is right"**. When juice has to come out it is **"Let some out until it's right"**.

@@ -2,7 +2,7 @@
 import { box, path, word } from '../../town-games/draw.ts'
 import { ease, lerp, type Finger, type Key, type Point, type Step } from '../../town-games/stage.ts'
 import type { Judged, Kind, Layout, Person, Rect, Shop, ShopGame } from '../shop/kind.ts'
-import { confetti, move, wall } from '../shop/look.ts'
+import { confetti, move, TERM, wall } from '../shop/look.ts'
 import { shuffled } from '../shop/say.ts'
 import { GOODS, type Thing } from './goods.ts'
 import { art } from './lessons.ts'
@@ -36,7 +36,7 @@ import {
   verdict,
 } from './tags.ts'
 import { dust, gone, money, shopSign, web } from './tales.ts'
-import { CHEWED, LESSONS, NAME, OPENING, RESULT, SHOWN, spoken } from './words.ts'
+import { BOTH, CHEWED, LESSONS, NAME, OPENING, RESULT, SHOWN, spoken } from './words.ts'
 
 const FOLK = ['walker1', 'walker2', 'juice', 'walker4', 'walker5', 'produce', 'walker3', 'fabric']
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const
@@ -237,12 +237,16 @@ function make(shop: Shop): ShopGame<Shelf> {
       const v = t > 0 ? end?.[i] : undefined
       // What it is worth: the card turns round, and there are its squares (PT-10).
       const squares = w.as === 'square'
+      const miss = end?.[i]
+      const hung = on(i)
+      const said = hung ? (reads(hung.tag, hung.stamp) ?? 0) : 0
+      const off = why >= 0.7 && miss !== undefined && miss !== 'right' && said > 0
       const turn = squares ? 1 : why
       const flat = Math.abs(Math.cos(Math.min(1, turn * 2) * Math.PI))
       const face =
         squares || turn > 0.25
-          ? dollars(spot, over ? 2 : 1, cents(w), at.label)
-          : card(w, spot.card)
+          ? dollars(spot, over ? 2 : 1, cents(w), at.label, off)
+          : card(w, spot.card, at.label)
       beside +=
         flat > 0.999
           ? face
@@ -272,18 +276,24 @@ function make(shop: Shop): ShopGame<Shelf> {
     paint(worthG, beside)
     paint(thingG, s)
   }
-  /** One dollar in a hundred parts, or two of them, with its name over each. */
-  function dollars(spot: Spot, many: number, n: number, label: number): string {
-    const { mid, side, edge } = spot
+  /** One dollar in a hundred parts with what it says over it, or two of them with each one's name. */
+  function dollars(spot: Spot, many: number, n: number, label: number, off: boolean): string {
+    const { mid, side, edge, over } = spot
     const x0 = mid - (side * many + BETWEEN * (many - 1)) / 2
     const y = edge - side - 2
-    // One by itself may have its name stand out a little on both sides.
-    const name = side > label * (many > 1 ? 4.9 : 4) ? SHOWN.dollar : SHOWN.small
-    let s = ''
+    if (many === 1) {
+      const all = over[1] - over[0] >= label * 10.4
+      const name = off ? SHOWN.was : all ? SHOWN.price : SHOWN.tight
+      const half = (label * (off ? 8 : all ? 10.4 : 6.7)) / 2
+      const x = Math.max(over[0] + half, Math.min(over[1] - half, mid))
+      return word(x, y - 7, label, name, off ? TERM : '#7a4518') + dollar(x0, y, side, n)
+    }
+    const name = off ? '' : side > label * 4.9 ? SHOWN.dollar : SHOWN.small
+    let s = off ? word(mid, y - 7, label, SHOWN.was, TERM) : ''
     for (let i = 0; i < many; i++) {
       const x = x0 + i * (side + BETWEEN)
       s +=
-        word(x + side / 2, y - 7, label, name, '#7a4518') +
+        (name && word(x + side / 2, y - 7, label, name, '#7a4518')) +
         dollar(x, y, side, Math.min(100, Math.max(0, n - i * 100)))
     }
     return s
@@ -418,11 +428,11 @@ function make(shop: Shop): ShopGame<Shelf> {
       const right = squares
         ? looker.mid + (looker.side * many + BETWEEN * (many - 1)) / 2
         : looker.card.x + looker.card.w
-      const y = squares ? looker.edge - looker.side - 2 : looker.card.y
-      // At a square's corner, clear of its name.
-      const x = right + (squares ? 3 : -25)
-      behind = move(x, y, looksOut(mice.out, mice.look, held ? 0.6 : 0.2))
-      front += move(x, y, paws(mice.out))
+      const y = squares ? looker.edge - looker.side * 0.62 : looker.card.y
+      // Over a card, or from behind a square's side, clear of what is said over it.
+      const [x, turn] = squares ? [right, ' rotate(90)'] : [right - 25, '']
+      behind = move(x, y, looksOut(mice.out, mice.look, held ? 0.6 : 0.2), turn)
+      front += move(x, y, paws(mice.out), turn)
     }
     paint(peekG, behind)
     paint(mouseG, front)
@@ -862,7 +872,7 @@ function make(shop: Shop): ShopGame<Shelf> {
       // Where nothing moves, the one who looks out is looking out.
       mice = { breath: 0, stir: 0, out: shop.calm ? 1 : 0, look: 1 }
     },
-    opening: () => (round && !round.mixed ? CHEWED : OPENING),
+    opening: () => (round && !round.mixed ? CHEWED : round && chewed() ? BOTH : OPENING),
     told: () =>
       round
         ? [

@@ -15,7 +15,7 @@ specs/design/
   world-04/
     look.md                       World 4 and Octus Valley: palettes, motifs, sound, light, who is there
     places.md                     where things stand: World 4's map, Octus Valley's plan and its games; the shapes
-                                  planned for World 4's five towns
+                                  of World 4's other four towns
     hearthbake/
       bakery.md                   the Bakery stall: keeper, room, rounds, results, meter
       bakery-art.md               the Retro Diffusion brief, prompts and results by round

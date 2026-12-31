@@ -340,10 +340,11 @@ export function plateOn(c, M, i, text) {
 }
 /**
  * LD-45: the sign of a pile, on its stake. The live one is framed as its line on the docket is. `flip`: how far it has turned
- * over to its new number, from 0. `over`: at the end it says that this is left.
+ * over to its new number, from 0. Under the number is what it counts, or at the end (`over`),
+ * that this is left.
  */
 function sign(c, M, { n, x, live, dim, flip = 1, over = false }) {
-  const { y, w, h, figure: q, foot } = M.sign,
+  const { y, w, h, figure: q, unit, foot } = M.sign,
     lw = M.small ? 2.4 : 3.6,
     mx = x + w / 2,
     stake = M.small ? 5 : 9,
@@ -365,10 +366,8 @@ function sign(c, M, { n, x, live, dim, flip = 1, over = false }) {
     framed ? '#d9562f' : WOOD,
     lw * (framed ? 1.3 : 1),
   )
-  if (over && n) {
-    word(c, WRITE.number(n), 0, -h * 0.17, q * 0.92)
-    word(c, 'left', 0, h * 0.24, q * 0.66)
-  } else word(c, WRITE.number(n), 0, q * 0.04, q * 1.16)
+  word(c, WRITE.number(n), 0, -unit * 0.52, q * 0.92)
+  word(c, WRITE.under(n, over), 0, q * 0.45, unit)
   c.restore()
 }
 function truck(

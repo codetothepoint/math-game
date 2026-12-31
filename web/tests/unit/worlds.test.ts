@@ -42,7 +42,7 @@ describe('world data', () => {
 
   it('TG-27: every toy and puzzle has an opening line of its own: something to do, in at most eight words. A tiny touch has none', () => {
     const games = WORLDS.worlds.flatMap((w) => w.map?.towns ?? []).flatMap((t) => t.games ?? [])
-    expect(games).toHaveLength(39)
+    expect(games).toHaveLength(40)
     const said = games.filter((g) => g.kind !== 'touch')
     expect(new Set(said.map((g) => g.opening)).size).toBe(19)
     for (const g of games) if (g.kind === 'touch') expect(g.opening).toBeNull()

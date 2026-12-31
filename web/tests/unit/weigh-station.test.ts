@@ -17,12 +17,13 @@ import {
 } from '../../src/stalls/weigh-station/rounds.ts'
 import { WEIGH } from '../../src/stalls/weigh-station/view.ts'
 import * as words from '../../src/stalls/weigh-station/words.ts'
+import { widthOf } from '../../src/stalls/bakery/view/writing.js'
 import { keepsTheRules } from '../shop-rules.ts'
 import { kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
 
 beforeEach(setUp)
 afterEach(tidy)
-const { NAME, RESULT } = words
+const { LABEL, NAME, RESULT } = words
 const L1 = '100:230,370,480'
 const L2 = '1000:2300,3482,5810'
 const L4 = '1000:2500,3499,4250'
@@ -255,10 +256,88 @@ describe('the road', () => {
       }
   })
 
+  /** Every word and number that is drawn and can be seen: what it says, and where. */
+  const seen = (g: Stand) =>
+    [...g.root.querySelectorAll<SVGTextElement>('#art text')]
+      .filter((t) => {
+        for (let e: Element | null = t; e; e = e.parentElement)
+          if (e.getAttribute('opacity') !== null && Number(e.getAttribute('opacity')) < 0.05)
+            return false
+        return true
+      })
+      .map((t) => {
+        const [x, y, size] = ['x', 'y', 'font-size'].map((k) => Number(t.getAttribute(k)))
+        const text = t.textContent
+        const w = widthOf(text, size!, 700)
+        const left = t.getAttribute('text-anchor') === 'middle' ? x! - w / 2 : x!
+        return { text, x: left, y: y! - size! * 0.72, w, h: size! * 0.72 }
+      })
+  const touching = (g: Stand): string[] => {
+    const all = seen(g)
+    return all.flatMap((a, i) =>
+      all
+        .slice(i + 1)
+        .filter(
+          (b) =>
+            a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5,
+        )
+        .map((b) => `${a.text} on ${b.text}`),
+    )
+  }
+  const SIZES = [...Object.values(WINDOWS), [568, 320], [360, 640]] as const
+  it('WS-02, WS-05: what each number on a card is stands with it, and "halfway" on every hill, on no other word', () => {
+    for (const window of SIZES)
+      for (const [level, id, sent] of [
+        [1, L1, [200, 400, 500]],
+        [2, L2, [2000, 3000, 6000]],
+        [4, L4, [3000, 3000, 4000]],
+        [5, L5, [50_000, 47_000, 47_400]],
+      ] as const)
+        for (const to of [[null, null, null], sent]) {
+          const g = open(part, { window, kept: at(level, id, [...to]) })
+          run(1)
+          const said = seen(g).map((t) => t.text)
+          const count = (...any: string[]) => said.filter((t) => any.includes(t)).length
+          const where = `${String(window)} ${id}`
+          expect(count(LABEL.from, LABEL.near), where).toBe(3)
+          expect(count(LABEL.to, LABEL.till), where).toBe(3)
+          // The shorter words are for the smallest window alone.
+          if (window[0] !== 568) expect(count(LABEL.near, LABEL.till), where).toBe(0)
+          expect(count(LABEL.top), where).toBe(level < 4 ? 0 : level === 4 ? 4 : 12)
+          expect(touching(g), where).toEqual([])
+          g.game.stop()
+        }
+  })
+
+  it('WS-10: the reason names the middle and both distances, on no other word', () => {
+    for (const window of SIZES)
+      for (const [level, id, sent] of [
+        [1, L1, [200, 300, 500]],
+        [2, L2, [2000, 4000, 6000]],
+        [4, L4, [2000, 3000, 4000]],
+        [5, L5, [40_000, 47_000, 47_400]],
+      ] as const) {
+        const g = open(part, { window, kept: at(level, id, [...sent]) })
+        settle(g)
+        const said = seen(g).map((t) => t.text)
+        const where = `${String(window)} ${id}`
+        expect(
+          said.filter((t) => t === LABEL.far),
+          where,
+        ).toHaveLength(2)
+        expect(
+          said.filter((t) => t === LABEL.top),
+          where,
+        ).toHaveLength(1)
+        expect(touching(g), where).toEqual([])
+        g.game.stop()
+      }
+  })
+
   it('SH-33: every move can be made with the keys, which say what is where', () => {
     const g = open(part, { kept: kept(2, L2) })
     expect(g.said()).toBe(
-      'Catch each truck where it will roll. Three trucks are stuck, at 2,300, 3,482 and 5,810. There is a dip at every thousand, from 1,000 to 6,000, with a hill between them.',
+      'Catch each truck at the nearest sign. Three trucks are stuck, at 2,300, 3,482 and 5,810. There is a dip with a sign at every thousand, from 1,000 to 6,000, with a hill between them.',
     )
     expect(g.key(NAME.dip(3000)).node.disabled).toBe(true)
     g.press(/^Tow truck for the truck at 3,482, not sent yet/)
@@ -273,7 +352,9 @@ describe('the road', () => {
 
   it('WS-05: from level 4 a sign on every top, and the words, say which way the very top goes', () => {
     const g = open(part, { kept: kept(4, L4) })
-    expect(g.said()).toContain('A truck on the very top rolls on, up the numbers.')
+    expect(g.said()).toContain(
+      'A truck exactly halfway, on the very top, rolls on, up the numbers.',
+    )
     expect(g.root.getElementById('art')?.innerHTML.split('#ffd23f').length).toBeGreaterThan(4)
     const without = open(part, { kept: kept(2, L2) })
     expect(without.root.getElementById('art')?.innerHTML).not.toContain('#ffd23f')

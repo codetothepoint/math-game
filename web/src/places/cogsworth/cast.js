@@ -61,7 +61,7 @@ export const CAST = {
     wide: 18,
     shoe: ['#33303a', '#12101a'],
   },
-  /** Town Hall Errands. */
+  /** The Harvest Festival, in the Town Hall. */
   maryam: {
     name: 'Maryam',
     skin: 'olive',

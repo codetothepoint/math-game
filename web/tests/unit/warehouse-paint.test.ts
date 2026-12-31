@@ -26,9 +26,17 @@ import {
   type Box,
   type Measured,
 } from '../../src/stalls/warehouse-floor/view/layout.js'
+import { lineTools } from '../../src/stalls/warehouse-floor/view/layout.js'
 import { gapsOf } from '../../src/stalls/warehouse-floor/view/missed.js'
-import { docketOf, drawLive, openingAt } from '../../src/stalls/warehouse-floor/view/paint.js'
+import {
+  docketOf,
+  drawLive,
+  drawWork,
+  notesOf,
+  openingAt,
+} from '../../src/stalls/warehouse-floor/view/paint.js'
 import { over } from '../../src/stalls/shared/bench.js'
+import { drawDocket } from '../../src/stalls/shared/docket.js'
 import { round, wordPen, type Word } from '../word-pen.ts'
 
 const WINDOWS = [
@@ -82,6 +90,20 @@ const shown = (board: Board, t: number) => {
 }
 /** CW-21: what the player wrote. */
 const OWN_INK = '#d1491f'
+/** A round before Submit, as ./paint.js is given it. */
+const cutting = (level: Level, board: Board) => ({
+  phase: 'cut',
+  board,
+  chosen: null,
+  counter: { at: Array.from({ length: WHEELS[level] }, () => 0), held: null },
+  lit: null,
+  sum: null,
+})
+const clearOf = (a: Box, b: Box): boolean =>
+  a.x + a.w <= b.x + 0.01 ||
+  b.x + b.w <= a.x + 0.01 ||
+  a.y + a.h <= b.y + 0.01 ||
+  b.y + b.h <= a.y + 0.01
 describe.each(WINDOWS)('Warehouse Floor as it is drawn, %i by %i', (...window) => {
   it('WF-13: after a miss the label of a part’s rows hides neither of the bay’s own tags', () => {
     const bad: string[] = []
@@ -206,6 +228,70 @@ describe.each(WINDOWS)('Warehouse Floor as it is drawn, %i by %i', (...window) =
     }
   })
 
+  it('WF-01: each of the two tags says "tiles" under or beside its number, both whole on it', () => {
+    for (const [level, { bay }] of BOARDS) {
+      const M = at(window, level, bay, false)
+      const { c, words } = wordPen()
+      drawWork(c, M, cutting(level, newBoard(roundFor(level, bay))))
+      for (const { n, box: b } of totalsOf(M)) {
+        const on = words.filter((w) => over(w, b) > 0).map((w) => w.text)
+        expect(on, JSON.stringify(bay)).toEqual([num(n), 'tiles'])
+        const [figure, unit] = words.filter((w) => over(w, b) > 0)
+        expect(unit!.size).toBeGreaterThanOrEqual(13)
+        expect(clearOf(figure!, unit!)).toBe(true)
+        for (const w of [figure!, unit!])
+          expect(over(w, b), JSON.stringify(bay)).toBeCloseTo(w.w * w.h)
+      }
+    }
+  })
+
+  it('WF-02, WF-18: the notes at the bay are there, and touch nothing that is to be read or pressed', () => {
+    const [W] = window
+    for (const [level, cutBoard] of BOARDS)
+      for (const board of [newBoard(roundFor(level, cutBoard.bay)), cutBoard]) {
+        const { bay } = board
+        const M = at(window, level, bay, false)
+        const { c } = wordPen()
+        const where = `${JSON.stringify(bay)} ${String(board.parts.length)}`
+        const k = M.whoScale
+        const line = board.lines.across[0]
+        const tool = line === undefined || level === 1 ? null : { side: 'across', at: line }
+        const keep = [
+          ...totalsOf(M).map((t) => t.box),
+          M.desk,
+          M.learn,
+          { x: 4, y: 4, w: 50, h: 50 },
+          { x: W - 54, y: 4, w: 50, h: 50 },
+          { x: M.who.x - 28 * k, y: M.who.y - 118 * k, w: 56 * k, h: 118 * k },
+          ...(M.store ? [M.store] : []),
+          ...(tool ? lineTools(M, 'across', tool.at) : []),
+        ]
+        const { c: pen, words } = wordPen()
+        drawWork(pen, M, { ...cutting(level, board), tool })
+        const drawn = words.filter(
+          (w) => !/^(pull|to split|drawn)/.test(w.text) && !over(w, M.docket),
+        )
+        const early = notesOf(c, M, { board, tool, said: { text: '' } })
+        const late = notesOf(c, M, { board, tool })
+        // WF-02: it stands there from when the opening line is gone at the latest, and goes with the first line.
+        expect(late.pull !== null, where).toBe(level > 1 && board.parts.length === 1)
+        if (isQuay(bay) && board.parts.length === 1) expect(late.shorter, where).not.toBeNull()
+        if (!isQuay(bay)) expect(late.shorter).toBeNull()
+        const opening = openingAt(c, M, openingOf(bay))
+        for (const { pull, shorter } of [early, late])
+          for (const b of [pull, shorter]) {
+            if (!b) continue
+            for (const q of [...keep, ...drawn])
+              expect(clearOf(b, q), `${JSON.stringify(b)} ${JSON.stringify(q)} ${where}`).toBe(true)
+            expect(b.x).toBeGreaterThanOrEqual(0)
+            expect(b.y + b.h).toBeLessThanOrEqual(M.floor)
+          }
+        for (const b of [early.pull, early.shorter])
+          if (b) expect(clearOf(b, opening), where).toBe(true)
+        if (late.pull && late.shorter) expect(clearOf(late.pull, late.shorter)).toBe(true)
+      }
+  })
+
   it('WF-18: the bare patch of a part on a quay is where its tiles run out, and can be seen', () => {
     for (const bay of QUAYS) {
       const M = at(window, 5, bay, true)
@@ -241,3 +327,40 @@ describe.each(WINDOWS)('Warehouse Floor as it is drawn, %i by %i', (...window) =
     }
   })
 })
+
+describe('WF-13: the light on the docket', () => {
+  it('is green on a total that came out right, and yellow on whatever else is looked at', () => {
+    const M = at([915, 412], 4, { across: 36, down: 25 }, true)
+    const blank = newBoard(roundFor(4, { across: 36, down: 25 }))
+    const board = { ...blank, numbers: [900], total: 900 }
+    const fills = (how: object): unknown[] => {
+      const { c } = wordPen()
+      const all: unknown[] = []
+      const pen = new Proxy(c, {
+        get: (o, k) =>
+          k === 'fill' ? () => all.push(o.fillStyle) : (Reflect.get(o, k) as unknown),
+        set: (o, k, v) => Reflect.set(o, k, v),
+      })
+      drawDocket(pen, docketOf(c, M, { board, sum: null }), how)
+      return all
+    }
+    expect(fills({ lit: 'total', right: true })).toContain('#bfe6c4')
+    expect(fills({ lit: 'total', right: true })).not.toContain('#ffe07a')
+    expect(fills({ lit: 'total' })).toContain('#ffe07a')
+  })
+})
+
+it.each([...WINDOWS, [568, 320]] as const)(
+  'WF-02, WF-18: %i by %i has room for the notes on every bay that can be cut',
+  (...window) => {
+    const { c } = wordPen()
+    const bad = LEVELS.filter((level) => level > 1).flatMap((level) =>
+      baysOf(level).filter((bay) => {
+        const board = newBoard(roundFor(level, bay))
+        const { pull, shorter } = notesOf(c, at(window, level, bay, false), { board })
+        return !pull || isQuay(bay) !== !!shorter
+      }),
+    )
+    expect(bad).toEqual([])
+  },
+)

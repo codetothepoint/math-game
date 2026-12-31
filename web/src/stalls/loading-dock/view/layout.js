@@ -183,12 +183,9 @@ export function measure(window, { level, load }) {
   M.who = { x: s.x + 8 + half, y: feet, k: whoK }
   /* LD-04: her words. On a wide, short window they go up between the chevron and Learn how, where there is room for them. */
   M.high = wide && M.caption.w >= 220
-  const px =
-      M.who.x +
-      half +
-      10 * k +
-      // In half a folded phone's screen there is no height for them anywhere, so the crates leave them the place beside her.
-      (narrow && deep < 60 && s.w > 400 ? 168 : 0),
+  // In half a folded phone's screen there is no height for them anywhere, so the crates leave them the place beside her.
+  const aside = narrow && deep < 60 && s.w > 400,
+    px = M.who.x + half + 10 * k + (aside ? 168 : 0),
     low = M.beam.y - 6,
     // On a small window without that they go beside her head, over the crates, in one line or in two.
     wordsY = bar + 2,
@@ -198,19 +195,30 @@ export function measure(window, { level, load }) {
     high = crowded && low - under1 >= 26 ? Math.max(back + 6, under1) : back + (small ? 6 : 14)
   M.wordsY = wordsY
   M.crowded = crowded
+  // Her longest words of a lift don't fit on one line there.
+  M.terse = small && !M.high && (aside || wordsW < 236)
   // LD-45: a sign has room for the round's biggest number, whatever is on it.
   const far = load.crates > 999,
-    figure = small ? clamp((low - high) * 0.36, 15, 26) : clamp((low - high) * 0.2, 26, 46)
+    figure = small ? clamp((low - high) * 0.36, 15, 26) : clamp((low - high) * 0.2, 26, 46),
+    // The word under it, "crates" or "left".
+    unit = Math.max(13, figure * 0.62)
   M.sign = {
     // The comma in a thousand takes less.
-    w:
+    w: Math.max(
       Math.max(
         String(load.crates).length * figure * 0.72 + (far ? figure * 0.3 : 0),
         figure * 1.5,
       ) +
-      figure * 0.7,
-    h: Math.min(figure * 1.75, feet - high - 2),
+        figure * 0.7,
+      unit * 2.9 + figure * 0.5,
+    ),
+    // Where the crates leave her words the place beside her, it may stand higher than they do.
+    h: Math.min(
+      Math.max(figure * 1.75, figure * 0.92 + unit + 4),
+      feet - (aside ? back : high) - 2,
+    ),
     figure,
+    unit,
     foot: feet,
     gap: small ? 7 : 16 * k,
   }

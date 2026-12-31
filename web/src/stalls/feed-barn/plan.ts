@@ -3,10 +3,10 @@
 import { lerp } from '../../town-games/stage.ts'
 import type { Layout, Rect } from '../shop/kind.ts'
 import { HIGH } from './animals.ts'
-import { ASK, boardSize, mathWide, slipWide, tagWide, type Lettering } from './barn.ts'
+import { ASK, boardSize, mathWide, missWide, tagWide, type Lettering } from './barn.ts'
 import { BOARD, LEGS } from './hay.ts'
-import { bundlesOf, mathOf, shown, wanted, wayTo, type Dinner } from './rounds.ts'
-import { signSays, type Says } from './words.ts'
+import { bundlesOf, came, mathOf, shown, wanted, wayTo, type Dinner } from './rounds.ts'
+import { NAME, signSays, type Says } from './words.ts'
 
 export interface Hung {
   /** By its place among the round's signs. */
@@ -146,6 +146,11 @@ const says = (d: Dinner, i: number): Says => {
 }
 /** The longest thing that may stand on the tag: a sum of the player's, or the reason. */
 const LONGEST = ['24 + 16 =', '40'] as const
+/** FE-11: what is said beside the count of one that didn't come out and isn't the one explained; '' if it did. */
+export const missOf = (d: Dinner, i: number, got: number): string =>
+  ({ just: '', short: NAME.few, over: NAME.many })[came(got, d.eaters[i]?.n ?? 0)]
+export const missSize = (how: Lettering, dp: number): number => Math.max(13.2 * dp, how.size * 0.86)
+export const missGap = (how: Lettering): number => how.size * 0.4
 const numSize = (how: Lettering): number => how.size * 1.36
 function hang(d: Dinner, i: number, wide: number, how: Lettering): Head {
   const num = numSize(how)
@@ -321,9 +326,12 @@ export function plan(
     const e = d.eaters[i]
     if (e?.given) return tagWide(String(e.n), num)
     const { from, to, t } = tags[wanted(d).indexOf(i)] ?? { from: '', to: '', t: 1 }
-    const wide = (text: string): number => (text ? slipWide(text, num) : tagWide(ASK, num))
+    const wide = (text: string): number => tagWide(text || ASK, num)
     const own = lerp(wide(from), wide(to), t)
-    return i === hero && why > 0 ? lerp(own, mathWide(mathOf(d, i), num), why) : own
+    if (why <= 0) return own
+    if (i === hero) return lerp(own, mathWide(mathOf(d, i), num), why)
+    const said = missOf(d, i, got[wanted(d).indexOf(i)] ?? 0)
+    return said ? own + why * (missGap(how) + missWide(said, missSize(how, dp))) : own
   }
   const rows = d.eaters.map((e, i): Row => {
     const [a, b] = [from[i], to?.[i]]

@@ -31,7 +31,7 @@ A **galaxy** is a family of related worlds, drawn together on the star chart. It
 | **Ride** | Going to a town chosen on the world map, by some mode of transportation (train, boat, wagon, whatever fits) | trip, journey | |
 | **Road** | Joins two towns. Carries one or more prerequisite links, each from a stall in one town to a stall in the other. Opens on proficiency (`specs/towns-and-stalls.md` TS-05) | route, rail line, river, bridge | "trail" (older specs) |
 | **Path** | A prerequisite link between two stalls in the same town (`specs/towns-and-stalls.md` TS-03). It suggests an order and locks nothing (TS-53, a proposal) | street | "road"; "lane", which is the ground, not the link |
-| **Lane** | A way on the ground between places in a town. A town's main lanes make its shape (TS-50), and every path runs along one | street, alley | "path", "road" |
+| **Lane** | A way on the ground between places in a town. Where a town has a shape (TS-50), its main lanes make it. Every path runs along one | street, alley | "path", "road" |
 | **Outskirts** | The edge of a town, where its roads leave | edge of town, town gate | |
 | **Walk** | Moving between stalls inside a town | stroll | |
 
@@ -56,7 +56,7 @@ From `specs/town-games.md` (Dec 25, 2026).
 | Canonical term | What it is | Synonyms | Avoid |
 |----------------|-----------|----------|-------|
 | **Town game** | Anything to play with in a town outside its stalls: a touch, a toy or a puzzle (TS-51, TG-01) | surprise, secret | "Easter egg" in specs; "stall", "level", "lesson" |
-| **Tiny touch** | A town game that is one thing reacting to a tap or to being rolled over, in the town itself | | |
+| **Tiny touch** | A town game that is one thing reacting to a tap or to being rolled over, in the town itself; one with very many small parts leans in (TG-20) | | |
 | **Toy** | A town game to fiddle with, with no end to reach. The view leans in | | |
 | **Puzzle** | A town game with an end to reach, which can always be reached. The view leans in | | "problem", "test" |
 | **Echo** | The honest link between a town game's math and a stall's. Never stated in the game (TG-05) | | "teaches" |

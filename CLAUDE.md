@@ -3,7 +3,7 @@
 This repository is spec-driven. `specs/` is the source of truth; code implements it and never contradicts it silently.
 
 ## Start here, every session
-1. Read `specs/constitution.md`. Every change is checked against its eleven principles.
+1. Read `specs/constitution.md`. Every change is checked against its twelve principles.
 2. Read `specs/build-plan.md` and find the current milestone (today: **W4**, Port Myriad, small). Read the specs it lists, in order. Specs with a "Superseded", "On hold" or "Under review" banner at the top do not describe the game any more in the parts the banner names (ADR 0007).
 3. Run the validators before and after any change to `specs/`:
    ```
@@ -16,8 +16,8 @@ This repository is spec-driven. `specs/` is the source of truth; code implements
 - `specs/glossary.md` — one canonical word per layer and idea (universe, world, town, stall, round, keeper, road...). Use these in specs, data and code.
 - `specs/art-direction.md` — the look rules: every world and town unique, common themes inside each, no single genre, no magic; 3D places with drawn people; AST-3R's look; real maths under everything, never announced (AD-12).
 - `specs/game-flow.md` — what joins it all: the opening, the start menu (New, Resume, Explore), the saved game, the top bar, the menu, and going from place to place and back.
-- `specs/towns-and-stalls.md` — the current structure: the player and the people, the four layers and how the player travels at each (star chart, spaceport and rides, walking, the keeper), how a town is laid out (accessible, solid, roomy, its roads and lanes smooth curves), roads, the stall loop, how a round opens, the optional lessons, sound and music (§5.1), stars as a per-stall meter, the rules every stall follows (fun, practical, no flash cards), the first stall (the Bakery).
-- `specs/town-games.md` — the small games, toys and surprises around a town, outside its stalls: never a lesson, counting for nothing, never failed. `specs/games/` has one file per town (Octus Valley's sixteen: `w04-hearthbake.md`; Port Myriad's seven: `w04-port-ledger.md`; Evenwheel's nine: `w04-cogsworth.md`; Halflife Hollow's seven: `w09-growth.md`).
+- `specs/towns-and-stalls.md` — the current structure: the player and the people, the four layers and how the player travels at each (star chart, spaceport and rides, walking, the keeper), how a town is laid out (accessible, solid, roomy, its roads and lanes smooth curves), roads, the stall loop, how a round opens, the optional lessons, sound and music (§5.1), stars as a per-stall meter, the rules every stall follows (fun, practical, no flash cards, everything on the screen plain or labeled), the first stall (the Bakery).
+- `specs/town-games.md` — the small games, toys and surprises around a town, outside its stalls: never a lesson, counting for nothing, never failed. `specs/games/` has one file per town (Octus Valley's sixteen: `w04-hearthbake.md`; Port Myriad's seven: `w04-port-ledger.md`; Evenwheel's ten: `w04-cogsworth.md`; Halflife Hollow's seven: `w09-growth.md`).
 - `specs/equation-building.md` — the equation board: how a player answers by dropping scalar and operator cards into a written equation, and how that system grows in later worlds. Stall specs refer to it rather than restate it.
 - `specs/counter-wheels.md` — how a player sets a whole number too big for cards.
 - `specs/stalls/` — one build spec per stall (the Bakery: `w04-bakery.md`; Octus Valley's other seven: what they share is `w04-octus-shops.md`, and each has its own beside it; for Port Myriad `w04-warehouse-floor.md` and `w04-loading-dock.md`, a rough version of each of which is built). World 9's first is `w09-culture-room.md`; its §12 lists what is still open.
@@ -38,6 +38,7 @@ This repository is spec-driven. `specs/` is the source of truth; code implements
 - Engines and recipes never reference an identity's assets; they reference slots (`specs/mechanics/tier-adventure.md` §2).
 - Nothing the player sees shows a score, percentage, timer, or the word "test". The Parent Portal is the only place with numbers, and it shows the ones `specs/parent-portal.md` §6 allows.
 - Copy follows `specs/mechanics/tier-adventure.md` §3.6: jobs, not questions; "not yet", never "wrong". In a stall it is also very short, and nothing the player reads ever blocks play (`specs/towns-and-stalls.md` TS-31, TS-32).
+- Everything on the screen is plain or labeled, in every game of every world (constitution §12, `specs/towns-and-stalls.md` TS-61, `specs/town-games.md` TG-29): a number says what it counts, a thing looks like what it is or has its name on it, and anything longer is behind a button. A review of a stall or a town game checks its opening screens against this first.
 - Placeholder art until a stall's play is proven. Mechanics first.
 - `web/`: every name stored in the browser starts with `mg-` (the Pages origin is shared with other projects); the page stays network first (`specs/platform/web/README.md`).
 - Tests mirror specs: scenario numbers from `specs/mastery.md` §12 and engine-logic cases from each engine spec §12 are reproduced exactly.

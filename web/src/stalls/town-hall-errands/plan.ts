@@ -1,133 +1,137 @@
-// Where everything is in Town Hall Errands, for any window (specs/stalls/w04-octus-shops.md SH-30, w04-town-hall-errands.md
-// TE-01 to TE-04): the story's cards, the lawn, and the pad with the job and the tally.
+// Where everything of the Harvest Festival is in a window (specs/stalls/w04-town-hall-errands.md §6): who is coming, the purse, the
+// lawn, and the market's shelf, which leaves the buttons' corner free. The numbers are in the drawing's own units.
 import type { Layout, Rect } from '../shop/kind.ts'
-import type { Card, Errand } from './rounds.ts'
+import type { Job } from './rounds.ts'
 
-const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
-
-/** The pad, with room for the longest tally that its errand can have. */
-export interface Pad {
-  readonly all: Rect
-  /** The job, and the box with its number. */
-  readonly head: Rect
-  readonly box: Rect
-  /** Where "Tally" is written, where there is room for it. */
-  readonly label: Rect | null
-  /** The room for the lines, and how much of it the buttons under one of them take. */
-  readonly tally: Rect
-  readonly panel: number
-  /** No line is higher than this. */
-  readonly most: number
-}
 export interface Plan {
-  /** What everything here is measured in: a dp, or somewhat more on a big screen. */
-  readonly dp: number
-  readonly cards: readonly Rect[]
+  readonly job: Job
+  /** Who is coming, or who can be invited. Not there where the shelf has the guests. */
+  readonly who: Rect | null
+  /** Side by side in it, or one under another. */
+  readonly across: boolean
+  readonly purse: Rect | null
   readonly lawn: Rect
-  readonly pad: Pad
+  readonly shelf: Rect
+  /** Where the result has its reasons, clear of Again and Next. */
+  readonly why: Rect
+  /** Letters: the smallest, and those of a heading. */
+  readonly small: number
+  readonly big: number
+  readonly dp: number
 }
-/**
- * The most lines a story can come to: a card in equal groups writes two where another comes before it, and what holds them
- * never does (TE-03).
- */
-export const mostLines = ({ cards }: Pick<Errand, 'cards'>): number =>
-  cards.length +
-  (cards.some((c) => c.each !== null) && cards.filter((c) => c.what !== 'size').length > 1 ? 1 : 0)
+const GAP = 10
+/** Again and Next, from the window's safe edge, in dp: the frame puts them there. */
+const BUTTONS = 298
 
-/** How much wider a card in equal groups is than the others. */
-const WIDE = 1.45
-function cardsIn(r: Rect, cards: readonly Card[], rows: number, gap: number): Rect[] {
-  const per = Math.ceil(cards.length / rows)
-  const h = (r.h - gap * (rows - 1)) / rows
-  return cards.map((_, i) => {
-    const row = Math.floor(i / per)
-    const here = cards.slice(row * per, (row + 1) * per)
-    const part = (c: Card): number => (c.each === null ? 1 : WIDE)
-    const all = here.reduce((sum, c) => sum + part(c), 0)
-    const one = Math.min((r.w - gap * (here.length - 1)) / all, h * (rows > 1 ? 1.7 : 1.32))
-    const before = here.slice(0, i - row * per).reduce((sum, c) => sum + part(c) * one + gap, 0)
-    const wide = one * all + gap * (here.length - 1)
-    const c = cards[i]
-    return {
-      x: r.x + (r.w - wide) / 2 + before,
-      y: r.y + row * (h + gap),
-      w: one * (c ? part(c) : 1),
-      h,
+export function plan({ shape, play, corner, view }: Layout, job: Job): Plan {
+  // A little air between it and what the keeper says.
+  const p = shape === 'wide' ? { ...play, x: play.x + 8, w: play.w - 8 } : play
+  const { dp } = view
+  const small = Math.max(shape === 'wide' ? 18 : 19, 13 * dp)
+  const big = small * 1.16
+  const base = { job, small, big, dp }
+  const foot = p.y + p.h
+  if (shape === 'wide') {
+    const high = Math.min(p.h * 0.4, Math.max(150, small * 8.6))
+    const y = foot - high
+    const right = corner.x - GAP
+    const col = Math.min(p.w * 0.3, Math.max(230, small * 11.6))
+    // The purse is beside the market, or in a narrow window at the head of the first column.
+    const beside = right - p.x > small * 34
+    const purseW = Math.max(150, small * 8.4)
+    const top = { y: p.y, h: y - GAP - p.y }
+    const why = {
+      x: p.x,
+      y,
+      w: view.right - (view.safe.right + BUTTONS) * dp - p.x,
+      h: high,
     }
+    if (job === 'invite')
+      return {
+        ...base,
+        who: null,
+        across: false,
+        purse: null,
+        lawn: { x: p.x, ...top, w: p.w },
+        shelf: { x: p.x, y, w: right - p.x, h: high },
+        why,
+      }
+    const purse = beside
+      ? { x: p.x, y, w: purseW, h: high }
+      : { x: p.x, y: p.y, w: col, h: small * 3.4 }
+    const from = beside ? p.x + purseW + GAP : p.x
+    const under = beside ? p.y : p.y + purse.h + GAP
+    return {
+      ...base,
+      who: { x: p.x, y: under, w: col, h: y - GAP - under },
+      across: false,
+      purse,
+      lawn: { x: p.x + col + GAP, ...top, w: p.w - col - GAP },
+      shelf: { x: from, y, w: right - from, h: high },
+      why,
+    }
+  }
+  // Upright: one under another, and all as wide as there is room for. The buttons have a row of their own under it.
+  const tall = shape === 'tall'
+  const high = Math.min(p.h * 0.32, Math.max(tall ? 200 : 176, small * 9))
+  const shelf = { x: p.x, y: foot - high, w: p.w, h: high }
+  const rest = { ...base, across: true, shelf, why: shelf }
+  const lawn = (y: number): Rect => ({ x: p.x, y, w: p.w, h: shelf.y - GAP - y })
+  if (job === 'invite') return { ...rest, who: null, purse: null, lawn: lawn(p.y) }
+  const whoH = Math.min(p.h * 0.25, Math.max(150, small * (tall ? 9.4 : 7.8)))
+  if (tall) {
+    const purseH = Math.max(70, small * 3)
+    return {
+      ...rest,
+      who: { x: p.x, y: p.y, w: p.w, h: whoH },
+      purse: { x: p.x, y: p.y + whoH + GAP, w: p.w, h: purseH },
+      lawn: lawn(p.y + whoH + purseH + GAP * 2),
+    }
+  }
+  const purseW = Math.max(200, p.w * 0.26)
+  return {
+    ...rest,
+    who: { x: p.x, y: p.y, w: p.w - purseW - GAP, h: whoH },
+    purse: { x: p.x + p.w - purseW, y: p.y, w: purseW, h: whoH },
+    lawn: lawn(p.y + whoH + GAP),
+  }
+}
+
+/** So many boxes in a row, each as wide as its share. */
+export function row({ x, y, w, h }: Rect, shares: readonly number[], gap = GAP): Rect[] {
+  const all = shares.reduce((a, b) => a + b, 0)
+  let at = x
+  return shares.map((s) => {
+    const wide = ((w - gap * (shares.length - 1)) * s) / all
+    const r = { x: at, y, w: wide, h }
+    at += wide + gap
+    return r
   })
 }
-
-/**
- * How high a line is in a tally of so many, `open` where the buttons of one are out: as high as there is room for, and never
- * higher than in the shortest one.
- */
-export const lineOf = ({ tally, panel, most }: Pad, lines: number, open: boolean): number =>
-  Math.min((tally.h - (open ? panel : 0)) / Math.max(1, lines), (tally.h - panel) / 2, most)
-
-function padIn(all: Rect, dp: number, lines: number): Pad {
-  const edge = 9 * dp
-  const panel = 58 * dp
-  const least = 17 * dp
-  const label = 22 * dp
-  // The job has what the lines leave it, and a line is never lower than its letters.
-  const head = clamp(
-    all.h - panel - edge - lines * (lines > 4 ? 19.5 : lines > 3 ? 23 : 30) * dp - label,
-    41 * dp,
-    104 * dp,
-  )
-  const free = all.h - head - panel - edge
-  const named = (free - label) / lines >= least
-  const top = all.y + head + (named ? label : 4 * dp)
-  const number = clamp(all.w * 0.36, 74 * dp, 118 * dp)
-  return {
-    all,
-    head: { ...all, h: head },
-    box: {
-      x: all.x + all.w - number - 9 * dp,
-      y: all.y + 8 * dp,
-      w: number,
-      h: head - 15 * dp,
-    },
-    label: named ? { x: all.x, y: all.y + head, w: all.w, h: label } : null,
-    tally: { x: all.x, y: top, w: all.w, h: all.y + all.h - top - edge },
-    panel,
-    most: 40 * dp,
-  }
+/** What is left of a card under its heading. */
+export const under = ({ x, y, w, h }: Rect, head: number): Rect => ({
+  x: x + 10,
+  y: y + head,
+  w: w - 20,
+  h: h - head - 10,
+})
+export interface Spots {
+  /** One for each ware, where they are for sale. */
+  readonly wares: readonly Rect[]
+  readonly loads: readonly Rect[]
 }
-
-export function plan({ play, corner, shape, view }: Layout, e: Errand): Plan {
-  const { cards } = e
-  const lines = mostLines(e)
-  // On a big screen everything is bigger too.
-  const dp = view.dp * (shape === 'tall' ? 1 : clamp(play.h / view.dp / 520, 1, 1.35))
-  const gap = 8 * dp
-  if (shape === 'tall') {
-    const rows = cards.length > 3 ? 2 : 1
-    const top = clamp(play.h * (rows > 1 ? 0.3 : 0.23), 0, (rows > 1 ? 230 : 165) * dp)
-    const low = clamp(play.h * 0.41, (126 + lines * 24) * dp, 330 * dp)
-    return {
-      dp,
-      cards: cardsIn({ ...play, h: top }, cards, rows, gap),
-      lawn: { ...play, y: play.y + top + gap, h: play.h - top - low - 2 * gap },
-      pad: padIn({ ...play, y: play.y + play.h - low, h: low }, dp, lines),
-    }
-  }
-  // Room for four buttons side by side on the pad, each as wide as a finger.
-  const w = clamp(play.w * 0.31, 222 * dp, 300 * dp)
-  const x = play.x + play.w - w
-  const foot = shape === 'wide' ? corner.y - 4 * dp : play.y + play.h
-  // Where a window is high enough, the story has the whole of its width.
-  const over = play.h > play.w * 0.6 && play.h > 440 * dp
-  const story = over ? play : { ...play, w: play.w - w - gap }
-  // Side by side they are too thin to read on a small phone.
-  const rows = cards.length > 2 && story.w < (cards.length + 0.5) * 78 * dp ? 2 : 1
-  const top = clamp(play.h * (over ? 0.27 : rows > 1 ? 0.46 : 0.41), 0, 210 * dp)
-  const under = play.y + top + gap
-  const padTop = over ? under : play.y
+/** Where each thing to tap has its card. */
+export function spots(p: Plan, wares: readonly number[], loads: number): Spots {
+  const head = p.big * 1.5
+  const inside = under(p.shelf, head)
+  if (p.job === 'invite') return { wares: [], loads: row(inside, Array(loads).fill(1) as number[]) }
+  const sale = row(inside, wares)
+  if (p.job === 'shop' || !p.who) return { wares: sale, loads: [] }
+  const room = under(p.who, head)
+  if (p.across) return { wares: sale, loads: row(room, Array(loads).fill(1) as number[]) }
+  const h = (room.h - GAP * (loads - 1)) / loads
   return {
-    dp,
-    cards: cardsIn({ ...story, h: top }, cards, rows, gap),
-    lawn: { x: play.x, y: under, w: play.w - w - gap, h: play.y + play.h - under },
-    pad: padIn({ x, y: padTop, w, h: Math.min(foot - padTop, 420 * dp) }, dp, lines),
+    wares: sale,
+    loads: Array.from({ length: loads }, (_, i) => ({ ...room, y: room.y + i * (h + GAP), h })),
   }
 }
