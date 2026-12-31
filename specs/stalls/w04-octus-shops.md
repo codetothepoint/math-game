@@ -63,7 +63,7 @@ None of them uses the equation board (`specs/equation-building.md`): the player'
 - SH-61: No shop is locked. Any of them can be played at any time.
 
 ## 9. Tests
-At least, for every shop: every round its levels can draw can be solved, with the pieces it gives; every fixed first round is one of its level's; the judge agrees with exact arithmetic one step either side of the answer; no lesson uses a round's numbers; every line passes the copy rules (BK-63); a round plays through by drags, by taps and by keyboard, on the three arrangements; leaving in the middle and coming back finds the same work; text that can't be read is set aside.
+At least, for every shop: every round its levels can draw can be solved, with the pieces it gives; every fixed first round is one of its level's; the judge agrees with exact arithmetic one step either side of the answer; no lesson uses a round's numbers; every line passes the copy rules (BK-63); a round plays through by drags, by taps and by keyboard, on the three arrangements; leaving in the middle and coming back finds the same work; text that can't be read is set aside. And, for a shop that is new or reworked, the check that no test can make: somebody who doesn't know looks at its screens (TS-61).
 
 ## 10. Not in this build
 Hints (BK-87); the star meter on screen; sounds made for these shops; a small game or a secret goal in any of them.
