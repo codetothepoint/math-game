@@ -9,6 +9,8 @@ import type { Job, Order } from './rounds.ts'
 import { count, LABELS } from './words.ts'
 
 const BLUE = '#1f5583'
+/** RO-01: where it will go is drawn in the color of what goes there: rope or ribbon. */
+const GOES = { inch: ['#8a5426', '#6b4019'], centimeter: ['#ec5f92', '#7d1f45'] } as const
 const FLAGS = ['#e4573d', '#fbc231', '#2f9c93', '#3f7fcb'] as const
 
 export interface Place {
@@ -30,7 +32,9 @@ const poleWide = (k: number): number => clamp((k || 0.6) * 7, 7, 14)
 /** RO-01: the poles of every picture in a window are equally far apart, whatever is ordered. */
 export function placeIn(r: Rect, orders: readonly Order[]): Place {
   const alone = orders.length === 1
-  const side = alone ? clamp(r.w * 0.13, 26, 110) : clamp(r.w * 0.1, 18, 80)
+  // A picture right over the ruler has its poles well inside the ends of that, so that nobody holds one against the other.
+  const over = r.x < 60 && r.w > 500
+  const side = !alone ? clamp(r.w * 0.1, 18, 80) : over ? r.w * 0.21 : clamp(r.w * 0.13, 26, 110)
   const gap = Math.min(r.w - 2 * side, Math.max(150, r.h * 3.1))
   const x0 = r.x + (r.w - gap) / 2
   const pole = poleWide(1.4)
@@ -71,7 +75,7 @@ export function pieceAt({ r, x0, x1, k }: Place): Rect | null {
 }
 
 /** Behind everybody: the fair on a fine day. */
-function behind({ r, ground, tie, x0, x1 }: Place, i: number): string {
+function behind({ r, ground, tie, x0, x1, k: big }: Place, i: number): string {
   const [w, h] = [r.w, r.h]
   const cloud = (x: number, y: number, k: number): string =>
     at(
@@ -99,7 +103,10 @@ function behind({ r, ground, tie, x0, x1 }: Place, i: number): string {
     x0 + pole + 32 * s + (x1 - x0 - 2 * pole - 64 * s) * part
   return (
     box(r.x, r.y, w, h, 14, { fill: '#bfe6f7', w: 0 }) +
-    (x1 - x0 > 320 ? cloud(cloudAt(0.24, k * 0.8), tie + (ground - tie) * 0.3, k * 0.8) : '') +
+    // One of them only where it is clear of whoever stands there.
+    (x1 - x0 > 320 && cloudAt(0.24, k * 0.8) - 32 * k * 0.8 > x0 + 62 * big
+      ? cloud(cloudAt(0.24, k * 0.8), tie + (ground - tie) * 0.3, k * 0.8)
+      : '') +
     cloud(cloudAt(0.92, k * 0.6), tie + (ground - tie) * (h > 180 ? 0.5 : 0.42), k * 0.6) +
     path(
       `M${n(r.x)} ${n(ground - h * 0.12)}Q${n(r.x + w * 0.25)} ${n(ground - h * 0.27)} ${n(r.x + w * 0.52)} ${n(ground - h * 0.1)}T${n(right(r))} ${n(ground - h * 0.14)}V${n(ground + 4)}H${n(r.x)}Z`,
@@ -340,36 +347,43 @@ export const coil = (unit: Job['unit']): string => {
     `<ellipse rx="12.5" ry="11" fill="none" stroke="#b67c3c" stroke-width="5" stroke-dasharray="1.6 4.4"/>`
   )
 }
-/** Back the way it came. */
-export const undo =
-  '<path d="M7 5.5A7.4 7.4 0 1 0 -4.6 5M-9 -1.6L-6.6 6.4L1.2 4.4" fill="none" stroke="#7a4a12" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
+const BACK = '#7a4a12'
+/** An arrow that turns back: what a tap takes off again. On a dark round of its own where there is no word with it. */
+export const undo = (alone: boolean): string =>
+  (alone ? oval(0, 0, 10, 10, { fill: BACK, ink: '#fffaf0', w: 2 }) : '') +
+  path('M-5.4 -2.4H1.6A3.7 3.7 0 0 1 1.6 5H-2.6M-2 -6L-5.6 -2.4L-2 1.2', {
+    ink: alone ? '#fffaf0' : BACK,
+    w: 2.5,
+  })
 
-/** RO-17: the rope that an order has been given: a button that puts it back. */
+/** RO-17: the rope that an order has been given: a button that puts it back, and says so. */
 function pieceSvg(all: Rect, piece: number, unit: Job['unit']): string {
   // A finger has all of it, and it is drawn clear of the order over it.
   const b = rect(all.x, all.y + 3, all.w, all.h - 3)
   const words = count(piece, unit)
   const y = b.y + (b.h - 5) / 2
-  // Where it is narrow its number is all it has room for.
-  const cs = b.w < 92 ? 0 : clamp(b.w / 130, 0.74, 1)
-  const [from, back] = [b.x + (cs ? 40 * cs + 5 : 7), right(b) - 14]
-  const room = cs ? back - 15 - from : right(b) - 6 - from
-  const two = wide(words, 15) > room
-  const size = two
-    ? Math.min(15, (15 * room) / wide('inches', 15))
-    : clamp((18 * room) / wide(words, 18), 14, 18)
-  const line = (dy: number, t: string): string => text(from, y + dy, size, t, INK, 'start')
+  const least = Math.max(wide(words, 14), wide(LABELS.back, 14) + 17)
+  // The coil is there where it leaves room for the words.
+  const spare = b.w - 14 - least
+  const cs = spare < 38 ? 0 : clamp(spare / 48, 0.74, 1)
+  const from = b.x + (cs ? 40 * cs + 12 : 7)
+  const room = right(b) - 7 - from
+  const size = clamp((18 * room) / wide(words, 18), 14, b.h > 52 ? 18 : 16)
+  const x = cs ? from : b.x + (b.w - least) / 2
   return (
     box(b.x, b.y + 5, b.w, b.h - 5, 13, { fill: '#a8691c', w: 3 }) +
     box(b.x, b.y, b.w, b.h - 5, 13, { fill: '#ffe39b', w: 3 }) +
-    (cs ? at(b.x + 21 * cs + 2, y - 1, coil(unit), cs) : '') +
-    (two ? line(-8, String(piece)) + line(8, words.split(' ')[1] ?? '') : line(0, words)) +
-    (cs ? at(back, y, undo, 0.8) : '')
+    (cs ? at(b.x + 20 * cs + 3, y - 1, coil(unit), cs) : '') +
+    text(x, y - 8.5, size, words, INK, 'start') +
+    at(x + 6, y + 9, undo(false)) +
+    text(x + 17, y + 9, 14, LABELS.back, BACK, 'start')
   )
 }
 
 /** RO-01: what the dashed line is there for, on a tag that hangs from it. */
-function goesHere({ x0, x1, tie, ground, k, r }: Place, words: string, alone: boolean): string {
+function goesHere({ x0, x1, tie, ground, k, r }: Place, unit: Job['unit'], alone: boolean): string {
+  const words = LABELS.goes[unit]
+  const [ink, dark] = GOES[unit]
   const most = clamp(r.h * 0.085, 14, 19)
   const near = poleWide(k) / 2 + 8
   const cut = words.lastIndexOf(' ', words.length * 0.6)
@@ -399,14 +413,14 @@ function goesHere({ x0, x1, tie, ground, k, r }: Place, words: string, alone: bo
   return (
     path(`M${n(mid - 7)} ${n(y + 1)}L${n(mid)} ${n(tie + 3)}L${n(mid + 7)} ${n(y + 1)}Z`, {
       fill: PAPER,
-      ink: '#8a5426',
+      ink,
       w: 2.4,
     }) +
-    box(mid - w / 2, y, w, h, 7, { fill: PAPER, ink: '#8a5426', w: 2.4 }) +
+    box(mid - w / 2, y, w, h, 7, { fill: PAPER, ink, w: 2.4 }) +
     box(mid - 5.6, y - 1, 11.2, 4, 0, { fill: PAPER, w: 0 }) +
     rows
       .map((t, i) =>
-        text(mid, y + h / 2 + (i - (rows.length - 1) / 2) * size * 1.16, size, t, '#6b4019'),
+        text(mid, y + h / 2 + (i - (rows.length - 1) / 2) * size * 1.16, size, t, dark),
       )
       .join('')
   )
@@ -445,8 +459,12 @@ export function picture(p: Place, look: Look, alone: boolean): string {
   else {
     inner +=
       path(line, { ink: PAPER, w: 9 }) +
-      path(line, { ink: '#8a5426', w: 4.6, more: 'stroke-dasharray="8 10"' })
-    if (lit !== false && piece === null) inner += goesHere(p, LABELS.goes[unit], alone)
+      path(line, {
+        ink: GOES[unit][0],
+        w: unit === 'inch' ? 4.6 : 5.4,
+        more: 'stroke-dasharray="8 10"',
+      })
+    if (lit !== false && piece === null) inner += goesHere(p, unit, alone)
     if (k)
       inner += at(
         x0 + waits(k, alone),

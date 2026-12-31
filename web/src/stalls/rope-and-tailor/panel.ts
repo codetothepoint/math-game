@@ -4,7 +4,7 @@ import { box, INK, path } from '../../town-games/draw.ts'
 import type { Rect } from '../shop/kind.ts'
 import { at, button, fade, fitted, GIVEN, MADE, n, plate, scissors, text, wide } from './ink.ts'
 import { undo } from './pictures.ts'
-import { foot, rect, right, type Plan } from './plan.ts'
+import { foot, rect, type Plan } from './plan.ts'
 import { HOLDS, leftOn, mostOut, type Job, type Order, type Work } from './rounds.ts'
 import { count, LABELS, SLATE, sumOf } from './words.ts'
 
@@ -93,57 +93,74 @@ const step = (r: Rect, by: number, on: boolean): string =>
   )
 /** RO-18: the card with the pulls that make the rope, each a button, and the place for the one that is on the ruler. */
 export interface Loops {
+  /** What a finger has of each that is added, with the word under it. */
   readonly loops: readonly Rect[]
   readonly now: Rect
+  /** The left of each place, how wide one that is added is drawn, and how high they all are over their words. */
+  readonly wide: number
+  readonly high: number
+  readonly pitch: number
   /** The middle of its heading's height. */
   readonly head: number
 }
 const FINGER = 48
+/** Room for a plus between two of them. */
+const PLUS = 15
+/** The place for the pull on the ruler is as wide as the words under it. */
+const nowWide = (): number => Math.ceil(wide(LABELS.onRuler, 14)) + 4
 export function loopsIn(r: Rect, held: number): Loops {
-  const inset = 9
-  const plus = Math.min(24, (r.w - 2 * inset - (HOLDS + 1) * FINGER) / HOLDS)
-  const w = Math.min(60, (r.w - 2 * inset - HOLDS * plus) / (HOLDS + 1))
-  const y = foot(r) - FINGER - Math.max(3, (r.h - 75) * 0.4 + 3)
-  const at = (i: number): Rect => rect(r.x + inset + i * (w + plus), y, w, FINGER)
+  const [inset, last] = [12, nowWide()]
+  const pitch = Math.min(74, (r.w - 2 * inset - last) / HOLDS)
+  const w = Math.min(56, pitch - PLUS)
+  const high = Math.max(FINGER, Math.min(62, r.h - 34))
+  const y = foot(r) - high - Math.max(3, (r.h - 75) * 0.25 + 3)
+  const x = (i: number): number => r.x + inset + i * pitch
+  const finger = Math.max(w, FINGER)
   return {
-    loops: Array.from({ length: held }, (_, i) => at(i)),
-    now: at(held),
-    head: r.y + 7 + Math.max(7, (y - r.y - 6) * 0.42),
+    loops: Array.from({ length: held }, (_, i) => rect(x(i) + (w - finger) / 2, y, finger, high)),
+    now: rect(x(held), y, last, high),
+    wide: w,
+    high: high - 16,
+    pitch,
+    head: r.y + 6 + Math.max(7, (y - r.y - 6) * 0.42),
   }
 }
 function pulls(r: Rect, w: Work): string {
-  const { loops, now, head } = loopsIn(r, w.held.length)
+  const { loops, now, head, wide: b, high, pitch } = loopsIn(r, w.held.length)
   const title = LABELS.soFar
   const size = fitted(title, r.h > 80 ? 17 : 15, r.w - 24)
-  const [low, y] = [now.h - 4, now.y + 2]
-  const next = loops[1] ?? now
-  const between = loops[0] ? next.x - right(loops[0]) : 0
-  const plus = (b: Rect): string => text(b.x - between / 2, y + (low - 5) / 2, 20, '+', INK)
+  const y = now.y
+  const under = y + now.h - 6.5
+  const digits = Math.min(24, high * 0.6, b * 0.5)
+  const plus = (x: number): string => text(x - (pitch - b) / 2, y + high / 2 - 1, 17, '+', INK)
   return (
     plate(r, MADE) +
     text(r.x + 12, head, size, title, INK, 'start') +
     loops
-      .map((b, i) => {
-        const x = b.x + b.w / 2
+      .map((l, i) => {
+        const x = l.x + (l.w - b) / 2
+        const mid = x + b / 2
         return (
-          (i ? plus(b) : '') +
-          button(rect(b.x + 2, y, b.w - 4, low), '', true, '#ffe39b') +
-          text(x, y + low * 0.31, 19, String(w.held[i] ?? 0), MADE) +
-          at(x, y + low * 0.67, undo, 0.62)
+          (i ? plus(x) : '') +
+          button(rect(x, y, b, high), '', true, '#ffe39b') +
+          text(mid - 4, y + (high - 5) / 2 + 1, digits, String(w.held[i] ?? 0), MADE) +
+          at(x + b - 3, y + 8, undo(true), 0.86) +
+          text(mid, under, 14, LABELS.added)
         )
       })
       .join('') +
     // With nothing on the ruler there is nothing more to add, and the rope is what the pulls make it.
-    (w.out && loops.length ? plus(now) : '') +
+    (w.out && loops.length ? plus(now.x) : '') +
     fade(
       w.out ? 1 : 0.5,
-      box(now.x + 3, y + 1.5, now.w - 6, low - 3, 10, {
+      box(now.x + 1.5, y + 1.5, now.w - 3, high - 3, 10, {
         ink: MADE,
         w: 3,
         more: 'stroke-dasharray="7 6"',
       }),
     ) +
-    (w.out ? text(now.x + now.w / 2, y + low / 2, 21, String(w.out), MADE) : '')
+    (w.out ? text(now.x + now.w / 2, y + high / 2, digits + 1, String(w.out), MADE) : '') +
+    text(now.x + now.w / 2, under, 14, LABELS.onRuler, MADE)
   )
 }
 
@@ -165,7 +182,7 @@ function addSvg({ x, y, w, h }: Rect): string {
     return sign(from + 8, mid, 7.5) + text(from + 24, mid, size, LABELS.add, INK, 'start')
   }
   const [first, rest] = [LABELS.add.split(' ')[0] ?? '', LABELS.add.split(' ').slice(1).join(' ')]
-  const two = Math.max(14, Math.min(18, fitted(rest, 18, w - 14)))
+  const two = Math.max(14, Math.min(17, fitted(rest, 17, w - 14)))
   const from = x + (w - 18 - wide(first, two)) / 2
   return (
     sign(from + 6, mid - two * 0.58, 5.6) +

@@ -222,7 +222,7 @@ function picturesIn(r: Rect, many: number): Rect[] {
 /** The pictures are never lower than this, so that the order can be read. */
 const LEAST = 44
 /** RO-18: the least and the most that the card with five pulls on it takes, and the button that adds one. */
-const CARD = [300, 314] as const
+const CARD = [300, 354] as const
 const ADD = [80, 146] as const
 export function plan({ shape, view }: Pick<Layout, 'shape' | 'view'>, job: Job): Plan {
   const { u, slate: wall, from, place } = base(view, shape)

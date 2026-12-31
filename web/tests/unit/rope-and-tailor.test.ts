@@ -400,14 +400,14 @@ describe('longer than the ruler (RO-18)', () => {
     g.tap([xAt(p.counter, 72), lane(p)])
     add()
     expect(work(g)).toEqual(W(0, [], [72]))
-    expect(g.said()).toBe('Your rope so far, in inches: 72.')
+    expect(g.said()).toBe('All of your rope, in inches: 72.')
     // Nothing is on the ruler, so nothing more is to be added.
-    expect(art(g)).toMatch(/Your rope so far, in inches72$/)
+    expect(art(g)).toMatch(/All of your rope, in inches72addedon the ruler$/)
     // What is added is a rope already.
     expect(g.key('Submit').node.disabled).toBe(false)
     g.tap([xAt(p.counter, 70), lane(p)])
     add()
-    expect(art(g)).toMatch(/Your rope so far, in inches72\+70$/)
+    expect(art(g)).toMatch(/All of your rope, in inches72added\+70addedon the ruler$/)
     expect(art(g)).not.toContain('142')
     // Each loop goes back at a tap.
     const { middle } = g.key('Take back the pull of 70 inches')
@@ -436,7 +436,7 @@ describe('longer than the ruler (RO-18)', () => {
       stand(5, window, W(0, [], [72, 72])),
     ] as const
     // In dashes until it is added, and the same rope either way.
-    expect(art(on)).toMatch(/Your rope so far, in inches72\+72$/)
+    expect(art(on)).toMatch(/All of your rope, in inches72added\+72on the ruler$/)
     const dashes = (g: typeof on): number => markup(g).split('stroke-dasharray="7 6"').length - 1
     expect([dashes(on), dashes(added)]).toEqual([1, 1])
     for (const g of [on, added]) {

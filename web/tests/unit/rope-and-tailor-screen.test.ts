@@ -206,6 +206,49 @@ describe('the screen (RO §2, FR-03)', () => {
     expect(bad).toEqual([])
   })
 
+  it('RO-01: the place for a ribbon is pink and that for a rope brown, and no pole is over an end of the ruler', () => {
+    for (const window of WINDOWS)
+      for (const level of LEVELS) {
+        const g = stand(level, window)
+        const line = [...g.root.querySelectorAll('#art path[stroke-dasharray="8 10"]')]
+        expect(new Set(line.map((q) => q.getAttribute('stroke')))).toEqual(
+          new Set([level === 4 ? '#ec5f92' : '#8a5426']),
+        )
+        g.game.stop()
+        const job = first(level)
+        const { counter: c, pictures } = planOf(window, job)
+        if (pictures.length > 1) continue
+        const q = placeIn(pictures[0]!, job.orders)
+        expect(Math.abs(q.x0 - c.x0)).toBeGreaterThan(30)
+      }
+  })
+
+  it('RO-17, RO-18: what a tap takes back shows it, and every pull on the card says where it is, in every window', () => {
+    const bad: string[] = []
+    for (const window of WINDOWS) {
+      const roll = stand(3, window, W(0, [18, 36, 26]))
+      if (art(roll).split('put back').length !== 4) bad.push(`${window.join()} pieces`)
+      const long = stand(5, window, W(20, [], [72, 72, 10, 84]))
+      const { note } = planOf(window, first(5))
+      if (!art(long).endsWith('72added+72added+10added+84added+20on the ruler'))
+        bad.push(`${window.join()} pulls`)
+      const words = [...long.root.querySelectorAll('#art text')]
+        .filter((t) => /^(added|on the ruler)$/.test(t.textContent))
+        .map((t) => boxOf(wordBox(t, window)))
+      words.forEach((r, i) => {
+        if (r.x < note!.x + 6 || r.x + r.w > note!.x + note!.w - 6)
+          bad.push(`${window.join()} edge`)
+        if (words[i + 1] && r.x + r.w + 5 > words[i + 1]!.x) bad.push(`${window.join()} touch`)
+      })
+      const keys = long.all(/^Take back/)
+      expect(keys.length).toBe(4)
+      for (const k of keys) if (k.w < 47.9 || k.h < 47.9) bad.push(`${window.join()} small key`)
+      roll.game.stop()
+      long.game.stop()
+    }
+    expect(bad).toEqual([])
+  })
+
   it('RO-05: the scissors are behind the grip and never off the counter', () => {
     for (const window of WINDOWS)
       for (const out of [0, 40, 84]) {

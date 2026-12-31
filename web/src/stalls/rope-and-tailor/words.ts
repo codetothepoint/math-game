@@ -48,7 +48,10 @@ export const LABELS = {
   order: 'The order',
   goes: { inch: 'The rope goes here', centimeter: 'The ribbon goes here' },
   left: 'Rope left on the roll',
-  soFar: 'Your rope so far, in inches',
+  soFar: 'All of your rope, in inches',
+  added: 'added',
+  onRuler: 'on the ruler',
+  back: 'put back',
   snip: 'Snip',
   add: 'Add this pull',
 } as const
