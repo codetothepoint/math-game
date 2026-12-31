@@ -65,6 +65,9 @@ describe('the rounds (SN §4)', () => {
       expect(Math.max(...f.heights)).toBeLessThanOrEqual(3 * INCH)
       expect(Math.min(...f.heights)).toBeGreaterThanOrEqual(f.level < 3 ? 6 : INCH)
       if (f.level < 5) expect(a, f.id).toBeGreaterThan(b)
+      // The plot has room for three letters over one mark.
+      for (const h of f.heights)
+        expect(f.heights.filter((k) => k === h).length, f.id).toBeLessThanOrEqual(3)
       if (f.level === 1) expect(f.heights.every((h) => h % 2 === 0) && a - b <= 4).toBe(true)
       else {
         expect(f.heights.filter((h) => h % 2).length * 2).toBeGreaterThanOrEqual(f.heights.length)
@@ -114,6 +117,11 @@ describe('the rounds (SN §4)', () => {
       expect(n).toBeGreaterThan(400)
       expect(n).toBeLessThan(600)
     }
+  })
+
+  it('SN-15: four of one height are no round, at any level', () => {
+    expect(fits(5, [13, 13, 13, 20, 11, 13], 3)).toBe(false)
+    expect(fits(5, [13, 13, 12, 20, 11, 13], 3)).toBe(true)
   })
 
   it('SN-24: no plant is as long as a pencil of the lessons', () => {
@@ -180,7 +188,7 @@ describe('the judge (SN §3)', () => {
       RESULT.last,
       RESULT.last,
     ])
-    expect(SAYS.wins(0)).toBe('Yes. Plant A wins the ribbon.')
+    expect(SAYS.wins(0)).toBe('Yes. Plant A wins the blue ribbon.')
     expect(SAYS.height(5)).toBe('Not yet. Look at plant F again.')
     expect(SAYS.total(1)).toBe('Not yet. Add up the blue team again.')
   })
@@ -433,7 +441,46 @@ describe('the screen (SN §5, FR-01, SH-30, SH-31)', () => {
     expect(spoken(footOf(first(3), fresh(first(3))))).toMatch(/^Plant A is 1.3\/8 inches\./)
     expect(spoken(footOf(first(5), fresh(first(5))))).toMatch(/^Plant A is 1.3\/8 inches\./)
     const w = { ...fresh(first(1)), lines: [null, { w: 2, p: 2 }, null] }
-    expect(spoken(footOf(first(1), w))).toMatch(/^You measured plant B at 2.1\/4 inches\./)
+    // Only a height with an odd eighth shows what those are good for.
+    expect(spoken(footOf(first(1), w))).toMatch(
+      /^You measured plant B at 2.1\/4 inches\. Measure it again in a week to see how fast it grows\.$/,
+    )
+    const says = (w_: number | null, p: number | null): string =>
+      spoken(footOf(first(2), { ...fresh(first(2)), lines: [{ w: w_, p }, null, null, null] }))
+    expect(says(1, null)).toMatch(/^You measured plant A at 1 inch\. Measure/)
+    expect(says(null, 6)).toMatch(/^You measured plant A at 3\/4 inch\. Measure/)
+    expect(says(1, 5)).toMatch(/at 1.5\/8 inches\. That’s why the eighths matter\.$/)
+    expect(spoken(REAL.foot)).not.toContain('eighths')
+  })
+
+  it('FR-02, SN-20: the job is said in at most twelve words, and at level 4 all three parts of it', () => {
+    for (const l of LEVELS) expect(OPENINGS[l].split(' ').length, String(l)).toBeLessThanOrEqual(12)
+    expect(OPENINGS[4]).toMatch(/Measure, plot, pin the ribbon\. How much taller .* second/)
+  })
+
+  it('SN-03: one inch, and less, is “inch”: in the ledger, the tray, the card and a team’s', () => {
+    const says = (level: 1 | 3 | 4 | 5, work: Partial<Work>): string[] => {
+      const { g } = at(level, SEVEN.wide, { ...fresh(first(level)), ...work })
+      const all = inkOf(art(g)).map((t) => t.words)
+      g.game.stop()
+      return all.filter((t) => /^inch(es)?( in all)?$/.test(t))
+    }
+    const one = { w: 1, p: null }
+    const inches = (all: string[]): number[] => [
+      all.filter((t) => t.startsWith('inches')).length,
+      all.filter((t) => t === 'inch' || t === 'inch in all').length,
+    ]
+    // One of them is on the ruler.
+    expect(inches(says(1, {}))).toEqual([4, 0])
+    expect(inches(says(1, { lines: [one, { w: null, p: 6 }, { w: 1, p: 1 }] }))).toEqual([2, 2])
+    expect(inches(says(3, { tab: 'plot', lines: [null, null, null, one, null, null] }))).toEqual([
+      3, 1,
+    ])
+    const full = right1(first(4))
+    expect(inches(says(4, { ...full, tab: 'plot' }))).toEqual([0, 1])
+    expect(inches(says(4, { ...full, tab: 'plot', sums: [{ w: 1, p: 1 }] }))).toEqual([1, 0])
+    // And the other team's, which is still empty.
+    expect(inches(says(5, { sums: [one, { w: 3, p: null }] }))).toEqual([2, 1])
   })
 
   it('SH-33: a screen reader hears where the tip is by its marks, and not what they are called', () => {

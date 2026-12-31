@@ -19,12 +19,13 @@ import {
   slotSays,
   SOFT,
   tickMark,
+  wide,
   words,
 } from './pen.ts'
 import type { Book, Line, Plan, Tray } from './plan.ts'
 import { LETTERS, type Eighths, type Fair } from './rounds.ts'
-import { simplest, SIGN } from './words.ts'
-import type { Slot } from './work.ts'
+import { simplest, SIGN, unitOf } from './words.ts'
+import { valueOf, type Slot } from './work.ts'
 
 export interface LineLook {
   readonly slot: Slot | null
@@ -42,7 +43,7 @@ export const tile = (
   letter: string,
   { fill, ink, text }: { readonly fill: string; readonly ink: string; readonly text: string },
 ): string => {
-  const size = Math.min(r.w * 1.02, r.h * 0.76)
+  const size = Math.min(r.w * 1.02, r.h * 0.82)
   return (
     box(-r.w / 2, -r.h / 2, r.w, r.h, Math.min(9, r.w * 0.26), { fill, ink, w: 2.6 }) +
     word(0, size * 0.355, size, letter, text)
@@ -77,7 +78,15 @@ function line(l: Line, i: number, look: LineLook, strips: boolean): string {
     (look.given === null
       ? slotBox(slot, look.lit) + slotSays(sx, mid, look.slot, size)
       : inches(sx, mid, look.given, size, GIVEN)) +
-    (strips ? '' : words(r.x + r.w - 6, mid, 14, SIGN.inches, DARK, 'end')) +
+    (strips
+      ? ''
+      : words(
+          r.x + r.w - 6 - wide(SIGN.inches, 14),
+          mid,
+          14,
+          unitOf(look.given ?? valueOf(look.slot)),
+          DARK,
+        )) +
     (look.lit && !look.slot ? at(slot.x + slot.w * 0.32, mid + 11, pencil, 0.86) : '') +
     (look.ribbon ? button(pin.x, pin.y, look.ribbon, strips ? 0.42 : 0.52) : '') +
     (look.ticked
@@ -164,16 +173,16 @@ export function trayArt(t: Tray, looks: readonly CellLook[]): string {
             SIGN.unknown.map((said, k) => words(from, y + (k ? 9 : -9), 14.5, said, SOFT)).join('')
           )
         const size = Math.min(a.w > 52 ? 28 : 22, q.h * 0.33)
-        const wide = inchesWide(look.height, size)
+        const long = inchesWide(look.height, size)
         const there = look.where === 'plot'
         const ink = there ? PALE.text : GIVEN
         const height =
-          inches(from + wide / 2 + (wide < size ? 2 : 0), y, look.height, size, ink) +
+          inches(from + long / 2 + (long < size ? 2 : 0), y, look.height, size, ink) +
           words(
-            from + wide + (a.w > 52 ? 10 : 6),
+            from + long + (a.w > 52 ? 10 : 6),
             y,
             a.w > 52 ? 20 : 14.5,
-            SIGN.inches,
+            unitOf(look.height),
             there ? PALE.text : DARK,
           )
         if (look.where === 'hand') return hole + height

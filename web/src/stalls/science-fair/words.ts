@@ -11,13 +11,13 @@ export const OPENINGS: Readonly<Record<Level, string>> = {
   1: OPENING,
   2: 'You’re the judge. Measure every plant, then pin on both ribbons.',
   3: 'Measure. Put every letter on the line plot. Then pin the ribbon.',
-  4: 'Measure and plot two more. How much taller is first than second?',
+  4: 'Measure, plot, pin the ribbon. How much taller is first than second?',
   5: 'The goat ate the ledger. Add up each team from the plot.',
 }
 const letter = (i: number): string => LETTERS[i] ?? ''
 export const TEAM = ['red', 'blue'] as const
 export const SAYS = {
-  wins: (i: number) => `Yes. Plant ${letter(i)} wins the ribbon.`,
+  wins: (i: number) => `Yes. Plant ${letter(i)} wins the blue ribbon.`,
   height: (i: number) => `Not yet. Look at plant ${letter(i)} again.`,
   taller: 'Not yet. Another plant is taller.',
   plot: (i: number) => `Not yet. Look at ${letter(i)} on the plot.`,
@@ -67,11 +67,15 @@ export const SIGN = {
   tray: 'Drag each letter to its height',
   unknown: ['not measured', 'yet'],
   placed: 'Every letter is on the plot',
-  won: ['The winner is', 'inches', 'taller than second place'],
+  won: ['The winner is', 'taller than second place'],
   team: ['Red team:', 'Blue team:'],
-  all: 'inches in all',
+  all: 'in all',
   wrote: 'You wrote',
 } as const
+
+/** What stands after a height, or after a slot that is still empty: 3/4 inch, 1 inch, 1 1/2 inches. */
+export const unitOf = (h: Eighths | null): string =>
+  h !== null && h <= INCH ? 'inch' : SIGN.inches
 
 /** A height as a fraction of an inch in its fewest parts. */
 export function simplest(h: Eighths): readonly [n: number, d: number] {
@@ -134,8 +138,8 @@ export const NAME = {
     `${RIBBON(f, r)}. ${f.level === 5 ? 'Which team gets it?' : 'Which plant gets it?'}`,
   give: (f: Fair, r: number, i: number) =>
     `Give the ${f.level === 5 ? 'gold' : r === 0 ? 'blue' : 'red'} ribbon to ${f.level === 5 ? `the ${TEAM[i] ?? ''} team` : `plant ${letter(i)}`}`,
-  given: (f: Fair, i: number) =>
-    `${f.level === 5 ? `The ${TEAM[i] ?? ''} team` : `Plant ${letter(i)}`} has the ribbon.`,
+  given: (f: Fair, r: number, i: number) =>
+    `${f.level === 5 ? `The ${TEAM[i] ?? ''} team` : `Plant ${letter(i)}`} has the ${f.level === 5 ? 'gold' : r === 0 ? 'blue' : 'red'} ribbon.`,
   home: 'It is back in its place.',
   letter: (i: number) => `Take the letter ${letter(i)} to the plot`,
   taken: (i: number) => `The letter ${letter(i)}. Over which mark?`,
@@ -197,7 +201,11 @@ export function footOf(f: Fair, w: Work): readonly Bit[] {
   return [
     i < f.given ? `Plant ${letter(i)} is ` : `You measured plant ${letter(i)} at `,
     chip(line(h)),
-    ' inches. That’s why the eighths matter.',
+    ` ${unitOf(h)}. `,
+    // Only a height that has no shorter name shows what they are good for.
+    h % 2
+      ? 'That’s why the eighths matter.'
+      : 'Measure it again in a week to see how fast it grows.',
   ]
 }
 export const REAL = {
@@ -216,5 +224,5 @@ export const REAL = {
       text: 'In 2025 a sunflower in Indiana reached 35 feet 9 inches.',
     },
   ],
-  foot: ['Yours are a few inches tall. That’s why the eighths matter.'],
+  foot: ['Yours are a few inches tall. Measure again in a week to see how fast they grow.'],
 } as const

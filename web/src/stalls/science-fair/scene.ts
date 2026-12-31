@@ -26,6 +26,7 @@ import {
   seatBadge,
   seatOver,
   seats,
+  type Seat,
 } from './plot.ts'
 import { hueOf, prizeCard, rosette, teamCard, wonCard } from './ribbon.ts'
 import { INCH, LETTERS, type Eighths, type Fair } from './rounds.ts'
@@ -88,15 +89,16 @@ export interface Seen {
   readonly chew: number
 }
 /** A letter that nobody holds, over its mark. */
-export const seatsNow = (s: Seen, p: Plan): (Point | null)[] =>
+export const seatsNow = (s: Seen, p: Plan): (Seat | null)[] =>
   seats(
     p.plot,
     s.work.plot.map((h, i) => (s.held?.what === 'letter' && s.held.i === i ? null : h)),
     s.work.order,
+    s.held?.what === 'letter' ? s.over : null,
   )
 
 /** Where a letter in hand would stand: on those that are over that mark already. */
-export function landsAt({ held, over, work }: Seen, p: Plan): Point | null {
+export function landsAt({ held, over, work }: Seen, p: Plan): Seat | null {
   if (held?.what !== 'letter' || over === null) return null
   return seatOver(p.plot, over, work.plot.filter((h, i) => h === over && i !== held.i).length)
 }
@@ -209,7 +211,7 @@ export function makeScene(stage: Stage, root: SVGGElement) {
       const q = spots[i]
       return lit && q
         ? {
-            under: `<rect x="${n(q.x - p.plot.w / 2 - 5)}" y="${n(q.y - p.plot.h / 2 - 5)}" width="${n(p.plot.w + 10)}" height="${n(p.plot.h + 10)}" rx="10" fill="#ffc93c"/>`,
+            under: `<rect x="${n(q.x - p.plot.w / 2 - 5)}" y="${n(q.y - q.h / 2 - 5)}" width="${n(p.plot.w + 10)}" height="${n(q.h + 10)}" rx="10" fill="#ffc93c"/>`,
           }
         : {}
     })
@@ -359,7 +361,9 @@ export function makeScene(stage: Stage, root: SVGGElement) {
     // It never covers its place: it is held over that, and under the heading.
     const to = landsAt(s, p)
     const { h, paper: sheet } = p.plot
-    const clear = to ? Math.max(to.y - h * 1.04 - POINT - 2, sheet.y + 46 + h / 2) : Infinity
+    const clear = to
+      ? Math.max(to.y - (to.h + h * 1.08) / 2 - POINT - 2, sheet.y + 46 + h / 2)
+      : Infinity
     const y = Math.min(held.at.y, clear)
     const top = y - p.plot.h / 2
     // It is as big as in the tray at first, and as big as on the plot by the time it is there.

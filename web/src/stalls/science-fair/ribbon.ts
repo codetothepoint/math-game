@@ -4,8 +4,8 @@ import { box, oval, path } from '../../town-games/draw.ts'
 import { at, card, DARK, GLOW, n, rows, sizeIn, slotBox, slotSays, TEAMS, words } from './pen.ts'
 import { right, type Prize, type Sum } from './plan.ts'
 import type { Fair } from './rounds.ts'
-import { SIGN } from './words.ts'
-import type { Slot } from './work.ts'
+import { SIGN, unitOf } from './words.ts'
+import { valueOf, type Slot } from './work.ts'
 
 const HUE = {
   blue: ['#3d86d6', '#74b0ee', '#123f76'],
@@ -110,33 +110,30 @@ export function prizeCard({ all, card: whole, at: p, k }: Prize, look: PrizeLook
   const [fill, edge] = picked ? ['#fff0b0', '#d58a00'] : ['#fffdf4', '#8a5426']
   // Two on one card: the first one brings it, and a line parts them.
   const first = all.x === whole.x && all.y === whole.y
-  const paper =
-    whole === all
-      ? card(all, fill, edge)
-      : (first
-          ? card(whole)
-          : path(
-              all.y > whole.y
-                ? `M${n(all.x + 8)} ${n(all.y)}h${n(all.w - 16)}`
-                : `M${n(all.x - 4)} ${n(all.y + 8)}v${n(all.h - 16)}`,
-              { ink: '#d9c3a2', w: 2.4 },
-            )) + (picked ? box(all.x + 3, all.y + 3, all.w - 6, all.h - 6, 9, { fill, w: 0 }) : '')
+  const alone = whole.w === all.w && whole.h === all.h
+  const paper = alone
+    ? card(all, fill, edge)
+    : (first
+        ? card(whole)
+        : path(
+            all.y > whole.y
+              ? `M${n(all.x + 8)} ${n(all.y)}h${n(all.w - 16)}`
+              : `M${n(all.x - 4)} ${n(all.y + 8)}v${n(all.h - 16)}`,
+            { ink: '#d9c3a2', w: 2.4 },
+          )) +
+      (picked
+        ? box(all.x + 4.5, all.y + 4.5, all.w - 9, all.h - 9, 8, { fill, ink: edge, w: 3 })
+        : '')
+  const bright = `opacity="${(0.45 + pulse * 0.5).toFixed(2)}"`
   return (
-    (glows
-      ? box(
-          all.x - 4,
-          all.y - 4 + (first ? 0 : 6),
-          all.w + 8,
-          all.h + (whole === all ? 8 : 2),
-          15,
-          {
-            fill: GLOW,
-            w: 0,
-            more: `opacity="${(0.45 + pulse * 0.5).toFixed(2)}"`,
-          },
-        )
+    // One card is lit from behind. Of two on one card each half is lit by itself, and both alike.
+    (glows && alone
+      ? box(all.x - 4, all.y - 4, all.w + 8, all.h + 8, 15, { fill: GLOW, w: 0, more: bright })
       : '') +
     paper +
+    (glows && !alone && !picked
+      ? box(all.x + 2.5, all.y + 2.5, all.w - 5, all.h - 5, 9.5, { fill: GLOW, w: 0, more: bright })
+      : '') +
     cushion(p.x, p.y, k * 0.96) +
     (gone
       ? `<g opacity=".2">${at(p.x, p.y, rosette(hue), k)}</g>`
@@ -148,7 +145,7 @@ export function prizeCard({ all, card: whole, at: p, k }: Prize, look: PrizeLook
 
 /** SN-17: by how much it was won. */
 export function wonCard({ all, slot }: Sum, s: Slot | null, lit: boolean): string {
-  const [won, inch, over] = SIGN.won
+  const [won, over] = SIGN.won
   const mid = slot.y + slot.h / 2
   // The words go round the slot as they would be said.
   const size = 18
@@ -158,7 +155,7 @@ export function wonCard({ all, slot }: Sum, s: Slot | null, lit: boolean): strin
     words(slot.x - 12, mid, size, won, DARK, 'end') +
     slotBox(slot, lit) +
     slotSays(slot.x + slot.w / 2, mid, s, sizeIn(slot.h, 26)) +
-    words(slot.x + slot.w + 12, mid, size, inch) +
+    words(slot.x + slot.w + 12, mid, size, unitOf(valueOf(s))) +
     words(all.x + all.w / 2, (low + all.y + all.h) / 2 - 3, size, over, DARK, 'middle')
   )
 }
@@ -191,8 +188,8 @@ export function teamCard(
     slotBox(slot, lit) +
     slotSays(slot.x + slot.w / 2, mid, s, sizeIn(slot.h, 22)) +
     (row
-      ? words(slot.x + slot.w + 9, mid, 15, SIGN.all, ink)
-      : words(slot.x + slot.w + 8, mid - 8.8, 14.5, 'inches', ink) +
-        words(slot.x + slot.w + 8, mid + 8.8, 14.5, 'in all', ink))
+      ? words(slot.x + slot.w + 9, mid, 15, `${unitOf(valueOf(s))} ${SIGN.all}`, ink)
+      : words(slot.x + slot.w + 8, mid - 8.8, 14.5, unitOf(valueOf(s)), ink) +
+        words(slot.x + slot.w + 8, mid + 8.8, 14.5, SIGN.all, ink))
   )
 }

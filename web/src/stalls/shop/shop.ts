@@ -1013,6 +1013,9 @@ export function openShop<R extends Round>(
 
   // ── together ──
   stage.finger({
+    get atOnce() {
+      return game.finger.atOnce === true
+    },
     down(p) {
       if (phase === 'play' && !onCard(p)) game.finger.down(p)
     },

@@ -70,11 +70,16 @@ const simple = (h: Eighths): boolean => h % 2 === 0 && h % INCH !== 0
 /** SN-15: at least half of them need eighths, and there is a half or a quarter as well. */
 const mixedUp = (all: readonly Eighths[]): boolean =>
   all.filter(eighth).length * 2 >= all.length && all.some(simple)
+/** SN-15: no more letters over one mark than the plot has room for. */
+const PILE = 3
+const pile = (all: readonly Eighths[]): number =>
+  Math.max(...all.map((h) => all.filter((k) => k === h).length))
 const distinct = (all: readonly Eighths[]): boolean => new Set(all).size === all.length
 
 /** Whether so many heights are a round of a level (SN-15 to SN-18). */
 export function fits(level: Level, heights: readonly Eighths[], red = 0): boolean {
   const low = level < 3 ? 6 : INCH
+  if (pile(heights) > PILE) return false
   if (heights.some((h) => h < low || h > TALLEST)) return false
   const [a, b, c] = order(heights).map((i) => at(heights, i)) as [number, number, number?]
   switch (level) {
@@ -82,10 +87,8 @@ export function fits(level: Level, heights: readonly Eighths[], red = 0): boolea
       return distinct(heights) && heights.every((h) => h % 2 === 0) && a - b <= 4
     case 2:
       return distinct(heights) && mixedUp(heights) && a - b <= 3
-    case 3: {
-      const most = Math.max(...heights.map((h) => heights.filter((k) => k === h).length))
-      return a !== b && mixedUp(heights) && (most === 2 || most === 3)
-    }
+    case 3:
+      return a !== b && mixedUp(heights) && pile(heights) > 1
     case 4:
       return a !== b && b !== c && a - b < INCH && (eighth(a) || eighth(b)) && mixedUp(heights)
     case 5: {

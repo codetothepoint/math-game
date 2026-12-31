@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { markX, middle } from '../../src/stalls/science-fair/plan.ts'
 import { hookOf } from '../../src/stalls/science-fair/plants.ts'
 import { winners } from '../../src/stalls/science-fair/rounds.ts'
-import { badgeAt, seats } from '../../src/stalls/science-fair/plot.ts'
+import { badgeAt, seats, type Seat } from '../../src/stalls/science-fair/plot.ts'
 import { NAME } from '../../src/stalls/science-fair/words.ts'
 import { at, pull, work, art, press, ringOf, SEVEN, solve, write } from '../fair-judge.ts'
 import { inkOf, run, setUp, tidy } from '../shop-stand.ts'
@@ -74,6 +74,72 @@ describe('by a finger (SN-02 to SN-05, FR-04)', () => {
   })
 })
 
+describe('from the first movement (FR-04)', () => {
+  it('what is held goes with the finger before it has gone as far as a tap may', () => {
+    const { g, p, px, pot } = at(3, SEVEN.wide)
+    const tile = (): string | undefined =>
+      [...g.root.querySelectorAll('#art g[transform]')]
+        .map((q) => q.getAttribute('transform')!)
+        .find((t) => t.includes('scale(1.08)'))
+    const spot = (): string => art(g).split('Plants to judge')[1]!
+    const [x, y] = px(pot(3))
+    const was = spot()
+    g.send('down', [x, y])
+    g.send('move', [x + 3, y])
+    run(0.3)
+    expect(spot()).not.toBe(was)
+    g.send('cancel', [x + 3, y])
+    run(1)
+    expect(work(g).at).toBeNull()
+    g.press('Line plot')
+    const a = px(middle(p.tray!.cells[0]!.tile))
+    expect(tile()).toBeUndefined()
+    g.send('down', a)
+    g.send('move', [a[0] - 2, a[1]])
+    run(0.1)
+    expect(tile()).toBeDefined()
+    g.send('cancel', a)
+    run(0.1)
+    expect(tile()).toBeUndefined()
+  })
+
+  it('a tap that strays a little is a tap: a plant, a ribbon, a letter and its place', () => {
+    const wobble = (g: ReturnType<typeof at>['g'], [x, y]: [number, number]): void => {
+      g.send('down', [x, y])
+      g.send('move', [x + 4, y + 2])
+      run(0.05)
+      g.send('move', [x + 5, y - 3])
+      g.send('up', [x + 5, y - 3])
+      run(1)
+    }
+    const { g, f, p, px, pot } = at(1, SEVEN.wide)
+    wobble(g, px(pot(1)))
+    expect(work(g).at).toBe(1)
+    // The one at the ruler stays there.
+    wobble(g, px(ringOf(p)))
+    expect(work(g).at).toBe(1)
+    solve(g, { pins: [] })
+    wobble(g, px(p.prizes[0]!.at))
+    expect(work(g).pins).toEqual([null])
+    wobble(g, px(pot(0)))
+    expect(work(g)).toMatchObject({ pins: [0], at: 2 })
+    // A second tap puts it down again.
+    wobble(g, px(p.prizes[0]!.at))
+    expect(g.key(NAME.ribbon(f, 0)).node.getAttribute('aria-pressed')).toBe('true')
+    wobble(g, px(p.prizes[0]!.at))
+    expect(g.key(NAME.ribbon(f, 0)).node.getAttribute('aria-pressed')).toBe('false')
+    g.game.stop()
+    const l = at(3, SEVEN.wide)
+    l.g.press('Line plot')
+    wobble(l.g, l.px(middle(l.p.tray!.cells[0]!.tile)))
+    expect(work(l.g).plot[0]).toBeNull()
+    wobble(l.g, l.px({ x: markX(l.p.plot, 11), y: l.p.plot.y - 40 }))
+    expect(work(l.g).plot[0]).toBe(11)
+    wobble(l.g, l.px(seats(l.p.plot, work(l.g).plot)[0]!))
+    expect(work(l.g).plot[0]).toBe(11)
+  })
+})
+
 describe('the ruler and the ledger (SN-02, SN-03, SN-06)', () => {
   it('whatever its pot, a plant’s rim is level with 0 and its tip with its height', () => {
     const { g, f, p } = at(2, SEVEN.wide)
@@ -138,6 +204,28 @@ describe('the ruler and the ledger (SN-02, SN-03, SN-06)', () => {
   })
 })
 
+describe('two ribbons on a card (SN-04)', () => {
+  it('light up alike, and one that has gone doesn’t', () => {
+    for (const [name, window] of Object.entries(SEVEN)) {
+      const { g, f } = at(2, window)
+      const lit = (): string[] =>
+        [...g.root.querySelectorAll('#art rect')]
+          .filter((q) => q.getAttribute('fill') === '#ffc93c' && q.getAttribute('opacity'))
+          .map((q) => ['width', 'height', 'opacity'].map((a) => q.getAttribute(a)).join())
+      solve(g, { pins: [] })
+      run(0.5)
+      expect(lit(), name).toHaveLength(2)
+      expect(new Set(lit()).size, name).toBe(1)
+      g.press(NAME.ribbon(f, 0))
+      g.press(NAME.give(f, 0, 2))
+      expect(g.said()).toContain('Plant C has the blue ribbon.')
+      run(0.5)
+      expect(lit(), name).toHaveLength(1)
+      g.game.stop()
+    }
+  })
+})
+
 describe('a ribbon on the plant at the ruler', () => {
   it('hangs on the side away from the ruler, and is taken from there', () => {
     const { g, p, px, f, looks } = at(1, SEVEN.wide)
@@ -177,6 +265,68 @@ describe('the line plot (SN-16, SN-17)', () => {
     g.press('Measure')
     run(4)
     expect(work(g).tab).toBe('stand')
+  })
+
+  it('opens by itself whichever half was written last, and not after a height is written anew', () => {
+    for (const mends of [false, true]) {
+      const { g } = at(3, SEVEN.wide)
+      for (const [i, h] of [
+        [4, 20],
+        [5, 11],
+      ] as const) {
+        g.press(NAME.plant(i))
+        write(g, h)
+      }
+      g.press(NAME.plant(3))
+      g.press(NAME.part(6))
+      run(4)
+      expect(work(g).tab).toBe('stand')
+      g.press(NAME.whole(1))
+      run(0.6)
+      // Put right on the way there, it still opens, a little later.
+      if (mends) g.press(NAME.part(5))
+      run(0.6)
+      expect(work(g).tab).toBe(mends ? 'stand' : 'plot')
+      run(0.6)
+      expect(work(g).tab).toBe('plot')
+      g.press('Measure')
+      g.press(NAME.part(4))
+      run(4)
+      expect(work(g).tab).toBe('stand')
+      g.game.stop()
+    }
+  })
+
+  it('all six letters over one mark stay under the heading, one on another, each big enough to read', () => {
+    for (const [name, window] of Object.entries(SEVEN)) {
+      const { g, f, p, dp } = at(3, window)
+      solve(g, { pins: [] })
+      for (let i = 0; i < 6; i++) {
+        g.press(NAME.letter(i))
+        g.press(NAME.mark(i, 13))
+      }
+      const all = (seats(p.plot, work(g).plot, work(g).order) as Seat[]).toSorted(
+        (a, b) => b.y - a.y,
+      )
+      all.forEach((s, k) => {
+        expect(s.y - s.h / 2, name).toBeGreaterThanOrEqual(p.plot.paper.y + 43.9)
+        expect(s.h, name).toBeGreaterThan(16)
+        const next = all[k + 1]
+        if (next) expect(next.y + next.h / 2, name).toBeLessThan(s.y - s.h / 2)
+      })
+      const seen = inkOf(g.root.getElementById('art')!).filter(
+        (t) => /^[A-F]$/.test(t.words) && t.fill === '#fff',
+      )
+      expect(seen, name).toHaveLength(6)
+      for (const t of seen) expect(t.size / dp, name).toBeGreaterThanOrEqual(13.9)
+      // Its ribbon is at the corner of the top one, under the heading.
+      g.press(NAME.ribbon(f, 0))
+      g.press(NAME.give(f, 0, 5))
+      expect(badgeAt(seats(p.plot, work(g).plot, work(g).order), 5, p.plot)!.corner, name).toBe(
+        true,
+      )
+      g.game.stop()
+    }
   })
 
   it('a letter goes once its line is written, over the nearest mark, on those that are there, and home again', () => {
@@ -303,10 +453,18 @@ describe('the line plot (SN-16, SN-17)', () => {
     const was = work(g)
     g.press('Measure')
     g.press(NAME.plant(5))
-    g.press(NAME.part(5))
-    g.press(NAME.part(3))
     g.press('Line plot')
     expect(work(g)).toEqual({ ...was, at: 5 })
+    // A height that is written anew takes its letter from the plot, and only that one.
+    g.press('Measure')
+    g.press(NAME.part(5))
+    expect(work(g)).toMatchObject({ pins: [4], plot: [11, 16, 11, 14, 20, null] })
+    expect(art(g)).toContain('#fff0b0')
+    g.press(NAME.part(3))
+    g.press('Line plot')
+    g.press(NAME.letter(5))
+    g.press(NAME.mark(5, 11))
+    expect(work(g)).toMatchObject({ pins: was.pins, plot: was.plot, tab: 'plot' })
     pull(g, px(spots[4]!), px(middle(p.tray!.cells[4]!.tile)))
     expect(work(g)).toMatchObject({ pins: [null], plot: [11, 16, 11, 14, null, 11] })
   })
@@ -350,14 +508,19 @@ describe('the line plot (SN-16, SN-17)', () => {
         if (b.corner) expect(b.x - 8 - s.x).toBeGreaterThan(p.plot.w * 0.25)
         else expect(b.y + 43 * 0.62).toBeLessThanOrEqual(s.y - p.plot.h / 2 + 3)
       })
+      // So has the third in a low plot, where the heading is right over it.
+      const low = spots[5]!.y - p.plot.h / 2 - 48 < p.plot.top
+      expect(low).toBe(window === SEVEN.tall)
       expect(spots.map((_, i) => badgeAt(spots, i, p.plot)!.corner)).toEqual([
         true,
         false,
         true,
         false,
         false,
-        false,
+        low,
       ])
+      for (let i = 0; i < 6; i++)
+        expect(badgeAt(spots, i, p.plot)!.y - 15).toBeGreaterThan(p.plot.top - 8)
       pull(g, px(badgeAt(spots, 4, p.plot)!), px(spots[1]!))
       expect(work(g).pins).toEqual([1])
       g.press(NAME.ribbon(f, 0))
