@@ -140,7 +140,7 @@ function needArt(b: Rect, h: Herd): string {
   const u = Math.min(high * 0.47, 28)
   const k = kOf(high)
   const art = artOf(high)
-  const size = row ? under : Math.max(14, Math.min(19, (14 * (b.w - art - 8)) / textW, b.h * 0.4))
+  const size = row ? under : Math.max(13, Math.min(19, (14 * (b.w - art - 8)) / textW, b.h * 0.4))
   const wide = row ? art : art + 8 + (size / 14) * textW
   const x = b.x + Math.max(0, (b.w - wide) / 2) * (row ? 1 : 0)
   const mark = plots(x + bw * k + 4, b.y + (row ? 0 : (b.h - high) / 2), n, u * 2)

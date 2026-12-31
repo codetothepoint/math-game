@@ -344,6 +344,7 @@ function showHerds(given: Given): Showing {
         patches.map((g) => g.id + String(Math.ceil(g.got * 3))).join(),
         Math.round(bloom * 10),
         Math.ceil(counted),
+        counted >= rows,
       ],
       () => {
         let s = ''

@@ -152,7 +152,7 @@ function frame(v: View, shape: Shape): Frame {
     play: rect(EDGE, BAR, w - 2 * EDGE, h - BAR - 4),
   }
 }
-const sideCol = (w: number): number => clamp(w * 0.213, 150, 230)
+const sideCol = (w: number): number => clamp(w * 0.213, 174, 230)
 
 export function place(v: View, shape: Shape): Place {
   const f = frame(v, shape)
@@ -221,7 +221,7 @@ export function plan(at: Layout, p: Pen): Plan {
   const two = p.job === 'two'
   const wallH = p.job === 'wall' ? (way === 'side' ? 27 : way === 'tall' ? 38 : 46) : 0
   // The barn's wall has the label on it, or where it is too narrow for that the label is under the field, clear of the grip.
-  const under = wallH > 0 && way === 'tall' ? 24 : 0
+  const under = wallH > 0 && (way === 'tall' || (way === 'side' && w < 850)) ? 24 : 0
   const over = wallH || OVER + LABEL
   const turned = way === 'tall' && p.job === 'plain'
   const [cols, rows] = turned ? [FIELD.h, FIELD.w] : [FIELD.w, FIELD.h]

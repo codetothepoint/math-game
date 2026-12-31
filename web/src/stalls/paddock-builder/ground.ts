@@ -60,8 +60,8 @@ export function bare(g: Ground, long: number, far: number): string {
   const many = Math.round(far * long * 0.32)
   for (let i = 0; i < many; i++) {
     const [a, b] = [
-      ((i * 0.6180339 + 0.21) % 1) * (w - 12) + 6,
-      ((i * 0.7548777 + 0.4) % 1) * (h - 16) + 13,
+      ((i * 0.7548777 + 0.21) % 1) * (w - 12) + 6,
+      ((i * 0.5698403 + 0.4) % 1) * (h - 16) + 13,
     ]
     tufts += `M${f(g.x + a)} ${f(y + b)}q-2.6 -2.6 -3.4 -6.4m3.4 6.4v-9m0 9q2.6 -2.6 3.4 -6.4`
   }
