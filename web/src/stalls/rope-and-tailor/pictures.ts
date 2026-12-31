@@ -1,0 +1,414 @@
+// What each rope is for (specs/stalls/w04-rope-and-tailor.md RO-01, §3): a customer between two poles, how far apart those are, and
+// what comes of the rope that was cut.
+import { box, INK, oval, path } from '../../town-games/draw.ts'
+import type { Rect } from '../shop/kind.ts'
+import { goose, villager, type Mood, type Pose } from '../town-hall-errands/folk.ts'
+import { at, fade, GOOD, n, orderSvg, orderWide, PAPER, SHORT, strand, text, wide } from './ink.ts'
+import { clamp, foot, rect, right } from './plan.ts'
+import type { Job, Order } from './rounds.ts'
+import { count } from './words.ts'
+
+const BLUE = '#1f5583'
+const FLAGS = ['#e4573d', '#fbc231', '#2f9c93', '#3f7fcb'] as const
+
+interface Place {
+  readonly r: Rect
+  /** The poles, and where a rope is tied to them. */
+  readonly x0: number
+  readonly x1: number
+  readonly tie: number
+  readonly ground: number
+  /** The order's letters, and in how many rows. */
+  readonly size: number
+  readonly rows: number
+  readonly tagY: number
+  readonly tagH: number
+  /** How big the customer is: 0 where there is no room for one. */
+  readonly k: number
+}
+const poleWide = (k: number): number => clamp((k || 0.6) * 7, 7, 14)
+/** RO-01: the poles of every picture in a window are equally far apart, whatever is ordered. */
+export function placeIn(r: Rect, orders: readonly Order[]): Place {
+  const alone = orders.length === 1
+  const side = alone ? clamp(r.w * 0.13, 26, 110) : clamp(r.w * 0.1, 18, 80)
+  const gap = Math.min(r.w - 2 * side, Math.max(150, r.h * 3.1))
+  const x0 = r.x + (r.w - gap) / 2
+  const pole = poleWide(1.4)
+  // There is always a bit of the arrow at each side of what it says.
+  const room = gap - pole - 14 - (gap < 240 ? 44 : 72)
+  const big = clamp(r.h * (alone ? 0.17 : 0.13), 16, alone ? 42 : 34)
+  const fit = (rows: number): number => {
+    const w = Math.max(...orders.map((o) => orderWide(o, big, rows) + big * 0.9))
+    return Math.min(big, (big * room) / w)
+  }
+  const rows = r.h > 88 && fit(1) < Math.min(big, fit(2)) * 0.8 ? 2 : 1
+  const size = Math.max(rows > 1 ? 14 : 13, fit(rows))
+  const halves = orders.some((o) => o.parts.some((p) => p.n > 1 && !Number.isInteger(p.n)))
+  const tagH = size * (rows > 1 ? 2.45 : halves ? 1.86 : 1.62)
+  const tagY = r.y + 9 + tagH / 2
+  const tie = tagY + tagH / 2 + 7
+  const ground = foot(r) - clamp(r.h * 0.12, 9, 40)
+  const k = (ground - tie - 2) / 62
+  return {
+    ...{ r, x0, x1: x0 + gap, tie, ground, size, rows, tagY, tagH },
+    k: k < 0.5 ? 0 : Math.min(k, gap / (alone ? 104 : 88)),
+  }
+}
+/** So low that there is room for the order alone, as beside an open notepad on a small phone. */
+const LOW = 74
+/** Where a piece's button is, in the picture that has it (RO-17). */
+export function pieceAt({ r, x0, x1, k }: Place): Rect | null {
+  if (r.h < LOW) return null
+  // At the customer's side, where there is room for it there.
+  const from = k && x1 - 14 - x0 - 34 * k > 92 ? x0 + 34 * k : x0 + 2
+  const w = Math.min(x1 - 14 - from, 170)
+  const h = Math.max(48, Math.min(60, r.h * 0.3))
+  return rect(x1 - 14 - w, foot(r) - h - clamp(r.h * 0.05, 3, 24), w, h)
+}
+
+const flagLine = (a: number, b: number, y: number, deep: number): string =>
+  `M${n(a)} ${n(y)}Q${n((a + b) / 2)} ${n(y + 2 * deep)} ${n(b)} ${n(y)}`
+/** Behind everybody: the fair on a fine day. */
+function behind({ r, ground }: Place, i: number): string {
+  const [w, h] = [r.w, r.h]
+  const cloud = (x: number, y: number, k: number): string =>
+    at(
+      x,
+      y,
+      path('M-26 8q-10 -1 -8 -10t14 -6q4 -10 15 -8t12 9q12 -2 13 6t-9 9Z', { fill: '#fff', w: 0 }),
+      k,
+    )
+  const tent = (x: number, k: number, hue: string): string =>
+    at(
+      x,
+      ground + 1,
+      path('M-34 0V-24L0 -46L34 -24V0Z', { fill: '#fff6e0', ink: '#7d8f98', w: 2.4 }) +
+        path('M-34 -24L0 -46L-15 -24V0H-34ZM0 -46L15 -24V0H34V-24Z', { fill: hue, w: 0 }) +
+        path('M-34 0V-24L0 -46L34 -24V0M-34 -24H34', { ink: '#7d8f98', w: 2.4 }) +
+        path('M0 -46V-58L12 -54L0 -50', { fill: '#fbc231', ink: '#7d8f98', w: 2.2 }),
+      k,
+    )
+  const k = clamp(h / 150, 0.6, 2.6)
+  return (
+    box(r.x, r.y, w, h, 14, { fill: '#bfe6f7', w: 0 }) +
+    cloud(r.x + w * [0.16, 0.7, 0.3][i % 3]!, r.y + h * 0.36, k * 0.8) +
+    cloud(r.x + w * [0.86, 0.24, 0.84][i % 3]!, r.y + h * 0.46, k * 0.62) +
+    path(
+      `M${n(r.x)} ${n(ground - h * 0.12)}Q${n(r.x + w * 0.25)} ${n(ground - h * 0.27)} ${n(r.x + w * 0.52)} ${n(ground - h * 0.1)}T${n(right(r))} ${n(ground - h * 0.14)}V${n(ground + 4)}H${n(r.x)}Z`,
+      { fill: '#a9dba0', w: 0 },
+    ) +
+    (w > h * 1.6
+      ? tent(right(r) - 30 * k, k * 0.74, FLAGS[(i * 2) % 4] ?? '') +
+        tent(r.x + 28 * k, k * 0.6, FLAGS[(i * 2 + 1) % 4] ?? '')
+      : '') +
+    path(
+      `M${n(r.x)} ${n(ground - 3)}Q${n(r.x + w / 2)} ${n(ground - 9)} ${n(right(r))} ${n(ground - 3)}V${n(foot(r) - 13)}Q${n(right(r))} ${n(foot(r))} ${n(right(r) - 13)} ${n(foot(r))}H${n(r.x + 13)}Q${n(r.x)} ${n(foot(r))} ${n(r.x)} ${n(foot(r) - 13)}Z`,
+      { fill: '#8fce7c', w: 0 },
+    )
+  )
+}
+function poles({ x0, x1, r, ground, k }: Place): string {
+  const w = poleWide(k)
+  const knob = w * 0.72
+  return [x0, x1]
+    .map(
+      (x) =>
+        path(`M${n(x)} ${n(ground + 3)}V${n(r.y + 16)}`, { ink: '#6e3c17', w: w + 5 }) +
+        path(`M${n(x)} ${n(ground + 3)}V${n(r.y + 16)}`, { ink: '#fff6e0', w }) +
+        `<path d="M${n(x)} ${n(ground + 3)}V${n(r.y + 16)}" stroke="#2f9c93" stroke-width="${n(w)}" stroke-dasharray="${n(w * 1.2)} ${n(w * 1.5)}" fill="none"/>` +
+        oval(x, r.y + 8 + knob, knob, knob, { fill: '#fbc231', w: 3 }),
+    )
+    .join('')
+}
+/** From pole to pole, and what the order says that is. */
+function tag({ x0, x1, tagY: y, tagH: h, size, rows, k }: Place, o: Order): string {
+  const edge = poleWide(k) / 2 + 7
+  const [a, b] = [x0 + edge, x1 - edge]
+  const w = orderWide(o, size, rows) + size * 0.9
+  const mid = (a + b) / 2
+  const s = clamp(size * 0.32, 5, 10)
+  return (
+    path(
+      `M${n(a)} ${n(y)}H${n(b)}M${n(a + s * 1.2)} ${n(y - s)}L${n(a)} ${n(y)}L${n(a + s * 1.2)} ${n(y + s)}M${n(b - s * 1.2)} ${n(y - s)}L${n(b)} ${n(y)}L${n(b - s * 1.2)} ${n(y + s)}`,
+      { ink: BLUE, w: clamp(size * 0.16, 3, 5) },
+    ) +
+    box(mid - w / 2, y - h / 2, w, h, 9, { fill: '#fff3c4', ink: BLUE, w: 3 }) +
+    orderSvg(mid, y, o, size, rows, '#123c60')
+  )
+}
+
+/** A bluebird that looks down at it all, about 20 high. */
+const bird = (wing: number): string =>
+  path('M-3 -2v5M3 -2v5', { ink: '#c06a1e', w: 2 }) +
+  path('M-10 -8L-22 -4L-11 -2Z', { fill: '#2f62a8', w: 2.2 }) +
+  oval(0, -9, 11, 9, { fill: '#5aa0ea', w: 2.4 }) +
+  oval(4, -6, 6, 5, { fill: '#ffd9a8', w: 0 }) +
+  oval(7, -17, 7, 6.6, { fill: '#5aa0ea', w: 2.4 }) +
+  path('M13 -18L20 -16L13 -14Z', { fill: '#fbc231', w: 2 }) +
+  oval(8.6, -18, 1.5, 1.9, { fill: INK, w: 0 }) +
+  path(`M-6 -11Q-2 ${n(-3 - wing * 22)} 4 -10Z`, { fill: '#2f62a8', w: 2.2 })
+
+/** What is being shown of a rope that was cut: `go` as it is strung up, `end` as what comes of it, both from 0 to 1. */
+export interface Strung {
+  readonly go: number
+  readonly end: number
+  /** How much too long it is, and how long it is beside what was ordered. */
+  readonly off: number
+  readonly part: number
+  /** RO-17: whether it gets its tick. */
+  readonly tick: boolean
+}
+/** The least of a gap that can be seen, and the least of a rope. */
+const shown = (part: number, gap: number): number =>
+  part >= 1 ? 1 : clamp(part, 0.16, 1 - Math.max(0.07, 30 / gap))
+
+function strung(
+  p: Place,
+  who: number,
+  unit: Job['unit'],
+  s: Strung,
+  alone: boolean,
+  tagW: number,
+): string {
+  const { x0, x1, tie, ground, k } = p
+  const gap = x1 - x0
+  const thick = clamp((k || 0.6) * 5.4, 6, 13)
+  const to = shown(s.part, gap)
+  const hand = { x: 18.4 * k, y: 41 * k }
+  const line = (d: string): string => strand(d, thick, unit)
+  const knot = (x: number): string =>
+    unit === 'inch'
+      ? oval(x, tie, thick * 0.86, thick * 0.86, { fill: '#e9bd7c', ink: '#6b4019', w: 3 })
+      : path(`M${n(x)} ${n(tie)}l-13 -9v18ZM${n(x)} ${n(tie)}l13 -9v18Z`, {
+          fill: '#ec5f92',
+          ink: '#7d1f45',
+          w: 2.6,
+        })
+  const body = (x: number, pose: Pose, mood: Mood, hop = 0, turn = 0): string =>
+    k ? at(x, ground + 4 - hop, villager(who, { pose, mood }), k, turn) : ''
+  // On the way: a step at a time, with the end of the rope in a hand.
+  const start = x0 + 14 * k
+  const stop = s.part >= 1 ? x1 - hand.x - 7 * k : x0 + gap * to - hand.x
+  const x = start + (stop - start) * s.go
+  if (s.end <= 0) {
+    const [hx, hy] = k ? [x + hand.x, ground + 4 - hand.y] : [x0 + gap * to * s.go, tie]
+    const hop = Math.abs(Math.sin(s.go * Math.PI * 5)) * 4 * k
+    return (
+      line(
+        `M${n(x0)} ${n(tie)}Q${n((x0 + hx) / 2)} ${n((tie + hy) / 2 + 26 * k * (1 - s.go))} ${n(hx)} ${n(hy - hop)}`,
+      ) +
+      knot(x0) +
+      body(x, 'wave', 'calm', hop, 3)
+    )
+  }
+  if (s.part < 1) {
+    // Two tugs, and it is no longer for it.
+    const tug = Math.sin(Math.min(1, s.end * 1.6) * Math.PI * 4) * (s.end < 0.62 ? 1 : 0)
+    const lean = 9 + tug * 5
+    const turn = (lean * Math.PI) / 180
+    const [hx, hy] = k
+      ? [
+          stop + hand.x * Math.cos(turn) + hand.y * Math.sin(turn),
+          ground + 4 - hand.y * Math.cos(turn) + hand.x * Math.sin(turn),
+        ]
+      : [x0 + gap * to, tie]
+    const from = hx + 6 * (k || 0.6) + 3
+    const by = count(-s.off, unit)
+    const size = clamp(p.size * 0.72, 14, 22)
+    const w = wide(by, size) + 16
+    const label = alone && p.r.h > 100
+    // Under the gap, or over the customer's head where there is no room beside the pole.
+    const [low, high] = [from + 4 + w / 2, right(p.r) - 8 - w / 2]
+    const beside = low <= high
+    const lx = beside ? clamp((from + x1) / 2, low, high) : x1 - poleWide(k) - 12 - w / 2
+    const ly = beside ? hy + 12 : tie + 4
+    return (
+      line(`M${n(x0)} ${n(tie)}L${n(hx)} ${n(hy)}`) +
+      knot(x0) +
+      body(stop, 'wave', 'sad', 0, lean) +
+      fade(
+        clamp(s.end * 3 - 1, 0, 1),
+        path(`M${n(from)} ${n(hy)}L${n(x1 - 8)} ${n(tie)}`, { ink: PAPER, w: 8 }) +
+          path(`M${n(from)} ${n(hy)}L${n(x1 - 8)} ${n(tie)}`, {
+            ink: SHORT,
+            w: 4.6,
+            more: 'stroke-dasharray="7 8"',
+          }) +
+          (label
+            ? box(lx - w / 2, ly, w, size * 1.5, 7, { fill: '#fff', ink: SHORT, w: 2.8 }) +
+              text(lx, ly + size * 0.75, size, by, SHORT)
+            : ''),
+      )
+    )
+  }
+  if (s.off === 0) {
+    const deep = Math.min((ground - tie) * 0.11, 26)
+    const up = clamp(s.end * 1.7, 0, 1)
+    // Twelve of them, or half of that where they would be too small.
+    const many = gap < 300 ? 6 : 12
+    let flags = ''
+    for (let i = 0; i < many; i++) {
+      const f = clamp(s.end * 1.7 * (many + 1) - i, 0, 1)
+      if (!f) continue
+      const q = (i + 0.7) / (many + 0.4)
+      const fx = x0 + gap * q
+      const fy = tie + 4 * deep * q * (1 - q) + thick * 0.3
+      const fw = (gap / (many + 0.4)) * 0.66
+      flags += path(
+        `M${n(fx - fw / 2)} ${n(fy)}H${n(fx + fw / 2)}L${n(fx)} ${n(fy + Math.min(fw * 1.15, (ground - tie) * 0.42) * f)}Z`,
+        { fill: FLAGS[i % 4] ?? '', w: clamp(fw * 0.12, 2, 3.4) },
+      )
+    }
+    const land = clamp((s.end - 0.5) * 2.4, 0, 1)
+    const bk = clamp(k * 0.8, 0.8, 2)
+    const bx = x0 + gap * 0.17
+    const by = tie + 4 * deep * 0.17 * 0.83 - thick * 0.4
+    const hop = up >= 1 ? 0 : Math.abs(Math.sin(s.end * Math.PI * 5)) * 9 * k
+    return (
+      flags +
+      line(flagLine(x0, x1, tie, deep)) +
+      knot(x0) +
+      knot(x1) +
+      (land && k && bx + 22 * bk < (x0 + x1 - tagW) / 2
+        ? at(
+            bx - (1 - land) * 90,
+            by - (1 - land) * 60 * k,
+            bird(land < 1 ? Math.abs(Math.sin(land * 22)) : 0),
+            bk,
+          )
+        : '') +
+      body(stop - 6 * k, 'cheer', 'glad', hop)
+    )
+  }
+  // Too long: down it goes, and somebody has a use for that.
+  const drop = clamp(s.end * 4, 0, 1)
+  const comes = clamp((s.end - 0.22) * 4, 0, 1)
+  const swing =
+    comes >= 1
+      ? Math.sin((s.end - 0.47) * Math.PI * 7.55) * (1 - clamp((s.end - 0.9) * 10, 0, 1))
+      : 0
+  const low = ground - tie - 2 * (k || 0.6)
+  const deep = (0.12 + 0.88 * drop * drop * (3 - 2 * drop)) * low
+  const mid = (x0 + Math.max(x0 + gap * 0.76, x1 - 30 * k)) / 2
+  const sway = swing * Math.min(gap * 0.07, 34)
+  const [cx, cy] = [mid + sway, tie + deep - Math.abs(swing) * 5 * k]
+  const half = Math.min(gap * 0.3, 74 * (k || 0.6))
+  const loop = `M${n(x0)} ${n(tie)}C${n(x0 + gap * 0.12)} ${n(tie + deep * 0.7)} ${n(cx - half)} ${n(cy)} ${n(cx)} ${n(cy)}S${n(x1 - gap * 0.12)} ${n(tie + deep * 0.7)} ${n(x1)} ${n(tie)}`
+  const g = k * 0.82
+  const sits = clamp((comes - 0.7) / 0.3, 0, 1)
+  // It waddles in from the left, and then it has its seat.
+  const gx = comes < 0.7 ? x0 + 26 * k + (mid - x0 - 26 * k) * (comes / 0.7) : cx
+  const gy = comes < 0.7 ? ground + 4 : ground + 4 + (cy + 11 * g - ground - 4) * sits
+  const waddle = comes > 0 && comes < 0.7 ? Math.sin(comes * 50) * 7 : swing * -7
+  return (
+    (comes && k ? at(gx, gy, goose(false, sits ? 'glad' : 'calm', sits > 0), g, waddle) : '') +
+    line(loop) +
+    knot(x0) +
+    knot(x1) +
+    body(Math.max(stop, x1 - 17 * k), 'stand', 'sad')
+  )
+}
+
+/** A length that was cut, wound up. */
+export const coil = (unit: Job['unit']): string => {
+  const [fill, edge] = unit === 'inch' ? ['#ecc184', '#6b4019'] : ['#ec5f92', '#7d1f45']
+  return (
+    path('M8 9Q16 15 15 5', { ink: edge, w: 7 }) +
+    path('M8 9Q16 15 15 5', { ink: fill, w: 3.4 }) +
+    oval(0, 0, 12.5, 11, { ink: edge, w: 9.6 }) +
+    oval(0, 0, 12.5, 11, { ink: fill, w: 5.6 }) +
+    `<ellipse rx="12.5" ry="11" fill="none" stroke="#b67c3c" stroke-width="5" stroke-dasharray="1.6 4.4"/>`
+  )
+}
+/** Back the way it came. */
+export const undo =
+  '<path d="M7 5.5A7.4 7.4 0 1 0 -4.6 5M-9 -1.6L-6.6 6.4L1.2 4.4" fill="none" stroke="#7a4a12" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
+
+/** RO-17: the rope that an order has been given: a button that puts it back. */
+function pieceSvg(b: Rect, piece: number, unit: Job['unit']): string {
+  const words = count(piece, unit)
+  const y = b.y + (b.h - 5) / 2
+  // Where it is narrow its number is all it has room for.
+  const cs = b.w < 92 ? 0 : clamp(b.w / 130, 0.74, 1)
+  const [from, back] = [b.x + (cs ? 40 * cs + 5 : 7), right(b) - 14]
+  const room = cs ? back - 12 - from : right(b) - 6 - from
+  const two = wide(words, 15) > room
+  const size = two
+    ? Math.min(15, (15 * room) / wide('inches', 15))
+    : clamp((18 * room) / wide(words, 18), 14, 18)
+  const line = (dy: number, t: string): string => text(from, y + dy, size, t, INK, 'start')
+  return (
+    box(b.x, b.y + 5, b.w, b.h - 5, 13, { fill: '#a8691c', w: 3 }) +
+    box(b.x, b.y, b.w, b.h - 5, 13, { fill: '#ffe39b', w: 3 }) +
+    (cs ? at(b.x + 21 * cs + 2, y - 1, coil(unit), cs) : '') +
+    (two ? line(-8, String(piece)) + line(8, words.split(' ')[1] ?? '') : line(0, words)) +
+    (cs ? at(back, y, undo, 0.8) : '')
+  )
+}
+
+export interface Look {
+  readonly order: Order
+  readonly who: number
+  readonly unit: Job['unit']
+  /** Whose turn it is, where there are more. */
+  readonly lit: boolean | null
+  readonly piece: number | null
+  readonly strung: Strung | null
+}
+export function picture(r: Rect, i: number, look: Look, orders: readonly Order[]): string {
+  const p = placeIn(r, orders)
+  const { x0, x1, tie, ground, k } = p
+  const { order: o, who, unit, lit, piece, strung: s } = look
+  const alone = orders.length === 1
+  const deep = Math.min((ground - tie) * 0.14, 30)
+  const line = flagLine(x0 + 5, x1 - 5, tie, deep)
+  if (r.h < LOW) {
+    const said = Math.min(r.h - 16, p.tagH)
+    return (
+      box(r.x + 2, r.y + 2, r.w - 4, r.h - 4, 12, {
+        fill: lit === false ? '#a9b7cc' : '#bfe6f7',
+        w: 0,
+      }) +
+      box(r.x + 2, r.y + 2, r.w - 4, r.h - 4, 12, { ink: lit ? '#fbc231' : '#b9713a', w: 5 }) +
+      tag({ ...p, x0: r.x + 6, x1: right(r) - 6, tagY: r.y + r.h / 2, tagH: said, k: 0 }, o)
+    )
+  }
+  let inner = behind(p, i) + poles(p)
+  if (s) inner += strung(p, who, unit, s, alone, orderWide(o, p.size, p.rows) + p.size)
+  else {
+    inner +=
+      path(line, { ink: PAPER, w: 7.5 }) +
+      path(line, { ink: '#7a5a48', w: 4, more: 'stroke-dasharray="1.5 10"' })
+    if (k)
+      inner += at(
+        x0 + (alone ? 26 : 22) * k,
+        ground + 4,
+        villager(who, {
+          pose: alone || lit ? 'wave' : 'stand',
+          mood: piece === null ? 'calm' : 'glad',
+        }),
+        k,
+      )
+  }
+  // The others are in the shade, but not what is written on them.
+  if (lit === false && !s) inner += box(r.x, r.y, r.w, r.h, 14, { fill: 'rgba(58,44,80,.3)', w: 0 })
+  if (piece !== null && !s) {
+    const b = pieceAt(p)
+    if (b) inner += pieceSvg(b, piece, unit)
+  }
+  inner += tag(p, o)
+  if (s?.tick && s.end > 0)
+    inner += at(
+      right(r) - 20,
+      foot(r) - 20,
+      oval(0, 0, 14, 14, { fill: GOOD, ink: '#fff', w: 3 }) +
+        path('M-6 0l4.6 5L7 -5.4', { ink: '#fff', w: 4 }),
+      clamp(s.end * 4, 0.01, 1),
+    )
+  const edge = lit ? 7 : 5
+  return (
+    inner +
+    box(r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14, { ink: '#6e3c17', w: edge + 3 }) +
+    box(r.x + 1, r.y + 1, r.w - 2, r.h - 2, 14, { ink: lit ? '#fbc231' : '#b9713a', w: edge - 1 })
+  )
+}
