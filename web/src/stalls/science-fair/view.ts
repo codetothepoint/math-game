@@ -317,7 +317,7 @@ function make(shop: Shop): ShopGame<Fair> {
   }
 
   // ── moves ──
-  /** Whether the plot was what came next before this move too. */
+  /** Whether the plot was what came next before this move too, or was open. */
   let waited = false
   function set(next: w.Work, said: string): void {
     work = next
@@ -325,7 +325,8 @@ function make(shop: Shop): ShopGame<Fair> {
     opens = Infinity
     const waits = waitsForPlot()
     if (waits && !waited) glows = GLOWS
-    waited = waits
+    // Coming back from the plot is no news.
+    waited = waits || next.tab === 'plot'
     if (waits && wrotePart) opens = OPENS
     refresh()
     shop.changed()

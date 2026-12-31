@@ -97,7 +97,7 @@ function lineUp(t: Told): string {
       CUT +
       (pinned >= 0 && best.includes(i)
         ? at(
-            x + pw + (w < 100 ? 0 : 15),
+            x + pw + (w < 100 ? 0 : Math.max(-3, Math.min(15, w / 2 - pw - 14))),
             y + (w < 100 ? 4 : 10) - (1 - ribbon) * 60,
             fade(ribbon, rosette(hueOf(fair, pinned))),
             w < 100 ? 0.55 : 0.8,
@@ -291,7 +291,7 @@ function taller(t: Told, has: number, tall: number): string {
       shake: lean * wave(act, 12) * 5,
     }) +
     CUT +
-    (pinned >= 0 ? at(bx + pw - 2, y + 14, rosette(hueOf(t.fair, pinned)), 0.9) : '') +
+    (pinned >= 0 ? at(bx + pw + 13, y + 14, rosette(hueOf(t.fair, pinned)), 0.9) : '') +
     fade(
       math,
       says(tall, text.y + text.h / 2 - size * 1.5) + says(has, text.y + text.h / 2 + size * 1.5),
@@ -312,10 +312,10 @@ function offPlot(t: Told, i: number): string {
     Math.min(...work.plot.map((v, k) => (v === h ? (spots[k]?.y ?? Infinity) : Infinity))) - p.h / 2
   const shake = act > 0 && act < 1 ? wave(act, 9) * 4 : 0
   const w = 196
-  const c = rect(r.x + (r.w - w) / 2, r.y + 38, w, 44)
+  const c = rect(r.x + (r.w - w) / 2, p.paper.y + 8, w, 44)
   const mid = c.y + c.h / 2
   return (
-    paperArt(p) +
+    paperArt(p, false) +
     CUT +
     lettersArt(fair, p, spots, (k) =>
       k === i && s
@@ -410,7 +410,7 @@ function apart(t: Told, good: boolean): string {
       }) + word(mid, y - 13, Math.min(16, p.step * 0.62 + 3), String(k + 1), '#0f7a6c'),
     )
   }).join('')
-  const eq = paper.y + 62
+  const eq = p.paper.y + 30
   const same =
     hb % 2 !== ha % 2 && ((ha % 2 === 0 && ha % 8 !== 0) || (hb % 2 === 0 && hb % 8 !== 0))
   const terms = (s: number): Term[] => [
@@ -422,6 +422,7 @@ function apart(t: Told, good: boolean): string {
       : []),
     mark('=', s),
     number(by, s, MADE),
+    say(SIGN.inches, s),
   ]
   const hop = act > 0 && act < 1 ? Math.abs(wave(act, 5)) * 9 : 0
   const x = booth.x + booth.w / 2 - (beside ? 2 : 0)
@@ -429,7 +430,7 @@ function apart(t: Told, good: boolean): string {
   const rim = booth.y + (booth.h - (ha / INCH + POT.h / BASE) * inch) / 2 + (ha * inch) / INCH
   const bow = Math.max(0, wave(Math.min(1, act * 1.05), 1))
   return (
-    paperArt(p) +
+    paperArt(p, false) +
     CUT +
     fade(
       math,
@@ -486,8 +487,8 @@ function ends(t: Told, only: number | null): string {
         const hs = teams[team as 0 | 1]
         const total = fair.sums[team] ?? 0
         const top = r.y + 10 + k * each
-        const bar = Math.min(38, each * 0.26)
-        const y = top + each * 0.56
+        const bar = Math.min(38, each * 0.24)
+        const y = top + each * 0.5
         const x0 = r.x + pad
         let from = 0
         const pieces = hs
@@ -539,7 +540,7 @@ function ends(t: Told, only: number | null): string {
         const wrote = valueOf(work.sums[team]) ?? 0
         const wx = x0 + wrote * step
         const s0 = Math.min(23, r.h * 0.08, each * 0.17)
-        const eqY = top + each * 0.27
+        const eqY = top + each * (only === null ? 0.24 : 0.17)
         const title = SIGN.team[team] ?? ''
         const terms = (s: number): Term[] => {
           const out: Term[] = [say(title, s)]
@@ -569,25 +570,25 @@ function ends(t: Told, only: number | null): string {
           (has && only === null
             ? at(
                 Math.min(right(r) - 20, x0 + total * step + 26),
-                y + bar / 2 - 17 - jump,
+                y + bar / 2 - 9 - jump,
                 fade(ribbon, rosette('gold')),
-                0.72,
+                0.6,
               )
             : '') +
           (only !== null
             ? fade(
                 math,
                 path(`M${n(wx)} ${n(y - 6)}V${n(under)}`, { ink: MADE, w: 4 }) +
-                  box(Math.min(right(r) - 122, Math.max(r.x + 8, wx - 57)), y - 46, 114, 40, 8, {
+                  box(Math.min(right(r) - 136, Math.max(r.x + 8, wx - 64)), y - 46, 128, 40, 8, {
                     fill: '#e3f0fc',
                     ink: MADE,
                     w: 3,
                   }) +
                   (() => {
-                    const c = Math.min(right(r) - 122, Math.max(r.x + 8, wx - 57)) + 57
+                    const c = Math.min(right(r) - 136, Math.max(r.x + 8, wx - 64)) + 64
                     return (
-                      word(c - 20, y - 21, 14, SIGN.wrote, MADE) +
-                      inches(c + 33, y - 26, wrote, 15, MADE)
+                      word(c - 22, y - 21, 14, SIGN.wrote, MADE) +
+                      inches(c + 37, y - 26, wrote, 15, MADE)
                     )
                   })(),
               )

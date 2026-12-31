@@ -182,14 +182,17 @@ describe('the line plot (SN-16, SN-17)', () => {
 
   it('a letter goes once its line is written, over the nearest mark, on those that are there, and home again', () => {
     const { g, p, px, f } = at(3, SEVEN.wide)
+    // In the ledger the letters are only letters.
+    expect(g.all(/^Take the letter/)).toHaveLength(0)
+    g.press('Line plot')
     expect(g.all(/^Take the letter/)).toHaveLength(3)
-    pull(g, px(middle(p.book.lines[4]!.letter)), px({ x: markX(p.plot, 12), y: p.plot.y - 50 }))
+    const cell = (i: number) => middle(p.tray!.cells[i]!.tile)
+    pull(g, px(cell(4)), px({ x: markX(p.plot, 12), y: p.plot.y - 50 }))
     expect(work(g).plot[4]).toBeNull()
-    const tile = px(middle(p.book.lines[0]!.letter))
+    const tile = px(cell(0))
     const over = { x: markX(p.plot, 12) + p.plot.step * 0.4, y: p.plot.y - 50 }
     pull(g, tile, px(over), {}, false)
     // While it is held a flag names the mark: 1 1/2.
-    expect(work(g).tab).toBe('stand')
     const flag = inkOf(g.root.getElementById('art')!)
       .slice(-4)
       .map((t) => t.words)
@@ -204,9 +207,85 @@ describe('the line plot (SN-16, SN-17)', () => {
     expect(a!.y - c!.y).toBeGreaterThanOrEqual(p.plot.h)
     pull(g, px(c!), px({ x: markX(p.plot, 11), y: p.plot.y - 40 }))
     expect(work(g).plot[2]).toBe(11)
-    pull(g, px(seats(p.plot, work(g).plot)[0]!), px(middle(p.book.lines[1]!.all)))
+    pull(g, px(seats(p.plot, work(g).plot)[0]!), px(cell(1)))
     expect(work(g).plot[0]).toBeNull()
     expect(f.heights[0]).toBe(11)
+  })
+
+  it('the tray has every letter still to plot, big, with its height; one that isn’t measured goes to the ruler', () => {
+    for (const window of Object.values(SEVEN)) {
+      const { g, p, px, dp } = at(3, window)
+      g.press('Line plot')
+      const cells = p.tray!.cells.map((c) => c!)
+      for (const { tile, all } of cells) {
+        expect(Math.min(tile.w, tile.h) / dp).toBeGreaterThanOrEqual(48)
+        expect(tile.x - all.x).toBeGreaterThanOrEqual(6)
+      }
+      const words = (): string[] => inkOf(g.root.getElementById('art')!).map((t) => t.words)
+      expect(words()).toContain('Drag each letter to its height')
+      expect(words().filter((t) => t === 'not measured')).toHaveLength(3)
+      // The ledger and its buttons aren't there.
+      expect(words()).not.toContain('Ledger')
+      expect(words()).not.toContain('Whole inches')
+      expect(g.all(/in the ledger/)).toHaveLength(0)
+      g.tap(px(middle(cells[4]!.tile)))
+      expect(work(g)).toMatchObject({ at: 4, tab: 'stand' })
+      expect(words()).toContain('Yours to measure')
+      g.game.stop()
+    }
+  })
+
+  it('the ribbon waits for the last letter; to and fro loses nothing, and a letter that goes home leaves its ribbon', () => {
+    const { g, f, p, px } = at(3, SEVEN.wide)
+    const cover = (): boolean => art(g).includes('rgba(190,224,246,.2)')
+    const words = (): string => art(g)
+    solve(g, { pins: [] })
+    expect(cover()).toBe(false)
+    expect(words()).toContain('Every letter is on the plot.')
+    const spots = seats(p.plot, f.heights)
+    pull(g, px(spots[3]!), px(middle(p.tray!.cells[3]!.tile)))
+    expect(work(g).plot[3]).toBeNull()
+    expect(cover()).toBe(true)
+    expect(g.key(NAME.ribbon(f, 0)).node.disabled).toBe(true)
+    g.press(NAME.letter(3))
+    g.press(NAME.mark(3, 14))
+    g.press(NAME.ribbon(f, 0))
+    g.press(NAME.give(f, 0, 4))
+    const was = work(g)
+    g.press('Measure')
+    g.press(NAME.plant(5))
+    g.press(NAME.part(5))
+    g.press(NAME.part(3))
+    g.press('Line plot')
+    expect(work(g)).toEqual({ ...was, at: 5 })
+    pull(g, px(spots[4]!), px(middle(p.tray!.cells[4]!.tile)))
+    expect(work(g)).toMatchObject({ pins: [null], plot: [11, 16, 11, 14, null, 11] })
+  })
+
+  it('the plot’s tab glows once as the last height is written, and is gold while letters wait', () => {
+    const { g } = at(3, SEVEN.wide)
+    const glow = (): boolean => /fill="#ffc93c"[^>]*opacity="(0\.[1-9]|1)/.test(art(g))
+    const gold = (): boolean => art(g).includes('#fff0b0')
+    for (const [i, h] of [
+      [3, 14],
+      [5, 11],
+    ] as const) {
+      g.press(NAME.plant(i))
+      write(g, h)
+    }
+    run(2)
+    expect([glow(), gold()]).toEqual([false, false])
+    g.press(NAME.plant(4))
+    g.press(NAME.whole(2))
+    run(0.6)
+    expect([glow(), gold()]).toEqual([true, true])
+    run(3)
+    expect([glow(), gold()]).toEqual([false, true])
+    expect(work(g).tab).toBe('stand')
+    g.press('Line plot')
+    g.press('Measure')
+    run(0.6)
+    expect(glow()).toBe(false)
   })
 
   it('a ribbon on the plot never hides the letter it is on, and is taken from there again', () => {
@@ -241,14 +320,17 @@ describe('the line plot (SN-16, SN-17)', () => {
     }
   })
 
-  it('at level 4 three letters stay where they are, and the amount is lit as the ribbon is given', () => {
+  it('at level 4 three letters stay where they are, and the amount is asked once the last is on the plot', () => {
     const { g, p, px, f } = at(4, SEVEN.wide)
     g.press('Line plot')
     pull(g, px(seats(p.plot, f.heights)[1]!), px({ x: markX(p.plot, 20), y: p.plot.y - 40 }))
     expect(work(g).plot).toEqual([11, 16, 14, null, null])
+    expect(g.all(/^How much taller/)).toHaveLength(0)
+    expect(g.all(/whole inch/)).toHaveLength(0)
     g.press('Measure')
     solve(g, { sum: [0, -5] })
-    expect(work(g)).toMatchObject({ pins: [4], sum: 0, sums: [null] })
+    expect(work(g)).toMatchObject({ pins: [4], sums: [null] })
+    expect(g.all(/^How much taller the winner is than second place: empty/)).toHaveLength(1)
     expect(g.key('Submit').node.disabled).toBe(true)
     write(g, 5)
     expect(g.key('Submit').node.disabled).toBe(false)

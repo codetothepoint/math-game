@@ -133,7 +133,7 @@ export function frameOf(v: View, sums = false): Frame {
       set,
       whole: r(0, 0, W, H),
       scene: r(m, sceneY, W - 2 * m, under - sceneY - 12),
-      prizes: r(m, under, 290, 132),
+      prizes: r(m, under, 232, 132),
       ledger,
       pad,
       tray: both(ledger, pad),
@@ -142,9 +142,10 @@ export function frameOf(v: View, sums = false): Frame {
       corner: r(submit.x - x0, low - y0, W - submit.x + x0, H - low + y0),
       keeper: { x: x0 + 100, y: y0 + H + 84, k: 2.7, phi: 0.4 },
       say: {
-        ...r(190, under + 144, x - 190 - 14, H - under - 144 - 30),
+        // Clear of the way that a letter takes from the tray to the plot.
+        ...r(190, under + 172, clamp(x - 330, 190, 330), H - under - 172 - 18),
         rows: 6,
-        size: 23,
+        size: 22,
         least: 14,
         tail: 'left',
         to: { x: x0 + 170, y: y0 + H - 110 },
@@ -305,7 +306,7 @@ function benchIn(r: Rect): Bench {
       right(ruler) + gap,
       top + 4,
       lensW,
-      Math.min(y - top + 30, Math.max(170, inch * 2.2)),
+      Math.min(y - top + 30, Math.max(140, inch * 2.2)),
     ),
     sign: rect(
       ruler.x + 6,
@@ -318,9 +319,9 @@ function benchIn(r: Rect): Bench {
 function standIn(r: Rect, n: number, high: readonly number[]): Stand {
   // Only who is still to be measured stands there.
   // Its sign hangs from the front of the board, clear of the ruler and of all that is carried there.
-  const signW = Math.min(r.w - 8, 122)
+  const signW = Math.min(r.w - 8, 107)
   const [top, low] = [r.y + 8, foot(r) - 34]
-  const sign = rect(r.x + (r.w < 200 ? 0 : (r.w - signW) / 2), low + 4, signW, 26)
+  const sign = rect(r.x + (r.w < 200 ? 0 : (r.w - signW) / 2), low + 7, signW, 25)
   const ways = [1, 2].map((rows) => {
     const cols = Math.ceil(n / rows)
     const w = Math.min(r.w / cols, 150)
@@ -331,7 +332,7 @@ function standIn(r: Rect, n: number, high: readonly number[]): Stand {
     const lift = Math.min(h - 12 - (3 + POT.h / BASE) * inch, 90)
     return { rows, cols, w, h, lift, inch }
   })
-  const best = ways.reduce((a, b) => (b.inch > a.inch * 1.08 ? b : a))
+  const best = ways.reduce((a, b) => (b.inch > a.inch * 1.4 ? b : a))
   const { cols, w, h, lift, inch } = best
   const spots: Point[] = []
   const steps: Rect[] = []
@@ -472,7 +473,6 @@ function prizesIn(r: Rect, f: Fair, set: Set, ledger: Rect): Pick<Plan, 'prizes'
   }
   const many = f.ribbons
   const upright = set !== 'tall'
-  const beside = !upright && f.plot !== 'none'
   const w = upright ? r.w : Math.min((r.w - 8 * (many - 1)) / many, 240)
   const x0 = upright ? r.x : r.x + (r.w - w * many - 8 * (many - 1)) / 2
   const h = upright ? r.h / many : r.h
@@ -488,9 +488,7 @@ function prizesIn(r: Rect, f: Fair, set: Set, ledger: Rect): Pick<Plan, 'prizes'
         return { card, all, at: { x: all.x + all.w / 2, y: all.y + 27 }, k: 0.78 }
       const k = Math.min(1.5, (all.h - 9) / 73)
       const y = all.y + all.h / 2 - 9.5 * k
-      // Beside the tabs its ribbon is at the end that is away from them.
-      const x = beside ? right(all) - 33 * k - 5 : all.x + 33 * k + 5
-      return { card, all, at: { x, y }, k }
+      return { card, all, at: { x: all.x + 33 * k + 5, y }, k }
     }),
     sums: f.sums.map(() => ({
       all: ledger,
@@ -521,13 +519,13 @@ export function plan(at: Pick<Layout, 'view'>, f: Fair, high: readonly number[])
     high,
   )
   const tabW = row || over ? 68 : Math.min(150, (scene.w - 6) / 2)
-  const tx = row ? standR.x : mid.x
+  const tx = row ? standR.x : over ? right(frame.prizes) - 140 : mid.x
   const paper = tabbed && !over ? under : scene
   const tabY = over ? frame.prizes.y + 3 : scene.y
   const top = frame.prizes
-  const prizes = over ? { ...top, x: top.x + 150, w: top.w - 150 } : top
+  const prizes = over ? { ...top, w: top.w - 148 } : top
   const wide = Math.min(paper.w, 940)
-  const keyW = Math.min((pad.w - 6 * 2.4) / 7, 52)
+  const keyW = Math.min((pad.w - 6 * 1.6) / 7, 52)
   const gap = (pad.w - 7 * keyW) / 6
   const key = (i: number, y: number): Rect => rect(pad.x + i * (keyW + gap), pad.y + y, keyW, 48)
   const keys = (many: number, y: number, from = 0): Rect[] =>

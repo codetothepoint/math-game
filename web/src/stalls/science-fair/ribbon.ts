@@ -88,11 +88,8 @@ export function prizeCard({ all, card: whole, at: p, k }: Prize, look: PrizeLook
   const glows = lit && !gone
   const upright = Math.abs(p.x - all.x - all.w / 2) < 1
   const size = Math.max(14, Math.min(all.w > 200 ? 19 : 17, all.h * 0.2))
-  // The words are at the right of the ribbon, at its left, or under it.
-  const side = p.x > all.x + all.w / 2 ? -1 : 1
-  const x = upright
-    ? all.x + all.w / 2
-    : (p.x + side * 33 * k + (side > 0 ? right(all) : all.x)) / 2
+  // The words are at the right of the ribbon, or under it.
+  const x = upright ? all.x + all.w / 2 : (p.x + 33 * k + right(all)) / 2
   const w = upright ? all.w - 12 : 2 * Math.abs(x - p.x) - 66 * k - 12
   const top = p.y + 46 * k
   // The name of the ribbon has a row of its own.

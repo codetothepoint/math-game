@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { LEVELS } from '../../src/stalls/shop/climb.ts'
 import type { Rect } from '../../src/stalls/shop/kind.ts'
 import { seededRandom } from '../../src/stalls/shared/random.ts'
-import { lensSpan } from '../../src/stalls/science-fair/bench.ts'
+import { lensAt, lensSpan } from '../../src/stalls/science-fair/bench.ts'
 import * as part from '../../src/stalls/science-fair/open.ts'
 import { foot, frameOf, right } from '../../src/stalls/science-fair/plan.ts'
 import {
@@ -29,7 +29,7 @@ import {
 } from '../../src/stalls/science-fair/words.ts'
 import { fresh, judge, read, valueOf, type Work } from '../../src/stalls/science-fair/work.ts'
 import { spoken } from '../../src/stalls/shop/board.ts'
-import { first, SEVEN, solve } from '../fair-judge.ts'
+import { at, first, SEVEN, solve } from '../fair-judge.ts'
 import { inkOf, kept, open, run, setUp, tidy, type Stand } from '../shop-stand.ts'
 
 beforeEach(setUp)
@@ -208,7 +208,7 @@ describe('the screen (SN §5, FR-01, SH-30, SH-31)', () => {
     const WORDS: Record<number, string[]> = {
       1: [
         'Plants to judge',
-        'Put a',
+        'Drag a',
         'Ledger',
         'inches',
         'Whole inches',
@@ -216,8 +216,8 @@ describe('the screen (SN §5, FR-01, SH-30, SH-31)', () => {
         'Blue ribbon:',
       ],
       2: ['Red ribbon:', 'Blue ribbon:'],
-      3: ['Measured already', 'Still to measure', 'Measure', 'Line plot'],
-      4: ['Won by', 'Measured already', 'Line plot'],
+      3: ['Measured already', 'Yours to measure', 'Measure', 'Line', 'the tallest'],
+      4: ['Measured already', 'Yours to measure', 'Line'],
       5: [
         'Red team:',
         'Blue team:',
@@ -336,6 +336,59 @@ describe('the screen (SN §5, FR-01, SH-30, SH-31)', () => {
       expect(a <= low && b >= high, String(h)).toBe(true)
       expect(b - a).toBeLessThan(11)
     }
+  })
+
+  it('SN-02: the larger piece is level with the string wherever it has room, and nothing crosses the ruler’s 0', () => {
+    for (const [name, window] of Object.entries(SEVEN))
+      for (const level of [1, 3] as const) {
+        const { g, p } = at(level, window)
+        const { bench: b } = p
+        let level_ = 0
+        for (let h = 6; h <= 24; h++) {
+          const r = lensAt(b, h)
+          const [from, to] = lensSpan(h)
+          const tip = foot(r) - ((h - from) * r.h) / (to - from)
+          const y = b.rim.y - (h * b.inch) / 8
+          expect(r.y >= b.ruler.y && foot(r) <= foot(b.ruler), name).toBe(true)
+          const stuck = r.y < b.ruler.y + 3.1 || foot(r) > foot(b.ruler) - 3.1
+          if (stuck) continue
+          level_++
+          expect(tip).toBeCloseTo(y, 3)
+        }
+        expect(level_, name).toBeGreaterThan(5)
+        // Larger than on the ruler, and never of marks that the ruler hasn't.
+        expect(b.lens.h / 10.8).toBeGreaterThan((b.inch / 8) * 1.4)
+        expect(lensSpan(24)[1]).toBeLessThan(26)
+        // "inches" is under the 0 with room between them, and inside the ruler.
+        expect(foot(b.ruler) - 8 - 11 - (b.rim.y + 9)).toBeGreaterThan(6)
+        g.game.stop()
+      }
+  })
+
+  it('SN-03: the ledger has room, and as many whole inches as the ruler', () => {
+    for (const [name, window] of Object.entries(SEVEN))
+      for (const level of LEVELS) {
+        const { g, p, dp } = at(level, window)
+        expect(p.keys.map((k) => k.length)).toEqual([level === 5 ? 7 : 4, 7])
+        for (const k of p.keys.flat())
+          expect(Math.min(k.w, k.h) / dp, `${name} key`).toBeGreaterThanOrEqual(47.9)
+        if (level < 5) {
+          const { lines, all } = p.book
+          const slots = lines.slice(first(level).given).map((l) => l.slot)
+          for (const [i, s] of slots.entries()) {
+            expect(foot(all) - foot(s), name).toBeGreaterThanOrEqual(6)
+            expect(s.h, name).toBeGreaterThanOrEqual(38)
+            for (const q of slots.slice(i + 1))
+              expect(
+                Math.max(q.x - right(s), s.x - right(q), q.y - foot(s), s.y - foot(q)),
+                name,
+              ).toBeGreaterThanOrEqual(6)
+          }
+        }
+        // A letter on the plot leaves room for one on the next mark.
+        expect(p.plot.w).toBeLessThan(p.plot.step - 1)
+        g.game.stop()
+      }
   })
 
   it('SN-25: the foot of For real? names what is in the ledger already, and nothing that isn’t', () => {

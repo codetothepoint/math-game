@@ -106,7 +106,9 @@ describe('nothing lies in the way (FR-03)', () => {
         })
         if (f.plot === 'empty' || f.plot === 'given')
           f.heights.forEach((_, i) => {
-            const a = middle(p.book.lines[i]!.letter)
+            const from = p.tray!.cells[i]
+            if (!from) return
+            const a = middle(from.tile)
             // Its place is all of the paper over its mark.
             const seat = seats(p.plot, f.heights)[i]!
             const b = { x: seat.x, y: Math.min(seat.y, a.y) }
@@ -119,7 +121,7 @@ describe('nothing lies in the way (FR-03)', () => {
                   p.plot.w,
                   p.plot.h,
                 ),
-              ['ledger'],
+              ['ledger', 'the buttons', 'sum 0'],
             )
           })
         g.game.stop()

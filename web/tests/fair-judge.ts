@@ -67,12 +67,14 @@ export function solve(g: Stand, off: Off = {}): void {
       if (i) g.press(/^Blue team/)
       write(g, s + by(off.sum, i))
     })
-  if (f.plot === 'empty' || f.plot === 'given')
+  if (f.plot === 'empty' || f.plot === 'given') {
+    g.press('Line plot')
     f.heights.forEach((h, i) => {
       if (f.plot === 'given' && i < f.given) return
       g.press(NAME.letter(i))
       g.press(NAME.mark(i, h + by(off.plot, i)))
     })
+  }
   ;(off.pins ?? winners(f)).forEach((who, r) => {
     g.press(NAME.ribbon(f, r))
     g.press(NAME.give(f, r, who))
@@ -173,11 +175,13 @@ export const playsByFinger = (names: readonly string[]): void => {
               press(g, sure(p.sums[i]).all, px)
               keys(s)
             })
-          if (f.plot === 'empty' || f.plot === 'given')
+          // The plot opens by itself with the last height, or where that is of whole inches, by its tab.
+          if (p.tray && work(g).tab === 'stand') press(g, sure(p.tabs?.[1]), px)
+          if (p.tray)
             f.heights.forEach((h, i) => {
               if (work(g).plot[i] !== null) return
               const to = { x: markX(p.plot, h), y: p.plot.y - 60 }
-              pull(g, px(middle(sure(p.book.lines[i]).letter)), px(to), more)
+              pull(g, px(middle(sure(p.tray?.cells[i]).tile)), px(to), more)
               expect(work(g).plot[i], `letter ${String(i)}`).toBe(h)
             })
           winners(f).forEach((who, r) => {
