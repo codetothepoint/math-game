@@ -21,8 +21,8 @@ export const FIELDS = [
 const inField = (x, z, m) => FIELDS.some((f) => gap({ ...f.f, w: f.w, d: f.d }, x, z) < m)
 /** The wagons and the horses have a meadow of their own. */
 const MEADOW = { x: 2, z: 45.5, w: 27, d: 9.6, a: 0.03 }
-/** The lighthouse is a long way off. */
-export const LIGHTHOUSE = { x: 79, z: 70 }
+/** The lighthouse is a long way off, so it is drawn small: the picture has no other way to say how far. */
+export const LIGHTHOUSE = { x: 56.5, z: 53, size: 0.5 }
 
 const HILLS = [
   // x, z, how far across each way, how high, and what stands on it: [across, along, size]
@@ -43,7 +43,7 @@ const WOODED = [
   ...[[-14, -42, 13, 6, 44, 0.5], [10, -43, 12, 6, 42, 0.4], [32, -44, 9, 6, 26, 0.4], [-32, -45, 7, 5, 22, 0.5]], // prettier-ignore
   ...[[-12, -82, 26, 7, 60, 0.6], [22, -80, 20, 8, 50, 0.5], [-54, -50, 7, 8, 24, 0.4], [-60, -34, 6, 5, 18, 0.3]], // prettier-ignore
   ...[[41, -25, 5, 5, 18, 0.2], [66, -56, 10, 8, 30, 0.5], [70, -8, 5, 6, 16, 0.2], [44, 21, 4, 5, 13, 0.2]], // prettier-ignore
-  ...[[40, 48, 7, 6, 22, 0.2], [58, 28, 6, 4, 16, 0.2], [60, 62, 9, 6, 24, 0.2], [-36, 44, 6, 8, 26, 0.2]], // prettier-ignore
+  ...[[40, 48, 7, 6, 22, 0.2], [58, 28, 6, 4, 16, 0.2], [78, 66, 9, 7, 26, 0.2], [-36, 44, 6, 8, 26, 0.2]], // prettier-ignore
   ...[[8, 62, 14, 5, 34, 0.2], [-30, 57, 8, 5, 24, 0.3], [-60, 40, 6, 9, 22, 0.2], [-62, 0, 6, 5, 16, 0.2]], // prettier-ignore
   ...[[-30, 82, 20, 8, 46, 0.3], [24, 88, 22, 7, 46, 0.3], [94, 4, 8, 14, 36, 0.3], [-94, 18, 8, 16, 36, 0.3]], // prettier-ignore
   ...[[-92, -34, 8, 12, 34, 0.4], [-60, 78, 12, 9, 34, 0.3], [94, -26, 8, 10, 26, 0.4]], // prettier-ignore
@@ -79,7 +79,7 @@ export function buildCountry(R, town) {
     }
   // over the water from the landing it stays open, so that nothing hides the steamer
   taken.push([-57, -4, 6, 8])
-  taken.push([LIGHTHOUSE.x, LIGHTHOUSE.z, 7, 7])
+  taken.push([LIGHTHOUSE.x, LIGHTHOUSE.z, 5.5, 5.5])
 
   for (const [x, z, rx, rz, h, kind, list] of HILLS)
     grow(hill(x, z, rx, rz, h), list, kind === 'pine' ? PINE : TREES, 1.1)
@@ -294,7 +294,7 @@ function pasture({ at, stamp }, { w, d, f }, horses, q) {
 function lighthouse(k) {
   const red = { c: FAIR.red, ink: FAIR.redI },
     white = { c: '#fffaf0', ink: FAIR.redI }
-  k.push().move(LIGHTHOUSE.x, 0, LIGHTHOUSE.z)
+  k.push().move(LIGHTHOUSE.x, 0, LIGHTHOUSE.z).size(LIGHTHOUSE.size)
   k.lathe(0, 0, 0, [[6.4, -0.3], [5.2, 1], [3.2, 1.9], [1.2, 2.3]], 18, { c: '#a5d48c', ink: C.leafI }) // prettier-ignore
   const n = 5,
     r = (t) => 1.25 - 0.5 * t

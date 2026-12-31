@@ -46,7 +46,7 @@ it('TS-43: AST-3R rolls up the bandstand’s ramp, stands on its boards, and com
   expect(me.y).toBeCloseTo(0, 2)
 }, 20_000)
 
-it('Hisako’s balloon goes where she goes, and her tent to tent takes her all over the fair', async () => {
+it('Hisako goes from tent to tent, all over the fair', async () => {
   await open(makeFairgrounds)
   const { folk } = probe()
   const hisako = folk.find((w) => w.id === 'hisako')

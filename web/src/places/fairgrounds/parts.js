@@ -115,16 +115,15 @@ export function tileRound(k, x, z, r, y) {
 
 /** What is chalked on the sign by a door: short lines, one over another. */
 export const chalk = (lines) => (c, w, h) => {
+  const font = (s) => (c.font = `700 ${s}px Kalam, "Comic Sans MS", cursive`)
   c.fillStyle = '#fffaf0'
   c.textAlign = 'center'
   c.textBaseline = 'middle'
-  lines.forEach((t, i) => {
-    const y = h * (0.5 + (i - (lines.length - 1) / 2) * 0.29)
-    const font = (s) => (c.font = `700 ${s}px Kalam, "Comic Sans MS", cursive`)
-    font(h * 0.25)
-    font(h * 0.25 * Math.min(1, (w * 0.88) / c.measureText(t).width))
-    c.fillText(t, w / 2, y)
-  })
+  // all its lines are as big as the longest of them allows
+  const size = h * 0.25
+  font(size)
+  font(size * Math.min(1, ...lines.map((t) => (w * 0.88) / c.measureText(t).width)))
+  lines.forEach((t, i) => c.fillText(t, w / 2, h * (0.5 + (i - (lines.length - 1) / 2) * 0.27)))
 }
 
 /** A wooden fence through some points: posts and two rails. It is solid. */

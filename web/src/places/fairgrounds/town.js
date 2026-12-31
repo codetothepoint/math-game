@@ -1,6 +1,5 @@
 import { makeParts } from '../town/parts.js'
 import { buildAbout } from './about.js'
-import { balloon } from './days.js'
 import { buildGround } from './ground.js'
 import { GRID, SPOTS, blocked, height } from './land.js'
 import { buildLanding } from './landing.js'
@@ -59,7 +58,6 @@ export function buildTown(R) {
   buildSights(town)
   buildLanding(town)
   buildAbout(town, PLACES)
-  balloon(town)
 
   /* ---- what grows and stands between ---- */
   const k = zone()
