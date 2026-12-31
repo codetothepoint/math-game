@@ -15,6 +15,7 @@ export function wordPen(): { c: CanvasRenderingContext2D; words: Word[] } {
   let size = 10
   const own: Record<string, unknown> = {
     globalAlpha: 1,
+    createLinearGradient: () => ({ addColorStop: () => undefined }),
     measureText: (t: string) => ({ width: wide(t) * size }),
     fillText: (text: string, x: number, y: number) => {
       const w = wide(text) * size
