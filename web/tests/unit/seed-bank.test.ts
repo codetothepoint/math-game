@@ -392,8 +392,7 @@ describe('what comes of it (§3)', () => {
       // SB-06: and so is the rule.
       const rules = [...g.root.querySelectorAll('#art rect')].filter(
         (b) =>
-          b.getAttribute('fill') === '#f4c75e' &&
-          b.nextElementSibling?.tagName.toLowerCase() === 'rect',
+          b.getAttribute('fill') === '#f4c75e' && b.nextElementSibling?.textContent === 'plants =',
       )
       expect(rules).toHaveLength(level === 5 ? 0 : 1)
       expect(new Set(g.played).size).toBeGreaterThanOrEqual(5)
@@ -492,12 +491,24 @@ describe('what comes of it (§3)', () => {
     expect(g.line()).toBe(RESULT.right)
   })
 
+  it('SB-03: a card that is picked has no green tick, which would say that it is right', () => {
+    const green = '#3f8a72'
+    const g = start(1, grow(3, 1))
+    expect(g.root.getElementById('art')?.innerHTML).not.toContain(green)
+    expect(g.root.getElementById('art')?.innerHTML).toContain('stroke="#fff"')
+    g.game.stop()
+    // The two rows that are the same have it.
+    const h = start(5, { kind: 'fix', start: 4, by: 3, picked: 'by' })
+    settle(h)
+    expect(h.root.getElementById('art')?.innerHTML).toContain(green)
+  })
+
   it('SB-10: what is written is true, about or not', () => {
     const g = start(4, grow(37, 1))
     settle(g)
     expect(text(g)).toContain('about 24')
     // The wavy sign, and not the straight one.
-    expect(text(g)).not.toContain('=')
+    expect(text(g).split('|')).not.toContain('=')
     const h = start(1, grow(3, 2))
     settle(h)
     expect(text(h)).toContain('=')

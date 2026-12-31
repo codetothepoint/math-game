@@ -1,7 +1,6 @@
 // What the player works with, as SVG text (specs/stalls/w09-seed-bank.md §2, §6): the bed with its holes, the two bags, and the
 // four cards with their pictures. Where they go is plan.ts.
 import { evenRows } from '../shop/board.ts'
-import { tick } from '../shop/hollow.ts'
 import type { Rect } from '../shop/kind.ts'
 import { box, dot, f, oval, path, put, see, text, wide } from '../shop/pen.ts'
 import { GOLD, INK, PAPER } from '../shop/world-09.ts'
@@ -15,6 +14,8 @@ const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(
 export const WOOD = '#8a5d43'
 export const SOIL = '#6b4433'
 export const DARK = '#4a2c22'
+/** The numbers of the two steps, and the tick on what is picked. */
+export const STEP = '#4f7388'
 const FURROW = 'rgba(255,220,180,.1)'
 
 /** The wooden frame that a bed is in. */
@@ -46,7 +47,7 @@ export function head(
   const r = size * 0.7
   const said = words.find((t) => wide(t, size) <= w) ?? words.at(-1) ?? ''
   return (
-    dot(x, y, r, { fill: '#4f7388', ink: INK, w: 2 }) +
+    dot(x, y, r, { fill: STEP, ink: INK, w: 2 }) +
     text(x, y, size * 0.9, String(n), { fill: '#fff' }) +
     text(x + r + 7, y, size, said, { fill, at: 'start' })
   )
@@ -236,6 +237,13 @@ export function cardSize(at: Rect, all: readonly Card[]): number {
   while (size > 12 && !fits()) size -= 0.5
   return size
 }
+/** The mark of what is picked: a tick in the blue of the steps' numbers. */
+const chosen = (x: number, y: number, r: number): string =>
+  dot(x, y, r, { fill: STEP, ink: INK, w: 2 }) +
+  path(
+    `M${f(x - r * 0.45)} ${f(y)}L${f(x - r * 0.1)} ${f(y + r * 0.38)}L${f(x + r * 0.5)} ${f(y - r * 0.38)}`,
+    { ink: '#fff', w: r * 0.28 },
+  )
 /** A card, `lift` of the way off the table. */
 export function card(at: Rect, it: Card, picked: number, size: number, lift = 0): string {
   const { x, y, w, h } = at
@@ -255,8 +263,8 @@ export function card(at: Rect, it: Card, picked: number, size: number, lift = 0)
         text(x + to[0], y + to[1] + (i - (rows.length - 1) / 2) * size * 1.22, size, r),
       )
       .join('') +
-    // Not told by color alone.
-    see(picked, tick(x + w - 4, y + h - 4, Math.min(12, h * 0.17)))
+    // Not told by color alone; and not in green, which says that something is right.
+    see(picked, chosen(x + w - 4, y + h - 4, Math.min(12, h * 0.17)))
   )
 }
 
