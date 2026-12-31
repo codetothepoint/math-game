@@ -10,7 +10,7 @@ const S = SPOTS.prizes,
   F = spotAt(S),
   ON = S.top + 0.07, // where the prizes stand
   PRIZES = [-1.17, -0.39, 0.39, 1.17],
-  HOME = [-2.12, 0.62],
+  HOME = [-1.45, 1.4],
   DOG = [2.12, 0.35],
   NEAR = 0.86, // how far from the middle of the table she is as she takes one
   // from the tap: there, down, up with it, looks round, on with it, and away she looks

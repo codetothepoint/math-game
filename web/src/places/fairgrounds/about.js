@@ -13,7 +13,7 @@ export const LAMPS = {
   // round the middle, from north to south by the east
   a: [4.2, -9.6],
   q: [7.6, -13.2],
-  b: [8.9, -4.6],
+  b: [7.6, -5.8],
   c: [10.3, 2.9],
   d: [5.6, 9.2],
   e: [-1.3, 10.2],

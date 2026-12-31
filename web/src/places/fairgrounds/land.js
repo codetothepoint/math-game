@@ -212,7 +212,7 @@ export const SPOTS = {
   ring: { x: -33.4, z: 18.4, r: 3.5, from: [-29.2, 16.1] },
   /** The mirror tent: the middle of its front, which is open. Three mirrors fit along its back, `back` behind the front. */
   mirrors: { x: -1, z: 19, a: 0.04, w: 6.4, back: 2.1, from: [-1, 20.6] },
-  striker: { x: 11.2, z: -2.4, r: 1.35 },
+  striker: { x: 9.55, z: -3.35, r: 1.35 },
   /** The prize table under its awning, turned to the lane. A goose has room beside it. */
   prizes: { x: 21, z: -8.6, a: 0.95, w: 3.2, d: 0.9, top: 0.8, from: [22.6, -7.4] },
 }

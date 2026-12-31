@@ -21,8 +21,8 @@ const round =
 
 /** Garrett is at his table, or in front of the map with his head on one side, or a few steps back from it. */
 export const PAINTING = [
-  before(SPOTS.colors, -0.3, 1.15),
-  before(SPOTS.colors, 0.7, 1.2),
+  before(SPOTS.colors, -1.72, 0.4),
+  before(SPOTS.colors, -0.9, -1.25),
   before(MAP, -1.6, 1.75),
   before(MAP, 1.4, 1.8),
   before(MAP, 0.4, 3.6),
@@ -53,7 +53,7 @@ export const LISTENING = [[-0.9, 1.7], [0.9, -1.3], [0.4, -3.7], [-0.8, 4.1], [3
 export const listen = round(LISTENING, BAND_STAND, [9, 10])
 
 /** Luther doesn't leave his pumpkin for long: round it, and once as far as the other vegetables. */
-export const GARDENER = [[16.5, -21.5], [18.9, -21.6], [19.4, -24], [15.6, -22.9], [9.6, -23.1]] // prettier-ignore
+export const GARDENER = [[16.5, -21.5], [20.2, -24.2], [19.3, -25.7], [15.6, -22.9], [9.6, -23.1]] // prettier-ignore
 export const mind = round(GARDENER, SPOTS.pumpkin, [6, 8])
 
 /** Hisako goes from tent to tent, and looks in at each. */

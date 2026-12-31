@@ -23,10 +23,10 @@ export const at = { x: TX, z: TZ }
 /** Where the three wait, and where each stands to strike. */
 const WAITS = [
     [-1.12, -0.1],
-    [-1.5, -0.85],
+    [2.05, -0.25],
     [1.28, -0.5],
   ].map((p) => F.w(...p)),
-  STRIKES = F.w(-0.82, 0.72)
+  STRIKES = [-0.82, 0.8, 0.86].map((u) => F.w(u, u > 0 ? 0.6 : 0.72))
 export const solids = [
   { x: TX, z: TZ, a: YAW, w: 0.5, d: 0.42 },
   ...WAITS.map(([x, z], i) => ({ x, z, r: [0.2, 0.3, 0.32][i] })),
@@ -163,6 +163,7 @@ export function make({ scene, add, many, calm, play, keep, player, person }) {
         if (calm) play('bell')
         return 'AST-3R only rolls onto the pad. Up goes the puck, all the way, and rings the bell. Everybody throws paper.' // prettier-ignore
       }
+      play(calm ? 'thump' : 'hop')
       player('curious', 2)
       return [
         'A mouse takes the mallet, and the puck goes a quarter of the way up.',
@@ -204,8 +205,8 @@ export function make({ scene, add, many, calm, play, keep, player, person }) {
       for (let i = 0; i < 3; i++) {
         const go = has(i) ? ease(clamp(t / WALK)) * (1 - ease(clamp((t - lasts() + WALK) / WALK))) : 0, // prettier-ignore
           [x0, z0] = WAITS[i],
-          x = x0 + (STRIKES[0] - x0) * go,
-          z = z0 + (STRIKES[1] - z0) * go,
+          x = x0 + (STRIKES[i][0] - x0) * go,
+          z = z0 + (STRIKES[i][1] - z0) * go,
           walks = go > 0 && go < 1,
           cheer = ring < 2 && !calm ? Math.abs(Math.sin(ring * 9 + i)) * 0.16 : 0,
           mine = i === turn && nudge < 0.6 && !busy() && !calm ? Math.sin((nudge / 0.6) * Math.PI) * 0.14 : 0, // prettier-ignore
@@ -225,7 +226,7 @@ export function make({ scene, add, many, calm, play, keep, player, person }) {
       hands.visible = !!held && held.i !== 1
       if (held) {
         const { i, x, y, z, face, swing } = held,
-          size = [0.62, 0.86, 1][i],
+          size = [0.62, 0.76, 0.84][i],
           grip = [0.24, 0.62, 0.78][i],
           // up and back, then down: 0 is upright, and forward is more
           a = swing < 0.6 ? -0.95 * ease(swing / 0.6) : -0.95 + 2.75 * ((swing - 0.6) / 0.4) ** 2,

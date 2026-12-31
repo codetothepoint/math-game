@@ -184,6 +184,8 @@ export function make({ add, many, calm, play, keep, player }) {
   }
   // at home, on the front of its pumpkin
   const rest = [onIt(HOME[0] + 0.42, HOME[1]), onIt(HOME[0] + 0.14, HOME[1]), onIt(HOME[0] - 0.14, HOME[1]), onIt(HOME[0] - 0.42, HOME[1])] // prettier-ignore
+  // and from there on, as it sets out
+  const from = [[-0.12, 0.2], [-0.36, 0.2], [-0.3, 0.12]].map(([r, d]) => onIt(HOME[0] + r, d)) // prettier-ignore
   lay(rest)
   return {
     boxes: () => [
@@ -207,7 +209,7 @@ export function make({ add, many, calm, play, keep, player }) {
         out = wayTo(a[0], a[2]),
         home = wayTo(b[0], b[2])
       // home by another way: round the other side of whatever is there
-      lay([...first(what, out), ...over, ...downAt(home).reverse(), ...roundTop(home, HOME[0])])
+      lay([...from, ...first(what, out), ...over, ...downAt(home).reverse(), ...roundTop(home, HOME[0] + 0.5), ...rest])
       t = calm ? 99 : 0
       made = 0
       since = 0
@@ -251,11 +253,11 @@ export function make({ add, many, calm, play, keep, player }) {
         draw(total * 0.16, total * 0.84, 0.1 + breath + nod * 0.09)
         head.position.y += nod * 0.16
       }
-      const moved = him && Math.hypot(me.x - him.x, me.z - him.z) > 0.05
       for (let i = 0; i < MARKS; i++) {
         const m = spots[i],
           left = clamp((LAST - since) * 1.5 - i * 0.02)
-        if (!m || left <= 0 || (m.him && (moved || since > 1.5))) {
+        // none on AST-3R: it may roll off
+        if (!m || left <= 0 || m.him) {
           marks.put(i, null)
           continue
         }
