@@ -426,6 +426,22 @@ describe('serving (FE §2)', () => {
     expect(on(g)).toEqual([[5, 5, 5, 5, 3], [5]])
   })
 
+  it('FE-03: no bundle’s tag touches the next one’s, in any window', () => {
+    for (const window of [...Object.values(WINDOWS), [360, 640], [568, 320]] as const)
+      for (const level of [1, 3] as const) {
+        const g = open(part, { window, kept: kept(level, ROUNDS.fixed[level]) })
+        const tags = [...g.root.querySelectorAll('#art > g > rect')]
+          .filter((r) => r.parentElement!.lastElementChild!.tagName === 'text')
+          .map((r) => ['x', 'y', 'width'].map((a) => Number(r.getAttribute(a))))
+        expect(tags).toHaveLength(bundlesOf(first(level)).length)
+        for (const [i, a] of tags.entries())
+          for (const b of tags.slice(i + 1))
+            // 4.4 is how thick the line round each is.
+            if (a[1] === b[1]) expect(b[0]! - a[0]! - a[2]!, String(window)).toBeGreaterThan(4.4)
+        g.game.stop()
+      }
+  })
+
   it('FE-06: writes how many bales are there, and nothing else', () => {
     for (const [level, put, text] of [
       [1, [[4, 4, 4]], '12'],
@@ -468,7 +484,7 @@ describe('serving (FE §2)', () => {
     expect(new Set(Object.values(STRING)).size).toBe(6)
   })
 
-  it('FE-03: a bundle has as many bales as its tag says, in rows of which each is no longer than the one under it', () => {
+  it('FE-03: a bundle has as many bales as its tag says, and one on the tag, in rows of which each is no longer than the one under it', () => {
     const g = open(part, { window: WINDOWS.wide, kept: kept(3, ROUNDS.fixed[3]) })
     const all = [...g.root.querySelectorAll('#art > g')].filter(
       (r) => r.children.length > 0 && r.lastElementChild!.tagName === 'text',
@@ -480,7 +496,8 @@ describe('serving (FE §2)', () => {
           .map((p) => p.getAttribute('d')!.split('Z').length - 1)
           .reduce((a, b) => a + b),
       ]),
-    ).toEqual([1, 2, 3, 4, 5, 10].map((n) => [String(n), n]))
+      // And the one beside its number, which says what it counts.
+    ).toEqual([1, 2, 3, 4, 5, 10].map((n) => [String(n), n + 1]))
     for (const n of [1, 2, 3, 4, 5, 10]) {
       expect(stack(n).reduce((a, b) => a + b)).toBe(n)
       expect(stack(n).toSorted((a, b) => b - a)).toEqual(stack(n))
@@ -938,6 +955,51 @@ describe('the result (FE §3)', () => {
     )
     expect(own).toContain(7)
   })
+
+  it('FE-11: whoever else went short or had too much has it beside its count, clear of the sign and of the math', () => {
+    for (const [level, off, says] of [
+      [2, [-8, -4], 'too few'],
+      [2, [-8, 9], 'too many'],
+      [3, [2, 9], 'too many'],
+      [4, [0, 2], ''],
+      [4, [9, 2], 'too many'],
+      [5, [-3, 5], 'too many'],
+      [5, [0, -3], ''],
+      [2, [0, 0], ''],
+    ] as const)
+      for (const window of [...Object.values(WINDOWS), [568, 320]] as const) {
+        const d = first(level)
+        const g = open(part, { window, kept: at(level, loads(d, off)) })
+        settle(g)
+        const what = `${String(window)} ${String(level)} ${String(off)}`
+        const texts = [...g.root.querySelectorAll('#art text')]
+        const it = texts.filter((t) => /^too (few|many)$/.test(t.textContent))
+        expect(
+          it.map((t) => t.textContent),
+          what,
+        ).toEqual(says ? [says] : [])
+        for (const t of it) {
+          const pill = t.previousElementSibling!
+          const [x, y, w, h] = ['x', 'y', 'width', 'height'].map((a) =>
+            Number(pill.getAttribute(a)),
+          )
+          expect(pill.tagName, what).toBe('rect')
+          for (const r of g.root.querySelectorAll(
+            '#art rect[fill="#fffaf0"], #art rect[fill="#e8f3ff"]',
+          )) {
+            if (r === pill || r.closest('[transform], clipPath')) continue
+            const [x2, y2, w2, h2] = ['x', 'y', 'width', 'height'].map((a) =>
+              Number(r.getAttribute(a)),
+            )
+            expect(
+              x2! >= x! + w! + 2 || x2! + w2! + 2 <= x! || y2! >= y! + h! || y2! + h2! <= y!,
+              what,
+            ).toBe(true)
+          }
+        }
+        g.game.stop()
+      }
+  }, 20_000)
 
   it('SH-07: Again starts from nothing, with George’s hat on and every sign up', () => {
     const g = open(part, { window: WINDOWS.wide, kept: at(1, [[4]]) })

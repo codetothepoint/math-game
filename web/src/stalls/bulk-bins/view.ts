@@ -1,6 +1,6 @@
 // Bulk Bins up close (specs/stalls/w04-bulk-bins.md): a long trough marked in pounds with a gate in it, a chute full of oats, and
 // everybody who is waiting for theirs.
-import { box, oval, path } from '../../town-games/draw.ts'
+import { box, INK, oval, path } from '../../town-games/draw.ts'
 import { ease, lerp, type Finger, type Point, type Step } from '../../town-games/stage.ts'
 import type { Judged, Kind as ShopKind, Layout, Rect, Shop, ShopGame } from '../shop/kind.ts'
 import {
@@ -19,7 +19,7 @@ import { shuffled } from '../shop/say.ts'
 import { ANIMALS, mouse, sack, type Animal } from './animals.ts'
 import { art } from './lessons.ts'
 import { helpings, judge, ROUNDS, served, total, type Order, type Verdict } from './rounds.ts'
-import { LESSONS, NAME, OPENING, RESULT } from './words.ts'
+import { LABEL, LESSONS, NAME, OPENING, RESULT } from './words.ts'
 
 /** Each customer's own colour, in their sack and in the trough (BB-10). */
 const COLOURS = [
@@ -44,6 +44,8 @@ const ROLL = 8
 const APART = 9
 /** A finger is slow up to the first of these speeds, in dp a second, and quick from the second. */
 const SLOW = [90, 260] as const
+/** How wide its own words are, in letters' sizes. */
+const LONG = { pound: 2.8, pounds: 3.25 } as const
 const s1 = (v: number): string => v.toFixed(1)
 
 function plan(at: Layout, round: Order) {
@@ -300,6 +302,18 @@ function make(shop: Shop): ShopGame<Order> {
       path(grains, { ink: '#c1914a', w: 4 })
     )
   }
+  /** The strip the numbers are on. What they count hangs from its start (BB-02). */
+  function ruler(x: number, y: number, w: number): string {
+    const paper = { fill: '#fffaf0', ink: '#5a2f14', w: 4 }
+    const size = Math.max(19, 13.2 * shop.at().view.dp)
+    const [foot, wide] = [y + 34, size * LONG.pounds + 20]
+    return (
+      box(x, foot - 14, wide, size + 21, 8, paper) +
+      box(x, y, w, 34, 8, paper) +
+      box(x + 2, foot - 10, wide - 4, 14, 0, { fill: paper.fill, w: 0 }) +
+      sign(x + wide / 2, foot + size * 0.42, LABEL.pounds, size, INK)
+    )
+  }
   function drawTrough(): void {
     const now = round
     if (!now) return
@@ -315,7 +329,7 @@ function make(shop: Shop): ShopGame<Order> {
       }) +
       box(r.x - 9, r.y - 2, r.w + 18, r.h + 9, 9, { fill: '#9a5f33', ink: '#5a2f14' }) +
       box(r.x, r.y, r.w, r.h, 3, { fill: '#5f3a1f', w: 0 }) +
-      box(r.x - 16, foot + 7, r.w + 32, 34, 8, { fill: '#fffaf0', ink: '#5a2f14', w: 4 })
+      ruler(r.x - 16, foot + 7, r.w + 32)
     paint(bodyG, html)
     html = ''
     const list = helpings(now)
@@ -442,10 +456,12 @@ function make(shop: Shop): ShopGame<Order> {
     const { trough: r, to, note } = p()
     const size = Math.min(note, 27)
     const off = Math.abs(at - total(now))
-    const left = off >= now.d && off % now.d ? 2.3 : 1.4
-    const word = end === 'short' ? 'short' : 'left'
-    const w = size * (left + (end === 'short' ? 2.9 : 2.1)) + 14
-    const h = Math.min(r.h - 10, size * 2.2)
+    const left = (off >= now.d && off % now.d ? 2.3 : 1.4) + (now.d > 9 ? 0.6 : 0)
+    const rows = [off > now.d ? LABEL.pounds : LABEL.pound, end === 'short' ? 'short' : 'left']
+    const small = Math.max(size * 0.78, 13.2 * shop.at().view.dp)
+    const wide = small * (off > now.d ? LONG.pounds : LONG.pound)
+    const w = size * left + wide + 20
+    const h = Math.min(r.h - 6, Math.max(size * 2.2, small * 2 + 10))
     const [a, b] = [to(Math.min(at, total(now))), to(Math.max(at, total(now)))]
     // In the gap where there is room for it, or beside it.
     const x =
@@ -460,7 +476,9 @@ function make(shop: Shop): ShopGame<Order> {
     return (
       box(x, y - h / 2, w, h, 10, { fill: '#fffaf0', ink: '#6e1a12', w: 4 }) +
       mixed(x + 8 + (size * left) / 2, y, off, now.d, size, '#c23b14') +
-      sign(x + w - 8 - (size * (end === 'short' ? 2.6 : 1.8)) / 2, y, word, size * 0.95, GIVEN)
+      rows
+        .map((t, i) => sign(x + w - 9 - wide / 2, y + (i - 0.5) * small * 0.98, t, small, GIVEN))
+        .join('')
     )
   }
   function drawGate(): void {

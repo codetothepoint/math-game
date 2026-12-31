@@ -2,7 +2,7 @@
 // so two mistakes never hide each other.
 import { areaOf, type Part } from './bay.ts'
 import type { Board } from './board.ts'
-import { spare as spareLine, RESULT } from './copy.ts'
+import { RESULT, short as shortLine, spare as spareLine } from './copy.ts'
 
 export interface PartResult {
   readonly part: Part
@@ -31,7 +31,7 @@ export function judge({
     const off = written - areaOf(part)
     return { part, written, missing: Math.max(0, -off), spare: Math.max(0, off) }
   })
-  const short = results.some((r) => r.missing > 0)
+  const short = results.reduce((sum, r) => sum + r.missing, 0)
   const spare = results.reduce((sum, r) => sum + r.spare, 0)
   // WF-12: the player's own total against the player's own parts, and only where each of those is right.
   const sum = results.reduce((all, r) => all + r.written, 0)
@@ -42,6 +42,11 @@ export function judge({
     parts: results,
     spare,
     total: outcome === 'right' ? sum : null,
-    line: outcome === 'over' ? spareLine(spare) : RESULT[outcome],
+    line:
+      outcome === 'over'
+        ? spareLine(spare)
+        : outcome === 'short'
+          ? shortLine(short)
+          : RESULT[outcome],
   }
 }

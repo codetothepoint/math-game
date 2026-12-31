@@ -7,7 +7,7 @@ import type { Cog, Job, Meet, Nests, Ring, Rule } from './rounds.ts'
 export const OPENING = 'Set the clock to ring at these minutes'
 export const OPENINGS = {
   nests: 'Find the owl a nest that stays quiet',
-  meet: 'Put the flag where both bells first ring',
+  meet: 'Put the flag where both first ring together',
 } as const
 export const RESULT = {
   right: 'Yes. Right on time, every time.',
@@ -21,6 +21,10 @@ export const RESULT = {
   none: 'Not yet. No bell rings then.',
 } as const
 
+/** CL-03: in the empty place beside the clock. */
+export const GEAR = 'gear'
+/** CL-10: the two rows of a result: what was asked for, and what the player's clock rang at. */
+export const ROWS = { asked: 'wanted', did: 'yours' } as const
 /** What of the rule is on the board before it is known (CL-04). */
 export const BLANK = { start: 'Start at', add: 'add' } as const
 /** What a rule is, in the few words the board has (CL-04). */
@@ -49,7 +53,7 @@ export function about(all: readonly number[], cog: Cog): string {
 const minutes = (all: readonly number[]): string => listed(all.map(String))
 const cogName = ({ by, n }: Cog): string =>
   by === 'add'
-    ? `cog with ${String(n)} ${n === 1 ? 'tooth' : 'teeth'}, add ${String(n)}`
+    ? `gear with ${String(n)} ${n === 1 ? 'tooth' : 'teeth'}, add ${String(n)}`
     : `arms that multiply by ${String(n)}`
 const BELL = ['red', 'blue'] as const
 
@@ -79,7 +83,7 @@ export const NAME = {
   hand: (at: number) => `The hand is at ${String(at)}.`,
   flag: (at: number) => `The flag is at ${String(at)}.`,
   cog: (c: Cog) => `Put on the ${cogName(c)}`,
-  axle: (c: Cog | null) => (c ? `Take off the ${cogName(c)}` : 'The axle is empty'),
+  axle: (c: Cog | null) => (c ? `Take off the ${cogName(c)}` : 'The place for a gear is empty'),
   off: 'It is back on the rack.',
   nest: (at: number) => `Nest at ${String(at)}`,
   owl: (at: number) => `The owl is in the nest at ${String(at)}.`,
@@ -123,7 +127,7 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
 const chip = (words: string, fill = '#ffd766'): Bit => ({ chip: words, fill, ink: '#2b2230' })
 const BELLS = ['#ffc4b8', '#c3dcf8'] as const
 const rungAll = (many: number): readonly Bit[] => [
-  'A clock knows only where to start, and which cog it has. That is enough for all ',
+  'A clock knows only where to start, and which gear it has. That is enough for all ',
   chip(String(many)),
   ' rings.',
 ]
@@ -132,18 +136,18 @@ export function footOf(job: Job): readonly Bit[] {
   if (job.kind === 'ring') return rungAll(job.want.length)
   if (job.kind === 'nests') {
     const n = String(job.cog.n)
-    return ['This clock’s cog has ', chip(n), ' teeth, so it rings every ', chip(n), ' minutes.']
+    return ['This clock’s gear has ', chip(n), ' teeth, so it rings every ', chip(n), ' minutes.']
   }
   const [a, b] = job.bells.map((r, i) => chip(String(r.cog.n), BELLS[i])) as [Bit, Bit]
-  return ['The red bell’s cog has ', a, ' teeth, and the blue bell’s has ', b, '.']
+  return ['The red bell’s gear has ', a, ' teeth, and the blue bell’s has ', b, '.']
 }
 /** CL-24, TS-57: the page on where this is done in the world. Its pictures are in real.ts, one for each panel. */
 export const REAL = {
-  title: 'Do clocks really count with cogs?',
+  title: 'Do clocks really count with gears?',
   panels: [
     {
       head: 'Every tooth is one step',
-      text: 'The teeth of a cog are all the same size, so every step is too.',
+      text: 'The teeth of a gear are all the same size, so every step is too.',
     },
     {
       head: '30 teeth, one minute',

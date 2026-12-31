@@ -15,7 +15,7 @@ import * as words from '../../src/stalls/produce-scale/words.ts'
 import { seededRandom } from '../../src/stalls/shared/random.ts'
 import { LEVELS } from '../../src/stalls/shop/climb.ts'
 import { keepsTheRules } from '../shop-rules.ts'
-import { kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
+import { inkOf, kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
 
 beforeEach(setUp)
 afterEach(tidy)
@@ -289,6 +289,47 @@ describe('the result (PS §3)', () => {
       g.game.stop()
     }
   }, 20_000)
+
+  it('PS-10: says at both ends of the math which way round it was wanted, and that touches nothing', () => {
+    const windows = [
+      ...Object.values(WINDOWS),
+      [844, 390],
+      [667, 375],
+      [568, 320],
+      [600, 500],
+      [320, 568],
+    ] as const
+    for (const window of windows)
+      for (const level of LEVELS) {
+        const { id, weights } = ROUNDS.pool(level).find((one) => one.id === ROUNDS.fixed[level])!
+        const up = weights.map((_, i) => weights.length - 1 - i)
+        const g = open(part, { window, kept: at(level, id, up) })
+        g.press('Submit')
+        run(1)
+        g.tap([window[0] / 2, window[1] / 2])
+        run(0.1)
+        const node = g.root.getElementById('art')!
+        const wide = Number(node.getAttribute('viewBox')!.split(' ')[2])
+        const ink = inkOf(node)
+        const steady = g.line() === words.RESULT.right
+        expect(ink.some((t) => t.words === words.LABEL.bottom)).toBe(steady)
+        const { bottom, top, low, high } = words.LABEL
+        for (const name of steady ? [bottom, top] : [low, high]) {
+          const [one, more] = ink.filter((t) => t.words === name)
+          const where = `${String(window)} ${String(level)} ${name}`
+          expect(one && !more, where).toBe(true)
+          expect((one!.size / wide) * window[0], where).toBeGreaterThanOrEqual(13)
+          const [x, y, w, h] = one!.spot
+          for (const other of ink) {
+            if (other === one) continue
+            const [x1, y1, w1, h1] = other.spot
+            const meet = x < x1 + w1 && x1 < x + w && y < y1 + h1 && y1 < y + h
+            expect(meet, `${where}, ${other.words}`).toBe(false)
+          }
+        }
+        g.game.stop()
+      }
+  }, 30_000)
 
   it('PS-10: a bar that is not a whole pound never looks like one', () => {
     const wide = (n: number, i: number): number => {

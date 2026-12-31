@@ -3,7 +3,7 @@
 import { box, INK, oval, path, word } from '../../town-games/draw.ts'
 import { widthOf } from '../bakery/view/writing.js'
 import type { Layout, Rect } from '../shop/kind.ts'
-import { GIVEN, MADE, words } from '../shop/look.ts'
+import { GIVEN, MADE, TERM, words } from '../shop/look.ts'
 import { head } from './animals.ts'
 import { n, put, type Animal } from './face.ts'
 import { HAY, row } from './hay.ts'
@@ -194,16 +194,29 @@ export function tag(x: number, y: number, text: string, size: number, fill = GIV
 }
 /** FE-01: over a trough with nothing in it: a number is wanted here, and it is the player's to make. */
 export const ASK = '?'
-export const slipWide = (text: string, size: number): number => wide(text, size) + size * 0.9
-/** What the player has put in a trough, in their own ink (FE-06). */
+/** What the player has put in a trough, in their own ink and with a bale like every other number of them (FE-06). */
 export function slip(x: number, y: number, text: string, size: number): string {
-  const w = slipWide(text, size)
+  const w = tagWide(text, size)
   const h = size * 1.3
+  const b = size * 0.62
   return (
     box(x, y, w, h, 7, { fill: '#e8f3ff', ink: MADE, w: 4 }) +
-    words(x + size * 0.45, y + h / 2 + size * 0.35, size, text, MADE)
+    words(x + size * 0.36, y + h / 2 + size * 0.35, size, text, MADE) +
+    row(x + w - b - size * 0.34, y + h / 2 + b / 2, b, b, 1, HAY)
   )
 }
+
+/** What is wrong with a dinner, in a round-ended frame, its middle at `mid`: `5 short`, or `too few` (FE-10, FE-11). */
+export const missWide = (text: string, size: number): number => wide(text, size) + size * 0.8
+export const missed = (
+  x: number,
+  mid: number,
+  text: string,
+  size: number,
+  high = size * 1.3,
+): string =>
+  `<rect x="${n(x)}" y="${n(mid - high / 2)}" width="${n(missWide(text, size))}" height="${n(high)}" rx="${n(high / 2)}" fill="#fffaf0" stroke="${TERM}" stroke-width="3.6"/>` +
+  words(x + size * 0.4, mid + size * 0.35, size, text, TERM)
 
 /** The reason's math, in two parts, as wide as why.ts draws it. */
 export const mathWide = ([sum, is]: readonly [string, string], size: number): number =>

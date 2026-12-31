@@ -1,6 +1,6 @@
 # Stall build spec: Clock Tower (World 4, Evenwheel)
 
-Status: **draft v1** — Dec 28, 2026. Teaches `w04.oa.patterns-and-rules` (4.OA.C.5). What it shares with the other shops is `w04-octus-shops.md` (**SH-nn**) and `w04-wheel-shops.md` (**EW-nn**). All of it is a proposal.
+Status: **draft v1** — Dec 31, 2026. Teaches `w04.oa.patterns-and-rules` (4.OA.C.5). What it shares with the other shops is `w04-octus-shops.md` (**SH-nn**) and `w04-wheel-shops.md` (**EW-nn**). All of it is a proposal.
 
 ## 1. The job
 Elsie's clock can ring at any minutes the town likes. Its one hand is turned to the first ring, and a cog under the face takes it on from there: a cog with 4 teeth takes the hand on 4 minutes each time it goes round, and every time the hand stops, the bell rings. Today's card says when: 3, 7, 11, 15, 19.
@@ -10,7 +10,7 @@ Elsie's clock can ring at any minutes the town likes. Its one hand is turned to 
 ## 2. One round
 - CL-01: The clock's face fills most of the scene, with a mark for every minute from 1 to 60 and a number at every fifth. It has one hand. Over it stands a little house with the bell in the middle and a door on each side. The card with the minutes hangs beside it, with a small bell over each, so that it can be seen without words that the clock is to ring then. In a wide window the clock has the window's whole height.
 - CL-02: Drag the hand round, or tap a mark, and it points there: that is the first ring. The marks are too close together to be touched one by one, so a touch anywhere near the rim goes to the nearest one, and keys turn the hand by 1 or by 5. It clicks from mark to mark, and the number it is at stands big in the middle of the face. Near its tip the hand has a round grip, between the marks and the numbers. Until the hand has been turned there is a small curved arrow on each side of the grip, and in the middle of the face only a soft dash. The first move ever shown (SH-01) takes the hand by its grip.
-- CL-03: At the foot of the face is an empty axle, and beside it a rack with four cogs. A cog has as many teeth as it moves the hand, each one to be counted, and its number on it: `+4`. Drag one onto the axle, or tap it. Another takes its place, and a tap on the axle takes it off.
+- CL-03: At the foot of the face is an empty axle in a dashed ring, with `gear` written in it until there is one, and beside it a rack with four cogs. A cog has as many teeth as it moves the hand, each one to be counted, and its number on it: `+4`. Drag one onto the axle, or tap it. Another takes its place, and a tap on the axle takes it off.
 - CL-04: The board writes the rule in the player's ink: `Start at 3, add 4`, or `Start at 3, multiply by 2`. It only reads out what the player has set, so what isn't chosen yet is a line to be written on and nothing that looks like a place for a cog: `Start at __, add __`. At level 3, where a cog may multiply, the second half is one longer line.
 - CL-05: Submit is live once there is a cog on the axle and the hand has been turned. The hand starts at 60, and back at 60 it hasn't been turned, and the arrows and the dash are there again: no round starts there.
 
@@ -23,7 +23,7 @@ The view steps back until the house over the clock is big, and the rack makes wa
 | **The first ring is off** | The bear comes out still in its nightcap, and goes back in | "Not yet. Look at the first ring." |
 | **A later one is off** | The goose and the bear come out at different times and bump into each other | "Not yet. Look where it rang instead." |
 
-- CL-10: **Why.** What was asked for and what rang stand one under the other, with an arc from each number to the next that says what was done: `+4` over the card's, `+5` under the player's. The first place where they part is ringed. The player's row ends at its last ring before the hand goes past 60, so that every arc is true: after it there is an arc to the words "past 60", and what was done is on that too (3, 9, 27, past 60). The numbers are big in every window: where the card is narrow, in a square window or on a tablet, it takes some of the clock's room for them. After a right one there is only the card's row, and under it something about the pattern that nobody asked for. It is one of these, and always true: "They are all odd.", "They are all even.", "Odd, even, odd, even.", "Even, odd, even, odd.", "The last digits go 3, 7, 1, 5, 9." (for six rings at most: a longer row of digits says nothing at a glance), and after multiplying "Each jump is bigger than the last."
+- CL-10: **Why.** What was asked for and what rang stand one under the other, with an arc from each number to the next that says what was done: `+4` over the card's, `+5` under the player's. At the left end of each row is its name, small and in the row's own ink: `wanted` over the card's, `yours` under the player's. The first place where they part is ringed. The player's row ends at its last ring before the hand goes past 60, so that every arc is true: after it there is an arc to the words "past 60", and what was done is on that too (3, 9, 27, past 60). The numbers are big in every window: where the card is narrow, in a square window or on a tablet, it takes some of the clock's room for them. After a right one there is only the card's row, without a name, and under it something about the pattern that nobody asked for. It is one of these, and always true: "They are all odd.", "They are all even.", "Odd, even, odd, even.", "Even, odd, even, odd.", "The last digits go 3, 7, 1, 5, 9." (for six rings at most: a longer row of digits says nothing at a glance), and after multiplying "Each jump is bigger than the last."
 
 ## 4. Levels
 | Level | The job | What is new | First round |
@@ -42,7 +42,7 @@ The view steps back until the house over the clock is big, and the rack makes wa
 - CL-25: **No round again so soon.** While a player stays at a level, no round is one of the four before it. Level 3 has only 16 rounds, so each level's rounds are dealt into five piles that are drawn from in turn. At level 3 each pile has as many that multiply as that add, so which comes next can't be told.
 
 ## 5. Words
-- CL-20: Opening line: **"Set the clock to ring at these minutes"**. At level 4: **"Find the owl a nest that stays quiet"**. At level 5: **"Put the flag where both bells first ring"**.
+- CL-20: Opening line: **"Set the clock to ring at these minutes"**. At level 4: **"Find the owl a nest that stays quiet"**. At level 5: **"Put the flag where both first ring together"**. A screen reader calls a cog a gear, as the empty place does.
 - CL-21: **Learn how** uses a kangaroo, somebody in her pouch, on a path of stones:
 
 | Step | Heading | Drawn | Words |
@@ -60,18 +60,18 @@ The view steps back until the house over the clock is big, and the rack makes wa
 | 3 | When you multiply | 2, 4, 8, 16 as towers | "Double each time and the jumps grow: 2, 4, 8, 16." |
 
 - CL-23: No round starts at 2 and adds 5, or starts at 2 and doubles.
-- CL-24: **For real?** (TS-57) "Do clocks really count with cogs?" Its button is beside **Learn how**. The three pictures are still.
+- CL-24: **For real?** (TS-57) "Do clocks really count with gears?" Its button is beside **Learn how**. The three pictures are still.
 
 | Picture | Drawn | Words |
 |------|-------|-------|
-| Every tooth is one step | A cog and its catch, and an arrow for one tooth | "The teeth of a cog are all the same size, so every step is too." |
+| Every tooth is one step | A cog and its catch, and an arrow for one tooth | "The teeth of a gear are all the same size, so every step is too." |
 | 30 teeth, one minute | A tall clock with its wheel | "In many tall clocks a wheel with 30 teeth goes round once a minute." |
 | Pins play the tune | A music box and its drum | "In a music box, pins on a turning drum pluck the notes in order." |
 
   Under them, tied to the round, with its numbers on chips, and nothing in it that the round asks for:
-  - Levels 1 to 3: "A clock knows only where to start, and which cog it has. That is enough for all 5 rings." At level 3 it is all 4 rings.
-  - Level 4, in the first round: "This clock's cog has 4 teeth, so it rings every 4 minutes."
-  - Level 5, in the first round, each number in its bell's color: "The red bell's cog has 4 teeth, and the blue bell's has 5."
+  - Levels 1 to 3: "A clock knows only where to start, and which gear it has. That is enough for all 5 rings." At level 3 it is all 4 rings.
+  - Level 4, in the first round: "This clock's gear has 4 teeth, so it rings every 4 minutes."
+  - Level 5, in the first round, each number in its bell's color: "The red bell's gear has 4 teeth, and the blue bell's has 5."
 
   Sources: Wikipedia, *Anchor escapement* (30 teeth, once a minute, with a pendulum that beats seconds) and *Music box* (the pins and the comb they pluck). Simplified: the wheel in the picture has its catch left out, and a real clock's hands are turned through more wheels.
 

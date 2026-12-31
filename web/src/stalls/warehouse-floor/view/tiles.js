@@ -1,7 +1,8 @@
 // The tiles at Warehouse Floor: slabs, strips and single tiles, what a slab turns out to carry, and the small pictures of them
 // over the wheels (specs/stalls/w04-warehouse-floor.md WF-08, WF-20, WF-42). Each kind has a pattern of its own, so none
 // depends on its color.
-import { at, box, clamp, oval, shape, stroke } from '../../shared/pen.js'
+import { WOOD } from '../../shared/desk.js'
+import { at, box, clamp, oval, shape, stroke, widthOf, word } from '../../shared/pen.js'
 
 /** Face, second face, line. */
 const COLOR = {
@@ -407,6 +408,21 @@ export function drawStore(c, { x, y, w, h, across }, all = true) {
     shape(c, box(8, 15, 68, 33, 4), '#d39351', '#5e3112', 3)
     stroke(c, 'M12 27h60M12 38h60', '#a5642f', 2)
   })
+  // what one of each holds
+  const size = clamp(17 * k, 13, 18)
+  for (const [[X, Y], down, n] of [
+    [slabs, 67, 100],
+    [strips, 46, 10],
+    [tiles, 32, 1],
+  ]) {
+    if (n === 100 && !all) continue
+    const says = `${String(n)} each`,
+      w = widthOf(c, says, size) + size * 0.8,
+      h = size * 1.3,
+      [mx, my] = [X + 42 * k, Y + down * k]
+    shape(c, box(mx - w / 2, my - h / 2, w, h, 5), '#fff6e0', WOOD, 2)
+    word(c, says, mx, my + size * 0.06, size)
+  }
 }
 
 /** §4: tiles left over, in tens that can be counted: two across and five high to a ten. */

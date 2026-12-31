@@ -7,6 +7,7 @@ import { answers, judge, ROUNDS, worth } from '../../src/stalls/coin-counter/rou
 import { COINS } from '../../src/stalls/coin-counter/view.ts'
 import * as words from '../../src/stalls/coin-counter/words.ts'
 import { keepsTheRules } from '../shop-rules.ts'
+import { standsApart } from '../labels-apart.ts'
 import { kept, open, run, setUp, tidy, WINDOWS } from '../shop-stand.ts'
 
 beforeEach(setUp)
@@ -124,6 +125,28 @@ describe('the prize machine', () => {
       expect(g.key(NAME.dimeBack).h, String(window)).toBeGreaterThan(60)
       g.game.stop()
     }
+  })
+
+  it('CC-01, CC-04: the strip says it is what is paid, and each coin’s mark what it is a part of', () => {
+    for (const window of [...Object.values(WINDOWS), [568, 320] as const, [360, 640] as const])
+      for (const [level, id, work] of [
+        [1, '30;9+9;0+0', { dimes: 0, pennies: 0 }],
+        [4, '47;3+30;2+5', { dimes: 3, pennies: 14 }],
+        [5, '112;12+30;0+0', { dimes: 10, pennies: 14 }],
+      ] as const) {
+        const g = open(part, { window, kept: kept(level, id, { work }) })
+        const both = (): void => {
+          standsApart(g, NAME.strip, window)
+          standsApart(g, NAME.part, window, { times: 2 })
+        }
+        both()
+        if (level > 1) {
+          g.press('Submit')
+          run(8)
+          both()
+        }
+        g.game.stop()
+      }
   })
 
   it('CC-05: has nothing to submit until the player has changed something', () => {

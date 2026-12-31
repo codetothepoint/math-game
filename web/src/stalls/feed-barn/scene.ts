@@ -5,7 +5,7 @@ import { ease, lerp, type Point } from '../../town-games/stage.ts'
 import type { Layout } from '../shop/kind.ts'
 import { GIVEN, MADE, words } from '../shop/look.ts'
 import { animal } from './animals.ts'
-import { ASK, board, ropes, slip, snore, stall, tag, tick } from './barn.ts'
+import { ASK, board, missed, ropes, slip, snore, stall, tag, tagWide, tick } from './barn.ts'
 import { n, put, type Face } from './face.ts'
 import {
   BOARD,
@@ -21,7 +21,7 @@ import {
   troughFront,
   wisps,
 } from './hay.ts'
-import { stack, type Bundle, type Plan } from './plan.ts'
+import { missGap, missOf, missSize, stack, type Bundle, type Plan } from './plan.ts'
 import { TEN, wayTo, type Came, type Dinner } from './rounds.ts'
 
 /** What the player put in a trough, thing by thing: the tens first (FE-04). */
@@ -243,6 +243,17 @@ export function drawRow(s: Scene, i: number): string[] {
     hangs += text
       ? slip(at.tag.x, at.tag.y + 2, text, q.num)
       : tag(at.tag.x, at.tag.y, ASK, q.num, MADE)
+    const said = ended && k >= 0 && !hero ? missOf(d, i, s.got[k] ?? 0) : ''
+    if (said && show.under > 0)
+      hangs +=
+        `<g opacity="${ease(show.under).toFixed(2)}">` +
+        missed(
+          at.tag.x + tagWide(text, q.num) + missGap(q.how),
+          at.tag.y + 2 + q.num * 0.65,
+          said,
+          missSize(q.how, q.dp),
+        ) +
+        '</g>'
   }
 
   // ── the animal ──
@@ -391,19 +402,23 @@ function bundle(q: Plan, count: number, x: number, y: number): string {
   })
   if (count === TEN) s += net(x - wide / 2, y, wide, lines.length * w, lines.length)
   const size = q.label
-  const [tw, th] = [size * (count > 9 ? 1.7 : 1.3), size * 1.16]
+  // What it counts is beside the number, as on every tag in the barn.
+  const digits = size * 0.57 * (count > 9 ? 1.6 : 1)
+  // Where they lie closer than a finger is wide, so do the number and its bale: no tag touches the next.
+  const close = (q.bundles[0]?.at.w ?? 0) < 40 * q.dp
+  const [b, by, edge] = (close ? [0.42, 0.1, 0.15] : [0.52, 0.2, 0.24]).map((k) => k * size) as [
+    number,
+    number,
+    number,
+  ]
+  const [tw, th] = [digits + by + b + edge * 2, size * 1.16]
   // It hangs over the shelf's front, and hides no bale.
   const top = y - size * 0.06
   return (
     s +
     box(x - tw / 2, top, tw, th, size * 0.3, { fill: '#fffdf6', ink: stringOf(count), w: 4.4 }) +
-    words(
-      x - (size * 0.57 * (count > 9 ? 1.6 : 1)) / 2,
-      top + size * 0.94,
-      size,
-      String(count),
-      GIVEN,
-    )
+    row(x + tw / 2 - edge - b, top + size * 0.84, b, b, 1) +
+    words(x - tw / 2 + edge, top + size * 0.94, size, String(count), GIVEN)
   )
 }
 /** One to take from, and whether it is in hand. */

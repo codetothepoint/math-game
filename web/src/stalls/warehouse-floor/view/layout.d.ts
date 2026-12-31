@@ -46,6 +46,8 @@ export function lineTools(M: Measured, side: Side, at: number): (Box & { readonl
 export interface Total {
   readonly side: Side
   readonly n: number
+  /** How big the word "tiles" is on it. */
+  readonly unit: number
   readonly box: Box
   readonly line: {
     readonly x0: number

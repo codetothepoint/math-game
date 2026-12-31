@@ -4,7 +4,7 @@ import { path } from '../../town-games/draw.ts'
 import { ease, lerp } from '../../town-games/stage.ts'
 import { widthOf } from '../bakery/view/writing.js'
 import { GIVEN, TERM, words } from '../shop/look.ts'
-import { bell, board, flower, georgeAt, hat, mathWide } from './barn.ts'
+import { bell, board, flower, georgeAt, hat, mathWide, missed, missWide } from './barn.ts'
 import { n, put } from './face.ts'
 import { COPIES, HAY, MORE, row } from './hay.ts'
 import { mathOf, wayTo } from './rounds.ts'
@@ -71,7 +71,7 @@ export function drawWhy(s: Scene): string {
   if (show.under > 0 && got !== want) {
     const size = Math.max(13.2 * q.dp, Math.min(24, h * 0.8))
     const text = got < want ? NAME.short(want - got) : NAME.over(got - want)
-    const wide = widthOf(text, size, 700) + size * 0.8
+    const wide = missWide(text, size)
     const [less, more] = [Math.min(got, want), Math.max(got, want)]
     const gap = { x: x + less * w, w: (more - less) * w }
     out +=
@@ -90,10 +90,7 @@ export function drawWhy(s: Scene): string {
       x + q.long - wide - 2,
     )
     const high = Math.min(size * 1.3, h + 6)
-    out +=
-      `<rect x="${n(lx)}" y="${n(line - h / 2 - high / 2)}" width="${n(wide)}" height="${n(high)}" rx="${n(high / 2)}" fill="#fffaf0" stroke="${TERM}" stroke-width="3.6"/>` +
-      words(lx + size * 0.4, line - h / 2 + size * 0.35, size, text, TERM) +
-      '</g>'
+    out += missed(lx, line - h / 2, text, size, high) + '</g>'
   }
 
   if (show.math > 0) {

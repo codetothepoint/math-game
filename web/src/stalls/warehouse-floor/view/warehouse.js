@@ -313,6 +313,8 @@ export function makeWarehouse(host, env) {
     if (touched && faded > 0) {
       faded = Math.max(0, faded - ms / 300)
       moving('live')
+      // Its place is free now, for a note at the bay.
+      if (!faded) again('work')
     }
     const p = D?.pull
     if (p && Math.abs(p.to - p.anchor) > 0.05) {

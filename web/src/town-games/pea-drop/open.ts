@@ -75,7 +75,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     name: 'Pea drop',
     wide: WIDE.size,
     tall: [W, 940],
-    over: 60, // the sack
+    over: 120, // the whole sack
     layout(v) {
       const w = v.right - v.left + 20
       // Emmy's garden: the fence behind, peas up their poles, and the earth in front

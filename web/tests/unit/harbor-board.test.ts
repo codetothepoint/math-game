@@ -202,7 +202,7 @@ describe('painting (HB §2)', () => {
       expect(g.key('Submit').node.disabled).toBe(true)
       g.drag(can(g, 4), square(g, 'thousands'))
       expect(on(g)).toEqual([2, null, null, null])
-      expect(g.said()).toBe('On the new ship: 4, empty, empty, empty.')
+      expect(g.said()).toBe('On the new boat: 4, empty, empty, empty.')
       g.tap(can(g, 7))
       expect(on(g)).toEqual([2, null, null, null]) // it stands out, and waits
       expect(g.said()).toBe(NAME.held(7))
@@ -272,7 +272,7 @@ describe('painting (HB §2)', () => {
     ] as const) {
       const g = open(part, { window, kept: kept(5, L5) })
       const cans = g.all(/^Can of paint/).map((k) => k.middle)
-      const spots = g.all(/^The .* new ship, empty$/).map((k) => k.middle)
+      const spots = g.all(/^The .* new boat, empty$/).map((k) => k.middle)
       expect(cans).toHaveLength(6)
       expect(spots).toHaveLength(6)
       cans.forEach(([x, y], i) => {
@@ -285,22 +285,30 @@ describe('painting (HB §2)', () => {
     }
   }, 20_000)
 
+  it('HB-20: asks for numbers where two ships are new, and for a number where one is', () => {
+    for (const level of LEVELS) {
+      const g = open(part, { kept: kept(level, ROUNDS.fixed[level]) })
+      expect(g.line(), String(level)).toBe(level === 5 ? words.OPENING_TWO : words.OPENING)
+      g.game.stop()
+    }
+  })
+
   it('SH-33: every move can be made with the keys, which say what is where', () => {
     const g = open(part, { kept: kept(5, L5) })
     expect(g.said()).toBe(
-      'Smallest goes first. Paint a number that fits. In line, from the way out: 52,180, a ship with no number, a ship with no number and 52,900. The cans: 0, 2, 3, 5, 6 and 8.',
+      'Smallest goes first. Paint numbers that fit. In line, from the way out: 52,180, a boat with no number, a boat with no number and 52,900. The cans: 0, 2, 3, 5, 6 and 8.',
     )
-    expect(g.labels()).toContain('The hundreds on the first new ship, empty')
+    expect(g.labels()).toContain('The hundreds on the first new boat, empty')
     g.press(NAME.can(2))
     expect(g.labels()).toContain(NAME.down(2))
-    g.press('Paint 2 in the tens on the second new ship')
+    g.press('Paint 2 in the tens on the second new boat')
     expect(on(g)).toEqual([null, null, null, null, 1, null])
     expect(g.said()).toBe(
-      'On the first new ship: 5, 2, empty, empty, empty. On the second new ship: 5, 2, empty, 2, empty.',
+      'On the first new boat: 5, 2, empty, empty, empty. On the second new boat: 5, 2, empty, 2, empty.',
     )
-    g.press('The tens on the second new ship, 2')
+    g.press('The tens on the second new boat, 2')
     expect(g.labels()).toContain(NAME.leave(1))
-    g.press('Change places with the hundreds on the first new ship')
+    g.press('Change places with the hundreds on the first new boat')
     expect(on(g)).toEqual([1, null, null, null, null, null])
     g.press(NAME.off(2))
     expect(on(g)).toEqual([null, null, null, null, null, null])
@@ -340,7 +348,7 @@ describe('painting (HB §2)', () => {
     for (const window of [WINDOWS.wide, WINDOWS.square, WINDOWS.tall] as const)
       for (const down of [0, 40]) {
         const g = open(part, { window, kept: kept(5, L5) })
-        const spots = g.all(/^The .* new ship, empty$/).map((k) => k.middle)
+        const spots = g.all(/^The .* new boat, empty$/).map((k) => k.middle)
         // The second square of each ship: 40 dp lower, the picture of the can is on it.
         for (const [d, q] of [
           [5, 1],
@@ -388,7 +396,7 @@ describe('painting (HB §2)', () => {
     for (let i = 0; i < 8; i++) g.send('move', [x + i * 2, y - 24])
     run(0.2)
     expect(parts.every((n) => n.isConnected)).toBe(true)
-    // Over a square the new ship lights up, and the others stay as they were.
+    // Over a square the new boat lights up, and the others stay as they were.
     g.send('move', square(g, 'ones'))
     expect(parts.filter((n) => !n.isConnected).length).toBeLessThan(parts.length / 2)
     // A second finger changes nothing, and neither does a window that turns meanwhile.
@@ -417,6 +425,11 @@ describe('the result (HB §3)', () => {
     expect(g.all(/paint|Paint|ship/)).toHaveLength(0)
   })
 
+  it('HB §3: a miss names the boat whose number it is about, so that no digit is meant', () => {
+    expect(RESULT.big).toBe('Not yet. The boat behind has a smaller number.')
+    expect(RESULT.small).toBe('Not yet. The boat in front has a bigger number.')
+  })
+
   it('too big: the ship behind bumps it', () => {
     const g = end(2, L2, [3, 0, 1, 2])
     expect(g.line()).toBe(RESULT.big)
@@ -435,7 +448,7 @@ describe('the result (HB §3)', () => {
     expect(art(g)).toContain('4,318>472<4,902')
   })
 
-  it('HB-16: two new ships have to be in order with each other too', () => {
+  it('HB-16: two new boats have to be in order with each other too', () => {
     const right = end(5, L5, [1, 2, 3, 4, 0, 5])
     expect(right.line()).toBe(RESULT.right)
     expect(art(right)).toContain('52,180<52,235<52,608<52,900')

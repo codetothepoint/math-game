@@ -17,6 +17,7 @@ import {
 import { FABRIC } from '../../src/stalls/fabric-shop/view.ts'
 import * as words from '../../src/stalls/fabric-shop/words.ts'
 import { keepsTheRules } from '../shop-rules.ts'
+import { standsApart, written } from '../labels-apart.ts'
 import { kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
 
 beforeEach(setUp)
@@ -274,7 +275,26 @@ describe('the table', () => {
     for (const level of LEVELS) {
       const g = open(part, { kept: kept(level, ROUNDS.fixed[level]) })
       expect(line(g) > 0, String(level)).toBe(level === 1)
-      expect(g.said().includes('A line is drawn at'), String(level)).toBe(level === 1)
+      expect(g.said().includes('says end here'), String(level)).toBe(level === 1)
+      g.game.stop()
+    }
+  })
+
+  it('FB-07: that line says what it is, wherever it stands, and none that comes later does', () => {
+    for (const window of [...Object.values(WINDOWS), [568, 320] as const, [360, 640] as const]) {
+      const lengths = new Map(ROUNDS.pool(1).map((o) => [o.parts / o.yard, o.id]))
+      for (const id of lengths.values()) {
+        const g = open(part, { window, kept: kept(1, id, { work: { on: [1, 2] } }) })
+        standsApart(g, words.NAME.end, window)
+        g.press('Submit')
+        run(8)
+        standsApart(g, words.NAME.end, window)
+        g.game.stop()
+      }
+      const g = open(part, { window, kept: kept(2, L2, { work: { on: [0, 1] } }) })
+      g.press('Submit')
+      run(8)
+      expect(written(g, words.NAME.end)).toEqual([])
       g.game.stop()
     }
   })
@@ -296,7 +316,7 @@ describe('the table', () => {
   it('says who waits, for how much, and what there is', () => {
     const plainly = open(part, { kept: kept(2, L2, { work: { on: [1] }, begun: true }) })
     expect(plainly.said()).toMatch(
-      /^Sew each scarf to just the right length\. The (giraffe|ostrich|llama|snake) needs a scarf 5 sixths of a yard long\. The board is 1 yard long, marked in sixths\. In the basket: ([24] sixths(, | and )?){3}\. The scarf is 3 sixths\.$/,
+      /^Sew a scarf of just the right length\. The (giraffe|ostrich|llama|snake) needs a scarf 5 sixths of a yard long\. The board is 1 yard long, marked in sixths\. In the basket: ([24] sixths(, | and )?){3}\. The scarf is 3 sixths\.$/,
     )
     const twin = open(part, { kept: kept(5, ROUNDS.fixed[5]) })
     expect(twin.line()).toBe(TWIN)

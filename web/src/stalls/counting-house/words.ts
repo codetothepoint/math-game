@@ -5,7 +5,7 @@ import { comma, SIZES, type Size } from '../shop/tens.ts'
 import { lifts, total, type Loads, type Order, type Part, type Verdict } from './rounds.ts'
 
 export const OPENING = 'Load the exact number in the fewest lifts'
-export const OPENING_TEN = 'Ten times as many, in the fewest lifts'
+export const OPENING_TEN = 'Ten times the yellow boat, in fewest lifts'
 export const RESULT: Readonly<Record<Verdict, string>> = {
   right: 'Yes. All aboard, in the fewest lifts.',
   tide: 'Not yet. Too many lifts, so the tide went out.',
@@ -37,10 +37,12 @@ export const LABEL = {
   hold: 'Hold to keep lifting',
   off: '−1',
   crates: 'crates',
-  times: ['10 times', 'as many'],
+  times: ['10 times', 'the yellow boat'],
+  /** CH-05: on the boards over a hold whose hook is broken. */
+  none: (s: Size): readonly [string, string] => ['no', PLACE[s]?.[1] ?? ''],
   wants: 'Ship wants',
-  got: 'It got',
-  small: 'Small ship',
+  got: 'It got, in all',
+  small: 'Yellow boat',
   nothing: 'Nothing aboard',
 } as const
 /** CH-10: the lines under the math. */
@@ -69,7 +71,7 @@ export const NAME = {
   wants: (n: number) => `The ship wants ${comma(n)} crates.`,
   list: (list: readonly Part[]) =>
     `The ship wants ${listed(list.map(([n, s]) => places(n, s)))} of crates.`,
-  ten: (n: number) => `The small ship took ${comma(n)}. The big one wants 10 times as many.`,
+  ten: (n: number) => `The yellow boat took ${comma(n)} crates. The ship wants 10 times as many.`,
   broken: (s: Size) => `The hook for ${LOAD[s]?.[1] ?? ''} is broken.`,
   result: (o: Order, l: Loads) =>
     `Aboard: ${aboard(l)}, ${comma(total(l))} crates in ${liftsOf(lifts(l))}. The ship wanted ${comma(o.target)}.`,

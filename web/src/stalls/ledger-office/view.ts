@@ -86,6 +86,15 @@ function room(at: Layout): string {
   )
 }
 
+/** What each result is called where no ship is waiting, and only the page is judged (LO-10). */
+const ALONE = {
+  right: 'all',
+  more: 'allMore',
+  fewer: 'allFewer',
+  short: 'short',
+  over: 'over',
+} as const
+
 /** Where one of the crates is, and how it gets to where it goes. */
 interface Pose {
   readonly x: number
@@ -396,16 +405,21 @@ function make(shop: Shop): ShopGame<Job> {
       })
     paint(buttonG, s)
   }
-  /** What the knob says: pull me that way, and once some go, how many. */
+  /** What the knob says: send, by pulling it that way, and once some go, how many. */
   function knob(x: number, y: number, w: number, h: number, goes: number, dp: number): string {
     const chevron = (cx: number, cy: number, r: number, way: 1 | -1): string =>
       `M${s1(cx - (way * r) / 2)} ${s1(cy - r)}l${s1(way * r)} ${s1(r)}l${s1(-way * r)} ${s1(r)}`
     if (goes === 0) {
-      const r = w * 0.2
-      return path(chevron(x - w * 0.17, y, r, -1) + chevron(x + w * 0.17, y, r, -1), {
-        ink: '#fff',
-        w: 4 * dp,
-      })
+      const r = Math.min(w * 0.18, h * 0.16)
+      const [word, low] = [y - h * 0.2, y + h * 0.22]
+      const fs = Math.max(13.2 * dp, Math.min(18 * dp, (w - 9 * dp) / (wide(LABEL.pull, 10) / 10)))
+      return (
+        sign(x, word, LABEL.pull, fs, '#fff') +
+        path(chevron(x - r * 0.85, low, r, -1) + chevron(x + r * 0.85, low, r, -1), {
+          ink: '#fff',
+          w: 3.6 * dp,
+        })
+      )
     }
     const r = Math.min(4.5 * dp, h * 0.1)
     const [low, side] = [y + h * 0.29, w * 0.2]
@@ -479,8 +493,15 @@ function make(shop: Shop): ShopGame<Job> {
     const { sum, title, ship } = needs(j)
     paint(
       cardG,
-      (at.slip ? slip(at.slip, j, dp, ended && j.want && served() ? show.sent : 0) : '') +
-        page(at.page, sum, title, ship),
+      (at.slip
+        ? slip(
+            at.slip,
+            j,
+            dp,
+            ended && j.want && served() ? show.sent : 0,
+            ended !== null && j.want > 0,
+          )
+        : '') + page(at.page, sum, title, ship),
     )
   }
   function drawWheels(at: Plan): void {
@@ -1323,7 +1344,7 @@ function make(shop: Shop): ShopGame<Job> {
       whyG,
       why(
         at.why,
-        { sums, shelves: stay.map((s, i) => ({ stay: s, go: go[i] ?? 0 })), own },
+        { sums, shelves: stay.map((s, i) => ({ stay: s, go: go[i] ?? 0 })), ship: j.want > 0, own },
         at.dp,
         clamp((show.why - 0.15) / 0.8, 0, 1),
       ),
@@ -1376,6 +1397,8 @@ function make(shop: Shop): ShopGame<Job> {
     leaving = []
     rattle = rattle.map(() => 0)
     wiggle = wiggle.map(() => 0)
+    // A wheel that is still on its way stands on its digit: nothing turns it from here on.
+    rolls = rack.page.map((d) => ({ at: d ?? -1, to: d ?? -1, blank: d === null ? -1 : null }))
     arrange(true)
     drawBangs()
     placeKeys()
@@ -1462,7 +1485,7 @@ function make(shop: Shop): ShopGame<Job> {
     const [went, page, sum] = [sent(rack), written(rack) ?? 0, left(j)]
     return {
       right: verdict === 'right',
-      line: RESULT[verdict === 'right' && !j.want ? 'all' : verdict],
+      line: RESULT[j.want ? verdict : ALONE[verdict]],
       steps,
       told: [
         ...(j.want ? [NAME.sent(went, j.want)] : []),

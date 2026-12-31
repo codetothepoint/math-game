@@ -77,6 +77,8 @@ export const NAME = {
       .join(' '),
   short: (n: number) => `${String(n)} short`,
   over: (n: number) => `${String(n)} over`,
+  few: 'too few',
+  many: 'too many',
 } as const
 
 export const LESSONS: readonly (readonly LessonPage[])[] = [

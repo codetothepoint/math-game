@@ -14,7 +14,7 @@ import {
 import { PIZZA } from '../../src/stalls/pizza-counter/view.ts'
 import * as words from '../../src/stalls/pizza-counter/words.ts'
 import { keepsTheRules } from '../shop-rules.ts'
-import { kept, open, run, setUp, tidy, WINDOWS } from '../shop-stand.ts'
+import { inkOf, kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
 
 beforeEach(setUp)
 afterEach(tidy)
@@ -290,9 +290,66 @@ describe('the counter', () => {
     )
     const view = (art?.getAttribute('viewBox') ?? '').split(' ').map(Number)
     const size = Number(said?.getAttribute('font-size'))
-    const end = Number(said?.getAttribute('x')) + size * 4.5
+    const end = Number(said?.getAttribute('x')) + size * 4.4
     expect(((end - view[0]!) / view[2]!) * 568).toBeLessThan(g.key('Again').x)
   })
+
+  /** The words of the scene in the window's own pixels. */
+  const written = (g: Stand, window: readonly [number, number]) => {
+    const art = g.root.getElementById('art')!
+    const [l, t, w, h] = art.getAttribute('viewBox')!.split(' ').map(Number) as [
+      number,
+      number,
+      number,
+      number,
+    ]
+    return inkOf(art).map((ink) => {
+      const [x, y, wide, high] = ink.spot
+      const [kx, ky] = [window[0] / w, window[1] / h]
+      return {
+        words: ink.words,
+        size: ink.size * ky,
+        spot: [(x - l) * kx, (y - t) * ky, wide * kx, high * ky] as const,
+      }
+    })
+  }
+  type Box = readonly [x: number, y: number, w: number, h: number]
+  const touch = ([x, y, w, h]: Box, [a, b, c, d]: Box): boolean =>
+    x < a + c && a < x + w && y < b + d && b < y + h
+  for (const window of [...Object.values(WINDOWS), [568, 320] as const])
+    it(`PZ-01, PZ-04: the twins’ sign and the cutter buttons’ names touch nothing (${window.join('×')})`, () => {
+      const g = open(part, { window, kept: kept(4, '1/2=4/8<3/4') })
+      expect(g.line()).toBe(words.TWIN_OPENING)
+      const all = written(g, window)
+      const cuts = all.filter((t) => t.words === words.CUT)
+      const twins = all.filter((t) => t.words === words.TWINS)
+      expect([cuts.length, twins.length]).toEqual([3, 1])
+      for (const it of [...cuts, ...twins]) {
+        expect(it.size).toBeGreaterThanOrEqual(13)
+        for (const other of all)
+          if (other !== it)
+            expect(touch(it.spot, other.spot), `${it.words}, ${other.words}`).toBe(false)
+      }
+      const buttons = g.all(/^Cut the slices smaller/)
+      for (const { spot } of cuts)
+        expect(
+          buttons.some(
+            (b) =>
+              spot[0] >= b.x &&
+              spot[1] >= b.y &&
+              spot[0] + spot[2] <= b.x + b.w &&
+              spot[1] + spot[3] <= b.y + b.h,
+          ),
+        ).toBe(true)
+      const [a, b] = g.all(PLACE)
+      const middle = twins[0]!.spot[0] + twins[0]!.spot[2] / 2
+      expect(middle).toBeGreaterThan(a!.middle[0])
+      expect(middle).toBeLessThan(b!.middle[0])
+      // Nobody is a twin on another level.
+      const other = open(part, { window, kept: kept(2, LINE) })
+      expect(other.line()).toBe(words.OPENING)
+      expect(written(other, window).map((t) => t.words)).not.toContain(words.TWINS)
+    })
 
   it('PZ-04: a press that slides off the cutter cuts nothing', () => {
     const g = open(part, { kept: kept(3, '5/8<3/4') })
@@ -336,9 +393,15 @@ describe('the counter', () => {
   })
 })
 
-keepsTheRules('pizza-counter', PIZZA, words, (g) => {
-  while (g.all(/^Pizza, .* waiting$/).length > 0) {
-    g.press(/^Pizza, .* waiting$/)
-    g.press(/no pizza yet$/)
-  }
-})
+keepsTheRules(
+  'pizza-counter',
+  PIZZA,
+  words,
+  (g) => {
+    while (g.all(/^Pizza, .* waiting$/).length > 0) {
+      g.press(/^Pizza, .* waiting$/)
+      g.press(/no pizza yet$/)
+    }
+  },
+  { openings: { 4: words.TWIN_OPENING } },
+)

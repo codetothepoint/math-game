@@ -2,7 +2,7 @@
 // them is different.
 import { box, INK, oval, path } from '../../town-games/draw.ts'
 import { ease, lerp, type Point, type Stage } from '../../town-games/stage.ts'
-import { confetti, GIVEN, MADE, TERM } from '../shop/look.ts'
+import { confetti, GIVEN, MADE, sign, TERM } from '../shop/look.ts'
 import { at, board, minutes, tick } from './card.ts'
 import { bent, dial, flag, hand, hub, OUT, rung, spot, sweep, turns, type Hue } from './face.ts'
 import { feathers } from './folk.ts'
@@ -14,7 +14,7 @@ import { beforeTop, onFace, partsAt, type Cog, type Job } from './rounds.ts'
 import type { Show } from './show.ts'
 import { folk } from './stagehand.ts'
 import { HUES, meetCard, nestCard } from './strips.ts'
-import { about, label, START, THEN } from './words.ts'
+import { about, GEAR, label, START, THEN } from './words.ts'
 
 const n = (v: number): string => v.toFixed(1)
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
@@ -104,7 +104,7 @@ export function draughtsman(stage: Stage): (q: Plan, look: Look) => void {
       view.bottom - (q.shape === 'wide' ? 40 : view.bottom - play.y - play.h),
     )
     put(layers.case, clockCase(c, foot))
-    put(layers.axle, job.kind === 'meet' ? '' : axle(c, look))
+    put(layers.axle, job.kind === 'meet' ? '' : axle(c, look, q.least))
     const key = [q.near.r, q.least].join()
     if (face !== key) {
       face = key
@@ -224,7 +224,7 @@ function clockCase({ x, y, r }: Clock, foot: number): string {
 }
 
 /** The axle at the clock's foot, with a cog on it or a place for one (CL-03). */
-function axle(c: Clock, { on, show, land, held, ended, job, cog: i }: Look): string {
+function axle(c: Clock, { on, show, land, held, ended, job, cog: i }: Look, least: number): string {
   const { x, y, r } = c.axle
   const away = held?.what === 'axle'
   const [dx, dy] = [x - c.x, y - c.y]
@@ -247,7 +247,8 @@ function axle(c: Clock, { on, show, land, held, ended, job, cog: i }: Look): str
           more: 'stroke-dasharray="10 9"',
         }) +
         oval(x, y, r * 0.24, r * 0.24, { fill: '#8fa3b5', w: 4 }) +
-        oval(x, y, r * 0.08, r * 0.08, { fill: INK, w: 0 })
+        oval(x, y, r * 0.08, r * 0.08, { fill: INK, w: 0 }) +
+        (ended ? '' : sign(x, y + r * 0.53, GEAR, clamp(r * 0.4, least, 28), MADE))
       : at(x, y, settles(land), cog(on, r, show.turn, metal ?? undefined)))
   )
 }

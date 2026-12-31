@@ -2062,7 +2062,7 @@ const SHOPS: readonly { id: string; town?: string; made: (page: Page) => Promise
   },
   {
     id: 'juice-stand',
-    made: (page) => press(button(page, 'Pour one part from the glass jug')),
+    made: (page) => press(button(page, 'Pour one part from the measuring cup')),
   },
   {
     id: 'coin-counter',
@@ -2146,7 +2146,7 @@ const SHOPS: readonly { id: string; town?: string; made: (page: Page) => Promise
     town: 'cogsworth',
     made: async (page) => {
       await press(button(page, 'Turn the hand on 1'))
-      await press(button(page, /^Put on the cog with 4 teeth/))
+      await press(button(page, /^Put on the gear with 4 teeth/))
     },
   },
   {
