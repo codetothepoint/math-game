@@ -312,13 +312,13 @@ export const People = (() => {
       extras.push({
         ...at(Math.PI + 0.5, 17, 0),
         draw(x, y) {
-          for (let i = 0; i < 4; i++) {
+          for (let i = 0; i < (s.braid || 4); i++) {
             c.beginPath()
             c.ellipse(x + Math.sin(i) * 0.8, y + 12 + i * 8, 5.8 - i * 0.5, 5.4, 0, 0, TAU)
             fill(c, 0, H)
             ink(c, HL, 2)
           }
-          line(c, `M${x - 3} ${y + 40.5}h6`, '#e0403f', 3)
+          line(c, `M${x - 3} ${y + 8.5 + (s.braid || 4) * 8}h6`, '#e0403f', 3)
         },
       })
     if (s.style === 'tail')
@@ -427,7 +427,8 @@ export const People = (() => {
     }
     // hair over the head
     if (s.style !== 'bald') {
-      const win = WINDOW[s.style === 'scarf' ? 'scarf' : s.fringe ? 'fringe' : 'round'][view] || '',
+      const hv = s.neat && view === 3 ? 4 : view,
+        win = WINDOW[s.style === 'scarf' ? 'scarf' : s.fringe ? 'fringe' : 'round'][hv] || '',
         cap =
           s.style === 'scarf'
             ? [
@@ -437,15 +438,30 @@ export const People = (() => {
                 'M-27 8C-29 -20 -18 -38 0 -38S29 -20 27 6Q26 22 14 27H-14Q-26 22 -27 8z',
                 'M-27 8C-29 -20 -18 -38 0 -38S29 -20 27 8Q26 22 14 27H-14Q-26 22 -27 8z',
               ][view]
-            : HAIRCAP[view]
+            : HAIRCAP[hv]
       c.save()
+      if (s.neat && view < 3) {
+        // none of it in front of the face
+        const cl = new Path2D(),
+          x = [-18.6, -11.6, -2.2][view],
+          top = s.fringe ? -12.6 : s.hat === 'round' ? -22 : -16.4
+        cl.rect(-80, -90, 160, 180)
+        cl.rect(x, 0, view ? 90 : 37.2, 60)
+        if (view) cl.rect([0, 21, 17][view], top, 60, -top)
+        c.clip(cl, 'evenodd')
+      }
       const both = new Path2D()
       both.addPath(P(cap))
       if (win) both.addPath(P(win))
       c.save()
       if (s.style !== 'scarf' && view < 3) {
         const cl = new Path2D()
-        cl.rect(-40, -60, 80, s.style === 'bob' ? 74 : s.long ? 70 : view === 0 ? 58 : 72)
+        cl.rect(
+          -40,
+          -60,
+          80,
+          s.style === 'bob' ? 74 : s.long ? 70 : view === 0 ? 58 : s.neat ? 66 : 72,
+        )
         c.clip(cl)
       }
       c.fillStyle = H
@@ -515,6 +531,31 @@ export const People = (() => {
         )
       c.restore()
     }
+    if (s.neat && view < 3) {
+      // its ends, cut clean: beside the face, or behind the ear
+      const bob = s.style === 'bob',
+        d = (
+          bob
+            ? [
+                'M-25.4 -14C-29 -4 -29.6 6 -28 12Q-24 17 -16.4 14.6Q-20 8 -19.4 -5',
+                'M-24 -12C-29.6 -2 -30 8 -29 13Q-21 18.4 -9.6 15.6Q-13.4 9 -12.4 -2',
+                'M-24 -12C-29 -2 -29.4 8 -28 13Q-14 19.4 -.6 15.4Q-4.4 9 -3 -1',
+              ]
+            : [
+                '',
+                'M-25.2 -8C-26 0 -25.8 5 -23 8.4Q-18 11 -13 8Q-13.6 3 -12.4 -3',
+                'M-25 -8C-26 0 -25.6 6 -22.4 9.6Q-13 12.6 -4 8.4Q-4.6 3 -3 -3',
+              ]
+        )[view]
+      if (d)
+        for (const u of view ? [1] : [1, -1]) {
+          c.save()
+          c.scale(u, 1)
+          fill(c, P(d), H)
+          line(c, d, HL, 2.3)
+          c.restore()
+        }
+    }
     ;(o.late || []).forEach((f) => f())
     o.late = null
     if (s.tuft && view < 5) {
@@ -523,9 +564,12 @@ export const People = (() => {
       line(c, 'M-5 -36C-9 -45 -1 -50 7 -47C3 -45 5 -40 8 -36', HL, 2.4)
     }
     if (s.hat === 'straw') {
-      const by = -17
+      const by = -17,
+        r = s.brim || 1,
+        dy = (r - 1) * 8, // a wide one droops
+        lo = by + (view < 3 ? 4 : 9) + dy * 0.3
       const br = P(
-          `M-37 ${by}C-36 ${by - 9} -18 ${by - 12} 0 ${by - 12}S36 ${by - 9} 37 ${by}C36 ${by + 7} 20 ${by + (view < 3 ? 4 : 9)} 0 ${by + (view < 3 ? 4 : 9)}S-36 ${by + 7} -37 ${by}z`,
+          `M${-37 * r} ${by + dy}C${-36 * r} ${by - 9} ${-18 * r} ${by - 12 - dy} 0 ${by - 12 - dy}S${36 * r} ${by - 9} ${37 * r} ${by + dy}C${36 * r} ${by + 7 + dy * 0.6} ${20 * r} ${lo} 0 ${lo}S${-36 * r} ${by + 7 + dy * 0.6} ${-37 * r} ${by + dy}z`,
         ),
         cr = P(
           `M-22 ${by - 3}C-23 -40 -14 -47 0 -47S23 -40 22 ${by - 3}Q0 ${by + 4} -22 ${by - 3}z`,
@@ -618,6 +662,250 @@ export const People = (() => {
         )
         fill(c, b, k[0])
         line(c, b, k[2], 2.2)
+      }
+    }
+    if (s.hat === 'top') {
+      // a silk hat: a tall crown a little narrower at its waist than at its tip, a band, and a brim that dips before and behind and
+      // rolls up at the sides
+      const by = -22,
+        w = [23.6, 24.4, 25.2, 24.4, 23.6][view], // a hat is longer than it is wide
+        cx = view === 2 ? 0.6 : 0,
+        base = by - (view === 2 ? 3 : 0),
+        cr = P(
+          `M${cx - w} ${base}C${cx - w + 0.6} -36 ${cx - w + 1.6} -44 ${cx - w - 0.6} -55.5C${cx - w - 0.4} -61.4 ${cx + w + 0.4} -61.4 ${cx + w + 0.6} -55.5C${cx + w - 1.6} -44 ${cx + w - 0.6} -36 ${cx + w} ${base}Q${cx} ${base + 7} ${cx - w} ${base}z`,
+        ),
+        br = P(
+          [
+            'M-37 -30.5C-39.6 -28 -36.6 -22.6 -29 -19.6C-20 -16.2 -9 -15.4 0 -15.4S20 -16.2 29 -19.6C36.6 -22.6 39.6 -28 37 -30.5C34.4 -32.4 31 -27.4 22 -26.4H-22C-31 -27.4 -34.4 -32.4 -37 -30.5z',
+            'M-37.4 -27C-39.4 -24.4 -36 -19.8 -28 -18C-18 -15.8 -4 -15.8 6 -15.2C18 -14.4 31 -14.6 37.4 -18.6C40.6 -21 38.4 -24.4 35.4 -24.6C31 -24.4 28 -26 22 -26.4H-22C-30 -26.4 -34.6 -29.6 -37.4 -27z',
+            'M-37.6 -15.8C-34 -21.6 -20 -27.6 0 -27.6S36.4 -21.8 40 -15.6C40.6 -13.4 38.4 -12.6 36 -13.2C26 -16 14 -17.6 0 -17.6S-24 -16 -33.6 -13.4C-36.4 -12.8 -38.6 -13.6 -37.6 -15.8z',
+            'M-37.4 -18.6C-40.6 -21 -38.4 -24.4 -35.4 -24.6C-31 -24.4 -28 -26 -22 -26.4H22C30 -26.4 34.6 -29.6 37.4 -27C39.4 -24.4 36 -19.8 28 -18C18 -15.8 4 -15.8 -6 -15.2C-18 -14.4 -31 -14.6 -37.4 -18.6z',
+            'M-37 -30.5C-39.6 -28 -36.6 -22.6 -29 -19.6C-20 -16.2 -9 -15.4 0 -15.4S20 -16.2 29 -19.6C36.6 -22.6 39.6 -28 37 -30.5C34.4 -32.4 31 -27.4 22 -26.4H-22C-31 -27.4 -34.4 -32.4 -37 -30.5z',
+          ][view],
+        ),
+        brim = () => {
+          fill(c, br, '#34303b')
+          line(c, br, '#0c0a10', 2.4)
+          // the light along its rolled edge
+          line(
+            c,
+            [
+              'M-34.6 -27.6Q-33 -23.4 -26 -21M34.6 -27.6Q33 -23.4 27 -21.2',
+              'M-34.8 -24.4Q-32 -21.4 -24 -20',
+              'M-31 -19.4Q-20 -24.4 -4 -25',
+              'M-34 -21Q-26 -18.4 -16 -18.4',
+              'M-34.6 -27.6Q-33 -23.4 -26 -21M34.6 -27.6Q33 -23.4 27 -21.2',
+            ][view],
+            '#7c7689',
+            1.7,
+          )
+        }
+      if (view !== 2) brim()
+      fill(c, cr, '#2b2832')
+      c.save()
+      c.clip(cr)
+      c.fillStyle = '#15131a'
+      c.fill(P(`M${cx + 11} -64C${cx + 15} -48 ${cx + 15} -34 ${cx + 11} -10H50V-64z`))
+      line(
+        c,
+        `M${cx - w - 3} ${base - 5.4}Q${cx} ${base + 1.6} ${cx + w + 3} ${base - 5.4}`,
+        s.band || '#a02c2c',
+        9,
+      )
+      c.globalAlpha = 0.22
+      c.fillStyle = '#15131a'
+      c.fill(P(`M${cx + 13} -44V-10H50V-44z`))
+      c.globalAlpha = 1
+      c.restore()
+      line(c, cr, '#0c0a10', 2.4)
+      // the flat of its tip, seen a little from above
+      const tip = new Path2D()
+      tip.ellipse(cx, -56.6, w - 2.6, 2.7, 0, 0, TAU)
+      fill(c, tip, '#4a4555')
+      line(c, `M${cx - w + 6} -48Q${cx - w + 7.4} -42 ${cx - w + 6.6} -36.5`, '#8b8598', 2.6)
+      if (view === 2) brim()
+    }
+    if (s.hat === 'round') {
+      // a doppa: a low cap of four panels stitched along their ridges, a white pepper on each, and a row of arches round its band.
+      // It sits high, on top of the hair
+      const [k0, k1, k2] = s.cloth || ['#2b2a33', '#1a1920', '#0a090d'],
+        thread = s.band || '#fff6e0',
+        square = view % 2 === 0, // a panel to us, or a ridge
+        cr = P(
+          square
+            ? 'M-23 -31C-23.4 -38 -21.4 -42.4 -16.6 -44.4C-10 -46.6 -5 -48.4 0 -49.4C5 -48.4 10 -46.6 16.6 -44.4C21.4 -42.4 23.4 -38 23 -31Q0 -23.6 -23 -31z'
+            : 'M-23.4 -31C-24.6 -36.6 -23.8 -40 -20.6 -42C-13 -45 -6 -47.6 0 -49.4C6 -47.6 13 -45 20.6 -42C23.8 -40 24.6 -36.6 23.4 -31Q0 -23.6 -23.4 -31z',
+        ),
+        band = P(
+          'M-23.8 -32.4Q0 -25 23.8 -32.4C24.6 -29 24.8 -26 24.4 -22.6Q0 -14.6 -24.4 -22.6C-24.8 -26 -24.6 -29 -23.8 -32.4z',
+        ),
+        pepper = (x, y, k, r, m = 1) => {
+          c.save()
+          c.translate(x, y)
+          c.rotate(r)
+          c.scale(k * m, 1)
+          fill(
+            c,
+            P(
+              'M-1.4 5.8C-6.6 5.8 -8 .6 -5.4 -2.6C-3.2 -5.2 .8 -4.6 3 -7C4.8 -8.8 7.4 -7 6.2 -4.8C5.6 -3.8 4.4 -4 4 -3C5.4 1 3.6 5.8 -1.4 5.8z',
+            ),
+            thread,
+          )
+          c.beginPath()
+          c.ellipse(-1.6, 1, 2.9, 2.4, -0.5, 0, TAU)
+          fill(c, 0, k0)
+          c.beginPath()
+          c.arc(-1.6, 1, 1, 0, TAU)
+          fill(c, 0, thread)
+          c.restore()
+        }
+      c.save()
+      c.translate(0.4, 0)
+      c.rotate([0, -0.03, -0.06, -0.03, 0][view]) // a little to the back
+      fill(c, cr, k0)
+      c.save()
+      c.clip(cr)
+      c.fillStyle = k1
+      c.fill(P('M11 -54C17 -44 17 -34 13 -22H40V-54z'))
+      if (square) {
+        line(c, 'M0 -49.4Q-12 -43 -16.6 -28M0 -49.4Q12 -43 16.6 -28', k2, 2)
+        pepper(0, -36.4, 1.15, 0)
+        pepper(-19.6, -35, 0.5, -0.2)
+        pepper(19.6, -35, 0.5, 0.2, -1)
+      } else {
+        line(c, 'M0 -49.4Q1.4 -40 0 -26', k2, 2)
+        pepper(-11.4, -36, 0.95, -0.12)
+        pepper(12, -36, 0.95, 0.12, -1)
+      }
+      c.restore()
+      line(c, cr, k2, 2.4)
+      fill(c, band, k0)
+      c.save()
+      c.clip(band)
+      c.fillStyle = k1
+      c.fill(P('M14 -36Q17 -28 14 -14H40V-36z'))
+      // the arches, closer together as the band turns away
+      for (let i = -4; i <= 4; i++) {
+        const a = (i + (square ? 0 : 0.5)) * 0.349
+        if (Math.abs(a) > 1.5) continue
+        const x = Math.sin(a) * 24,
+          y = -19.6 - (x / 24) ** 2 * 3.8,
+          q = Math.max(0.7, 3.3 * Math.cos(a))
+        line(
+          c,
+          `M${x - q} ${y}V${y - 3}Q${x - q} ${y - 6.4} ${x} ${y - 6.6}Q${x + q} ${y - 6.4} ${x + q} ${y - 3}V${y}`,
+          thread,
+          1.5,
+        )
+      }
+      line(c, 'M-25 -22.6Q0 -14.4 25 -22.6', thread, 2.6)
+      c.restore()
+      line(c, band, k2, 2.4)
+      c.restore()
+    }
+    if (s.hat === 'wrap') {
+      // a long cloth wound high and full over all of the hair, and a second one rolled round its foot and knotted in front
+      const [y0, y1, y2] = s.scarf,
+        g0 = s.band || '#3f9b57',
+        g1 = s.bandShade || '#2c7a42',
+        g2 = s.bandLine || '#123a1d',
+        lean = [0, -3.5, -6, -3.5, 0][view],
+        L = (x, y) => `${(x + (lean * Math.max(0, -16 - y)) / 42).toFixed(1)} ${y}`, // it leans to the back
+        // the roll, from left to right: over the brow, above the ears, down to the nape
+        roll = [
+          [-23.4, -9, -21, -18, -11, -24.4, 0, -24.4, 11, -24.4, 21, -18, 23.4, -9],
+          [-22.4, 0, -19, -9, -10, -20, 4, -23, 12, -24.6, 20, -22, 23.6, -17.4],
+          [-21.4, 4, -18, -4, -9, -10, 1, -13.6, 9, -16.4, 15, -22, 22.4, -21.6],
+          [-23.4, 1.6, -17, 5.6, -9, 5.4, -1, 0, 6, -5.4, 15, -12.6, 23.4, -17],
+          [-23.4, -6, -17, 1.6, -9, 4.4, 0, 4.4, 9, 4.4, 17, 1.6, 23.4, -6],
+        ][view],
+        foot = `M${roll.slice(0, 2)}C${roll.slice(2)}`,
+        cr = P(
+          `${foot}C${L(31, -26)} ${L(33, -42)} ${L(26, -50)}C${L(23, -54.6)} ${L(17, -56.6)} ${L(12, -55.8)}C${L(7, -60.6)} ${L(-5, -61)} ${L(-9, -57)}C${L(-15, -58.6)} ${L(-23, -55)} ${L(-26, -49)}C${L(-33, -41)} ${L(-31, -25)} ${roll.slice(0, 2)}z`,
+        ),
+        kx = Math.sin(phi) * 23, // the knot, over the brow
+        ky = [-29, -29, -28][view] ?? 0
+      fill(c, cr, y0)
+      c.save()
+      c.clip(cr)
+      c.fillStyle = y1
+      c.fill(P(`M${L(12, -64)}C${L(22, -48)} ${L(21, -30)} ${L(14, 10)}H60V-64z`))
+      // its folds, gathered into the knot, or from behind laid one over the other
+      const folds =
+        view < 3
+          ? [
+              [-31, -30, -18, -33],
+              [-29, -44, -14, -42],
+              [-17, -57, -8, -47],
+              [-1, -62, 0, -48],
+              [17, -57, 10, -46],
+              [30, -44, 17, -41],
+              [32, -28, 20, -32],
+            ].map(([x, y, mx, my]) => `M${L(x, y)}Q${L(mx + kx * 0.45, my)} ${kx} ${ky}`)
+          : [
+              `M${L(-32, -22)}Q${L(-2, -14)} ${L(31, -44)}`,
+              `M${L(-32, -36)}Q${L(-4, -26)} ${L(27, -52)}`,
+              `M${L(-28, -49)}Q${L(-6, -38)} ${L(14, -57)}`,
+              `M${L(31, -22)}Q${L(18, -20)} ${L(6, -27)}`,
+              `M${L(32, -35)}Q${L(22, -31)} ${L(13, -34)}`,
+            ]
+      for (const d of folds) {
+        c.save()
+        c.translate(1.6, 1.4)
+        line(c, d, y1, 3.4)
+        c.restore()
+        line(c, d, y2, 1.7)
+      }
+      line(c, `M${L(-24, -44)}Q${L(-22, -50)} ${L(-15, -53)}`, '#ffe9a6', 2.6)
+      c.restore()
+      line(c, cr, y2, 2.4)
+      // the roll, and the twist in it
+      line(c, foot, g2, 9.4 + 4.6 * fine)
+      line(c, foot, g0, 9.4)
+      const on = (t) => {
+        const i = t < 0.5 ? 0 : 3,
+          q = t < 0.5 ? t * 2 : t * 2 - 1,
+          b = [(1 - q) ** 3, 3 * q * (1 - q) ** 2, 3 * q * q * (1 - q), q ** 3]
+        return [0, 1].map((k) => b.reduce((n, v, j) => n + v * roll[(i + j) * 2 + k], 0))
+      }
+      for (let i = 0; i < 8; i++) {
+        const [x, y] = on((i + 0.5) / 8),
+          [X, Y] = on((i + 0.7) / 8),
+          n = Math.hypot(X - x, Y - y) || 1,
+          tx = (X - x) / n,
+          ty = (Y - y) / n,
+          at2 = (f, r) => `${(x + tx * f - ty * r).toFixed(1)} ${(y + ty * f + tx * r).toFixed(1)}`
+        line(c, `M${at2(-0.6, 4.2)}Q${at2(-0.4, 0)} ${at2(3.6, -4.2)}`, g1, 3)
+        line(c, `M${at2(-2, 4.2)}Q${at2(-1.6, 0)} ${at2(2.4, -4.2)}`, g2, 1.5)
+      }
+      if (view < 3) {
+        const m = [1, 0.86, 0.6][view]
+        c.save()
+        c.translate(kx, ky)
+        c.scale(m, 1)
+        // the ends of the roll, tucked through and spread
+        for (const u of [-1, 1]) {
+          c.save()
+          c.scale(u, 1)
+          c.rotate(0.86)
+          const end = P(
+            'M-3 1C-9.6 -5 -11 -15.6 -4.4 -18.6C1 -21 10.6 -17 9.6 -9.6C9 -5 5.6 -1.6 3 1z',
+          )
+          fill(c, end, g0)
+          c.save()
+          c.clip(end)
+          c.fillStyle = g1
+          c.fill(P(u > 0 ? 'M3 2C4 -8 6 -14 14 -18V6z' : 'M-2 2C-6 -6 -6 -14 -14 -20V6z'))
+          c.restore()
+          line(c, end, g2, 2.2)
+          line(c, 'M0 -4Q-3.6 -9 -3 -13.6M2.4 -4.6Q4 -8.4 3.6 -12', g2, 1.5)
+          c.restore()
+        }
+        const kn = P('M-6 -2C-6 -8 6 -8 6 -2C7 5.4 -7 5.4 -6 -2z')
+        fill(c, kn, g0)
+        line(c, kn, g2, 2.2)
+        line(c, 'M-3.4 -3.4Q-1 -0.4 -3 3', g1, 1.8)
+        c.restore()
       }
     }
     extras.filter((e) => e.d >= 0).forEach((e) => e.draw(e.x, e.y))
@@ -783,8 +1071,33 @@ export const People = (() => {
         })
       }
     }
+    if (sit && s.lap) {
+      // a skirt over the knees
+      const near = Math.max(...[-1, 1].map((u) => D(u * 7, 14)))
+      parts.push({
+        d: near * 0.7 + (Math.cos(ph) > 0.2 ? 7 : -3) + 0.1,
+        f() {
+          const p = new Path2D(),
+            Y = (u, w, y) => -y + D(u, w) * SIN * 0.42
+          for (const u of [-1, 0, 1])
+            p.addPath(
+              P(
+                `M${X(u * 7, 0)} ${Y(u * 7, 0, 18)}L${X(u * 7.4, 14)} ${Y(u * 7.4, 14, 17)}L${X(u * 8, 17)} ${Y(u * 8, 17, 11)}`,
+              ),
+            )
+          line(c, p, shirt[2], 11 + 4.6 * fine)
+          line(c, p, shirt[0], 11)
+          line(
+            c,
+            `M${X(-6, 18)} ${Y(-6, 18, 15)}L${X(-6.4, 19)} ${Y(-6.4, 19, 8.6)}M${X(5, 18)} ${Y(5, 18, 15)}L${X(5.4, 19)} ${Y(5.4, 19, 8.6)}`,
+            shirt[1],
+            2.4,
+          )
+        },
+      })
+    }
     // legs
-    else
+    if (!sit)
       for (const u of [-1, 1]) {
         const sw = walk ? Math.sin(st + (u > 0 ? 0 : Math.PI)) * 9 : 0,
           up = walk ? Math.max(0, Math.cos(st + (u > 0 ? 0 : Math.PI))) * 5 : 0,
@@ -808,6 +1121,16 @@ export const People = (() => {
               s.bare ? sk[2] : trou[2],
               s.bare ? sk[1] : trou[1],
             )
+            if (s.boots) {
+              const bx = fx + (hx - fx) * 0.42,
+                y = fy + (hy - fy) * 0.42
+              for (const [col, w] of [
+                [shoe[1], 10.4 + 4.6 * fine],
+                [shoe[0], 10.4],
+              ])
+                line(c, `M${bx} ${y}L${fx} ${fy - 1}`, col, w)
+              line(c, `M${bx - 4} ${y - 2.6}Q${bx} ${y - 1} ${bx + 4} ${y - 2.6}`, s.boots, 2)
+            }
             const tx = fx + Math.sin(ph) * 3.4,
               ty = fy + Math.cos(ph) * 1.4
             c.beginPath()
@@ -848,6 +1171,12 @@ export const People = (() => {
           for (let y = neck + 7; y < hem; y += 8)
             line(c, `M${-w1 - 3} ${y}Q0 ${y + 4} ${w1 + 3} ${y}`, s.stripes, 3.2)
         }
+        if (s.check)
+          for (let i = -6; i < 6; i++) {
+            const g = ph + (i + 0.5) * 0.52
+            if (Math.cos(g) > 0.1)
+              line(c, `M${Math.sin(g) * w0} ${neck}L${Math.sin(g) * w1} ${hem + 4}`, s.check, 2.6)
+          }
         if (s.overall) {
           const o = s.overall
           c.fillStyle = o[0]
@@ -973,6 +1302,63 @@ export const People = (() => {
             s.collar,
             3.4,
           )
+        }
+        if (s.pins)
+          for (const [u, y] of [
+            [-0.62, 13],
+            [-0.5, 18],
+            [-0.68, 23],
+            [0.62, 14],
+            [0.52, 20],
+          ]) {
+            const x = X(u * w1, w1 * 0.7)
+            if (D(u * w1, w1 * 0.7) < w1 * 0.2) continue
+            line(c, `M${x - 1.4} ${neck + y + 4}L${x + 1} ${neck + y - 1}`, '#e8eef2', 1.4)
+            c.beginPath()
+            c.arc(x + 1.2, neck + y - 1.4, 1.5, 0, TAU)
+            fill(c, 0, s.pins)
+          }
+        if (s.brushes && Math.cos(ph) > 0.05) {
+          // a pocket across the front, and the brushes in it
+          const m = 0.45 + 0.55 * Math.cos(ph),
+            x = X(0, w1 * 0.72),
+            y = neck + 21
+          s.brushes.forEach((col, i) => {
+            const bx = x + (i * 4.6 - 6.9) * m,
+              h = [9, 12, 10.5, 8][i % 4]
+            line(c, `M${bx} ${y + 3}V${y - h + 5}`, '#6b3d18', 3.4)
+            line(c, `M${bx} ${y + 3}V${y - h + 5}`, '#d99a4e', 1.6)
+            line(c, `M${bx} ${y - h + 4}V${y - h}`, shirt[2], 4.8)
+            line(c, `M${bx} ${y - h + 3.4}V${y - h}`, col, 3)
+          })
+          const p = P(
+            `M${x - 10.4 * m} ${y}H${x + 10.4 * m}V${y + 7}Q${x + 10 * m} ${y + 10} ${x + 7 * m} ${y + 10}H${x - 7 * m}Q${x - 10 * m} ${y + 10} ${x - 10.4 * m} ${y + 7}z`,
+          )
+          fill(c, p, shirt[0])
+          line(c, p, shirt[2], 1.9)
+        }
+        if (s.bow && Math.cos(ph) > -0.1) {
+          // a bow tie with a small leaf on each wing
+          const m = 0.5 + 0.5 * Math.cos(ph)
+          c.save()
+          c.translate(X(0, w0 * 0.7), neck + 7.4)
+          c.scale(m, 1)
+          const p = P(
+            'M0 -1.6C-3 -4.6 -7 -5.6 -9.4 -4.4C-10.2 -1.6 -10.2 1.6 -9.4 4.4C-7 5.6 -3 4.6 0 1.6C3 4.6 7 5.6 9.4 4.4C10.2 1.6 10.2 -1.6 9.4 -4.4C7 -5.6 3 -4.6 0 -1.6z',
+          )
+          fill(c, p, s.bow[0])
+          line(c, p, s.bow[2], 1.9)
+          for (const u of [-1, 1])
+            fill(
+              c,
+              P(`M${u * 3.4} 1.4Q${u * 4.4} -2.6 ${u * 8} -2Q${u * 7.4} 2 ${u * 3.4} 1.4z`),
+              s.bow[1],
+            )
+          c.beginPath()
+          c.ellipse(0, 0, 2.3, 2.7, 0, 0, TAU)
+          fill(c, 0, s.bow[0])
+          ink(c, s.bow[2], 1.7)
+          c.restore()
         }
         if (s.flower && Math.cos(ph) > -0.1) {
           // A flower in the lapel.
@@ -1145,6 +1531,59 @@ export const People = (() => {
       }
       const d = D(u * W, sw) + (carry ? 6 : 0),
         sl = s.sleeve || shirt
+      if (s.board && u < 0 && !carry)
+        // a clipboard, held flat to the side
+        parts.push({
+          d: (Math.abs(d) < 3 ? 1.5 : d) + (Math.cos(ph) > -0.2 ? 0.2 : -0.2),
+          f() {
+            const m = Math.max(0.62, Math.abs(Math.sin(ph))),
+              p = new Path2D()
+            c.save()
+            c.translate(hx + X(2.4, 0), hy - 3.5)
+            c.scale(m, 1)
+            c.rotate(0.1)
+            p.roundRect(-8, -9.5, 16, 20, 1.8)
+            fill(c, p, '#b8763c')
+            line(c, p, '#4a2510', 2.2)
+            c.fillStyle = '#fffdf6'
+            c.fillRect(-5.6, -6.4, 11.2, 14.4)
+            line(c, 'M-3.4 -2.4H3.4M-3.4 1H3.4M-3.4 4.4H1', '#9aa0ad', 1.4)
+            line(c, 'M-3 -8.8H3', '#4a5160', 3.6)
+            c.restore()
+          },
+        })
+      if (s.balloon && u > 0) {
+        // on its string, over the head and to the side
+        const B = s.balloon,
+          drift = Math.sin((a.t || 0) * 1.4) * 1.6 + (walk ? Math.sin(st) * 2 : 0),
+          x = X(W * 2.5, 0) + Math.sin(ph) * 5 + drift,
+          y = top - 63
+        ;(D(1, 0) > -0.1 ? over : parts).push({
+          d: -30,
+          f() {
+            line(
+              c,
+              `M${hx} ${hy}C${hx + 5} ${hy - 26} ${x - 5} ${y + 46} ${x} ${y + 17}`,
+              '#6a5a66',
+              1.5,
+            )
+            const p = P(
+              `M${x} ${y + 15.6}C${x - 9} ${y + 11} ${x - 14} ${y + 4} ${x - 14} ${y - 2}A14 14.6 0 0 1 ${x + 14} ${y - 2}C${x + 14} ${y + 4} ${x + 9} ${y + 11} ${x} ${y + 15.6}z`,
+            )
+            const knot = P(`M${x} ${y + 15}l-3 4.4h6z`)
+            fill(c, knot, B[1])
+            line(c, knot, B[2], 1.8)
+            fill(c, p, B[0])
+            c.save()
+            c.clip(p)
+            c.fillStyle = B[1]
+            c.fill(P(`M${x + 6} ${y - 18}Q${x + 11} ${y} ${x - 1} ${y + 17}H${x + 20}V${y - 18}z`))
+            c.restore()
+            line(c, p, B[2], 2.4)
+            line(c, `M${x - 8.4} ${y - 3}Q${x - 8} ${y - 9} ${x - 3} ${y - 11}`, '#ffffff', 2.4)
+          },
+        })
+      }
       ;((a.wave || a.thumb || a.point) && u > 0 ? over : parts).push({
         d: Math.abs(d) < 3 ? 1.5 : d,
         f() {
