@@ -20,6 +20,7 @@ Together they are what measuring is for: making a thing fit. What is measured is
 - FR-03: **Nothing lies over anything that is used.** "In the demo, the slider runs under the -/+ buttons." "Please ensure the final gameplay is smooth and well laid out." **(owner, Dec 30)** What a finger drags has its whole way to itself: no button, card or label is on it or comes within 8 dp of it, from its one end to its other, in every window of SH-30 and in the unfolded phone's two shapes (1000 by 900 and 900 by 1000).
 - FR-04: **Easy to take hold of.** What can be dragged is taken by a touch anywhere on it or within 16 dp of it, the nearest one if there are two. It follows the finger from the first movement, a little above it, so that the finger doesn't hide it. Where it would go is lit while it is held, and a drop within 40 dp of a place goes there. A drop anywhere else takes it back, with no word. Each can be done by taps as well (SH-33).
 - FR-05: **The last part of a slow pull is easy.** Where a drag sets a number, two buttons beside the number take it one less and one more.
+- FR-06: **The notepad only lies over the shop.** Its button has its corner (SH-35), and when it is open nothing in the shop moves or changes its size for it. **(owner, Dec 30)** It can be dragged, and one tap puts it away. So of SH-36 these four keep only where it opens.
 
 ## 3. In the town
 - FR-10: All four are built, each behind the flap of its own tent (as PT-10). No stall is locked (SH-61).
