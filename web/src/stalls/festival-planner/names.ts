@@ -1,0 +1,86 @@
+// What is on Festival Planner's tickets, by the key of its picture (specs/stalls/w04-festival-planner.md FV-02, FV-17, FV-18).
+export const NAMES = {
+  goose: 'Goose dance',
+  band: 'Brass band',
+  juggle: 'Juggler',
+  pie: 'Pie contest',
+  pigs: 'Pig parade',
+  goats: 'Goat choir',
+  puppets: 'Puppets',
+  cat: 'Cat nap',
+  mouse: 'Iron mouse',
+  cow: 'Cow ballet',
+  tea: 'Tea break',
+  snack: 'Snack break',
+  nap: 'Nap break',
+  sack: 'Sack race',
+  run: 'Running',
+  egg: 'Egg race',
+  back: 'Backwards',
+  hop: 'Hopping',
+  piggy: 'Piggyback',
+  stilts: 'On stilts',
+  skip: 'Skipping',
+  walk: 'Walking',
+  cup: 'Teacup',
+  jug: 'Little jug',
+  teapot: 'Teapot',
+  vase: 'Pitcher',
+  boot: 'Old boot',
+  bucket: 'Bucket',
+  can: 'Milk can',
+  daisy: 'Daisy bale',
+  straw: 'Straw bale',
+  clover: 'Clover bale',
+  poppy: 'Poppy bale',
+  oat: 'Oat bale',
+  round: 'Round bale',
+  yoyo: 'Yo-yo',
+  duck: 'Bath duck',
+  lolly: 'Lollipop',
+  kite: 'Kite',
+  drum: 'Toy drum',
+  bear: 'Teddy bear',
+  tophat: 'Top hat',
+  boat: 'Toy boat',
+} as const
+export type Who = keyof typeof NAMES
+export const nameOf = (who: string): string =>
+  (NAMES as Readonly<Record<string, string>>)[who] ?? ''
+
+export const ACTS: readonly Who[] = [
+  'goose',
+  'band',
+  'juggle',
+  'pie',
+  'pigs',
+  'goats',
+  'puppets',
+  'cat',
+  'mouse',
+  'cow',
+]
+export const RACES: readonly Who[] = [
+  'sack',
+  'run',
+  'egg',
+  'back',
+  'hop',
+  'piggy',
+  'stilts',
+  'skip',
+  'walk',
+]
+/** From the smallest to the biggest. */
+export const JUGS: readonly Who[] = ['cup', 'jug', 'teapot', 'vase', 'boot', 'bucket', 'can']
+export const BALES: readonly Who[] = ['daisy', 'straw', 'clover', 'poppy', 'oat', 'round']
+export const PRIZES: readonly Who[] = [
+  'yoyo',
+  'duck',
+  'lolly',
+  'kite',
+  'drum',
+  'bear',
+  'tophat',
+  'boat',
+]
