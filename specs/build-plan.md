@@ -269,6 +269,17 @@ The owner, Dec 29 and 30: "I think we need to add a calculator widget to each ga
 
 **Gate:** a test opens every shop of the world and finds the same buttons in the same place, with nothing under them, and what the player needs in view beside an open tool. Then the owner plays them on his phone. Review gate as for every milestone.
 
+## W12 — Fourfair, all of it
+The owner, Dec 30, after playing a rough build of its four shops, three puzzles and four surprises: "Okay! Please proceed with this full build. Please ensure the final gameplay is smooth and well laid out".
+
+**Specs, in order:** `stalls/w04-fair-shops.md` → the four stalls (`stalls/w04-paddock-builder.md`, `w04-rope-and-tailor.md`, `w04-science-fair.md`, `w04-festival-planner.md`) → `design/world-04/fairgrounds/fourfair.md` → `games/w04-fairgrounds.md` → `design/world-04/places.md` §1.
+
+**Scope**, in two branches, the stalls first:
+- [ ] The four stalls, each with its five levels, lessons and "For real?"
+- [ ] The town, its people, and the way there on World 4's map, with its puzzles and surprises
+
+**Gate**, for each stall: as for W5, and FR-03 (nothing over what is dragged, in any window). For the town: as for W7 and W8. World 4's other towns play as before.
+
 ## After these
 Each new stall or town is its own milestone, and its design comes first. The owner wants to finish Octus Valley, and also sees "a risk of doing too much in one town up front without exploring the build of another town" (Dec 25). So both go on:
 - **Port Myriad**, small: W4, with a rough version of both its stalls built. The owner has played both. What comes next in each follows from how they play now (`stalls/w04-warehouse-floor.md` §9, `stalls/w04-loading-dock.md` §9).

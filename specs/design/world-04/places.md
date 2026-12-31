@@ -136,7 +136,7 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 - Everything on it keeps to TS-43: no steps, and ramps no steeper than today's.
 
 ## 4. The other four towns' shapes
-**(proposal)** Each has a shape of its own (TS-50), chosen for its number of stalls and its subject. Only the shapes are set here; each town's plan is made when the town is designed. Evenwheel's is built; the others are planned.
+**(proposal)** Each has a shape of its own (TS-50), chosen for its number of stalls and its subject. Only the shapes are set here; each town's plan is made when the town is designed. Evenwheel's and Fourfair's are built; the others are planned.
 
 **Port Myriad: the seven bridges of Königsberg.** Its six stalls share four pieces of land joined by seven bridges, as that city's were.
 
@@ -154,9 +154,8 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 **Evenwheel: a ring of four cogs.** Its four stalls stand on four round plazas, each touching the next, tooth in tooth: Clock Tower, Town Hall Errands, Garden Plots, Feed Barn, and back (`cogsworth/evenwheel.md` §3). The cogs are the lanes.
 - **To play:** the brass cogs on the bench in the middle (`specs/games/w04-cogsworth.md` §1). Turn one and its neighbors turn the other way. A ring with an odd number of cogs jams; only an even one can turn. The stone ones underfoot stay still.
 
-**Fourfair: a tetrahedron, flattened.** Three of its four stalls stand around the fourth and every stall has a lane to every other, six in all, which suits the crossroads town. It is the most places that can all be joined to each other with no lanes crossing.
-- **To play:** paint the four tents so that no two joined by a lane match. It takes all four colors.
-- **The catch:** the middle stall gets crowded.
+**Fourfair: a tetrahedron, flattened.** Three of its four stalls stand around the fourth and every stall has a lane to every other, six in all, which suits the crossroads town. It is the most places that can all be joined to each other with no lanes crossing (`fairgrounds/fourfair.md` §3). Its four tents are painted so that no two joined by a lane match, and it takes all four colors.
+- **To play:** the same with fields of more tents, at the sign painter's table (`specs/games/w04-fairgrounds.md` §1).
 
 **Eulerwick: an octahedron, flattened.** Six stalls, a triangle inside a triangle, with twelve lanes: each stall has a lane to every other but one. The three pairs with none are Lighthouse and Kite Shop, Surveyor's Tent and Road Crew, Skate Ramp and Glass Studio.
 - **To play:** help the lamplighter walk every lane once and end at home. Here it always works, because four lanes meet at every stall. It is the walk Octus Valley can't do.

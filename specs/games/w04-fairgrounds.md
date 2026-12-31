@@ -1,0 +1,79 @@
+# Fourfair's Town Games
+
+Status: **v1** — Dec 31, 2026. Three puzzles and four surprises around Fourfair (World 4). The owner chose them on Dec 30 ("These ideas are great! Let's add them to the plan as-is") and played all seven in a rough build that evening: Four colors "is great! No notes"; Pig pens "is excellent!... It's simple, elegant, and the objective is clear. No notes"; Three sticks "is great. I really like this one. We just need to ensure the mechanics of dragging the sticks is easy"; "The easter eggs are all great!" So what each one is and how it plays is his decision, and only the numbers and small behaviors are proposals. The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/fairgrounds/fourfair.md` §6. Platform-neutral. The file has the town's id. The names are working names.
+
+| | Game | Kind | Where | Echoes |
+|---|------|------|-------|--------|
+| 1 | Four colors | puzzle | The sign painter's table, by the tiled map | None. It is the four color theorem, and the town's own four tents |
+| 2 | Three sticks | puzzle | The giant vegetables' table, by the Science Fair | Rope and Tailor, lightly: laying lengths end to end |
+| 3 | Pig pens | puzzle | The show ring, by Paddock Builder | Paddock Builder, lightly: fencing a place off. The hidden idea is that three cuts make seven pieces at most |
+| 4 | Inchworm | touch | On the giant pumpkin beside that table | Science Fair: measuring, an inch at a time |
+| 5 | Funhouse mirrors | touch | The mirror tent, on the lane between Paddock Builder and Rope and Tailor | None. Twice, half, and upside down |
+| 6 | High striker | touch | The middle of the fair, by the bandstand | None. A quarter, a half, three quarters, and all the way |
+| 7 | Ribbon goose | touch | The prize table, on the lane between the Science Fair and Rope and Tailor | None |
+
+What each number and thing on a puzzle's screen is called is said with it (TG-29). Festival Planner has none that echoes it: no game was found that honestly fits (TG-05).
+
+Turning the window in the middle of a drag lets go of what the finger holds, as a cancelled touch does.
+
+## 1. Four colors
+The fair seen from above: a field of tents whose canvas roofs touch. Paint them so that no two that touch are the same.
+
+Opening line (TG-27): "Paint the tents. No two that touch match".
+- FF-101: Four pots of paint stand at the side, red, blue, yellow and green, each with a mark of its own, a heart, a square, a triangle and a diamond, which its tents have as well, so that nobody needs to tell the colors apart. The pot in use stands on a white card. Tap a pot and then tents; or drag from a pot to a tent. A tent tapped with its own color goes back to bare canvas.
+- FF-102: Where two that touch match, the seam between them is a zigzag with a "!" on it, until one changes. Tents that meet only at a corner don't touch. A card counts "Painted: 3 of 6", and under it, while there is one, "Two match".
+- FF-103: From the second field on, some tents have their color already, with a small flag on them: they stay as they are, and shake if they are tapped.
+- FF-104: When all are painted and no two match, flags go up on every pole, and **More tents** comes up. There are six fields, of 6 to 12 tents, and after the last the first comes round again. The first can be done with three colors or four; every other needs all four.
+- FF-105: Every field can be done with what is painted on it already, and from anywhere, because any other tent can always be changed.
+- FF-106: Kept: which field, and its paint.
+
+## 2. Three sticks
+A giant carrot, a cucumber, a leek, and three measuring sticks with no marks on them: 1 foot, 3 feet and 9 feet. Lay them end to end, or turn one back, to come out exactly at the tip.
+
+Opening line: "Lay sticks to reach the tip exactly".
+- FF-201: The vegetable lies along the top with its name on a tag, "Giant carrot", and from its two ends a line goes down over the ground, the start and the tip. The three sticks lie on a rack at the bottom, "1 foot", "3 feet" and "9 feet", each drawn as long as it says, at the same scale as the vegetable.
+- FF-202: **Easy to move.** In the first build a stick could only be tapped, and that is why it felt stuck. Now a stick is dragged, from anywhere on it or within 24 dp of it, with the finger where it took hold. The sticks are at least 52 dp high, and the 1 foot one never less than 56 dp wide to a finger. As one is lifted, its places light up as dashed outlines on the ground: one going **on** from where the last stick ends, and one going **back** from there, where that doesn't pass the start. Let go anywhere on the ground, and it slides into the outline that is nearest. Let go anywhere else, and it slides back to the rack.
+- FF-203: Laid sticks go one under another, each beginning where the one before it ends, so that one that goes back lies under the one it takes from. Each has an arrow for the way it goes. One on the ground is dragged in the same way, to another place or off to the rack; those after it close up, and one that would then pass the start turns round. A tap on a stick on the rack lays it going on; a tap on one on the ground turns it round, where that doesn't pass the start, and takes it back to the rack where it does.
+- FF-204: A dotted line goes up from where the last stick ends. When it is the tip's, the vegetable gets a ribbon, the sum is written once, `9 − 3 + 1 = 7 feet`, and **Next one** comes up.
+- FF-205: There are thirteen lengths, 1 to 13 feet, and every one can be reached. The first five are 4, 2, 8, 7 and 5; then come 10, 12, 6, 11, 13, 3, 9 and 1, and the first again. Any stick can always be taken back, so from anywhere it can be done.
+- FF-206: Kept: which vegetable, and the sticks on the ground.
+
+## 3. Pig pens
+A show ring with a rail round it, pigs who all want to be alone, and three straight ropes. Slide the ropes' ends along the rail until every pig has a pen to itself.
+
+Opening line: "Move the ropes. Give every pig its pen".
+- FF-301: Each rope runs straight across from one post on the rail to another, in a color of its own, and may cross the others. Drag a post along the rail; it takes the finger anywhere near it, and slides past other posts. A pig under a rope lies flat until it is gone.
+- FF-302: A pig that shares its pen has a grumble over its head, and one that is alone a heart. A card counts "Pigs alone: 2 of 5".
+- FF-303: When every pig is alone, they dance, and **More pigs** comes up. There are six rings, of 4 to 7 pigs, and after the last the first comes round again. With seven there is one way to lay the ropes, give or take a nudge: three straight cuts never make more than seven pieces.
+- FF-304: Every ring can be done, and from anywhere, because a post can always be moved on.
+- FF-305: Kept: which ring, and where the posts are.
+
+## 4. Inchworm
+A green inchworm sits on the biggest pumpkin at the fair. Tap it and it measures.
+- FF-401: It loops along over the pumpkin, down its side and across the grass to AST-3R, an inch of its own at every loop, and leaves a small mark at each, a longer one at every fourth. Then it goes right over AST-3R, who holds quite still, and back to its pumpkin by another way. If AST-3R isn't near, it measures the bench instead. (Its inch is as big as its loop, as an inchworm's would be on a pumpkin of this size.)
+- FF-402: A tap while it is on its way hurries it. The marks fade after a while. Next time it starts with something else: the pumpkin, the table's leg, the cucumber.
+- FF-403: Kept: that it has been found.
+
+## 5. Funhouse mirrors
+Three tall mirrors in a tent that is open in front. Tap one, and AST-3R comes to look.
+- FF-501: In the first AST-3R is twice as tall, in the second half as tall, in the third upside down, as the inside of a spoon shows a face. Each is true to that. AST-3R looks, tips its head, and is pleased; at the next tap it goes on to the next.
+- FF-502: Whoever else passes in front is in them too, in the same way.
+- FF-503: Kept: that it has been found.
+
+## 6. High striker
+A tower with a bell on top, a pad at its foot, and a mallet. Tap it, and somebody has a go.
+- FF-601: A mouse takes the mallet, and the puck goes a quarter of the way up. At the next tap a child, half way. Then a goat, three quarters. Then AST-3R, who has no mallet, only rolls onto the pad: up it goes and rings the bell, and the crowd throws paper. Then the mouse again. The tower is painted in four equal parts.
+- FF-602: If AST-3R is far away, a tap when it is AST-3R's turn brings it over first (TG-14). A tap meanwhile hurries it.
+- FF-603: Kept: whose turn it is.
+
+## 7. Ribbon goose
+Four prize winners on a table, each with a blue ribbon: a pumpkin, a pie, a jar of jam and an ear of corn. A goose stands beside it, looking the other way.
+- FF-701: At each tap she takes one more ribbon in her beak, looks round, and puts it on. When she has all four, the next tap has her walk off down the lane, wearing the lot, with whoever minds the table running behind her. After a while she is back, and so are the ribbons.
+- FF-702: Kept: how many she has.
+
+## Proofs
+Each of these is a test of the game's rules with no screen (TG-04, TG-62):
+1. Four colors: for every field, what touches what is worked out from the tents' own edges, a way to finish from what is painted already is found by trying, and every field but the first has none with three colors.
+2. Three sticks: every length from 1 to 13 is reached by some way of laying sticks that never passes the start, found by trying them all; and from any way of laying them, taking them back gets to none.
+3. Pig pens: for every ring a way is found by trying, with room to spare for a finger; and three straight ropes across a round ring make seven pieces at most, counted.
+4. High striker and Ribbon goose: after so many taps, whose turn it is and how many ribbons are left are as said here.
