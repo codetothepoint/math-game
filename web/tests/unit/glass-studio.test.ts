@@ -605,7 +605,10 @@ describe('on the graph (GL-02, GL-04, GL-40)', () => {
               })
           const g = at(window, r)
           const curve = r.gas !== null && (!r.gas.ruled || n % 2 === 0)
-          const pills = pillsOf(g, r, p, { rates: n % 3 ? [] : [...p.keys()], curve })
+          const pills = pillsOf(g, r, p, {
+            rates: n % 3 ? [] : [...p.keys()],
+            curve: curve ? r.end : 0,
+          })
           const cool = coolAt(g, p)
           const named = curve ? namedAt(g, r, p) : null
           const other: (readonly [string, Rect])[] = [

@@ -132,7 +132,7 @@ function make(shop: Shop): ShopGame<Round> {
   function replan(): void {
     stale = true
     const [g, now] = [graph(), plan()]
-    const curve = curved() > 0
+    const curve = curved()
     const all = now.map((_, i) => i)
     const rates =
       show && verdict?.kind === 'cracked' && show.bad !== null
