@@ -127,7 +127,7 @@ export interface ShopGame<R extends Round> {
   frame?(dt: number, t: number): boolean
   /** SH-01: where the first move goes from and to. The same place twice: the hand rests there, and has no arrow of its own. */
   hint?(): readonly [Point, Point] | null
-  /** The round's own opening line, where it isn't the shop's. */
+  /** The round's own opening line, where it isn't the shop's. One that `stays` may change with what the player has made. */
   opening?(): string
   /** What the round is for, in a line, where the shop has a board for it (`Place.board`). */
   goal?(): readonly Bit[]

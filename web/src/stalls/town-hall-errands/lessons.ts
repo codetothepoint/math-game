@@ -6,7 +6,7 @@ import type { LessonArt } from '../bakery/view/lesson.js'
 import { box, INK, oval, path } from '../../town-games/draw.ts'
 import { stepper } from '../shop/lesson.ts'
 import { ring, sign, TERM } from '../shop/look.ts'
-import { at } from './folk.ts'
+import { at } from '../shared/folk.ts'
 import { boat } from './goods.ts'
 import { pack, type Sized } from './pack.ts'
 

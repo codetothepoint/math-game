@@ -6,7 +6,7 @@ import { widthOf, wrap } from '../bakery/view/writing.js'
 import { OWN, card, served, wareArt, words } from './art.ts'
 import { table } from './goods.ts'
 import { evenRows, purseCard, whoCard } from './cards.ts'
-import { at, goose, villager, type Mood } from './folk.ts'
+import { at, goose, villager, type Mood } from '../shared/folk.ts'
 import { boxOf, place, thingsOf, type Placed } from './lawn.ts'
 import { plan } from './plan.ts'
 import {

@@ -27,6 +27,7 @@ import {
   WAY,
   WAYS,
   YARD,
+  LANE,
   busy,
   corners,
   floorAt,
@@ -43,12 +44,13 @@ import {
   wayOf,
 } from './land.js'
 import { evenwheel, fillCorner } from './evenwheel.js'
+import { fourfair } from './fourfair.js'
 import { PAVING, portMyriad } from './port-myriad.js'
 export { TOWNS }
 // World 4 from above: the river, its five towns and the spaceport. The ship lands here, and a paddle steamer takes AST-3R to a town.
 
 /** How far below its town's middle a name stands. */
-const BELOW = { 'port-ledger': 2.4, hearthbake: 2.6, cogsworth: 2.2 }
+const BELOW = { 'port-ledger': 2.4, hearthbake: 2.6, cogsworth: 2.2, fairgrounds: 2.15 }
 const at = (id) => TOWNS.find((t) => t.id === id)
 
 export const makeRiverValley = (host, env) =>
@@ -73,11 +75,12 @@ export const makeRiverValley = (host, env) =>
     land: { x0: -19.8, x1: 20.4, z0: -13.4, z1: 13.4 }, // the towns and their names
     edge: { x0: -33, x1: 34, z0: -33, z1: 25 }, // as far as there is anything to see
     nameAt: (n) => [n.x, 0, n.z + (BELOW[n.id] ?? 1.9)],
-    // above the clock tower, above the long tiled roof, and above the tower with the green one
+    // above the clock tower, the long tiled roof, the tower with the green one, and the tall round tent
     pins: [
       [at('hearthbake').x + 0.1, 2.58, at('hearthbake').z - 1.05],
       [at('port-ledger').x + 0.3, 1.3, at('port-ledger').z - 1.34],
       [YARD.x - 0.98, 2.95, YARD.z - 1.74],
+      [LANE.x - 0.3, 2.3, LANE.z - 0.3],
     ],
     build,
   })
@@ -823,7 +826,7 @@ function build({ scene, R, S, calm, moving }) {
     })
   }
 
-  /* the towns. Those that can be gone into stand in full colour; the others are still paper models */
+  /* the towns. Those that can be gone into stand in full colour; Eulerwick is still a paper model */
   const smoke = []
   const box = (k, x, y, z, w, h, d, o) => k.box(x, y, z, w, h, d, o),
     roof = (k, x, y, z, w, d, h, o) => {
@@ -942,48 +945,6 @@ function build({ scene, R, S, calm, moving }) {
       k.ball(1.3, 0.26, 1.45, 0.22, P(C.leaf, C.leafI, { n: 9, m: 6 }))
       k.ball(2.05, 0.3, -0.1, 0.26, P(C.leafD, C.leafI, { n: 9, m: 6 }))
     },
-    fairgrounds(k) {
-      plot(k, 2.05)
-      const tent = (x, z, r, h) => {
-        k.cyl(x, 0, z, r, r, h * 0.45, 10, paper({ round: false }))
-        k.cyl(x, h * 0.45, z, r * 1.12, 0.03, h * 0.7, 10, paper({ round: false }))
-        k.rod([x, h * 1.1, z], [x, h * 1.1 + 0.3, z], 0.025, 5, paper({ edge: 0 }))
-        k.solid(
-          [
-            [x, h * 1.1 + 0.3, z],
-            [x + 0.26, h * 1.1 + 0.21, z],
-            [x, h * 1.1 + 0.12, z],
-          ],
-          [
-            [0, 2, 1],
-            [0, 1, 2],
-          ],
-          paper(),
-        )
-      }
-      tent(-0.75, -0.3, 0.72, 1.15)
-      tent(0.35, 0.75, 0.48, 0.8)
-      k.push().move(1.05, 1.05, -0.55).ry(-0.2)
-      for (let i = 0; i < 20; i++) {
-        const a = (i / 20) * 2 * PI,
-          b = ((i + 1) / 20) * 2 * PI
-        k.rod(
-          [Math.cos(a) * 0.85, Math.sin(a) * 0.85, 0],
-          [Math.cos(b) * 0.85, Math.sin(b) * 0.85, 0],
-          0.045,
-          5,
-          paper({ edge: 0 }),
-        )
-      }
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * 2 * PI
-        k.rod([0, 0, 0], [Math.cos(a) * 0.85, Math.sin(a) * 0.85, 0], 0.022, 4, paper({ edge: 0 }))
-        k.box(Math.cos(a) * 0.85, Math.sin(a) * 0.85 - 0.17, 0, 0.2, 0.15, 0.16, paper())
-      }
-      k.rod([0, 0, 0.05], [-0.4, -1.05, 0.2], 0.04, 5, paper({ edge: 0 }))
-      k.rod([0, 0, 0.05], [0.4, -1.05, 0.2], 0.04, 5, paper({ edge: 0 }))
-      k.pop()
-    },
     'compass-point'(k) {
       k.lathe(
         0,
@@ -1029,6 +990,7 @@ function build({ scene, R, S, calm, moving }) {
   }
   add(portMyriad)
   add(evenwheel)
+  add(fourfair)
   for (const t of TOWNS) if (build[t.id]) add(build[t.id], t.x, 0, t.z)
   {
     const S = []
@@ -1198,7 +1160,7 @@ function build({ scene, R, S, calm, moving }) {
           },
           on: [aboard(b0, 0, BOAT.seat)],
           // about the same pace for each, and never so short that it is over before it is seen
-          ms: clamp(Math.abs(b0 - b1) * 220, 2200, 6600),
+          ms: clamp(Math.abs(b0 - b1) * 220, 3000, 6600),
           at(k) {
             S.astern = way < 0
             S.dock = k > 0.55

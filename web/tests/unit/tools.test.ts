@@ -80,11 +80,12 @@ const lowest = ([w]: Size, safe: Edges): boolean => w === 568 && safe !== NONE
 /**
  * The two first stalls of the port have their scene and their bench side by side or one over the other, each as small as it goes:
  * on the smaller phones, and in half of an unfolded one, Warehouse Floor's floor has no room to make way (WF-40a), and in the
- * lowest half Loading Dock's docket hasn't either (LD-40a).
+ * lowest half Loading Dock's docket hasn't either (LD-40a). In Fourfair's four nothing ever moves for it (FR-06).
  */
 const tight = (stall: string, [W, H]: Size): boolean =>
   (stall === 'warehouse-floor' && (W > H * 1.2 ? W <= 800 : H < 700)) ||
-  (stall === 'loading-dock' && H === 480)
+  (stall === 'loading-dock' && H === 480) ||
+  /^(paddock-builder|rope-and-tailor|science-fair|festival-planner)$/.test(stall)
 
 describe('which tools a stall has (TS-60)', () => {
   it('goes by the world alone: the notepad always, and the calculator from grade 6', () => {

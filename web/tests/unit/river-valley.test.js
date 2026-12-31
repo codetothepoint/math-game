@@ -118,14 +118,22 @@ describe('the ride between any two landing stages', () => {
     expect(await turned('port-ledger', 'hearthbake')).toBe(1)
     expect(await turned('hearthbake', 'port-ledger')).toBe(-1)
     expect(await turned('port-ledger', 'cogsworth')).toBe(1)
+    expect(await turned('port-ledger', 'fairgrounds')).toBe(1)
+    // between Evenwheel and Fourfair its bow points upriver, so it backs down
+    expect(await turned('cogsworth', 'fairgrounds')).toBe(1)
+    expect(await turned('fairgrounds', 'cogsworth')).toBe(-1)
   })
 
   it('takes four to eight seconds, or a little more for the longest, from stage to stage', async () => {
     for (const [from, to, least, most] of [
-      ['spaceport', 'hearthbake', 2.5, 8],
+      ['spaceport', 'hearthbake', 3.9, 8],
       ['port-ledger', 'cogsworth', 4, 8],
       ['spaceport', 'cogsworth', 4, 8],
       ['hearthbake', 'cogsworth', 4, 8.5],
+      ['fairgrounds', 'cogsworth', 3.9, 8],
+      ['port-ledger', 'fairgrounds', 3.9, 8],
+      ['spaceport', 'fairgrounds', 4, 8],
+      ['hearthbake', 'fairgrounds', 4, 8.5],
     ]) {
       await open(from)
       const began = clock
@@ -141,7 +149,7 @@ describe('the ride between any two landing stages', () => {
   it('goes nowhere to where AST-3R is, or to a town with no stage, and there and back again', async () => {
     await open('port-ledger')
     await map.ride('port-ledger')
-    await map.ride('fairgrounds')
+    await map.ride('compass-point')
     expect([map.where, map.busy]).toEqual(['port-ledger', false])
     for (const to of [
       'hearthbake',
@@ -150,6 +158,14 @@ describe('the ride between any two landing stages', () => {
       'spaceport',
       'cogsworth',
       'port-ledger',
+      'fairgrounds',
+      'cogsworth',
+      'fairgrounds',
+      'port-ledger',
+      'fairgrounds',
+      'hearthbake',
+      'fairgrounds',
+      'spaceport',
     ]) {
       void map.ride(to)
       await run(12)
@@ -209,8 +225,9 @@ describe('the names on the map', () => {
       'Octus Valley',
       'Port Myriad',
       'Evenwheel',
+      'Fourfair',
     ])
-    expect(pins).toHaveLength(3)
+    expect(pins).toHaveLength(4)
     await run(1.5, () => {
       const all = [
         ...tags.map((t) => [t.textContent, box(t)]),

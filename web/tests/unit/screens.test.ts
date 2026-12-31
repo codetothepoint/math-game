@@ -95,7 +95,7 @@ describe('screens', () => {
     const page = show('#/worlds/4/towns/hearthbake')
     expect(page.querySelectorAll('.cards li')).toHaveLength(8)
     expect(text(page)).toContain('BakeryWhy equivalent fractions workOpen on arrival · Built')
-    expect(text(show('#/worlds/4/towns/fairgrounds'))).toContain('Not built yet')
+    expect(text(show('#/worlds/4/towns/compass-point'))).toContain('Not built yet')
     expect(text(show('#/worlds/4/towns/hearthbake', ctx([])))).toContain(
       'BakeryWhy equivalent fractions workOpen on arrival · Not built yet',
     )
@@ -108,20 +108,22 @@ describe('screens', () => {
     expect(items).toHaveLength(16)
     expect(items).toContain('Pigeon pizza · toy · echoes Pizza Counter · Built')
     expect(items).toContain('Quilt animals · puzzle · echoes Fabric Shop · Built')
-    expect(show('#/worlds/4/towns/fairgrounds').querySelector('[data-testid="games"]')).toBeNull()
+    const fair = show('#/worlds/4/towns/fairgrounds').querySelector('[data-testid="games"]')
+    expect(fair?.children).toHaveLength(7)
+    expect(show('#/worlds/4/towns/compass-point').querySelector('[data-testid="games"]')).toBeNull()
   })
 
   it('H-05, H-11: a stall shows job, decision, links and its path', () => {
-    const page = show('#/worlds/4/towns/fairgrounds/stalls/science-fair')
-    expect(text(page)).toContain('Measure the bean sprouts, plot them, pick the winner.')
+    const page = show('#/worlds/4/towns/compass-point/stalls/skate-ramp')
+    expect(text(page)).toContain('Build a ramp from wedge pieces to hit a set angle.')
     expect(text(page)).toContain('Not built yet')
-    expect(text(page)).toContain('w04.md.line-plots-fractions')
-    expect(links(page)).toContain('#/worlds/4/towns/hearthbake/stalls/juice-stand')
+    expect(text(page)).toContain('w04.md.additive-angles')
+    expect(links(page)).toContain('#/worlds/4/towns/port-ledger/stalls/ledger-office')
     expect([...page.querySelectorAll('.crumbs a')].map((a) => a.textContent)).toEqual([
       'Home',
       'Worlds',
       'World 4',
-      town('fairgrounds'),
+      town('compass-point'),
     ])
     expect(page.querySelector('a.big-button')).toBeNull()
   })

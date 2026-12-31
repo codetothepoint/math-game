@@ -15,6 +15,7 @@ export interface BuiltGame {
 const here = { world: 4, town: 'hearthbake' } as const
 const port = { world: 4, town: 'port-ledger' } as const
 const wheel = { world: 4, town: 'cogsworth' } as const
+const fair = { world: 4, town: 'fairgrounds' } as const
 const hollow = { world: 9, town: 'growth' } as const
 export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...here, game: 'ringing-stones' },
@@ -50,6 +51,13 @@ export const BUILT_GAMES: readonly BuiltGame[] = [
   { ...wheel, game: 'party-tables', load: () => import('./party-tables/open.ts') },
   { ...wheel, game: 'pump' },
   { ...wheel, game: 'number-wall', load: () => import('./number-wall/open.ts') },
+  { ...fair, game: 'four-colors', load: () => import('./four-colors/open.ts') },
+  { ...fair, game: 'three-sticks', load: () => import('./three-sticks/open.ts') },
+  { ...fair, game: 'pig-pens', load: () => import('./pig-pens/open.ts') },
+  { ...fair, game: 'inchworm' },
+  { ...fair, game: 'funhouse-mirrors' },
+  { ...fair, game: 'high-striker' },
+  { ...fair, game: 'ribbon-goose' },
   { ...hollow, game: 'amoeba-dish', load: () => import('./amoeba-dish/open.ts') },
   { ...hollow, game: 'ring-the-bell', load: () => import('./ring-the-bell/open.ts') },
   { ...hollow, game: 'doubling-pond' },
