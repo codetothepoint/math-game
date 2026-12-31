@@ -160,7 +160,7 @@ ADR 0009 has the town's speed on the owner's phone checked before more is added 
 
 **Gate:** for each batch, CI green, with every proof its games owe (`games/w04-hearthbake.md`, *Proofs*) and a browser test that opens and leaves its toys and puzzles. For the milestone, all sixteen played on the owner's phone from every side of town, and the town still moving smoothly. Review gate as for every milestone.
 
-Not in W3: the cube's lanes and new buildings, and the other towns' shapes (`design/world-04/places.md` §3, §4), which are plans until the owner has read them.
+Not in W3: the other towns' shapes (`design/world-04/places.md` §3), which are plans until the owner has read them.
 
 ## W4 — Port Myriad, small
 The owner, Dec 25, on the pictures of the town and its two stalls: "Go ahead and build it". A player he builds for needs practice with big multiplication.
@@ -273,4 +273,4 @@ Each new stall or town is its own milestone, and its design comes first. The own
 - **Port Myriad**, small: W4, with a rough version of both its stalls built. The owner has played both. What comes next in each follows from how they play now (`stalls/w04-warehouse-floor.md` §9, `stalls/w04-loading-dock.md` §9).
 - **Octus Valley's other stalls**: W5. **Port Myriad's**: W6.
 
-In no fixed order beside them: the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); Octus Valley's planned lanes; what opens stalls, roads and worlds (`towns-and-stalls.md` §11).
+In no fixed order beside them: the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); what opens stalls, roads and worlds (`towns-and-stalls.md` §11).

@@ -1,6 +1,6 @@
 # Evenwheel: the look, the layout and the people (paper design)
 
-Status: **draft v2.2** — Dec 28, 2026: §3 to §6 say where things stand as built. Tessera's third town, built overnight at the owner's word (Dec 27: "Yes, start both", to a whole new town of four shops "on a ring of turning cogs, plus its own puzzles and Easter eggs"). The ring of four cogs was in `../places.md` §4. Everything else here is a **proposal**, his to change once he has walked it.
+Status: **draft v2.2** — Dec 28, 2026: §3 to §6 say where things stand as built. Tessera's third town, built overnight at the owner's word (Dec 27: "Yes, start both", to a whole new town of four shops "on a ring of turning cogs, plus its own puzzles and Easter eggs"). The ring of four cogs is in `../places.md` §3. Everything else here is a **proposal**, his to change once he has walked it.
 
 It follows `specs/art-direction.md`, `specs/towns-and-stalls.md` §3.3 and `../look.md`. The folder has the town's id, `cogsworth`.
 

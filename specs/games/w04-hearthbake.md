@@ -188,5 +188,4 @@ In batches that each go live (`specs/build-plan.md` W3), the first four being th
 
 ## Not decided
 - Whether finding things feeds an achievement (TG-03).
-- Whether the lantern walk, a seventeenth game that needs the planned lanes, is built with them (`specs/design/world-04/places.md` §3).
 - A game for Bulk Bins and one for Price Tags.
