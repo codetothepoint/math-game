@@ -2,13 +2,21 @@
 // comes out late, or goes on the shelf.
 import type { Effect } from '../../sound/clips.ts'
 import { ease, type Step } from '../../town-games/stage.ts'
-import { heatAt, lastOf, STEP, stretchesOf, type Plan, type Round, type Verdict } from './rules.ts'
+import {
+  heatAt,
+  lastOf,
+  stopIn,
+  stretchesOf,
+  type Plan,
+  type Round,
+  type Verdict,
+} from './rules.ts'
 
 /** How far each part of it has come. */
 export interface Show {
   /** The hour the run has come to. */
   now: number | null
-  /** With no gas: from where its curve leaves the graph down to where it is cool enough to hold. */
+  /** With no gas: from where its curve leaves the graph to the next day. */
   cooled: number
   bad: number | null
   fell: number | null
@@ -28,9 +36,9 @@ export const still = (): Show => ({
 /** GL-10: the hour where a run stops: on a tick of the plan, so that the dot, the clock and the heat all say the same. */
 export function stopOf(r: Round, plan: Plan, v: Verdict): number {
   if (v.kind === 'alone') return lastOf(plan).h + v.hour + 1
-  if (v.kind !== 'cracked') return v.kind === 'whole' && r.gas ? r.end : v.ready
+  if (v.kind !== 'cracked') return r.gas ? r.end : v.ready
   const s = stretchesOf(plan)[v.at]
-  return s ? s.from.h + Math.min(s.hours, s.hours < 2 ? STEP : 1) : 0
+  return s ? s.from.h + stopIn(s) : 0
 }
 export interface Ran {
   /** The show has something new to be drawn; or what the pills say has changed. */
@@ -61,8 +69,8 @@ export function runOf(r: Round, plan: Plan, v: Verdict, s: Show, on: Ran): reado
   add(t, long, (k) => (s.now = stop * k))
   for (let h = 1; h < stop; h++) steps.push({ at: t + (long * h) / stop, sound: sound('tick') })
   // The shop's door, or the last of the gas.
-  if (r.by < stop)
-    steps.push({ at: t + (long * r.by) / stop, sound: sound(r.gas ? 'sigh' : 'bell') })
+  const due = r.by ?? lastOf(plan).h
+  if (due < stop) steps.push({ at: t + (long * due) / stop, sound: sound(r.gas ? 'sigh' : 'bell') })
   t += long
   if (v.kind === 'cracked' || v.kind === 'alone') {
     const mark = (): void => {
@@ -77,14 +85,19 @@ export function runOf(r: Round, plan: Plan, v: Verdict, s: Show, on: Ran): reado
     add(t + 1.1, 0.35, () => undefined)
     return steps
   }
-  if (v.kind === 'late') {
-    add(t, 0.4, (k) => (s.late = k), sound('sigh'))
-    add(t + 0.4, 0.4, () => undefined)
-    return steps
-  }
   if (r.gas) {
     add(t, 0.8, (k) => (s.cooled = k))
     t += 0.8
+  }
+  if (v.kind === 'late') {
+    const late = (): void => {
+      s.late = Math.max(s.late, 0.01)
+      on.told()
+    }
+    add(t, 0.02, late, sound('sigh'))
+    add(t, 0.4, (k) => (s.late = Math.max(0.01, k)))
+    add(t + 0.4, 0.4, () => undefined)
+    return steps
   }
   const stamp = (): void => {
     s.stamp = Math.max(s.stamp, 0.01)
@@ -106,11 +119,15 @@ export function runOf(r: Round, plan: Plan, v: Verdict, s: Show, on: Ran): reado
   add(t + (many ? 1.7 : 1.45), 0.7, (k) => (s.shine = k), sound('shine'))
   return steps
 }
-/** How hot what is in the kiln is, at this point of a run. */
-export const heatNow = (r: Round, plan: Plan, s: Show): number => {
-  const t = heatAt(r, plan, s.now ?? 0)
-  return t + (100 - t) * s.cooled
+/** The hour a day after the start, when what cools by itself is taken out. */
+const DAY = 24
+/** Which hour it is in the kiln at this point of a run. */
+export const hourNow = (s: Show): number => {
+  const now = s.now ?? 0
+  return now + (DAY - now) * s.cooled
 }
+/** And how hot what is in it is. */
+export const heatNow = (r: Round, plan: Plan, s: Show): number => heatAt(r, plan, hourNow(s))
 /** Two hop out one after the other. */
 export const hopOf = (s: Show, i: number, many: number): number =>
   Math.max(0, Math.min(1, s.hop * (1 + 0.35 * (many - 1)) - 0.35 * i))

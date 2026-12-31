@@ -2,8 +2,15 @@
 import { describe, expect, it } from 'vitest'
 import { roughly, workOut } from '../../src/tools/sums.ts'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
-import { limitOf, lineOf, openingOf as howOf, goalOf } from '../../src/stalls/glass-studio/words.ts'
-import { overOf, ruleOf } from '../../src/stalls/glass-studio/rule.ts'
+import {
+  limitOf,
+  lineOf,
+  openingOf as howOf,
+  goalOf,
+  cameTo,
+} from '../../src/stalls/glass-studio/words.ts'
+import { LEGS } from '../../src/stalls/glass-studio/lessons.ts'
+import { ruleOf } from '../../src/stalls/glass-studio/rule.ts'
 import { isFirstEver, ROUNDS } from '../../src/stalls/glass-studio/rounds.ts'
 import {
   alone,
@@ -14,12 +21,15 @@ import {
   isRight,
   judge,
   lastOf,
+  latest,
   moved,
   NOTCH,
   openingOf,
   spotsOf,
   STEP,
   stretchesOf,
+  stopIn,
+  type Gas,
   type Plan,
   type Round,
 } from '../../src/stalls/glass-studio/rules.ts'
@@ -72,10 +82,16 @@ describe('every round (GL-20 to GL-27)', () => {
           // A crack always comes at the start of a stretch, because the limits only grow on the way down.
           expect(b.most).toBeGreaterThanOrEqual(r.bands[i]?.most ?? 0)
         })
-        expect(r.by).toBeGreaterThanOrEqual(r.least)
-        expect(r.by - r.least).toBeLessThanOrEqual(1)
+        // No piece can take the same in two bands: that looks like a mistake.
+        for (const k of r.pieces.keys())
+          expect(new Set(r.bands.map((b) => b.each[k])).size, r.id).toBe(r.bands.length)
+        // At level 5 there is no hour that it is due.
+        expect(r.by === null).toBe(level === 5)
+        const by = r.by ?? r.least
+        expect(by).toBeGreaterThanOrEqual(r.least)
+        expect(by - r.least).toBeLessThanOrEqual(1)
         expect(r.end).toBeLessThanOrEqual(12)
-        expect(r.end).toBeGreaterThanOrEqual(r.by)
+        expect(r.end).toBeGreaterThanOrEqual(by)
       }
     }
   })
@@ -94,13 +110,15 @@ describe('every round (GL-20 to GL-27)', () => {
       expect(best).toBe(r.least)
       if (r.gas) expect(off).toBe(r.gas.safe)
       const open = openingOf(r)
-      expect(judge(r, open).kind).toMatch(/^(cracked|alone)$/)
+      expect(judge(r, open).kind).toMatch(
+        r.level === 5 ? /^(cracked|alone|late)$/ : /^(cracked|alone)$/,
+      )
       // It is one that a player could have made.
       open.forEach((s, i) => {
         expect(moved(r, open, i, s)).toBe(open)
       })
       // It looks sensible: it is done in time, and goes down all the way.
-      expect(last(open)).toBeLessThanOrEqual(r.by)
+      expect(last(open)).toBeLessThanOrEqual(r.by ?? latest(r))
       expect(stretchesOf(open).every((s) => s.drop > 0)).toBe(true)
     },
   )
@@ -140,6 +158,27 @@ describe('every round (GL-20 to GL-27)', () => {
       expect((a?.[0] ?? 0) === (a?.[1] ?? 0) || (b?.[0] ?? 0) === (b?.[1] ?? 0)).toBe(false)
     }
   })
+  it('GL-11: both of two break where the run has come to what is too much for each, and never one that it hasn’t', () => {
+    for (const r of pool(3)) {
+      let two = 0
+      for (const p of plans(r, false)) {
+        const v = judge(r, p)
+        if (v.kind !== 'cracked') continue
+        const s = stretchesOf(p)[v.at]
+        if (!s) throw new Error()
+        const until = s.from.t - (s.drop * stopIn(s)) / s.hours
+        const broke = r.pieces.flatMap((_, k) => {
+          // Down to there in small steps.
+          for (let t = s.from.t; t > until; t -= 5)
+            if (s.drop > (bandAt(r, t).each[k] ?? 0) * s.hours) return [k]
+          return []
+        })
+        expect(v.broke.map((b) => b.who).sort(), `${r.id} ${JSON.stringify(p)}`).toEqual(broke)
+        if (broke.length > 1) two++
+      }
+      expect(two, r.id).toBeGreaterThan(0)
+    }
+  })
   it('GL-23: the rule, typed into our calculator as it is written, comes to the true heat', () => {
     for (const r of pool(5)) {
       const { gas } = r
@@ -147,13 +186,16 @@ describe('every round (GL-20 to GL-27)', () => {
       for (const t of [900, 700, gas.safe]) {
         const plan = [
           { h: 1, t: 900 },
-          { h: r.by, t },
+          { h: latest(r), t },
         ] as const
-        const [over, part] = ruleOf(gas, plan)
-        expect(overOf(plan)).toBe(t - COOL)
+        const [off, part] = ruleOf(gas, plan)
+        expect(off).toBe(String(t))
         const [n = '', d = ''] = part.slice(1, -1).split('/')
         for (const hours of [0, 1, 2, 5]) {
-          const typed = ['100', '+', over, '×', '(', n, '÷', d, ')', '^', String(hours)]
+          const typed = [
+            ...['100', '+', '(', off, '−', '100', ')', '×'],
+            ...['(', n, '÷', d, ')', '^', String(hours)],
+          ]
           const out = workOut(typed)
           if (typeof out === 'string') throw new Error(out)
           expect(roughly(out.value)).toBeCloseTo(alone(gas, t, hours), 6)
@@ -163,19 +205,153 @@ describe('every round (GL-20 to GL-27)', () => {
   })
 })
 
+describe('level 5: the gas off as early as it can (GL-23, GL-24, GL-27b)', () => {
+  const five = pool(5)
+  const gasOf = (r: Round): Gas => {
+    if (!r.gas) throw new Error('no gas')
+    return r.gas
+  }
+  const many = (n: number): number => n / five.length
+  it('has sixteen rounds or more, and in each only the hottest safe heat is right', () => {
+    expect(five.length).toBeGreaterThanOrEqual(16)
+    for (const r of five)
+      for (const p of plans(r)) {
+        const v = judge(r, p)
+        const off = lastOf(p)
+        expect(v.kind === 'whole', `${r.id} ${JSON.stringify(p)}`).toBe(
+          v.kind !== 'alone' && off.h === r.least,
+        )
+        if (v.kind === 'whole') expect(off.t, r.id).toBe(gasOf(r).safe)
+        if (v.kind === 'late') expect(off.h).toBeGreaterThan(r.least)
+      }
+  })
+  it('the heat that is right and the part it keeps are never the same for long', () => {
+    const share = (of: (r: Round) => unknown): number[] => {
+      const met = new Map<unknown, number>()
+      for (const r of five) met.set(of(r), (met.get(of(r)) ?? 0) + 1)
+      return [...met.values()].map(many)
+    }
+    const heats = share((r) => gasOf(r).safe)
+    expect(heats.length).toBeGreaterThanOrEqual(6)
+    // No guess at the heat is right more often than one in four, however well the rest is done.
+    expect(Math.max(...heats)).toBeLessThanOrEqual(0.25)
+    const keeps = share((r) => gasOf(r).keeps.join('/'))
+    expect(keeps.length).toBeGreaterThanOrEqual(5)
+    expect(Math.max(...keeps)).toBeLessThanOrEqual(0.3)
+    expect(Math.max(...share((r) => r.least))).toBeLessThanOrEqual(0.25)
+  })
+  it('the first hour alone decides, above the dashed line too', () => {
+    for (const r of five)
+      for (let t = COOL; t <= HOT; t += NOTCH) {
+        const [a, b] = [t, Math.round(alone(gasOf(r), t, 1))]
+        expect(a - b <= bandAt(r, t).most, `${r.id} ${String(t)}`).toBe(t <= gasOf(r).safe)
+      }
+    const at = (of: (safe: number, line: number) => boolean): number =>
+      many(five.filter((r) => of(gasOf(r).safe, r.bands[0]?.over ?? 0)).length)
+    expect(at((safe, line) => safe > line)).toBeGreaterThan(0)
+    // The dashed line itself is hardly ever it.
+    expect(at((safe, line) => safe === line)).toBeLessThanOrEqual(1 / 8)
+  })
+  it('opens too hot, or less hot than it has to be and too late, and by no one amount', () => {
+    const by = new Map<number, number>()
+    let [hot, late] = [0, 0]
+    for (const r of five) {
+      const { opens, safe } = gasOf(r)
+      const kind = judge(r, openingOf(r)).kind
+      if (opens.t > safe) hot++
+      else {
+        late++
+        expect(opens.t).toBeLessThan(safe)
+        expect(opens.h).toBeGreaterThan(r.least)
+      }
+      expect(kind).not.toBe('whole')
+      by.set(opens.t - safe, (by.get(opens.t - safe) ?? 0) + 1)
+      // With its heat as it was, no hour and no bend is right.
+      for (const p of plans(r)) if (lastOf(p).t === opens.t) expect(isRight(r, p)).toBe(false)
+    }
+    expect(many(hot)).toBeGreaterThan(0.35)
+    expect(many(late)).toBeGreaterThan(0.35)
+    expect(Math.max(...[...by.values()].map(many))).toBeLessThanOrEqual(0.25)
+    // The first one shows what is new.
+    expect(judge(first(5), openingOf(first(5))).kind).toBe('alone')
+    // Its hour isn't the one either.
+    expect(many(five.filter((r) => gasOf(r).opens.h === r.least).length)).toBeLessThanOrEqual(1 / 8)
+  })
+  it('as cool as the limits let it be by some hour is hardly ever right', () => {
+    for (let h = 1; h <= 10; h += STEP) {
+      const won = five.filter((r) => {
+        if (h > latest(r)) return false
+        const all = [...plans(r)].filter((p) => last(p) === h)
+        const least = Math.min(...all.map((p) => lastOf(p).t))
+        return all.some((p) => lastOf(p).t === least && isRight(r, p))
+      })
+      expect(many(won.length), String(h)).toBeLessThanOrEqual(0.25)
+    }
+    // And by the hour that it opens with.
+    const won = five.filter((r) => {
+      const all = [...plans(r)].filter((p) => last(p) === gasOf(r).opens.h)
+      const least = Math.min(...all.map((p) => lastOf(p).t))
+      return all.some((p) => lastOf(p).t === least && isRight(r, p))
+    })
+    expect(many(won.length)).toBeLessThanOrEqual(1 / 8)
+  })
+})
+
+describe('level 4: the curve has to be read (GL-22, GL-27a)', () => {
+  const four = pool(4)
+  it('opens too hot where the gas runs out in 13 of its 16 rounds or more, the first one too', () => {
+    const hot = four.filter((r) => (r.gas?.opens.t ?? 0) > (r.gas?.safe ?? 0))
+    expect(four).toHaveLength(16)
+    expect(hot.length).toBeGreaterThanOrEqual(13)
+    expect(hot).toContain(first(4))
+    expect(judge(first(4), openingOf(first(4))).kind).toBe('alone')
+    // With the heat left as it was and only the rest moved, most of them can't be won.
+    const won = four.filter((r) =>
+      [...plans(r)].some((p) => lastOf(p).t === r.gas?.opens.t && isRight(r, p)),
+    )
+    expect(won.length).toBeLessThanOrEqual(3)
+  })
+  it('one or two notches less than it opened with aren’t often enough', () => {
+    for (const less of [50, 100]) {
+      const won = four.filter((r) =>
+        [...plans(r)].some(
+          (p) => lastOf(p).t === (r.gas?.opens.t ?? 0) - less && last(p) === r.by && isRight(r, p),
+        ),
+      )
+      expect(won.length / four.length, String(less)).toBeLessThanOrEqual(0.4)
+    }
+  })
+  it('always 500, with the limits minded otherwise, is right in nine at most', () => {
+    const won = four.filter((r) => [...plans(r)].some((p) => lastOf(p).t === 500 && isRight(r, p)))
+    expect(won.length).toBeLessThanOrEqual(9)
+  })
+  it('as cool as the limits let it be always works here, as the spec says', () => {
+    for (const r of four) {
+      const all = [...plans(r)].filter((p) => last(p) === r.by)
+      const least = Math.min(...all.map((p) => lastOf(p).t))
+      expect(all.some((p) => lastOf(p).t === least && isRight(r, p))).toBe(true)
+    }
+  })
+})
+
 describe('no lazy way (HS-15, GL-27)', () => {
   const near = (v: number, by: number): number => Math.round(v / by) * by
+  /** The hour it is due, or at level 5 the one that it opens with. */
+  const due = (r: Round): number => r.by ?? lastOf(openingOf(r)).h
   type Way = (r: Round) => Plan | null
   /** A plan with its bends where the limits change, at these hours, done by the hour it is due. */
   const edges = (r: Round, hours: readonly number[], off = 500): Plan => [
     ...hours.map((h, i) => ({ h, t: Math.max(r.bands[i]?.over ?? COOL, r.gas ? off : COOL) })),
-    { h: r.by, t: r.gas ? off : COOL },
+    { h: due(r), t: r.gas ? off : COOL },
   ]
   const all: Record<string, Way> = {
     'as it opens': openingOf,
     'straight down': (r) => {
       const to = r.gas ? 500 : COOL
-      const at = (k: number) => ({ h: near(r.by * k, STEP), t: near(HOT - (HOT - to) * k, NOTCH) })
+      const at = (k: number) => ({
+        h: near(due(r) * k, STEP),
+        t: near(HOT - (HOT - to) * k, NOTCH),
+      })
       return [...Array.from({ length: r.bends }, (_, i) => at((i + 1) / (r.bends + 1))), at(1)]
     },
   }
@@ -190,7 +366,7 @@ describe('no lazy way (HS-15, GL-27)', () => {
         r.bends === 1 ? edges(r, [h], off) : null
     for (const off of heats)
       all[`the bend at the edge ${String(h)} before the end, off at ${String(off)}`] = (r) =>
-        r.bends === 1 ? edges(r, [r.by - h], off) : null
+        r.bends === 1 ? edges(r, [due(r) - h], off) : null
     for (let k = h + STEP; k <= 11; k += STEP)
       all[`the bends at the edges at ${String(h)} and ${String(k)}`] = (r) =>
         r.bends === 2 ? edges(r, [h, k]) : null
@@ -198,11 +374,11 @@ describe('no lazy way (HS-15, GL-27)', () => {
   for (const part of [0.3, 0.4, 0.5, 0.6, 0.7])
     for (const off of heats) {
       all[`the bend at the edge at ${String(part)} of it, off at ${String(off)}`] = (r) =>
-        r.bends === 1 ? edges(r, [near(r.by * part, STEP)], off) : null
+        r.bends === 1 ? edges(r, [near(due(r) * part, STEP)], off) : null
       for (const other of [0.5, 0.6, 0.7, 0.8])
         all[`the bends at the edges at ${String(part)} and ${String(other)} of it`] = (r) =>
           r.bends === 2 && other > part
-            ? edges(r, [near(r.by * part, STEP), near(r.by * other, STEP)])
+            ? edges(r, [near(due(r) * part, STEP), near(due(r) * other, STEP)])
             : null
     }
   const could = (r: Round, p: Plan): boolean => p.every((s, i) => moved(r, p, i, s) === p)
@@ -232,6 +408,21 @@ describe('no lazy way (HS-15, GL-27)', () => {
       expect(Math.max(...met.values()) / pool(level).length).toBeLessThan(0.25)
     }
   })
+})
+
+it('GL-30: nothing that a lesson draws is a stretch of a plan that wins, in any round (TS-35)', () => {
+  const legs = Object.values(LEGS).flatMap((l) =>
+    typeof l[0] === 'number' ? [l as readonly number[]] : (l as readonly (readonly number[])[]),
+  )
+  const shown = legs.map(
+    ([h = 0, t = 0, to = 0, down = 0]) => `${String(t - down)} in ${String(to - h)}`,
+  )
+  expect(shown).toContain('180 in 3')
+  for (const r of ALL)
+    for (const p of plans(r))
+      if (isRight(r, p))
+        for (const s of stretchesOf(p))
+          expect(shown).not.toContain(`${String(s.drop)} in ${String(s.hours)}`)
 })
 
 describe('which comes next (HS-14, GL-26)', () => {
@@ -276,7 +467,7 @@ describe('moving a dot (GL-03)', () => {
           expect([q.h % STEP, q.t % NOTCH]).toEqual([0, 0])
           expect(q.t).toBeGreaterThanOrEqual(COOL)
         })
-        expect(last(p)).toBeLessThanOrEqual(r.gas ? r.by : r.end)
+        expect(last(p)).toBeLessThanOrEqual(latest(r))
         if (!r.gas) expect(lastOf(p).t).toBe(COOL)
         expect(restore(r, JSON.parse(JSON.stringify({ round: r.id, plan: p }))).plan).toEqual(p)
       }
@@ -382,13 +573,27 @@ describe('what is said (GL-10 to GL-15)', () => {
   it('of two, only the one that it was too fast for', () => {
     const cup = at(3, 'cup+vase')
     expect(say(cup, [4, 700], [8, 100])).toBe(
-      'The cup cracked. It dropped 600° in 4 hours. That’s 150° an hour, and down here the cup can only take 100°.',
+      'The cup cracked. It dropped 600° in 4 hours. That’s 150° an hour, and down here it can only take 100°.',
     )
     expect(say(cup, [2, 700], [8, 100])).toBe(
-      'The vase cracked. It dropped 200° in 2 hours. That’s 100° an hour, and up here the vase can only take 50°.',
+      'The vase cracked. It dropped 200° in 2 hours. That’s 100° an hour, and up here it can only take 50°.',
+    )
+    // The run has gone on into what is too much for the other one too.
+    expect(say(cup, [6, 100], [8, 100])).toBe(
+      'The vase cracked. It dropped 800° in 6 hours. That’s about 133° an hour, and up here it can only take 50°.',
+    )
+    expect(say(cup, [4, 100], [8, 100])).toBe(
+      'The vase cracked. It dropped 800° in 4 hours. That’s 200° an hour, and up here it can only take 50°.',
+    )
+    expect(say(cup, [3, 150], [8, 100])).toBe(
+      'Both cracked. They dropped 750° in 3 hours. That’s 250° an hour. Up here the cup can take 200°, the vase 50°.',
+    )
+    // Each in a band of its own.
+    expect(say(at(3, 'bottle+vase: 200+50 to 800'), [4, 300], [9, 100])).toBe(
+      'Both cracked. They dropped 600° in 4 hours. That’s 150° an hour. The vase can take 50° up here and the bottle 100° down here.',
     )
     expect(say(cup, [0.5, 700], [8, 100])).toBe(
-      'Both cracked. They dropped 200° in half an hour. That’s 400° an hour, and up here the cup can only take 200° and the vase 50°.',
+      'Both cracked. They dropped 200° in half an hour. That’s 400° an hour. Up here the cup can take 200°, the vase 50°.',
     )
     expect(say(cup, [4, 700], [10, 100])).toBe(
       'Both whole, and ready at hour 10. They can’t cool any faster than that.',
@@ -410,8 +615,41 @@ describe('what is said (GL-10 to GL-15)', () => {
       'Whole. On its own it never dropped more than 100° in an hour.',
     )
     expect(plain(goalOf(first(4)))).toBe(
-      'The gas runs out at hour 6½. Cool the vase enough by then that it won’t crack on its own.',
+      'The gas runs out at hour 6½. Get the vase cool enough to cool by itself without cracking.',
     )
+  })
+  it('of the gas that goes off as early as it can', () => {
+    const r = first(5)
+    expect(plain(goalOf(r))).toBe(
+      'Gas costs money. Turn it off as early as you can, without cracking the bowl.',
+    )
+    expect(say(r, [2, 800], [5, 500])).toBe(
+      'Whole, and the gas was off at hour 5. It can’t go off any sooner.',
+    )
+    expect(say(r, [2, 800], [6.5, 400])).toBe(
+      'It came out whole, but the gas burned 1½ hours longer than it had to. How hot can the bowl be when the gas goes off?',
+    )
+    // Where it is as hot as it can be, it is only slow.
+    expect(say(r, [2, 800], [5.5, 500])).toBe(
+      'It came out whole, but the gas burned half an hour longer than it had to. The bowl can get that cool sooner.',
+    )
+    expect(say(r, [2, 800], [5, 600])).toBe(
+      'It cracked on its own. In the first hour with no gas it dropped from 600° to 475°. That’s 125°, and it can only take 100°.',
+    )
+  })
+  it('of its heats with no gas nothing, where the run never came to that (GL-41)', () => {
+    for (const level of [4, 5] as const) {
+      const r = first(level)
+      const [h, t] = level === 4 ? [4, 700] : [2, 800]
+      const at = (h1: number, h2: number, off: number): string =>
+        cameTo(r, [
+          { h: h1, t },
+          { h: h2, t: off },
+        ])
+      expect(at(1, 5, 500)).not.toContain('no gas')
+      expect(at(h, 5, 700)).toMatch(/no gas, hour by hour: 700°, 550°\.$/)
+      expect(at(h, 6, 500)).toMatch(/no gas, hour by hour: 500°, 400°, 325°, 269°\.$/)
+    }
   })
   it('of the limits', () => {
     const r = first(2)

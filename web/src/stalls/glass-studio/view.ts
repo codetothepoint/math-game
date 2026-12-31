@@ -24,7 +24,7 @@ import {
   type Spot,
   type Verdict,
 } from './rules.ts'
-import { heatNow, hopOf, runOf, still, type Show } from './run.ts'
+import { heatNow, hopOf, hourNow, runOf, still, type Show } from './run.ts'
 import {
   kilnArt,
   plaque,
@@ -81,6 +81,8 @@ function make(shop: Shop): ShopGame<Round> {
   /** GL-08: what has come out whole since the player came in. */
   const shelf: Done[] = []
   let shelved = false
+  /** How the keeper takes it, once all of it has been shown. */
+  let mood: 'calm' | 'glad' | 'sigh' = 'calm'
   let paints: readonly Paint[] = []
   let held: {
     readonly i: number
@@ -135,7 +137,7 @@ function make(shop: Shop): ShopGame<Round> {
     const rates =
       show && verdict?.kind === 'cracked' && show.bad !== null
         ? [verdict.at]
-        : show && verdict?.kind === 'whole' && show.stamp > 0
+        : show && (show.stamp > 0 || show.late > 0)
           ? all
           : []
     const [s] = now
@@ -159,7 +161,7 @@ function make(shop: Shop): ShopGame<Round> {
   }
 
   // ── drawing ──
-  function keeper(mood: 'calm' | 'glad' | 'sigh'): void {
+  function keeper(): void {
     const { maker } = studio()
     shop.people(
       maker
@@ -179,19 +181,21 @@ function make(shop: Shop): ShopGame<Round> {
       return
     }
     const [now, s, v] = [r(), studio(), show]
-    const hour = v?.now ?? 0
+    const hour = v ? hourNow(v) : 0
     const t = v ? heatNow(now, plan(), v) : 900
     const { maker, all } = s
     const pieces = now.pieces.map((piece, i) => ({
       piece,
       paint: paintOf(i),
       there: !v || hopOf(v, i, now.pieces.length) <= 0,
-      breaks: verdict?.kind === 'alone' || (verdict?.kind === 'cracked' && verdict.who.includes(i)),
+      breaks:
+        verdict?.kind === 'alone' ||
+        (verdict?.kind === 'cracked' && verdict.broke.some(({ who }) => who === i)),
     }))
     paint(
       on.kiln,
       kilnArt(s, {
-        ...{ pieces, t, hour: hour + (v?.cooled ?? 0) * 7, grown },
+        ...{ pieces, t, hour, next: (v?.cooled ?? 0) >= 1, grown },
         ...{ shake: v?.shake ?? 0, lines: v?.lines ?? 0, apart: v?.apart ?? 0, door: v?.door ?? 0 },
         // The burner is out once the gas is off, or when there is nothing left to keep warm.
         fire: now.gas ? hour < lastOf(plan()).h : !v || t > 100,
@@ -374,6 +378,7 @@ function make(shop: Shop): ShopGame<Round> {
       show = null
       held = null
       shelved = false
+      mood = 'calm'
       grown = 0
       graph1 = null
       first = isFirstEver(next) && kept === null
@@ -429,11 +434,12 @@ function make(shop: Shop): ShopGame<Round> {
           {
             at: end,
             show: () => {
-              keeper(right ? 'glad' : cracked ? 'sigh' : 'calm')
+              mood = right ? 'glad' : cracked ? 'sigh' : 'calm'
+              keeper()
             },
           },
         ],
-        told: cameTo(now, tried),
+        told: cameTo(now, tried, v),
         ...(cracked ? { again: BUTTON.melt[narrow(BUTTON.melt[0]) ? 1 : 0] } : {}),
       }
     },
@@ -443,8 +449,7 @@ function make(shop: Shop): ShopGame<Round> {
       held = null
       frame1 = studio1 = graph1 = null
       if (!round || !work) return
-      const kind = verdict?.kind
-      keeper(!show ? 'calm' : kind === 'whole' ? 'glad' : kind === 'late' ? 'calm' : 'sigh')
+      keeper()
       nameKeys()
       replan()
       draw()

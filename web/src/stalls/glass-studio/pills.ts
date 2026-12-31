@@ -4,7 +4,18 @@ import type { Point } from '../../town-games/stage.ts'
 import type { Rect } from '../shop/kind.ts'
 import { wide } from '../shop/pen.ts'
 import { curveOf, hoursAlone, namedAt } from './curve.ts'
-import { about, clamp, coolAt, crosses, meets, offAt, onPaper, round, type Graph } from './graph.ts'
+import {
+  about,
+  clamp,
+  coolAt,
+  crosses,
+  meets,
+  offAt,
+  onPaper,
+  round,
+  shutAt,
+  type Graph,
+} from './graph.ts'
 import { spotsOf, stretchesOf, type Plan, type Round } from './rules.ts'
 import { dropOf, rateOf } from './words.ts'
 
@@ -32,8 +43,8 @@ export function pillsOf(
   { rates = [], more = [], curve }: Around,
 ): readonly Pill[] {
   const spots = spotsOf(plan).map((s) => ({ x: g.x(s.h), y: g.y(s.t) }))
-  const { plot, size } = g
-  const shut = { x: g.x(r.by) - 1, y: plot.y, w: 2, h: plot.h }
+  const { size } = g
+  const shut = shutAt(g, r)
   const facts = [...g.words.map((w) => w.rect), ...(g.rule ? [g.rule] : [])]
   const keep: Rect[] = [
     ...more,
@@ -55,7 +66,10 @@ export function pillsOf(
   joined(spots)
   /** What a line from a pill to its stretch may not run through. */
   const words = [...facts]
-  if (r.gas) keep.push(offAt(g, plan))
+  if (r.gas) {
+    keep.push(offAt(g, plan))
+    words.push(offAt(g, plan))
+  }
   if (curve) {
     joined(curveOf(g, r, plan, 1))
     for (const d of hoursAlone(g, r, plan)) {
@@ -95,16 +109,22 @@ export function pillsOf(
     for (const { q, far } of ways) {
       if (far >= least) break
       let cost = far
-      if (meets(q, shut, 2)) cost += 16
+      if (shut && meets(q, shut, 2)) cost += 16
       for (const o of keep) if (meets(q, o, 3)) cost += 400
-      for (const o of out.values()) if (meets(q, o.rect, 5)) cost += 700
-      for (const o of facts) if (meets(q, o, 2)) cost += 800
+      for (const o of out.values()) if (meets(q, o.rect, 5)) cost += 1500
+      for (const o of facts) if (meets(q, o, 2)) cost += 2000
       if (cost >= least) continue
       for (const p of line)
         if (p.x > q.x - 5 && p.x < q.x + w + 5 && p.y > q.y - 5 && p.y < q.y + h + 5) cost += 26
       if (cost >= least) continue
       const near = { x: clamp(m.x, q.x, q.x + w), y: clamp(m.y, q.y, q.y + h) }
       for (const o of words) if (crosses(near, m, o)) cost += 150
+      // Nor may it run through another pill, or one through that.
+      for (const o of out.values()) {
+        const on = { x: clamp(o.on.x, o.rect.x, o.rect.x + o.rect.w), y: 0 }
+        on.y = clamp(o.on.y, o.rect.y, o.rect.y + o.rect.h)
+        if (crosses(near, m, o.rect) || crosses(on, o.on, q)) cost += 300
+      }
       if (cost < least) [least, best] = [cost, q]
     }
     return { rect: best, cost: least }

@@ -44,6 +44,12 @@ const numbers = (dial: Point & { readonly r: number }): Pick<Studio, 'hour' | 'h
   const y = dial.y + dial.r + size * 0.98
   return { hour: { x: dial.x, y }, heat: { x: dial.x, y: y + size * 1.62 }, size }
 }
+const plaqueWide = (words: string, size: number): number => wide(words, size) + size * 1.5
+/** The plaque of the shelf is where the first finished piece lands. */
+const shelfSign = (shelf: { readonly x: number }, size: number, y: number): Plaque => ({
+  ...{ words: SIGN.shelf, size, y },
+  x: shelf.x + plaqueWide(SIGN.shelf, size) / 2 + 3,
+})
 export function studioOf(s: Rect): Studio {
   if (s.h < 150 && s.w > s.h * 1.6) return along(s)
   if (s.w < 210) return narrow(s)
@@ -73,7 +79,7 @@ function low(s: Rect): Studio {
     ...{ all: s, kiln, eye, shelf, dial, ...numbers(dial) },
     plaques: [
       { words: SIGN.kiln, size: 15, x: dx, y: kiln.y + 7 },
-      { words: SIGN.shelf, size: 15, x: sx + shelf.w / 2, y: shelf.y + 15 },
+      shelfSign(shelf, 15, shelf.y + 15),
     ],
     maker: { x: mx, y: s.y + s.h - 19, k },
     rack: { x: sx, y: shelf.y + 33, w: shelf.w, h: s.y + s.h - 41 - shelf.y },
@@ -96,7 +102,7 @@ function full(s: Rect): Studio {
   const size = face ? 13 : 12
   const r = Math.min((top - kiln.y - 17) / 2, kiln.w * 0.28)
   const eye = { x: kiln.x + r + Math.min(16, 8 + r * 0.2), y: kiln.y + r + 12, r }
-  // Their head is under the plaque of the shelf.
+  // Their head is well under the shelf.
   const k = Math.min((feet - shelf.y - 11 - size * 1.5) / 128, (s.w * 0.36) / 52)
   const mx = s.x + s.w - Math.max(24 * k, (s.w * 0.36 - 8) / 2) - 2
   const dx = (eye.x + r + kiln.x + kiln.w) / 2 + 5
@@ -106,12 +112,12 @@ function full(s: Rect): Studio {
   const R = clamp((top - plaque - size * 0.75 - 52) / 2, 14, Math.min(30, Math.max(16, beside)))
   const y = plaque + size * 0.75
   const dial = face ? { x: dx, y: y + R + 4, r: R } : { x: dx, y: y - 3, r: 0 }
-  const shelfX = Math.min(mx, shelf.x + shelf.w - wide(SIGN.shelf, size) / 2 - size * 0.75 + 3)
   return {
     ...{ all: s, kiln, eye, shelf, dial, ...numbers(dial), rack: null },
     plaques: [
       { words: SIGN.kiln, size, x: dx, y: plaque },
-      { words: SIGN.shelf, size, x: shelfX, y: shelf.y + 6 + size * 0.5 },
+      // On the edge of the board, since the kiln stands right under it.
+      shelfSign(shelf, size, shelf.y + 6.5),
     ],
     maker: { x: mx, y: feet, k },
   }
@@ -147,14 +153,14 @@ function along(s: Rect): Studio {
     ...{ hour: { x, y: eye.y }, heat: { x, y: eye.y + high }, size: 12.5 },
     plaques: [
       { words: SIGN.kiln, size: 12, x, y: eye.y - high },
-      { words: SIGN.shelf, size: 12, x: shelf.x + shelf.w / 2, y: shelf.y + 14 },
+      shelfSign(shelf, 12, shelf.y + 14),
     ],
     ...{ shelf, maker: null, rack: null },
   }
 }
 /** A small sign of brass on two screws. */
 export function plaque({ x, y, size, words }: Plaque): string {
-  const w = wide(words, size) + size * 1.5
+  const w = plaqueWide(words, size)
   const h = size * 1.42
   return (
     box(x - w / 2 + 1.5, y - h / 2 + 2, w, h, 5, { fill: 'rgba(40,20,30,.35)' }) +
@@ -268,6 +274,8 @@ export interface Inside {
   }[]
   readonly t: number
   readonly hour: number
+  /** The day after: what cooled by itself is taken out. */
+  readonly next: boolean
   readonly shake: number
   readonly lines: number
   readonly apart: number
@@ -377,7 +385,13 @@ export function kilnArt(s: Studio, v: Inside): string {
     '</g>' +
     door +
     (dial.r > 0 ? clock(dial, v.hour) : '') +
-    plate(s.hour, SIGN.hour(hour), Math.max(12.2, s.size * 0.86), '#fffaf0', INK) +
+    plate(
+      s.hour,
+      v.next ? SIGN.next : SIGN.hour(hour),
+      Math.max(12.2, s.size * 0.86),
+      '#fffaf0',
+      INK,
+    ) +
     plate(
       s.heat,
       `${String(Math.round(v.t))}°`,

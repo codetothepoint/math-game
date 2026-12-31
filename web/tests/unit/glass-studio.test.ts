@@ -2,13 +2,21 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { People9 } from '../../src/places/world-09/people.js'
 import { hoursAlone, namedAt } from '../../src/stalls/glass-studio/curve.ts'
-import { coolAt, graphOf, meets, offAt, type Graph } from '../../src/stalls/glass-studio/graph.ts'
+import {
+  coolAt,
+  graphOf,
+  meets,
+  numbered,
+  offAt,
+  type Graph,
+} from '../../src/stalls/glass-studio/graph.ts'
 import { art } from '../../src/stalls/glass-studio/lessons.ts'
 import * as part from '../../src/stalls/glass-studio/open.ts'
 import { pillsOf } from '../../src/stalls/glass-studio/pills.ts'
 import { planOf } from '../../src/stalls/glass-studio/plan.ts'
 import { ROUNDS } from '../../src/stalls/glass-studio/rounds.ts'
 import {
+  heatAt,
   judge,
   lastOf,
   moved,
@@ -23,6 +31,7 @@ import type { Work } from '../../src/stalls/glass-studio/work.ts'
 import { LESSON_MS } from '../../src/stalls/bakery/view/lesson.js'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
 import type { Rect } from '../../src/stalls/shop/kind.ts'
+import { wide } from '../../src/stalls/shop/pen.ts'
 import { shapeOf } from '../../src/stalls/shop/shop.ts'
 import { calcAt } from '../../src/tools/place.ts'
 import { NONE, viewOf } from '../culture-stand.ts'
@@ -103,7 +112,7 @@ keepsTheRules(
     ...{ world: 9, cast: People9.CAST, board: true, live: true, long: 13 },
     openings: { 2: words.openingOf(first(2)) },
     called: { submit: COOL_IT, next: NEXT, again: AGAIN },
-    goalAlone: [4, 5],
+    goalAlone: [4],
     owned: ['Melt it and try again'],
     says: new RegExp(`${RIGHT.source}|${CRACKED.source}|${LATE.source}`),
   },
@@ -228,11 +237,10 @@ describe('what comes of it (§3)', () => {
       settle(g)
       const [, hour = '', half, heat = ''] = /hour (\d*)(½?)\|(\d+)°/.exec(layer(g)) ?? []
       const v = judge(r, openingOf(r))
-      if (v.kind !== 'cracked') throw new Error('it holds')
-      expect(Number(hour || 0) + (half ? 0.5 : 0)).toBe(1)
-      const s = openingOf(r)[0]
-      if (!s) throw new Error()
-      expect(Number(heat)).toBe(Math.round(900 - (900 - s.t) / s.h))
+      const at = Number(hour || 0) + (half ? 0.5 : 0)
+      // An hour into the first stretch, or an hour after the gas went off.
+      expect(at).toBe(v.kind === 'alone' ? lastOf(openingOf(r)).h + 1 : 1)
+      expect(Number(heat)).toBe(Math.round(heatAt(r, openingOf(r), at)))
       g.game.stop()
     }
   })
@@ -290,38 +298,114 @@ describe('what comes of it (§3)', () => {
 describe('the gas runs out (GL-22, GL-23)', () => {
   it('level 4 draws what it does on its own, and its heat every hour', () => {
     const g = start(first(4))
-    for (const t of ['500°', '400°', '325°', '269°', 'cools on its own', 'gas off'])
-      expect(layer(g)).toContain(t)
+    expect(layer(g)).toMatch(/\|700°\|.*\|550°\|438°\|353°\|290°\|cools on its own\|gas off/)
+    setPlan(g, [
+      { h: 4, t: 700 },
+      { h: 6, t: 500 },
+    ])
+    for (const t of ['500°', '400°', '325°', '269°']) expect(layer(g)).toContain(t)
   })
   it('level 5 draws none of it, has the rule with one live number, and draws it all once it has run', () => {
     const r = first(5)
     const g = start(r)
-    expect(layer(g)).toContain('100 +|400|×|(3/4)|hours')
-    expect(layer(g)).not.toMatch(/325°|cools on|269°/)
+    expect(layer(g)).toContain('100 + (|700|− 100)|×|(3/4)|hours')
+    expect(layer(g)).not.toMatch(/550°|cools on|438°|Gas runs out/)
     setPlan(g, [
-      { h: 1, t: 800 },
+      { h: 2, t: 800 },
       { h: 5, t: 600 },
     ])
-    expect(layer(g)).toContain('100 +|500|×|(3/4)|hours')
+    expect(layer(g)).toContain('100 + (|600|− 100)|×|(3/4)|hours')
     settle(g)
     expect(plain(g.line())).toBe(
       'It cracked on its own. In the first hour with no gas it dropped from 600° to 475°. That’s 125°, and it can only take 100°.',
     )
-    for (const t of ['475°', 'cools on its own']) expect(layer(g)).toContain(t)
+    expect(layer(g)).toContain('475°')
+    expect(g.said()).toContain('hour by hour: 600°, 475°.')
     // Given back, it is hidden again.
     g.press(AGAIN)
-    run(0.5)
+    run(0.7)
     expect(layer(g)).not.toMatch(/475°|cools on/)
-    // A crack before the gas goes off shows none of it either.
-    setPlan(g, openingOf(r))
+    // A crack before the gas goes off shows none of it either, and says none of it.
+    setPlan(g, [
+      { h: 1, t: 700 },
+      { h: 5, t: 500 },
+    ])
     settle(g)
     expect(g.line()).toMatch(/^It cracked here/)
-    expect(layer(g)).not.toMatch(/325°|cools on/)
+    expect(layer(g)).not.toMatch(/400°\|.*400°|325°|cools on/)
+    expect(g.said()).not.toMatch(/no gas|325/)
+  })
+  it('level 5: whole but later than it had to be is no right one, and shows what it did', () => {
+    const r = first(5)
+    const g = start(r)
+    const late: Plan = [
+      { h: 2, t: 800 },
+      { h: 7, t: 400 },
+    ]
+    setPlan(g, late)
+    settle(g)
+    expect(g.line()).toBe(
+      'It came out whole, but the gas burned 2 hours longer than it had to. How hot can the bowl be when the gas goes off?',
+    )
+    for (const t of ['325°', '269°', 'cools on its own']) expect(layer(g)).toContain(t)
+    expect(g.state()['fall']).toBe(1)
+    g.press('Again')
+    expect(planNow(g)).toEqual(late)
+  })
+  it('the day after, the kiln says how hot the rule has it then', () => {
+    for (const level of [4, 5] as const) {
+      const r = first(level)
+      const g = start(r)
+      const plan = best(r)
+      setPlan(g, plan)
+      settle(g)
+      const heat = Math.round(heatAt(r, plan, 24))
+      expect(heat).toBeGreaterThan(100)
+      expect(layer(g)).toContain(`next day|${String(heat)}°`)
+      g.game.stop()
+    }
   })
   it('says the rule to a screen reader, and not what it comes to', () => {
     const g = start(first(5))
-    expect(g.said()).toContain('100 plus 3/4 to the power of the hours')
-    expect(g.said()).not.toContain('325')
+    expect(g.said()).toContain('is 100 plus (700 minus 100) times 3/4 to the power of the hours')
+    expect(g.said()).not.toContain('550')
+  })
+})
+
+describe('a second tap (SH-04)', () => {
+  it.each([
+    ['Next', NEXT],
+    ['Again', AGAIN],
+  ] as const)('on %s doesn’t spend the round that comes', (_, name) => {
+    const g = start(vase())
+    settle(g)
+    g.press(name)
+    const id = (g.state()['unfinished'] as { id: string }).id
+    for (let n = 0; n < 3; n++) {
+      run(0.1)
+      g.press(COOL_IT)
+      expect(g.state()['unfinished']).toMatchObject({ id })
+      expect(g.labels().some((l) => COOL_IT.test(l))).toBe(true)
+    }
+    // A press after that is one.
+    run(0.4)
+    g.press(COOL_IT)
+    expect(g.state()['unfinished']).toBeNull()
+  })
+  it('and once a dot has moved nothing is held back', () => {
+    const g = start(vase())
+    settle(g)
+    g.press(NEXT)
+    g.key(DOT).node.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }),
+    )
+    g.press(COOL_IT)
+    expect(g.state()['unfinished']).toBeNull()
+  })
+  it('the first round that is opened can be tried at once', () => {
+    const g = start(vase())
+    g.press(COOL_IT)
+    expect(g.state()['unfinished']).toBeNull()
   })
 })
 
@@ -376,6 +460,33 @@ describe('by keys and by ear (GL-41)', () => {
     run(1)
     expect(svg(g)).toBe(now)
   })
+  it('the keeper is glad only once all of it has been shown, whatever the window does meanwhile', () => {
+    // The people have a canvas to be drawn on here.
+    const pen = new Proxy({}, { get: () => () => undefined, set: () => true })
+    const real = HTMLCanvasElement.prototype.getContext
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+      this: HTMLCanvasElement,
+      ...of: unknown[]
+    ) {
+      return /people|keeper/.test(this.id)
+        ? pen
+        : (real as (...a: unknown[]) => null).apply(this, of)
+    } as unknown as typeof real)
+    const seen = vi.spyOn(People9, 'draw').mockImplementation(() => undefined)
+    const g = start(vase())
+    setPlan(g, best(vase()))
+    const moods = (): (string | undefined)[] => {
+      seen.mockClear()
+      window.dispatchEvent(new Event('resize'))
+      run(0.1)
+      return [...new Set(seen.mock.calls.map(([, , pose]) => pose?.mood))]
+    }
+    g.press(COOL_IT)
+    run(1.5)
+    expect(moods()).toEqual(['calm'])
+    run(9)
+    expect(moods()).toContain('glad')
+  })
   it('its buttons say what they do now', () => {
     const g = start(first(3))
     expect(g.labels()).toContain('Cool them')
@@ -407,6 +518,59 @@ describe('on the graph (GL-02, GL-04, GL-40)', () => {
       expect(meets(calc, p.graph), window.join(' by ')).toBe(false)
       expect(meets(calc, p.buttons.submit)).toBe(false)
     }
+  })
+  it('there is room for the limits and the rule in every low window, with a notch or none', () => {
+    const notch = { top: 0, right: 47, bottom: 21, left: 47 }
+    for (let w = 568; w <= 940; w += 62)
+      for (let h = 320; h <= 420; h += 3)
+        for (const safe of [NONE, notch]) {
+          const p = planOf(viewOf([w, h], safe), shapeOf(w, h))
+          for (const level of [2, 3, 5] as const) {
+            const [r] = ROUNDS.pool(level)
+            if (!r) throw new Error('no round')
+            expect(() => graphOf(p.graph, p.notch, r), [w, h].join(' by ')).not.toThrow()
+          }
+        }
+  })
+  it('HS-20a: in small windows too it leaves the rule of level 5 to be copied', () => {
+    for (const window of [...PLAYED, [640, 360], [360, 640]] as const) {
+      const view = viewOf(window, NONE)
+      const { x, y, w, h } = calcAt(window[0], window[1], NONE)
+      const calc = { x: x * view.dp, y: y * view.dp, w: w * view.dp, h: h * view.dp }
+      for (const r of ROUNDS.pool(5)) {
+        const { rule } = at(window, r)
+        if (!rule) throw new Error('no rule')
+        // All but the words over it, which an open calculator lies on in a low upright window.
+        const head = 3 + rule.of * 1.15 * rule.head.length
+        const own = { ...rule, y: rule.y + head, h: rule.h - head }
+        expect(meets(calc, own), `${window.join(' by ')}: ${r.id}`).toBe(false)
+      }
+    }
+  })
+  it('the limits and the rule stand the same after a run as before it', () => {
+    for (const window of PLAYED)
+      for (const level of [3, 5] as const) {
+        const r = first(level)
+        const g = start(r, { window })
+        const column = (): string | undefined => g.root.querySelectorAll('#art > g')[2]?.innerHTML
+        const was = column()
+        setPlan(g, best(r))
+        settle(g)
+        expect(column()).toBe(was)
+        g.game.stop()
+      }
+  })
+  it('GL-02: the numbers of the hours never touch', () => {
+    for (const window of [...PLAYED, [320, 568], [360, 640], [568, 320], [640, 360]] as const)
+      for (const r of LEVELS.flatMap((l) => ROUNDS.pool(l))) {
+        const g = at(window, r)
+        const shown = numbered(g, r)
+        const gap = g.x(shown[1] ?? 0) - g.x(shown[0] ?? 0)
+        expect(
+          gap - wide(String(shown.at(-1)), g.size),
+          `${window.join(' by ')}: ${r.id}`,
+        ).toBeGreaterThan(3)
+      }
   })
   it('each limit says that it cracks, in its own band, past the last hour, in letters big enough', () => {
     for (const window of PLAYED)

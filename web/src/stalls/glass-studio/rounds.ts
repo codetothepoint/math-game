@@ -14,7 +14,7 @@ const bandsOf = (cuts: readonly number[], most: readonly (readonly number[])[]):
     most: Math.min(...each),
   }))
 type Bare = Pick<Round, 'level' | 'pieces' | 'bands' | 'by' | 'least'> & {
-  /** How far past `by` the graph goes. */
+  /** How far past `by` the graph goes, or where it ends in a round without one. */
   readonly past: number
   readonly bends?: 0
   readonly gas?: Gas
@@ -24,11 +24,12 @@ function made({ past, bends, gas, ...it }: Bare): Round {
   // GL-28: all of the round is in its id.
   const limits = bands.map((b) => `${b.each.join('+')} to ${String(b.over)}`).join(', ')
   const alone = gas ? `, then ${gas.keeps.join('/')}${gas.ruled ? ' by rule' : ''}` : ''
+  const due = by === null ? '' : `, by ${String(by)}`
   return Object.freeze({
     ...it,
-    id: `${pieces.join('+')}: ${limits}, by ${String(by)}${alone}`,
+    id: `${pieces.join('+')}: ${limits}${due}${alone}`,
     bends: bends ?? (level === 2 ? 2 : 1),
-    end: Math.min(12, Math.ceil(by) + past),
+    end: Math.min(12, Math.ceil(by ?? 0) + past),
     gas: gas ?? null,
   })
 }
@@ -77,19 +78,34 @@ const two = (
     ),
     ...{ least, by: least + 1, past: 1 },
   })
-/** Levels 4 and 5: the gas runs out. */
+/** Level 4: the gas runs out. `opens`: how hot it is then in the plan that the round opens with. */
 const gas = (
-  level: 4 | 5,
   piece: Piece,
   cut: number,
   [up, down]: Two,
   keeps: Gas['keeps'],
   safe: number,
   [least, by]: Two,
+  opens: number,
 ): Round =>
   made({
-    ...{ level, pieces: [piece], bands: bandsOf([cut], [[up], [down]]), least, by, past: 4 },
-    gas: { keeps, safe, ruled: level === 5 },
+    ...{ level: 4, pieces: [piece], bands: bandsOf([cut], [[up], [down]]), least, by, past: 4 },
+    gas: { keeps, safe, ruled: false, opens: { h: by, t: opens } },
+  })
+/** Level 5: the gas goes off as early as it can. The graph is as long as that needs, in one of two lengths, and says no more of it. */
+const rule = (
+  piece: Piece,
+  cut: number,
+  [up, down]: Two,
+  keeps: Gas['keeps'],
+  safe: number,
+  least: number,
+  [h, t]: readonly [hour: number, heat: number],
+): Round =>
+  made({
+    ...{ level: 5, pieces: [piece], bands: bandsOf([cut], [[up], [down]]), least, by: null },
+    past: least > 5 ? 12 : 10,
+    gas: { keeps, safe, ruled: true, opens: { h, t } },
   })
 
 type Step = 0 | 1 | 2
@@ -98,10 +114,12 @@ interface Pool {
   readonly first: Round
   readonly steps: Readonly<Record<Step, readonly Round[]>>
 }
-const [THREE_QUARTERS, HALF, THREE_FIFTHS] = [
-  [3, 4],
+const [HALF, THREE_FIFTHS, TWO_THIRDS, THREE_QUARTERS, FOUR_FIFTHS] = [
   [1, 2],
   [3, 5],
+  [2, 3],
+  [3, 4],
+  [4, 5],
 ] as const
 const POOLS: Readonly<Record<Level, Pool>> = {
   1: {
@@ -177,7 +195,7 @@ const POOLS: Readonly<Record<Level, Pool>> = {
       1: [
         two(600, 'pitcher', [150, 200], 'bowl', [100, 250], 5.5),
         two(700, 'bottle', [40, 250], 'pitcher', [80, 100], 11),
-        two(800, 'cup', [100, 100], 'paperweight', [25, 200], 11),
+        two(800, 'cup', [100, 120], 'paperweight', [25, 200], 10),
         two(800, 'bottle', [200, 100], 'vase', [50, 150], 9),
         two(700, 'vase', [40, 200], 'cup', [100, 120], 10),
       ],
@@ -191,55 +209,55 @@ const POOLS: Readonly<Record<Level, Pool>> = {
     },
   },
   4: {
-    first: gas(4, 'vase', 700, [50, 100], THREE_QUARTERS, 500, [6, 6.5]),
+    first: gas('vase', 700, [50, 100], THREE_QUARTERS, 500, [6, 6.5], 700),
     steps: {
       0: [
-        gas(4, 'pitcher', 700, [100, 200], THREE_QUARTERS, 700, [2, 3]),
-        gas(4, 'plate', 700, [100, 100], THREE_QUARTERS, 500, [4, 4.5]),
-        gas(4, 'cup', 700, [50, 150], THREE_QUARTERS, 700, [4, 5]),
-        gas(4, 'bottle', 600, [50, 150], THREE_QUARTERS, 600, [6, 7]),
-        gas(4, 'bowl', 700, [100, 100], HALF, 300, [6, 7]),
+        gas('pitcher', 700, [100, 200], THREE_QUARTERS, 700, [2, 3], 500),
+        gas('plate', 600, [50, 100], THREE_QUARTERS, 500, [7, 7.5], 700),
+        gas('cup', 700, [50, 150], THREE_QUARTERS, 700, [4, 5], 800),
+        gas('bottle', 600, [50, 150], THREE_QUARTERS, 600, [6, 7], 800),
+        gas('bowl', 500, [100, 120], HALF, 300, [6, 7], 500),
       ],
       1: [
-        gas(4, 'bottle', 700, [50, 150], HALF, 400, [6, 6.5]),
-        gas(4, 'cup', 800, [50, 200], HALF, 500, [3.5, 4]),
-        gas(4, 'plate', 700, [100, 150], HALF, 400, [4, 4.5]),
-        gas(4, 'paperweight', 800, [50, 100], HALF, 300, [7, 7.5]),
-        gas(4, 'vase', 600, [50, 200], THREE_QUARTERS, 600, [6, 6.5]),
+        gas('bottle', 700, [50, 150], HALF, 400, [6, 6.5], 500),
+        gas('cup', 800, [50, 200], HALF, 500, [3.5, 4], 650),
+        gas('plate', 700, [100, 150], HALF, 400, [4, 4.5], 600),
+        gas('paperweight', 800, [50, 100], HALF, 300, [7, 7.5], 450),
+        gas('vase', 600, [50, 200], THREE_QUARTERS, 600, [6, 6.5], 700),
       ],
       2: [
-        gas(4, 'pitcher', 700, [50, 200], THREE_FIFTHS, 600, [4.5, 5]),
-        gas(4, 'vase', 700, [80, 100], THREE_FIFTHS, 350, [6, 6.5]),
-        gas(4, 'bowl', 700, [50, 120], THREE_FIFTHS, 400, [6.5, 7]),
-        gas(4, 'plate', 800, [100, 200], THREE_FIFTHS, 600, [2, 2.5]),
-        gas(4, 'cup', 600, [150, 200], HALF, 500, [2.5, 3]),
+        gas('pitcher', 700, [50, 200], THREE_FIFTHS, 600, [4.5, 5], 650),
+        gas('vase', 700, [80, 100], THREE_FIFTHS, 350, [6, 6.5], 400),
+        gas('bowl', 700, [50, 120], THREE_FIFTHS, 400, [6.5, 7], 600),
+        gas('plate', 800, [100, 200], THREE_FIFTHS, 600, [2, 2.5], 800),
+        gas('cup', 600, [150, 200], HALF, 500, [2.5, 3], 650),
       ],
     },
   },
   5: {
-    first: gas(5, 'bowl', 700, [100, 100], THREE_QUARTERS, 500, [4, 5]),
+    first: rule('bowl', 800, [50, 100], THREE_QUARTERS, 500, 5, [5, 700]),
     steps: {
       0: [
-        gas(5, 'vase', 700, [50, 200], HALF, 500, [5, 5.5]),
-        gas(5, 'pitcher', 700, [100, 150], HALF, 400, [4, 5]),
-        gas(5, 'cup', 600, [50, 150], THREE_QUARTERS, 600, [6, 6.5]),
-        gas(5, 'bottle', 700, [80, 150], THREE_QUARTERS, 700, [3, 3.5]),
-        gas(5, 'plate', 700, [50, 150], THREE_QUARTERS, 700, [4, 5]),
+        rule('vase', 700, [50, 200], HALF, 500, 5, [6, 600]),
+        rule('pitcher', 700, [100, 150], HALF, 400, 4, [7, 300]),
+        rule('cup', 700, [50, 150], THREE_QUARTERS, 700, 4, [7, 600]),
+        rule('bottle', 800, [50, 100], FOUR_FIFTHS, 600, 4, [6, 700]),
+        rule('plate', 800, [50, 100], HALF, 300, 7, [9, 500]),
       ],
       1: [
-        gas(5, 'paperweight', 800, [50, 100], THREE_QUARTERS, 500, [5, 5.5]),
-        gas(5, 'bowl', 600, [100, 200], HALF, 500, [3.5, 4]),
-        gas(5, 'vase', 700, [50, 100], HALF, 300, [8, 8.5]),
-        gas(5, 'cup', 800, [100, 100], HALF, 300, [6, 6.5]),
-        gas(5, 'plate', 600, [150, 150], THREE_FIFTHS, 450, [3, 3.5]),
+        rule('paperweight', 800, [50, 100], TWO_THIRDS, 400, 6, [9, 250]),
+        rule('bowl', 500, [100, 150], FOUR_FIFTHS, 600, 3, [6, 400]),
+        rule('vase', 700, [50, 150], TWO_THIRDS, 550, 5, [5, 700]),
+        rule('cup', 700, [50, 200], THREE_FIFTHS, 600, 4.5, [7, 450]),
+        rule('plate', 600, [50, 100], THREE_QUARTERS, 500, 7, [8, 550]),
       ],
       2: [
-        gas(5, 'pitcher', 700, [80, 120], THREE_FIFTHS, 400, [5, 5.5]),
-        gas(5, 'vase', 800, [50, 100], THREE_FIFTHS, 350, [6.5, 7]),
-        gas(5, 'bottle', 600, [50, 200], THREE_FIFTHS, 600, [6, 6.5]),
-        gas(5, 'cup', 700, [100, 200], THREE_FIFTHS, 600, [2.5, 3]),
-        gas(5, 'paperweight', 700, [50, 100], [2, 3], 400, [7, 7.5]),
-        gas(5, 'bowl', 700, [50, 80], [4, 5], 500, [6.5, 7]),
+        rule('pitcher', 700, [80, 150], HALF, 400, 4.5, [6, 500]),
+        rule('vase', 800, [50, 120], FOUR_FIFTHS, 700, 3, [6, 550]),
+        rule('bottle', 700, [80, 100], TWO_THIRDS, 400, 5.5, [8, 300]),
+        rule('cup', 600, [80, 150], THREE_FIFTHS, 450, 5, [7, 400]),
+        rule('paperweight', 700, [50, 80], FOUR_FIFTHS, 500, 6.5, [6, 700]),
+        rule('bowl', 700, [80, 100], HALF, 300, 6.5, [9, 200]),
       ],
     },
   },

@@ -2,6 +2,7 @@
 import {
   COOL,
   judge,
+  latest,
   NOTCH,
   STEP,
   type Plan,
@@ -13,7 +14,7 @@ import { run, type Stand } from './shop-stand.ts'
 
 /** Every plan on the grid. `skip`: those that go no further than a stretch that cracks are left out. */
 export function* plans(r: Round, skip = true): Generator<Plan> {
-  const last = r.gas ? r.by : r.end
+  const last = latest(r)
   function* go(i: number, before: Spot, so: readonly Spot[]): Generator<Plan> {
     const end = i === r.bends
     for (let h = before.h + STEP; h <= last; h += STEP)
@@ -33,7 +34,7 @@ export function find(r: Round, kind: Verdict['kind']): Plan | null {
   for (const p of plans(r)) {
     if (judge(r, p).kind !== kind) continue
     const off = p.slice(0, -1).reduce((a, s, i) => a + Math.abs(s.t - (r.bands[i]?.over ?? s.t)), 0)
-    const far = off / 50 + Math.abs((p.at(-1)?.h ?? 0) - r.by) * 0.3
+    const far = off / 50 + Math.abs((p.at(-1)?.h ?? 0) - (r.by ?? r.least + 1)) * 0.3
     if (far < least) [best, least] = [p, far]
   }
   return best
@@ -44,7 +45,7 @@ export const NEXT = /^Next (piece|two)$/
 export const AGAIN = /^(Again|Melt it( and try again)?)$/
 export const RIGHT = /^(Whole|Both whole)/
 export const CRACKED = /^(It cracked|The \w+ cracked|Both cracked)/
-export const LATE = /came out whole, but at hour/
+export const LATE = /came out whole, but (at hour|the gas burned)/
 /** Where the dots of the plan stand, as their buttons say. */
 export const planNow = (g: Stand): Plan =>
   g.all(DOT).map((b) => {

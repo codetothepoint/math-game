@@ -20,18 +20,20 @@ export interface Gas {
   readonly safe: number
   /** GL-23: the curve isn't drawn before the run, and its rule is written out in its place. */
   readonly ruled: boolean
+  /** Where the gas goes off in the plan that the round opens with. */
+  readonly opens: Spot
 }
 export interface Round {
   readonly id: string
   readonly level: Level
   /** What is in the kiln: one piece, or two. */
   readonly pieces: readonly Piece[]
-  /** From the hottest down. In every round the lowest limit up high is below the one under it. */
+  /** From the hottest down. In every round the lowest limit up high is below the one under it, and no piece has the same one twice. */
   readonly bands: readonly Band[]
   readonly bends: 0 | 1 | 2
-  /** When the shop opens, or the gas runs out. */
-  readonly by: number
-  /** The fewest hours that any plan can do it in. */
+  /** When the shop opens, or the gas runs out. At level 5 neither does: there the gas is to go off as early as it can. */
+  readonly by: number | null
+  /** The fewest hours that any plan can do it in: until it can be held, or the gas goes off. */
   readonly least: number
   /** The last hour on the graph. */
   readonly end: number
@@ -58,10 +60,13 @@ export const lastOf = (plan: Plan): Spot => plan.at(-1) ?? START
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
 const snap = (v: number, by: number): number => Math.round(v / by) * by
 
-/** GL-05: what a round opens with: a straight way down, which looks sensible, and cracks. */
+/** The latest that the last dot can be: at level 5 two hours of the curve are always on the graph. */
+export const latest = (r: Round): number => (r.gas ? (r.by ?? r.end - 2) : r.end)
+/** GL-05: what a round opens with: a straight way down, which looks sensible, and isn't right. */
 export function openingOf(r: Round): Plan {
-  if (r.bends === 0) return [{ h: Math.floor(r.by / 2), t: COOL }]
-  const last: Spot = { h: r.by, t: r.gas ? 500 : COOL }
+  const by = r.by ?? r.end
+  if (r.bends === 0) return [{ h: Math.floor(by / 2), t: COOL }]
+  const last: Spot = r.gas?.opens ?? { h: by, t: COOL }
   const n = r.bends + 1
   const bends = Array.from({ length: r.bends }, (_, i): Spot => {
     const k = (i + 1) / n
@@ -79,7 +84,7 @@ export function moved(r: Round, plan: Plan, i: number, to: Spot): Plan {
   if (!was) return plan
   const before = plan[i - 1] ?? START
   const after = plan[i + 1]
-  const h = clamp(snap(to.h, STEP), before.h + STEP, after ? after.h - STEP : r.gas ? r.by : r.end)
+  const h = clamp(snap(to.h, STEP), before.h + STEP, after ? after.h - STEP : latest(r))
   const t = !after && !r.gas ? COOL : clamp(snap(to.t, NOTCH), after?.t ?? COOL, before.t)
   return was.h === h && was.t === t ? plan : plan.map((s, j) => (j === i ? { h, t } : s))
 }
@@ -106,15 +111,18 @@ export const stretchesOf = (plan: Plan): readonly Stretch[] =>
     const from = plan[i - 1] ?? START
     return { from, to, drop: from.t - to.t, hours: to.h - from.h }
   })
+export interface Broke {
+  readonly who: number
+  readonly most: number
+  readonly where: 'up' | 'between' | 'down' | 'anywhere'
+}
 export type Verdict =
   | {
       readonly kind: 'cracked'
       /** Which stretch. */
       readonly at: number
-      /** Which pieces. */
-      readonly who: readonly number[]
-      readonly band: Band
-      readonly where: 'up' | 'between' | 'down' | 'anywhere'
+      /** Which pieces, the first to crack first: the least it could take of the bands it had come to, and where that is. */
+      readonly broke: readonly Broke[]
     }
   | {
       readonly kind: 'alone'
@@ -131,19 +139,30 @@ export type Verdict =
       readonly most: number
     }
 
+/** GL-10: how far into a stretch that was too steep the run stops: on a tick of the plan. */
+export const stopIn = (s: Stretch): number => Math.min(s.hours, s.hours < 2 ? STEP : 1)
+/**
+ * GL-11: what has cracked in a stretch by where the run stops. The lowest limit of all only grows on the way down, so if anything
+ * cracks in a stretch, something does so at its start; the other piece may crack at once too, or in the next band.
+ */
+function brokeIn(r: Round, s: Stretch): readonly Broke[] {
+  const last = r.bands.length - 1
+  const out: Broke[] = []
+  const until = s.from.t - (s.drop * stopIn(s)) / s.hours
+  for (const [n, band] of r.bands.entries()) {
+    if (s.from.t <= band.over || until >= band.under) continue
+    const where = last === 0 ? 'anywhere' : n === 0 ? 'up' : n === last ? 'down' : 'between'
+    band.each.forEach((most, who) => {
+      if (s.drop > most * s.hours && !out.some((b) => b.who === who)) out.push({ who, most, where })
+    })
+  }
+  return out
+}
 /** GL-10 to GL-14. */
 export function judge(r: Round, plan: Plan): Verdict {
   for (const [at, s] of stretchesOf(plan).entries()) {
-    // A stretch goes down from its start, and the limits only grow on the way down: if anything cracks in a stretch, it does so at
-    // once. The run stops there, so what would have cracked later is whole.
-    for (const [n, band] of r.bands.entries()) {
-      const inside = s.from.t > band.over && s.to.t < band.under
-      if (!inside || s.drop <= band.most * s.hours) continue
-      const who = band.each.flatMap((most, k) => (s.drop > most * s.hours ? [k] : []))
-      const last = r.bands.length - 1
-      const where = last === 0 ? 'anywhere' : n === 0 ? 'up' : n === last ? 'down' : 'between'
-      return { kind: 'cracked', at, who, band, where }
-    }
+    const broke = brokeIn(r, s)
+    if (broke.length) return { kind: 'cracked', at, broke }
   }
   const off = lastOf(plan)
   const { gas } = r
@@ -155,11 +174,14 @@ export function judge(r: Round, plan: Plan): Verdict {
       const { most } = bandAt(r, alone(gas, off.t, hour))
       if (from - to > most) return { kind: 'alone', hour, from, to, most }
     }
-    return { kind: 'whole', ready: off.h, fastest: false, most: heat(0) - heat(1) }
+    // With no hour that it is due, any later than it has to be is late.
+    return off.h > (r.by ?? r.least)
+      ? { kind: 'late', ready: off.h }
+      : { kind: 'whole', ready: off.h, fastest: r.by === null, most: heat(0) - heat(1) }
   }
   // It is ready the first time it is at 100°.
   const ready = plan.find((s) => s.t <= COOL)?.h ?? off.h
-  return ready > r.by
+  return ready > (r.by ?? r.least)
     ? { kind: 'late', ready }
     : { kind: 'whole', ready, fastest: ready <= r.least, most: 0 }
 }

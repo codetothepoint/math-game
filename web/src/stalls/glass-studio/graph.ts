@@ -46,6 +46,8 @@ export interface Graph {
         readonly head: readonly string[]
         readonly of: number
         readonly rows: 1 | 2
+        /** From the first row to the second. */
+        readonly down: number
       })
     | null
   /** Where the words of the limits begin, and how low each band reaches there: a band too low for its words is deeper there. */
@@ -127,6 +129,7 @@ interface Column {
     readonly size: number
     readonly of: number
     readonly rows: 1 | 2
+    readonly down: number
     readonly h: number
   } | null
 }
@@ -158,30 +161,32 @@ export function graphOf(all: Rect, notch: Point | null, r: Round): Graph {
   let best: (Column & { readonly cost: number }) | null = null
   const most = notch ? right - edge : Math.min(plot.w * 0.47, 190)
   for (const [form, brief] of [
-    ['long', false],
-    ['long', true],
-    ['short', true],
-    ['list', true],
+    ['long', 0],
+    ['long', 1],
+    ['short', 1],
+    ['list', 1],
+    ['list', 2],
   ] as const)
     for (const z of [size, size - 1, 13, 12.5, 12]) {
       if (z < 12 || z > size) continue
       const big = small || z < 13 ? clamp(z * 1.15, 13.5, 15.5) : clamp(z * 1.25, 16, 20)
       for (let w = 56; w <= most - 8; w += 8) {
-        if (brief && form === 'long' && !r.gas?.ruled) continue
+        if (brief && !r.gas?.ruled && (form === 'long' || brief > 1)) continue
         const lines = r.bands.map((_, i) => saidIn(r, i, w, z, big, form))
         let real = Math.max(...lines.flat().map(wideOf))
         let rule: Column['rule'] = null
         if (r.gas?.ruled) {
           const room = Math.max(w, real)
-          let its = Math.min(z + 1, (room * z) / ruleWide(z))
-          const rows = its < 12 ? 2 : 1
-          if (rows > 1) its = 12
+          const fits = (rows: 1 | 2): number => Math.min(z + 1, (room * z) / ruleWide(z, rows))
+          const rows = fits(1) < 12 ? 2 : 1
+          // In two rows it is as small and as close as it can be where the words of the limits need the height.
+          const [its, row] = rows === 1 || !brief ? [Math.max(12, fits(rows)), 1.7] : [12, 1.45]
           if (ruleWide(its, rows) > room + 1) continue
           const [of, across] = [Math.max(12, z - 1), Math.max(w, real) - 4]
           const lines = SIGN.rule.map((t) => wrapped(t, across, of))
-          const head = lines[brief ? 1 : 0] ?? []
-          const h = head.length * of * 1.15 + its * (rows * 1.45 + 0.15) + 7
-          rule = { head, size: its, of, rows, h }
+          const head = lines[brief] ?? []
+          const h = head.length * of * 1.15 + its * (1.6 + (rows - 1) * row) + 7
+          rule = { head, size: its, of, rows, down: rows > 1 ? its * row : 0, h }
           real = Math.max(real, ruleWide(its, rows) + 12, ...head.map((t) => wide(t, of) + 10))
         }
         if (real > most - 6) continue
@@ -199,7 +204,7 @@ export function graphOf(all: Rect, notch: Point | null, r: Round): Graph {
         const cost =
           (rule && rule.rows > 1 ? 60 : 0) +
           (form === 'short' ? 90 : form === 'list' ? 400 : 0) +
-          (brief ? 30 : 0) +
+          brief * 30 +
           (size - z) * 12 +
           // Beside the buttons all of the column is theirs.
           (notch
@@ -238,6 +243,7 @@ export function graphOf(all: Rect, notch: Point | null, r: Round): Graph {
           size: best.rule.size,
           of: best.rule.of,
           rows: best.rule.rows,
+          down: best.rule.down,
         }
       : null
   return {
@@ -252,18 +258,27 @@ export function graphOf(all: Rect, notch: Point | null, r: Round): Graph {
 
 /** What is up the side: as much of it as there is room for before the sign. */
 export const heatName = (g: Graph, r: Round): string =>
-  SIGN.heat.find((s) => g.all.x + 9 + wide(s, g.size) + 8 < signAt(g, r).x) ??
+  SIGN.heat.find((s) => g.all.x + 9 + wide(s, g.size) + 8 < (signAt(g, r)?.x ?? g.edge)) ??
   SIGN.heat.at(-1) ??
   ''
+/** GL-02: each hour has its number, or where those would touch every second one does. */
+export const numbered = (g: Graph, r: Round): readonly number[] => {
+  const by = g.x(1) - g.x(0) < wide(String(r.end), g.size) + 4 ? 2 : 1
+  return Array.from({ length: Math.floor(r.end / by) + 1 }, (_, i) => i * by)
+}
 /** What is along the bottom: after its last number, or where the paper is cut away there, before its first. */
 export function hourName(g: Graph, r: Round): { readonly words: string; readonly before: boolean } {
   const room = g.edge - 1 - (g.x(r.end) + wide(String(r.end), g.size) / 2 + 6)
   const words = SIGN.hours.find((s) => wide(s, g.size) < room)
   return words ? { words, before: false } : { words: SIGN.hours.at(-1) ?? '', before: true }
 }
-/** The sign over the hour that the round is about. */
-export function signAt(g: Graph, r: Round): Rect {
+/** The line down the hour that the round is about, for all that keeps off it. */
+export const shutAt = (g: Graph, r: Round): Rect | null =>
+  r.by === null ? null : { x: g.x(r.by) - 1, y: g.plot.y, w: 2, h: g.plot.h }
+/** The sign over that hour. */
+export function signAt(g: Graph, r: Round): Rect | null {
   const { plot, size, edge } = g
+  if (r.by === null) return null
   const h = size * 1.55
   const w = wide(SIGN.by(r), size) + size * 1.9
   const most = g.notch ? edge - 5 : edge
@@ -316,13 +331,14 @@ export function coolAt(
   }
   return null
 }
-/** Levels 4 and 5: "gas off", under its dot, or beside it where there is no room under it. */
+/** Levels 4 and 5: "gas off", under its dot, or beside it where there is no room under it. It keeps off the numbers up the side. */
 export function offAt(g: Graph, plan: Way): Rect {
   const s = lastOf(plan)
   const w = wide(SIGN.off, g.size)
   const [x, y] = [g.x(s.h), g.y(s.t)]
   const h = g.size * 1.15
-  return y + g.r + h + 4 > g.y(COOL)
-    ? { x: x - g.r - w - 5, y: y - h - 1, w, h }
-    : { x: x - w + 3, y: y + g.r + 2, w, h }
+  const least = g.plot.x + 3
+  if (y + g.r + h + 4 <= g.y(COOL)) return { x: Math.max(least, x - w + 3), y: y + g.r + 2, w, h }
+  const beside = x - g.r - w - 5
+  return { x: beside < least ? x + g.r + 5 : beside, y: y - h - 1, w, h }
 }

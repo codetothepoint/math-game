@@ -1,5 +1,5 @@
-// The Glass Studio's lessons (specs/stalls/w09-glass-studio.md GL-30, GL-31): bits of the graph with one thing to see on each. The
-// curve's numbers are ones that no round has (TS-35).
+// The Glass Studio's lessons (specs/stalls/w09-glass-studio.md GL-30, GL-31): bits of the graph with one thing to see on each. Their
+// numbers are ones that no round has (TS-35).
 import type { LessonArt } from '../bakery/view/lesson.js'
 import { MEANS } from '../shop/hollow.ts'
 import type { Rect } from '../shop/kind.ts'
@@ -64,25 +64,39 @@ const over = (x: number, y: number, z: number, a: string, b: string, inks: P2): 
 type P2 = readonly [string, string]
 type Step = (i: number, gap?: number, ms?: number) => number
 
-/** GL-30, step 1: the same drop, in one hour and in four. */
+/** From one hour and heat to another. */
+type Leg = readonly [h: number, t: number, to: number, down: number]
+/** Every stretch that a page draws: what a round's plan is made of, but none that any round has. */
+export const LEGS = {
+  quick: [0.5, 700, 1.5, 520],
+  slow: [2.5, 700, 5.5, 520],
+  one: [0, 900, 3, 720],
+  plan: [
+    [0, 900, 3, 810],
+    [3, 810, 4, 350],
+    [4, 350, 8, 180],
+  ],
+} as const satisfies Readonly<Record<string, Leg | readonly Leg[]>>
+const drawn = (n: Net, [h, t, to, down]: Leg): readonly [P, P] => [
+  [n.x(h), n.y(t)],
+  [n.x(to), n.y(down)],
+]
+const said = ([h, t, to, down]: Leg): readonly [drop: string, hours: string] => [
+  `${String(t - down)}°`,
+  to - h === 1 ? '1 hour' : `${String(to - h)} hours`,
+]
+/** GL-30, step 1: the same drop, in one hour and in three. */
 function slow(r: Rect, size: number, step: Step): string {
-  const n = net(r, 7, 500, 700, size)
-  const a: readonly P[] = [
-    [n.x(0.5), n.y(700)],
-    [n.x(1.5), n.y(500)],
-  ]
-  const b: readonly P[] = [
-    [n.x(2.5), n.y(700)],
-    [n.x(6.5), n.y(500)],
-  ]
-  const [one, four] = ['200° in 1 hour', '200° in 4 hours']
-  const w = wide(four, size) / 2
+  const n = net(r, 6, 500, 700, size)
+  const [a, b] = [drawn(n, LEGS.quick), drawn(n, LEGS.slow)]
+  const [one, three] = [said(LEGS.quick).join(' in '), said(LEGS.slow).join(' in ')]
+  const w = wide(three, size) / 2
   return (
     n.svg +
     see(step(0), cord(a, RED) + ends(a)) +
     see(step(1), tag(n.x(1.2) + wide(one, size) / 2 + 20, n.y(560), one, size, RED)) +
     see(step(2), cord(b, COOL) + ends(b)) +
-    see(step(3), tag(Math.min(n.x(3.7) + w + 24, n.x(7) - w - 10), n.y(662), four, size, COOLER))
+    see(step(3), tag(Math.min(n.x(3.4) + w + 24, n.x(6) - w - 10), n.y(662), three, size, COOLER))
   )
 }
 /** The stretch at the left, and what it comes to beside it, or under it where the page is narrow. */
@@ -101,14 +115,12 @@ const halves = (inner: Rect): { readonly g: Rect; readonly mid: P; readonly z: n
 /** Step 2: how far it fell over how long it took. */
 function divide(inner: Rect, size: number, step: Step): string {
   const { g, mid, z } = halves(inner)
-  const n = net(g, 5, 500, 900, size, 200)
-  const [p, q]: readonly [P, P] = [
-    [n.x(0), n.y(900)],
-    [n.x(4), n.y(700)],
-  ]
-  const under = '4 hours'
+  const n = net(g, 4, 500, 900, size, 200)
+  const [p, q] = drawn(n, LEGS.one)
+  const [fall, under] = said(LEGS.one)
+  const rate = '= 60° an hour'
   const w = wide(under, z) + 12
-  const x0 = mid[0] - (w + 8 + wide('= 50° an hour', z)) / 2
+  const x0 = mid[0] - (w + 8 + wide(rate, z)) / 2
   const fell = path(`M${f(p[0])} ${f(p[1])}V${f(q[1])}`, { ink: MEANS.much, w: 4 })
   const took = path(`M${f(p[0])} ${f(q[1])}H${f(q[0])}`, { ink: MEANS.times, w: 4 })
   const big = size * 1.1
@@ -119,29 +131,30 @@ function divide(inner: Rect, size: number, step: Step): string {
     ends([p, q]) +
     see(
       step(1),
-      text(n.x(0) + 9, (p[1] + q[1]) / 2 + 9, big, '200°', {
+      text(n.x(0) + 9, (p[1] + q[1]) / 2 + 9, big, fall, {
         ...{ at: 'start', fill: MEANS.much, halo: SHEET },
       }) +
         text((p[0] + q[0]) / 2, q[1] + size * 1.05, big, under, { fill: MEANS.times, halo: SHEET }),
     ) +
-    see(step(2), over(x0, mid[1], z, '200°', under, [MEANS.much, MEANS.times])) +
-    see(step(3), text(x0 + w + 8, mid[1], z, '= 50° an hour', { at: 'start' }))
+    see(step(2), over(x0, mid[1], z, fall, under, [MEANS.much, MEANS.times])) +
+    see(step(3), text(x0 + w + 8, mid[1], z, rate, { at: 'start' }))
   )
 }
-/** Step 3: slow over all, and yet with one steep stretch in it. */
+/** Step 3: slow overall, and yet with one steep stretch in it. */
 function stretch(r: Rect, size: number, step: Step): string {
   const n = net(r, 8, 100, 900, size, 200)
   const at = (h: number, t: number): P => [n.x(h), n.y(t)]
-  const plan = [at(0, 900), at(3, 800), at(4, 300), at(8, 100)]
-  const words = '500° in 1 hour'
+  const [, steep] = LEGS.plan
+  const plan = [at(0, 900), ...LEGS.plan.map(([, , to, down]) => at(to, down))]
+  const words = said(steep).join(' in ')
   return (
     n.svg +
     see(
       step(1),
-      path(M([at(0, 900), at(8, 100)]), {
+      path(M([at(0, 900), at(8, 180)]), {
         ...{ ink: '#4a5f96', w: 3.2, more: 'stroke-dasharray="3 8"' },
       }) +
-        text(n.x(5.5) + 6, n.y(390), size, 'over all', {
+        text(n.x(5.5) + 12, n.y(400), size, 'overall', {
           fill: '#33477c',
           halo: SHEET,
           at: 'start',
@@ -184,9 +197,9 @@ function own(inner: Rect, size: number, step: Step): string {
   s += ends([0, 1, 2, 3].map((h): P => [n.x(h), n.y(alone(h))]))
   // How its rule is read, for one hour.
   const parts: readonly (readonly [string, string?])[] = [
-    ['100 + '],
-    [String(LEFT.from), MEANS.much],
-    [' × '],
+    ['100 + ('],
+    [String(alone(0)), MEANS.much],
+    [' − 100) × '],
     ['1/2', MEANS.every],
     [` = ${String(alone(1))}°`],
   ]
@@ -214,8 +227,8 @@ function named(inner: Rect, z: number, step: Step): string {
     see(step(0), over(cx - w / 2, cy - z * 0.2, z, a, b, [MEANS.much, MEANS.times])) +
     see(
       step(1),
-      over(cx - z * 4.6, cy + z * 3.1, z, '200°', '4 hours', [MEANS.much, MEANS.times]) +
-        text(cx + z * 0.1, cy + z * 3.1, z, '= 50° an hour', { at: 'start' }),
+      over(cx - z * 4.6, cy + z * 3.1, z, ...said(LEGS.one), [MEANS.much, MEANS.times]) +
+        text(cx + z * 0.1, cy + z * 3.1, z, '= 60° an hour', { at: 'start' }),
     )
   )
 }
@@ -235,12 +248,14 @@ function slope(r: Rect, size: number, step: Step): string {
       step(1),
       path(`M${f(p[0])} ${f(p[1])}V${f(q[1])}`, { ink: MEANS.much, w: 4 }) +
         path(`M${f(p[0])} ${f(q[1])}H${f(q[0])}`, { ink: MEANS.times, w: 4 }) +
-        text(p[0] - 7, (p[1] + q[1]) / 2, size, 'down', {
-          at: 'end',
-          fill: MEANS.much,
-          halo: SHEET,
-        }) +
-        text((p[0] + q[0]) / 2, q[1] + size * 0.95, size, 'across', {
+        ['down', `${String(alone(1) - alone(3))}°`]
+          .map((t, i) =>
+            text(p[0] - 7, (p[1] + q[1]) / 2 + size * 1.15 * (i - 0.5), size, t, {
+              ...{ at: 'end', fill: MEANS.much, halo: SHEET },
+            }),
+          )
+          .join('') +
+        text((p[0] + q[0]) / 2, q[1] + size * 0.95, size, 'across 2 hours', {
           fill: MEANS.times,
           halo: SHEET,
         }),

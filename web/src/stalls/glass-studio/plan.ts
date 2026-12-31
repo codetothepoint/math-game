@@ -87,7 +87,7 @@ export function planOf(view: View, shape: Shape): Plan {
   const base = { ...split, ...head, play: rect(whole.x, from, whole.w, whole.y + whole.h - from) }
   // The studio beside the graph.
   if (shape === 'wide' || (whole.h < 560 && whole.w >= 460)) {
-    const [roomy, lowest] = [whole.w > 760, whole.h < 340]
+    const [roomy, lowest] = [whole.w > 760, whole.h < 356]
     const col = roomy ? clamp(whole.w * 0.178, 158, 186) : clamp(whole.w * 0.22, 118, 150)
     const cut = lowest ? lowCorner(learnHow, right, 216, c) : corner(learnHow, right, col, from, c)
     // In the narrowest of the lowest windows the graph needs all there is.

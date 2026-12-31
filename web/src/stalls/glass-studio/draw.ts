@@ -12,6 +12,7 @@ import {
   heatName,
   hourName,
   meets,
+  numbered,
   offAt,
   PIC,
   round,
@@ -132,8 +133,10 @@ export function paper(g: Graph, r: Round, paints: readonly Paint[]): string {
     `<clipPath id="plot"><path d="${inner}"/></clipPath><g clip-path="url(#plot)">`
   // Each band from its upper edge down, the lower ones over the upper.
   const turn = [g.x(r.end) + 5, g.side - 3] as const
+  const upTo = (i: number): string =>
+    `M${f(plot.x)} ${f(g.y(r.bands[i]?.over ?? COOL))}H${f(Math.min(...turn))}`
   const top = (i: number): string =>
-    `M${f(plot.x)} ${f(g.y(r.bands[i]?.over ?? COOL))}H${f(Math.min(...turn))}L${f(Math.max(...turn))} ${f(g.deep[i] ?? base)}H${f(right)}`
+    `${upTo(i)}L${f(Math.max(...turn))} ${f(g.deep[i] ?? base)}H${f(right)}`
   r.bands.forEach((_, i) => {
     const [fill] = tintOf(r, i)
     s +=
@@ -147,9 +150,9 @@ export function paper(g: Graph, r: Round, paints: readonly Paint[]): string {
     lines += `M${f(plot.x)} ${f(g.y(t))}H${f(g.x(r.end))}`
   for (let h = 0; h <= r.end; h++) lines += `M${f(g.x(h))} ${f(g.y(HOT))}V${f(base)}`
   s += path(lines, { ink: '#7b5f6a', w: 1.1, more: 'stroke-opacity=".3"' })
-  // Where one band ends and the next begins.
+  // Where one band ends and the next begins, as far as the graph goes: past that only their colors meet, where their words need it.
   r.bands.slice(0, -1).forEach((_, i) => {
-    s += path(top(i), {
+    s += path(upTo(i), {
       ink: tintOf(r, i)[1],
       w: 2,
       more: 'stroke-dasharray="7 5" stroke-opacity=".75"',
@@ -183,10 +186,8 @@ export function paper(g: Graph, r: Round, paints: readonly Paint[]): string {
   const blue = { fill: '#3b4f86' } as const
   let ticks = ''
   for (let h = 0.5; h < r.end; h++) ticks += `M${f(g.x(h))} ${f(y)}v3.6`
-  for (let h = 0; h <= r.end; h++) {
-    ticks += `M${f(g.x(h))} ${f(y)}v6`
-    s += text(g.x(h), under, size, String(h), blue)
-  }
+  for (let h = 0; h <= r.end; h++) ticks += `M${f(g.x(h))} ${f(y)}v6`
+  for (const h of numbered(g, r)) s += text(g.x(h), under, size, String(h), blue)
   s += path(ticks, { ink: INK, w: 1.6 })
   const { words, before } = hourName(g, r)
   s += before
@@ -197,8 +198,10 @@ export function paper(g: Graph, r: Round, paints: readonly Paint[]): string {
 /** The door of the shop, or the gas, at its hour. */
 function sign(g: Graph, r: Round): string {
   const { size } = g
+  const its = signAt(g, r)
+  if (!its || r.by === null) return ''
   const at = g.x(r.by)
-  const { x, y, w, h } = signAt(g, r)
+  const { x, y, w, h } = its
   const [ink, fill] = r.gas ? ['#a4471a', '#ffe3c4'] : ['#3b4f86', '#e4ecfb']
   const icon = r.gas
     ? flame(x + size * 0.82, y + h * 0.8, size / 19)
@@ -240,7 +243,8 @@ export function planArt(g: Graph, r: Round, plan: Plan, k: Look, pills: readonly
   let s = `<linearGradient id="cools" gradientUnits="userSpaceOnUse" x1="0" y1="${f(g.y(HOT))}" x2="0" y2="${f(g.y(COOL))}"><stop offset="0" stop-color="#ffa62b"/><stop offset=".4" stop-color="#e8572a"/><stop offset=".72" stop-color="#a8456a"/><stop offset="1" stop-color="#3f86a8"/></linearGradient>`
   if (k.late > 0) {
     const end = plan.find((q) => q.t <= COOL) ?? off
-    const [x0, x1] = [g.x(r.by), g.x(r.by) + (g.x(end.h) - g.x(r.by)) * k.late]
+    const from = g.x(r.by ?? r.least)
+    const [x0, x1] = [from, from + (g.x(end.h) - from) * k.late]
     s += box(x0, g.y(HOT), x1 - x0, g.y(COOL) - g.y(HOT), 0, {
       fill: '#5b6fae',
       more: 'fill-opacity=".22"',
@@ -258,6 +262,7 @@ export function planArt(g: Graph, r: Round, plan: Plan, k: Look, pills: readonly
   if (k.fell !== null) s += red(curveOf(g, r, plan, 0.125).slice(k.fell * 8, k.fell * 8 + 9))
   // Pills, each tied to its stretch where it can't stand right by it.
   const good = k.stamp > 0
+  let [ties, own] = ['', '']
   pills.forEach((p, i) => {
     const bad = k.bad === i
     const { x, y, w, h } = p.rect
@@ -266,8 +271,8 @@ export function planArt(g: Graph, r: Round, plan: Plan, k: Look, pills: readonly
     const ink = bad ? RED : good ? GREEN : INK
     if (far > 15) {
       const tie = M([near, towards(p.on, near, 5 / far)])
-      s += path(tie, { ink: '#fff', w: 5 }) + path(tie, { ink, w: 2.2 })
-      s += dot(p.on.x, p.on.y, 3, { fill: ink })
+      ties += path(tie, { ink: '#fff', w: 5 }) + path(tie, { ink, w: 2.2 })
+      ties += dot(p.on.x, p.on.y, 3, { fill: ink })
     }
     const [what = '', rate] = p.lines
     const inner =
@@ -279,13 +284,14 @@ export function planArt(g: Graph, r: Round, plan: Plan, k: Look, pills: readonly
       }) +
       text(0, rate ? -h * 0.21 : 0, g.size, what, { fill: rate ? '#5d4d6b' : INK }) +
       (rate ? text(0, h * 0.2, g.size * 1.12, rate, { fill: ink }) : '')
-    s += put(
+    own += put(
       x + w / 2,
       y + h / 2,
       good ? 1 + 0.25 * Math.sin(Math.PI * Math.min(1, k.stamp)) : 1,
       inner,
     )
   })
+  s += ties + own
   // The start stays where it is, and is white; the yellow ones can be taken.
   s += dot(g.x(0), g.y(HOT), 6.5, { fill: '#fff', ink: INK, w: 2.6 })
   plan.forEach((q, i) => {
@@ -322,7 +328,7 @@ export function planArt(g: Graph, r: Round, plan: Plan, k: Look, pills: readonly
           { fill: BLUE, halo: '#fff' },
         )
     }
-    const named = k.curve >= r.end || k.fell !== null || k.live ? namedAt(g, r, plan) : null
+    const named = k.curve >= r.end ? namedAt(g, r, plan) : null
     named?.lines.forEach((l, i) => {
       s += text(
         named.rect.x + named.rect.w / 2,
@@ -363,8 +369,7 @@ function knob(p: Point, r: number, held: boolean, flat: boolean): string {
 export function ruleCard(g: Graph, r: Round, plan: Plan): string {
   const { rule } = g
   if (!rule || !r.gas) return ''
-  const { x, y, w, h, size, head, of, rows } = rule
-  const down = rows > 1 ? size * 1.45 : 0
+  const { x, y, w, h, size, head, of, rows, down } = rule
   return (
     box(x, y, w, h, 8, { fill: '#fffdf6', ink: MEANS.times, w: 2 }) +
     head

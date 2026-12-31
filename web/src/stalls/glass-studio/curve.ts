@@ -3,7 +3,7 @@
 import type { Point } from '../../town-games/stage.ts'
 import type { Rect } from '../shop/kind.ts'
 import { wide } from '../shop/pen.ts'
-import { about, clamp, crosses, meets, offAt, round, type Graph } from './graph.ts'
+import { about, clamp, crosses, meets, offAt, round, shutAt, type Graph } from './graph.ts'
 import { alone, COOL, lastOf, NOTCH, spotsOf, type Plan, type Round } from './rules.ts'
 import { SIGN } from './words.ts'
 
@@ -40,25 +40,29 @@ export function hoursAlone(g: Graph, r: Round, plan: Plan): readonly Hour[] {
   if (!knob) return []
   const taken: Rect[] = [offAt(g, plan), round(knob, g.r), ...rest.map((p) => round(p, 5))]
   const right = Math.min(g.edge, g.side) - 1
+  let full = false
   return dots.map((at, k): Hour => {
     const t = alone(gas, off.t, k)
     const w = wide(`${String(Math.round(t))}°`, g.size)
-    // Over its dot to the right, or where the next one is in the way, under it to the left.
+    // Over its dot to the right, and at the end of the graph a little to the left and higher, off the curve. Only where the next one
+    // is in the way of all that, under it to the left. From the third hour on it is over its dot or not there, nor any after it.
     const ways: readonly Point[] =
       k === 0
         ? [{ x: at.x - w / 2 + 12, y: at.y - g.r - g.size * 1.25 }]
         : [
             { x: at.x - w / 2 + 5, y: at.y - h - 7 },
             { x: at.x + 6, y: at.y - h - 3 },
+            { x: Math.min(at.x, right - w - 1), y: at.y - h - 9 },
             { x: at.x - w - 3, y: at.y + 5 },
             { x: at.x - w / 2 - 4, y: at.y + 8 },
-          ]
-    const spots = k > 4 || (g.cramped && k === 0) ? [] : ways.map((p) => ({ ...p, w, h }))
+          ].slice(0, k > 2 ? 3 : 5)
+    const spots = k > 4 || full || (g.cramped && k === 0) ? [] : ways.map((p) => ({ ...p, w, h }))
     const word =
       spots.find(
         (q) => q.x + w < right && q.y + h < g.y(COOL) + 2 && !taken.some((o) => meets(q, o)),
       ) ?? null
     if (word) taken.push(word)
+    else if (k > 2) full = true
     return { at, t, word }
   })
 }
@@ -89,7 +93,7 @@ function find(g: Graph, r: Round, plan: Plan): Named | null {
     ...(g.rule ? [about(g.rule, 3)] : []),
   ]
   const [under, right] = [g.y(COOL) - 2, Math.min(g.edge, g.side) - 2]
-  const shut = { x: g.x(r.by) - 1, y: plot.y, w: 2, h: plot.h }
+  const shut = shutAt(g, r)
   let best: Named | null = null
   let least = Infinity
   for (const lines of SIGN.alone) {
@@ -109,7 +113,7 @@ function find(g: Graph, r: Round, plan: Plan): Named | null {
           const from = line[i]
           if (from && crosses(from, p, about(q, 6))) cost += 200
         }
-        if (meets(q, shut, 2)) cost += 12
+        if (shut && meets(q, shut, 2)) cost += 12
         if (cost < least) [least, best] = [cost, { rect: q, lines }]
       }
   }

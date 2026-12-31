@@ -3,7 +3,9 @@ import type { LessonPage } from '../bakery/logic/copy.ts'
 import {
   heatAt,
   judge,
+  lastOf,
   stretchesOf,
+  type Broke,
   type Plan,
   type Round,
   type Spot,
@@ -26,7 +28,7 @@ export function rateOf(s: Stretch): string {
 export const SIGN = {
   heat: ['Heat of the glass, °F', 'Glass heat, °F', 'Heat, °F'],
   hours: ['hours in the kiln', 'kiln hours', 'hours'],
-  /** Over the hour that the round is about. */
+  /** Over the hour that the round is about, where there is one. */
   by: (r: Round): string => (r.gas ? 'Gas runs out' : 'Shop opens'),
   rate: (n: number): string => `${String(n)}° an hour`,
   /** Over all the limits, in the lowest windows, where there is no room for the words of each. */
@@ -34,10 +36,16 @@ export const SIGN = {
   cool: ['100°: cool enough to hold', 'cool enough to hold', 'cool enough'],
   off: 'gas off',
   alone: [['cools on its own'], ['cools on', 'its own']],
-  /** Over the rule of the curve; the second where there is no room for the first. */
-  rule: ['Its heat after the gas goes off:', 'Heat after gas off:'],
+  /** Over the rule of the curve; the others where there is no room for the first. */
+  rule: [
+    'Its heat, hours after the gas goes off:',
+    'Heat, hours after gas off:',
+    'Heat, hours later:',
+  ],
   exponent: 'hours',
   hour: (h: number): string => `hour ${hourOf(h)}`,
+  /** On the kiln's clock, when what was left to cool by itself is taken out. */
+  next: 'next day',
   held: (s: Spot): string => `hour ${hourOf(s.h)}, ${String(s.t)}°`,
   kiln: 'Kiln',
   shelf: 'Finished',
@@ -58,10 +66,13 @@ export function limitOf(r: Round, i: number, short = false): string {
 // ── the goal ──
 const theOf = (r: Round): string => r.pieces.map((p) => `the ${p}`).join(' and ')
 const both = (r: Round): boolean => r.pieces.length > 1
-export const goalOf = (r: Round): string =>
-  r.gas
-    ? `The gas runs out at hour ${hourOf(r.by)}. Cool ${theOf(r)} enough by then that it won’t\u00a0crack on\u00a0its\u00a0own.`
-    : `Cool ${theOf(r)} before the shop opens, without\u00a0cracking\u00a0${both(r) ? 'either' : 'it'}.`
+export function goalOf(r: Round): string {
+  if (!r.gas)
+    return `Cool ${theOf(r)} before the shop opens, without\u00a0cracking\u00a0${both(r) ? 'either' : 'it'}.`
+  return r.by === null
+    ? `Gas costs money. Turn it off as early as you\u00a0can, without cracking ${theOf(r).replace(' ', '\u00a0')}.`
+    : `The gas runs out at hour ${hourOf(r.by)}. Get ${theOf(r)} cool enough to cool by\u00a0itself without\u00a0cracking.`
+}
 /** GL-06: what the big buttons say. */
 export const BUTTON = {
   cool: (r: Round): string => (both(r) ? 'Cool them' : 'Cool it'),
@@ -78,14 +89,19 @@ export const OPENING = 'Drag the yellow dot to plan how it cools. Then press Coo
 
 // ── what came of it (§3) ──
 const RESULT = {
-  cracked: (what: string, they: string, drop: string, rate: string, place: string, takes: string) =>
-    `${what} ${they} dropped ${drop}. That’s ${rate} an hour, and ${place}${takes}.`,
+  cracked: (what: string, they: string, drop: string, rate: string, takes: string) =>
+    `${what} ${they} dropped ${drop}. That’s ${rate} an hour${takes}.`,
   alone: (first: boolean, from: number, to: number, most: number) =>
     `It cracked on its own. In ${first ? 'the first' : 'one'} hour with no gas it dropped from ${String(from)}° to ${String(to)}°. That’s ${String(from - to)}°, and it can only take ${String(most)}°.`,
   late: (many: boolean, ready: number, by: number) =>
     `${many ? 'Both' : 'It'} came out whole, but at hour ${hourOf(ready)}. The shop opened at ${hourOf(by)}.`,
+  /** The gas was on for too long: `cool`, because it was left on until the glass was less hot than it had to be. */
+  long: (piece: string, over: number, cool: boolean) =>
+    `It came out whole, but the gas burned ${hoursOf(over)} longer than it had to. ${cool ? `How hot can the ${piece} be when the gas goes off?` : `The ${piece} can get that cool sooner.`}`,
   held: (most: number) =>
     `Whole. On its own it never dropped more than ${String(most)}° in an hour.`,
+  early: (off: number) =>
+    `Whole, and the gas was off at hour ${hourOf(off)}. It can’t go off any sooner.`,
   whole: (many: boolean, ready: number, fastest: boolean) =>
     `${many ? 'Both whole' : 'Whole'}, and ready at hour ${hourOf(ready)}.${fastest ? ` ${many ? 'They' : 'Glass'} can’t cool any faster than that.` : ''}`,
 } as const
@@ -95,32 +111,39 @@ const PLACE = {
   down: 'down here ',
   anywhere: '',
 } as const
+/** What could be taken where it cracked: of one piece, or of two, which may have cracked in different bands. */
+function takesOf(r: Round, [a, b]: readonly Broke[]): string {
+  if (!a) return ''
+  const name = (it: Broke): string => r.pieces[it.who] ?? ''
+  const most = (it: Broke): string => `${String(it.most)}°`
+  if (!b) return `, and ${PLACE[a.where]}it can only take ${most(a)}`
+  const up = PLACE[a.where]
+  return a.where === b.where
+    ? `. ${up.charAt(0).toUpperCase()}${up.slice(1)}the ${name(a)} can take ${most(a)}, the ${name(b)} ${most(b)}`
+    : `. The ${name(a)} can take ${most(a)} ${up}and the ${name(b)} ${most(b)} ${PLACE[b.where].trim()}`
+}
 export function lineOf(r: Round, plan: Plan, v: Verdict = judge(r, plan)): string {
-  const name = (i: number): string => r.pieces[i] ?? ''
   switch (v.kind) {
     case 'cracked': {
       const s = stretchesOf(plan)[v.at]
-      if (!s) return ''
-      const [one = 0, other] = v.who
-      const takes = (i: number): string =>
-        `the ${name(i)} can only take ${String(v.band.each[i] ?? 0)}°`
-      const [what, limit] = !both(r)
-        ? ['It cracked here.', `it can only take ${String(v.band.most)}°`]
-        : other === undefined
-          ? [`The ${name(one)} cracked.`, takes(one)]
-          : [
-              'Both cracked.',
-              `${takes(one)} and the ${name(other)} ${String(v.band.each[other] ?? 0)}°`,
-            ]
-      const they = other === undefined ? 'It' : 'They'
-      return RESULT.cracked(what, they, dropOf(s), rateOf(s), PLACE[v.where], limit)
+      const [one, other] = v.broke
+      if (!s || !one) return ''
+      const what = !both(r)
+        ? 'It cracked here.'
+        : other
+          ? 'Both cracked.'
+          : `The ${r.pieces[one.who] ?? ''} cracked.`
+      return RESULT.cracked(what, other ? 'They' : 'It', dropOf(s), rateOf(s), takesOf(r, v.broke))
     }
     case 'alone':
       return RESULT.alone(v.hour === 0, v.from, v.to, v.most)
     case 'late':
-      return RESULT.late(both(r), v.ready, r.by)
+      return r.gas
+        ? RESULT.long(r.pieces[0] ?? '', v.ready - r.least, lastOf(plan).t < r.gas.safe)
+        : RESULT.late(both(r), v.ready, r.by ?? r.least)
     case 'whole':
-      return r.gas ? RESULT.held(v.most) : RESULT.whole(both(r), v.ready, v.fastest)
+      if (!r.gas) return RESULT.whole(both(r), v.ready, v.fastest)
+      return v.fastest ? RESULT.early(v.ready) : RESULT.held(v.most)
   }
 }
 
@@ -160,21 +183,25 @@ const limitsSaid = (r: Round): string =>
 /** What is on the graph, after the goal and what to do. */
 export const told = (r: Round, plan: Plan): string => {
   const { gas } = r
+  const off = String(lastOf(plan).t)
   const end = gas
     ? gas.ruled
-      ? `So many hours after the gas goes off, its heat is 100 plus ${gas.keeps.join('/')} to the power of the hours, times what it was over 100° then.`
+      ? `Its heat, hours after the gas goes off, is 100 plus (${off} minus 100) times ${gas.keeps.join('/')} to the power of the hours, where ${off} is how hot it is when the gas goes off.`
       : `With no gas, its heat over 100° is ${gas.keeps.join('/')} of what it was an hour before.`
-    : `The shop opens at hour ${hourOf(r.by)}.`
+    : `The shop opens at hour ${hourOf(r.by ?? r.least)}.`
   return `${goalOf(r)} It starts at 900°. ${limitsSaid(r)} ${end} The plan now: ${stretchesOf(plan).map(dropOf).join(', then ')}.`
 }
-/** Every stretch and what it comes to an hour, before what the keeper says. */
-export function cameTo(r: Round, plan: Plan): string {
+/**
+ * Every stretch and what it comes to an hour, before what the keeper says. How it cooled with no gas is said only where the run came
+ * to that, and as far as it was whole: at level 5 nobody has seen it yet.
+ */
+export function cameTo(r: Round, plan: Plan, v: Verdict = judge(r, plan)): string {
   const all = stretchesOf(plan).map((s) => `${dropOf(s)}, ${rateOf(s)} an hour`)
-  const { gas } = r
-  const last = plan.at(-1)
+  const { h } = lastOf(plan)
+  const hours = v.kind === 'alone' ? v.hour + 2 : 4
   const tail =
-    gas && last
-      ? ` Then with no gas, hour by hour: ${[0, 1, 2, 3].map((k) => `${String(Math.round(heatAt(r, plan, last.h + k)))}°`).join(', ')}.`
+    r.gas && v.kind !== 'cracked'
+      ? ` Then with no gas, hour by hour: ${Array.from({ length: hours }, (_, k) => `${String(Math.round(heatAt(r, plan, h + k)))}°`).join(', ')}.`
       : ''
   return `The plan was ${all.join(', then ')}.${tail}`
 }
@@ -184,7 +211,7 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
   [
     {
       head: 'A big drop can still be a slow one.',
-      text: 'Both fell 200°. One took four times as long.',
+      text: 'Both fell 180°. One took three times as long.',
     },
     {
       head: 'Degrees dropped ÷ hours it took = degrees an hour.',
@@ -192,11 +219,11 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
     },
     {
       head: 'Look at each stretch by itself.',
-      text: '800° in 8 hours is 100° an hour over all. Yet one stretch in it is far steeper.',
+      text: '720° in 8 hours is 90° an hour overall. Yet one stretch in it is far steeper.',
     },
     {
       head: 'On its own it cools along a curve.',
-      text: 'It drops the most in its first hour. The less hot it is, the less it drops.',
+      text: 'It drops the most in its first hour, and less in each hour after that.',
     },
   ],
   [
@@ -206,7 +233,7 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
     },
     {
       head: 'It is a slope',
-      text: 'It is the *slope* of the straight line between two points of the graph.',
+      text: 'It is the *slope* of the straight line between two points. Going down, the slope is negative: −120. We say how fast it drops, 120° an hour.',
     },
     {
       head: 'What it hides',
