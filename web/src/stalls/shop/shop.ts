@@ -832,7 +832,7 @@ export function openShop<R extends Round>(
     const key = [from.x, from.y, to.x, to.y, W, H].map(f).join(' ')
     if (way0?.key !== key) {
       const { left, top } = box.getBoundingClientRect()
-      const words = wordsIn(art, { x: left, y: top }).map((w) => w.at)
+      const words = [art, lineG].flatMap((g) => wordsIn(g, { x: left, y: top }).map((w) => w.at))
       way0 = { key, way: wayOf(from, to, words, { x: 0, y: 0, w: W, h: H }) }
     }
     return way0.way
