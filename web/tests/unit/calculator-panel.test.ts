@@ -1,4 +1,4 @@
-// The calculator's panel, in the two shops that make way for it by a rule of their own (specs/stalls/w09-hollow-shops.md HS-20 to HS-22).
+// The calculator, in the two shops whose rules are typed into it as they are written (specs/stalls/w09-hollow-shops.md HS-20 to HS-21a).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { REFUSES } from '../../src/tools/calculator.ts'
 import { ROUNDS as RUMORS } from '../../src/stalls/rumor-mill/rounds.ts'
@@ -41,8 +41,8 @@ const at = (g: Stand): readonly [number, number] => {
   return [Math.round(x), Math.round(y)]
 }
 /** By its head, down and to the left. */
-const drag = (g: Stand): void => {
-  g.dragPanel(-50, 24)
+const drag = (g: Stand, by = -50): void => {
+  g.dragPanel(by, 24)
 }
 const written = (g: Stand): string => g.display()
 
@@ -53,36 +53,42 @@ for (const shop of SHOPS)
       [830, 830],
       [400, 860],
     ] as const) {
-      it(`HS-20: opens where the shop makes way for it, wherever it was dragged, in ${window.join(' by ')}`, () => {
+      it(`HS-20: stays where it was dragged, put away and got back too, in ${window.join(' by ')}`, () => {
         const g = opened(shop, window)
         const first = at(g)
-        drag(g)
-        expect(at(g)).not.toEqual(first)
-        // It stays there while it is used,
+        // away from the edge it opens at
+        const by = first[0] < 10 ? 50 : -50
+        drag(g, by)
+        const there = at(g)
+        expect(there).toEqual([first[0] + by, first[1] + 24])
         g.press('5')
-        expect(at(g)).not.toEqual(first)
-        // and not when it has been put away.
+        expect(at(g)).toEqual(there)
         g.press(CLOSE)
         g.press(NAME)
-        expect(at(g)).toEqual(first)
-        // The same button puts it away and gets it back.
-        drag(g)
+        expect(at(g)).toEqual(there)
+        // The notepad in between too.
+        g.press('Notepad')
         g.press(NAME)
-        g.press(NAME)
-        expect(at(g)).toEqual(first)
+        expect(at(g)).toEqual(there)
       })
     }
-    it('HS-20: a turned phone has it where that makes way for it', () => {
+    it('HS-20: a turned phone has it where it opens, and one that is only sized again leaves it', () => {
       const other = opened(shop, [830, 600])
       const want = at(other)
       other.game.stop()
       const g = opened(shop, [830, 830])
       drag(g)
-      const turned = (): DOMRect => new DOMRect(0, 0, 830, 600)
-      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(turned)
-      vi.spyOn(SVGElement.prototype, 'getBoundingClientRect').mockImplementation(turned)
-      window.dispatchEvent(new Event('resize'))
-      run(1)
+      const there = at(g)
+      const sized = (h: number): void => {
+        const turned = (): DOMRect => new DOMRect(0, 0, 830, h)
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(turned)
+        vi.spyOn(SVGElement.prototype, 'getBoundingClientRect').mockImplementation(turned)
+        window.dispatchEvent(new Event('resize'))
+        run(1)
+      }
+      sized(830)
+      expect(at(g)).toEqual(there)
+      sized(600)
       expect(at(g)).toEqual(want)
     })
     for (const calm of [false, true])

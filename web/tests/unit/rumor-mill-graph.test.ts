@@ -59,7 +59,7 @@ describe('the graph (RM-11 to RM-14)', () => {
         ROUNDS.pool(level).forEach((job, i) => {
           // Every round comes up in one window or another.
           if ((i + nth) % 8) return
-          const { graph } = planOf(view, shapeOf(...size), job, false)
+          const { graph } = planOf(view, shapeOf(...size), job)
           worksOf(job).forEach((work, which) => {
             const say = (what: string): void => {
               if (!bad.has(what)) bad.set(what, `${job.id}, ${String(which)}`)
@@ -148,7 +148,7 @@ describe('the graph (RM-11 to RM-14)', () => {
   const chartFor = (job: Job, which: number): Chart => {
     const view = viewOf([930, 394])
     return chartOf(
-      planOf(view, 'wide', job, false).graph,
+      planOf(view, 'wide', job).graph,
       job,
       worksOf(job)[which] ?? { kind: 'day', day: 1 },
     )

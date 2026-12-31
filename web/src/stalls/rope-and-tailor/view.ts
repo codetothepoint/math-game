@@ -435,8 +435,6 @@ function make(shop: Shop): ShopGame<Job> {
       placeKeys()
       draw()
     },
-    /** The counter is there to be read and worked at, all of it: an open notepad keeps off it where it can. */
-    reads: () => (round ? [p().counter.all] : []),
     frame(dt) {
       if (!round) return false
       let going = false

@@ -1,7 +1,6 @@
 // Where everything at the Luthier goes, in any window (specs/stalls/w09-luthier.md §6, specs/stalls/w09-hollow-shops.md HS-06): the
 // guitar over the whole width with its slot, the rack under it, and the paper and the big button beside the rack or under it.
 // Pieces are as long on the rack as in the slot (LU-40), so the slot is as big as the rack that goes with it lets it be.
-import { LEAST, PANEL } from '../../tools/place.ts'
 import type { View } from '../../town-games/stage.ts'
 import type { Place, Rect, Shape } from '../shop/kind.ts'
 import { scriptSize } from '../shop/script.ts'
@@ -24,10 +23,12 @@ export interface Plan extends Split {
   /** In a wide window the rack is only as wide as the paper leaves it, and as high as this. */
   readonly foot: { readonly w: number; readonly h: number } | null
 }
-/** The paper's part of a wide window. */
-const COL = [0.29, 214, 330] as const
 export function planOf(view: View, shape: Shape): Plan {
-  const s = splitOf(view, shape, { col: COL, deep: [0.13, 66, 120], low: true })
+  const s = splitOf(view, shape, {
+    col: [0.29, 214, 330],
+    deep: [0.13, 66, 120],
+    low: true,
+  })
   if (shape !== 'wide') return { ...s, bench: s.scene, foot: null }
   const { paper, scene, buttons } = s
   // Where the way to the real world is under Learn how, it stands a little into the guitar.
@@ -489,146 +490,6 @@ export function fretPlan(p: Plan, r: FretRound): FretPlan {
   }
 }
 
-// ── beside an open tool (LU-43) ──
-/** Only what there is to read: every length on the rack or every jump, and every square. */
-export interface ReadPlan {
-  readonly kind: 'reads'
-  readonly rack: Rect
-  /** By piece or card, and by square. */
-  readonly pieces: readonly Rect[]
-  readonly squares: readonly Rect[]
-  readonly size: number
-}
-export type Where = SlotPlan | FretPlan | ReadPlan
-export const whereOf = (p: Plan, r: LuthierRound): SlotPlan | FretPlan =>
+export type Where = SlotPlan | FretPlan
+export const whereOf = (p: Plan, r: LuthierRound): Where =>
   r.kind === 'frets' ? fretPlan(p, r) : slotPlan(p, r)
-
-export interface Laid {
-  readonly plan: Plan
-  readonly where: Where
-  /** Where a tool's panel opens. */
-  readonly room: Rect
-}
-/** What is left clear beside its panel. */
-const CLEAR = 8
-/** It lies over the guitar only where it is so high there. */
-const HIGH = 236
-/** The rack with the slot over it has room in so much, and the lengths alone, one under the other, in so much width. */
-const PLAYS = [260, 225] as const
-const NARROW = 104
-/** The least height of the paper then, and of the rack under the panel in a window held upright. */
-const PAPER = 56
-const RACK = 56
-
-/** `open`: a tool is, and what is on the bench makes way for it. */
-export function laidOut(view: View, shape: Shape, r: LuthierRound, open: boolean): Laid {
-  const plan = planOf(view, shape)
-  const where = whereOf(plan, r)
-  const { dp } = view
-  const neck = clearOf(where)
-  if (!open || (neck.w >= PANEL.w * dp && neck.h >= HIGH * dp)) return { plan, where, room: neck }
-  const [least, most] = [LEAST.w * dp + CLEAR, PANEL.w * dp + CLEAR]
-  const { bench, foot, paper, buttons } = plan
-  if (foot) {
-    const { scene, paper: column } = splitOf(view, shape, { col: COL })
-    const beside = { ...paper, y: column.y, h: buttons.submit.y - 8 - column.y, tall: true }
-    const left = rect(bench.x, bench.y, scene.w - most, bench.h)
-    const aside: Plan = { ...plan, bench: left, foot: null, paper: beside }
-    const plays = left.w >= PLAYS[0] && left.h >= PLAYS[1] ? maybe(aside, r) : null
-    if (plays) return { plan: aside, where: plays, room: scene }
-    if (scene.w - least >= NARROW) {
-      const w = Math.max(NARROW, scene.w - most)
-      return {
-        plan: aside,
-        where: readPlan(rect(bench.x, scene.y, w, scene.h), r),
-        room: rect(bench.x + w + CLEAR, scene.y, scene.w - w - CLEAR, scene.h),
-      }
-    }
-    // The panel has all of the guitar's place, and the lengths are over the paper.
-    const h = clamp(beside.h * 0.4, 44, PAPER)
-    const list = { ...beside, h: beside.h - h - CLEAR }
-    return {
-      plan: { ...plan, paper: { ...beside, y: list.y + list.h + CLEAR, h, tall: false } },
-      where: readPlan(list, r),
-      room: scene,
-    }
-  }
-  if (bench.w - most >= NARROW) {
-    const w = bench.w - most
-    return {
-      plan,
-      where: readPlan(rect(bench.x, bench.y, w, bench.h), r),
-      room: rect(bench.x + w + CLEAR, bench.y, most - CLEAR, bench.h),
-    }
-  }
-  if (bench.w - least >= NARROW && bench.h < 2 * RACK + LEAST.h * dp) {
-    const w = bench.w - least
-    return {
-      plan,
-      where: readPlan(rect(bench.x, bench.y, w, bench.h), r),
-      room: rect(bench.x + w + CLEAR, bench.y, least - CLEAR, bench.h),
-    }
-  }
-  // Under the panel, which gives some of its height in a low window, and so does the paper.
-  const spare = clamp(LEAST.h * dp + CLEAR + RACK - bench.h, 0, Math.max(0, paper.h - PAPER))
-  const all = bench.h + spare
-  const high = clamp(all - CLEAR - 2 * RACK, LEAST.h * dp, PANEL.h * dp)
-  const y = bench.y + high + CLEAR
-  return {
-    plan: { ...plan, paper: { ...paper, y: paper.y + spare, h: paper.h - spare } },
-    where: readPlan(rect(bench.x, y, bench.w, bench.y + all - y), r),
-    room: rect(bench.x, bench.y, bench.w, high),
-  }
-}
-function maybe(p: Plan, r: LuthierRound): Where | null {
-  try {
-    const where = whereOf(p, r)
-    return where.kind === 'frets' || where.u >= 24 ? where : null
-  } catch {
-    return null
-  }
-}
-/** The guitar without the squares that lie on it: they are to be read. */
-function clearOf(a: SlotPlan | FretPlan): Rect {
-  const { neck } = a
-  if (a.kind === 'frets' || !a.tray) return neck
-  const { box } = a.tray
-  if (box.x > a.x1) return { ...neck, w: box.x - 8 - neck.x }
-  const y = box.y + box.h + 8
-  return { ...neck, y, h: neck.y + neck.h - y }
-}
-function readPlan(rack: Rect, r: LuthierRound): ReadPlan {
-  const squares = r.kind === 'tray' ? r.squares.length : 0
-  const many = squares + (r.kind === 'frets' ? r.cards.length : r.rack.length)
-  const [pad, gap] = [rack.h < 90 ? 5 : 7, rack.h < 90 ? 4 : 6]
-  let best: { cols: number; w: number; h: number; as: number } | null = null
-  for (let cols = 1; cols <= many; cols++) {
-    const rows = Math.ceil(many / cols)
-    const w = Math.min(150, (rack.w - 2 * pad - (cols - 1) * gap) / cols)
-    const h = Math.min(58, (rack.h - 2 * pad - (rows - 1) * gap) / rows)
-    // A length is about twice as wide as it is high.
-    const as = Math.min(w, h * 2.1)
-    if (h > 0 && (!best || as > best.as + 1)) best = { cols, w, h, as }
-  }
-  if (!best) throw new Error(`no room for ${r.id}`)
-  const { cols, w, h } = best
-  const rows = Math.ceil(many / cols)
-  const [across, down] = [
-    Math.min(18, (rack.w - 2 * pad - cols * w) / Math.max(1, cols - 1)),
-    Math.min(18, (rack.h - 2 * pad - rows * h) / Math.max(1, rows - 1)),
-  ]
-  const top = rack.y + (rack.h - rows * h - (rows - 1) * down) / 2
-  const all = Array.from({ length: many }, (_, i) => {
-    const row = Math.floor(i / cols)
-    const mine = Math.min(cols, many - row * cols)
-    const x = rack.x + (rack.w - mine * w - (mine - 1) * across) / 2
-    return rect(x + (i % cols) * (w + across), top + row * (h + down), w, h)
-  })
-  return {
-    kind: 'reads',
-    rack,
-    squares: all.slice(0, squares),
-    pieces: all.slice(squares),
-    size: clamp(h * 0.48, 13, 22),
-  }
-}

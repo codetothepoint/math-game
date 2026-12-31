@@ -34,7 +34,6 @@ export interface Split extends Place {
   readonly paper: Rect & { readonly tall: boolean }
   readonly board: NonNullable<Place['board']>
   readonly forReal: Rect
-  readonly room: Rect
   /** Where the tools' buttons are, all of them. */
   readonly tools: Rect
 }
@@ -100,7 +99,6 @@ function shifted(p: Bare, x: number, y: number): Bare {
     paper: by(p.paper),
     board: { ...by(p.board), face: by(p.board.face) },
     forReal: by(p.forReal),
-    room: by(p.room),
     tools: by(p.tools),
     keeper: by(p.keeper),
     say: { ...by(p.say), to: by(p.say.to) },
@@ -178,7 +176,6 @@ function wide(W: number, H: number, c: Corner, { col: part = [0.3, 224, 360] }: 
         : rect(learn.x + learn.w + 8, 8, real, 40),
     scene,
     paper: { ...paper, tall: true },
-    room: scene,
     tools,
     buttons: bigButtons(learn, submit, row),
     play: rect(m, top, W - 2 * m, H - top),
@@ -232,7 +229,6 @@ function upright(
     forReal,
     scene,
     paper: { ...paper, tall: false },
-    room: scene,
     tools,
     buttons: bigButtons(learn, submit, beside && !inRow ? submit : row),
     play: rect(m, 62, W - 2 * m, H - 62),

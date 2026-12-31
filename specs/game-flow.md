@@ -69,7 +69,7 @@ All of this is a **(proposal)**; the owner asked for New and Resume (GF-04, GF-0
   - The game opens a stall with its stored state (or none) and its unfinished round (or none).
   - The game tells an open stall when the menu opens and closes (which pauses nothing, GF-24), when the game goes out of front and comes back to the front, and when it is about to be left (so that a lifted piece goes back first, EQ-08).
   - The stall tells the game when its state or round has changed, which sounds to play, where the top bar's pieces go on its layout, what **Learn how** opens, and whether a lesson is open (so that back closes it first, GF-22).
-  - The game hands a stall its tools, and the stall says where an open one has room, how high their buttons are, and when they are there: not beside a result. It never sees what is in them.
+  - The game hands a stall its tools, and the stall says how high Submit is, the colors of its town, and when they are there: not beside a result. Nothing in the stall changes for one that is open. It never sees what is in them.
   - A town game that leans in passes the same things, without a round, a lesson or Learn how (`specs/town-games.md` TG-62).
   - Nothing else passes between them. So a stall opens the same way from the town, from Explore and from the build harness (H-24), and a new stall needs only its registry entry (H-20) to stand behind its own door.
 

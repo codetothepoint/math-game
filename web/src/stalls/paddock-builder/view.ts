@@ -647,18 +647,6 @@ function make(shop: Shop): ShopGame<Pen> {
     opening: () => openingOf(now()),
     foot: () => footOf(now()),
     told,
-    reads: () => {
-      const g = now()
-      const { field: f, herds, roll, order, shelf, ground: d } = p()
-      if (g.job === 'sized')
-        return [
-          order,
-          shelf,
-          { x: d.x - 66, y: d.foot - g.side * d.s, w: work.far * d.s + 66, h: g.side * d.s + 34 },
-        ]
-      const [c, r] = seen(work.w, work.h)
-      return [...herds, roll, { x: f.x, y: f.y, w: c * f.s, h: r * f.s }]
-    },
     work: () => work,
     ready: () => pen !== null && complete(pen, work),
     again: () => missed,

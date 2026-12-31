@@ -266,8 +266,9 @@ The owner, Dec 29 and 30: "I think we need to add a calculator widget to each ga
 **Scope**, a branch to each world:
 - [x] The notepad, the calculator over it all, and both in every shop of Halflife Hollow
 - [x] The notepad in World 4's 18 shops: each leaves the corner free, and the test takes every built stall of every world
+- [x] As the owner asked once he had played with them (Dec 30): the notepad fills the window and has pages, both hover over the game, and nothing in a stall moves for them
 
-**Gate:** a test opens every shop of the world and finds the same buttons in the same place, with nothing under them, and what the player needs in view beside an open tool. Then the owner plays them on his phone. Review gate as for every milestone.
+**Gate:** a test opens every shop of the world and finds the same buttons in the same place, with nothing under them, and that not a line of what the stall has drawn is any other with a tool open. Then the owner plays them on his phone. Review gate as for every milestone.
 
 ## W12 — Fourfair, all of it
 The owner, Dec 30, after playing a rough build of its four shops, three puzzles and four surprises: "Okay! Please proceed with this full build. Please ensure the final gameplay is smooth and well laid out".

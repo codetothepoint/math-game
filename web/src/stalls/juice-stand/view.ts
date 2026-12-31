@@ -578,15 +578,6 @@ function make(shop: Shop): ShopGame<Order> {
       end = null
     },
     opening: () => (order?.way === 'out' ? LET_OUT : OPENING),
-    reads: () => {
-      const { base, cup, glass } = p()
-      return [cup, { ...glass, y: base }].map(({ x, y, w, h }) => ({
-        x: x - w / 2,
-        y: y - h,
-        w,
-        h,
-      }))
-    },
     told: () => {
       const o = order
       if (!o) return ''
