@@ -157,9 +157,14 @@ export function whyCard(
   const cw = (r.w - pad * 2) / cols
   const noted = note ? wrap(note, r.w - pad * 2, 15) : []
   const free = r.h - 14 - noted.length * 19
+  // PB-07: where two rows for each are too much, what it is and its math are in one.
+  const wide = Math.max(
+    ...lines.map((l) => widthOf(l.head, 13, 700) + widthOf(l.math, 14, 700) + 10 + (l.ok ? 24 : 0)),
+  )
+  const one = free / rows < 32.5 && wide <= r.w - pad * 2
   const size = Math.min((14 * (cw - (cols > 1 ? 18 : 2))) / most, (free / rows - 24) / 1.25, 24)
   const [head, math] = [14, Math.max(14, size)]
-  const each = Math.min(free / rows, head * 1.3 + math * 1.6)
+  const each = Math.min(free / rows, one ? 26 : head * 1.3 + math * 1.6)
   const high = each * rows + noted.length * 19
   const top = r.y + 7 + Math.max(0, (r.h - 14 - high) / 2)
   let s = card(r)
@@ -168,6 +173,16 @@ export function whyCard(
     if (t <= 0) return
     const [col, row] = placeOf(i)
     const [x, y] = [r.x + pad + col * cw, top + row * each]
+    if (one) {
+      const at = x + widthOf(l.head, 13, 700) + 8
+      s +=
+        `<g opacity="${t.toFixed(2)}">` +
+        words(x, y + each / 2 + 5, 13, l.head, '#6a5a4a') +
+        words(at, y + each / 2 + 5, 14, l.math, l.mine ? MADE : INK) +
+        '</g>' +
+        (l.ok ? tick(at + widthOf(l.math, 14, 700) + 14, y + each / 2, 8.5, t) : '')
+      return
+    }
     s +=
       `<g opacity="${t.toFixed(2)}">` +
       words(x, y + head, head, l.head, '#6a5a4a') +

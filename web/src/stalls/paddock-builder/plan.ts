@@ -21,6 +21,8 @@ export const fit = (w: number, h: number, safe: Edges): Fit => [
 export type Way = 'side' | 'wide' | 'stack' | 'tall'
 interface Frame {
   readonly way: Way
+  /** PB-07: one of the smallest phones, where the field comes first. */
+  readonly small: boolean
   /** All that a finger may reach. */
   readonly w: number
   readonly h: number
@@ -65,7 +67,9 @@ function frame(v: View, shape: Shape): Frame {
   const send = submitAt(W, H, safe, 54, 164)
   const submit = rect(v.left + send.x, v.top + send.y, send.w, send.h)
   const foot = submit.y + submit.h
-  const small = w < 380
+  const slim = w < 380
+  const [across, high] = [w - safe.left, h - safe.top]
+  const small = way === 'side' ? across < 700 || high < 380 : way === 'tall' && high < 700
   // Both ways out of the round share the top bar between the game's own two buttons.
   const room = w - 124
   const realW = clamp(room * 0.4, 80, 108)
@@ -73,18 +77,22 @@ function frame(v: View, shape: Shape): Frame {
   const learnX = 62 + (room - learnW - realW - 8) / 2
   const learnHow = rect(learnX, 5, learnW, 48)
   const forReal = rect(learnX + learnW + 8, 7, realW, 42)
-  const next0 = small ? 126 : 150
+  const next0 = slim ? 126 : 150
   const less = way === 'tall' ? 108 : 118
 
   if (way === 'side') {
     const left = clamp(w * 0.18, 116, 190)
     const col = rect(w - EDGE - sideCol(w), 0, sideCol(w), h)
-    const k = Math.min((h - BAR - 116) / 128, left / 78)
+    const roomy = Math.min((h - BAR - 116) / 128, left / 78)
+    // There what she says may take seven short rows.
+    const k = small ? Math.min(roomy, (h - BAR - 154) / 124) : roomy
     const keeper = { x: left / 2, y: h - 5, k, phi: 0.45 }
     // One over the other, in the cards' own column: the field stays as it is.
     const next = rect(col.x + 2, foot - 54, col.w - 6, 54)
+    const half = (next.w - 6) / 2
     return {
       way,
+      small,
       w,
       h,
       keeper,
@@ -96,7 +104,15 @@ function frame(v: View, shape: Shape): Frame {
         tail: 'down',
         to: { x: keeper.x, y: h - 5 - 122 * k },
       },
-      buttons: { submit, learnHow, next, again: rect(next.x, next.y - 58, next.w, 48) },
+      // Where the math needs that room they are beside each other.
+      buttons: small
+        ? {
+            submit,
+            learnHow,
+            again: rect(next.x, next.y, half + 2, 54),
+            next: rect(next.x + half + 8, next.y, half - 2, 54),
+          }
+        : { submit, learnHow, next, again: rect(next.x, next.y - 58, next.w, 48) },
       forReal,
       play: rect(left, BAR, w - EDGE - left, h - BAR - 4),
     }
@@ -110,6 +126,7 @@ function frame(v: View, shape: Shape): Frame {
     const keeper = { x: left / 2 + 4, y: h - 8, k, phi: 0.45 }
     return {
       way,
+      small,
       w,
       h,
       keeper,
@@ -131,6 +148,7 @@ function frame(v: View, shape: Shape): Frame {
     const k = 2.2
     return {
       way,
+      small,
       w,
       h,
       keeper: { x, y: h + 22 * k, k, phi: 0.45 },
@@ -147,10 +165,11 @@ function frame(v: View, shape: Shape): Frame {
       play: rect(EDGE, BAR, w - 2 * EDGE, h - BAR - 4),
     }
   }
-  const k = small ? 1.5 : 1.7
+  const k = slim ? 1.5 : 1.7
   const x = 34.5 * k
   return {
     way,
+    small,
     w,
     h,
     keeper: { x, y: h + 40 * k, k, phi: 0.45 },
@@ -207,6 +226,7 @@ export interface Ground {
 }
 export interface Plan {
   readonly way: Way
+  readonly small: boolean
   readonly view: View
   readonly w: number
   readonly h: number
@@ -228,23 +248,33 @@ export interface Plan {
   readonly why: Rect
 }
 const NONE = rect(0, 0, 0, 0)
+/** PB-07: the roll's card where it is only a line or two high. */
+const LINE = 46
 
 export function plan(at: Layout, p: Pen): Plan {
   const f = frame(at.view, at.shape)
-  const { way, w, h, buttons } = f
+  const { way, small, w, h, buttons } = f
   const { submit, again } = buttons
   // An open notepad lies over all of this, and nothing makes way for it.
   const { play } = f
   const two = p.job === 'two'
   const wallH =
-    p.job === 'wall' ? (way === 'side' ? clamp(h * 0.125, 36, 52) : way === 'tall' ? 66 : 82) : 0
+    p.job === 'wall'
+      ? way === 'side'
+        ? clamp(h * 0.125, 36, 52)
+        : small
+          ? 44
+          : way === 'tall'
+            ? 66
+            : 82
+      : 0
   const over =
     wallH || LABEL + (two ? 2 + facesUp(way === 'side' ? 40 : way === 'tall' ? 27 : 84) : OVER)
   // How far the grips come out of a paddock, to the right and down.
   const out = two ? OUT_2 : OUT
   const left = two ? BESIDE_2 : BESIDE
   const [right, down] = [GRIP + out, two ? GRIP + HANG : REACH]
-  const turned = way === 'tall' && p.job === 'plain'
+  const turned = way === 'tall' && !small && p.job === 'plain'
   const [cols, rows] = turned ? [FIELD.h, FIELD.w] : [FIELD.w, FIELD.h]
   // Where the cards go, and what is left for the field. By the barn there may be the label under it as well, further down than any grip.
   const lay = (under: number): readonly [Rect, Rect, number] => {
@@ -261,14 +291,18 @@ export function plan(at: Layout, p: Pen): Plan {
       free = rect(play.x, BAR, w - EDGE - play.x, info.y - CLEAR - BAR)
     } else {
       const more = extraOf(p) ? 18 : 0
-      const least = way === 'stack' ? 158 : (p.job === 'plain' ? 128 : two ? 196 : 160) + more
+      const least = small
+        ? (two ? 78 + 8 + LINE : 94) + more
+        : way === 'stack'
+          ? 158
+          : (p.job === 'plain' ? 128 : two ? 196 : 160) + more
       const low = Math.min(play.y + play.h, f.say.y - 12)
       const from = way === 'stack' ? f.keeper.x + 34 * f.keeper.k : EDGE
       const wide = Math.min((w - left - right - EDGE) / cols, 84)
       const s = Math.min(wide, (low - least - CLEAR - down - BAR - over - 2 - under) / rows)
       const end = BAR + over + 2 + s * rows + down + CLEAR + under
       // What is left over goes to the cards, as much as they can use, and then round the field.
-      const most = way === 'stack' ? 216 : p.job === 'plain' ? 150 + more : 290
+      const most = way === 'stack' ? 216 : p.job === 'plain' || (small && !two) ? 150 + more : 290
       const high = Math.min(low - end, most)
       info = rect(from, low - high, w - EDGE - from, high)
       free = rect(EDGE, BAR, w - 2 * EDGE, info.y - CLEAR - BAR)
@@ -309,8 +343,8 @@ export function plan(at: Layout, p: Pen): Plan {
     roll = rect(info.x, info.y + info.h - low, info.w, low)
     const each = (info.h - low - gap * (two ? 2 : 1)) / (two ? 2 : 1)
     herds = p.herds.map((_, i) => rect(info.x, info.y + i * (each + gap), info.w, each))
-  } else if (way === 'tall' && p.job !== 'plain') {
-    const low = Math.min(94, info.h * 0.4)
+  } else if (way === 'tall' && (small ? two : p.job !== 'plain')) {
+    const low = small ? LINE : Math.min(94, info.h * 0.4)
     roll = rect(info.x, info.y + info.h - low, info.w, low)
     const each = (info.w - gap * (p.herds.length - 1)) / p.herds.length
     herds = p.herds.map((_, i) => rect(info.x + i * (each + gap), info.y, each, info.h - low - gap))
@@ -337,12 +371,12 @@ export function plan(at: Layout, p: Pen): Plan {
       shelf = rect(info.x, info.y + cut + gap, info.w, info.h - cut - gap)
     } else if (way === 'tall') {
       const s1 = (free.w - hedge - REACH) / RULE
-      const end = BAR + 8 + s1 * 12 + rule + step + 12
+      const end = BAR + 8 + s1 * (small ? p.side : 12) + rule + step + 12
       const low = Math.min(play.y + play.h, f.say.y - 10)
-      const high = Math.max(170, Math.min(low - end, 300))
+      const high = Math.max(small ? 158 : 170, Math.min(low - end, 300))
       info = rect(EDGE, low - high, w - 2 * EDGE, high)
       area = rect(free.x, BAR, free.w, info.y - 6 - BAR)
-      const cut = clamp(info.h * 0.34, 74, 100)
+      const cut = small && info.h < 220 ? 46 : clamp(info.h * 0.34, 74, 100)
       order = rect(info.x, info.y, info.w, cut)
       shelf = rect(info.x, info.y + cut + gap, info.w, info.h - cut - gap)
     } else {
@@ -353,7 +387,7 @@ export function plan(at: Layout, p: Pen): Plan {
     const over1 = 16
     const s1 = Math.min(
       (area.w - hedge - REACH) / RULE,
-      (area.h - over1 - rule - step - 6) / 12,
+      (area.h - over1 - rule - step - 6) / (small ? p.side : 12),
       44,
     )
     const ex = area.w - hedge - REACH - s1 * RULE
@@ -361,7 +395,10 @@ export function plan(at: Layout, p: Pen): Plan {
     const slack = area.h - over1 - rule - step - 6 - s1 * p.side
     const top = area.y + over1 + slack / 2
     ground = { x: area.x + hedge + ex / 2, foot: top + s1 * p.side, s: s1 }
-    const mid = ground.x + (RULE * s1) / 2
+    // The two buttons keep off the cards.
+    const mid = small
+      ? clamp(ground.x + (RULE * s1) / 2, area.x + 122, area.x + area.w - 122)
+      : ground.x + (RULE * s1) / 2
     const y = ground.foot + rule + 6
     count = rect(mid - 62, y, 124, 54)
     less = rect(count.x - 58, y + 1, 50, 50)
@@ -375,6 +412,7 @@ export function plan(at: Layout, p: Pen): Plan {
         : info
   return {
     way,
+    small,
     view: at.view,
     w,
     h,

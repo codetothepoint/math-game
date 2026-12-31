@@ -1,6 +1,6 @@
 // What a result shows in Festival Planner (specs/stalls/w04-festival-planner.md §3): the boards with everything on them as long as it is,
 // the people who came, and the sum. All of it is worked out from how long it has been going.
-import type { Step } from '../../town-games/stage.ts'
+import { lerp, type Step } from '../../town-games/stage.ts'
 import type { Rect, Shop } from '../shop/kind.ts'
 import { confetti, move } from '../shop/look.ts'
 import { sprites } from '../town-hall-errands/sprites.ts'
@@ -55,7 +55,24 @@ export function makeShow(shop: Shop, root: SVGGElement): Showing {
   /** The boards where they are at a moment. */
   function boardsAt(p: Plan, k: number): readonly BoardAt[] {
     const [a, b] = p.boards
-    if (!now || !a || !b || b.all.y <= a.all.y) return p.boards
+    const { after } = p
+    if (after)
+      return p.boards.map((at, i) => {
+        const to = after[i] ?? at
+        const mix = (r: Rect, q: Rect): Rect => ({
+          x: lerp(r.x, q.x, k),
+          y: lerp(r.y, q.y, k),
+          w: lerp(r.w, q.w, k),
+          h: lerp(r.h, q.h, k),
+        })
+        return {
+          ...to,
+          all: mix(at.all, to.all),
+          in: mix(at.in, to.in),
+          sign: mix(at.sign, to.sign),
+        }
+      })
+    if (!now || !a || !b || !p.card || b.all.y <= a.all.y) return p.boards
     // One over the other they go up to where the card was, and come apart for what is written under the first.
     const up = (p.card.y - a.sign.y) * k
     const foot = a.all.y + a.all.h + (under(now, a, 0, p.dp) + 5) * p.dp
@@ -98,12 +115,21 @@ export function makeShow(shop: Shop, root: SVGGElement): Showing {
       put(
         signG,
         boards.map((at) => sign(at, dp)).join('') +
-          (p.between && !p.between.under ? between(j, p, '') : ''),
+          (p.between && !p.between.under && (!p.snug || fade > 0) ? between(j, p, '') : ''),
       )
     }
     const stacked = !low && p.boards.length > 1 && stood[1]?.all.x === stood[0]?.all.x
-    const kept = low ? (t < now.why.at ? 1 : 0) : stacked ? 1 - part(t, { at: 0, for: 0.3 }) : 1
-    put(cardG, kept > 0 ? card(p) + slate(p) + (stacked ? between(j, p, '') : '') : '', kept)
+    // On the smallest phones held sideways the slate is where the buttons and the people come.
+    const goes = low ? p.snug : stacked
+    const kept = goes ? fade : low && t >= now.why.at ? 0 : 1
+    const passing = stacked || (p.snug && !low && fade > 0)
+    put(
+      cardG,
+      kept > 0
+        ? (p.card ? card(p.card, dp) : '') + slate(p) + (passing ? between(j, p, '') : '')
+        : '',
+      kept,
+    )
 
     // ── the tickets go to their places ──
     const paper =
@@ -182,7 +208,7 @@ export function makeShow(shop: Shop, root: SVGGElement): Showing {
               j.boards.map((_, b) => b),
               low ? 'over' : 'before',
               low
-                ? { ...p.card, h: p.corner.y - p.card.y - 6 * dp }
+                ? p.sum
                 : goods
                   ? // Clear of the buttons, where those are at its side.
                     {
@@ -212,7 +238,9 @@ export function makeShow(shop: Shop, root: SVGGElement): Showing {
     if (goods) {
       const top = p.boards[0]?.all.y ?? 0
       const r = low
-        ? { x: left, y: top, w: right - left, h: bottom - top - 2 * dp }
+        ? p.snug
+          ? { x: left, y: top, w: p.sum.x - left - 8 * dp, h: p.sum.y + p.sum.h - top }
+          : { x: left, y: top, w: right - left, h: bottom - top - 2 * dp }
         : { x: left, y: top, w: wide, h: p.floor - 76 * dp - top }
       goodsShow(now, p, r, t, to)
       put(markG, '')

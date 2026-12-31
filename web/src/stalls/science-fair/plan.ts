@@ -24,16 +24,26 @@ const SIZE: Readonly<Record<Set, readonly [w: number, h: number]>> = {
 }
 export const setOf = (w: number, h: number): Set =>
   h < 560 && w > h * 1.25 ? 'row' : w < 600 && h > w * 1.25 ? 'tall' : 'square'
+/** How big everything would be drawn, to fill a window as it was designed to. */
+function sized(w: number, h: number, safe: Edges): number {
+  const [a, b] = SIZE[setOf(w, h)]
+  return Math.min((w - safe.left - safe.right) / a, (h - safe.top - safe.bottom) / b)
+}
+/** SN-07: on the smallest phones it would be too small for a finger. It is no smaller than this there, and stands closer together. */
+const SMALLEST = 0.825
+const isSmall = (w: number, h: number, safe: Edges): boolean =>
+  setOf(w, h) !== 'square' && sized(w, h, safe) < SMALLEST
 export function fit(w: number, h: number, safe: Edges): Fit {
   const [W, H] = [w - safe.left - safe.right, h - safe.top - safe.bottom]
-  const [a, b] = SIZE[setOf(w, h)]
-  const k = Math.min(W / a, H / b)
+  const k = isSmall(w, h, safe) ? SMALLEST : sized(w, h, safe)
   return [W / k, H / k, 0, 0, 0]
 }
 
 /** What is the same in every round. */
 interface Frame extends Place {
   readonly set: Set
+  /** SN-07. */
+  readonly small: boolean
   /** All of the window that is safe to use. */
   readonly whole: Rect
   /** The plants and the ruler, or the line plot. */
@@ -76,6 +86,44 @@ export function frameOf(v: View, sums = false): Frame {
       next: rect(x + again + 10, low, to - x - again - 10, tall),
     }
   }
+  const small = isSmall(ww, wh, safe)
+  /** Under the game's own two buttons, which are as big on every screen. */
+  const bare = Math.max(63, 58 * dp)
+  if (set === 'row' && small) {
+    // The desk is as wide as seven buttons for a finger, and what Percy says is under the scene, at the left of Submit.
+    const desk = 378 + Math.max(0, W - 690) * 0.2
+    const x = W - 5 - desk
+    const learn = clamp(W - bar - x - 116, 150, 176)
+    const padY = low - y0 - pads - 5
+    const ledger = r(x, bare, desk, padY - 5 - bare)
+    const pad = r(x, padY, desk, pads)
+    const from = x0 + W - 8 - 280
+    return {
+      set,
+      small,
+      whole: r(0, 0, W, H),
+      scene: r(4, bare, x - 12, low - y0 - 6 - bare),
+      prizes: r(bar + 4, 4, x - bar - 14, bare - 9),
+      ledger,
+      pad,
+      tray: both(ledger, pad),
+      after: r(4, bare, W - 9, low - y0 - 8 - bare),
+      play: r(4, bare, W - 9, H - bare - 4),
+      corner: r(submit.x - x0, low - y0, W - submit.x + x0, H - low + y0),
+      keeper: { x: x0 + 40, y: low + 106, k: 0.95, phi: 0.4 },
+      say: {
+        ...rect(x0 + 82, low - 3, from - 8 - x0 - 82, y0 + H - low + 1),
+        rows: 3,
+        size: 16,
+        least: 13,
+        tail: 'left',
+        to: { x: x0 + 64, y: low + 34 },
+      },
+      buttons: { learnHow: r(x, 5, learn, 46), submit, ...ends(from, x0 + W - 8) },
+      forReal: r(x + learn + 8, 6, W - bar - 4 - x - learn - 8, 42),
+      clears: true,
+    }
+  }
   if (set === 'row') {
     const desk = 356
     const x = W - 7 - desk
@@ -86,6 +134,7 @@ export function frameOf(v: View, sums = false): Frame {
     const pad = r(x, padY, desk, pads)
     return {
       set,
+      small,
       whole: r(0, 0, W, H),
       scene: r(6 + left + 8, 6, x - 14 - left - 14, H - 12),
       prizes: r(6, H - 132, left, 126),
@@ -131,6 +180,7 @@ export function frameOf(v: View, sums = false): Frame {
     const sceneY = 60
     return {
       set,
+      small,
       whole: r(0, 0, W, H),
       scene: r(m, sceneY, W - 2 * m, under - sceneY - 12),
       prizes: r(m, under, 232, 132),
@@ -155,24 +205,30 @@ export function frameOf(v: View, sums = false): Frame {
       clears: true,
     }
   }
-  const m = 7
-  const sayH = 54
+  const m = small ? 4 : 7
+  const sayH = small ? 48 : 54
   // As wide as it can be: every job is said in two rows on the smallest phone.
-  const say = r(85, low - y0 - 10 - sayH, W - 85 - 4, sayH)
-  const padY = say.y - y0 - 8 - pads
-  const ledgerH = clamp((padY + pads - PAD - 118) * 0.3, 112, 132) + PAD - pads
+  const say = r(85, low - y0 - (small ? 8 : 10) - sayH, W - 85 - 4, sayH)
+  const padY = say.y - y0 - (small ? 6 : 8) - pads
+  const ledgerH = small
+    ? sums
+      ? 108
+      : 120
+    : clamp((padY + pads - PAD - 118) * 0.3, 112, 132) + PAD - pads
   const ledger = r(m, padY - 6 - ledgerH, W - 2 * m, ledgerH)
   const pad = r(m, padY, W - 2 * m, pads)
-  const sceneY = 63 + 56 + 7
+  const prizeH = small ? 54 : 56
+  const sceneY = bare + prizeH + (small ? 5 : 7)
   return {
     set,
+    small,
     whole: r(0, 0, W, H),
     scene: r(m, sceneY, W - 2 * m, ledger.y - y0 - 6 - sceneY),
-    prizes: r(m, 63, W - 2 * m, 56),
+    prizes: r(m, bare, W - 2 * m, prizeH),
     ledger,
     pad,
     tray: both(ledger, pad),
-    after: r(m, 60, W - 2 * m, say.y - y0 - 10 - 60),
+    after: r(m, bare - 3, W - 2 * m, say.y - y0 - 10 - bare + 3),
     play: r(m, 60, W - 2 * m, H - 64),
     corner: r(submit.x - x0, low - y0, W - submit.x + x0, H - low + y0),
     keeper: { x: x0 + 46, y: y0 + H + 62, k: 1.62, phi: 0.4 },
@@ -223,6 +279,8 @@ export interface Plot {
   readonly h: number
   /** No letter stands higher than this, however many there are over a mark. */
   readonly top: number
+  /** SN-07: there is no room for its heading. */
+  readonly bare: boolean
 }
 /** How high the plot's heading is. */
 export const HEADING = 44
@@ -246,6 +304,8 @@ export interface Line {
   readonly slot: Rect
   /** The middle of its ribbon, right before its letter. */
   readonly pin: Point
+  /** What a finger has of it: where it is low, the lines share all of the book between them. */
+  readonly touch: Rect
 }
 export interface Book {
   readonly all: Rect
@@ -255,6 +315,8 @@ export interface Book {
 }
 export interface Sum {
   readonly all: Rect
+  /** What a finger has of it. */
+  readonly touch: Rect
   readonly slot: Rect
 }
 export interface Prize {
@@ -288,6 +350,30 @@ export const BASE = 96
 
 /** How far the pieces of the ruler and what is shown of it larger are apart: room for the lines from one to the other. */
 const FAN = 22
+/** SN-07: the same on the smallest phones, beside a stand so wide. Where that is low its sign is beside the other, and not under the ruler. */
+function closeBench(r: Rect, stand: number, low: boolean): Bench {
+  const inch = (r.h - (low ? 80 : 90)) / 3.13
+  const [bayW, rulerW, gap] = low ? [54, 45, 13] : [58, 48, 16]
+  const lensW = Math.min(80, r.w - 3 - stand - bayW - rulerW - gap)
+  const x = right(r) - bayW - rulerW - gap - lensW
+  const y = r.y + 12 + 3.13 * inch
+  const ruler = rect(x + bayW, r.y, rulerW, y - r.y + 38)
+  return {
+    rim: { x: x + bayW / 2, y },
+    inch,
+    bay: rect(x, r.y, bayW, low ? r.h - 28 : r.h),
+    ruler,
+    lens: rect(
+      right(ruler) + gap,
+      r.y + 4,
+      lensW,
+      Math.min(y - r.y + 30, Math.max(140, inch * 2.2)),
+    ),
+    sign: low
+      ? rect(r.x + 112, foot(r) - 25, r.w - 113, 25)
+      : rect(ruler.x - 3, foot(ruler) + 3, right(r) - ruler.x + 4, 37),
+  }
+}
 function benchIn(r: Rect): Bench {
   const lensW = clamp(r.w * 0.19, 74, 112)
   const [rulerW, gap] = [clamp(r.w * 0.12, 54, 60), clamp(r.w * 0.05, 18, FAN + 12)]
@@ -323,12 +409,13 @@ function benchIn(r: Rect): Bench {
     ),
   }
 }
-function standIn(r: Rect, n: number, high: readonly number[]): Stand {
+/** `only`: in so many rows, whatever else would be bigger. */
+function standIn(r: Rect, n: number, high: readonly number[], only: number | null = null): Stand {
   // Only who is still to be measured stands there.
   // Its sign hangs from the front of the board, clear of the ruler and of all that is carried there.
   const signW = Math.min(r.w - 8, 107)
   const [top, low] = [r.y + 8, foot(r) - 34]
-  const sign = rect(r.x + (r.w < 200 ? 0 : (r.w - signW) / 2), low + 7, signW, 25)
+  const sign = rect(r.x + (r.w < 200 || only === 1 ? 0 : (r.w - signW) / 2), low + 7, signW, 25)
   const ways = [1, 2].map((rows) => {
     const cols = Math.ceil(n / rows)
     const w = Math.min(r.w / cols, 150)
@@ -339,7 +426,8 @@ function standIn(r: Rect, n: number, high: readonly number[]): Stand {
     const lift = Math.min(h - 12 - (3 + POT.h / BASE) * inch, 90)
     return { rows, cols, w, h, lift, inch }
   })
-  const best = ways.reduce((a, b) => (b.inch > a.inch * 1.4 ? b : a))
+  const best =
+    ways.find((q) => q.rows === only) ?? ways.reduce((a, b) => (b.inch > a.inch * 1.4 ? b : a))
   const { cols, w, h, lift, inch } = best
   const spots: Point[] = []
   const steps: Rect[] = []
@@ -355,13 +443,13 @@ function standIn(r: Rect, n: number, high: readonly number[]): Stand {
   return { at: r, sign, inch, spots, steps }
 }
 /** `head`: what is kept free at the top of the sheet. */
-export function plotIn(room: Rect, asks = true, head = HEADING): Plot {
+export function plotIn(room: Rect, asks = true, head = HEADING, bare = false): Plot {
   const side = clamp(room.w * 0.05, 17, 40)
   const step = Math.min((room.w - 2 * side) / 16, 54)
   // Two on neighboring marks have room between them, and three on one mark have room for a flag over them.
   const w = clamp(step - Math.max(5.5, step * 0.17), 14, 44)
   // The heading, a flag where letters are brought, three letters, and the line with its numbers.
-  const [flags, axis] = [asks ? 52 : 14, 90]
+  const [flags, axis] = [asks && !bare ? 52 : 14, bare ? 84 : 90]
   const h = clamp(Math.min((w + 3) * 1.95, (room.h - head - flags - axis - POINT) / 3 - 2), 26, 62)
   const need = head + flags + 3 * (h + 2) + POINT + axis
   // The sheet is no higher than that takes, and a little more.
@@ -375,6 +463,7 @@ export function plotIn(room: Rect, asks = true, head = HEADING): Plot {
     w,
     h,
     top: paper.y + head,
+    bare,
   }
 }
 /** The letters still to go to the plot, each with its height beside it. */
@@ -409,8 +498,10 @@ export const growing = (t: number, small: number, full: number): number =>
 export const markX = (p: Plot, h: number): number => p.x + (h - 8) * p.step
 /** How far the words of the ledger keep from its edges. */
 const EDGE = 6
-function bookIn(all: Rect, f: Fair): Book {
-  if (f.given && f.level !== 5) return stripsIn(all, f)
+/** The least that a finger wants, in dp. */
+const FINGER = 44
+function bookIn(all: Rect, f: Fair, dp: number): Book {
+  if (f.given && f.level !== 5) return stripsIn(all, f, dp)
   const n = f.heights.length
   const page = all.w / 2
   const per = Math.ceil(n / 2)
@@ -431,6 +522,15 @@ function bookIn(all: Rect, f: Fair): Book {
       all: line,
       slot: rect(line.x + PLANT + gap, line.y + (h - slotH) / 2, slotW, slotH),
       pin: { x: line.x + PLANT - 24, y: line.y + h / 2 },
+      touch:
+        h < FINGER * dp
+          ? rect(
+              all.x + (i >= per ? page : 0),
+              all.y + ((i % per) * all.h) / per,
+              page,
+              all.h / per,
+            )
+          : line,
     }
   })
   return { all, lines, heads: null }
@@ -439,7 +539,7 @@ function bookIn(all: Rect, f: Fair): Book {
 export const PLANT = 57
 const INCHES = 48
 /** Levels 3 and 4: who is measured already in one row, and who isn't in another under it, with room for what is written. */
-function stripsIn(all: Rect, f: Fair): Book {
+function stripsIn(all: Rect, f: Fair, dp: number): Book {
   const x = all.x + EDGE + 3
   const each = (all.w - 2 * EDGE - 6 - INCHES) / 3
   const [top, head] = [all.y + 7, 18]
@@ -454,11 +554,22 @@ function stripsIn(all: Rect, f: Fair): Book {
       all: line,
       slot: rect(line.x + 37, y + (h - slotH) / 2, 47, slotH),
       pin: { x: line.x + 7, y: y + h / 2 },
+      touch:
+        b < FINGER * dp
+          ? rect(line.x, i < f.given ? all.y : all.y + all.h / 2, each, all.h / 2)
+          : line,
     }
   })
   return { all, lines, heads: [top + head / 2, two + head / 2] }
 }
-function prizesIn(r: Rect, f: Fair, set: Set, ledger: Rect): Pick<Plan, 'prizes' | 'sums'> {
+function prizesIn(
+  r: Rect,
+  f: Fair,
+  set: Set,
+  ledger: Rect,
+  strip: boolean,
+  dp: number,
+): Pick<Plan, 'prizes' | 'sums'> {
   if (f.level === 5 && set === 'tall') {
     // The ribbon is at the top as at every level, beside the goat, and each team has a whole row.
     const all = rect(right(r) - 236, r.y, 236, r.h)
@@ -467,7 +578,14 @@ function prizesIn(r: Rect, f: Fair, set: Set, ledger: Rect): Pick<Plan, 'prizes'
       sums: [0, 1].map((i) => {
         const all = rect(ledger.x, ledger.y + i * (h + 8), ledger.w, h)
         const slotH = Math.min(h - 12, 44)
-        return { all, slot: rect(all.x + 172, all.y + (h - slotH) / 2, 56, slotH) }
+        return {
+          all,
+          touch:
+            h < FINGER * dp
+              ? rect(ledger.x, ledger.y + (i * ledger.h) / 2, ledger.w, ledger.h / 2)
+              : all,
+          slot: rect(all.x + 172, all.y + (h - slotH) / 2, 56, slotH),
+        }
       }),
       prizes: [{ card: all, all, at: { x: all.x + 27, y: all.y + all.h / 2 - 6 }, k: 0.64 }],
     }
@@ -480,13 +598,19 @@ function prizesIn(r: Rect, f: Fair, set: Set, ledger: Rect): Pick<Plan, 'prizes'
       sums: [0, 1].map((i) => {
         const all = rect(ledger.x, ledger.y + i * (h + 8), w, h)
         const slotH = Math.min(h - 12, 44)
-        return { all, slot: rect(all.x + 91, all.y + (h - slotH) / 2, 54, slotH) }
+        return {
+          all,
+          touch:
+            h < FINGER * dp ? rect(ledger.x, ledger.y + (i * ledger.h) / 2, w, ledger.h / 2) : all,
+          slot: rect(all.x + 91, all.y + (h - slotH) / 2, 54, slotH),
+        }
       }),
       prizes: [{ card: own, all: own, at: { x: own.x + own.w / 2, y: own.y + 21 }, k: 0.64 }],
     }
   }
   const many = f.ribbons
-  const upright = set !== 'tall'
+  // Along the top, beside each other, or one over the other in a corner of the table.
+  const upright = set !== 'tall' && !strip
   const w = upright ? r.w : Math.min((r.w - 8 * (many - 1)) / many, 240)
   const x0 = upright ? r.x : r.x + (r.w - w * many - 8 * (many - 1)) / 2
   const h = upright ? r.h / many : r.h
@@ -500,45 +624,58 @@ function prizesIn(r: Rect, f: Fair, set: Set, ledger: Rect): Pick<Plan, 'prizes'
     prizes: cards.map((all) => {
       if (all.h > 100 && all.w < 200)
         return { card, all, at: { x: all.x + all.w / 2, y: all.y + 27 }, k: 0.78 }
-      const k = Math.min(1.5, (all.h - 9) / 73)
+      const k = strip ? 0.5 : Math.min(1.5, (all.h - 9) / 73)
       const y = all.y + all.h / 2 - 9.5 * k
       return { card, all, at: { x: all.x + 33 * k + 5, y }, k }
     }),
     sums: f.sums.map(() => ({
       all: ledger,
+      touch: ledger,
       slot: rect(ledger.x + ledger.w * 0.44, ledger.y + ledger.h * 0.38 - slotH / 2, 66, slotH),
     })),
   }
 }
 /** `high`: how many blocks each plant stands on, from 0 to 2 (SN-01). */
 export function plan(at: Pick<Layout, 'view'>, f: Fair, high: readonly number[]): Plan {
-  const frame = frameOf(at.view, f.level === 5)
-  const { set, scene, ledger, pad } = frame
+  const whole = frameOf(at.view, f.level === 5)
+  // Held upright, the smallest phones have a higher plot and a lower tray beside it than plants and ledger (SN-07).
+  const bare = whole.small && whole.set === 'tall'
+  const more = bare && f.level < 5 ? 34 : 0
+  const lower = (r: Rect): Rect => rect(r.x, r.y + more, r.w, r.h - more)
+  const frame = more ? { ...whole, tray: lower(whole.tray) } : whole
+  const { set, small, scene, ledger, pad } = frame
   const { dp } = at.view
   const tabbed = f.plot === 'empty' || f.plot === 'given'
-  const tabH = 48
-  const row = set === 'row'
+  const strip = set === 'row' && small
+  const tabH = strip ? frame.prizes.h : small ? 53 : 48
+  const row = set === 'row' && !small
   // In an upright window the ribbon is beside the tabs, and the plants and the plot have all that is under them.
-  const over = set === 'tall' && tabbed
+  const over = (set === 'tall' || strip) && tabbed
   // The ruler has the whole height of a wide window, and the tabs are over the plants there.
   const under = rect(scene.x, scene.y + tabH + 6, scene.w, scene.h - tabH - 6)
   const benchR = row || over || !tabbed ? scene : under
   const most = Math.min(scene.w, 900)
   const mid = rect(benchR.x + (benchR.w - most) / 2, benchR.y, most, benchR.h)
-  const bench = benchIn(mid)
+  const waiting = f.level === 5 ? 1 : f.heights.length - f.given
+  // Room for a finger on each plant there.
+  const bench = small ? closeBench(mid, strip ? 108 : waiting * 53.6, !strip) : benchIn(mid)
   const standR = rect(mid.x, benchR.y, bench.bay.x - mid.x - 4, benchR.h)
   const stand = standIn(
     tabbed && row ? rect(standR.x, under.y, standR.w, under.h) : standR,
-    f.level === 5 ? 1 : f.heights.length - f.given,
+    waiting,
     high,
+    small ? (strip ? 2 : 1) : null,
   )
-  const tabW = row || over ? 68 : Math.min(150, (scene.w - 6) / 2)
-  const tx = row ? standR.x - 2 : over ? right(frame.prizes) - 140 : mid.x
+  const tabW = strip ? 64 : row || over ? 68 : Math.min(150, (scene.w - 6) / 2)
+  const tabW2 = strip ? 56 : tabW - (row ? 5 : 0)
+  const tx = row ? standR.x - 2 : over ? right(frame.prizes) - tabW - 4 - tabW2 : mid.x
   const paper = tabbed && !over ? under : scene
-  const tabY = over ? frame.prizes.y + 3 : scene.y
+  const tabY = over ? frame.prizes.y + (small ? 0 : 3) : scene.y
   const top = frame.prizes
-  const prizes = over ? { ...top, w: top.w - 148 } : top
+  const prizes = over ? { ...top, w: top.w - tabW - tabW2 - (strip ? 10 : 12) } : top
   const wide = Math.min(paper.w, 940)
+  // Its heading is left out where three letters over a mark would have no room under it.
+  const headless = bare && paper.h + more < 190
   const keyW = Math.min((pad.w - 6 * 1.6) / 7, 52)
   const gap = (pad.w - 7 * keyW) / 6
   const key = (i: number, y: number): Rect => rect(pad.x + i * (keyW + gap), pad.y + y, keyW, 48)
@@ -550,12 +687,15 @@ export function plan(at: Pick<Layout, 'view'>, f: Fair, high: readonly number[])
     frame,
     bench,
     stand,
-    tabs: tabbed
-      ? [rect(tx, tabY, tabW, tabH), rect(tx + tabW + 4, tabY, tabW - (row ? 5 : 0), tabH)]
-      : null,
-    plot: plotIn(rect(paper.x + (paper.w - wide) / 2, paper.y, wide, paper.h), f.level < 5),
-    book: bookIn(ledger, f),
-    ...prizesIn(prizes, f, set, ledger),
+    tabs: tabbed ? [rect(tx, tabY, tabW, tabH), rect(tx + tabW + 4, tabY, tabW2, tabH)] : null,
+    plot: plotIn(
+      rect(paper.x + (paper.w - wide) / 2, paper.y, wide, paper.h + more),
+      f.level < 5,
+      headless ? 8 : HEADING,
+      headless,
+    ),
+    book: bookIn(ledger, f, dp),
+    ...prizesIn(prizes, f, set, f.level === 5 ? ledger : lower(ledger), strip, dp),
     tray: trayIn(frame.tray, f),
     // 0 to 3 stand over the last four of the parts, with their name at their left.
     keys: f.level === 5 ? [keys(7, 17), keys(7, 84)] : [keys(4, 2, 3), keys(7, 68)],

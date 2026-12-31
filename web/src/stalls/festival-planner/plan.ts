@@ -1,6 +1,7 @@
 // Where everything stands in Festival Planner (specs/stalls/w04-festival-planner.md §2), in the drawing's units.
 import { widthOf } from '../bakery/view/writing.js'
 import { rowsOf, type Bit } from '../shop/board.ts'
+import { submitAt } from '../../tools/place.ts'
 import type { Layout, Rect } from '../shop/kind.ts'
 import { wordsOf } from './amount.ts'
 import { mostOf, type Job, type Work } from './job.ts'
@@ -17,10 +18,14 @@ export interface BoardAt {
   /** The sign's words, in one row or two. */
   readonly rows: readonly (readonly [text: string, limit: boolean])[][]
   readonly size: number
+  /** Another is right beside it: what is written under it stays under it. */
+  readonly apart?: boolean
 }
 export interface BetweenAt extends Rect {
-  /** `under`: one board is over the other, and this in a row of its own between them. */
+  /** `under`: one board is over the other, and this in a row of its own between them. On the smallest phones it is under both. */
   readonly under: boolean
+  /** Its place is needed for the result, so it goes on its way. */
+  readonly leaves: boolean
   /** Its picture: the middle of its foot, and how big it is. */
   readonly art: { readonly x: number; readonly y: number; readonly k: number }
   /** What is written, in rows: its name first, or all in one row. */
@@ -37,8 +42,18 @@ export interface Plan {
   readonly dp: number
   /** `low`: the card is beside the board. `one` and `two`: it is over it, with the tickets in a row, or in two. */
   readonly how: 'low' | 'one' | 'two'
+  /** FV-06: on the smallest phones nothing is said twice, and everything is close together. */
+  readonly snug: boolean
   readonly boards: readonly BoardAt[]
-  readonly card: CardAt
+  /** Where they go for a result, if anywhere else. */
+  readonly after: readonly BoardAt[] | null
+  /** So many go on one of them. */
+  readonly most: number
+  /** Between two tickets on one. */
+  readonly gap: number
+  readonly card: CardAt | null
+  /** Where the math of a result is, beside the boards (`low`). */
+  readonly sum: Rect
   readonly slate: Rect & { readonly rows: readonly string[]; readonly size: number }
   /** What comes between the boards at level 2, with its name and its two times (FV-16). */
   readonly between: BetweenAt | null
@@ -67,6 +82,10 @@ const SPACE = 5
 /** A drag keeps so far from everything else (FR-03). */
 const CLEAR = 8
 
+/** The least a ticket is high where the card is over the boards. With less room there is no card (FV-06). */
+const LOWEST = 73
+/** All that is ever written under a board in a result: two rows of times and what is over. */
+const UNDER = 77
 /** From the row of buttons to the sign on a board, in a low window. */
 const BELOW = 9
 
@@ -87,9 +106,16 @@ const pinOf = (j: Job): Face | null =>
     name: nameOf(j.pin.who),
     words: wordsOf('min', { n: j.pin.n, way: 'small' }),
   }
-const styleOf = (faces: readonly Face[], w: number, dp: number): Style => ({
+const styleOf = (
+  faces: readonly Face[],
+  w: number,
+  dp: number,
+  snug: Style['snug'] = null,
+): Style => ({
   dp,
   faces,
+  snug,
+  close: new Map(),
   most: {
     name: clamp(w * 0.135, LEAST * dp, 18 * dp),
     amount: clamp(w * 0.19, LEAST * dp, 25 * dp),
@@ -162,6 +188,7 @@ function upright(j: Job, r: Rect, dp: number): BetweenAt {
   return {
     ...r,
     under: false,
+    leaves: false,
     art: { x: r.x + r.w / 2, y, k },
     rows: [name, ...times],
     size,
@@ -179,6 +206,7 @@ function inRow(j: Job, r: Rect, dp: number): BetweenAt {
   return {
     ...r,
     under: true,
+    leaves: true,
     art: { x: x - wide / 2 - 2 * dp, y: r.y + r.h, k },
     rows: [row],
     size,
@@ -261,6 +289,172 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
     h: d(r.h),
   })
   const headingSize = d(16)
+  const ROOMY = { snug: false, after: null, most: mostOf(j), gap: d(GAP) } as const
+
+  // ── the smallest phones (FV-06) ──
+  /** A board there, with a sign no wider than it. */
+  const close = (b: number, r: Rect, letters: number): BoardAt => {
+    const all = signOf(j, b)
+    const [name, limit] = all
+    const size = d(letters)
+    const wide = (t: string): number => widthOf(t, size, 700) + d(14)
+    const rows: BoardAt['rows'] = two
+      ? [[[name, false]], [[limit, true]]]
+      : [
+          [
+            [name, false],
+            [limit, true],
+          ],
+        ]
+    const w = two ? Math.max(wide(name), wide(limit)) : wide(all.join(' '))
+    const high = size * (two ? 2.5 : 1.62)
+    const { rim, base } = closely
+    const [start, finish] = j.kind === 'race' ? [12, 22] : [0, 0]
+    return {
+      all: { ...r, y: r.y + high, h: r.h - high },
+      in: {
+        x: r.x + d(rim + start),
+        y: r.y + high + d(rim + 1),
+        w: r.w - d(rim * 2 + start + finish),
+        h: r.h - high - d(rim * 2 + base),
+      },
+      sign: {
+        x: two ? r.x + (r.w - w) / 2 : r.x + d(8),
+        y: r.y + d(1),
+        w,
+        h: high,
+      },
+      rows,
+      size,
+      apart: two,
+    }
+  }
+  const closely = { rim: two ? 3 : 5, base: j.kind === 'race' ? 19 : 13 }
+  /** All of a board but its tickets, and a sign's letters. */
+  const [SIGN, SIGN_2] = [15.5, 14]
+  const round = closely.rim * 2 + closely.base + (two ? SIGN_2 * 2.5 : SIGN * 1.62)
+  // So many of the round's right choices have three on one stage, and none has more.
+  const CLOSE = { snug: true, most: two ? 3 : mostOf(j), gap: d(two ? 1.5 : 4) } as const
+  const line = (x: number, y: number, wide: number | null): Plan['slate'] => {
+    const size = d(14)
+    const w = wide ?? widthOf(SLATE[j.unit], size, 700) + d(22)
+    return { x, y, w, h: d(24), rows: [SLATE[j.unit]], size }
+  }
+  /** Held sideways: the boards over all of it, the tickets under them, and what those are at the left of Submit. */
+  function beside(): Plan {
+    const [vw, vh] = [(view.right - view.left) / dp, (view.bottom - view.top) / dp]
+    const send = submitAt(vw, vh, view.safe, 54, 164)
+    const foot = view.top + d(send.y - CLEAR)
+    const top = play.y + d(3)
+    const th = ((foot - top) / dp - round - CLEAR) / 2
+    const tw = (W - (n - 1) * SPACE) / n
+    const gate = two ? 82 : 0
+    const bw = d((W - gate) / (two ? 2 : 1))
+    const boards = j.boards.map((_, b) =>
+      close(
+        b,
+        { x: play.x + b * (bw + d(gate)), y: top, w: bw, h: d(round + th) },
+        two ? 14 : 15.5,
+      ),
+    )
+    // For a result they leave the right to the math, and room under them for what is written there.
+    const side = d(two ? 150 : 146)
+    const less = play.w - side - d(CLEAR)
+    const rw = two ? (less - d(5)) / 2 : less
+    const lower = d(two ? 13 * 2.5 : SIGN * 1.62) + d(closely.rim * 2 + closely.base)
+    const rh = Math.min(d(th), foot - top - lower - d(UNDER))
+    const after = j.boards.map((_, b) =>
+      close(b, { x: play.x + b * (rw + d(5)), y: top, w: rw, h: lower + rh }, two ? 13 : 15.5),
+    )
+    const [a] = boards
+    const y = top + d(round + th + CLEAR)
+    const row = foot + d(CLEAR)
+    return {
+      dp,
+      how: 'low',
+      ...CLOSE,
+      boards,
+      after,
+      card: null,
+      sum: { x: right - side, y: top + d(1), w: side, h: foot - top - d(1) },
+      slate: line(play.x, row + d(24), null),
+      between:
+        a && two
+          ? {
+              ...upright(
+                j,
+                { x: play.x + bw + d(3), y: top, w: d(gate - 6), h: d(round + th) },
+                dp,
+              ),
+              leaves: true,
+            }
+          : null,
+      heading: { x: play.x, y: row + d(9), size: d(14.5), mid: false },
+      homes: faces.map((_, k) => ({
+        x: play.x + d(k * (tw + SPACE)),
+        y,
+        w: d(tw),
+        h: d(th),
+      })),
+      style: styleOf(faces, d(tw), dp, 'bare'),
+      faces,
+      pin,
+      floor: bottom,
+      corner,
+    }
+  }
+  /** Held upright: the slate in one row, two stages side by side with what comes between in a row under them, and the tickets. */
+  function upon(): Plan {
+    const [x, wide] = [view.left + d(view.safe.left + 5), view.right - view.left]
+    const all = wide / dp - view.safe.left - view.safe.right - 10
+    const cols = (all - (n - 1) * SPACE) / n >= SMALL ? n : Math.ceil(n / 2)
+    const lines = Math.ceil(n / cols)
+    const [strip, words, pass] = [24 + 6, 25, two ? 30 : 4]
+    const th = Math.min(118, (H - 1 - strip - round - pass - words - (lines - 1) * 7) / (1 + lines))
+    const spare = Math.max(
+      0,
+      H - 1 - strip - round - pass - words - (lines - 1) * 7 - th * (1 + lines),
+    )
+    const air = spare / 3
+    const top = play.y + d(strip + air)
+    // So close together that three tickets on one are as broad as a finger.
+    const aisle = 3.5
+    const bw = d(two ? (all - aisle) / 2 : all)
+    const boards = j.boards.map((_, b) =>
+      close(b, { x: x + b * (bw + d(aisle)), y: top, w: bw, h: d(round + th) }, two ? 14 : 15.5),
+    )
+    const under = top + d(round + th)
+    const y = under + d(pass + air)
+    const tw = Math.min(154, (all - (cols - 1) * SPACE) / cols)
+    return {
+      dp,
+      how: 'two',
+      ...CLOSE,
+      boards,
+      after: null,
+      card: null,
+      sum: play,
+      slate: line(x, play.y, d(all)),
+      between: two ? inRow(j, { x, y: under + d(3), w: d(all), h: d(pass - 6) }, dp) : null,
+      heading: { x: x + d(all / 2), y: y + d(11), size: d(14.5), mid: true },
+      homes: faces.map((_, k) => {
+        const r = Math.floor(k / cols)
+        const here = Math.min(cols, n - r * cols)
+        const from = (all - here * tw - (here - 1) * SPACE) / 2
+        return {
+          x: x + d(from + (k % cols) * (tw + SPACE)),
+          y: y + d(words + r * (th + 7)),
+          w: d(tw),
+          h: d(th),
+        }
+      }),
+      style: styleOf(faces, d(tw), dp, 'named'),
+      faces,
+      pin,
+      floor: bottom,
+      corner,
+    }
+  }
 
   if (shape === 'wide' && H < 480) {
     // The card stands beside the boards, over the buttons, and the tickets are at the left of those.
@@ -272,6 +466,8 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
     const sh = Math.max(...j.boards.map((_, b) => signFor(j, b, d(bw - 8), dp).h)) / dp - 2
     const spare = H - BELOW - sh - (RIM * 2 + BASE) - 28 - 2
     const [tw, th] = make(1, n, tray, spare / 2)
+    // No name has room on a ticket so narrow.
+    if (tw < SMALL) return beside()
     const top = Math.max(BELOW, (H - (sh + RIM * 2 + BASE + 28 + 2 * th + 2)) / 2)
     const boards = j.boards.map((_, b) =>
       board(b, play.x + d(b * (bw + gate)), play.y + d(top), d(bw), d(th), d(sh)),
@@ -297,6 +493,8 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
     return {
       dp,
       how: 'low',
+      ...ROOMY,
+      sum: { x, y, w: d(side), h: corner.y - y - d(6) },
       boards,
       card: { x, y, w: d(side), h: cardH, size, words },
       slate: { x, y: y + cardH + d(8), w: d(side), h: slateH, rows: slate, size: slateSize },
@@ -351,7 +549,9 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
   const fixed = cardH + 9 + deep * frame + between + 29 + (lines - 1) * 10 + 4
   // The tickets keep over the row of buttons, where that is in the way.
   const low = Math.min(H, shape === 'wide' ? (corner.y - play.y) / dp - 4 : H)
-  const [tw, th] = make(lines, cols, W, (low - fixed) / (deep + lines))
+  const each = (low - fixed) / (deep + lines)
+  if (W < 560 && each < LOWEST) return upon()
+  const [tw, th] = make(lines, cols, W, each)
   const spare = Math.max(0, low - fixed - (deep + lines) * th)
   const air = Math.min(24, spare / 4)
   const top = Math.max(0, (spare - air * 2) / 2)
@@ -373,6 +573,8 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
   return {
     dp,
     how: lines > 1 ? 'two' : 'one',
+    ...ROOMY,
+    sum: play,
     boards,
     card: { x: play.x, y: play.y + d(top), w: d(cardW), h: d(cardH), size, words },
     slate: {
@@ -419,7 +621,7 @@ export function spots(
   const at = p.boards[b]
   const home = p.homes[0]
   if (!at || !home) return { at: [], pin: null }
-  const gap = GAP * p.dp
+  const { gap } = p
   const { x, y, w, h } = at.in
   /** So many side by side, each in the middle of its share of the room: what is left over is the same round all of them. */
   const even = (from: number, room: number, wide: readonly number[]): Rect[] => {
@@ -436,7 +638,8 @@ export function spots(
     return even(from, room, Array<number>(count).fill(wide))
   }
   if (!j.pin) return { at: line(x, w), pin: null }
-  const pw = Math.min(home.w, Math.max((SMALL + 8) * p.dp, w * 0.2))
+  const least = (SMALL + 8) * p.dp
+  const pw = p.snug ? least : Math.min(home.w, Math.max(least, w * 0.2))
   const rest = w - pw - gap
   if (j.pin.at === 'start') return { at: line(x + pw + gap, rest), pin: { x, y, w: pw, h } }
   if (j.pin.at === 'end') return { at: line(x, rest), pin: { x: x + w - pw, y, w: pw, h } }
@@ -452,7 +655,7 @@ export function spots(
   }
 }
 /** A board can't hold more than this, wherever they are. */
-export const fits = (j: Job, w: Work, b: number, i: number): boolean => {
+export const fits = (p: Plan, w: Work, b: number, i: number): boolean => {
   const row = w.on[b] ?? []
-  return row.includes(i) || row.length < mostOf(j)
+  return row.includes(i) || row.length < p.most
 }

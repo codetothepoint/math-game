@@ -14,7 +14,7 @@ export function room({ view: v }: Layout): string {
   for (let x = Math.floor(l / w) * w; x < r; x += w * 2)
     stripes += `M${n(x)} ${n(t)}h${n(w)}V${n(b)}h${n(-w)}Z`
   // The table everything stands on.
-  const y = f.set === 'row' ? foot(f.scene) - 40 : foot(f.scene) - 34
+  const y = f.set === 'row' && !f.small ? foot(f.scene) - 40 : foot(f.scene) - 34
   let flags = ''
   const step = 34
   const line = v.top + 2
@@ -30,7 +30,7 @@ export function room({ view: v }: Layout): string {
   // What the ribbons lie on, with Percy behind it.
   const p = f.prizes
   const desk =
-    f.set === 'row'
+    f.set === 'row' && !f.small
       ? box(p.x - 14, p.y - 5, p.w + 18, v.bottom - p.y + 20, 8, {
           fill: '#c98546',
           ink: '#6e3c17',

@@ -21,6 +21,7 @@ import {
   complete,
   isOn,
   judge,
+  MOST,
   nothing,
   putByTap,
   putOn,
@@ -151,7 +152,7 @@ function make(shop: Shop): ShopGame<Job> {
       backG,
       q.boards.map((at) => board(j, at, dp, CLOSED) + sign(at, dp)).join('') +
         between(j, q) +
-        card(q) +
+        (q.card ? card(q.card, dp) : '') +
         slate(q),
     )
     let lit = ''
@@ -246,7 +247,7 @@ function make(shop: Shop): ShopGame<Job> {
     stage.key('', () => {
       if (!can()) return
       const b = work.on.findIndex((row) => row.includes(i))
-      if (b >= 0) set(putOn(now(), work, i, 1 - b))
+      if (b >= 0) set(putOn(now(), work, i, 1 - b, MOST, false, p().most))
     }),
   )
   function placeKeys(): void {
@@ -292,7 +293,7 @@ function make(shop: Shop): ShopGame<Job> {
   function tap(i: number): void {
     if (!can() || !now().tickets[i]) return
     if (isOn(work, i)) set(takeOff(now(), work, i), 'back')
-    else set(putByTap(now(), work, i))
+    else set(putByTap(now(), work, i, p().most))
   }
   /** Where a ticket held at a point would go: the nearest board within reach, and between which two of those on it. */
   function overAt(h: Held): Held['over'] {
@@ -305,7 +306,7 @@ function make(shop: Shop): ShopGame<Job> {
     const near1 = q.boards
       .map((at, b) => ({ b, d: Math.min(gapTo(at.all, mid), gapTo(at.all, finger)) }))
       .sort((a, b) => a.d - b.d)[0]
-    if (!near1 || near1.d > DROP * q.dp || !fits(j, work, near1.b, h.i)) return null
+    if (!near1 || near1.d > DROP * q.dp || !fits(q, work, near1.b, h.i)) return null
     const { b } = near1
     const off = takeOff(j, work, h.i)
     const row = off.on[b] ?? []

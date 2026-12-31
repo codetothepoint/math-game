@@ -130,16 +130,22 @@ export function emptyBay({ rim, inch, bay }: Bench, bob: number): string {
       path('M-8 -36h16v16h12L0 0l-20 -20h12Z', { fill: '#ffcf33', ink: '#7a4a08', w: 3 / a }),
       a,
     ) +
-    rows(rim.x, rim.y - 26 - 36 * a - 36, bay.w - 8, 15, SIGN.here, DARK).svg
+    // In the narrowest it is in three short rows.
+    (bay.w < 60
+      ? rows(rim.x, rim.y - (a < 1 ? 72 : 90), bay.w - 2, 13, SIGN.here, DARK)
+      : rows(rim.x, rim.y - 26 - 36 * a - 36, bay.w - 8, 15, SIGN.here, DARK)
+    ).svg
   )
 }
 export function ruleSign({ sign }: Bench): string {
   const set = rows(sign.x + sign.w / 2, 0, sign.w - 12, 14, SIGN.rule)
-  const h = Math.min(set.high + 9, sign.h)
+  // A little smaller where it would take one more row.
+  const size = set.many > 2 ? 13 : 14
+  const h = Math.min(rows(0, 0, sign.w - 12, size, SIGN.rule).high + 9, sign.h)
   const r: Rect = { ...sign, h }
   return (
     card(r, '#fff6dd', '#8a5426', 8) +
-    rows(r.x + r.w / 2, r.y + h / 2, r.w - 12, 14, SIGN.rule, '#5a3413').svg
+    rows(r.x + r.w / 2, r.y + h / 2, r.w - 12, size, SIGN.rule, '#5a3413').svg
   )
 }
 
@@ -180,13 +186,21 @@ export function glass(b: Bench, h: number, k: number): string {
   const [y0, y1] = [rim.y - (from * inch) / 8, Math.max(ruler.y + 2, rim.y - (to * inch) / 8)]
   const piece: Rect = { x: ruler.x - 1, y: y1, w: ruler.w + 2, h: y0 - y1 }
   const end = right(piece)
-  const from0 = r.x + 24
-  const long = Math.min(r.w * 0.42, r.w - 24 - 32)
-  const size = Math.min(34, up * 1.5)
+  // SN-07: narrow, it has a smaller point and a smaller number.
+  const slim = r.w < 74
+  const from0 = r.x + (slim ? 18 : 24)
+  const long = slim ? r.w - 18 - 20 : Math.min(r.w * 0.42, r.w - 24 - 32)
+  const size = Math.min(slim ? 17 : 34, up * 1.5)
   const names = [0, 1, 2, 3]
     .filter((i) => i * 8 >= from && i * 8 <= to)
     .map((i) =>
-      word(right(r) - size * 0.36 - 8, yOf(i * 8) + size * 0.35, size, String(i), '#4a2c0c'),
+      word(
+        right(r) - size * 0.36 - (slim ? 6 : 8),
+        yOf(i * 8) + size * 0.35,
+        size,
+        String(i),
+        '#4a2c0c',
+      ),
     )
     .join('')
   // Over the ruler's end there is only the wall.
@@ -231,7 +245,7 @@ export function glass(b: Bench, h: number, k: number): string {
           3.4,
         ) +
         names +
-        pointer(from0 - 4, yOf(h), 1.25) +
+        pointer(from0 - (slim ? 2 : 4), yOf(h), slim ? 0.95 : 1.25) +
         '</g>' +
         box(r.x, r.y, r.w, r.h, 14, { ink: '#17415f', w: 7.4 }) +
         box(r.x, r.y, r.w, r.h, 14, { ink: '#7cc0ea', w: 3.4 }),

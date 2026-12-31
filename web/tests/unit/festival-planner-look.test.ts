@@ -103,7 +103,7 @@ describe('what is where before Submit', () => {
           const { dp } = p
           const say = (s: string): void => void bad.add(`level ${String(level)}, ${j.kind}: ${s}`)
           const things: (readonly [string, Rect])[] = [
-            ['card', p.card],
+            ['card', p.card!],
             ['slate', p.slate],
             ...p.boards.map((b, i): [string, Rect] => [`board ${String(i)}`, b.all]),
             ...p.homes.map((r, i): [string, Rect] => [`ticket ${String(i)}`, r]),
@@ -133,7 +133,7 @@ describe('what is where before Submit', () => {
           const starts = [...p.homes.map((r) => ({ b: -1, x: r.x, y: r.y })), ...ends]
           const stacked = p.boards.length > 1 && p.how === 'two'
           const still: [string, Rect, number][] = [
-            ['the card', p.card, -1],
+            ['the card', p.card!, -1],
             ['the slate', p.slate, -1],
             ...buttons.map(([n, r]): [string, Rect, number] => [n, r, -1]),
             ...p.boards.map((b, i): [string, Rect, number] => [`sign ${String(i)}`, b.sign, i]),

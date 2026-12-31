@@ -272,7 +272,7 @@ function make(shop: Shop): ShopGame<Fair> {
     })
     lineKeys.forEach((k, i) => {
       const l = stands ? q.book.lines[i] : undefined
-      set(k, l?.all, NAME.line(i, w.lineOf(f, m, i), lit?.what === 'line' && lit.i === i))
+      set(k, l?.touch, NAME.line(i, w.lineOf(f, m, i), lit?.what === 'line' && lit.i === i))
     })
     for (const { tab, key: k } of tabKeys)
       set(k, q.tabs?.[tab === 'stand' ? 0 : 1], NAME.tab[tab], m.tab === tab)
@@ -308,7 +308,7 @@ function make(shop: Shop): ShopGame<Fair> {
       const s = f.level === 5 || asks ? q.sums[i] : undefined
       set(
         k,
-        s?.all,
+        s?.touch,
         ribbon !== null && f.level === 5 ? NAME.give(f, ribbon, i) : NAME.sum(f, i, m.sums[i]),
         lit?.what === 'sum' && lit.i === i,
       )
@@ -633,7 +633,7 @@ function make(shop: Shop): ShopGame<Fair> {
       turn(tab ? 'plot' : 'stand')
       return
     }
-    const sum = f.level === 5 ? q.sums.findIndex((s) => hit(s.all)) : -1
+    const sum = f.level === 5 ? q.sums.findIndex((s) => hit(s.touch)) : -1
     if (sum >= 0) {
       tapSum(sum)
       return
@@ -650,7 +650,7 @@ function make(shop: Shop): ShopGame<Fair> {
       }
     }
     if (f.level !== 5 && m.tab === 'stand' && hit(q.book.all, 0)) {
-      const line = q.book.lines.findIndex((l) => hit(l.all, 0))
+      const line = q.book.lines.findIndex((l) => hit(l.touch, 0))
       if (line >= 0) tapLine(line)
       return
     }

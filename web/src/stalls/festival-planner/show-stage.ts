@@ -199,9 +199,10 @@ export function stageShow(
       const pop = Math.min(1, k * 1.4)
       to.front.put(
         `tick${String(b)}`,
-        at.all.x + at.all.w - 20 * dp,
-        at.all.y + 2 * dp,
-        tick(0, 0, 17 * dp),
+        at.all.x + at.all.w - (p.snug ? 13 : 20) * dp,
+        // Where it hides none of the sign's times.
+        p.snug ? at.all.y + at.all.h - 10 * dp : at.all.y + 2 * dp,
+        tick(0, 0, (p.snug ? 12 : 17) * dp),
         pop < 1 ? 1.4 * pop * (1.7 - pop) * 1 : 1,
       )
     }
@@ -214,14 +215,14 @@ export function stageShow(
     const go = t > first.at && !over ? Math.min(1, (t - first.at) * 3) : 0
     const fine = first.end === 'just'
     const rise =
-      s.j.between === 'balloon' && fine && !r.under
+      s.j.between === 'balloon' && fine && !r.leaves
         ? smooth(part(t, { at: first.at + 0.1, for: 1.6 }))
         : 0
     const { k } = r.art
-    const y = r.under ? (boards[1]?.sign.y ?? 0) - 3 * dp : r.art.y
+    const y = r.under && !p.snug ? (boards[1]?.sign.y ?? 0) - 3 * dp : r.art.y
     const shake = !fine && go > 0 ? Math.sin(t * 30) * 2.4 * dp : 0
     // Where one stage is over the other it goes on its way, and leaves its place to the tick.
-    const gone = r.under ? part(t, { at: first.at + 0.2, for: 1.2 }) : 0
+    const gone = r.leaves ? part(t, { at: first.at + 0.2, for: 1.2 }) : 0
     const flies = s.j.between === 'balloon'
     to.front.put(
       'between',

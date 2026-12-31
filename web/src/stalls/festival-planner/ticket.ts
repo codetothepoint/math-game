@@ -3,7 +3,7 @@
 import { box, INK, path, word } from '../../town-games/draw.ts'
 import { widthOf } from '../bakery/view/writing.js'
 import { MADE, move } from '../shop/look.ts'
-import { BREAK, briefly, type Word } from './amount.ts'
+import { BREAK, briefest, briefly, type Word } from './amount.ts'
 import { picture, SIZE } from './pictures.ts'
 
 const n = (v: number): string => String(Math.round(v * 10) / 10)
@@ -87,8 +87,9 @@ export function fitted(
   h: number,
   most: number,
   dp: number,
+  least = LEAST,
 ): Set1 | null {
-  for (let size = most; size >= LEAST * dp - 1e-6; size -= 0.5 * dp) {
+  for (let size = most; size >= least * dp - 1e-6; size -= 0.5 * dp) {
     const s = set(words, w, size, dp)
     if (s && s.h <= h + 1e-6) return s
   }
@@ -104,8 +105,9 @@ export function amountAt(
   most: number,
   dp: number,
   fill = MADE,
+  least = LEAST,
 ): string {
-  const s = fitted(words, w, h, most, dp) ?? set(words, 1e6, LEAST * dp, dp)
+  const s = fitted(words, w, h, most, dp, least) ?? set(words, 1e6, least * dp, dp)
   if (!s) return ''
   let top = y - s.h / 2
   let out = ''
@@ -161,6 +163,46 @@ export interface Style {
   readonly most: { readonly name: number; readonly amount: number }
   /** What was worked out, by a ticket's size. */
   readonly known: Map<string, Type>
+  /** FV-06, the smallest phones: less room round everything. `bare`: tickets have no name at home either. */
+  readonly snug: 'named' | 'bare' | null
+  readonly close: Map<string, Close>
+}
+/** How a ticket is set there, as all of its size are. */
+interface Close {
+  /** 0: there is no room for names. */
+  readonly name: number
+  readonly amount: number
+  /** How the amounts are written: as they are, or in few letters, or in fewer. */
+  readonly how: (words: readonly Word[]) => readonly Word[]
+  /** How high the amount that needs the most is. */
+  readonly high: number
+}
+/** In dp: the least letters there, what words keep from a ticket's sides, and what a picture has at least, if it can. */
+const CLOSE = { least: 13, edge: 4.4, picture: 34, air: 6 } as const
+function closely(s: Style, f: Face, w: number, h: number): Close {
+  const key = `${f.i === null ? 'pin' : ''}${w.toFixed(1)}:${h.toFixed(1)}`
+  let its = s.close.get(key)
+  if (its) return its
+  const { dp } = s
+  const faces = f.i === null ? [f] : s.faces
+  const wide = w - 2 * CLOSE.edge * dp
+  let name = 0
+  if (f.i === null || s.snug === 'named')
+    for (let size = 15 * dp; !name && size >= CLOSE.least * dp - 1e-6; size -= 0.5 * dp)
+      if (faces.every((q) => widthOf(q.name, size, 700) <= wide)) name = size
+  // As big as they go with room for a picture, or else what leaves it the most.
+  let most = -Infinity
+  its = { name, amount: CLOSE.least * dp, how: briefest, high: h * 0.6 }
+  for (const how of [(q: readonly Word[]) => q, briefly, briefest])
+    for (let size = 18 * dp; size >= CLOSE.least * dp - 1e-6; size -= 0.5 * dp) {
+      const all = faces.map((q) => set(how(q.words), wide, size, dp))
+      const high = Math.max(...all.map((q) => q?.h ?? Infinity))
+      const left = Math.min(h - high - name * 1.1 - CLOSE.air * dp, CLOSE.picture * dp)
+      if (left > most + 0.5 * dp) [most, its] = [left, { name, amount: size, how, high }]
+    }
+  if (s.close.size > 200) s.close.clear()
+  s.close.set(key, its)
+  return its
 }
 /** The letters of tickets of a size: the same on all of them. */
 export interface Type {
@@ -286,6 +328,22 @@ export type Look = 'here' | 'home' | 'held' | 'gone'
 /** One ticket, its corner at 0, 0. `home`: in its own place, always with its name. `gone`: only that place. */
 export function ticket(f: Face, w: number, h: number, s: Style, look: Look = 'here'): string {
   const { dp } = s
+  if (s.snug) {
+    const { name, amount, how, high } = closely(s, f, w, h)
+    return drawn(f, w, h, dp, look, {
+      names: name ? [f.name] : [],
+      name,
+      cut: h - high - name * 1.1 - CLOSE.air * dp,
+      words: how(f.words),
+      wide: w - 2 * CLOSE.edge * dp,
+      most: high,
+      amount,
+      least: CLOSE.least,
+      air: 2.5,
+      foot: 2.5,
+      room: 4,
+    })
+  }
   const wide = w - 2 * EDGE * dp
   const full = w < SMALL * dp ? null : typeFor(s, f, w, h)
   const small =
@@ -305,7 +363,47 @@ export function ticket(f: Face, w: number, h: number, s: Style, look: Look = 'he
   const own = fitted(words, wide, most, type.amount, dp)
   const amountH = own?.h ?? type.amount
   const room = full && !small ? full.room : nameH + (small && !named ? most : amountH)
-  const cut = h - room - (small ? 6 : AIR) * dp
+  return drawn(f, w, h, dp, look, {
+    names,
+    name: type.name,
+    cut: h - room - (small ? 6 : AIR) * dp,
+    words,
+    wide,
+    most,
+    amount: type.amount,
+    least: LEAST,
+    air: small ? 2 : 5,
+    foot: small ? 4 : AIR - 5,
+    room: 7,
+  })
+}
+/** Where all that is on a ticket goes. Sizes are in the drawing's units, but for the last four, which are in dp. */
+interface Set2 {
+  readonly names: readonly string[]
+  readonly name: number
+  /** Where the picture ends. */
+  readonly cut: number
+  readonly words: readonly Word[]
+  /** Room for the amount, and its largest letters. */
+  readonly wide: number
+  readonly most: number
+  readonly amount: number
+  readonly least: number
+  /** Over the words, and under them; and round the picture. */
+  readonly air: number
+  readonly foot: number
+  readonly room: number
+}
+function drawn(
+  f: Face,
+  w: number,
+  h: number,
+  dp: number,
+  look: Look,
+  { names, name, cut, words, wide, most, amount, least, air, foot, room: round }: Set2,
+): string {
+  const nameH = names.length * name * 1.1
+  const room = h - cut - (air + foot) * dp
   if (look === 'gone')
     return (
       `<path d="${paper(w, h, cut, dp)}" fill="rgba(255,255,255,.34)" stroke="rgba(60,90,40,.55)" stroke-width="${n(2.4 * dp)}" stroke-dasharray="${n(6 * dp)} ${n(6 * dp)}"/>` +
@@ -313,15 +411,15 @@ export function ticket(f: Face, w: number, h: number, s: Style, look: Look = 'he
         .map((r, i) =>
           word(
             w / 2,
-            h / 2 + (i - (names.length - 1) / 2) * type.name * 1.15 + type.name * 0.35,
-            type.name,
+            h / 2 + (i - (names.length - 1) / 2) * name * 1.15 + name * 0.35,
+            name,
             r,
             '#4b6b3c',
           ),
         )
         .join('')
     )
-  const k = Math.min((w - 7 * dp) / SIZE.w, (cut - 7 * dp) / SIZE.h)
+  const k = Math.min((w - round * dp) / SIZE.w, (cut - round * dp) / SIZE.h)
   const edge = '#4a2318'
   const line = 2.8 * dp
   return (
@@ -342,18 +440,26 @@ export function ticket(f: Face, w: number, h: number, s: Style, look: Look = 'he
     `<g transform="translate(${n(w / 2)} ${n(cut - 3 * dp)}) scale(${k.toFixed(3)})">${picture(f.who)}</g>` +
     names
       .map((r, i) =>
-        word(w / 2, cut + 4 * dp + type.name * (0.86 + i * 1.1), type.name, r, '#3a2320'),
+        word(
+          w / 2,
+          cut + (least < LEAST ? 3 : 4) * dp + name * (0.86 + i * 1.1),
+          name,
+          r,
+          '#3a2320',
+        ),
       )
       .join('') +
     // In the middle of what the name leaves.
     amountAt(
       words,
       w / 2,
-      cut + (small ? 2 : 5) * dp + nameH + (room - nameH) / 2,
+      cut + air * dp + nameH + (room - nameH) / 2,
       wide,
       most,
-      type.amount,
+      amount,
       dp,
+      MADE,
+      least,
     ) +
     (f.i === null ? move(w / 2, 1 * dp, pinArt(dp)) : '')
   )

@@ -60,6 +60,7 @@ export const SIGN = {
   /** Where the letters go on a plot, they are what gets it. */
   plotted: ['Blue ribbon:', 'the tallest plant’s letter'],
   gold: ['Gold ribbon:', 'the team with more inches in all'],
+  brief: ['tallest plant', 'second tallest', 'more inches in all'],
   measure: 'Measure',
   plot: 'Line plot',
   title: 'How tall are our plants?',
@@ -96,6 +97,11 @@ const slot = (s: Slot | null | undefined): string => {
 export const teamOf = (f: Fair, team: number): string =>
   listed(LETTERS.slice(team ? f.red : 0, team ? f.heights.length : f.red))
 /** What the card of each ribbon says: its name, and who it is for. */
+/** The same beside a ribbon where there is hardly any room (SN-07). */
+export const briefly = (f: Fair, r: number): readonly [string, string] => [
+  '',
+  f.level === 5 ? SIGN.brief[2] : SIGN.brief[r ? 1 : 0],
+]
 export const forWhom = (f: Fair, r: number): readonly [string, string] => {
   const [name = '', who = ''] =
     f.level === 5 ? SIGN.gold : r ? SIGN.red : f.plot === 'none' ? SIGN.blue : SIGN.plotted

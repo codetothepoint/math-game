@@ -226,6 +226,7 @@ export function rollCard(r: Rect, left: number, all: number, shake = 0, note = '
   const [high, broad] = [ROLL.up + ROLL.low, ROLL.left + ROLL.right]
   const beside = note !== '' && r.w > widthOf(note, 14, 700) + 118
   const foot = note && !beside ? evenly(note, r.w - 18, 14) : []
+  if (r.h < 56) return rollLine(r, left / all, what, widest, note, shake)
   const h = r.h - foot.length * 17 - (foot.length ? 5 : 0)
   const tall = h > r.w * 0.6
   const wide = tall ? r.w - 20 : Math.max(112, r.w * 0.52)
@@ -253,12 +254,33 @@ export function rollCard(r: Rect, left: number, all: number, shake = 0, note = '
     foot.map((t, i) => words(r.x + (r.w - widthOf(t, 14, 700)) / 2, base + i * 17, 14, t)).join('')
   )
 }
+/** PB-07: the same in a line or two, on a card that is no higher than those. */
+function rollLine(
+  r: Rect,
+  part: number,
+  what: string,
+  widest: string,
+  note: string,
+  shake: number,
+): string {
+  const k = (r.h - 8) / (ROLL.up + ROLL.low)
+  const x = r.x + 14 + (ROLL.left + ROLL.right) * k
+  const size = fitted(`${LEFT} ${widest}`, r.x + r.w - 10 - x, 17)
+  const y = r.y + (note ? r.h / 2 - 4 : r.h / 2 + size * 0.36)
+  return (
+    card(r) +
+    at(r.x + 7 + ROLL.left * k, r.y + 4 + ROLL.up * k, roll(part), k, shake * 7) +
+    words(x, y, size, LEFT) +
+    words(x + widthOf(`${LEFT} `, size, 700), y, size, what, MADE) +
+    (note ? words(x, r.y + r.h - 9, 14, note) : '')
+  )
+}
 const RULED = { ink: '#e4d3b2', w: 2.6 }
 
 /** PB-19: what every paddock has to be, with one square yard to see. */
 export function orderCard(r: Rect, p: Pen): string {
   // In the lowest window there is room for the words alone.
-  const bare = r.h < 86 && r.w < 190
+  const bare = (r.h < 86 && r.w < 190) || r.h < 56
   const flat = r.w > r.h * 1.25
   const u = flat ? clamp(r.h * 0.42, 30, 58) : clamp(r.h * 0.26, 28, 60)
   const side = u + 46
@@ -295,9 +317,11 @@ const squareYard = (sx: number, sy: number, u: number): string =>
   words(sx - 7 - widthOf('1 yd', 14, 700), sy + u / 2 + 5, 14, '1 yd') +
   `<text x="${(sx + u / 2).toFixed(1)}" y="${(sy + u + 16).toFixed(1)}" font-size="14" text-anchor="middle" fill="${INK}">1 yd</text>`
 
+/** PB-07: where a finger would have too little of the rolls, their heading gives them its room: the job says it too. */
+const titled = (r: Rect): boolean => r.h - 28 - shelfFoot(r) >= 50
 /** Where the three rolls stand on their shelf: all that a finger may take of each. */
 export function onShelf(r: Rect, n: number): readonly Rect[] {
-  const top = 28
+  const top = titled(r) ? 28 : 6
   const foot = shelfFoot(r)
   const w = (r.w - 12) / n
   return Array.from({ length: n }, (_, i) =>
@@ -326,14 +350,16 @@ const roundRows = (r: Rect): readonly string[] =>
 const shelfFoot = (r: Rect): number => 9 + 16 * roundRows(r).length
 /** One roll with its yards on it, in the room it has. The longer it is, the thicker. */
 export function shelfRoll(b: Rect, yards: number, most: number, on = false): string {
-  const size = fitted(yardsOf(yards), b.w - 12, Math.min(20, b.h * 0.17), 14)
+  // As on the fence, where the whole word has no room.
+  const said = widthOf(yardsOf(yards), 13, 700) > b.w - 9 ? `${String(yards)} yd` : yardsOf(yards)
+  const size = fitted(said, b.w - 12, Math.max(13, Math.min(20, b.h * 0.17)), 14)
   const lh = size * 1.5
   const [high, broad] = [ROLL.up + ROLL.low, ROLL.left + ROLL.right]
   // Its label hangs over the front of its board.
   const k = Math.min((b.h - lh + 5) / high, (b.w - 6) / broad, 1.6)
   const x = b.x + b.w / 2 - 10 * k
   const y = b.y + b.h - lh + 6 - ROLL.low * k
-  const w = Math.min(b.w - 2, widthOf(yardsOf(yards), size, 700) + 14)
+  const w = Math.min(b.w - 2, widthOf(said, size, 700) + 14)
   return (
     at(x, y, roll(0.12 + (0.88 * yards) / most), k) +
     box(b.x + b.w / 2 - w / 2, b.y + b.h - lh - 1, w, lh, 7, {
@@ -341,7 +367,7 @@ export function shelfRoll(b: Rect, yards: number, most: number, on = false): str
       ink: on ? MADE : '#7a4a20',
       w: 2.6,
     }) +
-    `<text x="${(b.x + b.w / 2).toFixed(1)}" y="${(b.y + b.h - lh / 2 - 1 + size * 0.36).toFixed(1)}" font-size="${size.toFixed(1)}" text-anchor="middle" fill="${on ? MADE : GIVEN}">${yardsOf(yards)}</text>`
+    `<text x="${(b.x + b.w / 2).toFixed(1)}" y="${(b.y + b.h - lh / 2 - 1 + size * 0.36).toFixed(1)}" font-size="${size.toFixed(1)}" text-anchor="middle" fill="${on ? MADE : GIVEN}">${said}</text>`
   )
 }
 export function shelfCard(
@@ -358,7 +384,9 @@ export function shelfCard(
   const rows = roundRows(r)
   return (
     card(r) +
-    `<text x="${(r.x + r.w / 2).toFixed(1)}" y="${(r.y + 21).toFixed(1)}" font-size="${size.toFixed(1)}" text-anchor="middle" fill="${INK}">${PICK}</text>` +
+    (titled(r)
+      ? `<text x="${(r.x + r.w / 2).toFixed(1)}" y="${(r.y + 21).toFixed(1)}" font-size="${size.toFixed(1)}" text-anchor="middle" fill="${INK}">${PICK}</text>`
+      : '') +
     spots
       .map((b, i) =>
         i === pick

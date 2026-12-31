@@ -45,6 +45,9 @@ export function pieceSvg(
   const mid = b.y + (b.h - 5) / 2
   const y = mid + (order ? 9 : 0)
   const least = Math.max(wide(words, 14), wide(LABELS.back, 14) + 17)
+  // On a narrow one they are a little smaller, and the arrow is left out.
+  const tight = least > b.w - 6
+  const small = Math.min(14, (14 * (b.w - 12)) / Math.max(wide(words, 14), wide(LABELS.back, 14)))
   // The coil is there where it leaves room for the words.
   const spare = b.w - 14 - least
   const cs = spare < 38 ? 0 : clamp(spare / 48, 0.74, 1)
@@ -59,8 +62,11 @@ export function pieceSvg(
     (hot ? box(b.x - 2.5, b.y - 2.5, b.w + 5, b.h + 5, 15, { ink: '#f2711c', w: 3.6 }) : '') +
     (order ? text(b.x + b.w / 2, mid - 18, 14, order, '#123c60') : '') +
     (cs ? at(b.x + 20 * cs + 3, y - 1, coil(unit), cs) : '') +
-    text(x, y - 8.5, size, words, INK, 'start') +
-    at(x + 6, y + 9, undo(false)) +
-    text(x + 17, y + 9, 14, LABELS.back, BACK, 'start')
+    (tight
+      ? text(b.x + b.w / 2, y - 8.5, small, words, INK) +
+        text(b.x + b.w / 2, y + 9, small, LABELS.back, BACK)
+      : text(x, y - 8.5, size, words, INK, 'start') +
+        at(x + 6, y + 9, undo(false)) +
+        text(x + 17, y + 9, 14, LABELS.back, BACK, 'start'))
   )
 }

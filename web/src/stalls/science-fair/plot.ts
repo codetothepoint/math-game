@@ -103,7 +103,7 @@ export function paperArt(p: Plot, titled = true): string {
   const { paper: r } = p
   const mid = r.x + r.w / 2
   const big = Math.min(24, r.w * 0.05 + 4)
-  const top = r.y + 44
+  const top = p.bare ? p.top : r.y + 44
   const each = (long: (i: number) => number | null): string =>
     Array.from({ length: 17 }, (_, i) => {
       const l = long(i)
@@ -123,7 +123,7 @@ export function paperArt(p: Plot, titled = true): string {
       ),
       { ink: '#c3d9ea', w: 2.2 },
     ) +
-    (titled ? word(mid, r.y + 14 + big * 0.7, big, SIGN.title, DARK) : '') +
+    (titled && !p.bare ? word(mid, r.y + 14 + big * 0.7, big, SIGN.title, DARK) : '') +
     word(mid, Math.min(r.y + r.h - 10, p.y + 76), 18, SIGN.axis, SOFT) +
     path(`M${n(p.x - 12)} ${n(p.y)}H${n(p.x + 16 * p.step + 12)}`, { w: 4 }) +
     path(
