@@ -20,8 +20,9 @@ import * as words from '../../src/stalls/counting-house/words.ts'
 import { LEVELS } from '../../src/stalls/shop/climb.ts'
 import type { Layout } from '../../src/stalls/shop/kind.ts'
 import { openShop as openWith } from '../../src/stalls/shop/shop.ts'
-import { SIZES, span, WORTH, type Size } from '../../src/stalls/shop/tens.ts'
+import { comma, SIZES, span, WORTH, type Size } from '../../src/stalls/shop/tens.ts'
 import { keepsTheRules } from '../shop-rules.ts'
+import { clear, labels } from '../labels.ts'
 import { kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
 
 beforeEach(setUp)
@@ -381,15 +382,94 @@ describe('the crane (CH-02)', () => {
     }
   })
 
-  it('CH-20: says at level 5 that it wants ten times as many', () => {
+  it('CH-20: says at level 5 that it wants ten times what the yellow boat has', () => {
     const g = open(part, { kept: at(5, L5, [0, 0, 0, 0]) })
-    expect(g.line()).toBe('Ten times as many, in the fewest lifts')
+    expect(g.line()).toBe('Ten times the yellow boat, in fewest lifts')
     expect(g.said()).toBe(
-      'Ten times as many, in the fewest lifts. The small ship took 132. The big one wants 10 times as many.',
+      'Ten times the yellow boat, in fewest lifts. The yellow boat took 132 crates. The ship wants 10 times as many.',
     )
     expect(art(g)).toContain('132')
     const four = open(part, { kept: at(4, L4, [0, 0, 0, 0]) })
     expect(four.said()).toContain('The ship wants 3 hundreds, 14 tens and 5 ones of crates.')
+  })
+})
+
+/** How the shop is laid out in a window. */
+function layoutOf(window: readonly [number, number]): Layout {
+  let got: Layout | null = null
+  const spy = { ...HOUSE, room: (l: Layout) => ((got = l), '') }
+  open({ open: (box, host) => openWith(box, host, spy) }, { window }).game.stop()
+  if (!got) throw new Error('no layout')
+  return got
+}
+
+describe('what things are called (TS-61)', () => {
+  const windows = [...Object.values(WINDOWS), [568, 320], [640, 360]] as const
+
+  it('CH-05: the boards over a hold say which loads can’t be lifted, inside that hold', () => {
+    const cases: [string, Size, string][] = [[L3, 2, 'hundreds']]
+    for (const s of [1, 3] as const) {
+      const o = ROUNDS.pool(3).find((r) => r.broken === s)!
+      cases.push([o.id, s, s === 1 ? 'tens' : 'thousands'])
+    }
+    for (const window of windows) {
+      const l = layoutOf(window)
+      const p = plan(l)
+      const x = (v: number): number => (v - l.view.left) / l.view.dp
+      const y = (v: number): number => (v - l.view.top) / l.view.dp
+      for (const [id, s, name] of cases) {
+        const g = open(part, { window, kept: at(3, id, [0, 0, 0, 0]) })
+        const r = p.hold(s)
+        const inside = labels(g, l).filter(
+          (w) => w.x > x(r.x) && w.x + w.w < x(r.x + r.w) && w.y > y(r.y) && w.y + w.h < y(p.floor),
+        )
+        // In a hold too narrow for the word it is the number on the load's own tag.
+        const tight = (window[0] === 568 && s > 1) || (window[0] === 360 && s === 3)
+        const tag = tight ? comma(WORTH[s]!) : name
+        const says = inside.map((w) => w.words)
+        expect(says.join(' '), String(window)).toBe(`no ${tag}`)
+        for (const words of says) {
+          // The tag on the quay has the number too.
+          clear(g, l, words, tight && words !== 'no' ? 2 : 1)
+        }
+        g.game.stop()
+      }
+      const g = open(part, { window, kept: at(1, '243', [0, 0, 0, 0]) })
+      expect(art(g)).not.toMatch(/\bno /)
+      g.game.stop()
+    }
+  })
+
+  it('CH-17: the flag names the yellow boat, and the boat says what its number counts', () => {
+    const id = ROUNDS.pool(5).toSorted((a, b) => (b.small ?? 0) - (a.small ?? 0))[0]!.id
+    for (const window of windows) {
+      const l = layoutOf(window)
+      for (const round of [L5, id]) {
+        const g = open(part, { window, kept: at(5, round, [0, 0, 0, 0]) })
+        for (const line of LABEL.times) clear(g, l, line)
+        const took = ROUNDS.pool(5).find((o) => o.id === round)?.small ?? 0
+        clear(g, l, `${String(took)} crates`)
+        g.game.stop()
+      }
+    }
+  })
+
+  it('CH-10: the card says that the number is all it got, clear of its digits', () => {
+    for (const window of windows) {
+      const l = layoutOf(window)
+      for (const [level, id, loads] of [
+        [1, '243', [13, 3, 2, 0]],
+        [2, '2034', [99, 99, 9, 9]],
+        [5, L5, [2, 3, 1, 0]],
+      ] as const) {
+        const g = open(part, { window, calm: true, kept: at(level, id, loads) })
+        g.press('Submit')
+        run(6)
+        clear(g, l, LABEL.got)
+        clear(g, l, LABEL.wants)
+        g.game.stop()
+      }
+    }
   })
 })
 
@@ -400,17 +480,7 @@ describe('where things are', () => {
       ['tiny', [360, 640]],
       ['short', [640, 360]],
       ['low', [568, 320]],
-    ].map(([name, window]) => {
-      let got: Layout | null = null
-      const spy = { ...HOUSE, room: (l: Layout) => ((got = l), '') }
-      const g = open(
-        { open: (box, host) => openWith(box, host, spy) },
-        { window: window as [number, number] },
-      )
-      g.game.stop()
-      if (!got) throw new Error('no layout')
-      return [name as string, got]
-    })
+    ].map(([name, window]) => [name as string, layoutOf(window as [number, number])])
 
   it('CH-01, CH-03: everything aboard lies in its own hold, and every load on the quay', () => {
     for (const [name, l] of layouts()) {
@@ -517,7 +587,7 @@ describe('the result (CH §3)', () => {
     ],
     [4, L4, [5, 4, 4, 0], 'right', ['14 tens = 1 hundred and 4 tens', '4 + 4 + 5 = 13 lifts']],
     [4, L4, [5, 14, 3, 0], 'tide', ['10 tens = 1 hundred', '22 lifts. 13 would do.']],
-    [5, L5, [0, 2, 3, 1], 'right', ['10 × 132 = 1,320', 'Small ship']],
+    [5, L5, [0, 2, 3, 1], 'right', ['10 × 132 = 1,320', 'Yellow boat']],
     [5, L5, [2, 3, 1, 0], 'few', ['1,188 short', '10 × 132 = 1,320']],
   ]
   for (const window of [WINDOWS.wide, WINDOWS.square, WINDOWS.tall])

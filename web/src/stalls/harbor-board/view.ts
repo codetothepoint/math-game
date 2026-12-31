@@ -44,7 +44,7 @@ import {
   type Looks,
   type Mood,
 } from './ships.ts'
-import { inWords, LESSONS, NAME, OPENING, RESULT, SIGN } from './words.ts'
+import { inWords, LESSONS, NAME, OPENING, OPENING_TWO, RESULT, SIGN } from './words.ts'
 import { reason } from './why.ts'
 
 const s1 = (v: number): string => v.toFixed(1)
@@ -1125,6 +1125,8 @@ function make(shop: Shop): ShopGame<Line> {
         { x: s.x + first.x, y: s.y + first.y },
       ]
     },
+    opening: () =>
+      (round?.ships.filter((s) => s.kind === 'new').length ?? 1) > 1 ? OPENING_TWO : OPENING,
     told: () => {
       const l = line()
       return NAME.line(

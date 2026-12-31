@@ -8,6 +8,8 @@ import type { Plan } from './plan.ts'
 import { SEA } from './port.ts'
 import { fine, planks } from './piles.ts'
 import type { Loads } from './rounds.ts'
+import { wideOf } from './chart.ts'
+import { LABEL } from './words.ts'
 
 const n = (v: number): string => v.toFixed(1)
 const TEAL = '#2f9c93'
@@ -151,9 +153,11 @@ export function boat(p: Plan, small: number): string {
   const { boat: r, note } = p
   const digits: Loads = [small % 10, Math.floor(small / 10) % 10, Math.floor(small / 100) % 10, 0]
   const size = Math.max(note * 1.25, 24)
-  const plate = Math.min(r.w * 0.44, size * 2.2)
   const low = r.y + r.h
   const deck = low - Math.max(30, Math.min(46, r.h * 0.36))
+  const says = `${comma(small)} ${LABEL.crates}`
+  const letters = Math.min(size, low - deck - 10, (r.w - 60) / wideOf(says, 1))
+  const plate = wideOf(says, letters) + 18
   const each = (r.w - 40) / 3
   const high = deck - r.y - 2
   let piles = ''
@@ -174,13 +178,7 @@ export function boat(p: Plan, small: number): string {
       ink: '#7d4a0c',
       w: 3.5,
     }) +
-    sign(
-      r.x + r.w / 2,
-      (deck + low) / 2 + 1,
-      comma(small),
-      Math.min(size, low - deck - 10),
-      GIVEN,
-    ) +
+    sign(r.x + r.w / 2, (deck + low) / 2 + 1, says, letters, GIVEN) +
     path(
       `M${n(r.x - 12)} ${n(low - 2)}q12 -8 24 0t24 0t24 0t24 0${'t24 0'.repeat(Math.max(0, Math.floor((r.w - 80) / 24)))}`,
       { ink: '#e2f6fd', w: 5 },
