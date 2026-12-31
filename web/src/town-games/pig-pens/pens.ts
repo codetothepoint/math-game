@@ -78,6 +78,11 @@ export function states(pigs: readonly P2[], ropes: readonly Rope[]): State[] {
   })
 }
 export const statesOf = (p: Pens): State[] => states(pigsOf(p), p.ropes)
+/** The rope that is nearest to a pig: the one that lies on it, if one does. */
+export const nearestRope = (p: Pens, pig: number): number => {
+  const far = p.ropes.map((r) => Math.abs(off(r, pigsOf(p)[pig] ?? [0, 0])))
+  return far.indexOf(Math.min(...far))
+}
 /** Where each pig is seen: one that isn't under a rope steps aside from those near it, and from the rail, for some room. */
 export function aside(p: Pens): P2[] {
   const all = statesOf(p)

@@ -111,40 +111,55 @@ export function flat(which: number): string {
     path('M25 12.500q0 8 4.500 8t4.500 -8Z', { fill: '#e4573d', w: 2.6 })
   )
 }
-/** What a pig thinks of it, over its head: a heart, or a grumble (FF-302). */
-export function thought(mood: Mood): string {
+/** What a pig thinks of it, over its head: a heart, a grumble, or the rope that lies on it (FF-302). `beside`: the pig is to its right
+ *  or its left, not under it. */
+export function thought(mood: Mood, on = 0, beside = 0): string {
+  // its tail points down at the pig, or to the side where the pig is
+  const tail = (far: number, low: number): string =>
+    beside ? `H-1L${String(-far)} 8L-12 ${String(low)}` : `L-5 9V${String(low + 1)}`
+  const edge = (d: string, look: Parameters<typeof path>[1]): string =>
+    beside > 0 ? `<g transform="scale(-1 1)">${path(d, look)}</g>` : path(d, look)
+  if (mood === 'under') {
+    // the rope goes right across the bubble, from edge to edge
+    const round = `M-27 -15Q-27 -34 0 -34T27 -15T5 0${tail(26, -1)}Q-27 -3 -27 -15Z`
+    return (
+      edge(round, { fill: '#fffdf6', w: 0 }) +
+      `<g transform="translate(-20.5 -11) rotate(-16) scale(.82)">${strands(on, 52)}</g>` +
+      edge(round, { w: 4 })
+    )
+  }
   return mood === 'alone'
     ? path('M0 11C-21 -4 -10 -19 0 -7C10 -19 21 -4 0 11Z', { fill: '#f2647f', w: 4 }) +
         path('M-8 -6q1 -4 4 -4', { ink: '#ffd3dc', w: 3 })
-    : path('M-20 -13Q-20 -25 0 -25T20 -13T4 -1L-5 9V-1Q-20 -2 -20 -13Z', { fill: '#fffdf6', w: 4 }) + // prettier-ignore
+    : edge(`M-20 -13Q-20 -25 0 -25T20 -13T4 -1${tail(21, -2)}Q-20 -3 -20 -13Z`, { fill: '#fffdf6', w: 4 }) + // prettier-ignore
         path('M-11 -13q3 -7 6 0t6 0t6 0t4 -3', { ink: '#7d4bb0', w: 4 })
 }
 
 /** Dashes with square ends, along a line. */
 const dashes = (d: string, ink: string, w: number, every: string): string =>
   `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${n(w)}" stroke-dasharray="${every}"/>`
-/** A rope from post to post: two strands laid round each other, so that its edge is bumpy and its turns lean. */
-export function rope(a: Spot, b: Spot, color: number): string {
+/** Two strands laid round each other, from 0 to `long`, so that the rope's edge is bumpy and its turns lean. */
+function strands(color: number, long: number): string {
   const [light, dark] = COLORS[color] ?? COLORS[0]
-  const long = Math.hypot(b[0] - a[0], b[1] - a[1])
   const many = Math.max(1, Math.round(long / 13))
   const step = long / many
   const each = (f: (x: number) => string): string =>
     Array.from({ length: many }, (_, i) => f((i + 0.5) * step)).join('')
   const turns = each((x) => `M${n(x - 4.5)} 4.200Q${n(x - 2)} -0.500 ${n(x + 4.5)} -4.200`)
   return (
-    path(line([[a[0], a[1] + 9], [b[0], b[1] + 9]], false), { ink: 'rgba(90,60,25,.28)', w: 13 }) + // prettier-ignore
-    `<g transform="translate(${n(a[0])} ${n(a[1])}) rotate(${n((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI)})">` +
     path(turns, { w: 14.5 }) +
     path(`M0 0H${n(long)}`, { ink: dark, w: 10 }) +
     path(turns, { ink: light, w: 8 }) +
     path(
       each((x) => `M${n(x - 2.5)} 0.500Q${n(x - 1)} -2.500 ${n(x + 3)} -4.500`),
       { ink: 'rgba(255,255,255,.55)', w: 2.4 },
-    ) + // prettier-ignore
-    '</g>'
+    )
   )
 }
+/** A rope from post to post. */
+export const rope = (a: Spot, b: Spot, color: number): string =>
+  path(line([[a[0], a[1] + 9], [b[0], b[1] + 9]], false), { ink: 'rgba(90,60,25,.28)', w: 13 }) + // prettier-ignore
+  `<g transform="translate(${n(a[0])} ${n(a[1])}) rotate(${n((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI)})">${strands(color, Math.hypot(b[0] - a[0], b[1] - a[1]))}</g>`
 /** How far from a post's middle its arrows end. */
 export const ARROW = 50
 /** A post on the rail, with an arrow along it each way that is free. `turn`: which way the rail runs there, in degrees. */
@@ -157,14 +172,15 @@ export function post(
   const [light, dark] = COLORS[color] ?? COLORS[0]
   const arrow = (way: 1 | -1): string =>
     path(`M${String(30 * way)} -13L${String(ARROW * way)} 0L${String(30 * way)} 13Z`, { fill: INK, w: 6, more: 'data-arrow=""' }) + // prettier-ignore
-    path(`M${String(32 * way)} -8L${String((ARROW - 6) * way)} 0L${String(32 * way)} 8Z`, { fill: held ? '#ffffff' : light, w: 0 }) // prettier-ignore
+    path(`M${String(32 * way)} -8L${String((ARROW - 6) * way)} 0L${String(32 * way)} 8Z`, { fill: light, w: 0 }) // prettier-ignore
   return (
+    // the light round one in hand is under its arrows
+    (held ? oval(0, 3, 35, 35, { fill: '#ffffff', w: 4 }) : '') +
     `<g transform="rotate(${n(turn)})">${free[1] ? arrow(1) : ''}${free[0] ? arrow(-1) : ''}</g>` +
     oval(0, 6, 23, 22, { fill: dark, w: 5 }) +
     oval(0, 0, 23, 22, { fill: light, w: 5 }) +
     oval(0, -1, 11, 10.5, { fill: '#fffaf0', w: 4 }) +
-    path('M-15 -8Q-10 -16 -2 -17', { ink: 'rgba(255,255,255,.7)', w: 4.5 }) +
-    (held ? oval(0, 0, 32, 31, { ink: '#ffffff', w: 6 }) : '')
+    path('M-15 -8Q-10 -16 -2 -17', { ink: 'rgba(255,255,255,.7)', w: 4.5 })
   )
 }
 

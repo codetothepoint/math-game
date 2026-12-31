@@ -12,6 +12,7 @@ import * as rules from './field.ts'
 import {
   behind,
   brush,
+  inside,
   lock,
   mark,
   PAINTS,
@@ -26,6 +27,8 @@ import {
 /** How near a field's edge, or a pot, a finger may be, in dp. */
 const NEARBY = 30
 const MOST = Math.max(...rules.FIELDS.map((f) => f.poles.length))
+/** From the wet end of the brush in the air to the end of its handle. */
+const BRUSH = [Math.sin(0.42) * 120, -Math.cos(0.42) * 120] as const
 const nameOf = (color: number): string => PAINTS[color]?.[3] ?? ''
 
 export function open(box: HTMLElement, host: GameHost): StallGame {
@@ -206,8 +209,10 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   function lamp(): void {
     const roof = held && lit >= 0 ? rules.roofs(rules.fieldOf(now).poles)[lit] : undefined
     const [x, y] = centre(lit)
+    // only its edge lights up: the canvas keeps the color it has
+    const edge = roofOf((roof ?? []).map(spot).map(([a, b]): Spot => [a - x, b - y]))
     glow.innerHTML = roof
-      ? `<g transform="translate(${n(x)} ${n(y)})">${path(roofOf(roof.map(spot).map(([a, b]): Spot => [a - x, b - y])), { fill: 'rgba(255,255,255,.3)', ink: '#ffffff', w: 9 })}</g>` // prettier-ignore
+      ? `<g transform="translate(${n(x)} ${n(y)})">${path(edge, { w: 17 })}${path(edge, { ink: '#ffffff', w: 8 })}</g>` // prettier-ignore
       : ''
   }
   function move(t: number): void {
@@ -230,7 +235,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const lines = [
       ...rule.map((words) => [words, small, bad ? '#c22f20' : INK] as const),
       ...paint.map((words) => [words, big, INK] as const),
-      ...(bad ? [['Two match', big, '#c22f20'] as const] : []),
+      ...(bad ? [['Oops, two match', slim ? 20 : big, '#c22f20'] as const] : []),
     ]
     const gap = slim ? 9 : 0
     const tall = lines.reduce((sum, [, size]) => sum + size * 1.16, gap)
@@ -421,6 +426,28 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   const glow = stage.group()
   roofs.after(glow)
 
+  /** Where the brush that shows how touches a bare tent: all of it over that tent alone, as far as can be from the seams and the pole. */
+  function resting(): Spot {
+    const { poles } = rules.fieldOf(now)
+    let [best, most]: [Spot, number] = [centre(0), -Infinity]
+    rules.roofs(poles).forEach((roof, i) => {
+      if (now.paint[i] !== null) return
+      const c = centre(i)
+      const corners = roof.map(spot)
+      for (let dx = -120; dx <= 120; dx += 8)
+        for (let dy = -120; dy <= 140; dy += 8) {
+          const tip: Spot = [c[0] + dx, c[1] + dy]
+          const spine = [0, 0.25, 0.5, 0.75, 1].map((t): Spot => [tip[0] + BRUSH[0] * t, tip[1] + BRUSH[1] * t]) // prettier-ignore
+          const room = Math.min(
+            ...spine.map((p) => Math.min(inside(corners, p), Math.hypot(p[0] - c[0] - 8, p[1] - c[1] + 12) - 26)),
+          ) // prettier-ignore
+          if (room > most) [best, most] = [tip, room]
+        }
+    })
+    return best
+  }
+  let rest: Spot = [0, 0]
+  let restIn = ''
   /** The brush that shows what to do, until something is done (TG-25). */
   let ghost: Point | null = null
   let played = was !== null
@@ -434,16 +461,18 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     pop.t = Math.max(0, pop.t - dt * 3.6)
     const goes = !played && !held && !host.calm
     if (goes) {
+      const where = JSON.stringify(field) + sheet.shape
+      if (where !== restIn) [rest, restIn] = [resting(), where]
       const from = pots[color] ?? { x: 0, y: 0 }
-      const [x, y] = centre(Math.min(5, now.paint.length - 1))
-      // it dabs at the tent's side, clear of its top and its flag, and is soon away again
+      const [x, y] = rest
+      // it dabs at one tent, clear of its seams, its top and its flag, and is soon away again
       const u = (t % 4) / 4
       const there = ease(Math.max(0, Math.min(1, (u - 0.2) / 0.22)))
       const home = ease(Math.max(0, Math.min(1, (u - 0.54) / 0.2)))
       const k = there * (1 - home)
       const dab = u > 0.42 && u < 0.54 ? Math.sin((u - 0.42) * 105) * 9 : 0
       const was = ghost
-      ghost = u < 0.17 || u > 0.76 ? null : { x: from.x + 14 + (x + 40 - from.x) * k + dab, y: from.y - 70 + (y + 34 - from.y + 70) * k - Math.sin(k * Math.PI) * 30 } // prettier-ignore
+      ghost = u < 0.17 || u > 0.76 ? null : { x: from.x + 14 + (x - 14 - from.x) * k + dab, y: from.y - 70 + (y - from.y + 70) * k - Math.sin(k * Math.PI) * 30 } // prettier-ignore
       if (!was !== !ghost) beside()
     }
     const at = held?.p ?? ghost

@@ -66,16 +66,61 @@ describe('four colors, up close', () => {
       expect(g.line()).toBe(false)
       // what is to be done stays on the card when the opening line has gone
       expect(g.art.textContent).toMatch(/Tents that touch\s?can’t match\s?Painted:\s?1 of 6 tents/)
-      expect(g.art.textContent).not.toContain('Two match')
+      expect(g.art.textContent).not.toContain('two match')
       g.tap(...middle(tent(g, pair.j)))
-      expect(g.art.textContent).toContain('Two match')
+      expect(g.art.textContent).toContain('two match')
       expect(g.said()).toMatch(/touch and match/)
       g.tap(...middle(pot(g, 3)))
       expect(pot(g, 3).node.getAttribute('aria-pressed')).toBe('true')
       g.tap(...middle(tent(g, pair.j)))
-      expect(g.art.textContent).not.toContain('Two match')
+      expect(g.art.textContent).not.toContain('two match')
       g.tap(...middle(tent(g, pair.j)))
       expect(last(g)?.paint[pair.j]).toBeNull()
+    },
+  )
+
+  it.each(EACH)(
+    'FF-101: in a window of %s the brush that shows how rests on one tent alone, and what is under a brush keeps its color',
+    (size) => {
+      // prettier-ignore
+      screen.size = [...size]
+      const g = open(tents)
+      const where = (): string | undefined =>
+        [...g.art.querySelectorAll('g')].map((n) => n.getAttribute('transform') ?? '').find((t) => t.includes('scale(1.25)') && t.includes('rotate(24)')) // prettier-ignore
+      // the furthest it goes from its pot, over one round of it
+      const from = pot(g, 0)
+      let [far, tip] = [0, [0, 0] as readonly number[]]
+      const [left = 0, top = 0, wide = 1] = (g.art.getAttribute('viewBox') ?? '').split(' ').map(Number) // prettier-ignore
+      const dp = wide / size[0]
+      for (let i = 0; i < 90; i++) {
+        run(0.05)
+        const [, x = 0, y = 0] = (/translate\((-?[\d.]+) (-?[\d.]+)\)/.exec(where() ?? '') ?? []).map(Number) // prettier-ignore
+        const p = [(x - left) / dp, (y - top) / dp] as const
+        const d = where() ? Math.hypot(p[0] - from.x, p[1] - from.y) : 0
+        if (d > far) [far, tip] = [d, p]
+      }
+      expect(far).toBeGreaterThan(80)
+      // a finger's touch tells which tent is under a place
+      const under = (x: number, y: number): number => {
+        const h = open(tents)
+        h.tap(x, y)
+        return last(h)?.paint.findIndex((c) => c !== null) ?? -1
+      }
+      const [x = 0, y = 0] = tip
+      const all = [0, 0.5, 1].map((t) =>
+        under(x + (Math.sin(0.42) * 120 * t) / dp, y - (Math.cos(0.42) * 120 * t) / dp),
+      )
+      expect(all[0]).toBeGreaterThanOrEqual(0)
+      expect(new Set(all).size).toBe(1)
+      // held over a tent, the light on it is an edge and nothing else
+      const h = open(tents)
+      const to = tent(h, 0)
+      h.send('down', ...middle(pot(h, 1)))
+      h.send('move', ...middle(to))
+      const lit = [...h.art.querySelectorAll('path[stroke="#ffffff"]')].filter((p) => p.getAttribute('stroke-width') === '8') // prettier-ignore
+      expect(lit).toHaveLength(1)
+      expect(lit[0]?.getAttribute('fill')).toBe('none')
+      h.send('cancel', ...middle(to))
     },
   )
 

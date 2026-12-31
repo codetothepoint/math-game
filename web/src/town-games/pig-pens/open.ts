@@ -155,6 +155,23 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const states = rules.statesOf(shown())
     const size = (at.k * 10) / 62
     const order = seen.map((p, i) => ({ i, p: spot(p) })).sort((a, b) => a.p[1] - b.p[1]) // prettier-ignore
+    // the posts, each with the ends of its arrows along the rail
+    const posts6 = ropesNow.flatMap((r, rope) => ENDS.map((end) => ({ rope, end, d: r[end], p: spot(rules.rail(r[end])) }))) // prettier-ignore
+    const posted = posts6.map((o) => {
+      const { rope, end, d, p } = o
+      const [u, v] = spot(rules.rail(d + 0.5))
+      const turn = Math.atan2(v - p[1], u - p[0])
+      // an arrow that would touch the next post, or its arrow, isn't there
+      const free = (way: 1 | -1): boolean =>
+        !posts6.some((q) => {
+          const on = (((q.d - d) * way) % rules.ROUND + rules.ROUND) % rules.ROUND // prettier-ignore
+          const far = Math.hypot(q.p[0] - p[0], q.p[1] - p[1])
+          return (q.rope !== rope || q.end !== end) && on < rules.ROUND / 2 && far < 2 * ARROW + 4
+        })
+      const has = [free(-1), free(1)] as const
+      const middle = (way: number): Spot => [p[0] + Math.cos(turn) * 40 * way, p[1] + Math.sin(turn) * 40 * way] // prettier-ignore
+      return { ...o, turn, has, arrows: [...(has[0] ? [middle(-1)] : []), ...(has[1] ? [middle(1)] : [])] } // prettier-ignore
+    })
     const low: string[] = []
     const up: string[] = []
     const clouds: string[] = []
@@ -176,11 +193,25 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       if (!(done && dance > 0.1)) {
         const s = Math.max(0.9 * size, 0.82 * dp())
         const top = y - (mood === 'under' ? 18 : 60) * size - 10 * s
-        // over its head, or over its back where a post is in the way
-        const clear = (x: number): number => Math.min(...ropesNow.flat().map((d) => Math.hypot(spot(rules.rail(d))[0] - x, spot(rules.rail(d))[1] - top))) // prettier-ignore
-        const [head, rear] = [p[0] + way * 20 * size, p[0] - way * 18 * size]
-        const x = clear(head) < 48 && clear(rear) > clear(head) ? rear : head
-        clouds.push(`<g transform="translate(${n(x)} ${n(top)}) scale(${n(s * 100)}e-2)">${thought(mood)}</g>`) // prettier-ignore
+        // over its head, or where no post and no arrow is in the way: over its back, lower down, or beside it
+        const head = p[0] + way * 20 * size
+        const tries: Spot[] = [
+          [head, top],
+          [p[0] - way * 14 * size, top],
+          [p[0] - way * 24 * size, top + 14 * size],
+          [p[0] + way * 65 * size, top + 26 * size],
+          [p[0] - way * 54 * size, top + 26 * size],
+          [p[0] + way * 62 * size, top + 46 * size],
+          [p[0] - way * 60 * size, top + 46 * size],
+        ]
+        const clear = ([x, y]: Spot): number =>
+          Math.min(
+            ...posted.map((q) => Math.hypot(Math.max(0, Math.abs(q.p[0] - x) - 22 * s), Math.max(0, Math.abs(q.p[1] + 4 - y + 13 * s) - 16 * s)) - 31), // prettier-ignore
+            ...posted.flatMap((q) => q.arrows.map((a) => Math.hypot(Math.max(0, Math.abs(a[0] - x) - 22 * s), Math.max(0, Math.abs(a[1] - y + 13 * s) - 16 * s)) - 17)), // prettier-ignore
+          )
+        const [cx, cy] = tries.find((c) => clear(c) >= 0) ?? tries.reduce((a, b) => (clear(b) > clear(a) ? b : a)) // prettier-ignore
+        const over = mood === 'under' ? rules.nearestRope(shown(), i) : 0
+        clouds.push(`<g data-thought="${mood}" transform="translate(${n(cx)} ${n(cy)}) scale(${n(s * 100)}e-2)">${thought(mood, over, Math.abs(cx - p[0]) > 40 * size ? Math.sign(p[0] - cx) : 0)}</g>`) // prettier-ignore
       }
     }
     put(under, low.join(''))
@@ -188,23 +219,12 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     put(thoughts, clouds.join(''))
     const lines = ropesNow.map(([a, b]) => [spot(rules.rail(a)), spot(rules.rail(b))] as const)
     put(ropes, lines.map(([a, b], i) => rope(a, b, i)).join(''))
-    const posted = ropesNow.flatMap((r, rope) => ENDS.map((end) => ({ rope, end, d: r[end], p: spot(rules.rail(r[end])) }))) // prettier-ignore
     put(
       posts,
       posted
-        .map(({ rope, end, d, p }) => {
-          const [u, v] = spot(rules.rail(d + 0.5))
-          // an arrow that would touch the next post, or its arrow, isn't there
-          const free = (way: 1 | -1): boolean =>
-            !posted.some((q) => {
-              const on = (((q.d - d) * way) % rules.ROUND + rules.ROUND) % rules.ROUND // prettier-ignore
-              const far = Math.hypot(q.p[0] - p[0], q.p[1] - p[1])
-              return (
-                (q.rope !== rope || q.end !== end) && on < rules.ROUND / 2 && far < 2 * ARROW + 4
-              )
-            })
+        .map(({ rope, end, p, turn, has }) => {
           const mine = (held?.rope === rope && (held.end === end || held.end === null)) || (picked?.rope === rope && picked.end === end) // prettier-ignore
-          return `<g data-post="" transform="translate(${n(p[0])} ${n(p[1])})">${post(rope, (Math.atan2(v - p[1], u - p[0]) * 180) / Math.PI, mine, [free(-1), free(1)])}</g>` // prettier-ignore
+          return `<g data-post="" transform="translate(${n(p[0])} ${n(p[1])})">${post(rope, (turn * 180) / Math.PI, mine, has)}</g>` // prettier-ignore
         })
         .join(''),
     )
@@ -214,10 +234,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       side,
       card(x, y, w, h) +
         (w < 240
-          ? text(x + w / 2, y + 38, 21, 'Pigs with') +
-            text(x + w / 2, y + 63, 21, 'their own pen:') +
-            text(x + w / 2, y + 105, 36, many)
-          : text(x + w / 2, y + h * 0.4, Math.min(28, w / 14.6), 'Pigs with their own pen:') +
+          ? text(x + w / 2, y + 45, 22, 'Alone in a pen:') + text(x + w / 2, y + 97, 40, many)
+          : text(x + w / 2, y + h * 0.4, Math.min(30, w / 11), 'Alone in a pen:') +
             text(x + w / 2, y + h * 0.8, 36, many)),
     )
   }
@@ -226,7 +244,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   const list = (of: rules.State): string => rules.statesOf(now).flatMap((s, i) => (s === of ? [String(i + 1)] : [])).join(', ') // prettier-ignore
   const tells = (): string => {
     const [shared, flat] = [list('shared'), list('under')]
-    return `Pigs with their own pen: ${String(rules.alone(now))} of ${String(rules.pigsOf(now).length)}.${shared ? ` Sharing: pigs ${shared}.` : ''}${flat ? ` Under a rope: pigs ${flat}.` : ''}` // prettier-ignore
+    return `Alone in a pen: ${String(rules.alone(now))} of ${String(rules.pigsOf(now).length)}.${shared ? ` Sharing: pigs ${shared}.` : ''}${flat ? ` Under a rope: pigs ${flat}.` : ''}` // prettier-ignore
   }
   const keys = now.ropes.map((_, i) => ENDS.map((e) => stage.key('', () => pick(i, e))))
   const onward = stage.key('Slide it on round the rail', () => nudged(STEP))

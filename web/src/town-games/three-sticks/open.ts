@@ -8,7 +8,18 @@ import { makeOnlooker } from '../person.ts'
 import { makeSign } from '../signs.ts'
 import { ease, makeStage, near, type Point, type View } from '../stage.ts'
 import type { GameHost } from '../types.ts'
-import { behind, hollow, mouse, place, rack, stick, vegetable, VEGETABLES } from './pieces.ts'
+import {
+  behind,
+  hollow,
+  mouse,
+  place,
+  rack,
+  stick,
+  tag,
+  TAG,
+  vegetable,
+  VEGETABLES,
+} from './pieces.ts'
 import * as rules from './sticks.ts'
 
 /** How far off a stick a finger may take hold of it, and how near to a place one goes there wherever it is let go, in dp. */
@@ -80,6 +91,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   /** What is written on each stick: over the lines. */
   const names = ALL.map(() => stage.group())
   const words = stage.group()
+  /** Which way each outline goes, in a word: over whatever is held. */
+  const tags = stage.group()
   /** What is written on the empty sand, under the sticks and the lines. */
   const sand = stage.group()
   signs.before(sand)
@@ -174,20 +187,25 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     draw()
   }
   let sums = { x: 0, y: 0, w: 0, h: 0 }
-  /** Whoever grew it stands behind the table where the vegetable leaves room, or behind its thick end. */
+  /** Whoever grew it stands behind the table, seen down to the hands, where the vegetable leaves room, or behind its thick end. */
   function onlook(): void {
+    if (!view) return
     const { shape, w } = sheet
     const tip = tipAt()
     const right = w - tip
+    const top = set.table - 26
     if (shape === 'wide') {
-      luther.show(right > 190)
-      luther.at(w - 66, set.table + 26, 1.62, -0.6, set.table - 26)
+      // between the opening line and the menu button, hat and all
+      const k = (top - view.top - 8 * view.dp) / 106
+      const x = view.right - view.safe.right - 64 * view.dp - 52 * k
+      luther.show(x - 52 * k > tip + 60)
+      luther.at(x, top + 13 * k, k, -0.6, top)
       return
     }
-    const k = shape === 'tall' ? Math.min(2.5, (set.table - 40) / 118) : Math.min(2.1, (set.table - 20) / 100) // prettier-ignore
+    const k = shape === 'tall' ? Math.min(2.2, (top - 30) / 106) : Math.min(1.8, (top - 8) / 106)
     luther.show(true)
-    if (right > 76 + 84 * k) luther.at(w - 50 * k, set.table + 34 * k - 26, k, -0.6, set.table - 26)
-    else luther.at(set.x + 0.36 * (tip - set.x), set.veg - set.r + 40 * k, k, 0.5, set.veg - set.r * (kind() === 2 ? 0.56 : 0.86)) // prettier-ignore
+    if (right > 76 + 84 * k) luther.at(w - 52 * k, top + 13 * k, k, -0.6, top)
+    else luther.at(set.x + 0.36 * (tip - set.x), set.veg - set.r + 27 * k, k, 0.5, set.veg - set.r * (kind() === 2 ? 0.56 : 0.86)) // prettier-ignore
   }
 
   const kind = (): number => now.veg % VEGETABLES.length
@@ -227,8 +245,16 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   /** Until the first stick lies on the sand, it says what it is for. */
   function empty(): void {
     const size = sheet.shape === 'wide' ? 36 : 38
-    const says = (ink: string): string => text(set.x + 26, set.row + set.step * 1.5 + size * 0.34, size, 'Lay the sticks here', ink, 'start') // prettier-ignore
-    // over the tip's line, with some sand round every letter
+    const [one, two] = [['Lay the sticks here'], ['Lay the', 'sticks here']] as const
+    // clear of the tip's line: short of it if it goes there in a line or two, or else past it
+    const tip = tipAt()
+    const long = (rows: readonly string[]): number => Math.max(...rows.map((r) => r.length)) * size * 0.49 // prettier-ignore
+    const short = [one, two].find((rows) => set.x + 24 + long(rows) + 16 < tip)
+    const rows = short ?? (tip + 24 + long(one) < sheet.w - 8 ? one : two)
+    const x = (short ? set.x : tip) + 24
+    const y = set.row + set.step * 1.5 + size * (0.34 - (rows.length - 1) * 0.56)
+    const says = (ink: string): string => rows.map((r, i) => text(x, y + i * size * 1.12, size, r, ink, 'start')).join('') // prettier-ignore
+    // with some sand round every letter
     put(sand, now.laid.length ? '' : `<g stroke="#f3dca9" stroke-width="14" stroke-linejoin="round">${says('#f3dca9')}</g>${says('#8a5f2c')}`) // prettier-ignore
   }
 
@@ -328,6 +354,26 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
           `<g transform="translate(${n(g.p.x)} ${n(g.p.y)})">${place(wideOf(i ?? 0), set.h, g.way, g.way === best?.way)}</g>`,
       ) // prettier-ignore
       .join('')
+    tags.innerHTML = i === null ? '' : tagged(i, all, best)
+  }
+  /** "back" and "forward" on their outlines' upper edges, or on the lower one in the first row, side by side where a stick is short. */
+  function tagged(i: number, all: readonly Goal[], best: Goal | null): string {
+    const size = 15.5 * dp()
+    const end = rules.endOf(rules.lift(now, i).laid) * set.k + set.x
+    // clear of the line that goes up from where the last stick ends
+    const gap = end > set.x ? 13 : 4
+    const last = sheet.w + 4
+    const [fw, bw] = [TAG.forward * size, TAG.back * size]
+    const mid = (wideOf(i) - gap) / 2
+    const fx = Math.min(end + gap + Math.max(0, mid - fw / 2), last - fw)
+    const bx = Math.min(end - gap - bw - Math.max(0, mid - bw / 2), fx - 6 - bw)
+    return all
+      .filter((g) => g.way)
+      .map((g) => {
+        const y = g.p.y + (g.p.y > set.row + 1 ? -2 : set.h - 3)
+        return tag(g.way > 0 ? 'forward' : 'back', g.way > 0 ? fx : bx, y, size, g.way === best?.way) // prettier-ignore
+      })
+      .join('')
   }
   function move(): void {
     ALL.forEach((i) => {
@@ -367,7 +413,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const hop = done && !host.calm ? Math.abs(Math.sin(won * 9)) * (1 - won) * 16 : 0
     put(
       words,
-      `<g transform="translate(${n(tip + 33 * size)} ${n(set.table - 12 - hop)}) scale(${String(size)})">${mouse(done)}</g>` + // prettier-ignore
+      `<g transform="translate(${n(Math.min(tip + 33 * size, stage.view().right - 35 * size))} ${n(set.table - 12 - hop)}) scale(${String(size)})">${mouse(done)}</g>` + // prettier-ignore
         (done
           ? rosette(prize.x, prize.y, (sheet.shape === 'wide' ? 0.95 : 1.25) * (0.4 + 0.6 * ease(Math.min(1, won * 2.5)))) + // prettier-ignore
           card(sums.x, sums.y, sums.w, sums.h) +

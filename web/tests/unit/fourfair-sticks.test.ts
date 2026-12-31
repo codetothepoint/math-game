@@ -204,15 +204,70 @@ describe('three sticks, up close', () => {
       // prettier-ignore
       screen.size = [...size]
       const word = (g: Game, text: string) => [...g.art.querySelectorAll('text')].filter((t) => t.textContent === text) // prettier-ignore
+      const sand = (g: Game) => [...g.art.querySelectorAll('text')].filter((t) => /^(Lay the( sticks here)?|sticks here)$/.test(t.textContent)) // prettier-ignore
+      share(
+        sticks.LENGTHS.map((_, i) => i),
+        size,
+      ).forEach((veg) => {
+        const g = open(three, { kept: `${String(veg)}:` })
+        const all = sand(g)
+        expect(all.length).toBeGreaterThan(0)
+        // clear of the tip's line, and of the window's edge; a letter is less than half as wide as it is high
+        const [left = 0, , wide = 0] = (g.art.getAttribute('viewBox') ?? '').split(' ').map(Number)
+        const tip = Number(word(g, 'tip')[0]?.getAttribute('x'))
+        for (const t of all) {
+          const x = Number(t.getAttribute('x'))
+          const end = x + t.textContent.length * Number(t.getAttribute('font-size')) * 0.49
+          if (veg !== sticks.LENGTHS.indexOf(1)) expect(end < tip - 8 || x > tip + 8, String(veg)).toBe(true) // prettier-ignore
+          expect(end).toBeLessThan(left + wide)
+        }
+      })
       const g = open(three)
-      expect(word(g, 'Lay the sticks here').length).toBeGreaterThan(0)
       const line = [...g.art.querySelectorAll('path')].map((p) => /^M([\d.]+) [\d.]+V[\d.]+$/.exec(p.getAttribute('d') ?? '')?.[1]).find(Boolean) // prettier-ignore
       expect(word(g, 'start')[0]?.getAttribute('x')).toBe(String(Number(line)))
       g.tap(...middle(stick(g, 0)))
-      expect(word(g, 'Lay the sticks here')).toHaveLength(0)
+      expect(sand(g)).toHaveLength(0)
       run(1)
       g.tap(...middle(stick(g, 0)))
-      expect(word(g, 'Lay the sticks here').length).toBeGreaterThan(0)
+      expect(sand(g).length).toBeGreaterThan(0)
+    },
+  )
+
+  it.each(EACH)(
+    'FF-202: in a window of %s each outline says which way it goes, over the stick in hand and side by side',
+    (size) => {
+      // prettier-ignore
+      screen.size = [...size]
+      for (const [kept, i, both] of [
+        ['3:', 1, false],
+        ['3:+9', 1, true],
+        ['3:+9', 2, true],
+        ['12:+9+3', 2, true],
+        ['3:+1', 1, false],
+      ] as const) {
+        const g = open(three, { kept })
+        const k = stick(g, i)
+        g.send('down', k.x, k.y)
+        g.send('move', k.x + 4, k.y - 6)
+        const find = (w: string) => [...g.art.querySelectorAll('text')].filter((t) => t.textContent === w) // prettier-ignore
+        const [on, back] = [find('forward'), find('back')]
+        expect(on, kept).toHaveLength(1)
+        expect(back, kept).toHaveLength(both ? 1 : 0)
+        const held = g.art.querySelector(`g[data-stick="${['9', '3', '1'][i] ?? ''}"]`) as Element
+        const [left = 0, , wide = 0] = (g.art.getAttribute('viewBox') ?? '').split(' ').map(Number)
+        for (const t of [...on, ...back]) {
+          expect(held.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+          // the tag round it is inside the window
+          const tag = t.previousElementSibling as Element
+          const x = Number(tag.getAttribute('x'))
+          expect(x).toBeGreaterThan(left)
+          expect(x + Number(tag.getAttribute('width'))).toBeLessThan(left + wide)
+        }
+        const [a, b] = [on[0], back[0]].map((t) => t?.previousElementSibling)
+        if (a && b) expect(Number(b.getAttribute('x')) + Number(b.getAttribute('width'))).toBeLessThan(Number(a.getAttribute('x'))) // prettier-ignore
+        g.send('cancel', k.x, k.y)
+        expect(find('forward')).toHaveLength(0)
+      }
     },
   )
 

@@ -75,7 +75,7 @@ describe('pig pens, up close', () => {
       screen.size = [...size]
       const way = allAlone(0)[0] as pens.Pens
       const g = open(pigs)
-      expect(g.art.textContent).toMatch(/Pigs with\s?their own pen:\s?1 of 4/)
+      expect(g.art.textContent).toMatch(/Alone in a pen:\s?1 of 4/)
       way.ropes.forEach((r, i) => {
         ;([0, 1] as const).forEach((e) => {
           if (pens.isDone(last(g) ?? pens.NEW)) return
@@ -133,6 +133,57 @@ describe('pig pens, up close', () => {
       // the first two posts side by side: none between them
       expect(arrows('0:20,160;30,200;100,235')).toEqual([1, 2, 1, 2, 2, 2])
     }
+  })
+
+  it.each(EACH)(
+    'FF-302: in a window of %s what a pig thinks covers no post and no arrow, and a rope on it is in its bubble',
+    (size) => {
+      // prettier-ignore
+      screen.size = [...size]
+      const at = (n: Element | null): [number, number] => {
+        const [, x = 0, y = 0] = (/translate\((-?[\d.]+) (-?[\d.]+)\)/.exec(n?.getAttribute('transform') ?? '') ?? []).map(Number) // prettier-ignore
+        return [x, y]
+      }
+      pens.RINGS.forEach((_, n) => {
+        const g = open(pigs, { kept: pens.write(pens.fresh(n)), calm: true })
+        const all = [...g.art.querySelectorAll('g[data-thought]')]
+        expect(all).toHaveLength(pens.RINGS[n]?.length ?? 0)
+        const posts = [...g.art.querySelectorAll('g[data-post]')]
+        for (const t of all) {
+          const [x, y] = at(t)
+          const k = Number(/scale\(([\d.e-]+)\)/.exec(t.getAttribute('transform') ?? '')?.[1])
+          for (const p of posts) {
+            const [px, py] = at(p)
+            const turn = (Number(/rotate\((-?[\d.]+)\)/.exec(p.querySelector('g')?.getAttribute('transform') ?? '')?.[1]) * Math.PI) / 180 // prettier-ignore
+            // the post's middle, and the tip and the middle of each arrow
+            for (const r of [-48, -38, 0, 38, 48]) {
+              const [u, v] = [px + Math.cos(turn) * r, py + Math.sin(turn) * r]
+              const over = Math.abs(u - x) < 21 * k && v - y > -26 * k && v - y < 0
+              expect(over, `ring ${String(n)}: ${String([x, y, u, v])}`).toBe(false)
+            }
+          }
+        }
+      })
+      // the yellow rope over the first pig of the first ring
+      const [x = 0, y = 0] = pens.RINGS[0]?.[0] ?? []
+      const p = pens.carry(pens.NEW, 2, [x, y])
+      const i = 0
+      expect(pens.statesOf(p)[i]).toBe('under')
+      expect(pens.nearestRope(p, i)).toBe(2)
+      const g = open(pigs, { kept: pens.write(p), calm: true })
+      const bubble = g.art.querySelector('g[data-thought="under"]')
+      expect(bubble?.innerHTML).toContain('#ffd04d')
+      expect(g.art.querySelector('g[data-thought="shared"]')?.innerHTML).not.toContain('#ffd04d')
+    },
+  )
+
+  it('FF-301: the arrows of the post in hand are over its ring', () => {
+    const g = open(pigs)
+    g.tap(...middle(post(g, 1, 0)))
+    const mine = [...g.art.querySelectorAll('g[data-post]')].filter((p) => p.querySelector(':scope > ellipse[fill="#ffffff"]')) // prettier-ignore
+    expect(mine).toHaveLength(1)
+    const [ring, arrow] = [mine[0]?.firstElementChild, mine[0]?.querySelector('[data-arrow]')]
+    expect((ring as Element).compareDocumentPosition(arrow as Element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy() // prettier-ignore
   })
 
   it('FF-305, TG-27: a ring that is done opens with its sign and without the line', () => {

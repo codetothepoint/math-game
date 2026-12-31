@@ -147,6 +147,23 @@ export function place(w: number, h: number, way: 1 | -1 | 0, best: boolean): str
   )
 }
 
+/** How wide each word's tag is, to the size of its letters. */
+export const TAG = { back: 3.1, forward: 4.8 } as const
+/** The word for the way an outline goes, on a tag across its edge: from `x` on, its middle at `y`. */
+export function tag(
+  word: keyof typeof TAG,
+  x: number,
+  y: number,
+  size: number,
+  best: boolean,
+): string {
+  const [w, h] = [TAG[word] * size, size * 1.36]
+  return (
+    rect(x, y - h / 2, w, h, h * 0.4, { fill: best ? '#1f746c' : '#fffaf0', w: 3.5 }) +
+    text(x + w / 2, y + size * 0.33, size, word, best ? '#ffffff' : INK)
+  )
+}
+
 /** The mouse in a straw hat, feet at 0, 0, looking left at the tip, about 58 high. `up`: it holds up its arms. */
 export function mouse(glad: boolean): string {
   const arm = glad ? 'M-9 -24L-20 -38M9 -24L20 -38' : 'M-9 -23L-23 -21M9 -22L15 -12'

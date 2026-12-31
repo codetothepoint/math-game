@@ -44,6 +44,23 @@ function inset(corners: readonly Spot[], by: number): Spot[] {
   })
 }
 
+/** How far inside a roof a place is from the nearest of its sides; less than nothing outside it. */
+export function inside(corners: readonly Spot[], [x, y]: Spot): number {
+  const turn = Math.sign(
+    corners.reduce((sum, [ax, ay], i) => {
+      const [bx, by] = corners[(i + 1) % corners.length] as Spot
+      return sum + ax * by - bx * ay
+    }, 0),
+  )
+  return Math.min(
+    ...corners.map(([ax, ay], i) => {
+      const [bx, by] = corners[(i + 1) % corners.length] as Spot
+      const long = Math.hypot(bx - ax, by - ay) || 1
+      return (turn * ((bx - ax) * (y - ay) - (by - ay) * (x - ax))) / long
+    }),
+  )
+}
+
 /** A roof's outline with its corners rounded off: each corner's beginning, tip and end. */
 type Corner = readonly [from: Spot, tip: Spot, to: Spot]
 function rounded(corners: readonly Spot[], by: number): Corner[] {

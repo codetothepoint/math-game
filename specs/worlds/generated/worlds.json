@@ -1203,7 +1203,7 @@
         "id": "four-colors",
         "name": "Four colors",
         "kind": "puzzle",
-        "opening": "Paint the tents. No two that touch match",
+        "opening": "Paint every tent. Touching ones can’t match",
         "echoes": null
        },
        {
@@ -1217,7 +1217,7 @@
         "id": "pig-pens",
         "name": "Pig pens",
         "kind": "puzzle",
-        "opening": "Move the ropes. Give every pig its pen",
+        "opening": "Move the ropes. One pig in each pen",
         "echoes": "paddock-builder"
        },
        {
