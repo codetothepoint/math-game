@@ -7,7 +7,7 @@ import { bench, further, lit, marksOf, pulled, rule, spool, why } from './counte
 import { at, scissors } from './ink.ts'
 import { art } from './lessons.ts'
 import { controls, loopsIn, slate, sums } from './panel.ts'
-import { picture, pieceAt, placeIn } from './pictures.ts'
+import { backOf, picture, pieceAt, placeIn, type Place } from './pictures.ts'
 import { place, plan, xAt, type Counter, type Plan } from './plan.ts'
 import { PICTURES } from './real.ts'
 import { room } from './room.ts'
@@ -46,6 +46,11 @@ function make(shop: Shop): ShopGame<Job> {
     SVGGElement,
     SVGGElement,
   ]
+  /** For each picture, what stays as it is and what moves. */
+  const pictureGs = Array.from(
+    { length: MOST },
+    () => [stage.group(picturesG), stage.group(picturesG)] as const,
+  )
   const drawn = new WeakMap<Element, string>()
   function put(g: Element, svg: string): void {
     if (drawn.get(g) === svg) return
@@ -69,14 +74,18 @@ function make(shop: Shop): ShopGame<Job> {
     if (!round) throw new Error('no round')
     return round
   }
-  let kept: { key: string; plan: Plan } | null = null
+  let kept: { key: string; plan: Plan; places: readonly Place[] } | null = null
   function p(): Plan {
     const l = shop.at()
     const { x, y, w, h } = l.play
     const key = [now().id, l.view.right, l.view.bottom, x, y, w, h].join()
-    if (kept?.key !== key) kept = { key, plan: plan(l, now()) }
+    if (kept?.key !== key) {
+      const [job, all] = [now(), plan(l, now())]
+      kept = { key, plan: all, places: all.pictures.map((r) => placeIn(r, job.orders)) }
+    }
     return kept.plan
   }
+  const places = (): readonly Place[] => (p(), kept?.places ?? [])
   const can = (): boolean => shop.live() && round !== null && !ended
 
   // ── drawing ──
@@ -93,29 +102,31 @@ function make(shop: Shop): ShopGame<Job> {
     const job = now()
     const turn = turnOf(job, work)
     const many = job.orders.length > 1
-    put(
-      picturesG,
-      p()
-        .pictures.map((r, i) => {
-          const order = job.orders[i]
-          if (!order) return ''
-          const { go } = show.pictures[i] ?? { go: 0 }
-          return picture(
-            r,
-            i,
-            {
-              order,
-              who: folk[i] ?? i,
-              unit: job.unit,
-              lit: !many ? null : ended ? (show.down > 0 ? i === show.of : null) : i === turn,
-              piece: work.cuts[i] ?? null,
-              strung: ended && go > 0 ? strungOf(job, work, show, i) : null,
-            },
-            job.orders,
-          )
-        })
-        .join(''),
-    )
+    pictureGs.forEach(([back, front], i) => {
+      const [q, order] = [places()[i], job.orders[i]]
+      if (!q || !order) {
+        put(back, '')
+        put(front, '')
+        return
+      }
+      put(back, backOf(q, i))
+      const { go } = show.pictures[i] ?? { go: 0 }
+      put(
+        front,
+        picture(
+          q,
+          {
+            order,
+            who: folk[i] ?? i,
+            unit: job.unit,
+            lit: !many ? null : ended ? (show.down > 0 ? i === show.of : null) : i === turn,
+            piece: work.cuts[i] ?? null,
+            strung: ended && go > 0 ? strungOf(job, work, show, i) : null,
+          },
+          !many,
+        ),
+      )
+    })
   }
   function drawCounter(): void {
     const job = now()
@@ -205,12 +216,8 @@ function make(shop: Shop): ShopGame<Job> {
       takeBack(i)
     }),
   )
-  const pieceRects = (): (Rect | null)[] => {
-    const job = now()
-    return p().pictures.map((r, i) =>
-      work.cuts[i] == null ? null : pieceAt(placeIn(r, job.orders)),
-    )
-  }
+  const pieceRects = (): (Rect | null)[] =>
+    places().map((q, i) => (work.cuts[i] == null ? null : pieceAt(q)))
   const loopRects = (): readonly Rect[] => {
     const { note } = p()
     return now().kind === 'long' && note ? loopsIn(note, work.held.length).loops : []

@@ -11,7 +11,7 @@ import { count } from './words.ts'
 const BLUE = '#1f5583'
 const FLAGS = ['#e4573d', '#fbc231', '#2f9c93', '#3f7fcb'] as const
 
-interface Place {
+export interface Place {
   readonly r: Rect
   /** The poles, and where a rope is tied to them. */
   readonly x0: number
@@ -42,9 +42,9 @@ export function placeIn(r: Rect, orders: readonly Order[]): Place {
     return Math.min(big, (big * room) / w)
   }
   const rows = r.h > 88 && fit(1) < Math.min(big, fit(2)) * 0.8 ? 2 : 1
-  const size = Math.max(rows > 1 ? 14 : 13, fit(rows))
+  const size = Math.max(14, fit(rows))
   const halves = orders.some((o) => o.parts.some((p) => p.n > 1 && !Number.isInteger(p.n)))
-  const tagH = size * (rows > 1 ? 2.45 : halves ? 1.86 : 1.62)
+  const tagH = Math.max(halves ? 35 : 0, size * (rows > 1 ? 2.45 : halves ? 1.86 : 1.62))
   const tagY = r.y + 9 + tagH / 2
   const tie = tagY + tagH / 2 + 7
   const ground = foot(r) - clamp(r.h * 0.12, 9, 40)
@@ -91,8 +91,8 @@ function behind({ r, ground }: Place, i: number): string {
   const k = clamp(h / 150, 0.6, 2.6)
   return (
     box(r.x, r.y, w, h, 14, { fill: '#bfe6f7', w: 0 }) +
-    cloud(r.x + w * [0.16, 0.7, 0.3][i % 3]!, r.y + h * 0.36, k * 0.8) +
-    cloud(r.x + w * [0.86, 0.24, 0.84][i % 3]!, r.y + h * 0.46, k * 0.62) +
+    cloud(r.x + w * (0.16 + ((i * 0.54) % 0.8)), r.y + h * 0.36, k * 0.8) +
+    cloud(r.x + w * (0.86 - ((i * 0.62) % 0.8)), r.y + h * 0.46, k * 0.62) +
     path(
       `M${n(r.x)} ${n(ground - h * 0.12)}Q${n(r.x + w * 0.25)} ${n(ground - h * 0.27)} ${n(r.x + w * 0.52)} ${n(ground - h * 0.1)}T${n(right(r))} ${n(ground - h * 0.14)}V${n(ground + 4)}H${n(r.x)}Z`,
       { fill: '#a9dba0', w: 0 },
@@ -355,11 +355,12 @@ export interface Look {
   readonly piece: number | null
   readonly strung: Strung | null
 }
-export function picture(r: Rect, i: number, look: Look, orders: readonly Order[]): string {
-  const p = placeIn(r, orders)
+/** What is behind it all, which stays as it is. */
+export const backOf = (p: Place, i: number): string => (p.r.h < LOW ? '' : behind(p, i) + poles(p))
+export function picture(p: Place, look: Look, alone: boolean): string {
+  const { r } = p
   const { x0, x1, tie, ground, k } = p
   const { order: o, who, unit, lit, piece, strung: s } = look
-  const alone = orders.length === 1
   const deep = Math.min((ground - tie) * 0.14, 30)
   const line = flagLine(x0 + 5, x1 - 5, tie, deep)
   if (r.h < LOW) {
@@ -373,7 +374,7 @@ export function picture(r: Rect, i: number, look: Look, orders: readonly Order[]
       tag({ ...p, x0: r.x + 6, x1: right(r) - 6, tagY: r.y + r.h / 2, tagH: said, k: 0 }, o)
     )
   }
-  let inner = behind(p, i) + poles(p)
+  let inner = ''
   if (s) inner += strung(p, who, unit, s, alone, orderWide(o, p.size, p.rows) + p.size)
   else {
     inner +=

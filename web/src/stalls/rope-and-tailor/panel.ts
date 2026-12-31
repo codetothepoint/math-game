@@ -48,7 +48,7 @@ function named(r: Rect, name: string, value: string, ink: string, most: number):
 export function slate(r: Rect, unit: Job['unit']): string {
   const whole: readonly string[] = SLATE[unit]
   // A long one goes in two rows where that makes it bigger.
-  const alone = whole.length === 1 && r.h > 40 && fitted(whole[0] ?? '', 20, r.w - 26, 1) < 15
+  const alone = whole.length === 1 && r.h > 40 && fitted(whole[0] ?? '', 20, r.w - 26, 1) < 17
   const lines = alone ? (whole[0] ?? '').split(/(?<==) /) : whole
   const beside = r.h < 46 && lines.length > 1
   const inner = r.w - 26

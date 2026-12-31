@@ -61,7 +61,7 @@ export function rule(
   for (let v = 0; v <= to; v += short) {
     const x = x0 + v * k
     const i = v % long === 0 ? 2 : v % mid === 0 ? 1 : 0
-    lines[i] += `M${n(x)} ${n(low - 2)}V${n(low - [r.h * 0.2, r.h * 0.32, r.h * 0.42][i]!)}`
+    lines[i] += `M${n(x)} ${n(low - 2)}V${n(low - r.h * (i === 2 ? 0.42 : i ? 0.32 : 0.2))}`
     if (i === 2 && (v > 0 || tab) && x - wide(String(v), size) / 2 > free)
       names += text(
         Math.min(x, right(r) - 5 - wide(String(v), size) / 2),

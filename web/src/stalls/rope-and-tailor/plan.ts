@@ -113,7 +113,10 @@ export function base(v: View, shape: Shape): Base {
     }
   }
   // Else he stands at the bottom left, with what he says beside him over Submit.
-  const band = shape === 'tall' ? clamp((b - t) * 0.185, 122, 200) : clamp((b - t) * 0.21, 140, 230)
+  const band =
+    shape === 'tall'
+      ? clamp((b - t) * 0.185, r - l < 350 ? 146 : 132, 200)
+      : clamp((b - t) * 0.21, 146, 230)
   const k = shape === 'tall' ? clamp(band / 84, 1.3, 2.5) : clamp(band / 84, 1.6, 3)
   const [x, ground] = [l + 35 * k, b + 32 * k]
   const from = x + 34 * k + 8
@@ -242,7 +245,10 @@ function lay({ play: room, shape, view }: Layout, job: Job, tight: boolean): Pla
     : 0
   const middle = (play.x + end) / 2
   const beside =
-    note === 0 || (middle - block / 2 - 14 - first >= note && middle + block / 2 + 12 + act <= stop)
+    note === 0 ||
+    ((wide || !long) &&
+      middle - block / 2 - 14 - first >= note &&
+      middle + block / 2 + 12 + act <= stop)
   // Hold is always right beside the length; Snip goes with what is left on the roll.
   const by = act && (beside || long) ? act + 8 : 0
   const x = clamp(middle, first + block / 2, stop - by - block / 2) - block / 2

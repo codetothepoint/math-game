@@ -124,7 +124,7 @@ function bits(o: Order, size: number, fill: string): Bit[] {
     return {
       w: space + num + wide(t, size),
       draw: (x, y) =>
-        mixed(x + space + size * 0.68, y, Math.round(p.n * 2), 2, size * 0.74, fill) +
+        mixed(x + space + size * 0.68, y, Math.round(p.n * 2), 2, Math.max(14, size * 0.74), fill) +
         text(x + space + num, y, size, t, fill, 'start'),
     }
   })

@@ -77,6 +77,8 @@ const YARD = plainly(36, { n: 1, unit: 'yard' })
 /** The lines of the first rounds, as the spec has them: the others are said in the same way. */
 export const RESULT = {
   right: fits(plainly(36, { n: 3, unit: 'foot' }), 'inch'),
+  two: fits(plainly(60, { n: 1, unit: 'yard' }, { n: 2, unit: 'foot' }), 'inch'),
+  pulled: fits(plainly(144, { n: 4, unit: 'yard' }), 'inch'),
   short: `Not yet. It’s ${far(-4, 'inch')}`,
   long: `Not yet. It’s ${far(4, 'inch')}`,
   every: EVERY,
