@@ -118,6 +118,39 @@ export function inkOf(from: Element): Ink[] {
   return out
 }
 
+/** Where a word stands in the window, as a browser has it: from under its line to over its big letters. */
+export function wordBox(node: Element, [W, H]: Size): DOMRect {
+  const size = Number(node.getAttribute('font-size') ?? 0)
+  const wide = wideOf(
+    node.textContent,
+    size,
+    (node.getAttribute('font-family') ?? '').includes('Kalam'),
+  )
+  const anchor = node.getAttribute('text-anchor')
+  const at = (name: string): number => Number(node.getAttribute(name) ?? 0)
+  let [x, y] = [at('x') - (anchor === 'middle' ? wide / 2 : anchor === 'end' ? wide : 0), at('y')]
+  y -= size * 0.95
+  let [w, h] = [wide, size * 1.2]
+  for (let up: Element | null = node; up; up = up.parentElement) {
+    if (up.tagName.toLowerCase() === 'svg') {
+      const [l = 0, t = 0, all = W, high = H] = (up.getAttribute('viewBox') ?? '')
+        .split(/[ ,]+/)
+        .filter(Boolean)
+        .map(Number)
+      return new DOMRect(((x - l) * W) / all, ((y - t) * H) / high, (w * W) / all, (h * H) / high)
+    }
+    // Moved, turned and sized by turns, the last one first.
+    const steps = [...(up.getAttribute('transform') ?? '').matchAll(/(\w+)\(([^)]*)\)/g)]
+    for (const [, what, how = ''] of steps.toReversed()) {
+      const [a = 0, b] = how.split(/[ ,]+/).filter(Boolean).map(Number)
+      if (what === 'translate') [x, y] = [x + a, y + (b ?? 0)]
+      if (what === 'scale') [x, y, w, h] = [x * a, y * (b ?? a), w * a, h * (b ?? a)]
+    }
+    if (up.tagName.toLowerCase() === 'g' && w < 0) [x, w] = [x + w, -w]
+  }
+  return new DOMRect(x, y, w, h)
+}
+
 let frames: FrameRequestCallback[] = []
 let clock = 0
 let size: Size = WINDOWS.tall
@@ -136,7 +169,11 @@ export function setUp(): void {
   vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f))
   const rect = (): DOMRect => new DOMRect(0, 0, ...size)
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(rect)
-  vi.spyOn(SVGElement.prototype, 'getBoundingClientRect').mockImplementation(rect)
+  vi.spyOn(SVGElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: SVGElement,
+  ) {
+    return this.tagName.toLowerCase() === 'text' ? wordBox(this, size) : rect()
+  })
   // The first stalls draw on the canvases of a page of their own, and what they write there is looked at.
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
     this: HTMLCanvasElement,
