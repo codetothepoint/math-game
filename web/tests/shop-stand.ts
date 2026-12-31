@@ -309,6 +309,8 @@ export function open(
     [...(root.getElementById(id)?.querySelectorAll('text') ?? [])]
       .map((t) => t.textContent)
       .join(' ')
+  /** The frame's own big buttons, whatever they are called (SH-36). */
+  const big = () => all(/./).filter((b) => b.node.classList.contains('real'))
   const key = (name: string | RegExp) => {
     const found = all(name)[0]
     if (!found) throw new Error(`no key ${String(name)} among ${labels().join(' | ')}`)
@@ -319,6 +321,7 @@ export function open(
     root,
     send,
     all,
+    big,
     key,
     labels,
     played,

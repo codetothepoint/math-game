@@ -49,6 +49,7 @@ None of them uses the equation board (`specs/equation-building.md`): the player'
 - SH-34: Under reduce motion each movement shows only its end (BK-111).
 
 - SH-35: **The notepad** (TS-59) is all the tools there are in grade 4 (TS-60). Its button is in the window's bottom right corner, honey yellow with a dark outline, and the notepad it opens is on wood; shape, size and pictures are those of every world (`w09-hollow-shops.md` HS-20, HS-22). It hovers over the whole shop, and nothing in the shop moves for it. Submit is at its left, 96 dp wide or a little more. Next and Again have the whole corner, since the notepad isn't there beside a result.
+- SH-36: **A big button may have words of the shop's own** where they say better what it does than Submit, Next and Again: "Cool it" and "Next piece" (`w09-glass-studio.md` GL-06). It stays where it is, looks the same and does the same. Its name to a screen reader is what is on it. On a later day Again says "Again", because it no longer gives that round back (SH-07).
 
 ## 6. Sound
 - SH-40: The shops use sounds the game already has, chosen for what happens, with several versions each (TS-38). The music is the game's.

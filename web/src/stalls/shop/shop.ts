@@ -664,10 +664,13 @@ export function openShop<R extends Round>(
     const to = (name: Name, usual: Box): Box => (own ? pixels(own[name]) : usual)
     const done = phase === 'done'
     const live = phase === 'play' && game.ready()
+    const called = game.called?.() ?? {}
     // On a later day it starts the level's first round, as Next does.
     const label = (name: Name): string =>
-      name === 'again' && againName && !laterDay ? againName : LABEL[name]
-    keys.again.name(label('again'))
+      name === 'again' && laterDay
+        ? LABEL.again
+        : ((name === 'again' ? againName : null) ?? called[name] ?? LABEL[name])
+    for (const name of ['submit', 'next', 'again'] as const) keys[name].name(label(name))
     const show: readonly (readonly [Name, Box, boolean, boolean, object])[] = [
       [
         'learnHow',
