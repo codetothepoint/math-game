@@ -3,7 +3,7 @@
 This repository is spec-driven. `specs/` is the source of truth; code implements it and never contradicts it silently.
 
 ## Start here, every session
-1. Read `specs/constitution.md`. Every change is checked against its eleven principles.
+1. Read `specs/constitution.md`. Every change is checked against its twelve principles.
 2. Read `specs/build-plan.md` and find the current milestone (today: **W4**, Port Myriad, small). Read the specs it lists, in order. Specs with a "Superseded", "On hold" or "Under review" banner at the top do not describe the game any more in the parts the banner names (ADR 0007).
 3. Run the validators before and after any change to `specs/`:
    ```
@@ -38,6 +38,7 @@ This repository is spec-driven. `specs/` is the source of truth; code implements
 - Engines and recipes never reference an identity's assets; they reference slots (`specs/mechanics/tier-adventure.md` §2).
 - Nothing the player sees shows a score, percentage, timer, or the word "test". The Parent Portal is the only place with numbers, and it shows the ones `specs/parent-portal.md` §6 allows.
 - Copy follows `specs/mechanics/tier-adventure.md` §3.6: jobs, not questions; "not yet", never "wrong". In a stall it is also very short, and nothing the player reads ever blocks play (`specs/towns-and-stalls.md` TS-31, TS-32).
+- Everything on the screen is plain or labeled, in every game of every world (constitution §12, `specs/towns-and-stalls.md` TS-61, `specs/town-games.md` TG-29): a number says what it counts, a thing looks like what it is or has its name on it, and anything longer is behind a button. A review of a stall or a town game checks its opening screens against this first.
 - Placeholder art until a stall's play is proven. Mechanics first.
 - `web/`: every name stored in the browser starts with `mg-` (the Pages origin is shared with other projects); the page stays network first (`specs/platform/web/README.md`).
 - Tests mirror specs: scenario numbers from `specs/mastery.md` §12 and engine-logic cases from each engine spec §12 are reproduced exactly.
