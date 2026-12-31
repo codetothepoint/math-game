@@ -129,7 +129,6 @@ export function makeWarehouse(host, env) {
     events = [],
     seen = '' // what of the docket's lighting is drawn
   let touched = false,
-    faded = 0,
     tool = null, // the line whose three buttons show
     snap = null,
     howFrom = 0,
@@ -156,7 +155,6 @@ export function makeWarehouse(host, env) {
     events = []
     tool = snap = D = nudge = null
     touched = started(job, board)
-    faded = 0
     env.tools?.show(true)
     howFrom = acted = clock()
     asked = board.chosen === TOTAL && !board.total
@@ -258,10 +256,10 @@ export function makeWarehouse(host, env) {
       said:
         phase === 'show'
           ? { text: end.result.line }
-          : phase === 'cut' && (!touched || faded > 0)
+          : phase === 'cut'
             ? { text: opening(), plain: true }
             : null,
-      fade: touched && phase === 'cut' ? faded : 1,
+      touched,
       how: phase === 'cut' && !busy() ? showing(glow) : null,
       blink: page.blink,
     }
@@ -310,12 +308,6 @@ export function makeWarehouse(host, env) {
       more = true
     }
     if (counter.step(ms)) moving('work')
-    if (touched && faded > 0) {
-      faded = Math.max(0, faded - ms / 300)
-      moving('live')
-      // Its place is free now, for a note at the bay.
-      if (!faded) again('work')
-    }
     const p = D?.pull
     if (p && Math.abs(p.to - p.anchor) > 0.05) {
       // the string's ends catch up with the tile it is over
@@ -381,7 +373,6 @@ export function makeWarehouse(host, env) {
     env.tools?.show(false)
     begin()
     phase = 'lay'
-    faded = 0
     began = clock()
     pieces = board.parts.map((part, i) =>
       (isQuay(board.bay) ? layRows : lay)(part, board.numbers[i]),
@@ -457,11 +448,10 @@ export function makeWarehouse(host, env) {
   const tooSoon = () => phase === 'show' && clock() - began < SETTLE
 
   /* ───────── the player's moves ───────── */
-  /** The round has started: the opening line fades and the small hand goes. */
+  /** The round has started: the small hand goes. */
   function begin() {
     if (touched) return
     touched = true
-    faded = calm ? 0 : 1
   }
   function changed(next, { keepTool = false } = {}) {
     const same = next.chosen === board.chosen && next.parts === board.parts

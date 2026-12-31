@@ -442,7 +442,6 @@ export const FESTIVAL: Kind<Festival> = {
   keeper: ['maryam', 'Maryam'],
   cast: CAST,
   opening: OPENING,
-  stays: true,
   reads: (f, work) => read(work, f) !== null,
   firstTry: true,
   rounds: ROUNDS,

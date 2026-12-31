@@ -271,9 +271,9 @@ describe.each(WINDOWS)('Warehouse Floor as it is drawn, %i by %i', (...window) =
         const drawn = words.filter(
           (w) => !/^(pull|to split|drawn)/.test(w.text) && !over(w, M.docket),
         )
-        const early = notesOf(c, M, { board, tool, said: { text: '' } })
-        const late = notesOf(c, M, { board, tool })
-        // WF-02: it stands there from when the opening line is gone at the latest, and goes with the first line.
+        const early = notesOf(c, M, { board, tool })
+        const late = notesOf(c, M, { board, tool, touched: true })
+        // WF-02: it stands there from the first touch at the latest, and goes with the first line.
         expect(late.pull !== null, where).toBe(level > 1 && board.parts.length === 1)
         if (isQuay(bay) && board.parts.length === 1) expect(late.shorter, where).not.toBeNull()
         if (!isQuay(bay)) expect(late.shorter).toBeNull()
@@ -286,8 +286,10 @@ describe.each(WINDOWS)('Warehouse Floor as it is drawn, %i by %i', (...window) =
             expect(b.x).toBeGreaterThanOrEqual(0)
             expect(b.y + b.h).toBeLessThanOrEqual(M.floor)
           }
-        for (const b of [early.pull, early.shorter])
-          if (b) expect(clearOf(b, opening), where).toBe(true)
+        for (const { pull, shorter, over: hidden } of [early, late])
+          for (const b of [pull, shorter])
+            if (b && !hidden) expect(clearOf(b, opening), where).toBe(true)
+        expect(early.over).toBe(false)
         if (late.pull && late.shorter) expect(clearOf(late.pull, late.shorter)).toBe(true)
       }
   })
@@ -357,7 +359,10 @@ it.each([...WINDOWS, [568, 320]] as const)(
     const bad = LEVELS.filter((level) => level > 1).flatMap((level) =>
       baysOf(level).filter((bay) => {
         const board = newBoard(roundFor(level, bay))
-        const { pull, shorter } = notesOf(c, at(window, level, bay, false), { board })
+        const { pull, shorter } = notesOf(c, at(window, level, bay, false), {
+          board,
+          touched: true,
+        })
         return !pull || isQuay(bay) !== !!shorter
       }),
     )

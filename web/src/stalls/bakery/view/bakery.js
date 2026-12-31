@@ -312,8 +312,19 @@ export function makeBakery(host, env) {
       scroll,
       gaps: lift?.pile === '+' && lift.from === 'pile' && eq.canExtend(),
     })
+  const more = () =>
+    phase === 'build' &&
+    !lift &&
+    round().piles.includes('+') &&
+    eq.terms.length === 1 &&
+    !!eq.terms[0].value &&
+    eq.canExtend()
   function flow() {
-    V = L = lay()
+    // BK-131: after the first value of a round with a `+` pile, faintly what a `+` would write beside it. It is no slot yet.
+    const [only] = eq.terms
+    L = lay(more() ? { term: only, side: 1 } : null)
+    L.cells = L.cells.filter((c) => !(c.term ?? c.plus)?.fake)
+    V = L
     scroll = L.scroll
   } // fingers are always read against L
   const cellOf = (x) => L.cells.find((c) => c.type !== 'gap' && (c.term === x || c.plus === x))
@@ -511,6 +522,13 @@ export function makeBakery(host, env) {
               ? `<g transform="translate(${c.x} ${c.y})" opacity=".6">${chalkOf(inHand, true)}</g>`
               : '')
         }
+    if (!at?.side)
+      for (const c of L.fake)
+        // A value in hand can't go there, so then only the `+` shows.
+        if (c.plus)
+          h += `<g opacity=".42" transform="translate(${c.x} ${c.y})">${chalkOf('+', true)}</g>`
+        else if (!inHand || inHand === '+')
+          h += blank(c.x, c.y, 'opacity=".42" stroke-dasharray="6 7"')
     if (at?.side) {
       const box = (x, y, w) =>
           `<rect x="${x - w / 2 + 2}" y="${y - 28}" width="${w - 4}" height="56" rx="13" fill="#ffe07a" fill-opacity=".26" stroke="#ffe07a" stroke-width="3.5"/>`,
@@ -643,7 +661,7 @@ export function makeBakery(host, env) {
   /* ───────── the one line, and Ada's speech bubble ───────── */
   function currentLine() {
     if (refusal) return { text: refusal }
-    if (phase === 'build') return touched ? null : { text: OPENING, plain: true }
+    if (phase === 'build') return { text: OPENING, plain: true }
     return phase === 'why' ? { text: end.line } : null
   }
   let bubbleBox = null

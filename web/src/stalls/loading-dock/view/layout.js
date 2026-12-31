@@ -245,7 +245,8 @@ export function measure(window, { level, load }) {
      are still empty */
   if (!M.high) {
     const over = { x: px - 6, y: bar, w: s.x + s.w - px, h: small ? 27 : 48 }
-    if (small && high - bar < 38) M.caption = { x: s.x + 14, y: M.yard.y + 6, w: s.w - 28, h: 27 }
+    if (small && high - bar < 38)
+      M.caption = { x: s.x + 14, y: M.yard.y + 6, w: s.w - 28, h: 27, low: true }
     else if (feet - 122 * whoK < M.caption.y + M.caption.h || wide) M.caption = over
   }
 

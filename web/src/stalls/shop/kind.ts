@@ -177,8 +177,6 @@ export interface Kind<R extends Round> {
   /** Only a first try at a round counts: Again after a miss counts for nothing. */
   readonly firstTry?: boolean
   readonly opening: string
-  /** The opening line is the job itself, and stays there until Submit. */
-  readonly stays?: boolean
   readonly rounds: Rounds<R>
   readonly learn: Lessons
   /** TS-57: what it is for in the real world. The shop's place and skin then have what it needs. */

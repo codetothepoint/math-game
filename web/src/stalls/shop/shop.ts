@@ -212,13 +212,11 @@ export function openShop<R extends Round>(
     const { W, H, safe } = now
     const corner = box.getBoundingClientRect()
     const big = bigNodes()
-    // The opening line goes as the player starts, unless it is the job. Upright it is where the panel goes best.
-    const sayCosts = kind.stays ? COST.words : COST.line * (at?.shape === 'wide' ? 1 : 0.3)
     return roomFor(W, H, safe, [
       ...barAt(W, safe),
       ...wordsIn(art, { x: corner.left, y: corner.top }),
       ...(game.reads?.() ?? []).map((r) => ({ at: pixels(r), cost: COST.read, whole: true })),
-      ...wordsIn(lineG, { x: corner.left, y: corner.top }, sayCosts),
+      ...wordsIn(lineG, { x: corner.left, y: corner.top }, COST.words),
       ...keysIn(keysBox, (b) => big.includes(b)),
       // The notepad's own button puts it away.
       {
@@ -281,11 +279,10 @@ export function openShop<R extends Round>(
   }
   const game = kind.make(shop)
   const opening = (): string => game.opening?.() ?? kind.opening
-  /** SH-01: the opening line and the hand have done their work. */
+  /** SH-01: the hand has done its work. */
   function begun(): void {
     if (moved || phase !== 'play') return
     moved = everMoved = true
-    if (line === opening() && !place?.board && !kind.stays) lineG.style.opacity = '0'
   }
 
   function begin(next: Play, work: unknown, left = false): void {
@@ -401,8 +398,7 @@ export function openShop<R extends Round>(
     if (words) stage.say([before, words + stop, job].filter(Boolean).join(' '))
   }
   function drawLine(): void {
-    lineG.style.opacity =
-      line && (place?.board || kind.stays || !(moved && line === opening())) ? '1' : '0'
+    lineG.style.opacity = line ? '1' : '0'
     if (place?.board) {
       drawBoard(place, place.board)
       return
