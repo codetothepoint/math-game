@@ -9,6 +9,6 @@ import { setUp, tidy } from '../shop-stand.ts'
 beforeEach(setUp)
 afterEach(tidy)
 keepsTheRules('town-hall-errands', FESTIVAL, words, play, {
-  stays: true,
+  wordy: 12,
   openings: { 2: words.ASKS.one },
 })

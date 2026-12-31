@@ -13,7 +13,7 @@ import { LEVELS } from '../src/stalls/shop/climb.ts'
 import type { Kind } from '../src/stalls/shop/kind.ts'
 import { LABEL, openShop } from '../src/stalls/shop/shop.ts'
 import type { Round } from '../src/stalls/shop/state.ts'
-import { kept, open, run, WINDOWS, type Stand } from './shop-stand.ts'
+import { kept, open, run, underLine, WINDOWS, type Stand } from './shop-stand.ts'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const spec = (id: string, world: number): string =>
@@ -43,7 +43,7 @@ export function keepsTheRules<R extends Round>(
     live = false,
     openings = {},
     board = false,
-    stays = false,
+    wordy = 8,
     arrow = false,
   }: {
     readonly world?: number
@@ -53,20 +53,20 @@ export function keepsTheRules<R extends Round>(
     readonly live?: boolean
     /** The opening line of a level that has its own. */
     readonly openings?: Readonly<Record<number, string>>
-    /** The goal is on a board with what the keeper says under it, so the opening line stays until the result (CR-45). */
+    /** The goal is on a board with what the keeper says under it, under the goal itself (CR-45). */
     readonly board?: boolean
-    /** The opening line is the job itself, in a sentence or two, and stays until the result (TE-20). */
-    readonly stays?: boolean
+    /** How many words the opening line may have, where it is the job itself, in a sentence or two (TE-20). */
+    readonly wordy?: number
     /** The shop draws the arrow of the first move itself, so the still hand has none (TE-20). */
     readonly arrow?: boolean
   } = {},
 ): void {
   const kind = shop as unknown as Kind<Round>
-  const wordy = stays ? 12 : 8
-  /** Once the player has started the line has done its work, but on a board, where it stays. */
+  /** SH-01: once the player has started the line is still there, and covers nothing that is read or pressed. */
   const started = (g: Stand, line: string): void => {
-    expect(g.root.getElementById('line')?.style.opacity).toBe(board || stays ? '1' : '0')
-    if (board || stays) expect(g.line()).toBe(line)
+    expect(g.root.getElementById('line')?.style.opacity).toBe('1')
+    expect(g.line()).toBe(line)
+    if (!board) expect(underLine(g)).toEqual([])
     expect(g.goal() !== '').toBe(board)
   }
   describe(`${id}, as every shop`, () => {
