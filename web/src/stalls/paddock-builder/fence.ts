@@ -25,8 +25,8 @@ export const highOf = (s: number): number => Math.max(12, Math.min(27, s * 0.44)
 const perYard = (s: number): number => (s < 21 ? 2 : s < 34 ? 3 : 4)
 const thick = (s: number): number => Math.max(1.5, Math.min(2.6, s * 0.052))
 
-export const post = (x: number, y: number, s: number): string => {
-  const [w, h] = [Math.max(7, Math.min(13, s * 0.21)), highOf(s) * 1.22]
+export const post = (x: number, y: number, s: number, low = 1): string => {
+  const [w, h] = [Math.max(7, Math.min(13, s * 0.21)), highOf(s) * 1.22 * low]
   return (
     box(x - w / 2, y - h, w, h + 2, w * 0.34, {
       fill: WOOD.post,
@@ -36,19 +36,25 @@ export const post = (x: number, y: number, s: number): string => {
     path(`M${f(x - w * 0.18)} ${f(y - h + w * 0.45)}V${f(y - 3)}`, { ink: '#eab377', w: w * 0.2 })
   )
 }
-/** Fence from left to right, so many yards of it, its foot on y. */
-export function across(x: number, y: number, yards: number, s: number): string {
+/** Fence from left to right, so many yards of it, its foot on y. `low`: what of its height it has. */
+export function across(x: number, y: number, yards: number, s: number, low = 1): string {
   if (yards <= 0) return ''
-  const [n, h, w] = [perYard(s), highOf(s), thick(s)]
+  const [n, h, w] = [perYard(s), highOf(s) * low, thick(s)]
   const wide = (s / n) * 0.62
   let d = ''
   for (let i = 0; i < yards * n; i++) d += slat(x + ((i + 0.5) * s) / n, y, wide, h)
   const wire = (k: number): string => `M${f(x)} ${f(y - h * k)}h${f(yards * s)}`
   return (
     path(d, { fill: WOOD.fill, ink: WOOD.edge, w }) +
-    path(wire(0.3) + wire(0.66), { ink: WIRE, w: Math.max(1.3, w * 0.8) })
+    path(h < 10 ? wire(0.42) : wire(0.3) + wire(0.66), { ink: WIRE, w: Math.max(1.3, w * 0.8) })
   )
 }
+/** PB-01: in front of a paddock it is lower and stands a little outside, so that the last row of squares is seen to be whole. */
+const LOW = 0.56
+const FRONT_POST = 0.8
+const outside = (s: number): number => highOf(s) * 0.2
+export const inFront = (x: number, y: number, yards: number, s: number): string =>
+  across(x, y + outside(s), yards, s, LOW)
 /** Fence going down, from y on: each picket stands a little in front of the one before it. */
 export function down(x: number, y: number, yards: number, s: number): string {
   if (yards <= 0) return ''
@@ -78,12 +84,13 @@ export function round(
   const drop = top ? 0 : highOf(s) * 0.8
   let near = ''
   let from = 0
+  const stand = (n: number): string => post(x + n * s, b + outside(s), s, FRONT_POST)
   for (const g of [...gates].sort((a, z) => a - z)) {
-    near += across(x + from * s, b, g - from, s)
-    near += post(x + g * s, b, s) + post(x + (g + 1) * s, b, s)
+    near += inFront(x + from * s, b, g - from, s)
+    near += stand(g) + stand(g + 1)
     from = g + 1
   }
-  near += across(x + from * s, b, w - from, s)
+  near += inFront(x + from * s, b, w - from, s)
   const right =
     side < 0
       ? down(r, y + drop, h - drop / s, s)
@@ -98,9 +105,9 @@ export function round(
       (mid > 0 ? down(x + mid * s, y, h, s) : '') +
       right +
       near +
-      post(x, b, s) +
-      (mid > 0 ? post(x + mid * s, b, s) : '') +
-      post(r, b, s),
+      stand(0) +
+      (mid > 0 ? stand(mid) : '') +
+      stand(w),
   }
 }
 
@@ -206,16 +213,30 @@ export function tag(x: number, y: number, n: number, size = 15): string {
   )
 }
 /** PB-20: the same with the face of the kind whose side it is, for the two halves of a paddock. */
-export const plateWide = (n: number, size: number): number => tagWide(n, size) + size * 2.24
+const faceOf = (size: number): number => size * 0.94
+export const plateWide = (n: number, size: number): number => tagWide(n, size) + size * 1.8
+/** How far its middle is over the field's edge, clear of the fence, and how far it goes up in all. */
+export const plateUp = (s: number, size: number): number => highOf(s) + faceOf(size) - 3
+export const plateTop = (s: number, size: number): number => plateUp(s, size) + faceOf(size) + 1.2
+/** How big a face is that is all in its ring, and where its middle is. */
+const FACES: Readonly<Record<Beast, readonly [k: number, x: number, y: number]>> = {
+  goose: [0.041, -7, 0],
+  pig: [0.036, 0, 4.5],
+  goat: [0.026, 1, 0],
+  sheep: [0.032, 0.5, 2],
+  cow: [0.029, 0.5, 3],
+  pony: [0.029, 3, 1],
+}
 export function plate(x: number, y: number, who: Beast | undefined, n: number, size = 15): string {
-  const [w, h, r] = [plateWide(n, size), size * 1.46, size * 1.08]
+  const [w, h, r] = [plateWide(n, size), size * 1.46, faceOf(size)]
+  const [k, dx, dy] = FACES[who ?? 'goat']
   const left = x - w / 2
   return (
     box(left + r, y - h / 2, w - r, h, h * 0.36, { fill: '#fffef8', ink: MADE, w: 2.4 }) +
-    sign(x + size * 1.14, y, yards(n), size, MADE) +
+    sign(x + size * 0.94, y, yards(n), size, MADE) +
     oval(left + r, y, r, r, { fill: '#8fd0ff', ink: MADE, w: 2.4 }) +
     (who
-      ? `<g transform="translate(${f(left + r)} ${f(y)}) scale(${(size * 0.05).toFixed(3)})">${head(who)}</g>`
+      ? `<g transform="translate(${f(left + r + dx * k * size)} ${f(y + dy * k * size)}) scale(${(size * k).toFixed(3)})">${head(who)}</g>`
       : '')
   )
 }

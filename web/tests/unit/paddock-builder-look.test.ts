@@ -1,7 +1,8 @@
 // Where things are in Paddock Builder, in every window (specs/stalls/w04-fair-shops.md FR-03, specs/stalls/w04-octus-shops.md SH-31).
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { highOf, inFront, plateTop, plateUp } from '../../src/stalls/paddock-builder/fence.ts'
 import { hedgeBox } from '../../src/stalls/paddock-builder/ground.ts'
-import { gripAt, midGrip, place, plan } from '../../src/stalls/paddock-builder/plan.ts'
+import { gripAt, lettersOf, midGrip, place, plan } from '../../src/stalls/paddock-builder/plan.ts'
 import { allowed, ROUNDS } from '../../src/stalls/paddock-builder/rounds.ts'
 import { SQUARE } from '../../src/stalls/paddock-builder/words.ts'
 import { LEVELS } from '../../src/stalls/shop/climb.ts'
@@ -44,10 +45,7 @@ describe('where things are (FR-03, SH-31)', () => {
                 }),
             ...(q.wall ? { barn: { ...q.wall, h: q.wall.h - 12 } } : {}),
             ...(p.job === 'sized'
-              ? {
-                  hedge: hedgeBox(d, p.side),
-                  ...(q.wait ? { animals: q.wait } : {}),
-                }
+              ? { hedge: hedgeBox(d, p.side) }
               : { label: { x: q.label.x - label - 19, y: q.label.y - 12, w: label + 19, h: 15 } }),
           }
           const moving: Rect[] = []
@@ -137,12 +135,25 @@ describe('where things are (FR-03, SH-31)', () => {
       }
     }
   })
-  it('PB-19: the animals stand by over the paddock in the owner’s windows, unless the hedge is too long', () => {
+  it('PB-20: the faces stand clear over the paddock’s top fence, and under what a square is', () => {
     for (const window of Object.values(ALL)) {
-      expect(planOf(penOf(4), window).wait, String(window)).not.toBeNull()
-      const long = ROUNDS.pool(4).find((p) => p.side === 12)
-      const q = planOf(long!, window)
-      if (q.wait) expect(q.wait.h).toBeGreaterThanOrEqual(40)
+      const { field: f, label } = planOf(penOf(5), window)
+      const size = lettersOf(f.s)
+      // Only their rim is on the tips of the pickets.
+      expect(plateUp(f.s, size) - (plateTop(f.s, size) - plateUp(f.s, size))).toBeGreaterThan(
+        highOf(f.s) - 6,
+      )
+      expect(label.y + 4, String(window)).toBeLessThan(f.y - plateTop(f.s, size))
+      expect(label.y - 14).toBeGreaterThan(53)
+    }
+  })
+  it('PB-01: the fence in front leaves the last row of squares in sight', () => {
+    for (const s of [22, 27, 38, 64]) {
+      const tops = [...inFront(0, 100, 1, s).matchAll(/L[\d.]+ ([\d.]+)L/g)].map((m) =>
+        Number(m[1]),
+      )
+      expect(tops.length).toBeGreaterThan(1)
+      expect((100 - Math.min(...tops)) / s, String(s)).toBeLessThan(0.25)
     }
   })
 })

@@ -5,11 +5,11 @@ import type { Point } from '../../town-games/stage.ts'
 import { widthOf, wrap } from '../bakery/view/writing.js'
 import type { Rect } from '../shop/kind.ts'
 import { GIVEN, MADE, words } from '../shop/look.ts'
-import { at, beast, turned } from './beasts.ts'
+import { at, beast } from './beasts.ts'
 import { card, roll, ROLL } from './fence.ts'
 import { rect } from './plan.ts'
 import { NEEDS, type Beast, type Herd, type Pen } from './rounds.ts'
-import { herdOf, LEFT, needOf, ofYards, ORDER, PICK, ROUND, yardsOf } from './words.ts'
+import { EXTRA, herdOf, LEFT, needOf, ofYards, ORDER, PICK, ROUND, yardsOf } from './words.ts'
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
 /** Each animal's own color: its neckerchief's, and then its patch's. No two of fourteen are the same. */
@@ -46,8 +46,11 @@ interface HerdPlan {
   readonly need: Rect
   readonly cut: string
 }
-/** Where all that is on a herd's card stands. */
-export function herdPlan(r: Rect, h: Herd): HerdPlan {
+/** The line at a card's foot, and over it. */
+const FOOT = 21
+/** Where all that is on a herd's card stands. `extra`: PB-04's line is at its foot. */
+export function herdPlan(card: Rect, h: Herd, extra = false): HerdPlan {
+  const r = extra ? { ...card, h: card.h - FOOT } : card
   const pad = 11
   const [x, y, w, high] = [r.x + pad, r.y + 8, r.w - pad * 2, r.h - 15]
   const flat = r.w > r.h * 1.5 && r.w > 300
@@ -184,8 +187,10 @@ export function herdCard(
   h: Herd,
   from = 0,
   gone: (i: number) => boolean = () => false,
+  extra = false,
 ): string {
-  const q = herdPlan(r, h)
+  const q = herdPlan(r, h, extra)
+  const cut = r.y + r.h - FOOT
   const low = q.cut === '' || q.title.h > q.size * 1.5
   return (
     card(r) +
@@ -202,7 +207,11 @@ export function herdCard(
         gone(i) ? '' : at(x, y, beast(h.who, { scarf: colorOf(from + i) }), k),
       )
       .join('') +
-    needArt(q.need, h)
+    needArt(q.need, h) +
+    (extra
+      ? path(`M${String(r.x + 11)} ${String(cut)}h${String(r.w - 22)}`, RULED) +
+        words(r.x + (r.w - widthOf(EXTRA, 14, 700)) / 2, cut + 15, 14, EXTRA)
+      : '')
   )
 }
 
@@ -370,22 +379,3 @@ export function shelfCard(
 }
 export const shadow = (x: number, y: number, k: number): string =>
   oval(x, y, 26 * k, 7 * k, { fill: 'rgba(35,70,20,.28)', w: 0 })
-/** PB-19: where those who wait stand, side by side over the paddock. */
-export function standBy(r: Rect, h: Herd): readonly Spot[] {
-  const [bw, bh, mid] = BOX[h.who]
-  const k = Math.min(r.h / bh, r.w / h.n / (bw * 1.2), 1.1)
-  const each = bw * k * 1.25
-  const from = r.x + (r.w - each * h.n) / 2
-  return Array.from({ length: h.n }, (_, i) => ({
-    x: from + (i + 0.5) * each + mid * k,
-    y: r.y + r.h - 2,
-    k,
-  }))
-}
-export const standing = (r: Rect, p: Pen): string => {
-  const h = p.herds[0]
-  if (!h) return ''
-  return standBy(r, h)
-    .map(({ x, y, k }, i) => at(x, y, turned(beast(h.who, { scarf: colorOf(i) })), k))
-    .join('')
-}

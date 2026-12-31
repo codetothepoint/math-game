@@ -7,7 +7,7 @@ import { GIVEN, MADE, sign } from '../shop/look.ts'
 import { across, down, post, WIRE, WOOD } from './fence.ts'
 import type { Ground } from './plan.ts'
 import { RULE } from './rounds.ts'
-import { yardsOf } from './words.ts'
+import { FROM, yardsOf } from './words.ts'
 
 const f = (v: number): string => String(Math.round(v * 10) / 10)
 
@@ -135,7 +135,7 @@ export function stretch(
     front:
       down(x, top + p[0] * s, p[1], s) +
       down(right, foot - (u[0] + u[1]) * s, u[1], s) +
-      across(x + q[0] * s, foot, q[1], s) +
+      across(x + q[0] * s, foot, q[1], s, 0.7) +
       (at(long) ? post(x, foot + 1, s) : '') +
       (at(long + far) ? post(right, foot + 1, s) : ''),
   }
@@ -159,18 +159,10 @@ export function pale(
   const light = (s: string): string => s.replace(/#[0-9a-f]{6}/g, (c) => LIGHT[c] ?? c)
   return { back: light(back), front: light(front) }
 }
-/** The side that is pulled, as long as the hedge, and where it stands on the rule. */
-export function farSide(g: Ground, long: number, far: number): string {
-  const x = g.x + far * g.s
-  const y = g.foot - long * g.s
-  return (
-    post(x, y, g.s) +
-    down(x, y, long, g.s) +
-    post(x, g.foot + 2, g.s) +
-    path(`M${f(x)} ${f(g.foot + 3)}l-5 6h10Z`, { fill: MADE, ink: MADE, w: 1 })
-  )
-}
-/** − and +, and the number between them. */
+/** Where the side that is pulled stands on the rule. */
+export const farMark = (g: Ground, far: number): string =>
+  path(`M${f(g.x + far * g.s)} ${f(g.foot + 3)}l-5 6h10Z`, { fill: MADE, ink: MADE, w: 1 })
+/** − and +, and the number between them, under what it is. */
 export function stepper(
   less: Rect,
   count: Rect,
@@ -195,7 +187,8 @@ export function stepper(
   return (
     press(less, false, can[0]) +
     box(count.x, count.y, count.w, count.h - 4, 11, { fill: '#fffef8', ink: MADE, w: 3 }) +
-    sign(count.x + count.w / 2, count.y + count.h / 2 - 2, yardsOf(n), 22, MADE) +
+    sign(count.x + count.w / 2, count.y + 13, FROM, 14, INK) +
+    sign(count.x + count.w / 2, count.y + 35, yardsOf(n), 21, MADE) +
     press(more, true, can[1])
   )
 }

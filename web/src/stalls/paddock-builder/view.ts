@@ -3,12 +3,21 @@
 import { CAST } from '../../places/fairgrounds/cast.js'
 import { near, type Finger, type Key, type Point } from '../../town-games/stage.ts'
 import type { Judged, Kind, Layout, Rect, Shop, ShopGame } from '../shop/kind.ts'
-import { herdCard, onShelf, orderCard, rollCard, shelfCard, shelfRoll, standing } from './cards.ts'
-import { grip, hanger, plate, plateWide, round as fenceRound, tag, tagWide } from './fence.ts'
+import { herdCard, onShelf, orderCard, rollCard, shelfCard, shelfRoll } from './cards.ts'
+import {
+  grip,
+  hanger,
+  plate,
+  plateUp,
+  plateWide,
+  round as fenceRound,
+  tag,
+  tagWide,
+} from './fence.ts'
 import { edgeLabel, lawn, meadow, squares, wall } from './field.ts'
-import { bare, farSide, hedge, hedgeTag, pale, rule, stepper } from './ground.ts'
+import { bare, farMark, hedge, hedgeTag, pale, rule, stepper } from './ground.ts'
 import { art } from './lessons.ts'
-import { fit, GRIP, gripAt, midGrip, OUT, place, plan, type Plan } from './plan.ts'
+import { fit, GRIP, gripAt, lettersOf, midGrip, OUT, place, plan, type Plan } from './plan.ts'
 import { PICTURES } from './real.ts'
 import {
   allowed,
@@ -26,6 +35,7 @@ import {
 import { makeShow, type Showing } from './show.ts'
 import {
   CHANGE,
+  extraOf,
   footOf,
   LESSONS,
   MIDDLE,
@@ -76,11 +86,10 @@ type Held =
 function make(shop: Shop): ShopGame<Pen> {
   const { stage } = shop
   const playG = stage.group()
-  const [fieldG, penG, cardG, rollG, waitG, groundG, farG, stepG, midG, gripG, heldG] = Array.from(
-    { length: 11 },
+  const [fieldG, penG, cardG, rollG, groundG, farG, stepG, midG, gripG, heldG] = Array.from(
+    { length: 10 },
     () => stage.group(playG),
   ) as SVGGElement[] as [
-    SVGGElement,
     SVGGElement,
     SVGGElement,
     SVGGElement,
@@ -156,28 +165,35 @@ function make(shop: Shop): ShopGame<Pen> {
   /** PB-01: how many yards, at two of its sides. */
   function sides(c: number, r: number): string {
     const { field: f } = p()
-    const letters = clamp(f.s * 0.36, 14, 19)
+    const two = now().job === 'two'
+    const letters = lettersOf(f.s)
     const [cols, rows] = seen(work.w, work.h)
     // By the barn's wall it is under that, on the grass.
-    const y = f.y + (now().job === 'wall' ? letters * 0.73 + 4 : -6)
+    const y = f.y + (now().job === 'wall' ? letters * 0.73 + 4 : two ? -plateUp(f.s, letters) : -6)
     const left = Math.max(f.x - 10, 6 + tagWide(rows, letters) / 2)
     const middle = f.y + (r * f.s) / 2 + 2
-    if (now().job !== 'two')
+    if (!two) {
+      // Where the paddock is small the two stand side by side.
+      const beside =
+        Math.abs(middle - y) < letters * 1.6
+          ? left + (tagWide(rows, letters) + tagWide(cols, letters)) / 2 + 3
+          : f.x + tagWide(cols, letters) / 2 + 9
       return (
-        tag(Math.max(f.x + (c * f.s) / 2, f.x + tagWide(cols, letters) / 2 + 9), y, cols, letters) +
+        tag(Math.max(f.x + (c * f.s) / 2, beside), y, cols, letters) +
         tag(left, middle, rows, letters)
       )
+    }
     // PB-20: over each half whose it is, with its own number. Where the halves are small they stand apart as far as they have to.
     const [a, b] = [work.mid, work.w - work.mid]
     const [wa, wb] = [plateWide(a, letters) / 2 + 1, plateWide(b, letters) / 2 + 1]
     const x = f.x + size.mid * f.s
-    const [one, two] = now().herds
+    const [one, other] = now().herds
     const l = Math.max(9 + wa, Math.min(f.x + (size.mid * f.s) / 2, x - wa))
     const m = Math.max(x + ((c - size.mid) * f.s) / 2, x + wb, l + wa + wb)
     return (
       plate(l, y, one?.who, a, letters) +
-      plate(m, y, two?.who, b, letters) +
-      tag(left, Math.max(middle, y + letters * 1.7 + 5), rows, letters)
+      plate(m, y, other?.who, b, letters) +
+      tag(left, middle, rows, letters)
     )
   }
   function drawCards(): void {
@@ -191,7 +207,7 @@ function make(shop: Shop): ShopGame<Pen> {
         : g.herds
             .map((h, i) => {
               const r = herds[i]
-              return r ? herdCard(r, h, i * (g.herds[0]?.n ?? 0)) : ''
+              return r ? herdCard(r, h, i * (g.herds[0]?.n ?? 0), undefined, extraOf(g) !== '') : ''
             })
             .join(''),
     )
@@ -204,11 +220,8 @@ function make(shop: Shop): ShopGame<Pen> {
   }
   function drawGround(): void {
     const g = now()
-    const { ground: d, wait, less, more, count } = p()
+    const { ground: d, less, more, count } = p()
     const mine = g.job === 'sized'
-    once(waitG, [mine, g.id, ...Object.values(wait ?? {})], () =>
-      mine && wait ? standing(wait, g) : '',
-    )
     once(groundG, [mine, g.id, ...Object.values(d), size.far], () =>
       mine
         ? bare(d, g.side, size.far) +
@@ -219,7 +232,7 @@ function make(shop: Shop): ShopGame<Pen> {
         : '',
     )
     once(farG, [mine, g.id, ...Object.values(d), size.far], () =>
-      mine ? pale(d, g.side, size.far).front + farSide(d, g.side, size.far) : '',
+      mine ? pale(d, g.side, size.far).front + farMark(d, size.far) : '',
     )
     once(stepG, [mine, ...Object.values(count), work.far], () =>
       mine ? stepper(less, count, more, work.far, [work.far > 1, work.far < RULE]) : '',

@@ -4,9 +4,9 @@ import { box, path } from '../../town-games/draw.ts'
 import type { Point } from '../../town-games/stage.ts'
 import { MADE } from '../shop/look.ts'
 import { at, beast } from './beasts.ts'
-import { boxOf, colorOf, onShelf, orderCard, shelfCard, standBy } from './cards.ts'
+import { boxOf, colorOf, onShelf, orderCard, shelfCard } from './cards.ts'
 import { roll, tag, WOOD } from './fence.ts'
-import { bare, farSide, hedge, hedgeTag, pale, rule, stretch } from './ground.ts'
+import { bare, farMark, hedge, hedgeTag, pale, rule, stretch } from './ground.ts'
 import type { Ground } from './plan.ts'
 import { herdAt, HEAD, roundAsk, roundMath, sizeAsk, sizeMath } from './words.ts'
 import { rollOf, round } from './rounds.ts'
@@ -110,10 +110,8 @@ export function showSized(given: Given): Showing {
 
   function sprite(i: number): Sprite | null {
     const t = walk[i] ?? 0
-    const { ground: g, wait } = plan()
-    // They stand by over the paddock, where there is room, and else come from outside.
-    const by = wait ? standBy(wait, herd)[i] : null
-    if (t <= 0 && !by) return null
+    const { ground: g } = plan()
+    if (t <= 0) return null
     const [bw, bh, mid] = boxOf(who)
     const [w, h] = [far * g.s, pen.side * g.s]
     const cols = Math.max(1, Math.min(herd.n, Math.round(Math.sqrt((herd.n * w) / h))))
@@ -134,7 +132,7 @@ export function showSized(given: Given): Showing {
         top + (h * (Math.floor(i / cols) + 1)) / rows - Math.max(4, (h / rows - bh * k) * 0.42),
       ),
     }
-    const from = by ?? { x: plan().w + 50, y: top - 4 }
+    const from = { x: plan().w + 50, y: top - 4 }
     const gone = stroll > 0 && i === herd.n - 1
     // Out over the open side, and on to the good grass beyond where there is some.
     const out: Point[] =
@@ -171,8 +169,8 @@ export function showSized(given: Given): Showing {
       svg: () => beast(who, { how, mood, scarf: colorOf(i), ...(step === null ? {} : { step }) }),
       x: p.x + puff,
       y: p.y - beat * 10,
-      k: by && !gone ? lerp(by.k, k, Math.min(1, t * 1.6)) : k,
-      back: gone ? false : arrived ? i % 2 === 1 : t <= 0 || p.dx < 0,
+      k,
+      back: gone ? false : arrived ? i % 2 === 1 : p.dx < 0,
     }
   }
 
@@ -217,7 +215,7 @@ export function showSized(given: Given): Showing {
       const done = (n: number): boolean => set >= n - 1e-6
       return (
         light.front +
-        (set < pen.side + far && !gap ? farSide(g, pen.side, far) : '') +
+        (set < pen.side + far && !gap ? farMark(g, far) : '') +
         (gap ? open(g, pen.side, far, set) : '') +
         fence.front +
         (done(pen.side) ? tag(g.x - 3, g.foot - h / 2, pen.side, letters) : hedgeTag(g, pen.side)) +

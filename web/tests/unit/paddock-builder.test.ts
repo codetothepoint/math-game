@@ -291,6 +291,8 @@ describe('the words', () => {
       needWords.join(' '),
       words.WALL,
       words.MIDDLE,
+      words.EXTRA,
+      words.FROM,
       `${words.ORDER[0]} 96 ${words.ORDER[1]}`,
       words.PICK,
       words.ROUND,
@@ -307,6 +309,16 @@ describe('the words', () => {
     ])
       expect(spec, text).toContain(text)
     expect(words.herdOf({ who: 'goose', n: 1 })).toBe('1 goose')
+  })
+  it('PB-04: says that extra grass is fine at each level where it can be, and at no other', () => {
+    for (const level of LEVELS)
+      for (const p of all(level)) {
+        const says = `${words.extraOf(p)} ${words.openingOf(p)}`.includes(words.EXTRA)
+        expect(says, p.id).toBe(level !== 2 && level !== 4)
+      }
+    // Level 2: the one paddock that is right has no square to spare.
+    for (const p of all(2))
+      for (const [w, h] of rightShapes(p)) expect(w * h, p.id).toBe(needs(p.herds[0]!))
   })
   it('PB-10, PB-18 to PB-20: the math is true, and is the spec’s', () => {
     expect(words.grassMath(5, 4)).toBe('5 × 4 = 20 squares')

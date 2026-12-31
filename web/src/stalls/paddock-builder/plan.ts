@@ -4,8 +4,9 @@
 import type { Edges, Fit, Point, View } from '../../town-games/stage.ts'
 import { submitAt } from '../../tools/place.ts'
 import type { Layout, Name, Place, Rect, Shape } from '../shop/kind.ts'
-import { highOf } from './fence.ts'
+import { plateTop } from './fence.ts'
 import { allowed, FIELD, RULE, type Pen } from './rounds.ts'
+import { extraOf } from './words.ts'
 
 export const rect = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h })
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
@@ -48,6 +49,10 @@ export const KEY = { w: 214, up: 13, down: 5 } as const
 const BESIDE = 27
 /** At level 5 there may be a face as well. */
 const BESIDE_2 = 35
+/** How big the letters on the fence are. */
+export const lettersOf = (s: number): number => clamp(s * 0.36, 14, 19)
+/** PB-20: how far the faces go up over the field. */
+const facesUp = (s: number): number => plateTop(s, lettersOf(s))
 /** Level 4: the hedge with its length at its left, and under them the end of the rule. */
 export const HEDGE = 72
 
@@ -214,8 +219,6 @@ export interface Plan {
   readonly herds: readonly Rect[]
   readonly roll: Rect
   readonly ground: Ground
-  /** PB-19: where the animals stand by, over the paddock; none where there is no room for them. */
-  readonly wait: Rect | null
   readonly order: Rect
   readonly shelf: Rect
   readonly less: Rect
@@ -235,7 +238,8 @@ export function plan(at: Layout, p: Pen): Plan {
   const two = p.job === 'two'
   const wallH =
     p.job === 'wall' ? (way === 'side' ? clamp(h * 0.125, 36, 52) : way === 'tall' ? 66 : 82) : 0
-  const over = wallH || OVER + LABEL + (two ? 11 : 0)
+  const over =
+    wallH || LABEL + (two ? 2 + facesUp(way === 'side' ? 40 : way === 'tall' ? 27 : 84) : OVER)
   // How far the grips come out of a paddock, to the right and down.
   const out = two ? OUT_2 : OUT
   const left = two ? BESIDE_2 : BESIDE
@@ -256,14 +260,15 @@ export function plan(at: Layout, p: Pen): Plan {
       info = rect(play.x + 10, submit.y + submit.h - high, submit.x - 14 - play.x - 10, high)
       free = rect(play.x, BAR, w - EDGE - play.x, info.y - CLEAR - BAR)
     } else {
-      const least = way === 'stack' ? 158 : p.job === 'plain' ? 128 : two ? 196 : 160
+      const more = extraOf(p) ? 18 : 0
+      const least = way === 'stack' ? 158 : (p.job === 'plain' ? 128 : two ? 196 : 160) + more
       const low = Math.min(play.y + play.h, f.say.y - 12)
       const from = way === 'stack' ? f.keeper.x + 34 * f.keeper.k : EDGE
       const wide = Math.min((w - left - right - EDGE) / cols, 84)
       const s = Math.min(wide, (low - least - CLEAR - down - BAR - over - 2 - under) / rows)
       const end = BAR + over + 2 + s * rows + down + CLEAR + under
       // What is left over goes to the cards, as much as they can use, and then round the field.
-      const most = way === 'stack' ? 216 : p.job === 'plain' ? 150 : 290
+      const most = way === 'stack' ? 216 : p.job === 'plain' ? 150 + more : 290
       const high = Math.min(low - end, most)
       info = rect(from, low - high, w - EDGE - from, high)
       free = rect(EDGE, BAR, w - 2 * EDGE, info.y - CLEAR - BAR)
@@ -317,9 +322,8 @@ export function plan(at: Layout, p: Pen): Plan {
   }
 
   // Level 4.
-  const [hedge, rule, step] = [HEDGE, 34, 52]
+  const [hedge, rule, step] = [HEDGE, 34, 58]
   let ground: Ground = { x: 0, foot: 0, s: 1 }
-  let wait: Rect | null = null
   let [order, shelf, less, more, count] = [NONE, NONE, NONE, NONE, NONE]
   if (p.job === 'sized') {
     let area = free
@@ -353,19 +357,15 @@ export function plan(at: Layout, p: Pen): Plan {
       44,
     )
     const ex = area.w - hedge - REACH - s1 * RULE
-    // All that is over goes above the paddock, where the animals stand by if there is enough of it.
-    const slack = area.h - rule - step - 6 - s1 * p.side
-    const post = highOf(s1) * 1.22 + 8
-    const high = Math.min(slack - post - 6, 104)
-    const used = high >= 40 ? high + post : 0
-    const top = area.y + used + (slack - used) / 2
+    // In the middle of its room, with its fence.
+    const slack = area.h - over1 - rule - step - 6 - s1 * p.side
+    const top = area.y + over1 + slack / 2
     ground = { x: area.x + hedge + ex / 2, foot: top + s1 * p.side, s: s1 }
-    if (used) wait = rect(ground.x, top - used, s1 * RULE, high)
     const mid = ground.x + (RULE * s1) / 2
     const y = ground.foot + rule + 6
-    count = rect(mid - 62, y, 124, 48)
-    less = rect(count.x - 58, y, 50, 48)
-    more = rect(count.x + count.w + 8, y, 50, 48)
+    count = rect(mid - 62, y, 124, 54)
+    less = rect(count.x - 58, y + 1, 50, 50)
+    more = rect(count.x + count.w + 8, y + 1, 50, 50)
   }
   const why =
     way === 'side'
@@ -384,12 +384,13 @@ export function plan(at: Layout, p: Pen): Plan {
     wall: p.job === 'wall' ? rect(field.x - 10, field.y - wallH, field.cols * s + 20, wallH) : null,
     label: {
       x: field.x + field.cols * s,
-      y: !wallH ? field.y - OVER - (two ? 16 : 5) : field.y + field.rows * s + drop + KEY.up,
+      y: !wallH
+        ? field.y - (two ? facesUp(s) + 6 : OVER + 5)
+        : field.y + field.rows * s + drop + KEY.up,
     },
     herds,
     roll,
     ground,
-    wait,
     order,
     shelf,
     less,

@@ -6,7 +6,7 @@ import type { Rect } from '../shop/kind.ts'
 import { MADE, sign } from '../shop/look.ts'
 import { at, beast } from './beasts.ts'
 import { boxOf, colorOf, herdCard, herdPlan, rollCard, type Spot } from './cards.ts'
-import { across, down, round as fenceRound } from './fence.ts'
+import { across, down, inFront, round as fenceRound } from './fence.ts'
 import { edgeLabel, flowers, meadow, patch, squares, wall } from './field.ts'
 import { TUFT } from './heads.ts'
 import { middle, share, type Cell, type Shared } from './patches.ts'
@@ -25,6 +25,7 @@ import {
 } from './stagehand.ts'
 import {
   CALLED,
+  extraOf,
   fenceMath,
   grassMath,
   HEAD,
@@ -182,7 +183,7 @@ function showHerds(given: Given): Showing {
   const stood = new Map<string, readonly Spot[]>()
   function spotsOf(r: Rect, h: Herd): readonly Spot[] {
     const key = [h.who, ...Object.values(r)].join()
-    const all = stood.get(key) ?? herdPlan(r, h).spots
+    const all = stood.get(key) ?? herdPlan(r, h, extraOf(pen) !== '').spots
     stood.set(key, all)
     return all
   }
@@ -408,7 +409,7 @@ function showHerds(given: Given): Showing {
         : open.front
             .map(
               (c) =>
-                across(f.x + c * f.s, foot, 1 - g, f.s) + down(f.x + c * f.s, foot, g * 0.8, f.s),
+                inFront(f.x + c * f.s, foot, 1 - g, f.s) + down(f.x + c * f.s, foot, g * 0.8, f.s),
             )
             .join('')
     })
@@ -446,7 +447,13 @@ function showHerds(given: Given): Showing {
               const r = q.herds[j]
               const from = j * (pen.herds[0]?.n ?? 0)
               return r
-                ? herdCard(r, h, from, (i) => goers.some((o) => o.j === j && o.i === i && o.t > 0))
+                ? herdCard(
+                    r,
+                    h,
+                    from,
+                    (i) => goers.some((o) => o.j === j && o.i === i && o.t > 0),
+                    extraOf(pen) !== '',
+                  )
                 : ''
             })
             .join('') + rollCard(q.roll, left(pen, work), pen.roll, 0, two ? MIDDLE : ''),

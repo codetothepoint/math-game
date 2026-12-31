@@ -40,10 +40,10 @@ export const herdAt = (p: Pen, i: number): Herd => p.herds[i] ?? HERD
 export const OPENING = 'Give every goat 4 squares. You have one roll of fence.'
 export const OPENINGS = {
   1: OPENING,
-  2: 'One roll of fence. Only one size has room for every goat.',
+  2: 'One roll of fence. Only one paddock has room for every goat.',
   3: 'The barn is one side. Fence in 4 squares for every goat.',
   4: 'Slide the fence to the right size, then pick its roll.',
-  5: 'Goats left, sheep right. Give each one enough squares.',
+  5: 'Goats left, sheep right. Give each enough squares. Extra grass is fine.',
 } as const
 export function openingOf(p: Pen): string {
   const [a, b] = [herdAt(p, 0).who, herdAt(p, 1).who]
@@ -83,11 +83,11 @@ export const CHANGE = 'Change it'
 export const LEFT = 'Fence left'
 export const SQUARE = 'Each square is 1 yard by 1 yard'
 export const WALL = 'Barn wall. No fence needed here'
-export const ORDER = ['Every paddock here has to be exactly', 'square yards'] as const
+export const ORDER = ['This paddock has to be exactly', 'square yards'] as const
 export const PICK = 'Pick a roll of fence'
 export const ROUND = 'The fence goes all the way round, along the hedge too'
 /** PB-20: beside the roll. */
-export const MIDDLE = 'The middle fence is off the same roll'
+export const MIDDLE = 'The middle fence uses fence too'
 export const ofYards = (n: number, all: number): string => `${String(n)} of ${String(all)} yards`
 export const herdOf = ({ who, n }: Herd): string => `${String(n)} ${n === 1 ? one(who) : more(who)}`
 /** In two rows. */
@@ -95,6 +95,11 @@ export const needOf = ({ who }: Herd): readonly [string, string] => [
   `Each ${one(who)} needs`,
   `${String(NEEDS[who])} squares of grass`,
 ]
+/** PB-04: on the card, wherever a paddock with squares to spare can be right. At level 2 none is, and at level 5 it is in the job. */
+export const EXTRA = 'Extra grass is fine'
+export const extraOf = (p: Pen): string => (p.level === 1 || p.level === 3 ? EXTRA : '')
+/** PB-19: over the number between − and +. */
+export const FROM = 'From the hedge'
 export const yardsOf = (n: number): string => `${String(n)} ${n === 1 ? 'yard' : 'yards'}`
 
 // ── the math of a result (PB-10, PB-19, PB-20) ──
@@ -140,7 +145,9 @@ export const NAME = {
   job(p: Pen): string {
     if (p.job === 'sized')
       return `The paddock has to be exactly ${String(p.area)} square yards. The hedge along one side is ${yardsOf(p.side)} long. The rolls have ${listed(p.rolls.map(String))} yards. ${ROUND}.`
-    const all = p.herds.map((h) => `${herdOf(h)}. ${needOf(h).join(' ')}.`).join(' ')
+    const all =
+      p.herds.map((h) => `${herdOf(h)}. ${needOf(h).join(' ')}.`).join(' ') +
+      (extraOf(p) && ` ${EXTRA}.`)
     const field = `The roll has ${yardsOf(p.roll)} of fence.`
     return `${all} ${field}${p.job === 'wall' ? ` ${WALL}.` : p.job === 'two' ? ` ${MIDDLE}.` : ''}`
   },

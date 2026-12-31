@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { gripAt, midGrip } from '../../src/stalls/paddock-builder/plan.ts'
 import { onShelf } from '../../src/stalls/paddock-builder/cards.ts'
 import { cost, START, startOf, type Work } from '../../src/stalls/paddock-builder/rounds.ts'
-import { MIDDLE, NAME, SQUARE } from '../../src/stalls/paddock-builder/words.ts'
+import { EXTRA, FROM, MIDDLE, NAME, SQUARE } from '../../src/stalls/paddock-builder/words.ts'
 import type { Level } from '../../src/stalls/shop/climb.ts'
 import {
   ALL,
@@ -345,6 +345,29 @@ describe('plain to somebody new (TS-61)', () => {
     const [a, b] = [light(3), light(9)]
     expect(a).toBeGreaterThan(20)
     expect(b).toBeGreaterThan(a)
+  })
+  it('PB-19: all four sides are the same fence, no animal stands about, and the number says what it is', () => {
+    const g = stand(4, WINDOWS.wide)
+    const { shelf } = planOf(penOf(4), WINDOWS.wide)
+    for (const e of g.root.querySelectorAll('#art path[fill="#f6cf94"]'))
+      expect(e.closest('g[transform]'), 'brown pickets only on the rolls').not.toBeNull()
+    expect(shelf.w).toBeGreaterThan(0)
+    expect(svg(g)).not.toContain('#ffd24d')
+    expect(art(g).filter((t) => t === FROM)).toHaveLength(1)
+  })
+  it('PB-04: the card says once that extra grass is fine', () => {
+    for (const [level, n] of [
+      [1, 1],
+      [2, 0],
+      [3, 1],
+      [4, 0],
+      [5, 0],
+    ] as const)
+      for (const window of Object.values(ALL)) {
+        const g = stand(level, window)
+        expect(art(g).filter((t) => t === EXTRA)).toHaveLength(n)
+        g.game.stop()
+      }
   })
   it('PB-20: the faces of both kinds stand over their halves, and the roll says the middle fence is off it', () => {
     const g = stand(5, WINDOWS.wide)
