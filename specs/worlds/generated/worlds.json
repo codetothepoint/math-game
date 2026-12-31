@@ -1143,8 +1143,8 @@
         "name": "Paddock Builder",
         "skill": "w04.md.area-perimeter-formulas",
         "skill_title": "Area and perimeter formulas",
-        "job": "Fence a paddock for the fair animals with a fixed roll of fence.",
-        "decision": "Which shape gives the most grazing room.",
+        "job": "Fence a paddock with one roll of fence, with a patch of grass for every animal.",
+        "decision": "Which shape has enough room. The same fence can go round more grass or less.",
         "needs": [],
         "leads_to": [],
         "earlier_needs": [
@@ -1158,8 +1158,8 @@
         "name": "Rope and Tailor",
         "skill": "w04.md.unit-conversion",
         "skill_title": "Bigger units to smaller",
-        "job": "Customers order in feet and yards; the shop cuts in inches.",
-        "decision": "How many inches to cut. Cut too little and the rope won't reach.",
+        "job": "Customers order rope in feet and yards, and the counter is marked in inches. Cut each one to fit.",
+        "decision": "How many inches the order is. Too short and the rope won't reach; too long and it sags to the ground.",
         "needs": [
          "warehouse-floor"
         ],
@@ -1176,8 +1176,8 @@
         "name": "Science Fair",
         "skill": "w04.md.line-plots-fractions",
         "skill_title": "Line plots with eighths",
-        "job": "Measure the bean sprouts, plot them, pick the winner.",
-        "decision": "Read eighths and make the plot honest.",
+        "job": "Judge the plants. Measure each one, write its height in the ledger, plot it, and pin on the ribbon.",
+        "decision": "Which eighth of an inch each tip stands at, which height is more, and by how much.",
         "needs": [
          "juice-stand"
         ],
@@ -1192,8 +1192,8 @@
         "name": "Festival Planner",
         "skill": "w04.md.measurement-word-problems",
         "skill_title": "Measurement stories",
-        "job": "Fit the day: race lengths, show times, how much lemonade.",
-        "decision": "Which measures to combine, in which units.",
+        "job": "Fill it exactly: a stage with acts, a race with its legs, a tank with lemonade.",
+        "decision": "Which measures add up to it, when they come in different units.",
         "needs": [
          "rope-and-tailor",
          "juice-stand"
@@ -1205,7 +1205,57 @@
         "open_on_arrival": false
        }
       ],
-      "games": []
+      "games": [
+       {
+        "id": "four-colors",
+        "name": "Four colors",
+        "kind": "puzzle",
+        "opening": "Paint every tent. Touching ones can’t match",
+        "echoes": null
+       },
+       {
+        "id": "three-sticks",
+        "name": "Three sticks",
+        "kind": "puzzle",
+        "opening": "Lay sticks to reach the tip exactly",
+        "echoes": "rope-and-tailor"
+       },
+       {
+        "id": "pig-pens",
+        "name": "Pig pens",
+        "kind": "puzzle",
+        "opening": "Move the ropes. One pig in each pen",
+        "echoes": "paddock-builder"
+       },
+       {
+        "id": "inchworm",
+        "name": "Inchworm",
+        "kind": "touch",
+        "opening": null,
+        "echoes": "science-fair"
+       },
+       {
+        "id": "funhouse-mirrors",
+        "name": "Funhouse mirrors",
+        "kind": "touch",
+        "opening": null,
+        "echoes": null
+       },
+       {
+        "id": "high-striker",
+        "name": "High striker",
+        "kind": "touch",
+        "opening": null,
+        "echoes": null
+       },
+       {
+        "id": "ribbon-goose",
+        "name": "Ribbon goose",
+        "kind": "touch",
+        "opening": null,
+        "echoes": null
+       }
+      ]
      },
      {
       "id": "compass-point",

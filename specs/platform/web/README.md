@@ -26,8 +26,8 @@ web/
                         game), trail.ts (the back gesture),
                         stall-frame.ts (a stall played from the harness), game.css
     places/             star-chart/ (it draws the start menu too), world-map/ (what every world's map does),
-                        town/ (what every town does), river-valley/ (World 4's map) with its towns hearthbake/ and
-                        port-ledger/, world-09/ (World 9's map, look and people) with its town growth/; town.ts says which towns can be gone into and what a town is
+                        town/ (what every town does), river-valley/ (World 4's map) with its towns hearthbake/,
+                        port-ledger/, cogsworth/ and fairgrounds/, world-09/ (World 9's map, look and people) with its town growth/; town.ts says which towns can be gone into and what a town is
                         to the game round it
                         town/curves.js has the curves for roads and paths (specs/towns-and-stalls.md TS-56)
                         town/games.js sets out a town's own games, each a file in the town's games/ folder

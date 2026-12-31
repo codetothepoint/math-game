@@ -31,6 +31,12 @@ export const TOWNS: Readonly<Record<TownId, BuiltTown>> = {
     square: { x: 5.3, z: 1.9, dir: -1.91 },
     ground: '#a5d48c',
   },
+  fairgrounds: {
+    load: async () => (await import('../places/fairgrounds/fairgrounds.js')).makeFairgrounds,
+    quay: { x: -43.65, z: -6.4, dir: Math.PI / 2 },
+    square: { x: 1.9, z: 2.6, dir: -2.51 },
+    ground: '#a5d48c',
+  },
   growth: {
     load: async () => (await import('../places/growth/growth.js')).makeGrowth,
     quay: { x: -20.4, z: -34.3, dir: -0.72 },
