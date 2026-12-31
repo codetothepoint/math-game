@@ -1,48 +1,48 @@
 import { count, NEW, read, ROOM } from '../../../town-games/amoeba-dish/dish.ts'
-import { disc, rrect } from '../../../drawing/kit.js'
+import { rrect } from '../../../drawing/kit.js'
 import { put } from '../../town/copies.js'
 import { C } from '../../world-09/look.js'
-import { GOLDEN } from '../culture.js'
+import { CABINET, GOLDEN } from '../culture.js'
 import { STALLS } from '../land.js'
-// A lab bench on the Culture Room's terrace, with a dish of amoebas on it (specs/games/w09-growth.md GG-101, GG-107).
+// The amoebas in the dish in the Culture Room's cabinet (../culture.js), and a trolley beside it with what they are looked after with
+// (specs/games/w09-growth.md GG-101, GG-107).
 const F = STALLS.culture.f,
-  HERE = [-7.45, 1.15],
-  [X, Z] = F.w(...HERE)
+  /** In front of the cabinet's door. */
+  [X, Z] = F.w(CABINET.x, 0.3)
 export const at = { x: X, z: Z },
-  stand = F.w(HERE[0], 2.55)
-const [W, D, TOP] = [1.9, 0.86, 0.72],
-  DISH = { x: -0.28, z: 0.02, r: 0.36 }
-export const solids = [{ x: X, z: Z, a: F.a, w: W / 2, d: D / 2 }]
-export const box = { x: X, z: Z, a: F.a, w: W / 2, d: D / 2, h: 1.35 }
+  stand = F.w(CABINET.x, 1.9)
+const CART = { u: -5.86, v: 0.52, w: 0.72, d: 0.46, top: 0.74 },
+  [CX, CZ] = F.w(CART.u, CART.v)
+export const solids = [{ x: CX, z: CZ, a: F.a, w: CART.w / 2 + 0.02, d: CART.d / 2 + 0.02 }]
+const [BX, BZ] = F.w(CABINET.x, 0.12)
+/** Up to the middle of its round window. */
+export const box = { x: BX, z: BZ, a: F.a, w: 0.98, d: 0.45, h: CABINET.pane.y }
 
 export function still(k) {
-  k.push().ry(F.a)
-  const wood = { c: C.wood, ink: C.woodI }
-  k.box(0, TOP - 0.08, 0, W, 0.08, D, { ...wood, tc: '#c9a077' })
-  for (const u of [-0.84, 0.84])
-    for (const v of [-0.33, 0.33]) k.box(u, 0, v, 0.08, TOP - 0.08, 0.08, { ...wood, w: 0.8 })
-  k.box(0, 0.2, 0, W - 0.24, 0.05, D - 0.24, { ...wood, c: C.wood2, w: 0.8 })
-  // the dish: glass, with a pale bottom
-  k.push().move(DISH.x, TOP, DISH.z)
-  k.cyl(0, 0, 0, DISH.r, DISH.r, 0.07, 20, { c: C.glass3, tc: '#f6e3bd', ink: C.glassI })
-  k.path(
-    disc(DISH.r - 0.035, 20).map(([u, v]) => [u, 0.072, v]),
-    C.glassI,
-    0.5,
-    true,
-  )
-  k.pop()
+  const [u, v] = [CX - X, CZ - Z],
+    steel = { c: C.steel, ink: C.steelI, w: 0.7 },
+    { w, d, top } = CART
+  k.push().move(u, 0, v).ry(F.a)
+  // two shelves on four posts, on wheels
+  for (const y of [0.24, top - 0.05])
+    k.box(0, y, 0, w, 0.05, d, { c: '#d5dde2', tc: '#eef2f3', ink: C.steelI, w: 0.8 })
+  for (const a of [-1, 1])
+    for (const b of [-1, 1]) {
+      const [x, z] = [(a * (w - 0.06)) / 2, (b * (d - 0.06)) / 2]
+      k.rod([x, 0.1, z], [x, top + 0.02, z], 0.02, 6, steel)
+      k.ball(x, 0.06, z, 0.06, { c: C.slateI, ink: C.ink, n: 7, m: 5, w: 0.5 })
+    }
   // a dropper in its stand
-  k.push().move(0.38, TOP, -0.16)
-  k.box(0, 0, 0, 0.26, 0.04, 0.2, { c: C.steel, ink: C.steelI, w: 0.7 })
-  k.rod([0, 0.04, -0.05], [0, 0.5, -0.05], 0.014, 6, { c: C.steel, ink: C.steelI, w: 0.5 })
-  k.rod([0, 0.42, -0.05], [0, 0.42, 0.06], 0.012, 6, { c: C.steel, ink: C.steelI, w: 0.5 })
+  k.push().move(-0.2, top, -0.04)
+  k.box(0, 0, 0, 0.24, 0.04, 0.18, steel)
+  k.rod([0, 0.04, -0.05], [0, 0.5, -0.05], 0.014, 6, { ...steel, w: 0.5 })
+  k.rod([0, 0.42, -0.05], [0, 0.42, 0.06], 0.012, 6, { ...steel, w: 0.5 })
   k.rod([0, 0.12, 0.06], [0, 0.42, 0.06], 0.02, 7, { c: C.glass, ink: C.glassI, w: 0.6 })
   k.ball(0, 0.47, 0.06, 0.05, { c: C.clay, ink: C.clayI, n: 9, m: 6, sy: 1.3, w: 0.7 })
   k.pop()
-  // a slate and a card, leaning on the back
+  // a slate, leaning back
   k.push()
-    .move(0.62, TOP + 0.01, 0.12)
+    .move(0.14, top + 0.01, 0.06)
     .rx(-0.32)
   k.slab(rrect(0.36, 0.28, 0.03, 2, 0, 0.14), -0.02, 0.02, { c: C.slate2, ink: C.slateI, w: 0.8 })
   k.path(
@@ -55,36 +55,39 @@ export function still(k) {
     0.8,
   )
   k.pop()
-  k.box(0.46, TOP, 0.24, 0.16, 0.01, 0.12, { c: C.white, ink: C.stoneI, w: 0.5 })
-  // two flasks of what they eat
-  for (const [u, v, c] of [
-    [-0.8, -0.2, '#e39a78'],
-    [-0.8, 0.1, '#8fc3b0'],
+  // two flasks on the shelf below
+  for (const [x, c] of [
+    [-0.16, '#e39a78'],
+    [0.08, '#8fc3b0'],
   ])
     k.lathe(
-      u,
-      TOP,
-      v,
+      x,
+      0.29,
+      0.02,
       [
         [0.085, 0],
         [0.09, 0.03],
         [0.03, 0.17],
         [0.03, 0.25],
       ],
-      10,
+      9,
       { c, ink: C.glassI, w: 0.6, bands: [c, c, C.glass3] },
     )
   k.pop()
 }
 
+// paler than up close, for the shade that nothing small is let out of
 const blob = (k) =>
-  k.soft(0, 0, 0, 1, 0.55, 0.82, 0.95, { c: '#5fae8f', ink: '#1f4d3f', n: 7, m: 3, w: 0.45 })
+  k.soft(0, 0, 0, 1, 0.55, 0.82, 0.95, { c: '#86dcb4', ink: '#1f4d3f', n: 7, m: 3, w: 0.45 })
 
 export function make({ many, calm, play }) {
-  const all = many(blob, ROOM)
+  const all = many(blob, ROOM),
+    { x: middle, shelf, dish } = CABINET
   let n = count(NEW),
     t = 9
   return {
+    /** All of the cabinet is a tap on it. */
+    boxes: () => [{ ...box, y: at.y, h: 2.95 }],
     show(text) {
       n = count((text && read(text)) || NEW)
     },
@@ -102,16 +105,16 @@ export function make({ many, calm, play }) {
           continue
         }
         const a = i * GOLDEN,
-          r = n === 1 ? 0 : (DISH.r - 0.1) * Math.sqrt((i + 0.5) / n),
-          [x, z] = F.w(HERE[0] + DISH.x + Math.cos(a) * r, HERE[1] + DISH.z + Math.sin(a) * r),
+          r = n === 1 ? 0 : (dish.r - 0.1) * Math.sqrt((i + 0.5) / n),
+          [x, z] = F.w(middle + Math.cos(a) * r, dish.z + Math.sin(a) * r),
           sway = calm ? 0 : Math.sin(now * 1.1 + i * 1.7)
         all.put(
           i,
           put(
             x,
-            at.y + TOP + 0.075 + size * 0.2 + glad * Math.abs(Math.sin(t * 8 + i)),
+            at.y + shelf + 0.075 + size * 0.2 + glad * Math.abs(Math.sin(t * 8 + i)),
             z,
-            a + sway * 0.3,
+            F.a + a + sway * 0.3,
             size * (1 + sway * 0.04),
           ),
         )

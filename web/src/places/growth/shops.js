@@ -272,13 +272,152 @@ function savings(town) {
 }
 
 /* ---- Timber Lab: a slice of an old trunk, with a ring for every year ---- */
+const LAB = { w: 5.4, d: 3.8, h: 2.8 }
+/**
+ * The open bay against its west wall, where it tries out its floors: x0 to x1 across, z0 to z1 deep, in the shop's own places (f).
+ * floor: how high its boards are. Its roof falls from the shop to its outer post: eaves(x) is how high the underside is there.
+ */
+export const BAY = {
+  f: frame('timber', -1.35, STEP),
+  ...{ x0: -5.45, x1: -LAB.w / 2 - 0.06, z0: -1.5, z1: -0.02, floor: 0.1 },
+  eaves: (x) => 2.47 + (x + LAB.w / 2) * 0.17,
+}
+function bay(k) {
+  const { x0, x1, z0, z1, floor, eaves } = BAY,
+    [mid, long] = [(x0 + x1) / 2, x1 - x0],
+    wood = { c: C.wood, ink: C.woodI },
+    top = floor + 0.004
+  // a stretch of gym floor: varnished maple on a frame, its lines painted on
+  k.box(mid, -0.4, (z0 + z1) / 2, long, 0.44, z1 - z0, { c: C.stone2, ...STONE })
+  k.box(mid, 0.04, (z0 + z1) / 2, long, floor - 0.04, z1 - z0, {
+    ...{ c: '#c98f52', tc: '#f0c98a', ink: C.woodI },
+  })
+  const rows = 9,
+    deep = (z1 - z0) / rows
+  for (let i = 0; i < rows; i++) {
+    const z = z0 + i * deep
+    if (i) k.seg([x0, top, z], [x1, top, z], '#cf9f62', 0.35)
+    for (let x = x0 + 0.25 + ((i * 5) % 9) * 0.11; x < x1 - 0.1; x += 0.95)
+      k.seg([x, top, z], [x, top, z + deep], '#cf9f62', 0.35)
+  }
+  const strip = (r) =>
+    Array.from({ length: 15 }, (_, i) => {
+      const a = (i / 14) * PI
+      return [mid + 0.25 + Math.cos(a) * r, z0 + 0.14 + Math.sin(a) * r]
+    })
+  const [outer, inner] = [strip(0.92), strip(0.85)]
+  outer.slice(1).forEach((p, i) =>
+    k.solid(
+      [outer[i], p, inner[i + 1], inner[i]].map(([x, z]) => [x, top + 0.002, z]),
+      [[3, 2, 1, 0]],
+      { flat: 1, c: C.white },
+    ),
+  )
+  k.floor(
+    [
+      [x0 + 0.03, z1 - 0.13],
+      [x1 - 0.03, z1 - 0.13],
+      [x1 - 0.03, z1 - 0.05],
+      [x0 + 0.03, z1 - 0.05],
+    ],
+    top + 0.002,
+    '#3f7f9c',
+  )
+  // its back wall, two posts on the outer side, a beam along the front, and a brace that holds it up so that its corner is open
+  const back = z0 + 0.05
+  k.solid(
+    [back - 0.05, back + 0.04].flatMap((z) => [
+      [x0, floor, z],
+      [x1, floor, z],
+      [x1, eaves(x1), z],
+      [x0, eaves(x0), z],
+    ]),
+    [
+      [4, 5, 6, 7],
+      [3, 2, 1, 0],
+      [0, 4, 7, 3],
+      [1, 2, 6, 5],
+      [7, 6, 2, 3],
+      [0, 1, 5, 4],
+    ],
+    { c: '#b98e73', ink: C.woodI, edge: 0.62 },
+  )
+  for (let x = x0 + 0.33; x < x1 - 0.1; x += 0.33)
+    for (const z of [back + 0.045, back - 0.055])
+      k.seg([x, floor, z], [x, eaves(x) - 0.02, z], C.woodI, 0.4)
+  for (const z of [z0 + 0.12, z1 - 0.72])
+    k.box(x0 + 0.08, 0, z, 0.15, eaves(x0 + 0.08), 0.15, { ...wood, c: C.wood2 })
+  const beam = (x, y) => [x, eaves(x) - y, z1 - 0.1]
+  k.rod(beam(x0 - 0.06, 0.07), beam(x1, 0.07), 0.065, 4, { ...wood, c: C.wood2, edge: 0.5 })
+  const side = (y, z) => [x0 + 0.08, y, z]
+  k.rod(side(1.3, z1 - 0.68), side(eaves(x0) - 0.09, z1 - 0.12), 0.05, 5, {
+    ...{ ...wood, c: C.wood2, w: 0.8 },
+  })
+  k.rod(side(eaves(x0) - 0.05, z0 + 0.1), side(eaves(x0) - 0.05, z1 - 0.04), 0.055, 4, {
+    ...{ ...wood, c: C.wood2, edge: 0.5, w: 0.8 },
+  })
+  // its roof of wooden shingles, each row over the one below it
+  const [a, b, n] = [-LAB.w / 2, x0 - 0.2, 6]
+  for (let i = n - 1; i >= 0; i--) {
+    const [u0, u1] = [a + ((b - a) * i) / n, a + ((b - a) * (i + 1.12)) / n],
+      [y0, y1] = [eaves(u0) + 0.02, eaves(u1) + 0.05],
+      [front, rear] = [z1 + 0.08, z0 - 0.12],
+      q = [
+        [u1, y1, front],
+        [u0, y0, front],
+        [u0, y0, rear],
+        [u1, y1, rear],
+      ]
+    k.solid(
+      [...q, ...q.map(([x, y, z]) => [x, y + 0.06, z])],
+      [
+        [3, 2, 1, 0],
+        [4, 5, 6, 7],
+        [0, 1, 5, 4],
+        [1, 2, 6, 5],
+        [2, 3, 7, 6],
+        [3, 0, 4, 7],
+      ],
+      { c: i % 2 ? '#b9764f' : '#c98659', ink: C.woodI, edge: 0.5 },
+    )
+    const at = (u, z) => [u0 + (u1 - u0) * u, y0 + (y1 - y0) * u + 0.066, z]
+    for (let z = rear + 0.18 + (i % 2) * 0.12; z < front - 0.05; z += 0.25)
+      k.seg(at(0.12, z), at(1, z), C.woodI, 0.4)
+  }
+  // more floors waiting for their turn, leaning on the back wall
+  for (const [i, [x, c, l]] of [
+    [x1 - 0.42, '#8f5a44', '#6b3f33'],
+    [x1 - 0.72, '#dfae6c', '#b98448'],
+    [x1 - 1.08, '#7f9aa6', '#5a7683'],
+  ].entries()) {
+    k.push()
+      .move(x, floor, back + 0.4 + i * 0.05)
+      .rx(-0.24)
+    k.slab(rrect(0.62, 1.2, 0.02, 1, 0, 0.6), -0.035, 0.035, { c, ink: C.woodI, w: 0.8 })
+    for (const v of [-0.15, 0, 0.15]) k.seg([v, 0.04, 0.04], [v, 1.16, 0.04], l, 0.45)
+    k.pop()
+  }
+  // what was found, on a clipboard by the post
+  k.push().move(x0 + 1.05, 1.25, back + 0.05)
+  k.slab(rrect(0.36, 0.5, 0.03, 2), 0, 0.04, { c: C.wood2, ink: C.woodI, w: 0.8 })
+  k.face(rrect(0.29, 0.4, 0.01, 1, 0, -0.02), 0.045, C.white)
+  for (let i = 0; i < 4; i++)
+    k.seg(
+      [-0.1, 0.1 - i * 0.08, 0.05],
+      [0.1 - (i % 2) * 0.06, 0.1 - i * 0.08, 0.05],
+      '#8c8299',
+      0.7,
+    )
+  k.box(0, 0.19, 0.05, 0.14, 0.07, 0.03, { c: C.gold2, ink: C.goldI, w: 0.6 })
+  k.pop()
+}
 function timber(town) {
   const { zone, put, solid, vol, stall, left, side, rear, out } = town,
     { sign, win, doorway, backDoor, walls, gable, mend, pipe } = town
   const k = zone(),
-    [w, d, h] = [5.4, 3.8, 2.8],
+    { w, d, h } = LAB,
     wall = '#a98068',
-    f = frame('timber', -1.35, STEP),
+    { f } = BAY,
     boards = (k, x0, x1) => {
       for (let x = x0 + 0.386; x < x1 - 0.1; x += 0.386)
         k.seg([x, 0.3, 0.006], [x, h, 0.006], C.woodI, 0.4)
@@ -304,9 +443,9 @@ function timber(town) {
       win(k, 2.6, 1, 1.1, 1.1)
     })
     left(k, w / 2, (k) => {
-      boards(k, -d, 0)
-      win(k, -1.9, 1, 1.4, 1.1)
-      mend(k, [[-3.2, 0.7, 0.5, 0.3]])
+      boards(k, -d, BAY.z0 - 0.1)
+      win(k, -2.75, 1, 1.1, 1.1)
+      mend(k, [[-1.86, 0.62, 0.3, 0.3]])
     })
     rear(k, d, (k) => {
       boards(k, -w / 2, w / 2)
@@ -316,6 +455,7 @@ function timber(town) {
       backDoor(k, -1.3, 1, 1.95, C.slate, C.slateI)
       pipe(k, 2.5, h)
     })
+    bay(k)
     // beams that have been sent in, stacked beside the shop
     k.push().move(3.85, 0, -0.9)
     for (const [z, y] of [
@@ -346,6 +486,11 @@ function timber(town) {
   })
   solid(f, -w / 2 - 0.1, w / 2 + 0.1, -d - 0.12, 0.12)
   solid(f, 2.82, 4.9, -1.7, -0.1)
+  // the back of the bay; its floor is what the bounce test stands on (./games/ring-the-bell.js)
+  solid(f, BAY.x0 - 0.05, -w / 2 - 0.1, BAY.z0 - 0.05, BAY.z0 + 0.6)
+  out.solids.at(-1).bay = true
+  vol(f, BAY.x0, BAY.x1, BAY.z0, BAY.z0 + 0.1, 0, BAY.eaves(BAY.x0))
+  vol(f, BAY.x0 - 0.2, BAY.x1, BAY.z0 - 0.1, BAY.z1 + 0.1, 2, 2.4)
   vol(f, -w / 2, w / 2, -d, 0, 0, h)
   vol(f, -w / 2 + 0.7, w / 2 - 0.7, -d, 0, h, h + 1.3)
   vol(f, 2.85, 4.85, -1.6, -0.2, 0, 1)

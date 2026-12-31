@@ -57,7 +57,7 @@ export function buildTown(R) {
       ...[7.6, 8.2, 8.9].map((i) => beside(i)),
       ...[
         [-6, 1.4],
-        [-4.6, 2.3],
+        [-7.4, 1.5],
         [5, 2.3],
       ].map((p) => terrace(...p)),
       spot(WALK.i1 - 0.3, (rim(WALK.i1 - 0.3) + wall(WALK.i1 - 0.3)) / 2),
