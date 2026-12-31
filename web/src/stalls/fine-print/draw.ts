@@ -338,7 +338,7 @@ const mostOf = ({ steps, goal }: Pick<Sum, 'steps' | 'goal'>): number =>
 /** As wide as the bar of glass and labor is where it is cut short. */
 const STUB = 46
 const sizesOf = (r: Rect): readonly [size: number, small: number] =>
-  r.h > 34 ? [20, 15] : [15, 12.5]
+  r.h > 36 ? [20, 15] : [15, 12.5]
 const wordsWide = (small: number, size: number): number =>
   Math.max(wide(LABEL.under(100), small), wide(LABEL.over(100), small), size + 4)
 export interface Bars {
@@ -361,8 +361,8 @@ export function barsOf(r: Rect, it: Pick<Sum, 'steps' | 'times' | 'goal' | 'at'>
   const amounts = [most, steps.at(-1)?.total ?? 0, goal]
   const left = r.x + 20 + Math.max(...amounts.map((v) => wide(dollars(v), size)))
   const w = r.x + r.w - 20 - wordsWide(small, size) - left
-  const h = r.h * 0.42
-  const room = { x: left, y: r.y + (r.h - h) / 2 + (r.h > 34 ? 3 : 2), w, h }
+  const h = Math.min(r.h * 0.42, r.h - FLAG - 6)
+  const room = { x: left, y: r.y + Math.max(FLAG, (r.h - h) / 2 + 3), w, h }
   const least = (steps[0]?.adds ?? 0) * Math.min(1, times)
   const stub = Math.min(STUB, w * 0.22)
   const unit = (w - stub) / (most - least)
@@ -383,9 +383,11 @@ export function barsOf(r: Rect, it: Pick<Sum, 'steps' | 'times' | 'goal' | 'at'>
   const flag = left + (goal - cut) * unit
   return { room, broken: left + stub / 2, cut, unit, bars, end: x, flag }
 }
+/** From the strip's top to its bar: there is the flag, with letters of 13 on it. */
+const FLAG = 17
 export function strip(r: Rect, it: Sum): string {
   const { steps, goal, met } = it
-  const big = r.h > 34
+  const big = r.h > 36
   const [size, small] = sizesOf(r)
   const { room, broken, bars, end: x, flag: gx } = barsOf(r, it)
   const { x: l, y, w: track, h } = room
@@ -408,9 +410,13 @@ export function strip(r: Rect, it: Sum): string {
     path(slit(-3) + slit(3), { ink: INK, w: 1.8 })
   const off = total - goal
   const right = off === 0
+  // The flag flies to the right, or where that would be over the words at the end, to the left.
+  const fw = wide(LABEL.goal, 13) + 9
+  const fx = gx + fw > l + track + 6 ? gx - fw : gx
   const flag =
-    path(`M${f(gx)} ${f(mid + h / 2 + 3)}V${f(r.y + 3)}`, { ink: INK, w: 2.4 }) +
-    path(`M${f(gx)} ${f(r.y + 3)}l11 4l-11 4z`, { fill: GOLD, ink: INK, w: 1.5 })
+    path(`M${f(gx)} ${f(mid + h / 2 + 2)}V${f(r.y + 3)}`, { ink: INK, w: 2.4 }) +
+    box(fx, r.y + 1.5, fw, FLAG - 2.5, 2, { fill: GOLD, ink: INK, w: 1.5 }) +
+    text(fx + fw / 2, r.y + 8, 13, LABEL.goal)
   let out =
     box(r.x + 2, r.y + 3, r.w, r.h, 8, { fill: 'rgba(40,25,50,.24)' }) +
     box(r.x, r.y, r.w, r.h, 8, { fill: PAPER, ink: INK, w: 2.2 }) +

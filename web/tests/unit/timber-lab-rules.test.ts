@@ -129,8 +129,8 @@ describe('what a spray does', () => {
       '90|0.5|(12 days / 5,730 years)|halves every 5,730 years',
     ])
     expect(written(5)).toEqual([
-      '100|1.1|(2 × 4)|twice a day',
-      '100|0.9|(2 × 4)|twice a day',
+      '100|1.1|(2 × 4)|changes twice a day',
+      '100|0.9|(2 × 4)|changes twice a day',
       '100|1.2|4|',
       '100|0.8|4|',
     ])
@@ -594,7 +594,7 @@ describe('the words (§3, §5, TL-42)', () => {
       words.REAL.head,
       words.REAL.last,
       ...words.REAL.pictures.flatMap((p) => [p.head, p.text]),
-      words.SIGN.waiting,
+      ...Object.values(words.SIGN.waiting),
       words.NAME.under,
       ...all.flatMap(lines),
     ]

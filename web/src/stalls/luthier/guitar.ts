@@ -1,7 +1,7 @@
 // The whole guitar of level 5 and the jumps along its string (specs/stalls/w09-luthier.md LU-25), as SVG text.
 import { card, MEANS } from '../shop/hollow.ts'
 import type { Rect } from '../shop/kind.ts'
-import { box, dot, f, path, see, text, wide } from '../shop/pen.ts'
+import { box, dot, f, fitted, path, see, text, wide } from '../shop/pen.ts'
 import { scriptSize } from '../shop/script.ts'
 import { GOLD, INK, PAPER } from '../shop/world-09.ts'
 import { noteAt, plate, plateWide, WOOD } from './draw.ts'
@@ -17,15 +17,24 @@ const FRETS = 24
 export const fretX = (p: FretPlan, frets: number): number => p.x0 + (p.x1 - p.x0) * along(frets)
 
 const SOFT = '#5d4d6b'
-/** "≈ 1.33", where a card has no room for "about". */
+/** "÷ ≈ 1.33", where a card has no room for "about". */
 function near(x: number, y: number, frets: number): string {
   const { text: words } = power(frets, 2)
-  const w = wide(words, 12.5) + 12
-  const wave = (dy: number): string => `M${f(x - w / 2)} ${f(y + dy)}q2.2 -2.6 4.4 0t4.4 0`
+  const by = wide('÷ ', 12.5)
+  const w = by + 12 + wide(words, 12.5)
+  const from = x - w / 2
+  const wave = (dy: number): string => `M${f(from + by)} ${f(y + dy)}q2.2 -2.6 4.4 0t4.4 0`
   return (
+    text(from, y, 12.5, '÷', { fill: SOFT, at: 'start' }) +
     path(wave(-1.8) + wave(2.2), { ink: SOFT, w: 1.7 }) +
-    text(x - w / 2 + 12, y, 12.5, words, { fill: SOFT, at: 'start' })
+    text(from + by + 12, y, 12.5, words, { fill: SOFT, at: 'start' })
   )
+}
+/** What a jump divides the string by, under it: "÷ about 1.33". */
+function under(x: number, y: number, frets: number, w: number, most: number): string {
+  const words = SIGN.by(frets)
+  const size = fitted([words], most, 12.5, w - 6)
+  return wide(words, size) > w - 6 ? near(x, y, frets) : text(x, y, size, words, { fill: SOFT })
 }
 /** A jump, with its top left corner at 0, 0. */
 export function jumpCard(frets: number, w: number, h: number): string {
@@ -41,13 +50,10 @@ export function jumpCard(frets: number, w: number, h: number): string {
     const it = scriptSize(line, size)
     s += text(w / 2, 13.8, 14, words, { fill: '#2d5286' })
     s += centered(line, w / 2, 26 + it.up + Math.max(0, (h - 45 - it.up - it.down) / 2), size)
-    s += text(w / 2, h - 11.5, h > 84 ? 14 : 12.5, SIGN.divides(frets), { fill: SOFT })
+    s += under(w / 2, h - 11.5, frets, w, h > 84 ? 14 : 12.5)
   } else {
     s += centered(line, w / 2, h * 0.41, size)
-    s +=
-      w < 64
-        ? near(w / 2, h - 10, frets)
-        : text(w / 2, h - 10, 12.5, SIGN.divides(frets), { fill: SOFT })
+    s += under(w / 2, h - 10, frets, w, 12.5)
   }
   return s
 }

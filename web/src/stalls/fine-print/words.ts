@@ -1,17 +1,20 @@
 // specs/stalls/w09-fine-print.md §3 to §6: every word Fine Print shows or a screen reader reads.
 import type { LessonPage } from '../bakery/logic/copy.ts'
 import { spoken as said, type Bit } from '../shop/board.ts'
+import { WORDS } from '../shop/goal.ts'
 import { chipOf } from '../shop/hollow.ts'
 import { INK } from '../shop/world-09.ts'
 import {
   decimal,
   dollars,
   judge,
+  laterLabel,
   outcomeOf,
   partsOf,
   stays,
   staysOf,
   total,
+  wholeLabel,
   type House,
   type Piece,
 } from './bill.ts'
@@ -40,7 +43,9 @@ export function goalOf({ ask, who }: Bill): Bit[] {
       chipOf(dollars(ask.to), 'goal'),
       '.',
     ]
-  return [`Make every ${ask.kind} `, chipOf(dollars(ask.less), 'goal'), ' less.']
+  // However many windows a house has, or for each one of them.
+  const what = ask.kind === 'bill' ? 'any house’s bill' : 'every window'
+  return [`Make ${what} `, chipOf(dollars(ask.less), 'goal'), ' less.']
 }
 export const openingOf = (bill: Bill): string => said(goalOf(bill)).replaceAll('\u00a0', ' ')
 export const secondOf = (bill: Bill): string => (bill.cut === 1 ? SECOND.one : SECOND.two)
@@ -89,6 +94,8 @@ export const LABEL = {
   now: 'the new bill',
   /** Level 3, before what a miss comes to. */
   saves: 'that is',
+  /** On the flag that the bar has to reach. */
+  goal: WORDS.goal,
   /** By how much a miss is off, where the bill has added itself up. */
   under: (v: number) => `${dollars(v)} under`,
   over: (v: number) => `${dollars(v)} over`,
@@ -122,7 +129,7 @@ const money = (v: number): string => `${dollars(v).slice(1)} dollars`
 /** What one part is and where it is paid: "screen, 20 dollars at each of 3 windows". */
 function partName(bill: Bill, part: PartId): string {
   if (bill.whole?.id === part)
-    return `${part}, times ${decimal(bill.whole.tenths)} on the whole bill`
+    return `${wholeLabel(bill.whole.id)}, times ${decimal(bill.whole.tenths)}`
   for (const t of bill.sum) {
     if (t.kind === 'each') {
       const p = t.parts.find((x) => x.id === part)
@@ -131,7 +138,7 @@ function partName(bill: Bill, part: PartId): string {
     } else if (t.kind === 'grows') {
       if (t.part.id === part) return `${t.part.label}, ${money(t.part.price)}`
       if (part === 'pay later')
-        return `pay later, ${t.part.label} times ${decimal(t.tenths)} to the power ${String(t.years)}`
+        return `${laterLabel(t.years)}, ${t.part.label} times ${decimal(t.tenths)} to the power ${String(t.years)}`
     } else if (t.part.id === part)
       return `${t.part.label}, ${money(t.part.price)}${stays(part) ? '' : ' once'}`
   }
@@ -161,7 +168,7 @@ export function told(bill: Bill): string {
     ask.kind === 'total'
       ? `It comes to ${money(ask.from)}, and ${NEIGHBORS[bill.who]} has ${money(ask.to)}.`
       : `Nobody has counted the windows: there are n. The goal is ${money(ask.less)} less ${
-          ask.kind === 'bill' ? 'on every bill, for any n' : 'for each window'
+          ask.kind === 'bill' ? 'on any house’s bill, for any n' : 'for each window'
         }.`
   return `${fixed.join(' ')} Extras: ${list(extras)}. ${end}`
 }

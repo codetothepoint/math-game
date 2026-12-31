@@ -12,7 +12,7 @@ import { TIMBER_LAB } from '../../src/stalls/timber-lab/view.ts'
 import { SIGN } from '../../src/stalls/timber-lab/words.ts'
 import { ALL, NONE, NOTCHED, viewOf, type Size } from '../culture-stand.ts'
 import { nothingTouches } from '../hollow-rules.ts'
-import { inkOf, setUpHollow, tidy, type Ink, type Stand } from '../shop-stand.ts'
+import { inkOf, setUpHollow, tidy, WINDOWS, type Ink, type Stand } from '../shop-stand.ts'
 import type { Edges } from '../../src/town-games/stage.ts'
 
 /** The words are as wide as in the game. */
@@ -58,6 +58,38 @@ const apart = (a: Rect, b: Rect, by = 0): boolean =>
   b.x + b.w <= a.x - by + 0.5 ||
   a.y + a.h <= b.y - by + 0.5 ||
   b.y + b.h <= a.y - by + 0.5
+
+describe('what is said on the bench (TL-02, TL-25, TL-41)', () => {
+  const at = (size: Size) => frameOf(viewOf(size), shapeOf(...size))
+  it('what to do with the boards is said at every level, and which way the shelf is', () => {
+    for (const size of Object.values(WINDOWS))
+      for (const level of LEVELS)
+        for (const round of ROUNDS.pool(level).filter((_, i) => i % 6 === 0)) {
+          const p = planOf(at(size), round)
+          expect(p.hint?.way, `${size.join(' by ')}: ${round.id}`).toBe(
+            p.mode === 'column' ? 'over' : 'up',
+          )
+          // Over the boards and off the shelf.
+          for (const h of p.homes) expect((p.hint?.y ?? 0) + 7).toBeLessThanOrEqual(h.y)
+          if (p.mode !== 'column')
+            expect((p.hint?.y ?? 0) - 7).toBeGreaterThanOrEqual(p.shelf.y + p.shelf.h)
+        }
+  })
+  it('level 5: a board says that it changes twice a day, or every 2 days', () => {
+    for (const size of [WINDOWS.wide, WINDOWS.square, WINDOWS.tall, WINDOWS.tablet])
+      for (const round of ROUNDS.pool(5).filter((_, i) => i % 6 === 0)) {
+        const { labels } = planOf(at(size), round)
+        round.boards.forEach((b, i) => {
+          const box = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+          box.innerHTML = labels.draw(i, 0, 0)
+          const said = [...box.querySelectorAll('text')].map((t) => t.textContent).join(' ')
+          if (b.twice > 1) expect(said, round.id).toContain('changes twice a day')
+          else if (b.every > 1) expect(said, round.id).toContain('changes every 2 days')
+          else expect(said).not.toContain('changes')
+        })
+      }
+  })
+})
 
 describe('where everything is (TL-40, TL-41)', () => {
   const windows: readonly (readonly [Size, Edges])[] = [

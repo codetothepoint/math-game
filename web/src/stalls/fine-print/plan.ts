@@ -32,9 +32,10 @@ export function planOf(view: View, shape: Shape): Plan {
   })
   const s = split.scene
   const beside = s.w >= 460
-  const deep = s.h < 260 ? 28 : s.h < 340 ? 38 : 46
-  const strip = rect(s.x + 8, s.y + s.h - deep - 5, s.w - 16, deep)
-  const base = strip.y - 5
+  // Over its bar the strip has a flag with a word on it, however low it is.
+  const [deep, edge] = s.h < 260 ? [34, 2] : s.h < 340 ? [38, 5] : [46, 5]
+  const strip = rect(s.x + 8, s.y + s.h - deep - edge, s.w - 16, deep)
+  const base = strip.y - edge
   if (beside) {
     const w = clamp(s.w * 0.325, 150, 290)
     return {
@@ -381,9 +382,10 @@ export function streetOf(p: Plan, bill: Bill): Street {
   }
   let all: Rect | null = null
   if (whole.length) {
-    const th = tagHigh(size)
+    const size1 = SIZES.find((z) => z <= size && setOf(whole, z, false).w <= s.w - 16) ?? 12
+    const th = tagHigh(size1)
     all = rect(s.x + 6, s.y + 5 + th / 2, s.w - 12, base + 1 - s.y - 5 - th / 2)
-    hung.push(...setOf(whole, size, false).at(s.x + s.w / 2, s.y + 5))
+    hung.push(...setOf(whole, size1, false).at(s.x + s.w / 2, s.y + 5))
   }
   return { tags: hung, panes, van, neighbor, wall, roof, shed, gear, all, sign }
 }

@@ -226,15 +226,17 @@ export function drawSlot(c: Scene, a: SlotPlan): void {
   c.paint('cover', s ? see(1 - 0.25 * won, coverOf(a, (a.x1 - a.x0) * ease(s.cover))) : '')
 
   let top = onRack
+  const under = s !== null && s.lens > 0 && a.lens.y < a.rack.y
   if (a.tray && it.kind === 'tray')
     top += see(
-      s && s.lens > 0 && a.lens.y < a.rack.y ? 1 - 0.85 * s.lens : 1,
+      under ? 1 - 0.85 * s.lens : 1,
       trayCard(
         a.tray,
         it.squares,
         (i) =>
           (set.kind === 'tray' && set.square === i) ||
           (c.held?.what === 'square' && c.held.i === i && c.held.moved),
+        under,
       ) + inTray,
     )
   if (a.cant && c.work.kind === 'slot' && (!s || c.work.cant))

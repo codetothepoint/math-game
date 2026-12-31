@@ -249,6 +249,42 @@ describe('where everything is (FP-40)', () => {
     expect(words()).toContain(goalText(longest))
     g.game.stop()
   })
+  it('says "goal" on the strip’s flag, over the bar and clear of every word (§3)', () => {
+    for (const [w, h] of [...ALL, [844, 390] as const])
+      for (const level of [1, 5] as const) {
+        const b = ROUNDS.pool(level)[0]
+        if (!b) throw new Error('no bill')
+        for (const way of waysOf(b)) {
+          const g = stand(b, [w, h])
+          cross(g, b, way)
+          g.press(LABEL.submit)
+          run(9)
+          const { dp, left, top } = viewOf([w, h], NONE)
+          const { strip } = planOf(viewOf([w, h], NONE), shapeOf(w, h))
+          const all = seen(g, 'art')
+          const flags = all.filter((s) => s.words === 'goal' && s.size > 12.9)
+          expect(flags).toHaveLength(1)
+          for (const s of flags) {
+            const [x, y, sw, sh] = s.spot
+            const on = { x: x * dp + left, y: y * dp + top, w: sw * dp, h: sh * dp }
+            expect(inside(on, strip), `${String(w)}x${String(h)} ${way.join()}`).toBe(true)
+            expect(on.y + on.h).toBeLessThan(strip.y + 17)
+          }
+          g.game.stop()
+        }
+      }
+  }, 60_000)
+  it('has the longer name of what is on everything in the scene, whatever the paper has room for (FP-23)', () => {
+    for (const [size, safe] of WINDOWS) {
+      const p = planOf(viewOf(size, safe), shapeOf(...size))
+      for (const b of BILLS.filter((x) => x.whole)) {
+        const [tag] = streetOf(p, b).tags.filter((t) => t.place === 'whole')
+        expect([tag?.label, tag?.bare]).toEqual([`${b.whole?.id ?? ''}, on everything`, false])
+        const [name] = sheetOf(p, b).set.map((s) => s.name.join(' '))
+        expect([b.whole?.id, `${b.whole?.id ?? ''}, on everything`]).toContain(name)
+      }
+    }
+  })
   it('has level 3’s three houses in the scene, side by side (FP-22)', () => {
     for (const [size, safe] of WINDOWS) {
       const p = planOf(viewOf(size, safe), shapeOf(...size))

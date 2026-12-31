@@ -113,7 +113,7 @@ export function sumOf(g: Stand): Element {
   if (!found) throw new Error('no equation')
   return found
 }
-const NAMES = /^goal$|^you need$|^(million|minutes|still asleep|(the )?food ran|ran low)/
+const NAMES = /^goal$|^you need$|^(million|minutes|still asleep|(the )?food ran|flask )/
 const textsOf = (g: Stand): string[] =>
   [...sumOf(g).querySelectorAll('text')].map((t) => t.textContent)
 /** Its numbers and signs as they stand, and the words round them. */
