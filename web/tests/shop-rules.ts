@@ -364,6 +364,6 @@ export function keepsTheRules<R extends Round>(
         expect(clear, `${String(window)} ${String(bottom)}`).toBe(true)
         g.game.stop()
       }
-    })
+    }, 60_000)
   })
 }

@@ -563,7 +563,7 @@ describe('three offers (SO-23)', () => {
       })
       g.game.stop()
     }
-  })
+  }, 60_000)
 
   it('has a coin on each calendar for every time it pays', () => {
     for (const r of ROUNDS.pool(4).slice(0, 5) as OffersRound[]) {

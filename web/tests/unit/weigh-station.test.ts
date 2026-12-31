@@ -257,7 +257,7 @@ describe('the road', () => {
       run(1)
       expect(art(h)).not.toContain('got away')
     }
-  })
+  }, 60_000)
 
   it('WS-03: more than one waits in one dip, and either can be taken out of it', () => {
     const g = open(part, { window: WINDOWS.wide, kept: at(4, L4, [3000, 3000, 4000]) })

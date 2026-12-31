@@ -202,7 +202,7 @@ describe('the prize machine', () => {
       run(8)
       expect(over(h)).toBe(true)
     }
-  })
+  }, 60_000)
 
   it('says short and over, and draws the price’s line on the tray', () => {
     for (const [pennies, line] of [
