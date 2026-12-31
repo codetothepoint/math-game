@@ -120,7 +120,7 @@ function bits(o: Order, size: number, fill: string): Bit[] {
       const w = wide(t, size)
       return { w: w + space, draw: (x, y) => text(x + space, y, size, t, fill, 'start') }
     }
-    const [t, num] = [unitName(p.n, p.unit), size * 1.5]
+    const [t, num] = [unitName(p.n, p.unit), size * 1.76]
     return {
       w: space + num + wide(t, size),
       draw: (x, y) =>

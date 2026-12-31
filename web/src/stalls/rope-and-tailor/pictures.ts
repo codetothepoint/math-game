@@ -158,6 +158,8 @@ export interface Strung {
   /** RO-17: whether it gets its tick. */
   readonly tick: boolean
 }
+/** How far they lean, in degrees. */
+const LEAN = 9
 /** The least of a gap that can be seen, and the least of a rope. */
 const shown = (part: number, gap: number): number =>
   part >= 1 ? 1 : clamp(part, 0.16, 1 - Math.max(0.07, 30 / gap))
@@ -188,7 +190,12 @@ function strung(
     k ? at(x, ground + 4 - hop, villager(who, { pose, mood }), k, turn) : ''
   // On the way: a step at a time, with the end of the rope in a hand.
   const start = x0 + 14 * k
-  const stop = s.part >= 1 ? x1 - hand.x - 7 * k : x0 + gap * to - hand.x
+  // A rope that is short they lean after, and its end is then as far as it goes.
+  const lent = (LEAN * Math.PI) / 180
+  const stop =
+    s.part >= 1
+      ? x1 - hand.x - 7 * k
+      : x0 + gap * to - hand.x * Math.cos(lent) - hand.y * Math.sin(lent)
   const x = start + (stop - start) * s.go
   if (s.end <= 0) {
     const [hx, hy] = k ? [x + hand.x, ground + 4 - hand.y] : [x0 + gap * to * s.go, tie]
@@ -204,7 +211,7 @@ function strung(
   if (s.part < 1) {
     // Two tugs, and it is no longer for it.
     const tug = Math.sin(Math.min(1, s.end * 1.6) * Math.PI * 4) * (s.end < 0.62 ? 1 : 0)
-    const lean = 9 + tug * 5
+    const lean = LEAN * Math.min(1, s.end * 6) + tug * 5
     const turn = (lean * Math.PI) / 180
     const [hx, hy] = k
       ? [
@@ -214,14 +221,20 @@ function strung(
       : [x0 + gap * to, tie]
     const from = hx + 6 * (k || 0.6) + 3
     const by = count(-s.off, unit)
-    const size = clamp(p.size * 0.72, 14, 22)
-    const w = wide(by, size) + 16
     const label = alone && p.r.h > 100
-    // Under the gap, or over the customer's head where there is no room beside the pole.
-    const [low, high] = [from + 4 + w / 2, right(p.r) - 8 - w / 2]
-    const beside = low <= high
-    const lx = beside ? clamp((from + x1) / 2, low, high) : x1 - poleWide(k) - 12 - w / 2
-    const ly = beside ? hy + 12 : tie + 4
+    // Under the gap; or over the customer's head, or at their feet, where there is no room beside the pole.
+    const room = right(p.r) - 6 - from - 3
+    const most = clamp(p.size * 0.72, 14, 22)
+    const size = clamp((most * (room - 16)) / wide(by, most), 14, most)
+    const beside = wide(by, size) + 16 <= room
+    const written = beside ? size : most
+    const w = wide(by, written) + 16
+    const head = ground + 4 - 64 * k
+    const [lx, ly] = beside
+      ? [clamp((from + x1) / 2, from + 3 + w / 2, right(p.r) - 6 - w / 2), hy + 12]
+      : head - tie > written * 1.5 + 8
+        ? [x1 - poleWide(k) - 12 - w / 2, tie + 4]
+        : [stop - 20 * k - w / 2, ground - written * 1.5]
     return (
       line(`M${n(x0)} ${n(tie)}L${n(hx)} ${n(hy)}`) +
       knot(x0) +
@@ -235,8 +248,8 @@ function strung(
             more: 'stroke-dasharray="7 8"',
           }) +
           (label
-            ? box(lx - w / 2, ly, w, size * 1.5, 7, { fill: '#fff', ink: SHORT, w: 2.8 }) +
-              text(lx, ly + size * 0.75, size, by, SHORT)
+            ? box(lx - w / 2, ly, w, written * 1.5, 7, { fill: '#fff', ink: SHORT, w: 2.8 }) +
+              text(lx, ly + written * 0.75, written, by, SHORT)
             : ''),
       )
     )
