@@ -43,13 +43,11 @@ web/
     stalls/types.ts     what passes between a stall and the game (GF-28)
     tools/              the notepad and the calculator over the stall that is open (specs/towns-and-stalls.md TS-59):
                         set.ts (which a world has), open.ts (how a stall is opened, with them over it), tools.ts (their
-                        buttons and the panel), place.ts (where those are), room.ts
-                        (where the panel hides the least of a scene), and what is in them: sums.ts and calculator.ts,
-                        pad.ts and notepad.ts, kept.ts (as the saved game has it)
+                        buttons, and what is open), place.ts (where all of it is in a window), and what is in them: sums.ts
+                        and calculator.ts, pad.ts and notepad.ts, kept.ts (as the saved game has it)
     stalls/shared/      what stalls share: the climb and the fall, days, random draws, builder controls, the lesson's
-                        panel, the counter wheels and the docket (specs/counter-wheels.md), canvas drawing (pen.js), what a scene shows just
-                        now for the notepad to keep off (shown.ts), its colors in Tessera (tool-skin.ts), and for a
-                        stall that draws on canvas its page (page.js), bench (bench.js, desk.js) and lesson sheet
+                        panel, the counter wheels and the docket (specs/counter-wheels.md), canvas drawing (pen.js), the
+                        notepad's colors in Tessera (tool-skin.ts), and for a stall that draws on canvas its page (page.js), bench (bench.js, desk.js) and lesson sheet
     stalls/bakery/      the Bakery (specs/stalls/w04-bakery.md): logic/, view/, builder.ts, open.ts
     stalls/warehouse-floor/  Warehouse Floor (specs/stalls/w04-warehouse-floor.md), the same shape
     stalls/shop/        the frame round every stall since (specs/stalls/w04-octus-shops.md); each has its own folder beside it.
