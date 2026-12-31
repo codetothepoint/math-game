@@ -9,22 +9,29 @@ import { badge, button, type Hue } from './ribbon.ts'
 import { LETTERS, type Eighths, type Fair } from './rounds.ts'
 import { SIGN } from './words.ts'
 
-/** Where a letter stands: over its mark, on those that stand there already. */
+/** The middle of a letter's tile, and how high it is. */
+export interface Seat extends Point {
+  readonly h: number
+}
+/** Where a letter stands: over its mark, on those that stand there already. `more`: a mark that another one is held over. */
 export function seats(
   p: Plot,
   plot: readonly (Eighths | null)[],
   order: readonly number[] = plot.map((_, i) => i),
-): (Point | null)[] {
+  more: Eighths | null = null,
+): (Seat | null)[] {
   return plot.map((h, i) => {
     if (h === null) return null
-    return seatOver(p, h, order.slice(0, order.indexOf(i)).filter((k) => plot[k] === h).length)
+    const under = order.slice(0, order.indexOf(i)).filter((k) => plot[k] === h).length
+    return seatOver(p, h, under, plot.filter((k) => k === h).length + (h === more ? 1 : 0))
   })
 }
-/** The place over a mark that has so many letters already. */
-export const seatOver = (p: Plot, h: Eighths, under: number): Point => ({
-  x: markX(p, h),
-  y: p.y - POINT - p.h / 2 - under * (p.h + 2),
-})
+/** The place over a mark that has so many letters `under` it, of `many` in all: all of them are lower where they have to be. */
+export function seatOver(p: Plot, mark: Eighths, under: number, many = under + 1): Seat {
+  const low = p.y - POINT
+  const h = Math.min(p.h, (low - p.top) / many - 2)
+  return { x: markX(p, mark), y: low - h / 2 - under * (h + 2), h }
+}
 /** The mark nearest a point, wherever that is over the paper. */
 export const nearest = (p: Plot, x: number): Eighths =>
   Math.max(8, Math.min(24, 8 + Math.round((x - p.x) / p.step)))
@@ -48,16 +55,16 @@ export function letterArt(f: Fair, p: Plot, i: number, fixed: boolean, low = fal
 export function lettersArt(
   f: Fair,
   p: Plot,
-  spots: readonly (Point | null)[],
+  spots: readonly (Seat | null)[],
   how: (i: number) => { readonly by?: Point; readonly under?: string } = () => ({}),
 ): string {
   return spots
     .map((q, i) => {
       if (!q) return ''
       const { by = { x: 0, y: 0 }, under = '' } = how(i)
-      const low = q.y > p.y - POINT - p.h / 2 - 1
+      const low = q.y > p.y - POINT - q.h / 2 - 1
       const fixed = f.plot === 'given' && i < f.given
-      return under + at(q.x + by.x, q.y + by.y, letterArt(f, p, i, fixed, low))
+      return under + at(q.x + by.x, q.y + by.y, letterArt(f, { ...p, h: q.h }, i, fixed, low))
     })
     .join('')
 }
@@ -79,8 +86,8 @@ export function flag({ h, y }: Flag, p: Plot, ink = '#d58a00'): string {
   )
 }
 /** The same beside a letter whose middle is at x, y, where over it there is no room under the heading. */
-export function flagBeside(h: Eighths, x: number, y: number, p: Plot): string {
-  const [ink, size] = ['#d58a00', 17]
+export function flagBeside(h: Eighths, x: number, y: number, p: Plot, ink = '#d58a00'): string {
+  const size = 17
   const w = inchesWide(h, size) + 14
   const s = h > 16 ? -1 : 1
   const from = x + s * (p.w / 2 + 2)
@@ -133,14 +140,14 @@ export function paperArt(p: Plot, titled = true): string {
   )
 }
 /** The mark a held letter would go over, and its place there. */
-export function landing(p: Plot, s: Point, top: number): string {
+export function landing(p: Plot, s: Seat, top: number): string {
   return (
     box(s.x - p.step / 2 - 1, top, p.step + 2, p.y - top, 6, {
       fill: GLOW,
       w: 0,
       more: 'opacity=".55"',
     }) +
-    box(s.x - p.w / 2, s.y - p.h / 2, p.w, p.h, Math.min(9, p.w * 0.26), {
+    box(s.x - p.w / 2, s.y - s.h / 2, p.w, s.h, Math.min(9, p.w * 0.26), {
       fill: '#fff',
       ink: MOVES.ink,
       w: 2.6,
@@ -148,25 +155,21 @@ export function landing(p: Plot, s: Point, top: number): string {
     })
   )
 }
-/** Where a letter's ribbon hangs: over it, or at its corner where another letter stands on it. Its own letter is never under it. */
+/** Where a letter's ribbon hangs: over it, or at its corner where another letter stands on it or the heading is over it. Its own letter is
+ * never under it. */
 export function badgeAt(
-  spots: readonly (Point | null)[],
+  spots: readonly (Seat | null)[],
   who: number,
   p: Plot,
 ): (Point & { readonly corner: boolean }) | null {
   const s = spots[who]
   if (!s) return null
-  const corner = spots.some((q) => !!q && q.x === s.x && q.y < s.y)
+  const corner = spots.some((q) => !!q && q.x === s.x && q.y < s.y) || s.y - s.h / 2 - 48 < p.top
   return corner
-    ? { x: s.x + p.w / 2 + 6, y: s.y - p.h / 2 + 5, corner }
-    : { x: s.x, y: s.y - p.h / 2 - 31, corner }
+    ? { x: s.x + p.w / 2 + 6, y: s.y - s.h / 2 + 5, corner }
+    : { x: s.x, y: s.y - s.h / 2 - 31, corner }
 }
-export function seatBadge(
-  spots: readonly (Point | null)[],
-  who: number,
-  p: Plot,
-  hue: Hue,
-): string {
+export function seatBadge(spots: readonly (Seat | null)[], who: number, p: Plot, hue: Hue): string {
   const b = badgeAt(spots, who, p)
   if (!b) return ''
   return b.corner ? button(b.x, b.y, hue, 0.46) : badge(b.x, b.y, hue, 0.72)

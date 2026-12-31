@@ -87,10 +87,14 @@ export function press(f: Fair, w: Work, half: 'w' | 'p', n: number): Work {
   const was = litSlot(f, w)
   const next: Slot = { ...was, [half]: was[half] === n ? null : n }
   const slot = next.w === null && next.p === null ? null : next
-  return lit.what === 'sum'
-    ? { ...w, sums: put(w.sums, lit.i, slot) }
-    : { ...w, lines: put(w.lines, lit.i, slot) }
+  if (lit.what === 'sum') return { ...w, sums: put(w.sums, lit.i, slot) }
+  const wrote = { ...w, lines: put(w.lines, lit.i, slot) }
+  // SN-16: a letter that is over another mark than its line says now has to be put on the plot again.
+  const over = w.plot[lit.i] ?? null
+  return over === null || over === valueOf(slot) ? wrote : plotAt(wrote, lit.i, null)
 }
+/** Both halves of a slot are written. */
+export const isFull = (s: Slot | null): boolean => !!s && s.w !== null && s.p !== null
 /** A letter goes on top of those that are over that mark. One that goes back to the tray leaves its ribbon behind. */
 export const plotAt = (w: Work, i: number, h: Eighths | null): Work => ({
   ...w,
@@ -171,4 +175,10 @@ export function judge(f: Fair, w: Work): Verdict {
   }
   if (f.level === 4 && valueOf(w.sums[0]) !== f.sums[0]) return { how: 'amount' }
   return { how: 'right' }
+}
+/** SN-11: all of it as the player left it, open where it can be put right. */
+export function mend(w: Work, v: Verdict): Work {
+  if (v.how === 'height') return bring(w, v.i)
+  if (v.how === 'plot' || v.how === 'amount') return turnTo(w, 'plot')
+  return v.how === 'total' ? light(w, v.i) : w
 }

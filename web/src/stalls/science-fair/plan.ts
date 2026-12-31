@@ -157,7 +157,8 @@ export function frameOf(v: View, sums = false): Frame {
   }
   const m = 7
   const sayH = 54
-  const say = r(88, low - y0 - 10 - sayH, W - 88 - 8, sayH)
+  // As wide as it can be: every job is said in two rows on the smallest phone.
+  const say = r(85, low - y0 - 10 - sayH, W - 85 - 4, sayH)
   const padY = say.y - y0 - 8 - pads
   const ledgerH = clamp((padY + pads - PAD - 118) * 0.3, 112, 132) + PAD - pads
   const ledger = r(m, padY - 6 - ledgerH, W - 2 * m, ledgerH)
@@ -220,7 +221,11 @@ export interface Plot {
   /** A letter's tile: as broad as an eighth is, and so high that the letter in it is big. */
   readonly w: number
   readonly h: number
+  /** No letter stands higher than this, however many there are over a mark. */
+  readonly top: number
 }
+/** How high the plot's heading is. */
+export const HEADING = 44
 /** How far over the line a letter's tile is, on the point that stands on its mark. */
 export const POINT = 11
 /** Where a letter is until it is on the plot. */
@@ -349,13 +354,14 @@ function standIn(r: Rect, n: number, high: readonly number[]): Stand {
   }
   return { at: r, sign, inch, spots, steps }
 }
-export function plotIn(room: Rect, asks = true): Plot {
+/** `head`: what is kept free at the top of the sheet. */
+export function plotIn(room: Rect, asks = true, head = HEADING): Plot {
   const side = clamp(room.w * 0.05, 17, 40)
   const step = Math.min((room.w - 2 * side) / 16, 54)
   // Two on neighboring marks have room between them, and three on one mark have room for a flag over them.
   const w = clamp(step - Math.max(5.5, step * 0.17), 14, 44)
   // The heading, a flag where letters are brought, three letters, and the line with its numbers.
-  const [head, flags, axis] = [44, asks ? 52 : 14, 90]
+  const [flags, axis] = [asks ? 52 : 14, 90]
   const h = clamp(Math.min((w + 3) * 1.95, (room.h - head - flags - axis - POINT) / 3 - 2), 26, 62)
   const need = head + flags + 3 * (h + 2) + POINT + axis
   // The sheet is no higher than that takes, and a little more.
@@ -368,6 +374,7 @@ export function plotIn(room: Rect, asks = true): Plot {
     step,
     w,
     h,
+    top: paper.y + head,
   }
 }
 /** The letters still to go to the plot, each with its height beside it. */

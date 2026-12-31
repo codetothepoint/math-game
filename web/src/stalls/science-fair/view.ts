@@ -30,6 +30,8 @@ import * as w from './work.ts'
 /** FR-04: how far from a thing it can still be taken, and from a place it still goes there, in dp. */
 export const TAKE = 16
 export const DROP = 40
+/** How far a finger that taps may stray, in dp. */
+const STRAY = 9
 /** How long the ledger is looked at before the plot opens by itself, in seconds. */
 const OPENS = 0.9
 /** How long its tab glows, once, as it comes to be of use. */
@@ -41,7 +43,10 @@ interface Grip {
   /** The finger, and where on the thing it took hold. */
   finger: Point
   readonly by: Point
+  /** It has left its place, as it does from the finger's first movement. */
   moved: boolean
+  /** It went further than a tap does. */
+  far: boolean
   /** It has come up from under the finger. */
   up: number
 }
@@ -281,7 +286,7 @@ function make(shop: Shop): ShopGame<Fair> {
       set(
         k,
         seat && (free || gets)
-          ? rect(seat.x - q.plot.w / 2, seat.y - q.plot.h / 2, q.plot.w, q.plot.h)
+          ? rect(seat.x - q.plot.w / 2, seat.y - seat.h / 2, q.plot.w, seat.h)
           : free
             ? q.tray?.cells[i]?.all
             : null,
@@ -318,7 +323,8 @@ function make(shop: Shop): ShopGame<Fair> {
   // ── moves ──
   /** Whether the plot was what came next before this move too, or was open. */
   let waited = false
-  function set(next: w.Work, said: string): void {
+  /** `full`: this wrote the half of a line that was missing, so that nobody is still looking for it. */
+  function set(next: w.Work, said: string, full = false): void {
     work = next
     over = null
     opens = Infinity
@@ -326,14 +332,12 @@ function make(shop: Shop): ShopGame<Fair> {
     if (waits && !waited) glows = GLOWS
     // Coming back from the plot is no news.
     waited = waits || next.tab === 'plot'
-    if (waits && wrotePart) opens = OPENS
+    if (waits && full) opens = OPENS
     refresh()
     shop.changed()
     if (said) shop.say(said)
     stage.wake()
   }
-  /** What was written last has its part too, or somebody may still be looking for it. */
-  let wrotePart = false
   function refresh(): void {
     placeKeys()
     draw()
@@ -341,7 +345,6 @@ function make(shop: Shop): ShopGame<Fair> {
   function bring(i: number): void {
     const m = made()
     picked = null
-    wrotePart = false
     if (m.at !== i) {
       string = 0
       shop.play('stone')
@@ -367,13 +370,14 @@ function make(shop: Shop): ShopGame<Fair> {
     shop.play('write')
     const next = w.press(f, m, half, n)
     const slot = w.litSlot(f, next)
-    wrotePart = half === 'p' && slot.p !== null && slot.w !== null
-    set(next, lit.what === 'sum' ? `${NAME.sum(f, lit.i, slot)}.` : NAME.wrote(lit.i, slot))
+    // A height that is written anew may want its other half changed as well. One put right on the way to the plot doesn't stop it.
+    const full = w.isFull(slot) && (!w.isFull(w.litSlot(f, m)) || opens !== Infinity)
+    const said = lit.what === 'sum' ? `${NAME.sum(f, lit.i, slot)}.` : NAME.wrote(lit.i, slot)
+    set(next, said, full)
   }
   function turn(tab: w.Work['tab']): void {
     if (!live() || made().tab === tab) return
     picked = null
-    wrotePart = false
     shop.play('card')
     set(w.turnTo(made(), tab), '')
   }
@@ -399,7 +403,7 @@ function make(shop: Shop): ShopGame<Fair> {
     picked = null
     shop.play('bell')
     shop.play('peg')
-    set(w.pin(made(), r, who), NAME.given(now(), who))
+    set(w.pin(made(), r, who), NAME.given(now(), r, who))
   }
   function tapLetter(i: number): void {
     const [f, m] = [now(), made()]
@@ -424,7 +428,7 @@ function make(shop: Shop): ShopGame<Fair> {
 
   // ── a finger ──
   /** What is nearest to a finger, of all that can be taken there. */
-  function under(a: Point): Omit<Grip, 'finger' | 'moved' | 'up'> | null {
+  function under(a: Point): Omit<Grip, 'finger' | 'moved' | 'far' | 'up'> | null {
     const [f, m, q] = [now(), made(), p()]
     const all: { what: Grip['what']; i: number; d: number; by: Point }[] = []
     const add = (what: Grip['what'], i: number, r: Rect, first = 0): void => {
@@ -448,7 +452,7 @@ function make(shop: Shop): ShopGame<Fair> {
         if (w.isFixed(f, i) || w.lineOf(f, m, i) === null) return
         const seat = seats[i]
         if (seat)
-          add('letter', i, rect(seat.x - q.plot.w / 2, seat.y - q.plot.h / 2, q.plot.w, q.plot.h))
+          add('letter', i, rect(seat.x - q.plot.w / 2, seat.y - seat.h / 2, q.plot.w, seat.h))
         const cell = q.tray?.cells[i]
         if (cell && m.plot[i] === null) add('letter', i, cell.all)
       })
@@ -497,7 +501,7 @@ function make(shop: Shop): ShopGame<Fair> {
         if (seat)
           all.push({
             i,
-            d: far(rect(seat.x - q.plot.w / 2, seat.y - q.plot.h / 2, q.plot.w, q.plot.h)),
+            d: far(rect(seat.x - q.plot.w / 2, seat.y - seat.h / 2, q.plot.w, seat.h)),
           })
         if (m.tab === 'stand' && i >= f.given) all.push({ i, d: far(boxOf(i)) })
       })
@@ -512,23 +516,28 @@ function make(shop: Shop): ShopGame<Fair> {
     return Math.min(away(all, g.finger), away(all, s)) < DROP * dp()
   }
   const finger: Finger = {
+    atOnce: true,
     down(a) {
       grip = null
       if (!live()) return
       const it = under(a)
-      if (it) grip = { ...it, finger: a, moved: false, up: 0 }
+      if (it) grip = { ...it, finger: a, moved: false, far: false, up: 0 }
     },
-    move(a) {
+    move(a, start) {
       if (!grip) return
       grip.finger = a
       if (!grip.moved) {
         grip.moved = true
         if (shop.calm) grip.up = 1
+        if (grip.what === 'plant' && made().at === grip.i) string = 0
+      }
+      // What a tap would do is still to be done until then.
+      if (!grip.far && Math.hypot(a.x - start.x, a.y - start.y) > STRAY * dp()) {
+        grip.far = true
         picked = null
         opens = Infinity
         shop.play('lift')
         shop.begun()
-        if (grip.what === 'plant' && made().at === grip.i) string = 0
       }
       if (grip.what === 'plant') spots[grip.i] = heldSpot(grip)
       const was = over
@@ -538,7 +547,8 @@ function make(shop: Shop): ShopGame<Fair> {
         over =
           away(paper, a) < DROP * dp() && !inside(p().frame.tray, a) ? nearest(p().plot, a.x) : null
       }
-      if (over !== was && over !== null) shop.play(grip.what === 'letter' ? 'tick' : 'hover')
+      if (grip.far && over !== was && over !== null)
+        shop.play(grip.what === 'letter' ? 'tick' : 'hover')
       stale = true
     },
     up(a, far) {
@@ -546,11 +556,15 @@ function make(shop: Shop): ShopGame<Fair> {
       grip = null
       over = null
       if (!live()) return
-      if (g?.moved) {
-        drop(g, a)
+      if (far) {
+        picked = null
+        if (g) drop(g, a)
         return
       }
-      if (!far) tap(a, g)
+      // What had left its place with the finger goes back there, and it is a tap as any other.
+      if (g?.moved) stale = true
+      tap(a, g)
+      if (g?.moved && shop.calm) settle()
     },
     cancel() {
       if (!grip) return
@@ -667,7 +681,6 @@ function make(shop: Shop): ShopGame<Fair> {
       opens = Infinity
       glows = 0
       waited = waitsForPlot()
-      wrotePart = false
       kept = null
       spots = []
       string = work.at === null ? 0 : 1
@@ -688,7 +701,7 @@ function make(shop: Shop): ShopGame<Fair> {
       over = null
       const v = w.judge(f, m)
       const good = v.how === 'right'
-      missed = good ? null : m
+      missed = good ? null : w.mend(m, v)
       spots = f.heights.map((_, i) => goal(i))
       const best = winners(f)[0] ?? 0
       const line = {

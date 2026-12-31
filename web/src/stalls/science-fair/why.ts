@@ -3,7 +3,7 @@
 import { box, oval, path, word } from '../../town-games/draw.ts'
 import type { Rect } from '../shop/kind.ts'
 import { confetti, sign } from '../shop/look.ts'
-import { flag, lettersArt, paperArt, seats } from './plot.ts'
+import { flag, flagBeside, lettersArt, paperArt, seats } from './plot.ts'
 import {
   at,
   CUT,
@@ -25,7 +25,7 @@ import { BASE, foot, markX, plotIn, POINT, POT, rect, right, type Plot } from '.
 import { contestant, POTS, type Look, type Pose } from './plants.ts'
 import { hueOf, rosette } from './ribbon.ts'
 import { INCH, LETTERS, order, teamsOf, winners, type Eighths, type Fair } from './rounds.ts'
-import { SIGN } from './words.ts'
+import { SIGN, unitOf } from './words.ts'
 import { valueOf, type Verdict, type Work } from './work.ts'
 
 export interface Told {
@@ -107,7 +107,7 @@ function lineUp(t: Told): string {
         math,
         named
           ? inches(x - 26, num, h, size, first ? MADE : GIVEN) +
-              words(x + 2, num, 15, SIGN.inches, SOFT)
+              words(x + 2, num, 15, unitOf(h), SOFT)
           : inches(x, num, h, size, first ? MADE : GIVEN),
       )
     )
@@ -149,8 +149,11 @@ function closeUp(t: Told, i: number): string {
   const yOf = (e: number): number => foot(box1) - (e - from) * up
   const inch = Math.min(up * INCH, 210)
   const plantX = box1.x + Math.min(w * 0.24, 190)
-  const rx = box1.x + w * 0.43
-  const rw = Math.min(110, w * 0.24)
+  const fs = 19
+  const fw = Math.max(inchesWide(wrote, fs) + 18, 96)
+  // The ruler, what is counted beside it and what was written, each clear of the next.
+  const rw = w < 480 ? w * 0.19 : Math.min(110, w * 0.24)
+  const rx = Math.min(box1.x + w * 0.43, right(box1) - fw - 8 - 35 - rw)
   const tip = yOf(h)
   const long = rw * 0.54
   const PART = [1, 0.36, 0.56, 0.36, 0.78, 0.36, 0.56, 0.36]
@@ -161,7 +164,7 @@ function closeUp(t: Told, i: number): string {
         ink: '#4a2c0c',
         w: e % 8 ? 3 : 4.6,
       })
-  const size = Math.min(34, up * 1.35)
+  const size = Math.min(34, up * 1.35, rw * 0.42)
   const names = [0, 1, 2, 3, 4]
     .filter((v) => v * 8 > from && v * 8 < to)
     .map((v) => word(rx + rw - size * 0.5, yOf(v * 8) + size * 0.35, size, String(v), '#4a2c0c'))
@@ -178,8 +181,6 @@ function closeUp(t: Told, i: number): string {
   }).join('')
   const spot = Math.max(from + 1.3, Math.min(to - 1.3, wrote))
   const off = spot === wrote ? 0 : wrote > spot ? -1 : 1
-  const fs = 19
-  const fw = Math.max(inchesWide(wrote, fs) + 18, 96)
   const fx = Math.min(right(box1) - fw - 8, rx + rw + 44)
   const fy = Math.max(box1.y + 34, Math.min(foot(box1) - 36, yOf(spot)))
   const shake = act > 0 && act < 1 ? wave(act, 8) * 12 : 0
@@ -261,7 +262,7 @@ function taller(t: Told, has: number, tall: number): string {
       say(`${SIGN.plant} ${name(i)}`, s),
       number(h, s),
       ...(same ? [mark('=', s), number(h, s, '#0f7a6c', true)] : []),
-      say(SIGN.inches, s),
+      say(unitOf(h), s),
     ]
   }
   const wide = (s: number): number =>
@@ -303,16 +304,23 @@ function taller(t: Told, has: number, tall: number): string {
 function offPlot(t: Told, i: number): string {
   const { fair, work, act, math } = t
   const r = low(t.r)
-
-  const p = plotIn(r)
-  const spots = seats(p, work.plot, work.order)
   const h = work.plot[i] ?? 0
+  // Its line of the ledger is over the plot, or in a wide one at its far end, where no letter of that mark comes near it.
+  const long = r.w > 600
+  const p = plotIn(r, true, long ? 10 : 60)
+  const spots = seats(p, work.plot, work.order)
   const s = spots[i]
   const top =
-    Math.min(...work.plot.map((v, k) => (v === h ? (spots[k]?.y ?? Infinity) : Infinity))) - p.h / 2
+    Math.min(...work.plot.map((v, k) => (v === h ? (spots[k]?.y ?? Infinity) : Infinity))) -
+    (s?.h ?? 0) / 2
   const shake = act > 0 && act < 1 ? wave(act, 9) * 4 : 0
   const w = 196
-  const c = rect(r.x + (r.w - w) / 2, p.paper.y + 8, w, 44)
+  const c = rect(
+    long ? (h > 16 ? r.x + 10 : right(r) - w - 10) : r.x + (r.w - w) / 2,
+    p.paper.y + 8,
+    w,
+    44,
+  )
   const mid = c.y + c.h / 2
   return (
     paperArt(p, false) +
@@ -321,7 +329,7 @@ function offPlot(t: Told, i: number): string {
       k === i && s
         ? {
             by: { x: shake, y: 0 },
-            under: box(s.x - p.w / 2 - 6, s.y - p.h / 2 - 6, p.w + 12, p.h + 12, 11, {
+            under: box(s.x - p.w / 2 - 6, s.y - s.h / 2 - 6, p.w + 12, s.h + 12, 11, {
               fill: '#ffb9ab',
               ink: RED,
               w: 3,
@@ -331,11 +339,13 @@ function offPlot(t: Told, i: number): string {
     ) +
     fade(
       math,
-      flag({ h, y: top - 7 }, p, RED) +
+      (top - 57 < p.top - 4
+        ? flagBeside(h, markX(p, h), top + (s?.h ?? 0) / 2, p, RED)
+        : flag({ h, y: top - 7 }, p, RED)) +
         card(c, '#fffaea', '#8a5426', 8) +
         words(c.x + 14, mid, 16, `${SIGN.plant} ${name(i)}`) +
         inches(c.x + 106, mid, fair.heights[i] ?? 0, 17, GIVEN) +
-        words(right(c) - 12, mid, 15, SIGN.inches, DARK, 'end'),
+        words(right(c) - 12, mid, 15, unitOf(fair.heights[i] ?? 0), DARK, 'end'),
     )
   )
 }
@@ -422,7 +432,7 @@ function apart(t: Told, good: boolean): string {
       : []),
     mark('=', s),
     number(by, s, MADE),
-    say(SIGN.inches, s),
+    say(unitOf(by), s),
   ]
   const hop = act > 0 && act < 1 ? Math.abs(wave(act, 5)) * 9 : 0
   const x = booth.x + booth.w / 2 - (beside ? 2 : 0)
@@ -462,7 +472,7 @@ function apart(t: Told, good: boolean): string {
         : equation(paper.x + paper.w / 2, eq, paper.w - 24, 19, (s) => [
             say(SIGN.wrote, s),
             number(wrote, s, MADE),
-            say(SIGN.inches, s),
+            say(unitOf(wrote), s),
           ]),
     )
   )
@@ -555,7 +565,7 @@ function ends(t: Told, only: number | null): string {
             ...(odd ? [mark('=', s), number(total, s, '#0f7a6c', true)] : []),
             mark('=', s),
             number(total, s, ink),
-            say(SIGN.inches, s),
+            say(unitOf(total), s),
           ]
         }
         const wins = only === null && team === best

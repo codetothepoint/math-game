@@ -151,7 +151,14 @@ describe('the result (SN §3, SN-10, SN-11)', () => {
       expect(g.labels()).toContain('Change it')
       expect(g.labels()).not.toContain('Again')
       g.press('Change it')
-      expect(work(g)).toEqual({ ...was })
+      // Open where it can be put right.
+      const i = off?.line?.[0]
+      const team = level === 5 ? off?.sum?.[0] : undefined
+      expect(work(g)).toEqual({
+        ...was,
+        ...(i === undefined ? {} : { at: i, tab: 'stand' }),
+        ...(team === undefined ? {} : { sum: team }),
+      })
       expect(g.key('Submit').node.disabled).toBe(false)
       // It counts for nothing.
       g.press('Submit')
