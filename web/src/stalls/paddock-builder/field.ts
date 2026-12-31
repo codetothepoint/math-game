@@ -178,47 +178,90 @@ export function edgeLabel(x: number, y: number): string {
     words(from, y, size, SQUARE, '#25480f')
   )
 }
-/** PB-18: the barn, seen from the field: red brick under the edge of its roof. */
+/**
+ * PB-18: the barn, seen from the field: a roof of shingles over red boards with white trim, its big door shut and a window full of hay.
+ * Its one notice is in the middle of what they leave.
+ */
 export function wall(r: Rect): string {
   const { x, y, w, h } = r
-  const row = Math.max(8, h / 4)
-  let joints = ''
-  for (let j = 0; y + 7 + j * row < y + h; j++) {
-    const top = y + 7 + j * row
-    joints += `M${f(x)} ${f(top)}h${f(w)}`
-    for (let i = j % 2 ? 11 : 24; i < w; i += 26)
-      joints += `M${f(x + i)} ${f(top)}v${f(Math.min(row, y + h - top))}`
+  const eave = y + h * 0.3
+  const [foot, high] = [y + h, y + h - eave]
+  const white = { fill: '#fffaf0', ink: '#5f2012', w: 2.2 }
+  let boards = ''
+  for (let i = 12; i < w - 4; i += 12) boards += `M${f(x + i)} ${f(eave)}V${f(foot)}`
+  // The shingles, in rows, each half a one further than the row over it.
+  const rows = h > 60 ? 3 : 2
+  const row = (eave - y) / rows
+  let tiles = ''
+  for (let j = 0; j < rows; j++) {
+    const top = y + j * row
+    // The roof is wider at its foot.
+    const [a, b] = [j, j + 0.5].map((q) => x + 6 - (q / rows) * 15)
+    if (j) tiles += `M${f(a ?? x)} ${f(top)}H${f(2 * x + w - (a ?? x))}`
+    for (let i = j % 2 ? 2 : 11; i < w + 8; i += 18) {
+      const at = x - 6 + i
+      if (at > (b ?? x) + 4 && at < 2 * x + w - (b ?? x) - 4)
+        tiles += `M${f(at)} ${f(top)}v${f(row)}`
+    }
   }
-  // Beside its own notice it has the one on the squares, where there is room for both.
-  const both = holdsBoth(r)
-  const size = Math.max(14, Math.min(19, h * 0.44, both ? (14 * (w - 90)) / noticesWide : 19))
-  const notice = (cx: number, text: string, mark = 0): string => {
-    const tw = widthOf(text, size, 700) + 20 + mark
-    const [top, high] = [y + h / 2 + 2 - size * 0.76, size * 1.52]
+  const size = Math.max(14, Math.min(17, h * 0.22))
+  const tw = widthOf(WALL, size, 700) + 18
+  // The door has what it needs first, and then the window.
+  const doorH = high - 4
+  const doorW = Math.min(doorH * 1.7, 96, w - tw - 34)
+  const paneH = high * 0.56
+  const paneW = Math.min(paneH * 1.25, 52)
+  const both = w - tw - doorW - paneW > 70
+  const doorX = x + w - doorW - (both ? w * 0.06 : 11)
+  const paneX = x + w * 0.06
+  const cx = both ? (paneX + paneW + doorX) / 2 : doorW < 30 ? x + w / 2 : (x + doorX) / 2
+  const cy = eave + high / 2 + 1
+  const leaf = (lx: number, lw: number): string => {
+    const [t, b] = [foot - doorH + 3, foot - 2]
     return (
-      box(cx - tw / 2, top, tw, high, 6, { fill: '#fffaf0', ink: '#5f2012', w: 2.6 }) +
-      (mark
-        ? box(cx - tw / 2 + 8, top + high / 2 - 6, 12, 12, 1, {
-            fill: '#c3eb9f',
-            ink: '#3f7a27',
-            w: 2.2,
-          })
-        : '') +
-      sign(cx + mark / 2, y + h / 2 + 2, text, size, '#5f2012')
+      box(lx, t, lw, b - t, 1, { fill: '#a93522', ink: '#fffaf0', w: 3 }) +
+      path(`M${f(lx)} ${f(t)}L${f(lx + lw)} ${f(b)}M${f(lx + lw)} ${f(t)}L${f(lx)} ${f(b)}`, {
+        ink: '#fffaf0',
+        w: 2.8,
+      })
     )
   }
-  const [a, b] = [widthOf(WALL, size, 700) + 20, widthOf(SQUARE, size, 700) + 38]
-  const gap = (w - a - b) / 3
+  const door =
+    doorW < 30
+      ? ''
+      : box(doorX - 2.5, foot - doorH, doorW + 5, doorH + 1, 2, { fill: '#5f2012', w: 0 }) +
+        leaf(doorX + 1, doorW / 2 - 2) +
+        leaf(doorX + doorW / 2 + 1, doorW / 2 - 2)
+  const pane = both
+    ? box(paneX, cy - paneH / 2, paneW, paneH, 2, { fill: '#7a2c1c', ink: '#5f2012', w: 5.4 }) +
+      path(
+        `M${f(paneX + 1)} ${f(cy + paneH / 2)}v${f(-paneH * 0.5)}q${f(paneW * 0.22)} ${f(-paneH * 0.3)} ${f(paneW * 0.46)} ${f(-paneH * 0.12)}q${f(paneW * 0.3)} ${f(-paneH * 0.2)} ${f(paneW * 0.5)} ${f(paneH * 0.12)}V${f(cy + paneH / 2)}Z`,
+        { fill: '#f4c64e', ink: '#a8761a', w: 1.6 },
+      ) +
+      box(paneX, cy - paneH / 2, paneW, paneH, 2, { ink: '#fffaf0', w: 3 })
+    : ''
   return (
-    box(x, y, w, h, 2, { fill: '#cf5f45', w: 0 }) +
-    path(joints, { ink: '#a8412c', w: 1.8 }) +
-    box(x, y, w, h, 2, { ink: '#5f2012', w: 3 }) +
-    box(x - 7, y - 5, w + 14, 10, 4, { fill: '#6f7c8a', ink: '#333c46', w: 2.8 }) +
-    (both
-      ? notice(x + gap + a / 2, WALL) + notice(x + gap * 2 + a + b / 2, SQUARE, 18)
-      : notice(x + w / 2, WALL))
+    box(x, eave - 2, w, foot - eave + 2, 1, { fill: '#cf4a34', w: 0 }) +
+    path(boards, { ink: '#a93522', w: 1.8 }) +
+    box(x, eave - 2, w, foot - eave + 2, 1, { ink: '#5f2012', w: 3 }) +
+    path(`M${f(x + 4)} ${f(eave)}V${f(foot - 1.5)}M${f(x + w - 4)} ${f(eave)}V${f(foot - 1.5)}`, {
+      ink: '#fffaf0',
+      w: 4.4,
+    }) +
+    pane +
+    door +
+    path(`M${f(x + 6)} ${f(y)}H${f(x + w - 6)}L${f(x + w + 9)} ${f(eave)}H${f(x - 9)}Z`, {
+      fill: '#76838f',
+      w: 0,
+    }) +
+    path(tiles, { ink: '#56616c', w: 1.8 }) +
+    path(`M${f(x + 6)} ${f(y)}H${f(x + w - 6)}L${f(x + w + 9)} ${f(eave)}H${f(x - 9)}Z`, {
+      ink: '#333c46',
+      w: 3,
+    }) +
+    path(`M${f(x - 8)} ${f(eave)}h${f(w + 16)}`, { w: 6.4, ink: '#5f2012' }) +
+    path(`M${f(x - 7)} ${f(eave)}h${f(w + 14)}`, { w: 3, ink: '#fffaf0' }) +
+    box(cx - tw / 2, cy - size * 0.76, tw, size * 1.52, 5, white) +
+    sign(cx, cy, WALL, size, '#5f2012')
   )
 }
-const noticesWide = widthOf(WALL, 14, 700) + widthOf(SQUARE, 14, 700)
-/** Whether a wall is wide enough for the notice on the squares as well as its own. */
-export const holdsBoth = (r: Rect): boolean => r.w > noticesWide + 76

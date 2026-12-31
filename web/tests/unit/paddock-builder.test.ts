@@ -290,6 +290,7 @@ describe('the words', () => {
       who,
       needWords.join(' '),
       words.WALL,
+      words.MIDDLE,
       `${words.ORDER[0]} 96 ${words.ORDER[1]}`,
       words.PICK,
       words.ROUND,

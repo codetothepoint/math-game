@@ -7,7 +7,7 @@ import { MADE, sign } from '../shop/look.ts'
 import { at, beast } from './beasts.ts'
 import { boxOf, colorOf, herdCard, herdPlan, rollCard, type Spot } from './cards.ts'
 import { across, down, round as fenceRound } from './fence.ts'
-import { flowers, meadow, patch, squares, wall } from './field.ts'
+import { edgeLabel, flowers, meadow, patch, squares, wall } from './field.ts'
 import { TUFT } from './heads.ts'
 import { middle, share, type Cell, type Shared } from './patches.ts'
 import type { Field } from './plan.ts'
@@ -23,7 +23,18 @@ import {
   type Showing,
   type Sprite,
 } from './stagehand.ts'
-import { CALLED, fenceMath, grassMath, HEAD, herdAt, MID, MORE, needMath, OTHER } from './words.ts'
+import {
+  CALLED,
+  fenceMath,
+  grassMath,
+  HEAD,
+  herdAt,
+  MID,
+  MIDDLE,
+  MORE,
+  needMath,
+  OTHER,
+} from './words.ts'
 
 export type { Given, Showing } from './stagehand.ts'
 export const makeShow = (given: Given): Showing =>
@@ -333,7 +344,15 @@ function showHerds(given: Given): Showing {
     const { field: f } = q
     const where = Object.values(f)
     const open = gates(f)
-    put(0, where, () => squares(f) + (q.wall ? wall(q.wall) : '') + meadow(f, cols, rows))
+    put(
+      0,
+      where,
+      () =>
+        squares(f) +
+        (q.wall ? wall(q.wall) : '') +
+        edgeLabel(q.label.x, q.label.y) +
+        meadow(f, cols, rows),
+    )
     // In tenths: nobody sees finer steps than that.
     const grown = Math.round(bloom * 10) / 10
     const patches = goers.filter((g) => g.cells && g.got > 0)
@@ -430,7 +449,7 @@ function showHerds(given: Given): Showing {
                 ? herdCard(r, h, from, (i) => goers.some((o) => o.j === j && o.i === i && o.t > 0))
                 : ''
             })
-            .join('') + rollCard(q.roll, left(pen, work), pen.roll),
+            .join('') + rollCard(q.roll, left(pen, work), pen.roll, 0, two ? MIDDLE : ''),
     )
     nearBy.put(0, [chew.toFixed(2), tug.toFixed(2), ...Object.values(q.keeper)], () =>
       hungry ? chewer(given, hungry.herd.who, hungry.color, chew, tug) : '',

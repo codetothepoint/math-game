@@ -4,7 +4,8 @@
 import type { Edges, Fit, Point, View } from '../../town-games/stage.ts'
 import { submitAt } from '../../tools/place.ts'
 import type { Layout, Name, Place, Rect, Shape } from '../shop/kind.ts'
-import { FIELD, RULE, type Pen } from './rounds.ts'
+import { highOf } from './fence.ts'
+import { allowed, FIELD, RULE, type Pen } from './rounds.ts'
 
 export const rect = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h })
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
@@ -32,14 +33,23 @@ interface Frame {
 /** The top bar, the round grip, and what is kept clear round what a finger drags (FR-03). */
 const BAR = 58
 export const GRIP = 24
-/** How far out of the corner the grip's middle is. */
+/** How far out of the corner the grip's middle is, and at level 5, where the middle fence has one as well, how far to the right. */
 export const OUT = 7
+const OUT_2 = 18
+/** PB-20: how far under the paddock the middle fence's own grip hangs, clear of the grass. */
+const HANG = 29
 export const CLEAR = 8
 const REACH = GRIP + OUT
 const EDGE = 8
 /** Over the field: the fence at the top of a paddock, and the label over that; and at its left: the number of yards. */
 const [OVER, LABEL] = [19, 16]
-const BESIDE = 26
+/** "Each square is 1 yard by 1 yard", with the square before it. */
+export const KEY = { w: 214, up: 13, down: 5 } as const
+const BESIDE = 27
+/** At level 5 there may be a face as well. */
+const BESIDE_2 = 35
+/** Level 4: the hedge with its length at its left, and under them the end of the rule. */
+export const HEDGE = 72
 
 function frame(v: View, shape: Shape): Frame {
   const { safe } = v
@@ -74,7 +84,7 @@ function frame(v: View, shape: Shape): Frame {
       h,
       keeper,
       say: {
-        ...rect(6, BAR + 2, left - 4, h - 5 - 124 * k - BAR - 14),
+        ...rect(5, BAR + 2, left - 17, h - 5 - 124 * k - BAR - 14),
         rows: 6,
         size: 17,
         least: 13,
@@ -133,12 +143,12 @@ function frame(v: View, shape: Shape): Frame {
     }
   }
   const k = small ? 1.5 : 1.7
-  const x = 26 * k
+  const x = 36 * k
   return {
     way,
     w,
     h,
-    keeper: { x, y: h + 36 * k, k, phi: 0.45 },
+    keeper: { x, y: h + 40 * k, k, phi: 0.45 },
     say: {
       ...rect(x + 28 * k, foot - 54 - 10 - 56, w - 10 - x - 28 * k, 56),
       rows: 3,
@@ -152,7 +162,7 @@ function frame(v: View, shape: Shape): Frame {
     play: rect(EDGE, BAR, w - 2 * EDGE, h - BAR - 4),
   }
 }
-const sideCol = (w: number): number => clamp(w * 0.213, 174, 230)
+const sideCol = (w: number): number => clamp(w * 0.238, 174, 240)
 
 export function place(v: View, shape: Shape): Place {
   const f = frame(v, shape)
@@ -181,6 +191,8 @@ export interface Field {
   readonly rows: number
   /** PB-15: it stands up, and what is made in it with it. */
   readonly turned: boolean
+  /** How far out of a paddock's corner the middle of its grip is. */
+  readonly out: number
 }
 /** Level 4's ground: from the hedge at `x` to the rule's end, `foot` its near edge, along which the rule lies. */
 export interface Ground {
@@ -197,11 +209,13 @@ export interface Plan {
   readonly play: Rect
   readonly field: Field
   readonly wall: Rect | null
-  /** "Each square is 1 yard by 1 yard": its right end, over the field's edge. A wall wide enough for it has it instead. */
+  /** "Each square is 1 yard by 1 yard": its right end, over the field's edge, or under it where the barn is over it. */
   readonly label: Point
   readonly herds: readonly Rect[]
   readonly roll: Rect
   readonly ground: Ground
+  /** PB-19: where the animals stand by, over the paddock; none where there is no room for them. */
+  readonly wait: Rect | null
   readonly order: Rect
   readonly shelf: Rect
   readonly less: Rect
@@ -216,52 +230,69 @@ export function plan(at: Layout, p: Pen): Plan {
   const f = frame(at.view, at.shape)
   const { way, w, h, buttons } = f
   const { submit, again } = buttons
-  // It is smaller while an open tool has some of it (SH-36).
-  const play = at.play
+  // An open notepad lies over all of this, and nothing makes way for it.
+  const { play } = f
   const two = p.job === 'two'
-  const wallH = p.job === 'wall' ? (way === 'side' ? 27 : way === 'tall' ? 38 : 46) : 0
-  // The barn's wall has the label on it, or where it is too narrow for that the label is under the field, clear of the grip.
-  const under = wallH > 0 && (way === 'tall' || (way === 'side' && w < 850)) ? 24 : 0
-  const over = wallH || OVER + LABEL
+  const wallH =
+    p.job === 'wall' ? (way === 'side' ? clamp(h * 0.125, 36, 52) : way === 'tall' ? 66 : 82) : 0
+  const over = wallH || OVER + LABEL + (two ? 11 : 0)
+  // How far the grips come out of a paddock, to the right and down.
+  const out = two ? OUT_2 : OUT
+  const left = two ? BESIDE_2 : BESIDE
+  const [right, down] = [GRIP + out, two ? GRIP + HANG : REACH]
   const turned = way === 'tall' && p.job === 'plain'
   const [cols, rows] = turned ? [FIELD.h, FIELD.w] : [FIELD.w, FIELD.h]
-  // Where the cards go, and what is left for the field.
-  let info: Rect
-  let free: Rect
-  if (way === 'side') {
-    const col = sideCol(w)
-    info = rect(w - EDGE - col, BAR + 4, col, submit.y - 10 - BAR - 4)
-    free = rect(play.x, BAR, info.x - CLEAR - play.x, h - BAR - 3)
-  } else if (way === 'wide') {
-    const high = clamp(h * 0.19, 120, 170)
-    info = rect(play.x + 10, submit.y + submit.h - high, submit.x - 14 - play.x - 10, high)
-    free = rect(play.x, BAR, w - EDGE - play.x, info.y - CLEAR - BAR)
-  } else {
-    const least = way === 'stack' ? 158 : p.job === 'plain' ? 128 : 160
-    const low = Math.min(play.y + play.h, way === 'stack' ? submit.y - 14 : f.say.y - 10)
-    const left = way === 'stack' ? f.keeper.x + 34 * f.keeper.k : EDGE
-    const wide = Math.min((w - BESIDE - REACH - EDGE) / cols, 84)
-    const s = Math.min(wide, (low - least - CLEAR - REACH - BAR - over - 2 - under) / rows)
-    const end = BAR + over + 2 + s * rows + REACH + CLEAR + under
-    // What is left over goes to the cards, as much as they can use, and then round the field.
-    const most = way === 'stack' ? 216 : p.job === 'plain' ? 150 : 290
-    const high = Math.min(low - end, most)
-    info = rect(left, low - high, w - EDGE - left, high)
-    free = rect(EDGE, BAR, w - 2 * EDGE, info.y - CLEAR - BAR)
+  // Where the cards go, and what is left for the field. By the barn there may be the label under it as well, further down than any grip.
+  const lay = (under: number): readonly [Rect, Rect, number] => {
+    let info: Rect
+    let free: Rect
+    if (way === 'side') {
+      // A field for two is a little smaller, and its cards say more.
+      const col = two ? clamp(w * 0.271, 174, 262) : sideCol(w)
+      info = rect(w - EDGE - col, BAR + 4, col, submit.y - 10 - BAR - 4)
+      free = rect(play.x, BAR, info.x - CLEAR - play.x, h - BAR - 3)
+    } else if (way === 'wide') {
+      const high = clamp(h * 0.19, 120, 170)
+      info = rect(play.x + 10, submit.y + submit.h - high, submit.x - 14 - play.x - 10, high)
+      free = rect(play.x, BAR, w - EDGE - play.x, info.y - CLEAR - BAR)
+    } else {
+      const least = way === 'stack' ? 158 : p.job === 'plain' ? 128 : two ? 196 : 160
+      const low = Math.min(play.y + play.h, f.say.y - 12)
+      const from = way === 'stack' ? f.keeper.x + 34 * f.keeper.k : EDGE
+      const wide = Math.min((w - left - right - EDGE) / cols, 84)
+      const s = Math.min(wide, (low - least - CLEAR - down - BAR - over - 2 - under) / rows)
+      const end = BAR + over + 2 + s * rows + down + CLEAR + under
+      // What is left over goes to the cards, as much as they can use, and then round the field.
+      const most = way === 'stack' ? 216 : p.job === 'plain' ? 150 : 290
+      const high = Math.min(low - end, most)
+      info = rect(from, low - high, w - EDGE - from, high)
+      free = rect(EDGE, BAR, w - 2 * EDGE, info.y - CLEAR - BAR)
+    }
+    const s = Math.min(
+      (free.w - left - right) / cols,
+      (free.h - over - 2 - down - under) / rows,
+      84,
+    )
+    return [info, free, s]
   }
-  const s = Math.min(
-    (free.w - BESIDE - REACH) / cols,
-    (free.h - over - 2 - REACH - under) / rows,
-    84,
-  )
-  const spare = [free.w - BESIDE - REACH - s * cols, free.h - over - 2 - REACH - under - s * rows]
+  let under = 0
+  let drop = 0
+  let [info, free, s] = lay(under)
+  // The lower the label has to be, the smaller the field may get, and then the label may have to be a little lower again.
+  for (let i = 0; wallH && i < 4; i++) {
+    drop = keyDrop(p, s)
+    under = Math.max(under, drop + KEY.up + KEY.down - down)
+    ;[info, free, s] = lay(under)
+  }
+  const spare = [free.w - left - right - s * cols, free.h - over - 2 - down - under - s * rows]
   const field: Field = {
-    x: free.x + BESIDE + (spare[0] ?? 0) / 2,
+    x: free.x + left + (spare[0] ?? 0) / 2,
     y: free.y + over + 2 + (spare[1] ?? 0) * (way === 'side' ? 0.4 : 0.5),
     s,
     cols,
     rows,
     turned,
+    out,
   }
 
   // The cards.
@@ -269,7 +300,7 @@ export function plan(at: Layout, p: Pen): Plan {
   let herds: Rect[]
   let roll: Rect
   if (way === 'side') {
-    const low = two ? 66 : 84
+    const low = two ? 90 : 84
     roll = rect(info.x, info.y + info.h - low, info.w, low)
     const each = (info.h - low - gap * (two ? 2 : 1)) / (two ? 2 : 1)
     herds = p.herds.map((_, i) => rect(info.x, info.y + i * (each + gap), info.w, each))
@@ -286,8 +317,9 @@ export function plan(at: Layout, p: Pen): Plan {
   }
 
   // Level 4.
-  const [hedge, rule, step] = [50, 34, 52]
+  const [hedge, rule, step] = [HEDGE, 34, 52]
   let ground: Ground = { x: 0, foot: 0, s: 1 }
+  let wait: Rect | null = null
   let [order, shelf, less, more, count] = [NONE, NONE, NONE, NONE, NONE]
   if (p.job === 'sized') {
     let area = free
@@ -320,11 +352,15 @@ export function plan(at: Layout, p: Pen): Plan {
       (area.h - over1 - rule - step - 6) / 12,
       44,
     )
-    const [ex, ey] = [
-      area.w - hedge - REACH - s1 * RULE,
-      area.h - over1 - rule - step - 6 - s1 * p.side,
-    ]
-    ground = { x: area.x + hedge + ex / 2, foot: area.y + over1 + ey / 2 + s1 * p.side, s: s1 }
+    const ex = area.w - hedge - REACH - s1 * RULE
+    // All that is over goes above the paddock, where the animals stand by if there is enough of it.
+    const slack = area.h - rule - step - 6 - s1 * p.side
+    const post = highOf(s1) * 1.22 + 8
+    const high = Math.min(slack - post - 6, 104)
+    const used = high >= 40 ? high + post : 0
+    const top = area.y + used + (slack - used) / 2
+    ground = { x: area.x + hedge + ex / 2, foot: top + s1 * p.side, s: s1 }
+    if (used) wait = rect(ground.x, top - used, s1 * RULE, high)
     const mid = ground.x + (RULE * s1) / 2
     const y = ground.foot + rule + 6
     count = rect(mid - 62, y, 124, 48)
@@ -348,11 +384,12 @@ export function plan(at: Layout, p: Pen): Plan {
     wall: p.job === 'wall' ? rect(field.x - 10, field.y - wallH, field.cols * s + 20, wallH) : null,
     label: {
       x: field.x + field.cols * s,
-      y: under ? field.y + field.rows * s + REACH + CLEAR + 13 : field.y - OVER - 5,
+      y: !wallH ? field.y - OVER - (two ? 16 : 5) : field.y + field.rows * s + drop + KEY.up,
     },
     herds,
     roll,
     ground,
+    wait,
     order,
     shelf,
     less,
@@ -361,13 +398,27 @@ export function plan(at: Layout, p: Pen): Plan {
     why,
   }
 }
+/**
+ * PB-18: how far under the field's edge the label is, at its right. By the barn a paddock that goes far to the right isn't deep, so in many
+ * rounds no grip ever comes near there.
+ */
+function keyDrop(p: Pen, s: number): number {
+  // Held on past what the fence allows, a grip goes half a yard further.
+  const by = OUT + GRIP + Math.max(CLEAR, s / 2 + 5)
+  let drop = 6
+  for (let c = 1; c <= FIELD.w; c++)
+    for (let r = 1; r <= FIELD.h; r++)
+      if (allowed(p, c, r) && c * s + by > FIELD.w * s - KEY.w)
+        drop = Math.max(drop, r * s + Math.min(by, r < FIELD.h ? by : REACH + CLEAR) - FIELD.h * s)
+  return drop
+}
 /** PB-01: the grip's middle, for a corner so many squares along and down. */
 export const gripAt = (f: Field, cols: number, rows: number): Point => ({
-  x: f.x + cols * f.s + OUT,
+  x: f.x + cols * f.s + f.out,
   y: f.y + rows * f.s + OUT,
 })
-/** PB-20: the middle fence's own. */
+/** PB-20: the middle fence's own, at its end and under the grass. */
 export const midGrip = (f: Field, mid: number, rows: number): Point => ({
   x: f.x + mid * f.s,
-  y: f.y + (rows * f.s) / 2,
+  y: f.y + rows * f.s + HANG,
 })

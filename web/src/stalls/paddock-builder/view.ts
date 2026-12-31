@@ -3,10 +3,10 @@
 import { CAST } from '../../places/fairgrounds/cast.js'
 import { near, type Finger, type Key, type Point } from '../../town-games/stage.ts'
 import type { Judged, Kind, Layout, Rect, Shop, ShopGame } from '../shop/kind.ts'
-import { herdCard, onShelf, orderCard, rollCard, shelfCard, shelfRoll } from './cards.ts'
-import { grip, round as fenceRound, tag, tagWide } from './fence.ts'
-import { edgeLabel, holdsBoth, lawn, meadow, squares, wall } from './field.ts'
-import { bare, farSide, hedge, hedgeTag, rule, stepper } from './ground.ts'
+import { herdCard, onShelf, orderCard, rollCard, shelfCard, shelfRoll, standing } from './cards.ts'
+import { grip, hanger, plate, plateWide, round as fenceRound, tag, tagWide } from './fence.ts'
+import { edgeLabel, lawn, meadow, squares, wall } from './field.ts'
+import { bare, farSide, hedge, hedgeTag, pale, rule, stepper } from './ground.ts'
 import { art } from './lessons.ts'
 import { fit, GRIP, gripAt, midGrip, OUT, place, plan, type Plan } from './plan.ts'
 import { PICTURES } from './real.ts'
@@ -24,7 +24,17 @@ import {
   type Work,
 } from './rounds.ts'
 import { makeShow, type Showing } from './show.ts'
-import { CHANGE, footOf, LESSONS, NAME, OPENING, openingOf, REAL, resultOf } from './words.ts'
+import {
+  CHANGE,
+  footOf,
+  LESSONS,
+  MIDDLE,
+  NAME,
+  OPENING,
+  openingOf,
+  REAL,
+  resultOf,
+} from './words.ts'
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
 const within = (r: Rect, a: Point, by = 0): boolean =>
@@ -66,10 +76,11 @@ type Held =
 function make(shop: Shop): ShopGame<Pen> {
   const { stage } = shop
   const playG = stage.group()
-  const [fieldG, penG, cardG, rollG, groundG, farG, stepG, midG, gripG, heldG] = Array.from(
-    { length: 10 },
+  const [fieldG, penG, cardG, rollG, waitG, groundG, farG, stepG, midG, gripG, heldG] = Array.from(
+    { length: 11 },
     () => stage.group(playG),
   ) as SVGGElement[] as [
+    SVGGElement,
     SVGGElement,
     SVGGElement,
     SVGGElement,
@@ -124,9 +135,7 @@ function make(shop: Shop): ShopGame<Pen> {
     const g = now()
     const { field: f, wall: w, label } = p()
     once(fieldG, [g.id, g.level, ...Object.values(f)], () =>
-      g.job === 'sized'
-        ? ''
-        : squares(f) + (w ? wall(w) : '') + (w && holdsBoth(w) ? '' : edgeLabel(label.x, label.y)),
+      g.job === 'sized' ? '' : squares(f) + (w ? wall(w) : '') + edgeLabel(label.x, label.y),
     )
   }
   function drawPen(): void {
@@ -139,7 +148,8 @@ function make(shop: Shop): ShopGame<Pen> {
         if (g.job === 'sized') return ''
         const [c, r] = seen(size.w, size.h)
         const fence = fenceRound(f.x, f.y, c, r, f.s, { top: g.job !== 'wall', mid: size.mid })
-        return meadow(f, c, r) + fence.back + fence.front + sides(c, r)
+        const handle = g.job === 'two' ? hanger(midGrip(f, size.mid, r), f.y + r * f.s) : ''
+        return meadow(f, c, r) + fence.back + handle + fence.front + sides(c, r)
       },
     )
   }
@@ -150,20 +160,24 @@ function make(shop: Shop): ShopGame<Pen> {
     const [cols, rows] = seen(work.w, work.h)
     // By the barn's wall it is under that, on the grass.
     const y = f.y + (now().job === 'wall' ? letters * 0.73 + 4 : -6)
-    const beside = tag(f.x - 10, f.y + (r * f.s) / 2 + 2, rows, letters)
+    const left = Math.max(f.x - 10, 6 + tagWide(rows, letters) / 2)
+    const middle = f.y + (r * f.s) / 2 + 2
     if (now().job !== 'two')
       return (
         tag(Math.max(f.x + (c * f.s) / 2, f.x + tagWide(cols, letters) / 2 + 9), y, cols, letters) +
-        beside
+        tag(left, middle, rows, letters)
       )
-    // Over each half its own. Where the halves are small they stand apart as far as they have to.
+    // PB-20: over each half whose it is, with its own number. Where the halves are small they stand apart as far as they have to.
     const [a, b] = [work.mid, work.w - work.mid]
-    const [wa, wb] = [tagWide(a, letters) / 2 + 2, tagWide(b, letters) / 2 + 2]
+    const [wa, wb] = [plateWide(a, letters) / 2 + 1, plateWide(b, letters) / 2 + 1]
     const x = f.x + size.mid * f.s
+    const [one, two] = now().herds
+    const l = Math.max(9 + wa, Math.min(f.x + (size.mid * f.s) / 2, x - wa))
+    const m = Math.max(x + ((c - size.mid) * f.s) / 2, x + wb, l + wa + wb)
     return (
-      tag(Math.min(f.x + (size.mid * f.s) / 2, x - wa), y, a, letters) +
-      tag(Math.max(x + ((c - size.mid) * f.s) / 2, x + wb), y, b, letters) +
-      beside
+      plate(l, y, one?.who, a, letters) +
+      plate(m, y, two?.who, b, letters) +
+      tag(left, Math.max(middle, y + letters * 1.7 + 5), rows, letters)
     )
   }
   function drawCards(): void {
@@ -183,20 +197,29 @@ function make(shop: Shop): ShopGame<Pen> {
     )
     const shake = rattle > 0 && !shop.calm ? Math.sin(rattle * 46) * rattle * 2.4 : 0
     once(rollG, [g.id, g.level, ...Object.values(roll), left(g, work), shake.toFixed(2)], () =>
-      g.job === 'sized' ? '' : rollCard(roll, left(g, work), g.roll, shake),
+      g.job === 'sized'
+        ? ''
+        : rollCard(roll, left(g, work), g.roll, shake, g.job === 'two' ? MIDDLE : ''),
     )
   }
   function drawGround(): void {
     const g = now()
-    const { ground: d, less, more, count } = p()
+    const { ground: d, wait, less, more, count } = p()
     const mine = g.job === 'sized'
+    once(waitG, [mine, g.id, ...Object.values(wait ?? {})], () =>
+      mine && wait ? standing(wait, g) : '',
+    )
     once(groundG, [mine, g.id, ...Object.values(d), size.far], () =>
       mine
-        ? bare(d, g.side, size.far) + hedge(d, g.side) + hedgeTag(d, g.side) + rule(d, size.far)
+        ? bare(d, g.side, size.far) +
+          hedge(d, g.side) +
+          pale(d, g.side, size.far).back +
+          hedgeTag(d, g.side) +
+          rule(d, size.far)
         : '',
     )
-    once(farG, [mine, g.id, ...Object.values(d), size.far, work.far], () =>
-      mine ? farSide(d, g.side, size.far, work.far) : '',
+    once(farG, [mine, g.id, ...Object.values(d), size.far], () =>
+      mine ? pale(d, g.side, size.far).front + farSide(d, g.side, size.far) : '',
     )
     once(stepG, [mine, ...Object.values(count), work.far], () =>
       mine ? stepper(less, count, more, work.far, [work.far > 1, work.far < RULE]) : '',
@@ -483,7 +506,7 @@ function make(shop: Shop): ShopGame<Pen> {
       }
       // PB-01: a drag can begin on any square.
       if (within({ x: f.x, y: f.y, w: f.cols * f.s, h: f.rows * f.s }, a, 4))
-        hold('corner', OUT, OUT)
+        hold('corner', f.out, OUT)
     },
     move(a) {
       const h = held
@@ -513,7 +536,7 @@ function make(shop: Shop): ShopGame<Pen> {
         return
       }
       const [c0, r0] = seen(work.w, work.h)
-      const c = clamp(to((k.x - OUT - f.x) / f.s, c0), 1, f.cols)
+      const c = clamp(to((k.x - f.out - f.x) / f.s, c0), 1, f.cols)
       const r = clamp(to((k.y - OUT - f.y) / f.s, r0), 1, f.rows)
       const [w, y] = seen(c, r)
       if (set(corner(...nearest(g, w, y)))) click(was)
@@ -607,7 +630,7 @@ function make(shop: Shop): ShopGame<Pen> {
         return [
           order,
           shelf,
-          { x: d.x - 46, y: d.foot - g.side * d.s, w: work.far * d.s + 46, h: g.side * d.s + 34 },
+          { x: d.x - 66, y: d.foot - g.side * d.s, w: work.far * d.s + 66, h: g.side * d.s + 34 },
         ]
       const [c, r] = seen(work.w, work.h)
       return [...herds, roll, { x: f.x, y: f.y, w: c * f.s, h: r * f.s }]

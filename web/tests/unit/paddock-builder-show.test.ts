@@ -81,7 +81,7 @@ describe('a patch for each (§3)', () => {
     expect(beforeHer(g)).toBe('')
     for (const sound of ['creak', 'pop', 'clack', 'bleat', 'star'])
       expect(g.played).toContain(sound)
-    expect(g.said()).toContain('5 rows of 5 is 25 squares. 6 of 6 goats have a patch.')
+    expect(g.said()).toContain('5 rows of 5 is 25 squares. 6 of 6 goats have enough grass.')
   })
   it('they come in one after another, and nothing says how it went before that', () => {
     const g = stand(1, WINDOWS.wide, { w: 6, h: 4 })

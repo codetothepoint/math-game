@@ -4,9 +4,9 @@ import { box, path } from '../../town-games/draw.ts'
 import type { Point } from '../../town-games/stage.ts'
 import { MADE } from '../shop/look.ts'
 import { at, beast } from './beasts.ts'
-import { boxOf, colorOf, onShelf, orderCard, shelfCard } from './cards.ts'
-import { across, down, post, roll, tag, WOOD } from './fence.ts'
-import { bare, farSide, hedge, hedgeTag, rule } from './ground.ts'
+import { boxOf, colorOf, onShelf, orderCard, shelfCard, standBy } from './cards.ts'
+import { roll, tag, WOOD } from './fence.ts'
+import { bare, farSide, hedge, hedgeTag, pale, rule, stretch } from './ground.ts'
 import type { Ground } from './plan.ts'
 import { herdAt, HEAD, roundAsk, roundMath, sizeAsk, sizeMath } from './words.ts'
 import { rollOf, round } from './rounds.ts'
@@ -25,39 +25,16 @@ import {
 const ease = (t: number): number => t * t * (3 - 2 * t)
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t
 
-/** The fence so far, `n` yards of it: down the hedge first, along the rule, up the far side, and back along the top. */
-function laid(
-  g: Ground,
-  long: number,
-  far: number,
-  n: number,
-): { back: string; front: string; end: Point } {
-  const { x, foot, s } = g
-  const [top, right] = [foot - long * s, x + far * s]
-  const part = (from: number, most: number): number => Math.max(0, Math.min(most, n - from))
-  const [a, b, c, d] = [
-    part(0, long),
-    part(long, far),
-    part(long + far, long),
-    part(2 * long + far, far),
-  ]
-  const back = (d > 0 ? across(right - d * s, top, d, s) : '') + (n > 0 ? post(x, top, s) : '')
-  const front =
-    down(x, top, a, s) +
-    (c > 0 ? down(right, foot - c * s, c, s) : '') +
-    (b > 0 ? across(x, foot, b, s) : '') +
-    (n >= long ? post(x, foot + 1, s) : '') +
-    (n >= long + far ? post(right, foot + 1, s) : '') +
-    (n >= 2 * long + far ? post(right, top, s) : '')
-  const end =
-    d > 0
-      ? { x: right - d * s, y: top }
-      : c > 0
-        ? { x: right, y: foot - c * s }
-        : b > 0
-          ? { x: x + b * s, y: foot }
-          : { x, y: top + a * s }
-  return { back, front, end }
+/** Where the roll is once it has run out so many yards. */
+function tipOf(g: Ground, long: number, far: number, n: number): Point {
+  const [top, right] = [g.foot - long * g.s, g.x + far * g.s]
+  return n <= long
+    ? { x: g.x, y: top + n * g.s }
+    : n <= long + far
+      ? { x: g.x + (n - long) * g.s, y: g.foot }
+      : n <= 2 * long + far
+        ? { x: right, y: g.foot - (n - long - far) * g.s }
+        : { x: right - (n - 2 * long - far) * g.s, y: top }
 }
 /** Where there is no fence, once the roll is used up: what of the way round is still open. */
 function open(g: Ground, long: number, far: number, n: number): string {
@@ -133,8 +110,10 @@ export function showSized(given: Given): Showing {
 
   function sprite(i: number): Sprite | null {
     const t = walk[i] ?? 0
-    if (t <= 0) return null
-    const { ground: g } = plan()
+    const { ground: g, wait } = plan()
+    // They stand by over the paddock, where there is room, and else come from outside.
+    const by = wait ? standBy(wait, herd)[i] : null
+    if (t <= 0 && !by) return null
     const [bw, bh, mid] = boxOf(who)
     const [w, h] = [far * g.s, pen.side * g.s]
     const cols = Math.max(1, Math.min(herd.n, Math.round(Math.sqrt((herd.n * w) / h))))
@@ -155,7 +134,7 @@ export function showSized(given: Given): Showing {
         top + (h * (Math.floor(i / cols) + 1)) / rows - Math.max(4, (h / rows - bh * k) * 0.42),
       ),
     }
-    const from = { x: plan().w + 50, y: top - 4 }
+    const from = by ?? { x: plan().w + 50, y: top - 4 }
     const gone = stroll > 0 && i === herd.n - 1
     // Out over the open side, and on to the good grass beyond where there is some.
     const out: Point[] =
@@ -172,7 +151,7 @@ export function showSized(given: Given): Showing {
       : along([from, { x: g.x + Math.min(w * 0.7, w - 6), y: top - 2 }, to], ease(t))
     const arrived = t >= 1 && !gone
     const beat = arrived && joy > 0 && joy < 1 ? Math.sin(((joy * 3 + i * 0.21) % 1) * Math.PI) : 0
-    const moving = !arrived && !(gone && stroll >= 1)
+    const moving = t > 0 && !arrived && !(gone && stroll >= 1)
     const step = moving ? Math.floor((((gone ? stroll : t) * 4) % 1) * 4) / 4 : null
     const how = beat > 0.35 ? 'kick' : arrived && !small && joy <= 0 && grid > 0 ? 'lie' : 'stand'
     const mood = gone
@@ -192,8 +171,8 @@ export function showSized(given: Given): Showing {
       svg: () => beast(who, { how, mood, scarf: colorOf(i), ...(step === null ? {} : { step }) }),
       x: p.x + puff,
       y: p.y - beat * 10,
-      k,
-      back: gone ? false : arrived ? i % 2 === 1 : p.dx < 0,
+      k: by && !gone ? lerp(by.k, k, Math.min(1, t * 1.6)) : k,
+      back: gone ? false : arrived ? i % 2 === 1 : t <= 0 || p.dx < 0,
     }
   }
 
@@ -225,22 +204,23 @@ export function showSized(given: Given): Showing {
     const yards = Math.min(ran, way)
     // Yard by yard, while the roll itself runs on.
     const set = yards >= Math.min(has, way) - 1e-6 ? yards : Math.floor(yards)
-    const fence = laid(g, pen.side, far, set)
-    const { end: tip } = laid(g, pen.side, far, yards)
-    put(1, [...where, set], () => fence.back)
-    seat(walk.flatMap((_, i) => sprite(i) ?? []))
+    const tip = tipOf(g, pen.side, far, yards)
     const gap = has < way && ran >= has - 1e-6
+    // What isn't there yet is as light as it was before Submit. Where the roll stops short, that part is open.
+    const fence = stretch(g, pen.side, far, 0, set)
+    const light = gap ? { back: '', front: '' } : pale(g, pen.side, far, set)
+    put(1, [...where, set, gap], () => light.back + fence.back)
+    seat(walk.flatMap((_, i) => sprite(i) ?? []))
     put(3, [...where, set, gap], () => {
       // Each side has its yards on it as soon as the fence has gone along it.
       const letters = Math.max(14, Math.min(17, g.s * 0.5))
       const done = (n: number): boolean => set >= n - 1e-6
       return (
-        (set < pen.side + far && !gap
-          ? `<g opacity=".55">${farSide(g, pen.side, far, far)}</g>`
-          : '') +
+        light.front +
+        (set < pen.side + far && !gap ? farSide(g, pen.side, far) : '') +
         (gap ? open(g, pen.side, far, set) : '') +
         fence.front +
-        (done(pen.side) ? tag(g.x - 6, g.foot - h / 2, pen.side, letters) : hedgeTag(g, pen.side)) +
+        (done(pen.side) ? tag(g.x - 3, g.foot - h / 2, pen.side, letters) : hedgeTag(g, pen.side)) +
         (done(pen.side + far) ? tag(g.x + w / 2, g.foot - 2, far, letters) : '') +
         (done(2 * pen.side + far) ? tag(g.x + w + 6, g.foot - h / 2, pen.side, letters) : '') +
         (done(way) ? tag(g.x + w / 2, top - 6, far, letters) : '')

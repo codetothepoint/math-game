@@ -37,13 +37,13 @@ const HERD: Herd = { who: 'goat', n: 1 }
 export const herdAt = (p: Pen, i: number): Herd => p.herds[i] ?? HERD
 
 // ── the job (PB-22) ──
-export const OPENING = 'Give every goat its patch. You have one roll of fence.'
+export const OPENING = 'Give every goat 4 squares. You have one roll of fence.'
 export const OPENINGS = {
   1: OPENING,
-  2: 'One shape has room for every goat. Find it.',
-  3: 'The barn is one side. Fence in a patch for every goat.',
-  4: 'Set the far side, then pick a roll that fits round.',
-  5: 'Goats left, sheep right. A patch for every one.',
+  2: 'One roll of fence. Only one size has room for every goat.',
+  3: 'The barn is one side. Fence in 4 squares for every goat.',
+  4: 'Slide the fence to the right size, then pick its roll.',
+  5: 'Goats left, sheep right. Give each one enough squares.',
 } as const
 export function openingOf(p: Pen): string {
   const [a, b] = [herdAt(p, 0).who, herdAt(p, 1).who]
@@ -51,8 +51,9 @@ export function openingOf(p: Pen): string {
     Goats: big(more(a)),
     goat: one(a),
     sheep: more(b),
+    '4': String(NEEDS[a]),
   }
-  return OPENINGS[p.level].replace(/Goats|goat|sheep/g, (w) => said[w] ?? w)
+  return OPENINGS[p.level].replace(/Goats|goat|sheep|4/g, (w) => said[w] ?? w)
 }
 
 // ── what Wangari says (§3) ──
@@ -84,13 +85,15 @@ export const SQUARE = 'Each square is 1 yard by 1 yard'
 export const WALL = 'Barn wall. No fence needed here'
 export const ORDER = ['Every paddock here has to be exactly', 'square yards'] as const
 export const PICK = 'Pick a roll of fence'
-export const ROUND = 'The fence goes all the way round'
+export const ROUND = 'The fence goes all the way round, along the hedge too'
+/** PB-20: beside the roll. */
+export const MIDDLE = 'The middle fence is off the same roll'
 export const ofYards = (n: number, all: number): string => `${String(n)} of ${String(all)} yards`
 export const herdOf = ({ who, n }: Herd): string => `${String(n)} ${n === 1 ? one(who) : more(who)}`
 /** In two rows. */
 export const needOf = ({ who }: Herd): readonly [string, string] => [
   `Each ${one(who)} needs`,
-  `${String(NEEDS[who])} squares`,
+  `${String(NEEDS[who])} squares of grass`,
 ]
 export const yardsOf = (n: number): string => `${String(n)} ${n === 1 ? 'yard' : 'yards'}`
 
@@ -136,14 +139,14 @@ const squares = (n: number): string => `${String(n)} ${n === 1 ? 'square' : 'squ
 export const NAME = {
   job(p: Pen): string {
     if (p.job === 'sized')
-      return `The paddock has to be exactly ${String(p.area)} square yards. The hedge on its near side is ${yardsOf(p.side)} long. The rolls have ${listed(p.rolls.map(String))} yards. ${ROUND}.`
+      return `The paddock has to be exactly ${String(p.area)} square yards. The hedge along one side is ${yardsOf(p.side)} long. The rolls have ${listed(p.rolls.map(String))} yards. ${ROUND}.`
     const all = p.herds.map((h) => `${herdOf(h)}. ${needOf(h).join(' ')}.`).join(' ')
     const field = `The roll has ${yardsOf(p.roll)} of fence.`
-    return `${all} ${field}${p.job === 'wall' ? ` ${WALL}.` : ''}`
+    return `${all} ${field}${p.job === 'wall' ? ` ${WALL}.` : p.job === 'two' ? ` ${MIDDLE}.` : ''}`
   },
   made(p: Pen, w: Work, turned = false): string {
     if (p.job === 'sized')
-      return `The far side is ${yardsOf(w.far)} from the hedge.${w.pick === null ? '' : ` The roll has ${yardsOf(rollOf(p, w))}.`}`
+      return `The fence is ${yardsOf(w.far)} from the hedge.${w.pick === null ? '' : ` The roll has ${yardsOf(rollOf(p, w))}.`}`
     const [a, b] = turned ? [w.h, w.w] : [w.w, w.h]
     const halves =
       p.job === 'two'
@@ -171,7 +174,7 @@ export const NAME = {
       .map((h, i) => {
         const cols = p.job === 'two' ? (i === 0 ? w.mid : w.w - w.mid) : w.w
         const [rows, across] = turned ? [cols, w.h] : [w.h, cols]
-        return `${String(rows)} rows of ${String(across)} is ${squares(got[i] ?? 0)}. ${String(n[i] ?? 0)} of ${herdOf(h)} ${n[i] === 1 ? 'has' : 'have'} a patch.`
+        return `${String(rows)} rows of ${String(across)} is ${squares(got[i] ?? 0)}. ${String(n[i] ?? 0)} of ${herdOf(h)} ${n[i] === 1 ? 'has' : 'have'} enough grass.`
       })
       .join(' ')
   },

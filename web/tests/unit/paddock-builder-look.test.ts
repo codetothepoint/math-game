@@ -1,8 +1,8 @@
 // Where things are in Paddock Builder, in every window (specs/stalls/w04-fair-shops.md FR-03, specs/stalls/w04-octus-shops.md SH-31).
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { holdsBoth } from '../../src/stalls/paddock-builder/field.ts'
-import { gripAt, midGrip, place } from '../../src/stalls/paddock-builder/plan.ts'
-import { ROUNDS } from '../../src/stalls/paddock-builder/rounds.ts'
+import { hedgeBox } from '../../src/stalls/paddock-builder/ground.ts'
+import { gripAt, midGrip, place, plan } from '../../src/stalls/paddock-builder/plan.ts'
+import { allowed, ROUNDS } from '../../src/stalls/paddock-builder/rounds.ts'
 import { SQUARE } from '../../src/stalls/paddock-builder/words.ts'
 import { LEVELS } from '../../src/stalls/shop/climb.ts'
 import type { Rect } from '../../src/stalls/shop/kind.ts'
@@ -22,7 +22,11 @@ describe('where things are (FR-03, SH-31)', () => {
     it(`nothing lies over what is dragged, or comes near it, all along its way (${name})`, () => {
       const [W, H] = window
       for (const level of LEVELS)
-        for (const p of level === 4 ? ROUNDS.pool(4) : [penOf(level)]) {
+        for (const p of level === 4
+          ? ROUNDS.pool(4)
+          : level === 3
+            ? ROUNDS.pool(3)
+            : [penOf(level)]) {
           const q = planOf(p, window)
           const at = place(q.view, shapeOf(W, H))
           const { field: f, ground: d } = q
@@ -38,8 +42,12 @@ describe('where things are (FR-03, SH-31)', () => {
                   roll: q.roll,
                   ...Object.fromEntries(q.herds.map((r, i) => [`herd ${String(i)}`, r])),
                 }),
-            ...(p.job === 'sized' || (q.wall && holdsBoth(q.wall))
-              ? {}
+            ...(q.wall ? { barn: { ...q.wall, h: q.wall.h - 12 } } : {}),
+            ...(p.job === 'sized'
+              ? {
+                  hedge: hedgeBox(d, p.side),
+                  ...(q.wait ? { animals: q.wait } : {}),
+                }
               : { label: { x: q.label.x - label - 19, y: q.label.y - 12, w: label + 19, h: 15 } }),
           }
           const moving: Rect[] = []
@@ -58,6 +66,7 @@ describe('where things are (FR-03, SH-31)', () => {
           else
             for (let c = 1; c <= f.cols; c++)
               for (let r = 1; r <= f.rows; r++) {
+                if (!allowed(p, ...(f.turned ? ([r, c] as const) : ([c, r] as const)))) continue
                 moving.push(round(gripAt(f, c, r)))
                 if (p.job === 'two' && c < f.cols) moving.push(round(midGrip(f, c, r)))
               }
@@ -107,4 +116,33 @@ describe('where things are (FR-03, SH-31)', () => {
         }
       }
   }, 20_000)
+  it('PB-06: nothing moves or changes its size for an open notepad', () => {
+    for (const window of Object.values(ALL))
+      for (const level of LEVELS) {
+        const p = penOf(level)
+        const q = planOf(p, window)
+        const at = place(q.view, shapeOf(...window))
+        const play = { ...at.play, x: at.play.x + 200, w: at.play.w / 2, h: at.play.h / 2 }
+        const { view } = q
+        expect(plan({ shape: shapeOf(...window), view, play, corner: at.corner }, p)).toEqual(q)
+      }
+  })
+  it('PB-20: the two grips never touch, and the middle fence’s hangs under the grass', () => {
+    for (const window of Object.values(ALL)) {
+      const { field: f } = planOf(penOf(5), window)
+      for (let r = 1; r <= f.rows; r++) {
+        const [a, b] = [gripAt(f, 6, r), midGrip(f, 5, r)]
+        expect(Math.hypot(a.x - b.x, a.y - b.y), String(window)).toBeGreaterThan(44)
+        expect(b.y - 24).toBeGreaterThan(f.y + r * f.s)
+      }
+    }
+  })
+  it('PB-19: the animals stand by over the paddock in the owner’s windows, unless the hedge is too long', () => {
+    for (const window of Object.values(ALL)) {
+      expect(planOf(penOf(4), window).wait, String(window)).not.toBeNull()
+      const long = ROUNDS.pool(4).find((p) => p.side === 12)
+      const q = planOf(long!, window)
+      if (q.wait) expect(q.wait.h).toBeGreaterThanOrEqual(40)
+    }
+  })
 })

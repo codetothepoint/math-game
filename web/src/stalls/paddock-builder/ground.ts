@@ -1,21 +1,22 @@
-// Level 4's paddock (specs/stalls/w04-paddock-builder.md PB-19): bare grass, a hedge for its near side, a rule along its foot, and a far side
-// that is pulled along that.
+// Level 4's paddock (specs/stalls/w04-paddock-builder.md PB-19): a hedge at its left, a rule along its foot, a side that is pulled along that,
+// and light pickets where the rest of the fence will be.
 import { box, INK, oval, path } from '../../town-games/draw.ts'
 import { widthOf } from '../bakery/view/writing.js'
 import type { Rect } from '../shop/kind.ts'
-import { GIVEN, MADE, sign, words } from '../shop/look.ts'
-import { at } from './beasts.ts'
-import { down, post, tag, yards } from './fence.ts'
+import { GIVEN, MADE, sign } from '../shop/look.ts'
+import { across, down, post, WIRE, WOOD } from './fence.ts'
 import type { Ground } from './plan.ts'
 import { RULE } from './rounds.ts'
 import { yardsOf } from './words.ts'
 
 const f = (v: number): string => String(Math.round(v * 10) / 10)
 
-/** The hedge, so many yards long, its right side at x. */
+/** How far behind the fence's own line the hedge is. */
+const BEHIND = 9
+/** The hedge, so many yards long, a little to the left of where the fence goes. */
 export function hedge(g: Ground, long: number): string {
   const [h, w] = [long * g.s, 24]
-  const [x, y] = [g.x - w, g.foot - h]
+  const [x, y] = [g.x - BEHIND - w, g.foot - h]
   let right = ''
   let left = ''
   const n = Math.max(4, Math.round(h / 15))
@@ -42,17 +43,23 @@ export function hedge(g: Ground, long: number): string {
     buds
   )
 }
-/** Its length, on it. */
+/** Where its length stands. */
+export function hedgeBox(g: Ground, long: number): Rect {
+  const [w, h] = [widthOf('yards', 14, 700) + 12, 40]
+  const right = Math.min(g.x - BEHIND - 8, g.x + g.s - 34)
+  return { x: right - w, y: g.foot - (long * g.s) / 2 - h / 2, w, h }
+}
+/** Its length, in two rows at its left, clear of the grip even where that is nearest. */
 export function hedgeTag(g: Ground, long: number): string {
-  const text = yardsOf(long)
-  const w = widthOf(text, 14, 700) + 11
-  const [x, y] = [g.x - 22, g.foot - (long * g.s) / 2]
+  const r = hedgeBox(g, long)
+  const [x, y] = [r.x + r.w / 2, r.y + r.h / 2]
   return (
-    box(x - w / 2, y - 11, w, 22, 7, { fill: '#fffef8', ink: '#235f2c', w: 2.4 }) +
-    sign(x, y, text, 14, GIVEN)
+    box(r.x, r.y, r.w, r.h, 8, { fill: '#fffef8', ink: '#235f2c', w: 2.4 }) +
+    sign(x, y - 8.4, String(long), 17, GIVEN) +
+    sign(x, y + 9, 'yards', 14, GIVEN)
   )
 }
-/** The ground as far as the rule goes, and what of it is between the hedge and the far side. */
+/** The grass between the hedge and the side that is pulled. All beyond it is only the lawn. */
 export function bare(g: Ground, long: number, far: number): string {
   const [w, h] = [far * g.s, long * g.s]
   const y = g.foot - h
@@ -65,19 +72,9 @@ export function bare(g: Ground, long: number, far: number): string {
     ]
     tufts += `M${f(g.x + a)} ${f(y + b)}q-2.6 -2.6 -3.4 -6.4m3.4 6.4v-9m0 9q2.6 -2.6 3.4 -6.4`
   }
-  return (
-    box(g.x, y, RULE * g.s, h, 2, { fill: '#b9e694', w: 0 }) +
-    path(`M${f(g.x)} ${f(y)}h${f(RULE * g.s)}v${f(h)}h${f(-RULE * g.s)}`, {
-      ink: '#fdfff6',
-      w: 3,
-      more: 'stroke-dasharray="9 8"',
-    }) +
-    box(g.x, y, w, h, 0, { fill: '#5fba46', w: 0 }) +
-    path(tufts, { ink: '#3c8f2c', w: 1.7 }) +
-    path(`M${f(g.x)} ${f(y)}h${f(w)}M${f(g.x)} ${f(g.foot)}h${f(w)}`, { ink: '#3f8a2d', w: 2.6 })
-  )
+  return box(g.x, y, w, h, 0, { fill: '#5fba46', w: 0 }) + path(tufts, { ink: '#3c8f2c', w: 1.7 })
 }
-/** The rule from the hedge on, marked in yards. */
+/** The rule from the hedge on, marked in yards. What it measures in is on an end of its own, before the 0. */
 export function rule(g: Ground, far: number): string {
   const [y, h] = [g.foot + 7, 26]
   let small = ''
@@ -91,25 +88,86 @@ export function rule(g: Ground, far: number): string {
       names += sign(x, y + 17.4, String(i), 13.4, INK)
     }
   }
-  const left = g.x + 2.5 * g.s
+  const [from, end] = [g.x - 62, g.x - 11]
+  const right = g.x + RULE * g.s + 11
   return (
-    box(g.x - 9, y, RULE * g.s + 18, h, 5, { fill: '#ffe49a', ink: '#8a5a10', w: 2.6 }) +
+    box(from, y, right - from, h, 5, { fill: '#ffe49a', w: 0 }) +
+    path(`M${f(end)} ${f(y)}H${f(from + 5)}q-5 0 -5 5v${f(h - 10)}q0 5 5 5H${f(end)}Z`, {
+      fill: '#8a5a10',
+      w: 0,
+    }) +
     box(g.x, y + 1.6, far * g.s, 5.4, 0, { fill: '#7cc1ff', w: 0 }) +
+    box(from, y, right - from, h, 5, { ink: '#8a5a10', w: 2.6 }) +
     path(small + big, { ink: '#5a3a08', w: 1.8 }) +
     names +
-    sign(left, y + 17.4, 'yards', 13.4, '#7a4a08')
+    sign((from + end) / 2, y + h / 2, 'yards', 14, '#fff4d2')
   )
 }
-/** The far side: a fence as long as the hedge, with its number on it. */
-export function farSide(g: Ground, long: number, far: number, n: number): string {
+/**
+ * The fence round the paddock from `a` to `b` yards of the way: down along the hedge first, along the rule, up the other side, and back
+ * along the top. `back` is behind who is in it.
+ */
+export function stretch(
+  g: Ground,
+  long: number,
+  far: number,
+  a: number,
+  b: number,
+): { back: string; front: string } {
+  const { x, foot, s } = g
+  const [top, right] = [foot - long * s, x + far * s]
+  const part = (from: number, most: number): readonly [number, number] => {
+    const [p, q] = [a - from, b - from].map((v) => Math.max(0, Math.min(most, v)))
+    return [p ?? 0, (q ?? 0) - (p ?? 0)]
+  }
+  const [p, q, u, v] = [
+    part(0, long),
+    part(long, far),
+    part(long + far, long),
+    part(2 * long + far, far),
+  ]
+  const at = (n: number): boolean => a <= n && b >= n && b > a
+  return {
+    back:
+      (at(0) ? post(x, top, s) : '') +
+      (at(2 * long + far) ? post(right, top, s) : '') +
+      across(right - (v[0] + v[1]) * s, top, v[1], s),
+    front:
+      down(x, top + p[0] * s, p[1], s) +
+      down(right, foot - (u[0] + u[1]) * s, u[1], s) +
+      across(x + q[0] * s, foot, q[1], s) +
+      (at(long) ? post(x, foot + 1, s) : '') +
+      (at(long + far) ? post(right, foot + 1, s) : ''),
+  }
+}
+/** The fence's own colors, much lighter. */
+const LIGHT: Readonly<Record<string, string>> = {
+  [WOOD.fill]: '#fff8e6',
+  [WOOD.edge]: '#b39468',
+  [WOOD.post]: '#f3e0bd',
+  [WIRE]: '#bcc4c4',
+  '#eab377': '#fffaf0',
+}
+/** What of the fence isn't there yet, in light pickets. `done`: how many yards of it are. */
+export function pale(
+  g: Ground,
+  long: number,
+  far: number,
+  done = 0,
+): { back: string; front: string } {
+  const { back, front } = stretch(g, long, far, done, 2 * (long + far))
+  const light = (s: string): string => s.replace(/#[0-9a-f]{6}/g, (c) => LIGHT[c] ?? c)
+  return { back: light(back), front: light(front) }
+}
+/** The side that is pulled, as long as the hedge, and where it stands on the rule. */
+export function farSide(g: Ground, long: number, far: number): string {
   const x = g.x + far * g.s
   const y = g.foot - long * g.s
   return (
     post(x, y, g.s) +
     down(x, y, long, g.s) +
     post(x, g.foot + 2, g.s) +
-    path(`M${f(x)} ${f(g.foot + 3)}l-5 6h10Z`, { fill: MADE, ink: MADE, w: 1 }) +
-    tag(x, y - 6, n, 14)
+    path(`M${f(x)} ${f(g.foot + 3)}l-5 6h10Z`, { fill: MADE, ink: MADE, w: 1 })
   )
 }
 /** − and +, and the number between them. */
@@ -141,4 +199,3 @@ export function stepper(
     press(more, true, can[1])
   )
 }
-export { at, words, yards }

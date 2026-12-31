@@ -3,7 +3,10 @@
 import { box, INK, oval, path } from '../../town-games/draw.ts'
 import { widthOf } from '../bakery/view/writing.js'
 import { MADE, sign } from '../shop/look.ts'
+import type { Point } from '../../town-games/stage.ts'
 import type { Rect } from '../shop/kind.ts'
+import { head } from './beasts.ts'
+import type { Beast } from './rounds.ts'
 
 const f = (v: number): string => String(Math.round(v * 10) / 10)
 export const WOOD = {
@@ -13,7 +16,7 @@ export const WOOD = {
   dark: '#d9a35f',
   post: '#d08a45',
 }
-const WIRE = '#6b7683'
+export const WIRE = '#6b7683'
 
 /** A picket on its foot at x, y. */
 const slat = (x: number, y: number, w: number, h: number): string =>
@@ -101,22 +104,28 @@ export function round(
   }
 }
 
+/** How far a roll goes up, down, left and right of the middle of its board, with its loose end. */
+export const ROLL = { up: 66, low: 18, left: 39, right: 59 } as const
 /**
- * PB-02: a roll of it standing on its spindle, its foot at 0, 0: about 70 wide with its loose end, and 82 high. `q`: how much of it is left,
- * from 0 to 1. With none it is the bare spindle.
+ * PB-02: a roll of it standing on a round board, the board's middle at 0, 0: about 80 wide with its loose end. `q`: how much of it is
+ * left, from 0 to 1. With none there is only the board and the wooden post that it was wound on.
  */
 export function roll(q: number, loose = true): string {
   const high = 52
-  const r = q > 0 ? 11 + 21 * Math.sqrt(q) : 0
+  const r = q > 0 ? 12 + 20 * Math.sqrt(q) : 0
   const flat = 0.36
-  const base =
-    oval(0, 2, 24, 8.6, { fill: '#8d9aa8', w: 2.8 }) +
-    oval(0, 0.4, 24, 8.6, { fill: '#b9c6d2', w: 2.8 })
-  const pole = (from: number): string =>
-    box(-4, -78, 8, 78 - from, 3.4, { fill: '#8d9aa8', w: 2.8 }) +
-    path(`M-1 -73V${f(-from - 4)}`, { ink: '#dbe5ed', w: 2 }) +
-    oval(0, -78, 6.4, 5, { fill: '#d9402f', w: 2.8 })
-  if (r <= 0) return base + pole(2)
+  const wood = { fill: '#b9794a', ink: '#5f3617', w: 2.6 }
+  const board =
+    path('M-37 0V4A37 12.6 0 0 0 37 4V0Z', wood) +
+    oval(0, 0, 37, 12.6, { ...wood, fill: '#d79a62' }) +
+    path('M-25 -4.4Q0 -9.4 25 -4.4M-29 2.4Q0 9.4 29 2.4', { ink: '#bd7f4a', w: 1.8 })
+  if (r <= 0)
+    return (
+      board +
+      path('M-7 0V-52H7V0A7 2.6 0 0 1 -7 0Z', { ...wood, fill: WOOD.post }) +
+      path('M-3 -46V-4', { ink: '#eab377', w: 2.6 }) +
+      oval(0, -52, 7, 2.8, { ...wood, fill: '#f0c08a' })
+    )
   const top = -high - 4
   // The outside, picket by picket, each narrower towards the edge.
   const many = Math.max(7, Math.round(r / 2.5))
@@ -137,8 +146,10 @@ export function roll(q: number, loose = true): string {
   }
   // The turns on top, seen from a little above.
   let turns = ''
-  for (let t = r - 4.4; t > 7; t -= 4.6)
+  for (let t = r - 4.4; t > 8; t -= 4.6)
     turns += oval(0, top + 5, t, t * flat, { ink: WOOD.edge, w: 1.9 })
+  // The end of the post it is wound on, no higher than itself.
+  turns += oval(0, top + 5, 6, 2.6, { fill: '#f0c08a', ink: '#5f3617', w: 2 })
   const end = loose
     ? [0, 1, 2]
         .map((i) =>
@@ -155,11 +166,10 @@ export function roll(q: number, loose = true): string {
       )
     : ''
   return (
-    base +
+    board +
     end +
     oval(0, top + 5, r, r * flat, { fill: WOOD.dark, ink: WOOD.edge, w: 2.4 }) +
     turns +
-    pole(high + 2) +
     path(
       `M${f(-r)} -3A${f(r)} ${f(r * flat)} 0 0 0 ${f(r)} -3V${f(-high + 2)}A${f(r)} ${f(r * flat)} 0 0 1 ${f(-r)} ${f(-high + 2)}Z`,
       { fill: WOOD.dark, ink: WOOD.edge, w: 2.2 },
@@ -195,6 +205,23 @@ export function tag(x: number, y: number, n: number, size = 15): string {
     sign(x, y, yards(n), size, MADE)
   )
 }
+/** PB-20: the same with the face of the kind whose side it is, for the two halves of a paddock. */
+export const plateWide = (n: number, size: number): number => tagWide(n, size) + size * 2
+export function plate(x: number, y: number, who: Beast | undefined, n: number, size = 15): string {
+  const [w, h, r] = [plateWide(n, size), size * 1.46, size * 1.08]
+  const left = x - w / 2
+  return (
+    box(left + r, y - h / 2, w - r, h, h * 0.36, { fill: '#fffef8', ink: MADE, w: 2.4 }) +
+    sign(x + size, y, yards(n), size, MADE) +
+    oval(left + r, y, r, r, { fill: '#8fd0ff', ink: MADE, w: 2.4 }) +
+    (who
+      ? `<g transform="translate(${f(left + r)} ${f(y)}) scale(${(size * 0.05).toFixed(3)})">${head(who)}</g>`
+      : '')
+  )
+}
+/** PB-20: what the grip of the middle fence hangs on, from the paddock's foot down. */
+export const hanger = (to: Point, foot: number): string =>
+  box(to.x - 4, foot - 4, 8, to.y - foot, 3, { fill: WOOD.post, ink: WOOD.edge, w: 2.4 })
 /** A card of the stall's own: cream paper in a wooden frame. */
 export const card = (r: Rect, ink = '#8a5426'): string =>
   box(r.x + 2, r.y + 5, r.w, r.h, 12, { fill: 'rgba(45,70,20,.3)', w: 0 }) +

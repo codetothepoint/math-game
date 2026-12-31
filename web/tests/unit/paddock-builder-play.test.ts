@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { gripAt, midGrip } from '../../src/stalls/paddock-builder/plan.ts'
 import { onShelf } from '../../src/stalls/paddock-builder/cards.ts'
 import { cost, START, startOf, type Work } from '../../src/stalls/paddock-builder/rounds.ts'
-import { NAME, SQUARE } from '../../src/stalls/paddock-builder/words.ts'
+import { MIDDLE, NAME, SQUARE } from '../../src/stalls/paddock-builder/words.ts'
 import type { Level } from '../../src/stalls/shop/climb.ts'
 import {
   ALL,
@@ -165,7 +165,7 @@ describe('pulling the corner (PB-01 to PB-03)', () => {
     expect(art(g)).toContain('3 yd')
     expect(made(g)).toMatchObject({ w: 3, h: 4 })
   })
-  it('PB-02: the roll gets thinner as the paddock grows, and is a bare spindle in the end', () => {
+  it('PB-02: the roll gets thinner as the paddock grows, and is a plain post on its board in the end', () => {
     const pickets = (w: number, h: number): number => {
       const g = stand(1, WINDOWS.wide, { w, h })
       const all = [...g.root.querySelectorAll('#art path')].filter(
@@ -264,7 +264,8 @@ describe('a field too big to count (PB-19)', () => {
       slow(g, [d.x + 2 * d.s + 5, d.foot - 6], [d.x + 13 * d.s + 5, mid], true)
       expect(made(g)).toMatchObject({ far: 13 })
       expect(art(g)).toContain('13 yards')
-      expect(art(g)).toContain('13 yd')
+      // PB-19: it is there once.
+      expect(art(g).filter((t) => /^13\b/.test(t))).toEqual(['13 yards'])
       g.tap([less.x + less.w / 2, less.y + less.h / 2])
       g.press(NAME.less)
       expect(made(g).far).toBeLessThan(13)
@@ -299,11 +300,58 @@ describe('a field too big to count (PB-19)', () => {
     }
     g.press(NAME.more)
     expect(made(g)).toMatchObject({ far: 10 })
-    expect(g.said()).toContain('The far side is 10 yards from the hedge.')
+    expect(g.said()).toContain('The fence is 10 yards from the hedge.')
     g.tap([less.x + 20, less.y + 20])
     expect(made(g)).toMatchObject({ far: 9 })
     g.tap([more.x + 20, more.y + 20])
     expect(made(g)).toMatchObject({ far: 10 })
+  })
+})
+
+describe('plain to somebody new (TS-61)', () => {
+  const svg = (g: Stand): string => g.root.getElementById('art')!.innerHTML
+  it('PB-02: no red knob on a roll, full or used up', () => {
+    for (const [level, work] of [
+      [1, null],
+      [1, { w: 5, h: 5 }],
+      [4, null],
+    ] as const) {
+      const g = stand(level, WINDOWS.wide, work)
+      expect(svg(g)).not.toContain('#d9402f')
+      g.game.stop()
+    }
+  })
+  it('PB-18: what a square is stands on the field’s edge, and the barn has its one notice', () => {
+    const g = stand(3, WINDOWS.wide)
+    const { field: f, label, wall } = planOf(penOf(3), WINDOWS.wide)
+    expect(art(g).filter((t) => t === SQUARE)).toHaveLength(1)
+    expect(label.y).toBeGreaterThan(f.y + f.rows * f.s)
+    expect(label.y).toBeLessThan(f.y + f.rows * f.s + 24)
+    expect(wall!.h).toBeGreaterThanOrEqual(48)
+    expect(art(g).filter((t) => t.startsWith('Barn'))).toHaveLength(1)
+  })
+  it('PB-19: light pickets stand where the rest of the fence will be, as far as the paddock goes', () => {
+    const light = (far: number): number => {
+      const g = stand(4, WINDOWS.wide, { far })
+      const n = [...g.root.querySelectorAll('#art path[fill="#fff8e6"]')]
+        .map((e) => (e.getAttribute('d')!.match(/M/g) ?? []).length)
+        .reduce((a, b) => a + b, 0)
+      // No frame round ground that isn't the paddock's.
+      expect(svg(g)).not.toContain('stroke-dasharray')
+      expect(art(g).filter((t) => t === 'yards')).toHaveLength(2) // the hedge's and the rule's
+      g.game.stop()
+      return n
+    }
+    const [a, b] = [light(3), light(9)]
+    expect(a).toBeGreaterThan(20)
+    expect(b).toBeGreaterThan(a)
+  })
+  it('PB-20: the faces of both kinds stand over their halves, and the roll says the middle fence is off it', () => {
+    const g = stand(5, WINDOWS.wide)
+    const yards = [...g.root.querySelectorAll('#art text')].filter((t) => t.textContent === '2 yd')
+    expect(yards).toHaveLength(3)
+    expect(svg(g).match(/fill="#8fd0ff"/g)).toHaveLength(2)
+    expect(art(g).filter((t) => t === MIDDLE)).toHaveLength(1)
   })
 })
 
