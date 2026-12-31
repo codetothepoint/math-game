@@ -1,4 +1,4 @@
-// specs/stalls/w04-town-hall-errands.md §3 and §5: every word the Harvest Festival shows or a screen reader reads.
+// specs/stalls/w04-town-hall-errands.md §2, §3 and §5: every word the Harvest Festival shows or a screen reader reads.
 import type { LessonPage } from '../bakery/logic/copy.ts'
 import type { Bit } from '../shop/board.ts'
 import {
@@ -66,7 +66,7 @@ export const wareName = ({ need, size }: Ware): string =>
   need === 'seat' ? `${String(size)} seats` : `${String(size)} slices`
 export const coins = (n: number): string => many(n, 'coin')
 export const purseLine = (n: number, all: number): string => coins(n) + (n === all ? '' : ' left')
-export const PEOPLE = { grown: 'grown-ups', child: 'children' } as const
+const PEOPLE = { grown: 'grown-ups', child: 'children' } as const
 export const loadName = ({ size, who }: Load): string => `${String(size)} ${PEOPLE[who]}`
 export const eatsLine = ({ eats }: Load): string => `eat ${many(eats, 'slice')} each`
 export const leftLine = (n: number, how: Load['how']): string =>
@@ -173,6 +173,9 @@ export const NAME = {
     return [
       ...f.groups.map((g) => groupLines(g).join(' ').replace(' like this,', ' with')),
       noteOf(f),
+      ...f.loads.map(
+        (l) => `${many(l.wait, l.how)} of ${loadName(l)}, who ${eatsLine(l)}, can be invited`,
+      ),
       here.length ? `Here already: ${here.join(', ')}` : '',
       f.job === 'invite' ? '' : `Your purse has ${coins(f.purse)}`,
     ]

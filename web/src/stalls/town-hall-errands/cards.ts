@@ -1,4 +1,4 @@
-// The cards round the lawn (specs/stalls/w04-town-hall-errands.md §3): who is coming, the purse, and what there is to tap.
+// The cards round the lawn (specs/stalls/w04-town-hall-errands.md §2): who is coming, the purse, and what there is to tap.
 import { widthOf, wrap } from '../bakery/view/writing.js'
 import type { Rect } from '../shop/kind.ts'
 import { box } from '../../town-games/draw.ts'
@@ -59,7 +59,7 @@ function heading(
 }
 
 /** In as many rows as it needs, and no row much shorter than the rest. */
-function evenRows(t: string, w: number, size: number): string[] {
+export function evenRows(t: string, w: number, size: number): string[] {
   const n = wrap(t, w, size).length
   let best = w
   for (let less = w; less > w * 0.4 && wrap(t, less, size).length === n; less -= 6) best = less
@@ -108,7 +108,7 @@ function groupIn(g: Group, i: number, r: Rect, size: number, brief = false): str
     )
   }
   const text = lines.length * s * 1.16
-  const k = Math.min(0.95, (r.w - 6) / art.w, (r.h - text - 4) / art.h)
+  const k = Math.min(1.15, (r.w - 6) / art.w, (r.h - text - 4) / art.h)
   // A picture too small to count is no picture: the words take one row then.
   if (k < LEAST && !brief) return groupIn(g, i, r, size, true)
   const y = r.y + (r.h - text - art.h * k) / 2 + art.h * k - 3
@@ -195,12 +195,12 @@ export const shelfCard = (f: Festival, p: Plan): string =>
   )
 const face = (r: Rect): string => box(r.x, r.y, r.w, r.h, 12, { fill: '#fffdf6', ink: EDGE, w: 3 })
 /** How the cards of the market are written: letters as big on every one of them as they can be on the narrowest. */
-export interface Tag {
+interface Lettering {
   readonly size: number
   /** In the narrowest windows the coin beside a price says what it is, without the word. */
   readonly word: boolean
 }
-export function tagOf(wares: readonly Ware[], all: readonly Rect[], p: Plan): Tag {
+export function letteringOf(wares: readonly Ware[], all: readonly Rect[], p: Plan): Lettering {
   const at = (word: boolean): number =>
     Math.min(
       ...wares.map((w, i) => {
@@ -212,10 +212,10 @@ export function tagOf(wares: readonly Ware[], all: readonly Rect[], p: Plan): Ta
       }),
     )
   const size = at(true)
-  return size < p.small * 0.92 ? { size: at(false), word: false } : { size, word: true }
+  return size < p.small ? { size: at(false), word: false } : { size, word: true }
 }
 /** `can`: whether the purse has enough for it. */
-export function wareCard(w: Ware, r: Rect, { size, word }: Tag, can: boolean): string {
+export function wareCard(w: Ware, r: Rect, { size, word }: Lettering, can: boolean): string {
   const a = wareArt(w)
   const [name, cost] = [wareName(w), word ? coins(w.cost) : String(w.cost)]
   const text = size * 2.7
@@ -233,41 +233,82 @@ export function wareCard(w: Ware, r: Rect, { size, word }: Tag, can: boolean): s
     '</g>'
   )
 }
-export function loadCard(l: Load, i: number, waits: number, r: Rect, p: Plan): string {
-  const a = loadArt(l, i * 4)
-  const [who, eats, left, short] = [
-    loadName(l),
-    eatsLine(l),
-    leftLine(waits, l.how),
-    leftShort(waits),
-  ]
+/** The cards of the guests to invite, all of them set out alike. */
+export function loadCards(
+  all: readonly Load[],
+  waits: readonly number[],
+  spots: readonly Rect[],
+  p: Plan,
+): string {
+  const r = spots[0]
+  if (!r) return ''
   const full = p.small * 1.06
-  // Where it is wide and low the words are beside the picture. Where it is narrow and low, only how many are left is.
-  const beside = r.h < p.small * 7 && r.w > p.small * 15
-  const tight = !beside && (r.h - full * 3.5 - 12) / a.h < 0.62
-  // And in the lowest windows there are only words.
-  if (tight && (r.h - full * 2.35 - 12) / a.h < 0.25) {
-    const s = Math.min(
-      (full * (r.w - 28)) / widthOf(who + short, full, 700),
-      fitted(eats, full, r.w - 20),
-      r.h / 2.6,
-    )
+  const said = all.map((l, i) => {
+    const n = waits[i] ?? 0
+    return { who: loadName(l), eats: eatsLine(l), left: leftLine(n, l.how), short: leftShort(n) }
+  })
+  const smallest = (room: (t: (typeof said)[number]) => readonly [string, number][]): number =>
+    Math.min(...said.flatMap((t) => room(t).map(([text, w]) => fitted(text, full, w))))
+  const beside = smallest(({ who, eats, left }) =>
+    [who, eats, left].map((t) => [t, r.w * 0.5 - 12]),
+  )
+  const under = smallest(({ who, eats }) => [who, eats].map((t) => [t, r.w - 16]))
+  // How high somebody in a wagon is, and how much of that there is room for under so many rows of words.
+  const share = (rows: number): number => (r.h - full * rows - 12) / 92
+  // Where the cards are low the words are beside the picture, or if they are narrow too, how many are left is. In the lowest
+  // there are only words.
+  const look =
+    share(3.5) >= 0.5
+      ? 'under'
+      : beside >= p.small
+        ? 'beside'
+        : share(2.35) >= 0.25
+          ? 'corner'
+          : 'words'
+  const size =
+    look === 'beside'
+      ? beside
+      : look === 'under'
+        ? Math.min(
+            under,
+            smallest(({ left }) => [[left, r.w - 16]]),
+          )
+        : look === 'corner'
+          ? under
+          : Math.min(
+              under,
+              r.h / 2.6,
+              smallest(({ who, short }) => [[who + short, r.w - 28]]),
+            )
+  return all
+    .map((l, i) => {
+      const [at, text] = [spots[i], said[i]]
+      if (!at || !text) return ''
+      const can = (waits[i] ?? 0) > 0
+      return `<g opacity="${can ? '1' : '.55'}">${face(at)}${loadCard(loadArt(l, i * 4), text, at, size, look)}</g>`
+    })
+    .join('')
+}
+function loadCard(
+  a: Piece,
+  { who, eats, left, short }: Readonly<Record<'who' | 'eats' | 'left' | 'short', string>>,
+  r: Rect,
+  size: number,
+  look: 'under' | 'beside' | 'corner' | 'words',
+): string {
+  const right = (t: string, y: number): string => words(r.x + r.w - 10, y, size, t, SOFT, 'end')
+  if (look === 'words') {
     const y = r.y + r.h / 2
     return (
-      `<g opacity="${waits > 0 ? '1' : '.55'}">` +
-      face(r) +
-      words(r.x + 10, y - s * 0.24, s, who) +
-      words(r.x + r.w - 10, y - s * 0.24, s, short, SOFT, 'end') +
-      words(r.x + 10, y + s * 0.96, s, eats, BERRY) +
-      '</g>'
+      words(r.x + 10, y - size * 0.24, size, who) +
+      right(short, y - size * 0.24) +
+      words(r.x + 10, y + size * 0.96, size, eats, BERRY)
     )
   }
+  const beside = look === 'beside'
   const room = beside ? r.w * 0.5 : r.w
-  const size = Math.min(
-    ...[who, eats, ...(tight ? [] : [left])].map((t) => fitted(t, full, room - 12)),
-  )
-  const corner = tight ? widthOf(short, size, 700) + 10 : 0
-  const text = beside ? 0 : size * (tight ? 2.35 : 3.5)
+  const corner = look === 'corner' ? widthOf(short, size, 700) + 10 : 0
+  const text = beside ? 0 : size * (corner ? 2.35 : 3.5)
   const k = Math.min(1, (room - 14 - corner) / a.w, (r.h - text - 12) / a.h)
   const x = beside ? r.x + room + 4 : r.x + r.w / 2
   const top = beside ? r.y + r.h / 2 - size * 1.75 : r.y + r.h - text - 4
@@ -275,14 +316,9 @@ export function loadCard(l: Load, i: number, waits: number, r: Rect, p: Plan): s
     words(x, top + size * (0.95 + j * 1.14), size, t, fill, beside ? 'start' : 'middle')
   const mid = r.y + (r.h - text) / 2
   return (
-    `<g opacity="${waits > 0 ? '1' : '.55'}">` +
-    face(r) +
     at(r.x + (room - corner) / 2, mid + (a.h * k) / 2 + 2, a.svg, k) +
     line(who, 0, BROWN) +
     line(eats, 1, BERRY) +
-    (tight
-      ? words(r.x + r.w - 10, mid + size * 0.4, size, short, SOFT, 'end')
-      : line(left, 2, SOFT)) +
-    '</g>'
+    (corner ? right(short, mid + size * 0.4) : line(left, 2, SOFT))
   )
 }

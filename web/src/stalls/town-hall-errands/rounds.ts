@@ -139,7 +139,7 @@ export const costOf = (f: Festival, p: Plan): number =>
 /** All the seats or slices there are, bought or there from the start. */
 export const gotOf = (f: Festival, p: Plan, need: Need): number =>
   sum(f.wares.map((w, i) => (w.need === need ? w.size * ((p.buy[i] ?? 0) + (f.have[i] ?? 0)) : 0)))
-export interface End {
+interface End {
   readonly guests: number
   /** What they need, and what there is. No slices are needed where the job says nothing of pie. */
   readonly seats: number
@@ -230,7 +230,7 @@ function pool(level: Level): readonly Festival[] {
   return all
 }
 /** HF-34: at the last level a few easy ones come first, and harder ones as the player goes on getting them right. */
-export const gradeAt = (climb: Climb['climb']): number => (climb < 1 ? 0 : climb < 3 ? 1 : 2)
+const gradeAt = (climb: Climb['climb']): number => (climb < 1 ? 0 : climb < 3 ? 1 : 2)
 const id = (level: Level): string => FESTIVALS[level][0]?.[0] ?? ''
 export const ROUNDS: Rounds<Festival> = {
   fixed: { 1: id(1), 2: id(2), 3: id(3), 4: id(4), 5: id(5) },

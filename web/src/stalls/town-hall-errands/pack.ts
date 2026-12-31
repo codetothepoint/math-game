@@ -1,4 +1,4 @@
-// Puts things of different widths in rows, all as big as they go together (specs/stalls/w04-town-hall-errands.md §3).
+// Puts things of different widths in rows, all as big as they go together (specs/stalls/w04-town-hall-errands.md HF-05).
 import type { Rect } from '../shop/kind.ts'
 
 export interface Sized {
@@ -11,7 +11,7 @@ export interface Put {
   readonly y: number
   readonly k: number
 }
-export interface Room extends Rect {
+interface Room extends Rect {
   readonly most?: number
   readonly gap?: number
 }

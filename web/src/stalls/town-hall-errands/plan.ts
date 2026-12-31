@@ -1,4 +1,4 @@
-// Where everything of the Harvest Festival is in a window (specs/stalls/w04-town-hall-errands.md §3): who is coming, the purse, the
+// Where everything of the Harvest Festival is in a window (specs/stalls/w04-town-hall-errands.md §6): who is coming, the purse, the
 // lawn, and the market's shelf, which leaves the buttons' corner free. The numbers are in the drawing's own units.
 import type { Layout, Rect } from '../shop/kind.ts'
 import type { Job } from './rounds.ts'
@@ -27,15 +27,15 @@ export function plan({ shape, play, corner, view }: Layout, job: Job): Plan {
   // A little air between it and what the keeper says.
   const p = shape === 'wide' ? { ...play, x: play.x + 8, w: play.w - 8 } : play
   const { dp } = view
-  const small = Math.max(shape === 'wide' ? 18 : 19, 12.6 * dp)
+  const small = Math.max(shape === 'wide' ? 18 : 19, 13 * dp)
   const big = small * 1.16
   const base = { job, small, big, dp }
   const foot = p.y + p.h
   if (shape === 'wide') {
-    const high = Math.min(p.h * 0.4, Math.max(150, small * 7.6))
+    const high = Math.min(p.h * 0.4, Math.max(150, small * 8.6))
     const y = foot - high
     const right = corner.x - GAP
-    const col = Math.min(p.w * 0.28, Math.max(230, small * 11.6))
+    const col = Math.min(p.w * 0.3, Math.max(230, small * 11.6))
     // The purse is beside the market, or in a narrow window at the head of the first column.
     const beside = right - p.x > small * 34
     const purseW = Math.max(150, small * 8.4)

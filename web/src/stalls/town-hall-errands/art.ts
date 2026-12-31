@@ -1,4 +1,4 @@
-// What is on the lawn and in the market (specs/stalls/w04-town-hall-errands.md §3): a pie with as many slices as it has, a table
+// What is on the lawn and in the market (specs/stalls/w04-town-hall-errands.md §2): a pie with as many slices as it has, a table
 // with as many chairs, a wagon or a boat with everybody in it, and coins in tens. Each is as big as what it holds.
 import { box, oval, path } from '../../town-games/draw.ts'
 import { at, villager } from './folk.ts'
@@ -7,7 +7,7 @@ import type { Load, Ware } from './rounds.ts'
 
 export const BROWN = '#4a2318'
 export const EDGE = '#8a5426'
-export const PAPER = '#fffaf0'
+const PAPER = '#fffaf0'
 export const WOOD = '#e9c48d'
 export const BLUE = '#1463a8'
 export const BERRY = '#a92f6a'
@@ -96,7 +96,7 @@ export const piles = (coins: number): string =>
     oval(Math.floor(i / 10) * PILE.w + 14, -6 - (i % 10) * 5.6, 13, 5.6, { ...GOLD, w: 2.2 }),
   ).join('')
 
-export interface Art {
+interface Art {
   readonly w: number
   readonly h: number
   /** Standing on y = 0, with its middle at x = 0. */
@@ -104,18 +104,15 @@ export interface Art {
 }
 export function loadArt({ how, size, who }: Pick<Load, 'how' | 'size' | 'who'>, from = 0): Art {
   const h = how === 'wagon' ? wagon(size) : boat(size)
-  return {
-    w: h.w,
-    h: h.h,
-    svg:
-      h.under +
-      h.seats
-        .map((s, j) =>
-          at(s.x, s.y, villager(j + from, { pose: 'sit', kid: who === 'child' }), 0.84),
-        )
-        .join('') +
-      h.over,
-  }
+  // A boat's water is wider than it, and lies lower.
+  const [wide, low] = how === 'boat' ? [12, 8] : [0, 0]
+  const all =
+    h.under +
+    h.seats
+      .map((s, j) => at(s.x, s.y, villager(j + from, { pose: 'sit', kid: who === 'child' }), 0.84))
+      .join('') +
+    h.over
+  return { w: h.w + wide, h: h.h + low, svg: low ? at(0, -low, all) : all }
 }
 export function wareArt({ need, size }: Ware, gone = 0): Art {
   if (need === 'pie') {

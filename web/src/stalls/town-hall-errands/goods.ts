@@ -7,7 +7,7 @@ import { at } from './folk.ts'
 
 const n = (v: number): string => String(Math.round(v * 10) / 10)
 
-export interface Holder {
+interface Holder {
   readonly w: number
   /** How high it is with something in it. */
   readonly h: number

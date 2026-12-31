@@ -6,13 +6,13 @@ import type { Finger, Key, Point } from '../../town-games/stage.ts'
 import { widthOf } from '../bakery/view/writing.js'
 import type { Judged, Kind, Rect, Shop, ShopGame } from '../shop/kind.ts'
 import { BROWN, EDGE, loadArt, wareArt, words } from './art.ts'
-import { loadCard, purseCard, shelfCard, wareCard, tagOf as tagsOf, whoCard } from './cards.ts'
+import { letteringOf, loadCards, purseCard, shelfCard, wareCard, whoCard } from './cards.ts'
 import { at } from './folk.ts'
 import { gates, lawnArt } from './gates.ts'
 import { room } from './hall.ts'
-import { boxOf, nearest, place, TAG, thingsOf, type Placed, type Thing } from './lawn.ts'
+import { boxOf, nearest, place, thingsOf, type Placed, type Thing } from './lawn.ts'
 import { art } from './lessons.ts'
-import { plan, spots, type Plan as Spots1, type Spots } from './plan.ts'
+import { plan, spots, type Plan as Places, type Spots } from './plan.ts'
 import { PICTURES } from './real.ts'
 import { costOf, isRight, judge, NOTHING, ROUNDS, type Festival, type Plan } from './rounds.ts'
 import {
@@ -26,7 +26,6 @@ import {
   openingOf,
   REAL,
   RESULT,
-  wareName,
 } from './words.ts'
 
 /** The lawn has room for so many things, and so many loads of guests. */
@@ -82,7 +81,7 @@ function make(shop: Shop): ShopGame<Festival> {
     if (!round) throw new Error('no round')
     return round
   }
-  const p = (): Spots1 => plan(shop.at(), now().job)
+  const p = (): Places => plan(shop.at(), now().job)
   const places = (): Spots =>
     spots(
       p(),
@@ -106,21 +105,16 @@ function make(shop: Shop): ShopGame<Festival> {
     const [w, l] = [f.wares[t.ware ?? -1], f.loads[t.load ?? -1]]
     return w ? wareArt(w).svg : l ? loadArt(l, (t.load ?? 0) * 4).svg : ''
   }
-  function tagOf(q: Placed): string {
-    const w = now().wares[q.ware ?? -1]
-    if (!q.tag || !w) return ''
-    // Where nothing is for sale it says how much there is of it.
-    const text = now().job === 'invite' ? wareName(w) : LABEL.here
-    const size = Math.min(26, Math.max(17, p().small / q.k))
-    const wide = widthOf(text, size, 700) + 16
-    const y = -q.h + TAG - 4
+  function tagOf({ tag, h }: Placed): string {
+    if (!tag) return ''
+    const { size, w } = tag
     return (
-      box(-wide / 2, y - size * 0.95, wide, size * 1.3, 8, { fill: '#fff', ink: EDGE, w: 2.4 }) +
-      words(0, y, size, text, BROWN, 'middle')
+      box(-w / 2, -h, w, tag.h, size * 0.4, { fill: '#fff', ink: EDGE, w: size * 0.13 }) +
+      words(0, size - h, size, tag.text, BROWN, 'middle')
     )
   }
   function drawGoods(): void {
-    on = place(now(), thingsOf(now(), made), p().lawn)
+    on = place(now(), thingsOf(now(), made), p().lawn, 0, p().small)
     put(
       goodsG,
       on
@@ -173,7 +167,7 @@ function make(shop: Shop): ShopGame<Festival> {
     const f = round
     const l = p()
     const s = places()
-    const letters = tagsOf(f.wares, s.wares, l)
+    const letters = letteringOf(f.wares, s.wares, l)
     put(grassG, lawnArt(l.lawn))
     drawGoods()
     put(
@@ -187,12 +181,12 @@ function make(shop: Shop): ShopGame<Festival> {
             return w ? wareCard(w, r, letters, w.cost <= left()) : ''
           })
           .join('') +
-        s.loads
-          .map((r, i) => {
-            const load = f.loads[i]
-            return load ? loadCard(load, i, waits(i), r, l) : ''
-          })
-          .join(''),
+        loadCards(
+          f.loads,
+          f.loads.map((_, i) => waits(i)),
+          s.loads,
+          l,
+        ),
     )
     drawNote()
     drawHeld()
@@ -295,6 +289,8 @@ function make(shop: Shop): ShopGame<Festival> {
       no(CANT.stays)
       return
     }
+    // The keyboard may have given it back while a finger held it.
+    if (((t.ware === undefined ? made.ask[t.load ?? -1] : made.buy[t.ware]) ?? 0) < 1) return
     fresh = { i: -1, t: 1 }
     shop.play('back')
     set({ buy: plus(made.buy, t.ware, -1), ask: plus(made.ask, t.load, -1) })
@@ -310,7 +306,8 @@ function make(shop: Shop): ShopGame<Festival> {
       const load = s.loads.findIndex((r) => inside(r, a, 4))
       if (ware >= 0) held = { from: { ware, own: true }, back: false, at: a, moved: false }
       else if (load >= 0) held = { from: { load, own: true }, back: false, at: a, moved: false }
-      else {
+      // A tap on what is written beside the lawn is none on what stands near its edge.
+      else if (inside(p().lawn, a, 4)) {
         const q = nearest(on, a, 14 * p().dp)
         if (q) {
           held = { from: q, back: true, at: a, moved: false }
@@ -332,7 +329,7 @@ function make(shop: Shop): ShopGame<Festival> {
       }
       drawHeld()
     },
-    up(a, far) {
+    up(a) {
       const h = held
       held = null
       if (!can() || !h) {
@@ -341,8 +338,6 @@ function make(shop: Shop): ShopGame<Festival> {
       }
       const over = inside(p().lawn, a, 10 * p().dp)
       if (!h.moved) {
-        // What a drag leaves when the window changes under it is no tap.
-        if (far && h.from.own) return
         if (h.back) takeBack(h.from)
         else add(h.from)
         return

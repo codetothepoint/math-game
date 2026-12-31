@@ -16,15 +16,14 @@ const fade = (k: number, inner: string): string => `<g opacity="${k.toFixed(2)}"
 const range = (n: number): number[] => Array.from({ length: n }, (_, i) => i)
 
 /** A duck facing right, sitting on 0, 0: about 36 wide and 32 high. */
-export const duck = (hat = false): string =>
+const duck = (): string =>
   path(
     'M-14 -4Q-21 -10 -19 -15Q-12 -13 -6 -12Q3 -15 6 -18Q2 -31 13 -32Q24 -32 23 -21Q22 -15 17 -11Q17 0 1 0Q-10 0 -14 -4Z',
     { fill: '#ffd84d', ink: '#6b4a05', w: 2.8 },
   ) +
   path('M22 -25Q31 -26 32 -22Q28 -19 21 -20Z', { fill: '#f08a2c', ink: '#6b3305', w: 2.2 }) +
   oval(15.6, -24, 1.9, 2.4, { fill: INK, w: 0 }) +
-  path('M-9 -8q8 7 16 -2', { ink: '#c98f10', w: 2.6 }) +
-  (hat ? path('M5 -31Q13 -39 21 -31', { ink: '#e4573d', w: 4 }) : '')
+  path('M-9 -8q8 7 16 -2', { ink: '#c98f10', w: 2.6 })
 /** A nest with room for four, or for `places`, and how many are in it. */
 const NEST = { w: 172, h: 62 }
 const SMALL = { w: 102, h: 62 }

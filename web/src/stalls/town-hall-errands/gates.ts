@@ -5,7 +5,7 @@ import type { Rect, Shop } from '../shop/kind.ts'
 import { widthOf, wrap } from '../bakery/view/writing.js'
 import { OWN, card, served, wareArt, words } from './art.ts'
 import { table } from './goods.ts'
-import { purseCard, whoCard } from './cards.ts'
+import { evenRows, purseCard, whoCard } from './cards.ts'
 import { at, goose, villager, type Mood } from './folk.ts'
 import { boxOf, place, thingsOf, type Placed } from './lawn.ts'
 import { plan } from './plan.ts'
@@ -41,7 +41,7 @@ export function guestsOf(f: Festival, p: Made): Guest[] {
   })
 }
 /** Somebody at the festival: where they are, and what they got. */
-export interface Fate extends Guest {
+interface Fate extends Guest {
   /** The table they sit at, by its place on the lawn, and which of its chairs. */
   readonly table: number | null
   readonly chair: number
@@ -85,7 +85,7 @@ const mark = (ok: boolean): string =>
     ? '<path d="M-8 0l5.4 6.4l11 -13" fill="none" stroke="#2f9e44" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
     : '<circle r="6" fill="#e08a1e"/>'
 /** The reasons in their rows, as big as they go in it. */
-export function whyCard(all: readonly Why[], r: Rect, least: number, right: boolean): string {
+function whyCard(all: readonly Why[], r: Rect, least: number, right: boolean): string {
   const room = r.w - 58
   let size = least * 1.3
   const set = (s: number) => all.map((q) => wrap(q.text, room, s))
@@ -101,9 +101,9 @@ export function whyCard(all: readonly Why[], r: Rect, least: number, right: bool
   const look = right ? GREEN : PLAIN
   let y = r.y + (r.h - high(size)) / 2
   let out = card(r, look.fill, look.ink)
-  set(size).forEach((rows, i) => {
-    const ok = all[i]?.ok
-    if (ok !== null && ok !== undefined) out += at(r.x + 26, y + size * 0.62, mark(ok), size / 19)
+  all.forEach(({ ok, text }) => {
+    const rows = evenRows(text, room, size)
+    if (ok !== null) out += at(r.x + 26, y + size * 0.62, mark(ok), size / 19)
     for (const t of rows) {
       out += words(r.x + 46, y + size * 0.96, size, t)
       y += size * 1.2
@@ -113,14 +113,14 @@ export function whyCard(all: readonly Why[], r: Rect, least: number, right: bool
   return out
 }
 /** How high the card has to be for its reasons at the smallest size. */
-export const whyHigh = (all: readonly Why[], w: number, least: number): number =>
+const whyHigh = (all: readonly Why[], w: number, least: number): number =>
   all.reduce((sum, q) => sum + wrap(q.text, w - 58, least).length * least * 1.2 + least * 0.35, 24)
 
 /** What somebody looks like in the end. */
 const moodOf = (g: Fate, fed: boolean): Mood =>
   (g.table === null && !g.own) || (fed && g.got < g.eats) ? 'sad' : 'glad'
 
-export interface Gates {
+interface Gates {
   steps(f: Festival, p: Made): Step[]
   /** The window changed: everything where it goes, as far as it has come. */
   draw(): void
@@ -168,7 +168,7 @@ export function gates(shop: Shop, root: SVGGElement): Gates {
             : '')
         : ''
     const out = folk.flatMap((g, i) => (g.table === null ? [i] : []))
-    const things = place(f, thingsOf(f, p, false), lawn, out.length ? footHigh(lawn.h) : 0, false)
+    const things = place(f, thingsOf(f, p, false), lawn, out.length ? footHigh(lawn.h) : 0)
     const k0 = footHigh(lawn.h) / 72
     const gap = Math.min(44, (lawn.w - 40) / k0 / Math.max(1, out.length))
 
@@ -208,11 +208,16 @@ export function gates(shop: Shop, root: SVGGElement): Gates {
       stage.group(g.table === null ? strip : (plates[g.table] ?? strip)),
     )
     const drawn = new Map<Element, string>()
-    const put = (g: Element, svg: string): void => {
-      if (drawn.get(g) === svg) return
-      drawn.set(g, svg)
-      g.innerHTML = svg
+    /** `key` says what it shows, so that nothing is drawn, or thought out, a second time in a row. */
+    const put = (g: Element, key: string, svg: () => string): void => {
+      if (drawn.get(g) === key) return
+      drawn.set(g, key)
+      g.innerHTML = svg()
     }
+    const seatX = folk.map((g) => {
+      const seat = table(now?.tables[g.table ?? -1] ?? 1).seats[g.chair]
+      return seat?.x ?? 0
+    })
     /** The slices that somebody has been given are off their pie. */
     function eaten(): void {
       const gone = folk.reduce(
@@ -221,7 +226,8 @@ export function gates(shop: Shop, root: SVGGElement): Gates {
       )
       for (const { g, q, from } of pies) {
         const ware = f.wares[q.ware ?? -1]
-        if (ware) put(g, wareArt(ware, Math.max(0, Math.min(ware.size, gone - from))).svg)
+        const off = Math.max(0, Math.min(ware?.size ?? 0, gone - from))
+        if (ware) put(g, String(off), () => wareArt(ware, off).svg)
       }
     }
     const guest = (i: number): void => {
@@ -232,7 +238,7 @@ export function gates(shop: Shop, root: SVGGElement): Gates {
       const [x, y, k] =
         g.table === null
           ? [lawn.x + lawn.w / 2 + gap * k0 * (col - (out.length - 1) / 2), lawn.y + lawn.h - 8, k0]
-          : [table(now?.tables[g.table] ?? 1).seats[g.chair]?.x ?? 0, -20, 1]
+          : [seatX[i] ?? 0, -20, 1]
       const mood = moodOf(g, b > 0)
       const hop =
         mood === 'glad' && cheer > 0 && cheer < 1
@@ -243,8 +249,7 @@ export function gates(shop: Shop, root: SVGGElement): Gates {
         'transform',
         `translate(${x.toFixed(1)} ${(y - hop * k).toFixed(1)}) scale(${(k * grow).toFixed(3)})`,
       )
-      put(
-        body,
+      put(body, a > 0 ? mood : '', () =>
         a > 0
           ? `<g data-guest="${mood}">${g.own ? OWN : ''}${villager(i, { pose: g.table === null && !g.own ? 'stand' : 'sit', kid: g.kid, mood })}</g>`
           : '',
@@ -254,31 +259,34 @@ export function gates(shop: Shop, root: SVGGElement): Gates {
         'transform',
         `translate(${x.toFixed(1)} ${at.toFixed(1)}) scale(${(k * b).toFixed(3)})`,
       )
-      put(dish, b > 0 && g.eats ? `<g data-plate="${String(g.got)}">${served(g.got)}</g>` : '')
+      const eats = b > 0 && g.eats > 0
+      put(dish, String(eats), () =>
+        eats ? `<g data-plate="${String(g.got)}">${served(g.got)}</g>` : '',
+      )
     }
     draws = {
       guest(i) {
         guest(i)
-        if (fed[i]) eaten()
+        if (fed[i] && !cheer) eaten()
       },
       spare() {
         const left = slices - folk.reduce((sum, g) => sum + g.got, 0)
         const last = pies.at(-1)
         if (left < 2 || !last || spare <= 0) {
-          put(animals, '')
+          put(animals, '', () => '')
           return
         }
         const b = boxOf(last.q)
         const k = Math.max(0.5, last.q.k) * 0.8 * (0.6 + 0.4 * ease(spare))
         animals.setAttribute(
           'transform',
-          `translate(${(b.x + b.w * 0.86).toFixed(1)} ${(b.y + b.h).toFixed(1)}) scale(${(-k).toFixed(3)} ${k.toFixed(3)})`,
+          `translate(${Math.min(b.x + b.w * 0.86, lawn.x + lawn.w - 42 * k).toFixed(1)} ${(b.y + b.h).toFixed(1)}) scale(${(-k).toFixed(3)} ${k.toFixed(3)})`,
         )
-        put(animals, goose(true, 'glad', true))
+        put(animals, 'goose', () => goose(true, 'glad', true))
       },
       why() {
         panel.setAttribute('opacity', why.toFixed(2))
-        put(panel, why > 0 ? whyCard(reasons, card, l.small, right) : '')
+        put(panel, String(why > 0), () => (why > 0 ? whyCard(reasons, card, l.small, right) : ''))
       },
     }
     eaten()
@@ -302,7 +310,7 @@ export function gates(shop: Shop, root: SVGGElement): Gates {
       ;[spare, cheer, why] = [0, 0, 0]
       build()
       const steps: Step[] = []
-      const each = Math.min(0.1, 2.4 / Math.max(1, folk.length))
+      const each = Math.min(0.1, 2.2 / Math.max(1, folk.length))
       let t = 0.25
       folk.forEach((g, i) => {
         steps.push({

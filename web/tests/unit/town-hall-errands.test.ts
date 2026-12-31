@@ -67,6 +67,12 @@ const some = (level: Level, fits: (f: Festival) => boolean): Festival => {
   if (!f) throw new Error('no such festival')
   return f
 }
+/** Everybody has come: the same end as after waiting for it (SH-04), and sooner. */
+const hurried = (g: Stand): void => {
+  run(0.7)
+  g.tap([5, 300])
+  expect(g.line()).not.toBe('')
+}
 /** One thing less of the first thing there is more than none of. */
 const less = (n: readonly number[]): number[] => {
   const i = n.findIndex((v) => v > 0)
@@ -80,7 +86,7 @@ describe('the festivals (§4)', () => {
       expect(f.id).toMatch(OURS)
       expect(idOf(f)).toBe(f.id)
       expect(readId(f.id)).toEqual(f)
-      expect(headsOf(f)).not.toBe(17)
+      expect([headsOf(f), f.job === 'invite' ? endOf(f, NOTHING).gotSeats : 0]).not.toContain(17)
       if (f.job !== 'shop') continue
       expect(waysOf(f)).toBeGreaterThan(1)
       expect(f.purse).toBeLessThan(100)
@@ -234,6 +240,7 @@ describe('the words (§5)', () => {
     for (const s of Object.values(words.ASKS)) inSpec(`"${s}"`)
     for (const s of Object.values(LABEL)) inSpec(s)
     inSpec(words.CHANGE)
+    inSpec('You have 6 coins left.')
     inSpec(words.moreThan(first(5).last))
     inSpec(CANT.dear(8, 6))
     for (const s of [CANT.coming, CANT.room, CANT.stays]) inSpec(s)
@@ -294,6 +301,8 @@ describe('the words (§5)', () => {
         expect(why.some((w) => w.ok === false)).toBe(!isRight(how))
         if (how === 'happy')
           expect(text.includes('No other plan costs less.')).toBe(costOf(f, p) === bestFor(f).cost)
+        if (how === 'happy' && costOf(f, p) > bestFor(f).cost)
+          expect(text).toContain(`You have ${words.coins(f.purse - costOf(f, p))} left.`)
         expect(text.includes('Grown-ups eat 2')).toBe(
           e.slices > e.gotSlices && (f.job !== 'shop' || f.child !== f.slices),
         )
@@ -410,6 +419,47 @@ describe('the round (§2)', () => {
     expect(lawn.labels().some((l) => /^Give back/.test(l))).toBe(false)
   })
 
+  it('HF-05: a tap beside the lawn gives nothing back, and what is gone already can’t go twice', () => {
+    const g = at(1)
+    const [small] = first(1).wares
+    if (!small) throw new Error('nothing to buy')
+    for (let i = 0; i < 4; i++) g.press(NAME.buy(small))
+    const bought = g.work()
+    // All along the head of the market, right under the lawn.
+    const market = g.key(NAME.buy(small))
+    for (let x = 200; x < 730; x += 40) g.tap([x, market.y - 8])
+    expect(g.work()).toEqual(bought)
+    // A finger holds the last one as a key gives it back.
+    for (let i = 0; i < 3; i++) g.press(NAME.back(small))
+    const [x, y] = g.key(NAME.back(small)).middle
+    g.send('down', [x, y])
+    g.send('move', [x + 30, y])
+    g.press(NAME.back(small))
+    g.send('move', [3, 390])
+    g.send('up', [3, 390])
+    run(0.1)
+    expect(g.work()).toEqual(NOTHING)
+    expect(said(g)).toContain('22 coins')
+  })
+
+  it('SH-33: the keyboard goes on to the next thing as one is given back', () => {
+    const g = at(1)
+    const [small] = first(1).wares
+    if (!small) throw new Error('nothing to buy')
+    for (let i = 0; i < 3; i++) g.press(NAME.buy(small))
+    const last = g.all(NAME.back(small)).at(-1)?.node
+    last?.focus()
+    for (let left = 2; left > 0; left--) {
+      ;(g.root.activeElement as HTMLButtonElement).click()
+      run(0.04)
+      expect(g.root.activeElement?.getAttribute('aria-label')).toBe(NAME.back(small))
+      expect((g.work() as Plan).buy[0]).toBe(left)
+    }
+    ;(g.root.activeElement as HTMLButtonElement).click()
+    run(0.04)
+    expect(g.root.activeElement?.getAttribute('aria-label')).toMatch(/^Buy /)
+  })
+
   it('HF-09: nothing on the screen counts for the player', () => {
     for (const level of LEVELS) {
       const f = first(level)
@@ -505,6 +555,7 @@ describe('the round (§2)', () => {
     run(15)
     expect(g.said()).toContain('guests came')
     expect(g.said()).toContain(RESULT.happy)
+    expect(at(3).said()).toContain('9 boats of 2 grown-ups, who eat 2 slices each, can be invited.')
   })
 })
 
@@ -564,6 +615,15 @@ describe('what happens (§3)', () => {
     expect(over.querySelectorAll('[data-slice]')).toHaveLength(3)
   })
 
+  it('takes no more than some 7 seconds, however many come', () => {
+    const f = [...ROUNDS.pool(4)].sort((a, b) => headsOf(b) - headsOf(a))[0] as Festival
+    const g = at(4, f.id)
+    plan(g, f, winOf(f))
+    g.press('Submit')
+    run(7.3)
+    expect(g.labels()).toContain('Next')
+  })
+
   it('SH-04: hurried, at rest or in a window that changes, it ends the same', () => {
     const f = some(4, (q) => q.chairs > 0)
     const p = { ...winOf(f), buy: less(winOf(f).buy) }
@@ -600,43 +660,66 @@ describe('what it looks like (HF-50)', () => {
     [667, 375],
     [360, 640],
     [600, 500],
+    [320, 568],
   ] as const
   for (const window of SIZES)
     it(`everything is in the window, big enough to read, and nothing written lies on anything else (${String(window)})`, () => {
+      const wrong: string[] = []
+      // In the lowest and the narrowest windows all four cards of the market go side by side only with smaller letters.
+      const least = window[1] < 370 || window[0] < 330 ? 10 : 12.95
+      const check = (g: Stand, where: string): void => {
+        const [left = 0, top = 0, wide = 1, high = 1] = (art(g).getAttribute('viewBox') ?? '')
+          .split(' ')
+          .map(Number)
+        const ink = inkOf(art(g))
+        expect(ink.length, where).toBeGreaterThan(1)
+        ink.forEach((a, i) => {
+          const [x, y, w, h] = a.spot
+          if ((a.size * window[0]) / wide < least) wrong.push(`${where}: ${a.words} is small`)
+          if (x < left || x + w > left + wide || y < top || y + h > top + high)
+            wrong.push(`${where}: ${a.words} is cut off`)
+          for (const { words: other, spot } of ink.slice(i + 1)) {
+            const [bx, by, bw, bh] = spot
+            if (x + w > bx + 1 && bx + bw > x + 1 && y + h > by + 1 && by + bh > y + 1)
+              wrong.push(`${where}: ${a.words} is on ${other}`)
+          }
+        })
+      }
       for (const level of LEVELS)
         for (const f of [first(level), ROUNDS.pool(level).at(-1) as Festival]) {
           const g = open(part, { window, kept: kept(level, f.id) })
-          const box = art(g).getAttribute('viewBox')?.split(' ').map(Number) ?? []
-          const dp = (box[2] ?? 1) / window[0]
-          const check = (when: string): void => {
-            const ink = inkOf(art(g))
-            const where = `${String(window)} ${f.id} ${when}`
-            for (const t of ink) {
-              const [x, y, w, h] = t.spot
-              expect(t.size / dp, `${where}: ${t.words}`).toBeGreaterThanOrEqual(9.5)
-              expect(x, `${where}: ${t.words}`).toBeGreaterThan((box[0] ?? 0) - 1)
-              expect(x + w, `${where}: ${t.words}`).toBeLessThan((box[0] ?? 0) + (box[2] ?? 0) + 1)
-              expect(y + h, `${where}: ${t.words}`).toBeLessThan((box[1] ?? 0) + (box[3] ?? 0) + 1)
-            }
-            ink.forEach((a, i) => {
-              for (const b of ink.slice(i + 1)) {
-                const [ax, ay, aw, ah] = a.spot
-                const [bx, by, bw, bh] = b.spot
-                const apart =
-                  ax + aw <= bx + 1 || bx + bw <= ax + 1 || ay + ah <= by + 1 || by + bh <= ay + 1
-                expect(apart, `${where}: ${a.words} | ${b.words}`).toBe(true)
-              }
-            })
-          }
-          check('at first')
-          plan(g, f, winOf(f))
-          check('planned')
-          g.press('Submit')
-          run(15)
-          check('after')
+          check(g, `${f.id} at first`)
           g.game.stop()
+          const { buy, ask } = winOf(f)
+          const work = { buy: NOTHING.buy.map((_, i) => buy[i] ?? 0), ask }
+          const h = open(part, { window, kept: kept(level, f.id, { work, begun: true }) })
+          expect(h.work()).toEqual(work)
+          check(h, `${f.id} planned`)
+          h.press('Submit')
+          hurried(h)
+          check(h, `${f.id} after`)
+          h.game.stop()
         }
-    }, 60_000)
+      expect(wrong).toEqual([])
+    })
+
+  it('HF-07: what is here already says so in letters as big as any, on a full lawn too', () => {
+    const f = some(4, (q) => q.have[1] === 2)
+    const things = thingsOf(f, { buy: [18, 0, 0, 2], ask: [0, 0] })
+    for (const lawn of [
+      { x: 0, y: 0, w: 560, h: 280 },
+      { x: 0, y: 0, w: 330, h: 520 },
+    ]) {
+      const on = place(f, things, lawn, 0, 20)
+      expect(on.filter((q) => q.tag).length).toBe(2)
+      for (const q of on) {
+        if (q.tag) expect(q.tag.size * q.k).toBeGreaterThanOrEqual(19.9)
+        if (q.tag) expect(q.tag.w).toBeLessThan(q.w)
+        expect(q.x - (q.w * q.k) / 2).toBeGreaterThanOrEqual(0)
+        expect(q.y - q.h * q.k).toBeGreaterThanOrEqual(0)
+      }
+    }
+  })
 
   it('SH-31: the lawn has room for all it may hold, each big enough for a finger to find', () => {
     const f = first(2)
