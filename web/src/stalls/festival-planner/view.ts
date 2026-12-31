@@ -10,7 +10,6 @@ import {
   complete,
   isOn,
   judge,
-  MOST,
   nothing,
   putOn,
   read,
@@ -194,7 +193,7 @@ function make(shop: Shop): ShopGame<Job> {
     ticketGs.forEach((g, i) => {
       const [f, r] = [q.faces[i], seen[i]]
       const mine = held?.i === i
-      put(g, f && r && !mine ? ticket(f, r.w, r.h, q.style) : '')
+      put(g, f && r && !mine ? ticket(f, r.w, r.h, q.style, isOn(work, i) ? 'here' : 'home') : '')
       if (r) g.setAttribute('transform', `translate(${r.x.toFixed(1)} ${r.y.toFixed(1)})`)
     })
     const f = held && q.faces[held.i]
@@ -478,4 +477,3 @@ export const FESTIVAL: Kind<Job> = {
   room,
   make,
 }
-export { MOST }

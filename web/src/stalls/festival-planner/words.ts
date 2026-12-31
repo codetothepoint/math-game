@@ -163,7 +163,6 @@ export function cardOf(j: Job, brief = false): readonly Bit[] {
     spare,
   ]
 }
-export const CARD = 'Today’s plan'
 /** What two units have to do with each other. */
 export const SLATE: Readonly<Record<Unit, string>> = {
   min: '1 hour = 60 minutes',

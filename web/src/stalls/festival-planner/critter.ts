@@ -60,7 +60,6 @@ const COAT: Readonly<Record<Beast, Coat>> = {
   bear: { fur: '#a9713e', pale: '#edcf9f', foot: '#8b5a2e' },
   tortoise: { fur: '#a9c76a', pale: '#e6edb8', foot: '#8aac4b' },
 }
-export const furOf = (b: Beast): string => COAT[b].fur
 
 const W = 3.6
 /** Where the eyes are, how far apart, and how big. */

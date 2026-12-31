@@ -146,7 +146,7 @@ export function makeShow(shop: Shop, root: SVGGElement): Showing {
             `home${String(i)}`,
             0,
             0,
-            move(r.x, r.y, ticket(f, r.w, r.h, p.style)),
+            move(r.x, r.y, ticket(f, r.w, r.h, p.style, 'home')),
             1,
             0,
             fade,
@@ -220,7 +220,9 @@ export function makeShow(shop: Shop, root: SVGGElement): Showing {
       // Where the sum needs all the room there is, they go home when it comes.
       const stay = free >= 50 * dp
       const rows = Math.min(100 * dp, stay ? free : Math.max(58 * dp, floor - low1 - 6 * dp))
-      crowd(to.back, { x: left + 6 * dp, y: floor - rows, w: wide - 12 * dp, h: rows }, dp, {
+      // They stand clear of the buttons, where those are at their side.
+      const room = floor > p.corner.y ? Math.min(wide, right - left) : wide
+      crowd(to.back, { x: left + 6 * dp, y: floor - rows, w: room - 12 * dp, h: rows }, dp, {
         up: smooth(part(t, { at: 0.3, for: 0.5 })),
         feel: joy > 0 ? 'glad' : sad ? 'sad' : 'calm',
         beat: joy > 0 && joy < 1 ? beat(t) : 0,

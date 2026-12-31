@@ -5,7 +5,6 @@ import { fracSvg, widthOf } from '../bakery/view/writing.js'
 import { MADE, move } from '../shop/look.ts'
 import { BREAK, briefly, type Word } from './amount.ts'
 import { picture, SIZE } from './pictures.ts'
-import type { Turn } from './troupe.ts'
 
 const n = (v: number): string => String(Math.round(v * 10) / 10)
 /** Tints behind the pictures, one for each ticket of a round, and the strong color that goes with each. */
@@ -162,16 +161,9 @@ export const paper = (w: number, h: number, cut: number, dp: number): string => 
   const [r, c] = [10 * dp, 5 * dp]
   return `M${n(r)} 0H${n(w - r)}Q${n(w)} 0 ${n(w)} ${n(r)}V${n(cut - c)}A${n(c)} ${n(c)} 0 0 0 ${n(w)} ${n(cut + c)}V${n(h - r)}Q${n(w)} ${n(h)} ${n(w - r)} ${n(h)}H${n(r)}Q0 ${n(h)} 0 ${n(h - r)}V${n(cut + c)}A${n(c)} ${n(c)} 0 0 0 0 ${n(cut - c)}V${n(r)}Q0 0 ${n(r)} 0Z`
 }
-export type Look = 'here' | 'held' | 'gone'
-/** One ticket, its corner at 0, 0. `gone`: only its place, with its name. */
-export function ticket(
-  f: Face,
-  w: number,
-  h: number,
-  s: Style,
-  look: Look = 'here',
-  turn?: Turn,
-): string {
+export type Look = 'here' | 'home' | 'held' | 'gone'
+/** One ticket, its corner at 0, 0. `home`: in its own place, always with its name. `gone`: only that place. */
+export function ticket(f: Face, w: number, h: number, s: Style, look: Look = 'here'): string {
   const { dp } = s
   const pad = PAD * dp
   // In a low window a name in two rows would leave no room for the picture.
@@ -180,13 +172,20 @@ export function ticket(
     (look !== 'gone' &&
       h < 112 * dp &&
       s.names.some((name) => nameRows(name, w - 2 * pad, s.name).length > s.rows))
-  const names = small ? [] : nameRows(f.name, w - 2 * pad, s.name)
-  const rows = small ? 0 : Math.max(s.rows, names.length)
+  const named = !small || look === 'home'
+  const names = !named ? [] : nameRows(f.name, w - 2 * pad, s.name)
+  const rows = !named ? 0 : small ? names.length : Math.max(s.rows, names.length)
   const nameH = rows * s.name * 1.1
   const own = small ? null : fitted(f.words, w - 5 * dp, 1e6, s.amount, dp)
-  const room = small ? Math.min(h * 0.6, 62 * dp) : Math.max(s.room, own?.h ?? 0)
-  const tight = f.words.includes('minutes') || !fitted(f.words, w - 3 * dp, room, 17 * dp, dp)
-  const words = small && tight ? briefly(f.words) : f.words
+  const brief = briefly(f.words)
+  const room = !small
+    ? Math.max(s.room, own?.h ?? 0)
+    : named
+      ? (fitted(brief, w - 3 * dp, 1e6, 15 * dp, dp)?.h ?? 0)
+      : Math.min(h * 0.6, 62 * dp)
+  const tight =
+    named || f.words.includes('minutes') || !fitted(f.words, w - 3 * dp, room, 17 * dp, dp)
+  const words = small && tight ? brief : f.words
   const foot = nameH + room + (small ? 4 : 9) * dp
   const cut = h - foot
   if (look === 'gone')
@@ -222,7 +221,7 @@ export function ticket(
       more: `stroke-dasharray="${n(0.1)} ${n(5 * dp)}"`,
     }) +
     `<path d="${paper(w, h, cut, dp)}" fill="none" stroke="${edge}" stroke-width="${n(line)}" stroke-linejoin="round"/>` +
-    `<g transform="translate(${n(w / 2)} ${n(cut - 3 * dp)}) scale(${k.toFixed(3)})">${picture(f.who, turn)}</g>` +
+    `<g transform="translate(${n(w / 2)} ${n(cut - 3 * dp)}) scale(${k.toFixed(3)})">${picture(f.who)}</g>` +
     names
       .map((r, i) =>
         word(
@@ -240,7 +239,7 @@ export function ticket(
       h - room / 2 - (small ? 2 : 4) * dp,
       w - (small ? 3 : 7) * dp,
       room,
-      small ? 17 * dp : s.amount,
+      !small ? s.amount : named ? 15 * dp : 17 * dp,
       dp,
     ) +
     (f.i === null ? move(w / 2, 1 * dp, pinArt(dp)) : '')

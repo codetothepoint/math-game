@@ -13,7 +13,6 @@ import { nameRows, tag } from './ticket.ts'
 import { BETWEEN, cardOf, clock, dropOf } from './words.ts'
 
 const n = (v: number): string => String(Math.round(v * 10) / 10)
-const clamp = (v: number): number => Math.max(0, Math.min(1, v))
 const EDGE = '#4a2318'
 
 /** The curtain of a stage: `up` is how far it is raised. */
@@ -418,4 +417,3 @@ export function between(j: Job, p: Plan, inner: string | null = null): string {
     tag(r.x + r.w / 2, y + 32 * dp, size, when, { fill: '#fff3c4', edge: EDGE })
   )
 }
-export { clamp }

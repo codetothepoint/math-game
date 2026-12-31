@@ -20,7 +20,6 @@ export interface BoardAt {
 }
 export interface CardAt extends Rect {
   readonly size: number
-  readonly heading: boolean
 }
 export interface Plan {
   readonly dp: number
@@ -249,7 +248,7 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
       dp,
       how: 'low',
       boards,
-      card: { x, y, w: d(side), h: cardH, size, heading: false },
+      card: { x, y, w: d(side), h: cardH, size },
       slate: { x, y: y + cardH + d(8), w: d(side), h: slateH, rows: slate, size: slateSize },
       between:
         two && first
@@ -321,7 +320,7 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
     dp,
     how: lines > 1 ? 'two' : 'one',
     boards,
-    card: { x: play.x, y: play.y + d(top), w: d(cardW), h: d(cardH), size, heading: false },
+    card: { x: play.x, y: play.y + d(top), w: d(cardW), h: d(cardH), size },
     slate: {
       x: play.x + d(cardW + 10),
       y: play.y + d(top + (cardH - slateH) / 2),
@@ -393,4 +392,3 @@ export const fits = (j: Job, w: Work, b: number, i: number): boolean => {
   const row = w.on[b] ?? []
   return row.includes(i) || row.length < mostOf(j)
 }
-export { SMALL }
