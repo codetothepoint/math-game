@@ -822,7 +822,7 @@ export function openShop<R extends Round>(
   let ghostT = 0
   let ghostOn = false
   /** SH-01a: which side it comes from, found again as it starts over and as anything moves. */
-  let way0: { key: string; way: Way } | null = null
+  let handAt: { key: string; way: Way } | null = null
   function handWay(a: Point, b: Point): Way {
     const [from, to] = [
       { x: px(a.x), y: py(a.y) },
@@ -830,12 +830,12 @@ export function openShop<R extends Round>(
     ]
     const { W, H } = now
     const key = [from.x, from.y, to.x, to.y, W, H].map(f).join(' ')
-    if (way0?.key !== key) {
+    if (handAt?.key !== key) {
       const { left, top } = box.getBoundingClientRect()
       const words = [art, lineG].flatMap((g) => wordsIn(g, { x: left, y: top }).map((w) => w.at))
-      way0 = { key, way: wayOf(from, to, words, { x: 0, y: 0, w: W, h: H }) }
+      handAt = { key, way: wayOf(from, to, words, { x: 0, y: 0, w: W, h: H }) }
     }
-    return way0.way
+    return handAt.way
   }
   function ghost(dt: number): boolean {
     const path =
@@ -843,11 +843,11 @@ export function openShop<R extends Round>(
     if (!path) {
       if (ghostOn) ghostG.innerHTML = ''
       ghostOn = false
-      way0 = null
+      handAt = null
       return false
     }
     ghostOn = true
-    if (ghostT + dt >= 2.8 || ghostT < -0.5) way0 = null
+    if (ghostT + dt >= 2.8 || ghostT < -0.5) handAt = null
     ghostT = (ghostT + dt) % 2.8
     const t = host.calm ? 0 : ghostT
     const k = Math.min(1, Math.max(0, t / 1.5))

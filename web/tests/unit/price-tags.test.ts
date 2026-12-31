@@ -301,8 +301,15 @@ describe('putting them right', () => {
     const d = still.root.querySelector('#ghost path')?.getAttribute('d') ?? ''
     const [x0, y0, x1, y1] = [...d.matchAll(/[\d.]+/g)].map(Number)
     const [a, , c] = tags(still).map((k) => k.middle)
-    expect(Math.hypot(x0! - a![0], y0! - a![1])).toBeLessThan(3)
-    expect(Math.hypot(x1! - c![0], y1! - c![1])).toBeLessThan(3)
+    // Right under the price, and on the tag still (SH-01a).
+    for (const [x, y, tag] of [
+      [x0!, y0!, a!],
+      [x1!, y1!, c!],
+    ] as const) {
+      expect(Math.abs(x - tag[0])).toBeLessThan(3)
+      expect(y - tag[1]).toBeGreaterThan(5)
+      expect(y - tag[1]).toBeLessThan(27)
+    }
   })
 })
 

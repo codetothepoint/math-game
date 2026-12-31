@@ -683,7 +683,7 @@ function make(shop: Shop): ShopGame<Price> {
     const { dp } = shop.at().view
     const arm = flat ? 44 : 56
     const r: Rect = flat
-      ? { x: k.x - 25, y: k.y - 40, w: arm + 45, h: 80 }
+      ? { x: k.x - 76, y: k.y - 40, w: arm + 96, h: 80 }
       : { x: k.x - 25, y: k.y - arm - 20, w: 50, h: arm + 78 }
     return within(r, q, Math.max(6, (48 * dp - Math.min(r.w, r.h)) / 2))
   }

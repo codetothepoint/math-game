@@ -1147,7 +1147,8 @@ describe('what is kept, and what is told', () => {
       expect(g.root.querySelector('#ghost path')).toBeTruthy()
       expect(g.state()).toMatchObject({ unfinished: { ...none, begun: false } })
       g.press('One bale')
-      expect(g.state()).toMatchObject({ unfinished: { begun: true } })
+      run(0.1)
+      expect(g.root.querySelector('#ghost path')).toBeNull()
       expect(seen('line')).toBe(true)
       g.game.stop()
     }

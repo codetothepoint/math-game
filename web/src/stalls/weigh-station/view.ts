@@ -957,10 +957,10 @@ function make(shop: Shop): ShopGame<Stuck> {
     return (
       signs.find(({ what, at }) => {
         const reach = 26 * dp
+        // Over ≈ is the middle of the card, and a tap there takes the tow truck.
+        const up = what === 'about' ? 15 * dp : reach
         const right = what === 'about' ? Math.max(20 * dp, 14) : reach
-        return (
-          a.x > at.x - reach && a.x < at.x + right && Math.abs(a.y - at.y) < Math.max(reach, 24)
-        )
+        return a.x > at.x - reach && a.x < at.x + right && a.y > at.y - up && a.y < at.y + reach
       }) ?? null
     )
   }

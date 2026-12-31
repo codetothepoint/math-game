@@ -12,7 +12,7 @@ Marjorie looks after a big brass prize machine. It wants its price exactly, `34/
 - CC-02: Dragging or tapping a coin lays it in the dollar tray. Holding the pennies lays them one after another. Every coin is round and looks like the coin it is. A penny fills one square. A dime lands in the middle of a column and spreads silver over all ten of its squares. The dimes are at the left and the pennies come after them, up each column from the bottom, and slide along when a dime goes in or out. So ten pennies cover exactly what one dime does, and what is paid is always seen as a part of the dollar (SH-09). A price over a dollar has two trays.
 - CC-03: Tapping a coin in the tray gives back the last one of its sort. The empty squares past the coins give nothing back.
 - CC-04: The machine's paper strip, named "paid so far", writes what is in it: `2/10 + 14/100`. It never adds them up, and where some coins were in already it counts them with the player's.
-- CC-05: Submit pulls the crank. It is live while what is in the machine isn't what was in it at the start.
+- CC-05: **The lever pays**, and says so: "pay" stands under it. A tap on it, or a pull down, is the same as Submit, and Submit pulls it. Both are live while what is in the machine isn't what was in it at the start; until then the lever's red knob is dull. A finger that goes up from it, or off to the side and up, lets go of it. Keyboards and screen readers have Submit. **(owner, Dec 31)**
 
 ## 3. What happens
 | Result | What the player sees | Marjorie says |
