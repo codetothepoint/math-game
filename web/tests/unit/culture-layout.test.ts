@@ -213,7 +213,7 @@ describe('CR-50, CR-55, CR-56: what the player has to know is there to read', ()
             expect(chips).toContain(written(amount(n, i, fresh(n))))
             expect(chips).toContain(twice)
             expect(said).toContain(
-              `${written(amount(n, i, fresh(n)))} ${n.ladder ? `million at ${clock(timeAt(n, 0))}` : 'million now'}`,
+              `${written(amount(n, i, fresh(n)))} ${n.ladder ? `million at ${clock(timeAt(n, 0))}` : 'million to start'}`,
             )
             expect(said.replaceAll(' ', '')).toContain(`doublesevery${twice}min`)
             if (c.wait)
@@ -238,6 +238,41 @@ describe('CR-50, CR-55, CR-56: what the player has to know is there to read', ()
           g.game.stop()
         }
       expect(bad.list()).toEqual([])
+    })
+})
+
+describe('CR-01, CR-23, CR-37: what the amounts are, and whose the time on the sign is', () => {
+  for (const window of ALL)
+    it(`in a window of ${window.join(' by ')}`, () => {
+      for (const level of LEVELS) {
+        const n = first(level)
+        const g = start(n, { ...off(n, 1) }, window)
+        const g1 = glassIn(window, n)
+        const look = (): void => {
+          const all = ink(g)
+          expect(touching(all)).toEqual([])
+          const up = all.filter((t) => t.spot[0] + t.spot[2] < g1.left && t.spot[1] < g1.y(n.need))
+          const side = up.filter((t) => t.spot[0] > g1.box.x).map((t) => t.words)
+          // In two rows over what is needed, or on a low glass as much as goes there.
+          const low = g1.y(n.need) - g1.y(g1.max)
+          expect(side.filter((t) => /^[a-z]/.test(t))).toEqual(
+            low > 40 ? ['million', 'cells'] : low > 32 ? ['million'] : [],
+          )
+          const rail = up.find((t) => t.words === 'million cells')
+          expect(!!rail).toBe(level === 2)
+          // Over the drop, wherever that is held.
+          if (rail && g1.ladder)
+            expect(rail.spot[1] + rail.spot[3]).toBeLessThan(g1.ladder.top - 16.5 * 1.12)
+          const [own] = [...layer(g, 'art').querySelectorAll('text')].filter(
+            (t) => /^\d+:\d\d$/.test(t.textContent) && t.getAttribute('fill') === GOLD,
+          )
+          expect(own?.previousElementSibling?.textContent).toBe(level === 4 ? 'A' : '')
+        }
+        look()
+        submit(g)
+        look()
+        g.game.stop()
+      }
     })
 })
 
@@ -636,7 +671,7 @@ describe('CR-04: the brackets stand round the exponent, well over the middle of 
 
 it('CR-04: so it is in every window in between, whatever the round can come to', () => {
   const at = '10:00'
-  const base = { at, got: 0, not: false, but: null, comes: null, letter: '', tint: '#fff' }
+  const base = { at, got: 0, not: false, but: null, comes: null, letter: '', tint: '#8fd0d8' }
   const rules: Sum[] = [
     {
       ...base,
@@ -650,7 +685,7 @@ it('CR-04: so it is in every window in between, whatever the round can come to',
     {
       ...base,
       start: '400',
-      holds: 'million now',
+      holds: 'million to start',
       minutes: '270',
       wait: '90',
       double: '60',
@@ -659,7 +694,7 @@ it('CR-04: so it is in every window in between, whatever the round can come to',
     {
       ...base,
       start: '12.5',
-      holds: 'million now',
+      holds: 'million to start',
       minutes: '240',
       wait: null,
       double: '?',
@@ -948,7 +983,7 @@ describe('CR-36: yesterday’s numbers can be read whatever is plotted', () => {
           .filter((m) => m.notch >= 0)
         const g = start(n, { at: [n.dueAt - 1], marks: [marks] }, window)
         const all = [...(g.root.getElementById('art')?.querySelectorAll('*') ?? [])]
-        const said = [...(n.yesterday?.readings.map(String) ?? []), 'Yesterday']
+        const said = [...(n.yesterday?.readings.map(String) ?? []), 'same cells, yesterday']
         const pale = all.filter(
           (el) => el.getAttribute('fill') === '#a9d3dc' && el.tagName.toLowerCase() === 'text',
         )

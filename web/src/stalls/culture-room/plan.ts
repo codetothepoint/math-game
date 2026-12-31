@@ -47,7 +47,8 @@ export interface Glass {
   /** `one`: with little room they are about the flask last touched, as the equation is. */
   readonly facts: { readonly top: number; readonly one: boolean } | null
   readonly tag: number
-  /** Level 2's upright rail (CR-23). */
+  /** Level 2's upright rail (CR-23), and how much of the width is its own, at the glass's left. */
+  readonly strip: number
   readonly ladder: { readonly x: number; readonly top: number; readonly bottom: number } | null
   x(notch: number): number
   y(cells: number): number
@@ -55,6 +56,8 @@ export interface Glass {
   readonly u: number
 }
 export const RAIL = 16
+/** From the glass's top to the first amount beside it: the drop has what the amounts are over it. */
+const LADDER = 35
 /** A row of facts under the glass. */
 export const ROW = 22
 /** The letters of a tag, and one row of it. */
@@ -120,10 +123,9 @@ export function glassOf({ wall: w }: Plan, n: Night): Glass {
   const { flask, apart, foot, facts } = under
   const box = { x: w.x + strip, y: w.y, w: w.w - strip, h: w.h - under.deep }
   const size = narrow || lowish ? 14 : 16
-  // On the narrowest glass the graph has the room that "million" would take: the equation says it too.
   const tight = box.w < 350 && !n.ladder
   const numbers = size * (n.need >= 500 ? 2.9 : 2.3) + 12
-  const left = box.x + (tight ? numbers : Math.max(numbers, widthOf(SIGN.unit, 14, 700) + 18))
+  const left = box.x + Math.max(numbers, widthOf(SIGN.unit, 14, 700) + (tight ? 13 : 18))
   const right = box.x + box.w - (tight ? 50 : narrow ? 58 : 84)
   const axis = box.y + box.h - foot
   const top = box.y + over
@@ -145,14 +147,15 @@ export function glassOf({ wall: w }: Plan, n: Night): Glass {
     times,
     facts: facts === 'tags' ? null : { top: times + 14, one: facts === 'one' },
     tag,
+    strip,
     ladder: n.ladder
       ? {
           x: w.x + strip - (narrow ? 20 : 26),
-          top: box.y + 26,
+          top: box.y + LADDER,
           // The amounts are never nearer than a finger's drop can stand clear of the next one.
           bottom: Math.max(
             axis - 6,
-            Math.min(box.y + 26 + 26 * (n.ladder.rungs - 1), box.y + box.h),
+            Math.min(box.y + LADDER + 26 * (n.ladder.rungs - 1), box.y + box.h),
           ),
         }
       : null,

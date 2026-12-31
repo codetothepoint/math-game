@@ -82,7 +82,7 @@ export function factsOf(n: Night, i: number, set: Setting, known: boolean): Bit[
   const { double, wait } = cultureOf(n, i)
   const holds = start(written(amount(n, i, set)))
   const twice = minutes(known ? double * n.notch : null, DOUBLE)
-  const now = n.ladder ? ` million at ${clock(timeAt(n, 0))}` : ' million now'
+  const now = n.ladder ? ` million at ${clock(timeAt(n, 0))}` : ' million to start'
   return wait
     ? [
         [holds, now],
@@ -97,11 +97,13 @@ export function factsOf(n: Night, i: number, set: Setting, known: boolean): Bit[
 
 /** What is drawn on the things in the room. */
 export const SIGN = {
-  yesterday: 'Yesterday',
+  yesterday: 'same cells, yesterday',
   rich: ['too many: they run out of food', 'too many'],
   unit: 'million',
+  /** Over the numbers up the side in two rows, and over the upright rail in one: what all of them are. */
+  up: ['million', 'cells'],
   /** Round the equation, each in the color of its number. */
-  now: 'million now',
+  start: 'million to start',
   from: (time: string) => `million at ${time}`,
   before: (time: string) => `minutes before ${time}`,
   wake: 'minutes to wake up',
@@ -109,8 +111,7 @@ export const SIGN = {
   low: (v: string) => [
     `the food ran low: ${v}`,
     `food ran low: ${v}`,
-    `ran low: ${v}`,
-    `ran low: ${v.replace('about ', '')}`,
+    `food ran low: ${v.replace('about ', '')}`,
   ],
   asleep: (v: string) => [`still asleep: ${v}`],
   /** On the bar from a flask to when they are due, as much of it as there is room for. */
@@ -123,6 +124,8 @@ export const SIGN = {
 } as const
 
 const LETTER = ['A', 'B'] as const
+/** Whose the equation is, on its card. */
+export const cardOf = (letter: string): string => `flask ${letter}`
 export const letterOf = (n: Night, i: number): string =>
   n.cultures.length > 1 ? (LETTER[i] ?? '') : ''
 const flaskOf = (n: Night, i: number): string =>
@@ -164,7 +167,7 @@ export const NAME = {
     })
     const { yesterday: y } = n
     const curve = y
-      ? ` Yesterday’s readings were ${y.readings.map((v, i) => `${String(v)} at ${clock(timeAt(n, y.from + i))}`).join(', ')}.`
+      ? ` Yesterday’s readings of the same cells were ${y.readings.map((v, i) => `${String(v)} at ${clock(timeAt(n, y.from + i))}`).join(', ')}.`
       : ''
     return `${need} ${flasks.join(' ')}${curve}`
   },

@@ -18,7 +18,7 @@ import { box, dot, f, f2, path, see, text, wide } from '../shop/pen.ts'
 import type { Glass } from './plan.ts'
 import { RAIL, TAG, tagHigh } from './plan.ts'
 import { written } from './growth.ts'
-import { SIGN } from './words.ts'
+import { cardOf, SIGN } from './words.ts'
 import {
   BLUE,
   DOUBLE,
@@ -80,6 +80,12 @@ export const sideOf = (
     const [w, h] = [wide(words, size), size * 0.76]
     return { words, size, spot: [g.left - 10 - w, g.y(g.need * k) - h / 2, w, h] }
   })
+/** What the numbers up the side are, over them, as much of it as there is room for. */
+export const unitOf = (g: Glass): readonly string[] => {
+  if (wide(SIGN.unit, 14) + 12 >= g.left - g.box.x) return []
+  const room = g.y(g.need) - g.y(g.max)
+  return SIGN.up.slice(0, room > 40 ? 2 : room > 32 ? 1 : 0)
+}
 /** How much room what is needed keeps to either side of its dot. */
 export const armOf = (g: Glass): number => Math.max(10, Math.min(15, g.box.h / 18))
 /** The dark glass with its graph: the hours along the bottom are under the rail (`rails`). */
@@ -116,9 +122,9 @@ export function glass(g: Glass, dueAt: number, hour: number): string {
     `<g clip-path="url(#rich)">${path(hatch, { ink: 'rgba(217,130,91,.26)', w: 5 })}</g>` +
     path(`M${f(l)} ${f(g.y(g.max) - 4)}V${f(g.axis)}H${f(r)}`, { ink: PALE, w: 2.2 }) +
     names +
-    (g.y(g.max) + 10 < gold - 22 && wide(SIGN.unit, 14) + 12 < l - x
-      ? text(l - 10, g.y(g.max) + 4, 14, SIGN.unit, { fill: '#c9d5d2', at: 'end' })
-      : '') +
+    unitOf(g)
+      .map((t, i) => text(l - 10, g.y(g.max) + 4 + i * 15, 14, t, { fill: '#c9d5d2', at: 'end' }))
+      .join('') +
     path(`M${f(l)} ${f(gold)}H${f(r)}`, { ink: GOLD, w: 2.4, more: 'stroke-dasharray="1 8"' }) +
     path(`M${f(r)} ${f(g.y(g.max))}V${f(g.axis)}`, { ink: GOLD, w: 2.2 })
   )
@@ -183,6 +189,28 @@ export const pill = (
       ink: INK,
       w: 2,
     }) + text(x, y, size, words, { fill: ink })
+  )
+}
+/** Of two flasks, whose time it is: its letter in a disc at the sign's left end, and the sign is that much wider (CR-37). */
+const DISC = 1.2
+export const signWide = (words: string, size: number, letter: string): number =>
+  pillWide(words, size) + (letter ? size * DISC : 0)
+export const sign = (
+  x: number,
+  y: number,
+  words: string,
+  size: number,
+  letter: string,
+  tint: string,
+): string => {
+  if (!letter) return pill(x, y, words, size)
+  const w = signWide(words, size, letter)
+  const left = x - w / 2
+  return (
+    box(left, y - size * 0.72, w, size * 1.44, size * 0.5, { fill: '#2f3d52', ink: INK, w: 2 }) +
+    dot(left + size * 0.86, y, size * 0.58, { fill: tint, ink: INK, w: 1.5 }) +
+    text(left + size * 0.86, y, 14, letter) +
+    text(x + (size * DISC) / 2, y, size, words, { fill: GOLD })
   )
 }
 
@@ -527,10 +555,13 @@ export function sum(r: Rect & { readonly tall: boolean }, it: Sum, type: Type): 
     }
     out += see(comes.seen, notes)
   }
-  if (it.letter)
+  if (it.letter) {
+    const own = cardOf(it.letter)
+    const w = wide(own, LABEL) + 16
     out +=
-      dot(r.x + 20, r.y + 20, 13, { fill: it.tint, ink: INK, w: 2 }) +
-      text(r.x + 20, r.y + 20.3, 18, it.letter)
+      box(r.x + 7, r.y + 7, w, 24, 11, { fill: it.tint, ink: INK, w: 2 }) +
+      text(r.x + 7 + w / 2, r.y + 19.3, LABEL, own)
+  }
   return out
 }
 

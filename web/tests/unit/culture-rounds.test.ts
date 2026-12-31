@@ -459,12 +459,16 @@ describe('what it says (§10)', () => {
       const n = first(level)
       return words.factsOf(n, i, fresh(n), known).map(spoken)
     }
-    expect(says(1)).toEqual(['50 million now', 'doubles every 30 min'])
+    expect(says(1)).toEqual(['50 million to start', 'doubles every 30 min'])
     expect(says(2)).toEqual(['100 million at 5:00', 'doubles every 30 min'])
-    expect(says(3, 0, false)).toEqual(['100 million now', 'doubles every ? min'])
-    expect(says(3)).toEqual(['100 million now', 'doubles every 60 min'])
-    expect(says(4, 1)).toEqual(['100 million now', 'doubles every 60 min'])
-    expect(says(5)).toEqual(['50 million now', 'wakes up in 60 min', 'then doubles every 30 min'])
+    expect(says(3, 0, false)).toEqual(['100 million to start', 'doubles every ? min'])
+    expect(says(3)).toEqual(['100 million to start', 'doubles every 60 min'])
+    expect(says(4, 1)).toEqual(['100 million to start', 'doubles every 60 min'])
+    expect(says(5)).toEqual([
+      '50 million to start',
+      'wakes up in 60 min',
+      'then doubles every 30 min',
+    ])
     for (const n of all)
       n.cultures.forEach((c, i) => {
         const chips = words
