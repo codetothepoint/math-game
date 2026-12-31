@@ -521,9 +521,10 @@ describe('on the graph (GL-02, GL-04, GL-40)', () => {
       expect(meets(calc, p.buttons.submit)).toBe(false)
     }
   })
-  it('there is room for the limits and the rule in every low window, with a notch or none', () => {
-    const notch = { top: 0, right: 47, bottom: 21, left: 47 }
-    for (let w = 568; w <= 940; w += 62)
+  it.each([568, 630, 692, 754, 816, 878, 940])(
+    'there is room for the limits and the rule in every low window, with a notch or none: %i wide',
+    (w) => {
+      const notch = { top: 0, right: 47, bottom: 21, left: 47 }
       for (let h = 320; h <= 420; h += 3)
         for (const safe of [NONE, notch]) {
           const p = planOf(viewOf([w, h], safe), shapeOf(w, h))
@@ -533,7 +534,8 @@ describe('on the graph (GL-02, GL-04, GL-40)', () => {
             expect(() => graphOf(p.graph, p.notch, r), [w, h].join(' by ')).not.toThrow()
           }
         }
-  })
+    },
+  )
   it('HS-20a: in small windows too it leaves the rule of level 5 to be copied', () => {
     for (const window of [...PLAYED, [640, 360], [360, 640]] as const) {
       const view = viewOf(window, NONE)

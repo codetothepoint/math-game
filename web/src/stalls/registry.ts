@@ -134,6 +134,30 @@ export const BUILT_STALLS: readonly BuiltStall[] = [
     builder: shopBuilder,
   },
   {
+    world: 4,
+    stall: 'paddock-builder',
+    load: () => import('./paddock-builder/open.ts'),
+    builder: shopBuilder,
+  },
+  {
+    world: 4,
+    stall: 'rope-and-tailor',
+    load: () => import('./rope-and-tailor/open.ts'),
+    builder: shopBuilder,
+  },
+  {
+    world: 4,
+    stall: 'science-fair',
+    load: () => import('./science-fair/open.ts'),
+    builder: shopBuilder,
+  },
+  {
+    world: 4,
+    stall: 'festival-planner',
+    load: () => import('./festival-planner/open.ts'),
+    builder: shopBuilder,
+  },
+  {
     world: 9,
     stall: 'culture-room',
     load: () => import('./culture-room/open.ts'),

@@ -1,6 +1,6 @@
 // The party tables up close (specs/games/w04-cogsworth.md CG-801 to CG-805): the Hall's lawn from above, mown in squares, the tables on
 // it, and at its edge the guests and how many chairs there are.
-import { at as put, face, goose, turned, villager } from '../../stalls/town-hall-errands/folk.ts'
+import { at as put, face, goose, turned, villager } from '../../stalls/shared/folk.ts'
 import type { StallGame } from '../../stalls/types.ts'
 import { box as rect, oval, path, word } from '../draw.ts'
 import { grass } from '../scene.ts'

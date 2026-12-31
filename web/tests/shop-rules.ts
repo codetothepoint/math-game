@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { WORLDS } from '../src/data/worlds.ts'
 import { People } from '../src/places/hearthbake/people.js'
 import { CAST as WHEEL } from '../src/places/cogsworth/cast.js'
+import { CAST as FAIR } from '../src/places/fairgrounds/cast.js'
 import { CAST as PORT } from '../src/places/port-ledger/cast.js'
 import { plain } from '../src/stalls/bakery/logic/copy.ts'
 import { spoken, type Bit } from '../src/stalls/shop/board.ts'
@@ -103,7 +104,12 @@ export function keepsTheRules<R extends Round>(
         ?.stalls.find((s) => s.id === id)
       expect(stall?.name).toBe(kind.name)
       const all =
-        { hearthbake: People.CAST, 'port-ledger': PORT, cogsworth: WHEEL }[town ?? ''] ?? cast
+        {
+          hearthbake: People.CAST,
+          'port-ledger': PORT,
+          cogsworth: WHEEL,
+          fairgrounds: FAIR,
+        }[town ?? ''] ?? cast
       expect(kind.cast ?? People.CAST).toBe(all)
       expect((all as Record<string, { name: string }> | null)?.[kind.keeper[0]]?.name).toBe(
         kind.keeper[1],

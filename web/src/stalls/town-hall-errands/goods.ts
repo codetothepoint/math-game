@@ -3,7 +3,7 @@
 // `under` is behind what it holds, and `over` in front.
 import { box, oval, path } from '../../town-games/draw.ts'
 import type { Point } from '../../town-games/stage.ts'
-import { at } from './folk.ts'
+import { at } from '../shared/folk.ts'
 
 const n = (v: number): string => String(Math.round(v * 10) / 10)
 

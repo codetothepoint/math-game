@@ -2,13 +2,20 @@
 // (specs/stalls/w04-town-hall-errands.md §1, specs/design/world-04/cogsworth/evenwheel.md §3).
 import { box, line, oval, path } from '../../town-games/draw.ts'
 import type { Layout } from '../shop/kind.ts'
-import { at } from './folk.ts'
+import { at } from '../shared/folk.ts'
 
 const n = (v: number): string => String(Math.round(v * 10) / 10)
 const FLAGS = ['#e4573d', '#fbc231', '#4b8fdc', '#5da05a', '#e8628f'] as const
 
 /** A string of bunting from one point to another, hanging down `sag` in the middle. */
-function bunting(x0: number, y0: number, x1: number, y1: number, sag: number, size = 15): string {
+export function bunting(
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  sag: number,
+  size = 15,
+): string {
   const m = Math.max(3, Math.round((x1 - x0) / (size * 2.3)))
   const on = (t: number): readonly [number, number] => [
     x0 + (x1 - x0) * t,
