@@ -743,7 +743,6 @@ export const PADDOCK: Kind<Pen> = {
   fit,
   place,
   opening: OPENING,
-  stays: true,
   firstTry: true,
   reads: (p, work) => read(work, p) !== null,
   rounds: ROUNDS,

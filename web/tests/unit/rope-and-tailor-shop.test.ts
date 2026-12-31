@@ -38,4 +38,4 @@ function play(g: Stand): void {
   }
   to(g, left)
 }
-keepsTheRules('rope-and-tailor', ROPE, words, play, { stays: true })
+keepsTheRules('rope-and-tailor', ROPE, words, play, { wordy: 12 })

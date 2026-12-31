@@ -32,7 +32,7 @@ keepsTheRules(
   },
   {
     cast: CAST,
-    stays: true,
+    wordy: 12,
     openings: { 2: 'Fill the stage before the balloon and after it, exactly.' },
   },
 )

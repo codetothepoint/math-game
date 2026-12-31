@@ -10,7 +10,7 @@ import { setUp, tidy } from '../shop-stand.ts'
 beforeEach(setUp)
 afterEach(tidy)
 keepsTheRules('science-fair', SCIENCE, words, play, {
-  stays: true,
+  wordy: 12,
   cast: CAST,
   openings: { 2: words.OPENINGS[2] },
 })

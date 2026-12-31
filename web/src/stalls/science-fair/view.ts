@@ -855,7 +855,6 @@ export const SCIENCE: Kind<Fair> = {
   keeper: ['percy', 'Percy'],
   cast: CAST,
   opening: OPENING,
-  stays: true,
   firstTry: true,
   reads: (f, work) => w.read(f, work) !== null,
   rounds: ROUNDS,
