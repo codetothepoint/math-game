@@ -12,6 +12,7 @@ import {
   judge,
   mostOf,
   nothing,
+  putByTap,
   putOn,
   rowOf,
   takeOff,
@@ -450,6 +451,45 @@ describe('putting acts on (FV §2)', () => {
     g.drag([457, 170], [240, 340])
     expect(g.wrote.length).toBe(was)
     expect(g.said()).toContain('Tea break, 20 minutes')
+  })
+
+  it('FV-19: taps go to the side of the break that has fewer, the first before it', () => {
+    const j = first(5)
+    let w = nothing(j)
+    const rows = [0, 1, 2, 3].map((i) => rowOf(j, (w = putByTap(j, w, i)!), 0))
+    expect(rows).toEqual([
+      [0, null],
+      [0, null, 1],
+      [0, 2, null, 1],
+      [0, 2, null, 1, 3],
+    ])
+    expect(putByTap(j, w, 4)).toBeNull()
+    const end: Job = { ...j, pin: { ...j.pin!, at: 'end' } }
+    expect(rowOf(end, putByTap(end, nothing(end), 0)!, 0)).toEqual([0, null])
+  })
+
+  it('FV-03: those on the board move over smoothly, and so does a break', () => {
+    const g = open(part, { window: WINDOWS.wide, kept: at(5, [[0]], 1) })
+    const xs = (): number[] =>
+      [...g.root.querySelectorAll('#art g[transform^="translate"]')]
+        .filter((n) => /Brass band|Tea break/.test(n.textContent ?? '') && n.querySelector('text'))
+        .map((n) => Number(/translate\(([-\d.]+)/.exec(n.getAttribute('transform')!)![1]))
+    run(0.5)
+    const was = xs()
+    const band = ticket(g, 'Brass band')
+    // A second one before the break: both make way for it.
+    const cow = ticket(g, 'Cow ballet')
+    g.drag(cow.middle, [band.x + band.w + 10, band.middle[1]])
+    run(0.05)
+    const half = xs()
+    run(1)
+    const end = xs()
+    expect(on(g)).toEqual([[0, 1]])
+    const moved = end.map((x, i) => x - was[i]!)
+    expect(moved.filter((d) => Math.abs(d) > 30).length).toBeGreaterThanOrEqual(2)
+    moved.forEach((d, i) => {
+      if (Math.abs(d) > 30) expect(half[i]).not.toBe(end[i])
+    })
   })
 
   it('EW-02: says nothing of whether it fits before Submit', () => {

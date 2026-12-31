@@ -4,17 +4,28 @@ import { CAST } from '../../places/fairgrounds/cast.js'
 import { near, type Finger, type Key, type Point } from '../../town-games/stage.ts'
 import type { Judged, Kind, Rect, Shop, ShopGame } from '../shop/kind.ts'
 import { move } from '../shop/look.ts'
-import { between, board, card, CLOSED, dropHere, place, sign, slate } from './boards.ts'
+import {
+  between,
+  board,
+  card,
+  CLOSED,
+  dropHere,
+  onGrass,
+  place,
+  sign,
+  slate,
+  ways,
+} from './boards.ts'
 import { art } from './lessons.ts'
 import {
   complete,
   isOn,
   judge,
   nothing,
+  putByTap,
   putOn,
   read,
   takeOff,
-  tapTo,
   type Job,
   type Work,
 } from './job.ts'
@@ -79,6 +90,8 @@ function make(shop: Shop): ShopGame<Job> {
   let missed: Work | null = null
   /** Where each ticket is drawn: it slides to where it goes. */
   let seen: Rect[] = []
+  /** And what is pinned on the board, which makes way for them. */
+  let pinSeen: Rect | null = null
 
   const now = (): Job => {
     if (!round) throw new Error('no round')
@@ -139,14 +152,14 @@ function make(shop: Shop): ShopGame<Job> {
       backG,
       q.boards.map((at) => board(j, at, dp, CLOSED) + sign(at, dp)).join('') +
         between(j, q) +
-        card(j, q) +
+        card(q) +
         slate(q),
     )
     let lit = ''
     q.boards.forEach((at, b) => {
-      const { pin, free } = rowNow(b)
-      const out = held?.moved ? held.i : -1
-      const row = (work.on[b] ?? []).filter((i) => i !== out)
+      const { at: there, pin, free } = rowNow(b)
+      if (j.kind === 'race')
+        lit += ways(at, [...there.map(([, r]) => r), ...(free ? [free] : [])], dp)
       if (hot)
         lit += place(
           { x: at.in.x - 4 * dp, y: at.in.y - 4 * dp, w: at.in.w + 8 * dp, h: at.in.h + 8 * dp },
@@ -154,7 +167,7 @@ function make(shop: Shop): ShopGame<Job> {
           held?.over?.b === b && !free,
         )
       if (free) lit += place(free, dp, true)
-      if (!row.length && !free) {
+      if (!there.length && !free) {
         if (!pin) lit += dropHere(j, at.in, dp)
         else {
           const gap = 6 * dp
@@ -170,16 +183,9 @@ function make(shop: Shop): ShopGame<Job> {
       }
     })
     put(litG, lit)
-    const pin = q.pin && rowNow(0).pin
-    put(pinG, q.pin && pin ? move(pin.x, pin.y, ticket(q.pin, pin.w, pin.h, q.style, 'home')) : '')
     // Nothing is in the way of a ticket in hand (FR-03).
     const { x, y, size, mid } = q.heading
-    put(
-      headG,
-      held?.moved
-        ? ''
-        : `<text x="${x.toFixed(1)}" y="${(y + size * 0.355).toFixed(1)}" font-size="${size.toFixed(1)}" text-anchor="${mid ? 'middle' : 'start'}" fill="#23401c">${headingOf(j)}</text>`,
-    )
+    put(headG, held?.moved ? '' : onGrass(x, y, size, headingOf(j), dp, mid ? 'middle' : 'start'))
     put(
       homesG,
       q.homes
@@ -194,6 +200,9 @@ function make(shop: Shop): ShopGame<Job> {
   }
   function drawTickets(): void {
     const q = p()
+    const pin = q.pin && pinSeen
+    put(pinG, q.pin && pin ? ticket(q.pin, pin.w, pin.h, q.style, 'home') : '')
+    if (pin) pinG.setAttribute('transform', `translate(${pin.x.toFixed(1)} ${pin.y.toFixed(1)})`)
     ticketGs.forEach((g, i) => {
       const [f, r] = [q.faces[i], seen[i]]
       const mine = held?.i === i
@@ -213,9 +222,13 @@ function make(shop: Shop): ShopGame<Job> {
       `translate(${held.at.x.toFixed(1)} ${held.at.y.toFixed(1)}) rotate(${held.moved ? '-2' : '0'} ${(w / 2).toFixed(1)} ${(h / 2).toFixed(1)})`,
     )
   }
+  function arrive(): void {
+    seen = goals()
+    pinSeen = rowNow(0).pin
+  }
   function draw(jump = false): void {
     if (!round || ended) return
-    if (jump || shop.calm || seen.length !== round.tickets.length) seen = goals()
+    if (jump || shop.calm || seen.length !== round.tickets.length) arrive()
     drawBack()
     drawTickets()
     placeKeys()
@@ -278,7 +291,7 @@ function make(shop: Shop): ShopGame<Job> {
   function tap(i: number): void {
     if (!can() || !now().tickets[i]) return
     if (isOn(work, i)) set(takeOff(now(), work, i), 'back')
-    else set(putOn(now(), work, i, tapTo(work)))
+    else set(putByTap(now(), work, i))
   }
   /** Where a ticket held at a point would go: the nearest board within reach, and between which two of those on it. */
   function overAt(h: Held): Held['over'] {
@@ -342,7 +355,7 @@ function make(shop: Shop): ShopGame<Job> {
       if (other && over) shop.play('hover')
       if (starts || other) {
         drawBack()
-        if (shop.calm) seen = goals()
+        if (shop.calm) arrive()
       }
       drawTickets()
       stage.wake()
@@ -384,6 +397,7 @@ function make(shop: Shop): ShopGame<Job> {
       missed = null
       kept = null
       seen = []
+      pinSeen = null
       playG.style.display = ''
       show.clear()
     },
@@ -429,9 +443,8 @@ function make(shop: Shop): ShopGame<Job> {
       if (!round || ended || shop.calm) return false
       const to = goals()
       let more = false
-      seen = seen.map((r, i) => {
-        const g = to[i]
-        if (!g || held?.i === i) return r
+      const slide = (r: Rect, g: Rect | null | undefined): Rect => {
+        if (!g) return r
         const next = {
           x: near(r.x, g.x, dt, 20),
           y: near(r.y, g.y, dt, 20),
@@ -446,7 +459,9 @@ function make(shop: Shop): ShopGame<Job> {
         if (off < 0.6) return g
         more = true
         return next
-      })
+      }
+      seen = seen.map((r, i) => (held?.i === i ? r : slide(r, to[i])))
+      if (pinSeen) pinSeen = slide(pinSeen, rowNow(0).pin)
       drawTickets()
       return more
     },

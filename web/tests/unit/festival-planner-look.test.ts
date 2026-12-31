@@ -22,6 +22,36 @@ const inside = (a: Rect, b: Rect): boolean =>
   a.y + a.h <= b.y + b.h + 0.5
 
 describe('what is where before Submit', () => {
+  for (const window of WINDOWS)
+    it(`FV-03, FV-19: what is on a board stands evenly over all of it, in ${window.join(' by ')}`, () => {
+      for (const level of LEVELS)
+        each(level, window, (p, j) => {
+          const { dp } = p
+          for (const [b, { in: r }] of p.boards.entries())
+            for (let count = 1; count <= mostOf(j); count++)
+              for (let before = 0; before <= (j.pin?.at === 'middle' ? count : 0); before++) {
+                const { at, pin } = spots(p, j, b, count, before)
+                const where = `${j.id} ${String(count)} ${String(before)}`
+                expect(at, where).toHaveLength(count)
+                const all = [...at, ...(pin ? [pin] : [])].toSorted((m, n) => m.x - n.x)
+                for (const q of at) {
+                  expect(q.w, where).toBeCloseTo(at[0]!.w)
+                  expect(inside(q, r), where).toBe(true)
+                }
+                const gaps = all.slice(1).map((q, i) => q.x - all[i]!.x - all[i]!.w)
+                for (const g of gaps) expect(g / dp, where).toBeGreaterThan(6.9)
+                // The room at the two ends is the same, but at an end where something is pinned.
+                const [left, right] = [all[0]!.x - r.x, r.x + r.w - all.at(-1)!.x - all.at(-1)!.w]
+                if (!pin || (j.pin?.at === 'middle' && (before === 0 || before === count)))
+                  if (count > 1 || !pin) expect(left / dp, where).toBeCloseTo(right / dp, 3)
+                // No half of it is empty once there are two.
+                if (count > 1) {
+                  const most = Math.max(left, right, ...gaps)
+                  expect(most, where).toBeLessThan(r.w / 2)
+                }
+              }
+        })
+    }, 30_000)
   const each = (
     level: Level,
     window: Size,

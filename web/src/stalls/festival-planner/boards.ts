@@ -8,9 +8,9 @@ import { move } from '../shop/look.ts'
 import { critter, handAt } from './critter.ts'
 import type { Between, Job } from './job.ts'
 import { picture } from './pictures.ts'
-import { brief, CARD_PAD, type BoardAt, type Plan } from './plan.ts'
+import { CARD_PAD, type BoardAt, type Plan } from './plan.ts'
 import { nameRows, tag } from './ticket.ts'
-import { cardOf, clock, dropOf } from './words.ts'
+import { clock, dropOf } from './words.ts'
 
 const n = (v: number): string => String(Math.round(v * 10) / 10)
 const EDGE = '#4a2318'
@@ -127,12 +127,6 @@ function track(
   let checks = ''
   for (let i = 0; top + (i + 0.5) * side < foot; i++)
     checks += `M${n(to + (i % 2) * 9 * dp)} ${n(top + i * side)}h${n(9 * dp)}v${n(side)}h${n(-9 * dp)}Z`
-  // Which way it goes.
-  const mid = (top + foot - 20 * dp) / 2
-  let ways = ''
-  for (const k of [0.1, 0.9])
-    for (const i of [-1, 0, 1])
-      ways += `M${n(from + (to - from) * k + (i * 13 - 5) * dp)} ${n(mid - 11 * dp)}l${n(10 * dp)} ${n(11 * dp)}l${n(-10 * dp)} ${n(11 * dp)}`
   const half = (t: string): number => (widthOf(t, 15 * dp, 700) + 12 * dp) / 2
   // Under the tickets.
   const y = all.y + all.h - 13 * dp
@@ -149,24 +143,32 @@ function track(
     ) +
     (bare
       ? ''
-      : path(ways, { ink: '#efad80', w: 5 * dp }) +
-        path(`M${n(from)} ${n(top)}V${n(foot)}`, { ink: '#fffaf0', w: 6 * dp }) +
+      : path(`M${n(from)} ${n(top)}V${n(foot)}`, { ink: '#fffaf0', w: 6 * dp }) +
         box(to, top, 18 * dp, foot - top, 0, { fill: '#fffaf0', ink: EDGE, w: 2.4 * dp }) +
         path(checks, { fill: '#33303a', w: 0 }) +
         tag(from + 9 * dp + half(ends[0]), y, 15 * dp, ends[0], look) +
         tag(to - 7 * dp - half(ends[1]), y, 15 * dp, ends[1], look))
   )
 }
-/** A tap, its pipe's end at 0, 0 on the glass: about 34 wide and 34 high. */
-export const TAP =
-  path('M0 -5H16V-8H26V6Q26 14 21 14H13Q8 14 8 8V7H0Z', { fill: '#f2b932', w: 3 }) +
-  path('M17 -8V-15M9 -16H25', { w: 7.4 }) +
-  path('M17 -8V-15', { ink: '#f2b932', w: 2.6 }) +
-  path('M9 -16H25', { ink: '#e4573d', w: 3.6 }) +
-  path('M-3 -9V9', { w: 6.4 }) +
-  path('M-3 -8V8', { ink: '#ffdf85', w: 2 }) +
-  path('M4 -1.4H13', { ink: '#ffe9a6', w: 2.4 })
 const GLASS = '#3f6f8a'
+/** Pale arrows on a track, wherever it is free: which way it goes. */
+export function ways(at: BoardAt, row: readonly Rect[], dp: number): string {
+  const { x, y, w, h } = at.in
+  const free = (row.length ? row : [{ x: x + w * 0.2, w: w * 0.6 }]).toSorted((a, b) => a.x - b.x)
+  let d = ''
+  let from = x
+  for (const r of [...free, { x: x + w, w: 0 }]) {
+    const many = Math.min(3, Math.floor((r.x - from - 12 * dp) / (13 * dp)))
+    for (let i = 0; i < many; i++)
+      d += `M${n((from + r.x) / 2 + ((i - (many - 1) / 2) * 13 - 5) * dp)} ${n(y + h / 2 - 11 * dp)}l${n(10 * dp)} ${n(11 * dp)}l${n(-10 * dp)} ${n(11 * dp)}`
+    from = r.x + r.w
+  }
+  return path(d, { ink: '#f6c19b', w: 5 * dp })
+}
+/** A small tap, its pipe's end at 0, 0 on the glass: in the glass's own colors, so that it is no button. */
+export const TAP =
+  path('M0 -4H13V-6H20V4Q20 10 16 10H11Q8 10 8 6V4H0Z', { fill: '#b9d3df', ink: GLASS, w: 2.4 }) +
+  path('M14 -6V-11M8 -11H20', { ink: GLASS, w: 3 })
 /** Light on glass, in slanted bands. */
 export const shine = (x: number, y: number, w: number, h: number): string => {
   const lean = Math.min(h * 0.3, w)
@@ -207,7 +209,7 @@ function tank({ all }: BoardAt, dp: number): string {
       ink: GLASS,
       w: 1.8 * dp,
     }) +
-    move(r - 42 * dp, y - 5 * dp, TAP, ` scale(${(0.9 * dp).toFixed(3)})`)
+    move(r - 40 * dp, y - 6 * dp, TAP, ` scale(${(0.9 * dp).toFixed(3)})`)
   )
 }
 export const wheel = (x: number, y: number, r: number, dp: number, turn = 0): string => {
@@ -278,6 +280,22 @@ export function board(j: Job, at: BoardAt, dp: number, show: Show): string {
   if (j.kind === 'prize') return table(at, dp)
   return stage(j, at, dp, show)
 }
+/** Words that would be on the grass, on a pale strip of their own. */
+export function onGrass(
+  x: number,
+  y: number,
+  size: number,
+  text: string,
+  dp: number,
+  at: 'middle' | 'start' = 'middle',
+): string {
+  const w = widthOf(text, size, 700) + 14 * dp
+  const mid = at === 'middle' ? x : x + w / 2
+  return (
+    box(mid - w / 2, y - size * 0.64, w, size * 1.28, size * 0.5, { fill: '#effadf', w: 0 }) +
+    word(mid, y + size * 0.355, size, text, '#17300f')
+  )
+}
 /** What the words on an empty board are written in. */
 const ON: Readonly<Record<Job['kind'], string>> = {
   stage: '#ffe9c7',
@@ -341,10 +359,10 @@ export function sign({ sign: r, rows, size }: BoardAt, dp: number): string {
 }
 
 /** FV-04: what is wanted, and what two units have to do with each other. */
-export function card(j: Job, p: Plan): string {
+export function card(p: Plan): string {
   const { x, y, w, h, size } = p.card
   const { dp } = p
-  const rows = rowsOf(cardOf(j, brief(p)), w - 2 * CARD_PAD * dp, size)
+  const rows = rowsOf(p.card.words, w - 2 * CARD_PAD * dp, size)
   const high = rows.length * size * 1.36
   return (
     box(x + 2 * dp, y + 4 * dp, w, h, 11 * dp, { fill: 'rgba(40,24,50,.24)', w: 0 }) +
@@ -443,7 +461,7 @@ export function between(j: Job, p: Plan, inner: string | null = null): string {
   return (
     oval(x, y, 34 * k, 6 * k, { fill: 'rgba(40,60,20,.25)', w: 0 }) +
     move(x, y, inner ?? betweenArt(j.between), ` scale(${k.toFixed(3)})`) +
-    (r.under ? '' : word(x, y + 16.5 * dp, 15.5 * dp, r.rows[0] ?? '', '#23401c')) +
+    (r.under ? '' : onGrass(x, y + 11 * dp, 15.5 * dp, r.rows[0] ?? '', dp)) +
     box(r.plate.x - w / 2, r.plate.y - h / 2, w, h, 7 * dp, {
       fill: '#fff3c4',
       ink: EDGE,

@@ -103,7 +103,7 @@ export function makeShow(shop: Shop, root: SVGGElement): Showing {
     }
     const stacked = !low && p.boards.length > 1 && stood[1]?.all.x === stood[0]?.all.x
     const kept = low ? (t < now.why.at ? 1 : 0) : stacked ? 1 - part(t, { at: 0, for: 0.3 }) : 1
-    put(cardG, kept > 0 ? card(j, p) + slate(p) + (stacked ? between(j, p, '') : '') : '', kept)
+    put(cardG, kept > 0 ? card(p) + slate(p) + (stacked ? between(j, p, '') : '') : '', kept)
 
     // ── the tickets go to their places ──
     const paper =

@@ -129,6 +129,14 @@ const held = (j: Job, w: Work): Work => ({
 export const tapTo = (w: Work): number =>
   w.on.reduce((best, b, i) => (b.length < (w.on[best]?.length ?? 0) ? i : best), 0)
 
+/** The same on a stage with a break in its middle: at the end of the side with fewer, the first one before it (FV-19). */
+export function putByTap(j: Job, w: Work, i: number): Work | null {
+  const b = tapTo(w)
+  if (j.pin?.at !== 'middle') return putOn(j, w, i, b)
+  const left = w.before * 2 <= (w.on[b]?.length ?? 0)
+  return putOn(j, w, i, b, left ? w.before : MOST, left)
+}
+
 /** What stands on a board, in order: tickets by their number, and what is pinned there as null. */
 export function rowOf(j: Job, w: Work, b: number): readonly (number | null)[] {
   const row = w.on[b] ?? []

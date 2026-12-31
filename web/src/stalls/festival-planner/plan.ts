@@ -1,6 +1,6 @@
 // Where everything stands in Festival Planner (specs/stalls/w04-festival-planner.md §2), in the drawing's units.
 import { widthOf } from '../bakery/view/writing.js'
-import { rowsOf } from '../shop/board.ts'
+import { rowsOf, type Bit } from '../shop/board.ts'
 import type { Layout, Rect } from '../shop/kind.ts'
 import { wordsOf } from './amount.ts'
 import { mostOf, type Job, type Work } from './job.ts'
@@ -30,6 +30,7 @@ export interface BetweenAt extends Rect {
   readonly plate: { readonly x: number; readonly y: number }
 }
 export interface CardAt extends Rect {
+  readonly words: readonly Bit[]
   readonly size: number
 }
 export interface Plan {
@@ -140,17 +141,13 @@ function slateRows(j: Job, wide: number, size: number): readonly string[] {
   return [a, `= ${words.slice(0, 1).join(' ')}`, words.slice(1).join(' ')]
 }
 /** The largest letters with which the card's words fit. */
-function cardSize(j: Job, w: number, h: number, dp: number, most: number): number {
+function cardSize(words: readonly Bit[], w: number, h: number, dp: number, most: number): number {
   let size = most
-  while (size > LEAST * dp + 0.01 && rowsOf(cardOf(j), w, size).length * size * 1.36 > h)
+  while (size > LEAST * dp + 0.01 && rowsOf(words, w, size).length * size * 1.36 > h)
     size -= 0.5 * dp
   return size
 }
 export const CARD_PAD = 12
-/** Upright, two stages leave the card less room: what the keeper says is not said twice. */
-export const brief = (p: Pick<Plan, 'how' | 'boards'>): boolean =>
-  p.how === 'two' && p.boards.length > 1
-
 /** What comes between two stages that are beside each other: its picture, its name, and its times under that. */
 function upright(j: Job, r: Rect, dp: number): BetweenAt {
   const [name = '', from = '', to = ''] = betweenOf(j)
@@ -286,10 +283,14 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
     const slate = slateRows(j, d(side - 16), slateSize)
     const slateH = slate.length * slateSize * 1.24 + d(15)
     const most = corner.y - play.y - d(6) - slateH - d(8)
-    const size = cardSize(j, d(side - 2 * CARD_PAD), most - d(2 * CARD_PAD), dp, d(17.5))
+    const sizeOf = (text: readonly Bit[]): number =>
+      cardSize(text, d(side - 2 * CARD_PAD), most - d(2 * CARD_PAD), dp, d(17.5))
+    // All of it, if that doesn't make it small.
+    const words = cardOf(j, sizeOf(cardOf(j)) < d(15))
+    const size = sizeOf(words)
     const cardH = Math.min(
       most,
-      rowsOf(cardOf(j), d(side - 2 * CARD_PAD), size).length * size * 1.36 + d(2 * CARD_PAD),
+      rowsOf(words, d(side - 2 * CARD_PAD), size).length * size * 1.36 + d(2 * CARD_PAD),
     )
     const x = right - d(side)
     const y = play.y + d(4)
@@ -297,7 +298,7 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
       dp,
       how: 'low',
       boards,
-      card: { x, y, w: d(side), h: cardH, size },
+      card: { x, y, w: d(side), h: cardH, size, words },
       slate: { x, y: y + cardH + d(8), w: d(side), h: slateH, rows: slate, size: slateSize },
       between:
         two && first
@@ -335,8 +336,10 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
   const slateH = (slate.length * slateSize * 1.24) / dp + 16
   const cardW = W - slateW - 10
   const size = W < 560 ? d(15) : d(19)
-  const words = rowsOf(cardOf(j, stacked), d(cardW - 2 * CARD_PAD), size).length
-  const cardH = Math.max(slateH, (words * size * 1.36) / dp + 2 * CARD_PAD - (W < 560 ? 8 : 0))
+  // Upright, two stages leave the card less room: what the keeper says is not said twice.
+  const words = cardOf(j, stacked)
+  const said = rowsOf(words, d(cardW - 2 * CARD_PAD), size).length
+  const cardH = Math.max(slateH, (said * size * 1.36) / dp + 2 * CARD_PAD - (W < 560 ? 8 : 0))
   const gate = two && !stacked ? 128 : 0
   const bw = two && !stacked ? (W - gate) / 2 : W
   const sh =
@@ -371,7 +374,7 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
     dp,
     how: lines > 1 ? 'two' : 'one',
     boards,
-    card: { x: play.x, y: play.y + d(top), w: d(cardW), h: d(cardH), size },
+    card: { x: play.x, y: play.y + d(top), w: d(cardW), h: d(cardH), size, words },
     slate: {
       x: play.x + d(cardW + 10),
       y: play.y + d(top + (cardH - slateH) / 2),
@@ -405,7 +408,7 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
   }
 }
 
-/** Where so many tickets stand on a board, all as wide, and what is pinned there with them. */
+/** Where so many tickets stand on a board, all as wide and evenly over all of it (FV-03), and what is pinned there with them. */
 export function spots(
   p: Plan,
   j: Job,
@@ -418,26 +421,39 @@ export function spots(
   if (!at || !home) return { at: [], pin: null }
   const gap = GAP * p.dp
   const { x, y, w, h } = at.in
-  const line = (from: number, room: number, many: number, end = false): Rect[] => {
-    const wide = Math.min(home.w, (room - gap * (many - 1)) / Math.max(1, many))
-    const start = end ? from + room - many * wide - (many - 1) * gap : from
-    return Array.from({ length: many }, (_, i) => ({ x: start + i * (wide + gap), y, w: wide, h }))
+  /** So many side by side, each in the middle of its share of the room: what is left over is the same round all of them. */
+  const even = (from: number, room: number, wide: readonly number[]): Rect[] => {
+    const air = (room + gap - wide.reduce((sum, v) => sum + v + gap, 0)) / wide.length
+    let next = from
+    return wide.map((v) => {
+      const r = { x: next + air / 2, y, w: v, h }
+      next += v + gap + air
+      return r
+    })
   }
-  if (!j.pin) return { at: line(x, w, count), pin: null }
+  const line = (from: number, room: number): Rect[] => {
+    const wide = Math.min(home.w, (room + gap) / Math.max(1, count) - gap)
+    return even(from, room, Array<number>(count).fill(wide))
+  }
+  if (!j.pin) return { at: line(x, w), pin: null }
   const pw = Math.min(home.w, Math.max((SMALL + 8) * p.dp, w * 0.2))
-  if (j.pin.at === 'start')
-    return { at: line(x + pw + gap, w - pw - gap, count), pin: { x, y, w: pw, h } }
-  if (j.pin.at === 'end')
-    return { at: line(x, w - pw - gap, count), pin: { x: x + w - pw, y, w: pw, h } }
-  // In the middle, but where one side needs more than half it makes way.
+  const rest = w - pw - gap
+  if (j.pin.at === 'start') return { at: line(x + pw + gap, rest), pin: { x, y, w: pw, h } }
+  if (j.pin.at === 'end') return { at: line(x, rest), pin: { x: x + w - pw, y, w: pw, h } }
+  // In the middle, with each side set out evenly.
   const after = count - before
-  const each = (w - pw - gap * count) / Math.max(1, count)
-  const need = (many: number): number => many * (Math.min(home.w, each) + gap)
-  const cramped = Math.max(need(before), need(after)) > (w - pw) / 2
-  const side = !cramped ? (w - pw) / 2 : before > after ? w - pw - need(after) : need(before)
-  const mid = x + side
+  const wide = Math.min(home.w, (w - pw) / Math.max(1, count) - gap)
+  const of = (many: number): number[] => Array<number>(many).fill(wide)
+  const side = (rest - gap) / 2
+  const cramped = Math.max(before, after) * (wide + gap) - gap > side + 0.01
+  // Where one side has no room for its own, or has all of several, what is pinned there makes way: half a stage never stands empty.
+  if (cramped || (count > 1 && (before === 0 || after === 0))) {
+    const all = even(x, w, [...of(before), pw, ...of(after)])
+    return { at: all.filter((_, i) => i !== before), pin: all[before] ?? null }
+  }
+  const mid = x + side + gap
   return {
-    at: [...line(x, side - gap, before), ...line(mid + pw + gap, w - side - pw - gap, after)],
+    at: [...even(x, side, of(before)), ...even(mid + pw + gap, side, of(after))],
     pin: { x: mid, y, w: pw, h },
   }
 }

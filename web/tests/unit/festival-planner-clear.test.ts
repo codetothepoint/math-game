@@ -97,6 +97,10 @@ describe('what is written before Submit', () => {
           .map((s) => s.words)
           .join(' ')
         expect(drops).toBe(j.pin!.at === 'middle' ? 'Drop acts here or here' : 'Drop acts here')
+        // FV-04.
+        expect(/Put acts\s*before\s*it\s*or\s*after\s*it\./.test(texts(g).join(' '))).toBe(
+          j.pin!.at === 'middle',
+        )
         g.game.stop()
       }
     })

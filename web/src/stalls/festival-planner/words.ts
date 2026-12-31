@@ -129,7 +129,7 @@ export const dropOf = (j: Job): string => THINGS[j.kind][0]
 export const ALSO = 'or here'
 export const headingOf = (j: Job): string => THINGS[j.kind][1]
 const chip = (text: string): Bit => ({ chip: text, fill: '#ffe493', ink: '#2b2230' })
-/** FV-04: what the card says is wanted. */
+/** FV-04: what the card says is wanted. `brief`: in few words, where there is little room. */
 export function cardOf(j: Job, brief = false): readonly Bit[] {
   const [from, to] = until(j, 0)
   const spare = ` You won’t need ${j.kind === 'tank' ? 'all the lemonade' : `every ${THINGS[j.kind][2]}`}.`
@@ -167,7 +167,7 @@ export function cardOf(j: Job, brief = false): readonly Bit[] {
     chip(to),
     '. ',
     j.pin
-      ? `The ${nameOf(j.pin.who).toLowerCase()} is part of that time.`
+      ? `The ${nameOf(j.pin.who).toLowerCase()} is part of that time.${j.pin.at === 'middle' && !brief ? ' Put acts before it or after it.' : ''}`
       : 'No gaps, and nobody runs over.',
     spare,
   ]
