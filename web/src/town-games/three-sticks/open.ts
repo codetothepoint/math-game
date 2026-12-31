@@ -273,7 +273,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       const way = on ? (r.laid[j]?.way ?? 1) : 0
       const span = rules.spans(r.laid)[j]
       const w = wideOf(i)
-      const slim = w < 90 && (on || mine || sheet.shape === 'tall')
+      // one laid on the ground has its name beside it, clear of its arrow and of the line to the tip
+      const slim = (on && w < 280) || (w < 90 && (mine || sheet.shape === 'tall'))
       const beside = !slim ? 0 : on && span && Math.max(span.from, span.to) * set.k + 118 > 13 * set.k + 40 ? -1 : 1 // prettier-ignore
       const [wood, name] = stick(i, nameOf(i), w, set.h, way, beside, mine)
       const [node, over] = [nodes[i], names[i]]

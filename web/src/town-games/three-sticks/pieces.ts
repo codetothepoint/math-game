@@ -125,7 +125,7 @@ export function stick(
     wood,
     name +
       (way
-        ? along
+        ? along && named
           ? arrow(way > 0 ? w - 54 : 54, mid, 1.05)
           : arrow(w / 2, named ? h * 0.66 : mid, named ? Math.min(k, h / 88) : k)
         : ''),

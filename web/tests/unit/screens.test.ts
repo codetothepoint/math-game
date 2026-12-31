@@ -115,7 +115,9 @@ describe('screens', () => {
 
   it('H-05, H-11: a stall shows job, decision, links and its path', () => {
     const page = show('#/worlds/4/towns/fairgrounds/stalls/science-fair')
-    expect(text(page)).toContain('Measure the bean sprouts, plot them, pick the winner.')
+    expect(text(page)).toContain(
+      'Judge the plants. Measure each one, write its height in the ledger, plot it, and pin on the ribbon.',
+    )
     expect(text(page)).toContain('Not built yet')
     expect(text(page)).toContain('w04.md.line-plots-fractions')
     expect(links(page)).toContain('#/worlds/4/towns/hearthbake/stalls/juice-stand')

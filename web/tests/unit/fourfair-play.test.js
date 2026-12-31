@@ -2,7 +2,7 @@ import { vi } from 'vitest'
 import { WORLDS } from '../../src/data/worlds.ts'
 import { makeFairgrounds } from '../../src/places/fairgrounds/fairgrounds.js'
 import { BUILT_GAMES, gamesOf } from '../../src/town-games/registry.ts'
-import { atPlay } from '../town-stand.js'
+import { goingAbout } from '../town-stand.js'
 
 vi.mock('three', async (real) => (await import('../town-stand.js')).noGraphics(real))
 const games = {
@@ -12,7 +12,7 @@ const games = {
   setAside() {},
   play() {},
 }
-atPlay('Fourfair at play, with its games in it', {
+goingAbout('Fourfair at play, with its games in it', {
   make: (host, env) => makeFairgrounds(host, { ...env, games }),
   behindADoor: ['planner', 'festival-planner'],
   inTheOpen: ['paddock', 'paddock-builder'],
