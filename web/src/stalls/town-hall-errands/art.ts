@@ -1,7 +1,7 @@
 // What is on the lawn and in the market (specs/stalls/w04-town-hall-errands.md §2): a pie with as many slices as it has, a table
 // with as many chairs, a wagon or a boat with everybody in it, and coins in tens. Each is as big as what it holds.
 import { box, oval, path } from '../../town-games/draw.ts'
-import { at, villager } from './folk.ts'
+import { at, villager } from '../shared/folk.ts'
 import { boat, table, wagon } from './goods.ts'
 import type { Load, Ware } from './rounds.ts'
 

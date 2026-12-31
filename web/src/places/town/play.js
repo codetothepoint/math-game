@@ -45,6 +45,8 @@ const NO_GAMES = {
  *   first     where the view starts for someone new: [x, z]
  *   dir       which way someone new faces
  *   build(render)    the town, as ./parts.js makes it, with its ride (moor), height, start, standing and grid (./floors.js).
+ *             answers: what in it answers a tap though it is no game: [{ id, at, boxes(), touch({ calm, me, play }) }], where touch
+ *             answers what a screen reader says.
  *             Where its ground goes down below 0 or stands in walls it has a lie as well: the same land, smooth, for the view to go over
  *   country(render, town)   what is round it
  *   games(env)       its small games set out in it, if it has any (specs/town-games.md)
@@ -969,6 +971,14 @@ export const makeTown = (place) => (host, env) => {
     const heard = $('heard')
     heard.textContent = heard.textContent === said ? `${said}\u00a0` : said
   }
+  /** What stands there and is no game answers a tap in a small way of its own (town.answers), wherever AST-3R is. */
+  const answers = new Map((town.answers ?? []).map((a) => [a.id, a]))
+  function answer({ at, touch }) {
+    if (!me.path.length) me.face = Math.atan2(at.x - me.x, at.z - me.z)
+    feel('curious', 1.4)
+    const said = touch({ calm, me, play: env.games.play })
+    if (said) tell(said)
+  }
   // The square's stones by name: once round, ringing every one (TG-15).
   function lap(id) {
     // a stone at a time, so that going round someone never cuts the lap short
@@ -1427,9 +1437,12 @@ export const makeTown = (place) => (host, env) => {
         hit = id
       }
     }
-    const boxes = games.list.flatMap((g) =>
-      (g.live.boxes?.() ?? (g.box ? [g.box] : [])).map((b) => [g.id, b]),
-    )
+    const boxes = [
+      ...games.list.flatMap((g) =>
+        (g.live.boxes?.() ?? (g.box ? [g.box] : [])).map((b) => [g.id, b]),
+      ),
+      ...[...answers].flatMap(([id, a]) => a.boxes().map((b) => [id, b])),
+    ]
     for (const s of Object.values(town.stalls)) for (const b of [s.box, ...s.over]) at(s.id, b)
     for (const [id, b] of boxes) at(id, b)
     for (const b of ride.boxes) at(ride.id, b)
@@ -1449,6 +1462,7 @@ export const makeTown = (place) => (host, env) => {
       )
     )
       return coming ? undefined : best()
+    if (answers.has(hit)) return answer(answers.get(hit))
     if (hit) return placeOf(hit).stand ? visit(hit) : touch(hit)
     let x, z
     if (hilly) [x, z] = [o.x + d.x * ground, o.z + d.z * ground]

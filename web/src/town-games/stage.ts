@@ -45,6 +45,8 @@ export interface Key {
   readonly node: HTMLButtonElement
 }
 export interface Finger {
+  /** What it holds goes with it from its first movement, not only once it has gone further than a tap does. */
+  readonly atOnce?: boolean
   down(p: Point): void
   move?(p: Point, start: Point): void
   /** `far`: it moved further than a tap does. */
@@ -276,7 +278,7 @@ export function makeStage(
     (e) => {
       if (held?.id !== e.pointerId) return
       held.far ||= Math.hypot(e.clientX - held.x, e.clientY - held.y) > FAR
-      if (held.far) finger?.move?.(point(e), held.start)
+      if (held.far || finger?.atOnce) finger?.move?.(point(e), held.start)
       wake()
     },
     { signal },
@@ -285,7 +287,9 @@ export function makeStage(
     'pointerup',
     (e) => {
       if (held?.id !== e.pointerId) return
-      const { far } = held
+      // a quick flick can come up a long way off with no movement told in between
+      const flick = Math.hypot(e.clientX - held.x, e.clientY - held.y) > FAR
+      const far = held.far || (flick && !!finger?.atOnce)
       held = null
       finger?.up(point(e), far)
       wake()

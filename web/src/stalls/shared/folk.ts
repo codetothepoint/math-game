@@ -1,5 +1,5 @@
-// Everybody at the festival of specs/stalls/w04-town-hall-errands.md: a villager for every one the story counts, and the goose
-// who comes for what is left. Each stands with its feet on 0, 0; a grown-up is about 62 high.
+// People a shop's story needs by the dozen, and a goose (the Harvest Festival, Festival Planner, Rope and Tailor). Each stands with
+// its feet on 0, 0; a grown-up is about 62 high.
 import { INK, oval, path } from '../../town-games/draw.ts'
 
 const n = (v: number): string => String(Math.round(v * 10) / 10)
@@ -32,7 +32,7 @@ const skinOf = (i: number): number => (i * 7 + 1) % SKIN.length
 const coatOf = (i: number): number => (i * 3 + Math.floor(i / 7) * 2) % COAT.length
 
 export type Mood = 'calm' | 'glad' | 'sad'
-type Pose = 'stand' | 'sit' | 'fork' | 'wave'
+export type Pose = 'stand' | 'sit' | 'walk' | 'cheer' | 'hold' | 'fork' | 'wave'
 
 const eyes = (x: number, y: number, gap: number, mood: Mood, r = 1.7): string =>
   mood === 'glad'
@@ -109,21 +109,29 @@ export function villager(
   const limb = (d: string, c: string): string => path(d, { w: 8.4 }) + path(d, { ink: c, w: 4 })
   const legs = sit
     ? ''
-    : limb('M-4.4 -12V-3M4.4 -12V-3', dark) + path('M-8 -1h5M3 -1h5', { w: 5.4 })
+    : pose === 'walk'
+      ? limb('M-3 -12L-7 -2M3 -12L7 -3', dark) + path('M-10 -1h6M5 -2l5 1', { w: 5.4 })
+      : limb('M-4.4 -12V-3M4.4 -12V-3', dark) + path('M-8 -1h5M3 -1h5', { w: 5.4 })
   const arm = (d: string): string => path(d, { w: 8.2 }) + path(d, { ink: coat, w: 4.2 })
   const hand = (x: number, y: number): string => oval(x, y, 3.2, 3.2, { fill: skin, w: 1.8 })
   const arms: Readonly<Record<Pose, string>> = {
     stand:
       arm('M-10 -26Q-14 -21 -12.6 -14M10 -26Q14 -21 12.6 -14') + hand(-12.6, -13) + hand(12.6, -13),
+    walk: arm('M-10 -26Q-15 -22 -16 -16M10 -26Q13 -21 9 -16') + hand(-16, -15) + hand(9, -15),
     sit: arm('M-10 -26Q-15 -20 -11 -13M10 -26Q15 -20 11 -13') + hand(-10.4, -12) + hand(10.4, -12),
+    cheer:
+      arm('M-10 -26Q-17 -31 -18 -42M10 -26Q17 -31 18 -42') + hand(-18.4, -44) + hand(18.4, -44),
+    hold: '',
     fork: arm('M-10 -26Q-14 -21 -11 -15M10 -26Q16 -24 17 -30') + hand(-10.4, -14) + hand(17, -31),
     wave:
       arm('M-10 -26Q-14 -21 -12.6 -14M10 -26Q17 -29 18 -39') + hand(-12.6, -13) + hand(18.4, -41),
   }
   const over =
-    pose === 'fork'
-      ? path('M17 -30V-46M13.6 -53v5q0 3 3.4 3t3.4 -3v-5M17 -53v6', { ink: '#5b6470', w: 2.2 })
-      : ''
+    pose === 'hold'
+      ? arm('M-10 -26Q-15 -20 -8 -16M10 -26Q15 -20 8 -16') + hand(-9, -15.6) + hand(9, -15.6)
+      : pose === 'fork'
+        ? path('M17 -30V-46M13.6 -53v5q0 3 3.4 3t3.4 -3v-5M17 -53v6', { ink: '#5b6470', w: 2.2 })
+        : ''
   const mouth =
     mood === 'glad'
       ? path('M-4.4 4.4Q0 11 4.4 4.4Z', { fill: '#a8322a', w: 1.7 })

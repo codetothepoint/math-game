@@ -1,10 +1,11 @@
 // specs/art-direction.md AD-11, AD-13; specs/design/world-04/places.md §2: things that move stand clear of what is round them.
 import * as THREE from 'three'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { Kit, makeRender } from '../../src/drawing/kit.js'
+import { Kit, hex, makeRender } from '../../src/drawing/kit.js'
 import { makeShip } from '../../src/drawing/ship.js'
 import * as land from '../../src/places/river-valley/land.js'
 import { COGS, evenwheel, outline } from '../../src/places/river-valley/evenwheel.js'
+import { APRONS, FLOOR, SPOKES, fourfair } from '../../src/places/river-valley/fourfair.js'
 import { portMyriad } from '../../src/places/river-valley/port-myriad.js'
 import { bankL, bankR, buildTown, gap } from '../../src/places/hearthbake/town.js'
 
@@ -276,6 +277,20 @@ describe('the ride', () => {
     expect(land.offRiver(land.RIVERS[1], x, z)).toBeLessThan(0.1)
   })
 
+  it('has Fourfair’s on the other bank of the great river, south-west of it and clear of Evenwheel’s', () => {
+    const { side, at } = land.STOPS.fairgrounds
+    const town = land.TOWNS.find((t) => t.id === 'fairgrounds')
+    expect(side).toBe(1)
+    expect(at[0]).toBeLessThan(town.x - 2)
+    expect(at[1]).toBeGreaterThan(Math.max(town.z + 2, land.BRIDGES[1].z + 2))
+    expect(land.offRiver(land.RIVERS[1], ...at)).toBeLessThan(0.1)
+    // a steamer's length and more between the two, up and down the river
+    expect(at[1] - land.STOPS.cogsworth.at[1]).toBeGreaterThan(3)
+    const of = (id) => land.QUAYS[id]
+    for (const [x, z] of of('fairgrounds'))
+      for (const [u, v] of of('cogsworth')) expect(Math.hypot(x - u, z - v)).toBeGreaterThan(2)
+  })
+
   it('goes between every two of them', () => {
     for (const a of stops)
       for (const b of stops)
@@ -433,6 +448,13 @@ const pointsOf = (town) => {
   return standing
 }
 
+/** Every color that a model has. */
+const colorsOf = ({ t: { c } }) => {
+  const has = new Set()
+  for (let i = 0; i < c.length; i += 3) has.add(c.slice(i, i + 3).join())
+  return has
+}
+
 // places.md §1 and AD-13: Port Myriad as the map shows it
 describe('Port Myriad on the map', () => {
   let standing = []
@@ -527,27 +549,12 @@ describe('Evenwheel on the map', () => {
   })
 
   it('stands in color: its own brass, copper green, barn red and brick', () => {
-    const has = new Set()
-    const { c } = kit.t
-    for (let i = 0; i < c.length; i += 3) has.add(c.slice(i, i + 3).join())
-    const own = (hex) => {
-      const k = new Kit()
-      k.floor(
-        [
-          [0, 0],
-          [1, 0],
-          [0, 1],
-        ],
-        0,
-        hex,
-      )
-      return k.t.c.slice(0, 3).join()
-    }
-    for (const hex of ['#e8b23c', '#3e8e7a', '#c8452f', '#cf6a4c', '#fff3d6'])
-      expect(has.has(own(hex)), hex).toBe(true)
+    const has = colorsOf(kit)
+    for (const color of ['#e8b23c', '#3e8e7a', '#c8452f', '#cf6a4c', '#fff3d6'])
+      expect(has.has(hex(color).join()), color).toBe(true)
   })
 
-  it('stands on the level, sinks into nothing, and is the tallest of the three', () => {
+  it('stands on the level, sinks into nothing, and is the tallest of them all', () => {
     expect(least(([, y]) => y)).toBeGreaterThan(-0.06)
     for (const [x, y, z] of standing) if (y < 0.3) expect(land.ground(x, z)).toBe(0)
     expect(-least(([, y]) => -y)).toBeGreaterThan(2.51)
@@ -565,6 +572,84 @@ describe('Evenwheel on the map', () => {
     }
     const [a, b] = road.slice(-2)
     expect(b).toEqual([at[0] - 0.7, at[1]])
+    expect(Math.abs(b[1] - a[1])).toBeLessThan(0.01)
+  })
+})
+
+// places.md §1, and specs/design/world-04/fairgrounds/fourfair.md §3
+describe('Fourfair on the map', () => {
+  let standing = []
+  let kit = null
+  const least = (f) => standing.reduce((m, p) => Math.min(m, f(p)), 99)
+  /** How far it is from here to the nearest of them. A string of flags may hang over AST-3R's head, which is at 0.8. */
+  const room = (x, z) => least((p) => (p[1] > 0.85 ? 99 : Math.hypot(p[0] - x, p[2] - z)))
+  const { road, at } = land.STOPS.fairgrounds
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
+  const nearest = (line, p) => Math.min(...line.map((q) => far(q.p, p)))
+  beforeAll(() => {
+    kit = new Kit()
+    fourfair(kit)
+    standing = pointsOf(fourfair)
+  })
+
+  it('has six lanes that join each of its four tents to every other, and none crosses another', () => {
+    // three in the ring, past three tents
+    for (const p of APRONS) expect(nearest(land.RING, p)).toBeLessThan(0.05)
+    // and three from those to the middle floor, before the fourth
+    const middle = [land.LANE.x + FLOOR.u, land.LANE.z + FLOOR.v]
+    expect(SPOKES).toHaveLength(3)
+    for (const [i, s] of SPOKES.entries()) {
+      expect(far(s[0].p, middle)).toBeLessThan(FLOOR.r)
+      expect(far(s.at(-1).p, APRONS[[0, 1, 2][i]])).toBeLessThan(0.1)
+      for (const t of SPOKES.slice(i + 1))
+        for (const { p } of s)
+          if (far(p, middle) > FLOOR.r + 0.1) expect(nearest(t, p)).toBeGreaterThan(0.26)
+      // it comes to the ring only at its end
+      for (const { p } of s.slice(0, -12)) expect(nearest(land.RING, p)).toBeGreaterThan(0.17)
+    }
+  })
+
+  it('runs in curves, with no corner in any lane', () => {
+    for (const line of [land.RING, ...SPOKES])
+      for (let i = 1; i < line.length; i++) {
+        const [a, b] = [line[i - 1].d, line[i].d]
+        expect(Math.abs(a[0] * b[1] - a[1] * b[0]), `${line[i].p}`).toBeLessThan(0.16)
+      }
+    const [a, b] = [land.RING[0], land.RING.at(-1)]
+    expect(far(a.p, b.p)).toBeLessThan(1e-9) // round and round
+    expect(a.d[0] * b.d[0] + a.d[1] * b.d[1]).toBeCloseTo(1, 6)
+  })
+
+  it('stands in color: yellow, blue, red and teal, each with cream', () => {
+    const has = colorsOf(kit)
+    for (const color of ['#fbc231', '#3f7fcb', '#e4573d', '#4fb0a6', '#fff6e0'])
+      expect(has.has(hex(color).join()), color).toBe(true)
+  })
+
+  it('stands on the level and sinks into nothing', () => {
+    expect(least(([, y]) => y)).toBeGreaterThan(-0.06)
+    for (const [x, y, z] of standing) if (y < 0.3) expect(land.ground(x, z)).toBe(0)
+  })
+
+  it('leaves every road to it open, and each runs square on into its ring of lanes', () => {
+    for (const r of [land.ROADS[2], land.ROADS[3].toReversed(), road.toReversed()]) {
+      for (const p of r)
+        if (far(p, [land.LANE.x, land.LANE.z]) < 5)
+          expect(room(...p), `${p}`).toBeGreaterThan(land.ROAD)
+      const [a, b] = r.slice(-2)
+      const end = land.RING.reduce((m, q) => (far(q.p, b) < far(m.p, b) ? q : m))
+      // its round end lies in the lane, and doesn't come out on the far side
+      expect(far(end.p, b)).toBeGreaterThan(land.WAY - land.LANE.ring)
+      expect(far(end.p, b)).toBeLessThan(land.WAY)
+      const l = far(a, b)
+      const along = ((b[0] - a[0]) * end.d[0] + (b[1] - a[1]) * end.d[1]) / l
+      expect(Math.abs(along), `${b}`).toBeLessThan(0.2)
+    }
+  })
+
+  it('joins its road to the stage straight and level', () => {
+    const [a, b] = road.slice(-2)
+    expect(b).toEqual([at[0] + 0.7, at[1]])
     expect(Math.abs(b[1] - a[1])).toBeLessThan(0.01)
   })
 })

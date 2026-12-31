@@ -18,7 +18,7 @@ import {
   WOOD,
   words,
 } from './art.ts'
-import { at, villager } from './folk.ts'
+import { at, villager } from '../shared/folk.ts'
 import { under, type Plan } from './plan.ts'
 import type { Festival, Group, Load, Ware } from './rounds.ts'
 import {
