@@ -22,8 +22,8 @@ Grace puts up her megaphone and calls the numbers from the smallest, in words: "
 | Result | What the player sees | Grace says |
 |--------|----------------------|-----------|
 | **Right** | They go out one after another in a neat row. The last one dips its flag, and a whale puts its tail up and waves | "Yes. Out they go, smallest first." |
-| **Too big**: a ship behind is called first | That one starts up, bumps the new ship from behind, and pushes it out of the line onto the sandbank. It lies on its side, and a pelican sits down on it | "Not yet. The number behind is smaller." |
-| **Too small**: the new ship is called before one in front of it | It starts up, bumps the one in front, swings round and runs onto the sandbank. A crab walks up the anchor chain | "Not yet. The number in front is bigger." |
+| **Too big**: a ship behind is called first | That one starts up, bumps the new ship from behind, and pushes it out of the line onto the sandbank. It lies on its side, and a pelican sits down on it | "Not yet. The boat behind has a smaller number." |
+| **Too small**: the new ship is called before one in front of it | It starts up, bumps the one in front, swings round and runs onto the sandbank. A crab walks up the anchor chain | "Not yet. The boat in front has a bigger number." |
 
 - HB-10: The ships that are called in their turn before that get out, and each has a green tick in the sky as it goes, with its number (PT-04).
 - HB-11: **Why.** The new number is written between its two neighbors, one under another with the places lined up. Beside each number is a little ship in its colors. From the left, the places that match are gray, and the first that differs is ringed. Under it: `4,318 < 4,702 < 4,902`. After a miss only the two numbers that don't go in that order have a ring round their places, and their sign is turned round and in a ring too; what is gray in them is what matches between those two. A zero painted in front keeps its place in the columns, and is left out of the line under them. Where a flag had the number in words, the words are beside its digits. With two new ships the whole line is written.
@@ -44,7 +44,7 @@ Grace puts up her megaphone and calls the numbers from the smallest, in words: "
 - HB-17: Numbers in words are written "four thousand, seven hundred two", with no "and".
 
 ## 5. Words
-- HB-20: Opening line: **"Smallest goes first. Paint a number that fits"**.
+- HB-20: Opening line: **"Smallest goes first. Paint a number that fits"**. At level 5, where two ships are new: **"Smallest goes first. Paint numbers that fit"**.
 - HB-21: **Learn how** uses the numbers on two houses in one long street:
 
 | Step | Heading | Drawn | Words |

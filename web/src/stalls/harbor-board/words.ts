@@ -4,10 +4,12 @@ import { listed } from '../shop/say.ts'
 import { comma } from '../shop/tens.ts'
 
 export const OPENING = 'Smallest goes first. Paint a number that fits'
+/** HB-20: where two ships are new. */
+export const OPENING_TWO = 'Smallest goes first. Paint numbers that fit'
 export const RESULT = {
   right: 'Yes. Out they go, smallest first.',
-  big: 'Not yet. The number behind is smaller.',
-  small: 'Not yet. The number in front is bigger.',
+  big: 'Not yet. The boat behind has a smaller number.',
+  small: 'Not yet. The boat in front has a bigger number.',
 } as const
 /** HB-01: the sign at the way out. */
 export const SIGN = 'smallest first'

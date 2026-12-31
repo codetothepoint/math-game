@@ -285,10 +285,18 @@ describe('painting (HB §2)', () => {
     }
   }, 20_000)
 
+  it('HB-20: asks for numbers where two ships are new, and for a number where one is', () => {
+    for (const level of LEVELS) {
+      const g = open(part, { kept: kept(level, ROUNDS.fixed[level]) })
+      expect(g.line(), String(level)).toBe(level === 5 ? words.OPENING_TWO : words.OPENING)
+      g.game.stop()
+    }
+  })
+
   it('SH-33: every move can be made with the keys, which say what is where', () => {
     const g = open(part, { kept: kept(5, L5) })
     expect(g.said()).toBe(
-      'Smallest goes first. Paint a number that fits. In line, from the way out: 52,180, a ship with no number, a ship with no number and 52,900. The cans: 0, 2, 3, 5, 6 and 8.',
+      'Smallest goes first. Paint numbers that fit. In line, from the way out: 52,180, a ship with no number, a ship with no number and 52,900. The cans: 0, 2, 3, 5, 6 and 8.',
     )
     expect(g.labels()).toContain('The hundreds on the first new ship, empty')
     g.press(NAME.can(2))
@@ -415,6 +423,11 @@ describe('the result (HB §3)', () => {
     expect(g.said()).toBe(`Out they go: 3,150, 4,318, 4,720 and 4,902. ${RESULT.right}`)
     expect(art(g)).toContain('4,318<4,720<4,902')
     expect(g.all(/paint|Paint|ship/)).toHaveLength(0)
+  })
+
+  it('HB §3: a miss names the boat whose number it is about, so that no digit is meant', () => {
+    expect(RESULT.big).toBe('Not yet. The boat behind has a smaller number.')
+    expect(RESULT.small).toBe('Not yet. The boat in front has a bigger number.')
   })
 
   it('too big: the ship behind bumps it', () => {
