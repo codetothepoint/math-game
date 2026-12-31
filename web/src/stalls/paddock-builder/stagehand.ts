@@ -78,7 +78,7 @@ export interface Sprite {
 }
 /** Many who move in one layer, each in a group of its own; those further down are in front. */
 export function troupe(shop: Shop, layer: SVGGElement | undefined) {
-  const here = new Map<string, { g: SVGGElement; look: string }>()
+  const here = new Map<string, { g: SVGGElement; look: string; drawn: Map<string, SVGGElement> }>()
   let order = ''
   return (all: readonly Sprite[]): void => {
     const now = new Set(all.map((o) => o.id))
@@ -90,10 +90,13 @@ export function troupe(shop: Shop, layer: SVGGElement | undefined) {
     const sorted = all.toSorted((a, b) => a.y - b.y)
     for (const { id, look, svg, x, y, k, back } of sorted) {
       let it = here.get(id)
-      if (!it) here.set(id, (it = { g: shop.stage.group(layer), look: '' }))
+      if (!it) here.set(id, (it = { g: shop.stage.group(layer), look: '', drawn: new Map() }))
       if (it.look !== look) {
         it.look = look
-        it.g.innerHTML = svg()
+        // Each of its looks is drawn once, and changed for another.
+        const own = it.drawn.get(look) ?? shop.stage.group(it.g, svg())
+        it.drawn.set(look, own)
+        it.g.replaceChildren(own)
       }
       it.g.setAttribute(
         'transform',

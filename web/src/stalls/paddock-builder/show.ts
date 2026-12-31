@@ -2,9 +2,10 @@
 // its own, and what is over blooms; or those with no patch stand at the fence, and one of them finds something else to chew.
 import { box, path } from '../../town-games/draw.ts'
 import type { Point } from '../../town-games/stage.ts'
+import type { Rect } from '../shop/kind.ts'
 import { MADE, sign } from '../shop/look.ts'
 import { at, beast } from './beasts.ts'
-import { boxOf, colorOf, herdCard, herdPlan, rollCard } from './cards.ts'
+import { boxOf, colorOf, herdCard, herdPlan, rollCard, type Spot } from './cards.ts'
 import { across, down, round as fenceRound } from './fence.ts'
 import { flowers, meadow, patch, squares, wall } from './field.ts'
 import { TUFT } from './heads.ts'
@@ -166,6 +167,14 @@ function showHerds(given: Given): Showing {
     const [bw, bh] = boxOf(who)
     return Math.min((f.s * Math.sqrt(NEEDS[who]) * 0.96) / bw, (f.s * 1.75) / bh)
   }
+  /** Where they stood on their card: worked out once for each window. */
+  const stood = new Map<string, readonly Spot[]>()
+  function spotsOf(r: Rect, h: Herd): readonly Spot[] {
+    const key = [h.who, ...Object.values(r)].join()
+    const all = stood.get(key) ?? herdPlan(r, h).spots
+    stood.set(key, all)
+    return all
+  }
   /** Where each of those without a patch stands, and which way it looks. */
   function waits(f: Field, g: Goer): { x: number; y: number; k: number; back: boolean } {
     const mine = outside.filter((o) => o.j === g.j && !o.chews)
@@ -211,7 +220,7 @@ function showHerds(given: Given): Showing {
     const { herds, field: f } = plan()
     const r = herds[g.j]
     const who = g.herd.who
-    const spot = r && herdPlan(r, g.herd).spots[g.i]
+    const spot = r && spotsOf(r, g.herd)[g.i]
     if (!spot || g.t <= 0) return null
     if (g.chews && g.t >= 1) return null
     const open = gates(f)
@@ -257,7 +266,7 @@ function showHerds(given: Given): Showing {
     const kicks = arrived && g.cells && joy > 0 && joy < 1
     // They take turns at it.
     const beat = kicks ? Math.sin(((joy * 3 + g.i * 0.17) % 1) * Math.PI) : 0
-    const step = Math.floor(((g.t * 5) % 1) * 6) / 6
+    const step = Math.floor(((g.t * 4) % 1) * 4) / 4
     const how = !arrived
       ? 'stand'
       : g.cells
@@ -299,12 +308,9 @@ function showHerds(given: Given): Showing {
     }
   }
 
-  const { all, put } = layers(given, layer, 7)
-  const [, , , , , insideG, outG] = all
-  const inner = shop.stage.group(all[2])
-  void insideG
-  const seatIn = troupe(shop, inner)
-  const seatOut = troupe(shop, outG)
+  const { all, put } = layers(given, layer, 9)
+  const seatIn = troupe(shop, all[3])
+  const seatOut = troupe(shop, all[8])
   const nearBy = layers(given, near, 1)
 
   // ── the math (PB-10, PB-20) ──
@@ -327,15 +333,23 @@ function showHerds(given: Given): Showing {
     const { field: f } = q
     const where = Object.values(f)
     const open = gates(f)
-    put(0, where, () => squares(f) + (q.wall ? wall(q.wall) : ''))
+    put(0, where, () => squares(f) + (q.wall ? wall(q.wall) : '') + meadow(f, cols, rows))
+    // In tenths: nobody sees finer steps than that.
+    const grown = Math.round(bloom * 10) / 10
     const patches = goers.filter((g) => g.cells && g.got > 0)
     put(
       1,
-      [...where, patches.map((g) => g.id + g.got.toFixed(1)).join(), bloom.toFixed(2), counted],
+      [
+        ...where,
+        patches.map((g) => g.id + String(Math.ceil(g.got * 3))).join(),
+        Math.round(bloom * 10),
+        Math.ceil(counted),
+      ],
       () => {
-        let s = meadow(f, cols, rows)
-        for (const g of patches) if (g.cells) s += patch(f, g.cells, g.color, g.got)
-        if (bloom > 0)
+        let s = ''
+        for (const g of patches)
+          if (g.cells) s += patch(f, g.cells, g.color, Math.ceil(g.got * 3) / 3)
+        if (grown > 0)
           shared.forEach((o, j) => {
             o.spare.forEach(([c, r], i) => {
               s += flowers(
@@ -343,7 +357,7 @@ function showHerds(given: Given): Showing {
                 f.y + r * f.s,
                 f.s,
                 i,
-                bloom * 1.6 - (i / Math.max(4, o.spare.length)) * 0.6,
+                grown * 1.6 - (i / Math.max(4, o.spare.length)) * 0.6,
               )
             })
           })
@@ -358,38 +372,32 @@ function showHerds(given: Given): Showing {
         return s
       },
     )
-    const g = shut ? 0 : gate
+    const g = shut ? 0 : Math.round(gate * 8) / 8
     const fence = fenceRound(f.x, f.y, cols, rows, f.s, {
       top: pen.job !== 'wall',
       mid: two ? work.mid : 0,
       ...(open.side >= 0 ? { side: open.side } : { front: open.front }),
     })
     // The back of the fence is under everybody who is inside.
-    put(3, [...where, 'front', g.toFixed(2)], () => {
+    put(4, where, () => fence.front)
+    put(5, [...where, g], () => {
       const [x1, foot] = [f.x + cols * f.s, f.y + rows * f.s]
-      const leaf =
-        open.side >= 0
-          ? down(x1, f.y + open.side * f.s, 1 - g, f.s) +
+      return open.side >= 0
+        ? down(x1, f.y + open.side * f.s, 1 - g, f.s) +
             across(x1 + 2, f.y + (open.side + 1) * f.s, g, f.s)
-          : open.front
-              .map(
-                (c) =>
-                  across(f.x + c * f.s, foot, 1 - g, f.s) + down(f.x + c * f.s, foot, g * 0.8, f.s),
-              )
-              .join('')
-      return fence.front + leaf
+        : open.front
+            .map(
+              (c) =>
+                across(f.x + c * f.s, foot, 1 - g, f.s) + down(f.x + c * f.s, foot, g * 0.8, f.s),
+            )
+            .join('')
     })
     const seats = goers.map(sprite)
-    const back = all[2]
-    if (back && back.firstChild === inner) {
-      const b = shop.stage.group(back)
-      back.insertBefore(b, inner)
-      b.innerHTML = fence.back
-    }
+    put(2, where, () => fence.back)
     seatIn(seats.flatMap((s) => (s?.inside ? [s.it] : [])))
     seatOut(seats.flatMap((s) => (s && !s.inside ? [s.it] : [])))
     // How many squares, row by row.
-    put(4, [...where, Math.floor(counted)], () => {
+    put(6, [...where, Math.floor(counted)], () => {
       let s = ''
       for (let r = 0; r < Math.floor(counted); r++)
         for (const [j, p] of parts.entries()) {
@@ -410,7 +418,7 @@ function showHerds(given: Given): Showing {
     // The cards: who is still waiting, and then the math in their place.
     const gone = goers.map((o) => (o.t > 0 ? 1 : 0)).join('')
     const settled = math.some((t) => t > 0)
-    put(5, [settled, gone, math.map((t) => t.toFixed(1)).join(), ...Object.values(q.why)], () =>
+    put(7, [settled, gone, math.map((t) => t.toFixed(1)).join(), ...Object.values(q.why)], () =>
       settled
         ? whyCard(q.why, lines, note, math)
         : pen.herds

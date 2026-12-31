@@ -175,11 +175,25 @@ export function rightHalves(
     ),
   )
 }
-/** PB-20: how many depths can be right, and whether halves of one size will do. */
-export const depths = (p: Pick<Pen, 'roll' | 'herds'>): number =>
-  new Set(rightHalves(p).map(([, h]) => h)).size
-export const evenly = (p: Pick<Pen, 'roll' | 'herds'>): boolean =>
-  rightHalves(p).some(([w, , m]) => m * 2 === w)
+/** PB-20: how many depths can be right, how many ways there are in all, and whether halves of one size will do. */
+export function ways(p: Pick<Pen, 'roll' | 'herds'>): {
+  readonly depths: number
+  readonly all: number
+  readonly even: boolean
+} {
+  const [a = 0, b = 0] = p.herds.map(needs)
+  let [depths, all, even] = [0, 0, false]
+  for (let h = 1; h <= FIELD.h; h++) {
+    const [left, right] = [Math.ceil(a / h), Math.ceil(b / h)]
+    const most = Math.min(FIELD.w, Math.floor((p.roll - 3 * h) / 2))
+    const spare = most - left - right
+    if (spare < 0) continue
+    depths++
+    all += ((spare + 1) * (spare + 2)) / 2
+    even ||= Math.max(left, right) * 2 <= most
+  }
+  return { depths, all, even }
+}
 
 /** PB-15, PB-26. */
 const MOST = 14
@@ -312,10 +326,10 @@ function level5(): string[] {
           ] as const
           const want = herds.map(needs)
           if (want.includes(LESSON.squares)) continue
-          const ways = depths({ roll, herds })
-          if (ways < 1 || ways > 3 || rightHalves({ roll, herds }).length > 6) continue
+          const { depths, all, even: half } = ways({ roll, herds })
+          if (depths < 1 || depths > 3 || all > 6) continue
           // With room to spare for a whole kind it would ask for nothing.
-          ;(evenly({ roll, herds }) ? halves : uneven).push(name(roll, ...herds))
+          ;(half ? halves : uneven).push(name(roll, ...herds))
         }
   const some = (all: readonly string[], many: number): string[] =>
     all.filter((_, i) => i % Math.ceil(all.length / many) === 0)

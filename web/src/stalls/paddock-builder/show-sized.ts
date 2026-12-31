@@ -112,9 +112,7 @@ export function showSized(given: Given): Showing {
 
   const walk = Array.from({ length: herd.n }, () => 0)
   let grid = 0
-  let sized = 0
   let ran = 0
-  let closed = 0
   let coil = 0
   let stroll = 0
   let joy = 0
@@ -175,7 +173,7 @@ export function showSized(given: Given): Showing {
     const arrived = t >= 1 && !gone
     const beat = arrived && joy > 0 && joy < 1 ? Math.sin(((joy * 3 + i * 0.21) % 1) * Math.PI) : 0
     const moving = !arrived && !(gone && stroll >= 1)
-    const step = moving ? Math.floor((((gone ? stroll : t) * 5) % 1) * 6) / 6 : null
+    const step = moving ? Math.floor((((gone ? stroll : t) * 4) % 1) * 4) / 4 : null
     const how = beat > 0.35 ? 'kick' : arrived && !small && joy <= 0 && grid > 0 ? 'lie' : 'stand'
     const mood = gone
       ? stroll >= 1
@@ -205,7 +203,7 @@ export function showSized(given: Given): Showing {
     const [w, h] = [far * g.s, pen.side * g.s]
     const top = g.foot - h
     const where = Object.values(g)
-    put(0, [...where, grid.toFixed(2), sized], () => {
+    put(0, [...where, Math.round(grid * pen.side), grid > 0 && grid < 1], () => {
       let s = bare(g, pen.side, far)
       // The squares were there all the time: they come up row by row.
       const shown = Math.round(grid * pen.side)
@@ -225,19 +223,22 @@ export function showSized(given: Given): Showing {
       return s + hedge(g, pen.side) + rule(g, far)
     })
     const yards = Math.min(ran, way)
-    const fence = laid(g, pen.side, far, yards)
-    put(1, [...where, yards.toFixed(1)], () => fence.back)
+    // Yard by yard, while the roll itself runs on.
+    const set = yards >= Math.min(has, way) - 1e-6 ? yards : Math.floor(yards)
+    const fence = laid(g, pen.side, far, set)
+    const { end: tip } = laid(g, pen.side, far, yards)
+    put(1, [...where, set], () => fence.back)
     seat(walk.flatMap((_, i) => sprite(i) ?? []))
     const gap = has < way && ran >= has - 1e-6
-    put(3, [...where, yards.toFixed(1), closed, gap], () => {
+    put(3, [...where, set, gap], () => {
       // Each side has its yards on it as soon as the fence has gone along it.
       const letters = Math.max(14, Math.min(17, g.s * 0.5))
-      const done = (n: number): boolean => yards >= n - 1e-6
+      const done = (n: number): boolean => set >= n - 1e-6
       return (
-        (yards < pen.side + far && !gap
+        (set < pen.side + far && !gap
           ? `<g opacity=".55">${farSide(g, pen.side, far, far)}</g>`
           : '') +
-        (gap ? open(g, pen.side, far, yards) : '') +
+        (gap ? open(g, pen.side, far, set) : '') +
         fence.front +
         (done(pen.side) ? tag(g.x - 6, g.foot - h / 2, pen.side, letters) : hedgeTag(g, pen.side)) +
         (done(pen.side + far) ? tag(g.x + w / 2, g.foot - 2, far, letters) : '') +
@@ -245,13 +246,13 @@ export function showSized(given: Given): Showing {
         (done(way) ? tag(g.x + w / 2, top - 6, far, letters) : '')
       )
     })
-    put(4, [...where, yards.toFixed(1), coil.toFixed(2), hop.toFixed(2), closed], () => {
+    put(4, [...where, yards.toFixed(1), coil.toFixed(2), hop.toFixed(2)], () => {
       if (hop <= 0) return ''
       // The roll itself, thinner with every yard. What is over goes on to Wangari.
       const left = has - yards
       const k = Math.min(0.95, g.s / 24 + 0.12)
       const from = onShelf(q.shelf, pen.rolls.length)[work.pick ?? 0]
-      const start = from ? { x: from.x + from.w / 2, y: from.y + from.h * 0.7 } : fence.end
+      const start = from ? { x: from.x + from.w / 2, y: from.y + from.h * 0.7 } : tip
       if (hop < 1) {
         const p = {
           x: lerp(start.x, g.x, ease(hop)),
@@ -261,13 +262,13 @@ export function showSized(given: Given): Showing {
       }
       if (coil > 0) {
         const p = {
-          x: lerp(fence.end.x, q.keeper.x + 30 * q.keeper.k, ease(Math.min(1, coil * 2.4))),
-          y: lerp(fence.end.y, Math.min(q.h - 8, q.keeper.y), ease(Math.min(1, coil * 2.4))),
+          x: lerp(tip.x, q.keeper.x + 30 * q.keeper.k, ease(Math.min(1, coil * 2.4))),
+          y: lerp(tip.y, Math.min(q.h - 8, q.keeper.y), ease(Math.min(1, coil * 2.4))),
         }
         return coil < 0.42 ? at(p.x, p.y, roll(left / has), k) : ''
       }
       if (left <= 0.01 && yards >= way - 0.01) return ''
-      return at(fence.end.x, fence.end.y + 3, roll(Math.max(0, left / has), left > 0.5), k)
+      return at(tip.x, tip.y + 3, roll(Math.max(0, left / has), left > 0.5), k)
     })
     const settled = math.some((t) => t > 0)
     put(
@@ -285,18 +286,14 @@ export function showSized(given: Given): Showing {
           : orderCard(q.order, pen) +
             shelfCard(q.shelf, pen, work.pick, hop > 0 ? work.pick : null),
     )
-    nearBy.put(
-      0,
-      [coil.toFixed(2), sized.toFixed(2), closed.toFixed(2), ...where, ...Object.values(q.keeper)],
-      () => {
-        const { safe } = q.view
-        return at(
-          safe.left,
-          safe.top,
-          coil > 0.4 ? wound(q.keeper.x, q.keeper.y, q.keeper.k, ((coil - 0.4) / 0.6) * 3) : '',
-        )
-      },
-    )
+    nearBy.put(0, [Math.round(coil * 24), ...where, ...Object.values(q.keeper)], () => {
+      const { safe } = q.view
+      return at(
+        safe.left,
+        safe.top,
+        coil > 0.4 ? wound(q.keeper.x, q.keeper.y, q.keeper.k, ((coil - 0.4) / 0.6) * 3) : '',
+      )
+    })
   }
 
   // ── when ──
@@ -313,7 +310,7 @@ export function showSized(given: Given): Showing {
   step(last, pen.side * 0.09, (t) => (grid = Math.max(0.001, t)), ['tick'])
   last += pen.side * 0.09 + 0.1
   if (small) step(last, 0.8, (t) => (squeeze = t), [who === 'sheep' ? 'baa' : 'bleat'])
-  step(last, 0.3, (t) => (sized = t), end.sized ? ['ding'] : ['wobble'])
+  step(last, 0.3, () => undefined, end.sized ? ['ding'] : ['wobble'])
   last += end.sized ? 0.35 : 0.8
   step(last, 0.45, (t) => (hop = Math.max(0.001, t)), ['hop'])
   last += 0.45
@@ -322,7 +319,7 @@ export function showSized(given: Given): Showing {
   for (let i = 0.2; i < runs; i += 0.24) step(last + i, 0, () => undefined, ['clack'])
   last += runs + 0.05
   if (end.closed) {
-    step(last, 0.2, (t) => (closed = t), ['snap'])
+    step(last, 0.2, () => undefined, ['snap'])
     last += 0.25
   } else if (over) {
     step(last, 1.5, (t) => (coil = Math.max(0.001, t)), ['windup'])
