@@ -257,7 +257,10 @@ export function why(c: Counter, w: Why): string {
   }
   const all = Math.max(0, Math.min(1, (w.down - 0.85) / 0.15))
   let names = ''
-  for (let i = 0; i < o.yards; i++) names += brace(i * 36, (i + 1) * 36, '1 yard')
+  // Where a yard is too short even for its name, one brace has them all.
+  if (o.yards > 1 && 36 * c.k < wide('1 yard', 14) + 6)
+    names += brace(0, o.yards * 36, `${String(o.yards)} yards`)
+  else for (let i = 0; i < o.yards; i++) names += brace(i * 36, (i + 1) * 36, '1 yard')
   const loose = o.many - o.yards * 3
   if (!named && loose > 0)
     names += brace(

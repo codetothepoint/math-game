@@ -19,15 +19,19 @@ interface Base {
   readonly slate: Rect | null
   /** Where the pictures begin there. */
   readonly from: number
+  /** RO-01a: a phone on its side that is low, or as low as they get. */
+  readonly low: boolean
+  readonly lowest: boolean
 }
 /** The height of the counter: its ruler, the lane the rope has to itself, and its edges. */
 const EDGE = 6
 const ruleHigh = (u: number): number => 34 * u
-const laneHigh = (u: number): number => (u < 0.8 ? 48 : Math.max(54, 56 * u))
+/** Where a phone is low there is only a finger's height for the rope. */
+const laneHigh = (u: number, low: boolean): number => (low ? 48 : Math.max(54, 56 * u))
 /** Where the ruler is short, what it is marked in stands on a tab over its end. */
 const TAB = 15
-export const counterHigh = (u: number, tab = 0): number =>
-  tab + ruleHigh(u) + laneHigh(u) + 2 * EDGE
+const counterHigh = (u: number, low: boolean, tab = 0): number =>
+  tab + ruleHigh(u) + laneHigh(u, low) + 2 * EDGE
 
 export function base(v: View, shape: Shape): Base {
   const { safe } = v
@@ -46,7 +50,7 @@ export function base(v: View, shape: Shape): Base {
         : clamp(Math.min((b - t) / 860, (r - l) / 400), 0.8, 1.4)
   const at = submitAt(W, H, safe, 54, 164)
   const send = rect(v.left + at.x, v.top + at.y, at.w, at.h)
-  const [low, big, less] = [b - 68, 150, 118]
+  const [foots, big, less] = [b - 68, 150, 118]
   // Both ways out of the round share the top bar, as in every shop.
   const room = r - l - 124
   const realW = clamp(room * 0.4, 80, 112)
@@ -54,27 +58,52 @@ export function base(v: View, shape: Shape): Base {
   const learnX = l + 62 + (room - learnW - realW - 8) / 2
   const buttons: Record<Name, Rect> = {
     submit: send,
-    next: rect(r - 14 - big, low, big, 54),
-    again: rect(r - 26 - big - less, low, less, 54),
+    next: rect(r - 14 - big, foots, big, 54),
+    again: rect(r - 26 - big - less, foots, less, 54),
     learnHow: rect(learnX, t + 5, learnW, 48),
   }
   const forReal = rect(learnX + learnW + 8, t + 7, realW, 42)
   const corner = rect(r - 176, b - 78, 176, 78)
-  const top = t + BAR + 4
+  const [low, lowest] = [shape === 'wide' && b - t < 370, shape === 'wide' && b - t < 340]
+  const top = t + BAR + (lowest ? 0 : 4)
   if (shape === 'wide') {
     // He stands behind his counter, which hides him from the waist down.
-    const cut = send.y - 12 - counterHigh(u)
+    const cut = send.y - 12 - counterHigh(u, low)
     const high = cut - top
     const play = rect(l + 12, top, r - l - 24, b - 8 - top)
     const say = { size: 17 * u, least: 13 }
+    if (lowest) {
+      // What he says goes over him and the slate, and he looks over his counter under it.
+      const w = 236
+      const slate = rect(l + 12 + 48, cut - 3 - 44, w - 48, 44)
+      const k = 0.5
+      const x = l + 12 + 24
+      return {
+        ...{ u, low, lowest },
+        slate,
+        from: l + 12 + w + 8,
+        place: {
+          play,
+          corner,
+          keeper: { x, y: cut + 30 * k, k, phi: 0.5, cut },
+          say: {
+            ...rect(l + 12, top, w, slate.y - top - 2),
+            ...{ size: 14, least: 13, rows: 2, tail: 'down' },
+            to: { x, y: cut - 84 * k },
+          },
+          buttons,
+          forReal,
+        },
+      }
+    }
     if (high < 290) {
       const k = clamp(high / 88, 0.9, 2.6)
       const x = l + 14 + 36 * k
       const from = l + 20 + 72 * k
-      const w = clamp((r - l) * 0.225, 128, 300)
+      const w = clamp((r - l) * 0.225, clamp(r - l - 465, 128, 175), 300)
       const slate = rect(from + 4, cut - 10 - 56 * u, w - 8, 56 * u)
       return {
-        u,
+        ...{ u, low, lowest },
         slate,
         from: from + w + 14,
         place: {
@@ -98,7 +127,7 @@ export function base(v: View, shape: Shape): Base {
     const x = l + 12 + w / 2
     const slate = rect(l + 14, top + 4, w - 4, 72 * u)
     return {
-      u,
+      ...{ u, low, lowest },
       slate,
       from: l + w + 28,
       place: {
@@ -128,7 +157,7 @@ export function base(v: View, shape: Shape): Base {
   const from = x + 34 * k + 8
   const over = b - band
   return {
-    u,
+    ...{ u, low, lowest },
     slate: null,
     from: 0,
     place: {
@@ -169,6 +198,8 @@ export interface Plan {
   readonly u: number
   readonly shape: Shape
   readonly pictures: readonly Rect[]
+  /** RO-18: the order is on the card with the pulls, and has a picture only once it is cut. */
+  readonly onCard: boolean
   readonly slate: Rect
   readonly counter: Counter
   /** The counter's front, down to where it ends. */
@@ -185,7 +216,7 @@ export interface Plan {
   readonly after: readonly [yours: Rect, order: Rect]
 }
 
-function counterIn(all: Rect, u: number, reach: number): Counter {
+function counterIn(all: Rect, u: number, reach: number, low: boolean): Counter {
   const narrow = all.w < 500
   const [w, grip] = [(narrow ? 60 : 66) * Math.max(1, u), Math.max(20, 22 * u)]
   const spool = rect(all.x + (narrow ? 3 : 9), all.y + 7, w, all.h - 14)
@@ -203,7 +234,7 @@ function counterIn(all: Rect, u: number, reach: number): Counter {
     k: (end - x0) / reach,
     reach,
     rule,
-    lane: rect(rule.x, foot(rule), rule.w, laneHigh(u)),
+    lane: rect(rule.x, foot(rule), rule.w, laneHigh(u, low)),
     grip,
   }
 }
@@ -220,12 +251,12 @@ function picturesIn(r: Rect, many: number): Rect[] {
 }
 
 /** The pictures are never lower than this, so that the order can be read. */
-const LEAST = 44
+const LEAST = 36
 /** RO-18: the least and the most that the card with five pulls on it takes, and the button that adds one. */
 const CARD = [300, 354] as const
 const ADD = [80, 146] as const
 export function plan({ shape, view }: Pick<Layout, 'shape' | 'view'>, job: Job): Plan {
-  const { u, slate: wall, from, place } = base(view, shape)
+  const { u, low, lowest, slate: wall, from, place } = base(view, shape)
   const { play, buttons } = place
   const { submit, again } = buttons
   const wide = shape === 'wide'
@@ -241,7 +272,10 @@ export function plan({ shape, view }: Pick<Layout, 'shape' | 'view'>, job: Job):
   const plate = (tens ? 172 : 128) * clamp(u, 0.94, 1.3)
   const read = long ? Math.min(plate, stop - first - 2 * btn - 16 - 8 - ADD[0]) : plate
   const keys = tens ? 4 * btn + 2 * gap : 2 * btn
-  const split = tens && keys + read + 16 > stop - first
+  // Beside a result only Again and Next are left.
+  const tail = wide ? again.x - 12 : last
+  const slim = wide && tail - first < 330
+  const split = tens && (slim || keys + read + 16 > stop - first)
   const block = keys + (split ? gap : read + 16)
   const note = job.kind === 'roll' ? 132 * Math.max(1, u) : long ? CARD[0] : 0
   // In a wide window the card is there first, and else it has a row of its own.
@@ -259,30 +293,45 @@ export function plan({ shape, view }: Pick<Layout, 'shape' | 'view'>, job: Job):
     (long
       ? !alone
       : middle - block / 2 - 14 - first >= note && middle + block / 2 + 12 + act <= stop)
-  // The button that adds is always right beside the length; Snip goes with what is left on the roll.
-  const by = act && (beside || long) ? act + 8 : 0
+  // The button that adds is always right beside the length; Snip goes with what is left on the roll. On the lowest phones that is
+  // a row of words alone, and Snip is beside the length too.
+  const tight = lowest && !beside && !long
+  const by = act && (beside || long || tight) ? act + 8 : 0
   const x =
     long && beside
       ? first + (stop - first - block - 18 - act - card) / 2
       : long
-        ? middle - (block + by) / 2
+        ? clamp(middle, first + (block + by) / 2, stop - (block + by) / 2) - (block + by) / 2
         : clamp(middle, first + block / 2, stop - by - block / 2) - block / 2
 
   // From the bottom up.
   const row = Math.max(btn, wide ? submit.h : 50)
   const strip = wide ? 0 : 34 * Math.max(1, u)
-  const extra = split ? 28 * Math.max(1, u) : beside ? 0 : long ? (wide ? 75 : 88) : 52
   const space = 8
+  const high = counterHigh(u, low, play.w < 500 ? TAB : 0)
+  const onCard = lowest && long
+  const extra = split
+    ? 28 * Math.max(1, u)
+    : beside
+      ? 0
+      : onCard
+        ? submit.y + submit.h - row - 12 - high - 10 - play.y
+        : long
+          ? wide || view.bottom - view.top < 600
+            ? 75
+            : 88
+          : tight
+            ? 30
+            : 52
   const over = (h: number): number => (h ? h + space : 0)
-  const lowest = wide ? submit.y + submit.h : foot(play) - 6
-  const low = lowest - over(strip)
+  const undermost = wide ? submit.y + submit.h : foot(play) - 6
+  const under = undermost - over(strip)
   // What goes with the row of the length is under it. In a wide window that row is the lowest, beside Submit, and what it has no
   // room for is over the counter, under the pictures.
-  const rowY = wide || split ? low - row : low - over(extra) - row
-  const high = counterHigh(u, play.w < 500 ? TAB : 0)
+  const rowY = wide || split ? under - row : under - over(extra) - row
   const all = rect(play.x, rowY - (split && !wide ? over(extra) : 0) - 12 - high, play.w, high)
 
-  const extraY = wide ? all.y - 10 - extra : split ? rowY - over(extra) : low - extra
+  const extraY = wide ? all.y - 10 - extra : split ? rowY - over(extra) : under - extra
   const [x0, x1] = wide ? [from, end] : [first, last]
   const key = (i: number, after: boolean): Rect =>
     rect(
@@ -296,21 +345,25 @@ export function plan({ shape, view }: Pick<Layout, 'shape' | 'view'>, job: Job):
     wide ? from : play.x,
     play.y,
     0,
-    Math.max(LEAST, all.y - 10 - (wide ? over(extra) : 0) - play.y),
+    Math.max(LEAST, all.y - 10 - (onCard ? over(34) : wide ? over(extra) : 0) - play.y),
   )
 
-  // Beside a result only Again and Next are left.
-  const tail = wide ? again.x - 12 : last
-  const two = !beside && long && !wide
-  const one = clamp((tail - first) * (long ? 0.5 : 0.36), 110, 380)
+  const narrow = split && !wide && last - first < 340
+  const two = narrow || (!beside && long && !wide)
+  const each = narrow ? Math.min(39, (under - foot(all) - 16) / 2) : row
+  // Where that is too narrow for both in a wide window, what the order comes to is over the counter, where something has just gone.
+  const above = wide && extra > 0 && (long || slim)
+  const sum = Math.min(extra, onCard ? 34 : 52)
+  const one = clamp((tail - first) * (long ? 0.5 : 0.36), tail - first < 260 ? 84 : 110, 380)
   // In the middle of the counter's front, where the buttons were.
-  const afterY = wide ? submit.y : (foot(all) + 4 + low - (two ? 2 * row + 8 : row)) / 2
+  const afterY = wide ? submit.y : (foot(all) + 4 + under - (two ? 2 * each + 8 : row)) / 2
   return {
     u,
     shape,
     pictures: picturesIn({ ...top, w: end - top.x }, job.orders.length),
-    slate: wall ?? rect(first, lowest - strip, last - first, strip),
-    counter: counterIn(all, u, reachOf(job)),
+    onCard,
+    slate: wall ?? rect(first, undermost - strip, last - first, strip),
+    counter: counterIn(all, u, reachOf(job), low),
     front: rect(
       play.x,
       foot(all) - 4,
@@ -336,10 +389,21 @@ export function plan({ shape, view }: Pick<Layout, 'shape' | 'view'>, job: Job):
           : rect(wide ? x0 : x, extraY, wide ? x1 - x0 : block + 8 + act, extra)
         : beside
           ? rect(first, rowY, x - 14 - first, row)
-          : rect(x0, extraY, x1 - x0 - act - 8, extra),
-    after: two
-      ? [rect(first, afterY, last - first, row), rect(first, afterY + row + 8, last - first, row)]
-      : [rect(first, afterY, one, row), rect(first + one + 8, afterY, tail - first - one - 8, row)],
+          : rect(x0, extraY, x1 - x0 - (tight ? 0 : act + 8), extra),
+    after: above
+      ? [
+          rect(first, afterY, long ? tail - first : Math.min(236, tail - first), row),
+          rect(x0, all.y - 10 - sum, x1 - x0, sum),
+        ]
+      : two
+        ? [
+            rect(first, afterY, last - first, each),
+            rect(first, afterY + each + 8, last - first, each),
+          ]
+        : [
+            rect(first, afterY, one, row),
+            rect(first + one + 8, afterY, tail - first - one - 8, row),
+          ],
   }
 }
 /** Where a length is on the ruler. */

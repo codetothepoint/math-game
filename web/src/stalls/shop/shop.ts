@@ -264,7 +264,11 @@ export function openShop<R extends Round>(
       state = withWork(state, play, game.work(), true)
       save()
       drawButtons()
-      if (place?.board) drawLine()
+      // A job that stays may have come to need something else first.
+      if (kind.stays && line !== opening()) {
+        line = opening()
+        drawLine()
+      } else if (place?.board) drawLine()
       handOn()
       stage.wake()
     },
@@ -1013,6 +1017,7 @@ export function openShop<R extends Round>(
 
   // ── together ──
   stage.finger({
+    atOnce: game.finger.atOnce ?? false,
     down(p) {
       if (phase === 'play' && !onCard(p)) game.finger.down(p)
     },

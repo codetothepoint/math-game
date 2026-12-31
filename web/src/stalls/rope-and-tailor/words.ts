@@ -11,6 +11,8 @@ export const OPENINGS = {
   ribbon: 'Cut the ribbon to fit. The ruler is in centimeters.',
   long: 'This order is longer than the ruler. Pull, add, and pull again.',
 } as const
+/** RO-17: in place of that while the roll is empty and somebody has no rope yet. */
+export const STUCK = 'No rope left. Put one back.'
 export const openingOf = ({ kind, unit }: Job): string =>
   unit === 'centimeter' ? OPENINGS.ribbon : kind === 'one' ? OPENING : OPENINGS[kind]
 /** RO-11: what is beside Next after a miss. */
@@ -26,13 +28,13 @@ const NAMES: Readonly<Record<Unit, readonly [one: string, more: string]>> = {
 export const unitName = (n: number, unit: Unit): string => NAMES[unit][n === 1 ? 0 : 1]
 /** "36 inches". */
 export const count = (n: number, unit: Unit): string => `${String(n)} ${unitName(n, unit)}`
-/** "2 1/2 feet", "half a meter". */
+/** "2 1/2 feet", "half a meter". The number stays in one piece: no row ends in it. */
 const amount = (n: number, unit: Unit): string =>
   Number.isInteger(n)
     ? count(n, unit)
     : n < 1
       ? `half a ${NAMES[unit][0]}`
-      : `${String(Math.floor(n))} 1/2 ${NAMES[unit][1]}`
+      : `${String(Math.floor(n))}\u00a01/2 ${NAMES[unit][1]}`
 export const says = (o: Order): string => o.parts.map((p) => amount(p.n, p.unit)).join(' ')
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 
@@ -66,7 +68,8 @@ const fits = (o: Order, unit: Unit): string => `Yes. ${capital(says(o))} is ${co
 const far = (by: number, unit: Unit): string =>
   `${count(Math.abs(by), unit)} ${by < 0 ? 'short' : 'too long'}.`
 const EVERY = 'Yes. Every rope reaches.'
-const which = (o: Order, by: number): string => `Not yet. The ${says(o)} rope is ${far(by, 'inch')}`
+const which = (o: Order, by: number): string =>
+  `Not yet. The rope for ${says(o)} is ${far(by, 'inch')}`
 export function lineOf(job: Job, w: Work): string {
   const off = offBy(job, w)
   const i = off.findIndex((n) => n !== 0)

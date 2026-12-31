@@ -3,7 +3,8 @@
 import { box, INK, path } from '../../town-games/draw.ts'
 import type { Rect } from '../shop/kind.ts'
 import { at, button, fade, fitted, GIVEN, MADE, n, plate, scissors, text, wide } from './ink.ts'
-import { undo } from './pictures.ts'
+import { tagOn } from './pictures.ts'
+import { undo } from './piece.ts'
 import { foot, rect, type Plan } from './plan.ts'
 import { HOLDS, leftOn, mostOut, type Job, type Order, type Work } from './rounds.ts'
 import { count, LABELS, SLATE, sumOf } from './words.ts'
@@ -125,10 +126,11 @@ export function loopsIn(r: Rect, held: number): Loops {
     head: r.y + 6 + Math.max(7, (y - r.y - 6) * 0.42),
   }
 }
-function pulls(r: Rect, w: Work): string {
+/** `order`: it is on the card too, where there is no room for it over that. */
+function pulls(r: Rect, w: Work, order: Order | undefined): string {
   const { loops, now, head, wide: b, high, pitch } = loopsIn(r, w.held.length)
   const title = LABELS.soFar
-  const size = fitted(title, r.h > 80 ? 17 : 15, r.w - 24)
+  const size = order ? 14 : fitted(title, r.h > 80 ? 17 : 15, r.w - 24)
   const y = now.y
   const under = y + now.h - 6.5
   const digits = Math.min(24, high * 0.6, b * 0.5)
@@ -136,6 +138,7 @@ function pulls(r: Rect, w: Work): string {
   return (
     plate(r, MADE) +
     text(r.x + 12, head, size, title, INK, 'start') +
+    (order ? tagOn(r.x + 20 + wide(title, size), r.x + r.w - 8, head, order) : '') +
     loops
       .map((l, i) => {
         const x = l.x + (l.w - b) / 2
@@ -213,10 +216,10 @@ export function controls(p: Plan, job: Job, w: Work): string {
     s +=
       job.kind === 'roll'
         ? named(leftRect(p.note), LABELS.left, count(leftOn(job, w), unit), GIVEN, 24)
-        : pulls(p.note, w)
+        : pulls(p.note, w, p.onCard ? job.orders[0] : undefined)
   return s
 }
-const leftRect = (r: Rect): Rect => (r.w > 250 ? { ...r, w: 250 } : r)
+const leftRect = (r: Rect): Rect => (r.w > 250 && r.h > 40 ? { ...r, w: 250 } : r)
 
 /** RO-10: once it is cut, what the player made, and what the order comes to. */
 export function sums(
