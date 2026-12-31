@@ -18,6 +18,8 @@ export const NAME = {
   /** CC-04: what the paper strip is for, and CC-01: what the coins' marks are parts of. */
   strip: 'paid so far',
   part: 'dollar',
+  /** CC-05: what the lever does. */
+  lever: 'pay',
   dime: 'Put a dime in',
   penny: 'Put a penny in',
   dimeBack: 'Take a dime back',

@@ -111,6 +111,8 @@ export interface ShopGame<R extends Round> {
   /** Settles the round: nothing after this changes what it was. */
   submit(): Judged
   readonly finger: Finger
+  /** A tap once the round is over: something in the scene may say what it means. */
+  asks?(p: Point): void
   /** The window changed: put everything where it goes. */
   layout(): void
   /** HS-20a: a tool has been opened or put away, and what makes way for it does. */
@@ -153,6 +155,8 @@ export interface Shop {
   begun(): void
   /** Whether one of the game's tools is open (TS-59), and the way to put it away. */
   readonly tool: { readonly open: () => boolean; readonly close: () => void }
+  /** The same as a press on Submit, for something in the scene that does what Submit does. */
+  submit(): void
   play(effect: Effect, step?: number): void
   /** Who else is in the shop, besides the keeper. */
   people(folk: readonly Person[]): void

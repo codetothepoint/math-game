@@ -299,6 +299,10 @@ function make(shop: Shop): ShopGame<Price> {
     SORTS.map((s) => [s, stage.key(s === 'dimes' ? NAME.dimeBack : NAME.pennyBack, () => back(s))]),
   ) as Record<Sort, ReturnType<typeof stage.key>>
 
+  /** Whether what is in the machine isn't what was in it at the start. */
+  const pays = (): boolean =>
+    !!round && (paid.dimes !== round.start.dimes || paid.pennies !== round.start.pennies)
+
   function drawMachine(): void {
     const at = p()
     const m = at.machine
@@ -324,6 +328,10 @@ function make(shop: Shop): ShopGame<Price> {
       : frac(from + 34, c.y + c.h / 2, [round.price, 100], 34, '#fff3c4') +
         sign(from + 80 + said * 2.7, c.y + c.h / 2, 'of a dollar', said, '#fff3c4')
     const arm = at.flat ? 44 : 56
+    // CC-05: the lever pays, and its red knob is dull until it can, as Submit is.
+    const able = pays()
+    const tag = Math.max(13.2 * shop.at().view.dp, 21)
+    const [tagX, tagY] = at.flat ? [k.x - 32 - tag * 0.9, k.y] : [k.x, k.y + 28 + tag * 0.6]
     machineG.innerHTML = `<g transform="translate(${dx.toFixed(1)} 0)">${
       box(m.x + 14, m.y + m.h - 6, 44, 22, 6, { fill: '#8a5a12', ink: '#4f3208' }) +
       box(m.x + m.w - 58, m.y + m.h - 6, 44, 22, 6, { fill: '#8a5a12', ink: '#4f3208' }) +
@@ -332,7 +340,8 @@ function make(shop: Shop): ShopGame<Price> {
       box(c.x, c.y, c.w, c.h, 16, { fill: '#2c4a57', ink: '#14262f', w: 5 }) +
       price +
       oval(k.x, k.y, 25, 25, { fill: '#c78f2a', ink: '#6b4409', w: 5 }) +
-      `<g transform="rotate(${((at.flat ? 62 : 0) + turn * 720).toFixed(0)} ${String(k.x)} ${String(k.y)})">${path(`M${String(k.x)} ${String(k.y)}V${String(k.y - arm)}`, { ink: '#4f3208', w: 15 })}${path(`M${String(k.x)} ${String(k.y)}V${String(k.y - arm)}`, { ink: '#f0c868', w: 7 })}${oval(k.x, k.y - arm - 4, 14, 14, { fill: '#e0564a', ink: '#6e1a12', w: 4.5 })}</g>` +
+      `<g transform="rotate(${((at.flat ? 62 : 0) + turn * 720).toFixed(0)} ${String(k.x)} ${String(k.y)})">${path(`M${String(k.x)} ${String(k.y)}V${String(k.y - arm)}`, { ink: '#4f3208', w: 15 })}${path(`M${String(k.x)} ${String(k.y)}V${String(k.y - arm)}`, { ink: '#f0c868', w: 7 })}${oval(k.x, k.y - arm - 4, 14, 14, { fill: able ? '#e0564a' : '#cf9a8c', ink: '#6e1a12', w: 4.5 })}</g>` +
+      sign(tagX, tagY, NAME.lever, tag, able ? '#4f3208' : '#8a5f1c') +
       oval(k.x, k.y, 9, 9, { fill: '#f0c868', ink: '#6b4409', w: 3.5 }) +
       box(d.x, d.y, d.w, d.h, 14, { fill: '#6b4409', ink: '#3d2605', w: 5 }) +
       oval(d.x + d.w / 2, d.y + d.h / 2 - 2, Math.min(42, d.w * 0.34), 24, {
@@ -657,6 +666,7 @@ function make(shop: Shop): ShopGame<Price> {
   function changed(): void {
     drawTray()
     drawStrip()
+    drawMachine()
     drawPurse()
     drawFlights()
     shop.changed()
@@ -665,9 +675,22 @@ function make(shop: Shop): ShopGame<Price> {
   const within = (r: Rect, q: Point, by = 0): boolean =>
     q.x > r.x - by && q.x < r.x + r.w + by && q.y > r.y - by && q.y < r.y + r.h + by
   let tapped: Sort | null = null
+  /** CC-05: the finger is on the lever. */
+  let pulls: Point | null = null
+  /** The lever and its word, with room for a finger. */
+  const lever = (q: Point): boolean => {
+    const { crank: k, flat } = p()
+    const { dp } = shop.at().view
+    const arm = flat ? 44 : 56
+    const r: Rect = flat
+      ? { x: k.x - 25, y: k.y - 40, w: arm + 45, h: 80 }
+      : { x: k.x - 25, y: k.y - arm - 20, w: 50, h: arm + 78 }
+    return within(r, q, Math.max(6, (48 * dp - Math.min(r.w, r.h)) / 2))
+  }
   const finger: Finger = {
     down(q) {
       held = tapped = null
+      pulls = null
       if (!shop.live()) return
       const at = p()
       for (const s of SORTS) {
@@ -675,6 +698,7 @@ function make(shop: Shop): ShopGame<Price> {
           held = { sort: s, at: q, wait: HOLD, moved: false, poured: false }
       }
       if (!held) tapped = lies(q)
+      pulls = !held && !tapped && lever(q) ? q : null
       if (held) stage.wake()
     },
     move(q, start) {
@@ -701,10 +725,14 @@ function make(shop: Shop): ShopGame<Price> {
         }
       } else if (h && !h.poured) put(h.sort)
       else if (tapped && !far) back(tapped)
+      // A tap or a pull down; up or away lets go of it. Like Submit, it does nothing until something is in.
+      else if (pulls && (!far || q.y > pulls.y)) shop.submit()
       tapped = null
+      pulls = null
     },
     cancel() {
       held = tapped = null
+      pulls = null
       drawPurse()
       drawFlights()
     },
@@ -730,8 +758,7 @@ function make(shop: Shop): ShopGame<Price> {
       return NAME.price(r.price, purse(), worth(paid) > 0 ? inside() : null)
     },
     work: () => paid,
-    ready: () =>
-      !!round && (paid.dimes !== round.start.dimes || paid.pennies !== round.start.pennies),
+    ready: pays,
     submit(): Judged {
       const r = round
       if (!r) throw new Error('no round')

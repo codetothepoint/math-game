@@ -32,6 +32,12 @@ const which = (s: Stuck, i: number): string =>
   `the truck at ${comma(s.trucks[i]?.at ?? 0)}` +
   (s.roads.length > 1 ? ` on the ${EVERY[stepOf(s, i)] ?? ''}s road` : '')
 
+/** WS-24: what a sign on a card says when it is tapped, and what a screen reader says for it. */
+export const MEANS = {
+  about: { shown: 'means “about”', told: 'The wavy sign means “about”.' },
+  umbrella: { shown: '', told: 'This truck got away.' },
+} as const
+
 export const NAME = {
   job(s: Stuck): string {
     const top = s.tops ? ' A truck exactly halfway, on the very top, rolls on, up the numbers.' : ''

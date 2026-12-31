@@ -4,13 +4,14 @@
 import { barAt, COST, FULL, roomFor, type Room } from '../../tools/room.ts'
 import { footOf, LEAST, submitAt } from '../../tools/place.ts'
 import { People } from '../../places/hearthbake/people.js'
-import { makeStage, type Edges, type Fit, type Key } from '../../town-games/stage.ts'
+import { makeStage, type Edges, type Fit, type Key, type Point } from '../../town-games/stage.ts'
 import { localDay } from '../shared/day.ts'
 import { plain } from '../bakery/logic/copy.ts'
 import { seededRandom, type RandomSource } from '../shared/random.ts'
 import type { Box } from '../bakery/view/layout.js'
 import { LESSON_MS, lessonPage, type LessonButton } from '../bakery/view/lesson.js'
 import { button, INK, widthOf, wrap } from '../bakery/view/writing.js'
+import { HAND, wayOf, type Way } from './hand.ts'
 import { keysIn, wordsIn } from '../shared/shown.ts'
 import { TESSERA } from '../shared/tool-skin.ts'
 import type { StallGame, StallHost } from '../types.ts'
@@ -276,6 +277,7 @@ export function openShop<R extends Round>(
       stage.wake()
     },
     say: stage.say,
+    submit,
   }
   const game = kind.make(shop)
   const opening = (): string => game.opening?.() ?? kind.opening
@@ -819,26 +821,42 @@ export function openShop<R extends Round>(
   // ── the first move (SH-01) ──
   let ghostT = 0
   let ghostOn = false
-  const hand =
-    '<path d="M-7 14V-14a6.5 6.5 0 0 1 13 0V3l12 3q7 2 6 9l-3 14q-2 9 -11 9H4q-6 0 -10 -5L-19 18q-3 -5 1 -8t9 0z" fill="#fffdf4" stroke="#2b2230" stroke-width="3" stroke-linejoin="round"/><path d="M6 4v9M13 6v8" stroke="#2b2230" stroke-width="2.4" stroke-linecap="round"/>'
+  /** SH-01a: which side it comes from, found again as it starts over and as anything moves. */
+  let way0: { key: string; way: Way } | null = null
+  function handWay(a: Point, b: Point): Way {
+    const [from, to] = [
+      { x: px(a.x), y: py(a.y) },
+      { x: px(b.x), y: py(b.y) },
+    ]
+    const { W, H } = now
+    const key = [from.x, from.y, to.x, to.y, W, H].map(f).join(' ')
+    if (way0?.key !== key) {
+      const { left, top } = box.getBoundingClientRect()
+      const words = wordsIn(art, { x: left, y: top }).map((w) => w.at)
+      way0 = { key, way: wayOf(from, to, words, { x: 0, y: 0, w: W, h: H }) }
+    }
+    return way0.way
+  }
   function ghost(dt: number): boolean {
     const path =
       !everMoved && phase === 'play' && !covered() && !tools?.open ? (game.hint?.() ?? null) : null
     if (!path) {
       if (ghostOn) ghostG.innerHTML = ''
       ghostOn = false
+      way0 = null
       return false
     }
     ghostOn = true
+    if (ghostT + dt >= 2.8 || ghostT < -0.5) way0 = null
     ghostT = (ghostT + dt) % 2.8
     const t = host.calm ? 0 : ghostT
     const k = Math.min(1, Math.max(0, t / 1.5))
     const e = k * k * (3 - 2 * k)
-    const [a, b] = path
-    const [x, y] = [px(a.x + (b.x - a.x) * e), py(a.y + (b.y - a.y) * e)]
+    const { from, to, turn } = handWay(...path)
+    const [x, y] = [from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e]
     const seen = host.calm ? 1 : Math.min(1, Math.max(0, (t + 0.5) * 3), Math.max(0, (2.3 - t) * 3))
     // With reduce motion on it is a still arrow, from the thing to where it goes (SH-34, as BK-111).
-    const [ax, ay, bx, by] = [px(a.x), py(a.y), px(b.x), py(b.y)]
+    const [ax, ay, bx, by] = [from.x, from.y, to.x, to.y]
     const way = Math.atan2(by - ay, bx - ax)
     const tip = (d: number): string =>
       `${f(bx + Math.cos(way + d) * 16)} ${f(by + Math.sin(way + d) * 16)}`
@@ -846,7 +864,7 @@ export function openShop<R extends Round>(
       host.calm && Math.hypot(bx - ax, by - ay) > 1
         ? `<path d="M${f(ax)} ${f(ay)}L${f(bx)} ${f(by)}M${tip(2.6)}L${f(bx)} ${f(by)}L${tip(-2.6)}" fill="none" stroke="#2b2230" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>`
         : ''
-    ghostG.innerHTML = `${arrow}<g transform="translate(${f(x)} ${f(y + 16)}) scale(.95)" opacity="${f(seen)}">${hand}</g>`
+    ghostG.innerHTML = `${arrow}<g transform="translate(${f(x)} ${f(y)}) rotate(${String(turn)})" opacity="${f(seen)}">${HAND}</g>`
     return !host.calm
   }
 
@@ -1017,6 +1035,7 @@ export function openShop<R extends Round>(
     },
     up(p, far) {
       if (phase === 'play') game.finger.up(p, far)
+      else if (phase === 'done' && !far) game.asks?.(p)
     },
     cancel() {
       if (phase === 'play') game.finger.cancel?.()
