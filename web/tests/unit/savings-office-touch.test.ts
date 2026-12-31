@@ -52,28 +52,32 @@ const others = [
   { level: 3, id: '1 at 10 x 4 in a year, 9 by 1 x 14', notch: 0 },
 ] as const
 
-it('SO-10, SO-24: by how much and why both have a place of their own', () => {
-  const all = [
-    ...longest.map(({ r, notch, off, why }) => ({ r, notch, says: [off, why] })),
-    ...others.map(({ level, id, notch }) => {
-      const r = ROUNDS.pool(level).find((q) => q.id === id)
-      if (!r) throw new Error(`no ${id}`)
-      return { r, notch, says: [] }
-    }),
-  ]
-  expect(all.length).toBe(12)
+const played = [
+  ...longest.map(({ r, notch, off, why }) => ({ r, notch, says: [off, why] })),
+  ...others.map(({ level, id, notch }) => {
+    const r = ROUNDS.pool(level).find((q) => q.id === id)
+    if (!r) throw new Error(`no ${id}`)
+    return { r, notch, says: [] }
+  }),
+]
+it('there are twelve of them', () => {
+  expect(played.length).toBe(12)
+})
+it.each(
+  [...ALL.map((w) => [w, NONE] as const), ...NOTCHED].map(
+    ([w, safe]) => [`${w.join(' by ')}${safe === NONE ? '' : ' with a notch'}`, w, safe] as const,
+  ),
+)('SO-10, SO-24: by how much and why both have a place of their own: %s', (at, window, safe) => {
   const bad: string[] = []
-  for (const [window, safe] of [...ALL.map((w) => [w, NONE] as const), ...NOTCHED])
-    for (const { r, notch, says } of all) {
-      const g = open(part, { window, safe, calm: true, kept: kept(r.level, r.id) })
-      slideTo(g, notch)
-      g.press(LABEL.submit)
-      run(9)
-      const at = `${window.join(' by ')}${safe === NONE ? '' : ' with a notch'}, ${r.id}`
-      const words = seen(g, 'art').map((s) => s.words)
-      for (const t of says) if (!words.includes(t)) bad.push(`${at}: no "${t}"`)
-      bad.push(...faults(g, window, safe).map((f) => `${at}: ${f}`))
-      g.game.stop()
-    }
+  for (const { r, notch, says } of played) {
+    const g = open(part, { window, safe, calm: true, kept: kept(r.level, r.id) })
+    slideTo(g, notch)
+    g.press(LABEL.submit)
+    run(9)
+    const words = seen(g, 'art').map((s) => s.words)
+    for (const t of says) if (!words.includes(t)) bad.push(`${at}, ${r.id}: no "${t}"`)
+    bad.push(...faults(g, window, safe).map((f) => `${at}, ${r.id}: ${f}`))
+    g.game.stop()
+  }
   expect(bad).toEqual([])
-}, 40_000)
+})
