@@ -4,10 +4,12 @@ import { listed } from '../shop/say.ts'
 import { comma } from '../shop/tens.ts'
 
 export const OPENING = 'Smallest goes first. Paint a number that fits'
+/** HB-20: where two ships are new. */
+export const OPENING_TWO = 'Smallest goes first. Paint numbers that fit'
 export const RESULT = {
   right: 'Yes. Out they go, smallest first.',
-  big: 'Not yet. The number behind is smaller.',
-  small: 'Not yet. The number in front is bigger.',
+  big: 'Not yet. The boat behind has a smaller number.',
+  small: 'Not yet. The boat in front has a bigger number.',
 } as const
 /** HB-01: the sign at the way out. */
 export const SIGN = 'smallest first'
@@ -38,7 +40,7 @@ const PLACE = ['ones', 'tens', 'hundreds', 'thousands'] as const
 export const place = (zeros: number): string => PLACE[zeros] ?? ''
 /** Which new ship it is, where there are two. */
 const ship = (which: number, of: number): string =>
-  of < 2 ? 'the new ship' : `the ${which === 0 ? 'first' : 'second'} new ship`
+  of < 2 ? 'the new boat' : `the ${which === 0 ? 'first' : 'second'} new boat`
 export const NAME = {
   can: (d: number) => `Can of paint, ${String(d)}`,
   down: (d: number) => `Put the can with ${String(d)} down`,
@@ -57,7 +59,7 @@ export const NAME = {
     `On ${ship(which, of)}: ${digits.map((d) => (d === '?' ? 'empty' : d)).join(', ')}.`,
   /** The line and the cans, for who can't see them. */
   line: (all: readonly (number | null)[], cans: readonly number[]) =>
-    `In line, from the way out: ${listed(all.map((n) => (n === null ? 'a ship with no number' : comma(n))))}. The cans: ${listed(cans.map(String))}.`,
+    `In line, from the way out: ${listed(all.map((n) => (n === null ? 'a boat with no number' : comma(n))))}. The cans: ${listed(cans.map(String))}.`,
   out: (all: readonly number[]) => `Out they go: ${listed(all.map(comma))}.`,
   early: (called: number, bumped: number) =>
     `${comma(called)} is called, and bumps into ${comma(bumped)}, still in front of it.`,

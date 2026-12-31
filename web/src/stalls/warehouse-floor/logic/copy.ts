@@ -6,7 +6,7 @@ import { POOL } from './rounds.ts'
 
 /** WF-30: the only instruction a round gives. */
 export const OPENING = 'Help Shakuntala order tiles for this floor'
-export const OPENING_QUAY = 'Help Shakuntala order tiles for this quay'
+export const OPENING_QUAY = 'Help Shakuntala order tiles for this dock'
 export const openingOf = (bay: Bay): string => (isQuay(bay) ? OPENING_QUAY : OPENING)
 
 /** WF-12: a round laid again after a missed total opens with this instead. */
@@ -14,8 +14,7 @@ export const ADD_AGAIN = 'Add the parts again.'
 
 export const RESULT = {
   right: "That's a floor.",
-  short: "Not yet. There's a gap.",
-  both: 'Not yet. Spare here, a gap there.',
+  both: 'Not yet. Too many here, too few there.',
   total: `Not yet. ${ADD_AGAIN}`,
 } as const
 
@@ -25,8 +24,11 @@ const WORDS = [
 ]
   .join(' ')
   .split(' ')
-/** §4: the true number up to twenty; past that, lots. */
-export const spare = (n: number): string => `Not yet. ${WORDS[n - 1] ?? 'Lots'} to spare.`
+/** §4: the true number up to twenty; past that, only that it is more. */
+const howMany = (n: number): string =>
+  `${WORDS[n - 1] ?? 'More than twenty'} ${n === 1 ? 'tile' : 'tiles'}`
+export const spare = (n: number): string => `Not yet. ${howMany(n)} too many.`
+export const short = (n: number): string => `Not yet. ${howMany(n)} short.`
 
 export const LABEL = {
   submit: 'Submit',
@@ -37,6 +39,12 @@ export const LABEL = {
   back: 'Back',
   play: 'Play',
   close: 'Close the lesson',
+  /** WF-01: what the numbers along the outside of the bay count. */
+  tiles: 'tiles',
+  /** WF-02: on the frame, until there is a line. */
+  pull: 'pull a string to split it',
+  /** WF-18: beside a break. */
+  shorter: 'drawn shorter',
 } as const
 
 /** CW-02, CW-09: what one click of each wheel counts, the largest first. */
@@ -56,7 +64,7 @@ const tiles = (n: number): string => `${num(n)} ${n === 1 ? 'tile' : 'tiles'}`
 /** WF-43: names for a screen reader. */
 export const NAME = {
   bay: ({ across, down }: Bay) =>
-    `${isQuay({ across, down }) ? 'The quay' : 'The bay'}: ${num(across)} across, ${num(down)} down`,
+    `${isQuay({ across, down }) ? 'The dock' : 'The bay'}: ${num(across)} across, ${num(down)} down`,
   frame: (side: Side, { across, down }: Bay) =>
     side === 'across'
       ? `Add a chalk line: ${num(across)} across`
@@ -71,7 +79,7 @@ export const NAME = {
   wheel: (place: string, counts: string, digit: number) => `${place}, ${counts}: ${String(digit)}`,
   number: tiles,
   laid: ({ w, h }: Part, missing: number, over: number) =>
-    `${num(w)} × ${num(h)}: ${missing ? `${tiles(missing)} missing` : over ? `${tiles(over)} to spare` : 'full'}`,
+    `${num(w)} × ${num(h)}: ${missing ? `${tiles(missing)} short` : over ? `${tiles(over)} too many` : 'full'}`,
 } as const
 
 export interface LessonPage {
@@ -102,7 +110,7 @@ export const ALL_COPY: readonly string[] = [
   OPENING_QUAY,
   ADD_AGAIN,
   ...Object.values(RESULT),
-  ...Array.from({ length: 30 }, (_, i) => spare(i + 1)),
+  ...Array.from({ length: 30 }, (_, i) => [spare(i + 1), short(i + 1)]).flat(),
   ...Object.values(LABEL),
   ...LESSON.map(plain),
   rowsLine(some),

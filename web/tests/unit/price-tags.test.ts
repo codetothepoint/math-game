@@ -20,12 +20,12 @@ import {
 import { TAGS } from '../../src/stalls/price-tags/view.ts'
 import * as words from '../../src/stalls/price-tags/words.ts'
 import { keepsTheRules } from '../shop-rules.ts'
-import { kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
+import { inkOf, kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
 
 beforeEach(setUp)
 afterEach(tidy)
 const HERE = dirname(fileURLToPath(import.meta.url))
-const { CHEWED, NAME, OPENING, RESULT, SHOWN } = words
+const { BOTH, CHEWED, NAME, OPENING, RESULT, SHOWN } = words
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 const ORDERS = [
   [0, 1, 2],
@@ -249,8 +249,9 @@ describe('putting them right', () => {
   })
 
   it('PT-04: a stamped digit goes where its tag goes, and a tag with no hole takes none', () => {
+    expect(open(part, { kept: on(2) }).line()).toBe(OPENING)
     const g = open(part, { kept: on(4) })
-    expect(g.line()).toBe(OPENING)
+    expect(g.line()).toBe(BOTH)
     g.press(/^Tag on.*0 point 5, a hole$/)
     g.press(NAME.stamp(6))
     g.press(/: \$0\.56$/)
@@ -329,11 +330,12 @@ describe('who comes', () => {
       const all = slips(g)
       for (const what of ['low', 'high', 'gone'] as const)
         expect(all.includes(SHOWN[what]), what).toBe((shown as readonly string[]).includes(what))
-      // Its square with its name, and its number both ways.
-      expect(all.split(SHOWN.dollar)).toHaveLength(4)
+      // Its square with what it is, and its number both ways.
+      const off = shown.filter((s) => s !== 'gone').length
+      expect(all.split(SHOWN.price)).toHaveLength(1 + 3 - off)
+      expect(all.split(SHOWN.was)).toHaveLength(1 + off)
       for (const n of ['0.45', '0.06', '0.30']) expect(all).toContain(`=${n}`)
       // A red line for each that was off, and its verdict; a tick for each that was right.
-      const off = shown.filter((s) => s !== 'gone').length
       expect(art(g).split('stroke="#c23b14"')).toHaveLength(1 + off * 2)
       expect(art(g).split('#1c5c2a')).toHaveLength(1 + 3 - off)
     })
@@ -511,6 +513,61 @@ describe('in every window', () => {
       }
   }, 30_000)
 
+  it('PT-01, PT-10: says what a square is and what a fraction is of, in every window, and it touches nothing', () => {
+    for (const window of ALL)
+      for (const level of LEVELS) {
+        const check = (g: Stand, when: string): void => {
+          const node = g.root.getElementById('art')!
+          const [, , wide] = node.getAttribute('viewBox')!.split(' ').map(Number)
+          const ink = inkOf(node)
+          const named = (...all: string[]) => ink.filter((t) => all.includes(t.words))
+          const said =
+            when === 'at first' && level > 1
+              ? named(SHOWN.part)
+              : level < 5
+                ? named(SHOWN.price, SHOWN.tight, SHOWN.was)
+                : named(SHOWN.dollar, SHOWN.small, SHOWN.was)
+          const at = `${String(window)} ${String(level)} ${when}`
+          expect(said, at).toHaveLength(
+            when === 'at the end' && level === 5 ? 6 - named(SHOWN.was).length : 3,
+          )
+          for (const a of said)
+            for (const b of ink) {
+              if (a === b) continue
+              const [x, y, w, h] = a.spot
+              const [x1, y1, w1, h1] = b.spot
+              const meet = x < x1 + w1 && x1 < x + w && y < y1 + h1 && y1 < y + h
+              expect(meet, `${at}: ${a.words}, ${b.words}`).toBe(false)
+            }
+          // The whole wording wherever the phone is not a low one.
+          if (window[1] > 390 && level < 5) expect(named(SHOWN.tight), at).toHaveLength(0)
+          expect(Math.min(...said.map((t) => (t.size / wide!) * window[0])), at).toBeGreaterThan(
+            12.9,
+          )
+        }
+        const g = open(part, { window, kept: on(level) })
+        check(g, 'at first')
+        g.game.stop()
+        const made = { 1: [2, 1, 0], 2: [1, 2, 0], 3: [0, 1, 2], 4: [1, 2, 0], 5: [2, 0, 1] }[level]
+        const holes = ROUNDS.pool(level).find((s) => s.id === ROUNDS.fixed[level])!.tags
+        const end = open(part, {
+          window,
+          kept: on(
+            level,
+            work(
+              made,
+              holes.map((t) => (t.hole === null ? null : 1)),
+            ),
+          ),
+        })
+        end.press('Submit')
+        run(1)
+        end.tap([window[0] / 2, window[1] / 2])
+        check(end, 'at the end')
+        end.game.stop()
+      }
+  }, 30_000)
+
   it('keeps what is made when the window changes in the middle of a drag', () => {
     const g = open(part, { kept: on(1) })
     const [a, , c] = tags(g).map((k) => k.middle)
@@ -554,17 +611,23 @@ it('has plenty of things to sell, each with a name', () => {
   expect(new Set(GOODS.map((g) => g.name)).size).toBe(GOODS.length)
 })
 
-keepsTheRules('price-tags', TAGS, words, (g) => {
-  // Fill every hole, or where there is none change two tags round.
-  if (g.all(/^Stamp/).length > 0) {
-    for (let i = 0; i < 3 && g.all(/a hole/).length > 0; i++) {
-      g.press(/a hole/)
-      g.press(NAME.stamp(3))
+keepsTheRules(
+  'price-tags',
+  TAGS,
+  words,
+  (g) => {
+    // Fill every hole, or where there is none change two tags round.
+    if (g.all(/^Stamp/).length > 0) {
+      for (let i = 0; i < 3 && g.all(/a hole/).length > 0; i++) {
+        g.press(/a hole/)
+        g.press(NAME.stamp(3))
+      }
+      return
     }
-    return
-  }
-  const [a, b] = tags(g)
-  a?.node.click()
-  b?.node.click()
-  run(0.04)
-})
+    const [a, b] = tags(g)
+    a?.node.click()
+    b?.node.click()
+    run(0.04)
+  },
+  { openings: { 3: words.CHEWED, 4: words.BOTH, 5: words.BOTH } },
+)

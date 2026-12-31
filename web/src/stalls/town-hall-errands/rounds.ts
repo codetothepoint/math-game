@@ -1,309 +1,244 @@
-// specs/stalls/w04-town-hall-errands.md §4: the errands on Maryam's list, and the tally's sums. Everything is a whole number, and
-// what is left over is kept beside it.
-import { seededRandom, type RandomSource } from '../shared/random.ts'
-import type { Level } from '../shop/climb.ts'
+// specs/stalls/w04-town-hall-errands.md §4: the festivals, what one plan for one comes to, and what it costs. Everything is a
+// whole number. A festival's id is all of it, so the same id is the same festival in every build.
+import type { Climb, Level } from '../shop/climb.ts'
 import type { Rounds } from '../shop/state.ts'
+import { FESTIVALS } from './festivals.ts'
 
-/** TE-17: what is wanted. People need plates, tables and rides; pumpkins go in crates, and apples in pies. */
-export type Kind = 'plates' | 'tables' | 'wagons' | 'crates' | 'pies'
-/** What matters of a sum with something left over: a place for all, only the full ones, or what is left (TE-08). */
-export type Ask = 'all' | 'full' | 'left'
-/** What they come in. */
-export type By = 'wagon' | 'boat' | 'row' | 'basket'
-/** Things in the story that nobody needs (TE-18). */
-export type Spare = 'songs' | 'flags' | 'kites'
-export type Op = '+' | '-' | 'x' | '/'
-export const OPS: readonly Op[] = ['+', '-', 'x', '/']
-/** What one of them is. */
-export type Unit = 'people' | 'pumpkins' | 'apples'
-
-export type Come =
-  | { readonly way: 'groups'; readonly by: By; readonly many: number; readonly each: number }
-  | { readonly way: 'two'; readonly a: number; readonly b: number }
-  | { readonly way: 'lot'; readonly a: number }
-/** What a card of the story says, beside its number. */
-export type What = By | 'first' | 'second' | 'lot' | 'more' | 'fewer' | 'size' | Spare
-/** TE-02: a part of the story. What comes in equal groups is one card, with how many are in each. */
-export interface Card {
-  readonly n: number
-  readonly what: What
-  readonly each: number | null
-}
-export interface Errand {
-  readonly id: string
-  readonly kind: Kind
-  readonly ask: Ask
-  readonly come: Come
-  /** Some more, or some fewer. */
-  readonly then: { readonly op: '+' | '-'; readonly n: number } | null
-  /** How many one of what is wanted holds. A plate is for one. */
+/** HF-01: buy for those who come, invite those there is room and pie for, or both on one purse. */
+export type Job = 'shop' | 'invite' | 'both'
+export type Need = 'seat' | 'pie'
+/** A table with so many seats, or a pie of so many slices. What is not for sale costs nothing. */
+export interface Ware {
+  readonly need: Need
   readonly size: number
-  readonly spare: { readonly what: Spare; readonly n: number } | null
-  /** TE-02: the story, in the order it happened. */
-  readonly cards: readonly Card[]
+  readonly cost: number
+}
+export type How = 'wagon' | 'boat' | 'foot' | 'grown' | 'child'
+export interface Group {
+  readonly how: How
+  readonly many: number
+  readonly each: number
+}
+/** A load of people to invite: each eats so many slices, and so many loads are waiting. */
+export interface Load {
+  readonly how: 'wagon' | 'boat'
+  readonly who: 'grown' | 'child'
+  readonly size: number
+  readonly eats: number
+  readonly wait: number
+}
+export interface Festival {
+  readonly id: string
+  readonly job: Job
+  readonly groups: readonly Group[]
+  /** How many of them bring their own chair, and how many don't want pie. */
+  readonly chairs: number
+  readonly noPie: number
+  /** How many stay at home. */
+  readonly away: number
+  /** Slices for each guest, or none at all; and for each child, where that is another number. */
+  readonly slices: number
+  readonly child: number
+  readonly loads: readonly Load[]
+  /** Two tables, the smaller first, and two pies. */
+  readonly wares: readonly Ware[]
+  /** How many of each ware are there from the start. */
+  readonly have: readonly number[]
+  readonly purse: number
+  /** How many came last year, where more have to come now. */
+  readonly last: number
+}
+/** What the player has made: how many of each ware, and of each load. */
+export interface Plan {
+  readonly buy: readonly number[]
+  readonly ask: readonly number[]
 }
 
-// ── the tally's sums (TE-05) ──
-/** An answer: how many, and what is left over. */
-export interface Answer {
-  readonly n: number
-  readonly rest: number
+// ── ids ──
+const HOWS: Readonly<Record<string, How>> = {
+  w: 'wagon',
+  b: 'boat',
+  f: 'foot',
+  g: 'grown',
+  c: 'child',
 }
-const MOST = 999
-/** The two numbers in the order they are written: the bigger one goes first where that makes a difference. */
-export const inOrder = (a: number, op: Op | null, b: number): readonly [number, number] =>
-  (op === '-' || op === '/') && b > a ? [b, a] : [a, b]
-/** One line of the tally, or null for a sign that makes no number there. */
-export function sum(a: number, op: Op, b: number): Answer | null {
-  const [p, q] = inOrder(a, op, b)
-  const n = { '+': p + q, '-': p - q, x: p * q, '/': q > 0 ? Math.floor(p / q) : 0 }[op]
-  return n < 1 || n > MOST ? null : { n, rest: op === '/' ? p % q : 0 }
+const letter = (how: How): string => Object.keys(HOWS).find((k) => HOWS[k] === how) ?? ''
+const JOBS: Readonly<Record<string, Job>> = { s: 'shop', i: 'invite', b: 'both' }
+/** What this game's ids look like: the shop had other games before it (SH-51). */
+export const OURS = /^fest-/
+export function idOf(f: Omit<Festival, 'id'>): string {
+  const wares = (need: Need): string =>
+    f.wares
+      .flatMap((w, i) => (w.need === need ? [[w.size, w.cost, f.have[i] ?? 0].join('.')] : []))
+      .join('+')
+  return [
+    `fest-${f.job.charAt(0)}`,
+    f.groups.map((g) => `${String(g.many)}${letter(g.how)}${String(g.each)}`).join('+'),
+    [f.chairs, f.noPie, f.away, f.slices, f.child].join('.'),
+    f.loads
+      .map((l) => [l.how.charAt(0) + l.who.charAt(0), l.size, l.eats, l.wait].join('.'))
+      .join('+'),
+    wares('seat'),
+    wares('pie'),
+    `${String(f.purse)}.${String(f.last)}`,
+  ].join('_')
 }
-
-// ── what the story comes to ──
-export const unitOf = (kind: Kind): Unit =>
-  kind === 'crates' ? 'pumpkins' : kind === 'pies' ? 'apples' : 'people'
-/** How many came, before any more did or some left. */
-export const cameOf = ({ come }: Errand): number =>
-  come.way === 'groups' ? come.many * come.each : come.way === 'two' ? come.a + come.b : come.a
-/** How many there are in the end. */
-export const allOf = (e: Errand): number =>
-  cameOf(e) + (e.then ? (e.then.op === '+' ? e.then.n : -e.then.n) : 0)
-export const fullOf = (e: Errand): number => Math.floor(allOf(e) / e.size)
-export const restOf = (e: Errand): number => allOf(e) % e.size
-export function rightOf(e: Errand): number {
-  const [full, rest] = [fullOf(e), restOf(e)]
-  return e.ask === 'left' ? rest : e.ask === 'full' ? full : full + (rest ? 1 : 0)
-}
-export type Verdict = 'right' | 'few' | 'many'
-/** TE §3: only the number counts, however it was worked out (TE-18). */
-export const judge = (e: Errand, n: number): Verdict => {
-  const right = rightOf(e)
-  return n === right ? 'right' : n < right ? 'few' : 'many'
-}
-export interface Line {
-  readonly a: number
-  readonly op: Op
-  readonly b: number
-  readonly to: Answer
-}
-/** The errand's own steps, for its picture of why (TE-12). */
-export function stepsOf(e: Errand): Line[] {
-  const out: Line[] = []
-  const { come, then } = e
-  const add = (a: number, op: Op, b: number): void => {
-    const to = sum(a, op, b)
-    if (to) out.push({ a, op, b, to })
+const numbers = (s = ''): number[] => s.split('.').map(Number)
+export function readId(id: string): Festival {
+  const [job = '', groups = '', wants, loads = '', seats = '', pies = '', money] = id
+    .replace(OURS, '')
+    .split('_')
+  const [chairs = 0, noPie = 0, away = 0, slices = 0, child = 0] = numbers(wants)
+  const [purse = 0, last = 0] = numbers(money)
+  const wares: Ware[] = []
+  const have: number[] = []
+  for (const [need, all] of [
+    ['seat', seats],
+    ['pie', pies],
+  ] as const)
+    for (const w of all.split('+').filter(Boolean)) {
+      const [size = 0, cost = 0, here = 0] = numbers(w)
+      wares.push({ need, size, cost })
+      have.push(here)
+    }
+  return {
+    id,
+    job: JOBS[job] ?? 'shop',
+    groups: groups
+      .split('+')
+      .filter(Boolean)
+      .map((g) => {
+        const [, many, how = '', each] = /^(\d+)([a-z])(\d+)$/.exec(g) ?? []
+        return { how: HOWS[how] ?? 'foot', many: Number(many), each: Number(each) }
+      }),
+    ...{ chairs, noPie, away, slices, child },
+    loads: loads
+      .split('+')
+      .filter(Boolean)
+      .map((l) => {
+        const [size = 0, eats = 0, wait = 0] = numbers(l.slice(3))
+        return {
+          how: l.startsWith('w') ? 'wagon' : 'boat',
+          who: l.charAt(1) === 'c' ? 'child' : 'grown',
+          ...{ size, eats, wait },
+        }
+      }),
+    ...{ wares, have, purse, last },
   }
-  if (come.way === 'groups') add(come.many, 'x', come.each)
-  if (come.way === 'two') add(come.a, '+', come.b)
-  if (then) add(cameOf(e), then.op, then.n)
-  if (e.size > 1) add(allOf(e), '/', e.size)
+}
+
+// ── what a plan comes to ──
+export const NOTHING: Plan = { buy: [0, 0, 0, 0], ask: [0, 0] }
+const sum = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0)
+/** Those who come by themselves, and the children among them, where that matters. */
+export const headsOf = (f: Festival): number => sum(f.groups.map((g) => g.many * g.each)) - f.away
+export const childrenOf = (f: Festival): number =>
+  sum(f.groups.map((g) => (g.how === 'child' ? g.many * g.each : 0)))
+export const costOf = (f: Festival, p: Plan): number =>
+  sum(f.wares.map((w, i) => w.cost * (p.buy[i] ?? 0)))
+/** All the seats or slices there are, bought or there from the start. */
+export const gotOf = (f: Festival, p: Plan, need: Need): number =>
+  sum(f.wares.map((w, i) => (w.need === need ? w.size * ((p.buy[i] ?? 0) + (f.have[i] ?? 0)) : 0)))
+interface End {
+  readonly guests: number
+  /** What they need, and what there is. No slices are needed where the job says nothing of pie. */
+  readonly seats: number
+  readonly slices: number
+  readonly gotSeats: number
+  readonly gotSlices: number
+}
+export function endOf(f: Festival, p: Plan): End {
+  const asked = f.loads.map((l, i) => l.size * (p.ask[i] ?? 0))
+  const guests = f.job === 'shop' ? headsOf(f) : sum(asked)
+  const slices =
+    f.job === 'shop'
+      ? (guests - childrenOf(f) - f.noPie) * f.slices + childrenOf(f) * f.child
+      : sum(f.loads.map((l, i) => (asked[i] ?? 0) * l.eats))
+  return {
+    guests,
+    seats: guests - f.chairs,
+    slices,
+    gotSeats: gotOf(f, p, 'seat'),
+    gotSlices: gotOf(f, p, 'pie'),
+  }
+}
+/** HF-20: what came of it. The first that holds, of what is short. */
+export type Result = 'happy' | 'full' | 'more' | 'seats' | 'pie' | 'neither' | 'empty' | 'fewer'
+export function judge(f: Festival, p: Plan): Result {
+  const e = endOf(f, p)
+  const [seats, pie] = [e.gotSeats >= e.seats, e.gotSlices >= e.slices]
+  if (!seats && !pie) return 'neither'
+  if (!seats) return 'seats'
+  if (!pie) return 'pie'
+  if (f.job === 'shop') return 'happy'
+  if (f.job === 'invite') return e.gotSeats === e.seats ? 'full' : 'empty'
+  return e.guests > f.last ? 'more' : 'fewer'
+}
+export const isRight = (r: Result): boolean => r === 'happy' || r === 'full' || r === 'more'
+
+/** The cheapest way to have so many seats or slices, beside what is there. */
+export function cheapest(f: Festival, need: Need, amount: number): { cost: number; buy: number[] } {
+  const all = f.wares.flatMap((w, i) => (w.need === need ? [{ ...w, i }] : []))
+  const buy = f.wares.map(() => 0)
+  const short = Math.max(0, amount - gotOf(f, NOTHING, need))
+  const best: { cost: number; by: number; from: number }[] = [{ cost: 0, by: -1, from: 0 }]
+  for (let n = 1; n <= short; n++)
+    for (const w of all) {
+      const from = Math.max(0, n - w.size)
+      const cost = w.cost + (best[from]?.cost ?? 0)
+      if (cost < (best[n]?.cost ?? Infinity)) best[n] = { cost, by: w.i, from }
+    }
+  for (let n = short; n > 0;) {
+    const b = best[n]
+    if (!b) break
+    buy[b.by] = (buy[b.by] ?? 0) + 1
+    n = b.from
+  }
+  return { cost: best[short]?.cost ?? 0, buy }
+}
+/** The cheapest plan that has a seat and enough pie for these loads, or for those who come by themselves. */
+export function bestFor(
+  f: Festival,
+  ask: readonly number[] = NOTHING.ask,
+): Plan & { cost: number } {
+  const e = endOf(f, { buy: NOTHING.buy, ask })
+  const [a, b] = [cheapest(f, 'seat', e.seats), cheapest(f, 'pie', e.slices)]
+  return { ask, buy: a.buy.map((n, i) => n + (b.buy[i] ?? 0)), cost: a.cost + b.cost }
+}
+/** Every way to invite, up to so many loads of each. */
+export function invitesOf(f: Festival, most = 9): number[][] {
+  const [a, b] = f.loads.map((l) => Math.min(l.wait, most))
+  const out: number[][] = []
+  for (let i = 0; i <= (a ?? 0); i++) for (let j = 0; j <= (b ?? 0); j++) out.push([i, j])
   return out
 }
+/** Those among them that come out right, each with the cheapest plan for it. */
+export const winsOf = (f: Festival): Plan[] =>
+  f.job === 'shop'
+    ? [bestFor(f)]
+    : invitesOf(f)
+        .map((ask) => (f.job === 'both' ? bestFor(f, ask) : { ask, buy: NOTHING.buy }))
+        .filter((p) => costOf(f, p) <= f.purse && isRight(judge(f, p)))
 
-// ── making them ──
-const NAMES: Readonly<Record<By, string>> = { wagon: 'w', boat: 'b', row: 'r', basket: 'k' }
-function errand(e: Omit<Errand, 'id' | 'cards'>, at = 0): Errand {
-  const { come, then, size, spare } = e
-  const card = (n: number, what: What, each: number | null = null): Card => ({ n, what, each })
-  const cards: Card[] =
-    come.way === 'groups'
-      ? [card(come.many, come.by, come.each)]
-      : come.way === 'two'
-        ? [card(come.a, 'first'), card(come.b, 'second')]
-        : [card(come.a, 'lot')]
-  const how =
-    come.way === 'groups'
-      ? `${NAMES[come.by]}${String(come.many)}x${String(come.each)}`
-      : come.way === 'two'
-        ? `${String(come.a)}+${String(come.b)}`
-        : String(come.a)
-  if (then) cards.push(card(then.n, then.op === '+' ? 'more' : 'fewer'))
-  if (size > 1) cards.push(card(size, 'size'))
-  const places = [0, cards.length - 1, cards.length]
-  const place = places[at % places.length] ?? 0
-  if (spare) cards.splice(place, 0, card(spare.n, spare.what))
-  const id =
-    `${e.kind}:${e.ask}:${how}` +
-    (then ? `${then.op}${String(then.n)}` : '') +
-    (size > 1 ? `/${String(size)}` : '') +
-    // Counted in numbers, as the first version of this stall did: an errand that both have has one id (TE-11).
-    (spare
-      ? `~${spare.what}${String(spare.n)}@${String(place && come.way === 'groups' ? place + 1 : place)}`
-      : '')
-  return Object.freeze({ ...e, id, cards })
+// ── the pools ──
+const pools = new Map<Level, readonly Festival[]>()
+function pool(level: Level): readonly Festival[] {
+  const was = pools.get(level)
+  if (was) return was
+  const all = FESTIVALS[level].flat().map(readId)
+  pools.set(level, all)
+  return all
 }
-
-const from = (random: RandomSource, lo: number, hi: number): number =>
-  lo + Math.floor(random() * (hi - lo + 1))
-const one = <T>(random: RandomSource, all: readonly [T, ...T[]]): T =>
-  all[Math.floor(random() * all.length)] ?? all[0]
-
-/**
- * TE-15: the other plans that bring in every card of a story of three numbers, with nothing left over on the way, and still come
- * to what is right, by luck.
- */
-export function lucky(e: Errand): string[] {
-  const right = rightOf(e)
-  const all = e.cards.flatMap((c) => (c.each === null ? [c.n] : [c.n, c.each]))
-  const key = (a: number, op: Op, b: number): string =>
-    [...(op === '-' || op === '/' ? inOrder(a, op, b) : [a, b].sort((p, q) => p - q))].join(op)
-  const reads = (a: Answer): number[] => (a.rest ? [a.n, a.n + 1, a.rest] : [a.n])
-  const own = stepsOf(e)
-    .map((s) => key(s.a, s.op, s.b))
-    .join(', ')
-  // What is in equal groups is worked out by itself first.
-  const grouped = e.cards.some((c) => c.each !== null)
-  const pairs = grouped ? [[0, 1, 2]] : [[0, 1, 2], [0, 2, 1], [1, 2, 0]] // prettier-ignore
-  const out = new Set<string>()
-  for (const [i = 0, j = 0, k = 0] of pairs) {
-    const [a = 0, b = 0, c = 0] = [all[i], all[j], all[k]]
-    for (const op of OPS) {
-      const first = sum(a, op, b)
-      if (!first || first.rest) continue
-      for (const then of OPS) {
-        const last = sum(first.n, then, c)
-        const plan = `${key(a, op, b)}, ${key(first.n, then, c)}`
-        if (last && plan !== own && reads(last).includes(right)) out.add(plan)
-      }
-    }
-  }
-  return [...out]
-}
-
-/** TE-15 to TE-18, TE-24: whether a round keeps every promise of its level. */
-export function fair(e: Errand, level: Level): boolean {
-  const [came, all, full, rest] = [cameOf(e), allOf(e), fullOf(e), restOf(e)]
-  const right = rightOf(e)
-  const numbers = e.cards.flatMap((c) => (c.each === null ? [c.n] : [c.n, c.each]))
-  // Few enough to stand on the grass and be counted.
-  if (came > 60 || all > 60 || all < 8) return false
-  if ([...numbers, came, all, full, right].some((v) => v < 2)) return false
-  if (new Set([...numbers, right]).size !== numbers.length + 1) return false
-  if ([came, all].includes(17)) return false
-  if (e.come.way === 'groups' && e.come.many === 3 && e.come.each === 5) return false
-  // Some more of them are fewer than there were, and so are some fewer.
-  if (e.then && e.then.n * 3 > came) return false
-  if (level === 1) return e.size === 1 && lucky(e).length === 0
-  if (full > 12 || right > 12) return false
-  if (level === 2) return rest === 0 && lucky(e).length === 0
-  if (rest < 2 || rest === full || rest === full + 1) return false
-  return level < 5 || full > 2 || e.ask === 'left'
-}
-
-const PEOPLE: readonly Kind[] = ['tables', 'wagons']
-const CROPS: readonly Kind[] = ['crates', 'pies']
-function groups(random: RandomSource, kind: Kind): Come {
-  // A wagon for the ride home is another sort of wagon, so whoever needs one comes by boat.
-  const by: By =
-    kind === 'crates'
-      ? 'row'
-      : kind === 'pies'
-        ? 'basket'
-        : kind === 'wagons' || random() < 0.4
-          ? 'boat'
-          : 'wagon'
-  const [lo, hi] = by === 'boat' ? [3, 7] : [4, 9]
-  return { way: 'groups', by, many: from(random, 2, 9), each: from(random, lo, hi) }
-}
-/** One of a level's rounds, or something near one. `i` goes round what the level asks and how they come, so that all come up. */
-function draws(level: Level, i: number, random: RandomSource): Errand {
-  const some = (op: '+' | '-') => ({ op, n: from(random, 2, 9) })
-  if (level === 1)
-    return errand({
-      kind: 'plates',
-      ask: 'all',
-      come: groups(random, 'plates'),
-      then: some(i % 2 ? '-' : '+'),
-      size: 1,
-      spare: null,
-    })
-  const asks: Readonly<Record<2 | 3 | 4 | 5, readonly [Ask, ...Ask[]]>> = {
-    2: ['all', 'full'],
-    3: ['all'],
-    4: ['all', 'full', 'left'],
-    5: ['all', 'full', 'left'],
-  }
-  const ask = asks[level][i % asks[level].length] ?? 'all'
-  const turn = Math.floor(i / asks[level].length)
-  const kind = (ask === 'all' ? PEOPLE : CROPS)[turn % 2] ?? 'tables'
-  const size = from(random, 3, 9)
-  if (level === 5) {
-    const what = one<Spare>(random, ['songs', 'flags', 'kites'])
-    return errand(
-      {
-        kind,
-        ask,
-        come: groups(random, kind),
-        then: some(random() < 0.5 ? '+' : '-'),
-        size,
-        // TE-18: about one in three.
-        spare: Math.floor(turn / 2) % 3 === 1 ? { what, n: from(random, 2, 9) } : null,
-      },
-      from(random, 0, 2),
-    )
-  }
-  const rest = { kind, ask, size, spare: null } as const
-  const way = Math.floor(turn / 2) % 3
-  if (way === 0) return errand({ ...rest, come: groups(random, kind), then: null })
-  if (way === 1)
-    return errand({
-      ...rest,
-      come: { way: 'two', a: from(random, 8, 34), b: from(random, 8, 34) },
-      then: null,
-    })
-  return errand({ ...rest, come: { way: 'lot', a: from(random, 20, 60) }, then: some('-') })
-}
-
-const none = { then: null, spare: null } as const
-const FIRST: Readonly<Record<Level, Errand>> = {
-  1: errand({
-    kind: 'plates',
-    ask: 'all',
-    come: { way: 'groups', by: 'wagon', many: 4, each: 6 },
-    then: { op: '+', n: 3 },
-    size: 1,
-    spare: null,
-  }),
-  2: errand({ kind: 'tables', ask: 'all', come: { way: 'two', a: 19, b: 13 }, size: 4, ...none }),
-  3: errand({ kind: 'wagons', ask: 'all', come: { way: 'two', a: 23, b: 27 }, size: 8, ...none }),
-  4: errand({
-    kind: 'crates',
-    ask: 'left',
-    come: { way: 'groups', by: 'row', many: 7, each: 6 },
-    size: 8,
-    ...none,
-  }),
-  5: errand({
-    kind: 'tables',
-    ask: 'all',
-    come: { way: 'groups', by: 'wagon', many: 5, each: 8 },
-    then: { op: '+', n: 6 },
-    size: 4,
-    spare: null,
-  }),
-}
-const MANY = 144
-function rounds(level: Level): readonly Errand[] {
-  const first = FIRST[level]
-  const all = new Map<string, Errand>([[first.id, first]])
-  const random = seededRandom(7100 + level)
-  // Where a sort of round has no more to give, the next sort has its turn.
-  for (let i = 0, tries = 0; all.size < MANY; tries++) {
-    const e = draws(level, i, random)
-    const found = fair(e, level) && !all.has(e.id)
-    if (found) all.set(e.id, e)
-    if (found || tries > 300) [i, tries] = [i + 1, 0]
-  }
-  return Object.freeze([...all.values()])
-}
-const pools = new Map<Level, readonly Errand[]>()
-export const ROUNDS: Rounds<Errand> = {
-  fixed: { 1: FIRST[1].id, 2: FIRST[2].id, 3: FIRST[3].id, 4: FIRST[4].id, 5: FIRST[5].id },
-  pool(level) {
-    const kept = pools.get(level) ?? rounds(level)
-    pools.set(level, kept)
-    return kept
+/** HF-34: at the last level a few easy ones come first, and harder ones as the player goes on getting them right. */
+const gradeAt = (climb: Climb['climb']): number => (climb < 1 ? 0 : climb < 3 ? 1 : 2)
+const id = (level: Level): string => FESTIVALS[level][0]?.[0] ?? ''
+export const ROUNDS: Rounds<Festival> = {
+  fixed: { 1: id(1), 2: id(2), 3: id(3), 4: id(4), 5: id(5) },
+  pool,
+  among(level, climb) {
+    const grades = FESTIVALS[level]
+    const own = grades[Math.min(gradeAt(climb), grades.length - 1)]
+    return own && grades.length > 1 ? pool(level).filter((f) => own.includes(f.id)) : pool(level)
   },
+  ours: OURS,
 }

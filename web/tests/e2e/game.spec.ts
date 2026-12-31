@@ -1454,6 +1454,36 @@ eachFold(
   },
 )
 
+eachFold(
+  'TG-20, CG-1001 to CG-1010: Evenwheel’s wall of numbers leans in with no line, lights what is tapped, and leans back out',
+  async ({ page }) => {
+    await withSave(page, { place: 'town', town: 'cogsworth', stall: null })
+    await page.goto('./')
+    await button(page, 'Resume').tap()
+    const toMap = chevron(page, 'Back to the map')
+    const toTown = chevron(page, 'Back to town')
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    await still(page)
+    await press(button(page, 'Number wall'))
+    await expect(toTown).toBeVisible({ timeout: 60_000 })
+    await expect(button(page, /^100$/)).toBeVisible({ timeout: 60_000 })
+    await roomForAFinger(page, 'Number wall')
+    await expect(line(page)).toHaveCount(0)
+    for (const [n, says] of [
+      ['7', '7, 14, 21 and on to 98'],
+      ['53', '53, and no other'],
+      ['100', '100, and no other'],
+    ] as const) {
+      await finger(page, new RegExp(`^${n}$`))
+      await expect(page.getByText(says, { exact: true })).toHaveCount(1)
+      await expect.poll(() => kept(page, 'number-wall', 'cogsworth')).toBe(n)
+    }
+    await toTown.tap()
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    noErrors(page)
+  },
+)
+
 test('TG-14, TG-15, TG-30: Evenwheel’s surprises go off by name, and are kept', async ({
   page,
 }) => {
@@ -2097,7 +2127,7 @@ const SHOPS: readonly { id: string; town?: string; made: (page: Page) => Promise
   },
   {
     id: 'juice-stand',
-    made: (page) => press(button(page, 'Pour one part from the glass jug')),
+    made: (page) => press(button(page, 'Pour one part from the measuring cup')),
   },
   {
     id: 'coin-counter',
@@ -2181,17 +2211,16 @@ const SHOPS: readonly { id: string; town?: string; made: (page: Page) => Promise
     town: 'cogsworth',
     made: async (page) => {
       await press(button(page, 'Turn the hand on 1'))
-      await press(button(page, /^Put on the cog with 4 teeth/))
+      await press(button(page, /^Put on the gear with 4 teeth/))
     },
   },
   {
     id: 'town-hall-errands',
     town: 'cogsworth',
     made: async (page) => {
-      await press(button(page, /^4 wagons, 6 people in each/))
-      await press(button(page, 'Times'))
-      await press(button(page, /^3 on foot/))
-      await press(button(page, 'Plus'))
+      // Twice 8 seats for 14 guests.
+      await press(button(page, /^Buy a table with 8 seats/))
+      await press(button(page, /^Buy a table with 8 seats/))
     },
   },
 ]

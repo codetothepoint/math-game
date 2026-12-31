@@ -10,6 +10,17 @@ export { FINGER, inside }
 const figures = (n) => [...num(n)].reduce((sum, ch) => sum + (ch === ',' ? 0.3 : 0.6), 0)
 /** WF-01: how wide a tag is that holds `n` in figures of `size`. */
 const wideOf = (n, size) => Math.max(1.36, figures(n) + 0.7) * size
+/** WF-01: how big the word "tiles" is on those tags, and how wide it is. */
+const unitOf = (size) => Math.max(13, size * 0.6)
+const UNIT_WIDE = 2
+/** WF-01: a tag that holds `n` and its unit: beside it over the bay, and under it at its left, where width is the bay's. */
+const tagOf = (side, n, size) => {
+  const own = wideOf(n, size),
+    unit = unitOf(size)
+  return side === 'across'
+    ? { w: own + unit * (UNIT_WIDE + 0.2), h: size * 1.36 }
+    : { w: Math.max(own, unit * UNIT_WIDE + 9), h: size * 1.16 + unit * 1.1 }
+}
 
 /** How far from its middle a finger hides what is under it. */
 export const HIDES = 26
@@ -61,7 +72,7 @@ export function measure(window, bay, wheels, after = false) {
   M.rail = Math.round(clamp(15 * k, 12, 20))
   M.tag = wide || narrow ? 22 : 28 * k
   const tagH = M.tag * 1.36,
-    tagW = wideOf(bay.down, M.tag),
+    tagW = tagOf('down', bay.down, M.tag).w,
     // To the tags over the bay and to its left, past the pegs a string is held by, and to what stands at its other two sides.
     clear = wide ? 9 : narrow ? 12 : 14,
     edge = M.rail + clear,
@@ -343,26 +354,29 @@ export function lineTools(M, side, at) {
 
 /**
  * WF-01: how long the whole of each side is, whatever the cuts: a tag in the middle of a line that runs the length of the side,
- * the width over the bay and the depth to its left.
+ * the width over the bay and the depth to its left. `unit` is how big the word "tiles" is on it.
  */
 export function totalsOf(M) {
   const { x, y, w, h } = M.bay,
     { across, down } = M.bayTiles,
-    tall = M.tag * 1.36,
-    wide = [across, down].map((n) => wideOf(n, M.tag)),
-    Y = M.frame.y - M.clear - tall / 2,
-    X = M.frame.x - M.clear - wide[1] / 2
+    over = tagOf('across', across, M.tag),
+    beside = tagOf('down', down, M.tag),
+    unit = unitOf(M.tag),
+    Y = M.frame.y - M.clear - over.h / 2,
+    X = M.frame.x - M.clear - beside.w / 2
   return [
     {
       side: 'across',
       n: across,
-      box: { x: x + w / 2 - wide[0] / 2, y: Y - tall / 2, w: wide[0], h: tall },
+      unit,
+      box: { x: x + w / 2 - over.w / 2, y: Y - over.h / 2, ...over },
       line: { x0: x, y0: Y, x1: x + w, y1: Y },
     },
     {
       side: 'down',
       n: down,
-      box: { x: X - wide[1] / 2, y: y + h / 2 - tall / 2, w: wide[1], h: tall },
+      unit,
+      box: { x: X - beside.w / 2, y: y + h / 2 - beside.h / 2, ...beside },
       line: { x0: X, y0: y, x1: X, y1: y + h },
     },
   ]
@@ -584,15 +598,23 @@ function downRight(M, all, low) {
   const { w, h } = M.beside,
     f = M.frame
   all.sort((a, b) => a.cy - b.cy || a.cx - b.cx)
-  const most = Math.max(1, Math.floor((low - M.wall - 4) / (h + GAP))),
-    x = Math.min(f.x + f.w, M.scene.x + M.scene.w - 12 - w) + 6
+  const x = Math.min(f.x + f.w, M.scene.x + M.scene.w - 12 - w) + 6,
+    // Under the width's tag, where that comes as far as here.
+    [{ box: tag }] = totalsOf(M),
+    high = tag.x + tag.w > x - 2 ? Math.max(M.wall, tag.y + tag.h) : M.wall,
+    // As many as there would be room for without it, a little closer together where that is what it takes.
+    most = Math.max(
+      1,
+      Math.min(Math.floor((low - M.wall - 4) / (h + GAP)), Math.floor((low - high - 4) / (h + 1))),
+    ),
+    gap = clamp((low - high - 4) / most - h, 1, GAP)
   let y = 0
   return all.map((t, i) => {
     const n = i % most,
-      rest = (Math.min(most, all.length - i + n) - n) * (h + GAP)
-    y = Math.max(n ? y : M.wall + 4, Math.min(t.cy - h / 2, low - rest))
+      rest = (Math.min(most, all.length - i + n) - n) * (h + gap)
+    y = Math.max(n ? y : high + 4, Math.min(t.cy - h / 2, low - rest))
     const at = { ...t, x: x - Math.floor(i / most) * (w + GAP), y, w, h }
-    y += h + GAP
+    y += h + gap
     return at
   })
 }

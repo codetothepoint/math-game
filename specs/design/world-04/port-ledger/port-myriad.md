@@ -4,7 +4,7 @@ Status: **accepted to build (owner, Dec 25)**: built in milestone W4, with four 
 
 It follows `specs/art-direction.md`, `specs/towns-and-stalls.md` §3.3 and `../look.md`. The folder keeps the town's id, `port-ledger`.
 
-Pictures, in `reference/`: `arriving.png` (what a player sees on landing), `layout.png` (the opening town, with names), `thread.png` (Octus Valley and Port Myriad side by side), `warehouse-floor.png` and `loading-dock.png` (each stall in the middle of a round), `warehouse-floor-round.png` and `loading-dock-round.png` (a round step by step). `six-stalls.png` is the whole town with the four later stalls in it; the others are from before those stood. They are drawn with the game's own model kit, people and AST-3R. The town is seen from every side (AD-10), so what they don't show is built too: backs with windows and doors, and each stall's name and the gate's on both sides.
+Pictures, in `reference/`: `arriving.png` (what a player sees on landing), `layout.png` (the middle of the town, with names), `thread.png` (Octus Valley and Port Myriad side by side), `warehouse-floor.png` and `loading-dock.png` (each stall in the middle of a round), `warehouse-floor-round.png` and `loading-dock-round.png` (a round step by step). `six-stalls.png` is the whole town with all six stalls in it. They are drawn with the game's own model kit, people and AST-3R. The town is seen from every side (AD-10), so what they don't show is built too: backs with windows and doors, and each stall's name and the gate's on both sides.
 
 ## 1. What it is
 The river port where cargo is counted, stacked and shipped. **A myriad is ten thousand**, a hundred hundreds: the size of the numbers this town works with, and Greek like Tessera. **Napier's Landing** is the place in it where the river boats tie up, named after John Napier, who made a set of rods for multiplying big numbers.
@@ -12,7 +12,7 @@ The river port where cargo is counted, stacked and shipped. **A myriad is ten th
 It opened small: the Landing and two stalls, **Warehouse Floor** (`specs/stalls/w04-warehouse-floor.md`) and **Loading Dock** (`specs/stalls/w04-loading-dock.md`). The other four came after he had played those (owner, Dec 26: "Let's talk about the rest of the stalls in this port town. We need to flesh it out", then "Let's kick off a build of all of these"): **Counting House**, **Ledger Office**, **Weigh Station** and **Harbor Board** (`specs/stalls/w04-port-shops.md`). Their buildings, places and keepers, as §3 to §5 have them, are built and are proposals.
 
 ## 2. How it differs from Octus Valley
-Both have what `../look.md` §2.1 says every town of Tessera has. What is its own:
+Both have what `../look.md` §2.1 gives the towns of Tessera, though Port Myriad has no tiled monument. What is its own:
 
 | | Octus Valley | Port Myriad |
 |---|---|---|
@@ -37,7 +37,7 @@ One unit is a little over a metre. x runs east, z runs south, and (0, 0) is on t
 | The quay | x 0 to 12.4, z -36 to 36 | Pale stone in big squares, straight along the water. Bollards all along it, and at each end a bench that looks out over the river and a rowing boat |
 | **Napier's Landing** | the landing stage, x -4.6 to 0, z -4.3 to 4.3 | Level with the steamer's deck and with the quay, so nobody needs a step (TS-43). A gate with its name stands at x = 0.75, and what comes through it is the floor |
 | The floor | x 1.7 to 9.7, z -4 to 4 | The town's square. Ten slabs by ten (§4) |
-| Napier's rods | x = 11, z -4 to 4 | Ten tiled posts in a row behind the floor (§4), each with its digit on its back |
+| Benches and flowers | behind the floor, x 10.8 to 12.1, z -4.6 to -1.35 and 1.35 to 4.6 | Two raised beds of pale stone with the tile band round them, each with flowers and two clipped trees, and a bench in front that looks over the floor to the river, with room next to it for a wheelchair. Between them is the level way from the floor into town, 2.7 wide, in line with the gate |
 | Warehouse Floor | building x 14.2 to 21.6, z -19.5 to -8.9; door (14.2, -14.2) | Faces the water. Level doorway. Its sign hangs in front of the eaves on two brackets, whole and clear of the roof (owner, Dec 25; AD-12) |
 | Loading Dock | platform x 15 to 21.4, z 9 to 19, 0.55 high; the way in is at the top of its ramp, (15.9, 8.4), where Mary stands | Four trucks backed up to it, under one crane beam with a hook over each. The crates on the hooks hang where they hide neither Mary nor who comes to her |
 | **The ramp** up to the platform | x 15.1 to 18.6, z 2.4 to 9 | On the way from the floor, with room for a cart and AST-3R side by side. About 1 in 12, with a rail down each side. The steps are at the far end |
@@ -63,7 +63,7 @@ What each is, is in `specs/games/w04-port-ledger.md`. The owner, Dec 27, on wher
 | Napier's rooster | (-2.3, 3.5) | Napier's Landing, on a crate at its south edge |
 | Fussy gulls | (2.75, -34.1), and the bollard at (0.6, -34) | The dock's quiet north corner, by the bench |
 
-**Room.** Everybody can go as far as x = 44 and 38 to the north and south. None of the later stalls is more than about ten seconds' roll from the floor. Warehouse Floor and Loading Dock are about seven apart, with the floor between them, and the way from the gate to Warehouse Floor is open. The way to Loading Dock passes the south end of the rods, with more than three units clear there. Each thing on the quay belongs where it is: cargo by the water, the rods at the head of the floor they match, the crane over the barge. (Owner, Dec 25, on Octus Valley: "add yet more breathing room and ensure each small puzzle is better integrated into the town".)
+**Room.** Everybody can go as far as x = 44 and 38 to the north and south. None of the later stalls is more than about ten seconds' roll from the floor. Warehouse Floor and Loading Dock are about seven apart, with the floor between them, and the way from the gate to Warehouse Floor is open. The way to Loading Dock goes between the two benches, wide enough for a cart, and about three units are clear from the south bed to the ramp's rail. Each thing on the quay belongs where it is: cargo by the water, benches where the floor can be looked over, the crane over the barge. (Owner, Dec 25, on Octus Valley: "add yet more breathing room and ensure each small puzzle is better integrated into the town".)
 
 **Not a grid** (TS-45). The quay's edge, the floor and the sheds are square because that is how a port is built. The town isn't: the stalls stand at different distances from the water, no street runs between them, and past the stone the land, the water's edge and the woods curve as anywhere in the valley.
 
@@ -71,13 +71,12 @@ What each is, is in `specs/games/w04-port-ledger.md`. The owner, Dec 27, on wher
 
 Each of the other four stands in the open with at least five units clear on every side that has another building, a level way to its door, and a back that is finished (AD-10). The Landing and the way from it to the floor stay clear, because AST-3R boards the steamer there.
 
-**As it grows.** The town's shape, if the owner accepts it, is the seven bridges of Königsberg (`../places.md` §4). What opens first is that shape's east bank, whole and finished. The island, the west bank and the point lie downriver, to the south, with all seven bridges on that side, so that the harbor in front of the Landing stays open and the steamer reaches it without waiting for a bridge. A bridge lifts only when a tall boat goes on past the town. Until a piece of land has a stall there is no bridge to it, and it is only green country across the water. If he prefers another shape, the town stands as it is. The four later stalls were built before he had ruled on it, so they stand on the bank that is there, with a longer quay: none of them is in the water's way, nothing is built past z = 45, and if the seven bridges are built each can move to its own piece of land.
+**As it grows.** The town's shape, if the owner accepts it, is the seven bridges of Königsberg (`../places.md` §3). What opens first is that shape's east bank, whole and finished. The island, the west bank and the point lie downriver, to the south, with all seven bridges on that side, so that the harbor in front of the Landing stays open and the steamer reaches it without waiting for a bridge. A bridge lifts only when a tall boat goes on past the town. Until a piece of land has a stall there is no bridge to it, and it is only green country across the water. If he prefers another shape, the town stands as it is. The four later stalls were built before he had ruled on it, so they stand on the bank that is there, with a longer quay: none of them is in the water's way, nothing is built past z = 45, and if the seven bridges are built each can move to its own piece of land.
 
 ## 4. What is hidden in it (AD-12)
 The town never says any of this (AD-12).
 - **The floor is a myriad.** Ten slabs by ten is a hundred slabs. Each slab is ten small tiles by ten. That makes 10,000 tiles: one myriad.
-- **Its pattern is a times table.** Take the columns as 0 to 9, north to south, and the rows as 1 to 10, from the rods toward the water. A slab's color goes by the last digit of its column times its row, with digits that make ten together (3 and 7, say) sharing a color. That is why the pattern mirrors itself.
-- **The rods are Napier's.** Ten posts, 0 to 9, one at the head of each column of the floor. Down each runs its digit's times table, one to nine, the tens and the ones either side of a slanting line, as on the set Napier described in 1617. Put the 2 beside the 3 and any row multiplies 23. A step deep in Warehouse Floor's lesson shows how rods like these work (WF-33), without pointing at them.
+- **Its pattern is a times table.** Take the columns as 0 to 9, north to south, and the rows as 1 to 10, from the benches toward the water. A slab's color goes by the last digit of its column times its row, with digits that make ten together (3 and 7, say) sharing a color. That is why the pattern mirrors itself.
 - **Warehouse Floor's roof is a finished job.** Its front slope is 23 tiles by 14, in four colors: 20 by 10, 3 by 10, 20 by 4 and 3 by 4.
 - **The cargo is place value.** 1, 10, 100, 1,000, each ten of the one before. Ten blocks would be a myriad.
 - **The board over Counting House's door** is a counting board of the kind Zu Chongzhi used, with a square for each of five places. One rod stands in the first and the rest are empty: 10,000, a myriad.
@@ -108,4 +107,4 @@ Named as TS-42 says, cast as AD-08 says.
 People from Octus Valley may come over on the boat one day. Nobody is in two towns at once.
 
 ## 6. More small games for later
-A town game belongs to the thing it is part of (`specs/town-games.md`). The seven that are built are in §3.1. Three more that this layout leaves room for, none designed: turning **Napier's rods** and lining two up; the **floor**, whose slabs could light in a times table's pattern as AST-3R rolls over them; the **seven bridges** walk (`../places.md` §4).
+A town game belongs to the thing it is part of (`specs/town-games.md`). The seven that are built are in §3.1. Two more that this layout leaves room for, none designed: the **floor**, whose slabs could light in a times table's pattern as AST-3R rolls over them; the **seven bridges** walk (`../places.md` §3).

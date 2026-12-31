@@ -111,7 +111,7 @@ export const ROOMS = {
     F(c, RR(52, 116, 20, 21, 2), '#3e8e7a', '#123f36', 1.5)
     L(c, 'M58 116L52 106', '#3a4a56', 2.4)
   },
-  /** Town Hall Errands: tall windows, bunting, and the plan of the festival. */
+  /** The Harvest Festival: tall windows, bunting, and the plan of it. */
   hall(c, l, r, t, b, who) {
     wall(c, l, r, t, { a: '#f3dcc0', b: '#eed2b1', p: '#fffaf0', pl: '#d8c29c', dim: 'rgba(90,50,40,.16)' }) // prettier-ignore
     for (const x of [-96, 60]) {

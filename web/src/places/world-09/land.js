@@ -1,6 +1,6 @@
 // Equilibria's land. Every cliff in the world is cut through the same layers at the same heights, as real layers are, because it
 // was all one plateau once (specs/design/world-09/look.md §2, §3).
-import { rnd } from './look.js'
+import { lerp, rnd } from './look.js'
 
 /** The ground's colors, the layers' and the rock's outline. */
 export const S = {
@@ -55,19 +55,28 @@ export const blob = (x, z, a, b, seed, n = 40, j = 0.1) => {
   })
 }
 export const scale = (p, s, cx, cz) => p.map(([x, z]) => [cx + (x - cx) * s, cz + (z - cz) * s])
-/** A mesa, a butte or a bluff: stacked plates, each with a small ledge of its own. */
+/**
+ * A mesa, a butte or a bluff: stacked plates, each with a small ledge of its own. flush: for a place on its outline, how much of the
+ * ledges of its upper layers is cut off there, from 0 to 1, and how wide they are then for the outline's 1.
+ */
 export function rock(
   k,
   poly,
   y0,
   y1,
-  { cx, cz, flare = 0.05, top = S.top, ledge = 0.03, band = 1, w = 0.9, seed = 5 } = {},
+  { cx, cz, flare = 0.05, top = S.top, ledge = 0.03, band = 1, w = 0.9, seed = 5, flush } = {},
 ) {
   const q = rnd(seed),
-    layers = strata(y0, y1, band)
-  layers.forEach(([a, b, c, i], n) => {
-    const s = 1 + (y1 - b) * flare + (i % 3 === 0 ? ledge : 0) + q() * 0.012
-    k.plate(scale(poly, s, cx, cz), a - 0.01, b, {
+    layers = strata(y0, y1, band),
+    // how much wider than the outline each one is, and the highest
+    wide = layers.map(
+      ([, b, , i]) => 1 + (y1 - b) * flare + (i % 3 === 0 ? ledge : 0) + q() * 0.012,
+    ),
+    cut = poly.map((p) => flush?.(p) ?? [0, 1])
+  layers.forEach(([a, b, c], n) => {
+    const off = y1 - b < 0.7 ? 1 : 0,
+      line = poly.map((p, j) => scale([p], lerp(wide[n], cut[j][1], cut[j][0] * off), cx, cz)[0])
+    k.plate(line, a - 0.01, b, {
       c: n === layers.length - 1 ? top : c,
       sc: c,
       ink: S.ink,

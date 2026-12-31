@@ -87,7 +87,7 @@ TS-43 is the owner's rule for every place in the game. TS-44 to TS-46 are what h
   - Away from AST-3R, a round button in the bottom right corner brings the view back to it, turned as it is. "A re-center button that only appears when you pan away from Aster." **(owner, Dec 26)** It is not there inside a stall.
   - Everything the view shows can be tapped as always. A tap that sends AST-3R somewhere leaves the view where it is, and the view goes along with AST-3R again once AST-3R gets there. Moved again meanwhile, it stays with the player. It comes back by itself when AST-3R is walked from the keyboard, is sent by a place's name, or goes in at a door.
   - Under reduce motion it doesn't run on, and the button brings it back at once.
-- TS-50: **A town's layout is a famous shape.** "The town layouts could be famous graphs from Graph Theory (if possible, of course) or other topologies." **(owner, Dec 25)** The stalls (or the pieces of land they share) and the main lanes between them make one graph or other shape worth knowing, and no two towns of a world share one. **(proposal, the rest)** Which shape, and why, is in the world's design folder; Octus Valley's is a cube (`specs/design/world-04/places.md` §3, §4).
+- TS-50: **A town's layout is a famous shape.** "The town layouts could be famous graphs from Graph Theory (if possible, of course) or other topologies." **(owner, Dec 25)** The stalls (or the pieces of land they share) and the main lanes between them make one graph or other shape worth knowing, and no two towns of a world share one. **(proposal, the rest)** Which shape, and why, is in the world's design folder; Evenwheel's is a ring of four cogs (`specs/design/world-04/places.md` §3). Octus Valley is the exception: its lanes are those of a farm road, a river road and a mill lane that meet at its square, and make no such shape.
   - It is laid over a town that looks as if it grew (TS-45): curved lanes (TS-56) and gardens, never a diagram.
   - Paths between stalls (TS-03) run along its lanes, so that what is learned next is along a lane from what was learned before.
   - Other ways to walk are fine: a square stays open to cross. The shape's own lanes share an edging the others don't have.
@@ -211,7 +211,7 @@ Travel (§3), left open on purpose:
 - The mode of transportation in each world. World 4's is a paddle steamer (`specs/design/world-04/places.md`) and World 9's is cable cars (`specs/design/world-09/places.md` §2), both as proposals.
 - Whether every stall has a keeper.
 - Whether AST-3R is seen inside a stall, and doing what (TS-41).
-- Whether the planned layouts of World 4's towns (`specs/design/world-04/places.md` §3, §4) are the ones to build. The owner asked for them in the specs and is still reading their design (Dec 25), so no lane is built from them yet.
+- Whether the planned shapes of Port Myriad, Fourfair and Eulerwick (`specs/design/world-04/places.md` §3) are the ones to build. The owner is still reading their design (Dec 25), so no lane or bridge is built from them yet.
 
 Stalls and progress:
 - Star requirements and road thresholds per stall (§7); for a road with several links, whether one or all open it (TS-05).

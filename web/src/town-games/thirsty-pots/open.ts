@@ -134,6 +134,12 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   }))
   const spray = stage.group()
 
+  const s1 = (v: number): string => v.toFixed(1)
+  const unit = (n: number): string => (n === 1 ? 'cup' : 'cups')
+  const cups = (n: number): string => `${String(n)} ${unit(n)}`
+  /** What the numbers on the jugs and the tag count, as big as can be read in every window. */
+  const small = (): number => Math.max(20, 13.3 * stage.view().dp)
+
   const tallOf = (cups: number): number => cups * JUG.cup + 22
   /** The plants on their shelf: one that is blooming still isn't there yet. */
   function stand(): void {
@@ -152,6 +158,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const line = seen.line * POT.cup
     const high = Math.max(118, line + 34)
     const w = POT.half
+    const size = small()
+    const half = size * 1.04 + 7
     const surface = Math.min(level, seen.line * 1.25) * POT.cup
     pot.innerHTML =
       `<g transform="translate(0 ${(-high + 14).toFixed(1)})">${plant(seen.plant, up, sway)}</g>` +
@@ -176,11 +184,15 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         more: 'stroke-dasharray="13 10"',
       }) +
       rect(-w - 8, -high - 12, 2 * w + 16, 22, 9, { fill: '#d9825a' }) +
-      path(`M${String(w + 8)} ${String(-high)}l22 18`, { w: 3 }) +
-      `<g transform="translate(${String(w + 34)} ${String(-high + 38)})">` +
-      path('M-22 -14L0 -28L22 -14V24H-22Z', { fill: '#fff6dd', w: 5 }) +
+      path(`M${String(w + 8)} ${String(-high)}l${s1(half + 4)} 20`, { w: 3 }) +
+      `<g transform="translate(${s1(w + 18 + half)} ${String(-high + 38)})">` +
+      path(`M${s1(-half)} -12L0 -28L${s1(half)} -12V${s1(26 + size)}H${s1(-half)}Z`, {
+        fill: '#fff6dd',
+        w: 5,
+      }) +
       oval(0, -14, 3.5, 3.5, { fill: '#2b2230', w: 0 }) +
-      word(0, 17, 28, String(seen.line)) +
+      word(0, 15, Math.max(28, size), String(seen.line)) +
+      word(0, 17 + size * 0.86, size, unit(seen.line)) +
       '</g>'
     const s = { x: set.shelf.x, y: set.shelf.y }
     const u = ease(slid)
@@ -193,7 +205,6 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   }
 
   // ── names ──
-  const cups = (n: number): string => `${String(n)} cup${n === 1 ? '' : 's'}`
   const keys = {
     jugs: [stage.key('', () => tap('jug', 0)), stage.key('', () => tap('jug', 1))] as const,
     barrel: stage.key('Rain barrel', () => tap('barrel')),
@@ -440,6 +451,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     if (!j) return
     const size = seen.jugs[i]
     const [w, h] = [JUG.half, tallOf(size)]
+    const label = small()
+    const [half, plate] = [label * 1.04 + 5, 33 + label]
     const full = j.level * JUG.cup
     // tipped, the water lies along the lower side
     const lean = Math.abs(tip) > 20
@@ -470,8 +483,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         : '') +
       path(`M${String(-w - 8)} ${String(-h)}H${String(w + 4)}`, { w: 9 }) +
       `<g transform="translate(0 ${String(-Math.min(h / 2, 58))})">` +
-      oval(0, 0, 21, 21, { fill: '#fff6dd', w: 5 }) +
-      word(0, 10, 29, String(size)) +
+      rect(-half, -plate / 2, half * 2, plate, 12, { fill: '#fff6dd', w: 4 }) +
+      word(0, -plate / 2 + 25, Math.max(28, label), String(size)) +
+      word(0, -plate / 2 + 27 + label * 0.8, label, unit(size)) +
       '</g>'
     const high = seen === now ? 1 : 1
     place(

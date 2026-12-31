@@ -5,7 +5,7 @@ import { widthOf } from '../bakery/view/writing.js'
 import { box, line, oval, path } from '../../town-games/draw.ts'
 import { ease, lerp, type Finger, type Key, type Point, type Step } from '../../town-games/stage.ts'
 import type { Judged, Kind, Layout, Rect, Shop, ShopGame } from '../shop/kind.ts'
-import { arrow, confetti, GIVEN, MADE, move, plaque, sign, TERM } from '../shop/look.ts'
+import { arrow, confetti, GIVEN, MADE, move, plaque, sign, TERM, words } from '../shop/look.ts'
 import { comma } from '../shop/tens.ts'
 import { art } from './lessons.ts'
 import {
@@ -21,6 +21,7 @@ import {
   puddle,
   signWide,
   topSign,
+  topWide,
   trees,
   xAt,
   yAt,
@@ -54,7 +55,7 @@ import {
   truck,
   truckBody,
 } from './trucks.ts'
-import { LESSONS, NAME, OPENING, RESULT } from './words.ts'
+import { LABEL, LESSONS, NAME, OPENING, RESULT, TOP_OPENING } from './words.ts'
 
 const s1 = (v: number): string => v.toFixed(1)
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
@@ -65,6 +66,8 @@ const GREENS: readonly Green[] = [
 ]
 const rim = (i: number): string => PAINT[i]?.dark ?? '#8a5426'
 const YARD = '#efe4cd'
+/** The small words' own ink, and the longer way's. */
+const SOFT = '#5a4a3c'
 /** How wide a truck is and how much higher the hills may get, in dips, and over how much more room they do. */
 const STEEP = { wide: [0.44, 0.14, 600], square: [0.5, 0.4, 380], tall: [0.6, 0.45, 600] } as const
 
@@ -355,6 +358,10 @@ interface Half {
   readonly py: number
   readonly tx: number
   readonly ty: number
+  /** What its number is, in small words, and where they go. */
+  readonly says: string
+  readonly lx: number
+  readonly ly: number
 }
 interface Ride {
   readonly g: SVGGElement
@@ -657,9 +664,24 @@ function make(shop: Shop): ShopGame<Stuck> {
     const topped = s.tops && z < 1
     once(layers[4], [topped, ...(topped ? lies : [])], () => {
       const wide = clamp(l.u * 0.36, 26 * q.dp, 84)
+      // Its plate is under it. Where that would come down on the dips' own signs, they are both a little higher.
+      const plate = Math.min(topWide(LABEL.top, q.least), l.u - 3)
+      const longest = signWide(comma(all.at(-1) ?? 0), Math.max(q.least, size))
+      const beside = (plate + Math.min(longest, l.u)) / 2 + 3 < l.u / 2
+      // A tow truck that waits in a dip would stand before the end of a word as low as that.
+      const over = plate + 104 * l.k > l.u
+      const high = Math.min(
+        l.base - l.high + 9 + wide * 0.36,
+        beside ? Infinity : l.base + 4 - q.least * 1.24 - wide * 0.34,
+      )
       return topped
         ? Array.from({ length: it.dips - 1 }, (_, k) =>
-            topSign(xAt(l, k + 0.5), l.base - l.high + 9 + wide * 0.36, wide),
+            topSign(xAt(l, k + 0.5), high, wide, {
+              name: LABEL.top,
+              size: q.least,
+              w: plate,
+              over,
+            }),
           ).join('')
         : ''
     })
@@ -807,7 +829,8 @@ function make(shop: Shop): ShopGame<Stuck> {
   // ── the cards (WS-02, WS-04) ──
   /**
    * A card's two halves, the truck and its tow truck: beside each other or one over the other, each with its writing under it or
-   * beside it. Whichever leaves the pictures biggest, with letters that can be read (SH-31).
+   * beside it. Whichever leaves the pictures biggest, with letters that can be read (SH-31). The words that say what a number is
+   * stand over it; only a card too small for that has the shorter ones, or has them before it.
    */
   function halves(r: Rect, digits: number, q: Plan): readonly [Half, Half] {
     const [x, y, w, h] = [r.x + 9, r.y + 10, r.w - 18, r.h - 18]
@@ -820,65 +843,97 @@ function make(shop: Shop): ShopGame<Stuck> {
       { x, y, w, h: h / 2 },
       { x, y: y + h / 2, w, h: h / 2 },
     ]
+    const [long, short] = [
+      [LABEL.from, LABEL.to],
+      [LABEL.near, LABEL.till],
+    ] as const
     const ways = (
       [
-        [across, true],
-        [down, true],
-        [down, false],
+        [across, true, long, true],
+        [across, false, long, true],
+        [down, true, long, true],
+        [down, false, long, true],
+        [across, true, short, true],
+        [down, true, short, false],
       ] as const
-    ).map(([[a, b], under]): readonly [Half, Half] => {
-      const both = Math.min(half(a, chars, q, under, digits).k, half(b, chars, q, under, chars).k)
-      const size = half(b, chars, q, under, chars).size
-      return [
-        half(a, chars, q, under, digits, both, size),
-        half(b, chars, q, under, chars, both, size),
-      ]
+    ).map(([[a, b], under, [from, to], over]) => {
+      const one = { chars, q, under, over }
+      const both = Math.min(
+        half(a, { ...one, own: digits, says: from }).k,
+        half(b, { ...one, own: chars, says: to }).k,
+      )
+      const { size } = half(b, { ...one, own: chars, says: to })
+      return {
+        two: [
+          half(a, { ...one, own: digits, says: from }, both, size),
+          half(b, { ...one, own: chars, says: to }, both, size),
+        ] as const,
+        // The longer words are worth a smaller picture, as long as what is taken hold of can be seen well.
+        less: from === LABEL.from && both * 90 > q.least * 1.8 ? 0 : 1,
+      }
     })
-    const good = ([a, b]: readonly [Half, Half]): number =>
-      Math.min(b.k, b.size / 28) - (a.fits && b.fits ? 0 : 9)
-    return ways.reduce((best, way) => (good(way) > good(best) + 0.02 ? way : best))
+    const good = ({ two: [a, b], less }: (typeof ways)[number]): number =>
+      Math.min(b.k, b.size / 28) - less - (a.fits && b.fits ? 0 : 9)
+    return ways.reduce((best, way) => (good(way) > good(best) + 0.02 ? way : best)).two
   }
   /**
    * Half a card: where its picture and its writing go. Its letters and its picture are as big as the other half's: `chars` is
-   * the longer one's.
+   * the longer one's. `says`: what its number is, `over` it or before it.
    */
   function half(
     r: Rect,
-    chars: number,
-    q: Plan,
-    under: boolean,
-    own: number,
+    how: {
+      readonly chars: number
+      readonly q: Plan
+      readonly under: boolean
+      readonly over: boolean
+      readonly own: number
+      readonly says: string
+    },
     k0?: number,
     size0?: number,
   ): Half {
+    const { chars, q, under, over, own, says } = how
     const most = Math.max(31, q.least)
-    const size = size0 ?? clamp((under ? r.w : r.w * 0.6) / (chars * 0.6), q.least, most)
+    const say = q.least
+    const tall = over ? say * 1.15 : 0
+    // Where the number is under its picture it leaves that room as well.
+    const high = under ? Math.max(q.least, (r.h - tall) * 0.32) : most
+    const size =
+      size0 ?? clamp((under ? r.w : r.w * 0.6) / (chars * 0.6), q.least, Math.min(most, high))
     const wide = own * size * 0.57
     const pic = under ? r.w : r.w - chars * size * 0.57 - 8
-    const k = k0 ?? Math.min(1.4, (r.h - (under ? size * 1.76 : 6)) / 76, (pic - 4) / 90)
-    const fits = wide <= r.w + 2 && k > 0.2
-    if (!under)
+    // What the words and the number take together.
+    const deep = size * 1.76 + tall
+    const k = k0 ?? Math.min(1.4, (r.h - (under ? deep : 6)) / 76, (pic - 4) / 90)
+    const long = widthOf(says, say, 700)
+    const before = over ? 0 : long + 4
+    const fits =
+      wide + before <= r.w + 2 &&
+      k > 0.2 &&
+      long <= (under ? r.w : r.w - pic) + 2 &&
+      (under || deep <= r.h + 4)
+    if (!under) {
+      const [tx, ty] = [r.x + pic + (r.w - pic) / 2, r.y + r.h / 2 + say * 0.42]
       return {
-        size,
-        k,
-        fits,
+        ...{ size, k, fits, says, tx, ty, lx: tx },
         w: chars * size * 0.57,
         px: r.x + pic / 2,
         py: r.y + r.h / 2 + 36 * k,
-        tx: r.x + pic + (r.w - pic) / 2,
-        ty: r.y + r.h / 2,
+        ly: ty - size * 0.72 - say * 0.68,
       }
+    }
     // The two of them together in the middle of it.
-    const low = r.y + r.h - Math.max(0, r.h - 76 * k - size * 1.76) / 2
+    const low = r.y + r.h - Math.max(0, r.h - 76 * k - deep) / 2
+    const tx = r.x + r.w / 2 + before / 2
     return {
-      size,
-      k,
-      fits,
-      w: r.w,
+      ...{ size, k, fits, says, tx },
+      w: over ? r.w : wide,
       px: r.x + r.w / 2,
-      py: low - size * 1.76,
-      tx: r.x + r.w / 2,
+      py: low - deep,
       ty: low - size * 0.98,
+      lx: over ? tx : tx - wide / 2 - 4 - long / 2,
+      ly: over ? low - size * 1.7 - say * 0.66 : low - size * 0.98,
     }
   }
   /** Once the reason comes, the cards make room for Again, and say what was sent where. */
@@ -940,7 +995,8 @@ function make(shop: Shop): ShopGame<Stuck> {
       box(r.x + 5, r.y + 5, r.w - 10, 7, 3.5, { fill: c?.body ?? '', w: 0 }) +
       move(ha.px, ha.py, truck(i), ` scale(${ha.k.toFixed(3)})`) +
       // On a sign like the ones along the road: that is where on it the truck is.
-      dipSign(ha.tx, ha.ty - size * 0.72, t.at, size, c?.dark ?? '', false, ha.w)
+      dipSign(ha.tx, ha.ty - size * 0.72, t.at, size, c?.dark ?? '', false, ha.w) +
+      sign(ha.lx, ha.ly, ha.says, q.least, SOFT)
     // Where its tow truck is parked, for as long as it is here.
     const bay = { w: 96 * hb.k, h: 74 * hb.k }
     s0 += home
@@ -959,7 +1015,16 @@ function make(shop: Shop): ShopGame<Stuck> {
     const wide = (digits + 1.9) * size * 0.56
     const x = hb.tx - wide / 2
     const gap = (digits + 0.2) * size * 0.56
-    s0 += about(x + size * 0.3, hb.ty, size, GIVEN)
+    s0 +=
+      about(x + size * 0.3, hb.ty, size, GIVEN) +
+      sign(
+        // Over the empty place itself, not over the sign before it.
+        hb.ly === hb.ty ? hb.lx : x + size + gap / 2,
+        hb.ly,
+        hb.says,
+        q.least,
+        SOFT,
+      )
     s0 +=
       to === null
         ? box(x + size, hb.ty - size * 0.56, gap, size * 1.12, 7, {
@@ -1127,7 +1192,7 @@ function make(shop: Shop): ShopGame<Stuck> {
     const big = size * 1.12
     const lineY = l.base + 12 + big * 0.72
     const pad = signWide(comma(hi), big) / 2 + 7
-    const [soft, good] = ['#5a4a3c', '#17703a']
+    const [soft, good] = [SOFT, '#17703a']
     // Down from the top of the hill, and down from the truck.
     let out =
       path(`M${s1(xt)} ${s1(crest + 5)}V${s1(lineY + 16)}`, {
@@ -1141,48 +1206,59 @@ function make(shop: Shop): ShopGame<Stuck> {
             ink: rim(hero),
             w: 4,
           }))
-    const way = (a: number, b: number, far: number, mine: boolean): string => {
+    // How far it is each way, "70 away": over its arrow, but on neither sign beside it, nor on the other one.
+    const wideOf = (far: number): number =>
+      signWide(comma(far), size) + widthOf(` ${LABEL.far}`, least, 700)
+    const [first, last] = [xl + pad, xr - pad]
+    const meet = clamp(x, first + wideOf(t.at - lo) + 3, last - wideOf(hi - t.at) - 3)
+    const way = (back: boolean, far: number, mine: boolean): string => {
+      const [a, b] = [back ? first : last, x]
       const ink = mine ? good : soft
       const mid = (a + b) / 2
+      const long = wideOf(far)
+      const at = back
+        ? clamp(mid, first + long / 2, meet - 3 - long / 2)
+        : clamp(mid, meet + 3 + long / 2, last - long / 2)
+      const digits = widthOf(comma(far), size, 700)
+      const start = at - (digits + widthOf(` ${LABEL.far}`, least, 700)) / 2
       const both = Math.abs(b - a) > 46
       return (
         (both
           ? arrow(mid, lineY, a + Math.sign(b - a) * 3, lineY, ink, mine ? 6 : 4) +
             arrow(mid, lineY, b - Math.sign(b - a) * 3, lineY, ink, mine ? 6 : 4)
           : '') +
-        box(
-          mid - signWide(comma(far), size) / 2,
-          lineY - size * 1.02 - size * 0.98,
-          signWide(comma(far), size),
-          size * 1.4,
-          size * 0.7,
-          {
-            fill: mine ? '#e3f7dc' : '#fffaf0',
-            ink,
-            w: mine ? 4 : 3,
-          },
-        ) +
-        sign(mid, lineY - size * 1.3, comma(far), size, ink)
+        box(at - long / 2, lineY - size * 1.02 - size * 0.98, long, size * 1.4, size * 0.7, {
+          fill: mine ? '#e3f7dc' : '#fffaf0',
+          ink,
+          w: mine ? 4 : 3,
+        }) +
+        sign(start + digits / 2, lineY - size * 1.3, comma(far), size, ink) +
+        words(start + digits + widthOf(' ', least, 700), lineY - size * 0.95, least, LABEL.far, ink)
       )
     }
     const up = to === hi
-    out +=
-      way(xl + pad, x, t.at - lo, !up || which === 0) +
-      way(xr - pad, x, hi - t.at, up || which === 0)
-    // The top's own number, on the side the truck isn't.
-    const plate = signWide(comma(top), size)
+    out += way(true, t.at - lo, !up || which === 0) + way(false, hi - t.at, up || which === 0)
+    // The top's own number, and that it is halfway, on the side the truck isn't.
+    const [figures, name] = [widthOf(comma(top), size, 700), widthOf(LABEL.top, least, 700)]
+    const plate = Math.max(signWide(comma(top), size), name + size * 0.6)
+    const tall = size * 1.3 + least
     const beside = which < 0 ? xt + 9 + plate / 2 : which > 0 ? xt - 9 - plate / 2 : xt
     const far = xt + Math.sign(beside - xt) * (9 + plate)
-    const close = Math.max(crest + 14, yAt(l, (far - l.x) / l.u, it.dips) + 7) + size * 0.7
-    // Where the hill is too narrow for it there, it hangs from the line's foot.
-    const fits = close + size * 0.9 < lineY - size * 2
-    const [plateX, plateY] = fits ? [beside, close] : [xt, lineY + size * 1.3]
-    out +=
-      box(plateX - plate / 2, plateY - size * 0.7, plate, size * 1.4, 7, {
-        fill: '#ffd23f',
-        ink: TERM,
-        w: 4,
-      }) + sign(plateX, plateY, comma(top), size)
+    const close = Math.max(crest + 14, yAt(l, (far - l.x) / l.u, it.dips) + 7)
+    const yellow = { fill: '#ffd23f', ink: TERM, w: 4 }
+    if (close + tall + size * 0.2 < lineY - size * 2)
+      out +=
+        box(beside - plate / 2, close, plate, tall, 7, yellow) +
+        sign(beside, close + least * 0.72, LABEL.top, least) +
+        sign(beside, close + tall - size * 0.68, comma(top), size)
+    else {
+      // Where the hill is too narrow for it there, it hangs from the line's foot, on one line.
+      const [w, y] = [figures + name + size * 1.1, lineY + size * 1.3]
+      out +=
+        box(xt - w / 2, y - size * 0.7, w, size * 1.4, 7, yellow) +
+        sign(xt - w / 2 + size * 0.4 + name / 2, y, LABEL.top, least) +
+        sign(xt + w / 2 - size * 0.4 - figures / 2, y, comma(top), size)
+    }
     // The truck at its place, as it stood there: only its shape where it is somewhere else by now.
     const here = `<g transform="translate(${s1(x)} ${s1(yAt(l, d, it.dips) - l.deep * 0.3)}) rotate(${s1(leans(l, d, it.dips) * 0.8 + (up ? 5 : -5))}) scale(${l.k.toFixed(3)})" opacity="${ok[hero] ? '1' : '.5'}">${truck(hero, ok[hero] ? 'glad' : 'worried')}</g>`
     out += here
@@ -1494,6 +1570,7 @@ function make(shop: Shop): ShopGame<Stuck> {
       if (going || stale) draw()
       return going
     },
+    opening: () => (round?.tops ? TOP_OPENING : OPENING),
     hint() {
       if (!round || held || picked !== null) return null
       const i = work.to.indexOf(null)

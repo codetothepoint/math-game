@@ -99,7 +99,8 @@ const hollowAt = (x, z) => {
   return best ? best[0] : r < along.wall(HOLLOW.to) ? -HOLLOW.deep : 0
 }
 
-const inside = (line, x, z) => {
+/** Whether a place is inside an outline. */
+export const inside = (line, x, z) => {
   let on = false
   for (let i = 0, j = line.length - 1; i < line.length; j = i++) {
     const [a, b] = [line[i], line[j]]
@@ -145,22 +146,38 @@ export const SCARP = smooth(
 // ── the cable cars ──
 /** From a car's floor up to the rope it hangs on, and the car's own room: half its length and width, and its height. */
 export const CAR = { hang: 1.98, u: 0.54, v: 0.49, high: 1.43, under: 0.06 }
-/** A platform, from the line of the cars outward: where it begins and ends, half its length, and where AST-3R waits on it. */
-export const DECK = { from: 0.62, to: 1.8, half: 0.95, wait: 1.17 }
-const LOW = 0.1 // how high a platform on the plain is
+/**
+ * A platform, from the line of the cars outward: where it begins and ends, where AST-3R waits on it, and where the middle of a road
+ * comes in at its end. gate: half of the way aboard, between its two rails. round: its corners.
+ */
+export const DECK = { from: 0.62, to: 1.9, wait: 1.17, mid: 1.26, gate: 0.52, round: 0.12 }
+// how high a platform is above the plain, and above the rock that it lies on: more there, because the road to it covers the rock's edge
+const LOW = 0.06,
+  UP = 0.08
 /**
  * The stops, in the order of the line round the lake. at: the middle of the car. out: the way from it over its platform. level: the
- * platform's top, which is the car's floor.
+ * platform's top, which is the car's floor. ends: how far the platform goes along the line, each way.
  */
 export const STOPS = {
-  spaceport: { at: [-10, 2.3], out: [-0.698, 0.716], level: LOW },
-  growth: { at: [5.7, 5.9], out: [0.46, 0.888], level: LOW },
-  functions: { at: [9.56, -4.01], out: [0.95, -0.312], level: ROCKS.functions.y + 0.02 },
+  // its other end is where the car to Outlier Butte stands
+  spaceport: { at: [-10, 2.3], out: [-0.698, 0.716], level: LOW, ends: [-0.95, 1.4] },
+  growth: { at: [5.7, 5.9], out: [0.46, 0.888], level: LOW, ends: [-1.4, 1.4] },
+  functions: {
+    at: [9.56, -4.01],
+    out: [0.95, -0.312],
+    level: ROCKS.functions.y + UP,
+    ends: [-1, 1.2],
+  },
   // the one stop with its platform inside the line, toward the lake, where a car doesn't hide it
-  quadratics: { at: [-4.15, -7.2], out: [0, 1], level: LOW, inside: true },
-  equations: { at: [-10.08, -4.15], out: [-0.86, -0.51], level: ROCKS.equations.y + 0.02 },
+  quadratics: { at: [-4.15, -7.2], out: [0, 1], level: LOW, inside: true, ends: [-1.4, 1.2] },
+  equations: {
+    at: [-10.08, -4.15],
+    out: [-0.86, -0.51],
+    level: ROCKS.equations.y + UP,
+    ends: [-1.05, 1.2],
+  },
   // at the end of a line of its own, from the other side of the spaceport's platform
-  data: { at: [-17.5, 10.12], out: [-0.95, 0.31], level: ROCKS.data.y + 0.02 },
+  data: { at: [-17.5, 10.12], out: [-0.95, 0.31], level: ROCKS.data.y + UP, ends: [-1.2, 1] },
 }
 for (const s of Object.values(STOPS)) {
   const l = Math.hypot(...s.out)
@@ -181,6 +198,42 @@ export const FOOT = [PORT.x + Math.sin(PORT.turn) * 2.65, PORT.z + Math.cos(PORT
 
 /** The lift up Outlier Butte: its shaft's foot, beside the rock. */
 export const LIFT = { x: -17.65, z: 11.8 }
+
+// ── the platforms' outlines ──
+/** A shape with its corners rounded, each [x, z, how far from the corner the curve begins]. */
+const rounded = (corners) =>
+  corners.flatMap(([x, z, r], i) => {
+    const [a, b] = [corners.at(i - 1), corners[(i + 1) % corners.length]].map(([u, v]) => {
+      const k = r / Math.hypot(u - x, v - z)
+      return [lerp(x, u, k), lerp(z, v, k)]
+    })
+    return Array.from({ length: 7 }, (_, n) => {
+      const t = n / 6,
+        w = [(1 - t) ** 2, 2 * t * (1 - t), t * t]
+      return [0, 1].map((c) => a[c] * w[0] + [x, z][c] * w[1] + b[c] * w[2])
+    })
+  })
+/** Each stop's platform, as it lies: a long shape with rounded corners. Outlier Butte's goes on round to the lift's door. */
+export const DECKS = Object.fromEntries(
+  Object.entries(STOPS).map(([id, s]) => {
+    const [a, b] = s.ends,
+      { from, to, round: r } = DECK,
+      at = (u, v, r) => [...atStop(s, u, v), r],
+      door = LIFT.x - 0.46
+    return [
+      id,
+      rounded(
+        id === 'data'
+          ? [
+              ...[at(a, from, r), at(a, to, r)],
+              ...[at(b - 0.1, to, 0.2), [door - 0.76, LIFT.z + 0.4, 0.3]],
+              ...[[door, LIFT.z + 0.4, 0.02], [door, LIFT.z - 0.4, 0.02], at(b, from, r)],
+            ]
+          : [at(a, from, r), at(a, to, r), at(b, to, r), at(b, from, r)],
+      ),
+    ]
+  }),
+)
 
 // ── the channels: from each town's own ground down to the lake ──
 export const CHANNELS = {

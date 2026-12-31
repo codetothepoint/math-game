@@ -1,6 +1,6 @@
 # Evenwheel's Town Games
 
-Status: **v2** — Dec 30, 2026. Four puzzles and five surprises around Evenwheel (World 4), asked for with the town (the owner, Dec 27: "This should be a standard part of every town. Little Easter eggs and puzzles are a must for each town."; "we also need subject-specific puzzles scattered about"). After playing the first set the owner kept the cog bench ("The gear puzzle is great!") and picked the bee, the doves, the tables and the pump from sketches he could play. The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/cogsworth/evenwheel.md` §6. Platform-neutral. The file has the town's id. The names are working names.
+Status: **v2** — Dec 30, 2026. Four puzzles and six surprises around Evenwheel (World 4), asked for with the town (the owner, Dec 27: "This should be a standard part of every town. Little Easter eggs and puzzles are a must for each town."; "we also need subject-specific puzzles scattered about"). After playing the first set the owner kept the cog bench ("The gear puzzle is great!") and picked the bee, the doves, the tables and the pump from sketches he could play. The number wall he said yes to as well, since the big wall of numbers did nothing when it was tapped. The rules every one of them follows are in `specs/town-games.md` (TG-nn). Where each stands is `specs/design/world-04/cogsworth/evenwheel.md` §6. Platform-neutral. The file has the town's id. The names are working names.
 
 | | Game | Kind | Where | Echoes |
 |---|------|------|-------|--------|
@@ -10,9 +10,10 @@ Status: **v2** — Dec 30, 2026. Four puzzles and five surprises around Evenwhee
 | 4 | Mouse and clock | touch | The tower's face | None. It is out of an old rhyme |
 | 5 | Counting sheep | touch | The stile in the paddock's fence | Clock Tower, lightly: a pattern that repeats |
 | 6 | Cabbage caterpillar | touch | The cabbage row in Janaki's beds | None. It is one, and three, and six, and ten |
-| 7 | Musical cats | touch | The chairs and the gramophone beside the Town Hall | Town Hall Errands: one is left over |
-| 8 | Party tables | puzzle | The festival's tables on the Hall's lawn | Town Hall Errands: a seat for everybody. The hidden idea is area and the way round it |
+| 7 | Musical cats | touch | The chairs and the gramophone beside the Town Hall | Harvest Festival: one is left over |
+| 8 | Party tables | puzzle | The festival's tables on the Hall's lawn | Harvest Festival: a seat for everybody. The hidden idea is area and the way round it |
 | 9 | Pump | touch | The pool in the barn's cog | Garden Plots, lightly: 1, 4, 9 and 16 stand in squares |
+| 10 | Number wall | touch, up close | The sieve wall behind the ring | Garden Plots: factors and multiples |
 
 Feed Barn has none that echoes it: no game was found that honestly fits (TG-05).
 
@@ -86,8 +87,21 @@ Opening line: "Push all the tables together. No empty chairs".
 ## 9. Pump
 A round pool in the very middle of the barn's cog, and a green pump beside it with a brass handle. Tap either, and somebody comes.
 - CG-901: The handle goes down, water runs into the pool, and a duckling comes hopping over the paving and jumps in. At the next tap come 3 more, then 5, then 7, each to its place along two sides of those who are there, who move over a little: so they swim in a square in the very middle of the pool every time, of 1, 4, 9 and 16. At the fifth tap they all hop out and waddle off in one line, and it begins again.
-- CG-902: It happens in the town itself, like every touch (TG-20). They come from the grass and go back to it between two beds, and make a bow round whoever stands in their way. A tap while they come hurries them.
+- CG-902: It happens in the town itself (TG-20). They come from the grass and go back to it between two beds, and make a bow round whoever stands in their way. A tap while they come hurries them.
 - CG-903: Kept: how many are in the pool.
+
+## 10. Number wall
+The town's wall of a hundred numbers, seen from right in front of it. Touch a number, and every number it goes into lights up, one after another. No words show, and it says nothing about why. The hidden idea: the wall's cream tiles, the primes, are what no earlier number's light ever falls on (but for 1's, which falls on all), and a number's lights always stand in straight lines and slants.
+- CG-1001: It is a surprise that leans in (TG-20): a tap on the wall sends AST-3R to the spot before it, and the wall opens there with no opening line. It fills the window from top to bottom, or from side to side where the window is narrow, and the numbers are all there is to know. Until the first touch a tile hops now and then.
+- CG-1002: Letting go of a number lights it and all its multiples up to 100, and no other tile: 7 lights 7, 14, 21 and on to 98. They light one after another, from the number itself on, so that the pattern is seen being made. A few come at an even walk; the more there are, the more they speed up, and the last is lit within 2.5 seconds, however many there are. Then all of them hop once together, stay lit for a while, and fade back.
+- CG-1003: The light lies on top of the wall. A lit tile comes forward out of it, a little bigger, with a bright rim and a bright number, and dusk falls lightly over the rest of the wall while it lasts. Its own color shows in it all the time, and afterwards the wall is just as it was.
+- CG-1004: Each light sounds a note (TG-42). Each tile has its own of ten: they climb along the slants of the wall and come down again, so every number has a tune of its own. Where the same note would come twice in a row, the one next to it comes instead, and where lights come too fast for the ear, some come without one.
+- CG-1005: Some numbers do more. One over 50 has only itself: it swings and rings like a bell, and rings of light run out over the wall. A prime has sparks that fly out of its tile and circle it. 1 lights everything, in a wave that rolls from its corner to the other, and its gold tile shines like a sun.
+- CG-1006: A finger on the wall raises the tile that is nearest to it, larger and clear of the finger, and sliding goes from tile to tile. The one that is up when the finger lets go is the one that lights. A raised tile is never behind a button or a cutout. A finger that slides off the wall lets it down again, and nothing happens.
+- CG-1007: Another number starts over from there at once, whatever is lit. The same number again, while its lights are still coming, lights the rest of them at once (TG-26); after that it does it all again.
+- CG-1008: Each of the hundred is a key by its number, and the arrow keys go from one to the next along the wall. A screen reader is told what lit: "7, 14, 21 and on to 98".
+- CG-1009: Under reduce motion all of a number's lights come on together and go out together, and nothing hops, swings or circles.
+- CG-1010: Kept: the number touched last. When the view has leaned back out, its lights run once over the wall in the town.
 
 ## Proofs
 Each of these is a test of the game's rules with no screen (TG-04, TG-62):
@@ -96,3 +110,4 @@ Each of these is a test of the game's rules with no screen (TG-04, TG-62):
 3. Dove rows: each set evening, and each of a thousand made ones, has as many doves as free holes and a way in for all, found by trying; and biggest first doesn't come out where CG-304 says so.
 4. Party tables: for each party there is a group of that many tables with that many chairs that fits on the lawn in both its shapes; and chairs counted one by one agree with the way round the group.
 5. Pump: after so many taps the ducklings are 1, 4, 9 and 16, no two in one place.
+6. Number wall: for every number from 1 to 100, what lights is just what it goes into, in order, all within 2.5 seconds; and for any place on the wall, in any window, the tile that answers is the nearest.

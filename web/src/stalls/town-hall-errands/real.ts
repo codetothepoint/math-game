@@ -1,4 +1,4 @@
-// The drawings of For real? (specs/stalls/w04-town-hall-errands.md TE-25, EW-04), one for each of its cards: they are lessons'
+// The drawings of For real? (specs/stalls/w04-town-hall-errands.md HF-46, EW-04), one for each of its cards: they are lessons'
 // drawings, and take no notice of which lesson and page.
 import { widthOf } from '../bakery/view/writing.js'
 import type { LessonArt } from '../bakery/view/lesson.js'

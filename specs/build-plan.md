@@ -161,7 +161,7 @@ ADR 0009 has the town's speed on the owner's phone checked before more is added 
 
 **Gate:** for each batch, CI green, with every proof its games owe (`games/w04-hearthbake.md`, *Proofs*) and a browser test that opens and leaves its toys and puzzles. For the milestone, all sixteen played on the owner's phone from every side of town, and the town still moving smoothly. Review gate as for every milestone.
 
-Not in W3: the cube's lanes and new buildings, and the other towns' shapes (`design/world-04/places.md` §3, §4), which are plans until the owner has read them.
+Not in W3: the other towns' shapes (`design/world-04/places.md` §3), each of which comes with its own town.
 
 ## W4 — Port Myriad, small
 The owner, Dec 25, on the pictures of the town and its two stalls: "Go ahead and build it". A player he builds for needs practice with big multiplication.
@@ -170,7 +170,7 @@ The owner, Dec 25, on the pictures of the town and its two stalls: "Go ahead and
 
 **Scope**, each in a branch with its own review:
 - [x] The rough playable Warehouse Floor (`w04-warehouse-floor.md` §10), from the harness first
-- [x] The town: the ride to it from World 4's map, Napier's Landing, the floor and the rods, both stalls' buildings, its people, the ramp, and Warehouse Floor behind its door. Until Loading Dock was built its keeper greeted and said "Not built yet" (GF-07). What the two towns share (walking, the camera, doors, people, the parts buildings are made of) is one piece of code, not two
+- [x] The town: the ride to it from World 4's map, Napier's Landing, the floor, both stalls' buildings, its people, the ramp, and Warehouse Floor behind its door. Until Loading Dock was built its keeper greeted and said "Not built yet" (GF-07). What the two towns share (walking, the camera, doors, people, the parts buildings are made of) is one piece of code, not two
 - [x] The rough playable Loading Dock (`w04-loading-dock.md` §10), added after those two, on the page, bench and wheels it shares with Warehouse Floor
 - [x] Loading Dock reworked after the owner and a player tried it: every good lift breaks the problem into a done part and a smaller one, and it ends by itself (`w04-loading-dock.md` LD-02 to LD-12), designed for landscape first (LD-40)
 - [x] Loading Dock levels 4 and 5: the player writes the plates, what to do with the leftovers, and boats of a thousand crates and more (`w04-loading-dock.md` LD-15, LD-20, LD-42)
@@ -242,7 +242,7 @@ The owner, Dec 27: "Yes, start both", to building Evenwheel overnight, "a whole 
 - [x] The four stalls, each with its five levels, lessons and "For real?"
 - [x] The town, its people, and the way there on World 4's map
 - [x] Its puzzles and surprises
-- [ ] After the owner's playtest of Dec 29: bundles of 1 to 5 in the Feed Barn, Town Hall Errands thought out again, and new puzzles in place of two
+- [x] After the owner's playtests of Dec 29 and 30: bundles of 1 to 5 in the Feed Barn, new puzzles in place of two, and the Harvest Festival as the Town Hall's game
 
 **Gate**, for each stall: as for W5. For the town: as for W7. World 4's other towns play as before.
 
@@ -275,4 +275,4 @@ Each new stall or town is its own milestone, and its design comes first. The own
 - **Port Myriad**, small: W4, with a rough version of both its stalls built. The owner has played both. What comes next in each follows from how they play now (`stalls/w04-warehouse-floor.md` §9, `stalls/w04-loading-dock.md` §9).
 - **Octus Valley's other stalls**: W5. **Port Myriad's**: W6.
 
-In no fixed order beside them: the stalls and town games built before TS-61, held to it in a pass of its own, when the owner says so; the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); Octus Valley's planned lanes; what opens stalls, roads and worlds (`towns-and-stalls.md` §11).
+In no fixed order beside them: the stalls and town games built before TS-61, held to it in a pass of its own, when the owner says so; the Bakery's egg level, hint and star meter (`w04-bakery.md` §13); what opens stalls, roads and worlds (`towns-and-stalls.md` §11).

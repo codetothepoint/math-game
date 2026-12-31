@@ -188,10 +188,33 @@ export function dipSign(
     sign(x, y + h / 2, text, size)
   )
 }
-/** WS-05: a road sign that shows a truck on the very top, and which way it goes from there. Its middle is at x, y, and it is s wide. */
-export function topSign(x: number, y: number, s: number): string {
+/** How wide the plate under a hilltop's sign is. */
+export const topWide = (name: string, size: number): number =>
+  name.length * size * 0.52 + size * 0.5
+/**
+ * WS-05: a road sign that shows a truck on the very top, and which way it goes from there. Its middle is at x, y, and it is s wide.
+ * Under it a plate, `w` wide, says where that is, in letters of `size`; or `over` it, and then the sign is lower by as much.
+ */
+export function topSign(
+  x: number,
+  y: number,
+  s: number,
+  {
+    name,
+    size,
+    w,
+    over,
+  }: {
+    readonly name: string
+    readonly size: number
+    readonly w: number
+    readonly over: boolean
+  },
+): string {
+  const high = size * 1.24
+  const top = over ? y - s * 0.33 : y + s * 0.34
   return (
-    `<g transform="translate(${n(x)} ${n(y)}) scale(${(s / 78).toFixed(3)})">` +
+    `<g transform="translate(${n(x)} ${n(over ? y + high : y)}) scale(${(s / 78).toFixed(3)})">` +
     path('M0 20V42', { ink: '#5b5563', w: 6 }) +
     box(-39, -26, 78, 50, 9, { fill: '#ffd23f', ink: INK, w: 4 }) +
     path('M-32 17Q-14 17 -7 6T7 6Q14 17 32 17', { ink: INK, w: 4.6 }) +
@@ -199,7 +222,9 @@ export function topSign(x: number, y: number, s: number): string {
     oval(-7, -3.4, 4, 4, { fill: INK, ink: '#ffd23f', w: 1.8 }) +
     oval(8, -3.4, 4, 4, { fill: INK, ink: '#ffd23f', w: 1.8 }) +
     path('M18 -10Q29 -8 30 6M23.6 1L30.4 8L34.6 0', { ink: '#c23b14', w: 4.6 }) +
-    '</g>'
+    '</g>' +
+    box(x - w / 2, top, w, high, 5, { fill: '#ffd23f', ink: INK, w: 2.6 }) +
+    sign(x, top + size * 0.6, name, size, INK)
   )
 }
 /** The sign beside a stuck truck, on a pole behind the road at x, y; `up` is how high its board is. */
