@@ -266,6 +266,7 @@ export function makeBakery(host, env) {
     const W = Math.max(280, svg.clientWidth || innerWidth),
       H = Math.max(240, svg.clientHeight || innerHeight)
     M = measure({ W, H, safe }, round(), phase === 'why')
+    M.safe = safe // for the lesson's panel
     topBar()
     drawScene()
     drawBench()

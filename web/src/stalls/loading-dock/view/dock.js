@@ -991,6 +991,7 @@ export function makeDock(host, env) {
   page.scope.addEventListener('keydown', (e) => {
     const { activeElement: at, body } = page.scope.page
     if (e.key !== ' ' || e.repeat || (at && at !== body) || page.game.covered()) return
+    if (host.inert) return // under the open notepad
     e.preventDefault()
     press()
   })

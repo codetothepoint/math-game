@@ -1022,7 +1022,7 @@ test('TS-59, HS-22, HS-22b: the notepad hovers over the shop, and keeps what is 
   expect(await shop()).toBe(was)
   expect(await pad.boundingBox()).toEqual(at)
   // Its page has most of the window, and none of it is under the game's own two buttons.
-  const paper = await page.locator('#view').boundingBox()
+  const paper = await page.locator('#paper').boundingBox()
   const { width, height } = page.viewportSize() ?? { width: 1, height: 1 }
   expect(paper?.width).toBeGreaterThan(width * 0.9)
   expect(paper?.height).toBeGreaterThan(height * 0.5)

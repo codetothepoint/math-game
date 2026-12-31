@@ -190,6 +190,13 @@ button:focus-visible {
 #pad > * {
   position: absolute;
 }
+/* all of the window behind it: what is under it waits, and looks it */
+#veil {
+  inset: 0;
+  pointer-events: auto;
+  touch-action: none;
+  background: rgb(40 28 60 / 45%);
+}
 #tools,
 #wood {
   pointer-events: auto;
@@ -260,7 +267,7 @@ button:focus-visible {
   opacity: 0.55;
 }
 /* clipped and not hidden: the browser would scroll what is hidden to the line that is typed, which is done already */
-#view {
+#paper {
   overflow: clip;
   border-radius: 7px;
 }
@@ -328,7 +335,7 @@ button:focus-visible {
 #page[data-mode='type'] #lines {
   pointer-events: none;
 }
-#view:has(#notes:focus) {
+#paper:has(#notes:focus) {
   box-shadow: 0 0 0 3px #f2bf57;
 }
 @media (prefers-reduced-motion: reduce) {

@@ -131,7 +131,8 @@ export function makeTools(under: HTMLElement, env: ToolsEnv): ToolsLayer {
     find('corner').append(node)
     return { id, node }
   })
-  function set(next: Tool | null, quiet = false): void {
+  function set(to: Tool | null, quiet = false): void {
+    const next = there ? to : null
     if (next === open) return
     if (open === 'pad') pad?.rest()
     // What has the keyboard, where that is anything of this layer's.
@@ -160,7 +161,7 @@ export function makeTools(under: HTMLElement, env: ToolsEnv): ToolsLayer {
   let dragged: { readonly x: number; readonly y: number } | null = null
   const corner = (): readonly Rect[] => buttonsAt(W, H, safe, tools.length, buttonHigh(high))
   function draw(): void {
-    host.hidden = !there || covered
+    host.hidden = (!there && open !== 'pad') || covered
     corner().forEach((r, i) => {
       setAt(buttons[i]?.node, r)
     })
@@ -328,7 +329,8 @@ export function makeTools(under: HTMLElement, env: ToolsEnv): ToolsLayer {
         draw()
       },
       show(on) {
-        if (!on) set(null, true)
+        // A result that comes by itself, under the open notepad, never takes it out of the player's hands.
+        if (!on && open === 'calc') set(null, true)
         there = on
         draw()
       },
