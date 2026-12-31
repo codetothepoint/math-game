@@ -59,7 +59,7 @@ None of them uses the equation board (`specs/equation-building.md`): the player'
 - SH-51: Where a shop has a new game in place of an old one, the new one starts from its first round at level 1 for everybody, whatever they had reached in the old one. The stars stay.
 
 ## 8. In the town
-- SH-60: A shop's building shows only once the shop is built (GF-07). Coin Counter, Price Tags and Bulk Bins each get theirs with their shop: the first on open grass, the other two where a cottage stood, all on level ground a short roll from a lane. The lanes and bridges planned in `specs/design/world-04/places.md` §3 are not built, because the owner is still reading them.
+- SH-60: A shop's building shows only once the shop is built (GF-07). Coin Counter, Price Tags and Bulk Bins each get theirs with their shop: the first on open grass, the other two where a cottage stood, all on level ground a short roll from a lane.
 - SH-61: No shop is locked. Any of them can be played at any time.
 
 ## 9. Tests
