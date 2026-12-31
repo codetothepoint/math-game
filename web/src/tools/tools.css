@@ -259,14 +259,15 @@ button:focus-visible {
 .way[aria-disabled='true'] > svg {
   opacity: 0.55;
 }
+/* clipped and not hidden: the browser would scroll what is hidden to the line that is typed, which is done already */
 #view {
-  overflow: hidden;
+  overflow: clip;
   border-radius: 7px;
 }
 #page {
   position: absolute;
   transform-origin: 0 0;
-  overflow: hidden;
+  overflow: clip;
   pointer-events: auto;
   background-color: var(--paper);
   background-image:
