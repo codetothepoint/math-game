@@ -125,11 +125,16 @@ export const dropOf = (j: Job): string => THINGS[j.kind][0]
 export const headingOf = (j: Job): string => THINGS[j.kind][1]
 const chip = (text: string): Bit => ({ chip: text, fill: '#ffe493', ink: '#2b2230' })
 /** FV-04: what the card says is wanted. */
-export function cardOf(j: Job): readonly Bit[] {
+export function cardOf(j: Job, brief = false): readonly Bit[] {
   const [from, to] = until(j, 0)
   const spare = ` You won’t need every ${THINGS[j.kind][2]}.`
   if (j.between)
-    return [BETWEEN[j.between].card, chip(to), '. Fill the stage before it and after it.', spare]
+    return [
+      BETWEEN[j.between].card,
+      chip(to),
+      brief ? '.' : '. Fill the stage before it and after it.',
+      spare,
+    ]
   if (j.kind === 'race')
     return ['Make a race of exactly ', chip(inBig('m', cap0(j))), ', one after another.', spare]
   if (j.kind === 'tank')

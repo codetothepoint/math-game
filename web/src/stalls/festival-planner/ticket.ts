@@ -63,10 +63,11 @@ export function fitted(
   h: number,
   most: number,
   dp: number,
+  rows = 9,
 ): Set1 | null {
   for (let size = most; size >= LEAST * dp - 1e-6; size -= 0.5 * dp) {
     const s = set(words, w, size, dp)
-    if (s && s.h <= h + 1e-6) return s
+    if (s && s.h <= h + 1e-6 && s.lines.length <= rows) return s
   }
   return null
 }
@@ -177,8 +178,10 @@ export function ticket(
   const pad = PAD * dp
   const words = small ? f.short : f.words
   const names = small ? [] : nameRows(f.name, w - 2 * pad, s.name)
-  const nameH = small ? 0 : s.rows * s.name * 1.1
-  const room = small ? Math.min(h * 0.6, 62 * dp) : s.room
+  const rows = small ? 0 : Math.max(s.rows, names.length)
+  const nameH = rows * s.name * 1.1
+  const own = small ? null : fitted(words, w - 5 * dp, 1e6, s.amount, dp)
+  const room = small ? Math.min(h * 0.6, 62 * dp) : Math.max(s.room, own?.h ?? 0)
   const foot = nameH + room + (small ? 4 : 9) * dp
   const cut = h - foot
   if (look === 'gone')
@@ -219,7 +222,7 @@ export function ticket(
       .map((r, i) =>
         word(
           w / 2,
-          cut + 4 * dp + s.name * (0.86 + i * 1.1) + ((s.rows - names.length) * s.name * 1.1) / 2,
+          cut + 4 * dp + s.name * (0.86 + i * 1.1) + ((rows - names.length) * s.name * 1.1) / 2,
           s.name,
           r,
           '#3a2320',

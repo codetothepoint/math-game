@@ -400,9 +400,9 @@ function make(shop: Shop): ShopGame<Job> {
       ended = true
       missed = v.right ? null : work
       placeKeys()
-      const steps = show.begin(j, work, v)
+      const steps = show.begin(j, work, v, p)
       playG.style.display = 'none'
-      show.draw(p())
+      show.draw()
       return {
         right: v.right,
         line: resultOf(j, v),
@@ -417,7 +417,7 @@ function make(shop: Shop): ShopGame<Job> {
       if (!round) return
       if (ended) {
         placeKeys()
-        show.draw(p())
+        show.draw()
         return
       }
       draw(true)

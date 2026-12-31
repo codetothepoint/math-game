@@ -128,7 +128,7 @@ const timed = (ns: readonly number[] | null): boolean =>
   ns !== null && !ns.some((n) => (LESSON.minutes as readonly number[]).includes(n))
 
 const BETWEEN: readonly Between[] = ['balloon', 'parade', 'dog']
-const DRAW: Readonly<Record<Level, (random: RandomSource) => Draft | null>> = {
+const DRAW: Readonly<Record<Level, (random: RandomSource, turn: number) => Draft | null>> = {
   1(random) {
     const cap = from(random, 90, 180, 30)
     const start = from(random, 9 * 60, 15 * 60, 30)
@@ -187,8 +187,9 @@ const DRAW: Readonly<Record<Level, (random: RandomSource) => Draft | null>> = {
       pin: null,
     }
   },
-  4(random) {
-    const kind = pick(random, ['tank', 'cart', 'prize'] as const)
+  4(random, turn) {
+    // As many of each.
+    const kind = (['tank', 'cart', 'prize'] as const)[turn % 3] ?? 'tank'
     const cap = kind === 'prize' ? from(random, 10, 20, 5) * 100 : from(random, 2, 5) * 1000
     const ns = sizes(
       [cap],
@@ -253,7 +254,7 @@ export const ROUNDS: Rounds<Job> = {
     const all = new Map([[FIXED[level], jobOf(FIXED[level])]])
     const random: RandomSource = seededRandom(7100 + level)
     while (all.size < MANY) {
-      const d = DRAW[level](random)
+      const d = DRAW[level](random, all.size)
       const j = d && keeps(d)
       if (j) all.set(j.id, j)
     }

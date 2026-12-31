@@ -8,7 +8,7 @@ import { move } from '../shop/look.ts'
 import { critter, handAt } from './critter.ts'
 import type { Between, Job } from './job.ts'
 import { picture } from './pictures.ts'
-import { CARD_PAD, type BoardAt, type Plan } from './plan.ts'
+import { brief, CARD_PAD, type BoardAt, type Plan } from './plan.ts'
 import { nameRows, tag } from './ticket.ts'
 import { BETWEEN, cardOf, clock, dropOf } from './words.ts'
 
@@ -72,6 +72,8 @@ export interface Show {
   readonly up: number
   readonly hot: boolean
   readonly dark: number
+  /** A track whose finish is drawn with its result. */
+  readonly bare?: boolean
 }
 export const CLOSED: Show = { up: 0, hot: false, dark: 0 }
 
@@ -99,7 +101,12 @@ function stage({ all, in: r }: BoardAt, dp: number, { up, dark }: Show): string 
   )
 }
 /** `Start` and the end of a track, on posts at its two ends. */
-function track({ all }: BoardAt, dp: number, ends: readonly [string, string]): string {
+function track(
+  { all }: BoardAt,
+  dp: number,
+  ends: readonly [string, string],
+  bare: boolean,
+): string {
   const y = all.y + all.h
   const lane = (k: number): string =>
     `M${n(all.x + 20 * dp)} ${n(all.y + all.h * k)}H${n(all.x + all.w - 20 * dp)}`
@@ -127,14 +134,20 @@ function track({ all }: BoardAt, dp: number, ends: readonly [string, string]): s
       ink: '#fffaf0',
       w: 5 * dp,
     }) +
-    box(all.x + all.w - 23 * dp, all.y + 3 * dp, 18 * dp, all.h - 6 * dp, 0, {
-      fill: '#fffaf0',
-      w: 0,
-    }) +
-    path(checks, { fill: '#33303a', w: 0 }) +
+    (bare
+      ? ''
+      : box(all.x + all.w - 23 * dp, all.y + 3 * dp, 18 * dp, all.h - 6 * dp, 0, {
+          fill: '#fffaf0',
+          w: 0,
+        }) + path(checks, { fill: '#33303a', w: 0 })) +
     box(all.x, all.y, all.w, all.h, 14 * dp, { ink: EDGE, w: 3 * dp }) +
-    tag(all.x + 36 * dp, y - 11 * dp, 14.5 * dp, ends[0], { fill: '#fffaf0', edge: EDGE }) +
-    tag(all.x + all.w - 32 * dp, y - 11 * dp, 14.5 * dp, ends[1], { fill: '#fffaf0', edge: EDGE })
+    (bare
+      ? ''
+      : tag(all.x + 36 * dp, y - 11 * dp, 14.5 * dp, ends[0], { fill: '#fffaf0', edge: EDGE }) +
+        tag(all.x + all.w - 32 * dp, y - 11 * dp, 14.5 * dp, ends[1], {
+          fill: '#fffaf0',
+          edge: EDGE,
+        }))
   )
 }
 function tank({ all }: BoardAt, dp: number): string {
@@ -192,7 +205,7 @@ function cart({ all }: BoardAt, dp: number): string {
     box(all.x, all.y, all.w, all.h - 6 * dp, 7 * dp, { fill: '#d8975a', ink: EDGE, w: 3 * dp }) +
     path(slats, { ink: '#a9693a', w: 2.6 * dp }) +
     nails +
-    [0.16, 0.84].map((k) => wheel(all.x + all.w * k, y - 1 * dp, 13 * dp, dp)).join('')
+    [0.16, 0.84].map((k) => wheel(all.x + all.w * k, y - 10 * dp, 12 * dp, dp)).join('')
   )
 }
 function table({ all }: BoardAt, dp: number): string {
@@ -220,7 +233,12 @@ function table({ all }: BoardAt, dp: number): string {
 }
 export function board(j: Job, at: BoardAt, dp: number, show: Show): string {
   if (j.kind === 'race')
-    return track(at, dp, ['Start', `${String((j.boards[0]?.cap ?? 0) / 1000)} km`])
+    return track(
+      at,
+      dp,
+      ['Start', `${String((j.boards[0]?.cap ?? 0) / 1000)} km`],
+      show.bare === true,
+    )
   if (j.kind === 'tank') return tank(at, dp)
   if (j.kind === 'cart') return cart(at, dp)
   if (j.kind === 'prize') return table(at, dp)
@@ -292,7 +310,7 @@ export function sign({ sign: r, rows, size }: BoardAt, dp: number): string {
 export function card(j: Job, p: Plan): string {
   const { x, y, w, h, size } = p.card
   const { dp } = p
-  const rows = rowsOf(cardOf(j), w - 2 * CARD_PAD * dp, size)
+  const rows = rowsOf(cardOf(j, brief(p)), w - 2 * CARD_PAD * dp, size)
   const high = rows.length * size * 1.36
   return (
     box(x + 2 * dp, y + 4 * dp, w, h, 11 * dp, { fill: 'rgba(40,24,50,.24)', w: 0 }) +
@@ -384,17 +402,13 @@ export function between(j: Job, p: Plan, inner: string | null = null): string {
   const [a] = j.boards
   const when = clock((a?.from ?? 0) + (a?.cap ?? 0))
   const size = 15 * dp
-  if (r.beside) {
-    const k = Math.min(1, r.h / 126)
-    return (
-      move(
-        r.x + r.w - 26 * dp,
-        r.y + r.h,
-        inner ?? betweenArt(j.between),
-        ` scale(${k.toFixed(3)})`,
-      ) + tag(r.x + 26 * dp, r.y + r.h / 2 + 2 * dp, size, when, { fill: '#fff3c4', edge: EDGE })
+  if (r.beside)
+    return move(
+      r.x + r.w / 2,
+      r.y + r.h,
+      inner ?? betweenArt(j.between),
+      ` scale(${(r.h / 126).toFixed(3)})`,
     )
-  }
   const k = Math.min(r.w / 100, (r.h - 50 * dp) / 126)
   const y = r.y + r.h - 42 * dp
   return (
