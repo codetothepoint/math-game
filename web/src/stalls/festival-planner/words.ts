@@ -30,19 +30,19 @@ export const BETWEEN: Readonly<
   balloon: {
     it: 'balloon',
     name: 'Balloon',
-    card: 'The balloon goes up at',
+    card: 'The balloon goes up from',
     foot: 'Your balloon goes up at',
   },
   parade: {
     it: 'parade',
     name: 'Parade',
-    card: 'The parade comes by at',
+    card: 'The parade comes by from',
     foot: 'Your parade comes by at',
   },
   dog: {
     it: 'dog walk',
     name: 'Dog walk',
-    card: 'The dog has its walk at',
+    card: 'The dog has its walk from',
     foot: 'Your dog wants its walk at',
   },
 }
@@ -113,25 +113,32 @@ export function signOf(j: Job, b: number): readonly [name: string, limit: string
   if (j.kind === 'prize') return ['Prizes:', `spend ${bare('cent', cap0(j))}`]
   return ['Main stage:', `${from} to ${to}`]
 }
+/** FV-16: what comes between, from when, and until when. */
+export const betweenOf = (j: Job): readonly string[] =>
+  j.between ? [BETWEEN[j.between].name, until(j, 0)[1], until(j, 1)[0]] : []
 const THINGS: Readonly<Record<Kind, readonly [drop: string, heading: string, one: string]>> = {
   stage: ['Drop acts here', 'Acts, and how long each one takes', 'act'],
   day: ['Drop acts here', 'Acts, and how long each one takes', 'act'],
   race: ['Drop races here', 'Races, and how far each one goes', 'race'],
-  tank: ['Drop jugs here', 'Jugs, and how much is in each', 'jug'],
+  tank: ['Drop lemonade here', 'Lemonade, and how much is in each', ''],
   cart: ['Drop bales here', 'Bales, and how heavy each one is', 'bale'],
   prize: ['Drop prizes here', 'Prizes, and what each one costs', 'prize'],
 }
 export const dropOf = (j: Job): string => THINGS[j.kind][0]
+/** On the other side of what is pinned there: it is the same stage (FV-19). */
+export const ALSO = 'or here'
 export const headingOf = (j: Job): string => THINGS[j.kind][1]
 const chip = (text: string): Bit => ({ chip: text, fill: '#ffe493', ink: '#2b2230' })
 /** FV-04: what the card says is wanted. */
 export function cardOf(j: Job, brief = false): readonly Bit[] {
   const [from, to] = until(j, 0)
-  const spare = ` You won’t need every ${THINGS[j.kind][2]}.`
+  const spare = ` You won’t need ${j.kind === 'tank' ? 'all the lemonade' : `every ${THINGS[j.kind][2]}`}.`
   if (j.between)
     return [
       `${BETWEEN[j.between].card} `,
       chip(to),
+      ' to ',
+      chip(until(j, 1)[0]),
       brief ? '.' : '. Fill the stage before it and after it.',
       spare,
     ]
@@ -159,14 +166,16 @@ export function cardOf(j: Job, brief = false): readonly Bit[] {
     ' to ',
     chip(to),
     '. ',
-    j.pin ? `The ${nameOf(j.pin.who).toLowerCase()} stays.` : 'No gaps.',
+    j.pin
+      ? `The ${nameOf(j.pin.who).toLowerCase()} is part of that time.`
+      : 'No gaps, and nobody runs over.',
     spare,
   ]
 }
 /** What two units have to do with each other. */
 export const SLATE: Readonly<Record<Unit, string>> = {
   min: '1 hour = 60 minutes',
-  m: '1 kilometer = 1,000 meters',
+  m: '1 kilometer (km) = 1,000 meters',
   mL: '1 liter = 1,000 milliliters (mL)',
   g: '1 kilogram = 1,000 grams',
   cent: '$1 = 100 cents',

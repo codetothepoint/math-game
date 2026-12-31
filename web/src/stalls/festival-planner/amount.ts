@@ -73,7 +73,7 @@ export function wordsOf(unit: Unit, { n, way }: Amount): readonly Word[] {
     const part = lowest(rest, per)
     if (whole) return [String(whole), part, bigUnit(unit)]
     if (unit !== 'min') return [part, bigUnit(unit, 1)]
-    return part[1] === 2 ? ['half', 'an', 'hour'] : [part, 'of', 'an', 'hour']
+    return part[1] === 2 ? ['half', 'an', 'hour'] : [part, 'hour']
   }
   return [
     ...(whole ? [String(whole), bigUnit(unit, whole)] : []),
@@ -93,7 +93,7 @@ export function saidOf(unit: Unit, a: Amount): string {
     .map((w, i) => {
       if (typeof w === 'string') return w === 'mL' ? 'milliliters' : w
       const part = PARTS[w.join('/')] ?? w.join(' over ')
-      return i ? `and ${part}` : unit === 'min' ? part : `${part} of a`
+      return i ? `and ${part}` : `${part} of a${unit === 'min' ? 'n' : ''}`
     })
     .join(' ')
 }

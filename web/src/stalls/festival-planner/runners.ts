@@ -30,15 +30,31 @@ const RUN: Readonly<Record<string, Racer>> = {
         0,
         -up,
         critter('pig', { mood: mood ?? 'glad', arms: [40, 40] }) +
-          path('M-28 -44Q0 -36 28 -44Q34 -20 28 -2Q0 4 -28 -2Q-34 -20 -28 -44Z', {
-            fill: '#d9b27a',
-            w: 3.8,
+          // A sack held up by its rim: wide and baggy at its foot, with two tied corners and folds that come from the hands.
+          path(
+            'M-27 -46Q-38 -26 -36 -10Q-44 -8 -42 1Q-36 6 -30 1Q0 7 30 1Q36 6 42 1Q44 -8 36 -10Q38 -26 27 -46Q0 -36 -27 -46Z',
+            { fill: '#dcb67e', w: 3.8 },
+          ) +
+          path('M-17 -30l5 4M12 -31l5 4M-26 -20l4 3M20 -20l5 4M-16 -7l5 3M13 -6l5 3M22 -33l4 3', {
+            ink: '#c0914f',
+            w: 2.4,
           }) +
-          path('M-28 -43Q0 -34 28 -43', { ink: '#8f6632', w: 3.4 }) +
-          path('M-12 -24h12v12h-12Z', { fill: '#e4573d', w: 2.8 }) +
-          path('M14 -28l5 14M19 -30l3 9', { ink: '#b98c4f', w: 3 }) +
-          oval(-29, -43, 6, 6, { fill: '#fbaebc', w: 3 }) +
-          oval(29, -43, 6, 6, { fill: '#fbaebc', w: 3 }),
+          path(
+            'M-24 -39Q-20 -26 -25 -14M24 -39Q20 -26 25 -14M-8 -36Q-7 -31 -9 -27M9 -36Q8 -31 10 -27M-34 -10Q-29 -6 -31 0M34 -10Q29 -6 31 0',
+            {
+              ink: '#94692f',
+              w: 3,
+            },
+          ) +
+          path('M-29 -50Q0 -40 29 -50L27 -41Q0 -31 -27 -41Z', { fill: '#f0d3a2', w: 3.4 }) +
+          at(
+            2,
+            -17,
+            path('M-9 -8L8 -9L9 8L-8 9Z', { fill: '#4b8fdc', w: 2.8 }) +
+              path('M-12 -4h5M-12 4h5M7 -5h5M7 4h5', { w: 2.2 }),
+          ) +
+          oval(-29, -46, 7, 7, { fill: '#fbaebc', w: 3 }) +
+          oval(29, -46, 7, 7, { fill: '#fbaebc', w: 3 }),
         0.94,
       )
     )

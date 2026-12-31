@@ -1,7 +1,7 @@
 // A ticket: a picture, a name and how much it is (specs/stalls/w04-festival-planner.md FV-02), and amounts as they are written, with their
 // fractions stacked. Sizes are in the drawing's units, and `dp` is one dp of those.
 import { box, INK, path, word } from '../../town-games/draw.ts'
-import { fracSvg, widthOf } from '../bakery/view/writing.js'
+import { widthOf } from '../bakery/view/writing.js'
 import { MADE, move } from '../shop/look.ts'
 import { BREAK, briefly, type Word } from './amount.ts'
 import { picture, SIZE } from './pictures.ts'
@@ -19,24 +19,47 @@ export const strongOf = (i: number | null): string =>
 // ── amounts ──
 /** The least that letters are, in dp. */
 export const LEAST = 14
-/** A stacked fraction's own letters, beside words of a size. */
-const digits = (size: number, dp: number): number => Math.max(LEAST * dp, size * 0.8)
-const wideOf = (w: Word, size: number, dp: number): number =>
-  typeof w === 'string'
-    ? widthOf(w, size, 700)
-    : digits(size, dp) * (Math.max(...w.map((v) => String(v).length)) * 0.56 + 0.45)
+/** A ticket's words keep so far from its edges, in dp: 6, and half of the line that is drawn there. */
+export const EDGE = 7.4
+/** A stacked fraction's own letters, beside words of a size, and a whole number's before it. */
+const digits = (size: number, dp: number): number => Math.max((LEAST + 1) * dp, size * 0.86)
+const WHOLE = 1.34
+/** How a word in a row is written: a whole number is bigger where a fraction goes with it. */
+const sizeIn = (line: readonly Word[], i: number, size: number): number =>
+  typeof line[i] === 'string' && line[i + 1] !== undefined && typeof line[i + 1] !== 'string'
+    ? size * WHOLE
+    : size
+const barOf = (w: readonly [number, number], d: number): number =>
+  d * (Math.max(...w.map((v) => String(v).length)) * 0.56 + 0.26)
+const wideOf = (w: Word, size: number, dp: number): number => {
+  if (typeof w === 'string') return widthOf(w, size, 700)
+  const d = digits(size, dp)
+  return barOf(w, d) + 2.2 * dp
+}
+/** What is between two words of a row: air on both sides of a fraction. */
+const airOf = (a: Word | undefined, b: Word | undefined, size: number): number =>
+  typeof a === 'string' && typeof b === 'string' ? size * 0.26 : size * 0.34
+const longOf = (line: readonly Word[], size: number, dp: number): number =>
+  line.reduce<number>(
+    (sum, w, i) =>
+      sum + wideOf(w, sizeIn(line, i, size), dp) + (i ? airOf(line[i - 1], w, size) : 0),
+    0,
+  )
 const highOf = (line: readonly Word[], size: number, dp: number): number =>
-  line.some((w) => typeof w !== 'string') ? digits(size, dp) * 2.05 : size * 1.12
+  line.some((w) => typeof w !== 'string') ? digits(size, dp) * 2.06 : size * 1.12
+/** One number over another, its bar at 0, 0. */
+const stacked = (w: readonly [number, number], d: number, dp: number, fill: string): string =>
+  word(0, -0.22 * d, d, String(w[0]), fill) +
+  path(`M${n(-barOf(w, d) / 2)} 0H${n(barOf(w, d) / 2)}`, { ink: fill, w: 2.2 * dp }) +
+  word(0, 0.95 * d, d, String(w[1]), fill)
 interface Set1 {
   readonly size: number
   readonly lines: readonly (readonly Word[])[]
   readonly h: number
 }
 function set(words: readonly Word[], width: number, size: number, dp: number): Set1 | null {
-  const gap = size * 0.26
   const whole = words.filter((w) => w !== BREAK)
-  const long = (row: readonly Word[]): number =>
-    row.reduce((sum, w) => sum + wideOf(w, size, dp) + gap, -gap)
+  const long = (row: readonly Word[]): number => longOf(row, size, dp)
   // In one row, or parted where that says to, or as it comes.
   const cut = words.indexOf(BREAK)
   const parted = cut < 0 ? [] : [words.slice(0, cut), words.slice(cut + 1)]
@@ -45,12 +68,14 @@ function set(words: readonly Word[], width: number, size: number, dp: number): S
   else if (parted.length && parted.every((row) => long(row) <= width)) lines = parted
   else {
     const rows: Word[][] = []
-    for (const w of whole) {
+    for (const [i, w] of whole.entries()) {
       if (wideOf(w, size, dp) > width) return null
       const last = rows.at(-1)
-      if (last && long([...last, w]) <= width) last.push(w)
+      // A fraction stays with its whole number.
+      if (last && (long([...last, w]) <= width || (i > 0 && typeof w !== 'string'))) last.push(w)
       else rows.push([w])
     }
+    if (rows.some((row) => long(row) > width)) return null
     lines = rows
   }
   return { size, lines, h: lines.reduce((sum, l) => sum + highOf(l, size, dp), 0) }
@@ -62,11 +87,10 @@ export function fitted(
   h: number,
   most: number,
   dp: number,
-  rows = 9,
 ): Set1 | null {
   for (let size = most; size >= LEAST * dp - 1e-6; size -= 0.5 * dp) {
     const s = set(words, w, size, dp)
-    if (s && s.h <= h + 1e-6 && s.lines.length <= rows) return s
+    if (s && s.h <= h + 1e-6) return s
   }
   return null
 }
@@ -87,28 +111,27 @@ export function amountAt(
   let out = ''
   for (const line of s.lines) {
     const high = highOf(line, s.size, dp)
-    const gap = s.size * 0.26
+    let left = x - longOf(line, s.size, dp) / 2
+    let run: string[] = []
+    let start = left
+    const mid = top + high / 2
     // Words beside each other are one text, as they are read.
-    const bits: Word[] = []
-    for (const v of line) {
-      const was = bits.at(-1)
-      if (typeof v === 'string' && typeof was === 'string') bits[bits.length - 1] = `${was} ${v}`
-      else bits.push(v)
+    const flush = (size: number): void => {
+      if (run.length) {
+        const all = run.join(' ')
+        out += word(start + widthOf(all, size, 700) / 2, mid + size * 0.355, size, all, fill)
+      }
+      run = []
     }
-    const wide = bits.map((v) => wideOf(v, s.size, dp))
-    let left = x - (wide.reduce((a, b) => a + b, 0) + gap * (bits.length - 1)) / 2
-    bits.forEach((v, i) => {
-      const its = wide[i] ?? 0
-      const mid = left + its / 2
-      out +=
-        typeof v === 'string'
-          ? word(mid, top + high / 2 + s.size * 0.355, s.size, v, fill)
-          : move(
-              mid,
-              top + high / 2,
-              fracSvg(v[0], v[1], { size: digits(s.size, dp), fill, bar: 2.2 * dp }),
-            )
-      left += its + gap
+    line.forEach((v, i) => {
+      const its = sizeIn(line, i, s.size)
+      const wide = wideOf(v, its, dp)
+      if (typeof v === 'string') {
+        if (!run.length) start = left
+        run.push(v)
+        if (typeof line[i + 1] !== 'string') flush(its)
+      } else out += move(left + wide / 2, mid, stacked(v, digits(s.size, dp), dp, fill))
+      left += wide + airOf(v, line[i + 1], s.size)
     })
     top += high
   }
@@ -133,16 +156,85 @@ export function nameRows(name: string, w: number, size: number): readonly string
 /** What all tickets of a round have in common, so that they look like one set. */
 export interface Style {
   readonly dp: number
+  readonly faces: readonly Face[]
+  /** The largest that names and amounts are. */
+  readonly most: { readonly name: number; readonly amount: number }
+  /** What was worked out, by a ticket's size. */
+  readonly known: Map<string, Type>
+}
+/** The letters of tickets of a size: the same on all of them. */
+export interface Type {
   readonly name: number
-  /** The names, and how many rows they have at most. */
-  readonly names: readonly string[]
-  readonly rows: number
   readonly amount: number
-  /** How high the amounts are at most. */
+  /** How high a name and an amount are together, on the ticket that needs the most. */
   readonly room: number
+  /** "min" for minutes, where two rows would leave a picture hardly any room. */
+  readonly brief?: boolean
+}
+/** In dp, between the picture, the name, the amount and the ticket's foot. */
+const AIR = 10
+/** Letters as big as they go on tickets of a size, with as few rows as there can be. */
+export function typeOf(
+  faces: readonly Face[],
+  w: number,
+  h: number,
+  dp: number,
+  { name: big, amount: most }: Style['most'],
+): Type {
+  const wide = w - 2 * EDGE * dp
+  const rowsAt = (size: number): number =>
+    Math.max(...faces.map((f) => nameRows(f.name, wide, size).length))
+  const down = (from: number): number[] =>
+    Array.from({ length: Math.max(1, Math.floor((from / dp - LEAST) * 2 + 1.01)) }, (_, i) =>
+      Math.max(LEAST * dp, from - i * 0.5 * dp),
+    )
+  const names = down(big)
+  const one = names.filter((size) => rowsAt(size) === 1)
+  const at = (name: number, size: number): { more: number; room: number } => {
+    let [more, room] = [0, 0]
+    for (const f of faces) {
+      const s = set(f.words, wide, size, dp)
+      if (!s) return { more: Infinity, room: Infinity }
+      more += Math.max(0, s.lines.length - (f.words.includes(BREAK) ? 2 : 1))
+      room = Math.max(room, nameRows(f.name, wide, name).length * name * 1.1 + s.h)
+    }
+    return { more, room }
+  }
+  const make = (name: number): Type => {
+    const all = down(most).map((amount) => ({ name, amount, ...at(name, amount) }))
+    const least = Math.min(...all.map((q) => q.more))
+    const few = all.filter((q) => q.more === least)
+    const best = few.find((q) => q.room <= h * 0.5 - AIR * dp) ?? few.at(-1)
+    return { name, amount: best?.amount ?? LEAST * dp, room: best?.room ?? 0 }
+  }
+  // The amount is never smaller than the name, unless both are as small as letters are.
+  const list = one.length ? one : h > w * 1.25 ? names : [LEAST * dp]
+  let best = make(list[0] ?? LEAST * dp)
+  for (const name of list.slice(1)) if (best.amount < best.name) best = make(name)
+  return best
+}
+const inOne = (words: readonly Word[]): readonly Word[] => words.filter((w) => w !== BREAK)
+function typeFor(s: Style, f: Face, w: number, h: number): Type {
+  // What is pinned has a width of its own.
+  const key = `${f.i === null ? 'pin' : ''}${w.toFixed(1)}:${h.toFixed(1)}`
+  let its = s.known.get(key)
+  if (!its) {
+    if (s.known.size > 200) s.known.clear()
+    const faces = f.i === null ? [f] : s.faces
+    its = typeOf(faces, w, h, s.dp, s.most)
+    if (h - its.room < (PICTURE + 4 + AIR) * s.dp) {
+      const small = faces.map((q) => ({ ...q, words: inOne(briefly(q.words)) }))
+      const less = typeOf(small, w, h, s.dp, s.most)
+      if (less.room < its.room - s.dp) its = { ...less, brief: true }
+    }
+    s.known.set(key, its)
+  }
+  return its
 }
 /** Under this a ticket on a full board is only its picture and its amount (FV-03); its name is at its own place still. */
 export const SMALL = 74
+/** And where its words would leave its picture less than this. */
+const PICTURE = 32
 
 export interface Face {
   readonly i: number | null
@@ -150,7 +242,6 @@ export interface Face {
   readonly name: string
   readonly words: readonly Word[]
 }
-const PAD = 2.5
 const pinArt = (dp: number): string =>
   `<g transform="scale(${n(dp)})">` +
   path('M0 2V13', { w: 3.4 }) +
@@ -165,29 +256,25 @@ export type Look = 'here' | 'home' | 'held' | 'gone'
 /** One ticket, its corner at 0, 0. `home`: in its own place, always with its name. `gone`: only that place. */
 export function ticket(f: Face, w: number, h: number, s: Style, look: Look = 'here'): string {
   const { dp } = s
-  const pad = PAD * dp
-  // In a low window a name in two rows would leave no room for the picture.
-  const small =
-    w < SMALL * dp ||
-    (look !== 'gone' &&
-      h < 112 * dp &&
-      s.names.some((name) => nameRows(name, w - 2 * pad, s.name).length > s.rows))
+  const wide = w - 2 * EDGE * dp
+  const full = w < SMALL * dp ? null : typeFor(s, f, w, h)
+  const small = !full || (look === 'here' && h - full.room - AIR * dp < PICTURE * dp)
+  const type = small || !full ? { name: LEAST * dp, amount: 17 * dp } : full
   const named = !small || look === 'home'
-  const names = !named ? [] : nameRows(f.name, w - 2 * pad, s.name)
-  const rows = !named ? 0 : small ? names.length : Math.max(s.rows, names.length)
-  const nameH = rows * s.name * 1.1
-  const own = small ? null : fitted(f.words, w - 5 * dp, 1e6, s.amount, dp)
-  const brief = briefly(f.words)
-  const room = !small
-    ? Math.max(s.room, own?.h ?? 0)
-    : named
-      ? (fitted(brief, w - 3 * dp, 1e6, 15 * dp, dp)?.h ?? 0)
-      : Math.min(h * 0.6, 62 * dp)
-  const tight =
-    named || f.words.includes('minutes') || !fitted(f.words, w - 3 * dp, room, 17 * dp, dp)
-  const words = small && tight ? brief : f.words
-  const foot = nameH + room + (small ? 4 : 9) * dp
-  const cut = h - foot
+  const names = !named ? [] : nameRows(f.name, wide, type.name)
+  const nameH = names.length * type.name * 1.1
+  const short = briefly(f.words)
+  const most = small && !named ? Math.min(h * 0.64, 66 * dp) : 1e6
+  const words =
+    small && (named || f.words.includes('minutes') || !fitted(f.words, wide, most, type.amount, dp))
+      ? short
+      : full?.brief
+        ? inOne(short)
+        : f.words
+  const own = fitted(words, wide, most, type.amount, dp)
+  const amountH = own?.h ?? type.amount
+  const room = full && !small ? full.room : nameH + (small && !named ? most : amountH)
+  const cut = h - room - (small ? 6 : AIR) * dp
   if (look === 'gone')
     return (
       `<path d="${paper(w, h, cut, dp)}" fill="rgba(255,255,255,.34)" stroke="rgba(60,90,40,.55)" stroke-width="${n(2.4 * dp)}" stroke-dasharray="${n(6 * dp)} ${n(6 * dp)}"/>` +
@@ -195,8 +282,8 @@ export function ticket(f: Face, w: number, h: number, s: Style, look: Look = 'he
         .map((r, i) =>
           word(
             w / 2,
-            h / 2 + (i - (names.length - 1) / 2) * s.name * 1.15 + s.name * 0.35,
-            s.name,
+            h / 2 + (i - (names.length - 1) / 2) * type.name * 1.15 + type.name * 0.35,
+            type.name,
             r,
             '#4b6b3c',
           ),
@@ -224,22 +311,17 @@ export function ticket(f: Face, w: number, h: number, s: Style, look: Look = 'he
     `<g transform="translate(${n(w / 2)} ${n(cut - 3 * dp)}) scale(${k.toFixed(3)})">${picture(f.who)}</g>` +
     names
       .map((r, i) =>
-        word(
-          w / 2,
-          cut + 4 * dp + s.name * (0.86 + i * 1.1) + ((rows - names.length) * s.name * 1.1) / 2,
-          s.name,
-          r,
-          '#3a2320',
-        ),
+        word(w / 2, cut + 4 * dp + type.name * (0.86 + i * 1.1), type.name, r, '#3a2320'),
       )
       .join('') +
+    // In the middle of what the name leaves.
     amountAt(
       words,
       w / 2,
-      h - room / 2 - (small ? 2 : 4) * dp,
-      w - (small ? 3 : 7) * dp,
-      room,
-      !small ? s.amount : named ? 15 * dp : 17 * dp,
+      cut + (small ? 2 : 5) * dp + nameH + (room - nameH) / 2,
+      wide,
+      most,
+      type.amount,
       dp,
     ) +
     (f.i === null ? move(w / 2, 1 * dp, pinArt(dp)) : '')

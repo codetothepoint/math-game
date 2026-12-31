@@ -16,14 +16,14 @@ export interface Scale {
   readonly end: number
 }
 /** A board's tickets as wide as they are long. With too much on it, what fills it leaves room for that. */
-const RUNUP = 16
+const RUNUP = 25
 export function scaleOf(s: Script, at: BoardAt, b: number, dp: number): Scale {
   const cap = s.j.boards[b]?.cap ?? 1
   const sum = s.v.sums[b] ?? 0
   // A track goes on a little past its finish.
   const race = s.j.kind === 'race'
-  const x = at.in.x + (race ? RUNUP * dp : 0)
-  const w = at.in.w - (race ? RUNUP * dp + Math.max(34 * dp, at.in.h * 0.36) : 0)
+  const x = race ? at.all.x + RUNUP * dp : at.in.x
+  const w = race ? at.all.w - (RUNUP + 9) * dp - Math.max(34 * dp, at.in.h * 0.36) : at.in.w
   const z = sum > cap ? Math.min((w * 0.84) / cap, w / (sum * 1.02)) : w / cap
   return { x, z, end: x + cap * z }
 }

@@ -10,7 +10,7 @@ import type { Between, Job } from './job.ts'
 import { picture } from './pictures.ts'
 import { brief, CARD_PAD, type BoardAt, type Plan } from './plan.ts'
 import { nameRows, tag } from './ticket.ts'
-import { BETWEEN, cardOf, clock, dropOf } from './words.ts'
+import { cardOf, clock, dropOf } from './words.ts'
 
 const n = (v: number): string => String(Math.round(v * 10) / 10)
 const EDGE = '#4a2318'
@@ -42,10 +42,11 @@ export function curtain(r: Rect, up: number, dp: number): string {
 }
 /** The front of the boards somebody stands on, with its lamps. */
 const lamps = (x: number, y: number, w: number, h: number, dp: number, on: boolean): string => {
-  const many = Math.max(4, Math.round(w / (52 * dp)))
+  // In two bunches, so that they aren't taken for the marks of a scale.
+  const each = w > 300 * dp ? 3 : 2
   let s = box(x, y, w, h, 3 * dp, { fill: '#dba25c', ink: EDGE, w: 2.6 * dp })
-  for (let i = 0; i < many; i++) {
-    const cx = x + ((i + 0.5) * w) / many
+  for (let i = 0; i < each * 2; i++) {
+    const cx = x + w * (i < each ? 0.27 : 0.73) + ((i % each) - (each - 1) / 2) * 19 * dp
     s += path(
       `M${n(cx - 7 * dp)} ${n(y + h * 0.72)}a${n(7 * dp)} ${n(7.6 * dp)} 0 0 1 ${n(14 * dp)} 0Z`,
       { fill: on ? '#fff2a8' : '#ffe07a', ink: EDGE, w: 2.2 * dp },
@@ -76,7 +77,7 @@ export interface Show {
 }
 export const CLOSED: Show = { up: 0, hot: false, dark: 0 }
 
-function stage({ all, in: r }: BoardAt, dp: number, { up, dark }: Show): string {
+function stage(j: Job, { all, in: r }: BoardAt, dp: number, { up, dark, bare }: Show): string {
   const foot = 15 * dp
   const wide = {
     x: all.x + 5 * dp,
@@ -96,83 +97,117 @@ function stage({ all, in: r }: BoardAt, dp: number, { up, dark }: Show): string 
       ink: EDGE,
       w: 2.6 * dp,
     }) +
-    lamps(all.x - 4 * dp, all.y + all.h - foot, all.w + 8 * dp, foot, dp, up > 0)
+    lamps(all.x - 4 * dp, all.y + all.h - foot, all.w + 8 * dp, foot, dp, up > 0) +
+    // FV-19: with something in the middle of it, it is one stage still, from here to there.
+    (j.pin && !bare ? times(j, all, all.y + all.h - foot / 2, dp) : '')
   )
 }
-/** `Start` and the end of a track, on posts at its two ends. */
+/** When a stage opens and when it closes, at its two ends. */
+function times(j: Job, all: Rect, y: number, dp: number): string {
+  const { from = 0, cap = 0 } = j.boards[0] ?? {}
+  const size = 15.5 * dp
+  const look = { fill: '#ffe493', edge: EDGE }
+  const half = (t: string): number => (widthOf(t, size, 700) + size * 0.8) / 2
+  const [a, b] = [clock(from), clock(from + cap)]
+  return (
+    tag(all.x - 4 * dp + half(a), y, size, a, look) +
+    tag(all.x + all.w + 4 * dp - half(b), y, size, b, look)
+  )
+}
+/** One lane from `Start` to the finish: a track. */
 function track(
   { all }: BoardAt,
   dp: number,
   ends: readonly [string, string],
   bare: boolean,
 ): string {
-  const y = all.y + all.h
-  const lane = (k: number): string =>
-    `M${n(all.x + 20 * dp)} ${n(all.y + all.h * k)}H${n(all.x + all.w - 20 * dp)}`
-  const checks = Array.from({ length: Math.floor((all.h - 8 * dp) / (9 * dp)) }, (_, i) =>
-    [0, 1]
-      .map((c) =>
-        (i + c) % 2
-          ? ''
-          : `M${n(all.x + all.w - (23 - c * 9) * dp)} ${n(all.y + (4 + i * 9) * dp)}h${n(9 * dp)}v${n(9 * dp)}h${n(-9 * dp)}Z`,
-      )
-      .join(''),
-  ).join('')
+  const [top, foot] = [all.y + 6 * dp, all.y + all.h - 6 * dp]
+  const [from, to] = [all.x + 14 * dp, all.x + all.w - 28 * dp]
+  const side = (foot - top) / Math.round((foot - top) / (9 * dp))
+  let checks = ''
+  for (let i = 0; top + (i + 0.5) * side < foot; i++)
+    checks += `M${n(to + (i % 2) * 9 * dp)} ${n(top + i * side)}h${n(9 * dp)}v${n(side)}h${n(-9 * dp)}Z`
+  // Which way it goes.
+  const mid = (top + foot - 20 * dp) / 2
+  let ways = ''
+  for (const k of [0.1, 0.9])
+    for (const i of [-1, 0, 1])
+      ways += `M${n(from + (to - from) * k + (i * 13 - 5) * dp)} ${n(mid - 11 * dp)}l${n(10 * dp)} ${n(11 * dp)}l${n(-10 * dp)} ${n(11 * dp)}`
+  const half = (t: string): number => (widthOf(t, 15 * dp, 700) + 12 * dp) / 2
+  // Under the tickets.
+  const y = all.y + all.h - 13 * dp
+  const look = { fill: '#fffaf0', edge: EDGE }
   return (
     box(all.x + 3 * dp, all.y + 6 * dp, all.w, all.h, 14 * dp, {
       fill: 'rgba(40,24,50,.22)',
       w: 0,
     }) +
     box(all.x, all.y, all.w, all.h, 14 * dp, { fill: '#dd8650', ink: EDGE, w: 3 * dp }) +
-    path(lane(0.34) + lane(0.66), {
-      ink: '#ffe9d2',
-      w: 3 * dp,
-      more: `stroke-dasharray="${n(16 * dp)} ${n(12 * dp)}"`,
-    }) +
-    path(`M${n(all.x + 5 * dp)} ${n(all.y + 4 * dp)}V${n(y - 4 * dp)}`, {
-      ink: '#fffaf0',
-      w: 5 * dp,
-    }) +
+    path(
+      `M${n(all.x + 7 * dp)} ${n(top)}H${n(all.x + all.w - 7 * dp)}M${n(all.x + 7 * dp)} ${n(foot)}H${n(all.x + all.w - 7 * dp)}`,
+      { ink: '#ffe9d2', w: 3 * dp },
+    ) +
     (bare
       ? ''
-      : box(all.x + all.w - 23 * dp, all.y + 3 * dp, 18 * dp, all.h - 6 * dp, 0, {
-          fill: '#fffaf0',
-          w: 0,
-        }) + path(checks, { fill: '#33303a', w: 0 })) +
-    box(all.x, all.y, all.w, all.h, 14 * dp, { ink: EDGE, w: 3 * dp }) +
-    (bare
-      ? ''
-      : tag(all.x + 36 * dp, y - 11 * dp, 14.5 * dp, ends[0], { fill: '#fffaf0', edge: EDGE }) +
-        tag(all.x + all.w - 32 * dp, y - 11 * dp, 14.5 * dp, ends[1], {
-          fill: '#fffaf0',
-          edge: EDGE,
-        }))
+      : path(ways, { ink: '#efad80', w: 5 * dp }) +
+        path(`M${n(from)} ${n(top)}V${n(foot)}`, { ink: '#fffaf0', w: 6 * dp }) +
+        box(to, top, 18 * dp, foot - top, 0, { fill: '#fffaf0', ink: EDGE, w: 2.4 * dp }) +
+        path(checks, { fill: '#33303a', w: 0 }) +
+        tag(from + 9 * dp + half(ends[0]), y, 15 * dp, ends[0], look) +
+        tag(to - 7 * dp - half(ends[1]), y, 15 * dp, ends[1], look))
   )
 }
+/** A tap, its pipe's end at 0, 0 on the glass: about 34 wide and 34 high. */
+export const TAP =
+  path('M0 -5H16V-8H26V6Q26 14 21 14H13Q8 14 8 8V7H0Z', { fill: '#f2b932', w: 3 }) +
+  path('M17 -8V-15M9 -16H25', { w: 7.4 }) +
+  path('M17 -8V-15', { ink: '#f2b932', w: 2.6 }) +
+  path('M9 -16H25', { ink: '#e4573d', w: 3.6 }) +
+  path('M-3 -9V9', { w: 6.4 }) +
+  path('M-3 -8V8', { ink: '#ffdf85', w: 2 }) +
+  path('M4 -1.4H13', { ink: '#ffe9a6', w: 2.4 })
+const GLASS = '#3f6f8a'
+/** Light on glass, in slanted bands. */
+export const shine = (x: number, y: number, w: number, h: number): string => {
+  const lean = Math.min(h * 0.3, w)
+  const band = (from: number, wide: number): string =>
+    `M${n(x + from + lean)} ${n(y)}h${n(wide)}L${n(x + from + wide)} ${n(y + h)}h${n(-wide)}Z`
+  return path(band(0, w * 0.6) + band(w * 0.76, w * 0.18), { fill: 'rgba(255,255,255,.62)', w: 0 })
+}
 function tank({ all }: BoardAt, dp: number): string {
-  const y = all.y + all.h
-  return (
-    box(all.x + 8 * dp, y - 9 * dp, all.w - 16 * dp, 13 * dp, 5 * dp, {
-      fill: '#7b8a99',
+  const y = all.y + all.h - 5 * dp
+  const [l, r] = [all.x + 3 * dp, all.x + all.w - 3 * dp]
+  const c = 24 * dp
+  const glass = `M${n(l)} ${n(all.y)}V${n(y - c)}q0 ${n(c)} ${n(c)} ${n(c)}H${n(r - c)}q${n(c)} 0 ${n(c)} ${n(-c)}V${n(all.y)}`
+  const [i, q] = [7 * dp, 17 * dp]
+  const inner = `M${n(l + i)} ${n(all.y + 9 * dp)}V${n(y - c)}q0 ${n(q)} ${n(q)} ${n(q)}H${n(r - i - q)}q${n(q)} 0 ${n(q)} ${n(-q)}V${n(all.y + 9 * dp)}`
+  const foot = (x: number): string =>
+    box(x - 22 * dp, y - 3 * dp, 44 * dp, 10 * dp, 4 * dp, {
+      fill: '#8b6a4f',
       ink: EDGE,
       w: 2.6 * dp,
-    }) +
-    path(
-      `M${n(all.x)} ${n(all.y)}V${n(y - 18 * dp)}q0 ${n(12 * dp)} ${n(12 * dp)} ${n(12 * dp)}H${n(all.x + all.w - 12 * dp)}q${n(12 * dp)} 0 ${n(12 * dp)} ${n(-12 * dp)}V${n(all.y)}Z`,
-      { fill: '#d9f2fb', ink: '#3f6f8a', w: 4 * dp },
-    ) +
-    path(`M${n(all.x + 11 * dp)} ${n(all.y + 14 * dp)}V${n(y - 26 * dp)}`, {
-      ink: '#fff',
-      w: 5 * dp,
-    }) +
-    path(`M${n(all.x - 4 * dp)} ${n(all.y)}H${n(all.x + all.w + 4 * dp)}`, {
-      ink: '#3f6f8a',
-      w: 9 * dp,
-    }) +
-    path(`M${n(all.x - 4 * dp)} ${n(all.y)}H${n(all.x + all.w + 4 * dp)}`, {
-      ink: '#bfe3f2',
-      w: 4 * dp,
     })
+  return (
+    foot(all.x + all.w * 0.16) +
+    foot(all.x + all.w * 0.7) +
+    path(`${glass}Z`, { fill: '#c3e8f6', w: 0 }) +
+    path(`${inner}Z`, { fill: '#e6f7fd', w: 0 }) +
+    shine(l + 16 * dp, all.y + 12 * dp, 46 * dp, all.h - 36 * dp) +
+    shine(r - 76 * dp, all.y + 12 * dp, 30 * dp, all.h - 36 * dp) +
+    path(inner, { ink: '#8cc4dc', w: 2.2 * dp }) +
+    path(glass, { ink: GLASS, w: 4 * dp }) +
+    // Its open top, with a thick rim.
+    oval(all.x + all.w / 2, all.y + 1 * dp, all.w / 2 + 3 * dp, 7 * dp, {
+      fill: '#f3fcff',
+      ink: GLASS,
+      w: 3.4 * dp,
+    }) +
+    oval(all.x + all.w / 2, all.y + 1.4 * dp, all.w / 2 - 6 * dp, 3 * dp, {
+      fill: '#8cc4dc',
+      ink: GLASS,
+      w: 1.8 * dp,
+    }) +
+    move(r - 42 * dp, y - 5 * dp, TAP, ` scale(${(0.9 * dp).toFixed(3)})`)
   )
 }
 export const wheel = (x: number, y: number, r: number, dp: number, turn = 0): string => {
@@ -235,13 +270,13 @@ export function board(j: Job, at: BoardAt, dp: number, show: Show): string {
     return track(
       at,
       dp,
-      ['Start', `${String((j.boards[0]?.cap ?? 0) / 1000)} km`],
+      ['Start', `Finish: ${String((j.boards[0]?.cap ?? 0) / 1000)} km`],
       show.bare === true,
     )
   if (j.kind === 'tank') return tank(at, dp)
   if (j.kind === 'cart') return cart(at, dp)
   if (j.kind === 'prize') return table(at, dp)
-  return stage(at, dp, show)
+  return stage(j, at, dp, show)
 }
 /** What the words on an empty board are written in. */
 const ON: Readonly<Record<Job['kind'], string>> = {
@@ -253,11 +288,11 @@ const ON: Readonly<Record<Job['kind'], string>> = {
   prize: '#173f6e',
 }
 /** FV-01, in a part of a board that is still empty, as big as it goes. */
-export function dropHere(j: Job, r: Rect, dp: number): string {
+export function dropHere(j: Job, r: Rect, dp: number, text = dropOf(j)): string {
   let size = 22 * dp
-  let rows = nameRows(dropOf(j), r.w - 14 * dp, size)
+  let rows = nameRows(text, r.w - 14 * dp, size)
   while (size > 14 * dp + 0.01 && rows.some((t) => widthOf(t, size, 700) > r.w - 14 * dp))
-    rows = nameRows(dropOf(j), r.w - 14 * dp, (size -= 0.5 * dp))
+    rows = nameRows(text, r.w - 14 * dp, (size -= 0.5 * dp))
   return rows
     .map((t, i) =>
       word(
@@ -394,26 +429,36 @@ export function betweenArt(
     '</g>'
   )
 }
+/** `inner`: '' for what is written alone, where a result has the picture. */
 export function between(j: Job, p: Plan, inner: string | null = null): string {
   const r = p.between
   if (!r || !j.between) return ''
   const { dp } = p
-  const [a] = j.boards
-  const when = clock((a?.from ?? 0) + (a?.cap ?? 0))
-  const size = 15 * dp
-  if (r.beside)
-    return move(
-      r.x + r.w / 2,
-      r.y + r.h,
-      inner ?? betweenArt(j.between),
-      ` scale(${(r.h / 126).toFixed(3)})`,
-    )
-  const k = Math.min(r.w / 100, (r.h - 50 * dp) / 126)
-  const y = r.y + r.h - 42 * dp
+  const { x, y, k } = r.art
+  const wide = (all: readonly string[]): number =>
+    Math.max(...all.map((t) => widthOf(t, r.size, 700)))
+  const lines = r.under ? r.rows : r.rows.slice(1)
+  const line = r.size * 1.2
+  const [w, h] = [wide(lines) + r.size * 0.9, lines.length * line + 6 * dp]
   return (
-    oval(r.x + r.w / 2, y, 34 * k, 6 * k, { fill: 'rgba(40,60,20,.25)', w: 0 }) +
-    move(r.x + r.w / 2, y, inner ?? betweenArt(j.between), ` scale(${k.toFixed(3)})`) +
-    word(r.x + r.w / 2, y + 17 * dp, 14.5 * dp, BETWEEN[j.between].name, '#23401c') +
-    tag(r.x + r.w / 2, y + 32 * dp, size, when, { fill: '#fff3c4', edge: EDGE })
+    oval(x, y, 34 * k, 6 * k, { fill: 'rgba(40,60,20,.25)', w: 0 }) +
+    move(x, y, inner ?? betweenArt(j.between), ` scale(${k.toFixed(3)})`) +
+    (r.under ? '' : word(x, y + 16.5 * dp, 15.5 * dp, r.rows[0] ?? '', '#23401c')) +
+    box(r.plate.x - w / 2, r.plate.y - h / 2, w, h, 7 * dp, {
+      fill: '#fff3c4',
+      ink: EDGE,
+      w: 2.2 * dp,
+    }) +
+    lines
+      .map((t, i) =>
+        word(
+          r.plate.x,
+          r.plate.y + (i - (lines.length - 1) / 2) * line + r.size * 0.355,
+          r.size,
+          t,
+          INK,
+        ),
+      )
+      .join('')
   )
 }

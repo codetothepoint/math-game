@@ -234,7 +234,7 @@ describe('the words (FV §5)', () => {
     ]
     expect(said('min', 75, 'big')).toEqual(['1 hour 15 minutes', '1 hour 15 minutes'])
     expect(said('min', 75, 'part')).toEqual(['1 1/4 hours', '1 and a quarter hours'])
-    expect(said('min', 45, 'part')).toEqual(['3/4 of an hour', 'three quarters of an hour'])
+    expect(said('min', 45, 'part')).toEqual(['3/4 hour', 'three quarters of an hour'])
     expect(said('mL', 250, 'part')).toEqual(['1/4 liter', 'a quarter of a liter'])
     expect(said('mL', 500, 'tenth')).toEqual(['0.5 liters', '0.5 liters'])
     expect(said('mL', 750, 'small')).toEqual(['750 mL', '750 milliliters'])

@@ -2,11 +2,11 @@
 import { widthOf } from '../bakery/view/writing.js'
 import { rowsOf } from '../shop/board.ts'
 import type { Layout, Rect } from '../shop/kind.ts'
-import { BREAK, wordsOf } from './amount.ts'
+import { wordsOf } from './amount.ts'
 import { mostOf, type Job, type Work } from './job.ts'
 import { nameOf } from './names.ts'
-import { fitted, LEAST, nameRows, SMALL, type Face, type Style } from './ticket.ts'
-import { cardOf, signOf, SLATE } from './words.ts'
+import { LEAST, SMALL, type Face, type Style } from './ticket.ts'
+import { betweenOf, cardOf, signOf, SLATE } from './words.ts'
 
 export interface BoardAt {
   /** The whole of it, with what it stands on. */
@@ -18,6 +18,17 @@ export interface BoardAt {
   readonly rows: readonly (readonly [text: string, limit: boolean])[][]
   readonly size: number
 }
+export interface BetweenAt extends Rect {
+  /** `under`: one board is over the other, and this in a row of its own between them. */
+  readonly under: boolean
+  /** Its picture: the middle of its foot, and how big it is. */
+  readonly art: { readonly x: number; readonly y: number; readonly k: number }
+  /** What is written, in rows: its name first, or all in one row. */
+  readonly rows: readonly string[]
+  readonly size: number
+  /** The middle of the plate those are on, or of the times' plate alone. */
+  readonly plate: { readonly x: number; readonly y: number }
+}
 export interface CardAt extends Rect {
   readonly size: number
 }
@@ -28,8 +39,8 @@ export interface Plan {
   readonly boards: readonly BoardAt[]
   readonly card: CardAt
   readonly slate: Rect & { readonly rows: readonly string[]; readonly size: number }
-  /** What comes between the boards at level 2: its foot in the middle at x, y, and what is written with it. */
-  readonly between: (Rect & { readonly beside: boolean }) | null
+  /** What comes between the boards at level 2, with its name and its two times (FV-16). */
+  readonly between: BetweenAt | null
   readonly heading: {
     readonly x: number
     readonly y: number
@@ -51,9 +62,12 @@ const RIM = 9
 const BASE = 17
 export const GAP = 7
 /** Between two tickets in their own places. */
-const SPACE = 7
+const SPACE = 5
 /** A drag keeps so far from everything else (FR-03). */
 const CLEAR = 8
+
+/** From the row of buttons to the sign on a board, in a low window. */
+const BELOW = 9
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
 
@@ -72,28 +86,15 @@ const pinOf = (j: Job): Face | null =>
     name: nameOf(j.pin.who),
     words: wordsOf('min', { n: j.pin.n, way: 'small' }),
   }
-/** Letters as big as they go on tickets of a size, the same on all of them. */
-function styleOf(all: readonly Face[], w: number, h: number, dp: number): Style {
-  const room = w - 5 * dp
-  let name = clamp(w * 0.135, LEAST * dp, 18 * dp)
-  while (
-    name > LEAST * dp &&
-    all.some((f) => nameRows(f.name, room, name).length > (h > w * 1.25 ? 2 : 1))
-  )
-    name -= 0.5 * dp
-  const rows = Math.max(...all.map((f) => nameRows(f.name, room, name).length))
-  const left = h * 0.5 - rows * name * 1.1 - 9 * dp
-  const most = clamp(w * 0.19, LEAST * dp, 25 * dp)
-  // One that has no place to part in stays in one row, as long as that goes.
-  const high1 = Math.max(left, 32 * dp)
-  const sets = all.map((f) => {
-    const flat = f.words.includes(BREAK) ? null : fitted(f.words, w - 5 * dp, high1, most, dp, 1)
-    return flat ?? fitted(f.words, w - 5 * dp, high1, most, dp)
-  })
-  const amount = Math.max(LEAST * dp, Math.min(...sets.map((s) => s?.size ?? LEAST * dp)))
-  const high = Math.max(...all.map((f) => fitted(f.words, w - 5 * dp, 1e6, amount, dp)?.h ?? 0))
-  return { dp, name, names: all.map((f) => f.name), rows, amount, room: high }
-}
+const styleOf = (faces: readonly Face[], w: number, dp: number): Style => ({
+  dp,
+  faces,
+  most: {
+    name: clamp(w * 0.135, LEAST * dp, 18 * dp),
+    amount: clamp(w * 0.19, LEAST * dp, 25 * dp),
+  },
+  known: new Map(),
+})
 
 /** A sign's words over a board so wide. */
 function signFor(
@@ -104,9 +105,12 @@ function signFor(
 ): Pick<BoardAt, 'rows' | 'size'> & { readonly w: number; readonly h: number } {
   const [name, limit] = signOf(j, b)
   const pad = 24 * dp
-  const one = (size: number): number => widthOf(`${name} ${limit}`, size, 700) + pad
+  const one = (size: number, of = [name, limit]): number => widthOf(of.join(' '), size, 700) + pad
+  // Two signs are in one row both, or in two.
+  const most = (size: number): number =>
+    Math.max(...j.boards.map((_, c) => one(size, [...signOf(j, c)])))
   for (let size = 19 * dp; size >= 15.5 * dp; size -= 0.5 * dp)
-    if (one(size) <= wide)
+    if (most(size) <= wide)
       return {
         rows: [
           [
@@ -147,6 +151,44 @@ export const CARD_PAD = 12
 export const brief = (p: Pick<Plan, 'how' | 'boards'>): boolean =>
   p.how === 'two' && p.boards.length > 1
 
+/** What comes between two stages that are beside each other: its picture, its name, and its times under that. */
+function upright(j: Job, r: Rect, dp: number): BetweenAt {
+  const [name = '', from = '', to = ''] = betweenOf(j)
+  const size = 14.5 * dp
+  const one = `${from} to ${to}`
+  const times = widthOf(one, size, 700) + size <= r.w ? [one] : [`${from} to`, to]
+  const high = times.length * size * 1.2 + 6 * dp
+  const words = 21 * dp + high
+  const k = Math.min(r.w / 100, (r.h - words - 6 * dp) / 126)
+  // All of it in the middle of the gap.
+  const y = r.y + (r.h + 126 * k - words) / 2
+  return {
+    ...r,
+    under: false,
+    art: { x: r.x + r.w / 2, y, k },
+    rows: [name, ...times],
+    size,
+    plate: { x: r.x + r.w / 2, y: y + 21 * dp + high / 2 },
+  }
+}
+/** And where one is over the other: all in one row. */
+function inRow(j: Job, r: Rect, dp: number): BetweenAt {
+  const [name = '', from = '', to = ''] = betweenOf(j)
+  const size = 15.5 * dp
+  const row = `${name}, ${from} to ${to}`
+  const wide = widthOf(row, size, 700) + size
+  const k = r.h / 120
+  const x = r.x + r.w / 2
+  return {
+    ...r,
+    under: true,
+    art: { x: x - wide / 2 - 2 * dp, y: r.y + r.h, k },
+    rows: [row],
+    size,
+    plate: { x: x + 24 * dp, y: r.y + r.h / 2 },
+  }
+}
+
 export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
   const { dp } = view
   // What the keeper says comes up to the edge of it.
@@ -170,7 +212,7 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
     high: number,
   ): readonly [w: number, h: number] => {
     const w = Math.min(154, (wide - (cols - 1) * SPACE) / cols)
-    return [w, clamp(high, 78, w * (rows > 1 ? 1.3 : 1.46))]
+    return [w, clamp(high, 75, w * (rows > 1 ? 1.3 : 1.46))]
   }
   const board = (
     b: number,
@@ -186,9 +228,16 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
     const all = { x, y: y + sh, w, h: th + d(rim * 2 + base) }
     // A sign over half a stage is in its middle; over a whole one it is at its left.
     const sx = two && w < d(330) ? x + (w - s.w) / 2 : x + d(10)
+    // A track's start and its finish are at the two ends of what goes on it.
+    const [start, finish] = j.kind === 'race' ? [12, 22] : [0, 0]
     return {
       all,
-      in: { x: x + d(rim), y: all.y + d(rim + 1), w: w - d(rim * 2), h: th },
+      in: {
+        x: x + d(rim + start),
+        y: all.y + d(rim + 1),
+        w: w - d(rim * 2 + start + finish),
+        h: th,
+      },
       sign: { x: sx, y: all.y - s.h + d(rim < RIM ? 0 : 2), w: s.w, h: s.h },
       rows: s.rows,
       size: s.size,
@@ -218,15 +267,15 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
 
   if (shape === 'wide' && H < 480) {
     // The card stands beside the boards, over the buttons, and the tickets are at the left of those.
-    const side = clamp(W * 0.23, 146, 176)
+    const side = clamp(W * 0.212, 146, 170)
     const main = W - side - CLEAR - 5
     const tray = Math.min(main, (corner.x - play.x) / dp - 2)
-    const gate = two ? 74 : 0
+    const gate = two ? 84 : 0
     const bw = two ? (main - gate) / 2 : main
     const sh = Math.max(...j.boards.map((_, b) => signFor(j, b, d(bw - 8), dp).h)) / dp - 2
-    const spare = H - sh - (RIM * 2 + BASE) - 28 - 2
+    const spare = H - BELOW - sh - (RIM * 2 + BASE) - 28 - 2
     const [tw, th] = make(1, n, tray, spare / 2)
-    const top = Math.max(0, (H - (sh + RIM * 2 + BASE + 28 + 2 * th + 2)) / 2)
+    const top = Math.max(BELOW, (H - (sh + RIM * 2 + BASE + 28 + 2 * th + 2)) / 2)
     const boards = j.boards.map((_, b) =>
       board(b, play.x + d(b * (bw + gate)), play.y + d(top), d(bw), d(th), d(sh)),
     )
@@ -236,14 +285,14 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
     const slateSize = d(15)
     const slate = slateRows(j, d(side - 16), slateSize)
     const slateH = slate.length * slateSize * 1.24 + d(15)
-    const most = corner.y - play.y - d(top + 6) - slateH - d(8)
+    const most = corner.y - play.y - d(6) - slateH - d(8)
     const size = cardSize(j, d(side - 2 * CARD_PAD), most - d(2 * CARD_PAD), dp, d(17.5))
     const cardH = Math.min(
       most,
       rowsOf(cardOf(j), d(side - 2 * CARD_PAD), size).length * size * 1.36 + d(2 * CARD_PAD),
     )
     const x = right - d(side)
-    const y = play.y + d(top + 4)
+    const y = play.y + d(4)
     return {
       dp,
       how: 'low',
@@ -252,17 +301,15 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
       slate: { x, y: y + cardH + d(8), w: d(side), h: slateH, rows: slate, size: slateSize },
       between:
         two && first
-          ? {
-              x: play.x + d(bw + 5),
-              y: first.all.y,
-              w: d(gate - 10),
-              h: first.all.h,
-              beside: false,
-            }
+          ? upright(
+              j,
+              { x: play.x + d(bw + 4), y: first.all.y, w: d(gate - 8), h: first.all.h },
+              dp,
+            )
           : null,
       heading: { x: play.x + d(4), y: play.y + d(under + 14), size: headingSize, mid: false },
       homes,
-      style: styleOf(faces, d(tw), d(th), dp),
+      style: styleOf(faces, d(tw), dp),
       faces,
       pin,
       floor: bottom,
@@ -277,7 +324,11 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
   const slateSize = d(W < 560 ? 14.5 : 17)
   const slateW = Math.min(
     W * 0.44,
-    Math.max(...slateRows(j, d(W * 0.4), slateSize).map((r) => widthOf(r, slateSize, 700))) / dp +
+    // In an upright window it is narrow, so that the card has the room.
+    Math.max(
+      ...slateRows(j, d(W < 560 ? 122 : W * 0.4), slateSize).map((r) => widthOf(r, slateSize, 700)),
+    ) /
+      dp +
       20,
   )
   const slate = slateRows(j, d(slateW - 16), slateSize)
@@ -286,14 +337,14 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
   const size = W < 560 ? d(15) : d(19)
   const words = rowsOf(cardOf(j, stacked), d(cardW - 2 * CARD_PAD), size).length
   const cardH = Math.max(slateH, (words * size * 1.36) / dp + 2 * CARD_PAD - (W < 560 ? 8 : 0))
-  const gate = two && !stacked ? 104 : 0
+  const gate = two && !stacked ? 128 : 0
   const bw = two && !stacked ? (W - gate) / 2 : W
   const sh =
     Math.max(...j.boards.map((_, b) => signFor(j, b, d(stacked ? bw - 56 : bw - 8), dp).h)) / dp - 2
   const deep = stacked ? 2 : 1
   const [rim, base] = stacked ? [7, 14] : [RIM, BASE]
   const frame = sh + rim * 2 + base
-  const between = stacked ? 9 : 0
+  const between = stacked ? 33 : 0
   const fixed = cardH + 9 + deep * frame + between + 29 + (lines - 1) * 10 + 4
   // The tickets keep over the row of buttons, where that is in the way.
   const low = Math.min(H, shape === 'wide' ? (corner.y - play.y) / dp - 4 : H)
@@ -332,18 +383,21 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
     between:
       a && b
         ? stacked
-          ? {
-              x: right - d(50),
-              y: a.all.y + a.all.h + d(3),
-              w: d(46),
-              h: b.all.y - a.all.y - a.all.h - d(5),
-              beside: true,
-            }
-          : { x: a.all.x + a.all.w + d(6), y: a.all.y, w: d(gate - 12), h: a.all.h, beside: false }
+          ? inRow(
+              j,
+              {
+                x: a.all.x,
+                y: a.all.y + a.all.h + d(4),
+                w: a.all.w,
+                h: b.sign.y - a.all.y - a.all.h - d(7),
+              },
+              dp,
+            )
+          : upright(j, { x: a.all.x + a.all.w + d(6), y: a.all.y, w: d(gate - 12), h: a.all.h }, dp)
         : null,
     heading: { x: play.x + play.w / 2, y: play.y + d(under + 15), size: headingSize, mid: true },
     homes: faces.map((_, k) => scaled(row(0, under + 29, cols, tw, th, W, k))),
-    style: styleOf(faces, d(tw), d(th), dp),
+    style: styleOf(faces, d(tw), dp),
     faces,
     pin,
     floor: bottom,
@@ -370,7 +424,7 @@ export function spots(
     return Array.from({ length: many }, (_, i) => ({ x: start + i * (wide + gap), y, w: wide, h }))
   }
   if (!j.pin) return { at: line(x, w, count), pin: null }
-  const pw = Math.min(home.w, Math.max((SMALL + 1) * p.dp, w * 0.2))
+  const pw = Math.min(home.w, Math.max((SMALL + 8) * p.dp, w * 0.2))
   if (j.pin.at === 'start')
     return { at: line(x + pw + gap, w - pw - gap, count), pin: { x, y, w: pw, h } }
   if (j.pin.at === 'end')

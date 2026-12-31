@@ -60,6 +60,8 @@ function rows(
 }
 const tooLong = (s: Script, b: number, w: number, size: number): boolean =>
   widthOf(addends(s.j, s.w, b), size, 700) > w ||
+  (s.v.ends[b] !== 'just' &&
+    widthOf(neededOf(s.j, b).split(' = ')[0] ?? '', size * 0.88, 700) > w) ||
   widthOf(totalOf(s.j, s.v, b), size, 700) + (s.v.ends[b] === 'just' ? size * 1.6 : 0) > w
 /** The card in a room, no higher than it has to be. `mid`: in the middle of it, from its top. */
 export function sumCard(

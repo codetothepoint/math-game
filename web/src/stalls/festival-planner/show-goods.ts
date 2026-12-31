@@ -13,7 +13,7 @@ import { nameRows, strongOf, tag } from './ticket.ts'
 import { beat, part, smooth, type Script } from './timing.ts'
 import { inBig, inSmall } from './amount.ts'
 import { offOf } from './words.ts'
-import { wheel } from './boards.ts'
+import { TAP, wheel } from './boards.ts'
 
 const n = (v: number): string => String(Math.round(v * 10) / 10)
 const EDGE = '#4a2318'
@@ -163,6 +163,8 @@ function frame(
           ink: 'rgba(255,255,255,.8)',
           w: 5 * dp,
         }) +
+        // Its tap, as before.
+        put(x + w + 2 * dp, floor - 18 * dp, TAP, 0.9 * dp) +
         marks +
         line +
         goal,

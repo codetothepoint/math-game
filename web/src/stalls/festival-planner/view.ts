@@ -25,6 +25,7 @@ import { ROUNDS } from './rounds.ts'
 import { makeShow } from './show.ts'
 import { ticket } from './ticket.ts'
 import {
+  ALSO,
   CHANGE,
   footOf,
   headingOf,
@@ -161,13 +162,16 @@ function make(shop: Shop): ShopGame<Job> {
             { ...at.in, w: pin.x - at.in.x - gap },
             { ...at.in, x: pin.x + pin.w + gap, w: at.in.x + at.in.w - pin.x - pin.w - gap },
           ]
-          for (const side of [l, r]) if (side.w > 76 * dp) lit += dropHere(j, side, dp)
+          const free = [l, r].filter((side) => side.w > 76 * dp)
+          free.forEach((side, i) => {
+            lit += dropHere(j, side, dp, i ? ALSO : undefined)
+          })
         }
       }
     })
     put(litG, lit)
     const pin = q.pin && rowNow(0).pin
-    put(pinG, q.pin && pin ? move(pin.x, pin.y, ticket(q.pin, pin.w, pin.h, q.style)) : '')
+    put(pinG, q.pin && pin ? move(pin.x, pin.y, ticket(q.pin, pin.w, pin.h, q.style, 'home')) : '')
     // Nothing is in the way of a ticket in hand (FR-03).
     const { x, y, size, mid } = q.heading
     put(
@@ -463,6 +467,21 @@ function make(shop: Shop): ShopGame<Job> {
   }
 }
 
+/** Hedy, whose hat is tall: in a low window all of it is under what she says. */
+const hedyAt: NonNullable<Kind<Job>['stand']> = ({ shape, view, play }) => {
+  const left = view.left + view.safe.left * view.dp
+  if (shape !== 'wide')
+    return shape === 'tall'
+      ? { x: left + 84, y: view.bottom + 38 * 2.55, k: 2.55 }
+      : { x: left + 104, y: view.bottom + 38 * 2.6, k: 2.6 }
+  const low = play.h < 480 * view.dp
+  return {
+    x: left + 122,
+    y: view.bottom - (view.safe.bottom + (low ? 2 : 6)) * view.dp,
+    k: low ? 2.62 : 3.05,
+  }
+}
+
 export const FESTIVAL: Kind<Job> = {
   name: 'Festival Planner',
   keeper: ['hedy', 'Hedy'],
@@ -475,5 +494,6 @@ export const FESTIVAL: Kind<Job> = {
   learn: { lessons: LESSONS, art },
   story: { ...REAL, panels: REAL.panels.map((s, i) => ({ ...s, art: PICTURES[i] ?? '' })) },
   room,
+  stand: hedyAt,
   make,
 }

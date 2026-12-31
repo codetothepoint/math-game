@@ -98,12 +98,12 @@ export function makeShow(shop: Shop, root: SVGGElement): Showing {
       put(
         signG,
         boards.map((at) => sign(at, dp)).join('') +
-          (p.between && !p.between.beside ? between(j, p, '') : ''),
+          (p.between && !p.between.under ? between(j, p, '') : ''),
       )
     }
     const stacked = !low && p.boards.length > 1 && stood[1]?.all.x === stood[0]?.all.x
     const kept = low ? (t < now.why.at ? 1 : 0) : stacked ? 1 - part(t, { at: 0, for: 0.3 }) : 1
-    put(cardG, kept > 0 ? card(j, p) + slate(p) : '', kept)
+    put(cardG, kept > 0 ? card(j, p) + slate(p) + (stacked ? between(j, p, '') : '') : '', kept)
 
     // ── the tickets go to their places ──
     const paper =
@@ -131,7 +131,7 @@ export function makeShow(shop: Shop, root: SVGGElement): Showing {
             `ticket${String(b)}:${String(q.i)}`,
             r.x,
             at.in.y,
-            ticket(f, Math.max(20 * dp, r.w), from.h, p.style),
+            ticket(f, Math.max(20 * dp, r.w), from.h, p.style, q.i === null ? 'home' : 'here'),
             1,
             0,
             paper,
@@ -184,7 +184,13 @@ export function makeShow(shop: Shop, root: SVGGElement): Showing {
               low
                 ? { ...p.card, h: p.corner.y - p.card.y - 6 * dp }
                 : goods
-                  ? { ...under1, y: p.floor - 66 * dp, h: 66 * dp }
+                  ? // Clear of the buttons, where those are at its side.
+                    {
+                      ...under1,
+                      y: p.floor - 66 * dp,
+                      h: 66 * dp,
+                      w: p.floor > p.corner.y ? Math.min(wide, right - left) : wide,
+                    }
                   : under1,
               dp,
               size,
