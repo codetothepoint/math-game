@@ -151,6 +151,10 @@ function inkOf(t: Group, id: PartId): Ink {
 const wholeInk = (id: PartId): Ink => (stays(id) ? 'ink' : 'coral')
 const onceInk = (id: PartId): Ink => (stays(id) ? 'ink' : 'plum')
 
+/** FP-23: what a multiplier of the whole bill is called, and FP-24 what paying only after so many years is. */
+export const wholeLabel = (id: 'rush' | 'discount'): string => `${id}, on everything`
+export const laterLabel = (years: number): string => `pay in ${String(years)} years`
+
 function termTokens(t: Term): Token[] {
   const own = (id: PartId, label: string, v: number, ink: Ink): Token =>
     price(id, label, ink, [{ text: written(v) }])
@@ -159,7 +163,7 @@ function termTokens(t: Term): Token[] {
     return [
       own(t.part.id, t.part.label, t.part.price, 'ink'),
       sign('×', ['pay later']),
-      price('pay later', 'pay later', 'coral', [
+      price('pay later', laterLabel(t.years), 'coral', [
         { text: decimal(t.tenths) },
         { text: String(t.years), up: true },
       ]),
@@ -174,15 +178,18 @@ function termTokens(t: Term): Token[] {
     ...(t.parts.length > 1 ? [sign('('), ...parts, sign(')')] : parts),
   ]
 }
-/** FP-01: the bill as an expression, from left to right. What is crossed off changes no token, so nothing ever moves. */
-export function paperOf(bill: Bill): Paper {
+/** FP-01: the bill as an expression, from left to right. What is crossed off changes no token, so nothing ever moves. `brief`: with the shorter name of what is on everything. */
+export function paperOf(bill: Bill, brief = false): Paper {
   const tokens: Token[] = []
   const breaks: number[] = []
   if (bill.whole)
     tokens.push(
-      price(bill.whole.id, bill.whole.id, wholeInk(bill.whole.id), [
-        { text: decimal(bill.whole.tenths) },
-      ]),
+      price(
+        bill.whole.id,
+        brief ? bill.whole.id : wholeLabel(bill.whole.id),
+        wholeInk(bill.whole.id),
+        [{ text: decimal(bill.whole.tenths) }],
+      ),
       sign('×', stays(bill.whole.id) ? [] : [bill.whole.id]),
       sign('('),
     )
@@ -235,7 +242,7 @@ export function tagsOf(bill: Bill): Tag[] {
         },
         {
           part: 'pay later',
-          label: 'pay later',
+          label: laterLabel(t.years),
           text: [{ text: `× ${decimal(t.tenths)}` }, { text: String(t.years), up: true }],
           ink: 'coral',
           place: 'house',
@@ -258,7 +265,10 @@ export function tagsOf(bill: Bill): Tag[] {
   if (!whole) return tags
   const text = [{ text: `× ${decimal(whole.tenths)}` }]
   const ink = wholeInk(whole.id)
-  return [...tags, { part: whole.id, label: whole.id, text, ink, place: 'whole', at: 0 }]
+  return [
+    ...tags,
+    { part: whole.id, label: wholeLabel(whole.id), text, ink, place: 'whole', at: 0 },
+  ]
 }
 
 // ── the result ──
