@@ -10,7 +10,7 @@ Maryam holds the harvest festival on the lawn in front of the Town Hall. Guests 
 - HF-01: There are three jobs. **Buy**: these guests are coming; give them all what they need and stay within the purse. **Invite**: these seats and slices are there; fill every seat, with enough pie for all who come. **Both**: last year so many came; host more, and buy what they need, on one purse.
 
 ## 2. One round
-- HF-02: **Who's coming** is a card with a picture for each sort of guest and its numbers: "3 wagons like this, 4 guests in each" under a wagon with four people in it, "2 guests on foot", "15 grown-ups", "15 children". Something that changes the count is on a yellow note there: "4 of them bring a chair", "7 of them don't want pie", "3 of them stay home". Where there is no room for a picture big enough to count, the words are shorter: "2 wagons, 4 in each". It never says how many that is in all.
+- HF-02: **Who's coming** is a card with a picture for each sort of guest and its numbers: "3 wagons like this, 4 guests in each" under a wagon with four people in it, "2 guests on foot", "15 grown-ups", "15 children". Something that changes the count is on a yellow note there: "4 guests bring a chair", "7 guests don't want pie", "3 guests stay home". Where there is no room for a picture big enough to count, the words are shorter: "2 wagons, 4 in each". It never says how many that is in all.
 - HF-03: **Your purse** has its coins in piles of ten, and says how many there are: "33 coins", and after buying "4 coins left". Where a window is too low for the piles, only the words are there.
 - HF-04: **The market** is a shelf with two tables and two pies, each drawn with as many chairs or slices as it has, with its size and its price: "7 seats", "7 coins". Where the word has no room, the price is a number beside its coin. What the purse can't pay for is pale.
 - HF-05: **Buying.** Tap something in the market, or drag it onto the lawn, and it stands there and its coins are gone from the purse. Tap it on the lawn, or drag it off, and it goes back, and so do its coins. The shelf says both: "Market: tap to buy" and, unless it is too narrow for both, "To undo, tap it above". Everything on the lawn is as big as it can be with all of it there, and the same things stand side by side.
@@ -31,28 +31,28 @@ Everybody comes in, one after another, and takes the next free chair. Whoever fi
 | Everybody is happy | Buying: seats and slices for all | "Yes. Everybody is happy." |
 | Every seat is full | Inviting: no seat empty, and slices for all | "Yes. Every seat is full, and everyone ate." |
 | More than last year | Both: more guests than last year, with seats and slices for all | "Yes. That's more than last year." |
-| Neither | Seats and slices are short | "Not yet. There aren't enough seats, or enough pie." |
+| Neither | Seats and slices are short | "Not yet. You need more seats and more pie." |
 | Too few seats | | "Not yet. There aren't enough seats." |
 | Too little pie | | "Not yet. There isn't enough pie." |
 | Empty seats | Inviting: everybody sits and eats, and seats are left | "Not yet. Some seats are empty." |
 | Fewer than last year | Both: everybody sits and eats, and no more came than last year | "Not yet. More came last year." |
 
 - HF-21: **Why**, in numbers, on a card under the lawn: how many came, how many seats there were and how many had to stand; how many slices they wanted, and how many there were. A part that was enough has a check, and one that wasn't an orange dot (never a red cross: SH-05). "15 guests came. Only 11 seats: 4 had to stand." "They wanted 15 slices. You had 10: 5 too few." Where pie is short and not all eat the same, it adds what each eats: "Grown-ups eat 2 slices each, and children 1."
-- HF-22: After buying right, a last line says how good the plan was: "No other plan costs less.", or what is left: "You have 6 coins left." Both are right.
+- HF-22: After a plan that came out right, a last line says how good its shopping was: "No other plan costs less.", or what is left: "You have 6 coins left." Both are right. In the job of both it is always what is left.
 - HF-23: After a miss the button beside **Next** is **Change it**: the same festival, with everything on the lawn as it was, to put right. Only the first try at a round earns anything. After a right one it is **Again** (SH-07).
 - HF-24: If two slices or more are left, a goose comes for them. When it is right everybody hops for joy.
 
 ## 4. Levels
 | Level | The job | What is new | First round |
 |-------|---------|-------------|-------------|
-| 1 | Buy tables | Count the guests, and find sizes that add up | 3 wagons of 4, and 2 on foot. Tables: 3 seats for 4 coins, 8 for 8. The purse has 22 |
+| 1 | Buy tables | Count the guests, and find sizes that add up | 3 wagons of 4, and 2 on foot. Tables: 3 seats for 4 coins, 8 for 8. The purse has 20 |
 | 2 | Buy tables and pies | One purse for two needs | 3 boats of 4, and 3 on foot, a slice each. Tables: 4 for 5, 7 for 7. Pies: 5 slices for 4, 8 for 7. The purse has 33 |
 | 3 | Invite | Two sorts of guests who eat differently, to fill 14 seats and share 20 slices | Boats of 2 grown-ups, wagons of 4 children |
 | 4 | Buy, with a twist | Some bring a chair, some don't want pie, some tables are there already, or children eat less | 8 grown-ups and 10 children, a slice each, and 7 of them bring a chair. The purse has 29 |
 | 5 | Both | Plan the whole of it, to beat last year | Last year 10 came. Wagons of 3 grown-ups, boats of 4 children. The purse has 45 |
 
-- HF-30: **No habit wins.** Every level was drawn against players who always do the same: buy only the biggest, only the smallest, only the best value, big ones and a small one for the rest, or the best value and a small one for the rest; invite only grown-ups, only children, one of each in turn, the biggest load first, or those who eat least first. At levels 3 and 4 no one of them wins more than one round in three. At levels 1 and 2 finding the best value and then what fits the rest is the lesson itself, and it may always work. At level 1, where the purse has the most to spare, so does buying only the biggest, most of the time: what tells it from a better plan is what is left (HF-22). At level 5 a player who also shops perfectly for whoever they invite may win often: the shopping is the hard part there.
-- HF-31: **Buying.** 12 to 32 guests come, and up to 28 at the first two levels. The purse has the price of the cheapest plan and a little more: 5 to 8 coins at level 1, 3 to 6 at level 2, and 1 to 3 at level 4. There are always two plans or more that come out right. No price or purse has three digits.
+- HF-30: **No habit wins.** Every level was drawn against players who always do the same: buy only the biggest, only the smallest, only the best value, big ones and a small one for the rest, or the best value and a small one for the rest; invite only grown-ups, only children, one of each in turn, the biggest load first, or those who eat least first. At levels 3 and 4 no one of them wins more than one round in three. At levels 1 and 2 finding the best value and then what fits the rest is the lesson itself, and it may always work. Buying only the biggest wins no more than half of the rounds there. At level 5 a player who also shops perfectly for whoever they invite may win often: the shopping is the hard part there.
+- HF-31: **Buying.** 12 to 32 guests come, and up to 28 at the first two levels. The purse has the price of the cheapest plan and a little more: 2 to 5 coins at level 1, 3 to 6 at level 2, and 1 to 3 at level 4. There are always two plans or more that come out right. No price or purse has three digits.
 - HF-32: **Inviting.** There are one or two ways to fill every seat with enough pie, each with some of both sorts, and at least one other way fills every seat and runs out of pie.
 - HF-33: **The twists of level 4** come up equally often: some bring a chair; some don't want pie; a table or two is there already; grown-ups eat 2 slices and children 1.
 - HF-34: **Level 5 begins gently.** Its festivals are of three grades. In the first, 15 came last year at most, there are at least three ways to win, and more than 5 coins can be left. In the second there are at least two ways, with more than 3 coins to spare. The third may have a single one. A player who has nothing right in a row gets the first, on arriving there or after a miss; the second comes after one right, and the third after three (SH-12).

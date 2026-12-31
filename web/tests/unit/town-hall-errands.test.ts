@@ -108,7 +108,7 @@ describe('the festivals (§4)', () => {
   it('HF-35: start each level with the one the spec gives', () => {
     const [a, b, c, d, e] = LEVELS.map(first) as [Festival, Festival, Festival, Festival, Festival]
     for (const l of [1, 2, 3] as const) expect(ROUNDS.fixed[l]).toBe(FIRST[l])
-    expect([a, b, c, d, e].map((f) => f.purse)).toEqual([22, 33, 0, 29, 45])
+    expect([a, b, c, d, e].map((f) => f.purse)).toEqual([20, 33, 0, 29, 45])
     expect([headsOf(a), headsOf(b), headsOf(d), childrenOf(d), d.chairs]).toEqual([
       14, 15, 18, 10, 7,
     ])
@@ -132,6 +132,12 @@ describe('the festivals (§4)', () => {
         const won = pool.filter((f) => wins(f, player)).length
         expect(won / pool.length, `${String(level)}: ${name}`).toBeLessThanOrEqual(1 / 3)
       }
+    for (const level of [1, 2] as const)
+      expect(
+        ROUNDS.pool(level).filter((f) =>
+          wins(f, SHOPPERS['the biggest of each'] ?? (() => NOTHING)),
+        ).length,
+      ).toBeLessThanOrEqual(ROUNDS.pool(level).length / 2)
     // Buying one size alone is no way through any level.
     for (const level of [1, 2, 4] as const)
       expect(
@@ -271,9 +277,9 @@ describe('the words (§5)', () => {
     const notes = new Set(all.map(({ f }) => words.noteOf(f).replace(/^\d+/, 'n')))
     expect([...notes].sort()).toEqual([
       '',
-      'n of them bring a chair',
-      'n of them don’t want pie',
-      'n of them stay home',
+      'n guests bring a chair',
+      'n guests don’t want pie',
+      'n guests stay home',
     ])
   })
 
@@ -335,28 +341,28 @@ describe('the round (§2)', () => {
     const g = at(1)
     const f = first(1)
     const [small, big] = f.wares as [Festival['wares'][number], Festival['wares'][number]]
-    expect(said(g)).toContain('22 coins')
+    expect(said(g)).toContain('20 coins')
     expect(said(g)).toContain(LABEL.buyHere)
     g.press(NAME.buy(big))
-    expect(said(g)).toContain('14 coins left')
+    expect(said(g)).toContain('12 coins left')
     expect(said(g)).not.toContain(LABEL.buyHere)
     g.press(NAME.buy(big))
     expect(g.work()).toEqual({ buy: [0, 2, 0, 0], ask: [0, 0] })
     // HF-10: it can't be paid for, and nothing changes.
     g.press(NAME.buy(big))
-    expect(said(g)).toContain('That costs 8 coins. You have 6.')
-    expect(g.said()).toBe('That costs 8 coins. You have 6.')
+    expect(said(g)).toContain('That costs 8 coins. You have 4.')
+    expect(g.said()).toBe('That costs 8 coins. You have 4.')
     expect(g.work()).toEqual({ buy: [0, 2, 0, 0], ask: [0, 0] })
     run(4)
     expect(said(g)).not.toContain('That costs')
     g.press(NAME.buy(small))
-    expect(g.said()).toBe('1 table of 3 seats, 2 tables of 8 seats. 2 coins left.')
+    expect(g.said()).toBe('1 table of 3 seats, 2 tables of 8 seats. 0 coins left.')
     g.press(NAME.back(small))
     expect(g.work()).toEqual({ buy: [0, 2, 0, 0], ask: [0, 0] })
     // HF-09: with nothing there, there is nothing to submit.
     g.press(NAME.back(big))
     g.press(NAME.back(big))
-    expect(said(g)).toContain('22 coins')
+    expect(said(g)).toContain('20 coins')
     expect(g.key('Submit').node.disabled).toBe(true)
   })
 
@@ -439,7 +445,7 @@ describe('the round (§2)', () => {
     g.send('up', [3, 390])
     run(0.1)
     expect(g.work()).toEqual(NOTHING)
-    expect(said(g)).toContain('22 coins')
+    expect(said(g)).toContain('20 coins')
   })
 
   it('SH-33: the keyboard goes on to the next thing as one is given back', () => {

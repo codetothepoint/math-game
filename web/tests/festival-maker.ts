@@ -155,7 +155,7 @@ export function keeps(level: Level, f: Festival): boolean {
   if (f.job === 'shop') {
     const best = bestFor(f)
     const spare = f.purse - best.cost
-    const [low, high] = { 1: [5, 8], 2: [3, 6], 3: [0, 0], 4: [1, 3], 5: [0, 0] }[level]
+    const [low, high] = { 1: [2, 5], 2: [3, 6], 3: [0, 0], 4: [1, 3], 5: [0, 0] }[level]
     return (
       heads >= 12 &&
       heads <= (level < 4 ? 28 : 32) &&
@@ -287,7 +287,7 @@ export function draw(level: Level, random: () => number): Festival | null {
     noPie: twist === 'noPie' ? int(4, 11) : 0,
     have: wares.map((_, i) => (twist === 'have' && i === 1 ? int(1, 2) : 0)),
   }
-  const [low, high] = { 1: [5, 8], 2: [3, 6], 4: [1, 3] }[level]
+  const [low, high] = { 1: [2, 5], 2: [3, 6], 4: [1, 3] }[level]
   return done({ ...bare, purse: bestFor(done(bare)).cost + int(low ?? 0, high ?? 0) })
 }
 /** What is new about a festival of level 4 (HF-33). */
@@ -295,7 +295,7 @@ export const twistOf = (f: Festival): string =>
   f.chairs ? 'chairs' : f.noPie ? 'noPie' : f.have.some(Boolean) ? 'here' : 'ages'
 /** The first of each level, chosen by hand to show what is new in it (HF-35). */
 export const FIRST: Readonly<Record<Level, string>> = {
-  1: 'fest-s_3w4+2f1_0.0.0.0.0__3.4.0+8.8.0__22.0',
+  1: 'fest-s_3w4+2f1_0.0.0.0.0__3.4.0+8.8.0__20.0',
   2: 'fest-s_3b4+3f1_0.0.0.1.1__4.5.0+7.7.0_5.4.0+8.7.0_33.0',
   3: 'fest-i__0.0.0.0.0_bg.2.2.9+wc.4.1.9_4.0.2+6.0.1_5.0.0+10.0.2_0.0',
   4: '',
@@ -330,6 +330,9 @@ export function make(
         !(level === 5 && own === grades[0]) &&
         random() > HABIT[level]
       )
+        continue
+      // The easiest habit of all has to fail often from the start.
+      if (level < 3 && wins(f, SHOPPERS['the biggest of each'] as Player) && random() > 0.3)
         continue
       // One load of those who eat most, and children for the rest, would soon be a habit too.
       if (f.job === 'invite' && winsOf(f).every((p) => p.ask[0] === 1) && random() > 0.12) continue

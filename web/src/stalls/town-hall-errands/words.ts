@@ -5,6 +5,7 @@ import {
   bestFor,
   costOf,
   endOf,
+  isRight,
   judge,
   type Festival,
   type Group,
@@ -43,7 +44,7 @@ export const RESULT: Readonly<Record<Result, string>> = {
   more: 'Yes. That’s more than last year.',
   seats: 'Not yet. There aren’t enough seats.',
   pie: 'Not yet. There isn’t enough pie.',
-  neither: 'Not yet. There aren’t enough seats, or enough pie.',
+  neither: 'Not yet. You need more seats and more pie.',
   empty: 'Not yet. Some seats are empty.',
   fewer: 'Not yet. More came last year.',
 }
@@ -94,11 +95,11 @@ export const groupLine = (g: Group): string =>
     : groupLines(g).join(' ')
 export const noteOf = (f: Festival): string =>
   f.away
-    ? `${String(f.away)} of them stay home`
+    ? `${String(f.away)} guests stay home`
     : f.chairs
-      ? `${String(f.chairs)} of them bring a chair`
+      ? `${String(f.chairs)} guests bring a chair`
       : f.noPie
-        ? `${String(f.noPie)} of them don’t want pie`
+        ? `${String(f.noPie)} guests don’t want pie`
         : ''
 /** HF-12: what the shop says when something can't be done. */
 export const CANT = {
@@ -144,11 +145,11 @@ export function whyOf(f: Festival, p: Plan): Why[] {
   if (noPie > 0 && (f.job !== 'shop' || f.child !== f.slices))
     rows.push({ ok: null, text: 'Grown-ups eat 2 slices each, and children 1.' })
   if (how === 'fewer') rows.push({ ok: false, text: `Last year ${String(f.last)} came.` })
-  if (f.job === 'shop' && how === 'happy')
+  if (f.job !== 'invite' && isRight(how))
     rows.push({
       ok: true,
       text:
-        costOf(f, p) === bestFor(f).cost
+        f.job === 'shop' && costOf(f, p) === bestFor(f).cost
           ? 'No other plan costs less.'
           : `You have ${coins(f.purse - costOf(f, p))} left.`,
     })
