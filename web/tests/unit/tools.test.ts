@@ -113,7 +113,10 @@ describe('in every window, over every stall that is built', () => {
           ...g.drawn().filter((it) => all || !it.faint),
           ...LAYERS.flatMap((id) => seen(g, id, true)),
         ]
-        const big = [...Object.values(LABEL), 'Lift'].flatMap((name) => g.all(name))
+        const big = [
+          ...g.big(),
+          ...[...Object.values(LABEL), 'Lift'].flatMap((name) => g.all(name)),
+        ]
         for (const b of row)
           for (const it of [
             ...big.map((q) => ({ words: 'a big button', spot: spotOf(q) })),
@@ -131,7 +134,10 @@ describe('in every window, over every stall that is built', () => {
             say('the calculator is elsewhere')
           // There it lies over Submit as well, and is dragged or put away.
           if (!lowest(window, safe)) {
-            for (const b of [...Object.values(LABEL), ...names].flatMap((it) => g.all(it)))
+            for (const b of [
+              ...g.big(),
+              ...[...Object.values(LABEL), ...names].flatMap((it) => g.all(it)),
+            ])
               if (clash(spotOf(b), p))
                 say(`the calculator is on ${String(b.node.getAttribute('aria-label'))}`)
             for (const it of [...seen(g, 'ui'), ...seen(g, 'board')])
@@ -287,9 +293,16 @@ describe('under the open notepad (TS-59, HS-22)', () => {
     press(CALC)
     expect(layer.open).toBeNull()
     expect(hidden()).toBe(true)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     layer.stall.show(true)
     expect(hidden()).toBe(false)
+    // SH-04: a second tap on Again, which was there a moment ago, opens nothing.
     press(CALC)
+    expect(layer.open).toBeNull()
+    vi.advanceTimersByTime(700)
+    vi.useRealTimers()
+    press(CALC)
+    expect(layer.open).toBe('calc')
     layer.stall.show(false)
     expect(layer.open).toBeNull()
     layer.stop()

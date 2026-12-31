@@ -255,6 +255,7 @@ The owner, Dec 27, on the drawings of all seven: "Okay, these looks good, but I 
 - [x] Vine Wall, Fine Print and Savings Office
 - [x] Timber Lab and Rumor Mill, with the calculator they share
 - [x] Seed Bank and Luthier
+- [x] The Glass Studio in the Vine Wall's place. The owner, Dec 30, on a sketch of it: "I really like this glass cooling game. It's actually kind of challenging. [...] Okay, let's drop the vine wall and replace it with the glass game"
 
 **Gate:** every round of every level proved solvable and with no giveaway (HS-15), nothing that is read touching anything else that is read in any window CR-57 names, and CI green. The Culture Room and World 4 play as before. Then the owner plays them on his phone. Review gate as for every milestone.
 

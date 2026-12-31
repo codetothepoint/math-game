@@ -121,6 +121,8 @@ export interface ShopGame<R extends Round> {
   rest?(): void
   /** What Again starts the same round with, where that isn't from nothing. */
   again?(): unknown
+  /** SH-36: what the big buttons say now, where a shop has better words for one than the frame's own. */
+  called?(): Partial<Readonly<Record<Name, string>>>
 }
 /** What a shop is given. */
 export interface Shop {

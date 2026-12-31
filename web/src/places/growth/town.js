@@ -24,10 +24,10 @@ import { buildStop } from './stop.js'
 // Halflife Hollow (its id is growth): all that stands in it, and where people go
 // (specs/design/world-09/growth/halflife-hollow.md §3).
 
-export function buildTown(R) {
+export function buildTown(R, { calm = false } = {}) {
   const parts = makeParts(R, height, { kit: newKit, sunk: true }),
     { out } = parts
-  const town = { ...parts, R }
+  const town = { ...parts, R, calm }
   Object.assign(town, makeStoneAndGlass(town))
   buildGround(town)
   buildCultureRoom(town)
@@ -47,7 +47,7 @@ export function buildTown(R) {
     grid: GRID,
     /** On the road in front of the Culture Room. */
     start: SQUARE,
-    standing: ['luthier', 'print', 'savings', 'timber', 'rumor', 'seeds', 'vine', 'culture'],
+    standing: ['luthier', 'print', 'savings', 'timber', 'rumor', 'seeds', 'studio', 'culture'],
     /** Where people stop on the way somewhere: along the road, on the terrace, on the walk, by the glasshouse. */
     spots: [
       ...[

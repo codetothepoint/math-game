@@ -274,8 +274,9 @@ describe('where everything is (FP-40)', () => {
         }
       }
   }, 60_000)
-  it('has the longer name of what is on everything in the scene, whatever the paper has room for (FP-23)', () => {
-    for (const [size, safe] of WINDOWS) {
+  it.each(WINDOWS)(
+    'has the longer name of what is on everything in the scene, whatever the paper has room for (FP-23): %j, %j',
+    (size, safe) => {
       const p = planOf(viewOf(size, safe), shapeOf(...size))
       for (const b of BILLS.filter((x) => x.whole)) {
         const [tag] = streetOf(p, b).tags.filter((t) => t.place === 'whole')
@@ -283,8 +284,9 @@ describe('where everything is (FP-40)', () => {
         const [name] = sheetOf(p, b).set.map((s) => s.name.join(' '))
         expect([b.whole?.id, `${b.whole?.id ?? ''}, on everything`]).toContain(name)
       }
-    }
-  })
+    },
+    60_000,
+  )
   it('has level 3’s three houses in the scene, side by side (FP-22)', () => {
     for (const [size, safe] of WINDOWS) {
       const p = planOf(viewOf(size, safe), shapeOf(...size))

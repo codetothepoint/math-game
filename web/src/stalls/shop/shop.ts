@@ -67,8 +67,15 @@ interface Now {
   readonly safe: Edges
 }
 
+/** The least that letters are, in dp. */
+const SMALLEST = 12
 /** SH-04: for so long a result can't be hurried, so that a second tap on Submit doesn't take it away, in seconds. */
 const WHOLE = 0.6
+/**
+ * And for so long after Next or Again, unless the player does something first, nothing is submitted: a second tap there may land on
+ * Submit, in the round that has just come.
+ */
+const FRESH = 0.6
 
 export function openShop<R extends Round>(
   box: HTMLElement,
@@ -152,6 +159,8 @@ export function openShop<R extends Round>(
   let phase: 'play' | 'show' | 'done' = 'play'
   let ready = false
   let moved = false // the player has done something this round
+  /** Seconds until Submit can be pressed in a round that nothing has been done in. */
+  let fresh = 0
   let everMoved = state.met.length > 0
   let laterDay = false
 
@@ -195,6 +204,7 @@ export function openShop<R extends Round>(
   const opening = (): string => game.opening?.() ?? kind.opening
   /** SH-01: the hand has done its work. */
   function begun(): void {
+    fresh = 0
     if (moved || phase !== 'play') return
     moved = everMoved = true
   }
@@ -261,7 +271,7 @@ export function openShop<R extends Round>(
     { capture: true },
   )
   function submit(): void {
-    if (phase !== 'play' || !game.ready()) return
+    if (phase !== 'play' || fresh > 0 || !game.ready()) return
     onKeys = has('submit')
     game.rest?.()
     host.play('press')
@@ -298,6 +308,7 @@ export function openShop<R extends Round>(
       state = visit(state, day()).state
     }
     begin(nextPlay(state, kind.rounds, random), null)
+    fresh = FRESH
     if (onKeys) focusFirst()
   }
 
@@ -445,6 +456,9 @@ export function openShop<R extends Round>(
     }
     while (high(size) > b.h && size > least) size = Math.max(least, size - step)
     if (high(size) > b.h + 3) both = false
+    // A long result in the lowest windows has the smallest letters that anything has.
+    while (settled && high(size) > b.h + 3 && size > SMALLEST / dp)
+      size = Math.max(SMALLEST / dp, size - step)
     const { top, under } = set(size)
     let y = b.y + (b.h - high(size)) / 2
     let out = `<circle ${ring} fill="none" stroke="${ink}" stroke-width="2.4"/>`
@@ -653,6 +667,7 @@ export function openShop<R extends Round>(
         onKeys = has('again')
         host.play('lift')
         begin(again, game.again?.() ?? null)
+        fresh = FRESH
         if (onKeys) focusFirst()
       }
     }),
@@ -684,10 +699,13 @@ export function openShop<R extends Round>(
     const to = (name: Name, usual: Box): Box => (own ? pixels(own[name]) : usual)
     const done = phase === 'done'
     const live = phase === 'play' && game.ready()
+    const called = game.called?.() ?? {}
     // On a later day it starts the level's first round, as Next does.
     const label = (name: Name): string =>
-      name === 'again' && againName && !laterDay ? againName : LABEL[name]
-    keys.again.name(label('again'))
+      name === 'again' && laterDay
+        ? LABEL.again
+        : ((name === 'again' ? againName : null) ?? called[name] ?? LABEL[name])
+    for (const name of ['submit', 'next', 'again'] as const) keys[name].name(label(name))
     const show: readonly (readonly [
       Name,
       Box,
@@ -981,6 +999,7 @@ export function openShop<R extends Round>(
   ready = true
   // This measures the window, which draws everything.
   stage.frame((dt, t) => {
+    fresh = Math.max(0, fresh - dt)
     if (story) return false
     if (lesson) {
       const was = lesson.t
@@ -994,7 +1013,7 @@ export function openShop<R extends Round>(
     const more = game.frame?.(dt, t) ?? false
     const showing = phase === 'show' && !host.calm
     if (dirty || showing) drawPeople(t)
-    return ghost(dt) || more || showing
+    return ghost(dt) || more || showing || fresh > 0
   })
   blinks()
   // The words are measured in the game's own letters, which may come after the first drawing.

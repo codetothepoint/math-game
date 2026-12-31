@@ -43,6 +43,8 @@ const CROSS =
 const FAR = 9
 /** With less of the window in view than this, the phone's keyboard is up. */
 const KEYBOARD = 90
+/** For so long after they come back their buttons do nothing, in ms. */
+const FRESH = 600
 
 export interface ToolsEnv {
   readonly tools: readonly Tool[]
@@ -115,6 +117,8 @@ export function makeTools(under: HTMLElement, env: ToolsEnv): ToolsLayer {
   // ── which is open ──
   let open: Tool | null = null
   let there = true
+  /** They have just come back, to where the last round's big buttons were: a second tap on one of those isn't for them (SH-04). */
+  let fresh = false
   let covered = false
   let menuRight = 4
   const buttons = tools.map((id) => {
@@ -126,6 +130,7 @@ export function makeTools(under: HTMLElement, env: ToolsEnv): ToolsLayer {
     node.setAttribute('aria-controls', id)
     node.innerHTML = PICTURE[id]
     node.addEventListener('click', () => {
+      if (fresh) return
       set(open === id ? null : id)
     })
     find('corner').append(node)
@@ -331,6 +336,12 @@ export function makeTools(under: HTMLElement, env: ToolsEnv): ToolsLayer {
       show(on) {
         // A result that comes by itself, under the open notepad, never takes it out of the player's hands.
         if (!on && open === 'calc') set(null, true)
+        if (on && !there) {
+          fresh = true
+          scope.setTimeout(() => {
+            fresh = false
+          }, FRESH)
+        }
         there = on
         draw()
       },

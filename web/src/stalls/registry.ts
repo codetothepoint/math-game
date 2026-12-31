@@ -165,8 +165,8 @@ export const BUILT_STALLS: readonly BuiltStall[] = [
   },
   {
     world: 9,
-    stall: 'vine-wall',
-    load: () => import('./vine-wall/open.ts'),
+    stall: 'glass-studio',
+    load: () => import('./glass-studio/open.ts'),
     builder: shopBuilder,
   },
   {

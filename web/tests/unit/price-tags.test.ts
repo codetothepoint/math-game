@@ -520,8 +520,9 @@ describe('in every window', () => {
       }
   }, 30_000)
 
-  it('PT-01, PT-10: says what a square is and what a fraction is of, in every window, and it touches nothing', () => {
-    for (const window of ALL)
+  it.each(ALL.map((w) => [w.join(' by '), w] as const))(
+    'PT-01, PT-10: says what a square is and what a fraction is of, in every window, and it touches nothing: %s',
+    (_, window) => {
       for (const level of LEVELS) {
         const check = (g: Stand, when: string): void => {
           const node = g.root.getElementById('art')!
@@ -573,7 +574,9 @@ describe('in every window', () => {
         check(end, 'at the end')
         end.game.stop()
       }
-  }, 30_000)
+    },
+    30_000,
+  )
 
   it('keeps what is made when the window changes in the middle of a drag', () => {
     const g = open(part, { kept: on(1) })

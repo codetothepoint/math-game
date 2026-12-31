@@ -1,6 +1,6 @@
 import { arch, disc, rrect } from '../../drawing/kit.js'
 import { S } from '../world-09/land.js'
-import { C } from '../world-09/look.js'
+import { C, cut, newKit } from '../world-09/look.js'
 import { STALLS, height } from './land.js'
 import { overGable, overLean } from './parts.js'
 // The seven stalls that stand along the road beside the Culture Room (specs/design/world-09/growth/halflife-hollow.md §2, §4). Each has
@@ -648,99 +648,229 @@ function seeds(town) {
   out.serve.seeds = f.w(3.1, 0.4)
 }
 
-/* ---- Vine Wall: out in the open. The vine doubles its height for every step along the trellis, and the rule says how high ---- */
-export const VINE = { w: 3.6, top: 3.2, doublings: 4 }
-export const vine = (t) => VINE.top * 2 ** ((t - 1) * VINE.doublings)
-/** How high the soil is, and the marks of the rule: from there up, so that the vine is 1, 2, 4, 8 and 16 of them high. */
-export const SOIL = 0.12
-export const mark = (n) => SOIL + n * vine(0)
-function vineWall(town) {
-  const { zone, put, solid, vol, stall, out } = town,
-    { sign } = town
+/* ---- Glass Studio: brick, with a tall chimney. What has come out of the kiln stands outside, in the order it did ---- */
+/** The stones that the pieces stand on, from left to right: each is as far above the lowest there can be as 3/4 of the one before. */
+export const STEPS = { n: 6, keeps: 3 / 4, low: 0.42, first: 1.32, wide: 0.42 }
+export const stepTop = (n) => STEPS.low + STEPS.first * STEPS.keeps ** n
+/** From glowing to its own color, as in the game (../../stalls/glass-studio/pieces.ts): [color, line]. */
+const PIECES = [
+  ['#ffb83f', '#7a4a18'],
+  ['#e25a26', '#5a1f1c'],
+  ['#4db5b0', '#17474f'],
+  ['#e58aa8', '#5b2145'],
+  ['#6d8fe0', '#22305f'],
+  ['#a58be0', '#38275f'],
+]
+/** A vase, a bottle, a cup, a bowl, a paperweight and a pitcher, turned: [how far out, how high]. */
+const TURNED = [
+  [
+    [0.07, 0],
+    [0.15, 0.12],
+    [0.15, 0.22],
+    [0.06, 0.38],
+    [0.1, 0.48],
+  ],
+  [
+    [0.12, 0],
+    [0.13, 0.24],
+    [0.05, 0.34],
+    [0.05, 0.5],
+    [0.07, 0.52],
+  ],
+  [
+    [0.1, 0],
+    [0.12, 0.26],
+  ],
+  [
+    [0.07, 0],
+    [0.13, 0.07],
+    [0.18, 0.2],
+  ],
+  [
+    [0.1, 0],
+    [0.16, 0.09],
+    [0.12, 0.2],
+    [0.04, 0.25],
+  ],
+  [
+    [0.1, 0],
+    [0.15, 0.13],
+    [0.08, 0.3],
+    [0.12, 0.42],
+  ],
+]
+/** Where the chimney is, and where the row of stones begins, from the middle of the front. */
+const CHIMNEY = { x: -1.5, z: -1.85, top: 5.9 },
+  RACK = { x: -5.5, z: -0.9 }
+const BRICK = { c: '#b9654f', dark: '#a35443', light: '#cc7c62', ink: '#4f2430' }
+function studio(town) {
+  const { zone, put, solid, vol, stall, left, side, rear, out, R, calm } = town,
+    { sign, win, doorway, backDoor, walls, gable, mend, pipe } = town
   const k = zone(),
-    f = frame('vine', 0),
-    { w } = VINE,
-    h = 3.6
+    [w, d, h, up] = [4.4, 2.6, 2.8, 1.25],
+    f = frame('studio', 1.35, STEP)
+  /** Here and there a brick is darker or lighter than the rest: [x, y] of each. */
+  const bricks = (k, at) => {
+    for (const [i, [x, y]] of at.entries())
+      k.face(rrect(0.36, 0.14, 0.015, 1, x, y), 0.011, i % 3 ? BRICK.dark : BRICK.light)
+  }
   put(f, () => {
-    k.box(0, -0.4, 0, w + 1.7, 0.52, 0.8, { c: C.stone, tc: '#8a6a5a', ...STONE })
-    for (const s of [-1, 1])
-      k.box((s * w) / 2, 0.1, 0, 0.2, h + 0.3, 0.2, { c: C.wood, ink: C.woodI })
-    for (let i = 0; i < 5; i++)
-      k.box(0, 0.6 + i * 0.7, 0, w, 0.09, 0.1, { c: C.wood, ink: C.woodI, w: 0.7 })
-    // an upright for every time it has doubled
-    for (let i = 0; i < 5; i++)
-      k.box(-w / 2 + 0.3 + i * 0.75, 0.12, 0, 0.07, h + 0.1, 0.07, {
-        c: C.wood2,
-        ink: C.woodI,
-        w: 0.6,
-      })
-    const v = Array.from({ length: 27 }, (_, i) => {
-      const t = i / 26
-      return [-w / 2 + 0.3 + t * (w - 0.6), SOIL + vine(t), 0]
-    })
-    // on both sides, so that it is as green from behind
-    for (const z of [0.12, -0.12])
-      k.path(
-        v.map(([x, y]) => [x, y, z]),
-        C.cyp2,
-        2.4,
-      )
-    v.forEach(([x, y], i) => {
-      if (i % 2)
-        for (const s of [-1, 1])
-          k.ball(x + s * 0.05, y + 0.09, s * 0.16, 0.12 + 0.004 * i, {
-            c: i % 4 === 1 ? C.oli2 : C.cyp,
-            ink: C.treeI,
-            n: 7,
-            m: 5,
-            w: 0.6,
-          })
-    })
-    // the rule: read from in front and from behind
-    k.box(w / 2 + 0.45, 0.1, 0, 0.34, h, 0.1, { c: C.white, ...STONE })
-    for (const s of [-1, 1])
-      for (let i = 0; i < 17; i++) {
-        const x = w / 2 + 0.45 - s * 0.16,
-          y = mark(i)
-        k.seg([x, y, s * 0.056], [x + s * (i % 4 ? 0.12 : 0.24), y, s * 0.056], C.ink, 0.7)
-      }
-    // buckets for the watering
-    for (const [x, z] of [
-      [-w / 2 - 0.45, 0.02],
-      [-w / 2 - 0.42, 0.66],
+    walls(k, w, d, h, BRICK.c, { ink: BRICK.ink })
+    gable(k, w, d, h, up, C.slate, { wall: BRICK.c, ink: C.slateI })
+    doorway(k, 'studio', 1.35, 1.25, 2.15, { c: C.slate2, ink: C.slateI, glass: true })
+    // one big window, and in it the kiln with its round door
+    const [x, y, ww, wh] = [-0.85, 0.72, 2.1, 1.5]
+    k.push().move(x, y, 0)
+    k.face(rrect(ww, wh, 0.04, 1, 0, wh / 2), 0.012, '#6a3a34')
+    k.face(rrect(ww - 0.3, wh - 0.12, 0.3, 4, 0, wh / 2 - 0.06), 0.018, BRICK.light)
+    k.slab(disc(0.62, 26, 0, 0.74), 0.018, 0.05, { c: C.steel, ink: C.steelI, w: 0.8 })
+    for (const [r, c] of [
+      [0.5, '#f2762b'],
+      [0.41, '#ff9f35'],
+      [0.29, '#ffc658'],
     ])
-      k.lathe(
-        x,
-        z > 0.5 ? 0 : 0.12,
-        z,
-        [
-          [0.15, 0],
-          [0.21, 0.36],
-          [0.17, 0.36],
-        ],
-        11,
-        { c: C.slate, ink: C.slateI, w: 0.8 },
-      )
-    sign(k, 0, h + 0.12, 0.17, 2.7, 0.54, 'Vine Wall')
-    k.push().ry(PI)
-    sign(k, 0, h + 0.12, 0.17, 2.7, 0.54, 'Vine Wall')
+      k.face(disc(r, 24, 0, 0.74), 0.055 + (0.5 - r) * 0.02, c)
+    // what is in it, as bright as the fire
+    k.face(
+      [
+        [-0.09, 0.52],
+        [0.09, 0.52],
+        [0.16, 0.66],
+        [0.14, 0.78],
+        [0.05, 0.88],
+        [0.1, 0.98],
+        [-0.1, 0.98],
+        [-0.05, 0.88],
+        [-0.14, 0.78],
+        [-0.16, 0.66],
+      ],
+      0.066,
+      '#fff0b8',
+    )
+    k.box(0.68, 0.66, 0.05, 0.12, 0.16, 0.05, { c: C.gold, ink: C.goldI, w: 0.6 })
+    cut(
+      k,
+      rrect(ww + 0.22, wh + 0.22, 0.05, 1, 0, wh / 2),
+      [rrect(ww, wh, 0.04, 1, 0, wh / 2)],
+      -0.02,
+      0.12,
+      { c: C.white, ink: C.stoneI, w: 0.8 },
+    )
+    for (const s of [-1, 1]) k.seg([s * 0.74, 0, 0.1], [s * 0.74, wh, 0.1], C.white, 1.6)
+    k.seg([-0.98, 0.9, 0.11], [-0.8, 1.3, 0.11], '#ffffff', 1)
+    k.seg([0.82, 0.16, 0.11], [0.96, 0.46, 0.11], '#ffffff', 1)
+    k.box(0, -0.2, 0.1, ww + 0.4, 0.11, 0.26, { c: C.white, ink: C.stoneI, edge: 0.4, w: 0.8 })
     k.pop()
+    k.slab(disc(0.26, 16, 0, h + 0.52), -0.02, 0.05, { c: C.stone, ...STONE, w: 0.8 })
+    k.face(disc(0.18, 14, 0, h + 0.52), 0.055, '#ffc658')
+    sign(k, 0.1, 2.46, 0.2, 3, 0.6, 'Glass Studio')
+    bricks(k, [
+      [0.5, 0.62],
+      [0.52, 1.5],
+      [2, 2.2],
+      [-0.9, 3.2],
+      [0.85, 3.16],
+      [-1.98, 2.42],
+    ])
+    side(k, w / 2, (k) => {
+      win(k, 1.45, 0.95, 1, 1.15)
+      bricks(k, [
+        [0.4, 0.7],
+        [2.4, 1.9],
+        [0.5, 2.3],
+        [2.3, 0.8],
+      ])
+      mend(k, [[2.45, 1.3, 0.4, 0.3]])
+    })
+    left(k, w / 2, (k) => {
+      win(k, -0.95, 0.95, 1, 1.15)
+      bricks(k, [
+        [-0.2, 0.7],
+        [-2.4, 2.2],
+        [-0.3, 2.2],
+        [-2.3, 0.8],
+      ])
+    })
+    rear(k, d, (k) => {
+      sign(k, 0.34, 2.86, 0.08, 1.9, 0.4, 'Glass Studio')
+      backDoor(k, 1.15, 0.9, 1.95, C.slate, C.slateI)
+      win(k, -0.25, 1, 1, 1.05)
+      pipe(k, 2, h)
+      bricks(k, [
+        [0.5, 0.7],
+        [1.85, 2.2],
+        [-0.95, 2.6],
+        [0.5, 3.1],
+      ])
+    })
+    // the chimney goes down to the kiln
+    k.push().move(CHIMNEY.x, 0, CHIMNEY.z)
+    k.box(0, -0.3, 0, 1.02, 3.3, 1.02, { c: BRICK.c, ink: BRICK.ink })
+    k.cyl(0, 3.14, 0, 0.62, 0.46, CHIMNEY.top - 3.34, 4, {
+      ...{ c: BRICK.c, ink: BRICK.ink },
+      ...{ turn: PI / 4, round: false },
+    })
+    for (const y of [3.9, 4.9])
+      k.box(0, y, 0, 1.0 - (y - 3.14) * 0.09, 0.07, 1.0 - (y - 3.14) * 0.09, {
+        ...{ c: C.steel, ink: C.steelI, w: 0.6 },
+      })
+    k.box(0, CHIMNEY.top - 0.2, 0, 0.82, 0.2, 0.82, { c: C.stone, ...STONE })
+    k.box(0, CHIMNEY.top, 0, 0.5, 0.05, 0.5, { c: '#3b2430', ink: BRICK.ink, w: 0.6 })
+    k.pop()
+    // what is finished, on its stones
+    for (let n = 0; n < STEPS.n; n++) {
+      const [x, top, [c, ink]] = [RACK.x + (n + 0.5) * STEPS.wide, stepTop(n), PIECES[n]]
+      k.box(x, -0.4, RACK.z, STEPS.wide, top + 0.4, 0.46, {
+        ...{ c: n % 2 ? C.stone2 : C.stone, tc: C.warm },
+        ...STONE,
+        w: 0.8,
+      })
+      k.lathe(x, top, RACK.z, TURNED[n], 12, { c, ink, w: 0.7 })
+      // where the light catches it
+      const [, [r, y]] = TURNED[n]
+      k.seg(
+        [x - r * 0.75, top + y * 0.6, RACK.z + r * 0.8],
+        [x - r * 0.75, top + y * 1.1, RACK.z + r * 0.8],
+        '#ffffff',
+        1,
+      )
+    }
   })
-  solid(f, -w / 2 - 0.85, w / 2 + 0.85, -0.42, 0.42)
-  solid(f, -w / 2 - 0.65, -w / 2 - 0.21, 0.42, 0.87)
-  vol(f, -w / 2, w / 2, -0.1, 0.1, 0.2, h)
-  stall(
-    'vine',
-    'Vine Wall',
-    f,
-    [0, 0.4],
-    [-0.2, 1.7],
-    [-w / 2 - 0.3, w / 2 + 0.7, -0.3, 0.3, h + 0.6],
-  )
-  out.keepers.vine = f.w(1.55, 1.05)
-  out.serve.vine = f.w(1.3, 2.4)
+  // hot air, and what little smoke there is: three puffs that rise, spread and are gone, or hang there
+  const [cx, cz] = f.w(CHIMNEY.x, CHIMNEY.z),
+    puffs = [0, 1 / 3, 2 / 3].map((from) => {
+      const p = newKit()
+      p.ball(0, 0, 0, 0.36, { c: '#fbf3ea', ink: '#b7a3a6', n: 10, m: 6, w: 0.8 })
+      const g = R.build(p, { cast: false, receive: false })
+      out.root.add(g)
+      return { g, from }
+    })
+  out.moving.push((t) => {
+    for (const { g, from } of puffs) {
+      const a = ((calm ? 0.2 : t * 0.11) + from) % 1,
+        size = a < 0.15 ? a / 0.15 : (1 - a) / 0.85
+      g.position.set(cx + a * a * 0.9, f.y + CHIMNEY.top + 0.1 + a * 1.9, cz)
+      g.scale.setScalar(Math.max(0.001, size * (0.5 + a)))
+    }
+  })
+  const r = 0.55
+  solid(f, -w / 2 - 0.1, w / 2 + 0.1, -d - 0.12, 0.24)
+  solid(f, CHIMNEY.x - r, CHIMNEY.x + r, CHIMNEY.z - r, CHIMNEY.z + r)
+  solid(f, RACK.x, RACK.x + STEPS.n * STEPS.wide, RACK.z - 0.25, RACK.z + 0.25)
+  vol(f, -w / 2, w / 2, -d, 0, 0, h)
+  vol(f, -w / 2 + 0.7, w / 2 - 0.7, -d, 0, h, h + up * 0.75)
+  vol(f, CHIMNEY.x - 0.45, CHIMNEY.x + 0.45, CHIMNEY.z - 0.45, CHIMNEY.z + 0.45, 0, CHIMNEY.top)
+  stall('studio', 'Glass Studio', f, [1.35, 0.1], [1.35, 1.75], [-w / 2, w / 2, -d, 0.2, h], {
+    over: [
+      ...overGable(w, d, h, up),
+      [CHIMNEY.x - 0.5, CHIMNEY.x + 0.5, CHIMNEY.z - 0.5, CHIMNEY.z + 0.5, CHIMNEY.top, h],
+    ],
+    ...{ dw: 1.25, dh: 2.15 },
+  })
+  out.keepers.studio = f.w(-1.4, 1)
+  out.serve.studio = f.w(-0.35, 2.05)
 }
 
 export function buildShops(town) {
-  for (const build of [luthier, print, savings, timber, rumor, seeds, vineWall]) build(town)
+  for (const build of [luthier, print, savings, timber, rumor, seeds, studio]) build(town)
 }

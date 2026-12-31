@@ -58,8 +58,8 @@ describe('format', () => {
     { name: 'about' },
     { name: 'world', world: 7 },
     { name: 'town', world: 4, town: 'compass-point' },
-    { name: 'stall', world: 4, town: 'compass-point', stall: 'glass-studio' },
-    { name: 'play', world: 4, town: 'compass-point', stall: 'glass-studio' },
+    { name: 'stall', world: 4, town: 'compass-point', stall: 'stained-glass' },
+    { name: 'play', world: 4, town: 'compass-point', stall: 'stained-glass' },
   ])('round-trips %o', (route) => {
     expect(parse(format(route))).toEqual(route)
   })

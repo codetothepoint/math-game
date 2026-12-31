@@ -197,6 +197,17 @@ export const People9 = (() => {
         st(c, o9, null, INK, 1.4)
       }
     }
+    if (look.goggles) {
+      // pushed up over the brow
+      const x = side ? dir * 5.5 : e * 0.8
+      st(c, 'M-13.4 -9Q0 -14.5 13.4 -9', null, INK, 5.4)
+      st(c, 'M-13 -9Q0 -14.5 13 -9', null, '#6d4038', 2.6)
+      if (!away)
+        for (const u of side ? [0] : [-1, 1]) {
+          st(c, round(x + u * 5.2, -12.4, 4.7, 4.4), look.goggles, INK, 1.8)
+          st(c, round(x + u * 5.2, -12.4, 2.7, 2.5), '#7fb9c2', INK, 1)
+        }
+    }
     if (look.phones) {
       // round the neck
       st(c, 'M-8 13Q-10 20 0 21T8 13', null, look.phones, 2.6)
@@ -327,6 +338,12 @@ export const People9 = (() => {
         hx += side * 3
       }
       limb(c, `M${x0} -84Q${ex} ${ey} ${hx} ${hy - 3}`, 7.5, look.sleeve || look.coat || T)
+      if (look.rolled) {
+        // from the elbow on it is their own arm, and the cloth ends in a roll
+        const [mx, my] = [(x0 + 2 * ex + hx) / 4, (-84 + 2 * ey + hy - 3) / 4]
+        limb(c, `M${mx} ${my}Q${(ex + hx) / 2} ${(ey + hy - 3) / 2} ${hx} ${hy - 3}`, 6, sk, skI)
+        limb(c, `M${mx - 1.5} ${my + 0.6}L${mx + 1.5} ${my - 0.6}`, 8.5, look.sleeve || T)
+      }
       st(c, round(hx, hy, 4), sk, skI, 1.8)
       if (look.cane && u === 1 && !pose.wave) {
         const tip = hx + s * (walk ? g * 6 : 2)
@@ -493,6 +510,20 @@ export const People9 = (() => {
       leg: '#3d5f75',
       hat: '#e4cf9f',
       beard: '#4a3028',
+    },
+    griffith: {
+      name: 'Griffith',
+      skin: 'tan',
+      style: 'bun',
+      hair: '#2b2029',
+      size: 1.05,
+      beard: '#2b2029',
+      top: '#c8704f',
+      rolled: 1,
+      apron: '#8a5a3a',
+      goggles: '#f0b94a',
+      leg: '#3f4a63',
+      boots: '#54403f',
     },
     lise: {
       name: 'Lise',

@@ -7,9 +7,9 @@ Pictures, in `reference/`: `town.png` (the town from its usual view), `culture-r
 It follows `specs/art-direction.md`, `specs/towns-and-stalls.md` §3.3 and `../look.md`.
 
 ## 1. What it is
-The lab town. It lies on a road that winds down into a sheltered hollow, and it grows what the rest of the world is mended with. Everything in it grows or fades by the same share each time: a culture, a vine, savings, a rumor, the carbon in an old beam, the frets of a guitar.
+The lab town. It lies on a road that winds down into a sheltered hollow, and it grows what the rest of the world is mended with. Everything in it grows or fades by the same share each time: a culture, hot glass, savings, a rumor, the carbon in an old beam, the frets of a guitar.
 
-Eight stalls: Fine Print, Savings Office, Culture Room, Timber Lab, Rumor Mill, Seed Bank, Vine Wall and Luthier (`specs/worlds/world-09.yaml`).
+Eight stalls: Fine Print, Savings Office, Culture Room, Timber Lab, Rumor Mill, Seed Bank, Glass Studio and Luthier (`specs/worlds/world-09.yaml`).
 
 ## 2. How it looks
 Old stone with new glass in it. The Culture Room has an arcade several hundred years old, with clear glass set into its arches and lab benches behind. The glasshouse in the middle has half its panes back, the new ones in gold frames. The ground is green, because the Hollow's channel runs again. Walls of layered rock hold the road up on the way down, the same layers as everywhere in Equilibria.
@@ -25,9 +25,9 @@ Each building has one true thing about its trade built into it:
 | Savings Office | A little bank with four columns |
 | Rumor Mill | On its roof, two rows of blocks (§4) |
 | Seed Bank | A steel vault door, in a mound of rock with grass on it |
-| Vine Wall | A trellis with a vine, and a measuring rule beside it. It has no walls or door: its keeper stands in the open |
+| Glass Studio | Small, of brick, with a tall chimney that has a puff of smoke over it, and one big window with the round kiln glowing in it. Beside it a row of stones with finished pieces on them (§4) |
 
-**From behind (proposal)** (AD-10). Every building has windows and a plain back door, a pipe or a bin, new stone in gold where the wall was mended, and its name again. The Luthier has boards drying, and the Seed Bank a low stone front let into its mound. The trellis is as green from behind, and the rule can be read from both sides.
+**From behind (proposal)** (AD-10). Every building has windows and a plain back door, a pipe or a bin, new stone in gold where the wall was mended, and its name again. The Luthier has boards drying, and the Seed Bank a low stone front let into its mound. The Glass Studio stands close to the wall behind it, so its name there is up in its gable.
 
 ## 3. Where things stand
 One unit is a little over a metre. x runs east, z runs south, and (0, 0) is the middle of the Hollow, where its road would end if it ever did. The usual view looks north.
@@ -43,7 +43,7 @@ One unit is a little over a metre. x runs east, z runs south, and (0, 0) is the 
 | Timber Lab | 4 | Outer | (-18.0, -10.4) |
 | Rumor Mill | 5.1 | Inner | (-6.5, 8.5) |
 | Seed Bank | 6 | Inner | (5.3, 7.7) |
-| Vine Wall | 7 | Outer | (12.3, -3.3) |
+| Glass Studio | 7 | Outer | (11.9, -3.2) |
 
 Place 1 has seed beds instead of a stall, and the round flower bed across the road. Every path of the town (TS-03) lies along the one road. Every front is turned at least partly toward the usual view (TS-52), and nothing tall stands right in front of one.
 
@@ -54,7 +54,7 @@ Place 1 has seed beds instead of a stall, and the round flower bed across the ro
 - **The walls** between one turn and the next are a spiral too, one long wall of layered rock. Where people pass along the top of one it has a low stone curb.
 - **The Culture Room's terrace** is 1.75 below the rim. At its east end that is level with the green, so it runs out into it; at the door it is only 0.13 above the road. The ramp there is 3.8 wide and rises about 1 in 20.
 - **The walk along the rim (proposal).** A second way to the terrace, for whoever has come by cable car: from the road's first yards down along the wall to the terrace's west end, 2.6 wide and about 1 in 13. The way to it leaves the road at place -0.87, a few yards from the cable car, level on the rim, and turns in one bend to where the walk goes down, between the wall and the curb. By the road it takes a little over half a minute from the cable car to the Culture Room, and by the walk less than half as long.
-- **The way across (proposal).** Between the Rumor Mill and the Vine Wall, behind the Seed Bank, from place 5.65 to 6.6, between the curb and the Seed Bank's back door. The land there falls as the road does, so the way needs no ramp of its own: it keeps at least 6 from the middle, where that comes to 1 in 12.
+- **The way across (proposal).** Between the Rumor Mill and the Glass Studio, behind the Seed Bank, from place 5.65 to 6.6, between the curb and the Seed Bank's back door. The land there falls as the road does, so the way needs no ramp of its own: it keeps at least 6 from the middle, where that comes to 1 in 12.
 - **The glasshouse** is 8 across, its middle at (-0.2, -2.5), a little north of the town's, which leaves room at its door. Its door faces south.
 - **The channel** comes in from a spring on a mesa in the north-east, on arches, two of its bays in new stone. It ends over the green at place 2.6 and drops into a round basin beside the road, near the Culture Room. The water leaves the channel's end the way it was going, as wide as it ran there, in one smooth curve, and the basin lies straight ahead of it (owner, Dec 27: "so the water fall lines up properly"); on the map the end of every running channel does the same. It gets lower toward the Hollow, and on the rim most of it is too low to go under. One bay there is high enough for anyone, on level ground, so that the channel cuts nobody's way round the rim.
 - **The cable car (proposal)** stops at the rim in the north-west, where the road starts. It hangs over a slot in the ground, so that its floor, the platform and the road are all level, and a gold plate joins the first two. AST-3R rolls straight out onto the platform and turns to look down the road. The line runs on both ways, over two masts each, past the edge of the picture, wherever the view is moved. A board there says "Halflife Hollow" on both sides.
@@ -83,7 +83,7 @@ The town never says any of this.
 - **The seed beds** by the road have 1, 2, 4 and 8 sprouts.
 - **The guitar neck** has its frets where a real one has them. Each is nearer the bridge by the same share, and the twelfth, in gold, is exactly halfway along the string, which ends at the neck's foot.
 - **The Rumor Mill's roof** has two rows of four blocks. One grows by the same amount each time (1, 2, 3, 4) and the other doubles (1, 2, 4, 8).
-- **The Vine Wall's vine** is twice as high at each upright of the trellis as at the one before. The rule beside it is marked from the soil up, so there the vine reads 1, 2, 4, 8 and 16.
+- **The Glass Studio's pieces** stand in the order they came out of the kiln, the first one still glowing. Each stone is as far above the lowest there could be as 3/4 of the one before, which is how glass cools on its own in the game.
 - **Fine Print's bill** has each line shorter, and closer to the next, by the same share.
 - **The round flower bed**: each plant is turned about 137.5 degrees from the one before, which is how a sunflower packs its seeds. Nobody planted the spirals that show in it.
 - **The road's spiral** looks the same however close you come to it, and never quite reaches the middle. It comes as far as the glasshouse's door.
@@ -100,9 +100,10 @@ Named as TS-42 says, cast as AD-08 says. No two people in a world share a name.
 | Timber Lab **(proposal)** | Emmett | Emmett Chappelle, biochemist | A bearded Black man with locs and a green shirt |
 | Rumor Mill **(proposal)** | Otis | Otis Boykin, engineer | An old Black man with white hair. Walks with a cane |
 | Seed Bank **(proposal)** | Chien | Chien-Shiung Wu, physicist | Long black hair over her shoulders, her neck seen between it, a clay red top, a dark skirt |
-| Vine Wall **(proposal)** | Lise | Lise Meitner, physicist | Long fair hair, a green top |
+| Glass Studio **(proposal)** | Griffith | Alan Arnold Griffith, engineer, who worked out in 1920, on glass, why things break where they have the tiniest of cracks ([Wikipedia](https://en.wikipedia.org/wiki/Alan_Arnold_Griffith)) | A big, cheerful brown-skinned man with a full beard and his hair in a knot on top, goggles pushed up, sleeves rolled, a leather apron over rust, boots |
 | Out and about | Percy | Percy Julian, chemist | Works with Ynés, and takes samples at the pond, the basin, the seed beds and the glasshouse. A Black man with short hair, a white coat over gold, headphones round his neck |
 | | Sofya | Sofya Kovalevskaya, mathematician | Auburn braid. Uses a light sports wheelchair, and trains on the road, from the rim to the glasshouse and up again |
-| | Jagadish **(proposal)** | Jagadish Chandra Bose, physicist and botanist, who built an instrument that shows plants growing | An older Bengali man with a grey beard, glasses and a brown coat. Goes from the vine to the sunflowers to the seed beds, and looks for a long time |
+| | Jagadish **(proposal)** | Jagadish Chandra Bose, physicist and botanist, who built an instrument that shows plants growing | An older Bengali man with a grey beard, glasses and a brown coat. Goes from the sunflowers to the seed beds to the pond to the glasshouse, and looks for a long time |
+| | Lise **(proposal)** | Lise Meitner, physicist | Long fair hair, a green top. Lives here, and is one of Fine Print's customers |
 | | Wangari **(proposal)** | Wangari Maathai, biologist, who had tens of millions of trees planted | A Kenyan woman, hair in a bun, a gold top and a green skirt. Looks in at every stall |
 | | Kiyoshi **(proposal)** | Kiyosi Itô, mathematician of how chance adds up over time | A Japanese boy in a blue shirt, never long in one place |

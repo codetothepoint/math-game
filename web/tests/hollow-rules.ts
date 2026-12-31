@@ -45,6 +45,10 @@ export interface Looked<R extends Round> {
   readonly may?: (a: string, b: string | null) => boolean
   /** The windows it is looked at in, where that isn't all of CR-57's. */
   readonly windows?: readonly Size[]
+  /** What the keeper says of a right one and of a miss, where it isn't "Yes. " and "Not yet. " (HS-11). */
+  readonly says?: readonly [right: RegExp, miss: RegExp]
+  /** The names of the button that ends the round, and of the one that gives a miss back, where they aren't the frame's (SH-36). */
+  readonly called?: readonly [submit: RegExp, again: RegExp]
   /** The rounds of a level that are looked at beside the first, each from another of its three steps: with fewer than 3 it is another step in every window. */
   readonly rounds?: number
 }
@@ -57,7 +61,9 @@ export function faults(
 ): string[] {
   const out: string[] = []
   const all = [...seen(g, 'art'), ...seen(g, 'board'), ...seen(g, 'ui')]
-  const buttons = [...Object.values(LABEL), 'Calculator', 'Notepad'].flatMap((name) => g.all(name))
+  const own = g.big()
+  const labels = own.map((b) => b.node.getAttribute('aria-label'))
+  const buttons = [...own, ...['Calculator', 'Notepad'].flatMap((name) => g.all(name))]
   buttons.forEach((a, i) => {
     const name = String(a.node.getAttribute('aria-label'))
     if (Math.min(a.w, a.h) < 48) out.push(`${name} is small`)
@@ -90,7 +96,7 @@ export function faults(
       if (clash(a.spot, b.spot) && !may(a.words, b.words) && !may(b.words, a.words))
         out.push(`"${a.words}" on "${b.words}"`)
     for (const b of bar) if (clash(a.spot, b)) out.push(`"${a.words}" under the bar`)
-    if ((Object.values(LABEL) as string[]).includes(a.words)) return
+    if (labels.includes(a.words)) return
     for (const b of buttons)
       if (clash(a.spot, [b.x, b.y, b.w, b.h]))
         out.push(`"${a.words}" on ${String(b.node.getAttribute('aria-label'))}`)
@@ -99,8 +105,10 @@ export function faults(
 }
 export function nothingTouches<R extends Round>(
   kind: Kind<R>,
-  { right, miss, may, windows, rounds = 3 }: Looked<R>,
+  { right, miss, may, windows, says, called, rounds = 3 }: Looked<R>,
 ): void {
+  const [yes, no] = says ?? [/^Yes\. /, /^Not yet\. /]
+  const [send, back] = called ?? [LABEL.submit, LABEL.again]
   const part = {
     open: (box: HTMLElement, host: Parameters<typeof openShop>[1]) =>
       openShop(box, host, kind as unknown as Kind<Round>),
@@ -130,30 +138,30 @@ export function nothingTouches<R extends Round>(
           some.forEach((round, i) => {
             const fresh = (): Stand =>
               open(part, { window, safe, calm: true, kept: kept(level, round.id) })
-            const end = (g: Stand, way: 'Yes. ' | 'Not yet. '): void => {
-              g.press(LABEL.submit)
+            const end = (g: Stand, way: RegExp): void => {
+              g.press(send)
               run(0.7)
               g.tap([window[0] / 2, window[1] / 2])
               run(0.2)
               // What is looked at is what the shop's test says it is.
-              expect(g.line().startsWith(way), `${round.id}: "${g.line()}"`).toBe(true)
+              expect(g.line(), round.id).toMatch(way)
             }
             const g = fresh()
             look(g, `${round.id} at first`)
             right(g, round)
             run(0.6)
             look(g, `${round.id} before a right one`)
-            end(g, 'Yes. ')
+            end(g, yes)
             look(g, `${round.id} right`)
             g.game.stop()
             const h = fresh()
             miss(h, round, i + nth)
             run(0.6)
             look(h, `${round.id} before a miss`)
-            end(h, 'Not yet. ')
+            end(h, no)
             look(h, `${round.id} missed`)
             // HS-12: and as it is given back.
-            h.press(LABEL.again)
+            h.press(back)
             run(0.6)
             look(h, `${round.id} again`)
             h.game.stop()

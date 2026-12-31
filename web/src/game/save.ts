@@ -81,6 +81,30 @@ export function writeSave({ stands, where: at, ...save }: Save): string {
   return JSON.stringify({ v: VERSION, where, ...save, stand, stands: others })
 }
 
+/**
+ * GF-14: the stalls that were taken out of the game, each with where whoever was in it comes out now: at the door of the stall that
+ * has its place. What it kept is dropped.
+ */
+const GONE: Readonly<Record<string, Stand>> = {
+  // in Halflife Hollow, where the Glass Studio stands
+  'vine-wall': { x: 11.84, z: -0.98, dir: -0.68 },
+}
+function without({ tools, ...save }: Save): Save {
+  const { where: at } = save,
+    stall = at.place === 'town' ? at.stall : null,
+    kept = (all: Readonly<Record<string, string>>): Record<string, string> =>
+      Object.fromEntries(Object.entries(all).filter(([id]) => !Object.hasOwn(GONE, id))),
+    out = stall !== null && Object.hasOwn(GONE, stall) ? GONE[stall] : undefined
+  return {
+    ...save,
+    stalls: kept(save.stalls),
+    aside: kept(save.aside),
+    ...(at.place === 'town' && out
+      ? { where: { ...at, stall: null }, stands: { ...save.stands, [at.town]: out } }
+      : tools && { tools }),
+  }
+}
+
 type Obj = Record<string, unknown>
 function obj(x: unknown): Obj {
   if (typeof x !== 'object' || x === null || Array.isArray(x)) throw new Error('not an object')
@@ -154,13 +178,15 @@ export function readSave(text: string): Save | null {
   try {
     const o = obj(JSON.parse(text))
     if (o['v'] !== VERSION) return null
-    return inPlace({
-      where: where(o['where']),
-      stands: stands(o['stand'], o['stands']),
-      stalls: texts(o['stalls']),
-      aside: texts(o['aside']),
-      ...tools(o['tools']),
-    })
+    return inPlace(
+      without({
+        where: where(o['where']),
+        stands: stands(o['stand'], o['stands']),
+        stalls: texts(o['stalls']),
+        aside: texts(o['aside']),
+        ...tools(o['tools']),
+      }),
+    )
   } catch {
     return null
   }
