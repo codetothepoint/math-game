@@ -134,6 +134,9 @@ export function turnOf(j: Job, w: Work): number | null {
   const i = w.cuts.indexOf(null)
   return i < 0 ? null : i
 }
+/** RO-17: the roll is empty and somebody has no rope yet: one has to be put back. */
+export const stuck = (j: Job, w: Work): boolean =>
+  j.kind === 'roll' && turnOf(j, w) !== null && leftOn(j, w) === 0
 /** The rope each order gets. */
 export const ropesOf = (j: Job, w: Work): number[] =>
   j.kind === 'roll' ? w.cuts.map((c) => c ?? 0) : [sum(w.held) + w.out]

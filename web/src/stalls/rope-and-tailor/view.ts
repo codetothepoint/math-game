@@ -22,12 +22,13 @@ import {
   rollOf,
   ropesOf,
   ROUNDS,
+  stuck,
   turnOf,
   type Job,
   type Work,
 } from './rounds.ts'
 import { result, still, strungOf, type Show } from './show.ts'
-import { CHANGE, footOf, LESSONS, lineOf, NAME, OPENING, openingOf, REAL } from './words.ts'
+import { CHANGE, footOf, LESSONS, lineOf, NAME, OPENING, openingOf, REAL, STUCK } from './words.ts'
 
 const MOST = 3
 const inside = (r: Rect, p: Point, by = 0): boolean =>
@@ -35,7 +36,7 @@ const inside = (r: Rect, p: Point, by = 0): boolean =>
 /** FR-04: so near is on it, in dp. */
 const NEAR = 16
 type Held =
-  | { readonly what: 'rope'; readonly by: number; moved: boolean }
+  | { readonly what: 'rope'; readonly by: number; readonly was: number; moved: boolean }
   | { readonly what: 'button'; readonly at: Rect; press(): void }
 
 function make(shop: Shop): ShopGame<Job> {
@@ -102,9 +103,10 @@ function make(shop: Shop): ShopGame<Job> {
     const job = now()
     const turn = turnOf(job, work)
     const many = job.orders.length > 1
+    const hot = !ended && stuck(job, work)
     pictureGs.forEach(([back, front], i) => {
       const [q, order] = [places()[i], job.orders[i]]
-      if (!q || !order) {
+      if (!q || !order || (p().onCard && !ended)) {
         put(back, '')
         put(front, '')
         return
@@ -121,6 +123,7 @@ function make(shop: Shop): ShopGame<Job> {
             unit: job.unit,
             lit: !many ? null : ended ? (show.down > 0 ? i === show.of : null) : i === turn,
             piece: work.cuts[i] ?? null,
+            hot,
             strung: ended && go > 0 ? strungOf(job, work, show, i) : null,
           },
           !many,
@@ -265,7 +268,7 @@ function make(shop: Shop): ShopGame<Job> {
     placeKeys()
     draw()
     shop.changed()
-    shop.say(said)
+    shop.say(stuck(now(), next) ? `${said} ${STUCK}` : said)
     stage.wake()
   }
   /** The end of the rope to an inch. */
@@ -329,6 +332,7 @@ function make(shop: Shop): ShopGame<Job> {
     return found?.[0] ? { what: 'button', at: found[0], press: found[1] } : null
   }
   const finger: Finger = {
+    atOnce: true,
     down(a) {
       held = null
       if (!can()) return
@@ -341,7 +345,12 @@ function make(shop: Shop): ShopGame<Job> {
       const onGrip = Math.abs(a.x - end) < c.grip + NEAR
       // The roll is as good as the grip while the grip is right beside it.
       if (!onGrip && a.x < c.x0 - c.grip && work.out > 0) return
-      held = { what: 'rope', by: onGrip || a.x < c.x0 ? a.x - end : 0, moved: false }
+      held = {
+        what: 'rope',
+        by: onGrip || a.x < c.x0 ? a.x - end : 0,
+        was: work.out,
+        moved: false,
+      }
       shop.play('lift')
       shop.begun()
       if (!onGrip) pull((a.x - c.x0) / c.k)
@@ -362,8 +371,11 @@ function make(shop: Shop): ShopGame<Job> {
       } else if (h.moved) shop.play('snap')
       stale = true
     },
+    // What was taken away hasn't been done: the rope is as long as before.
     cancel() {
+      const h = held
       held = null
+      if (h?.what === 'rope') pull(h.was)
       stale = true
     },
   }
@@ -382,7 +394,7 @@ function make(shop: Shop): ShopGame<Job> {
       const first = Math.floor(looks() * 40)
       folk = next.orders.map((_, i) => first + i * 5)
     },
-    opening: () => (round ? openingOf(round) : OPENING),
+    opening: () => (!round ? OPENING : stuck(round, work) ? STUCK : openingOf(round)),
     foot: () => (round ? footOf(round) : REAL.foot),
     told: () => (round ? NAME.job(round) : ''),
     work: () => work,

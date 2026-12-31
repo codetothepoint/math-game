@@ -11,6 +11,15 @@ import { kept, open, run, WINDOWS as FIVE, type Stand } from './shop-stand.ts'
 export type Size = readonly [w: number, h: number]
 /** FR-03: every window it names. */
 export const WINDOWS: readonly Size[] = [...Object.values(FIVE), [1000, 900], [900, 1000]]
+/** The lowest phones, on their side and upright. */
+export const LOWS: readonly Size[] = [
+  [640, 360],
+  [800, 360],
+  [740, 360],
+  [667, 375],
+  [568, 320],
+  [320, 568],
+]
 export const { lineOf, NAME, says, sumOf } = words
 export const first = (level: Level): Job => job(level, ROUNDS.fixed[level])
 export function job(level: Level, id: string): Job {

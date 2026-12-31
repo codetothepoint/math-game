@@ -109,10 +109,10 @@ describe('the orders (RO §4)', () => {
     const ids = (l: Level): string[] => ROUNDS.pool(l).flatMap((j) => j.orders.map(says))
     expect(ids(1).sort()).toEqual(
       ['3 feet', '4 feet', '5 feet', '6 feet']
-        .concat([1, 2, 3, 4, 5, 6].map((n) => `${String(n)} 1/2 feet`))
+        .concat([1, 2, 3, 4, 5, 6].map((n) => `${String(n)}\u00a01/2 feet`))
         .sort(),
     )
-    expect(ids(4)).toEqual(expect.arrayContaining(['half a meter', '1 1/2 meters']))
+    expect(ids(4)).toEqual(expect.arrayContaining(['half a meter', '1\u00a01/2 meters']))
     expect(ids(5)).toEqual(expect.arrayContaining(['3 yards', '6 yards', '8 feet', '17 feet']))
   })
 
@@ -147,10 +147,10 @@ describe('the orders (RO §4)', () => {
     expect(lineOf(one, W(32))).toBe('Not yet. It’s 4 inches short.')
     expect(lineOf(one, W(40))).toBe('Not yet. It’s 4 inches too long.')
     expect(lineOf(roll, W(0, [18, 36, 26]))).toBe('Yes. Every rope reaches.')
-    expect(lineOf(roll, W(0, [18, 32, 30]))).toBe('Not yet. The 1 yard rope is 4 inches short.')
+    expect(lineOf(roll, W(0, [18, 32, 30]))).toBe('Not yet. The rope for 1 yard is 4 inches short.')
     expect(lineOf(ribbon, W(141))).toBe('Not yet. It’s 1 centimeter too long.')
     expect(lineOf(job(4, '0.5m'), W(50))).toBe('Yes. Half a meter is 50 centimeters.')
-    expect(lineOf(job(1, '2.5f'), W(30))).toBe('Yes. 2 1/2 feet is 30 inches.')
+    expect(lineOf(job(1, '2.5f'), W(30))).toBe('Yes. 2\u00a01/2 feet is 30 inches.')
   })
 
   it('RO-10: lays an order out in feet or meters, and writes the sum of it', () => {
@@ -324,7 +324,55 @@ describe('the rope (RO-02, RO-03, FR-04)', () => {
     g.send('move', spot(p, 30))
     g.send('cancel', spot(p, 30))
     g.send('move', spot(p, 60))
-    expect(work(g).out).toBe(30)
+    // Nothing was done with it: the rope is as long as it was.
+    expect(work(g).out).toBe(0)
+    const more = stand(1, wide, W(35))
+    more.send('down', spot(p, 35), 'art', { pointerType: 'touch' })
+    more.send('move', spot(p, 50), 'art', { pointerType: 'touch' })
+    expect(work(more).out).toBe(50)
+    more.send('cancel', spot(p, 50), 'art', { pointerType: 'touch' })
+    run(0.5)
+    expect(work(more).out).toBe(35)
+    expect(art(more)).toContain('Your rope35 inches')
+    // A touch on the counter itself, too.
+    more.send('down', spot(p, 70))
+    more.send('cancel', spot(p, 70))
+    expect(work(more).out).toBe(35)
+    // The next one is as good as ever.
+    more.drag(spot(p, 35), spot(p, 36))
+    expect(work(more).out).toBe(36)
+  })
+  it('FR-04: follows from the first movement, however small, and a tap that wobbles is still a tap', () => {
+    const g = stand(1, wide)
+    const p = p1()
+    const { k } = p.counter
+    const touch = { pointerType: 'touch' }
+    const [x, y] = spot(p, 0)
+    expect(k).toBeLessThan(9)
+    g.send('down', [x, y], 'art', touch)
+    g.send('move', [x + k * 0.6, y], 'art', touch)
+    expect(work(g).out).toBe(1)
+    g.send('up', [x + k, y], 'art', touch)
+    const wobble = ([ax, ay]: readonly [number, number]): void => {
+      g.send('down', [ax, ay], 'art', touch)
+      for (const [dx, dy] of [
+        [3, 2],
+        [-2, 4],
+        [1, -3],
+      ] as const)
+        g.send('move', [ax + dx, ay + dy], 'art', touch)
+      g.send('up', [ax + 1, ay - 3], 'art', touch)
+      run(0.1)
+    }
+    const mid = (r: Rect): readonly [number, number] => [r.x + r.w / 2, r.y + r.h / 2]
+    wobble(mid(p.more))
+    expect(work(g).out).toBe(2)
+    wobble(mid(p.less))
+    expect(work(g).out).toBe(1)
+    wobble(spot(p, 50))
+    expect(work(g).out).toBe(50)
+    wobble(spot(p, 50)) // on the grip
+    expect(work(g).out).toBe(50)
   })
 })
 
@@ -381,7 +429,7 @@ describe('one roll for them all (RO-17)', () => {
   it('a miss is shown on the order it is, each that fits has its tick, and the rule is for that one', () => {
     const g = stand(3, window, W(0, [18, 32, 30]))
     settle(g)
-    expect(g.line()).toBe('Not yet. The 1 yard rope is 4 inches short.')
+    expect(g.line()).toBe('Not yet. The rope for 1 yard is 4 inches short.')
     expect(markup(g).split('M-6 0l4.6 5L7 -5.4').length - 1).toBe(1)
     expect(art(g)).toContain('3 × 12 = 36 inches')
     expect(art(g)).toContain('Your rope32 inches')
