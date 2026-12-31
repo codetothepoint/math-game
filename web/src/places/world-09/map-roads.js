@@ -9,8 +9,8 @@ const PI = Math.PI
 export const ROAD = 0.32
 export const EDGING = 0.055
 export const SLOPE = 1 / 12
-/** How high the paving lies on top of a town's rock, over the rock's own edge. */
-const LAID = 0.03
+/** How high the paving lies on top of a town's rock, over the rock's own edge: enough to hide the line that is drawn along that. */
+const LAID = 0.055
 /** How far each side of a road's end turns along the edge of what it comes to. */
 const ROUND = 0.5
 /** From point to point of a curve: too little for a bend to show corners. */
@@ -239,17 +239,46 @@ const ledge = (rock, [turn, end], start, before, to, round = ROUND) => {
   const all = far.at(-1),
     top = rock.y + LAID,
     begin = all - top / SLOPE,
-    high = (i) => Math.max(0, (far[i] - begin) * SLOPE)
-  const flat = road([side.at(-1), into(to)], { step: STEP / 2, end: to })
+    climb = (i) => Math.max(0, (far[i] - begin) * SLOPE)
+  const flat = road([side.at(-1), into(to)], { step: STEP / 2, end: to }),
+    high = (p) => rise(p, top, [to]),
+    // which of its sides is the outer one: the other lies against the rock
+    outer = end > turn ? 0 : 1,
+    corner = flat.mouths.find((m) => m.k === outer).edge,
+    /** How far out from the platform's end a place is. */
+    out = (p) => (p[0] - to.p[0]) * to.d[0] + (p[1] - to.p[1]) * to.d[1],
+    // in under the platform, back to the rock
+    under = (() => {
+      const stop = STOPS[to.id],
+        u = stop.ends[to.side],
+        [a, b, c] = [
+          corner.at(-1),
+          atStop(stop, u * 0.6, DECK.from + 0.06),
+          atStop(stop, u * 0.25, 1.3),
+        ]
+      return Array.from({ length: 8 }, (_, i) => {
+        const t = (i + 1) / 8
+        return [0, 1].map((n) => (1 - t) ** 2 * a[n] + 2 * t * (1 - t) * b[n] + t * t * c[n])
+      })
+    })()
   return {
     ...l,
     /** Its middle on the way up and on top, [x, z, how high]. */
-    up: up.map((p, i) => [...p, high(i)]),
+    up: up.map((p, i) => [...p, climb(i)]),
     // it lies over the rock's edge
-    on: flat.points.map((p) => [...p, rise(p, top, [to])]),
-    top: { ...flat, high: (p) => rise(p, top, [to]) },
-    /** Which of its sides is the outer one: the other lies against the rock. */
-    outer: end > turn ? 0 : 1,
+    on: flat.points.map((p) => [...p, high(p)]),
+    top: { ...flat, high },
+    outer,
+    /** The top of its bank, all along its outer side: up the rock, round the corner at the platform and on under that to the rock. */
+    bank: [
+      ...l.edge[outer].map((p, i) => [...p, climb(i)]),
+      ...flat.edge[outer]
+        .slice(1)
+        .filter((p) => out(p) > OPEN + 0.01)
+        .map((p) => [...p, high(p)]),
+      ...corner.map((p) => [...p, high(p)]),
+      ...under.map((p) => [...p, to.level - 0.1]),
+    ],
     begin,
   }
 }

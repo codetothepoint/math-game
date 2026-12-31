@@ -140,7 +140,7 @@ describe('the stops', () => {
       Math.min(...roads.ROADS.flat().map((q) => Math.hypot(q[0] - p[0], q[1] - p[1])))
     for (const [id, { up }] of Object.entries(roads.RAMPS)) {
       expect(up[0][2]).toBe(0)
-      expect(up.at(-1)[2]).toBeCloseTo(land.ROCKS[id].y, 1)
+      expect(Math.abs(up.at(-1)[2] - land.ROCKS[id].y)).toBeLessThan(0.08)
       expect(near(up[0])).toBeLessThan(0.3)
     }
     expect(near([land.LIFT.x, land.LIFT.z])).toBeLessThan(0.8) // Outlier Butte has a lift
@@ -386,14 +386,63 @@ describe('TS-56: the roads', () => {
         )
         expect(over, name).toEqual([])
       }
-      // and AST-3R rolls from one onto the other without a step, where it goes by road
-      let last = floorAt(...at(1.2, 0))
-      for (let far = 1.2; far > -0.4; far -= 0.02) {
-        const y = floorAt(...at(far, 0))
-        if (id !== 'equations' && id !== 'functions')
-          expect(Math.abs(y - last), `${name}, ${far}`).toBeLessThan(0.006)
-        last = y
-      }
+      // and AST-3R rolls from one onto the other without a step
+      const ramp = roads.RAMPS[id]
+      const way = ramp
+        ? [...ramp.up, ...ramp.on]
+        : Object.values(roads.WAYS).find((w) =>
+            [w.points[0], w.points.at(-1)].some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.2),
+          ).points
+      const last = way.filter((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.5)
+      expect(last.length).toBeGreaterThan(8)
+      last.slice(1).forEach((q, i) => {
+        const run = Math.hypot(q[0] - last[i][0], q[1] - last[i][1])
+        const step = Math.abs(floorAt(q[0], q[1]) - floorAt(last[i][0], last[i][1]))
+        expect(step, `${name} at ${q}`).toBeLessThan(run / 12 + 0.006)
+      })
+      // nothing that lies under the platform shows through it, between its rail and its bench
+      const s = land.STOPS[id]
+      const inner = [
+        [s.ends[0] + 0.02, land.DECK.from + 0.15],
+        [s.ends[1] - 0.02, land.DECK.from + 0.15],
+        [s.ends[1] - 0.02, land.DECK.to - 0.28],
+        [s.ends[0] + 0.02, land.DECK.to - 0.28],
+      ].map(([u, v]) => land.atStop(s, u, v))
+      const through = lines
+        .flat()
+        .filter(([x, z, y]) => y > level - 0.05 && y < level + 0.003 && land.inside(inner, x, z))
+      expect(through, name).toEqual([])
+    }
+  })
+
+  it('lie clear of the rock’s layers as they come up to its top, on a bank that goes back to it', async () => {
+    await open('spaceport')
+    drawn.updateMatrixWorld(true)
+    const paving = seen(roads.WAYS.round.points[60])
+    for (const [id, { up, on, bank }] of Object.entries(roads.RAMPS)) {
+      const { y, line } = land.ROCKS[id]
+      const end = roads.JOINS[id].p
+      const way = [...up.filter((p) => p[2] > y - 0.25), ...on.slice(1)].filter(
+        (p) => Math.hypot(p[0] - end[0], p[1] - end[1]) > 0.4,
+      )
+      expect(way.length).toBeGreaterThan(20)
+      way.slice(1).forEach((p, i) => {
+        const [dx, dz] = [p[0] - way[i][0], p[1] - way[i][1]]
+        const l = Math.hypot(dx, dz)
+        for (const off of [-0.2, 0, 0.2])
+          expect(
+            seen([p[0] - (dz / l) * off, p[1] + (dx / l) * off], p[2] + 0.1),
+            `${id} at ${p}, ${off}`,
+          ).toEqual(paving)
+      })
+      expect(land.inside(line, ...bank[0])).toBe(false)
+      expect(land.inside(line, ...bank.at(-1))).toBe(true)
+      // in one piece
+      bank
+        .slice(1)
+        .forEach((p, i) =>
+          expect(Math.hypot(p[0] - bank[i][0], p[1] - bank[i][1])).toBeLessThan(0.35),
+        )
     }
   })
 

@@ -386,9 +386,9 @@ function pave(k, roads, high) {
     }
 }
 /** The outer side of a road up a rock: its bank is cut through the same layers as everything here. */
-function ledge(k, side, high, e) {
-  const open = ([x, y, z]) => ground(x, z) < y - 0.1
-  const edge = side.map((p, i) => [p[0], high(p, i), p[1]])
+function ledge(k, bank, e) {
+  const open = ([x, y, z]) => ground(x, z) < y - 0.1,
+    edge = bank.map(([x, z, y]) => [x, y, z])
   for (let i = 1; i < edge.length; i++) {
     const [a, b] = [edge[i - 1], edge[i]]
     // on the plain, or on the rock: nothing below it is seen
@@ -407,12 +407,8 @@ function roads(k) {
   // the ways up begin on the plain, and so are part of it there
   const ups = Object.values(RAMPS)
   pave(k, [...Object.values(WAYS), ...ups], (r, p, i) => (r.up ? (r.up[i]?.[2] ?? 0) : rise(p)))
-  for (const { up, edge, top, outer: e } of ups) {
-    ledge(k, edge[e], (_, i) => up[i][2], e)
-    // its first yards on top are still outside the rock, out to the platform
-    const [corner] = top.mouths.filter((m) => m.k === e)
-    ledge(k, top.edge[e], top.high, e)
-    ledge(k, corner.edge, top.high, e)
+  for (const { bank, top, outer } of ups) {
+    ledge(k, bank, outer)
     pave(k, [top], (_, p) => top.high(p))
   }
 }
@@ -609,6 +605,8 @@ function stops(k) {
     // on a town's rock the platform reaches out past the edge, on two brackets
     if (own)
       for (const u of [-0.7, 0.7]) {
+        // a road's bank is under the other end
+        if (Object.values(JOINS).some((j) => j.id === id && j.side === (u > 0 ? 1 : 0))) continue
         const [a, b] = [atStop(s, u, DECK.from + 0.08), atStop(s, u, 1.25)]
         k.rod([a[0], s.level - 0.12, a[1]], [b[0], s.level - 0.75, b[1]], 0.05, 5, STEEL)
       }
@@ -867,13 +865,13 @@ function wild(strip) {
 const beside = (id) => {
   if (!RAMPS[id]) return undefined
   const { up, on } = RAMPS[id],
-    high = ROCKS[id].y
-  return ([x, z]) =>
-    Math.max(
-      ...[...up, ...on].map(([a, b, h]) =>
-        Math.hypot(a - x, b - z) < ROAD + 0.4 ? Math.min(1, (h - high + 0.6) / 0.3) : 0,
-      ),
-    )
+    high = ROCKS[id].y,
+    near = (line, [x, z]) => line.filter(([a, b]) => Math.hypot(a - x, b - z) < ROAD + 0.4)
+  return (p) => [
+    Math.max(0, ...near([...up, ...on], p).map(([, , h]) => Math.min(1, (h - high + 0.6) / 0.3))),
+    // where the road lies on the top, that reaches well in under it
+    near(on, p).length ? 1.05 : 1.012,
+  ]
 }
 
 /** Everything that stands still, and the water that runs. The plants are in strips from west to east, for narrow windows. */

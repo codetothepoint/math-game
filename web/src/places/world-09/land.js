@@ -56,8 +56,8 @@ export const blob = (x, z, a, b, seed, n = 40, j = 0.1) => {
 }
 export const scale = (p, s, cx, cz) => p.map(([x, z]) => [cx + (x - cx) * s, cz + (z - cz) * s])
 /**
- * A mesa, a butte or a bluff: stacked plates, each with a small ledge of its own. flush: for a place on its outline, how much of that
- * ledge is cut off there, from 0 to 1.
+ * A mesa, a butte or a bluff: stacked plates, each with a small ledge of its own. flush: for a place on its outline, how much of the
+ * ledges of its upper layers is cut off there, from 0 to 1, and how wide they are then for the outline's 1.
  */
 export function rock(
   k,
@@ -72,9 +72,10 @@ export function rock(
     wide = layers.map(
       ([, b, , i]) => 1 + (y1 - b) * flare + (i % 3 === 0 ? ledge : 0) + q() * 0.012,
     ),
-    cut = poly.map((p) => flush?.(p) ?? 0)
+    cut = poly.map((p) => flush?.(p) ?? [0, 1])
   layers.forEach(([a, b, c], n) => {
-    const line = poly.map((p, j) => scale([p], lerp(wide[n], wide.at(-1), cut[j]), cx, cz)[0])
+    const off = y1 - b < 0.7 ? 1 : 0,
+      line = poly.map((p, j) => scale([p], lerp(wide[n], cut[j][1], cut[j][0] * off), cx, cz)[0])
     k.plate(line, a - 0.01, b, {
       c: n === layers.length - 1 ? top : c,
       sc: c,

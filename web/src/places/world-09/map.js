@@ -38,8 +38,14 @@ export function floorAt(x, z) {
     if (u > a - (s === STOPS.spaceport ? 1 : 0) && u < b + 1e-6 && v > -0.4 && v < DECK.to)
       return s.level + 0.01
   }
-  for (const { up } of Object.values(RAMPS))
-    for (const [a, b, y] of up) if (y && Math.hypot(a - x, b - z) < ROAD) return y + 0.02
+  for (const { up, on, top } of Object.values(RAMPS)) {
+    const near = (line) => line.reduce((m, p) => (far(p) < far(m) ? p : m)),
+      far = ([a, b]) => Math.hypot(a - x, b - z),
+      [a, b] = [near(up), near(on)]
+    if (Math.min(far(a), far(b)) >= ROAD) continue
+    if (far(b) <= far(a)) return top.high([x, z]) + PAVED + 0.01
+    if (a[2]) return a[2] + PAVED + 0.01
+  }
   if (Math.hypot(x - PORT.x, z - PORT.z) < PORT.r) return 0.035
   // a road goes up a little to a platform on the plain
   return Math.max(Math.max(ground(x, z), PLAIN) + 0.03, rise([x, z], -PAVED) + PAVED + 0.01)

@@ -151,7 +151,9 @@ export const CAR = { hang: 1.98, u: 0.54, v: 0.49, high: 1.43, under: 0.06 }
  * comes in at its end. gate: half of the way aboard, between its two rails. round: its corners.
  */
 export const DECK = { from: 0.62, to: 1.9, wait: 1.17, mid: 1.26, gate: 0.52, round: 0.12 }
-const LOW = 0.06 // how high a platform is above the plain or the rock that it lies on
+// how high a platform is above the plain, and above the rock that it lies on: more there, because the road to it covers the rock's edge
+const LOW = 0.06,
+  UP = 0.08
 /**
  * The stops, in the order of the line round the lake. at: the middle of the car. out: the way from it over its platform. level: the
  * platform's top, which is the car's floor. ends: how far the platform goes along the line, each way.
@@ -163,7 +165,7 @@ export const STOPS = {
   functions: {
     at: [9.56, -4.01],
     out: [0.95, -0.312],
-    level: ROCKS.functions.y + LOW,
+    level: ROCKS.functions.y + UP,
     ends: [-1, 1.2],
   },
   // the one stop with its platform inside the line, toward the lake, where a car doesn't hide it
@@ -171,11 +173,11 @@ export const STOPS = {
   equations: {
     at: [-10.08, -4.15],
     out: [-0.86, -0.51],
-    level: ROCKS.equations.y + LOW,
+    level: ROCKS.equations.y + UP,
     ends: [-1.05, 1.2],
   },
   // at the end of a line of its own, from the other side of the spaceport's platform
-  data: { at: [-17.5, 10.12], out: [-0.95, 0.31], level: ROCKS.data.y + LOW, ends: [-1.2, 1] },
+  data: { at: [-17.5, 10.12], out: [-0.95, 0.31], level: ROCKS.data.y + UP, ends: [-1.2, 1] },
 }
 for (const s of Object.values(STOPS)) {
   const l = Math.hypot(...s.out)
