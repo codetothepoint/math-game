@@ -67,6 +67,22 @@ keepsTheRules(
   { world: 9, cast: People9.CAST, board: true },
 )
 
+it('LU-40: opens in half a phone’s screen too, at every level', () => {
+  for (const window of [
+    [320, 360],
+    [360, 400],
+    [380, 460],
+    [412, 400],
+    [412, 450],
+    [460, 440],
+  ] as const)
+    for (const level of LEVELS) {
+      const g = start(level, window)
+      expect(g.line(), `${String(window)} ${String(level)}`).not.toBe('')
+      g.game.stop()
+    }
+})
+
 describe('the slot (LU-01 to LU-05)', () => {
   it('takes a piece by a drag and by a tap, after what is there, and gives it back', () => {
     const g = start(1)

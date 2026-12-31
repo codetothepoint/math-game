@@ -5,6 +5,8 @@ import { near, type Finger, type Key, type Point } from '../../town-games/stage.
 import { card, lessonsOf, TOWN, wall } from '../shop/hollow.ts'
 import type { Judged, Kind, Layout, Rect, Shop, ShopGame } from '../shop/kind.ts'
 import { goalOf, judge, paper, reachOf } from './fit.ts'
+import { shapeOf } from '../shop/shop.ts'
+import { fit } from '../shop/split.ts'
 import { CM, worth, type Length } from './lengths.ts'
 import { art } from './lessons.ts'
 import { sheet } from './line.ts'
@@ -525,8 +527,16 @@ function make(shop: Shop): ShopGame<LuthierRound> {
 }
 const room = (at: Layout): string => wall(at, '#ecdfcb', '#dcc9ae')
 
+/** LU-40: in half a phone's screen, too low for the bench as it is, everything on it is a little smaller. */
+const benchFit: typeof fit = (w, h, safe) => {
+  const [across, down, ...rest] = fit(w, h, safe)
+  const k = down < 520 && shapeOf(w, h) !== 'wide' ? Math.max(1, 470 / across) : 1
+  return [across * k, down * k, ...rest]
+}
+
 export const LUTHIER: Kind<LuthierRound> = {
   ...TOWN,
+  fit: benchFit,
   name: 'Luthier',
   keeper: ['marie', 'Marie'],
   place: planOf,
