@@ -228,6 +228,7 @@ export function keepsTheRules<R extends Round>(
           g.press(again)
           expect(g.state()['unfinished']).toMatchObject({ id: kind.rounds.fixed[level] })
           play(g)
+          run(0.7) // so that it is no second tap (SH-04)
           g.press(send)
           run(0.7)
           g.tap([window[0] / 2, window[1] / 2]) // a tap hurries it
