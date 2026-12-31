@@ -86,6 +86,12 @@ export const sizeIn = (high: number, most: number): number => Math.min(most, (hi
 export function slotSays(x: number, y: number, s: Slot | null, size: number, ink = MADE): string {
   if (!s || (s.w === null && s.p === null)) return ''
   if (s.p === null) return sign(x, y, String(s.w), size * 1.35, ink)
+  // A 0 that was written stands there. None is needed, and without it nothing is missing.
+  if (s.w === 0)
+    return (
+      sign(x - size * 0.52, y, '0', size * 1.35, ink) +
+      part(x + size * 0.5, y, ...simplest(s.p), size, ink)
+    )
   return inches(x, y, (s.w ?? 0) * 8 + s.p, size, ink)
 }
 /** Words in as few rows as fit in `w`, the block's middle at x, y. */

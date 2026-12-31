@@ -239,6 +239,8 @@ export interface Line {
   /** All of it, and its slot. */
   readonly all: Rect
   readonly slot: Rect
+  /** The middle of its ribbon, right before its letter. */
+  readonly pin: Point
 }
 export interface Book {
   readonly all: Rect
@@ -350,11 +352,11 @@ function standIn(r: Rect, n: number, high: readonly number[]): Stand {
 export function plotIn(room: Rect, asks = true): Plot {
   const side = clamp(room.w * 0.05, 17, 40)
   const step = Math.min((room.w - 2 * side) / 16, 54)
-  // Two on neighboring marks are beside each other, and three on one mark have room for a flag over them.
-  const w = clamp(step - 2, 17, 44)
+  // Two on neighboring marks have room between them, and three on one mark have room for a flag over them.
+  const w = clamp(step - Math.max(5.5, step * 0.17), 14, 44)
   // The heading, a flag where letters are brought, three letters, and the line with its numbers.
   const [head, flags, axis] = [44, asks ? 52 : 14, 90]
-  const h = clamp(Math.min(w * 1.95, (room.h - head - flags - axis - POINT) / 3 - 2), 26, 62)
+  const h = clamp(Math.min((w + 3) * 1.95, (room.h - head - flags - axis - POINT) / 3 - 2), 26, 62)
   const need = head + flags + 3 * (h + 2) + POINT + axis
   // The sheet is no higher than that takes, and a little more.
   const high = Math.min(room.h, need + 44)
@@ -421,6 +423,7 @@ function bookIn(all: Rect, f: Fair): Book {
     return {
       all: line,
       slot: rect(line.x + PLANT + gap, line.y + (h - slotH) / 2, slotW, slotH),
+      pin: { x: line.x + PLANT - 24, y: line.y + h / 2 },
     }
   })
   return { all, lines, heads: null }
@@ -438,9 +441,13 @@ function stripsIn(all: Rect, f: Fair): Book {
   const two = top + head + a + 5
   const lines = f.heights.map((_, i) => {
     const [k, y, h] = i < f.given ? [i, top + head, a] : [i - f.given, two + head, b]
-    const line = rect(x + k * each, y, each - 6, h)
+    const line = rect(x + k * each, y, each - 3, h)
     const slotH = Math.min(h - 6, 48)
-    return { all: line, slot: rect(line.x + 26, y + (h - slotH) / 2, 56, slotH) }
+    return {
+      all: line,
+      slot: rect(line.x + 37, y + (h - slotH) / 2, 47, slotH),
+      pin: { x: line.x + 7, y: y + h / 2 },
+    }
   })
   return { all, lines, heads: [top + head / 2, two + head / 2] }
 }
@@ -459,14 +466,14 @@ function prizesIn(r: Rect, f: Fair, set: Set, ledger: Rect): Pick<Plan, 'prizes'
     }
   }
   if (f.level === 5) {
-    const w = ledger.w * 0.598
+    const w = ledger.w * 0.572
     const h = (ledger.h - 8) / 2
     const own = rect(ledger.x + w + 8, ledger.y, ledger.w - w - 8, ledger.h)
     return {
       sums: [0, 1].map((i) => {
         const all = rect(ledger.x, ledger.y + i * (h + 8), w, h)
         const slotH = Math.min(h - 12, 44)
-        return { all, slot: rect(all.x + 92, all.y + (h - slotH) / 2, 56, slotH) }
+        return { all, slot: rect(all.x + 91, all.y + (h - slotH) / 2, 54, slotH) }
       }),
       prizes: [{ card: own, all: own, at: { x: own.x + own.w / 2, y: own.y + 21 }, k: 0.64 }],
     }

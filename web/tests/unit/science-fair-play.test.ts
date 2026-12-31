@@ -1,6 +1,6 @@
 // Science Fair in somebody's hands (specs/stalls/w04-science-fair.md §2 and §3, specs/stalls/w04-fair-shops.md FR-02 to FR-04).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { markX, middle, right } from '../../src/stalls/science-fair/plan.ts'
+import { markX, middle } from '../../src/stalls/science-fair/plan.ts'
 import { hookOf } from '../../src/stalls/science-fair/plants.ts'
 import { winners } from '../../src/stalls/science-fair/rounds.ts'
 import { badgeAt, seats } from '../../src/stalls/science-fair/plot.ts'
@@ -129,10 +129,9 @@ describe('the ruler and the ledger (SN-02, SN-03, SN-06)', () => {
     // From the plant that has it, by its rosette, and let go nowhere: it stays (FR-04).
     g.press(NAME.plant(3))
     run(1.5)
-    const line = p.book.lines[2]!.all
     pull(
       g,
-      px({ x: right(line) - 5, y: line.y + 6 }),
+      px(p.book.lines[2]!.pin),
       px({ ...middle(p.book.lines[1]!.all), y: middle(p.book.lines[1]!.all).y + 26 }),
     )
     expect(work(g).pins).toEqual([0, 1])
@@ -192,7 +191,8 @@ describe('the line plot (SN-16, SN-17)', () => {
     const tile = px(cell(0))
     const over = { x: markX(p.plot, 12) + p.plot.step * 0.4, y: p.plot.y - 50 }
     pull(g, tile, px(over), {}, false)
-    // While it is held a flag names the mark: 1 1/2.
+    // While it is held a flag names the mark: 1 1/2, and its place there is outlined.
+    expect(art(g)).toContain('stroke-dasharray="5 4"')
     const flag = inkOf(g.root.getElementById('art')!)
       .slice(-4)
       .map((t) => t.words)
@@ -202,7 +202,7 @@ describe('the line plot (SN-16, SN-17)', () => {
     expect(work(g)).toMatchObject({ tab: 'plot', plot: [12, null, null, null, null, null] })
     g.press(NAME.letter(2))
     g.press(NAME.mark(2, 12))
-    const [a, , c] = seats(p.plot, work(g).plot)
+    const [a, , c] = seats(p.plot, work(g).plot, work(g).order)
     expect(c!.x).toBe(a!.x)
     expect(a!.y - c!.y).toBeGreaterThanOrEqual(p.plot.h)
     pull(g, px(c!), px({ x: markX(p.plot, 11), y: p.plot.y - 40 }))
@@ -235,13 +235,62 @@ describe('the line plot (SN-16, SN-17)', () => {
     }
   })
 
+  it('a letter goes on top of those that are there, in the place that is outlined and that it doesn’t cover', () => {
+    for (const window of Object.values(SEVEN)) {
+      const { g, p, px } = at(3, window)
+      g.press('Line plot')
+      // C first, and then A and nobody else.
+      g.press(NAME.letter(2))
+      g.press(NAME.mark(2, 12))
+      const cell = px(middle(p.tray!.cells[0]!.tile))
+      pull(g, cell, px({ x: markX(p.plot, 12), y: p.plot.y - 6 }), {}, false)
+      const dashed = [...g.root.querySelectorAll('#art rect')].find(
+        (r) => r.getAttribute('stroke-dasharray') === '5 4',
+      )!
+      const y = Number(dashed.getAttribute('y'))
+      const held = [...g.root.querySelectorAll('#art text')].filter((t) => t.textContent === 'A')
+      const by = held.at(-1)!.closest('g[transform*="scale(1.08)"]')!.getAttribute('transform')!
+      const low = Number(/translate\(\S+ (\S+)\)/.exec(by)![1]) + p.plot.h * 0.54
+      expect(low, String(window)).toBeLessThan(y)
+      g.send('up', px({ x: markX(p.plot, 12), y: p.plot.y - 6 }))
+      run(0.5)
+      expect(work(g).order.slice(-2)).toEqual([2, 0])
+      const [a, , c] = seats(p.plot, work(g).plot, work(g).order)
+      expect(a!.y).toBeLessThan(c!.y)
+      expect(a!.y - p.plot.h / 2).toBeCloseTo(y, 0)
+      g.game.stop()
+    }
+  })
+
+  it('who has gone to the plot leaves its row in the tray, with its height; so do they all', () => {
+    for (const window of Object.values(SEVEN)) {
+      const { g, p, px } = at(3, window)
+      g.press('Line plot')
+      const inches = (): number =>
+        inkOf(g.root.getElementById('art')!).filter((t) => t.words === 'inches').length
+      const ticks = (): number => art(g).split('#5d7387').length - 1
+      expect([inches(), ticks()]).toEqual([3, 0])
+      g.press(NAME.letter(1))
+      g.press(NAME.mark(1, 16))
+      expect([inches(), ticks()]).toEqual([3, 1])
+      // It is taken from the plot, not from there.
+      const was = work(g)
+      pull(g, px(middle(p.tray!.cells[1]!.tile)), px({ x: markX(p.plot, 9), y: p.plot.y - 60 }))
+      expect(work(g).plot).toEqual(was.plot)
+      g.press('Measure')
+      solve(g, { pins: [] })
+      expect([inches(), ticks()]).toEqual([6, 6])
+      g.game.stop()
+    }
+  })
+
   it('the ribbon waits for the last letter; to and fro loses nothing, and a letter that goes home leaves its ribbon', () => {
     const { g, f, p, px } = at(3, SEVEN.wide)
     const cover = (): boolean => art(g).includes('rgba(190,224,246,.08)')
     const words = (): string => art(g)
     solve(g, { pins: [] })
     expect(cover()).toBe(false)
-    expect(words()).toContain('Every letter is on the plot.')
+    expect(words()).toContain('Every letter is on the plot<')
     const spots = seats(p.plot, f.heights)
     pull(g, px(spots[3]!), px(middle(p.tray!.cells[3]!.tile)))
     expect(work(g).plot[3]).toBeNull()
@@ -334,5 +383,56 @@ describe('the line plot (SN-16, SN-17)', () => {
     expect(g.key('Submit').node.disabled).toBe(true)
     write(g, 5)
     expect(g.key('Submit').node.disabled).toBe(false)
+    // With a 0 before it, that stands there too.
+    const zeros = (): number =>
+      inkOf(g.root.getElementById('art')!).filter((t) => t.words === '0').length
+    expect(zeros()).toBe(1)
+    g.press(NAME.whole(0))
+    expect(zeros()).toBe(2)
+    g.press('Submit')
+    run(14)
+    expect(g.line()).toMatch(/^Yes\. /)
+  })
+
+  it('SN-17: first the ribbon glows and then the box, never both', () => {
+    const { g, f } = at(4, SEVEN.wide)
+    solve(g, { pins: [], sum: [0, -5] })
+    run(0.5)
+    const glows = (): boolean[] => [
+      /fill="#ffc93c"[^>]*opacity="(0\.[4-9]|1)/.test(art(g)),
+      art(g).includes('rgba(255,201,60,.55)'),
+    ]
+    expect(glows()).toEqual([true, false])
+    g.press(NAME.ribbon(f, 0))
+    g.press(NAME.give(f, 0, 4))
+    run(0.5)
+    expect(glows()).toEqual([false, true])
+  })
+})
+
+describe('the teams (SN-18)', () => {
+  it('both cards light as the ribbon is picked up, by a finger or a tap, and the one under it more', () => {
+    const { g, p, px } = at(5, SEVEN.wide)
+    const lit = (): number =>
+      p.sums.filter(({ all: r }) =>
+        [...g.root.querySelectorAll('#art rect')].some(
+          (q) =>
+            q.getAttribute('fill') === '#ffc93c' &&
+            Math.abs(Number(q.getAttribute('x')) - r.x + 5) < 0.2 &&
+            Math.abs(Number(q.getAttribute('y')) - r.y + 5) < 0.2,
+        ),
+      ).length
+    solve(g, { pins: [] })
+    expect(lit()).toBe(0)
+    const from = px(p.prizes[0]!.at)
+    press(g, p.prizes[0]!.all, px)
+    expect(lit()).toBe(2)
+    press(g, p.prizes[0]!.all, px)
+    expect(lit()).toBe(0)
+    pull(g, from, [from[0] + 6, from[1] + 12], {}, false)
+    expect(lit()).toBe(2)
+    pull(g, from, px(middle(p.sums[1]!.all)))
+    expect(work(g).pins).toEqual([1])
+    expect(lit()).toBe(0)
   })
 })

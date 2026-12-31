@@ -2,7 +2,7 @@
 // SN-02).
 import { box, oval, path, word } from '../../town-games/draw.ts'
 import type { Rect } from '../shop/kind.ts'
-import { at, card, DARK, fade, GLOW, n, RED, rows, SOFT } from './pen.ts'
+import { at, card, DARK, fade, GLOW, n, RED, rows } from './pen.ts'
 import { BASE, POT, right, type Bench, type Plan, type Stand } from './plan.ts'
 import { SIGN } from './words.ts'
 
@@ -278,7 +278,7 @@ export function tabsArt(
               )
               .join('')
       const small = r.w < 100
-      const ink = on || (next && i === 1) ? DARK : SOFT
+      const ink = on || (next && i === 1) ? DARK : '#5e3a1a'
       const said = !small
         ? word(ix + 20 + (size * 4.4) / 2, iy + size * 0.33, size, name, ink)
         : i === 0
@@ -295,10 +295,10 @@ export function tabsArt(
               more: `opacity="${glows.toFixed(2)}"`,
             })
           : '') +
-        box(r.x, r.y + 5, r.w, r.h - 3, 12, { fill: on ? '#8a5426' : '#9a8877', w: 0 }) +
+        box(r.x, r.y + 5, r.w, r.h - 3, 12, { fill: '#8a5426', w: 0 }) +
         box(r.x, r.y, r.w, r.h - 3, 12, {
-          fill: on ? '#fffdf4' : next && i === 1 ? '#fff0b0' : '#eadcc4',
-          ink: on ? '#8a5426' : next && i === 1 ? '#d58a00' : '#a08a72',
+          fill: on ? '#fffdf4' : next && i === 1 ? '#fff0b0' : '#f2d9b0',
+          ink: on ? '#8a5426' : next && i === 1 ? '#d58a00' : '#8a5426',
           w: next && i === 1 ? 4 : 3,
         }) +
         (small && i === 0 ? '' : icon) +

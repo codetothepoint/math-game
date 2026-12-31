@@ -185,7 +185,7 @@ export const playsByFinger = (names: readonly string[]): void => {
               expect(work(g).plot[i], `letter ${String(i)}`).toBe(h)
             })
           winners(f).forEach((who, r) => {
-            const seat = seats(p.plot, work(g).plot)[who]
+            const seat = seats(p.plot, work(g).plot, work(g).order)[who]
             const to =
               level === 5
                 ? middle(sure(p.sums[who]).all)

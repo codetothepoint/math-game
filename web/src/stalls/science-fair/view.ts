@@ -10,7 +10,6 @@ import { BASE, fit, growing, markX, place, plan, POINT, rect, right, type Plan }
 import { KINDS, hookOf, POTS, type Look, type Pose, type Size } from './plants.ts'
 import { badgeAt, nearest } from './plot.ts'
 import { PICTURES } from './real.ts'
-import { buttonAt } from './ribbon.ts'
 import { room } from './room.ts'
 import { INCH, LETTERS, ROUNDS, winners, type Fair } from './rounds.ts'
 import {
@@ -468,7 +467,7 @@ function make(shop: Shop): ShopGame<Fair> {
     }
     const out: Point[] = []
     const line = m.tab === 'stand' ? q.book.lines[who] : undefined
-    if (line) out.push(buttonAt(line.all))
+    if (line) out.push(line.pin)
     if (m.tab === 'plot') {
       const seat = badgeAt(seatsNow(seen(), q), who, q.plot)
       if (seat) out.push(seat)

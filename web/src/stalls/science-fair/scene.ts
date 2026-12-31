@@ -14,9 +14,19 @@ import {
 import { bookArt, padArt, trayArt, type LineLook } from './book.ts'
 import { goat } from './goat.ts'
 import { at, away, CUT, n, patch } from './pen.ts'
-import { BASE, foot, markX, rect, type Plan, type Sum } from './plan.ts'
+import { BASE, foot, markX, POINT, rect, type Plan, type Sum } from './plan.ts'
 import { contestant, hookOf, POTS, type Look, type Pose } from './plants.ts'
-import { flag, landing, letterArt, lettersArt, paperArt, seatBadge, seats } from './plot.ts'
+import {
+  flag,
+  flagBeside,
+  landing,
+  letterArt,
+  lettersArt,
+  paperArt,
+  seatBadge,
+  seatOver,
+  seats,
+} from './plot.ts'
 import { hueOf, prizeCard, rosette, teamCard, wonCard } from './ribbon.ts'
 import { INCH, LETTERS, type Eighths, type Fair } from './rounds.ts'
 import { forWhom, teamOf } from './words.ts'
@@ -44,11 +54,11 @@ export const standSpot = (p: Plan, looks: readonly Look[], i: number, given: num
 }
 export const rulerSpot = ({ bench }: Plan): Spot => ({ ...bench.rim, inch: bench.inch })
 
-/** Where the ribbon hangs on a team's card: over its corner, clear of its words. */
-export const teamBadgeAt = ({ all }: Sum): Point => ({
-  x: all.x + all.w - (all.w > 300 ? 11 : 0),
-  y: all.y + (all.w > 300 ? 17 : 9),
-})
+/** Where the ribbon hangs on a team's card: at its left edge, before the team's name, or at the end of a long one. */
+export const teamBadgeAt = ({ all }: Sum): Point =>
+  all.w > 300
+    ? { x: all.x + all.w - 11, y: all.y + 17 }
+    : { x: all.x - 4, y: all.y + all.h / 2 - 7 }
 
 export type Held = {
   readonly what: 'plant' | 'letter' | 'ribbon'
@@ -82,7 +92,14 @@ export const seatsNow = (s: Seen, p: Plan): (Point | null)[] =>
   seats(
     p.plot,
     s.work.plot.map((h, i) => (s.held?.what === 'letter' && s.held.i === i ? null : h)),
+    s.work.order,
   )
+
+/** Where a letter in hand would stand: on those that are over that mark already. */
+export function landsAt({ held, over, work }: Seen, p: Plan): Point | null {
+  if (held?.what !== 'letter' || over === null) return null
+  return seatOver(p.plot, over, work.plot.filter((h, i) => h === over && i !== held.i).length)
+}
 
 export function makeScene(stage: Stage, root: SVGGElement) {
   const layer = (): SVGGElement => stage.group(root)
@@ -206,11 +223,11 @@ export function makeScene(stage: Stage, root: SVGGElement) {
                 : seatBadge(spots, who, p.plot, hueOf(s.fair, k)),
             )
             .join('')
-    const h = s.held?.what === 'letter' ? s.over : null
+    const to = landsAt(s, p)
     put(
       paper,
       paperArt(p.plot) +
-        (h === null ? '' : landing(p.plot, h, p.plot.paper.y + 44)) +
+        (to === null ? '' : landing(p.plot, to, p.plot.paper.y + 44)) +
         letters +
         ribbons,
     )
@@ -229,9 +246,14 @@ export function makeScene(stage: Stage, root: SVGGElement) {
             teamOf(fair, i),
             v,
             on,
-            s.held?.what === 'ribbon' && s.over === i,
+            s.held?.what === 'ribbon' && s.over === i
+              ? 'would'
+              : s.held?.what === 'ribbon' || s.picked?.what === 'ribbon'
+                ? 'can'
+                : 'no',
           )
-        : wonCard(sum, v, on)
+        : // One thing at a time: it waits for the ribbon before it is lit.
+          wonCard(sum, v, on && work.pins.every((who) => who !== null))
     })
     const looks = fair.heights.map((_, i): LineLook => {
       const given = i < fair.given ? (fair.heights[i] ?? null) : null
@@ -257,7 +279,12 @@ export function makeScene(stage: Stage, root: SVGGElement) {
             p.tray,
             fair.heights.map((_, i) => ({
               height: lineOf(fair, work, i),
-              gone: work.plot[i] !== null || (s.held?.what === 'letter' && s.held.i === i),
+              where:
+                s.held?.what === 'letter' && s.held.i === i
+                  ? 'hand'
+                  : work.plot[i] !== null
+                    ? 'plot'
+                    : 'here',
               picked: s.picked?.what === 'letter' && s.picked.i === i,
             })),
           )
@@ -291,7 +318,12 @@ export function makeScene(stage: Stage, root: SVGGElement) {
     const who = s.work.pins[0]
     const sum = s.fair.level === 5 && who !== null && who !== undefined ? p.sums[who] : undefined
     if (!sum || s.held?.what === 'ribbon') return ''
-    return at(teamBadgeAt(sum).x, teamBadgeAt(sum).y, rosette('gold'), 0.58)
+    return at(
+      teamBadgeAt(sum).x,
+      teamBadgeAt(sum).y,
+      rosette('gold'),
+      sum.all.w > 300 ? 0.58 : 0.54,
+    )
   }
   function drawGoat(s: Seen, p: Plan): void {
     if (s.fair.level !== 5) {
@@ -324,7 +356,12 @@ export function makeScene(stage: Stage, root: SVGGElement) {
     // Over the plot it says which mark it is over.
     const over = s.over
     const x = markX(p.plot, over ?? INCH)
-    const top = held.at.y - p.plot.h / 2
+    // It never covers its place: it is held over that, and under the heading.
+    const to = landsAt(s, p)
+    const { h, paper: sheet } = p.plot
+    const clear = to ? Math.max(to.y - h * 1.04 - POINT - 2, sheet.y + 46 + h / 2) : Infinity
+    const y = Math.min(held.at.y, clear)
+    const top = y - p.plot.h / 2
     // It is as big as in the tray at first, and as big as on the plot by the time it is there.
     const cell = p.tray?.cells[held.i]
     const t = p.tray ? Math.min(1, away(p.tray.all, held.at) / 50) : 1
@@ -339,20 +376,22 @@ export function makeScene(stage: Stage, root: SVGGElement) {
       heldG,
       at(
         held.at.x,
-        held.at.y,
+        y,
         letterArt(s.fair, { ...p.plot, w: own.w, h: own.h }, held.i, false, true),
         1.08,
       ) +
         (over === null
           ? ''
-          : at(
-              held.at.x - x,
-              0,
-              flag(
-                { h: over, y: top - 3 },
-                { ...p.plot, paper: { ...p.plot.paper, x: p.plot.paper.x - held.at.x + x } },
-              ),
-            )),
+          : top - 53 < sheet.y + 42
+            ? flagBeside(over, held.at.x, y, p.plot)
+            : at(
+                held.at.x - x,
+                0,
+                flag(
+                  { h: over, y: top - 3 },
+                  { ...p.plot, paper: { ...p.plot.paper, x: p.plot.paper.x - held.at.x + x } },
+                ),
+              )),
     )
     heldG.setAttribute('transform', 'translate(0 0)')
   }

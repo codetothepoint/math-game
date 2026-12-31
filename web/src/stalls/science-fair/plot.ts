@@ -10,13 +10,21 @@ import { LETTERS, type Eighths, type Fair } from './rounds.ts'
 import { SIGN } from './words.ts'
 
 /** Where a letter stands: over its mark, on those that stand there already. */
-export function seats(p: Plot, plot: readonly (Eighths | null)[]): (Point | null)[] {
+export function seats(
+  p: Plot,
+  plot: readonly (Eighths | null)[],
+  order: readonly number[] = plot.map((_, i) => i),
+): (Point | null)[] {
   return plot.map((h, i) => {
     if (h === null) return null
-    const under = plot.slice(0, i).filter((k) => k === h).length
-    return { x: markX(p, h), y: p.y - POINT - p.h / 2 - under * (p.h + 2) }
+    return seatOver(p, h, order.slice(0, order.indexOf(i)).filter((k) => plot[k] === h).length)
   })
 }
+/** The place over a mark that has so many letters already. */
+export const seatOver = (p: Plot, h: Eighths, under: number): Point => ({
+  x: markX(p, h),
+  y: p.y - POINT - p.h / 2 - under * (p.h + 2),
+})
 /** The mark nearest a point, wherever that is over the paper. */
 export const nearest = (p: Plot, x: number): Eighths =>
   Math.max(8, Math.min(24, 8 + Math.round((x - p.x) / p.step)))
@@ -70,6 +78,19 @@ export function flag({ h, y }: Flag, p: Plot, ink = '#d58a00'): string {
     inches(left + w / 2, y - 30, h, size, GIVEN)
   )
 }
+/** The same beside a letter whose middle is at x, y, where over it there is no room under the heading. */
+export function flagBeside(h: Eighths, x: number, y: number, p: Plot): string {
+  const [ink, size] = ['#d58a00', 17]
+  const w = inchesWide(h, size) + 14
+  const s = h > 16 ? -1 : 1
+  const from = x + s * (p.w / 2 + 2)
+  const mid = from + s * (12 + w / 2)
+  return (
+    path(`M${n(from)} ${n(y)}h${n(s * 12)}`, { ink, w: 3 }) +
+    box(mid - w / 2, y - 20, w, 40, 8, { fill: '#fff6d4', ink, w: 3 }) +
+    inches(mid, y, h, size, GIVEN)
+  )
+}
 /** `titled`: with its question over it, where nothing else is said there. */
 export function paperArt(p: Plot, titled = true): string {
   const { paper: r } = p
@@ -111,13 +132,22 @@ export function paperArt(p: Plot, titled = true): string {
       .join('')
   )
 }
-/** The mark a held letter would go over. */
-export const landing = (p: Plot, h: Eighths, top: number): string =>
-  box(markX(p, h) - p.step / 2 - 1, top, p.step + 2, p.y - top, 6, {
-    fill: GLOW,
-    w: 0,
-    more: 'opacity=".55"',
-  })
+/** The mark a held letter would go over, and its place there. */
+export function landing(p: Plot, s: Point, top: number): string {
+  return (
+    box(s.x - p.step / 2 - 1, top, p.step + 2, p.y - top, 6, {
+      fill: GLOW,
+      w: 0,
+      more: 'opacity=".55"',
+    }) +
+    box(s.x - p.w / 2, s.y - p.h / 2, p.w, p.h, Math.min(9, p.w * 0.26), {
+      fill: '#fff',
+      ink: MOVES.ink,
+      w: 2.6,
+      more: 'stroke-dasharray="5 4"',
+    })
+  )
+}
 /** Where a letter's ribbon hangs: over it, or at its corner where another letter stands on it. Its own letter is never under it. */
 export function badgeAt(
   spots: readonly (Point | null)[],

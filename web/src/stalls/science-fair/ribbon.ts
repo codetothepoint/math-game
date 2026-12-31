@@ -1,7 +1,6 @@
 // Science Fair's ribbons (specs/stalls/w04-science-fair.md SN-04): a rosette with two tails, on its cushion under a card that says who
 // it is for.
 import { box, oval, path } from '../../town-games/draw.ts'
-import type { Rect } from '../shop/kind.ts'
 import { at, card, DARK, GLOW, n, rows, sizeIn, slotBox, slotSays, TEAMS, words } from './pen.ts'
 import { right, type Prize, type Sum } from './plan.ts'
 import type { Fair } from './rounds.ts'
@@ -38,14 +37,9 @@ export function rosette(hue: Hue, tails = true): string {
 }
 /** A small one, where a line of the ledger or a letter has it. */
 export const badge = (x: number, y: number, hue: Hue, k = 0.5): string => at(x, y, rosette(hue), k)
-/** Its rosette alone, where there is no room for the tails: at the end of a line of the ledger. */
+/** Its rosette alone, where there is no room for the tails: beside a plant's letter in the ledger. */
 export const button = (x: number, y: number, hue: Hue, k = 0.46): string =>
   at(x, y, rosette(hue, false), k)
-/** Where that is: at the corner of its line or of its slot, or in a low one at its end. */
-export const buttonAt = (line: Rect): { readonly x: number; readonly y: number } =>
-  line.h < 38
-    ? { x: line.x + line.w - 9, y: line.y + line.h / 2 }
-    : { x: line.x + line.w - (line.w < 120 ? 7 : 1), y: line.y + line.h * 0.16 }
 const cushion = (x: number, y: number, k: number): string =>
   at(
     x,
@@ -175,15 +169,21 @@ export function teamCard(
   who: string,
   s: Slot | null,
   lit: boolean,
-  hot: boolean,
+  /** The ribbon is in hand and can go here, or would. */
+  glows: 'no' | 'can' | 'would',
 ): string {
   const { fill, ink, deep } = TEAMS[team]
   // All in one row where there is room for that.
   const row = all.w > 300
   const mid = all.y + all.h / 2
   return (
-    (hot ? box(all.x - 5, all.y - 5, all.w + 10, all.h + 10, 16, { fill: GLOW, w: 0 }) : '') +
-    card(all, fill, lit ? '#d58a00' : deep) +
+    (glows === 'no'
+      ? ''
+      : box(all.x - 5, all.y - 5, all.w + 10, all.h + 10, 16, {
+          fill: GLOW,
+          ...(glows === 'would' ? { ink: '#d58a00', w: 3 } : { w: 0 }),
+        })) +
+    card(all, glows === 'would' ? '#fff0b0' : fill, lit ? '#d58a00' : deep) +
     (row
       ? words(all.x + 11, mid, 15, `${SIGN.team[team]} ${who}`, ink)
       : words(all.x + 10, mid - 9.4, 15, SIGN.team[team], ink) +

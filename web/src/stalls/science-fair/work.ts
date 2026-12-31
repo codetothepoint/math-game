@@ -14,6 +14,8 @@ export interface Work {
   readonly lines: readonly (Slot | null)[]
   /** Which mark each letter is over. */
   readonly plot: readonly (Eighths | null)[]
+  /** The letters in the order they were put there: of two over one mark, the later one stands on the other. */
+  readonly order: readonly number[]
   /** Who has each ribbon: a plant, or at level 5 a team. */
   readonly pins: readonly (number | null)[]
   readonly sums: readonly (Slot | null)[]
@@ -34,6 +36,7 @@ export function fresh(f: Fair): Work {
     plot: f.heights.map((h, i) =>
       f.plot === 'all' || (f.plot === 'given' && i < f.given) ? h : null,
     ),
+    order: f.heights.map((_, i) => i),
     pins: blank(f.ribbons),
     sums: blank(f.sums.length),
     sum: f.level === 5 ? 0 : null,
@@ -88,10 +91,11 @@ export function press(f: Fair, w: Work, half: 'w' | 'p', n: number): Work {
     ? { ...w, sums: put(w.sums, lit.i, slot) }
     : { ...w, lines: put(w.lines, lit.i, slot) }
 }
-/** A letter that goes back to the tray leaves its ribbon behind. */
+/** A letter goes on top of those that are over that mark. One that goes back to the tray leaves its ribbon behind. */
 export const plotAt = (w: Work, i: number, h: Eighths | null): Work => ({
   ...w,
   plot: put(w.plot, i, h),
+  order: [...w.order.filter((k) => k !== i), i],
   pins: h === null ? w.pins.map((p) => (p === i ? null : p)) : w.pins,
 })
 /** Nobody has two: what they had goes back to its cushion. */
@@ -124,12 +128,15 @@ export function read(f: Fair, was: unknown): Work | null {
   )
   const sums = list(o['sums'], f.sums.length, slot)
   const [at, one, tab] = [o['at'], o['sum'], o['tab']]
+  const order = o['order'] ?? start.order
   if (!lines || !plot || !pins || !sums) return null
+  if (!Array.isArray(order) || order.length !== n) return null
+  if (!start.order.every((i) => order.includes(i))) return null
   if (at !== null && !whole(at, f.given, n - 1)) return null
   if (one !== null && !(f.level === 5 && whole(one, 0, 1))) return null
   if (tab !== 'stand' && (tab !== 'plot' || f.plot === 'none')) return null
   if (start.plot.some((h, i) => h !== null && plot[i] !== h)) return null
-  return { at, lines, plot, pins, sums, sum: one, tab }
+  return { at, lines, plot, order: order as number[], pins, sums, sum: one, tab }
 }
 
 // ── the judge ──

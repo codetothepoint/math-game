@@ -11,7 +11,7 @@ export const OPENINGS: Readonly<Record<Level, string>> = {
   1: OPENING,
   2: 'You’re the judge. Measure every plant, then pin on both ribbons.',
   3: 'Measure. Put every letter on the line plot. Then pin the ribbon.',
-  4: 'Measure and plot the last two. How much taller is the winner?',
+  4: 'Measure and plot two more. How much taller is first than second?',
   5: 'The goat ate the ledger. Add up each team from the plot.',
 }
 const letter = (i: number): string => LETTERS[i] ?? ''
@@ -22,9 +22,9 @@ export const SAYS = {
   taller: 'Not yet. Another plant is taller.',
   plot: (i: number) => `Not yet. Look at ${letter(i)} on the plot.`,
   amount: 'Not yet. The winner is taller by another amount.',
-  more: (team: number) => `Yes. The ${TEAM[team] ?? ''} team is taller in all.`,
+  more: (team: number) => `Yes. The ${TEAM[team] ?? ''} team has more in all.`,
   total: (team: number) => `Not yet. Add up the ${TEAM[team] ?? ''} team again.`,
-  team: 'Not yet. The other team is taller in all.',
+  team: 'Not yet. The other team has more in all.',
 } as const
 /** The same lines as the spec has them, each with a plant or a team in it. */
 export const RESULT = {
@@ -59,14 +59,14 @@ export const SIGN = {
   red: ['Red ribbon:', 'the second tallest'],
   /** Where the letters go on a plot, they are what gets it. */
   plotted: ['Blue ribbon:', 'the tallest plant’s letter'],
-  gold: ['Gold ribbon:', 'the team that is taller in all'],
+  gold: ['Gold ribbon:', 'the team with more inches in all'],
   measure: 'Measure',
   plot: 'Line plot',
   title: 'How tall are our plants?',
   axis: 'Height in inches',
   tray: 'Drag each letter to its height',
   unknown: ['not measured', 'yet'],
-  placed: 'Every letter is on the plot.',
+  placed: 'Every letter is on the plot',
   won: ['The winner is', 'inches', 'taller than second place'],
   team: ['Red team:', 'Blue team:'],
   all: 'inches in all',

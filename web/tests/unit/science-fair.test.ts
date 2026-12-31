@@ -158,6 +158,20 @@ describe('the judge (SN §3)', () => {
       expect(judge(f, { ...right1(f), pins: [1 - winners(f)[0]!] })).toEqual({ how: 'team' })
   })
 
+  it('SN-03, SN-17: a 0 before a part changes nothing', () => {
+    let many = 0
+    for (const f of ALL) {
+      const zero = <T extends { w: number | null; p: number | null } | null>(s: T) =>
+        s && s.w === 0 ? { ...s, w: null } : s
+      const good = right1(f)
+      const bare = { ...good, lines: good.lines.map(zero), sums: good.sums.map(zero) }
+      if (JSON.stringify(bare) !== JSON.stringify(good)) many++
+      expect(judge(f, bare)).toEqual({ how: 'right' })
+      expect(judge(f, good)).toEqual({ how: 'right' })
+    }
+    expect(many).toBeGreaterThan(60)
+  })
+
   it('every line names its plant or its team as the spec has it', () => {
     expect([1, 2, 4].map(SAYS.wins)).toEqual([RESULT.first, RESULT.right, RESULT.last])
     expect(LEVELS.slice(0, 4).map((l) => SAYS.wins(winners(first(l))[0]!))).toEqual([
@@ -184,6 +198,7 @@ describe('what is kept (SH-08)', () => {
         { ...w, lines: w.lines.map(() => ({ w: 7, p: null })) },
         { ...w, pins: [17] },
         { ...w, tab: level < 3 ? 'plot' : 'x' },
+        { ...w, order: w.order.map(() => 0) },
         { ...w, sums: [{ w: 1, p: 8 }] },
       ])
         expect(read(f, odd)).toBeNull()
@@ -234,7 +249,7 @@ describe('the screen (SN §5, FR-01, SH-30, SH-31)', () => {
         const text = letters(g).map((w) => w.words)
         for (const w of WORDS[level]!)
           expect(
-            text.some((t) => t.startsWith(w)),
+            text.some((t) => t.startsWith(w)) || (w === 'in all' && text.includes('inches in all')),
             `${String(window)} ${w}`,
           ).toBe(true)
         expect(g.line()).toBe(OPENINGS[level])
@@ -385,8 +400,30 @@ describe('the screen (SN §5, FR-01, SH-30, SH-31)', () => {
               ).toBeGreaterThanOrEqual(6)
           }
         }
-        // A letter on the plot leaves room for one on the next mark.
-        expect(p.plot.w).toBeLessThan(p.plot.step - 1)
+        // A letter on the plot leaves room for one on the next mark, edges and all.
+        expect(p.plot.w + 2.6).toBeLessThan(p.plot.step - 2)
+        g.game.stop()
+      }
+  })
+
+  it('SN-04: a ribbon in the ledger is nearer to its own letter than to anything of another plant', () => {
+    for (const [name, window] of Object.entries(SEVEN))
+      for (const level of [1, 2, 3, 4] as const) {
+        const { g, p } = at(level, window)
+        const { lines } = p.book
+        lines.forEach(({ all, slot: s, pin }, i) => {
+          // Its letter is between it and its own slot.
+          expect(pin.x, name).toBeGreaterThan(all.x + 5)
+          expect(s.x - pin.x, name).toBeLessThan(40)
+          lines.forEach((l, k) => {
+            if (k === i) return
+            const far = Math.hypot(
+              Math.max(l.slot.x - pin.x, 0, pin.x - right(l.slot)),
+              Math.max(l.slot.y - pin.y, 0, pin.y - foot(l.slot)),
+            )
+            expect(far, `${name} ${String(level)}`).toBeGreaterThan(15)
+          })
+        })
         g.game.stop()
       }
   })

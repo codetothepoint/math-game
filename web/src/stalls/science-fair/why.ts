@@ -305,7 +305,7 @@ function offPlot(t: Told, i: number): string {
   const r = low(t.r)
 
   const p = plotIn(r)
-  const spots = seats(p, work.plot)
+  const spots = seats(p, work.plot, work.order)
   const h = work.plot[i] ?? 0
   const s = spots[i]
   const top =
@@ -395,7 +395,7 @@ function apart(t: Told, good: boolean): string {
   const paper = rect(r.x + side, under ? r.y : all.y, r.w - side, under ? r.h - 220 : all.h)
   const booth = beside ? rect(r.x, all.y, side - 10, all.h) : rect(r.x, foot(paper) + 10, r.w, 210)
   const p: Plot = plotIn(paper)
-  const spots = seats(p, work.plot)
+  const spots = seats(p, work.plot, work.order)
   const wrote = valueOf(work.sums[0]) ?? 0
   const y = p.y - POINT - p.h - 24
   const jumps = Array.from({ length: by }, (_, k) => {

@@ -1,7 +1,7 @@
 // Science Fair's ledger and the buttons that write in it (specs/stalls/w04-science-fair.md SN-03).
 import { box, path, word } from '../../town-games/draw.ts'
 import type { Rect } from '../shop/kind.ts'
-import { button, buttonAt, type Hue } from './ribbon.ts'
+import { button, type Hue } from './ribbon.ts'
 import {
   CUT,
   DARK,
@@ -52,8 +52,11 @@ export const tile = (
 export const MOVES = { fill: '#2f7fd0', ink: '#123f76', text: '#fff' } as const
 export const STAYS = { fill: '#fffaea', ink: '#7a6a5a', text: DARK } as const
 
+/** Where the letter of "Plant A" ends. */
+const LETTER = 56
+
 function line(l: Line, i: number, look: LineLook, strips: boolean): string {
-  const { all: r, slot } = l
+  const { all: r, slot, pin } = l
   const mid = r.y + r.h / 2
   const name = LETTERS[i] ?? ''
   const sx = slot.x + slot.w / 2
@@ -67,14 +70,16 @@ function line(l: Line, i: number, look: LineLook, strips: boolean): string {
         })
       : '') +
     (strips
-      ? word(r.x + 14, mid + 7, 20, name, DARK)
-      : words(r.x + 6, mid, 14.5, `${SIGN.plant} ${name}`, DARK)) +
+      ? word(r.x + 24, mid + 7, 20, name, DARK)
+      : // The ribbon has the place of the word before the letter.
+        (look.ribbon ? '' : words(r.x + 6, mid, 14.5, SIGN.plant, DARK)) +
+        words(r.x + LETTER, mid, 14.5, name, DARK, 'end')) +
     (look.given === null
       ? slotBox(slot, look.lit) + slotSays(sx, mid, look.slot, size)
-      : inches(strips ? sx - 4 : sx, mid, look.given, size, GIVEN)) +
+      : inches(sx, mid, look.given, size, GIVEN)) +
     (strips ? '' : words(r.x + r.w - 6, mid, 14, SIGN.inches, DARK, 'end')) +
     (look.lit && !look.slot ? at(slot.x + slot.w * 0.32, mid + 11, pencil, 0.86) : '') +
-    (look.ribbon ? button(buttonAt(r).x, buttonAt(r).y, look.ribbon) : '') +
+    (look.ribbon ? button(pin.x, pin.y, look.ribbon, strips ? 0.42 : 0.52) : '') +
     (look.ticked
       ? tickMark(strips && look.given !== null ? r.x + r.w - 7 : slot.x + slot.w, slot.y + 3, 0.72)
       : '')
@@ -119,21 +124,15 @@ export function bookArt(b: Book, f: Fair, looks: readonly LineLook[]): string {
 
 export interface CellLook {
   readonly height: Eighths | null
-  /** Its letter is on the plot, or in hand. */
-  readonly gone: boolean
+  /** Its letter is on the plot, or in hand, or waits here. */
+  readonly where: 'plot' | 'hand' | 'here'
   readonly picked: boolean
 }
-/** SN-16: the letters that are still to go to the plot, each with its height. */
+/** SN-16: the letters with their heights: those that are still to go to the plot, and paler, those that are there. */
 export function trayArt(t: Tray, looks: readonly CellLook[]): string {
   const { all: r, head } = t
   const mid = r.x + r.w / 2
-  // The last one has gone: what is left is a line that says so.
-  if (looks.every((l, i) => l.gone || !t.cells[i]))
-    return (
-      box(r.x + 2, r.y + 5, r.w, 62, 12, { fill: 'rgba(70,40,30,.22)', w: 0 }) +
-      box(r.x - 1, r.y - 3, r.w + 2, 64, 12, { fill: '#fff6dd', ink: '#6e3c17', w: 3 }) +
-      words(mid, r.y + 29, 19, SIGN.placed, DARK, 'middle')
-    )
+  const placed = looks.every((l, i) => l.where === 'plot' || !t.cells[i])
   return (
     box(r.x + 2, r.y + 5, r.w, r.h + 2, 12, { fill: 'rgba(70,40,30,.22)', w: 0 }) +
     box(r.x - 1, r.y - 3, r.w + 2, r.h + 7, 12, { fill: '#e6b87a', ink: '#6e3c17', w: 3 }) +
@@ -142,7 +141,7 @@ export function trayArt(t: Tray, looks: readonly CellLook[]): string {
       ink: '#b98a52',
       w: 2.4,
     }) +
-    words(mid, r.y + head / 2 - 2, 19, SIGN.tray, DARK, 'middle') +
+    words(mid, r.y + head / 2 - 2, 19, placed ? SIGN.placed : SIGN.tray, DARK, 'middle') +
     CUT +
     t.cells
       .map((c, i) => {
@@ -157,7 +156,6 @@ export function trayArt(t: Tray, looks: readonly CellLook[]): string {
           w: 2.4,
           more: 'stroke-dasharray="6 6"',
         })
-        if (look.gone) return hole
         const from = a.x + a.w + (a.w > 52 ? 14 : 8)
         if (look.height === null)
           return (
@@ -167,20 +165,43 @@ export function trayArt(t: Tray, looks: readonly CellLook[]): string {
           )
         const size = Math.min(a.w > 52 ? 28 : 22, q.h * 0.33)
         const wide = inchesWide(look.height, size)
+        const there = look.where === 'plot'
+        const ink = there ? PALE.text : GIVEN
+        const height =
+          inches(from + wide / 2 + (wide < size ? 2 : 0), y, look.height, size, ink) +
+          words(
+            from + wide + (a.w > 52 ? 10 : 6),
+            y,
+            a.w > 52 ? 20 : 14.5,
+            SIGN.inches,
+            there ? PALE.text : DARK,
+          )
+        if (look.where === 'hand') return hole + height
+        if (there)
+          return at(x, y, bigTile(a.w, name, PALE)) + check(a.x + a.w - 5, a.y + 6) + height
         return (
           (look.picked ? box(a.x - 5, a.y - 5, a.w + 10, a.h + 10, 15, { fill: GLOW, w: 0 }) : '') +
           box(a.x, a.y + 4, a.w, a.h, 12, { fill: '#0d2c52', w: 0 }) +
-          at(x, y, bigTile(a.w, name)) +
-          inches(from + wide / 2 + (wide < size ? 2 : 0), y, look.height, size, GIVEN) +
-          words(from + wide + (a.w > 52 ? 10 : 6), y, a.w > 52 ? 20 : 14.5, SIGN.inches, DARK)
+          at(x, y, bigTile(a.w, name, MOVES)) +
+          height
         )
       })
       .join(CUT)
   )
 }
-const bigTile = (w: number, name: string): string =>
-  box(-w / 2, -w / 2, w, w, 12, { fill: MOVES.fill, ink: MOVES.ink, w: 3 }) +
-  word(0, w * 0.225, w * 0.64, name, MOVES.text)
+/** One whose letter has gone. */
+const PALE = { fill: '#dfe9f0', ink: '#a3b6c6', text: '#66788a' } as const
+const bigTile = (w: number, name: string, hue: typeof MOVES | typeof PALE): string =>
+  box(-w / 2, -w / 2, w, w, 12, { fill: hue.fill, ink: hue.ink, w: 3 }) +
+  word(0, w * 0.225, w * 0.64, name, hue.text)
+/** It is done. Not the judge's own tick, which says that it is right. */
+const check = (x: number, y: number): string =>
+  [
+    { ink: '#fff6dd', w: 10 },
+    { ink: '#5d7387', w: 4.6 },
+  ]
+    .map((hue) => path(`M${n(x - 8)} ${n(y)}l6 6l11 -13`, hue))
+    .join('')
 
 const key = (r: Rect, on: boolean, live: boolean, inner: string): string =>
   '<g>' +
