@@ -2062,7 +2062,7 @@ const SHOPS: readonly { id: string; town?: string; made: (page: Page) => Promise
   },
   {
     id: 'juice-stand',
-    made: (page) => press(button(page, 'Pour one part from the glass jug')),
+    made: (page) => press(button(page, 'Pour one part from the measuring cup')),
   },
   {
     id: 'coin-counter',

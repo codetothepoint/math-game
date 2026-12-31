@@ -1,11 +1,11 @@
 // specs/stalls/w04-juice-stand.md §4: what is in the clay jug already, what the order says, and what came of a pour. Everything
-// is counted in parts of a jug.
+// is counted in parts of a cup.
 import type { Level } from '../shop/climb.ts'
 import type { Rounds } from '../shop/state.ts'
 
 export interface Order {
   readonly id: string
-  /** How many parts a full jug has. */
+  /** How many parts the full measuring cup has. */
   readonly jug: number
   /** What is in the clay jug already, one juice after another. */
   readonly have: readonly number[]
@@ -15,7 +15,7 @@ export interface Order {
 }
 const total = (have: readonly number[]): number => have.reduce((a, b) => a + b, 0)
 export const answer = (o: Order): number => Math.abs(o.want - total(o.have))
-/** The most the player can pour or let out: the glass jug is full once, and the clay jug holds what it holds. */
+/** The most the player can pour or let out: the measuring cup is full once, and the clay jug holds what it holds. */
 export const most = (o: Order): number => (o.way === 'in' ? o.jug : total(o.have))
 /** What is in the clay jug after `poured` parts. */
 export const holds = (o: Order, poured: number): number =>

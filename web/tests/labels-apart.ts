@@ -24,9 +24,9 @@ function letters(t: Element): { box: Box; size: number } {
 }
 const meets = (a: Box, b: Box): boolean => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]
 
-/** Every place these words are written now. */
+/** Every place in the drawing where these words are written now: what the keeper says is not in it. */
 export const written = (g: Stand, words: string): Element[] =>
-  [...g.root.querySelectorAll('svg text')].filter((t) => t.textContent === words && seen(t))
+  [...g.root.querySelectorAll('#art text')].filter((t) => t.textContent === words && seen(t))
 
 /** `least` is in dp. A window lower or narrower than a phone may have smaller letters. */
 export function standsApart(
