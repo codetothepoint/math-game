@@ -1,13 +1,10 @@
 // Where everything is in the Rumor Mill, for any window (specs/stalls/w09-rumor-mill.md §6): the two cards, the tickets, the slider
-// of level 5, and the graph and the list that take their places. While a tool is open the cards make way for
-// it (RM-43), and where there is no room for all of them only their rules do (./reading.ts).
+// of level 5, and the graph and the list that take their places.
 import type { View } from '../../town-games/stage.ts'
-import { PANEL } from '../../tools/place.ts'
 import type { Rect, Shape } from '../shop/kind.ts'
 import { wide } from '../shop/pen.ts'
 import { fitScript } from '../shop/script.ts'
 import { splitOf, type Split } from '../shop/split.ts'
-import { reading, strip } from './reading.ts'
 import type { Job } from './rounds.ts'
 import { ruleScript, type RuleHow } from './rule.ts'
 import { SIGN } from './words.ts'
@@ -36,34 +33,25 @@ export interface Slider {
 }
 export interface Plan extends Frame {
   readonly cards: readonly [CardPlan, CardPlan]
+  /** The tickets' tray, or what the page of the calendar hangs in (RM-24). */
   readonly tray: Rect
-  /** The words over the tickets, or null where there is no room for them. */
-  readonly head: { readonly x: number; readonly y: number; readonly size: number } | null
+  /** The words over the tickets. */
+  readonly head: { readonly x: number; readonly y: number; readonly size: number }
   /** Each ticket's own place on the tray. */
   readonly homes: readonly Rect[]
   readonly slider: Slider | null
-  /** Where the page of the calendar hangs (RM-24). */
-  readonly page: Rect
   readonly graph: Rect
   readonly list: Rect
-  /** RM-43: only the rules are there beside an open tool, and `homes` is where every ticket lies, sent or not. */
-  readonly reads: boolean
-  /** Over each ticket there is room to say which way it was sent. */
-  readonly tags: boolean
 }
-/** What is left clear beside an open tool. */
-const CLEAR = 8
 const FINGER = 48
-const STRIP = 104
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
 const rect = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h })
 const end = (r: Rect): number => r.y + r.h
 
-/** `stacked`: one over the other beside an open tool, where every bit of its width is its places'. `reads`: it has none. */
-function cardOf(box: Rect, job: Job, card: Card, stacked: boolean, reads = false): CardPlan {
-  const send = job.kind === 'send' && !reads
-  const pad = box.w < 200 || (stacked && box.w < 230) ? 7 : 10
+function cardOf(box: Rect, job: Job, card: Card): CardPlan {
+  const send = job.kind === 'send'
+  const pad = box.w < 200 ? 7 : 10
   const gap = box.w < 330 ? 5 : 7
   const table = job.level === 3
   const cols = (box.w >= 290 && box.h < 260) || box.h < 190 ? 4 : 2
@@ -87,12 +75,7 @@ function cardOf(box: Rect, job: Job, card: Card, stacked: boolean, reads = false
   const bare = need(longest) > box.h
   const lines = bare ? [] : all
   const head = top + (bare ? 0 : longest * step) + 5
-  const high =
-    bare && narrow
-      ? Math.min(82, usual + box.h - need(0))
-      : reads
-        ? usual + clamp(box.h - need(lines.length), 0, 22)
-        : usual
+  const high = bare && narrow ? Math.min(82, usual + box.h - need(0)) : usual
   const name = wide(SIGN.card(job, card), title)
   const slotsAt = (y: number, h: number): Rect[] =>
     send
@@ -141,23 +124,22 @@ function cardOf(box: Rect, job: Job, card: Card, stacked: boolean, reads = false
     box,
     title: { x: box.x + pad + 3, y: box.y + pad + title * 0.56, size: title },
     says: lines.length ? { y: box.y + top + step * 0.56, size, step } : null,
-    picture: !reads && picture.w >= 66 && picture.h >= 44 ? picture : null,
+    picture: picture.w >= 66 && picture.h >= 44 ? picture : null,
     rule,
     how: narrow ? 'two' : 'one',
     slots: slotsAt(first, slot),
   }
 }
-/** `over`: what is left clear over each of them. */
-function homesOf(area: Rect, over = 0): Rect[] {
+function homesOf(area: Rect): Rect[] {
   const cols = area.w / area.h > 2.4 ? 4 : area.w / area.h < 0.72 && area.h > 420 ? 1 : 2
   const gap = area.w < 260 || area.h < 100 ? 6 : 13
   const [w, h] = [area.w / cols, area.h / (4 / cols)]
-  const high = Math.min(h - gap - over, cols === 1 ? 112 : 92)
+  const high = Math.min(h - gap, cols === 1 ? 112 : 92)
   const wide1 = Math.min(w - gap, cols === 1 ? 200 : 134, high * 2.1)
   return [0, 1, 2, 3].map((i) =>
     rect(
       area.x + ((i % cols) + 0.5) * w - wide1 / 2,
-      area.y + (Math.floor(i / cols) + 0.5) * h - high / 2 + over / 2,
+      area.y + (Math.floor(i / cols) + 0.5) * h - high / 2,
       wide1,
       high,
     ),
@@ -192,108 +174,41 @@ export function frameOf(view: View, shape: Shape): Frame {
   return { ...split, up: shape === 'tall' }
 }
 
-/** RM-43: the rules beside an open tool, and everything else as it is without it. */
-function besideOf(plan: Plan, job: Job, dp: number): Plan | null {
-  const it = reading(plan, job, dp)
-  if (!it) return null
-  const [tray, head] = it.tray ? [it.tray, null] : [plan.tray, plan.head]
-  const top = head ? head.y - tray.y + 11 : 3
-  const area = rect(tray.x + 4, tray.y + top, tray.w - 8, tray.h - top - 3)
-  const set = (over: number): readonly Rect[] => (tray.w ? homesOf(area, over) : [])
-  const tagged = set(TAG)
-  // A name of two words is in two rows on a narrow one.
-  const tags = tagged.every((r) => r.h >= (r.w >= 78 ? 43 : 50))
-  const cards = ([0, 1] as const).map((c) =>
-    it.strips ? strip(it.boxes[c], job) : cardOf(it.boxes[c], job, c, true, true),
-  ) as [CardPlan, CardPlan]
-  return {
-    ...plan,
-    cards,
-    tray,
-    head,
-    homes: tags ? tagged : set(0),
-    slider: null,
-    page: it.tray ?? plan.page,
-    room: it.room,
-    reads: true,
-    tags,
-  }
-}
-/** How far over a ticket its tag stands out. */
-const TAG = 12
-
-/** `open`: a tool is. */
-export function planOf(view: View, shape: Shape, job: Job, open: boolean): Plan {
-  const { dp } = view
+export function planOf(view: View, shape: Shape, job: Job): Plan {
   const frame = frameOf(view, shape)
   const { scene, paper, up } = frame
   const send = job.kind === 'send'
-  // From the scene's top to the big button's, in a window held upright.
-  const all = up ? end(paper) - scene.y : scene.h
-  const [pw, ph] = [PANEL.w * dp + CLEAR, PANEL.h * dp + CLEAR]
-  let place = scene
-  let tray: Rect = paper
-  // Nor do two cards with room for four tickets fit side by side in the smallest windows.
-  let stack = up || scene.w < 290 || (send && scene.h < 215)
-  let head = true
-  let low = false
-  if (open && !up && scene.w - pw >= 218) {
-    const least = send ? 2 * 96 + 8 : STRIP + 2 * 48 + 16
-    if (scene.h >= least) {
-      place = rect(scene.x, scene.y, scene.w - pw, scene.h)
-      stack = true
-    }
-  } else if (open) {
-    const left = all - ph
-    const row = send ? FINGER + 14 : 0
-    const least = send ? 2 * 94 + 6 + 8 + row : STRIP + 2 * 50 + 14
-    if (left >= least) {
-      place = rect(scene.x, scene.y + ph, scene.w, left - (send ? row + 8 : 0))
-      tray = rect(paper.x, end(paper) - row, paper.w, row)
-      head = false
-      low = !send
-    }
-  }
+  // Two cards with room for four tickets don't fit side by side in the smallest windows either.
+  const stack = up || scene.w < 290 || (send && scene.h < 215)
   const gap = 8
-  const deep = send ? 0 : clamp(place.h * 0.34, STRIP - 8, 150)
-  const cards = place.h - (send ? 0 : deep + gap)
+  const deep = send ? 0 : clamp(scene.h * 0.34, 96, 150)
+  const cards = scene.h - (send ? 0 : deep + gap)
   const boxes: readonly [Rect, Rect] = stack
     ? [
-        rect(place.x, place.y, place.w, (cards - gap) / 2),
-        rect(place.x, place.y + (cards + gap) / 2, place.w, (cards - gap) / 2),
+        rect(scene.x, scene.y, scene.w, (cards - gap) / 2),
+        rect(scene.x, scene.y + (cards + gap) / 2, scene.w, (cards - gap) / 2),
       ]
     : [
-        rect(place.x, place.y, (place.w - gap) / 2, cards),
-        rect(place.x + (place.w + gap) / 2, place.y, (place.w - gap) / 2, cards),
+        rect(scene.x, scene.y, (scene.w - gap) / 2, cards),
+        rect(scene.x + (scene.w + gap) / 2, scene.y, (scene.w - gap) / 2, cards),
       ]
-  const title = head ? 30 : 0
-  const area = rect(tray.x + 4, tray.y + title, tray.w - 8, tray.h - title - (head ? 4 : 0))
   // The list needs more room than the tickets did.
-  const over = frame.shape !== 'wide' && !up
   const deeper = up
-    ? clamp(all * 0.36, 146, 224)
-    : over && paper.w < 440
+    ? clamp((end(paper) - scene.y) * 0.36, 146, 224)
+    : paper.w < 440
       ? Math.max(paper.h, 150)
       : paper.h
-  const plan: Plan = {
+  return {
     ...frame,
-    cards: [
-      cardOf(boxes[0], job, 0, open && place !== scene),
-      cardOf(boxes[1], job, 1, open && place !== scene),
-    ],
-    tray: low ? rect(tray.x, tray.y, 0, 0) : tray,
-    head: head ? { x: tray.x + tray.w / 2, y: tray.y + 19, size: tray.w < 300 ? 17 : 18 } : null,
-    homes: homesOf(area),
-    slider: send ? null : sliderOf(rect(place.x, end(place) - deep, place.w, deep), job.last),
-    page: tray,
-    room: up ? rect(scene.x, scene.y, scene.w, all) : scene,
+    cards: [cardOf(boxes[0], job, 0), cardOf(boxes[1], job, 1)],
+    tray: paper,
+    head: { x: paper.x + paper.w / 2, y: paper.y + 19, size: paper.w < 300 ? 17 : 18 },
+    homes: homesOf(rect(paper.x + 4, paper.y + 30, paper.w - 8, paper.h - 34)),
+    slider: send ? null : sliderOf(rect(scene.x, end(scene) - deep, scene.w, deep), job.last),
     graph:
-      frame.shape === 'wide'
+      shape === 'wide'
         ? scene
         : rect(scene.x, scene.y, scene.w, end(paper) - deeper - 10 - scene.y),
-    list: frame.shape === 'wide' ? paper : rect(paper.x, end(paper) - deeper, paper.w, deeper),
-    reads: false,
-    tags: false,
+    list: shape === 'wide' ? paper : rect(paper.x, end(paper) - deeper, paper.w, deeper),
   }
-  return (open && place === scene ? besideOf(plan, job, dp) : null) ?? plan
 }

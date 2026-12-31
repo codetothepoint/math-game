@@ -1,13 +1,25 @@
 // What is in the tools, as the saved game has it (specs/stalls/w09-hollow-shops.md HS-22b): text that only this file reads and writes.
 // Whatever can't be read is dropped.
-import { BLANK, FINE, isBlank, LETTERS, PAGE, POINTS, type Page, type Stroke } from './pad.ts'
+import {
+  BLANK,
+  EMPTY,
+  FAR,
+  FINE,
+  isEmpty,
+  LETTERS,
+  PAGES,
+  POINTS,
+  type Book,
+  type Page,
+  type Stroke,
+} from './pad.ts'
 import { CLEAR, fraction, PARTS, roughly, workOut, type Calc, type Num } from './sums.ts'
 
 export interface Kept {
   readonly calc: Calc
-  readonly page: Page
+  readonly book: Book
 }
-export const NOTHING: Kept = Object.freeze({ calc: CLEAR, page: BLANK })
+export const NOTHING: Kept = Object.freeze({ calc: CLEAR, book: EMPTY })
 
 /** A fraction with more digits than this is kept as the machine rounds it. */
 const LONG = 120
@@ -18,9 +30,9 @@ function tell(v: Num): Told {
   return both[0].length + both[1].length > LONG ? roughly(v) : both
 }
 /** Null where both tools are empty. */
-export function writeKept({ calc, page }: Kept): string | null {
+export function writeKept({ calc, book }: Kept): string | null {
   const empty = calc.typed.length === 0 && calc.out === null
-  if (empty && isBlank(page)) return null
+  if (empty && isEmpty(book)) return null
   return JSON.stringify({
     ...(empty
       ? {}
@@ -29,8 +41,15 @@ export function writeKept({ calc, page }: Kept): string | null {
           done: calc.out !== null,
           ...(calc.from ? { from: tell(calc.from) } : {}),
         }),
-    ...(page.text ? { text: page.text } : {}),
-    ...(page.strokes.length ? { lines: page.strokes } : {}),
+    ...(isEmpty(book)
+      ? {}
+      : {
+          open: book.at,
+          pages: book.pages.map(({ text, strokes }) => ({
+            ...(text ? { text } : {}),
+            ...(strokes.length ? { lines: strokes } : {}),
+          })),
+        }),
   })
 }
 
@@ -62,18 +81,31 @@ function calcOf(o: Obj): Calc {
 function pageOf(o: Obj): Page {
   const text = o['text'] ?? ''
   if (typeof text !== 'string') throw new Error('not a text')
-  let left = POINTS * 2
   const strokes = list(o['lines'] ?? []).map((line): Stroke => {
     const its = list(line)
-    left -= its.length
-    if (its.length < 2 || its.length % 2 || left < 0) throw new Error('not a line')
-    return its.map((v, i) => {
-      const most = (i % 2 ? PAGE.h : PAGE.w) * FINE
-      if (typeof v !== 'number' || !(v >= 0 && v <= most)) throw new Error('off the page')
+    if (its.length < 2 || its.length % 2) throw new Error('not a line')
+    return its.map((v) => {
+      if (typeof v !== 'number' || !(v >= 0 && v <= FAR * FINE)) throw new Error('off the page')
       return v
     })
   })
   return { text: text.slice(0, LETTERS), strokes }
+}
+/** A page that can't be read is blank, and the others keep their places. Before there were more than one it had no list. */
+function bookOf(o: Obj): Book {
+  let left = POINTS * 2
+  const pages = list(o['pages'] ?? [o])
+    .slice(0, PAGES)
+    .map((p) => {
+      const page = tried(() => pageOf(p as Obj), BLANK)
+      const points = page.strokes.reduce((n, s) => n + s.length, 0)
+      if (points > left) return BLANK
+      left -= points
+      return page
+    })
+  if (pages.length === 0) return EMPTY
+  const at = Number(o['open'] ?? 0)
+  return { pages, at: Number.isInteger(at) ? Math.max(0, Math.min(pages.length - 1, at)) : 0 }
 }
 /** One tool's trouble is not the other's. */
 function tried<T>(f: () => T, or: T): T {
@@ -87,5 +119,5 @@ export function readKept(text: string | null): Kept {
   if (text === null) return NOTHING
   const o = tried<Obj | null>(() => JSON.parse(text) as Obj | null, null)
   if (typeof o !== 'object' || o === null) return NOTHING
-  return { calc: tried(() => calcOf(o), CLEAR), page: tried(() => pageOf(o), BLANK) }
+  return { calc: tried(() => calcOf(o), CLEAR), book: tried(() => bookOf(o), EMPTY) }
 }

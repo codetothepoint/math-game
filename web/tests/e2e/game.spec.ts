@@ -988,7 +988,7 @@ for (const [id, play] of Object.entries(HOLLOW_SHOPS))
     noErrors(page)
   })
 
-test('TS-59, HS-22, HS-22b: the notepad keeps what is drawn and typed until the player leaves the shop', async ({
+test('TS-59, HS-22, HS-22b: the notepad hovers over the shop, and keeps what is drawn and typed until the player leaves it', async ({
   page,
   context,
 }) => {
@@ -1002,10 +1002,34 @@ test('TS-59, HS-22, HS-22b: the notepad keeps what is drawn and typed until the 
   const close = button(page, 'Close the notepad')
   const notes = page.getByRole('textbox', { name: 'Notes' })
   const lines = page.locator('#lines path')
+  // All that the shop has drawn, but for the hand that shows a new player the first move.
+  const shop = (): Promise<string> =>
+    page.locator('#art').evaluate((art) =>
+      [...(art.getRootNode() as ShadowRoot).querySelectorAll('svg')]
+        .map((svg) => {
+          const all = svg.cloneNode(true) as SVGSVGElement
+          all.querySelector('#ghost')?.remove()
+          return all.innerHTML
+        })
+        .join(''),
+    )
+  await page.waitForTimeout(1000)
+  const [was, at] = [await shop(), await pad.boundingBox()]
   await expect(pad).toHaveAttribute('aria-expanded', 'false')
   await pad.tap()
   await expect(pad).toHaveAttribute('aria-expanded', 'true')
-  await roomForAFinger(page, 'beside the notepad')
+  await roomForAFinger(page, 'over the notepad')
+  expect(await shop()).toBe(was)
+  expect(await pad.boundingBox()).toEqual(at)
+  // Its page has most of the window, and none of it is under the game's own two buttons.
+  const paper = await page.locator('#paper').boundingBox()
+  const { width, height } = page.viewportSize() ?? { width: 1, height: 1 }
+  expect(paper?.width).toBeGreaterThan(width * 0.9)
+  expect(paper?.height).toBeGreaterThan(height * 0.5)
+  for (const name of ['#up', '#menu']) {
+    const round = await page.locator(name).boundingBox()
+    expect((round?.y ?? 0) + (round?.height ?? 0)).toBeLessThanOrEqual(paper?.y ?? 0)
+  }
 
   // It opens with the pencil. A line lies where the finger went.
   const cdp = await context.newCDPSession(page)
@@ -1028,6 +1052,17 @@ test('TS-59, HS-22, HS-22b: the notepad keeps what is drawn and typed until the 
   await expect(notes).toBeFocused()
   await page.keyboard.type('3 + 2')
   await expect(notes).toHaveValue('3 + 2')
+  // Another page, and back: it is still there. Previous stops at the first.
+  const back = button(page, 'Previous page')
+  await expect(back).toHaveAttribute('aria-disabled', 'true')
+  await button(page, 'Next page').tap()
+  await expect(page.locator('#number')).toHaveText('Page 2')
+  await expect(notes).toHaveValue('')
+  await expect(lines).toHaveCount(0)
+  await back.tap()
+  await expect(page.locator('#number')).toHaveText('Page 1')
+  await expect(notes).toHaveValue('3 + 2')
+  await expect(lines).toHaveCount(1)
 
   // Put away and got back, by its cross and by back, which goes nowhere else (GF-22).
   await close.tap()
@@ -1064,7 +1099,7 @@ test('TS-59, HS-22, HS-22b: the notepad keeps what is drawn and typed until the 
   await expect(lines).toHaveCount(1)
   await close.tap()
 
-  // Out of the shop, and in again: a new page.
+  // Out of the shop, and in again: one page with nothing on it.
   await out.tap()
   await expect(chevron(page, 'Back to the map')).toBeVisible({ timeout: 60_000 })
   await expect.poll(async () => (await saved(page))?.tools).toBeUndefined()
@@ -1098,7 +1133,7 @@ test('TS-59, TS-60: World 4’s stalls have the notepad and no calculator, and i
     await expect(button(page, /^Calculator$/)).toHaveCount(0)
     await pad.tap()
     await expect(notes).toBeVisible()
-    await roomForAFinger(page, `${stall} beside the notepad`)
+    await roomForAFinger(page, `${stall} under the notepad`)
     await pad.tap()
     await expect(notes).toBeHidden()
   }

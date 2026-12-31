@@ -873,15 +873,6 @@ function make(shop: Shop): ShopGame<Shelf> {
       mice = { breath: 0, stir: 0, out: shop.calm ? 1 : 0, look: 1 }
     },
     opening: () => (round && !round.mixed ? CHEWED : round && chewed() ? BOTH : OPENING),
-    // The squares, or the words, each thing is worth.
-    reads: () =>
-      now().things.flatMap((w, i) => {
-        const spot = p().spots[i]
-        if (!spot) return []
-        const { mid, side, stand, card } = spot
-        const wide = side * (now().over ? 2 : 1)
-        return [w.as === 'square' ? { x: mid - wide / 2, y: stand - side, w: wide, h: side } : card]
-      }),
     told: () =>
       round
         ? [

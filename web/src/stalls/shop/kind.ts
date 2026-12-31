@@ -75,8 +75,6 @@ export interface Place {
   readonly clears?: boolean
   /** Where the way to the real world is (TS-57), which a shop with a `Kind.story` has to say. Without a `Kind.place` it is beside Learn how. */
   readonly forReal?: Rect
-  /** Where a tool's panel opens, at its right end (HS-20), for a shop whose tools need nothing to make way for them. */
-  readonly room?: Rect
   /**
    * A card for the goal of the round, which stays all through it, with the keeper's face in a ring at its left. What the
    * keeper says is on it too, in `say`: under the goal until the result, which takes the goal's place.
@@ -93,14 +91,6 @@ export interface Skin {
   button(b: Rect, name: Label, label: string, on: boolean): string
   readonly story?: StoryLook
 }
-/** A number or two that the round asks the player to use, and that only the scene says. */
-export interface Fact {
-  /** What it says, the biggest first, and the color of each. */
-  readonly lines: readonly string[]
-  readonly inks: readonly string[]
-  /** Where the scene says it, in the drawing's units. */
-  readonly at: Rect
-}
 export interface ShopGame<R extends Round> {
   /** A round starts, or comes back with what the player had made. `work` may be anything at all. */
   begin(round: R, work: unknown): void
@@ -115,14 +105,6 @@ export interface ShopGame<R extends Round> {
   asks?(p: Point): void
   /** The window changed: put everything where it goes. */
   layout(): void
-  /** HS-20a: a tool has been opened or put away, and what makes way for it does. */
-  makeWay?(): void
-  /** Where its panel opens then, where that isn't the shop's `Place.room`. */
-  room?(): Rect | null
-  /** What the scene says without a word or a number, and the round needs: an open tool keeps off it as it does off those. */
-  reads?(): readonly Rect[]
-  /** What an open tool may hide: what of it does is said beside the tool as well (./beside.ts), under this heading. */
-  facts?(): { readonly title: string; readonly all: readonly Fact[] } | null
   /** Runs while it answers true. */
   frame?(dt: number, t: number): boolean
   /** SH-01: where the first move goes from and to. The same place twice: the hand rests there, and has no arrow of its own. */
@@ -153,8 +135,6 @@ export interface Shop {
   changed(): void
   /** They have picked something up: the line has done its work, though nothing is made yet. */
   begun(): void
-  /** Whether one of the game's tools is open (TS-59), and the way to put it away. */
-  readonly tool: { readonly open: () => boolean; readonly close: () => void }
   /** The same as a press on Submit, for something in the scene that does what Submit does. */
   submit(): void
   play(effect: Effect, step?: number): void

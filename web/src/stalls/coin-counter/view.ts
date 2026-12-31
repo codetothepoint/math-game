@@ -755,7 +755,6 @@ function make(shop: Shop): ShopGame<Price> {
       edge = paid.dimes
       shelved = false
     },
-    reads: () => [p().tray],
     told: () => {
       const r = round
       if (!r) return ''

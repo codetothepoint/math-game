@@ -1,7 +1,7 @@
 // The Vine Wall up close (specs/stalls/w09-vine-wall.md): photos on a board of planks, two pins with a gold string between them,
 // and a paper that writes what they compare. Then the photos slide to their real days, and every string shows how steep it is.
 import { ease, near, type Finger, type Key, type Point } from '../../town-games/stage.ts'
-import { lessonsOf, card, MEANS, TOWN, wall } from '../shop/hollow.ts'
+import { lessonsOf, card, TOWN, wall } from '../shop/hollow.ts'
 import type { Judged, Kind, Rect, Shop, ShopGame } from '../shop/kind.ts'
 import { dot, see, text } from '../shop/pen.ts'
 import type { Split } from '../shop/split.ts'
@@ -32,32 +32,12 @@ import {
 } from './graph.ts'
 import { art } from './lessons.ts'
 import { cameOf, letterOf, paperOf } from './paper.ts'
-import {
-  blanksOf,
-  lettersOf,
-  paneOf,
-  photosOf,
-  planOf,
-  squaresOf,
-  type Board,
-  type Squares,
-} from './plan.ts'
+import { blanksOf, paneOf, photosOf, planOf, squaresOf, type Board, type Squares } from './plan.ts'
 import { PICTURES } from './real.ts'
 import { isFirstEver, ROUNDS, type Vine } from './rounds.ts'
 import { sheet } from './sheet.ts'
 import { stepsOf, type End } from './steps.ts'
-import {
-  cameTo,
-  goalOf,
-  LESSONS,
-  lineFor,
-  NAME,
-  OPENING,
-  REAL,
-  secondOf,
-  SIGN,
-  told,
-} from './words.ts'
+import { cameTo, goalOf, LESSONS, lineFor, NAME, OPENING, REAL, secondOf, told } from './words.ts'
 import { again, pin, pinsFor, placesOf, ready, restore, type Work } from './work.ts'
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
@@ -567,41 +547,6 @@ function make(shop: Shop): ShopGame<Vine> {
     },
     again: () => (round && work ? again(round, work) : null),
     finger,
-    facts() {
-      const r = round
-      if (!r || show || r.level === 5) return null
-      if (r.level === 4)
-        return {
-          title: '',
-          all: r.dots.slice(1).map((d, i) => {
-            const from = r.dots[i] ?? d
-            const [a, b] = [paper4().at(from), paper4().at(d)]
-            const [x, y] = [Math.min(a.x, b.x) - 12, Math.min(a.y, b.y) - 12]
-            return {
-              lines: [
-                SIGN.dots(letterOf(i), letterOf(i + 1)),
-                SIGN.along(d.along - from.along),
-                SIGN.up(d.up - from.up),
-              ],
-              inks: [INK, MEANS.times, MEANS.much],
-              at: { x, y, w: Math.max(a.x, b.x) + 12 - x, h: Math.max(a.y, b.y) + 12 - y },
-            }
-          }),
-        }
-      return {
-        title: '',
-        all: r.photos.map(({ cm, day }, i) => {
-          const c = cardAt(i)
-          const { big, small } = lettersOf(c)
-          const h = (big + small) * 1.3
-          return {
-            lines: [SIGN.cm(cm), SIGN.day(day)],
-            inks: [MEANS.much, MEANS.times],
-            at: { x: c.x, y: c.y + c.h - h, w: c.w, h },
-          }
-        }),
-      }
-    },
     layout() {
       held = null
       plan = cards1 = squares1 = null

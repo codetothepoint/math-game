@@ -1,7 +1,6 @@
 // Warehouse Floor on the screen: chalk lines and wheels under a finger, the crew laying what was written, and the lesson
 // (specs/stalls/w04-warehouse-floor.md). Every decision is made in ../logic, where things go is in ./layout.js, and how they
 // look is in ./paint.js. The game round it (the chevron, the menu, sound, the saved game) is reached only through `env` (GF-28).
-import { COST, FULL } from '../../../tools/room.ts'
 import { due, SETTLE } from '../../shared/beats.js'
 import { wheelAt } from '../../shared/bench.js'
 import { Counter } from '../../shared/counter.ts'
@@ -80,13 +79,7 @@ export function makeWarehouse(host, env) {
   const page = makePage(host, env, {
     measure: (window) =>
       (M = withLines(
-        measure(
-          window,
-          board.bay,
-          WHEELS[job.round.level],
-          phase === 'show',
-          env.tools?.open ? FULL + 8 : 0,
-        ),
+        measure(window, board.bay, WHEELS[job.round.level], phase === 'show'),
         board.lines,
       )),
     paint,
@@ -100,16 +93,6 @@ export function makeWarehouse(host, env) {
     lesson: { pages: LESSON, draw: drawLesson, plain, label: LABEL },
   })
   const { tell, clock, again, drawKeys, focused, focusOn } = page
-  // TS-59: the notepad keeps off the floor and its two sides, and off the docket and the wheels.
-  page.tools(
-    () => [
-      { at: M.docket, cost: COST.read, whole: true },
-      { at: M.frame, cost: COST.read, whole: true },
-      ...totalsOf(M).map((t) => ({ at: t.box, cost: COST.read, whole: true })),
-      { at: M.counter, cost: COST.words * 2, whole: true },
-    ],
-    true,
-  )
 
   /* ───────── the round ───────── */
   // st: what the stall keeps. job: the round on the floor. board: its lines and numbers. end: how it came out.

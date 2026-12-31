@@ -6,7 +6,7 @@ import type { Judged, Kind, Rect, Shop, ShopGame } from '../shop/kind.ts'
 import { shuffled } from '../shop/say.ts'
 import { art } from './lessons.ts'
 import { away, inside, patch } from './pen.ts'
-import { BASE, fit, growing, markX, place, plan, POINT, rect, right, type Plan } from './plan.ts'
+import { BASE, fit, growing, markX, place, plan, rect, right, type Plan } from './plan.ts'
 import { KINDS, hookOf, POTS, type Look, type Pose, type Size } from './plants.ts'
 import { badgeAt, nearest } from './plot.ts'
 import { PICTURES } from './real.ts'
@@ -751,21 +751,6 @@ function make(shop: Shop): ShopGame<Fair> {
         return
       }
       settle()
-    },
-    /** What the round needs that has no words in it: the plant at the ruler, and the glass. */
-    reads() {
-      const m = made()
-      const { bench, plot: q, frame } = p()
-      if (now().level === 5 || m.tab === 'plot') {
-        // Its letters and its numbers. There is room over them.
-        const up = 3 * (q.h + 2) + POINT
-        return [
-          rect(q.paper.x, q.y - up, q.paper.w, up),
-          rect(q.paper.x, q.y, q.paper.w, 50),
-          ...(p().tray ? [frame.tray] : []),
-        ]
-      }
-      return [bench.bay, bench.ruler, bench.lens, frame.ledger]
     },
     frame(dt, t) {
       if (!round || !work) return false

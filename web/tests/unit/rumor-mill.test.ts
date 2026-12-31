@@ -1,7 +1,6 @@
 // specs/stalls/w09-rumor-mill.md §2 to §6: the Rumor Mill as it is played.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { People9 } from '../../src/places/world-09/people.js'
-import { panelIn } from '../../src/tools/place.ts'
 import { chartOf } from '../../src/stalls/rumor-mill/graph.ts'
 import { planOf, type Plan } from '../../src/stalls/rumor-mill/plan.ts'
 import type { Job } from '../../src/stalls/rumor-mill/rounds.ts'
@@ -52,10 +51,9 @@ const start = (level: Level, window: Size = WINDOWS.wide, more: object = {}): St
 function planFor(
   window: Size,
   level: Level,
-  calc = false,
 ): Plan & { px(q: readonly [number, number]): [number, number] } {
   const view = viewOf(window)
-  const plan = planOf(view, shapeOf(...window), first(level), calc)
+  const plan = planOf(view, shapeOf(...window), first(level))
   return { ...plan, px: ([x, y]) => [x / view.dp, y / view.dp] }
 }
 const cards = (g: Stand): readonly (readonly number[])[] => {
@@ -84,146 +82,60 @@ describe('where everything is (RM-40, HS-06)', () => {
     it(`has room for everything in a window of ${size.join(' by ')}${safe === NONE ? '' : ' with a notch'}`, () => {
       const v = viewOf(size, safe)
       const bad: string[] = []
-      for (const level of LEVELS)
-        for (const calc of [false, true]) {
-          const p = planOf(v, shapeOf(...size), first(level), calc)
-          const say = (what: string): void => {
-            bad.push(`${String(level)}${calc ? ' with a tool open' : ''}: ${what}`)
-          }
-          const things: [string, Rect][] = [
-            ['first card', p.cards[0].box],
-            ['second card', p.cards[1].box],
-            ...(p.tray.w ? [['tray', p.tray] as [string, Rect]] : []),
-            ['tools', p.tools],
-            ...(p.slider ? [['slider', p.slider.box] as [string, Rect]] : []),
-            ['submit', p.buttons.submit],
-            ['board', p.board],
-            ['learn how', p.buttons.learnHow],
-          ]
-          for (const [name, r] of things) {
-            if (!inside(r, p.whole)) say(`${name} is off the window`)
-            for (const [other, o] of things)
-              if (name < other && !apart(r, o)) say(`${name} is on ${other}`)
-          }
-          for (const c of p.cards) {
-            const own = [c.rule, ...c.slots, ...(c.picture ? [c.picture] : [])]
-            for (const r of own) if (!inside(r, c.box)) say('something is off its card')
-            own.forEach((r, i) => {
-              if (own.slice(i + 1).some((o) => !apart(r, o)))
-                say('two things on one place on a card')
-            })
-            // RM-02: a place for each of the four, big enough for a finger. In the two lowest windows what catches a
-            // finger is a little higher than what is drawn.
-            const least = size[0] === 480 || (size[1] === 320 && safe !== NONE) ? 43.5 : 47.5
-            if (level < 5) {
-              // RM-43: beside an open tool there may be only the rules.
-              expect(c.slots).toHaveLength(p.reads ? 0 : 4)
-              for (const r of c.slots)
-                if (r.h / v.dp < least || r.w / v.dp < 47.5)
-                  say(`a place is only ${String([r.w, r.h].map(Math.round))}`)
-            }
-          }
-          if (level < 5)
-            for (const r of p.homes) {
-              if (!inside(r, p.tray)) say('a ticket is off the tray')
-            }
-          if (!apart(p.tools, p.buttons.submit)) say('the tools are on Submit')
-          if (!inside(p.graph, p.whole) || !inside(p.list, p.whole))
-            say('the result is off the window')
-          if (
-            !apart(p.graph, p.list) ||
-            !apart(p.list, p.buttons.next) ||
-            !apart(p.graph, p.buttons.next)
-          )
-            say('the result is on something')
-          // The knob has a day for a finger to stop at, and is as big as one.
-          if (p.slider && (p.slider.to - p.slider.from) / 13 / v.dp < 8)
-            say('the days are too close')
+      for (const level of LEVELS) {
+        const p = planOf(v, shapeOf(...size), first(level))
+        const say = (what: string): void => {
+          bad.push(`${String(level)}: ${what}`)
         }
+        const things: [string, Rect][] = [
+          ['first card', p.cards[0].box],
+          ['second card', p.cards[1].box],
+          ['tray', p.tray],
+          ['tools', p.tools],
+          ...(p.slider ? [['slider', p.slider.box] as [string, Rect]] : []),
+          ['submit', p.buttons.submit],
+          ['board', p.board],
+          ['learn how', p.buttons.learnHow],
+        ]
+        for (const [name, r] of things) {
+          if (!inside(r, p.whole)) say(`${name} is off the window`)
+          for (const [other, o] of things)
+            if (name < other && !apart(r, o)) say(`${name} is on ${other}`)
+        }
+        for (const c of p.cards) {
+          const own = [c.rule, ...c.slots, ...(c.picture ? [c.picture] : [])]
+          for (const r of own) if (!inside(r, c.box)) say('something is off its card')
+          own.forEach((r, i) => {
+            if (own.slice(i + 1).some((o) => !apart(r, o))) say('two things on one place on a card')
+          })
+          // RM-02: a place for each of the four, big enough for a finger. In the two lowest windows what catches a
+          // finger is a little higher than what is drawn.
+          const least = size[0] === 480 || (size[1] === 320 && safe !== NONE) ? 43.5 : 47.5
+          if (level < 5) {
+            expect(c.slots).toHaveLength(4)
+            for (const r of c.slots)
+              if (r.h / v.dp < least || r.w / v.dp < 47.5)
+                say(`a place is only ${String([r.w, r.h].map(Math.round))}`)
+          }
+        }
+        if (level < 5)
+          for (const r of p.homes) {
+            if (!inside(r, p.tray)) say('a ticket is off the tray')
+          }
+        if (!apart(p.tools, p.buttons.submit)) say('the tools are on Submit')
+        if (!inside(p.graph, p.whole) || !inside(p.list, p.whole))
+          say('the result is off the window')
+        if (
+          !apart(p.graph, p.list) ||
+          !apart(p.list, p.buttons.next) ||
+          !apart(p.graph, p.buttons.next)
+        )
+          say('the result is on something')
+        // The knob has a day for a finger to stop at, and is as big as one.
+        if (p.slider && (p.slider.to - p.slider.from) / 13 / v.dp < 8) say('the days are too close')
+      }
       expect([...new Set(bad)]).toEqual([])
     })
-
-  it('RM-43: with a tool open the cards make way for it, where there is room', () => {
-    for (const window of [WINDOWS.wide, WINDOWS.square, WINDOWS.tall, WINDOWS.tablet])
-      for (const level of LEVELS) {
-        const g = start(level, window)
-        g.press('Calculator')
-        run(1)
-        const p = planFor(window, level, true)
-        const panel = panelIn(p.room, viewOf(window).dp)
-        for (const c of p.cards)
-          expect(apart(c.box, panel), `${window.join()} ${String(level)}`).toBe(true)
-        // And they are back when it is closed.
-        const small = art(g).length
-        g.press('Close the calculator')
-        run(1)
-        expect(art(g).length).not.toBe(small)
-        g.game.stop()
-      }
-  })
-})
-
-describe('beside an open tool there may be only the rules (RM-43)', () => {
-  const CLOSE = 'Close the calculator'
-  for (const window of [
-    [800, 360],
-    [667, 375],
-    [375, 667],
-    [480, 480],
-  ] as const) {
-    const opened = (level: Level = 1): Stand => {
-      const g = start(level, window)
-      g.press('Calculator')
-      run(1)
-      expect(planFor(window, level, true).reads).toBe(true)
-      expect(g.all(CLOSE)).toHaveLength(1)
-      return g
-    }
-    const card = (c: Card): readonly [number, number] => {
-      const p = planFor(window, 1)
-      return p.px(mid(p.cards[c].slots[3]!))
-    }
-    it(`in ${window.join(' by ')} taking a ticket up puts it away, by a drag, a tap or a key`, () => {
-      const g = opened()
-      g.press('7')
-      g.drag(ticket(g, 0).middle, card(1))
-      expect(g.all(CLOSE)).toHaveLength(0)
-      expect(cards(g)).toEqual([[], [0]])
-      // One that was sent lies on the tray too then, and can be taken from there.
-      run(1)
-      g.press('Calculator')
-      run(1)
-      const p = planFor(window, 1, true)
-      const { middle } = ticket(g, 0)
-      expect(middle[0]).toBeCloseTo(p.px(mid(p.homes[0]!))[0], 0)
-      expect(middle[1]).toBeCloseTo(p.px(mid(p.homes[0]!))[1], 0)
-      if (p.tags) expect(text(g).filter((t) => t === 'A post')).toHaveLength(2)
-      g.tap(middle)
-      expect(g.all(CLOSE)).toHaveLength(0)
-      expect(cards(g)).toEqual([[], [0]])
-      g.tap(card(0))
-      expect(cards(g)).toEqual([[0], []])
-      g.press('Calculator')
-      // What was typed is still in it.
-      expect(g.display()).toContain('7')
-      ticket(g, 1).node.click()
-      run(0.1)
-      expect(g.all(CLOSE)).toHaveLength(0)
-      expect(cards(g)).toEqual([[0, 1], []])
-      g.game.stop()
-    })
-    it(`in ${window.join(' by ')} the slider is back when it is put away`, () => {
-      const g = opened(5)
-      expect(g.all(DAY)).toHaveLength(0)
-      const p = planFor(window, 5, true)
-      // A tap on the calendar does that as well.
-      if (p.tray.w) g.tap(p.px(mid(p.tray)))
-      else g.press(CLOSE)
-      expect(g.all(CLOSE)).toHaveLength(0)
-      expect(g.all(DAY)).toHaveLength(1)
-      g.game.stop()
-    })
-  }
 })
 
 describe('a round (§2)', () => {

@@ -22,6 +22,25 @@ const GAP = 3
 const inside = (r: Box, p: Point, by = 0): boolean =>
   p.x > r.x - by && p.x < r.x + r.w + by && p.y > r.y - by && p.y < r.y + r.h + by
 
+/** The words that can be seen in a drawing, from the corner of the window. */
+export function wordsIn(drawing: Element, corner: Point): Box[] {
+  const seen = (from: Element): boolean => {
+    for (let node: Element | null = from; node && node !== drawing; node = node.parentElement) {
+      const its = (name: string): string =>
+        (node as SVGElement).style.getPropertyValue(name) || (node?.getAttribute(name) ?? '')
+      if (its('display') === 'none' || (its('opacity') && Number(its('opacity')) < 0.2))
+        return false
+    }
+    return true
+  }
+  return [...drawing.querySelectorAll('text')].flatMap((node) => {
+    if (!node.textContent.trim() || !seen(node)) return []
+    const r = node.getBoundingClientRect()
+    if (r.width < 1 || r.height < 1) return []
+    return [{ x: r.left - corner.x, y: r.top - corner.y, w: r.width, h: r.height }]
+  })
+}
+
 /** Back along the way it comes from, until it is off the words it would stand on. */
 function clear(at: Point, turn: number, words: readonly Box[]): Point {
   const a = (turn * Math.PI) / 180

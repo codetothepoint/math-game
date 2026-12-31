@@ -63,8 +63,6 @@ export function lineFor(r: LuthierRound, work: Work): string {
 export const SIGN = {
   cant: 'Can’t be done',
   goal: 'goal',
-  /** LU-43: on a length that is in the slot, or a jump that is picked. */
-  in: 'in',
   /** LU-02: under a length with a root in it: "about 0.59". */
   about: (x: Length) => said(reading(x, 2)),
   /** LU-25: under a jump: what it divides the string by. */

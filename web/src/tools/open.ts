@@ -33,7 +33,7 @@ export const withTools =
         tools: layer.stall,
         topBar(bar) {
           covered = bar.hidden
-          layer.cover(covered)
+          layer.bar(bar)
           host.topBar(bar)
         },
       })
@@ -46,7 +46,7 @@ export const withTools =
       ...game,
       // A lesson lies over an open tool, and goes first.
       back: () => (!covered && layer.back()) || game.back(),
-      covered: () => (layer.stall.open === null ? game.covered() : 1 + Number(game.covered())),
+      covered: () => (layer.open === null ? game.covered() : 1 + Number(game.covered())),
       rest() {
         layer.rest()
         game.rest()

@@ -1,14 +1,13 @@
 // Three offers on different clocks (specs/stalls/w09-savings-office.md SO-23): a dial on each card, a ribbon for the best, and the
 // year that shows how often each one pays.
 import { ease, near, type Finger, type Key, type Point, type Step } from '../../town-games/stage.ts'
-import { MEANS } from '../shop/hollow.ts'
 import type { Shop } from '../shop/kind.ts'
 import { desk, held as inHand, nest, offerCard, sheet } from './cards.ts'
 import { judgeOffers, type OffersOutcome } from './compound.ts'
 import { layers, slides, timeline, type Part } from './part.ts'
 import { angleOf, deskOf, dialAt, planOf, type Card, type Desk, type Plan } from './plan.ts'
 import { TIMES, type OffersRound, type Times } from './rounds.ts'
-import { NAME, SIGN } from './words.ts'
+import { NAME } from './words.ts'
 import { award, turn, turnBy, type OffersWork } from './work.ts'
 
 type Place = 0 | 1 | 2
@@ -378,27 +377,6 @@ export function makeOffers(
     },
     steps,
     finger,
-    facts: () =>
-      show
-        ? null
-        : {
-            title: '',
-            all: n().offers.map((o, i) => {
-              const { box, rate, clock } = cardAt(PLACES[i] ?? 0)
-              const [much, often] = SIGN.offer(o)
-              const y = rate.y - rate.size / 2
-              return {
-                lines: [`${SIGN.letter[i] ?? ''}: ${much}`, often],
-                inks: [MEANS.every, MEANS.times],
-                at: {
-                  x: box.x,
-                  y,
-                  w: box.w,
-                  h: clock.y + clock.rows.length * clock.size * 1.15 - y,
-                },
-              }
-            }),
-          },
     hint: () => null,
   }
 }
