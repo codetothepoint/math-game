@@ -9,24 +9,31 @@ export const OPENINGS = {
   came: 'Crates came in. Write how many there are',
   both: 'Some came. Send some. Write what stays',
 } as const
-export const RESULT: Readonly<Record<Verdict | 'all', string>> = {
+export const RESULT: Readonly<Record<Verdict | 'all' | 'allMore' | 'allFewer', string>> = {
   right: 'Yes. The ship is full and the page is right.',
   all: 'Yes. Every crate is on the page.',
   short: 'Not yet. The ship is short of crates.',
   over: 'Not yet. The ship got too many crates.',
   more: 'Not yet. The page says more than what’s left.',
   fewer: 'Not yet. There are more left than the page says.',
+  // LO-10: where no ship takes any, nothing is left over.
+  allMore: 'Not yet. The page says more than there are.',
+  allFewer: 'Not yet. There are more than the page says.',
 }
 /** What is written in the room. */
 export const LABEL = {
   send: 'Send',
   came: 'Came in',
+  here: 'on the shelves now',
+  pull: 'send',
   stays: 'Write what stays',
   many: 'Write how many',
-  break: 'Break',
-  strap: 'Strap',
+  break: 'Break 1',
+  strap: 'Strap 10',
   wanted: 'Wanted',
   left: 'Left',
+  total: 'In all',
+  keeps: 'Stays',
   board: 'On board',
   sent: 'You sent',
   wrote: 'You wrote',
