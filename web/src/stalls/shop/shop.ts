@@ -448,12 +448,13 @@ export function openShop<R extends Round>(
   /** Where Submit is, or would be. */
   const submitBox = (): Box =>
     place ? pixels(place.buttons.submit) : submitAt(now.W, now.H, now.safe, 54, 164)
-  /** SH-30: what is left of a place for the keeper's words over Submit, where a window is too low for both. */
-  function overSubmit<T extends Box>(b: T): T {
+  /** SH-30: how low the keeper's words may go in a place of theirs: to its foot, or to Submit where that is over it. */
+  function lowest(b: Box): number {
     const send = submitBox()
     const beside = b.x + b.w <= send.x || b.y + b.h / 3 >= send.y
-    return beside ? b : { ...b, h: Math.min(b.h, send.y - 5 - b.y) }
+    return beside ? Infinity : send.y - 1
   }
+  const overSubmit = <T extends Box>(b: T): T => ({ ...b, h: Math.min(b.h, lowest(b) - b.y) })
   /** The same, for a shop that says where its keeper's words go. */
   function sayAt({ say }: Place): void {
     const b = overSubmit(pixels(say))
@@ -486,7 +487,9 @@ export function openShop<R extends Round>(
           ? b.x + b.w - w
           : within(tx - w / 2, b.x, b.x + b.w - w)
     const y =
-      say.tail === 'down' || h > b.h ? b.y + b.h - h : within(ty - h / 2, b.y, b.y + b.h - h)
+      say.tail === 'down'
+        ? b.y + b.h - h
+        : Math.min(lowest(b) - h, within(ty - h / 2, b.y, b.y + b.h - h))
     // From the side of the bubble to a point on the way to the keeper.
     const [ex, ey] = [within(tx, x + 26, x + w - 26), within(ty, y + 20, y + h - 20)]
     const tail =
