@@ -395,7 +395,7 @@ describe('Evenwheel’s surprises', () => {
       const pane = root.getObjectByName('lights on the wall')
       if (!pane.visible) return []
       root.updateMatrixWorld(true)
-      const { width } = pane.material.map.image
+      const { width } = pane.material.uniforms.map.value.image
       const across = pane.geometry.parameters.width
       return written.map(([n, x, y]) => {
         const p = pane.localToWorld(new THREE.Vector3((x / width - 0.5) * across, (0.5 - y / width) * across, 0)) // prettier-ignore
@@ -436,6 +436,33 @@ describe('Evenwheel’s surprises', () => {
       expect(glints).toEqual(multiples(glints[0]).slice(0, glints.length))
       run(6)
       expect(lit(all)).toEqual([])
+    })
+    it('CG-1010: its lights lie over the numbers painted on the wall, whichever way the view is turned, and under whoever stands before it', () => {
+      const { root } = some(['number-wall'])
+      const order = root.getObjectByName('lights on the wall').renderOrder
+      const painted = []
+      town.root.traverse((o) => {
+        if (o.isMesh && o.material.transparent && o.material.uniforms?.map) painted.push(o.renderOrder) // prettier-ignore
+      })
+      expect(painted.length).toBeGreaterThan(0)
+      expect(order).toBeGreaterThan(Math.min(...painted))
+      expect(order).toBeLessThan(1) // the shadows under people, and then the people
+    })
+    it('TG-10, AD-10: it doesn’t glint while AST-3R is behind it, nor in the middle of the lights of what was played', () => {
+      const all = some(['number-wall'])
+      const live = all.live('number-wall')
+      const [cos, sin] = [Math.cos(SIEVE.a), Math.sin(SIEVE.a)]
+      live.step(0, 0.02, { x: SIEVE.x - 2 * sin, z: SIEVE.z - 2 * cos })
+      live.stir()
+      expect(all.did).toEqual([])
+      live.step(0, 0.02, { x: SIEVE.x + 2 * sin, z: SIEVE.z + 2 * cos })
+      live.show('13')
+      live.stir()
+      expect(all.did).toEqual([])
+      for (let i = 0; i < 400; i++)
+        live.step(0, 0.02, { x: SIEVE.x + 2 * sin, z: SIEVE.z + 2 * cos })
+      live.stir()
+      expect(all.did).toEqual(['star'])
     })
     it('TS-45: AST-3R stops right before it, on open grass, with the bed between', () => {
       const [x, z] = PROPS['number-wall'].stand

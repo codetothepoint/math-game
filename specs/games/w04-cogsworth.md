@@ -87,7 +87,7 @@ Opening line: "Push all the tables together. No empty chairs".
 ## 9. Pump
 A round pool in the very middle of the barn's cog, and a green pump beside it with a brass handle. Tap either, and somebody comes.
 - CG-901: The handle goes down, water runs into the pool, and a duckling comes hopping over the paving and jumps in. At the next tap come 3 more, then 5, then 7, each to its place along two sides of those who are there, who move over a little: so they swim in a square in the very middle of the pool every time, of 1, 4, 9 and 16. At the fifth tap they all hop out and waddle off in one line, and it begins again.
-- CG-902: It happens in the town itself, like every touch (TG-20). They come from the grass and go back to it between two beds, and make a bow round whoever stands in their way. A tap while they come hurries them.
+- CG-902: It happens in the town itself (TG-20). They come from the grass and go back to it between two beds, and make a bow round whoever stands in their way. A tap while they come hurries them.
 - CG-903: Kept: how many are in the pool.
 
 ## 10. Number wall
@@ -97,7 +97,7 @@ The town's wall of a hundred numbers, seen from right in front of it. Touch a nu
 - CG-1003: The light lies on top of the wall. A lit tile comes forward out of it, a little bigger, with a bright rim and a bright number, and dusk falls lightly over the rest of the wall while it lasts. Its own color shows in it all the time, and afterwards the wall is just as it was.
 - CG-1004: Each light sounds a note (TG-42). Each tile has its own of ten: they climb along the slants of the wall and come down again, so every number has a tune of its own. Where the same note would come twice in a row, the one next to it comes instead, and where lights come too fast for the ear, some come without one.
 - CG-1005: Some numbers do more. One over 50 has only itself: it swings and rings like a bell, and rings of light run out over the wall. A prime has sparks that fly out of its tile and circle it. 1 lights everything, in a wave that rolls from its corner to the other, and its gold tile shines like a sun.
-- CG-1006: A finger on the wall raises the tile that is nearest to it, larger and clear of the finger, and sliding goes from tile to tile. The one that is up when the finger lets go is the one that lights. A finger that slides off the wall lets it down again, and nothing happens.
+- CG-1006: A finger on the wall raises the tile that is nearest to it, larger and clear of the finger, and sliding goes from tile to tile. The one that is up when the finger lets go is the one that lights. A raised tile is never behind a button or a cutout. A finger that slides off the wall lets it down again, and nothing happens.
 - CG-1007: Another number starts over from there at once, whatever is lit. The same number again, while its lights are still coming, lights the rest of them at once (TG-26); after that it does it all again.
 - CG-1008: Each of the hundred is a key by its number, and the arrow keys go from one to the next along the wall. A screen reader is told what lit: "7, 14, 21 and on to 98".
 - CG-1009: Under reduce motion all of a number's lights come on together and go out together, and nothing hops, swings or circles.

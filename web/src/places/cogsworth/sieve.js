@@ -4,8 +4,8 @@ import { C } from '../town/parts.js'
 import { SIEVE } from './land.js'
 import { BAND, WHEEL } from './parts.js'
 // The sieve wall: a hundred tiles in ten rows, to Eratosthenes, who sieved out the primes. Each is colored by the smallest prime that
-// goes into it, and what falls through every sieve stays cream (specs/design/world-04/cogsworth/evenwheel.md §4). It says none of this. Its tiles are the number wall as well
-// (./games/number-wall.js).
+// goes into it, and what falls through every sieve stays cream (specs/design/world-04/cogsworth/evenwheel.md §4). It says none of this. Its tiles
+// are the number wall as well (./games/number-wall.js).
 
 /** The rows on its back, each from 1 to 20: what the sieve of one prime takes out, and last what all four of them leave. */
 export const ROWS = [2, 3, 5, 7, null],

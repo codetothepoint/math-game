@@ -17,7 +17,7 @@ The owner (Dec 25, 2026): "I'd like to see the all layers come together starting
 | **World map** (TS-23, TS-24) | Landing on a world picked on the star chart, or going aboard a town's ride (TS-55) | The star chart |
 | **Town** (TS-25, TS-43 to TS-47) | The ride to a town picked on the world map | The world map |
 | **Stall** (`specs/towns-and-stalls.md` §5) | AST-3R goes in at its door | The town, outside the same door |
-| **Town game**, a toy or a puzzle (`specs/town-games.md`) | AST-3R stops beside it and the view leans in | The town, beside the game |
+| **Town game**, a toy, a puzzle or a touch that leans in (`specs/town-games.md`) | AST-3R stops beside it and the view leans in | The town, beside the game |
 
 ## 2. The opening
 - GF-01: **The icon opens the game.** Opening the game from its home screen icon goes to the intro, then the start menu. **(owner, Dec 25)** The icon is AST-3R with its tail light on **(proposal)**.
@@ -64,13 +64,13 @@ All of this is a **(proposal)**; the owner asked for New and Resume (GF-04, GF-0
 ## 6. Moving between places
 - GF-25: **Short, and skippable** **(proposal)**. Every move has a small animation that shows where the player is going: a landing, a ride, a door. The landing and the ride take a few seconds at most and a tap hurries them; the player never waits on an animation that could have been skipped. Under reduce motion each one becomes a quick fade.
 - GF-26: **Loading** **(proposal)**. Each place starts loading while the player is still in the one before it, so that most moves don't wait. Where one does wait, a small turning wheel shows. If a place can't load, the game says so in words with a **Try again** button, and the player can still go back. A second failure opens the whole page afresh, which a saved game comes back from; in Explore, whose place isn't saved, it only tries again, and going back to the start menu opens the page afresh. Never a blank or broken screen (H-42).
-- GF-27: **One place at a time** **(proposal)**. A place that is left stops everything it started: its timers, its drawing and any sound that would go on by itself. A short sound already playing rings out (TS-38), and the music plays on (TS-39). A stall, a toy or a puzzle sits inside its town: the town rests while it is open and is as the player left it when they come out.
+- GF-27: **One place at a time** **(proposal)**. A place that is left stops everything it started: its timers, its drawing and any sound that would go on by itself. A short sound already playing rings out (TS-38), and the music plays on (TS-39). A stall, or a town game that has leaned in, sits inside its town: the town rests while it is open and is as the player left it when they come out.
 - GF-28: **A stall and the game around it** **(proposal)**. The top bar, the menu, the notepad and the calculator (TS-59), the sounds and the saved game belong to the game; the round belongs to the stall.
   - The game opens a stall with its stored state (or none) and its unfinished round (or none).
   - The game tells an open stall when the menu opens and closes (which pauses nothing, GF-24), when the game goes out of front and comes back to the front, and when it is about to be left (so that a lifted piece goes back first, EQ-08).
   - The stall tells the game when its state or round has changed, which sounds to play, where the top bar's pieces go on its layout, what **Learn how** opens, and whether a lesson is open (so that back closes it first, GF-22).
   - The game hands a stall its tools, and the stall says where an open one has room, how high their buttons are, and when they are there: not beside a result. It never sees what is in them.
-  - A toy or a puzzle in a town passes the same things, without a round, a lesson or Learn how (`specs/town-games.md` TG-62).
+  - A town game that leans in passes the same things, without a round, a lesson or Learn how (`specs/town-games.md` TG-62).
   - Nothing else passes between them. So a stall opens the same way from the town, from Explore and from the build harness (H-24), and a new stall needs only its registry entry (H-20) to stand behind its own door.
 
 ## 7. Every screen

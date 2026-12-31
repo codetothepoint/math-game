@@ -1,5 +1,5 @@
 // specs/games/w04-cogsworth.md CG-1001 to CG-1010 up close: the wall of a hundred numbers under a finger and by key.
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { TOWN_CLIPS } from '../../src/sound/town-clips.ts'
 import * as part from '../../src/town-games/number-wall/open.ts'
 import { cellOf, multiples, tone, tune, WITHIN } from '../../src/town-games/number-wall/wall.ts'
@@ -118,6 +118,14 @@ describe('the number wall, up close', () => {
     press(g, 14)
     run(0.5)
     expect(count('<ellipse')).toBe(0)
+    // after 1 has gone, the rings are round the tile that rings, and can be seen
+    press(g, 1)
+    run(8)
+    press(g, 52)
+    run(0.5)
+    const rings = g.art.querySelector('ellipse[stroke="#fff0a0"]')
+    expect(rings?.getAttribute('cx')).toBe('150')
+    expect(rings?.closest('[transform], [opacity="0.00"]')).toBeNull()
     press(g, 1)
     run(ON)
     // its own tile is drawn last, before its sun
@@ -209,6 +217,89 @@ describe('the number wall, up close', () => {
     expect(groups(g).at(-1)?.innerHTML).toBe('')
   })
 
+  it('CG-1006: a finger that hardly moves lights the tile that is up, though it is over the next one by now', () => {
+    screen.size = [360, 780]
+    const g = open(part)
+    const [x, y] = at(g, 45)
+    g.send('down', x + 15, y)
+    g.send('move', x + 21, y)
+    expect(groups(g).at(-1)?.querySelector('g text')?.textContent).toBe('45')
+    g.send('up', x + 21, y)
+    expect(g.wrote).toEqual(['45'])
+  })
+
+  it.each([
+    [
+      [927, 400],
+      [0, 40, 24, 40],
+    ],
+    [
+      [830, 830],
+      [48, 0, 24, 0],
+    ],
+    [
+      [400, 860],
+      [48, 0, 24, 0],
+    ],
+    [
+      [360, 780],
+      [40, 0, 24, 0],
+    ],
+    [
+      [1180, 820],
+      [30, 0, 20, 0],
+    ],
+    [
+      [568, 320],
+      [0, 40, 20, 40],
+    ],
+  ] as const)(
+    'CG-1006, GF-31: in a window of %s with cutouts of %s the wall is clear of them, and so is a raised tile, and of the two buttons',
+    ([w, h], [top, right, bottom, left]) => {
+      screen.size = [w, h]
+      const real = getComputedStyle
+      vi.stubGlobal(
+        'getComputedStyle',
+        (e: Element) =>
+        e.id === 'safe' ? { top: `${String(top)}px`, right: `${String(right)}px`, bottom: `${String(bottom)}px`, left: `${String(left)}px` } : real(e), // prettier-ignore
+      )
+      const g = open(part)
+      const [x0 = 0, y0 = 0, wide = 1] = (g.art.getAttribute('viewBox') ?? '').split(' ').map(Number) // prettier-ignore
+      const s = w / wide
+      expect(-x0 * s - left).toBeGreaterThan(5)
+      expect(-y0 * s - top).toBeGreaterThan(5)
+      expect(w - right - (1000 - x0) * s).toBeGreaterThan(5)
+      expect(h - bottom - (1000 - y0) * s).toBeGreaterThan(5)
+      for (const n of ALL) {
+        const [column, row] = cellOf(n)
+        const [fx, fy] = [((column + 0.5) * 100 - x0) * s, ((row + 0.5) * 100 - y0) * s]
+        g.send('down', fx, fy)
+        const [a = 0, b = 0, k = 0] = (groups(g).at(-1)?.querySelector('g')?.getAttribute('transform') ?? '').match(/-?[\d.]+/g)?.map(Number) ?? [] // prettier-ignore
+        const [px, py, half] = [(a - x0) * s, (b - y0) * s, k * 53 * s]
+        expect(py - half, String(n)).toBeGreaterThanOrEqual(top)
+        expect(px - half, String(n)).toBeGreaterThanOrEqual(left)
+        expect(px + half, String(n)).toBeLessThanOrEqual(w - right)
+        expect(Math.hypot(px - fx, py - fy) - half, String(n)).toBeGreaterThan(14)
+        if (py - half < top + 56) {
+          expect(px - half, String(n)).toBeGreaterThan(left + 56)
+          expect(px + half, String(n)).toBeLessThan(w - right - 56)
+        }
+        g.send('cancel', fx, fy)
+      }
+    },
+  )
+
+  it('CG-1008: Enter held down lights it once, and a shortcut with an arrow is left to the browser', () => {
+    const g = open(part)
+    const { node } = g.key('53')
+    const send = (init: KeyboardEventInit): boolean =>
+      node.dispatchEvent(new KeyboardEvent('keydown', { cancelable: true, bubbles: true, ...init }))
+    expect(send({ key: 'Enter' })).toBe(true)
+    expect(send({ key: 'Enter', repeat: true })).toBe(false)
+    expect(send({ key: 'ArrowLeft', altKey: true })).toBe(true)
+    expect(send({ key: 'ArrowLeft' })).toBe(false)
+  })
+
   it('CG-1008, TG-24: a hundred keys by their numbers, the arrows go along the wall, and what lit is said', () => {
     for (const size of WINDOWS) {
       screen.size = [...size]
@@ -287,8 +378,10 @@ describe('the number wall, up close', () => {
     const g = open(part)
     press(g, 7)
     run(0.2)
+    const before = g.played.length
     g.game.rest?.()
     run(0.4)
+    expect(g.played).toHaveLength(before) // behind the menu it is quiet
     expect(lit(g)).toEqual(multiples(7))
   })
 

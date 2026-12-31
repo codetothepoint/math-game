@@ -44,7 +44,7 @@ const middle = (n: number): Point => {
 // ── the tiles ──
 const LINE = '#4a2e1c'
 const number = (n: number, size: number, fill: string, edge = ''): string => {
-  const s = n === MOST ? size * 0.88 : size
+  const s = n === MOST ? Math.min(size, 44) : size // the only one with three digits
   const text = word(0, s * 0.35, s, String(n), fill)
   return (
     (edge && `<g stroke="${edge}" stroke-width="11" stroke-linejoin="round">${text}</g>`) + text
@@ -211,11 +211,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
 
   function light(n: number): void {
     if (show?.n === n && show.t < show.last) {
-      // it is still coming: the rest of it at once
-      show.t = show.last
-      show.sung = show.notes.length
       host.play('stone', WIDE - 1)
-      stage.wake()
+      all(show)
       return
     }
     dark()
@@ -243,11 +240,19 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     draw(show)
     stage.wake()
   }
+  /** It is still coming: the rest of it at once. */
+  function all(s: Show): void {
+    s.t = s.last
+    s.sung = s.notes.length
+    stage.wake()
+  }
   /** The wall as it was. */
   function dark(): void {
     show = null
     lights.before(under)
     for (const g of [lights, under, air]) g.innerHTML = ''
+    // the rings of light lie where they are drawn, not where 1's sun was
+    for (const what of ['transform', 'opacity']) under.removeAttribute(what)
     dusk.setAttribute('opacity', '0')
   }
   function draw(s: Show): void {
@@ -325,12 +330,19 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const half = 50 * size
     const gap = 50 + half + 12 * v.dp
     // over the finger; and where there is no room for that, beside it, toward the middle
-    const over = y - gap - half - 8 > v.top
+    const top = v.top + v.safe.top * v.dp
+    const across = Math.max(v.left + half + 8, Math.min(v.right - half - 8, x))
+    const corner = BAR * v.dp + half
+    const hidden = // by one of the two buttons
+      y - gap < top + corner &&
+      (across < v.left + v.safe.left * v.dp + corner ||
+        across > v.right - v.safe.right * v.dp - corner)
+    const over = y - gap - half - 8 > top && !hidden
     const to = over
-      ? { x: Math.max(v.left + half + 8, Math.min(v.right - half - 8, x)), y: y - gap }
+      ? { x: across, y: y - gap }
       : {
           x: x + (x > SIDE / 2 ? -1 : 1) * (gap + 6 * v.dp),
-          y: Math.max(v.top + half + 10, y),
+          y: Math.max(top + half + 10, y),
         }
     const w = half * 0.55
     const neck = over
@@ -355,8 +367,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     move(p) {
       raise(tileAt(p))
     },
-    up(p) {
-      const n = tileAt(p)
+    up() {
+      // the one that is up, which a finger that hardly moved may no longer be right on
+      const n = raised
       raise(null)
       if (n !== null) light(n)
     },
@@ -377,6 +390,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const { x, y } = middle(i + 1)
     k.at(x - 50, y - 50, TILE, TILE)
     k.node.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      // held down, it lights once, not over and over
+      if (e.repeat && e.key === 'Enter') e.preventDefault()
       const [column, row] = cellOf(i + 1)
       const [dx = 0, dy = 0] =
         { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key] ?? []
@@ -420,8 +436,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   })
   return stage.game({
     rest() {
-      // behind the menu nothing waits half lit
-      if (show && show.t < show.last) light(show.n)
+      // behind the menu nothing waits half lit, and no sound is made
+      if (show && show.t < show.last) all(show)
     },
   })
 }

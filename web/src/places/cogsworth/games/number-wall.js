@@ -32,11 +32,27 @@ export function make({ town, calm, play }) {
   map.colorSpace = THREE.NoColorSpace
   map.generateMipmaps = false
   map.minFilter = THREE.LinearFilter
-  const pane = new THREE.Mesh(
-    new THREE.PlaneGeometry(T * ACROSS, T * ACROSS),
-    new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
-  )
+  map.premultiplyAlpha = true
+  const seen = { value: 1 },
+    pane = new THREE.Mesh(
+      new THREE.PlaneGeometry(T * ACROSS, T * ACROSS),
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
+        uniforms: { map: { value: map }, seen },
+        // nearer than it is by more than the ink lines are, so that the gold line on 1 lies under its light
+        vertexShader:
+          'varying vec2 vU;void main(){vU=uv;vec4 p=modelViewMatrix*vec4(position,1.);p.z+=.05;gl_Position=projectionMatrix*p;}',
+        fragmentShader:
+          'uniform sampler2D map;uniform float seen;varying vec2 vU;void main(){gl_FragColor=texture2D(map,vU)*seen;}',
+      }),
+    )
   pane.name = 'lights on the wall'
+  // after everything painted in the town, the numbers on the wall too, and before anybody who stands in front of it
+  pane.renderOrder = 0.5
   pane.rotation.y = a
   pane.visible = false
   {
@@ -49,7 +65,8 @@ export function make({ town, calm, play }) {
     times = [],
     t = 99,
     end = 0,
-    begun = false
+    begun = false,
+    before = true // AST-3R is on this side of the wall
   const run = (n, wait) => {
     all = multiples(n)
     times = calm ? all.map(() => 0) : when(n)
@@ -95,16 +112,18 @@ export function make({ town, calm, play }) {
       begun = true
     },
     stir() {
-      if (pane.visible) return
+      // from behind nobody would see it, and it would hide how AST-3R shows through the wall (AD-10)
+      if (t < end + FADE || !before) return
       run(GLINTS[Math.floor(Math.random() * GLINTS.length)], 0)
       play('star')
     },
-    step(_, dt) {
+    step(_, dt, me) {
+      before = !me || (me.x - at.x) * sin + (me.z - at.z) * cos > 0
       const was = t
       t += dt
       pane.visible = t > 0 && t < end + (calm ? 0 : FADE)
       if (!pane.visible) return
-      pane.material.opacity = 1 - ease(clamp((t - end) / FADE))
+      seen.value = 1 - ease(clamp((t - end) / FADE))
       if (was > Math.max(...times) + POP) return // all of it is there
       pen.clearRect(0, 0, card.width, card.height)
       all.forEach((n, i) => {
