@@ -72,7 +72,7 @@ function inches(
 ): string {
   return range(many)
     .map((i) => {
-      const name = i + 1 === many || ((i + 1) % every === 0 && i + 2 < many)
+      const name = i + 1 === many || ((i + 1) % every === 0 && (every === 1 || i + 2 < many))
       return fade(
         k(i),
         box(x + i * u, y, u, h, 2, {

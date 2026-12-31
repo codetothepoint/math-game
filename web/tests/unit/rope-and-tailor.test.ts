@@ -294,6 +294,28 @@ describe('the rope (RO-02, RO-03, FR-04)', () => {
     expect(art(r)).toContain('−1+1−10+10')
     expect(p1().tens).toBeNull()
   })
+  it('is where it is drawn on a phone with a notch, too', () => {
+    const safe = { top: 0, right: 44, bottom: 21, left: 44 }
+    const g = stand(1, [844, 390], null, { safe })
+    const [less, more] = [g.key('10 inches less'), g.key('10 inches more')]
+    // The keyboard's two halves of the counter are all of it, within the safe edges.
+    expect(less.x).toBeGreaterThanOrEqual(44)
+    expect(more.x + more.w).toBeLessThanOrEqual(800)
+    const y = more.y + more.h * 0.7
+    const ends: number[] = []
+    for (const x of [more.x, more.x + 100]) {
+      g.tap([x, y])
+      ends.push(work(g).out)
+      const svg = g.root.getElementById('art')!
+      const left = Number(svg.getAttribute('viewBox')!.split(' ')[0])
+      const grip = [...svg.querySelectorAll('ellipse')].filter(
+        (e) => e.getAttribute('fill') === '#fbc231' && Number(e.getAttribute('rx')) > 17,
+      )
+      // The end of the rope is under the finger, to half an inch.
+      expect(Math.abs(Number(grip.at(-1)!.getAttribute('cx')) - left - x)).toBeLessThan(5)
+    }
+    expect(ends[1]).toBeGreaterThan(ends[0]!)
+  })
   it('lets go of the rope when the window changes or the finger is taken away', () => {
     const g = stand(1, wide)
     const p = p1()
@@ -346,6 +368,11 @@ describe('one roll for them all (RO-17)', () => {
     snip()
     expect(g.key('Submit').node.disabled).toBe(false)
     expect(g.labels().filter((l) => l.startsWith('Put the'))).toHaveLength(3)
+    // The roll is empty, and nothing can be pulled from it.
+    run(0.5)
+    expect(art(g)).toContain('Rope left on the roll0 inches')
+    g.tap([xAt(p.counter, 30), lane(p)])
+    expect(work(g).out).toBe(0)
     settle(g)
     expect(g.line()).toBe('Yes. Every rope reaches.')
     expect(markup(g).split('M-6 0l4.6 5L7 -5.4').length - 1).toBe(3)

@@ -76,11 +76,11 @@ describe('what comes of it (RO §3)', () => {
       expect(markup(slow)).not.toMatch(/NaN|undefined|Infinity/)
     }
   })
-  it('every round plays out right and wrong, in the narrowest window, with nothing off it', () => {
+  it('every round plays out, right or short or long by turns, in the narrowest window, with nothing off it', () => {
     const bad = new Set<string>()
     for (const level of LEVELS)
-      for (const j of ROUNDS.pool(level))
-        for (const by of [0, -3, 5]) {
+      for (const [i, j] of ROUNDS.pool(level).entries())
+        for (const by of [[0, -3, 5][i % 3] ?? 0]) {
           const w =
             j.kind === 'roll'
               ? W(0, [

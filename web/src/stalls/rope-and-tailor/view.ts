@@ -78,7 +78,7 @@ function make(shop: Shop): ShopGame<Job> {
   function p(): Plan {
     const l = shop.at()
     const { x, y, w, h } = l.play
-    const key = [now().id, l.view.right, l.view.bottom, x, y, w, h].join()
+    const key = [now().id, l.view.left, l.view.right, l.view.bottom, x, y, w, h].join()
     if (kept?.key !== key) {
       const [job, all] = [now(), plan(l, now())]
       kept = { key, plan: all, places: all.pictures.map((r) => placeIn(r, job.orders)) }
@@ -172,10 +172,9 @@ function make(shop: Shop): ShopGame<Job> {
       return
     }
     const rope = held?.what === 'rope'
-    put(
-      ropeG,
-      (rope ? lit(c) : '') + pulled(c, seen, unit, rope, mostOut(job, work) > 0 || seen > 0) + roll,
-    )
+    // With nothing left to pull there is nothing on the counter.
+    const there = mostOut(job, work) > 0 || seen > 0
+    put(ropeG, (rope ? lit(c) : '') + (there ? pulled(c, seen, unit, rope) : '') + roll)
   }
   function drawFront(): void {
     const job = now()
@@ -457,7 +456,8 @@ export const ROPE: Kind<Job> = {
   name: 'Rope and Tailor',
   keeper: ['rayhan', 'Rayhan'],
   cast: CAST,
-  fit: (w, h) => [w, h, 0, 0, 0],
+  // The drawing is as big as the window without its edges, so that a unit is a dp.
+  fit: (w, h, safe) => [w - safe.left - safe.right, h - safe.top - safe.bottom, 0, 0, 0],
   place,
   opening: OPENING,
   stays: true,

@@ -60,10 +60,10 @@ const LOW = 74
 export function pieceAt({ r, x0, x1, k }: Place): Rect | null {
   if (r.h < LOW) return null
   // At the customer's side, where there is room for it there.
-  const from = k && x1 - 14 - x0 - 34 * k > 92 ? x0 + 34 * k : x0 + 2
-  const w = Math.min(x1 - 14 - from, 170)
+  const from = k && x1 + 2 - x0 - 34 * k > 92 ? x0 + 34 * k : x0 + 2
+  const w = Math.min(x1 + 2 - from, 170)
   const h = Math.max(48, Math.min(60, r.h * 0.3))
-  return rect(x1 - 14 - w, foot(r) - h - clamp(r.h * 0.05, 3, 24), w, h)
+  return rect(x1 + 2 - w, foot(r) - h - clamp(r.h * 0.05, 3, 24), w, h)
 }
 
 const flagLine = (a: number, b: number, y: number, deep: number): string =>
@@ -331,7 +331,7 @@ function pieceSvg(b: Rect, piece: number, unit: Job['unit']): string {
   // Where it is narrow its number is all it has room for.
   const cs = b.w < 92 ? 0 : clamp(b.w / 130, 0.74, 1)
   const [from, back] = [b.x + (cs ? 40 * cs + 5 : 7), right(b) - 14]
-  const room = cs ? back - 12 - from : right(b) - 6 - from
+  const room = cs ? back - 15 - from : right(b) - 6 - from
   const two = wide(words, 15) > room
   const size = two
     ? Math.min(15, (15 * room) / wide('inches', 15))

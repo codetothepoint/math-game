@@ -32,14 +32,20 @@ export const counterHigh = (u: number, tab = 0): number =>
 export function base(v: View, shape: Shape): Base {
   const { safe } = v
   const [W, H] = [v.right - v.left, v.bottom - v.top]
-  const [l, r, t, b] = [safe.left, W - safe.right, safe.top, H - safe.bottom]
+  const [l, r, t, b] = [
+    v.left + safe.left,
+    v.right - safe.right,
+    v.top + safe.top,
+    v.bottom - safe.bottom,
+  ]
   const u =
     shape === 'wide'
       ? clamp(Math.min((b - t) / 400, (r - l) / 927), 0.8, 1.45)
       : shape === 'square'
         ? clamp(Math.min((b - t) / 830, (r - l) / 830) * 1.15, 0.85, 1.4)
         : clamp(Math.min((b - t) / 860, (r - l) / 400), 0.8, 1.4)
-  const send = submitAt(W, H, safe, 54, 164)
+  const at = submitAt(W, H, safe, 54, 164)
+  const send = rect(v.left + at.x, v.top + at.y, at.w, at.h)
   const [low, big, less] = [b - 68, 150, 118]
   // Both ways out of the round share the top bar, as in every shop.
   const room = r - l - 124
