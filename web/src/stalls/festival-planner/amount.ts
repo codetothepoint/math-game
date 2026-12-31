@@ -62,6 +62,18 @@ const BRIEF: Readonly<Record<string, string>> = {
 export const briefly = (words: readonly Word[]): readonly Word[] =>
   words.map((w) => (typeof w === 'string' ? (BRIEF[w] ?? w) : w))
 
+const BRIEFEST: Readonly<Record<string, string>> = {
+  hours: 'hr',
+  hour: 'hr',
+  liters: 'L',
+  liter: 'L',
+}
+/** And where there is less than that (FV-06), beside a fraction in the same row. */
+export const briefest = (words: readonly Word[]): readonly Word[] =>
+  words[0] === 'half'
+    ? words
+    : briefly(words).map((w) => (typeof w === 'string' ? (BRIEFEST[w] ?? w) : w))
+
 export function wordsOf(unit: Unit, { n, way }: Amount): readonly Word[] {
   const per = PER[unit]
   const small = (v: number): Word[] => [comma(v), smallUnit(unit, v)]

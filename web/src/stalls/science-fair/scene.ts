@@ -30,7 +30,7 @@ import {
 } from './plot.ts'
 import { hueOf, prizeCard, rosette, teamCard, wonCard } from './ribbon.ts'
 import { INCH, LETTERS, type Eighths, type Fair } from './rounds.ts'
-import { forWhom, teamOf } from './words.ts'
+import { briefly, forWhom, teamOf } from './words.ts'
 import {
   allWritten,
   asksAmount,
@@ -126,30 +126,38 @@ export function makeScene(stage: Stage, root: SVGGElement) {
     g.innerHTML = svg
   }
   const arts = new Map<string, string>()
-  function plantArt(s: Seen, i: number, pose: Pose): string {
+  function plantArt(s: Seen, i: number, pose: Pose, big: number, ringed = false): string {
     const look = s.looks[i]
     if (!look) return ''
-    const key = [s.fair.id, i, JSON.stringify(look), JSON.stringify(pose)].join()
+    const key = [s.fair.id, i, JSON.stringify(look), JSON.stringify(pose), big, ringed].join()
     const known = arts.get(key)
     if (known !== undefined) return known
     if (arts.size > 200) arts.clear()
-    const svg = contestant(look, (s.fair.heights[i] ?? 0) / INCH, BASE, pose)
+    const svg = contestant(look, (s.fair.heights[i] ?? 0) / INCH, BASE, pose, big, ringed)
     arts.set(key, svg)
     return svg
   }
   /** A ribbon on a plant's pot. */
-  function pinned(s: Seen, i: number): string {
+  function pinned(s: Seen, i: number, big: number): string {
     const look = s.looks[i]
     if (!look || s.fair.level === 5) return ''
     return s.work.pins
       .map((who, r) => {
         if (who !== i || (s.held?.what === 'ribbon' && s.held.i === r)) return ''
         const [x, y] = hookOf(look.size, s.work.at === i)
-        return at(x, y, rosette(hueOf(s.fair, r)), 0.9)
+        return at(
+          x + Math.sign(x) * (big > 1 ? 17 * big - 6 : 0),
+          y,
+          rosette(hueOf(s.fair, r)),
+          0.9 * Math.min(big, 1.4),
+        )
       })
       .join('')
   }
-  function drawPlants(s: Seen): void {
+  /** SN-07: how much bigger its letter is where its pot is drawn small. */
+  const bigger = (p: Plan, inch: number): number =>
+    p.frame.small ? Math.max(1, (14 * BASE) / inch / 34) : 1
+  function drawPlants(s: Seen, p: Plan): void {
     const shows = s.work.tab === 'stand' && s.fair.plot !== 'all'
     plantsG.style.display = shows ? '' : 'none'
     plantGs.forEach((g, i) => {
@@ -164,7 +172,8 @@ export function makeScene(stage: Stage, root: SVGGElement) {
       const pose =
         s.poses.get(i) ??
         (hot || s.picked?.what === 'ribbon' ? { mood: 'glad', arms: hot ? 1 : 0.3 } : {})
-      put(g, plantArt(s, i, pose) + pinned(s, i))
+      const big = bigger(p, spot.inch)
+      put(g, plantArt(s, i, pose, big, big > 1 && s.work.at === i) + pinned(s, i, big))
       g.setAttribute('transform', placed(spot))
     })
   }
@@ -228,10 +237,7 @@ export function makeScene(stage: Stage, root: SVGGElement) {
     const to = landsAt(s, p)
     put(
       paper,
-      paperArt(p.plot) +
-        (to === null ? '' : landing(p.plot, to, p.plot.paper.y + 44)) +
-        letters +
-        ribbons,
+      paperArt(p.plot) + (to === null ? '' : landing(p.plot, to, p.plot.top)) + letters + ribbons,
     )
   }
   function drawDesk(s: Seen, p: Plan): void {
@@ -303,7 +309,7 @@ export function makeScene(stage: Stage, root: SVGGElement) {
           const has = work.pins[r] !== null || (s.held?.what === 'ribbon' && s.held.i === r)
           return prizeCard(prize, {
             hue: hueOf(fair, r),
-            words: forWhom(fair, r),
+            words: p.frame.small && p.set === 'row' ? briefly(fair, r) : forWhom(fair, r),
             lit: ribbonsLit(fair, work),
             gone: has,
             picked: s.picked?.what === 'ribbon' && s.picked.i === r,
@@ -346,7 +352,8 @@ export function makeScene(stage: Stage, root: SVGGElement) {
     if (held.what === 'plant') {
       const spot = s.spots[held.i]
       if (!spot) return
-      put(heldG, plantArt(s, held.i, { mood: 'glad', arms: 0.5 }) + pinned(s, held.i))
+      const big = bigger(p, spot.inch)
+      put(heldG, plantArt(s, held.i, { mood: 'glad', arms: 0.5 }, big) + pinned(s, held.i, big))
       heldG.setAttribute('transform', placed(spot))
       return
     }
@@ -360,9 +367,9 @@ export function makeScene(stage: Stage, root: SVGGElement) {
     const x = markX(p.plot, over ?? INCH)
     // It never covers its place: it is held over that, and under the heading.
     const to = landsAt(s, p)
-    const { h, paper: sheet } = p.plot
+    const { h } = p.plot
     const clear = to
-      ? Math.max(to.y - (to.h + h * 1.08) / 2 - POINT - 2, sheet.y + 46 + h / 2)
+      ? Math.max(to.y - (to.h + h * 1.08) / 2 - POINT - 2, p.plot.top + 2 + h / 2)
       : Infinity
     const y = Math.min(held.at.y, clear)
     const top = y - p.plot.h / 2
@@ -386,7 +393,7 @@ export function makeScene(stage: Stage, root: SVGGElement) {
       ) +
         (over === null
           ? ''
-          : top - 53 < sheet.y + 42
+          : top - 53 < p.plot.top - 2
             ? flagBeside(over, held.at.x, y, p.plot)
             : at(
                 held.at.x - x,
@@ -402,7 +409,7 @@ export function makeScene(stage: Stage, root: SVGGElement) {
   return {
     draw(s: Seen, p: Plan): void {
       drawBench(s, p)
-      drawPlants(s)
+      drawPlants(s, p)
       drawPlot(s, p)
       drawDesk(s, p)
       drawGoat(s, p)

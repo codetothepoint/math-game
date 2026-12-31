@@ -59,7 +59,8 @@ function markers(s: Script, at: BoardAt, b: number, dp: number): readonly Mark[]
     .flatMap((q) => {
       const text = name(q.m)
       const w = widthOf(text, SIZE * dp, 700) + SIZE * 0.8 * dp
-      const [lo, hi] = [at.all.x - 4 * dp + w / 2, at.all.x + at.all.w + 4 * dp - w / 2]
+      const out = (at.apart ? -1 : 4) * dp
+      const [lo, hi] = [at.all.x - out + w / 2, at.all.x + at.all.w + out - w / 2]
       const mid = Math.max(lo, Math.min(hi, x + q.m * z))
       const free = (r: 0 | 1): boolean =>
         taken.every((o) => o.row !== r || Math.abs(o.mid - mid) > (o.w + w) / 2 + 2 * dp)

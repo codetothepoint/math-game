@@ -8,7 +8,7 @@ import { move } from '../shop/look.ts'
 import { critter, handAt } from './critter.ts'
 import type { Between, Job } from './job.ts'
 import { picture } from './pictures.ts'
-import { CARD_PAD, type BoardAt, type Plan } from './plan.ts'
+import { CARD_PAD, type BoardAt, type CardAt, type Plan } from './plan.ts'
 import { nameRows, tag } from './ticket.ts'
 import { clock, dropOf } from './words.ts'
 
@@ -359,10 +359,8 @@ export function sign({ sign: r, rows, size }: BoardAt, dp: number): string {
 }
 
 /** FV-04: what is wanted, and what two units have to do with each other. */
-export function card(p: Plan): string {
-  const { x, y, w, h, size } = p.card
-  const { dp } = p
-  const rows = rowsOf(p.card.words, w - 2 * CARD_PAD * dp, size)
+export function card({ x, y, w, h, size, words }: CardAt, dp: number): string {
+  const rows = rowsOf(words, w - 2 * CARD_PAD * dp, size)
   const high = rows.length * size * 1.36
   return (
     box(x + 2 * dp, y + 4 * dp, w, h, 11 * dp, { fill: 'rgba(40,24,50,.24)', w: 0 }) +

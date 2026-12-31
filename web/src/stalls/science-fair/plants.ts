@@ -234,16 +234,26 @@ function face(w: number, y: number, { mood = 'calm', blink = false }: Pose): str
       : ''
   return eye(-1) + eye(1) + brow
 }
-/** Its pot, hanging from the rim, with its letter. `big` makes the letter bigger where the pot is drawn small. */
-export function potOf({ size, clay, letter }: Look, pose: Pose = {}, big = 1): string {
+/** Its pot, hanging from the rim, with its letter. SN-07: `big` makes the letter bigger where the pot is drawn small, over its rim if need be, or under its foot where a ring is round the rim (`ringed`). */
+export function potOf(
+  { size, clay, letter }: Look,
+  pose: Pose = {},
+  big = 1,
+  ringed = false,
+): string {
   const [w, h] = POTS[size]
   const [fill, shade, ink, rim] = CLAY[clay % CLAY.length] ?? CLAY[0]
   const [a, b] = [w / 2 - 3, w * 0.35]
   const lip = 15
   // The letter has a plate of its own, as big as the pot has room for.
-  const s = Math.min(h - lip - 5, 34 * big)
-  const mid = lip + (h - lip) / 2 - 0.5
+  const own = Math.min(h - lip - 5, 34)
+  const s = Math.max(own, 34 * big * Number(big > 1))
+  const middle = lip + (h - lip) / 2 - 0.5
+  const mid = ringed ? Math.max(middle, lip + 2 + s / 2) : Math.min(middle, h + 1 - s / 2)
   const plate = Math.max(s * 0.98, 22)
+  const name =
+    box(-plate / 2, mid - s / 2, plate, s, 6, { fill: '#fffdf4', ink, w: 2.6 }) +
+    word(0, mid + s * 0.32, s * 0.9, letter, '#2b2230')
   return (
     path(
       `M${n(-a)} 8L${n(-b)} ${n(h - 6)}Q${n(-b)} ${n(h)} ${n(-b + 7)} ${n(h)}H${n(b - 7)}Q${n(b)} ${n(h)} ${n(b)} ${n(h - 6)}L${n(a)} 8Z`,
@@ -253,15 +263,22 @@ export function potOf({ size, clay, letter }: Look, pose: Pose = {}, big = 1): s
       fill: shade,
       w: 0,
     }) +
-    box(-plate / 2, mid - s / 2, plate, s, 6, { fill: '#fffdf4', ink, w: 2.6 }) +
-    word(0, mid + s * 0.32, s * 0.9, letter, '#2b2230') +
+    (s > own ? '' : name) +
     box(-w / 2, 0, w, lip, 5, { fill: rim, ink, w: 4 }) +
-    face(w, lip + 3, pose)
+    face(w, lip + 3, pose) +
+    (s > own ? name : '')
   )
 }
 /** All of one, with an inch of `u`: `h` is in inches. */
-export function contestant(look: Look, h: number, u: number, pose: Pose = {}, big = 1): string {
-  return `<g transform="scale(${String(Math.round((u / 96) * 1000) / 1000)})">${growth(look.kind, h * 96, pose)}${potOf(look, pose, big)}</g>`
+export function contestant(
+  look: Look,
+  h: number,
+  u: number,
+  pose: Pose = {},
+  big = 1,
+  ringed = false,
+): string {
+  return `<g transform="scale(${String(Math.round((u / 96) * 1000) / 1000)})">${growth(look.kind, h * 96, pose)}${potOf(look, pose, big, ringed)}</g>`
 }
 /** Where a ribbon hangs on a pot, from the middle of its rim: at the right of its letter, but at the ruler on the side away from it. */
 export function hookOf(size: Size, ruled: boolean): readonly [number, number] {

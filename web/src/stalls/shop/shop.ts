@@ -747,6 +747,9 @@ export function openShop<R extends Round>(
     submit: real(LABEL.submit, submit),
   }
   const realKey = kind.story ? real(LABEL.forReal, () => openStory()) : null
+  /** Smaller where a name would touch the sides of its button. */
+  const lettersOn = (b: Box, name: string, { size = 21 }: { size?: number }): number =>
+    Math.min(size, (size * (b.w - 8)) / widthOf(name, size, 700))
   function drawButtons(): void {
     if (!at) return
     const { W, H, safe } = now
@@ -772,7 +775,13 @@ export function openShop<R extends Round>(
     const label = (name: Name): string =>
       name === 'again' && againName && !laterDay ? againName : LABEL[name]
     keys.again.name(label('again'))
-    const show: readonly (readonly [Name, Box, boolean, boolean, object])[] = [
+    const show: readonly (readonly [
+      Name,
+      Box,
+      boolean,
+      boolean,
+      { fill?: string; edge?: string; size?: number },
+    ])[] = [
       [
         'learnHow',
         to('learnHow', learn),
@@ -789,7 +798,7 @@ export function openShop<R extends Round>(
       .map(([name, b, , on, look]) =>
         kind.skin
           ? kind.skin.button(b, name, label(name), on)
-          : button(b, label(name), { on, ...look }),
+          : button(b, label(name), { on, ...look, size: lettersOn(b, label(name), look) }),
       )
       .join('')
     for (const [name, b, shown, on] of show) {
@@ -811,7 +820,12 @@ export function openShop<R extends Round>(
         const b = place?.forReal ? pixels(place.forReal) : beside
         buttonsG.innerHTML += kind.skin
           ? kind.skin.button(b, 'forReal', LABEL.forReal, true)
-          : button(b, LABEL.forReal, { on: true, fill: '#4f86c6', edge: '#305a8c', size: 17 })
+          : button(b, LABEL.forReal, {
+              on: true,
+              fill: '#4f86c6',
+              edge: '#305a8c',
+              size: lettersOn(b, LABEL.forReal, { size: 17 }),
+            })
         // It is drawn as high as its place lets it be, and is as high as a finger.
         const more = Math.max(0, 48 - b.h) / 2
         realKey.at(

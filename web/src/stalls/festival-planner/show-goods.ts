@@ -297,8 +297,10 @@ export function goodsShow(s: Script, p: Plan, r: Rect, t: number, to: Layers): v
   const cell = Math.min(78 * dp, room / cols)
   const many = Math.ceil(s.turns.length / cols)
   // Whoever it is for stands under them.
-  const each = Math.min(92 * dp, (r.h - 84 * dp) / many)
-  const k = Math.min((cell * 0.92) / SIZE.w, (each - 22 * dp) / 104, 0.66 * dp)
+  // On the smallest phones there is room for the things alone, without their names or whoever it is for (FV-06).
+  const { snug } = p
+  const each = Math.min(92 * dp, (r.h - (snug ? 4 : 84) * dp) / many)
+  const k = Math.min((cell * 0.92) / SIZE.w, (each - (snug ? 5 : 22) * dp) / 104, 0.66 * dp)
   const pour = (q: Script['turns'][number]): number =>
     part(t, { at: q.at + q.for * 0.35, for: q.for * 0.5 })
   let filled = 0
@@ -318,7 +320,7 @@ export function goodsShow(s: Script, p: Plan, r: Rect, t: number, to: Layers): v
       slabs += slab(s, q.i, v, y1 - h - (1 - Math.min(1, u * 1.5) ** 2) * 60 * dp, h, false, dp, 0)
     filled = Math.max(filled, u > 0 ? q.from + q.n : 0)
     const hx = x0 + ((i % cols) + 0.5) * cell
-    const hy = r.y + each - 15 * dp + Math.floor(i / cols) * each
+    const hy = r.y + each - (snug ? 1 : 15) * dp + Math.floor(i / cols) * each
     const far = Math.sin(part(t, q) * Math.PI)
     const lift = smooth(Math.min(1, far * 1.6))
     const tx = v.x + v.w * 0.66
@@ -335,15 +337,16 @@ export function goodsShow(s: Script, p: Plan, r: Rect, t: number, to: Layers): v
         seen,
       )
     const its = nameRows(f.name, cell - 6 * dp, 14 * dp)
-    to.back.put(
-      `name${String(q.i)}`,
-      0,
-      0,
-      its.map((r1, m) => word(hx, hy + (16 + m * 15) * dp, 14 * dp, r1, '#23401c')).join(''),
-      1,
-      0,
-      gone ? 0 : seen,
-    )
+    if (!snug)
+      to.back.put(
+        `name${String(q.i)}`,
+        0,
+        0,
+        its.map((r1, m) => word(hx, hy + (16 + m * 15) * dp, 14 * dp, r1, '#23401c')).join(''),
+        1,
+        0,
+        gone ? 0 : seen,
+      )
     if (s.j.kind === 'tank' && u > 0 && u < 1)
       to.mid.put(
         'stream',
@@ -405,15 +408,16 @@ export function goodsShow(s: Script, p: Plan, r: Rect, t: number, to: Layers): v
   }
   const how = k0 > 0 ? end : 'wait'
   const gh = Math.min(1.1 * dp, (r.h - many * each - 18 * dp) / 136)
-  to.back.put(
-    'guest',
-    x0 + room * 0.5,
-    r.y + r.h - 4 * dp,
-    guest(s.j.kind, how, over ? 0 : beat(t), over || k0 <= 0 ? 0 : 1),
-    Math.max(0.42 * dp, gh),
-    0,
-    seen,
-  )
+  if (!snug)
+    to.back.put(
+      'guest',
+      x0 + room * 0.5,
+      r.y + r.h - 4 * dp,
+      guest(s.j.kind, how, over ? 0 : beat(t), over || k0 <= 0 ? 0 : 1),
+      Math.max(0.42 * dp, gh),
+      0,
+      seen,
+    )
   if (s.j.kind === 'tank' && end === 'over' && k0 > 0) {
     const w = smooth(Math.min(1, k0 * 1.5))
     to.mid.put(

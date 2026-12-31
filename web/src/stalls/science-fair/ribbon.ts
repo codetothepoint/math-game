@@ -88,7 +88,7 @@ export function prizeCard({ all, card: whole, at: p, k }: Prize, look: PrizeLook
   const top = p.y + 46 * k
   // The name of the ribbon has a row of its own.
   const set = (size: number): { readonly svg: string; readonly high: number } => {
-    const lead = 1.12 * size
+    const lead = name ? 1.12 * size : 0
     const under = rows(x, 0, w, size, who, ink, 1.12)
     const high = under.high + lead
     const mid = upright ? (top + all.y + all.h - 4) / 2 : all.y + all.h / 2
@@ -96,7 +96,7 @@ export function prizeCard({ all, card: whole, at: p, k }: Prize, look: PrizeLook
     return {
       high,
       svg:
-        rows(x, from + lead / 2, w + 12, size, name, ink).svg +
+        (name ? rows(x, from + lead / 2, w + 12, size, name, ink).svg : '') +
         rows(x, from + lead + under.high / 2, w, size, who, ink, 1.12).svg,
     }
   }

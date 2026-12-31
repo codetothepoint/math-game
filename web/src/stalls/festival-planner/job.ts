@@ -107,12 +107,20 @@ export function takeOff(j: Job, w: Work, i: number): Work {
 }
 /**
  * Puts one on a board, before the `at`th of those that are there. `left`: on the left of what is pinned there, which the place alone
- * doesn't say where it is right beside it.
+ * doesn't say where it is right beside it. `most`: how many go on it.
  */
-export function putOn(j: Job, w: Work, i: number, b: number, at = MOST, left = false): Work | null {
+export function putOn(
+  j: Job,
+  w: Work,
+  i: number,
+  b: number,
+  at = MOST,
+  left = false,
+  most = mostOf(j),
+): Work | null {
   const off = takeOff(j, w, i)
   const row = off.on[b] ?? []
-  if (row.length >= mostOf(j)) return null
+  if (row.length >= most) return null
   const k = Math.max(0, Math.min(at, row.length))
   const before =
     j.pin && (k < off.before || (k === off.before && left)) ? off.before + 1 : off.before
@@ -134,11 +142,11 @@ export const tapTo = (w: Work): number =>
   w.on.reduce((best, b, i) => (b.length < (w.on[best]?.length ?? 0) ? i : best), 0)
 
 /** The same on a stage with a break in its middle: at the end of the side with fewer, the first one before it (FV-19). */
-export function putByTap(j: Job, w: Work, i: number): Work | null {
+export function putByTap(j: Job, w: Work, i: number, most = mostOf(j)): Work | null {
   const b = tapTo(w)
-  if (j.pin?.at !== 'middle') return putOn(j, w, i, b)
+  if (j.pin?.at !== 'middle') return putOn(j, w, i, b, MOST, false, most)
   const left = w.before * 2 <= (w.on[b]?.length ?? 0)
-  return putOn(j, w, i, b, left ? w.before : MOST, left)
+  return putOn(j, w, i, b, left ? w.before : MOST, left, most)
 }
 
 /** What stands on a board, in order: tickets by their number, and what is pinned there as null. */

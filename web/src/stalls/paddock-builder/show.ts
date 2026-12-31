@@ -171,10 +171,12 @@ function showHerds(given: Given): Showing {
   let shut = false
 
   const side = plan().way === 'side' && !two
+  // PB-07: right by the low wall its post would stand before what is written there.
+  const first = (): number => (plan().small && pen.job === 'wall' ? 1 : 0)
   const gates = (f: Field): { side: number; front: number[] } =>
     side
       ? {
-          side: Math.max(0, Math.min(rows - 1, Math.round((plan().h * 0.36 - f.y) / f.s))),
+          side: Math.min(rows - 1, Math.max(first(), Math.round((plan().h * 0.36 - f.y) / f.s))),
           front: [],
         }
       : { side: -1, front: parts.map((q) => q.from + Math.min(q.cols - 1, Math.floor(q.cols / 2))) }
@@ -423,10 +425,12 @@ function showHerds(given: Given): Showing {
     // How many squares, row by row.
     put(6, [...where, Math.floor(counted)], () => {
       let s = ''
+      // PB-07: they would lie over each other.
+      if (q.small && f.s < 16) return s
       for (let r = 0; r < Math.floor(counted); r++)
         for (const [j, p] of parts.entries()) {
           const n = String((r + 1) * p.cols)
-          const size = Math.min(16, f.s * 0.5)
+          const size = q.small ? Math.max(11, f.s * 0.5) : Math.min(16, f.s * 0.5)
           const w = 12 + n.length * size * 0.58
           const x = two && j === 1 ? f.x + cols * f.s + 4 + w / 2 : f.x - 4 - w / 2
           const y = f.y + (r + 0.5) * f.s
