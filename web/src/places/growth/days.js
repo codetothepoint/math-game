@@ -29,7 +29,7 @@ export function train(w, { free }) {
 }
 const terrace = (u, v) => STALLS.culture.f.w(u, v)
 /** Percy takes samples: from the Culture Room to the pond, the channel's basin, the seed beds and the glasshouse, and back. */
-export const LAB = terrace(-3, 2.1),
+export const LAB = terrace(-2.4, 2.2),
   SAMPLES = [
     beside(3.55, 2.5),
     beside(BASIN.i, BASIN.dr - 2.3),
