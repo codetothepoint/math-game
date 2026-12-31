@@ -5,7 +5,7 @@ import type { Point } from '../../town-games/stage.ts'
 import { tile } from './book.ts'
 import { at, DARK, GIVEN, GLOW, inches, inchesWide, n, SOFT, TEAMS } from './pen.ts'
 import { markX, type Plot } from './plan.ts'
-import { badge, type Hue } from './ribbon.ts'
+import { badge, button, type Hue } from './ribbon.ts'
 import { LETTERS, type Eighths, type Fair } from './rounds.ts'
 import { SIGN } from './words.ts'
 
@@ -84,6 +84,27 @@ export const landing = (p: Plot, h: Eighths, top: number): string =>
     w: 0,
     more: 'opacity=".55"',
   })
-export const seatBadge = (s: Point, p: Plot, hue: Hue): string =>
-  badge(s.x, s.y - p.h / 2 - 12, hue, 0.62)
+/** Where a letter's ribbon hangs: over it, or at its corner where another letter stands on it. Its own letter is never under it. */
+export function badgeAt(
+  spots: readonly (Point | null)[],
+  who: number,
+  p: Plot,
+): (Point & { readonly corner: boolean }) | null {
+  const s = spots[who]
+  if (!s) return null
+  const corner = spots.some((q) => !!q && q.x === s.x && q.y < s.y)
+  return corner
+    ? { x: s.x + p.w / 2 + 5, y: s.y - p.h / 2 + 4, corner }
+    : { x: s.x, y: s.y - p.h / 2 - 25, corner }
+}
+export function seatBadge(
+  spots: readonly (Point | null)[],
+  who: number,
+  p: Plot,
+  hue: Hue,
+): string {
+  const b = badgeAt(spots, who, p)
+  if (!b) return ''
+  return b.corner ? button(b.x, b.y, hue, 0.42) : badge(b.x, b.y, hue, 0.62)
+}
 export { at }

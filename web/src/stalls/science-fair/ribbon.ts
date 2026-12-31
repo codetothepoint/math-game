@@ -56,7 +56,7 @@ export const button = (x: number, y: number, hue: Hue, k = 0.46): string =>
   at(x, y, rosette(hue, false), k)
 /** Where that is. */
 export const buttonAt = (line: Rect): { readonly x: number; readonly y: number } => ({
-  x: line.x + line.w - 5,
+  x: line.x + line.w - 1,
   y: line.y + Math.max(3, line.h * 0.16),
 })
 const cushion = (x: number, y: number, k: number): string =>

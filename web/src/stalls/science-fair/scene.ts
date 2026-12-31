@@ -15,7 +15,7 @@ import { bookArt, padArt, type LineLook } from './book.ts'
 import { goat } from './goat.ts'
 import { at, CUT, n, patch } from './pen.ts'
 import { BASE, foot, markX, type Plan } from './plan.ts'
-import { contestant, POTS, type Look, type Pose } from './plants.ts'
+import { contestant, hookOf, POTS, type Look, type Pose } from './plants.ts'
 import { flag, landing, letterArt, paperArt, seatBadge, seats } from './plot.ts'
 import { hueOf, prizeCard, rosette, teamCard, wonCard } from './ribbon.ts'
 import { INCH, LETTERS, type Eighths, type Fair } from './rounds.ts'
@@ -110,15 +110,15 @@ export function makeScene(stage: Stage, root: SVGGElement) {
     arts.set(key, svg)
     return svg
   }
-  /** A ribbon on a plant's pot, at the right of its letter. */
+  /** A ribbon on a plant's pot. */
   function pinned(s: Seen, i: number): string {
     const look = s.looks[i]
     if (!look || s.fair.level === 5) return ''
     return s.work.pins
       .map((who, r) => {
         if (who !== i || (s.held?.what === 'ribbon' && s.held.i === r)) return ''
-        const [w, h] = POTS[look.size]
-        return at(w / 2 - 4, h * 0.42, rosette(hueOf(s.fair, r)), 0.9)
+        const [x, y] = hookOf(look.size, s.work.at === i)
+        return at(x, y, rosette(hueOf(s.fair, r)), 0.9)
       })
       .join('')
   }
@@ -183,28 +183,30 @@ export function makeScene(stage: Stage, root: SVGGElement) {
         if (!q) return ''
         const hot = s.held?.what === 'ribbon' && s.over === i && s.fair.level !== 5
         const lit = hot || (s.picked?.what === 'letter' && s.picked.i === i)
-        const r =
-          s.fair.level === 5
-            ? -1
-            : s.work.pins.findIndex(
-                (who, k) => who === i && !(s.held?.what === 'ribbon' && s.held.i === k),
-              )
         return (
           (lit
             ? `<rect x="${n(q.x - p.plot.w / 2 - 4)}" y="${n(q.y - p.plot.h / 2 - 4)}" width="${n(p.plot.w + 8)}" height="${n(p.plot.h + 8)}" rx="9" fill="#ffc93c"/>`
-            : '') +
-          at(q.x, q.y, letterArt(s.fair, p.plot, i, isFixed(s.fair, i))) +
-          (r >= 0 ? seatBadge(q, p.plot, hueOf(s.fair, r)) : '')
+            : '') + at(q.x, q.y, letterArt(s.fair, p.plot, i, isFixed(s.fair, i)))
         )
       })
       .join('')
+    const ribbons =
+      s.fair.level === 5
+        ? ''
+        : s.work.pins
+            .map((who, k) =>
+              who === null || (s.held?.what === 'ribbon' && s.held.i === k)
+                ? ''
+                : seatBadge(spots, who, p.plot, hueOf(s.fair, k)),
+            )
+            .join('')
     const h = s.held?.what === 'letter' ? s.over : null
     put(
       paper,
-      (h === null ? '' : '') +
-        paperArt(p.plot) +
+      paperArt(p.plot) +
         (h === null ? '' : landing(p.plot, h, p.plot.paper.y + 44)) +
-        letters,
+        letters +
+        ribbons,
     )
   }
   function drawDesk(s: Seen, p: Plan): void {

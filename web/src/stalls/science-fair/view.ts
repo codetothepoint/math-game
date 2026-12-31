@@ -7,8 +7,8 @@ import { shuffled } from '../shop/say.ts'
 import { art } from './lessons.ts'
 import { away, inside, patch } from './pen.ts'
 import { BASE, fit, growing, markX, place, plan, rect, right, type Plan } from './plan.ts'
-import { KINDS, POTS, type Look, type Pose, type Size } from './plants.ts'
-import { nearest } from './plot.ts'
+import { KINDS, hookOf, POTS, type Look, type Pose, type Size } from './plants.ts'
+import { badgeAt, nearest } from './plot.ts'
 import { PICTURES } from './real.ts'
 import { buttonAt } from './ribbon.ts'
 import { room } from './room.ts'
@@ -455,14 +455,14 @@ function make(shop: Shop): ShopGame<Fair> {
     const line = q.book.lines[who]
     if (line) out.push(buttonAt(line.all))
     if (m.tab === 'plot') {
-      const seat = seatsNow(seen(), q)[who]
-      if (seat) out.push({ x: seat.x, y: seat.y - q.plot.h / 2 - 12 })
+      const seat = badgeAt(seatsNow(seen(), q), who, q.plot)
+      if (seat) out.push(seat)
     } else {
       const [s, look] = [spots[who], looks[who]]
       if (s && look) {
-        const [pw, ph] = POTS[look.size]
+        const [x, y] = hookOf(look.size, m.at === who)
         const k = s.inch / BASE
-        out.push({ x: s.x + (pw / 2 - 4) * k, y: s.y + ph * 0.42 * k })
+        out.push({ x: s.x + x * k, y: s.y + y * k })
       }
     }
     return out

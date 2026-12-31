@@ -1,7 +1,9 @@
 // Science Fair in somebody's hands (specs/stalls/w04-science-fair.md §2 and §3, specs/stalls/w04-fair-shops.md FR-02 to FR-04).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { markX, middle, right } from '../../src/stalls/science-fair/plan.ts'
-import { seats } from '../../src/stalls/science-fair/plot.ts'
+import { hookOf } from '../../src/stalls/science-fair/plants.ts'
+import { winners } from '../../src/stalls/science-fair/rounds.ts'
+import { badgeAt, seats } from '../../src/stalls/science-fair/plot.ts'
 import { NAME } from '../../src/stalls/science-fair/words.ts'
 import { at, pull, work, art, press, ringOf, SEVEN, solve, write } from '../fair-judge.ts'
 import { inkOf, run, setUp, tidy } from '../shop-stand.ts'
@@ -137,6 +139,22 @@ describe('the ruler and the ledger (SN-02, SN-03, SN-06)', () => {
   })
 })
 
+describe('a ribbon on the plant at the ruler', () => {
+  it('hangs on the side away from the ruler, and is taken from there', () => {
+    const { g, p, px, f, looks } = at(1, SEVEN.wide)
+    solve(g)
+    g.press(NAME.plant(1))
+    run(1.5)
+    const [x, y] = hookOf(looks[1]!.size, true)
+    const k = p.bench.inch / 96
+    const hook = { x: p.bench.rim.x + x * k, y: p.bench.rim.y + y * k }
+    expect(hook.x).toBeLessThan(p.bench.ruler.x - 20)
+    expect(work(g).pins).toEqual(winners(f))
+    pull(g, px(hook), px(middle(p.book.lines[2]!.all)))
+    expect(work(g)).toMatchObject({ at: 1, pins: [2] })
+  })
+})
+
 describe('the line plot (SN-16, SN-17)', () => {
   it('opens by itself once the last line has a whole and a part, and only glows while it has no part', () => {
     const { g } = at(3, SEVEN.wide)
@@ -189,6 +207,38 @@ describe('the line plot (SN-16, SN-17)', () => {
     pull(g, px(seats(p.plot, work(g).plot)[0]!), px(middle(p.book.lines[1]!.all)))
     expect(work(g).plot[0]).toBeNull()
     expect(f.heights[0]).toBe(11)
+  })
+
+  it('a ribbon on the plot never hides the letter it is on, and is taken from there again', () => {
+    for (const window of [SEVEN.wide, SEVEN.tall]) {
+      const { g, f, p, px } = at(3, window)
+      solve(g)
+      g.press('Line plot')
+      const spots = seats(p.plot, f.heights)
+      // A, C and F stand one on another, so two of them have it at a corner.
+      f.heights.forEach((_, i) => {
+        const b = badgeAt(spots, i, p.plot)!
+        const s = spots[i]!
+        if (b.corner) expect(b.x - 8 - s.x).toBeGreaterThan(p.plot.w * 0.25)
+        else expect(b.y + 43 * 0.62).toBeLessThanOrEqual(s.y - p.plot.h / 2 + 3)
+      })
+      expect(spots.map((_, i) => badgeAt(spots, i, p.plot)!.corner)).toEqual([
+        true,
+        false,
+        true,
+        false,
+        false,
+        false,
+      ])
+      pull(g, px(badgeAt(spots, 4, p.plot)!), px(spots[1]!))
+      expect(work(g).pins).toEqual([1])
+      g.press(NAME.ribbon(f, 0))
+      g.press(NAME.give(f, 0, 0))
+      pull(g, px(badgeAt(spots, 0, p.plot)!), px(spots[3]!))
+      expect(work(g).pins).toEqual([3])
+      expect(work(g).plot).toEqual(f.heights)
+      g.game.stop()
+    }
   })
 
   it('at level 4 three letters stay where they are, and the amount is lit as the ribbon is given', () => {

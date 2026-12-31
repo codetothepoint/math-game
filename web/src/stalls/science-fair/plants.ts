@@ -263,3 +263,8 @@ export function potOf({ size, clay, letter }: Look, pose: Pose = {}, big = 1): s
 export function contestant(look: Look, h: number, u: number, pose: Pose = {}, big = 1): string {
   return `<g transform="scale(${String(Math.round((u / 96) * 1000) / 1000)})">${growth(look.kind, h * 96, pose)}${potOf(look, pose, big)}</g>`
 }
+/** Where a ribbon hangs on a pot, from the middle of its rim: at the right of its letter, but at the ruler on the side away from it. */
+export function hookOf(size: Size, ruled: boolean): readonly [number, number] {
+  const [w, h] = POTS[size]
+  return [(w / 2 - 4) * (ruled ? -1 : 1), h * 0.42]
+}

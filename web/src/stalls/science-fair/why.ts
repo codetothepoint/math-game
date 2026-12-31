@@ -569,7 +569,7 @@ function ends(t: Told, only: number | null): string {
           (has && only === null
             ? at(
                 Math.min(right(r) - 20, x0 + total * step + 26),
-                y + bar / 2 - 8 - jump,
+                y + bar / 2 - 17 - jump,
                 fade(ribbon, rosette('gold')),
                 0.72,
               )
