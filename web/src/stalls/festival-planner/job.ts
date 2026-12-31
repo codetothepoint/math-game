@@ -43,6 +43,8 @@ export const UNIT: Readonly<Record<Kind, Unit>> = {
 export const MOST = 5
 /** A board that is half the day, or has a break on it, takes one fewer. */
 export const mostOf = (j: Job): number => (j.boards.length > 1 || j.pin ? MOST - 1 : MOST)
+/** FV-19: so many on each side of a break in its middle, which never moves for them. */
+export const SIDE = 2
 
 // ── a round as its id ──
 const WAYS: Readonly<Record<string, Way>> = { '': 'small', b: 'big', p: 'part', t: 'tenth' }
@@ -119,12 +121,14 @@ export function putOn(j: Job, w: Work, i: number, b: number, at = MOST, left = f
     before,
   })
 }
-/** What is pinned at one end stays at that end. */
-const held = (j: Job, w: Work): Work => ({
-  ...w,
-  before:
-    !j.pin || j.pin.at === 'start' ? 0 : j.pin.at === 'end' ? (w.on[0]?.length ?? 0) : w.before,
-})
+/** What is pinned at one end stays at that end, and what is in the middle has at most two on each side. */
+function held(j: Job, w: Work): Work {
+  const all = w.on[0]?.length ?? 0
+  const at = j.pin?.at ?? 'start'
+  const before =
+    at === 'start' ? 0 : at === 'end' ? all : Math.min(SIDE, Math.max(all - SIDE, w.before))
+  return { ...w, before }
+}
 /** Where a tap puts one: the board with the fewest on it. It says nothing of where it fits (EW-02). */
 export const tapTo = (w: Work): number =>
   w.on.reduce((best, b, i) => (b.length < (w.on[best]?.length ?? 0) ? i : best), 0)
@@ -168,6 +172,8 @@ export interface Verdict {
   readonly ends: readonly End[]
   /** The first board that didn't come out, or 0. */
   readonly hero: number
+  /** What runs over there: what stands last, or more than that. */
+  readonly runs: 'act' | 'break' | 'show'
 }
 export function judge(j: Job, w: Work): Verdict {
   const sums = j.boards.map((_, b) => rowOf(j, w, b).reduce<number>((n, i) => n + sizeOf(j, i), 0))
@@ -176,7 +182,11 @@ export function judge(j: Job, w: Work): Verdict {
     return n === cap ? 'just' : n < cap ? 'gap' : 'over'
   })
   const hero = ends.findIndex((e) => e !== 'just')
-  return { right: hero < 0, sums, ends, hero: Math.max(0, hero) }
+  const b = Math.max(0, hero)
+  const last = rowOf(j, w, b).at(-1) ?? null
+  const off = (sums[b] ?? 0) - (j.boards[b]?.cap ?? 0)
+  const runs = off > sizeOf(j, last) ? 'show' : last === null ? 'break' : 'act'
+  return { right: hero < 0, sums, ends, hero: b, runs }
 }
 /** Every way to fill the boards, order aside: for each board, which tickets. */
 export function answers(j: Job): (readonly number[])[][] {

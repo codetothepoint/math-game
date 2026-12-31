@@ -25,6 +25,7 @@ import {
   putByTap,
   putOn,
   read,
+  SIDE,
   takeOff,
   type Job,
   type Work,
@@ -90,8 +91,6 @@ function make(shop: Shop): ShopGame<Job> {
   let missed: Work | null = null
   /** Where each ticket is drawn: it slides to where it goes. */
   let seen: Rect[] = []
-  /** And what is pinned on the board, which makes way for them. */
-  let pinSeen: Rect | null = null
 
   const now = (): Job => {
     if (!round) throw new Error('no round')
@@ -167,20 +166,23 @@ function make(shop: Shop): ShopGame<Job> {
           held?.over?.b === b && !free,
         )
       if (free) lit += place(free, dp, true)
-      if (!there.length && !free) {
-        if (!pin) lit += dropHere(j, at.in, dp)
-        else {
-          const gap = 6 * dp
-          const [l, r] = [
-            { ...at.in, w: pin.x - at.in.x - gap },
-            { ...at.in, x: pin.x + pin.w + gap, w: at.in.x + at.in.w - pin.x - pin.w - gap },
-          ]
-          const free = [l, r].filter((side) => side.w > 76 * dp)
-          free.forEach((side, i) => {
-            lit += dropHere(j, side, dp, i ? ALSO : undefined)
-          })
-        }
+      const all = [...there.map(([, r]) => r), ...(free ? [free] : [])]
+      if (!pin) {
+        if (!all.length) lit += dropHere(j, at.in, dp)
+        return
       }
+      // What is on no side of a break yet can go there, also while the other has some (FV-19).
+      const gap = 6 * dp
+      const sides = [
+        { ...at.in, w: pin.x - at.in.x - gap },
+        { ...at.in, x: pin.x + pin.w + gap, w: at.in.x + at.in.w - pin.x - pin.w - gap },
+      ].filter((side) => side.w > 76 * dp)
+      const bare = sides.filter(
+        (side) => !all.some((r) => r.x + r.w > side.x && r.x < side.x + side.w),
+      )
+      bare.forEach((side, i) => {
+        lit += dropHere(j, side, dp, all.length || i ? ALSO : undefined)
+      })
     })
     put(litG, lit)
     // Nothing is in the way of a ticket in hand (FR-03).
@@ -200,7 +202,7 @@ function make(shop: Shop): ShopGame<Job> {
   }
   function drawTickets(): void {
     const q = p()
-    const pin = q.pin && pinSeen
+    const pin = q.pin && rowNow(0).pin
     put(pinG, q.pin && pin ? ticket(q.pin, pin.w, pin.h, q.style, 'home') : '')
     if (pin) pinG.setAttribute('transform', `translate(${pin.x.toFixed(1)} ${pin.y.toFixed(1)})`)
     ticketGs.forEach((g, i) => {
@@ -224,7 +226,6 @@ function make(shop: Shop): ShopGame<Job> {
   }
   function arrive(): void {
     seen = goals()
-    pinSeen = rowNow(0).pin
   }
   function draw(jump = false): void {
     if (!round || ended) return
@@ -310,13 +311,15 @@ function make(shop: Shop): ShopGame<Job> {
     const row = off.on[b] ?? []
     const s = spots(q, j, b, row.length, b === 0 ? off.before : 0)
     let k = s.at.filter((r) => middle(r).x < mid.x).length
-    const left = s.pin !== null && mid.x < middle(s.pin).x
-    // Its side of what is pinned there comes first.
-    if (s.pin && j.pin?.at === 'middle')
-      k = left ? Math.min(k, off.before) : Math.max(k, off.before)
-    return { b, k, left: left && j.pin?.at === 'middle' }
+    if (!s.pin || j.pin?.at !== 'middle') return { b, k, left: false }
+    // The side of the break it is over, or the other where that has all it takes (FV-19).
+    const left = mid.x < middle(s.pin).x ? off.before < SIDE : row.length - off.before >= SIDE
+    k = left ? Math.min(k, off.before) : Math.max(k, off.before)
+    return { b, k, left }
   }
   const finger: Finger = {
+    // FR-04.
+    atOnce: true,
     down(a) {
       if (!can()) return
       const q = p()
@@ -360,18 +363,19 @@ function make(shop: Shop): ShopGame<Job> {
       drawTickets()
       stage.wake()
     },
-    up(_, far) {
+    up(a, far) {
       const h = held
       if (!h) return
+      // A quick flick can come up a long way off with no movement told in between.
+      if (far && !h.moved) finger.move?.(a, a)
       const { over } = h
       held = null
       if (!can()) return
       const home = p().homes[0]
       if (!shop.calm && home) seen[h.i] = { x: h.at.x, y: h.at.y, w: home.w, h: home.h }
-      if (!h.moved) {
-        // What a drag leaves when the window changes under it is no tap.
-        if (far) draw()
-        else tap(h.i)
+      // It went with the finger, but no further than a tap may shake.
+      if (!far) {
+        tap(h.i)
         return
       }
       if (over) set(putOn(now(), work, h.i, over.b, over.k, over.left))
@@ -397,7 +401,6 @@ function make(shop: Shop): ShopGame<Job> {
       missed = null
       kept = null
       seen = []
-      pinSeen = null
       playG.style.display = ''
       show.clear()
     },
@@ -461,7 +464,6 @@ function make(shop: Shop): ShopGame<Job> {
         return next
       }
       seen = seen.map((r, i) => (held?.i === i ? r : slide(r, to[i])))
-      if (pinSeen) pinSeen = slide(pinSeen, rowNow(0).pin)
       drawTickets()
       return more
     },

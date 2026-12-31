@@ -288,6 +288,9 @@ describe('the words (FV §5)', () => {
     const said = (j: Job, w: number[][], before = 0): string =>
       words.resultOf(j, judge(j, { on: w, before }))
     const { RESULT } = words
+    const own = (s: string): void => {
+      expect(SPEC).toContain(`"${plain(s)}"`)
+    }
     expect(said(first(1), [[0, 1]])).toBe(RESULT.stage)
     expect(said(first(1), [[0, 3]])).toBe(RESULT.stageGap)
     expect(said(first(1), [[0, 2, 3]])).toBe(RESULT.stageOver)
@@ -299,7 +302,21 @@ describe('the words (FV §5)', () => {
     expect(said(first(4), [[0, 1, 3]])).toBe(RESULT.goodsGap)
     expect(said(first(4), [[0, 1, 2]])).toBe(RESULT.goodsOver)
     const end: Job = { ...first(5), pin: { ...first(5).pin!, at: 'end' } }
-    expect(said(end, [[0, 1, 5]])).toBe('Not yet. The break runs 1 hour over.')
+    expect(said(end, [[0, 5]], 2)).toBe('Not yet. The break runs 10 minutes over.')
+    // More of it is over than what stands last is long.
+    expect(said(first(1), [[1, 3, 4]])).toBe(RESULT.showOver)
+    expect(said(first(1), [[1, 4, 3]])).toBe(RESULT.showOver)
+    expect(said(end, [[0, 1, 5]], 3)).toBe('Not yet. The show runs 1 hour over.')
+    expect(
+      said(first(2), [
+        [0, 3],
+        [2, 5, 1],
+      ]),
+    ).toBe('Not yet. The last act runs 1 hour over.')
+    // A break in the middle with nothing after it stands last too.
+    expect(said(first(5), [[0, 5]], 2)).toBe('Not yet. The break runs 10 minutes over.')
+    expect(said(first(5), [[0, 5]], 1)).toBe('Not yet. The last act runs 10 minutes over.')
+    for (const line of [RESULT.stageOver, RESULT.breakOver, RESULT.showOver]) own(line)
     const prize = jobOf('prize:1500|boat800b,bear550b,drum500b,kite850b,duck950b')
     expect(said(prize, [[1, 4]])).toBe(RESULT.prize)
     expect(said(prize, [[2, 3]])).toBe('Not yet. There’s $1.50 left to spend.')
@@ -439,6 +456,37 @@ describe('putting acts on (FV §2)', () => {
     expect(on(g)).toEqual([[0], [3]])
   })
 
+  for (const pointerType of ['mouse', 'touch'])
+    it(`FR-04: goes with the finger from its first movement, and a shaky tap is a tap (${pointerType})`, () => {
+      const g = open(part, { window: WINDOWS.wide, kept: kept(1, ROUNDS.fixed[1]) })
+      const [x, y] = ticket(g, 'Goose dance').middle
+      const spot = (): string | undefined =>
+        [...g.root.querySelectorAll('#art g[transform]')]
+          .map((n) => n.getAttribute('transform') ?? '')
+          .find((t) => / rotate\(-?\d \d/.test(t))
+      g.send('down', [x, y], 'art', { pointerType })
+      const was = spot()
+      g.send('move', [x + 2, y - 1], 'art', { pointerType })
+      const then = spot()
+      expect(then).toContain('rotate(-2')
+      g.send('move', [x + 4, y - 3], 'art', { pointerType })
+      expect(new Set([was, then, spot()]).size).toBe(3)
+      g.send('up', [x + 4, y - 3], 'art', { pointerType })
+      run(0.5)
+      expect(on(g)).toEqual([[0]])
+      // And the same takes it off.
+      const there = ticket(g, 'Goose dance').middle
+      g.send('down', there, 'art', { pointerType })
+      g.send('move', [there[0] - 3, there[1] + 4], 'art', { pointerType })
+      g.send('up', [there[0] - 3, there[1] + 4], 'art', { pointerType })
+      expect(on(g)).toEqual([[]])
+      // A flick that is over before it is told of goes where it ended.
+      const juggler = ticket(g, 'Juggler').middle
+      g.send('down', juggler, 'art', { pointerType })
+      g.send('up', [450, 170], 'art', { pointerType })
+      expect(on(g)).toEqual([[2]])
+    })
+
   it('FV-19: at level 5 an act goes before the break or after it, and the break stays', () => {
     const g = open(part, { window: WINDOWS.wide, kept: kept(5, ROUNDS.fixed[5]) })
     g.drag(ticket(g, 'Cow ballet').middle, [240, 170])
@@ -468,25 +516,86 @@ describe('putting acts on (FV §2)', () => {
     expect(rowOf(end, putByTap(end, nothing(end), 0)!, 0)).toEqual([0, null])
   })
 
-  it('FV-03: those on the board move over smoothly, and so does a break', () => {
+  it('FV-19: a side of the break takes two, and one over a side that has them goes on the other', () => {
+    for (const window of Object.values(WINDOWS)) {
+      const j = first(5)
+      const g = open(part, { window, kept: at(5, [[0, 1]], 2) })
+      const [band, cow] = [ticket(g, 'Brass band'), ticket(g, 'Cow ballet')]
+      const lit = (): SVGGraphicsElement[] => [
+        ...g.root.querySelectorAll<SVGGraphicsElement>('#art [stroke="#fff3b0"]'),
+      ]
+      const goose = ticket(g, 'Goose dance').middle
+      g.send('down', goose)
+      g.send('move', [(band.middle[0] + cow.middle[0]) / 2, band.middle[1]])
+      // The board, and a place that is after the break.
+      const places = lit().map((n) => Number(n.getAttribute('x')))
+      expect(places).toHaveLength(2)
+      const dog = [...g.root.querySelectorAll('#art g[transform^="translate"]')].find((n) =>
+        /^Tea break/.test(n.textContent ?? ''),
+      )
+      const pin = Number(/translate\(([-\d.]+)/.exec(dog?.getAttribute('transform') ?? '')?.[1])
+      expect(places[1]).toBeGreaterThan(pin)
+      g.send('up', [(band.middle[0] + cow.middle[0]) / 2, band.middle[1]])
+      run(0.6)
+      expect(g.work()).toEqual({ on: [[0, 1, 3]], before: 2 })
+      g.game.stop()
+      // And the other way about.
+      const h = open(part, { window, kept: at(5, [[0, 1]], 0) })
+      h.drag(ticket(h, 'Goose dance').middle, ticket(h, 'Cow ballet').middle)
+      run(0.6)
+      expect(h.work()).toEqual({ on: [[3, 0, 1]], before: 1 })
+      h.game.stop()
+      // However they are put on, or kept: never more than two on a side.
+      for (const left of [true, false]) {
+        let w = nothing(j)
+        for (const i of [0, 1, 2, 3]) {
+          w = putOn(j, w, i, 0, left ? 0 : 5, left)!
+          expect(Math.max(w.before, w.on[0]!.length - w.before)).toBeLessThanOrEqual(2)
+        }
+      }
+      const old = open(part, { window, kept: at(5, [[0, 1, 2, 3]], 4) })
+      expect(old.work()).toEqual({ on: [[0, 1, 2, 3]], before: 2 })
+      old.game.stop()
+    }
+  })
+
+  it('FV-19: says "or here" on a side that has nothing while the other has some', () => {
+    const said = (on: number[][], before: number): string => {
+      const g = open(part, { window: WINDOWS.wide, kept: at(5, on, before) })
+      const all = texts(g).filter((t) => /here/.test(t))
+      g.game.stop()
+      return all.join()
+    }
+    expect(said([[]], 0)).toBe('Drop acts here,or here')
+    expect(said([[0]], 1)).toBe('or here')
+    expect(said([[0, 1]], 2)).toBe('or here')
+    expect(said([[0, 1]], 0)).toBe('or here')
+    expect(said([[0, 1]], 1)).toBe('')
+  })
+
+  it('FV-03: those on the board move over smoothly, and a break never does', () => {
     const g = open(part, { window: WINDOWS.wide, kept: at(5, [[0]], 1) })
-    const xs = (): number[] =>
+    const xs = (name = /Brass band/): number[] =>
       [...g.root.querySelectorAll('#art g[transform^="translate"]')]
-        .filter((n) => /Brass band|Tea break/.test(n.textContent ?? '') && n.querySelector('text'))
+        .filter((n) => name.test(n.textContent ?? '') && n.querySelector('text'))
         .map((n) => Number(/translate\(([-\d.]+)/.exec(n.getAttribute('transform')!)![1]))
     run(0.5)
     const was = xs()
+    const tea = xs(/^Tea break/)
+    expect(tea).toHaveLength(1)
     const band = ticket(g, 'Brass band')
-    // A second one before the break: both make way for it.
+    // A second one before the break: the first makes way for it.
     const cow = ticket(g, 'Cow ballet')
     g.drag(cow.middle, [band.x + band.w + 10, band.middle[1]])
     run(0.05)
     const half = xs()
+    expect(xs(/^Tea break/)).toEqual(tea)
     run(1)
+    expect(xs(/^Tea break/)).toEqual(tea)
     const end = xs()
     expect(on(g)).toEqual([[0, 1]])
     const moved = end.map((x, i) => x - was[i]!)
-    expect(moved.filter((d) => Math.abs(d) > 30).length).toBeGreaterThanOrEqual(2)
+    expect(moved.filter((d) => Math.abs(d) > 30).length).toBeGreaterThanOrEqual(1)
     moved.forEach((d, i) => {
       if (Math.abs(d) > 30) expect(half[i]).not.toBe(end[i])
     })

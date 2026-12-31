@@ -16,14 +16,18 @@ import { cricket, donkey } from './troupe.ts'
 
 const n = (v: number): string => String(Math.round(v * 10) / 10)
 
+/** How an act's minutes are written over it, in one row or two, and how high the strip they are on is. */
+function head(label: string, w: number, dp: number) {
+  let size = 15 * dp
+  while (size > 14 * dp + 0.01 && widthOf(label, size, 700) > w - 5 * dp) size -= 0.5 * dp
+  const rows = nameRows(label, w - 4 * dp, size)
+  return { size, rows, high: STRIP * dp + (rows.length - 1) * size }
+}
+const STRIP = 19
 /** What is behind an act: its own scenery, as wide as it takes. */
 function flat(r: Rect, i: number | null, label: string, lit: number, dp: number): string {
   const [tint, strong] = [tintOf(i), strongOf(i)]
-  const head = 19 * dp
-  let size = 15 * dp
-  while (size > 14 * dp + 0.01 && widthOf(label, size, 700) > r.w - 5 * dp) size -= 0.5 * dp
-  const rows = nameRows(label, r.w - 4 * dp, size)
-  const high = head + (rows.length - 1) * size
+  const { size, rows, high } = head(label, r.w, dp)
   return (
     box(r.x, r.y, r.w, r.h, 5 * dp, { fill: tint, ink: '#4a2318', w: 2.6 * dp }) +
     path(
@@ -31,7 +35,9 @@ function flat(r: Rect, i: number | null, label: string, lit: number, dp: number)
       { fill: strong, w: 0 },
     ) +
     rows
-      .map((t, k) => word(r.x + r.w / 2, r.y + head / 2 + k * size + size * 0.37, size, t, '#fff'))
+      .map((t, k) =>
+        word(r.x + r.w / 2, r.y + (STRIP * dp) / 2 + k * size + size * 0.37, size, t, '#fff'),
+      )
       .join('') +
     (lit < 1
       ? box(r.x + 1.3 * dp, r.y + 1.3 * dp, r.w - 2.6 * dp, r.h - 2.6 * dp, 4 * dp, {
@@ -149,21 +155,30 @@ export function stageShow(
     if (sum > cap && k > 0) {
       const x = sc.end
       const end = sc.x + sum * sc.z
+      // Under the strips with the minutes, and so under the sign too: a pole or a line on a number would hide it.
+      const y =
+        r.y +
+        Math.max(
+          ...s.turns
+            .filter((q) => q.b === b && q.from + q.n > cap)
+            .map((q) => head(`${String(q.n)} min`, q.n * sc.z, dp).high),
+        )
+      const h = r.y + r.h - y
       let hatch = ''
       const gap = 11 * dp
-      for (let h = x - r.h; h < end; h += gap) {
-        const [a, c] = [Math.max(x, h), Math.min(end, h + r.h)]
-        if (c > a) hatch += `M${n(a)} ${n(r.y + r.h - (a - h))}L${n(c)} ${n(r.y + r.h - (c - h))}`
+      for (let u = x - h; u < end; u += gap) {
+        const [a, c] = [Math.max(x, u), Math.min(end, u + h)]
+        if (c > a) hatch += `M${n(a)} ${n(y + h - (a - u))}L${n(c)} ${n(y + h - (c - u))}`
       }
       const seen = Math.min(1, k * 4)
       to.mid.put(
         `over${String(b)}`,
         0,
         0,
-        box(x, r.y, end - x, r.h, 4 * dp, { fill: 'rgba(214,52,32,.3)', w: 0 }) +
+        box(x, y, end - x, h, 4 * dp, { fill: 'rgba(214,52,32,.3)', w: 0 }) +
           path(hatch, { ink: 'rgba(190,36,18,.55)', w: 2.6 * dp }) +
-          path(`M${n(x)} ${n(at.all.y - 5 * dp)}V${n(floor)}`, { ink: '#fff', w: 7 * dp }) +
-          path(`M${n(x)} ${n(at.all.y - 5 * dp)}V${n(floor)}`, { ink: '#c22f1c', w: 4 * dp }),
+          path(`M${n(x)} ${n(y + 4 * dp)}V${n(floor)}`, { ink: '#fff', w: 7 * dp }) +
+          path(`M${n(x)} ${n(y + 4 * dp)}V${n(floor)}`, { ink: '#c22f1c', w: 4 * dp }),
         1,
         0,
         seen,

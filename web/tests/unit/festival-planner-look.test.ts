@@ -1,6 +1,6 @@
 // specs/stalls/w04-festival-planner.md §2 and FR-03: what is where before Submit, in every window, at every level.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mostOf, type Job } from '../../src/stalls/festival-planner/job.ts'
+import { mostOf, SIDE, type Job } from '../../src/stalls/festival-planner/job.ts'
 import { plan, spots, type Plan } from '../../src/stalls/festival-planner/plan.ts'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
 import type { Layout, Rect } from '../../src/stalls/shop/kind.ts'
@@ -30,6 +30,8 @@ describe('what is where before Submit', () => {
           for (const [b, { in: r }] of p.boards.entries())
             for (let count = 1; count <= mostOf(j); count++)
               for (let before = 0; before <= (j.pin?.at === 'middle' ? count : 0); before++) {
+                // No side of a break in the middle has more (FV-19).
+                if (j.pin?.at === 'middle' && Math.max(before, count - before) > SIDE) continue
                 const { at, pin } = spots(p, j, b, count, before)
                 const where = `${j.id} ${String(count)} ${String(before)}`
                 expect(at, where).toHaveLength(count)
@@ -40,10 +42,30 @@ describe('what is where before Submit', () => {
                 }
                 const gaps = all.slice(1).map((q, i) => q.x - all[i]!.x - all[i]!.w)
                 for (const g of gaps) expect(g / dp, where).toBeGreaterThan(6.9)
+                const ends = (of: readonly Rect[], from: number, to: number): [number, number] => [
+                  of[0]!.x - from,
+                  to - of.at(-1)!.x - of.at(-1)!.w,
+                ]
+                const [left, right] = ends(all, r.x, r.x + r.w)
+                if (j.pin?.at === 'middle') {
+                  // It never moves, and what is on each side of it stands in the middle of that side.
+                  const still = spots(p, j, b, 0, 0).pin!
+                  expect(pin, where).toEqual(still)
+                  expect((still.x - r.x) / dp).toBeCloseTo((r.x + r.w - still.x - still.w) / dp, 3)
+                  const sides = [
+                    [at.slice(0, before), r.x, still.x - 7 * dp],
+                    [at.slice(before), still.x + still.w + 7 * dp, r.x + r.w],
+                  ] as const
+                  for (const [of, from, to] of sides) {
+                    if (!of.length) continue
+                    const [l, m] = ends(of, from, to)
+                    expect(l / dp, where).toBeCloseTo(m / dp, 3)
+                    expect(l / dp, where).toBeGreaterThan(-0.01)
+                  }
+                  continue
+                }
                 // The room at the two ends is the same, but at an end where something is pinned.
-                const [left, right] = [all[0]!.x - r.x, r.x + r.w - all.at(-1)!.x - all.at(-1)!.w]
-                if (!pin || (j.pin?.at === 'middle' && (before === 0 || before === count)))
-                  if (count > 1 || !pin) expect(left / dp, where).toBeCloseTo(right / dp, 3)
+                if (!pin) expect(left / dp, where).toBeCloseTo(right / dp, 3)
                 // No half of it is empty once there are two.
                 if (count > 1) {
                   const most = Math.max(left, right, ...gaps)
@@ -97,10 +119,7 @@ describe('what is where before Submit', () => {
                 say(`${a} by ${b}: ${(gap(r, q) / dp).toFixed(1)}`)
           })
           // SH-33: big enough for a finger, at home and where there are five on a board.
-          for (const r of [
-            ...p.homes,
-            ...[0, 1, 2, 3].flatMap((k) => spots(p, j, 0, mostOf(j), k).at),
-          ])
+          for (const r of [...p.homes, ...spots(p, j, 0, mostOf(j), 2).at])
             if (Math.min(r.w, r.h) < 48 * dp)
               say(`a ticket is ${(r.w / dp).toFixed(0)} by ${(r.h / dp).toFixed(0)}`)
 
