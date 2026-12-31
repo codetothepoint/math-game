@@ -930,9 +930,11 @@ test('CR-02, CR-33, CR-61: the first round at the Culture Room by touch: the fla
 
 /** Halflife Hollow's other seven: a right first round of each, by its things' own names (specs/stalls/w09-*.md). */
 const HOLLOW_SHOPS: Readonly<Record<string, (page: Page) => Promise<void>>> = {
-  'vine-wall': async (page) => {
-    await press(button(page, /^day 2,/))
-    await press(button(page, /^day 3,/))
+  // GL-05: its plan opens at hour 4, and a cup that may lose 100° an hour is cool at hour 8.
+  'glass-studio': async (page) => {
+    await button(page, /^Cool enough to hold: hour 4,/).focus()
+    for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowRight')
+    await expect(button(page, /^Cool enough to hold: hour 8,/)).toBeVisible()
   },
   'fine-print': (page) => press(button(page, /^screen,/)),
   'savings-office': async (page) => {
@@ -965,15 +967,20 @@ const HOLLOW_SHOPS: Readonly<Record<string, (page: Page) => Promise<void>>> = {
     await press(button(page, /^Piece, 3 centimeters/))
   },
 }
+/** What the big button says and what the keeper says, where that isn't Submit and Yes. (SH-36, GL-10). The glass is always ready to cool. */
+const OWN: Readonly<Record<string, { readonly submit: string; readonly right: RegExp }>> = {
+  'glass-studio': { submit: 'Cool it', right: /Whole, and ready at hour\s8\./ },
+}
 for (const [id, play] of Object.entries(HOLLOW_SHOPS))
   test(`HS-01, HS-05, HS-10: the first round at the ${id}, with a look at the real world`, async ({
     page,
   }) => {
     test.setTimeout(120_000)
     await page.goto(`./#/worlds/9/towns/growth/stalls/${id}/play`)
-    const submit = button(page, 'Submit')
+    const own = OWN[id]
+    const submit = button(page, own?.submit ?? 'Submit')
     await expect(submit).toBeVisible({ timeout: 30_000 })
-    await expect(submit).toBeDisabled()
+    await (own ? expect(submit).toBeEnabled() : expect(submit).toBeDisabled())
     await roomForAFinger(page, id)
     await press(button(page, 'For real?'))
     await expect(button(page, /^Close$/)).toBeFocused()
@@ -982,7 +989,7 @@ for (const [id, play] of Object.entries(HOLLOW_SHOPS))
     await expect(submit).toBeEnabled()
     await press(submit)
     await expect(button(page, /^Next/)).toBeVisible({ timeout: 60_000 })
-    await expect(page.locator('#say').filter({ hasText: /Yes\./ })).toHaveCount(1)
+    await expect(page.locator('#say').filter({ hasText: own?.right ?? /Yes\./ })).toHaveCount(1)
     await press(button(page, /^Next/))
     await expect(submit).toBeVisible({ timeout: 30_000 })
     noErrors(page)

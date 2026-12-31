@@ -33,7 +33,7 @@ describe('stall registry', () => {
       [4, 'clock-tower'],
       [4, 'town-hall-errands'],
       [9, 'culture-room'],
-      [9, 'vine-wall'],
+      [9, 'glass-studio'],
       [9, 'fine-print'],
       [9, 'savings-office'],
       [9, 'timber-lab'],

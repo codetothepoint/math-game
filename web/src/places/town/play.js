@@ -44,7 +44,7 @@ const NO_GAMES = {
  *   ground, room   the color past the edge of the land, and how much of the world a screen may show at most: [down, across]
  *   first     where the view starts for someone new: [x, z]
  *   dir       which way someone new faces
- *   build(render)    the town, as ./parts.js makes it, with its ride (moor), height, start, standing and grid (./floors.js).
+ *   build(render, { calm })  the town, as ./parts.js makes it, with its ride (moor), height, start, standing and grid (./floors.js).
  *             Where its ground goes down below 0 or stands in walls it has a lie as well: the same land, smooth, for the view to go over
  *   country(render, town)   what is round it
  *   games(env)       its small games set out in it, if it has any (specs/town-games.md)
@@ -105,7 +105,7 @@ export const makeTown = (place) => (host, env) => {
     F = makeFigures(look.people, { tall: look.tall })
   look.light?.(R)
   R.sun.value.set(...SUN)
-  const town = place.build(R),
+  const town = place.build(R, { calm }),
     { height, ride, lie = height } = town,
     hilly = lie !== height
   scene.add(town.root)

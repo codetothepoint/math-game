@@ -230,29 +230,47 @@ const WORK = {
       for (let i = 0; i < 6; i++) L(c, `M${-84 + i * 9} 130q-1 -5 -4 -6m4 4q1 -4 4 -5`, C.cyp, 1.7)
     },
   },
-  vine: {
-    wall: '#d9e0c4',
+  studio: {
+    wall: '#dcb9a4',
     behind(c) {
-      for (const x of [-110, -92, -74, -56]) L(c, `M${x} 12V94`, C.wood, 3)
-      for (const y of [22, 42, 62, 82]) L(c, `M-116 ${y}H-50`, C.wood, 2.4)
-      // it doubles from post to post
-      const y = (x) => 92 - 9 * 2 ** ((x + 110) / 18)
-      L(
-        c,
-        `M-110 ${y(-110)}${Array.from({ length: 27 }, (_, i) => `L${-108 + i * 2} ${y(-108 + i * 2)}`).join('')}`,
-        C.cyp2,
-        3.2,
-      )
-      for (let x = -106; x < -54; x += 6)
-        F(c, O(x, y(x) - 3, 4.2, 3), (x / 6) % 2 ? C.oli2 : C.cyp, C.treeI, 1)
-      F(c, RR(62, 10, 13, 84, 1), C.white, STONE, 1.4)
-      for (let i = 0; i < 17; i++) L(c, `M62 ${14 + i * 4.8}h${i % 4 ? 4 : 8}`, INK, 1)
+      // the kiln, with its round door open on what is in it
+      F(c, RR(-118, 14, 70, 82, 3), '#b9654f', '#4f2430', 1.8)
+      for (const [y, x] of [
+        [28, -110],
+        [28, -70],
+        [84, -100],
+        [84, -62],
+      ])
+        F(c, RR(x, y, 12, 5, 1), '#a35443')
+      F(c, O(-83, 56, 27), C.steel, C.steelI, 1.8)
+      for (const [r, k] of [
+        [21, '#f2762b'],
+        [17, '#ff9f35'],
+        [12, '#ffc658'],
+      ])
+        F(c, O(-83, 56, r), k)
+      F(c, 'M-87 66q-5 -8 1 -13q3 -3 1 -8h6q-2 5 1 8q6 5 1 13z', '#fff0b8')
+      // what has come out of it stands as it cooled: 3/4 as high over the lowest each time
+      for (const [i, [k, line]] of [
+        ['#ffb83f', '#7a4a18'],
+        ['#e25a26', '#5a1f1c'],
+        ['#4db5b0', '#17474f'],
+        ['#6d8fe0', '#22305f'],
+      ].entries()) {
+        const [x, y] = [56 + i * 17, 88 - 52 * 0.75 ** i]
+        F(c, RR(x - 8, y, 16, 3.4, 1), C.wood, C.woodI, 1)
+        F(c, `M${x - 4} ${y}q-4 -7 1 -11q2 -2 1 -5h4q-1 3 1 5q5 4 1 11z`, k, line, 1.2)
+        L(c, `M${x - 2.4} ${y - 3}q-1.4 -3 .6 -5`, '#fff', 1.2)
+      }
     },
     front(c) {
-      sh(c, -60, 139, 22)
-      F(c, RR(-78, 124, 34, 14, 2.4), C.slate, C.slateI, 1.4)
-      F(c, O(-61, 131, 5), C.glass, C.steelI, 1.8)
-      page(c, 46, 126, 34, 12, -0.03)
+      sh(c, -62, 139, 26)
+      // his pipe with a gather on it, and a pair of jacks
+      L(c, 'M-96 134L-48 128', C.steelI, 4)
+      L(c, 'M-96 134L-48 128', C.steel, 2.2)
+      F(c, O(-43, 127, 7, 6), '#ffb83f', '#7a4a18', 1.4)
+      L(c, 'M50 137L76 130M50 128L76 135', C.steelI, 2.2)
+      page(c, 84, 126, 30, 12, -0.03)
     },
   },
 }

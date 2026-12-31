@@ -52,13 +52,11 @@ import {
   FLYERS,
   FRETS,
   SHARES,
-  SOIL,
+  STEPS,
   STRING,
-  VINE,
   billLines,
   fret,
-  mark,
-  vine,
+  stepTop,
 } from '../../src/places/growth/shops.js'
 import { buildTown } from '../../src/places/growth/town.js'
 import { CURB, DOORS, MOUTHS, WAYS, edge, within } from '../../src/places/growth/ways.js'
@@ -166,13 +164,13 @@ describe('where people go', () => {
   })
 
   it('the way across is a short cut, and so is the walk from the cable car to the Culture Room', () => {
-    const { rumor, vine: v, culture } = town.stalls
+    const { rumor, studio, culture } = town.stalls
     const along = (a, b) =>
       range(a, b, 0.01)
         .slice(1)
         .reduce((l, i) => l + Math.hypot(...beside(i).map((q, k) => q - beside(i - 0.01)[k])), 0)
     // counted square by square, a way is up to 1.4 times as long as it is
-    expect(from(rumor.stand)(v.stand) * 0.25).toBeLessThan(along(5.1, 7) * 1.25)
+    expect(from(rumor.stand)(studio.stand) * 0.25).toBeLessThan(along(5.1, 7) * 1.25)
     expect(from(town.ride.stand)(culture.stand) * 0.25).toBeLessThan(along(START, 3) * 0.5)
   })
 
@@ -407,7 +405,7 @@ describe('the ways', () => {
   it('TS-50: every way opens into the road: its end is the edge of the road, and its sides run on in that edge', () => {
     const ends = Object.fromEntries(WAYS.map((w) => [w.id, w.mouths.length]))
     expect(ends).toEqual({
-      ...{ luthier: 1, print: 1, savings: 1, timber: 1, rumor: 1, seeds: 1, vine: 1 },
+      ...{ luthier: 1, print: 1, savings: 1, timber: 1, rumor: 1, seeds: 1, studio: 1 },
       ...{ ramp: 1, walk: 1, across: 2, first: 0, last: 0 },
     })
     for (const { id, rows, mouths } of WAYS)
@@ -784,18 +782,15 @@ describe('what is hidden in it', () => {
       expect((STRING - fret(n + 1)) / (STRING - fret(n))).toBeCloseTo(2 ** (-1 / 12), 12)
   })
 
-  it('AD-12: on the Rumor Mill one row adds and the other doubles; the vine doubles from post to post', () => {
+  it('AD-12: on the Rumor Mill one row adds and the other doubles', () => {
     FLYERS.slice(1).forEach((n, i) => expect(n - FLYERS[i]).toBe(1))
     SHARES.slice(1).forEach((n, i) => expect(n / SHARES[i]).toBe(2))
-    for (let i = 0; i < VINE.doublings; i++)
-      expect(vine((i + 1) / VINE.doublings) / vine(i / VINE.doublings)).toBeCloseTo(2, 12)
-    expect(vine(1)).toBe(VINE.top)
   })
 
-  it('AD-12: the rule beside the vine is marked from the soil, so it reads 1, 2, 4, 8 and 16 at the posts', () => {
-    expect([1, 2, 4, 8, 16].map(mark)).toEqual(
-      [0, 1, 2, 3, 4].map((i) => expect.closeTo(SOIL + vine(i / VINE.doublings), 10)),
-    )
+  it('AD-12: the Glass Studio’s pieces stand as they cool: each is 3/4 as far above the lowest as the one before', () => {
+    const over = Array.from({ length: STEPS.n }, (_, n) => stepTop(n) - STEPS.low)
+    expect(over[0]).toBe(STEPS.first)
+    over.slice(1).forEach((y, i) => expect(y / over[i]).toBeCloseTo(3 / 4, 12))
   })
 
   it('AD-12: each line of Fine Print’s bill is shorter than the one before, and closer to it, by one and the same share', () => {

@@ -21,7 +21,7 @@ export const makeGrowth = makeTown({
     timber: 'timber-lab',
     rumor: 'rumor-mill',
     seeds: 'seed-bank',
-    vine: 'vine-wall',
+    studio: 'glass-studio',
   },
   about: 'a town along a road that winds down into a round hollow, with a glasshouse in the middle',
   yaw: YAW,
@@ -51,7 +51,8 @@ export const makeGrowth = makeTown({
     timber: CAST.emmett,
     rumor: CAST.otis,
     seeds: CAST.chien,
-    vine: CAST.lise,
+    studio: CAST.griffith,
+    lise: CAST.lise,
     percy: CAST.percy,
     sofya: CAST.sofya,
     jagadish: CAST.jagadish,
@@ -60,20 +61,21 @@ export const makeGrowth = makeTown({
   },
   rooms: ROOMS,
   visits: {
-    doors: ['culture', 'luthier', 'print', 'savings', 'timber', 'rumor'],
-    counters: ['luthier', 'print', 'savings', 'timber', 'rumor', 'seeds', 'vine'],
+    doors: ['culture', 'luthier', 'print', 'savings', 'timber', 'rumor', 'studio'],
+    counters: ['luthier', 'print', 'savings', 'timber', 'rumor', 'seeds', 'studio'],
   },
   plans: { train, sample, measure },
   people(person, { keepers, stalls }) {
     for (const [id, turn] of Object.entries({
       ...{ culture: 0.35, luthier: -0.3, print: 0.35, savings: -0.3 },
-      ...{ timber: -0.3, rumor: -0.3, seeds: -0.2, vine: -0.4 },
+      ...{ timber: -0.3, rumor: -0.3, seeds: -0.2, studio: 0.3 },
     }))
       person(id, ...keepers[id], { face: stalls[id].f.a + turn })
     person('percy', ...LAB, { plan: 'sample', rest: 6, v: 1.5, face: 0.3 })
     person('sofya', ...TRACK[3], { plan: 'train', rest: 2, v: 2.1 })
     person('jagadish', ...GROWING[1], { plan: 'measure', rest: 8, v: 1.1 })
     person('wangari', -11.4, 26.6, { plan: 'stroll', rest: 3, v: 1.4 })
+    person('lise', 9.5, 1.6, { plan: 'stroll', rest: 5, v: 1.2 })
     person('kiyoshi', 13.6, -13.4, { plan: 'stroll', rest: 1, v: 1.8 })
   },
 })

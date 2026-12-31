@@ -1,17 +1,18 @@
 // What is only so in Halflife Hollow, which goes down 4.7 below its rim in walls of rock, comes after what holds in every town.
 import { expect, it, vi } from 'vitest'
+import { readSave } from '../../src/game/save.ts'
 import { makeGrowth } from '../../src/places/growth/growth.js'
 import { AT_GLASS, EDGE, FLOOR, GLASS, STOP, beside } from '../../src/places/growth/land.js'
 import { MASTS } from '../../src/places/growth/stop.js'
 import { makeLimits } from '../../src/places/town/look.js'
 import { picture } from '../town-picture.js'
-import { atPlay, open, probe, run } from '../town-stand.js'
+import { atPlay, open, opened, probe, run } from '../town-stand.js'
+import OLD from '../vine-wall-save.json'
 
 vi.mock('three', async (real) => (await import('../town-stand.js')).noGraphics(real))
 atPlay('Halflife Hollow at play', {
   make: makeGrowth,
   behindADoor: ['culture', 'culture-room'],
-  inTheOpen: ['vine', 'vine-wall'],
   others: [
     ['luthier', 'luthier'],
     ['print', 'fine-print'],
@@ -19,6 +20,7 @@ atPlay('Halflife Hollow at play', {
     ['timber', 'timber-lab'],
     ['rumor', 'rumor-mill'],
     ['seeds', 'seed-bank'],
+    ['studio', 'glass-studio'],
   ],
   ride: 'Cable car',
 })
@@ -126,6 +128,18 @@ const windowOf = (w, h) => {
   vi.stubGlobal('innerHeight', h)
   dispatchEvent(new Event('resize'))
 }
+
+it('GF-14: a game saved inside the Vine Wall opens in the town, with AST-3R at the Glass Studio’s door', async () => {
+  const { where, stands } = readSave(JSON.stringify(OLD)),
+    { x, z, dir } = stands.growth
+  await open(makeGrowth, { at: [x, z, dir], stall: where.stall })
+  const { town, me } = probe(),
+    { stand, f } = town.stalls.studio
+  expect(Math.hypot(me.x - stand[0], me.z - stand[1])).toBeLessThan(0.3)
+  expect(dir).toBeCloseTo(f.a, 2) // it has just come out
+  await run(1)
+  expect(opened().where()).toMatchObject({ stall: null, game: null })
+})
 
 it('TS-52: with AST-3R at the Culture Room’s door its whole roof shows, on a phone held sideways too', async () => {
   await open(makeGrowth)
