@@ -257,7 +257,7 @@ const ON: Readonly<Record<Job['kind'], string>> = {
 export function dropHere(j: Job, r: Rect, dp: number): string {
   let size = 22 * dp
   let rows = nameRows(dropOf(j), r.w - 14 * dp, size)
-  while (size > 14 * dp && rows.some((t) => widthOf(t, size, 700) > r.w - 14 * dp))
+  while (size > 14 * dp + 0.01 && rows.some((t) => widthOf(t, size, 700) > r.w - 14 * dp))
     rows = nameRows(dropOf(j), r.w - 14 * dp, (size -= 0.5 * dp))
   return rows
     .map((t, i) =>

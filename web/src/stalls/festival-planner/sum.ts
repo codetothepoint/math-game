@@ -4,7 +4,7 @@ import { widthOf, wrap } from '../bakery/view/writing.js'
 import type { Rect } from '../shop/kind.ts'
 import { GIVEN, MADE } from '../shop/look.ts'
 import type { Script } from './timing.ts'
-import { addends, neededOf, signOf, totalOf } from './words.ts'
+import { addends, neededOf, signOf, sumOf, totalOf } from './words.ts'
 
 const RED = '#c22f1c'
 const GREEN = '#2f8f3e'
@@ -42,8 +42,8 @@ function rows(
   }
   boards.forEach((b, i) => {
     const fine = v.ends[b] === 'just'
-    const [sum, total] = [addends(j, s.w, b).join(' + '), totalOf(j, v, b)]
-    const one = `${sum} ${total}`
+    const [sum, total] = [addends(j, s.w, b), totalOf(j, v, b)]
+    const one = sumOf(j, s.w, v, b)
     const [name] = signOf(j, b)
     const room = w - (fine ? size * 1.5 : 0)
     const named = naming === 'before' && j.boards.length > 1
@@ -59,7 +59,7 @@ function rows(
   return out
 }
 const tooLong = (s: Script, b: number, w: number, size: number): boolean =>
-  widthOf(addends(s.j, s.w, b).join(' + '), size, 700) > w ||
+  widthOf(addends(s.j, s.w, b), size, 700) > w ||
   widthOf(totalOf(s.j, s.v, b), size, 700) + (s.v.ends[b] === 'just' ? size * 1.6 : 0) > w
 /** The card in a room, no higher than it has to be. `mid`: in the middle of it, from its top. */
 export function sumCard(
@@ -74,20 +74,15 @@ export function sumCard(
   const pad = 12 * dp
   let size = most
   const oneRow = (b: number, its: number): boolean =>
-    widthOf(
-      `${signOf(s.j, b)[0]} ${addends(s.j, s.w, b).join(' + ')} ${totalOf(s.j, s.v, b)}`,
-      its,
-      700,
-    ) +
-      its * 1.5 <=
+    widthOf(`${signOf(s.j, b)[0]} ${sumOf(s.j, s.w, s.v, b)}`, its, 700) + its * 1.5 <=
     r.w - 2 * pad
   if (naming === 'before' && s.j.boards.length > 1) {
-    while (size > 15 * dp && !boards.every((b) => oneRow(b, size))) size -= 0.5 * dp
+    while (size > 15 * dp + 0.01 && !boards.every((b) => oneRow(b, size))) size -= 0.5 * dp
   }
   const how = naming === 'before' && !boards.every((b) => oneRow(b, size)) ? 'over' : naming
   const make = (): readonly Row[] => rows(s, boards, how, r.w - 2 * pad, size, 14 * dp)
   // Letters a little smaller are better than a sum in pieces.
-  while (size > 15.5 * dp && boards.some((b) => tooLong(s, b, r.w - 2 * pad, size)))
+  while (size > 15.5 * dp + 0.01 && boards.some((b) => tooLong(s, b, r.w - 2 * pad, size)))
     size -= 0.5 * dp
   let all = make()
   const line = (t: Row): number => Math.max(14 * dp, size * t.k) * 1.26

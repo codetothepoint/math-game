@@ -49,13 +49,22 @@ const lowest = (top: number, bottom: number): readonly [number, number] => {
 /** "$7.50", "$4". */
 export const dollars = (n: number): string => `$${n % 100 ? (n / 100).toFixed(2) : comma(n / 100)}`
 
-/** `short`: "min" for minutes, where there is hardly any room. */
-export function wordsOf(unit: Unit, { n, way }: Amount, short = false): readonly Word[] {
+const BRIEF: Readonly<Record<string, string>> = {
+  minutes: 'min',
+  minute: 'min',
+  kilometers: 'km',
+  kilometer: 'km',
+  meters: 'm',
+  kilograms: 'kg',
+  kilogram: 'kg',
+}
+/** Where there is hardly any room. */
+export const briefly = (words: readonly Word[]): readonly Word[] =>
+  words.map((w) => (typeof w === 'string' ? (BRIEF[w] ?? w) : w))
+
+export function wordsOf(unit: Unit, { n, way }: Amount): readonly Word[] {
   const per = PER[unit]
-  const small = (v: number): Word[] => [
-    comma(v),
-    short && unit === 'min' ? 'min' : smallUnit(unit, v),
-  ]
+  const small = (v: number): Word[] => [comma(v), smallUnit(unit, v)]
   if (unit === 'cent') return way === 'small' ? small(n) : [dollars(n)]
   if (way === 'small') return small(n)
   const [whole, rest] = [Math.floor(n / per), n % per]

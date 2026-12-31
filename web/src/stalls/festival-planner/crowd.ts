@@ -1,6 +1,6 @@
 // Everybody who came to see it (specs/stalls/w04-festival-planner.md §3): two rows of the town's people, with their hats on.
 import { oval, path } from '../../town-games/draw.ts'
-import { villager } from '../town-hall-errands/folk.ts'
+import { villager as anew } from '../town-hall-errands/folk.ts'
 import type { Sprites } from '../town-hall-errands/sprites.ts'
 import type { Rect } from '../shop/kind.ts'
 
@@ -19,6 +19,15 @@ const hat = (i: number): string => {
     path('M-11 -2.4H11', { ink: ribbon, w: 3.4 }) +
     oval(0, 0.6, 19, 4, { fill, w: 2.4 })
   )
+}
+/** There are only so many of them. */
+const known = new Map<string, string>()
+function villager(who: number, feel: Feel, kid: boolean): string {
+  const key = [who, feel, kid].join()
+  const svg =
+    known.get(key) ?? anew(who, { pose: feel === 'glad' ? 'cheer' : 'stand', mood: feel, kid })
+  known.set(key, svg)
+  return svg
 }
 export type Feel = 'calm' | 'glad' | 'sad'
 /** They stand along the bottom of a room; `up` is how far they have come, and `fling` how far their hats have flown and come down. */
@@ -52,7 +61,7 @@ export function crowd(
       `folk${String(id)}`,
       x,
       y,
-      villager(who, { pose: feel === 'glad' ? 'cheer' : 'stand', mood: feel, kid }),
+      villager(who, feel, kid),
       k,
       feel === 'sad' ? (id % 2 ? 4 : -4) : 0,
       seen,

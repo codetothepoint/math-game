@@ -32,6 +32,10 @@ export interface Script {
   readonly all: number
 }
 export const part = (t: number, c: Cue): number => Math.max(0, Math.min(1, (t - c.at) / c.for))
+/**
+ * What an act is drawn at: so many drawings a second, as in a cartoon. Where it is goes on smoothly, and only its drawing is anew.
+ */
+export const beat = (t: number): number => Math.round(t * 14) / 14
 export const smooth = (k: number): number => k * k * (3 - 2 * k)
 
 export function script(j: Job, w: Work, v: Verdict): Script {

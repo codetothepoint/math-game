@@ -10,13 +10,12 @@ import type { Plan } from './plan.ts'
 import type { Layers } from './show-stage.ts'
 import { tick } from './sum.ts'
 import { nameRows, strongOf, tag } from './ticket.ts'
-import { part, smooth, type Script } from './timing.ts'
+import { beat, part, smooth, type Script } from './timing.ts'
 import { inBig, inSmall } from './amount.ts'
 import { offOf } from './words.ts'
 import { wheel } from './boards.ts'
 
 const n = (v: number): string => String(Math.round(v * 10) / 10)
-const beat = (t: number): number => Math.round(t * 24) / 24
 const EDGE = '#4a2318'
 
 /** What is in the middle: a tank, a cart's bed or a coin tube, from its floor up to where it is full. */
@@ -317,7 +316,7 @@ export function goodsShow(s: Script, p: Plan, r: Rect, t: number, to: Layers): v
       slabs += slab(s, q.i, v, y1 - h - (1 - Math.min(1, u * 1.5) ** 2) * 60 * dp, h, false, dp, 0)
     filled = Math.max(filled, u > 0 ? q.from + q.n : 0)
     const hx = x0 + ((i % cols) + 0.5) * cell
-    const hy = r.y + each - 21 * dp + Math.floor(i / cols) * each
+    const hy = r.y + each - 15 * dp + Math.floor(i / cols) * each
     const far = Math.sin(part(t, q) * Math.PI)
     const lift = smooth(Math.min(1, far * 1.6))
     const tx = v.x + v.w * 0.66
@@ -403,7 +402,7 @@ export function goodsShow(s: Script, p: Plan, r: Rect, t: number, to: Layers): v
     )
   }
   const how = k0 > 0 ? end : 'wait'
-  const gh = Math.min(1.1 * dp, (r.h - many * each - 12 * dp) / 136)
+  const gh = Math.min(1.1 * dp, (r.h - many * each - 18 * dp) / 136)
   to.back.put(
     'guest',
     x0 + room * 0.5,

@@ -14,7 +14,7 @@ import { raceShow } from './show-race.ts'
 import { stageShow } from './show-stage.ts'
 import { sumCard } from './sum.ts'
 import { ticket } from './ticket.ts'
-import { part, script, smooth, stepsOf, type Script } from './timing.ts'
+import { beat, part, script, smooth, stepsOf, type Script } from './timing.ts'
 
 export interface Showing {
   begin(j: Job, w: Work, v: Verdict, plan: () => Plan): readonly Step[]
@@ -22,13 +22,13 @@ export interface Showing {
   draw(): void
   clear(): void
 }
-/** How far a second stage goes down to leave room under the first, in dp. */
-const DOWN = 34
 
 export function makeShow(shop: Shop, root: SVGGElement): Showing {
   const { stage } = shop
   const layer = (): SVGGElement => stage.group(root)
-  const [boardG, backG, midG, markG, frontG, sumG] = [
+  const [boardG, signG, cardG, backG, midG, markG, frontG, sumG] = [
+    layer(),
+    layer(),
     layer(),
     layer(),
     layer(),
@@ -39,7 +39,8 @@ export function makeShow(shop: Shop, root: SVGGElement): Showing {
   const make = (g: SVGGElement) => sprites(g, (parent) => stage.group(parent))
   const to = { back: make(backG), mid: make(midG), front: make(frontG) }
   const drawn = new WeakMap<Element, string>()
-  const put = (g: Element, svg: string): void => {
+  const put = (g: SVGGElement, svg: string, seen = 1): void => {
+    g.style.opacity = seen < 1 ? seen.toFixed(2) : ''
     if (drawn.get(g) === svg) return
     drawn.set(g, svg)
     g.innerHTML = svg
@@ -48,14 +49,22 @@ export function makeShow(shop: Shop, root: SVGGElement): Showing {
   let plan: (() => Plan) | null = null
   let t = 0
   let last: Plan | null = null
+  /** The sums, for the plan that is drawn. */
+  let cards: readonly { readonly svg: string; readonly h: number }[] | null = null
 
   /** The boards where they are at a moment. */
   function boardsAt(p: Plan, k: number): readonly BoardAt[] {
     const [a, b] = p.boards
-    if (!a || !b || b.all.y <= a.all.y) return p.boards
-    const by = DOWN * p.dp * k
-    const down = (r: Rect): Rect => ({ ...r, y: r.y + by })
-    return [a, { ...b, all: down(b.all), in: down(b.in), sign: down(b.sign) }]
+    if (!now || !a || !b || b.all.y <= a.all.y) return p.boards
+    // One over the other they go up to where the card was, and come apart for what is written under the first.
+    const up = (p.card.y - a.sign.y) * k
+    const foot = a.all.y + a.all.h + (under(now, a, 0, p.dp) + 5) * p.dp
+    const by = up + Math.max(0, foot - b.sign.y) * k
+    const shift = (at: BoardAt, dy: number): BoardAt => {
+      const down = (r: Rect): Rect => ({ ...r, y: r.y + dy })
+      return { ...at, all: down(at.all), in: down(at.in), sign: down(at.sign) }
+    }
+    return [shift(a, up), shift(b, by)]
   }
   function frame(): void {
     if (!now || !plan) return
@@ -63,6 +72,7 @@ export function makeShow(shop: Shop, root: SVGGElement): Showing {
     if (p !== last) {
       for (const s of Object.values(to)) s.clear()
       last = p
+      cards = null
     }
     const { dp } = p
     const { j } = now
@@ -71,30 +81,29 @@ export function makeShow(shop: Shop, root: SVGGElement): Showing {
     const go = smooth(part(t, now.go))
     const boards = boardsAt(p, go)
     const low = p.how === 'low'
+    // Where the boards end up, and not where they are on the way.
+    const stood = boardsAt(p, 1)
     for (const s of Object.values(to)) s.begin()
     const up = smooth(part(t, now.curtain))
     const fade = 1 - part(t, { at: 0, for: 0.3 })
 
     // ── what was there before ──
-    let back = ''
     if (goods) {
       const seen = 1 - part(t, now.go)
-      if (seen > 0)
-        back += `<g opacity="${seen.toFixed(2)}">${p.boards.map((at) => board(j, at, dp, CLOSED)).join('')}</g>`
-      back += p.boards.map((at) => sign(at, dp)).join('')
+      put(boardG, seen > 0 ? p.boards.map((at) => board(j, at, dp, CLOSED)).join('') : '', seen)
+      put(signG, p.boards.map((at) => sign(at, dp)).join(''))
     } else {
-      back += boards
-        .map(
-          (at) =>
-            board(j, at, dp, { ...CLOSED, up: Math.round(up * 30) / 30, dark: 0.6, bare: true }) +
-            sign(at, dp),
-        )
-        .join('')
-      if (p.between && !p.between.beside) back += between(j, p, '')
+      const how = { ...CLOSED, up: Math.round(up * 24) / 24, dark: 0.6, bare: true }
+      put(boardG, boards.map((at) => board(j, at, dp, how)).join(''))
+      put(
+        signG,
+        boards.map((at) => sign(at, dp)).join('') +
+          (p.between && !p.between.beside ? between(j, p, '') : ''),
+      )
     }
-    if (!low) back += card(j, p) + slate(p)
-    else if (t < now.why.at) back += card(j, p) + slate(p)
-    put(boardG, back)
+    const stacked = !low && p.boards.length > 1 && stood[1]?.all.x === stood[0]?.all.x
+    const kept = low ? (t < now.why.at ? 1 : 0) : stacked ? 1 - part(t, { at: 0, for: 0.3 }) : 1
+    put(cardG, kept > 0 ? card(j, p) + slate(p) : '', kept)
 
     // ── the tickets go to their places ──
     const paper =
@@ -150,7 +159,7 @@ export function makeShow(shop: Shop, root: SVGGElement): Showing {
     const right = view.right - (view.safe.right + 304) * dp
     const left = p.boards[0]?.all.x ?? 0
     const low1 = Math.max(
-      ...boards.map(
+      ...stood.map(
         (at, b) => at.all.y + at.all.h + (goods ? 0 : under(now as Script, at, b, dp)) * dp,
       ),
     )
@@ -164,8 +173,8 @@ export function makeShow(shop: Shop, root: SVGGElement): Showing {
       w: wide,
       h: Math.max(60 * dp, p.floor - low1 - 8 * dp),
     }
-    const [a, c] = boards
-    const cards =
+    const [a, c] = stood
+    cards ??=
       low || goods || !a || !c || c.all.y > a.all.y
         ? [
             sumCard(
@@ -182,7 +191,7 @@ export function makeShow(shop: Shop, root: SVGGElement): Showing {
               !low,
             ),
           ]
-        : boards.map((at, b) =>
+        : stood.map((at, b) =>
             sumCard(
               now as Script,
               [b],
@@ -205,7 +214,7 @@ export function makeShow(shop: Shop, root: SVGGElement): Showing {
       if (j.kind === 'race') raceShow(now, p, boards, t, to)
       else stageShow(now, p, boards, t, to)
       put(markG, boards.map((at, b) => marks(now as Script, at, b, t, dp)).join(''))
-      const done = now.ends.findLast((e) => t >= e.at + 0.1)
+      const sad = now.ends.some((e) => t >= e.at + 0.1 && e.end !== 'just')
       const joy = now.joy ? part(t, now.joy) : 0
       const free = floor - low1 - (low ? 3 * dp : deep + 14 * dp)
       // Where the sum needs all the room there is, they go home when it comes.
@@ -213,8 +222,8 @@ export function makeShow(shop: Shop, root: SVGGElement): Showing {
       const rows = Math.min(100 * dp, stay ? free : Math.max(58 * dp, floor - low1 - 6 * dp))
       crowd(to.back, { x: left + 6 * dp, y: floor - rows, w: wide - 12 * dp, h: rows }, dp, {
         up: smooth(part(t, { at: 0.3, for: 0.5 })),
-        feel: joy > 0 ? 'glad' : done && done.end !== 'just' ? 'sad' : 'calm',
-        beat: joy > 0 && joy < 1 ? Math.round(t * 24) / 24 : 0,
+        feel: joy > 0 ? 'glad' : sad ? 'sad' : 'calm',
+        beat: joy > 0 && joy < 1 ? beat(t) : 0,
         fling: joy,
         seen: stay ? 1 : 1 - sum,
       })
@@ -230,10 +239,7 @@ export function makeShow(shop: Shop, root: SVGGElement): Showing {
           1,
         )
     }
-    put(
-      sumG,
-      sum > 0 ? `<g opacity="${sum.toFixed(2)}">${cards.map((q) => q.svg).join('')}</g>` : '',
-    )
+    put(sumG, sum > 0 ? cards.map((q) => q.svg).join('') : '', sum)
     for (const s of Object.values(to)) s.end()
   }
   return {
@@ -255,7 +261,7 @@ export function makeShow(shop: Shop, root: SVGGElement): Showing {
       now = null
       last = null
       for (const s of Object.values(to)) s.clear()
-      for (const g of [boardG, markG, sumG]) put(g, '')
+      for (const g of [boardG, signG, cardG, markG, sumG]) put(g, '')
     },
   }
 }

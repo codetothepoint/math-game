@@ -3,7 +3,7 @@
 import { box, INK, path, word } from '../../town-games/draw.ts'
 import { fracSvg, widthOf } from '../bakery/view/writing.js'
 import { MADE, move } from '../shop/look.ts'
-import { BREAK, type Word } from './amount.ts'
+import { BREAK, briefly, type Word } from './amount.ts'
 import { picture, SIZE } from './pictures.ts'
 import type { Turn } from './troupe.ts'
 
@@ -135,7 +135,8 @@ export function nameRows(name: string, w: number, size: number): readonly string
 export interface Style {
   readonly dp: number
   readonly name: number
-  /** How many rows the names have. */
+  /** The names, and how many rows they have at most. */
+  readonly names: readonly string[]
   readonly rows: number
   readonly amount: number
   /** How high the amounts are at most. */
@@ -149,8 +150,6 @@ export interface Face {
   readonly who: string
   readonly name: string
   readonly words: readonly Word[]
-  /** The same where there is hardly any room. */
-  readonly short: readonly Word[]
 }
 const PAD = 2.5
 const pinArt = (dp: number): string =>
@@ -174,14 +173,20 @@ export function ticket(
   turn?: Turn,
 ): string {
   const { dp } = s
-  const small = w < SMALL * dp
   const pad = PAD * dp
-  const words = small ? f.short : f.words
+  // In a low window a name in two rows would leave no room for the picture.
+  const small =
+    w < SMALL * dp ||
+    (look !== 'gone' &&
+      h < 112 * dp &&
+      s.names.some((name) => nameRows(name, w - 2 * pad, s.name).length > s.rows))
   const names = small ? [] : nameRows(f.name, w - 2 * pad, s.name)
   const rows = small ? 0 : Math.max(s.rows, names.length)
   const nameH = rows * s.name * 1.1
-  const own = small ? null : fitted(words, w - 5 * dp, 1e6, s.amount, dp)
+  const own = small ? null : fitted(f.words, w - 5 * dp, 1e6, s.amount, dp)
   const room = small ? Math.min(h * 0.6, 62 * dp) : Math.max(s.room, own?.h ?? 0)
+  const tight = f.words.includes('minutes') || !fitted(f.words, w - 3 * dp, room, 17 * dp, dp)
+  const words = small && tight ? briefly(f.words) : f.words
   const foot = nameH + room + (small ? 4 : 9) * dp
   const cut = h - foot
   if (look === 'gone')

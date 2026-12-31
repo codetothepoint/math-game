@@ -7,11 +7,10 @@ import { scaleOf } from './along.ts'
 import { picture, SIZE } from './pictures.ts'
 import type { BoardAt, Plan } from './plan.ts'
 import type { Layers } from './show-stage.ts'
-import { part, smooth, type Script } from './timing.ts'
+import { beat, part, smooth, type Script } from './timing.ts'
 import { strongOf, tintOf } from './ticket.ts'
 
 const n = (v: number): string => String(Math.round(v * 10) / 10)
-const beat = (t: number): number => Math.round(t * 24) / 24
 /** A heap of straw past the finish, its foot at 0, 0, about 90 wide. */
 const heap = (hit: number): string =>
   path('M-46 0Q-48 -26 -26 -30Q-20 -52 2 -48Q22 -54 28 -32Q48 -28 46 0Z', {

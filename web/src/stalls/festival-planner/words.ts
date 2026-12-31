@@ -30,20 +30,20 @@ export const BETWEEN: Readonly<
   balloon: {
     it: 'balloon',
     name: 'Balloon',
-    card: 'The balloon goes up at ',
-    foot: 'Your balloon goes up at ',
+    card: 'The balloon goes up at',
+    foot: 'Your balloon goes up at',
   },
   parade: {
     it: 'parade',
     name: 'Parade',
-    card: 'The parade comes by at ',
-    foot: 'Your parade comes by at ',
+    card: 'The parade comes by at',
+    foot: 'Your parade comes by at',
   },
   dog: {
     it: 'dog walk',
     name: 'Dog walk',
-    card: 'The dog has its walk at ',
-    foot: 'Your dog wants its walk at ',
+    card: 'The dog has its walk at',
+    foot: 'Your dog wants its walk at',
   },
 }
 const cap0 = (j: Job): number => j.boards[0]?.cap ?? 0
@@ -130,13 +130,18 @@ export function cardOf(j: Job, brief = false): readonly Bit[] {
   const spare = ` You won’t need every ${THINGS[j.kind][2]}.`
   if (j.between)
     return [
-      BETWEEN[j.between].card,
+      `${BETWEEN[j.between].card} `,
       chip(to),
       brief ? '.' : '. Fill the stage before it and after it.',
       spare,
     ]
   if (j.kind === 'race')
-    return ['Make a race of exactly ', chip(inBig('m', cap0(j))), ', one after another.', spare]
+    return [
+      'The relay is ',
+      chip(inBig('m', cap0(j))),
+      ' long. Fill all of it, and no more.',
+      spare,
+    ]
   if (j.kind === 'tank')
     return ['The tank holds ', chip(inBig('mL', cap0(j))), '. Fill it, and spill none.', spare]
   if (j.kind === 'cart')
@@ -168,10 +173,17 @@ export const SLATE: Readonly<Record<Unit, string>> = {
   cent: '$1 = 100 cents',
 }
 /** FV-10: what is on a board, added up in the smaller unit. */
-export const addends = (j: Job, w: Work, b: number): readonly string[] =>
-  rowOf(j, w, b).map((i) => bare(j.unit, sizeOf(j, i)))
+export const addends = (j: Job, w: Work, b: number): string =>
+  rowOf(j, w, b)
+    .map((i) => bare(j.unit, sizeOf(j, i)))
+    .join(' + ')
+/** And what that comes to. One alone is no sum. */
 export const totalOf = (j: Job, v: Verdict, b: number): string =>
   `= ${inSmall(j.unit, v.sums[b] ?? 0)}`
+export const sumOf = (j: Job, w: Work, v: Verdict, b: number): string =>
+  rowOf(j, w, b).length > 1
+    ? `${addends(j, w, b)} ${totalOf(j, v, b)}`
+    : inSmall(j.unit, v.sums[b] ?? 0)
 /** What it should have come to, in both units. */
 export function neededOf(j: Job, b: number): string {
   const cap = j.boards[b]?.cap ?? 0
@@ -220,12 +232,7 @@ export const NAME = {
   full: 'There is no room for more there.',
   end: (j: Job, w: Work, v: Verdict): string =>
     j.boards
-      .map((_, b) =>
-        `${addends(j, w, b).join(' + ')} ${totalOf(j, v, b)}. ${neededOf(j, b)}`.replace(
-          /([^.])$/,
-          '$1.',
-        ),
-      )
+      .map((_, b) => `${sumOf(j, w, v, b)}. ${neededOf(j, b)}`.replace(/([^.])$/, '$1.'))
       .join(' '),
 } as const
 
@@ -241,7 +248,7 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
   [
     {
       head: 'Elapsed time',
-      text: 'How long something takes is its *elapsed time*. Jump by hours first, then by minutes.',
+      text: 'How long something takes is its *elapsed* *time*. Jump by hours first, then by minutes.',
     },
     {
       head: 'Kilo and milli',
@@ -257,7 +264,7 @@ export const LESSONS: readonly (readonly LessonPage[])[] = [
 /** FV-26, with the round's own numbers. */
 export function footOf(j: Job): readonly Bit[] {
   const [from, to] = until(j, 0)
-  if (j.between) return [BETWEEN[j.between].foot, chip(to), ', ready or not.']
+  if (j.between) return [`${BETWEEN[j.between].foot} `, chip(to), ', ready or not.']
   if (j.unit === 'min')
     return ['Your stage opens at ', chip(from), ' and closes at ', chip(to), '. Nobody waits.']
   const more = { m: 'step', mL: 'drop', g: 'straw', cent: 'cent' }[j.unit]

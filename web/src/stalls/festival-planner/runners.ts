@@ -68,7 +68,7 @@ const RUN: Readonly<Record<string, Racer>> = {
     const s = Math.sin(t * 11) * go
     const { x, y } = handAt(1, 84)
     return at(
-      0,
+      -7,
       0,
       critter('hen', {
         mood: mood ?? (go > 0.05 ? 'wide' : 'calm'),

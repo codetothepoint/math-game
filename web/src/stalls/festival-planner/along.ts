@@ -3,7 +3,7 @@
 import { path } from '../../town-games/draw.ts'
 import { widthOf } from '../bakery/view/writing.js'
 import type { BoardAt } from './plan.ts'
-import { part, smooth, type Script } from './timing.ts'
+import { part, type Script } from './timing.ts'
 import { tag } from './ticket.ts'
 import { comma } from '../shop/tens.ts'
 import { clock, offOf } from './words.ts'
@@ -50,18 +50,24 @@ function markers(s: Script, at: BoardAt, b: number, dp: number): readonly Mark[]
     ...s.turns.filter((q) => q.b === b).map((q) => ({ m: q.from + q.n, at: q.at + q.for * 0.8 })),
   ]
   if (!all.some((q) => q.m === cap)) all.push({ m: cap, at: early })
-  const last: [number, number] = [-1e9, -1e9]
+  // The ends come first. One in between that has no room in either row is left out.
+  const ends = [cap, 0, s.v.sums[b] ?? 0]
+  const rank = (m: number): number => (ends.includes(m) ? ends.indexOf(m) : 9)
+  const taken: Mark[] = []
   return all
-    .sort((a, c) => a.m - c.m)
-    .map((q) => {
+    .sort((a, c) => rank(a.m) - rank(c.m) || a.m - c.m)
+    .flatMap((q) => {
       const text = name(q.m)
       const w = widthOf(text, SIZE * dp, 700) + SIZE * 0.8 * dp
       const [lo, hi] = [at.all.x - 4 * dp + w / 2, at.all.x + at.all.w + 4 * dp - w / 2]
       const mid = Math.max(lo, Math.min(hi, x + q.m * z))
-      const free = (r: 0 | 1): boolean => mid - w / 2 > last[r] + 2 * dp
-      const row = free(0) || !free(1) ? 0 : 1
-      last[row] = mid + w / 2
-      return { ...q, text, w, mid, x: x + q.m * z, row }
+      const free = (r: 0 | 1): boolean =>
+        taken.every((o) => o.row !== r || Math.abs(o.mid - mid) > (o.w + w) / 2 + 2 * dp)
+      const row = free(0) ? 0 : free(1) ? 1 : null
+      if (row === null) return []
+      const mark: Mark = { ...q, text, w, mid, x: x + q.m * z, row }
+      taken.push(mark)
+      return [mark]
     })
 }
 const SIZE = 14
@@ -76,7 +82,7 @@ export function marks(s: Script, at: BoardAt, b: number, t: number, dp: number):
   const sum = v.sums[b] ?? 0
   const y = at.all.y + at.all.h + 13 * dp
   const all = markers(s, at, b, dp)
-  const seen = (m: Mark): number => part(t, { at: m.at, for: 0.2 })
+  const seen = (m: Mark): number => Math.round(part(t, { at: m.at, for: 0.2 }) * 4) / 4
   const top = at.all.y + at.all.h - 2 * dp
   let [stems, tags] = ['', '']
   for (const m of all) {
@@ -96,7 +102,7 @@ export function marks(s: Script, at: BoardAt, b: number, t: number, dp: number):
   let out = stems + tags
   const off = sum - cap
   const e = s.ends[b]
-  const k = e ? smooth(part(t, { at: e.at + 0.1, for: 0.35 })) : 0
+  const k = e ? Math.round(part(t, { at: e.at + 0.1, for: 0.35 }) * 5) / 5 : 0
   if (off !== 0 && k > 0) {
     const [a, c] = [Math.min(end, x + sum * z), Math.max(end, x + sum * z)]
     const by = y + (all.some((m) => m.row) ? 21 * dp : 0) + 17 * dp

@@ -10,20 +10,18 @@ import { betweenArt } from './boards.ts'
 import { picture, SIZE } from './pictures.ts'
 import type { BoardAt, Plan } from './plan.ts'
 import { tick } from './sum.ts'
-import { part, smooth, type Script } from './timing.ts'
+import { beat, part, smooth, type Script } from './timing.ts'
 import { nameRows, strongOf, tintOf } from './ticket.ts'
 import { cricket, donkey } from './troupe.ts'
 
 const n = (v: number): string => String(Math.round(v * 10) / 10)
-/** Drawn anew so many times a second: often enough, and no more. */
-const beat = (t: number): number => Math.round(t * 24) / 24
 
 /** What is behind an act: its own scenery, as wide as it takes. */
 function flat(r: Rect, i: number | null, label: string, lit: number, dp: number): string {
   const [tint, strong] = [tintOf(i), strongOf(i)]
   const head = 19 * dp
   let size = 15 * dp
-  while (size > 14 * dp && widthOf(label, size, 700) > r.w - 5 * dp) size -= 0.5 * dp
+  while (size > 14 * dp + 0.01 && widthOf(label, size, 700) > r.w - 5 * dp) size -= 0.5 * dp
   const rows = nameRows(label, r.w - 4 * dp, size)
   const high = head + (rows.length - 1) * size
   return (
@@ -207,10 +205,13 @@ export function stageShow(
     const k = r.beside ? r.h / 126 : Math.min(r.w / 100, (r.h - 50 * dp) / 126)
     const y = r.beside ? (boards[1]?.all.y ?? 0) - 3 * dp : r.y + r.h - 42 * dp
     const shake = !fine && go > 0 ? Math.sin(t * 30) * 2.4 * dp : 0
+    // Where one stage is over the other it goes on its way, and leaves its place to the tick.
+    const gone = r.beside ? part(t, { at: first.at + 0.2, for: 1.2 }) : 0
+    const flies = s.j.between === 'balloon'
     to.front.put(
       'between',
-      r.x + r.w / 2 + shake,
-      y - rise * 34 * dp,
+      r.x + r.w / 2 + shake + (flies ? 0 : gone * 40 * dp),
+      y - rise * 34 * dp - (flies ? gone * gone * 60 * dp : 0),
       betweenArt(
         s.j.between,
         beat(t),
@@ -218,6 +219,8 @@ export function stageShow(
         t > first.at ? (fine ? 'glad' : 'wide') : 'calm',
       ),
       k,
+      0,
+      1 - Math.max(0, gone * 2 - 1),
     )
   }
 }

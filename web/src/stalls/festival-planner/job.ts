@@ -41,6 +41,8 @@ export const UNIT: Readonly<Record<Kind, Unit>> = {
 }
 /** FV-03. */
 export const MOST = 5
+/** A board that is half the day, or has a break on it, takes one fewer. */
+export const mostOf = (j: Job): number => (j.boards.length > 1 || j.pin ? MOST - 1 : MOST)
 
 // ── a round as its id ──
 const WAYS: Readonly<Record<string, Way>> = { '': 'small', b: 'big', p: 'part', t: 'tenth' }
@@ -108,7 +110,7 @@ export function takeOff(j: Job, w: Work, i: number): Work {
 export function putOn(j: Job, w: Work, i: number, b: number, at = MOST, left = false): Work | null {
   const off = takeOff(j, w, i)
   const row = off.on[b] ?? []
-  if (row.length >= MOST) return null
+  if (row.length >= mostOf(j)) return null
   const k = Math.max(0, Math.min(at, row.length))
   const before =
     j.pin && (k < off.before || (k === off.before && left)) ? off.before + 1 : off.before
@@ -143,7 +145,7 @@ export function read(was: unknown, j: Job): Work | null {
   const all = (on as unknown[]).flat()
   const whole = (v: unknown, most: number): v is number =>
     typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= most
-  if (!(on as unknown[]).every((b) => Array.isArray(b) && b.length <= MOST)) return null
+  if (!(on as unknown[]).every((b) => Array.isArray(b) && b.length <= mostOf(j))) return null
   if (!all.every((v) => whole(v, j.tickets.length - 1)) || new Set(all).size !== all.length)
     return null
   if (!whole(before, (on as number[][])[0]?.length ?? 0)) return null

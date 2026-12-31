@@ -3,7 +3,7 @@ import { widthOf } from '../bakery/view/writing.js'
 import { rowsOf } from '../shop/board.ts'
 import type { Layout, Rect } from '../shop/kind.ts'
 import { BREAK, wordsOf } from './amount.ts'
-import { MOST, type Job, type Work } from './job.ts'
+import { mostOf, type Job, type Work } from './job.ts'
 import { nameOf } from './names.ts'
 import { fitted, LEAST, nameRows, SMALL, type Face, type Style } from './ticket.ts'
 import { cardOf, signOf, SLATE } from './words.ts'
@@ -64,7 +64,6 @@ function facesOf(j: Job): Face[] {
     who: t.who,
     name: nameOf(t.who),
     words: wordsOf(j.unit, t),
-    short: wordsOf(j.unit, t, true),
   }))
 }
 const pinOf = (j: Job): Face | null =>
@@ -73,7 +72,6 @@ const pinOf = (j: Job): Face | null =>
     who: j.pin.who,
     name: nameOf(j.pin.who),
     words: wordsOf('min', { n: j.pin.n, way: 'small' }),
-    short: wordsOf('min', { n: j.pin.n, way: 'small' }, true),
   }
 /** Letters as big as they go on tickets of a size, the same on all of them. */
 function styleOf(all: readonly Face[], w: number, h: number, dp: number): Style {
@@ -95,7 +93,7 @@ function styleOf(all: readonly Face[], w: number, h: number, dp: number): Style 
   })
   const amount = Math.max(LEAST * dp, Math.min(...sets.map((s) => s?.size ?? LEAST * dp)))
   const high = Math.max(...all.map((f) => fitted(f.words, w - 5 * dp, 1e6, amount, dp)?.h ?? 0))
-  return { dp, name, rows, amount, room: high }
+  return { dp, name, names: all.map((f) => f.name), rows, amount, room: high }
 }
 
 /** A sign's words over a board so wide. */
@@ -141,7 +139,8 @@ function slateRows(j: Job, wide: number, size: number): readonly string[] {
 /** The largest letters with which the card's words fit. */
 function cardSize(j: Job, w: number, h: number, dp: number, most: number): number {
   let size = most
-  while (size > LEAST * dp && rowsOf(cardOf(j), w, size).length * size * 1.36 > h) size -= 0.5 * dp
+  while (size > LEAST * dp + 0.01 && rowsOf(cardOf(j), w, size).length * size * 1.36 > h)
+    size -= 0.5 * dp
   return size
 }
 export const CARD_PAD = 12
@@ -191,7 +190,7 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
     return {
       all,
       in: { x: x + d(rim), y: all.y + d(rim + 1), w: w - d(rim * 2), h: th },
-      sign: { x: sx, y: all.y - s.h + d(3), w: s.w, h: s.h },
+      sign: { x: sx, y: all.y - s.h + d(rim < RIM ? 0 : 2), w: s.w, h: s.h },
       rows: s.rows,
       size: s.size,
     }
@@ -225,7 +224,7 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
     const tray = Math.min(main, (corner.x - play.x) / dp - 2)
     const gate = two ? 74 : 0
     const bw = two ? (main - gate) / 2 : main
-    const sh = Math.max(...j.boards.map((_, b) => signFor(j, b, d(bw - 8), dp).h)) / dp - 3
+    const sh = Math.max(...j.boards.map((_, b) => signFor(j, b, d(bw - 8), dp).h)) / dp - 2
     const spare = H - sh - (RIM * 2 + BASE) - 28 - 2
     const [tw, th] = make(1, n, tray, spare / 2)
     const top = Math.max(0, (H - (sh + RIM * 2 + BASE + 28 + 2 * th + 2)) / 2)
@@ -291,7 +290,7 @@ export function plan({ view, play: all, shape }: Layout, j: Job): Plan {
   const gate = two && !stacked ? 104 : 0
   const bw = two && !stacked ? (W - gate) / 2 : W
   const sh =
-    Math.max(...j.boards.map((_, b) => signFor(j, b, d(stacked ? bw - 56 : bw - 8), dp).h)) / dp - 3
+    Math.max(...j.boards.map((_, b) => signFor(j, b, d(stacked ? bw - 56 : bw - 8), dp).h)) / dp - 2
   const deep = stacked ? 2 : 1
   const [rim, base] = stacked ? [7, 14] : [RIM, BASE]
   const frame = sh + rim * 2 + base
@@ -377,16 +376,21 @@ export function spots(
     return { at: line(x + pw + gap, w - pw - gap, count), pin: { x, y, w: pw, h } }
   if (j.pin.at === 'end')
     return { at: line(x, w - pw - gap, count), pin: { x: x + w - pw, y, w: pw, h } }
-  const mid = x + (w - pw) / 2
-  const side = (w - pw) / 2 - gap
+  // In the middle, but where one side needs more than half it makes way.
+  const after = count - before
+  const each = (w - pw - gap * count) / Math.max(1, count)
+  const need = (many: number): number => many * (Math.min(home.w, each) + gap)
+  const cramped = Math.max(need(before), need(after)) > (w - pw) / 2
+  const side = !cramped ? (w - pw) / 2 : before > after ? w - pw - need(after) : need(before)
+  const mid = x + side
   return {
-    at: [...line(x, side, before), ...line(mid + pw + gap, side, count - before)],
+    at: [...line(x, side - gap, before), ...line(mid + pw + gap, w - side - pw - gap, after)],
     pin: { x: mid, y, w: pw, h },
   }
 }
 /** A board can't hold more than this, wherever they are. */
-export const fits = (w: Work, b: number, i: number): boolean => {
+export const fits = (j: Job, w: Work, b: number, i: number): boolean => {
   const row = w.on[b] ?? []
-  return row.includes(i) || row.length < MOST
+  return row.includes(i) || row.length < mostOf(j)
 }
 export { SMALL }
