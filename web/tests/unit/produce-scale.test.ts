@@ -311,7 +311,10 @@ describe('the result (PS §3)', () => {
         const node = g.root.getElementById('art')!
         const wide = Number(node.getAttribute('viewBox')!.split(' ')[2])
         const ink = inkOf(node)
-        for (const name of [words.LABEL.bottom, words.LABEL.top]) {
+        const steady = g.line() === words.RESULT.right
+        expect(ink.some((t) => t.words === words.LABEL.bottom)).toBe(steady)
+        const { bottom, top, low, high } = words.LABEL
+        for (const name of steady ? [bottom, top] : [low, high]) {
           const [one, more] = ink.filter((t) => t.words === name)
           const where = `${String(window)} ${String(level)} ${name}`
           expect(one && !more, where).toBe(true)

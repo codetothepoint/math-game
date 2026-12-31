@@ -18,7 +18,7 @@ const NEXT = 0.13
 /** Between two trays, where there are two. */
 const GAP = 16
 /** How wide its words are, and the sum on the strip, in letters' sizes. */
-const [PAID, DOLLAR, SUM] = [1.9, 2.55, 10.6]
+const [PAID, DOLLAR, SUM] = [5.3, 2.55, 10.6]
 
 /** Where everything is. `many` is how many dollar trays the machine has: two when the price is over a dollar. */
 function plan(at: Layout, many: number) {

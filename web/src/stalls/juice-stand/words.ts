@@ -14,6 +14,8 @@ export const RESULT: Readonly<Record<Verdict | 'stayed', string>> = {
 }
 /** JC-01: what each part of the order is, and how much the measuring cup holds. */
 export const LABEL = {
+  /** On the clay one: the glass one beside it has a handle too. */
+  jug: 'jug',
   have: 'in the jug',
   pour: 'you pour',
   let: 'you let out',

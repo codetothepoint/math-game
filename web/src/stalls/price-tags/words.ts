@@ -19,6 +19,8 @@ export const SHOWN = {
   /** PT-01: over a square by itself, and where there is no room for that. */
   price: 'price, out of one dollar',
   tight: 'price, out of $1',
+  /** PT-10: there instead, where a red line is round what a wrong tag said. */
+  was: 'red line: your tag',
   /** Over each of two squares, where the price is over a dollar, and where there is no room for that. */
   dollar: 'one dollar',
   small: '$1',

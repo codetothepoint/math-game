@@ -377,9 +377,19 @@ function make(shop: Shop): ShopGame<Stack> {
       const h = Math.max(20, Math.min(50, build.h * high * 0.62))
       return { x, y: y - (build.h * high) / 2 - h / 2, w: bars, h }
     })
+    const sorted = all.every((_, i) => i === all.length - 1 || compare(i) !== '<')
     /** What the ends of the math are, by its first number and its last, and never out of the card. */
     const ends = (at: { readonly first: number; readonly last: number }, y0: number, y1: number) =>
-      [[LABEL.bottom, at.first, y0, 7.7] as const, [LABEL.top, at.last, y1, 5.6] as const]
+      (sorted
+        ? ([
+            [LABEL.bottom, at.first, y0, 7.7],
+            [LABEL.top, at.last, y1, 5.6],
+          ] as const)
+        : ([
+            [LABEL.low, at.first, y0, 3.4],
+            [LABEL.high, at.last, y1, 1.7],
+          ] as const)
+      )
         .map(([name, by, y, wide]) => {
           const half = (wide * small) / 2 + 12
           const x = Math.max(math.x + half, Math.min(math.x + math.w - half, by))

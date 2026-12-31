@@ -2,7 +2,7 @@
 import { box, path, word } from '../../town-games/draw.ts'
 import { ease, lerp, type Finger, type Key, type Point, type Step } from '../../town-games/stage.ts'
 import type { Judged, Kind, Layout, Person, Rect, Shop, ShopGame } from '../shop/kind.ts'
-import { confetti, move, wall } from '../shop/look.ts'
+import { confetti, move, TERM, wall } from '../shop/look.ts'
 import { shuffled } from '../shop/say.ts'
 import { GOODS, type Thing } from './goods.ts'
 import { art } from './lessons.ts'
@@ -237,11 +237,15 @@ function make(shop: Shop): ShopGame<Shelf> {
       const v = t > 0 ? end?.[i] : undefined
       // What it is worth: the card turns round, and there are its squares (PT-10).
       const squares = w.as === 'square'
+      const miss = end?.[i]
+      const hung = on(i)
+      const said = hung ? (reads(hung.tag, hung.stamp) ?? 0) : 0
+      const off = why >= 0.7 && miss !== undefined && miss !== 'right' && said > 0
       const turn = squares ? 1 : why
       const flat = Math.abs(Math.cos(Math.min(1, turn * 2) * Math.PI))
       const face =
         squares || turn > 0.25
-          ? dollars(spot, over ? 2 : 1, cents(w), at.label)
+          ? dollars(spot, over ? 2 : 1, cents(w), at.label, off)
           : card(w, spot.card, at.label)
       beside +=
         flat > 0.999
@@ -273,17 +277,16 @@ function make(shop: Shop): ShopGame<Shelf> {
     paint(thingG, s)
   }
   /** One dollar in a hundred parts with what it says over it, or two of them with each one's name. */
-  function dollars(spot: Spot, many: number, n: number, label: number): string {
+  function dollars(spot: Spot, many: number, n: number, label: number, off: boolean): string {
     const { mid, side, edge, over } = spot
     const x0 = mid - (side * many + BETWEEN * (many - 1)) / 2
     const y = edge - side - 2
     if (many === 1) {
       const all = over[1] - over[0] >= label * 10.4
-      const half = (label * (all ? 10.4 : 6.7)) / 2
+      const name = off ? SHOWN.was : all ? SHOWN.price : SHOWN.tight
+      const half = (label * (off ? 8 : all ? 10.4 : 6.7)) / 2
       const x = Math.max(over[0] + half, Math.min(over[1] - half, mid))
-      return (
-        word(x, y - 7, label, all ? SHOWN.price : SHOWN.tight, '#7a4518') + dollar(x0, y, side, n)
-      )
+      return word(x, y - 7, label, name, off ? TERM : '#7a4518') + dollar(x0, y, side, n)
     }
     const name = side > label * 4.9 ? SHOWN.dollar : SHOWN.small
     let s = ''

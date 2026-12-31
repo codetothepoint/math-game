@@ -26,7 +26,7 @@ A sign comes down, turns from "Closed" to "Open" and goes up again. The stamps a
 | **Too high** | Nobody. A spider spins a web on it |
 
 Jamshid says "Sold, sold, sold." when all are right, "Not yet. That went too fast." after a stampede, "Not yet. Nobody wants it." after a web, and "Not yet. Too low, and too high." after both.
-- PT-10: **Why.** Every thing now has its dollar beside it, a square of a hundred parts in ten columns, with its worth colored in and named as PT-01 has it (SH-09); where prices go over a dollar there are two. Under each its worth is written as it was given and as a decimal: `7/100 = 0.07`, `5/10 + 6/100 = 0.56`. The decimal has two places, as the tags have. On a thing whose tag was off, a red line runs round as many parts as the tag said, and "too low" or "too high" stands under the tag. A tag that says 0 has no line, and the line of one that says more than there is runs off the end.
+- PT-10: **Why.** Every thing now has its dollar beside it, a square of a hundred parts in ten columns, with its worth colored in and named as PT-01 has it (SH-09); where prices go over a dollar there are two. Under each its worth is written as it was given and as a decimal: `7/100 = 0.07`, `5/10 + 6/100 = 0.56`. The decimal has two places, as the tags have. On a thing whose tag was off, a red line runs round as many parts as the tag said, over a square by itself stands "red line: your tag" in place of what PT-01 has there, and "too low" or "too high" stands under the tag. A tag that says 0 has no line, and the line of one that says more than there is runs off the end.
 
 ## 4. Levels
 | Level | What they are worth | Tags | What is new | First round: worth, and the tag it comes with |

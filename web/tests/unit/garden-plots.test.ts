@@ -686,6 +686,7 @@ describe('what things are called (GP-17, GP-19)', () => {
   }
   const named = (g: Stand, text: string): Element | undefined =>
     [...g.root.querySelectorAll('#art text')].find((t) => t.textContent === text)
+  const strip = (g: Stand) => named(g, words.LONG_HOW) ?? named(g, words.LONG)
   const clear = (a: Side, r: { x: number; y: number; w: number; h: number }): boolean =>
     a[2] <= r.x || a[0] >= r.x + r.w || a[3] <= r.y || a[1] >= r.y + r.h
   const units = (g: Stand, window: readonly [number, number]): number =>
@@ -694,7 +695,7 @@ describe('what things are called (GP-17, GP-19)', () => {
   it('the strip says one long row while it is empty, and nothing in it when a tray is there', () => {
     for (const window of windows) {
       const g = stand(window, at(3, null))
-      const it = named(g, 'one long row')!
+      const it = strip(g)!
       const [l, , r] = spotOf(it)
       expect(Number(it.getAttribute('font-size')) / units(g, window)).toBeGreaterThan(13)
       // No faint mark is under it.
@@ -706,9 +707,9 @@ describe('what things are called (GP-17, GP-19)', () => {
       }
       // It is still there with a tray in hand, and goes when the tray is planted.
       g.tap(g.key(/tray of 13 in the long row/).middle)
-      expect(named(g, 'one long row')).toBeDefined()
+      expect(strip(g)).toBeDefined()
       g.press(/tray of 13 in the long row/)
-      expect(named(g, 'one long row')).toBeUndefined()
+      expect(strip(g)).toBeUndefined()
       g.game.stop()
     }
   })

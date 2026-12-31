@@ -16,7 +16,7 @@ export const NAME = {
   /** CC-02: what each tray is. */
   dollar: 'one dollar',
   /** CC-04: what the paper strip is for, and CC-01: what the coins' marks are parts of. */
-  strip: 'paid',
+  strip: 'paid so far',
   part: 'dollar',
   dime: 'Put a dime in',
   penny: 'Put a penny in',

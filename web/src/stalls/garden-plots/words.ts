@@ -45,7 +45,7 @@ export const RESULT: Readonly<Record<Kind | 'emptyOne' | 'leftOne' | 'gapsOne', 
   twice: 'Not yet. That is the same bed.',
   gaps: 'Not yet. A row has gaps.',
   gapsOne: 'Not yet. A row has a gap.',
-  behind: 'Not yet. One more tray fills its rows.',
+  behind: 'Not yet. A tray that fits was left behind.',
   another: 'Not yet. There is another bed.',
 }
 
@@ -63,6 +63,8 @@ export function resultOf(g: Garden, w: Work, { kind, hero }: End): string {
 export const PLANT = 'Plant it'
 /** GP-17: on the strip, while no tray is in it. */
 export const LONG = 'one long row'
+/** There too, where the strip has room for it. */
+export const LONG_HOW = 'one long row: drag a tray here'
 /** GP-19: on the shelf, while there is room. */
 export const FOUND = 'beds found'
 export const times = (b: Bed): string => `${String(b.rows)} × ${String(b.cols)}`

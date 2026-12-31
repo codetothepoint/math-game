@@ -331,10 +331,11 @@ describe('who comes', () => {
       for (const what of ['low', 'high', 'gone'] as const)
         expect(all.includes(SHOWN[what]), what).toBe((shown as readonly string[]).includes(what))
       // Its square with what it is, and its number both ways.
-      expect(all.split(SHOWN.price)).toHaveLength(4)
+      const off = shown.filter((s) => s !== 'gone').length
+      expect(all.split(SHOWN.price)).toHaveLength(1 + 3 - off)
+      expect(all.split(SHOWN.was)).toHaveLength(1 + off)
       for (const n of ['0.45', '0.06', '0.30']) expect(all).toContain(`=${n}`)
       // A red line for each that was off, and its verdict; a tick for each that was right.
-      const off = shown.filter((s) => s !== 'gone').length
       expect(art(g).split('stroke="#c23b14"')).toHaveLength(1 + off * 2)
       expect(art(g).split('#1c5c2a')).toHaveLength(1 + 3 - off)
     })
@@ -524,7 +525,7 @@ describe('in every window', () => {
             when === 'at first' && level > 1
               ? named(SHOWN.part)
               : level < 5
-                ? named(SHOWN.price, SHOWN.tight)
+                ? named(SHOWN.price, SHOWN.tight, SHOWN.was)
                 : named(SHOWN.dollar, SHOWN.small)
           const at = `${String(window)} ${String(level)} ${when}`
           expect(said, at).toHaveLength(when === 'at the end' && level === 5 ? 6 : 3)

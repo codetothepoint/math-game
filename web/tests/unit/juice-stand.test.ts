@@ -85,12 +85,12 @@ describe('the jugs', () => {
   it('keeps the clay jug shut: what is in it is only on the slip', () => {
     const g = open(part, { kept: kept(2, '1+4+_=7/8') })
     const art = (): string => g.root.getElementById('art')?.textContent ?? ''
-    expect(art()).toBe('1 cup18+48in the jug+you pour=78the order')
+    expect(art()).toBe('1 cup18+48in the jug+you pour=78the orderjug')
     expect(g.said()).toBe(
       'Pour until the order is right. In the clay jug: 1 eighth and 4 eighths. The order is 7 eighths of a cup in all.',
     )
     g.press(NAME.pour)
-    expect(art()).toBe('1 cup18+48in the jug+18you pour=78the order')
+    expect(art()).toBe('1 cup18+48in the jug+18you pour=78the orderjug')
   })
 
   it('JC-04, JC-20: lets out through the tap when there is too much', () => {

@@ -146,7 +146,7 @@ function glassJug(
   )
 }
 /** The clay jug, its base middle at 0, 0: round, brown, and it gives nothing away. */
-function clayJug(w: number, h: number, squash: number, tap: number | null): string {
+function clayJug(w: number, h: number, squash: number, tap: number | null, small: number): string {
   const x = w / 2
   const body = `M${String(-x * 0.42)} ${String(-h)}Q${String(-x * 0.4)} ${String(-h * 0.84)} ${String(-x * 0.86)} ${String(-h * 0.6)}Q${String(-x * 1.18)} ${String(-h * 0.24)} ${String(-x * 0.52)} 0H${String(x * 0.52)}Q${String(x * 1.18)} ${String(-h * 0.24)} ${String(x * 0.86)} ${String(-h * 0.6)}Q${String(x * 0.4)} ${String(-h * 0.84)} ${String(x * 0.42)} ${String(-h)}Z`
   const spout = (open: number): string => {
@@ -189,6 +189,7 @@ function clayJug(w: number, h: number, squash: number, tap: number | null): stri
       { ink: '#e79a6c', w: 9 },
     ) +
     oval(0, -h, x * 0.48, 12, { fill: '#3a1a0e', ink: '#6b2e16', w: 7 }) +
+    sign(0, -h * 0.17, LABEL.jug, Math.max(small, w * 0.15), '#fff3da') +
     '</g>'
   )
 }
@@ -375,7 +376,7 @@ function make(shop: Shop): ShopGame<Order> {
     const x = lerp(clay.x, cup.x - clay.w * 0.36 * far, k)
     const y = lerp(base, cup.y - cup.h - 62 + clay.h * far, k)
     const turn = lean > 1 ? Math.min(1, lean - 1) * 62 : 0
-    clayG.innerHTML = `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${far.toFixed(3)}) rotate(${turn.toFixed(1)} ${String(clay.w * 0.2)} ${String(-clay.h)})">${clayJug(clay.w, clay.h, squash, o.way === 'out' ? (holding ? 1 : 0) : null)}</g>`
+    clayG.innerHTML = `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${far.toFixed(3)}) rotate(${turn.toFixed(1)} ${String(clay.w * 0.2)} ${String(-clay.h)})">${clayJug(clay.w, clay.h, squash, o.way === 'out' ? (holding ? 1 : 0) : null, p().small)}</g>`
     if (lean > 1.5 && filled > 0 && filled < holds(o, poured)) {
       const top = cup.y - cup.h - 34
       const run = `M${(cup.x - 26).toFixed(1)} ${(top - 24).toFixed(1)}q27 4 29 50V${String(cup.y - 10)}`

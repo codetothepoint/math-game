@@ -49,6 +49,7 @@ import {
   footOf,
   LESSONS,
   LONG,
+  LONG_HOW,
   resultOf,
   NAME,
   OPENING,
@@ -281,7 +282,8 @@ function make(shop: Shop): ShopGame<Garden> {
   function longRow(r: Rect, row: Grid, open: boolean): string {
     const size = Math.max(plan().least * 1.2, Math.min(r.h * 0.42, 30))
     const mid = r.x + r.w / 2
-    const free = widthOf(LONG, size, 700) / 2 + size * 0.5
+    const name = widthOf(LONG_HOW, size, 700) < r.w * 0.6 ? LONG_HOW : LONG
+    const free = widthOf(name, size, 700) / 2 + size * 0.5
     const xs = Array.from({ length: row.cols }, (_, i) => row.x + (i + 0.5) * row.c)
     return (
       (open
@@ -289,7 +291,7 @@ function make(shop: Shop): ShopGame<Garden> {
         : ghosts(
             row,
             xs.filter((x) => Math.abs(x - mid) > free + row.c * 0.27),
-          )) + word(mid, r.y + r.h / 2 + size * 0.35, size, LONG, open ? '#4a2810' : '#fff3da')
+          )) + word(mid, r.y + r.h / 2 + size * 0.35, size, name, open ? '#4a2810' : '#fff3da')
     )
   }
   const ghosts = (row: Grid, xs: readonly number[]): string =>
