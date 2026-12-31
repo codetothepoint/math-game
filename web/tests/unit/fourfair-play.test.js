@@ -1,11 +1,20 @@
 import { expect, it, vi } from 'vitest'
+import { WORLDS } from '../../src/data/worlds.ts'
 import { makeFairgrounds } from '../../src/places/fairgrounds/fairgrounds.js'
 import { BAND_STAND } from '../../src/places/fairgrounds/land.js'
+import { BUILT_GAMES, gamesOf } from '../../src/town-games/registry.ts'
 import { atPlay, open, probe, run } from '../town-stand.js'
 
 vi.mock('three', async (real) => (await import('../town-stand.js')).noGraphics(real))
-atPlay('Fourfair at play', {
-  make: makeFairgrounds,
+const games = {
+  list: gamesOf(BUILT_GAMES, WORLDS, 4, 'fairgrounds'),
+  state: () => null,
+  keep() {},
+  setAside() {},
+  play() {},
+}
+atPlay('Fourfair at play, with its games in it', {
+  make: (host, env) => makeFairgrounds(host, { ...env, games }),
   behindADoor: ['planner', 'festival-planner'],
   inTheOpen: ['paddock', 'paddock-builder'],
   others: [

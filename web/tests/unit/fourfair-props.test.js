@@ -416,7 +416,12 @@ describe('Fourfair’s surprises', () => {
       const me = at(...PLACES[0])
       const { live, did } = some(['funhouse-mirrors'], { me })
       const it = live('funhouse-mirrors')
-      for (const [i, what] of [/twice as tall/, /half as tall/, /upside down/, /twice as tall/].entries()) {
+      for (const [i, what] of [
+        /twice as tall/,
+        /half as tall/,
+        /upside down/,
+        /twice as tall/,
+      ].entries()) {
         const [x, z] = it.beside
         expect([x, z]).toEqual(PLACES[i % 3])
         Object.assign(me, { x, z })
