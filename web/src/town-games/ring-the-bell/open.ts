@@ -1,13 +1,13 @@
-// Ring the bell up close (specs/games/w09-growth.md GG-201 to GG-207). Every height is from where the top of the ball is as it lies
-// on the bench, so the ball touches the bell when it comes up just as high as the bell hangs.
+// Ring the bell up close (specs/games/w09-growth.md GG-201 to GG-207). We are in the Timber Lab's open bay. Every height is
+// from where the top of the ball is as it lies on the floor, so the ball touches the bell when it comes up just as high as the bell hangs.
 import type { StallGame } from '../../stalls/types.ts'
 import { box as rect, oval, path, word } from '../draw.ts'
-import { timberYard } from '../hollow.ts'
+import { bay } from '../hollow.ts'
 import { makeSign } from '../signs.ts'
 import { makeStage, near, type Point, type Step } from '../stage.ts'
 import type { GameHost } from '../types.ts'
 import {
-  type Bench,
+  type Drop,
   height,
   hold,
   NEW,
@@ -21,14 +21,17 @@ import {
 
 interface Layout {
   readonly size: readonly [number, number]
-  /** The top of the bench, and units to a centimeter. */
+  /** Where the ball lies on the floor, and units to a centimeter. */
   readonly floor: number
   readonly cm: number
-  readonly ruler: number
+  readonly scale: number
   /** Where the ball is held, and where it comes down again after each bounce. */
   readonly held: number
   readonly down: readonly [number, number, number, number, number]
   readonly end: number
+  /** Where the shop's own wall begins, and where the floor ends, if that is to be seen. */
+  readonly shop: number
+  readonly front?: number
   readonly card: Point
   readonly rule: Point & { readonly w: number }
 }
@@ -36,10 +39,11 @@ const WIDE: Layout = {
   size: [1120, 700],
   floor: 596,
   cm: 2.42,
-  ruler: 24,
+  scale: 24,
   held: 122,
   down: [196, 394, 564, 706, 812],
   end: 846,
+  shop: 838,
   card: { x: 984, y: 92 },
   rule: { x: 540, y: 78, w: 346 },
 }
@@ -47,14 +51,18 @@ const TALL: Layout = {
   size: [680, 1130],
   floor: 806,
   cm: 2.8,
-  ruler: 14,
+  scale: 14,
   held: 104,
   down: [164, 314, 446, 556, 636],
   end: 670,
+  shop: 612,
+  front: 914,
   card: { x: 152, y: 82 },
   rule: { x: 484, y: 92, w: 344 },
 }
 const R = 15
+/** A new tennis ball. */
+const BALL = '#dcea55'
 const NTH = ['', '1st', '2nd', '3rd', '4th'] as const
 /** For so many seconds a bell that rang can't be tapped away, so that quick tapping doesn't hide it (TG-26). */
 const SEEN = 1.1
@@ -65,7 +73,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   const kept = host.read()
   const was = kept === null ? null : read(kept)
   if (kept !== null && !was) host.setAside(kept)
-  let b: Bench = was ?? NEW
+  let b: Drop = was ?? NEW
   let played = was !== null
   /** How many bounces have left their mark. */
   let marked = 0
@@ -82,21 +90,21 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     over: 30,
     layout(v) {
       l = v.tall ? TALL : WIDE
-      ground.innerHTML = timberYard(v, l.floor - 66)
-      const { ruler: x, floor, cm, end } = l
+      ground.innerHTML = bay(v, l.floor - 58, l.shop, l.front)
+      const { scale: x, floor, cm, end } = l
+      const bands = Array.from({ length: 10 }, (_, i) => i * 20 + 10)
       const zero = floor - 2 * R
       const top = zero - 200 * cm
       const lines = Array.from({ length: 21 }, (_, i) => i * 10)
-      bench.innerHTML =
-        // the bench, seen a little from above
-        rect(x - 8, floor + 20, 34, 74, 4, { fill: '#8f6547' }) +
-        rect(end - 26, floor + 20, 34, 74, 4, { fill: '#8f6547' }) +
-        path(
-          `M${String(x + 6)} ${String(floor - 18)}H${String(end - 8)}L${String(end + 12)} ${String(floor + 12)}H${String(x - 14)}Z`,
-          { fill: '#e2bd93' },
-        ) +
-        rect(x - 14, floor + 12, end - x + 26, 26, 4, { fill: '#b98a62' }) +
-        rect(x, top - 14, 54, zero - top + 2 * R + 4, 5, { fill: '#fffaf0' }) +
+      stand.innerHTML =
+        // the line it bounces along, painted on the floor
+        rect(x + 20, floor - 8, end - x, 16, 8, { fill: '#9cc3cf', w: 0 }) +
+        // the post on its foot, red and white by turns, ten centimeters each
+        rect(x - 16, floor - 8, 86, 22, 6, { fill: '#aab4bf' }) +
+        rect(x, top - 14, 54, zero - top + 2 * R + 8, 5, { fill: '#fffaf0' }) +
+        bands
+          .map((n) => rect(x + 2.5, zero - n * cm, 49, 10 * cm, 0, { fill: '#f9cdbd', w: 0 }))
+          .join('') +
         path(
           lines
             .map(
@@ -108,15 +116,16 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         [50, 100, 150, 200]
           .map((n) => word(x + 23, zero - n * cm + (n === 200 ? 24 : -4), 26, String(n)))
           .join('') +
+        word(x + 27, top - 26, 28, 'cm') +
         // what the ball does, with a picture of it doing it
         rect(l.rule.x - l.rule.w / 2, l.rule.y - 50, l.rule.w, 104, 14, { fill: '#fffaf0' }) +
         `<g transform="translate(${String(l.rule.x - l.rule.w / 2 + 16)} ${String(l.rule.y)})">` +
         path('M2 -34V34Q20 -32 38 34q11 -31 22 0', {
           ...{ ink: '#d9705a', w: 5, more: 'stroke-dasharray="7 8"' },
         }) +
-        oval(62, 28, 10, 10, { fill: '#d9705a', w: 3 }) +
+        oval(62, 28, 10, 10, { fill: BALL, w: 3 }) +
         '</g>' +
-        word(l.rule.x + 40, l.rule.y - 7, 36, 'Bounces') +
+        word(l.rule.x + 40, l.rule.y - 7, 33, 'Each bounce is') +
         word(l.rule.x + 40, l.rule.y + 33, 36, 'half as high')
       if (v.tall) {
         up.at(20, 938, 148, 84)
@@ -133,7 +142,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     },
   })
   const ground = stage.group()
-  const bench = stage.group()
+  const stand = stage.group()
   const marks = stage.group()
   const frame = stage.group()
   const bell = stage.group(frame)
@@ -142,7 +151,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   const hand = stage.group()
   const ball = stage.group(
     undefined,
-    oval(0, 0, R, R, { fill: '#d9705a', w: 4 }) + oval(-5, -6, 4, 3, { fill: '#f6b9a6', w: 0 }),
+    oval(0, 0, R, R, { fill: BALL, w: 4 }) +
+      path('M-11 -7Q-2 0 -11 7M11 -7Q2 0 11 7', { ink: '#fffdf6', w: 3 }),
   )
   const label = stage.group()
 
@@ -206,8 +216,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       word(mid, lip - 107, 32, `Bell: ${String(high)} cm`)
     card.innerHTML =
       rect(l.card.x - 122, l.card.y - 54, 244, 126, 12, { fill: won() ? '#c9ebbd' : '#fffaf0' }) +
-      word(l.card.x, l.card.y - 14, 28, 'Ring it on the') +
-      word(l.card.x, l.card.y + 42, 40, `${NTH[bounce] ?? ''} bounce`)
+      word(l.card.x, l.card.y - 14, 28, 'Ring the bell on') +
+      word(l.card.x, l.card.y + 38, 31, `the ${NTH[bounce] ?? ''} bounce`)
     drawMarks()
     show()
   }
@@ -223,7 +233,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
           w: 5,
           more: 'stroke-dasharray="10 8"',
         }) +
-        // the heights stand in a row under the bench, where nothing hides them
+        // the heights stand in a row on the floor, where nothing hides them
         word(x, l.floor + 68, 34, say(h), near2 && rings(b) ? '#2f7a3a' : '#33294a') +
         word(x, l.floor + 94, 23, NTH[n] ?? '', '#5c4a5e')
       )
@@ -232,9 +242,16 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   /** The ball in its holder, with how high that is. */
   function show(): void {
     const y = Y(at)
+    const claw = `M${String(l.held - R - 6)} ${String(y + 6)}V${String(y - 5)}a${String(R + 6)} ${String(R + 6)} 0 0 1 ${String(2 * R + 12)} 0V${String(y)}`
+    const gold = { ink: '#e9ae3c', w: 6 }
     hand.innerHTML =
-      rect(l.ruler + 50, y + R, l.held - l.ruler - 30, 12, 5, { fill: '#e9ae3c', w: 4 }) +
-      path(`M${String(l.ruler - 6)} ${String(y - R)}h66`, { ink: '#d9705a', w: 5 })
+      // a slide on the post, just under the height that is read there, an arm, and a claw over the ball
+      rect(l.scale + 50, y - R + 6, 22, 22, 6, { fill: '#e9ae3c', w: 4 }) +
+      path(`M${String(l.scale + 60)} ${String(y)}H${String(l.held - R - 6)}`, { w: 13 }) +
+      path(claw, { w: 13 }) +
+      path(`M${String(l.scale + 60)} ${String(y)}H${String(l.held - R - 6)}`, { ...gold }) +
+      path(claw, { ...gold }) +
+      path(`M${String(l.scale - 6)} ${String(y - R)}h66`, { ink: '#d9705a', w: 5 })
     // after it has rung, it lies where that bounce came down
     if (won()) put(l.down[b.bounce] ?? l.held, Y(0))
     else if (!stage.reacting()) put(l.held, y)
@@ -358,14 +375,14 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         `The bounces go ${said} centimeters. The ${NTH[b.bounce] ?? ''} just taps the bell, and it rings.`,
       )
     } else {
-      // off the end of the bench, and back in the holder
-      const [a, z] = [l.down[4], l.end + 40]
+      // it rolls away along the floor, and is back in the holder
+      const [a, z] = [l.down[4], l.end + 10]
       steps.push(
         {
           at: when,
           for: 0.3,
           show: (t) => {
-            if (t > 0) put(a + (z - a) * t, Y(0) + t * t * 160)
+            if (t > 0) put(a + (z - a) * t, Y(0))
             ball.setAttribute('opacity', String(1 - t))
           },
         },
@@ -462,7 +479,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const was2 = at
     at = host.calm || holds ? b.from : near(at, b.from, dt, 16)
     if (Math.abs(at - b.from) < 0.05) at = b.from
-    // until something is done, the ball looks up and down its ruler (TG-25)
+    // until something is done, the ball looks up and down its post (TG-25)
     const call = !played && !host.calm
     if (was2 !== at) show()
     if (call) put(l.held, Y(at) - Math.max(0, Math.sin(t * 3)) * 12)
