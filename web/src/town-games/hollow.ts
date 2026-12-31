@@ -139,7 +139,7 @@ export const dial = (x: number, y: number, r: number): string => {
     }) +
     path(`M${N(x)} ${N(y)}L${at(-55, 0.68)}`, { ink: '#d9705a', w: 5 }) +
     oval(x, y, 4.5, 4.5, { fill: '#6f7d8c', w: 0 }) +
-    word(x, y + r * 0.68, r * 0.5, '18°C', '#4a5568')
+    word(x, y + r * 0.68, r * 0.6, '18°C', '#4a5568')
   )
 }
 /**

@@ -1,4 +1,4 @@
-// The amoeba dish up close (specs/games/w09-growth.md GG-101 to GG-107). We look down into the cabinet in the
+// The amoeba dish up close (specs/games/w09-growth.md GG-101 to GG-108). We look down into the cabinet in the
 // Culture Room's wall, with its door open.
 import type { StallGame } from '../../stalls/types.ts'
 import { box as rect, oval, path, word } from '../draw.ts'
@@ -133,7 +133,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     if (made(dish)) next()
     else divide()
   })
-  const split = makeSign(stage, 'Split', 'Split them all', divide, { fill: '#bfe3d6' })
+  const split = makeSign(stage, 'Split them all', 'Split them all', divide, { fill: '#bfe3d6' })
   const lift = makeSign(stage, 'Lift one out', 'Lift one out', () => {
     takeOut()
   })
@@ -193,8 +193,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       `<g transform="rotate(-2 ${String(c.x)} ${String(c.y)})">` +
       rect(c.x - 84, c.y - 66, 168, 148, 8, { fill: ok ? '#c9ebbd' : '#fffaf0' }) +
       rect(c.x - 26, c.y - 82, 52, 26, 6, { fill: '#aab4bf', w: 4 }) +
-      word(c.x, c.y - 28, 30, 'Make', '#6b5a4a') +
-      word(c.x, c.y + 58, 92, String(dish.want), '#2f3d52') +
+      word(c.x, c.y - 30, 28, 'Make', '#6b5a4a') +
+      word(c.x, c.y + 36, 74, String(dish.want), '#2f3d52') +
+      word(c.x, c.y + 68, 28, 'amoebas', '#6b5a4a') +
       '</g>' +
       path(
         `M${String(s.x - 40)} ${String(s.y - 66)}L${String(s.x)} ${String(s.y - 90)}L${String(s.x + 40)} ${String(s.y - 66)}`,

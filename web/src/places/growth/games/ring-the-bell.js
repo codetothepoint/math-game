@@ -20,7 +20,7 @@ const BALL = 0.13, // across
   turn = { ry: F.a }
 export const at = { x: X, z: Z },
   /** To the left of it, so that from the usual view AST-3R hides neither the post nor the bell. */
-  stand = F.w(MIDDLE - 0.85, LINE + 1.95)
+  stand = F.w(MIDDLE - 1.01, LINE + 1.95)
 /** The front of the floor, as far as the shop's wall. The back of the bay is the shop's own. */
 const [U0, U1, V0, V1] = [BAY.x0, BAY.x1 - 0.06, BAY.z0 + 0.62, BAY.z1],
   [SX, SZ] = F.w((U0 + U1) / 2, (V0 + V1) / 2)

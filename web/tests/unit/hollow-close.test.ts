@@ -35,7 +35,9 @@ describe('the amoeba dish, up close', () => {
     for (const size of WINDOWS) {
       screen.size = [...size]
       const g = open(amoeba)
-      expect(words(g)).toEqual(expect.arrayContaining(['Make', '11', 'In the dish', '1']))
+      expect(words(g)).toEqual(
+        expect.arrayContaining(['Make', '11', 'amoebas', 'In the dish', '1']),
+      )
       const d = g.key(/^A dish with/)
       g.tap(d.x, d.y)
       expect(many(g)).toBe(2)
@@ -96,7 +98,7 @@ describe('the amoeba dish, up close', () => {
   })
 
   it('GG-105: after a win a tap anywhere goes on, on the dropper and Lift one out too', () => {
-    for (const how of ['bench', 'lift'] as const) {
+    for (const how of ['dish', 'lift'] as const) {
       const g = open(amoeba, { kept: '11:1:sslssl' })
       if (how === 'lift') g.key('Lift one out').node.click()
       else g.tap(4, screen.size[1] - 4)
@@ -214,7 +216,13 @@ describe('ring the bell, up close', () => {
       const [l = 0, top = 0, w = 1, h = 1] = (g.art.getAttribute('viewBox') ?? '')
         .split(' ')
         .map(Number)
-      for (const s of ['Bell: 20 cm', '60 cm', 'Comes back', 'half as high', '3rd bounce']) {
+      for (const s of [
+        'Bell: 20 cm',
+        '60 cm',
+        'Each bounce is',
+        'half as high',
+        'the 3rd bounce',
+      ]) {
         const t = text(s)
         const px = (Number(t.getAttribute('font-size')) / w) * size[0]
         expect(px, `${s} in ${size.join(' by ')}`).toBeGreaterThan(12)
@@ -224,7 +232,7 @@ describe('ring the bell, up close', () => {
     }
   })
 
-  it('GG-203: the ball goes up and down by its ruler: dragged, by buttons and by arrow keys', () => {
+  it('GG-203: the ball goes up and down its post: dragged, by buttons and by arrow keys', () => {
     for (const size of WINDOWS) {
       screen.size = [...size]
       const g = open(bell)
