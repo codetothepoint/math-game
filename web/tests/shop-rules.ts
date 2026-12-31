@@ -9,7 +9,7 @@ import { CAST as WHEEL } from '../src/places/cogsworth/cast.js'
 import { CAST as PORT } from '../src/places/port-ledger/cast.js'
 import { plain } from '../src/stalls/bakery/logic/copy.ts'
 import { spoken, type Bit } from '../src/stalls/shop/board.ts'
-import { LEVELS } from '../src/stalls/shop/climb.ts'
+import { LEVELS, type Level } from '../src/stalls/shop/climb.ts'
 import type { Kind } from '../src/stalls/shop/kind.ts'
 import { LABEL, openShop } from '../src/stalls/shop/shop.ts'
 import type { Round } from '../src/stalls/shop/state.ts'
@@ -45,6 +45,11 @@ export function keepsTheRules<R extends Round>(
     board = false,
     stays = false,
     arrow = false,
+    called = {},
+    long = null,
+    says = null,
+    owned = [],
+    goalAlone = [],
   }: {
     readonly world?: number
     /** Its town's cast, where the town isn't one of Tessera's. */
@@ -59,10 +64,23 @@ export function keepsTheRules<R extends Round>(
     readonly stays?: boolean
     /** The shop draws the arrow of the first move itself, so the still hand has none (TE-20). */
     readonly arrow?: boolean
+    /** What the big buttons are called in a shop with words of its own for them (SH-36). */
+    readonly called?: Partial<Record<'submit' | 'next' | 'again', RegExp>>
+    /** How many words what to do may have, where the owner has played it so (GL-01). */
+    readonly long?: number | null
+    /** A shop whose result has the round's own numbers in it has no fixed lines: what they all look like (GL-10). */
+    readonly says?: RegExp | null
+    /** Words the owner played and chose himself, whatever BK-63 says of them (GL-06). */
+    readonly owned?: readonly string[]
+    /** The levels whose goal has the whole of its card in a small upright window, so that what to do isn't there (GL-40). */
+    readonly goalAlone?: readonly Level[]
   } = {},
 ): void {
   const kind = shop as unknown as Kind<Round>
-  const wordy = stays ? 12 : 8
+  const wordy = long ?? (stays ? 12 : 8)
+  const send = called.submit ?? 'Submit'
+  const next = called.next ?? /^Next$/
+  const again = called.again ?? 'Again'
   /** Once the player has started the line has done its work, but on a board, where it stays. */
   const started = (g: Stand, line: string): void => {
     expect(g.root.getElementById('line')?.style.opacity).toBe(board || stays ? '1' : '0')
@@ -103,7 +121,7 @@ export function keepsTheRules<R extends Round>(
     })
 
     it('keeps to the words’ rules (BK-63), and to the spec’s own words', () => {
-      const all = texts(words)
+      const all = texts(words).filter((s) => !owned.includes(s))
       expect(all.length).toBeGreaterThan(10)
       for (const s of all) {
         expect(s).not.toMatch(
@@ -125,7 +143,8 @@ export function keepsTheRules<R extends Round>(
           kind.story.foot,
         ]))
           expect(written, 'the real world').toContain(line.replaceAll('’', "'"))
-      const { RESULT } = words as { RESULT: Record<string, string> }
+      const { RESULT = {} } = words as { RESULT?: Record<string, string> }
+      if (!says) expect(Object.keys(RESULT)).not.toEqual([])
       for (const line of Object.values(RESULT)) {
         expect(written).toContain(line.replaceAll('’', "'"))
         // PT-02: in Port Myriad and Evenwheel a right one says so too. A shop may have more than one line for it.
@@ -170,11 +189,13 @@ export function keepsTheRules<R extends Round>(
       it(`plays every level through in a ${shape} window, with room for a finger (SH-31)`, () => {
         for (const level of LEVELS) {
           const g = open(part, { window, kept: kept(level, kind.rounds.fixed[level]) })
-          expect(g.key('Submit').node.disabled).toBe(!live)
+          expect(g.key(send).node.disabled).toBe(!live)
           // The shop's opening line, or this round's own: the spec has it, and it is short.
-          expect(spec(id, world).replaceAll('’', "'")).toContain(
-            `"${g.line().replaceAll('’', "'")}"`,
-          )
+          if (shape === 'small' && goalAlone.includes(level)) expect(g.line()).toBe('')
+          else
+            expect(spec(id, world).replaceAll('’', "'")).toContain(
+              `"${g.line().replaceAll('’', "'")}"`,
+            )
           expect(g.line().split(' ').length).toBeLessThanOrEqual(wordy)
           if (level === 1) expect(g.line()).toBe(kind.opening)
           const clear = (): void => {
@@ -192,25 +213,26 @@ export function keepsTheRules<R extends Round>(
           play(g)
           started(g, asked)
           clear()
-          g.press('Submit')
+          g.press(send)
           expect(g.state()['unfinished']).toBeNull() // SH-04: settled at once
-          expect(g.labels()).not.toContain('Next')
+          expect(g.labels().some((l) => next.test(l))).toBe(false)
           run(12)
-          const { RESULT } = words as { RESULT: Record<string, string> }
-          expect(Object.values(RESULT)).toContain(g.line())
+          const { RESULT } = words as { RESULT?: Record<string, string> }
+          if (says) expect(g.line()).toMatch(says)
+          else expect(Object.values(RESULT ?? {})).toContain(g.line())
           expect(g.said()).toContain(g.line())
           expect(g.goal()).toBe('') // on a board the result has the place of both
           for (const layer of ['room', 'art', 'board', 'ui'])
             expect(g.root.getElementById(layer)?.innerHTML).not.toMatch(/NaN|undefined/)
           clear()
-          g.press('Again')
+          g.press(again)
           expect(g.state()['unfinished']).toMatchObject({ id: kind.rounds.fixed[level] })
           play(g)
-          g.press('Submit')
+          g.press(send)
           run(0.7)
           g.tap([window[0] / 2, window[1] / 2]) // a tap hurries it
-          g.press('Next')
-          expect(g.key('Submit').node.disabled).toBe(!live)
+          g.press(next)
+          expect(g.key(send).node.disabled).toBe(!live)
           g.game.stop()
         }
       }, 20_000)
@@ -221,7 +243,7 @@ export function keepsTheRules<R extends Round>(
       const text = g.wrote.at(-1)!
       g.game.rest()
       const back = open(part, { kept: text })
-      expect(back.key('Submit').node.disabled).toBe(false)
+      expect(back.key(send).node.disabled).toBe(false)
       expect(back.work()).toEqual(g.work())
       for (const work of [undefined, 0, 'x', [], {}, [null], { on: [9, 9], cut: [5, 5] }]) {
         const odd = open(part, { kept: kept(2, kind.rounds.fixed[2], { work }) })
@@ -236,10 +258,10 @@ export function keepsTheRules<R extends Round>(
     it('SH-34: with reduce motion on, plays through all the same', () => {
       const g = open(part, { calm: true, kept: kept(3, kind.rounds.fixed[3]) })
       play(g)
-      g.press('Submit')
+      g.press(send)
       run(12)
-      g.press('Next')
-      expect(g.key('Submit').node.disabled).toBe(!live)
+      g.press(next)
+      expect(g.key(send).node.disabled).toBe(!live)
     })
 
     it('SH-01: shows a right first move in the first round ever, until the player makes one', () => {
@@ -286,14 +308,15 @@ export function keepsTheRules<R extends Round>(
     it('SH-33: the keyboard goes on from Submit to Next, and from Next to the new round', () => {
       const g = open(part)
       play(g)
-      g.key('Submit').node.focus()
-      g.press('Submit')
+      g.key(send).node.focus()
+      g.press(send)
       run(12)
-      expect(g.root.activeElement).toBe(g.key('Next').node)
-      g.press('Next')
+      expect(g.root.activeElement).toBe(g.key(next).node)
+      g.press(next)
       const at = g.root.activeElement as HTMLButtonElement
       expect(at.disabled).toBe(false)
-      expect(['Submit', 'Learn how']).not.toContain(at.getAttribute('aria-label'))
+      expect(at).not.toBe(g.key(send).node)
+      expect(at).not.toBe(g.key('Learn how').node)
     })
 
     it('SH-07, BK-141: on a later day both buttons start its first round', () => {
@@ -302,11 +325,11 @@ export function keepsTheRules<R extends Round>(
         kept: kept(3, kind.rounds.fixed[3], {}, { lastVisitDay: '2027-01-01' }),
       })
       play(g)
-      g.press('Submit')
+      g.press(send)
       run(12)
       vi.setSystemTime(new Date(2027, 0, 2, 9))
       g.game.front()
-      g.press('Again')
+      g.press(again)
       expect(g.state()).toMatchObject({
         level: 2,
         lastVisitDay: '2027-01-02',
@@ -325,7 +348,7 @@ export function keepsTheRules<R extends Round>(
         const g = open(part, { window })
         const box = g.root.querySelector('#line rect')!
         const [x, y, w, h] = ['x', 'y', 'width', 'height'].map((a) => Number(box.getAttribute(a)))
-        const submit = g.key('Submit')
+        const submit = g.key(send)
         const clear = x! + w! <= submit.x || y! + h! <= submit.y + 0.5 || x! >= submit.x + submit.w
         expect(clear, String(window)).toBe(true)
         g.game.stop()

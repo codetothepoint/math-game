@@ -188,11 +188,11 @@ towns:
         skill: w09.f.interpret-parameters
         job: The label on a jar says how a patch should grow, as a rule. Plant the patch it describes.
         decision: Which number is the start, and what the other one does every season.
-      - id: vine-wall
-        name: Vine Wall
+      - id: glass-studio
+        name: Glass Studio
         skill: w09.f.average-rate-of-change
-        job: A camera took a photo of the vine now and then. Pin the two it grew fastest between.
-        decision: Which two readings to compare, and over how long.
+        job: Hot glass has to cool before the shop opens, and it cracks where it cools too fast. Draw how it cools, hour by hour.
+        decision: How far it may drop in each stretch for the hours it takes, and where to save time.
       - id: luthier
         name: Luthier
         skill: w09.n.rational-irrational-closure

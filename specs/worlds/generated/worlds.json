@@ -2476,7 +2476,7 @@
          "signal-box"
         ],
         "leads_to": [
-         "vine-wall",
+         "glass-studio",
          "culture-room",
          "arch-works"
         ],
@@ -2660,7 +2660,7 @@
         "job": "Flyers reach the same number more people every day. A post is passed on by everyone who sees it. Send each event the way that reaches more people by its day.",
         "decision": "Which one adds and which one multiplies, and when the second passes the first.",
         "needs": [
-         "vine-wall",
+         "glass-studio",
          "timber-lab"
         ],
         "leads_to": [
@@ -2684,12 +2684,12 @@
         "open_on_arrival": false
        },
        {
-        "id": "vine-wall",
-        "name": "Vine Wall",
+        "id": "glass-studio",
+        "name": "Glass Studio",
         "skill": "w09.f.average-rate-of-change",
         "skill_title": "Average rate of change",
-        "job": "A camera took a photo of the vine now and then. Pin the two it grew fastest between.",
-        "decision": "Which two readings to compare, and over how long.",
+        "job": "Hot glass has to cool before the shop opens, and it cracks where it cools too fast. Draw how it cools, hour by hour.",
+        "decision": "How far it may drop in each stretch for the hours it takes, and where to save time.",
         "needs": [
          "coaster-yard"
         ],
@@ -2909,7 +2909,7 @@
        },
        {
         "from_stall": "coaster-yard",
-        "to_stall": "vine-wall"
+        "to_stall": "glass-studio"
        }
       ]
      },
