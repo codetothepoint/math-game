@@ -106,7 +106,12 @@ afterEach(async () => {
  * What holds in every town. behindADoor, inTheOpen: one stall of each sort, by its door and by its id. others: more with doors,
  * to go in at each of them too. ride: what the world's ride is called.
  */
-export const atPlay = (
+export const atPlay = (name, town) => {
+  goingAbout(name, town)
+  theView(name, town)
+}
+/** One half of it each, for a town whose tests are in two files: going about in it, and moving the view. */
+export const goingAbout = (
   name,
   { make, behindADoor, inTheOpen, others = [], ride: called = 'Steamer' },
 ) =>
@@ -321,7 +326,10 @@ export const atPlay = (
         town.stop()
       }
     }, 40_000)
+  })
 
+export const theView = (name, { make, behindADoor, inTheOpen }) =>
+  describe(`${name}: the view`, () => {
     /** What a finger, or a mouse, does to the town. */
     const finger = (root, type, pointerId, clientX, clientY, more = {}) => {
       const e = new Event(type, { bubbles: true, cancelable: true })
