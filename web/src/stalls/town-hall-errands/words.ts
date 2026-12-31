@@ -71,9 +71,9 @@ const PEOPLE = { grown: 'grown-ups', child: 'children' } as const
 export const loadName = ({ size, who }: Load): string => `${String(size)} ${PEOPLE[who]}`
 export const eatsLine = ({ eats }: Load): string => `eat ${many(eats, 'slice')} each`
 export const leftLine = (n: number, how: Load['how']): string =>
-  n > 0 ? `${many(n, how)} left` : 'none left'
+  n > 0 ? `${many(n, how)} waiting` : 'none waiting'
 /** The same, beside a picture of what is left. */
-export const leftShort = (n: number): string => (n > 0 ? `${String(n)} left` : 'none left')
+export const leftShort = (n: number): string => (n > 0 ? `${String(n)} waiting` : 'none waiting')
 /** What a card of the story says, in its rows. */
 export function groupLines({ how, many: n, each }: Group): readonly string[] {
   switch (how) {
@@ -121,7 +121,9 @@ export function whyOf(f: Festival, p: Plan): Why[] {
   const [noSeat, noPie] = [e.seats - e.gotSeats, e.slices - e.gotSlices]
   const came = f.chairs
     ? `${String(e.guests)} guests came, ${String(f.chairs)} with a chair.`
-    : `${String(e.guests)} guests came.`
+    : how === 'more'
+      ? `${String(e.guests)} guests came, ${String(f.last)} last year.`
+      : `${String(e.guests)} guests came.`
   const pie = f.job !== 'shop' || f.slices > 0
   const rows: Why[] = [
     {
