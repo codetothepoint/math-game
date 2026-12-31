@@ -6,7 +6,7 @@ import type { Judged, Kind, Rect, Shop, ShopGame } from '../shop/kind.ts'
 import { shuffled } from '../shop/say.ts'
 import { art } from './lessons.ts'
 import { away, inside, patch } from './pen.ts'
-import { BASE, fit, markX, place, plan, rect, right, type Plan } from './plan.ts'
+import { BASE, fit, growing, markX, place, plan, rect, right, type Plan } from './plan.ts'
 import { KINDS, POTS, type Look, type Pose, type Size } from './plants.ts'
 import { nearest } from './plot.ts'
 import { PICTURES } from './real.ts'
@@ -47,7 +47,8 @@ interface Grip {
 /** SN-01: who is who. Which pot, which kind and how high it stands say nothing about how tall it is. */
 export function looksOf(f: Fair, random: () => number): { looks: Look[]; high: number[] } {
   const n = f.heights.length
-  const kinds = shuffled([...KINDS, ...KINDS.slice(0, 1)], random)
+  const five = shuffled(KINDS, random)
+  const kinds = [...five, ...five]
   const clay = shuffled([0, 1, 2, 3, 4, 5], random)
   const sizes = shuffled([0, 1, 2, 0, 1, 2], random)
   const high = shuffled([0, 1, 2, 2, 1, 0].slice(0, Math.max(3, n)), random)
@@ -111,8 +112,7 @@ function make(shop: Shop): ShopGame<Fair> {
     const { bench, stand } = p()
     const from = standSpot(p(), looks, g.i, now().given)
     const x = g.finger.x + g.by.x
-    const k = Math.max(0, Math.min(1, (x - from.x) / Math.max(1, bench.rim.x - from.x)))
-    const inch = stand.inch + (bench.inch - stand.inch) * k
+    const inch = growing((x - from.x) / Math.max(1, bench.rim.x - from.x), stand.inch, bench.inch)
     const start = made().at === g.i ? bench.inch : stand.inch
     return { x, y: g.finger.y + (g.by.y * inch) / start - g.up * 20 * dp(), inch }
   }
@@ -363,6 +363,7 @@ function make(shop: Shop): ShopGame<Fair> {
   function turn(tab: w.Work['tab']): void {
     if (!live() || made().tab === tab) return
     picked = null
+    wrotePart = false
     shop.play('card')
     set(w.turnTo(made(), tab), '')
   }
@@ -466,11 +467,12 @@ function make(shop: Shop): ShopGame<Fair> {
     }
     return out
   }
-  /** Who a ribbon in hand would go to. */
-  function whoUnder(a: Point): number | null {
+  /** Who a ribbon in hand would go to: whoever it is seen over, or the finger is. A tap has only the finger. */
+  function whoUnder(a: Point, tapped = false): number | null {
     const [f, m, q] = [now(), made(), p()]
-    const spots2 = [a, { x: a.x, y: a.y - 26 * dp() }]
-    const far = (r: Rect): number => Math.min(...spots2.map((s) => away(r, s)))
+    const seenAt = { x: a.x, y: a.y - 26 * dp() }
+    const far = (r: Rect): number =>
+      tapped ? away(r, a) : Math.min(away(r, seenAt), away(r, a) + 10 * dp())
     const all: { i: number; d: number }[] = []
     if (f.level === 5) q.sums.forEach((s, i) => all.push({ i, d: far(s.all) }))
     else {
@@ -576,7 +578,7 @@ function make(shop: Shop): ShopGame<Fair> {
     const hit = (r: Rect | null | undefined, more = by): boolean => !!r && inside(r, a, more)
     if (picked?.what === 'ribbon') {
       const { i } = picked
-      const who = whoUnder(a)
+      const who = whoUnder(a, true)
       if (who !== null && !hit(q.prizes[i]?.all, 0)) {
         give(i, who)
         return
@@ -722,11 +724,12 @@ function make(shop: Shop): ShopGame<Fair> {
     reads() {
       const m = made()
       const { bench, plot: q, frame } = p()
-      if (now().level === 5 || m.tab === 'plot') return [q.paper]
-      return [
-        rect(bench.bay.x, bench.bay.y, right(bench.lens) - bench.bay.x, bench.bay.h),
-        frame.ledger,
-      ]
+      if (now().level === 5 || m.tab === 'plot') {
+        // Its letters and its numbers. There is room over them.
+        const up = 3 * (q.h + 3) + 12
+        return [rect(q.paper.x, q.y - up, q.paper.w, up), rect(q.paper.x, q.y, q.paper.w, 48)]
+      }
+      return [bench.bay, bench.ruler, bench.lens, frame.ledger]
     },
     frame(dt, t) {
       if (!round || !work) return false

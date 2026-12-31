@@ -8,15 +8,9 @@ import { SIGN } from './words.ts'
 
 const WOOD = { fill: '#ffd983', ink: '#7a4a12' }
 
-export function standArt({ sign, steps, at: r }: Stand): string {
+export function standArt({ sign, steps }: Stand): string {
   const mid = sign.x + sign.w / 2
   return (
-    path(
-      `M${n(mid - sign.w * 0.3)} ${n(r.y - 8)}V${n(sign.y + 4)}M${n(mid + sign.w * 0.3)} ${n(r.y - 8)}V${n(sign.y + 4)}`,
-      { ink: '#8a5426', w: 3 },
-    ) +
-    box(sign.x, sign.y, sign.w, sign.h, 8, { fill: '#fff6dd', ink: '#8a5426', w: 3 }) +
-    word(mid, sign.y + sign.h / 2 + 5.2, 15, SIGN.stand, '#5a3413') +
     steps
       .map(
         (s) =>
@@ -27,7 +21,10 @@ export function standArt({ sign, steps, at: r }: Stand): string {
             : '') +
           box(s.x - 3, s.y + s.h, s.w + 6, 10, 3, { fill: '#c98546', ink: '#6e3c17', w: 3 }),
       )
-      .join('')
+      .join('') +
+    box(sign.x + 2, sign.y + 3, sign.w, sign.h, 8, { fill: 'rgba(70,40,30,.22)', w: 0 }) +
+    box(sign.x, sign.y, sign.w, sign.h, 8, { fill: '#fff6dd', ink: '#8a5426', w: 3 }) +
+    word(mid, sign.y + sign.h / 2 + 5, 14, SIGN.stand, '#5a3413')
   )
 }
 
@@ -54,7 +51,7 @@ function marks(
 export function rulerArt(b: Bench): string {
   const { ruler: r, rim, inch } = b
   const mid = r.x + r.w / 2
-  const size = Math.min(24, inch * 0.24)
+  const size = Math.max(14, Math.min(24, inch * 0.24))
   const numbers = [0, 1, 2, 3]
     .map((i) =>
       word(
@@ -75,9 +72,17 @@ export function rulerArt(b: Bench): string {
     word(mid, r.y + r.h - 6.5, 14, SIGN.inches, '#4a2c0c')
   )
 }
+/** The ring closes round the pot it holds, so that its letter stays in sight: `pot` is how wide that is, for an inch of 96. */
+function ringOf({ rim, inch, bay }: Bench, pot: number | null) {
+  const k = inch / BASE
+  const q = Math.max(0.55, Math.min(1, k))
+  const w = pot === null ? bay.w * 0.94 : Math.min(bay.w * 0.94, (pot + 10) * k)
+  return { w, q, y: rim.y + 5 * q, high: 9 * q }
+}
 /** The stand that holds the ring, behind the pot. */
-export function ringBack({ rim, ruler, bay }: Bench, glows: number): string {
-  const w = bay.w * 0.94
+export function ringBack(b: Bench, glows: number, pot: number | null): string {
+  const { rim, ruler, bay } = b
+  const { w, y, high, q } = ringOf(b, pot)
   return (
     (glows
       ? box(bay.x + 2, bay.y + 2, bay.w - 6, bay.h - 6, 16, {
@@ -91,35 +96,39 @@ export function ringBack({ rim, ruler, bay }: Bench, glows: number): string {
           more: 'stroke-dasharray="9 8"',
         })
       : '') +
-    path(`M${n(rim.x)} ${n(rim.y + 5)}H${n(ruler.x + 6)}`, { ink: '#3d3947', w: 11 }) +
-    path(`M${n(rim.x)} ${n(rim.y + 5)}H${n(ruler.x + 6)}`, { ink: '#a9b0c0', w: 5 }) +
-    oval(rim.x, rim.y + 5, w / 2, 9, { fill: '#4a4556', ink: '#3d3947', w: 7 }) +
-    oval(rim.x, rim.y + 5, w / 2, 9, { ink: '#a9b0c0', w: 3 })
+    path(`M${n(rim.x)} ${n(y)}H${n(ruler.x + 6)}`, { ink: '#3d3947', w: 11 * q }) +
+    path(`M${n(rim.x)} ${n(y)}H${n(ruler.x + 6)}`, { ink: '#a9b0c0', w: 5 * q }) +
+    oval(rim.x, y, w / 2, high, { fill: '#4a4556', ink: '#3d3947', w: 7 * q }) +
+    oval(rim.x, y, w / 2, high, { ink: '#a9b0c0', w: 3 * q })
   )
 }
 /** The near half of the ring, over the pot. */
-export function ringFront({ rim, bay }: Bench): string {
-  const w = (bay.w * 0.94) / 2
-  const d = `M${n(rim.x - w)} ${n(rim.y + 5)}A${n(w)} 9 0 0 0 ${n(rim.x + w)} ${n(rim.y + 5)}`
-  return path(d, { ink: '#3d3947', w: 8 }) + path(d, { ink: '#b9c0ce', w: 3.6 })
+export function ringFront(b: Bench, pot: number | null): string {
+  const { w, y, high, q } = ringOf(b, pot)
+  const [x, r] = [b.rim.x, w / 2]
+  const d = `M${n(x - r)} ${n(y)}A${n(r)} ${n(high)} 0 0 0 ${n(x + r)} ${n(y)}`
+  return path(d, { ink: '#3d3947', w: 8 * q }) + path(d, { ink: '#b9c0ce', w: 3.6 * q })
 }
 /** While nobody is at the ruler: where a pot goes, and which way. */
 export function emptyBay({ rim, inch, bay }: Bench, bob: number): string {
   const k = inch / BASE
   const [w, h] = [78 * k, 60 * k]
   const dash = { ink: '#7a6a72', w: 3, more: 'stroke-dasharray="7 7"' }
-  const y = rim.y - 24 - bob * 8
+  // Smaller where there is little room over the ring.
+  const a = inch < 52 ? 0.62 : 1
+  const y = rim.y - 24 - bob * 8 * a
   return (
     path(
       `M${n(rim.x - w / 2)} ${n(rim.y + 12)}L${n(rim.x - w * 0.35)} ${n(rim.y + h)}H${n(rim.x + w * 0.35)}L${n(rim.x + w / 2)} ${n(rim.y + 12)}`,
       { ...dash, fill: 'rgba(255,255,255,.4)' },
     ) +
-    path(`M${n(rim.x - 8)} ${n(y - 30)}h16v16h12L${n(rim.x)} ${n(y + 6)}l-20 -20h12Z`, {
-      fill: '#ffcf33',
-      ink: '#7a4a08',
-      w: 3,
-    }) +
-    rows(rim.x, rim.y - 24 - 74, bay.w - 8, 15, SIGN.here, DARK).svg
+    at(
+      rim.x,
+      y + 6,
+      path('M-8 -36h16v16h12L0 0l-20 -20h12Z', { fill: '#ffcf33', ink: '#7a4a08', w: 3 / a }),
+      a,
+    ) +
+    rows(rim.x, rim.y - 26 - 36 * a - 36, bay.w - 8, 15, SIGN.here, DARK).svg
   )
 }
 export function ruleSign({ sign }: Bench): string {

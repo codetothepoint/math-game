@@ -148,13 +148,15 @@ export function makeScene(stage: Stage, root: SVGGElement) {
     const here = s.work.at
     const holds = s.held?.what === 'plant'
     const empty = here === null || (holds && s.held.i === here)
+    const held = here === null || empty ? undefined : s.looks[here]
+    const pot = held ? POTS[held.size][0] : null
     const waits = !s.ended && (holds || (empty && s.work.lines.every((l) => l === null)))
     put(
       back,
       (shows
         ? standArt(p.stand) +
           rulerArt(p.bench) +
-          ringBack(p.bench, waits ? (holds ? 1 : 0.2 + s.pulse * 0.5) : 0) +
+          ringBack(p.bench, waits ? (holds ? 1 : 0.2 + s.pulse * 0.5) : 0, pot) +
           (empty && !s.ended ? emptyBay(p.bench, s.pulse) : '')
         : '') + tabsArt(p, s.work.tab, s.next ? s.pulse : 0),
     )
@@ -165,7 +167,7 @@ export function makeScene(stage: Stage, root: SVGGElement) {
         ? (h !== undefined && !empty && s.string > 0
             ? glass(p.bench, h, s.string)
             : ruleSign(p.bench)) +
-            ringFront(p.bench) +
+            ringFront(p.bench, pot) +
             (h !== undefined && !empty && s.string > 0 ? ruleSign(p.bench) : '')
         : '',
     )

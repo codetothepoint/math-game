@@ -41,7 +41,7 @@ export function part(
   size: number,
   ink = GIVEN,
 ): string {
-  const gap = size * 0.09 + 1.4
+  const gap = size * 0.07 + 1.2
   const w = size * (Math.max(String(top).length, String(bottom).length) * 0.3 + 0.16)
   return (
     word(x, y - gap, size, String(top), ink) +
@@ -81,7 +81,7 @@ export function inchesWide(h: Eighths, size: number): number {
 export const inEighths = (x: number, y: number, h: Eighths, size: number, ink = GIVEN): string =>
   mixed(x, y, h, 8, size, ink)
 /** The biggest letters whose fractions fit in a slot so high. */
-export const sizeIn = (high: number, most: number): number => Math.min(most, (high - 5.8) / 1.6)
+export const sizeIn = (high: number, most: number): number => Math.min(most, (high - 4.8) / 1.56)
 /** What a slot says so far. */
 export function slotSays(x: number, y: number, s: Slot | null, size: number, ink = MADE): string {
   if (!s || (s.w === null && s.p === null)) return ''

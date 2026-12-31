@@ -2,7 +2,20 @@
 // it is for.
 import { box, oval, path } from '../../town-games/draw.ts'
 import type { Rect } from '../shop/kind.ts'
-import { at, card, DARK, fade, GLOW, rows, sizeIn, slotBox, slotSays, TEAMS, words } from './pen.ts'
+import {
+  at,
+  card,
+  DARK,
+  fade,
+  GLOW,
+  n,
+  rows,
+  sizeIn,
+  slotBox,
+  slotSays,
+  TEAMS,
+  words,
+} from './pen.ts'
 import type { Prize, Sum } from './plan.ts'
 import type { Fair } from './rounds.ts'
 import { SIGN } from './words.ts'
@@ -70,7 +83,7 @@ export interface PrizeLook {
   readonly pulse: number
 }
 const WHO = { blue: SIGN.blue, red: SIGN.red, gold: SIGN.gold } as const
-export function prizeCard({ all, at: p, k }: Prize, look: PrizeLook): string {
+export function prizeCard({ all, card: whole, at: p, k }: Prize, look: PrizeLook): string {
   const { hue, lit, gone, picked, pulse } = look
   const [, , ink] = HUE[hue]
   const [name, who] = WHO[hue]
@@ -101,15 +114,36 @@ export function prizeCard({ all, at: p, k }: Prize, look: PrizeLook): string {
     [size, size - 1]
       .map((s) => ({ s, ...set(s) }))
       .find((q) => q.high <= room && q.high / q.s < least.high / 14 + 0.01) ?? least
+  const [fill, edge] = picked ? ['#fff0b0', '#d58a00'] : ['#fffdf4', '#8a5426']
+  // Two on one card: the first one brings it, and a line parts them.
+  const first = all.x === whole.x && all.y === whole.y
+  const paper =
+    whole === all
+      ? card(all, fill, edge)
+      : (first
+          ? card(whole)
+          : path(
+              all.y > whole.y
+                ? `M${n(all.x + 8)} ${n(all.y)}h${n(all.w - 16)}`
+                : `M${n(all.x - 4)} ${n(all.y + 8)}v${n(all.h - 16)}`,
+              { ink: '#d9c3a2', w: 2.4 },
+            )) + (picked ? box(all.x + 3, all.y + 3, all.w - 6, all.h - 6, 9, { fill, w: 0 }) : '')
   return (
     (glows
-      ? box(all.x - 4, all.y - 4, all.w + 8, all.h + 8, 15, {
-          fill: GLOW,
-          w: 0,
-          more: `opacity="${(0.45 + pulse * 0.5).toFixed(2)}"`,
-        })
+      ? box(
+          all.x - 4,
+          all.y - 4 + (first ? 0 : 6),
+          all.w + 8,
+          all.h + (whole === all ? 8 : 2),
+          15,
+          {
+            fill: GLOW,
+            w: 0,
+            more: `opacity="${(0.45 + pulse * 0.5).toFixed(2)}"`,
+          },
+        )
       : '') +
-    card(all, picked ? '#fff0b0' : '#fffdf4', picked ? '#d58a00' : '#8a5426') +
+    paper +
     cushion(p.x, p.y, k * 0.96) +
     (gone
       ? `<g opacity=".2">${at(p.x, p.y, rosette(hue), k)}</g>`

@@ -1,0 +1,206 @@
+// Science Fair in somebody's hands (specs/stalls/w04-science-fair.md §2 and §3, specs/stalls/w04-fair-shops.md FR-02 to FR-04).
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { markX, middle, right } from '../../src/stalls/science-fair/plan.ts'
+import { seats } from '../../src/stalls/science-fair/plot.ts'
+import { NAME } from '../../src/stalls/science-fair/words.ts'
+import { at, pull, work, art, press, ringOf, SEVEN, solve, write } from '../fair-judge.ts'
+import { inkOf, run, setUp, tidy } from '../shop-stand.ts'
+
+beforeEach(setUp)
+afterEach(tidy)
+
+describe('by a finger (SN-02 to SN-05, FR-04)', () => {
+  it('by taps: a plant, its line, a ribbon and then who gets it', () => {
+    const { g, f, p, px, pot } = at(1, SEVEN.wide)
+    g.tap(px(pot(1)))
+    run(1)
+    expect(work(g).at).toBe(1)
+    // Its line brings the next one, and the first goes home (SN-02, SN-03).
+    press(g, p.book.lines[0]!.all, px)
+    run(1)
+    expect(work(g).at).toBe(0)
+    write(g, f.heights[0]!)
+    for (const i of [1, 2]) {
+      press(g, p.book.lines[i]!.all, px)
+      run(1)
+      write(g, f.heights[i]!)
+    }
+    press(g, p.prizes[0]!.all, px)
+    g.tap(px(pot(1)))
+    expect(work(g).pins).toEqual([1])
+    // And on to a line, and back again.
+    press(g, p.prizes[0]!.all, px)
+    press(g, p.book.lines[0]!.all, px)
+    expect(work(g).pins).toEqual([0])
+  })
+
+  it('FR-04: is taken from near it too, and goes there from near it; anywhere else takes it back', () => {
+    for (const window of [SEVEN.wide, SEVEN.tall]) {
+      const { g, p, px, pot } = at(1, window)
+      const [x, y] = px(pot(0))
+      const edge = px({ x: p.bench.bay.x, y: p.bench.rim.y })
+      // From beside its pot, and let go a good way short of the ring.
+      pull(g, [x - 30, y], [edge[0] - 30, y])
+      expect(work(g).at).toBe(0)
+      // Off the ruler it goes home.
+      pull(g, px(ringOf(p)), [x, y])
+      expect(work(g).at).toBeNull()
+      const before = JSON.stringify(work(g))
+      pull(g, [x, y], [x + 4, y - 40])
+      expect(JSON.stringify(work(g))).toBe(before)
+      // A cancelled touch changes nothing either.
+      pull(g, [x, y], px(ringOf(p)), {}, false)
+      g.send('cancel', px(ringOf(p)))
+      expect(JSON.stringify(work(g))).toBe(before)
+      g.game.stop()
+    }
+  })
+
+  it('FR-04: where it would go is lit while it is held', () => {
+    const { g, px, p, pot } = at(1, SEVEN.wide)
+    const lit = (): boolean => art(g).includes('stroke-dasharray="9 8"')
+    solve(g, { pins: [] })
+    run(1)
+    expect(lit()).toBe(false)
+    pull(g, px(pot(0)), [px(pot(0))[0] + 20, 200], {}, false)
+    expect(lit()).toBe(true)
+    g.send('cancel', [0, 0])
+    const seen = art(g)
+    pull(g, px(p.prizes[0]!.at), px(middle(p.book.lines[0]!.all)), {}, false)
+    expect(art(g)).not.toBe(seen)
+    expect(art(g)).toContain('#fff3c9')
+  })
+})
+
+describe('the ruler and the ledger (SN-02, SN-03, SN-06)', () => {
+  it('whatever its pot, a plant’s rim is level with 0 and its tip with its height', () => {
+    const { g, f, p } = at(2, SEVEN.wide)
+    for (let i = 0; i < 4; i++) {
+      g.press(NAME.plant(i))
+      run(2)
+      const up = p.bench.rim.y - (f.heights[i]! * p.bench.inch) / 8
+      // The string is at its tip, and the glass has the numbers on both sides of it.
+      expect(art(g)).toContain(
+        `M${String(Math.round(p.bench.rim.x * 10) / 10)} ${String(Math.round(up * 10) / 10)}H`,
+      )
+      expect(art(g)).toContain('id="lens"')
+      expect(art(g)).toContain(
+        `translate(${String(Math.round(p.bench.rim.x * 10) / 10)} ${String(Math.round(p.bench.rim.y * 10) / 10)})`,
+      )
+      // Only its line is lit.
+      expect(g.all(/being written/).map((k) => k.node.getAttribute('aria-label'))).toEqual([
+        `Plant ${'ABCD'[i]!} in the ledger: empty, being written`,
+      ])
+    }
+  })
+
+  it('the buttons are dead until a line is lit; one from each row, the same one again takes it out', () => {
+    const { g, p, px } = at(1, SEVEN.wide)
+    press(g, p.keys[0]![2]!, px)
+    expect(work(g).lines).toEqual([null, null, null])
+    expect(g.all(/whole inch/)).toHaveLength(0)
+    g.press(NAME.plant(1))
+    press(g, p.keys[1]![1]!, px)
+    expect(work(g).lines[1]).toEqual({ w: null, p: 2 })
+    press(g, p.keys[0]![2]!, px)
+    press(g, p.keys[0]![1]!, px)
+    expect(work(g).lines[1]).toEqual({ w: 1, p: 2 })
+    press(g, p.keys[1]![1]!, px)
+    expect(work(g).lines[1]).toEqual({ w: 1, p: null })
+    press(g, p.keys[0]![1]!, px)
+    expect(work(g).lines[1]).toBeNull()
+  })
+
+  it('SN-04, SN-05: the ribbon waits for every line, Submit for the ribbon, and nobody has two', () => {
+    const { g, f, p, px, pot } = at(2, SEVEN.wide)
+    pull(g, px(p.prizes[0]!.at), px(pot(0)))
+    expect(work(g).pins).toEqual([null, null])
+    expect(g.key(NAME.ribbon(f, 0)).node.disabled).toBe(true)
+    solve(g, { pins: [2] })
+    expect(g.key('Submit').node.disabled).toBe(true)
+    g.press(NAME.ribbon(f, 1))
+    g.press(NAME.give(f, 1, 2))
+    expect(work(g).pins).toEqual([null, 2])
+    g.press(NAME.ribbon(f, 0))
+    g.press(NAME.give(f, 0, 0))
+    expect(g.key('Submit').node.disabled).toBe(false)
+    // From the plant that has it, by its rosette, and let go nowhere: it stays (FR-04).
+    g.press(NAME.plant(3))
+    run(1.5)
+    const line = p.book.lines[2]!.all
+    pull(
+      g,
+      px({ x: right(line) - 5, y: line.y + 6 }),
+      px({ ...middle(p.book.lines[1]!.all), y: middle(p.book.lines[1]!.all).y + 26 }),
+    )
+    expect(work(g).pins).toEqual([0, 1])
+  })
+})
+
+describe('the line plot (SN-16, SN-17)', () => {
+  it('opens by itself once the last line has a whole and a part, and only glows while it has no part', () => {
+    const { g } = at(3, SEVEN.wide)
+    for (const [i, h] of [
+      [4, 20],
+      [5, 11],
+    ] as const) {
+      g.press(NAME.plant(i))
+      write(g, h)
+    }
+    g.press(NAME.plant(3))
+    g.press(NAME.whole(1))
+    run(4)
+    expect(work(g).tab).toBe('stand')
+    g.press(NAME.part(6))
+    run(0.4)
+    expect(work(g).tab).toBe('stand')
+    run(1)
+    expect(work(g).tab).toBe('plot')
+    // Back at the plants it stays there.
+    g.press('Measure')
+    run(4)
+    expect(work(g).tab).toBe('stand')
+  })
+
+  it('a letter goes once its line is written, over the nearest mark, on those that are there, and home again', () => {
+    const { g, p, px, f } = at(3, SEVEN.wide)
+    expect(g.all(/^Take the letter/)).toHaveLength(3)
+    pull(g, px(middle(p.book.lines[4]!.letter)), px({ x: markX(p.plot, 12), y: p.plot.y - 50 }))
+    expect(work(g).plot[4]).toBeNull()
+    const tile = px(middle(p.book.lines[0]!.letter))
+    const over = { x: markX(p.plot, 12) + p.plot.step * 0.4, y: p.plot.y - 50 }
+    pull(g, tile, px(over), {}, false)
+    // While it is held a flag names the mark: 1 1/2.
+    expect(work(g).tab).toBe('stand')
+    const flag = inkOf(g.root.getElementById('art')!)
+      .slice(-4)
+      .map((t) => t.words)
+    expect(flag).toEqual(['A', '1', '1', '2'])
+    g.send('up', px(over))
+    run(0.5)
+    expect(work(g)).toMatchObject({ tab: 'plot', plot: [12, null, null, null, null, null] })
+    g.press(NAME.letter(2))
+    g.press(NAME.mark(2, 12))
+    const [a, , c] = seats(p.plot, work(g).plot)
+    expect(c!.x).toBe(a!.x)
+    expect(a!.y - c!.y).toBeGreaterThanOrEqual(p.plot.h)
+    pull(g, px(c!), px({ x: markX(p.plot, 11), y: p.plot.y - 40 }))
+    expect(work(g).plot[2]).toBe(11)
+    pull(g, px(seats(p.plot, work(g).plot)[0]!), px(middle(p.book.lines[1]!.all)))
+    expect(work(g).plot[0]).toBeNull()
+    expect(f.heights[0]).toBe(11)
+  })
+
+  it('at level 4 three letters stay where they are, and the amount is lit as the ribbon is given', () => {
+    const { g, p, px, f } = at(4, SEVEN.wide)
+    g.press('Line plot')
+    pull(g, px(seats(p.plot, f.heights)[1]!), px({ x: markX(p.plot, 20), y: p.plot.y - 40 }))
+    expect(work(g).plot).toEqual([11, 16, 14, null, null])
+    g.press('Measure')
+    solve(g, { sum: [0, -5] })
+    expect(work(g)).toMatchObject({ pins: [4], sum: 0, sums: [null] })
+    expect(g.key('Submit').node.disabled).toBe(true)
+    write(g, 5)
+    expect(g.key('Submit').node.disabled).toBe(false)
+  })
+})
