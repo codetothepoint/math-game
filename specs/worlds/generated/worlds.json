@@ -871,6 +871,13 @@
         "kind": "touch",
         "opening": null,
         "echoes": "garden-plots"
+       },
+       {
+        "id": "number-wall",
+        "name": "Number wall",
+        "kind": "touch",
+        "opening": null,
+        "echoes": "garden-plots"
        }
       ]
      },

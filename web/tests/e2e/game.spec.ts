@@ -1419,6 +1419,36 @@ eachFold(
   },
 )
 
+eachFold(
+  'TG-20, CG-1001 to CG-1010: Evenwheel’s wall of numbers leans in with no line, lights what is tapped, and leans back out',
+  async ({ page }) => {
+    await withSave(page, { place: 'town', town: 'cogsworth', stall: null })
+    await page.goto('./')
+    await button(page, 'Resume').tap()
+    const toMap = chevron(page, 'Back to the map')
+    const toTown = chevron(page, 'Back to town')
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    await still(page)
+    await press(button(page, 'Number wall'))
+    await expect(toTown).toBeVisible({ timeout: 60_000 })
+    await expect(button(page, /^100$/)).toBeVisible({ timeout: 60_000 })
+    await roomForAFinger(page, 'Number wall')
+    await expect(line(page)).toHaveCount(0)
+    for (const [n, says] of [
+      ['7', '7, 14, 21 and on to 98'],
+      ['53', '53, and no other'],
+      ['100', '100, and no other'],
+    ] as const) {
+      await finger(page, new RegExp(`^${n}$`))
+      await expect(page.getByText(says, { exact: true })).toHaveCount(1)
+      await expect.poll(() => kept(page, 'number-wall', 'cogsworth')).toBe(n)
+    }
+    await toTown.tap()
+    await expect(toMap).toBeVisible({ timeout: 60_000 })
+    noErrors(page)
+  },
+)
+
 test('TG-14, TG-15, TG-30: Evenwheel’s surprises go off by name, and are kept', async ({
   page,
 }) => {

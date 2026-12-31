@@ -111,7 +111,9 @@ describe('the town game registry', () => {
       gameProblems(
         [
           { ...at, game: 'no-such-game', load },
+          // a touch may lean in too, or not (TG-20)
           { ...at, game: 'ringing-stones', load },
+          { ...at, game: 'duck-shuffle' },
           { ...at, game: 'cake-tower' },
           { ...at, game: 'pigeon-pizza', load },
           { ...at, game: 'pigeon-pizza', load },
@@ -119,7 +121,7 @@ describe('the town game registry', () => {
         ],
         WORLDS,
       ),
-    ).toHaveLength(5)
+    ).toHaveLength(4)
   })
 
   it('has a place in the town for every built game, and no place without one', () => {

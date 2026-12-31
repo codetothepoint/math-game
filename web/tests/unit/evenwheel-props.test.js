@@ -1,7 +1,7 @@
 // specs/town-games.md TG-11 to TG-16, TG-26, TG-30, TG-31 and TG-50 in Evenwheel, and specs/games/w04-cogsworth.md: its games as they
 // stand there, and its surprises at work.
 import * as THREE from 'three'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WORLDS } from '../../src/data/worlds.ts'
 import { makeRender } from '../../src/drawing/kit.js'
 import { buildCountry } from '../../src/places/cogsworth/country.js'
@@ -9,13 +9,14 @@ import { CALLS, MIDDLE, ROWS, WORKSHOP } from '../../src/places/cogsworth/days.j
 import { PROPS, setOut } from '../../src/places/cogsworth/games/index.js'
 import { APART, POOL, PUMP } from '../../src/places/cogsworth/games/pump.js'
 import { CORNERS, LANES } from '../../src/places/cogsworth/games/busy-bee.js'
-import { COG, FACE, PADDOCK, SPOTS, TOWER, YAW } from '../../src/places/cogsworth/land.js'
+import { COG, FACE, PADDOCK, SIEVE, SPOTS, TOWER, YAW } from '../../src/places/cogsworth/land.js'
 import { buildTown } from '../../src/places/cogsworth/town.js'
 import { PITCH } from '../../src/places/hearthbake/figures.js'
 import { makeFloors, SIZE } from '../../src/places/town/floors.js'
 import { gap } from '../../src/places/town/parts.js'
 import { place } from '../../src/town-games/pump/pump.ts'
-import { BUILT_GAMES, gamesOf } from '../../src/town-games/registry.ts'
+import { multiples } from '../../src/town-games/number-wall/wall.ts'
+import { BUILT_GAMES, builtGame, gamesOf } from '../../src/town-games/registry.ts'
 
 const WHEELS = SIZE.wheels.room
 const built = gamesOf(BUILT_GAMES, WORLDS, 4, 'cogsworth')
@@ -56,13 +57,13 @@ beforeAll(() => {
 
 describe('Evenwheel’s games in the town', () => {
   it('TG-61: every one has a place, and there is no place without one', () => {
-    expect(built).toHaveLength(9)
+    expect(built).toHaveLength(10)
     expect(Object.keys(PROPS).sort()).toEqual(built.map((b) => b.id).sort())
   })
 
-  it('TG-11, TG-12: each puzzle has a spot beside it with room for wheels, clear of every stall', () => {
-    for (const { id, stand, at, kind } of games.list) {
-      expect(!!stand, id).toBe(kind !== 'touch')
+  it('TG-11, TG-12, TG-20: each that leans in has a spot beside it with room for wheels, clear of every stall', () => {
+    for (const { id, stand, at } of games.list) {
+      expect(!!stand, id).toBe(!!builtGame(BUILT_GAMES, 4, 'cogsworth', id).load)
       if (!stand) continue
       for (const solid of town.solids) expect(gap(solid, ...stand), id).toBeGreaterThan(WHEELS)
       expect(town.blocked(...stand, WHEELS), id).toBe(false)
@@ -183,6 +184,10 @@ describe('Evenwheel’s games in the town', () => {
     expect(added).toBeGreaterThan(before.triangles / 40)
     expect(added).toBeLessThan(before.triangles / 10)
     expect(now.calls - before.calls).toBe(6)
+    // and one more while the wall of numbers is lit
+    scene.getObjectByName('lights on the wall').visible = true
+    expect(count(scene).calls - now.calls).toBe(1)
+    scene.getObjectByName('lights on the wall').visible = false
   })
 })
 
@@ -194,6 +199,7 @@ describe('Evenwheel’s surprises', () => {
     const did = []
     const aside = {}
     const own = (spare ??= buildTown(makeRender()))
+    const root = new THREE.Group()
     const R = makeRender()
     /** Where the copies of each part are now, null where one is hidden: a list for each part, in the order they were made. */
     const drawn = []
@@ -224,7 +230,7 @@ describe('Evenwheel’s surprises', () => {
     const it = setOut({
       scene: new THREE.Scene(),
       render: { ...R, parts },
-      town: { ...own, solids: [], root: new THREE.Group() },
+      town: { ...own, solids: [], root },
       calm,
       play: (sound, step) => did.push(step === undefined ? sound : `${sound} ${step}`),
       list: built.filter((g) => ids.includes(g.id)),
@@ -240,7 +246,7 @@ describe('Evenwheel’s surprises', () => {
     })
     let clock = 0
     return {
-      ...{ did, kept, aside, drawn, nodes, games: it, town: own },
+      ...{ did, kept, aside, drawn, nodes, games: it, town: own, root },
       live: (id) => it.get(id).live,
       run(seconds, each) {
         for (let t = 0; t < seconds; t += 0.02) {
@@ -289,7 +295,7 @@ describe('Evenwheel’s surprises', () => {
     const gone = { 'ring-of-pots': '12385674', dovecote: '010101010101:000000000000:2' }
     const { aside, kept, run, games: all } = some(built.map((g) => g.id), { kept: { ...gone } }) // prettier-ignore
     run(0.5)
-    expect(all.list).toHaveLength(9)
+    expect(all.list).toHaveLength(10)
     expect(aside).toEqual({})
     expect(kept).toEqual(gone)
   })
@@ -364,6 +370,80 @@ describe('Evenwheel’s surprises', () => {
     expect(n()).toBe(7)
     run(2)
     expect(n()).toBe(6)
+  })
+
+  describe('the number wall', () => {
+    /** The numbers written on the pane before the wall, and where, since it was last wiped; none while it isn't there. */
+    let written = []
+    beforeEach(() => {
+      let [at, saved] = [[1, 0, 0], []]
+      const pen = {
+        clearRect: () => (written = []),
+        save: () => saved.push([...at]),
+        restore: () => (at = saved.pop()),
+        scale: (k) => (at[0] *= k),
+        translate: (x, y) => (at = [at[0], at[1] + x * at[0], at[2] + y * at[0]]),
+        fillText: (text) => written.push([Number(text), at[1], at[2]]),
+      }
+      const all = new Proxy(pen, { get: (o, k) => o[k] ?? nothing, set: () => true })
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(all)
+    })
+    afterEach(() => {
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(noPen)
+    })
+    const lit = ({ root }) => {
+      const pane = root.getObjectByName('lights on the wall')
+      if (!pane.visible) return []
+      root.updateMatrixWorld(true)
+      const { width } = pane.material.map.image
+      const across = pane.geometry.parameters.width
+      return written.map(([n, x, y]) => {
+        const p = pane.localToWorld(new THREE.Vector3((x / width - 0.5) * across, (0.5 - y / width) * across, 0)) // prettier-ignore
+        const [u, v] = [p.x - SIEVE.x, p.z - SIEVE.z]
+        const [cos, sin] = [Math.cos(SIEVE.a), Math.sin(SIEVE.a)]
+        const [column, row] = [(n - 1) % 10, Math.floor((n - 1) / 10)]
+        // right on its own tile, and before the wall
+        expect((u * cos - v * sin) / SIEVE.tile + 4.5, String(n)).toBeCloseTo(column, 6)
+        expect(9.5 - (p.y - SIEVE.y) / SIEVE.tile, String(n)).toBeCloseTo(row, 6)
+        expect(u * sin + v * cos).toBeGreaterThan(0.15)
+        return n
+      })
+    }
+    it('CG-1010: leant back out, the lights of the number touched last run once over it, each on its own tile', () => {
+      for (const calm of [false, true]) {
+        const all = some(['number-wall'], { calm, kept: { 'number-wall': '7' } })
+        const { live, run, did } = all
+        run(1.5)
+        // it doesn't by itself, on another day
+        expect(lit(all)).toEqual([])
+        live('number-wall').show('13')
+        run(0.5)
+        expect(lit(all)).toEqual([])
+        run(2)
+        expect(lit(all)).toEqual(multiples(13))
+        run(4)
+        expect(lit(all)).toEqual([])
+        expect(did).toEqual([])
+      }
+    })
+    it('TG-10: now and then the lights of one number glint on it, and are gone', () => {
+      const all = some(['number-wall'])
+      const { live, run } = all
+      live('number-wall').stir()
+      run(1)
+      const glints = lit(all)
+      expect(glints.length).toBeGreaterThan(2)
+      expect(glints).toEqual(multiples(glints[0]).slice(0, glints.length))
+      run(6)
+      expect(lit(all)).toEqual([])
+    })
+    it('TS-45: AST-3R stops right before it, on open grass, with the bed between', () => {
+      const [x, z] = PROPS['number-wall'].stand
+      expect([x, z]).toEqual(SPOTS.wall.from)
+      const [cos, sin] = [Math.cos(SIEVE.a), Math.sin(SIEVE.a)]
+      expect((x - SIEVE.x) * cos - (z - SIEVE.z) * sin).toBeCloseTo(0, 1)
+      expect((x - SIEVE.x) * sin + (z - SIEVE.z) * cos).toBeGreaterThan(1.36 + WHEELS)
+    })
   })
 
   describe('the pump', () => {

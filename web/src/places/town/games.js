@@ -3,7 +3,7 @@ import { Kit } from '../../drawing/kit.js'
 //   at      where it is
 //   solids  what nobody can walk through (TG-12)
 //   box     what a tap on it hits
-//   stand   where AST-3R stops beside it (TG-11): a toy or a puzzle
+//   stand   where AST-3R stops beside it (TG-11): a toy, a puzzle, or a touch that leans in (TG-20)
 //   near    how near AST-3R has to be for it to stir by itself, where that is further than usual: one out on the water
 //   read    makes something of what the game keeps, or null (a tiny touch; the others read theirs themselves)
 //   still   its parts that never move, drawn in one with everyone else's (TG-16)

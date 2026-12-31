@@ -4,8 +4,8 @@ import { TOWNS } from '../../src/game/worlds.ts'
 import { makeCogsworth } from '../../src/places/cogsworth/cogsworth.js'
 import { LEAP } from '../../src/places/cogsworth/days.js'
 import { PUMP } from '../../src/places/cogsworth/games/pump.js'
-import { FACE, SPOTS } from '../../src/places/cogsworth/land.js'
-import { BUILT_GAMES, gamesOf } from '../../src/town-games/registry.ts'
+import { FACE, SIEVE, SPOTS } from '../../src/places/cogsworth/land.js'
+import { BUILT_GAMES, builtGame, gamesOf } from '../../src/town-games/registry.ts'
 import { atPlay, open, opened, probe, run } from '../town-stand.js'
 
 vi.mock('three', async (real) => (await import('../town-stand.js')).noGraphics(real))
@@ -114,7 +114,8 @@ describe('getting there', () => {
 })
 
 describe('its games, at play', () => {
-  const stands = list.filter((g) => g.kind !== 'touch')
+  // the puzzles, and the wall of numbers, which leans in as they do
+  const stands = list.filter((g) => builtGame(BUILT_GAMES, 4, 'cogsworth', g.id).load)
   it.each(stands.map((g) => [g.name, g.id]))(
     'TG-11, TG-14, TG-22: from the boat AST-3R rolls to %s, it opens, and leaving has AST-3R beside it',
     async (name, id) => {
@@ -135,7 +136,7 @@ describe('its games, at play', () => {
       const { game } = opened().where()
       expect(game).toBe(null)
       expect(town.blocked(me.x, me.z, 0)).toBe(false)
-      const { x, z } = town.places[{ 'cog-bench': 'middle', 'busy-bee': 'bee', 'dove-rows': 'doves', 'party-tables': 'tables' }[id]] // prettier-ignore
+      const { x, z } = town.places[{ 'cog-bench': 'middle', 'busy-bee': 'bee', 'dove-rows': 'doves', 'party-tables': 'tables', 'number-wall': 'wall' }[id]] // prettier-ignore
       expect(Math.hypot(me.x - x, me.z - z)).toBeLessThan(2.6)
     },
     30_000,
@@ -160,6 +161,34 @@ describe('its games, at play', () => {
       expect(root.getElementById('heard').textContent, `${right}, ${y}`).toMatch(/strikes one/)
     }
   }, 20_000)
+
+  it('CG-1001: a tap on any of its tiles, on the frame round them or on the flowers sends AST-3R to the wall, and it opens', async () => {
+    const { x, z, a, tile, y } = SIEVE
+    for (const [u, up, v] of [
+      [-4.5 * tile, y + 9.5 * tile, 0.14],
+      [4.5 * tile, y + 0.5 * tile, 0.14],
+      [0.5 * tile, y + 5.5 * tile, 0.14],
+      [5.4 * tile, y + 4 * tile, 0.24],
+      [0.6, 0.4, 1],
+    ]) {
+      const sent = []
+      await open(withGames, {
+        at: [-3.4, -12.4, 0],
+        openGame: (game, box) => {
+          sent.push(game)
+          box.textContent = game
+          return Promise.resolve({ stop() {}, back: () => false, rest() {}, front() {}, covered: () => false }) // prettier-ignore
+        },
+      })
+      await run(1)
+      const p = probe().onScreen(x + u * Math.cos(a) + v * Math.sin(a), up, z - u * Math.sin(a) + v * Math.cos(a)) // prettier-ignore
+      probe().tap(p.x, p.y)
+      await run(9)
+      expect(sent, `${u}, ${up}`).toEqual(['number-wall'])
+      opened().stop()
+      document.body.innerHTML = '<div id="host"></div>'
+    }
+  }, 30_000)
 
   it('CG-901: a tap on the pool, on the pump or on its handle brings somebody', async () => {
     const { x, z, from } = SPOTS.pump

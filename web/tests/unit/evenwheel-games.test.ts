@@ -7,6 +7,7 @@ import * as sheep from '../../src/town-games/counting-sheep/sheep.ts'
 import * as rows from '../../src/town-games/dove-rows/rows.ts'
 import * as mouse from '../../src/town-games/mouse-and-clock/mouse.ts'
 import * as cats from '../../src/town-games/musical-cats/cats.ts'
+import * as wall from '../../src/town-games/number-wall/wall.ts'
 import * as party from '../../src/town-games/party-tables/tables.ts'
 import * as pump from '../../src/town-games/pump/pump.ts'
 
@@ -534,5 +535,92 @@ describe('the surprises', () => {
       expect(taken.toSorted((a, b) => a - b)).toEqual([0, 1, 2, 3, 4])
     }
     expect(been.size).toBe(5)
+  })
+})
+
+describe('proof 6: the number wall', () => {
+  const ALL = Array.from({ length: 100 }, (_, i) => i + 1)
+  it('CG-1002: for every number from 1 to 100 what lights is just what it goes into, in order, all within 2.5 seconds', () => {
+    for (const n of ALL) {
+      const lit = wall.multiples(n)
+      expect(lit).toEqual(ALL.filter((m) => m % n === 0))
+      const times = wall.when(n)
+      expect(times).toHaveLength(lit.length)
+      expect(times[0]).toBe(0)
+      expect(Math.max(...times), String(n)).toBeLessThan(wall.WITHIN)
+      const gaps = times.slice(1).map((t, i) => t - (times[i] ?? 0))
+      if (n === 1) continue
+      for (const g of gaps) {
+        expect(g, String(n)).toBeGreaterThan(0)
+        expect(g, String(n)).toBeLessThan(0.171)
+      }
+      // where they speed up, they never slow down again
+      gaps.slice(1).forEach((g, i) => {
+        expect(g, String(n)).toBeLessThan((gaps[i] ?? 0) + 1e-9)
+      })
+    }
+  })
+  it('CG-1005: 1 lights everything in a wave from its corner to the other', () => {
+    const times = wall.when(1)
+    const at = (column: number, row: number): number => times[row * 10 + column] ?? -1
+    for (let row = 0; row < 10; row++)
+      for (let column = 1; column < 10; column++) {
+        expect(at(column, row)).toBeGreaterThan(at(column - 1, row))
+        expect(at(column, row)).toBeCloseTo(at(row, column), 9)
+      }
+  })
+  it('CG-1004: every tile has a note of ten, and no tune has one twice in a row or two at once', () => {
+    expect(new Set(ALL.map((n) => wall.noteOf(n)))).toEqual(new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]))
+    for (const n of ALL) {
+      const notes = wall.tune(n)
+      expect(notes[0]).toEqual({ at: 0, note: wall.noteOf(n) })
+      notes.slice(1).forEach((b, i) => {
+        const a = notes[i]
+        expect(b.note, String(n)).not.toBe(a?.note)
+        expect(b.note >= 0 && b.note <= 9).toBe(true)
+        expect(b.at - (a?.at ?? 0), String(n)).toBeGreaterThan(0.069)
+      })
+      // where there is time for all of them, all of them sound
+      if (n > 4) expect(notes, String(n)).toHaveLength(wall.multiples(n).length)
+    }
+  })
+  it('CG-1006: for any place on the wall the tile that answers is the nearest, and off it none does', () => {
+    for (let x = -0.85; x < 10.9; x += 0.13)
+      for (let y = -0.85; y < 10.9; y += 0.13) {
+        const far = (n: number): number => {
+          const [column, row] = wall.cellOf(n)
+          return Math.max(Math.abs(column + 0.5 - x), Math.abs(row + 0.5 - y))
+        }
+        const n = wall.nearest(x, y)
+        expect(n).not.toBeNull()
+        expect(far(n ?? 0), `${String(x)}, ${String(y)}`).toBeCloseTo(Math.min(...ALL.map(far)), 9)
+      }
+    for (const [x, y] of [[-1, 5], [5, -1], [11, 5], [5, 11]] as const) expect(wall.nearest(x, y)).toBeNull() // prettier-ignore
+  })
+  it('CG-1008: what lit is said in a few words', () => {
+    expect([1, 7, 20, 25, 33, 50, 53].map((n) => wall.said(n))).toEqual([
+      '1, 2, 3 and on to 100',
+      '7, 14, 21 and on to 98',
+      '20, 40, 60 and on to 100',
+      '25, 50, 75 and 100',
+      '33, 66 and 99',
+      '50 and 100',
+      '53, and no other',
+    ])
+  })
+  it('CG-1005: a prime is a prime, one over 50 is alone, and AD-12: no earlier number’s light but 1’s ever falls on a prime', () => {
+    const fell = new Set<number>()
+    for (const n of ALL) {
+      expect(wall.isAlone(n)).toBe(n > 50)
+      if (n > 1) {
+        expect(wall.isPrime(n), String(n)).toBe(!fell.has(n))
+        for (const m of wall.multiples(n)) fell.add(m)
+      }
+    }
+    expect(ALL.filter((n) => wall.isPrime(n))).toHaveLength(25)
+  })
+  it('CG-1010: what is kept is a number on the wall', () => {
+    for (const n of ALL) expect(wall.read(wall.write(n))).toBe(n)
+    for (const bad of ['', '0', '101', '07', '7.5', 'x', '-1']) expect(wall.read(bad)).toBeNull()
   })
 })

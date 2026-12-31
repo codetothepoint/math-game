@@ -26,14 +26,8 @@ import {
 import { PROPS, setOut } from '../../src/places/cogsworth/games/index.js'
 import { TROUGHS } from '../../src/places/cogsworth/paddock.js'
 import { BAND } from '../../src/places/cogsworth/parts.js'
-import {
-  ONE,
-  PRIME,
-  ROWS as SIEVES,
-  SIEVED,
-  tone,
-  toneBehind,
-} from '../../src/places/cogsworth/sieve.js'
+import { ROWS as SIEVES, toneBehind } from '../../src/places/cogsworth/sieve.js'
+import { ONE, PRIME, SIEVED, tone } from '../../src/town-games/number-wall/wall.ts'
 import { chairs } from '../../src/town-games/party-tables/tables.ts'
 import { buildTown } from '../../src/places/cogsworth/town.js'
 import { WAYS } from '../../src/places/cogsworth/ways.js'
@@ -477,7 +471,7 @@ describe('what is hidden in it', () => {
 it('TG-16: with its games in it, is hardly more to draw than Octus Valley', () => {
   let triangles = 0
   let calls = 0
-  // the town alone is 267 calls, and its nine games are six more: three for all of theirs that stands still, and three for all
+  // the town alone is 267 calls, and its ten games are six more: three for all of theirs that stands still, and three for all
   // that moves. So this allows a few more than 273, where it allowed 270 for the town alone
   setOut({
     ...{ scene: town.root, render: makeRender(), calm: false },
