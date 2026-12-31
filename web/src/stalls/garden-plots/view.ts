@@ -3,6 +3,7 @@
 import { CAST } from '../../places/cogsworth/cast.js'
 import { word } from '../../town-games/draw.ts'
 import { near, type Finger, type Key, type Point } from '../../town-games/stage.ts'
+import { widthOf } from '../bakery/view/writing.js'
 import type { Judged, Kind, Layout, Rect, Shop, ShopGame } from '../shop/kind.ts'
 import { cap } from '../shop/look.ts'
 import { bedBox, grown, holesIn, lawn, plot, spade, strings, strip, type Grid } from './garden.ts'
@@ -30,12 +31,14 @@ import {
   board,
   card,
   cardsOn,
+  doneTick,
   empty,
   growing,
   math,
   MOST,
   rowGrid,
   shelfBoard,
+  shelfLabel,
   smallBed,
   tagged,
   trayAt,
@@ -45,11 +48,12 @@ import { makeShow, type Showing } from './show.ts'
 import {
   footOf,
   LESSONS,
-  levelOf,
+  LONG,
+  LONG_HOW,
   resultOf,
   NAME,
   OPENING,
-  OPENINGS,
+  openingOf,
   PLANT,
   REAL,
   times,
@@ -267,28 +271,45 @@ function make(shop: Shop): ShopGame<Garden> {
         return (
           strip(r) +
           `<rect x="${String(r.x + 9)}" y="${String(r.y + 9)}" width="${String(r.w - 18)}" height="${String(r.h - 18)}" rx="9" fill="${open ? (over ? '#ffe98a' : 'rgba(255,240,170,.5)') : 'none'}" stroke="${open ? '#1463a8' : '#e2b98c'}" stroke-width="3.6" stroke-dasharray="13 11"/>` +
-          (open ? '' : ghosts(row))
+          longRow(r, row, open)
         )
       }
       const f = byFence(q, n)
       return strip(r) + smallBed(f.row) + holesIn(f.row, 1, n) + board(f.sign, n, true)
     })
   }
-  /** Faint marks along an empty strip: one long row goes here. */
-  const ghosts = (row: Grid): string =>
-    Array.from(
-      { length: row.cols },
-      (_, i) =>
-        `<ellipse cx="${(row.x + (i + 0.5) * row.c).toFixed(1)}" cy="${(row.y + row.c / 2 + 1).toFixed(1)}" rx="${(row.c * 0.27).toFixed(1)}" ry="${(row.c * 0.17).toFixed(1)}" fill="#8b5630"/>`,
-    ).join('')
-  /** GP-19: the one long row, planted by the fence already, and its math. */
+  /** Along an empty strip its name, and to both sides of that faint marks, until a tray is in hand. */
+  function longRow(r: Rect, row: Grid, open: boolean): string {
+    const size = Math.max(plan().least * 1.2, Math.min(r.h * 0.42, 30))
+    const mid = r.x + r.w / 2
+    const name = widthOf(LONG_HOW, size, 700) < r.w * 0.6 ? LONG_HOW : LONG
+    const free = widthOf(name, size, 700) / 2 + size * 0.5
+    const xs = Array.from({ length: row.cols }, (_, i) => row.x + (i + 0.5) * row.c)
+    return (
+      (open
+        ? ''
+        : ghosts(
+            row,
+            xs.filter((x) => Math.abs(x - mid) > free + row.c * 0.27),
+          )) + word(mid, r.y + r.h / 2 + size * 0.35, size, name, open ? '#4a2810' : '#fff3da')
+    )
+  }
+  const ghosts = (row: Grid, xs: readonly number[]): string =>
+    xs
+      .map(
+        (x) =>
+          `<ellipse cx="${x.toFixed(1)}" cy="${(row.y + row.c / 2 + 1).toFixed(1)}" rx="${(row.c * 0.27).toFixed(1)}" ry="${(row.c * 0.17).toFixed(1)}" fill="#8b5630"/>`,
+      )
+      .join('')
+  /** GP-19: the one long row, planted by the fence already, its math, and a tick: this one is done. */
   function planted1(q: Plan, n: number): string {
     const { sign, row } = byFence(q, n)
     return (
       (q.strip ? strip(q.strip) : '') +
       smallBed(row) +
       growing(row, n) +
-      math(sign, times({ rows: 1, cols: n }))
+      math(sign, times({ rows: 1, cols: n })) +
+      doneTick(q, sign)
     )
   }
   const overStrip = (a: Point): boolean => {
@@ -358,7 +379,7 @@ function make(shop: Shop): ShopGame<Garden> {
     work.shelf.map(times).join() + (fly ? `${String(fly.to)}${fly.t.toFixed(2)}` : '')
   function drawShelf(q: Plan): string {
     const cards = cardsOn(q.shelf)
-    let s = shelfBoard(q.shelf)
+    let s = shelfBoard(q.shelf) + shelfLabel(q.shelf, work.shelf.length, q.least)
     cards.forEach((r, i) => {
       const b = work.shelf[i]
       const coming = fly?.to === i && !fly.again
@@ -785,7 +806,7 @@ function make(shop: Shop): ShopGame<Garden> {
       seed = Math.floor(shop.looks()() * 1e6)
       shop.people([])
     },
-    opening: () => OPENINGS[levelOf(now())],
+    opening: () => openingOf(now()),
     foot: () => footOf(now()),
     reads: () =>
       plan().spots.flatMap(({ plot: g, block }) => [

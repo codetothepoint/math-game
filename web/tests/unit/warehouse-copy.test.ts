@@ -10,6 +10,7 @@ import {
   POOL,
   RESULT,
   rowsLine,
+  short,
   spare,
 } from '../../src/stalls/warehouse-floor/logic/index.ts'
 
@@ -23,18 +24,27 @@ describe('the copy', () => {
   })
 
   it('every miss starts with "Not yet." (WF-21)', () => {
-    for (const line of [RESULT.short, RESULT.both, RESULT.total, spare(1), spare(20), spare(200)])
+    for (const line of [
+      RESULT.both,
+      RESULT.total,
+      ...[1, 20, 200].flatMap((n) => [spare(n), short(n)]),
+    ])
       expect(line).toMatch(/^Not yet\. /)
   })
 
-  it('counts what is to spare in words up to twenty', () => {
+  it('counts in words, up to twenty, the tiles that are too many or short', () => {
     expect([1, 2, 11, 12, 20, 21].map(spare)).toEqual([
-      'Not yet. One to spare.',
-      'Not yet. Two to spare.',
-      'Not yet. Eleven to spare.',
-      'Not yet. Twelve to spare.',
-      'Not yet. Twenty to spare.',
-      'Not yet. Lots to spare.',
+      'Not yet. One tile too many.',
+      'Not yet. Two tiles too many.',
+      'Not yet. Eleven tiles too many.',
+      'Not yet. Twelve tiles too many.',
+      'Not yet. Twenty tiles too many.',
+      'Not yet. More than twenty tiles too many.',
+    ])
+    expect([1, 10, 21].map(short)).toEqual([
+      'Not yet. One tile short.',
+      'Not yet. Ten tiles short.',
+      'Not yet. More than twenty tiles short.',
     ])
   })
 
@@ -51,7 +61,7 @@ describe('the copy', () => {
 
   it('WF-30: the opening line says what is to be tiled', () => {
     expect(openingOf({ across: 99, down: 99 })).toBe('Help Shakuntala order tiles for this floor')
-    expect(openingOf({ across: 101, down: 3 })).toBe('Help Shakuntala order tiles for this quay')
+    expect(openingOf({ across: 101, down: 3 })).toBe('Help Shakuntala order tiles for this dock')
   })
 
   it('WF-31: four steps, whose sums are true and whose sheets are never a round', () => {

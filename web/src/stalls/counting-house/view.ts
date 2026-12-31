@@ -253,11 +253,12 @@ function make(shop: Shop): ShopGame<Order> {
       )
     }
     if (now.small !== undefined) {
-      const size = Math.min(r.h / 2.5, ...LABEL.times.map((l) => fit(l, 46)))
-      return flag(
-        r,
-        LABEL.times.map((l) => [l, size] as const),
-      )
+      const [times, boat] = LABEL.times
+      const low = Math.max(note, fit(boat, 34))
+      return flag(r, [
+        [times, fit(times, Math.min(46, r.h * 0.88 - low))],
+        [boat, low],
+      ])
     }
     const text = comma(now.target)
     return flag(r, [
@@ -319,12 +320,35 @@ function make(shop: Shop): ShopGame<Order> {
     }
     paint(g, html)
   }
+  /** CH-05: what the boards over a hold mean, on a board of its own. */
+  function none(q: Plan, s: Size): string {
+    const { note } = q
+    const r = q.hold(s)
+    const [no, what] = LABEL.none(s)
+    // In the narrowest holds its number, as on the load's own tag.
+    const kinds = [[`${no} ${what}`], [no, what], [no, comma(WORTH[s] ?? 1)]]
+    const wide = (rows: readonly string[]): number => Math.max(...rows.map((t) => wideOf(t, 0.95)))
+    const rows = kinds.find((k) => wide(k) * note <= r.w - 2) ?? kinds[2] ?? []
+    const size = Math.max(note, Math.min(note * 1.4, (r.w - 16) / wide(rows)))
+    const w = Math.min(wide(rows) * size + 12, r.w + 4)
+    const h = size * (1.2 * rows.length + 0.3)
+    const y = r.y + r.h * 0.6
+    return (
+      box(q.cx(s) - w / 2, y - h / 2, w, h, 8, { fill: '#fffaf0', ink: '#6e4322', w: 4 }) +
+      rows
+        .map((t, i) => sign(q.cx(s), y + (i - (rows.length - 1) / 2) * size * 1.15, t, size, GIVEN))
+        .join('')
+    )
+  }
   function drawPlates(): void {
     const q = p()
     const { note, lip, floor } = q
     let html = ''
     for (const s of SIZES) {
-      if (!works(s)) continue
+      if (!works(s)) {
+        if (!end) html += none(q, s)
+        continue
+      }
       const n = aboard[s]
       const r = q.hold(s)
       const y = floor + lip / 2 - 1

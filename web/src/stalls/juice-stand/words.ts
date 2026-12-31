@@ -4,26 +4,41 @@ import type { Verdict } from './rounds.ts'
 
 export const OPENING = 'Pour until the order is right'
 export const LET_OUT = 'Let some out until it’s right'
-export const RESULT: Readonly<Record<Verdict, string>> = {
+/** `stayed`: over, when some had to be let out. */
+export const RESULT: Readonly<Record<Verdict | 'stayed', string>> = {
   right: 'Right to the brim.',
   little: 'Not yet. That’s a little short.',
   short: 'Not yet. That’s short.',
   over: 'Not yet. It ran over.',
+  stayed: 'Not yet. Too much stayed in the jug.',
 }
+/** JC-01: what each part of the order is, and how much the measuring cup holds. */
+export const LABEL = {
+  /** On the clay one: the glass one beside it has a handle too. */
+  jug: 'jug',
+  have: 'in the jug',
+  pour: 'you pour',
+  let: 'you let out',
+  want: 'the order',
+  /** Where juice is let out there is no measuring cup to say what the numbers are parts of. */
+  cupsIn: 'cups in jug',
+  cupsWanted: 'cups ordered',
+  whole: '1 cup',
+} as const
 export const NAME = {
-  pour: 'Pour one part from the glass jug',
+  pour: 'Pour one part from the measuring cup',
   let: 'Let one part out of the tap',
   undo: 'Tip back what you poured',
   back: 'Put back what you let out',
   poured: (f: string) => `Poured ${f}.`,
   out: (f: string) => `Let out ${f}.`,
-  empty: 'The glass jug is empty.',
+  empty: 'The measuring cup is empty.',
   dry: 'There is no more in the clay jug.',
   none: 'Nothing poured yet.',
   noneOut: 'Nothing let out yet.',
   order: (have: string, want: string, out: boolean) =>
-    `In the clay jug: ${have}. The order is ${want} of a jug in all.${out ? ' There is too much in it.' : ''}`,
-  got: (f: string) => `The glass got ${f} of a jug.`,
+    `In the clay jug: ${have}. The order is ${want} of a cup in all.${out ? ' There is too much in it.' : ''}`,
+  got: (f: string) => `The glass got ${f} of a cup.`,
 } as const
 
 export const LESSONS: readonly (readonly LessonPage[])[] = [

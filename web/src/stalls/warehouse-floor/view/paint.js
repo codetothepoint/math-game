@@ -27,7 +27,7 @@ import {
   word,
 } from '../../shared/pen.js'
 import { drawCounter } from '../../shared/wheels.js'
-import { kindOf, LABEL, num, rowsLine, TOTAL } from '../logic/index.ts'
+import { kindOf, LABEL, num, openingOf, rowsLine, TOTAL } from '../logic/index.ts'
 import { counting, FALL, laying, rowsShown, SHOW, spareShown, turns } from './beats.js'
 import {
   besides,
@@ -45,6 +45,7 @@ import {
 } from './layout.js'
 import { drawHarbor } from './harbor.js'
 import { afterMiss, gapsOf, read } from './missed.js'
+import { breakAt, noteOf, pullNote, shorterNote } from './notes.js'
 import { drawPiece, drawRow, drawSpare, drawStore, ICONS, TINT } from './tiles.js'
 
 const CHALK = '#3f7fd0',
@@ -173,7 +174,7 @@ function breaks(c, { frame, stretches }, words = []) {
   for (const { unit, count, x, w } of stretches) {
     if (unit === 1) continue
     const one = w / count,
-      X = x + (count > 2 ? w - one / 2 : w * 0.8),
+      X = breakAt({ count, x, w }),
       gap = clamp(one * 0.2, 1.6, 4),
       deep = clamp(one * 0.16, 1.2, 3.6),
       top = frame.y - 4,
@@ -335,12 +336,58 @@ function parts(c, M, S) {
     if (put) writePart(c, put, text, board.given[i])
   })
   tagsOn(c, tags, { chosen, given: board.given })
+  drawNotes(c, M, notesOf(c, M, S))
+}
+/** WF-02, WF-18: the notes at the bay itself, `pull` until there is a line, and `shorter` by a break. */
+export function notesOf(c, M, { board, pull = null, tool = null, said = null }) {
+  const { tags, writing } = writings(c, M, board),
+    k = M.whoScale,
+    keep = [
+      ...totalsOf(M).map((t) => t.box),
+      ...tags,
+      ...writing.filter((put) => put),
+      ...(M.store ? [M.store] : []),
+      ...(tool ? lineTools(M, tool.side, tool.at) : []),
+      { x: M.who.x - 30 * k, y: M.who.y - 122 * k, w: 60 * k, h: 129 * k },
+    ],
+    opening = openingAt(c, M, openingOf(board.bay)),
+    // Off the opening line's place, that they needn't move as it goes; or in it, once it is gone, where there is no other.
+    find = (note, more = []) =>
+      note(M, measured(c), [...keep, ...more, opening]) ??
+      (said ? null : note(M, measured(c), [...keep, ...more])),
+    cut = board.fixed || pull || board.parts.length > 1,
+    first = cut ? null : find(pullNote)
+  return { pull: first, shorter: find(shorterNote, first ? [first] : []) }
+}
+function drawNotes(c, M, { pull, shorter }) {
+  const { size, peg } = noteOf(M)
+  if (pull) {
+    const { x, y, w, h, lines } = pull,
+      X = x + 8 + peg / 2,
+      Y = y + h / 2
+    shape(c, box(x, y, w, h, 7), '#fff6e0', WOOD, 2.4)
+    stroke(c, `M${X} ${y + 2}V${y + h - 2}`, CHALK, 3)
+    shape(c, oval(X, Y, 5), '#fbc84a', '#7d4a0c', 2.2)
+    lines.forEach((l, i) =>
+      word(
+        c,
+        l,
+        X + peg / 2 + 3 + (w - peg - 16) / 2,
+        Y + (i - (lines.length - 1) / 2) * size * 1.2 + 1,
+        size,
+      ),
+    )
+  }
+  if (shorter)
+    word(c, LABEL.shorter, shorter.x + shorter.w / 2, shorter.y + shorter.h / 2 + 1, size, {
+      halo: 'rgba(255,250,236,.8)',
+    })
 }
 /** WF-01: the whole width and the whole depth, each on a line as long as its side, as on a plan. */
 function totals(c, M) {
   const size = M.tag,
     e = size * 0.34 // the end marks
-  for (const { side, n, box: b, line } of totalsOf(M)) {
+  for (const { side, n, unit, box: b, line } of totalsOf(M)) {
     const { x0, y0, x1, y1 } = line,
       d =
         side === 'across'
@@ -348,8 +395,19 @@ function totals(c, M) {
           : `M${x0 - e} ${y0}h${e * 2}M${x0} ${y0}V${y1}M${x1 - e} ${y1}h${e * 2}`
     stroke(c, d, 'rgba(255,246,224,.7)', 6)
     stroke(c, d, WOOD, 2.8)
-    shape(c, box(b.x, b.y, b.w, b.h, b.h * 0.3), '#fff6e0', WOOD, 3)
-    word(c, num(n), b.x + b.w / 2, b.y + b.h / 2 + size * 0.06, size)
+    shape(c, box(b.x, b.y, b.w, b.h, size * 0.4), '#fff6e0', WOOD, 3)
+    const text = num(n),
+      { tiles } = LABEL,
+      mid = b.x + b.w / 2
+    if (side === 'across') {
+      const [nw, uw] = [widthOf(c, text, size), widthOf(c, tiles, unit)],
+        from = mid - (nw + uw + size * 0.26) / 2
+      word(c, text, from + nw / 2, b.y + b.h / 2 + size * 0.06, size)
+      word(c, tiles, from + nw + size * 0.26 + uw / 2, b.y + b.h / 2 + size * 0.14, unit)
+    } else {
+      word(c, text, mid, b.y + size * 0.68, size)
+      word(c, tiles, mid, b.y + b.h - unit * 0.66, unit)
+    }
   }
 }
 /** The last docket set out for a window: it is asked for in every frame while something on it moves. */
@@ -413,6 +471,7 @@ export function drawWork(c, window, S) {
   drawDocket(c, docketOf(c, M, S), {
     framed: phase === 'cut' ? S.chosen : null,
     lit: S.lit,
+    right: after && result.outcome === 'right' && S.lit === TOTAL,
   })
   drawCounter(
     c,

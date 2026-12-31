@@ -4,7 +4,19 @@ import { listed } from '../shop/say.ts'
 import { comma } from '../shop/tens.ts'
 import { rollsTo, stepOf, type Stuck } from './rounds.ts'
 
-export const OPENING = 'Catch each truck where it will roll'
+export const OPENING = 'Catch each truck at the nearest sign'
+/** WS-20: where a truck can stand just as near to two, and the hilltops have a sign too. */
+export const TOP_OPENING = 'Catch each truck where it rolls down to'
+/** WS-02, WS-05, WS-10: what the numbers on a card, on a hilltop and between two dips are. */
+export const LABEL = {
+  from: 'starts at',
+  to: 'rolls to',
+  /** The same two on a card too small for them. */
+  near: 'from',
+  till: 'to',
+  top: 'halfway',
+  far: 'away',
+} as const
 export const RESULT = {
   right: 'Yes. Every truck was caught.',
   away: 'Not yet. Look which way this truck rolled.',
@@ -22,17 +34,17 @@ const which = (s: Stuck, i: number): string =>
 
 export const NAME = {
   job(s: Stuck): string {
-    const top = s.tops ? ' A truck on the very top rolls on, up the numbers.' : ''
+    const top = s.tops ? ' A truck exactly halfway, on the very top, rolls on, up the numbers.' : ''
     const [road] = s.roads
     if (s.roads.length > 1)
       return (
         `Three trucks are stuck at ${comma(s.trucks[0]?.at ?? 0)}, each on a road of its own. ` +
-        `The dips are at every ${listed(s.roads.map((r) => EVERY[r.step] ?? ''))}.${top}`
+        `The dips, each with a sign, are at every ${listed(s.roads.map((r) => EVERY[r.step] ?? ''))}.${top}`
       )
     if (!road) return ''
     return (
       `Three trucks are stuck, at ${listed(s.trucks.map((t) => comma(t.at)))}. ` +
-      `There is a dip at every ${EVERY[road.step] ?? ''}, from ${comma(road.first)} to ` +
+      `There is a dip with a sign at every ${EVERY[road.step] ?? ''}, from ${comma(road.first)} to ` +
       `${comma(road.first + (road.dips - 1) * road.step)}, with a hill between them.${top}`
     )
   },

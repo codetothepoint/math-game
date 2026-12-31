@@ -3,7 +3,9 @@ import type { LessonPage } from '../bakery/logic/copy.ts'
 import { listed, said } from '../shop/say.ts'
 import type { Order, Verdict } from './rounds.ts'
 
-export const OPENING = 'Slide the gate so everyone gets just enough'
+export const OPENING = 'Slide the gate. Just enough oats for everyone'
+/** What the trough's numbers count, and how much was short or left. */
+export const LABEL = { pound: 'pound', pounds: 'pounds' } as const
 export const RESULT: Readonly<Record<Verdict, string>> = {
   right: 'Not an oat left over.',
   short: 'Not yet. We ran out.',

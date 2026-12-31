@@ -32,6 +32,8 @@ const EDGE = '#6e3c17'
 const LEAD = 28
 /** Between a customer's shoulders and the table's edge. */
 const RISE = 24
+/** How wide the line's name is, in letters' sizes. */
+const HERE = 4
 const s1 = (v: number): string => v.toFixed(1)
 
 /** Where everything is. Beside the table where there is width for it, and behind it in a tall window, the customers. */
@@ -704,10 +706,15 @@ function make(shop: Shop): ShopGame<Order> {
     html = `<g opacity="${why.toFixed(2)}">${html}</g>`
     const [y0, y1] = [at.board.y - 8 - (1 - t) * 60, at.clothY + at.h + 9 - (1 - t) * 60]
     const down = `M${s1(x)} ${s1(y0)}V${s1(y1)}`
+    const right = x + 20 + at.small * HERE < at.board.x + at.board.w
     html += `<g opacity="${t.toFixed(2)}">${
       path(down, { ink: '#fffdf6', w: 11 }) +
       path(down, { ink: TERM, w: 5.5 }) +
-      path(`M${s1(x - 13)} ${s1(y0 - 13)}h26l-13 17Z`, { fill: TERM, ink: TERM, w: 4 })
+      path(`M${s1(x - 13)} ${s1(y0 - 13)}h26l-13 17Z`, { fill: TERM, ink: TERM, w: 4 }) +
+      // FB-07: where it is there from the start its head says what it is, on the side with room for that.
+      (chalked()
+        ? put(x + (right ? 20 : -20), y0 - 7, NAME.end, at.small, right ? 'start' : 'end', TERM)
+        : '')
     }</g>`
     // The numbers of the pieces that the line or the ring goes over stay on top of them.
     let from = 0

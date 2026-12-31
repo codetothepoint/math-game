@@ -48,44 +48,48 @@ export interface Slip {
   readonly came: number
   readonly want: number
 }
-/** The captain's slip: how many came, where some did, and how many to send. `on` says its tick has come. */
-export function slip(r: Rect, { came, want }: Slip, dp: number, on: number): string {
-  const lines = (came ? 1 : 0) + (want ? 1 : 0)
+/**
+ * The captain's slip: how many came, where some did, and how many to send. `on` says its tick has come, and `gone` that what came
+ * may have gone with the ship.
+ */
+export function slip(r: Rect, { came, want }: Slip, dp: number, on: number, gone: boolean): string {
   const card =
     box(r.x + 3 * dp, r.y + 4 * dp, r.w, r.h, 12 * dp, { fill: 'rgba(40,30,30,.25)', w: 0 }) +
     box(r.x, r.y, r.w, r.h, 12 * dp, { fill: SHIP.pale, ink: SHIP.edge, w: 3 * dp })
   const [pad, x0] = [10 * dp, r.x + 10 * dp]
+  const end = r.x + r.w - pad
   let s = card
   let right = r.x
-  const row = (r.h - 8 * dp) / (lines === 2 ? 2.35 : 1)
+  // What came is on the shelves already, and says so: beside its number where there is width for it, or under it.
+  const note = 13.2 * dp
+  const small = 16 * dp
+  const from = x0 + 36 * dp + wide(LABEL.came, small)
+  const plus = `+${comma(came)}`
+  const most = want ? small * 1.1 : Math.min(26 * dp, (end - from) / (wide(plus, 10) / 10))
+  const beside = from + wide(plus, most) + 12 * dp
+  const inLine = beside + wide(LABEL.here, note) <= end - (want ? 34 * dp : 0)
+  const cameH = came ? Math.min(most, inLine ? 99 * dp : r.h - 10 * dp - note * 1.1) : 0
+  const noteH = came && !inLine ? note * 1.1 : 0
+  const wantH = want ? Math.min(30 * dp, (r.h - 8 * dp) * (came ? 0.4 : 0.72)) : 0
+  // The rows with the same air over, between and under them.
+  const air = Math.max(0, r.h - cameH - noteH - wantH) / (came && want ? 3 : 2)
   if (came) {
-    const y = r.y + 4 * dp + (lines === 2 ? row * 0.55 : row / 2)
-    const small = Math.min(16 * dp, row * 0.7)
-    const room = r.x + r.w - pad - x0 - 36 * dp - wide(LABEL.came, small)
-    const big =
-      lines === 2
-        ? small * 1.1
-        : Math.min(26 * dp, row * 0.62, room / (wide(`+${comma(came)}`, 10) / 10))
+    const y = r.y + air + cameH / 2
     s +=
       boat(x0 + 11 * dp, y, 11 * dp) +
-      words(x0 + 28 * dp, y + small * 0.35, small, LABEL.came, GIVEN)
-    s += words(
-      x0 + 36 * dp + wide(LABEL.came, small),
-      y + big * 0.35,
-      big,
-      `+${comma(came)}`,
-      SHIP.ink,
-    )
+      words(x0 + 28 * dp, y + small * 0.35, small, LABEL.came, GIVEN) +
+      words(from, y + cameH * 0.35, cameH, plus, SHIP.ink) +
+      (gone
+        ? ''
+        : inLine
+          ? words(beside, y + note * 0.35, note, LABEL.here, SHIP.ink)
+          : words(x0 + 28 * dp, y + cameH / 2 + noteH * 0.85, note, LABEL.here, SHIP.ink))
   }
   if (want) {
-    const y = r.y + r.h - 4 * dp - (lines === 2 ? row * 0.62 : row / 2)
+    const y = r.y + r.h - air - wantH / 2
     const small = 17 * dp
     const left = x0 + 32 * dp + wide(LABEL.send, small)
-    const big = Math.min(
-      30 * dp,
-      row * 0.72,
-      (r.x + r.w - pad - left) / (wide(comma(want), 10) / 10),
-    )
+    const big = Math.min(wantH, (end - left) / (wide(comma(want), 10) / 10))
     s +=
       badge(x0 + 12 * dp, y, 12 * dp, '1', SHIP.ink) +
       words(x0 + 29 * dp, y + small * 0.35, small, LABEL.send, GIVEN) +
@@ -306,6 +310,8 @@ export interface Why {
   /** One sum, or two where some came and some went (LO-15). */
   readonly sums: readonly { readonly op: '+' | '−'; readonly paper: Paper }[]
   readonly shelves: readonly Shelf[]
+  /** Whether a ship took some: if not, what there is is all of it (LO-10). */
+  readonly ship: boolean
   /** What the player sent or wrote instead, digit by digit. */
   readonly own: {
     readonly name: string
@@ -387,10 +393,20 @@ export function why(r: Rect, w: Why, dp: number, t: number): string {
   }
   if (two) {
     const half = inner.w / 2
-    const fs = Math.min(size, (half - 20 * dp) / many / 0.68)
-    const each = Math.min(fs * 1.15, (half - fs) / many)
+    const big = Math.min(size, (half - 20 * dp) / many / 0.68)
+    const loose = Math.min(big * 1.15, (half - big) / many)
+    // The names of the second sum's rows stand between the two. Where that is too little room the digits move up and the sums apart.
+    const named = Math.max(...names, wide(LABEL.wanted, label)) + 16 * dp
+    const apart = w.own !== null && half - big * 0.7 - loose * many < named
+    const fs = apart ? Math.min(big, (inner.w - named) / (1.8 * many + 1.4)) : big
+    const each = apart ? fs * 0.9 : loose
+    const middle = (half - fs * 0.7 - each * many) / 2
     const from = (k: number): number =>
-      inner.x + half * k + fs * 0.7 + (half - fs * 0.7 - each * many) / 2
+      apart
+        ? k === 0
+          ? inner.x + fs * 0.7
+          : inner.x + inner.w - each * many
+        : inner.x + half * k + fs * 0.7 + middle
     w.sums.forEach((one, k) => {
       sum(from(k), each, one, fs)
     })
@@ -409,9 +425,8 @@ export function why(r: Rect, w: Why, dp: number, t: number): string {
     const sent = w.own.name === LABEL.sent
     let o =
       name(w.own.name, y, MADE) +
-      (left - inner.x > (two ? inner.w / 2 + 44 * dp : 0)
-        ? name(sent ? LABEL.wanted : LABEL.left, y - line * (sent ? 2 : 1), sent ? SHIP.ink : LIT)
-        : '')
+      (sent ? name(LABEL.wanted, y - line * 2, SHIP.ink) : '') +
+      name(sent ? LABEL.keeps : w.ship ? LABEL.left : LABEL.total, y - line, LIT)
     w.own.digits.forEach((d, i) => {
       const x = left + each * (i + 0.5)
       o += sign(x, y, String(d), fs, MADE)

@@ -9,7 +9,18 @@ import { cap, frac, GIVEN, MADE, move, plaque, sign, table, wall } from '../shop
 import { said, shuffled } from '../shop/say.ts'
 import { art } from './lessons.ts'
 import { common, cuts, cutTo, judge, ROUNDS, trueSign, type Pizzas } from './rounds.ts'
-import { GROWLS, LESSONS, MATCHED, NAME, OPENING, RESULT, STUFFED } from './words.ts'
+import {
+  CUT,
+  GROWLS,
+  LESSONS,
+  MATCHED,
+  NAME,
+  OPENING,
+  RESULT,
+  STUFFED,
+  TWIN_OPENING,
+  TWINS,
+} from './words.ts'
 
 const FOLK = ['walker1', 'walker2', 'juice', 'walker4', 'walker5', 'produce', 'walker3', 'fabric']
 const TURN = Math.PI * 2
@@ -176,6 +187,19 @@ const WHEEL =
   path('M10 10L24 24', { ink: '#4f2509', w: 15 }) +
   path('M10 10L24 24', { ink: '#d2653a', w: 9 }) +
   oval(-7, -7, 3.4, 3.4, { fill: '#33424f', w: 0 })
+/** The cutter's button: its picture, and its name under it, which is big enough to read in every window (SH-31). */
+function cutButton(c: Rect, dp: number): string {
+  const size = Math.max(21, 13.2 * dp)
+  const foot = c.y + c.h - 8
+  const k = Math.min(1, (foot - size * 0.72 - c.y - 9) / 56)
+  return cap(
+    c,
+    '#f3b94b',
+    '#b97a16',
+    move(c.x + c.w / 2 - k, c.y + 5 + 28 * k, WHEEL, ` scale(${k.toFixed(2)})`) +
+      word(c.x + c.w / 2, foot, size, CUT),
+  )
+}
 
 /** One of the pizzas, wherever it is. */
 interface Pie {
@@ -298,9 +322,7 @@ function make(shop: Shop): ShopGame<Pizzas> {
         at.under ? 34 : 35,
         pie.shown > 1 && why === null ? MADE : GIVEN,
       ) +
-      (live && cuts(pie.f).length > 1
-        ? cap(c, '#f3b94b', '#b97a16', move(c.x + c.w / 2 - 2, c.y + c.h / 2 - 2, WHEEL))
-        : '')
+      (live && cuts(pie.f).length > 1 ? cutButton(c, shop.at().view.dp) : '')
     pie.node.setAttribute(
       'transform',
       `translate(${pie.x.toFixed(1)} ${pie.y.toFixed(1)})${lifted ? ' scale(1.05)' : ''}`,
@@ -387,8 +409,8 @@ function make(shop: Shop): ShopGame<Pizzas> {
     // Clear of Again and Next, which take more of the corner than Submit does.
     const right =
       at.under || corner.y > a.y + 50 ? play.x + play.w : corner.x + corner.w - 300 * view.dp
-    const rows = size * 16 < right - play.x ? [MATCHED.join(' ')] : MATCHED
-    const w = size * (rows.length > 1 ? 9 : 16)
+    const rows = size * 17.5 + 30 < right - play.x ? [MATCHED.join(' ')] : MATCHED
+    const w = size * (rows.length > 1 ? 8.8 : 17.5) + 30
     const h = size * 1.3 * rows.length + 28
     const x = Math.max(play.x + w / 2, Math.min(right - w / 2, (a.x + b.x) / 2))
     const y = a.y + (at.under ? -20 : 0)
@@ -406,6 +428,26 @@ function make(shop: Shop): ShopGame<Pizzas> {
   }
   /** The way to their twin's plate. */
   const toTwin = (i: number): number => (round?.signs[i] === '=' ? 1.1 : -1.1)
+  /** PZ-01: twins are joined by a string with a small sign on it, just over the counter. */
+  function joined(folk: readonly Person[]): string {
+    const i = (round?.signs ?? []).indexOf('=')
+    const [a, b] = [folk[i], folk[i + 1]]
+    if (!a || !b) return ''
+    const { dp } = shop.at().view
+    const size = Math.max(20, 13.2 * dp)
+    const [w, h] = [size * 2.5 + 14, size * 1.3]
+    const [x, y] = [(a.x + b.x) / 2, p().top - h / 2 - 7]
+    const from = a.x + 29 * a.k
+    const to = b.x - 29 * b.k
+    return (
+      path(
+        `M${from.toFixed(1)} ${y.toFixed(1)}Q${x.toFixed(1)} ${(y + 8).toFixed(1)} ${to.toFixed(1)} ${y.toFixed(1)}`,
+        { ink: '#8a5426', w: 4 },
+      ) +
+      box(x - w / 2, y - h / 2, w, h, 8, { fill: '#fffaf0', ink: '#8a5426', w: 3.5 }) +
+      word(x, y + size * 0.35, size, TWINS)
+    )
+  }
   function drawPeople(t = 0): void {
     const at = p()
     const n = round?.right.length ?? 0
@@ -435,7 +477,7 @@ function make(shop: Shop): ShopGame<Pizzas> {
       }
     })
     shop.people(folk)
-    topG.innerHTML = folk
+    const growls = folk
       .map((f, i) => {
         const hungry = end?.hungry.includes(i) ?? false
         const full = end?.stuffed.includes(i) ?? false
@@ -462,6 +504,7 @@ function make(shop: Shop): ShopGame<Pizzas> {
         )
       })
       .join('')
+    topG.innerHTML = joined(folk) + growls
   }
   function drawCounter(): void {
     const { view, shape } = shop.at()
@@ -784,6 +827,7 @@ function make(shop: Shop): ShopGame<Pizzas> {
       }
     },
     finger,
+    opening: () => (round?.signs.includes('=') ? TWIN_OPENING : OPENING),
     layout() {
       drawCounter()
       drawPlaces()

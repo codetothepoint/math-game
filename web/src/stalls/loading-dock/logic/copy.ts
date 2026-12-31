@@ -12,7 +12,9 @@ export const OPENING = 'Help Mary load every truck the same'
 /** LD-04: after a good lift, with the number of the new problem. */
 export const GOOD = (next: number): string => `Good. Now share ${s(next)}.`
 /** LD-03: a lift there aren't enough crates for. */
-export const TOO_MANY = 'Not enough for that.'
+export const TOO_MANY = 'Not enough crates for that.'
+/** LD-40: the same where the smallest windows have no room for it all on one line. */
+export const TOO_MANY_SHORT = 'Not enough crates.'
 /** LD-13: the number fits the whole load, and the first pile comes first. */
 export const FIRST = (n: number): string => `First share ${s(n)}.`
 /** LD-07: loading is finished. */
@@ -77,6 +79,8 @@ export const WRITE = {
   number: s,
   /** What is left at the end, that can't go round. */
   left: (n: number) => `${s(n)} left`,
+  /** LD-45: the word under the number on a sign: what it counts, or at the end, that it is left. */
+  under: (n: number, left: boolean) => (left ? 'left' : n === 1 ? 'crate' : 'crates'),
   share: (crates: number, trucks: number, each: number) =>
     `${s(crates)} ÷ ${s(trucks)} = ${s(each)}`,
   /** The done parts put together: 30 + 4 = 34. */
@@ -155,6 +159,7 @@ export const ALL_COPY: readonly string[] = [
   OPENING,
   GOOD(17),
   TOO_MANY,
+  TOO_MANY_SHORT,
   FIRST(40),
   THE_END(0),
   THE_END(1),
@@ -168,6 +173,7 @@ export const ALL_COPY: readonly string[] = [
   ...LESSON.map(plain),
   WRITE.number(1000),
   WRITE.left(1),
+  WRITE.under(40, false),
   WRITE.share(120, 4, 30),
   WRITE.sum([30, 4], 34),
   WRITE.sumTo([100, 3]),

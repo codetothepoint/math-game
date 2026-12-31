@@ -6,6 +6,7 @@ import { helpings, judge, ROUNDS, served, total } from '../../src/stalls/bulk-bi
 import { BINS } from '../../src/stalls/bulk-bins/view.ts'
 import * as words from '../../src/stalls/bulk-bins/words.ts'
 import { keepsTheRules } from '../shop-rules.ts'
+import { standsApart } from '../labels-apart.ts'
 import { kept, open, run, setUp, tidy, WINDOWS } from '../shop-stand.ts'
 
 beforeEach(setUp)
@@ -184,7 +185,7 @@ describe('the trough', () => {
   it('BB-01: says who is waiting, for how much, and what the trough holds', () => {
     const g = open(part, { kept: at(5, '3*1/4+2*3/4', 4) })
     expect(g.said()).toMatch(
-      /^Slide the gate so everyone gets just enough\. 3 (hens|goats|pigs) want 1 quarter of a pound each and 2 (hens|goats|pigs) want 3 quarters of a pound each\. The trough holds 6 pounds, marked in quarters\. The gate is at 1 pound and 1 quarter\.$/,
+      /^Slide the gate\. Just enough oats for everyone\. 3 (hens|goats|pigs) want 1 quarter of a pound each and 2 (hens|goats|pigs) want 3 quarters of a pound each\. The trough holds 6 pounds, marked in quarters\. The gate is at 1 pound and 1 quarter\.$/,
     )
     expect(art(g)).toContain('3×14+2×34=114')
   })
@@ -207,14 +208,17 @@ describe('the trough', () => {
   })
 
   for (const [n, word] of [
-    [62, 'short'],
-    [64, 'left'],
+    [62, 'pound short'],
+    [64, 'pound left'],
+    [53, 'pound short'],
+    [74, 'pounds left'],
   ] as const)
-    it(`BB-10: says how much one mark was: ${word}`, () => {
+    it(`BB-10: says how much it was, and of what: ${word} at ${String(n)}`, () => {
       const g = open(part, { kept: kept(5, '9*7/10', { work: { at: n } }) })
       g.press('Submit')
       run(8.5)
-      expect(art(g)).toContain(`110${word}`)
+      const much = { 62: '110', 64: '110', 53: '1', 74: '1110' }[n]
+      expect(art(g)).toContain(much + word.replace(' ', ''))
     })
 
   for (const [id, n] of [
@@ -234,6 +238,28 @@ describe('the trough', () => {
       expect(x).toBeGreaterThan(60)
       expect(x).toBeLessThan(600)
     })
+
+  it('BB-02, BB-10: the ruler says pounds, and so does what was short or left, clear of everything', () => {
+    for (const window of [...Object.values(WINDOWS), [568, 320] as const])
+      for (const [level, id, n, word] of [
+        [1, '5*1/4', 2, 'pound'],
+        [3, '6*3/4', 10, 'pounds'],
+        [5, '9*7/10', 76, 'pounds'],
+        [5, '9*7/10', 1, 'pounds'],
+      ] as const) {
+        const g = open(part, { window, kept: at(0, id, level) })
+        standsApart(g, 'pounds', window)
+        g.game.stop()
+        const then = open(part, { window, kept: at(n, id, level) })
+        standsApart(then, 'pounds', window)
+        then.press('Submit')
+        run(9)
+        standsApart(then, 'pounds', window, { times: word === 'pounds' ? 2 : 1 })
+        if (word === 'pound') standsApart(then, 'pound', window)
+        standsApart(then, n === 76 ? 'left' : 'short', window)
+        then.game.stop()
+      }
+  })
 
   it('SH-33: a key that goes dead hands the keyboard on', () => {
     const g = open(part, { kept: at(1) })

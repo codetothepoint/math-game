@@ -1,5 +1,5 @@
 // specs/stalls/w04-ledger-office.md
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as part from '../../src/stalls/ledger-office/open.ts'
 import {
   breakOpen,
@@ -33,9 +33,15 @@ import {
 import { OFFICE } from '../../src/stalls/ledger-office/view.ts'
 import * as words from '../../src/stalls/ledger-office/words.ts'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
+import type { Layout } from '../../src/stalls/shop/kind.ts'
+import { openShop } from '../../src/stalls/shop/shop.ts'
+import { clear } from '../labels.ts'
 import { keepsTheRules } from '../shop-rules.ts'
 import { kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
 
+/** The words are as wide as in the game. */
+const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
+beforeAll(putBack)
 beforeEach(setUp)
 afterEach(tidy)
 const { NAME, RESULT } = words
@@ -411,7 +417,7 @@ describe('a round', () => {
     expect(g.line()).toBe(words.OPENINGS.came)
     expect(g.all(/^(Break|Rope)/)).toHaveLength(0)
     expect(g.all(/^Strap/)).toHaveLength(2)
-    expect(art(g)).toContain('Came in+1,358')
+    expect(art(g)).toContain('Came in+1,358on the shelves now')
     run(2)
     g.press('Strap ten crates into a row of ten')
     g.press('Strap ten rows of ten into a layer of a hundred')
@@ -448,8 +454,8 @@ describe('the result (LO §3)', () => {
   const GO = [1, 2, 7]
   for (const [name, goes, wrote, line, why] of [
     ['right', GO, [1, 2, 6], RESULT.right, null],
-    ['short', [1, 2, 3], [1, 3, 0], RESULT.short, /You sent.*Wanted/],
-    ['over', [1, 3, 7], [1, 1, 6], RESULT.over, /You sent.*Wanted/],
+    ['short', [1, 2, 3], [1, 3, 0], RESULT.short, /You sent.*Wanted.*Should stay/],
+    ['over', [1, 3, 7], [1, 1, 6], RESULT.over, /You sent.*Wanted.*Should stay/],
     ['more', GO, [1, 3, 6], RESULT.more, /You wrote.*Left/],
     ['fewer', GO, [1, 2, 4], RESULT.fewer, /You wrote.*Left/],
   ] as const)
@@ -468,6 +474,50 @@ describe('the result (LO §3)', () => {
         g.game.stop()
       }
     }, 20_000)
+
+  it('LO-10: at level 4 nothing is left: the row is all there are, and so is the line', () => {
+    for (const [page, line] of [
+      [[3, 8, 1, 5], RESULT.allFewer],
+      [[3, 9, 2, 5], RESULT.allMore],
+    ] as const) {
+      const g = open(part, {
+        calm: true,
+        kept: at(4, '2467+1358', [3, 7, 11, 15], [0, 0, 0, 0], [...page]),
+      })
+      g.press('Submit')
+      run(12)
+      expect(g.line()).toBe(line)
+      expect(line).not.toContain('left')
+      expect(art(g)).toMatch(/You wrote.*In all/)
+      expect(art(g)).not.toContain(words.LABEL.left)
+      g.game.stop()
+    }
+  })
+
+  it('LO-12: a wheel that is still turning at Submit shows the digit that is judged', () => {
+    for (const window of Object.values(WINDOWS)) {
+      const g = open(part, { window, kept: at(1, FIRST, [2, 4, 13], [1, 2, 7], [1, 2, 5]) })
+      const shows = (): (string | null)[] =>
+        [...g.root.querySelectorAll('[data-wheel]')].map((w) => {
+          // The digit in the middle of the wheel is the one that isn't faded or squeezed.
+          const [now] = [...w.querySelectorAll('g[opacity]')].toSorted(
+            (a, b) => Number(b.getAttribute('opacity')) - Number(a.getAttribute('opacity')),
+          )
+          expect(now?.getAttribute('opacity')).toBe('1.00')
+          return now?.textContent ?? null
+        })
+      expect(shows()).toEqual(['1', '2', '5'])
+      const ones = g.key(/^The page’s ones, one up/).node
+      ones.click()
+      g.key('Submit').node.click()
+      run(0.1)
+      expect(shows()).toEqual(['1', '2', '6'])
+      run(12)
+      expect(shows()).toEqual(['1', '2', '6'])
+      expect(g.line()).toBe(RESULT.right)
+      g.game.stop()
+    }
+  })
 
   it('LO-12: when the ship is wrong the page is ticked by its sum, and no shelf is counted', () => {
     // 123 went, so 130 are really there. The page says 253 − 127 =.
@@ -537,6 +587,79 @@ describe('the result (LO §3)', () => {
       expect(end(true, false)).toBe(whole)
     }
   }, 20_000)
+})
+
+describe('what things are called (TS-61)', () => {
+  const { LABEL } = words
+  const windows = [...Object.values(WINDOWS), [568, 320], [360, 640]] as const
+  function layoutOf(window: readonly [number, number]): Layout {
+    let got: Layout | null = null
+    const spy = { ...OFFICE, room: (l: Layout) => ((got = l), '') }
+    open({ open: (box, host) => openShop(box, host, spy) }, { window }).game.stop()
+    if (!got) throw new Error('no layout')
+    return got
+  }
+  const blank = [null, null, null, null]
+  const LONG = '2346+1875-2650'
+
+  it('LO-02, LO-03, LO-04, LO-15: the ropes, the buttons and the slip', () => {
+    for (const window of windows) {
+      const l = layoutOf(window)
+      let g = open(part, { window, kept: at(1, FIRST, [2, 5, 3], [0, 0, 0], [null, null, null]) })
+      clear(g, l, LABEL.pull, 3)
+      clear(g, l, LABEL.break, 2)
+      g.press(/^Rope one more of the tens/)
+      run(1)
+      clear(g, l, LABEL.pull, 2) // once some go it says how many
+      g.game.stop()
+      g = open(part, { window, kept: at(4, '2467+1358', [3, 7, 11, 15], [0, 0, 0, 0], blank) })
+      expect(art(g)).not.toContain(LABEL.pull)
+      clear(g, l, LABEL.strap, 2)
+      clear(g, l, LABEL.here)
+      clear(g, l, LABEL.came)
+      clear(g, l, '+1,358')
+      g.game.stop()
+      // The strap and the crowbar on one shelf, and all three rows on the slip.
+      g = open(part, { window, kept: at(5, LONG, [4, 1, 11, 11], [0, 0, 0, 0], blank) })
+      clear(g, l, LABEL.pull, 4)
+      clear(g, l, LABEL.strap, 2)
+      clear(g, l, LABEL.break, 2)
+      clear(g, l, LABEL.here)
+      clear(g, l, LABEL.send)
+      clear(g, l, '2,650')
+      g.game.stop()
+    }
+  })
+
+  it('LO-11: every row of the sum after a miss, in every window and with two sums', () => {
+    for (const window of windows) {
+      const l = layoutOf(window)
+      for (const [level, id, n, goes, page, names] of [
+        [1, FIRST, [2, 4, 13], [1, 2, 3], [1, 3, 0], [LABEL.wanted, LABEL.keeps, LABEL.sent]],
+        [1, FIRST, [2, 4, 13], [1, 2, 7], [1, 2, 4], [LABEL.left, LABEL.wrote]],
+        [4, '2467+1358', [3, 7, 11, 15], [0, 0, 0, 0], [3, 8, 1, 5], [LABEL.total, LABEL.wrote]],
+        [
+          5,
+          LONG,
+          [3, 11, 11, 11],
+          [2, 6, 4, 0],
+          [1, 5, 7, 1],
+          [LABEL.wanted, LABEL.keeps, LABEL.sent],
+        ],
+        [5, LONG, [3, 11, 11, 11], [2, 6, 5, 0], [1, 5, 6, 1], [LABEL.left, LABEL.wrote]],
+      ] as const) {
+        const g = open(part, {
+          window,
+          calm: true,
+          kept: at(level, id, [...n], [...goes], [...page]),
+        })
+        g.press('Submit')
+        run(12)
+        for (const name of names) clear(g, l, name)
+        g.game.stop()
+      }
+    }
+  })
 })
 
 describe('leaving and coming back', () => {

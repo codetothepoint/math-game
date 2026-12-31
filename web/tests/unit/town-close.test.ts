@@ -13,6 +13,7 @@ import * as seesaw from '../../src/town-games/silly-seesaw/open.ts'
 import * as picture from '../../src/town-games/sliding-picture/open.ts'
 import * as pots from '../../src/town-games/thirsty-pots/open.ts'
 import type { TownGameModule } from '../../src/town-games/types.ts'
+import { wideOf } from '../shop-stand.ts'
 import { drawnToTheEdges, forget, moving, open, run, screen } from './up-close.ts'
 
 describe('the cake tower, up close', () => {
@@ -896,6 +897,76 @@ describe('the sliding picture, up close', () => {
     g.key('bottom row, middle: tile 7').node.click()
     run(1)
     expect(moving()).toBe(false)
+  })
+})
+
+describe('what its numbers count (TG-29)', () => {
+  const SHAPES = [
+    [927, 400],
+    [850, 380],
+    [568, 320],
+    [830, 830],
+    [1180, 820],
+    [400, 860],
+    [360, 780],
+    [320, 568],
+  ] as const
+  /** The words that stand in it, with how high they are in the window's pixels, and how wide in the drawing's units. */
+  const words = (g: ReturnType<typeof open>, high: number) => {
+    const all = Number(g.art.getAttribute('viewBox')!.split(' ')[3])
+    return [...g.art.querySelectorAll('text')].map((t) => {
+      const size = Number(t.getAttribute('font-size'))
+      return {
+        text: t.textContent,
+        tall: (size * high) / all,
+        wide: wideOf(t.textContent, size),
+        foot: Number(t.getAttribute('y')),
+        size,
+        box: t.parentElement!.querySelector('rect'),
+      }
+    })
+  }
+
+  it.each(SHAPES)('HG-803: the card with the two cogs says "teeth" under them (%i×%i)', (w, h) => {
+    screen.size = [w, h]
+    const [it, ...more] = words(open(machine), h).filter((t) => t.text === 'teeth')
+    expect(it && more.length === 0).toBe(true)
+    expect(it!.tall).toBeGreaterThanOrEqual(13)
+    const at = (name: string): number => Number(it!.box!.getAttribute(name))
+    expect(it!.wide).toBeLessThan(at('width') - 12)
+    expect(it!.foot).toBeLessThan(at('y') + at('height') - 6)
+    // Clear of the number over it, whose foot is at 37.
+    expect(it!.foot - it!.size * 0.75).toBeGreaterThan(41)
+  })
+
+  it.each(SHAPES)('HG-1401: the jugs and the pot’s tag are in cups (%i×%i)', (w, h) => {
+    screen.size = [w, h]
+    const kept = (line: number): string =>
+      JSON.stringify({
+        ...{ v: 1, jugs: [2, 5], line, water: [1, 5], pot: 0 },
+        ...{ plant: 1, shelf: [], first: 3 },
+      })
+    const all = words(open(pots, { kept: kept(1) }), h)
+    // The pot's tag, and then the jugs.
+    expect(all.map((t) => t.text)).toEqual(['1', 'cup', '2', 'cups', '5', 'cups'])
+    expect(words(open(pots, { kept: kept(4) }), h)[1]!.text).toBe('cups')
+    for (const it of all) expect(it.tall).toBeGreaterThanOrEqual(13)
+    // The plate is inside its jug, and leaves some of the water to be seen on both sides.
+    for (const it of all.slice(2)) {
+      const wide = Number(it.box!.getAttribute('width'))
+      expect(it.wide).toBeLessThan(wide - 6)
+      expect(wide).toBeLessThan(76)
+      expect(Number(it.box!.getAttribute('height'))).toBeLessThan(66)
+    }
+  })
+
+  it.each([
+    [927, 400],
+    [850, 380],
+  ] as const)('TG-27: the opening line covers none of the sack of peas (%i×%i)', (w, h) => {
+    screen.size = [w, h]
+    const [, top = 0, , high = 1] = open(peas).art.getAttribute('viewBox')!.split(' ').map(Number)
+    expect(((-20 - top) / high) * h).toBeGreaterThan(41)
   })
 })
 

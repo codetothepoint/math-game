@@ -6,6 +6,8 @@ import { cents, type Stamped, type Tag, type Verdict, type Worth } from './round
 export const OPENING = 'The mice mixed up the tags. Fix them'
 /** PT-20: where every tag is where it belongs, and only its digits are gone. */
 export const CHEWED = 'The mice chewed the tags. Fix them'
+/** PT-20: where they did both. */
+export const BOTH = 'Mixed up and chewed. Fix the tags'
 export const RESULT = {
   right: 'Sold, sold, sold.',
   low: 'Not yet. That went too fast.',
@@ -14,9 +16,16 @@ export const RESULT = {
 } as const
 /** What stands on the shelf: what each square is, and by a thing that was priced wrong, how. */
 export const SHOWN = {
+  /** PT-01: over a square by itself, and where there is no room for that. */
+  price: 'price, out of one dollar',
+  tight: 'price, out of $1',
+  /** PT-10: there instead, where a red line is round what a wrong tag said. */
+  was: 'red line: your tag',
+  /** Over each of two squares, where the price is over a dollar, and where there is no room for that. */
   dollar: 'one dollar',
-  /** Where two of them have no room for that. */
   small: '$1',
+  /** Under the fraction on a card. */
+  part: 'of a dollar',
   low: 'too low',
   high: 'too high',
   gone: 'gone',

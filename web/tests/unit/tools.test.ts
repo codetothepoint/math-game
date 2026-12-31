@@ -147,7 +147,10 @@ describe('in every window, over every stall that is built', () => {
           if (stall.world !== 9) {
             // Every number of the round can be read somewhere.
             if (Math.min(W, H) > 320 && !tight(stall.stall, window)) {
-              const all = words().filter((it) => /\d/.test(it.words))
+              // The names on the Warehouse Floor's piles are not the round's: the wheels have the same.
+              const piles =
+                stall.stall === 'warehouse-floor' ? ['100 each', '10 each', '1 each'] : []
+              const all = words().filter((it) => /\d/.test(it.words) && !piles.includes(it.words))
               const free = all.filter((it) => !clash(it.spot, p, 2)).map((it) => it.words)
               for (const { words: it } of all)
                 if (!free.some((one) => ` ${one} `.includes(` ${it} `)))
