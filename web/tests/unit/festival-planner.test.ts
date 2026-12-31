@@ -380,6 +380,37 @@ describe('putting acts on (FV §2)', () => {
     expect(on(g)).toEqual([[0]])
   })
 
+  it('FR-03, FR-04: it follows a little over the finger, its place lit, and the heading makes way', () => {
+    const g = open(part, { window: WINDOWS.wide, kept: kept(1, ROUNDS.fixed[1]) })
+    const heading = words.headingOf(first(1))
+    const lit = (): number => g.root.querySelectorAll('#art [stroke="#fff3b0"]').length
+    expect(texts(g)).toContain(heading)
+    expect(lit()).toBe(0)
+    const t = ticket(g, 'Goose dance')
+    // Too far under it to be meant for it.
+    g.send('down', [t.middle[0], t.y + t.h + 19])
+    expect(lit()).toBe(0)
+    g.send('up', [t.middle[0], t.y + t.h + 19])
+    g.send('down', t.middle)
+    g.send('move', [t.middle[0] + 60, t.middle[1] - 130])
+    expect(texts(g)).not.toContain(heading)
+    // The board, and the place on it.
+    expect(lit()).toBe(2)
+    const held = g.root.querySelector('#art g[transform*="rotate(-2"]')
+    const y = Number(
+      /translate\([-\d.]+ ([-\d.]+)\)/.exec(held?.getAttribute('transform') ?? '')?.[1],
+    )
+    // It was moved up by 130 and the 12 it is held over the finger.
+    const [, top = 0, wide = 1] = (g.root.getElementById('art')?.getAttribute('viewBox') ?? '')
+      .split(/[ ,]+/)
+      .slice(0, 3)
+      .map(Number)
+    expect((y - top) / (wide / WINDOWS.wide[0])).toBeCloseTo(t.y - 142, 0)
+    g.send('up', [t.middle[0] + 60, t.middle[1] - 130])
+    expect(on(g)).toEqual([[0]])
+    expect(texts(g)).toContain(heading)
+  })
+
   it('FV-03: a sixth goes back', () => {
     const g = open(part, { window: WINDOWS.wide, kept: at(4, [[0, 1, 2, 3, 4]]) })
     g.drag(ticket(g, 'Pitcher').middle, [400, 160])
