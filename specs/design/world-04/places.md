@@ -158,7 +158,7 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 - **To play:** paint the four tents so that no two joined by a lane match. It takes all four colors.
 - **The catch:** the middle stall gets crowded.
 
-**Eulerwick: an octahedron, flattened.** Six stalls, a triangle inside a triangle, with twelve lanes: each stall has a lane to every other but one. The three pairs with none are Lighthouse and Kite Shop, Surveyor's Tent and Road Crew, Skate Ramp and Glass Studio.
+**Eulerwick: an octahedron, flattened.** Six stalls, a triangle inside a triangle, with twelve lanes: each stall has a lane to every other but one. The three pairs with none are Lighthouse and Kite Shop, Surveyor's Tent and Road Crew, Skate Ramp and Stained Glass.
 - **To play:** help the lamplighter walk every lane once and end at home. Here it always works, because four lanes meet at every stall. It is the walk Octus Valley can't do.
 - **The catch:** twelve lanes for six stalls is a lot on a small bluff.
 

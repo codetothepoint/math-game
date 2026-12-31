@@ -133,8 +133,8 @@ describe('screens', () => {
       '#/worlds/4/towns/atlantis',
       '#/worlds/4/towns/hearthbake/stalls/nope',
       '#/worlds/4/towns/cogsworth/stalls/bakery',
-      '#/worlds/4/towns/hearthbake/stalls/glass-studio/play',
-      '#/worlds/4/towns/compass-point/stalls/glass-studio/play',
+      '#/worlds/4/towns/hearthbake/stalls/stained-glass/play',
+      '#/worlds/4/towns/compass-point/stalls/stained-glass/play',
     ]) {
       expect(show(hash).querySelector('h1')?.textContent, hash).toBe('Not found')
     }
@@ -174,7 +174,7 @@ describe('screens', () => {
 
   it('H-06: Built stalls are grouped by world and listed in map order', () => {
     const reg: BuiltStall[] = [
-      { world: 4, stall: 'glass-studio', load },
+      { world: 4, stall: 'stained-glass', load },
       { world: 4, stall: 'counting-house', load },
       { world: 4, stall: 'bakery', load },
     ]
@@ -185,7 +185,7 @@ describe('screens', () => {
     expect([...page.querySelectorAll('.card-title')].map((t) => t.textContent)).toEqual([
       'Counting House',
       'Bakery',
-      'Glass Studio',
+      'Stained Glass',
     ])
   })
 

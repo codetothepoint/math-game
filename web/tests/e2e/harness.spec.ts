@@ -110,10 +110,10 @@ test('acceptance 4-5: World 4 and World 3 summaries, Built stalls lists the Bake
 test('H-13, H-14: deep links open directly and survive a reload; unknown ones are not found', async ({
   page,
 }) => {
-  await page.goto('./#/worlds/4/towns/compass-point/stalls/glass-studio')
-  await expect(heading(page)).toHaveText('Glass Studio')
+  await page.goto('./#/worlds/4/towns/compass-point/stalls/stained-glass')
+  await expect(heading(page)).toHaveText('Stained Glass')
   await page.reload()
-  await expect(heading(page)).toHaveText('Glass Studio')
+  await expect(heading(page)).toHaveText('Stained Glass')
   await page.goto('./#/worlds/4/towns/compass-point/stalls/bakery')
   await expect(heading(page)).toHaveText('Not found')
   await expect(page.getByTestId('menu')).toBeVisible()

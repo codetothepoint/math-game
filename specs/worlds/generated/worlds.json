@@ -1287,8 +1287,8 @@
         "open_on_arrival": false
        },
        {
-        "id": "glass-studio",
-        "name": "Glass Studio",
+        "id": "stained-glass",
+        "name": "Stained Glass",
         "skill": "w04.g.line-symmetry",
         "skill_title": "Mirror lines",
         "job": "Finish a stained-glass window so both halves match.",
