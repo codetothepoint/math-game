@@ -72,7 +72,7 @@ Named as TS-42 says, cast as AD-08 says.
 
 | Where | Name | Named after | Notes |
 |-------|------|-------------|-------|
-| Paddock Builder | Wangari | Wangari Maathai, biologist, who had tens of millions of trees planted | A Kenyan woman with a tall yellow and green headwrap, a red checked shirt and rubber boots. Carries a fence post on her shoulder as if it weighed nothing |
+| Paddock Builder | Wangari | Wangari Maathai, biologist, who had tens of millions of trees planted | A Kenyan woman with a tall yellow and green headwrap, a red checked shirt and rubber boots. Carries fence posts as if they weighed nothing |
 | Rope and Tailor | Rayhan | Abu Rayhan al-Biruni, who measured the Earth | A big, broad Uzbek man with a black beard, an embroidered round cap, a waistcoat full of pins and a tape round his neck. Sews the tiniest stitches at the fair |
 | Science Fair | Percy | Percy Lavon Julian, chemist | A slim Black man with glasses, a white coat, a bow tie with leaves on it and a clipboard. Cannot help cheering for all of them |
 | Festival Planner | Hedy | Hedy Lamarr, inventor and film star | An old white woman with silver hair, a red ringmaster's coat, a top hat and a cane. Has never once started late |
