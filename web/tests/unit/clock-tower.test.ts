@@ -37,7 +37,7 @@ import { freshShop, nextPlay } from '../../src/stalls/shop/state.ts'
 import { told } from '../../src/stalls/shop/story.ts'
 import { seededRandom } from '../../src/stalls/shared/random.ts'
 import { keepsTheRules } from '../shop-rules.ts'
-import { kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
+import { inkOf, kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
 
 beforeEach(setUp)
 afterEach(tidy)
@@ -79,7 +79,7 @@ function mark(g: Stand, minute: number, out = 0.86): readonly [number, number] {
   const way = (minute / 60) * Math.PI * 2
   return [(x0 + x1) / 2 + Math.sin(way) * r * out, y - Math.cos(way) * r * out]
 }
-const axle = (g: Stand) => g.key(/^(Take off|The axle)/).middle
+const axle = (g: Stand) => g.key(/^(Take off|The place for a gear)/).middle
 const cogKey = (g: Stand, c: string) => g.key(new RegExp(`^Put on the .*${c}$`))
 
 describe('the rounds (CL §4)', () => {
@@ -282,6 +282,30 @@ describe('the clock (CL §2)', () => {
     }
   })
 
+  it('CL-03: the empty place says gear, inside its ring and clear of the axle, until there is one', () => {
+    for (const window of [...Object.values(WINDOWS), [568, 320]] as const) {
+      const g = open(part, { window, kept: kept(1, L1) })
+      const it = inkOf(layer(g, 'axle')).find((t) => t.words === words.GEAR)!
+      const units =
+        Number(g.root.getElementById('art')!.getAttribute('viewBox')!.split(' ')[2]) / window[0]
+      expect(it.size / units, String(window)).toBeGreaterThan(13)
+      const [ring, hub] = [...layer(g, 'axle').querySelectorAll('ellipse')].map((e) =>
+        ['cx', 'cy', 'rx'].map((a) => Number(e.getAttribute(a))),
+      )
+      const [cx, cy, r] = ring as [number, number, number]
+      const [x, y, w, h] = it.spot
+      for (const [px, py] of [
+        [x, y + h],
+        [x + w, y + h],
+      ] as const)
+        expect(Math.hypot(px - cx, py - cy), String(window)).toBeLessThan(r - 2)
+      expect(y, String(window)).toBeGreaterThan(cy + hub![2]!)
+      g.press(/^Put on the gear with 4 teeth/)
+      expect(numbers(g, 'axle')).toEqual(['+4'])
+      g.game.stop()
+    }
+  })
+
   it('CL-04: the board has the rule as it stands, and nothing says if it is right', () => {
     const g = open(part, { window: WINDOWS.wide, kept: kept(1, L1) })
     // What isn't known is a line to write on, and nothing that looks like a place to put something.
@@ -293,11 +317,11 @@ describe('the clock (CL §2)', () => {
     g.tap(mark(g, 4))
     expect(numbers(g, 'board')).toEqual(['Start at 4,', 'add'])
     expect(lines(g)).toBe(1)
-    g.press(/^Put on the cog with 6 teeth/)
+    g.press(/^Put on the gear with 6 teeth/)
     expect(text(g, 'board')).toBe('Start at 4, add 6')
     const wrong = numbers(g, 'card')
     g.tap(mark(g, 3))
-    g.press(/^Put on the cog with 4 teeth/)
+    g.press(/^Put on the gear with 4 teeth/)
     // EW-02.
     expect(numbers(g, 'card')).toEqual(wrong)
     expect(numbers(g, 'card')).toEqual(['3', '7', '11', '15', '19'])
@@ -322,16 +346,16 @@ describe('the clock (CL §2)', () => {
   it('SH-33: the keys turn the hand and put cogs on, and say what is where', () => {
     const g = open(part, { kept: kept(1, L1) })
     expect(g.said()).toBe(
-      `${OPENING}. It is to ring at 3, 7, 11, 15 and 19. The hand is at 60. On the rack are a cog with 3 teeth, add 3, a cog with 4 teeth, add 4, a cog with 5 teeth, add 5 and a cog with 6 teeth, add 6.`,
+      `${OPENING}. It is to ring at 3, 7, 11, 15 and 19. The hand is at 60. On the rack are a gear with 3 teeth, add 3, a gear with 4 teeth, add 4, a gear with 5 teeth, add 5 and a gear with 6 teeth, add 6.`,
     )
     g.press(NAME.on(5))
     g.press(NAME.back(1))
     g.press(NAME.back(1))
     expect(g.said()).toBe('The hand is at 3.')
-    g.press('Put on the cog with 4 teeth, add 4')
+    g.press('Put on the gear with 4 teeth, add 4')
     expect(g.said()).toBe('Start at 3, add 4.')
     expect(work(g)).toEqual({ at: 3, cog: 1 })
-    g.press('Take off the cog with 4 teeth, add 4')
+    g.press('Take off the gear with 4 teeth, add 4')
     expect(g.said()).toBe('It is back on the rack.')
   })
 
@@ -365,7 +389,7 @@ describe('the clock (CL §2)', () => {
       run(0.5)
       expect(work(g)?.at).toBe(9)
       expect([arrows(g), grip(g)]).toEqual([0, true])
-      g.press(/^Put on the cog with 4/)
+      g.press(/^Put on the gear with 4/)
       g.press('Submit')
       run(0.1)
       // It goes by itself now.
@@ -455,6 +479,39 @@ describe('the result (CL §3)', () => {
     const all = numbers(g, 'card')
     for (const v of ['9', '×2', '+3']) expect(all).toContain(v)
     expect(g.played).toEqual(expect.arrayContaining(['stone', 'cog', 'quack', 'boing']))
+  })
+
+  it('CL-10: after a miss each row has its name, clear of every number and sign, and after a right one neither', () => {
+    for (const window of [...Object.values(WINDOWS), [568, 320]] as const)
+      for (const [level, id, made] of [
+        [1, L1, { at: 3, cog: 0 }],
+        [1, L1, { at: 4, cog: 1 }],
+        [2, L2, { at: 4, cog: 3 }],
+        [3, L3, { at: 20, cog: 3 }],
+        [3, L3, { at: 3, cog: 3 }],
+      ] as const) {
+        const g = open(part, { window, kept: at(level, id, made) })
+        settle(g)
+        const ink = inkOf(layer(g, 'card'))
+        const boxes = [...layer(g, 'card').querySelectorAll('rect')]
+          .slice(1)
+          .map((r) => ['x', 'y', 'width', 'height'].map((a) => Number(r.getAttribute(a))))
+        for (const name of Object.values(words.ROWS)) {
+          const what = `${String(window)} ${id} ${name}`
+          const it = ink.find((t) => t.words === name)!
+          const [x, y, w, h] = it.spot
+          const others = ink.filter((t) => t !== it).map((t) => t.spot as readonly number[])
+          for (const o of [...others, ...boxes])
+            if (o[2]! < 200)
+              expect(
+                o[0]! >= x + w || o[0]! + o[2]! <= x || o[1]! >= y + h || o[1]! + o[3]! <= y,
+                what,
+              ).toBe(true)
+        }
+        g.game.stop()
+      }
+    const g = played(1, L1, { at: 3, cog: 1 })
+    for (const name of Object.values(words.ROWS)) expect(numbers(g, 'card')).not.toContain(name)
   })
 
   it('CL-16: the smudges are wiped away to be compared', () => {
