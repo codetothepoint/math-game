@@ -144,7 +144,7 @@ export function whyCard(
   const pad = 12
   const most = Math.max(...lines.map((l) => widthOf(l.math, 14, 700)))
   // Where there is room beside each other, what a kind has and what it needs stand in one column.
-  const across = lines.length > 1 && r.w > (most + 24) * 2 && r.h < 230
+  const across = lines.length > 1 && r.w > (most + 24) * 2 && r.h < 230 && r.w > r.h * 1.6
   const pairs = lines.length > 3
   const cols = !across
     ? 1
