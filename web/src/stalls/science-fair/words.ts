@@ -10,8 +10,8 @@ export const OPENING = 'You’re the judge. Measure every plant, then pin on the
 export const OPENINGS: Readonly<Record<Level, string>> = {
   1: OPENING,
   2: 'You’re the judge. Measure every plant, then pin on both ribbons.',
-  3: 'Measure, plot every plant’s letter, then pin on the ribbon.',
-  4: 'Finish the plot. Which plant won, and by how much?',
+  3: 'Measure. Put every letter on the line plot. Then pin the ribbon.',
+  4: 'Measure and plot the last two. How much taller is the winner?',
   5: 'The goat ate the ledger. Add up each team from the plot.',
 }
 const letter = (i: number): string => LETTERS[i] ?? ''
@@ -21,10 +21,10 @@ export const SAYS = {
   height: (i: number) => `Not yet. Look at plant ${letter(i)} again.`,
   taller: 'Not yet. Another plant is taller.',
   plot: (i: number) => `Not yet. Look at ${letter(i)} on the plot.`,
-  amount: 'Not yet. It won by another amount.',
-  grew: (team: number) => `Yes. The ${TEAM[team] ?? ''} team grew more.`,
+  amount: 'Not yet. The winner is taller by another amount.',
+  more: (team: number) => `Yes. The ${TEAM[team] ?? ''} team is taller in all.`,
   total: (team: number) => `Not yet. Add up the ${TEAM[team] ?? ''} team again.`,
-  team: 'Not yet. The other team grew more.',
+  team: 'Not yet. The other team is taller in all.',
 } as const
 /** The same lines as the spec has them, each with a plant or a team in it. */
 export const RESULT = {
@@ -35,8 +35,8 @@ export const RESULT = {
   taller: SAYS.taller,
   plot: SAYS.plot(3),
   amount: SAYS.amount,
-  grew: SAYS.grew(0),
-  blue: SAYS.grew(1),
+  more: SAYS.more(0),
+  blue: SAYS.more(1),
   total: SAYS.total(0),
   team: SAYS.team,
 } as const
@@ -47,26 +47,30 @@ export const CHANGE = 'Change it'
 export const SIGN = {
   stand: 'Plants to judge',
   rule: 'Measure from the rim to the tip',
-  here: 'Put a plant here',
+  here: 'Drag a plant here',
   inches: 'inches',
   ledger: 'Ledger',
   plant: 'Plant',
   done: 'Measured already',
-  still: 'Still to measure',
+  yours: 'Yours to measure',
   whole: 'Whole inches',
   parts: 'Parts of an inch',
   blue: ['Blue ribbon:', 'the tallest plant'],
   red: ['Red ribbon:', 'the second tallest'],
-  gold: ['Gold ribbon:', 'the team that grew more in all'],
+  /** Where the letters go on a plot, they are what gets it. */
+  plotted: ['Blue ribbon:', 'the tallest plant’s letter'],
+  gold: ['Gold ribbon:', 'the team that is taller in all'],
   measure: 'Measure',
   plot: 'Line plot',
   title: 'How tall are our plants?',
   axis: 'Height in inches',
-  won: ['Won by', 'inches', 'over the next plant'],
+  tray: 'Drag each letter to its height',
+  unknown: ['not measured', 'yet'],
+  placed: 'Every letter is on the plot.',
+  won: ['The winner is', 'inches', 'taller than second place'],
   team: ['Red team:', 'Blue team:'],
   all: 'inches in all',
   wrote: 'You wrote',
-  put: 'You put it here',
 } as const
 
 /** A height as a fraction of an inch in its fewest parts. */
@@ -84,8 +88,16 @@ const slot = (s: Slot | null | undefined): string => {
   const h = valueOf(s)
   return h === null ? 'empty' : tall(h)
 }
-const RIBBON = (f: Fair, r: number): string =>
-  (f.level === 5 ? SIGN.gold : r === 0 ? SIGN.blue : SIGN.red).join(' ')
+/** Who is in a team: "A and B", "D, E and F". */
+export const teamOf = (f: Fair, team: number): string =>
+  listed(LETTERS.slice(team ? f.red : 0, team ? f.heights.length : f.red))
+/** What the card of each ribbon says: its name, and who it is for. */
+export const forWhom = (f: Fair, r: number): readonly [string, string] => {
+  const [name = '', who = ''] =
+    f.level === 5 ? SIGN.gold : r ? SIGN.red : f.plot === 'none' ? SIGN.blue : SIGN.plotted
+  return [name, who]
+}
+const RIBBON = (f: Fair, r: number): string => forWhom(f, r).join(' ')
 export const NAME = {
   job(f: Fair): string {
     const n = f.heights.length
@@ -115,8 +127,8 @@ export const NAME = {
   wrote: (i: number, s: Slot | null | undefined) => `Plant ${letter(i)}: ${slot(s)}.`,
   sum: (f: Fair, i: number, s: Slot | null | undefined) =>
     f.level === 4
-      ? `Won by, over the next plant: ${slot(s)}`
-      : `${SIGN.team[i] ?? ''} ${slot(s)}${valueOf(s) === null ? '' : ' in all'}`,
+      ? `How much taller the winner is than second place: ${slot(s)}`
+      : `${SIGN.team[i] ?? ''} ${teamOf(f, i)}: ${slot(s)}${valueOf(s) === null ? '' : ' in all'}`,
   ribbon: RIBBON,
   held: (f: Fair, r: number) =>
     `${RIBBON(f, r)}. ${f.level === 5 ? 'Which team gets it?' : 'Which plant gets it?'}`,

@@ -17,7 +17,7 @@ export interface Work {
   /** Who has each ribbon: a plant, or at level 5 a team. */
   readonly pins: readonly (number | null)[]
   readonly sums: readonly (Slot | null)[]
-  /** Which of the sums the buttons write in, where it isn't the line of the plant at the ruler. */
+  /** Level 5: which team's total the buttons write in. */
   readonly sum: number | null
   readonly tab: 'stand' | 'plot'
 }
@@ -51,18 +51,20 @@ export const allWritten = (f: Fair, w: Work): boolean =>
     ? w.sums.every((s) => valueOf(s) !== null)
     : f.heights.every((_, i) => lineOf(f, w, i) !== null)
 export const allPlotted = (w: Work): boolean => w.plot.every((h) => h !== null)
-/** SN-04: the ribbons are pale until every line has its height. */
-export const ribbonsLit = allWritten
+/** SN-04, SN-16: the ribbons wait until every line has its height, and every letter its place. */
+export const ribbonsLit = (f: Fair, w: Work): boolean =>
+  allWritten(f, w) && (f.plot === 'none' || allPlotted(w))
 export const ready = (f: Fair, w: Work): boolean =>
-  allWritten(f, w) &&
-  w.sums.every((s) => valueOf(s) !== null) &&
-  w.pins.every((p) => p !== null) &&
-  (f.plot === 'none' || allPlotted(w))
+  ribbonsLit(f, w) && w.sums.every((s) => valueOf(s) !== null) && w.pins.every((p) => p !== null)
+/** SN-17: once the last letter is on the plot, by how much it was won is asked in the tray's place. */
+export const asksAmount = (f: Fair, w: Work): boolean =>
+  f.level === 4 && w.tab === 'plot' && ribbonsLit(f, w)
 
 /** What the buttons write in. */
 export type Lit = { readonly what: 'line' | 'sum'; readonly i: number } | null
 export function litOf(f: Fair, w: Work): Lit {
-  if (w.sum !== null) return { what: 'sum', i: w.sum }
+  if (asksAmount(f, w)) return { what: 'sum', i: 0 }
+  if (f.level === 5) return w.sum === null ? null : { what: 'sum', i: w.sum }
   if (w.tab === 'stand' && w.at !== null && w.at >= f.given) return { what: 'line', i: w.at }
   return null
 }
@@ -72,9 +74,9 @@ export function litSlot(f: Fair, w: Work): Slot {
 }
 const put = <T>(all: readonly T[], i: number, x: T): T[] => all.map((v, k) => (k === i ? x : v))
 
-export const bring = (w: Work, at: number | null): Work => ({ ...w, at, sum: null, tab: 'stand' })
+export const bring = (w: Work, at: number | null): Work => ({ ...w, at, tab: 'stand' })
 export const light = (w: Work, sum: number): Work => ({ ...w, sum })
-export const turnTo = (w: Work, tab: Work['tab']): Work => ({ ...w, tab, sum: null })
+export const turnTo = (w: Work, tab: Work['tab']): Work => ({ ...w, tab })
 /** SN-03: a button writes its half of the slot, and the same one again takes it out. */
 export function press(f: Fair, w: Work, half: 'w' | 'p', n: number): Work {
   const lit = litOf(f, w)
@@ -86,16 +88,17 @@ export function press(f: Fair, w: Work, half: 'w' | 'p', n: number): Work {
     ? { ...w, sums: put(w.sums, lit.i, slot) }
     : { ...w, lines: put(w.lines, lit.i, slot) }
 }
+/** A letter that goes back to the tray leaves its ribbon behind. */
 export const plotAt = (w: Work, i: number, h: Eighths | null): Work => ({
   ...w,
   plot: put(w.plot, i, h),
+  pins: h === null ? w.pins.map((p) => (p === i ? null : p)) : w.pins,
 })
 /** Nobody has two: what they had goes back to its cushion. */
-export function pin(f: Fair, w: Work, ribbon: number, who: number | null): Work {
-  const pins = w.pins.map((p, r) => (r === ribbon ? who : p === who ? null : p))
-  const next = f.level === 4 && who !== null && valueOf(w.sums[0]) === null ? 0 : w.sum
-  return { ...w, pins, sum: next }
-}
+export const pin = (w: Work, ribbon: number, who: number | null): Work => ({
+  ...w,
+  pins: w.pins.map((p, r) => (r === ribbon ? who : p === who ? null : p)),
+})
 
 // ── reading back ──
 const whole = (x: unknown, a: number, b: number): x is number =>
@@ -112,7 +115,7 @@ export function read(f: Fair, was: unknown): Work | null {
   const slot = (v: unknown): v is Slot => {
     if (typeof v !== 'object' || v === null) return false
     const { w, p } = v as Record<string, unknown>
-    return (w === null || whole(w, 0, 6)) && (p === null || whole(p, 1, 7))
+    return (w === null || whole(w, 0, f.level === 5 ? 6 : 3)) && (p === null || whole(p, 1, 7))
   }
   const lines = list(o['lines'], n, slot)
   const plot = list(o['plot'], n, (v) => whole(v, INCH, 3 * INCH))
@@ -123,7 +126,7 @@ export function read(f: Fair, was: unknown): Work | null {
   const [at, one, tab] = [o['at'], o['sum'], o['tab']]
   if (!lines || !plot || !pins || !sums) return null
   if (at !== null && !whole(at, f.given, n - 1)) return null
-  if (one !== null && !whole(one, 0, f.sums.length - 1)) return null
+  if (one !== null && !(f.level === 5 && whole(one, 0, 1))) return null
   if (tab !== 'stand' && (tab !== 'plot' || f.plot === 'none')) return null
   if (start.plot.some((h, i) => h !== null && plot[i] !== h)) return null
   return { at, lines, plot, pins, sums, sum: one, tab }

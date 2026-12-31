@@ -1,10 +1,10 @@
 // Science Fair's line plot (specs/stalls/w04-science-fair.md SN-16): a line from 1 to 3 inches with a mark at every eighth, and the
 // plants' letters over their heights.
-import { box, oval, path, word } from '../../town-games/draw.ts'
+import { box, path, word } from '../../town-games/draw.ts'
 import type { Point } from '../../town-games/stage.ts'
-import { tile } from './book.ts'
+import { MOVES, STAYS, tile } from './book.ts'
 import { at, DARK, GIVEN, GLOW, inches, inchesWide, n, SOFT, TEAMS } from './pen.ts'
-import { markX, type Plot } from './plan.ts'
+import { markX, POINT, type Plot } from './plan.ts'
 import { badge, button, type Hue } from './ribbon.ts'
 import { LETTERS, type Eighths, type Fair } from './rounds.ts'
 import { SIGN } from './words.ts'
@@ -14,24 +14,44 @@ export function seats(p: Plot, plot: readonly (Eighths | null)[]): (Point | null
   return plot.map((h, i) => {
     if (h === null) return null
     const under = plot.slice(0, i).filter((k) => k === h).length
-    return { x: markX(p, h), y: p.y - 9 - p.h / 2 - under * (p.h + 3) }
+    return { x: markX(p, h), y: p.y - POINT - p.h / 2 - under * (p.h + 2) }
   })
 }
 /** The mark nearest a point, wherever that is over the paper. */
 export const nearest = (p: Plot, x: number): Eighths =>
   Math.max(8, Math.min(24, 8 + Math.round((x - p.x) / p.step)))
 
-export function letterArt(f: Fair, p: Plot, i: number, fixed: boolean): string {
-  const name = LETTERS[i] ?? ''
-  if (f.level === 5) {
-    const t = TEAMS[i < f.red ? 0 : 1]
-    const r = Math.min(p.step * 0.47, 17)
-    return (
-      oval(0, 0, r, r, { fill: t.deep, ink: t.ink, w: 2.6 }) +
-      word(0, r * 0.42, r * 1.2, name, '#fff')
-    )
-  }
-  return tile(p, name, fixed ? '#f3ead6' : '#fff', fixed ? '#5a4a52' : '#1463a8')
+/** A letter as it stands on the plot, its middle at 0, 0. `low`: it stands on the line itself, with a point down to its mark. */
+export function letterArt(f: Fair, p: Plot, i: number, fixed: boolean, low = false): string {
+  const t = TEAMS[i < f.red ? 0 : 1]
+  const hue = f.level === 5 ? { fill: t.deep, ink: t.ink, text: '#fff' } : fixed ? STAYS : MOVES
+  const half = Math.min(p.w * 0.3, 8)
+  return (
+    (low
+      ? path(`M${n(-half)} ${n(p.h / 2 - 3)}H${n(half)}L0 ${n(p.h / 2 + POINT - 2)}Z`, {
+          fill: hue.ink,
+          ink: hue.ink,
+          w: 1.6,
+        })
+      : '') + tile(p, LETTERS[i] ?? '', hue)
+  )
+}
+/** All of them, each in its place. `how` changes one of them. */
+export function lettersArt(
+  f: Fair,
+  p: Plot,
+  spots: readonly (Point | null)[],
+  how: (i: number) => { readonly by?: Point; readonly under?: string } = () => ({}),
+): string {
+  return spots
+    .map((q, i) => {
+      if (!q) return ''
+      const { by = { x: 0, y: 0 }, under = '' } = how(i)
+      const low = q.y > p.y - POINT - p.h / 2 - 1
+      const fixed = f.plot === 'given' && i < f.given
+      return under + at(q.x + by.x, q.y + by.y, letterArt(f, p, i, fixed, low))
+    })
+    .join('')
 }
 export interface Flag {
   readonly h: Eighths
@@ -53,27 +73,40 @@ export function flag({ h, y }: Flag, p: Plot, ink = '#d58a00'): string {
 export function paperArt(p: Plot): string {
   const { paper: r } = p
   const mid = r.x + r.w / 2
+  const big = Math.min(24, r.w * 0.05 + 4)
+  const top = r.y + 44
+  const each = (long: (i: number) => number | null): string =>
+    Array.from({ length: 17 }, (_, i) => {
+      const l = long(i)
+      return l === null ? '' : `M${n(p.x + i * p.step)} ${n(p.y - 2)}v${n(l + 2)}`
+    }).join('')
   return (
     box(r.x + 3, r.y + 5, r.w, r.h, 8, { fill: 'rgba(70,40,30,.22)', w: 0 }) +
     box(r.x, r.y, r.w, r.h, 8, { fill: '#fffdf6', ink: '#7a6a72', w: 3 }) +
-    word(mid, r.y + 25, Math.min(20, r.w * 0.05 + 3), SIGN.title, DARK) +
-    word(mid, Math.min(r.y + r.h - 9, p.y + 60), 15.5, SIGN.axis, SOFT) +
+    // Squared paper, with a column for each mark.
+    path(
+      Array.from({ length: 17 }, (_, i) => `M${n(p.x + i * p.step)} ${n(top)}V${n(p.y)}`).join(''),
+      { ink: '#e4eef6', w: 1.6 },
+    ) +
+    path(
+      Array.from({ length: 5 }, (_, i) => `M${n(p.x + i * 4 * p.step)} ${n(top)}V${n(p.y)}`).join(
+        '',
+      ),
+      { ink: '#c3d9ea', w: 2.2 },
+    ) +
+    word(mid, r.y + 14 + big * 0.7, big, SIGN.title, DARK) +
+    word(mid, Math.min(r.y + r.h - 10, p.y + 76), 18, SIGN.axis, SOFT) +
     path(`M${n(p.x - 12)} ${n(p.y)}H${n(p.x + 16 * p.step + 12)}`, { w: 4 }) +
-    [true, false]
-      .map((big) =>
-        path(
-          Array.from({ length: 17 }, (_, i) => {
-            const long = i % 8 === 0 ? 10 : i % 4 === 0 ? 8 : 5
-            return (i % 4 === 0) === big
-              ? `M${n(p.x + i * p.step)} ${n(p.y - long)}v${n(long * 2)}`
-              : ''
-          }).join(''),
-          { w: big ? 3.4 : 2.4 },
-        ),
-      )
-      .join('') +
+    path(
+      each((i) => (i % 4 ? 9 : null)),
+      { w: 2.4 },
+    ) +
+    path(
+      each((i) => (i % 8 ? (i % 4 ? null : 12) : 14)),
+      { w: 3.4 },
+    ) +
     [8, 12, 16, 20, 24]
-      .map((h) => inches(markX(p, h), p.y + 28, h, h % 8 ? 14.5 : 16, GIVEN))
+      .map((h) => inches(markX(p, h), p.y + 38, h, h % 8 ? 18 : 20, GIVEN))
       .join('')
   )
 }
@@ -94,8 +127,8 @@ export function badgeAt(
   if (!s) return null
   const corner = spots.some((q) => !!q && q.x === s.x && q.y < s.y)
   return corner
-    ? { x: s.x + p.w / 2 + 5, y: s.y - p.h / 2 + 4, corner }
-    : { x: s.x, y: s.y - p.h / 2 - 25, corner }
+    ? { x: s.x + p.w / 2 + 6, y: s.y - p.h / 2 + 5, corner }
+    : { x: s.x, y: s.y - p.h / 2 - 31, corner }
 }
 export function seatBadge(
   spots: readonly (Point | null)[],
@@ -105,6 +138,5 @@ export function seatBadge(
 ): string {
   const b = badgeAt(spots, who, p)
   if (!b) return ''
-  return b.corner ? button(b.x, b.y, hue, 0.42) : badge(b.x, b.y, hue, 0.62)
+  return b.corner ? button(b.x, b.y, hue, 0.46) : badge(b.x, b.y, hue, 0.72)
 }
-export { at }

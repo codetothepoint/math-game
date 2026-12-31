@@ -80,8 +80,8 @@ export function inchesWide(h: Eighths, size: number): number {
 /** The same in eighths: 2 2/8. */
 export const inEighths = (x: number, y: number, h: Eighths, size: number, ink = GIVEN): string =>
   mixed(x, y, h, 8, size, ink)
-/** The biggest letters whose fractions fit in a slot so high. */
-export const sizeIn = (high: number, most: number): number => Math.min(most, (high - 4.8) / 1.56)
+/** The biggest letters whose fractions fit in a slot so high, with air over and under them. */
+export const sizeIn = (high: number, most: number): number => Math.min(most, (high - 11) / 1.56)
 /** What a slot says so far. */
 export function slotSays(x: number, y: number, s: Slot | null, size: number, ink = MADE): string {
   if (!s || (s.w === null && s.p === null)) return ''
@@ -107,14 +107,14 @@ export function rows(
     many: all.length,
   }
 }
-/** Words that begin or end at x, with their middle at y. */
+/** Words that begin, end or have their middle at x, with their middle at y. */
 export const words = (
   x: number,
   y: number,
   size: number,
   text: string,
   ink = DARK,
-  end: 'start' | 'end' = 'start',
+  end: 'start' | 'middle' | 'end' = 'start',
 ): string =>
   `<text x="${n(x)}" y="${n(y + size * 0.355)}" font-size="${n(size)}" text-anchor="${end}" fill="${ink}">${text}</text>`
 

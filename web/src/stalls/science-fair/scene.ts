@@ -11,17 +11,18 @@ import {
   standArt,
   tabsArt,
 } from './bench.ts'
-import { bookArt, padArt, type LineLook } from './book.ts'
+import { bookArt, padArt, trayArt, type LineLook } from './book.ts'
 import { goat } from './goat.ts'
-import { at, CUT, n, patch } from './pen.ts'
-import { BASE, foot, markX, type Plan } from './plan.ts'
+import { at, away, CUT, n, patch } from './pen.ts'
+import { BASE, foot, markX, rect, type Plan, type Sum } from './plan.ts'
 import { contestant, hookOf, POTS, type Look, type Pose } from './plants.ts'
-import { flag, landing, letterArt, paperArt, seatBadge, seats } from './plot.ts'
+import { flag, landing, letterArt, lettersArt, paperArt, seatBadge, seats } from './plot.ts'
 import { hueOf, prizeCard, rosette, teamCard, wonCard } from './ribbon.ts'
 import { INCH, LETTERS, type Eighths, type Fair } from './rounds.ts'
+import { forWhom, teamOf } from './words.ts'
 import {
   allWritten,
-  isFixed,
+  asksAmount,
   lineOf,
   litOf,
   litSlot,
@@ -43,6 +44,12 @@ export const standSpot = (p: Plan, looks: readonly Look[], i: number, given: num
 }
 export const rulerSpot = ({ bench }: Plan): Spot => ({ ...bench.rim, inch: bench.inch })
 
+/** Where the ribbon hangs on a team's card: over its corner, clear of its words. */
+export const teamBadgeAt = ({ all }: Sum): Point => ({
+  x: all.x + all.w - (all.w > 300 ? 11 : 0),
+  y: all.y + (all.w > 300 ? 17 : 9),
+})
+
 export type Held = {
   readonly what: 'plant' | 'letter' | 'ribbon'
   readonly i: number
@@ -61,8 +68,9 @@ export interface Seen {
   readonly string: number
   /** 0 to 1 and back, for what waits to be done. */
   readonly pulse: number
-  /** The plot is what comes next. */
+  /** The plot is what comes next, and how brightly its tab says so, once. */
   readonly next: boolean
+  readonly glow: number
   readonly poses: ReadonlyMap<number, Pose>
   readonly ticks: ReadonlySet<number>
   /** The judge is at work: no buttons, and nothing waits. */
@@ -158,7 +166,7 @@ export function makeScene(stage: Stage, root: SVGGElement) {
           rulerArt(p.bench) +
           ringBack(p.bench, waits ? (holds ? 1 : 0.2 + s.pulse * 0.5) : 0, pot) +
           (empty && !s.ended ? emptyBay(p.bench, s.pulse) : '')
-        : '') + tabsArt(p, s.work.tab, s.next ? s.pulse : 0),
+        : '') + tabsArt(p, s.work.tab, s.glow, s.next),
     )
     const h = here === null ? undefined : s.fair.heights[here]
     put(
@@ -178,18 +186,16 @@ export function makeScene(stage: Stage, root: SVGGElement) {
       return
     }
     const spots = seatsNow(s, p)
-    const letters = spots
-      .map((q, i) => {
-        if (!q) return ''
-        const hot = s.held?.what === 'ribbon' && s.over === i && s.fair.level !== 5
-        const lit = hot || (s.picked?.what === 'letter' && s.picked.i === i)
-        return (
-          (lit
-            ? `<rect x="${n(q.x - p.plot.w / 2 - 4)}" y="${n(q.y - p.plot.h / 2 - 4)}" width="${n(p.plot.w + 8)}" height="${n(p.plot.h + 8)}" rx="9" fill="#ffc93c"/>`
-            : '') + at(q.x, q.y, letterArt(s.fair, p.plot, i, isFixed(s.fair, i)))
-        )
-      })
-      .join('')
+    const letters = lettersArt(s.fair, p.plot, spots, (i) => {
+      const hot = s.held?.what === 'ribbon' && s.over === i && s.fair.level !== 5
+      const lit = hot || (s.picked?.what === 'letter' && s.picked.i === i)
+      const q = spots[i]
+      return lit && q
+        ? {
+            under: `<rect x="${n(q.x - p.plot.w / 2 - 5)}" y="${n(q.y - p.plot.h / 2 - 5)}" width="${n(p.plot.w + 10)}" height="${n(p.plot.h + 10)}" rx="10" fill="#ffc93c"/>`,
+          }
+        : {}
+    })
     const ribbons =
       s.fair.level === 5
         ? ''
@@ -217,42 +223,49 @@ export function makeScene(stage: Stage, root: SVGGElement) {
       const on = lit?.what === 'sum' && lit.i === i
       if (!sum) return ''
       return fair.level === 5
-        ? teamCard(sum, i as 0 | 1, v, on, s.held?.what === 'ribbon' && s.over === i)
+        ? teamCard(
+            sum,
+            i as 0 | 1,
+            teamOf(fair, i),
+            v,
+            on,
+            s.held?.what === 'ribbon' && s.over === i,
+          )
         : wonCard(sum, v, on)
     })
     const looks = fair.heights.map((_, i): LineLook => {
       const given = i < fair.given ? (fair.heights[i] ?? null) : null
-      const written = lineOf(fair, work, i) !== null
       const r = work.pins.findIndex(
         (who, k) => who === i && !(s.held?.what === 'ribbon' && s.held.i === k),
       )
-      const gone = work.plot[i] !== null || (s.held?.what === 'letter' && s.held.i === i)
       return {
         slot: work.lines[i] ?? null,
         given,
         lit: lit?.what === 'line' && lit.i === i,
-        tile:
-          fair.plot === 'none' || isFixed(fair, i)
-            ? 'none'
-            : gone
-              ? 'gone'
-              : written
-                ? 'here'
-                : 'waits',
         ribbon: r >= 0 ? hueOf(fair, r) : null,
         ticked: s.ticks.has(i),
-        hot:
-          (s.held?.what === 'ribbon' && s.over === i) ||
-          (s.picked?.what === 'letter' && s.picked.i === i),
+        hot: s.held?.what === 'ribbon' && s.over === i,
       }
     })
+    // In the Line plot view the letters wait here, and after them what is asked about the plot. The judge reads the ledger.
+    const plots = p.tray !== null && work.tab === 'plot' && !s.ended
+    const asks = asksAmount(fair, work)
     patch(
       desk,
-      (fair.level === 5 ? '' : bookArt(p.book, fair, looks)) +
-        CUT +
-        all.join(CUT) +
-        CUT +
-        (s.ended ? '' : padArt(p, litSlot(fair, work), lit !== null)),
+      plots && p.tray && !asks
+        ? trayArt(
+            p.tray,
+            fair.heights.map((_, i) => ({
+              height: lineOf(fair, work, i),
+              gone: work.plot[i] !== null || (s.held?.what === 'letter' && s.held.i === i),
+              picked: s.picked?.what === 'letter' && s.picked.i === i,
+            })),
+          )
+        : (fair.level === 5 || asks ? '' : bookArt(p.book, fair, looks)) +
+            CUT +
+            (fair.level === 5 || asks ? all.join(CUT) : '') +
+            CUT +
+            (s.ended ? '' : padArt(p, litSlot(fair, work), lit !== null)),
     )
     patch(
       prizesG,
@@ -261,6 +274,7 @@ export function makeScene(stage: Stage, root: SVGGElement) {
           const has = work.pins[r] !== null || (s.held?.what === 'ribbon' && s.held.i === r)
           return prizeCard(prize, {
             hue: hueOf(fair, r),
+            words: forWhom(fair, r),
             lit: ribbonsLit(fair, work),
             gone: has,
             picked: s.picked?.what === 'ribbon' && s.picked.i === r,
@@ -277,7 +291,7 @@ export function makeScene(stage: Stage, root: SVGGElement) {
     const who = s.work.pins[0]
     const sum = s.fair.level === 5 && who !== null && who !== undefined ? p.sums[who] : undefined
     if (!sum || s.held?.what === 'ribbon') return ''
-    return at(sum.all.x + sum.all.w - 6, sum.all.y + 15, rosette('gold'), 0.62)
+    return at(teamBadgeAt(sum).x, teamBadgeAt(sum).y, rosette('gold'), 0.58)
   }
   function drawGoat(s: Seen, p: Plan): void {
     if (s.fair.level !== 5) {
@@ -311,9 +325,24 @@ export function makeScene(stage: Stage, root: SVGGElement) {
     const over = s.over
     const x = markX(p.plot, over ?? INCH)
     const top = held.at.y - p.plot.h / 2
+    // It is as big as in the tray at first, and as big as on the plot by the time it is there.
+    const cell = p.tray?.cells[held.i]
+    const t = p.tray ? Math.min(1, away(p.tray.all, held.at) / 50) : 1
+    const mix = (a: number, b: number): number => a + (b - a) * t
+    const own = rect(
+      0,
+      0,
+      mix(cell?.tile.w ?? p.plot.w, p.plot.w),
+      mix(cell?.tile.h ?? p.plot.h, p.plot.h),
+    )
     put(
       heldG,
-      at(held.at.x, held.at.y, letterArt(s.fair, p.plot, held.i, false), 1.12) +
+      at(
+        held.at.x,
+        held.at.y,
+        letterArt(s.fair, { ...p.plot, w: own.w, h: own.h }, held.i, false, true),
+        1.08,
+      ) +
         (over === null
           ? ''
           : at(

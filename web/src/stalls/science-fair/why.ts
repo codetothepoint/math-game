@@ -3,7 +3,7 @@
 import { box, oval, path, word } from '../../town-games/draw.ts'
 import type { Rect } from '../shop/kind.ts'
 import { confetti, sign } from '../shop/look.ts'
-import { flag, letterArt, paperArt, seats } from './plot.ts'
+import { flag, lettersArt, paperArt, seats } from './plot.ts'
 import {
   at,
   CUT,
@@ -21,7 +21,7 @@ import {
   TEAMS,
   words,
 } from './pen.ts'
-import { BASE, foot, markX, plotIn, POT, rect, right, type Plot } from './plan.ts'
+import { BASE, foot, markX, plotIn, POINT, POT, rect, right, type Plot } from './plan.ts'
 import { contestant, POTS, type Look, type Pose } from './plants.ts'
 import { hueOf, rosette } from './ribbon.ts'
 import { INCH, LETTERS, order, teamsOf, winners, type Eighths, type Fair } from './rounds.ts'
@@ -317,17 +317,21 @@ function offPlot(t: Told, i: number): string {
   return (
     paperArt(p) +
     CUT +
-    spots.map((q, k) => (q && k !== i ? at(q.x, q.y, letterArt(fair, p, k, false)) : '')).join('') +
-    (s
-      ? box(s.x - p.w / 2 - 5, s.y - p.h / 2 - 5, p.w + 10, p.h + 10, 10, {
-          fill: '#ffd9cf',
-          ink: RED,
-          w: 3,
-        }) + at(s.x + shake, s.y, letterArt(fair, p, i, false))
-      : '') +
+    lettersArt(fair, p, spots, (k) =>
+      k === i && s
+        ? {
+            by: { x: shake, y: 0 },
+            under: box(s.x - p.w / 2 - 6, s.y - p.h / 2 - 6, p.w + 12, p.h + 12, 11, {
+              fill: '#ffb9ab',
+              ink: RED,
+              w: 3,
+            }),
+          }
+        : {},
+    ) +
     fade(
       math,
-      flag({ h, y: top - 5 }, p, RED) +
+      flag({ h, y: top - 7 }, p, RED) +
         card(c, '#fffaea', '#8a5426', 8) +
         words(c.x + 14, mid, 16, `${SIGN.plant} ${name(i)}`) +
         inches(c.x + 106, mid, fair.heights[i] ?? 0, 17, GIVEN) +
@@ -393,7 +397,7 @@ function apart(t: Told, good: boolean): string {
   const p: Plot = plotIn(paper)
   const spots = seats(p, work.plot)
   const wrote = valueOf(work.sums[0]) ?? 0
-  const y = p.y - 9 - p.h - 26
+  const y = p.y - POINT - p.h - 24
   const jumps = Array.from({ length: by }, (_, k) => {
     const x0 = markX(p, hb + k)
     const seen = Math.min(1, Math.max(0, math * (by + 1) - k))
@@ -431,15 +435,11 @@ function apart(t: Told, good: boolean): string {
       math,
       box(markX(p, hb), p.y - 5, by * p.step, 10, 0, { fill: '#5cc7b6', w: 0 }) +
         path(
-          `M${n(markX(p, hb))} ${n(y)}V${n(p.y - 9 - p.h - 2)}M${n(markX(p, ha))} ${n(y)}V${n(p.y - 9 - p.h - 2)}`,
+          `M${n(markX(p, hb))} ${n(y)}V${n(p.y - POINT - p.h - 2)}M${n(markX(p, ha))} ${n(y)}V${n(p.y - POINT - p.h - 2)}`,
           { ink: '#0f7a6c', w: 2.6, more: 'stroke-dasharray="4 5"' },
         ),
     ) +
-    spots
-      .map((q, k) =>
-        q ? at(q.x, q.y - (k === a && good ? hop : 0), letterArt(fair, p, k, false)) : '',
-      )
-      .join('') +
+    lettersArt(fair, p, spots, (k) => (k === a && good ? { by: { x: 0, y: -hop } } : {})) +
     CUT +
     jumps +
     CUT +
@@ -540,7 +540,7 @@ function ends(t: Told, only: number | null): string {
         const wx = x0 + wrote * step
         const s0 = Math.min(23, r.h * 0.08, each * 0.17)
         const eqY = top + each * 0.27
-        const title = `${SIGN.team[team] ?? ''}`
+        const title = SIGN.team[team] ?? ''
         const terms = (s: number): Term[] => {
           const out: Term[] = [say(title, s)]
           hs.forEach((h, j) => {

@@ -2,21 +2,8 @@
 // it is for.
 import { box, oval, path } from '../../town-games/draw.ts'
 import type { Rect } from '../shop/kind.ts'
-import {
-  at,
-  card,
-  DARK,
-  fade,
-  GLOW,
-  n,
-  rows,
-  sizeIn,
-  slotBox,
-  slotSays,
-  TEAMS,
-  words,
-} from './pen.ts'
-import type { Prize, Sum } from './plan.ts'
+import { at, card, DARK, GLOW, n, rows, sizeIn, slotBox, slotSays, TEAMS, words } from './pen.ts'
+import { right, type Prize, type Sum } from './plan.ts'
 import type { Fair } from './rounds.ts'
 import { SIGN } from './words.ts'
 import type { Slot } from './work.ts'
@@ -71,8 +58,20 @@ const cushion = (x: number, y: number, k: number): string =>
     k,
   )
 
+/** While a ribbon can't be given yet it is under a glass cover, as big as its cushion. */
+const COVER =
+  path('M-29 41V-4A29 23 0 0 1 29 -4V41Z', {
+    fill: 'rgba(190,224,246,.2)',
+    ink: '#5b7f98',
+    w: 3,
+  }) +
+  path('M-21 28V-3Q-20 -14 -10 -19', { ink: '#fff', w: 4.6 }) +
+  box(-33, 39, 66, 7, 3.5, { fill: '#8a5426', ink: '#4a2810', w: 2.6 })
+
 export interface PrizeLook {
   readonly hue: Hue
+  /** What it is, and who it is for. */
+  readonly words: readonly [string, string]
   /** Every line is written, so it can be given. */
   readonly lit: boolean
   /** It has gone to somebody, or is in hand. */
@@ -82,17 +81,20 @@ export interface PrizeLook {
   /** 0 to 1, over and over, while it waits to be given. */
   readonly pulse: number
 }
-const WHO = { blue: SIGN.blue, red: SIGN.red, gold: SIGN.gold } as const
 export function prizeCard({ all, card: whole, at: p, k }: Prize, look: PrizeLook): string {
-  const { hue, lit, gone, picked, pulse } = look
+  const { hue, words: said, lit, gone, picked, pulse } = look
   const [, , ink] = HUE[hue]
-  const [name, who] = WHO[hue]
+  const [name, who] = said
   const glows = lit && !gone
   const upright = Math.abs(p.x - all.x - all.w / 2) < 1
-  const size = Math.max(14, Math.min(17, all.h * 0.2))
-  const x = upright ? all.x + all.w / 2 : (p.x + 28 * k + all.x + all.w - 2) / 2
-  const w = upright ? all.w - 10 : all.x + all.w - 4 - p.x - 28 * k
-  const top = p.y + 43 * k
+  const size = Math.max(14, Math.min(all.w > 200 ? 19 : 17, all.h * 0.2))
+  // The words are at the right of the ribbon, at its left, or under it.
+  const side = p.x > all.x + all.w / 2 ? -1 : 1
+  const x = upright
+    ? all.x + all.w / 2
+    : (p.x + side * 33 * k + (side > 0 ? right(all) : all.x)) / 2
+  const w = upright ? all.w - 12 : 2 * Math.abs(x - p.x) - 66 * k - 12
+  const top = p.y + 46 * k
   // The name of the ribbon has a row of its own.
   const set = (size: number): { readonly svg: string; readonly high: number } => {
     const lead = 1.12 * size
@@ -147,7 +149,8 @@ export function prizeCard({ all, card: whole, at: p, k }: Prize, look: PrizeLook
     cushion(p.x, p.y, k * 0.96) +
     (gone
       ? `<g opacity=".2">${at(p.x, p.y, rosette(hue), k)}</g>`
-      : fade(lit ? 1 : 0.5, at(p.x, p.y, rosette(hue), k * (glows ? 1 + pulse * 0.06 : 1)))) +
+      : at(p.x, p.y, rosette(hue), k * (glows ? 1 + pulse * 0.06 : lit ? 1 : 0.94)) +
+        (lit ? '' : at(p.x, p.y, COVER, k))) +
     text.svg
   )
 }
@@ -157,42 +160,42 @@ export function wonCard({ all, slot }: Sum, s: Slot | null, lit: boolean): strin
   const [won, inch, over] = SIGN.won
   const mid = slot.y + slot.h / 2
   // The words go round the slot as they would be said.
+  const size = 18
   const low = slot.y + slot.h
   return (
     card(all, lit ? '#fff6d4' : '#fffdf4', lit ? '#d58a00' : '#8a5426') +
-    words(slot.x - 5, mid, 14, won, DARK, 'end') +
+    words(slot.x - 12, mid, size, won, DARK, 'end') +
     slotBox(slot, lit) +
-    slotSays(slot.x + slot.w / 2, mid, s, sizeIn(slot.h, 20)) +
-    words(slot.x + slot.w + 5, mid, 14, inch) +
-    rows(
-      all.x + all.w / 2,
-      Math.min(low + 17, (low + all.y + all.h) / 2),
-      all.w - 6,
-      14,
-      over,
-      DARK,
-      1.06,
-    ).svg
+    slotSays(slot.x + slot.w / 2, mid, s, sizeIn(slot.h, 26)) +
+    words(slot.x + slot.w + 12, mid, size, inch) +
+    words(all.x + all.w / 2, (low + all.y + all.h) / 2 - 3, size, over, DARK, 'middle')
   )
 }
-/** SN-18: how much a team grew. */
+/** SN-18: how tall a team is in all, and who is in it. */
 export function teamCard(
   { all, slot }: Sum,
   team: 0 | 1,
+  who: string,
   s: Slot | null,
   lit: boolean,
   hot: boolean,
 ): string {
   const { fill, ink, deep } = TEAMS[team]
+  // All in one row where there is room for that.
+  const row = all.w > 300
   const mid = all.y + all.h / 2
-  const [a, b] = ['inches', 'in all']
   return (
     (hot ? box(all.x - 5, all.y - 5, all.w + 10, all.h + 10, 16, { fill: GLOW, w: 0 }) : '') +
     card(all, fill, lit ? '#d58a00' : deep) +
-    words(all.x + 9, mid, 15.5, SIGN.team[team], ink) +
+    (row
+      ? words(all.x + 11, mid, 15, `${SIGN.team[team]} ${who}`, ink)
+      : words(all.x + 10, mid - 9.4, 15, SIGN.team[team], ink) +
+        words(all.x + 10, mid + 9.4, 15, who, ink)) +
     slotBox(slot, lit) +
     slotSays(slot.x + slot.w / 2, mid, s, sizeIn(slot.h, 22)) +
-    words(slot.x + slot.w + 8, mid - 8.6, 14, a, ink) +
-    words(slot.x + slot.w + 8, mid + 8.6, 14, b, ink)
+    (row
+      ? words(slot.x + slot.w + 9, mid, 15, SIGN.all, ink)
+      : words(slot.x + slot.w + 8, mid - 8.8, 14.5, 'inches', ink) +
+        words(slot.x + slot.w + 8, mid + 8.8, 14.5, 'in all', ink))
   )
 }

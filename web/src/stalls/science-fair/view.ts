@@ -6,7 +6,7 @@ import type { Judged, Kind, Rect, Shop, ShopGame } from '../shop/kind.ts'
 import { shuffled } from '../shop/say.ts'
 import { art } from './lessons.ts'
 import { away, inside, patch } from './pen.ts'
-import { BASE, fit, growing, markX, place, plan, rect, right, type Plan } from './plan.ts'
+import { BASE, fit, growing, markX, place, plan, POINT, rect, right, type Plan } from './plan.ts'
 import { KINDS, hookOf, POTS, type Look, type Pose, type Size } from './plants.ts'
 import { badgeAt, nearest } from './plot.ts'
 import { PICTURES } from './real.ts'
@@ -19,6 +19,7 @@ import {
   rulerSpot,
   seatsNow,
   standSpot,
+  teamBadgeAt,
   type Held,
   type Seen,
   type Spot,
@@ -32,6 +33,8 @@ export const TAKE = 16
 export const DROP = 40
 /** How long the ledger is looked at before the plot opens by itself, in seconds. */
 const OPENS = 0.9
+/** How long its tab glows, once, as it comes to be of use. */
+const GLOWS = 1.6
 
 interface Grip {
   readonly what: 'plant' | 'letter' | 'ribbon'
@@ -82,6 +85,8 @@ function make(shop: Shop): ShopGame<Fair> {
   let clock = 0
   /** Until the plot opens by itself. */
   let opens = Infinity
+  /** What is left of the glow on its tab, in seconds. */
+  let glows = 0
   let missed: w.Work | null = null
   let show: Show | null = null
 
@@ -155,6 +160,8 @@ function make(shop: Shop): ShopGame<Fair> {
       string: show ? show.string : string,
       pulse: beat,
       next: waitsForPlot(),
+      // It swells and goes again, in steps.
+      glow: Math.round(Math.sin((glows / GLOWS) * Math.PI) * 10) / 10,
       poses: show?.poses ?? NOBODY,
       ticks: show?.ticks ?? NOTHING,
       ended: show !== null,
@@ -240,13 +247,16 @@ function make(shop: Shop): ShopGame<Fair> {
       k.name(name)
       if (pressed !== undefined) k.pressed(pressed)
     }
-    const plants = f.level !== 5 && m.tab === 'stand'
+    const stands = f.level !== 5 && m.tab === 'stand'
+    const asks = w.asksAmount(f, m)
     plantKeys.forEach((k, i) => {
-      const there = plants && i >= f.given && i < f.heights.length
+      const there = f.level !== 5 && i >= f.given && i < f.heights.length
+      // In the tray whoever isn't measured yet has a place, from where it goes to the ruler.
+      const unknown = there && w.lineOf(f, m, i) === null ? q.tray?.cells[i]?.all : null
       set(
         k,
-        there ? boxOf(i) : null,
-        ribbon !== null && f.level !== 5 ? NAME.give(f, ribbon, i) : NAME.plant(i),
+        !there ? null : stands ? boxOf(i) : unknown,
+        ribbon !== null && stands ? NAME.give(f, ribbon, i) : NAME.plant(i),
         m.at === i,
       )
     })
@@ -257,30 +267,26 @@ function make(shop: Shop): ShopGame<Fair> {
       set(k, lit ? q.keys[1]?.[i] : null, NAME.part(i + 1), slot.p === i + 1)
     })
     lineKeys.forEach((k, i) => {
-      const l = f.level === 5 ? undefined : q.book.lines[i]
-      set(
-        k,
-        l?.all,
-        ribbon !== null && m.tab === 'plot'
-          ? NAME.give(f, ribbon, i)
-          : NAME.line(i, w.lineOf(f, m, i), lit?.what === 'line' && lit.i === i),
-      )
+      const l = stands ? q.book.lines[i] : undefined
+      set(k, l?.all, NAME.line(i, w.lineOf(f, m, i), lit?.what === 'line' && lit.i === i))
     })
     for (const { tab, key: k } of tabKeys)
       set(k, q.tabs?.[tab === 'stand' ? 0 : 1], NAME.tab[tab], m.tab === tab)
     letterKeys.forEach((k, i) => {
-      const free =
-        i < f.heights.length && f.plot !== 'none' && !w.isFixed(f, i) && w.lineOf(f, m, i) !== null
-      const seat = free && m.tab === 'plot' ? seatsNow(seen(), q)[i] : null
-      const tile = q.book.lines[i]?.letter
+      const there =
+        i < f.heights.length && f.plot !== 'none' && f.plot !== 'all' && m.tab === 'plot'
+      const free = there && !w.isFixed(f, i) && w.lineOf(f, m, i) !== null
+      const seat = there ? seatsNow(seen(), q)[i] : null
+      // With a ribbon in hand every letter on the plot is somebody who can get it.
+      const gets = ribbon !== null && seat !== null && seat !== undefined
       set(
         k,
-        !free
-          ? null
-          : seat
-            ? rect(seat.x - q.plot.w / 2, seat.y - q.plot.h / 2, q.plot.w, q.plot.h)
-            : tile,
-        NAME.letter(i),
+        seat && (free || gets)
+          ? rect(seat.x - q.plot.w / 2, seat.y - q.plot.h / 2, q.plot.w, q.plot.h)
+          : free
+            ? q.tray?.cells[i]?.all
+            : null,
+        gets ? NAME.give(f, ribbon, i) : NAME.letter(i),
         letter === i,
       )
     })
@@ -295,7 +301,7 @@ function make(shop: Shop): ShopGame<Fair> {
       )
     })
     sumKeys.forEach((k, i) => {
-      const s = q.sums[i]
+      const s = f.level === 5 || asks ? q.sums[i] : undefined
       set(
         k,
         s?.all,
@@ -311,11 +317,16 @@ function make(shop: Shop): ShopGame<Fair> {
   }
 
   // ── moves ──
+  /** Whether the plot was what came next before this move too. */
+  let waited = false
   function set(next: w.Work, said: string): void {
     work = next
     over = null
     opens = Infinity
-    if (waitsForPlot() && lastPart()) opens = OPENS
+    const waits = waitsForPlot()
+    if (waits && !waited) glows = GLOWS
+    waited = waits
+    if (waits && wrotePart) opens = OPENS
     refresh()
     shop.changed()
     if (said) shop.say(said)
@@ -323,7 +334,6 @@ function make(shop: Shop): ShopGame<Fair> {
   }
   /** What was written last has its part too, or somebody may still be looking for it. */
   let wrotePart = false
-  const lastPart = (): boolean => wrotePart
   function refresh(): void {
     placeKeys()
     draw()
@@ -389,14 +399,18 @@ function make(shop: Shop): ShopGame<Fair> {
     picked = null
     shop.play('bell')
     shop.play('peg')
-    set(w.pin(now(), made(), r, who), NAME.given(now(), who))
+    set(w.pin(made(), r, who), NAME.given(now(), who))
   }
   function tapLetter(i: number): void {
     const [f, m] = [now(), made()]
-    if (!live() || w.isFixed(f, i) || w.lineOf(f, m, i) === null) return
+    if (!live() || m.tab !== 'plot') return
+    if (picked?.what === 'ribbon' && m.plot[i] !== null) {
+      give(picked.i, i)
+      return
+    }
+    if (w.isFixed(f, i) || w.lineOf(f, m, i) === null) return
     const same = picked?.what === 'letter' && picked.i === i
     shop.play('lift')
-    if (m.tab !== 'plot') work = w.turnTo(m, 'plot')
     picked = same ? null : { what: 'letter', i }
     refresh()
     if (picked) shop.say(NAME.taken(i))
@@ -428,15 +442,15 @@ function make(shop: Shop): ShopGame<Fair> {
         const s = spots[i] ?? goal(i)
         all.push({ what: 'plant', i, d: away(boxOf(i), a), by: { x: s.x - a.x, y: s.y - a.y } })
       })
-    if (f.plot === 'empty' || f.plot === 'given') {
-      const seats = m.tab === 'plot' ? seatsNow(seen(), q) : []
+    if (q.tray && m.tab === 'plot') {
+      const seats = seatsNow(seen(), q)
       f.heights.forEach((_, i) => {
         if (w.isFixed(f, i) || w.lineOf(f, m, i) === null) return
         const seat = seats[i]
         if (seat)
           add('letter', i, rect(seat.x - q.plot.w / 2, seat.y - q.plot.h / 2, q.plot.w, q.plot.h))
-        const tile = q.book.lines[i]?.letter
-        if (tile && m.plot[i] === null) add('letter', i, tile)
+        const cell = q.tray?.cells[i]
+        if (cell && m.plot[i] === null) add('letter', i, cell.all)
       })
     }
     const best = all.sort((x, y) => x.d - y.d)[0]
@@ -449,10 +463,10 @@ function make(shop: Shop): ShopGame<Fair> {
     if (who === null || who === undefined) return []
     if (f.level === 5) {
       const s = q.sums[who]
-      return s ? [{ x: s.all.x + s.all.w - 6, y: s.all.y + 15 }] : []
+      return s ? [teamBadgeAt(s)] : []
     }
     const out: Point[] = []
-    const line = q.book.lines[who]
+    const line = m.tab === 'stand' ? q.book.lines[who] : undefined
     if (line) out.push(buttonAt(line.all))
     if (m.tab === 'plot') {
       const seat = badgeAt(seatsNow(seen(), q), who, q.plot)
@@ -476,7 +490,7 @@ function make(shop: Shop): ShopGame<Fair> {
     const all: { i: number; d: number }[] = []
     if (f.level === 5) q.sums.forEach((s, i) => all.push({ i, d: far(s.all) }))
     else {
-      q.book.lines.forEach((l, i) => all.push({ i, d: far(l.all) }))
+      if (m.tab === 'stand') q.book.lines.forEach((l, i) => all.push({ i, d: far(l.all) }))
       const seats = m.tab === 'plot' ? seatsNow(seen(), q) : []
       f.heights.forEach((_, i) => {
         const seat = seats[i]
@@ -514,8 +528,6 @@ function make(shop: Shop): ShopGame<Fair> {
         opens = Infinity
         shop.play('lift')
         shop.begun()
-        // There has to be somewhere for a letter to go.
-        if (grip.what === 'letter' && made().tab !== 'plot') work = w.turnTo(made(), 'plot')
         if (grip.what === 'plant' && made().at === grip.i) string = 0
       }
       if (grip.what === 'plant') spots[grip.i] = heldSpot(grip)
@@ -523,7 +535,8 @@ function make(shop: Shop): ShopGame<Fair> {
       if (grip.what === 'ribbon') over = whoUnder(a)
       if (grip.what === 'letter') {
         const { paper } = p().plot
-        over = away(paper, a) < DROP * dp() ? nearest(p().plot, a.x) : null
+        over =
+          away(paper, a) < DROP * dp() && !inside(p().frame.tray, a) ? nearest(p().plot, a.x) : null
       }
       if (over !== was && over !== null) shop.play(grip.what === 'letter' ? 'tick' : 'hover')
       stale = true
@@ -566,8 +579,8 @@ function make(shop: Shop): ShopGame<Fair> {
       else give(g.i, who)
     } else {
       const { plot: q, frame } = p()
-      if (away(q.paper, a) < DROP * dp() && !inside(frame.ledger, a)) plot(g.i, nearest(q, a.x))
-      else if (m.plot[g.i] !== null && inside(frame.ledger, a)) plot(g.i, null)
+      if (away(q.paper, a) < DROP * dp() && !inside(frame.tray, a)) plot(g.i, nearest(q, a.x))
+      else if (m.plot[g.i] !== null && inside(frame.tray, a)) plot(g.i, null)
       else back()
     }
     if (shop.calm) settle()
@@ -606,19 +619,23 @@ function make(shop: Shop): ShopGame<Fair> {
       turn(tab ? 'plot' : 'stand')
       return
     }
-    const sum = q.sums.findIndex((s) => hit(s.all))
+    const sum = f.level === 5 ? q.sums.findIndex((s) => hit(s.all)) : -1
     if (sum >= 0) {
       tapSum(sum)
       return
     }
-    if (
-      g?.what === 'letter' &&
-      !(hit(q.book.all, 0) && !hit(q.book.lines[g.i]?.letter, 5 * dp()))
-    ) {
+    if (g?.what === 'letter') {
       tapLetter(g.i)
       return
     }
-    if (f.level !== 5 && hit(q.book.all, 0)) {
+    if (m.tab === 'plot') {
+      const cell = q.tray?.cells.findIndex((c) => hit(c?.all, 0)) ?? -1
+      if (cell >= 0 && w.lineOf(f, m, cell) === null) {
+        bring(cell)
+        return
+      }
+    }
+    if (f.level !== 5 && m.tab === 'stand' && hit(q.book.all, 0)) {
       const line = q.book.lines.findIndex((l) => hit(l.all, 0))
       if (line >= 0) tapLine(line)
       return
@@ -648,6 +665,8 @@ function make(shop: Shop): ShopGame<Fair> {
       missed = null
       show = null
       opens = Infinity
+      glows = 0
+      waited = waitsForPlot()
       wrotePart = false
       kept = null
       spots = []
@@ -673,7 +692,7 @@ function make(shop: Shop): ShopGame<Fair> {
       spots = f.heights.map((_, i) => goal(i))
       const best = winners(f)[0] ?? 0
       const line = {
-        right: () => (f.level === 5 ? SAYS.grew(best) : SAYS.wins(best)),
+        right: () => (f.level === 5 ? SAYS.more(best) : SAYS.wins(best)),
         height: () => SAYS.height('i' in v ? v.i : 0),
         plot: () => SAYS.plot('i' in v ? v.i : 0),
         total: () => SAYS.total('i' in v ? v.i : 0),
@@ -726,8 +745,12 @@ function make(shop: Shop): ShopGame<Fair> {
       const { bench, plot: q, frame } = p()
       if (now().level === 5 || m.tab === 'plot') {
         // Its letters and its numbers. There is room over them.
-        const up = 3 * (q.h + 3) + 12
-        return [rect(q.paper.x, q.y - up, q.paper.w, up), rect(q.paper.x, q.y, q.paper.w, 48)]
+        const up = 3 * (q.h + 2) + POINT
+        return [
+          rect(q.paper.x, q.y - up, q.paper.w, up),
+          rect(q.paper.x, q.y, q.paper.w, 50),
+          ...(p().tray ? [frame.tray] : []),
+        ]
       }
       return [bench.bay, bench.ruler, bench.lens, frame.ledger]
     },
@@ -768,8 +791,12 @@ function make(shop: Shop): ShopGame<Fair> {
         opens -= dt
         if (opens <= 0) {
           opens = Infinity
-          if (waitsForPlot() && !grip && !shop.tool.open()) turn('plot')
+          if (waitsForPlot() && !grip) turn('plot')
         }
+      }
+      if (glows > 0) {
+        glows = Math.max(0, glows - dt)
+        going = stale = true
       }
       if (!going) placeOnce()
       // What waits to be done glows, and the goat chews.
@@ -777,7 +804,6 @@ function make(shop: Shop): ShopGame<Fair> {
       const waits =
         !shop.calm &&
         (round.level === 5 ||
-          waitsForPlot() ||
           (m.at === null && m.lines.every((l) => l === null)) ||
           (w.ribbonsLit(round, m) && m.pins.some((x) => x === null)))
       if (stale || waits) draw()
