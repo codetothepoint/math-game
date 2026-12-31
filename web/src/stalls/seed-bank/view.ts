@@ -293,7 +293,7 @@ function make(shop: Shop): ShopGame<Seed> {
     work: () => work,
     ready: () => (round && work ? ready(round, work) : false),
     opening: () => (round ? secondOf(round) : SECOND.grow),
-    goal: () => (round ? goalOf(round) : []),
+    goal: () => (round ? goalOf(round, p().say, screen.gives(round)) : []),
     told: () => (round ? told(round) : ''),
     submit(): Judged {
       const [r, w] = [round, work]

@@ -5,11 +5,12 @@ import { card, tick } from '../shop/hollow.ts'
 import type { Rect } from '../shop/kind.ts'
 import { box, dot, f, path, put, see, text, wide } from '../shop/pen.ts'
 import { script, scriptSize } from '../shop/script.ts'
-import { GOLD, INK, MISS, PAPER } from '../shop/world-09.ts'
+import { GOLD, INK, MISS, PAPER, SKIN } from '../shop/world-09.ts'
 import { reading, said, type Length } from './lengths.ts'
 import { centered, labelOf, ROOT, sideScript, sizeOn } from './line.ts'
 import type { LensPlan, SlotPlan, TrayPlan } from './plan.ts'
 import type { Square } from './rounds.ts'
+import { SIGN } from './words.ts'
 
 export const WOOD = '#5d3a34'
 const DARK = '#1f1214'
@@ -278,7 +279,12 @@ export function noRoom(p: SlotPlan, x: number, w: number, k: number): string {
 }
 export function rulerOf(p: SlotPlan, slot: number): string {
   const { x0, x1, u, ruler: y, rh } = p
-  let s = box(x0 - 12, y - 1, x1 - x0 + 24, rh, 3, { fill: '#fff6da', ink: '#8a5a12', w: 1.8 })
+  const size = rh > 23 ? 13.5 : 12.5
+  // What it is in, after its last number.
+  const unit = Math.max(13, size)
+  const more = wide(String(slot), size) / 2 + 5
+  const long = x1 - x0 + 12 + more + wide(SIGN.unit, unit) + 6
+  let s = box(x0 - 12, y - 1, long, rh, 3, { fill: '#fff6da', ink: '#8a5a12', w: 1.8 })
   let small = ''
   let big = ''
   // A tick for every millimeter, or every half centimeter where they would run together.
@@ -290,10 +296,8 @@ export function rulerOf(p: SlotPlan, slot: number): string {
   }
   s += path(small, { ink: RULE, w: 1 }) + path(big, { ink: RULE, w: 1.8 })
   for (let k = 0; k <= slot; k++)
-    s += text(x0 + k * u, y + rh - 8.2, rh > 23 ? 13.5 : 12.5, String(k), {
-      fill: k === slot ? '#b9472f' : RULE,
-    })
-  return s
+    s += text(x0 + k * u, y + rh - 8.2, size, String(k), { fill: k === slot ? '#b9472f' : RULE })
+  return s + text(x1 + more, y + rh - 8.2, unit, SIGN.unit, { fill: RULE, at: 'start' })
 }
 /** The gold marks at both ends. */
 export function marksAt(p: SlotPlan, slot: number, got: number, plates: boolean): string {
@@ -486,11 +490,12 @@ export const rackOf = (at: Rect): string =>
 /** The place of what has been taken from it. */
 export const placeOf = ({ x, y, w, h }: Rect, r = 2): string =>
   box(x, y, w, h, r, { ink: 'rgba(255,240,210,.5)', w: 1.8, more: 'stroke-dasharray="5 5"' })
-/** `gone`: whether a square is out of the tray, in the slot or in the air. */
+/** `gone`: whether a square is out of the tray, in the slot or in the air. `under`: the lens is over it, and its words are not read. */
 export function trayCard(
   t: TrayPlan,
   squares: readonly Square[],
   gone: (i: number) => boolean,
+  under: boolean,
 ): string {
   let s = card(t.box, { fill: '#e7d6b8', r: 10, line: 2.2 })
   t.cells.forEach((c, i) => {
@@ -503,7 +508,7 @@ export function trayCard(
         w: 1.8,
         more: 'stroke-dasharray="4 4"',
       })
-    if (t.beside) {
+    if (t.label === 'beside') {
       s += script(sideScript(q), c.x + side / 2 + 5, c.y, t.size, { ink: INK })
       return
     }
@@ -513,28 +518,44 @@ export function trayCard(
       `M${f(c.x - side / 2)} ${f(foot)}h${f(side)}m0 -3v6M${f(c.x - side / 2)} ${f(foot - 3)}v6`,
       { ink: '#8a5a48', w: 1.8 },
     )
-    s += centered(sideScript(q), c.x, foot + 4 + t.size * 0.66, t.size)
+    const name = scriptSize(sideScript(q), t.size).w
+    const first = wide(SIGN.side, 13)
+    const y = foot + 4 + t.size * 0.66
+    if (t.label === 'row') {
+      const from = c.x - (first + 4 + name) / 2
+      s +=
+        text(from, y + (t.size - 13) * 0.3, 13, SIGN.side, { at: 'start' }) +
+        script(sideScript(q), from + first + 4, y, t.size, { ink: INK })
+    } else if (t.label === 'alone') s += centered(sideScript(q), c.x, y, t.size)
+    else
+      s += text(c.x, foot + 10, 13, SIGN.side) + centered(sideScript(q), c.x, y + 13 * 1.05, t.size)
   })
-  return s
+  return under ? s : s + t.says.map((it) => text(it.x, it.y, it.size, it.words)).join('')
 }
-/** "Can't be done", as a tag on the guitar (LU-23): it lights up as what is said, has a tick where that is right, and goes out where not. */
+/**
+ * "Can't be done" (LU-23), a button like the shop's others: pressed in and lit as what is said, with a tick where that is right, and
+ * grey as those are that do nothing where it isn't.
+ */
 export function cantOf(at: Rect, words: string, on: boolean, end: 'right' | 'miss' | null): string {
-  const lit = on && end !== 'miss'
-  const right = lit && end === 'right'
-  const fill = right ? GOLD : lit ? '#fbe3a6' : PAPER
+  if (!on || end === 'miss') return SKIN.button(at, 'forReal', words, end !== 'miss')
+  const right = end === 'right'
   const size = Math.min(19, (at.w - 48) / wide(words, 1))
   const x = at.x + at.w / 2 + (right ? 13 : 0)
+  // As far down as the edge under it was.
+  const y = at.y + 5
   return (
-    (lit
-      ? box(at.x - 4, at.y - 4, at.w + 8, at.h + 8, 15, {
-          fill: 'rgba(244,199,94,.35)',
-          ink: GOLD,
-          w: 3,
-        })
-      : '') +
-    card(at, { fill, r: 11, line: 2.4 }) +
-    text(x, at.y + at.h / 2, size, words) +
-    (right ? tick(at.x + 22, at.y + at.h / 2, 11) : '')
+    box(at.x - 4, y - 4, at.w + 8, at.h + 8, 20, {
+      fill: 'rgba(244,199,94,.35)',
+      ink: GOLD,
+      w: 3,
+    }) +
+    box(at.x, y, at.w, at.h, Math.min(17, at.h * 0.32), {
+      fill: right ? GOLD : '#fbe3a6',
+      ink: INK,
+      w: 2.6,
+    }) +
+    text(x, y + at.h / 2, size, words) +
+    (right ? tick(at.x + 22, y + at.h / 2, 11) : '')
   )
 }
 /** What has a root in it, lit (LU-23). */

@@ -14,7 +14,7 @@ import { LEVELS, type Level } from '../src/stalls/shop/climb.ts'
 import type { Kind } from '../src/stalls/shop/kind.ts'
 import { LABEL, openShop } from '../src/stalls/shop/shop.ts'
 import type { Round } from '../src/stalls/shop/state.ts'
-import { kept, open, run, WINDOWS, type Stand } from './shop-stand.ts'
+import { kept, open, run, underLine, WINDOWS, type Stand } from './shop-stand.ts'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const spec = (id: string, world: number): string =>
@@ -44,10 +44,9 @@ export function keepsTheRules<R extends Round>(
     live = false,
     openings = {},
     board = false,
-    stays = false,
+    wordy = 8,
     arrow = false,
     called = {},
-    long = null,
     says = null,
     owned = [],
     goalAlone = [],
@@ -59,16 +58,14 @@ export function keepsTheRules<R extends Round>(
     readonly live?: boolean
     /** The opening line of a level that has its own. */
     readonly openings?: Readonly<Record<number, string>>
-    /** The goal is on a board with what the keeper says under it, so the opening line stays until the result (CR-45). */
+    /** The goal is on a board with what the keeper says under it, under the goal itself (CR-45). */
     readonly board?: boolean
-    /** The opening line is the job itself, in a sentence or two, and stays until the result (TE-20). */
-    readonly stays?: boolean
+    /** How many words the opening line may have, where it is the job itself, in a sentence or two (TE-20), or the owner has played it so (GL-01). */
+    readonly wordy?: number
     /** The shop draws the arrow of the first move itself, so the still hand has none (TE-20). */
     readonly arrow?: boolean
     /** What the big buttons are called in a shop with words of its own for them (SH-36). */
     readonly called?: Partial<Record<'submit' | 'next' | 'again', RegExp>>
-    /** How many words what to do may have, where the owner has played it so (GL-01). */
-    readonly long?: number | null
     /** A shop whose result has the round's own numbers in it has no fixed lines: what they all look like (GL-10). */
     readonly says?: RegExp | null
     /** Words the owner played and chose himself, whatever BK-63 says of them (GL-06). */
@@ -78,14 +75,14 @@ export function keepsTheRules<R extends Round>(
   } = {},
 ): void {
   const kind = shop as unknown as Kind<Round>
-  const wordy = long ?? (stays ? 12 : 8)
   const send = called.submit ?? 'Submit'
   const next = called.next ?? /^Next$/
   const again = called.again ?? 'Again'
-  /** Once the player has started the line has done its work, but on a board, where it stays. */
+  /** SH-01: once the player has started the line is still there, and covers nothing that is read or pressed. */
   const started = (g: Stand, line: string): void => {
-    expect(g.root.getElementById('line')?.style.opacity).toBe(board || stays ? '1' : '0')
-    if (board || stays) expect(g.line()).toBe(line)
+    expect(g.root.getElementById('line')?.style.opacity).toBe('1')
+    expect(g.line()).toBe(line)
+    if (!board) expect(underLine(g)).toEqual([])
     expect(g.goal() !== '').toBe(board)
   }
   describe(`${id}, as every shop`, () => {
@@ -346,20 +343,27 @@ export function keepsTheRules<R extends Round>(
     })
 
     it('SH-30: what the keeper says never lies under the buttons', () => {
-      for (const window of [
-        ...Object.values(WINDOWS),
-        [320, 568],
-        [360, 640],
-        [600, 500],
+      const none = { top: 0, right: 0, bottom: 0, left: 0 }
+      // Also over the bar for going home, which moves the buttons up.
+      for (const [window, bottom] of [
+        ...Object.values(WINDOWS).map((w) => [w, 0] as const),
+        [[320, 568], 0],
+        [[360, 640], 0],
+        [[600, 500], 0],
+        [[440, 460], 0],
+        [[390, 844], 34],
+        [[375, 812], 34],
+        [[360, 640], 24],
+        [[420, 560], 24],
       ] as const) {
-        const g = open(part, { window })
+        const g = open(part, { window, safe: { ...none, bottom } })
         const box = g.root.querySelector('#line rect')!
         const [x, y, w, h] = ['x', 'y', 'width', 'height'].map((a) => Number(box.getAttribute(a)))
         const submit = g.key(send)
         const clear = x! + w! <= submit.x || y! + h! <= submit.y + 0.5 || x! >= submit.x + submit.w
-        expect(clear, String(window)).toBe(true)
+        expect(clear, `${String(window)} ${String(bottom)}`).toBe(true)
         g.game.stop()
       }
-    })
+    }, 60_000)
   })
 }

@@ -19,6 +19,6 @@ export function notesOf(
     readonly board: Board
     readonly pull?: object | null
     readonly tool?: { readonly side: string; readonly at: number } | null
-    readonly said?: object | null
+    readonly touched?: boolean
   },
-): { readonly pull: Box | null; readonly shorter: Box | null }
+): { readonly pull: Box | null; readonly shorter: Box | null; readonly over: boolean }

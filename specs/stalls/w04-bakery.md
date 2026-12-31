@@ -13,7 +13,7 @@ Marks: **(owner, *date*)** is the owner's decision; **(played, *date*)** is a de
 
 ## 0. What changed from v1 (the owner, Dec 22, 24 and 25)
 - "The fake voice has to go... If anything, we should just print text to be read." What few words there are, are printed; nothing is spoken (§8, §12).
-- "When I first landed on the bakery screen, it wasn't immediately clear what needed to be done." One short line says what the player is there for, and a small animation shows the first move (BK-60, BK-130). "All the instructions should say is "Help Ada make up for missing measuring cups". When the player begins moving the cards, the instructions fade." (Dec 24)
+- "When I first landed on the bakery screen, it wasn't immediately clear what needed to be done." One short line says what the player is there for, and a small animation shows the first move (BK-60, BK-130). "All the instructions should say is "Help Ada make up for missing measuring cups"." (Dec 24) The line stays until Submit, as in every stall. (Dec 31)
 - "I think the "lesson" should be a separate panel." The teaching lines are gone from play; an optional picture lesson holds them (BK-62, BK-133 to BK-135).
 - "The pallet of selected items feels a little off." The tray and its board of measures are gone.
 - "I do want the player to become familiar with the proper notations, so selecting items doesn't quite fit." The player drops cards that become a written equation: `1/8 + 1/8 = 1/4` (EQ-01, EQ-26, §4).
@@ -149,7 +149,7 @@ All of this is D §8, a proposal built as written (§14). None of it is ever sho
 ## 8. Copy
 Every line is printed text. Nothing is spoken **(owner, Dec 22)**.
 
-- BK-60: **The opening line** (TS-31) is "Help Ada make up for missing measuring cups", and it is the only instruction a round gives **(owner, Dec 24)**. It shows when the round opens and fades when the player first picks up a card, by drag or by tap. It comes back only with the next round. It is the same in every round, except that egg rounds have no measuring cup missing, so there it reads "Help Ada count out the eggs" **(proposal)**.
+- BK-60: **The opening line** (TS-31) is "Help Ada make up for missing measuring cups", and it is the only instruction a round gives **(owner, Dec 24)**. It shows when the round opens and stays until Submit (TS-31). It is the same in every round, except that egg rounds have no measuring cup missing, so there it reads "Help Ada count out the eggs" **(proposal)**.
 - BK-61: **Fractions in words** (D §11), one way wherever a fraction is written out as words (holding a card, a written value, the given amount or the recipe card's fraction, EQ-25): 1 cup "one cup"; 1/2 "half a cup"; 1/3 "a third of a cup"; 2/3 "two thirds of a cup"; 1/4 "a quarter of a cup"; 3/4 "three quarters of a cup"; n/8 "{n} eighths of a cup" (1/8 "one eighth of a cup"); 1/12 "one egg, a twelfth of a dozen"; dozens: 1/4 "a quarter of a dozen", 1/2 "half a dozen", 2/3 "two thirds of a dozen", 3/4 "three quarters of a dozen", 5/6 "five sixths of a dozen". Quarters add "also said a fourth" / "three fourths" when held. (v1's rule, now as text, not speech.)
 - BK-62: **No teaching in play** **(owner, Dec 24)**. Nothing explains the math, the notation or the board during a round. The recipe card, the stamped measures, the board and the slate carry the notation (TS-09); the lesson explains it to a player who opens it.
 - BK-133: **Learn how** (TS-33, TS-34), the big button at the top (BK-78), opens Ada's lesson, on building an amount from equal smaller parts **(owner, Dec 24: "I really like the lesson, too!"; the content below, played)**. Four steps, each one drawing and a line or two:
@@ -174,12 +174,13 @@ Every line is printed text. Nothing is spoken **(owner, Dec 22)**.
 
   A fraction as a division is World 5's skill (`w05.nf.fraction-as-division`), and no round here needs it (TS-30, TS-36).
 - BK-63: **What Ada says, and when.** Never more than one line shows, and none of them blocks a drop, a tap or a button (TS-31, TS-32). Nothing has to be tapped away.
-  - **Opening line** (BK-60): from the start of the round until the player picks up a card.
-  - **Hint offer** (BK-87), where due: takes the opening line's place and fades the same way. Its **Use the jug** control stays for the whole build.
+  - **Opening line** (BK-60): from the start of the round until Submit.
+  - **Hint offer** (BK-87), where due: takes the opening line's place until it is taken or the round is submitted. Its **Use the jug** control stays for the whole build.
   - **Refusal line** (BK-122): shows at once, until the player's next lift or tap.
   - **Result line** (BK-43): from the result until the next round.
   No line has an exclamation mark, "wrong", "incorrect" or "try again" (tier-adventure §3.6); a unit test checks every string the stall can show, the lessons' included.
 - BK-130: **The first move, shown** **(owner, Dec 24: "The simple animation showing the card being dragged onto the board was enough.")**. On the player's first round, until they pick up a card, a ghost card glides from the pile to the first blank every few seconds, and the pile has a soft glow. On the first round with a `+` pile (level 2's, for a new player), once a value is written and until the player has used a `+`, a ghost `+` does the same toward that value's right side **(played, Dec 24)**. No ghost measure shows where the bench has more than one, since it would point at one of them (only a player coming from v1 at level 5 can meet that). Nothing else on any round points at a pile.
+- BK-131: **What could come next, faintly** **(owner, Dec 31)**. Where the bench has a `+` pile and the player has written just one value, a faint `+` and a faint blank in dashes stand beside it: there can be more. They are no slot: a `+` dropped there writes them for real (EQ-03), Submit is live without them, and while a measure is in hand only the faint `+` is there, since that is what comes first. They go once there are two.
 - BK-132: **The recipe card's drawing** (D §5): a cup in parts, or a bar in parts for a dozen, never 12 eggs. It is a picture on the card with no words, on every round of the player's first visit whose amount is written as a fraction (a visit counts once its first round has been submitted); after that, tapping the card's fraction brings it back for that round.
 
 ## 9. The slate
@@ -327,7 +328,7 @@ Every rule above with an id has a test that fails if it is broken. At least:
 
 ## 17. Acceptance (the owner, on his phone)
 1. The Bakery opens from its door in Octus Valley, and from its Stall screen in the harness.
-2. It fills the screen, folded and unfolded, upright and sideways, with the music already playing and one line: "Help Ada make up for missing measuring cups". Nothing is spoken, the first card can be dragged at once, and the line fades.
+2. It fills the screen, folded and unfolded, upright and sideways, with the music already playing and one line: "Help Ada make up for missing measuring cups". Nothing is spoken, the first card can be dragged at once, and the line stays until Submit.
 3. The first round makes it clear what to do: the board reads `_ + _ = 1/4`, and the 1/8 pile shows how to drop a card in.
 4. A round plays through: cards that turn into writing on the board, one pulled back off, Submit, Ada scooping once per value, the oven result, the jug, the slate on a proper loaf, Next batch.
 5. At level 2 (builder control), the board starts `_ = amount` and the equation spreads open under a `+` card and gets a new blank where it opened. No dots.

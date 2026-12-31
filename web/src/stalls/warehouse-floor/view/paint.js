@@ -338,26 +338,41 @@ function parts(c, M, S) {
   tagsOn(c, tags, { chosen, given: board.given })
   drawNotes(c, M, notesOf(c, M, S))
 }
-/** WF-02, WF-18: the notes at the bay itself, `pull` until there is a line, and `shorter` by a break. */
-export function notesOf(c, M, { board, pull = null, tool = null, said = null }) {
+/**
+ * WF-02, WF-18: the notes at the bay itself, `pull` until there is a line, and `shorter` by a break. `over`: they have the opening
+ * line's place, where there is no other for them.
+ */
+export function notesOf(c, M, { board, pull = null, tool = null, touched = false }) {
   const { tags, writing } = writings(c, M, board),
     k = M.whoScale,
-    keep = [
+    atBay = [
+      ...(M.store ? [M.store] : []),
       ...totalsOf(M).map((t) => t.box),
       ...tags,
       ...writing.filter((put) => put),
-      ...(M.store ? [M.store] : []),
       ...(tool ? lineTools(M, tool.side, tool.at) : []),
-      { x: M.who.x - 30 * k, y: M.who.y - 122 * k, w: 60 * k, h: 129 * k },
     ],
+    keep = [...atBay, { x: M.who.x - 30 * k, y: M.who.y - 122 * k, w: 60 * k, h: 129 * k }],
     opening = openingAt(c, M, openingOf(board.bay)),
-    // Off the opening line's place, that they needn't move as it goes; or in it, once it is gone, where there is no other.
+    cut = board.fixed || pull || board.parts.length > 1,
+    under = (b) =>
+      !!b &&
+      b.x < opening.x + opening.w &&
+      opening.x < b.x + b.w &&
+      b.y < opening.y + opening.h &&
+      opening.y < b.y + b.h,
+    // Off the opening line's place; or in it from the first touch to the first line, where there is no other.
     find = (note, more = []) =>
       note(M, measured(c), [...keep, ...more, opening]) ??
-      (said ? null : note(M, measured(c), [...keep, ...more])),
-    cut = board.fixed || pull || board.parts.length > 1,
-    first = cut ? null : find(pullNote)
-  return { pull: first, shorter: find(shorterNote, first ? [first] : []) }
+      (touched && !cut ? note(M, measured(c), [...keep, ...more]) : null),
+    first = cut ? null : find(pullNote),
+    second = find(shorterNote, first ? [first] : [])
+  return {
+    pull: first,
+    shorter: second,
+    // What the player makes comes before it, where a small window has no other place for it (TS-31).
+    over: under(first) || under(second) || (touched && atBay.some(under)),
+  }
 }
 function drawNotes(c, M, { pull, shorter }) {
   const { size, peg } = noteOf(M)
@@ -802,7 +817,8 @@ function showHow(c, M, { move, t }, calm, docket) {
       4,
     )
     c.restore()
-    hand(c, x, y, k, fade)
+    // From the right, so that it isn't over the digit.
+    hand(c, x, y, k, fade, x + 62 * k < M.right ? -1.25 : 0)
     return
   }
   if (move === 'total') {
@@ -976,9 +992,9 @@ export function drawLive(c, window, S) {
   const plan = missedHere ? afterMiss(c, M, result) : null
   if (S.said) {
     c.save()
-    c.globalAlpha *= S.fade ?? 1
-    if (S.said.plain) bubble(c, openingAt(c, M, S.said.text), null)
-    else if (plan) drawWords(c, plan.words, her)
+    if (S.said.plain) {
+      if (!notesOf(c, M, S).over) bubble(c, openingAt(c, M, S.said.text), null)
+    } else if (plan) drawWords(c, plan.words, her)
     else
       drawSpeech(c, M, S.said.text, her, keepClear(c, M, S, her), M.floor, {
         // Only where nearer to her they would cover what is to be read: at her feet, along the wall, or low down.

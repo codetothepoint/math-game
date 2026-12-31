@@ -239,27 +239,25 @@ function placeYesterday(
     numbers[i] = found
   })
   const last = dots.at(-1) ?? { x: 0, y: 0 }
-  const title = name(
-    g,
-    last,
-    SIGN.yesterday,
-    g.size,
-    [
-      (_, h) => [11, -1 - h / 2],
-      (_, h) => [13, 4 - h / 2],
-      TRY.low,
-      TRY.upRight,
-      (w) => [-w / 2, 9],
-      (w, h) => [-w - 6, -24 - h],
-      (w) => [8 - w, 10],
-      (w, h) => [12 - w, -25 - h],
-      (w, h) => [12 - w, -38 - h],
-      (w, h) => [-w / 2, -38 - h],
-      (w, h) => [-w - 6, -38 - h],
-      (w, h) => [12 - w, -51 - h],
-    ],
-    { taken, lines },
-  )
+  const beside: readonly Try[] = [
+    (_, h) => [11, -1 - h / 2],
+    (_, h) => [13, 4 - h / 2],
+    TRY.low,
+    TRY.upRight,
+    (w) => [-w / 2, 9],
+    (w, h) => [-w - 6, -24 - h],
+    (w) => [8 - w, 10],
+    (w, h) => [12 - w, -25 - h],
+    (w, h) => [12 - w, -38 - h],
+    (w, h) => [-w / 2, -38 - h],
+    (w, h) => [-w - 6, -38 - h],
+    (w, h) => [12 - w, -51 - h],
+  ]
+  // Clear of the upright gold line, or, where there is no such place, over it.
+  const due: Spot = [g.right - 2, g.top, 4, g.axis - g.top]
+  const titled = (more: readonly Spot[]): Named | null =>
+    name(g, last, SIGN.yesterday, g.size, beside, { taken: [...taken, ...more], lines })
+  const title = titled([due]) ?? titled([])
   return {
     dots,
     numbers,

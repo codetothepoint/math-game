@@ -463,8 +463,9 @@ describe('no giveaway (HS-15)', () => {
       const p = share(
         grows(level),
         (r) =>
-          /^\d+/.exec(words.openingOf(r).split(': ')[1] ?? '')?.[0] === String(r.rule.start) &&
-          !/^[\d.]+(\^| × seasons)/.test(words.openingOf(r).split(': ')[1] ?? ''),
+          /^\d+/.exec(words.openingOf(r).split('plants = ')[1] ?? '')?.[0] ===
+            String(r.rule.start) &&
+          !/^[\d.]+(\^| × seasons)/.test(words.openingOf(r).split('plants = ')[1] ?? ''),
       )
       expect(p, String(level)).toBeGreaterThanOrEqual(0.4)
       expect(p, String(level)).toBeLessThanOrEqual(0.65)
@@ -710,7 +711,7 @@ describe('the words (§5, §6)', () => {
         ]
 
   it('SB-01: the banner has the round’s own rule, in eight words at most', () => {
-    expect(words.openingOf(first(1))).toBe('Follow this rule: 3 × 2^seasons')
+    expect(words.openingOf(first(1))).toBe('Follow this rule: plants = 3 × 2^seasons')
     expect(words.secondOf(first(1))).toBe('Plant the start. Pick what every season does.')
     expect(words.openingOf(first(5))).toBe('This label isn’t true. Fix one number.')
     expect(words.secondOf(first(5))).toBe('Make it match what grew.')
@@ -780,19 +781,19 @@ describe('the words (§5, §6)', () => {
 
   it('SB-41: a screen reader hears the job and both rows of numbers', () => {
     expect(words.told(first(1))).toBe(
-      'The goal is a patch that follows this rule: 3 times 2 to the power of the seasons. It grows for three seasons.',
+      'The goal is a patch that follows this rule: plants equal 3 times 2 to the power of the seasons. It grows for three seasons.',
     )
     expect(words.told(first(5))).toBe(
       'The label says 4 times 2 to the power of the seasons. What grew: 4, 12, 36.',
     )
     expect(words.cameTo(first(1), { kind: 'grow', start: 3, card: 2 })).toBe(
-      'Your patch: 3, 5, 7, 9. It follows 3 plus 2 times the seasons. By the rule: 3, 6, 12, 24.',
+      'Your patch: 3, 5, 7, 9. Its rule: plants equal 3 plus 2 times the seasons. By the rule: 3, 6, 12, 24.',
     )
     expect(words.cameTo(first(1), { kind: 'grow', start: 3, card: 0 })).toBe(
       'Your patch: 3, 6, 12, 24. By the rule: 3, 6, 12, 24.',
     )
     expect(words.cameTo(first(4), { kind: 'grow', start: 37, card: 1 })).toBe(
-      'Your patch: 37, about 30, about 24. It follows 37 times 0.8 to the power of the seasons. By the rule: 50, 40, 32.',
+      'Your patch: 37, about 30, about 24. Its rule: plants equal 37 times 0.8 to the power of the seasons. By the rule: 50, 40, 32.',
     )
     // What is under the straw is never said.
     for (const r of fixes.filter((f) => f.covered)) {

@@ -111,7 +111,7 @@ keepsTheRules(
     key('ArrowRight')
   },
   {
-    ...{ world: 9, cast: People9.CAST, board: true, live: true, long: 13 },
+    ...{ world: 9, cast: People9.CAST, board: true, live: true, wordy: 13 },
     openings: { 2: words.openingOf(first(2)) },
     called: { submit: COOL_IT, next: NEXT, again: AGAIN },
     goalAlone: [4],

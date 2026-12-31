@@ -803,7 +803,8 @@ describe('Warehouse Floor, played', () => {
       vi.advanceTimersByTime(400)
       drawn.length = 0
       expect(glows(5000), 'a wheel was turned').toBe(false)
-      expect(drawn.join(' ')).not.toContain('Add the parts')
+      // TS-31: what is to be done stays until Submit.
+      if (!calm) expect(drawn.join(' ')).toContain('Add the parts')
       s.game.stop()
     }
   })

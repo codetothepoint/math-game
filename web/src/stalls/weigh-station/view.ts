@@ -55,7 +55,7 @@ import {
   truck,
   truckBody,
 } from './trucks.ts'
-import { LABEL, LESSONS, NAME, OPENING, RESULT, TOP_OPENING } from './words.ts'
+import { LABEL, LESSONS, MEANS, NAME, OPENING, RESULT, TOP_OPENING } from './words.ts'
 
 const s1 = (v: number): string => v.toFixed(1)
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
@@ -312,6 +312,10 @@ function sum(
   )
 }
 
+/** Where the sign for "is about" is in it. */
+const waveIn = (x: number, a: string, b: string, size: number): number =>
+  x + (widthOf(a, size, 700) - widthOf(b, size, 700)) / 2
+
 /** What a result shows, each from 0 to 1. */
 interface Show {
   clear: number
@@ -411,7 +415,12 @@ function make(shop: Shop): ShopGame<Stuck> {
   const yardG = stage.group()
   /** The cards: what is on each, the truck where it moves by itself, and its tick. */
   const cardGs = groups(3).map((g) => ({ g, parts: groups(3, g) }))
-  const [heldG, whyG, topG] = groups(3) as [SVGGElement, SVGGElement, SVGGElement]
+  const [heldG, whyG, topG, askG] = groups(4) as [
+    SVGGElement,
+    SVGGElement,
+    SVGGElement,
+    SVGGElement,
+  ]
   /** A layer is only drawn again when something in it is different, so that a frame costs what moves in it. */
   const drawn = new WeakMap<Element, string>()
   function put(g: Element | undefined, svg: string): void {
@@ -937,6 +946,65 @@ function make(shop: Shop): ShopGame<Stuck> {
     }
   }
   /** Once the reason comes, the cards make room for Again, and say what was sent where. */
+  /** WS-24: the signs that a tap says the meaning of, where each is now, and whose card it is on: -1 is the result's plate. */
+  type Sign = 'about' | 'umbrella'
+  let signs: { readonly what: Sign; readonly i: number; readonly at: Point }[] = []
+  /** The one whose meaning is up. */
+  let asked: { readonly what: Sign; readonly i: number } | null = null
+  /** A sign under a finger: with room for one round it, but not on the empty place beside ≈, where a truck goes. */
+  function signAt(a: Point): { readonly what: Sign; readonly i: number } | null {
+    const { dp } = p()
+    return (
+      signs.find(({ what, at }) => {
+        const reach = 26 * dp
+        // Over ≈ is the middle of the card, and a tap there takes the tow truck.
+        const up = what === 'about' ? 15 * dp : reach
+        const right = what === 'about' ? Math.max(20 * dp, 14) : reach
+        return a.x > at.x - reach && a.x < at.x + right && a.y > at.y - up && a.y < at.y + reach
+      }) ?? null
+    )
+  }
+  /** WS-24: says what a sign means, on a slip over it, until the next touch. */
+  function ask(a: Point): boolean {
+    const it = signAt(a)
+    if (!it) return false
+    asked = { what: it.what, i: it.i }
+    shop.play('press')
+    shop.say(MEANS[it.what].told)
+    draw()
+    shop.stage.wake()
+    return true
+  }
+  function hush(): void {
+    if (!asked) return
+    asked = null
+    stale = true
+    shop.stage.wake()
+  }
+  function slip(q: Plan): string {
+    const on = asked && signs.find((s) => s.what === asked?.what && s.i === asked.i)
+    if (!on) return ''
+    const size = Math.max(q.least, 16 * q.dp)
+    const { shown, told } = MEANS[on.what]
+    const text = on.what === 'about' ? shown : told.replace(/\.$/, '')
+    const lead = on.what === 'about' ? size * 1.2 : 0
+    const w = widthOf(text, size, 700) + lead + size * 1.4
+    const h = size * 2
+    const { view } = q
+    const x = clamp(on.at.x - w / 2, view.left + 8 * q.dp, view.right - w - 8 * q.dp)
+    const y = on.at.y - 20 * q.dp - h
+    const tip = clamp(on.at.x, x + 16, x + w - 16)
+    return (
+      box(x, y, w, h, 10, { fill: '#fffdf4', ink: '#2b2230', w: 3.5 }) +
+      path(`M${s1(tip - 8)} ${s1(y + h - 1)}l8 10l8 -10`, {
+        fill: '#fffdf4',
+        ink: '#2b2230',
+        w: 3.5,
+      }) +
+      (lead ? about(x + size * 1.1, y + h / 2, size, GIVEN) : '') +
+      sign(x + (w + lead) / 2, y + h / 2, text, size, GIVEN)
+    )
+  }
   function done(i: number, q: Plan): Card {
     const s = now()
     const [from, to, t] = [q.cards[i], q.after(i, hero), s.trucks[i]]
@@ -959,6 +1027,12 @@ function make(shop: Shop): ShopGame<Stuck> {
     const k = Math.min(1.9, (r.h - deep - 34) / 74, (r.w - (two ? 34 : 50)) / 100)
     const spare = Math.max(0, r.h - 34 - deep - 74 * k)
     const y = r.y + r.h - 12 - size * 0.62 - spare * 0.45
+    signs.push({
+      what: 'about',
+      i,
+      at: { x: waveIn(r.x + r.w / 2, two ? '' : comma(t.at), comma(sent), size), y },
+    })
+    if (!ok[i]) signs.push({ what: 'umbrella', i, at: { x: r.x + r.w - 13, y: r.y + 13 } })
     const all =
       plaque(r.x, r.y, r.w, r.h, '#fffaf0', rim(i)) +
       box(r.x + 5, r.y + 5, r.w - 10, 7, 3.5, { fill: PAINT[i]?.body ?? '', w: 0 }) +
@@ -1015,6 +1089,7 @@ function make(shop: Shop): ShopGame<Stuck> {
     const wide = (digits + 1.9) * size * 0.56
     const x = hb.tx - wide / 2
     const gap = (digits + 0.2) * size * 0.56
+    signs.push({ what: 'about', i, at: { x: x + size * 0.3, y: hb.ty } })
     s0 +=
       about(x + size * 0.3, hb.ty, size, GIVEN) +
       sign(
@@ -1112,6 +1187,7 @@ function make(shop: Shop): ShopGame<Stuck> {
               : '')
         : '',
     )
+    signs = []
     cardGs.forEach(({ g, parts: [all, truck, badge] }, i) => {
       const c = card(i, q)
       put(all, c.all)
@@ -1133,6 +1209,7 @@ function make(shop: Shop): ShopGame<Stuck> {
         : '',
     )
     drawWhy(q)
+    put(askG, slip(q))
     put(
       topG,
       show.cheer > 0 && show.cheer < 1
@@ -1296,6 +1373,8 @@ function make(shop: Shop): ShopGame<Stuck> {
       ? scene.x + (q.shape === 'wide' && !q.beside ? 26 : 6)
       : scene.x + scene.w - w - 10
     const y = scene.y + 4
+    const wave = waveIn(left + w / 2, comma(t.at), comma(to), text)
+    signs.push({ what: 'about', i: -1, at: { x: wave, y: y + text * 1.98 } })
     out +=
       plaque(left, y, w, h, '#fffaf0', rim(hero)) +
       sign(left + w / 2, y + text * 0.82, a, text) +
@@ -1360,7 +1439,7 @@ function make(shop: Shop): ShopGame<Stuck> {
   function send(i: number, to: number | null): void {
     const s = now()
     const was = work.to[i] ?? null
-    picked = null
+    picked = asked = null
     if (was === to) {
       shop.play('back')
       refresh()
@@ -1376,6 +1455,7 @@ function make(shop: Shop): ShopGame<Stuck> {
   }
   function take(i: number): void {
     picked = i
+    asked = null
     shop.play('lift')
     shop.begun()
     shop.say(NAME.held(now(), i))
@@ -1415,6 +1495,7 @@ function make(shop: Shop): ShopGame<Stuck> {
   }
   const finger: Finger = {
     down(a) {
+      hush()
       held = null
       if (!shop.live() || !round || ended) return
       const i = towAtPoint(a)
@@ -1445,6 +1526,7 @@ function make(shop: Shop): ShopGame<Stuck> {
         send(h.i, dipAt(h.i, a))
         return
       }
+      if (!far && picked === null && ask(a)) return
       // A tap. With one in hand, the road is where it goes; the card is where it comes from.
       const c = p().cards.findIndex((r) => inside(r, a, 5))
       if (c >= 0) {
@@ -1471,7 +1553,7 @@ function make(shop: Shop): ShopGame<Stuck> {
     begin(next, was) {
       round = next
       work = read(was, next) ?? { to: next.trucks.map(() => null) }
-      held = picked = null
+      held = picked = asked = null
       ended = false
       ok = []
       hero = 0
@@ -1491,7 +1573,7 @@ function make(shop: Shop): ShopGame<Stuck> {
     ready: () => work.to.length > 0 && work.to.every((v) => v !== null),
     submit(): Judged {
       const s = now()
-      held = picked = null
+      held = picked = asked = null
       ok = caught(s, work.to)
       hero = shown(s, ok)
       ended = true
@@ -1555,6 +1637,10 @@ function make(shop: Shop): ShopGame<Stuck> {
       }
     },
     finger,
+    asks(a) {
+      hush()
+      ask(a)
+    },
     layout() {
       held = null
       refresh()

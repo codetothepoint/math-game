@@ -470,7 +470,6 @@ export const ROPE: Kind<Job> = {
   fit: (w, h, safe) => [w - safe.left - safe.right, h - safe.top - safe.bottom, 0, 0, 0],
   place,
   opening: OPENING,
-  stays: true,
   reads: (job, work) => read(work, job) !== null,
   firstTry: true,
   rounds: ROUNDS,

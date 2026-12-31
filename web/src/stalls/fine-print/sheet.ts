@@ -8,7 +8,16 @@ import { box, see, text, wide } from '../shop/pen.ts'
 import { fitScript, script, scriptSize } from '../shop/script.ts'
 import type { Split } from '../shop/split.ts'
 import { GOAL, GOLD, INK } from '../shop/world-09.ts'
-import { goalText, outcomeOf, paperOf, waysOf, whyOf, type Outcome, type Token } from './bill.ts'
+import {
+  goalText,
+  outcomeOf,
+  paperOf,
+  waysOf,
+  whyOf,
+  type Outcome,
+  type Paper,
+  type Token,
+} from './bill.ts'
 import { CHIPS, COLOR, lineOf, piecesWide, struckChip } from './chips.ts'
 import type { Bill, ExtraId, PartId } from './rounds.ts'
 import { LABEL } from './words.ts'
@@ -161,8 +170,21 @@ function rowHigh(tokens: readonly Token[], size: number, folds: Folds, least: nu
   return Math.max(least, chips + labelOf(size, folds) * (1.12 + FOLD * (names - 1)) + least - 38)
 }
 
-export function sheetOf({ paper: p }: Pick<Split, 'paper'>, bill: Bill): Sheet {
-  const { tokens, breaks } = paperOf(bill)
+/**
+ * "rush, on everything" is long. Where the letters would be small for it, and with "rush" alone clearly bigger, that is what
+ * the paper has, and the tag over the whole street has all of it.
+ */
+export function sheetOf(p: Pick<Split, 'paper'>, bill: Bill): Sheet {
+  const full = sheetWith(p, bill, paperOf(bill))
+  if (!bill.whole || full.size >= 22) return full
+  const brief = sheetWith(p, bill, paperOf(bill, true))
+  return brief.size > full.size + 3 ? brief : full
+}
+function sheetWith(
+  { paper: p }: Pick<Split, 'paper'>,
+  bill: Bill,
+  { tokens, breaks }: Paper,
+): Sheet {
   const pad = p.w < 260 ? 8 : p.w < 330 ? 10 : 16
   const w = p.w - 2 * pad
   const low = p.h < 170

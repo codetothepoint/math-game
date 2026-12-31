@@ -1147,13 +1147,15 @@ describe('what is kept, and what is told', () => {
       expect(g.root.querySelector('#ghost path')).toBeTruthy()
       expect(g.state()).toMatchObject({ unfinished: { ...none, begun: false } })
       g.press('One bale')
-      expect(seen('line')).toBe(false)
+      run(0.1)
+      expect(g.root.querySelector('#ghost path')).toBeNull()
+      expect(seen('line')).toBe(true)
       g.game.stop()
     }
     // One that can be read goes on where it was, also with nothing in it.
     for (const load of [[2], []]) {
       const g = open(part, { kept: at(1, [load]) })
-      expect(g.root.getElementById('line')!.style.opacity).toBe('0')
+      expect(g.root.querySelector('#ghost path')).toBeNull()
       expect(g.state()).toMatchObject({ unfinished: none })
       g.game.stop()
     }

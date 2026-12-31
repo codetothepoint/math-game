@@ -115,9 +115,15 @@ export function written({ paper: p }: Plan, it: Written): string {
   const missed = !it.right && !same
   // SB-06: the goal in its frame, and under it what the patch follows, both from the same left edge.
   const { rule, turned, label, mine } = it
-  const goal = framed({ rule, turned, stand: 'open' })
-  const got = framed({ rule, turned, stand: 'got' })
-  const own = mine && framed({ ...mine, stand: 'mine', look: it.look, beside: SIGN.mine })
+  const frames = (gives: boolean) => ({
+    goal: framed({ rule, turned, stand: 'open', gives }),
+    got: framed({ rule, turned, stand: 'got', gives }),
+    own: mine && framed({ ...mine, stand: 'mine', look: it.look, beside: SIGN.mine, gives }),
+  })
+  let its = frames(true)
+  // Both say what they give, or neither, so that they can be compared.
+  if ([its.goal, its.own].some((one) => one && one.size(13).w > w)) its = frames(false)
+  const { goal, got, own } = its
   const { line: plain } = ruleScript(rule, turned)
   const ruled = (s: number): readonly Size[] =>
     label ? [scriptSize(plain, s)] : [goal, ...(own ? [own] : [])].map((one) => one.size(s))

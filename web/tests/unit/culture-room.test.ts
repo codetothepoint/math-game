@@ -237,7 +237,7 @@ describe('a round (§2)', () => {
       // What it has to come to is there all along, and never what it does.
       expect(rule(g)).toBe('50|×|2|60|30|=|800')
       expect(signs(g)).toEqual({ about: false, not: false })
-      expect(named(g)).toContain('million now')
+      expect(named(g)).toContain('million to start')
       g.game.stop()
     }
   })
@@ -318,7 +318,7 @@ describe('a round (§2)', () => {
     // In rows under the times they have a place of their own, and stay.
     const g = open(part, { window: WINDOWS.small, kept: at(1, { at: [4], rung: 0 }) })
     settle(g)
-    expect(text(g)).toContain('million now, doubles every')
+    expect(text(g)).toContain('million to start, doubles every')
   })
 
   it('CR-23: at level 2 the drop slides between amounts, and the flask stays where it is', () => {
@@ -343,11 +343,13 @@ describe('a round (§2)', () => {
       const s = spots(4, window)
       g.drag(s.rail(8, 0), s.rail(5, 0))
       expect(work(g).at).toEqual([5, 8])
-      expect(rule(g)).toBe('50|×|2|90|30|=|800|A')
+      expect(rule(g)).toBe('50|×|2|90|30|=|800')
+      expect(named(g)).toContain('flask A')
       g.tap(s.over(7, 400))
       g.drag(s.rail(8, 1), s.rail(3, 1))
       expect(work(g).at).toEqual([5, 3])
-      expect(rule(g)).toBe('100|×|2|150|60|=|800|B')
+      expect(rule(g)).toBe('100|×|2|150|60|=|800')
+      expect(named(g)).toContain('flask B')
       g.tap(s.over(4, 800))
       expect(work(g).marks).toEqual([[{ notch: 7, value: 400 }], [{ notch: 4, value: 800 }]])
       g.game.stop()
@@ -408,7 +410,7 @@ describe('a round (§2)', () => {
     )
     expect(said(2)).toContain('It starts at 5:00.')
     expect(said(3)).toContain(
-      'Nobody wrote down how fast it doubles. Yesterday’s readings were 60 at 4:00, 85 at 4:30',
+      'Nobody wrote down how fast it doubles. Yesterday’s readings of the same cells were 60 at 4:00, 85 at 4:30',
     )
     expect(said(4)).toContain('Flask B holds 100 million. It doubles every 60 minutes.')
     expect(said(5)).toContain('60 minutes to wake up, and then doubles every 30 minutes')
@@ -597,15 +599,16 @@ describe('what happens (§3)', () => {
   })
 
   it('CR-39: at level 4 Again is about the flask that missed', () => {
-    for (const [set, its] of [
-      [[4, 4], '100|×|2|120|60|=|800|B'],
-      [[6, 2], '50|×|2|60|30|=|800|A'],
-      [[6, 4], '50|×|2|60|30|=|800|A'],
+    for (const [set, its, whose] of [
+      [[4, 4], '100|×|2|120|60|=|800', 'flask B'],
+      [[6, 2], '50|×|2|60|30|=|800', 'flask A'],
+      [[6, 4], '50|×|2|60|30|=|800', 'flask A'],
     ] as const) {
       const g = open(part, { kept: at(4, { at: set, rung: 0 }) })
       settle(g)
       g.press('Again')
       expect(rule(g), set.join()).toBe(its)
+      expect(named(g)).toContain(whose)
       g.game.stop()
     }
   })
@@ -615,9 +618,10 @@ describe('what happens (§3)', () => {
     const g = open(part, { kept: at(4, { at: [4, 4], rung: 0 }) })
     press(g, 'Flask A: when it starts', 'ArrowLeft')
     press(g, 'Flask A: when it starts', 'ArrowRight')
-    expect(rule(g).endsWith('|A')).toBe(true)
+    expect(named(g)).toContain('flask A')
     settle(g)
-    expect(rule(g)).toBe('100|×|2|120|60|=|400|B')
+    expect(rule(g)).toBe('100|×|2|120|60|=|400')
+    expect(named(g)).toContain('flask B')
     expect(outcome(g)).toEqual({ words: '400', dashed: false, fill: '#fff' })
     expect(named(g)).toContain('you need')
   })

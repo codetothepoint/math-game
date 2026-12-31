@@ -118,6 +118,29 @@ export function inkOf(from: Element): Ink[] {
   return out
 }
 
+/** SH-01: what the keeper's words lie over: each thing written in the scene, and each button of the shop's own. */
+export function underLine(g: Stand): string[] {
+  const card = g.root.querySelector('#line rect')
+  const art = g.root.getElementById('art')
+  if (!card || !art) return []
+  const at = (name: string): number => Number(card.getAttribute(name))
+  const [x, y, w, h] = [at('x'), at('y'), at('width'), at('height')]
+  const meets = ([X, Y, W, H]: Spot): boolean =>
+    X < x + w - 1 && x < X + W - 1 && Y < y + h - 1 && y < Y + H - 1
+  // The scene has units of its own, and the line and the buttons are in the window's.
+  const [left = 0, top = 0, wide = 1] = (art.getAttribute('viewBox') ?? '').split(' ').map(Number)
+  const k = art.getBoundingClientRect().width / wide
+  return [
+    ...inkOf(art)
+      .filter(({ spot: [X, Y, W, H] }) => meets([(X - left) * k, (Y - top) * k, W * k, H * k]))
+      .map((it) => it.words),
+    ...g
+      .all(/./)
+      .filter((b) => meets([b.x, b.y, b.w, b.h]))
+      .map((b) => b.node.getAttribute('aria-label') ?? ''),
+  ]
+}
+
 /** Where a word stands in the window, as a browser has it: from under its line to over its big letters. */
 export function wordBox(node: Element, [W, H]: Size): DOMRect {
   const size = Number(node.getAttribute('font-size') ?? 0)

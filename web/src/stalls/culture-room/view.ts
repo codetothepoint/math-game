@@ -20,7 +20,8 @@ import {
   rails,
   rich,
   see,
-  pillWide,
+  sign,
+  signWide,
   sum,
   tag,
   text,
@@ -219,6 +220,7 @@ function make(shop: Shop): ShopGame<Night> {
     if (!l || !r.ladder) return ''
     const [y0, y1] = [l.top - 16, l.bottom + 16]
     let s =
+      text(a.box.x - a.strip / 2 - 2, a.box.y + 7, 14, SIGN.up.join(' ')) +
       box(l.x - 7 + 3, y0 + 4, RAIL, y1 - y0, 7, { fill: 'rgba(40,25,50,.25)' }) +
       box(l.x - 7, y0, RAIL, y1 - y0, 7, { fill: '#e9ae3c', ink: '#7a4a18', w: 2.4 }) +
       path(`M${f(l.x - 3)} ${f(y0 + 8)}V${f(y1 - 8)}`, { ink: '#fbe3a6', w: 2 })
@@ -590,11 +592,12 @@ function make(shop: Shop): ShopGame<Night> {
     const mine1 = two() ? active : 0
     const now1 = clock(timeAt(r, set.at[mine1] ?? 0))
     const at1 = a.x(shown[mine1] ?? 0)
+    const whose = letterOf(r, mine1)
     let pills =
       times(a, r.dueAt, hourOf(r), (k) => clock(timeAt(r, k)), [
         at1,
-        pillWide(now1, a.size + 1.5),
-      ]) + pill(at1, a.times, now1, a.size + 1.5)
+        signWide(now1, a.size + 1.5, whose),
+      ]) + sign(at1, a.times, now1, a.size + 1.5, whose, tint(mine1))
     const order1 = two() ? [0, 1] : [0]
     for (const i of order1) {
       const y = (a.rails[i] ?? 0) + 4
@@ -659,7 +662,7 @@ function make(shop: Shop): ShopGame<Night> {
   // ── the equation ──
   const wideOf = (rule: ReturnType<typeof ruleOf>): Wide => ({
     start: written(rule.start),
-    holds: n().ladder ? SIGN.from(clock(timeAt(n(), 0))) : SIGN.now,
+    holds: n().ladder ? SIGN.from(clock(timeAt(n(), 0))) : SIGN.start,
     minutes: String(rule.minutes),
     wait: rule.wait === null ? null : String(rule.wait),
     double: String(rule.double),

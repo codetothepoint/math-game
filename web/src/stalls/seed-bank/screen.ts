@@ -78,6 +78,8 @@ export interface Screen {
   readonly plan: () => Plan
   readonly bench: (r: Grow) => Bench
   readonly label: (r: Fix) => Label
+  /** Whether the rule on the paper says what it gives. */
+  readonly gives: (r: Seed) => boolean
   draw(now: State): void
   /** The window or the round is another one: everything is somewhere else. */
   forget(): void
@@ -104,9 +106,10 @@ export function makeScreen(shop: Shop): Screen {
   const b = (r: Grow): Bench => (table ??= benchOf(p(), r.bed))
   const l = (r: Fix): Label => (tag ??= labelOf(p(), r))
   /** SB-05: while the player works, nothing in it says which number is the start. */
-  const goalNow = ({ rule, turned }: Grow): Drawn =>
-    framed({ rule, turned, stand: 'open', known: false })
-  const sheetNow = (r: Grow): Sheet => (paper ??= sheetOf(p(), r.seasons, goalNow(r)))
+  const goalNow = ({ rule, turned }: Grow, gives: boolean): Drawn =>
+    framed({ rule, turned, stand: 'open', known: false, gives })
+  const sheetNow = (r: Grow): Sheet =>
+    (paper ??= sheetOf(p(), r.seasons, (gives) => goalNow(r, gives)))
   /** The names of the two rows come with the second one. */
   const rows = (): Field =>
     (beds ??= fieldOf(
@@ -235,7 +238,7 @@ export function makeScreen(shop: Shop): Screen {
         gone,
         patch(
           sheetNow(g.r),
-          goalNow(g.r),
+          goalNow(g.r, sheetNow(g.r).gives),
           g.w.start,
           g.r.bed === 'bags',
           g.w.start > 0 && g.w.card !== null,
@@ -328,6 +331,7 @@ export function makeScreen(shop: Shop): Screen {
     plan: p,
     bench: b,
     label: l,
+    gives: (r) => r.kind === 'grow' && sheetNow(r).gives,
     draw,
     forget() {
       plan = table = paper = tag = beds = stand = size = null

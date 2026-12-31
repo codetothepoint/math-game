@@ -153,8 +153,8 @@ describe('the rounds of one rate', () => {
     expect(what).toEqual([
       ['Grow $100 into $144 in 2 years.', 10, 30, 2, 20],
       ['Grow $1,000 into $1,331 in 3 years.', 5, 17, 1, 10],
-      ['Reach 144% in a year, in 2 equal steps.', 10, 30, 2, 20],
-      ['This van drops from $10,000 to $6,400.', 10, 30, 2, 20],
+      ['Grow 100% into 144% in a year.', 10, 30, 2, 20],
+      ['This van’s price drops from $10,000 to $6,400.', 10, 30, 2, 20],
     ])
     expect(isFirstEver(first(1))).toBe(true)
     expect(all.filter(isFirstEver)).toHaveLength(1)
@@ -505,15 +505,14 @@ describe('the words', () => {
     const met = new Set<string>()
     for (const r of all) {
       const top = words.openingOf(r)
-      expect(top.split(' ').length, top).toBeLessThanOrEqual(9)
+      expect(top.split(' ').length, top).toBeLessThanOrEqual(8)
       expect(words.secondOf(r).split(' ').length, words.secondOf(r)).toBeLessThanOrEqual(8)
       said.add(top).add(words.secondOf(r)).add(words.told(r))
       if (r.kind === 'rate') {
-        // HS-02: its numbers are on chips, the start in teal where it has one, and the goal in gold.
+        // HS-02: its numbers are on chips, the start in teal and the goal in gold.
         const chips = words.goalOf(r).filter((b) => typeof b !== 'string')
-        expect(chips.map((c) => c.fill)).toEqual(
-          r.level === 3 ? [MEANS.goal] : [MEANS.much, MEANS.goal],
-        )
+        expect(chips.map((c) => c.fill)).toEqual([MEANS.much, MEANS.goal])
+        expect(chips[0]?.chip).toBe(outcome(r, r.percent).stacks[0]?.text)
         const goal = outcome(r, r.percent).goal
         const asked = chips.at(-1)?.chip ?? ''
         // SO-22: at level 3 too it is what the scene and the paper have, and never how banks state a rate.
@@ -553,11 +552,26 @@ describe('the words', () => {
       'Pick one yearly rate for all three years.',
     ])
     expect([2, 3, 4].map((n) => second(3, n))).toEqual([
-      'Pick the rate for each half.',
-      'Pick the rate for every four months.',
-      'Pick the rate for each quarter.',
+      'Pick one rate for each 6 months.',
+      'Pick one rate for each 4 months.',
+      'Pick one rate for each 3 months.',
     ])
-    expect(second(5, 2)).toBe('Pick the share it loses every year.')
+    // The slider says it with the same words, and so do the names under the stacks.
+    for (const [times, months] of [
+      [2, 6],
+      [3, 4],
+      [4, 3],
+    ] as const) {
+      const r = rates(3).find((x) => x.times === times)
+      if (!r) throw new Error('no such round')
+      expect(words.SIGN.slider(r)).toBe(`growth each ${String(months)} months`)
+      expect(words.SIGN.after(r, 1)).toBe(`after ${String(months)} months`)
+    }
+    // For how many years a price drops is in this line: the one over it has no room for it.
+    expect([second(5, 2), second(5, 3)]).toEqual([
+      'Pick one yearly loss for both years.',
+      'Pick one yearly loss for all three years.',
+    ])
     const [one, five] = [firstRate(1), firstRate(5)]
     expect(words.NAME.value(one, slide(one, fresh(one), 6))).toBe(
       '22 percent, 122 dollars after a year',

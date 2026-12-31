@@ -175,10 +175,12 @@ export function bubbleSize(c, text, most, size) {
   }
 }
 /** The small hand that shows a first move; its fingertip is at the point. */
-export function hand(c, x, y, k = 1, alpha = 1) {
+export function hand(c, x, y, k = 1, alpha = 1, turn = 0) {
   c.save()
   c.globalAlpha *= alpha
-  at(c, x - 6 * k, y - 2 * k, k, (c) =>
+  c.translate(x, y)
+  if (turn) c.rotate(turn)
+  at(c, -6 * k, -2 * k, k, (c) =>
     shape(
       c,
       'M2 0q8 -8 14 0l2 20l4 -10q8 -4 12 2l0 10q8 -3 12 3l0 8q8 0 9 7l-2 22q-4 20 -26 20q-20 0 -28 -18l-14 -24q-2 -10 9 -8l8 8z',

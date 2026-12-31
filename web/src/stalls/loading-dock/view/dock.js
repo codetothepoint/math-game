@@ -146,7 +146,6 @@ export function makeDock(host, env) {
     seen = '', // what of the bench is drawn
     rows = 3 // LD-11: how many lines the docket has under the job
   let touched = false,
-    faded = 0,
     arrived = 0, // when the trucks began to back in
     sprung = null, // the lever, let go: { from, t0 }
     given = { wheel: null, t0: -Infinity }, // a wheel tapped before it is free
@@ -178,7 +177,6 @@ export function makeDock(host, env) {
     shown = new Set()
     shut = openWheels(board).map((is) => (is ? 0 : 1))
     touched = started(job, board)
-    faded = 0
     arrived = come && !calm ? clock() : -Infinity
     if (complete(board)) ending = clock() + BREATH
     env.tools?.show(true)
@@ -370,16 +368,10 @@ export function makeDock(host, env) {
           ? { text: end.result.line, kind: 'end' }
           : says
             ? { text: says.text, kind: says.kind, piles: board.piles }
-            : !touched || faded > 0
-              ? { text: OPENING, kind: 'opening' }
-              : null,
-      fade: says
-        ? calm
-          ? 1
-          : Math.min(1, (says.to - clock()) / FADE)
-        : touched && phase !== 'show'
-          ? faded
-          : 1,
+            : phase === 'show' || (M.caption.low && board.lifts.length)
+              ? null // LD-30: over the trucks only while they are empty
+              : { text: OPENING, kind: 'opening' },
+      fade: says ? (calm ? 1 : Math.min(1, (says.to - clock()) / FADE)) : 1,
       how: how?.hand ? how : null,
       blink: page.blink,
     }
@@ -416,10 +408,6 @@ export function makeDock(host, env) {
       },
       t = clock()
     if (counter.step(ms)) moving('work')
-    if (touched && faded > 0) {
-      faded = Math.max(0, faded - ms / 300)
-      moving('live')
-    }
     if (sprung) {
       if (calm || t - sprung.t0 >= SPRING) sprung = null
       moving('work')
@@ -659,7 +647,6 @@ export function makeDock(host, env) {
     end = finishJob(st, job, board)
     st = end.state
     begin()
-    faded = 0
     ending = line = count = null
     soon = []
     phase = 'show'
@@ -774,7 +761,7 @@ export function makeDock(host, env) {
   function hush() {
     if (line && turns()) line.to = Math.min(line.to, clock() + (calm ? 0 : FADE))
   }
-  /** The round goes on: what Mary says and the opening line fade, and what points at the next thing goes. */
+  /** The round goes on: what Mary says fades, and what points at the next thing goes. */
   function begin() {
     const p = pointer()
     if (p?.hand && p.t >= 0) shown.add(nameOfMove(p.move))
@@ -782,7 +769,6 @@ export function makeDock(host, env) {
     hush()
     if (touched) return
     touched = true
-    faded = calm ? 0 : 1
   }
   /** What is on the wheels is written as they turn. */
   function set() {

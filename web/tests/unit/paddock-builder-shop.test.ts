@@ -9,6 +9,6 @@ import { setUp, tidy } from '../shop-stand.ts'
 beforeEach(setUp)
 afterEach(tidy)
 keepsTheRules('paddock-builder', PADDOCK, words, play, {
-  stays: true,
+  wordy: 12,
   openings: { 2: words.OPENINGS[2] },
 })

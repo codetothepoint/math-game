@@ -13,8 +13,17 @@ import type { Card } from './work.ts'
 export interface CardPlan {
   readonly box: Rect
   readonly title: { readonly x: number; readonly y: number; readonly size: number }
-  /** What it does, a line each, with the middle of the first at y. None where there is no room: the rule says the same. */
-  readonly says: { readonly y: number; readonly size: number; readonly step: number } | null
+  /**
+   * What it does, or what its table counts, a line each, with the middle of the first at y. None where there is no room: a rule says
+   * the same.
+   */
+  readonly says: {
+    readonly lines: readonly string[]
+    readonly x: number
+    readonly y: number
+    readonly size: number
+    readonly step: number
+  } | null
   readonly picture: Rect | null
   /** The rule's paper, or the table's (RM-22). */
   readonly rule: Rect
@@ -28,6 +37,9 @@ export interface Slider {
   /** The middle of the rail, of the numbers under it, and of the day over the knob. */
   readonly rail: number
   readonly numbers: number
+  /** The numbers' letters, and where "day" before them starts. */
+  readonly size: number
+  readonly axis: number
   readonly says: number
   readonly knob: number
 }
@@ -92,12 +104,24 @@ function cardOf(box: Rect, job: Job, card: Card): CardPlan {
   if (need(0) > box.h || (bare && !narrow && cols === 4)) {
     // The rule is beside the name, and has all there is to know in it.
     const deep = send ? clamp(box.h - 2 * pad - gap - FINGER, 30, 52) : box.h - 2 * pad
-    const x = box.x + pad + name + 12
+    const left = box.x + pad + 2
+    const mid = box.y + pad + deep / 2
+    // What the table counts is under the name in two rows, or after it; the lowest window of all has no room for it.
+    const [counts = '', small] = [table ? all[0] : '', 13]
+    const rows1 = counts.split(/ (?=so )/)
+    const under = table && deep >= 46
+    const after = table && !under && inner - name - 18 - wide(counts, small) >= 220
+    const x =
+      box.x + pad + 12 + (after ? name + 6 + wide(counts, small) : Math.max(name, under ? 48 : 0))
     const slot = box.h - 2 * pad - gap - deep
     return {
       box,
-      title: { x: box.x + pad + 2, y: box.y + pad + deep / 2, size: title },
-      says: null,
+      title: { x: left, y: under ? mid - small * 1.12 : mid, size: title },
+      says: under
+        ? { lines: rows1, x: left, y: mid + small * 0.2, size: small, step: small * 1.14 }
+        : after
+          ? { lines: [counts], x: left + name + 8, y: mid + 1, size: small, step: 0 }
+          : null,
       picture: null,
       rule: rect(x, box.y + pad, box.x + box.w - pad - x, deep),
       how: job.ways.some(
@@ -123,7 +147,9 @@ function cardOf(box: Rect, job: Job, card: Card): CardPlan {
   return {
     box,
     title: { x: box.x + pad + 3, y: box.y + pad + title * 0.56, size: title },
-    says: lines.length ? { y: box.y + top + step * 0.56, size, step } : null,
+    says: lines.length
+      ? { lines, x: box.x + pad + 3, y: box.y + top + step * 0.56, size, step }
+      : null,
     picture: picture.w >= 66 && picture.h >= 44 ? picture : null,
     rule,
     how: narrow ? 'two' : 'one',
@@ -147,9 +173,13 @@ function homesOf(area: Rect): Rect[] {
 }
 function sliderOf(box: Rect, last: number): Slider {
   const knob = Math.min(24, box.w / 14)
+  const size = Math.min(16, Math.max(13, box.h * 0.15))
+  const axis = box.x + 8
   return {
     box,
-    from: box.x + 32,
+    size,
+    axis,
+    from: axis + wide(SIGN.axis, size) + 7 + wide('1', size) / 2,
     to: box.x + box.w - 32,
     rail: box.y + box.h * 0.54,
     numbers: box.y + box.h - Math.max(13, box.h * 0.15),

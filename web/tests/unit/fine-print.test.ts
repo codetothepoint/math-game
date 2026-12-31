@@ -110,7 +110,7 @@ describe('crossing off (FP-03)', () => {
       expect(strokes).toHaveLength(1 + tagsOf(b, part).length)
       for (const s of strokes) {
         const next = drawn.slice(drawn.indexOf(s) + 1).filter((n) => n.tagName === 'text')
-        const price = next.find((n) => /\d/.test(n.textContent))
+        const price = next.find((n) => /^[^a-z]*\d/.test(n.textContent))
         expect(price?.textContent).toMatch(level === 1 ? /^\$?35$/ : /^(× )?1\.\d$/)
         expect(price?.getAttribute('fill')).not.toBe('#fff')
         expect(price?.closest('g[opacity]')).toBeNull()
@@ -272,7 +272,8 @@ describe('the result (§3)', () => {
     const g = play(first(1), ['screen'])
     expect(g.line()).toBe(RESULT.each)
     expect(inks(g)).toEqual(expect.arrayContaining(['the new bill', '3 × 20 = 60 off', '$595']))
-    expect(inks(g)).not.toContain('goal')
+    // What is needed is there in gold, and "goal" is only on the strip's flag.
+    expect(inks(g).filter((t) => t === 'goal')).toHaveLength(1)
     expect(g.played).toEqual(
       expect.arrayContaining(['chalk', 'flap', 'slide', 'tick', 'bell', 'shine', 'write']),
     )

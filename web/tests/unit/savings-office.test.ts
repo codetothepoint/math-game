@@ -18,7 +18,7 @@ import type { OffersWork, RateWork } from '../../src/stalls/savings-office/work.
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
 import { MEANS } from '../../src/stalls/shop/hollow.ts'
 import { shapeOf } from '../../src/stalls/shop/shop.ts'
-import { viewOf, type Size } from '../culture-stand.ts'
+import { ALL, viewOf, type Size } from '../culture-stand.ts'
 import {
   DIAL,
   giveRibbon,
@@ -530,6 +530,40 @@ describe('three offers (SO-23)', () => {
     expect(seen(ribbon).filter((i) => i.on?.fill === MEANS.goal)).toEqual([])
     expect(ribbon.said()).not.toMatch(/best|first offer is/)
   })
+
+  it('SO-23: the tick is beside the number it is about, on the card and off the calendar, in every window', () => {
+    const r = offers()
+    for (const window of ALL) {
+      const g = start(r, window)
+      expect(text(g)).toContain('for the best offer')
+      // Every dial is right, and the ribbon is on the wrong one: a tick is not for the offer.
+      missSavings(g, r, 1)
+      settle(g)
+      const { cards } = deskOf(planOf(viewOf(window), shapeOf(...window)), r)
+      const ticks = [...g.root.querySelectorAll('#art ellipse[fill="#3f8a72"]')]
+      expect(ticks, window.join('x')).toHaveLength(3)
+      const said = seen(g)
+      ticks.forEach((t, i) => {
+        const [x = 0, y = 0, rx = 0] = ['cx', 'cy', 'rx'].map((a) => Number(t.getAttribute(a)))
+        const c = cards[i]
+        if (!c) throw new Error('no card')
+        const at = `${window.join('x')} ${String(i)}`
+        expect(x - rx, at).toBeGreaterThan(c.box.x + 1)
+        expect(y - rx, at).toBeGreaterThan(c.dial.y + c.dial.r * 0.9)
+        // Next to it, on its right, is what the dial says.
+        const own = said.filter((s) => {
+          const [sx, sy, sw, sh] = s.on?.spot ?? s.spot
+          return sx < x + rx + 8 && sx + sw > x && sy < y + rx && sy + sh > y - rx
+        })
+        expect(
+          own.map((s) => s.words),
+          at,
+        ).toEqual([String(r.offers[i]?.times)])
+        expect((own[0]?.on?.spot[0] ?? 0) - x - rx, at).toBeGreaterThan(2)
+      })
+      g.game.stop()
+    }
+  }, 60_000)
 
   it('has a coin on each calendar for every time it pays', () => {
     for (const r of ROUNDS.pool(4).slice(0, 5) as OffersRound[]) {

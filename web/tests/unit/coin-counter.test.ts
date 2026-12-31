@@ -8,7 +8,7 @@ import { COINS } from '../../src/stalls/coin-counter/view.ts'
 import * as words from '../../src/stalls/coin-counter/words.ts'
 import { keepsTheRules } from '../shop-rules.ts'
 import { standsApart } from '../labels-apart.ts'
-import { kept, open, run, setUp, tidy, WINDOWS } from '../shop-stand.ts'
+import { inkOf, kept, open, run, setUp, tidy, WINDOWS, type Stand } from '../shop-stand.ts'
 
 beforeEach(setUp)
 afterEach(tidy)
@@ -163,6 +163,46 @@ describe('the prize machine', () => {
     g.press(NAME.pennyBack)
     expect(g.key('Submit').node.disabled).toBe(true)
   })
+
+  it('CC-05: the lever pays: a tap on it or a pull down is Submit, and until Submit is live it does nothing', () => {
+    for (const window of Object.values(WINDOWS)) {
+      /** The word under it says where it is. */
+      const lever = (g: Stand): readonly [number, number] => {
+        const art = g.root.getElementById('art')
+        const [left = 0, top = 0, wide = 1] = (art?.getAttribute('viewBox') ?? '')
+          .split(' ')
+          .map(Number)
+        const it = art && inkOf(art).find((i) => i.words === NAME.lever)
+        if (!it) throw new Error('no lever')
+        const k = window[0] / wide
+        return [(it.spot[0] + it.spot[2] / 2 - left) * k, (it.spot[1] - top) * k - 4]
+      }
+      const over = (g: Stand): boolean => g.labels().includes('Next')
+      const g = open(part, { window, kept: kept(1, ROUNDS.fixed[1]) })
+      g.tap(lever(g))
+      run(8)
+      expect(over(g)).toBe(false)
+      g.press(NAME.dime)
+      run(1)
+      const [x, y] = lever(g)
+      // Up is no pull.
+      g.drag([x, y], [x, y - 90])
+      // Nor is one off to the side.
+      g.drag([x, y], [x - 60, y + 40])
+      run(8)
+      expect(over(g)).toBe(false)
+      g.drag([x, y], [x + 4, y + 50])
+      run(8)
+      expect(over(g)).toBe(true)
+
+      const h = open(part, { window, kept: kept(1, ROUNDS.fixed[1]) })
+      h.press(NAME.dime)
+      run(1)
+      h.tap(lever(h))
+      run(8)
+      expect(over(h)).toBe(true)
+    }
+  }, 60_000)
 
   it('says short and over, and draws the price’s line on the tray', () => {
     for (const [pennies, line] of [

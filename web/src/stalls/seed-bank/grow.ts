@@ -1,4 +1,4 @@
-// How a patch grows, and whether it is the one the label describes (specs/stalls/w09-seed-bank.md §3, SB-20). Every number is
+// How a patch grows, and whether it is the one the rule describes (specs/stalls/w09-seed-bank.md §3, SB-20). Every number is
 // a whole one or a fraction of two whole ones all the way, and only what is written beside a patch the player got otherwise is
 // ever rounded.
 import { comma } from '../shop/tens.ts'

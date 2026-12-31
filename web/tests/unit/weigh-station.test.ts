@@ -200,6 +200,65 @@ describe('the road', () => {
       expect(to(g)).toEqual([2000, null, null])
     })
 
+  it('WS-24: a tap on ≈ or on the umbrella says what it means, and moves nothing', () => {
+    for (const window of Object.values(WINDOWS)) {
+      const g = open(part, { window, kept: kept(1, L1) })
+      const all = g.all(/^Tow truck for/)
+      const c = all[1]
+      if (!c) throw new Error('no card')
+      const means = (): boolean => art(g).includes(words.MEANS.about.shown)
+      /** Looks for it from the card's foot up, putting back whatever is taken on the way. */
+      const find = (): readonly [number, number] => {
+        for (let y = c.y + c.h - 6; y > c.y; y -= 6)
+          for (let x = c.x + 4; x < c.x + c.w; x += 8) {
+            g.tap([x, y])
+            run(0.05)
+            if (means()) return [x, y]
+            const [back] = g.all(/^Leave/)
+            back?.node.click()
+          }
+        throw new Error('no sign')
+      }
+      const [x, y] = find()
+      expect(g.all(/^Leave/)).toHaveLength(0)
+      expect(to(g) ?? [null, null, null]).toEqual([null, null, null])
+      // Another touch puts it away, and does what it does.
+      g.tap([c.x + c.w - 10, c.y + 12])
+      run(0.05)
+      expect(means()).toBe(false)
+      expect(g.all(/^Leave/)).toHaveLength(1)
+      g.key(/^Leave/).node.click()
+      g.tap([x, y])
+      run(0.05)
+      expect(means()).toBe(true)
+      // Taking a truck from the keyboard puts it away too.
+      card(g, 0).node.click()
+      run(0.05)
+      expect(means()).toBe(false)
+      // With a tow truck in hand it is a card like any other.
+      g.tap([x, y])
+      run(0.05)
+      expect(means()).toBe(false)
+
+      const h = open(part, { window, kept: at(1, L1, [300, 400, 500]) })
+      settle(h)
+      run(12)
+      expect(art(h)).not.toContain('This truck got away')
+      let found = false
+      for (let yy = 4; yy < window[1] && !found; yy += 12)
+        for (let xx = 4; xx < window[0] && !found; xx += 12) {
+          h.tap([xx, yy])
+          run(0.04)
+          found = art(h).includes('This truck got away')
+        }
+      expect(found).toBe(true)
+      // The next round has nothing up from this one.
+      h.press('Next')
+      run(1)
+      expect(art(h)).not.toContain('got away')
+    }
+  }, 60_000)
+
   it('WS-03: more than one waits in one dip, and either can be taken out of it', () => {
     const g = open(part, { window: WINDOWS.wide, kept: at(4, L4, [3000, 3000, 4000]) })
     g.tap(card(g, 1).middle)

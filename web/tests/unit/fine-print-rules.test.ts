@@ -159,7 +159,7 @@ describe('what a bill comes to', () => {
   it('FP-04, FP-06: glass and labor and a discount are on it as plain numbers, and only extras are chips', () => {
     const EXTRAS = [
       ...['UV filter', 'double pane', 'tint', 'screen', 'haul-away', 'cleanup'],
-      ...['rush', 'pay later', 'cleaning'],
+      ...['rush, on everything', 'pay in 2 years', 'pay in 3 years', 'cleaning'],
     ]
     const met = new Set<string>()
     for (const b of all) {
@@ -173,7 +173,8 @@ describe('what a bill comes to', () => {
       expect(staysOf(b).filter((p) => p === 'glass and labor')).toHaveLength(1)
       expect(tokens.flatMap((t) => t.stays ?? [])).toEqual(staysOf(b))
       for (const t of tokens.filter((x) => x.stays !== null)) {
-        expect([t.kind, t.ink, t.part, t.label]).toEqual(['number', 'ink', null, t.stays])
+        const name = t.stays === 'discount' ? 'discount, on everything' : t.stays
+        expect([t.kind, t.ink, t.part, t.label]).toEqual(['number', 'ink', null, name])
         for (const w of waysOf(b)) expect(isStruck(t, w)).toBe(false)
       }
       for (const t of tagsOf(b)) expect(t.ink === 'ink').toBe(stays(t.part))
@@ -298,8 +299,8 @@ describe('the rounds (§4)', () => {
       'glass and labor, haul-away, windows, UV filter, screen',
       'glass and labor, cleanup, big windows, UV filter, screen, small windows, double pane, tint',
       'haul-away, cleanup, windows, glass and labor, UV filter, screen',
-      'rush, glass and labor, haul-away, windows, UV filter, screen',
-      'haul-away, glass and labor, pay later, years, cleaning',
+      'rush, on everything, glass and labor, haul-away, windows, UV filter, screen',
+      'haul-away, glass and labor, pay in 2 years, years, cleaning',
     ])
     expect(goesOf(first(5))).toBe(132)
   })
@@ -692,7 +693,7 @@ describe('the words', () => {
     expect(LEVELS.map((l) => words.openingOf(first(l)))).toEqual([
       'Cut Wangari’s bill from $655 to $595.',
       'Cut Percy’s bill from $884 to $805.',
-      'Make every bill $15 less.',
+      'Make any house’s bill $15 less.',
       'Cut Sofya’s bill from $720 to $666.',
       'Cut Emmett’s bill from $542 to $410.',
     ])
@@ -779,7 +780,15 @@ describe('the words', () => {
       'Crossed off: screen, 20 dollars at each of 3 windows. 3 times 20 is 60 off. ' +
         'The bill comes to 595 dollars. The goal is 595 dollars.',
     )
+    // What is on everything, and when it is paid, have the names they have on the paper (FP-23, FP-24).
+    expect(words.NAME.button(first(4), 'rush', [])).toBe(
+      'rush, on everything, times 1.2, on the bill',
+    )
     const five = first(5)
+    expect(words.NAME.button(five, 'pay later', [])).toBe(
+      'pay in 2 years, glass and labor times 1.2 to the power 2, on the bill',
+    )
+    expect(words.told(first(3))).toContain('15 dollars less on any house’s bill, for any n.')
     expect(words.cameTo(five, done(five, ['pay later']))).toContain(
       '300 times 1.2 to the power 2 minus 300 is 132 off.',
     )

@@ -505,7 +505,6 @@ export const FESTIVAL: Kind<Job> = {
   keeper: ['hedy', 'Hedy'],
   cast: CAST,
   opening: OPENING,
-  stays: true,
   reads: (j, work) => read(work, j) !== null,
   firstTry: true,
   rounds: ROUNDS,

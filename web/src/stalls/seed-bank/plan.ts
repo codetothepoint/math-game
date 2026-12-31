@@ -103,16 +103,28 @@ export interface Sheet {
   readonly title: { readonly x: number; readonly y: number; readonly size: number }
   /** The rule's left edge and the middle of its letters. */
   readonly goal: { readonly x: number; readonly y: number; readonly size: number }
+  /** Whether the rule has room to say what it gives (SB-05). */
+  readonly gives: boolean
   readonly beds: readonly {
     readonly at: Rect
     readonly name: { readonly x: number; readonly y: number; readonly at: 'start' | 'middle' }
   }[]
   readonly size: number
 }
-export function sheetOf({ paper: p }: Plan, seasons: number, rule: Drawn): Sheet {
+export function sheetOf(
+  { paper: p }: Plan,
+  seasons: number,
+  ruled: (gives: boolean) => Drawn,
+): Sheet {
   const many = seasons + 1
   const small = p.h < 190
+  let gives = true
+  let rule = ruled(true)
   const fit = (most: number, w: number): number => {
+    if (rule.size(13).w > w) {
+      gives = false
+      rule = ruled(false)
+    }
     let s = most
     while (s > 13 && rule.size(s).w > w) s -= 0.5
     return s
@@ -129,6 +141,7 @@ export function sheetOf({ paper: p }: Plan, seasons: number, rule: Drawn): Sheet
     return {
       title: { x: p.x + pad, y: under + head / 2, size: size + 0.5 },
       goal: { x: p.x + pad, y: top + its.up, size: of },
+      gives,
       size,
       beds: Array.from({ length: many }, (_, i) => {
         const y = under + head + i * high
@@ -149,6 +162,7 @@ export function sheetOf({ paper: p }: Plan, seasons: number, rule: Drawn): Sheet
   return {
     title: { x: p.x + pad + 2, y, size: size + 0.5 },
     goal: { x: p.x + pad + 2 + named, y, size: of },
+    gives,
     size,
     beds: cols.map((at) => ({ at, name: { x: at.x + at.w / 2, y: at.y - 10, at: 'middle' } })),
   }

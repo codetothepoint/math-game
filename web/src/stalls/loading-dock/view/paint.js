@@ -589,7 +589,9 @@ function showHow(c, M, { move, wheel, t }, calm) {
   stroke(c, `M${side} ${from}v${span}m-7 -9l7 10l7 -10`, '#fffaf0', 9)
   stroke(c, `M${side} ${from}v${span}m-7 -9l7 10l7 -10`, '#d9562f', 4.6)
   c.restore()
-  hand(c, Math.min(x, M.right - 46 * k), from + span * go, k, fade)
+  // From the right where there is room, so that it isn't over the lever's word or a wheel's digit.
+  const room = (lever || wheel === M.counter.wheels.length - 1) && x + 62 * k < M.right
+  hand(c, room ? x : Math.min(x, M.right - 46 * k), from + span * go, k, fade, room ? -1.25 : 0)
 }
 /** How far the hand's own lever is down, so that the ball goes with it. */
 export const handPull = (t) => ease(clamp(((t % HAND_MS) / HAND_MS - 0.2) / 0.4, 0, 1))

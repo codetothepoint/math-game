@@ -3,13 +3,14 @@
 // keys and the reactions.
 import { submitAt } from '../../tools/place.ts'
 import { People } from '../../places/hearthbake/people.js'
-import { makeStage, type Edges, type Fit, type Key } from '../../town-games/stage.ts'
+import { makeStage, type Edges, type Fit, type Key, type Point } from '../../town-games/stage.ts'
 import { localDay } from '../shared/day.ts'
 import { plain } from '../bakery/logic/copy.ts'
 import { seededRandom, type RandomSource } from '../shared/random.ts'
 import type { Box } from '../bakery/view/layout.js'
 import { LESSON_MS, lessonPage, type LessonButton } from '../bakery/view/lesson.js'
 import { button, INK, widthOf, wrap } from '../bakery/view/writing.js'
+import { HAND, wayOf, wordsIn, type Way } from './hand.ts'
 import { TESSERA } from '../shared/tool-skin.ts'
 import type { StallGame, StallHost } from '../types.ts'
 import { roomOf, rowAt, rowsOf } from './board.ts'
@@ -180,7 +181,7 @@ export function openShop<R extends Round>(
       save()
       drawButtons()
       // A job that stays may have come to need something else first.
-      if (kind.stays && line !== opening()) {
+      if (line !== opening()) {
         line = opening()
         drawLine()
       } else if (place?.board) drawLine()
@@ -197,15 +198,15 @@ export function openShop<R extends Round>(
       stage.wake()
     },
     say: stage.say,
+    submit,
   }
   const game = kind.make(shop)
   const opening = (): string => game.opening?.() ?? kind.opening
-  /** SH-01: the opening line and the hand have done their work. */
+  /** SH-01: the hand has done its work. */
   function begun(): void {
     fresh = 0
     if (moved || phase !== 'play') return
     moved = everMoved = true
-    if (line === opening() && !place?.board && !kind.stays) lineG.style.opacity = '0'
   }
 
   function begin(next: Play, work: unknown, left = false): void {
@@ -321,8 +322,7 @@ export function openShop<R extends Round>(
     if (words) stage.say([before, words + stop, job].filter(Boolean).join(' '))
   }
   function drawLine(): void {
-    lineG.style.opacity =
-      line && (place?.board || kind.stays || !(moved && line === opening())) ? '1' : '0'
+    lineG.style.opacity = line ? '1' : '0'
     if (place?.board) {
       drawBoard(place, place.board)
       return
@@ -336,7 +336,7 @@ export function openShop<R extends Round>(
       sayAt(place)
       return
     }
-    const b = bubble()
+    const b = overSubmit(bubble())
     let size = shape === 'wide' ? 18 : 20
     let rows = wrap(line, b.w - 26, size)
     const tooBig = (): boolean => rows.length > b.rows || rows.length * size * 1.22 + 20 > b.h
@@ -344,7 +344,7 @@ export function openShop<R extends Round>(
     const w = Math.min(b.w, Math.max(...rows.map((r) => widthOf(r, size, 700))) + 34)
     const h = rows.length * size * 1.22 + 20
     const x = shape === 'wide' ? b.x + (b.w - w) / 2 : b.x
-    const y = shape === 'wide' ? b.y : b.y + Math.max(0, (b.h - h) / 2)
+    const y = shape === 'wide' ? b.y : b.y + (b.h - h) / (b.h > h ? 2 : 1)
     const tail =
       shape === 'wide'
         ? `M${f(x + w / 2 - 12)} ${f(y + h - 2)}l8 17l12 -17`
@@ -360,9 +360,19 @@ export function openShop<R extends Round>(
         .join('')
   }
   const f = (v: number): string => v.toFixed(1)
+  /** Where Submit is, or would be. */
+  const submitBox = (): Box =>
+    place ? pixels(place.buttons.submit) : submitAt(now.W, now.H, now.safe, 54, 164)
+  /** SH-30: how low the keeper's words may go in a place of theirs: to its foot, or to Submit where that is over it. */
+  function lowest(b: Box): number {
+    const send = submitBox()
+    const beside = b.x + b.w <= send.x || b.y + b.h / 3 >= send.y
+    return beside ? Infinity : send.y - 1
+  }
+  const overSubmit = <T extends Box>(b: T): T => ({ ...b, h: Math.min(b.h, lowest(b) - b.y) })
   /** The same, for a shop that says where its keeper's words go. */
   function sayAt({ say }: Place): void {
-    const b = pixels(say)
+    const b = overSubmit(pixels(say))
     const { dp } = layoutNow().view
     const { ink, paper } = { ink: INK, paper: '#fffdf4', ...kind.skin }
     let size = say.size / dp
@@ -391,7 +401,10 @@ export function openShop<R extends Round>(
         : say.tail === 'right'
           ? b.x + b.w - w
           : within(tx - w / 2, b.x, b.x + b.w - w)
-    const y = say.tail === 'down' ? b.y + b.h - h : within(ty - h / 2, b.y, b.y + b.h - h)
+    const y =
+      say.tail === 'down'
+        ? b.y + b.h - h
+        : Math.min(lowest(b) - h, within(ty - h / 2, b.y, b.y + b.h - h))
     // From the side of the bubble to a point on the way to the keeper.
     const [ex, ey] = [within(tx, x + 26, x + w - 26), within(ty, y + 20, y + h - 20)]
     const tail =
@@ -759,25 +772,41 @@ export function openShop<R extends Round>(
   // ── the first move (SH-01) ──
   let ghostT = 0
   let ghostOn = false
-  const hand =
-    '<path d="M-7 14V-14a6.5 6.5 0 0 1 13 0V3l12 3q7 2 6 9l-3 14q-2 9 -11 9H4q-6 0 -10 -5L-19 18q-3 -5 1 -8t9 0z" fill="#fffdf4" stroke="#2b2230" stroke-width="3" stroke-linejoin="round"/><path d="M6 4v9M13 6v8" stroke="#2b2230" stroke-width="2.4" stroke-linecap="round"/>'
+  /** SH-01a: which side it comes from, found again as it starts over and as anything moves. */
+  let handAt: { key: string; way: Way } | null = null
+  function handWay(a: Point, b: Point): Way {
+    const [from, to] = [
+      { x: px(a.x), y: py(a.y) },
+      { x: px(b.x), y: py(b.y) },
+    ]
+    const { W, H } = now
+    const key = [from.x, from.y, to.x, to.y, W, H].map(f).join(' ')
+    if (handAt?.key !== key) {
+      const { left, top } = box.getBoundingClientRect()
+      const words = [art, lineG].flatMap((g) => wordsIn(g, { x: left, y: top }))
+      handAt = { key, way: wayOf(from, to, words, { x: 0, y: 0, w: W, h: H }) }
+    }
+    return handAt.way
+  }
   function ghost(dt: number): boolean {
     const path = !everMoved && phase === 'play' && !covered() ? (game.hint?.() ?? null) : null
     if (!path) {
       if (ghostOn) ghostG.innerHTML = ''
       ghostOn = false
+      handAt = null
       return false
     }
     ghostOn = true
+    if (ghostT + dt >= 2.8 || ghostT < -0.5) handAt = null
     ghostT = (ghostT + dt) % 2.8
     const t = host.calm ? 0 : ghostT
     const k = Math.min(1, Math.max(0, t / 1.5))
     const e = k * k * (3 - 2 * k)
-    const [a, b] = path
-    const [x, y] = [px(a.x + (b.x - a.x) * e), py(a.y + (b.y - a.y) * e)]
+    const { from, to, turn } = handWay(...path)
+    const [x, y] = [from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e]
     const seen = host.calm ? 1 : Math.min(1, Math.max(0, (t + 0.5) * 3), Math.max(0, (2.3 - t) * 3))
     // With reduce motion on it is a still arrow, from the thing to where it goes (SH-34, as BK-111).
-    const [ax, ay, bx, by] = [px(a.x), py(a.y), px(b.x), py(b.y)]
+    const [ax, ay, bx, by] = [from.x, from.y, to.x, to.y]
     const way = Math.atan2(by - ay, bx - ax)
     const tip = (d: number): string =>
       `${f(bx + Math.cos(way + d) * 16)} ${f(by + Math.sin(way + d) * 16)}`
@@ -785,7 +814,7 @@ export function openShop<R extends Round>(
       host.calm && Math.hypot(bx - ax, by - ay) > 1
         ? `<path d="M${f(ax)} ${f(ay)}L${f(bx)} ${f(by)}M${tip(2.6)}L${f(bx)} ${f(by)}L${tip(-2.6)}" fill="none" stroke="#2b2230" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>`
         : ''
-    ghostG.innerHTML = `${arrow}<g transform="translate(${f(x)} ${f(y + 16)}) scale(.95)" opacity="${f(seen)}">${hand}</g>`
+    ghostG.innerHTML = `${arrow}<g transform="translate(${f(x)} ${f(y)}) rotate(${String(turn)})" opacity="${f(seen)}">${HAND}</g>`
     return !host.calm
   }
 
@@ -957,6 +986,7 @@ export function openShop<R extends Round>(
     },
     up(p, far) {
       if (phase === 'play') game.finger.up(p, far)
+      else if (phase === 'done' && !far) game.asks?.(p)
     },
     cancel() {
       if (phase === 'play') game.finger.cancel?.()

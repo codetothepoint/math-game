@@ -101,13 +101,15 @@ export interface ShopGame<R extends Round> {
   /** Settles the round: nothing after this changes what it was. */
   submit(): Judged
   readonly finger: Finger
+  /** A tap once the round is over: something in the scene may say what it means. */
+  asks?(p: Point): void
   /** The window changed: put everything where it goes. */
   layout(): void
   /** Runs while it answers true. */
   frame?(dt: number, t: number): boolean
   /** SH-01: where the first move goes from and to. The same place twice: the hand rests there, and has no arrow of its own. */
   hint?(): readonly [Point, Point] | null
-  /** The round's own opening line, where it isn't the shop's. One that `stays` may change with what the player has made. */
+  /** The round's own opening line, where it isn't the shop's. It may change with what the player has made. */
   opening?(): string
   /** What the round is for, in a line, where the shop has a board for it (`Place.board`). */
   goal?(): readonly Bit[]
@@ -135,6 +137,8 @@ export interface Shop {
   changed(): void
   /** They have picked something up: the line has done its work, though nothing is made yet. */
   begun(): void
+  /** The same as a press on Submit, for something in the scene that does what Submit does. */
+  submit(): void
   play(effect: Effect, step?: number): void
   /** Who else is in the shop, besides the keeper. */
   people(folk: readonly Person[]): void
@@ -159,8 +163,6 @@ export interface Kind<R extends Round> {
   /** Only a first try at a round counts: Again after a miss counts for nothing. */
   readonly firstTry?: boolean
   readonly opening: string
-  /** The opening line is the job itself, and stays there until Submit. */
-  readonly stays?: boolean
   readonly rounds: Rounds<R>
   readonly learn: Lessons
   /** TS-57: what it is for in the real world. The shop's place and skin then have what it needs. */
