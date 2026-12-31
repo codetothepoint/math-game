@@ -17,6 +17,8 @@ const HOLD = 0.36
 const NEXT = 0.13
 /** Between two trays, where there are two. */
 const GAP = 16
+/** How wide its words are, and the sum on the strip, in letters' sizes. */
+const [PAID, DOLLAR, SUM] = [1.9, 2.55, 10.6]
 
 /** Where everything is. `many` is how many dollar trays the machine has: two when the price is over a dollar. */
 function plan(at: Layout, many: number) {
@@ -74,6 +76,9 @@ function plan(at: Layout, many: number) {
     price = { ...price, w: m.w * 0.46 }
     strip = { x: m.x + m.w * 0.46 + 10, y: m.y + 5, w: m.w * 0.54 - 10, h: 68 }
   }
+  // CC-04: what the strip is for is written at its start where that leaves the sum room enough, and over it elsewhere.
+  const paid = label * PAID + 20
+  const above = (w: number): boolean => (w - paid) / SUM < 14 * view.dp
   let tray: Rect
   let works: Rect
   if (side === column) {
@@ -81,7 +86,7 @@ function plan(at: Layout, many: number) {
     const x = m.x + trays + 18
     const w = m.x + m.w - x
     price = { x, y: m.y, w, h: 128 }
-    strip = { x, y: m.y + 142, w, h: 66 }
+    strip = { x, y: m.y + 134 + (above(w) ? name : 8), w, h: 66 }
     works = { x, y: strip.y + strip.h + 12, w, h: m.y + m.h - strip.y - strip.h - 12 }
   } else if (side === beside) {
     const room = m.w - col - 16
@@ -97,6 +102,7 @@ function plan(at: Layout, many: number) {
     tray = { x: m.x + (m.w - trays) / 2, y: price.y + priceH + 12 + name, w: trays, h: side }
     works = { x: m.x, y: tray.y + side + 12 + spare / 2, w: m.w, h: 72 }
   }
+  if (side !== column && above(strip.w)) strip = { ...strip, y: m.y + 24, h: 58 }
   // The crank, and the door a prize comes out of: one over the other, or side by side.
   const flat = works.w > works.h * 1.6
   const crank: Point = flat
@@ -107,27 +113,35 @@ function plan(at: Layout, many: number) {
     : { x: works.x, y: works.y + works.h - 68, w: works.w, h: 66 }
   // The purse's two heaps, side by side where it is wide enough.
   const inner: Rect = { x: purse.x + 20, y: purse.y + 24, w: purse.w - 40, h: purse.h - 42 }
+  const unit = Math.max(19, 13.2 * view.dp)
+  const under = !tall || low
+  const mark = under
+    ? { w: Math.max(62, unit * DOLLAR + 15), h: unit + 61 }
+    : { w: unit * DOLLAR + 90, h: 64 }
+  /** How far a mark that is beside its heap leans out over the purse's side. */
+  const lean = Math.max(0, mark.w - 58) * 0.6
   const heap = (s: Sort): Rect =>
     tall
       ? {
-          x: inner.x + (s === 'dimes' ? 0 : inner.w * 0.42) + (low ? 54 : 0),
+          x: inner.x + (s === 'dimes' ? 0 : inner.w * 0.42) + (low ? mark.w - 2 : 0),
           y: inner.y + (low ? 0 : 58),
-          w: inner.w * (s === 'dimes' ? 0.38 : 0.57) - (low ? 54 : 0),
+          w: inner.w * (s === 'dimes' ? 0.38 : 0.57) - (low ? mark.w - 2 : 0),
           h: inner.h - (low ? 0 : 58),
         }
       : {
-          x: inner.x + 58,
+          x: inner.x + mark.w - lean,
           y: inner.y + (s === 'dimes' ? 0 : inner.h * 0.44),
-          w: inner.w - 58,
+          w: inner.w - mark.w + lean,
           h: inner.h * (s === 'dimes' ? 0.4 : 0.56),
         }
   /** CC-01: the mark each sort of coin has, on a tab in the purse: over its heap, or beside it. */
   const tab = (s: Sort): Rect => {
     const h = heap(s)
-    if (low) return { x: h.x - 62, y: h.y + h.h / 2 - 32, w: 56, h: 64 }
+    const y = h.y + (h.h - mark.h) / 2
+    if (low) return { ...mark, x: h.x - mark.w - 6, y }
     return tall
-      ? { x: h.x + h.w / 2 - 34, y: inner.y - 14, w: 68, h: 64 }
-      : { x: inner.x - 8, y: h.y + h.h / 2 - 32, w: 58, h: 64 }
+      ? { ...mark, x: h.x + (h.w - mark.w) / 2, y: inner.y - 14 }
+      : { ...mark, x: h.x - mark.w - 8, y }
   }
   const u = side / 10
   /** CC-02: column `i` of the trays, ten to a dollar. */
@@ -144,6 +158,10 @@ function plan(at: Layout, many: number) {
   }
   return {
     tab,
+    unit,
+    under,
+    above: above(strip.w),
+    paid,
     shelf,
     machine,
     price,
@@ -402,10 +420,13 @@ function make(shop: Shop): ShopGame<Price> {
   }
   /** CC-04: what is in it, and at the end the sum in hundredths. */
   function drawStrip(): void {
-    const s = p().strip
-    const [x, y] = [s.x + s.w / 2, s.y + s.h / 2 - 1]
+    const at = p()
+    const s = at.strip
+    // Its name is at its start, or over it.
+    const start = at.above ? 0 : at.paid
+    const [x, y] = [s.x + (s.w + start) / 2, s.y + s.h / 2 + 1]
     const parts: string[] = []
-    const size = Math.min(29, s.w / 10.6)
+    const size = Math.min(29, (s.w - start) / SUM, s.h / 2.14)
     const term = (k: number, n: number, d: number): void => {
       parts.push(frac(x + k * size, y, [n, d], size, '#1463a8'))
     }
@@ -433,6 +454,13 @@ function make(shop: Shop): ShopGame<Price> {
         { fill: '#fffaf0', ink: '#8a5426', w: 4 },
       ) +
       path(`M${String(s.x)} ${String(s.y + 5)}${wave}`, { ink: '#e6d3b0', w: 2.5 }) +
+      sign(
+        s.x + (at.above ? s.w / 2 : at.paid / 2),
+        at.above ? s.y - 5 - at.label * 0.48 : y,
+        NAME.strip,
+        at.label,
+        '#6b4409',
+      ) +
       parts.join('')
   }
   function drawPurse(): void {
@@ -461,7 +489,11 @@ function make(shop: Shop): ShopGame<Price> {
       const b = at.tab(s)
       html +=
         box(b.x, b.y, b.w, b.h, 10, { fill: '#fffaf0', ink: '#43203f', w: 4 }) +
-        frac(b.x + b.w / 2, b.y + b.h / 2, [1, s === 'dimes' ? 10 : 100], 24)
+        (at.under
+          ? frac(b.x + b.w / 2, b.y + 30, [1, s === 'dimes' ? 10 : 100], 24) +
+            sign(b.x + b.w / 2, b.y + 59 + at.unit * 0.42, NAME.part, at.unit)
+          : frac(b.x + 37, b.y + b.h / 2, [1, s === 'dimes' ? 10 : 100], 24) +
+            sign(b.x + b.w - 11 - (at.unit * DOLLAR) / 2, b.y + b.h / 2, NAME.part, at.unit))
     }
     purseG.innerHTML = html
     for (const s of SORTS) {

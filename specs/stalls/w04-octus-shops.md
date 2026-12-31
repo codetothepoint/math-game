@@ -28,7 +28,7 @@ None of them uses the equation board (`specs/equation-building.md`): the player'
 - SH-06: **Then why.** The scene settles into a picture of why it came out so, with the math written beside it. It stays until the player goes on.
 - SH-07: **Next** starts another round, and **Again** beside it plays the same one from the start, as BK-36 and BK-141 have it. Both are there once the result has played.
 - SH-08: The chevron leaves from any step, and an unfinished round comes back as it was (GF-10). On a later day it is put away (BK-140).
-- SH-09: **The whole is in sight.** Wherever a shop shows a part of something, the whole it is a part of is drawn with it, marked in the same parts: the trough to its last pound, the dollar to its last penny, the glass jug of the Juice Stand, which is one whole. A part shown by itself looks like a whole, and says something that isn't so.
+- SH-09: **The whole is in sight.** Wherever a shop shows a part of something, the whole it is a part of is drawn with it, marked in the same parts: the trough to its last pound, the dollar to its last penny, the measuring cup of the Juice Stand, which is one whole cup. A part shown by itself looks like a whole, and says something that isn't so.
 
 ## 3. Levels
 - SH-10: Every shop has five challenge levels, never shown (TS-28). A level's first round is fixed and shows what is new in it (TS-29); after that, rounds are drawn at random, never the same one twice running, and never run out (TS-13).

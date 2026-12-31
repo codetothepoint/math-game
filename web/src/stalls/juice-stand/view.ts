@@ -1,4 +1,4 @@
-// The Juice Stand up close (specs/stalls/w04-juice-stand.md): a clay jug nobody can see into, a glass one to pour from, and a
+// The Juice Stand up close (specs/stalls/w04-juice-stand.md): a clay jug nobody can see into, a measuring cup to pour from, and a
 // customer whose glass holds exactly the order.
 import { People } from '../../places/hearthbake/people.js'
 import { box, INK, oval, path, pigeon } from '../../town-games/draw.ts'
@@ -9,7 +9,7 @@ import { frac, fracWide, GIVEN, MADE, mixed, move, plaque, sign, table } from '.
 import { listed, said, saidMixed } from '../shop/say.ts'
 import { art } from './lessons.ts'
 import { holds, judge, most, ROUNDS, type Order } from './rounds.ts'
-import { LESSONS, LET_OUT, NAME, OPENING, RESULT } from './words.ts'
+import { LABEL, LESSONS, LET_OUT, NAME, OPENING, RESULT } from './words.ts'
 
 const JUICE = ['#ff9a3d', '#e0405a'] as const
 const MANGO = '#fbc531'
@@ -27,6 +27,8 @@ const FOLK = [
 ]
 /** Between one part and the next while the jug is held (JC-02), in seconds. */
 const GLUG = 0.46
+/** How wide the names are, in letters' sizes. */
+const LONG = { have: 4.25, pour: 4.15, let: 4.8, want: 4.55, whole: 2.4 } as const
 
 function plan(at: Layout) {
   const { play, corner, shape, view } = at
@@ -36,12 +38,13 @@ function plan(at: Layout) {
   const top = wide ? base - 46 : base - 60
   const w = wide ? Math.min(play.w, 1080) : play.w
   const x0 = play.x + (play.w - w) / 2
+  const small = Math.max(21, 13.2 * view.dp)
   const slip = {
     // To the right of the clay jug, and drawn over the glass one, so that the order can be read while it pours.
     x: tall ? x0 + 4 : wide ? x0 + w - 550 : x0 + w / 2 - 270,
     y: play.y + 6,
     w: tall ? w - 8 : 540,
-    h: 108,
+    h: 96 + small,
   }
   // Up on end there is room for a second counter behind the first, where the customer waits.
   const under = slip.y + slip.h
@@ -51,6 +54,7 @@ function plan(at: Layout) {
   return {
     base,
     top,
+    small,
     slip,
     clay: { x: x0 + w * (tall ? 0.28 : 0.22), h: high, w: Math.min(high * 0.9, w * 0.42) },
     glass: { x: x0 + w * (tall ? 0.72 : 0.53), h: high * 0.82, w: Math.min(high * 0.52, w * 0.25) },
@@ -97,13 +101,17 @@ function glassJug(
   parts: number,
   colour: string,
   tip: number,
+  small: number,
 ): string {
   const [x, u] = [w / 2, (h - 16) / jug]
   const turn = -62 * tip
   const body = `M${String(-x)} ${String(-h)}L${String(-x + 6)} -8Q${String(-x + 7)} 0 ${String(-x + 15)} 0H${String(x - 15)}Q${String(x - 7)} 0 ${String(x - 6)} -8L${String(x)} ${String(-h)}Z`
   let marks = ''
+  // JC-01: the top one says how much the whole of it is.
+  const named = small * LONG.whole
+  const top = Math.min(w * 0.5, w - named - 24)
   for (let i = 1; i <= jug; i++)
-    marks += `M${String(-x + 5)} ${(-6 - i * u).toFixed(1)}h${String(i === jug ? w * 0.5 : w * 0.3)}`
+    marks += `M${String(-x + 5)} ${(-6 - i * u).toFixed(1)}h${(i === jug ? top : w * 0.3).toFixed(1)}`
   // While it is tipped what is in it runs to the lip: how much is left shows when it stands again.
   const full = -6 - parts * u
   const level = parts > 0 ? lerp(full, -h * 0.52, tip) : 40
@@ -121,8 +129,15 @@ function glassJug(
     `<clipPath id="jug-in"><path d="${body}"/></clipPath><g clip-path="url(#jug-in)">` +
     `<g transform="rotate(${(-turn * 0.72).toFixed(1)} 0 ${level.toFixed(1)})">${box(-w * 2, level, w * 4, h * 2, 0, { fill: colour, w: 0 })}${path(`M${String(-w * 2)} ${level.toFixed(1)}h${String(w * 4)}`, { ink: 'rgba(255,255,255,.7)', w: 5 })}</g></g>` +
     path(marks, { ink: '#3b6f86', w: 4 }) +
-    path(`M${String(x - 16)} ${String(-h * 0.86)}V${String(-h * 0.35)}`, { ink: '#ffffff', w: 6 }) +
+    path(`M${String(x - 16)} ${String(-h * 0.78)}V${String(-h * 0.35)}`, { ink: '#ffffff', w: 6 }) +
     path(body, { ink: '#3b6f86', w: 5 }) +
+    sign(
+      -x + 11 + top + named / 2,
+      -h + Math.max(10, 5 + small * 0.36),
+      LABEL.whole,
+      small,
+      '#1f4152',
+    ) +
     path(
       `M${String(-x - 12)} ${String(-h - 4)}Q${String(-x)} ${String(-h - 3)} ${String(-x + 8)} ${String(-h + 10)}`,
       { ink: '#3b6f86', w: 6 },
@@ -228,45 +243,59 @@ function make(shop: Shop): ShopGame<Order> {
       (at.back ? table(at.back, at.board.y + 10, '#ffe7bf', '#ffb566', '#7a360b') : '') +
       table(at.board, shape === 'wide' ? 0 : view.bottom + 20, '#fbd9a4', '#ff9a3d', '#7a360b')
   }
-  /** The order: what is in, the blank, and what there should be. */
+  /** The order: what is in, the blank, and what there should be, each with what it is under it (JC-01). */
   function drawSlip(): void {
     const o = order
     if (!o) return
-    const { slip: s } = p()
+    const { slip: s, small } = p()
     const y = s.y + 47
     const widthOf = (n: number): number => (n > o.jug ? 74 : fracWide(n, o.jug, 37))
     const amount = (x: number, n: number, fill = GIVEN): string =>
       n === o.jug ? frac(x, y, [n, o.jug], 37, fill) : mixed(x, y, n, o.jug, 37, fill)
     const blank = 78
-    const all = o.have.reduce((w, n) => w + widthOf(n) + 44, 0) + blank + 44 + widthOf(o.want)
-    const k = Math.min(1, (s.w - 40) / all)
-    let x = 0
+    const yours = o.way === 'in' ? 'pour' : 'let'
+    const have = o.have.reduce((w, n) => w + widthOf(n) + 44, -44)
+    // No nearer to each other than their names have room for.
+    const apart = (a: keyof typeof LONG, b: keyof typeof LONG, wide: number): number =>
+      Math.max(44, (small * (LONG[a] + LONG[b])) / 2 + 14 - (wide + blank) / 2)
+    const [g1, g2] = [apart('have', yours, have), apart(yours, 'want', widthOf(o.want))]
+    const all = have + g1 + blank + g2 + widthOf(o.want)
+    const left = s.x + (s.w - all) / 2
+    const name = s.y + 89 + small * 0.5
+    let x = left
     let html = ''
     o.have.forEach((n, i) => {
       if (i) html += sign(x - 22, y, '+', 38)
       const w = widthOf(n)
-      html +=
-        amount(x + w / 2, n) +
-        path(`M${(x + w / 2).toFixed(1)} ${String(s.y + s.h - 21)}q-10 13 0 15q10 -2 0 -15Z`, {
-          fill: JUICE[i] ?? JUICE[0],
-          w: 2.5,
-        })
+      html += amount(x + w / 2, n)
       x += w + 44
     })
-    html += sign(x - 22, y, o.way === 'in' ? '+' : '-', 37)
+    x = left + have
+    if (o.have.length > 1)
+      html += path(`M${left.toFixed(1)} ${String(s.y + 85)}v4H${x.toFixed(1)}v-4`, {
+        ink: '#a58f7a',
+        w: 3,
+      })
+    html += sign(left + have / 2, name, LABEL.have, small)
+    html += sign(x + g1 / 2, y, o.way === 'in' ? '+' : '-', 37)
+    x += g1
     html +=
-      box(x + 2, s.y + 8, blank - 4, s.h - 30, 12, {
+      box(x + 2, s.y + 8, blank - 4, 78, 12, {
         fill: poured ? '#e3f1fb' : '#fff',
         ink: MADE,
         w: 3.5,
         more: poured ? '' : 'stroke-dasharray="8 7"',
-      }) + (poured ? frac(x + blank / 2, y, [poured, o.jug], 37, MADE) : '')
-    x += blank + 44
-    html += sign(x - 22, y, '=', 38) + amount(x + widthOf(o.want) / 2, o.want)
+      }) +
+      (poured ? frac(x + blank / 2, y, [poured, o.jug], 37, MADE) : '') +
+      sign(x + blank / 2, name, LABEL[yours], small, MADE)
+    x += blank
+    html += sign(x + g2 / 2, y, '=', 38)
+    x += g2 + widthOf(o.want) / 2
+    html += amount(x, o.want) + sign(x, name, LABEL.want, small)
     slipG.innerHTML =
       plaque(s.x, s.y, s.w, s.h) +
       oval(s.x + s.w / 2, s.y + 3, 7, 7, { fill: '#e0564a', ink: '#7b1a14', w: 3 }) +
-      `<g transform="translate(${(s.x + (s.w - all * k) / 2).toFixed(1)} ${(y * (1 - k)).toFixed(1)}) scale(${k.toFixed(3)})">${html}</g>`
+      html
   }
   /** The customer's glass: it holds exactly the order. */
   function drawCup(): void {
@@ -378,7 +407,7 @@ function make(shop: Shop): ShopGame<Order> {
     undoKey.name(o.way === 'out' ? NAME.back : NAME.undo)
     undoKey.on(shop.live() && poured > 0)
   }
-  /** What to hold: the glass jug, or the clay jug's tap. */
+  /** What to hold: the measuring cup, or the clay jug's tap. */
   function pourBox(): Rect {
     const { clay, glass, base } = p()
     return order?.way === 'out'
@@ -407,7 +436,7 @@ function make(shop: Shop): ShopGame<Order> {
       jugG.innerHTML = move(
         lip.x + glass.w / 2,
         lip.y + glass.h,
-        glassJug(glass.w, glass.h, o.jug, o.jug - poured, MANGO, k),
+        glassJug(glass.w, glass.h, o.jug, o.jug - poured, MANGO, k, p().small),
       )
 
       const fall = running && poured <= o.jug && (once || holding) && !dry()
@@ -644,7 +673,8 @@ function make(shop: Shop): ShopGame<Order> {
       )
       return {
         right: found.verdict === 'right',
-        line: RESULT[found.verdict],
+        // When it was the player who had to let some out, too much is what they left in.
+        line: RESULT[o.way === 'out' && found.verdict === 'over' ? 'stayed' : found.verdict],
         steps,
         told: NAME.got(amount(got, o.jug)),
       }

@@ -9,7 +9,7 @@ Six hens have come to David's shop, each with a sack, and each wants 3/4 of a po
 
 ## 2. One round
 - BB-01: The order hangs over the trough: `6 × 3/4 = __`. Everybody who is waiting can be seen and counted: hens, goats or pigs, each with a sack that says how much it is to hold. Where there are two kinds of helping there are two kinds of animal.
-- BB-02: The trough is marked in pounds, numbered, and in the helping's parts between them (quarters here). The player drags the gate along it. It clicks from mark to mark, and its flag shows where it is: `4 2/4`. The order fills in with it.
+- BB-02: The trough is marked in pounds, numbered, and in the helping's parts between them (quarters here). "pounds" hangs from the start of the ruler its numbers are on. The player drags the gate along it. It clicks from mark to mark, and its flag shows where it is: `4 2/4`. The order fills in with it.
 - BB-03: **Only the trough moves the gate** **(owner, Dec 26)**: by dragging it, or by a tap on the trough, which brings it there. There is no button for one mark at a time, because pressing it as many times as there are helpings would answer the first level by counting presses. The gate goes by how far the finger has moved, so the finger needn't cover it. Where the marks are too close for a finger, a slow drag moves the gate slower than the finger, and a quick one still crosses the trough in one go. A gate that has rested on a mark stays there if the finger slips a little as it lifts. From a keyboard and a screen reader it goes one mark or one pound at a time, by keys nobody sees (SH-33).
 - BB-04: Submit opens the chute. It is live when the gate isn't at 0, where it starts.
 
@@ -22,7 +22,7 @@ The oats run to the gate. Then one after another each customer takes a helping o
 | **Short** | It runs out. Whoever is last looks into a sack that is part full, or empty | "Not yet. We ran out." |
 | **Over** | Everybody has theirs, and there are oats left. The mice come and have a party | "Not yet. That's too many." |
 
-- BB-10: **Why.** The trough shows the helpings laid end to end, each in its own color, with the total over each as it goes: 3/4, 6/4, 9/4 ... (over every second or third where they are close together, and never under the gate's flag). The last is written both ways if it is a pound or more: `18/4 = 4 2/4`. Everybody jumps for joy. After a miss, the gate's place shows too, with how much was short or left: `1/4 short`. The last total isn't written, and the order's blank is empty again.
+- BB-10: **Why.** The trough shows the helpings laid end to end, each in its own color, with the total over each as it goes: 3/4, 6/4, 9/4 ... (over every second or third where they are close together, and never under the gate's flag). The last is written both ways if it is a pound or more: `18/4 = 4 2/4`. Everybody jumps for joy. After a miss, the gate's place shows too, with how much was short or left, its unit over the word: `1/4 pound short`, `2 pounds left`. The last total isn't written, and the order's blank is empty again.
 
 ## 4. Levels
 | Level | The order | Trough | What is new | First round |
@@ -36,7 +36,7 @@ The oats run to the gate. Then one after another each customer takes a helping o
 - BB-15: The answer is never at the trough's very end, and from level 3 it is a whole number of pounds in at most one round in five.
 
 ## 5. Words
-- BB-20: Opening line: **"Slide the gate so everyone gets just enough"**.
+- BB-20: Opening line: **"Slide the gate. Just enough oats for everyone"**.
 - BB-21: **Learn how** uses a frog's hops along a log, in sevenths:
 
 | Step | Heading | Drawn | Words |
