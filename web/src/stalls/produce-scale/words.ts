@@ -12,8 +12,8 @@ export const LABEL = {
   unit: 'lb',
   pound: '1 pound',
   pounds: '2 pounds',
-  bottom: 'bottom',
-  top: 'top',
+  bottom: 'bottom, heaviest',
+  top: 'top, lightest',
 } as const
 /** Where a crate is in the stack, `at` places up from the bottom one of `of`. */
 const place = (at: number, of: number): string =>
