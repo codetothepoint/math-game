@@ -5,7 +5,7 @@ import { ease, lerp, makeWorldMap } from '../world-map/world-map.js'
 import { findTown, findWorld, WORLDS } from '../../data/worlds.ts'
 import { C, DUSK, SUN, lightUp, newKit } from './look.js'
 import { CAR, DECK, FOOT, HOLLOW, PLAIN, PORT, ROCKS, STOPS, atStop, ground } from './map-land.js'
-import { RAMPS, RISER, RISERS, ROAD, WALK } from './map-roads.js'
+import { PAVED, RAMPS, ROAD, WALK, rise } from './map-roads.js'
 import { CARS, RING, RING_STOPS, SPUR, SPUR_STOPS } from './map-line.js'
 import { scenery } from './map-scenery.js'
 
@@ -34,20 +34,16 @@ export function floorAt(x, z) {
     const [dx, dz] = [x - s.at[0], z - s.at[1]],
       [u, v] = [dx * s.way[0] + dz * s.way[1], dx * s.out[0] + dz * s.out[1]]
     // over the platform, and in a car that stands at it
-    const end = s === STOPS.spaceport ? DECK.half + 1 : DECK.half
-    if (u > -end && u < DECK.half + 1e-6 && v > -0.4 && v < DECK.to) return s.level + 0.01
-  }
-  for (const [a, b] of RISERS) {
-    const [u, v] = [b[0] - a[0], b[1] - a[1]],
-      l = Math.hypot(u, v),
-      t = ((x - a[0]) * u + (z - a[1]) * v) / (l * l),
-      off = Math.abs((x - a[0]) * v - (z - a[1]) * u) / l
-    if (t >= 0 && t <= 1 && off < RISER + 0.03) return lerp(a[2], b[2], t) + 0.01
+    const [a, b] = s.ends
+    if (u > a - (s === STOPS.spaceport ? 1 : 0) && u < b + 1e-6 && v > -0.4 && v < DECK.to)
+      return s.level + 0.01
   }
   for (const { up } of Object.values(RAMPS))
     for (const [a, b, y] of up) if (y && Math.hypot(a - x, b - z) < ROAD) return y + 0.02
   if (Math.hypot(x - PORT.x, z - PORT.z) < PORT.r) return 0.035
-  return Math.max(ground(x, z), PLAIN) + 0.03
+  // a road goes up a little to a platform on the plain
+  const up = rise([x, z])
+  return up ? up + PAVED + 0.01 : Math.max(ground(x, z), PLAIN) + 0.03
 }
 
 export const makeWorld9Map = (host, env) =>

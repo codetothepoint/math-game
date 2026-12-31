@@ -3,11 +3,12 @@
 import * as THREE from 'three'
 import { disc } from '../../drawing/kit.js'
 import { S, blob, hoodoo, rock, scale, strata } from './land.js'
-import { C, cut, drawPour, newKit, pour, ribbon, ring, rnd, smooth } from './look.js'
+import { C, cut, drawPour, lerp, newKit, pour, ribbon, ring, rnd, smooth } from './look.js'
 import {
   CAR,
   CHANNELS,
   DECK,
+  DECKS,
   HOLLOW,
   LIFT,
   PLAIN,
@@ -25,7 +26,7 @@ import {
   inLake,
   shore,
 } from './map-land.js'
-import { CORNERS, RAMPS, RISER, RISERS, ROAD, ROADS, WAYS } from './map-roads.js'
+import { CORNERS, JOINS, PAVED, RAMPS, ROAD, ROADS, WAYS, rise } from './map-roads.js'
 import { LAST, RING, SPUR, SPUR_STOP, WHEEL, masts } from './map-line.js'
 import * as towns from './map-towns.js'
 
@@ -357,55 +358,62 @@ const lay = (k, a, b, y, c) => {
   const at = ([x, z, h = 0]) => [x, h + y, z]
   for (let i = 1; i < a.length; i++) {
     const q = [a[i - 1], a[i], b[i], b[i - 1]].map(at),
-      [u, v] = [q[2], q[3]].map((p, n) => [p[0] - q[n][0], p[2] - q[n][2]])
-    // seen from above, whichever way round it was given
-    k.solid(q, [u[1] * v[0] - u[0] * v[1] > 0 ? [0, 1, 2, 3] : [3, 2, 1, 0]], { flat: 1, c })
+      over = (i, j, l) =>
+        (q[j][2] - q[i][2]) * (q[l][0] - q[i][0]) - (q[j][0] - q[i][0]) * (q[l][2] - q[i][2])
+    // each half is seen from above, whichever way round it was given: in a tight corner the two can differ
+    for (const [i, j, l] of [
+      [0, 1, 2],
+      [0, 2, 3],
+    ])
+      if (Math.abs(over(i, j, l)) > 1e-9)
+        k.solid(q, [over(i, j, l) > 0 ? [i, j, l] : [l, j, i]], { flat: 1, c })
   }
 }
 /**
  * Some roads: first the edging of all of them and then the paving, so that where two of them meet nothing crosses the way between
- * them. high: how high each point of a road's middle is.
+ * them. high: how high a road is at a place, or at a point of its middle.
  */
-function pave(k, roads, y, high = () => 0) {
-  for (const [part, up, c] of [
-    ['edge', 0, C.pathL],
-    ['pave', 0.007, C.path],
+function pave(k, roads, high) {
+  for (const [part, y, c] of [
+    ['edge', PAVED - 0.007, C.pathL],
+    ['pave', PAVED, C.path],
   ])
     for (const r of roads) {
-      const [a, b] = r[part].map((side) => side.map((p, i) => [...p, high(r, i)]))
-      lay(k, a, b, y + up, c)
-      for (const m of r.mouths) lay(k, m[part], m.base, y + up, c)
+      const at = (p, i) => [...p, high(r, p, i)],
+        [a, b] = r[part].map((side) => side.map(at))
+      lay(k, a, b, y, c)
+      for (const m of r.mouths) lay(k, ...[m[part], m.base].map((l) => l.map((p) => at(p))), y, c)
     }
 }
-/** A road up a rock's side: its bank is cut through the same layers as everything here. */
-function ledge(k, line, sides) {
+/** The outer side of a road up a rock: its bank is cut through the same layers as everything here. */
+function ledge(k, side, high, e) {
   const open = ([x, y, z]) => ground(x, z) < y - 0.1
-  sides.forEach((side, e) => {
-    const edge = side.map(([x, z], i) => [x, line[i][2], z])
-    for (let i = 1; i < edge.length; i++) {
-      const [a, b] = [edge[i - 1], edge[i]]
-      // on the plain, or on the rock: nothing below it is seen
-      if (Math.max(a[1], b[1]) < 0.01 || (a[1] > 1 && !open(a) && !open(b))) continue
-      for (const [y0, y1, c] of strata(PLAIN, Math.max(a[1], b[1]) + 0.01)) {
-        const at = (p, y) => [p[0], Math.min(y, p[1]), p[2]],
-          q = [at(a, y0), at(b, y0), at(b, y1), at(a, y1)]
-        k.solid(q, [e ? [0, 1, 2, 3] : [3, 2, 1, 0]], { flat: 1, c })
-        if (y1 < Math.min(a[1], b[1])) k.seg(q[3], q[2], S.ink, 0.5)
-      }
-      if (Math.min(a[1], b[1]) > 0.02)
-        k.seg([a[0], a[1] + 0.012, a[2]], [b[0], b[1] + 0.012, b[2]], S.ink, 0.7)
+  const edge = side.map((p, i) => [p[0], high(p, i), p[1]])
+  for (let i = 1; i < edge.length; i++) {
+    const [a, b] = [edge[i - 1], edge[i]]
+    // on the plain, or on the rock: nothing below it is seen
+    if (Math.max(a[1], b[1]) < 0.01 || (a[1] > 1 && !open(a) && !open(b))) continue
+    for (const [y0, y1, c] of strata(PLAIN, Math.max(a[1], b[1]) + 0.01)) {
+      const at = (p, y) => [p[0], Math.min(y, p[1]), p[2]],
+        q = [at(a, y0), at(b, y0), at(b, y1), at(a, y1)]
+      k.solid(q, [e ? [0, 1, 2, 3] : [3, 2, 1, 0]], { flat: 1, c })
+      if (y1 < Math.min(a[1], b[1])) k.seg(q[3], q[2], S.ink, 0.5)
     }
-  })
+    if (Math.min(a[1], b[1]) > 0.02)
+      k.seg([a[0], a[1] + 0.012, a[2]], [b[0], b[1] + 0.012, b[2]], S.ink, 0.7)
+  }
 }
 function roads(k) {
   // the ways up begin on the plain, and so are part of it there
   const ups = Object.values(RAMPS)
-  pave(k, [...Object.values(WAYS), ...ups], 0.006, (r, i) => r.up?.[i][2] ?? 0)
-  for (const { up, on, edge, top } of ups) {
-    ledge(k, up, edge)
-    // its first yards on top are still outside the rock
-    ledge(k, on, top.edge)
-    pave(k, [top], 0.006, (_, i) => on[i][2])
+  pave(k, [...Object.values(WAYS), ...ups], (r, p, i) => (r.up ? (r.up[i]?.[2] ?? 0) : rise(p)))
+  for (const { up, edge, top, outer: e } of ups) {
+    ledge(k, edge[e], (_, i) => up[i][2], e)
+    // its first yards on top are still outside the rock, out to the platform
+    const [corner] = top.mouths.filter((m) => m.k === e)
+    ledge(k, top.edge[e], top.high, e)
+    ledge(k, corner.edge, top.high, e)
+    pave(k, [top], (_, p) => top.high(p))
   }
 }
 /** The bed of a stream that ran before the lake sank, and low rocks and balancing rocks around the plain. */
@@ -516,32 +524,88 @@ function mast(k, x, z, y0, y, [ax, az], reach) {
 }
 const wheel = (k, x, y, z) =>
   k.cyl(x, y, z, 0.15, 0.15, 0.05, 12, { c: C.gold, ink: C.goldI, w: 0.7 })
-/** A platform's outline. Its corners by the line are cut back: a car swings out a little as it begins to turn there. */
-const deck = (s) =>
-  [
-    [-0.44, DECK.from],
-    [0.44, DECK.from],
-    [DECK.half, DECK.from + 0.75],
-    [DECK.half, DECK.to],
-    [-DECK.half, DECK.to],
-    [-DECK.half, DECK.from + 0.75],
-  ].map(([u, v]) => atStop(s, u, v))
+/**
+ * A platform, as the one in the Hollow is (growth/stop.js): pale stone with joints across it, gold where the car stands, a rail on
+ * both sides of the way aboard and a bench.
+ */
+function deck(k, id, s, base) {
+  const [a, b] = s.ends,
+    { from, to, gate } = DECK,
+    y = s.level,
+    seat = id === 'data' ? a + 0.5 : b - 0.55,
+    at = (u, v, h = 0) => {
+      const [x, z] = atStop(s, u, v)
+      return [x, y + h, z]
+    }
+  const line = DECKS[id]
+  k.push().rx(-PI / 2)
+  k.slab(
+    line.map(([x, z]) => [x, -z]),
+    base,
+    y,
+    { flat: 1, edge: 0, c: C.warm, sc: C.stone2 },
+  )
+  k.pop()
+  // its outline, but never across a road that comes in
+  const open = Object.values(JOINS)
+    .filter((j) => j.id === id)
+    .map((j) => (j.side ? 20 : 6))
+  line.forEach((p, i) => {
+    const q = line[(i + 1) % line.length]
+    if (!open.includes(i)) k.seg([p[0], y + 0.004, p[1]], [q[0], y + 0.004, q[1]], C.stoneI, 0.6)
+  })
+  const n = Math.round((b - a) / 0.32)
+  for (let i = 1; i < n; i++) {
+    const u = lerp(a, b, i / n)
+    // short of the bench
+    k.seg(
+      at(u, from + 0.14, 0.006),
+      at(u, to - (Math.abs(u - seat) < 0.34 ? 0.28 : 0.05), 0.006),
+      C.stone3,
+      0.5,
+    )
+  }
+  const gold = (list) =>
+    k.floor(
+      list.map(([u, v]) => atStop(s, u, v)),
+      y + 0.008,
+      C.gold2,
+    )
+  gold([
+    [-gate + 0.06, from + 0.03],
+    [gate - 0.06, from + 0.03],
+    [gate - 0.06, from + 0.12],
+    [-gate + 0.06, from + 0.12],
+  ])
+  // the car to Outlier Butte stands at this one's end
+  if (id === 'spaceport')
+    gold([
+      [a + 0.03, 1.05],
+      [a + 0.12, 1.05],
+      [a + 0.12, to - 0.12],
+      [a + 0.03, to - 0.12],
+    ])
+  for (const [e, end] of [
+    [-1, -a],
+    [1, b],
+  ]) {
+    const [p, q] = [gate, end - 0.1],
+      v = from + 0.07
+    for (const u of [p, (p + q) / 2, q]) k.rod(at(e * u, v), at(e * u, v, 0.32), 0.018, 5, STEEL)
+    for (const h of [0.17, 0.32]) k.rod(at(e * p, v, h), at(e * q, v, h), 0.015, 5, STEEL)
+  }
+  k.push()
+    .move(...at(seat, to - 0.17))
+    .ry(Math.atan2(-s.way[1], s.way[0]))
+  k.box(0, 0, 0, 0.52, 0.13, 0.13, { c: C.stone, ink: C.stoneI, w: 0.6 })
+  k.box(0, 0.13, 0, 0.58, 0.03, 0.17, { c: C.wood, ink: C.woodI, w: 0.6 })
+  k.pop()
+}
 function stops(k) {
   for (const [id, s] of Object.entries(STOPS)) {
     const own = id === 'data' || id === 'functions' || id === 'equations',
-      base = own ? s.level - 0.12 : PLAIN
-    k.plate(deck(s), base, s.level, {
-      ...STONE,
-      c: C.warm,
-      sc: C.stone2,
-    })
-    // a gold line along the edge where the car stops
-    const line = [atStop(s, -0.44, DECK.from + 0.1), atStop(s, 0.44, DECK.from + 0.1)]
-    k.path(
-      line.map(([x, z]) => [x, s.level + 0.012, z]),
-      C.gold,
-      2.2,
-    )
+      base = own ? s.level - 0.14 : PLAIN
+    deck(k, id, s, base)
     // on a town's rock the platform reaches out past the edge, on two brackets
     if (own)
       for (const u of [-0.7, 0.7]) {
@@ -549,7 +613,7 @@ function stops(k) {
         k.rod([a[0], s.level - 0.12, a[1]], [b[0], s.level - 0.75, b[1]], 0.05, 5, STEEL)
       }
     // its mast stands on the rock behind the platform, or on the plain behind the cars
-    const v = own ? DECK.to + 0.2 : -0.98,
+    const v = own ? DECK.to + 0.3 : -0.98,
       [x, z] = atStop(s, 0, v),
       y = s.level + CAR.hang,
       sign = v > 0 ? -1 : 1
@@ -578,29 +642,6 @@ function stops(k) {
       a = [out[0] * flip, out[1] * flip],
       [x, z] = [at[0] - a[0] * 0.98, at[1] - a[1] * 0.98]
     beam(k, mast(k, x, z, PLAIN, y + 0.12, a, 0.98), y, way)
-  }
-  // up onto each platform on the plain
-  for (const [a, b] of RISERS) {
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
-      [u, v] = [(-(b[1] - a[1]) / l) * RISER, ((b[0] - a[0]) / l) * RISER],
-      p = (q, e, y) => [q[0] + u * e, y, q[1] + v * e]
-    k.solid(
-      [
-        p(a, -1, 0.018),
-        p(a, 1, 0.018),
-        p(b, 1, b[2]),
-        p(b, -1, b[2]),
-        p(b, 1, PLAIN),
-        p(b, -1, PLAIN),
-      ],
-      [
-        [0, 1, 2, 3],
-        [1, 4, 2],
-        [0, 3, 5],
-      ],
-      { flat: 1, c: C.warm },
-    )
-    for (const e of [-1, 1]) k.seg(p(a, e, 0.026), p(b, e, b[2] + 0.008), C.stoneI, 0.8)
   }
   for (const m of masts) {
     const [a, b] = [-m.way[1] * m.side, m.way[0] * m.side],
@@ -819,6 +860,22 @@ function wild(strip) {
   }
 }
 
+/**
+ * Along the last yards of a road up a rock its layers are cut off flush. Else the small ledges of those that the road comes level with
+ * would lie on it, and end there one by one as scratches.
+ */
+const beside = (id) => {
+  if (!RAMPS[id]) return undefined
+  const { up, on } = RAMPS[id],
+    high = ROCKS[id].y
+  return ([x, z]) =>
+    Math.max(
+      ...[...up, ...on].map(([a, b, h]) =>
+        Math.hypot(a - x, b - z) < ROAD + 0.4 ? Math.min(1, (h - high + 0.6) / 0.3) : 0,
+      ),
+    )
+}
+
 /** Everything that stands still, and the water that runs. The plants are in strips from west to east, for narrow windows. */
 export function scenery({ scene, R, calm, moving }) {
   const add = (f, o) => {
@@ -831,7 +888,7 @@ export function scenery({ scene, R, calm, moving }) {
   add((k) => (rocks(k), spaceport(k), works(k)))
   for (const [id, { x, z, y, line, seed }] of Object.entries(ROCKS))
     add((k) => {
-      rock(k, line, PLAIN, y, { cx: x, cz: z, flare: 0.028, seed })
+      rock(k, line, PLAIN, y, { cx: x, cz: z, flare: 0.028, seed, flush: beside(id) })
       k.floor(scale(line, 0.9, x, z), y + 0.004, '#efd9ae')
       towns[id](k)
     })

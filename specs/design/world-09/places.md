@@ -25,11 +25,11 @@ Each town stands in the land its name says (TS-23).
 **Beyond the towns** is wilderness, past every edge of the screen: low mesas, balancing rocks, a dry stream bed, scrub, and to the north the upland that the river comes down. Trees are thick by running water and few elsewhere.
 
 **Roads** go round the lake and out to every town, and join the spaceport and every stop. They are drawn as TS-56 says: one road runs round the lake from the spaceport's floor to the Hollow's stop and another back along the south shore, and every other road leaves one of those two or that floor with rounded corners, paler than the sand and with an edging along both sides that is never drawn across a way. The dry stream bed is darker than the sand, so that nobody takes it for a road. They pass through the channels by a gap or under a whole arch, and under the ropes only where a car goes by high enough for AST-3R. **No way up is steeper than 1 in 12** (TS-43), so a ramp goes round a town's rock and not straight up it:
-- Balance Bluff's begins in front at the east, rises along the front, round the west end and along the back, and comes in at the north end of the platform.
-- Domain Mesa's begins in front, goes round the east end and along the back, and comes in at the north end of the platform.
-- Both are ledges on banks cut through the same layers as the rock.
+- Balance Bluff's begins in front at the east, rises along the front, round the west end and along the back, and runs onto the north end of the platform.
+- Domain Mesa's begins in front, goes round the east end and along the back, and runs onto the north end of the platform.
+- Both are ledges on banks cut through the same layers as the rock. Where such a road comes level with the top, the rock's layers are cut off flush beside it, so that none of their edges lies on it.
 - The Hollow's own road winds down, with one slope all the way.
-- At Vertex Falls a short road goes to the foot of the platform's ramp, and another to the fountain's court.
+- At Vertex Falls a short road goes to the platform, and another to the fountain's court.
 - Outlier Butte is too small and too steep for a ramp. It has a glass lift at its east side, with a gold weight that comes down as the cabin goes up.
 
 They are the ground the towns stand on, and not the roads of TS-05, which come from the curriculum: nine of them, from `specs/worlds/world-09.yaml`.
@@ -40,17 +40,18 @@ They are the ground the towns stand on, and not the roads of TS-05, which come f
 Cable cars. **(proposal)** One rope goes round the lake, with a stop at the spaceport, by the Hollow, at Domain Mesa, at Vertex Falls and at Balance Bluff. It runs either way, and a ride goes the shorter way round. A second rope goes from the other end of the spaceport's platform out to Outlier Butte. Going there from any other town, AST-3R changes cars at the spaceport.
 
 - **A car** is a clay or slate cabin, open above a low wall, so AST-3R can be seen in it. The one to Outlier Butte is plum. It hangs from the rope, turns where the rope turns, swings a little as it sets off and slows down, and hangs still while AST-3R gets in or out.
-- **A stop** is a stone platform with a gold line along the edge where the car stands. The car's floor is level with it and close beside it, so nobody needs a step (TS-43). On the plain a platform is 0.1 high, with a ramp of 1 in 12 or less onto it. At Balance Bluff, Domain Mesa and Outlier Butte it is level with the top of the rock.
+- **A stop** is a platform like the one inside Halflife Hollow (`growth/halflife-hollow.md` §3): a long one of pale stone with rounded corners and joints across it, gold along the edge where the car stands, a low rail on both sides of the way aboard, and a bench. The car's floor is level with it and close beside it, so nobody needs a step (TS-43).
+- **Its road runs straight onto it.** "The platforms just off the gondolas in World 9 don't connect well with the roads ... It should also connect smoothly with the connected road(s)." **(owner, Dec 30)** So a platform lies low, 0.06 above the plain or the top of its rock. A road comes in square on in the middle of an end, opens out along it (TS-56), and rises to its height over its own last yard, by 1 in 12 or less. There is no ramp to be seen, and no line, gap or step where the two meet. Outlier Butte's has no road: it goes on round to the door of the lift.
 - **Between stops** the rope rises to tall masts, which stand beside it with an arm over it, so a car goes by them and through nothing: no land, arch, building or tree.
 
 | Stop | Where the car stands (x, z) | How it is reached |
 |------|-----------------------------|-------------------|
-| Spaceport | (-10, 2.3); for Outlier Butte about (-12.2, 2.2), at the end of the same platform | A ramp from the way off the ship, about 4 from its floor |
-| Halflife Hollow | (5.7, 5.9), on the Hollow's north-west rim | Two ramps. The one at the west end comes down where the Hollow's own road begins |
-| Domain Mesa | (9.6, -4), at the mesa's west end | Level with the top |
-| Vertex Falls | (-4.2, -7.2), west of the channel | A ramp at the platform's east end, from the road round the lake. The platform is on the lake's side, where a car doesn't hide it |
-| Balance Bluff | (-10.1, -4.2), at the bluff's east end | Level with the top |
-| Outlier Butte | (-17.5, 10.1), at the butte's north-east side | Level with the top, beside the lift |
+| Spaceport | (-10, 2.3); for Outlier Butte about (-12.2, 2.2), at the end of the same platform | The way off the ship runs onto its south-east end |
+| Halflife Hollow | (5.7, 5.9), on the Hollow's north-west rim | The road round the lake runs onto one end and the south shore's onto the other, close to where the Hollow's own road begins |
+| Domain Mesa | (9.6, -4), at the mesa's west end | The mesa's own road, onto its north end |
+| Vertex Falls | (-4.2, -7.2), west of the channel | A short road from the one round the lake, onto the platform's east end. The platform is on the lake's side, where a car doesn't hide it |
+| Balance Bluff | (-10.1, -4.2), at the bluff's east end | The bluff's own road, onto its north end |
+| Outlier Butte | (-17.5, 10.1), at the butte's north-east side | From the lift, whose door opens onto it |
 
 **Over the water two cars balance each other.** The rope hangs lowest in the middle of the lake. The next car on either side of AST-3R's is half that stretch away, so all the way across, one goes down as another comes up. Six cars are on the round rope, the rest of them far apart.
 

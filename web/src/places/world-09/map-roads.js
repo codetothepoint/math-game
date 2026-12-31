@@ -18,34 +18,56 @@ const STEP = 0.16
 
 const plain = (l) => l.map(({ p }) => p)
 
-// ── the ways up onto the platforms of the plain ──
-const LOW = STOPS.growth.level,
-  RISE = LOW / SLOPE + 0.05,
-  /** Half of such a way's width. A road widens to it. */
-  WIDE = 0.42
-/** The end of a platform that a way comes up to: [x, z, how high] at its foot and at its top. */
-const fromEnd = (id, end, v = DECK.wait) => {
-  const u = end * DECK.half
-  return [
-    [...atStop(STOPS[id], u + end * RISE, v), 0],
-    [...atStop(STOPS[id], u, v), LOW],
-  ]
+// ── where a road comes to a platform ──
+/** How much lower than the platform a road's paving is where it goes in under it: too little to see or feel. */
+const UNDER = 0.003
+/** How high the paving is laid above what is drawn as the road's height (map-scenery.js `pave`). */
+export const PAVED = 0.013
+/**
+ * An end of a stop's platform. A road comes in there square on, in the middle of the end, and opens out along it. It rises to the
+ * platform in its last yard, so there is no ramp, gap or step to be seen (TS-43, TS-56).
+ */
+const endOf = (id, end) => {
+  const s = STOPS[id],
+    u = s.ends[end > 0 ? 1 : 0],
+    n = 24
+  return {
+    ...{ id, side: end > 0 ? 1 : 0, level: s.level },
+    p: atStop(s, u, DECK.mid),
+    /** The road's own end, a little in under the platform. */
+    end: atStop(s, u - end * 0.12, DECK.mid),
+    /** Out of the platform, along the road. */
+    d: s.way.map((v) => v * end),
+    edge: Array.from({ length: n + 1 }, (_, i) =>
+      atStop(s, u, lerp(DECK.from - 0.3, DECK.to + 0.3, i / n)),
+    ),
+  }
 }
-export const RISERS = [
-  fromEnd('spaceport', 1),
-  fromEnd('growth', -1),
-  fromEnd('growth', 1),
-  // a little further from the cars, which come down toward the platform there
-  fromEnd('quadratics', -1, DECK.to - WIDE - 0.06),
-]
-export { WIDE as RISER }
-/** A road's end at the foot of one: up is which way it goes from there. */
-const foot = (i) => {
-  const [a, b] = RISERS[i],
-    l = apart(a, b)
-  return { p: a.slice(0, 2), d: [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }
+export const JOINS = {
+  spaceport: endOf('spaceport', 1),
+  west: endOf('growth', -1),
+  east: endOf('growth', 1),
+  quadratics: endOf('quadratics', -1),
+  equations: endOf('equations', -1),
+  functions: endOf('functions', 1),
 }
-const from = ({ p, d }) => ({ p, d: [-d[0], -d[1]] })
+/** A road's height at a place, from its ordinary one: it goes up to a platform's as it comes to it. */
+export const rise = ([x, z], base = 0, joins = Object.values(JOINS)) => {
+  let y = base
+  for (const { p, d, level } of joins) {
+    const [u, v] = [x - p[0], z - p[1]],
+      far = u * d[0] + v * d[1],
+      off = Math.abs(u * d[1] - v * d[0])
+    if (far > -0.3 && far < 1 && off < 0.7)
+      y = Math.max(y, level - PAVED - (far > 0 ? far * SLOPE : UNDER))
+  }
+  return y
+}
+/** A road's end there, going onto the platform. */
+const into = ({ p, d, end = p }) => ({ p: end, d: [-d[0], -d[1]] }),
+  outOf = ({ d, end }) => ({ p: end, d })
+/** How far a road's sides turn along a platform's end: as far as that is straight. */
+const OPEN = (DECK.to - DECK.from) / 2 - DECK.round - ROAD - EDGING
 
 // ── what a road can come to ──
 /** Round stone floors: the spaceport's, and the court of Vertex Falls' fountain. */
@@ -72,29 +94,19 @@ const off = (road, at, side) => {
 }
 
 /**
- * A road: a curve through some points. start and end: what each end comes to, where that is another road ({ road, side }) or a floor.
- * wide: which ends widen to the foot of a way up. mouths: the rounded corners at its ends, along the paving and along the edging.
+ * A road: a curve through some points. start and end: what each end comes to, where that is another road ({ road, side }), a floor or a platform.
+ * mouths: the rounded corners at its ends, along the paving and along the edging.
  */
-const road = (points, { start, end, wide = [], turn = ROUND, step = STEP } = {}) => {
+const road = (points, { start, end, turn = ROUND, step = STEP } = {}) => {
   const l = curve(points, step),
-    far = l.reduce((sum, { p }, i) => sum + (i ? apart(p, l[i - 1].p) : 0), 0),
-    ease = (t) => t * t * (3 - 2 * t),
-    w = (t) =>
-      Math.max(
-        ...[0, 1].map((e) =>
-          wide.includes(e)
-            ? lerp(WIDE, ROAD, ease(Math.min(1, ((e ? 1 - t : t) * far) / 0.9)))
-            : ROAD,
-        ),
-      ),
-    pave = sides(l, w),
-    edge = sides(l, (t) => w(t) + EDGING)
+    pave = sides(l, ROAD),
+    edge = sides(l, ROAD + EDGING)
   const mouths = [start, end].flatMap((to, e) => {
     if (!to) return []
     // each side as it runs to its end
     const run = (both) => (e ? both : both.map((s) => [...s].reverse())),
       host = (more) => to.edge ?? sides(to.road.line, ROAD + more)[to.side > 0 ? 0 : 1]
-    return mouth(run(pave), host(0), turn).map((c, k) => {
+    return mouth(run(pave), host(0), to.level ? OPEN : turn).map((c, k) => {
       // the edging goes round outside the paving, and is as wide all the way
       const tip = c.base[c.base.length >> 1],
         s = Math.sign(
@@ -105,7 +117,12 @@ const road = (points, { start, end, wide = [], turn = ROUND, step = STEP } = {})
         )
       return {
         k,
-        base: c.base,
+        // a little in under the road's own paving, so that no crack can show between the two
+        base: c.base.map((b, i) => {
+          const { p } = c.line[i],
+            l = apart(b, p)
+          return l > 1e-6 ? b.map((v, n) => v + ((v - p[n]) / l) * 0.03) : b
+        }),
         pave: plain(c.line),
         edge: c.line.map(({ p, d }) => [p[0] + d[1] * EDGING * s, p[1] - d[0] * EDGING * s]),
       }
@@ -121,9 +138,9 @@ const walk = road(
     { p: [PORT.x + 1.62, FOOT[1] + 0.16], d: [0.985, -0.17] },
     { p: FOOT, d: [0.985, -0.17] },
     { p: [-8.36, 5.6], d: [0, -1], bend: 0.5 },
-    foot(0),
+    into(JOINS.spaceport),
   ],
-  { start: port, wide: [1] },
+  { start: port, end: JOINS.spaceport },
 )
 /** The one round the lake: past Balance Bluff, Vertex Falls and Domain Mesa to the Hollow's stop. */
 const round = road(
@@ -144,27 +161,27 @@ const round = road(
     { p: [10.75, 2.3], d: [0.07, 1] },
     // under the Hollow's
     { p: [10.29, 4.79], d: [-0.586, 0.81] },
-    foot(2),
+    into(JOINS.east),
   ],
-  { start: port, wide: [1] },
+  { start: port, end: JOINS.east },
 )
 /** From the Hollow's stop back along the south shore. */
 const south = road(
   [
-    from(foot(1)),
+    outOf(JOINS.west),
     { p: [1, 9.05], d: [-1, 0.03] },
     { p: [-4.4, 8.62], d: [-0.96, -0.28] },
     { p: [-6.95, 7.08], d: [-0.62, -0.78] },
-    from(off(walk, [-8.36, 5.6], -1)),
+    into(off(walk, [-8.36, 5.6], -1)),
   ],
-  { wide: [0], end: { road: walk, side: -1 } },
+  { start: JOINS.west, end: { road: walk, side: -1 } },
 )
-/** To the foot of Vertex Falls' platform, to the town's fountain, and into the Hollow, where the Hollow's own road begins. */
-const falls = road([off(round, [-0.95, -4.45], 1), foot(3)], {
+/** To Vertex Falls' platform, to the town's fountain, and into the Hollow, where the Hollow's own road begins. */
+const falls = road([off(round, [-1.05, -4.45], 1), into(JOINS.quadratics)], {
   start: { road: round, side: 1 },
-  wide: [1],
+  end: JOINS.quadratics,
 })
-const fountain = road([off(round, [2.5, -4.2], 1), from(court.out(90))], {
+const fountain = road([off(round, [2.5, -4.2], 1), into(court.out(90))], {
   start: { road: round, side: 1 },
   end: court,
   turn: 0.32,
@@ -188,15 +205,15 @@ const lift = road(
 export const WAYS = { walk, round, south, falls, fountain, down, lift }
 /** The middle of each, from place to place. */
 export const ROADS = Object.values(WAYS).map((r) => r.points)
-/** The part of the first that AST-3R takes: from the ship's ramp to the stop's. */
+/** The part of the first that AST-3R takes: from the ship's ramp to the stop's platform. */
 export const WALK = walk.points.slice(walk.points.findIndex((p) => apart(p, FOOT) < 1e-9))
 
 // ── the roads up a town's rock ──
 /**
  * Cut into its side as a ledge, as steep as it may be and no steeper, and on over the top. It follows the rock from one place to
- * another, in degrees (0 is east, 90 is south). before: the points to there from the plain. after: the points on top.
+ * another, in degrees (0 is east, 90 is south). before: the points to there from the plain. to: the platform that it comes to on top.
  */
-const ledge = (rock, [turn, end], start, before, after, round = ROUND) => {
+const ledge = (rock, [turn, end], start, before, to, round = ROUND) => {
   const at = (deg) => {
       const i = (((deg % 360) + 360) % 360) / (360 / rock.line.length),
         [a, b] = [0, 1].map((k) => rock.line[(Math.floor(i) + k) % rock.line.length]),
@@ -222,24 +239,18 @@ const ledge = (rock, [turn, end], start, before, after, round = ROUND) => {
     top = rock.y + LAID,
     begin = all - top / SLOPE,
     high = (i) => Math.max(0, (far[i] - begin) * SLOPE)
-  const flat = road([side.at(-1), ...after], { step: STEP / 2 })
+  const flat = road([side.at(-1), into(to)], { step: STEP / 2, end: to })
   return {
     ...l,
     /** Its middle on the way up and on top, [x, z, how high]. */
     up: up.map((p, i) => [...p, high(i)]),
-    // it lies over the rock's edge until it is close to the platform, and ends under it
-    on: flat.points.map((p) => {
-      const left = apart(p, flat.points.at(-1))
-      return [...p, top - LAID * Math.min(1, Math.max(0, 1 - (left - 0.42) / 0.4))]
-    }),
-    top: flat,
+    // it lies over the rock's edge
+    on: flat.points.map((p) => [...p, rise(p, top, [to])]),
+    top: { ...flat, high: (p) => rise(p, top, [to]) },
+    /** Which of its sides is the outer one: the other lies against the rock. */
+    outer: end > turn ? 0 : 1,
     begin,
   }
-}
-/** Straight in over an end of a stop's platform, on the side that is farther from the cars. */
-const onto = (id, end) => {
-  const s = STOPS[id]
-  return { p: atStop(s, end * 0.55, DECK.to - 0.38), d: s.way.map((v) => -v * end) }
 }
 const west = off(round, [-9.18, -2], 1),
   east = off(round, [9.6, -0.8], 1)
@@ -250,7 +261,7 @@ export const RAMPS = {
     [84, 330],
     { road: round, side: 1 },
     [west, { p: [-11.2, -2.3], d: [-1, -0.02] }],
-    [onto('equations', -1)],
+    JOINS.equations,
     0.4,
   ),
   // along the mesa's front, round its east end and in at the back
@@ -259,7 +270,7 @@ export const RAMPS = {
     [82, -138],
     { road: round, side: 1 },
     [east, { p: [12, -1], d: [1, -0.06] }],
-    [onto('functions', 1)],
+    JOINS.functions,
   ),
 }
 /** Every rounded corner where two roads or a road and a floor meet, as lines of points. */
