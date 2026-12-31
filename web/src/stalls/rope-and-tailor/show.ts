@@ -8,7 +8,7 @@ export interface Show {
   /** The scissors, from 0 to 1. */
   snip: number
   readonly pictures: { go: number; end: number }[]
-  /** RO-10: the foot rules going down, and the mark where the order ends. */
+  /** RO-10: the foot rulers going down, and the mark where the order ends. */
   down: number
   mark: number
   /** Whose rope is looked at at the end: the first that doesn't fit, or the first. */
@@ -78,7 +78,7 @@ export function result(
     }
     t += stay + 0.1
   })
-  // And why: the rules one after another, then where the order ends.
+  // And why: the rulers one after another, then where the order ends.
   const laid = 0.9
   move(t + 0.1, laid, (k) => (show.down = k), 'blocks')
   say(t + 0.4, 'blocks')

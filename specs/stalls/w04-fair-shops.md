@@ -8,7 +8,7 @@ They are shops of the kind Octus Valley has: `w04-octus-shops.md` §2 to §7 and
 | Stall | Keeper | The player | The decision | Spec |
 |-------|--------|-----------|--------------|------|
 | Paddock Builder | Wangari | pulls the corner of a fence until there is grass for every animal, or the roll of fence runs out | which shape gives enough room | `w04-paddock-builder.md` |
-| Rope and Tailor | Rayhan | pulls rope along a counter marked in small units, and cuts it | how many small units a big one is | `w04-rope-and-tailor.md` |
+| Rope and Tailor | Rayhan | pulls rope along a ruler in small units, and cuts it | how many small units a big one is | `w04-rope-and-tailor.md` |
 | Science Fair | Percy | is the judge: measures each plant, writes its height in the ledger, and gives the ribbon | which eighth the tip stands at, and which height is more, or by how much | `w04-science-fair.md` |
 | Festival Planner | Hedy | puts acts on a stage until its time is filled exactly | which measures add up, in which units | `w04-festival-planner.md` |
 

@@ -1,4 +1,4 @@
-// Rope and Tailor's lessons: a caterpillar who eats its way along foot rules and leaves (specs/stalls/w04-rope-and-tailor.md RO-22,
+// Rope and Tailor's lessons: a caterpillar who eats its way along foot rulers and leaves (specs/stalls/w04-rope-and-tailor.md RO-22,
 // RO-23), in lengths that no order has (RO-24).
 import { box, INK, oval, path } from '../../town-games/draw.ts'
 import type { LessonArt } from '../bakery/view/lesson.js'
@@ -55,7 +55,7 @@ const leaf = (k: number): string =>
     k,
   )
 
-/** A big unit's rule. */
+/** A big unit's ruler. */
 const big = (x: number, y: number, w: number, h: number, name: string, i = 0): string =>
   box(x, y, w, h, 5, { fill: BIG[i % 2] ?? '', ink: '#1f5583', w: 3 }) +
   text(x + w / 2, y + h / 2, fitted(name, h * 0.6, w - 8), name, BLUE)

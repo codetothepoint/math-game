@@ -2,6 +2,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
 import * as part from '../../src/stalls/rope-and-tailor/open.ts'
+import { placeIn } from '../../src/stalls/rope-and-tailor/pictures.ts'
 import { reachOf, ROUNDS, type Work } from '../../src/stalls/rope-and-tailor/rounds.ts'
 import {
   open,
@@ -13,7 +14,7 @@ import {
   type Stand,
 } from '../shop-stand.ts'
 
-import { art, at, first, markup, NAME, settle, stand, W, type Size } from '../rope-stand.ts'
+import { art, at, first, markup, NAME, planOf, settle, stand, W, type Size } from '../rope-stand.ts'
 
 /** The words are as wide as in the game. */
 const putBack = await vi.hoisted(async () => (await import('../shop-stand.ts')).letters())
@@ -55,6 +56,18 @@ describe('what comes of it (RO §3)', () => {
     // Where they are short, the brace has their name.
     expect(art(end(2, W(60), FIVE.small))).toContain('1 yard2 feet')
     expect(art(end(4, W(140)))).toContain('1 meter40 centimeters')
+  })
+  it('RO-01: a rope that fits is as straight as the dashed line was', () => {
+    for (const [level, w] of [
+      [1, W(36)],
+      [4, W(140)],
+    ] as const) {
+      const p = placeIn(planOf(FIVE.wide, first(level)).pictures[0]!, first(level).orders)
+      const n = (v: number): string => String(Math.round(v * 10) / 10)
+      const line = `M${n(p.x0)} ${n(p.tie)}H${n(p.x1)}`
+      expect(markup(end(level, w))).toContain(`d="${line}"`)
+      expect(markup(end(level, { ...w, out: w.out + 3 }))).not.toContain(`d="${line}"`)
+    }
   })
   it('hurried or not it ends as the same picture, with reduce motion on too', () => {
     for (const [level, w] of [
@@ -107,7 +120,7 @@ describe('what comes of it (RO §3)', () => {
   it('says it all to a screen reader', () => {
     const g = stand(3, FIVE.wide)
     expect(g.said()).toBe(
-      'Cut a rope for each order. It’s all one roll. The orders are 1 foot 6 inches, 1 yard and 2 feet 2 inches. Rope left on the roll: 80 inches.',
+      'Snip a rope for each order. They share one roll. The orders are 1 foot 6 inches, 1 yard and 2 feet 2 inches. Rope left on the roll: 80 inches.',
     )
     expect(NAME.job(first(4))).toBe(
       'The order is 1 meter 40 centimeters of ribbon. 1 meter = 100 centimeters.',

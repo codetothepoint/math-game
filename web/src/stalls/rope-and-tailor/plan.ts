@@ -20,11 +20,11 @@ interface Base {
   /** Where the pictures begin there. */
   readonly from: number
 }
-/** The height of the counter: its rule, the lane the rope has to itself, and its edges. */
+/** The height of the counter: its ruler, the lane the rope has to itself, and its edges. */
 const EDGE = 6
 const ruleHigh = (u: number): number => 34 * u
 const laneHigh = (u: number): number => (u < 0.8 ? 48 : Math.max(54, 56 * u))
-/** Where the rule is short, what it is marked in stands on a tab over its start. */
+/** Where the ruler is short, what it is marked in stands on a tab over its end. */
 const TAB = 15
 export const counterHigh = (u: number, tab = 0): number =>
   tab + ruleHigh(u) + laneHigh(u) + 2 * EDGE
@@ -150,16 +150,16 @@ export function base(v: View, shape: Shape): Base {
 }
 export const place = (v: View, shape: Shape): Place => base(v, shape).place
 
-/** RO-02: the counter, its rule, and the lane that the rope has to itself. */
+/** RO-02: the counter, its ruler, and the lane that the rope has to itself. */
 export interface Counter {
   readonly all: Rect
   readonly spool: Rect
-  /** Where the rule's 0 is, and how much one inch or centimeter is there. */
+  /** Where the ruler's 0 is, and how much one inch or centimeter is there. */
   readonly x0: number
   readonly k: number
   readonly reach: number
   readonly rule: Rect
-  /** How high the tab over its start is, where it has one. */
+  /** How high the tab over its end is, where it has one. Else what it is marked in is on the ruler itself, after its last mark. */
   readonly tab: number
   readonly lane: Rect
   /** Half as wide as the grip. */
@@ -171,16 +171,15 @@ export interface Plan {
   readonly pictures: readonly Rect[]
   readonly slate: Rect
   readonly counter: Counter
-  /** All of the counter's top, and its front down to where it ends: it stays as it is while an open notepad has a part of it. */
-  readonly top: Rect
+  /** The counter's front, down to where it ends. */
   readonly front: Rect
   readonly yours: Rect
   readonly less: Rect
   readonly more: Rect
   readonly tens: readonly [less: Rect, more: Rect] | null
-  /** Snip or Hold. */
+  /** Snip, or Add this pull. */
   readonly act: Rect | null
-  /** What is left on the roll, or the pulls that are held. */
+  /** What is left on the roll, or the card with the pulls that make the rope. */
   readonly note: Rect | null
   /** Once it is cut: what the player made, and what the order comes to. */
   readonly after: readonly [yours: Rect, order: Rect]
@@ -188,12 +187,14 @@ export interface Plan {
 
 function counterIn(all: Rect, u: number, reach: number): Counter {
   const narrow = all.w < 500
-  const [w, grip] = [(narrow ? 56 : 66) * Math.max(1, u), Math.max(20, 22 * u)]
+  const [w, grip] = [(narrow ? 60 : 66) * Math.max(1, u), Math.max(20, 22 * u)]
   const spool = rect(all.x + (narrow ? 3 : 9), all.y + 7, w, all.h - 14)
   const x0 = right(spool) + grip + (narrow ? 4 : 12)
-  const end = right(all) - (narrow ? grip + 3 : grip + 14)
   const tab = narrow ? TAB : 0
-  const rule = rect(x0 - 13, all.y + EDGE + tab, end - x0 + 26, ruleHigh(u))
+  // After its last mark there is room for what it is marked in.
+  const word = narrow ? 0 : (reach === reachOf({ unit: 'inch' }) ? 74 : 114) * Math.max(1, u * 0.95)
+  const end = right(all) - (narrow ? grip + 7 : 12 + word)
+  const rule = rect(x0 - 14, all.y + EDGE + tab, end - x0 + 14 + (narrow ? 21 : word), ruleHigh(u))
   return {
     all,
     tab,
@@ -220,19 +221,15 @@ function picturesIn(r: Rect, many: number): Rect[] {
 
 /** The pictures are never lower than this, so that the order can be read. */
 const LEAST = 44
-export function plan(at: Layout, job: Job): Plan {
-  const usual = lay(at, job, false)
-  // Where an open notepad leaves little, the slate goes up beside the pictures, and the counter is as low as it can be.
-  return (usual.pictures[0]?.h ?? 0) < 66 ? lay(at, job, true) : usual
-}
-function lay({ play: room, shape, view }: Layout, job: Job, tight: boolean): Plan {
+/** RO-18: the least and the most that the card with five pulls on it takes, and the button that adds one. */
+const CARD = [300, 314] as const
+const ADD = [80, 146] as const
+export function plan({ shape, view }: Pick<Layout, 'shape' | 'view'>, job: Job): Plan {
   const { u, slate: wall, from, place } = base(view, shape)
-  const { submit, again } = place.buttons
-  // SH-36: an open notepad leaves the shop's things less room.
-  const less = room.x > place.play.x + 1 || room.h < place.play.h - 1
+  const { play, buttons } = place
+  const { submit, again } = buttons
   const wide = shape === 'wide'
-  const [left, end] = [wide && less ? Math.max(room.x, right(place.say) + 8) : room.x, right(room)]
-  const play: Rect = { ...room, x: left, w: end - left }
+  const end = right(play)
   const inset = play.w < 500 ? 10 : 14
   const [first, last] = [play.x + inset, end - inset]
   const [btn, gap] = [50 * clamp(u, 1, 1.12), 6]
@@ -241,111 +238,109 @@ function lay({ play: room, shape, view }: Layout, job: Job, tight: boolean): Pla
 
   // What the length and its buttons take, and what a level has beside that.
   const stop = wide ? submit.x - 12 : last
-  const read = (tens ? 172 : 128) * clamp(u, 0.94, 1.3)
+  const plate = (tens ? 172 : 128) * clamp(u, 0.94, 1.3)
+  const read = long ? Math.min(plate, stop - first - 2 * btn - 16 - 8 - ADD[0]) : plate
   const keys = tens ? 4 * btn + 2 * gap : 2 * btn
   const split = tens && keys + read + 16 > stop - first
   const block = keys + (split ? gap : read + 16)
-  const note = job.kind === 'roll' ? 132 * Math.max(1, u) : long ? 272 : 0
-  const act = note
-    ? clamp(long ? stop - first - block - 8 : Infinity, 72, clamp(100 * u, 100, 120))
-    : 0
+  const note = job.kind === 'roll' ? 132 * Math.max(1, u) : long ? CARD[0] : 0
+  // In a wide window the card is there first, and else it has a row of its own.
+  const alone = !wide || stop - first - block - 18 - note < ADD[0]
+  const act = long
+    ? clamp(stop - first - block - (alone ? 8 : 18 + CARD[1]), ADD[0], ADD[1] * clamp(u, 1, 1.2))
+    : note
+      ? 110 * clamp(u, 0.91, 1.1)
+      : 0
   const middle = (play.x + end) / 2
+  // RO-18: from left to right it is this pull, the button that adds it, and the card that it is added to.
+  const card = Math.min(CARD[1] * clamp(u, 1, 1.2), stop - first - block - 18 - act)
   const beside =
     note === 0 ||
-    ((wide || !long) &&
-      middle - block / 2 - 14 - first >= note &&
-      middle + block / 2 + 12 + act <= stop)
-  // Hold is always right beside the length; Snip goes with what is left on the roll.
+    (long
+      ? !alone
+      : middle - block / 2 - 14 - first >= note && middle + block / 2 + 12 + act <= stop)
+  // The button that adds is always right beside the length; Snip goes with what is left on the roll.
   const by = act && (beside || long) ? act + 8 : 0
-  const x = clamp(middle, first + block / 2, stop - by - block / 2) - block / 2
+  const x =
+    long && beside
+      ? first + (stop - first - block - 18 - act - card) / 2
+      : long
+        ? middle - (block + by) / 2
+        : clamp(middle, first + block / 2, stop - by - block / 2) - block / 2
 
   // From the bottom up.
   const row = Math.max(btn, wide ? submit.h : 50)
-  const shelved = tight && (wide || job.orders.length === 1)
-  const strip = (wide && !less) || shelved ? 0 : (tight ? 26 : less ? 30 : 34) * Math.max(1, u)
-  const extra = split
-    ? wide
-      ? btn
-      : 26 * Math.max(1, u)
-    : beside
-      ? 0
-      : long
-        ? tight
-          ? 66
-          : 74
-        : 52
-  const space = tight ? 6 : 8
+  const strip = wide ? 0 : 34 * Math.max(1, u)
+  const extra = split ? 28 * Math.max(1, u) : beside ? 0 : long ? (wide ? 75 : 88) : 52
+  const space = 8
   const over = (h: number): number => (h ? h + space : 0)
   const lowest = wide ? submit.y + submit.h : foot(play) - 6
-  const stripY = wide ? lowest - row - over(extra) - over(strip) : lowest - strip
-  const low = wide ? lowest : lowest - over(strip)
-  // In a wide window the row with the length is the lowest, beside Submit. Else what goes with it is under it.
-  const [rowY, extraY] =
-    wide || split ? [low - row, low - row - space - extra] : [low - over(extra) - row, low - extra]
-  const [lengthY, keysY] = split ? (wide ? [rowY, extraY] : [extraY, rowY]) : [rowY, rowY]
-  const under = Math.min(rowY, extra ? extraY : rowY, strip && wide ? stripY : rowY)
-  const small = tight ? 0.79 : less ? Math.min(u, 0.9) : u
-  const high = counterHigh(small, play.w < 500 ? TAB : 0)
-  const all = rect(play.x, under - (tight ? 8 : 12) - high, play.w, high)
+  const low = lowest - over(strip)
+  // What goes with the row of the length is under it. In a wide window that row is the lowest, beside Submit, and what it has no
+  // room for is over the counter, under the pictures.
+  const rowY = wide || split ? low - row : low - over(extra) - row
+  const high = counterHigh(u, play.w < 500 ? TAB : 0)
+  const all = rect(play.x, rowY - (split && !wide ? over(extra) : 0) - 12 - high, play.w, high)
 
-  const kx = split && wide ? (first + last - block) / 2 : x
+  const extraY = wide ? all.y - 10 - extra : split ? rowY - over(extra) : low - extra
+  const [x0, x1] = wide ? [from, end] : [first, last]
   const key = (i: number, after: boolean): Rect =>
     rect(
-      kx + i * (btn + gap) + (after && !split ? read + 16 - gap : 0),
-      keysY + (split && wide ? 0 : (row - btn) / 2),
+      x + i * (btn + gap) + (after && !split ? read + 16 - gap : 0),
+      rowY + (row - btn) / 2,
       btn,
       btn,
     )
   const [lessKey, moreKey] = tens ? [key(1, false), key(2, true)] : [key(0, false), key(1, true)]
-  const top = rect(wide && !less ? from : play.x, play.y, 0, Math.max(LEAST, all.y - 10 - play.y))
-  const width = end - top.x
-  // The slate beside the pictures, where it has no row of its own.
-  const shelf = shelved ? Math.min(176, width * (job.orders.length > 1 ? 0.3 : 0.46)) : 0
-  const slate =
-    wide && !less && wall
-      ? wall
-      : shelf
-        ? rect(end - shelf, top.y, shelf, top.h)
-        : rect(first, stripY, last - first, strip)
+  const top = rect(
+    wide ? from : play.x,
+    play.y,
+    0,
+    Math.max(LEAST, all.y - 10 - (wide ? over(extra) : 0) - play.y),
+  )
 
   // Beside a result only Again and Next are left.
   const tail = wide ? again.x - 12 : last
   const two = !beside && long && !wide
   const one = clamp((tail - first) * (long ? 0.5 : 0.36), 110, 380)
-  const afterY = wide ? submit.y : rowY
+  // In the middle of the counter's front, where the buttons were.
+  const afterY = wide ? submit.y : (foot(all) + 4 + low - (two ? 2 * row + 8 : row)) / 2
   return {
     u,
     shape,
-    pictures: picturesIn({ ...top, w: width - (shelf ? shelf + 8 : 0) }, job.orders.length),
-    slate,
-    counter: counterIn(all, small, reachOf(job)),
-    top: { ...all, x: place.play.x, w: end - place.play.x },
+    pictures: picturesIn({ ...top, w: end - top.x }, job.orders.length),
+    slate: wall ?? rect(first, lowest - strip, last - first, strip),
+    counter: counterIn(all, u, reachOf(job)),
     front: rect(
-      place.play.x,
+      play.x,
       foot(all) - 4,
-      end - place.play.x,
+      play.w,
       (wide ? view.bottom + 20 : foot(play) + 2) - foot(all),
     ),
     yours: split
-      ? rect(first, lengthY, (wide ? stop : last) - first, wide ? row : extra)
-      : rect(right(lessKey) + 8, lengthY, moreKey.x - right(lessKey) - 16, row),
+      ? rect(x0, extraY, x1 - x0, extra)
+      : rect(right(lessKey) + 8, rowY, moreKey.x - right(lessKey) - 16, row),
     less: lessKey,
     more: moreKey,
     tens: tens ? [key(0, false), key(3, true)] : null,
     act: !act
       ? null
       : by
-        ? rect(Math.min(right(moreKey) + (beside ? 18 : 8), stop - act), rowY, act, row)
-        : rect(last - act, extraY + (extra - 50) / 2, act, 50),
+        ? rect(Math.min(right(moreKey) + (long ? 8 : 18), stop - act), rowY, act, row)
+        : rect(x1 - act, extraY + (extra - 50) / 2, act, 50),
     note: !note
       ? null
-      : beside
-        ? rect(first, rowY - (long ? 5 : 0), x - 14 - first, row + (long ? 17 : 0))
-        : rect(first, extraY, last - first - (long ? 0 : act + 8), extra),
+      : long
+        ? beside
+          ? rect(right(moreKey) + 8 + act + 10, rowY - 8, card, row + 21)
+          : rect(wide ? x0 : x, extraY, wide ? x1 - x0 : block + 8 + act, extra)
+        : beside
+          ? rect(first, rowY, x - 14 - first, row)
+          : rect(x0, extraY, x1 - x0 - act - 8, extra),
     after: two
-      ? [rect(first, rowY, last - first, row), rect(first, extraY, last - first, 52)]
+      ? [rect(first, afterY, last - first, row), rect(first, afterY + row + 8, last - first, row)]
       : [rect(first, afterY, one, row), rect(first + one + 8, afterY, tail - first - one - 8, row)],
   }
 }
-/** Where a length is on the rule. */
+/** Where a length is on the ruler. */
 export const xAt = ({ x0, k }: Pick<Counter, 'x0' | 'k'>, v: number): number => x0 + v * k

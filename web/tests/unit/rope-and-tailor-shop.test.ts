@@ -34,7 +34,7 @@ function play(g: Stand): void {
   let left = job.orders[0]!.long
   for (; job.kind === 'long' && left > 84; left -= 72) {
     to(g, 72)
-    g.press(/^Hold/)
+    g.press(/^Add this pull$/)
   }
   to(g, left)
 }

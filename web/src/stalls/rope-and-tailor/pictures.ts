@@ -6,7 +6,7 @@ import { goose, villager, type Mood, type Pose } from '../town-hall-errands/folk
 import { at, fade, GOOD, n, orderSvg, orderWide, PAPER, SHORT, strand, text, wide } from './ink.ts'
 import { clamp, foot, rect, right } from './plan.ts'
 import type { Job, Order } from './rounds.ts'
-import { count } from './words.ts'
+import { count, LABELS } from './words.ts'
 
 const BLUE = '#1f5583'
 const FLAGS = ['#e4573d', '#fbc231', '#2f9c93', '#3f7fcb'] as const
@@ -35,27 +35,31 @@ export function placeIn(r: Rect, orders: readonly Order[]): Place {
   const x0 = r.x + (r.w - gap) / 2
   const pole = poleWide(1.4)
   // There is always a bit of the arrow at each side of what it says.
-  const room = gap - pole - 14 - (gap < 240 ? 44 : 72)
+  const room = r.h < LOW ? r.w - 36 : gap - pole - 14 - (gap < 240 ? 44 : 72)
   const big = clamp(r.h * (alone ? 0.17 : 0.13), 16, alone ? 42 : 34)
   const fit = (rows: number): number => {
     const w = Math.max(...orders.map((o) => orderWide(o, big, rows) + big * 0.9))
     return Math.min(big, (big * room) / w)
   }
-  const rows = r.h > 88 && fit(1) < Math.min(big, fit(2)) * 0.8 ? 2 : 1
+  const rows = (r.h > 88 || (r.h > 56 && r.h < LOW)) && fit(1) < Math.min(big, fit(2)) * 0.8 ? 2 : 1
   const size = Math.max(14, fit(rows))
   const halves = orders.some((o) => o.parts.some((p) => p.n > 1 && !Number.isInteger(p.n)))
-  const tagH = Math.max(halves ? 35 : 0, size * (rows > 1 ? 2.45 : halves ? 1.86 : 1.62))
-  const tagY = r.y + 9 + tagH / 2
+  const tagH = Math.max(halves ? 38 : 0, size * (rows > 1 ? 2.45 : halves ? 2 : 1.62))
+  const tagY = r.y + (r.h < 100 ? 7 : 9) + tagH / 2
   const tie = tagY + tagH / 2 + 7
   const ground = foot(r) - clamp(r.h * 0.12, 9, 40)
-  const k = (ground - tie - 2) / 62
+  // Whoever waits there is clear of the line over their head.
+  const k = (ground - tie - 3) / 63
   return {
     ...{ r, x0, x1: x0 + gap, tie, ground, size, rows, tagY, tagH },
-    k: k < 0.5 ? 0 : Math.min(k, gap / (alone ? 104 : 88)),
+    k: k < 0.46 ? 0 : Math.min(k, gap / (alone ? 104 : 88)),
   }
 }
 /** So low that there is room for the order alone, as beside an open notepad on a small phone. */
 const LOW = 74
+/** Where a customer waits, from the pole at their side. */
+const waits = (k: number, alone: boolean): number =>
+  Math.max((alone ? 26 : 22) * k, 20 * k + poleWide(k) / 2 + 3)
 /** Where a piece's button is, in the picture that has it (RO-17). */
 export function pieceAt({ r, x0, x1, k }: Place): Rect | null {
   if (r.h < LOW) return null
@@ -66,10 +70,8 @@ export function pieceAt({ r, x0, x1, k }: Place): Rect | null {
   return rect(x1 + 2 - w, foot(r) - h - clamp(r.h * 0.05, 3, 24), w, h)
 }
 
-const flagLine = (a: number, b: number, y: number, deep: number): string =>
-  `M${n(a)} ${n(y)}Q${n((a + b) / 2)} ${n(y + 2 * deep)} ${n(b)} ${n(y)}`
 /** Behind everybody: the fair on a fine day. */
-function behind({ r, ground }: Place, i: number): string {
+function behind({ r, ground, tie, x0, x1 }: Place, i: number): string {
   const [w, h] = [r.w, r.h]
   const cloud = (x: number, y: number, k: number): string =>
     at(
@@ -89,17 +91,23 @@ function behind({ r, ground }: Place, i: number): string {
       k,
     )
   const k = clamp(h / 150, 0.6, 2.6)
+  // All of each is inside the frame: a tent between that and its pole, a cloud between the poles.
+  const [edge, pole] = [9, poleWide(1.4) / 2 + 7]
+  const room = x0 - r.x - edge - pole
+  const tk = Math.min(k * 0.74, room / 74)
+  const cloudAt = (part: number, s: number): number =>
+    x0 + pole + 32 * s + (x1 - x0 - 2 * pole - 64 * s) * part
   return (
     box(r.x, r.y, w, h, 14, { fill: '#bfe6f7', w: 0 }) +
-    cloud(r.x + w * (0.16 + ((i * 0.54) % 0.8)), r.y + h * 0.36, k * 0.8) +
-    cloud(r.x + w * (0.86 - ((i * 0.62) % 0.8)), r.y + h * 0.46, k * 0.62) +
+    (x1 - x0 > 320 ? cloud(cloudAt(0.24, k * 0.8), tie + (ground - tie) * 0.3, k * 0.8) : '') +
+    cloud(cloudAt(0.92, k * 0.6), tie + (ground - tie) * (h > 180 ? 0.5 : 0.42), k * 0.6) +
     path(
       `M${n(r.x)} ${n(ground - h * 0.12)}Q${n(r.x + w * 0.25)} ${n(ground - h * 0.27)} ${n(r.x + w * 0.52)} ${n(ground - h * 0.1)}T${n(right(r))} ${n(ground - h * 0.14)}V${n(ground + 4)}H${n(r.x)}Z`,
       { fill: '#a9dba0', w: 0 },
     ) +
-    (w > h * 1.6
-      ? tent(right(r) - 30 * k, k * 0.74, FLAGS[(i * 2) % 4] ?? '') +
-        tent(r.x + 28 * k, k * 0.6, FLAGS[(i * 2 + 1) % 4] ?? '')
+    (tk > 0.4
+      ? tent(right(r) - edge - room / 2, tk, FLAGS[(i * 2) % 4] ?? '') +
+        tent(r.x + edge + room / 2, tk * 0.86, FLAGS[(i * 2 + 1) % 4] ?? '')
       : '') +
     path(
       `M${n(r.x)} ${n(ground - 3)}Q${n(r.x + w / 2)} ${n(ground - 9)} ${n(right(r))} ${n(ground - 3)}V${n(foot(r) - 13)}Q${n(right(r))} ${n(foot(r))} ${n(right(r) - 13)} ${n(foot(r))}H${n(r.x + 13)}Q${n(r.x)} ${n(foot(r))} ${n(r.x)} ${n(foot(r) - 13)}Z`,
@@ -189,7 +197,7 @@ function strung(
   const body = (x: number, pose: Pose, mood: Mood, hop = 0, turn = 0): string =>
     k ? at(x, ground + 4 - hop, villager(who, { pose, mood }), k, turn) : ''
   // On the way: a step at a time, with the end of the rope in a hand.
-  const start = x0 + 14 * k
+  const start = x0 + waits(k, alone)
   // A rope that is short they lean after, and its end is then as far as it goes.
   const lent = (LEAN * Math.PI) / 180
   const stop =
@@ -222,8 +230,8 @@ function strung(
     const from = hx + 6 * (k || 0.6) + 3
     const by = count(-s.off, unit)
     const label = alone && p.r.h > 100
-    // Under the gap; or over the customer's head, or at their feet, where there is no room beside the pole.
-    const room = right(p.r) - 6 - from - 3
+    // Under the gap; or over the customer's head, or at their feet, where there is no room for it before the pole.
+    const room = x1 - poleWide(k) / 2 - 9 - from - 3
     const most = clamp(p.size * 0.72, 14, 22)
     const size = clamp((most * (room - 16)) / wide(by, most), 14, most)
     const beside = wide(by, size) + 16 <= room
@@ -231,7 +239,7 @@ function strung(
     const w = wide(by, written) + 16
     const head = ground + 4 - 64 * k
     const [lx, ly] = beside
-      ? [clamp((from + x1) / 2, from + 3 + w / 2, right(p.r) - 6 - w / 2), hy + 12]
+      ? [clamp((from + x1) / 2, from + 3 + w / 2, from + 3 + room - w / 2), hy + 12]
       : head - tie > written * 1.5 + 8
         ? [x1 - poleWide(k) - 12 - w / 2, tie + 4]
         : [stop - 20 * k - w / 2, ground - written * 1.5]
@@ -255,7 +263,6 @@ function strung(
     )
   }
   if (s.off === 0) {
-    const deep = Math.min((ground - tie) * 0.11, 26)
     const up = clamp(s.end * 1.7, 0, 1)
     // Twelve of them, or half of that where they would be too small.
     const many = gap < 300 ? 6 : 12
@@ -265,7 +272,7 @@ function strung(
       if (!f) continue
       const q = (i + 0.7) / (many + 0.4)
       const fx = x0 + gap * q
-      const fy = tie + 4 * deep * q * (1 - q) + thick * 0.3
+      const fy = tie + thick * 0.3
       const fw = (gap / (many + 0.4)) * 0.66
       flags += path(
         `M${n(fx - fw / 2)} ${n(fy)}H${n(fx + fw / 2)}L${n(fx)} ${n(fy + Math.min(fw * 1.15, (ground - tie) * 0.42) * f)}Z`,
@@ -275,11 +282,11 @@ function strung(
     const land = clamp((s.end - 0.5) * 2.4, 0, 1)
     const bk = clamp(k * 0.8, 0.8, 2)
     const bx = x0 + gap * 0.17
-    const by = tie + 4 * deep * 0.17 * 0.83 - thick * 0.4
+    const by = tie - thick * 0.4
     const hop = up >= 1 ? 0 : Math.abs(Math.sin(s.end * Math.PI * 5)) * 9 * k
     return (
       flags +
-      line(flagLine(x0, x1, tie, deep)) +
+      line(`M${n(x0)} ${n(tie)}H${n(x1)}`) +
       knot(x0) +
       knot(x1) +
       (land && k && bx + 22 * bk < (x0 + x1 - tagW) / 2
@@ -338,7 +345,9 @@ export const undo =
   '<path d="M7 5.5A7.4 7.4 0 1 0 -4.6 5M-9 -1.6L-6.6 6.4L1.2 4.4" fill="none" stroke="#7a4a12" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
 
 /** RO-17: the rope that an order has been given: a button that puts it back. */
-function pieceSvg(b: Rect, piece: number, unit: Job['unit']): string {
+function pieceSvg(all: Rect, piece: number, unit: Job['unit']): string {
+  // A finger has all of it, and it is drawn clear of the order over it.
+  const b = rect(all.x, all.y + 3, all.w, all.h - 3)
   const words = count(piece, unit)
   const y = b.y + (b.h - 5) / 2
   // Where it is narrow its number is all it has room for.
@@ -359,6 +368,50 @@ function pieceSvg(b: Rect, piece: number, unit: Job['unit']): string {
   )
 }
 
+/** RO-01: what the dashed line is there for, on a tag that hangs from it. */
+function goesHere({ x0, x1, tie, ground, k, r }: Place, words: string, alone: boolean): string {
+  const most = clamp(r.h * 0.085, 14, 19)
+  const near = poleWide(k) / 2 + 8
+  const cut = words.lastIndexOf(' ', words.length * 0.6)
+  const two = [words.slice(0, cut), words.slice(cut + 1)]
+  const widest = (rows: readonly string[], size: number): number =>
+    Math.max(...rows.map((t) => wide(t, size))) + 14
+  const high = (rows: readonly string[], size: number): number => size * (rows.length * 1.16 + 0.5)
+  // Over whoever stands there if they are small enough, else beside them, and in one row where there is room for that.
+  const head = ground + 4 - 66 * k
+  const beside = x0 + waits(k, alone)
+  const found = [
+    ...[[words], two].map((rows) => ({ rows, from: x0 + near, low: k ? head : ground + 7 })),
+    ...[[words], two].map((rows) => ({ rows, from: beside + 29 * k, low: ground + 7 })),
+    { rows: two, from: beside + 22 * k, low: ground + 7 },
+  ].find(
+    ({ rows, from, low }) =>
+      widest(rows, 14) <= x1 - near - from && tie + 10 + high(rows, 14) <= low,
+  )
+  if (!found) return ''
+  const { rows, from, low } = found
+  let size = most
+  while (size > 14 && (widest(rows, size) > x1 - near - from || tie + 10 + high(rows, size) > low))
+    size = Math.max(14, size - 0.5)
+  const [w, h] = [widest(rows, size), high(rows, size)]
+  const mid = clamp((x0 + x1) / 2, from + w / 2, x1 - near - w / 2)
+  const y = tie + 10
+  return (
+    path(`M${n(mid - 7)} ${n(y + 1)}L${n(mid)} ${n(tie + 3)}L${n(mid + 7)} ${n(y + 1)}Z`, {
+      fill: PAPER,
+      ink: '#8a5426',
+      w: 2.4,
+    }) +
+    box(mid - w / 2, y, w, h, 7, { fill: PAPER, ink: '#8a5426', w: 2.4 }) +
+    box(mid - 5.6, y - 1, 11.2, 4, 0, { fill: PAPER, w: 0 }) +
+    rows
+      .map((t, i) =>
+        text(mid, y + h / 2 + (i - (rows.length - 1) / 2) * size * 1.16, size, t, '#6b4019'),
+      )
+      .join('')
+  )
+}
+
 export interface Look {
   readonly order: Order
   readonly who: number
@@ -372,10 +425,10 @@ export interface Look {
 export const backOf = (p: Place, i: number): string => (p.r.h < LOW ? '' : behind(p, i) + poles(p))
 export function picture(p: Place, look: Look, alone: boolean): string {
   const { r } = p
-  const { x0, x1, tie, ground, k } = p
+  const { x0, tie, ground, k } = p
   const { order: o, who, unit, lit, piece, strung: s } = look
-  const deep = Math.min((ground - tie) * 0.14, 30)
-  const line = flagLine(x0 + 5, x1 - 5, tie, deep)
+  const pole = poleWide(k) / 2 + 6
+  const line = `M${n(x0 + pole)} ${n(tie)}H${n(p.x1 - pole)}`
   if (r.h < LOW) {
     const said = Math.min(r.h - 16, p.tagH)
     return (
@@ -391,14 +444,15 @@ export function picture(p: Place, look: Look, alone: boolean): string {
   if (s) inner += strung(p, who, unit, s, alone, orderWide(o, p.size, p.rows) + p.size)
   else {
     inner +=
-      path(line, { ink: PAPER, w: 7.5 }) +
-      path(line, { ink: '#7a5a48', w: 4, more: 'stroke-dasharray="1.5 10"' })
+      path(line, { ink: PAPER, w: 9 }) +
+      path(line, { ink: '#8a5426', w: 4.6, more: 'stroke-dasharray="8 10"' })
+    if (lit !== false && piece === null) inner += goesHere(p, LABELS.goes[unit], alone)
     if (k)
       inner += at(
-        x0 + (alone ? 26 : 22) * k,
+        x0 + waits(k, alone),
         ground + 4,
         villager(who, {
-          pose: alone || lit ? 'wave' : 'stand',
+          pose: alone ? 'wave' : 'stand',
           mood: piece === null ? 'calm' : 'glad',
         }),
         k,

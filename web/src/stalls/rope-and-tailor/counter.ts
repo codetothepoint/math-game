@@ -1,7 +1,20 @@
-// The counter of Rope and Tailor (specs/stalls/w04-rope-and-tailor.md RO-02, RO-10, RO-15): the spool, the rule that is marked in
-// inches or centimeters, the rope along it with its grip, and after the cut the foot rules beside it.
+// The counter of Rope and Tailor (specs/stalls/w04-rope-and-tailor.md RO-02, RO-10, RO-15): the spool, the ruler that is marked in
+// inches or centimeters, the rope along it with its grip, and after the cut the foot rulers beside it.
 import { box, INK, oval, path } from '../../town-games/draw.ts'
-import { fade, fitted, GOOD, lying, MADE, n, PAPER, SHORT, text, wide } from './ink.ts'
+import {
+  at,
+  fade,
+  fitted,
+  GOOD,
+  lying,
+  MADE,
+  n,
+  PAPER,
+  scissors,
+  SHORT,
+  text,
+  wide,
+} from './ink.ts'
 import { foot, right, xAt, type Counter, type Plan } from './plan.ts'
 import { laid, type Job, type Order } from './rounds.ts'
 import { count, LABELS } from './words.ts'
@@ -15,7 +28,7 @@ const WOOD = {
 }
 
 /** The top of the counter and its front, which don't change while a round is played. */
-export function bench({ top: all, front }: Pick<Plan, 'top' | 'front'>): string {
+export function bench({ counter: { all }, front }: Pick<Plan, 'counter' | 'front'>): string {
   let boards = ''
   for (let x = front.x + 64; x < right(front) - 20; x += 118)
     boards += `M${n(x)} ${n(front.y + 10)}V${n(foot(front) - 6)}`
@@ -33,16 +46,16 @@ export function bench({ top: all, front }: Pick<Plan, 'top' | 'front'>): string 
 }
 
 export interface Marks {
-  /** What the rule goes to, and where its short, longer and longest marks are. The longest have their numbers. */
+  /** What the ruler goes to, and where its short, longer and longest marks are. The longest have their numbers. */
   readonly to: number
   readonly marks: readonly [short: number, mid: number, long: number]
 }
 export const marksOf = ({ unit }: Pick<Job, 'unit'>): Marks =>
-  unit === 'inch' ? { to: 84, marks: [1, 5, 10] } : { to: 250, marks: [5, 10, 50] }
-/** RO-18: a rule that is seen from further off, so that all of a long rope is on it. */
+  unit === 'inch' ? { to: 84, marks: [1, 5, 10] } : { to: 250, marks: [10, 50, 50] }
+/** RO-18: a ruler that is seen from further off, so that all of a long rope is on it. */
 export const further = (to: number): Marks => ({ to, marks: [10, 50, 50] })
 
-/** The rule: its marks stand on the edge that the rope lies along. */
+/** The ruler: its marks stand on the edge that the rope lies along. */
 export function rule(
   { rule: r, x0, k, tab }: Counter,
   { to, marks }: Marks,
@@ -53,48 +66,32 @@ export function rule(
   const lines: [string, string, string] = ['', '', '']
   let names = ''
   const size = Math.max(14, Math.min(19, r.h * 0.48))
-  const label = LABELS.unit[unit]
-  const labelSize = Math.max(14, size * 0.86)
-  // At its start it says what it is marked in, and the numbers begin after that.
-  const from = x0 - 7
-  const free = tab ? -Infinity : from + wide(label, labelSize) + 6
   for (let v = 0; v <= to; v += short) {
     const x = x0 + v * k
     const i = v % long === 0 ? 2 : v % mid === 0 ? 1 : 0
     lines[i] += `M${n(x)} ${n(low - 2)}V${n(low - r.h * (i === 2 ? 0.42 : i ? 0.32 : 0.2))}`
-    if (i === 2 && (v > 0 || tab) && x - wide(String(v), size) / 2 > free)
-      names += text(
-        Math.min(x, right(r) - 5 - wide(String(v), size) / 2),
-        r.y + r.h * 0.3,
-        size,
-        String(v),
-        '#4f3606',
-      )
+    if (i === 2) names += text(x, r.y + r.h * 0.3, size, String(v), '#4f3606')
   }
   const thin = Math.max(0.9, Math.min(1.9, k * short * 0.24))
-  const mark = tab
-    ? box(r.x, r.y - tab, wide(label, labelSize) + 14, tab + 8, 5, {
-        fill: '#fbe08c',
-        ink: '#8a6114',
-        w: 3,
-      })
-    : ''
+  // What it is marked in is at its end, after the last number, so that it is nobody's name for a mark.
+  const label = LABELS.unit[unit]
+  const labelSize = Math.max(14, size * 0.9)
+  const w = wide(label, labelSize) + 14
+  const paper = { fill: '#fbe08c', ink: '#8a6114', w: 3 }
   return (
-    mark +
-    box(r.x, r.y, r.w, r.h, 5, { fill: '#fbe08c', ink: '#8a6114', w: 3 }) +
-    (tab
-      ? box(r.x + 1.5, r.y - 3, wide(label, labelSize) + 11, 8, 0, { fill: '#fbe08c', w: 0 })
-      : '') +
+    (tab ? box(right(r) - w, r.y - tab, w, tab + 8, 5, paper) : '') +
+    box(r.x, r.y, r.w, r.h, 5, paper) +
+    (tab ? box(right(r) - w + 1.5, r.y - 3, w - 3, 8, 0, { fill: '#fbe08c', w: 0 }) : '') +
     path(lines[0], { ink: '#6d5010', w: thin }) +
     path(lines[1], { ink: '#5c420a', w: Math.max(1.5, thin * 1.25) }) +
     path(lines[2], { ink: '#4f3606', w: 3 }) +
     text(
-      tab ? r.x + 7 : from,
-      tab ? r.y - tab * 0.38 : r.y + r.h * 0.3,
+      right(r) - (tab ? 7 : 9),
+      tab ? r.y - tab * 0.38 : r.y + r.h * 0.5,
       labelSize,
       label,
       '#8a5208',
-      'start',
+      'end',
     ) +
     names
   )
@@ -118,7 +115,7 @@ export function spool({ spool: r }: Counter, unit: Job['unit'], full = 1): strin
     path(`M${n(r.x + 7)} ${n(at + 3.4)}H${n(right(r) - 7)}`, { ink: '#dd9a5e', w: 2.4 })
   const label = LABELS.roll[unit]
   const size = fitted(label, 17, r.w - 18)
-  const lw = wide(label, size) + 9
+  const lw = wide(label, size) + 12
   return (
     box(x - core / 2, top - 2, core, h + 4, 0, { fill: '#8a5426', ink: WOOD.edge, w: 3 }) +
     (w
@@ -131,7 +128,7 @@ export function spool({ spool: r }: Counter, unit: Job['unit'], full = 1): strin
   )
 }
 
-/** The rope as the player pulls it, with its grip, and a line up to where it ends on the rule. */
+/** The rope as the player pulls it, with its grip, and a line up to where it ends on the ruler. */
 export function pulled(
   c: Counter,
   out: number,
@@ -144,8 +141,16 @@ export function pulled(
   const thick = Math.max(13, Math.min(18, c.lane.h * 0.26))
   const rope = lying(right(c.spool) - 8, x, y, thick, unit)
   if (!grip) return rope
+  // RO-05: where it will be cut. At the end of the counter the scissors slip in behind the grip.
+  const cut = Math.min(1, r / 25)
   return (
     rope +
+    at(
+      Math.min(x + r + 18 * cut, right(c.all) - 7 - 29 * cut * 0.84),
+      y,
+      scissors(1),
+      -0.84 * cut,
+    ) +
     path(`M${n(x)} ${n(foot(c.rule) + 1)}V${n(y - r)}`, { ink: MADE, w: 3.4 }) +
     path(`M${n(x)} ${n(foot(c.rule) - 3)}l-5.4 8h10.8Z`, { fill: MADE, ink: MADE, w: 1.6 }) +
     oval(x, y + 2.6, r, r, { fill: 'rgba(80,38,10,.35)', w: 0 }) +
@@ -167,11 +172,11 @@ export interface Why {
   readonly rope: number
   readonly pulls: readonly number[]
   readonly unit: Job['unit']
-  /** How many of the rules are down, and whether the mark is. */
+  /** How many of the rulers are down, and whether the mark is. */
   readonly down: number
   readonly mark: number
 }
-/** The foot rules end to end under the rope, and where the order ends. */
+/** The foot rulers end to end under the rope, and where the order ends. */
 export function why(c: Counter, w: Why): string {
   const { lane } = c
   const o = laid(w.order)
@@ -217,7 +222,7 @@ export function why(c: Counter, w: Why): string {
     const k = comes(o.many)
     const w0 = o.rest * c.k
     const full = count(o.rest, w.unit)
-    const says = [full, String(o.rest)].find((t) => wide(t, 14) <= w0 - 5)
+    const says = [full, String(o.rest)].find((t) => wide(t, 14) <= w0 - (t === full ? 12 : 4))
     s += fade(
       k,
       box(at(o.many * o.each), top - (1 - k) * 10, w0, h, 3, {
@@ -229,7 +234,7 @@ export function why(c: Counter, w: Why): string {
           ? text(
               at(o.many * o.each) + w0 / 2,
               top + h / 2,
-              fitted(says, size, w0 - 4),
+              fitted(says, size, w0 - 12),
               says,
               '#5c3a05',
             )

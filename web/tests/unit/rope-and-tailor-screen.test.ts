@@ -156,38 +156,82 @@ describe('the screen (RO §2, FR-03)', () => {
       expect(said).toContain(metric ? 'Ribbon' : 'Rope')
       g.game.stop()
     }
-    // A mark for every inch, or for every fifth centimeter.
+    // A mark for every inch, or for every tenth centimeter.
     const marks = (g: Stand): number =>
       [...g.root.querySelectorAll('#art path')]
         .filter((q) => /^#(6d5010|5c420a|4f3606)$/.test(q.getAttribute('stroke') ?? ''))
         .reduce((n, q) => n + (q.getAttribute('d')?.match(/M/g)?.length ?? 0), 0)
     expect(marks(stand(1, FIVE.wide))).toBe(85)
-    expect(marks(stand(4, FIVE.wide))).toBe(51)
+    expect(marks(stand(4, FIVE.wide))).toBe(26)
   })
 
-  it('SH-36: an open notepad hides no number and nothing of the counter, in every window and at every level', () => {
+  it('RO-02: the ruler has its 0, and says what it is in after its last number, in every window', () => {
+    for (const window of WINDOWS)
+      for (const level of LEVELS) {
+        const g = stand(level, window)
+        const { counter: c } = planOf(window, first(level))
+        const all = [...g.root.querySelectorAll('#art text')].filter((t) => {
+          const r = wordBox(t, window)
+          return r.top > c.all.y - 2 && r.bottom < c.lane.y + 2 && r.left > c.rule.x
+        })
+        const word = all.find((t) => /^(inches|centimeters)$/.test(t.textContent))!
+        const numbers = all.filter((t) => t !== word)
+        expect(numbers.map((t) => Number(t.textContent))).toEqual(
+          level === 4 ? [0, 50, 100, 150, 200, 250] : [0, 10, 20, 30, 40, 50, 60, 70, 80],
+        )
+        const w = boxOf(wordBox(word, window))
+        const end = c.rule.x + c.rule.w
+        expect(end - w.x - w.w).toBeGreaterThanOrEqual(6)
+        expect(end - w.x - w.w).toBeLessThan(12)
+        for (const t of numbers) {
+          const r = boxOf(wordBox(t, window))
+          // Beside the last one, or over it on a tab.
+          expect(w.x > r.x + r.w + 3 || w.y + w.h < r.y + 8, t.textContent).toBe(true)
+          expect(end - r.x - r.w).toBeGreaterThanOrEqual(6)
+        }
+        g.game.stop()
+      }
+  })
+
+  it('RO-01: says what the dashed line is there for, on the order whose turn it is, in every window', () => {
     const bad: string[] = []
+    for (const window of WINDOWS)
+      for (const level of LEVELS) {
+        const g = stand(level, window)
+        const said = art(g).replaceAll('goes here', ' goes here').replace(/ +/g, ' ')
+        const tag = level === 4 ? 'The ribbon goes here' : 'The rope goes here'
+        if (said.split(tag).length !== 2) bad.push(`${window.join()} ${String(level)}`)
+        g.game.stop()
+      }
+    expect(bad).toEqual([])
+  })
+
+  it('RO-05: the scissors are behind the grip and never off the counter', () => {
+    for (const window of WINDOWS)
+      for (const out of [0, 40, 84]) {
+        const g = stand(1, window, W(out))
+        const { counter: c } = planOf(window, first(1))
+        const [, x = 0, k = 0] = (
+          /translate\(([\d.]+) [\d.]+\) scale\((-[\d.]+)\)/.exec(markup(g)) ?? []
+        ).map(Number)
+        expect(k).toBeLessThan(0)
+        expect(x).toBeGreaterThan(xAt(c, out))
+        expect(x - 30 * k).toBeLessThan(c.all.x + c.all.w)
+        g.game.stop()
+      }
+  })
+
+  it('nothing moves or changes size as the notepad opens, in every window and at every level', () => {
     for (const window of WINDOWS)
       for (const level of LEVELS)
         for (const w of WORKS[level]) {
           const g = stand(level, window, w)
-          const was = art(g)
+          const was = markup(g)
           g.press('Notepad')
           run(0.4)
-          const q = g.panel()
-          for (const t of g.root.querySelectorAll('#art text')) {
-            const r = wordBox(t, window)
-            if (/\d/.test(t.textContent) && apart(boxOf(r), q) < -2)
-              bad.push(`${window.join()} ${String(level)}: ${t.textContent}`)
-          }
-          for (const b of g.all(/more$|less$|^Snip|^Hold|^Submit/))
-            if (apart(b, q) < -1)
-              bad.push(`${window.join()} ${String(level)}: ${b.node.ariaLabel ?? ''}`)
+          expect(markup(g)).toBe(was)
           g.game.back()
-          run(0.4)
-          expect(art(g)).toBe(was)
           g.game.stop()
         }
-    expect(bad).toEqual([])
   })
 })

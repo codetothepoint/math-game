@@ -3,7 +3,7 @@ import { type Level } from '../src/stalls/shop/climb.ts'
 import type { Rect, Shape } from '../src/stalls/shop/kind.ts'
 import { shapeOf } from '../src/stalls/shop/shop.ts'
 import * as part from '../src/stalls/rope-and-tailor/open.ts'
-import { base, plan, type Plan } from '../src/stalls/rope-and-tailor/plan.ts'
+import { plan, type Plan } from '../src/stalls/rope-and-tailor/plan.ts'
 import { ROUNDS, type Job, type Work } from '../src/stalls/rope-and-tailor/rounds.ts'
 import * as words from '../src/stalls/rope-and-tailor/words.ts'
 import { kept, open, run, WINDOWS as FIVE, type Stand } from './shop-stand.ts'
@@ -42,8 +42,7 @@ export function planOf([w, h]: Size, j: Job): Plan {
     safe: { top: 0, right: 0, bottom: 0, left: 0 },
   }
   const shape: Shape = shapeOf(w, h)
-  const { play, corner } = base(view, shape).place
-  return plan({ shape, view, play, corner }, j)
+  return plan({ shape, view }, j)
 }
 export const lane = (p: Plan): number => p.counter.lane.y + p.counter.lane.h / 2
 export const art = (g: Stand): string => g.root.getElementById('art')?.textContent ?? ''

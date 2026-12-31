@@ -1,4 +1,4 @@
-// Rope and Tailor up close (specs/stalls/w04-rope-and-tailor.md): rope pulled along a counter that is marked in inches, cut, and strung
+// Rope and Tailor up close (specs/stalls/w04-rope-and-tailor.md): rope pulled along a ruler that is in inches, cut, and strung
 // up between the poles that it was ordered for.
 import { CAST } from '../../places/fairgrounds/cast.js'
 import { near, type Finger, type Key, type Point } from '../../town-games/stage.ts'
@@ -77,8 +77,8 @@ function make(shop: Shop): ShopGame<Job> {
   let kept: { key: string; plan: Plan; places: readonly Place[] } | null = null
   function p(): Plan {
     const l = shop.at()
-    const { x, y, w, h } = l.play
-    const key = [now().id, l.view.left, l.view.right, l.view.bottom, x, y, w, h].join()
+    const { view: v, shape } = l
+    const key = [now().id, shape, v.left, v.right, v.top, v.bottom, ...Object.values(v.safe)].join()
     if (kept?.key !== key) {
       const [job, all] = [now(), plan(l, now())]
       kept = { key, plan: all, places: all.pictures.map((r) => placeIn(r, job.orders)) }
@@ -89,7 +89,7 @@ function make(shop: Shop): ShopGame<Job> {
   const can = (): boolean => shop.live() && round !== null && !ended
 
   // ── drawing ──
-  /** Beside a long rope's reason all of it is in sight, so the rule is seen from further off (RO-18). */
+  /** Beside a long rope's reason all of it is in sight, so the ruler is seen from further off (RO-18). */
   function counterNow(): { c: Counter; marks: ReturnType<typeof marksOf> } {
     const job = now()
     const { counter } = p()
@@ -172,7 +172,7 @@ function make(shop: Shop): ShopGame<Job> {
       return
     }
     const rope = held?.what === 'rope'
-    // With nothing left to pull there is nothing on the counter.
+    // With nothing left to pull there is nothing on the ruler.
     const there = mostOut(job, work) > 0 || seen > 0
     put(ropeG, (rope ? lit(c) : '') + (there ? pulled(c, seen, unit, rope) : '') + roll)
   }
@@ -244,7 +244,7 @@ function make(shop: Shop): ShopGame<Job> {
     }
     set(actKey, q.act, canAct())
     const order = job.orders[turnOf(job, work) ?? 0]
-    if (order) actKey.name(job.kind === 'long' ? NAME.hold : NAME.snip(order))
+    if (order) actKey.name(job.kind === 'long' ? NAME.add : NAME.snip(order))
     const pieces = pieceRects()
     pieceKeys.forEach((key, i) => {
       const [o, cut] = [job.orders[i], work.cuts[i]]
@@ -277,14 +277,14 @@ function make(shop: Shop): ShopGame<Job> {
     shop.play('tick')
     made({ ...work, out }, NAME.yours(job, out))
   }
-  /** Snip, or Hold. */
+  /** Snip, or Add this pull. */
   function act(): void {
     const job = now()
     if (!can() || !canAct()) return
     if (job.kind === 'long') {
-      const holds = [...work.held, work.out]
+      const added = [...work.held, work.out]
       shop.play('peg')
-      made({ ...work, held: holds, out: 0 }, NAME.soFar(holds))
+      made({ ...work, held: added, out: 0 }, NAME.soFar(added))
       return
     }
     const turn = turnOf(job, work)
@@ -306,8 +306,8 @@ function make(shop: Shop): ShopGame<Job> {
   function takeBack(i: number): void {
     if (!can() || work.held[i] === undefined) return
     shop.play('back')
-    const holds = work.held.filter((_, k) => k !== i)
-    made({ ...work, held: holds }, NAME.soFar(holds))
+    const left = work.held.filter((_, k) => k !== i)
+    made({ ...work, held: left }, NAME.soFar(left))
   }
 
   // ── a finger ──
@@ -423,7 +423,7 @@ function make(shop: Shop): ShopGame<Job> {
       placeKeys()
       draw()
     },
-    /** The counter is there to be read and worked at, all of it. */
+    /** The counter is there to be read and worked at, all of it: an open notepad keeps off it where it can. */
     reads: () => (round ? [p().counter.all] : []),
     frame(dt) {
       if (!round) return false

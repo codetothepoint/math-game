@@ -5,11 +5,11 @@ import { listed } from '../shop/say.ts'
 import { laid, offBy, ropesOf, type Job, type Order, type Unit, type Work } from './rounds.ts'
 
 /** RO-20: the job itself, which stays there until Submit. */
-export const OPENING = 'Cut the rope to fit. The counter is marked in inches.'
+export const OPENING = 'Cut the rope to fit. The ruler is in inches.'
 export const OPENINGS = {
-  roll: 'Cut a rope for each order. It’s all one roll.',
-  ribbon: 'Cut the ribbon to fit. The counter is marked in centimeters.',
-  long: 'Too long for the counter. Pull, hold, and pull again.',
+  roll: 'Snip a rope for each order. They share one roll.',
+  ribbon: 'Cut the ribbon to fit. The ruler is in centimeters.',
+  long: 'This order is longer than the ruler. Pull, add, and pull again.',
 } as const
 export const openingOf = ({ kind, unit }: Job): string =>
   unit === 'centimeter' ? OPENINGS.ribbon : kind === 'one' ? OPENING : OPENINGS[kind]
@@ -46,10 +46,11 @@ export const LABELS = {
   yours: { inch: 'Your rope', centimeter: 'Your ribbon' },
   pull: 'This pull',
   order: 'The order',
+  goes: { inch: 'The rope goes here', centimeter: 'The ribbon goes here' },
   left: 'Rope left on the roll',
   soFar: 'Your rope so far, in inches',
   snip: 'Snip',
-  hold: 'Hold',
+  add: 'Add this pull',
 } as const
 /** RO-04. */
 export const SLATE = {
@@ -110,14 +111,14 @@ export const NAME = {
   less: (by: number, unit: Unit) => `${count(by, unit)} less`,
   yours: (job: Job, n: number) => `${LABELS.yours[job.unit]}: ${count(n, job.unit)}.`,
   snip: (o: Order) => `${LABELS.snip} it for the order of ${says(o)}`,
-  hold: `${LABELS.hold} this pull`,
+  add: LABELS.add,
   given: (o: Order, n: number, left: number) =>
     `The order of ${says(o)} has ${count(n, 'inch')}. ${LABELS.left}: ${count(left, 'inch')}.`,
   back: (o: Order, n: number) => `Put the ${count(n, 'inch')} for ${says(o)} back on the roll`,
   returned: (left: number) => `It is back on the roll. ${LABELS.left}: ${count(left, 'inch')}.`,
   loop: (n: number) => `Take back the pull of ${count(n, 'inch')}`,
   soFar: (held: readonly number[]) =>
-    held.length ? `${LABELS.soFar}: ${held.join(' plus ')}.` : 'No pull is held.',
+    held.length ? `${LABELS.soFar}: ${held.join(' plus ')}.` : 'No pull is added yet.',
   end: (job: Job, w: Work) =>
     ropesOf(job, w)
       .map((n, i) => {
@@ -150,7 +151,7 @@ const chip = (words: string): Bit => ({ chip: words, fill: '#ffd766', ink: '#2b2
 const footFor = (order: string, unit: string): readonly Bit[] => [
   'Your order says ',
   chip(order),
-  ', and the counter says ',
+  ', and the ruler says ',
   chip(unit),
   '. Somebody has to change one into the other.',
 ]

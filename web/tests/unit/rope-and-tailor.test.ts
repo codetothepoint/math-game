@@ -182,8 +182,8 @@ describe('the orders (RO §4)', () => {
       expect(spec).toContain(`"${line}"`)
     for (const line of [...words.SLATE.inch, ...words.SLATE.centimeter])
       expect(spec).toContain(`"${line}"`)
-    const { roll, unit, yours, ...rest } = words.LABELS
-    for (const l of [roll, unit, yours].flatMap((q) => Object.values(q)))
+    const { roll, unit, yours, goes, ...rest } = words.LABELS
+    for (const l of [roll, unit, yours, goes].flatMap((q) => Object.values(q)))
       expect(spec).toContain(`"${l}"`)
     for (const l of Object.values(rest)) expect(spec).toContain(`"${l}"`)
     expect(spec).toContain(words.CHANGE)
@@ -198,7 +198,7 @@ describe('the orders (RO §4)', () => {
         foot: words.footOf(first(4)),
       }),
     )
-    expect(g.said()).toContain('1 meter 40 centimeters, and the counter says centimeters.')
+    expect(g.said()).toContain('1 meter 40 centimeters, and the ruler says centimeters.')
   })
 
   it('SH-50: takes back only what can have been made', () => {
@@ -292,6 +292,7 @@ describe('the rope (RO-02, RO-03, FR-04)', () => {
     r.tap(mid(p4.more))
     expect(work(r).out).toBe(46)
     expect(art(r)).toContain('−1+1−10+10')
+    expect(art(g)).toMatch(/−1\+1$/)
     expect(p1().tens).toBeNull()
   })
   it('is where it is drawn on a phone with a notch, too', () => {
@@ -390,21 +391,23 @@ describe('one roll for them all (RO-17)', () => {
   })
 })
 
-describe('longer than the counter (RO-18)', () => {
+describe('longer than the ruler (RO-18)', () => {
   const window = FIVE.wide
-  it('is pulled, held and pulled again, five times at most, and never adds it up', () => {
+  it('is pulled, added and pulled again, five times at most, and never adds it up', () => {
     const g = stand(5, window)
     const p = planOf(window, first(5))
-    const hold = (): void => g.tap([p.act!.x + 60, p.act!.y + 20])
+    const add = (): void => g.tap([p.act!.x + 60, p.act!.y + 20])
     g.tap([xAt(p.counter, 72), lane(p)])
-    hold()
+    add()
     expect(work(g)).toEqual(W(0, [], [72]))
     expect(g.said()).toBe('Your rope so far, in inches: 72.')
-    // What is held is a rope already.
+    // Nothing is on the ruler, so nothing more is to be added.
+    expect(art(g)).toMatch(/Your rope so far, in inches72$/)
+    // What is added is a rope already.
     expect(g.key('Submit').node.disabled).toBe(false)
     g.tap([xAt(p.counter, 70), lane(p)])
-    hold()
-    expect(art(g)).toMatch(/Your rope so far, in inches72\+70\+/)
+    add()
+    expect(art(g)).toMatch(/Your rope so far, in inches72\+70$/)
     expect(art(g)).not.toContain('142')
     // Each loop goes back at a tap.
     const { middle } = g.key('Take back the pull of 70 inches')
@@ -412,11 +415,11 @@ describe('longer than the counter (RO-18)', () => {
     expect(work(g).held).toEqual([72])
     for (let i = 0; i < 3; i++) {
       g.press('10 inches more')
-      g.press(/^Hold/)
+      g.press('Add this pull')
     }
     expect(work(g).held).toEqual([72, 10, 10, 10])
     g.press('10 inches more')
-    expect(g.key(/^Hold/).node.disabled).toBe(true)
+    expect(g.key('Add this pull').node.disabled).toBe(true)
     expect(ropesOf(first(5), work(g))).toEqual([112])
     settle(g)
     expect(g.line()).toBe('Not yet. It’s 32 inches short.')
@@ -426,5 +429,22 @@ describe('longer than the counter (RO-18)', () => {
     expect(art(g)).toContain('100')
     g.press('Change it')
     expect(work(g)).toEqual(W(10, [], [72, 10, 10, 10]))
+  })
+  it('has the pull that is on the ruler on its card already, added or not', () => {
+    const [on, added] = [
+      stand(5, window, W(72, [], [72])),
+      stand(5, window, W(0, [], [72, 72])),
+    ] as const
+    // In dashes until it is added, and the same rope either way.
+    expect(art(on)).toMatch(/Your rope so far, in inches72\+72$/)
+    const dashes = (g: typeof on): number => markup(g).split('stroke-dasharray="7 6"').length - 1
+    expect([dashes(on), dashes(added)]).toEqual([1, 1])
+    for (const g of [on, added]) {
+      expect(art(g)).not.toContain('144')
+      expect(g.key('Submit').node.disabled).toBe(false)
+      settle(g)
+      expect(g.line()).toBe('Yes. 4 yards is 144 inches.')
+      expect(art(g)).toContain('72 + 72 = 144 inches')
+    }
   })
 })

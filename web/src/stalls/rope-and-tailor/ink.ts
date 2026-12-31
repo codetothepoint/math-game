@@ -2,7 +2,7 @@
 import { box, INK, path } from '../../town-games/draw.ts'
 import { CHALK, widthOf } from '../bakery/view/writing.js'
 import type { Rect } from '../shop/kind.ts'
-import { MADE, mixed } from '../shop/look.ts'
+import { frac, fracWide, MADE } from '../shop/look.ts'
 import type { Job, Order } from './rounds.ts'
 import { says, unitName } from './words.ts'
 
@@ -120,11 +120,16 @@ function bits(o: Order, size: number, fill: string): Bit[] {
       const w = wide(t, size)
       return { w: w + space, draw: (x, y) => text(x + space, y, size, t, fill, 'start') }
     }
-    const [t, num] = [unitName(p.n, p.unit), size * 1.76]
+    const [t, whole] = [unitName(p.n, p.unit), String(Math.floor(p.n))]
+    const small = Math.max(14, size * 0.74)
+    const [part, air] = [fracWide(1, 2, small), size * 0.2]
+    const from = wide(whole, size) + air
+    const num = from + part + size * 0.3
     return {
       w: space + num + wide(t, size),
       draw: (x, y) =>
-        mixed(x + space + size * 0.68, y, Math.round(p.n * 2), 2, Math.max(14, size * 0.74), fill) +
+        text(x + space, y, size, whole, fill, 'start') +
+        frac(x + space + from + part / 2, y, [1, 2], small, fill) +
         text(x + space + num, y, size, t, fill, 'start'),
     }
   })

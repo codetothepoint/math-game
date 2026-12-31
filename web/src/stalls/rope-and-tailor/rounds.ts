@@ -1,4 +1,4 @@
-// specs/stalls/w04-rope-and-tailor.md §4: what is ordered, how long that is on the counter, and what comes of the ropes a player
+// specs/stalls/w04-rope-and-tailor.md §4: what is ordered, how long that is on the ruler, and what comes of the ropes a player
 // cuts. Everything is a whole number of inches or centimeters.
 import type { Level } from '../shop/climb.ts'
 import type { Rounds } from '../shop/state.ts'
@@ -19,17 +19,17 @@ export interface Part {
 }
 export interface Order {
   readonly parts: readonly Part[]
-  /** In what the counter is marked in. */
+  /** In what the ruler is marked in. */
   readonly long: number
 }
 export interface Job {
   readonly id: string
-  /** `one`: a rope for one order. `roll`: some from one roll (RO-17). `long`: longer than the counter (RO-18). */
+  /** `one`: a rope for one order. `roll`: some from one roll (RO-17). `long`: longer than the ruler (RO-18). */
   readonly kind: 'one' | 'roll' | 'long'
   readonly unit: 'inch' | 'centimeter'
   readonly orders: readonly Order[]
 }
-/** RO-15: how far the counter goes. */
+/** RO-15: how far the ruler goes. */
 export const reachOf = ({ unit }: Pick<Job, 'unit'>): number => (unit === 'inch' ? 84 : 250)
 /** RO-17: what is on the roll at the start: exactly what the orders come to. */
 export const rollOf = ({ orders }: Pick<Job, 'orders'>): number =>
@@ -107,11 +107,11 @@ export const ROUNDS: Rounds<Job> = {
 
 // ── what a player made ──
 export interface Work {
-  /** How much rope is on the counter. */
+  /** How much rope is pulled along the ruler. */
   readonly out: number
   /** RO-17: the rope each order has been given. */
   readonly cuts: readonly (number | null)[]
-  /** RO-18: the pulls that are held. */
+  /** RO-18: the pulls that are added so far. */
   readonly held: readonly number[]
 }
 export const nothing = ({ orders, kind }: Job): Work => ({
@@ -119,7 +119,7 @@ export const nothing = ({ orders, kind }: Job): Work => ({
   cuts: kind === 'roll' ? orders.map(() => null) : [],
   held: [],
 })
-/** RO-18: so many can be held, and one more is on the counter. */
+/** RO-18: so many can be added, and one more is on the ruler. */
 export const HOLDS = 4
 const sum = (all: readonly (number | null)[]): number =>
   all.reduce<number>((a, b) => a + (b ?? 0), 0)
@@ -160,7 +160,7 @@ export function read(was: unknown, j: Job): Work | null {
   return leftOn(j, w) >= 0 && out <= mostOut(j, w) ? w : null
 }
 
-/** RO-10: an order in the bigger unit's rules laid end to end, and what is over. A half of one is over too. */
+/** RO-10: an order in the bigger unit's rulers laid end to end, and what is over. A half of one is over too. */
 export interface Laid {
   readonly big: 'foot' | 'meter'
   /** How many whole ones, how long each is, and how much is over. */
