@@ -125,7 +125,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
         }) +
         oval(62, 28, 10, 10, { fill: BALL, w: 3 }) +
         '</g>' +
-        word(l.rule.x + 40, l.rule.y - 7, 36, 'Each bounce is') +
+        word(l.rule.x + 40, l.rule.y - 7, 33, 'Each bounce is') +
         word(l.rule.x + 40, l.rule.y + 33, 36, 'half as high')
       if (v.tall) {
         up.at(20, 938, 148, 84)
@@ -217,7 +217,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     card.innerHTML =
       rect(l.card.x - 122, l.card.y - 54, 244, 126, 12, { fill: won() ? '#c9ebbd' : '#fffaf0' }) +
       word(l.card.x, l.card.y - 14, 28, 'Ring the bell on') +
-      word(l.card.x, l.card.y + 38, 34, `the ${NTH[bounce] ?? ''} bounce`)
+      word(l.card.x, l.card.y + 38, 31, `the ${NTH[bounce] ?? ''} bounce`)
     drawMarks()
     show()
   }
