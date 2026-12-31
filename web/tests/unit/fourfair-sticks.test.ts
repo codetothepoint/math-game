@@ -127,6 +127,42 @@ describe('three sticks, up close', () => {
     expect(g.wrote.at(-1)).toBe('12:+1+3')
   })
 
+  it.each([[[927, 400]], [[830, 830]], [[360, 780]]] as const)(
+    'FF-202, FF-203: in a window of %s one that lay among the others keeps its place while it is held, and lies there again as it did',
+    (size) => {
+      screen.size = [...size]
+      for (const [kept, i] of [
+        ['12:+9-3', 0],
+        ['12:+9-3+1', 1],
+        ['12:+3+9-1', 1],
+      ] as const) {
+        const outlines = (g: Game) => [...g.art.querySelectorAll('[stroke-dasharray="13 9"]')].map((o) => o.parentElement?.getAttribute('transform')) // prettier-ignore
+        const home = (g: Game) => g.art.querySelector(`g[data-stick="${['9', '3', '1'][i] ?? ''}"]`)?.getAttribute('transform') // prettier-ignore
+        for (const [dx, dy] of [
+          [0, 60],
+          [0, -60],
+          [60, 0],
+          [-42, 42],
+        ] as const) {
+          const g = open(three, { kept })
+          const [was, [x, y]] = [home(g), middle(stick(g, i))]
+          g.send('down', x, y)
+          for (let k = 1; k <= 6; k++) {
+            g.send('move', x + (dx * k) / 6, y + (dy * k) / 6)
+            run(0.05)
+            expect(outlines(g), `${kept} ${String([dx, dy, k])}`).toContain(was)
+          }
+          for (let k = 5; k >= 0; k--) g.send('move', x + (dx * k) / 6 + 3, y + (dy * k) / 6 - 4)
+          expect(outlines(g), kept).toEqual([was])
+          g.send('up', x + 3, y - 4)
+          expect(g.wrote, `${kept} ${String([dx, dy])}`).toEqual([])
+          run(1)
+          expect(home(g)).toBe(was)
+        }
+      }
+    },
+  )
+
   it.each(EACH)(
     'FF-203, FF-204: in a window of %s taps alone do it, up to the next one',
     (size) => {
@@ -146,6 +182,29 @@ describe('three sticks, up close', () => {
       g.tap(...middle(g.key('Next one')))
       expect(g.wrote.at(-1)).toBe('1:')
       expect(g.said()).toBe('Another one. A giant cucumber. No stick is on the ground.')
+    },
+  )
+
+  it.each(EACH)(
+    'FF-204: in a window of %s the ribbon never hides a short vegetable: it is on the end of its tag',
+    (size) => {
+      screen.size = [...size]
+      for (const kept of ['12:+1', '1:+3-1', '0:+3+1']) {
+        const g = open(three, { kept })
+        run(1)
+        const ribbon = [...g.art.querySelectorAll('g[transform*="scale"]')].find((n) => n.querySelector(':scope > path[fill="#2a62a6"]')) // prettier-ignore
+        const [, x = 0, y = 0, k = 0] = (/translate\((-?[\d.]+) (-?[\d.]+)\) scale\(([\d.]+)\)/.exec(ribbon?.getAttribute('transform') ?? '') ?? []).map(Number) // prettier-ignore
+        const veg = g.art.querySelector('g[data-vegetable]')
+        const [, from = 0] = (/translate\((-?[\d.]+)/.exec(veg?.getAttribute('transform') ?? '') ?? []).map(Number) // prettier-ignore
+        const long = Number(veg?.getAttribute('data-vegetable'))
+        // either off it, or no wider than half of it
+        const wide = 42 * k
+        expect(x - wide / 2 > from + long || wide < long / 2, `${kept} ${String([x, from, long, wide])}`).toBe(true) // prettier-ignore
+        // and in the window, clear of the menu button
+        const [left = 0, top = 0, w = 0] = (g.art.getAttribute('viewBox') ?? '').split(' ').map(Number) // prettier-ignore
+        expect(x + wide / 2).toBeLessThan(left + w)
+        expect(y - wide / 2).toBeGreaterThan(top)
+      }
     },
   )
 

@@ -124,6 +124,21 @@ describe('four colors, up close', () => {
     },
   )
 
+  it.each(EACH)('FF-102: in a window of %s more than one pair that matches is said', (size) => {
+    screen.size = [...size]
+    const seams = colors.seamsOf(colors.NEW)
+    const g = open(tents)
+    const [one] = seams
+    const two = seams.find((s) => s !== one && [s.i, s.j].filter((t) => t === one?.i || t === one?.j).length === 1) // prettier-ignore
+    if (!one || !two) throw new Error('no seams')
+    const mine = [...new Set([one.i, one.j, two.i, two.j])]
+    for (const t of mine.slice(0, 2)) g.tap(...middle(tent(g, t)))
+    expect(g.art.textContent).toContain('Oops, two match')
+    g.tap(...middle(tent(g, mine[2] ?? 0)))
+    expect(g.art.textContent).toContain('Oops, some match')
+    expect(g.art.textContent).not.toContain('two match')
+  })
+
   it('FF-103: one with a lock shakes and stays, and has a lock where the others have none', () => {
     const g = open(tents, { kept: '1:------2' })
     expect(tent(g, 6).node.getAttribute('aria-label')).toMatch(/, locked: it stays/)

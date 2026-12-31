@@ -210,8 +210,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
 
   const kind = (): number => now.veg % VEGETABLES.length
   const tipAt = (): number => set.x + rules.lengthOf(now) * set.k
-  /** Where its ribbon goes: clear of its name. */
+  /** Where its ribbon goes, clear of its name, and how big it is. */
   let prize = nowhere
+  const badge = (): number => (sheet.shape === 'wide' ? 0.95 : 1.25)
   /** The vegetable with its name on it, or on a tag tied to it where it is too short; and which line is which (FF-201). */
   function goodsOut(): void {
     const { x, veg, r, table, ground } = set
@@ -223,7 +224,11 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     // a carrot is too thin toward its tip, and a leek too leafy
     const fits = w + 20 < long * (kind() === 1 ? 0.9 : 0.72)
     const [nx, ny] = fits ? [x + 18, veg - h / 2] : [Math.max(x - 34, 8), veg - Math.min(r, long * 0.72) - h - 9] // prettier-ignore
-    prize = { x: fits ? Math.min(nx + w + 34, tip - 24) : x + long * 0.5, y: veg - 6 }
+    // on it, but for one so short that it would be hidden: there it is pinned to the end of the tag
+    const small = long < 110 * badge()
+    prize = small
+      ? { x: nx + w + 17 * badge(), y: ny + h / 2 }
+      : { x: fits ? Math.min(nx + w + 34, tip - 24) : x + long * 0.5, y: veg - 6 }
     const big = Math.min((ground - table) * 0.72, 27)
     const mark = (at: number, words: string, fill: string): string => {
       const wide = words.length * big * 0.58 + 14
@@ -234,7 +239,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     }
     // side by side where the vegetable is shorter than the two words
     const apart = Math.max(0, (8 * big * 0.58 + 28) / 2 + 5 - long) / 2
-    goods.innerHTML = `<g transform="translate(${n(x)} ${n(veg)})">${vegetable(kind(), long, Math.min(r, long * 0.72))}</g>`
+    goods.innerHTML = `<g data-vegetable="${n(long)}" transform="translate(${n(x)} ${n(veg)})">${vegetable(kind(), long, Math.min(r, long * 0.72))}</g>`
     signs.innerHTML =
       (fits ? '' : path(`M${n(x + 14)} ${n(ny + h - 2)}V${n(veg - Math.min(r, long * 0.72) * 0.7)}`, { ink: '#8a5a30', w: 4.5 })) + // prettier-ignore
       rect(nx, ny, w, h, 9, { fill: '#fffaf0', w: 4 }) +
@@ -260,7 +265,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
 
   // ── where the sticks are ──
   let held: { i: number; at: Point } | null = null
-  /** The one held has left the place where it lay under the others: those after it have closed up. */
+  /** The one held is nearer to another place than to where it lay among the others: those after it have closed up. */
   let away = false
   /** What lies on the ground while one is in hand. */
   const others = (): rules.Row => (held && away ? rules.lift(now, held.i) : now)
@@ -275,25 +280,28 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   const at: Point[] = ALL.map(() => nowhere)
   interface Goal {
     readonly p: Point
-    /** Which way it goes there, or back where it lay among the others. */
-    readonly way: 1 | -1 | 0
+    /** Which way it goes there. */
+    readonly way: 1 | -1
+    /** It lay there, among the others, and lies there again as it did. */
+    readonly old?: true
   }
-  /** The places for a stick (FF-202): on from where the last one ends, and back from there. */
+  /** The places for a stick (FF-202, FF-203): on from where the last one ends, back from there, and where it lay among the others. */
   function goals(i: number): Goal[] {
-    if (rules.isLaid(now, i) && !isLast(i) && !away) return [{ p: aim(i, now), way: 0 }]
     const rest = rules.lift(now, i)
     const end = rules.endOf(rest.laid)
-    return rules.ways(rest, i).map((way) => ({
+    const ends = rules.ways(rest, i).map((way): Goal => ({
       p: rowAt(rest.laid.length, end, end + way * rules.longOf(i)),
       way,
     }))
+    const lay = now.laid.find((l) => l.stick === i)
+    return lay && !isLast(i) ? [{ p: aim(i, now), way: lay.way, old: true }, ...ends] : ends
   }
   /** Where the held stick goes if it is let go now; null: to the rack. */
   function goalOf(h: NonNullable<typeof held>): Goal | null {
     const all = goals(h.i)
-    const far = (g: Goal): number => Math.abs(g.p.x - h.at.x)
+    const far = (g: Goal): number => Math.hypot(g.p.x - h.at.x, g.p.y - h.at.y)
     const best = all.reduce((a, b) => (far(b) < far(a) ? b : a))
-    const close = far(best) < GOES * dp() && Math.abs(best.p.y - h.at.y) < GOES * dp()
+    const close = Math.max(Math.abs(best.p.x - h.at.x), Math.abs(best.p.y - h.at.y)) < GOES * dp()
     return close || h.at.y + set.h / 2 < set.rack[1] ? best : null
   }
 
@@ -344,14 +352,16 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   function mark(): void {
     const i = held?.i ?? (hint > 0 ? 1 : null)
     const best = held ? goalOf(held) : null
-    const all = i === null ? [] : goals(i)
-    const key = `${String(i)}${String(away)}${all.map((g) => g.way).join()}${String(best?.way)}${n(set.k)}`
+    const same = (g: Goal): boolean => g.p.x === best?.p.x && g.p.y === best.p.y
+    // its old place, till another is nearer, and then all of them: the others lie clear of those that show
+    const all = i === null ? [] : goals(i).filter((g, _, [first]) => away || !first?.old || g.old)
+    const key = `${String(i)}${String(away)}${all.map((g) => g.way).join()}${String(best?.p.x)},${String(best?.p.y)}${n(set.k)}`
     if (key === shown) return
     shown = key
     places.innerHTML = all
       .map(
         (g) =>
-          `<g transform="translate(${n(g.p.x)} ${n(g.p.y)})">${place(wideOf(i ?? 0), set.h, g.way, g.way === best?.way)}</g>`,
+          `<g transform="translate(${n(g.p.x)} ${n(g.p.y)})">${place(wideOf(i ?? 0), set.h, g.way, same(g))}</g>`,
       ) // prettier-ignore
       .join('')
     tags.innerHTML = i === null ? '' : tagged(i, all, best)
@@ -368,7 +378,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const fx = Math.min(end + gap + Math.max(0, mid - fw / 2), last - fw)
     const bx = Math.min(end - gap - bw - Math.max(0, mid - bw / 2), fx - 6 - bw)
     return all
-      .filter((g) => g.way)
+      .filter((g) => !g.old)
       .map((g) => {
         const y = g.p.y + (g.p.y > set.row + 1 ? -2 : set.h - 3)
         return tag(g.way > 0 ? 'forward' : 'back', g.way > 0 ? fx : bx, y, size, g.way === best?.way) // prettier-ignore
@@ -415,7 +425,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       words,
       `<g transform="translate(${n(Math.min(tip + 33 * size, stage.view().right - 35 * size))} ${n(set.table - 12 - hop)}) scale(${String(size)})">${mouse(done)}</g>` + // prettier-ignore
         (done
-          ? rosette(prize.x, prize.y, (sheet.shape === 'wide' ? 0.95 : 1.25) * (0.4 + 0.6 * ease(Math.min(1, won * 2.5)))) + // prettier-ignore
+          ? rosette(prize.x, prize.y, badge() * (0.4 + 0.6 * ease(Math.min(1, won * 2.5)))) + // prettier-ignore
           card(sums.x, sums.y, sums.w, sums.h) +
           text(sums.x + sums.w / 2, sums.y + sums.h * 0.64, Math.min(sums.h * 0.5, ((sums.w - 30) / rules.sum(now).length) * 1.85), rules.sum(now)) // prettier-ignore
           : ''),
@@ -520,9 +530,12 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       draw()
     }
     held.at = { x: p.x - grip.dx, y: p.y - grip.dy }
+    // a stick among the others leaves its place when another is nearer, and has it again when that is the nearest once more
     const from = aim(held.i, now)
-    if (!away && Math.hypot(held.at.x - from.x, held.at.y - from.y) > 40 * dp()) {
-      away = true
+    const among = rules.isLaid(now, held.i) && !isLast(held.i)
+    const off = among ? !goalOf(held)?.old : Math.hypot(held.at.x - from.x, held.at.y - from.y) > 40 * dp() // prettier-ignore
+    if (off !== away) {
+      away = off
       draw()
     }
     mark()
@@ -555,7 +568,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       take(p)
       const goal = held ? goalOf(held) : null
       letGo()
-      settle(goal ? (goal.way ? rules.lay(now, i, goal.way) : now) : rules.lift(now, i))
+      settle(!goal ? rules.lift(now, i) : goal.old ? now : rules.lay(now, i, goal.way))
     },
     cancel() {
       letGo()

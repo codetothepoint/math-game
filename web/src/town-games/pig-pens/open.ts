@@ -14,8 +14,13 @@ import { ARROW, behind, COLORS, flat, pig, post, ring, rope, type Spot, thought 
 /** How near a post, or a rope, a finger may be to take hold of it, in dp. */
 const POST = 46
 const ROPE = 24
-/** How far one press of a key slides a post, in the ring's measure. */
+/** How far one press of a key, or a tap on an arrow, slides a post, in the ring's measure. */
 const STEP = 3
+/** A tap this soon after one on an arrow, and as near to it (in dp), is on that arrow again, though the post has come under the finger. */
+const AGAIN = 1200
+const SAME = 20
+/** How far from a post's middle its arrows begin. */
+const DISC = 25
 const ENDS = [0, 1] as const
 /** Which of a rope's ends it is, for a screen reader. */
 const endName = (rope: number, end: 0 | 1): string => `${COLORS[rope]?.[2] ?? ''} rope’s ${end ? 'second' : 'first'} post` // prettier-ignore
@@ -146,8 +151,41 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
   /** Where each pig stands just now. */
   let seen: readonly rules.P2[] = rules.aside(now)
   let hopped = { pig: -1, t: 0 }
-  const shown = (): rules.Pens =>
-    nudge ? rules.slide(now, show.rope, show.end, (now.ropes[show.rope]?.[show.end] ?? 0) + nudge) : now // prettier-ignore
+  /** A post that was sent somewhere slides there: how far it still has to go. */
+  let glide = { rope: 0, end: 0 as 0 | 1, by: 0 }
+  const shown = (): rules.Pens => {
+    const { rope, end, by } = nudge ? { ...show, by: nudge } : glide
+    return by ? rules.slide(now, rope, end, (now.ropes[rope]?.[end] ?? 0) + by) : now
+  }
+  interface Posted {
+    readonly rope: number
+    readonly end: 0 | 1
+    readonly p: Spot
+    /** Which way the rail runs there. */
+    readonly turn: number
+    /** Whether it has an arrow back, and one on. */
+    readonly has: readonly [back: boolean, on: boolean]
+    /** The middles of its arrows. */
+    readonly arrows: readonly Spot[]
+  }
+  /** The posts, each with its arrows along the rail (FF-301). */
+  function postsOf(ropesNow: readonly rules.Rope[]): Posted[] {
+    const all = ropesNow.flatMap((r, rope) => ENDS.map((end) => ({ rope, end, d: r[end], p: spot(rules.rail(r[end])) }))) // prettier-ignore
+    return all.map(({ rope, end, d, p }) => {
+      const [u, v] = spot(rules.rail(d + 0.5))
+      const turn = Math.atan2(v - p[1], u - p[0])
+      // an arrow that would touch the next post, or its arrow, isn't there
+      const free = (way: 1 | -1): boolean =>
+        !all.some((q) => {
+          const on = (((q.d - d) * way) % rules.ROUND + rules.ROUND) % rules.ROUND // prettier-ignore
+          const far = Math.hypot(q.p[0] - p[0], q.p[1] - p[1])
+          return (q.rope !== rope || q.end !== end) && on < rules.ROUND / 2 && far < 2 * ARROW + 4
+        })
+      const has = [free(-1), free(1)] as const
+      const middle = (way: number): Spot => [p[0] + Math.cos(turn) * 40 * way, p[1] + Math.sin(turn) * 40 * way] // prettier-ignore
+      return { rope, end, p, turn, has, arrows: [...(has[0] ? [middle(-1)] : []), ...(has[1] ? [middle(1)] : [])] } // prettier-ignore
+    })
+  }
   const put = redrawn()
   function draw(t = 0): void {
     if (!view) return
@@ -155,23 +193,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const states = rules.statesOf(shown())
     const size = (at.k * 10) / 62
     const order = seen.map((p, i) => ({ i, p: spot(p) })).sort((a, b) => a.p[1] - b.p[1]) // prettier-ignore
-    // the posts, each with the ends of its arrows along the rail
-    const posts6 = ropesNow.flatMap((r, rope) => ENDS.map((end) => ({ rope, end, d: r[end], p: spot(rules.rail(r[end])) }))) // prettier-ignore
-    const posted = posts6.map((o) => {
-      const { rope, end, d, p } = o
-      const [u, v] = spot(rules.rail(d + 0.5))
-      const turn = Math.atan2(v - p[1], u - p[0])
-      // an arrow that would touch the next post, or its arrow, isn't there
-      const free = (way: 1 | -1): boolean =>
-        !posts6.some((q) => {
-          const on = (((q.d - d) * way) % rules.ROUND + rules.ROUND) % rules.ROUND // prettier-ignore
-          const far = Math.hypot(q.p[0] - p[0], q.p[1] - p[1])
-          return (q.rope !== rope || q.end !== end) && on < rules.ROUND / 2 && far < 2 * ARROW + 4
-        })
-      const has = [free(-1), free(1)] as const
-      const middle = (way: number): Spot => [p[0] + Math.cos(turn) * 40 * way, p[1] + Math.sin(turn) * 40 * way] // prettier-ignore
-      return { ...o, turn, has, arrows: [...(has[0] ? [middle(-1)] : []), ...(has[1] ? [middle(1)] : [])] } // prettier-ignore
-    })
+    const posted = postsOf(ropesNow)
     const low: string[] = []
     const up: string[] = []
     const clouds: string[] = []
@@ -224,7 +246,9 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       posted
         .map(({ rope, end, p, turn, has }) => {
           const mine = (held?.rope === rope && (held.end === end || held.end === null)) || (picked?.rope === rope && picked.end === end) // prettier-ignore
-          return `<g data-post="" transform="translate(${n(p[0])} ${n(p[1])})">${post(rope, (turn * 180) / Math.PI, mine, has)}</g>` // prettier-ignore
+          // while one waits for the rail to be tapped, only that one has arrows
+          const bare = picked !== null && !mine
+          return `<g data-post="" transform="translate(${n(p[0])} ${n(p[1])})">${post(rope, (turn * 180) / Math.PI, mine, bare ? [false, false] : has)}</g>` // prettier-ignore
         })
         .join(''),
     )
@@ -262,8 +286,8 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       })
     })
     for (const [k, far] of [
-      [onward, 9],
-      [backward, -9],
+      [onward, 40 / at.k],
+      [backward, -40 / at.k],
     ] as const) {
       k.node.hidden = !picked
       k.on(!!picked)
@@ -305,12 +329,21 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     label()
     draw()
   }
-  function nudged(by: number): void {
-    if (!picked || done) return
+  /** Sends a post to a place on the rail: it slides there. */
+  function send(rope: number, end: 0 | 1, to: number): void {
     const before = now
-    const { rope, end } = picked
-    now = rules.slide(now, rope, end, (now.ropes[rope]?.[end] ?? 0) + by)
+    const from = now.ropes[rope]?.[end] ?? 0
+    now = rules.slide(now, rope, end, to)
+    const by = from - (now.ropes[rope]?.[end] ?? 0)
+    // the short way round
+    glide = { rope, end, by: host.calm ? 0 : by - Math.round(by / rules.ROUND) * rules.ROUND }
     settle(before)
+  }
+  function step(rope: number, end: 0 | 1, by: number): void {
+    send(rope, end, (now.ropes[rope]?.[end] ?? 0) + by)
+  }
+  function nudged(by: number): void {
+    if (picked && !done) step(picked.rope, picked.end, by)
   }
   /** FF-303: every pig is alone, and they dance. */
   function finish(): void {
@@ -363,6 +396,60 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       })
     return best
   }
+  /** What a tap is on: a post, or one of its arrows, which counts for more than is drawn of it where nothing else is meant there. */
+  function onPost(p: Point): { rope: number; end: 0 | 1; way: 1 | -1 | 0 } | null {
+    let best: ReturnType<typeof onPost> = null
+    let least = Infinity
+    for (const { rope, end, p: at, turn, has } of postsOf(now.ropes)) {
+      const mine = picked?.rope === rope && picked.end === end
+      const [x, y] = [p.x - at[0], p.y - at[1]]
+      const [u, v] = [x * Math.cos(turn) + y * Math.sin(turn), y * Math.cos(turn) - x * Math.sin(turn)] // prettier-ignore
+      const d = Math.hypot(u, v)
+      if (d >= least || Math.abs(v) > Math.max(DISC, 24 * dp())) continue
+      const way = Math.abs(u) <= DISC ? 0 : u > 0 ? 1 : -1
+      // once a post is picked the rail is there to be tapped, right up to its arrows
+      if (way && (Math.abs(u) > (picked ? ARROW + 3 : DISC + 40 * dp()) || !has[way > 0 ? 1 : 0] || (picked && !mine))) continue // prettier-ignore
+      ;[best, least] = [{ rope, end, way }, d]
+    }
+    return best
+  }
+  /** The arrow that was tapped last, where, and when. */
+  let last: { rope: number; end: 0 | 1; way: 1 | -1; p: Point; t: number } | null = null
+  function press(rope: number, end: 0 | 1, way: 1 | -1, p: Point): void {
+    last = { rope, end, way, p, t: performance.now() }
+    step(rope, end, way * STEP)
+  }
+  /** A tap: again on the arrow it was just on, on an arrow, on a post, or on the rail for the one that is picked. */
+  function tapped(p: Point, near: NonNullable<typeof held> | null): void {
+    const was = last
+    last = null
+    if (
+      was &&
+      performance.now() - was.t < AGAIN &&
+      Math.hypot(p.x - was.p.x, p.y - was.p.y) < SAME * dp()
+    ) {
+      // prettier-ignore
+      const it = postsOf(now.ropes).find((q) => q.rope === was.rope && q.end === was.end)
+      if (it?.has[was.way > 0 ? 1 : 0]) return press(was.rope, was.end, was.way, was.p)
+      last = was
+      host.play('tick')
+      return
+    }
+    const on = onPost(p)
+    if (on?.way) return press(on.rope, on.end, on.way, p)
+    if (on) return pick(on.rope, on.end)
+    if (picked) {
+      const { rope, end } = picked
+      picked = null
+      return send(rope, end, rules.nearest(unspot(p)))
+    }
+    if (near && near.end !== null) return pick(near.rope, near.end)
+    const q = unspot(p)
+    const found = seen.findIndex(([x, y]) => Math.hypot(x - q[0], y - q[1]) < 7)
+    if (found >= 0) hopped = { pig: found, t: host.calm ? 0 : 1 }
+    host.play(found >= 0 ? 'squeak' : 'tick')
+    draw()
+  }
   function move(p: Point): void {
     if (!held) return
     const was = rules.alone(now)
@@ -381,29 +468,22 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       if (held) host.play('lift')
       draw()
     },
-    move,
+    move(p) {
+      glide.by = 0
+      move(p)
+    },
     up(p, far) {
       if (far) move(p)
       const h = held
       held = null
       if (done) return
       if (h && far) {
-        picked = null
+        picked = last = null
+        glide.by = 0
         return settle(before)
       }
       now = before
-      if (h && h.end !== null && !(picked && (picked.rope !== h.rope || picked.end !== h.end))) return pick(h.rope, h.end) // prettier-ignore
-      if (picked) {
-        const { rope, end } = picked
-        picked = null
-        now = rules.slide(now, rope, end, rules.nearest(unspot(p)))
-        return settle(before)
-      }
-      const q = unspot(p)
-      const found = seen.findIndex(([x, y]) => Math.hypot(x - q[0], y - q[1]) < 7)
-      if (found >= 0) hopped = { pig: found, t: host.calm ? 0 : 1 }
-      host.play(found >= 0 ? 'squeak' : 'tick')
-      draw()
+      tapped(p, h)
     },
     cancel() {
       if (held) now = before
@@ -422,6 +502,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
     const shows = !played && !held && !picked && !host.calm
     const u = t % 3
     nudge = shows && u < 1.6 ? (1 - Math.cos((u / 1.6) * Math.PI * 2)) * (rules.NUDGE / 2) : 0
+    glide.by = Math.abs(glide.by) < 0.06 ? 0 : near(glide.by, 0, dt, 11)
     // a pig steps aside, or back again
     let steps = false
     seen = rules.aside(shown()).map(([x, y], i): rules.P2 => {
@@ -431,7 +512,7 @@ export function open(box: HTMLElement, host: GameHost): StallGame {
       return [near(u, x, dt, 14), near(v, y, dt, 14)]
     })
     draw(t)
-    return steps || shows || held !== null || hopped.t > 0 || stage.reacting()
+    return steps || shows || glide.by !== 0 || held !== null || hopped.t > 0 || stage.reacting()
   })
   return stage.game({
     rest() {
