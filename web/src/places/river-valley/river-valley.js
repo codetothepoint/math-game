@@ -826,7 +826,7 @@ function build({ scene, R, S, calm, moving }) {
     })
   }
 
-  /* the towns. Those that can be gone into stand in full colour; the others are still paper models */
+  /* the towns. Those that can be gone into stand in full colour; Eulerwick is still a paper model */
   const smoke = []
   const box = (k, x, y, z, w, h, d, o) => k.box(x, y, z, w, h, d, o),
     roof = (k, x, y, z, w, d, h, o) => {
