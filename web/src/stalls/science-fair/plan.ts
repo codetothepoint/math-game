@@ -434,7 +434,7 @@ function stripsIn(all: Rect, f: Fair): Book {
   const each = (all.w - 2 * EDGE - 6 - INCHES) / 3
   const [top, head] = [all.y + 7, 18]
   const free = all.h - 7 - 2 * head - 8 - 5
-  const [a, b] = [free * 0.36, free * 0.64]
+  const [a, b] = [free * 0.4, free * 0.6]
   const two = top + head + a + 5
   const lines = f.heights.map((_, i) => {
     const [k, y, h] = i < f.given ? [i, top + head, a] : [i - f.given, two + head, b]
@@ -519,7 +519,7 @@ export function plan(at: Pick<Layout, 'view'>, f: Fair, high: readonly number[])
     high,
   )
   const tabW = row || over ? 68 : Math.min(150, (scene.w - 6) / 2)
-  const tx = row ? standR.x : over ? right(frame.prizes) - 140 : mid.x
+  const tx = row ? standR.x - 2 : over ? right(frame.prizes) - 140 : mid.x
   const paper = tabbed && !over ? under : scene
   const tabY = over ? frame.prizes.y + 3 : scene.y
   const top = frame.prizes
@@ -536,7 +536,9 @@ export function plan(at: Pick<Layout, 'view'>, f: Fair, high: readonly number[])
     frame,
     bench,
     stand,
-    tabs: tabbed ? [rect(tx, tabY, tabW, tabH), rect(tx + tabW + 4, tabY, tabW, tabH)] : null,
+    tabs: tabbed
+      ? [rect(tx, tabY, tabW, tabH), rect(tx + tabW + 4, tabY, tabW - (row ? 5 : 0), tabH)]
+      : null,
     plot: plotIn(rect(paper.x + (paper.w - wide) / 2, paper.y, wide, paper.h), f.level < 5),
     book: bookIn(ledger, f),
     ...prizesIn(prizes, f, set, ledger),

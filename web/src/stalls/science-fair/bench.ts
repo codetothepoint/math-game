@@ -253,7 +253,7 @@ export function tabsArt(
       const glow = !on && i === 1 && glows > 0
       const size = r.w < 90 ? 14.5 : 17
       const [ix, iy] = [
-        r.w < 100 ? r.x + 11 : r.x + (r.w - size * 4.4 - 22) / 2,
+        r.w < 100 ? r.x + (r.w - 50) / 2 : r.x + (r.w - size * 4.4 - 22) / 2,
         r.y + r.h / 2 - 1.5,
       ]
       const icon =
@@ -285,7 +285,7 @@ export function tabsArt(
           ? word(r.x + r.w / 2, iy + 4.6, 14.5, name, ink)
           : name
               .split(' ')
-              .map((t, k) => word(r.x + r.w / 2 + 12, iy + (k ? 12.6 : -3), 14.5, t, ink))
+              .map((t, k) => word(r.x + r.w / 2 + 11, iy + (k ? 12.6 : -3), 14.5, t, ink))
               .join('')
       return (
         (glow

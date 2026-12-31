@@ -41,11 +41,11 @@ export const badge = (x: number, y: number, hue: Hue, k = 0.5): string => at(x, 
 /** Its rosette alone, where there is no room for the tails: at the end of a line of the ledger. */
 export const button = (x: number, y: number, hue: Hue, k = 0.46): string =>
   at(x, y, rosette(hue, false), k)
-/** Where that is. */
-export const buttonAt = (line: Rect): { readonly x: number; readonly y: number } => ({
-  x: line.x + line.w - 1,
-  y: line.y + Math.max(3, line.h * 0.16),
-})
+/** Where that is: at the corner of its line or of its slot, or in a low one at its end. */
+export const buttonAt = (line: Rect): { readonly x: number; readonly y: number } =>
+  line.h < 38
+    ? { x: line.x + line.w - 9, y: line.y + line.h / 2 }
+    : { x: line.x + line.w - (line.w < 120 ? 7 : 1), y: line.y + line.h * 0.16 }
 const cushion = (x: number, y: number, k: number): string =>
   at(
     x,
@@ -61,7 +61,7 @@ const cushion = (x: number, y: number, k: number): string =>
 /** While a ribbon can't be given yet it is under a glass cover, as big as its cushion. */
 const COVER =
   path('M-29 41V-4A29 23 0 0 1 29 -4V41Z', {
-    fill: 'rgba(190,224,246,.2)',
+    fill: 'rgba(190,224,246,.08)',
     ink: '#5b7f98',
     w: 3,
   }) +
@@ -87,7 +87,7 @@ export function prizeCard({ all, card: whole, at: p, k }: Prize, look: PrizeLook
   const [name, who] = said
   const glows = lit && !gone
   const upright = Math.abs(p.x - all.x - all.w / 2) < 1
-  const size = Math.max(14, Math.min(all.w > 200 ? 19 : 17, all.h * 0.2))
+  const size = Math.max(14, Math.min(all.w > 200 ? 19 : upright ? 15.5 : 17, all.h * 0.2))
   // The words are at the right of the ribbon, or under it.
   const x = upright ? all.x + all.w / 2 : (p.x + 33 * k + right(all)) / 2
   const w = upright ? all.w - 12 : 2 * Math.abs(x - p.x) - 66 * k - 12

@@ -237,7 +237,7 @@ describe('the line plot (SN-16, SN-17)', () => {
 
   it('the ribbon waits for the last letter; to and fro loses nothing, and a letter that goes home leaves its ribbon', () => {
     const { g, f, p, px } = at(3, SEVEN.wide)
-    const cover = (): boolean => art(g).includes('rgba(190,224,246,.2)')
+    const cover = (): boolean => art(g).includes('rgba(190,224,246,.08)')
     const words = (): string => art(g)
     solve(g, { pins: [] })
     expect(cover()).toBe(false)

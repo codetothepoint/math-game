@@ -57,7 +57,7 @@ function line(l: Line, i: number, look: LineLook, strips: boolean): string {
   const mid = r.y + r.h / 2
   const name = LETTERS[i] ?? ''
   const sx = slot.x + slot.w / 2
-  const size = look.given !== null && strips ? Math.min(19, (r.h - 3) / 1.56) : sizeIn(slot.h, 21)
+  const size = look.given !== null && strips ? Math.min(19, (r.h - 4) / 1.56) : sizeIn(slot.h, 21)
   return (
     (look.hot || look.lit
       ? box(r.x, r.y + 0.5, r.w, r.h - 1, 9, {
