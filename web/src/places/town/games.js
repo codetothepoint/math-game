@@ -70,7 +70,7 @@ export const gamesFrom = (props, { kit: newKit = () => new Kit() } = {}) =>
           face: Math.atan2(at.x - stand[0], at.z - stand[1]),
         }),
         live: prop.make({
-          ...{ scene, town, add, many, calm, play, person, player, soot },
+          ...{ scene, render, town, add, many, calm, play, person, player, soot },
           keep: (text) => keep(id, text),
         }),
       })

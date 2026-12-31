@@ -16,6 +16,7 @@ import {
   mind,
   paint,
 } from './days.js'
+import { setOut } from './games/index.js'
 import { TENT, YAW } from './land.js'
 import { ROOMS } from './rooms.js'
 import { buildTown } from './town.js'
@@ -37,6 +38,7 @@ export const makeFairgrounds = makeTown({
   dir: YAW + 0.2,
   build: buildTown,
   country: buildCountry,
+  games: setOut,
   cast: {
     paddock: CAST.wangari,
     rope: CAST.rayhan,
