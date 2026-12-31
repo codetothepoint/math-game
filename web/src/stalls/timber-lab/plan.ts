@@ -99,7 +99,8 @@ export interface Plan extends Frame {
   /** Where each board lies before it is on the shelf, and all of that. */
   readonly homes: readonly Rect[]
   readonly waiting: Rect
-  readonly hint: Point | null
+  /** What to do with them, and which way the shelf is. */
+  readonly hint: (Point & { readonly way: 'up' | 'over' }) | null
   /** Where the counts come up. Under the boards, or beside them. */
   readonly cards: readonly Rect[]
   /** A board: as wide as it is, its wood and its label. */
@@ -113,6 +114,8 @@ export const SEAM = 3
 /** A place is this much bigger than a board, each way. */
 const slotOf = (small: boolean): number => (small ? 3 : 5)
 const HEAD = 20
+/** A line over the boards that aren't on the shelf yet. */
+const HINT = 20
 /** Letters at the ends of the shelf. */
 export const ENDS = 15
 
@@ -152,22 +155,25 @@ function across(frame: Frame, round: Round): Plan {
   const under = 7
   const between = small ? 8 : 12
   const fixed = 2 * (pad + s) + head + between + under
-  const most = (area.h - fixed) / 2
-  const roomy = most > 190
-  const { labels, wood, h } = boardOf(round, w, most, {
-    letters: roomy ? 22 : 19,
-    tall: roomy ? 0.9 : 0.42,
-  })
+  const roomy = (area.h - fixed) / 2 > 190
+  const boards = (more: number): ReturnType<typeof boardOf> =>
+    boardOf(round, w, (area.h - fixed - more) / 2, {
+      letters: roomy ? 22 : 19,
+      tall: roomy ? 0.9 : 0.42,
+    })
+  // What to do with them has its line over them, unless that would leave the rules less room, or too little wood for the spots.
+  const [full, less] = [boards(0), boards(HINT)]
+  const { labels, wood, h } = less.wood >= 40 && less.labels.less <= full.labels.less ? less : full
   const spare = area.h - fixed - 2 * h
   const y = area.y + pad + head
   const places = [0, 1, 2, 3].map((k) =>
     rect(area.x + pad + side + k * (cell + gap), y, cell, h + 2 * s),
   )
   const shelf = rect(area.x, area.y, area.w, 2 * (pad + s) + head + h)
-  const hint = spare >= 20
+  const hint = spare >= HINT - 0.01
   // What height is left over is shared out round the boards.
-  const more = Math.max(0, spare - (hint ? 20 : 0))
-  const from = shelf.y + shelf.h + between + (hint ? 20 : 0) + more * (roomy ? 0.5 : 0.35)
+  const more = Math.max(0, spare - (hint ? HINT : 0))
+  const from = shelf.y + shelf.h + between + (hint ? HINT : 0) + more * (roomy ? 0.5 : 0.35)
   const apart = Math.min((wait - 4 * w) / 3, roomy ? 40 : 26)
   const x0 = mode === 'flat' ? area.x + (area.w - 4 * w - 3 * apart) / 2 : area.x + 2
   const homes = [0, 1, 2, 3].map((i) => rect(x0 + i * (w + apart), from, w, h))
@@ -200,7 +206,7 @@ function across(frame: Frame, round: Round): Plan {
         : { how: 'in' },
     homes,
     waiting: rect(area.x, shelf.y + shelf.h, wait, end - shelf.y - shelf.h),
-    hint: hint ? { x: x0 + 2, y: from - 14 } : null,
+    hint: hint ? { x: x0 + 2, y: from - 14, way: 'up' } : null,
     cards,
     w,
     wood,
@@ -248,7 +254,8 @@ function standing(frame: Frame, round: Round): Plan {
     },
     homes,
     waiting: rect(x - between / 2, area.y, area.x + area.w - x + between / 2, area.h),
-    hint: null,
+    // Beside the name of the shelf's first end.
+    hint: { x: x + 2, y: top + pad + head / 2 - 1, way: 'over' },
     cards: homes,
     w,
     wood,

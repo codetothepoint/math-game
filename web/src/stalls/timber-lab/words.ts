@@ -37,7 +37,8 @@ const PLACES = ['1st', '2nd', '3rd', '4th'] as const
 export const SIGN = {
   today: 'today',
   beam: 'old beam',
-  waiting: 'Drag these up',
+  /** Over the boards that aren't on the shelf yet, which is over them, or beside them where it stands. */
+  waiting: { up: 'Drag these up', over: 'Drag these over' },
   place: (k: number) => PLACES[k] ?? '',
   /** At either end of the shelf. */
   ends: (round: Round): readonly [first: string, last: string] =>

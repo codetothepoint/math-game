@@ -17,7 +17,7 @@ type Part =
 interface Way {
   readonly parts: readonly Part[]
   /**
-   * 0: all of the rule, in words and with its power in one row. 1: the old beam's in words alone.
+   * 0: all of the rule, in words and with its power in one row. 1: the old beam's in words alone, or how often in fewer words.
    * 2: any power in two rows. 3: any rule in words, or with its power, alone.
    */
   readonly less: 0 | 1 | 2 | 3
@@ -83,10 +83,16 @@ function waysOf(b: Board, day: number): readonly Way[] {
       { parts: [{ script: [much] }, said], less: alone },
       { parts: [{ flow: [much, ` ${words}`] }], less: alone },
     ]
+  const brief: Part = { words: words.replace(/^changes /, '') }
   return [
     ...lines.map((parts, i) => ({ parts: [...parts, said], less: broken(i) })),
+    ...lines.map((parts, i) => ({
+      parts: [...parts, brief],
+      less: i % 2 ? (2 as const) : (1 as const),
+    })),
     ...lines.map((parts) => ({ parts, less: 3 as const })),
     { parts: [{ script: [much, near, '×', near, every] }, said], less: 3 },
+    { parts: [{ script: [much, near, '×', near, every] }, brief], less: 3 },
   ]
 }
 
@@ -144,6 +150,8 @@ export interface Labels {
   /** The height all of a round's labels have. */
   readonly h: number
   readonly size: number
+  /** How much is left out, the more the less it says (`Way`). */
+  readonly less: number
   /** A board's rule, in the middle of a label `w` by `h` with its corner at x, y. */
   draw(board: number, x: number, y: number): string
 }
@@ -169,6 +177,7 @@ export function labelsFor(round: Round, w: number, most: number, letters: number
       return {
         h,
         size,
+        less,
         draw(board, x, y) {
           const it = good[board]
           if (!it) return ''
