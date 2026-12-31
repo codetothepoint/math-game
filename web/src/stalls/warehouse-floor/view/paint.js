@@ -345,14 +345,14 @@ function parts(c, M, S) {
 export function notesOf(c, M, { board, pull = null, tool = null, touched = false }) {
   const { tags, writing } = writings(c, M, board),
     k = M.whoScale,
-    keep = [
+    atBay = [
+      ...(M.store ? [M.store] : []),
       ...totalsOf(M).map((t) => t.box),
       ...tags,
       ...writing.filter((put) => put),
-      ...(M.store ? [M.store] : []),
       ...(tool ? lineTools(M, tool.side, tool.at) : []),
-      { x: M.who.x - 30 * k, y: M.who.y - 122 * k, w: 60 * k, h: 129 * k },
     ],
+    keep = [...atBay, { x: M.who.x - 30 * k, y: M.who.y - 122 * k, w: 60 * k, h: 129 * k }],
     opening = openingAt(c, M, openingOf(board.bay)),
     cut = board.fixed || pull || board.parts.length > 1,
     under = (b) =>
@@ -367,7 +367,12 @@ export function notesOf(c, M, { board, pull = null, tool = null, touched = false
       (touched && !cut ? note(M, measured(c), [...keep, ...more]) : null),
     first = cut ? null : find(pullNote),
     second = find(shorterNote, first ? [first] : [])
-  return { pull: first, shorter: second, over: under(first) || under(second) }
+  return {
+    pull: first,
+    shorter: second,
+    // What the player makes comes before it, where a small window has no other place for it (TS-31).
+    over: under(first) || under(second) || (touched && atBay.some(under)),
+  }
 }
 function drawNotes(c, M, { pull, shorter }) {
   const { size, peg } = noteOf(M)

@@ -33,18 +33,18 @@ it('BK-131: a faint plus and blank stand beside the only card, and go once there
     card(g, /^Card: (?!plus)/)
     card(g, /^Empty space/)
     expect(faint(g)).toEqual({ plus: true, blank: true })
-    // They are no slot.
-    expect(g.all(/^Empty space/)).toHaveLength(0)
     expect(g.key('Submit').node.getAttribute('aria-disabled')).not.toBe('true')
     // A measure in hand has nowhere to go before a plus is there.
     card(g, /^Card: (?!plus)/)
     expect(faint(g)).toEqual({ plus: true, blank: false })
+    expect(g.all(/^Empty space/)).toHaveLength(0)
     card(g, /^Card: (?!plus)/)
     card(g, /^Card: plus/)
-    const spaces = g
-      .all(/^(Empty space|Put|Add|.*plus.*)/)
-      .map((b) => b.node.getAttribute('aria-label'))
-    expect(spaces.length).toBeGreaterThan(0)
+    card(g, /^Put the plus here/)
+    expect(faint(g)).toEqual({ plus: false, blank: false })
+    card(g, /^Card: (?!plus)/)
+    expect(g.all(/^Empty space/)).toHaveLength(1)
+    expect(faint(g)).toEqual({ plus: false, blank: false })
     expect(said()).toContain('missing')
   }
 })

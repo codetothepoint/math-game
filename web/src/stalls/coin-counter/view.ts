@@ -725,8 +725,12 @@ function make(shop: Shop): ShopGame<Price> {
         }
       } else if (h && !h.poured) put(h.sort)
       else if (tapped && !far) back(tapped)
-      // A tap or a pull down; up or away lets go of it. Like Submit, it does nothing until something is in.
-      else if (pulls && (!far || q.y > pulls.y)) shop.submit()
+      // A tap or a pull down; up or to the side lets go of it. Like Submit, it does nothing until something is in.
+      else if (
+        pulls &&
+        (!far || q.y - pulls.y > Math.max(16 * shop.at().view.dp, Math.abs(q.x - pulls.x)))
+      )
+        shop.submit()
       tapped = null
       pulls = null
     },

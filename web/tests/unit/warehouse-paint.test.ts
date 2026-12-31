@@ -290,6 +290,14 @@ describe.each(WINDOWS)('Warehouse Floor as it is drawn, %i by %i', (...window) =
           for (const b of [pull, shorter])
             if (b && !hidden) expect(clearOf(b, opening), where).toBe(true)
         expect(early.over).toBe(false)
+        // TS-31: once the player is at work the line is over nothing that is read or pressed there, or it isn't there.
+        const tools = tool ? lineTools(M, 'across', tool.at) : []
+        if (!late.over)
+          for (const q of [...drawn, ...tools])
+            expect(
+              clearOf(opening, q),
+              `${JSON.stringify(q)} ${JSON.stringify(opening)} ${where}`,
+            ).toBe(true)
         if (late.pull && late.shorter) expect(clearOf(late.pull, late.shorter)).toBe(true)
       }
   })

@@ -79,7 +79,7 @@ A part is right when its number is exactly its two sides multiplied. The floor s
 - WF-22: The secret goal `four-partials` (`specs/curriculum/worlds/world-04.yaml`): a level 3 or 4 bay cut into four parts, all right the first time.
 
 ## 5. Words
-- WF-30: The opening line is **"Help Shakuntala order tiles for this floor"**. On a long quay it ends "for this dock", the word that every player knows; "quay" is never on the screen, and a screen reader hears "the dock" too. It stays until Submit (TS-31), off the tags of WF-01, in smaller words or along the foot of the floor where that is what it takes. Beyond it, §4 and WF-19 have every line she says.
+- WF-30: The opening line is **"Help Shakuntala order tiles for this floor"**. On a long quay it ends "for this dock", the word that every player knows; "quay" is never on the screen, and a screen reader hears "the dock" too. It stays until Submit (TS-31), and goes only while a part's number, its tag or a line's buttons need its place, in a small window. It is off the tags of WF-01, in smaller words or along the foot of the floor where that is what it takes. Beyond it, §4 and WF-19 have every line she says.
 - WF-31: **Learn how** (TS-33 to TS-35) uses sheets of stamps, torn along their holes, so that it never works a round:
 
 | Step | Heading | Drawn | Words |

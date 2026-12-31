@@ -213,11 +213,13 @@ export function openShop<R extends Round>(
     const { W, H, safe } = now
     const corner = box.getBoundingClientRect()
     const big = bigNodes()
+    const lineCosts = COST.line * (at?.shape === 'wide' ? 1 : 0.3)
     return roomFor(W, H, safe, [
       ...barAt(W, safe),
       ...wordsIn(art, { x: corner.left, y: corner.top }),
       ...(game.reads?.() ?? []).map((r) => ({ at: pixels(r), cost: COST.read, whole: true })),
-      ...wordsIn(lineG, { x: corner.left, y: corner.top }, COST.words),
+      // Upright it is where the panel goes best, and the player has read it.
+      ...wordsIn(lineG, { x: corner.left, y: corner.top }, lineCosts),
       ...keysIn(keysBox, (b) => big.includes(b)),
       // The notepad's own button puts it away.
       {
@@ -414,7 +416,7 @@ export function openShop<R extends Round>(
       sayAt(place)
       return
     }
-    const b = bubble()
+    const b = overSubmit(bubble())
     let size = shape === 'wide' ? 18 : 20
     let rows = wrap(line, b.w - 26, size)
     const tooBig = (): boolean => rows.length > b.rows || rows.length * size * 1.22 + 20 > b.h
@@ -422,7 +424,7 @@ export function openShop<R extends Round>(
     const w = Math.min(b.w, Math.max(...rows.map((r) => widthOf(r, size, 700))) + 34)
     const h = rows.length * size * 1.22 + 20
     const x = shape === 'wide' ? b.x + (b.w - w) / 2 : b.x
-    const y = shape === 'wide' ? b.y : b.y + Math.max(0, (b.h - h) / 2)
+    const y = shape === 'wide' ? b.y : b.y + (b.h - h) / (b.h > h ? 2 : 1)
     const tail =
       shape === 'wide'
         ? `M${f(x + w / 2 - 12)} ${f(y + h - 2)}l8 17l12 -17`
@@ -438,9 +440,18 @@ export function openShop<R extends Round>(
         .join('')
   }
   const f = (v: number): string => v.toFixed(1)
+  /** Where Submit is, or would be. */
+  const submitBox = (): Box =>
+    place ? pixels(place.buttons.submit) : submitAt(now.W, now.H, now.safe, 54, 164)
+  /** SH-30: what is left of a place for the keeper's words over Submit, where a window is too low for both. */
+  function overSubmit<T extends Box>(b: T): T {
+    const send = submitBox()
+    const beside = b.x + b.w <= send.x || b.y + b.h / 3 >= send.y
+    return beside ? b : { ...b, h: Math.min(b.h, send.y - 5 - b.y) }
+  }
   /** The same, for a shop that says where its keeper's words go. */
   function sayAt({ say }: Place): void {
-    const b = pixels(say)
+    const b = overSubmit(pixels(say))
     const { dp } = layoutNow().view
     const { ink, paper } = { ink: INK, paper: '#fffdf4', ...kind.skin }
     let size = say.size / dp
@@ -469,7 +480,8 @@ export function openShop<R extends Round>(
         : say.tail === 'right'
           ? b.x + b.w - w
           : within(tx - w / 2, b.x, b.x + b.w - w)
-    const y = say.tail === 'down' ? b.y + b.h - h : within(ty - h / 2, b.y, b.y + b.h - h)
+    const y =
+      say.tail === 'down' || h > b.h ? b.y + b.h - h : within(ty - h / 2, b.y, b.y + b.h - h)
     // From the side of the bubble to a point on the way to the keeper.
     const [ex, ey] = [within(tx, x + 26, x + w - 26), within(ty, y + 20, y + h - 20)]
     const tail =

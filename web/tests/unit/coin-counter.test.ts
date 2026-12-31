@@ -181,6 +181,8 @@ describe('the prize machine', () => {
       const [x, y] = lever(g)
       // Up is no pull.
       g.drag([x, y], [x, y - 90])
+      // Nor is one off to the side.
+      g.drag([x, y], [x - 60, y + 40])
       run(8)
       expect(over(g)).toBe(false)
       g.drag([x, y], [x + 4, y + 50])

@@ -946,7 +946,7 @@ function make(shop: Shop): ShopGame<Stuck> {
     }
   }
   /** Once the reason comes, the cards make room for Again, and say what was sent where. */
-  /** WS-24: the signs on the cards that a tap says the meaning of, and where each is now. */
+  /** WS-24: the signs that a tap says the meaning of, where each is now, and whose card it is on: -1 is the result's plate. */
   type Sign = 'about' | 'umbrella'
   let signs: { readonly what: Sign; readonly i: number; readonly at: Point }[] = []
   /** The one whose meaning is up. */
@@ -1373,6 +1373,8 @@ function make(shop: Shop): ShopGame<Stuck> {
       ? scene.x + (q.shape === 'wide' && !q.beside ? 26 : 6)
       : scene.x + scene.w - w - 10
     const y = scene.y + 4
+    const wave = waveIn(left + w / 2, comma(t.at), comma(to), text)
+    signs.push({ what: 'about', i: -1, at: { x: wave, y: y + text * 1.98 } })
     out +=
       plaque(left, y, w, h, '#fffaf0', rim(hero)) +
       sign(left + w / 2, y + text * 0.82, a, text) +
@@ -1437,7 +1439,7 @@ function make(shop: Shop): ShopGame<Stuck> {
   function send(i: number, to: number | null): void {
     const s = now()
     const was = work.to[i] ?? null
-    picked = null
+    picked = asked = null
     if (was === to) {
       shop.play('back')
       refresh()
@@ -1453,6 +1455,7 @@ function make(shop: Shop): ShopGame<Stuck> {
   }
   function take(i: number): void {
     picked = i
+    asked = null
     shop.play('lift')
     shop.begun()
     shop.say(NAME.held(now(), i))
@@ -1550,7 +1553,7 @@ function make(shop: Shop): ShopGame<Stuck> {
     begin(next, was) {
       round = next
       work = read(was, next) ?? { to: next.trucks.map(() => null) }
-      held = picked = null
+      held = picked = asked = null
       ended = false
       ok = []
       hero = 0

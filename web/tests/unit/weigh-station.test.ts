@@ -227,6 +227,14 @@ describe('the road', () => {
       run(0.05)
       expect(means()).toBe(false)
       expect(g.all(/^Leave/)).toHaveLength(1)
+      g.key(/^Leave/).node.click()
+      g.tap([x, y])
+      run(0.05)
+      expect(means()).toBe(true)
+      // Taking a truck from the keyboard puts it away too.
+      card(g, 0).node.click()
+      run(0.05)
+      expect(means()).toBe(false)
       // With a tow truck in hand it is a card like any other.
       g.tap([x, y])
       run(0.05)
@@ -244,6 +252,10 @@ describe('the road', () => {
           found = art(h).includes('This truck got away')
         }
       expect(found).toBe(true)
+      // The next round has nothing up from this one.
+      h.press('Next')
+      run(1)
+      expect(art(h)).not.toContain('got away')
     }
   })
 

@@ -174,7 +174,7 @@ Every line is printed text. Nothing is spoken **(owner, Dec 22)**.
 
   A fraction as a division is World 5's skill (`w05.nf.fraction-as-division`), and no round here needs it (TS-30, TS-36).
 - BK-63: **What Ada says, and when.** Never more than one line shows, and none of them blocks a drop, a tap or a button (TS-31, TS-32). Nothing has to be tapped away.
-  - **Opening line** (BK-60): from the start of the round until the player picks up a card.
+  - **Opening line** (BK-60): from the start of the round until Submit.
   - **Hint offer** (BK-87), where due: takes the opening line's place until it is taken or the round is submitted. Its **Use the jug** control stays for the whole build.
   - **Refusal line** (BK-122): shows at once, until the player's next lift or tap.
   - **Result line** (BK-43): from the result until the next round.

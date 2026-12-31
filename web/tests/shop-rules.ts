@@ -316,18 +316,25 @@ export function keepsTheRules<R extends Round>(
     })
 
     it('SH-30: what the keeper says never lies under the buttons', () => {
-      for (const window of [
-        ...Object.values(WINDOWS),
-        [320, 568],
-        [360, 640],
-        [600, 500],
+      const none = { top: 0, right: 0, bottom: 0, left: 0 }
+      // Also over the bar for going home, which moves the buttons up.
+      for (const [window, bottom] of [
+        ...Object.values(WINDOWS).map((w) => [w, 0] as const),
+        [[320, 568], 0],
+        [[360, 640], 0],
+        [[600, 500], 0],
+        [[440, 460], 0],
+        [[390, 844], 34],
+        [[375, 812], 34],
+        [[360, 640], 24],
+        [[420, 560], 24],
       ] as const) {
-        const g = open(part, { window })
+        const g = open(part, { window, safe: { ...none, bottom } })
         const box = g.root.querySelector('#line rect')!
         const [x, y, w, h] = ['x', 'y', 'width', 'height'].map((a) => Number(box.getAttribute(a)))
         const submit = g.key('Submit')
         const clear = x! + w! <= submit.x || y! + h! <= submit.y + 0.5 || x! >= submit.x + submit.w
-        expect(clear, String(window)).toBe(true)
+        expect(clear, `${String(window)} ${String(bottom)}`).toBe(true)
         g.game.stop()
       }
     })
