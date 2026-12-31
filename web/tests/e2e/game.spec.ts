@@ -2183,10 +2183,9 @@ const SHOPS: readonly { id: string; town?: string; made: (page: Page) => Promise
     id: 'town-hall-errands',
     town: 'cogsworth',
     made: async (page) => {
-      await press(button(page, /^4 wagons, 6 people in each/))
-      await press(button(page, 'Times'))
-      await press(button(page, /^3 on foot/))
-      await press(button(page, 'Plus'))
+      // Twice 8 seats for 14 guests.
+      await press(button(page, /^Buy a table with 8 seats/))
+      await press(button(page, /^Buy a table with 8 seats/))
     },
   },
 ]

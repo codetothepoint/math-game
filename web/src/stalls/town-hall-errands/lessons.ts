@@ -1,4 +1,5 @@
-// Town Hall Errands' lessons: ducks, boats and nests (specs/stalls/w04-town-hall-errands.md TE-22, TE-23), in numbers no errand has.
+// The Harvest Festival's lessons: ducks, boats and nests (specs/stalls/w04-town-hall-errands.md HF-43 to HF-45), in numbers that
+// no festival has.
 import { widthOf } from '../bakery/view/writing.js'
 import type { Box } from '../bakery/view/layout.js'
 import type { LessonArt } from '../bakery/view/lesson.js'
@@ -15,25 +16,26 @@ const fade = (k: number, inner: string): string => `<g opacity="${k.toFixed(2)}"
 const range = (n: number): number[] => Array.from({ length: n }, (_, i) => i)
 
 /** A duck facing right, sitting on 0, 0: about 36 wide and 32 high. */
-export const duck = (hat = false): string =>
+const duck = (): string =>
   path(
     'M-14 -4Q-21 -10 -19 -15Q-12 -13 -6 -12Q3 -15 6 -18Q2 -31 13 -32Q24 -32 23 -21Q22 -15 17 -11Q17 0 1 0Q-10 0 -14 -4Z',
     { fill: '#ffd84d', ink: '#6b4a05', w: 2.8 },
   ) +
   path('M22 -25Q31 -26 32 -22Q28 -19 21 -20Z', { fill: '#f08a2c', ink: '#6b3305', w: 2.2 }) +
   oval(15.6, -24, 1.9, 2.4, { fill: INK, w: 0 }) +
-  path('M-9 -8q8 7 16 -2', { ink: '#c98f10', w: 2.6 }) +
-  (hat ? path('M5 -31Q13 -39 21 -31', { ink: '#e4573d', w: 4 }) : '')
-/** A nest with room for four, and how many are in it. */
+  path('M-9 -8q8 7 16 -2', { ink: '#c98f10', w: 2.6 })
+/** A nest with room for four, or for `places`, and how many are in it. */
 const NEST = { w: 172, h: 62 }
-function nest(n: number, empty = false): string {
-  const x = (i: number): number => -54 + i * 35
+const SMALL = { w: 102, h: 62 }
+function nest(n: number, empty = false, places = 4): string {
+  const side = 14 + places * 17.5
+  const x = (i: number): number => side * -1 + 30 + i * 35
   let twigs = ''
-  for (let i = 0; i < 13; i++)
-    twigs += `M${s1(-76 + i * 12)} ${s1(-17 + (i % 3) * 3)}l${i % 2 ? 13 : -6} ${i % 2 ? 8 : 11}`
+  for (let i = 0; i < Math.floor((side * 2 - 8) / 12); i++)
+    twigs += `M${s1(8 - side + i * 12)} ${s1(-17 + (i % 3) * 3)}l${i % 2 ? 13 : -6} ${i % 2 ? 8 : 11}`
   return (
-    oval(0, -19, 82, 9, { fill: '#7f5a34', ink: '#4a2f14', w: 3 }) +
-    range(4)
+    oval(0, -19, side - 2, 9, { fill: '#7f5a34', ink: '#4a2f14', w: 3 }) +
+    range(places)
       .map((i) =>
         i < n
           ? at(x(i), -14, duck())
@@ -46,11 +48,10 @@ function nest(n: number, empty = false): string {
             : '',
       )
       .join('') +
-    path('M-84 -20Q-80 2 -50 4H50Q80 2 84 -20Q60 -10 0 -10T-84 -20Z', {
-      fill: '#c79a5e',
-      ink: '#4a2f14',
-      w: 3.2,
-    }) +
+    path(
+      `M${s1(-side)} -20Q${s1(4 - side)} 2 ${s1(34 - side)} 4H${s1(side - 34)}Q${s1(side - 4)} 2 ${s1(side)} -20Q${s1(side * 0.72)} -10 0 -10T${s1(-side)} -20Z`,
+      { fill: '#c79a5e', ink: '#4a2f14', w: 3.2 },
+    ) +
     path(twigs, { ink: '#8f6635', w: 3.2 })
   )
 }
@@ -136,6 +137,23 @@ export const art: LessonArt = (book, page, a, t, calm) => {
       math(cx, foot - size * 0.62, size, a.w, [
         ['15 + 2 =', undefined, step(5, 400)],
         ['17', GOOD, step(5, 400)],
+      ])
+    )
+  }
+  if (book === 0 && page === 3) {
+    const h = a.h - size * 1.9
+    return (
+      meadow(a, a.y, h) +
+      rows([...nests(4, null, 0, 0), { ...SMALL, svg: nest(1, true, 2), k: step(1) }], {
+        x: a.x + 14,
+        y: a.y + 14,
+        w: a.w - 28,
+        h: h - 36,
+      }) +
+      math(cx, foot - size * 0.7, size * 1.1, a.w, [
+        ['4 + 4 + 4 + 4 + 2 =', undefined, step(2)],
+        ['18', GOOD, step(3)],
+        ['places', undefined, step(3)],
       ])
     )
   }

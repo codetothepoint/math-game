@@ -103,7 +103,7 @@ The games are `specs/games/w04-hearthbake.md`. Each is part of something the tow
 - **The catch:** seven bridges without a step need long ramps, so the water has to be wide.
 - **What opens first** is the east bank, with Napier's Landing and its two stalls, and no bridges yet (`port-ledger/port-myriad.md` §3). The other land and all the bridges lie downriver of it, so the steamer comes in without passing one. The owner hasn't ruled on this shape, so the other four stalls stand on the east bank for now, where they leave room for it.
 
-**Evenwheel: a ring of four cogs.** Its four stalls stand on four round plazas, each touching the next, tooth in tooth: Clock Tower, Town Hall Errands, Garden Plots, Feed Barn, and back (`cogsworth/evenwheel.md` §3). The cogs are the lanes.
+**Evenwheel: a ring of four cogs.** Its four stalls stand on four round plazas, each touching the next, tooth in tooth: Clock Tower, Harvest Festival, Garden Plots, Feed Barn, and back (`cogsworth/evenwheel.md` §3). The cogs are the lanes.
 - **To play:** the brass cogs on the bench in the middle (`specs/games/w04-cogsworth.md` §1). Turn one and its neighbors turn the other way. A ring with an odd number of cogs jams; only an even one can turn. The stone ones underfoot stay still.
 
 **Fourfair: a tetrahedron, flattened.** Three of its four stalls stand around the fourth and every stall has a lane to every other, six in all, which suits the crossroads town. It is the most places that can all be joined to each other with no lanes crossing.

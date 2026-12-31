@@ -2,7 +2,7 @@ import { disc, rrect } from '../../drawing/kit.js'
 import { C } from '../town/parts.js'
 import { HALL } from './land.js'
 import { BAND, WHEEL, chalk } from './parts.js'
-// Town Hall Errands (specs/design/world-04/cogsworth/evenwheel.md §3): red brick, with a white portico that is level with the way to it,
+// The Town Hall, where the Harvest Festival is planned (specs/design/world-04/cogsworth/evenwheel.md §3): red brick, with a white portico that is level with the way to it,
 // a balcony over that with bunting for the festival, and a sheaf of wheat in the gable where other towns have a clock.
 const SLATE = '#5f7fa6',
   SLATEL = '#7093ba',
@@ -95,7 +95,7 @@ export function buildTownHall(town) {
       }
     }
     // the sign, under the balcony's edge and in front of it
-    board(k, 0, 3.3, porch - 0.02, 5.7, 0.74, 'Town Hall Errands', SIGN)
+    board(k, 0, 3.3, porch - 0.02, 5.7, 0.74, 'Harvest Festival', SIGN)
 
     /* ---- the roof ---- */
     roof(k, W, D, H, RISE)
@@ -131,7 +131,7 @@ export function buildTownHall(town) {
         backDoor(k, 0, 1.15, 2.1, WHEEL.red, WHEEL.redI)
         k.pop()
         win(k, 0, 4.05, 1, 1.25, pane)
-        board(k, 0, 3.45, 0.16, 5.6, 0.78, 'Town Hall Errands', SIGN)
+        board(k, 0, 3.45, 0.16, 5.6, 0.78, 'Harvest Festival', SIGN)
       })
     })
   })
@@ -145,7 +145,7 @@ export function buildTownHall(town) {
   vol(f, -W / 2 - 0.3, W / 2 + 0.3, -D / 2 - 1.6, -D / 2 + 1.6, H + 0.8, H + RISE)
   vol(f, -MW / 2 - 0.2, MW / 2 + 0.2, 0, porch, 3.1, 4.4)
   vol(f, -MW / 2, MW / 2, 0, 0.7, H, H + 1)
-  stall('hall', 'Town Hall Errands', f, [0, 0.05], [0, porch + 0.35], [-W / 2, W / 2, -D, 0.2, H], {
+  stall('hall', 'Harvest Festival', f, [0, 0.05], [0, porch + 0.35], [-W / 2, W / 2, -D, 0.2, H], {
     over: [
       [-W / 2 - 0.3, W / 2 + 0.3, -D - 0.3, 0.3, H + 0.9, H],
       [-W / 2 - 0.3, W / 2 + 0.3, -D / 2 - 1.7, -D / 2 + 1.7, H + RISE, H + 0.9],

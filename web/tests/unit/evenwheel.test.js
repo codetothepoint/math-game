@@ -329,7 +329,7 @@ describe('what is written in it', () => {
         'Evenwheel',
         'Feed Barn',
         'Garden Plots',
-        'Town Hall Errands',
+        'Harvest Festival',
       ])
     }
   })

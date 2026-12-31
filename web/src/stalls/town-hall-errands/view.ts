@@ -1,372 +1,398 @@
-// Town Hall Errands up close (specs/stalls/w04-town-hall-errands.md): the story on its cards, the lawn that everybody comes onto,
-// and Maryam's pad, where the tally builds up to the number that the job is short of.
+// The Harvest Festival up close (specs/stalls/w04-town-hall-errands.md): who is coming, a purse of coins, a market and a lawn.
+// The player buys and invites until everybody will have a seat and enough pie, and then everybody comes.
 import { CAST } from '../../places/cogsworth/cast.js'
-import { type Finger, type Key, type Point } from '../../town-games/stage.ts'
+import { box } from '../../town-games/draw.ts'
+import type { Finger, Key, Point } from '../../town-games/stage.ts'
+import { widthOf } from '../bakery/view/writing.js'
 import type { Judged, Kind, Rect, Shop, ShopGame } from '../shop/kind.ts'
-import { cardArt, pictureHigh, type Look } from './cards.ts'
-import { fair } from './fair.ts'
+import { BROWN, EDGE, loadArt, wareArt, words } from './art.ts'
+import { letteringOf, loadCards, purseCard, shelfCard, wareCard, whoCard } from './cards.ts'
 import { at } from './folk.ts'
+import { gates, lawnArt } from './gates.ts'
 import { room } from './hall.ts'
-import { makeLawn } from './lawn.ts'
+import { boxOf, nearest, place, thingsOf, type Placed, type Thing } from './lawn.ts'
 import { art } from './lessons.ts'
-import { buttons, lines, pressesOf, sheet, type Open, type Press } from './pad.ts'
-import { mostLines, plan, type Plan } from './plan.ts'
+import { plan, spots, type Plan as Places, type Spots } from './plan.ts'
 import { PICTURES } from './real.ts'
-import { judge, OPS, ROUNDS, unitOf, type Errand, type Op } from './rounds.ts'
-import { lotsOf, sceneOf } from './stand.ts'
+import { costOf, isRight, judge, NOTHING, ROUNDS, type Festival, type Plan } from './rounds.ts'
 import {
-  bringIn,
-  choose,
-  isIn,
-  KEEPS,
-  NOTHING,
-  pickOne,
-  read,
-  rowsOf,
-  takeBack,
-  type Keep,
-  type Row,
-  type Work,
-} from './tally.ts'
-import { CHANGE, footOf, LESSONS, NAME, OPENING, openingOf, REAL, RESULT } from './words.ts'
+  CANT,
+  CHANGE,
+  footOf,
+  LABEL,
+  LESSONS,
+  NAME,
+  OPENING,
+  openingOf,
+  REAL,
+  RESULT,
+} from './words.ts'
 
-const inside = (r: Rect, p: Point, by = 0): boolean =>
-  p.x > r.x - by && p.x < r.x + r.w + by && p.y > r.y - by && p.y < r.y + r.h + by
-/** How far the frame's hand goes down from where it points, in dp. */
-const HAND = 47
-const CARDS = Math.max(...ROUNDS.pool(5).map((e) => e.cards.length))
-const LINES = Math.max(...ROUNDS.pool(5).map(mostLines))
+/** The lawn has room for so many things, and so many loads of guests. */
+export const MOST = { things: 22, loads: 9 } as const
+const sum = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0)
 
-function make(shop: Shop): ShopGame<Errand> {
+/** What was kept of a round, where it is something that can have been made in it. */
+export function read(work: unknown, f: Festival): Plan | null {
+  if (typeof work !== 'object' || work === null) return null
+  const { buy, ask } = work as { buy?: unknown; ask?: unknown }
+  const counts = (x: unknown, n: number): x is number[] =>
+    Array.isArray(x) && x.length === n && x.every((v) => Number.isInteger(v) && v >= 0)
+  if (!counts(buy, NOTHING.buy.length) || !counts(ask, NOTHING.ask.length)) return null
+  const p = { buy, ask }
+  const fits =
+    costOf(f, p) <= f.purse &&
+    buy.every((n, i) => n === 0 || (f.job !== 'invite' && f.wares[i] !== undefined)) &&
+    ask.every((n, i) => n <= (f.loads[i]?.wait ?? 0)) &&
+    thingsOf(f, p).length <= MOST.things &&
+    sum(ask) <= MOST.loads
+  return fits ? p : null
+}
+
+/** What a finger holds: something from the market, a load of guests, or something that is on the lawn already. */
+type Held = { readonly from: Thing; readonly back: boolean; at: Point; moved: boolean }
+
+function make(shop: Shop): ShopGame<Festival> {
   const { stage } = shop
   const playG = stage.group()
   const layer = (): SVGGElement => stage.group(playG)
-  const lawn = makeLawn(stage, layer())
-  const cardGs = Array.from({ length: CARDS }, layer)
-  const [padG, heldG] = [layer(), layer()] as const
-  const show = fair(shop, stage.group())
+  const [grassG, goodsG, cardsG, noteG, heldG] = [
+    layer(),
+    layer(),
+    layer(),
+    layer(),
+    layer(),
+  ] as const
+  const show = gates(shop, stage.group())
 
+  let round: Festival | null = null
+  let made: Plan = NOTHING
+  let ended = false
+  /** What was submitted, where it wasn't right: it is there to be changed (HF-23). */
+  let missed: Plan | null = null
+  let held: Held | null = null
+  /** Why something couldn't be done, and for how long it is still to be read. */
+  let note = { text: '', left: 0 }
+  /** What was put there last, and how long ago: it grows into its place. */
+  let fresh = { i: -1, t: 1 }
+  let on: Placed[] = []
+
+  const now = (): Festival => {
+    if (!round) throw new Error('no round')
+    return round
+  }
+  const p = (): Places => plan(shop.at(), now().job)
+  const places = (): Spots =>
+    spots(
+      p(),
+      // A table is as wide as its chairs, and a pie isn't.
+      now().wares.map((w) => (w.need === 'pie' ? 7.5 : Math.max(7, w.size + 3.5))),
+      now().loads.length,
+    )
+  const left = (): number => now().purse - costOf(now(), made)
+  const waits = (i: number): number => (now().loads[i]?.wait ?? 0) - (made.ask[i] ?? 0)
+  const can = (): boolean => shop.live() && round !== null && !ended
+
+  // ── drawing ──
   const drawn = new WeakMap<Element, string>()
   function put(g: Element, svg: string): void {
     if (drawn.get(g) === svg) return
     drawn.set(g, svg)
     g.innerHTML = svg
   }
-  let round: Errand | null = null
-  let work: Work = NOTHING
-  /** A line that the player has opened again, and which of its buttons are out. */
-  let reopened: { k: number; part: Row['part']; show: Open['show'] } | null = null
-  /** A card in hand: `by` is where on it the finger is. */
-  let held: { card: number; at: Point; by: Point; moved: boolean } | null = null
-  let ended = false
-  /** What was submitted, where it wasn't right: it is there to be changed (TE-13). */
-  let missed: Work | null = null
-  /** The frame asks for the first move of all, so the arrow is there too (TE-20). */
-  let first = false
-
-  const now = (): Errand => {
-    if (!round) throw new Error('no round')
-    return round
+  const artOf = (t: Thing): string => {
+    const f = now()
+    const [w, l] = [f.wares[t.ware ?? -1], f.loads[t.load ?? -1]]
+    return w ? wareArt(w).svg : l ? loadArt(l, (t.load ?? 0) * 4).svg : ''
   }
-  let kept: { key: string; plan: Plan } | null = null
-  function p(): Plan {
-    const l = shop.at()
-    const { x, y, w, h } = l.play
-    const key = [now().id, l.view.dp, x, y, w, h].join()
-    if (kept?.key !== key) kept = { key, plan: plan(l, now()) }
-    return kept.plan
-  }
-  const rows = (): Row[] => rowsOf(now(), work)
-  const total = (): number | null => rows().at(-1)?.goes ?? null
-
-  /** The one line with its buttons out: the one the player opened, or else the last, while it is open or has three to pick from. */
-  function open(all: readonly Row[]): Open | null {
-    const i = all.findIndex((r) => r.k === reopened?.k && r.part === reopened.part)
-    const last = all.at(-1)
-    if (reopened && i >= 0) return { i, show: reopened.show }
-    if (!last || last.part === 'only') return null
-    if (!last.op) return { i: all.length - 1, show: 'signs' }
-    return last.part === 'op' && last.out?.rest ? { i: all.length - 1, show: 'three' } : null
-  }
-  const presses = (all = rows()): Press[] => pressesOf(p().pad, all, open(all), p().dp)
-
-  // ── drawing ──
-  const faces = new Map<string, string>()
-  function face(card: number, r: Rect, look: Look): string {
-    const e = now()
-    const key = [e.id, card, r.w, r.h, look].join()
-    const c = e.cards[card]
-    const svg = faces.get(key) ?? (c ? cardArt(e, c, r, p().dp, look) : '')
-    faces.set(key, svg)
-    return svg
-  }
-  function drawCards(): void {
-    const { cards } = p()
-    cardGs.forEach((g, i) => {
-      const r = cards[i]
-      const away = held?.moved && held.card === i
-      put(g, r ? at(r.x, r.y, face(i, r, away || isIn(work, i) ? 'gone' : 'here')) : '')
-    })
-    const r = held?.moved ? cards[held.card] : undefined
-    if (held && r) {
-      const [x, y] = [held.at.x - held.by.x, held.at.y - held.by.y]
-      put(heldG, face(held.card, r, 'held'))
-      heldG.setAttribute(
-        'transform',
-        `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(-2 ${(r.w / 2).toFixed(1)} ${(r.h / 2).toFixed(1)})`,
-      )
-    }
-    heldG.style.display = held && r ? '' : 'none'
-  }
-  function drawGround(): void {
-    const { lawn: r, dp, cards } = p()
-    const empty = work.in.length === 0
-    lawn.ground(r, dp, sceneNow().rings, {
-      hot: held?.moved === true,
-      empty,
-      guide: first && empty && !held?.moved ? (cards[0] ?? null) : null,
-    })
-  }
-  const sceneNow = () => sceneOf(now(), lotsOf(now(), work), p().lawn, p().dp)
-  function drawPad(): void {
-    const e = now()
-    const { pad, dp } = p()
-    const all = rows()
-    const out = open(all)
-    put(
-      padG,
-      sheet(e, pad, total(), dp) +
-        lines(e, pad, all, out, work.in[0]?.card ?? 0, dp) +
-        buttons(presses(all), out ? all[out.i] : undefined, dp),
+  function tagOf({ tag, h }: Placed): string {
+    if (!tag) return ''
+    const { size, w } = tag
+    return (
+      box(-w / 2, -h, w, tag.h, size * 0.4, { fill: '#fff', ink: EDGE, w: size * 0.13 }) +
+      words(0, size - h, size, tag.text, BROWN, 'middle')
     )
   }
-  function draw(moves: 'still' | 'on' | 'back'): void {
+  function drawGoods(): void {
+    on = place(now(), thingsOf(now(), made), p().lawn, 0, p().small)
+    put(
+      goodsG,
+      on
+        .map((q, i) => {
+          const away = held?.back && held.moved && i === heldAt
+          const k = q.k * (i === fresh.i ? 0.6 + 0.4 * Math.min(1, fresh.t) : 1)
+          return `<g opacity="${away ? '.3' : '1'}">${at(q.x, q.y, artOf(q) + tagOf(q), k)}</g>`
+        })
+        .join(''),
+    )
+  }
+  let heldAt = -1
+  function drawNote(): void {
+    const { lawn, small, dp } = p()
+    const empty = on.length === 0 && !held?.moved
+    const text = note.text || (empty ? (now().job === 'both' ? LABEL.bothHere : LABEL.buyHere) : '')
+    if (!text) {
+      put(noteG, '')
+      return
+    }
+    const size = Math.min(
+      small * 1.1,
+      ((lawn.w - 50) * small) / Math.max(1, widthOf(text, small, 700)),
+    )
+    const [w, h] = [widthOf(text, size, 700) + 32, size * 1.7]
+    const y = note.text ? lawn.y + lawn.h - h - 8 * dp : lawn.y + (lawn.h - h) / 2
+    const x = lawn.x + lawn.w / 2
+    put(
+      noteG,
+      box(x - w / 2, y, w, h, 12, {
+        fill: note.text ? NOTED.fill : '#fffdf6',
+        ink: note.text ? NOTED.ink : '#6aa84f',
+        w: 3,
+      }) + words(x, y + size * 1.2, size, text, BROWN, 'middle'),
+    )
+  }
+  function drawHeld(): void {
+    const h = held?.moved ? held : null
+    heldG.style.display = h ? '' : 'none'
+    if (!h) return
+    put(heldG, artOf(h.from))
+    const k = Math.max(0.5, on[0]?.k ?? 0.8)
+    heldG.setAttribute(
+      'transform',
+      `translate(${h.at.x.toFixed(1)} ${(h.at.y + 34 * k).toFixed(1)}) scale(${k.toFixed(3)})`,
+    )
+  }
+  function draw(): void {
     if (!round || ended) return
-    drawCards()
-    drawGround()
-    drawPad()
-    lawn.show(round, sceneNow(), p().lawn, shop.calm ? 'still' : moves)
+    const f = round
+    const l = p()
+    const s = places()
+    const letters = letteringOf(f.wares, s.wares, l)
+    put(grassG, lawnArt(l.lawn))
+    drawGoods()
+    put(
+      cardsG,
+      whoCard(f, l) +
+        purseCard(left(), f.purse, l) +
+        shelfCard(f, l) +
+        s.wares
+          .map((r, i) => {
+            const w = f.wares[i]
+            return w ? wareCard(w, r, letters, w.cost <= left()) : ''
+          })
+          .join('') +
+        loadCards(
+          f.loads,
+          f.loads.map((_, i) => waits(i)),
+          s.loads,
+          l,
+        ),
+    )
+    drawNote()
+    drawHeld()
     placeKeys()
     stage.wake()
   }
 
   // ── keys ──
-  const cardKeys: Key[] = Array.from({ length: CARDS }, (_, i) =>
+  const buyKeys: Key[] = NOTHING.buy.map((_, i) =>
     stage.key('', () => {
-      tapCard(i)
+      add({ ware: i, own: true })
     }),
   )
-  const lineKeys: Key[] = Array.from({ length: LINES }, (_, i) =>
+  const askKeys: Key[] = NOTHING.ask.map((_, i) =>
     stage.key('', () => {
-      tapLine(i)
+      add({ load: i, own: true })
     }),
   )
-  const signKeys = OPS.map((op) => ({
-    op,
-    key: stage.key(NAME.key[op], () => {
-      press(op)
+  const backKeys: Key[] = Array.from({ length: MOST.things }, (_, i) =>
+    stage.key('', () => {
+      const q = on.filter((t) => t.own)[i]
+      if (q) takeBack(q)
     }),
-  }))
-  const keepKeys = KEEPS.map((keep) => ({
-    keep,
-    key: stage.key('', () => {
-      pick(keep)
-    }),
-  }))
+  )
   function placeKeys(): void {
-    const e = now()
-    const live = shop.live() && !ended
-    const { cards } = p()
-    const place = (key: Key, r: Rect | undefined): void => {
-      key.node.hidden = !live || !r
-      key.on(live && r !== undefined)
-      if (r) key.at(r.x, r.y, r.w, r.h)
+    const f = now()
+    const live = can()
+    const s = live ? places() : { wares: [], loads: [] }
+    const set = (key: Key, r: Rect | undefined, name: string): void => {
+      key.node.hidden = !r
+      key.on(r !== undefined)
+      if (!r) return
+      key.at(r.x, r.y, r.w, r.h)
+      key.name(name)
     }
-    cardKeys.forEach((key, i) => {
-      place(key, cards[i])
-      const c = e.cards[i]
-      if (c) key.name(isIn(work, i) ? NAME.back(e, c) : NAME.card(e, c))
+    buyKeys.forEach((key, i) => {
+      const w = f.wares[i]
+      set(key, w && s.wares[i], w ? NAME.buy(w) : '')
     })
-    const all = rows()
-    const out = open(all)
-    const there = presses(all)
-    const row = out ? all[out.i] : undefined
-    lineKeys.forEach((key, i) => {
-      place(key, there.find((q) => q.what === 'line' && q.i === i)?.at)
-      if (all[i]) key.name(NAME.line(all, i))
+    askKeys.forEach((key, i) => {
+      const l = f.loads[i]
+      set(key, l && s.loads[i], l ? NAME.invite(l) : '')
     })
-    for (const { op, key } of signKeys) {
-      place(key, there.find((q) => q.what === 'sign' && q.op === op)?.at)
-      key.pressed(row?.op === op)
-    }
-    for (const { keep, key } of keepKeys) {
-      place(key, there.find((q) => q.what === 'keep' && q.keep === keep)?.at)
-      if (row?.out) key.name(NAME.three(row.out)[keep])
-      key.pressed(row?.keep === keep)
-    }
+    const own = live ? on.filter((q) => q.own) : []
+    backKeys.forEach((key, i) => {
+      const q = own[i]
+      set(key, q && boxOf(q), q ? nameBack(q) : '')
+    })
+  }
+  function nameBack(t: Thing): string {
+    const [w, l] = [now().wares[t.ware ?? -1], now().loads[t.load ?? -1]]
+    return w ? NAME.back(w) : l ? NAME.home(l) : ''
   }
 
   // ── moves ──
-  const can = (): boolean => shop.live() && round !== null && !ended
-  function set(next: Work, moves: 'on' | 'back' = 'on'): void {
-    work = next
-    reopened = null
-    first = false
-    draw(moves)
+  function tell(text: string): void {
+    note = { text, left: text ? 3 : 0 }
+    drawNote()
+    stage.wake()
+  }
+  /** It can't be done, and why. */
+  function no(text: string): void {
+    shop.play('creak')
+    tell(text)
+    shop.say(text)
+  }
+  function set(next: Plan): void {
+    made = next
+    note = { text: '', left: 0 }
+    draw()
     shop.changed()
-    shop.say(NAME.tally(rows()))
+    shop.say(NAME.holds(now(), made))
   }
-  function comeIn(card: number): void {
-    const e = now()
-    shop.play('card')
-    const crops = unitOf(e.kind) !== 'people'
-    shop.play(crops ? 'tumble' : e.cards[card]?.each ? 'windup' : 'patter')
-    set(bringIn(e, work, card))
+  const plus = (all: readonly number[], i: number | undefined, by: number): number[] =>
+    all.map((n, j) => (j === i ? n + by : n))
+  function add(t: Thing): void {
+    if (!can()) return
+    const f = now()
+    const [w, l] = [f.wares[t.ware ?? -1], f.loads[t.load ?? -1]]
+    if (!w && !l) return
+    shop.begun()
+    if (w && w.cost > left()) return no(CANT.dear(w.cost, left()))
+    if (l && waits(t.load ?? 0) < 1) return no(CANT.coming)
+    if (on.length >= MOST.things || (l && sum(made.ask) >= MOST.loads)) return no(CANT.room)
+    const next = { buy: plus(made.buy, t.ware, 1), ask: plus(made.ask, t.load, 1) }
+    const all = thingsOf(f, next)
+    fresh = {
+      i: all.findLastIndex((q) => q.own && q.ware === t.ware && q.load === t.load),
+      t: shop.calm ? 1 : 0,
+    }
+    if (w) {
+      shop.play('coin')
+      shop.play(w.need === 'pie' ? 'cake' : 'thump')
+    } else shop.play('patter')
+    set(next)
   }
-  function tapCard(card: number): void {
-    if (!can() || !now().cards[card]) return
-    if (isIn(work, card)) {
-      shop.play('back')
-      set(takeBack(now(), work, card), 'back')
-    } else comeIn(card)
-  }
-  /** Opens a line again. The line that is open anyway has its buttons out already. */
-  function tapLine(i: number): void {
-    const all = rows()
-    const r = all[i]
-    if (!can() || !r || r.part === 'only') return
-    const out = open(all)
-    // Tapped once more, it is as it was.
-    if (out?.i === i && out.show === 'signs') {
-      if (!r.op) return
-      reopened = null
-    } else reopened = { k: r.k, part: r.part, show: 'signs' }
-    shop.play('lift')
-    draw('on')
-    shop.say(reopened ? NAME.signs(r) : NAME.tally(rows()))
-  }
-  function press(op: Op): void {
-    const all = rows()
-    const out = open(all)
-    const r = out ? all[out.i] : undefined
-    if (!can() || !r || out?.show !== 'signs') return
-    shop.play('write')
-    // The sign it has already, again: what was picked of it stays, and can be picked anew.
-    if (r.op === op) {
-      reopened = r.out?.rest ? { k: r.k, part: r.part, show: 'three' } : null
-      draw('on')
-      shop.say(NAME.tally(all.slice(0, (out?.i ?? 0) + 1)))
+  function takeBack(t: Thing): void {
+    if (!can()) return
+    if (!t.own) {
+      no(CANT.stays)
       return
     }
-    shop.play('hop')
-    set(choose(now(), work, r, op))
+    // The keyboard may have given it back while a finger held it.
+    if (((t.ware === undefined ? made.ask[t.load ?? -1] : made.buy[t.ware]) ?? 0) < 1) return
+    fresh = { i: -1, t: 1 }
+    shop.play('back')
+    set({ buy: plus(made.buy, t.ware, -1), ask: plus(made.ask, t.load, -1) })
   }
-  function pick(keep: Keep): void {
-    const all = rows()
-    const out = open(all)
-    const r = out ? all[out.i] : undefined
-    if (!can() || !r || out?.show !== 'three') return
-    shop.play('write')
-    set(pickOne(now(), work, r, keep))
-  }
+  const inside = (r: Rect, a: Point, by = 0): boolean =>
+    a.x >= r.x - by && a.x <= r.x + r.w + by && a.y >= r.y - by && a.y <= r.y + r.h + by
   const finger: Finger = {
     down(a) {
-      if (!can()) return
-      const { cards } = p()
-      const card = cards.findIndex((r) => inside(r, a))
-      const r = cards[card]
-      held = r ? { card, at: a, by: { x: a.x - r.x, y: a.y - r.y }, moved: false } : null
-    },
-    move(a) {
-      // One that is in stays where it is: a tap takes it back.
-      if (!held || isIn(work, held.card)) return
-      const starts = !held.moved
-      held = { ...held, at: a, moved: true }
-      drawCards()
-      if (!starts) return
-      shop.play('lift')
-      shop.begun()
-      drawGround()
-    },
-    up(a, far) {
-      const h = held
       held = null
       if (!can()) return
-      const { cards, lawn: grass, pad, dp } = p()
-      if (h?.moved) {
-        const r = cards[h.card]
-        const mid = r ? { x: a.x - h.by.x + r.w / 2, y: a.y - h.by.y + r.h / 2 } : a
-        // The pad is as good as the lawn: some of the cards are right over it.
-        const over = (on: Rect): boolean => inside(on, a, 8 * dp) || inside(on, mid)
-        if (over(grass) || over(pad.all)) comeIn(h.card)
-        else {
-          shop.play('back')
-          draw('on')
+      const s = places()
+      const ware = s.wares.findIndex((r) => inside(r, a, 4))
+      const load = s.loads.findIndex((r) => inside(r, a, 4))
+      if (ware >= 0) held = { from: { ware, own: true }, back: false, at: a, moved: false }
+      else if (load >= 0) held = { from: { load, own: true }, back: false, at: a, moved: false }
+      // A tap on what is written beside the lawn is none on what stands near its edge.
+      else if (inside(p().lawn, a, 4)) {
+        const q = nearest(on, a, 14 * p().dp)
+        if (q) {
+          held = { from: q, back: true, at: a, moved: false }
+          heldAt = on.indexOf(q)
         }
+      }
+    },
+    move(a) {
+      // What was there already doesn't move.
+      if (!held?.from.own) return
+      const starts = !held.moved
+      held = { ...held, at: a, moved: true }
+      if (starts) {
+        shop.play('lift')
+        shop.begun()
+        note = { text: '', left: 0 }
+        drawGoods()
+        drawNote()
+      }
+      drawHeld()
+    },
+    up(a) {
+      const h = held
+      held = null
+      if (!can() || !h) {
+        drawHeld()
         return
       }
-      // What a drag leaves when the window changes under it is no tap.
-      if (far) return
-      if (h) {
-        tapCard(h.card)
+      const over = inside(p().lawn, a, 10 * p().dp)
+      if (!h.moved) {
+        if (h.back) takeBack(h.from)
+        else add(h.from)
         return
       }
-      if (!inside(pad.all, a)) return
-      const there = presses()
-      const button = there.find((q) => q.what !== 'line' && inside(q.at, a, 3 * p().dp))
-      if (button?.what === 'sign') press(button.op)
-      else if (button?.what === 'keep') pick(button.keep)
-      else {
-        // A line is thinner than a finger: the nearest one, where one is near enough.
-        const near = there
-          .flatMap((q) => (q.what === 'line' ? [q] : []))
-          .map((q) => ({ i: q.i, d: Math.abs(q.at.y + q.at.h / 2 - a.y) }))
-          .sort((x, y) => x.d - y.d)[0]
-        if (near && near.d < 26 * p().dp) tapLine(near.i)
-      }
+      if (h.back && !over) takeBack(h.from)
+      else if (!h.back && over) add(h.from)
+      else shop.play('back')
+      draw()
     },
     cancel() {
       if (!held) return
       held = null
-      if (round && !ended) draw('on')
+      draw()
     },
   }
 
   return {
     begin(next, was) {
       round = next
-      work = read(was, next) ?? NOTHING
-      reopened = null
-      held = null
-      ended = first = false
-      missed = null
-      playG.style.display = ''
-      playG.style.opacity = ''
+      made = read(was, next) ?? NOTHING
+      ended = false
+      missed = held = null
+      note = { text: '', left: 0 }
+      fresh = { i: -1, t: 1 }
       show.clear()
-      lawn.clear()
-      faces.clear()
-      kept = null
     },
     opening: () => (round ? openingOf(round) : OPENING),
     foot: () => (round ? footOf(round) : REAL.foot),
-    told: () => (round ? NAME.story(round) + (work.in.length ? ` ${NAME.holds(rows())}` : '') : ''),
-    work: () => work,
-    ready: () => round !== null && total() !== null,
+    told: () =>
+      round
+        ? [NAME.story(round), sum(made.buy) + sum(made.ask) ? NAME.holds(round, made) : '']
+            .filter(Boolean)
+            .join(' ')
+        : '',
+    work: () => made,
+    // Somebody has to come, and something has to be done for them.
+    ready: () => round !== null && (round.job === 'shop' ? sum(made.buy) : sum(made.ask)) > 0,
     again: () => missed,
     submit(): Judged {
-      const e = now()
-      const n = total() ?? 0
-      const how = judge(e, n)
+      const f = now()
+      const how = judge(f, made)
       held = null
       ended = true
-      missed = how === 'right' ? null : work
+      missed = isRight(how) ? null : made
+      // Its things have done their work: the gates draw what is left of them.
+      for (const g of [grassG, goodsG, cardsG, noteG]) put(g, '')
+      drawHeld()
+      const steps = show.steps(f, made)
       placeKeys()
       return {
-        right: how === 'right',
+        right: isRight(how),
         line: RESULT[how],
-        steps: show.begin(e, n, how, playG),
-        told: NAME.end(e, n),
-        ...(how === 'right' ? {} : { again: CHANGE }),
+        steps,
+        told: NAME.end(f, made),
+        ...(isRight(how) ? {} : { again: CHANGE }),
       }
     },
     finger,
@@ -376,32 +402,32 @@ function make(shop: Shop): ShopGame<Errand> {
       if (ended) {
         placeKeys()
         show.draw()
-        return
-      }
-      draw('still')
+      } else draw()
     },
     frame(dt) {
-      if (ended) show.frame()
-      return round && !ended ? lawn.frame(dt) : false
+      if (!round || ended) return false
+      let more = false
+      if (fresh.t < 1) {
+        fresh = { ...fresh, t: Math.min(1, fresh.t + dt * 7) }
+        drawGoods()
+        more = true
+      }
+      if (note.left > 0) {
+        note = note.left > dt ? { ...note, left: note.left - dt } : { text: '', left: 0 }
+        if (!note.left) drawNote()
+        more = true
+      }
+      return more
     },
     hint() {
-      if (!round || held || work.in.length) return null
-      const { cards, lawn: grass, dp } = p()
-      const [r, c] = [cards[0], round.cards[0]]
-      if (!r || !c) return null
-      if (!first) {
-        first = true
-        drawGround()
-      }
-      // On the picture, and with the whole of the hand over the words.
-      const from = {
-        x: r.x + r.w / 2,
-        y: r.y + Math.max(8 * dp, pictureHigh(round, c, r, dp) - HAND * shop.at().view.dp),
-      }
-      // With reduce motion on it stays there, and the arrow on the grass shows the way.
+      if (!round || held || thingsOf(round, made).some((t) => t.own)) return null
+      const s = places()
+      const r = s.wares[0] ?? s.loads[0]
+      const { lawn } = p()
+      if (!r) return null
       return [
-        from,
-        shop.calm ? from : { ...from, y: Math.min(grass.y + grass.h * 0.5, r.y + r.h + 96 * dp) },
+        { x: r.x + r.w / 2, y: r.y + r.h * 0.35 },
+        { x: lawn.x + lawn.w / 2, y: lawn.y + lawn.h * 0.7 },
       ]
     },
     rest() {
@@ -409,14 +435,15 @@ function make(shop: Shop): ShopGame<Errand> {
     },
   }
 }
+const NOTED = { fill: '#ffe9d2', ink: '#d2741c' } as const
 
-export const ERRANDS: Kind<Errand> = {
-  name: 'Town Hall Errands',
+export const FESTIVAL: Kind<Festival> = {
+  name: 'Harvest Festival',
   keeper: ['maryam', 'Maryam'],
   cast: CAST,
   opening: OPENING,
   stays: true,
-  reads: (e, work) => read(work, e) !== null,
+  reads: (f, work) => read(work, f) !== null,
   firstTry: true,
   rounds: ROUNDS,
   learn: { lessons: LESSONS, art },

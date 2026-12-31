@@ -10,8 +10,8 @@ Status: **v2** — Dec 30, 2026. Four puzzles and six surprises around Evenwheel
 | 4 | Mouse and clock | touch | The tower's face | None. It is out of an old rhyme |
 | 5 | Counting sheep | touch | The stile in the paddock's fence | Clock Tower, lightly: a pattern that repeats |
 | 6 | Cabbage caterpillar | touch | The cabbage row in Janaki's beds | None. It is one, and three, and six, and ten |
-| 7 | Musical cats | touch | The chairs and the gramophone beside the Town Hall | Town Hall Errands: one is left over |
-| 8 | Party tables | puzzle | The festival's tables on the Hall's lawn | Town Hall Errands: a seat for everybody. The hidden idea is area and the way round it |
+| 7 | Musical cats | touch | The chairs and the gramophone beside the Town Hall | Harvest Festival: one is left over |
+| 8 | Party tables | puzzle | The festival's tables on the Hall's lawn | Harvest Festival: a seat for everybody. The hidden idea is area and the way round it |
 | 9 | Pump | touch | The pool in the barn's cog | Garden Plots, lightly: 1, 4, 9 and 16 stand in squares |
 | 10 | Number wall | touch, up close | The sieve wall behind the ring | Garden Plots: factors and multiples |
 
