@@ -337,7 +337,7 @@ export const goingAbout = (
     }, 40_000)
   })
 
-export const theView = (name, { make, behindADoor, inTheOpen }) =>
+export const theView = (name, { make, behindADoor, inTheOpen = null, others = [] }) =>
   describe(`${name}: the view`, () => {
     /** What a finger, or a mouse, does to the town. */
     const finger = (root, type, pointerId, clientX, clientY, more = {}) => {
