@@ -1,0 +1,287 @@
+// The cards beside the field (specs/stalls/w04-paddock-builder.md PB-02, PB-04, PB-19): who is waiting and what each needs, the roll of
+// fence with what is left of it, what every paddock has to be, and the shelf of rolls.
+import { box, INK, oval, path } from '../../town-games/draw.ts'
+import type { Point } from '../../town-games/stage.ts'
+import { widthOf, wrap } from '../bakery/view/writing.js'
+import type { Rect } from '../shop/kind.ts'
+import { GIVEN, MADE, words } from '../shop/look.ts'
+import { at, beast } from './beasts.ts'
+import { card, roll } from './fence.ts'
+import { rect } from './plan.ts'
+import { NEEDS, type Beast, type Herd, type Pen } from './rounds.ts'
+import { herdOf, LEFT, needOf, ofYards, ORDER, PICK, ROUND, yardsOf } from './words.ts'
+
+const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v))
+/** Each animal's own color: its neckerchief's, and then its patch's. No two of fourteen are the same. */
+export const COLORS = [
+  ...['#ffd24d', '#7cc8f7', '#ff93ae', '#c3a0f5', '#ffa45c', '#6fdcbc', '#e9ee6c'],
+  ...['#f2b27e', '#a9b6ff', '#ffc4d4', '#9fe07a', '#ffe9a3', '#b9e8f5', '#e8a8e0'],
+] as const
+export const colorOf = (i: number): string => COLORS[i % COLORS.length] ?? COLORS[0]
+/** How wide and high each kind stands, in its own units, and where its middle is. */
+const BOX: Readonly<Record<Beast, readonly [w: number, h: number, mid: number]>> = {
+  goose: [76, 70, -2],
+  pig: [84, 60, -1],
+  goat: [82, 86, 7],
+  sheep: [80, 64, 6],
+  cow: [96, 76, 5],
+  pony: [90, 82, 0],
+}
+export const boxOf = (who: Beast): readonly [number, number, number] => BOX[who]
+
+/** Words as big as they can be in so much room. */
+const fitted = (text: string, room: number, most: number, least = 14): number => {
+  let s = most
+  while (s > least && widthOf(text, s, 700) > room) s -= 0.5
+  return s
+}
+
+export interface Spot extends Point {
+  readonly k: number
+}
+interface HerdPlan {
+  readonly title: Rect
+  readonly size: number
+  readonly spots: readonly Spot[]
+  readonly need: Rect
+  readonly cut: string
+}
+/** Where all that is on a herd's card stands. */
+export function herdPlan(r: Rect, h: Herd): HerdPlan {
+  const pad = 11
+  const [x, y, w, high] = [r.x + pad, r.y + 8, r.w - pad * 2, r.h - 15]
+  const flat = r.w > r.h * 1.5 && r.w > 250
+  const low = !flat && r.h < 116
+  const size = fitted(herdOf(h), low ? w * 0.4 : w * 0.6, clamp(r.h * 0.15, 17, 26), 15)
+  let title: Rect
+  let pen: Rect
+  let need: Rect
+  let cut: string
+  if (flat) {
+    const nw = clamp(w * 0.42, 128, 230)
+    title = rect(x, y, w - nw - 14, size * 1.2)
+    pen = rect(x, y + size * 1.3, w - nw - 14, high - size * 1.3)
+    need = rect(x + w - nw, y, nw, high)
+    cut = `M${String(need.x - 8)} ${String(y + 2)}V${String(y + high - 2)}`
+  } else if (low) {
+    const top = high * 0.5
+    const tw = widthOf(herdOf(h), size, 700) + 8
+    title = rect(x, y, tw, top)
+    pen = rect(x + tw, y - 3, w - tw + 3, top)
+    need = rect(x, y + top + 6, w, high - top - 6)
+    cut = `M${String(x)} ${String(y + top + 1)}h${String(w)}`
+  } else {
+    const nh = clamp(high * 0.36, 44, 84)
+    title = rect(x, y, w, size * 1.2)
+    pen = rect(x, y + size * 1.25, w, high - nh - size * 1.25 - 12)
+    need = rect(x, y + high - nh, w, nh)
+    cut = `M${String(x)} ${String(need.y - 6)}h${String(w)}`
+  }
+  // In as few rows as leave them biggest.
+  const [bw, bh, mid] = BOX[h.who]
+  let best = { k: 0, cols: 1, rows: 1 }
+  for (let rows = 1; rows <= 4; rows++) {
+    const cols = Math.ceil(h.n / rows)
+    const k = Math.min(pen.w / cols / bw, pen.h / rows / bh, 1.15)
+    if (k > best.k + 0.01) best = { k, cols, rows }
+  }
+  const { k, cols, rows } = best
+  const [cw, ch] = [Math.min(pen.w / cols, bw * k * 1.25), Math.min(pen.h / rows, bh * k * 1.2)]
+  const [ox, oy] = [
+    low ? pen.x + (pen.w - cw * cols) / 2 : pen.x,
+    pen.y + (pen.h - ch * rows) / 2,
+  ]
+  return {
+    title,
+    size,
+    spots: Array.from({ length: h.n }, (_, i) => ({
+      x: ox + ((i % cols) + 0.5) * cw - mid * k,
+      y: oy + (Math.floor(i / cols) + 1) * ch - (ch - bh * k) / 2 - 2 * k,
+      k,
+    })),
+    need,
+    cut,
+  }
+}
+/** So many squares of grass, about as high as asked; gives how wide they are. */
+export function plots(x: number, y: number, n: number, high: number): { svg: string; w: number } {
+  const rows = n > 3 ? 2 : 1
+  const cols = Math.ceil(n / rows)
+  const u = Math.min(high / 2, 28)
+  const top = y + (high - rows * u) / 2
+  let s = ''
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [x + (i % cols) * u, top + Math.floor(i / cols) * u]
+    s +=
+      box(a, b, u, u, 1, { fill: i % 2 === Math.floor(i / cols) % 2 ? '#62bd49' : '#57b13f', w: 0 }) +
+      path(
+        `M${(a + u * 0.5).toFixed(1)} ${(b + u * 0.76).toFixed(1)}q${(-u * 0.12).toFixed(1)} ${(-u * 0.12).toFixed(1)} ${(-u * 0.18).toFixed(1)} ${(-u * 0.3).toFixed(1)}m${(u * 0.18).toFixed(1)} ${(u * 0.3).toFixed(1)}v${(-u * 0.42).toFixed(1)}m0 ${(u * 0.42).toFixed(1)}q${(u * 0.12).toFixed(1)} ${(-u * 0.12).toFixed(1)} ${(u * 0.18).toFixed(1)} ${(-u * 0.3).toFixed(1)}`,
+        { ink: '#2f7d23', w: 1.7 },
+      ) +
+      box(a, b, u, u, 1, { ink: '#2f5f1d', w: 2 })
+  }
+  return { svg: s, w: cols * u }
+}
+/** One of them, and the squares it needs: in a row with the words beside them, or over them. */
+function needArt(b: Rect, h: Herd): string {
+  const n = NEEDS[h.who]
+  const [bw, bh, mid] = BOX[h.who]
+  const [one, two] = needOf(h)
+  const row = b.w < b.h * 3.2 && b.h > 84
+  const cols = n > 3 ? Math.ceil(n / 2) : n
+  const textW = Math.max(widthOf(one, 14, 700), widthOf(two, 14, 700))
+  let high = row ? b.h * 0.54 : Math.min(b.h, 58)
+  // The words come first: what is drawn beside them gives way.
+  const kOf = (h: number): number => Math.min((h * 0.98) / bh, (h * 1.05) / bw, 0.95)
+  const artOf = (h: number): number =>
+    kOf(h) * bw + 4 + cols * Math.min(h * 0.47, 28)
+  while (!row && high > 20 && artOf(high) + 8 + textW * 1.02 > b.w) high -= 1
+  const u = Math.min(high * 0.47, 28)
+  const k = kOf(high)
+  const art = artOf(high)
+  const size = row
+    ? Math.min(fitted(one, b.w, 19), fitted(two, b.w, 19))
+    : Math.max(14, Math.min(19, (14 * (b.w - art - 8)) / textW, b.h * 0.4))
+  const wide = row ? art : art + 8 + (size / 14) * textW
+  const x = b.x + Math.max(0, (b.w - wide) / 2) * (row ? 1 : 0)
+  const mark = plots(x + bw * k + 4, b.y + (row ? 0 : (b.h - high) / 2), n, u * 2)
+  const foot = b.y + (row ? high * 0.99 : (b.h + bh * k) / 2) - 2 * k
+  const tx = row ? b.x + b.w / 2 : x + art + 8
+  const ty = row ? b.y + high + size * 1.25 : b.y + b.h / 2 - size * 0.24
+  const line = (y: number, s: string): string =>
+    row
+      ? `<text x="${tx.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size.toFixed(1)}" text-anchor="middle" fill="${INK}">${s}</text>`
+      : words(tx, y, size, s)
+  return (
+    at(x + (bw * k) / 2 - mid * k, foot, beast(h.who), k) +
+    `<g transform="translate(0 ${row ? ((high - u * 2) / 2).toFixed(1) : ((high - u * 2) / 2).toFixed(1)})">${mark.svg}</g>` +
+    line(ty, one) +
+    line(ty + size * 1.2, two)
+  )
+}
+/** Who is waiting. `gone`: those who have set off already. `from`: which color the first of them has. */
+export function herdCard(r: Rect, h: Herd, from = 0, gone: (i: number) => boolean = () => false): string {
+  const q = herdPlan(r, h)
+  const low = q.title.h > q.size * 1.5
+  return (
+    card(r) +
+    path(q.cut, { ink: '#e4d3b2', w: 2.6 }) +
+    words(q.title.x, q.title.y + (low ? q.title.h / 2 + q.size * 0.35 : q.size * 0.86), q.size, herdOf(h), GIVEN) +
+    q.spots
+      .map(({ x, y, k }, i) => (gone(i) ? '' : at(x, y, beast(h.who, { scarf: colorOf(from + i) }), k)))
+      .join('') +
+    needArt(q.need, h)
+  )
+}
+
+/** PB-02: the roll, and beside it how much there is still on it. `shake`: it rattles, from -1 to 1. */
+export function rollCard(r: Rect, left: number, all: number, shake = 0): string {
+  const tall = r.h > r.w * 0.78
+  const k = tall
+    ? Math.min((r.h - 62) / 92, (r.w - 20) / 92, 1.7)
+    : Math.min((r.h - 10) / 92, (r.w - 128) / 92, 1.7)
+  const tw = tall ? r.w - 20 : r.w - 92 * k - 20
+  const what = ofYards(left, all)
+  // As wide as it can be, so that the letters stay as they are while it is pulled.
+  const widest = ofYards(all, all).replace(/\d/g, '0')
+  const b = fitted(widest, tw, 25)
+  const a = Math.max(14, b * 0.9)
+  const x = tall ? r.x + r.w / 2 - 12 * k : r.x + 9 + 33 * k
+  const y = tall ? r.y + 10 + 84 * k : r.y + r.h / 2 + 38 * k
+  const tx = tall ? r.x + (r.w - Math.max(widthOf(LEFT, a, 700), widthOf(widest, b, 700))) / 2 : r.x + r.w - tw - 6
+  const ty = tall ? r.y + r.h - 34 : r.y + r.h / 2 - 5
+  return (
+    card(r) +
+    at(x, y, roll(left / all), k, shake * 7) +
+    words(tx, ty, a, LEFT) +
+    words(tx, ty + b * 1.16, b, what, MADE)
+  )
+}
+
+/** PB-19: what every paddock has to be, with one square yard to see. */
+export function orderCard(r: Rect, p: Pen): string {
+  const flat = r.w > r.h * 1.25
+  const u = flat ? clamp(r.h * 0.42, 30, 58) : clamp(r.h * 0.26, 28, 60)
+  const side = u + 46
+  const tw = flat ? r.w - side - 24 : r.w - 24
+  const [a, b] = ORDER
+  let size = clamp(r.h * 0.17, 14, 22)
+  let rows = wrap(a, tw, size)
+  while (size > 14 && rows.length > (flat ? 2 : 3)) rows = wrap(a, tw, (size -= 0.5))
+  const big = fitted(`${String(p.area)} ${b}`, tw, size * 1.55, 15)
+  const high = rows.length * size * 1.2 + big * 1.25
+  const top = r.y + (flat ? (r.h - high) / 2 : 10)
+  const sx = flat ? r.x + r.w - u - 14 : r.x + r.w / 2 - u / 2 + 18
+  const sy = flat ? r.y + (r.h - u - 18) / 2 : r.y + r.h - u - 26
+  const s1 = 14
+  return (
+    card(r) +
+    rows.map((t, i) => words(r.x + 12, top + size * (0.9 + i * 1.2), size, t)).join('') +
+    words(r.x + 12, top + rows.length * size * 1.2 + big * 0.95, big, `${String(p.area)} ${b}`, '#a3341c') +
+    box(sx, sy, u, u, 1, { fill: '#62bd49', w: 0 }) +
+    path(
+      `M${(sx + u * 0.5).toFixed(1)} ${(sy + u * 0.72).toFixed(1)}q-3 -3 -5 -9m5 9v-13m0 13q3 -3 5 -9`,
+      { ink: '#2f7d23', w: 2 },
+    ) +
+    box(sx, sy, u, u, 1, { ink: INK, w: 2.8 }) +
+    words(sx - 7 - widthOf('1 yd', s1, 700), sy + u / 2 + 5, s1, '1 yd') +
+    `<text x="${(sx + u / 2).toFixed(1)}" y="${(sy + u + 16).toFixed(1)}" font-size="${String(s1)}" text-anchor="middle" fill="${INK}">1 yd</text>`
+  )
+}
+
+/** Where the three rolls stand on their shelf: all that a finger may take of each. */
+export function onShelf(r: Rect, n: number): readonly Rect[] {
+  const top = 28
+  const foot = shelfFoot(r)
+  const w = (r.w - 12) / n
+  return Array.from({ length: n }, (_, i) =>
+    rect(r.x + 6 + i * w + 2, r.y + top, w - 4, r.y + r.h - foot - r.y - top),
+  )
+}
+const shelfFoot = (r: Rect): number => (widthOf(ROUND, 14, 700) > r.w - 20 ? 40 : 25)
+/** One roll with its yards on it, in the room it has. The longer it is, the thicker. */
+export function shelfRoll(b: Rect, yards: number, most: number, on = false): string {
+  const size = fitted(yardsOf(yards), b.w - 12, Math.min(20, b.h * 0.17), 14)
+  const lh = size * 1.5
+  const k = Math.min((b.h - lh - 6) / 84, (b.w - 4) / 94, 1.6)
+  const x = b.x + b.w / 2 - 12 * k
+  const y = b.y + b.h - lh - 5
+  const w = Math.min(b.w - 2, widthOf(yardsOf(yards), size, 700) + 14)
+  return (
+    at(x, y - 1, roll(0.12 + (0.88 * yards) / most), k) +
+    box(b.x + b.w / 2 - w / 2, b.y + b.h - lh - 1, w, lh, 7, {
+      fill: on ? '#dff0ff' : '#fffef8',
+      ink: on ? MADE : '#7a4a20',
+      w: 2.6,
+    }) +
+    `<text x="${(b.x + b.w / 2).toFixed(1)}" y="${(b.y + b.h - lh / 2 - 1 + size * 0.36).toFixed(1)}" font-size="${size.toFixed(1)}" text-anchor="middle" fill="${on ? MADE : GIVEN}">${yardsOf(yards)}</text>`
+  )
+}
+export function shelfCard(r: Rect, p: Pen, pick: number | null, away: number | null = null): string {
+  const foot = shelfFoot(r)
+  const board = r.y + r.h - foot
+  const most = Math.max(...p.rolls)
+  const spots = onShelf(r, p.rolls.length)
+  const size = fitted(PICK, r.w - 20, 19)
+  const rows = wrap(ROUND, r.w - 16, 14)
+  return (
+    card(r) +
+    `<text x="${(r.x + r.w / 2).toFixed(1)}" y="${(r.y + 21).toFixed(1)}" font-size="${size.toFixed(1)}" text-anchor="middle" fill="${INK}">${PICK}</text>` +
+    spots
+      .map((b, i) =>
+        i === pick
+          ? box(b.x, b.y + 1, b.w, b.h - 2, 12, { fill: '#fff0a8', ink: MADE, w: 3.4 })
+          : box(b.x, b.y + 1, b.w, b.h - 2, 12, { fill: '#f7ead0', w: 0 }),
+      )
+      .join('') +
+    spots.map((b, i) => (i === away ? '' : shelfRoll(b, p.rolls[i] ?? 0, most, i === pick))).join('') +
+    rows
+      .map(
+        (t, i) =>
+          `<text x="${(r.x + r.w / 2).toFixed(1)}" y="${(board + 15 + i * 16).toFixed(1)}" font-size="14" text-anchor="middle" fill="${INK}">${t}</text>`,
+      )
+      .join('')
+  )
+}
+export const shadow = (x: number, y: number, k: number): string =>
+  oval(x, y, 26 * k, 7 * k, { fill: 'rgba(35,70,20,.28)', w: 0 })
