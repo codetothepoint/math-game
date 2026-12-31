@@ -4,7 +4,8 @@ import { shapeOf } from '../../src/stalls/shop/shop.ts'
 import type { Rect } from '../../src/stalls/shop/kind.ts'
 import { cardSize } from '../../src/stalls/seed-bank/draw.ts'
 import { repeats, sameSeason, seasonOf } from '../../src/stalls/seed-bank/grow.ts'
-import { framed } from '../../src/stalls/seed-bank/goal.ts'
+import { framed, goalOf } from '../../src/stalls/seed-bank/goal.ts'
+import { spoken } from '../../src/stalls/shop/board.ts'
 import { labelOf } from '../../src/stalls/seed-bank/paper.ts'
 import {
   benchOf,
@@ -201,13 +202,37 @@ describe('room for everything, and for a finger (SB-40)', () => {
     })
   })
 
+  it('SB-01, SB-40: the rule says what it gives on the banner or the paper, but in the lowest window with a notch', () => {
+    const without = new Set<string>()
+    for (const [size, safe] of WINDOWS) {
+      const p = planOf(viewOf(size, safe), shapeOf(...size))
+      const name = `${size.join(' by ')}${safe === NONE ? '' : ' with a notch'}`
+      for (const level of [1, 2, 3, 4] as const)
+        for (const r of ROUNDS.pool(level)) {
+          if (r.kind !== 'grow') continue
+          const { gives } = sheetOf(p, r.seasons, (gives) =>
+            framed({ rule: r.rule, turned: r.turned, stand: 'open', known: false, gives }),
+          )
+          const said = spoken(goalOf(r, p.say, gives)).includes('plants = ')
+          if (!said && !gives) without.add(name)
+          // Both do in every window that the game is made for.
+          if ([927, 830, 400, 1180, 1200].includes(size[0])) expect(said && gives, name).toBe(true)
+        }
+    }
+    expect([...without]).toEqual(['568 by 320 with a notch'])
+  })
+
   it('the empty beds are on the paper, and the grown ones in the scene, two beside each other', () => {
     each((p, _, name) => {
       for (const round of ROUNDS.pool(2).slice(0, 2).concat(ROUNDS.pool(4))) {
         if (round.kind !== 'grow') throw new Error('not this kind')
         const { rule, turned, seasons } = round
-        const goal = framed({ rule, turned, stand: 'open', known: false })
-        const s = sheetOf(p, seasons, goal)
+        const ruled = (gives: boolean) =>
+          framed({ rule, turned, stand: 'open', known: false, gives })
+        const s = sheetOf(p, seasons, ruled)
+        const goal = ruled(s.gives)
+        // It says what it gives, "plants =", but where the paper is too narrow for that.
+        if (!s.gives) expect(p.paper.w, name).toBeLessThan(305)
         const beds = s.beds.map((b) => b.at)
         expect(beds).toHaveLength(seasons + 1)
         // SB-05: the goal is on the paper, whole, over every bed, and big enough to read.

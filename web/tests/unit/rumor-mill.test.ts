@@ -9,6 +9,7 @@ import * as words from '../../src/stalls/rumor-mill/words.ts'
 import type { Card, Work } from '../../src/stalls/rumor-mill/work.ts'
 import { LEVELS, type Level } from '../../src/stalls/shop/climb.ts'
 import type { Rect } from '../../src/stalls/shop/kind.ts'
+import { wide } from '../../src/stalls/shop/pen.ts'
 import { shapeOf } from '../../src/stalls/shop/shop.ts'
 import { ALL, NONE, NOTCHED, viewOf, type Size } from '../culture-stand.ts'
 import {
@@ -136,6 +137,42 @@ describe('where everything is (RM-40, HS-06)', () => {
       }
       expect([...new Set(bad)]).toEqual([])
     })
+})
+
+describe('what the numbers count (RM-22, RM-24)', () => {
+  it('level 3: every table says that it has the people so far, but in the lowest window with a notch', () => {
+    const without: string[] = []
+    for (const [size, safe] of [...ALL.map((w) => [w, NONE] as const), ...NOTCHED]) {
+      const { cards } = planOf(viewOf(size, safe), shapeOf(...size), first(3))
+      const said = cards.map((c) => c.says?.lines.join(' '))
+      expect(said[0]).toBe(said[1])
+      if (said[0] !== 'people so far') without.push(`${size.join(' by ')}, ${String(safe.left)}`)
+      for (const c of cards) {
+        const { says } = c
+        if (!says) continue
+        // Under the name or after it, on the card, and clear of the table.
+        const w = Math.max(...says.lines.map((t) => wide(t, says.size)))
+        const h = says.step * (says.lines.length - 1) + says.size
+        const its = { x: says.x, y: says.y - says.size / 2, w, h }
+        expect(inside(its, c.box), size.join(' by ')).toBe(true)
+        expect(apart(its, c.rule), size.join(' by ')).toBe(true)
+      }
+    }
+    expect(without).toEqual(['568 by 320, 47'])
+  })
+  it('level 5: the slider says "day" before its numbers, in every shape', () => {
+    for (const window of Object.values(WINDOWS)) {
+      const g = open(part, { window, kept: kept(5, first(5).id) })
+      const says = [...g.root.querySelectorAll('#art text')].map((t) => t.textContent)
+      expect(says[says.indexOf('day') + 1], String(window)).toBe('1')
+      g.game.stop()
+    }
+  })
+  it('and a screen reader hears the same', () => {
+    expect(words.NAME.card(first(3), 0)).toBe(
+      'Way A, people so far: 100 on day 1, 200 on day 2, 300 on day 3.',
+    )
+  })
 })
 
 describe('a round (§2)', () => {
@@ -290,7 +327,9 @@ describe('a round (§2)', () => {
     expect(three).toEqual(
       expect.arrayContaining(['Way A', '100', '200', '300', 'Way B', '15', '30', '60']),
     )
-    expect(three.join(' ')).not.toMatch(/people|flyer|post|doubl/i)
+    // What they count is said, and nothing of how it goes on.
+    expect(three.filter((t) => t === 'people so far')).toHaveLength(2)
+    expect(three.join(' ').replaceAll('people so far', '')).not.toMatch(/people|flyer|post|doubl/i)
   })
 
   it('RM-24: the day slides, and a tap on the rail brings it there; until then Submit waits', () => {

@@ -460,6 +460,53 @@ describe('the squares (LU-24)', () => {
   })
 })
 
+describe('what is what on the bench (LU-01, LU-24, LU-25)', () => {
+  it('the ruler says what it is in, after its last number', () => {
+    for (const window of Object.values(WINDOWS)) {
+      const g = start(1, window)
+      expect(texts(layer(g, 3)).slice(0, 7)).toEqual(['0', '1', '2', '3', '4', '5', 'cm'])
+      g.game.stop()
+    }
+  })
+  it('the squares say that their number is a side, and that they go in on their corners', () => {
+    for (const window of Object.values(WINDOWS)) {
+      const g = start(4, window)
+      const all = texts(layer(g, 5))
+      expect(all.filter((t) => t === 'side').length, String(window)).toBe(3)
+      expect(all).toContain('each goes in on its corner')
+      g.game.stop()
+    }
+    // In a low tray one line says both.
+    for (const window of [
+      [360, 640],
+      [480, 480],
+    ] as const) {
+      const g = start(4, window)
+      expect(texts(layer(g, 5)).join(' ')).toContain('side shown, goes in on its corner')
+      g.game.stop()
+    }
+  })
+  it('a card says that its number is what it divides by', () => {
+    const g = start(5)
+    expect(texts(layer(g, 5)).filter((t) => t.startsWith('÷'))).toEqual(
+      ['1.19', '1.26', '1.33', '1.41', '1.50'].map((n) => `÷ about ${n}`),
+    )
+  })
+  it('“can’t be done” is a button like the others, goes in when it is said, and is grey after a miss', () => {
+    const can = LUTHIER.rounds.pool(3).find((r) => !wayOf(r, 0).cant)!
+    const g = open(part, { window: WINDOWS.wide, kept: kept(3, can.id) })
+    const blue = (): boolean => layer(g, 5).innerHTML.includes('#4f7388')
+    const grey = (): boolean => layer(g, 5).innerHTML.includes('#a9a4a6')
+    expect([blue(), grey()]).toEqual([true, false])
+    g.press(SIGN.cant)
+    run(0.3)
+    expect([blue(), grey()]).toEqual([false, false])
+    g.press('Submit')
+    run(8)
+    expect([blue(), grey()]).toEqual([false, true])
+  })
+})
+
 describe('the jumps (LU-25)', () => {
   const at = (): FretPlan => {
     const window = WINDOWS.wide
@@ -500,6 +547,7 @@ describe('the jumps (LU-25)', () => {
     const r = LUTHIER.rounds.pool(5).find((q) => q.kind === 'frets' && q.goal === 'quarter')!
     const g = open(part, { window: WINDOWS.wide, kept: kept(5, r.id) })
     expect(words.openingOf(r)).toBe('Which jumps leave exactly a quarter?')
+    expect(g.line()).toBe('Jumps divide the string. A quarter: ÷ 4.')
     expect(written(g)).toContain('a quarter left')
   })
   it('in the lowest window what is found is said right beside the mark', () => {
@@ -547,9 +595,9 @@ describe('by keys and by ear (LU-41)', () => {
   it('says the job when a round opens, with the rack', () => {
     expect(start(1).said()).toContain('The slot is 5 centimeters long.')
     expect(start(5).said()).toContain('Pick 2 jumps')
-    // The line before it ends as it is written: no full stop after a question, nor a second one.
-    expect(start(1).said()).toContain('What else do you need? The slot is')
-    expect(start(5).said()).toContain('shorter. Pick')
+    // The line before it ends as it is written, with no second full stop.
+    expect(start(1).said()).toContain('Add one piece or more. The slot is')
+    expect(start(5).said()).toContain('Halfway is ÷ 2. Pick')
   })
   it('SH-34: with reduce motion on nothing glides or shakes', () => {
     const g = start(1, WINDOWS.wide, { calm: true })

@@ -15,7 +15,7 @@ import { cardOf, type Card, type Work } from './work.ts'
 
 /** §4: the banner's two lines: what the round is for, and what to do. */
 export const OPENINGS = {
-  send: 'Reach the most people before each event.',
+  send: 'Reach the most people by each event.',
   day: 'When does the post first get ahead?',
 } as const
 export const SECONDS = {
@@ -88,10 +88,10 @@ export const SIGN = {
       : job.ways[card].kind === 'adds'
         ? 'Flyers'
         : 'A post',
-  /** Under the card's name, a line each; nothing at level 3. */
+  /** Under the card's name, a line each. At level 3 it is what the table counts (RM-22). */
   says: (job: Job, card: Card): readonly string[] => {
     const way = job.ways[card]
-    if (unnamed(job)) return []
+    if (unnamed(job)) return ['people so far']
     if (way.kind === 'multiplies')
       return [`starts with ${comma(way.start)} people,`, `${times(way)} every day`]
     const more = [`reach ${comma(way.by)} more`, 'people every day']
@@ -132,7 +132,7 @@ const spokenWay = (job: Job, card: Card): string => {
   const way = job.ways[card]
   const name = SIGN.card(job, card)
   return unnamed(job)
-    ? `${name}: ${tableOf(way)
+    ? `${name}, ${SIGN.says(job, card).join(' ')}: ${tableOf(way)
         .map((t) => `${t.text} on ${t.day}`)
         .join(', ')}.`
     : `${name} ${SIGN.says(job, card).join(' ')}: ${spokenRule(way)}.`

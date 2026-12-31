@@ -1,6 +1,6 @@
 // The rule a patch has to follow, as the goal of the round (specs/stalls/w09-seed-bank.md SB-01, SB-05, specs/towns-and-stalls.md
 // TS-58): in one frame, which is in dashes until the patch follows it, and the same on the banner and on the paper.
-import { frame, goalChip, type Bit, type Drawn } from '../shop/board.ts'
+import { frame, goalChip, roomOf, rowsOf, type Bit, type Chip, type Drawn } from '../shop/board.ts'
 import { WORDS } from '../shop/goal.ts'
 import { chipOf } from '../shop/hollow.ts'
 import { box, text, wide } from '../shop/pen.ts'
@@ -9,7 +9,7 @@ import { GOAL, GOLD, INK } from '../shop/world-09.ts'
 import { partsOf, ruleText } from './grow.ts'
 import type { Rule, Seed } from './rounds.ts'
 import type { Which } from './work.ts'
-import { OPENING, OPENINGS, SIGN } from './words.ts'
+import { OPENING, OPENINGS, secondOf, SIGN } from './words.ts'
 
 /**
  * `3 × 2^seasons` or `2 × seasons + 3`, and which mark each of its two numbers is. `known`: they have the colors they have once the
@@ -41,6 +41,8 @@ export interface Framed {
   readonly known?: boolean
   /** What to look at next in it, lit from behind. */
   readonly look?: readonly Which[]
+  /** "plants =" before it: what it gives. The narrowest papers have no room for that. */
+  readonly gives?: boolean
   /** A word beside it, where that isn't "goal" on what isn't reached yet. */
   readonly beside?: string
 }
@@ -48,8 +50,11 @@ export interface Framed {
 const BESIDE = 0.86
 /** What there is between a rule and its frame. */
 const [SIDE, EDGE] = [0.42, 0.1]
-export function framed({ rule, turned, stand, known = true, look = [], beside }: Framed): Drawn {
-  const { line, at } = ruleScript(rule, turned, known)
+export function framed(it: Framed): Drawn {
+  const { rule, turned, stand, known = true, look = [], gives = true, beside } = it
+  const { line: own, at } = ruleScript(rule, turned, known)
+  const front = gives ? [`${SIGN.gives} `] : []
+  const line = [...front, ...own]
   const word = beside ?? (stand === 'open' ? WORDS.goal : '')
   const small = (s: number): number => Math.max(Math.min(s, 13), s * BESIDE)
   const inside = (s: number) => {
@@ -72,7 +77,8 @@ export function framed({ rule, turned, stand, known = true, look = [], beside }:
       const from = x + SIDE * s
       const left = (n: number): number => from + scriptSize(line.slice(0, n), s).w
       const lit = look.map((which) => {
-        const [a, b] = [left(at[which]), left(at[which] + 1)]
+        const n = front.length + at[which]
+        const [a, b] = [left(n), left(n + 1)]
         return box(a - s * 0.18, y - s * 0.8, b - a + s * 0.36, s * 1.6, s * 0.5, {
           fill: '#ffe9b0',
           ink: GOLD,
@@ -95,10 +101,35 @@ export function framed({ rule, turned, stand, known = true, look = [], beside }:
   }
 }
 
-/** The banner's first line. The rule is in one piece, both its numbers in plain ink. At level 5 it is on the label. */
-export function goalOf(round: Seed): Bit[] {
+/** The room for the banner's words, and their smallest letters. */
+export interface Say {
+  readonly w: number
+  readonly h: number
+  readonly least: number
+}
+/**
+ * The banner's first line. The rule is in one piece, both its numbers in plain ink. At level 5 it is on the label. What the rule gives
+ * is with it where that leaves room for the banner's second line, or where the paper doesn't say it (`onPaper`).
+ */
+export function goalOf(round: Seed, say?: Say, onPaper = true): Bit[] {
   if (round.kind === 'fix') return [OPENINGS.fix]
   const { rule, turned } = round
-  const drawn = framed({ rule, turned, stand: 'open', known: false })
-  return [`${OPENING} `, { chip: ruleText(rule, turned), fill: '', ink: '', drawn }]
+  const bits = (gives: boolean): [string, Chip] => [
+    `${OPENING} `,
+    {
+      chip: `${gives ? `${SIGN.gives} ` : ''}${ruleText(rule, turned)}`,
+      fill: '',
+      ink: '',
+      drawn: framed({ rule, turned, stand: 'open', known: false, gives }),
+    },
+  ]
+  const full = bits(true)
+  if (!say) return full
+  const { w, h, least } = say
+  if ((full[1].drawn?.size(least).w ?? 0) > w) return bits(false)
+  const under = rowsOf([secondOf(round)], w, least).length * least * 1.24
+  const high = rowsOf(full, w, least)
+    .map((row) => roomOf(row, least))
+    .reduce((sum, r) => sum + r.up + r.down, under)
+  return high <= h + 3 || !onPaper ? full : bits(false)
 }

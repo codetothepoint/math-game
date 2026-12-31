@@ -5,6 +5,7 @@ import type { View } from '../../town-games/stage.ts'
 import type { Place, Rect, Shape } from '../shop/kind.ts'
 import { scriptSize } from '../shop/script.ts'
 import { besideTools, bigButtons, cornerOf, splitOf, type Split } from '../shop/split.ts'
+import { fitted, wide } from '../shop/pen.ts'
 import { plateWide } from './draw.ts'
 import { CM, worth, type Length } from './lengths.ts'
 import { labelOf, sideScript, sizeOn } from './line.ts'
@@ -104,7 +105,15 @@ export interface TrayPlan {
   readonly v: number
   readonly cells: readonly { readonly x: number; readonly y: number; readonly whole: Rect }[]
   readonly size: number
-  readonly beside: boolean
+  /** Where each side's length is: under its square after "side", under that word or alone, or in a low tray beside it. */
+  readonly label: 'row' | 'stack' | 'alone' | 'beside'
+  /** LU-24: that they go in on their corners. */
+  readonly says: readonly {
+    readonly words: string
+    readonly x: number
+    readonly y: number
+    readonly size: number
+  }[]
 }
 const PAD = 10
 const BETWEEN = 7
@@ -180,40 +189,77 @@ function shelve(
   })
   return cells.filter((c) => c !== undefined)
 }
+/** What is said over the squares, or at their left where the tray is low and long. */
+const CAP = 14
+const LITTLE = 13
 /** The squares in a row, each as big as it is beside the others, and its side under it. */
 function trayOf(r: TrayRound, box: Rect): TrayPlan {
   const size = box.h > 130 ? 20 : box.h > 110 ? 17 : 15
   const sides = r.squares.map((s) => (s.root ? Math.sqrt(s.n) : s.n))
   const all = sides.reduce((a, b) => a + b, 0)
   const most = Math.max(...sides)
-  // In a low tray each side's length is beside it, and not under it.
-  const beside = box.h < 76
-  const high = beside ? box.h - 12 : box.h - 17 - size * 1.2
-  const width = box.w - 12
   const n = sides.length
+  // In a low tray each side's length is beside it, and not under it; and what is said of them is at their left where they are lower still.
+  const beside = box.h < 92
+  const low = box.h < 68
+  const names = r.squares.map((s) => scriptSize(sideScript(s), size).w)
+  const little = wide(SIGN.side, LITTLE)
+  const tight = box.h < 110 && names.some((w) => little + 4 + w > (box.w - 12) / n - 5)
+  const said = low
+    ? box.w < 400
+      ? []
+      : [SIGN.shown, SIGN.goes]
+    : [beside || tight ? SIGN.sides : SIGN.corner]
+  const cap = fitted(said, CAP, LITTLE, low ? 130 : box.w - 16)
+  const left = low && said.length ? Math.max(...said.map((t) => wide(t, cap))) + 14 : 0
+  const over = low ? 0 : cap + 5
+  const width = box.w - 12 - left
+  const least = Math.min(FINGER, (width - 4 * (n - 1)) / n)
+  // "side" is before the length where all of them have room for that, and else over it.
+  const inRow = (w: number): number => little + 4 + w
+  const row = names.reduce((sum, w) => sum + Math.max(least, inRow(w)), 0) + 7 * (n - 1) <= width
+  const under = names.map((w) => (beside ? 0 : tight ? w : row ? inRow(w) : Math.max(little, w)))
+  const deep = beside ? 0 : 11 + size * 1.2 + (row || tight ? 0 : LITTLE * 1.05)
+  const high = box.h - 12 - over - deep
+  const need1 = (gap: number, v: number): number =>
+    sides.reduce(
+      (sum, s, i) =>
+        sum + Math.max(least, under[i] ?? 0, s * v + (beside ? (names[i] ?? 0) + 5 : 0)),
+      0,
+    ) +
+    gap * (n - 1)
   const gap = clamp(((width - FINGER * n) / (n - 1)) * 0.4, 4, 12)
-  const least = Math.min(FINGER, (width - gap * (n - 1)) / n)
-  const more = r.squares.map((s) => (beside ? scriptSize(sideScript(s), size).w + 5 : 0))
   let v = Math.min(high / most, width / all, 40)
-  const need = (): number =>
-    sides.reduce((sum, s, i) => sum + Math.max(least, s * v + (more[i] ?? 0)), 0) + gap * (n - 1)
-  while (need() > width && v > 4) v -= 0.25
-  const between = gap + (width - need()) / (n + 1)
-  let x = box.x + 6 + between - gap
-  const foot = box.y + 6 + high
+  while (need1(gap, v) > width && v > 4) v -= 0.25
+  const between = gap + (width - need1(gap, v)) / (n + 1)
+  let x = box.x + 6 + left + between - gap
+  const foot = box.y + 6 + over + high
   const whole = Math.max(FINGER, box.h - 4)
   const cells = sides.map((s, i) => {
-    const name = more[i] ?? 0
-    const w = Math.max(least, s * v + name)
+    const name = beside ? (names[i] ?? 0) + 5 : 0
+    const w = Math.max(least, under[i] ?? 0, s * v + name)
     const cell = {
       x: x + (w - name) / 2,
-      y: beside ? box.y + box.h / 2 : foot - (s * v) / 2,
+      y: beside ? foot - high / 2 : foot - (s * v) / 2,
       whole: rect(x, box.y + (box.h - whole) / 2, w, whole),
     }
     x += w + between
     return cell
   })
-  return { box, v, cells, size, beside }
+  const mid = low ? box.x + 6 + (left - 6) / 2 : box.x + box.w / 2
+  return {
+    box,
+    v,
+    cells,
+    size,
+    label: beside ? 'beside' : tight ? 'alone' : row ? 'row' : 'stack',
+    says: said.map((words, i) => ({
+      words,
+      x: mid,
+      y: low ? box.y + box.h / 2 + (i - 0.5) * cap * 1.25 : box.y + 5 + cap * 0.6,
+      size: cap,
+    })),
+  }
 }
 function lensOf(side: Rect, over: boolean): LensPlan {
   // Beside each other: the lens, and what it finds.
@@ -338,7 +384,8 @@ export function slotPlan(p: Plan, r: SlotRound | TrayRound): SlotPlan {
     r.kind === 'tray' ? 222 : 164,
     330,
   )
-  const LOW = r.kind === 'tray' ? 60 : 53
+  // As low as a tray with words over its squares can be, and as low as it can be at all.
+  let LOW = r.kind === 'tray' ? 84 : 53
   const all = (flag: number): void => {
     if (foot) {
       const rack = rect(bench.x, bottom - foot.h, foot.w, foot.h)
@@ -366,6 +413,16 @@ export function slotPlan(p: Plan, r: SlotRound | TrayRound): SlotPlan {
   // In the lowest windows the length alone is over the slot, and what it is about shows while it is held.
   const least = tall ? 30 : 24
   if (!best) all(least)
+  if (LOW === 84 && !foot) {
+    // Words over the squares aren't worth a slot that is much shorter.
+    const [was, high] = [best as SlotPlan | null, most]
+    LOW = 60
+    best = null
+    most = -1
+    all(roomy)
+    if (!best) all(least)
+    if (was && most < high * 1.3) best = was
+  }
   if (!best) {
     tags = true
     known.clear()

@@ -13,11 +13,13 @@ export const SECOND = {
 } as const
 /** The banner's first line, with the rule in it as text. */
 export const openingOf = (round: Seed): string =>
-  round.kind === 'grow' ? `${OPENING} ${ruleText(round.rule, round.turned)}` : OPENINGS.fix
+  round.kind === 'grow'
+    ? `${OPENING} ${SIGN.gives} ${ruleText(round.rule, round.turned)}`
+    : OPENINGS.fix
 export const secondOf = (round: Seed): string => SECOND[round.kind]
 export const RESULT: Readonly<Record<Result, string>> = {
-  right: 'Yes. It grew just as the label says.',
-  start: 'Not yet. The label starts with another number.',
+  right: 'Yes. It grew just as the rule says.',
+  start: 'Not yet. The rule’s start is another number.',
   seasons: 'Not yet. The start is right. Look at the seasons.',
   both: 'Not yet. Look at what each number does.',
   old: 'Not yet. The old plants are still there too.',
@@ -51,7 +53,9 @@ export function cardText(card: Card): string {
     case 'eat':
       return `Mice eat ${String(card.n)} of them`
     case 'moreShare':
-      return `${capital(SHARE[card.of])} more come up`
+      return card.of === 2
+        ? 'Half as many again come up'
+        : `${capital(SHARE[card.of])} more come up`
     case 'eatShare':
       return `Mice eat ${SHARE[card.of]} of them`
     case 'leaveShare':
@@ -76,6 +80,8 @@ export const SIGN = {
   tap: 'Tap a number',
   seasons: 'seasons',
   plants: 'plants',
+  /** SB-01: what a rule that is a goal gives. */
+  gives: 'plants =',
   byLabel: 'By your label',
   grew: 'What grew',
   about: (bed: Bed) => `${bed.exact ? '' : 'about '}${bed.text}`,
@@ -170,7 +176,7 @@ function grewSaid(round: Fix): string {
     : `What grew: ${row(beds)}.`
 }
 const growTold = (round: Grow): string =>
-  `The goal is a patch that follows this rule: ${saidRule(round.rule, round.turned)}. It grows for ${seasonsSaid(round.seasons)} seasons.`
+  `The goal is a patch that follows this rule: plants equal ${saidRule(round.rule, round.turned)}. It grows for ${seasonsSaid(round.seasons)} seasons.`
 /** The job in words, for a screen reader: what the others see for themselves. */
 export const told = (round: Seed): string =>
   round.kind === 'grow'
@@ -183,7 +189,9 @@ export function cameTo(round: Seed, work: Work): string {
   if (round.kind === 'grow') {
     const { follows } = came
     const own =
-      follows && !came.right ? ` It follows ${saidRule(follows.rule, follows.turned)}.` : ''
+      follows && !came.right
+        ? ` Its rule: plants equal ${saidRule(follows.rule, follows.turned)}.`
+        : ''
     return `Your patch: ${row(came.mine)}.${own} By the rule: ${row(came.asked)}.`
   }
   return `By your label: ${row(came.mine)}. What grew: ${row(came.asked)}.`

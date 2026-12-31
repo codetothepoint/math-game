@@ -215,9 +215,9 @@ export function wayCard(
   const { says } = p
   if (says)
     s += light(
-      SIGN.says(job, card)
+      says.lines
         .map((line, i) =>
-          text(p.title.x, says.y + i * says.step, says.size, line, { fill: SOFT, at: 'start' }),
+          text(says.x, says.y + i * says.step, says.size, line, { fill: SOFT, at: 'start' }),
         )
         .join(''),
     )
@@ -271,14 +271,15 @@ export function rail(
   const { box: b } = s
   const x = (d: number): number => xOf(s, job.last, d)
   const each = x(2) - x(1)
-  const size = Math.min(16, Math.max(12.5, b.h * 0.15))
-  const every = each >= 21 * dp ? 1 : each >= 12 * dp ? 2 : 5
+  const { size } = s
+  const every = each >= 20 * dp ? 1 : each >= 12 * dp ? 2 : 5
   let out = panel(b, { fill: CARD })
   out +=
     box(s.from - 13, s.rail - 7, s.to - s.from + 26, 14, 7, { fill: '#d5c8dc', ink: INK, w: 2.2 }) +
     box(s.from - 11, s.rail - 5, Math.max(0, shown - s.from) + 11, 10, 5, {
       fill: day === null ? '#d5c8dc' : MEANS.times,
-    })
+    }) +
+    text(s.axis, s.numbers, size, SIGN.axis, { fill: SOFT, at: 'start' })
   for (let d = 1; d <= job.last; d++) {
     const on = d === day
     const far =

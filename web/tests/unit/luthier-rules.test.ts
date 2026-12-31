@@ -241,7 +241,7 @@ describe('the rounds (§4)', () => {
       const right = exactOf(r)
       if (r.level === 3 && right.length === 0) {
         never++
-        // Marie says that no set can lose the root, and none can.
+        // Marie says that no set can cancel the root, and none can.
         if (of(r).some((w) => w.root === 0) || r.rack.every((p) => p.r === 0)) bad.push(r.id)
       } else if (right.length < 1 || right.length > 2) bad.push(r.id)
       if (canBeDone(r) !== right.length > 0) bad.push(r.id)
@@ -883,11 +883,11 @@ describe('the words (§3 to §6)', () => {
   it('open with the round’s own numbers, in eight words at most', () => {
     const says = (level: Level) => [words.openingOf(first(level)), words.secondOf(first(level))]
     expect(LEVELS.map(says)).toEqual([
-      ['Fill the 5 cm slot exactly.', 'The diamond stays. What else do you need?'],
-      ['Fill the 5 cm slot exactly.', 'The diamond stays. What else do you need?'],
+      ['Fill the 5 cm slot exactly.', 'The diamond stays. Add one piece or more.'],
+      ['Fill the 5 cm slot exactly.', 'The diamond stays. Add one piece or more.'],
       ['Fill the 4 cm slot, if you can.', 'Or say that it can’t be done.'],
       ['Pick a diamond, then fill the slot.', 'Some diamonds are a whole number wide.'],
-      ['Which jumps land exactly halfway?', 'Each jump makes the string shorter.'],
+      ['Which jumps land exactly halfway?', 'Jumps divide the string. Halfway is ÷ 2.'],
     ])
     expect(words.secondOf(first(1))).toBe(words.OPENING)
     expect(frets.map(words.openingOf)).toContain('Which jumps leave exactly a quarter?')

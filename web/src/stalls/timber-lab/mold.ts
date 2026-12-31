@@ -174,14 +174,14 @@ export function ruleOf(b: Board, day: number): Rule {
       start,
       by,
       power: { pieces: [time(String(b.twice)), sign('×'), d], parens: true },
-      words: 'twice a day',
+      words: 'changes twice a day',
     }
   if (b.clock || b.every > 1)
     return {
       start,
       by,
       power: { pieces: [d, sign('/'), time(String(b.every))], parens: true },
-      words: b.clock ? whyOf(b) : `every ${String(b.every)} days`,
+      words: b.clock ? whyOf(b) : `changes every ${String(b.every)} days`,
     }
   return { start, by, power: { pieces: [d], parens: false }, words: null }
 }

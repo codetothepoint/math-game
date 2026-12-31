@@ -652,7 +652,7 @@ describe('the words (§3 to §6)', () => {
     expect(words.SIGN.says(first(2), 0).join(' ')).toBe(
       'start with 500 people, reach 200 more people every day',
     )
-    expect(words.SIGN.says(first(3), 0)).toEqual([])
+    expect(words.SIGN.says(first(3), 0)).toEqual(['people so far'])
     expect(LEVELS.map((l) => [words.openingOf(first(l)), words.secondOf(first(l))])).toEqual([
       [words.OPENINGS.send, 'By flyer, or by online post?'],
       [words.OPENINGS.send, 'By flyer, or by online post?'],
@@ -677,7 +677,9 @@ describe('the words (§3 to §6)', () => {
     )
     // Level 3 never says which one multiplies, by ear either.
     for (const r of pool(3)) expect(words.told(r)).not.toMatch(/flyer|post|doubl|tripl|times/i)
-    expect(words.told(first(3))).toContain('Way B: 15 on day 1, 30 on day 2, 60 on day 3.')
+    expect(words.told(first(3))).toContain(
+      'Way B, people so far: 15 on day 1, 30 on day 2, 60 on day 3.',
+    )
     expect(words.cameTo(first(5), on(11))).toBe(
       'On day 10: flyers 6,000, the post 5,120. On day 11: flyers 6,500, the post 10,240.',
     )
