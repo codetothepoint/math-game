@@ -170,6 +170,8 @@ export interface Type {
   readonly room: number
   /** "min" for minutes, where two rows would leave a picture hardly any room. */
   readonly brief?: boolean
+  /** A name is too long for it even in the smallest letters. */
+  readonly tight?: boolean
 }
 /** In dp, between the picture, the name, the amount and the ticket's foot. */
 const AIR = 10
@@ -188,7 +190,10 @@ export function typeOf(
     Array.from({ length: Math.max(1, Math.floor((from / dp - LEAST) * 2 + 1.01)) }, (_, i) =>
       Math.max(LEAST * dp, from - i * 0.5 * dp),
     )
-  const names = down(big)
+  // Only where every row of every name fits.
+  const names = down(big).filter((size) =>
+    faces.every((f) => nameRows(f.name, wide, size).every((r) => widthOf(r, size, 700) <= wide)),
+  )
   const one = names.filter((size) => rowsAt(size) === 1)
   const at = (name: number, size: number): { more: number; room: number } => {
     let [more, room] = [0, 0]
@@ -208,10 +213,10 @@ export function typeOf(
     return { name, amount: best?.amount ?? LEAST * dp, room: best?.room ?? 0 }
   }
   // The amount is never smaller than the name, unless both are as small as letters are.
-  const list = one.length ? one : h > w * 1.25 ? names : [LEAST * dp]
+  const list = one.length ? one : h > w * 1.25 ? names : names.slice(-1)
   let best = make(list[0] ?? LEAST * dp)
   for (const name of list.slice(1)) if (best.amount < best.name) best = make(name)
-  return best
+  return names.length ? best : { ...best, tight: true }
 }
 const inOne = (words: readonly Word[]): readonly Word[] => words.filter((w) => w !== BREAK)
 function typeFor(s: Style, f: Face, w: number, h: number): Type {
@@ -233,8 +238,33 @@ function typeFor(s: Style, f: Face, w: number, h: number): Type {
 }
 /** Under this a ticket on a full board is only its picture and its amount (FV-03); its name is at its own place still. */
 export const SMALL = 74
-/** And where its words would leave its picture less than this. */
+/** And where its name doesn't fit, or its words would leave its picture less than this. */
 const PICTURE = 32
+
+/** The most of a small ticket its amount has, and how high all of a round's are on tickets so wide. */
+const mostIn = (h: number, dp: number): number => Math.min(h * 0.64, 66 * dp)
+function smallRoom(s: Style, faces: readonly Face[], w: number, h: number): number {
+  const key = `small${String(faces.length)}:${w.toFixed(1)}:${h.toFixed(1)}`
+  let its = s.known.get(key)
+  if (!its) {
+    const most = mostIn(h, s.dp)
+    const amount = 17 * s.dp
+    const high = faces.map(
+      (f) => fitted(smallWords(f, w, h, s.dp), w - 2 * EDGE * s.dp, most, amount, s.dp)?.h ?? most,
+    )
+    its = { name: 0, amount, room: Math.min(most, Math.max(...high) + 12 * s.dp) }
+    s.known.set(key, its)
+  }
+  return its.room
+}
+/** What a ticket with no name on it says: short where the whole words don't fit. */
+function smallWords(f: Face, w: number, h: number, dp: number): readonly Word[] {
+  const whole = fitted(f.words, w - 2 * EDGE * dp, mostIn(h, dp), 17 * dp, dp)
+  // As big as the others', or in fewer letters.
+  return f.words.includes('minutes') || !whole || whole.size < 17 * dp - 1e-6
+    ? briefly(f.words)
+    : f.words
+}
 
 export interface Face {
   readonly i: number | null
@@ -258,19 +288,20 @@ export function ticket(f: Face, w: number, h: number, s: Style, look: Look = 'he
   const { dp } = s
   const wide = w - 2 * EDGE * dp
   const full = w < SMALL * dp ? null : typeFor(s, f, w, h)
-  const small = !full || (look === 'here' && h - full.room - AIR * dp < PICTURE * dp)
+  const small =
+    !full || (look === 'here' && (full.tight || h - full.room - AIR * dp < PICTURE * dp))
   const type = small || !full ? { name: LEAST * dp, amount: 17 * dp } : full
   const named = !small || look === 'home'
   const names = !named ? [] : nameRows(f.name, wide, type.name)
   const nameH = names.length * type.name * 1.1
-  const short = briefly(f.words)
-  const most = small && !named ? Math.min(h * 0.64, 66 * dp) : 1e6
-  const words =
-    small && (named || f.words.includes('minutes') || !fitted(f.words, wide, most, type.amount, dp))
-      ? short
-      : full?.brief
-        ? inOne(short)
-        : f.words
+  const most = small && !named ? smallRoom(s, f.i === null ? [f] : s.faces, w, h) : 1e6
+  const words = !small
+    ? full?.brief
+      ? inOne(briefly(f.words))
+      : f.words
+    : named
+      ? briefly(f.words)
+      : smallWords(f, w, h, dp)
   const own = fitted(words, wide, most, type.amount, dp)
   const amountH = own?.h ?? type.amount
   const room = full && !small ? full.room : nameH + (small && !named ? most : amountH)

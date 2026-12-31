@@ -182,15 +182,16 @@ const ACT: Readonly<Record<string, Act>> = {
           feet: [Math.max(0, s) * 14, Math.max(0, -s) * 14],
           belt: path('M-16 -57L18 -16M16 -57L-18 -16', { ink: '#fffaf0', w: 4 }),
           hat:
-            path('M-15 -21L-18 -52Q0 -58 18 -52L15 -21Q0 -27 -15 -21Z', {
+            path('M-15 -21L-18 -44Q0 -50 18 -44L15 -21Q0 -27 -15 -21Z', {
               fill: '#2f6fc0',
               w: 3.6,
             }) +
             path('M-15 -25Q0 -31 15 -25', { ink: GOLD, w: 5 }) +
-            oval(0, -40, 5, 5, { fill: GOLD, w: 2.6 }) +
-            path('M-4 -55Q-10 -76 4 -78Q12 -68 4 -55Z', { fill: '#e4573d', w: 3 }),
+            oval(0, -37, 4.6, 4.6, { fill: GOLD, w: 2.6 }) +
+            path('M-4 -47Q-9 -60 3 -62Q10 -56 4 -47Z', { fill: '#e4573d', w: 3 }),
         }),
-      0.84,
+      // With its plume it is as high as the others.
+      0.81,
     )
   },
   goats(turn) {

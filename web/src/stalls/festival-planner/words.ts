@@ -67,6 +67,7 @@ export const RESULT = {
   stageGap: 'Not yet. The stage is empty for 15 minutes.',
   stageOver: 'Not yet. The last act runs 15 minutes over.',
   breakOver: 'Not yet. The break runs 15 minutes over.',
+  showOver: 'Not yet. The show runs 1 hour 5 minutes over.',
   raceGap: 'Not yet. The race stops 50 meters short.',
   raceOver: 'Not yet. The race runs 50 meters too far.',
   goodsGap: 'Not yet. There’s room for 250 mL more.',
@@ -88,7 +89,7 @@ export function resultOf(j: Job, v: Verdict): string {
   if (kind === 'stage' || kind === 'day')
     return off < 0
       ? `Not yet. The stage is empty for ${much}.`
-      : `Not yet. The ${j.pin?.at === 'end' ? 'break' : 'last act'} runs ${much} over.`
+      : `Not yet. The ${v.runs === 'act' ? 'last act' : v.runs} runs ${much} over.`
   if (off > 0) return `Not yet. It’s ${much} too much.`
   return kind === 'prize'
     ? `Not yet. There’s ${much} left to spend.`

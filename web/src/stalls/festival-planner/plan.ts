@@ -440,17 +440,11 @@ export function spots(
   const rest = w - pw - gap
   if (j.pin.at === 'start') return { at: line(x + pw + gap, rest), pin: { x, y, w: pw, h } }
   if (j.pin.at === 'end') return { at: line(x, rest), pin: { x: x + w - pw, y, w: pw, h } }
-  // In the middle, with each side set out evenly.
+  // In the middle, where it stays, with each side set out evenly.
   const after = count - before
-  const wide = Math.min(home.w, (w - pw) / Math.max(1, count) - gap)
-  const of = (many: number): number[] => Array<number>(many).fill(wide)
   const side = (rest - gap) / 2
-  const cramped = Math.max(before, after) * (wide + gap) - gap > side + 0.01
-  // Where one side has no room for its own, or has all of several, what is pinned there makes way: half a stage never stands empty.
-  if (cramped || (count > 1 && (before === 0 || after === 0))) {
-    const all = even(x, w, [...of(before), pw, ...of(after)])
-    return { at: all.filter((_, i) => i !== before), pin: all[before] ?? null }
-  }
+  const wide = Math.min(home.w, (side + gap) / Math.max(1, before, after) - gap)
+  const of = (many: number): number[] => Array<number>(many).fill(wide)
   const mid = x + side + gap
   return {
     at: [...even(x, side, of(before)), ...even(mid + pw + gap, side, of(after))],
