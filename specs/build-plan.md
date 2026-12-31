@@ -160,7 +160,7 @@ ADR 0009 has the town's speed on the owner's phone checked before more is added 
 
 **Gate:** for each batch, CI green, with every proof its games owe (`games/w04-hearthbake.md`, *Proofs*) and a browser test that opens and leaves its toys and puzzles. For the milestone, all sixteen played on the owner's phone from every side of town, and the town still moving smoothly. Review gate as for every milestone.
 
-Not in W3: the other towns' shapes (`design/world-04/places.md` §3), which are plans until the owner has read them.
+Not in W3: the other towns' shapes (`design/world-04/places.md` §3), each of which comes with its own town.
 
 ## W4 — Port Myriad, small
 The owner, Dec 25, on the pictures of the town and its two stalls: "Go ahead and build it". A player he builds for needs practice with big multiplication.

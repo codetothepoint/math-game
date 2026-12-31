@@ -106,7 +106,8 @@ describe('where people go', () => {
 
   it('TS-43: the way from the floor into town goes between the two benches, with room for a wheelchair next to each', () => {
     const { G, cell } = floors
-    // room for two on wheels to pass
+    // room for two on wheels to pass, and for Elbert's cart
+    for (let x = FLOOR.x + FLOOR.side; x < 14; x += 0.25) expect(G.p[cell(x, 0)], `${x}`).toBe(0)
     for (let x = FLOOR.x + FLOOR.side; x < 14; x += 0.25)
       for (const z of [-0.6, 0, 0.6]) expect(G.w[cell(x, z)], `${x}, ${z}`).toBe(0)
     for (const s of [-1, 1])

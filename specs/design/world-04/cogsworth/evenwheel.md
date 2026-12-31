@@ -10,7 +10,7 @@ The workshop town, where things go round, grow and repeat. Four great cogs of st
 Four stalls: **Clock Tower**, **Town Hall Errands**, **Garden Plots**, **Feed Barn** (`specs/stalls/w04-wheel-shops.md`).
 
 ## 2. How it differs from its neighbors
-Everything `../look.md` §2.1 says every town of Tessera has, it has. What is its own:
+Everything `../look.md` §2.1 gives the towns of Tessera, it has. What is its own:
 
 | | Octus Valley | Port Myriad | Evenwheel |
 |---|---|---|---|

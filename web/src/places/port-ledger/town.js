@@ -561,7 +561,9 @@ export function buildTown(R) {
         k.box(0, 0.12, 0, w - 0.1, 0.36, d - 0.1, { c: PORT.stone, ink: PORT.stoneI })
         k.box(0, 0.48, 0, w, 0.09, d, { c: '#fff8ea', ink: PORT.stoneI })
         k.plate(rrect(w - 0.2, d - 0.2, 0.05, 1), 0.5, 0.585, {
-          ...{ c: '#7a5a3c', ink: C.woodI, w: 0.6 },
+          c: '#7a5a3c',
+          ink: C.woodI,
+          w: 0.6,
         })
         // the town's tiles, on every side of it
         for (const [turn, long, deep] of [

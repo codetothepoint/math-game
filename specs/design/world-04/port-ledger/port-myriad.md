@@ -12,7 +12,7 @@ The river port where cargo is counted, stacked and shipped. **A myriad is ten th
 It opened small: the Landing and two stalls, **Warehouse Floor** (`specs/stalls/w04-warehouse-floor.md`) and **Loading Dock** (`specs/stalls/w04-loading-dock.md`). The other four came after he had played those (owner, Dec 26: "Let's talk about the rest of the stalls in this port town. We need to flesh it out", then "Let's kick off a build of all of these"): **Counting House**, **Ledger Office**, **Weigh Station** and **Harbor Board** (`specs/stalls/w04-port-shops.md`). Their buildings, places and keepers, as §3 to §5 have them, are built and are proposals.
 
 ## 2. How it differs from Octus Valley
-Both have what `../look.md` §2.1 says every town of Tessera has. What is its own:
+Both have what `../look.md` §2.1 gives the towns of Tessera, though Port Myriad has no tiled monument. What is its own:
 
 | | Octus Valley | Port Myriad |
 |---|---|---|
@@ -63,7 +63,7 @@ What each is, is in `specs/games/w04-port-ledger.md`. The owner, Dec 27, on wher
 | Napier's rooster | (-2.3, 3.5) | Napier's Landing, on a crate at its south edge |
 | Fussy gulls | (2.75, -34.1), and the bollard at (0.6, -34) | The dock's quiet north corner, by the bench |
 
-**Room.** Everybody can go as far as x = 44 and 38 to the north and south. None of the later stalls is more than about ten seconds' roll from the floor. Warehouse Floor and Loading Dock are about seven apart, with the floor between them, and the way from the gate to Warehouse Floor is open. The way to Loading Dock goes between the two benches, or round the south one with about three units clear. Each thing on the quay belongs where it is: cargo by the water, benches where the floor can be looked over, the crane over the barge. (Owner, Dec 25, on Octus Valley: "add yet more breathing room and ensure each small puzzle is better integrated into the town".)
+**Room.** Everybody can go as far as x = 44 and 38 to the north and south. None of the later stalls is more than about ten seconds' roll from the floor. Warehouse Floor and Loading Dock are about seven apart, with the floor between them, and the way from the gate to Warehouse Floor is open. The way to Loading Dock goes between the two benches, wide enough for a cart, and about three units are clear from the south bed to the ramp's rail. Each thing on the quay belongs where it is: cargo by the water, benches where the floor can be looked over, the crane over the barge. (Owner, Dec 25, on Octus Valley: "add yet more breathing room and ensure each small puzzle is better integrated into the town".)
 
 **Not a grid** (TS-45). The quay's edge, the floor and the sheds are square because that is how a port is built. The town isn't: the stalls stand at different distances from the water, no street runs between them, and past the stone the land, the water's edge and the woods curve as anywhere in the valley.
 
