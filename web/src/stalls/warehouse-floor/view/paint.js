@@ -812,7 +812,8 @@ function showHow(c, M, { move, t }, calm, docket) {
       4,
     )
     c.restore()
-    hand(c, x, y, k, fade)
+    // From the right, so that it isn't over the digit.
+    hand(c, x, y, k, fade, x + 62 * k < M.right ? -1.25 : 0)
     return
   }
   if (move === 'total') {

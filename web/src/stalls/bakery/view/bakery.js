@@ -314,7 +314,7 @@ export function makeBakery(host, env) {
     })
   const more = () =>
     phase === 'build' &&
-    !lift &&
+    lift?.pile !== '+' &&
     round().piles.includes('+') &&
     eq.terms.length === 1 &&
     !!eq.terms[0].value &&
