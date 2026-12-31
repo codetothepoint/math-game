@@ -51,7 +51,7 @@ export function chewer(given: Given, who: Beast, color: string, t: number, tug: 
   const { keeper: k, way } = given.plan()
   const { safe } = given.plan().view
   const beside = way === 'side' || way === 'wide'
-  const size = Math.min(1.5, k.k * (beside ? 0.46 : 0.5))
+  const size = Math.min(1.5, k.k * (beside ? 0.46 : 0.36))
   const foot = Math.min(k.y, given.plan().h - 5)
   const to = beside ? k.x + 40 * k.k : k.x + 12 * k.k
   const x = lerp(beside ? to + 40 : to + 90, to, ease(Math.min(1, t * 1.6)))
@@ -228,9 +228,15 @@ function showHerds(given: Given): Showing {
     if (g.cells) {
       const [mx, my] = middle(g.cells)
       const k = sizeIn(f, who)
-      const [, bh, mid] = boxOf(who)
+      const [bw, bh, mid] = boxOf(who)
+      const part = parts[g.j] ?? { from: 0, cols }
+      const [l, wide] = [f.x + part.from * f.s, part.cols * f.s]
       to = {
-        x: f.x + mx * f.s - mid * k,
+        // All of it on its own side of the fence.
+        x: Math.max(
+          l + (bw / 2 - mid) * k,
+          Math.min(l + wide - (bw / 2 + mid) * k, f.x + mx * f.s - mid * k),
+        ),
         y: Math.min(f.y + my * f.s + bh * k * 0.36, f.y + rows * f.s - 4),
         k,
         back: false,
@@ -307,7 +313,7 @@ function showHerds(given: Given): Showing {
     const [c, r] = [q?.cols ?? cols, rows]
     const ok = (has[j] ?? 0) === h.n
     return [
-      { head: two ? HEAD.of(CALLED[h.who][1]) : HEAD.grass, math: grassMath(r, c), ok },
+      { head: two ? HEAD.of(CALLED[h.who][1]) : HEAD.grass, math: grassMath(r, c), ok, mine: true },
       { head: HEAD.need, math: needMath(h), ok: false },
     ]
   })

@@ -5,7 +5,7 @@ import { near, type Finger, type Key, type Point } from '../../town-games/stage.
 import type { Judged, Kind, Layout, Rect, Shop, ShopGame } from '../shop/kind.ts'
 import { herdCard, onShelf, orderCard, rollCard, shelfCard, shelfRoll } from './cards.ts'
 import { grip, round as fenceRound, tag, tagWide } from './fence.ts'
-import { edgeLabel, lawn, meadow, squares, wall } from './field.ts'
+import { edgeLabel, holdsBoth, lawn, meadow, squares, wall } from './field.ts'
 import { bare, farSide, hedge, hedgeTag, rule, stepper } from './ground.ts'
 import { art } from './lessons.ts'
 import { fit, GRIP, gripAt, midGrip, OUT, place, plan, type Plan } from './plan.ts'
@@ -123,9 +123,7 @@ function make(shop: Shop): ShopGame<Pen> {
     once(fieldG, [g.id, g.level, ...Object.values(f)], () =>
       g.job === 'sized'
         ? ''
-        : squares(f) +
-          (w ? wall(w) : '') +
-          (w ? '' : edgeLabel(label.x, label.y, f.cols * f.s * 0.6)),
+        : squares(f) + (w ? wall(w) : '') + (w && holdsBoth(w) ? '' : edgeLabel(label.x, label.y)),
     )
   }
   function drawPen(): void {
@@ -147,9 +145,14 @@ function make(shop: Shop): ShopGame<Pen> {
     const { field: f } = p()
     const letters = clamp(f.s * 0.36, 14, 19)
     const [cols, rows] = seen(work.w, work.h)
-    const y = f.y - (now().job === 'wall' ? 2 : 6)
-    const beside = tag(f.x - 5, f.y + (r * f.s) / 2 + 2, rows, letters)
-    if (now().job !== 'two') return tag(f.x + (c * f.s) / 2, y, cols, letters) + beside
+    // By the barn's wall it is under that, on the grass.
+    const y = f.y + (now().job === 'wall' ? letters * 0.73 + 4 : -6)
+    const beside = tag(f.x - 10, f.y + (r * f.s) / 2 + 2, rows, letters)
+    if (now().job !== 'two')
+      return (
+        tag(Math.max(f.x + (c * f.s) / 2, f.x + tagWide(cols, letters) / 2 + 9), y, cols, letters) +
+        beside
+      )
     // Over each half its own. Where the halves are small they stand apart as far as they have to.
     const [a, b] = [work.mid, work.w - work.mid]
     const [wa, wb] = [tagWide(a, letters) / 2 + 2, tagWide(b, letters) / 2 + 2]

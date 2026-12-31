@@ -122,8 +122,8 @@ export function showSized(given: Given): Showing {
   let hop = 0
 
   const lines: Line[] = []
-  if (end.sized) lines.push({ head: HEAD.size, math: sizeMath(pen), ok: true })
-  else lines.push({ head: HEAD.size, math: sizeAsk(pen), ok: false })
+  if (end.sized) lines.push({ head: HEAD.size, math: sizeMath(pen), ok: true, mine: true })
+  else lines.push({ head: HEAD.size, math: sizeAsk(pen), ok: false, mine: true })
   if (end.closed) lines.push({ head: HEAD.round, math: roundMath(pen, far), ok: true })
   else if (end.sized) lines.push({ head: HEAD.round, math: roundAsk(pen, far), ok: false })
   const math = [...lines.map(() => 0), 0]
@@ -293,9 +293,7 @@ export function showSized(given: Given): Showing {
         return at(
           safe.left,
           safe.top,
-          coil > 0.4
-            ? wound(q.keeper.x, Math.min(q.keeper.y, q.h + 6), q.keeper.k, ((coil - 0.4) / 0.6) * 3)
-            : '',
+          coil > 0.4 ? wound(q.keeper.x, q.keeper.y, q.keeper.k, ((coil - 0.4) / 0.6) * 3) : '',
         )
       },
     )

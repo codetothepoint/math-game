@@ -71,7 +71,7 @@ export function herdPlan(r: Rect, h: Herd): HerdPlan {
     need = rect(x, y + top + 6, w, high - top - 6)
     cut = `M${String(x)} ${String(y + top + 1)}h${String(w)}`
   } else {
-    const nh = clamp(high * 0.36, 44, 84)
+    const nh = w < 172 ? clamp(high * 0.48, 44, 100) : clamp(high * 0.36, 44, 84)
     title = rect(x, y, w, size * 1.2)
     pen = rect(x, y + size * 1.25, w, high - nh - size * 1.25 - 12)
     need = rect(x, y + high - nh, w, nh)
@@ -127,26 +127,26 @@ function needArt(b: Rect, h: Herd): string {
   const n = NEEDS[h.who]
   const [bw, bh, mid] = BOX[h.who]
   const [one, two] = needOf(h)
-  const row = b.w < b.h * 3.2 && b.h > 84
+  const row = b.w < b.h * 3.2 && (b.h > 84 || (b.w < 172 && b.h > 62))
   const cols = n > 3 ? Math.ceil(n / 2) : n
   const textW = Math.max(widthOf(one, 14, 700), widthOf(two, 14, 700))
-  let high = row ? b.h * 0.54 : Math.min(b.h, 58)
+  const under = row ? Math.min(fitted(one, b.w, 19), fitted(two, b.w, 19)) : 0
+  let high = row ? Math.min(b.h - under * 2.55, 92) : Math.min(b.h, 58)
   // The words come first: what is drawn beside them gives way.
   const kOf = (h: number): number => Math.min((h * 0.98) / bh, (h * 1.05) / bw, 0.95)
   const artOf = (h: number): number => kOf(h) * bw + 4 + cols * Math.min(h * 0.47, 28)
   while (!row && high > 20 && artOf(high) + 8 + textW * 1.02 > b.w) high -= 1
+  while (row && high > 22 && artOf(high) > b.w) high -= 1
   const u = Math.min(high * 0.47, 28)
   const k = kOf(high)
   const art = artOf(high)
-  const size = row
-    ? Math.min(fitted(one, b.w, 19), fitted(two, b.w, 19))
-    : Math.max(14, Math.min(19, (14 * (b.w - art - 8)) / textW, b.h * 0.4))
+  const size = row ? under : Math.max(14, Math.min(19, (14 * (b.w - art - 8)) / textW, b.h * 0.4))
   const wide = row ? art : art + 8 + (size / 14) * textW
   const x = b.x + Math.max(0, (b.w - wide) / 2) * (row ? 1 : 0)
   const mark = plots(x + bw * k + 4, b.y + (row ? 0 : (b.h - high) / 2), n, u * 2)
   const foot = b.y + (row ? high * 0.99 : (b.h + bh * k) / 2) - 2 * k
   const tx = row ? b.x + b.w / 2 : x + art + 8
-  const ty = row ? b.y + high + size * 1.25 : b.y + b.h / 2 - size * 0.24
+  const ty = row ? b.y + high + size * 1.05 : b.y + b.h / 2 - size * 0.24
   const line = (y: number, s: string): string =>
     row
       ? `<text x="${tx.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size.toFixed(1)}" text-anchor="middle" fill="${INK}">${s}</text>`
@@ -188,22 +188,22 @@ export function herdCard(
 
 /** PB-02: the roll, and beside it how much there is still on it. `shake`: it rattles, from -1 to 1. */
 export function rollCard(r: Rect, left: number, all: number, shake = 0): string {
-  const tall = r.h > r.w * 0.78
-  const k = tall
-    ? Math.min((r.h - 62) / 92, (r.w - 20) / 92, 1.7)
-    : Math.min((r.h - 10) / 92, (r.w - 128) / 92, 1.7)
-  const tw = tall ? r.w - 20 : r.w - 92 * k - 20
+  const tall = r.h > r.w * 0.6
   const what = ofYards(left, all)
   // As wide as it can be, so that the letters stay as they are while it is pulled.
   const widest = ofYards(all, all).replace(/\d/g, '0')
-  const b = fitted(widest, tw, 25)
-  const a = Math.max(14, b * 0.9)
+  const wide = tall ? r.w - 20 : Math.max(112, r.w * 0.52)
+  const b = fitted(widest, wide, tall ? 22 : 26)
+  const a = Math.max(14, b * 0.88)
+  const words1 = a * 1.1 + b * 1.24
+  const k = tall
+    ? Math.min((r.h - words1 - 14) / 90, (r.w - 20) / 92, 1.8)
+    : Math.min((r.h - 10) / 92, (r.w - wide - 16) / 92, 1.8)
+  const tw = Math.max(widthOf(LEFT, a, 700), widthOf(widest, b, 700))
   const x = tall ? r.x + r.w / 2 - 12 * k : r.x + 9 + 33 * k
-  const y = tall ? r.y + 10 + 84 * k : r.y + r.h / 2 + 38 * k
-  const tx = tall
-    ? r.x + (r.w - Math.max(widthOf(LEFT, a, 700), widthOf(widest, b, 700))) / 2
-    : r.x + r.w - tw - 6
-  const ty = tall ? r.y + r.h - 34 : r.y + r.h / 2 - 5
+  const y = tall ? r.y + 7 + 82 * k : r.y + r.h / 2 + 38 * k
+  const tx = tall ? r.x + (r.w - tw) / 2 : r.x + 9 + 92 * k + 5
+  const ty = tall ? r.y + r.h - words1 - 5 + a : r.y + r.h / 2 - 5
   return (
     card(r) +
     at(x, y, roll(left / all), k, shake * 7) +

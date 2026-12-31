@@ -71,6 +71,8 @@ export function round(
   }: { top?: boolean; mid?: number; front?: readonly number[]; side?: number } = {},
 ): { back: string; front: string } {
   const [r, b] = [x + w * s, y + h * s]
+  // By a wall it begins at the foot of that, and not half way up.
+  const drop = top ? 0 : highOf(s) * 0.8
   let near = ''
   let from = 0
   for (const g of [...gates].sort((a, z) => a - z)) {
@@ -81,15 +83,15 @@ export function round(
   near += across(x + from * s, b, w - from, s)
   const right =
     side < 0
-      ? down(r, y, h, s)
-      : down(r, y, side, s) +
+      ? down(r, y + drop, h - drop / s, s)
+      : down(r, y + drop, side - drop / s, s) +
         post(r, y + side * s, s) +
         down(r, y + (side + 1) * s, h - side - 1, s) +
         post(r, y + (side + 1) * s, s)
   return {
     back: top ? post(x, y, s) + post(r, y, s) + across(x, y, w, s) : '',
     front:
-      down(x, y, h, s) +
+      down(x, y + drop, h - drop / s, s) +
       (mid > 0 ? down(x + mid * s, y, h, s) : '') +
       right +
       near +

@@ -169,14 +169,13 @@ export function flowers(x: number, y: number, u: number, i: number, t: number): 
   }
   return s
 }
-/** Its label on the field's upper edge, ending at the right; a little square with its two yards marked before it. */
-export function edgeLabel(x: number, y: number, room: number): string {
+/** What a square is, ending at x; a little square before it. */
+export function edgeLabel(x: number, y: number): string {
   const size = 14
-  const w = widthOf(SQUARE, size, 700)
-  const from = Math.max(x - w, x - room)
+  const from = x - widthOf(SQUARE, size, 700)
   return (
-    box(from - 24, y - 12, 13, 13, 1, { fill: '#c3eb9f', ink: '#3f7a27', w: 2.4 }) +
-    words(from - 5, y, size, SQUARE, '#25480f')
+    box(from - 19, y - 12, 13, 13, 1, { fill: '#c3eb9f', ink: '#3f7a27', w: 2.4 }) +
+    words(from, y, size, SQUARE, '#25480f')
   )
 }
 /** PB-18: the barn, seen from the field: red brick under the edge of its roof. */
@@ -190,18 +189,36 @@ export function wall(r: Rect): string {
     for (let i = j % 2 ? 11 : 24; i < w; i += 26)
       joints += `M${f(x + i)} ${f(top)}v${f(Math.min(row, y + h - top))}`
   }
-  const size = Math.max(14, Math.min(19, h * 0.44))
-  const tw = widthOf(WALL, size, 700) + 26
+  // Beside its own notice it has the one on the squares, where there is room for both.
+  const both = holdsBoth(r)
+  const size = Math.max(14, Math.min(19, h * 0.44, both ? (14 * (w - 90)) / noticesWide : 19))
+  const notice = (cx: number, text: string, mark = 0): string => {
+    const tw = widthOf(text, size, 700) + 20 + mark
+    const [top, high] = [y + h / 2 + 2 - size * 0.76, size * 1.52]
+    return (
+      box(cx - tw / 2, top, tw, high, 6, { fill: '#fffaf0', ink: '#5f2012', w: 2.6 }) +
+      (mark
+        ? box(cx - tw / 2 + 8, top + high / 2 - 6, 12, 12, 1, {
+            fill: '#c3eb9f',
+            ink: '#3f7a27',
+            w: 2.2,
+          })
+        : '') +
+      sign(cx + mark / 2, y + h / 2 + 2, text, size, '#5f2012')
+    )
+  }
+  const [a, b] = [widthOf(WALL, size, 700) + 20, widthOf(SQUARE, size, 700) + 38]
+  const gap = (w - a - b) / 3
   return (
     box(x, y, w, h, 2, { fill: '#cf5f45', w: 0 }) +
     path(joints, { ink: '#a8412c', w: 1.8 }) +
     box(x, y, w, h, 2, { ink: '#5f2012', w: 3 }) +
     box(x - 7, y - 5, w + 14, 10, 4, { fill: '#6f7c8a', ink: '#333c46', w: 2.8 }) +
-    box(x + w / 2 - tw / 2, y + h / 2 + 2 - size * 0.76, tw, size * 1.52, 6, {
-      fill: '#fffaf0',
-      ink: '#5f2012',
-      w: 2.6,
-    }) +
-    sign(x + w / 2, y + h / 2 + 2, WALL, size, '#5f2012')
+    (both
+      ? notice(x + gap + a / 2, WALL) + notice(x + gap * 2 + a + b / 2, SQUARE, 18)
+      : notice(x + w / 2, WALL))
   )
 }
+const noticesWide = widthOf(WALL, 14, 700) + widthOf(SQUARE, 14, 700)
+/** Whether a wall is wide enough for the notice on the squares as well as its own. */
+export const holdsBoth = (r: Rect): boolean => r.w > noticesWide + 76

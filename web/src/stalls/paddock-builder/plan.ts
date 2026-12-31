@@ -37,8 +37,8 @@ export const OUT = 7
 export const CLEAR = 8
 const REACH = GRIP + OUT
 const EDGE = 8
-/** Over the field: the label on its edge; and at its left: the number of yards. */
-const OVER = 18
+/** Over the field: the fence at the top of a paddock, and the label over that; and at its left: the number of yards. */
+const [OVER, LABEL] = [19, 16]
 const BESIDE = 26
 
 function frame(v: View, shape: Shape): Frame {
@@ -197,7 +197,7 @@ export interface Plan {
   readonly play: Rect
   readonly field: Field
   readonly wall: Rect | null
-  /** "Each square is 1 yard by 1 yard": its right end, on the field's edge. */
+  /** "Each square is 1 yard by 1 yard": its right end, over the field's edge. A wall wide enough for it has it instead. */
   readonly label: Point
   readonly herds: readonly Rect[]
   readonly roll: Rect
@@ -220,8 +220,9 @@ export function plan(at: Layout, p: Pen): Plan {
   const play = at.play
   const two = p.job === 'two'
   const wallH = p.job === 'wall' ? (way === 'side' ? 27 : way === 'tall' ? 38 : 46) : 0
-  // A wall along the top leaves no room for a label there, so the wall has it under its own words.
-  const over = Math.max(OVER, wallH)
+  // The barn's wall has the label on it, or where it is too narrow for that the label is under the field, clear of the grip.
+  const under = wallH > 0 && way === 'tall' ? 24 : 0
+  const over = wallH || OVER + LABEL
   const turned = way === 'tall' && p.job === 'plain'
   const [cols, rows] = turned ? [FIELD.h, FIELD.w] : [FIELD.w, FIELD.h]
   // Where the cards go, and what is left for the field.
@@ -236,20 +237,24 @@ export function plan(at: Layout, p: Pen): Plan {
     info = rect(play.x + 10, submit.y + submit.h - high, submit.x - 14 - play.x - 10, high)
     free = rect(play.x, BAR, w - EDGE - play.x, info.y - CLEAR - BAR)
   } else {
-    const least = way === 'stack' ? 158 : p.job === 'plain' ? 116 : 150
+    const least = way === 'stack' ? 158 : p.job === 'plain' ? 128 : 160
     const low = Math.min(play.y + play.h, way === 'stack' ? submit.y - 14 : f.say.y - 10)
     const left = way === 'stack' ? f.keeper.x + 34 * f.keeper.k : EDGE
     const wide = Math.min((w - BESIDE - REACH - EDGE) / cols, 84)
-    const s = Math.min(wide, (low - least - CLEAR - REACH - BAR - over - 2) / rows)
-    const end = BAR + over + 2 + s * rows + REACH + CLEAR
+    const s = Math.min(wide, (low - least - CLEAR - REACH - BAR - over - 2 - under) / rows)
+    const end = BAR + over + 2 + s * rows + REACH + CLEAR + under
     // What is left over goes to the cards, as much as they can use, and then round the field.
-    const most = way === 'stack' ? 216 : p.job === 'plain' ? 140 : 236
+    const most = way === 'stack' ? 216 : p.job === 'plain' ? 150 : 290
     const high = Math.min(low - end, most)
     info = rect(left, low - high, w - EDGE - left, high)
     free = rect(EDGE, BAR, w - 2 * EDGE, info.y - CLEAR - BAR)
   }
-  const s = Math.min((free.w - BESIDE - REACH) / cols, (free.h - over - 2 - REACH) / rows, 84)
-  const spare = [free.w - BESIDE - REACH - s * cols, free.h - over - 2 - REACH - s * rows]
+  const s = Math.min(
+    (free.w - BESIDE - REACH) / cols,
+    (free.h - over - 2 - REACH - under) / rows,
+    84,
+  )
+  const spare = [free.w - BESIDE - REACH - s * cols, free.h - over - 2 - REACH - under - s * rows]
   const field: Field = {
     x: free.x + BESIDE + (spare[0] ?? 0) / 2,
     y: free.y + over + 2 + (spare[1] ?? 0) * (way === 'side' ? 0.4 : 0.5),
@@ -269,7 +274,7 @@ export function plan(at: Layout, p: Pen): Plan {
     const each = (info.h - low - gap * (two ? 2 : 1)) / (two ? 2 : 1)
     herds = p.herds.map((_, i) => rect(info.x, info.y + i * (each + gap), info.w, each))
   } else if (way === 'tall' && p.job !== 'plain') {
-    const low = Math.min(96, info.h * 0.42)
+    const low = Math.min(94, info.h * 0.4)
     roll = rect(info.x, info.y + info.h - low, info.w, low)
     const each = (info.w - gap * (p.herds.length - 1)) / p.herds.length
     herds = p.herds.map((_, i) => rect(info.x + i * (each + gap), info.y, each, info.h - low - gap))
@@ -341,7 +346,10 @@ export function plan(at: Layout, p: Pen): Plan {
     play,
     field,
     wall: p.job === 'wall' ? rect(field.x - 10, field.y - wallH, field.cols * s + 20, wallH) : null,
-    label: { x: field.x + field.cols * s, y: field.y - 5 },
+    label: {
+      x: field.x + field.cols * s,
+      y: under ? field.y + field.rows * s + REACH + CLEAR + 13 : field.y - OVER - 5,
+    },
     herds,
     roll,
     ground,

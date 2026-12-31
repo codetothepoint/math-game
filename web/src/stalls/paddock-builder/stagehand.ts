@@ -116,6 +116,8 @@ export interface Line {
   readonly math: string
   /** PT-04: this part went well. */
   readonly ok: boolean
+  /** It is of what the player made. */
+  readonly mine?: boolean
 }
 export const tick = (x: number, y: number, r: number, t = 1): string => {
   const k = r * (0.4 + 0.6 * Math.min(1, t))
@@ -138,9 +140,17 @@ export function whyCard(
 ): string {
   const pad = 12
   const most = Math.max(...lines.map((l) => widthOf(l.math, 14, 700)))
-  const across = lines.length > 1 && r.w > (most + 24) * 2 && r.h < 190
-  const cols = across ? Math.min(lines.length, Math.floor((r.w - pad) / (most + 24))) : 1
-  const rows = Math.ceil(lines.length / cols)
+  // Where there is room beside each other, what a kind has and what it needs stand in one column.
+  const across = lines.length > 1 && r.w > (most + 24) * 2 && r.h < 230
+  const pairs = lines.length > 3
+  const cols = !across
+    ? 1
+    : pairs
+      ? Math.ceil(lines.length / 2)
+      : Math.min(lines.length, Math.floor((r.w - pad) / (most + 24)))
+  const rows = pairs && across ? 2 : Math.ceil(lines.length / cols)
+  const placeOf = (i: number): readonly [number, number] =>
+    pairs && across ? [Math.floor(i / 2), i % 2] : [i % cols, Math.floor(i / cols)]
   const cw = (r.w - pad * 2) / cols
   const noted = note ? wrap(note, r.w - pad * 2, 15) : []
   const free = r.h - 14 - noted.length * 19
@@ -153,11 +163,12 @@ export function whyCard(
   lines.forEach((l, i) => {
     const t = shown[i] ?? 0
     if (t <= 0) return
-    const [x, y] = [r.x + pad + (i % cols) * cw, top + Math.floor(i / cols) * each]
+    const [col, row] = placeOf(i)
+    const [x, y] = [r.x + pad + col * cw, top + row * each]
     s +=
       `<g opacity="${t.toFixed(2)}">` +
       words(x, y + head, head, l.head, '#6a5a4a') +
-      words(x, y + head * 1.25 + math, math, l.math, i === 0 ? MADE : INK) +
+      words(x, y + head * 1.25 + math, math, l.math, l.mine ? MADE : INK) +
       '</g>' +
       (l.ok ? tick(x + widthOf(l.head, head, 700) + 17, y + head * 0.66, 9.5, t) : '')
   })
