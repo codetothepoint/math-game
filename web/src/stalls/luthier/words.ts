@@ -25,22 +25,24 @@ export function goalIn(r: LuthierRound): string {
   return `${String(r.slot)} cm`
 }
 const SECOND: Readonly<Record<LuthierRound['level'], string>> = {
-  1: 'The diamond stays. What else do you need?',
-  2: 'The diamond stays. What else do you need?',
+  1: 'The diamond stays. Add one piece or more.',
+  2: 'The diamond stays. Add one piece or more.',
   3: 'Or say that it can’t be done.',
   4: 'Some diamonds are a whole number wide.',
-  5: 'Each jump makes the string shorter.',
+  5: 'Jumps divide the string. Halfway is ÷ 2.',
 }
+const QUARTER = 'Jumps divide the string. A quarter: ÷ 4.'
 /** What the shop opens with, under the goal (LU-01). */
 export const OPENING = SECOND[1]
-export const secondOf = (r: LuthierRound): string => SECOND[r.level]
+export const secondOf = (r: LuthierRound): string =>
+  r.kind === 'frets' && r.goal === 'quarter' ? QUARTER : SECOND[r.level]
 
 export const RESULT = {
   exact: 'Yes. The roots cancel, so it fits exactly.',
   near: 'Not yet. So close, but never exact.',
   long: 'Not yet. That sticks out.',
   short: 'Not yet. That leaves a gap.',
-  cant: 'Yes. No set of these can lose the root.',
+  cant: 'Yes. No set of these can cancel the root.',
   can: 'Not yet. There is a way to cancel the root.',
   rootTwo: 'Yes. Root 2 times root 2 is exactly 2.',
   diamond: 'Yes. That diamond is a whole number wide.',
@@ -65,8 +67,17 @@ export const SIGN = {
   goal: 'goal',
   /** LU-02: under a length with a root in it: "about 0.59". */
   about: (x: Length) => said(reading(x, 2)),
-  /** LU-25: under a jump: what it divides the string by. */
+  /** LU-25: what a jump divides the string by, and the same as it stands under it. */
   divides: (frets: number) => said(power(frets, 2)),
+  by: (frets: number) => `÷ ${SIGN.divides(frets)}`,
+  /** LU-01: at the end of the ruler. */
+  unit: 'cm',
+  /** LU-24: over the squares, and before the length under each. In a low tray the first says both. */
+  corner: 'each goes in on its corner',
+  side: 'side',
+  sides: 'side shown, goes in on its corner',
+  shown: 'side shown,',
+  goes: 'goes in on its corner',
   frets: (n: number) => `${String(n)} ${n === 1 ? 'fret' : 'frets'}`,
   /** LU-25: the places of the jumps, before they are picked. */
   jumps: ['1st', '2nd', '3rd'],
