@@ -127,8 +127,9 @@ export function chart(p: Plan, o: Order, got: Loads, end: Verdict): string {
   ]
   const heads: (Size | null)[] = [...(sum >= 10_000 ? [null] : []), ...SIZES]
   const label = Math.max(note, Math.min(note * 1.05, 24))
-  const names = wideOf(LABEL.small, label) + 8
-  const mark = label * 2
+  const names = Math.max(...[LABEL.small, LABEL.got].map((t) => wideOf(t, label * 0.95))) + 8
+  /** Room for the tick: in a narrow card only as much as it takes, and none where there is no tick. */
+  const mark = label * (w1 > note * 20 ? 2 : right ? 1.3 : 0.3)
   const col = (w1 - names - mark) / heads.length
   const parts = terms(got)
   const whole = `${parts.join(' + ')} = ${comma(sum)}`
