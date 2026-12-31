@@ -20,6 +20,7 @@ import {
   share,
   THE_END,
   TOO_MANY,
+  TOO_MANY_SHORT,
   turnTo,
   WAYS,
   WHEELS,
@@ -362,11 +363,11 @@ describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) 
         expect(over(open, b), `${show(round.load)} ${show(open)} ${show(b)}`).toBeLessThan(1)
       for (const piles of standings(round)) {
         const left = piles.reduce((a, b) => a + b, 0)
-        const lines = left < trucks ? [THE_END(left)] : [TOO_MANY]
+        const lines = left < trucks ? [THE_END(left)] : [M.terse ? TOO_MANY_SHORT : TOO_MANY]
         if (left < crates && left >= trucks) lines.push(GOOD(piles[0]!))
         if (left < trucks && writes(round.level)) lines.push(WRITE_IT, NOT_YET)
         for (const text of lines) {
-          const at = wordsAt(pen, M, text, piles, text === TOO_MANY)
+          const at = wordsAt(pen, M, text, piles, /^Not enough/.test(text))
           const name = `${text} ${show(round.load)} ${show(piles)} ${show(at)}`
           expect(within(at, screen), name).toBe(true)
           for (const q of stood(M, piles)) {
@@ -463,9 +464,13 @@ describe.each(Object.entries(WINDOWS))("Loading Dock's layout, %s", (_, window) 
     }
   })
 
-  it('LD-45: a sign has room for its number, and it can be read', () => {
+  it('LD-45: a sign has room for its number and what it counts under it, and both can be read', () => {
     for (const round of ROUNDS) {
-      const { figure, w, h } = measure(window, round).sign
+      const { figure, unit, w, h } = measure(window, round).sign
+      expect(unit).toBeGreaterThanOrEqual(13)
+      expect('crates'.length * unit * 0.48 + 6).toBeLessThanOrEqual(w)
+      // One under the other: a figure is about 0.7 of its size high.
+      expect(figure * 0.92 * 0.7 + unit * 0.9 + 3).toBeLessThanOrEqual(h)
       expect(figure).toBeGreaterThanOrEqual(15)
       expect(String(round.load.crates).length * figure * 1.16 * 0.58 + 4).toBeLessThanOrEqual(w)
       expect(h).toBeGreaterThan(figure)

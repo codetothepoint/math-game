@@ -40,6 +40,7 @@ import {
   teaches,
   THE_END,
   TOO_MANY,
+  TOO_MANY_SHORT,
   turnTo,
   WAYS,
   WHEEL,
@@ -527,7 +528,7 @@ export function makeDock(host, env) {
     } else
       line = early
         ? { kind: 'first', text: FIRST(live(before)), from: at, to: Infinity }
-        : { kind: 'many', text: TOO_MANY, from: at, to: Infinity }
+        : { kind: 'many', text: M.terse ? TOO_MANY_SHORT : TOO_MANY, from: at, to: Infinity }
     play('button')
     events = []
     if (!calm) {
