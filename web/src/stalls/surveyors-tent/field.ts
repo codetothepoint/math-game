@@ -72,21 +72,22 @@ export function flagAt(p: Plan, i: number, deg: number, others: readonly Spot[])
   const { far } = reach(p, i, deg)
   const most = Math.min(far - FLAG - 8, toEdge(from, deg, p.field, FLAG + 5))
   const first = p.r + OUT + FLAG + 7
-  const free = (d: number, ring: boolean): number => {
+  const free = (d: number, ring: boolean, close = 0): number => {
     const at = along(from, deg, d)
     return Math.min(
       ...p.marks.map((m, j) =>
-        j === i ? 99 : apart(m, at) - (ring ? p.r + OUT + 2 : p.mark + 5) - FLAG,
+        j === i ? 99 : apart(m, at) - (ring ? p.r + OUT + 2 : p.mark + 8 - close) - FLAG,
       ),
-      ...others.map((o) => apart(o, at) - FLAG * 2 - 4),
+      ...others.map((o) => apart(o, at) - FLAG * 2 - 4 + close),
       ...p.chests.map((o) => apart({ x: o.x, y: o.y - 4 }, at) - FLAG - p.chest * 0.6),
-      p.barn ? beside(p.barn, at) - FLAG - 4 : 99,
+      p.barn ? beside(p.barn, at) - FLAG - 8 + close : 99,
     )
   }
   // Off every place where a compass can lie, if there is such a place, and else off all that is there now.
   for (const ring of [true, false])
     for (let d = first; d <= most; d += 6) if (free(d, ring) >= 0) return d
-  // On the smallest phones it may have to be nearer.
+  // Then right up against the next thing, and only then nearer than the compass reaches.
+  for (let d = first - 4; d <= most; d += 4) if (free(d, false, 8) >= 0) return d
   for (let d = first - 6; d > p.mark + FLAG + 4; d -= 6)
     if (d <= most && free(d, false) >= 0) return d
   return Math.max(p.mark + FLAG + 2, Math.min(first, most))
@@ -154,8 +155,8 @@ export function crossings(p: Plan, at: readonly (number | null)[]): readonly Cro
   })
   return out
 }
-export const glow = (x: number, y: number, t: number): string => {
-  const r = 15 + Math.sin(t * 4) * 1.6
+export const glow = (x: number, y: number, beat: number): string => {
+  const r = 15 + beat * 1.3
   return (
     `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="none" stroke="#fffdf4" stroke-width="9"/>` +
     `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="none" stroke="#d8412c" stroke-width="4.4"/>`

@@ -331,9 +331,9 @@ export function makeShow(g: Given): Showing {
 
   // ── drawing ──
   layer.replaceChildren()
-  const [groundG, mapG, pitG, cardG, actorG] = Array.from({ length: 5 }, () =>
+  const [groundG, mapG, pitG, cardG, moleG, dogG] = Array.from({ length: 6 }, () =>
     shop.stage.group(layer),
-  ) as [SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement]
+  ) as [SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement, SVGGElement]
   const made = new WeakMap<Element, string>()
   const put = (el: Element, from: readonly unknown[], svg: () => string): void => {
     const key = from.join('|')
@@ -446,29 +446,31 @@ export function makeShow(g: Given): Showing {
       ) + item
     )
   }
-  function dogNow(t: number): string {
-    if (dog.doing === 'none') return ''
+  /** Where she is, and what she looks like there, which changes only so many times in a second. */
+  function dogNow(t: number): { at: string; look: readonly unknown[]; svg: () => string } {
     const k = size()
     const to = post(dog.to)
     const from = post(dog.from)
+    const beat = Math.round(dog.beat * 16) / 16
+    const put1 = (x: number, y: number, flip: boolean): string =>
+      `translate(${n(x)} ${n(y)}) scale(${(flip ? -k : k).toFixed(3)} ${k.toFixed(3)})`
     if (dog.doing === 'run') {
       const x = lerp(from.x, to.x, dog.go)
       const y = lerp(from.y, to.y, dog.go) - Math.sin(dog.go * Math.PI) * 10
-      return at(x, y, run(dog.beat), k, 0, to.x < from.x)
+      return { at: put1(x, y, to.x < from.x), look: ['run', beat % 1], svg: () => run(beat) }
     }
     const pit = pits[dog.to]
-    const flip = pit ? side(spotOf(pit)) < 0 : false
-    const inner =
-      dog.doing === 'dig'
-        ? dig(dog.beat) + clods(dog.beat / 4)
-        : dog.doing === 'spin'
-          ? spin(dog.beat)
-          : sit(
-              dog.glad ? 'glad' : 'tilt',
-              shop.calm ? 0 : Math.sin(t * (dog.glad ? 11 : 3)),
-              !dog.glad && t % 3.7 > 3.55,
-            )
-    return at(to.x, to.y, inner, k, 0, flip)
+    const where = put1(to.x, to.y, pit ? side(spotOf(pit)) < 0 : false)
+    if (dog.doing === 'dig')
+      return { at: where, look: ['dig', beat], svg: () => dig(beat) + clods(beat / 4) }
+    if (dog.doing === 'spin') return { at: where, look: ['spin', beat], svg: () => spin(beat) }
+    const wag = shop.calm ? 0 : Math.round(Math.sin(t * (dog.glad ? 11 : 3)) * 3) / 3
+    const blink = !dog.glad && t % 3.7 > 3.55
+    return {
+      at: where,
+      look: ['sit', dog.glad, wag, blink],
+      svg: () => sit(dog.glad ? 'glad' : 'tilt', wag, blink),
+    }
   }
   function moleNow(p: Plan, t: number): string {
     if (seen < 0) return ''
@@ -523,7 +525,7 @@ export function makeShow(g: Given): Showing {
           q.h,
           why,
           ...pits.flatMap((i) => [i.hole, i.up, i.open, i.out]),
-          pits.some((i) => i.out > 0) ? clock : 0,
+          pits.some((i) => i.out >= 1) && !shop.calm ? Math.floor(clock * 12) : 0,
         ],
         () =>
           pits
@@ -531,8 +533,18 @@ export function makeShow(g: Given): Showing {
             .map((i) => pit(p, i, clock))
             .join(''),
       )
-      actorG.innerHTML =
-        moleNow(p, clock) + dogNow(clock) + (dog.doing === 'none' ? waiting(p) : '')
+      const tenth = shop.calm ? 0 : Math.floor(clock * 12)
+      put(moleG, [q.w, q.h, ...Object.values(digger), seen < 0 || digger.up < 1 ? 0 : tenth], () =>
+        moleNow(p, clock),
+      )
+      if (dog.doing === 'none') {
+        dogG.removeAttribute('transform')
+        put(dogG, ['none', p.dog.x, p.dog.y], () => waiting(p))
+      } else {
+        const { at: where, look, svg } = dogNow(clock)
+        dogG.setAttribute('transform', where)
+        put(dogG, look, svg)
+      }
       put(cardG, [p.card.x, p.card.y, p.card.w, p.card.h, ...shown], () =>
         result(p.card, f, work, v, shown, p.small),
       )

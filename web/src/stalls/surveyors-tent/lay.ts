@@ -82,7 +82,15 @@ interface Try {
   readonly chests: readonly Spot[]
 }
 /** Every way of putting a round down, as far as its directions leave open, a first chest at 0, 0. */
-function* tries(f: Find, far: readonly number[]): Generator<Try> {
+function* tries(
+  f: Find,
+  far: readonly number[],
+  /** Whether so much of it has its room, so that nothing is added to what can't be. */
+  may: (marks: readonly Spot[], chests: readonly Spot[]) => boolean,
+): Generator<Try> {
+  const all = <T>(make: (d: number) => T): T[] => far.map(make)
+  const only = <T extends Spot>(spots: readonly T[], chest: Spot): T[] =>
+    spots.filter((m) => may([m], [chest]))
   const to = (m: number, c: number): number => f.marks[m]?.to[c] ?? 0
   const o: Spot = { x: 0, y: 0 }
   /** From a chest back to where a landmark has to be. */
@@ -91,15 +99,19 @@ function* tries(f: Find, far: readonly number[]): Generator<Try> {
     for (const a of far)
       for (const b of far)
         yield { marks: [back(o, to(0, 0), a), back(o, to(1, 0), b)], chests: [o] }
-  else if (f.job === 'write')
-    for (const a of far)
-      for (const b of far)
-        for (const c of far)
-          yield {
-            marks: [back(o, to(0, 0), a), back(o, to(1, 0), b), back(o, to(2, 0), c)],
-            chests: [o],
-          }
-  else if (f.job === 'both') {
+  else if (f.job === 'write') {
+    const [one, two, three] = [0, 1, 2].map((m) =>
+      only(
+        all((d) => back(o, to(m, 0), d)),
+        o,
+      ),
+    ) as [Spot[], Spot[], Spot[]]
+    for (const a of one)
+      for (const b of two) {
+        if (!may([a, b], [o])) continue
+        for (const c of three) yield { marks: [a, b, c], chests: [o] }
+      }
+  } else if (f.job === 'both') {
     // One landmark is in line with both. One has a number for each, and that settles where it is. The barn is before the third.
     const line = f.marks.findIndex((m) => m.to[0] !== null && m.to[0] === m.to[1])
     const [shut = 0, off = 0] = f.blocked ?? []
@@ -111,6 +123,7 @@ function* tries(f: Find, far: readonly number[]): Generator<Try> {
         const x = cross(o, to(two, 0) + 180, next, to(two, 1) + 180)
         if (!x || x[0] <= 0 || x[1] <= 0) continue
         const at = along(o, to(two, 0) + 180, x[0])
+        if (!may([m, at], [o, next])) continue
         const seen = off === 0 ? next : o
         for (const c of far) {
           const marks: Spot[] = []
@@ -120,49 +133,79 @@ function* tries(f: Find, far: readonly number[]): Generator<Try> {
           yield { marks, chests: [o, next] }
         }
       }
-  } else
-    for (const a of far)
-      for (const b of far)
-        for (const c of far)
-          for (const d of far) {
-            const m = back(o, to(0, 0), a)
-            const two = along(m, to(0, 1), c)
-            yield { marks: [m, back(o, to(1, 0), b), back(two, to(2, 1), d)], chests: [o, two] }
-          }
+  } else {
+    const others = only(
+      all((d) => back(o, to(1, 0), d)),
+      o,
+    )
+    const lasts = all((d) => back(o, to(2, 1), d))
+    for (const m of only(
+      all((d) => back(o, to(0, 0), d)),
+      o,
+    ))
+      for (const c of far) {
+        const two = along(m, to(0, 1), c)
+        if (!may([m], [o, two])) continue
+        const third = lasts
+          .map((l) => ({ x: l.x + two.x, y: l.y + two.y }))
+          .filter((l) => may([m, l], [o, two]))
+        if (third.length === 0) continue
+        for (const b of others) {
+          if (!may([m, b], [o, two])) continue
+          for (const l of third) yield { marks: [m, b, l], chests: [o, two] }
+        }
+      }
+  }
 }
 
 /** The room there is in the tightest place, over what there has to be: less than 0 and it doesn't go. */
-function room(t: Try, r: number, slack: number, buried: boolean): number {
+function room(
+  marks: readonly Spot[],
+  chests: readonly Spot[],
+  r: number,
+  slack: number,
+  buried: boolean,
+): number {
   let least = Infinity
-  const [mark, chest] = [markOf(r), chestOf(r)]
-  const need = (d: number, by: number): boolean => (least = Math.min(least, d - by + slack)) >= 0
-  for (const [i, a] of t.marks.entries()) {
-    for (const b of t.marks.slice(i + 1)) if (!need(apart(a, b), r + OUT + mark + 2)) return -1
-    for (const c of t.chests) if (!need(apart(a, c), r + OUT + (buried ? 14 : chest))) return -1
+  const [mark, chest] = [r + OUT + markOf(r) + 2 - slack, chestOf(r)]
+  const sees = r + OUT + (buried ? 14 : chest) - slack
+  for (let i = 0; i < marks.length; i++) {
+    const a = marks[i] as Spot
+    for (let j = i + 1; j < marks.length; j++)
+      least = Math.min(least, apart(a, marks[j] as Spot) - mark)
+    for (const c of chests) least = Math.min(least, apart(a, c) - sees)
+    if (least < 0) return -1
   }
-  const [c, d] = t.chests
-  if (c && d && !need(apart(c, d), chest * 2 + 14)) return -1
+  const [c, d] = chests
+  if (c && d) least = Math.min(least, apart(c, d) - chest * 2 - 14 + slack)
   return least
 }
-/** Moved to where all of it is in the field, or null. */
-function into(t: Try, [w, h]: readonly [number, number], r: number, tall: boolean): Try | null {
-  const high = tall ? 64 * bigOf(r) + 4 : 0
+/** How far all of it has to be moved to be in the field, or null where it is too big for that. */
+function shift(
+  marks: readonly Spot[],
+  chests: readonly Spot[],
+  [w, h]: readonly [number, number],
+  r: number,
+  tall: boolean,
+): Spot | null {
   const edge = r + OUT + 4
   const chest = chestOf(r)
-  const fit = (k: 'x' | 'y', size: number): number | null => {
-    // Over a chest there is room for whoever stands beside it.
-    const over = k === 'y' ? Math.max(chest + 6, high) : chest + 6
-    const lo = Math.max(...t.marks.map((p) => edge - p[k]), ...t.chests.map((p) => over - p[k]))
-    const hi = Math.min(
-      ...t.marks.map((p) => size - edge - p[k]),
-      ...t.chests.map((p) => size - chest - 4 - p[k]),
-    )
-    return lo > hi ? null : (lo + hi) / 2
+  // Over a chest there is room for whoever stands beside it.
+  const over = Math.max(chest + 6, tall ? 64 * bigOf(r) + 4 : 0)
+  let [x0, x1, y0, y1] = [-Infinity, Infinity, -Infinity, Infinity]
+  for (const p of marks) {
+    x0 = Math.max(x0, edge - p.x)
+    x1 = Math.min(x1, w - edge - p.x)
+    y0 = Math.max(y0, edge - p.y)
+    y1 = Math.min(y1, h - edge - p.y)
   }
-  const [x, y] = [fit('x', w), fit('y', h)]
-  if (x === null || y === null) return null
-  const move = (p: Spot): Spot => ({ x: p.x + x, y: p.y + y })
-  return { marks: t.marks.map(move), chests: t.chests.map(move) }
+  for (const p of chests) {
+    x0 = Math.max(x0, chest + 6 - p.x)
+    x1 = Math.min(x1, w - chest - 4 - p.x)
+    y0 = Math.max(y0, over - p.y)
+    y1 = Math.min(y1, h - chest - 4 - p.y)
+  }
+  return x0 > x1 || y0 > y1 ? null : { x: (x0 + x1) / 2, y: (y0 + y1) / 2 }
 }
 /** Where the barn stops the one string it has to, and no other that the card speaks of. */
 function barnFor(
@@ -245,11 +288,16 @@ export function lay(
         d += gap
       )
         far.push(d)
-      for (const t of tries(f, far)) {
-        const gapOf = room(t, r, slack, buried)
+      const may = (marks: readonly Spot[], chests: readonly Spot[]): boolean =>
+        shift(marks, chests, size, r, give < 0) !== null &&
+        room(marks, chests, r, slack, buried) >= 0
+      for (const t of tries(f, far, may)) {
+        const by = shift(t.marks, t.chests, size, r, give < 0)
+        if (!by) continue
+        const gapOf = room(t.marks, t.chests, r, slack, buried)
         if (gapOf < 0) continue
-        const here = into(t, size, r, give < 0)
-        if (!here) continue
+        const move = (p: Spot): Spot => ({ x: p.x + by.x, y: p.y + by.y })
+        const here: Try = { marks: t.marks.map(move), chests: t.chests.map(move) }
         // Enough between the compass and a chest for the flag, and the landmarks well apart.
         const flag =
           Math.min(...here.marks.flatMap((m) => here.chests.map((c) => apart(m, c)))) -

@@ -207,7 +207,7 @@ function laid(f: Find, w: number, h: number, small: boolean): Lay {
       lay(f, w, h, least, 40) ??
       undefined
     if (!it) throw new Error(`no room for ${f.id} in ${String(w)} by ${String(h)}`)
-    if (made.size > 60) made.clear()
+    if (made.size > 1200) made.clear()
     made.set(key, it)
   }
   return it

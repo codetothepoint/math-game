@@ -33,7 +33,7 @@ Where nothing crosses there is nothing to dig: the dog runs along the string tha
   - else: "The oak string points to 30°. Turn it farther." or "The oak string points to 90°. Turn it back."
 - SV-11: **Why.** The card has the numbers of the list in one column, "list" (at level 3 under each chest), and in another, "yours", what the player pointed to or wrote. At level 4 there is only "yours". A row that is right has a green tick (PT-04). After a miss the compass lies round the landmark the keeper names, with its slice, and its row is marked. After a right result the card's foot says "Two directions, one spot."
 - SV-12: After a miss **Again** is called **Change it**, and gives the strings back as they were. It counts for nothing (as TE-13).
-- SV-13: No round puts a string's right direction where its flag has no room, and nothing but grass is ever within 8 dp of a flag along the part of its way where an answer can be.
+- SV-13: **The flags.** Let go of, a flag rests outside the compass, and off every landmark, the barn, every place where strings cross and every other flag, wherever its string is long enough for that. Where a round's directions are right, it always is. No flag ever comes within 8 dp of a button, the card or what the keeper says.
 
 ## 4. Levels
 | Level | The job | What is new | First round |

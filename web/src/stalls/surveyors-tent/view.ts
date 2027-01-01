@@ -295,20 +295,27 @@ function make(shop: Shop): ShopGame<Find> {
     const f = now()
     const moving = held?.what === 'string'
     const all = moving ? crossings(p(), seenAt()) : spots()
-    glowG.innerHTML = all.map(({ at: a }) => glow(a.x, a.y, shop.calm ? 0 : clock)).join('')
+    // Each is only drawn again when something has changed that can be seen.
+    const beat = shop.calm ? 0 : Math.round(Math.sin(clock * 4) * 2.4) / 2
+    once(glowG, [beat, ...all.flatMap(({ at: a }) => [a.x.toFixed(1), a.y.toFixed(1)])], () =>
+      all.map(({ at: a }) => glow(a.x, a.y, beat)).join(''),
+    )
     const wave =
       shop.calm || called > 9 || work.at.some((d) => d !== null)
         ? 0
-        : Math.max(0, Math.sin(called * 3.4)) ** 2
-    flagG.innerHTML = f.marks
-      .map((_, i) => {
-        const s = seen[i]
-        if (!pulls(f, i) || !s) return ''
-        const a = along(markAt(i), s.deg, s.out)
-        const mine = held?.what === 'string' && held.i === i && held.moved
-        return at(a.x, a.y, flag(i, mine), mine ? 1.12 : 1 + (i === active ? wave * 0.1 : 0))
-      })
-      .join('')
+        : Math.round(Math.max(0, Math.sin(called * 3.4)) ** 2 * 8) / 8
+    const flags = f.marks.flatMap((_, i) => {
+      const s = seen[i]
+      if (!pulls(f, i) || !s) return []
+      const mine = held?.what === 'string' && held.i === i && held.moved
+      const a = along(markAt(i), s.deg, s.out)
+      return [{ i, x: a.x, y: a.y, mine, k: mine ? 1.12 : 1 + (i === active ? wave * 0.1 : 0) }]
+    })
+    once(
+      flagG,
+      flags.flatMap((o) => [o.x.toFixed(1), o.y.toFixed(1), o.mine, o.k]),
+      () => flags.map((o) => at(o.x, o.y, flag(o.i, o.mine), o.k)).join(''),
+    )
   }
   /** Where the strings really are while one is being turned: the held one between its places as well. */
   const seenAt = (): (number | null)[] =>
@@ -631,7 +638,7 @@ function make(shop: Shop): ShopGame<Find> {
     s.out = clamp(
       h.far,
       mark + FLAG + 2,
-      Math.max(mark + FLAG + 2, Math.min(far - 4, toEdge(markAt(h.i), h.deg, field, FLAG + 4))),
+      Math.max(mark + FLAG + 2, Math.min(far - 4, toEdge(markAt(h.i), h.deg, field, FLAG + 5))),
     )
   }
 
