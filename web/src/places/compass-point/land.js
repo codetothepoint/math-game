@@ -48,7 +48,7 @@ export const FOOT = {
   ],
   glass: [{ u0: -3.7, u1: 3.7, v0: 0, v1: -8.6, high: 9.4 }],
   roads: [{ u0: -2.2, u1: 9.4, v0: 0, v1: -6.2, high: 5.2 }],
-  kites: [{ u0: -2.9, u1: 2.9, v0: 0, v1: -5, high: 8.6 }],
+  kites: [{ u0: -2.72, u1: 2.72, v0: 0, v1: -4.78, high: 9 }],
   tent: [{ u0: -3.6, u1: 3.6, v0: 0, v1: -7.2, high: 6.4 }],
   ramp: [
     { u0: -1.5, u1: 1.5, v0: 0, v1: -2.6, high: 4.2 },
@@ -90,7 +90,7 @@ export const LANES = [
   lane('light', 'roads', rim('light', 306, 1), rim('roads', 156, -1, { turn: -14, bend: 0.5 })),
   lane('glass', 'roads', rim('glass', -16, 1, { turn: 20 }), by(0, 7.9, 0), rim('roads', 198, -1, { turn: -22 })), // prettier-ignore
   // from those two to Kite Shop
-  lane('glass', 'kites', rim('glass', -64, 1), rim('kites', 157, -1, { turn: -6, bend: 0.5 })),
+  lane('glass', 'kites', rim('glass', -64, 1), rim('kites', 161, -1, { turn: -6, bend: 0.5 })),
   lane('roads', 'kites', rim('roads', 246, 1), rim('kites', 25, -1, { turn: 6, bend: 0.5 })),
   // and out to the two at the corners
   lane('glass', 'tent', rim('glass', 218, 1, { turn: 6 }), rim('tent', 24, -1, { turn: 16, bend: 0.5 })), // prettier-ignore
@@ -174,6 +174,7 @@ export const fall = (d) => {
   // even, but for a soft beginning and end
   const t = clamp((d - DOWN.from) / (DOWN.to - DOWN.from), 0, 1),
     e = 0.12
+  if (!t) return 0
   const s = t < e ? (t * t) / (2 * e) : t > 1 - e ? 1 - e - (1 - t) ** 2 / (2 * e) : t - e / 2
   return (BEACH * s) / (1 - e)
 }
@@ -292,7 +293,7 @@ export function height(x, z) {
 export const lie = (x, z) => BEACH * ease(clamp((2 - inland(x, z)) / 9, 0, 1))
 
 /** Past this it is only country: how far to each side and up and down, as the usual view shows it. */
-const REACH = { r: 3, u: 0, w: 58, h: 50 }
+const REACH = { r: 3, u: 0, w: 62, h: 50 }
 export const GRID = { x0: -52, z0: -52, nx: 425, nz: 433 }
 /** Where nobody can be, however little room they take beyond m: off the edge of the cliff or of the town, or in the water. */
 export function blocked(x, z, m) {

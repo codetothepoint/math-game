@@ -8,7 +8,7 @@ import { BRASS, EW, WHITE, fill, rule, strip } from './parts.js'
 
 const LOOK = { rim: EW.blue, ink: EW.blueI, c: EW.cream, t: EW.blueI }
 /** Where things stand on the sand, from the middle of the cart's front: [to the right, back]. */
-const AT = { slide: [-2.9, -8.6], swings: [3.6, -7.3], gull: [3.9, -2.9] }
+const AT = { slide: [-2.95, -8], swings: [3.6, -7.3], gull: [3.9, -2.9] }
 
 export function buildSlide(town) {
   const { out, zone, put, spotFrame, stall, solid, round, vol, aboard } = town,
@@ -85,7 +85,7 @@ function cart(k, { board, awning, rear, apart }) {
     for (const v of [-1, 0.16]) k.rod([s * 1.66, 0.9, v], [s * 1.66, v > 0 ? 2.5 : 3, v], 0.05, 6, { ...WHITE, w: 0.8 }) // prettier-ignore
   }
   awning(k, 0, 3.05, 3.9, 1.7, 0.66, [EW.blue, EW.cream], { ink: EW.blueI })
-  k.push().move(0, 0, -1.02)
+  k.push().move(0, 0, -0.8)
   k.slab([[-1.95, 3.1], [1.95, 3.1], [1.75, 3.4], [-1.75, 3.4]], -0.05, 0.05, wood)
   k.pop()
   board(k, 0, 3.55, -0.66, 3.9, 0.84, 'Slide Repair', LOOK)

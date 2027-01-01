@@ -7,8 +7,9 @@ import { buildGlass } from './glass.js'
 import { buildGround } from './ground.js'
 import { buildKnoll } from './knoll.js'
 import { GRID, SPOTS, blocked, height, lie, onDown, seen } from './land.js'
+import { buildGulls } from './gulls.js'
 import { buildKites } from './kites.js'
-import { buildLanding } from './landing.js'
+import { PERCHES, buildLanding } from './landing.js'
 import { buildLighthouse } from './lighthouse.js'
 import { buildMiddle } from './middle.js'
 import { buildPlants } from './plants.js'
@@ -43,6 +44,7 @@ export function buildTown(R) {
   buildRamp(town)
   buildSlide(town)
   buildPlants(town)
+  buildGulls(town, PERCHES)
 
   parts.build()
   parts.signs()
@@ -54,7 +56,7 @@ export function buildTown(R) {
     steps: () => false, // there are none
     grid: GRID,
     /** Where someone new to the town starts: on the round floor. */
-    start: seen(-1.6, -3.4),
+    start: [-3.54, 1.27],
     standing: Object.keys(out.keepers),
     /** Where small games go (eulerwick.md §6). */
     places: SPOTS,

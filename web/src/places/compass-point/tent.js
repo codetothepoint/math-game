@@ -45,19 +45,19 @@ export function buildTent(town, R) {
         nameOn(town, k, 'Surveyor’s Tent', { v: 0.5, u: 2.3, y: 1.85, w: 4.5, h: 0.84, look: LOOK, c: EW.sea, ink: EW.seaI }), // prettier-ignore
       ),
     )
-    theodolite(k, 4.35, 0.9)
-    poles(k, -4.25, 0.5)
-    chest(k, 3.15, 0.55)
+    theodolite(k, 4.3, -1.7)
+    poles(k, -4.05, -0.1)
+    chest(k, 2.95, 0.34)
   })
   vane(town)
-  aboard(k, ...f.w(-3, 1.1), f.a + 0.25, chalk(['N 60°']))
+  aboard(k, ...f.w(-2.85, 0.75), f.a + 0.25, chalk(['N 60°']))
   const pegs = square(W + 1)
-  guys(town, f, pegs.map((p, i) => [[eave[i][0], EAVE - 0.02, eave[i][1]], p]).filter((_, i) => i > 4 && i !== 10 && i < 15)) // prettier-ignore
+  guys(town, f, pegs.map((p, i) => [[eave[i][0], EAVE - 0.02, eave[i][1]], p]).filter((_, i) => i > 6 && i !== 10 && i < 15)) // prettier-ignore
   solid(f, -W + 0.1, W - 0.1, MID - W + 0.1, 0.1)
   for (const s of [-1, 1]) for (const v of [0.34, MID - W - 0.5]) round(f, s * 2.3, v, 0.16)
-  round(f, 4.35, 0.9, 0.62)
-  round(f, -4.25, 0.5, 0.4)
-  solid(f, 2.7, 3.6, 0.28, 0.84)
+  round(f, 4.3, -1.7, 0.6)
+  round(f, -4.05, -0.1, 0.36)
+  solid(f, 2.5, 3.4, 0.08, 0.6)
   vol(f, -W + 0.2, W - 0.2, MID - W, MID + W, 0, EAVE + 0.2)
   vol(f, -2, 2, MID - 2, MID + 2, EAVE + 0.2, 4.2)
   vol(f, -0.9, 0.9, MID - 0.9, MID + 0.9, 4.2, PEAK)
@@ -67,10 +67,10 @@ export function buildTent(town, R) {
       [-1, 1, MID - 1, MID + 1, PEAK, 4.1],
       [-2.4, 2.4, 0.1, 0.5, 3.5, 2.6],
       // what stands beside it is its as well
-      [3.75, 4.95, 0.3, 1.5, 2.3, 0.01],
-      [-4.6, -3.9, 0.15, 0.85, 2, 0.01],
-      [-3.45, -2.55, 0.7, 1.5, 1.2, 0.01],
-      [2.65, 3.65, 0.25, 0.9, 1.1, 0.01],
+      [3.7, 4.9, -2.3, -1.1, 2.3, 0.01],
+      [-4.4, -3.7, -0.45, 0.25, 2, 0.01],
+      [-3.3, -2.4, 0.35, 1.15, 1.2, 0.01],
+      [2.45, 3.45, 0.05, 0.65, 1.1, 0.01],
     ],
     ...{ dw: 1.9, dh: 2.3 },
   })

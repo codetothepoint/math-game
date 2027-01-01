@@ -83,7 +83,7 @@ export function buildLighthouse(town) {
     ...{ dw: 1.9, dh: 2.4 },
   })
   out.keepers.light = f.w(1.75, 1)
-  out.serve.light = f.w(1.8, 2.5)
+  out.serve.light = f.w(1.8, 2.75)
 }
 
 /** Eight of them, an eighth of a turn apart, by turns in one band and in another: both halves of it are the same. */

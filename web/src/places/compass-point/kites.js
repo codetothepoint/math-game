@@ -20,7 +20,7 @@ export const KITES = [
   { name: 'kite', c: EW.blue, d: '#a9c8f0', p: [[-0.72, 0.28], [0, -1.02], [0.72, 0.28], [0, 0.78]] }, // prettier-ignore
   { name: 'trapezoid', c: EW.violet, d: '#d3bdf0', p: [[-0.95, -0.42], [0.95, -0.42], [0.5, 0.56], [-0.5, 0.56]] }, // prettier-ignore
   { name: 'right triangle', c: '#5fb56a', d: '#c4ecc0', p: [[-0.55, -0.55], [0.95, -0.55], [-0.55, 0.95]] }, // prettier-ignore
-  { name: 'isosceles triangle', c: EW.pink, d: '#ffd3df', p: [[-0.8, -0.42], [0.8, -0.42], [0, 0.95]] }, // prettier-ignore
+  { name: 'isosceles triangle', c: EW.pink, d: '#ffd3df', p: [[-0.72, -0.46], [0.72, -0.46], [0, 1.06]] }, // prettier-ignore
 ]
 /** Where each flies: so far to the right of the roof as the usual view shows it, so far before its middle, and so high over the ground: all
  * of them down the wind, and none before the compass. */
@@ -76,29 +76,29 @@ export function buildKites(town) {
       left(k, W / 2 + 0.16, (k) => flank(k, -1))
       rear(k, D, (k) => {
         k.push().move(0, 0, 0.17)
-        board(k, 0, 2.66, 0, 3.8, 0.74, 'Kite Shop', LOOK)
-        for (const s of [-1, 1]) for (const i of [1, 2]) win(k, s * 1.3, EACH * i + 0.98, 0.8, 0.8, { f: '#fff3d9', ink: EW.tealI }) // prettier-ignore
+        board(k, 0, 2.52, 0, 3.8, 0.7, 'Kite Shop', LOOK)
+        for (const s of [-1, 1]) for (const i of [1, 2]) win(k, s * 1.3, EACH * i + 1.06, 0.8, 0.78, { f: '#fff3d9', ink: EW.tealI }) // prettier-ignore
         k.pop()
         backDoor(k, 0, 1, 1.75, EW.coral, EW.coralI)
       })
     })
-    reels(k, -2.05, 0.75)
+    reels(k, -1.84, 0.32)
   })
-  aboard(k, ...f.w(2.2, 1), f.a - 0.2, chalk(['4 sides,', '2 parallel']))
+  aboard(k, ...f.w(2.02, 0.72), f.a - 0.2, chalk(['4 sides,', '2 parallel']))
   pot(k, ...f.w(3.1, 0), 'flowers')
   solid(f, -W / 2 - 0.1, W / 2 + 0.1, -D - 0.1, 0.12)
-  solid(f, -2.6, -1.5, 0.4, 1.1)
+  solid(f, -2.28, -1.36, 0.1, 0.58)
   vol(f, -W / 2, W / 2, -D, 0, 0, H)
   vol(f, -1.5, 1.5, -D + 1, -1, H, H + 1.3)
   stall('kites', 'Kite Shop', f, [0, 0.05], [0, 1.6], [-W / 2 - 0.1, W / 2 + 0.1, -D - 0.1, 0.3, H], {
     over: [
       [-1.9, 1.9, -D + 0.5, -0.5, H + 1.6, H],
-      [-2.65, -1.45, 0.35, 1.15, 0.9, 0.01],
-      [1.75, 2.65, 0.6, 1.4, 1.2, 0.01],
+      [-2.5, -1.3, 0.1, 0.9, 0.9, 0.01],
+      [1.57, 2.47, 0.3, 1.15, 1.2, 0.01],
     ],
     ...{ dw: 1.9, dh: 2.02 },
   })
-  out.keepers.kites = f.w(-1.75, 2.05)
+  out.keepers.kites = f.w(-1.5, 1.3)
   out.serve.kites = f.w(-1.3, 3.6)
   flying(town, f)
 }
@@ -153,7 +153,7 @@ function loft(k) {
 }
 /** String by the mile. */
 function reels(k, x, z) {
-  for (const [u, v, y, r, c, i] of [[-0.25, 0, 0, 0.3, EW.yellow, EW.yellowI], [0.3, 0.08, 0, 0.27, EW.sea, EW.seaI], [-0.02, 0, 0.5, 0.24, EW.coral, EW.coralI]]) { // prettier-ignore
+  for (const [u, v, y, r, c, i] of [[-0.2, 0, 0, 0.24, EW.yellow, EW.yellowI], [0.26, 0.02, 0, 0.22, EW.sea, EW.seaI], [0, 0, 0.5, 0.2, EW.coral, EW.coralI]]) { // prettier-ignore
     k.push().move(x + u, y, z + v)
     for (const e of [0, 0.4]) k.cyl(0, e, 0, r, r, 0.08, 12, { c: C.woodL, ink: C.woodI, w: 0.8 })
     k.cyl(0, 0.08, 0, r * 0.74, r * 0.74, 0.32, 12, { c, ink: i, w: 0.7, rim: 0 })

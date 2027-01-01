@@ -41,6 +41,7 @@ export const ROOMS = {
   tent(c, l, r, t, b, who) {
     const n = 11,
       w = (r - l) / n
+    F(c, RR(l, t - 30, r - l, 172 - t, 0), EW.honeyD)
     for (let i = 0; i < n; i++) F(c, `M${l + i * w} 142V44L${(l + i * w) * 0.5} ${t - 30}H${(l + (i + 1) * w) * 0.5}L${l + (i + 1) * w} 44V142z`, i % 2 ? EW.honey : '#fff6e0', EW.honeyI, 1) // prettier-ignore
     shelf(c, -94, 74, 60, (c) => {
       for (let i = 0; i < 5; i++) {

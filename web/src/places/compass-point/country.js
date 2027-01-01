@@ -76,7 +76,7 @@ export function buildCountry(R, town) {
         wood(...seen(r + Math.cos(t) * e * a, u + Math.sin(t) * e * b), kinds ? pick(q() < 0.35 ? TREES : WOODS) : PINE, 0.95 + q() * 0.6) // prettier-ignore
       }
   heath({ wild, make, open, q, block })
-  turf({ wild, open, q })
+  turf({ wild, town, q })
   return done()
 }
 const corners = ({ w, d, f }, m = 0) => [f.w(-w - m, -d - m), f.w(w + m, -d - m), f.w(w + m, d + m), f.w(-w - m, d + m)] // prettier-ignore
@@ -205,7 +205,7 @@ function heath({ wild: { stamp, taken, pick }, make, open, q, block }) {
 }
 
 /** Softer grass in patches, tufts, and small flowers in drifts: in the town's own fields as well. */
-function turf({ wild: { at, taken }, open, q }) {
+function turf({ wild: { at, taken }, town, q }) {
   let n = 0
   for (let i = 0; i < 300; i++) {
     const [x, z] = i < 110 ? seen((q() - 0.5) * 110, (q() - 0.5) * 84) : seen(-130 + q() * 180, -110 + q() * 170), // prettier-ignore
@@ -227,6 +227,7 @@ function turf({ wild: { at, taken }, open, q }) {
       [x, z] = close ? seen((q() - 0.5) * 116, (q() - 0.5) * 92) : seen(-120 + q() * 176, -100 + q() * 160) // prettier-ignore
     if (inland(x, z) < 0.5 || onWay(x, z, 0.5) || inField(x, z, 0.4)) continue
     if (taken.some((t) => Math.hypot(x - t[0], z - t[1]) < Math.min(t[2], t[3]) + 0.3)) continue
+    if (town.solids.some((o) => gap(o, x, z) < 0.7)) continue
     const k = at(x, z)
     if (q() < 0.56) {
       for (const [u, v] of [[-0.1, 0.17], [0, 0.25], [0.1, 0.16]]) k.seg([x + u * 0.4, -0.02, z], [x + u + 0.05, v, z], '#6db56a', 0.8) // prettier-ignore

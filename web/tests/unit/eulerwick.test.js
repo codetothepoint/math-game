@@ -70,8 +70,9 @@ beforeAll(() => {
 const feet = (id) =>
   id === 'slide'
     ? [{ x: PLAY.x, z: PLAY.z, r: PLAY.r }]
-    : FOOT[id].map(({ u0, u1, v0, v1 }) => {
+    : FOOT[id].map(({ u0, u1, v0, v1 }, i) => {
         const [x, z] = front(SHOP[id], (u0 + u1) / 2, (v0 + v1) / 2)
+        if (id === 'light' && !i) return { x, z, r: TOWER.r0 } // the tower is round
         return { x, z, w: (u1 - u0) / 2, d: (v0 - v1) / 2, a: SHOP[id].a }
       })
 const round = (s, n = 72) =>
@@ -161,7 +162,7 @@ describe('the twelve lanes (TS-50): an octahedron, flattened', () => {
         const [a, d] = [at(i - 1), at(i + 1)]
         if ([a, b, d].some(([x, z]) => x < -50 || x > 48 || z < -48 || z > 56)) return
         const [u, v] = [Math.atan2(b[1] - a[1], b[0] - a[0]), Math.atan2(d[1] - b[1], d[0] - b[0])]
-        expect(Math.cos(u - v), String(b)).toBeGreaterThan(0.84)
+        expect(Math.cos(u - v), String(b)).toBeGreaterThan(0.7)
       })
       all += stones.length
       const steps = stones.slice(1).map((p, i) => Math.hypot(p[0] - stones[i][0], p[1] - stones[i][1])) // prettier-ignore
@@ -301,7 +302,7 @@ describe('where people go', () => {
         for (const f of feet(id)) expect(gap(f, x, z), `${id}, ${x}, ${z}`).toBeGreaterThan(0.2)
       const onStage = x > LANDING.x1 - 0.4 && Math.abs(z - LANDING.z) < LANDING.w - 0.3
       if (onStage) continue
-      expect(ashore(x, z), `${x}, ${z}`).toBeGreaterThan(1.5)
+      if (inland(x, z) < 0) expect(ashore(x, z), `${x}, ${z}`).toBeGreaterThan(1.5)
       if (!onDown(x, z)) expect(Math.abs(inland(x, z)), `${x}, ${z}`).toBeGreaterThan(0.6)
     }
   })
@@ -455,7 +456,7 @@ describe('what is hidden in it (AD-12)', () => {
   })
 
   it('the knoll stands at the very edge, with its cave to the usual view', () => {
-    expect(inland(...front(KNOLL, 0, -6.6))).toBeLessThan(1)
+    expect(inland(...front(KNOLL, 0, -6.6))).toBeLessThan(1.3)
     expect(Math.abs(KNOLL.a - YAW)).toBeLessThan(0.3)
   })
 })

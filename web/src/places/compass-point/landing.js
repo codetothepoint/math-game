@@ -5,6 +5,12 @@ import { BRASS, EW, WHITE, seeded } from './parts.js'
 // Eulerwick's landing (TS-43, TS-55; specs/design/world-04/compass-point/eulerwick.md §3): a stage from the sand out into the sea, level
 // with both the way to it and the steamer's deck, and the arch over it. And the rock pool, and an old boat on the sand.
 
+/** Two posts that gulls sit on: [x, how high, z, which way they look]. */
+export const PERCHES = [
+  [LANDING.x1 + 6.6, BEACH + 0.81, LANDING.z + LANDING.w - 0.14, 0.4],
+  [LANDING.x1 + 9.8, BEACH + 0.81, LANDING.z - LANDING.w + 0.14, -0.7],
+]
+
 export function buildLanding(town) {
   const { zone, moor, out } = town,
     k = zone(),

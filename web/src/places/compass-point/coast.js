@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { BEACH, CLIFF, SHORE, WATER, ashore, inland, sand } from './land.js'
+import { BEACH, CLIFF, DOWN, SHORE, WATER, ashore, inland, sand } from './land.js'
 import { EW, face3, fill, seeded, strip } from './parts.js'
 // The edge of Eulerwick's bluff (specs/design/world-04/compass-point/eulerwick.md §3): white chalk in flat bands with the grass hanging
 // over it, the beach at its foot, and the open sea.
@@ -21,6 +21,9 @@ const beach = () => {
   return [on.indexOf(true) - 4, on.lastIndexOf(true) + 4]
 }
 
+/** Where the way down goes out over the edge there is none to see. */
+const crossed = ([x, z]) => DOWN.line.some(({ p }) => Math.hypot(p[0] - x, p[1] - z) < DOWN.w)
+
 export function buildCoast(town) {
   const q = seeded(911)
   cliffs(town, q)
@@ -31,7 +34,7 @@ export function buildCoast(town) {
 /* ---- the chalk ---- */
 /** How far out and how far down each band goes; the next begins where it ends. */
 const BANDS = [
-  [0, 0, EW.chalk],
+  [0, -0.034, EW.chalk],
   [0.06, -0.42, EW.chalkS],
   [0.2, -0.47, EW.chalk],
   [0.26, -0.86, EW.chalkD],
@@ -56,10 +59,22 @@ function cliffs({ zone }, q) {
     strip(k, rows[0], rows[1], (i) => [at[i].n[0], 0.15, at[i].n[1]], BANDS[j - 1][2] ?? c)
     if (j % 2 === 0) for (let i = 1; i < at.length; i++) if (close(at[i].p)) k.seg(rows[1][i - 1], rows[1][i], EW.chalkL, 0.45) // prettier-ignore
   }
+  // cracks down it, and blocks that have come off and lie at its foot in the sea
+  near.forEach((o, i) => {
+    if (!close(o.p) || i % 3) return
+    const t = q()
+    if (t < 0.5) k.path([off(o, 0.09, -0.3 - q() * 0.3), off(near[i - 1] ?? o, 0.32, -0.8), off(o, 0.56, -1.2 - q() * 0.6)], EW.chalkL, 0.5) // prettier-ignore
+    if (t > 0.86 && ashore(...o.p) < 0.9) {
+      const s = 0.4 + q() * 0.5,
+        [x, , z] = off(o, 1.1 + q() * 0.6, 0)
+      k.ball(x, WATER + s * 0.1, z, s, { c: q() < 0.5 ? EW.chalk : EW.chalkS, ink: '#8a7d63', n: 7, m: 4, sy: 0.7, sx: 1.2, smooth: 0 }) // prettier-ignore
+    }
+  })
   // the grass hangs over it in tongues, no two as long
   let far = 0
   const rim = near.filter(({ p }) => close(p))
   for (let i = 2; i < rim.length; i += 2) {
+    if (crossed(rim[i - 1].p)) continue
     const [a, b] = [rim[i - 2], rim[i]],
       long = 0.16 + q() * 0.26,
       [u, v] = [off(a, 0.02, -0.03), off(b, 0.02, -0.03)],
@@ -69,7 +84,7 @@ function cliffs({ zone }, q) {
     face3(k, p, out, far++ % 2 ? '#8fc578' : '#9fd184')
     k.path(p, '#4d8a4a', 0.5)
   }
-  for (let i = 1; i < at.length; i++) k.seg(off(at[i - 1], 0.01, -0.026), off(at[i], 0.01, -0.026), '#4d8a4a', 0.8) // prettier-ignore
+  for (let i = 1; i < at.length; i++) if (!crossed(at[i].p)) k.seg(off(at[i - 1], 0.01, -0.026), off(at[i], 0.01, -0.026), '#4d8a4a', 0.8) // prettier-ignore
 }
 
 /* ---- the beach ---- */

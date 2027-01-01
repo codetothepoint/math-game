@@ -47,8 +47,8 @@ export function buildRamp(town) {
       }),
     )
   })
-  aboard(k, ...f.w(-2.15, 0.85), f.a + 0.25, chalk(['25° + 45°', '= 70°']))
-  pot(k, ...f.w(-2.05, -0.5), 'flowers')
+  aboard(k, ...f.w(-2.02, 0.55), f.a + 0.25, chalk(['25° + 45°', '= 70°']))
+  pot(k, ...f.w(-1.98, -0.5), 'flowers')
   for (const [s, c, d] of [[-1, EW.coral, EW.cream], [1, EW.sea, EW.cream]]) { // prettier-ignore
     const [u, v] = f.w(PIPE.u + s * (OUT - 0.25), PIPE.v1 + 0.3)
     flag(town, u, HIGH, v, { h: 2, long: 1.3, wide: 0.54, c, d, ink: s < 0 ? EW.coralI : EW.seaI, late: s }) // prettier-ignore
@@ -66,7 +66,7 @@ export function buildRamp(town) {
       [r - 2.6, r, PIPE.v1, PIPE.v0 + 0.2, HIGH + 0.5, 1.3],
       [-1.9, 1.9, -0.4, 0.5, 4.9, 3.9],
       [1.75, 2.95, -0.75, 0.15, 1.5, 0.01],
-      [-2.6, -1.7, 0.45, 1.25, 1.2, 0.01],
+      [-2.47, -1.57, 0.15, 0.95, 1.2, 0.01],
     ],
     ...{ dw: 1.9, dh: 2.3 },
   })
