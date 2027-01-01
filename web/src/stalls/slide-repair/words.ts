@@ -7,6 +7,7 @@ import {
   FIRST,
   lies,
   pieceAt,
+  STRAIGHT,
   type Corner,
   type End,
   type How,
@@ -23,7 +24,7 @@ export const OPENING = 'Measure the broken corner. Pick the piece that fits.'
 export const OPENINGS = {
   1: OPENING,
   2: 'Two corners are broken. Pick a piece for each one.',
-  3: 'Pull the slide until it is exactly 40° steep.',
+  3: 'Make the slide exactly 40° steep.',
   4: 'Measure the corner with care. The pieces are only 5° apart.',
   5: 'Pick a piece for corner 1. Bend one for corner 2.',
 } as const
@@ -82,7 +83,9 @@ export const PLAN = 'The plan'
 export const steepOf = (d: number): string => `${degrees(d)} steep`
 export const STEEP = 'Steep is counted up from the ground'
 export const PULL = 'Pull'
-export const TABS = ['Measure', 'Bend'] as const
+export const TABS = ['Corner 1', 'Corner 2'] as const
+/** What is done there, until corner 1 has its piece. */
+export const TAB_JOBS = ['Measure', 'Bend'] as const
 export const ORDER = 'Bend a piece for corner 2:'
 export const LESS = '1° less'
 export const MORE = '1° more'
@@ -96,37 +99,61 @@ export const WHY = {
   narrower: 'The corner isn’t that wide.',
 } as const
 
-/** SR-05. */
-export const NOTES: Readonly<Record<Lies, string>> = {
-  off: 'Drag the protractor. Put its red dot on the corner.',
-  free: 'Pull the yellow knob. Put START on one side.',
-  away: 'START points away from the slide. Turn it round.',
-  over: 'No number there. Put START on the other side.',
-  good: 'Read the number at the red line. Tap that piece.',
+/** SR-04, SR-05: what the side START goes on is called. */
+export function sideOf(s: Slide, c: Corner): string {
+  if (s.job === 'build') return 'the ground'
+  if (c.a === 0 || c.a === 180) return 'the flat part'
+  return c.spot !== 'top' && c.a === c.to ? 'the bottom part' : 'the steep part'
 }
-export const NOTES_3: Readonly<Record<Lies, string>> = {
-  off: 'Drag the protractor. Put its red dot on the foot.',
-  free: 'Pull the yellow knob. Put START on the ground.',
-  away: NOTES.away,
-  over: 'No number there. Put START on the ground.',
-  good: 'Read the number. Pull the slide until it is right.',
+/** SR-05. `where` is the corner, `side` the side START goes on. */
+export const NOTES: Readonly<Record<Lies, (where: string, side: string) => string>> = {
+  off: (where) => `Drag the protractor. Put its red dot on ${where}.`,
+  free: (_, side) => `Turn START onto ${side}.`,
+  away: (_, side) => `START points away. Turn it onto ${side}.`,
+  over: (_, side) => `No number there. Turn START onto ${side}.`,
+  good: () => 'Read the number at the red line. Tap that piece.',
 }
-export const SET = 'All set. Try it out.'
-export const BENCH = 'Pull the blue grip. Stop the arm at the number.'
+export const PULL_TO = (plan: number): string =>
+  `Now pull the slide until it points to ${String(plan)}.`
+/** The note names the big button as it is called. */
+export const allSet = (s: Slide): string => `All set. Now press ${SEND[s.job]}.`
+export const ON_TO_2 = 'Corner 1 has its piece. Now tap Corner 2.'
+export const BENCH = (deg: number): string =>
+  `Pull the blue grip until the arm points to ${String(deg)}.`
+/** Levels 3 and 5: whether it is there is for the player to see. */
+export const THERE = (deg: number): string =>
+  `When it points to ${String(deg)}, you’re all set. Press ${SEND.build}.`
+export const THERE_1 = (deg: number): string => `When it points to ${String(deg)}, tap Corner 1.`
+/** `held`: something is in hand, so what is being done isn't over. */
 export function noteOf(
   s: Slide,
   w: Work,
   corners: readonly Corner[],
   on: number | null,
   turn: number,
+  held = false,
 ): string {
-  if (w.bench) return BENCH
-  const how = lies(on === null ? undefined : corners[on], { on, turn })
-  if (s.job === 'build') return NOTES_3[how]
-  if (w.picks.every((p) => p !== null)) return s.job === 'bend' ? NOTES.good : SET
+  const given = w.picks.every((p) => p !== null)
+  const bent = w.bend !== STRAIGHT
+  if (w.bench) {
+    const deg = s.corners[1]?.deg ?? 0
+    return held || !bent ? BENCH(deg) : given ? THERE(deg) : THERE_1(deg)
+  }
+  if (s.job !== 'build' && given) return s.job === 'bend' && !bent ? ON_TO_2 : allSet(s)
   // The one it is on has its piece: on to the other.
-  if (on !== null && w.picks[on] !== null && w.picks[on] !== undefined) return NOTES.off
-  return NOTES[how]
+  const over = on !== null && typeof w.picks[on] === 'number'
+  const to = corners.findIndex((_, i) => typeof w.picks[i] !== 'number')
+  const where =
+    s.job === 'build'
+      ? 'the foot'
+      : corners.length > 1
+        ? `corner ${String(Math.max(0, to) + 1)}`
+        : 'the corner'
+  const c = on === null || over ? undefined : corners[on]
+  const how = lies(c, { on, turn })
+  if (s.job === 'build' && how === 'good')
+    return held || w.steep === s.start ? PULL_TO(s.plan) : THERE(s.plan)
+  return NOTES[how](where, c ? sideOf(s, c) : '')
 }
 
 // ── for a screen reader, and on the keys ──

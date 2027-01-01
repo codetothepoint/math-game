@@ -74,8 +74,12 @@ export const dashes = (from: Point, to: Point, w = 3.6, ink = RED): string =>
   path(`M${pt(from)}L${pt(to)}`, { ink: '#fff', w: w + 2.6, more: DASH }) +
   path(`M${pt(from)}L${pt(to)}`, { ink, w, more: DASH })
 
-/** The slide, without what goes into its corners. */
-export function slide(g: Ground, corners: readonly Corner[], mended: boolean): string {
+/** The slide, without what goes into its corners. `mended`: which of them have a piece that fits; none yet where it is null. */
+export function slide(
+  g: Ground,
+  corners: readonly Corner[],
+  mended: readonly boolean[] | null,
+): string {
   const { way, thick, miss } = g
   const pad = thick * 0.5
   let out = ''
@@ -84,12 +88,15 @@ export function slide(g: Ground, corners: readonly Corner[], mended: boolean): s
     const dir = norm(
       corners[i]?.from === undefined ? (corners[i - 1]?.to ?? 0) : (corners[i]?.from ?? 0) + 180,
     )
-    const back = miss + (mended ? 0 : pad * 1.15)
-    const from = i === 0 ? a : go(a, dir, back)
-    const to = i + 2 === way.length ? b : go(b, dir + 180, back)
+    const back = miss + pad * 1.15
+    // A piece is bolted to what comes down to it, and where it fits to what goes on from it too.
+    const torn1 = i > 0 && mended?.[i - 1] !== true
+    const torn2 = i + 2 < way.length && !mended
+    const from = i === 0 ? a : go(a, dir, torn1 ? back : miss)
+    const to = i + 2 === way.length ? b : go(b, dir + 180, torn2 ? back : miss)
     out += pipe([from, to], thick, PIPE)
-    if (!mended && i > 0) out += torn(from, dir + 180, thick)
-    if (!mended && i + 2 < way.length) out += torn(to, dir, thick)
+    if (torn1) out += torn(from, dir + 180, thick)
+    if (torn2) out += torn(to, dir, thick)
   }
   return out
 }
@@ -165,6 +172,18 @@ export function leg(p: Point, g: Ground): string {
   return (
     path(`M${n(p.x)} ${n(top)}V${n(g.stand)}`, { w: 10 * g.k }) +
     path(`M${n(p.x)} ${n(top)}V${n(g.stand)}`, { ink: '#e4573d', w: 10 * g.k - 5.6 })
+  )
+}
+/** SR-18: the ground a slide that is pulled stands on: a line from where its foot goes to under the tower. */
+export function earth(g: Ground): string {
+  const y = g.stand
+  const [l, r] = [Math.max(g.scene.x + 8, g.scene.x + g.scene.w * 0.05), g.tower.x + g.tower.w + 16]
+  return (
+    box(l, y, r - l, g.thick * 0.5 + 5, 0, { fill: '#f4d99a', w: 0 }) +
+    path(`M${n(l)} ${n(y)}H${n(Math.min(r, g.scene.x + g.scene.w - 6))}`, {
+      ink: '#8f5f1c',
+      w: 4.4,
+    })
   )
 }
 /** A soft shadow on the sand under all of it. */

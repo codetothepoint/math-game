@@ -5,7 +5,7 @@ import { go } from '../../src/stalls/slide-repair/ground.ts'
 import { ROUNDS, type Work } from '../../src/stalls/slide-repair/rounds.ts'
 import { gripAt } from '../../src/stalls/slide-repair/scene.ts'
 import { knobAt } from '../../src/stalls/slide-repair/tool.ts'
-import { NAME, RESULT, SET } from '../../src/stalls/slide-repair/words.ts'
+import { NAME, RESULT } from '../../src/stalls/slide-repair/words.ts'
 import type { Level } from '../../src/stalls/shop/climb.ts'
 import { kept, open, run, setUp, tidy, WINDOWS } from '../shop-stand.ts'
 import {
@@ -48,7 +48,7 @@ describe('by taps (SH-33)', () => {
     expect(made(g).tool?.turn).toBe(350)
     g.tap(g.key(NAME.piece(140)).middle)
     expect(made(g).picks).toEqual([1, 3])
-    expect(art(g)).toContain(SET.slice(0, 7))
+    expect(art(g)).toContain('All set')
     // The same again takes it back.
     g.tap(g.key(NAME.piece(130)).middle)
     expect(made(g).picks).toEqual([null, 3])

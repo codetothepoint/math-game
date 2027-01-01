@@ -360,73 +360,29 @@ const WHO: Readonly<Record<Rider, (h: How) => string>> = {
 }
 export const rider = (who: Rider, how: How = {}): string => WHO[who](how)
 
-/** What is to be seen of each when its head is in the sand: the legs' color, the feet's, and its behind. */
-const LEGS: Readonly<Record<Rider, readonly [leg: string, foot: string, seat: string]>> = {
-  mina: ['#3f8fdc', '#e4573d', '#fbc231'],
-  otto: ['#6b5aa8', '#fffaf0', '#3fb6a8'],
-  dog: ['#a9652f', '#7a431a', '#a9652f'],
-  penguin: ['#f59a3c', '#f59a3c', '#33405a'],
-  goat: ['#fffaf0', '#6b5140', '#fffaf0'],
-  hippo: ['#a79ac8', '#cfc4e6', '#e4573d'],
-  hedgehog: ['#edc9a0', '#edc9a0', '#7a5638'],
-}
-/** Head first in a heap, its foot on 0, 0, with the legs that are still out of it waving. `t` in seconds. */
-export function stuck(who: Rider, t: number): string {
-  const [leg, foot, seat] = LEGS[who]
-  const w = Math.sin(t * 9) * 7
-  const big = who === 'hippo' ? 1.35 : 1
-  const one = (x: number, to: number): string =>
-    limb(`M${n(x)} -24Q${n(x + to * 0.2)} -36 ${n(x + to)} -47`, leg, 10 * big) +
-    at(x + to, -50, box(-6.5 * big, -6, 13 * big, 9, 4, { fill: foot, w: 2.5 }), 1, to * 2.2)
-  const tail =
-    who === 'dog'
-      ? path(`M0 -32Q${n(w)} -42 ${n(w * 1.7)} -56`, { w: 7.6 }) +
-        path(`M0 -32Q${n(w)} -42 ${n(w * 1.7)} -56`, { ink: leg, w: 3.2 })
-      : ''
-  return (
-    one(-7 * big, -9 + w) +
-    one(7 * big, 9 + w * 0.7) +
-    tail +
-    path(
-      `M${n(-15 * big)} -6Q${n(-16 * big)} -30 0 ${n(-31 * (big > 1 ? 1.1 : 1))}T${n(15 * big)} -6Z`,
-      { fill: seat, w: 2.8 },
-    ) +
-    (who === 'hippo' ? path('M-9 -20h.1M3 -24h.1M11 -14h.1', { ink: '#fff', w: 4.4 }) : '') +
-    (who === 'hedgehog'
-      ? path('M-12 -14l-6 -4M-9 -24l-5 -6M12 -14l6 -4M9 -24l5 -6M0 -30v-7', {
-          ink: '#4f3620',
-          w: 3.4,
-        })
-      : '')
+/** All of somebody that is over the sand, whose top is at `y`. */
+const over = (who: Rider, how: How, y: number, turn = 0): string =>
+  `<g clip-path="url(#sr-sand)"><clipPath id="sr-sand"><rect x="-70" y="-130" width="140" height="122"/></clipPath>${at(0, y, rider(who, { pose: 'stand', ...how }), 1, turn)}</g>`
+/** A little sand on top of a head. */
+const dust = (x: number, y: number): string =>
+  path(
+    `M${n(x - 9)} ${n(y + 3)}Q${n(x - 5)} ${n(y - 6)} ${n(x)} ${n(y - 4)}T${n(x + 9)} ${n(y + 3)}Z`,
+    {
+      fill: '#f6dc9c',
+      ink: '#a9782c',
+      w: 2.2,
+    },
   )
-}
-/** Plowing along under the sand: only what sticks out of the top of somebody, its head at 0, 0. */
-export function plow(who: Rider, t: number): string {
-  const top: Readonly<Record<Rider, string>> = {
-    mina: oval(-10, -8, 8, 8, { fill: HAIR, w: 2.5 }) + oval(10, -8, 8, 8, { fill: HAIR, w: 2.5 }),
-    otto:
-      path('M-15 2C-15 -10 -8 -14 0 -14S15 -10 15 2Z', { fill: '#e4573d', w: 2.7 }) +
-      oval(0, -14, 2.6, 2.6, { fill: '#ffc93c', w: 2 }),
-    dog: path('M-14 2Q-24 -8 -18 -18Q-8 -12 -6 2ZM6 2Q8 -12 18 -18Q24 -8 14 2Z', {
-      fill: '#7a431a',
-      w: 2.7,
-    }),
-    penguin:
-      path('M-14 2C-14 -10 -8 -14 0 -14S14 -10 14 2Z', { fill: '#33405a', w: 2.7 }) +
-      path('M-13 -3Q0 -24 13 -3', { ink: '#e4573d', w: 4.6 }) +
-      oval(-13, -1, 4.8, 5.6, { fill: '#ffc93c', w: 2.4 }) +
-      oval(13, -1, 4.8, 5.6, { fill: '#ffc93c', w: 2.4 }),
-    goat: path('M-6 2Q-10 -16 -20 -19Q-18 -8 -12 2ZM6 2Q10 -16 20 -19Q18 -8 12 2Z', {
-      fill: '#c9a877',
-      w: 2.6,
-    }),
-    hippo:
-      oval(-9, -5, 5, 6, { fill: '#a79ac8', w: 2.6 }) +
-      oval(9, -5, 5, 6, { fill: '#a79ac8', w: 2.6 }),
-    hedgehog: path('M-18 2l3 -11l5 6l3 -12l6 10l4 -11l5 9l5 -6l4 15Z', { fill: '#7a5638', w: 2.7 }),
-  }
-  return at(0, Math.sin(t * 20) * 1.4, top[who])
-}
+/** SR-10: up to the chest in a heap of sand whose foot is on 0, 0: dizzy, with both arms up and waving. `t` in seconds. */
+export const stuck = (who: Rider, t: number): string =>
+  over(who, { mood: 'dizzy', up: 0.72 + 0.28 * Math.sin(t * 9) }, who === 'hedgehog' ? -15 : -2)
+/** Plowing along in the sand, in up to the chin. `done`: it has stopped. */
+export const plow = (who: Rider, t: number, done = false): string =>
+  over(
+    who,
+    { mood: done ? 'dizzy' : 'wow', up: 1 },
+    (who === 'hedgehog' ? 0 : 15) + (done ? 0 : Math.sin(t * 20) * 1.4),
+  ) + (done ? dust(0, -43) : '')
 /** The gull that lives on the tower. `up`: its wings, 0 to 1. */
 export function gull(up: number, mood: Mood = 'calm'): string {
   const wing = (s: 1 | -1): string =>
