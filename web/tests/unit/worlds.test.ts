@@ -26,7 +26,7 @@ describe('world data', () => {
     const stallSkills = w4 ? allStalls(w4).map((s) => s.skill) : []
     expect(new Set(stallSkills)).toEqual(skills)
     expect(stallSkills).toHaveLength(skills.size + 1)
-    expect(w4 && findStall(w4, 'slide-repair')?.skill).toBe(w4 && findStall(w4, 'surveyors-tent')?.skill) // prettier-ignore
+    expect(w4 && findStall(w4, 'slide-repair')?.stall.skill).toBe(w4 && findStall(w4, 'surveyors-tent')?.stall.skill) // prettier-ignore
   })
 
   it('every stall link names a stall in the same world', () => {
