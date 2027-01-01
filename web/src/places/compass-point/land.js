@@ -145,7 +145,7 @@ export const SHORE = curve(
   ],
   0.5,
 ).map(({ p }) => p)
-const LANDWARD = [seen(-60, -260), seen(-260, -120)]
+export const LANDWARD = [seen(-60, -260), seen(-260, -120)]
 const cliff = makeNear(CLIFF, LANDWARD),
   shore = makeNear(SHORE, LANDWARD)
 /** How far a place is from the edge of the town's ground, and from the water: more than 0 on the land's side, as far as it matters. */
@@ -201,7 +201,7 @@ export const WAYS = [
   { id: 'landing', w: DOWN.w, line: DOWN.line },
   {
     ...{ id: 'playground', w: 1.15 },
-    line: curve([by(-37.6, -2.2, 180), { p: before(SHOP.slide, 0, 1.5), d: way(180) }]),
+    line: curve([by(-39, -2, 178), { p: before(SHOP.slide, 0, 1.5), d: way(180) }]),
   },
   {
     ...{ id: 'fairgrounds', w: 1.6 },
@@ -216,7 +216,7 @@ export const WAYS = [
   {
     ...{ id: 'port-ledger', w: 1.6 },
     line: curve([
-      by(21.4, -31.4, -60),
+      by(22.2, -32.6, -60),
       by(25, -45, -88),
       by(20, -68, -104),
       by(14, -96, -84),
@@ -292,7 +292,7 @@ export function height(x, z) {
 export const lie = (x, z) => BEACH * ease(clamp((2 - inland(x, z)) / 9, 0, 1))
 
 /** Past this it is only country: how far to each side and up and down, as the usual view shows it. */
-const REACH = { r: 3, u: -3, w: 58, h: 46 }
+const REACH = { r: 3, u: 0, w: 58, h: 50 }
 export const GRID = { x0: -52, z0: -52, nx: 425, nz: 433 }
 /** Where nobody can be, however little room they take beyond m: off the edge of the cliff or of the town, or in the water. */
 export function blocked(x, z, m) {
