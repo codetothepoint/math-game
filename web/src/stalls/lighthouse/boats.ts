@@ -509,6 +509,8 @@ const octopus = (shake: number): string => {
   )
 }
 export const VISITORS = ['gull', 'fish', 'octopus'] as const
+/** A gull with its feet at 0, 0. */
+export const perched = (shake: number): string => at(0, 0, gull(shake - 5), 1.5)
 /** `shake`: how far its head is turned, from -6 to 6. */
 export const visitor = (i: number, shake: number): string =>
   [at(0, 14, gull(shake - 5), 1.5), fish(shake), octopus(shake)][i % 3] + ripple(28)

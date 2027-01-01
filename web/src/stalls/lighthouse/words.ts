@@ -12,7 +12,10 @@ export const RESULT = { right: 'Yes. Everybody is home.' } as const
 
 // ── on the screen (LH-27) ──
 export const FLASH = 'Flash the lamp'
-export const LAMP = 'Lamp'
+export const TURN = 'Turn'
+/** LH-02: what is counted on the dial. */
+export const marksOf = (job: Pick<Job, 'marks'>): string =>
+  job.marks < 30 ? `Each small mark: ${deg(job.marks)}` : `Each mark: ${deg(job.marks)}`
 /** What the signs say: the one at the place that turns start from says that too. */
 export const PIER = { start: 'Start: pier', other: 'Pier' } as const
 export const BUOY = ['Start:', 'red buoy'] as const
@@ -56,8 +59,8 @@ export function missLine(job: Job, call: Call, turned: number): string {
   const other = job.from > 0 && turned < 0 !== call.back
   if (other)
     return call.back
-      ? `Nobody here. You turned ${deg(far)} the other way. This boat says back.`
-      : `Nobody here. You turned ${deg(far)} back. This boat doesn’t say back.`
+      ? `Nobody here. You turned ${deg(far)} from the red buoy. This boat says turn back.`
+      : `Nobody here. You turned back ${deg(far)} from the red buoy. This boat doesn’t say back.`
   // The same words as the boat's, where its level has them for what the player did.
   const same = call.part
     ? [
@@ -81,7 +84,7 @@ export function missLine(job: Job, call: Call, turned: number): string {
     : undefined
   const did = same
     ? `You made a ${saidOf({ part: [same[0] ?? 0, same[1] ?? 1], turn: far })}.`
-    : `You turned ${deg(far)}.`
+    : `You turned ${call.back ? 'back ' : ''}${deg(far)}${job.from ? ' from the red buoy' : ''}.`
   const lot = Math.abs(call.turn - far) > 45
   return `Nobody here. ${did} ${
     far < call.turn

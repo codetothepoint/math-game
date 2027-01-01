@@ -106,7 +106,8 @@ export const People = (() => {
       brow = s.brow || s.hair || '#260d08',
       m = '#4a1b10',
       glad = o.mood === 'glad',
-      sigh = o.mood === 'sigh'
+      sigh = o.mood === 'sigh',
+      hm = o.mood === 'hm'
     const at = [
         [[-11.8, 1], [11.8, 1], 0, 0],
         [[-3, 1], [16.4, 0.74], 1, 7.6],
@@ -207,7 +208,9 @@ export const People = (() => {
       c.ellipse(mx, my + 1.4, 2.9 * w, 2.3, 0, 0, TAU)
       fill(c, 0, '#5a1a14')
       ink(c, m, 1.6)
-    } else line(c, `M${mx - 6 * w} ${my - 0.6}Q${mx} ${my + 4.4} ${mx + 6 * w} ${my - 0.8}`, m, 1.9)
+    } else if (hm)
+      line(c, `M${mx - 5 * w} ${my + 1.9}Q${mx} ${my + 0.2} ${mx + 5 * w} ${my + 1.7}`, m, 1.9)
+    else line(c, `M${mx - 6 * w} ${my - 0.6}Q${mx} ${my + 4.4} ${mx + 6 * w} ${my - 0.8}`, m, 1.9)
     if (s.moustache) {
       const q = P(
         `M${mx} 6.6q${-4 * w} -2.6 ${-8 * w} 1.2q${-2.4 * w} 2.4 ${-4 * w} 1.4q${2 * w} 4.4 ${7 * w} 2.6q${3.4 * w} -1.2 ${5 * w} -2.6q${1.6 * w} 1.4 ${5 * w} 2.6q${5 * w} 1.8 ${7 * w} -2.6q${-1.6 * w} 1 ${-4 * w} -1.4q${-4 * w} -3.8 ${-8 * w} -1.2z`,
@@ -425,10 +428,15 @@ export const People = (() => {
       if (view < 3) {
         const mx = [0, 8, 17.5][view],
           w = [1, 0.85, 0.6][view]
+        // No smile for somebody who isn't smiling: a breath out, or a mouth that turns down.
+        if (o.mood === 'hm')
+          line(c, `M${mx - 5.4 * w} 13.4Q${mx} 11.2 ${mx + 5.4 * w} 13.3`, '#5a1a14', 2.6)
         const g = P(
-          `M${mx - 6 * w} 9.6Q${mx} 12 ${mx + 6 * w} 9.6Q${mx + 4 * w} 15 ${mx} 15T${mx - 6 * w} 9.6z`,
+          o.mood === 'sigh'
+            ? `M${mx - 3 * w} 12a${3 * w} 2.4 0 1 0 ${6 * w} 0a${3 * w} 2.4 0 1 0 ${-6 * w} 0z`
+            : `M${mx - 6 * w} 9.6Q${mx} 12 ${mx + 6 * w} 9.6Q${mx + 4 * w} 15 ${mx} 15T${mx - 6 * w} 9.6z`,
         )
-        fill(c, g, '#5a1a14')
+        if (o.mood !== 'hm') fill(c, g, '#5a1a14')
       }
       c.restore()
     }

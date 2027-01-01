@@ -23,7 +23,7 @@ import {
   type Work,
 } from './rounds.ts'
 import { room } from './sea.ts'
-import { boatAt, joyAt, PARADE, TIMES, VISIT, VISITS, VOICE } from './show.ts'
+import { boatAt, guest, joyAt, PARADE, TIMES, VISIT, VISITS, visitSound, VOICE } from './show.ts'
 import {
   FLASH,
   foundLine,
@@ -58,6 +58,8 @@ function make(shop: Shop): ShopGame<Job> {
   let seen = 0
   /** LH-26: what came of the last flash, as long as it stands there. */
   let talk: string | null = null
+  /** Whether that was a miss: then Hasan isn't smiling, until the next flash. */
+  let missed = false
   /** Seconds into the result, once there is one. */
   let end: number | null = null
   /** A boat at the pier that does it again, because somebody asked. */
@@ -203,10 +205,12 @@ function make(shop: Shop): ShopGame<Job> {
     if (hit) {
       flash = { what: 'find', place, i: work.found, t: 0, rang: false }
       talk = foundLine(call.who)
+      missed = false
       work = { ...work, found: work.found + 1, turned: 0, looked: [] }
     } else {
       flash = { what: 'miss', place, i: work.missed % VISITS.length, t: 0, rang: false }
       talk = missLine(job, call, work.turned)
+      missed = true
       work = {
         ...work,
         looked: [...work.looked, place].slice(-MOST_LOOKED),
@@ -232,7 +236,7 @@ function make(shop: Shop): ShopGame<Job> {
   function ring(f: Flash): void {
     f.rang = true
     if (f.what === 'find') voice(f.i)
-    else shop.play(VISITS[f.i] ?? 'gull')
+    else shop.play(visitSound(guest(p(), f.place, f.i).who))
   }
 
   return {
@@ -249,6 +253,7 @@ function make(shop: Shop): ShopGame<Job> {
       shop.people([])
     },
     opening: () => talk ?? openingOf(now()),
+    mood: () => (talk !== null && missed ? 'hm' : 'calm'),
     foot: () => footOf(now()),
     told: () => (round && talk === null ? NAME.job(round) + NAME.call(round, work) : ''),
     work: () => work,

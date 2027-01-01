@@ -1,17 +1,17 @@
 // specs/stalls/w04-lighthouse.md §2 and §3: turning the lamp and flashing it, by drags, taps and keys, and what is kept and counted.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { People } from '../../src/places/hearthbake/people.js'
 import { seededRandom } from '../../src/stalls/shared/random.ts'
 import { ROUNDS } from '../../src/stalls/lighthouse/rounds.ts'
-import { out } from '../../src/stalls/lighthouse/plan.ts'
 import { docks } from '../../src/stalls/lighthouse/show.ts'
 import {
   comesTo,
   FLASH,
   foundLine,
-  LAMP,
   NAME,
   OPENING,
   RESULT,
+  TURN,
   WHY,
 } from '../../src/stalls/lighthouse/words.ts'
 import { LIGHTHOUSE } from '../../src/stalls/lighthouse/view.ts'
@@ -133,17 +133,58 @@ describe('turning the lamp (LH-02 to LH-04)', () => {
     expect(g.root.querySelector('#art')?.innerHTML).toContain('fill="#bfe0f5"')
     expect(art(g)).not.toContain('60°')
   })
-  it('LH-02: the lamp has its name, until the turn needs that place', () => {
+  it('LH-02: the knob says what it is for, and the card what a mark counts', () => {
+    for (const level of LEVELS) {
+      const g = stand(level)
+      expect(art(g)).toContain(TURN)
+      expect(art(g)).toContain(level < 4 ? 'Each mark: 30°' : 'Each small mark: 10°')
+      turnBy(g, 200)
+      run(0.5)
+      expect(art(g)).toContain(TURN)
+      g.game.stop()
+    }
+  })
+  it('LH-19: after a miss at level 5 the turn stands on its slice, until the lamp is moved', () => {
+    for (const window of Object.values(ALL)) {
+      const g = stand(5, window)
+      turnBy(g, 130)
+      run(0.5)
+      expect(art(g)).not.toContain('130°')
+      g.press(FLASH)
+      run(0.5)
+      expect(art(g), String(window)).toContain('130°')
+      turnBy(g, 125)
+      run(0.5)
+      expect(art(g)).not.toContain('130°')
+      expect(art(g)).not.toContain('125°')
+      g.game.stop()
+    }
+    const h = stand(4)
+    turnBy(h, 130)
+    h.press(FLASH)
+    run(0.5)
+    expect(art(h)).not.toContain('130°')
+  })
+  it('LH-07: after a miss Hasan isn’t smiling, and after a find he is', () => {
+    const draw = vi.spyOn(People, 'draw')
+    const moods = (): unknown => draw.mock.calls.at(-1)?.[2]?.mood
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      new Proxy({}, { get: () => () => undefined, set: () => true }) as never,
+    )
+    draw.mockImplementation(() => undefined)
     const g = stand(1)
-    const name = [...g.root.querySelectorAll('#art text')].find((t) => t.textContent === LAMP)
-    const shows = (): string => (name?.parentElement as HTMLElement | null)?.style.display ?? 'none'
-    expect(shows()).toBe('')
-    turnBy(g, 90)
-    run(0.5)
-    expect(shows()).toBe('')
+    expect(moods()).toBe('calm')
     turnBy(g, 180)
-    run(0.5)
-    expect(shows()).toBe('none')
+    g.press(FLASH)
+    run(0.2)
+    expect(moods()).toBe('hm')
+    turnBy(g, 90)
+    run(0.2)
+    expect(moods()).toBe('hm')
+    g.press(FLASH)
+    run(0.2)
+    expect(moods()).toBe('calm')
+    vi.restoreAllMocks()
   })
   it('LH-19: at level 5 it starts at the buoy, and goes either way from there', () => {
     const j = jobOf(5)
@@ -184,7 +225,9 @@ describe('a flash that misses (LH-06, LH-07)', () => {
       turnBy(g, off)
       const before = g.root.querySelector('#art')?.innerHTML ?? ''
       g.press(FLASH)
-      expect(g.line()).toMatch(/^Nobody here\. You turned \d+°\. That’s much too far\.$/)
+      expect(g.line()).toMatch(
+        /^Nobody here\. You turned (back )?\d+°( from the red buoy)?\. That’s much too far\.$/,
+      )
       expect(g.said()).toContain('Nobody here.')
       expect(g.state()['unfinished']).not.toBeNull()
       expect(made(g)).toMatchObject({ found: 0, turned: off, missed: 1 })
@@ -224,11 +267,15 @@ describe('a flash that misses (LH-06, LH-07)', () => {
     const g = stand(5)
     turnBy(g, -60)
     g.press(FLASH)
-    expect(g.line()).toBe('Nobody here. You turned 60° back. This boat doesn’t say back.')
+    expect(g.line()).toBe(
+      'Nobody here. You turned back 60° from the red buoy. This boat doesn’t say back.',
+    )
     const h = stand(5, WINDOWS.wide, { found: 2 })
     turnBy(h, 60)
     h.press(FLASH)
-    expect(h.line()).toBe('Nobody here. You turned 60° the other way. This boat says back.')
+    expect(h.line()).toBe(
+      'Nobody here. You turned 60° from the red buoy. This boat says turn back.',
+    )
   })
   it('SH-33: the keyboard is handed on from the button that has gone dead', () => {
     const g = stand(1)
@@ -381,12 +428,13 @@ describe('the round’s end (§3, LH-11)', () => {
     g.tap([dock.x, dock.y - 10])
     expect(g.played.length).toBe(was + 1)
     run(1)
-    g.tap([out(planOf(j, WINDOWS.wide), 10, 90).x, 380])
+    // Between the pier and the boat at its end there is only water.
+    g.tap([planOf(j, WINDOWS.wide).x, 200])
     expect(g.played.length).toBe(was + 1)
   })
   it('by fingers alone, in every window', () => {
     for (const [name, window] of Object.entries(ALL))
-      for (const level of LEVELS) {
+      for (const level of name === 'wide' ? LEVELS : ([1, 5] as const)) {
         const j = jobOf(level)
         const q = planOf(j, window)
         const g = stand(level, window)

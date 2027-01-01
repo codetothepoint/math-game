@@ -119,6 +119,8 @@ export interface ShopGame<R extends Round> {
   goal?(): readonly Bit[]
   /** TS-57: what the page about the real world has to do with this round's numbers. */
   foot?(): readonly Bit[]
+  /** How the keeper looks while the player is at work, where what they say isn't good news. Otherwise they are calm. */
+  mood?(): 'calm' | 'hm'
   /** What the job is, for a screen reader, after the opening line: what the others see for themselves. */
   told?(): string
   /** Anything in hand goes back first (EQ-08). */

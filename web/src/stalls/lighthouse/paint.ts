@@ -2,10 +2,10 @@
 // different, and everybody at sea in a group of their own that moves.
 import type { Stage } from '../../town-games/stage.ts'
 import { callCard, whyCard } from './card.ts'
-import { arm, face, knob, lamp, lampName, numbers, slice } from './dial.ts'
+import { arm, face, fromBuoy, knob, light, lighthouse, numbers, slice, turnTag } from './dial.ts'
 import type { Plan } from './plan.ts'
 import { onDial, type Job, type Work } from './rounds.ts'
-import { beamOf, cleared, clearSea, gallery, shore, signs } from './sea.ts'
+import { beamOf, cleared, clearSea, clips, gallery, shore, signs } from './sea.ts'
 import {
   flashAt,
   fogAt,
@@ -49,30 +49,37 @@ export interface Scene {
 
 export function painter(stage: Stage): (scene: Scene) => void {
   const layer = (): SVGGElement => stage.group()
-  /** What the player has cleared of fog, what is being cleared, the whole sea without any (§3), and the beam. */
+  const clipG = layer()
+  /** What the player has cleared of fog, what is being cleared, and the whole sea without any (§3). */
   const fogG = layer()
-  const [lookedG, freshG, waterG, beamG] = Array.from({ length: 4 }, () => stage.group(fogG)) as [
-    SVGGElement,
+  const [lookedG, freshG, waterG] = Array.from({ length: 3 }, () => stage.group(fogG)) as [
     SVGGElement,
     SVGGElement,
     SVGGElement,
   ]
-  const landG = layer()
+  /** The beam lies over the pier, and under the signs and whoever stands on the gallery. */
+  const [landG, beamG, signG] = Array.from({ length: 3 }, layer) as [
+    SVGGElement,
+    SVGGElement,
+    SVGGElement,
+  ]
+  for (const g of [lookedG, freshG]) g.setAttribute('clip-path', 'url(#lit)')
+  beamG.setAttribute('clip-path', 'url(#beam)')
   /** The dial: its face, the turn so far, the arm, the numbers and the knob. Whoever is at sea is under the arm and the knob. */
-  const [faceG, sliceG, waitG, overG, armG, numberG, nameG, knobG, lampG] = Array.from(
-    { length: 9 },
-    layer,
-  ) as [
-    SVGGElement,
-    SVGGElement,
-    SVGGElement,
-    SVGGElement,
-    SVGGElement,
-    SVGGElement,
-    SVGGElement,
-    SVGGElement,
-    SVGGElement,
-  ]
+  const [faceG, lightG, sliceG, lineG, waitG, overG, armG, numberG, tagG, knobG, lampG] =
+    Array.from({ length: 11 }, layer) as [
+      SVGGElement,
+      SVGGElement,
+      SVGGElement,
+      SVGGElement,
+      SVGGElement,
+      SVGGElement,
+      SVGGElement,
+      SVGGElement,
+      SVGGElement,
+      SVGGElement,
+      SVGGElement,
+    ]
   const [partyG, cardG] = [layer(), layer()]
   const made = new WeakMap<Element, string>()
   /** A layer is only drawn again when what it is made from is different. */
@@ -107,11 +114,9 @@ export function painter(stage: Stage): (scene: Scene) => void {
   function fog({ job, plan: g, window, work, flash, seen, end }: Scene, left: number): void {
     const [miss, find] = [flash?.what === 'miss', flash?.what === 'find' ? flash : null]
     const t = end ?? flash?.t ?? 0
-    once(
-      landG,
-      [window, job.id, left > 0],
-      () => shore(g) + (left > 0 ? signs(g, g.buoy) : '') + gallery(g),
-    )
+    once(clipG, [window], () => clips(g))
+    once(landG, [window, job.id], () => shore(g))
+    once(signG, [window, job.id, left > 0], () => (left > 0 ? signs(g, g.buoy) : '') + gallery(g))
     if (left < 1) once(waterG, [window], () => clearSea(g))
     shown(waterG, 1 - left)
     // The last one looked at is still clearing.
@@ -146,18 +151,21 @@ export function painter(stage: Stage): (scene: Scene) => void {
     const key = [window, job.id]
     const call = job.calls[work.found]
     const points = job.from + seen
-    once(faceG, key, () => face(g, job.marks, job.from))
+    once(faceG, key, () => face(g, job.marks))
+    once(lineG, key, () => fromBuoy(g, job.from))
+    once(lightG, [...key, points], () => light(g, points, job.beam))
     once(sliceG, [...key, seen, call?.back], () => slice(g, job.from, seen, call?.back ?? false))
     once(armG, [...key, seen], () => arm(g, points))
     once(numberG, key, () => numbers(g, job.from))
-    // It makes way for the turn.
-    once(nameG, key, () => lampName(g, job.from))
-    shown(nameG, left < 1 ? 0 : 1 - part(Math.abs(seen), 110, 130))
+    // LH-19: where a turn starts at the buoy, the dial's own numbers don't say how far it was.
+    const told = job.from > 0 && seen === work.turned && work.looked.at(-1) === onDial(points)
+    once(tagG, [...key, told && seen], () => (told ? turnTag(g, job.from, seen) : ''))
     const wave =
       called > 9 || work.turned !== 0 || flash ? 0 : Math.max(0, Math.sin(called * 3.6)) ** 2
     once(knobG, [...key, seen, held, wave.toFixed(2)], () => knob(g, points, held, wave))
-    for (const it of [faceG, sliceG, armG, numberG, knobG]) shown(it, left)
-    once(lampG, [...key, seen], () => lamp(g, points, true))
+    for (const it of [faceG, sliceG, lightG, lineG, armG, numberG, tagG, knobG, lampG])
+      shown(it, left)
+    once(lampG, [...key, seen], () => lighthouse(g, points))
     const find = flash?.what === 'find' ? flash : null
     crowd(waitG, end === null ? waiting(g, job, work.found - (find ? 1 : 0)) : [])
     crowd(

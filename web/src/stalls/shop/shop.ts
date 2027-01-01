@@ -593,6 +593,10 @@ export function openShop<R extends Round>(
   const puppet: Puppet = kind.puppet ?? People
   let others: readonly Person[] = []
   let mood: 'calm' | 'glad' | 'sigh' = 'calm'
+  /** What they look like now, and what they were last drawn with. */
+  const looksNow = (): NonNullable<Person['mood']> =>
+    phase === 'play' ? (game.mood?.() ?? mood) : mood
+  let shown: NonNullable<Person['mood']> = mood
   let blink = false
   let dirty = true
   const pens = [canvas.getContext('2d'), front.getContext('2d')] as const
@@ -617,7 +621,8 @@ export function openShop<R extends Round>(
     near.clearRect(0, 0, front.width, front.height)
     const wave = mood === 'glad' && phase === 'done'
     const u = s * keeper.k
-    draw(near, { ...keeper, mood, blink, wave }, AROUND.left * u, AROUND.up * u)
+    shown = looksNow()
+    draw(near, { ...keeper, mood: shown, blink, wave }, AROUND.left * u, AROUND.up * u)
   }
   function placeKeeper(d: number): void {
     const k = keeper.k / layoutNow().view.dp
@@ -686,7 +691,7 @@ export function openShop<R extends Round>(
   const realKey = kind.story ? real(LABEL.forReal, () => openStory()) : null
   /** Smaller where a name would touch the sides of its button. */
   const lettersOn = (b: Box, name: string, { size = 21 }: { size?: number }): number =>
-    Math.min(size, (size * (b.w - 8)) / widthOf(name, size, 700))
+    Math.min(size, (size * (b.w - 12)) / widthOf(name, size, 700))
   function drawButtons(): void {
     if (!at) return
     const { W, H, safe } = now
@@ -1021,7 +1026,7 @@ export function openShop<R extends Round>(
     }
     const more = game.frame?.(dt, t) ?? false
     const showing = phase === 'show' && !host.calm
-    if (dirty || showing) drawPeople(t)
+    if (dirty || showing || looksNow() !== shown) drawPeople(t)
     return ghost(dt) || more || showing || fresh > 0
   })
   blinks()

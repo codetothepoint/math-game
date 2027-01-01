@@ -2,16 +2,20 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   berthBox,
+  buoyBoxes,
   CLEAR,
   DIAL,
   KNOB,
   off,
   out,
   place,
+  placeOf,
   risesAt,
   waits,
 } from '../../src/stalls/lighthouse/plan.ts'
-import { BUOYS, onDial, ROUNDS, type Job } from '../../src/stalls/lighthouse/rounds.ts'
+import { apart, BUOYS, onDial, ROUNDS, type Job } from '../../src/stalls/lighthouse/rounds.ts'
+import { clips } from '../../src/stalls/lighthouse/sea.ts'
+import { docks, guest } from '../../src/stalls/lighthouse/show.ts'
 import { FLASH, missLine } from '../../src/stalls/lighthouse/words.ts'
 import { LEVELS } from '../../src/stalls/shop/climb.ts'
 import type { Rect } from '../../src/stalls/shop/kind.ts'
@@ -58,7 +62,7 @@ describe('where things are (FR-03, FR-07)', () => {
           say: at.say,
           card: q.card,
           ...(q.pier ? { pier: q.pier } : {}),
-          ...(q.buoy ? { buoy: q.buoy.all } : {}),
+          ...Object.fromEntries(buoyBoxes(q.buoy).map((r, i) => [`buoy ${String(i)}`, r])),
         }
         for (let i = 0; i < q.berths.length; i++) {
           const b = q.berths[i]
@@ -82,14 +86,21 @@ describe('where things are (FR-03, FR-07)', () => {
           for (const [b, o] of all.slice(i + 1))
             expect(meet(r, o), `${job.id}: ${a} on ${b}`).toBe(false)
         }
-        // LH-19: the buoy has its sign everywhere.
+        // LH-19: the buoy is right on the line of its own number, and just beyond the knob.
         expect(q.buoy !== null, job.id).toBe(job.from > 0)
+        if (q.buoy) {
+          const { at } = q.buoy
+          expect(apart(placeOf(q, at), job.from), job.id).toBeLessThan(0.1)
+          const far = Math.hypot(at.x - q.x, at.y - q.y)
+          expect(far).toBeGreaterThan(q.ring + KNOB)
+          expect(far).toBeLessThan(q.ring + KNOB + 36)
+        }
         if (!least) {
           expect(q.pier).not.toBeNull()
-          if (q.buoy) expect(q.buoy.at).not.toBeNull()
+          if (q.buoy) expect(q.buoy.sign).not.toBeNull()
           expect(q.berths.length, job.id).toBeGreaterThanOrEqual(2) // the third goes straight in
         }
-        expect(DIAL.rim * q.u).toBeGreaterThan(least ? 58 : 105)
+        expect(DIAL.rim * q.u).toBeGreaterThan(least ? 58 : job.from ? 94 : 105)
       }
     })
   it('LH-08: those who wait are never two in one place, and all in the sea, wherever they were found', () => {
@@ -114,6 +125,53 @@ describe('where things are (FR-03, FR-07)', () => {
             expect(p.y).toBeLessThan(q.sea.y + q.sea.h)
           }
         }
+  })
+})
+
+describe('who comes and goes on the sea (LH-07, §3)', () => {
+  it('LH-07: somebody else comes up in the middle of the lit place, in the sea and clear of the knob and the buoy, or sits on the knob', () => {
+    for (const [name, window] of Object.entries({ ...ALL, ...LEAST }))
+      for (const job of PLACES) {
+        const q = planOf(job, window)
+        let out1 = 0
+        for (let d = 0; d < 360; d += 5) {
+          const { x, y, who, k } = guest(q, d, 1)
+          const knob = out(q, q.ring, d)
+          if (who !== 1) {
+            expect([x, y]).toEqual([knob.x, knob.y - KNOB])
+            continue
+          }
+          out1++
+          const mid = { x, y: y - 16 * k }
+          expect(apart(placeOf(q, mid), d), name).toBeLessThan(0.1)
+          expect(Math.hypot(mid.x - knob.x, mid.y - knob.y)).toBeGreaterThan(KNOB + 15)
+          expect(mid.x > q.sea.x && mid.x < q.sea.x + q.sea.w).toBe(true)
+          expect(mid.y > q.sea.y && mid.y < q.sea.y + q.sea.h).toBe(true)
+        }
+        expect(out1, name).toBeGreaterThan(name in LEAST ? 2 : 12)
+      }
+  })
+  it('§3: at home the three boats are as large as there is room for, all in the sea and none on another', () => {
+    for (const [name, window] of Object.entries({ ...ALL, ...LEAST })) {
+      const q = planOf(jobOf(1), window)
+      const { k, at } = docks(q)
+      expect(k, name).toBeGreaterThan(name in LEAST ? q.k * 1.2 : 1.4)
+      const boxes = at.map((p) => berthBox(p, k))
+      for (const [i, b] of boxes.entries()) {
+        expect(b.x >= q.sea.x && b.x + b.w <= q.sea.x + q.sea.w, name).toBe(true)
+        expect(b.y >= q.sea.y && b.y + b.h <= q.sea.y + q.sea.h, name).toBe(true)
+        for (const o of boxes.slice(i + 1)) expect(meet(b, o), name).toBe(false)
+      }
+    }
+  })
+  it('LH-02: the light ends at the card, which is a hole in what it can fall on', () => {
+    for (const [name, window] of Object.entries(ALL)) {
+      const q = planOf(jobOf(1), window)
+      const holes = [...clips(q).matchAll(/ d="([^"]*)"/g)].map(
+        ([, d = '']) => d.split('M').length - 2,
+      )
+      expect(holes, name).toEqual(q.shape === 'wide' ? [1, 1] : [0, 0])
+    }
   })
 })
 

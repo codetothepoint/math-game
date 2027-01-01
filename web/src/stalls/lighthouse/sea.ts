@@ -1,10 +1,11 @@
 // The sea of specs/stalls/w04-lighthouse.md LH-01: water, the fog on it and where that is cleared, the shore with the town and its pier,
 // the red buoy, and the gallery of the lighthouse that Hasan stands on.
 import { box, oval, path, word } from '../../town-games/draw.ts'
-import type { View } from '../../town-games/stage.ts'
+import type { Point, View } from '../../town-games/stage.ts'
 import { widthOf } from '../bakery/view/writing.js'
 import { CORAL, CREAM } from './boats.ts'
-import { DIAL, out, SHORE, type Buoy, type Plan } from './plan.ts'
+import type { Rect } from '../shop/kind.ts'
+import { DIAL, out, SHORE, type Buoy, type Plan, type Side } from './plan.ts'
 import { BUOY, PIER } from './words.ts'
 
 const f = (v: number): string => String(Math.round(v * 10) / 10)
@@ -76,6 +77,17 @@ export function cleared(q: Plan, place: number, beam: number): string {
   })
   return `${path(pie(q, place - beam / 2, place + beam / 2), { fill: WATER, ink: '#eef4f7', w: 7 })}${waves(spots)}`
 }
+/** LH-02: a hole in the clip: what is behind the card, and beside it at the window's edge, gets no light. */
+export const clips = (q: Plan): string => {
+  const { view: v, card, shape } = q
+  const from = `M${f(v.left - 20)} ${f(v.top - 20)}H${f(v.right + 20)}V${f(v.bottom + 20)}H${f(v.left - 20)}Z`
+  const hole =
+    shape === 'wide'
+      ? `M${f(card.x + 12)} ${f(card.y + 10)}H${f(v.right + 20)}V${f(v.bottom + 20)}H${f(card.x + 12)}Z`
+      : ''
+  const sea = `M${f(v.left - 20)} ${f(SHORE + 4)}H${f(v.right + 20)}V${f(v.bottom + 20)}H${f(v.left - 20)}Z`
+  return `<defs><clipPath id="lit"><path clip-rule="evenodd" d="${from}${hole}"/></clipPath><clipPath id="beam"><path clip-rule="evenodd" d="${sea}${hole}"/></clipPath></defs>`
+}
 /** LH-02: the beam, over the fog, or over water. `flash`: how bright it is beyond that, from 0 to 1. */
 export const beamOf = (q: Plan, place: number, beam: number, flash = 0, clear = false): string =>
   path(pie(q, place - beam / 2, place + beam / 2), {
@@ -99,6 +111,8 @@ const house = (x: number, y: number, roof: string, k = 1): string =>
 const tree = (x: number, y: number): string =>
   path(`M${f(x)} ${f(y)}v-9`, { ink: '#6e3c17', w: 4 }) +
   oval(x, y - 17, 9, 11, { fill: '#62b34c', ink: '#2d6a2a', w: 2.4 })
+/** Half as wide as the pier. */
+export const pierHalf = (u: number): number => 20 + 3 * Math.min(u, 2)
 /** LH-01: the shore along the top, and the pier down to the dial. */
 export function shore(q: Plan): string {
   const { view: v, x, y, u } = q
@@ -115,7 +129,7 @@ export function shore(q: Plan): string {
     const foot = 38 + (i % 2) * 5
     town += i % 4 === 3 ? tree(a, foot + 2) : house(a, foot, roofs[i % 5] ?? CORAL, 0.92)
   }
-  const wide = 20 + 3 * Math.min(u, 2)
+  const wide = pierHalf(u)
   const end = y - DIAL.rim * u + 6
   let boards = ''
   for (let b = SHORE - 14; b < end - 4; b += 11) boards += `M${f(x - wide)} ${f(b)}h${f(wide * 2)}`
@@ -134,26 +148,35 @@ export function shore(q: Plan): string {
     posts
   )
 }
-/** LH-01: whatever sign points at: to its right, or to its left. */
+/** LH-01: a sign, with a point on one of its sides at what it names. */
 function board(
-  r: { x: number; y: number; w: number; h: number },
+  r: Rect,
   rows: readonly string[],
   most: number,
-  to: 'left' | 'right',
+  side: Side,
+  to: Point,
   ink: string,
 ): string {
-  const size = Math.min(most, ...rows.map((t) => (most * (r.w - 17)) / widthOf(t, most, 700)))
-  const tip = Math.min(11, r.h * 0.42)
-  const d =
-    to === 'right'
-      ? `M${f(r.x + 4)} ${f(r.y)}H${f(r.x + r.w - tip)}L${f(r.x + r.w)} ${f(r.y + r.h / 2)}L${f(r.x + r.w - tip)} ${f(r.y + r.h)}H${f(r.x + 4)}Q${f(r.x)} ${f(r.y + r.h)} ${f(r.x)} ${f(r.y + r.h - 4)}V${f(r.y + 4)}Q${f(r.x)} ${f(r.y)} ${f(r.x + 4)} ${f(r.y)}Z`
-      : `M${f(r.x + r.w - 4)} ${f(r.y)}H${f(r.x + tip)}L${f(r.x)} ${f(r.y + r.h / 2)}L${f(r.x + tip)} ${f(r.y + r.h)}H${f(r.x + r.w - 4)}Q${f(r.x + r.w)} ${f(r.y + r.h)} ${f(r.x + r.w)} ${f(r.y + r.h - 4)}V${f(r.y + 4)}Q${f(r.x + r.w)} ${f(r.y)} ${f(r.x + r.w - 4)} ${f(r.y)}Z`
+  const size = Math.min(most, ...rows.map((t) => (most * (r.w - 14)) / widthOf(t, most, 700)))
+  const flat = side === 'left' || side === 'right'
+  // Where on that side the point is, and how far out.
+  const on = flat
+    ? Math.max(r.y + 11, Math.min(r.y + r.h - 11, to.y))
+    : Math.max(r.x + 13, Math.min(r.x + r.w - 13, to.x))
+  const edge = { left: r.x, right: r.x + r.w, top: r.y, bottom: r.y + r.h }[side]
+  const [a, b] = [on - 7, on + 7]
+  const into = edge + (side === 'left' || side === 'top' ? 3 : -3)
+  const tip = flat
+    ? `M${f(into)} ${f(a)}L${f(to.x)} ${f(to.y)}L${f(into)} ${f(b)}`
+    : `M${f(a)} ${f(into)}L${f(to.x)} ${f(to.y)}L${f(b)} ${f(into)}`
+  const line = { ink, w: 2.8 }
   return (
-    path(d, { fill: CREAM, ink, w: 2.8 }) +
+    box(r.x, r.y, r.w, r.h, 5, { fill: CREAM, ...line }) +
+    path(tip, { fill: CREAM, ...line }) +
     rows
       .map((t, i) =>
         word(
-          r.x + r.w / 2 + (to === 'right' ? -tip : tip) / 3,
+          r.x + r.w / 2,
           r.y + r.h / 2 + size * (0.36 + (i - (rows.length - 1) / 2) * 1.14),
           size,
           t,
@@ -163,24 +186,50 @@ function board(
   )
 }
 const lettersOn = (h: number): number => (h < 24 ? 11 : 15)
+/** LH-19: where the point of the buoy's sign ends. */
+const buoyEdge = ({ box: b, at, side }: Buoy): Point =>
+  ({
+    left: { x: b.x + b.w + 1, y: at.y },
+    right: { x: b.x - 1, y: at.y },
+    top: { x: at.x, y: b.y + b.h + 2 },
+    bottom: { x: at.x, y: b.y - 1 },
+  })[side]
 export function signs(q: Plan, buoy: Buoy | null): string {
-  const { pier, x } = q
+  const { pier, pierAt, x, u } = q
   let s = ''
   if (pier) {
+    const way = pierAt === 'left' ? 1 : -1
+    const [edge, mid] = [pierAt === 'left' ? pier.x + pier.w : pier.x, pier.y + pier.h / 2]
+    const to = x - way * (pierHalf(u) - 2)
     // From the sign to what it names.
-    const line = `M${f(pier.x + pier.w - 3)} ${f(pier.y + pier.h / 2)}H${f(x - 22)}`
-    if (x - 22 - pier.x - pier.w > 6)
+    const line = `M${f(edge + way * 7)} ${f(mid)}H${f(to)}`
+    if (way * (to - edge) > 14)
       s += path(line, { ink: '#6e3c17', w: 7 }) + path(line, { ink: '#d9a566', w: 3 })
-    s += board(pier, [buoy ? PIER.other : PIER.start], lettersOn(pier.h), 'right', '#6e3c17')
+    s += board(
+      pier,
+      [buoy ? PIER.other : PIER.start],
+      lettersOn(pier.h),
+      pierAt === 'left' ? 'right' : 'left',
+      { x: edge + way * Math.max(2, Math.min(9, way * (to - edge))), y: mid },
+      '#6e3c17',
+    )
   }
-  if (buoy)
-    s +=
-      (buoy.at ? redBuoy(buoy.at.x, buoy.at.y + 12) : '') +
-      board(buoy.sign, BUOY, lettersOn(buoy.sign.h / 1.6), buoy.right ? 'left' : 'right', '#a8281c')
+  if (buoy) {
+    s += redBuoy(buoy.at.x, buoy.at.y + 12 * buoy.k, buoy.k)
+    if (buoy.sign)
+      s += board(
+        buoy.sign,
+        BUOY,
+        lettersOn(buoy.sign.h / 1.6),
+        buoy.side,
+        buoyEdge(buoy),
+        '#a8281c',
+      )
+  }
   return s
 }
-const redBuoy = (x: number, y: number): string =>
-  `<g transform="translate(${f(x)} ${f(y)})">${
+const redBuoy = (x: number, y: number, k: number): string =>
+  `<g transform="translate(${f(x)} ${f(y)}) scale(${k.toFixed(2)})">${
     path('M-9 -4L-4 -25H4L9 -4Z', { fill: '#e03a2c', w: 2.4 }) +
     path('M-6.6 -14H6.6', { ink: '#fff', w: 4.4 }) +
     oval(0, -28, 3.6, 3.6, { fill: '#fbc231', w: 2.2 }) +

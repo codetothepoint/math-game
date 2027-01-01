@@ -26,8 +26,12 @@ export const DIAL = {
   arrow: 43,
   slice: 56,
   numbers: 71,
-  long: 85,
-  short: 91,
+  /** How far out the numbers go at the sides. */
+  end: 79,
+  long: 83,
+  /** The marks at each 30 where there are finer ones, and the others. */
+  mid: 85,
+  short: 92,
   marks: 100,
   rim: 104,
 } as const
@@ -70,7 +74,7 @@ function frame(v: View, shape: Shape): Frame {
     const k = Math.min((h - SHORE - (small ? 112 : 128)) / 128, left / 82)
     const keeper = { x: left / 2, y: h - 5, k, phi: 0.45 }
     // No higher than what is on it: in a high window it is just over the button.
-    const high = Math.min(submit.y - 10 - SHORE - 2, (col / 246) * 284)
+    const high = Math.min(submit.y - 10 - SHORE - 2, (col / 246) * 296)
     const card = rect(w - EDGE - col, submit.y - 10 - high, col, high)
     const half = (col - 8) / 2
     return {
@@ -105,7 +109,7 @@ function frame(v: View, shape: Shape): Frame {
   const k = tall ? (small ? 1.3 : 1.62) : 2.1
   const x = tall ? 34 * k : 84
   const band = tall ? 54 + 10 + (small ? 50 : 60) : 84
-  const high = tall ? (small ? 102 : 148) : 164
+  const high = tall ? (small ? 102 : 156) : 168
   const top = foot - band - 10 - high
   // On an unfolded phone Hasan stands as high as the card, and beside it.
   const from = tall ? EDGE : x + 36 * k
@@ -146,14 +150,17 @@ export function place(v: View, shape: Shape): Place {
   }
 }
 
+/** LH-19: the red buoy, its middle right on the line of its own number, and its sign beside it. */
 export interface Buoy {
-  readonly at: Point | null
-  /** Its sign, and whether that is to the right of it. */
-  readonly sign: Rect
-  readonly right: boolean
-  /** Both together. */
-  readonly all: Rect
+  readonly at: Point
+  readonly k: number
+  readonly box: Rect
+  /** In the smallest windows there may be no room for it. */
+  readonly sign: Rect | null
+  /** The side of the sign that the buoy is on. */
+  readonly side: Side
 }
+export type Side = 'left' | 'right' | 'top' | 'bottom'
 export interface Plan extends Frame {
   readonly shape: Shape
   readonly view: View
@@ -170,6 +177,8 @@ export interface Plan extends Frame {
   readonly rest: number
   /** LH-01, LH-19: the signs, with the thing they name at one end. */
   readonly pier: Rect | null
+  /** Which side of the pier its sign is on: away from the buoy. */
+  readonly pierAt: 'left' | 'right'
   readonly buoy: Buoy | null
 }
 /** From the middle of the dial to a place on it: 0 is up, and it goes the way a clock goes. */
@@ -187,7 +196,7 @@ export const reach = (ring: number): number => ring + KNOB + CLEAR
 export const off = (q: Point, r: Rect): number =>
   Math.hypot(Math.max(r.x - q.x, 0, q.x - r.x - r.w), Math.max(r.y - q.y, 0, q.y - r.y - r.h))
 const clearOf = (q: Point, ring: number, r: Rect): boolean => off(q, r) >= reach(ring)
-const meet = (a: Rect, b: Rect, by: number): boolean =>
+export const meet = (a: Rect, b: Rect, by: number): boolean =>
   a.x < b.x + b.w + by && b.x < a.x + a.w + by && a.y < b.y + b.h + by && b.y < a.y + a.h + by
 export const berthBox = (p: Point, k: number): Rect =>
   rect(p.x - BERTH.x * k, p.y - BERTH.up * k, BERTH.x * 2 * k, (BERTH.up + BERTH.down) * k)
@@ -201,9 +210,11 @@ interface Sign {
   /** The buoy’s has two rows. */
   readonly deep: number
 }
-export const SIGN: Sign = { pier: 96, other: 56, buoy: 82, h: 26, deep: 42 }
-export const SMALL_SIGN: Sign = { pier: 76, other: 44, buoy: 62, h: 19, deep: 31 }
-/** LH-19: the buoy with its sign, out of the knob's way, and as near as it can be to where it would be seen over its own mark. */
+export const SIGN: Sign = { pier: 98, other: 58, buoy: 78, h: 26, deep: 43 }
+export const SMALL_SIGN: Sign = { pier: 78, other: 46, buoy: 60, h: 20, deep: 33 }
+/** The buoy at size 1, and how far its sign is from it. */
+const BUOY = { w: 34, h: 40, gap: 9 } as const
+/** LH-19: the buoy right on its line, just outside the knob's way, and its sign at whichever side of it has room. */
 function buoyAt(
   q: Point,
   sea: Rect,
@@ -212,36 +223,73 @@ function buoyAt(
   pier: Rect | null,
   sign: Sign,
   clear: number,
+  bare: boolean,
 ): Buoy | null {
-  const right = from < 180
-  const want = out(q, ring + KNOB + clear + 15, from)
-  // In the smallest windows there may be room for its sign alone.
-  for (const beside of [30, 0]) {
-    const w = sign.buoy + beside
-    const h = beside ? Math.max(36, sign.deep) : sign.deep
-    let best = { far: Infinity, x: sea.x, y: sea.y }
-    for (let x = sea.x + 2; x <= sea.x + sea.w - w - 2; x += 3)
-      for (let y = sea.y + 2; y <= sea.y + sea.h - h - 2; y += 3) {
-        const all = rect(x, y, w, h)
-        const far = Math.hypot((right ? x + 15 : x + w - 15) - want.x, y + h / 2 - want.y)
-        if (far < best.far && off(q, all) >= ring + KNOB + clear && !(pier && meet(all, pier, 6)))
-          best = { far, x, y }
-      }
-    if (best.far === Infinity) continue
-    const { x, y } = best
-    return {
-      at: beside ? { x: right ? x + 14 : x + w - 14, y: y + h / 2 } : null,
-      right,
-      sign: rect(right && beside ? x + 29 : x, y + (h - sign.deep) / 2, sign.buoy, sign.deep),
-      all: rect(x, y, w, h),
-    }
+  const k = sign === SMALL_SIGN ? 0.74 : 1
+  const within = ring + KNOB + clear
+  const inside = (r: Rect): boolean =>
+    r.x >= sea.x + 1 &&
+    r.y >= sea.y + 3 &&
+    r.x + r.w <= sea.x + sea.w - 1 &&
+    r.y + r.h <= sea.y + sea.h - 1
+  const free = (r: Rect, by: number): boolean =>
+    inside(r) && off(q, r) >= within && !(pier && meet(r, pier, by))
+  const [w, h] = [BUOY.w * k, BUOY.h * k]
+  const boxAt = (r: number): Rect => {
+    const p = out(q, r, from)
+    return rect(p.x - w / 2, p.y - h / 2, w, h)
   }
-  return null
+  let r = within
+  while (off(q, boxAt(r)) < within) r++
+  const box = boxAt(r)
+  if (!free(box, 5)) return null
+  const at = out(q, r, from)
+  const gap = BUOY.gap * k
+  const [W, H] = [sign.buoy, sign.deep]
+  const sides: readonly Side[] =
+    from < 180 ? ['left', 'bottom', 'top', 'right'] : ['right', 'bottom', 'top', 'left']
+  for (const side of sides)
+    for (const by of [0, 0.15, -0.15, 0.3, -0.3, 0.4, -0.4]) {
+      // Slid along, but never so far that its point misses the buoy.
+      const [x, y] = {
+        left: [box.x + w + gap, at.y - H / 2 + by * H],
+        right: [box.x - gap - W, at.y - H / 2 + by * H],
+        top: [at.x - W / 2 + by * W, box.y + h + gap],
+        bottom: [at.x - W / 2 + by * W, box.y - gap - H],
+      }[side] as [number, number]
+      const r = rect(x, y, W, H)
+      if (free(r, 6)) return { at, k, box, sign: r, side }
+    }
+  return bare ? { at, k, box, sign: null, side: 'left' } : null
+}
+/** What of the buoy is in the way of others. */
+export const buoyBoxes = (b: Buoy | null): readonly Rect[] =>
+  b ? [b.box, ...(b.sign ? [b.sign] : [])] : []
+
+/** The pier's sign, as near to the pier as the knob leaves room for. */
+function pierSign(
+  q: Point,
+  sea: Rect,
+  ring: number,
+  small: boolean,
+  from: number,
+  sign: Sign,
+): Rect | null {
+  // At level 5 of the smallest ones the pier needs no sign: nothing starts there.
+  if (from && small) return null
+  const high = sea.y + 2
+  const dy = Math.max(0, q.y - high - sign.h)
+  const gap = ring + KNOB + (small ? 0 : CLEAR)
+  const aside = Math.max(27, Math.sqrt(Math.max(0, gap * gap - dy * dy)) + 1)
+  const wide = Math.min(from ? sign.other : sign.pier, q.x - aside - sea.x - 1)
+  const x = Math.max(sea.x + 1, q.x - aside - wide)
+  return rect(from > 180 ? 2 * q.x - x - wide : x, high, wide, sign.h)
 }
 
+type Found = Pick<Plan, 'x' | 'y' | 'u' | 'ring' | 'k' | 'rest' | 'pier' | 'buoy' | 'berths'>
 export function plan(at: Layout, from: number): Plan {
   const f = frame(at.view, at.shape)
-  const { sea } = f
+  const { sea, small } = f
   const extra = DIAL.rim + 2
   const over = KNOB * 2 + CLEAR
   const size = (half: number): number => (half - over) / extra
@@ -250,53 +298,69 @@ export function plan(at: Layout, from: number): Plan {
   const beside = Math.min(size(sea.h / 2), size(sea.w / 2 - 74), most)
   const under = Math.min(size(sea.w / 2), size((sea.h - 72) / 2), most)
   const sides = beside >= under
-  const u = f.small ? size(Math.min(sea.w, sea.h) / 2 - 5) : Math.max(beside, under)
-  const ring = extra * u + KNOB
-  const far = reach(ring)
-  const x = sea.x + sea.w / 2
-  const k = clamp(u * 0.86, f.small ? 0.62 : 0.8, 1.25)
-  const rest = clamp(k * 0.84, 0.66, 1.05)
-  const spare = sea.h - 2 * far
-  const y = f.small
-    ? sea.y + far + Math.max(0, spare) * 0.5
-    : sides
-      ? sea.y + sea.h / 2
-      : sea.y + far + Math.min(24, Math.max(0, spare - 84 * k) * 0.4)
-  const q = { x, y }
-  const sign = f.small ? SMALL_SIGN : SIGN
-
-  // As near to the pier as the knob leaves room for.
-  const high = sea.y + 2
-  const dy = Math.max(0, y - high - sign.h)
-  const gap = f.small ? far - CLEAR : far
-  const aside = Math.max(27, Math.sqrt(Math.max(0, gap * gap - dy * dy)) + 1)
-  const wide = Math.min(from ? sign.other : sign.pier, x - aside - sea.x - 1)
-  // At level 5 of the smallest ones the pier needs no sign: nothing starts there.
-  const pier =
-    from && f.small ? null : rect(Math.max(sea.x + 1, x - aside - wide), high, wide, sign.h)
-  const buoy = from ? buoyAt({ x, y }, sea, ring, from, pier, sign, f.small ? 0 : CLEAR) : null
-  const spots: Point[] = []
-  if (f.small) {
-    // None.
-  } else if (sides) {
-    const out = Math.min(
-      sea.w / 2 - (BERTH.x + 1) * rest,
-      Math.max(far + (BERTH.x + 8) * rest, 190 * u),
-    )
-    const [top, low] = [sea.y + BERTH.up * rest, sea.y + sea.h - (BERTH.down + 2) * rest]
-    for (const dy of [low, (top + low) / 2, top])
-      for (const s of [1, -1]) spots.push({ x: x + s * out, y: dy })
-  } else {
+  const biggest = small ? size(Math.min(sea.w, sea.h) / 2 - 5) : Math.max(beside, under)
+  const middle = sea.x + sea.w / 2
+  const sign = small ? SMALL_SIGN : SIGN
+  const waits = (q: Point, u: number, rest: number): Point[] => {
+    const spots: Point[] = []
+    if (sides) {
+      const out = Math.min(
+        sea.w / 2 - Math.abs(q.x - middle) - (BERTH.x + 1) * rest,
+        Math.max(reach(extra * u + KNOB) + (BERTH.x + 8) * rest, 190 * u),
+      )
+      const [top, low] = [sea.y + BERTH.up * rest, sea.y + sea.h - (BERTH.down + 2) * rest]
+      for (const dy of [low, (top + low) / 2, top])
+        for (const s of [1, -1]) spots.push({ x: q.x + s * out, y: dy })
+      return spots
+    }
     const low = sea.y + sea.h - (BERTH.down + 2) * rest
     const across = sea.w / 2 - (BERTH.x + 1) * rest
     const more = across / 2 > BERTH.x * 2 * rest ? [-0.5, 0.5] : []
-    for (const s of [-1, 0, 1, ...more]) spots.push({ x: x + s * across, y: low })
+    for (const s of [-1, 0, 1, ...more]) spots.push({ x: middle + s * across, y: low })
+    return spots
   }
-  const berths = spots.filter((p) => {
-    const b = berthBox(p, rest)
-    return clearOf(q, ring, b) && !(pier && meet(b, pier, 2)) && !(buoy && meet(b, buoy.all, 2))
-  })
-  return { ...f, shape: at.shape, view: at.view, x, y, u, ring, berths, k, rest, pier, buoy }
+  /**
+   * With a dial of this size, so far to the side and so far down of where it stands by itself. `bare`: a buoy may be there without
+   * its sign.
+   */
+  const tried = (u: number, aside = 0, more = 0, bare = false): Found | null => {
+    const ring = extra * u + KNOB
+    const far = reach(ring)
+    const k = clamp(u * 0.86, small ? 0.62 : 0.8, 1.25)
+    const rest = clamp(k * 0.84, 0.66, 1.05)
+    const spare = sea.h - 2 * far
+    const slack = small ? CLEAR : 0
+    const own = small
+      ? Math.max(0, spare) * 0.5
+      : sides
+        ? spare / 2
+        : Math.min(24, Math.max(0, spare - 84 * k) * 0.4)
+    if (more && (own + more < -slack || own + more > spare + slack)) return null
+    if (aside && Math.abs(aside) > sea.w / 2 - far + slack) return null
+    const q = { x: middle + aside, y: sea.y + far + own + more }
+    const pier = pierSign(q, sea, ring, small, from, sign)
+    const buoy = from ? buoyAt(q, sea, ring, from, pier, sign, small ? 0 : CLEAR, bare) : null
+    if (from && !buoy) return null
+    const berths = (small ? [] : waits(q, u, rest)).filter((p) => {
+      const b = berthBox(p, rest)
+      return (
+        clearOf(q, ring, b) &&
+        !(pier && meet(b, pier, 2)) &&
+        !buoyBoxes(buoy).some((o) => meet(b, o, 2))
+      )
+    })
+    return small || berths.length > 1 ? { ...q, u, ring, k, rest, pier, buoy, berths } : null
+  }
+  // LH-19: the buoy has to have room right on its line, so there the dial may be a little smaller, and not where it stands by itself.
+  const away = from < 180 ? -1 : 1
+  let found = tried(biggest)
+  for (let u = biggest; !found && u > biggest * 0.5; u -= 0.01)
+    for (const bare of small ? [false, true] : [false])
+      for (const a of [0, 6, 12, 18, 24])
+        for (const d of [0, 6, 12, 18, 24, 32, 40, 52, 64])
+          found ??= tried(u, a * away, d, bare) ?? tried(u, a * away, -d, bare)
+  if (!found) throw new Error('no room for the dial')
+  return { ...f, shape: at.shape, view: at.view, ...found, pierAt: from > 180 ? 'right' : 'left' }
 }
 /** LH-08: where each of the boats waits: the free place nearest to where it was found. */
 export function waits(q: Plan, places: readonly number[]): Point[] {

@@ -198,8 +198,8 @@ describe('a flash (LH-07 to LH-11)', () => {
             if (j.from && t < 0 !== c.back) {
               expect(line).toMatch(
                 c.back
-                  ? /^Nobody here\. You turned \d+° the other way\. This boat says back\.$/
-                  : /^Nobody here\. You turned \d+° back\. This boat doesn’t say back\.$/,
+                  ? /^Nobody here\. You turned \d+° from the red buoy\. This boat says turn back\.$/
+                  : /^Nobody here\. You turned back \d+° from the red buoy\. This boat doesn’t say back\.$/,
               )
               expect(line).toContain(` ${String(far)}° `)
               continue
@@ -211,7 +211,10 @@ describe('a flash (LH-07 to LH-11)', () => {
             expect(/a little farther|a little too far/.test(line)).toBe(!lot)
             const part = /a (\d)\/(\d+) turn|a (whole) turn/.exec(line)
             if (part) expect(part[3] ? FULL : (Number(part[1]) * FULL) / Number(part[2])).toBe(far)
-            else expect(line).toContain(`You turned ${String(far)}°.`)
+            else
+              expect(line).toContain(
+                `You turned ${c.back ? 'back ' : ''}${String(far)}°${j.from ? ' from the red buoy' : ''}.`,
+              )
             if (!c.part) expect(part).toBeNull()
           }
     const j = jobOf(1)
